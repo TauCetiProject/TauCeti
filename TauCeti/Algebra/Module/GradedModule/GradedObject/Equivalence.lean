@@ -105,12 +105,12 @@ noncomputable def recomposeIso
       intro i x hx
       obtain ⟨y, rfl⟩ := (mem_ofGradedObject_piece_iff R X.grading.toGradedObject).1 hx
       dsimp only [e]
-      rw [LinearEquiv.coe_coe, DirectSum.decomposeLinearEquiv_symm_lof]
+      rw [LinearEquiv.coe_toLinearMap, DirectSum.decomposeLinearEquiv_symm_lof]
       exact y.property⟩
     inv := ⟨e.toLinearMap, by
       intro i x hx
       dsimp only [e]
-      rw [LinearEquiv.coe_coe, DirectSum.decomposeLinearEquiv_apply_coe
+      rw [LinearEquiv.coe_toLinearMap, DirectSum.decomposeLinearEquiv_apply_coe
         X.grading.piece i ⟨x, hx⟩]
       exact lof_mem_ofGradedObject_piece R X.grading.toGradedObject i ⟨x, hx⟩⟩
     hom_inv_id := hom_ext (LinearMap.ext e.apply_symm_apply)

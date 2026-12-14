@@ -8,8 +8,10 @@ module
 public import Mathlib.Analysis.Calculus.FDeriv.Basic
 public import Mathlib.Analysis.InnerProductSpace.l2Space
 public import Mathlib.MeasureTheory.Function.L2Space
+public import Mathlib.MeasureTheory.Function.LpSeminorm.LpNorm
 public import Mathlib.Analysis.InnerProductSpace.Adjoint
 public import Mathlib.Analysis.InnerProductSpace.Projection.Submodule
+public import TauCeti.MeasureTheory.Function.Lp.Order
 import Mathlib.Analysis.Normed.Affine.MazurUlam
 import Mathlib.MeasureTheory.Function.ConditionalExpectation.AEMeasurable
 import Mathlib.MeasureTheory.Constructions.BorelSpace.Order
@@ -17,6 +19,7 @@ import TauCeti.Algebra.Order.Ring.PosPart.Sq
 import TauCeti.MeasureTheory.Function.Holder
 import TauCeti.MeasureTheory.Function.Lp.CompMeasurePreserving.Equiv
 import TauCeti.MeasureTheory.Function.Lp.DenseSpan
+import TauCeti.MeasureTheory.Function.Lp.Indicator
 import TauCeti.MeasureTheory.Function.Lp.Norm
 
 /-!
@@ -36,7 +39,8 @@ so a bound `∫⁻ V² ‖g‖² ≤ K ∫ ‖g‖²` gives `‖V • g‖₂ �
 `∫⁻ W² ‖y‖² ≤ K₀ ∫⁻ W² ‖f‖²` passes to any weight `w` comparable to `W`
 (`TauCeti.eLpNorm_two_smul_le_of_lintegral_le_of_sq_le`). The `Lᵖ` seminorm of the pairing
 `x ↦ ⟪f x, c⟫` of a function with a constant vector is at most `‖c‖ₑ` times that of `f`
-(`MeasureTheory.eLpNorm_inner_const_le`).
+(`MeasureTheory.eLpNorm_inner_const_le`), and for `f ∈ Lᵖ` the same holds for the real norms
+(`MeasureTheory.MemLp.toReal_eLpNorm_inner_const_le`).
 For counting measure, singleton-supported vectors separate L² functions and determine
 continuous linear maps out of L². On a compact space with a finite measure, the L² pairing of an
 L² function with a continuous function is an integral
@@ -66,7 +70,9 @@ product space is the sum of their second moments
 `∫ ⟪y, p₀⟫ = ∫ ⟪g - w, η⟫` (`TauCeti.integral_inner_eq_integral_inner_sub_of_inner_eq_add`).
 If `‖b‖ ≤ w`, then `|⟪b, g⟫ f| ≤ w ‖g‖ |f|` (`TauCeti.norm_inner_mul_le_of_norm_le`), and
 integrating, `-∫ ⟪b, g⟫ f ≤ ∫ w ‖g‖ |f|` (`TauCeti.neg_integral_inner_mul_le`); this bounds the
-drift term of the weak form of an elliptic operator.
+drift term of the weak form of an elliptic operator. If `W` is square integrable and the operator
+field `A` is essentially bounded, then `|∫ ⟪W, A W⟫| ≤ ‖A‖_∞ ∫ ‖W‖²`
+(`TauCeti.abs_integral_inner_apply_le`).
 The integral of `⟪f x, c⟫` is `⟪∫ f, c⟫` (`integral_inner_left`), the counterpart of Mathlib's
 `integral_inner` with the integrand in the left slot, the pairing `∫ ⟪f, g⟫` is conjugate
 symmetric (`integral_inner_conj_symm`), and the integral of the Hilbert space
@@ -77,12 +83,11 @@ dense real linear span in L². For initial intervals of a second-countable linea
 continuous linear map out of `L²` therefore takes almost everywhere `m`-measurable values
 once it does so on the indicators (`TauCeti.aestronglyMeasurable_of_indicatorConstLp_Iic`).
 
-The space `L²(μ)` is infinite-dimensional as soon as `μ` carries infinitely many pairwise disjoint
-sets of positive finite measure (`MeasureTheory.L2.not_finiteDimensional_of_pairwise_disjoint`),
-since their indicators are nonzero and pairwise orthogonal. In particular `L²` of an open-positive,
-locally finite measure restricted to a nonempty open subset of a nontrivial real normed space is
-infinite-dimensional (`MeasureTheory.L2.not_finiteDimensional_restrict_of_isOpen`), which applies
-to Lebesgue measure on a nonempty open subset of `ℝⁿ`, `n ≥ 1`.
+The space `L²` of an open-positive, locally finite measure restricted to a nonempty open subset
+of a nontrivial real normed space is infinite-dimensional
+(`MeasureTheory.L2.not_finiteDimensional_restrict_of_isOpen`), which applies to Lebesgue measure
+on a nonempty open subset of `ℝⁿ`, `n ≥ 1`: the indicators of disjoint annuli are linearly
+independent (`TauCeti.not_finiteDimensional_Lp_of_pairwise_disjoint`).
 
 For a complex inner product space `F` regarded as a real one (`InnerProductSpace.complexToReal`),
 the real inner product on `L²(α, F)` is the real part of the complex one
@@ -92,8 +97,10 @@ inner product spaces `G i`, evaluating coordinate `i` of an `L²(α, ℓ²(G))` 
 placing an `L²(α, G i)` function in coordinate `i` (`MeasureTheory.L2.inner_evalCLM_compLpL`).
 
 On real `L²`, the squared norm of the positive part, `g ↦ ‖g⁺‖²`, is Fréchet differentiable with
-derivative `k ↦ 2 ⟪f⁺, k⟫` at `f` (`MeasureTheory.Lp.hasFDerivAt_norm_posPart_sq`). Truncation
-arguments for evolution equations use it to differentiate `‖u(t)⁺‖²` in time.
+derivative `k ↦ 2 ⟪f⁺, k⟫` at `f` (`MeasureTheory.Lp.hasFDerivAt_norm_posPart_sq`), and so is the
+squared norm `g ↦ ‖(g - k)⁺‖²` of the truncation above a level `k ≥ 0`, with derivative
+`h ↦ 2 ⟪(f - k)⁺, h⟫` (`MeasureTheory.Lp.hasFDerivAt_norm_posPartAbove_sq`). Truncation
+arguments for evolution equations use them to differentiate `‖(u(t) - k)⁺‖²` in time.
 -/
 
 public section
@@ -112,6 +119,18 @@ theorem AEStronglyMeasurable.memLp_two_of_integral_norm_sq_ne_zero
     {F : Type*} [NormedAddCommGroup F] {f : α → F} (hf : AEStronglyMeasurable f μ)
     (h : ∫ x, ‖f x‖ ^ 2 ∂μ ≠ 0) : MemLp f 2 μ :=
   (memLp_two_iff_integrable_sq_norm hf).2 (Integrable.of_integral_ne_zero h)
+
+/-- The integral of the square of a sum of real square-integrable functions expands into
+its two square integrals and twice their product integral. -/
+theorem MemLp.integral_add_sq {f g : α → ℝ} (hf : MemLp f 2 μ) (hg : MemLp g 2 μ) :
+    ∫ x, (f x + g x) ^ 2 ∂μ =
+      (∫ x, f x ^ 2 ∂μ) + (∫ x, g x ^ 2 ∂μ) + 2 * ∫ x, f x * g x ∂μ := by
+  have hsum : Integrable (fun x ↦ f x ^ 2 + g x ^ 2) μ :=
+    hf.integrable_sq.add hg.integrable_sq
+  have hprod : Integrable (fun x ↦ f x * g x) μ := hf.integrable_mul hg
+  simp_rw [add_sq', mul_assoc]
+  rw [integral_add hsum (hprod.const_mul 2),
+    integral_add hf.integrable_sq hg.integrable_sq, integral_const_mul]
 
 /-- The pointwise inner product of two square-integrable functions is integrable. -/
 theorem MemLp.integrable_inner {f g : α → E} (hf : MemLp f 2 μ) (hg : MemLp g 2 μ) :
@@ -145,6 +164,13 @@ theorem eLpNorm_inner_const_le (f : α → E) (c : E) (p : ℝ≥0∞) :
   obtain rfl | hc := eq_or_ne c 0
   · simp
   simp [eLpNorm_of_not_aestronglyMeasurable hf, hc]
+
+/-- For `f ∈ Lᵖ`, the real `Lᵖ` norm of the pairing `x ↦ ⟪f x, c⟫` with a constant vector `c` is
+at most `‖c‖` times that of `f`. -/
+theorem MemLp.toReal_eLpNorm_inner_const_le {f : α → E} (hf : MemLp f p μ) (c : E) :
+    (eLpNorm (fun x ↦ ⟪f x, c⟫_𝕜) p μ).toReal ≤ ‖c‖ * (eLpNorm f p μ).toReal := by
+  simpa using ENNReal.toReal_mono (ENNReal.mul_ne_top eNorm_ne_top hf.eLpNorm_ne_top)
+    (eLpNorm_inner_const_le f c p)
 
 /-- The squared norm `‖u‖²` of an element of `L²` is integrable. -/
 theorem Lp.integrable_sq_norm {F : Type*} [NormedAddCommGroup F] (u : Lp F 2 μ) :
@@ -237,25 +263,6 @@ theorem L2.inner_toLp_continuousMap [TopologicalSpace α] [BorelSpace α] [Compa
   filter_upwards [ContinuousMap.coeFn_toLp (p := 2) (𝕜 := 𝕜) μ g] with x hx
   rw [hx, RCLike.inner_apply]
 
-/-- **`L²` is infinite-dimensional** when the measure carries a sequence of pairwise disjoint
-measurable sets of positive finite measure: their indicators are nonzero and pairwise
-orthogonal, hence linearly independent. -/
-theorem L2.not_finiteDimensional_of_pairwise_disjoint {A : ℕ → Set α}
-    (hA : ∀ k, MeasurableSet (A k)) (hpos : ∀ k, μ (A k) ≠ 0) (hfin : ∀ k, μ (A k) ≠ ∞)
-    (hdisj : Pairwise (Disjoint on A)) : ¬ FiniteDimensional 𝕜 (Lp 𝕜 2 μ) := by
-  intro _
-  refine Module.Finite.not_linearIndependent_of_infinite
-    (fun k ↦ indicatorConstLp 2 (hA k) (hfin k) (1 : 𝕜))
-    (linearIndependent_of_ne_zero_of_inner_eq_zero (𝕜 := 𝕜) (fun k hk ↦ ?_) fun j k hjk ↦ ?_)
-  · have h := L2.inner_indicatorConstLp_one_indicatorConstLp_one (𝕜 := 𝕜) (hA k) (hA k) (hfin k)
-      (hfin k)
-    rw [hk, inner_zero_left, Set.inter_self, eq_comm, RCLike.ofReal_eq_zero,
-      measureReal_eq_zero_iff (hfin k)] at h
-    exact hpos k h
-  · refine (L2.inner_indicatorConstLp_one_indicatorConstLp_one (hA j) (hA k) (hfin j)
-      (hfin k)).trans ?_
-    rw [(hdisj hjk).inter_eq, measureReal_empty, RCLike.ofReal_zero]
-
 /-- **`L²` of a nonempty open set is infinite-dimensional.** For an open-positive, locally finite
 measure on a nontrivial real normed space, `L²` of its restriction to a nonempty open set `U` is
 not finite-dimensional. The witnesses are indicators of disjoint concentric annuli in a small
@@ -280,13 +287,13 @@ theorem L2.not_finiteDimensional_restrict_of_isOpen {E : Type*} [NormedAddCommGr
       linarith [div_lt_div_of_pos_left hr hk (by linarith : (k : ℝ) + 1 < k + 2)]
     · rw [Metric.mem_closedBall, dist_eq_norm, add_sub_cancel_left, hv, not_le]
       linarith [div_lt_div_of_pos_left hr hk (by linarith : (k : ℝ) + 1 < k + 2)]
-  refine L2.not_finiteDimensional_of_pairwise_disjoint (fun k ↦ (hAopen k).measurableSet)
+  refine TauCeti.not_finiteDimensional_Lp_of_pairwise_disjoint (fun k ↦ (hAopen k).measurableSet)
     (fun k ↦ ?_) (fun k ↦ ?_) ?_
+  · rw [Measure.restrict_apply (hAopen k).measurableSet]
+    exact ((measure_mono (Set.inter_subset_left.trans fun y hy ↦ (hAU k hy).2)).trans_lt hV).ne
   · rw [Measure.restrict_apply (hAopen k).measurableSet,
       Set.inter_eq_left.2 fun y hy ↦ (hAU k hy).1]
     exact ((hAopen k).measure_pos μ (hAne k)).ne'
-  · rw [Measure.restrict_apply (hAopen k).measurableSet]
-    exact ((measure_mono (Set.inter_subset_left.trans fun y hy ↦ (hAU k hy).2)).trans_lt hV).ne
   · intro j k hjk
     wlog hlt : j < k generalizing j k
     · exact (this hjk.symm ((Nat.lt_or_gt_of_ne hjk).resolve_left hlt)).symm
@@ -422,37 +429,40 @@ theorem L2.ae_restrict_eq_zero_of_forall_inner_eq_zero {A : Set α} (hA : Measur
   rwa [Set.indicator_of_mem hxA] at hx
 
 open Filter in
-/-- **The squared `L²` norm of the positive part is differentiable**: on real `L²`, the map
-`g ↦ ‖g⁺‖²` has derivative `k ↦ 2 ⟪f⁺, k⟫` at `f`. -/
-theorem Lp.hasFDerivAt_norm_posPart_sq (f : Lp ℝ 2 μ) :
-    HasFDerivAt (fun g : Lp ℝ 2 μ ↦ ‖Lp.posPart g‖ ^ 2)
-      ((2 : ℝ) • innerSL ℝ (Lp.posPart f)) f := by
+/-- **The squared `L²` norm of a truncation is differentiable**: on real `L²`, for a level
+`k ≥ 0`, the map `g ↦ ‖(g - k)⁺‖²` has derivative `h ↦ 2 ⟪(f - k)⁺, h⟫` at `f`. -/
+theorem Lp.hasFDerivAt_norm_posPartAbove_sq {k : ℝ} (hk : 0 ≤ k) (f : Lp ℝ 2 μ) :
+    HasFDerivAt (fun g : Lp ℝ 2 μ ↦ ‖Lp.posPartAbove hk g‖ ^ 2)
+      ((2 : ℝ) • innerSL ℝ (Lp.posPartAbove hk f)) f := by
   rw [hasFDerivAt_iff_isLittleO_nhds_zero]
   refine Asymptotics.IsBigO.trans_isLittleO ?_ (Asymptotics.isLittleO_norm_pow_id one_lt_two)
   refine Asymptotics.IsBigO.of_bound 1 (Eventually.of_forall fun h ↦ ?_)
-  -- The remainder is the integral of the pointwise remainder `φ` of `x ↦ (x⁺)²`, which lies
+  -- The remainder is the integral of the pointwise remainder `φ` of `x ↦ ((x - k)⁺)²`, which lies
   -- between `0` and `h²` since `x ↦ (x⁺)²` is convex with `2`-Lipschitz derivative `2 x⁺`.
-  set φ : α → ℝ := fun x ↦ max (f x + h x) 0 ^ 2 - max (f x) 0 ^ 2 - 2 * max (f x) 0 * h x
-  have i₁ := L2.integrable_inner (𝕜 := ℝ) (Lp.posPart (f + h)) (Lp.posPart (f + h))
-  have i₂ := L2.integrable_inner (𝕜 := ℝ) (Lp.posPart f) (Lp.posPart f)
-  have i₃ := (L2.integrable_inner (𝕜 := ℝ) (Lp.posPart f) h).const_mul 2
-  have i₁₂ : Integrable (fun x ↦ ⟪Lp.posPart (f + h) x, Lp.posPart (f + h) x⟫_ℝ -
-      ⟪Lp.posPart f x, Lp.posPart f x⟫_ℝ) μ := i₁.sub i₂
-  have hφeq : (fun x ↦ ⟪Lp.posPart (f + h) x, Lp.posPart (f + h) x⟫_ℝ -
-      ⟪Lp.posPart f x, Lp.posPart f x⟫_ℝ - 2 * ⟪Lp.posPart f x, h x⟫_ℝ) =ᵐ[μ] φ := by
-    filter_upwards [Lp.coeFn_posPart (f + h), Lp.coeFn_posPart f, Lp.coeFn_add f h]
-      with x h₁ h₂ h₃
-    simp only [φ, h₁, h₂, h₃, Pi.add_apply, RCLike.inner_apply, conj_trivial]
+  set φ : α → ℝ := fun x ↦
+    max (f x - k + h x) 0 ^ 2 - max (f x - k) 0 ^ 2 - 2 * max (f x - k) 0 * h x
+  have i₁ := L2.integrable_inner (𝕜 := ℝ) (Lp.posPartAbove hk (f + h))
+    (Lp.posPartAbove hk (f + h))
+  have i₂ := L2.integrable_inner (𝕜 := ℝ) (Lp.posPartAbove hk f) (Lp.posPartAbove hk f)
+  have i₃ := (L2.integrable_inner (𝕜 := ℝ) (Lp.posPartAbove hk f) h).const_mul 2
+  have i₁₂ : Integrable (fun x ↦ ⟪Lp.posPartAbove hk (f + h) x, Lp.posPartAbove hk (f + h) x⟫_ℝ -
+      ⟪Lp.posPartAbove hk f x, Lp.posPartAbove hk f x⟫_ℝ) μ := i₁.sub i₂
+  have hφeq : (fun x ↦ ⟪Lp.posPartAbove hk (f + h) x, Lp.posPartAbove hk (f + h) x⟫_ℝ -
+      ⟪Lp.posPartAbove hk f x, Lp.posPartAbove hk f x⟫_ℝ -
+        2 * ⟪Lp.posPartAbove hk f x, h x⟫_ℝ) =ᵐ[μ] φ := by
+    filter_upwards [Lp.coeFn_posPartAbove hk (f + h), Lp.coeFn_posPartAbove hk f,
+      Lp.coeFn_add f h] with x h₁ h₂ h₃
+    simp only [φ, h₁, h₂, h₃, Pi.add_apply, RCLike.inner_apply, conj_trivial, add_sub_right_comm]
     ring
-  have hrem : ‖Lp.posPart (f + h)‖ ^ 2 - ‖Lp.posPart f‖ ^ 2 -
-      ((2 : ℝ) • innerSL ℝ (Lp.posPart f)) h = ∫ x, φ x ∂μ := by
+  have hrem : ‖Lp.posPartAbove hk (f + h)‖ ^ 2 - ‖Lp.posPartAbove hk f‖ ^ 2 -
+      ((2 : ℝ) • innerSL ℝ (Lp.posPartAbove hk f)) h = ∫ x, φ x ∂μ := by
     rw [← real_inner_self_eq_norm_sq, ← real_inner_self_eq_norm_sq, smul_apply,
       innerSL_apply_apply, smul_eq_mul, L2.inner_def, L2.inner_def, L2.inner_def,
       ← integral_const_mul, ← integral_sub i₁ i₂, ← integral_sub i₁₂ i₃]
     exact integral_congr_ae hφeq
   -- Pointwise `0 ≤ φ ≤ h²`, so `0 ≤ ∫ φ ≤ ‖h‖²`.
   have hφ : ∀ᵐ x ∂μ, 0 ≤ φ x ∧ φ x ≤ h x * h x := Eventually.of_forall fun x ↦ by
-    simpa only [φ, ← sq] using TauCeti.max_add_sq_sub_bounds (f x) (h x)
+    simpa only [φ, ← sq] using TauCeti.max_add_sq_sub_bounds (f x - k) (h x)
   have hh : ‖h‖ ^ 2 = ∫ x, h x * h x ∂μ := by
     rw [← real_inner_self_eq_norm_sq, L2.inner_def]
     simp only [RCLike.inner_apply, conj_trivial]
@@ -461,6 +471,13 @@ theorem Lp.hasFDerivAt_norm_posPart_sq (f : Lp ℝ 2 μ) :
   exact integral_mono_ae ((i₁₂.sub i₃).congr hφeq)
     (by simpa only [RCLike.inner_apply, conj_trivial] using L2.integrable_inner (𝕜 := ℝ) h h)
     (hφ.mono fun x hx ↦ hx.2)
+
+/-- **The squared `L²` norm of the positive part is differentiable**: on real `L²`, the map
+`g ↦ ‖g⁺‖²` has derivative `k ↦ 2 ⟪f⁺, k⟫` at `f`. -/
+theorem Lp.hasFDerivAt_norm_posPart_sq (f : Lp ℝ 2 μ) :
+    HasFDerivAt (fun g : Lp ℝ 2 μ ↦ ‖Lp.posPart g‖ ^ 2)
+      ((2 : ℝ) • innerSL ℝ (Lp.posPart f)) f := by
+  simpa only [Lp.posPartAbove_zero] using Lp.hasFDerivAt_norm_posPartAbove_sq le_rfl f
 
 end MeasureTheory
 
@@ -534,6 +551,23 @@ theorem neg_integral_inner_mul_le {α E : Type*} [MeasurableSpace α] {μ : Meas
   rw [← Real.norm_eq_abs]
   exact norm_integral_le_of_norm_le hint
     (hb.mono fun x hx ↦ norm_inner_mul_le_of_norm_le hx (g x) (f x))
+
+/-- **Bounding a quadratic form by an essentially bounded operator field.** If `W` is square
+integrable and the operator field `A` is essentially bounded, then
+`|∫ ⟪W, A W⟫| ≤ ‖A‖_∞ ∫ ‖W‖²`. With `A = ∇U` this bounds the stretching term `∫ ⟪W, (W·∇)U⟫`
+of an `L²` energy estimate for a difference of velocity fields. -/
+theorem abs_integral_inner_apply_le {α E : Type*} [MeasurableSpace α] {μ : Measure α}
+    [NormedAddCommGroup E] [InnerProductSpace ℝ E] {A : α → E →L[ℝ] E} {W : α → E}
+    (hW : MemLp W 2 μ) (hA : MemLp A ∞ μ) :
+    |∫ x, ⟪W x, A x (W x)⟫_ℝ ∂μ| ≤ lpNorm A ∞ μ * ∫ x, ‖W x‖ ^ 2 ∂μ := by
+  rw [← integral_const_mul, ← Real.norm_eq_abs]
+  refine norm_integral_le_of_norm_le ((hW.integrable_norm_pow two_ne_zero).const_mul _) ?_
+  filter_upwards [ae_le_lpNorm_exponent_top hA] with x hx
+  calc ‖⟪W x, A x (W x)⟫_ℝ‖ ≤ ‖W x‖ * (lpNorm A ∞ μ * ‖W x‖) :=
+      (norm_inner_le_norm _ _).trans <| by
+        gcongr
+        exact ((A x).le_opNorm _).trans (by gcongr)
+    _ = lpNorm A ∞ μ * ‖W x‖ ^ 2 := by ring
 
 end TauCeti
 

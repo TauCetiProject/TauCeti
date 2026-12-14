@@ -54,6 +54,8 @@ slope of `μ^{(a,b)}_{n₁,n₂}`.
   `TauCeti.instVAddInvariantMeasureTorusMeasure`: they are invariant under all of `ℤ²`.
 * `TauCeti.torusHeightMeasure_real_edge_fst`, `TauCeti.torusHeightMeasure_real_edge_snd`: the
   edges `(0, 1)` and `(0, 2)` have probabilities `a / n₁` and `b / n₂`.
+* `TauCeti.torusHeightMeasure_zero_zero`, `TauCeti.torusMeasure_zero_zero`: the measures with
+  height change `(0, 0)` are the point mass `δ_{M₃}` at the all-type-3 tiling.
 
 ## References
 
@@ -116,6 +118,12 @@ noncomputable def torusHeightMeasure (n₁ n₂ a b : ℕ) : Measure (TriEdge �
 theorem torusHeightMeasure_def (n₁ n₂ a b : ℕ) :
     torusHeightMeasure n₁ n₂ a b = uniformOn (torusConfigurations n₁ n₂ a b) :=
   (rfl)
+
+/-- `μ^{(a,b)}_{n₁,n₂}` is a probability measure or zero; in particular it is finite. -/
+instance instIsZeroOrProbabilityMeasureTorusHeightMeasure (n₁ n₂ a b : ℕ) :
+    IsZeroOrProbabilityMeasure (torusHeightMeasure n₁ n₂ a b) := by
+  rw [torusHeightMeasure_def]
+  infer_instance
 
 /-- **`μ^{(a,b)}_{n₁,n₂}` is a probability measure** for `n₁, n₂ ≥ 1` and
 `n₂ a + n₁ b ≤ n₁ n₂`. -/
@@ -225,5 +233,40 @@ theorem isProbabilityMeasure_torusMeasure {n : ℕ} (hn : 0 < n) {s t : ℝ} (hs
 instance instVAddInvariantMeasureTorusMeasure (n : ℕ) (s t : ℝ) :
     VAddInvariantMeasure (ℤ × ℤ) (TriEdge → Bool) (torusMeasure n s t) :=
   instVAddInvariantMeasureTorusHeightMeasure _ _ _ _
+
+/-! ### Height change `(0, 0)` -/
+
+/-- For `n₁, n₂ ≥ 1` the only torus configuration with height change `(0, 0)` is the
+configuration of the all-type-3 tiling `M₃`. -/
+theorem torusConfigurations_zero_zero (hn₁ : 0 < n₁) (hn₂ : 0 < n₂) :
+    torusConfigurations n₁ n₂ 0 0 = {fun e => decide (e.k = 2)} := by
+  ext ω
+  rw [mem_torusConfigurations, isTorusTiling_and_heightChange_eq_zero_iff hn₁ hn₂,
+    Set.mem_singleton_iff]
+  constructor
+  · intro h
+    funext e
+    have := Set.ext_iff.1 h e
+    simp only [Set.mem_ofPred_eq, mem_edgesOfDir] at this
+    by_cases he : e.k = 2 <;> simp_all
+  · rintro rfl
+    ext e
+    simp
+
+/-- **`μ^{(0,0)}_{n₁,n₂} = δ_{M₃}`**: for `n₁, n₂ ≥ 1` the torus measure with height change
+`(0, 0)` is the point mass at the configuration of the all-type-3 tiling. -/
+theorem torusHeightMeasure_zero_zero (hn₁ : 0 < n₁) (hn₂ : 0 < n₂) :
+    torusHeightMeasure n₁ n₂ 0 0 = Measure.dirac fun e => decide (e.k = 2) := by
+  classical
+  ext t ht
+  rw [torusHeightMeasure_def, torusConfigurations_zero_zero hn₁ hn₂, uniformOn_singleton,
+    Measure.dirac_apply' _ ht, Set.indicator_apply]
+  simp
+
+/-- **`μ^{0,0}_n = δ_{M₃}`**: for `n ≥ 1` the torus measure of slope `(0, 0)` is the point mass at
+the configuration of the all-type-3 tiling. -/
+theorem torusMeasure_zero_zero {n : ℕ} (hn : 0 < n) :
+    torusMeasure n 0 0 = Measure.dirac fun e => decide (e.k = 2) := by
+  rw [torusMeasure_def, mul_zero, Nat.floor_zero, torusHeightMeasure_zero_zero hn hn]
 
 end TauCeti

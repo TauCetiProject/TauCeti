@@ -17,6 +17,7 @@ import Mathlib.Data.Fintype.EquivFin
 import Mathlib.Data.List.FinRange
 import Mathlib.Logic.Equiv.Fin.Basic
 import TauCeti.Data.Finsupp.Multiset
+import TauCeti.Data.Fintype.Fiber
 
 /-!
 # Basic lemmas for symmetric powers
@@ -101,9 +102,8 @@ theorem nodup_coe_ofFn_iff {f : Fin n → α} :
 presenting `Sym α n` as a quotient of `Fin n → α`. -/
 theorem ofFn_surjective : Function.Surjective (ofFn : (Fin n → α) → Sym α n) := by
   rintro ⟨s, hs⟩
-  obtain ⟨l, rfl⟩ : ∃ l : List α, (l : Multiset α) = s := ⟨s.toList, s.coe_toList⟩
-  obtain rfl : l.length = n := by simpa using hs
-  exact ⟨l.get, Subtype.ext (by simp)⟩
+  obtain ⟨f, hf⟩ := Multiset.exists_map_univ_eq (X := Fin n) s (hs.trans (Fintype.card_fin n).symm)
+  exact ⟨f, Sym.coe_injective (by rw [coe_ofFn, ← Fin.univ_val_map, hf, Sym.coe_mk])⟩
 
 /-- **The unordered pairs over `Fin 2`** are `{0, 0}`, `{0, 1}` and `{1, 1}`. -/
 theorem fin_two_two_cases (s : Sym (Fin 2) 2) :
@@ -170,13 +170,10 @@ theorem ofFn_comp_perm (σ : Equiv.Perm (Fin n)) (f : Fin n → α) : ofFn (f �
 of the other: the fibres of `ofFn` are the orbits of the permutation action. -/
 theorem ofFn_eq_ofFn_iff {f g : Fin n → α} :
     ofFn f = ofFn g ↔ ∃ σ : Equiv.Perm (Fin n), f ∘ σ = g := by
-  classical
   refine ⟨fun h => ?_, ?_⟩
-  · -- the two tuples take each value the same number of times, so their fibres are equinumerous
-    have hcard : ∀ c : α, Fintype.card {i // g i = c} = Fintype.card {i // f i = c} := fun c => by
-      rw [Fintype.card_subtype, Fintype.card_subtype, ← count_coe_ofFn g c, ← count_coe_ofFn f c, h]
-    exact ⟨Equiv.ofFiberEquiv fun c => Fintype.equivOfCardEq (hcard c),
-      funext fun i => Equiv.ofFiberEquiv_map _ i⟩
+  · -- the two tuples take the same multiset of values, so they differ by a permutation
+    refine Function.exists_perm_of_map_univ_eq ?_
+    rw [Fin.univ_val_map, Fin.univ_val_map, ← coe_ofFn, ← coe_ofFn, h]
   · rintro ⟨σ, rfl⟩
     exact (ofFn_comp_perm σ f).symm
 
@@ -217,8 +214,9 @@ theorem sum_single_eq_sum_single_iff {f g : Fin n → α} :
   classical
   refine ⟨fun h => Sym.coe_injective (Multiset.ext.mpr fun a => ?_),
     fun h => Finsupp.ext fun a => ?_⟩
-  · simpa only [count_coe_ofFn, Finsupp.sum_single_one_apply] using DFunLike.congr_fun h a
-  · simpa only [count_coe_ofFn, Finsupp.sum_single_one_apply] using
+  · simpa only [count_coe_ofFn, Finsupp.sum_single_one_apply, Nat.cast_id] using
+      DFunLike.congr_fun h a
+  · simpa only [count_coe_ofFn, Finsupp.sum_single_one_apply, Nat.cast_id] using
       congrArg (fun s : Sym α n => Multiset.count a (s : Multiset α)) h
 
 /-! ### Adjoining a fixed point -/
@@ -234,6 +232,16 @@ theorem mem_basepointDivisor {a : α} {s : Sym α n} :
 @[simp]
 theorem basepointDivisor_zero (a : α) : (basepointDivisor a : Set (Sym α 0)) = ∅ :=
   Set.eq_empty_of_forall_notMem fun s => by simp [Sym.eq_nil_of_card_zero s]
+
+/-- The only one-point unordered tuple containing the point `a` is the singleton `{a}`. -/
+@[simp]
+theorem basepointDivisor_one (a : α) :
+    (basepointDivisor a : Set (Sym α 1)) = {Sym.oneEquiv a} := by
+  ext s
+  obtain ⟨b, rfl⟩ := Sym.oneEquiv.surjective s
+  rw [mem_basepointDivisor, Set.mem_singleton_iff, Sym.oneEquiv.apply_eq_iff_eq]
+  -- `simp` reads off the single point of `Sym.oneEquiv b`, leaving `a = b ↔ b = a`
+  simp [eq_comm]
 
 /-- The unordered `(n + 1)`-tuples obtained by adjoining the point `a` are exactly those that
 contain `a`. -/

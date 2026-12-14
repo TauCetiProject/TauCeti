@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.BoundedVariation.Weighted.Basic
 public import Mathlib.Probability.Distributions.Gaussian.Multivariate
 import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
+import TauCeti.Probability.Distributions.Gaussian.Basic
 import TauCeti.Probability.Distributions.Gaussian.Density
 
 /-!
@@ -30,6 +31,9 @@ weighted divergence of the Gaussian weight written against `stdGaussian E`
 (`TauCeti.gaussianDivergence_add`) and homogeneous (`TauCeti.gaussianDivergence_const_smul`).
 Gaussian integration by parts: a `C¹` vector field with compact support has `∫ div_γ X dγ = 0`
 (`TauCeti.integral_gaussianDivergence_eq_zero`).
+
+On the line, `e^{−W}` is the standard normal density `φ`
+(`TauCeti.Real.exp_neg_gaussianWeight`).
 -/
 
 public section
@@ -51,6 +55,12 @@ theorem withDensity_exp_neg_gaussianWeight :
   rw [Real.rpow_def_of_pos (by positivity), ← Real.exp_add, gaussianWeight_def]
   congr 2
   ring
+
+/-- On the line, the Gaussian density `e^{−W}` is the standard normal density `φ`. -/
+theorem Real.exp_neg_gaussianWeight (x : ℝ) :
+    Real.exp (-gaussianWeight ℝ x) = ProbabilityTheory.gaussianPDFReal 0 1 x := by
+  rw [exp_neg_gaussianWeight_of_norm_eq (Real.norm_eq_abs x), Probability.gaussianPDFReal_zero_one]
+  simp [Real.sqrt_eq_rpow, Real.rpow_neg (by positivity : (0 : ℝ) ≤ 2 * Real.pi), neg_div]
 
 /-- The Gaussian density `e^{−W}` is Lebesgue integrable. -/
 theorem integrable_exp_neg_gaussianWeight :

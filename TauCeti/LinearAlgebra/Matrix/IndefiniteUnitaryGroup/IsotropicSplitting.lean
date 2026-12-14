@@ -11,6 +11,7 @@ public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup
 import Mathlib.LinearAlgebra.Matrix.SemiringInverse
 import Mathlib.Tactic.Module
 import Mathlib.Tactic.LinearCombination
+import TauCeti.Algebra.Star.SelfAdjoint
 
 /-!
 # Isotropic splittings of a hermitian form, and the Levi and unipotent elements
@@ -53,6 +54,9 @@ The main results are the laws of these elements:
   block on the core;
 * `TauCeti.IsotropicSplitting.exists_eq_unipotent_iff`: the unipotent elements are exactly the
   elements fixing `k` pointwise with core block `1`, the unipotent radical of the parabolic.
+
+For `Z + Zᴴ = cᴴ A₀ c`, the unipotent element `n(c, j Z)` has prescribed corner `Z`: it sends `l`
+to `l - ι c - k Z` (`TauCeti.IsotropicSplitting.unipotent_smul_mul_l`).
 
 Along the way, an invertible `g` with `g k = k a` acts on the frame by a unit `a`
 (`TauCeti.IsotropicSplitting.isUnit_of_mul_k`), and for `g` in the unitary group and `a = t` a unit
@@ -189,19 +193,16 @@ end Copy
 /-! ### The remaining relations and the coordinates -/
 
 /-- `k` and `l` are dual. -/
-theorem gram_kl : D.kᴴ * A * D.l = 1 := by
-  rw [← conjTranspose_one, ← D.gram_lk]
-  simp [Matrix.mul_assoc, D.isHermitian.eq]
+theorem gram_kl : D.kᴴ * A * D.l = 1 :=
+  D.isHermitian.conjTranspose_mul_mul_eq_one_of_eq_one D.gram_lk
 
 /-- `k` is orthogonal to the core. -/
-theorem gram_kι : D.kᴴ * A * D.ι = 0 := by
-  rw [← conjTranspose_zero, ← D.gram_ιk]
-  simp [Matrix.mul_assoc, D.isHermitian.eq]
+theorem gram_kι : D.kᴴ * A * D.ι = 0 :=
+  D.isHermitian.conjTranspose_mul_mul_eq_zero_of_eq_zero D.gram_ιk
 
 /-- `l` is orthogonal to the core. -/
-theorem gram_lι : D.lᴴ * A * D.ι = 0 := by
-  rw [← conjTranspose_zero, ← D.gram_ιl]
-  simp [Matrix.mul_assoc, D.isHermitian.eq]
+theorem gram_lι : D.lᴴ * A * D.ι = 0 :=
+  D.isHermitian.conjTranspose_mul_mul_eq_zero_of_eq_zero D.gram_ιl
 
 include D in
 /-- The Gram matrix of the core is hermitian. -/
@@ -694,10 +695,9 @@ the form. -/
 private theorem unipotentCorner_add_conjTranspose (c : Matrix n₀ p R) (b : Matrix p p R) :
     unipotentCorner (A₀ := A₀) j c b + (unipotentCorner (A₀ := A₀) j c b)ᴴ = cᴴ * A₀ * c := by
   have h₀ : A₀ᴴ = A₀ := D.isHermitian_core.eq
-  -- `star j⁻¹ = (star j)⁻¹ = (-j)⁻¹ = -j⁻¹`.
-  have hj' : star (↑j⁻¹ : R) = -↑j⁻¹ := by
-    rw [← Units.coe_star_inv, show star j = -j from Units.ext (by rw [Units.coe_star, hj,
-      Units.val_neg]), inv_neg, Units.val_neg]
+  -- The inverse of the skew-adjoint unit `j` is skew-adjoint: `star j⁻¹ = -j⁻¹`.
+  have hj' : star (↑j⁻¹ : R) = -↑j⁻¹ :=
+    skewAdjoint.mem_iff.mp (Units.inv_mem_skewAdjoint (skewAdjoint.mem_iff.mpr hj))
   simp only [unipotentCorner, conjTranspose_smul, conjTranspose_add, conjTranspose_mul,
     conjTranspose_conjTranspose, h₀, star_invOf, star_ofNat, hj',
     Matrix.mul_assoc]
@@ -916,19 +916,22 @@ theorem lCoord_mul_of_mul_k (g : unitaryGroupOf A) (t : GL p R)
 
 omit [DecidableEq n] [Fintype p] [DecidableEq n₀] [DecidableEq p] in
 include hj in
-/-- The corner of the unipotent element that undoes the `l`-column `l + ι Y + k X` of an element of
-the unitary group fixing `k`: the isotropy relation `X + Yᴴ A₀ Y + Xᴴ = 0` makes it `-X`. -/
-private theorem unipotentCorner_neg_neg_smul {X : Matrix p p R} {Y : Matrix n₀ p R}
-    (h : X + Yᴴ * (A₀ * Y) + Xᴴ = 0) :
-    unipotentCorner (A₀ := A₀) j (-Y) (-((j : R) • X)) = -X := by
+/-- **The corner of `n(c, j Z)` is `Z`** when `Z + Zᴴ = cᴴ A₀ c`: the term `j⁻¹ (j Z + (j Z)ᴴ)`
+of the corner is `Z - Zᴴ`, as `star j = -j`. -/
+private theorem unipotentCorner_smul {c : Matrix n₀ p R} {Z : Matrix p p R}
+    (h : Z + Zᴴ = cᴴ * A₀ * c) : unipotentCorner (A₀ := A₀) j c ((j : R) • Z) = Z := by
   have hjj : (↑j⁻¹ : R) * j = 1 := Units.inv_mul j
-  have h' : Yᴴ * A₀ * Y = -X - Xᴴ := by
-    rw [Matrix.mul_assoc, ← sub_eq_zero, ← h]
-    abel
-  simp only [unipotentCorner, conjTranspose_neg, conjTranspose_smul, hj, neg_smul, neg_neg,
-    Matrix.neg_mul, Matrix.mul_neg, h', smul_add, smul_neg, smul_smul, hjj, one_smul]
+  simp only [unipotentCorner, conjTranspose_smul, hj, ← h, neg_smul, smul_add, smul_neg,
+    smul_smul, hjj, one_smul]
   have h2 : (⅟2 : R) + ⅟2 = 1 := invOf_two_add_invOf_two
-  linear_combination (norm := module) -(h2 • X)
+  linear_combination (norm := module) h2 • Z
+
+/-- **Unipotent elements with a prescribed corner.** If `Z + Zᴴ = cᴴ A₀ c`, the unipotent element
+`n(c, j Z)` sends the frame `l` to `l - ι c - k Z`. -/
+theorem unipotent_smul_mul_l {c : Matrix n₀ p R} {Z : Matrix p p R} (hZ : Z + Zᴴ = cᴴ * A₀ * c) :
+    ((D.unipotent hj c ((j : R) • Z) : GL n R) : Matrix n n R) * D.l =
+      D.l - D.ι * c - D.k * Z := by
+  rw [val_unipotent_eq_unipotentMatrix, unipotentMatrix_mul_l, unipotentCorner_smul hj hZ]
 
 /-- **The unipotent elements form the unipotent radical of the parabolic**: an element `g` of the
 unitary group of `A` is a unipotent element `n(c, b)` exactly when it fixes the frame `k` pointwise
@@ -968,13 +971,17 @@ theorem exists_eq_unipotent_iff (g : unitaryGroupOf A) :
     lCoord_mul_k_mul, lCoord_mul_ι_mul, ιCoord_mul_k_mul, ιCoord_mul_ι_mul, kCoord_mul_k_mul,
     kCoord_mul_ι_mul, lCoord_mul_l, ιCoord_mul_l, kCoord_mul_l, lCoord_mul_ι, ιCoord_mul_ι,
     kCoord_mul_ι, Matrix.mul_zero, Matrix.mul_one, add_zero, zero_add] at h1 h2
-  -- `h1 : Xι + Ylᴴ A₀ = 0` and `h2 : Xl + Ylᴴ A₀ Yl + Xlᴴ = 0`.
-  refine ⟨-Yl, -((j : R) • Xl), unitaryGroupOf.ext (D.ext_mul ?_ ?_ ?_)⟩
+  -- `h1 : Xι + Ylᴴ A₀ = 0` and `h2 : Xl + Ylᴴ A₀ Yl + Xlᴴ = 0`; by `h2`, the corner of
+  -- `n(-Yl, j (-Xl))` is `-Xl`.
+  have hZ : -Xl + (-Xl)ᴴ = (-Yl)ᴴ * A₀ * -Yl := by
+    simp only [conjTranspose_neg, Matrix.neg_mul, Matrix.mul_neg, neg_neg]
+    rw [Matrix.mul_assoc, ← sub_eq_zero, ← neg_eq_zero, ← h2]
+    abel
+  refine ⟨-Yl, (j : R) • -Xl, unitaryGroupOf.ext (D.ext_mul ?_ ?_ ?_)⟩
   · rw [hk, unipotent_mul_k]
   · rw [hGι, unipotent_mul_ι, eq_neg_of_add_eq_zero_left h1]
     simp [add_comm]
-  · rw [hGl, val_unipotent_eq_unipotentMatrix, unipotentMatrix_mul_l,
-      unipotentCorner_neg_neg_smul hj h2]
+  · rw [hGl, val_unipotent_eq_unipotentMatrix, unipotentMatrix_mul_l, unipotentCorner_smul hj hZ]
     simp only [Matrix.mul_neg, sub_neg_eq_add]
     abel
 
@@ -1049,16 +1056,39 @@ theorem mem_parabolic_iff_exists_unipotent_mul_levi {g : unitaryGroupOf A} :
 `n(0, -j X)`. -/
 theorem shear_eq_unipotent {X : Matrix p p R} (hX : Xᴴ = -X) :
     D.shear X hX = D.unipotent hj 0 (-((j : R) • X)) := by
-  -- Specialize the existing corner identity to the zero core-column parameter.
+  -- The corner of `n(0, j (-X))` is `-X`, as `X` is skew-hermitian.
   have hcorner : ⅟(2 : R) • ((↑j⁻¹ : R) • (-((j : R) • X) + (-((j : R) • X))ᴴ) +
       (0 : Matrix n₀ p R)ᴴ * A₀ * (0 : Matrix n₀ p R)) = -X := by
     simpa [unipotentCorner] using
-      (unipotentCorner_neg_neg_smul (A₀ := A₀) hj (X := X) (Y := 0) (by simp [hX]))
+      unipotentCorner_smul (A₀ := A₀) hj (c := 0) (Z := -X) (by simp [hX])
   refine unitaryGroupOf.ext (D.ext_mul ?_ ?_ ?_)
   · simp
   · simp
   · rw [shear_mul_l, unipotent_mul_l, hcorner]
     simp [sub_eq_add_neg]
+
+open scoped commutatorElement in
+/-- The commutator of two unipotents of a splitting is a shear along its isotropic frame.
+The shear parameter depends only on the two core displacements, not on their corners. -/
+theorem commutatorElement_unipotent (c d : Matrix n₀ p R) (b e : Matrix p p R) :
+    ⁅D.unipotent hj c b, D.unipotent hj d e⁆ =
+      D.shear (dᴴ * A₀ * c - cᴴ * A₀ * d) (by
+        simp [conjTranspose_mul, D.isHermitian_core.eq, Matrix.mul_assoc, neg_sub]) := by
+  have hswap : D.unipotent hj c b * D.unipotent hj d e =
+      D.shear (dᴴ * A₀ * c - cᴴ * A₀ * d) (by
+        simp [conjTranspose_mul, D.isHermitian_core.eq, Matrix.mul_assoc, neg_sub]) *
+        (D.unipotent hj d e * D.unipotent hj c b) := by
+    rw [D.shear_eq_unipotent hj]
+    simp only [unipotent_mul_unipotent, zero_add, add_zero, conjTranspose_zero,
+      Matrix.zero_mul, smul_zero, unipotent_eq_unipotent_iff]
+    refine ⟨add_comm c d, ?_⟩
+    have hcorner : -((j : R) • (dᴴ * A₀ * c - cᴴ * A₀ * d)) +
+        (e + (j : R) • (dᴴ * A₀ * c) + b) = b + (j : R) • (cᴴ * A₀ * d) + e := by
+      simp only [smul_sub, neg_sub]
+      abel
+    rw [hcorner]
+  simpa [commutatorElement_def, mul_assoc] using
+    congrArg (· * (D.unipotent hj d e * D.unipotent hj c b)⁻¹) hswap
 
 end IsotropicSplitting
 

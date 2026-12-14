@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Fourier.BooleanCube.Plancherel
+import TauCeti.Analysis.Fourier.BooleanCube.DegreeOne
 
 /-!
 # Influences and the Poincaré inequality on the Boolean cube
@@ -31,6 +32,8 @@ most one) follow immediately.
 
 * `TauCeti.influence_eq_dens_ne`: for a sign-valued function, `influence i f` is the density of the
   points where flipping coordinate `i` changes `f`.
+* `TauCeti.influence_eq_two_mul_dens`: for a sign-valued function, `influence i f` is twice the
+  density of the points where `f = -1` and flipping coordinate `i` gives `1`.
 * `TauCeti.expect_mul_sub_add_single_div_two_eq_influence`: the inner product of `f` with its
   directional Laplacian equals its influence.
 * `TauCeti.influence_eq_sum_sq_walshCoeff`: the spectral formula
@@ -43,6 +46,8 @@ most one) follow immediately.
 * `TauCeti.variance_le_totalInfluence`: the Poincaré inequality `variance f ≤ totalInfluence f`.
 * `TauCeti.variance_eq_totalInfluence_iff`: equality holds if and only if `walshCoeff f S = 0`
   whenever `2 ≤ S.card`.
+* `TauCeti.variance_eq_totalInfluence_iff_of_sign`: among sign-valued functions, equality holds
+  precisely for the constant signs and the signed coordinate functions.
 
 ## References
 
@@ -149,6 +154,34 @@ theorem influence_eq_dens_ne (i : ι) {f : (ι → ZMod 2) → ℝ} (hf : ∀ x,
   rcases hf x with hx | hx <;> rcases hf (x + Pi.single i 1) with hx' | hx' <;>
     norm_num [s, Set.indicator_apply, hx, hx']
 
+/-- For a sign-valued function, the influence of coordinate `i` is twice the density of the points
+where `f = -1` and flipping coordinate `i` gives the value `1`. -/
+theorem influence_eq_two_mul_dens (i : ι) {f : (ι → ZMod 2) → ℝ}
+    (hf : ∀ x, f x = 1 ∨ f x = -1) :
+    influence i f =
+      2 * (({x | f x = -1 ∧ f (x + Pi.single i 1) = 1} : Finset (ι → ZMod 2)).dens : ℝ) := by
+  rw [influence_eq_dens_ne i hf]
+  set e : ι → ZMod 2 := Pi.single i 1
+  have he (x : ι → ZMod 2) : x + e + e = x := by
+    have h : ∀ a : ZMod 2, a + a = 0 := by decide
+    rw [add_assoc, show e + e = 0 from funext fun _ ↦ h _, add_zero]
+  have hsplit : ({x | f x ≠ f (x + e)} : Finset (ι → ZMod 2)) =
+      ({x | f x = -1 ∧ f (x + e) = 1} : Finset (ι → ZMod 2)) ∪
+        ({x | f x = 1 ∧ f (x + e) = -1} : Finset (ι → ZMod 2)) := by
+    ext x
+    simp only [mem_filter, mem_univ, true_and, mem_union]
+    rcases hf x with h | h <;> rcases hf (x + e) with h' | h' <;> norm_num [h, h']
+  have hdisj : Disjoint ({x | f x = -1 ∧ f (x + e) = 1} : Finset (ι → ZMod 2))
+      ({x | f x = 1 ∧ f (x + e) = -1} : Finset (ι → ZMod 2)) := by
+    refine disjoint_filter.2 fun x _ h h' ↦ ?_
+    linarith [h.1, h'.1]
+  have hcard : #({x | f x = 1 ∧ f (x + e) = -1} : Finset (ι → ZMod 2)) =
+      #({x | f x = -1 ∧ f (x + e) = 1} : Finset (ι → ZMod 2)) :=
+    card_equiv (Equiv.addRight e) fun x ↦ by simp [he, and_comm]
+  rw [hsplit, dens_union_of_disjoint hdisj]
+  simp only [nnratCast_dens, NNRat.cast_add, hcard]
+  ring
+
 /-! ### Directional Laplacian and spectral formulas -/
 
 /-- **Spectral formula for the influence:** the influence of coordinate `i` is the sum of the
@@ -156,7 +189,8 @@ squared Walsh coefficients on the sets containing `i`. -/
 theorem influence_eq_sum_sq_walshCoeff (i : ι) (f : (ι → ZMod 2) → ℝ) :
     influence i f = ∑ S with i ∈ S, walshCoeff f S ^ 2 := by
   rw [influence_def, expect_sq_eq_sum_sq_walshCoeff]
-  simp_rw [walshCoeff_sub_add_single_div_two]
+  simp_rw [div_eq_inv_mul, ← smul_eq_mul (2 : ℝ)⁻¹,
+    walshCoeff_half_smul_sub_add_single]
   rw [sum_filter]
   exact sum_congr rfl fun S _ ↦ by split_ifs <;> simp
 
@@ -165,7 +199,8 @@ theorem influence_eq_sum_sq_walshCoeff (i : ι) (f : (ι → ZMod 2) → ℝ) :
     (f : (ι → ZMod 2) → ℝ) :
     𝔼 x, f x * ((f x - f (x + Pi.single i 1)) / 2) = influence i f := by
   rw [expect_mul_eq_sum_walshCoeff, influence_eq_sum_sq_walshCoeff]
-  simp_rw [walshCoeff_sub_add_single_div_two, mul_ite, mul_zero, ← sq, sum_filter]
+  simp_rw [div_eq_inv_mul, ← smul_eq_mul (2 : ℝ)⁻¹,
+    walshCoeff_half_smul_sub_add_single, mul_ite, mul_zero, ← sq, sum_filter]
 
 /-- **Spectral formula for the total influence:** the total influence is the sum of the squared
 Walsh coefficients weighted by the sizes of the sets. -/
@@ -227,5 +262,23 @@ theorem variance_eq_totalInfluence_iff (f : (ι → ZMod 2) → ℝ) :
     · simp [h S h2]
     · have h1 : S.card = 1 := by omega
       simp [h1]
+
+/-- A sign-valued function attains equality in the Poincaré inequality exactly when it is
+a constant sign or a coordinate function up to sign. -/
+theorem variance_eq_totalInfluence_iff_of_sign {f : (ι → ZMod 2) → ℝ}
+    (hf : ∀ x, f x = 1 ∨ f x = -1) :
+    variance f = totalInfluence f ↔
+      (f = 1 ∨ f = -1) ∨ ∃ i, f = walsh {i} ∨ f = -walsh {i} := by
+  rw [variance_eq_totalInfluence_iff]
+  refine (forall_walshCoeff_eq_zero_iff_exists_eq_walsh hf).trans ?_
+  constructor
+  · rintro ⟨S, hS, h⟩
+    rcases S.eq_empty_or_nonempty with rfl | hne
+    · exact Or.inl (by simpa using h)
+    · obtain ⟨i, rfl⟩ := card_eq_one.mp (le_antisymm hS (card_pos.mpr hne))
+      exact Or.inr ⟨i, h⟩
+  · rintro (h | ⟨i, h⟩)
+    · exact ⟨∅, by simp, by simpa using h⟩
+    · exact ⟨{i}, by simp, h⟩
 
 end TauCeti

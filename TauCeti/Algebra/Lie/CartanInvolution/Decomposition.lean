@@ -21,6 +21,7 @@ Let `θ` be an automorphism of a Lie algebra `L`. Its fixed vectors form the Lie
 These satisfy `[𝔨, 𝔭] ⊆ 𝔭` and `[𝔭, 𝔭] ⊆ 𝔨`, and they are orthogonal for the Killing form
 whenever scaling by `2` is regular on the base ring. When `θ` is involutive and `2` is a unit,
 `L = 𝔨 ⊕ 𝔭`: this is the Cartan decomposition when `θ` is a Cartan involution.
+Even without an assumption on scaling by `2`, an involutive `θ` with `𝔭 = 0` is the identity.
 
 The *twisted Killing form* `B_θ(x, y) = -B(x, θ y)` is invariant under every intertwining
 automorphism (in particular every automorphism commuting with `θ` and `θ` itself), and it is
@@ -41,6 +42,8 @@ self-adjoint.
   `x + θ x ∈ 𝔨` and `x - θ x ∈ 𝔭`.
 * `LieEquiv.cartanP_refl`, `LieEquiv.map_cartanP`: the `-1`-eigenspace of the identity and
   transport along intertwining Lie equivalences.
+* `LieEquiv.eq_refl_of_cartanP_eq_bot`: an involutive automorphism with zero `-1`-eigenspace
+  is the identity.
 * `LieEquiv.isCompl_fixedSubalgebra_cartanP`: `L = 𝔨 ⊕ 𝔭` for an involution when `2` is a unit.
 * `LieEquiv.lie_mem_cartanP`, `LieEquiv.lie_mem_fixedSubalgebra_of_mem_cartanP`: the bracket
   relations `[𝔨, 𝔭] ⊆ 𝔭` and `[𝔭, 𝔭] ⊆ 𝔨`.
@@ -135,6 +138,14 @@ theorem add_apply_mem_fixedSubalgebra (hθ : Function.Involutive θ) (x : L) :
 /-- For an involution, `x - θ x ∈ 𝔭`. -/
 theorem sub_apply_mem_cartanP (hθ : Function.Involutive θ) (x : L) : x - θ x ∈ θ.cartanP := by
   rw [mem_cartanP, map_sub, hθ x, neg_sub]
+
+/-- An involutive Lie algebra automorphism `θ` with zero `-1`-eigenspace is the identity. -/
+theorem eq_refl_of_cartanP_eq_bot (hθ : Function.Involutive θ) (h : θ.cartanP = ⊥) :
+    θ = LieEquiv.refl := by
+  ext x
+  have hx : x - θ x ∈ θ.cartanP := sub_apply_mem_cartanP hθ x
+  rw [h, Submodule.mem_bot, sub_eq_zero] at hx
+  exact hx.symm
 
 variable (θ) in
 /-- For an involution of a Lie algebra over a ring in which `2` is a unit, the fixed subalgebra

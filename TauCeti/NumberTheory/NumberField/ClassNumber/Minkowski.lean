@@ -120,7 +120,8 @@ theorem _root_.ClassGroup.exists_ideal_of_absNorm_le_minkowskiClassBound {K : Ty
     [NumberField K] (C : ClassGroup (𝓞 K)) :
     ∃ I : (Ideal (𝓞 K))⁰, ClassGroup.mk0 I = C ∧
       (Ideal.absNorm (I : Ideal (𝓞 K)) : ℝ) ≤ minkowskiClassBound K := by
-  simpa only [minkowskiClassBound_def, minkowskiConstant_def, mul_assoc] using
+  simpa only [minkowskiClassBound_def, minkowskiConstant_def, mul_assoc,
+    NumberField.minkowskiNormBound] using
     NumberField.exists_ideal_in_class_of_norm_le C
 
 /-- The real Minkowski bound is at least one. -/

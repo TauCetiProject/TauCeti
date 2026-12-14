@@ -56,7 +56,8 @@ theorem exists_toMatrix'_eq_smul {A : Type*} [Group A] {φ : A →* MulAut (Quat
   have hb (g : QuaternionGroup 2) (x : Fin 2 → ℂ) :
       Matrix.toLin' T (quaternionGroupTwoRep g x) =
         quaternionGroupTwoRep (φ s g) (Matrix.toLin' T x) := by
-    simp only [quaternionGroupTwoRep_apply, Matrix.toLin'_apply, Matrix.mulVec_mulVec, hTg]
+    simp only [quaternionGroupTwoRep_apply, Matrix.toLin'_apply', Matrix.mulVecLin_apply,
+      Matrix.mulVec_mulVec, hTg]
   obtain ⟨c, hc⟩ := Representation.exists_unit_smul_of_intertwines
     exists_eq_algebraMap_of_commute_quaternionGroupTwoRep
     (σ := quaternionGroupTwoRep.comp (φ s).toMonoidHom)
@@ -65,7 +66,7 @@ theorem exists_toMatrix'_eq_smul {A : Type*} [Group A] {φ : A →* MulAut (Quat
     (fun g x ↦ LinearMap.congr_fun (Representation.extension_inr_mul h s g) x)
     (fun g x ↦ hb g x)
   refine ⟨c, ?_⟩
-  rw [← LinearMap.toMatrix'_toLin' T, ← map_smul]
+  rw [← Matrix.toMatrix'_mulVecLin T, ← map_smul]
   congr 1
   exact LinearMap.ext hc
 

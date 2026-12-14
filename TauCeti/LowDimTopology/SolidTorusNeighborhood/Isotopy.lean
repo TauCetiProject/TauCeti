@@ -128,13 +128,13 @@ homeomorphisms `g`, `k` of the boundary torus `S¹ × S¹` are isotopic, then `g
 restriction of a homeomorphism of the solid torus `D² × S¹`. -/
 theorem SolidTorus.exists_homeomorph_boundaryInclusion_symm_apply_of_isotopic
     {g k : Circle × Circle ≃ₜ Circle × Circle}
-    (hgk : Isotopic (g : C(Circle × Circle, Circle × Circle)) k) :
+    (hgk : Isotopic g.toContinuousMap k.toContinuousMap) :
     ∃ ψ : SolidTorus ≃ₜ SolidTorus,
       ∀ q, ψ (SolidTorus.boundaryInclusion q) = SolidTorus.boundaryInclusion (g.symm (k q)) := by
   let := torusChartedSpace
   -- The torus is a compact connected manifold, so the isotopy is ambient: `k = Φ₁ ∘ g`.
   obtain ⟨Φ, hΦ⟩ := ambientIsotopic_def.1
-    ((isotopic_iff_ambientIsotopic (E := EuclideanSpace ℝ (Fin 2)) g k).1 hgk)
+    ((isotopic_iff_ambientIsotopic (E := EuclideanSpace ℝ (Fin 2)) g k.toContinuousMap).1 hgk)
   -- Then `g⁻¹ ∘ k = g⁻¹ ∘ Φ₁ ∘ g` is the final homeomorphism of `Φ` read through `g`.
   refine ⟨(Φ.transport g.symm).solidTorusHomeomorph, fun q ↦ ?_⟩
   rw [AmbientIsotopy.solidTorusHomeomorph_boundaryInclusion, AmbientIsotopy.final_transport,

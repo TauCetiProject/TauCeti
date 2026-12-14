@@ -23,7 +23,8 @@ partial sums of a row form a martingale for the row's filtration, a martingale d
 for `ℱ` stays one for any smaller filtration to which its entries are still adapted, multiplying
 each entry by a factor measurable for the previous σ-algebra preserves the property as long as
 the products stay integrable (in particular, stopping each row at a predictable time does), and
-square-integrable entries of one row are orthogonal.
+square-integrable entries of one row are orthogonal. It also builds the array of a single martingale
+difference sequence scaled by a constant in each row, as in the central limit theorem.
 
 ## Main definitions
 
@@ -42,6 +43,8 @@ square-integrable entries of one row are orthogonal.
   of the event `{j < τ n}` of a predictable time `τ n`, which needs no integrability hypothesis.
 * `TauCeti.MeasureTheory.IsMartingaleDiffArray.integral_sq_sum_range`: the second moment of a
   partial row sum of square-integrable entries is the sum of their second moments.
+* `TauCeti.MeasureTheory.isMartingaleDiffArray_const_mul`: a martingale difference sequence,
+  scaled by a constant in each row and cut to the row lengths, is a martingale difference array.
 
 ## References
 
@@ -203,6 +206,21 @@ theorem indicator (hX : IsMartingaleDiffArray μ ℱ k X) {A : ℕ → ℕ → S
     simp [h₁, h₂]
 
 end IsMartingaleDiffArray
+
+/-! ### Arrays built from a single sequence -/
+
+/-- A sequence `Y` of martingale differences for a filtration `ℱ` gives a martingale difference
+array for the constant row filtration `ℱ`: row `n` consists of the first `k n` terms, each
+multiplied by the constant `c n`. With `c n = (√n)⁻¹` and `k n = n` this is the normalization of
+the central limit theorem. -/
+theorem isMartingaleDiffArray_const_mul {ℱ : Filtration ℕ m₀} {Y : ℕ → Ω → ℝ}
+    (hY : ∀ j, StronglyMeasurable[ℱ (j + 1)] (Y j)) (hint : ∀ j, Integrable (Y j) μ)
+    (hc : ∀ j, μ[Y j | ℱ j] =ᵐ[μ] 0) (k : ℕ → ℕ) (c : ℕ → ℝ) :
+    IsMartingaleDiffArray μ (fun _ ↦ ℱ) k fun n j ω ↦ c n * Y j ω := by
+  have hY' : IsMartingaleDiffArray μ (fun _ ↦ ℱ) k fun _ j ↦ Y j :=
+    ⟨fun _ j _ ↦ hY j, fun _ j _ ↦ hint j, fun _ j _ ↦ hc j⟩
+  exact hY'.mul_left (H := fun n _ _ ↦ c n) (fun _ _ _ ↦ stronglyMeasurable_const)
+    fun _ j _ ↦ (hint j).const_mul _
 
 end MeasureTheory
 

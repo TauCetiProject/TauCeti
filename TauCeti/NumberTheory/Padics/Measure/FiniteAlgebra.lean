@@ -111,7 +111,7 @@ def finiteProjectionAlgHom (q : G →ₜ* A) : D(G, R) →ₐ[R] MonoidAlgebra R
 
 /-- The algebra projection packages the finite fibre coefficients in the monoid algebra. -/
 theorem finiteProjectionAlgHom_apply (q : G →ₜ* A) (μ : D(G, R)) :
-    finiteProjectionAlgHom q μ = MonoidAlgebra.ofCoeff (finiteProjection (q : C(G, A)) μ) := by
+    finiteProjectionAlgHom q μ = MonoidAlgebra.ofCoeff (finiteProjection q.toContinuousMap μ) := by
   rw [finiteProjectionAlgHom, AlgHom.comp_apply, AlgEquiv.coe_toAlgHom,
     ContinuousMonoidHom.mapAlgHom_apply, finiteProjectionAlgEquiv_apply]
   congr 1
@@ -125,7 +125,7 @@ theorem finiteProjectionAlgHom_apply (q : G →ₜ* A) (μ : D(G, R)) :
 /-- A coefficient of the algebra projection is the measure of the corresponding fibre. -/
 @[simp]
 theorem finiteProjectionAlgHom_coeff (q : G →ₜ* A) (μ : D(G, R)) (a : A) :
-    (finiteProjectionAlgHom q μ).coeff a = finiteProjection (q : C(G, A)) μ a := by
+    (finiteProjectionAlgHom q μ).coeff a = finiteProjection q.toContinuousMap μ a := by
   rw [finiteProjectionAlgHom_apply, MonoidAlgebra.coeff_ofCoeff]
 
 /-- The algebra projection carries a Dirac measure to the basis element at its image. -/
@@ -150,9 +150,9 @@ variable [Monoid G] [ContinuousMul G] [LocallyCompactSpace G]
 
 /-- Finite projection takes convolution to monoid-algebra multiplication. -/
 theorem finiteProjection_mul (μ ν : D(G, R)) (q : G →ₜ* A) :
-    MonoidAlgebra.ofCoeff (finiteProjection (q : C(G, A)) (μ * ν)) =
-      MonoidAlgebra.ofCoeff (finiteProjection (q : C(G, A)) μ) *
-        MonoidAlgebra.ofCoeff (finiteProjection (q : C(G, A)) ν) := by
+    MonoidAlgebra.ofCoeff (finiteProjection q.toContinuousMap (μ * ν)) =
+      MonoidAlgebra.ofCoeff (finiteProjection q.toContinuousMap μ) *
+        MonoidAlgebra.ofCoeff (finiteProjection q.toContinuousMap ν) := by
   simpa only [ContinuousMonoidHom.finiteProjectionAlgHom_apply] using
     map_mul (ContinuousMonoidHom.finiteProjectionAlgHom q) μ ν
 
@@ -182,7 +182,7 @@ def jointFiniteProjectionRingHom (r : ℕ) (q : G →ₜ* A) :
 /-- Finite-precision algebra coordinates package the joint fibre coefficients. -/
 theorem jointFiniteProjectionRingHom_apply (r : ℕ) (q : G →ₜ* A) (μ : D(G, ℤ_[p])) :
     jointFiniteProjectionRingHom r q μ =
-      MonoidAlgebra.ofCoeff (jointFiniteProjection r (q : C(G, A)) μ) := by
+      MonoidAlgebra.ofCoeff (jointFiniteProjection r q.toContinuousMap μ) := by
   ext a
   simp [jointFiniteProjectionRingHom, jointFiniteProjection_apply]
 

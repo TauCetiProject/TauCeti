@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
+import Mathlib.Analysis.SpecialFunctions.Trigonometric.ArctanDeriv
 
 /-!
 # Closed-form logarithmic interval integrals
@@ -21,6 +22,9 @@ When the closed unordered interval `[[a, b]]` avoids `0`, the substitution `u = 
   `0 ∉ [[a, b]]`.
 * `TauCeti.integral_log_div_add_pow_div` evaluates the shifted integrand
   `(Real.log (x / t) + a)^k / t` by the same substitution with an affine change of variable.
+* `TauCeti.integral_log_sq_add_sq`: for every `c`, the antiderivative
+  `x * log (c ^ 2 + x ^ 2) - 2 * x + 2 * c * arctan (x / c)` evaluates
+  `∫ x in a..b, log (c ^ 2 + x ^ 2)` over every interval.
 -/
 
 public section
@@ -61,5 +65,29 @@ theorem integral_log_div_add_pow_div (k : ℕ) {x a u v : ℝ} (hx : x ≠ 0)
     _ = _ := by
       simp only [intervalIntegral.integral_neg, integral_pow, neg_sub, sub_div, ← Nat.cast_succ, s,
         Real.log_div hx (hne u Set.left_mem_uIcc), Real.log_div hx (hne v Set.right_mem_uIcc)]
+
+/-- The integral of `log (c ^ 2 + x ^ 2)` over any interval is the increment of
+`x * log (c ^ 2 + x ^ 2) - 2 * x + 2 * c * arctan (x / c)`. For `c = 0` the arctangent term
+vanishes and this is twice `integral_log`. -/
+theorem integral_log_sq_add_sq {a b c : ℝ} :
+    ∫ x in a..b, Real.log (c ^ 2 + x ^ 2) =
+      b * Real.log (c ^ 2 + b ^ 2) - 2 * b + 2 * c * Real.arctan (b / c) -
+        (a * Real.log (c ^ 2 + a ^ 2) - 2 * a + 2 * c * Real.arctan (a / c)) := by
+  rcases eq_or_ne c 0 with rfl | hc
+  · simp only [zero_pow two_ne_zero, zero_add, Real.log_pow, Nat.cast_ofNat,
+      intervalIntegral.integral_const_mul, integral_log, mul_zero, zero_mul, add_zero]
+    ring
+  refine intervalIntegral.integral_eq_sub_of_hasDerivAt
+    (f := fun x => x * Real.log (c ^ 2 + x ^ 2) - 2 * x + 2 * c * Real.arctan (x / c))
+    (fun x _ => ?_)
+    ((by fun_prop (disch := intro x; positivity) :
+      Continuous fun x : ℝ => Real.log (c ^ 2 + x ^ 2)).intervalIntegrable _ _)
+  have hpos : 0 < c ^ 2 + x ^ 2 := by positivity
+  have h := ((hasDerivAt_id' x).fun_mul (((hasDerivAt_pow 2 x).const_add (c ^ 2)).log
+    hpos.ne')).fun_sub ((hasDerivAt_id' x).const_mul 2) |>.fun_add
+    (((hasDerivAt_id' x).div_const c).arctan.const_mul (2 * c))
+  convert h using 1
+  field_simp
+  ring
 
 end TauCeti

@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Homology.Embedding.ExtendHomology
-public import Mathlib.Algebra.Homology.Embedding.HomEquiv
+public import TauCeti.Algebra.Homology.Embedding.HomEquiv
 public import Mathlib.Algebra.Homology.QuasiIso
 public import TauCeti.Algebra.Homology.Embedding.DownNatAdd
 public import TauCeti.Algebra.Homology.HomologicalComplex.Basic
@@ -118,7 +118,7 @@ where the target is zero. -/
 def capChainMap (p : ℕ) (φ : A.X p ⟶ M) (hφ : A.d (p + 1) p ≫ φ = 0) :
     E ⟶ B'.extend (embeddingDownNatAdd p) :=
   (embeddingDownNatAdd p).liftExtend (capChainMapRestriction k D a hφ)
-    fun _ hj ↦ hj.false_of_isTruncLE.elim
+    (Embedding.hasLift_of_isTruncLE _ _)
 
 /-- In degree `n = p + q`, capping with a cocycle `φ` of degree `p` as a chain map is
 `(-1)^(p q)` times capping with `φ`, followed by the identification of the degree `n` of the
@@ -128,7 +128,7 @@ lemma capChainMap_f (hφ : A.d (p + 1) p ≫ φ = 0) (q n : ℕ) (h : p + q = n)
       ((-1 : ℤ) ^ (p * q)) • capChain k D a p q n h φ ≫
         (B'.extendXIso (embeddingDownNatAdd p) (by rw [embeddingDownNatAdd_f]; omega)).inv := by
   refine ((embeddingDownNatAdd p).liftExtend_f (capChainMapRestriction k D a hφ)
-    (fun _ hj ↦ hj.false_of_isTruncLE.elim)
+    (Embedding.hasLift_of_isTruncLE _ _)
     (by rw [embeddingDownNatAdd_f]; omega : (embeddingDownNatAdd p).f q = n)).trans ?_
   simp only [capChainMapRestriction, restrictionXIso, eqToIso.inv, eqToIso.hom, Linear.comp_smul,
     Linear.smul_comp, Category.assoc, eqToHom_trans_assoc]

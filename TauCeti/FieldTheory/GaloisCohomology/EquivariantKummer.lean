@@ -10,7 +10,7 @@ public import TauCeti.Algebra.Group.PowerClassGroup.QuotSMulTop
 public import TauCeti.Algebra.Module.ZMod.SMulCommClass
 public import TauCeti.Data.ZMod.TrivialAction
 public import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.FiniteExtension
-public import TauCeti.FieldTheory.GaloisCohomology.Kummer
+public import TauCeti.FieldTheory.GaloisCohomology.Kummer.Basic
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.Conjugation.Basic
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.H1.ZMod
 public import TauCeti.RepresentationTheory.QuotSMulTop
@@ -184,8 +184,7 @@ theorem smul_pow_eq_of_mem_fixingSubgroup (hα : (α : SeparableClosure K) ^ n =
 private theorem cocyclesMap1_kummerCocycle (hα : (α : SeparableClosure K) ^ n = σ b) :
     cocyclesMap1 (AbsoluteGaloisGroup L) (KummerCoeff L n) ↥σ.fieldRange.fixingSubgroup
       (KummerCoeff K n)
-      ((absoluteGaloisGroupEquivFixingSubgroup K L σ).symm :
-        ↥σ.fieldRange.fixingSubgroup →ₜ* AbsoluteGaloisGroup L)
+      (absoluteGaloisGroupEquivFixingSubgroup K L σ).symm.toContinuousMonoidHom
       (kummerCoeffMapSymm K n L σ) continuous_of_discreteTopology
       (kummerCoeffMapSymm_smul K n L σ)
       ⟨kummerCocycle (units_map_separableClosureRingEquiv_symm_pow_eq σ hα),
@@ -225,8 +224,7 @@ theorem fixingSubgroupKummerEquiv_apply (hn : IsUnit (n : K))
     fixingSubgroupKummerEquiv σ hn x =
       explicitMap1 (AbsoluteGaloisGroup L) (KummerCoeff L n) ↥σ.fieldRange.fixingSubgroup
         (KummerCoeff K n)
-        ((absoluteGaloisGroupEquivFixingSubgroup K L σ).symm :
-          ↥σ.fieldRange.fixingSubgroup →ₜ* AbsoluteGaloisGroup L)
+        (absoluteGaloisGroupEquivFixingSubgroup K L σ).symm.toContinuousMonoidHom
         (kummerCoeffMapSymm K n L σ) continuous_of_discreteTopology
         (kummerCoeffMapSymm_smul K n L σ)
         (Multiplicative.toAdd (kummerIso L n (by simpa using hn.map (algebraMap K L)) x.toMul)) :=
@@ -539,7 +537,7 @@ def torsionByUnitsEquivKummerCoeff
   refine .mk (AddEquiv.ofBijective _ (bijective_torsionByUnitsToKummerCoeff sigma n hN)
     ).toIntLinearEquiv fun tau ↦ LinearMap.ext fun x ↦ ?_
   obtain ⟨g, rfl⟩ := sigma.restrictNormalHom_surjective tau
-  simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, AddEquiv.coe_toIntLinearEquiv,
+  simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, AddEquiv.coe_toIntLinearEquiv,
     AddEquiv.ofBijective_apply, Representation.restrictScalars_apply]
   rw [kummerCoeffFiniteRepresentation_restrictNormalHom]
   apply Additive.toMul.injective

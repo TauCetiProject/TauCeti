@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.Sobolev.Local.Norm.ContDiff
 import TauCeti.Analysis.Calculus.ContDiff.Integrable
-import TauCeti.Analysis.Calculus.IteratedFDeriv.Bilinear
+import TauCeti.Analysis.Calculus.IteratedFDeriv.Bilinear.Basic
 import TauCeti.MeasureTheory.Function.LpSeminorm.Support
 
 /-!

@@ -69,7 +69,8 @@ private theorem tendsto_eLpNorm_sub_of_norm_le {V : Type*} [NormedAddCommGroup V
   refine tendsto_eLpNorm_sub_of_ae_tendsto (C := (2 * C).toNNReal) hr'
     ((lt_mem_nhds ht).mono fun s hs ↦ hkm hs)
     (bound := fun x : E ↦ (‖x‖ + √(t / 2)) ^ (-(Module.finrank ℝ E + 1 : ℝ)))
-    ((hM hc hr).trans_lt ENNReal.ofReal_lt_top) ?_ (.of_forall hkt)
+    ((memLp_iff_eLpNorm_of_ne_zero (zero_lt_one.trans_le hr).ne').2
+      ((hM hc hr).trans_lt ENNReal.ofReal_lt_top)) ?_ (.of_forall hkt)
   filter_upwards [lt_mem_nhds (half_lt_self ht)] with s hs
   refine .of_forall fun x ↦ ?_
   rw [Real.eNorm_eq_ofReal (by positivity), ← ENNReal.ofReal, ← ENNReal.ofReal_mul (by positivity),
@@ -155,10 +156,7 @@ theorem continuousOn_oseenConvolutionL (hpq : p ≤ q) (hq : q ≠ ∞) :
     ContinuousOn (oseenConvolutionL (E := E) hpq) (Ioi 0) := by
   intro t (ht : 0 < t)
   have hr := (ENNReal.inv_one_add_inv_sub_inv_spec (Fact.out : 1 ≤ p) hpq).1
-  have hr' : (1 + q⁻¹ - p⁻¹)⁻¹ ≠ ∞ := by
-    rw [ENNReal.inv_ne_top, ne_eq, tsub_eq_zero_iff_le, not_le]
-    exact (ENNReal.inv_le_one.2 Fact.out).trans_lt
-      (ENNReal.lt_add_right ENNReal.one_ne_top (ENNReal.inv_ne_zero.2 hq))
+  have hr' := ENNReal.inv_one_add_inv_sub_inv_ne_top (Fact.out : 1 ≤ p) hq
   refine (continuousAt_of_norm_sub_le (V := Lp (E →L[ℝ] E) p (volume : Measure E))
     (W := Lp E q (volume : Measure E)) (T := oseenConvolutionL hpq) ?_
     (tendsto_eLpNorm_oseenKernel_sub (E := E) ht hr hr')).continuousWithinAt

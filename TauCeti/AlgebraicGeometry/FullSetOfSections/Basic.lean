@@ -400,7 +400,7 @@ theorem isFullSetOfSections_iff_of_iso {Z' : Scheme.{u}} {g' : Z' ⟶ S} (e : Z'
         ((e.hom ≫ e.inv).congr_appLE e.hom_inv_id _ _ _ le_rfl).trans
           (Scheme.Hom.appLE_eq_app (𝟙 Z')) }
   let eAlg : Γ(Z, g ⁻¹ᵁ U) ≃ₐ[Γ(S, U)] Γ(Z', g' ⁻¹ᵁ U) :=
-    AlgEquiv.ofRingEquiv (f := eIso.commRingCatIsoToRingEquiv) fun r ↦ by
+    AlgEquiv.ofCommutes (e := eIso.commRingCatIsoToRingEquiv) fun r ↦ by
       have hcomp : g.app U ≫ e.hom.appLE (g ⁻¹ᵁ U) (g' ⁻¹ᵁ U) hle₁ = g'.app U :=
         g.app_eq_appLE.symm ▸ (Scheme.Hom.appLE_comp_appLE _ _ _ _ _ _ _).trans
           (((e.hom ≫ g).congr_appLE heg _ _ _ le_rfl).trans g'.app_eq_appLE.symm)
@@ -412,7 +412,7 @@ theorem isFullSetOfSections_iff_of_iso {Z' : Scheme.{u}} {g' : Z' ⟶ S} (e : Z'
     (s i).appLE (g ⁻¹ᵁ U) U (preimage_preimage_of_comp_eq_id g (hs i) U).ge :=
     (Scheme.Hom.appLE_comp_appLE _ _ _ _ _ _ _).trans
       ((s' i ≫ e.hom).congr_appLE (hse i) _ _ _ _)
-  simp only [AlgHom.comp_apply, AlgEquiv.toAlgHom_apply, AlgEquiv.ofRingEquiv_apply,
+  simp only [AlgHom.comp_apply, AlgEquiv.toAlgHom_apply, AlgEquiv.ofCommutes_apply,
     sectionAlgHom_apply, eAlg]
   exact congr($(hcomp).hom b)
 

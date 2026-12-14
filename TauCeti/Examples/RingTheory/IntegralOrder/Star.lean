@@ -168,7 +168,7 @@ example : ∃ O : StarOrder ℤ ℚ (QuadraticAlgebra ℚ (-1) 0),
   -- `ℤ[2i]` lies strictly inside the order `ℤ[i]`, since `i ∈ ℤ[i]` but `i ∉ ℤ[2i]`
   rw [StarOrder.ofSubalgebra_toSubalgebra]
   refine fun h => h.not_gt (isOrder_adjoin_of_im_ne_zero isIntegral_omega_neg_one (by simp)) ?_
-  refine IsConcreteLE.lt_iff_le_and_exists.2
+  refine lt_iff_le_and_exists_mem_notMem.2
     ⟨adjoin_two_omega_le_adjoin_omega, ω, Algebra.subset_adjoin rfl, fun hω => ?_⟩
   have : (ω : QuadraticAlgebra ℚ (-1) 0) = ⟨((0 : ℤ) : ℚ), ((1 : ℤ) : ℚ)⟩ := by
     ext <;> simp

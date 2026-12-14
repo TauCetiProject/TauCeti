@@ -367,7 +367,7 @@ theorem closedSubgroup_units_two_classification {A : Subgroup ℤ_[2]ˣ}
   · exact Or.inr (Or.inl ⟨f, hf, eq_unitsPlusMinus_of_inf_unitsPrincipal_two_eq h h1⟩)
   by_cases hle : A ≤ unitsPrincipal 2 2
   · exact Or.inl ⟨f, hf, by rw [← h, inf_eq_left.mpr hle]⟩
-  obtain ⟨a, ha, ha2⟩ := IsConcreteLE.not_le_iff_exists.mp hle
+  obtain ⟨a, ha, ha2⟩ := not_le_iff_exists_mem_notMem.mp hle
   obtain ⟨g, u, -, hg, hu, hAu⟩ :=
     exists_eq_topologicalClosure_zpowers_of_inf_unitsPrincipal_two_eq h h1 ha ha2
   exact Or.inr (Or.inr (Or.inr ⟨g, u, hg, hu, hAu⟩))

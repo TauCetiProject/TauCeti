@@ -9,12 +9,22 @@ public import TauCeti.Geometry.Manifold.Riemannian.Prod.Basic
 import TauCeti.Geometry.Manifold.Riemannian.Gradient.NormedSpace
 public import TauCeti.Geometry.Manifold.Riemannian.WarpedProd.Gradient
 import TauCeti.Geometry.Manifold.ContMDiff.MFDeriv
+public import TauCeti.Geometry.Manifold.VectorField.Prod
 
 /-!
-# Gradients of slices on a product manifold
+# Gradients on product manifolds
 
 The squared gradient norm of the manifold slice of a C¹ function on
 `ℝ × M` varies continuously in both the real parameter and the point.
+For the product metric, the gradient of a sum `f(x) + g(y)` of functions
+of the two factors is the product of their gradients.
+
+## Main results
+
+* `TauCeti.Manifold.continuous_norm_sq_mgradient_slice`: the squared gradient norm of the slices
+  of a C¹ function on `ℝ × M` is jointly continuous.
+* `TauCeti.Manifold.mgradient_comp_fst_add_comp_snd`: for the product metric,
+  `grad (f(x) + g(y)) = (grad f (x), grad g (y))`.
 -/
 
 public noncomputable section
@@ -61,5 +71,35 @@ theorem continuous_norm_sq_mgradient_slice
     exact eq_sub_of_add_eq' h.symm
   have hContinuous : Continuous A := heq.symm ▸ (continuous_norm_sq_mgradient hu).sub (hd.pow 2)
   exact hContinuous
+
+section Sum
+
+variable
+  {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
+  {G : Type*} [TopologicalSpace G] {J : ModelWithCorners ℝ F G}
+  {N : Type*} [TopologicalSpace N] [ChartedSpace G N] [IsManifold J 1 N]
+  [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
+  [RiemannianBundle (fun y : N ↦ TangentSpace J y)]
+
+/-- **The gradient of a sum of functions of the two factors** for the product metric is the
+product of their gradients: `grad (f(x) + g(y)) = (grad f (x), grad g (y))`. -/
+theorem mgradient_comp_fst_add_comp_snd {f : M → ℝ} {g : N → ℝ}
+    (hf : MDifferentiable I 𝓘(ℝ) f) (hg : MDifferentiable J 𝓘(ℝ) g) :
+    mgradient (I.prod J) (f ∘ Prod.fst + g ∘ Prod.snd) =
+      prodVectorField (mgradient I f) (mgradient J g) := by
+  funext p
+  apply (tangentSpaceProdEquiv p).injective
+  rw [isWarpedProduct_one.tangentSpaceProdEquiv_mgradient
+    (((hf p.1).comp p mdifferentiableAt_fst).add ((hg p.2).comp p mdifferentiableAt_snd)),
+    tangentSpaceProdEquiv_prodVectorField]
+  -- The slices of the sum are `f` and `g` plus constants.
+  have h₁ : (fun x ↦ (f ∘ Prod.fst + g ∘ Prod.snd : M × N → ℝ) (x, p.2)) =
+      fun x ↦ f x + g p.2 := rfl
+  have h₂ : (fun y ↦ (f ∘ Prod.fst + g ∘ Prod.snd : M × N → ℝ) (p.1, y)) =
+      fun y ↦ g y + f p.1 :=
+    funext fun _ ↦ add_comm _ _
+  rw [h₁, h₂, mgradient_add_const, mgradient_add_const, one_pow, inv_one, one_smul]
+
+end Sum
 
 end TauCeti.Manifold

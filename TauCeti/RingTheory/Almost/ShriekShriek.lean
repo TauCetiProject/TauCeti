@@ -209,7 +209,7 @@ noncomputable def map (f : R →ₐ[V] R') : S.Shriek R →ₙₐ[V] S.Shriek R'
   __ := (equiv S R').toLinearMap ∘ₗ f.toLinearMap.lTensor S.tilde ∘ₗ (equiv S R).symm.toLinearMap
   map_zero' := map_zero _
   map_mul' := map_mul_of_tmul S R _ fun s t a b ↦ by
-    simp only [tmul_mul_tmul, LinearMap.coe_comp, LinearEquiv.coe_coe, Function.comp_apply,
+    simp only [tmul_mul_tmul, LinearMap.coe_comp, LinearEquiv.coe_toLinearMap, Function.comp_apply,
       LinearEquiv.symm_apply_apply, LinearMap.lTensor_tmul, AlgHom.toLinearMap_apply, map_mul]
 
 theorem map_apply (f : R →ₐ[V] R') (z : S.Shriek R) :
@@ -229,7 +229,7 @@ noncomputable def act : S.Shriek R →ₙₐ[V] R where
   __ := S.tildeAct R ∘ₗ (equiv S R).symm.toLinearMap
   map_zero' := map_zero _
   map_mul' := map_mul_of_tmul S R _ fun s t a b ↦ by
-    simp only [tmul_mul_tmul, LinearMap.coe_comp, LinearEquiv.coe_coe, Function.comp_apply,
+    simp only [tmul_mul_tmul, LinearMap.coe_comp, LinearEquiv.coe_toLinearMap, Function.comp_apply,
       LinearEquiv.symm_apply_apply, tildeAct_tmul, map_smul, smul_eq_mul, smul_mul_smul_comm,
       mul_smul]
 

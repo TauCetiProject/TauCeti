@@ -8,9 +8,11 @@ module
 public import Mathlib.Analysis.Calculus.Deriv.Comp
 public import Mathlib.Analysis.Calculus.FDeriv.Linear
 public import Mathlib.Analysis.Matrix.Normed
+public import Mathlib.Analysis.Matrix.PosDef
 public import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 public import Mathlib.LinearAlgebra.Matrix.Symmetric
 import Mathlib.Analysis.Calculus.Deriv.Add
+import Mathlib.Analysis.Calculus.Deriv.MeanValue
 import Mathlib.Analysis.Calculus.Deriv.Mul
 import Mathlib.Analysis.Calculus.Deriv.Pi
 import Mathlib.Analysis.Calculus.Deriv.Prod
@@ -24,8 +26,11 @@ import TauCeti.Analysis.Matrix.Normed
 
 The transpose and the trace commute with differentiation (`HasDerivAt.matrix_transpose`,
 `HasDerivAt.matrix_trace`), and the inverse has derivative `-A⁻¹ * A' * A⁻¹` at an invertible
-matrix (`HasDerivAt.matrix_inv`). These rules apply to finite matrix curves over a nontrivially
-normed field. Matrices carry the operator norm, and no completeness assumption is needed.
+matrix (`HasDerivAt.matrix_inv`, and entrywise `Matrix.hasDerivWithinAt_inv_of_entries`).
+Entrywise derivatives obey the product rule `(A B)' = A' B + A B'`
+(`Matrix.hasDerivWithinAt_mul_of_entries`). These rules apply to finite matrix curves over a
+nontrivially normed field. Matrices carry the operator norm, and no completeness assumption is
+needed.
 
 Along a curve whose entries are differentiable, the determinant satisfies Jacobi's formula
 `(det A)' = trace (adjugate A * A')` (`Matrix.hasDerivWithinAt_det_of_entries_adjugate`), which
@@ -40,7 +45,9 @@ and `(A *ᵥ y)' = A' *ᵥ y + A *ᵥ y'` (`Matrix.hasDerivAt_mulVec_of_entries`
 again differentiated entrywise. Their entries may lie in any normed algebra over the parameter
 field, not necessarily commutative. Combining them differentiates the real quadratic form
 `Re ⟪w, C w⟫` along real curves over `RCLike 𝕜`
-(`Matrix.hasDerivAt_re_star_dotProduct_mulVec_of_entries`). For a symmetric matrix at the
+(`Matrix.hasDerivAt_re_star_dotProduct_mulVec_of_entries`). Hence a curve of Hermitian matrices
+whose derivative is positive semidefinite increases in the Loewner order
+(`Matrix.posSemidef_sub_of_hasDerivAt_of_entries`). For a symmetric matrix at the
 evaluation point over a commutative normed algebra, the two vector-derivative terms
 agree
 (`Matrix.IsSymm.hasDerivAt_dotProduct_mulVec_self_of_entries`), as in the energy identity for
@@ -145,6 +152,48 @@ theorem hasDerivAt_re_star_dotProduct_mulVec_of_entries {𝕜 ι : Type*} [RCLik
     (hw.star.dotProduct (hasDerivAt_mulVec_of_entries hC hw))
   simpa only [Function.comp_def, RCLike.reCLM_apply, dotProduct_add, map_add, add_assoc] using h
 
+open scoped ComplexOrder in
+/-- **A matrix curve with positive semidefinite derivative increases.** Let `C` be a real curve of
+Hermitian matrices over `RCLike 𝕜`, continuous on a convex set `s`, whose entries have at each
+interior point `t` of `s` the derivatives given by the entries of a positive semidefinite matrix
+`C' t`. Then `C b - C a` is positive semidefinite for `a ≤ b` in `s`. -/
+theorem posSemidef_sub_of_hasDerivAt_of_entries {𝕜 ι : Type*} [RCLike 𝕜] [Finite ι]
+    {C C' : ℝ → Matrix ι ι 𝕜} {s : Set ℝ} (hs : Convex ℝ s) (hC : ∀ t ∈ s, (C t).IsHermitian)
+    (hcont : ContinuousOn C s)
+    (hC' : ∀ t ∈ interior s, ∀ i j, HasDerivAt (fun τ ↦ C τ i j) (C' t i j) t)
+    (hpos : ∀ t ∈ interior s, (C' t).PosSemidef) {a b : ℝ} (ha : a ∈ s) (hb : b ∈ s)
+    (hab : a ≤ b) :
+    (C b - C a).PosSemidef := by
+  have := Fintype.ofFinite ι
+  have hH : (C b - C a).IsHermitian := (hC b hb).sub (hC a ha)
+  refine PosSemidef.of_dotProduct_mulVec_nonneg hH fun v ↦
+    RCLike.nonneg_iff.2 ⟨?_, hH.im_star_dotProduct_mulVec_self v⟩
+  -- The real quadratic form of `C` at `v` is continuous on `s` and has nonnegative derivative on
+  -- its interior, so it is monotone.
+  have hq (t : ℝ) (ht : t ∈ interior s) : HasDerivAt (fun τ ↦ RCLike.re (star v ⬝ᵥ (C τ *ᵥ v)))
+      (RCLike.re (star v ⬝ᵥ (C' t *ᵥ v))) t := by
+    simpa using hasDerivAt_re_star_dotProduct_mulVec_of_entries (hasDerivAt_const t v) (hC' t ht)
+  have hmono := monotoneOn_of_hasDerivWithinAt_nonneg hs
+    ((RCLike.continuous_re.comp (continuous_const.dotProduct
+      (continuous_id.matrix_mulVec continuous_const))).comp_continuousOn hcont)
+    (fun t ht ↦ (hq t ht).hasDerivWithinAt)
+    fun t ht ↦ (hpos t ht).re_dotProduct_nonneg v
+  simpa [sub_mulVec, dotProduct_sub] using hmono ha hb hab
+
+/-- **Product rule for matrix curves, entrywise.** If every entry of the matrix curves `A` and `B`
+has derivative given by the corresponding entry of `A'` and `B'` at `t` within `s`, then every entry
+of `A * B` has derivative given by the corresponding entry of `A' * B t + A t * B'` there. -/
+theorem hasDerivWithinAt_mul_of_entries {𝕜 𝕜' l m p : Type*} [NontriviallyNormedField 𝕜]
+    [NormedRing 𝕜'] [NormedAlgebra 𝕜 𝕜'] [Fintype m] {A : 𝕜 → Matrix l m 𝕜'}
+    {A' : Matrix l m 𝕜'} {B : 𝕜 → Matrix m p 𝕜'} {B' : Matrix m p 𝕜'} {s : Set 𝕜} {t : 𝕜}
+    (hA : ∀ i j, HasDerivWithinAt (fun τ ↦ A τ i j) (A' i j) s t)
+    (hB : ∀ i j, HasDerivWithinAt (fun τ ↦ B τ i j) (B' i j) s t) (i : l) (j : p) :
+    HasDerivWithinAt (fun τ ↦ (A τ * B τ) i j) ((A' * B t + A t * B') i j) s t := by
+  have h := HasDerivWithinAt.fun_sum (u := Finset.univ) fun k _ ↦ (hA i k).mul (hB k j)
+  convert h using 1
+  · exact funext fun τ ↦ by simp [Matrix.mul_apply]
+  · simp [Matrix.mul_apply, Finset.sum_add_distrib]
+
 variable {𝕜 𝕜' ι : Type*} [NontriviallyNormedField 𝕜] [NontriviallyNormedField 𝕜']
   [NormedAlgebra 𝕜 𝕜'] [Fintype ι] [DecidableEq ι]
   {A : 𝕜 → Matrix ι ι 𝕜'} {A' : Matrix ι ι 𝕜'} {t : 𝕜}
@@ -190,5 +239,25 @@ theorem hasDerivAt_det_of_entries (hA : ∀ i j, HasDerivAt (fun τ ↦ A τ i j
     HasDerivAt (fun τ ↦ (A τ).det) ((A t).det * ((A t)⁻¹ * A').trace) t :=
   hasDerivWithinAt_univ.1 <|
     hasDerivWithinAt_det_of_entries (fun i j ↦ (hA i j).hasDerivWithinAt) hdet
+
+/-- **The derivative of the inverse along a curve, entrywise.** If every entry of a matrix curve
+`A` has derivative given by the corresponding entry of `A'` at `t` within `s`, and `A t` is
+invertible, then every entry of `A⁻¹` has derivative given by the corresponding entry of
+`-((A t)⁻¹ * A' * (A t)⁻¹)` there. -/
+theorem hasDerivWithinAt_inv_of_entries {s : Set 𝕜}
+    (hA : ∀ i j, HasDerivWithinAt (fun τ ↦ A τ i j) (A' i j) s t) (hdet : IsUnit (A t).det)
+    (i j : ι) :
+    HasDerivWithinAt (fun τ ↦ (A τ)⁻¹ i j) ((-((A t)⁻¹ * A' * (A t)⁻¹)) i j) s t := by
+  -- Read `A` as a curve in the product space of its entries, invert, and read off the entries.
+  have hA' : HasDerivWithinAt (fun τ ↦ of.symm (A τ)) (of.symm A') s t :=
+    hasDerivWithinAt_pi.2 fun i ↦ hasDerivWithinAt_pi.2 fun j ↦ hA i j
+  have hA'' := (ofContinuousLinearEquiv 𝕜).hasFDerivAt.comp_hasDerivWithinAt t hA'
+  simp only [Function.comp_def, ContinuousLinearEquiv.coe_coe, coe_ofContinuousLinearEquiv,
+    Equiv.apply_symm_apply] at hA''
+  have h := (ofContinuousLinearEquiv 𝕜).symm.hasFDerivAt.comp_hasDerivWithinAt t <|
+    ((hasFDerivAt_inv hdet).restrictScalars 𝕜).comp_hasDerivWithinAt t hA''
+  simp only [Function.comp_def, ContinuousLinearEquiv.coe_coe,
+    coe_ofContinuousLinearEquiv_symm] at h
+  exact hasDerivWithinAt_pi.1 (hasDerivWithinAt_pi.1 h i) j
 
 end Matrix

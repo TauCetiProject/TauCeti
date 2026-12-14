@@ -7,7 +7,9 @@ module
 
 public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
 public import TauCeti.AlgebraicTopology.SimplicialComplex.ChainComplex
-public import TauCeti.AlgebraicTopology.SimplicialComplex.Maps
+public import TauCeti.AlgebraicTopology.SimplicialComplex.Category.Basic
+import TauCeti.Algebra.Category.ModuleCat.Basic
+import TauCeti.GroupTheory.Perm.Basic
 
 /-!
 # Chain maps induced by simplicial maps
@@ -26,6 +28,10 @@ reverses the vertex order picks up the sign of the reordering. The map is functo
 simplicial maps that are not monotone, such as simplicial approximations, can be computed on
 ordered chains.
 
+The inclusion of a subcomplex is monotone, so it sends each cell to the cell with the same
+vertices, without a sign. Its chain map is therefore injective in every degree, and surjective in
+each degree in which the larger complex has no new face.
+
 ## Main definitions
 
 * `TauCeti.OrderedSimplicialChain.tupleChain`: the ordered chain of a vertex tuple.
@@ -38,8 +44,14 @@ ordered chains.
   by the sign of the permutation.
 * `TauCeti.OrderedSimplicialChain.boundary_tupleChain`: the boundary of the chain of a tuple is
   the alternating sum of the chains of its deleted-entry tuples.
+* `TauCeti.OrderedSimplicialChain.map_inclusion_eq_lmapDomain`: the inclusion of a subcomplex
+  sends each cell to the cell with the same vertices.
+* `TauCeti.orderedSimplicialChainComplexMap_inclusion_f_injective`,
+  `TauCeti.orderedSimplicialChainComplexMap_inclusion_f_surjective`: the chain map of the
+  inclusion of a subcomplex is injective, and surjective in degrees without new faces.
 * `TauCeti.orderedSimplicialChainComplexMap_id`, `TauCeti.orderedSimplicialChainComplexMap_comp`:
-  functoriality of the induced chain maps.
+  functoriality of the induced chain maps, packaged as the functor
+  `TauCeti.OrderedSimplicialComplexCat.chains` on `TauCeti.OrderedSimplicialComplexCat`.
 
 ## Implementation notes
 
@@ -185,6 +197,20 @@ theorem val_eq_image_of_mem_support_tupleChain {g : Fin (n + 1) → ι} {c : Rea
     (hc : c ∈ (tupleChain R g).support) : c.val.val = Finset.univ.image g := by
   rw [Finsupp.mem_support_iff, tupleChain_apply] at hc
   exact (image_eq_of_det_incidence_ne_zero fun h ↦ hc (by rw [h, Int.cast_zero])).symm
+
+/-- If a vertex map `g` does not permute the vertices of a cell `c`, the chain of the image
+`[g v₀, ..., g vₙ]` of its increasing enumeration has no component along `c`. -/
+theorem tupleChain_comp_vertexEmbedding_apply_self_eq_zero (g : ι → ι) (c : RealizationCell K n)
+    (hg : ¬∃ π : Equiv.Perm (Fin (n + 1)), ∀ j, g (c.vertexEmbedding j) = c.vertexEmbedding (π j)) :
+    tupleChain R (g ∘ c.vertexEmbedding) c = 0 := by
+  by_contra h
+  have himage := val_eq_image_of_mem_support_tupleChain (Finsupp.mem_support_iff.2 h)
+  refine hg (c.vertexEmbedding.exists_perm_of_range_subset_image g ?_)
+  rintro _ ⟨j, rfl⟩
+  have hj := c.vertexEmbedding_mem j
+  rw [himage] at hj
+  obtain ⟨k, -, hk⟩ := Finset.mem_image.1 hj
+  exact ⟨_, ⟨k, rfl⟩, hk⟩
 
 /-- The integer matrix obtained by adjoining a column of ones to the incidence matrix of a
 tuple of `n + 2` vertices against an `n`-cell. Its Laplace expansion along the column of ones
@@ -363,6 +389,19 @@ theorem boundary_comp_map (n : ℕ) :
 
 end Map
 
+/-- The inclusion of a subcomplex sends each cell to the cell with the same vertices. -/
+theorem map_inclusion_eq_lmapDomain (R : Type v) [Ring R] {L : AbstractSimplicialComplex ι}
+    (h : K.toPreAbstractSimplicialComplex ≤ L.toPreAbstractSimplicialComplex) (n : ℕ) :
+    map R (PreAbstractSimplicialComplex.SimplicialMap.inclusion h) n =
+      lmapDomain R R fun c : RealizationCell K n ↦
+        c.map (PreAbstractSimplicialComplex.SimplicialMap.inclusion h)
+          (PreAbstractSimplicialComplex.SimplicialMap.inclusion_injective h).injOn := by
+  refine lhom_ext' fun c ↦ LinearMap.ext_ring ?_
+  simp only [LinearMap.comp_apply, lsingle_apply, lmapDomain_apply, mapDomain_single]
+  refine map_single_of_strictMonoOn _ c ?_ 1
+  rw [PreAbstractSimplicialComplex.SimplicialMap.coe_inclusion]
+  exact strictMono_id.strictMonoOn _
+
 end OrderedSimplicialChain
 
 variable {ι κ τ : Type u} [LinearOrder ι] [LinearOrder κ] [LinearOrder τ]
@@ -414,5 +453,62 @@ theorem orderedSimplicialChainComplexMap_comp
       orderedSimplicialChainComplexMap R f ≫ orderedSimplicialChainComplexMap R g := by
   simp only [orderedSimplicialChainComplexMap_def, orderedSimplicialChainComplexHomOfLinear_comp,
     ← OrderedSimplicialChain.map_comp]
+
+section Inclusion
+
+variable {K' : AbstractSimplicialComplex ι}
+  (h : K.toPreAbstractSimplicialComplex ≤ K'.toPreAbstractSimplicialComplex)
+
+/-- The chain map induced by the inclusion of a subcomplex is injective in every degree. -/
+theorem orderedSimplicialChainComplexMap_inclusion_f_injective (n : ℕ) :
+    Function.Injective ((orderedSimplicialChainComplexMap R
+      (PreAbstractSimplicialComplex.SimplicialMap.inclusion h)).f n).hom := by
+  rw [orderedSimplicialChainComplexMap_f]
+  refine (ModuleCat.hom_eqToHom_comp_ofHom_comp_eqToHom_injective_iff _ _ _).2 ?_
+  rw [OrderedSimplicialChain.map_inclusion_eq_lmapDomain]
+  refine mapDomain_injective fun c d hcd ↦ RealizationCell.ext ?_
+  rw [← c.val_val_map_inclusion h, ← d.val_val_map_inclusion h,
+    hcd]
+
+/-- The chain map induced by the inclusion of a subcomplex is surjective in each degree `n` in
+which every face of the larger complex with `n + 1` vertices is a face of the subcomplex. -/
+theorem orderedSimplicialChainComplexMap_inclusion_f_surjective {n : ℕ}
+    (hn : ∀ σ ∈ K', σ.card = n + 1 → σ ∈ K) :
+    Function.Surjective ((orderedSimplicialChainComplexMap R
+      (PreAbstractSimplicialComplex.SimplicialMap.inclusion h)).f n).hom := by
+  rw [orderedSimplicialChainComplexMap_f]
+  refine (ModuleCat.hom_eqToHom_comp_ofHom_comp_eqToHom_surjective_iff _ _ _).2 ?_
+  rw [OrderedSimplicialChain.map_inclusion_eq_lmapDomain]
+  refine mapDomain_surjective fun d ↦
+    ⟨⟨⟨d.val.val, hn _ d.val.property d.property⟩, d.property⟩, RealizationCell.ext ?_⟩
+  exact RealizationCell.val_val_map_inclusion _ h
+
+end Inclusion
+
+namespace OrderedSimplicialComplexCat
+
+/-- Ordered simplicial chains as a functor on simplicial complexes with ordered vertices. A
+simplicial map acts by `TauCeti.orderedSimplicialChainComplexMap`, which need not preserve the
+vertex orders. -/
+@[expose]
+def chains : OrderedSimplicialComplexCat.{u} ⥤ ChainComplex (ModuleCat.{max u v} R) ℕ where
+  obj X := orderedSimplicialChainComplex X.complex R
+  map f := orderedSimplicialChainComplexMap R f.hom
+  map_id _ := orderedSimplicialChainComplexMap_id R
+  map_comp f g := orderedSimplicialChainComplexMap_comp R f.hom g.hom
+
+/-- The chains functor sends a complex to its ordered simplicial chain complex. -/
+@[simp]
+theorem chains_obj (X : OrderedSimplicialComplexCat.{u}) :
+    (chains R).obj X = orderedSimplicialChainComplex X.complex R :=
+  rfl
+
+/-- The chains functor acts on a morphism by the induced map of ordered chain complexes. -/
+@[simp]
+theorem chains_map {X Y : OrderedSimplicialComplexCat.{u}} (f : X ⟶ Y) :
+    (chains R).map f = orderedSimplicialChainComplexMap R f.hom :=
+  rfl
+
+end OrderedSimplicialComplexCat
 
 end TauCeti

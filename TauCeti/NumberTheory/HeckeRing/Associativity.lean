@@ -32,6 +32,8 @@ Vendored from mathlib4 PR
 * `DoubleCoset.multiplicity_doubleCoset_congr`: `m(g, h; d)` depends on `d` only through the
   double coset `Γ₁dΓ₃`. This and the two translation invariances it is built from need no
   finiteness: they match the fibres by an explicit bijection rather than by counting.
+* `HeckeCoset.sum_indicator_mul`: the convolution of two indicators has coefficients
+  given by the mixed-level product of the corresponding basis double cosets.
 * `HeckeCosetModule.mul_assoc`: associativity of the convolution product at mixed levels.
 * the `Semiring (𝕋 Δ H R)` instance, and the `Ring (𝕋 Δ H R)` instance over a ring of
   coefficients.
@@ -196,7 +198,7 @@ open DoubleCoset
 variable {G : Type*} [Group G] {Δ : Submonoid G} {H₁ H₂ H₃ H₄ : Subgroup G}
 
 open Classical in
-/-- Summing the multiplicities of the double cosets in the support of a product against the
+/-- Summing `multiplicity` over the double cosets in the image of `mulMap` against the
 indicator of containing a fixed element recovers the multiplicity of that element: the double
 cosets in the support are pairwise disjoint, each contributing its (constant) multiplicity, and
 elements outside every double coset of the support have multiplicity zero. -/
@@ -210,10 +212,7 @@ private lemma sum_ite_mem_multiplicity [IsHeckeTriple Δ H₂ H₃] [IsHeckeTrip
       x ∈ doubleCoset (F₀.rep : G) H₂ H₄
   · obtain ⟨F₀, hF₀, hxF₀⟩ := hx
     rw [Finset.sum_eq_single_of_mem F₀ hF₀ fun F _ hne ↦ ite_eq_right fun hxF ↦
-      hne (HeckeCoset.toSet_injective (by
-        rw [HeckeCoset.toSet_eq_doubleCoset_rep, HeckeCoset.toSet_eq_doubleCoset_rep,
-          ← doubleCoset_eq_of_mem hxF, ← doubleCoset_eq_of_mem hxF₀])),
-      ite_eq_left hxF₀]
+      hne (HeckeCoset.eq_of_mem_doubleCoset_rep hxF hxF₀), ite_eq_left hxF₀]
     exact (multiplicity_doubleCoset_congr _ _ hxF₀).symm
   · simp only [not_exists, not_and] at hx
     rw [Finset.sum_eq_zero fun F hF ↦ ite_eq_right (hx F hF)]
@@ -232,6 +231,41 @@ private lemma sum_ite_mem_multiplicity [IsHeckeTriple Δ H₂ H₃] [IsHeckeTrip
       exact hne
     · rw [doubleCoset_eq_of_mem hrep]
       exact mem_doubleCoset_self H₂ H₄ _
+
+variable {S : Type*} [Semiring S] in
+open Classical in
+/-- Convolving the indicators of `D₁` and `D₂` gives the sum of the output indicators
+weighted by the coefficients of `HeckeCosetModule.mul`. -/
+theorem sum_indicator_mul {Γ₁ Γ₂ Γ₃ : Subgroup G}
+    [IsHeckeTriple Δ Γ₁ Γ₂] [IsHeckeTriple Δ Γ₂ Γ₃]
+    (D₁ : HeckeCoset Δ Γ₁ Γ₂) (D₂ : HeckeCoset Δ Γ₂ Γ₃) (x : G) :
+    (∑ i : DecompQuotient Γ₁ Γ₂ (D₁.rep : G),
+      (doubleCoset (D₂.rep : G) Γ₂ Γ₃).indicator (1 : G → S)
+        (((i.out : G) * D₁.rep)⁻¹ * x)) =
+    (HeckeCosetModule.mul S (HeckeCosetModule.single S D₁ 1) (HeckeCosetModule.single S D₂ 1)).sum
+      (fun E c ↦ c * (doubleCoset (E.rep : G) Γ₁ Γ₃).indicator (1 : G → S) x) := by
+  have hcount :
+      (∑ i : DecompQuotient Γ₁ Γ₂ (D₁.rep : G),
+        (doubleCoset (D₂.rep : G) Γ₂ Γ₃).indicator (1 : G → S)
+          (((i.out : G) * D₁.rep)⁻¹ * x)) =
+        (multiplicity Γ₁ Γ₂ Γ₃ (D₁.rep : G) (D₂.rep : G) x : S) := by
+    calc
+      _ = ∑ i : DecompQuotient Γ₁ Γ₂ (D₁.rep : G),
+          (if ((i.out : G) * D₁.rep)⁻¹ * x ∈ doubleCoset (D₂.rep : G) Γ₂ Γ₃ then
+            (1 : S) else 0) := by
+        simp only [Set.indicator, Pi.one_apply]
+      _ = (multiplicity Γ₁ Γ₂ Γ₃ D₁.rep D₂.rep x : S) := by
+        rw [multiplicity_eq_card_filter, Nat.card_eq_fintype_card, Fintype.card_subtype,
+          Finset.card_filter, Nat.cast_sum]
+        simp only [Nat.cast_ite, Nat.cast_one, Nat.cast_zero, Set.mem_ofPred_eq]
+  -- Pass from the product support to the candidate double cosets, including zero coefficients.
+  simp only [hcount, HeckeCosetModule.mul_single_single, one_smul, HeckeCosetModule.sum_def]
+  rw [Finset.sum_subset (HeckeCosetModule.support_structureConstants_subset S _ _)]
+  · rw [← sum_ite_mem_multiplicity (H₂ := Γ₁) (H₃ := Γ₂) (H₄ := Γ₃) D₁.rep D₂.rep x]
+    simp only [Nat.cast_sum, Nat.cast_ite, Nat.cast_zero, HeckeCosetModule.structureConstants_apply,
+      Set.indicator, Pi.one_apply, mul_ite, mul_one, mul_zero]
+  · intro E _ hE
+    rw [HeckeCosetModule.notMem_support_iff.mp hE, zero_mul]
 
 open Classical in
 /-- The right-handed Fubini step: summing the structure constants against a further

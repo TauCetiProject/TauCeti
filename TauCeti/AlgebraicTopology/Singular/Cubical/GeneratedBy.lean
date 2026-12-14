@@ -113,6 +113,6 @@ theorem normalizedCubicalChainComplexGeneratedByIso_inv_app_f_ofCube (X : TopCat
   -- Align the native functor's object with the explicit generated-topology carrier.
   simpa only [normalizedCubicalChainComplexXEquiv_apply,
     normalizedCubicalChainComplexXEquiv_symm_apply, NormalizedCubicalChain.map_ofCube,
-    ContinuousMap.equiv_comp_toGeneratedBy] using! hc
+    ContinuousMap.counit_comp_toGeneratedBy] using! hc
 
 end TauCeti

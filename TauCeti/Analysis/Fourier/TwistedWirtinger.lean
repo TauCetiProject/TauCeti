@@ -110,8 +110,9 @@ private theorem exists_hasSum_sq_and_hasSum_sq_mul (hab : a < b)
   have hef'L2 : MemLp (fun t ↦ e t * f' t) 2 (volume.restrict (Ioc a b)) :=
     hf'.congr_norm (hec.aestronglyMeasurable.mul hf'.aestronglyMeasurable)
       (Filter.Eventually.of_forall fun t ↦ by simp [hen])
-  refine ⟨fourierCoeffOn hab g, by simpa [g, hen] using hasSum_sq_fourierCoeffOn hab hgL2, ?_⟩
-  convert hasSum_sq_fourierCoeffOn hab hef'L2 using 1
+  refine ⟨AddCircle.fourierCoeffOn hab g, by simpa [g,
+      hen] using AddCircle.hasSum_sq_fourierCoeffOn hab hgL2, ?_⟩
+  convert AddCircle.hasSum_sq_fourierCoeffOn hab hef'L2 using 1
   · -- The twisted derivative `e f' = g' + i k g` multiplies the `n`-th coefficient by
     -- `i (2πn / (b - a) + k) = 2πi (θ + n) / (b - a)`.
     funext n

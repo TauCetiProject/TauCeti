@@ -21,14 +21,13 @@ topology, is locally path-connected (`ContinuousMap.locallyPathConnectedSpace_of
 semilocally simply connected (`ContinuousMap.semilocallySimplyConnectedSpace_of_isManifold`). No
 compactness, second countability or paracompactness is assumed of `M`.
 
-The image of a map `f : K → M` is compact, so it has an open neighbourhood `W` which, as an open
-submanifold, smoothly embeds in a Euclidean space
-(`IsCompact.exists_opens_nonempty_smoothEmbedding_euclidean`), and a tubular neighbourhood of the
-image of this embedding retracts onto it (`TauCeti.SmoothEmbedding.exists_contMDiffOn_retraction`).
-So `W` is a neighbourhood retract of a Euclidean space, and `C(K, W)` has both properties by
-`TauCeti.Topology.MappingSpace.NeighborhoodRetract`. Since `K` is compact, `C(K, W)` is an open
-neighbourhood of `f` in `C(K, M)` (`ContinuousMap.isOpenEmbedding_postcomp`), and both properties
-are local.
+The image of a map `f : K → M` is compact, so it has an open neighbourhood `W` with a smooth map
+into a Euclidean space and a retraction onto `W` of an open neighbourhood of the image of `W`
+(`IsCompact.exists_euclidean_retraction`, from a Euclidean embedding of `W` and a tubular
+neighbourhood of its image). So `W` is a neighbourhood retract of a Euclidean space, and
+`C(K, W)` has both properties by `TauCeti.Topology.MappingSpace.NeighborhoodRetract`. Since `K` is
+compact, `C(K, W)` is an open neighbourhood of `f` in `C(K, M)`
+(`ContinuousMap.isOpenEmbedding_postcomp`), and both properties are local.
 
 For `K` the circle this applies to the free loop space `𝓛M = C(S¹, M)`. Its subspace `𝓛₀M` of
 contractible loops is a union of path components, hence open, and it inherits both properties
@@ -75,17 +74,18 @@ neighbourhood of the map in `C(K, M)`. -/
 private theorem exists_mem_nhds_locallyPathConnectedSpace_semilocallySimplyConnectedSpace
     [Nonempty K] (f : C(K, M)) :
     ∃ U ∈ 𝓝 f, LocallyPathConnectedSpace U ∧ TauCeti.SemilocallySimplyConnectedSpace U := by
-  obtain ⟨W, hfW, -, n, ⟨e⟩⟩ :=
-    (isCompact_range f.continuous).exists_opens_nonempty_smoothEmbedding_euclidean (I := I)
+  obtain ⟨W, hW, hfW, n, Φ, hΦ, O, hO, hΦO, R, hR, hRW, hRΦ⟩ :=
+    (isCompact_range f.continuous).exists_euclidean_retraction (I := I) (range_nonempty f)
   have hf (k : K) : f k ∈ W := hfW (mem_range_self k)
-  have : Nonempty W := ⟨⟨f (Classical.arbitrary K), hf _⟩⟩
-  obtain ⟨O, hO, heO, -, r, hr, hre⟩ := e.exists_contMDiffOn_retraction isOpen_univ (subset_univ _)
-  have hiO (x : W) : e x ∈ O := heO (mem_range_self x)
-  have := locallyPathConnectedSpace_of_leftInverse K (map_continuous e) hO hiO hr.continuousOn hre
-  have := semilocallySimplyConnectedSpace_of_leftInverse K (map_continuous e) hO hiO
-    hr.continuousOn hre
+  have hi : Continuous (W.domRestrict Φ) := hΦ.continuous.comp continuous_subtypeVal
+  have hiO (x : W) : W.domRestrict Φ x ∈ O := hΦO (mem_image_of_mem Φ x.property)
+  let r (y : EuclideanSpace ℝ (Fin n)) : W := ⟨R y, hRW y⟩
+  have hr : ContinuousOn r O := IsInducing.subtypeVal.continuousOn_iff.2 hR.continuousOn
+  have hri : LeftInverse r (W.domRestrict Φ) := fun x ↦ Subtype.ext (hRΦ x x.property)
+  have := locallyPathConnectedSpace_of_leftInverse K hi hO hiO hr hri
+  have := semilocallySimplyConnectedSpace_of_leftInverse K hi hO hiO hr hri
   have he := isOpenEmbedding_postcomp (X := K) ⟨_, continuous_subtypeVal⟩
-    W.isOpen.isOpenEmbedding_subtypeVal
+    hW.isOpenEmbedding_subtypeVal
   let h := he.isEmbedding.toHomeomorph
   exact ⟨_, he.isOpen_range.mem_nhds (by
     rw [range_postcomp _ IsInducing.subtypeVal]; exact fun k ↦ ⟨⟨f k, hf k⟩, rfl⟩),

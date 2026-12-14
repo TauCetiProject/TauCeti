@@ -45,7 +45,8 @@ square).
 
 ## Main results
 
-* `OnePoint.crossRatio_eq_smul`: the defining property of the cross ratio.
+* `OnePoint.crossRatio_eq_smul`: the defining property of the cross ratio, and
+  `OnePoint.crossRatio_eq_psl_smul` for a transformation in `PSL(2, K)`.
 * `OnePoint.crossRatio_smul`, `OnePoint.crossRatio_gl_smul`, `OnePoint.crossRatio_psl_smul`:
   invariance under Möbius transformations.
 * `OnePoint.crossRatio_bijective`: for pairwise distinct `a`, `b`, `c`, the map
@@ -151,6 +152,16 @@ theorem crossRatio_psl_smul (g : PSL(2, K)) (a b c d : OnePoint K) :
     crossRatio (g • a) (g • b) (g • c) (g • d) = crossRatio a b c d := by
   simpa [ProjectiveSpecialLinearGroup.toPGL_smul] using
     crossRatio_smul (ProjectiveSpecialLinearGroup.toPGL g) a b c d
+
+/-- The defining property of the cross ratio, for a Möbius transformation in `PSL(2, K)`. -/
+theorem crossRatio_eq_psl_smul {a b c : OnePoint K} (d : OnePoint K) {g : PSL(2, K)}
+    (ha : g • a = (0 : K)) (hb : g • b = (1 : K)) (hc : g • c = ∞) :
+    crossRatio a b c d = g • d := by
+  simpa [ProjectiveSpecialLinearGroup.toPGL_smul] using
+    crossRatio_eq_smul d (g := ProjectiveSpecialLinearGroup.toPGL g)
+      (by simpa [ProjectiveSpecialLinearGroup.toPGL_smul] using ha)
+      (by simpa [ProjectiveSpecialLinearGroup.toPGL_smul] using hb)
+      (by simpa [ProjectiveSpecialLinearGroup.toPGL_smul] using hc)
 
 /-- For pairwise distinct `a`, `b`, `c`, the cross ratio `d ↦ crossRatio a b c d` is a bijection
 of the projective line: it is a Möbius transformation. -/
@@ -494,7 +505,7 @@ noncomputable def crossRatioEquiv :
       (MulAction.mem_orbit_iff.mp hxy)).symm
   invFun z := Quotient.mk'' (zeroOneInftyEmbedding z)
   left_inv q := by
-    induction q using Quotient.inductionOn' with | h x =>
+    induction q using Quotient.inductionOn with | h x =>
     refine Quotient.sound' (MulAction.mem_orbit_iff.mpr ((crossRatio_eq_crossRatio_iff x _).mp ?_))
     simp [zeroOneInftyEmbedding]
   right_inv z := Subtype.ext (by simp [zeroOneInftyEmbedding])

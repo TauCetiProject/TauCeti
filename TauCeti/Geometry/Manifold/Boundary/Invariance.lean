@@ -33,14 +33,20 @@ boundary; over `ℂ` the real invariance of domain applies after restricting sca
 * `ModelWithCorners.isInteriorPoint_iff_mem_interior_range_of_finiteDimensional` and
   `ModelWithCorners.isBoundaryPoint_iff_mem_frontier_range_of_finiteDimensional`: any chart
   around a point, in the atlas or not, detects whether it is an interior or a boundary point.
-* `ModelWithCorners.mem_boundary_iff_mem_frontier_range_of_finiteDimensional`: the same for
-  membership in the boundary set `I.boundary M`.
+* `ModelWithCorners.mem_interior_iff_extChartAt_mem_interior_range_of_finiteDimensional` and
+  `ModelWithCorners.mem_boundary_iff_mem_frontier_range_of_finiteDimensional`: the same for the
+  extended preferred chart and the interior set `I.interior M`, and for membership in the
+  boundary set `I.boundary M`.
 * `ModelWithCorners.isOpen_interior_of_finiteDimensional`,
   `ModelWithCorners.isClosed_boundary_of_finiteDimensional`: the interior is open and the boundary
   is closed.
+* `ModelWithCorners.dense_interior_of_finiteDimensional`: the interior is dense, with no smoothness
+  assumption.
 * `Homeomorph.isInteriorPoint_iff` and `Homeomorph.restrictInterior`: a homeomorphism between
   charted spaces with the same model preserves interior points, so it restricts to a homeomorphism
-  of the interiors.
+  of the interiors, compatibly with identities, inverses and composites
+  (`Homeomorph.restrictInterior_refl`, `Homeomorph.restrictInterior_symm`,
+  `Homeomorph.restrictInterior_trans`).
 
 As a consequence, let `A` be a subset of a finite-dimensional real normed space `E`, and let `φ` be
 a homeomorphism from an open subset of `A` onto an open subset of the half-space model
@@ -189,6 +195,25 @@ theorem isInteriorPoint_iff_mem_interior_range_of_finiteDimensional [FiniteDimen
     I.IsInteriorPoint x ↔ I (e x) ∈ interior (range I) := by
   rw [e.isInteriorPoint_iff I I rfl hx, isInteriorPoint_iff_mem_interior_range_self]
 
+/-- On a charted space modelled with corners on a finite-dimensional space, the extended preferred
+chart at `x` reads a point `y` of its source in the interior of the range of the model exactly
+when `y` is an interior point. This is
+`ModelWithCorners.isInteriorPoint_iff_mem_interior_range_of_finiteDimensional`, stated for the
+extended chart and the interior set `I.interior M`. -/
+theorem mem_interior_iff_extChartAt_mem_interior_range_of_finiteDimensional
+    [FiniteDimensional 𝕜 E] {x y : M} (hy : y ∈ (extChartAt I x).source) :
+    y ∈ I.interior M ↔ extChartAt I x y ∈ interior (range I) := by
+  rw [extChartAt_source] at hy
+  rw [extChartAt_coe, Function.comp_apply]
+  exact isInteriorPoint_iff_mem_interior_range_of_finiteDimensional hy
+
+/-- **The interior of a topological manifold with corners is dense.** On a charted space modelled
+with corners on a finite-dimensional space, no smoothness is needed: every chart detects interior
+points, by the topological invariance of the boundary. -/
+theorem dense_interior_of_finiteDimensional [FiniteDimensional 𝕜 E] : Dense (I.interior M) :=
+  dense_interior_of_chart fun _ _ ↦
+    I.mem_interior_iff_extChartAt_mem_interior_range_of_finiteDimensional
+
 /-- **Chart independence of boundary points.** On a charted space modelled with corners on a
 finite-dimensional space, every chart around `x`, in the atlas or not, detects whether `x` is a
 boundary point: exactly when it reads `x` in the frontier of the range of the model. -/
@@ -307,5 +332,26 @@ def restrictInterior : I.interior M ≃ₜ I.interior N :=
 @[simp]
 theorem coe_restrictInterior_apply (x : I.interior M) : (e.restrictInterior I x : N) = e x :=
   (rfl)
+
+/-- The restriction of the identity to the interior is the identity. -/
+@[simp]
+theorem restrictInterior_refl : (Homeomorph.refl M).restrictInterior I = Homeomorph.refl _ := by
+  ext x
+  simp
+
+/-- The restriction of the inverse to the interiors is the inverse of the restriction. -/
+@[simp]
+theorem restrictInterior_symm : e.symm.restrictInterior I = (e.restrictInterior I).symm := by
+  ext x : 1
+  rw [Homeomorph.eq_symm_apply]
+  ext
+  simp
+
+/-- The restriction of a composite to the interiors is the composite of the restrictions. -/
+@[simp]
+theorem restrictInterior_trans {P : Type*} [TopologicalSpace P] [ChartedSpace H P] (e' : N ≃ₜ P) :
+    (e.trans e').restrictInterior I = (e.restrictInterior I).trans (e'.restrictInterior I) := by
+  ext x
+  simp
 
 end Homeomorph

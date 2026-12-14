@@ -101,12 +101,12 @@ theorem postcomp_precomp (h : Isotopic f₀ f₁) (g : C(Y, Z)) (hg : IsEmbeddin
 
 /-- Postcomposing an isotopy relation with a homeomorphism of the codomain. -/
 theorem postcomp_homeomorph (h : Isotopic f₀ f₁) (e : Y ≃ₜ Z) :
-    Isotopic ((e : C(Y, Z)).comp f₀) ((e : C(Y, Z)).comp f₁) :=
+    Isotopic (e.toContinuousMap.comp f₀) (e.toContinuousMap.comp f₁) :=
   h.postcomp _ e.isEmbedding
 
 /-- Precomposing an isotopy relation with a homeomorphism of the source. -/
 theorem precomp_homeomorph (h : Isotopic f₀ f₁) (e : W ≃ₜ X) :
-    Isotopic (f₀.comp (e : C(W, X))) (f₁.comp (e : C(W, X))) :=
+    Isotopic (f₀.comp e.toContinuousMap) (f₁.comp e.toContinuousMap) :=
   h.precomp _ e.isEmbedding
 
 end Isotopic

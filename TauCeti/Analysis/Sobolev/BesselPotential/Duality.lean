@@ -63,14 +63,16 @@ values in a complex Hilbert space, the inner product of the `L²` parts of `a �
   `ContinuousLinearMap.eq_besselPotentialPairing_of_forall`: for `p, q < ∞` it is the only
   continuous bilinear map with this property.
 * `BesselPotentialSpace.toDistr_apply_eq_besselPotentialPairing`: the distribution `u` acts on a
-  scalar Schwartz function `ψ` by `u ψ = ⟨u, ψ⟩`.
+  scalar Schwartz function `ψ` by `u ψ = ⟨u, ψ⟩`, and
+  `BesselPotentialSpace.toDistr_apply_eq_besselPotentialPairing_left` is the same with `ψ` in the
+  first slot.
 * `BesselPotentialSpace.norm_toDistr_apply_le`: hence `‖u ψ‖ ≤ ‖u‖_{H^{s,p}} ‖ψ‖_{H^{-s,q}}`.
 * `BesselPotentialSpace.dualEquiv`: the isometric isomorphism
   `H^{-s,q}(E, F⋆) ≃ₗᵢ[ℂ] (H^{s,p}(E, F))⋆` given by the density pairing, for `1 ≤ p < ∞`, with
   `BesselPotentialSpace.dualEquiv_apply_eq_integral` and its Schwartz-function form
   `BesselPotentialSpace.dualEquiv_toBesselPotentialSpaceCLM`.
 * `TemperedDistribution.memSobolev_neg_of_norm_le`: a scalar tempered distribution `u` with
-  `‖u φ‖ ≤ C ‖φ‖_{H^t}` for all Schwartz functions `φ` lies in `H^{-t}`.
+  `‖u φ‖ ≤ C ‖φ‖_{H^{t,p}}` for all Schwartz functions `φ` lies in `H^{-t,q}`.
 * `SchwartzMap.inner_toLp_toBesselPotentialSpaceCLM_neg`,
   `SchwartzMap.norm_integral_inner_le_norm_toBesselPotentialSpaceCLM_mul_norm`: the `L²` pairing
   of `H^{-r}` and `H^r` on Schwartz functions, and `|∫ ⟪a, b⟫| ≤ ‖a‖_{H^{-r}} ‖b‖_{H^r}`.
@@ -208,6 +210,17 @@ theorem toDistr_apply_eq_besselPotentialPairing {s : ℝ} (u : H^{s, p}(E, F)) (
   rw [hx]
   simp
 
+/-- The distribution underlying `w ∈ H^{-s,q}(E, F)` acts on a scalar Schwartz function `ψ`, viewed
+in `H^{s,p}(E)`, by the density pairing with the scalar multiplication `(c, v) ↦ c • v`, the
+Schwartz function in the first slot. -/
+theorem toDistr_apply_eq_besselPotentialPairing_left {s : ℝ} (w : H^{-s, q}(E, F))
+    (ψ : 𝓢(E, ℂ)) :
+    w.toDistr ψ = (ContinuousLinearMap.lsmul ℂ ℂ).besselPotentialPairing s p q
+      (SchwartzMap.toBesselPotentialSpaceCLM s p ψ) w := by
+  rw [toDistr_apply_eq_besselPotentialPairing p, ContinuousLinearMap.besselPotentialPairing_apply,
+    ContinuousLinearMap.besselPotentialPairing_apply, neg_neg]
+  simp
+
 variable (q) in
 /-- The distribution underlying `u ∈ H^{s,p}(E, F)` is bounded on scalar Schwartz functions by the
 dual norm: `‖u ψ‖ ≤ ‖u‖_{H^{s,p}} ‖ψ‖_{H^{-s,q}}`. -/
@@ -315,32 +328,31 @@ end BesselPotentialSpace
 
 namespace TemperedDistribution
 
-/-- **Bounded functionals on `H^t` are in `H^{-t}`.** A scalar tempered distribution `u` with
-`‖u φ‖ ≤ C ‖φ‖_{H^t}` for every Schwartz function `φ` lies in `H^{-t}`: it extends to a functional
-on `H^t`, which `BesselPotentialSpace.dualEquiv` writes as the density pairing with an element of
-`H^{-t}`. -/
-theorem memSobolev_neg_of_norm_le {u : 𝓢'(E, ℂ)} {t C : ℝ}
-    (hu : ∀ φ : 𝓢(E, ℂ), ‖u φ‖ ≤ C * ‖SchwartzMap.toBesselPotentialSpaceCLM t 2 φ‖) :
-    u.MemSobolev (-t) 2 := by
-  set A := (SchwartzMap.toBesselPotentialSpaceCLM t 2 : 𝓢(E, ℂ) →L[ℂ] H^{t}(E, ℂ)).toLinearMap
-  -- Schwartz functions are dense in `H^t`, so `A φ ↦ u φ` extends to a functional `ℓ` on `H^t`.
+/-- **Bounded functionals on `H^{t,p}` are in `H^{-t,q}`.** For Hölder conjugate exponents with
+`1 ≤ p < ∞`, a scalar tempered distribution `u` with `‖u φ‖ ≤ C ‖φ‖_{H^{t,p}}` for every Schwartz
+function `φ` lies in `H^{-t,q}`: it extends to a functional on `H^{t,p}`, which
+`BesselPotentialSpace.dualEquiv` writes as the density pairing with an element of `H^{-t,q}`. -/
+theorem memSobolev_neg_of_norm_le {p q : ℝ≥0∞} [Fact (1 ≤ p)] [Fact (1 ≤ q)]
+    [p.HolderConjugate q] (hp_top : p ≠ ∞) {u : 𝓢'(E, ℂ)} {t C : ℝ}
+    (hu : ∀ φ : 𝓢(E, ℂ), ‖u φ‖ ≤ C * ‖SchwartzMap.toBesselPotentialSpaceCLM t p φ‖) :
+    u.MemSobolev (-t) q := by
+  set A := (SchwartzMap.toBesselPotentialSpaceCLM t p : 𝓢(E, ℂ) →L[ℂ] H^{t, p}(E, ℂ)).toLinearMap
+  -- Schwartz functions are dense in `H^{t,p}`, so `A φ ↦ u φ` extends to a functional `ℓ` on it.
   set ℓ := (u : 𝓢(E, ℂ) →L[ℂ] ℂ).toLinearMap.extendOfNorm A
   have hℓA (φ : 𝓢(E, ℂ)) : ℓ (A φ) = u φ :=
-    LinearMap.extendOfNorm_eq
-      (SchwartzMap.denseRange_toBesselPotentialSpaceCLM (p := 2) t ENNReal.ofNat_ne_top) ⟨C, hu⟩ φ
-  -- By duality, `ℓ` is the density pairing with some `w ∈ H^{-t}(E, ℂ⋆)`; evaluating `w` at `1`
-  -- pointwise gives a scalar element `v ∈ H^{-t}(E, ℂ)`.
-  set w := (BesselPotentialSpace.dualEquiv t 2 2 ENNReal.ofNat_ne_top).symm ℓ
-  obtain ⟨v, hv⟩ : ∃ v : H^{-t}(E, ℂ), ∀ᵐ x, v.toLp x = w.toLp x 1 :=
+    LinearMap.extendOfNorm_eq (SchwartzMap.denseRange_toBesselPotentialSpaceCLM t hp_top) ⟨C, hu⟩ φ
+  -- By duality, `ℓ` is the density pairing with some `w ∈ H^{-t,q}(E, ℂ⋆)`; evaluating `w` at `1`
+  -- pointwise gives a scalar element `v ∈ H^{-t,q}(E, ℂ)`.
+  set w := (BesselPotentialSpace.dualEquiv t p q hp_top).symm ℓ
+  obtain ⟨v, hv⟩ : ∃ v : H^{-t, q}(E, ℂ), ∀ᵐ x, v.toLp x = w.toLp x 1 :=
     ⟨BesselPotentialSpace.ofLp (-t) ((ContinuousLinearMap.apply ℂ ℂ (1 : ℂ)).compLp w.toLp),
       by simpa using (ContinuousLinearMap.apply ℂ ℂ (1 : ℂ)).coeFn_compLp w.toLp⟩
   convert BesselPotentialSpace.memSobolev_toDistr v using 1
   ext φ
-  have hw : BesselPotentialSpace.dualEquiv t 2 2 ENNReal.ofNat_ne_top w
-      (A φ) = u φ := by
+  have hw : BesselPotentialSpace.dualEquiv t p q hp_top w (A φ) = u φ := by
     rw [LinearIsometryEquiv.apply_symm_apply, hℓA]
   rw [← hw, BesselPotentialSpace.dualEquiv_apply_eq_integral,
-    BesselPotentialSpace.toDistr_apply_eq_besselPotentialPairing (q := 2),
+    BesselPotentialSpace.toDistr_apply_eq_besselPotentialPairing (q := p),
     ContinuousLinearMap.besselPotentialPairing_apply, neg_neg]
   refine integral_congr_ae (hv.mono fun x hx ↦ ?_)
   simp [A, hx]

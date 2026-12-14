@@ -22,6 +22,8 @@ Let `L` be a number field and `w` a finite place of `L` over the prime `p`. If t
   continuous `ℚ`-algebra isomorphism `L_w ≃A[ℚ] ℚ_[p]`. It inverts the completion map from the
   `p`-adic completion of `ℚ` to `L_w` and then applies the inverse of Mathlib's
   `Padic.adicCompletionEquiv`.
+* `Padic.adicCompletionEquiv_mem_adicCompletionIntegers_iff`: Mathlib's `Padic.adicCompletionEquiv`
+  sends `x ∈ ℚ_[p]` into the integers of the completion of `ℚ` at `p` exactly when `‖x‖ ≤ 1`.
 -/
 
 public section
@@ -93,3 +95,23 @@ theorem adicCompletionEquivPadic_adicCompletionExtension (p : ℕ) [Fact p.Prime
   rw [← adicCompletionEquivPadic_symm_apply w p h, ContinuousAlgEquiv.apply_symm_apply]
 
 end IsDedekindDomain.HeightOneSpectrum
+
+namespace Padic
+
+variable {R : Type*} [CommRing R] [IsDedekindDomain R] [Algebra R ℚ] [IsFractionRing R ℚ]
+  [IsIntegralClosure R ℤ ℚ]
+
+/-- Mathlib's `Padic.adicCompletionEquiv` matches the integers: it sends `x ∈ ℚ_[p]` into the
+integers of the completion of `ℚ` at `p` exactly when `x ∈ ℤ_[p]`, that is, `‖x‖ ≤ 1`. -/
+theorem adicCompletionEquiv_mem_adicCompletionIntegers_iff {p : ℕ} [Fact p.Prime] {x : ℚ_[p]} :
+    adicCompletionEquiv R ⟨p, Fact.out⟩ x ∈
+        ((Rat.HeightOneSpectrum.primesEquiv (R := R)).symm ⟨p, Fact.out⟩).adicCompletionIntegers ℚ ↔
+      ‖x‖ ≤ 1 := by
+  refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
+  · have := ((PadicInt.adicCompletionIntegersEquiv R ⟨p, Fact.out⟩).symm ⟨_, h⟩).norm_le_one
+    rw [PadicInt.norm_def] at this
+    simpa [PadicInt.coe_adicCompletionIntegersEquiv_symm_apply R ⟨p, Fact.out⟩ ⟨_, h⟩] using this
+  · exact PadicInt.coe_adicCompletionIntegersEquiv_apply R ⟨p, Fact.out⟩ ⟨x, h⟩ ▸
+      ((PadicInt.adicCompletionIntegersEquiv R ⟨p, Fact.out⟩) ⟨x, h⟩).property
+
+end Padic

@@ -529,6 +529,14 @@ theorem hasSum_laurent_mul_of_summable_norm {K : Type*} [NormedField K] [Complet
   rw [show u ^ n = u ^ m * u ^ (n - m) by rw [← zpow_add₀ hu, add_sub_cancel]]
   ring
 
+/-- Each coefficient `∑' m, f m * g (n - m)` of the Cauchy product of two absolutely summable
+families over a complete normed ring is an unconditionally convergent sum. -/
+theorem _root_.Summable.mul_sub_of_summable_norm {R : Type*} [NormedRing R] [CompleteSpace R]
+    {f g : ℤ → R} (hf : Summable fun n ↦ ‖f n‖) (hg : Summable fun n ↦ ‖g n‖) (n : ℤ) :
+    Summable fun m ↦ f m * g (n - m) :=
+  Summable.of_norm_bounded (hf.mul_right (∑' k, ‖g k‖)) fun m ↦ (norm_mul_le _ _).trans
+    (mul_le_mul_of_nonneg_left (hg.le_tsum (n - m) fun _ _ ↦ norm_nonneg _) (norm_nonneg _))
+
 variable {K : Type*} [NormedField K] [IsUltrametricDist K] [CompleteSpace K]
 
 /-- The Cauchy product of two convergent Laurent series. -/

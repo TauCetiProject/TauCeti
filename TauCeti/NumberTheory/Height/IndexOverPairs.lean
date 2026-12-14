@@ -159,4 +159,14 @@ theorem indexLe_of_mem_biUnion {κ : Type*} (S : Finset κ) {A : κ → Set V} {
     rw [sum_insert hk, ← hcomp]
     exact (indexLe_comp_equiv_iff e.symm).mpr (h₁.sumElim h₂)
 
+/-- If every member of a finite collection of sets gives the same index bound `δ` on its
+finite families, a family drawn from the union has index bound the cardinality of the
+collection times `δ`. This is the uniform-budget form of `indexLe_of_mem_biUnion`. -/
+theorem indexLe_card_mul {κ : Type*} (S : Finset κ) {A : κ → Set V} {δ : ℝ}
+    (hA : ∀ k ∈ S, ∀ {J : Type u} [Fintype J] [DecidableEq J] (z : J → V),
+      (∀ j, z j ∈ A k) → IndexLe L z δ)
+    (hy : ∀ i, y i ∈ ⋃ k ∈ S, A k) : IndexLe L y (S.card * δ) := by
+  have h := indexLe_of_mem_biUnion S (d := fun _ ↦ δ) hA hy
+  simpa [Finset.sum_const, nsmul_eq_mul] using h
+
 end TauCeti.PrimePadicIso

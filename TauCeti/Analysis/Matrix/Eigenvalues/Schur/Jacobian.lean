@@ -16,7 +16,7 @@ import TauCeti.Analysis.Matrix.Eigenvalues.Schur.Basic
 import TauCeti.LinearAlgebra.Complex.Determinant
 import TauCeti.LinearAlgebra.Matrix.Kronecker.MulLeftMulRight
 import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.Basic
-import TauCeti.LinearAlgebra.Prod
+import TauCeti.LinearAlgebra.Determinant.Prod
 import TauCeti.Topology.Algebra.Matrix.UnitaryGroup.Basic
 import TauCeti.Topology.Algebra.Module.Determinant
 
@@ -168,7 +168,7 @@ private theorem det_schurFDeriv {T : Matrix (Fin n) (Fin n) ℂ} (hT : T.IsUpper
   let g := e.conj (schurFDeriv T K).toLinearMap
   have hfst (v) : (g v).1 = D (L v.1) := by
     simpa only [g, LinearEquiv.conj_apply_apply, e, LinearEquiv.symm_prodComm,
-      LinearEquiv.prodComm_apply, LinearEquiv.coe_coe, ContinuousLinearMap.coe_coe,
+      LinearEquiv.prodComm_apply, LinearEquiv.coe_toLinearMap, ContinuousLinearMap.coe_coe,
       Prod.swap] using hsnd v.swap
   have hzero (a) : (g (0, a)).1 = 0 := by simp [hfst]
   have h₁ : (LinearMap.fst ℝ _ _).comp (g.comp (LinearMap.inl ℝ _ _)) = D.comp L.toLinearMap :=

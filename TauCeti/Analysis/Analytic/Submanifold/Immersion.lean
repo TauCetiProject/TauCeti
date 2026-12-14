@@ -148,7 +148,7 @@ theorem exists_isAnalyticChart_of_injective_fderiv {T : Set (Fin n → 𝕜)}
     constructor
     · -- A point of the slice is `(u, 0)`, and `Θ (u, 0) = p u` lies in `T`.
       intro hslice
-      have hzι : ι (π (Θ.symm y)) = Θ.symm y := firstCoords_firstCoords_of_forall hslice
+      have hzι : ι (π (Θ.symm y)) = Θ.symm y := firstCoords_firstCoords_eq_self_iff.2 hslice
       have : p (π (Θ.symm y)) = y := by rw [← hΘι (π (Θ.symm y)), hzι, Θ.right_inv hyt]
       exact this ▸ hV₀T _ (hΘs hz)
     · -- A point of `T` near `p u₀` is `p u = Θ (u, 0)` with `(u, 0)` in the source.

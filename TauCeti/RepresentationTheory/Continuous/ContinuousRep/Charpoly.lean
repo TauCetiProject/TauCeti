@@ -41,6 +41,15 @@ everywhere on `Γ` (`TauCeti.ContinuousRep.charpoly_map_eq_of_dense`); over a si
 coefficient ring, agreement on a dense subset implies equality of the characteristic polynomials
 everywhere on `Γ` (`TauCeti.ContinuousRep.charpoly_eq_of_dense`).
 
+For a second continuous representation `s` on a finite free module `N` with its module topology,
+evaluating `P_ρ(g) = det(X - ρ(g))` at the operator `s(g)` gives `P_ρ(g)(s(g)) ∈ End_A(N)`. In a
+basis of `N` its matrix is a polynomial in the characteristic coefficients of `ρ(g)` and the matrix
+entries of `s(g)`, so it depends continuously on `g`
+(`TauCeti.ContinuousRep.continuous_toMatrix_aeval_charpoly`). Hence over a Hausdorff ring, if
+`P_ρ(g)(s(g)) = 0` for all `g` in a dense subset of `Γ`, it vanishes for every `g`
+(`TauCeti.ContinuousRep.aeval_charpoly_eq_zero_of_dense`). This is the continuity half of the
+Frobenius identities of `TauCeti.NumberTheory.GaloisRepresentation.FrobeniusRecognition.Identity`.
+
 ## Main results
 
 * `TauCeti.ContinuousRep.Iso.charpoly_apply_eq`: isomorphic continuous representations have equal
@@ -56,11 +65,16 @@ everywhere on `Γ` (`TauCeti.ContinuousRep.charpoly_eq_of_dense`).
   determinant of `g` on `ρ.baseChange B` are the images of those of `ρ g`.
 * `TauCeti.ContinuousRep.charpoly_dual_apply`: `(ρ.dual g).charpoly = (ρ g⁻¹).charpoly`.
 * `TauCeti.ContinuousRep.continuous_charpoly_coeff`: each coefficient `g ↦ (ρ g).charpoly.coeff k`
-  is continuous when `M` carries its module topology over a topological commutative ring `A`.
+  is continuous when `M` carries its module topology over a topological commutative ring `A`;
+  so is the trace `g ↦ tr (ρ g)` (`TauCeti.ContinuousRep.continuous_trace_apply`).
 * `TauCeti.ContinuousRep.charpoly_map_eq_of_dense` and `TauCeti.ContinuousRep.charpoly_eq_of_dense`:
   equality of mapped characteristic polynomials in a Hausdorff target (and hence equality of
   characteristic polynomials over a Hausdorff coefficient ring) propagates from a dense subset of
   `Γ` to all of `Γ`.
+* `TauCeti.ContinuousRep.continuous_toMatrix_aeval_charpoly`: `g ↦ P_ρ(g)(s(g))` is continuous in
+  matrix form.
+* `TauCeti.ContinuousRep.aeval_charpoly_eq_zero_of_dense`: vanishing of `P_ρ(g)(s(g))` on a dense
+  subset implies vanishing everywhere.
 
 ## References
 
@@ -205,6 +219,16 @@ theorem continuous_charpoly_coeff {A M : Type*} [CommRing A] [TopologicalSpace A
   simpa only [Function.comp_def, ← LinearMap.charpoly_toMatrix _ b] using
     (Matrix.continuous_charpoly_coeff k).comp (ρ.continuous_toMatrix b)
 
+/-- **Continuity of traces.** When `M` is finite free over a topological commutative ring `A` and
+carries its `A`-module topology, the trace `g ↦ tr (ρ g)` is continuous on `Γ`. -/
+@[continuity, fun_prop]
+theorem continuous_trace_apply {A M : Type*} [CommRing A] [TopologicalSpace A]
+    [IsTopologicalRing A] [AddCommGroup M] [Module A M] [Module.Free A M] [Module.Finite A M]
+    [TopologicalSpace M] [IsModuleTopology A M] (ρ : ContinuousRep Γ A M) :
+    Continuous fun g => LinearMap.trace A M (ρ g) := by
+  let b := Module.Free.chooseBasis A M
+  simpa only [LinearMap.trace_eq_matrix_trace A b] using (ρ.continuous_toMatrix b).matrix_trace
+
 /-- **Density propagation for characteristic polynomials across coefficient rings.** Let `ρ₁` and
 `ρ₂` be continuous representations on finite free modules with their module topologies over
 topological commutative rings `A₁` and `A₂`, and let `f₁ : A₁ →+* B`, `f₂ : A₂ →+* B` be continuous
@@ -244,6 +268,51 @@ theorem charpoly_eq_of_dense {A M₁ M₂ : Type*} [CommRing A] [TopologicalSpac
     (ρ₁ g).charpoly = (ρ₂ g).charpoly := by
   simpa using charpoly_map_eq_of_dense ρ₁ ρ₂ (f₁ := RingHom.id A) (f₂ := RingHom.id A)
     continuous_id continuous_id hs (fun x hx => by simp [h x hx]) g
+
+section Aeval
+
+variable {A M N : Type*} [CommRing A] [TopologicalSpace A] [IsTopologicalRing A]
+  [AddCommGroup M] [Module A M] [Module.Free A M] [Module.Finite A M] [TopologicalSpace M]
+  [IsModuleTopology A M]
+  [AddCommGroup N] [Module A N] [Module.Free A N] [Module.Finite A N] [TopologicalSpace N]
+  [IsModuleTopology A N]
+
+omit [Module.Free A N] [Module.Finite A N] in
+/-- **Continuity of `g ↦ P_ρ(g)(s(g))`.** In a basis `b` of `N`, the matrix of the characteristic
+polynomial of `ρ g` evaluated at `s g` depends continuously on `g`. -/
+theorem continuous_toMatrix_aeval_charpoly (ρ : ContinuousRep Γ A M)
+    (s : ContinuousRep Γ A N) {ι : Type*} [Fintype ι] [DecidableEq ι] (b : Module.Basis ι A N) :
+    Continuous fun g ↦ LinearMap.toMatrix b b (aeval (s g) (ρ g).charpoly) := by
+  have hdeg (g : Γ) : (ρ g).charpoly.natDegree < Module.finrank A M + 1 := by
+    rcases subsingleton_or_nontrivial A with hA | hA
+    · rw [Subsingleton.elim (ρ g).charpoly 0, natDegree_zero]
+      exact Nat.succ_pos _
+    · rw [LinearMap.charpoly_natDegree]
+      exact Nat.lt_succ_self _
+  have h (g : Γ) : LinearMap.toMatrix b b (aeval (s g) (ρ g).charpoly) =
+      ∑ i ∈ Finset.range (Module.finrank A M + 1),
+        (ρ g).charpoly.coeff i • LinearMap.toMatrix b b (s g) ^ i := by
+    simp only [aeval_eq_sum_range' (hdeg g), map_sum, map_smul, LinearMap.toMatrix_pow]
+  simp_rw [h]
+  have hs := s.continuous_toMatrix b
+  exact continuous_finsetSum _ fun i _ ↦
+    (ρ.continuous_charpoly_coeff i).smul (hs.pow i)
+
+/-- **Vanishing of `P_ρ(g)(s(g))` propagates from a dense subset.** Over a Hausdorff topological
+commutative ring, if the characteristic polynomial of `ρ g` annihilates `s g` for every `g` in a
+dense subset `D` of `Γ`, then it does so for every `g : Γ`. -/
+theorem aeval_charpoly_eq_zero_of_dense [T2Space A] (ρ : ContinuousRep Γ A M)
+    (s : ContinuousRep Γ A N) {D : Set Γ} (hD : Dense D)
+    (h : ∀ g ∈ D, aeval (s g) (ρ g).charpoly = 0) (g : Γ) : aeval (s g) (ρ g).charpoly = 0 := by
+  classical
+  let b := Module.Free.chooseBasis A N
+  refine (LinearMap.toMatrix b b).injective ?_
+  rw [map_zero]
+  refine congrFun ((continuous_toMatrix_aeval_charpoly ρ s b).ext_on hD continuous_const
+    fun x hx ↦ ?_) g
+  simp only [h x hx, map_zero]
+
+end Aeval
 
 end Continuity
 

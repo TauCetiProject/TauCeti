@@ -9,7 +9,7 @@ public import Mathlib.Basic.Real.Basic
 public import Mathlib.LinearAlgebra.Matrix.Kronecker
 public import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 public import TauCeti.RingTheory.MvPolynomial.LinearSubst
-public import TauCeti.RingTheory.MvPolynomial.MultiHomogeneous
+public import TauCeti.RingTheory.MvPolynomial.MultiHomogeneous.Basic
 import TauCeti.Data.Finsupp.Weight
 import TauCeti.RingTheory.MvPolynomial.WeightedHomogeneous
 

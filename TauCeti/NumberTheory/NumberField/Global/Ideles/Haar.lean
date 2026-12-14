@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.NumberField.Global.Ideles.InfiniteHaar
-public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Units.Haar
+public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Units.Haar.Basic
 
 /-!
 # The normalized Haar measure on the ideles

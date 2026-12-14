@@ -8,6 +8,7 @@ module
 public import Mathlib.NumberTheory.NumberField.Cyclotomic.Galois
 public import Mathlib.RingTheory.Ideal.Norm.AbsNorm
 public import TauCeti.NumberTheory.NumberField.AutomorphismAction
+public import TauCeti.NumberTheory.NumberField.Cyclotomic.Frobenius.Subfield
 import TauCeti.NumberTheory.NumberField.Frobenius.Restriction
 import Mathlib.NumberTheory.NumberField.Cyclotomic.Basic
 import Mathlib.RingTheory.Ideal.Int
@@ -130,19 +131,21 @@ theorem galEquivZMod_map_inertia_eq_ker_unitsMap (hn : n = p ^ k * m)
   simpa only [pow_zero, pow_one, Ideal.Quotient.eq] using
     forall_quotient_mk_smul_eq_pow_iff_galEquivZMod hn hm Q σ 0
 
-/-- For an intermediate field `E` of a rational cyclotomic field, the image of the units
-congruent to `p ^ i` modulo the prime-to-`p` part of the level is exactly the set of automorphisms
-of `E` inducing that power of arithmetic Frobenius at the contracted prime. In particular,
-this describes the whole coset at a ramified prime, not just one representative. -/
+/-- For an intermediate field `E` of a rational cyclotomic field, the image under the Artin map
+`E.cyclotomicArtin n` of the units congruent to `p ^ i` modulo the prime-to-`p` part of the
+level is exactly the set of automorphisms of `E` inducing that power of arithmetic Frobenius at
+the contracted prime. In particular, this describes the whole coset at a ramified prime, not
+just one representative. -/
 theorem image_unitsMap_fiber_eq_setOf_forall_quotient_mk_smul_eq_pow (hn : n = p ^ k * m)
-    (hm : p.Coprime m) (E : IntermediateField ℚ L) [Normal ℚ E]
+    (hm : p.Coprime m) (E : IntermediateField ℚ L)
     (Q : Ideal (𝓞 L)) [Q.IsPrime] [Q.LiesOver (span {(p : ℤ)})] (i : ℕ) :
-    (fun u ↦ ((galEquivZMod n L).symm u).restrictNormal E) ''
+    E.cyclotomicArtin n ''
         {u | ZMod.unitsMap (Dvd.intro_left _ hn.symm) u = ZMod.unitOfCoprime p hm ^ i} =
       {τ : Gal(E/ℚ) | ∀ x : 𝓞 E,
         Ideal.Quotient.mk (Q.under (𝓞 E)) (τ • x) =
           Ideal.Quotient.mk (Q.under (𝓞 E)) x ^ (p ^ i)} := by
   have : IsGalois ℚ L := IsCyclotomicExtension.isGalois {n} ℚ L
+  have := IsCyclotomicExtension.isAbelianGalois {n} ℚ L
   have hiff := forall_quotient_mk_smul_eq_pow_iff_galEquivZMod hn hm Q (i := i)
   -- Some automorphism, the preimage of any unit in the fibre, induces the Frobenius power.
   obtain ⟨u, hu⟩ := ZMod.unitsMap_surjective (Dvd.intro_left _ hn.symm)
@@ -153,16 +156,17 @@ theorem image_unitsMap_fiber_eq_setOf_forall_quotient_mk_smul_eq_pow (hn : n = p
   ext τ
   constructor
   · rintro ⟨u, hu, rfl⟩
-    exact ⟨_, (hiff _).2 (by rwa [MulEquiv.apply_symm_apply]), rfl⟩
+    exact ⟨_, (hiff _).2 (by rwa [MulEquiv.apply_symm_apply]), (E.cyclotomicArtin_apply u).symm⟩
   · rintro ⟨σ, hσ, rfl⟩
-    exact ⟨galEquivZMod n L σ, (hiff σ).1 hσ, by simp only [MulEquiv.symm_apply_apply]⟩
+    exact ⟨galEquivZMod n L σ, (hiff σ).1 hσ, by
+      rw [E.cyclotomicArtin_apply, MulEquiv.symm_apply_apply]⟩
 
-/-- The inertia group in a cyclotomic subfield is the image of the kernel of reduction to the
-units modulo the prime-to-`p` part of the level. -/
+/-- The inertia group in a cyclotomic subfield is the image under the Artin map of the kernel of
+reduction to the units modulo the prime-to-`p` part of the level. -/
 theorem image_ker_unitsMap_eq_inertia (hn : n = p ^ k * m) (hm : p.Coprime m)
-    (E : IntermediateField ℚ L) [Normal ℚ E]
+    (E : IntermediateField ℚ L)
     (Q : Ideal (𝓞 L)) [Q.IsPrime] [Q.LiesOver (span {(p : ℤ)})] :
-    (fun u ↦ ((galEquivZMod n L).symm u).restrictNormal E) ''
+    E.cyclotomicArtin n ''
         ↑(ZMod.unitsMap (Dvd.intro_left _ hn.symm)).ker =
       ↑((Q.under (𝓞 E)).inertia Gal(E/ℚ)) := by
   convert image_unitsMap_fiber_eq_setOf_forall_quotient_mk_smul_eq_pow hn hm E Q 0 using 1

@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Homology.ShortComplex.Opposite
 public import TauCeti.CategoryTheory.Exact.Abelian
 public import TauCeti.CategoryTheory.Exact.Opposite
 public import TauCeti.CategoryTheory.Exact.Split
@@ -36,11 +37,19 @@ finite-colimit exactness.
   and natural-isomorphism invariance.
 * `TauCeti.ExactStructure.IsConflationExact.op`: opposite-category duality.
 * `TauCeti.ExactStructure.ReflectsConflations`: a functor detects the distinguished
-  conflations, with the corresponding composition and natural-isomorphism API.
+  conflations, with the corresponding composition, natural-isomorphism and duality API
+  (`TauCeti.ExactStructure.ReflectsConflations.op`).
+* `TauCeti.ExactStructure.isConflationExact_op_iff` and
+  `TauCeti.ExactStructure.reflectsConflations_op_iff`: both properties hold for a functor exactly
+  when they hold for its opposite between the opposite exact structures.
 * `TauCeti.ExactStructure.essSurj_of_lift_conflation`: a functor along which every conflation
   lifts, up to isomorphism of the middle term, is essentially surjective.
 * `TauCeti.ExactStructure.isConflationExact_split`: every additive functor preserves split
   conflations.
+* `TauCeti.ExactStructure.isConflationExact_id_split` and
+  `TauCeti.ExactStructure.reflectsConflations_id_split_iff`: the identity functor from the split
+  structure to an exact structure `E` is conflation-exact, and reflects conflations exactly when
+  `E` is the split structure.
 * `TauCeti.ExactStructure.isConflationExact_abelian_iff`: for canonical abelian exact structures,
   conflation-exactness agrees with Mathlib's exact-functor predicate.
 
@@ -122,20 +131,13 @@ theorem iff_of_iso [F.Additive] [G.Additive] (e : F ≅ G) :
     E.IsConflationExact E' F ↔ E.IsConflationExact E' G :=
   ⟨fun hF ↦ hF.of_iso e, fun hG ↦ hG.of_iso e.symm⟩
 
-omit [HasZeroObject C] [HasBinaryBiproducts C] [HasZeroObject D] [HasBinaryBiproducts D] in
-/-- Mapping an opposite short complex and then unopposing agrees with mapping its unopposite. -/
-private theorem unop_map_op [F.Additive] (S : ShortComplex Cᵒᵖ) :
-    (S.map F.op).unop = S.unop.map F := by
-  cases S
-  rfl
-
 /-- Passing to opposite categories preserves conflation-exactness. -/
 theorem op [F.Additive] (hF : E.IsConflationExact E' F) :
     E.op.IsConflationExact E'.op F.op where
   map_conflation {S} hS := by
     have h := hF.map_conflation ((E.op_conflation S).mp hS)
     exact (E'.op_conflation (S.map F.op)).mpr (by
-      rw [unop_map_op]
+      rw [ShortComplex.unop_map_op]
       exact h)
 
 end IsConflationExact
@@ -178,7 +180,32 @@ theorem iff_of_iso [F.Additive] [G.Additive] (e : F ≅ G) :
     E.ReflectsConflations E' F ↔ E.ReflectsConflations E' G :=
   ⟨fun hF ↦ hF.of_iso e, fun hG ↦ hG.of_iso e.symm⟩
 
+/-- Passing to opposite categories preserves reflection of conflations. -/
+theorem op [F.Additive] (hF : E.ReflectsConflations E' F) :
+    E.op.ReflectsConflations E'.op F.op where
+  reflects_conflation {S} hS := by
+    rw [op_conflation, ShortComplex.unop_map_op] at hS
+    exact (E.op_conflation S).mpr (hF.reflects_conflation hS)
+
 end ReflectsConflations
+
+/-- **Conflation-exactness is self-dual**: the opposite functor is conflation-exact for the
+opposite exact structures exactly when the functor is conflation-exact. -/
+@[simp]
+theorem isConflationExact_op_iff {E : ExactStructure C} {E' : ExactStructure D} {F : C ⥤ D}
+    [F.Additive] : E.op.IsConflationExact E'.op F.op ↔ E.IsConflationExact E' F := by
+  refine ⟨fun hF ↦ ⟨fun {S} hS ↦ ?_⟩, IsConflationExact.op⟩
+  have h := hF.map_conflation ((E.op_conflation_op_iff S).mpr hS)
+  rwa [op_conflation, ShortComplex.unop_map_op] at h
+
+/-- **Reflection of conflations is self-dual**: the opposite functor reflects the conflations of
+the opposite exact structures exactly when the functor reflects conflations. -/
+@[simp]
+theorem reflectsConflations_op_iff {E : ExactStructure C} {E' : ExactStructure D} {F : C ⥤ D}
+    [F.Additive] : E.op.ReflectsConflations E'.op F.op ↔ E.ReflectsConflations E' F := by
+  refine ⟨fun hF ↦ ⟨fun {S} hS ↦ ?_⟩, ReflectsConflations.op⟩
+  refine (E.op_conflation_op_iff S).mp (hF.reflects_conflation ?_)
+  rwa [op_conflation, ShortComplex.unop_map_op]
 
 /-- If a functor both preserves and reflects conflations, a short complex is distinguished exactly
 when its image is distinguished. -/
@@ -194,6 +221,22 @@ theorem isConflationExact_split (F : C ⥤ D) [F.Additive] :
   map_conflation {S} hS := by
     obtain ⟨s⟩ := (split_conflation S).mp hS
     exact (split_conflation (S.map F)).mpr ⟨s.map F⟩
+
+/-- **The identity functor from the split exact structure to any exact structure `E` is
+conflation-exact**: a split short complex is a conflation of every exact structure. -/
+theorem isConflationExact_id_split (E : ExactStructure C) :
+    (split C).IsConflationExact E (𝟭 C) where
+  map_conflation {S} hS := by
+    simpa only [ShortComplex.map_id] using E.conflation_of_split_conflation hS
+
+/-- **The identity functor from the split exact structure to `E` reflects conflations exactly
+when `E` is the split structure.** -/
+theorem reflectsConflations_id_split_iff (E : ExactStructure C) :
+    (split C).ReflectsConflations E (𝟭 C) ↔ E = split C := by
+  refine ⟨fun h ↦ E.eq_split_iff.mpr fun {S} hS ↦ (split_conflation S).mp ?_, ?_⟩
+  · exact h.reflects_conflation (by simpa only [ShortComplex.map_id] using hS)
+  · rintro rfl
+    exact ReflectsConflations.id
 
 omit [Preadditive C] [HasZeroObject C] [HasBinaryBiproducts C] in
 /-- A functor is essentially surjective when the middle term of every target conflation has a

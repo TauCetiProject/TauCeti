@@ -41,7 +41,8 @@ determinant line, `c₁(E) = c₁(det E)` with `det E = ⋀ʳ E` (`TauCeti.first
 determinant line bundle `TauCeti.DetBundle`). It has the following first properties.
 
 * On a line it is the class above, through the isomorphism `det L ≃ L`
-  (`TauCeti.firstChernClass_eq_lineFirstChernClass`).
+  (`TauCeti.firstChernClass_eq_lineFirstChernClass`); in particular the determinant line, read as
+  a line bundle, has the first Chern class of the bundle (`TauCeti.firstChernClass_detBundle`).
 * It is natural under complex-linear bundle maps over a continuous map of bases
   (`TauCeti.firstChernClass_eq_singularCohomologyMap_of_fiberwise`), in particular under pullback
   (`TauCeti.firstChernClass_pullback`) and bundle isomorphism
@@ -260,5 +261,21 @@ theorem firstChernClass_eq_lineFirstChernClass (hF : finrank ℂ F = 1) :
   exact complexEulerClass_eq_of_fiberwise hF (finrank_self ℂ) (DetBundle.continuous_lineEquiv hF)
 
 end Line
+
+section DeterminantLineOfBundle
+
+variable {B : Type} [TopologicalSpace B]
+  {F : Type*} [NormedAddCommGroup F] [NormedSpace ℂ F] [FiniteDimensional ℂ F]
+  {E : B → Type} [TopologicalSpace (TotalSpace F E)] [∀ b, AddCommGroup (E b)]
+  [∀ b, Module ℂ (E b)] [∀ b, TopologicalSpace (E b)] [FiberBundle F E] [VectorBundle ℂ F E]
+
+/-- **A bundle and its determinant line have the same first Chern class**: `c₁(det E) = c₁(E)`,
+the determinant line `det E` being read as a complex line bundle in its own right. -/
+@[simp]
+theorem firstChernClass_detBundle :
+    firstChernClass ℂ (DetBundle ℂ F E) = firstChernClass F E :=
+  (firstChernClass_eq_lineFirstChernClass (finrank_self ℂ)).trans (firstChernClass_def F E).symm
+
+end DeterminantLineOfBundle
 
 end TauCeti

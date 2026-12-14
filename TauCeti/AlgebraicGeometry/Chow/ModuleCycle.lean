@@ -11,6 +11,7 @@ public import TauCeti.AlgebraicGeometry.Chow.TopDimension
 public import TauCeti.RingTheory.Length.Support
 import Mathlib.Algebra.Module.LocalizedModule.Exact
 import TauCeti.AlgebraicGeometry.Morphisms.ClosedImmersion.Basic
+import TauCeti.RingTheory.KrullDimension.Quotient
 import TauCeti.RingTheory.Length.Localization
 import TauCeti.RingTheory.Length
 
@@ -29,6 +30,8 @@ The grading uses the dimension of the closure of a point in the ambient spectrum
 `moduleCycle_apply_comap` computes the original cycle's coefficient at the contraction of a prime
 of a localization. It is the localized length when the original dimension is `d`, and zero
 otherwise. The comparison uses `Submonoid.length_localizedModule_under`.
+`moduleCycle_apply_length` computes the zero-dimensional cycle coefficients of a finite-length
+module over a local ring: the module length at the closed point and zero elsewhere.
 `moduleCycle_apply_finrank` gives the coefficient of the zero-dimensional module cycle
 of a finite-dimensional vector space at the unique point: it is the vector space's `finrank`.
 
@@ -121,6 +124,28 @@ theorem moduleCycle_apply_closedPoint [IsLocalRing R] (hM : Module.supportDim R 
   refine (moduleCycle_apply M hM (p := IsLocalRing.closedPoint R) (d := 0) hd).trans ?_
   exact congrArg (fun n : ℕ∞ ↦ (n.toNat : ℤ)) (Module.length_localizedModule_of_le_isUnit M
     (S := (IsLocalRing.maximalIdeal R).primeCompl) fun _ hx ↦ IsLocalRing.notMem_maximalIdeal.mp hx)
+
+open Classical in
+/-- The zero-dimensional module cycle of a finite-length module over a local ring has
+coefficient `Module.length R M` at `IsLocalRing.closedPoint R` and zero elsewhere.
+The bound `hM` is equivalent to finite length by `Module.isFiniteLength_iff_supportDim_le_zero`.
+See [Stacks, Section 42.10](https://stacks.math.columbia.edu/tag/02QV). -/
+theorem moduleCycle_apply_length [IsLocalRing R] (hM : Module.supportDim R M ≤ 0)
+    (p : PrimeSpectrum R) :
+    (moduleCycle M (d := 0) hM : AlgebraicCycle (Spec (.of R)) ℤ) (p : Spec (.of R)) =
+      if p = IsLocalRing.closedPoint R then ((Module.length R M).toNat : ℤ) else 0 := by
+  by_cases hp : p = IsLocalRing.closedPoint R
+  · rw [ite_eq_left hp, hp]
+    exact moduleCycle_apply_closedPoint M hM
+  · have hnot : (p : Spec (.of R)) ∉ pointsOfDimension (Spec (.of R)) 0 := by
+      intro h
+      have hd : ringKrullDim (R ⧸ p.asIdeal) = 0 := mem_pointsOfDimension_spec_iff.mp h
+      have hcoheight : Order.coheight p = 0 :=
+        WithBot.coe_inj.mp (p.coheight_eq_ringKrullDim_quotient.trans hd)
+      have hmax : IsMax p := Order.coheight_eq_zero.mp hcoheight
+      exact hp hmax.eq_top
+    rw [ite_eq_right hp]
+    exact apply_eq_zero_of_notMem_pointsOfDimension (moduleCycle M hM).property hnot
 
 /-- The module cycle is effective. -/
 theorem moduleCycle_nonneg (hM : Module.supportDim R M ≤ d) : 0 ≤ moduleCycle M hM := by

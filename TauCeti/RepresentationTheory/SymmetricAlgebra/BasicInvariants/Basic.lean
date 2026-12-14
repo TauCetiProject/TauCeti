@@ -8,6 +8,7 @@ module
 public import Mathlib.RingTheory.AlgebraicIndependent.Defs
 public import TauCeti.RepresentationTheory.SymmetricAlgebra.Basic
 import TauCeti.Algebra.MvPolynomial.Eval
+import TauCeti.RepresentationTheory.SymmetricAlgebra.Degrees
 
 /-!
 # Basic invariants
@@ -16,6 +17,8 @@ import TauCeti.Algebra.MvPolynomial.Eval
 the invariant algebra, using Mathlib's `MvPolynomial.aeval`.
 `Representation.IsBasicInvariants.aevalEquiv` gives the resulting polynomial presentation, and
 `Representation.IsBasicInvariants.algebraicIndependent` gives algebraic independence over a ring.
+`Representation.IsBasicInvariants.degree_pos` proves that every specified degree of a system of
+basic invariants is positive over a nontrivial coefficient semiring.
 `Representation.isBasicInvariants_iff` characterizes a system over a ring in terms of homogeneity,
 algebraic independence and generation by `Algebra.adjoin`.
 
@@ -83,6 +86,15 @@ theorem IsBasicInvariants.aeval_aevalEquiv_symm (h : ρ.IsBasicInvariants f d)
 theorem IsBasicInvariants.aevalEquiv_symm_apply_generator (h : ρ.IsBasicInvariants f d) (i : ι) :
     h.aevalEquiv.symm (f i) = X i :=
   h.aevalEquiv.symm_apply_eq.mpr (by simp)
+
+/-- Over a nontrivial coefficient semiring, each degree `d i` of a system of basic invariants
+is positive. -/
+theorem IsBasicInvariants.degree_pos [Nontrivial R] (h : ρ.IsBasicInvariants f d) (i : ι) :
+    0 < d i := by
+  have hi : d i ≠ 0 :=
+    ρ.ne_zero_of_injective_aeval_symmetricAlgebraInvariants h.homogeneous
+      h.bijective_aeval.injective i
+  exact Nat.pos_of_ne_zero hi
 
 end CommSemiring
 

@@ -25,7 +25,10 @@ Every approximation number of the orthogonal projection onto an infinite-dimensi
 (`TauCeti.schattenGauge_starProjection_of_not_finiteDimensional`). The identity is the projection
 onto `⊤`; in particular on an infinite-dimensional space its gauge is `∞` for every `p`
 (`TauCeti.schattenGauge_id_of_not_finiteDimensional`): the compact endpoint of the scale is the
-compact operators, not all bounded operators.
+compact operators, not all bounded operators. Since a projection onto a finite-dimensional
+subspace has `∞`-gauge at most `1` (`TauCeti.schattenGauge_top_starProjection_le_one`), the
+compression bound `‖X‖_p ≤ liminf ‖P_i X P_i‖_p` fails at `p = ∞` for `X = 1` on an
+infinite-dimensional space (`TauCeti.not_schattenGauge_top_id_le_liminf`).
 
 ## References
 
@@ -94,6 +97,14 @@ theorem schattenGauge_starProjection (U : Submodule 𝕜 E) [FiniteDimensional �
   schattenGauge_eq_of_singularValue_eq_ite p fun n ↦ by
     simp only [Submodule.singularValue_starProjection, ← finrank_eq_rank, Nat.cast_lt]
 
+omit [Fact (1 ≤ p)] in
+/-- An orthogonal projection onto a finite-dimensional subspace has extended Schatten
+`∞`-gauge at most `1`. -/
+theorem schattenGauge_top_starProjection_le_one (U : Submodule 𝕜 E) [FiniteDimensional 𝕜 U] :
+    schattenGauge ∞ U.starProjection ≤ 1 := by
+  rw [schattenGauge_starProjection]
+  split_ifs <;> simp
+
 /-- A rank-one orthogonal projection has extended Schatten gauge `1` for every `p`. -/
 theorem schattenGauge_starProjection_of_finrank_eq_one (U : Submodule 𝕜 E)
     [FiniteDimensional 𝕜 U] (hU : finrank 𝕜 U = 1) : schattenGauge p U.starProjection = 1 := by
@@ -125,5 +136,28 @@ theorem schattenGauge_id_of_not_finiteDimensional (hE : ¬FiniteDimensional 𝕜
   rw [← Submodule.starProjection_top]
   exact schattenGauge_starProjection_of_not_finiteDimensional p ⊤
     fun h ↦ hE (Submodule.topEquiv.finiteDimensional)
+
+/-- **The compression bound stops at `p < ∞`.** On an infinite-dimensional space, the identity
+has extended Schatten `∞`-gauge `∞`, while its compressions `P_i 1 P_i` by orthogonal
+projections onto finite-dimensional subspaces have `∞`-gauge at most `1`; so
+`‖1‖_∞ ≤ liminf ‖P_i 1 P_i‖_∞` fails along every nontrivial filter. -/
+theorem not_schattenGauge_top_id_le_liminf (hE : ¬FiniteDimensional 𝕜 E) {ι : Type*}
+    {l : Filter ι} [l.NeBot] (U : ι → Submodule 𝕜 E) [∀ i, FiniteDimensional 𝕜 (U i)] :
+    ¬schattenGauge ∞ (ContinuousLinearMap.id 𝕜 E) ≤
+      liminf (fun i ↦ schattenGauge ∞
+        ((U i).starProjection.comp ((ContinuousLinearMap.id 𝕜 E).comp (U i).starProjection)))
+        l := by
+  rw [schattenGauge_id_of_not_finiteDimensional ∞ hE, top_le_iff]
+  intro h
+  have hle : liminf (fun i ↦ schattenGauge ∞
+      ((U i).starProjection.comp ((ContinuousLinearMap.id 𝕜 E).comp (U i).starProjection)))
+      l ≤ 1 := by
+    refine liminf_le_of_le (by isBoundedDefault) fun b hb ↦ ?_
+    obtain ⟨i, hi⟩ := hb.exists
+    refine hi.trans ?_
+    rw [ContinuousLinearMap.id_comp, Submodule.starProjection_comp_starProjection_of_le le_rfl]
+    exact schattenGauge_top_starProjection_le_one (U i)
+  rw [h] at hle
+  exact ENNReal.top_ne_one (le_antisymm hle le_top)
 
 end TauCeti

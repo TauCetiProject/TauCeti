@@ -91,7 +91,7 @@ theorem exists_eq_smul_one_of_isIrreducible
       (ρ := π.toRepresentation)).2 f.toIntertwiningMap
   refine ⟨c, ContIntertwiningMap.ext <| ContinuousLinearMap.ext fun v ↦ ?_⟩
   simpa [Algebra.algebraMap_eq_smul_one, ContIntertwiningMap.toContinuousLinearMap_apply,
-    ContIntertwiningMap.smul_apply, ContIntertwiningMap.one_apply] using congr($hc.symm v)
+    smul_apply, one_apply_eq_self] using congr($hc.symm v)
 
 omit [FiniteDimensional 𝕜 V] in
 /-- **The Schur scalar is the normalized trace.** Taking traces pins down the scalar of

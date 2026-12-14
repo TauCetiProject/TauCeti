@@ -46,7 +46,7 @@ theorem relIndex_specialOrthogonalWithin_dvd_two (U : Subgroup (orthogonalGroup 
   have hdet := orthogonalDet_eq_one_or_eq_neg_one hQ
   by_cases hU : U ≤ specialOrthogonalWithin Q
   · exact (relIndex_eq_one.mpr hU) ▸ one_dvd 2
-  · obtain ⟨a, ha, ha'⟩ := IsConcreteLE.not_le_iff_exists.mp hU
+  · obtain ⟨a, ha, ha'⟩ := not_le_iff_exists_mem_notMem.mp hU
     have hda : orthogonalDet Q a = -1 :=
       (hdet a).resolve_left fun h ↦ ha' (by
         simpa only [mem_specialOrthogonalWithin_iff, ← orthogonalDet_apply] using h)

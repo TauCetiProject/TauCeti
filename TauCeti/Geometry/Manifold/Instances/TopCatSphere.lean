@@ -25,7 +25,8 @@ charts of the unit sphere (`EuclideanSpace.instChartedSpaceSphere`), transported
 Together with the instances of `TauCeti.AlgebraicTopology.Disk`, which make the sphere Hausdorff
 and compact (`TauCeti.TopCat.t2Space_sphere`, `TauCeti.TopCat.compactSpace_sphere`) and in positive
 dimension connected (`TauCeti.TopCat.pathConnectedSpace_sphere`), this makes it a closed connected
-manifold.
+manifold. The inverse of a stereographic projection embeds `ℝⁿ` in it as an open subset
+(`TauCeti.TopCat.exists_isOpenEmbedding_sphere`).
 -/
 
 public section
@@ -43,5 +44,16 @@ instance chartedSpaceSphere (n : ℕ) :
   letI : ChartedSpace (EuclideanSpace ℝ (Fin n)) (TopCat.sphere.{u} n) :=
     Homeomorph.ulift.symm.chartedSpace
   ChartedSpace.ofFinrankEq (𝕜 := ℝ) (E := EuclideanSpace ℝ (Fin n)) _ (by simp)
+
+/-- **An open embedding of `ℝⁿ` into the sphere**: the inverse of a stereographic projection,
+followed by the lift, is an open embedding `ℝⁿ → TopCat.sphere n`. -/
+theorem exists_isOpenEmbedding_sphere (n : ℕ) :
+    ∃ e : EuclideanSpace ℝ (Fin n) → TopCat.sphere.{u} n, Topology.IsOpenEmbedding e := by
+  have : Fact (Module.finrank ℝ (EuclideanSpace ℝ (Fin (n + 1))) = n + 1) :=
+    ⟨finrank_euclideanSpace_fin⟩
+  let p : Metric.sphere (0 : EuclideanSpace ℝ (Fin (n + 1))) 1 :=
+    ⟨EuclideanSpace.single 0 1, by simp⟩
+  exact ⟨_, Homeomorph.ulift.symm.isOpenEmbedding.comp
+    ((stereographic' n p).symm.isOpenEmbedding (by simp))⟩
 
 end TauCeti.TopCat

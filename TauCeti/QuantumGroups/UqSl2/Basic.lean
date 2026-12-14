@@ -330,25 +330,18 @@ end GeneratorTuple
 to a complex algebra map from `UqSl2 q`. -/
 def lift {A : Type*} [Ring A] [Algebra ℂ A] (x : GeneratorTuple q A) : UqSl2 q →ₐ[ℂ] A :=
   RingQuot.liftAlgHom ℂ ⟨FreeAlgebra.lift ℂ x.toFun, by
-    rintro a b (h | h | h | h | h)
-    · simpa only [map_mul, map_one, FreeAlgebra.lift_ι_apply, GeneratorTuple.toFun] using
-        x.k_mul_kInv
-    · simpa only [map_mul, map_one, FreeAlgebra.lift_ι_apply, GeneratorTuple.toFun] using
-        x.kInv_mul_k
-    · simpa only [map_mul, map_smul, FreeAlgebra.lift_ι_apply, GeneratorTuple.toFun] using
-        x.k_mul_e
-    · simpa only [map_mul, map_smul, FreeAlgebra.lift_ι_apply, GeneratorTuple.toFun] using
-        x.k_mul_f
-    · simpa only [map_sub, map_mul, map_smul, FreeAlgebra.lift_ι_apply,
-        GeneratorTuple.toFun] using x.e_mul_f_sub_f_mul_e⟩
+    rintro _ _ ⟨⟩ <;>
+      simp only [map_sub, map_mul, map_one, map_smul, FreeAlgebra.lift_ι_apply,
+        GeneratorTuple.toFun]
+    exacts [x.k_mul_kInv, x.kInv_mul_k, x.k_mul_e, x.k_mul_f, x.e_mul_f_sub_f_mul_e]⟩
 
 variable {A : Type*} [Ring A] [Algebra ℂ A]
 
 /-- The map induced by a generator tuple has the prescribed value on every generator. -/
 @[simp]
 theorem lift_generator (x : GeneratorTuple q A) (g : Generator) :
-    lift x (generator q g) = x.toFun g := by
-  exact (RingQuot.liftAlgHom_mkAlgHom_apply ℂ _ _ _).trans (FreeAlgebra.lift_ι_apply _ _)
+    lift x (generator q g) = x.toFun g :=
+  (RingQuot.liftAlgHom_mkAlgHom_apply ℂ _ _ _).trans (FreeAlgebra.lift_ι_apply _ _)
 
 /-- Two algebra maps from `UqSl2 q` agreeing on `E`, `F` and `K` are equal; agreement on `K⁻¹`
 follows since it is the inverse of `K`. -/
@@ -394,8 +387,8 @@ theorem induction {C : UqSl2 q → Prop} (algebraMap : ∀ c, C (algebraMap ℂ 
 
 /-- A complex-linear map between `UqSl2 q`-modules that commutes with `E`, `F` and `K` commutes
 with every element of `UqSl2 q`; commuting with `K⁻¹` is automatic. -/
-theorem _root_.LinearMap.map_smul_of_commute_uqSl2 {V W : Type*} [AddCommGroup V] [Module ℂ V]
-    [Module (UqSl2 q) V] [IsScalarTower ℂ (UqSl2 q) V] [AddCommGroup W] [Module ℂ W]
+theorem _root_.LinearMap.map_smul_of_commute_uqSl2 {V W : Type*} [AddCommMonoid V] [Module ℂ V]
+    [Module (UqSl2 q) V] [IsScalarTower ℂ (UqSl2 q) V] [AddCommMonoid W] [Module ℂ W]
     [Module (UqSl2 q) W] [IsScalarTower ℂ (UqSl2 q) W] (φ : V →ₗ[ℂ] W)
     (he : ∀ x, φ (e q • x) = e q • φ x) (hf : ∀ x, φ (f q • x) = f q • φ x)
     (hk : ∀ x, φ (k q • x) = k q • φ x) (a : UqSl2 q) (x : V) : φ (a • x) = a • φ x := by

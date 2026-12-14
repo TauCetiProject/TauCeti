@@ -10,6 +10,7 @@ public import Mathlib.MeasureTheory.Measure.AEMeasurable
 public import Mathlib.MeasureTheory.MeasurableSpace.Constructions
 public import Mathlib.MeasureTheory.MeasurableSpace.Embedding
 public import Mathlib.Logic.Equiv.Fin.Basic
+public import Mathlib.Dynamics.SymbolicDynamics.Basic
 public import Mathlib.Tactic.Measurability
 public import Mathlib.Probability.ConditionalProbability
 public import TauCeti.MeasureTheory.MeasurableSpace.Pi.Basic
@@ -30,7 +31,8 @@ compare them:
 * `prefixLaw_singleton_eq_measure`, `prefixLaw_singleton_cond_initial_mem` — the mass of a finite
   path, and its mass after conditioning on an event of the initial state;
 * `prefixProj α n`, `shift α`, `permReindex π` — the prefix projection, the one-sided left shift,
-  and reindexing by a permutation of time;
+  and reindexing by a permutation of time; the left shift is the one-step symbolic shift
+  (`fullShift_shift_one_eq_shift`);
 * `prefixSplitEquiv r` — the measurable equivalence splitting a path into its length-`r` prefix
   and its tail from index `r`;
 * `map_finSnoc_map_prefix_eval` — appending the coordinate at time `n` to the first `n`
@@ -236,6 +238,12 @@ def shift (α : Type*) (x : ℕ → α) : ℕ → α :=
 @[simp]
 theorem shift_apply (x : ℕ → α) (n : ℕ) : shift α x n = x (n + 1) :=
   rfl
+
+/-- The one-step symbolic shift on one-sided sequences is the shift on process paths. -/
+theorem fullShift_shift_one_eq_shift :
+    (SymbolicDynamics.FullShift.shift (1 : ℕ) : (ℕ → α) → ℕ → α) = shift α := by
+  funext x k
+  simp only [SymbolicDynamics.FullShift.shift_apply, shift_apply, Nat.add_comm 1 k]
 
 /-- Reindex a one-sided path by a permutation of time. -/
 @[expose]

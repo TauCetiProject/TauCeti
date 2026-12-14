@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.FieldTheory.GaloisCohomology.Kummer
+public import TauCeti.FieldTheory.GaloisCohomology.Kummer.Basic
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.ProjectionFormula
 import TauCeti.FieldTheory.Kummer.Norm
 

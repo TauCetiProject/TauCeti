@@ -118,7 +118,7 @@ theorem morseDiagonalMap_swap :
       (TensorProduct.comm (ZMod 2) _ _).toLinearMap ∘ₗ morseDiagonalMap f₀ hf₁ hf₂ S := by
   refine Finsupp.lhom_ext fun p a ↦
     (finsuppTensorFinsupp' (ZMod 2) _ _).injective <| Finsupp.ext fun ⟨r, q⟩ ↦ ?_
-  rw [LinearMap.comp_apply, LinearEquiv.coe_coe, finsuppTensorFinsupp'_comm_apply,
+  rw [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, finsuppTensorFinsupp'_comm_apply,
     finsuppTensorFinsupp'_morseDiagonalMap_single_apply,
     finsuppTensorFinsupp'_morseDiagonalMap_single_apply, morseDiagonalCoeff_swap]
 
@@ -133,7 +133,7 @@ theorem morseCupProduct_swap (a : (criticalPoints 𝓘(ℝ, E) f₁ →₀ ZMod 
     morseCupProduct f₀ hf₂ hf₁ (fun p r q ↦ S p q r) b a = morseCupProduct f₀ hf₁ hf₂ S a b := by
   rw [morseCupProduct_apply, morseCupProduct_apply, morseDiagonalMap_swap]
   refine LinearMap.ext fun c ↦ ?_
-  simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, TensorProduct.map_comm]
+  simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, TensorProduct.map_comm]
   exact LinearMap.congr_fun LinearMap.mul'_comp_comm _
 
 end ModTwo
@@ -322,12 +322,13 @@ private theorem neg_one_pow_mul_boundary_eq (q q' : criticalPoints 𝓘(ℝ, E) 
       (-1) ^ n * ((-1) ^ (manifoldMorseIndex 𝓘(ℝ, E) f₁ q' * n) *
         (t * hX₁.signedMorseBoundary 𝔬₁ hf₁ R (Finsupp.single q' 1) q)) := by
   rw [signedMorseBoundary_single_apply, one_mul]
-  by_cases h : manifoldMorseIndex 𝓘(ℝ, E) f₁ q' = manifoldMorseIndex 𝓘(ℝ, E) f₁ q + 1
-  · -- The two factors `(-1) ^ n` cancel, as `(-1) ^ n` is `1` or `-1`.
-    rw [h, add_mul, one_mul, pow_add]
-    rcases neg_one_pow_eq_or R n with hn | hn <;> simp [hn]
-  · rw [signedMorseBoundaryCoeff_eq_zero_of_morseIndex_ne_add_one h]
-    simp
+  have h := congrArg (Int.cast : ℤ → R)
+    (neg_one_pow_mul_morseIndex_mul_signedMorseBoundaryCoeff (hX := hX₁) (𝔬 := 𝔬₁) n q' q)
+  push_cast at h
+  -- The two factors `(-1) ^ n` cancel.
+  have hsq : ((-1 : R) ^ n) * (-1) ^ n = 1 := by rw [← mul_pow, neg_one_mul, neg_neg, one_pow]
+  linear_combination (-(-1) ^ n * t) * h - ((-1) ^ (manifoldMorseIndex 𝓘(ℝ, E) f₁ q * n) * t *
+    (hX₁.signedMorseBoundaryCoeff 𝔬₁ q' q : R)) * hsq
 
 /-- The same comparison with the factor `(-1) ^ n` on the other side, and the index as the right
 factor of the exponent: when the coefficient of `q` in the Morse boundary of `q'` is nonzero,
@@ -339,11 +340,10 @@ private theorem neg_one_pow_mul_neg_one_pow_mul_boundary_eq (q q' : criticalPoin
       (-1) ^ (n * manifoldMorseIndex 𝓘(ℝ, E) f₁ q') *
         (t * hX₁.signedMorseBoundary 𝔬₁ hf₁ R (Finsupp.single q' 1) q) := by
   rw [signedMorseBoundary_single_apply, one_mul]
-  by_cases h : manifoldMorseIndex 𝓘(ℝ, E) f₁ q' = manifoldMorseIndex 𝓘(ℝ, E) f₁ q + 1
-  · rw [h, mul_add, mul_one, pow_add]
-    ring
-  · rw [signedMorseBoundaryCoeff_eq_zero_of_morseIndex_ne_add_one h]
-    simp
+  have h := congrArg (Int.cast : ℤ → R)
+    (neg_one_pow_mul_morseIndex_mul_signedMorseBoundaryCoeff (hX := hX₁) (𝔬 := 𝔬₁) n q' q)
+  push_cast at h
+  linear_combination (-t) * h
 
 /-- One direction of `signedMorseDiagonalMap_swap_comp_signedMorseBoundary_eq_iff`. -/
 private theorem signedMorseDiagonalMap_swap_comp_signedMorseBoundary_eq

@@ -56,6 +56,9 @@ on `ℕ → A`.
 * `SymbolicDynamics.FullShift.eval_zero_shiftEquiv_zpow`: evaluation of integer powers at zero.
 * `SymbolicDynamics.FullShift.iSup_comap_shiftEquiv_zpow_apply_zero`: the zeroth coordinates
   along the integer powers of the two-sided shift generate the product σ-algebra.
+* `MeasureTheory.MeasurePreserving.mulShift_zpow`: a measure preserved by the shift by `g` is
+  preserved by the shift by every integer power of `g`
+  (additively `MeasureTheory.MeasurePreserving.shift_zsmul`).
 * `Ergodic.mulShift_inv`: the inverse of an ergodic shift is ergodic
   (additively `Ergodic.shift_neg`).
 * `TauCeti.measurePreserving_shift_map_restrictNat`: the restriction to `ℕ` of a law invariant
@@ -190,6 +193,26 @@ theorem measurePreserving_mulShiftEquiv [Group G] (p : Measure A) [IsProbability
   exact measurePreserving_mulShift p g
 
 end SymbolicDynamics.FullShift
+
+namespace MeasureTheory.MeasurePreserving
+
+open SymbolicDynamics.FullShift
+
+variable {A G : Type*} [MeasurableSpace A] [Group G] {μ : Measure (G → A)} {g : G}
+
+/-- A measure preserved by the shift by `g` is preserved by the shift by every integer power
+of `g`. -/
+@[to_additive /-- A measure preserved by the shift by `g` is preserved by the shift by every
+integer multiple of `g`. -/]
+theorem mulShift_zpow (h : MeasurePreserving (mulShift g) μ μ) (k : ℤ) :
+    MeasurePreserving (mulShift (g ^ k)) μ μ := by
+  obtain ⟨n, rfl | rfl⟩ := Int.eq_nat_or_neg k
+  · simpa using h.iterate n
+  · have h' : MeasurePreserving (mulShiftEquiv (A := A) g) μ μ := by
+      rwa [coe_mulShiftEquiv]
+    simpa using h'.symm.iterate n
+
+end MeasureTheory.MeasurePreserving
 
 namespace Ergodic
 

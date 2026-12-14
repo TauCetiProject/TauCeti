@@ -24,7 +24,7 @@ the classical setting of the pair-of-pants product before Novikov coefficients w
   cap classes (`TauCeti.Floer.SphericalCapClass` is a subsingleton when `Γ` is).
 * A class `A` of any common class group `G` mapping to `Γ` by an area-preserving homomorphism has
   zero area, so a generating series `Q = ∑_A N_A q^A` of counts has only finitely many nonzero
-  counts (`TauCeti.NovikovSeries.finite_support_of_bddAbove_image`), and the coefficient comparison
+  counts (`TauCeti.NovikovSeries.finite_support_iff_bddAbove_image`), and the coefficient comparison
   `q^A ↦ e^(-q A)` sends it to the total count `∑_A N_A`
   (`TauCeti.Floer.coeff_zero_coefficientComparison_of_subsingleton`).
 * With finitely many orbits every coefficient function on capped generators is a completed

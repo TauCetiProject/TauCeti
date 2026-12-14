@@ -37,6 +37,9 @@ root are bounded, and `TauCeti.exists_bound_iteratedFDeriv_comp_of_isCompact` gi
 * `TauCeti.contDiffOn_sqrt_coefficientSymmetricPart`,
   `TauCeti.contDiffOn_inv_sqrt_coefficientSymmetricPart`: the square root of the symmetric part and
   its inverse are smooth, entrywise, on the arrays with positive definite quadratic form.
+* `TauCeti.contDiff_sqrt_comp`, `TauCeti.contDiff_inv_sqrt_comp`: the square root and the inverse
+  square root of a `C^k` family of positive definite matrices are `C^k`, entrywise, with the
+  single-entry forms `TauCeti.contDiff_sqrt_comp_apply` and `TauCeti.contDiff_inv_sqrt_comp_apply`.
 * `TauCeti.exists_bound_iteratedFDeriv_sqrt_comp`,
   `TauCeti.exists_bound_iteratedFDeriv_inv_sqrt_comp`: bounded derivatives of the square root and
   of the inverse square root of a uniformly positive definite family with bounded derivatives.
@@ -122,6 +125,48 @@ theorem contDiffOn_inv_sqrt_coefficientSymmetricPart [DecidableEq n] {k : ℕ∞
     fun p _ ↦ ?_
   simp only [Function.comp_apply, ofSymmCLM_apply, symmPartCLM_apply,
     nonsing_inv_eq_ringInverse]
+
+variable {X : Type*} [NormedAddCommGroup X] [NormedSpace ℝ X]
+
+open scoped Classical in
+/-- If a family `A` of positive definite real matrices is `C^k`, entrywise, so is its square root
+`x ↦ CFC.sqrt (A x)`. -/
+theorem contDiff_sqrt_comp {A : X → Matrix n n ℝ} {k : ℕ∞ω}
+    (hA : ContDiff ℝ k fun x ↦ of.symm (A x)) (hpos : ∀ x, (A x).PosDef) :
+    ContDiff ℝ k fun x ↦ of.symm (CFC.sqrt (A x)) := by
+  convert contDiffOn_sqrt_coefficientSymmetricPart.comp_contDiff hA
+    fun x ↦ (hpos x).mem_strictlyAccretiveEntries using 1
+  funext x
+  simp only [Function.comp_apply, Equiv.apply_symm_apply,
+    coefficientSymmetricPart_eq_self_of_isSymm (hpos x).isHermitian.isSymm]
+
+/-- If a family `A` of positive definite real matrices is `C^k`, entrywise, so is its inverse
+square root `x ↦ (CFC.sqrt (A x))⁻¹`. -/
+theorem contDiff_inv_sqrt_comp [DecidableEq n] {A : X → Matrix n n ℝ} {k : ℕ∞ω}
+    (hA : ContDiff ℝ k fun x ↦ of.symm (A x)) (hpos : ∀ x, (A x).PosDef) :
+    ContDiff ℝ k fun x ↦ of.symm (CFC.sqrt (A x))⁻¹ := by
+  convert contDiffOn_inv_sqrt_coefficientSymmetricPart.comp_contDiff hA
+    fun x ↦ (hpos x).mem_strictlyAccretiveEntries using 1
+  funext x
+  simp only [Function.comp_apply, Equiv.apply_symm_apply,
+    coefficientSymmetricPart_eq_self_of_isSymm (hpos x).isHermitian.isSymm]
+
+open scoped Classical in
+/-- If a family `A` of positive definite real matrices is `C^k`, entrywise, so is each entry of
+its square root. -/
+theorem contDiff_sqrt_comp_apply {A : X → Matrix n n ℝ} {k : ℕ∞ω}
+    (hA : ContDiff ℝ k fun x ↦ of.symm (A x)) (hpos : ∀ x, (A x).PosDef) (i j : n) :
+    ContDiff ℝ k fun x ↦ CFC.sqrt (A x) i j := by
+  simpa only [of_symm_apply] using
+    contDiff_pi.1 (contDiff_pi.1 (contDiff_sqrt_comp hA hpos) i) j
+
+/-- If a family `A` of positive definite real matrices is `C^k`, entrywise, so is each entry of
+its inverse square root. -/
+theorem contDiff_inv_sqrt_comp_apply [DecidableEq n] {A : X → Matrix n n ℝ} {k : ℕ∞ω}
+    (hA : ContDiff ℝ k fun x ↦ of.symm (A x)) (hpos : ∀ x, (A x).PosDef) (i j : n) :
+    ContDiff ℝ k fun x ↦ (CFC.sqrt (A x))⁻¹ i j := by
+  simpa only [of_symm_apply] using
+    contDiff_pi.1 (contDiff_pi.1 (contDiff_inv_sqrt_comp hA hpos) i) j
 
 end Smooth
 

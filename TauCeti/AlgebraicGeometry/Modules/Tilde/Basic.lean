@@ -14,6 +14,7 @@ public import TauCeti.AlgebraicGeometry.VectorBundle.FiniteLocallyFree
 import Mathlib.Algebra.Category.ModuleCat.Presheaf.EpiMono
 import TauCeti.AlgebraicGeometry.AffineScheme.Basic
 import TauCeti.RingTheory.TensorProduct.IsBaseChange
+import Mathlib.RingTheory.Localization.Free
 
 /-!
 # Exactness and base change of the sheaf associated with a module
@@ -22,6 +23,9 @@ The functor `M ↦ M~` from `R`-modules to `𝒪_{Spec R}`-modules is exact. It 
 colimits as a left adjoint of the global-section functor, and it preserves monomorphisms because
 a section of `M~` over an open subset `U` is a family of elements of the localizations `M_p`,
 `p ∈ U`, that is locally a fraction, and localization preserves injectivity.
+
+If `M → N` is the localization of `M` away from `f`, the induced map `M~ ⟶ N~` is bijective
+on sections over every open contained in the basic open `D(f)`.
 
 For a ring map `φ : R ⟶ S` and an `R`-module `M`, the pullback of the quasi-coherent sheaf `M~`
 along `Spec φ : Spec S ⟶ Spec R` is the sheaf associated with the base change `S ⊗_R M`:
@@ -58,6 +62,8 @@ base change of `M` along `R → Γ(Spec R, ⊤)`.
   `M~` over `U` vanish when `U` misses the support of `M`;
 * `Scheme.Modules.tildeKernelIso`: the affine computation of ambient kernels of morphisms
   between quasicoherent sheaves, with `tildeKernelIso_hom_comp_ι` identifying the kernel inclusion;
+* `TauCeti.AlgebraicGeometry.bijective_tilde_map_app_of_le_basicOpen`: localization away from
+  `f` induces bijections on sections over opens contained in `D(f)`;
 * `TauCeti.AlgebraicGeometry.tildeFunctorCompPullbackIso`: the isomorphism
   `(Spec φ)^* M~ ≅ (S ⊗_R M)~`, natural in `M`;
 * `TauCeti.AlgebraicGeometry.unit_tildeFunctorCompPullbackIso_hom_app`: its characterization
@@ -218,6 +224,73 @@ theorem subsingleton_tilde_of_forall_notMem_support {M : ModuleCat.{u} R} {U : (
     (Module.notMem_support_iff.mp (h p.val p.property)).elim _ _)⟩
 
 end Exactness
+
+section Localization
+
+variable {R : CommRingCat.{u}}
+
+/-- If `g : M → N` is the localization of `M` away from `f`, then at every prime `p` not
+containing `f` the localized map `M_p → N_p` is bijective. -/
+theorem bijective_comapFun_of_isLocalizedModule {M N : ModuleCat.{u} R} (g : M ⟶ N) (f : R)
+    [IsLocalizedModule (.powers f) g.hom] (p : PrimeSpectrum R) (hp : f ∉ p.asIdeal) :
+    Function.Bijective (StructureSheaf.Localizations.comapFun g.hom p) := by
+  have hpow (n : ℕ) : f ^ n ∈ p.asIdeal.primeCompl := fun h ↦ hp (p.isPrime.mem_of_pow_mem n h)
+  refine ⟨fun a b hab ↦ ?_, fun b ↦ ?_⟩
+  · induction a using LocalizedModule.induction_on with | h a s => ?_
+    induction b using LocalizedModule.induction_on with | h b t => ?_
+    simp only [StructureSheaf.Localizations.comapFun_mk, LocalizedModule.mk_eq,
+      Submonoid.smul_def] at hab ⊢
+    obtain ⟨c, hc⟩ := hab
+    rw [← map_smul, ← map_smul, ← map_smul, ← map_smul] at hc
+    -- `g` identifies elements that agree after multiplication by a power of `f`, and `f ∉ p`
+    obtain ⟨⟨_, n, rfl⟩, hn⟩ := IsLocalizedModule.exists_of_eq (S := .powers f) hc
+    refine ⟨⟨f ^ n * c, p.asIdeal.primeCompl.mul_mem (hpow n) c.property⟩, ?_⟩
+    simpa only [Submonoid.smul_def, mul_smul, RingHom.id_apply] using hn
+  · induction b using LocalizedModule.induction_on with | h b s => ?_
+    -- every element of `N` is `g a / f ^ n`
+    obtain ⟨⟨a, ⟨_, n, rfl⟩⟩, ha⟩ := IsLocalizedModule.surj (.powers f) g.hom b
+    refine ⟨LocalizedModule.mk a ⟨f ^ n * s, p.asIdeal.primeCompl.mul_mem (hpow n) s.property⟩,
+      ?_⟩
+    rw [StructureSheaf.Localizations.comapFun_mk]
+    simp only [Submonoid.smul_def] at ha
+    rw [← ha]
+    exact LocalizedModule.mk_cancel_common_left ⟨f ^ n, hpow n⟩ s b
+
+/-- **The associated sheaf of a localization away from `f` agrees over `D(f)`**: if `g : M → N`
+is the localization of `M` away from `f`, then `M~ ⟶ N~` is bijective on sections over every
+open contained in the basic open `D(f)`. -/
+theorem bijective_tilde_map_app_of_le_basicOpen {M N : ModuleCat.{u} R} (g : M ⟶ N) (f : R)
+    [IsLocalizedModule (.powers f) g.hom] {U : (Spec R).Opens}
+    (hU : U ≤ PrimeSpectrum.basicOpen f) :
+    Function.Bijective ((tilde.map g).val.app (.op U)) := by
+  -- A section over `U` is a family of elements of the `M_q`, `q ∈ U`, which is locally a
+  -- fraction, and `tilde.map g` acts on it pointwise through the bijections `M_q → N_q`.
+  have he (q : U) := bijective_comapFun_of_isLocalizedModule g f q.val (hU q.property)
+  refine ⟨fun s t hst ↦ Subtype.ext (funext fun q ↦ (he q).1 (congr_arg (fun x ↦ x.val q) hst)),
+    fun t ↦ ?_⟩
+  let s : Π q : U, StructureSheaf.Localizations M q.val :=
+    fun q ↦ Function.surjInv (he q).2 (t.val q)
+  have hs (q : U) : StructureSheaf.Localizations.comapFun g.hom q.val (s q) = t.val q :=
+    Function.surjInv_eq (he q).2 _
+  refine ⟨⟨s, fun q ↦ ?_⟩, Subtype.ext (funext hs)⟩
+  -- Near `q`, the section `t` is a fraction `n / h`; writing `f ^ k • n = g a`, the pointwise
+  -- preimage `s` is the fraction `a / (f ^ k * h)` there.
+  obtain ⟨V, hqV, i, n, h, w⟩ := t.property q
+  obtain ⟨⟨a, _, k, rfl⟩, ha⟩ := IsLocalizedModule.surj (.powers f) g.hom n
+  refine ⟨V, hqV, i, a, f ^ k * h, fun x ↦ ?_⟩
+  obtain ⟨hh, hx⟩ := w x
+  have hfk : f ^ k ∉ x.val.asIdeal :=
+    fun hk ↦ hU (i.le x.property) (x.val.isPrime.mem_of_pow_mem k hk)
+  have hfx : f ^ k * h ∉ x.val.asIdeal := x.val.asIdeal.primeCompl.mul_mem hfk hh
+  refine ⟨hfx, (he _).1 ?_⟩
+  dsimp only at hx ⊢
+  refine ((hs (i x)).trans hx).trans
+    (Eq.trans ?_ (StructureSheaf.Localizations.comapFun_mk g.hom _ a ⟨f ^ k * h, hfx⟩).symm)
+  simp only [Submonoid.smul_def] at ha
+  rw [← ha]
+  exact (LocalizedModule.mk_cancel_common_left ⟨f ^ k, hfk⟩ ⟨h, hh⟩ n).symm
+
+end Localization
 
 section BaseChange
 

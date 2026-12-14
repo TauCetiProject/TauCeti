@@ -20,7 +20,14 @@ points, and when `M` is finite its character module is finite with as many eleme
 * `TauCeti.CharacterModule.eval_injective`: evaluation embeds `M` in its double character module;
 * instances `Finite (CharacterModule M)` and `Finite (M →+ AddCircle (1 : ℚ))` for finite `M`;
 * `TauCeti.natCard_characterModule`: `Nat.card (CharacterModule M) = Nat.card M` for every abelian
-  group `M`; when `M` is infinite both sides are `0`.
+  group `M`; when `M` is infinite both sides are `0`;
+* `AddSubgroup.eq_top_of_injective_subtype_flip`: a subgroup `E` of `CharacterModule M`
+  for finite `M` whose points separate `M` is all of `CharacterModule M`;
+* `AddMonoidHom.card_sq_le_card_of_isotropic`: the order of an isotropic subgroup on which
+  the adjoint of a pairing is injective is at most the square root of the group order.
+
+`MonoidHom.exists_forall_apply_eq_of_finite` realizes homomorphisms from any finite group of
+distinct multiplicative characters by evaluation, without topological hypotheses.
 
 Every element moreover admits a character with a prescribed value, the reciprocal of its additive
 order (the junk value `0` for an element of infinite order, where the zero character works); for a
@@ -36,6 +43,13 @@ computed pointwise. The `IsZeroApply`, `IsAddApply`, `IsNegApply`, `IsSubApply` 
 `IsSMulApply` instances record this, so that the generic `FunLike` simp lemmas `zero_apply`,
 `add_apply`, `neg_apply`, `sub_apply` and `smul_apply`, and lemmas such as `sum_apply`, evaluate
 characters.
+
+## Provenance
+
+The finite multiplicative evaluation argument is adapted from `New.QZChar.exists_eval_eq_on_finset`
+in `src/Lib/General/Groups/ProfiniteCharacters.lean` of grh-lean
+(https://github.com/lsernau/grh-lean, commit `72fead1`, Apache 2.0, Copyright 2026 Anthropic, PBC).
+
 -/
 
 public section
@@ -118,6 +132,79 @@ theorem natCard_characterModule (M : Type*) [AddCommGroup M] :
       (Finite.of_injective (β := CharacterModule (CharacterModule M)) _
         (CharacterModule.eval_injective M)).false
     rw [Nat.card_eq_zero_of_infinite, Nat.card_eq_zero_of_infinite]
+
+end TauCeti
+
+/-- An isotropic subgroup `H` of a finite abelian group has squared order at most the order of
+the group if the adjoint `p` of the pairing is injective on `H`. In particular this applies to
+perfect pairings, without any symmetry assumption (Lawrence–Venkatesh, proof of Theorem 5.4). -/
+theorem AddMonoidHom.card_sq_le_card_of_isotropic {G : Type*} [AddCommGroup G] [Finite G]
+    (p : G →+ CharacterModule G) (H : AddSubgroup G)
+    (hp : Function.Injective (p.comp H.subtype))
+    (hH : ∀ x y : H, p x y = 0) : Nat.card H ^ 2 ≤ Nat.card G := by
+  have hker (x : H) : H ≤ (p x).ker := fun y hy ↦
+    AddMonoidHom.mem_ker.mpr (hH x ⟨y, hy⟩)
+  let descend (x : H) : CharacterModule (G ⧸ H) := QuotientAddGroup.lift H (p x) (hker x)
+  have hinj : Function.Injective descend := by
+    intro x y hxy
+    apply hp
+    ext z
+    have hz := DFunLike.congr_fun hxy (z : G ⧸ H)
+    have heq : p x z = p y z :=
+      (QuotientAddGroup.lift_mk H (hker x) z).symm.trans
+        (hz.trans (QuotientAddGroup.lift_mk H (hker y) z))
+    simpa only [AddMonoidHom.comp_apply, AddSubgroup.subtype_apply] using heq
+  have hcard : Nat.card H ≤ Nat.card (G ⧸ H) := by
+    rw [← TauCeti.natCard_characterModule (G ⧸ H)]
+    exact Nat.card_le_card_of_injective descend hinj
+  rw [pow_two, H.card_eq_card_quotient_mul_card_addSubgroup]
+  exact Nat.mul_le_mul_right _ hcard
+
+/-- A subgroup `E` of `CharacterModule M` for a finite abelian group `M` whose points separate `M`
+(i.e. `E.subtype.flip : M →+ CharacterModule E` is injective) is all of `CharacterModule M`. -/
+theorem AddSubgroup.eq_top_of_injective_subtype_flip {M : Type*} [AddCommGroup M] [Finite M]
+    (E : AddSubgroup (CharacterModule M))
+    (hinj : Function.Injective (E.subtype.flip : M →+ CharacterModule E)) : E = ⊤ := by
+  refine E.eq_top_of_le_card ?_
+  calc Nat.card (CharacterModule M)
+      = Nat.card M := TauCeti.natCard_characterModule M
+    _ ≤ Nat.card (CharacterModule E) := Nat.card_le_card_of_injective _ hinj
+    _ = Nat.card E := TauCeti.natCard_characterModule E
+
+/-- A homomorphism from a finite group of distinct `ℚ/ℤ`-characters is evaluation at a point.
+The characters may be supplied by any injective homomorphism `e`; no topology is required. -/
+theorem MonoidHom.exists_forall_apply_eq_of_finite {G T : Type*} [Group G] [CommGroup T]
+    [Finite T] (e : T →* (G →* Multiplicative (AddCircle (1 : ℚ))))
+    (he : Function.Injective e) (t : T →* Multiplicative (AddCircle (1 : ℚ))) :
+    ∃ g : G, ∀ χ : T, e χ g = t χ := by
+  have : Finite (Additive T) := Finite.of_equiv T Additive.ofMul
+  let ev : Additive G →+ CharacterModule (Additive T) :=
+    (MonoidHom.toAdditiveLeftMulEquiv.toMonoidHom.comp e.flip).toAdditiveLeft
+  have ev_apply (g : Additive G) (χ : Additive T) :
+      ev g χ = Multiplicative.toAdd (e χ.toMul g.toMul) := rfl
+  let E : AddSubgroup (CharacterModule (Additive T)) := ev.range
+  have h_inj : Function.Injective (E.subtype.flip : Additive T →+ CharacterModule E) := by
+    intro χ ψ h_eq
+    apply Additive.toMul.injective
+    apply he
+    apply MonoidHom.ext
+    intro g
+    have h := DFunLike.congr_fun h_eq (ev.rangeRestrict (.ofMul g))
+    -- `subtype.flip` has no separate evaluation lemma; expose its application before using
+    -- the local formula for evaluation through the additive/multiplicative tags.
+    change ev (.ofMul g) χ = ev (.ofMul g) ψ at h
+    rw [ev_apply, ev_apply] at h
+    exact Multiplicative.toAdd.injective h
+  let tT : CharacterModule (Additive T) := t.toAdditiveLeft
+  have tT_apply (χ : Additive T) : tT χ = Multiplicative.toAdd (t χ.toMul) := rfl
+  obtain ⟨g, hg⟩ : ∃ g : Additive G, ev g = tT :=
+    AddMonoidHom.range_eq_top.1 (E.eq_top_of_injective_subtype_flip h_inj) tT
+  refine ⟨g.toMul, fun χ ↦ ?_⟩
+  have h := DFunLike.congr_fun hg (Additive.ofMul χ)
+  rw [ev_apply, tT_apply] at h
+  exact Multiplicative.toAdd.injective h
+
+namespace TauCeti
 
 /-- Mathlib's canonical character `CharacterModule.ofSpanSingleton a` of the cyclic subgroup
 generated by a finite-order element `a` takes `a` to the reciprocal of its additive order in

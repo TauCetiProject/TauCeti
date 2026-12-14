@@ -7,6 +7,7 @@ module
 
 public import Mathlib.AlgebraicGeometry.Morphisms.IsIso
 public import Mathlib.AlgebraicGeometry.Morphisms.RingHomProperties
+public import TauCeti.CategoryTheory.Comma.Over
 import Mathlib.AlgebraicGeometry.PullbackCarrier
 import TauCeti.AlgebraicGeometry.Scheme.Opens
 
@@ -26,6 +27,11 @@ holds for `Scheme.Hom.appLE`. Dually, in a pullback square of the inclusion of a
 `f`, pullback of functions along the top morphism identifies the functions on `f ⁻¹ᵁ U` with the
 global functions of the base change.
 
+For a source open contained in the preimage of a base open, `Scheme.Hom.resLEPullbackMap`
+identifies the base-changed source inclusion as an open immersion. A slice object whose
+structure map lands in an open lifts to the slice over that open, and morphisms to objects
+over the open lift along the same inclusion.
+
 ## Main results
 
 * `AlgebraicGeometry.morphismRestrictRestrictOfLE`: for opens `V ≤ U`, restricting `f` over `U`
@@ -42,10 +48,22 @@ global functions of the base change.
   restricts to an isomorphism over every open contained in its range.
 * `AlgebraicGeometry.Scheme.Hom.isPullback_resLE_of_eq`: the restriction of `f` to an open `U`
   of the target and an open `V` of the source equal to `f ⁻¹ᵁ U` is a pullback of `f`.
+* `AlgebraicGeometry.Scheme.Hom.isPullback_resLEPullbackMap`: the comparison map for a
+  base-changed restriction is a pullback of the source open inclusion.
+* `AlgebraicGeometry.Scheme.Hom.range_resLEPullbackMap`: the range of the comparison map is the
+  preimage of the source open under the ambient pullback projection.
+* `AlgebraicGeometry.Scheme.Hom.isPullback_resLEPullbackMap_naturality`: the comparison maps
+  form a pullback square along each morphism of test schemes over the base open.
+* `CategoryTheory.Over.liftToOpenIso`: the lift of a slice object through an open inclusion
+  maps back to an object isomorphic to the original one.
+* `CategoryTheory.Over.liftToOpenHom`: a morphism to an object over the open induces a
+  canonical morphism in the slice over the open.
 * `AlgebraicGeometry.Scheme.Hom.range_pullbackFst_resLE`: the base change of `r : T ⟶ U` along the
   restriction `f ⁻¹ᵁ U ⟶ U` of `f` has image the part of `T` over the range of `f`.
 * `AlgebraicGeometry.Scheme.Hom.isPullback_morphismRestrict_homOfLE`: for opens `V ≤ U`, `f ∣_ V`
   is the pullback of `f ∣_ U` along the inclusion `V ⟶ U`.
+* `AlgebraicGeometry.Scheme.Hom.isPullback_pullback_fst_preimage`: the preimage of an open `U` of
+  the source of `f` under `X ×_Y T ⟶ X` is the base change of `U` along `T ⟶ Y`.
 * `AlgebraicGeometry.Scheme.Hom.exists_dense_open_of_comp_iso`: a property respecting isomorphisms
   that holds for the restriction of `f ≫ e.hom` over a dense open, for an isomorphism `e`, holds for
   the restriction of `f` over a dense open.
@@ -75,6 +93,43 @@ universe u
 namespace AlgebraicGeometry
 
 variable {X Y : Scheme.{u}} (f : X ⟶ Y)
+
+/-- The inverse-image open maps by an open immersion when the restriction over the
+target open is an isomorphism. -/
+instance Scheme.Hom.isOpenImmersion_preimage_ι_comp (U : Y.Opens)
+    [IsIso (f ∣_ U)] : IsOpenImmersion ((f ⁻¹ᵁ U).ι ≫ f) := by
+  rw [← morphismRestrict_ι]
+  infer_instance
+
+/-- If the restriction over an open is an isomorphism, the image of its inverse-image open
+is the whole open. -/
+theorem Scheme.Hom.opensRange_preimage_ι_comp (U : Y.Opens)
+    [IsIso (f ∣_ U)] :
+    ((f ⁻¹ᵁ U).ι ≫ f).opensRange = U := by
+  apply SetLike.coe_injective
+  rw [Scheme.Hom.coe_opensRange, ← morphismRestrict_ι, ← Scheme.Hom.coe_opensRange,
+    Scheme.Hom.opensRange_comp_of_isIso, Scheme.Opens.opensRange_ι]
+
+/-- Over an open `U` where `f` is an isomorphism, the part of a source open `D`
+lying over `U` is the full preimage of some open contained in `U`. -/
+theorem Scheme.Hom.exists_le_and_preimage_eq_inf_of_isIso_morphismRestrict
+    (U : Y.Opens) (D : X.Opens) [IsIso (f ∣_ U)] :
+    ∃ V : Y.Opens, V ≤ U ∧ f ⁻¹ᵁ V = (f ⁻¹ᵁ U) ⊓ D := by
+  let a := (f ⁻¹ᵁ U).ι
+  let V := (a ≫ f) ''ᵁ (a ⁻¹ᵁ D)
+  have hVU : V ≤ U :=
+    ((a ≫ f).image_le_opensRange _).trans (f.opensRange_preimage_ι_comp U).le
+  refine ⟨V, hVU, ?_⟩
+  -- Both preimages lie in the range of the inverse-image open's inclusion.
+  calc
+    f ⁻¹ᵁ V = a ''ᵁ (a ⁻¹ᵁ f ⁻¹ᵁ V) := by
+      rw [Scheme.Hom.image_preimage_eq_opensRange_inf, Scheme.Opens.opensRange_ι,
+        inf_eq_right.mpr (f.preimage_mono hVU)]
+    _ = a ''ᵁ (a ⁻¹ᵁ D) := by
+      rw [← Scheme.Hom.comp_preimage]
+      dsimp only [V]
+      rw [Scheme.Hom.preimage_image_eq]
+    _ = _ := by rw [Scheme.Hom.image_preimage_eq_opensRange_inf, Scheme.Opens.opensRange_ι]
 
 /-- For opens `V ≤ U` of the target, restricting `f` over `U` and then over the preimage of `V`
 is isomorphic to restricting `f` over `V`. -/
@@ -164,6 +219,15 @@ theorem Scheme.Hom.isPullback_morphismRestrict_homOfLE {U V : Y.Opens} (hVU : V 
     (isPullback_morphismRestrict f U)).flip
   rw [Scheme.homOfLE_ι, Scheme.homOfLE_ι]
   exact isPullback_morphismRestrict f V
+
+/-- The preimage of an open `U` of `X` under the first projection `pr : X ×_Y T ⟶ X` is the base
+change of `U` along `t : T ⟶ Y`: the square with `pr ∣_ U`, the inclusion of `pr⁻¹(U)` followed by
+the second projection, the inclusion of `U` followed by `f`, and `t` is a pullback square. -/
+theorem Scheme.Hom.isPullback_pullback_fst_preimage (U : X.Opens) {T : Scheme.{u}}
+    (t : T ⟶ Y) :
+    IsPullback (Limits.pullback.fst f t ∣_ U)
+      ((Limits.pullback.fst f t ⁻¹ᵁ U).ι ≫ Limits.pullback.snd f t) (U.ι ≫ f) t :=
+  (isPullback_morphismRestrict _ U).paste_vert (.of_hasPullback f t)
 
 /-- A property respecting isomorphisms that holds for the restriction of `f ≫ e.hom` over a
 dense open, for an isomorphism of targets `e`, holds for the restriction of `f` over the preimage
@@ -271,6 +335,150 @@ theorem Scheme.Hom.morphismRestrictArrowIso_hom_right_comp {U V : Scheme.{u}}
   simp [morphismRestrictArrowIso, Arrow.isoMk']
 
 end AlgebraicGeometry
+
+namespace AlgebraicGeometry.Scheme.Hom
+
+open Limits
+
+variable {X S : Scheme.{u}} (f : X ⟶ S) {V : S.Opens} {U : X.Opens} (h : U ≤ f ⁻¹ᵁ V)
+
+/-- The inclusion of the restricted source into the ambient source after base change. -/
+noncomputable def resLEPullbackMap (W : Over V.toScheme) :
+    pullback W.hom (f.resLE V U h) ⟶ pullback (W.hom ≫ V.ι) f :=
+  pullback.map _ _ _ _ (𝟙 _) U.ι V.ι (by simp) (by simp [Scheme.Hom.resLE_comp_ι])
+
+/-- The base change of the restriction preserves the projection to the test scheme. -/
+@[simp, reassoc (attr := simp)]
+lemma resLEPullbackMap_fst (W : Over V.toScheme) :
+    resLEPullbackMap f h W ≫ pullback.fst (W.hom ≫ V.ι) f =
+      pullback.fst W.hom (f.resLE V U h) := by
+  simp [resLEPullbackMap, pullback.map]
+
+/-- The projection to the ambient source factors through the chosen open. -/
+@[simp, reassoc (attr := simp)]
+lemma resLEPullbackMap_snd (W : Over V.toScheme) :
+    resLEPullbackMap f h W ≫ pullback.snd (W.hom ≫ V.ι) f =
+      pullback.snd W.hom (f.resLE V U h) ≫ U.ι := by
+  simp [resLEPullbackMap, pullback.map]
+
+/-- The comparison map is the pullback of the inclusion of the source open. -/
+lemma isPullback_resLEPullbackMap (W : Over V.toScheme) :
+    IsPullback (pullback.snd W.hom (f.resLE V U h)) (resLEPullbackMap f h W) U.ι
+      (pullback.snd ((Over.map V.ι).obj W).hom f) := by
+  have H : IsPullback (pullback.fst W.hom (f.resLE V U h))
+      (pullback.snd W.hom (f.resLE V U h)) (W.hom ≫ V.ι) (U.ι ≫ f) := by
+    rw [← Scheme.Hom.resLE_comp_ι f h, ← Category.comp_id (pullback.fst W.hom _)]
+    exact (IsPullback.of_hasPullback W.hom (f.resLE V U h)).paste_horiz
+      (IsPullback.of_horiz_isIso_mono ⟨by simp⟩)
+  rw [← resLEPullbackMap_fst f h W] at H
+  exact (IsPullback.of_right H (resLEPullbackMap_snd f h W)
+    (IsPullback.of_hasPullback (W.hom ≫ V.ι) f)).flip
+
+/-- Base change makes the inclusion of the restricted source an open immersion. -/
+instance (W : Over V.toScheme) : IsOpenImmersion (resLEPullbackMap f h W) :=
+  MorphismProperty.of_isPullback (isPullback_resLEPullbackMap f h W) inferInstance
+
+/-- The base-changed inclusion has image the inverse image of the chosen open of the source. -/
+lemma range_resLEPullbackMap (W : Over V.toScheme) :
+    Set.range (resLEPullbackMap f h W) =
+      pullback.snd (W.hom ≫ V.ι) f ⁻¹' (U : Set X) := by
+  ext z
+  constructor
+  · rintro ⟨y, rfl⟩
+    rw [Set.mem_preimage, ← Scheme.Hom.comp_apply, resLEPullbackMap_snd,
+      Scheme.Hom.comp_apply, ← Scheme.Opens.range_ι U]
+    exact ⟨_, rfl⟩
+  · intro hz
+    rw [Set.mem_preimage, ← Scheme.Opens.range_ι U] at hz
+    obtain ⟨u, hu⟩ := hz
+    obtain ⟨y, -, hy⟩ := Scheme.exists_preimage_of_isPullback
+      (isPullback_resLEPullbackMap f h W) u z hu
+    exact ⟨y, hy⟩
+
+/-- The comparison maps form a pullback square under change of the test scheme. -/
+lemma isPullback_resLEPullbackMap_naturality {W W' : Over V.toScheme} (a : W' ⟶ W) :
+    IsPullback ((Over.pullback (f.resLE V U h)).map a).left (resLEPullbackMap f h W')
+      (resLEPullbackMap f h W) ((Over.pullback f).map ((Over.map V.ι).map a)).left := by
+  refine (IsPullback.of_bot ?_ ?_ (isPullback_resLEPullbackMap f h W).flip).flip
+  · simpa only [Over.pullback_map_left, pullback.lift_snd] using
+      (isPullback_resLEPullbackMap f h W').flip
+  · apply pullback.hom_ext <;> simp [resLEPullbackMap, Over.pullback_map_left, pullback.map]
+
+end AlgebraicGeometry.Scheme.Hom
+
+namespace CategoryTheory.Over
+
+open AlgebraicGeometry
+
+variable {S : Scheme.{u}} {V : S.Opens}
+
+/-- A slice object whose structure map lands in an open lifts to the slice over that open. -/
+noncomputable def liftToOpen (W : Over S) (hW : Set.range W.hom ⊆ (V : Set S)) :
+    Over V.toScheme :=
+  Over.mk (IsOpenImmersion.lift V.ι W.hom (by simpa only [Scheme.Opens.range_ι] using hW))
+
+/-- Lifting a slice object to an open leaves its underlying scheme unchanged. -/
+@[simp]
+lemma liftToOpen_left (W : Over S) (hW : Set.range W.hom ⊆ (V : Set S)) :
+    (W.liftToOpen hW).left = W.left := by
+  simp [liftToOpen]
+
+/-- The lifted structure map factors the original structure map through the open. -/
+@[reassoc (attr := simp)]
+lemma liftToOpen_hom_ι (W : Over S) (hW : Set.range W.hom ⊆ (V : Set S)) :
+    (W.liftToOpen hW).hom ≫ V.ι = eqToHom (W.liftToOpen_left hW) ≫ W.hom := by
+  -- Unfold the lift so that the equality of underlying schemes is reflexive.
+  change IsOpenImmersion.lift V.ι W.hom _ ≫ V.ι = 𝟙 W.left ≫ W.hom
+  rw [IsOpenImmersion.lift_fac, Category.id_comp]
+
+/-- Composing the lifted structure map with the open inclusion recovers the slice object. -/
+noncomputable def liftToOpenIso (W : Over S) (hW : Set.range W.hom ⊆ (V : Set S)) :
+    (Over.map V.ι).obj (W.liftToOpen hW) ≅ W :=
+  Over.isoMk (eqToIso (W.liftToOpen_left hW)) (by simp)
+
+/-- The lift isomorphism is the identity on the underlying scheme. -/
+@[simp]
+lemma liftToOpenIso_hom_left (W : Over S) (hW : Set.range W.hom ⊆ (V : Set S)) :
+    (W.liftToOpenIso hW).hom.left = eqToHom (W.liftToOpen_left hW) := by
+  unfold liftToOpenIso
+  exact (Over.isoMk_hom_left _ _).trans (eqToIso.hom _)
+
+/-- The inverse lift isomorphism also fixes the underlying scheme. -/
+@[simp]
+lemma liftToOpenIso_inv_left (W : Over S) (hW : Set.range W.hom ⊆ (V : Set S)) :
+    (W.liftToOpenIso hW).inv.left = eqToHom (W.liftToOpen_left hW).symm := by
+  unfold liftToOpenIso
+  exact (Over.isoMk_inv_left _ _).trans (eqToIso.inv _)
+
+/-- An arrow into an object over the open lifts through the open on the same underlying map. -/
+noncomputable def liftToOpenHom {W : Over S} (hW : Set.range W.hom ⊆ (V : Set S))
+    {Y : Over V.toScheme} (b : W ⟶ (Over.map V.ι).obj Y) : W.liftToOpen hW ⟶ Y :=
+  Over.homMk (eqToHom (W.liftToOpen_left hW) ≫ b.left) (by
+    rw [← cancel_mono V.ι, liftToOpen_hom_ι]
+    simp only [Category.assoc, ← Over.map_obj_hom, Over.w])
+
+/-- The canonical lift preserves the underlying morphism of schemes. -/
+@[simp]
+lemma liftToOpenHom_left {W : Over S} (hW : Set.range W.hom ⊆ (V : Set S))
+    {Y : Over V.toScheme} (b : W ⟶ (Over.map V.ι).obj Y) :
+    (liftToOpenHom hW b).left = eqToHom (W.liftToOpen_left hW) ≫ b.left := by
+  simp [liftToOpenHom]
+
+/-- The canonical lift agrees with the original arrow after composing with the open inclusion. -/
+lemma map_liftToOpenHom {W : Over S} (hW : Set.range W.hom ⊆ (V : Set S))
+    {Y : Over V.toScheme} (b : W ⟶ (Over.map V.ι).obj Y) :
+    (Over.map V.ι).map (liftToOpenHom hW b) = (W.liftToOpenIso hW).hom ≫ b := by
+  apply Over.OverMorphism.ext
+  simp
+
+/-- The structure map of any object mapping to a slice object over the open lands in that open. -/
+lemma range_hom_subset_of_hom_map_open {W : Over S} {Y : Over V.toScheme}
+    (b : W ⟶ (Over.map V.ι).obj Y) : Set.range W.hom ⊆ (V : Set S) := by
+  rw [← Over.w b, Over.map_obj_hom, ← Scheme.Opens.range_ι, ← Category.assoc]
+  rintro _ ⟨w, rfl⟩
+  exact ⟨(b.left ≫ Y.hom) w, (Scheme.Hom.comp_apply _ _ _).symm⟩
+
+end CategoryTheory.Over
 
 namespace CategoryTheory
 

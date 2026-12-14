@@ -13,8 +13,9 @@ import Mathlib.Analysis.Calculus.FDeriv.Measurable
 import Mathlib.Analysis.InnerProductSpace.ProdL2
 import Mathlib.Analysis.Normed.Lp.MeasurableSpace
 import TauCeti.Analysis.Calculus.Sard.LowDimension
-import TauCeti.Analysis.InnerProductSpace.NormDet
+import TauCeti.Analysis.InnerProductSpace.NormDet.Basic
 import TauCeti.Analysis.Normed.Lp.ProdLp
+import TauCeti.Analysis.Normed.Lp.ProdLp.Lipschitz
 import TauCeti.MeasureTheory.Group.Integral
 import TauCeti.MeasureTheory.Measure.Hausdorff
 import TauCeti.Topology.EMetricSpace.Lipschitz
@@ -174,7 +175,7 @@ private theorem setLIntegral_ball_hausdorffMeasure_inter_preimage_le
         (coareaPerturbSlab F K ∩ (fun w ↦ f w.fst + ε • w.snd) ⁻¹' {y}) := by
   set k := finrank ℝ E - finrank ℝ F
   have hsnd_lip : LipschitzWith 1 (WithLp.snd : WithLp 2 (E × F) → F) :=
-    LipschitzWith.of_edist_le WithLp.edist_snd_le
+    WithLp.prod_lipschitzWith_snd
   have hdim_add : (finrank ℝ F : ℝ) + (k : ℝ) = (finrank ℝ E : ℝ) := by
     exact_mod_cast Nat.add_sub_of_le hdim
   calc ∫⁻ z in ball (0 : F) 1, μH[(k : ℝ)] (K ∩ f ⁻¹' {y - ε • z})

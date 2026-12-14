@@ -18,7 +18,10 @@ The canonical reduction is `A° / A°°`, using the native power-bounded subring
 ideal of topologically nilpotent elements. It is always reduced, even when `A` is not:
 topological nilpotence of a positive power implies topological nilpotence of the element.
 No completeness, uniformity or noetherianity is required. A topological ring isomorphism
-induces a ring isomorphism of canonical reductions.
+induces a ring isomorphism of canonical reductions, and more generally a continuous ring
+homomorphism carrying `A°` into `B°` induces a ring homomorphism `A° / A°° → B° / B°°`,
+functorially; for a topological ring isomorphism it underlies the induced isomorphism
+(`TauCeti.Huber.CanonicalReduction.toRingHom_ringEquiv`).
 
 For an ultrametric normed field `K`, `K°` is a local ring with maximal ideal `K°°`, canonically
 isomorphic to the valuation ring `𝒪[K]`, so `CanonicalReduction K ≃+* 𝓀[K]`. When `K` is
@@ -31,6 +34,8 @@ continuous scalar multiplication inherits a natural `𝓀[K]`-algebra structure,
 * `TauCeti.Huber.CanonicalReduction`: the quotient `A° / A°°`.
 * `TauCeti.Huber.CanonicalReduction.ringEquiv`: ring isomorphism on canonical reductions induced by
   a topological ring isomorphism.
+* `TauCeti.Huber.CanonicalReduction.map`: ring homomorphism on canonical reductions induced by a
+  continuous ring homomorphism carrying power-bounded elements to power-bounded elements.
 * `TauCeti.Huber.canonicalReductionRingEquivResidueField`: `CanonicalReduction K ≃+* 𝓀[K]` for an
   ultrametric normed field `K`.
 * `TauCeti.Huber.instAlgebraResidueFieldCanonicalReduction` and
@@ -59,7 +64,7 @@ theorem isRadical_topologicallyNilpotentIdeal : (topologicallyNilpotentIdeal A).
   apply (Ideal.isRadical_iff_pow_one_lt 2 (by decide)).mpr
   intro a ha
   rw [mem_topologicallyNilpotentIdeal] at ha ⊢
-  exact IsTopologicallyNilpotent.of_pow (by decide : 2 ≠ 0) ha
+  exact (isTopologicallyNilpotent_pow_iff two_ne_zero).mp ha
 
 /-- The canonical reduction `A° / A°°` of a nonarchimedean topological ring. -/
 abbrev CanonicalReduction := powerBoundedSubring A ⧸ topologicallyNilpotentIdeal A
@@ -107,6 +112,61 @@ theorem CanonicalReduction.ringEquiv_symm (e : A ≃+* B) (he : Continuous e)
   exact congrArg (Ideal.Quotient.mk _) (Subtype.ext (by simp))
 
 end Equiv
+
+section Map
+
+variable {A B C : Type*} [CommRing A] [TopologicalSpace A] [NonarchimedeanAddGroup A]
+    [ContinuousMul A] [CommRing B] [TopologicalSpace B] [NonarchimedeanAddGroup B]
+    [ContinuousMul B] [CommRing C] [TopologicalSpace C] [NonarchimedeanAddGroup C]
+    [ContinuousMul C]
+
+/-- The ring homomorphism `A° / A°° → B° / B°°` of canonical reductions induced by a continuous
+ring homomorphism `φ : A → B` carrying `A°` into `B°`: continuity makes `φ` carry topologically
+nilpotent elements to topologically nilpotent elements. A continuous ring homomorphism need not
+carry `A°` into `B°`, which is why this is a hypothesis. -/
+noncomputable def CanonicalReduction.map (φ : A →+* B) (hφ : Continuous φ)
+    (hplus : ∀ a ∈ powerBoundedSubring A, φ a ∈ powerBoundedSubring B) :
+    CanonicalReduction A →+* CanonicalReduction B :=
+  Ideal.quotientMap _ (φ.restrict _ _ hplus) fun _ ha ↦
+    mem_topologicallyNilpotentIdeal.mpr ((mem_topologicallyNilpotentIdeal.mp ha).map hφ)
+
+@[simp]
+theorem CanonicalReduction.map_mk (φ : A →+* B) (hφ : Continuous φ)
+    (hplus : ∀ a ∈ powerBoundedSubring A, φ a ∈ powerBoundedSubring B)
+    (a : powerBoundedSubring A) :
+    CanonicalReduction.map φ hφ hplus (Ideal.Quotient.mk _ a) =
+      Ideal.Quotient.mk _ (φ.restrict _ _ hplus a) :=
+  Ideal.quotientMap_mk
+
+/-- The identity induces the identity on canonical reductions. -/
+@[simp]
+theorem CanonicalReduction.map_id :
+    CanonicalReduction.map (RingHom.id A) continuous_id (fun _ ha ↦ ha) = RingHom.id _ :=
+  Ideal.Quotient.ringHom_ext (RingHom.ext fun _ ↦ rfl)
+
+/-- The map on canonical reductions is functorial. -/
+theorem CanonicalReduction.map_comp (ψ : B →+* C) (hψ : Continuous ψ)
+    (hψplus : ∀ b ∈ powerBoundedSubring B, ψ b ∈ powerBoundedSubring C)
+    (φ : A →+* B) (hφ : Continuous φ)
+    (hφplus : ∀ a ∈ powerBoundedSubring A, φ a ∈ powerBoundedSubring B) :
+    CanonicalReduction.map (ψ.comp φ) (hψ.comp hφ) (fun a ha ↦ hψplus _ (hφplus a ha)) =
+      (CanonicalReduction.map ψ hψ hψplus).comp (CanonicalReduction.map φ hφ hφplus) :=
+  Ideal.Quotient.ringHom_ext (RingHom.ext fun _ ↦ rfl)
+
+/-- The ring homomorphism underlying the isomorphism of canonical reductions induced by a
+topological ring isomorphism `e` is the map of canonical reductions induced by `e`. -/
+theorem CanonicalReduction.toRingHom_ringEquiv (e : A ≃+* B) (he : Continuous e)
+    (he' : Continuous e.symm) :
+    (CanonicalReduction.ringEquiv e he he').toRingHom =
+      CanonicalReduction.map e.toRingHom he
+        fun _ ha ↦ mem_powerBoundedSubring.mpr <|
+          (isPowerBounded_ringEquiv_iff e he he').mpr (mem_powerBoundedSubring.mp ha) :=
+  Ideal.Quotient.ringHom_ext <| RingHom.ext fun a ↦ by
+    simp only [RingHom.comp_apply, RingEquiv.toRingHom_eq_coe, RingHom.coe_coe, ringEquiv_mk,
+      map_mk]
+    exact congrArg (Ideal.Quotient.mk _) (Subtype.ext (powerBoundedSubringEquiv_apply e he he' a))
+
+end Map
 
 section NormedField
 
@@ -172,7 +232,7 @@ end TopologicalAlgebra
 /-- For a nontrivially normed ultrametric field `K`, `CanonicalReduction K ≃ₐ[𝓀[K]] 𝓀[K]` as
 `𝓀[K]`-algebras. -/
 noncomputable def canonicalReductionAlgEquivResidueField : CanonicalReduction K ≃ₐ[𝓀[K]] 𝓀[K] :=
-  AlgEquiv.ofRingEquiv (f := canonicalReductionRingEquivResidueField (K := K)) fun x ↦ by
+  AlgEquiv.ofCommutes (e := canonicalReductionRingEquivResidueField (K := K)) fun x ↦ by
     obtain ⟨c, rfl⟩ := residue_surjective (R := 𝒪[K]) x
     rw [algebraMap_canonicalReduction_residue, canonicalReductionRingEquivResidueField_mk,
       Algebra.algebraMap_self, RingHom.id_apply]
@@ -182,13 +242,13 @@ noncomputable def canonicalReductionAlgEquivResidueField : CanonicalReduction K 
 theorem coe_canonicalReductionAlgEquivResidueField :
     ⇑(canonicalReductionAlgEquivResidueField (K := K)) =
       ⇑(canonicalReductionRingEquivResidueField (K := K)) :=
-  funext fun _ ↦ AlgEquiv.ofRingEquiv_apply _ _
+  funext fun _ ↦ rfl
 
 @[simp]
 theorem coe_canonicalReductionAlgEquivResidueField_symm :
     ⇑(canonicalReductionAlgEquivResidueField (K := K)).symm =
       ⇑(canonicalReductionRingEquivResidueField (K := K)).symm :=
-  funext fun _ ↦ AlgEquiv.ofRingEquiv_symm_apply _ _
+  funext fun _ ↦ rfl
 
 @[simp]
 theorem toRingEquiv_canonicalReductionAlgEquivResidueField :
@@ -200,12 +260,13 @@ theorem toRingEquiv_canonicalReductionAlgEquivResidueField :
 theorem canonicalReductionAlgEquivResidueField_mk (x : powerBoundedSubring K) :
     canonicalReductionAlgEquivResidueField (Ideal.Quotient.mk _ x) =
       residue 𝒪[K] (powerBoundedSubringEquivInteger x) :=
-  (AlgEquiv.ofRingEquiv_apply _ _).trans (canonicalReductionRingEquivResidueField_mk x)
+  (congrFun coe_canonicalReductionAlgEquivResidueField _).trans
+    (canonicalReductionRingEquivResidueField_mk x)
 
 theorem canonicalReductionAlgEquivResidueField_symm_residue (c : 𝒪[K]) :
     canonicalReductionAlgEquivResidueField.symm (residue 𝒪[K] c) =
       Ideal.Quotient.mk _ (powerBoundedSubringEquivInteger.symm c) :=
-  (AlgEquiv.ofRingEquiv_symm_apply _ _).trans
+  (congrFun coe_canonicalReductionAlgEquivResidueField_symm _).trans
     (canonicalReductionRingEquivResidueField_symm_residue c)
 
 end Algebra

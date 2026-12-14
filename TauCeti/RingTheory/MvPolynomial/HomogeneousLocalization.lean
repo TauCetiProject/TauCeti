@@ -6,7 +6,7 @@ Authors: Axel Delaval, Jie Xu, Shitan Xu
 module
 
 public import TauCeti.RingTheory.GradedAlgebra.HomogeneousLocalization.Basic
-public import TauCeti.RingTheory.MvPolynomial.Homogeneous
+public import TauCeti.RingTheory.MvPolynomial.Homogeneous.Basic
 public import Mathlib.RingTheory.MvPolynomial.Ideal
 
 /-!

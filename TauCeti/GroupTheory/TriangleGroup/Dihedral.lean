@@ -100,19 +100,6 @@ private theorem orderOf_y_mul_x_two_two (m : ℕ) :
   rw [hmap] at h₁
   exact Nat.dvd_antisymm (orderOf_dvd_of_pow_eq_one (y_mul_x_pow 2 2 m)) h₁
 
-/-- Multiplying `y` by the `(1 : ZMod m)`-th power of `y * x` gives `x`. For `m ≠ 1` the exponent
-is `1` and this is `y * y * x = x`; for `m = 1` the exponent is `0` and `x = y`, as `y * x = 1`. -/
-private theorem y_mul_y_mul_x_zpow_cast_one (m : ℕ) :
-    y 2 2 m * (y 2 2 m * x 2 2 m) ^ (ZMod.cast (1 : ZMod m) : ℤ) = x 2 2 m := by
-  have hyy : y 2 2 m * y 2 2 m = 1 := by simpa only [pow_two] using y_pow 2 2 m
-  rcases m with - | - | m
-  · simp [← mul_assoc, hyy]
-  · have hyx : y 2 2 1 * x 2 2 1 = 1 := by simpa only [pow_one] using y_mul_x_pow 2 2 1
-    have hxy : x 2 2 1 = y 2 2 1 := mul_left_cancel (hyx.trans hyy.symm)
-    simp [Subsingleton.elim (1 : ZMod 1) 0, hxy]
-  · have : Fact (1 < m + 2) := ⟨by omega⟩
-    simp [ZMod.cast_eq_val, ZMod.val_one, ← mul_assoc, hyy]
-
 /-- The isomorphism from `DihedralGroup m` to the `(2, 2, m)` triangle group. -/
 private noncomputable def dihedralEquiv (m : ℕ) :
     DihedralGroup m ≃* TriangleGroup 2 2 m :=
@@ -148,9 +135,7 @@ theorem equivDihedral_symm_sr_zero (m : ℕ) :
 theorem equivDihedral_symm_sr_one (m : ℕ) :
     (equivDihedral m).symm (DihedralGroup.sr 1) = x 2 2 m := by
   unfold equivDihedral
-  simp only [MulEquiv.symm_symm, dihedralEquiv,
-    TauCeti.dihedralGroupMulEquiv_apply, TauCeti.dihedralHom_sr]
-  exact y_mul_y_mul_x_zpow_cast_one m
+  simp [dihedralEquiv, TauCeti.dihedralGroupMulEquiv_apply]
 
 /-- `equivDihedral` sends the generator `x` to the reflection `DihedralGroup.sr 1`. -/
 @[simp]

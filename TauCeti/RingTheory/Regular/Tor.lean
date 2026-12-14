@@ -15,6 +15,8 @@ public import TauCeti.Algebra.Module.Torsion.Map
 public import TauCeti.CategoryTheory.Monoidal.Tor.Basic
 public import TauCeti.RingTheory.QuotSMulTop
 public import TauCeti.Algebra.Homology.SquareZero.Cone
+public import Mathlib.RingTheory.Regular.RegularSequence
+import TauCeti.Algebra.Category.ModuleCat.Monoidal.Tor.Basic
 import TauCeti.Algebra.Module.Torsion.Basic
 
 /-!
@@ -45,6 +47,12 @@ degree one, and the degree-one class is `Tor₁^R(X, R ⧸ (f))`. Written as the
 complexes, with coefficients in a group ring, change their coefficients along the augmentation in
 exactly this way.
 
+In the first variable, `Tor` against a module `C` survives quotients by sequences that are weakly
+regular on both sides: if `r₁, …, rₖ` is weakly regular on `X` and on `X ⊗ C`, and
+`Torₙ₊₁^R(X, C) = 0` for all `n`, then `Torₙ₊₁^R(X ⧸ (r₁, …, rₖ) X, C) = 0` for all `n`
+(`ModuleCat.isZero_Tor_succ_quotient_ofList_smul_top`). One element at a time this is the long
+exact sequence of `0 → X → X → X ⧸ r X → 0`, in which `r` stays injective on `X ⊗ C`.
+
 ## Main results
 
 * `ModuleCat.torOneQuotientSpanSingletonIso`: `Tor₁^R(X, R ⧸ (f)) ≅ X[f]` for `f` regular.
@@ -57,6 +65,10 @@ exactly this way.
   `ModuleCat.torOneQuotientSpanSingletonSelfIso_hom`.
 * `ModuleCat.mappingConeSMulHomologyEquiv`: the homology of the cone of multiplication by `f` on
   `X` is `Tor₁^R(X, R ⧸ (f)) × X ⊗ R ⧸ (f)`, with `ModuleCat.mappingConeSMulHomologyEquiv_mk`.
+* `ModuleCat.isZero_Tor_succ_quotSMulTop` and
+  `ModuleCat.isZero_Tor_succ_quotient_ofList_smul_top`: vanishing of `Torₙ₊₁^R(-, C)` passes to the
+  quotient by an element, or a sequence, weakly regular on the module and on its tensor product
+  with `C`.
 
 ## References
 
@@ -132,8 +144,9 @@ theorem Tor_map_app_comp_torOneQuotientSpanSingletonIso_hom (hf : IsSMulRegular 
       -- `rw`, not `simp`: the right factor carries the `R`-module structure of `X₁`, and only
       -- `rw` matches `TensorProduct.rid_tmul` against it up to instances.
       rw [hom_comp, hom_comp, LinearMap.comp_apply, LinearMap.comp_apply,
-        ModuleCat.MonoidalCategory.whiskerRight_apply, hom_ofHom, hom_ofHom, LinearEquiv.coe_coe,
-        LinearEquiv.coe_coe, TensorProduct.rid_tmul, TensorProduct.rid_tmul, map_smul]
+        ModuleCat.MonoidalCategory.whiskerRight_apply, hom_ofHom, hom_ofHom,
+            LinearEquiv.coe_toLinearMap,
+        LinearEquiv.coe_toLinearMap, TensorProduct.rid_tmul, TensorProduct.rid_tmul, map_smul]
   have hrestrict : ofHom (TauCeti.torsionByMap f g.hom) ≫ ofHom (torsionBy R Y f).subtype =
       ofHom (torsionBy R X f).subtype ≫ g :=
     ModuleCat.hom_ext <| LinearMap.ext fun _ => TauCeti.coe_torsionByMap_apply f g.hom _
@@ -230,5 +243,50 @@ theorem mappingConeSMulHomologyEquiv_mk (hf : IsSMulRegular R f) (X : Type u) [A
   -- `LinearEquiv.ofEq _ _ rfl` only changes the type of the membership proof, and
   -- `Iso.toLinearEquiv.symm` applies `Iso.inv`.
   rfl
+
+/-! ### `Tor` of a quotient by a weakly regular sequence in the first variable -/
+
+open scoped TensorProduct in
+/-- Let `x` be regular on `X` and on `X ⊗ C`. If `Torₙ₊₁^R(X, C)` vanishes for every `n`, then so
+does `Torₙ₊₁^R(X ⧸ x X, C)`, by the long exact sequence of `0 → X → X → X ⧸ x X → 0`. -/
+theorem isZero_Tor_succ_quotSMulTop {X C : ModuleCat.{u} R} {x : R}
+    (hX : IsSMulRegular X x) (hXC : IsSMulRegular (X ⊗[R] C) x)
+    (hTor : ∀ n, IsZero (((Tor (ModuleCat.{u} R) (n + 1)).obj X).obj C)) (n : ℕ) :
+    IsZero (((Tor (ModuleCat.{u} R) (n + 1)).obj (of R (QuotSMulTop x X))).obj C) := by
+  have hS := hX.smulShortComplex_shortExact
+  cases n with
+  | zero =>
+    refine hS.isZero_Tor_one_X₃ C (hTor 0) ?_
+    have hf : (X.smulShortComplex x).f.hom.rTensor C = x • LinearMap.id := by
+      -- The objects of `smulShortComplex X x` are `of R X`, so `hom_id` needs that object.
+      rw [ModuleCat.smulShortComplex_f_eq_smul_id, ModuleCat.hom_smul, LinearMap.rTensor_smul,
+        ModuleCat.hom_id (M := of R X), LinearMap.rTensor_id]
+    rw [hf]
+    exact hXC
+  | succ n => exact hS.isZero_Tor_succ_X₃ C (hTor (n + 1)) (hTor n)
+
+open RingTheory.Sequence Ideal in
+open scoped TensorProduct in
+/-- **`Tor` of the quotient by a weakly regular sequence.** Let `r₁, …, rₖ` be weakly regular on
+`X` and on `X ⊗ C`. If `Torₙ₊₁^R(X, C)` vanishes for every `n`, then so does
+`Torₙ₊₁^R(X ⧸ (r₁, …, rₖ) X, C)`. For `X = R`: a sequence that is weakly regular on `R` and on `C`
+has `Torₙ₊₁^R(R ⧸ (r₁, …, rₖ), C) = 0`. -/
+theorem isZero_Tor_succ_quotient_ofList_smul_top {X C : ModuleCat.{u} R} {rs : List R}
+    (hX : IsWeaklyRegular X rs) (hXC : IsWeaklyRegular (X ⊗[R] C) rs)
+    (hTor : ∀ n, IsZero (((Tor (ModuleCat.{u} R) (n + 1)).obj X).obj C)) (n : ℕ) :
+    IsZero (((Tor (ModuleCat.{u} R) (n + 1)).obj
+      (of R (X ⧸ ofList rs • (⊤ : Submodule R X)))).obj C) := by
+  induction rs generalizing X with
+  | nil =>
+    refine (hTor n).of_iso (((Tor _ (n + 1)).mapIso (LinearEquiv.toModuleIso ?_)).app C)
+    exact Submodule.quotEquivOfEqBot _ (by rw [ofList_nil, Submodule.bot_smul])
+  | cons r rs ih =>
+    rw [isWeaklyRegular_cons_iff] at hX hXC
+    have hXC' : IsWeaklyRegular (QuotSMulTop r X ⊗[R] C) rs :=
+      (QuotSMulTop.quotSMulTopTensorEquivQuotSMulTop r C X).isWeaklyRegular_congr rs |>.2 hXC.2
+    refine (ih (X := of R (QuotSMulTop r X)) hX.2 hXC'
+      (isZero_Tor_succ_quotSMulTop hX.1 hXC.1 hTor)).of_iso
+      (((Tor _ (n + 1)).mapIso (LinearEquiv.toModuleIso ?_)).app C)
+    exact Submodule.quotOfListConsSMulTopEquivQuotSMulTopInner X r rs
 
 end ModuleCat

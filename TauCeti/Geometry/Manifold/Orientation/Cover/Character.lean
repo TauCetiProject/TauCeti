@@ -137,7 +137,7 @@ theorem coverLocalOrientation_neg (p : OrientationCover 𝓘(ℝ, E) M) :
     funext fun z ↦ (VectorBundleOrientationCover.deck_apply z.val).symm
   have hj : Topology.IsOpenEmbedding j := hjτ ▸ τ.isOpenEmbedding.comp hS
   have hjdeck : (⟨j, hj.continuous⟩ : C(e.source, OrientationCover 𝓘(ℝ, E) M)) =
-      (τ : C(OrientationCover 𝓘(ℝ, E) M, OrientationCover 𝓘(ℝ, E) M)).restrict e.source :=
+      τ.toContinuousMap.restrict e.source :=
     ContinuousMap.ext fun z ↦ congrFun hjτ z
   have hπj : Topology.IsOpenEmbedding (VectorBundleOrientationCover.proj ∘ j) := hπS
   let w : e.source := ⟨p, hp⟩
@@ -147,7 +147,8 @@ theorem coverLocalOrientation_neg (p : OrientationCover 𝓘(ℝ, E) M) :
   have hdeck : hj.localOrientationEquiv w (n + 1) o =
       -homologicalOrientation hE ⟨p.proj, -p.orientation⟩ := by
     have h := (homologicalOrientation hE).localHomologyMap_restrict_localOrientationEquiv_symm
-      (homologicalOrientation hE) τ (VectorBundleOrientationCover.deck_apply p) e.open_source hp
+      (homologicalOrientation hE) τ.toContinuousMap (VectorBundleOrientationCover.deck_apply p)
+      e.open_source hp
       (fun z' _ h ↦ τ.injective (h.trans (VectorBundleOrientationCover.deck_apply p).symm))
     rw [localIndex_deck, neg_one_zsmul] at h
     apply Subtype.ext
@@ -204,9 +205,10 @@ private theorem orientationCharacter_eq_of_finrank_eq_succ (x : M) :
       FundamentalGroupoid.mk p.proj ⟶ FundamentalGroupoid.mk p.proj) = γ.asHom :=
     Quotient.exists_rep _
   -- The lift `Γ` of `g` from `p` ends at `p` or at the opposite orientation.
-  let Γ := hcov.liftPath g p g.source
-  have hΓ : VectorBundleOrientationCover.proj ∘ Γ = g := hcov.liftPath_lifts g p g.source
-  have hΓ0 : Γ 0 = p := hcov.liftPath_zero g p g.source
+  let Γ := hcov.liftPath g.toContinuousMap p g.source
+  have hΓ : VectorBundleOrientationCover.proj ∘ Γ = g :=
+    hcov.liftPath_lifts g.toContinuousMap p g.source
+  have hΓ0 : Γ 0 = p := hcov.liftPath_zero g.toContinuousMap p g.source
   have hΓ1 : (Γ 1).proj = p.proj := (congrFun hΓ 1).trans g.target
   have hmono : (hcov.monodromy γ.toPath ⟨p, rfl⟩ : OrientationCover 𝓘(ℝ, E) M) = Γ 1 := by
     rw [FundamentalGroup.toPath, FundamentalGroup.toArrow, ← hg]
@@ -354,7 +356,8 @@ private theorem fiberLinearEquiv_naturality {x y : M}
       FundamentalGroupoid.mk x ⟶ FundamentalGroupoid.mk y) = γ := Quotient.exists_rep _
   obtain ⟨Γ, hΓ, hΓ0⟩ : ∃ Γ : C(unitInterval, OrientationCover 𝓘(ℝ, E) M),
       VectorBundleOrientationCover.proj ∘ Γ = g ∧ Γ 0 = p :=
-    ⟨_, hcov.liftPath_lifts g p g.source, hcov.liftPath_zero g p g.source⟩
+    ⟨_, hcov.liftPath_lifts g.toContinuousMap p g.source,
+      hcov.liftPath_zero g.toContinuousMap p g.source⟩
   have hΓ1 : (Γ 1).proj = y := (congrFun hΓ 1).trans g.target
   subst hΓ1
   have hmono : hcov.monodromy γ ⟨p, rfl⟩ = ⟨Γ 1, rfl⟩ := by

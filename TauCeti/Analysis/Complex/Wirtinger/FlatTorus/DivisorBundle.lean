@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Complex.Wirtinger.FlatTorus.Inverse
 public import TauCeti.Analysis.Normed.Lp.PiLp.Basic
 import TauCeti.Analysis.Normed.Operator.Basic
+import TauCeti.LinearAlgebra.Complex.Determinant
 
 /-!
 # The inverse of the Cauchy–Riemann operator on the divisor bundle of a flat line
@@ -296,7 +297,10 @@ theorem divisorBundleCRInverse_apply_eq_iff_of_irrational (hω : (conj ω₁ * �
             y j p * conj (wirtingerDeriv φ (p.1 * (a * ω₁ + b * ω₂) + p.2 * (c * ω₁ + d * ω₂)) 1) =
           -∫ p in Icc (0 : ℝ) 1 ×ˢ Icc (0 : ℝ) 1,
             f j p * conj (φ (p.1 * (a * ω₁ + b * ω₂) + p.2 * (c * ω₁ + d * ω₂))) :=
-  divisorBundleCRInverse_apply_eq_iff (im_conj_intCast_mul_add_mul_intCast_mul_add_ne_zero hω hdet)
+  divisorBundleCRInverse_apply_eq_iff
+    (by
+      exact_mod_cast im_conj_ofReal_mul_add_mul_ofReal_mul_add_ne_zero (a := a) (b := b) (c := c)
+        (d := d) hω (by exact_mod_cast hdet))
     fun j ↦ by
       -- Every power `N ^ (j + 1)` of the pulled-back line is nontrivial.
       have h := notMem_range_intCast_or_notMem_range_intCast_of_irrational hθ

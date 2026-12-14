@@ -16,6 +16,9 @@ partial homeomorphisms into the model spaces, such as charts. The coordinate exp
 `c' ∘ f ∘ c⁻¹` of `f` is defined on the open set `ContMDiffMap.chartPreimage f c c'` of the points
 `z` of the target of `c` such that `f (c⁻¹ z)` lies in the source of `c'`. When `c⁻¹` and `c'` are
 `C^n`, so is the coordinate expression on this set (`ContMDiffMap.contDiffOn_chartPreimage`).
+For a second map `g : Y → Z` and a chart `c''` of `Z`, the coordinate expression of `g ∘ f` is the
+composite of those of `f` and `g` where they are defined (`ContMDiffMap.eqOn_comp_chartPreimage`,
+`ContMDiffMap.mapsTo_chartPreimage_inf_chartPreimage_comp`).
 Operations on distributions along `f`, such as pushforward and pullback, are read in charts
 through it.
 -/
@@ -97,5 +100,32 @@ theorem mapsTo_symm_trans_source (hB : B ⊆ (c₁.symm.trans c).source)
   simpa [c₁'.left_inv hfz₁] using hfz
 
 end ChangeOfCharts
+
+section Comp
+
+variable {E'' H'' Z : Type*} [NormedAddCommGroup E''] [NormedSpace ℝ E''] [TopologicalSpace H'']
+  {K : ModelWithCorners ℝ E'' H''} [TopologicalSpace Z] [ChartedSpace H'' Z]
+  (g : C^n⟮J, Y; K, Z⟯) {c'' : OpenPartialHomeomorph Z E''}
+
+/-- **Coordinate expressions of a composite.** On the domain of `κ_f = c' ∘ f ∘ c⁻¹`, the coordinate
+expression `c'' ∘ (g ∘ f) ∘ c⁻¹` of `g ∘ f` is the composite of `κ_f` and the coordinate expression
+`κ_g = c'' ∘ g ∘ c'⁻¹` of `g`. -/
+theorem eqOn_comp_chartPreimage :
+    EqOn ((c'' ∘ g ∘ c'.symm) ∘ (c' ∘ f ∘ c.symm)) (c'' ∘ g.comp f ∘ c.symm)
+      (f.chartPreimage c c') :=
+  fun z hz ↦ by simp [c'.left_inv ((f.mem_chartPreimage).1 hz).2]
+
+/-- Where the coordinate expressions of `f` and of `g ∘ f` are both defined, the coordinate
+expression `c' ∘ f ∘ c⁻¹` of `f` takes values in the domain of the coordinate expression
+`c'' ∘ g ∘ c'⁻¹` of `g`. -/
+theorem mapsTo_chartPreimage_inf_chartPreimage_comp :
+    MapsTo (c' ∘ f ∘ c.symm) (f.chartPreimage c c' ⊓ (g.comp f).chartPreimage c c'')
+      (g.chartPreimage c' c'') := by
+  rintro z ⟨hzf, hzgf⟩
+  have hfz := ((f.mem_chartPreimage).1 hzf).2
+  refine (g.mem_chartPreimage).2 ⟨c'.map_source hfz, ?_⟩
+  simpa [c'.left_inv hfz] using (((g.comp f).mem_chartPreimage).1 hzgf).2
+
+end Comp
 
 end ContMDiffMap

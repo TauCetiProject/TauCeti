@@ -189,6 +189,20 @@ theorem rootSubgroupPoints_mem_positivePoints (A : Type v) [CommRing A] {γ : Fi
     D.rootSubgroupPoints γ A u ∈ D.positivePoints A :=
   D.rootSubgroupPoints_mem_subsystemPoints A hγ u
 
+/-- A positive root homomorphism with codomain restricted to the positive point subgroup. -/
+noncomputable def positiveRootHom (A : Type v) [CommRing A]
+    (γ : {γ // γ ∈ posRoots (t.rationalRootSystem ht) (t.rationalBase ht)}) :
+    Multiplicative A →* D.positivePoints A :=
+  (D.rootSubgroupPoints γ.val A).codRestrict _
+    (D.rootSubgroupPoints_mem_positivePoints A γ.property)
+
+/-- The positive root homomorphism has the original root element as its underlying point. -/
+@[simp]
+theorem coe_positiveRootHom (A : Type v) [CommRing A]
+    (γ : {γ // γ ∈ posRoots (t.rationalRootSystem ht) (t.rationalBase ht)})
+    (u : Multiplicative A) :
+    (D.positiveRootHom A γ u : D.points A) = D.rootSubgroupPoints γ.val A u := (rfl)
+
 /-- The range of a positive root subgroup is contained in the positive point subgroup. -/
 theorem range_rootSubgroupPoints_le_positivePoints (A : Type v) [CommRing A] {γ : Fin t.numRoots}
     (hγ : γ ∈ posRoots (t.rationalRootSystem ht) (t.rationalBase ht)) :

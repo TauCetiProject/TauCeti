@@ -209,7 +209,7 @@ theorem levelTrace_mk (V U : Subgroup G) (h : orbitRel.Quotient V α → M) (x :
 theorem levelTrace_of_le {U V : Subgroup G} (hUV : U ≤ V) (h : orbitRel.Quotient V α → M) :
     levelTrace V U h = h ∘ Setoid.map_of_le (MulAction.orbitRel_le_of_subgroup_le hUV) := by
   funext p
-  induction p using Quotient.inductionOn' with
+  induction p using Quotient.inductionOn with
   | h x =>
     have : Subsingleton (U ⧸ V.subgroupOf U) := by
       rw [Subgroup.subgroupOf_eq_top.mpr hUV]
@@ -223,7 +223,7 @@ theorem levelTrace_of_le {U V : Subgroup G} (hUV : U ≤ V) (h : orbitRel.Quotie
 theorem levelTrace_self (U : Subgroup G) (h : orbitRel.Quotient U α → M) :
     levelTrace U U h = h := by
   funext p
-  induction p using Quotient.inductionOn' with
+  induction p using Quotient.inductionOn with
   | h x =>
     rw [levelTrace_of_le le_rfl]
     simp only [Function.comp_apply, TauCeti.Setoid.map_of_le_mk]
@@ -233,7 +233,7 @@ theorem levelTrace_self (U : Subgroup G) (h : orbitRel.Quotient U α → M) :
 theorem levelTrace_zero (V U : Subgroup G) :
     levelTrace V U (0 : orbitRel.Quotient V α → M) = 0 := by
   funext p
-  induction p using Quotient.inductionOn' with
+  induction p using Quotient.inductionOn with
   | h x => simp
 
 /-- The level trace is additive. -/
@@ -241,7 +241,7 @@ theorem levelTrace_add (V U : Subgroup G) [V.IsFiniteRelIndex U]
     (h₁ h₂ : orbitRel.Quotient V α → M) :
     levelTrace V U (h₁ + h₂) = levelTrace V U h₁ + levelTrace V U h₂ := by
   funext p
-  induction p using Quotient.inductionOn' with
+  induction p using Quotient.inductionOn with
   | h x =>
     simp only [levelTrace_mk, Pi.add_apply]
     exact finsum_add_distrib (Set.toFinite _) (Set.toFinite _)
@@ -251,7 +251,7 @@ theorem levelTrace_smul {R : Type*} [DistribSMul R M] (V U : Subgroup G) [V.IsFi
     (r : R) (h : orbitRel.Quotient V α → M) :
     levelTrace V U (r • h) = r • levelTrace V U h := by
   funext p
-  induction p using Quotient.inductionOn' with
+  induction p using Quotient.inductionOn with
   | h x =>
     simp only [levelTrace_mk, Pi.smul_apply]
     exact (smul_finsum' r (Set.toFinite _)).symm
@@ -263,7 +263,7 @@ theorem levelTrace_one {R : Type*} [AddCommMonoidWithOne R] (V U : Subgroup G)
     [V.IsFiniteRelIndex U] :
     levelTrace V U (1 : orbitRel.Quotient V α → R) = fun _ ↦ (V.relIndex U : R) := by
   funext p
-  induction p using Quotient.inductionOn' with
+  induction p using Quotient.inductionOn with
   | h x =>
     have := Fintype.ofFinite (U ⧸ V.subgroupOf U)
     rw [levelTrace_mk, finsum_eq_sum_of_fintype]
@@ -282,7 +282,7 @@ theorem inverse_cardStabilizerOnOrbit_smul_levelTrace {V U : Subgroup G} (hle : 
       ∑ᶠ q ∈ Setoid.map_of_le (MulAction.orbitRel_le_of_subgroup_le hle) ⁻¹' {p},
         Ring.inverse (cardStabilizerOnOrbit q : R) • h q := by
   classical
-  induction p using Quotient.inductionOn' with | h x => ?_
+  induction p using Quotient.inductionOn with | h x => ?_
   have := Fintype.ofFinite (U ⧸ V.subgroupOf U)
   -- the fibre over the orbit of `x` is the image of `orbitOfCosetTranslate x`
   rw [preimage_map_of_le_mk_eq_range_orbitOfCosetTranslate hle, ← Set.image_univ, ← Finset.coe_univ,
@@ -383,7 +383,7 @@ theorem heckeOperator_mk (U : Subgroup G) (g : G) (f : orbitRel.Quotient U α �
 theorem heckeOperator_one (U : Subgroup G) (f : orbitRel.Quotient U α → M) :
     heckeOperator U 1 f = f := by
   funext p
-  induction p using Quotient.inductionOn' with
+  induction p using Quotient.inductionOn with
   | h x =>
     rw [heckeOperator, levelTrace_of_le (V := U ⊓ ConjAct.toConjAct (1 : G) • U) (by simp)]
     simp only [Function.comp_apply, MulAction.orbitRelQuotientSMulEquiv_mk, inv_one, one_smul,
@@ -429,7 +429,7 @@ theorem stabilizerWeightedPairing_heckeOperator {U : Subgroup G} {g : G}
     inf_le_left hunit, heckeOperator, stabilizerWeightedPairing_levelTrace inf_le_left hunit,
     ← stabilizerWeightedPairing_comp_orbitRelQuotientSMulEquiv g⁻¹ hVV',
     stabilizerWeightedPairing_comm (_ ∘ _)]
-  congr 1 <;> funext q <;> induction q using Quotient.inductionOn' <;>
+  congr 1 <;> funext q <;> induction q using Quotient.inductionOn <;>
     simp only [Function.comp_apply, MulAction.orbitRelQuotientSMulEquiv_mk,
       TauCeti.Setoid.map_of_le_mk, smul_smul, inv_inv, mul_inv_cancel, one_smul]
 

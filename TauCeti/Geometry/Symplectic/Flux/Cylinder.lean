@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Manifold.DeRham.NormedSpace
 public import TauCeti.Geometry.Manifold.DeRham.RealLine
 public import TauCeti.Geometry.Symplectic.Flux.CompactSupport.Hamiltonian
 public import TauCeti.Geometry.Symplectic.Manifold.Cylinder
+import TauCeti.Geometry.Manifold.DeRham.Cylinder
 
 /-!
 # Compactly supported flux on the cylinder
@@ -37,11 +38,18 @@ This example separates the two fluxes of a compactly supported symplectic isotop
   (`TauCeti.flux_cylinderShearDiffeotopy`).
 * The compactly supported flux `Flux_c(φ) ∈ H¹_c` is minus the pullback along `pr` of the class
   of `g dr` in `H¹_c(ℝ)` (`TauCeti.compactFlux_cylinderShearDiffeotopy`). Integration identifies
-  `H¹_c(ℝ)` with `ℝ`, and pullback along `pr` is injective, since `pr` has the proper section
-  `r ↦ (r, 0)`. So the compactly supported flux depends exactly on `∫ g`: two shears have the
-  same compactly supported flux exactly when the integrals of their functions agree
-  (`TauCeti.compactFlux_cylinderShearDiffeotopy_eq_iff`), and it vanishes exactly when `∫ g = 0`
+  `H¹_c(ℝ)` with `ℝ`, and pullback along `pr` is an isomorphism `H¹_c(ℝ) ≅ H¹_c(ℝ × AddCircle p)`
+  (`TauCeti.compactlySupportedDeRhamCohomology.bijective_map_fst`). So the compactly supported
+  flux depends exactly on `∫ g`: two shears have the same compactly supported flux exactly when
+  the integrals of their functions agree (`TauCeti.compactFlux_cylinderShearDiffeotopy_eq_iff`),
+  and it vanishes exactly when `∫ g = 0`
   (`TauCeti.compactFlux_cylinderShearDiffeotopy_eq_zero_iff`).
+
+The same identification decides when the compactly supported flux of a diffeotopy of the
+cylinder vanishes, not only for a shear, provided its final map preserves `dr ∧ dθ` and its flux
+form is compactly supported: the compactly supported flux vanishes exactly when the flux form
+integrates to zero along one line `r ↦ (r, θ₀)`
+(`TauCeti.compactFlux_cylinderAreaClosedForm_eq_zero_iff_integral_fluxForm_eq_zero`).
 
 In particular, for `g(r) = -f(r - R)` with `∫ f = 1`, the compactly supported flux is nonzero and
 does not depend on `R`, although the band carrying the isotopy moves off to infinity as `R` grows.
@@ -83,6 +91,9 @@ identity is continuous at the identity
 * `TauCeti.compactFlux_cylinderShearDiffeotopy_eq_iff`,
   `TauCeti.compactFlux_cylinderShearDiffeotopy_eq_zero_iff`: the compactly supported flux is
   determined by `∫ g`, and vanishes exactly when `∫ g = 0`.
+* `TauCeti.compactFlux_cylinderAreaClosedForm_eq_zero_iff_integral_fluxForm_eq_zero`: the
+  compactly supported flux of a diffeotopy vanishes exactly when its flux form integrates to zero
+  along a line.
 * `TauCeti.compactFlux_cylinderAreaClosedForm_eq_zero_of_final_eq_refl`: compactly supported
   diffeotopies ending at the identity have zero compactly supported flux.
 * `TauCeti.compactFluxGroup_cylinderAreaClosedForm_eq_bot`,
@@ -163,7 +174,7 @@ theorem fluxForm_cylinderShearDiffeotopy_cylinderAreaForm :
           SmoothForm (𝓘(ℝ).prod 𝓘(ℝ)) (ℝ × AddCircle p) ℝ 1).val y v = g y.1 * (v 0).1 := by
       refine (SmoothForm.mpullback_fst_apply _ y v).trans ?_
       rw [SmoothForm.coe_funSMulₗ]
-      simp only [ContinuousAlternatingMap.coe_smul, Pi.smul_apply,
+      simp only [FunLike.coe_smul, Pi.smul_apply,
         SmoothForm.realLineCoordForm_apply]
       -- The identification of the tangent space of the product with the product of the tangent
       -- spaces is the identity of `ℝ × ℝ`, and scalar multiplication on `ℝ` is multiplication.
@@ -221,18 +232,6 @@ theorem flux_cylinderShearDiffeotopy :
   simpa only [coe_cylinderAreaClosedForm, fluxForm_cylinderShearDiffeotopy_cylinderAreaForm]
     using neg_mem hpull
 
-/-- Pullback along the projection of the cylinder to the line is injective on `H¹_c`: the proper
-section `r ↦ (r, 0)` gives a left inverse. -/
-private theorem injective_map_fst :
-    Function.Injective (compactlySupportedDeRhamCohomology.map (I := 𝓘(ℝ).prod 𝓘(ℝ)) (I' := 𝓘(ℝ))
-      (Prod.fst : ℝ × AddCircle p → ℝ) contMDiff_fst isProperMap_fst_of_compactSpace 1) :=
-  compactlySupportedDeRhamCohomology.map_injective_of_leftInverse Prod.fst
-    (fun r : ℝ ↦ (r, (0 : AddCircle p))) contMDiff_fst (contMDiff_id.prodMk contMDiff_const)
-    isProperMap_fst_of_compactSpace
-    (isProperMap_of_isClosedMap_of_inj (continuous_id.prodMk continuous_const)
-      (Prod.mk_left_injective 0) (isClosedMap_prodMk_right 0))
-    (fun _ ↦ rfl) 1
-
 /-- **The compactly supported flux of a shear is determined by `∫ g`.** For compactly supported
 `g` and `g'`, the shear diffeotopies along `g` and `g'` have the same compactly supported flux
 exactly when `∫ g = ∫ g'`. -/
@@ -246,7 +245,7 @@ theorem compactFlux_cylinderShearDiffeotopy_eq_iff (g' : C^∞⟮𝓘(ℝ), ℝ;
         (fluxForm_cylinderShearDiffeotopy_mem_compactlySupportedForms p g' hgc') ↔
       ∫ r, g r = ∫ r, g' r := by
   rw [compactFlux_cylinderShearDiffeotopy p g hgc, compactFlux_cylinderShearDiffeotopy p g' hgc',
-    neg_inj, (injective_map_fst p).eq_iff,
+    neg_inj, compactlySupportedDeRhamCohomology.bijective_map_fst.injective.eq_iff,
     (compactlySupportedDeRhamCohomology.bijective_integral_real
       Manifold.Orientation.real).injective.eq_iff.symm,
     compactlySupportedDeRhamCohomology.integral_mk_funSMulₗ_realLineCoordForm hgc,
@@ -261,10 +260,30 @@ theorem compactFlux_cylinderShearDiffeotopy_eq_zero_iff (hgc : HasCompactSupport
         (fluxForm_cylinderShearDiffeotopy_mem_compactlySupportedForms p g hgc) = 0 ↔
       ∫ r, g r = 0 := by
   rw [compactFlux_cylinderShearDiffeotopy p g hgc, neg_eq_zero,
-    map_eq_zero_iff _ (injective_map_fst p),
+    map_eq_zero_iff _ compactlySupportedDeRhamCohomology.bijective_map_fst.injective,
     ← map_eq_zero_iff _ (compactlySupportedDeRhamCohomology.bijective_integral_real
       Manifold.Orientation.real).injective,
     compactlySupportedDeRhamCohomology.integral_mk_funSMulₗ_realLineCoordForm hgc]
+
+/-! ### Vanishing of the compactly supported flux by a line integral -/
+
+/-- **Vanishing of the compactly supported flux of the cylinder by a line integral.** A
+diffeotopy of the cylinder whose final map preserves `dr ∧ dθ` and whose flux form is compactly
+supported has zero compactly supported flux exactly when its flux form integrates to zero along
+one line `r ↦ (r, θ₀)`. This is the identification `H¹_c(ℝ × AddCircle p) ≅ H¹_c(ℝ) ≅ ℝ` by
+integration at a fixed angle
+(`TauCeti.compactlySupportedDeRhamCohomology.mk_eq_zero_iff_integral_eq_zero`); for a shear it is
+`TauCeti.compactFlux_cylinderShearDiffeotopy_eq_zero_iff`. -/
+theorem compactFlux_cylinderAreaClosedForm_eq_zero_iff_integral_fluxForm_eq_zero
+    (Φ : Diffeotopy (𝓘(ℝ).prod 𝓘(ℝ)) ∞ (ℝ × AddCircle p))
+    (hΦ : Φ.final ∈ SmoothForm.diffeomorphStabilizer (cylinderAreaClosedForm p).val)
+    (hc : Φ.fluxForm (cylinderAreaClosedForm p).val ∈
+      compactlySupportedForms (𝓘(ℝ).prod 𝓘(ℝ)) (ℝ × AddCircle p) 1) (θ₀ : AddCircle p) :
+    Φ.compactFlux (cylinderAreaClosedForm p) hΦ hc = 0 ↔
+      ∫ r, (Φ.fluxForm (cylinderAreaClosedForm p).val).val (r, θ₀)
+        (fun _ ↦ ((1 : ℝ), (0 : ℝ))) = 0 := by
+  rw [Diffeotopy.compactFlux_def]
+  exact compactlySupportedDeRhamCohomology.mk_eq_zero_iff_integral_eq_zero _ θ₀
 
 /-! ### Loops have zero compactly supported flux -/
 
@@ -314,14 +333,9 @@ theorem final_cylinderShearDiffeotopy_notMem_compactHamiltonianGroup (g : C^∞�
       SmoothForm.diffeomorphStabilizer (cylinderAreaClosedForm p).val := by
     rw [coe_cylinderAreaClosedForm]
     exact timeSlice_cylinderShearDiffeotopy_mem_diffeomorphStabilizer p g
-  have hker := compactHamiltonianGroup_subgroupOf_le_ker_compactEndpointFlux
-    (cylinderAreaClosedForm p) (x := ⟨_, SmoothForm.final_mem_compactIsotopyStabilizer hK hΦK hΦ⟩)
-    (Subgroup.mem_subgroupOf.2 h)
-  rw [MonoidHom.mem_ker, compactEndpointFlux_apply _ hK hΦK hΦ rfl
-      (fluxForm_cylinderShearDiffeotopy_mem_compactlySupportedForms p g hgc),
-    ofAdd_eq_one, QuotientAddGroup.eq_zero_iff, compactFluxGroup_cylinderAreaClosedForm_eq_bot,
-    AddSubgroup.mem_bot, compactFlux_cylinderShearDiffeotopy_eq_zero_iff p g hgc] at hker
-  exact hg hker
+  exact hg ((compactFlux_cylinderShearDiffeotopy_eq_zero_iff p g hgc).1
+    (Diffeotopy.compactFlux_eq_zero_of_final_mem_compactHamiltonianGroup
+      ((coe_cylinderAreaClosedForm p).symm ▸ cylinderAreaForm_mem_exactForms p) hK hΦK hΦ h _ _))
 
 end Hamiltonian
 

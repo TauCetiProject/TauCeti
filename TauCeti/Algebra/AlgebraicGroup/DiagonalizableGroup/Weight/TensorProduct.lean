@@ -47,9 +47,9 @@ attribute [local instance] Comodule.tensor
 product of an `x`-weight vector `v` and a `y`-weight vector `w` is an `x * y`-weight vector of the
 diagonal tensor-product comodule. -/
 theorem tmul_mem_weightSpace_tensor (π : C →ₐc[R] MonoidAlgebra R X) {x y : X} {v : V} {w : W}
-    (hv : v ∈ weightSpace V (π : C →ₗc[R] MonoidAlgebra R X) x)
-    (hw : w ∈ weightSpace W (π : C →ₗc[R] MonoidAlgebra R X) y) :
-    v ⊗ₜ[R] w ∈ weightSpace (V ⊗[R] W) (π : C →ₗc[R] MonoidAlgebra R X) (x * y) := by
+    (hv : v ∈ weightSpace V π.toCoalgHom x)
+    (hw : w ∈ weightSpace W π.toCoalgHom y) :
+    v ⊗ₜ[R] w ∈ weightSpace (V ⊗[R] W) π.toCoalgHom (x * y) := by
   rw [mem_weightSpace] at hv hw ⊢
   rw [← LinearMap.lTensor_def] at hv hw ⊢
   have h := LinearMap.congr_fun (Comodule.lTensor_comp_tensorCombine (R := R) (C := C)
@@ -60,7 +60,7 @@ theorem tmul_mem_weightSpace_tensor (π : C →ₐc[R] MonoidAlgebra R X) {x y :
   -- `lTensor_comp_tensorCombine` takes `π` as an algebra map, while `weightSpace` uses `π` as a
   -- coalgebra map; both underlying linear maps are `π` itself
   have hπ : (π : C →ₐ[R] MonoidAlgebra R X).toLinearMap =
-      (π : C →ₗc[R] MonoidAlgebra R X).toLinearMap := rfl
+      π.toCoalgHom.toLinearMap := rfl
   rw [hπ] at h
   rw [h, hv, hw, Comodule.tensorCombine_tmul_tmul, MonoidAlgebra.single_mul_single, one_mul]
 

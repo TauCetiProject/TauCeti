@@ -42,6 +42,8 @@ are then the `S`-units of `R₀` for the set `S` of the `|T| - 1` primes coming 
   order zero at every place of `S`.
 * `TauCeti.mem_range_unitsMap_holomorphyRing_iff`: the same statement for the units of `𝒪_S`
   viewed in `Fˣ`.
+* `TauCeti.Divisor.mem_range_unitsMap_holomorphyRing_compl_iff_support_principal_subset`:
+  the units of `𝒪_{Sᶜ}` are the nonzero functions whose principal divisors are supported on `S`.
 * `TauCeti.exists_units_holomorphyRing_principal_eq_classNumber_smul`: `h_F · D` is the divisor
   of a unit of `𝒪_S` for every degree-zero divisor `D` with no coefficient on `S`, where `h_F` is
   the class number.
@@ -105,6 +107,21 @@ theorem mem_range_unitsMap_holomorphyRing_iff {S : Set (Place k F)} {u : Fˣ} :
       fun P hP ↦ (h P hP).ge
     obtain ⟨w, hw⟩ := (isUnit_holomorphyRing_iff (x := ⟨(u : F), hmem⟩) u.ne_zero).mpr h
     exact ⟨w, Units.ext (congrArg Subtype.val hw)⟩
+
+namespace Divisor
+
+/-- A nonzero function is an `S`-unit, i.e. comes from a unit of `holomorphyRing Sᶜ`,
+if and only if its principal divisor is supported on `S`. This is the kernel condition
+in the `S`-unit sequence (Milne, *Arithmetic Duality Theorems*, I §4, Lemma 4.1). -/
+theorem mem_range_unitsMap_holomorphyRing_compl_iff_support_principal_subset
+    (hF : IsFunctionField k F) {S : Set (Place k F)} {u : Fˣ} :
+    u ∈ (Units.map ((holomorphyRing Sᶜ).val : holomorphyRing Sᶜ →* F)).range ↔
+      (↑(principal hF u).support : Set (Place k F)) ⊆ S := by
+  rw [mem_range_unitsMap_holomorphyRing_iff]
+  simp only [Set.mem_compl_iff, Set.subset_def, Finset.mem_coe, mem_support_principal_iff]
+  exact forall_congr' fun P ↦ not_imp_comm
+
+end Divisor
 
 /-! ### Units with prescribed orders -/
 

@@ -111,13 +111,24 @@ theorem hasMarkClusters_orbitMarks_of_lt_orderOf {S : Set G} (hN : orderOf h ∣
     Or.inl fun d hd hdj ↦
       sub_notMem_orbitMarks_of_lt_orderOf hN hS hi (d := d) hd (hdj.trans_lt hj)
 
-/-- Three consecutive positions cannot all be marked in a long orbit of window length at least
-three. In a short orbit of order greater than one, even adjacent marks are impossible. -/
+/-- Three consecutive positions cannot all be marked for a nonidentity acting element and a
+window of length at least three. The acting element may have infinite order. -/
 theorem NoRelation.sub_two_notMem_orbitMarks (hT : NoRelation L T) (hN : orderOf h ∣ N)
-    (hTM : ∀ s ∈ T, 0 ≤ s ∧ (s : ℝ) < orderOf a / (4 * L)) (hL : 3 ≤ L) (hh : 1 < orderOf h)
+    (hTM : ∀ s ∈ T, 0 ≤ s ∧ (s : ℝ) < orderOf a / (4 * L)) (hL : 3 ≤ L) (hh : h ≠ 1)
     {i : ZMod N} (hi : i ∈ orbitMarks N y h (u • ((a ^ ·) '' T)))
     (hi₁ : i - 1 ∈ orbitMarks N y h (u • ((a ^ ·) '' T))) :
     i - 2 ∉ orbitMarks N y h (u • ((a ^ ·) '' T)) := by
+  by_cases hzero : orderOf h = 0
+  · obtain ⟨k, rfl⟩ := ZMod.intCast_surjective i
+    have hS := subsingleton_smul_zpowers_inter_smul_image_zpow_of_orderOf_le hTM
+      (h := h) (by simp only [hzero]; omega) y u
+    have hp : ((k - 1 : ℤ) : ZMod N) ∈ orbitMarks N y h (u • ((a ^ ·) '' T)) := by
+      simpa using hi₁
+    have hdiv := (modEq_of_mem_orbitMarks hN hS hp hi).dvd
+    simp [hzero] at hdiv
+  have hord : 1 < orderOf h := by
+    have hnotone : orderOf h ≠ 1 := mt orderOf_eq_one_iff.mp hh
+    omega
   by_cases hlong : 4 * L < orderOf h
   · intro hi₂
     have htwo := eq_of_sub_mem_of_encard_window_le_two
@@ -127,13 +138,13 @@ theorem NoRelation.sub_two_notMem_orbitMarks (hT : NoRelation L T) (hN : orderOf
     omega
   · have hS := subsingleton_smul_zpowers_inter_smul_image_zpow_of_orderOf_le hTM
       (h := h) (by omega) y u
-    exact (sub_notMem_orbitMarks_of_lt_orderOf hN hS hi (d := 1) (by omega) hh
+    exact (sub_notMem_orbitMarks_of_lt_orderOf hN hS hi (d := 1) (by omega) hord
       (by simpa using hi₁)).elim
 
-/-- In both order ranges there is an unmarked position if the acting element has finite order
-strictly greater than one and the window length is at least three. -/
+/-- There is an unmarked position for a nonidentity acting element when the window length is at
+least three, including when the acting element has infinite order. -/
 theorem NoRelation.exists_notMem_orbitMarks (hT : NoRelation L T) (hN : orderOf h ∣ N)
-    (hTM : ∀ s ∈ T, 0 ≤ s ∧ (s : ℝ) < orderOf a / (4 * L)) (hL : 3 ≤ L) (hh : 1 < orderOf h) :
+    (hTM : ∀ s ∈ T, 0 ≤ s ∧ (s : ℝ) < orderOf a / (4 * L)) (hL : 3 ≤ L) (hh : h ≠ 1) :
     ∃ i : ZMod N, i ∉ orbitMarks N y h (u • ((a ^ ·) '' T)) := by
   by_contra! hall
   exact hT.sub_two_notMem_orbitMarks hN hTM hL hh (hall 0) (hall (0 - 1)) (hall (0 - 2))

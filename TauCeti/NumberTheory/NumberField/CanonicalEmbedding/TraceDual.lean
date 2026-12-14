@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.DedekindDomain.Different
-public import TauCeti.NumberTheory.NumberField.CanonicalEmbedding.PoissonSummation
+public import TauCeti.NumberTheory.NumberField.CanonicalEmbedding.PoissonSummation.Basic
 import Mathlib.LinearAlgebra.Complex.Determinant
 import TauCeti.NumberTheory.NumberField.InfinitePlace.Trace
 
@@ -212,7 +212,8 @@ theorem comap_mixedDual_idealLattice {I J : (FractionalIdeal (𝓞 K)⁰ K)ˣ}
     ZLattice.comap ℝ (mixedDual K (idealLattice K I)) (traceToEuclidean K).toLinearMap =
       idealLattice K J := by
   ext y
-  simp only [ZLattice.mem_comap, LinearEquiv.coe_coe, ContinuousLinearEquiv.coe_toLinearEquiv,
+  simp only [ZLattice.mem_comap, LinearEquiv.coe_toLinearMap,
+      ContinuousLinearEquiv.coe_toLinearEquiv,
     mem_mixedDual, mem_idealLattice]
   constructor
   · intro h
@@ -269,7 +270,7 @@ noncomputable def idealLatticeEquivMixedDual {I J : (FractionalIdeal (𝓞 K)⁰
       FractionalIdeal.dual ℤ ℚ (I : FractionalIdeal (𝓞 K)⁰ K)) :
     idealLattice K J ≃ mixedDual K (idealLattice K I) :=
   (traceToEuclidean K).toEquiv.subtypeEquiv fun y ↦ by
-    rw [← comap_mixedDual_idealLattice hJ, ZLattice.mem_comap, LinearEquiv.coe_coe,
+    rw [← comap_mixedDual_idealLattice hJ, ZLattice.mem_comap, LinearEquiv.coe_toLinearMap,
       LinearEquiv.coe_toEquiv]
 
 open scoped Classical in

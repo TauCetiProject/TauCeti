@@ -74,10 +74,11 @@ section, such a sublevel lies in any given compact neighbourhood of the compact 
 
 * `TauCeti.SmoothEmbedding.IsCriticalSubmanifold.negativeDiscBundle`: the negative disc bundle of
   a critical submanifold relative to a fibre metric. It increases with its size
-  (`IsCriticalSubmanifold.negativeDiscBundle_mono`), contains the zero section for nonnegative
-  sizes (`IsCriticalSubmanifold.zeroSection_mem_negativeDiscBundle`), and consists of negative
-  normal vectors
-  (`IsCriticalSubmanifold.mem_negativeNormalSpace_of_mem_negativeDiscBundle`).
+  (`IsCriticalSubmanifold.negativeDiscBundle_mono`), is carried from size `ε'` into size `ε` by
+  scalars `a` with `|a| ≤ √(ε / ε')` (`IsCriticalSubmanifold.mk_smul_mem_negativeDiscBundle`),
+  contains the zero section for nonnegative sizes
+  (`IsCriticalSubmanifold.zeroSection_mem_negativeDiscBundle`), and consists of negative normal
+  vectors (`IsCriticalSubmanifold.mem_negativeNormalSpace_of_mem_negativeDiscBundle`).
 * `TauCeti.SmoothEmbedding.IsCriticalSubmanifold.negativeSphereBundle`: the negative sphere bundle
   `S_ε = {v ∈ ν⁻ | -½ Hessₛ (v, v) = ε}`, contained in the negative disc bundle of the same size
   (`IsCriticalSubmanifold.negativeSphereBundle_subset_negativeDiscBundle`).
@@ -181,6 +182,31 @@ theorem mem_negativeNormalSpace_of_mem_negativeDiscBundle {ε : ℝ}
 theorem negativeDiscBundle_mono : Monotone (h.negativeDiscBundle hn P g) := fun _ _ hεε' _ hx ↦
   (mem_negativeDiscBundle hn).2
     ⟨((mem_negativeDiscBundle hn).1 hx).1, ((mem_negativeDiscBundle hn).1 hx).2.trans hεε'⟩
+
+variable {h P g} [FiniteDimensional ℝ E] in
+/-- A vector of the negative disc bundle of size `ε'`, scaled by `a` with `|a| ≤ √(ε / ε')`, lies
+in the negative disc bundle of size `ε`. -/
+theorem mk_smul_mem_negativeDiscBundle {ε ε' a : ℝ} (hε : 0 ≤ ε)
+    (ha : |a| ≤ √(ε / ε')) {x : TotalSpace P fun s ↦ i.isImmersion.NormalSpace s hn}
+    (hx : x ∈ h.negativeDiscBundle hn P g ε') :
+    TotalSpace.mk' P x.proj (a • x.snd) ∈ h.negativeDiscBundle hn P g ε := by
+  obtain ⟨hxν, hxq⟩ := (mem_negativeDiscBundle hn).1 hx
+  refine (mem_negativeDiscBundle hn).2 ⟨Submodule.smul_mem _ a hxν, ?_⟩
+  -- `TotalSpace.mk'` is the anonymous constructor, so the rescaled vector has fibre `a • x.snd`.
+  change -(2⁻¹ * h.normalHessian hn x.proj (a • x.snd) (a • x.snd)) ≤ ε
+  rw [normalHessian_smul_smul]
+  rcases le_or_gt ε' 0 with hε' | hε'
+  · -- For `ε' ≤ 0` the bound `√(ε / ε')` vanishes, so `a = 0`.
+    obtain rfl : a = 0 := abs_nonpos_iff.1
+      (ha.trans (Real.sqrt_eq_zero'.2 (div_nonpos_of_nonneg_of_nonpos hε hε')).le)
+    simpa using hε
+  have hq : 0 ≤ -(2⁻¹ * h.normalHessian hn x.proj x.snd x.snd) := by
+    linarith [h.normalHessian_apply_self_nonpos_of_mem_negativeNormalSpace hn g hxν]
+  have ha2 : a ^ 2 ≤ ε / ε' := by
+    rw [← sq_abs, ← Real.sq_sqrt (div_nonneg hε hε'.le)]
+    exact pow_le_pow_left₀ (abs_nonneg a) ha 2
+  nlinarith [mul_le_mul ha2 hxq hq (div_nonneg hε hε'.le), sq_nonneg a,
+    div_mul_cancel₀ ε hε'.ne']
 
 /-- The zero section lies in the negative disc bundle of any nonnegative size. -/
 theorem zeroSection_mem_negativeDiscBundle {ε : ℝ} (hε : 0 ≤ ε) (s : S) :

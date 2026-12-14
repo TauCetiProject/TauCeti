@@ -142,7 +142,7 @@ noncomputable def isColimitInvariantsCofan :
       ext v
       simp only [ModuleCat.coproductCocone, Cofan.inj, Cofan.mk_ι_app, ModuleCat.hom_comp,
         LinearEquiv.toModuleIso_hom, ModuleCat.hom_ofHom, LinearMap.coe_comp, Function.comp_apply,
-        LinearEquiv.coe_coe]
+        LinearEquiv.coe_toLinearMap]
       exact Subtype.ext (coe_sigmaInvariantsMap_lof f j v))
 
 end

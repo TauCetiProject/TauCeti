@@ -135,14 +135,9 @@ theorem leftInvariantForm_apply (α : GroupLieAlgebra I G [⋀^Fin k]→L[ℝ] F
 @[simp]
 theorem leftInvariantForm_one (α : GroupLieAlgebra I G [⋀^Fin k]→L[ℝ] F) :
     leftInvariantForm I G F k α 1 = α := by
-  have h : (fun x : G ↦ (1 : G)⁻¹ * x) = id := by
-    funext x
-    simp
   ext v
-  rw [leftInvariantForm_apply, h, mfderiv_id]
-  -- The identity of `T₁G` now acts on `v`, with target `T_{1⁻¹ * 1}G`; both tangent spaces are
-  -- the model space, so `ContinuousLinearMap.id_apply` does not apply syntactically.
-  rfl
+  rw [leftInvariantForm_apply]
+  simp only [mfderiv_one_inv_mul_apply]
 
 /-- A form on the Lie algebra is determined by its left-invariant extension. -/
 theorem leftInvariantForm_injective : Function.Injective (leftInvariantForm I G F k) :=
@@ -168,7 +163,7 @@ theorem leftInvariantForm_apply_eq_zero_iff {α : GroupLieAlgebra I G [⋀^Fin k
   refine ⟨fun h ↦ ?_, fun h ↦ by rw [h, map_zero, Pi.zero_apply]⟩
   ext X
   rw [← leftInvariantForm_apply_mulInvariantVectorField α g X, h,
-    ContinuousAlternatingMap.coe_zero, Pi.zero_apply, ContinuousAlternatingMap.coe_zero,
+    FunLike.coe_zero, Pi.zero_apply, FunLike.coe_zero,
     Pi.zero_apply]
 
 /-- A left-invariant form vanishes nowhere unless its value at the identity is zero. -/
@@ -391,7 +386,7 @@ theorem mextDeriv_leftInvariantForm (α : GroupLieAlgebra I G [⋀^Fin k]→L[�
       rw [Subsingleton.elim (α := Fin 1) i j, mlieBracket_self, Pi.zero_apply],
       LieModule.Cohomology.trivialD_zero]
     simp only [hconst, mvfderiv_const, zero_apply, smul_zero, Finset.sum_const_zero,
-      LinearMap.zero_apply, ContinuousAlternatingMap.coe_zero, Pi.zero_apply]
+      LinearMap.zero_apply]
   | succ n =>
     -- The bracket terms are values of `α` on brackets in the Lie algebra.
     have hvec (i j : Fin (n + 1)) :

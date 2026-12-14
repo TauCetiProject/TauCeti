@@ -52,6 +52,10 @@ that is, it lies in wild inertia.
   the finite Galois intermediate fields.
 * `TauCeti.isClosed_absoluteUpperRamificationGroup`: `G_K^u` is closed in the Krull topology.
 * `TauCeti.absoluteUpperRamificationGroup_antitone`: `G_K^u` decreases in `u`.
+* `TauCeti.conj_mem_absoluteUpperRamificationGroup`: the decomposition subgroup normalizes
+  `G_K^u`.
+* `TauCeti.normal_absoluteUpperRamificationGroup`: `G_K^u` is normal when every
+  `K`-automorphism of `AlgebraicClosure K` preserves `O`.
 * `TauCeti.absoluteUpperRamificationGroup_le_decompositionSubgroup`: `G_K^u` lies in the
   decomposition group of `O`.
 * `TauCeti.absoluteUpperRamificationGroup_eq_decompositionSubgroup_of_le_neg_one`: for `u ≤ -1`,
@@ -136,6 +140,44 @@ theorem absoluteUpperRamificationGroup_le_decompositionSubgroup (u : ℝ) :
   rw [O.decompositionSubgroup_eq_iInf_comap_restrictNormalHom]
   exact iInf_mono fun _ ↦ Subgroup.comap_mono <| Subgroup.map_le_range _ _ |>.trans
     (Subgroup.range_subtype _).le
+
+/-- Conjugation by an element of the decomposition subgroup preserves the absolute upper
+ramification group. -/
+theorem conj_mem_absoluteUpperRamificationGroup {u : ℝ} {τ σ : Field.absoluteGaloisGroup K}
+    (hτ : τ ∈ O.decompositionSubgroup K) (hσ : σ ∈ absoluteUpperRamificationGroup K O u) :
+    τ * σ * τ⁻¹ ∈ absoluteUpperRamificationGroup K O u := by
+  rw [mem_absoluteUpperRamificationGroup_iff] at hσ ⊢
+  intro M
+  obtain ⟨σM, hσM, hσeq⟩ := Subgroup.mem_map.mp (hσ M)
+  let τM : (O.comap (algebraMap M (AlgebraicClosure K))).decompositionSubgroup K :=
+    ⟨AlgEquiv.restrictNormalHom M.toIntermediateField τ,
+      O.restrictNormalHom_mem_decompositionSubgroup M.toIntermediateField hτ⟩
+  refine Subgroup.mem_map.mpr ⟨τM * σM * τM⁻¹,
+    (inferInstance : (upperRamificationGroup _ _ u).Normal).conj_mem σM hσM τM, ?_⟩
+  calc
+    _ = AlgEquiv.restrictNormalHom M.toIntermediateField τ *
+        AlgEquiv.restrictNormalHom M.toIntermediateField σ *
+        (AlgEquiv.restrictNormalHom M.toIntermediateField τ)⁻¹ := by
+      simp only [map_mul, map_inv, hσeq, τM, Subgroup.subtype_apply]
+    _ = AlgEquiv.restrictNormalHom M.toIntermediateField (τ * σ * τ⁻¹) := by
+      -- Use the absolute Galois group as the domain so the homomorphism laws match its operations.
+      symm
+      refine (map_mul (M := Field.absoluteGaloisGroup K)
+        (AlgEquiv.restrictNormalHom M.toIntermediateField) (τ * σ) τ⁻¹).trans ?_
+      exact congrArg₂ (· * ·)
+        (map_mul (M := Field.absoluteGaloisGroup K)
+          (AlgEquiv.restrictNormalHom M.toIntermediateField) τ σ)
+        (map_inv (G := Field.absoluteGaloisGroup K)
+          (AlgEquiv.restrictNormalHom M.toIntermediateField) τ)
+
+/-- The absolute upper ramification group is normal if every `K`-automorphism of
+`AlgebraicClosure K` preserves `O`, as when `O` is the unique extension of its restriction to
+`K`. -/
+theorem normal_absoluteUpperRamificationGroup (hO : O.decompositionSubgroup K = ⊤) (u : ℝ) :
+    (absoluteUpperRamificationGroup K O u).Normal := by
+  constructor
+  intro σ hσ τ
+  exact conj_mem_absoluteUpperRamificationGroup O (hO.ge (Subgroup.mem_top τ)) hσ
 
 /-- **Below `-1` the absolute upper filtration is the decomposition group of `O`**: at every
 finite Galois level the upper ramification group at `u ≤ -1` is the whole decomposition group of

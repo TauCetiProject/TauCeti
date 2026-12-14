@@ -67,7 +67,7 @@ noncomputable def tensorBraiding (M N : FGComoduleCat.{u, v, u} R C) :
           (TensorProduct.comm R M N).toLinearMap := by
       apply TensorProduct.ext'
       intro m n
-      simp only [LinearMap.comp_apply, LinearEquiv.coe_coe,
+      simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
         TensorProduct.comm_tmul, Comodule.tensor_coact, Comodule.tensorCoact_tmul]
       exact Comodule.tensorCombine_comm (R := R) (C := C)
         (Comodule.coact (R := R) (C := C) (M := M) m)

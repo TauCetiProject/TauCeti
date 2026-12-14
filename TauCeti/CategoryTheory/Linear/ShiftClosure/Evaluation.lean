@@ -74,7 +74,7 @@ def homEquiv (X Y : GradedShiftClosure G) :
       ((G.hom (S X.obj X.shift).obj (S Y.obj Y.shift).obj).piece 0) (by
       apply le_antisymm
       · rintro _ ⟨f, hf, rfl⟩
-        simp only [LinearEquiv.coe_coe, CategoryTheory.Linear.homCongr_apply,
+        simp only [LinearEquiv.coe_toLinearMap, CategoryTheory.Linear.homCongr_apply,
           Iso.symm_inv, Iso.symm_hom, Category.assoc]
         exact G.comp_mem_of_eq (S X.obj X.shift).hom_mem
           (G.comp_mem hf (S Y.obj Y.shift).inv_mem) (by omega)

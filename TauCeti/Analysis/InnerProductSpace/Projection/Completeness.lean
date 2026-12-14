@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.InnerProductSpace.Projection.Submodule
 public import Mathlib.RingTheory.Finiteness.Cofinite
+public import TauCeti.LinearAlgebra.Projection.ProdEquiv
 -- Private: closedness of subspaces containing a closed subspace of finite codimension is used only
 -- in a proof.
 import Mathlib.Topology.Algebra.Module.FiniteDimension
@@ -184,5 +185,19 @@ theorem starProjection_sup (hUV : U.IsOrtho V) :
   exact Submodule.eq_starProjection_of_mem_orthogonal
     (Submodule.add_mem_sup (U.starProjection_apply_mem x) (V.starProjection_apply_mem x))
     (hUV.sub_add_starProjection_mem_orthogonal x)
+
+/-- Under the sum equivalence for orthogonal subspaces, projection to the sum splits into the
+two component projections. -/
+@[simp]
+theorem prodEquivSupOfDisjoint_symm_orthogonalProjectionOnto (hUV : U.IsOrtho V) (x : E) :
+    letI := hUV.hasOrthogonalProjection_sup
+    (U.prodEquivSupOfDisjoint V hUV.disjoint).symm ((U ⊔ V).orthogonalProjectionOnto x) =
+      (U.orthogonalProjectionOnto x, V.orthogonalProjectionOnto x) := by
+  let := hUV.hasOrthogonalProjection_sup
+  apply (U.prodEquivSupOfDisjoint V hUV.disjoint).injective
+  apply Subtype.ext
+  simpa only [LinearEquiv.apply_symm_apply, Submodule.coe_prodEquivSupOfDisjoint_apply,
+    Submodule.coe_orthogonalProjectionOnto_apply, add_apply] using
+    DFunLike.congr_fun hUV.starProjection_sup x
 
 end Submodule.IsOrtho

@@ -11,6 +11,7 @@ public import TauCeti.Analysis.Distribution.TestFunction.Homotopy
 public import TauCeti.Analysis.Distribution.TestFunction.PartitionOfUnity
 import TauCeti.Analysis.Convex.Topology
 import TauCeti.Analysis.Distribution.TestFunction.Basic
+import TauCeti.Analysis.Distribution.TestFunction.TopDegree
 
 /-!
 # The cone over a current
@@ -80,6 +81,11 @@ topologies.
   Poincaré lemma on star-convex open sets.
 * `Distribution.mass_comp_coneCLM_le`, `Distribution.mass_cone_le`: `M(δ_p × T) ≤ r M(T) / (k + 1)`.
 
+Compactly supported positive-degree currents of degree at least the ambient dimension are
+recovered by coning their boundary. Consequently the boundary determines such a current, its
+support lies in the convex hull of the boundary support, and cones on closed positive-degree
+currents one degree lower are independent of the vertex.
+
 ## References
 
 * H. Federer, *Geometric Measure Theory*, §4.1.11 (the cone over a current, its boundary and its
@@ -122,11 +128,6 @@ private theorem fderiv_coneMap_apply (p x : E) (t : ℝ) (v : E) (s : ℝ) :
     fderiv ℝ (coneMap p) (x, t) (v, s) = t • v + s • (x - p) := by
   simp [(hasFDerivAt_coneMap p x t).fderiv]
 
-private theorem fderiv_coneMap_comp_inl (p x : E) (t : ℝ) :
-    (fderiv ℝ (coneMap p) (x, t)).comp (.inl ℝ E ℝ) = t • ContinuousLinearMap.id ℝ E := by
-  ext v
-  simp [fderiv_coneMap_apply]
-
 /-- The integrand of the cone operator. -/
 private theorem curryLeft_pullback_coneMap_apply (ω : 𝓓(Ω, E [⋀^Fin (k + 1)]→L[ℝ] F)) (x : E)
     (t : ℝ) :
@@ -136,7 +137,7 @@ private theorem curryLeft_pullback_coneMap_apply (ω : 𝓓(Ω, E [⋀^Fin (k + 
   ext v
   have h := (ω (p + t • (x - p))).curryLeft (x - p) |>.map_smul_univ (fun _ ↦ t) v
   simp only [Finset.prod_const, Finset.card_univ, Fintype.card_fin] at h
-  simp only [ContinuousAlternatingMap.smul_apply, curryLeft_apply_apply,
+  simp only [smul_apply, curryLeft_apply_apply,
     compContinuousLinearMap_apply]
   rw [← curryLeft_apply_apply, ← h, curryLeft_apply_apply]
   congr 1
@@ -145,7 +146,6 @@ private theorem curryLeft_pullback_coneMap_apply (ω : 𝓓(Ω, E [⋀^Fin (k + 
 
 end Construction
 
-variable [CompleteSpace F]
 
 /-- The **cone operator** with vertex `p` and cutoff `χ`: the continuous linear map sending a test
 `(k + 1)`-form `ω` on `Ω` to the test `k`-form
@@ -194,7 +194,7 @@ theorem norm_coneCLM_apply_le (ω : 𝓓(Ω, E [⋀^Fin (k + 1)]→L[ℝ] F)) (x
 
 /-- **The homotopy formula of the cone operator**: `K d ω + d K ω = ω` on test `(k + 1)`-forms, at
 every point near which the cutoff `χ` is one. -/
-theorem coneCLM_extDerivCLM_add_extDerivCLM_coneCLM_apply
+theorem coneCLM_extDerivCLM_add_extDerivCLM_coneCLM_apply [CompleteSpace F]
     (ω : 𝓓(Ω, E [⋀^Fin (k + 1)]→L[ℝ] F)) {x : E} (hx : ∀ᶠ y in 𝓝 x, χ y = 1) :
     coneCLM p χ (extDerivCLM ω) x + extDerivCLM (coneCLM p χ ω) x = ω x := by
   have hK : (coneCLM p χ ω : E → E [⋀^Fin k]→L[ℝ] F) =ᶠ[𝓝 x] poincareHomotopy p ω :=
@@ -207,8 +207,8 @@ theorem coneCLM_extDerivCLM_add_extDerivCLM_coneCLM_apply
 
 /-- **The homotopy formula of the cone operator on functions**: `K d ω = ω - ω p` for a test
 `0`-form `ω`, at every point near which the cutoff `χ` is one. -/
-theorem coneCLM_extDerivCLM_apply_finZero (ω : 𝓓(Ω, E [⋀^Fin 0]→L[ℝ] F)) {x : E}
-    (hx : ∀ᶠ y in 𝓝 x, χ y = 1) :
+theorem coneCLM_extDerivCLM_apply_finZero [CompleteSpace F] (ω : 𝓓(Ω, E [⋀^Fin 0]→L[ℝ] F))
+    {x : E} (hx : ∀ᶠ y in 𝓝 x, χ y = 1) :
     coneCLM p χ (extDerivCLM ω) x = ω x - ω p := by
   rw [coneCLM, cutoffHomotopyPullbackCLM_extDerivCLM_apply_finZero ω hx,
     cutoffPullbackCLM_apply, cutoffPullbackCLM_apply, hx.self_of_nhds, one_smul, one_smul]
@@ -261,7 +261,7 @@ namespace ContinuousLinearMap
 open TestFunction
 
 variable {E F G : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-  [NormedAddCommGroup F] [NormedSpace ℝ F] [CompleteSpace F]
+  [NormedAddCommGroup F] [NormedSpace ℝ F]
   [AddCommGroup G] [Module ℝ G] [TopologicalSpace G]
   {Ω : Opens E} {k : ℕ} {p : E} {χ χ₁ χ₂ : 𝓓(Ω, ℝ)}
 
@@ -276,7 +276,7 @@ theorem comp_coneCLM_congr (T : 𝓓(Ω, E [⋀^Fin k]→L[ℝ] F) →L[ℝ] G)
 /-- **The cone formula**: if `χ` is equal to one near the support of a current `T` on test
 `(k + 1)`-forms, then `∂ (T ∘ coneCLM p χ) = T - (∂ T) ∘ coneCLM p χ`, where `∂ T = T ∘ d`. The
 support of `∂ T` lies in that of `T`, so the last term is the cone over `∂ T`. -/
-theorem comp_coneCLM_comp_extDerivCLM [IsTopologicalAddGroup G]
+theorem comp_coneCLM_comp_extDerivCLM [CompleteSpace F] [IsTopologicalAddGroup G]
     (T : 𝓓(Ω, E [⋀^Fin (k + 1)]→L[ℝ] F) →L[ℝ] G)
     (hχ : ∀ᶠ x in 𝓝ˢ (dsupport T), χ x = 1) :
     (T ∘L coneCLM p χ) ∘L (extDerivCLM : 𝓓(Ω, E [⋀^Fin (k + 1)]→L[ℝ] F) →L[ℝ] _) =
@@ -290,7 +290,7 @@ theorem comp_coneCLM_comp_extDerivCLM [IsTopologicalAddGroup G]
 
 /-- **The cone formula in degree zero**: if `χ` is equal to one near the support of a current `T`
 on test `0`-forms, then `∂ (T ∘ coneCLM p χ) = T - aug(T) δ_p`, where `aug` is the augmentation. -/
-theorem comp_coneCLM_extDerivCLM_finZero (T : 𝓓(Ω, E [⋀^Fin 0]→L[ℝ] F) →L[ℝ] G)
+theorem comp_coneCLM_extDerivCLM_finZero [CompleteSpace F] (T : 𝓓(Ω, E [⋀^Fin 0]→L[ℝ] F) →L[ℝ] G)
     (hχ : ∀ᶠ x in 𝓝ˢ (dsupport T), χ x = 1) (ω : 𝓓(Ω, E [⋀^Fin 0]→L[ℝ] F)) :
     T (coneCLM p χ (extDerivCLM ω)) = T ω - augmentation T (ω p) := by
   rw [augmentation_eq T hχ, ← map_sub]
@@ -305,7 +305,7 @@ namespace Distribution
 open TestFunction TauCeti
 
 variable {E F G : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-  [NormedAddCommGroup F] [NormedSpace ℝ F] [CompleteSpace F]
+  [NormedAddCommGroup F] [NormedSpace ℝ F]
   [AddCommGroup G] [Module ℝ G] [TopologicalSpace G]
   {Ω : Opens E} {k : ℕ} {p : E} {χ : 𝓓(Ω, ℝ)}
 
@@ -478,7 +478,8 @@ theorem cone_sub [IsTopologicalAddGroup G] (T S : 𝓓(Ω, E [⋀^Fin k]→L[ℝ
 /-- **The cone formula**: `∂ (δ_p × T) = T - δ_p × ∂ T` for a current `T` on test
 `(k + 1)`-forms whose support is a compact subset of `Ω`, where `∂ T = T ∘ d`. In particular the
 cone over a cycle fills it. -/
-theorem cone_comp_extDerivCLM [IsTopologicalAddGroup G] (T : 𝓓(Ω, E [⋀^Fin (k + 1)]→L[ℝ] F) →L[ℝ] G)
+theorem cone_comp_extDerivCLM [CompleteSpace F] [IsTopologicalAddGroup G]
+    (T : 𝓓(Ω, E [⋀^Fin (k + 1)]→L[ℝ] F) →L[ℝ] G)
     (hT : IsCompact (dsupport T)) (hTΩ : dsupport T ⊆ Ω) :
     cone p T ∘L extDerivCLM = T - cone p (T ∘L extDerivCLM) := by
   by_cases hE : FiniteDimensional ℝ E
@@ -492,7 +493,7 @@ theorem cone_comp_extDerivCLM [IsTopologicalAddGroup G] (T : 𝓓(Ω, E [⋀^Fin
 
 /-- Additive form of the cone formula: `∂ (δ_p × T) + δ_p × ∂ T = T` for a `(k + 1)`-current `T`
 whose support is a compact subset of `Ω`. -/
-theorem cone_comp_extDerivCLM_add_cone_comp_extDerivCLM [IsTopologicalAddGroup G]
+theorem cone_comp_extDerivCLM_add_cone_comp_extDerivCLM [CompleteSpace F] [IsTopologicalAddGroup G]
     (T : 𝓓(Ω, E [⋀^Fin (k + 1)]→L[ℝ] F) →L[ℝ] G)
     (hT : IsCompact (dsupport T)) (hTΩ : dsupport T ⊆ Ω) :
     cone p T ∘L extDerivCLM + cone p (T ∘L extDerivCLM) = T := by
@@ -500,8 +501,8 @@ theorem cone_comp_extDerivCLM_add_cone_comp_extDerivCLM [IsTopologicalAddGroup G
 
 /-- **Cycle filling in positive degree**: if `T` is a closed `(k + 1)`-current (`∂ T = 0`) whose
 support is a compact subset of `Ω`, then `∂ (δ_p × T) = T`. -/
-theorem cone_comp_extDerivCLM_of_comp_extDerivCLM_eq_zero [IsTopologicalAddGroup G]
-    (T : 𝓓(Ω, E [⋀^Fin (k + 1)]→L[ℝ] F) →L[ℝ] G)
+theorem cone_comp_extDerivCLM_of_comp_extDerivCLM_eq_zero [CompleteSpace F]
+    [IsTopologicalAddGroup G] (T : 𝓓(Ω, E [⋀^Fin (k + 1)]→L[ℝ] F) →L[ℝ] G)
     (hT : IsCompact (dsupport T)) (hTΩ : dsupport T ⊆ Ω) (hcycle : T ∘L extDerivCLM = 0) :
     cone p T ∘L extDerivCLM = T := by
   rw [cone_comp_extDerivCLM T hT hTΩ, hcycle, cone_zero, sub_zero]
@@ -509,7 +510,7 @@ theorem cone_comp_extDerivCLM_of_comp_extDerivCLM_eq_zero [IsTopologicalAddGroup
 /-- **The cone formula in degree zero**: `∂ (δ_p × T) = T - aug(T) δ_p` for a current `T` on test
 `0`-forms whose support is a compact subset of `Ω`, where `aug` is the augmentation. In particular
 the cone over a `0`-current of augmentation zero fills it. -/
-theorem cone_extDerivCLM_finZero (T : 𝓓(Ω, E [⋀^Fin 0]→L[ℝ] F) →L[ℝ] G)
+theorem cone_extDerivCLM_finZero [CompleteSpace F] (T : 𝓓(Ω, E [⋀^Fin 0]→L[ℝ] F) →L[ℝ] G)
     (hT : IsCompact (dsupport T)) (hTΩ : dsupport T ⊆ Ω) (ω : 𝓓(Ω, E [⋀^Fin 0]→L[ℝ] F)) :
     cone p T (extDerivCLM ω) = T ω - augmentation T (ω p) := by
   by_cases hE : FiniteDimensional ℝ E
@@ -534,7 +535,7 @@ theorem cone_extDerivCLM_finZero_real (T : 𝓓(Ω, E [⋀^Fin 0]→L[ℝ] ℝ) 
 
 /-- If a `0`-current `T` whose support is a compact subset of `Ω` has augmentation zero at every
 constant `0`-form, then `cone p T` fills `T`: `∂ (δ_p × T) = T`. -/
-theorem cone_comp_extDerivCLM_finZero_of_augmentation_eq_zero
+theorem cone_comp_extDerivCLM_finZero_of_augmentation_eq_zero [CompleteSpace F]
     (T : 𝓓(Ω, E [⋀^Fin 0]→L[ℝ] F) →L[ℝ] G)
     (hT : IsCompact (dsupport T)) (hTΩ : dsupport T ⊆ Ω) (haug : ∀ c, augmentation T c = 0) :
     cone p T ∘L extDerivCLM = T := by
@@ -544,7 +545,7 @@ theorem cone_comp_extDerivCLM_finZero_of_augmentation_eq_zero
 /-- **Characterization of degree-zero cone filling**: when `p ∈ Ω` and `T` is a `0`-current whose
 support is a compact subset of `Ω`, `∂ (δ_p × T) = T` if and only if `T` has augmentation zero at
 every constant `0`-form. -/
-theorem cone_comp_extDerivCLM_finZero_eq_iff (hp : p ∈ Ω)
+theorem cone_comp_extDerivCLM_finZero_eq_iff [CompleteSpace F] (hp : p ∈ Ω)
     (T : 𝓓(Ω, E [⋀^Fin 0]→L[ℝ] F) →L[ℝ] G)
     (hT : IsCompact (dsupport T)) (hTΩ : dsupport T ⊆ Ω) :
     cone p T ∘L extDerivCLM = T ↔ ∀ c, augmentation T c = 0 := by
@@ -623,6 +624,69 @@ theorem dsupport_cone_subset_ball {r : ℝ} {T : 𝓓(Ω, E [⋀^Fin k]→L[ℝ]
     (convex_ball p r).segment_subset
       (Metric.mem_ball_self (Metric.pos_of_mem_ball (hT hx))) (hT hx)
 
+/-- Coning the boundary recovers a compactly supported positive-degree current whose degree is
+at least the ambient dimension, in any open set. The vertex can be chosen arbitrarily. -/
+theorem cone_comp_extDerivCLM_eq_self_of_isCompact_dsupport
+    [FiniteDimensional ℝ E] [CompleteSpace F] [IsTopologicalAddGroup G]
+    (hdim : Module.finrank ℝ E ≤ k + 1) (p : E)
+    {Q : 𝓓(Ω, E [⋀^Fin (k + 1)]→L[ℝ] F) →L[ℝ] G} (hQ : IsCompact (dsupport Q))
+    (hQΩ : dsupport Q ⊆ Ω) : cone p (Q ∘L extDerivCLM) = Q := by
+  have hc : cone p Q = 0 := by
+    ext ω : 1
+    have hω := ω.eq_zero_of_finrank_lt (by simpa using Nat.lt_succ_of_le hdim)
+    simp [hω]
+  simpa [hc] using cone_comp_extDerivCLM_add_cone_comp_extDerivCLM (p := p) Q hQ hQΩ
+
+/-- On any open set, the boundary determines a compactly supported positive-degree current
+whose degree is at least the ambient dimension. -/
+theorem eq_of_comp_extDerivCLM_eq_of_isCompact_dsupport
+    [FiniteDimensional ℝ E] [CompleteSpace F] [IsTopologicalAddGroup G]
+    (hdim : Module.finrank ℝ E ≤ k + 1)
+    {Q S : 𝓓(Ω, E [⋀^Fin (k + 1)]→L[ℝ] F) →L[ℝ] G} (hQ : IsCompact (dsupport Q))
+    (hQΩ : dsupport Q ⊆ Ω) (hS : IsCompact (dsupport S)) (hSΩ : dsupport S ⊆ Ω)
+    (h : Q ∘L extDerivCLM = S ∘L extDerivCLM) : Q = S := by
+  rw [← cone_comp_extDerivCLM_eq_self_of_isCompact_dsupport hdim (0 : E) hQ hQΩ, h,
+    cone_comp_extDerivCLM_eq_self_of_isCompact_dsupport hdim 0 hS hSΩ]
+
+/-- Every vertex gives the same cone on a closed positive-degree current whose cone degree
+is at least the dimension of the ambient space, on any open set. -/
+theorem cone_eq_cone_of_comp_extDerivCLM_eq_zero
+    [FiniteDimensional ℝ E] [CompleteSpace F] [IsTopologicalAddGroup G]
+    (hdim : Module.finrank ℝ E ≤ k + 2) (p q : E)
+    {T : 𝓓(Ω, E [⋀^Fin (k + 1)]→L[ℝ] F) →L[ℝ] G}
+    (hd : T ∘L extDerivCLM = 0) : cone p T = cone q T := by
+  by_cases hc : IsCompact (dsupport T) ∧ dsupport T ⊆ Ω
+  · obtain ⟨S, hsub, hres, hclosed⟩ :=
+      exists_comp_monoCLM_eq_of_isCompact_dsupport T hc.1 hc.2
+    have hS : IsCompact (dsupport S) := hc.1.of_isClosed_subset isClosed_dsupport hsub
+    have hdS := hclosed hd
+    have heq : cone p S = cone q S :=
+      eq_of_comp_extDerivCLM_eq_of_isCompact_dsupport hdim
+        (isCompact_dsupport_cone p S) (subset_univ _) (isCompact_dsupport_cone q S) (subset_univ _)
+        (by rw [cone_comp_extDerivCLM_of_comp_extDerivCLM_eq_zero S hS (subset_univ _) hdS,
+          cone_comp_extDerivCLM_of_comp_extDerivCLM_eq_zero S hS (subset_univ _) hdS])
+    have := congrArg (fun Q ↦ Q ∘L (monoCLM ℝ : 𝓓(Ω, _) →L[ℝ] _)) heq
+    simpa only [cone_comp_monoCLM (hsub.trans hc.2), hres] using this
+  · simp [cone_of_not_isCompact_and_subset hc]
+
+/-- The support of a compactly supported positive-degree current whose degree is at least the
+ambient dimension lies in the convex hull of its boundary support. -/
+theorem dsupport_subset_convexHull_dsupport_comp_extDerivCLM
+    [FiniteDimensional ℝ E] [CompleteSpace F] [IsTopologicalAddGroup G]
+    (hdim : Module.finrank ℝ E ≤ k + 1)
+    {Q : 𝓓(Ω, E [⋀^Fin (k + 1)]→L[ℝ] F) →L[ℝ] G} (hQ : IsCompact (dsupport Q))
+    (hQΩ : dsupport Q ⊆ Ω) :
+    dsupport Q ⊆ convexHull ℝ (dsupport (Q ∘L extDerivCLM)) := by
+  rcases (dsupport (Q ∘L extDerivCLM)).eq_empty_or_nonempty with h | ⟨p, hp⟩
+  · have hd := eq_zero_of_dsupport_subset_empty h.le
+    have hzero := (cone_comp_extDerivCLM_eq_self_of_isCompact_dsupport hdim (0 : E) hQ hQΩ).symm
+    rw [hd, cone_zero] at hzero
+    simp [hzero]
+  · have hs : dsupport (cone p (Q ∘L extDerivCLM)) ⊆ convexHull ℝ (dsupport (Q ∘L extDerivCLM)) :=
+      dsupport_cone_subset_of_segment_subset fun _ hx ↦
+        (convex_convexHull ℝ _).segment_subset (subset_convexHull ℝ _ hp) (subset_convexHull ℝ _ hx)
+    rwa [cone_comp_extDerivCLM_eq_self_of_isCompact_dsupport hdim p hQ hQΩ] at hs
+
 /-- Evaluating `cone p` on a point current `ω ↦ ℓ (ω x)` (`x ∈ Ω`) gives the radial integral
 `ℓ (poincareHomotopy p ω x)` along `[p, x]`. -/
 theorem cone_comp_evalCLM_apply (p : E) {x : E} (hx : x ∈ Ω)
@@ -641,7 +705,7 @@ theorem cone_comp_evalCLM_apply (p : E) {x : E} (hx : x ∈ Ω)
     (singleton_subset_iff.2 hx)
   have hχx : χ x = 1 := hχ.self_of_nhdsSet x rfl
   rw [cone_apply (hχ.filter_mono (nhdsSet_mono hsub)) ω]
-  simp [δx, hχx]
+  simp [δx, hχx, TestFunction.coe_toBoundedContinuousFunction]
 
 /-- The cone with vertex `p ∈ Ω` over a point current at `p` itself vanishes. -/
 theorem cone_comp_evalCLM_self (hp : p ∈ Ω) (ℓ : (E [⋀^Fin k]→L[ℝ] F) →L[ℝ] G) :
@@ -653,8 +717,8 @@ theorem cone_comp_evalCLM_self (hp : p ∈ Ω) (ℓ : (E [⋀^Fin k]→L[ℝ] F)
 
 /-- **Boundary of the cone over a degree-zero point current**: for `x ∈ Ω`, the cone with vertex
 `p` over the point `0`-current `δ_x : ω ↦ ℓ (ω x)` has boundary `δ_x - δ_p`. -/
-theorem cone_comp_evalCLM_finZero_comp_extDerivCLM [IsTopologicalAddGroup G] (p : E) {x : E}
-    (hx : x ∈ Ω) (ℓ : (E [⋀^Fin 0]→L[ℝ] F) →L[ℝ] G) :
+theorem cone_comp_evalCLM_finZero_comp_extDerivCLM [CompleteSpace F] [IsTopologicalAddGroup G]
+    (p : E) {x : E} (hx : x ∈ Ω) (ℓ : (E [⋀^Fin 0]→L[ℝ] F) →L[ℝ] G) :
     cone p (ℓ ∘L BoundedContinuousFunction.evalCLM ℝ x ∘L
         (toBoundedContinuousFunctionCLM ℝ : 𝓓(Ω, E [⋀^Fin 0]→L[ℝ] F) →L[ℝ] _)) ∘L
       extDerivCLM =
@@ -663,7 +727,7 @@ theorem cone_comp_evalCLM_finZero_comp_extDerivCLM [IsTopologicalAddGroup G] (p 
   by_cases hE : FiniteDimensional ℝ E
   swap
   · ext ω
-    simp [eq_zero_of_not_finiteDimensional ω hE]
+    simp [eq_zero_of_not_finiteDimensional ω hE, TestFunction.coe_toBoundedContinuousFunction]
   set δx := ℓ ∘L BoundedContinuousFunction.evalCLM ℝ x ∘L
     (toBoundedContinuousFunctionCLM ℝ : 𝓓(Ω, E [⋀^Fin 0]→L[ℝ] F) →L[ℝ] _)
   have hsub : dsupport δx ⊆ {x} :=
@@ -674,12 +738,13 @@ theorem cone_comp_evalCLM_finZero_comp_extDerivCLM [IsTopologicalAddGroup G] (p 
   ext ω
   rw [ContinuousLinearMap.comp_apply, cone_extDerivCLM_finZero δx hc hΩ ω,
     augmentation_comp_evalCLM_comp_toBoundedContinuousFunctionCLM hx ℓ (ω p)]
-  simp [δx]
+  simp [δx, TestFunction.coe_toBoundedContinuousFunction]
 
 /-- **Cone filling of an augmented-zero two-point difference**: for `x, y ∈ Ω` and any continuous
 linear map `ℓ` on `0`-forms, `∂ (δ_p × (δ_y - δ_x)) = δ_y - δ_x`. -/
-theorem cone_sub_comp_evalCLM_finZero_comp_extDerivCLM [IsTopologicalAddGroup G] (p : E) {x y : E}
-    (hx : x ∈ Ω) (hy : y ∈ Ω) (ℓ : (E [⋀^Fin 0]→L[ℝ] F) →L[ℝ] G) :
+theorem cone_sub_comp_evalCLM_finZero_comp_extDerivCLM [CompleteSpace F]
+    [IsTopologicalAddGroup G] (p : E) {x y : E} (hx : x ∈ Ω) (hy : y ∈ Ω)
+    (ℓ : (E [⋀^Fin 0]→L[ℝ] F) →L[ℝ] G) :
     cone p
         ((ℓ ∘L BoundedContinuousFunction.evalCLM ℝ y ∘L
             (toBoundedContinuousFunctionCLM ℝ : 𝓓(Ω, E [⋀^Fin 0]→L[ℝ] F) →L[ℝ] _)) -
@@ -775,7 +840,7 @@ open Distribution TestFunction
 /-- If `s` is star-convex with respect to `p` and contains `dsupport T`, then `cone p T` is
 supported inside `s`. -/
 theorem dsupport_cone_subset_of_subset {E F G : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-    [NormedAddCommGroup F] [NormedSpace ℝ F] [CompleteSpace F]
+    [NormedAddCommGroup F] [NormedSpace ℝ F]
     [AddCommGroup G] [Module ℝ G] [TopologicalSpace G] {Ω : Opens E} {k : ℕ} {p : E}
     {s : Set E} (hs : StarConvex ℝ p s) {T : 𝓓(Ω, E [⋀^Fin k]→L[ℝ] F) →L[ℝ] G}
     (hTs : dsupport T ⊆ s) : dsupport (cone p T) ⊆ s :=
@@ -784,7 +849,7 @@ theorem dsupport_cone_subset_of_subset {E F G : Type*} [NormedAddCommGroup E] [N
 /-- If the open set `Ω` is star-convex with respect to `p`, then `cone p T` is supported inside
 `Ω` for every current `T` on `Ω`. -/
 theorem dsupport_cone_subset {E F G : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-    [NormedAddCommGroup F] [NormedSpace ℝ F] [CompleteSpace F]
+    [NormedAddCommGroup F] [NormedSpace ℝ F]
     [AddCommGroup G] [Module ℝ G] [TopologicalSpace G] {Ω : Opens E} {k : ℕ} {p : E}
     (hΩ : StarConvex ℝ p (Ω : Set E)) (T : 𝓓(Ω, E [⋀^Fin k]→L[ℝ] F) →L[ℝ] G) :
     dsupport (cone p T) ⊆ Ω := by

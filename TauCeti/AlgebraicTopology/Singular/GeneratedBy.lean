@@ -61,14 +61,14 @@ theorem bijective_toSSet_map_generatedByCounit_app (X : TopCat.{u}) (n : Simplex
   · intro σ τ h
     apply (toSSetObjEquiv _ n).injective
     simpa only [toSSetObjEquiv_toSSet_map_app, ConcreteCategory.hom_ofHom,
-      ContinuousMap.toGeneratedBy_equiv_comp] using
+      ContinuousMap.toGeneratedBy_counit_comp] using
       congrArg (fun ρ ↦ (toSSetObjEquiv X n ρ).toGeneratedBy G) h
   · intro σ
     refine ⟨(toSSetObjEquiv _ n).symm ((toSSetObjEquiv X n σ).toGeneratedBy G), ?_⟩
     apply (toSSetObjEquiv X n).injective
     simp only [toSSetObjEquiv_toSSet_map_app, ConcreteCategory.hom_ofHom,
       Equiv.apply_symm_apply,
-      ContinuousMap.equiv_comp_toGeneratedBy]
+      ContinuousMap.counit_comp_toGeneratedBy]
 
 variable [∀ n : ℕ, IsGeneratedBy G (StdSimplex ℝ (Fin (n + 1)))]
 
@@ -147,7 +147,7 @@ theorem toSSetObjEquiv_toSSetGeneratedByIso_inv_app_app (X : TopCat.{u}) (n : Si
   have hf : (WithGeneratedByTopology.counit G X).comp f = toSSetObjEquiv X n σ := by
     rw [← GeneratedByTopCat.adjCounit_app_hom]
     exact adjCounit_comp_toSSetObjEquiv_toSSetGeneratedByIso_inv_app_app G X n σ
-  exact (ContinuousMap.toGeneratedBy_equiv_comp f).symm.trans
+  exact (ContinuousMap.toGeneratedBy_counit_comp f).symm.trans
     (congrArg (fun τ : C(StdSimplex ℝ (Fin (n.unop.len + 1)), X) ↦ τ.toGeneratedBy G) hf)
 
 /-- After applying the counit, the inverse comparison evaluates to the original simplex. -/

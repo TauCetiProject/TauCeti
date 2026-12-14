@@ -153,11 +153,11 @@ theorem exists_homeomorph_comp_eq_iff_range_eq
   refine ⟨fun ⟨h, hh₀, hhc⟩ => le_antisymm ?_ ?_, fun hrange =>
     IsCoveringMap.exists_homeomorph_comp_eq_of_range_eq hp hq hpe hqf hrange⟩
   · exact (IsCoveringMap.exists_continuousMap_comp_eq_iff_range_le hq hp.continuous hpe hqf).mp
-      ⟨(h : C(E, F)), hh₀, hhc⟩
+      ⟨h.toContinuousMap, hh₀, hhc⟩
   · refine (IsCoveringMap.exists_continuousMap_comp_eq_iff_range_le hp hq.continuous hqf hpe).mp
-      ⟨(h.symm : C(F, E)), h.symm_apply_eq.mpr hh₀.symm, ?_⟩
+      ⟨h.symm.toContinuousMap, h.symm_apply_eq.mpr hh₀.symm, ?_⟩
     funext f
-    simpa only [Function.comp_apply, ContinuousMap.coe_ofClass, Homeomorph.apply_symm_apply]
+    simpa only [Function.comp_apply, Homeomorph.coe_toContinuousMap, Homeomorph.apply_symm_apply]
       using (congrFun hhc (h.symm f)).symm
 
 /-- The homeomorphism over `X` between two pointed covers recovering the same subgroup of
@@ -203,7 +203,7 @@ theorem comp_totalSpaceHomeomorphOfRangeEq_apply (e : E) :
 in `F`. -/
 theorem eq_totalSpaceHomeomorphOfRangeEq {g : C(E, F)} (hg₀ : g e₀ = f₀)
     (hgc : q ∘ g = p) :
-    g = (IsCoveringMap.totalSpaceHomeomorphOfRangeEq hp hq hpe hqf hrange : C(E, F)) := by
+    g = (IsCoveringMap.totalSpaceHomeomorphOfRangeEq hp hq hpe hqf hrange).toContinuousMap := by
   obtain ⟨g₁, -, huniq⟩ := IsCoveringMap.existsUnique_continuousMap_comp_eq_of_range_le
     hq hp.continuous hpe hqf hrange.le
   refine (huniq g ⟨hg₀, hgc⟩).trans (huniq _ ⟨?_, ?_⟩).symm

@@ -12,7 +12,7 @@ public import TauCeti.Geometry.Manifold.Riemannian.Immersion.MeanCurvature
 /-!
 # Theorema Egregium for hypersurfaces
 
-Let `f : M → N` be a map of Riemannian manifolds which is smooth and preserves inner products on
+Let `f : M → N` be a map of Riemannian manifolds which is `C³` and preserves inner products on
 an open set `U ∋ x`, with second fundamental form `B` at `x`
 (`TauCeti.immersionSecondFundamentalFormAt`), for the Levi-Civita connections of `M` and `N`.
 Suppose that `f` has codimension one at `x`: the normal space `(range df_x)^⊥` is a line, spanned by
@@ -72,7 +72,7 @@ variable
   {cov : CovariantDerivative J F (fun y : N ↦ TangentSpace J y)}
   [CovariantDerivative.ContMDiffCovariantDerivative cov ∞] {f : M → N} {U : Set M} {x : M}
 
-/-- **The Gauss equation for hypersurfaces.** Let `f : M → N` be a map which is smooth and whose
+/-- **The Gauss equation for hypersurfaces.** Let `f : M → N` be a map which is `C³` and whose
 differential preserves inner products on an open set `U ∋ x`, `∇^M` the Levi-Civita connection of
 `M` and `∇^N` a smooth metric-compatible torsion-free connection on `N`. If the normal space of `f`
 at `x` is a line spanned by the unit vector `ν`, then the sectional curvature of `M` on `u, v` is
@@ -82,7 +82,7 @@ theorem sectionalCurvature_eq_sectionalCurvature_add_shapeOperator
     [IsContMDiffRiemannianBundle J 2 F (fun y : N ↦ TangentSpace J y)]
     (h : covM.IsLeviCivitaConnection)
     (hcov : CovariantDerivative.IsMetricCompatible (I := J) (V := fun y : N ↦ TangentSpace J y) cov)
-    (ht : cov.IsTorsionFree) (hU : IsOpen U) (hxU : x ∈ U) (hf : ContMDiffOn I J ∞ f U)
+    (ht : cov.IsTorsionFree) (hU : IsOpen U) (hxU : x ∈ U) (hf : ContMDiffOn I J 3 f U)
     (hg : ∀ y ∈ U, ∀ v w : TangentSpace I y,
       inner ℝ v w = inner ℝ (mfderiv I J f y v) (mfderiv I J f y w))
     (hline : finrank ℝ (orthogonalNormalSpace I J f x) = 1) {ν : TangentSpace J (f x)}
@@ -99,7 +99,7 @@ theorem sectionalCurvature_eq_sectionalCurvature_add_shapeOperator
     Real.norm_eq_abs, mul_pow, sq_abs]
   ring
 
-/-- **Theorema Egregium.** Let `f : M → N` be a map from a surface, `dim M = 2`, which is smooth and
+/-- **Theorema Egregium.** Let `f : M → N` be a map from a surface, `dim M = 2`, which is `C³` and
 whose differential preserves inner products on an open set `U ∋ x`, `∇^M` the Levi-Civita
 connection of `M` and `∇^N` a smooth metric-compatible torsion-free connection on `N`. If the normal
 space of `f` at `x` is a line spanned by the unit vector `ν`, then for linearly independent
@@ -110,7 +110,7 @@ theorem sectionalCurvature_eq_sectionalCurvature_add_det
     [IsContMDiffRiemannianBundle J 2 F (fun y : N ↦ TangentSpace J y)]
     (h : covM.IsLeviCivitaConnection)
     (hcov : CovariantDerivative.IsMetricCompatible (I := J) (V := fun y : N ↦ TangentSpace J y) cov)
-    (ht : cov.IsTorsionFree) (hU : IsOpen U) (hxU : x ∈ U) (hf : ContMDiffOn I J ∞ f U)
+    (ht : cov.IsTorsionFree) (hU : IsOpen U) (hxU : x ∈ U) (hf : ContMDiffOn I J 3 f U)
     (hg : ∀ y ∈ U, ∀ v w : TangentSpace I y,
       inner ℝ v w = inner ℝ (mfderiv I J f y v) (mfderiv I J f y w))
     (hE : finrank ℝ E = 2) (hline : finrank ℝ (orthogonalNormalSpace I J f x) = 1)

@@ -227,7 +227,7 @@ def trivialLieAlgebraCochainComplexIso :
       TauCeti.LieModule.Cohomology.cochainComplex_d_succ]
     refine ModuleCat.hom_ext <| LinearMap.ext fun φ ↦ ?_
     simp only [ModuleCat.hom_comp, LinearMap.comp_apply, ModuleCat.hom_ofHom,
-      LinearEquiv.toModuleIso_hom, LinearEquiv.coe_coe, LinearEquiv.trans_apply,
+      LinearEquiv.toModuleIso_hom, LinearEquiv.coe_toLinearMap, LinearEquiv.trans_apply,
       ULift.moduleEquiv_symm_apply]
     have h := trivialLieAlgebraCochainEquiv_extDeriv I M 𝔤 k
       (((trivialLieAlgebra I M 𝔤).cochainComplexXIso k).hom φ)
@@ -243,7 +243,7 @@ theorem trivialLieAlgebraCochainComplexIso_hom_f_apply (k : ℕ)
   simp only [trivialLieAlgebraCochainComplexIso, HomologicalComplex.Hom.isoOfComponents_hom_f,
     Iso.trans_hom, Iso.symm_hom]
   rw [ModuleCat.comp_apply, ModuleCat.comp_apply, LinearEquiv.toModuleIso_hom,
-    ModuleCat.ofHom_apply, LinearEquiv.coe_coe, LinearEquiv.trans_apply,
+    ModuleCat.ofHom_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.trans_apply,
     ULift.moduleEquiv_symm_apply, uliftCochainComplexXIso_inv_apply]
 
 /-- On degree-`k` components, `(trivialLieAlgebraCochainComplexIso I M 𝔤).inv.f k` inserts

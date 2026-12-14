@@ -172,7 +172,7 @@ lemma π_singularChainFiltrationCokernelIso_hom {a b : ℤ} (hab : X a ⊆ X b) 
       (chainFiltrationIso ((singularChainComplexFunctor A).obj R) X b).hom ≫
         extendMap ((TopPair.ofInclusion hab).singularChainComplexπ R)
           ComplexShape.embeddingDownNat :=
-  (π_chainFiltrationCokernelIso_hom_assoc _ hab _).trans <| (Category.assoc _ _ _).trans <|
+  (π_chainFiltrationCokernelIso_hom_assoc _ hab _).trans <|
     congrArg (_ ≫ ·) (extendMap_π_comp_cokernelSingularChainComplexIso_hom R _)
 
 /-- The quotient `F_b / F_a` of two stages of the filtration of singular chains has vanishing
@@ -210,7 +210,7 @@ private lemma π_cokernelFiltrationFunctorMapIso_hom {a b : ℤ} (f : (a : EInt)
               (hX (WithBotTop.coe_le_coe.mp (leOfHom f)))).singularChainComplexπ R)
               ComplexShape.embeddingDownNat :=
   (π_chainFiltrationCokernelFiltrationFunctorMapIso_hom_assoc _ hX f _).trans <|
-    congrArg (_ ≫ _ ≫ ·) <| (Category.assoc _ _ _).trans <|
+    congrArg (_ ≫ _ ≫ ·) <|
       congrArg (_ ≫ ·) (extendMap_π_comp_cokernelSingularChainComplexIso_hom R _)
 
 /-- **The spectral object of a filtered space.** For an increasing family `X : ℤ → Set Y` of
@@ -284,6 +284,17 @@ lemma filteredSpaceSpectralSequenceFirstPageXIso_congr (pq : ℤ × ℤ) (a b : 
       filteredSpaceSpectralSequenceFirstPageXIso R hX pq a b ha hb m' hm' n hn' := by
   subst hm hm'
   rfl
+
+/-- The inverse identifications of the first page with relative singular homology for two
+presentations of the same indices differ by the transport along the equality of the pairs. -/
+lemma filteredSpaceSpectralSequenceFirstPageXIso_inv_congr (pq : ℤ × ℤ) (a b a' b' : ℤ)
+    (ha : a = pq.2) (hb : b = pq.2 + 1) (ha' : a' = pq.2) (hb' : b' = pq.2 + 1) (m m' : ℤ)
+    (hm : m = pq.1 + pq.2) (hm' : m' = pq.1 + pq.2) (n : ℕ) (hn : m = -n) (hn' : m' = -n) :
+    (filteredSpaceSpectralSequenceFirstPageXIso R hX pq a b ha hb m hm n hn).inv =
+      eqToHom (by subst ha hb ha' hb'; rfl) ≫
+        (filteredSpaceSpectralSequenceFirstPageXIso R hX pq a' b' ha' hb' m' hm' n hn').inv := by
+  subst ha hb ha' hb' hm hm'
+  rw [eqToHom_refl, Category.id_comp]
 
 /-- **The homology of the quotients of the filtration of a space is natural in the stages.** For
 `a ≤ b ≤ c`, the map `H^m(F_c/F_a) ⟶ H^m(F_c/F_b)` induced by the inclusion `F_a ⊆ F_b` is, under
@@ -529,7 +540,7 @@ private def gradedShortComplexHom : gradedShortComplex R hX q ⟶ tripleShortCom
     erw [ofLE_comp_chainFiltrationIso_hom_assoc ((singularChainComplexFunctor A).obj R)
       (hX (by lia : q ≤ q + 1))]
     exact congrArg (_ ≫ ·) ((Category.assoc _ _ _).trans <|
-      (congrArg (_ ≫ ·) (extendMap_π_comp_innerToTotal R hX q)).trans (Category.assoc _ _ _).symm)
+      congrArg (_ ≫ ·) (extendMap_π_comp_innerToTotal R hX q))
   comm₂₃ := by
     unfold gradedShortComplex
     refine (cancel_epi (cokernel.π _)).1 ?_

@@ -60,6 +60,14 @@ instance : Quiver Obj := ⟨Arrow⟩
 /-- Neither object has a generating endomorphism. -/
 instance (a : Obj) : IsEmpty (a ⟶ a) := ⟨fun e ↦ by cases a <;> cases e⟩
 
+/-- A path with the endpoints of a generating arrow starts with that arrow. -/
+theorem Arrow.exists_comp_eq {a b : Obj} (e : Arrow a b) (p : Path a b) :
+    ∃ q : Path b b, (Path.nil.cons e).comp q = p := by
+  have hab : a ≠ b := by cases e <;> decide
+  have hp : p.length ≠ 0 := fun h ↦ hab (p.eq_of_length_zero h)
+  obtain ⟨_, e', q, hpq, _⟩ := p.length_ne_zero_iff_eq_comp.mp hp
+  cases e <;> cases e' <;> exact ⟨q, hpq.symm⟩
+
 /-- Endopaths at `plus`: `n` successive copies of `f,g`. -/
 def plusLoop (n : ℕ) : Path Obj.plus Obj.plus :=
   ((Path.nil.cons Arrow.f).cons Arrow.g).loopPow n
@@ -213,5 +221,12 @@ instance {V : Category.{v} Obj}
     (D : StrictDoubleCategory.{s} Obj (pathCategory Obj inferInstance) V) :
     IsEmpty D.HorizontalRepresentation :=
   D.isEmpty_horizontalRepresentation_of_isEmpty_hom (Path.nil : Path Obj.plus Obj.plus)
+
+/-- No double category with the walking-adjunction horizontal quiver is horizontally
+representable: neither object has a generating endomorphism to represent its empty path. -/
+theorem not_horizontallyRepresentable {V : Category.{v} Obj}
+    (D : StrictDoubleCategory.{s} Obj (pathCategory Obj inferInstance) V) :
+    ¬ D.HorizontallyRepresentable :=
+  D.not_horizontallyRepresentable_of_isEmpty_hom (Path.nil : Path Obj.plus Obj.plus)
 
 end TauCeti.WalkingAdjunctionQuiver

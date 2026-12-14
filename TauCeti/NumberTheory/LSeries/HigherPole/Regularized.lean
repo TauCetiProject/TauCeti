@@ -44,6 +44,8 @@ when `F` is redefined at the pole so that the raw remainder `R` is discontinuous
 
 * `TauCeti.HigherPoleTauberian.regularizedBoundaryL1`: compact `L¹` boundary convergence of `H`
   as `ε → 0⁺` from `PoleBoundary F a k A`.
+* `DifferentiableOn.continuous_regularizedRemainder_of_pos`: continuity of `H` along vertical
+  lines in `Re s > a` when `F` is holomorphic there.
 * `TauCeti.HigherPoleTauberian.regularizedRemainder_congr`: the regularised remainder at `s` with
   `a ≤ s.re` only depends on the values of `F` on `Re s > a`.
 * `TauCeti.HigherPoleTauberian.regularizedRemainder_div_sub_pow_eq_zero`: the regularised
@@ -103,13 +105,14 @@ theorem regularizedRemainder_apply (F : ℂ → ℂ) (a : ℝ) (k : ℕ) (A : �
 
 /-! ### Private analytic and integral helpers -/
 
-/-- On the open right half-plane `Re s > a`, `poleSubtractedRemainder F a k A` is analytic, so its
-derivative is also analytic (hence continuous) there. -/
-private theorem analyticOnNhd_deriv_remainder {F : ℂ → ℂ} {a A : ℝ} {k : ℕ}
-    (h : PoleBoundary F a k A) :
-    AnalyticOnNhd ℂ (deriv (poleSubtractedRemainder F a k A)) {s : ℂ | a < s.re} := by
+/-- The derivative of `poleSubtractedRemainder F a k A` is continuous on the open half-plane
+`Re s > a` if `F` is complex differentiable there. -/
+private theorem continuousOn_deriv_remainder {F : ℂ → ℂ} {a A : ℝ} {k : ℕ}
+    (h : DifferentiableOn ℂ F {s : ℂ | a < s.re}) :
+    ContinuousOn (deriv (poleSubtractedRemainder F a k A)) {s : ℂ | a < s.re} := by
   rw [poleSubtractedRemainder_def]
-  exact (h.sub (poleBoundary_const_div_pow a A k)).interior.deriv
+  have hdiff := h.sub (poleBoundary_const_div_pow a A k).interior.differentiableOn
+  exact ((analyticOnNhd_iff_differentiableOn (isOpen_re_gt a)).mpr hdiff).deriv.continuousOn
 
 /-- Real part of `((a : ℂ) + ε + y * I) + u - (a + y₀ * I)`. -/
 private theorem shift_sub_re (a ε y u y₀ : ℝ) :
@@ -162,14 +165,15 @@ private theorem norm_intervalIntegral_mul_weight_le {f : ℝ → ℂ} {c B : ℝ
     exact norm_mul_pow_div_factorial_le (hf u hu) hB (hc0.trans hu.1.le) hu.2).trans
     (mul_le_of_le_one_right hB (by rw [abs_of_nonneg (by linarith)]; linarith))
 
-/-- For every fixed `ε > 0`, `y ↦ regularizedRemainder F a k A (a + ε + y * I)` is continuous on
-`ℝ`. -/
-private theorem continuous_regularized_of_pos {F : ℂ → ℂ} {a A : ℝ} {k : ℕ}
-    (h : PoleBoundary F a k A) {ε : ℝ} (hε : 0 < ε) :
+/-- If `F` is holomorphic on `Re s > a`, its `regularizedRemainder` is continuous along
+each vertical line strictly to the right of `a`. -/
+theorem _root_.DifferentiableOn.continuous_regularizedRemainder_of_pos
+    {F : ℂ → ℂ} {a : ℝ} (h : DifferentiableOn ℂ F {s : ℂ | a < s.re})
+    {A ε : ℝ} {k : ℕ} (hε : 0 < ε) :
     Continuous fun y : ℝ ↦ regularizedRemainder F a k A ((a : ℂ) + ε + y * I) := by
   -- Clamp `u` to `max u 0` inside a globally continuous integrand that agrees on `[0, 1]`.
   have hR_cont : ContinuousOn (deriv (poleSubtractedRemainder F a k A)) {s : ℂ | a < s.re} :=
-    (analyticOnNhd_deriv_remainder h).continuousOn
+    continuousOn_deriv_remainder h
   let φ : ℝ × ℝ → ℂ := fun p ↦ ((a : ℂ) + ε + p.fst * I) + (max p.snd 0 : ℝ)
   have hφ_cont : Continuous φ := by fun_prop
   have hφ_mem : ∀ p : ℝ × ℝ, φ p ∈ {s : ℂ | a < s.re} := fun p ↦
@@ -230,7 +234,7 @@ private theorem exists_away_local_bound {F : ℂ → ℂ} {a A : ℝ} {k : ℕ}
   obtain ⟨B₁, hB₁⟩ := (isCompact_closedBall z₀ (r / 2)).exists_bound_of_continuousOn
     (hR₀_an.deriv.continuousOn.mono (closedBall_subset_ball (half_lt_self hr)))
   obtain ⟨B₂, -, hB₂⟩ := exists_tail_bound (ε₁ := ρ) (L := |y₀| + ρ)
-    (analyticOnNhd_deriv_remainder h).continuousOn hρ
+    (continuousOn_deriv_remainder (A := A) (k := k) h.interior.differentiableOn) hρ
   let B : ℝ := max (max B₁ 0) B₂
   refine ⟨ρ, hρ, B, le_trans (le_max_right _ _) (le_max_left _ _), fun ε hε y hy u ⟨hu0, hu1⟩ ↦ ?_⟩
   have hy' : |y - y₀| < ρ := by simpa [Real.dist_eq] using mem_ball.mp hy
@@ -255,7 +259,7 @@ private theorem tendsto_regularized_of_ne_zero {F : ℂ → ℂ} {a A : ℝ} {k 
       (𝓝 (regularizedRemainder F a k A ((a : ℂ) + y₀ * I))) := by
   obtain ⟨ρ, hρ, B, hB0, hbound⟩ := exists_away_local_bound h hy₀
   have hR_cont : ContinuousOn (deriv (poleSubtractedRemainder F a k A)) {s : ℂ | a < s.re} :=
-    (analyticOnNhd_deriv_remainder h).continuousOn
+    continuousOn_deriv_remainder h.interior.differentiableOn
   have h_cwa : ContinuousWithinAt
       (fun ε : ℝ ↦ ∫ u : ℝ in (0 : ℝ)..1,
         deriv (poleSubtractedRemainder F a k A) (((a : ℂ) + ε + y₀ * I) + u) *
@@ -277,8 +281,9 @@ private theorem tendsto_regularized_of_ne_zero {F : ℂ → ℂ} {a A : ℝ} {k 
       rw [uIoc_of_le zero_le_one] at hu
       have hmem : (((a : ℂ) + (0 : ℝ) + y₀ * I) + u) ∈ {s : ℂ | a < s.re} := by simp [hu.1]
       have hinner : ContinuousAt (fun ε : ℝ ↦ (((a : ℂ) + ε + y₀ * I) + u)) 0 := by fun_prop
-      exact ((((analyticOnNhd_deriv_remainder h _ hmem).continuousAt).comp_of_eq
-        hinner rfl).mul continuousAt_const).continuousWithinAt
+      have hR := hR_cont.continuousAt
+        ((isOpen_re_gt a).mem_nhds hmem)
+      exact ((hR.comp_of_eq hinner rfl).mul continuousAt_const).continuousWithinAt
   have h_neg : ContinuousWithinAt
       (fun ε : ℝ ↦ regularizedRemainder F a k A ((a : ℂ) + ε + y₀ * I)) (Ici 0) 0 := by
     simp_rw [regularizedRemainder_apply, ← poleSubtractedRemainder_def]
@@ -497,7 +502,7 @@ private theorem exists_near_pole_log_bound {F : ℂ → ℂ} {a A : ℝ} {k : �
   obtain ⟨M_q, hMq⟩ := (isCompact_closedBall (a : ℂ) (r₁ / 2)).exists_bound_of_continuousOn
     (hq_ball.deriv.continuousOn.mono (closedBall_subset_ball (half_lt_self hr₁)))
   have hR_cont : ContinuousOn (deriv (poleSubtractedRemainder F a k A)) {s : ℂ | a < s.re} :=
-    (analyticOnNhd_deriv_remainder h).continuousOn
+    continuousOn_deriv_remainder h.interior.differentiableOn
   obtain ⟨B_tail, hBt0, hBt⟩ := exists_tail_bound (ε₁ := δ) (L := δ) hR_cont hδ
   let C_pole : ℝ := ∑ i : Fin m, ‖c i‖ * ((i.val + 1 : ℕ) : ℝ) * (2 : ℝ) ^ (i.val + 2)
   have hCp0 : 0 ≤ C_pole := Finset.sum_nonneg fun i _ ↦ by positivity
@@ -578,7 +583,8 @@ theorem regularizedBoundaryL1 {F : ℂ → ℂ} {a A : ℝ} {k : ℕ} (h : PoleB
         tendsto_one_div_add_atTop_nhds_zero_nat (.of_forall hseq_pos)
     refine aestronglyMeasurable_of_tendsto_ae atTop
       (f := fun (n : ℕ) (y : ℝ) ↦ regularizedRemainder F a k A ((a : ℂ) + ε_seq n + y * I))
-      (fun n ↦ (continuous_regularized_of_pos h (hseq_pos n)).aestronglyMeasurable)
+      (fun n ↦ (h.interior.differentiableOn.continuous_regularizedRemainder_of_pos
+        (hseq_pos n)).aestronglyMeasurable)
       ?_
     filter_upwards [hae_ne] with y hy using (h_ptwise y hy.2).comp hseq_tend
   have hb_le : ∀ᵐ y ∂volume.restrict (Icc (-L) L), ‖b y‖ ≤ M y := by
@@ -592,7 +598,10 @@ theorem regularizedBoundaryL1 {F : ℂ → ℂ} {a A : ℝ} {k : ℕ} (h : PoleB
       (μ := volume.restrict (Icc (-L) L)) (l := 𝓝[>] (0 : ℝ))
       (f := fun _ ↦ (0 : ℝ)) (fun y ↦ M y + ‖b y‖)
       (by filter_upwards [Ioo_mem_nhdsGT hε₀] with ε hε
-          exact ((continuous_regularized_of_pos h hε.1).aestronglyMeasurable.sub
+          have hcont : Continuous fun y : ℝ ↦
+              regularizedRemainder F a k A ((a : ℂ) + ε + y * I) :=
+            h.interior.differentiableOn.continuous_regularizedRemainder_of_pos hε.1
+          exact (hcont.aestronglyMeasurable.sub
             hb_int.aestronglyMeasurable).norm)
       (by filter_upwards [Ioo_mem_nhdsGT hε₀] with ε hε
           filter_upwards [hae_ne] with y hy

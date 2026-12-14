@@ -200,7 +200,7 @@ noncomputable def dotPairing : (σ →₀ ℤ) →ₗ[ℤ] (σ → ℤ) →ₗ[�
 @[simp]
 theorem dotPairing_apply (m : σ →₀ ℤ) (v : σ → ℤ) :
     dotPairing m v = m.sum fun i c => c * v i := by
-  simp only [dotPairing, LinearMap.flip_apply, LinearEquiv.coe_coe, Finsupp.llift_apply,
+  simp only [dotPairing, LinearMap.flip_apply, LinearEquiv.coe_toLinearMap, Finsupp.llift_apply,
     Finsupp.lift_apply, smul_eq_mul]
 
 /-- **The dot-product pairing computes the character–cocharacter pairing.** For a character

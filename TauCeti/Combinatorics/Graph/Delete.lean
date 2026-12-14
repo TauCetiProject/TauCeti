@@ -37,12 +37,11 @@ namespace Graph
 variable {α β : Type*} {G H : Graph α β}
 
 /-- An induced subgraph is the ambient graph induced on its vertex set. -/
-theorem IsInducedSubgraph.eq_induce_vertexSet {G H : Graph α β} (h : H ≤i G) :
-    H = G.induce V(H) := by
-  refine Graph.ext (by simp only [vertexSet_induce]) fun e x y ↦ ?_
-  rw [induce_isLink]
-  exact ⟨fun hxy ↦ ⟨hxy.mono h.le, hxy.left_mem, hxy.right_mem⟩,
-    fun hxy ↦ h.isLink_of_mem_mem hxy.1 hxy.2.1 hxy.2.2⟩
+theorem IsInducedSubgraph.eq_induce_vertexSet (h : H ≤i G) : H = G.induce V(H) :=
+  Graph.ext (vertexSet_induce ..).symm fun _ _ _ ↦ by
+    rw [induce_isLink]
+    exact ⟨fun hxy ↦ ⟨hxy.mono h.le, hxy.left_mem, hxy.right_mem⟩,
+      fun hxy ↦ h.isLink_of_mem_mem hxy.1 hxy.2.1 hxy.2.2⟩
 
 /-- Deleting more edges gives a smaller graph. -/
 @[gcongr]
@@ -76,14 +75,11 @@ theorem deleteVerts_eq_induce (G : Graph α β) (X : Set α) :
 
 /-- Vertex deletion is monotone in the graph. -/
 @[gcongr]
-theorem deleteVerts_mono_left (h : H ≤ G) (X : Set α) : H.deleteVerts X ≤ G.deleteVerts X := by
-  refine ⟨?_, ?_⟩
-  · intro v hv
-    simp only [vertexSet_deleteVerts, mem_sdiff] at hv ⊢
-    exact ⟨h.vertexSet_mono hv.1, hv.2⟩
-  · intro e x y he
-    simp only [deleteVerts_isLink] at he ⊢
-    exact ⟨h.isLink_mono he.1, he.2.1, he.2.2⟩
+theorem deleteVerts_mono_left (h : H ≤ G) (X : Set α) : H.deleteVerts X ≤ G.deleteVerts X :=
+  ⟨by simpa only [vertexSet_deleteVerts] using sdiff_subset_sdiff_left h.vertexSet_mono,
+    fun _ _ _ he ↦ by
+      rw [deleteVerts_isLink] at he ⊢
+      exact ⟨h.isLink_mono he.1, he.2⟩⟩
 
 /-- Simplifying a multigraph induced on actual vertices gives the simple graph induced on the
 corresponding vertices. The isomorphism retains the underlying ambient vertex. -/

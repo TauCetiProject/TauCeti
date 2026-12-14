@@ -22,9 +22,10 @@ of length `k`.
 Conversely, by the theorem of Gallai, Roy and Vitaver, a graph with an orientation in which every
 directed path without repeated vertices has fewer than `k` arcs is `k`-colourable. This is the
 theorem for quivers, `TauCeti.Quiver.colorable_underlyingGraph_of_forall_length_lt`, applied to
-the oriented quiver, whose underlying graph is the graph itself. So every orientation of a finite
-nonempty graph has a directed path without repeated vertices on at least `χ(G)` vertices, while
-the orientation of a colouring by `χ(G)` colours has none on more.
+the oriented quiver, whose underlying graph is the graph itself. So every orientation of a
+nonempty graph, finite or infinite, that is colourable with finitely many colours has a directed
+path without repeated vertices on at least `χ(G)` vertices, while the orientation of a colouring
+by `χ(G)` colours has none on more.
 
 The orientation of a colouring is the pullback, along `C : G →g ⊤`, of the orientation of the
 complete graph on the colours by their linear order, so its path bounds come from the bounds for
@@ -48,8 +49,9 @@ that orientation.
 * `SimpleGraph.colorable_of_forall_length_lt`: the theorem of Gallai, Roy and Vitaver; a graph
   with an orientation whose directed paths without repeated vertices have fewer than `k` arcs is
   `k`-colourable.
-* `SimpleGraph.exists_path_chromaticNumber_le`: every orientation of a finite nonempty graph has a
-  directed path without repeated vertices on at least `χ(G)` vertices.
+* `SimpleGraph.exists_path_chromaticNumber_le`: every orientation of a nonempty graph that is
+  colourable with finitely many colours has a directed path without repeated vertices on at least
+  `χ(G)` vertices.
 
 ## References
 
@@ -136,13 +138,17 @@ theorem colorable_of_forall_length_lt {k : ℕ} (o : Orientation G)
   (TauCeti.Quiver.colorable_underlyingGraph_of_forall_length_lt h).of_hom
     (OrientedQuiver.underlyingGraphIso G o).toEmbedding.toHom
 
-/-- Every orientation of a finite nonempty graph has a directed path without repeated vertices
-whose number of vertices is at least the chromatic number. -/
-theorem exists_path_chromaticNumber_le [Finite V] [Nonempty V] (o : Orientation G) :
+/-- Every orientation of a nonempty graph that is colourable with finitely many colours has a
+directed path without repeated vertices whose number of vertices is at least the chromatic number.
+No finiteness of `V` is assumed; a finite graph is colourable with finitely many colours by
+`SimpleGraph.colorable_chromaticNumber_of_fintype`. -/
+theorem exists_path_chromaticNumber_le [Nonempty V] {n : ℕ} (hG : G.Colorable n)
+    (o : Orientation G) :
     ∃ (a b : OrientedQuiver G o) (p : Quiver.Path a b), p.vertices.Nodup ∧
       G.chromaticNumber ≤ p.vertices.length := by
   have : Nonempty (OrientedQuiver G o) := (OrientedQuiver.vertexEquiv G o).symm.nonempty
   simpa only [chromaticNumber_congr (OrientedQuiver.underlyingGraphIso G o)] using
     TauCeti.Quiver.exists_path_chromaticNumber_underlyingGraph_le
+      (hG.of_hom (OrientedQuiver.underlyingGraphIso G o).symm.toEmbedding.toHom)
 
 end SimpleGraph

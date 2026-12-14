@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Jet
+import Mathlib.LinearAlgebra.Matrix.SchurComplement
 
 /-!
 # The scalar curvature of a cylinder jet

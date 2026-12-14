@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.ODE.DiracSystem.Scattering.Plancherel
+public import TauCeti.Analysis.ODE.DiracSystem.Scattering.Plancherel.Basic
 public import TauCeti.Analysis.Complex.UpperHalfPlane.Outer.Normalized
 import TauCeti.Analysis.Complex.UpperHalfPlane.Topology
 

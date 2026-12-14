@@ -12,6 +12,7 @@ public import Mathlib.Probability.ProductMeasure
 import TauCeti.Dynamics.SymbolicDynamics.Shift
 import TauCeti.MeasureTheory.Constructions.FullShift.Shift
 import TauCeti.Probability.Ergodic.Bernoulli.TwoSided
+import TauCeti.Probability.ProductMeasure
 
 /-!
 # Block Bernoulli measures on `ℤ → Bool`
@@ -37,8 +38,10 @@ positions `2k`, `2k + 1`. The phase-randomised block measure is `β_s = (β + σ
 * Both `β_s` and `Bern(s)^{⊗ℤ}` have density `s`: the event `{ε x = 1}` has mass `s`
   (`TauCeti.phaseBlockBernoulli_real_apply_eq_true`,
   `MeasureTheory.Measure.infinitePi_bernoulli_real_apply_eq_true`). They are distinct for
-  `0 < s < 1`: the event `{ε 0 = ε 1 = 1}` has mass `s²` under `Bern(s)^{⊗ℤ}` and `(s + s²)/2`
-  under `β_s` (Checks in `TauCeti.Examples.Probability.Ergodic.Bernoulli.Block`).
+  `0 < s < 1` (`TauCeti.phaseBlockBernoulli_ne_infinitePi_bernoulli`): the event
+  `{ε 0 = ε 1 = 1}` has mass `s²` under `Bern(s)^{⊗ℤ}` and `(s + s²)/2` under `β_s`
+  (`TauCeti.infinitePi_bernoulli_real_apply_zero_one`,
+  `TauCeti.phaseBlockBernoulli_real_apply_zero_one`).
 
 So `β_s` and `Bern(s)^{⊗ℤ}` are two distinct ergodic `σ`-invariant measures of the same density `s`.
 
@@ -239,5 +242,74 @@ theorem phaseBlockBernoulli_real_apply_eq_true (x : ℤ) :
   rw [phaseBlockBernoulli_real_apply s (measurableSet_eq_fun (measurable_pi_apply x)
     measurable_const), hσ, blockBernoulli_real_apply_eq_true, blockBernoulli_real_apply_eq_true,
     add_self_div_two]
+
+/-! ### Distinctness -/
+
+private theorem measurableSet_setOf_and (i j : ℤ) :
+    MeasurableSet {ε : ℤ → Bool | ε i = true ∧ ε j = true} :=
+  (measurableSet_eq_fun (measurable_pi_apply i) measurable_const).inter
+    (measurableSet_eq_fun (measurable_pi_apply j) measurable_const)
+
+/-- Under `Bern(s)^{⊗ℤ}`, `{ε 0 = ε 1 = 1}` has mass `s²`. -/
+theorem infinitePi_bernoulli_real_apply_zero_one :
+    (Measure.infinitePi fun _ : ℤ => Ber(true, false, s)).real {ε | ε 0 = true ∧ ε 1 = true} =
+      (s : ℝ) ^ 2 := by
+  have h := infinitePi_real_setOf_mem_and_mem (fun _ : ℤ => Ber(true, false, s)) (i := 0) (j := 1)
+    (by decide) (MeasurableSet.of_discrete (s := {true})) (MeasurableSet.of_discrete (s := {true}))
+  simp only [mem_singleton_iff] at h
+  rw [h]
+  simp [sq]
+
+/-- Under the block measure `β`, `{ε 0 = ε 1 = 1}` has mass `s`: positions `0` and `1` form one
+block. -/
+theorem blockBernoulli_real_apply_zero_one :
+    (blockBernoulli s).real {ε | ε 0 = true ∧ ε 1 = true} = s := by
+  have hpre : {ε : ℤ → Bool | ε 0 = true ∧ ε 1 = true} =
+      (fun ε : ℤ → Bool => (ε (2 * 0), ε (2 * 0 + 1))) ⁻¹' {(true, true)} := by
+    ext ε
+    simp
+  rw [hpre, (measurePreserving_block_blockBernoulli s 0).measureReal_preimage
+    (MeasurableSet.of_discrete).nullMeasurableSet, pairBernoulli_def,
+    bernoulliMeasure_real_apply_of_mem_of_notMem _ MeasurableSet.of_discrete (by simp) (by simp)]
+
+/-- Under `β`, `{ε (-1) = ε 0 = 1}` has mass `s²`: positions `-1` and `0` lie in different
+blocks. -/
+theorem blockBernoulli_real_apply_neg_one_zero :
+    (blockBernoulli s).real {ε | ε (-1) = true ∧ ε 0 = true} = (s : ℝ) ^ 2 := by
+  have hpre : interleavePairs ⁻¹' {ε : ℤ → Bool | ε (-1) = true ∧ ε 0 = true} =
+      {p : ℤ → Bool × Bool | p (-1) ∈ {q | q.2 = true} ∧ p 0 ∈ {q | q.1 = true}} := by
+    ext p
+    have h1 := interleavePairs_two_mul_add_one p (-1)
+    have h0 := interleavePairs_two_mul p 0
+    norm_num at h0 h1
+    simp [h0, h1]
+  rw [blockBernoulli_def,
+    map_measureReal_apply measurable_interleavePairs (measurableSet_setOf_and (-1) 0), hpre,
+    infinitePi_real_setOf_mem_and_mem _ (by decide) MeasurableSet.of_discrete
+      MeasurableSet.of_discrete, pairBernoulli_def, sq]
+  congr 1 <;>
+    exact bernoulliMeasure_real_apply_of_mem_of_notMem _ MeasurableSet.of_discrete (by simp)
+      (by simp)
+
+/-- Under `β_s`, `{ε 0 = ε 1 = 1}` has mass `(s + s²)/2`. -/
+theorem phaseBlockBernoulli_real_apply_zero_one :
+    (phaseBlockBernoulli s).real {ε | ε 0 = true ∧ ε 1 = true} = (s + (s : ℝ) ^ 2) / 2 := by
+  have hσ : shift (-1) ⁻¹' {ε : ℤ → Bool | ε 0 = true ∧ ε 1 = true} =
+      {ε | ε (-1) = true ∧ ε 0 = true} := by
+    ext ε
+    simp
+  rw [phaseBlockBernoulli_real_apply s (measurableSet_setOf_and 0 1), hσ,
+    blockBernoulli_real_apply_zero_one, blockBernoulli_real_apply_neg_one_zero]
+
+/-- **`β_s` and `Bern(s)^{⊗ℤ}` are distinct for `0 < s < 1`**: they give `{ε 0 = ε 1 = 1}` the
+masses `(s + s²)/2` and `s²`. -/
+theorem phaseBlockBernoulli_ne_infinitePi_bernoulli (h0 : (s : ℝ) ≠ 0) (h1 : (s : ℝ) ≠ 1) :
+    phaseBlockBernoulli s ≠ Measure.infinitePi fun _ : ℤ => Ber(true, false, s) := fun h => by
+  have := phaseBlockBernoulli_real_apply_zero_one s
+  rw [h, infinitePi_bernoulli_real_apply_zero_one] at this
+  have : (s : ℝ) * (s - 1) = 0 := by linarith
+  rcases mul_eq_zero.1 this with h | h
+  · exact h0 h
+  · exact h1 (by linarith)
 
 end TauCeti

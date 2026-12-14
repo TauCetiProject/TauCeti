@@ -70,8 +70,8 @@ theorem initialDataL_def :
 /-- The data of a function consist of its forcing and its initial spatial trace. -/
 theorem initialDataL_apply (u : ParabolicC2HolderSpace α E F ht) :
     initialDataL hα A B C u =
-      (parabolicOperatorL hα A B C u, u.spatialTrace ⟨t₀, left_mem_Icc.2 ht.le⟩) := by
-  simp [initialDataL_def, spatialTraceL_apply]
+      (parabolicOperatorL hα A B C u, spatialTraceL ⟨t₀, left_mem_Icc.2 ht.le⟩ u) := by
+  simp [initialDataL_def]
 
 /-- The first data component is the parabolic operator. -/
 @[simp]
@@ -81,8 +81,8 @@ theorem initialDataL_fst (u : ParabolicC2HolderSpace α E F ht) :
 /-- The second data component is the initial spatial trace. -/
 @[simp]
 theorem initialDataL_snd (u : ParabolicC2HolderSpace α E F ht) :
-    (initialDataL hα A B C u).2 = u.spatialTrace ⟨t₀, left_mem_Icc.2 ht.le⟩ := by
-  simp [initialDataL, spatialTraceL_apply]
+    (initialDataL hα A B C u).2 = spatialTraceL ⟨t₀, left_mem_Icc.2 ht.le⟩ u := by
+  simp [initialDataL]
 
 /-- The data operator has the same coefficient bound as its parabolic component. -/
 theorem norm_initialDataL_le :

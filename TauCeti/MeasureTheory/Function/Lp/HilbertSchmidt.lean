@@ -5,9 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.MeasureTheory.Function.LpSpace.Basic
-public import Mathlib.MeasureTheory.Integral.Bochner.Basic
-public import TauCeti.Analysis.InnerProductSpace.HilbertSchmidt.Basic
+public import Mathlib.MeasureTheory.Function.L2Space
+public import TauCeti.Analysis.InnerProductSpace.HilbertSchmidt.Inner
 import TauCeti.MeasureTheory.Function.Lp.Norm
 
 /-!
@@ -16,12 +15,19 @@ import TauCeti.MeasureTheory.Function.Lp.Norm
 For an `L²` field `U` of operators on a finite-dimensional inner product space, the integral of
 the squared pointwise Hilbert–Schmidt norm is the sum, over an orthonormal basis `b`, of the
 squared `L²` norms of the fields `x ↦ U x (b i)`. For the gradient of a Sobolev function, these
-fields are the directional derivatives.
+fields are the directional derivatives. Likewise, for real scalars, the integral of the pointwise
+Hilbert–Schmidt inner product of two `L²` operator fields is the sum of the `L²` inner products of
+their columns.
 
 ## Main statements
 
 * `MeasureTheory.Lp.integral_sq_hilbertSchmidtNorm_eq_sum_norm_sq`:
   `∫ ‖U x‖_HS² dμ = ∑ i, ‖U(·)(b i)‖²` for `U ∈ L²`.
+* `MeasureTheory.Lp.integral_hilbertSchmidtInner_eq_sum_inner`:
+  `∫ ⟪U x, U' x⟫_HS dμ = ∑ i, ⟪U(·)(b i), U'(·)(b i)⟫` for `U, U' ∈ L²`.
+* `MeasureTheory.Lp.integral_hilbertSchmidtInner_of_isSymmetric`: an operator on `L²` operator
+  fields that acts on each column by a symmetric operator is symmetric for the integrated
+  Hilbert–Schmidt pairing.
 -/
 
 public section
@@ -48,5 +54,41 @@ theorem Lp.integral_sq_hilbertSchmidtNorm_eq_sum_norm_sq (U : Lp (V →L[𝕜] W
   filter_upwards [ae_all_iff.2 fun i ↦
     (ContinuousLinearMap.apply 𝕜 W (b i)).coeFn_compLpL U] with x hx
   simp only [hx, ContinuousLinearMap.apply_apply]
+
+open scoped InnerProductSpace in
+/-- **The integrated Hilbert–Schmidt inner product of `L²` operator fields is the sum of the `L²`
+inner products of their columns.** For `U, U' ∈ L²` and an orthonormal basis `b` of the
+finite-dimensional real source, `∫ ⟪U x, U' x⟫_HS = ∑ i, ⟪U(·)(b i), U'(·)(b i)⟫`. -/
+theorem Lp.integral_hilbertSchmidtInner_eq_sum_inner {G H : Type*} [NormedAddCommGroup G]
+    [InnerProductSpace ℝ G] [FiniteDimensional ℝ G] [NormedAddCommGroup H]
+    [InnerProductSpace ℝ H] (U U' : Lp (G →L[ℝ] H) 2 μ) (b : OrthonormalBasis ι ℝ G) :
+    ∫ x, (U x).hilbertSchmidtInner (U' x) ∂μ =
+      ∑ i, ⟪(ContinuousLinearMap.apply ℝ H (b i)).compLpL 2 μ U,
+        (ContinuousLinearMap.apply ℝ H (b i)).compLpL 2 μ U'⟫_ℝ := by
+  simp_rw [ContinuousLinearMap.hilbertSchmidtInner_eq_sum _ _ b, L2.inner_def]
+  rw [← integral_finsetSum _ fun i _ ↦ L2.integrable_inner _ _]
+  refine integral_congr_ae ?_
+  filter_upwards [ae_all_iff.2 fun i ↦ (ContinuousLinearMap.apply ℝ H (b i)).coeFn_compLpL U,
+    ae_all_iff.2 fun i ↦ (ContinuousLinearMap.apply ℝ H (b i)).coeFn_compLpL U'] with x hx hx'
+  simp only [hx, hx', ContinuousLinearMap.apply_apply]
+
+open scoped InnerProductSpace in
+/-- **Operators acting column by column are symmetric for the integrated Hilbert–Schmidt
+pairing.** If `T` acts on `L²` operator fields through a symmetric operator `S` on each column
+`x ↦ U x v`, then `∫ ⟪T U, U'⟫_HS = ∫ ⟪U, T U'⟫_HS`. -/
+theorem Lp.integral_hilbertSchmidtInner_of_isSymmetric {G H : Type*} [NormedAddCommGroup G]
+    [InnerProductSpace ℝ G] [FiniteDimensional ℝ G] [NormedAddCommGroup H]
+    [InnerProductSpace ℝ H] {T : Lp (G →L[ℝ] H) 2 μ → Lp (G →L[ℝ] H) 2 μ}
+    {S : Lp H 2 μ → Lp H 2 μ} (hS : ∀ f g, ⟪S f, g⟫_ℝ = ⟪f, S g⟫_ℝ)
+    (hT : ∀ v U, (ContinuousLinearMap.apply ℝ H v).compLpL 2 μ (T U) =
+      S ((ContinuousLinearMap.apply ℝ H v).compLpL 2 μ U))
+    (U U' : Lp (G →L[ℝ] H) 2 μ) :
+    ∫ x, (T U x).hilbertSchmidtInner (U' x) ∂μ = ∫ x, (U x).hilbertSchmidtInner (T U' x) ∂μ := by
+  set b := stdOrthonormalBasis ℝ G
+  rw [integral_hilbertSchmidtInner_eq_sum_inner _ _ b,
+    integral_hilbertSchmidtInner_eq_sum_inner _ _ b]
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  rw [hT, hT]
+  exact hS _ _
 
 end MeasureTheory

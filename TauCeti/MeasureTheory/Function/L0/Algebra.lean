@@ -357,7 +357,7 @@ def algEquivAEEqFun (𝕜 : Type*) [CommSemiring 𝕜] [Semiring E] [IsTopologic
   right_inv := toAEEqFun_equivAEEqFun_symm
   map_mul' := toAEEqFun_mul
   map_add' := toAEEqFun_add
-  commutes' _ := toAEEqFun_equivAEEqFun_symm _
+  map_smul' := toAEEqFun_smul
 
 /-- Applying `algEquivAEEqFun` forgets the wrapper. -/
 @[simp]

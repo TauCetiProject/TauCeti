@@ -419,7 +419,7 @@ theorem totalVariationOn_le_liminf [OpensMeasurableSpace E] {ι : Type*} {l : Fi
   refine totalVariationOn_le_liminf_of_tendsto_integral fun ψ => ?_
   -- The pairing with `ψ` is bounded by `‖ψ‖_∞ ∫_K |w|`, where `K = tsupport ψ`.
   have hbound (w : E → ℝ) : ‖∫ x, ψ x * w x ∂μ‖ₑ ≤
-      ‖(ψ : BoundedContinuousFunction E ℝ)‖ₑ * ∫⁻ x in tsupport ψ, ‖w x‖ₑ ∂μ := by
+      ‖ψ.toBoundedContinuousFunction‖ₑ * ∫⁻ x in tsupport ψ, ‖w x‖ₑ ∂μ := by
     rw [← lintegral_const_mul' _ _ eNorm_ne_top,
       ← lintegral_indicator (isClosed_tsupport _).measurableSet]
     refine (eNorm_integral_le_lintegral_eNorm _).trans (lintegral_mono fun x => ?_)
@@ -427,10 +427,11 @@ theorem totalVariationOn_le_liminf [OpensMeasurableSpace E] {ι : Type*} {l : Fi
     · rw [Set.indicator_of_mem hx, eNorm_mul]
       gcongr
       exact eNorm_le_iff_norm_le.mpr <| by
-        simpa using (ψ : BoundedContinuousFunction E ℝ).norm_coe_le_norm x
+        simpa [TestFunction.coe_toBoundedContinuousFunction] using
+          ψ.toBoundedContinuousFunction.norm_coe_le_norm x
     · simp [image_eq_zero_of_notMem_tsupport hx]
   rw [tendsto_iff_edist_tendsto_0]
-  have hlim := ENNReal.Tendsto.const_mul (a := ‖(ψ : BoundedContinuousFunction E ℝ)‖ₑ)
+  have hlim := ENNReal.Tendsto.const_mul (a := ‖ψ.toBoundedContinuousFunction‖ₑ)
     (h _ ψ.hasCompactSupport.isCompact ψ.tsupport_subset) (Or.inr eNorm_ne_top)
   rw [mul_zero] at hlim
   refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds hlim

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.PDE.SeibergWitten.NormalModel.Realization
 public import TauCeti.Analysis.InnerProductSpace.InvariantSubspace
+public import TauCeti.Analysis.PDE.Vortex.Sobolev.Adjoint.Inverse
 import TauCeti.MeasureTheory.Function.Lp.Basic
 import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.MeasureTheory.Function.Lp.Operator.LpMultiplication
@@ -32,6 +33,19 @@ exactly, and a *fast* part, bounded uniformly in `ξ`.
 Let `K ⊆ L²(ℂ; ℝ⁴)` be the values of the kernel of `L_x : H¹(ℂ)⁴ → L²` and `Π` the orthogonal
 projection onto `K`, the slow variables of the model.
 
+* **Kernel and cokernel at frequency zero.** At `ξ = 0` the model is the block sum of `L_x`,
+  which is onto, and `L_x*`, which is injective with range the `L²`-orthogonal complement of `K`.
+  So its kernel is `ker L_x × 0` (`ker_sobolevFrequencyNormalModel_zero`), and its range consists
+  of the pairs `f` with `Π f₂ = 0` (`mem_range_sobolevFrequencyNormalModel_zero_iff`): its
+  cokernel is `0 × K`. The complementary inverse `G f = (Q f₁, R f₂)`
+  (`sobolevNormalModelComplementaryInverse`), built from the right inverse `Q` of `L_x` with values
+  orthogonal to its kernel and the left inverse `R` of `L_x*` vanishing on the orthogonal
+  complement of its range, inverts the model up to the two slow projections:
+  `T₀ (G f) = (f₁, f₂ - Π f₂)`
+  (`sobolevFrequencyNormalModel_zero_sobolevNormalModelComplementaryInverse`) and
+  `G (T₀ y) = (y₁ - π y₁, y₂)`, with `π` the projection of `H¹(ℂ)⁴` onto `ker L_x` along its
+  `L²`-orthogonal complement
+  (`sobolevNormalModelComplementaryInverse_sobolevFrequencyNormalModel_zero`).
 * **The slow block is multiplication by `ξ`.** `K` is preserved by `J`
   (`TauCeti.Vortex.sobolevVariationAlmostComplexStructure_mem_ker_sobolevGaugeFixedOperator`), so
   by `b_P(ξ)` (`pairedFrequencyCoupling_compLpL_mem_map_ker_sobolevGaugeFixedOperator`), and so is
@@ -57,18 +71,34 @@ projection onto `K`, the slow variables of the model.
   In `H¹`, there is a constant `C`, independent of `ξ`, such that `u = k + w` with `k` in the
   kernel of `L_x` and with values `b_P(ξ⁻¹) (Π f₂)`, `‖w‖_{H¹} ≤ C ‖f‖` and `‖v‖_{H¹} ≤ C ‖f‖`
   (`exists_forall_exists_mem_ker_norm_sobolevFrequencyNormalModelEquiv_symm_sub_le`); here
-  `w = Q (L_x u)` for the right inverse `Q` of `L_x` with values orthogonal to its kernel.
+  `w = Q (L_x u)` for the right inverse `Q` of `L_x` with values orthogonal to its kernel. The
+  constant is `max ‖Q‖ ‖R‖`, for the left inverse `R` of `L_x*` vanishing on the orthogonal
+  complement of its range, since `‖u - π u‖_{H¹} ≤ ‖Q‖ ‖T_ξ (u, v)‖` and
+  `‖v‖_{H¹} ≤ ‖R‖ ‖T_ξ (u, v)‖` for every pair and every frequency
+  (`norm_sub_orthogonalKerProjection_le_and_norm_le`).
 
 So the inverse of the frozen model is `ξ⁻¹` on the slow block plus a family of operators bounded
 uniformly in the frequency. The model is frozen: along a curve the vortex moves with a divisor,
 and the moving projections contribute commutator terms, which are not treated here.
 
+## Main definitions
+
+* `sobolevNormalModelComplementaryInverse`: the complementary inverse `G f = (Q f₁, R f₂)` of the
+  model at frequency zero.
+
 ## Main results
 
+* `ker_sobolevFrequencyNormalModel_zero`, `mem_range_sobolevFrequencyNormalModel_zero_iff`: the
+  kernel and the range of the model at frequency zero.
+* `sobolevFrequencyNormalModel_zero_sobolevNormalModelComplementaryInverse`,
+  `sobolevNormalModelComplementaryInverse_sobolevFrequencyNormalModel_zero`: the complementary
+  inverse inverts the model up to the slow projections.
 * `starProjection_snd_sobolevFrequencyNormalModel`: the slow component of the paired row.
 * `mul_add_add_le_norm_sobolevFrequencyNormalModel_sq`: the band estimate on `H¹`.
 * `starProjection_fst_sobolevFrequencyNormalModelEquiv_symm`,
   `norm_starProjection_fst_sobolevFrequencyNormalModelEquiv_symm`: the slow part of the inverse.
+* `norm_sub_orthogonalKerProjection_le_and_norm_le`: the fast estimates of the model, with the
+  constants `‖Q‖` and `‖R‖`.
 * `mul_norm_sub_starProjection_sq_add_norm_sq_sobolevFrequencyNormalModelEquiv_symm_le`,
   `exists_forall_exists_mem_ker_norm_sobolevFrequencyNormalModelEquiv_symm_sub_le`: the fast part
   of the inverse is bounded uniformly in the frequency.
@@ -89,6 +119,10 @@ open Complex MeasureTheory Filter TopologicalSpace Module
 open scoped ENNReal Topology RealInnerProductSpace ComplexConjugate
 
 local notation "μ⊤" => Measure.restrict (volume : Measure ℂ) ((⊤ : Opens ℂ) : Set ℂ)
+
+local notation "H¹" => Fin 4 → W1p (volume : Measure ℂ) ⊤ 2
+
+local notation "L²" => Lp (EuclideanSpace ℝ (Fin 4)) 2 μ⊤
 
 /-! ### The paired coupling on `L²` -/
 
@@ -235,6 +269,129 @@ theorem mul_add_add_le_norm_sobolevFrequencyNormalModel_sq (ξ : ℂ)
 
 end Band
 
+/-! ### Kernel and range at frequency zero -/
+
+section Vortex
+
+variable (hx : ContDiff ℝ 1 x) (hsol : ∀ z, Vortex.equation x z = 0)
+  (hlim : Tendsto (fun z ↦ 4 * (x z 2 ^ 2 + x z 3 ^ 2)) (cocompact ℂ) (𝓝 1))
+  (hax : a =ᵐ[μ⊤] x)
+include hx hsol hlim hax
+
+/-- **The kernel of the frozen normal model at frequency zero** is `ker L_x × 0`, at a `C¹` vortex
+`x` with `|α| → 1` at infinity: the adjoint block `L_x*` is injective. -/
+theorem ker_sobolevFrequencyNormalModel_zero :
+    (sobolevFrequencyNormalModel a 0).ker = (Vortex.sobolevGaugeFixedOperator a).ker.prod ⊥ := by
+  have hR := Vortex.hasLeftInverse_sobolevGaugeFixedAdjoint hx hsol hlim hax
+  ext y
+  simp only [LinearMap.mem_ker, ContinuousLinearMap.coe_coe, Submodule.mem_prod,
+    Submodule.mem_bot]
+  constructor
+  · intro h
+    have h₁ := fst_sobolevFrequencyNormalModel_zero (a := a) y
+    have h₂ := snd_sobolevFrequencyNormalModel_zero (a := a) y
+    rw [h] at h₁ h₂
+    refine ⟨h₁.symm.trans (by simp), ?_⟩
+    rw [← ContinuousLinearMap.orthogonalLeftInverse_apply_self hR y.2, ← h₂]
+    simp
+  · rintro ⟨hy₁, hy₂⟩
+    simp [sobolevFrequencyNormalModel_zero, Prod.map_def, hy₁, hy₂]
+
+variable [((Vortex.sobolevGaugeFixedOperator a).ker.map
+  Vortex.sobolevFieldValues.toLinearMap).HasOrthogonalProjection]
+
+/-- **The range of the frozen normal model at frequency zero.** At a `C¹` vortex `x` with
+`|α| → 1` at infinity, let `Π` be the orthogonal projection onto the values `K` of the kernel of
+`L_x`. A pair `f` is a value of the model at frequency zero exactly when its paired component is
+orthogonal to `K`: the cokernel of the model is `0 × K`. -/
+theorem mem_range_sobolevFrequencyNormalModel_zero_iff (f : WithLp 2 (L² × L²)) :
+    f ∈ (sobolevFrequencyNormalModel a 0).range ↔
+      ((Vortex.sobolevGaugeFixedOperator a).ker.map
+        Vortex.sobolevFieldValues.toLinearMap).starProjection f.snd = 0 := by
+  rw [Submodule.starProjection_apply_eq_zero_iff,
+    ← Vortex.range_sobolevGaugeFixedAdjoint hx hsol hlim hax]
+  constructor
+  · rintro ⟨y, rfl⟩
+    exact ⟨y.2, (snd_sobolevFrequencyNormalModel_zero y).symm⟩
+  · rintro ⟨v, hv⟩
+    obtain ⟨u, hu⟩ := Vortex.sobolevGaugeFixedOperator_surjective hx hsol hlim hax f.fst
+    refine ⟨(u, v), (WithLp.ext_iff _).2 (Prod.ext ?_ ?_)⟩
+    · rw [WithLp.ofLp_fst, WithLp.ofLp_fst, ContinuousLinearMap.coe_coe,
+        fst_sobolevFrequencyNormalModel_zero, hu]
+    · rw [WithLp.ofLp_snd, WithLp.ofLp_snd, ContinuousLinearMap.coe_coe,
+        snd_sobolevFrequencyNormalModel_zero, ← hv, ContinuousLinearMap.coe_coe]
+
+end Vortex
+
+/-! ### The complementary inverse at frequency zero -/
+
+variable (a) in
+/-- **The complementary inverse of the frozen normal model at frequency zero**,
+`G f = (Q f₁, R f₂)`, where `Q` is the right inverse of `L_x : H¹(ℂ)⁴ → L²` with values
+`L²`-orthogonal to its kernel and `R` is the left inverse of `L_x*` vanishing on the
+`L²`-orthogonal complement of its range. -/
+def sobolevNormalModelComplementaryInverse : WithLp 2 (L² × L²) →L[ℝ] H¹ × H¹ :=
+  ((ContinuousLinearMap.orthogonalRightInverse Vortex.sobolevFieldValues
+      (Vortex.sobolevGaugeFixedOperator a)).prodMap
+    (Vortex.sobolevGaugeFixedAdjoint a).orthogonalLeftInverse).comp
+    (WithLp.prodContinuousLinearEquiv 2 ℝ L² L²).toContinuousLinearMap
+
+variable (a) in
+/-- The complementary inverse is `f ↦ (Q f₁, R f₂)`. -/
+theorem sobolevNormalModelComplementaryInverse_apply (f : WithLp 2 (L² × L²)) :
+    sobolevNormalModelComplementaryInverse a f =
+      (ContinuousLinearMap.orthogonalRightInverse Vortex.sobolevFieldValues
+          (Vortex.sobolevGaugeFixedOperator a) f.fst,
+        (Vortex.sobolevGaugeFixedAdjoint a).orthogonalLeftInverse f.snd) := by
+  simp [sobolevNormalModelComplementaryInverse, Prod.map_def]
+
+section Vortex
+
+variable (hx : ContDiff ℝ 1 x) (hsol : ∀ z, Vortex.equation x z = 0)
+  (hlim : Tendsto (fun z ↦ 4 * (x z 2 ^ 2 + x z 3 ^ 2)) (cocompact ℂ) (𝓝 1))
+  (hcov : Tendsto (fun z ↦ Vortex.covariantDerivative x z 1) (cocompact ℂ) (𝓝 0))
+  (hax : a =ᵐ[μ⊤] x)
+include hx hsol hlim hcov hax
+
+/-- **The model undoes the complementary inverse up to the cokernel projection.** At a `C¹`
+vortex `x` with `|α| → 1` and `∇₁ α → 0` at infinity, `T₀ (G f) = (f₁, f₂ - Π f₂)`, where `Π` is
+the orthogonal projection onto the values of the kernel of `L_x`, the cokernel of the model. -/
+theorem sobolevFrequencyNormalModel_zero_sobolevNormalModelComplementaryInverse
+    [((Vortex.sobolevGaugeFixedOperator a).ker.map
+      Vortex.sobolevFieldValues.toLinearMap).HasOrthogonalProjection]
+    (f : WithLp 2 (L² × L²)) :
+    (sobolevFrequencyNormalModel a 0 (sobolevNormalModelComplementaryInverse a f)).fst = f.fst ∧
+      (sobolevFrequencyNormalModel a 0 (sobolevNormalModelComplementaryInverse a f)).snd =
+        f.snd - ((Vortex.sobolevGaugeFixedOperator a).ker.map
+          Vortex.sobolevFieldValues.toLinearMap).starProjection f.snd := by
+  have := Vortex.finiteDimensional_ker_sobolevGaugeFixedOperator hx hsol hlim hcov hax
+  have hsurj := Vortex.sobolevGaugeFixedOperator_surjective hx hsol hlim hax
+  have hQ := (ContinuousLinearMap.IsFredholm.of_surjective
+    hsurj).isOrthogonalRightInverse_orthogonalRightInverse Vortex.sobolevFieldValues_injective hsurj
+  have hproj := Vortex.id_sub_sobolevGaugeFixedAdjoint_comp_orthogonalLeftInverse hx hsol hlim hax
+  rw [fst_sobolevFrequencyNormalModel_zero, snd_sobolevFrequencyNormalModel_zero,
+    sobolevNormalModelComplementaryInverse_apply, ← hproj]
+  exact ⟨hQ.rightInverse f.fst, by simp⟩
+
+/-- **The complementary inverse undoes the model up to the kernel projection.** At a `C¹` vortex
+`x` with `|α| → 1` and `∇₁ α → 0` at infinity, `G (T₀ y) = (y₁ - π y₁, y₂)`, where `π` is the
+projection of `H¹(ℂ)⁴` onto the kernel of `L_x` along its `L²`-orthogonal complement, the kernel
+of the model. -/
+theorem sobolevNormalModelComplementaryInverse_sobolevFrequencyNormalModel_zero (y : H¹ × H¹) :
+    sobolevNormalModelComplementaryInverse a (sobolevFrequencyNormalModel a 0 y) =
+      (y.1 - ContinuousLinearMap.orthogonalKerProjection Vortex.sobolevFieldValues
+        (Vortex.sobolevGaugeFixedOperator a) y.1, y.2) := by
+  have := Vortex.finiteDimensional_ker_sobolevGaugeFixedOperator hx hsol hlim hcov hax
+  have hsurj := Vortex.sobolevGaugeFixedOperator_surjective hx hsol hlim hax
+  have hR := Vortex.hasLeftInverse_sobolevGaugeFixedAdjoint hx hsol hlim hax
+  rw [sobolevNormalModelComplementaryInverse_apply, fst_sobolevFrequencyNormalModel_zero,
+    snd_sobolevFrequencyNormalModel_zero,
+    ContinuousLinearMap.orthogonalLeftInverse_apply_self hR,
+    (ContinuousLinearMap.IsFredholm.of_surjective hsurj).sub_orthogonalKerProjection_apply
+      Vortex.sobolevFieldValues_injective hsurj]
+
+end Vortex
+
 /-! ### The slow and fast parts of the inverse -/
 
 /-- Each row of the frozen normal model is bounded by the whole:
@@ -251,6 +408,42 @@ private theorem norm_sobolevGaugeFixedOperator_le_and_norm_sobolevGaugeFixedAdjo
   constructor <;> refine (pow_le_pow_iff_left₀ (norm_nonneg _) (norm_nonneg _) two_ne_zero).1 ?_ <;>
     nlinarith [sq_nonneg ‖Vortex.sobolevGaugeFixedOperator a y.1‖,
       sq_nonneg ‖Vortex.sobolevGaugeFixedAdjoint a y.2‖]
+
+section FastEstimate
+
+variable (hx : ContDiff ℝ 1 x) (hsol : ∀ z, Vortex.equation x z = 0)
+  (hlim : Tendsto (fun z ↦ 4 * (x z 2 ^ 2 + x z 3 ^ 2)) (cocompact ℂ) (𝓝 1))
+  (hcov : Tendsto (fun z ↦ Vortex.covariantDerivative x z 1) (cocompact ℂ) (𝓝 0))
+  (hax : a =ᵐ[μ⊤] x)
+include hx hsol hlim hcov hax
+
+/-- **The fast estimates of the frozen normal model.** At a `C¹` vortex `x` with `|α| → 1` and
+`∇₁ α → 0` at infinity, for every frequency `ξ` and every pair `y = (u, v)`,
+`‖u - π u‖_{H¹} ≤ ‖Q‖ ‖T_ξ y‖` and `‖v‖_{H¹} ≤ ‖R‖ ‖T_ξ y‖`, where `π` is the projection onto the
+kernel of `L_x` along its `L²`-orthogonal complement, `Q` the right inverse of `L_x` with values
+orthogonal to its kernel and `R` the left inverse of `L_x*` vanishing on the orthogonal complement
+of its range. -/
+theorem norm_sub_orthogonalKerProjection_le_and_norm_le (ξ : ℂ)
+    (y : (Fin 4 → W1p (volume : Measure ℂ) ⊤ 2) × (Fin 4 → W1p (volume : Measure ℂ) ⊤ 2)) :
+    ‖y.1 - ContinuousLinearMap.orthogonalKerProjection Vortex.sobolevFieldValues
+        (Vortex.sobolevGaugeFixedOperator a) y.1‖ ≤
+      ‖ContinuousLinearMap.orthogonalRightInverse Vortex.sobolevFieldValues
+        (Vortex.sobolevGaugeFixedOperator a)‖ * ‖sobolevFrequencyNormalModel a ξ y‖ ∧
+    ‖y.2‖ ≤ ‖(Vortex.sobolevGaugeFixedAdjoint a).orthogonalLeftInverse‖ *
+      ‖sobolevFrequencyNormalModel a ξ y‖ := by
+  have := Vortex.finiteDimensional_ker_sobolevGaugeFixedOperator hx hsol hlim hcov hax
+  have hsurj := Vortex.sobolevGaugeFixedOperator_surjective hx hsol hlim hax
+  have hR := Vortex.hasLeftInverse_sobolevGaugeFixedAdjoint hx hsol hlim hax
+  obtain ⟨hL, hA⟩ := norm_sobolevGaugeFixedOperator_le_and_norm_sobolevGaugeFixedAdjoint_le ξ
+    hx.continuous hax y
+  constructor
+  · rw [(ContinuousLinearMap.IsFredholm.of_surjective hsurj).sub_orthogonalKerProjection_apply
+      Vortex.sobolevFieldValues_injective hsurj]
+    exact ContinuousLinearMap.le_opNorm_of_le _ hL
+  · conv_lhs => rw [← ContinuousLinearMap.orthogonalLeftInverse_apply_self hR y.2]
+    exact ContinuousLinearMap.le_opNorm_of_le _ hA
+
+end FastEstimate
 
 section Inverse
 
@@ -339,24 +532,22 @@ theorem exists_forall_exists_mem_ker_norm_sobolevFrequencyNormalModelEquiv_symm_
         ‖((sobolevFrequencyNormalModelEquiv ξ hx hsol hlim hcov hax hξ).symm f).2‖ ≤
           C * ‖f‖ := by
   set K := (Vortex.sobolevGaugeFixedOperator a).ker.map Vortex.sobolevFieldValues.toLinearMap
-  -- `P` is the projection onto the kernel of `L_x` with `L²`-orthogonal fibres, and `Q` the right
-  -- inverse of `L_x` with values `L²`-orthogonal to its kernel, so that `u - P u = Q (L_x u)`.
+  -- `P` is the projection onto the kernel of `L_x` with `L²`-orthogonal fibres, `Q` the right
+  -- inverse of `L_x` with values `L²`-orthogonal to its kernel and `R` the left inverse of `L_x*`
+  -- vanishing on the orthogonal complement of its range.
   have := Vortex.finiteDimensional_ker_sobolevGaugeFixedOperator hx hsol hlim hcov hax
-  have hsurj := Vortex.sobolevGaugeFixedOperator_surjective hx hsol hlim hax
   have hP := ContinuousLinearMap.isOrthogonalKerProjection_orthogonalKerProjection
     Vortex.sobolevFieldValues_injective (Vortex.sobolevGaugeFixedOperator a)
-  have hPQ := (ContinuousLinearMap.IsFredholm.of_surjective hsurj).sub_orthogonalKerProjection_apply
-    Vortex.sobolevFieldValues_injective hsurj
   set P := ContinuousLinearMap.orthogonalKerProjection Vortex.sobolevFieldValues
     (Vortex.sobolevGaugeFixedOperator a)
-  set Q := ContinuousLinearMap.orthogonalRightInverse Vortex.sobolevFieldValues
-    (Vortex.sobolevGaugeFixedOperator a)
-  obtain ⟨C₁, hC₁, h₁⟩ := Vortex.exists_norm_le_mul_norm_sobolevGaugeFixedAdjoint hx hsol hlim hax
-  refine ⟨max ‖Q‖ C₁, le_max_of_le_right hC₁.le, fun ξ hξ f ↦ ?_⟩
+  set C := max
+    ‖ContinuousLinearMap.orthogonalRightInverse Vortex.sobolevFieldValues
+      (Vortex.sobolevGaugeFixedOperator a)‖
+    ‖(Vortex.sobolevGaugeFixedAdjoint a).orthogonalLeftInverse‖
+  refine ⟨C, le_max_of_le_left (ContinuousLinearMap.opNorm_nonneg _), fun ξ hξ f ↦ ?_⟩
   set y := (sobolevFrequencyNormalModelEquiv ξ hx hsol hlim hcov hax hξ).symm f
-  obtain ⟨hL, hA⟩ := norm_sobolevGaugeFixedOperator_le_and_norm_sobolevGaugeFixedAdjoint_le ξ
-    hx.continuous hax y
-  rw [sobolevFrequencyNormalModel_sobolevFrequencyNormalModelEquiv_symm_apply] at hL hA
+  obtain ⟨h₁, h₂⟩ := norm_sub_orthogonalKerProjection_le_and_norm_le hx hsol hlim hcov hax ξ y
+  rw [sobolevFrequencyNormalModel_sobolevFrequencyNormalModelEquiv_symm_apply] at h₁ h₂
   -- The values of `P u` are the slow component `Π u`.
   have hPv :
       Vortex.sobolevFieldValues (P y.1) = K.starProjection (Vortex.sobolevFieldValues y.1) := by
@@ -366,16 +557,9 @@ theorem exists_forall_exists_mem_ker_norm_sobolevFrequencyNormalModelEquiv_symm_
     simp only [ContinuousLinearMap.coe_coe]
     rw [← map_sub, real_inner_comm]
     exact hP.inner_sub_eq_zero _ k' hk'
-  refine ⟨P y.1, hP.mem_ker y.1, hPv.trans (starProjection_fst_sobolevFrequencyNormalModelEquiv_symm
-    hx hsol hlim hcov hax hξ f), ?_, ?_⟩
-  · -- `u - P u = Q (L_x u)`, and `‖L_x u‖ ≤ ‖f‖`.
-    calc ‖y.1 - P y.1‖ = ‖Q (Vortex.sobolevGaugeFixedOperator a y.1)‖ := by rw [hPQ]
-      _ ≤ ‖Q‖ * ‖f‖ := Q.le_opNorm_of_le hL
-      _ ≤ max ‖Q‖ C₁ * ‖f‖ := by gcongr; exact le_max_left _ _
-  · -- `‖v‖_{H¹} ≤ C₁ ‖L_x* v‖ ≤ C₁ ‖f‖`.
-    calc ‖y.2‖ ≤ C₁ * ‖Vortex.sobolevGaugeFixedAdjoint a y.2‖ := h₁ y.2
-      _ ≤ C₁ * ‖f‖ := by gcongr
-      _ ≤ max ‖Q‖ C₁ * ‖f‖ := by gcongr; exact le_max_right _ _
+  exact ⟨P y.1, hP.mem_ker y.1, hPv.trans (starProjection_fst_sobolevFrequencyNormalModelEquiv_symm
+    hx hsol hlim hcov hax hξ f), h₁.trans (by gcongr; exact le_max_left _ _),
+    h₂.trans (by gcongr; exact le_max_right _ _)⟩
 
 end Inverse
 

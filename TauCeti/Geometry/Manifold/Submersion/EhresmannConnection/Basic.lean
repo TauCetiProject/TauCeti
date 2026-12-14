@@ -11,7 +11,10 @@ public import Mathlib.Geometry.Manifold.VectorBundle.Riemannian
 public import TauCeti.Geometry.Manifold.Distribution
 import Mathlib.Analysis.InnerProductSpace.Projection.FiniteDimensional
 import TauCeti.Geometry.Manifold.Distribution.Complement
+import TauCeti.Geometry.Manifold.Distribution.Diffeomorph
 import TauCeti.Geometry.Manifold.Distribution.Submersion
+import TauCeti.Geometry.Manifold.LocalDiffeomorph.OpenSubset
+import TauCeti.Geometry.Manifold.MFDeriv.Opens
 import TauCeti.Geometry.Manifold.Submersion.Basic
 import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Existence
 
@@ -47,6 +50,8 @@ manifold has an Ehresmann connection (`Manifold.IsSubmersion.exists_isEhresmannC
 
 ## Main results
 
+* `TauCeti.IsEhresmannConnection.restrictPreimage`: the horizontal distribution restricted to the
+  preimage of an open subset is an Ehresmann connection on the restricted map.
 * `TauCeti.IsEhresmannConnection.projection_apply_eq_horizontalLift`,
   `TauCeti.IsEhresmannConnection.projection_ker_apply`: the horizontal part of a tangent vector `v`
   is the horizontal lift of `df_x v`, and its vertical part is `v` minus that lift.
@@ -107,7 +112,24 @@ structure IsEhresmannConnection (f : P → B) (D : Π x : P, Submodule 𝕜 (Tan
 namespace IsEhresmannConnection
 
 variable {f : P → B} {D : Π x : P, Submodule 𝕜 (TangentSpace I x)}
-  (hD : IsEhresmannConnection I J n f D)
+
+/-- Restricting an Ehresmann connection over an open subset `U` of the base gives an Ehresmann
+connection on `f ⁻¹' U → U`. Under the tangent-space identifications of open submanifolds, the
+horizontal spaces are unchanged and still complement the kernel of the differential. -/
+theorem restrictPreimage (hD : IsEhresmannConnection I J n f D) (U : TopologicalSpace.Opens B) :
+    IsEhresmannConnection (P := TopologicalSpace.Opens.comap ⟨f, hD.mdifferentiable.continuous⟩ U)
+      (B := U) I J n ((U : Set B).restrictPreimage f) (fun x ↦ D x) := by
+  let V := TopologicalSpace.Opens.comap ⟨f, hD.mdifferentiable.continuous⟩ U
+  refine ⟨?_, fun x ↦ ?_, fun x ↦ ?_, ?_⟩
+  · exact Manifold.mdifferentiable_restrictPreimage hD.mdifferentiable U
+  · rw [Manifold.mfderiv_restrictPreimage hD.mdifferentiable.continuous U]
+    exact hD.isCompl_ker x
+  · rw [Manifold.mfderiv_restrictPreimage hD.mdifferentiable.continuous U]
+    exact hD.surjective_mfderiv x
+  · simpa only [Submodule.comap_mfderiv_subtype_val] using
+      hD.isContMDiffDistribution.comap_mfderiv_subtypeVal V
+
+variable (hD : IsEhresmannConnection I J n f D)
 
 include hD
 

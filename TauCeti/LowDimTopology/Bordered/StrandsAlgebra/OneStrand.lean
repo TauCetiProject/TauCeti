@@ -146,6 +146,19 @@ theorem oneStrandChordCoord_eq_coord {u v : α} (h : u < v) :
     refine if_congr ?_ rfl rfl
     simp [Subtype.ext_iff, Prod.ext_iff, eq_comm]
 
+/-- The coefficient of an element of the summand with one strand on the identity diagram of a
+point `a` is its coordinate on the idempotent of the pair `p` of `a`. -/
+theorem basis_repr_apply_idOn_singleton {a : α} {p : Set.range M} (hp : M a = p)
+    (x : matchedSummand R M 1) :
+    (basis R α).repr x (idOn {a}) = oneStrandIdemCoord R M p x := by
+  have := (oneStrandSummandBasis R M).ext (f₁ := ((basis R α).coord (idOn {a})).comp
+      (SMulMemClass.subtype (matchedSummand R M 1))) (f₂ := oneStrandIdemCoord R M p)
+    fun b ↦ by
+      rcases b with q | ⟨⟨u, v⟩, huv⟩
+      · simp [repr_matchedIdem_apply, Subtype.ext_iff, hp, eq_comm]
+      · simp [basis_repr_of, (single_ne_idOn huv {a}).symm]
+  exact LinearMap.congr_fun this x
+
 /-! ### Coordinates of products -/
 
 section Mul

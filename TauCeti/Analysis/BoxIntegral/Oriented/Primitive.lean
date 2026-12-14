@@ -5,9 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.BoxIntegral.Oriented.Basic
+public import TauCeti.Analysis.BoxIntegral.Oriented.SaksHenstock
 public import Mathlib.Analysis.Calculus.Deriv.Basic
-import Mathlib.Analysis.Normed.Module.Completion
 
 /-!
 # Continuity and differentiability of the indefinite Henstock integral
@@ -30,8 +29,8 @@ says that `F x` is the oriented Henstock integral of `f` on `[a, x]` and forces 
 Continuity rests on the single-interval case of the Saks–Henstock estimate: the gauge given by
 the integrability of `f` on `[a, b]` controls, uniformly in the subinterval, the difference
 between the Riemann term of one subinterval with a tag in it and the increment of the primitive.
-This is Mathlib's `BoxIntegral.Integrable.dist_integralSum_sum_integral_le_of_memBaseSet` applied
-to a prepartition with one box.
+`norm_sum_sub_le_of_hasHenstockIntervalIntegral` supplies this estimate on a prepartition with
+one box.
 
 ## References
 
@@ -48,15 +47,10 @@ namespace TauCeti.BoxIntegral
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {f F : ℝ → E} {a b : ℝ}
 
-/-- The increments of a primitive are integrals on the corresponding intervals. -/
-private theorem hasHenstockIntervalIntegral_sub_of_primitive
-    (hF : ∀ x ∈ Icc a b, HasHenstockIntervalIntegral f a x (F x)) {u v : ℝ} (hu : u ∈ Icc a b)
-    (hv : v ∈ Icc a b) : HasHenstockIntervalIntegral f u v (F v - F u) := by
-  simpa only [neg_add_eq_sub] using (hF u hu).symm.trans (hF v hv)
-
-/-- The case of `exists_pos_forall_norm_sub_sub_smul_le` with complete values, where Mathlib's
-weak Saks–Henstock estimate applies to the box `(u, v]` tagged at `t`. -/
-private theorem exists_pos_forall_norm_sub_sub_smul_le_of_completeSpace [CompleteSpace E]
+/-- The single-interval Saks–Henstock estimate for a primitive: there is a positive gauge `δ`
+such that for every subinterval `[u, v]` of `[a, b]` with a tag `t ∈ [u, v]` and length at most
+`δ t`, the increment of the primitive is within `ε` of the Riemann term `(v - u) • f t`. -/
+private theorem exists_pos_forall_norm_sub_sub_smul_le
     (hF : ∀ x ∈ Icc a b, HasHenstockIntervalIntegral f a x (F x)) {ε : ℝ} (hε : 0 < ε) :
     ∃ δ : ℝ → ℝ, (∀ t, 0 < δ t) ∧ ∀ u v t, a ≤ u → v ≤ b → t ∈ Icc u v → v - u ≤ δ t →
       ‖F v - F u - (v - u) • f t‖ ≤ ε := by
@@ -65,9 +59,7 @@ private theorem exists_pos_forall_norm_sub_sub_smul_le_of_completeSpace [Complet
   · refine ⟨fun _ ↦ 1, fun _ ↦ one_pos, fun u v t hau hvb ht _ ↦ ?_⟩
     obtain rfl : u = v := by linarith [ht.1.trans ht.2]
     simpa using hε.le
-  have hI := ((hasHenstockIntervalIntegral_iff_of_lt hab).mp
-    (hF b ⟨hab.le, le_rfl⟩)).integrable
-  set r := hI.convergenceR ε 0
+  obtain ⟨r, hr⟩ := norm_sum_sub_le_of_hasHenstockIntervalIntegral hab hF hε
   refine ⟨fun t ↦ r (fun _ ↦ t), fun t ↦ mem_Ioi.1 (r _).prop, fun u v t hau hvb ht hδ ↦ ?_⟩
   rcases (ht.1.trans ht.2).eq_or_lt with rfl | huv
   · simpa using hε.le
@@ -76,37 +68,14 @@ private theorem exists_pos_forall_norm_sub_sub_smul_le_of_completeSpace [Complet
   have htJ : (fun _ ↦ t : Fin 1 → ℝ) ∈ Box.Icc (intervalBox u v huv) :=
     mem_Icc_intervalBox.2 ht
   have htI := Box.le_iff_Icc.1 hJ htJ
-  -- The box `(u, v]` tagged at `t` is a Henstock prepartition subordinate to the gauge `r`.
-  have hπ : IntegrationParams.Henstock.MemBaseSet (intervalBox a b hab) 0 r
-      (TaggedPrepartition.single _ _ hJ _ htI) := by
-    refine ⟨(TaggedPrepartition.isSubordinate_single hJ htI).2 fun z hz ↦ ?_,
-      fun _ ↦ (TaggedPrepartition.isHenstock_single_iff hJ htI).2 htJ,
-      fun h ↦ absurd h Bool.false_ne_true, fun h ↦ absurd h Bool.false_ne_true⟩
+  have hs : (TaggedPrepartition.single _ _ hJ _ htI).IsSubordinate r := by
+    refine (TaggedPrepartition.isSubordinate_single hJ htI).2 fun z hz ↦ ?_
     rw [mem_Icc_intervalBox] at hz
     refine mem_closedBall.2 ((dist_pi_le_iff (mem_Ioi.1 (r _).prop).le).2 fun i ↦ ?_)
     rw [Subsingleton.elim i 0, Real.dist_eq, abs_le]
     constructor <;> linarith [hz.1, hz.2, ht.1, ht.2]
-  have hest := hI.dist_integralSum_sum_integral_le_of_memBaseSet hε hπ
-  have hval : integral (intervalBox u v huv) IntegrationParams.Henstock (fun x ↦ f (x 0))
-      BoxAdditiveMap.volume = F v - F u :=
-    ((hasHenstockIntervalIntegral_iff_of_lt huv).mp (hasHenstockIntervalIntegral_sub_of_primitive
-      hF ⟨hau, huv.le.trans hvb⟩ ⟨hau.trans huv.le, hvb⟩)).integral_eq
-  simpa [hval, dist_eq_norm', BoxAdditiveMap.volume_apply] using hest
-
-/-- The single-interval Saks–Henstock estimate for a primitive: there is a positive gauge `δ`
-such that for every subinterval `[u, v]` of `[a, b]` with a tag `t ∈ [u, v]` and length at most
-`δ t`, the increment of the primitive is within `ε` of the Riemann term `(v - u) • f t`. -/
-private theorem exists_pos_forall_norm_sub_sub_smul_le
-    (hF : ∀ x ∈ Icc a b, HasHenstockIntervalIntegral f a x (F x)) {ε : ℝ} (hε : 0 < ε) :
-    ∃ δ : ℝ → ℝ, (∀ t, 0 < δ t) ∧ ∀ u v t, a ≤ u → v ≤ b → t ∈ Icc u v → v - u ≤ δ t →
-      ‖F v - F u - (v - u) • f t‖ ≤ ε := by
-  -- Pass to the completion, where integrability restricts to subboxes.
-  let e := UniformSpace.Completion.toComplₗᵢ (𝕜 := ℝ) (E := E)
-  obtain ⟨δ, hδ, hest⟩ := exists_pos_forall_norm_sub_sub_smul_le_of_completeSpace
-    (f := fun t ↦ e (f t)) (F := fun t ↦ e (F t))
-    (fun x hx ↦ e.hasHenstockIntervalIntegral_comp_iff.2 (hF x hx)) hε
-  refine ⟨δ, hδ, fun u v t hau hvb ht hδt ↦ ?_⟩
-  simpa only [← map_sub, ← map_smul, e.norm_map] using hest u v t hau hvb ht hδt
+  simpa [norm_sub_rev] using hr (TaggedPrepartition.single _ _ hJ _ htI)
+    ((TaggedPrepartition.isHenstock_single_iff hJ htI).2 htJ) hs
 
 /-- The increment of a primitive across `[c, x]` differs from `(x - c) • f c` by a quantity that
 tends to zero as `x` tends to `c` within `[a, b]`. -/

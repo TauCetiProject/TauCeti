@@ -178,7 +178,7 @@ theorem gradedPieceEquivExteriorPower_symm_apply_ιMulti (n : ℕ) (v : Fin n �
       apply (exteriorPower.zeroEquiv R M).injective
       rw [LinearEquiv.apply_symm_apply, exteriorPower.zeroEquiv_ιMulti]
   | succ n =>
-      simpa only [gradedPieceEquivExteriorPower, LinearEquiv.coe_coe,
+      simpa only [gradedPieceEquivExteriorPower, LinearEquiv.coe_toLinearMap,
         filtrationLeadingTerm_eq_filtrationGradedEquiv_symm Q n] using
         filtrationLeadingTerm_apply_ιMulti Q n v
 

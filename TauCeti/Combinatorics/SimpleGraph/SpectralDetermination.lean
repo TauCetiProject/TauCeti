@@ -1,0 +1,279 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Combinatorics.SimpleGraph.Spectrum
+
+import TauCeti.Combinatorics.SimpleGraph.Maps
+
+import Mathlib.Combinatorics.SimpleGraph.DegreeSum
+import TauCeti.Combinatorics.SimpleGraph.Degree
+
+/-!
+# Spectral determination and spectral recognition
+
+A finite graph `G` is determined by its adjacency spectrum when every graph with the same
+adjacency spectrum is isomorphic to `G`; likewise for the Laplacian and the signless Laplacian
+spectrum. Graphs on `Fin n` represent all graphs of order `n`, so the definitions quantify over
+graphs on `Fin (Fintype.card V)`. Each predicate is invariant under isomorphism.
+
+A property of graphs is recognized by a spectrum when every graph with the same spectrum as a
+graph with the property has it. The adjacency spectrum recognizes the number of edges, since
+`∑ θᵢ² = 2m`, and each of the three spectra recognizes `k`-regularity: the adjacency spectrum
+through `n θ₁ = 2m` for regular graphs, the Laplacian and signless Laplacian spectra through
+`∑ dᵥ = 2m` and `∑ dᵥ² = ∑ νᵢ² - 2m`, since equal degrees are the equality case of
+`(∑ dᵥ)² ≤ n ∑ dᵥ²`.
+
+## Main definitions
+
+* `SimpleGraph.IsDeterminedByAdjSpectrum`, `SimpleGraph.IsDeterminedByLapSpectrum`,
+  `SimpleGraph.IsDeterminedBySignlessLapSpectrum`: `G` is determined by the spectrum of its
+  adjacency matrix, Laplacian or signless Laplacian.
+
+## Main results
+
+* `SimpleGraph.IsDeterminedByAdjSpectrum.nonempty_iso` and its Laplacian and signless Laplacian
+  analogues: apply spectral determination to a graph on any finite vertex type.
+* `SimpleGraph.Iso.isDeterminedByAdjSpectrum_iff` and its Laplacian and signless Laplacian
+  analogues: the predicates are invariant under isomorphism.
+* `SimpleGraph.card_edgeFinset_eq_of_adjSpectrum_eq` and its Laplacian and signless Laplacian
+  analogues: each spectrum determines the number of edges.
+* `SimpleGraph.IsRegularOfDegree.of_sum_degree_sq_eq`: a graph with as many vertices and edges
+  as a `k`-regular graph and the same sum of squared degrees is `k`-regular.
+* `SimpleGraph.IsRegularOfDegree.of_spectrum_eq`: each of the three spectra recognizes
+  `k`-regularity.
+
+## References
+
+* A. E. Brouwer and W. H. Haemers, *Spectra of Graphs*, Springer Universitext (2012),
+  Proposition 14.4.1, p. 206, and Lemma 14.4.3, p. 207.
+
+The definitions and proofs are adapted from
+`ASGT/LineSystemsAndSwitching/SpectralDetermination.lean` of the project `lean-ASGT`
+(https://github.com/bjbraams/lean-ASGT).
+-/
+
+public section
+
+universe u
+
+open Finset
+
+namespace SimpleGraph
+
+variable {V : Type*} [Fintype V] [DecidableEq V] (G : SimpleGraph V) [DecidableRel G.Adj]
+
+/-! ### Graphs determined by their spectrum -/
+
+/-- `G` is **determined by its adjacency spectrum**: every graph on `Fin n`, `n = |V|`, with the
+same adjacency spectrum is isomorphic to `G`. Graphs on `Fin n` represent all finite graphs of
+order `n`. -/
+def IsDeterminedByAdjSpectrum : Prop :=
+  ∀ (H : SimpleGraph (Fin (Fintype.card V))) [DecidableRel H.Adj],
+    H.adjSpectrum = G.adjSpectrum → Nonempty (H ≃g G)
+
+/-- `G` is **determined by its Laplacian spectrum**: every graph on `Fin n`, `n = |V|`, with the
+same Laplacian spectrum is isomorphic to `G`. -/
+def IsDeterminedByLapSpectrum : Prop :=
+  ∀ (H : SimpleGraph (Fin (Fintype.card V))) [DecidableRel H.Adj],
+    H.lapSpectrum = G.lapSpectrum → Nonempty (H ≃g G)
+
+/-- `G` is **determined by its signless Laplacian spectrum**: every graph on `Fin n`, `n = |V|`,
+with the same signless Laplacian spectrum is isomorphic to `G`. -/
+def IsDeterminedBySignlessLapSpectrum : Prop :=
+  ∀ (H : SimpleGraph (Fin (Fintype.card V))) [DecidableRel H.Adj],
+    H.signlessLapSpectrum = G.signlessLapSpectrum → Nonempty (H ≃g G)
+
+/-- Unfolds `IsDeterminedByAdjSpectrum`. -/
+theorem isDeterminedByAdjSpectrum_iff :
+    G.IsDeterminedByAdjSpectrum ↔ ∀ (H : SimpleGraph (Fin (Fintype.card V))) [DecidableRel H.Adj],
+      H.adjSpectrum = G.adjSpectrum → Nonempty (H ≃g G) :=
+  Iff.rfl
+
+/-- Unfolds `IsDeterminedByLapSpectrum`. -/
+theorem isDeterminedByLapSpectrum_iff :
+    G.IsDeterminedByLapSpectrum ↔ ∀ (H : SimpleGraph (Fin (Fintype.card V))) [DecidableRel H.Adj],
+      H.lapSpectrum = G.lapSpectrum → Nonempty (H ≃g G) :=
+  Iff.rfl
+
+/-- Unfolds `IsDeterminedBySignlessLapSpectrum`. -/
+theorem isDeterminedBySignlessLapSpectrum_iff :
+    G.IsDeterminedBySignlessLapSpectrum ↔
+      ∀ (H : SimpleGraph (Fin (Fintype.card V))) [DecidableRel H.Adj],
+        H.signlessLapSpectrum = G.signlessLapSpectrum → Nonempty (H ≃g G) :=
+  Iff.rfl
+
+variable {W : Type*} [Fintype W] [DecidableEq W] {G} {H : SimpleGraph W} [DecidableRel H.Adj]
+
+/-- A graph with the same adjacency spectrum as a graph determined by that spectrum
+is isomorphic to it, on any finite vertex type. -/
+theorem IsDeterminedByAdjSpectrum.nonempty_iso (hG : G.IsDeterminedByAdjSpectrum)
+    (h : H.adjSpectrum = G.adjSpectrum) : Nonempty (H ≃g G) := by
+  classical
+  have hc : Fintype.card W = Fintype.card V := by simpa using congrArg Multiset.card h
+  exact nonempty_iso_of_forall_iso (Fintype.equivFinOfCardEq hc).symm fun K e ↦
+    hG K (e.adjSpectrum_eq.trans h)
+
+/-- A graph is determined by its adjacency spectrum exactly when every finite graph
+with that spectrum is isomorphic to it, independently of the vertex type. -/
+theorem isDeterminedByAdjSpectrum_iff_forall :
+    G.IsDeterminedByAdjSpectrum ↔
+      ∀ {W : Type u} [Fintype W] [DecidableEq W] (H : SimpleGraph W) [DecidableRel H.Adj],
+        H.adjSpectrum = G.adjSpectrum → Nonempty (H ≃g G) := by
+  classical
+  exact ⟨fun hG _ _ _ _ _ h ↦ hG.nonempty_iso h, fun h K _ hK ↦
+    nonempty_iso_of_forall_iso Equiv.ulift.{u} fun K' e ↦ h K' (e.adjSpectrum_eq.trans hK)⟩
+
+/-- A graph with the same Laplacian spectrum as a graph determined by that spectrum
+is isomorphic to it, on any finite vertex type. -/
+theorem IsDeterminedByLapSpectrum.nonempty_iso (hG : G.IsDeterminedByLapSpectrum)
+    (h : H.lapSpectrum = G.lapSpectrum) : Nonempty (H ≃g G) := by
+  classical
+  have hc : Fintype.card W = Fintype.card V := by simpa using congrArg Multiset.card h
+  exact nonempty_iso_of_forall_iso (Fintype.equivFinOfCardEq hc).symm fun K e ↦
+    hG K (e.lapSpectrum_eq.trans h)
+
+/-- A graph is determined by its Laplacian spectrum exactly when every finite graph
+with that spectrum is isomorphic to it, independently of the vertex type. -/
+theorem isDeterminedByLapSpectrum_iff_forall :
+    G.IsDeterminedByLapSpectrum ↔
+      ∀ {W : Type u} [Fintype W] [DecidableEq W] (H : SimpleGraph W) [DecidableRel H.Adj],
+        H.lapSpectrum = G.lapSpectrum → Nonempty (H ≃g G) := by
+  classical
+  exact ⟨fun hG _ _ _ _ _ h ↦ hG.nonempty_iso h, fun h K _ hK ↦
+    nonempty_iso_of_forall_iso Equiv.ulift.{u} fun K' e ↦ h K' (e.lapSpectrum_eq.trans hK)⟩
+
+/-- A graph with the same signless Laplacian spectrum as a graph determined by that spectrum
+is isomorphic to it, on any finite vertex type. -/
+theorem IsDeterminedBySignlessLapSpectrum.nonempty_iso (hG : G.IsDeterminedBySignlessLapSpectrum)
+    (h : H.signlessLapSpectrum = G.signlessLapSpectrum) : Nonempty (H ≃g G) := by
+  classical
+  have hc : Fintype.card W = Fintype.card V := by simpa using congrArg Multiset.card h
+  exact nonempty_iso_of_forall_iso (Fintype.equivFinOfCardEq hc).symm fun K e ↦
+    hG K (e.signlessLapSpectrum_eq.trans h)
+
+/-- A graph is determined by its signless Laplacian spectrum exactly when every finite graph
+with that spectrum is isomorphic to it, independently of the vertex type. -/
+theorem isDeterminedBySignlessLapSpectrum_iff_forall :
+    G.IsDeterminedBySignlessLapSpectrum ↔
+      ∀ {W : Type u} [Fintype W] [DecidableEq W] (H : SimpleGraph W) [DecidableRel H.Adj],
+        H.signlessLapSpectrum = G.signlessLapSpectrum → Nonempty (H ≃g G) := by
+  classical
+  exact ⟨fun hG _ _ _ _ _ h ↦ hG.nonempty_iso h, fun h K _ hK ↦
+    nonempty_iso_of_forall_iso Equiv.ulift.{u} fun K' e ↦ h K' (e.signlessLapSpectrum_eq.trans hK)⟩
+
+/-- Being determined by the adjacency spectrum is invariant under isomorphism. -/
+theorem Iso.isDeterminedByAdjSpectrum_iff (e : G ≃g H) :
+    G.IsDeterminedByAdjSpectrum ↔ H.IsDeterminedByAdjSpectrum :=
+  ⟨fun hG _ _ hK ↦ (hG.nonempty_iso (hK.trans e.adjSpectrum_eq.symm)).map (·.trans e),
+    fun hH _ _ hK ↦ (hH.nonempty_iso (hK.trans e.adjSpectrum_eq)).map (·.trans e.symm)⟩
+
+/-- Being determined by the Laplacian spectrum is invariant under isomorphism. -/
+theorem Iso.isDeterminedByLapSpectrum_iff (e : G ≃g H) :
+    G.IsDeterminedByLapSpectrum ↔ H.IsDeterminedByLapSpectrum :=
+  ⟨fun hG _ _ hK ↦ (hG.nonempty_iso (hK.trans e.lapSpectrum_eq.symm)).map (·.trans e),
+    fun hH _ _ hK ↦ (hH.nonempty_iso (hK.trans e.lapSpectrum_eq)).map (·.trans e.symm)⟩
+
+/-- Being determined by the signless Laplacian spectrum is invariant under isomorphism. -/
+theorem Iso.isDeterminedBySignlessLapSpectrum_iff (e : G ≃g H) :
+    G.IsDeterminedBySignlessLapSpectrum ↔ H.IsDeterminedBySignlessLapSpectrum :=
+  ⟨fun hG _ _ hK ↦ (hG.nonempty_iso (hK.trans e.signlessLapSpectrum_eq.symm)).map (·.trans e),
+    fun hH _ _ hK ↦ (hH.nonempty_iso (hK.trans e.signlessLapSpectrum_eq)).map (·.trans e.symm)⟩
+
+/-! ### Spectral recognition -/
+
+/-- **The adjacency spectrum determines the number of edges**, since `∑ θᵢ² = 2m`. -/
+theorem card_edgeFinset_eq_of_adjSpectrum_eq (h : G.adjSpectrum = H.adjSpectrum) :
+    #G.edgeFinset = #H.edgeFinset := by
+  have hG := G.sum_map_sq_adjSpectrum
+  rw [h, H.sum_map_sq_adjSpectrum] at hG
+  exact_mod_cast (mul_left_cancel₀ two_ne_zero hG).symm
+
+/-- The Laplacian spectrum determines the number of edges, since `∑ νᵢ = 2m`. -/
+theorem card_edgeFinset_eq_of_lapSpectrum_eq (h : G.lapSpectrum = H.lapSpectrum) :
+    #G.edgeFinset = #H.edgeFinset := by
+  have he := congrArg Multiset.sum h
+  rw [sum_lapSpectrum, sum_lapSpectrum] at he
+  exact_mod_cast mul_left_cancel₀ two_ne_zero he
+
+/-- The signless Laplacian spectrum determines the number of edges, since `∑ qᵢ = 2m`. -/
+theorem card_edgeFinset_eq_of_signlessLapSpectrum_eq
+    (h : G.signlessLapSpectrum = H.signlessLapSpectrum) :
+    #G.edgeFinset = #H.edgeFinset := by
+  have he := congrArg Multiset.sum h
+  rw [sum_signlessLapSpectrum, sum_signlessLapSpectrum] at he
+  exact_mod_cast mul_left_cancel₀ two_ne_zero he
+
+omit [DecidableEq V] [DecidableEq W] in
+/-- A graph with as many vertices and edges as a `k`-regular graph, and the same sum of squared
+degrees, is `k`-regular: equal degrees are the equality case of `(∑ dᵥ)² ≤ n ∑ dᵥ²`. -/
+theorem IsRegularOfDegree.of_sum_degree_sq_eq {k : ℕ} (hG : G.IsRegularOfDegree k)
+    (hc : Fintype.card V = Fintype.card W) (hE : #G.edgeFinset = #H.edgeFinset)
+    (hsq : ∑ v, (G.degree v : ℝ) ^ 2 = ∑ w, (H.degree w : ℝ) ^ 2) : H.IsRegularOfDegree k := by
+  have hsum : ∑ w, (H.degree w : ℝ) = Fintype.card W * k := by
+    have hH : ∑ w, (H.degree w : ℝ) = 2 * #H.edgeFinset := by
+      exact_mod_cast H.sum_degrees_eq_twice_card_edges
+    rw [hH, ← hE, ← hc]
+    exact_mod_cast hG.two_mul_card_edgeFinset
+  have hsq' : ∑ w, (H.degree w : ℝ) ^ 2 = Fintype.card W * k ^ 2 := by
+    simp [← hsq, ← hc, hG.degree_eq]
+  -- The degrees of `H` have variance zero.
+  have h0 : ∑ w, ((H.degree w : ℝ) - k) ^ 2 = 0 := by
+    calc ∑ w, ((H.degree w : ℝ) - k) ^ 2 =
+          ∑ w, (H.degree w : ℝ) ^ 2 - 2 * k * ∑ w, (H.degree w : ℝ) + Fintype.card W * k ^ 2 := by
+          simp only [sub_sq, sum_add_distrib, sum_sub_distrib, sum_const, card_univ, nsmul_eq_mul,
+            ← sum_mul, ← mul_sum]
+          ring
+      _ = 0 := by rw [hsum, hsq']; ring
+  intro w
+  exact_mod_cast sub_eq_zero.1 ((Finset.sum_sq_eq_zero_iff _ _).1 h0 w (mem_univ w))
+
+/-- **The adjacency spectrum recognizes `k`-regularity**: a graph with the same adjacency spectrum
+as a `k`-regular graph is `k`-regular. -/
+theorem IsRegularOfDegree.of_adjSpectrum_eq {k : ℕ} (hG : G.IsRegularOfDegree k)
+    (h : G.adjSpectrum = H.adjSpectrum) : H.IsRegularOfDegree k := by
+  have hc : Fintype.card V = Fintype.card W := by
+    simpa using congrArg Multiset.card h
+  cases isEmpty_or_nonempty W with
+  | inl _ => exact fun w ↦ isEmptyElim w
+  | inr _ =>
+    have : Nonempty V := Fintype.card_pos_iff.1 (hc ▸ Fintype.card_pos)
+    have hθ : H.largestEigenvalue = k :=
+      (largestEigenvalue_eq_of_adjSpectrum_eq h).symm.trans hG.largestEigenvalue_eq
+    obtain ⟨d, hd⟩ := H.card_mul_largestEigenvalue_eq_two_mul_card_edgeFinset_iff.1 <| by
+      rw [hθ, ← card_edgeFinset_eq_of_adjSpectrum_eq h, ← hc]
+      exact_mod_cast hG.two_mul_card_edgeFinset.symm
+    have hdk : (d : ℝ) = k := hd.largestEigenvalue_eq.symm.trans hθ
+    exact Nat.cast_injective hdk ▸ hd
+
+/-- **The Laplacian spectrum recognizes `k`-regularity**: it gives the number of vertices, the
+number of edges (`∑ νᵢ = 2m`) and the sum of squared degrees (`∑ νᵢ² = ∑ᵥ dᵥ² + 2m`). -/
+theorem IsRegularOfDegree.of_lapSpectrum_eq {k : ℕ} (hG : G.IsRegularOfDegree k)
+    (h : G.lapSpectrum = H.lapSpectrum) : H.IsRegularOfDegree k := by
+  have hE := card_edgeFinset_eq_of_lapSpectrum_eq h
+  have hsq := congrArg (fun s : Multiset ℝ ↦ (s.map (· ^ 2)).sum) h
+  simp only [sum_map_sq_lapSpectrum, hE] at hsq
+  exact hG.of_sum_degree_sq_eq (by simpa using congrArg Multiset.card h) hE (add_right_cancel hsq)
+
+/-- **The signless Laplacian spectrum recognizes `k`-regularity**: it gives the number of
+vertices, the number of edges (`∑ qᵢ = 2m`) and the sum of squared degrees
+(`∑ qᵢ² = ∑ᵥ dᵥ² + 2m`). -/
+theorem IsRegularOfDegree.of_signlessLapSpectrum_eq {k : ℕ} (hG : G.IsRegularOfDegree k)
+    (h : G.signlessLapSpectrum = H.signlessLapSpectrum) : H.IsRegularOfDegree k := by
+  have hE := card_edgeFinset_eq_of_signlessLapSpectrum_eq h
+  have hsq := congrArg (fun s : Multiset ℝ ↦ (s.map (· ^ 2)).sum) h
+  simp only [sum_map_sq_signlessLapSpectrum, hE] at hsq
+  exact hG.of_sum_degree_sq_eq (by simpa using congrArg Multiset.card h) hE (add_right_cancel hsq)
+
+/-- **Each of the three spectra recognizes `k`-regularity**: a graph with the same adjacency,
+Laplacian or signless Laplacian spectrum as a `k`-regular graph is `k`-regular. -/
+theorem IsRegularOfDegree.of_spectrum_eq {k : ℕ} (hG : G.IsRegularOfDegree k) :
+    (G.adjSpectrum = H.adjSpectrum → H.IsRegularOfDegree k) ∧
+      (G.lapSpectrum = H.lapSpectrum → H.IsRegularOfDegree k) ∧
+      (G.signlessLapSpectrum = H.signlessLapSpectrum → H.IsRegularOfDegree k) :=
+  ⟨hG.of_adjSpectrum_eq, hG.of_lapSpectrum_eq, hG.of_signlessLapSpectrum_eq⟩
+
+end SimpleGraph

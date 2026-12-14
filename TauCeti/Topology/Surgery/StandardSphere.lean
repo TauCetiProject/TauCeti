@@ -94,9 +94,10 @@ private theorem mem_range_ballSphereBoundaryInclusion_of_capProd_eq
 private theorem exists_capProd_eq (y : sphere (0 : WithLp 2 (E × ℝ)) 1 × sphere (0 : F) 1) :
     (∃ p, capProd (c := 1) (one_pow 2) p = y) ∨ ∃ p, capProd (c := -1) (by norm_num) p = y := by
   rcases le_total 0 (y.1 : WithLp 2 (E × ℝ)).snd with hs | hs
-  · obtain ⟨u, hu⟩ := exists_prodHemisphereGraph_eq (one_pow 2) y.1 (by simpa using hs)
+  · obtain ⟨u, hu⟩ := (exists_prodHemisphereGraph_eq_iff (one_pow 2) y.1).2 (by simpa using hs)
     exact Or.inl ⟨(u, y.2), Prod.ext hu rfl⟩
-  · obtain ⟨u, hu⟩ := exists_prodHemisphereGraph_eq (c := -1) (by norm_num) y.1 (by simpa using hs)
+  · obtain ⟨u, hu⟩ :=
+      (exists_prodHemisphereGraph_eq_iff (c := -1) (by norm_num) y.1).2 (by simpa using hs)
     exact Or.inr ⟨(u, y.2), Prod.ext hu rfl⟩
 
 /-! ### The standard framed sphere -/

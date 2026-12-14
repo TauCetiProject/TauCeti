@@ -10,7 +10,7 @@ public import Mathlib.Algebra.Lie.UniversalEnveloping
 public import Mathlib.Algebra.Ring.Subring.MulOpposite
 public import Mathlib.RingTheory.Binomial
 public import TauCeti.Algebra.Module.Rat
-public import TauCeti.Algebra.Polynomial.Smeval
+public import TauCeti.Algebra.Polynomial.Smeval.Basic
 public import TauCeti.RingTheory.DividedPowers.Associative
 
 /-!
@@ -289,7 +289,7 @@ noncomputable def centerAntipode :
     rw [antipode_mul_antidistrib]
     exact Subalgebra.mem_center_iff.mp (antipode_mem_center R z.property) _
   map_add' z w := Subtype.ext (map_add _ _ _)
-  commutes' r := Subtype.ext (antipode_algebraMap R r)
+  map_smul' r z := Subtype.ext (map_smul (antipode R) r (z : UniversalEnvelopingAlgebra R L))
 
 @[simp]
 theorem coe_centerAntipode (z : Subalgebra.center R (UniversalEnvelopingAlgebra R L)) :

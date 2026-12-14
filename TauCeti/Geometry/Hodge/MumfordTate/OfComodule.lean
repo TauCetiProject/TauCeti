@@ -64,7 +64,7 @@ theorem coefficientMatrix_baseChange_map_splittingBialgEquiv :
   let _ := Comodule.baseChange (R := ℝ) (H := S) (M := V) ℂ
   -- the splitting `ℂ ⊗[ℝ] S ≅ ℂ[ℤ²]`, as a coalgebra map
   let f : ℂ ⊗[ℝ] S →ₗc[ℂ] MonoidAlgebra ℂ (Multiplicative (ℤ × ℤ)) :=
-    (splittingBialgEquiv : ℂ ⊗[ℝ] S →ₐc[ℂ] MonoidAlgebra ℂ (Multiplicative (ℤ × ℤ)))
+    splittingBialgEquiv.toBialgHom.toCoalgHom
   let _ := Comodule.Corestrict (R := ℂ) (C := ℂ ⊗[ℝ] S) (M := ℂ ⊗[ℝ] V) f
   -- `Comodule.coefficientMatrix_corestrict` is stated for a coalgebra map; as functions, `f` is
   -- the splitting itself

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Matrix.PartialCorrelation.Basic
 import TauCeti.LinearAlgebra.Matrix.Triangular
+import TauCeti.Order.Fin.Basic
 import Mathlib.Algebra.BigOperators.Fin
 
 /-!
@@ -70,8 +71,10 @@ theorem partialCorrelationGram_submatrix_castLE (h : q ≤ p)
     (partialCorrelationGram z).submatrix (Fin.castLE h) (Fin.castLE h) =
       partialCorrelationGram (z ∘ strictLowerTriangle.castLE h) := by
   rw [partialCorrelationGram_def,
-    (isLowerTriangular_partialCorrelationCholesky z).submatrix_castLE_mul_transpose h,
-    partialCorrelationCholesky_submatrix_castLE, partialCorrelationGram_def]
+    (isLowerTriangular_partialCorrelationCholesky z).submatrix_mul _ (Fin.castLE_injective h)
+      (Fin.isLowerSet_range_castLE _),
+    ← Matrix.transpose_submatrix, partialCorrelationCholesky_submatrix_castLE,
+    partialCorrelationGram_def]
 
 /-- Reading partial correlations from a leading principal block selects the corresponding
 partial correlations of the original matrix. No triangularity or positivity is needed. -/

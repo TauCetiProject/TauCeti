@@ -129,7 +129,7 @@ noncomputable def resolution : C ⥤ CochainComplex C ℕ where
   obj X := CochainComplex.of (fun n ↦ G.obj ((ι.cosyzygyFunctor n).obj X))
     (fun n ↦ (ι.resolutionD n).app X) (fun n ↦ ι.resolutionD_app_comp_resolutionD_app n X)
   map f := CochainComplex.ofHom (fun n ↦ G.map ((ι.cosyzygyFunctor n).map f))
-    (fun n ↦ by simpa using (ι.resolutionD n).naturality f)
+    (fun n ↦ by simpa using ((ι.resolutionD n).naturality f).symm)
 
 @[simp]
 theorem resolution_obj_X (X : C) (n : ℕ) :

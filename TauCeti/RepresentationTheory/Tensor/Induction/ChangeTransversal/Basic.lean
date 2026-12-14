@@ -141,7 +141,7 @@ noncomputable def tensorInducedChangeTransversal :
     apply LinearMap.ext
     intro z
     simp only [LinearMap.comp_apply, tensorInducedRepresentation_apply]
-    simp only [LinearEquiv.coe_coe]
+    simp only [LinearEquiv.coe_toLinearMap]
     rw [tensorInducedChangeTransversalLinearEquiv_apply,
       tensorInducedChangeTransversalLinearEquiv_apply]
     rw [← mul_apply_eq_comp, ← mul_apply_eq_comp, ← map_mul, ← map_mul,

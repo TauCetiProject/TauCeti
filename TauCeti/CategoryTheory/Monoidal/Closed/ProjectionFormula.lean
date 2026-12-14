@@ -33,6 +33,8 @@ pushforward `f_! ⊣ f^!` together with `f^* ⊣ f_*`.
 When `R` is lax monoidal and its internal-Hom comparison at `A` is invertible,
 `CategoryTheory.Adjunction.projectionIso` supplies the canonical projection formula
 `L (R A ⊗ X) ≅ A ⊗ L X`, together with its adjunction formula and naturality in `A`.
+`CategoryTheory.Adjunction.projectionBifunctorIso` is the same formula as an isomorphism of
+functors of the pair `(A, X)`.
 
 In both cases the correspondence is Mathlib's conjugation of natural isomorphisms between adjoint
 functors (`CategoryTheory.conjugateIsoEquiv`) for composites of the given adjunctions with the
@@ -378,6 +380,29 @@ lemma projectionIso_hom_naturality_left {M M' : D}
   rw [← whisker_exchange_assoc]
   dsimp only [Functor.comp_obj]
   rw [Functor.LaxMonoidal.μ_natural_left, Category.assoc]
+
+/-- The projection formula `L (F M ⊗ N) ≅ M ⊗ L N` for a left adjoint `L` to a lax monoidal
+functor `F` preserving internal Hom, natural in both variables. -/
+def projectionBifunctorIso [∀ M : D, Closed M] [∀ M : D, Closed (F.obj M)]
+    [∀ M : D, IsIso (F.ihomComparison M)] :
+    F.prod (𝟭 C) ⋙ tensor C ⋙ L ≅ (𝟭 D).prod L ⋙ tensor D :=
+  NatIso.ofComponents (fun P ↦ (projectionIso adj P.1).app P.2) fun {P Q} f ↦ by
+    have h := (projectionIso adj Q.1).hom.naturality f.2
+    dsimp only [Functor.comp_obj, Functor.comp_map, curriedTensor_obj_obj,
+      curriedTensor_obj_map] at h
+    simp [tensorHom_def, h, projectionIso_hom_naturality_left_assoc]
+
+@[simp]
+lemma projectionBifunctorIso_hom_app [∀ M : D, Closed M] [∀ M : D, Closed (F.obj M)]
+    [∀ M : D, IsIso (F.ihomComparison M)] (P : D × C) :
+    (projectionBifunctorIso adj).hom.app P = (projectionIso adj P.1).hom.app P.2 :=
+  (rfl)
+
+@[simp]
+lemma projectionBifunctorIso_inv_app [∀ M : D, Closed M] [∀ M : D, Closed (F.obj M)]
+    [∀ M : D, IsIso (F.ihomComparison M)] (P : D × C) :
+    (projectionBifunctorIso adj).inv.app P = (projectionIso adj P.1).inv.app P.2 :=
+  (rfl)
 
 end
 

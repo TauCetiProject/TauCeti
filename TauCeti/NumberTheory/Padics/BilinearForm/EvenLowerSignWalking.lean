@@ -12,7 +12,7 @@ import Mathlib.LinearAlgebra.Matrix.ToLinearEquiv
 import TauCeti.LinearAlgebra.BilinearForm.Even.Henselian
 import TauCeti.LinearAlgebra.BilinearForm.Isometry
 import TauCeti.NumberTheory.Padics.DyadicUnits
-import TauCeti.NumberTheory.Padics.PadicIntegers
+import TauCeti.NumberTheory.Padics.PadicInt.Basic
 import TauCeti.NumberTheory.Padics.RingHoms
 import TauCeti.RingTheory.Henselian.Basic
 
@@ -124,7 +124,7 @@ private theorem even_lower_hyperbolic {a : ℤ_[2]} (ha : IsUnit a) :
     -- Coordinate simplification exposes the subring embedding; normalize its numerals for `ring`.
     ext i j
     fin_cases i <;> fin_cases j <;>
-      simp [b, P, Matrix.toLinearEquiv_apply, Matrix.toLin_eq_toLin', Matrix.toLin'_apply,
+      simp [b, P, Matrix.toLinearEquiv_apply, Matrix.toLin_eq_toLin',
         Matrix.toBilin'_apply, LinearMap.BilinForm.toMatrix_apply, Fin.sum_univ_three] <;>
         simp only [show ((2 : ℤ_[2]) : ℚ_[2]) = 2 from rfl,
           show ((10 : ℤ_[2]) : ℚ_[2]) = 10 from rfl] <;> ring
@@ -165,7 +165,7 @@ theorem equivalent_toBilin'_anisotropic_two_unary (k : ℕ) {a : ℤ_[2]} (ha : 
     -- Normalize numerals in the exposed subring embedding, as in the preceding Gram calculation.
     ext i j
     fin_cases i <;> fin_cases j <;>
-      simp [b, D, Matrix.toLinearEquiv_apply, Matrix.toLin_eq_toLin', Matrix.toLin'_apply,
+      simp [b, D, Matrix.toLinearEquiv_apply, Matrix.toLin_eq_toLin',
         Matrix.toBilin'_apply, LinearMap.BilinForm.toMatrix_apply, Fin.sum_univ_three]
     simp only [show ((2 : ℤ_[2]) : ℚ_[2]) = 2 from rfl,
       show ((5 : ℤ_[2]) : ℚ_[2]) = 5 from rfl,

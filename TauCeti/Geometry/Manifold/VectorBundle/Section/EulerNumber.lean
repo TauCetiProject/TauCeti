@@ -107,7 +107,7 @@ theorem sectionIndex_toHomologicalOrientation_eq_one {z : M} (hz : s z = 0)
   have hze : z ∈ e.baseSet := mem_baseSet_trivializationAt F E z
   -- The fibre coordinate of `s` in the preferred trivialization is differentiable at `z`.
   have hg : MDifferentiableAt 𝓘(ℝ, X) 𝓘(ℝ, F) (fun y ↦ (e ⟨y, s y⟩).2) z :=
-    ((mdifferentiableAt_totalSpace 𝓘(ℝ, X) (fun x ↦ TotalSpace.mk' F x (s x))).1 hsd).2
+    ((mdifferentiableAt_totalSpace_iff 𝓘(ℝ, X) (fun x ↦ TotalSpace.mk' F x (s x))).1 hsd).2
   -- The chart `φ = Λ ∘ chartAt X z`, where `Λ = e_z ∘ D`, in which the section has derivative the
   -- identity at `φ z`.
   let Λ : X ≃L[ℝ] F := D.trans (e.continuousLinearEquivAt ℝ z hze)
@@ -135,7 +135,7 @@ theorem sectionIndex_toHomologicalOrientation_eq_one {z : M} (hz : s z = 0)
   -- The index formula centers after `Λ`; linearity identifies it with the canonical chart map.
   have hσ : (⟨fun x : φ.source ↦ φ x - φ z,
       φ.continuousOn.domRestrict.sub continuous_const⟩ : C(φ.source, F)) =
-      ((Λ : X →L[ℝ] F) : C(X, F)).comp
+      (ContinuousMap.ofClass ((Λ : X →L[ℝ] F))).comp
         ((⟨fun y ↦ y - (chartAt X z) z, by fun_prop⟩ : C(X, X)).comp
           (chartAt X z).sourceRestrict) :=
     ContinuousMap.ext fun x ↦ by
@@ -144,7 +144,7 @@ theorem sectionIndex_toHomologicalOrientation_eq_one {z : M} (hz : s z = 0)
       -- chart, so `erw` is needed for the composition and source-restriction application
       -- lemmas to match. The final equality uses the same source identification as `hσ`.
       erw [ContinuousMap.comp_apply, ContinuousMap.comp_apply]
-      simp only [ContinuousMap.coe_mk, ContinuousMap.coe_apply, ContinuousLinearEquiv.coe_coe,
+      simp only [ContinuousMap.coe_mk, ContinuousMap.coe_ofClass, ContinuousLinearEquiv.coe_coe,
         φ, OpenPartialHomeomorph.transHomeomorph_apply, Function.comp_apply,
         ContinuousLinearEquiv.coe_toHomeomorph]
       erw [(chartAt X z).sourceRestrict_apply]

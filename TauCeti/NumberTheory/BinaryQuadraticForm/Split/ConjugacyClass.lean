@@ -130,7 +130,7 @@ private theorem upperTriangularClass_bijective (h : a ≠ d) :
     have hdvd := (exists_smul_upperTriangular_eq_iff j i).1 ⟨g, congrArg Subtype.val hg⟩
     have := Int.eq_zero_of_dvd_of_natAbs_lt_natAbs hdvd (by omega)
     exact Fin.ext (by omega)
-  · induction X using Quotient.inductionOn' with
+  · induction X using Quotient.inductionOn with
     | h M =>
       obtain ⟨g, b, hb₀, hb, hg⟩ := exists_smul_eq_upperTriangular h M.property
       refine ⟨⟨b.toNat, by have := Int.natCast_natAbs (d - a); omega⟩,
@@ -171,7 +171,7 @@ automorphism weight `2 / |Z_SL(M)| = 1`. -/
 theorem cardStabilizerOnOrbit_traceDetFiber_add_mul (h : a ≠ d)
     (X : orbitRel.Quotient (ConjAct SL(2, ℤ)) (traceDetFiber (Fin 2) (a + d) (a * d))) :
     cardStabilizerOnOrbit X = 2 := by
-  induction X using Quotient.inductionOn' with
+  induction X using Quotient.inductionOn with
   | h M =>
     rw [cardStabilizerOnOrbit_mk, SubMulAction.stabilizer_of_subMul, ← card_stabilizer_ofMatrix]
     exact card_stabilizer_of_discrim_eq_sq (sub_ne_zero.2 h.symm)

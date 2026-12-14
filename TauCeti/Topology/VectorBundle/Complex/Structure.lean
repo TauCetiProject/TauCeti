@@ -76,9 +76,13 @@ nowhere opposite.
   structure on `J.Fiber` with model fibre `G`, which gives the instances
   `FiberBundle G J.Fiber` and `VectorBundle ℂ G J.Fiber`.
 * `TauCeti.Bundle.ContinuousComplexStructure.totalSpaceHomeomorph`: the total space of `J.Fiber`
-  is homeomorphic to that of `V`, by the identity on fibres.
+  is homeomorphic to that of `V`, by the identity on fibres, so
+  `TauCeti.Bundle.ContinuousComplexStructure.continuous_totalSpaceMk_fiberEquiv_symm`: a family of
+  vectors continuous into the total space of `V` is continuous into that of `J.Fiber`.
 * `TauCeti.Bundle.ContinuousComplexStructure.fiberCongr`: the complex linear isomorphisms
   `J₀ b + J₁ b` between the fibres of nowhere opposite complex structures.
+* `TauCeti.Bundle.ContinuousComplexStructure.fiberEquivOfIntertwines`: real linear isomorphisms
+  of fibres intertwining two complex structures, as complex linear isomorphisms.
 
 ## References
 
@@ -245,6 +249,16 @@ theorem coord_apply {b₀ b : B} (hb : b ∈ (trivializationAt F V b₀).baseSet
   simp only [coord, ContinuousLinearMap.inCoordinates, ContinuousLinearMap.comp_apply,
     Trivialization.symmL_continuousLinearMapAt _ hb]
 
+/-- On the base set of the trivialization `e` of `V` at `b₀`, `J b` is read through `e.symm` as
+`J.coord b₀ b`: the counterpart of `coord_apply` for the inverse of `e`. -/
+theorem apply_symm_trivializationAt {b₀ b : B}
+    (hb : b ∈ (trivializationAt F V b₀).baseSet) (x : F) :
+    J b ((trivializationAt F V b₀).symm b x) =
+      (trivializationAt F V b₀).symm b (J.coord b₀ b x) := by
+  simp only [coord_eq_inCoordinates, ContinuousLinearMap.inCoordinates,
+    ContinuousLinearMap.comp_apply, Trivialization.symmL_apply _ hb,
+    Trivialization.continuousLinearMapAt_apply, Trivialization.symm_linearMapAt _ hb]
+
 @[simp]
 theorem coord_coord_apply {b₀ b : B} (hb : b ∈ (trivializationAt F V b₀).baseSet) (w : F) :
     J.coord b₀ b (J.coord b₀ b w) = -w := by
@@ -265,6 +279,16 @@ theorem transport_almostComplexStructureAt_apply {b₀ b : B}
   obtain ⟨v, rfl⟩ := ((trivializationAt F V b₀).linearEquivAt ℝ b hb).surjective w
   rw [AlmostComplexStructure.transport_apply, LinearEquiv.symm_apply_apply,
     almostComplexStructureAt_apply, he, he, coord_apply J hb]
+
+/-- Conjugating the value of `J` at `b` by an identification `K` of the fibre with a space `E`
+gives the almost complex structure of `J` at `b` transported along `K`. -/
+theorem toLinearMap_conjContinuousAlgEquiv {E : Type*} [AddCommGroup E] [Module ℝ E]
+    [TopologicalSpace E] [IsTopologicalAddGroup E] [ContinuousConstSMul ℝ E] {b : B}
+    (K : V b ≃L[ℝ] E) :
+    (K.conjContinuousAlgEquiv (J b)).toLinearMap =
+      ((J.almostComplexStructureAt b).transport K.toLinearEquiv).toLinearMap := by
+  ext v
+  simp
 
 /-- The complex linear part `(1 - J' b ∘ J' b₀) / 2` of the identity of `F`, from the complex
 structure `J' b₀ = J.coord b₀ b₀` to the complex structure `J' b = J.coord b₀ b`: as a linear
@@ -369,6 +393,45 @@ private def coordAt (b₀ : B) : TauCeti.AlmostComplexStructure F where
   square_neg := LinearMap.ext fun w ↦ by
     simp [J.coord_coord_apply (mem_baseSet_trivializationAt F V b₀)]
 
+/-! ### Isomorphisms intertwining complex structures -/
+
+section Intertwines
+
+variable {B' : Type*} [TopologicalSpace B'] {F' : Type*} [NormedAddCommGroup F'] [NormedSpace ℝ F']
+  {W : B' → Type*} [∀ b, AddCommGroup (W b)] [∀ b, Module ℝ (W b)] [∀ b, TopologicalSpace (W b)]
+  [∀ b, IsTopologicalAddGroup (W b)] [∀ b, ContinuousSMul ℝ (W b)]
+  [TopologicalSpace (TotalSpace F' W)] [FiberBundle F' W] [VectorBundle ℝ F' W]
+  (K : ContinuousComplexStructure F' W) {f : B → B'} (e : ∀ b, V b ≃L[ℝ] W (f b))
+  (he : ∀ b v, e b (J b v) = K (f b) (e b v))
+
+/-- A family of real linear isomorphisms `e b : V b ≃ W (f b)` intertwining the complex structures
+`J b` and `K (f b)`, as complex linear isomorphisms `J.Fiber b ≃ K.Fiber (f b)`. -/
+def fiberEquivOfIntertwines (b : B) : J.Fiber b ≃L[ℂ] K.Fiber (f b) where
+  toFun v := (K.fiberEquiv (f b)).symm (e b (J.fiberEquiv b v))
+  invFun v := (J.fiberEquiv b).symm ((e b).symm (K.fiberEquiv (f b) v))
+  map_add' v w := by simp
+  map_smul' z v := by
+    apply (K.fiberEquiv (f b)).injective
+    simp only [ContinuousLinearEquiv.apply_symm_apply, RingHom.id_apply, fiberEquiv_smul, map_add,
+      map_smul, he]
+  left_inv v := by simp
+  right_inv v := by simp
+  continuous_toFun := (K.fiberEquiv (f b)).symm.continuous.comp
+    ((e b).continuous.comp (J.fiberEquiv b).continuous)
+  continuous_invFun := (J.fiberEquiv b).symm.continuous.comp
+    ((e b).symm.continuous.comp (K.fiberEquiv (f b)).continuous)
+
+theorem fiberEquivOfIntertwines_apply (b : B) (v : J.Fiber b) :
+    J.fiberEquivOfIntertwines K e he b v = (K.fiberEquiv (f b)).symm (e b (J.fiberEquiv b v)) :=
+  (rfl)
+
+@[simp]
+theorem fiberEquiv_fiberEquivOfIntertwines (b : B) (v : J.Fiber b) :
+    K.fiberEquiv (f b) (J.fiberEquivOfIntertwines K e he b v) = e b (J.fiberEquiv b v) :=
+  (rfl)
+
+end Intertwines
+
 /-! ### Nowhere opposite complex structures -/
 
 section FiberCongr
@@ -393,19 +456,9 @@ private theorem addEquiv_apply (b : B) (v : V b) : addEquiv J₀ J₁ h b v = J�
 with the complex structure `J₁ b`, since `(J₀ + J₁) J₀ = J₁ J₀ - 1 = J₁ (J₀ + J₁)`. This holds for
 any two almost complex structures tamed by a common symplectic form
 (`TauCeti.SymplecticForm.Tames.injective_add`). -/
-def fiberCongr (b : B) : J₀.Fiber b ≃L[ℂ] J₁.Fiber b where
-  toFun v := (J₁.fiberEquiv b).symm (addEquiv J₀ J₁ h b (J₀.fiberEquiv b v))
-  invFun v := (J₀.fiberEquiv b).symm ((addEquiv J₀ J₁ h b).symm (J₁.fiberEquiv b v))
-  map_add' v w := by simp
-  map_smul' z v := by
-    apply (J₁.fiberEquiv b).injective
-    simp only [RingHom.id_apply, fiberEquiv_smul, ContinuousLinearEquiv.apply_symm_apply,
-      addEquiv_apply, map_add, map_smul, apply_apply]
-    module
-  left_inv v := by simp
-  right_inv v := by simp
-  continuous_toFun := by fun_prop
-  continuous_invFun := by fun_prop
+def fiberCongr (b : B) : J₀.Fiber b ≃L[ℂ] J₁.Fiber b :=
+  J₀.fiberEquivOfIntertwines J₁ (f := id) (addEquiv J₀ J₁ h)
+    (fun b v ↦ by simp only [id_eq, addEquiv_apply, apply_apply, map_add]; abel) b
 
 theorem fiberCongr_apply (b : B) (v : J₀.Fiber b) :
     J₀.fiberCongr J₁ h b v =
@@ -711,6 +764,14 @@ theorem totalSpaceHomeomorph_symm_apply (p : TotalSpace F V) :
     (J.totalSpaceHomeomorph G).symm p = ⟨p.proj, (J.fiberEquiv p.proj).symm p.snd⟩ :=
   bundleHomeomorph_apply _ _ p
 
+/-- A family of vectors of `V` along a map `g`, continuous into the total space of `V`, is
+continuous into the total space of the complex vector bundle `J.Fiber`. -/
+theorem continuous_totalSpaceMk_fiberEquiv_symm {Z : Type*} [TopologicalSpace Z] {g : Z → B}
+    {w : ∀ z, V (g z)} (hw : Continuous fun z ↦ TotalSpace.mk' F (g z) (w z)) :
+    Continuous fun z ↦ TotalSpace.mk' G (g z) ((J.fiberEquiv (g z)).symm (w z)) :=
+  ((J.totalSpaceHomeomorph G).symm.continuous.comp hw).congr fun z ↦ by
+    rw [Function.comp_apply, totalSpaceHomeomorph_symm_apply]
+
 section FiberCongr
 
 variable (J₀ J₁ : ContinuousComplexStructure F V) (h : ∀ b, Function.Injective (J₀ b + J₁ b))
@@ -730,6 +791,31 @@ theorem continuous_fiberCongr :
   simp [fiberCongr_apply]
 
 end FiberCongr
+
+section Intertwines
+
+variable {B' : Type*} [TopologicalSpace B'] {F' : Type*} [NormedAddCommGroup F'] [NormedSpace ℝ F']
+  [FiniteDimensional ℝ F'] {W : B' → Type*} [∀ b, AddCommGroup (W b)] [∀ b, Module ℝ (W b)]
+  [∀ b, TopologicalSpace (W b)] [∀ b, IsTopologicalAddGroup (W b)] [∀ b, ContinuousSMul ℝ (W b)]
+  [TopologicalSpace (TotalSpace F' W)] [FiberBundle F' W] [VectorBundle ℝ F' W]
+  (K : ContinuousComplexStructure F' W) {f : B → B'} (e : ∀ b, V b ≃L[ℝ] W (f b))
+  (he : ∀ b v, e b (J b v) = K (f b) (e b v))
+  (G' : Type*) [NormedAddCommGroup G'] [NormedSpace ℂ G'] [FiniteDimensional ℂ G']
+  [Fact (finrank ℝ F' = 2 * finrank ℂ G')]
+
+/-- The complex linear isomorphisms `J.fiberEquivOfIntertwines K e he` are continuous on total
+spaces whenever the real linear isomorphisms `e` are, for any complex model fibres `G` of `J.Fiber`
+and `G'` of `K.Fiber`. -/
+theorem continuous_fiberEquivOfIntertwines
+    (hc : Continuous fun p : TotalSpace F V ↦ TotalSpace.mk' F' (f p.proj) (e p.proj p.snd)) :
+    Continuous fun p : TotalSpace G J.Fiber ↦
+      TotalSpace.mk' G' (f p.proj) (J.fiberEquivOfIntertwines K e he p.proj p.snd) :=
+  (((K.totalSpaceHomeomorph G').symm.continuous.comp hc).comp
+    (J.totalSpaceHomeomorph G).continuous).congr fun p ↦ by
+      rw [Function.comp_apply, Function.comp_apply, totalSpaceHomeomorph_apply,
+        totalSpaceHomeomorph_symm_apply, fiberEquivOfIntertwines_apply]
+
+end Intertwines
 
 end Model
 

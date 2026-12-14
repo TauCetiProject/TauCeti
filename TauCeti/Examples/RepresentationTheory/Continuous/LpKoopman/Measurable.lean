@@ -9,6 +9,7 @@ public import TauCeti.MeasureTheory.Group.TypeTags
 public import TauCeti.RepresentationTheory.Continuous.LpKoopman.Measurable
 public import Mathlib.MeasureTheory.Function.LpSpace.Indicator
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
+import Mathlib.Topology.Baire.LocallyCompactRegular
 
 /-!
 # Checks: strong continuity of the pullback representation of a measurable action

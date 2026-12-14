@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.GroupTheory.Perm.LeviWeyl
-public import TauCeti.RingTheory.MvPolynomial.Homogeneous
+public import TauCeti.RingTheory.MvPolynomial.Homogeneous.Basic
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Alternant
 import Mathlib.Algebra.MvPolynomial.Coeff
 import Mathlib.Algebra.Ring.Divisibility.Lemmas

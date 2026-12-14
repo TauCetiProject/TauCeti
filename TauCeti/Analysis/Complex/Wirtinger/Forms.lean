@@ -71,7 +71,7 @@ theorem alternatizeUncurryFin_complexAntilinearPartL_fderiv_apply
   rw [conjWirtingerDeriv_apply_eq_complexAntilinearPartL]
   simp only [ContinuousLinearMap.complexAntilinearPartL_apply_apply,
     fderiv_continuousAlternatingMap_apply_const_apply hd,
-    ContinuousAlternatingMap.smul_apply, ContinuousAlternatingMap.add_apply]
+    smul_apply, add_apply]
   norm_cast
 
 variable {ι : Type*} [LinearOrder ι] [Fintype ι] {F : Type*} [NormedAddCommGroup F]

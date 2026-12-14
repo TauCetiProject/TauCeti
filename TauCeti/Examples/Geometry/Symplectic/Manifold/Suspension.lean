@@ -173,8 +173,8 @@ end Chamber
 vanishes. -/
 theorem lefschetzZeta_id_pi_addCircle (p : ℝ) [NeZero p] (k : Type) [Field k] [Algebra ℚ k] :
     (ContinuousMap.id (Fin 2 → AddCircle p)).lefschetzZeta k = 1 := by
-  have hid : ((1 : Matrix (Fin 2) (Fin 2) ℤ).smulVecHom (AddCircle p) :
-      C(Fin 2 → AddCircle p, Fin 2 → AddCircle p)) = ContinuousMap.id _ := by
+  have hid : ((1 : Matrix (Fin 2) (Fin 2) ℤ).smulVecHom (AddCircle p)).toContinuousMap =
+      ContinuousMap.id _ := by
     ext x i
     simp [Matrix.smulVecHom_one]
   have hchar : ((1 : Matrix (Fin 2) (Fin 2) ℤ).map (Int.castRingHom k)).charpolyRev =

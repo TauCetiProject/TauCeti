@@ -215,8 +215,8 @@ variable [Algebra K X] [IsScalarTower K L X]
 constants `L` by `σ` (`TauCeti.AlgebraicBelyiPair.DescentDatum.semilinearAction_algebraMap`), and
 the cocycle condition makes it a group homomorphism. -/
 noncomputable def semilinearAction : (L ≃ₐ[K] L) →* (X ≃ₐ[K] X) :=
-  MonoidHom.mk' (fun σ ↦ AlgEquiv.ofRingEquiv
-    (f := (conjRingEquiv (σ : L ≃+* L) X).trans (D.iso σ).toRingEquiv) fun c ↦ by
+  MonoidHom.mk' (fun σ ↦ AlgEquiv.ofCommutes
+    (e := (conjRingEquiv (σ : L ≃+* L) X).trans (D.iso σ).toRingEquiv) fun c ↦ by
       simp [IsScalarTower.algebraMap_apply K L X, IsScalarTower.algebraMap_apply L (RatFunc L) X])
     fun σ τ ↦ AlgEquiv.ext fun x ↦ D.iso_mul σ τ x
 
@@ -363,11 +363,11 @@ theorem isContinuous_iff_exists_openSubgroup_fixes_embedding
   have heq : (D.ringEquiv σ : X →+* X).comp M₀.embedding = M₀.embedding := by
     refine RingHom.eq_of_eqOn_of_field_closure_eq_top hclos ?_
     rintro z (⟨c, rfl⟩ | hz)
-    · simp only [RingHom.coe_comp, Function.comp_apply, RingEquiv.coe_toRingHom,
+    · simp only [RingHom.coe_comp, Function.comp_apply, RingHom.coe_coe,
         M₀.embedding_algebraMap, D.ringEquiv_algebraMap, IntermediateField.algebraMap_apply,
         (mem_fixingSubgroup_iff E₀ σ).mp hσE c c.property]
     · exact hσS z hz
-  simpa only [RingHom.coe_comp, Function.comp_apply, RingEquiv.coe_toRingHom,
+  simpa only [RingHom.coe_comp, Function.comp_apply, RingHom.coe_coe,
     D.ringEquiv_apply] using DFunLike.congr_fun heq y
 
 /-- **Finite-level criterion for continuity.** Relative to a model `M₀` of `X` over a finite

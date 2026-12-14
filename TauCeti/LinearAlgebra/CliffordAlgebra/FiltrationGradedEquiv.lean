@@ -161,7 +161,7 @@ theorem filtrationGradedEquiv_comp_filtrationLeadingTerm (k : ℕ) :
   apply exteriorPower.linearMap_ext
   apply AlternatingMap.ext
   intro v
-  simp only [LinearMap.compAlternatingMap_apply, LinearMap.comp_apply, LinearEquiv.coe_coe,
+  simp only [LinearMap.compAlternatingMap_apply, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
     LinearMap.id_coe, id_eq, filtrationLeadingTerm_apply_ιMulti, filtrationGradedEquiv_apply_mk]
   rw [← zeroFormFiltrationQuotientEquivExteriorPower_apply k (exteriorPower.ιMulti R (k + 1) v)]
   congr 1

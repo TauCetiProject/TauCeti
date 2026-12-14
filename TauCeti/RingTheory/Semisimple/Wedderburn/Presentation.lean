@@ -7,6 +7,7 @@ module
 
 -- Public: the types occurring in the exported signatures.
 public import Mathlib.RingTheory.SimpleModule.IsAlgClosed
+public import Mathlib.RingTheory.SimpleModule.WedderburnArtin
 -- Non-public: used only inside proofs.
 import TauCeti.RingTheory.Semisimple.BlockCount
 

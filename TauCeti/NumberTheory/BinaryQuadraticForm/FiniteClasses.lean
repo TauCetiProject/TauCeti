@@ -76,7 +76,7 @@ theorem finite_orbitRel_quotient_of_forall_discrim_eq {D : ℤ} (hD : D ≠ 0)
       apply Subtype.ext
       simpa using congrArg Subtype.val h
   refine .of_surjective (fun f : R ↦ (Quotient.mk'' f.val : orbitRel.Quotient SL(2, ℤ) s))
-    (Quotient.ind' fun f ↦ ?_)
+    (Quotient.ind fun f ↦ ?_)
   obtain ⟨γ, hγ⟩ := hS f.val (hs f.val f.property)
   exact ⟨⟨γ • f, hγ⟩, Quotient.sound' ⟨γ, rfl⟩⟩
 
@@ -89,7 +89,7 @@ instance finite_orbitRel_quotient_primitiveForms {D : ℤ} :
   · -- a primitive form of discriminant `0 = 0²` is properly equivalent to `c y²` with `c` a unit
     refine .of_surjective (fun u : ℤˣ ↦
       Quotient.mk'' (⟨splitTriangularForm 0 u, by simp [isCoprime_zero_left]⟩ : primitiveForms 0))
-      (Quotient.ind' fun f ↦ ?_)
+      (Quotient.ind fun f ↦ ?_)
     obtain ⟨hd, hp⟩ := (mem_primitiveForms 0 f.val).1 f.property
     obtain ⟨γ, c, hγ, hc⟩ := exists_smul_eq_splitTriangularForm f.val 0 (by simpa using hd) hp
     exact ⟨(isCoprime_zero_left.mp hc).unit, Quotient.sound' ⟨γ, Subtype.ext hγ⟩⟩

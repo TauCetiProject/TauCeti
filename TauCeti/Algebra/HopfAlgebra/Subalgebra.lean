@@ -118,7 +118,7 @@ maps a Hopf subalgebra onto a Hopf subalgebra. -/
 theorem map {K : Type*} [Semiring K] [HopfAlgebra R K] (f : H →ₐc[R] K) :
     (A.map (f : H →ₐ[R] K)).IsHopfSubalgebra where
   -- Both underlying submodules of the image are, by definition, the image of `toSubmodule A`.
-  comul_mem _ hx := (hA.toSubcoalgebra.map (f : H →ₗc[R] K)).comul_mem hx
+  comul_mem _ hx := (hA.toSubcoalgebra.map f.toCoalgHom).comul_mem hx
   antipode_mem := by
     rintro _ ⟨a, ha, rfl⟩
     exact ⟨_, hA.antipode_mem ha, BialgHomClass.map_antipode f a⟩
@@ -376,7 +376,7 @@ theorem of_finiteDimensional [FiniteDimensional k A]
     have h := congrArg (LinearMap.tensorComponent (Coalgebra.counit (R := k))) ht
     rw [LinearMap.tensorComponent_map, LinearMap.tensorComponent_map, LinearMap.comp_id,
       LinearMap.tensorComponent_def (Coalgebra.counit (R := k) (A := H))] at h
-    simp only [AlgHom.toLinearMap_apply, coe_val, LinearMap.coe_comp, LinearEquiv.coe_coe,
+    simp only [AlgHom.toLinearMap_apply, coe_val, LinearMap.coe_comp, LinearEquiv.coe_toLinearMap,
       Function.comp_apply, Coalgebra.lTensor_counit_comul, TensorProduct.rid_tmul, one_smul] at h
     rw [← h]
     exact (LinearMap.tensorComponent _ t).property
@@ -415,6 +415,12 @@ noncomputable abbrev ofHopfSubalgebra (hA : A.IsHopfSubalgebra) :
 theorem hopfSubalgebraι_apply (hA : A.IsHopfSubalgebra) (x : A) :
     (hopfSubalgebraι hA).hom x = x :=
   (rfl)
+
+/-- The ring homomorphism underlying the inclusion morphism of a Hopf subalgebra is the inclusion
+of the underlying subalgebra. -/
+theorem toRingHom_hopfSubalgebraι (hA : A.IsHopfSubalgebra) :
+    (hopfSubalgebraι hA).hom.toAlgHom.toRingHom = A.val.toRingHom :=
+  RingHom.ext (hopfSubalgebraι_apply hA)
 
 /-- The range of the inclusion morphism of a Hopf subalgebra is the Hopf subalgebra. -/
 @[simp]

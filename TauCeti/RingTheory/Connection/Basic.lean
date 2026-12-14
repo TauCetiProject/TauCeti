@@ -85,6 +85,12 @@ def toLinearMap [Module R M] [IsScalarTower R A M] (c : ModuleConnection d M) :
 theorem toLinearMap_apply [Module R M] [IsScalarTower R A M] (c : ModuleConnection d M) (m : M) :
     c.toLinearMap m = c m := (rfl)
 
+/-- A connection is linear over the base semiring. -/
+@[simp]
+theorem map_smul_of_tower [Module R M] [IsScalarTower R A M] (c : ModuleConnection d M) (r : R)
+    (m : M) : c (r • m) = r • c m :=
+  c.toLinearMap.map_smul r m
+
 /-- The connection on the scalar module induced by the derivation itself. -/
 def _root_.Derivation.moduleConnection (d : Derivation R A Ω) : ModuleConnection d A where
   toAddMonoidHom := (TensorProduct.lid A Ω).symm.toLinearMap.toAddMonoidHom.comp
@@ -122,7 +128,7 @@ theorem IsHorizontal.symm {c : ModuleConnection d M} {c' : ModuleConnection d N}
     (he : c.IsHorizontal c' e.toLinearMap) : c'.IsHorizontal c e.symm.toLinearMap := by
   intro n
   apply (e.rTensor Ω).eq_symm_apply.mpr
-  simpa only [← LinearEquiv.coe_rTensor, LinearEquiv.coe_coe, LinearEquiv.apply_symm_apply]
+  simpa only [← LinearEquiv.coe_rTensor, LinearEquiv.coe_toLinearMap, LinearEquiv.apply_symm_apply]
     using (he (e.symm n)).symm
 
 end ModuleConnection

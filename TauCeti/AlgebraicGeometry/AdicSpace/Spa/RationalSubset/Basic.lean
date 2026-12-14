@@ -526,14 +526,17 @@ theorem exists_rationalSubset_eq_insert_pseudoUniformizer_pow (Aplus : Subring A
   have hM₀ : ∃ M₀ : ℕ, ϖ ^ M₀ ∈ Aplus ∧ ∀ t ∈ T₀, c t * ϖ ^ M₀ ∈ Aplus :=
     ((hnil.eventually_mem (hAplus.mem_nhds Aplus.zero_mem)).and
       ((Filter.eventually_all_finite T₀.finite_toSet).mpr fun t _ ↦
-        eventually_mul_pow_mem_of_isTopologicallyNilpotent hnil hAplus (c t))).exists
+        eventually_mul_pow_mem_of_isTopologicallyNilpotent hnil
+          (hAplus.mem_nhds Aplus.zero_mem) (c t))).exists
   obtain ⟨M₀, hϖ₀, hM₀⟩ := hM₀
   have hM₁ : ∃ M₁ : ℕ,
       ϖ ^ M₁ ∈ Aplus ∧ s₀ * ϖ ^ M₁ ∈ Aplus ∧ ∀ t ∈ T₀, t * ϖ ^ M₁ ∈ Aplus :=
     ((hnil.eventually_mem (hAplus.mem_nhds Aplus.zero_mem)).and
-      ((eventually_mul_pow_mem_of_isTopologicallyNilpotent hnil hAplus s₀).and
+      ((eventually_mul_pow_mem_of_isTopologicallyNilpotent hnil
+          (hAplus.mem_nhds Aplus.zero_mem) s₀).and
         ((Filter.eventually_all_finite T₀.finite_toSet).mpr fun t _ ↦
-          eventually_mul_pow_mem_of_isTopologicallyNilpotent hnil hAplus t))).exists
+          eventually_mul_pow_mem_of_isTopologicallyNilpotent hnil
+            (hAplus.mem_nhds Aplus.zero_mem) t))).exists
   obtain ⟨M₁, hϖ₁, hs₁, hT₁⟩ := hM₁
   refine ⟨M₀ + M₁, T₀.image (fun t ↦ t * ϖ ^ M₁), s₀ * ϖ ^ M₁, ?_, hs₁, ?_⟩
   · intro f hf

@@ -9,6 +9,7 @@ public import Mathlib.GroupTheory.Coxeter.Basic
 public import TauCeti.LinearAlgebra.Matrix.Cartan.Realization.RootLattice
 public import TauCeti.LinearAlgebra.Reflection
 public import TauCeti.LinearAlgebra.RootSystem.Coxeter.Matrix
+import TauCeti.GroupTheory.Coxeter.Basic
 
 /-!
 # Simple reflections and the Weyl group of a realization
@@ -206,6 +207,11 @@ noncomputable def weylGroup : Subgroup (Dual K H ≃ₗ[K] Dual K H) :=
 theorem weylGroup_def :
     R.weylGroup hA = Subgroup.closure (Set.range (R.simpleReflection hA)) := (rfl)
 
+/-- An element of the Weyl group acts on `Dual K H` through its underlying linear equivalence. -/
+theorem weylGroup_smul_def (w : R.weylGroup hA) (lam : Dual K H) :
+    w • lam = (w : Dual K H ≃ₗ[K] Dual K H) lam := by
+  rw [Subgroup.smul_def, LinearEquiv.smul_def]
+
 @[simp]
 theorem simpleReflection_mem_weylGroup (i : I) : R.simpleReflection hA i ∈ R.weylGroup hA :=
   Subgroup.subset_closure (Set.mem_range_self i)
@@ -398,8 +404,8 @@ theorem coxeterHom_simple (i : I) :
 
 /-- **The Coxeter group maps onto the Weyl group.** -/
 theorem range_coxeterHom : (R.coxeterHom hA hzero).range = R.weylGroup hA := by
-  rw [MonoidHom.range_eq_map, ← CoxeterMatrix.subgroupClosure_range_simple, MonoidHom.map_closure,
-    ← Set.range_comp, weylGroup_def]
+  rw [CoxeterSystem.range_eq_closure_range_comp_simple
+    (coxeterMatrixOfGeneralizedCartanMatrix A).toCoxeterSystem, weylGroup_def]
   congr 2
   ext i : 1
   exact R.coxeterHom_simple hA hzero i

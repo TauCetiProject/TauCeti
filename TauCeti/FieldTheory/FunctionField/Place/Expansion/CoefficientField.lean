@@ -357,7 +357,7 @@ uniformizer `t`, with coefficients `aᵢ ∈ F_P` read in the coefficient field
 `TauCeti.Place.completionIntegersEquivPowerSeriesOfSection` for that coefficient field. -/
 noncomputable def completionIntegersEquivPowerSeriesResidueField :
     P.completionPlace.integers ≃ₐ[k] PowerSeries P.ResidueField :=
-  AlgEquiv.ofRingEquiv (f := P.completionIntegersEquivPowerSeriesOfSection
+  AlgEquiv.ofCommutes (e := P.completionIntegersEquivPowerSeriesOfSection
     P.completionResidueFieldSection P.residue_completionResidueFieldSection ht) fun c ↦ by
       simpa [PowerSeries.algebraMap_apply] using
         P.completionIntegersEquivPowerSeriesOfSection_section _

@@ -271,9 +271,10 @@ theorem minimalDiscriminantIdeal_dvd_span {W : WeierstrassCurve K} [W.IsElliptic
     Submodule.span_singleton_eq_bot.mp.mt (ne_zero_of_algebraMap_eq_Δ hd)
   rw [Ideal.dvd_iff_le, ← Ideal.finprod_heightOneSpectrum_factorization hspan,
     minimalDiscriminantIdeal]
-  exact finprod_le_finprod (Ideal.hasFiniteMulSupport hspan)
+  exact finprod_le_finprod (Ideal.hasFiniteMulSupport _)
     (hasFiniteMulSupport_pow_localMinimalDiscriminantValuation O W) fun v =>
-      Ideal.pow_le_pow_right (localMinimalDiscriminantValuation_le_count_span_Δ W v hd)
+      Ideal.pow_le_pow_right (Ideal.count_associates_factors_eq_multiplicity v.asIdeal _ ▸
+        localMinimalDiscriminantValuation_le_count_span_Δ W v hd)
 
 /-- **The minimal discriminant ideal divides the discriminant of every equation over `O` related
 to `W` by a change of variables.** -/
@@ -293,7 +294,8 @@ theorem minimalDiscriminantIdeal_eq_span_of_isGlobalMinimal {W : WeierstrassCurv
     Submodule.span_singleton_eq_bot.mp.mt (ne_zero_of_algebraMap_eq_Δ hd)
   rw [minimalDiscriminantIdeal, ← Ideal.finprod_heightOneSpectrum_factorization hspan]
   exact finprod_congr fun v =>
-    congrArg _ (count_span_Δ_eq_localMinimalDiscriminantValuation W v hd (h.isMinimal v)).symm
+    congrArg _ ((Ideal.count_associates_factors_eq_multiplicity v.asIdeal _).symm.trans
+      (count_span_Δ_eq_localMinimalDiscriminantValuation W v hd (h.isMinimal v))).symm
 
 /-- **Among integral equations, `𝔇_{E/K} = (Δ W)` holds exactly for the globally minimal ones.**
 Integrality is not optional: a non-integral change of variables can fix `Δ` while destroying

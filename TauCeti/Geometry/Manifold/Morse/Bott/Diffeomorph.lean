@@ -44,8 +44,11 @@ carried along too, since `σ` is a homeomorphism matching the critical sets
 (`IsLocalDiffeomorph.criticalPoints_comp`). So a family `i'` exhibits `f` as a Morse–Bott
 function exactly when the family `i = σ⁻¹ ∘ i'`, with the same pieces, exhibits `f ∘ σ` as one
 (`TauCeti.isMorseBottFamily_comp_diffeomorph_iff`); then each piece keeps its index
-(`TauCeti.IsMorseBottFamily.index_comp_diffeomorph`), and the Morse–Bott counts of the two
-families agree (`TauCeti.IsMorseBottFamily.morseBottCount_comp_diffeomorph`).
+(`TauCeti.IsMorseBottFamily.index_comp_diffeomorph`), so local frames of the negative normal spaces
+of a piece for `f` give local frames of the same size for `f ∘ σ`
+(`TauCeti.IsMorseBottFamily.hasLocalSubbundleFrames_negativeNormalSpace_comp_diffeomorph`), and the
+Morse–Bott counts of the two families agree
+(`TauCeti.IsMorseBottFamily.morseBottCount_comp_diffeomorph`).
 
 The twisted homology of the pieces, which they contribute to the first page of the critical-band
 spectral sequence over every commutative ring, `ℤ` included, is invariant as well. The
@@ -55,9 +58,14 @@ piece of `f ∘ σ` with that of the corresponding piece of `f`
 (`TauCeti.SmoothEmbedding.IsNondegenerateCriticalSubmanifold.negativeNormalSpaceEquivOfComp`),
 whatever fibre metrics and local frames define them, so their orientation local systems are
 isomorphic, and so are the twisted homologies of the piece with these coefficients, over every
-ring `R` (`TauCeti.IsMorseBottFamily.twistedHomologyIsoCompDiffeomorph`). Over `ℤ` these groups
-can have torsion, as `H₀(S¹; o(ν⁻)) ≅ ℤ/2` for a Möbius negative normal line, so the integral
-isomorphism says more than any count of dimensions. Over a field it gives the equality of the
+ring `R` (`TauCeti.IsMorseBottFamily.twistedHomologyIsoCompDiffeomorph`). When these
+identifications are continuous on the total spaces, as for fibre metrics corresponding under `dσ`,
+this isomorphism is the change of coefficients along the isomorphism of orientation local systems
+that they induce (`twistedHomologyIsoCompDiffeomorph_hom_eq_twistedHomologyCoefficientMap_inv`, in
+the namespace `TauCeti.IsMorseBottFamily`): the change of coefficients by which maps of disc-sphere
+pairs along bundle isomorphisms act on twisted homology. Over `ℤ` these groups can have torsion,
+as `H₀(S¹; o(ν⁻)) ≅ ℤ/2` for a Möbius negative normal line, so the integral isomorphism says more
+than any count of dimensions. Over a field it gives the equality of the
 twisted Betti numbers of the two families, the twisted Morse–Bott counts that enter the Morse–Bott
 inequalities (`TauCeti.IsMorseBottFamily.twistedBettiNumber_comp_diffeomorph`), even for
 non-orientable negative normal bundles, where they can differ from the ordinary Betti numbers of
@@ -88,7 +96,12 @@ onto the image under `Θ` of the corresponding negative disc bundle of `f`.
   Morse–Bott family of `f ∘ σ`.
 * `TauCeti.isMorseBottFamily_comp_diffeomorph_iff`: the two families are Morse–Bott together.
 * `TauCeti.IsMorseBottFamily.index_comp_diffeomorph`: the pieces keep their indices.
+* `TauCeti.IsMorseBottFamily.hasLocalSubbundleFrames_negativeNormalSpace_comp_diffeomorph`: the
+  negative normal bundles of the pieces have frames of the same size.
 * `TauCeti.IsMorseBottFamily.morseBottCount_comp_diffeomorph`: the Morse–Bott counts agree.
+* `twistedHomologyIsoCompDiffeomorph_hom_eq_twistedHomologyCoefficientMap_inv`, in the namespace
+  `TauCeti.IsMorseBottFamily`: the isomorphism of twisted homologies is the change of coefficients
+  along the identifications of the negative normal bundles.
 * `TauCeti.IsMorseBottFamily.twistedBettiNumber_comp_diffeomorph`: the twisted Betti numbers of
   the pieces over a field agree.
 
@@ -440,7 +453,123 @@ theorem twistedHomologyIsoCompDiffeomorph_hom (j : ι) (k : ℕ) :
             (hV j) (hV' j)).hom k :=
   (rfl)
 
+open SmoothEmbedding.IsNondegenerateCriticalSubmanifold in
+/-- **The isomorphism of twisted homology groups of the pieces under a diffeomorphism is the change
+of coefficients along the identifications of the negative normal bundles.** When the fibrewise
+isomorphisms `negativeNormalSpaceEquivOfComp : ν⁻ j ≃ ν'⁻ j` induced by `dσ` are continuous on the
+total spaces, which holds for metrics `g` and `g'` that correspond under `dσ`
+(`continuous_negativeNormalSpaceEquivOfComp`, in the namespace
+`TauCeti.SmoothEmbedding.IsNondegenerateCriticalSubmanifold`), the isomorphism
+`Hₖ(S j; o(ν⁻ j) ⊗ R) ≅ Hₖ(S j; o(ν'⁻ j) ⊗ R)` is the change of coefficients along the inverse of
+the isomorphism `o(ν'⁻ j) ≅ o(ν⁻ j)` that they induce (`signLocalSystemIsoOfFiberwise`). This is
+the change of coefficients by which a map of pairs intertwining the attachments of the negative disc
+bundles acts on the twisted homology of disc-sphere pairs
+(`singularHomologyIsoTwistedHomologyOfGaugeDiscSpherePair_hom_naturality`). -/
+theorem twistedHomologyIsoCompDiffeomorph_hom_eq_twistedHomologyCoefficientMap_inv (j : ι) (k : ℕ)
+    (hφ : letI : ∀ j, FiberBundle (P j) fun s ↦ (i j).isImmersion.NormalSpace s hn :=
+        fun j ↦ (i j).normalSpaceFiberBundle hn (hdim j)
+      letI : ∀ j, VectorBundle ℝ (P j) fun s ↦ (i j).isImmersion.NormalSpace s hn :=
+        fun j ↦ (i j).normalSpaceVectorBundle hn (hdim j)
+      letI : ∀ j, FiberBundle (P' j) fun s ↦ (i' j).isImmersion.NormalSpace s hn :=
+        fun j ↦ (i' j).normalSpaceFiberBundle hn (hdim' j)
+      letI : ∀ j, VectorBundle ℝ (P' j) fun s ↦ (i' j).isImmersion.NormalSpace s hn :=
+        fun j ↦ (i' j).normalSpaceVectorBundle hn (hdim' j)
+      letI := subbundleTopology (P j) (F' := κ j → ℝ)
+        (((h.comp_diffeomorph σ hm hn hi).isNondegenerateCriticalSubmanifold j).negativeNormalSpace
+          hn (g j).toRiemannianMetric)
+      letI := subbundleTopology (P' j) (F' := κ j → ℝ)
+        ((h.isNondegenerateCriticalSubmanifold j).negativeNormalSpace hn (g' j).toRiemannianMetric)
+      Continuous fun v : TotalSpace (κ j → ℝ) (fun s ↦
+          ((h.comp_diffeomorph σ hm hn hi).isNondegenerateCriticalSubmanifold j).negativeNormalSpace
+            hn (g j).toRiemannianMetric s) ↦
+        TotalSpace.mk' (κ j → ℝ) (E := fun s ↦
+          (h.isNondegenerateCriticalSubmanifold j).negativeNormalSpace hn
+            (g' j).toRiemannianMetric s) v.proj
+          ((((h.comp_diffeomorph σ hm hn hi).isNondegenerateCriticalSubmanifold
+            j).negativeNormalSpaceEquivOfComp hn hn (hi j).symm
+              (h.isNondegenerateCriticalSubmanifold j) (g j).toRiemannianMetric
+              (g' j).toRiemannianMetric
+              ((σ.contMDiff.of_le ((by simp : (2 : ℕ∞ω) ≤ ∞).trans hm)).contMDiffAt)
+              (isRegularPoint_iff.2 (σ.isInvertible_mfderiv
+                (two_pos.trans_le ((by simp : (2 : ℕ∞ω) ≤ ∞).trans hm)).ne').surjective)
+            ).toContinuousLinearEquiv v.snd)) :
+    letI : ∀ j, FiberBundle (P j) fun s ↦ (i j).isImmersion.NormalSpace s hn :=
+      fun j ↦ (i j).normalSpaceFiberBundle hn (hdim j)
+    letI : ∀ j, VectorBundle ℝ (P j) fun s ↦ (i j).isImmersion.NormalSpace s hn :=
+      fun j ↦ (i j).normalSpaceVectorBundle hn (hdim j)
+    letI : ∀ j, FiberBundle (P' j) fun s ↦ (i' j).isImmersion.NormalSpace s hn :=
+      fun j ↦ (i' j).normalSpaceFiberBundle hn (hdim' j)
+    letI : ∀ j, VectorBundle ℝ (P' j) fun s ↦ (i' j).isImmersion.NormalSpace s hn :=
+      fun j ↦ (i' j).normalSpaceVectorBundle hn (hdim' j)
+    letI := subbundleTopology (P j) (F' := κ j → ℝ)
+      (((h.comp_diffeomorph σ hm hn hi).isNondegenerateCriticalSubmanifold j).negativeNormalSpace
+        hn (g j).toRiemannianMetric)
+    letI := (hV j).fiberBundle
+    haveI := (hV j).vectorBundle
+    letI := subbundleTopology (P' j) (F' := κ j → ℝ)
+      ((h.isNondegenerateCriticalSubmanifold j).negativeNormalSpace hn (g' j).toRiemannianMetric)
+    letI := (hV' j).fiberBundle
+    haveI := (hV' j).vectorBundle
+    (h.twistedHomologyIsoCompDiffeomorph hn σ hm hi hdim g hV hdim' g' hV' R j k).hom =
+      twistedHomologyCoefficientMap
+        (signLocalSystemIsoOfFiberwise R (φ := fun s ↦
+          (((h.comp_diffeomorph σ hm hn hi).isNondegenerateCriticalSubmanifold
+            j).negativeNormalSpaceEquivOfComp hn hn (hi j).symm
+              (h.isNondegenerateCriticalSubmanifold j) (g j).toRiemannianMetric
+              (g' j).toRiemannianMetric
+              ((σ.contMDiff.of_le ((by simp : (2 : ℕ∞ω) ≤ ∞).trans hm)).contMDiffAt)
+              (isRegularPoint_iff.2 (σ.isInvertible_mfderiv
+                (two_pos.trans_le ((by simp : (2 : ℕ∞ω) ≤ ∞).trans hm)).ne').surjective)
+            ).toContinuousLinearEquiv)
+          (finrank_fintype_fun_eq_card ℝ).symm (finrank_fintype_fun_eq_card ℝ).symm hφ).inv k := by
+  rw [twistedHomologyIsoCompDiffeomorph_hom,
+    negativeNormalSpaceSignLocalSystemIsoOfComp_eq_signLocalSystemIsoOfFiberwise_symm
+      (R := R) (hφ := hφ), Iso.symm_hom]
+
 end TwistedHomology
+
+/-- **The negative normal bundles of the pieces stay framed under a diffeomorphism.** Let
+`σ : M → M'` be a smooth diffeomorphism and let the family `i'` exhibit `f` as a Morse–Bott
+function, so that the family `i = σ⁻¹ ∘ i'` of the same pieces exhibits `f ∘ σ` as one
+(`TauCeti.IsMorseBottFamily.comp_diffeomorph`). If the negative normal spaces of the piece `j` for
+`f`, relative to a smooth fibre metric `g'`, have local frames indexed by a finite type `κ`, then so
+do those for `f ∘ σ`, relative to any smooth fibre metric `g`: the piece has the same index for both
+functions (`TauCeti.IsMorseBottFamily.index_comp_diffeomorph`), and this index is the cardinality of
+`κ`. The metrics `g` and `g'` need not correspond under `σ`. -/
+theorem hasLocalSubbundleFrames_negativeNormalSpace_comp_diffeomorph (hn : (∞ : ℕ∞ω) ≠ 0)
+    (h : IsMorseBottFamily i' f) (σ : M ≃ₘ^m⟮I, I'⟯ M') (hm : ∞ ≤ m) (hi : ∀ j, ⇑(i' j) = σ ∘ i j)
+    (hdim : ∀ j, finrank ℝ (P j) = finrank ℝ E - finrank ℝ (F j))
+    (g : letI : ∀ j, FiberBundle (P j) fun s ↦ (i j).isImmersion.NormalSpace s hn :=
+        fun j ↦ (i j).normalSpaceFiberBundle hn (hdim j)
+      letI : ∀ j, VectorBundle ℝ (P j) fun s ↦ (i j).isImmersion.NormalSpace s hn :=
+        fun j ↦ (i j).normalSpaceVectorBundle hn (hdim j)
+      ∀ j, ContMDiffRiemannianMetric (J j) ∞ (P j) fun s ↦ (i j).isImmersion.NormalSpace s hn)
+    (hdim' : ∀ j, finrank ℝ (P' j) = finrank ℝ E' - finrank ℝ (F j))
+    (g' : letI : ∀ j, FiberBundle (P' j) fun s ↦ (i' j).isImmersion.NormalSpace s hn :=
+        fun j ↦ (i' j).normalSpaceFiberBundle hn (hdim' j)
+      letI : ∀ j, VectorBundle ℝ (P' j) fun s ↦ (i' j).isImmersion.NormalSpace s hn :=
+        fun j ↦ (i' j).normalSpaceVectorBundle hn (hdim' j)
+      ∀ j, ContMDiffRiemannianMetric (J j) ∞ (P' j) fun s ↦ (i' j).isImmersion.NormalSpace s hn)
+    (j : ι) {κ : Type w} [Finite κ]
+    (hV' : letI := (i' j).normalSpaceFiberBundle hn (hdim' j)
+      letI := (i' j).normalSpaceVectorBundle hn (hdim' j)
+      HasLocalSubbundleFrames (P' j) κ
+        ((h.isNondegenerateCriticalSubmanifold j).negativeNormalSpace hn
+          (g' j).toRiemannianMetric)) :
+    letI := (i j).normalSpaceFiberBundle hn (hdim j)
+    letI := (i j).normalSpaceVectorBundle hn (hdim j)
+    HasLocalSubbundleFrames (P j) κ
+      (((h.comp_diffeomorph σ hm hn hi).isNondegenerateCriticalSubmanifold j).negativeNormalSpace
+        hn (g j).toRiemannianMetric) := by
+  have := Fintype.ofFinite κ
+  have hr (s : S j) : manifoldMorseIndex I (f ∘ σ) (i j s) = Fintype.card κ := by
+    rw [(h.comp_diffeomorph σ hm hn hi).manifoldMorseIndex_eq_index hn j s,
+      h.index_comp_diffeomorph σ hm hn hi j, ← h.manifoldMorseIndex_eq_index hn j s]
+    exact (h.isNondegenerateCriticalSubmanifold j
+      ).manifoldMorseIndex_eq_card_of_hasLocalSubbundleFrames hn _ hV' s
+  exact (((h.comp_diffeomorph σ hm hn hi).isNondegenerateCriticalSubmanifold j
+    ).hasLocalSubbundleFrames_negativeNormalSpace hn (h.contMDiff.comp (σ.contMDiff.of_le hm))
+    (hdim j) (g j) hr).of_equiv (Fintype.equivFin κ).symm
 
 /-- **The twisted Betti numbers are invariant under diffeomorphisms.** Let `σ : M → M'` be a smooth
 diffeomorphism and let the family `i'` exhibit `f` as a Morse–Bott function, so that the family
@@ -497,8 +626,8 @@ the normal bundles of `i` and `i'` and carries the normal Hessian of `f` along `
 the fibre metrics `g` on the normal bundle of `i` and `g'` on that of `i'` correspond under it, it
 therefore carries the negative normal spaces, the negative disc bundles and the negative sphere
 bundles of `f ∘ σ` relative to `g` onto those of `f` relative to `g'`. Such a `g` exists for every
-smooth `g'`: it is `g'` pulled back by the fibrewise equivalences
-(`Bundle.ContMDiffRiemannianMetric.pullbackBundleEquiv`).
+`C^r` fibre metric `g'` when `σ` and the embeddings are `C^(r + 1)`: it is `g'` pulled back by the
+normal maps, again a `C^r` metric (`TauCeti.SmoothEmbedding.comapNormalContMDiffRiemannianMetric`).
 
 A Morse–Bott normal form `Θ` of `f` along `i'`, a partial diffeomorphism from the normal bundle of
 `i'` with `f (Θ v) = c + ½ Hess (v, v)`, pulls back along a diffeomorphism `σ` to the partial

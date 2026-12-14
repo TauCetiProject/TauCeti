@@ -31,6 +31,8 @@ are in `TauCeti.Probability.Distributions.Uniform.Quantile`.
 * `Finset.uniformOn_univ_real_finset`: finite-type uniform masses are normalized cardinalities.
 * `Finset.integral_uniformOn_finset`: integration against a finite uniform law is a
   normalized finite sum.
+* `TauCeti.Probability.integral_uniformOn_univ_eq_expect`: on a finite type it is the average
+  `𝔼 x, f x`.
 * `Finset.measureReal_map_uniformOn_finset_apply` and `Finset.cdf_map_uniformOn_finset`:
   label masses and cumulative masses are proportions of inputs.
 * `Set.integrable_map_uniformOn` and `Finset.integral_map_uniformOn_finset`:
@@ -43,8 +45,16 @@ are in `TauCeti.Probability.Distributions.Uniform.Quantile`.
 * `TauCeti.Probability.smulInvariantMeasure_uniformOn`,
   `TauCeti.Probability.vaddInvariantMeasure_uniformOn`: the uniform law on a set that every group
   element maps onto itself is invariant under the group.
+* `TauCeti.Probability.isMulLeftInvariant_uniformOn_univ`,
+  `TauCeti.Probability.isAddLeftInvariant_uniformOn_univ`: in particular the uniform law on a
+  group is left-invariant (an instance), so on a nonempty finite group it is the left-invariant
+  probability measure.
 * `TauCeti.Probability.uniformOn_univ_pi` identifies the uniform law on a finite dependent product
   with the product of the uniform laws on its factors.
+* `TauCeti.Probability.measureReal_pi_uniformOn_univ_bool_pi_singleton` and
+  `TauCeti.Probability.measureReal_pi_uniformOn_univ_bool_setOf_forall_eq_le`: under independent
+  fair coins, prescribed values at `n` coins have probability `2⁻¹ ^ n`, and `n` coins all agree
+  with probability at most `2 * 2⁻¹ ^ n`.
 * `TauCeti.Probability.uniformOfFinset_univ_fin_two_prod_offDiagonal`: two independent uniform
   samples from `Fin 2` differ with probability `1 / 2`.
 -/
@@ -144,6 +154,14 @@ theorem integral_uniformOn_univ [Fintype α] [NormedAddCommGroup E] [NormedSpace
     ∫ x, f x ∂uniformOn (Set.univ : Set α) =
       (Fintype.card α : ℝ)⁻¹ • ∑ x, f x := by
   simpa using Finset.integral_uniformOn_finset (Finset.univ : Finset α) f
+
+open scoped BigOperators in
+/-- Integration against the uniform law on a finite type is the average `𝔼 x, f x`. -/
+theorem integral_uniformOn_univ_eq_expect [Fintype α] [NormedAddCommGroup E] [NormedSpace ℝ E]
+    [CompleteSpace E] [Module ℚ≥0 E] (f : α → E) :
+    ∫ x, f x ∂uniformOn (Set.univ : Set α) = 𝔼 x, f x := by
+  rw [integral_uniformOn_univ, Finset.expect_univ, ← NNRat.cast_smul_eq_nnqsmul ℝ]
+  simp
 
 end TauCeti.Probability
 
@@ -254,6 +272,44 @@ theorem uniformOn_univ_pi [∀ i, Finite (Ω i)] [∀ i, MeasurableSpace (Ω i)]
     Nat.cast_prod, one_div]
   exact ENNReal.prod_inv_distrib fun _ _ _ _ _ ↦ Or.inr (ENNReal.natCast_ne_top _)
 
+section FairCoins
+
+open scoped Finset
+
+variable {ι : Type*} [Fintype ι]
+
+/-- Under independent fair coins indexed by a finite type, the coins at the points of `s` show the
+prescribed values `b i` with probability `2⁻¹ ^ #s`. -/
+theorem measureReal_pi_uniformOn_univ_bool_pi_singleton (s : Finset ι) (b : ι → Bool) :
+    (Measure.pi fun _ : ι ↦ uniformOn (Set.univ : Set Bool)).real
+      ((s : Set ι).pi fun i ↦ {b i}) = (2⁻¹ : ℝ) ^ #s := by
+  simp only [measureReal_def, Measure.pi_pi_finset, uniformOn_univ]
+  simp
+
+/-- Under independent fair coins indexed by a finite type, the coins at the points of `s` all
+agree with probability at most `2 * 2⁻¹ ^ #s`. -/
+theorem measureReal_pi_uniformOn_univ_bool_setOf_forall_eq_le (s : Finset ι) :
+    (Measure.pi fun _ : ι ↦ uniformOn (Set.univ : Set Bool)).real
+      {ω | ∀ u v : s, ω u = ω v} ≤ 2 * (2⁻¹ : ℝ) ^ #s := by
+  -- The coins at the points of `s` all agree exactly when they all show `true` or all `false`.
+  have hsub : {ω : ι → Bool | ∀ u v : s, ω u = ω v} ⊆
+      ((s : Set ι).pi fun _ ↦ {true}) ∪ (s : Set ι).pi fun _ ↦ {false} := by
+    intro ω hω
+    rw [Set.mem_ofPred_eq] at hω
+    simp only [Set.mem_union, Set.mem_pi, Finset.mem_coe, Set.mem_singleton_iff]
+    by_cases ht : ∀ u ∈ s, ω u = true
+    · exact .inl ht
+    · push Not at ht
+      obtain ⟨u, hu, hut⟩ := ht
+      exact .inr fun v hv ↦ by simpa [hut] using hω ⟨v, hv⟩ ⟨u, hu⟩
+  calc _ ≤ _ := (measureReal_mono hsub).trans (measureReal_union_le _ _)
+    _ = 2 * (2⁻¹ : ℝ) ^ #s := by
+      rw [measureReal_pi_uniformOn_univ_bool_pi_singleton,
+        measureReal_pi_uniformOn_univ_bool_pi_singleton]
+      ring
+
+end FairCoins
+
 /-- If every element of a group maps a set onto itself, the uniform law on the set is invariant
 under the group. -/
 @[to_additive /-- If every element of an additive group maps a set onto itself, the uniform law
@@ -265,6 +321,17 @@ theorem smulInvariantMeasure_uniformOn {G : Type*} [Group G] [MulAction G α] {s
     ⟨fun x hx ↦ (hs g x).2 hx, (MulAction.injective g).injOn,
       fun y hy ↦ ⟨g⁻¹ • y, (hs g _).1 (by simpa using hy), smul_inv_smul g y⟩⟩
   rw [← Measure.map_apply_of_aemeasurable (s.aemeasurable_uniformOn _) ht, hbij.map_uniformOn]
+
+/-- The uniform measure on a group is left-invariant. On a nonempty finite group it is therefore
+the left-invariant probability measure. -/
+@[to_additive /-- The uniform measure on an additive group is left-invariant. On a nonempty finite
+additive group it is therefore the left-invariant probability measure. -/]
+instance isMulLeftInvariant_uniformOn_univ {G : Type*} [Group G] [MeasurableSpace G]
+    [MeasurableSingletonClass G] [MeasurableMul G] :
+    (uniformOn (Set.univ : Set G)).IsMulLeftInvariant :=
+  have := smulInvariantMeasure_uniformOn (G := G) (s := Set.univ) fun _ _ ↦ by simp
+  (forall_measure_preimage_mul_iff _).1 fun g _ hA ↦ by
+    simpa only [smul_eq_mul] using this.measure_preimage_smul g hA
 
 /-- The uniform measure on all of a nonempty finite type is a probability measure. -/
 instance isProbabilityMeasure_uniformOfFinset_univ {α : Type*} [Fintype α] [Nonempty α]

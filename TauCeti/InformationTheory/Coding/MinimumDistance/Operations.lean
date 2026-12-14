@@ -137,7 +137,7 @@ end AdditiveCode
 
 section CoordinateSets
 
-variable {F ι : Type*} [Field F] [DecidableEq F] [Fintype ι]
+variable {F ι : Type*} [Ring F] [DecidableEq F] [Fintype ι]
   (C : LinearCode F ι) (s : Set ι) [DecidablePred (· ∈ s)]
 
 /-- Puncturing loses at most one unit of minimum distance per deleted coordinate, including
@@ -157,6 +157,12 @@ theorem hammingMinDist_le_hammingMinDist_shorten (hS : shorten C s ≠ ⊥) :
     exact fun h ↦ hS (Submodule.toAddSubgroup_injective h)
   simpa only [← LinearCode.shorten_toAddSubgroup, Submodule.coe_toAddSubgroup] using
     AdditiveCode.hammingMinDist_le_hammingMinDist_shorten C.toAddSubgroup s hS'
+
+end CoordinateSets
+
+section SingleCoordinate
+
+variable {F ι : Type*} [Field F] [DecidableEq F] [Fintype ι] (C : LinearCode F ι)
 
 /-- Deleting one coordinate reduces minimum distance by at most one. -/
 theorem hammingMinDist_le_hammingMinDist_punctureAt_add_one [DecidableEq ι] (i : ι) :
@@ -183,9 +189,7 @@ theorem finrank_punctureAt_eq (i : ι)
   classical
   refine finrank_punctureAt_of_single_notMem C fun h ↦ ?_
   have hle := hammingMinDist_le_hammingNorm C.zero_mem h (by simp)
-  have hone : hammingNorm (Pi.single i 1 : ι → F) = 1 := by
-    rw [hammingNorm, Finset.card_eq_one]
-    exact ⟨i, by ext; simp [Pi.single_apply]⟩
+  have hone := TauCeti.hammingNorm_single_le_one i (1 : F)
   omega
 
 /-- Shortening at one coordinate cannot decrease minimum distance if the result is nonzero. -/
@@ -196,7 +200,7 @@ theorem hammingMinDist_le_hammingMinDist_shortenAt [DecidableEq ι] (i : ι)
   rw [shortenAt_def] at hS ⊢
   exact hammingMinDist_le_hammingMinDist_shorten C {i}ᶜ hS
 
-end CoordinateSets
+end SingleCoordinate
 
 section DirectSum
 

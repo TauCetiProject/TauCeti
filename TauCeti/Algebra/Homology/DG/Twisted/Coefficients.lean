@@ -146,7 +146,7 @@ noncomputable def twistedCochainComplexMap (f : DGRightModuleHom hM hN) :
     refine (twistedCochainComplexXEquiv m.mem_graded m.twisting hN (i + 1)).injective
       (Subtype.ext ?_)
     simp only [ModuleCat.hom_comp, ModuleCat.hom_ofHom, LinearMap.comp_apply,
-      twistedCochainComplexXEquiv_d, LinearEquiv.coe_coe, LinearEquiv.apply_symm_apply,
+      twistedCochainComplexXEquiv_d, LinearEquiv.coe_toLinearMap, LinearEquiv.apply_symm_apply,
       LinearMap.restrict_apply]
     exact (f.compLeft_twistedDifferential m.m _).symm
 
@@ -246,7 +246,7 @@ noncomputable def twistedCochainComplexIsoToRowFinite :
       refine (m.toRowFinite.coefficientCochainComplexXEquiv hM (i + 1)).injective
         (Subtype.ext ((Finsupp.linearEquivFunOnFinite R M P).injective ?_))
       simp only [ModuleCat.hom_comp, LinearMap.comp_apply, LinearEquiv.toModuleIso_hom,
-        ModuleCat.hom_ofHom, LinearEquiv.coe_coe, LinearEquiv.trans_apply,
+        ModuleCat.hom_ofHom, LinearEquiv.coe_toLinearMap, LinearEquiv.trans_apply,
         LinearEquiv.apply_symm_apply, RowFiniteTwistingCocycle.coefficientCochainComplexXEquiv_d,
         RowFiniteTwistingCocycle.linearEquivFunOnFinite_coefficientDifferential,
         twistedCochainComplexXEquiv_d, LinearEquiv.ofSubmodules_symm_apply, toRowFinite_m])
@@ -298,11 +298,8 @@ semi-free, and the row-finite theorem
 `TauCeti.RowFiniteTwistingCocycle.quasiIso_coefficientCochainComplexMap` applies. -/
 theorem quasiIso_twistedCochainComplexMap {f : DGRightModuleHom hM hN} (hf : f.IsQuasiIso) :
     QuasiIso (m.twistedCochainComplexMap hM hN f) := by
-  obtain ⟨p₀, hp₀⟩ : ∃ p₀ : ℤ, ∀ x, p₀ ≤ ind x :=
-    (Set.finite_range ind).bddBelow.imp fun _ h x ↦ h ⟨x, rfl⟩
   have hrf := m.toRowFinite.quasiIso_coefficientCochainComplexMap hM hN
-    (m.toRowFinite.wellFounded_mem_support (fun x y hxy ↦ by simpa using m.one_sided x y hxy)
-      hp₀) hf
+    m.wellFounded_mem_support_toRowFinite hf
   exact (quasiIso_iff_of_arrow_mk_iso (m.twistedCochainComplexMap hM hN f)
     (m.toRowFinite.coefficientCochainComplexMap hM hN f)
     (Arrow.isoMk (m.twistedCochainComplexIsoToRowFinite hM)

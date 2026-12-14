@@ -342,7 +342,7 @@ maps may be linear over any scalar ring `𝕜` whose action is compatible with t
 theorem _root_.ContinuousLinearMap.compactIntegral_comp_comm {𝕜 F : Type*} [Semiring 𝕜]
     [Module 𝕜 E] [AddCommGroup F] [Module ℝ F] [Module 𝕜 F] [LinearMap.CompatibleSMul E F ℝ 𝕜]
     [TopologicalSpace F] [T2Space F] (T : E →L[𝕜] F) (f : C(K, E)) :
-    ((T : C(E, F)).comp f).compactIntegral μ = T (f.compactIntegral μ) :=
+    ((ContinuousMap.ofClass T).comp f).compactIntegral μ = T (f.compactIntegral μ) :=
   compactIntegral_eq_of_tendsto <| ((T.continuous.tendsto _).comp (tendsto_riemannSum f)).congr
     fun P ↦ by simpa using map_riemannSum ((T : E →ₗ[𝕜] F).restrictScalars ℝ) μ f P
 
@@ -373,14 +373,14 @@ variable [T2Space E]
 theorem compactIntegral_add (f g : C(K, E)) :
     (f + g).compactIntegral μ = f.compactIntegral μ + g.compactIntegral μ :=
   compactIntegral_eq_of_tendsto <| ((tendsto_riemannSum f).add (tendsto_riemannSum g)).congr
-    fun P ↦ by rw [coe_add, riemannSum_add]
+    fun P ↦ by rw [FunLike.coe_add, riemannSum_add]
 
 @[simp]
 theorem compactIntegral_smul {R : Type*} [Monoid R] [DistribMulAction R E] [SMulCommClass ℝ R E]
     [ContinuousConstSMul R E] (c : R) (f : C(K, E)) :
     (c • f).compactIntegral μ = c • f.compactIntegral μ :=
   compactIntegral_eq_of_tendsto <| ((tendsto_riemannSum f).const_smul c).congr
-    fun P ↦ by rw [coe_smul, riemannSum_smul]
+    fun P ↦ by rw [FunLike.coe_smul, riemannSum_smul]
 
 variable (μ) in
 /-- The integral against `μ`, as an `R`-linear map on continuous maps `K → E`. -/
@@ -483,7 +483,7 @@ theorem compactIntegral_comp_mulRight [Mul G] [SeparatelyContinuousMul G] [Measu
 @[simp]
 theorem compactIntegral_comp_inv [InvolutiveInv G] [ContinuousInv G] [MeasurableInv G]
     [ν.IsInvInvariant] (f : C(G, E)) :
-    (f.comp (Homeomorph.inv G : C(G, G))).compactIntegral ν = f.compactIntegral ν :=
+    (f.comp (Homeomorph.inv G).toContinuousMap).compactIntegral ν = f.compactIntegral ν :=
   (Measure.measurePreserving_inv ν).compactIntegral_comp f
 
 end Group
@@ -499,7 +499,7 @@ theorem compactIntegral_smul_const {K : Type*} [TopologicalSpace K] [MeasurableS
     (⟨fun x ↦ u x • v, u.continuous.smul continuous_const⟩ : C(K, E)).compactIntegral μ =
       (∫ x, u x ∂μ) • v := by
   have hu : (⟨fun x ↦ u x • v, u.continuous.smul continuous_const⟩ : C(K, E)) =
-      (ContinuousLinearMap.toSpanSingleton 𝕜 v : C(𝕜, E)).comp u :=
+      (ContinuousMap.ofClass (ContinuousLinearMap.toSpanSingleton 𝕜 v)).comp u :=
     ContinuousMap.ext fun x ↦ by simp
   rw [hu, ContinuousLinearMap.compactIntegral_comp_comm, compactIntegral_eq_integral,
     ContinuousLinearMap.toSpanSingleton_apply]

@@ -21,7 +21,9 @@ component isomorphisms from an isomorphism of descent data (`DescentData.isoApp`
 `DescentData.isoApp_hom_comm`, `DescentData.isoApp_isoMk`), and expresses transition maps and
 compatibility squares of `toDescentData` and `pullFunctor` in terms of `Pseudofunctor.compIso`
 and flexible factorizations (`DescentData.toDescentData_obj_hom`,
-`DescentData.hom_toDescentData_obj_iff`, `DescentData.pullFunctor_obj_hom_eq`). It also states the
+`DescentData.hom_toDescentData_obj_iff`, `DescentData.pullFunctor_obj_hom_eq`), and compares the
+restrictions by `pullHom` of two components of a family of morphisms between canonical descent
+data related by the gluing morphisms (`DescentData.pullHom_eq_comp_pullHom`). It also states the
 identity, cocycle and symmetry laws of the gluing isomorphisms `DescentData.iso`
 (`DescentData.iso_self`, `DescentData.iso_trans`, `DescentData.iso_symm`); the inverse law is
 Mathlib's `DescentData.iso_inv`.
@@ -159,6 +161,22 @@ lemma toDescentData_obj_hom {M : F.obj (.mk (op S))} ⦃Y : C⦄ (q : Y ⟶ S) �
   dsimp [toDescentData, DescentData.ofObj]
   rw [compIso_inv, compIso_hom]
 
+/-- Restricting any lift of a morphism of canonical descent data recovers its chart component. -/
+lemma toDescentData_map_hom_of_eq {M N : F.obj (.mk (op S))} (m : M ⟶ N)
+    {φ : (F.toDescentData f).obj M ⟶ (F.toDescentData f).obj N}
+    (hm : (F.toDescentData f).map m = φ) (i : ι) :
+    (F.map (f i).op.toLoc).toFunctor.map m = φ.hom i :=
+  congrArg (fun ψ ↦ ψ.hom i) hm
+
+/-- Restricting a fully faithful descent preimage to a chart recovers the given component.
+This specializes `toDescentData_map_hom_of_eq` to give `simp` a canonical preimage rule. -/
+@[simp]
+lemma toDescentData_preimage_hom (hF : (F.toDescentData f).FullyFaithful)
+    {M N : F.obj (.mk (op S))}
+    (φ : (F.toDescentData f).obj M ⟶ (F.toDescentData f).obj N) (i : ι) :
+    (F.map (f i).op.toLoc).toFunctor.map (hF.preimage φ) = φ.hom i :=
+  toDescentData_map_hom_of_eq _ (hF.map_preimage φ) i
+
 /-- A compatibility square with `((F.toDescentData f).obj M).hom` on the right-hand side reduces,
 after cancelling the left `compIso`, to matching `compIso.hom` components on both sides. -/
 lemma hom_toDescentData_obj_iff {M : F.obj (.mk (op S))} ⦃Y : C⦄ (q : Y ⟶ S) ⦃i₁ i₂ : ι⦄
@@ -198,6 +216,46 @@ lemma pullFunctor_obj_hom_eq {S' : C} {p : S' ⟶ S} {ι' : Type*} {X' : ι' →
     (pullFunctorObjHom_eq w D (f₁ ≫ f' j₁) f₁ f₂ q' f₁' f₂' rfl hf₂ hq' hf₁' hf₂')
 
 open LocallyDiscreteOpToCat
+
+/-- Let `ψ` be a family of morphisms `(f i)^* N ⟶ (f i)^* M` and `σ'` an endomorphism of `q^* N`,
+corresponding to the endomorphism `σ` of `f₁^* (f i₁)^* N` for some `f₁ : Y ⟶ X i₁` and
+`f₂ : Y ⟶ X i₂` over `q : Y ⟶ S`. If `ψ i₁` and `ψ i₂` commute with the gluing morphisms of the
+canonical descent data of `N` and `M` up to `σ`, then their restrictions to `q` satisfy
+`pullHom (ψ i₁) = σ' ≫ pullHom (ψ i₂)`. -/
+lemma pullHom_eq_comp_pullHom {N M : F.obj (.mk (op S))}
+    (ψ : ∀ i, ((F.toDescentData f).obj N).obj i ⟶ ((F.toDescentData f).obj M).obj i)
+    {Y : C} (q : Y ⟶ S) {i₁ i₂ : ι} (f₁ : Y ⟶ X i₁) (f₂ : Y ⟶ X i₂)
+    (hf₁ : f₁ ≫ f i₁ = q) (hf₂ : f₂ ≫ f i₂ = q)
+    (σ : (F.map f₁.op.toLoc).toFunctor.obj ((F.map (f i₁).op.toLoc).toFunctor.obj N) ⟶
+      (F.map f₁.op.toLoc).toFunctor.obj ((F.map (f i₁).op.toLoc).toFunctor.obj N))
+    (σ' : (F.map q.op.toLoc).toFunctor.obj N ⟶ (F.map q.op.toLoc).toFunctor.obj N)
+    (hσ : σ ≫ (F.mapComp' (f i₁).op.toLoc f₁.op.toLoc q.op.toLoc (by grind)).inv.toNatTrans.app N =
+      (F.mapComp' (f i₁).op.toLoc f₁.op.toLoc q.op.toLoc (by grind)).inv.toNatTrans.app N ≫ σ')
+    (hψ : (F.map f₁.op.toLoc).toFunctor.map (ψ i₁) ≫
+        ((F.toDescentData f).obj M).hom q f₁ f₂ hf₁ hf₂ =
+      (σ ≫ ((F.toDescentData f).obj N).hom q f₁ f₂ hf₁ hf₂) ≫
+        (F.map f₂.op.toLoc).toFunctor.map (ψ i₂)) :
+    pullHom (M₁ := N) (M₂ := M) (ψ i₁) f₁ q q hf₁ hf₁ =
+      σ' ≫ pullHom (M₁ := N) (M₂ := M) (ψ i₂) f₂ q q hf₂ hf₂ := by
+  -- Retype the components of `ψ` as morphisms of pullbacks.
+  obtain ⟨ψ', rfl⟩ : ∃ ψ' : ∀ i, (F.map (f i).op.toLoc).toFunctor.obj N ⟶
+      (F.map (f i).op.toLoc).toFunctor.obj M, ψ' = ψ := ⟨ψ, rfl⟩
+  -- The gluing morphisms of `M|_f` and `N|_f` are composites of composition isomorphisms
+  -- (`toDescentData_obj_hom`). The final `exact` only identifies the objects
+  -- `((F.toDescentData f).obj _).obj i` with the pullbacks `(F.map (f i).op.toLoc).obj _`, which
+  -- hold by definition but cannot be rewritten inside the dependent types of the morphisms.
+  have hψ' : (F.map f₁.op.toLoc).toFunctor.map (ψ' i₁) ≫
+        (F.mapComp' (f i₁).op.toLoc f₁.op.toLoc q.op.toLoc (by grind)).inv.toNatTrans.app M ≫
+      (F.mapComp' (f i₂).op.toLoc f₂.op.toLoc q.op.toLoc (by grind)).hom.toNatTrans.app M =
+      (σ ≫ (F.mapComp' (f i₁).op.toLoc f₁.op.toLoc q.op.toLoc (by grind)).inv.toNatTrans.app N ≫
+      (F.mapComp' (f i₂).op.toLoc f₂.op.toLoc q.op.toLoc (by grind)).hom.toNatTrans.app N) ≫
+        (F.map f₂.op.toLoc).toFunctor.map (ψ' i₂) := by
+    simp only [toDescentData_obj_hom, compIso_inv, compIso_hom] at hψ
+    exact hψ
+  rw [map_eq_pullHom (ψ' i₁) f₁ q q hf₁ hf₁, map_eq_pullHom (ψ' i₂) f₂ q q hf₂ hf₂] at hψ'
+  simp only [Cat.Hom.comp_toFunctor, Functor.comp_obj, Category.assoc,
+    Cat.Hom.hom_inv_id_toNatTrans_app_assoc] at hψ'
+  rwa [reassoc_of% hσ, cancel_epi, ← Category.assoc, cancel_mono] at hψ'
 
 variable {D₁ D₂ : F.DescentData f}
 

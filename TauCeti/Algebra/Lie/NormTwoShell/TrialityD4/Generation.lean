@@ -70,22 +70,22 @@ open _root_.Matrix
 
 private theorem lie_invariantRoot_eq_sum (neg₁ neg₂ : Bool) (o₁ o₂ : Fin 6) :
     ⁅invariantRoot neg₁ o₁, invariantRoot neg₂ o₂⁆ =
-      ∑ i : Fin 12 with orbit i = o₁, ∑ j : Fin 12 with orbit j = o₂,
-        (orbitCoeff i * orbitCoeff j) •
+      (orbitSign o₁ * orbitSign o₂) •
+        ∑ i : Fin 12 with orbit i = o₁, ∑ j : Fin 12 with orbit j = o₂,
+          (orbitCoeff i * orbitCoeff j) •
           ShellLieAlgebra.rootBracket (CartanMatrix.D 4) (root neg₁ i) (root neg₂ j) := by
-  rw [invariantRoot_eq_sum neg₁ o₁, ← ShellLieAlgebra.bracketBilin_apply_apply,
-    map_sum, LinearMap.sum_apply]
-  refine Finset.sum_congr rfl fun i _ ↦ ?_
-  rw [invariantRoot_eq_sum neg₂ o₂]
-  simp only [map_zsmul, LinearMap.smul_apply, map_sum, ShellLieAlgebra.bracketBilin_apply_apply,
-    ShellLieAlgebra.root_lie_root, smul_smul]
-  exact Finset.sum_congr rfl fun j _ ↦ by rw [mul_comm]
+  rw [invariantRoot_eq_sum neg₁ o₁, invariantRoot_eq_sum neg₂ o₂, smul_lie, lie_smul, smul_smul]
+  congr 1
+  simp only [sum_lie, smul_lie, lie_sum, lie_smul, ShellLieAlgebra.root_lie_root,
+    Finset.smul_sum, smul_smul]
+  rw [Finset.sum_comm]
+  exact Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ by rw [mul_comm]
 
 private theorem basis_repr_lie_invariantRoot_inl (neg₁ neg₂ : Bool) (o₁ o₂ : Fin 6)
     (k : Fin 4) :
     (ShellLieAlgebra.basis (CartanMatrix.D 4)).repr
         ⁅invariantRoot neg₁ o₁, invariantRoot neg₂ o₂⁆ (.inl k) =
-      ∑ i : Fin 12 with orbit i = o₁, ∑ j : Fin 12 with orbit j = o₂,
+      orbitSign o₁ * orbitSign o₂ * ∑ i : Fin 12 with orbit i = o₁, ∑ j : Fin 12 with orbit j = o₂,
         orbitCoeff i * orbitCoeff j *
           if (root neg₁ i : Fin 4 → ℤ) + root neg₂ j = 0 then
             ((-1 : ℤ) ^
@@ -99,6 +99,7 @@ private theorem basis_repr_lie_invariantRoot_inl (neg₁ neg₂ : Bool) (o₁ o�
   simp only [lie_invariantRoot_eq_sum, map_sum, map_zsmul, Finsupp.finsetSum_apply,
     Finsupp.smul_apply, smul_eq_mul, ShellLieAlgebra.basis_repr_rootBracket_inl,
     orderedSignForm_apply]
+  congr 1
   refine Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ ?_
   congr 4
   exact Int.coe_negOnePow ℤ _
@@ -107,7 +108,7 @@ private theorem basis_repr_lie_invariantRoot_inr (neg₁ neg₂ : Bool) (o₁ o�
     (c : (CartanMatrix.D 4).normTwoShell) :
     (ShellLieAlgebra.basis (CartanMatrix.D 4)).repr
         ⁅invariantRoot neg₁ o₁, invariantRoot neg₂ o₂⁆ (.inr c) =
-      ∑ i : Fin 12 with orbit i = o₁, ∑ j : Fin 12 with orbit j = o₂,
+      orbitSign o₁ * orbitSign o₂ * ∑ i : Fin 12 with orbit i = o₁, ∑ j : Fin 12 with orbit j = o₂,
         orbitCoeff i * orbitCoeff j *
           if (root neg₁ i : Fin 4 → ℤ) + root neg₂ j = c then
             (-1 : ℤ) ^
@@ -120,6 +121,7 @@ private theorem basis_repr_lie_invariantRoot_inr (neg₁ neg₂ : Bool) (o₁ o�
   simp only [lie_invariantRoot_eq_sum, map_sum, map_zsmul, Finsupp.finsetSum_apply,
     Finsupp.smul_apply, smul_eq_mul, ShellLieAlgebra.basis_repr_rootBracket_inr,
     orderedSignForm_apply]
+  congr 1
   refine Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ ?_
   congr 3
   exact Int.coe_negOnePow ℤ _
@@ -130,7 +132,7 @@ private def rootVec (negative : Bool) (i : Fin 12) : Fin 4 → ℤ :=
 private def fixedBasisBracketInrCoord (neg₁ neg₂ : Bool) (o₁ o₂ : Fin 6) :
     Fin 2 ⊕ (Bool × Fin 6) → ℤ
   | .inl k =>
-      ∑ i : Fin 12 with orbit i = o₁, ∑ j : Fin 12 with orbit j = o₂,
+      orbitSign o₁ * orbitSign o₂ * ∑ i : Fin 12 with orbit i = o₁, ∑ j : Fin 12 with orbit j = o₂,
         orbitCoeff i * orbitCoeff j *
           if rootVec neg₁ i + rootVec neg₂ j = 0 then
             ((-1 : ℤ) ^
@@ -141,15 +143,16 @@ private def fixedBasisBracketInrCoord (neg₁ neg₂ : Bool) (o₁ o₂ : Fin 6)
               rootVec neg₁ i (vertexRepresentative k)
           else 0
   | .inr (neg', o) =>
-      ∑ i : Fin 12 with orbit i = o₁, ∑ j : Fin 12 with orbit j = o₂,
-        orbitCoeff i * orbitCoeff j *
-          if rootVec neg₁ i + rootVec neg₂ j = rootVec neg' (representative o) then
-            (-1 : ℤ) ^
-              (∑ r : Fin 4, ∑ s : Fin 4,
-                if s < r then
-                  rootVec neg₁ i r * CartanMatrix.D 4 r s * rootVec neg₂ j s
-                else 0).natAbs
-          else 0
+      orbitSign o * (orbitSign o₁ * orbitSign o₂ *
+        ∑ i : Fin 12 with orbit i = o₁, ∑ j : Fin 12 with orbit j = o₂,
+          orbitCoeff i * orbitCoeff j *
+            if rootVec neg₁ i + rootVec neg₂ j = rootVec neg' (representative o) then
+              (-1 : ℤ) ^
+                (∑ r : Fin 4, ∑ s : Fin 4,
+                  if s < r then
+                    rootVec neg₁ i r * CartanMatrix.D 4 r s * rootVec neg₂ j s
+                  else 0).natAbs
+            else 0)
 
 private theorem fixedBasis_repr_lie_inr (neg₁ neg₂ : Bool) (o₁ o₂ : Fin 6)
     (idx : Fin 2 ⊕ (Bool × Fin 6)) :
@@ -159,10 +162,10 @@ private theorem fixedBasis_repr_lie_inr (neg₁ neg₂ : Bool) (o₁ o₂ : Fin 
   rcases idx with k | ⟨neg', o⟩
   · simp only [fixedBasis_repr_inl, LieSubalgebra.coe_bracket, coe_fixedBasis_inr,
       basis_repr_lie_invariantRoot_inl, coe_root, fixedBasisBracketInrCoord, rootVec]
-    exact Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ by congr
+    congr 1
   · simp only [fixedBasis_repr_inr, LieSubalgebra.coe_bracket, coe_fixedBasis_inr,
       basis_repr_lie_invariantRoot_inr, coe_root, fixedBasisBracketInrCoord, rootVec]
-    exact Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ by congr
+    congr 2
 
 private theorem lie_fixedBasis_inr_eq_zsmul {negative : Bool} {o₁ o₂ o₃ : Fin 6} {c : ℤ}
     (h : ∀ idx : Fin 2 ⊕ (Bool × Fin 6),

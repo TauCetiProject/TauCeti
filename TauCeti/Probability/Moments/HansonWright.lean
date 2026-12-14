@@ -139,8 +139,8 @@ theorem mgf_dotProduct_mulVec_sub_integral_le (A : Matrix ι ι ℝ) {θ : ℝ}
     exact ⟨hint_i.congr (.of_forall fun ω ↦ by dsimp [D, m]; ring_nf),
       (mgf_const_mul (A i i)).trans_le
         ((mul_comm (A i i) (2 * θ) ▸ hmgf_i).trans_eq (by congr 1; ring))⟩
-  have hD_sum_int := hD_indep.integrable_exp_mul_sum_of_aemeasurable (s := Finset.univ)
-    (fun i _ ↦ hD_meas i) fun i _ ↦ (hD_term i).1
+  have hD_sum_int := hD_indep.integrable_exp_mul_fun_sum (s := Finset.univ)
+    fun i _ ↦ (hD_term i).1
   have hD_bound : mgf (fun ω ↦ ∑ i, D i ω) P (2 * θ) ≤
       exp (1536 * (K : ℝ) ^ 2 * θ ^ 2 * ∑ i, ∑ j, A i j ^ 2) :=
     (hD_indep.mgf_sum_le_exp_sum (fun i _ ↦ hD_meas i) fun i _ ↦ (hD_term i).2).trans
@@ -431,8 +431,8 @@ theorem mgf_re_star_dotProduct_mulVec_sub_integral_le (A : Matrix ι ι ℂ) {θ
       (mgf_const_mul (A i i).re).trans_le (((mul_comm (A i i).re (2 * θ) ▸ hmgf_i).trans_eq
         (by congr 1; ring)).trans
         (exp_le_exp.2 (mul_le_mul_of_nonneg_left hre_sq (by positivity))))⟩
-  have hD_sum_int := hD_indep.integrable_exp_mul_sum_of_aemeasurable (s := Finset.univ)
-    (fun i _ ↦ hD_meas i) fun i _ ↦ (hD_term i).1
+  have hD_sum_int := hD_indep.integrable_exp_mul_fun_sum (s := Finset.univ)
+    fun i _ ↦ (hD_term i).1
   have hD_bound : mgf (fun ω ↦ ∑ i, D i ω) P (2 * θ) ≤
       exp (6144 * (K : ℝ) ^ 2 * θ ^ 2 * ∑ i, ∑ j, ‖A i j‖ ^ 2) :=
     (hD_indep.mgf_sum_le_exp_sum (fun i _ ↦ hD_meas i) fun i _ ↦ (hD_term i).2).trans

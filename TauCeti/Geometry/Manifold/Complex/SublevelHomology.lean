@@ -339,7 +339,8 @@ theorem isZero_singularHomology_affineZeroLocus {σ : Type u} {ι : Type*} [Fint
   exact isZero_singularHomology_of_isClosedEmbedding (contMDiff_toLp_coe_affineZeroLocus hp ∞)
     (injective_mvfderiv_toLp_coe_affineZeroLocus hp)
     ((EuclideanSpace.equiv σ ℂ).symm.toHomeomorph.isClosedEmbedding.comp
-      (isClosed_affineZeroLocus p).isClosedEmbedding_subtypeVal) R (by rw [hdim]; exact hk)
+      (isClosed_affineZeroLocus p isClosed_singleton).isClosedEmbedding_subtypeVal) R
+    (by rw [hdim]; exact hk)
 
 /-- **A smooth affine complete intersection has free top homology.** Let `X ⊆ ℂ^σ` be the common
 zero set of a polynomial family `p : ι → ℂ[X_σ]` whose Jacobian is surjective at every common zero,
@@ -358,7 +359,7 @@ theorem free_singularHomology_affineZeroLocus {σ : Type u} {ι : Type*} [Fintyp
   have := free_singularHomology_of_isClosedEmbedding (contMDiff_toLp_coe_affineZeroLocus hp ∞)
     (injective_mvfderiv_toLp_coe_affineZeroLocus hp)
     ((EuclideanSpace.equiv σ ℂ).symm.toHomeomorph.isClosedEmbedding.comp
-      (isClosed_affineZeroLocus p).isClosedEmbedding_subtypeVal) V
+      (isClosed_affineZeroLocus p isClosed_singleton).isClosedEmbedding_subtypeVal) V
   rwa [Module.finrank_fin_fun] at this
 
 /-- **A smooth affine complete intersection has no cohomology above its complex dimension.** Let
@@ -377,7 +378,7 @@ theorem isZero_singularCohomology_affineZeroLocus {σ : Type u} {ι : Type*} [Fi
   exact isZero_singularCohomology_of_isClosedEmbedding (contMDiff_toLp_coe_affineZeroLocus hp ∞)
     (injective_mvfderiv_toLp_coe_affineZeroLocus hp)
     ((EuclideanSpace.equiv σ ℂ).symm.toHomeomorph.isClosedEmbedding.comp
-      (isClosed_affineZeroLocus p).isClosedEmbedding_subtypeVal) V N
+      (isClosed_affineZeroLocus p isClosed_singleton).isClosedEmbedding_subtypeVal) V N
     (by rwa [Module.finrank_fin_fun])
 
 end

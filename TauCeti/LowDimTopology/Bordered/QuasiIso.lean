@@ -254,7 +254,7 @@ theorem homologyMap_balancedTensorProduct_map_bijective (hd : IsUngradedDGAlgebr
   have hnat : e'.toLinearMap ∘ₗ BalancedTensorProduct.map f LinearMap.id hf (fun _ _ => rfl) =
       N.boxTensorMap f hf ∘ₗ e.toLinearMap :=
     LinearMap.ext fun z => Subtype.ext <| by
-      rw [comp_apply, comp_apply, LinearEquiv.coe_coe, LinearEquiv.coe_coe,
+      rw [comp_apply, comp_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.coe_toLinearMap,
         coe_boxTensorMap_apply]
       exact coe_balancedTensorEquiv_map_id_right hidem f hf z
   have hbe := (e.homologyEquiv (BalancedTensorProduct.ungradedDifferential_comp_self _ _

@@ -12,7 +12,7 @@ public import TauCeti.Algebra.Lie.Orthogonal.TypeD.Root.Generation
 # A Lie algebra basis for the split even orthogonal Lie algebra
 
 The diagonal Cartan and the numbered simple-root matrices of the split even orthogonal Lie algebra
-form a `LieAlgebra.Basis`. Its Cartan matrix is the type-`D` Cartan matrix in Bourbaki numbering,
+form a `LieAlgebra.Basis`. Its Cartan matrix is the type-`D` Cartan matrix `CartanMatrix.D`,
 its Cartan generators are the diagonal matrices associated to the simple roots, and its raising and
 lowering generators are the corresponding positive and negative root matrices.
 

@@ -93,10 +93,10 @@ theorem toAlgHom_augmentation :
 /-- The image of `A` in `Unitization 𝕜 A` is the kernel of the augmentation character. -/
 theorem range_inr_eq_ker_augmentation :
     Set.range (inr : A → Unitization 𝕜 A) =
-      (RingHom.ker (augmentation 𝕜 A) : Set (Unitization 𝕜 A)) := by
+      (RingHom.ker (augmentation 𝕜 A : Unitization 𝕜 A →+* 𝕜) : Set (Unitization 𝕜 A)) := by
   ext u
   exact ⟨by rintro ⟨a, rfl⟩; simp, fun hu ↦ ⟨u.snd, inr_snd_of_fst_eq_zero <| by
-    rwa [SetLike.mem_coe, RingHom.mem_ker, augmentation_apply] at hu⟩⟩
+    rwa [SetLike.mem_coe, RingHom.mem_ker, RingHom.coe_coe, augmentation_apply] at hu⟩⟩
 
 /-- A character of `Unitization 𝕜 A` equals the augmentation character if and only if it vanishes on
 `A`. -/
@@ -151,7 +151,7 @@ theorem isOpen_singleton_augmentation_of_forall_mul_eq {e : A} (he : ∀ a : A, 
     simp [← not_iff_not, ne_augmentation_iff_apply_inr_eq_one he]
   rw [heq]
   exact isClosed_singleton.isOpen_compl.preimage
-    ((WeakDual.eval_continuous (e : Unitization 𝕜 A)).comp continuous_subtypeVal)
+    ((WeakDual.continuous_eval continuous_id (e : Unitization 𝕜 A)).comp continuous_subtypeVal)
 
 /-- When `A` is a subsingleton, the augmentation character is the unique character of
 `Unitization 𝕜 A`. -/
@@ -285,11 +285,11 @@ noncomputable def unitizationComplAugmentationHomeomorph :
         (g := fun χ : characterSpace 𝕜 A ↦
           ((unitizationExtend χ).val : WeakDual 𝕜 (Unitization 𝕜 A)))
         fun u ↦ continuous_const.add
-          ((WeakDual.eval_continuous u.snd).comp continuous_subtypeVal)) _) _
+          ((WeakDual.continuous_eval continuous_id u.snd).comp continuous_subtypeVal)) _) _
   continuous_invFun := by
     rw [continuous_induced_rng]
     refine WeakDual.continuous_of_continuous_eval fun a ↦ ?_
-    exact (WeakDual.eval_continuous (a : Unitization 𝕜 A)).comp
+    exact (WeakDual.continuous_eval continuous_id (a : Unitization 𝕜 A)).comp
       (continuous_subtypeVal.comp continuous_subtypeVal)
 
 /-- `unitizationComplAugmentationHomeomorph 𝕜 A` applies `unitizationExtend`. -/
@@ -316,7 +316,7 @@ instance instCompactSpaceCharacterSpaceUnitization [ProperSpace 𝕜] [CompleteS
       (toCLM (Unitization.augmentation 𝕜 A) + (WeakDual.toStrongDual ψ).comp sndCLM)
   have hg : Continuous g :=
     WeakDual.continuous_of_continuous_eval fun u ↦
-      continuous_const.add (WeakDual.eval_continuous u.snd)
+      continuous_const.add (WeakDual.continuous_eval continuous_id u.snd)
   have hg0 : g 0 = (Unitization.augmentation 𝕜 A).val :=
     DFunLike.ext _ _ fun u ↦ by simp [g, sndCLM]
   have hg_extend (χ : characterSpace 𝕜 A) : g χ.val = (unitizationExtend χ).val.val :=

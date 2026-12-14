@@ -129,13 +129,11 @@ noncomputable def asSmallHomeomorph (C : Type u) [Category.{v} C] :
 across arbitrary object and morphism universes. -/
 noncomputable def mapOfFunctor {C : Type u₁} [Category.{v₁} C] {D : Type u₂} [Category.{v₂} D]
     (F : C ⥤ D) : C(classifyingSpace C, classifyingSpace D) :=
-  ((asSmallHomeomorph.{max u₁ v₁} D).symm :
-      C(classifyingSpace (AsSmall.{max u₁ v₁} D), classifyingSpace D)).comp
+  (asSmallHomeomorph.{max u₁ v₁} D).symm.toContinuousMap.comp
     ((Functor.classifyingSpaceMap
         (AsSmall.down (C := C) ⋙ F ⋙ AsSmall.up :
           AsSmall.{max u₂ v₂} C ⥤ AsSmall.{max u₁ v₁} D)).hom.comp
-      (asSmallHomeomorph.{max u₂ v₂} C :
-        C(classifyingSpace C, classifyingSpace (AsSmall.{max u₂ v₂} C))))
+      (asSmallHomeomorph.{max u₂ v₂} C).toContinuousMap)
 
 @[simp] lemma mapOfFunctor_toTopObjMk {C : Type u₁} [Category.{v₁} C]
     {D : Type u₂} [Category.{v₂} D] (F : C ⥤ D) {n : ℕ} (s : (nerve C) _⦋n⦌)
@@ -159,6 +157,14 @@ noncomputable def mapOfFunctor {C : Type u₁} [Category.{v₁} C] {D : Type u�
     {E : Type u₃} [Category.{v₃} E] (F : C ⥤ D) (G : D ⥤ E) :
     mapOfFunctor (F ⋙ G) = (mapOfFunctor G).comp (mapOfFunctor F) := by
   ext p; obtain ⟨n, s, w₀, rfl⟩ := SSet.exists_toTopObjMk p; simp
+
+/-- The homeomorphism `asSmallHomeomorph C : BC ≃ₜ B(AsSmall C)` is the map induced by the functor
+`AsSmall.up : C ⥤ AsSmall C`. -/
+lemma asSmallHomeomorph_apply_eq_mapOfFunctor {C : Type u} [Category.{v} C]
+    (p : classifyingSpace C) :
+    asSmallHomeomorph.{w} C p = mapOfFunctor (AsSmall.up : C ⥤ AsSmall.{w} C) p := by
+  obtain ⟨n, s, w₀, rfl⟩ := SSet.exists_toTopObjMk p
+  rw [asSmallHomeomorph_toTopObjMk, mapOfFunctor_toTopObjMk]
 
 /-- For `C` and `D` in the same universes, `mapOfFunctor F` agrees with
 `F.classifyingSpaceMap.hom`. -/
@@ -231,10 +237,8 @@ lemma mapOfFunctor_conj_of_strictIso {C : Type u₁} [Category.{v₁} C]
     {D : Type u₂} [Category.{v₂} D] (F : C ⥤ D) (G : D ⥤ C)
     (hFG : F ⋙ G = 𝟭 C) (hGF : G ⋙ F = 𝟭 D) (H : C ⥤ C) :
     mapOfFunctor (G ⋙ H ⋙ F) =
-      ((homeomorphOfStrictIso F G hFG hGF : C(classifyingSpace C, classifyingSpace D)).comp
-        ((mapOfFunctor H).comp
-          ((homeomorphOfStrictIso F G hFG hGF).symm :
-            C(classifyingSpace D, classifyingSpace C)))) := by
+      ((homeomorphOfStrictIso F G hFG hGF).toContinuousMap.comp
+        ((mapOfFunctor H).comp (homeomorphOfStrictIso F G hFG hGF).symm.toContinuousMap)) := by
   ext p
   simp [mapOfFunctor_comp]
 
@@ -520,9 +524,8 @@ theorem not_full_classifyingSpaceFunctor : ¬ classifyingSpaceFunctor.{v, u}.Ful
   let e : classifyingSpace C₀ ≃ₜ classifyingSpace (Fin 2) :=
     classifyingSpace.homeomorphOfStrictIso toFin fromFin hTF hFT
   let reflMor : classifyingSpace C₀ ⟶ classifyingSpace C₀ :=
-    TopCat.ofHom ((e.symm : C(classifyingSpace (Fin 2), classifyingSpace C₀)).comp
-      (classifyingSpace.finTwoReflect.hom.comp
-        (e : C(classifyingSpace C₀, classifyingSpace (Fin 2)))))
+    TopCat.ofHom (e.symm.toContinuousMap.comp
+      (classifyingSpace.finTwoReflect.hom.comp e.toContinuousMap))
   obtain ⟨G, hG⟩ := classifyingSpaceFunctor.map_surjective (X := Cat.of C₀) (Y := Cat.of C₀)
     reflMor
   refine classifyingSpace.not_exists_classifyingSpaceMap_eq_finTwoReflect

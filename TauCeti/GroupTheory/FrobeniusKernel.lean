@@ -92,6 +92,11 @@ everything and `⊥` has index `|G|`.
 * `TauCeti.mem_frobeniusKernel`: membership, elementwise.
 * `TauCeti.inv_mem_frobeniusKernel_iff` and `TauCeti.conj_mem_frobeniusKernel_iff`: the kernel is
   closed under inversion and invariant under conjugation, for every subgroup `H`.
+* `TauCeti.mem_frobeniusKernel_stabilizer_iff`,
+  `TauCeti.mem_frobeniusKernel_stabilizer_iff_of_isPretransitive` and
+  `TauCeti.conjNormal_mem_frobeniusKernel_stabilizer_iff`: the kernel of a point stabilizer is the
+  identity together with the elements fixing no point of the orbit, and for a transitive normal
+  subgroup of a larger acting group it is invariant under conjugation by the larger group.
 * `TauCeti.frobeniusKernel_inter_conj_smul_eq_singleton` and
   `TauCeti.frobeniusKernel_inter_eq_singleton`: the kernel meets every conjugate of `H`, and in
   particular `H` itself, exactly in the identity.
@@ -203,6 +208,38 @@ theorem conj_mem_frobeniusKernel_iff {y g : G} :
   refine or_congr Iff.rfl (not_congr ⟨fun h => ?_, Group.conj_mem_conjugatesOfSet⟩)
   have hcancel : g⁻¹ * (g * y * g⁻¹) * g⁻¹⁻¹ = y := by group
   exact hcancel ▸ Group.conj_mem_conjugatesOfSet h
+
+/-- **The Frobenius kernel of a point stabilizer.** For a group acting on a type, the Frobenius
+kernel of the stabilizer of a point `a` consists of the identity and the elements fixing no point
+of the orbit of `a`. -/
+theorem mem_frobeniusKernel_stabilizer_iff {α : Type*} [MulAction G α] {a : α} {g : G} :
+    g ∈ frobeniusKernel (MulAction.stabilizer G a) ↔
+      g = 1 ∨ ∀ x ∈ MulAction.orbit G a, g • x ≠ x := by
+  simp only [mem_frobeniusKernel, MulAction.mem_stabilizer_iff, mul_smul, inv_smul_eq_iff,
+    MulAction.mem_orbit_iff, forall_exists_index, forall_apply_eq_imp_iff]
+
+/-- For a transitive action, the Frobenius kernel of a point stabilizer consists of the identity
+and the elements with no fixed point. -/
+theorem mem_frobeniusKernel_stabilizer_iff_of_isPretransitive {α : Type*} [MulAction G α]
+    [MulAction.IsPretransitive G α] {a : α} {g : G} :
+    g ∈ frobeniusKernel (MulAction.stabilizer G a) ↔ g = 1 ∨ ∀ x : α, g • x ≠ x := by
+  simp only [mem_frobeniusKernel_stabilizer_iff, MulAction.orbit_eq_univ, Set.mem_univ,
+    forall_const]
+
+/-- Let `N` be a normal subgroup of `G`, and let `G` act on a type on which `N` is transitive.
+The Frobenius kernel of a point stabilizer of `N` is invariant under conjugation by the elements
+of `G`. -/
+@[simp]
+theorem conjNormal_mem_frobeniusKernel_stabilizer_iff {α : Type*} [MulAction G α]
+    {N : Subgroup G} [N.Normal] [MulAction.IsPretransitive N α] {a : α} {g : G} {n : N} :
+    MulAut.conjNormal g n ∈ frobeniusKernel (MulAction.stabilizer N a) ↔
+      n ∈ frobeniusKernel (MulAction.stabilizer N a) := by
+  rw [mem_frobeniusKernel_stabilizer_iff_of_isPretransitive,
+    mem_frobeniusKernel_stabilizer_iff_of_isPretransitive]
+  refine or_congr EmbeddingLike.map_eq_one_iff
+    ((MulAction.surjective g).forall.trans (forall_congr' fun x ↦ ?_))
+  simp only [Subgroup.smul_def, MulAut.conjNormal_apply, mul_smul, inv_smul_smul, ne_eq,
+    smul_left_cancel_iff]
 
 /-- **The Frobenius kernel meets each conjugate of `H` exactly in the identity.**  A nonidentity
 element of `g H g⁻¹` lies in a conjugate of `H`, so it is outside the kernel. -/

@@ -55,7 +55,7 @@ theorem orbifoldDefect_ofCusp (C : Γ.CuspOrbit) :
 /-- The interior defect is nonzero exactly at the elliptic orbits. -/
 theorem orbifoldDefect_ofQuotient_ne_zero_iff (q : orbitRel.Quotient Γ ℍ) :
     orbifoldDefect (ofQuotient q) ≠ 0 ↔ q ∈ Γ.ellipticOrbits := by
-  induction q using Quotient.inductionOn' with
+  induction q using Quotient.inductionOn with
   | _ z =>
     simp only [orbifoldDefect_ofQuotient, cardStabilizerOnOrbit_mk,
       quotientMk_mem_ellipticOrbits_iff, mem_freeLocus, ne_eq, sub_eq_zero, one_eq_inv,
@@ -112,7 +112,7 @@ theorem localMultiplicity_mul_one_sub_orbifoldDefect (h : Δ ≤ Γ)
   cases x with
   | ofCusp C => simp
   | ofQuotient q =>
-    induction q using Quotient.inductionOn' with
+    induction q using Quotient.inductionOn with
     | _ z =>
       simp only [compactifiedQuotientMap_ofQuotient, TauCeti.Setoid.map_of_le_mk,
         orbifoldDefect_ofQuotient, cardStabilizerOnOrbit_mk, sub_sub_cancel,

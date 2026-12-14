@@ -81,21 +81,6 @@ theorem sum_card_primitiveZeros :
   rw [bipartiteBelow, card_primitiveVectors_filter_dotProduct_eq_zero
     (isUnimodular_veronese (mem_primitiveVectors.mp hb)), Fintype.card_coe, card_monomials_fin]
 
-/-- Over a finite local ring with residue field of size `q`, there are `#Rᵐ (1 - q⁻ᵐ)` primitive
-vectors of length `m`. -/
-private theorem card_primitiveVectors_eq_real (ι : Type*) [Fintype ι] :
-    (#(primitiveVectors ι R) : ℝ) =
-      (Nat.card R : ℝ) ^ Fintype.card ι *
-        (1 - ((Nat.card (ResidueField R) : ℝ) ^ Fintype.card ι)⁻¹) := by
-  have hk : (0 : ℝ) < Nat.card (ResidueField R) :=
-    Nat.cast_pos.mpr (zero_lt_one.trans (TauCeti.IsLocalRing.one_lt_card_residueField R))
-  have h := congrArg (Nat.cast : ℕ → ℝ)
-    (TauCeti.IsLocalRing.card_residueField_pow_mul_card_isUnimodular R ι)
-  rw [← card_primitiveVectors] at h
-  push_cast [Nat.one_le_pow _ _ (Nat.cast_pos.mp hk)] at h
-  field_simp
-  linarith
-
 omit [Fintype R] in
 /-- The size of the residue field of a finite local ring, as a real number, exceeds one. -/
 private theorem one_lt_card_residueField_real [Finite R] :
@@ -122,10 +107,10 @@ private theorem sum_localDensity_div_card_primitiveVectors_eq_sub_one :
       Nat.add_sub_cancel, Nat.cast_mul, hcard, ← Nat.card_eq_fintype_card]
   have hN : (#(primitiveVectors (Monomials (Fin (n + 1)) d) R) : ℝ) =
       #(primitiveVectors (Fin (M + 1)) R) := by
-    rw [card_primitiveVectors_eq_real, card_primitiveVectors_eq_real, Fintype.card_coe,
+    rw [cast_card_primitiveVectors, cast_card_primitiveVectors, Fintype.card_coe,
       card_monomials_fin, hM, Fintype.card_fin]
   rw [hsum, hN, hM, Nat.add_sub_cancel]
-  simp only [card_primitiveVectors_eq_real, Fintype.card_fin]
+  simp only [cast_card_primitiveVectors, Fintype.card_fin]
   have hq : (Nat.card R : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr Nat.card_pos.ne'
   have hk := one_lt_card_residueField_real (R := R)
   field_simp

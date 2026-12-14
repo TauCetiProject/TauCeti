@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Dynamics.Flow.Transitive
+public import TauCeti.Dynamics.TopologicalMixing
 public import TauCeti.Topology.Instances.AddCircle.Flow
 public import Mathlib.Topology.Instances.EReal.Lemmas
 import Mathlib.Topology.Metrizable.Urysohn
@@ -13,8 +14,10 @@ import Mathlib.Topology.Metrizable.Urysohn
 /-!
 # Checks: topologically transitive flows
 
-* The unit-speed flow on the circle `UnitAddCircle` is topologically transitive, while its time-`1`
-  map is the identity, which is not: transitivity of the flow does not pass to its time-`t` maps.
+* The translation flow on `AddCircle p` is topologically transitive for every `p`; for `p ≠ 0`
+  this is the circle, and the flow is the flow on a periodic orbit of period `|p|`. For the
+  unit-speed flow on `UnitAddCircle` the time-`1` map is the identity, which is not transitive:
+  transitivity of the flow does not pass to its time-`t` maps.
 * The translation flow `x ↦ x + t` on `EReal`, a compact metrizable space without isolated points,
   is topologically transitive, since the orbit of `0` is the dense set of reals. No forward orbit
   is dense, as the forward orbit of `x` lies in `[x, ⊤]`. So a transitive flow on a compact metric
@@ -28,12 +31,13 @@ open Set Filter Topology
 
 namespace TauCeti.Examples.FlowTransitive
 
-/-! ### The unit-speed flow on the circle -/
+/-! ### Translation flows on the circle -/
 
-/-- **Check.** The unit-speed flow on the circle is topologically transitive: every orbit is the
-whole circle. -/
-theorem isTopologicallyTransitive_translationFlow :
-    (AddCircle.translationFlow (1 : ℝ)).IsTopologicallyTransitive := by
+/-- **Check.** The translation flow on `AddCircle p` is topologically transitive, for every `p`:
+every orbit is the whole space. For `p ≠ 0` this is the flow on a periodic orbit of period `|p|`,
+and for `p = 0` it is the translation flow on `ℝ`. -/
+theorem isTopologicallyTransitive_translationFlow (p : ℝ) :
+    (AddCircle.translationFlow p).IsTopologicallyTransitive := by
   refine Flow.isTopologicallyTransitive_of_dense_orbit (x := 0) ?_
   convert dense_univ
   refine eq_univ_of_forall fun y ↦ ?_
@@ -47,17 +51,10 @@ transitive. -/
 theorem not_isTopologicallyTransitive_translationFlow_one :
     AddCircle.translationFlow (1 : ℝ) 1 = id ∧
       ¬ MulAction.IsTopologicallyTransitive
-        (IterateMulAct (AddCircle.translationFlow (1 : ℝ) 1)) UnitAddCircle := by
+        (IterateMulAct (AddCircle.translationFlow (1 : ℝ) 1)) UnitAddCircle :=
   have hid : AddCircle.translationFlow (1 : ℝ) 1 = id :=
     (AddCircle.translationFlow_eq_id_iff 1).2 (AddSubgroup.mem_zmultiples 1)
-  refine ⟨hid, fun h ↦ ?_⟩
-  have hne : ((0 : ℝ) : UnitAddCircle) ≠ ((1 / 2 : ℝ) : UnitAddCircle) := by
-    rw [ne_comm, Ne, AddCircle.coe_zero, AddCircle.coe_eq_zero_iff_of_mem_Ico] <;> norm_num
-  obtain ⟨U, V, hU, hV, hxU, hyV, hUV⟩ := t2_separation hne
-  obtain ⟨⟨n⟩, hn⟩ := h.exists_smul_inter hU ⟨_, hxU⟩ hV ⟨_, hyV⟩
-  rw [← image_smul] at hn
-  simp only [IterateMulAct.mk_smul, hid, Function.iterate_id, image_id] at hn
-  exact (Set.disjoint_iff_inter_eq_empty.1 hUV ▸ hn).ne_empty rfl
+  ⟨hid, hid ▸ TauCeti.not_isTopologicallyTransitive_id⟩
 
 /-! ### The translation flow on `EReal` -/
 

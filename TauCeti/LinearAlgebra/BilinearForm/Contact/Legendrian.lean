@@ -505,7 +505,7 @@ theorem exists_symm_apply_eq_of_jetContact [FiniteDimensional K V]
   have hsnd (x : U × Module.Dual K U × K) : (e.symm (e' x)).2 = x.2 := by
     have h1 := contactPairing_apply_eq_snd he ha hB' (e.symm (e' x))
     have h2 := contactPairing_apply_eq_snd he' ha' hB'' x
-    simp only [LinearEquiv.coe_coe, LinearEquiv.apply_symm_apply] at h1 h2
+    simp only [LinearEquiv.coe_toLinearMap, LinearEquiv.apply_symm_apply] at h1 h2
     rw [← h1, h2]
   have hzero (q : U) : e.symm (e' (q, 0, 0)) = (q, 0, 0) := by
     rw [e.symm_apply_eq]

@@ -79,7 +79,7 @@ singular values, where `n = dim E`. -/
 theorem schatten_apply (A : E →ₗ[𝕜] F) :
     schatten 𝕜 E F p A = ‖WithLp.toLp p fun i : Fin (finrank 𝕜 E) ↦ A.singularValues i‖ := by
   rw [schatten, ofIsSymmetricGauge_apply, Seminorm.comp_apply, coe_normSeminorm,
-    LinearEquiv.coe_coe, WithLp.coe_symm_linearEquiv]
+    LinearEquiv.coe_toLinearMap, WithLp.coe_symm_linearEquiv]
 
 /-- For finite `p`, the Schatten `p`-seminorm is `‖A‖_p = (∑ᵢ σᵢ(A)ᵖ)^(1/p)`. -/
 theorem schatten_apply_of_ne_top (hp : p ≠ ∞) (A : E →ₗ[𝕜] F) :
@@ -220,7 +220,7 @@ theorem schatten_comp_le_left {G : Type*} [NormedAddCommGroup G] [InnerProductSp
       simp only [Pi.abs_apply, Pi.smul_apply, smul_eq_mul, abs_mul, abs_of_nonneg hc,
         abs_of_nonneg (LinearMap.singularValues_nonneg _ _)]
       exact LinearMap.singularValues_comp_le C A hC i
-  simp only [Seminorm.comp_apply, coe_normSeminorm, LinearEquiv.coe_coe,
+  simp only [Seminorm.comp_apply, coe_normSeminorm, LinearEquiv.coe_toLinearMap,
     WithLp.coe_symm_linearEquiv, WithLp.toLp_smul, norm_smul, Real.norm_of_nonneg hc] at h
   rwa [schatten_apply, schatten_apply]
 

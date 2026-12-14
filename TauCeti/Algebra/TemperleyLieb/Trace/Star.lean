@@ -17,8 +17,10 @@ import Mathlib.Algebra.Star.LinearMap
 
 At a self-adjoint loop parameter, every Markov trace preserves the analytic adjoint. Thus its
 sesquilinear trace form `H(x, y) = tr (star x * y)` is Hermitian, and strand inclusion scales
-this form by the loop parameter. This holds over any commutative star semiring, without positivity
-or invertibility assumptions on the parameter.
+this form by the loop parameter. The identity `LinearMap.traceSesqForm_mul_left` makes left
+multiplication by a generator self-adjoint for this pairing
+(`LinearMap.traceSesqForm_e_mul_left`). These facts hold over any commutative star semiring,
+without positivity or invertibility assumptions on the parameter.
 
 Together with `LinearMap.star_mem_traceRadical_iff` and `LinearMap.ker_traceSesqForm`, the adjoint
 identity shows that the trace radical is star-stable (`IsMarkovTrace.instIsStarTraceRadical`) and
@@ -85,6 +87,14 @@ theorem traceSesqForm_strandIncl (htr : IsMarkovTrace R δ tr) {n : ℕ}
     htr.map_strandIncl]
 
 end IsMarkovTrace
+
+/-- Left multiplication by a Temperley–Lieb generator is self-adjoint for the trace
+pairing `τ.traceSesqForm` when the loop parameter `δ` is self-adjoint. No Markov trace
+axioms are required. -/
+theorem _root_.LinearMap.traceSesqForm_e_mul_left {n : ℕ} (τ : TemperleyLieb R δ n →ₗ[R] R)
+    (i : Fin (n - 1)) (x y : TemperleyLieb R δ n) :
+    τ.traceSesqForm (e δ i * x) y = τ.traceSesqForm x (e δ i * y) := by
+  simpa only [star_e] using τ.traceSesqForm_mul_left (e δ i) x y
 
 end Semiring
 

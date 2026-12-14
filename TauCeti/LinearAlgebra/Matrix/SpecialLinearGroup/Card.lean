@@ -10,12 +10,14 @@ public import Mathlib.Data.ZMod.Basic
 public import Mathlib.LinearAlgebra.Matrix.SpecialLinearGroup
 public import Mathlib.RingTheory.Ideal.Maps
 
+import Mathlib.Algebra.Field.ZMod
 import Mathlib.Data.Nat.Factorization.Induction
 import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Card
 import Mathlib.LinearAlgebra.Matrix.Transvection
 import Mathlib.RingTheory.ZMod.LocalRing
 import TauCeti.Data.ZMod.MulCastHom
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Card
+import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Basic
 import TauCeti.RingTheory.LocalRing.RingHom.Basic
 
 /-!
@@ -134,8 +136,7 @@ theorem natCard_SL_zmod_mul {a b : ℕ} (hab : a.Coprime b) :
     Nat.card (SpecialLinearGroup n (ZMod (a * b))) =
       Nat.card (SpecialLinearGroup n (ZMod a)) * Nat.card (SpecialLinearGroup n (ZMod b)) := by
   rw [← Nat.card_prod]
-  exact Nat.card_congr ((SpecialLinearGroup.mapEquiv n (ZMod.chineseRemainder hab)).trans
-    (SpecialLinearGroup.prodEquiv n (ZMod a) (ZMod b))).toEquiv
+  exact Nat.card_congr (SpecialLinearGroup.chineseRemainder n hab).toEquiv
 
 /-- **The order of `SL n (ℤ/N)`** as a product over the prime factorization of `N ≠ 0`:
 `|SL n (ℤ/N)| = ∏_{pᵏ ∥ N} p ^ ((k - 1)(n² - 1)) · |SL n (𝔽_p)|`. -/

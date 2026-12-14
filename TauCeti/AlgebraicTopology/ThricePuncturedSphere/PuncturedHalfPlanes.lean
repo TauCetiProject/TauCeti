@@ -159,8 +159,9 @@ theorem leftOpenFundamentalGroupMulEquivInt_periph0Left :
     ← starConvex_halfPlane.fundamentalGroupMulEquivInt_sphereLoop one_half_pos
       sphere_subset_halfPlane]
   congr 1
-  rw [FundamentalGroup.homeomorphMulEquivOfEq_apply, FundamentalGroup.mapOfEq_apply,
-    periph0Left]
+  rw [FundamentalGroup.homeomorphMulEquivOfEq_apply]
+  erw [FundamentalGroup.mapOfEq_apply]
+  rw [periph0Left]
   dsimp only [FundamentalGroup.fromPath, FundamentalGroup.fromArrow]
   rw [← Path.Homotopic.Quotient.mk_map, ← Path.Homotopic.Quotient.mk_cast]
   congr 2
@@ -183,8 +184,9 @@ private theorem mob01LeftRight_basePt :
 private theorem homeomorphMulEquivOfEq_mob01LeftRight_periph0Left :
     FundamentalGroup.homeomorphMulEquivOfEq mob01LeftRight mob01LeftRight_basePt periph0Left =
       periph1Right := by
-  rw [FundamentalGroup.homeomorphMulEquivOfEq_apply, FundamentalGroup.mapOfEq_apply,
-    periph0Left, periph1Right, ← Path.Homotopic.Quotient.mk_map,
+  rw [FundamentalGroup.homeomorphMulEquivOfEq_apply]
+  erw [FundamentalGroup.mapOfEq_apply]
+  rw [periph0Left, periph1Right, ← Path.Homotopic.Quotient.mk_map,
     ← Path.Homotopic.Quotient.mk_cast]
   congr 2
   ext t

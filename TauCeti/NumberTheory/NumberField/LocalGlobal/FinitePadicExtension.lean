@@ -64,7 +64,7 @@ at `p` with `ℚ_p`, followed by the canonical map of completions `ℚ_{(p)} →
 def padicRingHom : ℚ_[primesEquiv (v.under (𝓞 ℚ))] →+* v.adicCompletion K :=
   have : v.asIdeal.LiesOver (v.under (𝓞 ℚ)).asIdeal := ⟨rfl⟩
   (adicCompletionExtension ℚ K (v.under (𝓞 ℚ)) v).comp
-    (RingEquivClass.toRingEquiv (adicCompletion.padicEquiv (v.under (𝓞 ℚ)))).symm.toRingHom
+    (RingEquiv.ofClass (adicCompletion.padicEquiv (v.under (𝓞 ℚ)))).symm.toRingHom
 
 /-- The embedding `ℚ_p → K_v` is continuous. -/
 theorem continuous_padicRingHom : Continuous v.padicRingHom :=
@@ -79,7 +79,7 @@ theorem finite_padicRingHom : v.padicRingHom.Finite := by
     rw [← algebraMap_adicCompletionExtensionAlgebra]
     exact RingHom.finite_algebraMap.mpr inferInstance
   exact h.comp (RingHom.Finite.of_surjective _
-    (RingEquivClass.toRingEquiv (adicCompletion.padicEquiv (v.under (𝓞 ℚ)))).symm.surjective)
+    (RingEquiv.ofClass (adicCompletion.padicEquiv (v.under (𝓞 ℚ)))).symm.surjective)
 
 /-- **The completion of a number field at a finite place `v` is a finite extension of `ℚ_p`**,
 `p` being the prime below `v`, with structure map `padicRingHom`

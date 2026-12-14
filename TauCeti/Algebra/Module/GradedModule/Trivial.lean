@@ -121,6 +121,16 @@ instance instGradedSMulTrivialGrading {M σ : Type*} [Zero M] [SMulWithZero R M]
     · simpa using SMulMemClass.smul_mem r hm
     · simp
 
+/-- A scalar action with zero respects the trivial gradings of both modules. -/
+instance instGradedSMulTrivialGradings {M : Type*} [AddCommMonoid M] [Module R M]
+    [SMulWithZero A M] : SetLike.GradedSMul (trivialGrading R A) (trivialGrading R M) where
+  smul_mem := by
+    intro i j a x ha hx
+    rw [mem_trivialGrading_iff] at ha hx ⊢
+    rcases ha with rfl | rfl
+    · rcases hx with rfl | rfl <;> simp
+    · simp
+
 /-- Every Koszul twist of the trivial grading, concentrated in degree zero, is the identity. -/
 @[simp]
 theorem InternalGrading.koszulTwist_ofDecomposition_trivialGrading {R M : Type*} [Ring R]

@@ -132,7 +132,7 @@ the concatenated based path `α.append γ`. -/
 theorem liftPath_apply_one_eq_ofBasedPath_append
     [LocallyPathConnectedSpace X] [SemilocallySimplyConnectedSpace X] {α : BasedPath x₀} {y : X}
     (γ : Path (BasedPath.endpoint α) y) :
-    (isCoveringMap x₀).liftPath γ (ofBasedPath x₀ α) (by simp) 1 =
+    (isCoveringMap x₀).liftPath γ.toContinuousMap (ofBasedPath x₀ α) (by simp) 1 =
       ofBasedPath x₀ (BasedPath.append α γ) := by
   -- Ported from https://github.com/leanprover-community/mathlib4/pull/44185.
   -- The lift is `t ↦ ofBasedPath (append α γ|_[0, t])`.
@@ -148,7 +148,8 @@ theorem liftPath_apply_one_eq_ofBasedPath_append
       -- The remaining casts only change proof fields, so this is `α.toPath.trans (refl _)`.
       exact Path.Homotopic.trans_refl α.toPath
     exact ofBasedPath_eq_of_homotopic_toPath (by rw [BasedPath.endpoint_append]; simp) h0
-  rw [← ((isCoveringMap x₀).eq_liftPath_iff' (γ := γ) (γ_0 := by simp) (Γ := Γ)).2
+  rw [← ((isCoveringMap x₀).eq_liftPath_iff' (γ := γ.toContinuousMap) (γ_0 := by simp)
+      (Γ := Γ)).2
     ⟨hΓ_lifts, hΓ_zero⟩]
   -- `Γ` is given by an anonymous constructor; expose its value at `1`.
   change ofBasedPath x₀ (α.append (γ.initialSegmentFamily 1)) = _
@@ -222,10 +223,10 @@ instance simplyConnectedSpace [LocallyPathConnectedSpace X]
     rw [proj_ofBasedPath]
     exact γ.source
   have hp_eq_lift :
-      (p : C(I, TauCeti.UniversalCover x₀)) =
-        (isCoveringMap x₀).liftPath γ (ofBasedPath x₀ α) hγ0 :=
-    ((isCoveringMap x₀).eq_liftPath_iff' (γ := γ)
-      (e := ofBasedPath x₀ α) (γ_0 := hγ0) (Γ := p)).2
+      p.toContinuousMap =
+        (isCoveringMap x₀).liftPath γ.toContinuousMap (ofBasedPath x₀ α) hγ0 :=
+    ((isCoveringMap x₀).eq_liftPath_iff' (γ := γ.toContinuousMap)
+      (e := ofBasedPath x₀ α) (γ_0 := hγ0) (Γ := p.toContinuousMap)).2
       ⟨by ext t; rfl, p.source⟩
   have h_end : ofBasedPath x₀ (BasedPath.append α γ) = ofBasedPath x₀ α := by
     rw [← liftPath_apply_one_eq_ofBasedPath_append, ← hp_eq_lift]

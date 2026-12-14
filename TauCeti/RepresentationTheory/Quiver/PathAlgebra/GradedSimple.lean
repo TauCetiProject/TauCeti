@@ -146,6 +146,20 @@ theorem gradedVertexSimple_def (i : Q) :
         (vertexIdempotent_mem_integerGrade_zero k Q i) := by
   rw [gradedVertexSimple]
 
+/-- The vertex idempotent has nonzero image in the graded head over a nontrivial ring. -/
+instance nontrivial_gradedVertexSimple [Nontrivial k] (i : Q) :
+    Nontrivial (gradedVertexSimple k Q i) := by
+  let _ := integerGradedAlgebra k Q
+  rw [gradedVertexSimple_def]
+  let he := vertexIdempotent_mem_integerGrade_zero k Q i
+  refine ⟨gradedPositiveMulQuotientMk he (spanSingletonGenerator _), 0, ?_⟩
+  rw [Ne, gradedPositiveMulQuotientMk_eq_zero_iff, coe_spanSingletonGenerator,
+    gradedPositiveMulIdeal_vertexIdempotent_eq_span_range_ofArrow]
+  refine fun hm => vertexIdempotent_notMem_arrowIdeal (k := k) i
+    ((Ideal.span_le.mpr ?_) hm)
+  rintro _ ⟨b, rfl⟩
+  exact ofArrow_mem_arrowIdeal b.2
+
 /-- The quotient map `kQ eᵢ ⟶ Sᵢ` from the graded vertex projective onto the graded vertex
 simple. -/
 def gradedVertexProjectiveToSimple (i : Q) :
@@ -212,7 +226,7 @@ theorem gradedVertexProjectiveSubtype_gradedVertexProjectiveArrowHom_hom_apply {
     gradedVertexProjectiveSubtype k Q i ((gradedVertexProjectiveArrowHom k a).hom x) =
       gradedVertexProjectiveSubtype k Q j x * ofArrow a := by
   rw [← coe_gradedVertexProjectiveEquiv_apply, gradedVertexProjectiveArrowHom,
-    GradedModuleCat.hom_ofHom, LinearMap.comp_apply, LinearEquiv.coe_coe,
+    GradedModuleCat.hom_ofHom, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
     LinearEquiv.apply_symm_apply]
   refine (LinearMap.codRestrict_apply _ _ _).trans ?_
   rw [LinearMap.comp_apply, LinearMap.toSpanSingleton_apply, smul_eq_mul]
@@ -221,11 +235,15 @@ section Sum
 
 variable (i : Q)
 
+/-- The summand indexed by an arrow out of `i` is the projective at its target, shifted by one. -/
+abbrev gradedArrowSummand (a : (j : Q) × (i ⟶ j)) :
+    GradedModuleCat.{max u v w} (integerGrade k Q) :=
+  (gradedVertexProjective k Q a.1).shiftObj 1
+
 /-- The graded module `⨁_{a : i ⟶ j} (kQ eⱼ){1}`, one shifted vertex projective for each arrow out
 of `i`, graded degreewise. -/
 abbrev gradedArrowSum : GradedModuleCat.{max u v w} (integerGrade k Q) :=
-  GradedModuleCat.directSumObj fun a : (j : Q) × (i ⟶ j) =>
-    (gradedVertexProjective k Q a.1).shiftObj 1
+  GradedModuleCat.directSumObj (gradedArrowSummand k Q i)
 
 /-- The arrow kernel is projective in the graded module category. -/
 instance projective_gradedArrowSum : Projective (gradedArrowSum k Q i) :=
@@ -238,8 +256,7 @@ variable [Finite ((j : Q) × (i ⟶ j))]
 theorem gradedFiniteProjectiveModules_gradedArrowSum :
     gradedFiniteProjectiveModules (integerGrade k Q) (gradedArrowSum k Q i) :=
   let _ := integerGradedAlgebra k Q
-  gradedFiniteProjectiveModules_directSumObj
-    (fun a : (j : Q) × (i ⟶ j) => (gradedVertexProjective k Q a.1).shiftObj 1)
+  gradedFiniteProjectiveModules_directSumObj (gradedArrowSummand k Q i)
     fun a => gradedFiniteProjectiveModules_shiftObj
       (gradedFiniteProjectiveModules_gradedVertexProjective k Q a.1) 1
 
@@ -348,12 +365,21 @@ private theorem exact_gradedArrowSumToVertexProjective :
     exact ⟨fun a => gradedVertexProjectiveSubtype k Q a.1 (y a),
       (gradedVertexProjectiveSubtype_gradedArrowSumToVertexProjective_hom_apply k Q i y).symm⟩
 
-/-- **The first-arrow sequence of a graded vertex simple is short exact.** -/
-theorem shortExact_gradedVertexSimpleResolution :
-    (gradedVertexSimpleResolution k Q i).ShortExact :=
+/-- The arrow-prefix map and the quotient onto the graded vertex simple form a short exact
+sequence. -/
+theorem shortExact_gradedArrowSumToVertexProjective :
+    (ShortComplex.mk (gradedArrowSumToVertexProjective k Q i)
+      (gradedVertexProjectiveToSimple k Q i)
+      (gradedArrowSumToVertexProjective_comp_gradedVertexProjectiveToSimple k Q i)).ShortExact :=
   ShortComplex.ShortExact.mk' (GradedModuleCat.exact_iff.2
       (exact_gradedArrowSumToVertexProjective k Q i))
     (mono_gradedArrowSumToVertexProjective k Q i) (epi_gradedVertexProjectiveToSimple k Q i)
+
+/-- **The first-arrow sequence of a graded vertex simple is short exact.** -/
+theorem shortExact_gradedVertexSimpleResolution :
+    (gradedVertexSimpleResolution k Q i).ShortExact := by
+  simpa only [gradedVertexSimpleResolution_def] using
+    shortExact_gradedArrowSumToVertexProjective k Q i
 
 /-- **A graded vertex simple has projective dimension at most one**: its first-arrow sequence is a
 projective resolution of length one. -/
@@ -444,6 +470,22 @@ theorem gradedVertexSimpleProjectiveResolution_termObj_one (i : Q)
     [Finite ((j : Q) × (i ⟶ j))] :
     (gradedVertexSimpleProjectiveResolution k Q i).termObj 1 =
       gradedArrowSum k Q i :=
+  (rfl)
+
+attribute [local instance] integerGradedAlgebra in
+/-- The identification of the first Mathlib projective resolution term with the arrow sum. -/
+def gradedVertexResolutionFirst (i : Q) [Finite ((j : Q) × (i ⟶ j))] :
+    (gradedVertexSimpleProjectiveResolution k Q i).toProjectiveResolution.complex.X 1 ⟶
+      gradedArrowSum k Q i :=
+  ((gradedVertexSimpleProjectiveResolution k Q i).toProjectiveResolutionXIso 1).hom ≫
+    eqToHom (gradedVertexSimpleProjectiveResolution_termObj_one k Q i)
+
+attribute [local instance] integerGradedAlgebra in
+/-- The identification factors through the first term of the graded projective resolution. -/
+theorem gradedVertexResolutionFirst_def (i : Q) [Finite ((j : Q) × (i ⟶ j))] :
+    gradedVertexResolutionFirst k Q i =
+      ((gradedVertexSimpleProjectiveResolution k Q i).toProjectiveResolutionXIso 1).hom ≫
+        eqToHom (gradedVertexSimpleProjectiveResolution_termObj_one k Q i) :=
   (rfl)
 
 /-- The augmentation of the first-arrow resolution of `Sᵢ` is `gradedVertexProjectiveToSimple`,

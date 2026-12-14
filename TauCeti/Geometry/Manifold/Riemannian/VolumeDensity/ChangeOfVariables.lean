@@ -16,8 +16,10 @@ import Mathlib.Analysis.SpecialFunctions.Sqrt
 import TauCeti.Analysis.Calculus.ContDiff.Matrix
 import TauCeti.Geometry.Manifold.ChartedSpace
 import TauCeti.Geometry.Manifold.Polish
+import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Gram
 import TauCeti.MeasureTheory.Covering.DisjointCover
 import TauCeti.MeasureTheory.Constructions.BorelSpace.Basic
+import TauCeti.MeasureTheory.Measure.ChangeOfVariables
 
 /-!
 # Change of variables for the Riemannian volume
@@ -139,10 +141,48 @@ theorem riemannianJacobian_eq_sqrt_det_gram (b : Module.Basis ι ℝ F) (f : F �
       Real.sqrt (Matrix.gram ℝ (fun i ↦ mfderiv 𝓘(ℝ, F) I f x (b i))).det :=
   (rfl)
 
+/-- For an explicitly supplied target metric `g`, the Jacobian of a parametrization is the
+square root of the determinant of the matrix of `g`-pairings of the images of the basis vectors
+under the differential. -/
+theorem _root_.Bundle.ContMDiffRiemannianMetric.riemannianJacobian_eq_sqrt_det_inner
+    {E F H M : Type*}
+    [NormedAddCommGroup E] [NormedSpace ℝ E] [NormedAddCommGroup F] [NormedSpace ℝ F]
+    [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M]
+    [IsManifold I 1 M] {n : ℕ∞ω} {ι : Type*} [Fintype ι] [DecidableEq ι]
+    (g : ContMDiffRiemannianMetric I n E (TangentSpace I : M → Type _))
+    (b : Module.Basis ι ℝ F) (f : F → M) (x : F) :
+    (letI : RiemannianBundle (TangentSpace I : M → Type _) := ⟨g.toRiemannianMetric⟩
+     riemannianJacobian (I := I) b f x) =
+      Real.sqrt (Matrix.of fun i j ↦
+        g.inner (f x) (mfderiv 𝓘(ℝ, F) I f x (b i)) (mfderiv 𝓘(ℝ, F) I f x (b j))).det := by
+  let _ : RiemannianBundle (TangentSpace I : M → Type _) := ⟨g.toRiemannianMetric⟩
+  let v (i : ι) := mfderiv 𝓘(ℝ, F) I f x (b i)
+  exact (riemannianJacobian_eq_sqrt_det_gram (I := I) b f x).trans
+    (congrArg (fun A : Matrix ι ι ℝ ↦ Real.sqrt A.det) (g.gram_eq_matrix_inner (f x) v))
+
 /-- The Riemannian Jacobian is nonnegative. -/
 theorem riemannianJacobian_nonneg (b : Module.Basis ι ℝ F) (f : F → M) (x : F) :
     0 ≤ riemannianJacobian (I := I) b f x :=
   Real.sqrt_nonneg _
+
+/-- The Riemannian Jacobian vanishes where the differential vanishes, for a basis indexed by a
+nonempty type. -/
+theorem riemannianJacobian_eq_zero_of_mfderiv_eq_zero [Nonempty ι] (b : Module.Basis ι ℝ F)
+    {f : F → M} {x : F} (hf : mfderiv 𝓘(ℝ, F) I f x = 0) :
+    riemannianJacobian (I := I) b f x = 0 := by
+  have hv (i : ι) : mfderiv 𝓘(ℝ, F) I f x (b i) = 0 :=
+    (DFunLike.congr_fun hf (b i)).trans (zero_apply _)
+  have hgram : Matrix.gram ℝ (fun i ↦ mfderiv 𝓘(ℝ, F) I f x (b i)) = 0 := by
+    ext i j
+    rw [Matrix.gram_apply, hv, inner_zero_left, Matrix.zero_apply]
+  rw [riemannianJacobian_eq_sqrt_det_gram, hgram, Matrix.det_zero, Real.sqrt_zero]
+
+/-- The Riemannian Jacobian vanishes where the map is not differentiable, for a basis indexed by a
+nonempty type. -/
+theorem riemannianJacobian_eq_zero_of_not_mdifferentiableAt [Nonempty ι] (b : Module.Basis ι ℝ F)
+    {f : F → M} {x : F} (hf : ¬MDifferentiableAt 𝓘(ℝ, F) I f x) :
+    riemannianJacobian (I := I) b f x = 0 :=
+  riemannianJacobian_eq_zero_of_mfderiv_eq_zero b (mfderiv_zero_of_not_mdifferentiableAt hf)
 
 /-- The Gram determinant of the vectors `df_x (b i)` is positive where the differential is
 injective: these vectors are then linearly independent, so their Gram matrix is positive
@@ -220,6 +260,16 @@ theorem riemannianJacobian_comp_continuousLinearEquiv {G : Type*} [NormedAddComm
   change ⟪mfderiv 𝓘(ℝ, F) I f (A x) (A (b i)),
     mfderiv 𝓘(ℝ, F) I f (A x) (A (b j))⟫_ℝ = _
   simp only [Module.Basis.map_apply, ContinuousLinearEquiv.coe_toLinearEquiv]
+
+/-- The Riemannian Jacobian at `x` only depends on the germ of the map at `x`. -/
+theorem _root_.Filter.EventuallyEq.riemannianJacobian_eq {f g : F → M} {x : F}
+    (h : f =ᶠ[nhds x] g) (b : Module.Basis ι ℝ F) :
+    riemannianJacobian (I := I) b f x = riemannianJacobian (I := I) b g x := by
+  rw [riemannianJacobian_eq_sqrt_det_gram, riemannianJacobian_eq_sqrt_det_gram, h.mfderiv_eq,
+    h.eq_of_nhds]
+  -- `Filter.EventuallyEq.mfderiv_eq` inserts `tangentSpaceCast`, now between the tangent spaces at
+  -- one point; Mathlib defines it as the identity and states no lemma evaluating it.
+  rfl
 
 /-- For an orthonormal basis of an inner product space, the Riemannian Jacobian is the norm
 determinant of the differential. -/
@@ -624,17 +674,11 @@ theorem _root_.Module.Basis.map_withDensity_riemannianJacobian_of_injOn
       (fun x ↦ ENNReal.ofReal (riemannianJacobian (I := I) b f x))) =
       (riemannianVolume I M).restrict (f '' s) := by
   have hc : ContinuousOn f s := fun x hx ↦ (hf x hx).continuousAt.continuousWithinAt
-  have hF := (hc.aemeasurable hs).mono_ac (withDensity_absolutelyContinuous
-    (b.addHaar.restrict s) (fun x ↦ ENNReal.ofReal (riemannianJacobian (I := I) b f x)))
-  ext A hA
-  have hS : MeasurableSet (f ⁻¹' A ∩ s) :=
-    hc.measurableSet_preimage_inter hs hA
-  have hcov := b.setLIntegral_riemannianVolume_image_of_injOn hdim hS
-    (hinj.mono inter_subset_right) (fun x hx ↦ hf x hx.2) (fun _ ↦ 1)
-  simp only [image_preimage_inter, lintegral_one, Measure.restrict_apply_univ, mul_one] at hcov
-  rw [Measure.restrict_apply hA, Measure.map_apply_of_aemeasurable hF hA,
-    withDensity_apply', Measure.restrict_restrict' hs]
-  exact hcov.symm
+  refine Measure.map_withDensity_eq_restrict_image _ _ hs hc.domRestrict.measurable
+    fun t ht hts ↦ ?_
+  simpa only [lintegral_one, Measure.restrict_apply_univ, mul_one] using
+    b.setLIntegral_riemannianVolume_image_of_injOn hdim ht (hinj.mono hts)
+      (fun x hx ↦ hf x (hts hx)) (fun _ ↦ 1)
 
 /-- The subtype restriction of an injective differentiable map pushes the Jacobian-weighted
 coordinate measure to Riemannian volume on its image. -/
@@ -647,13 +691,8 @@ theorem _root_.Module.Basis.restrict_map_withDensity_riemannianJacobian_of_injOn
         (riemannianJacobian (I := I) b f x))).comap (Subtype.val : s → F)) =
       (riemannianVolume I M).restrict (f '' s) := by
   have hc : ContinuousOn f s := fun x hx ↦ (hf x hx).continuousAt.continuousWithinAt
-  rw [← b.map_withDensity_riemannianJacobian_of_injOn hdim hs hinj hf,
-    ← restrict_withDensity hs, ← map_comap_subtypeVal hs,
-    AEMeasurable.map_map_of_aemeasurable]
-  · rw [Set.domRestrict_eq]
-  · rw [map_comap_subtypeVal hs, restrict_withDensity hs]
-    exact (hc.aemeasurable hs).mono_ac (withDensity_absolutelyContinuous _ _)
-  · exact measurable_subtypeVal.aemeasurable
+  rw [Measure.map_domRestrict_comap_withDensity _ hs hc.domRestrict.measurable,
+    b.map_withDensity_riemannianJacobian_of_injOn hdim hs hinj hf]
 
 variable {G : Type*} [NormedAddCommGroup G] [NormedSpace ℝ G]
 
@@ -671,13 +710,10 @@ theorem _root_.Module.Basis.setIntegral_riemannianVolume_image_of_injOn
   have he := hc.measurableEmbedding_chartedSpace F H hs hinj
   have hρ := (b.aemeasurable_riemannianJacobian (I := I) (μ := b.addHaar) hs
     (fun x hx ↦ (hf x hx).continuousAt)).ennreal_ofReal
-  rw [← b.restrict_map_withDensity_riemannianJacobian_of_injOn hdim hs hinj hf,
-    he.integral_map]
-  simp only [Set.domRestrict_apply]
-  rw [integral_subtype_comap hs (fun x ↦ φ (f x)),
-    setIntegral_withDensity_eq_setIntegral_toReal_smul₀ hρ
-      (Filter.Eventually.of_forall fun _ ↦ ENNReal.ofReal_lt_top) _ hs]
-  simp only [ENNReal.toReal_ofReal (riemannianJacobian_nonneg b f _)]
+  simpa only [ENNReal.toReal_ofReal (riemannianJacobian_nonneg b f _)] using
+    setIntegral_image_eq_of_map_withDensity hs he hρ
+      (Filter.Eventually.of_forall fun _ ↦ ENNReal.ofReal_lt_top)
+      (b.map_withDensity_riemannianJacobian_of_injOn hdim hs hinj hf) φ
 
 /-- Integrability on an injective image of a measurable carrier is equivalent to integrability
 of the Jacobian-weighted pullback, for a map differentiable at every point of the carrier. -/
@@ -693,14 +729,10 @@ theorem _root_.Module.Basis.integrableOn_riemannianVolume_image_iff_of_injOn
   have he := hc.measurableEmbedding_chartedSpace F H hs hinj
   have hρ := (b.aemeasurable_riemannianJacobian (I := I) (μ := b.addHaar) hs
     (fun x hx ↦ (hf x hx).continuousAt)).ennreal_ofReal
-  rw [IntegrableOn, ← b.restrict_map_withDensity_riemannianJacobian_of_injOn hdim hs hinj hf,
-    he.integrable_map_iff]
-  rw [Set.domRestrict_eq, ← Function.comp_assoc,
-    ← integrableOn_iff_comap_subtypeVal hs, IntegrableOn, restrict_withDensity hs,
-    integrable_withDensity_iff_integrable_smul₀' hρ
-      (Filter.Eventually.of_forall fun _ ↦ ENNReal.ofReal_lt_top)]
-  simp only [ENNReal.toReal_ofReal (riemannianJacobian_nonneg b f _), Function.comp_apply,
-    IntegrableOn]
+  simpa only [ENNReal.toReal_ofReal (riemannianJacobian_nonneg b f _)] using
+    integrableOn_image_iff_of_map_withDensity hs he hρ
+      (Filter.Eventually.of_forall fun _ ↦ ENNReal.ofReal_lt_top)
+      (b.map_withDensity_riemannianJacobian_of_injOn hdim hs hinj hf) φ
 
 /-- An injective local diffeomorphism on a measurable carrier pushes its Jacobian-weighted
 coordinate measure to Riemannian volume on its image. -/

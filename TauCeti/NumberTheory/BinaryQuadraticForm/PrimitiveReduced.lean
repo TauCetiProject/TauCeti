@@ -41,6 +41,8 @@ the quadratic order of discriminant `-n`.
 * `TauCeti.primitiveReducedForms D`: the primitive reduced forms of discriminant `-D`.
 * `TauCeti.mem_primitiveReducedForms`: membership is being primitive and reduced of discriminant
   `-D`.
+* `TauCeti.IsReducedForm.neg_discrim_lt_four_mul_c_sq`: a primitive reduced form of discriminant
+  `-D ≠ -4` has `D < 4 c²`.
 * `TauCeti.BinaryQuadraticForm.posDefProperClass_mk_primitiveReducedForms_bijective`: the primitive
   reduced forms represent the proper classes of primitive positive definite forms, each exactly
   once.
@@ -93,6 +95,29 @@ theorem primitiveReducedForms_subset_reducedForms (D : ℕ) :
     primitiveReducedForms D ⊆ reducedForms D :=
   filter_subset _ _
 
+/-- **The last coefficient of a primitive reduced form**: if `f = a x² + b x y + c y²` is reduced
+and primitive and `disc f ≠ -4`, then `-disc f < 4 c²`. Equality in
+`IsReducedForm.neg_discrim_le_four_mul_c_sq` holds only for the multiples `a (x² + y²)`, and the
+form `2 x² + 2 y²` of discriminant `-16` shows that primitivity is needed. -/
+theorem IsReducedForm.neg_discrim_lt_four_mul_c_sq {f : BinaryQuadraticForm ℤ}
+    (hf : IsReducedForm f) (hp : f.IsPrimitive) (hD : f.discrim ≠ -4) :
+    -f.discrim < 4 * f.c ^ 2 := by
+  refine hf.neg_discrim_le_four_mul_c_sq.lt_of_ne fun h ↦ hD ?_
+  have ha := hf.a_nonneg
+  obtain ⟨hba, hac, -⟩ := hf
+  rw [BinaryQuadraticForm.discrim_def, discrim] at h ⊢
+  -- `4 c (c - a) + b² = 0` with both terms nonnegative, so `b = 0` and `c (c - a) = 0`
+  have hb : f.b = 0 := by nlinarith [sq_nonneg f.b]
+  have hc : f.c * (f.c - f.a) = 0 := by
+    rw [hb] at h
+    linarith
+  rw [BinaryQuadraticForm.isPrimitive_iff, BinaryQuadraticForm.content_def] at hp
+  rcases mul_eq_zero.1 hc with hc | hc
+  · simp [hb, hc, show f.a = 0 by lia] at hp
+  · simp [hb, show f.c = f.a by lia, abs_of_nonneg ha] at hp
+    rw [hb, show f.c = f.a by lia, show f.a = 1 by lia]
+    norm_num
+
 namespace BinaryQuadraticForm
 
 variable {D : ℕ} [NeZero D]
@@ -116,7 +141,7 @@ theorem posDefProperClass_mk_primitiveReducedForms_bijective :
     ((mem_primitiveReducedForms (NeZero.ne D)).1 f.property).2.1
   have hpos (f : primitiveReducedForms D) : f.val ∈ posDef D :=
     mem_posDef_of_mem_reducedForms (primitiveReducedForms_subset_reducedForms D f.property)
-  refine ⟨fun f g h ↦ Subtype.ext ?_, Quotient.ind' fun f ↦ ?_⟩
+  refine ⟨fun f g h ↦ Subtype.ext ?_, Quotient.ind fun f ↦ ?_⟩
   · -- proper equivalence of the primitive forms is proper equivalence of the positive definite
     -- forms, and the reduced representative of a positive definite class is unique
     obtain ⟨γ, hγ⟩ := Quotient.exact' h

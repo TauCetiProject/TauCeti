@@ -14,12 +14,12 @@ public import TauCeti.RepresentationTheory.Quiver.Zigzag.Signless
 /-!
 # The preprojective algebra of `D₄` is finite-dimensional
 
-In the Bourbaki labelling of `D₄` the vertex `1` is trivalent and `0, 2, 3` are leaves, so every
-path of the doubled quiver alternates between the trivalent vertex and the leaves. Write `u_l` for
-the arrow `l → 1` and `d_l` for the arrow `1 → l`. In the signless algebra
+In the numbering of `CartanMatrix.D 4` the vertex `2` is trivalent and `0, 1, 3` are leaves, so
+every path of the doubled quiver alternates between the trivalent vertex and the leaves. Write `u_l`
+for the arrow `l → 2` and `d_l` for the arrow `2 → l`. In the signless algebra
 `TauCeti.signlessPreprojectiveAlgebra` of the doubled graph, the relation at a leaf `l` is the
 single backtrack `d_l u_l = 0`, and the relation at the trivalent vertex is
-`u_0 d_0 + u_2 d_2 + u_3 d_3 = 0`. With only three leaves these relations force
+`u_0 d_0 + u_1 d_1 + u_3 d_3 = 0`. With only three leaves these relations force
 
 ```text
 (u_a d_a) (u_b d_b) u_c = 0    and    d_c (u_b d_b) (u_a d_a) = 0
@@ -64,9 +64,10 @@ open _root_.Quiver PathAlgebra DoubledQuiver
 
 /-! ### The relations of the doubled `D₄` quiver -/
 
-/-- Every edge of the Bourbaki-labelled `D₄` graph joins the trivalent vertex `1` to a leaf. -/
+/-- Every edge of the `D₄` graph, numbered as in `CartanMatrix.D`, joins the trivalent vertex `2`
+to a leaf. -/
 private theorem zigzagD4Graph_adj_iff (i j : Fin 4) :
-    zigzagD4Graph.Adj i j ↔ (i = 1 ∧ j ≠ 1) ∨ (i ≠ 1 ∧ j = 1) := by
+    zigzagD4Graph.Adj i j ↔ (i = 2 ∧ j ≠ 2) ∨ (i ≠ 2 ∧ j = 2) := by
   rw [zigzagD4Graph_adj]
   fin_cases i <;> fin_cases j <;> decide
 
@@ -105,9 +106,9 @@ private theorem d4Arrow_of_adj {i j : Fin 4} (h : zigzagD4Graph.Adj i j) :
     d4Arrow k i j = signlessPreprojectiveMk k _ (ofArrow (arrow zigzagD4Graph h)) := by
   simp only [d4Arrow, h, ↓reduceDIte]
 
-/-- At a leaf `l` of `D₄` the signless relation kills the backtrack `l → 1 → l`. -/
-private theorem d4Arrow_mul_d4Arrow_leaf {l : Fin 4} (h : zigzagD4Graph.Adj 1 l) :
-    d4Arrow k 1 l * d4Arrow k l 1 = 0 := by
+/-- At a leaf `l` of `D₄` the signless relation kills the backtrack `l → 2 → l`. -/
+private theorem d4Arrow_mul_d4Arrow_leaf {l : Fin 4} (h : zigzagD4Graph.Adj 2 l) :
+    d4Arrow k 2 l * d4Arrow k l 2 = 0 := by
   have hsub : Subsingleton (zigzagD4Graph.neighborSet l) := ⟨fun w w' => Subtype.ext <| by
     have hw := (zigzagD4Graph_adj_iff _ _).1 w.property
     have hw' := (zigzagD4Graph_adj_iff _ _).1 w'.property
@@ -115,14 +116,14 @@ private theorem d4Arrow_mul_d4Arrow_leaf {l : Fin 4} (h : zigzagD4Graph.Adj 1 l)
     omega⟩
   have hrel := signlessPreprojectiveMk_signlessPreprojectiveRelator k (vertex zigzagD4Graph l)
   rw [signlessPreprojectiveRelator_congr k _ _ inferInstance,
-    signlessPreprojectiveRelator_vertex, Fintype.sum_subsingleton _ ⟨1, h.symm⟩] at hrel
+    signlessPreprojectiveRelator_vertex, Fintype.sum_subsingleton _ ⟨2, h.symm⟩] at hrel
   rw [d4Arrow_of_adj k h, d4Arrow_of_adj k h.symm, ← map_mul]
   exact hrel ▸ congrArg (signlessPreprojectiveMk k _) (ofArrow_symm_mul_ofArrow _ k h.symm)
 
-/-- At the trivalent vertex `1` of `D₄` the three backtracks `1 → l → 1` sum to zero. -/
+/-- At the trivalent vertex `2` of `D₄` the three backtracks `2 → l → 2` sum to zero. -/
 private theorem sum_d4Arrow_mul_d4Arrow :
-    ∑ l : zigzagD4Graph.neighborSet 1, d4Arrow k l 1 * d4Arrow k 1 l = 0 := by
-  have hrel := signlessPreprojectiveMk_signlessPreprojectiveRelator k (vertex zigzagD4Graph 1)
+    ∑ l : zigzagD4Graph.neighborSet 2, d4Arrow k l 2 * d4Arrow k 2 l = 0 := by
+  have hrel := signlessPreprojectiveMk_signlessPreprojectiveRelator k (vertex zigzagD4Graph 2)
   rw [signlessPreprojectiveRelator_congr k _ _ inferInstance,
     signlessPreprojectiveRelator_vertex, map_sum] at hrel
   rw [← hrel]
@@ -131,15 +132,15 @@ private theorem sum_d4Arrow_mul_d4Arrow :
   exact congrArg (signlessPreprojectiveMk k _) (ofArrow_symm_mul_ofArrow _ k l.property)
 
 /-- The trivalent vertex of `D₄` has at most three neighbours. -/
-private theorem card_neighborSet_one_le_three :
-    Fintype.card (zigzagD4Graph.neighborSet 1) ≤ 3 := by
-  have h := Fintype.card_subtype_lt (p := fun j => j ∈ zigzagD4Graph.neighborSet 1) (x := 1)
+private theorem card_neighborSet_two_le_three :
+    Fintype.card (zigzagD4Graph.neighborSet 2) ≤ 3 := by
+  have h := Fintype.card_subtype_lt (p := fun j => j ∈ zigzagD4Graph.neighborSet 2) (x := 2)
     (by simp)
   rw [Fintype.card_fin] at h
   exact Nat.le_of_lt_succ (by convert h)
 
 /-- A neighbour of a leaf of `D₄` is the trivalent vertex. -/
-private theorem eq_one_of_adj {i j : Fin 4} (h : zigzagD4Graph.Adj i j) (hi : i ≠ 1) : j = 1 := by
+private theorem eq_two_of_adj {i j : Fin 4} (h : zigzagD4Graph.Adj i j) (hi : i ≠ 2) : j = 2 := by
   have := (zigzagD4Graph_adj_iff i j).1 h
   tauto
 
@@ -149,23 +150,23 @@ private theorem d4Arrow_mul_eq_zero {v₀ v₁ v₂ v₃ v₄ v₅ : Fin 4} (h�
     (h₅ : zigzagD4Graph.Adj v₄ v₅) :
     d4Arrow k v₄ v₅ * (d4Arrow k v₃ v₄ * (d4Arrow k v₂ v₃ * (d4Arrow k v₁ v₂ *
       d4Arrow k v₀ v₁))) = 0 := by
-  have hdu (l : zigzagD4Graph.neighborSet 1) : d4Arrow k 1 l * d4Arrow k l 1 = 0 :=
+  have hdu (l : zigzagD4Graph.neighborSet 2) : d4Arrow k 2 l * d4Arrow k l 2 = 0 :=
     d4Arrow_mul_d4Arrow_leaf k l.property
-  by_cases h₀ : v₀ = 1
+  by_cases h₀ : v₀ = 2
   · -- The path starts at the trivalent vertex, so it visits it at every even step.
     subst h₀
-    obtain rfl := eq_one_of_adj h₂ h₁.ne'
-    obtain rfl := eq_one_of_adj h₄ h₃.ne'
-    simpa only [mul_assoc] using mul_mul_eq_zero_of_card_le_three' card_neighborSet_one_le_three
-      (fun l => d4Arrow k l 1) (fun l => d4Arrow k 1 l)
+    obtain rfl := eq_two_of_adj h₂ h₁.ne'
+    obtain rfl := eq_two_of_adj h₄ h₃.ne'
+    simpa only [mul_assoc] using mul_mul_eq_zero_of_card_le_three' card_neighborSet_two_le_three
+      (fun l => d4Arrow k l 2) (fun l => d4Arrow k 2 l)
       (fun l => by rw [hdu, zero_mul]) (sum_d4Arrow_mul_d4Arrow k)
       ⟨v₁, h₁⟩ ⟨v₃, h₃⟩ ⟨v₅, h₅⟩
   · -- The path starts at a leaf, so it visits the trivalent vertex at every odd step.
-    obtain rfl := eq_one_of_adj h₁ h₀
-    obtain rfl := eq_one_of_adj h₃ h₂.ne'
-    obtain rfl := eq_one_of_adj h₅ h₄.ne'
-    simpa only [mul_assoc] using mul_mul_eq_zero_of_card_le_three card_neighborSet_one_le_three
-      (fun l => d4Arrow k l 1) (fun l => d4Arrow k 1 l)
+    obtain rfl := eq_two_of_adj h₁ h₀
+    obtain rfl := eq_two_of_adj h₃ h₂.ne'
+    obtain rfl := eq_two_of_adj h₅ h₄.ne'
+    simpa only [mul_assoc] using mul_mul_eq_zero_of_card_le_three card_neighborSet_two_le_three
+      (fun l => d4Arrow k l 2) (fun l => d4Arrow k 2 l)
       (fun l => by rw [mul_assoc, hdu, mul_zero]) (sum_d4Arrow_mul_d4Arrow k)
       ⟨v₄, h₄⟩ ⟨v₂, h₂⟩ ⟨v₀, h₁.symm⟩
 

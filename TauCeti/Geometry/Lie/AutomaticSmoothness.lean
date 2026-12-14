@@ -200,7 +200,7 @@ theorem coe_toContMDiffMonoidMorphism (f : G →ₜ* G') :
 continuous homomorphism. -/
 @[simp]
 theorem toContinuousMonoidHom_toContMDiffMonoidMorphism (f : G →ₜ* G') :
-    (f.toContMDiffMonoidMorphism I I' : G →ₜ* G') = f :=
+    ContinuousMonoidHom.ofClass (f.toContMDiffMonoidMorphism I I') = f :=
   ContinuousMonoidHom.ext fun _ ↦ rfl
 
 end ContinuousMonoidHom

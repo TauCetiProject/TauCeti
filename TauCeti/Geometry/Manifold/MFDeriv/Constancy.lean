@@ -16,6 +16,9 @@ constant there. Both manifolds may have boundary or corners, and neither needs t
 dimensional. On a preconnected source, or on a preconnected open set, the map is constant.
 Conversely, a locally constant map is smooth (`IsLocallyConstant.contMDiff`), and a locally
 constant vector-valued function has zero differential (`IsLocallyConstant.mvfderiv_eq_zero`).
+A compactly supported function whose differential vanishes outside a closed set `L`, all of whose
+complementary components have noncompact closure, vanishes outside `L`
+(`MDifferentiable.eqOn_zero_compl_of_hasCompactSupport`).
 
 These results turn infinitesimal independence of a parameter into independence of that
 parameter itself, for example when separating the factors of a product isometry.
@@ -105,6 +108,20 @@ theorem apply_eq_of_mfderiv_eq_zero (hf : MDifferentiableOn I J f s) (hs : IsOpe
         (hf.eventuallyEq_const_of_mfderiv_eq_zero hs hzero z.property)
   exact hloc.apply_eq_of_preconnectedSpace ⟨x, hx⟩ ⟨y, hy⟩
 
+/-- A compactly supported differentiable function with zero differential on a preconnected open
+set whose closure is not compact vanishes on that set: it is constant there, and the set is not
+contained in its support. -/
+theorem eqOn_zero_of_hasCompactSupport {f : M → F}
+    (hf : MDifferentiableOn I 𝓘(ℝ, F) f s) (hs : IsOpen s) (hs' : IsPreconnected s)
+    (hzero : ∀ y ∈ s, mfderiv I 𝓘(ℝ, F) f y = 0) (hc : HasCompactSupport f)
+    (hcl : ¬IsCompact (closure s)) : EqOn f 0 s := by
+  obtain ⟨u, hus, hu⟩ : ∃ u ∈ s, u ∉ tsupport f := by
+    by_contra! h
+    exact hcl (hc.of_isClosed_subset isClosed_closure (closure_minimal h (isClosed_tsupport f)))
+  intro x hx
+  rw [hf.apply_eq_of_mfderiv_eq_zero hs hs' hzero hx hus, image_eq_zero_of_notMem_tsupport hu,
+    Pi.zero_apply]
+
 end MDifferentiableOn
 
 namespace MDifferentiable
@@ -130,6 +147,17 @@ same value at every two points. -/
 theorem apply_eq_of_mfderiv_eq_zero [PreconnectedSpace M] (hf : MDifferentiable I J f)
     (hzero : ∀ x, mfderiv I J f x = 0) (x y : M) : f x = f y :=
   (hf.isLocallyConstant_of_mfderiv_eq_zero hzero).apply_eq_of_preconnectedSpace x y
+
+/-- A compactly supported differentiable function whose differential vanishes outside a closed set
+`L`, all of whose complementary components have noncompact closure, vanishes outside `L`: on each
+such component it is constant, and the component is not contained in its support. -/
+theorem eqOn_zero_compl_of_hasCompactSupport [LocallyConnectedSpace M] {g : M → F}
+    (hg : MDifferentiable I 𝓘(ℝ, F) g) (hc : HasCompactSupport g) {L : Set M} (hL : IsClosed L)
+    (hLc : ∀ x ∈ Lᶜ, ¬IsCompact (closure (connectedComponentIn Lᶜ x)))
+    (hzero : ∀ y ∉ L, mfderiv I 𝓘(ℝ, F) g y = 0) : EqOn g 0 Lᶜ := fun x hx ↦
+  hg.mdifferentiableOn.eqOn_zero_of_hasCompactSupport hL.isOpen_compl.connectedComponentIn
+    isPreconnected_connectedComponentIn (fun y hy ↦ hzero y (connectedComponentIn_subset _ _ hy))
+    hc (hLc x hx) (mem_connectedComponentIn hx)
 
 end MDifferentiable
 

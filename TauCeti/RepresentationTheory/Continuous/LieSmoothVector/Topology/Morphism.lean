@@ -45,7 +45,7 @@ private theorem continuous_mapLieSmoothVectors :
   refine WithSeminorms.continuous_of_isBounded (withSeminorms I π X) (withSeminorms I ρ X) _
     (Seminorm.IsBounded.of_real fun k ↦ ⟨{k}, ‖f.toRealContinuousLinearMap‖, fun v ↦ ?_⟩)
   simp only [Finset.sup_singleton, seminormFamily_apply, LinearMap.comp_apply,
-    LinearEquiv.coe_coe, linearEquiv_apply, linearEquiv_symm_apply, wordSeminorm_apply,
+    LinearEquiv.coe_toLinearMap, linearEquiv_apply, linearEquiv_symm_apply, wordSeminorm_apply,
     Finset.mul_sum]
   refine Finset.sum_le_sum fun w _ ↦ ?_
   rw [← mapLieSmoothVectors_wordAction, coe_mapLieSmoothVectors_apply,
@@ -63,7 +63,8 @@ public def continuousMorphism : LieSmoothSpace I π X →L[𝕜] LieSmoothSpace 
 public theorem toSmooth_continuousMorphism (v : LieSmoothSpace I π X) :
     ((f.continuousMorphism v).toSmooth : W) = f (v.toSmooth : V) := by
   simp only [continuousMorphism, ContinuousLinearMap.coe_mk', LinearMap.comp_apply,
-    LinearEquiv.coe_coe, linearEquiv_apply, linearEquiv_symm_apply, coe_mapLieSmoothVectors_apply]
+    LinearEquiv.coe_toLinearMap, linearEquiv_apply, linearEquiv_symm_apply,
+        coe_mapLieSmoothVectors_apply]
 
 /-- The inclusion of smooth vectors commutes with the induced map. -/
 public theorem inclusion_comp_continuousMorphism :

@@ -8,7 +8,6 @@ module
 public import TauCeti.RepresentationTheory.LSPath.OrbitStable
 public import TauCeti.RepresentationTheory.LSPath.PartialInverse
 public import TauCeti.RepresentationTheory.LSPath.StringLength
-import TauCeti.LinearAlgebra.RootSystem.Height
 import TauCeti.Logic.Relation
 import Mathlib.Algebra.Order.Archimedean.Basic
 
@@ -228,7 +227,8 @@ theorem exists_bound_path_word_length [Archimedean 𝕜] (lam : V)
         w.length ≤ n) ∧
       (raiseWord (fun i : b.support ↦ P.coroot' i) (fun i : b.support ↦ P.root i) w π = some ρ →
         w.length ≤ n) := by
-  obtain ⟨g, hg⟩ := b.exists_dual_eq_one_on_root
+  obtain ⟨g, hg⟩ := Module.exists_dual_forall_apply_eq_one b.linearIndepOn_root
+  replace hg (i : b.support) : g (P.root i) = 1 := hg i i.property
   have hS := fun i : b.support ↦ P.mapsTo_preReflection_orbit_weylGroup i lam
   -- The same bounds hold on the convex hull, hence at every endpoint under consideration.
   obtain ⟨L, hL⟩ := (hfinite.image g).bddBelow

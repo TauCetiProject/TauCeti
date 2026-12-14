@@ -31,7 +31,8 @@ Thurston's eight model geometries.
 * `TauCeti.sphereTangentProj`: continuous linear tangential projection
   `E →L[ℝ] TangentSpace (𝓡 n) x`.
 * `TauCeti.sphereRoundMetric`: the analytic round metric on the unit sphere.
-* `TauCeti.instRiemannianBundleSphere`, `TauCeti.instIsContMDiffRiemannianBundleSphere` and
+* `TauCeti.instRiemannianBundleSphere`, `TauCeti.instIsContMDiffRiemannianBundleSphere`,
+  `TauCeti.instIsContMDiffRiemannianBundleOneSphere` and
   `TauCeti.instIsContinuousRiemannianBundleSphere`: the corresponding instances.
 
 ## Main statements
@@ -97,6 +98,13 @@ instance instIsContMDiffRiemannianBundleSphere :
       (fun x : sphere (0 : E) 1 ↦ TangentSpace (𝓡 n) x) :=
   Bundle.instIsContMDiffRiemannianBundle (sphereRoundMetric (E := E))
 
+/-- The round metric is in particular `C¹`, the smoothness under which gradient flows are
+studied. -/
+instance instIsContMDiffRiemannianBundleOneSphere :
+    IsContMDiffRiemannianBundle (𝓡 n) 1 (EuclideanSpace ℝ (Fin n))
+      (fun x : sphere (0 : E) 1 ↦ TangentSpace (𝓡 n) x) :=
+  IsContMDiffRiemannianBundle.of_le le_top
+
 /-- The round metric is continuous. -/
 instance instIsContinuousRiemannianBundleSphere :
     IsContinuousRiemannianBundle (EuclideanSpace ℝ (Fin n))
@@ -112,6 +120,19 @@ theorem inner_tangentSpace_sphere (x : sphere (0 : E) 1) (v w : TangentSpace (�
       inner ℝ (mvfderiv (𝓡 n) ((↑) : sphere (0 : E) 1 → E) x v)
         (mvfderiv (𝓡 n) ((↑) : sphere (0 : E) 1 → E) x w) :=
   sphereRoundMetric_inner x v w
+
+/-- The differential of a map into the round sphere has the same inner products as
+its differential after inclusion into the ambient space. -/
+theorem inner_mfderiv_sphere
+    {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
+    {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ V H}
+    {M : Type*} [TopologicalSpace M] [ChartedSpace H M]
+    {f : M → sphere (0 : E) 1} {x : M} (hf : MDifferentiableAt I (𝓡 n) f x)
+    (v w : TangentSpace I x) :
+    inner ℝ (mfderiv I (𝓡 n) f x v) (mfderiv I (𝓡 n) f x w) =
+      inner ℝ (mvfderiv I (Subtype.val ∘ f) x v) (mvfderiv I (Subtype.val ∘ f) x w) := by
+  simp only [inner_tangentSpace_sphere, mvfderiv_comp_apply x
+    (contMDiff_coe_sphere.mdifferentiableAt two_ne_zero) hf]
 
 /-- The round norm of a tangent vector to the sphere is the norm in `E` of its image under the
 differential of the inclusion. -/
@@ -139,14 +160,16 @@ theorem coe_sphereTangentEquiv_apply (x : sphere (0 : E) 1)
   simp only [sphereTangentEquiv, LinearIsometryEquiv.trans_apply,
     LinearIsometryEquiv.coe_ofEq_apply]
   rw [LinearIsometry.equivRange_apply_coe]
-  exact mvfderiv_apply_eq_mfderiv_apply _ x v
+  exact (mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply _ x v).trans
+    (NormedSpace.fromTangentSpace_apply _ _)
 
 /-- The image of a tangent vector to the sphere under the differential of the inclusion is the
 value of `TauCeti.sphereTangentEquiv` on it. -/
 theorem mvfderiv_subtypeVal_sphere_eq_sphereTangentEquiv (x : sphere (0 : E) 1)
     (v : TangentSpace (𝓡 n) x) :
     mvfderiv (𝓡 n) ((↑) : sphere (0 : E) 1 → E) x v = sphereTangentEquiv x v := by
-  rw [coe_sphereTangentEquiv_apply, mvfderiv_apply_eq_mfderiv_apply]
+  rw [coe_sphereTangentEquiv_apply, mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply]
+  exact NormedSpace.fromTangentSpace_apply _ _
 
 /-- Reading a tangent vector to the unit sphere in the ambient inner product space `E` via
 `sphereTangentEquiv` is `C^m` for every `m : ℕ∞ω` (including `m = ω`). -/
@@ -167,7 +190,7 @@ theorem inner_coe_mvfderiv_subtypeVal_sphere (x : sphere (0 : E) 1)
     inner ℝ (x : E) (mvfderiv (𝓡 n) ((↑) : sphere (0 : E) 1 → E) x v) = 0 := by
   have h := (sphereTangentEquiv x v).property
   rw [Submodule.mem_orthogonal_singleton_iff_inner_right, coe_sphereTangentEquiv_apply] at h
-  rwa [mvfderiv_apply_eq_mfderiv_apply]
+  rwa [mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply, NormedSpace.fromTangentSpace_apply]
 
 /-- Tangential projection of an ambient vector in `E` into the native tangent space
 `TangentSpace (𝓡 n) x` at `x : sphere (0 : E) 1`, as a continuous linear map. -/

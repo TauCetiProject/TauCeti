@@ -94,7 +94,7 @@ theorem gaussianCondMean_vecMulVec_self_apply (m : EuclideanSpace ℝ (ι ⊕ κ
     vecMulVec_smul, smul_smul]
   -- Read the Euclidean operator and the block-coordinate equivalence on coordinates.
   simp only [EuclideanSpace.sumEquivProd_apply_fst, map_smul, LinearMap.smul_apply, map_sub,
-    toLin'_apply, PiLp.add_apply, PiLp.smul_apply, PiLp.sub_apply, ofLp_toLpLin,
+    PiLp.add_apply, PiLp.smul_apply, PiLp.sub_apply, ofLp_toLpLin,
     smul_eq_mul, add_right_inj]
   have hmulVec (w : κ → ℝ) : (vecMulVec (c ∘ Sum.inl) (c ∘ Sum.inr) *ᵥ w) i =
       c (Sum.inl i) * ∑ k, c (Sum.inr k) * w k := by

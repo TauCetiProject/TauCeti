@@ -32,24 +32,25 @@ integrable `f` lives on a σ-finite set, and there the inner regular case applie
 ## Main statements
 
 * `MeasureTheory.AEFinStronglyMeasurable.aestronglyMeasurable_of_restrict`: a function vanishing
-  wherever an a.e. finitely strongly measurable `f` does is a.e. strongly measurable once it is so
-  on the σ-finite set carrying `f`.
-* `ContinuousOn.aestronglyMeasurable_of_measure_ne_top`: a function continuous on a measurable set
-  of finite measure is a.e. strongly measurable for the restriction of `μ` to that set.
+  almost everywhere where an a.e. finitely strongly measurable `f` does is a.e. strongly measurable
+  once it is so on the σ-finite set carrying `f`.
+* `ContinuousOn.aestronglyMeasurable_of_sigmaFinite`: a function continuous on a measurable set on
+  which `μ` is σ-finite is a.e. strongly measurable for the restriction of `μ` to that set.
 * `Continuous.aestronglyMeasurable_of_sigmaFinite`: a continuous function is a.e. strongly
   measurable for a σ-finite inner regular measure.
 * `MeasureTheory.AEFinStronglyMeasurable.aestronglyMeasurable_smul`: the product `f • g` of an
   a.e. finitely strongly measurable `f` (for instance an integrable one) and a continuous `g` is
   a.e. strongly measurable.
 * `MeasureTheory.Integrable.smul_bdd_of_continuous`: the product `f • g` of an integrable
-  weight `f` and a norm-bounded continuous map `g` is integrable.
+  weight `f` and a continuous map `g` whose norm is bounded almost everywhere is integrable.
+* `MeasureTheory.AEFinStronglyMeasurable.aestronglyMeasurable_apply_continuous`: a family
+  `g : α → γ → β` with `x ↦ g x y` continuous for each `y`, applied to an a.e. finitely strongly
+  measurable `f : α → γ`, is a.e. strongly measurable when for a.e. `x` the map `g x` is continuous
+  at `f x` and sends `0` to `0`. This covers point-norm continuous group actions without
+  operator-norm continuity.
 * `MeasureTheory.AEFinStronglyMeasurable.aestronglyMeasurable_clm_apply`: a continuous family of
   continuous linear maps `g` applied to an a.e. finitely strongly measurable `f`, for instance an
   `Lᵖ` function with `p < ∞`, is a.e. strongly measurable.
-* `MeasureTheory.AEFinStronglyMeasurable.aestronglyMeasurable_apply_continuous`: a separately
-  continuous zero-preserving family `g : α → γ → β` applied to an a.e. finitely strongly
-  measurable `f : α → γ` is a.e. strongly measurable, covering point-norm continuous group actions
-  without operator-norm continuity.
 -/
 
 public section
@@ -57,18 +58,18 @@ public section
 open MeasureTheory Set TopologicalSpace
 open scoped ENNReal
 
-/-- A function `u` that vanishes wherever an a.e. finitely strongly measurable `f` vanishes is a.e.
-strongly measurable as soon as it is a.e. strongly measurable on the σ-finite set
+/-- A function `u` that vanishes almost everywhere where an a.e. finitely strongly measurable `f`
+vanishes is a.e. strongly measurable as soon as it is a.e. strongly measurable on the σ-finite set
 `hf.sigmaFiniteSet`, outside which `f` vanishes almost everywhere. This reduces a.e. strong
 measurability of `u` to the σ-finite case. -/
 theorem MeasureTheory.AEFinStronglyMeasurable.aestronglyMeasurable_of_restrict {α β γ : Type*}
     {_ : MeasurableSpace α} {μ : Measure α} [TopologicalSpace β] [T2Space β] [Zero β]
     [TopologicalSpace γ] [Zero γ] {f : α → β}
     (hf : AEFinStronglyMeasurable f μ) {u : α → γ}
-    (hu : AEStronglyMeasurable u (μ.restrict hf.sigmaFiniteSet)) (h0 : ∀ x, f x = 0 → u x = 0) :
+    (hu : AEStronglyMeasurable u (μ.restrict hf.sigmaFiniteSet)) (h0 : ∀ᵐ x ∂μ, f x = 0 → u x = 0) :
     AEStronglyMeasurable u μ := by
   have hz : u =ᵐ[μ.restrict hf.sigmaFiniteSetᶜ] 0 :=
-    hf.ae_eq_zero_compl.mono fun x hx ↦ h0 x hx
+    (hf.ae_eq_zero_compl.and (ae_restrict_of_ae h0)).mono fun x hx ↦ hx.2 hx.1
   exact ((aestronglyMeasurable_indicator_iff hf.measurableSet).2 hu).congr
     (indicator_ae_eq_of_restrict_compl_ae_eq_zero hf.measurableSet hz)
 
@@ -76,33 +77,43 @@ variable {α β : Type*} [TopologicalSpace α] [MeasurableSpace α] [R1Space α]
   [TopologicalSpace β] [PseudoMetrizableSpace β] {μ : Measure α} [μ.InnerRegularCompactLTTop]
 
 /-- For a measure that is inner regular with respect to compact sets on sets of finite measure, a
-function continuous on a measurable set `s` of finite measure is a.e. strongly measurable for the
-restriction of the measure to `s`. -/
-theorem ContinuousOn.aestronglyMeasurable_of_measure_ne_top {f : α → β} {s : Set α}
-    (hf : ContinuousOn f s) (hs : MeasurableSet s) (hμs : μ s ≠ ∞) :
+function continuous on a measurable set `s` on which the measure is σ-finite (for instance a set of
+finite measure) is a.e. strongly measurable for the restriction of the measure to `s`. -/
+theorem ContinuousOn.aestronglyMeasurable_of_sigmaFinite {f : α → β} {s : Set α}
+    (hf : ContinuousOn f s) (hs : MeasurableSet s) [SigmaFinite (μ.restrict s)] :
     AEStronglyMeasurable f (μ.restrict s) := by
-  -- Exhaust `s` up to a null set by countably many closed compact subsets.
-  choose K hKs hKc hKcl hμK using fun n : ℕ ↦
-    hs.exists_isCompact_isClosed_sdiff_lt hμs (ε := (n + 1 : ℝ≥0∞)⁻¹) (by simp)
-  have hnull : μ (s \ ⋃ n, K n) = 0 := by
+  -- Split `s` into countably many measurable pieces `t` of finite measure.
+  have hcover : ⋃ m, spanningSets (μ.restrict s) m ∩ s = s := by
+    rw [← iUnion_inter, iUnion_spanningSets, univ_inter]
+  rw [← hcover, aestronglyMeasurable_iUnion_iff]
+  intro m
+  set t := spanningSets (μ.restrict s) m ∩ s
+  have ht : MeasurableSet t := (measurableSet_spanningSets _ m).inter hs
+  have hμt : μ t ≠ ∞ := by
+    rw [← Measure.restrict_apply (measurableSet_spanningSets _ m)]
+    exact (measure_spanningSets_lt_top _ m).ne
+  -- Exhaust each piece `t` up to a null set by countably many closed compact subsets.
+  choose K hKt hKc hKcl hμK using fun n : ℕ ↦
+    ht.exists_isCompact_isClosed_sdiff_lt hμt (ε := (n + 1 : ℝ≥0∞)⁻¹) (by simp)
+  have hnull : μ (t \ ⋃ n, K n) = 0 := by
     refine nonpos_iff_eq_zero.1 (ge_of_tendsto' ENNReal.tendsto_inv_nat_nhds_zero fun n ↦ ?_)
-    calc μ (s \ ⋃ n, K n) ≤ μ (s \ K n) :=
+    calc μ (t \ ⋃ n, K n) ≤ μ (t \ K n) :=
         measure_mono (sdiff_subset_sdiff_right (subset_iUnion K n))
       _ ≤ (n + 1 : ℝ≥0∞)⁻¹ := (hμK n).le
       _ ≤ (n : ℝ≥0∞)⁻¹ := ENNReal.inv_le_inv.2 le_self_add
-  have hae : (⋃ n, K n : Set α) =ᵐ[μ] s :=
-    (iUnion_subset hKs).eventuallySubset.antisymm (ae_subset.2 hnull)
+  have hae : (⋃ n, K n : Set α) =ᵐ[μ] t :=
+    (iUnion_subset hKt).eventuallySubset.antisymm (ae_subset.2 hnull)
   rw [← Measure.restrict_congr_set hae, aestronglyMeasurable_iUnion_iff]
-  exact fun n ↦ (hf.mono (hKs n)).aestronglyMeasurable_of_isCompact (hKc n) (hKcl n).measurableSet
+  exact fun n ↦ (hf.mono ((hKt n).trans inter_subset_right)).aestronglyMeasurable_of_isCompact
+    (hKc n) (hKcl n).measurableSet
 
 /-- A continuous function is a.e. strongly measurable for a σ-finite measure that is inner regular
 with respect to compact sets on sets of finite measure. Compare `Continuous.aestronglyMeasurable`,
 which asks for second countability of the source or the target instead. -/
 theorem Continuous.aestronglyMeasurable_of_sigmaFinite [SigmaFinite μ] {f : α → β}
     (hf : Continuous f) : AEStronglyMeasurable f μ := by
-  rw [← Measure.restrict_univ (μ := μ), ← iUnion_spanningSets μ, aestronglyMeasurable_iUnion_iff]
-  exact fun n ↦ hf.continuousOn.aestronglyMeasurable_of_measure_ne_top
-    (measurableSet_spanningSets μ n) (measure_spanningSets_lt_top μ n).ne
+  rw [← Measure.restrict_univ (μ := μ)]
+  exact hf.continuousOn.aestronglyMeasurable_of_sigmaFinite .univ
 
 /-- The product of an a.e. finitely strongly measurable function `f`, for instance an integrable
 one, and a continuous function `g` is a.e. strongly measurable, for a measure that is inner regular
@@ -115,45 +126,49 @@ theorem MeasureTheory.AEFinStronglyMeasurable.aestronglyMeasurable_smul {𝕜 : 
     AEStronglyMeasurable (fun x ↦ f x • g x) μ :=
   hf.aestronglyMeasurable_of_restrict
     (hf.aestronglyMeasurable.restrict.smul hg.aestronglyMeasurable_of_sigmaFinite)
-    fun x hx ↦ by simp [hx]
+    (.of_forall fun x hx ↦ by simp [hx])
 
-/-- The pointwise scalar product `x ↦ f x • g x` of an integrable weight `f` and a norm-bounded
-continuous map `g` is integrable for a measure inner regular with respect to compact sets on sets
-of finite measure, without assuming σ-finiteness of `μ` or second countability. -/
+/-- The pointwise scalar product `x ↦ f x • g x` of an integrable weight `f` and a continuous map
+`g` whose norm is bounded almost everywhere is integrable for a measure inner regular with respect
+to compact sets on sets of finite measure, without assuming σ-finiteness of `μ` or second
+countability. -/
 theorem MeasureTheory.Integrable.smul_bdd_of_continuous {𝕜 E : Type*}
     [NormedAddCommGroup 𝕜] [NormedAddCommGroup E] [SMulWithZero 𝕜 E] [IsBoundedSMul 𝕜 E]
     {f : α → 𝕜} (hf : Integrable f μ) {g : α → E} (C : ℝ) (hg : Continuous g)
-    (hC : ∀ x, ‖g x‖ ≤ C) : Integrable (fun x ↦ f x • g x) μ :=
+    (hC : ∀ᵐ x ∂μ, ‖g x‖ ≤ C) : Integrable (fun x ↦ f x • g x) μ :=
   (hf.norm.mul_const C).mono' (hf.aefinStronglyMeasurable.aestronglyMeasurable_smul hg)
-    (.of_forall fun x ↦ (norm_smul_le _ _).trans (mul_le_mul_of_nonneg_left (hC x) (norm_nonneg _)))
+    (hC.mono fun _ hx ↦ (norm_smul_le _ _).trans (mul_le_mul_of_nonneg_left hx (norm_nonneg _)))
 
-/-- A continuous family `g` of continuous linear maps applied to an a.e. finitely strongly
-measurable function `f`, for instance an `Lᵖ` function with `p < ∞`, is a.e. strongly measurable,
-for a measure that is inner regular with respect to compact sets on sets of finite measure. As in
-`MeasureTheory.AEFinStronglyMeasurable.aestronglyMeasurable_smul`, no σ-finiteness of the measure
-and no second countability is needed. This gives the measurability of `x ↦ g x (f x)` for
-multiplication of `L²` functions by bounded continuous operator-valued functions. -/
-theorem MeasureTheory.AEFinStronglyMeasurable.aestronglyMeasurable_clm_apply {𝕜 E F : Type*}
-    [NontriviallyNormedField 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E] [NormedAddCommGroup F]
-    [NormedSpace 𝕜 F] {f : α → E} (hf : AEFinStronglyMeasurable f μ) {g : α → E →L[𝕜] F}
-    (hg : Continuous g) : AEStronglyMeasurable (fun x ↦ g x (f x)) μ :=
-  hf.aestronglyMeasurable_of_restrict
-    ((ContinuousLinearMap.id 𝕜 (E →L[𝕜] F)).aestronglyMeasurable_comp₂
-      hg.aestronglyMeasurable_of_sigmaFinite hf.aestronglyMeasurable.restrict)
-    fun x hx ↦ by simp [hx]
-
-/-- A separately continuous zero-preserving family `g : α → γ → β` applied to an a.e. finitely
-strongly measurable function `f : α → γ` is a.e. strongly measurable, for a measure that is inner
-regular with respect to compact sets on sets of finite measure. Unlike
-`MeasureTheory.AEFinStronglyMeasurable.aestronglyMeasurable_clm_apply`, `x ↦ g x` need only be
-pointwise continuous rather than norm-continuous. -/
+/-- A family `g : α → γ → β` applied to an a.e. finitely strongly measurable function `f : α → γ`
+is a.e. strongly measurable, for a measure that is inner regular with respect to compact sets on
+sets of finite measure, if `x ↦ g x y` is continuous for every `y`, and for almost every `x` the
+map `g x` is continuous at `f x` and sends `0` to `0`. In contrast to
+`MeasureTheory.AEFinStronglyMeasurable.aestronglyMeasurable_clm_apply`, for a family of continuous
+linear maps this asks only for continuity at each vector, not for continuity in the topology of
+bounded convergence (the operator norm topology for normed spaces). -/
 theorem MeasureTheory.AEFinStronglyMeasurable.aestronglyMeasurable_apply_continuous {γ : Type*}
     [TopologicalSpace γ] [T2Space γ] [Zero γ] [Zero β] {f : α → γ}
     (hf : AEFinStronglyMeasurable f μ) {g : α → γ → β} (hg₁ : ∀ y, Continuous fun x ↦ g x y)
-    (hg₂ : ∀ x, Continuous fun y ↦ g x y) (hg₀ : ∀ x, g x 0 = 0) :
+    (hg₂ : ∀ᵐ x ∂μ, ContinuousAt (g x) (f x)) (hg₀ : ∀ᵐ x ∂μ, g x 0 = 0) :
     AEStronglyMeasurable (fun x ↦ g x (f x)) μ :=
   hf.aestronglyMeasurable_of_restrict
     (hf.aestronglyMeasurable.restrict.apply_of_forall_of_continuousAt
-      (fun y ↦ (hg₁ y).aestronglyMeasurable_of_sigmaFinite)
-      (.of_forall fun x ↦ (hg₂ x).continuousAt))
-    fun x hx ↦ by simp [hx, hg₀]
+      (fun y ↦ (hg₁ y).aestronglyMeasurable_of_sigmaFinite) (ae_restrict_of_ae hg₂))
+    (hg₀.mono fun _ hx h ↦ by rwa [h])
+
+/-- A continuous family `g` of continuous linear maps applied to an a.e. finitely strongly
+measurable function `f`, for instance an `Lᵖ` function with `p < ∞`, is a.e. strongly measurable,
+for a measure that is inner regular with respect to compact sets on sets of finite measure. Here
+`E →L[𝕜] F` carries the topology of bounded convergence, the operator norm topology when `E` and
+`F` are normed spaces. As in `MeasureTheory.AEFinStronglyMeasurable.aestronglyMeasurable_smul`, no
+σ-finiteness of the measure and no second countability is needed. This gives the measurability of
+`x ↦ g x (f x)` for multiplication of `L²` functions by bounded continuous operator-valued
+functions. -/
+theorem MeasureTheory.AEFinStronglyMeasurable.aestronglyMeasurable_clm_apply {𝕜 E F : Type*}
+    [NormedField 𝕜] [AddCommGroup E] [Module 𝕜 E] [TopologicalSpace E] [T2Space E]
+    [ContinuousSMul 𝕜 E] [AddCommGroup F] [Module 𝕜 F] [TopologicalSpace F]
+    [IsTopologicalAddGroup F] [PseudoMetrizableSpace F] {f : α → E}
+    (hf : AEFinStronglyMeasurable f μ) {g : α → E →L[𝕜] F} (hg : Continuous g) :
+    AEStronglyMeasurable (fun x ↦ g x (f x)) μ :=
+  hf.aestronglyMeasurable_apply_continuous hg.eval_const
+    (.of_forall fun x ↦ (g x).continuous.continuousAt) (.of_forall fun x ↦ map_zero (g x))

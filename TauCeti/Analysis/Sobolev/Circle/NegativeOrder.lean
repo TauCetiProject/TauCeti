@@ -90,7 +90,7 @@ theorem adjoint_precompEquivOfLift {f' : AddCircle T → ℂ} (hf' : ∀ x : ℝ
         (precompEquivOfLift hF hper hφ hc hcF hMF : CircleSobolev 0 ℂ →L[ℂ] CircleSobolev 0 ℂ) =
       ((precompEquivOfLift hF hper hφ hc hcF hMF).symm :
           CircleSobolev 0 ℂ →L[ℂ] CircleSobolev 0 ℂ) ∘L
-        mulFourierSeries (fourierCoeff fun x ↦ (f' x)⁻¹) := by
+        mulFourierSeries (AddCircle.fourierCoeff fun x ↦ (f' x)⁻¹) := by
   set P := precompEquivOfLift hF hper hφ hc hcF hMF
   -- `f'` is the derivative of the lift, regarded as a function on the circle.
   obtain rfl := eq_derivOfLift_of_coe hF hper hF'.continuous hf'
@@ -99,14 +99,15 @@ theorem adjoint_precompEquivOfLift {f' : AddCircle T → ℂ} (hf' : ∀ x : ℝ
   have hinv := (contDiff_derivOfLift hF hper hF' hF'.continuous).inv fun x ↦ hf'₀ x
   let g : C(AddCircle T, ℂ) :=
     ⟨fun x ↦ (derivOfLift hF hper hF'.continuous x)⁻¹, (map_continuous _).inv₀ hf'₀⟩
-  have hM : (mulFourierSeries (fourierCoeff fun x ↦ (derivOfLift hF hper hF'.continuous x)⁻¹) :
+  have hM : (mulFourierSeries (AddCircle.fourierCoeff fun x ↦ (derivOfLift hF hper hF'.continuous
+      x)⁻¹) :
       CircleSobolev 0 ℂ →L[ℂ] CircleSobolev 0 ℂ) =
         multiplicationOperator (ContinuousMap.toLp ⊤ haarAddCircle ℂ g) :=
     mulFourierSeries_fourierCoeff_eq_multiplicationOperator (f := g) hinv
   refine ((ContinuousLinearMap.eq_adjoint_iff _ _).2 fun a b ↦ ?_).symm
   simp only [ContinuousLinearMap.comp_apply, ContinuousLinearEquiv.coe_coe]
   set v := P.symm (mulFourierSeries
-    (fourierCoeff fun x ↦ (derivOfLift hF hper hF'.continuous x)⁻¹) a)
+    (AddCircle.fourierCoeff fun x ↦ (derivOfLift hF hper hF'.continuous x)⁻¹) a)
   have hv : P v = multiplicationOperator (ContinuousMap.toLp ⊤ haarAddCircle ℂ g) a := by
     rw [ContinuousLinearEquiv.apply_symm_apply, hM]
   -- Change variables `y = φ x` in the `L²` inner product of `v` and `b`.

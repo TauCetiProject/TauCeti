@@ -68,7 +68,7 @@ theorem map_toGeneratedBy [IsGeneratedBy G (N → I)]
     {x : WithGeneratedByTopology G X} (p : Ω^ N X (WithGeneratedByTopology.counit G X x)) :
     map (WithGeneratedByTopology.counit G X) rfl (toGeneratedBy G p) = p := by
   apply Subtype.ext
-  rw [coe_map, coe_toGeneratedBy, ContinuousMap.equiv_comp_toGeneratedBy]
+  rw [coe_map, coe_toGeneratedBy, ContinuousMap.counit_comp_toGeneratedBy]
 
 /-- The generated-topology counit reflects homotopies relative to the cube boundary when
 the homotopy cylinder is generated. -/

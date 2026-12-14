@@ -9,7 +9,7 @@ public import Mathlib.RingTheory.Invariant.Basic
 public import Mathlib.Topology.Algebra.Ring.Basic
 public import TauCeti.RingTheory.Valuation.Continuous.Basic
 import TauCeti.RingTheory.Invariant.Basic
-import TauCeti.RingTheory.Valuation.RootMonic
+import TauCeti.RingTheory.Valuation.Root.Monic
 import TauCeti.Topology.Algebra.Polynomial.Basic
 
 /-!

@@ -569,7 +569,7 @@ noncomputable def FrameAlgebra.baseChangeEquiv :
   (Algebra.TensorProduct.tensorQuotientEquiv T (⨂[R] _ : ι, S) T _).trans <|
     Ideal.quotientEquivAlg _ _ (PiTensorProduct.baseChangeAlgEquiv T fun _ ↦ S) <| by
       rw [Ideal.map_span, Ideal.map_span, Set.image_singleton, Set.image_singleton, map_sub,
-        map_one, Algebra.TensorProduct.includeRight_apply, RingHom.coe_coe, map_sub, map_one,
+        map_one, Algebra.TensorProduct.includeRightRingHom_apply, RingHom.coe_coe, map_sub, map_one,
         baseChangeAlgEquiv_one_tmul_distinctIdempotent]
 
 variable {T ι}
@@ -623,20 +623,23 @@ theorem FrameAlgebra.bijective_universalFrame_baseChange_iff [Module.FaithfullyF
   let eSrc : T ⊗[R] (FrameAlgebra R S ι ⊗[R] S) ≃ₗ[T]
       FrameAlgebra T (T ⊗[R] S) ι ⊗[T] (T ⊗[R] S) :=
     (TensorProduct.AlgebraTensorModule.distribBaseChange R T (FrameAlgebra R S ι) S).trans
-      (TensorProduct.congr b.toLinearEquiv (LinearEquiv.refl T (T ⊗[R] S)))
+      (TensorProduct.congr (AlgEquiv.toLinearEquiv (R := T) (A₁ := T ⊗[R] FrameAlgebra R S ι)
+        (A₂ := FrameAlgebra T (T ⊗[R] S) ι) b) (LinearEquiv.refl T (T ⊗[R] S)))
   let eTgt : T ⊗[R] (ι → FrameAlgebra R S ι) ≃ₐ[T] (ι → FrameAlgebra T (T ⊗[R] S) ι) :=
     (Algebra.TensorProduct.piRight R T T fun _ : ι ↦ FrameAlgebra R S ι).trans
       (AlgEquiv.piCongrRight fun _ ↦ b)
   -- Under `eSrc` and `eTgt`, the universal frame of `T ⊗[R] S` is `1 ⊗ u` as an `R`-linear map.
   have hlin : ((((universalFrame T (T ⊗[R] S) ι).restrictScalars T).toLinearMap.comp
       eSrc.toLinearMap).restrictScalars R) =
-      (eTgt.toLinearEquiv.restrictScalars R).toLinearMap.comp (u.lTensor T) :=
+      ((AlgEquiv.toLinearEquiv (R := T) (A₁ := T ⊗[R] (ι → FrameAlgebra R S ι))
+        (A₂ := ι → FrameAlgebra T (T ⊗[R] S) ι) eTgt).restrictScalars R).toLinearMap.comp
+        (u.lTensor T) :=
     TensorProduct.ext <| LinearMap.ext fun t ↦ TensorProduct.ext' fun p s ↦ funext fun i ↦ by
       have hmul : (t : T) ⊗ₜ[R] (p * singleAlgHom R S i s) =
           (t ⊗ₜ[R] p) * ((1 : T) ⊗ₜ[R] singleAlgHom R S i s) := by
         simp [Algebra.TensorProduct.tmul_mul_tmul]
       simp only [LinearMap.compr₂ₛₗ_apply, TensorProduct.mk_apply, LinearMap.restrictScalars_apply,
-        LinearMap.comp_apply, AlgHom.toLinearMap_apply, LinearEquiv.coe_coe, eSrc, eTgt, u,
+        LinearMap.comp_apply, AlgHom.toLinearMap_apply, LinearEquiv.coe_toLinearMap, eSrc, eTgt, u,
         LinearEquiv.trans_apply, TensorProduct.AlgebraTensorModule.distribBaseChange_tmul,
         TensorProduct.congr_tmul, AlgEquiv.toLinearEquiv_apply, LinearEquiv.refl_apply,
         universalFrame_tmul, LinearEquiv.restrictScalars_apply, AlgEquiv.trans_apply,
@@ -791,7 +794,7 @@ private theorem toEmbeddingFun_surjective :
   simp [toEmbeddingFun_apply, e.injective]
 
 private theorem ker_toEmbeddingFun :
-    RingHom.ker (toEmbeddingFun R ι κ) =
+    RingHom.ker (toEmbeddingFun R ι κ : (⨂[R] _ : ι, (κ → R)) →+* (ι ↪ κ) → R) =
       Ideal.span {1 - distinctIdempotent R (κ → R) ι} := by
   classical
   refine le_antisymm (fun x hx ↦ Ideal.mem_span_singleton'.mpr ⟨x, ?_⟩) ?_
@@ -800,10 +803,12 @@ private theorem ker_toEmbeddingFun :
     rw [map_mul, map_sub, map_one, piScalarAlgEquiv_distinctIdempotent]
     by_cases hp : Function.Injective p
     · have := congrFun (RingHom.mem_ker.mp hx) ⟨p, hp⟩
-      rw [toEmbeddingFun_apply, Function.Embedding.coeFn_mk, Pi.zero_apply] at this
+      rw [RingHom.coe_coe, toEmbeddingFun_apply, Function.Embedding.coeFn_mk,
+        Pi.zero_apply] at this
       simp [hp, this]
     · simp [hp]
-  · rw [Ideal.span_le, Set.singleton_subset_iff, SetLike.mem_coe, RingHom.mem_ker]
+  · rw [Ideal.span_le, Set.singleton_subset_iff, SetLike.mem_coe, RingHom.mem_ker,
+      RingHom.coe_coe]
     ext e
     rw [map_sub, map_one, Pi.sub_apply, toEmbeddingFun_apply, piScalarAlgEquiv_distinctIdempotent]
     simp [e.injective]
@@ -881,11 +886,15 @@ the `ι`-coordinate at `τ : Perm ι` by `τ`. -/
 theorem FrameAlgebra.bijective_universalFrame_pi :
     Function.Bijective (universalFrame R (ι → R) ι) := by
   let eSrc : FrameAlgebra R (ι → R) ι ⊗[R] (ι → R) ≃ₗ[R] (ι → Equiv.Perm ι → R) :=
-    ((Algebra.TensorProduct.piRight R (FrameAlgebra R (ι → R) ι) (FrameAlgebra R (ι → R) ι)
-      fun _ : ι ↦ R).toLinearEquiv.restrictScalars R).trans
+    ((AlgEquiv.toLinearEquiv (R := FrameAlgebra R (ι → R) ι)
+      (A₁ := FrameAlgebra R (ι → R) ι ⊗[R] (ι → R)) (A₂ := ι → FrameAlgebra R (ι → R) ι ⊗[R] R)
+      (Algebra.TensorProduct.piRight R (FrameAlgebra R (ι → R) ι) (FrameAlgebra R (ι → R) ι)
+        fun _ : ι ↦ R)).restrictScalars R).trans
       (LinearEquiv.piCongrRight fun _ ↦
-        ((Algebra.TensorProduct.rid R (FrameAlgebra R (ι → R) ι)
-          (FrameAlgebra R (ι → R) ι)).toLinearEquiv.restrictScalars R).trans
+        ((AlgEquiv.toLinearEquiv (R := FrameAlgebra R (ι → R) ι)
+          (A₁ := FrameAlgebra R (ι → R) ι ⊗[R] R) (A₂ := FrameAlgebra R (ι → R) ι)
+          (Algebra.TensorProduct.rid R (FrameAlgebra R (ι → R) ι)
+            (FrameAlgebra R (ι → R) ι))).restrictScalars R).trans
           (permEquiv R ι).toLinearEquiv)
   let eTgt : (ι → FrameAlgebra R (ι → R) ι) ≃ₗ[R] (ι → Equiv.Perm ι → R) :=
     LinearEquiv.piCongrRight fun _ ↦ (permEquiv R ι).toLinearEquiv
@@ -900,7 +909,7 @@ theorem FrameAlgebra.bijective_universalFrame_pi :
   have hlin : eTgt.toLinearMap.comp ((universalFrame R (ι → R) ι).restrictScalars R).toLinearMap =
       twist.toLinearMap.comp eSrc.toLinearMap :=
     TensorProduct.ext' fun p f ↦ funext fun i ↦ funext fun τ ↦ by
-      simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, AlgHom.toLinearMap_apply,
+      simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, AlgHom.toLinearMap_apply,
         AlgHom.restrictScalars_apply, eTgt, eSrc, twist, LinearMap.coe_mk,
         AddHom.coe_mk, LinearEquiv.piCongrRight_apply, AlgEquiv.toLinearEquiv_apply,
         universalFrame_tmul, map_mul, Pi.mul_apply, permEquiv_singleAlgHom, LinearEquiv.trans_apply,

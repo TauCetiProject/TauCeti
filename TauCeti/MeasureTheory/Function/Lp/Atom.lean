@@ -9,6 +9,7 @@ public import Mathlib.MeasureTheory.Function.Holder
 public import Mathlib.MeasureTheory.Integral.Bochner.Set
 public import TauCeti.MeasureTheory.Function.Holder
 public import TauCeti.MeasureTheory.Function.Lp.Indicator
+public import TauCeti.MeasureTheory.Function.Lp.VanishingOn
 public import TauCeti.MeasureTheory.Measure.Atom
 import Mathlib.MeasureTheory.Function.LpSpace.CompleteOfCompleteLp
 import TauCeti.MeasureTheory.Function.Lp.BochnerDual
@@ -26,8 +27,12 @@ functionals on the Bochner space `Lᵖ(μ; X)` on and over atoms.
 
 If `μ A < ∞`, every a.e. strongly measurable function is a.e. constant on `A`
 (`MeasureTheory.AEStronglyMeasurable.exists_ae_eq_const_restrict_of_atom`), so the part of
-`Lᵖ(μ; X)` living on `A` is a copy of `X`. A continuous linear map `T` on `Lᵖ(μ; X)` therefore
-acts on functions supported on `A` through the single map `x ↦ T (1_A x)`, whose norm is at most
+`Lᵖ(μ; X)` living on `A` is a copy of `X`: its classes are the indicator classes of constants
+(`MeasureTheory.Measure.IsAtom.exists_eq_indicatorConstLp`), and for scalar classes they form a
+finite-dimensional space (`MeasureTheory.Measure.IsAtom.finiteDimensional_vanishingOn_compl`).
+A continuous linear map `T` on
+`Lᵖ(μ; X)` therefore acts on functions supported on `A` through the single map `x ↦ T (1_A x)`,
+whose norm is at most
 `‖T‖ μ(A) ^ (1 / p)` (`ContinuousLinearMap.norm_comp_indicatorConstLpL_le`). In integral form,
 `T (1_A f) = ∫_A μ(A)⁻¹ T (1_A f(s)) dμ(s)`
 (`ContinuousLinearMap.apply_toLp_indicator_eq_setIntegral_of_atom`): for a functional `Φ`,
@@ -83,20 +88,46 @@ variable {𝕜 S X : Type*} [MeasurableSpace S] {μ : Measure S} [NormedAddCommG
 
 namespace MeasureTheory.MemLp
 
-/-- **Infinite atoms carry no `Lᵖ` functions for finite `p`.** A function in `Lᵖ`, `0 < p < ∞`,
+/-- **Infinite atoms carry no `Lᵖ` functions for finite `p`.** A function in `Lᵖ`, `p < ∞`,
 vanishes almost everywhere on an atom of infinite measure. -/
 theorem ae_eq_zero_restrict_of_measure_eq_top_of_isAtom {f : S → X} (hf : MemLp f p μ)
-    (hp0 : p ≠ 0) (hp : p ≠ ∞) {A : Set S} (hAinf : μ A = ∞) (hAatom : μ.IsAtom A) :
-    f =ᵐ[μ.restrict A] 0 := by
-  -- A nonzero `Lᵖ` function on `A` sees a subset of `A` of positive finite measure.
-  by_contra hne
-  obtain ⟨t, ht, ht0, htfin⟩ :=
-    ((hf.restrict A).aefinStronglyMeasurable hp0 hp).exists_measurableSet_measure_pos_lt_top hne
-  rw [restrict_apply ht] at ht0 htfin
-  exact htfin.ne (((hAatom.measure_eq_zero_or_eq inter_subset_right).resolve_left ht0.ne').trans
-    hAinf)
+    (hp : p ≠ ∞) {A : Set S} (hAinf : μ A = ∞) (hAatom : μ.IsAtom A) :
+    f =ᵐ[μ.restrict A] 0 :=
+  hf.ae_eq_zero_restrict_of_forall_measure_eq_zero_or_top hp
+    hAatom.measurableSet.nullMeasurableSet fun _ htA _ ↦
+      (hAatom.measure_eq_zero_or_eq htA).imp_right (·.trans hAinf)
 
 end MeasureTheory.MemLp
+
+namespace MeasureTheory.Measure.IsAtom
+
+/-- **`Lᵖ` classes living on a finite atom are indicator classes.** An `Lᵖ` class that vanishes
+almost everywhere off an atom `A` of finite measure is the indicator class of a constant on `A`. -/
+theorem exists_eq_indicatorConstLp {A : Set S} (hA : μ.IsAtom A) (hfin : μ A ≠ ∞)
+    {f : Lp X p μ} (hf : ∀ᵐ x ∂μ, x ∉ A → f x = 0) :
+    ∃ c : X, f = indicatorConstLp p hA.measurableSet hfin c := by
+  obtain ⟨c, hc⟩ :=
+    (Lp.aestronglyMeasurable f).restrict.exists_ae_eq_const_restrict_of_atom hfin hA
+  refine ⟨c, ?_⟩
+  rw [← (Lp.memLp f).toLp_indicator_eq_indicatorConstLp hA.measurableSet hfin hc]
+  refine Lp.ext ?_
+  filter_upwards [((Lp.memLp f).indicator hA.measurableSet.nullMeasurableSet).coeFn_toLp, hf]
+    with x hx hfx
+  rw [hx]
+  by_cases hxA : x ∈ A
+  · rw [indicator_of_mem hxA]
+  · rw [indicator_of_notMem hxA, hfx hxA]
+
+/-- **Scalar `Lᵖ` classes living on a finite atom form a finite-dimensional space.** The scalar
+`Lᵖ` classes vanishing off an atom `A` of finite measure are the multiples of its indicator. -/
+theorem finiteDimensional_vanishingOn_compl [NormedField 𝕜] {A : Set S}
+    (hA : μ.IsAtom A) (hfin : μ A ≠ ∞) : FiniteDimensional 𝕜 (Lp.vanishingOn 𝕜 𝕜 p μ Aᶜ) :=
+  Submodule.finiteDimensional_of_le
+    (S₂ := 𝕜 ∙ indicatorConstLp p hA.measurableSet hfin (1 : 𝕜)) fun g hg ↦ by
+      obtain ⟨c, rfl⟩ := hA.exists_eq_indicatorConstLp hfin (Lp.mem_vanishingOn_iff.1 hg)
+      exact Submodule.mem_span_singleton.2 ⟨c, (TauCeti.indicatorConstLp_eq_smul_one _ hfin c).symm⟩
+
+end MeasureTheory.Measure.IsAtom
 
 namespace ContinuousLinearMap
 
@@ -163,12 +194,11 @@ private theorem setIntegral_atomDensity (hp : p ≠ ∞) (hA : ∀ i, μ.IsAtom 
       Φ (((Lp.memLp f).indicator (hA i).measurableSet.nullMeasurableSet).toLp
         ((A i).indicator f)) := by
   by_cases hi : μ (A i) = ∞
-  · have hp0 : p ≠ 0 := (zero_lt_one.trans_le (Fact.out : 1 ≤ p)).ne'
-    have h0 : ((Lp.memLp f).indicator (hA i).measurableSet.nullMeasurableSet).toLp
+  · have h0 : ((Lp.memLp f).indicator (hA i).measurableSet.nullMeasurableSet).toLp
         ((A i).indicator f) = 0 :=
       Lp.eq_zero_iff_ae_eq_zero.2 <| (MemLp.coeFn_toLp _).trans <|
         indicator_ae_eq_zero_of_restrict_ae_eq_zero (hA i).measurableSet <|
-          (Lp.memLp f).ae_eq_zero_restrict_of_measure_eq_top_of_isAtom hp0 hp hi (hA i)
+          (Lp.memLp f).ae_eq_zero_restrict_of_measure_eq_top_of_isAtom hp hi (hA i)
     simp [h0, atomDensity, hi]
   · rw [Φ.apply_toLp_indicator_eq_setIntegral_of_atom (Lp.memLp f) hi (hA i)]
     simp [atomDensity, hi]
@@ -261,9 +291,8 @@ private theorem bochnerDualMap_toLp_eq_of_eq_atomDensity (hp : p ≠ ∞) (hA : 
     bochnerDualMap 𝕜 X μ p q (hg.toLp g) = Φ := by
   ext f
   rw [bochnerDualMap_apply_of_ae_eq hg.coeFn_toLp (ae_eq_refl _)]
-  have hp0 : p ≠ 0 := (zero_lt_one.trans_le (Fact.out : 1 ≤ p)).ne'
   obtain ⟨J, hJc, hfJ⟩ :=
-    ((Lp.memLp f).aefinStronglyMeasurable hp0 hp).exists_countable_ae_mem_biUnion_of_ne_zero hcov
+    ((Lp.memLp f).aefinStronglyMeasurable hp).exists_countable_ae_mem_biUnion_of_ne_zero hcov
   have := hJc.to_subtype
   simp only [biUnion_eq_iUnion] at hfJ
   have hdJ : Pairwise (Disjoint on fun i : J ↦ A i) := hd.comp_of_injective Subtype.val_injective
@@ -327,7 +356,9 @@ theorem exists_bochnerDualMap_eq_of_atoms (hp : p ≠ ∞) (hμ : p ≠ 1 ∨ Si
   have hg_le : eLpNorm g q μ ≤ ENNReal.ofReal ‖Φ‖ :=
     Lp.eLpNorm_le_of_ae_tendsto (.of_forall fun F ↦ eLpNorm_sum_indicator_le hp hμ hA hd Φ _) hG
       (aestronglyMeasurable_of_tendsto_ae atTop hG (.of_forall hlim)) (.of_forall hlim)
-  have hg_mem : MemLp g q μ := hg_le.trans_lt ENNReal.ofReal_lt_top
+  have hg_mem : MemLp g q μ :=
+    (memLp_iff_eLpNorm_of_ne_zero (zero_lt_one.trans_le (Fact.out : 1 ≤ q)).ne').2
+      (hg_le.trans_lt ENNReal.ofReal_lt_top)
   have hJ := bochnerDualMap_toLp_eq_of_eq_atomDensity hp hA hd hcov Φ hg_mem hg_eq
   refine ⟨hg_mem.toLp g, fun i hi ↦ ?_, hJ⟩
   filter_upwards [ae_restrict_of_ae hg_mem.coeFn_toLp, ae_restrict_mem (hA i).measurableSet]

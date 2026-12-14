@@ -169,7 +169,6 @@ theorem ord_eq_length_quotient_span_pair (f g : R) :
       (Ideal.span {g})).toLinearEquiv.length_eq,
     Ideal.map_span, Set.image_singleton,
     Module.length_eq_of_surjective (R := R ⧸ Ideal.span {f}) Ideal.Quotient.mk_surjective]
-  rfl
 
 /-- **The length of the quotient by two equations is symmetric in them.** The two equations
 generate the same ideal in either order, so the length of the quotient by them does not depend on
@@ -383,7 +382,8 @@ theorem radical_span_pair_eq_maximalIdeal_of_prime (hd : ringKrullDim R = 2) {f 
     (Ideal.Quotient.isDomain_iff_prime (Ideal.span {f})).mpr hfprime
   -- its dimension is that of a curve, `f` being a non-zero-divisor in `R`
   have hdim : ringKrullDim (R ⧸ Ideal.span {f}) = 1 :=
-    ringKrullDim_quotient_span_singleton_eq_one hd hfm hfnd
+    ringKrullDim_quotient_span_singleton_eq_one hd ((ringJacobson_eq_maximalIdeal R).ge hfm)
+      fun _ hp hfp ↦ notMem_nonZeroDivisors_of_mem_mem_minimalPrimes hfp hp hfnd
   -- the image of `g` on the curve `f = 0` is a nonzero element of the maximal ideal of that
   -- one-dimensional local domain, so the ideal it generates has that maximal ideal in its radical
   have hg0 : Ideal.Quotient.mk (Ideal.span {f}) g ≠ 0 :=
@@ -512,7 +512,8 @@ theorem length_quotient_span_pair_mul_eq_add_of_prime (hd : ringKrullDim R = 2) 
   let _ : IsDomain (R ⧸ Ideal.span {f}) :=
     (Ideal.Quotient.isDomain_iff_prime (Ideal.span {f})).mpr hfprime
   have hdim : ringKrullDim (R ⧸ Ideal.span {f}) = 1 :=
-    ringKrullDim_quotient_span_singleton_eq_one hd hfm hfnd
+    ringKrullDim_quotient_span_singleton_eq_one hd ((ringJacobson_eq_maximalIdeal R).ge hfm)
+      fun _ hp hfp ↦ notMem_nonZeroDivisors_of_mem_mem_minimalPrimes hfp hp hfnd
   by_cases hh : h ∈ Ideal.span {f}
   · -- the image of `h` on the curve `f = 0` is zero, so the image of `g * h` is zero as well, and
     -- those two quotients are then that curve itself, of infinite length, while the remaining

@@ -45,6 +45,7 @@ data; only their kernel-checked evaluations enter the proofs.
 ## Main declarations
 
 * `TauCeti.Sporadic.Co3.instIsMultiplyPretransitive`: the model is `2`-transitive.
+* `TauCeti.Sporadic.Co3.instIsPreprimitive`: the model is primitive.
 * `TauCeti.Sporadic.Co3.orbit_stabilizerChain_two`,
   `TauCeti.Sporadic.Co3.orbit_stabilizerChain_three`,
   `TauCeti.Sporadic.Co3.orbit_stabilizerChain_four`,
@@ -174,6 +175,10 @@ instance instIsMultiplyPretransitive : IsMultiplyPretransitive Co3 (Fin 276) 2 :
     simp only [Subgroup.mk_smul, Equiv.Perm.smul_def, Equiv.Perm.mul_apply,
       Equiv.Perm.inv_eq_iff_eq, hgx, hgy, hhz, hht]
 
+/-- The ATLAS model of `Co₃` acts primitively on its 276 points. -/
+instance instIsPreprimitive : IsPreprimitive Co3 (Fin 276) :=
+  isPreprimitive_of_is_two_pretransitive instIsMultiplyPretransitive
+
 private theorem basePoint_injOn : Set.InjOn basePoint (Set.Iio 2) := by
   intro i hi j hj hij
   simp only [Set.mem_Iio] at hi hj
@@ -194,12 +199,10 @@ theorem ncard_orbit_stabilizerChain_one :
 
 /-! ### A two-graph bounds the third orbit -/
 
-/- Row `x` of a graph on the 276 points: bit `y` records whether `x` and `y` are adjacent. The
-graph has no edges at `0`, and two other points `x, y` are adjacent when `(0, x, y)` lies in the
-orbit of `(0, 1, 2)` on ordered triples, computed offline; only the switching checks below are
-used. -/
-private def graphRows (i : Fin 276) : ℕ :=
-  (#[
+/- Rows `0` to `137` of `graphRows`, in blocks of `23`: entry `j` of block `k` is row
+`23 * k + j`. -/
+private def graphRowsLow : Array (Array ℕ) :=
+  #[
     #[0, 50953643033189925567297236178253087294518763075493950704715247740229199761112700196,
       13012424864801155989535661116413906833916740600107839073392819527692418974645462650,
       11663879376415991618580539945587049952706599395103348501474282634011686618693235380,
@@ -336,7 +339,12 @@ private def graphRows (i : Fin 276) : ℕ :=
       106232778969502282805835042471174059969854213267085237210376807408978968493999797714,
       1214817516133699102862091260189201131539003334135575386358624858991158731147826798,
       58542184358786965233327973054400614813696971933360465799670881529296830742899946942,
-      116662235276106293735966265360224628590808272117022022987346947789351319286979287480],
+      116662235276106293735966265360224628590808272117022022987346947789351319286979287480]]
+
+/- Rows `138` to `275` of `graphRows`, in blocks of `23`: entry `j` of block `k` is row
+`138 + 23 * k + j`. -/
+private def graphRowsHigh : Array (Array ℕ) :=
+  #[
     #[56836161287007237162090470041248784000099343567848742815879071940990015597401700328,
       115590705042831165542969343080983722348644316265957111375727085461087909581951620962,
       81533883766516861369988868253739985486799362820594239022565079478514835831179750838,
@@ -474,10 +482,15 @@ private def graphRows (i : Fin 276) : ℕ :=
       98412700695905211432576239121995248544130769334499456816878707465951197027899585276,
       92902176859444724151002013436783704661971883729881548864962089268995890418116349730,
       86081539626863520840200019606678024229270316533341544932253970856154919728062291426,
-      55462417747755013904630520908380998010218289952784380590663727535028395713538863056]
-    ] : Array (Array ℕ))
-    |>.getD (i.val / 23) #[]
-    |>.getD (i.val % 23) 0
+      55462417747755013904630520908380998010218289952784380590663727535028395713538863056]]
+
+/- Row `x` of a graph on the 276 points: bit `y` records whether `x` and `y` are adjacent. The
+graph has no edges at `0`, and two other points `x, y` are adjacent when `(0, x, y)` lies in the
+orbit of `(0, 1, 2)` on ordered triples, computed offline; only the switching checks below are
+used. -/
+private def graphRows (i : Fin 276) : ℕ :=
+  if i.val < 138 then (graphRowsLow.getD (i.val / 23) #[]).getD (i.val % 23) 0
+  else (graphRowsHigh.getD (i.val / 23 - 6) #[]).getD (i.val % 23) 0
 
 private def adj (x y : Fin 276) : Bool := (graphRows x).testBit y.val
 

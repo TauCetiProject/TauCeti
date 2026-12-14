@@ -16,7 +16,7 @@ on a compact manifold `N`, so that the product field `(X, Y)` is adapted to the 
 `f ∘ Prod.fst + g ∘ Prod.snd` on `M × N` (`TauCeti.IsAdaptedPseudoGradient.prod`). Let `φ` be a
 Morse chart of `f` at `x` in which `X` is linear and `ψ` one of `g` at `y` in which `Y` is linear,
 so that `(X, Y)` is linear in the product chart `φ.prod ψ` at `(x, y)`
-(`TauCeti.MorseChart.coord_mfderiv_prod`).
+(`TauCeti.MorseChart.forall_coord_mfderiv_prod`).
 
 The coordinates of negative weight of `φ.prod ψ` are those of `φ` followed by those of `ψ`
 (`TauCeti.MorseChart.prodNegativeEquiv`). This file shows that the normal coordinates of the
@@ -84,15 +84,16 @@ variable [IsManifold 𝓘(ℝ, E) ∞ M] [IsManifold 𝓘(ℝ, E') ∞ N] {f : M
 followed by those of the second. -/
 noncomputable def prodNegativeWeightEquiv :
     {i // (φ.prod ψ).weight i < 0} ≃ {j // φ.weight j < 0} ⊕ {j // ψ.weight j < 0} :=
-  (Equiv.subtypeEquiv (prodIndexEquiv E E') fun i ↦ by rw [prod_weight_apply]).trans
+  (Equiv.subtypeEquiv (MorseBottChart.prodIndexEquiv E E') fun i ↦ by rw [prod_weight_apply]).trans
     (Equiv.subtypeSum (p := fun k ↦ Sum.elim φ.weight ψ.weight k < 0))
 
 /-- A coordinate of negative weight of a product of Morse charts is the corresponding coordinate
 of `E` or of `E'`. -/
 @[simp]
 theorem sumMap_val_prodNegativeWeightEquiv (i : {i // (φ.prod ψ).weight i < 0}) :
-    Sum.map Subtype.val Subtype.val (φ.prodNegativeWeightEquiv ψ i) = prodIndexEquiv E E' i := by
-  rcases h : prodIndexEquiv E E' i with j | j <;>
+    Sum.map Subtype.val Subtype.val (φ.prodNegativeWeightEquiv ψ i) =
+      MorseBottChart.prodIndexEquiv E E' i := by
+  rcases h : MorseBottChart.prodIndexEquiv E E' i with j | j <;>
     simp [prodNegativeWeightEquiv, Equiv.subtypeSum, h]
 
 /-- **The coordinates of negative weight of a product of Morse charts** are the pairs of
@@ -151,7 +152,7 @@ theorem prod_negativeExtend_prodNegativeEquiv_symm (a : {j // φ.weight j < 0} �
     intro i hi
     rw [prod_coord_apply]
     rw [prod_weight_apply] at hi
-    rcases h : prodIndexEquiv E E' i with j | j <;> rw [h] at hi <;>
+    rcases h : MorseBottChart.prodIndexEquiv E E' i with j | j <;> rw [h] at hi <;>
       simp [coord_negativeExtend_of_not_weight_neg _ _ hi]
   rw [← (φ.prod ψ).negativeExtend_negativeCoord hpos]
   congr 1

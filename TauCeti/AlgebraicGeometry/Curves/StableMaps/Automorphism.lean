@@ -67,6 +67,9 @@ automorphisms, and, under a generic separability hypothesis, no infinitesimal on
   infinitesimal automorphisms.
 * `TauCeti.AlgebraicGeometry.PrestableMap.infinitesimalAutToTotal_injective`: an infinitesimal
   automorphism of a prestable map is determined by the one of its total space.
+* `TauCeti.AlgebraicGeometry.PrestableMap.autConstMulEquiv_symm_mem_infinitesimalAut_iff`:
+  the infinitesimal automorphisms of a constant map are the automorphisms of the trivial
+  first-order deformation of its source curve that reduce to the identity modulo `ε`.
 
 ## References
 
@@ -393,6 +396,28 @@ theorem infinitesimalAutToTotal_injective (F : PrestableMap q n) :
     congr(Subtype.val $h)))
 
 end Infinitesimal
+
+/-! ### Constant maps -/
+
+section Const
+
+/-- **Infinitesimal automorphisms of a constant map.** An automorphism of the base change of the
+source curve to the dual numbers is an infinitesimal automorphism of the constant map exactly when
+it reduces to the identity modulo `ε`. -/
+theorem autConstMulEquiv_symm_mem_infinitesimalAut_iff {R : Type u} [CommRing R]
+    {q : V ⟶ Spec (.of R)} (P : PointedPrestableFamily (Spec (.of R)) n)
+    (σ : Spec (.of R) ⟶ V) (hσ : σ ≫ q = 𝟙 _)
+    (e : Aut (P.pullback (Spec.map (CommRingCat.ofHom (algebraMap R (DualNumber R)))))) :
+    (autConstMulEquiv _ _ (pullback_const_map P σ hσ _)).symm e ∈
+        (const P σ hσ).infinitesimalAut ↔
+      dualNumberDeformationι P.toBase ≫ e.asIso.hom.hom = dualNumberDeformationι P.toBase := by
+  rw [mem_infinitesimalAut_iff, pullbackSectionι_fstHom_specSplitEpi,
+    autConstMulEquiv_symm_apply_asIso_hom_curve _ _ (pullback_const_map P σ hσ _) e]
+  -- The source curve `(const P σ hσ).curve` of the constant map is `P` by definition
+  -- (`const_curve`); rewriting with it would make the composites ill-typed.
+  exact Iff.rfl
+
+end Const
 
 end PrestableMap
 

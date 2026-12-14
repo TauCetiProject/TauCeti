@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Normed.Lp.lpSpace
 public import Mathlib.Order.Filter.Cofinite
 public import TauCeti.Analysis.Normed.Ring.TwoSidedIdeal
+import TauCeti.Analysis.Normed.Lp.VanishingAtInfinity
 
 /-!
 # The `c₀` ideal of a bounded product
@@ -83,16 +84,8 @@ variable (A) in
 /-- The `c₀` ideal is closed in the bounded product: a uniform limit of families vanishing at
 infinity vanishes at infinity. -/
 theorem isClosed_c0Ideal : IsClosed (c0Ideal A : Set (lp A ∞)) := by
-  refine isClosed_of_closure_subset fun a ha ↦ mem_c0Ideal.2 ?_
-  refine Metric.tendsto_nhds.2 fun ε hε ↦ ?_
-  obtain ⟨b, hb, hab⟩ := Metric.mem_closure_iff.1 ha (ε / 2) (half_pos hε)
-  filter_upwards [Metric.tendsto_nhds.1 (mem_c0Ideal.1 hb) (ε / 2) (half_pos hε)] with i hi
-  rw [Real.dist_eq, sub_zero, abs_norm] at hi ⊢
-  have hi' : ‖a i - b i‖ ≤ dist a b := by
-    simpa [dist_eq_norm] using norm_apply_le_norm ENNReal.top_ne_zero (a - b) i
-  calc ‖a i‖ ≤ ‖a i - b i‖ + ‖b i‖ := norm_le_norm_sub_add _ _
-    _ < ε / 2 + ε / 2 := add_lt_add_of_le_of_lt (hi'.trans hab.le) hi
-    _ = ε := add_halves ε
+  simpa only [← mem_c0Ideal, SetLike.setOfPred_mem_eq] using
+    (isClosed_setOf_tendsto_norm (E := A) cofinite)
 
 /-- The closedness of the `c₀` ideal as an instance, so that the quotient
 `lp A ∞ ⧸ c0Ideal A` is a normed ring, and a C⋆-algebra when the factors are. -/

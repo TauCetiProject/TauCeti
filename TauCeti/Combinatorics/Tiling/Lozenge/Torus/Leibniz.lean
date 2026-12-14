@@ -56,6 +56,10 @@ the summand of `torusPartitionFunction` (`prod_edge_torusChoice_eq_prod`).
 * `TauCeti.det_twistedKasteleyn_eq_sum`: **the Leibniz expansion**, `det K_{ab}` as a signed sum
   over torus tilings of their weights.
 * `TauCeti.torusTilingSign_eq_one_or_neg_one`: the signs are `±1`.
+* `TauCeti.torusTilingSign_edgesOfDir_two`, `TauCeti.torusTilingSign_edgesOfDir_zero`,
+  `TauCeti.torusTilingSign_edgesOfDir_one`: the all-type-3 tiling has sign `+1`, the type-1
+  tiling (height change `(n₁, 0)`) sign `(−1)^{(n₂ + 1 + b) n₁}` and the type-2 tiling (height
+  change `(0, n₂)`) sign `(−1)^{(n₁ + 1 + a) n₂}`.
 * `TauCeti.prod_edge_torusChoice_eq_prod`, `TauCeti.det_twistedKasteleyn_eq_sum_of_periodic`: for
   `L`-periodic weights the weight of a torus tiling is the product over its edges with initial
   vertex in the fundamental domain, the summand of `torusPartitionFunction`.
@@ -356,6 +360,77 @@ theorem torusTilingSign_eq_one_or_neg_one (a b : Fin 2) {M : Set TriEdge}
     rcases Finset.prod_eq_one_or_neg_one Finset.univ
       fun u _ => torusTwist_eq_one_or_neg_one a b u (torusChoice n₁ n₂ M u) with hq | hq <;>
     simp [hs, hq]
+
+omit [NeZero n₁] [NeZero n₂] in
+/-- The tiling `M_{k+1}` by lozenges of a single type picks direction `k` at every white face. -/
+@[simp] theorem torusChoice_edgesOfDir (k : Fin 3) (u : Fin n₁ × Fin n₂) :
+    torusChoice n₁ n₂ (edgesOfDir k) u = k :=
+  (((isTiling_edgesOfDir k).edge_mem_iff_eq_torusChoice u).1 (by simp)).symm
+
+/-- **The all-type-3 tiling has sign `+1`** in every `det K_{ab}`: its permutation
+`u ↦ torusColumn u 2` is the identity and its lozenges cross no seam. -/
+theorem torusTilingSign_edgesOfDir_two (a b : Fin 2) :
+    torusTilingSign n₁ n₂ a b (edgesOfDir 2) = 1 := by
+  have h : Function.Bijective fun u : Fin n₁ × Fin n₂ =>
+      torusColumn u (torusChoice n₁ n₂ (edgesOfDir 2) u) := by
+    simp
+  have hid : Equiv.ofBijective _ h = Equiv.refl _ := Equiv.ext fun u => by simp
+  rw [torusTilingSign_of_bijective a b h, hid]
+  simp [torusTwist_def]
+
+/-- The sign arithmetic shared by the single-type tilings `M₁` and `M₂`: `n` cycles of length
+`m + 1`, each of sign `(−1)^m`, together with `n` twist signs `(−1)^c`, give
+`(−1)^{(m + 2 + c) n}`. -/
+private theorem neg_one_pow_pow_mul_neg_one_pow_pow (m c n : ℕ) :
+    ((-1 : ℝ) ^ m) ^ n * ((-1) ^ c) ^ n = (-1) ^ ((m + 1 + 1 + c) * n) := by
+  rw [← pow_mul, ← pow_mul, ← pow_add, show (m + 1 + 1 + c) * n = m * n + c * n + 2 * n by ring,
+    pow_add _ (m * n + c * n), (even_two_mul n).neg_one_pow, mul_one]
+
+/-- **The sign of the type-1 tiling** `M₁`, of height change `(n₁, 0)`, is
+`(−1)^{(n₂ + 1 + b) n₁}`: its permutation `u ↦ (u₁, u₂ − 1)` is a product of `n₁` cycles of
+length `n₂`, and its `n₁` lozenges on the first row cross the horizontal seam. -/
+theorem torusTilingSign_edgesOfDir_zero (a b : Fin 2) :
+    torusTilingSign n₁ n₂ a b (edgesOfDir 0) = (-1) ^ ((n₂ + 1 + (b : ℕ)) * n₁) := by
+  have h : Function.Bijective fun u : Fin n₁ × Fin n₂ =>
+      torusColumn u (torusChoice n₁ n₂ (edgesOfDir 0) u) := by
+    have := (Equiv.prodCongrRight fun _ : Fin n₁ => (finRotate n₂).symm).bijective
+    convert this using 2 with u
+    simp [finRotate_symm_apply, Prod.ext_iff]
+  have hσ : Equiv.ofBijective _ h = Equiv.prodCongrRight fun _ => (finRotate n₂).symm :=
+    Equiv.ext fun u => by simp [finRotate_symm_apply, Prod.ext_iff]
+  have htw : ∏ u : Fin n₁ × Fin n₂, torusTwist a b u (torusChoice n₁ n₂ (edgesOfDir 0) u) =
+      ((-1) ^ (b : ℕ)) ^ n₁ := by
+    simp only [torusChoice_edgesOfDir, torusTwist_def, ite_true, Fintype.prod_prod_type]
+    simp [Fin.val_eq_zero_iff]
+  rw [torusTilingSign_of_bijective a b h, hσ, htw, Equiv.Perm.sign_prodCongrRight]
+  simp only [Equiv.Perm.sign_symm, sign_finRotate, Finset.prod_const, Finset.card_univ,
+    Fintype.card_fin]
+  obtain ⟨m, rfl⟩ : ∃ m, n₂ = m + 1 := Nat.exists_eq_succ_of_ne_zero (NeZero.ne n₂)
+  push_cast
+  exact neg_one_pow_pow_mul_neg_one_pow_pow m b n₁
+
+/-- **The sign of the type-2 tiling** `M₂`, of height change `(0, n₂)`, is
+`(−1)^{(n₁ + 1 + a) n₂}`: its permutation `u ↦ (u₁ + 1, u₂)` is a product of `n₂` cycles of
+length `n₁`, and its `n₂` lozenges on the last column cross the vertical seam. -/
+theorem torusTilingSign_edgesOfDir_one (a b : Fin 2) :
+    torusTilingSign n₁ n₂ a b (edgesOfDir 1) = (-1) ^ ((n₁ + 1 + (a : ℕ)) * n₂) := by
+  have h : Function.Bijective fun u : Fin n₁ × Fin n₂ =>
+      torusColumn u (torusChoice n₁ n₂ (edgesOfDir 1) u) := by
+    have := (Equiv.prodCongrLeft fun _ : Fin n₂ => finRotate n₁).bijective
+    convert this using 2 with u
+    simp [finRotate_apply, Prod.ext_iff]
+  have hσ : Equiv.ofBijective _ h = Equiv.prodCongrLeft fun _ => finRotate n₁ :=
+    Equiv.ext fun u => by simp [finRotate_apply, Prod.ext_iff]
+  have htw : ∏ u : Fin n₁ × Fin n₂, torusTwist a b u (torusChoice n₁ n₂ (edgesOfDir 1) u) =
+      ((-1) ^ (a : ℕ)) ^ n₂ := by
+    obtain ⟨k, rfl⟩ : ∃ k, n₁ = k + 1 := Nat.exists_eq_succ_of_ne_zero (NeZero.ne n₁)
+    simp [torusTwist_def, Fintype.prod_prod_type, Finset.prod_comm (γ := Fin (k + 1)),
+      Fin.prod_univ_castSucc, (Fin.is_lt _).ne]
+  rw [torusTilingSign_of_bijective a b h, hσ, htw, Equiv.Perm.sign_prodCongrLeft]
+  simp only [sign_finRotate, Finset.prod_const, Finset.card_univ, Fintype.card_fin]
+  obtain ⟨m, rfl⟩ : ∃ m, n₁ = m + 1 := Nat.exists_eq_succ_of_ne_zero (NeZero.ne n₁)
+  push_cast
+  exact neg_one_pow_pow_mul_neg_one_pow_pow m a n₂
 
 /-- The Leibniz formula with the entries expanded into edge contributions: `det K_{ab}` is the sum,
 over the choices `f` of a direction at every white face for which `u ↦ torusColumn u (f u)` is a

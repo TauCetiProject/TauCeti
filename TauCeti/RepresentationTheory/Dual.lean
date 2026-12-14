@@ -7,6 +7,8 @@ module
 
 public import Mathlib.RepresentationTheory.Coinvariants
 public import Mathlib.RepresentationTheory.Intertwining
+public import TauCeti.RepresentationTheory.Intertwining
+public import TauCeti.RepresentationTheory.Tensor.External
 public import TauCeti.LinearAlgebra.LinearEquiv.Basic
 public import TauCeti.RepresentationTheory.Invariants
 public import TauCeti.RingTheory.PicardGroup.Contraction
@@ -42,6 +44,10 @@ Applied to `Dual X ⊗ Y`, whose invariants are the intertwiners `X → Y` and w
 `Dual Y ⊗ X`, this counts intertwiners in both directions alike. The invariant bilinear forms of `ρ`
 are the intertwiners into `ρ.dual`, so counting them is counting invariants of a dual.
 
+For finite projective modules, duality also distributes over the internal tensor product:
+the tensor product of the duals is the dual of the tensor product, through
+`TensorProduct.dualDistribEquiv`.
+
 ## Main results
 
 * `TauCeti.Representation.mem_invariants_dual_iff`: a functional is invariant for `ρ.dual` exactly
@@ -66,6 +72,9 @@ are the intertwiners into `ρ.dual`, so counting them is counting invariants of 
   faithful exactly when the representation is.
 * `Representation.dualTprodEquivDualDualTprod`: `Dual W ⊗ V` is the dual of `Dual V ⊗ W` as
   representations.
+* `Representation.tprodDual`: for finite projective modules, the internal tensor product of
+  the duals is the dual of the internal tensor product, with
+  `Representation.tprodDual_tmul_apply_tmul` its evaluation on pure tensors.
 * `Representation.dualTprodEquivTrivial`: for an invertible module `V`, such as a line, the
   contraction `Dual V ⊗ V → k` is an equivalence onto the trivial representation.
 * `FDRep.finrank_invariants_dual_tprod`: the intertwiners `X → Y` are as many as the invariants
@@ -364,6 +373,52 @@ theorem dualTprodEquivDualDualTprod_tmul_apply (ρ : Representation k G V)
 
 end Representation
 
+/-! ### Duals of internal tensor products -/
+
+namespace Representation
+
+section TprodDual
+
+variable {k G V W : Type*} [CommSemiring k] [Group G]
+  [AddCommMonoid V] [Module k V] [AddCommMonoid W] [Module k W]
+  [Module.Finite k V] [Module.Projective k V] [Module.Finite k W] [Module.Projective k W]
+
+/-- **Duals of internal tensor products.** For finite projective modules, the internal tensor
+product of the duals is the dual of the internal tensor product, through
+`TensorProduct.dualDistribEquiv`, which sends `f ⊗ g` to the linear form
+`v ⊗ w ↦ f v * g w`. This is the diagonal restriction of
+`Representation.externalTensorDual`: the internal tensor product is the external one
+restricted along the diagonal `G → G × G` (`Representation.externalTensor_comp_diag`), so the
+equivariance is the one `Representation.externalTensorDual` already carries. -/
+noncomputable def tprodDual (ρ : Representation k G V) (σ : Representation k G W) :
+    Equiv (ρ.dual.tprod σ.dual) (ρ.tprod σ).dual :=
+  .mk ((ρ.externalTensorDual σ).res ((MonoidHom.id G).prod (MonoidHom.id G))).toLinearEquiv
+    fun g ↦ by
+      rw [← externalTensor_comp_diag ρ.dual σ.dual, ← externalTensor_comp_diag ρ σ,
+        dual_comp]
+      exact ((ρ.externalTensorDual σ).res
+        ((MonoidHom.id G).prod (MonoidHom.id G))).isIntertwining' g
+
+@[simp]
+theorem tprodDual_tmul_apply_tmul (ρ : Representation k G V) (σ : Representation k G W)
+    (f : Module.Dual k V) (g : Module.Dual k W) (v : V) (w : W) :
+    ρ.tprodDual σ (f ⊗ₜ g) (v ⊗ₜ w) = f v * g w := by
+  simp [tprodDual]
+
+@[simp]
+theorem toLinearEquiv_tprodDual (ρ : Representation k G V) (σ : Representation k G W) :
+    (ρ.tprodDual σ).toLinearEquiv = TensorProduct.dualDistribEquiv k V W := by
+  refine LinearEquiv.toLinearMap_injective ?_
+  refine TensorProduct.ext' fun f g ↦ LinearMap.ext fun x ↦
+    TensorProduct.inductionOn x (fun v w ↦ by
+      simp [tprodDual_tmul_apply_tmul]) fun x y hx hy ↦ by
+        rw [map_add, map_add]
+        exact congrArg₂ (· + ·) hx hy
+
+end TprodDual
+
+end Representation
+
 /-! ### The dual of a line -/
 
 namespace Representation
@@ -380,7 +435,7 @@ noncomputable def dualTprodEquivTrivial (ρ : Representation k G V) :
   .mk (Module.Invertible.linearEquiv k V) fun g ↦
     _root_.TensorProduct.ext' fun f v ↦ by
       simp only [LinearMap.coe_comp, Function.comp_apply, tprod_apply, TensorProduct.map_tmul,
-        LinearEquiv.coe_coe, Module.Invertible.linearEquiv_tmul, dual_apply,
+        LinearEquiv.coe_toLinearMap, Module.Invertible.linearEquiv_tmul, dual_apply,
         Module.Dual.transpose_apply, trivial_apply]
       rw [inv_self_apply]
 

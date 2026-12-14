@@ -38,6 +38,11 @@ decomposition `M = ⨁ᵢ eᵢ M` of a module, is `TauCeti.isInternal_smul_top`.
   decomposition** `A = ⨁_{(i, j)} eᵢ A eⱼ`.
 * `CompleteOrthogonalIdempotents.coe_ofBijective_coeLinearMap_cornerSubmodule_symm_apply`: the
   component of `x` at `(i, j)` is `eᵢ x eⱼ`.
+* `TauCeti.sum_ite_idem_mul_prod_ofFn`: for idempotents summing to `1`, summing over the paths of
+  idempotents ending at `u'` the products of the blocks of `f₀, …, fₖ₋₁` along the path gives
+  `f₀ ⋯ fₖ₋₁ e u'`.
+* `CompleteOrthogonalIdempotents.sum_ite_mul_prod_ofFn_mul`: summing over paths of idempotents,
+  the products of the blocks of `f₀, …, fₖ₋₁` along the path give the block of `f₀ ⋯ fₖ₋₁`.
 
 ## References
 
@@ -168,4 +173,75 @@ theorem blockLinear_mul_blockLinear [Fintype S] (hιι : ∀ s, ι s * ι s = ι
         simp only [Finset.mul_sum, Finset.sum_mul, mul_assoc]
     _ = ι s * (a * a') * ι t := by simp only [hιι, hsum, mul_one, mul_assoc]
 
+section PathSum
+
+variable {A ι : Type*} [Semiring A] [Fintype ι] [DecidableEq ι] {e : ι → A}
+
+/-- **Summing over paths of idempotents ending at `u'`.** Summing over the paths
+`v₀ → v₁ → ⋯ → v_k = u'` of idempotents, the products `e v₀ (e v₀ f₀ e v₁) ⋯ (e vₖ₋₁ fₖ₋₁ e vₖ)`
+add up to `f₀ ⋯ fₖ₋₁ e u'`, for idempotents summing to `1`; orthogonality is not needed. -/
+theorem sum_ite_idem_mul_prod_ofFn (hιι : ∀ u, e u * e u = e u)
+    (hsum : ∑ u, e u = 1) (u' : ι) :
+    ∀ {k : ℕ} (f : Fin k → A),
+      ∑ v : Fin (k + 1) → ι, (if v (Fin.last k) = u' then
+          e (v 0) * (List.ofFn fun t : Fin k => e (v t.castSucc) * f t * e (v t.succ)).prod
+        else 0) = (List.ofFn f).prod * e u'
+  | 0, f => by
+    rw [← (Equiv.funUnique (Fin 1) ι).symm.sum_comp]
+    simp
+  | k + 1, f => by
+    rw [← (Fin.consEquiv fun _ => ι).sum_comp, Fintype.sum_prod_type]
+    have ih := sum_ite_idem_mul_prod_ofFn hιι hsum u' (fun t => f t.succ)
+    simp only [Fin.consEquiv_apply, ← Fin.succ_last, Fin.cons_succ, Fin.cons_zero,
+      List.ofFn_succ, List.prod_cons, Fin.castSucc_zero, ← Fin.succ_castSucc]
+    -- The first factor absorbs `e v₀`, and the rest is the sum over the shorter paths.
+    calc _ = ∑ a, e a * f 0 * ∑ v : Fin (k + 1) → ι, (if v (Fin.last k) = u' then
+          e (v 0) * (List.ofFn fun t : Fin k =>
+            e (v t.castSucc) * f t.succ * e (v t.succ)).prod else 0) := by
+          refine Finset.sum_congr rfl fun a _ => ?_
+          rw [Finset.mul_sum]
+          refine Finset.sum_congr rfl fun v _ => ?_
+          split_ifs
+          · simp only [← mul_assoc, hιι]
+          · rw [mul_zero]
+      _ = _ := by
+          rw [ih, ← Finset.sum_mul, ← Finset.sum_mul, hsum, one_mul, mul_assoc]
+
+end PathSum
+
 end TauCeti
+
+namespace CompleteOrthogonalIdempotents
+
+variable {A ι : Type*} [Semiring A] [Fintype ι] [DecidableEq ι] {e : ι → A}
+
+/-- **Summing over paths of idempotents.** For a complete family of orthogonal idempotents `e`,
+the sum over the paths `u = v₀ → v₁ → ⋯ → v_k = u'` of the products
+`e u (e v₀ f₀ e v₁) ⋯ (e vₖ₋₁ fₖ₋₁ e vₖ) e u'` is `e u f₀ ⋯ fₖ₋₁ e u'`: the entry from `u` to `u'`
+of a product of matrices of blocks is the block of the product. -/
+theorem sum_ite_mul_prod_ofFn_mul (he : CompleteOrthogonalIdempotents e) {k : ℕ}
+    (f : Fin k → A) (u u' : ι) :
+    ∑ v : Fin (k + 1) → ι, (if v 0 = u ∧ v (Fin.last k) = u' then
+        e u * (List.ofFn fun t : Fin k => e (v t.castSucc) * f t * e (v t.succ)).prod * e u'
+      else 0) = e u * (List.ofFn f).prod * e u' := by
+  calc _ = (∑ v : Fin (k + 1) → ι, if v 0 = u ∧ v (Fin.last k) = u' then
+          e u * (List.ofFn fun t : Fin k => e (v t.castSucc) * f t * e (v t.succ)).prod
+        else 0) * e u' := by
+        rw [Finset.sum_mul]
+        exact Finset.sum_congr rfl fun v _ => by rw [ite_mul, zero_mul]
+    _ = e u * (∑ v : Fin (k + 1) → ι, if v (Fin.last k) = u' then
+          e (v 0) * (List.ofFn fun t : Fin k => e (v t.castSucc) * f t * e (v t.succ)).prod
+        else 0) * e u' := by
+        rw [Finset.mul_sum]
+        congr 1
+        refine Finset.sum_congr rfl fun v _ => ?_
+        -- `e u * e v₀` is `e u` when `v₀ = u` and `0` otherwise.
+        by_cases hv : v 0 = u
+        · simp only [hv, true_and, ← mul_assoc, (he.idem u).eq, mul_ite, mul_zero]
+        · simp only [hv, false_and, ite_false, ← mul_assoc, he.ortho (Ne.symm hv), zero_mul,
+            mul_ite, mul_zero, ite_self]
+    _ = _ := by
+        rw [TauCeti.sum_ite_idem_mul_prod_ofFn (fun u => (he.idem u).eq) he.complete u' f,
+          mul_assoc, mul_assoc, (he.idem u').eq, mul_assoc]
+
+end CompleteOrthogonalIdempotents

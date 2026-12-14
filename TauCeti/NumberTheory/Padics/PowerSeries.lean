@@ -28,7 +28,6 @@ groups, and the specialisation to `ℤ_[p]` and its maximal ideal `(p)` of the r
 
 * `PadicInt.X_sub_C_mul_divXSubC_add_C_aeval`: for `p ∣ c`, `ψ = (X - C c) * q + C (ψ(c))` with
   the explicit quotient `q = PowerSeries.divXSubC _ ψ`.
-* `PadicInt.X_sub_C_mul_divXSubC`: for `p ∣ c` and `ψ(c) = 0`, `ψ = (X - C c) * q`.
 * `PadicInt.X_sub_C_dvd_iff_aeval_eq_zero`: for `p ∣ c`, `(X - C c) ∣ ψ ↔ ψ(c) = 0`.
 
 ## References
@@ -53,16 +52,6 @@ theorem X_sub_C_mul_divXSubC_add_C_aeval {c : ℤ_[p]} (hc : (p : ℤ_[p]) ∣ c
         (PowerSeries.aeval (TauCeti.Huber.PadicInt.isTopologicallyNilpotent_iff_dvd.mpr hc) f) =
       f :=
   PowerSeries.X_sub_C_mul_divXSubC_add_C_aeval _ f
-
-/-- For a `p`-adic integer `c` divisible by `p`, a power series over `ℤ_[p]` vanishing at `c`
-factors as `(X - C c) * q` with the explicit quotient `q = PowerSeries.divXSubC _ f`. -/
-theorem X_sub_C_mul_divXSubC {c : ℤ_[p]} (hc : (p : ℤ_[p]) ∣ c) {f : PowerSeries ℤ_[p]}
-    (hf : PowerSeries.aeval (TauCeti.Huber.PadicInt.isTopologicallyNilpotent_iff_dvd.mpr hc) f
-      = 0) :
-    (PowerSeries.X - PowerSeries.C c) *
-        PowerSeries.divXSubC (TauCeti.Huber.PadicInt.isTopologicallyNilpotent_iff_dvd.mpr hc) f =
-      f :=
-  PowerSeries.X_sub_C_mul_divXSubC _ hf
 
 /-- **Divisibility by `X - c` over `ℤ_[p]`.** For a `p`-adic integer `c` divisible by `p`, a power
 series over `ℤ_[p]` is divisible by `X - C c` exactly when its value at `c` is zero. -/

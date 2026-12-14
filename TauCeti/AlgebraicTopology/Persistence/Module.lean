@@ -6,11 +6,18 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Category.ModuleCat.Basic
+public import Mathlib.Algebra.Category.ModuleCat.Colimits
+public import Mathlib.Algebra.Category.ModuleCat.Products
+public import Mathlib.CategoryTheory.Limits.FunctorCategory.Shapes.Products
 public import Mathlib.CategoryTheory.Category.Preorder
 public import Mathlib.Basic.Real.Basic
 public import Mathlib.LinearAlgebra.Dimension.LinearMap
 public import Mathlib.SetTheory.Cardinal.ENat
 import Mathlib.LinearAlgebra.Dimension.StrongRankCondition
+import TauCeti.Algebra.Category.ModuleCat.Products
+import TauCeti.CategoryTheory.Limits.FunctorCategory.Shapes.Products
+import TauCeti.LinearAlgebra.Dimension.DirectSum
+import TauCeti.LinearAlgebra.Dimension.LinearMap
 
 /-!
 # Persistence modules, rank invariants and `q`-tameness
@@ -42,6 +49,9 @@ a positive gap has finite rank.
   persistence modules.
 * `TauCeti.IsPFD.isQTame`: over a ring with the strong rank condition (for instance a field),
   every pointwise finitely generated module is `q`-tame.
+* `TauCeti.rankInv_sigma`: ranks are additive over coproducts. The coproduct of persistence
+  modules is computed pointwise, its structure maps are the direct sums of the structure maps of
+  the summands, and the rank of a direct sum of maps with free ranges is the sum of the ranks.
 
 The definitions are stated over any ring; the usual setting is a field, which is a special case.
 Over a field `𝕜`, `IsPFD` says that every `V_t` is finite-dimensional, and `rankInv V s t` is the
@@ -55,7 +65,7 @@ public section
 
 noncomputable section
 
-open CategoryTheory
+open CategoryTheory Limits DirectSum
 
 namespace TauCeti
 
@@ -172,6 +182,40 @@ generated persistence module is `q`-tame. -/
 theorem IsPFD.isQTame [StrongRankCondition R] (hV : IsPFD V) : IsQTame V :=
   fun s t _ => hV.rankInv_lt_top s t
 
+section Coproduct
+
+variable {ι : Type}
+
+/-- The structure map `V_s → V_t` of a coproduct of persistence modules has the rank of the direct
+sum of the structure maps of the summands: evaluation identifies `(∐ F)_u` with `⨁ j, (F j)_u`
+for every `u`, and these identifications carry the one map to the other. -/
+private theorem rank_map_sigma (F : ι → PersistenceModule R) (h : s ≤ t) :
+    ((∐ F).map (homOfLE h)).hom.rank =
+      (lmap fun j ↦ ((F j).map (homOfLE h)).hom).rank := by
+  classical
+  let e : ∀ u : ℝ, (∐ F).obj u ≅ ModuleCat.of R (⨁ j, (F j).obj u) := fun u ↦
+    sigmaObjIso F u ≪≫ ModuleCat.coprodIsoDirectSum fun j ↦ (F j).obj u
+  -- the identifications `e u` are natural in `u`, so they conjugate one map to the other
+  have key : ModuleCat.ofHom (lmap fun j ↦ ((F j).map (homOfLE h)).hom) =
+      (e s).inv ≫ (∐ F).map (homOfLE h) ≫ (e t).hom := by
+    rw [Iso.eq_inv_comp]
+    simp only [e, Iso.trans_hom, Category.assoc, sigmaObjIso_hom_naturality_assoc,
+      ModuleCat.coprodIsoDirectSum_hom_naturality]
+  rw [← ModuleCat.hom_ofHom (lmap fun j ↦ ((F j).map (homOfLE h)).hom), key,
+    ModuleCat.hom_comp, ModuleCat.hom_comp]
+  exact (LinearMap.rank_equiv_comp_comp (e s).symm.toLinearEquiv (e t).toLinearEquiv _).symm
+
+/-- **Ranks are additive over coproducts.** The rank invariant of a coproduct of persistence
+modules is the sum of the ranks of the structure maps of the summands, when each of these maps has
+a free range (automatic over a field). -/
+theorem rankInv_sigma [StrongRankCondition R] (F : ι → PersistenceModule R) (h : s ≤ t)
+    [∀ j, Module.Free R (LinearMap.range ((F j).map (homOfLE h)).hom)] :
+    rankInv (∐ F) s t =
+      Cardinal.toENat (Cardinal.sum fun j ↦ ((F j).map (homOfLE h)).hom.rank) := by
+  rw [rankInv_of_le _ h, rank_map_sigma, rank_lmap]
+
+end Coproduct
+
 end TauCeti
 
 namespace CategoryTheory.Iso
@@ -182,19 +226,12 @@ variable {R : Type*} [Ring R] {V W : PersistenceModule R}
 
 /-- Isomorphic persistence modules have the same rank invariant. -/
 theorem rankInv_congr (e : V ≅ W) (s t : ℝ) : rankInv V s t = rankInv W s t := by
-  -- each structure map of `W` is a structure map of `V` composed with isomorphisms
-  suffices key : ∀ {V W : PersistenceModule R}, (V ≅ W) → rankInv W s t ≤ rankInv V s t from
-    le_antisymm (key e.symm) (key e)
-  intro V W e
   rw [rankInv_def, rankInv_def]
   split_ifs with h
-  · have hW : (W.map (homOfLE h)).hom =
-        ((e.hom.app t).hom ∘ₗ (V.map (homOfLE h)).hom) ∘ₗ (e.inv.app s).hom := by
-      simp [← ModuleCat.hom_comp]
-    rw [hW]
-    exact OrderHomClass.mono _ ((LinearMap.rank_comp_le_left _ _).trans
-      (LinearMap.rank_comp_le_right _ _))
-  · exact le_rfl
+  · -- each structure map of `W` is a structure map of `V` conjugated by isomorphisms
+    rw [← LinearMap.rank_equiv_comp_comp (e.app s).symm.toLinearEquiv (e.app t).toLinearEquiv]
+    simp [← ModuleCat.hom_comp]
+  · rfl
 
 /-- Pointwise finite generation (`IsPFD`) is invariant under isomorphism. -/
 theorem isPFD_congr (e : V ≅ W) : IsPFD V ↔ IsPFD W :=

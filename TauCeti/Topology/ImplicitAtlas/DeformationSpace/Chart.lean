@@ -12,7 +12,7 @@ import TauCeti.Topology.Constructions.Pi
 # Corner charts of deformation spaces
 
 Let `𝒜` be an implicit atlas of virtual dimension `d` on `X`, and let `I ⊆ J ⊆ B` be finite sets
-of indices. The deformation space `D_(I,J,B)` (`TauCeti.ImplicitAtlas.deformationSpace`) is
+of indices. The deformation space `D_(I,J,B)` (`TauCeti.ImplicitAtlas.Core.deformationSpace`) is
 locally a topological manifold with corners of dimension `d + m_B + |I|`, where
 `m_B = ∑_(α ∈ B) dim E_α` (Pardon, Section 4.2): near each of its points it is homeomorphic to an
 open subset of the quadrant `ℝ^N × [0, ∞)^I`, and the corner coordinates are the parameters
@@ -38,8 +38,8 @@ of `t` is open near a point regular for `S ⊆ S'`
 Consequently `D_(I,J,B)` is locally compact
 (`TauCeti.ImplicitAtlas.locallyCompactSpace_deformationSpace`), for all `I`: parameters at indices
 of `I` outside `J` must vanish, so `D_(I,J,B) = D_(I ∩ J,J,B)`
-(`TauCeti.ImplicitAtlas.deformationSpace_inter_left`). With the Hausdorff property inherited from
-`E_B × ℝ^B × X_J`, this makes `D_(I,J,B)` a space on which K-presheaves, indexed by its compact
+(`TauCeti.ImplicitAtlas.Core.deformationSpace_inter_left`). With the Hausdorff property inherited
+from `E_B × ℝ^B × X_J`, this makes `D_(I,J,B)` a space on which K-presheaves, indexed by its compact
 subsets, such as the relative chains of the pairs `(D_(I,J,B), D_(I,J,B) \ Z_K)`, are considered.
 
 The hypothesis `I ⊆ J` of the chart cannot be dropped: for `J = B = ∅` and `I = {α}` the
@@ -48,7 +48,7 @@ deformation space is `D_(∅,∅,∅) = X_∅^reg`, of dimension `d` rather than
 ## Main results
 
 * `TauCeti.ImplicitAtlas.exists_homeomorph_deformationSpace`: the corner charts of `D_(I,J,B)`.
-* `TauCeti.ImplicitAtlas.deformationSpace_inter_left`: `D_(I ∩ J,J,B) = D_(I,J,B)`.
+* `TauCeti.ImplicitAtlas.Core.deformationSpace_inter_left`: `D_(I ∩ J,J,B) = D_(I,J,B)`.
 * `TauCeti.ImplicitAtlas.locallyCompactSpace_deformationSpace`: `D_(I,J,B)` is locally compact.
 
 ## References
@@ -178,7 +178,7 @@ private theorem chartInv_mem_deformationSpace
         exact h2.symm
       rw [h2]
       simp only [chartInv, dite_eq_right h, chartArg]
-  refine mem_deformationSpace_of_footprintMap_mem hIJ hJB ht htI hs ?_
+  refine Core.mem_deformationSpace_of_footprintMap_mem hIJ hJB ht htI hs ?_
   refine hW (fun α hα ↦ mem_positiveIndices.2 ⟨hJB (hSI.trans hIJ hα), ?_⟩) _ _ hm.2
   simp only [chartInv]
   rw [Finset.extendByZero₂_of_mem (t := B) _ _ (hSI hα)]
@@ -192,7 +192,7 @@ private theorem chartArg_chartFwd {p : ((α : B) → E α) × (B → ℝ) × T J
     chartArg hJB (chartFwd (hIJ.trans hJB) c p) = c p.2.2 := by
   refine Prod.ext rfl (funext fun α ↦ ?_)
   have hα := Finset.mem_sdiff.1 α.property
-  have hp' := mem_deformationSpace.1 hp
+  have hp' := Core.mem_deformationSpace.1 hp
   simp only [chartArg, chartFwd, Finset.restrict₂,
     Finset.extendByZero₂_restrict₂ (π := fun _ ↦ ℝ) (hIJ.trans hJB) hp'.2.1]
   rw [hc _ hpc, kuranishiSdiff_apply, hp'.2.2.1 ⟨α, hα.1⟩]
@@ -205,12 +205,12 @@ private theorem chartInv_chartFwd {p : ((α : B) → E α) × (B → ℝ) × T J
     chartInv 𝒜 (hSI.trans hIJ) hJB c (chartFwd (hIJ.trans hJB) c p) = p := by
   have harg := chartArg_chartFwd hIJ hJB hc hp hpc
   have ht := Finset.extendByZero₂_restrict₂ (π := fun _ ↦ ℝ) (hIJ.trans hJB)
-    (mem_deformationSpace.1 hp).2.1
+    (Core.mem_deformationSpace.1 hp).2.1
   refine Prod.ext (funext fun α ↦ ?_) (Prod.ext ?_ ?_)
   · by_cases h : α.val ∈ S
     · simp only [chartInv, dite_eq_left h, harg, c.left_inv hpc]
       rw [chartFwd_snd_snd, ht,
-        (mem_deformationSpace.1 hp).2.2.1 ⟨α, hSI.trans hIJ h⟩, smul_smul,
+        (Core.mem_deformationSpace.1 hp).2.2.1 ⟨α, hSI.trans hIJ h⟩, smul_smul,
         inv_mul_cancel₀ (hpos α h).ne', one_smul]
     · simp only [chartInv, dite_eq_right h, chartFwd, Finset.restrict₂]
   · exact ht
@@ -285,7 +285,7 @@ theorem exists_homeomorph_deformationSpace (hIJ : I ⊆ J) (hJB : J ⊆ B)
         IsOpen U ∧ p ∈ U ∧ IsOpen O ∧ ∃ φ : U ≃ₜ ↥(O ∩ {m | ∀ α, 0 ≤ m.2.2 α}),
           ∀ q, (φ q).val.2.2 =
             Finset.restrict₂ (π := fun _ ↦ ℝ) (hIJ.trans hJB) q.val.val.2.1 := by
-  obtain ⟨-, hptI, -, hSJ, hx, hreg⟩ := mem_deformationSpace.1 p.property
+  obtain ⟨-, hptI, -, hSJ, hx, hreg⟩ := Core.mem_deformationSpace.1 p.property
   set S := positiveIndices p.val.2.1
   have hSI : S ⊆ I := positiveIndices_subset hptI
   obtain ⟨n, hn, c, hxc, hc⟩ := 𝒜.exists_openPartialHomeomorph hSJ ⟨_, hx⟩ hreg
@@ -304,7 +304,7 @@ theorem exists_homeomorph_deformationSpace (hIJ : I ⊆ J) (hJB : J ⊆ B)
         ((continuous_apply α).comp continuous_snd.snd))
   refine ⟨
     { toFun q := ⟨chartFwd (hIJ.trans hJB) c q.val.val, ⟨?_, fun α hα ↦ q.property.2 _ hα⟩,
-        fun α ↦ (mem_deformationSpace.1 q.val.property).1 _⟩
+        fun α ↦ (Core.mem_deformationSpace.1 q.val.property).1 _⟩
       invFun m := ⟨⟨chartInv 𝒜 (hSI.trans hIJ) hJB c m.val,
           chartInv_mem_deformationSpace hSI hIJ hJB hc hW m.property.1.1 m.property.1.2
             m.property.2⟩,
@@ -326,24 +326,11 @@ theorem exists_homeomorph_deformationSpace (hIJ : I ⊆ J) (hJB : J ⊆ B)
       ((continuousOn_chartInv hSI hIJ hJB).comp_continuous continuous_subtypeVal fun m ↦
         ⟨m.property.1.1.1, m.property.1.2⟩) _) _
 
-/-- Parameters at indices of `I` outside `J` vanish on `D_(I,J,B)`, since the positive indices of
-its points lie in `J`: so `D_(I ∩ J,J,B) = D_(I,J,B)`. -/
-theorem deformationSpace_inter_left (I : Finset A) (hJB : J ⊆ B) :
-    𝒜.deformationSpace (I ∩ J) hJB = 𝒜.deformationSpace I hJB := by
-  ext p
-  simp only [mem_deformationSpace]
-  refine ⟨fun ⟨ht, htI, h⟩ ↦ ⟨ht, fun α hα ↦ htI α fun h ↦ hα (Finset.mem_inter.1 h).1, h⟩,
-    fun ⟨ht, htI, hs, hSJ, h⟩ ↦ ⟨ht, fun α hα ↦ ?_, hs, hSJ, h⟩⟩
-  by_cases hαI : α.val ∈ I
-  · exact le_antisymm (not_lt.1 fun hpos ↦ hα (Finset.mem_inter.2
-      ⟨hαI, hSJ (mem_positiveIndices.2 ⟨α.property, hpos⟩)⟩)) (ht α)
-  · exact htI α hαI
-
 /-- **Deformation spaces are locally compact**: each point of `D_(I,J,B)` has a neighbourhood
 homeomorphic to an open subset of a quadrant in a finite-dimensional space. -/
 instance locallyCompactSpace_deformationSpace {I : Finset A} {hJB : J ⊆ B} :
     LocallyCompactSpace (𝒜.deformationSpace I hJB) := by
-  rw [← deformationSpace_inter_left]
+  rw [← Core.deformationSpace_inter_left]
   suffices WeaklyLocallyCompactSpace (𝒜.deformationSpace (I ∩ J) hJB) from inferInstance
   refine ⟨fun p ↦ ?_⟩
   obtain ⟨n, -, U, O, hU, hpU, hO, φ, -⟩ :=

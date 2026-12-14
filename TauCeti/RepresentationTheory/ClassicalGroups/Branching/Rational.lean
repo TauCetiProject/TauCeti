@@ -75,7 +75,7 @@ private theorem shift_weightOfShape_mem_interlacingWeights (l : DominantWeight (
     {ν : YoungDiagram} (hν : ν ∈ YoungDiagram.interlacingShapes n l.detShiftShape) :
     (weightOfShape n ν).shift l.detShift ∈ interlacingWeights l := by
   obtain ⟨hint, -⟩ := YoungDiagram.mem_interlacingShapes.mp hν
-  refine mem_interlacingWeights.mpr (interlaces_iff.mpr fun i => ?_)
+  refine mem_interlacingWeights.mpr (interlaces_succ_iff.mpr fun i => ?_)
   have hcast := l.natCast_rowLen_detShiftShape_add_detShift i.castSucc
   have hsucc := l.natCast_rowLen_detShiftShape_add_detShift i.succ
   have h₁ := hint.rowLen_succ_le i
@@ -89,7 +89,7 @@ polynomial part of `l` and has at most `n` rows. -/
 private theorem shape_shift_mem_interlacingShapes (l : DominantWeight (n + 1))
     {m : DominantWeight n} (hm : m ∈ interlacingWeights l) :
     (m.shift (-l.detShift)).shape ∈ YoungDiagram.interlacingShapes n l.detShiftShape := by
-  have hint := interlaces_iff.mp (mem_interlacingWeights.mp hm)
+  have hint := interlaces_succ_iff.mp (mem_interlacingWeights.mp hm)
   refine YoungDiagram.mem_interlacingShapes.mpr
     ⟨YoungDiagram.interlacedBy_iff.mpr fun i => ?_, DominantWeight.colLen_zero_shape_le _⟩
   rcases lt_or_ge i n with hi | hi
@@ -114,7 +114,7 @@ private theorem weightOfShape_shape_shift_neg_detShift (l : DominantWeight (n + 
   cases n with
   | zero => exact le_rfl
   | succ n =>
-    have h := ((interlaces_iff.mp (mem_interlacingWeights.mp hm)) (Fin.last n)).2
+    have h := ((interlaces_succ_iff.mp (mem_interlacingWeights.mp hm)) (Fin.last n)).2
     have hle := l.detShift_le (Fin.last n).succ
     rw [DominantWeight.detShift_shift, DominantWeight.detShift_succ]
     omega
@@ -150,11 +150,11 @@ rational Weyl module of `m` at `diag t`.  Each interlacing weight occurs once, a
 theorem char_rationalWeylRep_diagonal_snoc (l : DominantWeight (n + 1)) (t : Fin n → kˣ)
     (z : kˣ) :
     Representation.character (V := ↥(weylModuleOfShape k (n + 1) l.detShiftShape).toSubmodule)
-        (rationalWeylRep k (n + 1) l) (diagGL (Fin.snoc t z)) =
+        (rationalWeylRep k (n + 1) l) (Matrix.GeneralLinearGroup.diagonal (Fin.snoc t z)) =
       ∑ m ∈ interlacingWeights l,
         (((z ^ (∑ i, l.val i - ∑ i, m.val i)) : kˣ) : k) *
           Representation.character (V := ↥(weylModuleOfShape k n m.detShiftShape).toSubmodule)
-            (rationalWeylRep k n m) (diagGL t) := by
+            (rationalWeylRep k n m) (Matrix.GeneralLinearGroup.diagonal t) := by
   rw [char_rationalWeylRep, det_diagGL, char_weylRepOfShape_diagonal_snoc, Finset.mul_sum]
   refine Finset.sum_nbij' (fun ν => (weightOfShape n ν).shift l.detShift)
     (fun m => (m.shift (-l.detShift)).shape)
@@ -175,10 +175,10 @@ theorem char_rationalWeylRep_diagonal_snoc (l : DominantWeight (n + 1)) (t : Fin
 /-- The branching rule for rational Weyl characters, for the bundled rational Weyl module. -/
 theorem char_rationalWeylFDRep_diagonal_snoc (l : DominantWeight (n + 1)) (t : Fin n → kˣ)
     (z : kˣ) :
-    (rationalWeylFDRep k (n + 1) l).character (diagGL (Fin.snoc t z)) =
+    (rationalWeylFDRep k (n + 1) l).character (Matrix.GeneralLinearGroup.diagonal (Fin.snoc t z)) =
       ∑ m ∈ interlacingWeights l,
         (((z ^ (∑ i, l.val i - ∑ i, m.val i)) : kˣ) : k) *
-          (rationalWeylFDRep k n m).character (diagGL t) :=
+          (rationalWeylFDRep k n m).character (Matrix.GeneralLinearGroup.diagonal t) :=
   char_rationalWeylRep_diagonal_snoc k n l t z
 
 /-- **Restriction of a rational Weyl character along the block inclusion.**  On the diagonal
@@ -187,10 +187,10 @@ torus of `GL n`, restricting the character of the rational Weyl module of `l` al
 weights interlacing `l`, each occurring once. -/
 theorem char_rationalWeylRep_glBlockSucc_diagGL (l : DominantWeight (n + 1)) (t : Fin n → kˣ) :
     Representation.character (V := ↥(weylModuleOfShape k (n + 1) l.detShiftShape).toSubmodule)
-        (rationalWeylRep k (n + 1) l) (glBlockSucc k n (diagGL t)) =
+        (rationalWeylRep k (n + 1) l) (glBlockSucc k n (Matrix.GeneralLinearGroup.diagonal t)) =
       ∑ m ∈ interlacingWeights l,
         Representation.character (V := ↥(weylModuleOfShape k n m.detShiftShape).toSubmodule)
-          (rationalWeylRep k n m) (diagGL t) := by
+          (rationalWeylRep k n m) (Matrix.GeneralLinearGroup.diagonal t) := by
   rw [glBlockSucc_diagGL, char_rationalWeylRep_diagonal_snoc]
   simp
 
@@ -198,8 +198,10 @@ theorem char_rationalWeylRep_glBlockSucc_diagGL (l : DominantWeight (n + 1)) (t 
 Weyl module. -/
 theorem char_rationalWeylFDRep_glBlockSucc_diagGL (l : DominantWeight (n + 1))
     (t : Fin n → kˣ) :
-    (rationalWeylFDRep k (n + 1) l).character (glBlockSucc k n (diagGL t)) =
-      ∑ m ∈ interlacingWeights l, (rationalWeylFDRep k n m).character (diagGL t) :=
+    (rationalWeylFDRep k (n + 1) l).character (glBlockSucc k n
+        (Matrix.GeneralLinearGroup.diagonal t)) =
+      ∑ m ∈ interlacingWeights l, (rationalWeylFDRep k n m).character
+          (Matrix.GeneralLinearGroup.diagonal t) :=
   char_rationalWeylRep_glBlockSucc_diagGL k n l t
 
 /-- **The dimension recursion of branching**: the rational Weyl module of a dominant weight `l` of

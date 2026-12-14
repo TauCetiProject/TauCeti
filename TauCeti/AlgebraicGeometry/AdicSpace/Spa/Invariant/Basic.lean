@@ -9,7 +9,7 @@ public import TauCeti.AlgebraicGeometry.AdicSpace.Spa.Generalizing
 public import TauCeti.AlgebraicGeometry.AdicSpace.ValuationSpectrum.Invariant
 import Mathlib.Algebra.Polynomial.Lifts
 import TauCeti.AlgebraicGeometry.AdicSpace.ValuationSpectrum.LyingOver
-import TauCeti.RingTheory.Valuation.RootMonic
+import TauCeti.RingTheory.Valuation.Root.Monic
 
 /-!
 # The adic spectrum over the invariants of a finite group

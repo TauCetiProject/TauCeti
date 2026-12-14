@@ -105,6 +105,7 @@ algebra keeps the invariant submodules too
 * `Representation.cyclicSubrepresentation_le_iff`
 * `Representation.toSubmodule_cyclicSubrepresentation`
 * `Representation.mem_cyclicSubrepresentation_iff`
+* `Representation.mem_of_mem_cyclicSubrepresentation`
 * `Subrepresentation.mem_toSubmodule`
 * `Subrepresentation.toSubmodule_bot`
 * `Subrepresentation.toSubmodule_top`
@@ -120,6 +121,7 @@ algebra keeps the invariant submodules too
 * `Subrepresentation.instIsModularLattice`
 * `Subrepresentation.toRepresentation_apply`
 * `Subrepresentation.coe_toRepresentation_apply`
+* `Subrepresentation.toRepresentation_eq_subrepresentation`
 * `Subrepresentation.toRepresentation_pow_eq_one`
 * `Subrepresentation.instIsTrivialToRepresentation`
 * `Representation.IntertwiningMap.eq_zero_iff_range_eq_bot`
@@ -269,6 +271,14 @@ theorem toRepresentation_apply (S : Subrepresentation ρ) (g : G) :
 theorem coe_toRepresentation_apply (S : Subrepresentation ρ) (g : G) (v : S.toSubmodule) :
     (S.toRepresentation g v : W) = ρ g v :=
   rfl
+
+/-- The representation carried by a subrepresentation `S` of `ρ` is the subrepresentation
+of `ρ` on the underlying submodule of `S`: the two constructions are separately defined
+(Mathlib's `Subrepresentation.toRepresentation` and `Representation.subrepresentation`),
+and they agree definitionally, which is what this identification records. -/
+theorem toRepresentation_eq_subrepresentation (S : Subrepresentation ρ) :
+    S.toRepresentation = ρ.subrepresentation S.toSubmodule
+      (fun x _ hv ↦ S.apply_mem_toSubmodule x hv) := rfl
 
 /-- A power relation of an operator of `ρ` restricts to the action on a subrepresentation. -/
 theorem toRepresentation_pow_eq_one (S : Subrepresentation ρ) {g : G} {n : ℕ}
@@ -692,6 +702,12 @@ theorem mem_cyclicSubrepresentation_iff {v w : W} :
     w ∈ cyclicSubrepresentation ρ v ↔ w ∈ Submodule.span A (Set.range fun g ↦ ρ g v) := by
   rw [← Subrepresentation.mem_toSubmodule, toSubmodule_cyclicSubrepresentation]
 
+/-- Any submodule containing every translate `ρ g v` contains every vector of
+`cyclicSubrepresentation ρ v`. -/
+theorem mem_of_mem_cyclicSubrepresentation {p : Submodule A W} {v w : W}
+    (h : ∀ g, ρ g v ∈ p) (hw : w ∈ cyclicSubrepresentation ρ v) : w ∈ p :=
+  Submodule.span_le.mpr (Set.range_subset_iff.mpr h) (mem_cyclicSubrepresentation_iff.mp hw)
+
 end Cyclic
 
 end Representation
@@ -701,17 +717,18 @@ namespace MonoidHom
 variable {k : Type*} [Semiring k] {H K : Type*} [Monoid H] [Monoid K]
   {V : Type*} [AddCommMonoid V] [Module k V]
 
-/-- Restriction along a surjective monoid homomorphism identifies invariant subspaces: a subspace
-invariant under `ρ ∘ f` is invariant under `ρ`, because `f` is onto.  Both directions keep the
-underlying submodule. -/
-def resSubrepresentationOrderIso (f : H →* K) (hf : Function.Surjective f)
-    (ρ : Representation k K V) :
+/-- Restriction along a monoid homomorphism `f` identifies invariant subspaces as soon as every
+operator `ρ y` is some `ρ (f x)`, for instance when `f` is surjective: a subspace invariant under
+`ρ ∘ f` is then invariant under `ρ`.  Both directions keep the underlying submodule. -/
+def resSubrepresentationOrderIso (f : H →* K) (ρ : Representation k K V)
+    (hf : Set.range ρ ⊆ Set.range (ρ.comp f)) :
     Subrepresentation (ρ.comp f) ≃o Subrepresentation ρ where
   toFun S :=
     { toSubmodule := S.toSubmodule
-      apply_mem_toSubmodule := fun h v hv ↦ by
-        obtain ⟨g, rfl⟩ := hf h
-        exact S.apply_mem_toSubmodule g hv }
+      apply_mem_toSubmodule := fun y v hv ↦ by
+        obtain ⟨x, hx⟩ := hf ⟨y, rfl⟩
+        rw [← hx]
+        exact S.apply_mem_toSubmodule x hv }
   invFun S := S.res f
   left_inv S := by ext; rfl
   right_inv S := by ext; rfl
@@ -719,16 +736,17 @@ def resSubrepresentationOrderIso (f : H →* K) (hf : Function.Surjective f)
 
 /-- The forward invariant-subspace correspondence preserves the underlying submodule. -/
 @[simp]
-theorem resSubrepresentationOrderIso_apply_toSubmodule (f : H →* K) (hf : Function.Surjective f)
-    (ρ : Representation k K V) (S : Subrepresentation (ρ.comp f)) :
-    (MonoidHom.resSubrepresentationOrderIso f hf ρ S).toSubmodule = S.toSubmodule :=
+theorem resSubrepresentationOrderIso_apply_toSubmodule (f : H →* K) (ρ : Representation k K V)
+    (hf : Set.range ρ ⊆ Set.range (ρ.comp f)) (S : Subrepresentation (ρ.comp f)) :
+    (MonoidHom.resSubrepresentationOrderIso f ρ hf S).toSubmodule = S.toSubmodule :=
   (rfl)
 
 /-- The inverse invariant-subspace correspondence preserves the underlying submodule. -/
 @[simp]
 theorem resSubrepresentationOrderIso_symm_apply_toSubmodule (f : H →* K)
-    (hf : Function.Surjective f) (ρ : Representation k K V) (S : Subrepresentation ρ) :
-    ((MonoidHom.resSubrepresentationOrderIso f hf ρ).symm S).toSubmodule = S.toSubmodule :=
+    (ρ : Representation k K V) (hf : Set.range ρ ⊆ Set.range (ρ.comp f))
+    (S : Subrepresentation ρ) :
+    ((MonoidHom.resSubrepresentationOrderIso f ρ hf).symm S).toSubmodule = S.toSubmodule :=
   (rfl)
 
 end MonoidHom
@@ -766,7 +784,7 @@ identifies the two lattices. -/
 theorem MonoidHom.isIrreducible_comp_surjective_iff (f : H →* K) (hf : Function.Surjective f)
     (ρ : Representation k K V) :
     Representation.IsIrreducible (ρ.comp f) ↔ Representation.IsIrreducible ρ :=
-  (f.resSubrepresentationOrderIso hf ρ).isSimpleOrder_iff
+  (f.resSubrepresentationOrderIso ρ (hf.range_comp ρ).ge).isSimpleOrder_iff
 
 /-- Restriction along a monoid isomorphism preserves irreducibility. -/
 @[simp]
@@ -775,3 +793,60 @@ theorem MulEquiv.isIrreducible_comp_equiv_iff (e : H ≃* K) (ρ : Representatio
   e.toMonoidHom.isIrreducible_comp_surjective_iff e.surjective ρ
 
 end Irreducible
+
+/-! ### Products of subrepresentations -/
+
+section Prod
+
+variable {A G : Type*} [Semiring A] [Monoid G] {V W : Type*} [AddCommMonoid V] [Module A V]
+  [AddCommMonoid W] [Module A W] {ρ : Representation A G V} {σ : Representation A G W}
+
+/-- The product of two subrepresentations is a subrepresentation of the product
+representation: its carrier is the product of the carriers, and the product action preserves
+it factor by factor. -/
+def Subrepresentation.prod (Lρ : Subrepresentation ρ) (Lσ : Subrepresentation σ) :
+    Subrepresentation (ρ.prod σ) where
+  toSubmodule := Lρ.toSubmodule.prod Lσ.toSubmodule
+  apply_mem_toSubmodule g _ hv :=
+    ⟨Lρ.apply_mem_toSubmodule g hv.1, Lσ.apply_mem_toSubmodule g hv.2⟩
+
+/-- A pair lies in the product of two subrepresentations exactly when its components lie in
+the factors. -/
+theorem Subrepresentation.mem_prod (Lρ : Subrepresentation ρ) (Lσ : Subrepresentation σ)
+    {v : V × W} :
+    v ∈ (Lρ.prod Lσ).toSubmodule ↔ v.1 ∈ Lρ.toSubmodule ∧ v.2 ∈ Lσ.toSubmodule :=
+  Submodule.mem_prod
+
+/-- The submodule underlying a product of subrepresentations is the product of the
+submodules. -/
+@[simp]
+theorem Subrepresentation.toSubmodule_prod (Lρ : Subrepresentation ρ)
+    (Lσ : Subrepresentation σ) :
+    (Lρ.prod Lσ).toSubmodule = Submodule.prod Lρ.toSubmodule Lσ.toSubmodule := by
+  ext v
+  exact Subrepresentation.mem_prod _ _
+
+/-- The representation on a product of subrepresentations is the product of the
+representations on the factors, under the canonical identification of the carriers. -/
+noncomputable def Subrepresentation.prodEquivProd (Lρ : Subrepresentation ρ)
+    (Lσ : Subrepresentation σ) :
+    Representation.Equiv (Lρ.prod Lσ).toRepresentation
+      (Representation.prod Lρ.toRepresentation Lσ.toRepresentation) where
+  toLinearEquiv := LinearEquiv.ofEq _ _ (Subrepresentation.toSubmodule_prod _ _) ≪≫ₗ
+    Submodule.prodEquiv _ _
+  -- The intertwining identity holds definitionally: both sides send `v` to
+  -- `(ρ g v.1, σ g v.2)` componentwise.
+  isIntertwining' g := by
+    ext v <;> rfl
+
+/-- The canonical identification of a product of subrepresentations with the product of the
+factors sends `v` to the pair of its components. -/
+@[simp]
+theorem Subrepresentation.prodEquivProd_apply (Lρ : Subrepresentation ρ)
+    (Lσ : Subrepresentation σ) (v : (Lρ.prod Lσ).toSubmodule) :
+    Lρ.prodEquivProd Lσ v =
+      (⟨v.val.1, ((Subrepresentation.mem_prod _ _).1 v.property).1⟩,
+        ⟨v.val.2, ((Subrepresentation.mem_prod _ _).1 v.property).2⟩) :=
+  Submodule.prodEquiv_apply _ _ _
+
+end Prod

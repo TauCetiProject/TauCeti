@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Polynomial.Eval.Defs
 public import Mathlib.Analysis.Complex.Hadamard
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import Mathlib.Order.Filter.Defs
@@ -24,7 +25,10 @@ need not obstruct this property. No regularity of `f` is required.
 The property is stable under addition, finite sums, multiplication and affine pullbacks
 `s ↦ a * s + b` with a real dilation `a : ℝ` (whereas a non-real dilation rotates vertical strips
 into horizontal ones, so `exp (-I * s)` fails to have vertical-strip growth). Every function
-bounded on each closed vertical strip has it, as does the identity function. Bounds extend to
+bounded on each closed vertical strip has it, as do the identity function and every complex
+polynomial (`Polynomial.hasVerticalStripGrowth_eval`). Since only large heights matter, the
+property passes between functions that agree above some height on each closed strip
+(`TauCeti.HasVerticalStripGrowth.congr_of_le_abs_im`). Bounds extend to
 degenerate strips, and real exponential functions provide nonconstant examples. Any function with
 vertical-strip growth decays faster than `exp (r * |Im s|)` for every `r > 0` uniformly on closed
 strips (`TauCeti.HasVerticalStripGrowth.tendsto_mul_exp_neg_mul_abs_im`), and this uniform
@@ -206,6 +210,17 @@ theorem hasVerticalStripGrowth_of_forall_bound {f : ℂ → ℂ}
 theorem hasVerticalStripGrowth_congr {f g : ℂ → ℂ} (h : ∀ s, f s = g s) :
     HasVerticalStripGrowth f ↔ HasVerticalStripGrowth g := by
   rw [funext h]
+
+/-- Vertical-strip growth depends only on values at large height: if `g` agrees with `f` on each
+closed strip above some height, then `g` has vertical-strip growth whenever `f` has. -/
+theorem HasVerticalStripGrowth.congr_of_le_abs_im {f g : ℂ → ℂ} (hf : HasVerticalStripGrowth f)
+    (h : ∀ a b : ℝ, a < b → ∃ T : ℝ, ∀ s : ℂ, s.re ∈ Set.Icc a b → T ≤ |s.im| → f s = g s) :
+    HasVerticalStripGrowth g := by
+  intro a b hab
+  obtain ⟨C, hC, A, hA, T₀, hT₀, hbound⟩ := hf a b hab
+  obtain ⟨T, hT⟩ := h a b hab
+  exact ⟨C, hC, A, hA, max T₀ T, le_max_of_le_left hT₀, fun s hs ht ↦
+    hT s hs ((le_max_right _ _).trans ht) ▸ hbound s hs ((le_max_left _ _).trans ht)⟩
 
 /-- Real exponentials `exp (r * s)` have vertical-strip growth. -/
 theorem hasVerticalStripGrowth_cexp_ofReal_mul {r : ℝ} :
@@ -438,3 +453,14 @@ theorem le_mul_rpow_mul_rpow_of_norm_sub_le {g : ℂ → ℝ} {σ₀ R C a B : �
     _ = _ := by rw [Real.mul_rpow (by positivity) (by positivity), mul_assoc]
 
 end TauCeti
+
+namespace Polynomial
+
+/-- Complex polynomial functions have vertical-strip growth. -/
+theorem hasVerticalStripGrowth_eval (P : ℂ[X]) :
+    TauCeti.HasVerticalStripGrowth fun s ↦ P.eval s := by
+  simp_rw [eval_eq_sum_range]
+  exact TauCeti.HasVerticalStripGrowth.sum fun i _ ↦
+    (TauCeti.hasVerticalStripGrowth_id.pow i).const_mul _
+
+end Polynomial

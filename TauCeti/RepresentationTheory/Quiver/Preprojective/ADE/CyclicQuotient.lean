@@ -413,7 +413,7 @@ theorem exists_mem_preprojectiveGrade_notMem_commutatorSubmodule_of_isBadPrime_o
     exact Ideal.subset_span rfl
   obtain ⟨d, hd, z, hz, hz0⟩ :=
     exists_mem_preprojectiveGrade_notMem_commutatorSubmodule_of_isBadPrime (k ⧸ I) ht e o hp hp0
-  refine ⟨d, hd, IsConcreteLE.not_le_iff_exists.mp fun hk => hz0 ?_⟩
+  refine ⟨d, hd, not_le_iff_exists_mem_notMem.mp fun hk => hz0 ?_⟩
   let _ : Fintype (OrientedQuiver G o) := OrientedQuiver.instFintypeOfFinite G o
   exact preprojectiveGrade_le_commutatorSubmodule_of_ringHom k (Ideal.Quotient.mk I) d hk hz
 
@@ -431,9 +431,9 @@ theorem exists_mem_signlessPreprojectiveGrade_notMem_commutatorSubmodule_of_isBa
   obtain ⟨d, hd, hx⟩ :=
     exists_mem_preprojectiveGrade_notMem_commutatorSubmodule_of_isBadPrime_of_not_isUnit
       k ht e o hp hpu
-  exact ⟨d, hd, IsConcreteLE.not_le_iff_exists.mp
+  exact ⟨d, hd, not_le_iff_exists_mem_notMem.mp
     ((hb.preprojectiveGrade_le_commutatorSubmodule_iff k o d).not.mp
-      (IsConcreteLE.not_le_iff_exists.mpr hx))⟩
+      (not_le_iff_exists_mem_notMem.mpr hx))⟩
 
 end BadCharacteristic
 

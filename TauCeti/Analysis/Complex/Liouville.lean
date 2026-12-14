@@ -8,6 +8,12 @@ module
 public import Mathlib.Analysis.Complex.Liouville
 public import Mathlib.Analysis.Complex.TaylorSeries
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
+public import Mathlib.Analysis.Polynomial.Basic
+public import Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar
+import Mathlib.LinearAlgebra.Complex.FiniteDimensional
+import TauCeti.Analysis.Complex.LeviForm.MeanValue
+import TauCeti.MeasureTheory.Measure.Haar.NormedSpace
+import TauCeti.MeasureTheory.Measure.OpenPos
 
 /-!
 # Liouville's theorem and affine rigidity
@@ -31,6 +37,12 @@ show that an entire function bounded by `C R ^ s` on the circles `‖z‖ = R` f
 `R` is a polynomial of degree at most `⌊s⌋₊`
 (`Differentiable.exists_eq_polynomial_eval_of_frequently_norm_le_rpow`); no bound between those
 circles is needed.
+
+An entire map `f : E → V` between complex inner product spaces, with `E` finite-dimensional and
+nonzero, vanishes when `‖f w‖² (1 + ‖w‖)^(-a)` is integrable for some `a < dim_ℝ E`
+(`Differentiable.eq_zero_of_integrable_norm_sq_mul_rpow`). This is Liouville's theorem in weighted
+`L²`: by the sub-mean inequality on balls, `‖f x‖²` is bounded by a multiple of `R^(a - dim_ℝ E)`
+for every large radius `R`.
 
 ## References
 
@@ -137,3 +149,89 @@ theorem Differentiable.eq_affine_of_isLittleO_sq {f : ℂ → ℂ} (hf : Differe
   rw [hlin]
   intro z
   simp
+
+open MeasureTheory Metric Module
+
+/-- The sub-mean inequality on the ball `B(x, R)`, where the weight `(1 + ‖w‖)^(-b)` is at least
+`(1 + ‖x‖ + R)^(-b)`: `R^d μ(B(0, 1)) ‖f x‖² ≤ (1 + ‖x‖ + R)^b ∫ ‖f‖² (1 + ‖w‖)^(-b)`. -/
+private theorem pow_mul_measureReal_ball_mul_norm_sq_le {E V : Type*}
+    [NormedAddCommGroup E] [InnerProductSpace ℂ E] [FiniteDimensional ℂ E]
+    [MeasurableSpace E] [BorelSpace E] {μ : Measure E} [μ.IsAddHaarMeasure]
+    [NormedAddCommGroup V] [InnerProductSpace ℂ V] {f : E → V} (hf : Differentiable ℂ f) {b : ℝ}
+    (hb0 : 0 ≤ b) (hbi : Integrable (fun w ↦ ‖f w‖ ^ 2 * (1 + ‖w‖) ^ (-b)) μ) (x : E) {R : ℝ}
+    (hR : 0 < R) :
+    R ^ (finrank ℝ E : ℝ) * μ.real (ball (0 : E) 1) * ‖f x‖ ^ 2 ≤
+      (1 + ‖x‖ + R) ^ b * ∫ w, ‖f w‖ ^ 2 * (1 + ‖w‖) ^ (-b) ∂μ := by
+  have : ProperSpace E := FiniteDimensional.proper ℂ E
+  have hpt (w : E) (hw : w ∈ ball x R) :
+      ‖f w‖ ^ 2 ≤ (1 + ‖x‖ + R) ^ b * (‖f w‖ ^ 2 * (1 + ‖w‖) ^ (-b)) := by
+    have hw' : ‖w‖ ≤ ‖x‖ + R := (norm_lt_of_mem_ball hw).le
+    have h1 : 0 < 1 + ‖w‖ := by positivity
+    calc ‖f w‖ ^ 2 = (1 + ‖w‖) ^ b * (‖f w‖ ^ 2 * (1 + ‖w‖) ^ (-b)) := by
+          rw [mul_left_comm, ← Real.rpow_add h1, add_neg_cancel, Real.rpow_zero, mul_one]
+      _ ≤ (1 + ‖x‖ + R) ^ b * (‖f w‖ ^ 2 * (1 + ‖w‖) ^ (-b)) :=
+          mul_le_mul_of_nonneg_right (Real.rpow_le_rpow h1.le (by linarith) hb0)
+            (by positivity)
+  calc R ^ (finrank ℝ E : ℝ) * μ.real (ball (0 : E) 1) * ‖f x‖ ^ 2
+      = μ.real (ball x R) * ‖f x‖ ^ 2 := by
+        rw [μ.addHaar_real_ball_of_pos x hR, Real.rpow_natCast]
+    _ ≤ ∫ w in ball x R, ‖f w‖ ^ 2 ∂μ :=
+      TauCeti.mul_norm_sq_le_setIntegral_ball hf.differentiableOn hf.continuous.continuousOn
+    _ ≤ ∫ w in ball x R, (1 + ‖x‖ + R) ^ b * (‖f w‖ ^ 2 * (1 + ‖w‖) ^ (-b)) ∂μ :=
+      setIntegral_mono_on (((hf.continuous.norm.pow 2).continuousOn.integrableOn_compact
+        (isCompact_closedBall x R)).mono_set ball_subset_closedBall)
+        ((hbi.const_mul _).integrableOn) measurableSet_ball hpt
+    _ = (1 + ‖x‖ + R) ^ b * ∫ w in ball x R, ‖f w‖ ^ 2 * (1 + ‖w‖) ^ (-b) ∂μ :=
+      integral_const_mul _ _
+    _ ≤ (1 + ‖x‖ + R) ^ b * ∫ w, ‖f w‖ ^ 2 * (1 + ‖w‖) ^ (-b) ∂μ :=
+      mul_le_mul_of_nonneg_left (setIntegral_le_integral hbi (ae_of_all _ fun w ↦ by positivity))
+        (by positivity)
+
+/-- **Liouville's theorem in weighted `L²`.** Let `E` be a nonzero finite-dimensional complex
+inner product space with an additive Haar measure `μ`, and `f : E → V` an entire map to a complex
+inner product space. If `‖f w‖² (1 + ‖w‖)^(-a)` is integrable for some `a < dim_ℝ E`, then `f`
+vanishes. For `a > dim_ℝ E` the statement fails: on `ℂ` the constant `1` is square integrable for
+the weight `(1 + ‖w‖)^(-3)`. -/
+theorem Differentiable.eq_zero_of_integrable_norm_sq_mul_rpow {E V : Type*}
+    [NormedAddCommGroup E] [InnerProductSpace ℂ E] [FiniteDimensional ℂ E] [Nontrivial E]
+    [MeasurableSpace E] [BorelSpace E] {μ : Measure E} [μ.IsAddHaarMeasure]
+    [NormedAddCommGroup V] [InnerProductSpace ℂ V] {f : E → V} (hf : Differentiable ℂ f) {a : ℝ}
+    (ha : a < finrank ℝ E) (hi : Integrable (fun w ↦ ‖f w‖ ^ 2 * (1 + ‖w‖) ^ (-a)) μ) :
+    f = 0 := by
+  funext x
+  set d : ℝ := (finrank ℝ E : ℝ)
+  have : ProperSpace E := FiniteDimensional.proper ℂ E
+  have hd : 0 < d := Nat.cast_pos.2 (finrank_pos (R := ℝ) (M := E))
+  have hwc : Continuous fun w : E ↦ (1 + ‖w‖) ^ (-max a 0) :=
+    (continuous_const.add continuous_norm).rpow_const fun w ↦
+      Or.inl (add_pos_of_pos_of_nonneg one_pos (norm_nonneg w)).ne'
+  -- Raising the exponent to `b = max a 0 ≥ 0` keeps the integrability and the bound `b < d`.
+  set b := max a 0
+  have hb : b < d := max_lt ha hd
+  have hb0 : 0 ≤ b := le_max_right a 0
+  have hbi : Integrable (fun w ↦ ‖f w‖ ^ 2 * (1 + ‖w‖) ^ (-b)) μ := by
+    refine hi.mono' ((hf.continuous.norm.pow 2).mul hwc).aestronglyMeasurable
+      (ae_of_all _ fun w ↦ ?_)
+    rw [Real.norm_of_nonneg (by positivity)]
+    exact mul_le_mul_of_nonneg_left (Real.rpow_le_rpow_of_exponent_le
+      (le_add_of_nonneg_right (norm_nonneg w)) (neg_le_neg (le_max_left a 0))) (by positivity)
+  set I := ∫ w, ‖f w‖ ^ 2 * (1 + ‖w‖) ^ (-b) ∂μ
+  have hI : 0 ≤ I := integral_nonneg fun w ↦ by positivity
+  set c₀ := μ.real (ball (0 : E) 1)
+  have hc₀ : 0 < c₀ := Metric.measureReal_ball_pos μ 0 one_pos
+  have key (R : ℝ) (hR : 0 < R) : R ^ d * c₀ * ‖f x‖ ^ 2 ≤ (1 + ‖x‖ + R) ^ b * I :=
+    pow_mul_measureReal_ball_mul_norm_sq_le hf hb0 hbi x hR
+  -- For `R ≥ 1 + ‖x‖` this gives `‖f x‖² ≤ 2^b I / c₀ · R^(b - d)`, which tends to `0`.
+  have hbound : ∀ᶠ R in atTop, ‖f x‖ ^ 2 ≤ 2 ^ b * I / c₀ * R ^ (b - d) := by
+    filter_upwards [eventually_ge_atTop (1 + ‖x‖), eventually_gt_atTop 0] with R hRx hR
+    have h2 : (1 + ‖x‖ + R) ^ b ≤ 2 ^ b * R ^ b := by
+      rw [← Real.mul_rpow zero_le_two hR.le]
+      gcongr
+      linarith
+    rw [Real.rpow_sub hR, div_mul_div_comm, le_div_iff₀ (by positivity)]
+    nlinarith [key R hR, mul_le_mul_of_nonneg_right h2 hI]
+  have htend : Tendsto (fun R : ℝ ↦ 2 ^ b * I / c₀ * R ^ (b - d)) atTop (𝓝 0) := by
+    simpa [neg_sub] using (tendsto_rpow_neg_atTop (y := d - b) (by linarith)).const_mul
+      (2 ^ b * I / c₀)
+  have h0 : ‖f x‖ ^ 2 ≤ 0 := ge_of_tendsto htend hbound
+  simpa using h0

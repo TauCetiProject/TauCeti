@@ -176,7 +176,7 @@ noncomputable def twistedCochainComplexShiftIso :
         (i + 1 + n)).injective
       apply Subtype.ext
       simp only [ModuleCat.hom_comp, LinearMap.comp_apply, LinearEquiv.toModuleIso_hom,
-        ModuleCat.hom_ofHom, LinearEquiv.coe_coe, CochainComplex.shiftFunctor_obj_d',
+        ModuleCat.hom_ofHom, LinearEquiv.coe_toLinearMap, CochainComplex.shiftFunctor_obj_d',
         Units.smul_def, ModuleCat.hom_zsmul, LinearMap.smul_apply]
       rw [map_zsmul, Submodule.coe_smul_of_tower,
         twistedCochainComplexXEquiv_d_of_add_one_eq m.mem_graded m.twisting M.isDGRightModule

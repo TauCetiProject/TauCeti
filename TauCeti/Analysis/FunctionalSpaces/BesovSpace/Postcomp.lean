@@ -90,7 +90,7 @@ variable [CompleteSpace F] [CompleteSpace G] [CompleteSpace H]
 private theorem norm_postcomp_le_aux (L : F →L[ℂ] G) (u : BesovSpace F φ s p q) :
     ‖(u.memBesov_toDistr.postcomp L).toBesovSpace‖ ≤ ‖L‖ * ‖u‖ := by
   obtain ⟨v, hv, hvn⟩ := exists_toDistr_eq_and_norm_le_of_block
-    (F' := G) (φ' := φ) (p' := p) (s' := s) (norm_nonneg L) u
+    (F' := G) (φ' := φ) (p' := p) (s' := s) u
     (w := (PointwiseConvergenceCLM.postcomp 𝓢(E, ℂ) L u.toDistr : 𝓢'(E, G)))
     (fun j ↦ L.compLp (u.block j))
     (fun j ↦ littlewoodPaleyBlock_postcomp_eq_compLp L (coe_block u j).symm)

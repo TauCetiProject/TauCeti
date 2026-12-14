@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Manifold.VectorBundle.Tangent.Basic
 public import Mathlib.Geometry.Manifold.VectorBundle.Pullback
 public import TauCeti.Topology.VectorBundle.Pullback
 import TauCeti.Geometry.Manifold.ContMDiff.Subtype
+import TauCeti.Geometry.Manifold.VectorBundle.Pullback
 import Mathlib.Geometry.Manifold.VectorBundle.Hom
 
 /-!
@@ -21,9 +22,19 @@ vectors as the ambient one does
 bundle of an open submanifold is `C^n` exactly when it is as a map into the ambient tangent
 bundle (`TauCeti.Manifold.contMDiffAt_tangentBundle_opens_iff`), and the same holds for native Hom
 sections restricted to open products and for restricted vector fields
-(`TauCeti.Manifold.contMDiffAt_restrictOpen_vectorField`). The coordinate comparison uses the
-inherited tangent charts and applies to arbitrary normed models, without completeness or
-finite-dimensionality assumptions.
+(`TauCeti.Manifold.contMDiffAt_restrictOpen_vectorField`). Likewise a field of linear maps between
+tangent spaces along two maps, regular on the tangent bundle pulled back along the first, stays
+regular when both maps are read as maps into open submanifolds
+(`TauCeti.Manifold.contMDiff_pullback_codRestrict`) or restricted to an open subset of their source
+(`TauCeti.Manifold.contMDiff_pullback_comp_subtypeVal`), and its tangent coordinates along the
+restricted maps are those along the original maps
+(`TauCeti.Manifold.inTangentCoordinates_eq_inCoordinates_of_comp_subtypeVal`). The coordinate
+comparison uses the inherited tangent charts and applies to arbitrary normed models, without
+completeness or finite-dimensionality assumptions.
+
+The differential of the restriction of a map to open subsets, as a point of the ambient tangent
+bundle, is the differential of the map
+(`TauCeti.Manifold.totalSpaceMk_mfderiv_of_subtype_val_comp_eq`).
 -/
 
 public noncomputable section
@@ -93,7 +104,109 @@ theorem contMDiffAt_tangentBundle_opens_iff {G N' : Type*} [TopologicalSpace G]
     (eventually_trivializationAt_tangentSpace_opens_eq (I := I) (g q))] with y hy
   exact hy (V y)
 
+/-- A field of linear maps `C q : T_(i q) M → T_(j q) N`, `C^n` on the tangent bundle pulled back
+along `i`, stays `C^n` when `i` and `j` are read as maps `i'` and `j'` into open submanifolds `W`
+and `W'`. -/
+theorem contMDiff_pullback_codRestrict {EQ HQ Q K K' : Type*} [NormedAddCommGroup EQ]
+    [NormedSpace 𝕜 EQ] [TopologicalSpace HQ] {J : ModelWithCorners 𝕜 EQ HQ} [TopologicalSpace Q]
+    [ChartedSpace HQ Q] {n : ℕ∞ω} {W : Opens M} {W' : Opens N}
+    [FunLike K Q M] [ContinuousMapClass K Q M] [FunLike K' Q W] [ContinuousMapClass K' Q W]
+    {i : K} (hi : ContMDiff J I n i) {i' : K'} (hi' : ContMDiff J I n i')
+    (hii' : Subtype.val ∘ i' = i) {j : Q → N} {j' : Q → W'} (hjj' : Subtype.val ∘ j' = j)
+    {C : ∀ q, TangentSpace I (i q) →L[𝕜] TangentSpace I' (j q)}
+    (hC : ContMDiff (J.prod 𝓘(𝕜, E)) (I'.prod 𝓘(𝕜, F)) n
+      (fun p : TotalSpace E ((i : Q → M) *ᵖ (TangentSpace I)) ↦
+        (⟨j p.proj, C p.proj p.snd⟩ : TangentBundle I' N))) :
+    ContMDiff (J.prod 𝓘(𝕜, E)) (I'.prod 𝓘(𝕜, F)) n
+      (fun p : TotalSpace E ((i' : Q → W) *ᵖ (TangentSpace I)) ↦
+        (⟨j' p.proj, C p.proj p.snd⟩ : TangentBundle I' W')) := by
+  -- The identity of the common fibres, from the bundle pulled back along `i'` to that along `i`.
+  have hid : ContMDiff (J.prod 𝓘(𝕜, E)) (J.prod 𝓘(𝕜, E)) n
+      (fun p : TotalSpace E ((i' : Q → W) *ᵖ (TangentSpace I)) ↦
+        (⟨p.proj, p.snd⟩ : TotalSpace E ((i : Q → M) *ᵖ (TangentSpace I)))) := by
+    refine (Bundle.Pullback.contMDiff_iff i hi).2 ⟨contMDiff_proj _, fun p ↦ ?_⟩
+    have h := contMDiffAt_tangentBundle_opens_iff.1
+      (Bundle.Pullback.contMDiff_lift (F := E) (E := TangentSpace I) i' hi' p)
+    have he : (fun p : TotalSpace E ((i' : Q → W) *ᵖ (TangentSpace I)) ↦
+        (⟨(i' p.proj : M), p.snd⟩ : TangentBundle I M)) =
+        fun p ↦ (⟨i p.proj, p.snd⟩ : TangentBundle I M) := funext fun p ↦ by
+      rw [← congrFun hii' p.proj, Function.comp_apply]
+    rw [he] at h
+    exact h
+  have he : (fun p : TotalSpace E ((i' : Q → W) *ᵖ (TangentSpace I)) ↦
+      (⟨(j' p.proj : N), C p.proj p.snd⟩ : TangentBundle I' N)) =
+      (fun p : TotalSpace E ((i : Q → M) *ᵖ (TangentSpace I)) ↦
+        (⟨j p.proj, C p.proj p.snd⟩ : TangentBundle I' N)) ∘
+        fun p ↦ (⟨p.proj, p.snd⟩ : TotalSpace E ((i : Q → M) *ᵖ (TangentSpace I))) :=
+    funext fun p ↦ by rw [Function.comp_apply, ← congrFun hjj' p.proj, Function.comp_apply]
+  intro p
+  refine contMDiffAt_tangentBundle_opens_iff.2 ?_
+  rw [he]
+  exact (hC.comp hid) p
+
+/-- A field of linear maps `C q : T_(i q) M → T_(j q) N`, `C^n` on the tangent bundle pulled back
+along `i`, stays `C^n` when `i` and `j` are restricted to an open subset `U` of their source. -/
+theorem contMDiff_pullback_comp_subtypeVal {EQ HQ Q K K' : Type*} [NormedAddCommGroup EQ]
+    [NormedSpace 𝕜 EQ] [TopologicalSpace HQ] {J : ModelWithCorners 𝕜 EQ HQ} [TopologicalSpace Q]
+    [ChartedSpace HQ Q] {n : ℕ∞ω} {U : Opens Q}
+    [FunLike K Q M] [ContinuousMapClass K Q M] [FunLike K' U M] [ContinuousMapClass K' U M]
+    {i : K} (hi : ContMDiff J I n i) {i' : K'} (hi' : ContMDiff J I n i')
+    (hii' : ⇑i' = i ∘ Subtype.val) {j : Q → N} {j' : U → N} (hjj' : j' = j ∘ Subtype.val)
+    {C : ∀ q, TangentSpace I (i q) →L[𝕜] TangentSpace I' (j q)}
+    (hC : ContMDiff (J.prod 𝓘(𝕜, E)) (I'.prod 𝓘(𝕜, F)) n
+      (fun p : TotalSpace E ((i : Q → M) *ᵖ (TangentSpace I)) ↦
+        (⟨j p.proj, C p.proj p.snd⟩ : TangentBundle I' N))) :
+    ContMDiff (J.prod 𝓘(𝕜, E)) (I'.prod 𝓘(𝕜, F)) n
+      (fun p : TotalSpace E ((i' : U → M) *ᵖ (TangentSpace I)) ↦
+        (⟨j' p.proj, C p.proj p.snd⟩ : TangentBundle I' N)) := by
+  -- The identity of the common fibres, from the bundle pulled back along `i'` to that along `i`.
+  have hid : ContMDiff (J.prod 𝓘(𝕜, E)) (J.prod 𝓘(𝕜, E)) n
+      (fun p : TotalSpace E ((i' : U → M) *ᵖ (TangentSpace I)) ↦
+        (⟨p.proj, p.snd⟩ : TotalSpace E ((i : Q → M) *ᵖ (TangentSpace I)))) := by
+    refine (Bundle.Pullback.contMDiff_iff i hi).2
+      ⟨contMDiff_subtypeVal.comp (contMDiff_proj _), ?_⟩
+    have he : (fun p : TotalSpace E ((i' : U → M) *ᵖ (TangentSpace I)) ↦
+        (⟨i' p.proj, p.snd⟩ : TangentBundle I M)) =
+        fun p ↦ (⟨i p.proj, p.snd⟩ : TangentBundle I M) := funext fun p ↦ by
+      rw [hii', Function.comp_apply]
+    have h := Bundle.Pullback.contMDiff_lift (F := E) (E := TangentSpace I) i' hi'
+    exact he ▸ h
+  have he : (fun p : TotalSpace E ((i' : U → M) *ᵖ (TangentSpace I)) ↦
+      (⟨j' p.proj, C p.proj p.snd⟩ : TangentBundle I' N)) =
+      (fun p : TotalSpace E ((i : Q → M) *ᵖ (TangentSpace I)) ↦
+        (⟨j p.proj, C p.proj p.snd⟩ : TangentBundle I' N)) ∘
+        fun p ↦ (⟨p.proj, p.snd⟩ : TotalSpace E ((i : Q → M) *ᵖ (TangentSpace I))) :=
+    funext fun p ↦ by rw [Function.comp_apply, hjj', Function.comp_apply]
+  rw [he]
+  exact hC.comp hid
+
+/-- Tangent coordinates of a field of linear maps along the restrictions `f'` and `g'` of two maps
+`f` and `g` to an open subset `U` of their source are its coordinates along `f` and `g`. -/
+theorem inTangentCoordinates_eq_inCoordinates_of_comp_subtypeVal {Q : Type*}
+    [TopologicalSpace Q] {U : Opens Q} {f : Q → M} {g : Q → N} {f' : U → M} {g' : U → N}
+    (hf : f' = f ∘ Subtype.val) (hg : g' = g ∘ Subtype.val)
+    (A : ∀ q : U, TangentSpace I (f' q) →L[𝕜] TangentSpace I' (g' q)) (q x : U) :
+    inTangentCoordinates I I' f' g' A q x =
+      ContinuousLinearMap.inCoordinates E (TangentSpace I) F (TangentSpace I') (f q) (f x) (g q)
+        (g x) (A x) := by
+  subst hf hg
+  rfl
+
 end RestrictOpenSection
+
+omit [IsManifold I 1 M] [IsManifold I' 1 N] in
+/-- If a map `Ψ` between open subsets `U` and `U'` is the restriction of a map `Φ : M → N`,
+then its differential `dΨ_x v`, as a point of the tangent bundle of `N`, is `dΦ_x v`: the base
+points `Ψ x` and `Φ x` agree, and so do the differentials on the common model space. -/
+theorem totalSpaceMk_mfderiv_of_subtype_val_comp_eq {U : Opens M} {U' : Opens N} {Φ : M → N}
+    {Ψ : U → U'} (hΨ : Subtype.val ∘ Ψ = Φ ∘ Subtype.val) (x : U) (v : TangentSpace I x) :
+    (⟨(Ψ x : N), mfderiv I I' Ψ x v⟩ : TotalSpace F (TangentSpace I' : N → Type _)) =
+      ⟨Φ x, mfderiv I I' Φ x v⟩ := by
+  rw [mfderiv_apply_of_subtype_val_comp_eq hΨ v]
+  -- The base points `Ψ x` and `Φ x` agree by `hΨ`.
+  generalize hy : ((Ψ x : U') : N) = y
+  obtain rfl : y = Φ x := hy.symm.trans (congrFun hΨ x)
+  rfl
 
 /-- Read a tangent Hom field restricted to open submanifolds in the inherited coordinates. -/
 theorem inCoordinates_openTangentSpaceHom_eq {U : Opens M} {V : Opens N} {x y : U} {x' y' : V}

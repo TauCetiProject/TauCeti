@@ -40,9 +40,11 @@ sections are taken, so this isomorphism lets pseudodifferential operators betwee
 act on the spaces `H^s(M; E)` (`TauCeti.sectionChartSobolevExtension`), be read as operators in
 `L²(E, μ)`. For `s ≥ 0` the space `H^s(M; E)` is a subspace of `L²(E, μ)`
 (`TauCeti.sectionChartSobolevToLpSection`, injective by
-`TauCeti.sectionChartSobolevToLpSection_injective`), and if `Q` is a formal adjoint of `P` for `μ`
-and the fibre metrics, then any extensions of `P` and `Q` to the Sobolev scale are adjoint for
-the `L²` inner product
+`TauCeti.sectionChartSobolevToLpSection_injective`), and the smooth sections are exactly the
+elements of `L²(E, μ)` lying in all of them
+(`TauCeti.exists_toLp_eq_iff_forall_mem_range_sectionChartSobolevToLpSection`). If `Q` is a
+formal adjoint of `P` for `μ` and the fibre metrics, then any extensions of `P` and `Q` to the
+Sobolev scale are adjoint for the `L²` inner product
 (`TauCeti.inner_sectionChartSobolevToLpSection_eq_of_forall_integral_inner_eq`).
 
 ## The argument
@@ -217,7 +219,8 @@ theorem exists_norm_toLp_le_norm_sectionChartReading_zero
       _ ≤ _ := by gcongr with ik; exact hC ik.1 (f ik)
   have hF (ik : ι × κ) :
       eLpNorm ((e ik.1).cutoffPushforwardSchwartz (he ik.1) (ψ ik.1) (f ik)) 2 volume ≠ ⊤ :=
-    ((e ik.1).cutoffPushforwardSchwartz (he ik.1) (ψ ik.1) (f ik)).memLp 2 volume |>.eLpNorm_ne_top
+    ((e ik.1).cutoffPushforwardSchwartz (he ik.1) (ψ ik.1) (f ik)).memLp 2 two_ne_zero volume
+      |>.eLpNorm_ne_top
   have hF' (ik : ι × κ) : (D ik.1 : ℝ≥0∞) * (C ik.1 *
       eLpNorm ((e ik.1).cutoffPushforwardSchwartz (he ik.1) (ψ ik.1) (f ik)) 2 volume) ≠ ⊤ :=
     ENNReal.mul_ne_top ENNReal.coe_ne_top (ENNReal.mul_ne_top ENNReal.coe_ne_top (hF ik))

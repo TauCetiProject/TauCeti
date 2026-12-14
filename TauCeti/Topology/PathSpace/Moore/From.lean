@@ -340,6 +340,10 @@ abbrev loopPair : TopPair :=
   TopPair.of (TopCat.ofHom (MooreLoopSpace.toMoorePathFrom (X := X) (b := b)))
     MooreLoopSpace.isEmbedding_toMoorePathFrom
 
+/-- The ambient space of `TauCeti.MoorePathFrom.loopPair`, the based path space, is contractible. -/
+instance : ContractibleSpace (loopPair X b).fst :=
+  inferInstanceAs (ContractibleSpace (MoorePathFrom X b))
+
 end MoorePathFrom
 
 end TauCeti

@@ -25,8 +25,12 @@ over `Q`.
   homomorphism into it determined by its two components.
 * `TauCeti.CoefficientSemifieldHom.eval` and `TauCeti.CoefficientSemifieldHom.pi`: the same for
   indexed products.
-* The `Unique` instance for homomorphisms into the one-element coefficient semifield, which is
-  therefore terminal.
+* `TauCeti.CoefficientSemifieldHom.prod_unique` and `TauCeti.CoefficientSemifieldHom.pi_unique`:
+  homomorphisms into products are determined by their components.
+* The `Unique` instance for homomorphisms into the one-element coefficient semifield.
+
+The universal properties of these products and of the one-element object are stated as limits in
+`TauCeti.CoefficientSemifieldCat`, in `TauCeti.Algebra.Category.CoefficientSemifieldCat.Limits`.
 
 ## References
 

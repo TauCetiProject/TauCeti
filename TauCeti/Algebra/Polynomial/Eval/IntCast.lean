@@ -23,7 +23,9 @@ arbitrary (possibly noncommutative) ring `R`:
 * Over any ring `R` with unique additive division (`HasUniqueDiv R`), two polynomials agreeing at
   all integers from some bound `N` onward are equal (`Polynomial.eq_of_forall_ge_intCast_eval_eq`).
   The proof takes repeated forward differences `D(X + 1) - D(X)`, whose top coefficient is
-  `(n + 1) • D.coeff (n + 1)`.
+  `(n + 1) • D.coeff (n + 1)`. Consequently, if moreover `R` has characteristic zero, an identity
+  between integer-valued polynomial functions of an integer holds as soon as it holds at the
+  natural numbers (`Polynomial.eq_of_eval_intCast_of_forall_natCast`).
 
 ## Main results
 
@@ -33,6 +35,8 @@ arbitrary (possibly noncommutative) ring `R`:
   `R`.
 * `Polynomial.eq_of_forall_ge_intCast_eval_eq`: polynomials over a `HasUniqueDiv` ring agreeing on
   all sufficiently large integers are equal.
+* `Polynomial.eq_of_eval_intCast_of_forall_natCast`: integer-valued polynomial functions of an
+  integer agreeing at the natural numbers agree everywhere.
 -/
 
 public section
@@ -114,5 +118,16 @@ theorem eq_of_forall_ge_intCast_eval_eq {R : Type*} [Ring R] [HasUniqueDiv R]
       rcases eq_or_lt_of_le (Nat.succ_le_of_lt hk) with rfl | hgt
       · exact hlead
       · exact coeff_eq_zero_of_natDegree_lt (by omega)) hD
+
+/-- Integer-valued functions `f` and `g` of an integer that are polynomial functions with
+coefficients in a characteristic-zero ring with unique additive division agree everywhere as soon
+as they agree at the natural numbers. -/
+theorem eq_of_eval_intCast_of_forall_natCast {R : Type*} [Ring R] [HasUniqueDiv R] [CharZero R]
+    {f g : ℤ → ℤ} {F G : R[X]} (hF : ∀ z : ℤ, F.eval (z : R) = f z)
+    (hG : ∀ z : ℤ, G.eval (z : R) = g z) (h : ∀ a : ℕ, f a = g a) (x : ℤ) : f x = g x := by
+  have hFG : F = G := eq_of_forall_ge_intCast_eval_eq (N := 0) fun d hd => by
+    obtain ⟨d, rfl⟩ := Int.eq_ofNat_of_zero_le hd
+    rw [hF, hG, h]
+  exact_mod_cast (hF x).symm.trans (hFG ▸ hG x)
 
 end Polynomial

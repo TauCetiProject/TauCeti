@@ -9,7 +9,7 @@ public import Mathlib.GroupTheory.Commutator.Basic
 public import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
 public import TauCeti.Topology.Algebra.Group.Profinite.ProP.PadicUnits
 public import TauCeti.Topology.Algebra.Group.Profinite.ProP.Procyclic
-import TauCeti.GroupTheory.Commutator
+import TauCeti.GroupTheory.Commutator.Basic
 import TauCeti.Topology.Algebra.Group.Generation.Basic
 
 /-!

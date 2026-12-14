@@ -50,6 +50,14 @@ level. They use neither smoothness nor transversality.
 ## Main results
 
 * `Flow.continuousOn_levelCrossingTime`: the crossing time is continuous on `S`.
+* `Flow.exists_apply_flow_eq_of_mem_unstableSet`, `Flow.exists_apply_flow_eq_of_mem_stableSet`:
+  an orbit leaving or arriving at a point meets the levels between its value and that point's.
+* `Flow.lt_levelCrossingTime_iff`, `Flow.levelCrossingTime_lt_iff`: the orbit lies above the level
+  exactly before the crossing time, and below it exactly after.
+* `Flow.sign_apply_flow_sub_eq_sign_levelCrossingTime_sub`: the position of the orbit relative to
+  the level has the sign of the time remaining until the crossing.
+* `Flow.pos_mul_apply_flow_levelCrossingTime_sub_iff`: at the crossing time of one orbit, another
+  orbit lies above the level exactly when it crosses later.
 * `Flow.levelCrossingTime_flow`: flowing for time `t` subtracts `t` from the crossing time.
 * `Flow.flow_levelCrossingTime_flow`: all points of one orbit cross the level at the same point.
 * `Flow.isProperMap_restrict_pair`: time translation on `S` is a proper action.
@@ -94,6 +102,25 @@ theorem existsUnique_apply_flow_eq_of_mem_unstableSet_inter_stableSet
   obtain ⟨t, ht⟩ := exists_apply_flow_eq_of_mem_unstableSet_inter_stableSet hf hfp hfq hx hc
   exact ⟨t, ht, fun s hs ↦ hanti.injective (hs.trans ht.symm)⟩
 
+/-- An orbit leaving `p` along which `f` is continuous, with `f` continuous at `p`, meets every
+level between its value at `x` and `f p`. -/
+theorem exists_apply_flow_eq_of_mem_unstableSet (hf : Continuous fun t ↦ f (φ t x))
+    (hfp : ContinuousAt f p) (hx : x ∈ unstableSet φ p) (hc : f x ≤ c ∧ c < f p) :
+    ∃ t : ℝ, f (φ t x) = c :=
+  mem_range_of_exists_le_of_exists_ge hf ⟨0, by simpa only [φ.map_zero_apply] using hc.1⟩
+    (((hfp.tendsto.comp (mem_unstableSet.mp hx)).eventually
+      (eventually_gt_nhds hc.2)).exists.imp fun _ h ↦ h.le)
+
+/-- An orbit arriving at `q` along which `f` is continuous, with `f` continuous at `q`, meets every
+level between `f q` and its value at `x`. -/
+theorem exists_apply_flow_eq_of_mem_stableSet (hf : Continuous fun t ↦ f (φ t x))
+    (hfq : ContinuousAt f q) (hx : x ∈ stableSet φ q) (hc : f q < c ∧ c ≤ f x) :
+    ∃ t : ℝ, f (φ t x) = c :=
+  mem_range_of_exists_le_of_exists_ge hf
+    (((hfq.tendsto.comp (mem_stableSet.mp hx)).eventually
+      (eventually_lt_nhds hc.1)).exists.imp fun _ h ↦ h.le)
+    ⟨0, by simpa only [φ.map_zero_apply] using hc.2⟩
+
 /-- The time at which the orbit of `x` meets the level `c` of `f`, or `0` if it never does. When
 `f` is strictly decreasing along the orbit, this time is the unique one
 (`Flow.eq_levelCrossingTime_iff`). -/
@@ -125,6 +152,46 @@ theorem levelCrossingTime_eq_zero_iff (hanti : StrictAnti fun t ↦ f (φ t x))
     (h : ∃ t, f (φ t x) = c) :
     levelCrossingTime φ f c x = 0 ↔ f x = c := by
   rw [eq_comm, eq_levelCrossingTime_iff hanti h, φ.map_zero_apply]
+
+/-- Along an orbit on which `f` is strictly decreasing, the times before the crossing time are those
+at which the orbit lies above the level. -/
+theorem lt_levelCrossingTime_iff (hanti : StrictAnti fun t ↦ f (φ t x))
+    (h : ∃ t, f (φ t x) = c) {t : ℝ} :
+    t < levelCrossingTime φ f c x ↔ c < f (φ t x) := by
+  conv_rhs => rw [← apply_flow_levelCrossingTime h]
+  exact hanti.lt_iff_gt.symm
+
+/-- Along an orbit on which `f` is strictly decreasing, the times after the crossing time are those
+at which the orbit lies below the level. -/
+theorem levelCrossingTime_lt_iff (hanti : StrictAnti fun t ↦ f (φ t x))
+    (h : ∃ t, f (φ t x) = c) {t : ℝ} :
+    levelCrossingTime φ f c x < t ↔ f (φ t x) < c := by
+  conv_rhs => rw [← apply_flow_levelCrossingTime h]
+  exact hanti.lt_iff_gt.symm
+
+/-- Along an orbit on which `f` is strictly decreasing, the orbit lies above, on or below the level
+at a time `t` according as `t` is before, at or after the crossing time: `f (φ t x) - c` and
+`levelCrossingTime φ f c x - t` have the same sign. -/
+theorem sign_apply_flow_sub_eq_sign_levelCrossingTime_sub (hanti : StrictAnti fun t ↦ f (φ t x))
+    (h : ∃ t, f (φ t x) = c) (t : ℝ) :
+    SignType.sign (f (φ t x) - c) = SignType.sign (levelCrossingTime φ f c x - t) := by
+  conv_lhs => rw [← apply_flow_levelCrossingTime h]
+  rcases lt_trichotomy t (levelCrossingTime φ f c x) with ht | ht | ht
+  · rw [sign_pos (sub_pos.2 (hanti ht)), sign_pos (sub_pos.2 ht)]
+  · rw [ht, sub_self, sub_self]
+  · rw [sign_neg (sub_neg.2 (hanti ht)), sign_neg (sub_neg.2 ht)]
+
+/-- **From the order of the levels to the order of the crossing times.** Let the orbit of `w` meet
+the level `c`, and let `f` strictly decrease along the orbit of `x`, which meets the level too. At
+the crossing time `τ w` of `w`, the orbit of `x` lies above the level exactly when `τ w` is before
+the crossing time `τ x` of `x`: so `ε (f (φ_{τ w} x) - f (φ_{τ w} w))` is positive exactly when
+`ε (τ x - τ w)` is. -/
+theorem pos_mul_apply_flow_levelCrossingTime_sub_iff {w : X} (hw : ∃ t, f (φ t w) = c)
+    (hanti : StrictAnti fun t ↦ f (φ t x)) (h : ∃ t, f (φ t x) = c) (ε : ℝ) :
+    0 < ε * (f (φ (levelCrossingTime φ f c w) x) - f (φ (levelCrossingTime φ f c w) w)) ↔
+      0 < ε * (levelCrossingTime φ f c x - levelCrossingTime φ f c w) := by
+  rw [apply_flow_levelCrossingTime hw, ← sign_eq_one_iff, ← sign_eq_one_iff, sign_mul, sign_mul,
+    sign_apply_flow_sub_eq_sign_levelCrossingTime_sub hanti h]
 
 /-- Flowing a point for time `t` subtracts `t` from its crossing time. -/
 @[simp]

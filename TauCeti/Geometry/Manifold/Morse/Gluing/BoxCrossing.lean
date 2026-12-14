@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.Morse.PseudoGradient.Passage
+import TauCeti.Algebra.Order.Ring.Basic
 
 /-!
 # Orbits near a broken trajectory cross a Morse box once
@@ -34,6 +35,8 @@ theorem `TauCeti.exists_homeomorph_closure_splitGluingPairs`.
   near the stable plane at most once.
 * `TauCeti.IsAdaptedPseudoGradient.splitPassage_splitEntryTime_eq_splitExitTime`: the passage map
   sends the model entrance point of a trajectory near a broken one to its model exit point.
+* `TauCeti.IsAdaptedPseudoGradient.splitPassage_splitEntryTime_eq_splitExitTime_of_lt_div`: the
+  same, with one bound `‖u‖ ‖v‖ / ε < ε / (n + 1)` for the closeness of the model orbits to `x`.
 
 ## References
 
@@ -236,6 +239,47 @@ theorem splitPassage_splitEntryTime_eq_splitExitTime (hX : IsAdaptedPseudoGradie
       (mem_splitPassage_source.1 hE).2.2 hE'.1 hE'.2.2 (by rwa [hEsnd])
       (by rwa [norm_snd_splitPassage_symm hQ, hQfst]) hantiE horb
   exact ⟨hE, by rw [hEz, (splitPassage ε).right_inv hQ]⟩
+
+/-- **A trajectory near a broken one crosses the Morse box once**, with one bound for the closeness
+of its model orbits to `x`: the form of
+`TauCeti.IsAdaptedPseudoGradient.splitPassage_splitEntryTime_eq_splitExitTime` in which the
+products `‖u‖ ‖v‖ / ε` of the split coordinates of `w₁` and `w₂` are below `ε / (n + 1)`, where
+`n` is the dimension. -/
+theorem splitPassage_splitEntryTime_eq_splitExitTime_of_lt_div (hX : IsAdaptedPseudoGradient f X)
+    (φ : MorseChart E f x)
+    (hφ : ∀ y ∈ φ.toChart.source, φ.coord (mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) φ.toChart y (X y)) =
+      fun i ↦ -(φ.weight i * φ.coord (φ.toChart y) i))
+    {ε : ℝ} (hε : 0 < ε) (hε₂ : ∀ z, ‖z‖ ≤ 2 * ε → φ.coord.symm z ∈ φ.toChart.target)
+    {w₁ w₂ : M} (hw₁ : w₁ ∈ φ.toChart.source)
+    (hw₁f : (φ.splitCoord (φ.coord (φ.toChart w₁))).fst ≠ 0)
+    (hw₁f' : ‖(φ.splitCoord (φ.coord (φ.toChart w₁))).fst‖ < 2 * ε)
+    (hw₁s : (φ.splitCoord (φ.coord (φ.toChart w₁))).snd ≠ 0)
+    (hw₁s' : ‖(φ.splitCoord (φ.coord (φ.toChart w₁))).snd‖ < ε)
+    (hw₂ : w₂ ∈ φ.toChart.source)
+    (hw₂s : (φ.splitCoord (φ.coord (φ.toChart w₂))).snd ≠ 0)
+    (hw₂s' : ‖(φ.splitCoord (φ.coord (φ.toChart w₂))).snd‖ < 2 * ε)
+    (hw₂f : (φ.splitCoord (φ.coord (φ.toChart w₂))).fst ≠ 0)
+    (hw₂f' : ‖(φ.splitCoord (φ.coord (φ.toChart w₂))).fst‖ < ε)
+    (hκ₁ : ‖(φ.splitCoord (φ.coord (φ.toChart w₁))).fst‖ *
+      ‖(φ.splitCoord (φ.coord (φ.toChart w₁))).snd‖ / ε < ε / (Module.finrank ℝ E + 1))
+    (hκ₂ : ‖(φ.splitCoord (φ.coord (φ.toChart w₂))).fst‖ *
+      ‖(φ.splitCoord (φ.coord (φ.toChart w₂))).snd‖ / ε < ε / (Module.finrank ℝ E + 1))
+    (hanti : StrictAnti fun t ↦ f (hX.flow t w₁)) {t : ℝ} (ht : hX.flow t w₁ = w₂) :
+    splitQuadraticFlow (splitEntryTime ε (φ.splitCoord (φ.coord (φ.toChart w₁))))
+        (φ.splitCoord (φ.coord (φ.toChart w₁))) ∈ (splitPassage ε).source ∧
+      splitPassage ε (splitQuadraticFlow (splitEntryTime ε (φ.splitCoord (φ.coord (φ.toChart w₁))))
+        (φ.splitCoord (φ.coord (φ.toChart w₁)))) =
+      splitQuadraticFlow (splitExitTime ε (φ.splitCoord (φ.coord (φ.toChart w₂))))
+        (φ.splitCoord (φ.coord (φ.toChart w₂))) := by
+  have hn : (0 : ℝ) ≤ Module.finrank ℝ E := Nat.cast_nonneg _
+  have hbound {s : ℝ} (hs : 0 ≤ s) (h : s < ε / (Module.finrank ℝ E + 1)) :
+      s ≤ ε ∧ Module.finrank ℝ E * s ^ 2 < ε ^ 2 := by
+    have h' : s * (Module.finrank ℝ E + 1) < ε := (lt_div_iff₀ (by linarith)).1 h
+    exact ⟨by nlinarith, mul_sq_lt_sq_of_mul_add_one_le hn hs hε h'.le⟩
+  obtain ⟨hκ₁', hn₁⟩ := hbound (by positivity) hκ₁
+  obtain ⟨hκ₂', hn₂⟩ := hbound (by positivity) hκ₂
+  exact hX.splitPassage_splitEntryTime_eq_splitExitTime φ hφ hε hε₂ hw₁ hw₁f hw₁f' hw₁s hw₁s' hw₂
+    hw₂s hw₂s' hw₂f hw₂f' hκ₁' hn₁ hκ₂' hn₂ hanti ht
 
 end IsAdaptedPseudoGradient
 

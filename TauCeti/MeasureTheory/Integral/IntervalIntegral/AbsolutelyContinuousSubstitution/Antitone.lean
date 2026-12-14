@@ -9,6 +9,7 @@ public import TauCeti.MeasureTheory.Integral.IntervalIntegral.AbsolutelyContinuo
 public import TauCeti.MeasureTheory.Function.AbsolutelyContinuous.Reparam
 import Mathlib.Analysis.Calculus.ContDiff.Operations
 import Mathlib.Analysis.Calculus.Deriv.Shift
+import TauCeti.Algebra.Order.Interval.Set.Group
 
 /-!
 # Substitution by decreasing absolutely continuous parameters
@@ -32,15 +33,13 @@ private theorem comp_reflection_of_antitoneOn (hθ : AbsolutelyContinuousOnInter
     (hab : a ≤ b) (hanti : AntitoneOn θ (Icc a b)) :
     AbsolutelyContinuousOnInterval (fun t ↦ θ (a + b - t)) a b ∧
       MonotoneOn (fun t ↦ θ (a + b - t)) (Icc a b) := by
-  have hmem {t : ℝ} (ht : t ∈ Icc a b) : a + b - t ∈ Icc a b := by
-    constructor <;> linarith [ht.1, ht.2]
-  refine ⟨?_, fun t ht u hu htu ↦ hanti (hmem hu) (hmem ht) (by linarith)⟩
+  refine ⟨?_, fun t ht u hu htu ↦ hanti (add_sub_mem_Icc hu) (add_sub_mem_Icc ht) (by linarith)⟩
   have hR : ContDiff ℝ 1 (fun t : ℝ ↦ a + b - t) := contDiff_const.sub contDiff_id
   apply hθ.comp_antitoneOn hR.contDiffOn.absolutelyContinuousOnInterval
   · rw [uIcc_of_le hab]
     exact fun _ _ _ _ htu ↦ by dsimp; linarith
   · rw [uIcc_of_le hab]
-    exact fun _ ht ↦ hmem ht
+    exact fun _ ht ↦ add_sub_mem_Icc ht
 
 /-- An antitone absolutely continuous substitution preserves integrability after multiplication
 by its derivative. -/

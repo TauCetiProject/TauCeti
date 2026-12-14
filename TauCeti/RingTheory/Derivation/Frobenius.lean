@@ -39,7 +39,7 @@ theorem map_eq_zero_of_mem_fieldRange_frobenius {p : ℕ} [Fact p.Prime] {R k M 
     d x = 0 := by
   have : CharP k p := (expChar_prime_iff k Fact.out).mp ‹_›
   obtain ⟨a, rfl⟩ := hx
-  rw [frobenius_def, d.map_pow_eq_zero_of_charP]
+  rw [frobenius_def, d.map_pow_eq_zero_of_natCast_eq_zero (CharP.cast_eq_zero k p)]
 
 /-- For any family `b : ι → k` and any `R`-derivation `d : Derivation R k M` into a `k`-module,
 every element of the intermediate field `k ^ p(range b)` has derivative in the `k`-linear span of

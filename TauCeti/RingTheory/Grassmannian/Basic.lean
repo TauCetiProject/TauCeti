@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.Grassmannian
+public import TauCeti.LinearAlgebra.TensorProduct.Kernel
 public import TauCeti.RingTheory.TensorProduct.IsBaseChange
 
 import Mathlib.RingTheory.Flat.LocallyFree
@@ -265,23 +266,28 @@ theorem baseChangeMkQ_rTensor [Algebra A B] [IsScalarTower R A B] (N : Submodule
       TensorProduct.smul_tmul']
   | add x y hx hy => rw [map_add, map_add, hx, hy, map_add, tmul_add]
 
+/-- The native base-change kernel is transported from the scalar-extended quotient kernel
+by the tensor-tower equivalence. -/
+theorem ker_baseChangeMkQ_eq_map [Algebra A B] [IsScalarTower R A B]
+    (N : Submodule A (A ⊗[R] M)) :
+    (baseChangeMkQ B N).ker = (N.mkQ.baseChange B).ker.map
+      (AlgebraTensorModule.cancelBaseChange R A B B M).toLinearMap := by
+  rw [baseChangeMkQ, LinearMap.ker_comp,
+    Submodule.comap_equiv_eq_map_symm, LinearEquiv.symm_symm]
+
 /-- By right exactness of the tensor product, the kernel of `baseChangeMkQ B N` is spanned over `B`
 by the image of `N`. -/
 theorem ker_baseChangeMkQ [Algebra A B] [IsScalarTower R A B] (N : Submodule A (A ⊗[R] M)) :
     LinearMap.ker (baseChangeMkQ B N) =
       Submodule.span B ((IsScalarTower.toAlgHom R A B).toLinearMap.rTensor M '' N) := by
-  have hker : LinearMap.ker (N.mkQ.baseChange B) = N.baseChange B := by
-    ext x
-    rw [LinearMap.mem_ker, LinearMap.baseChange_eq_lTensor, ← LinearMap.mem_ker, lTensor_mkQ,
-      Submodule.baseChange, LinearMap.mem_range, LinearMap.mem_range]
-    simp only [LinearMap.baseChange_eq_lTensor]
   have hcancel (x : A ⊗[R] M) : AlgebraTensorModule.cancelBaseChange R A B B M ((1 : B) ⊗ₜ x) =
       (IsScalarTower.toAlgHom R A B).toLinearMap.rTensor M x := by
     induction x using TensorProduct.inductionOn with
     | tmul a m => simp [Algebra.algebraMap_eq_smul_one]
     | add x y hx hy => simp [tmul_add, hx, hy]
-  rw [baseChangeMkQ, LinearMap.ker_comp, hker, Submodule.comap_equiv_eq_map_symm,
-    LinearEquiv.symm_symm, Submodule.baseChange_eq_span, Submodule.map_span, Submodule.map_coe,
+  rw [ker_baseChangeMkQ_eq_map,
+    LinearMap.ker_baseChange_of_surjective B _ N.mkQ_surjective, Submodule.ker_mkQ,
+    Submodule.baseChange_eq_span, Submodule.map_span, Submodule.map_coe,
     ← Set.image_comp]
   exact congrArg _ (Set.image_congr fun x _ ↦ hcancel x)
 
@@ -424,19 +430,19 @@ of the Grassmannian of `M` over `A`, through the isomorphism `A ⊗[R'] M' ≃ A
 (`IsBaseChange.grassmannianEquiv_map`). -/
 noncomputable def _root_.IsBaseChange.grassmannianEquiv :
     G(k, A ⊗[R'] M'; A) ≃ G(k, A ⊗[R] M; A) :=
-  (hf.cancelBaseChange A).grassmannianCongr
+  (hf.cancelBaseChange A A).grassmannianCongr
 
 variable {A}
 
 /-- `IsBaseChange.grassmannianEquiv` is transport along `A ⊗[R'] M' ≃ A ⊗[R] M`. -/
 theorem _root_.IsBaseChange.grassmannianEquiv_apply (N : G(k, A ⊗[R'] M'; A)) :
-    hf.grassmannianEquiv A N = (hf.cancelBaseChange A).grassmannianCongr N := by
+    hf.grassmannianEquiv A N = (hf.cancelBaseChange A A).grassmannianCongr N := by
   rw [IsBaseChange.grassmannianEquiv]
 
 @[simp]
 theorem _root_.IsBaseChange.toSubmodule_grassmannianEquiv (N : G(k, A ⊗[R'] M'; A)) :
     (hf.grassmannianEquiv A N).toSubmodule =
-      N.toSubmodule.map (hf.cancelBaseChange A).toLinearMap :=
+      N.toSubmodule.map (hf.cancelBaseChange A A).toLinearMap :=
   LinearEquiv.toSubmodule_grassmannianCongr_apply _ N
 
 variable {B : Type w} [CommRing B] [Algebra R B] [Algebra R' B] [IsScalarTower R R' B]
@@ -479,13 +485,8 @@ variable {R'} in
 /-- `baseChangeEquiv` is `IsBaseChange.grassmannianEquiv` for the base change `m ↦ 1 ⊗ m`. -/
 theorem baseChangeEquiv_eq_grassmannianEquiv (N : G(k, A ⊗[R'] (R' ⊗[R] M); A)) :
     baseChangeEquiv R' N = (TensorProduct.isBaseChange R M R').grassmannianEquiv A N := by
-  ext : 1
-  rw [toSubmodule_baseChangeEquiv, IsBaseChange.toSubmodule_grassmannianEquiv]
-  congr 1
-  refine LinearMap.ext fun x ↦ ?_
-  induction x using (TensorProduct.isBaseChange R M R').tensorProduct_induction A with
-  | add x y hx hy => simp only [map_add, hx, hy]
-  | tmul a m => simpa using ((TensorProduct.isBaseChange R M R').cancelBaseChange_tmul A a m).symm
+  rw [IsBaseChange.grassmannianEquiv_apply,
+    IsBaseChange.cancelBaseChange_tensorProduct_isBaseChange, baseChangeEquiv]
 
 /-- **Naturality of `baseChangeEquiv`.** Base change of points along an `R'`-algebra map
 `f : A → B` corresponds to base change along `f` as an `R`-algebra map. -/

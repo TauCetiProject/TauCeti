@@ -10,9 +10,10 @@ public import Mathlib.AlgebraicTopology.Quasicategory.InnerFibration
 public import Mathlib.AlgebraicTopology.SimplicialSet.Monoidal
 public import Mathlib.AlgebraicTopology.SimplicialSet.Nerve
 public import Mathlib.AlgebraicTopology.SimplicialSet.PiZero
+public import TauCeti.AlgebraicTopology.SimplicialSet.CompStruct
 public import TauCeti.AlgebraicTopology.SimplicialSet.Op
 public import TauCeti.CategoryTheory.Core
-import Mathlib.AlgebraicTopology.SimplicialSet.HornColimits
+import Mathlib.AlgebraicTopology.SimplicialSet.KanComplex.FundamentalGroupoid
 
 /-!
 # Equivalences and the core of a quasicategory
@@ -94,6 +95,18 @@ def IsEquivalence (e : Edge x₀ x₁) : Prop := Nonempty e.InvStruct
 
 lemma InvStruct.isEquivalence {e : Edge x₀ x₁} (I : e.InvStruct) : e.IsEquivalence := ⟨I⟩
 
+/-- An edge of a subcomplex is an equivalence if an inverse structure for its image has both
+inverse triangles in the subcomplex. -/
+lemma isEquivalence_of_invStruct_map_ι {A : X.Subcomplex} {a b : (A : SSet) _⦋0⦌}
+    (e : Edge a b) (I : (e.map A.ι).InvStruct)
+    (hη : I.homInvId.simplex ∈ A.obj _) (hε : I.invHomId.simplex ∈ A.obj _) :
+    e.IsEquivalence := by
+  have hmem : (e.map A.ι).edge ∈ A.obj _ := by
+    rw [Edge.map_edge]
+    exact e.edge.property
+  exact ((I.toSubcomplex A hmem hη hε).ofEq
+    (toSubcomplex_map_ι_edge A e hmem)).isEquivalence
+
 /-- A choice of inverse structure for an equivalence. -/
 noncomputable def IsEquivalence.invStruct {e : Edge x₀ x₁} (h : e.IsEquivalence) :
     e.InvStruct :=
@@ -112,6 +125,13 @@ lemma isEquivalence_iff_of_edge_eq {y₀ y₁ : X _⦋0⦌} {e : Edge x₀ x₁}
     (h : e.edge = e'.edge) : e.IsEquivalence ↔ e'.IsEquivalence :=
   ⟨fun he ↦ (he.invStruct.ofEq h).isEquivalence,
     fun he ↦ (he.invStruct.ofEq h.symm).isEquivalence⟩
+
+/-- Reconstructing an edge from its underlying `1`-simplex does not change whether it is an
+equivalence. -/
+@[simp]
+lemma isEquivalence_mk'_edge_iff (e : Edge x₀ x₁) :
+    (mk' e.edge).IsEquivalence ↔ e.IsEquivalence :=
+  isEquivalence_iff_of_edge_eq (mk'_edge e.edge)
 
 /-- Transporting an edge along equalities of its endpoints does not change whether it is an
 equivalence. -/
@@ -132,7 +152,8 @@ lemma isEquivalence_iff_isIso (e : Edge x₀ x₁) :
     e.IsEquivalence ↔ IsIso (homMk e.toTruncated) := by
   refine ⟨fun ⟨I⟩ ↦ ⟨homMk I.inv.toTruncated, I.homInvId.toTruncated.homotopyCategory₂_fac,
     I.invHomId.toTruncated.homotopyCategory₂_fac⟩, fun _ ↦ ?_⟩
-  obtain ⟨g, hg⟩ : ∃ g : Edge x₁ x₀, homMk g.toTruncated = inv (homMk e.toTruncated) :=
+  obtain ⟨g, hg⟩ :
+      ∃ g : Edge x₁ x₀, homMk g.toTruncated = CategoryTheory.inv (homMk e.toTruncated) :=
     ⟨ofTruncated _, (homMk_surjective _).choose_spec⟩
   exact ⟨{ inv := g
            homInvId := .ofTruncated (.ofHomotopyCategory₂Fac (by
@@ -174,50 +195,10 @@ end CompStruct
 
 end Quasicategory
 
-/-- Every edge of a Kan complex is an equivalence: filling the outer horns `Λ[2, 0]` and
-`Λ[2, 2]` provides a right and a left inverse in the homotopy category. -/
-lemma isEquivalence_of_kanComplex [KanComplex X] (e : Edge x₀ x₁) : e.IsEquivalence := by
-  open Truncated.HomotopyCategory₂ in
-  rw [isEquivalence_iff_isIso]
-  -- A right inverse, from a filler of the horn `Λ[2, 0]` with edges `e` and `id x₀`.
-  obtain ⟨σ, hσ₁, hσ₂⟩ := horn₂₀.isPushout.exists_desc (yonedaEquiv.symm e.edge)
-    (yonedaEquiv.symm (id x₀).edge) (by
-      rw [stdSimplex.δ_comp_yonedaEquiv_symm, stdSimplex.δ_comp_yonedaEquiv_symm, e.src_eq,
-        (id x₀).src_eq])
-  obtain ⟨s, hs⟩ := KanComplex.hornFilling σ
-  have hs₂ : stdSimplex.δ 2 ≫ s = yonedaEquiv.symm e.edge := by rw [← hσ₁, hs]; simp
-  have hs₁ : stdSimplex.δ 1 ≫ s = yonedaEquiv.symm (id x₀).edge := by rw [← hσ₂, hs]; simp
-  obtain ⟨s, rfl⟩ := yonedaEquiv.symm.surjective s
-  rw [stdSimplex.δ_comp_yonedaEquiv_symm, yonedaEquiv.symm.injective.eq_iff] at hs₂ hs₁
-  let r : Edge x₁ x₀ := Edge.mk (X.δ 0 s)
-    (by simpa [hs₂, e.tgt_eq] using (δ_comp_δ_apply (i := 0) (j := 1) (by simp) s).symm)
-    (by
-      rw [← (id x₀).tgt_eq, ← hs₁]
-      exact (δ_comp_δ_apply (i := 0) (j := 0) le_rfl s).symm)
-  have hr : homMk e.toTruncated ≫ homMk r.toTruncated = 𝟙 _ :=
-    (CompStruct.mk (e₀₁ := e) (e₁₂ := r) (e₀₂ := id x₀) s hs₂ rfl
-      hs₁).toTruncated.homotopyCategory₂_fac
-  -- A left inverse, from a filler of the horn `Λ[2, 2]` with edges `id x₁` and `e`.
-  obtain ⟨τ, hτ₁, hτ₂⟩ := horn₂₂.isPushout.exists_desc (yonedaEquiv.symm (id x₁).edge)
-    (yonedaEquiv.symm e.edge) (by
-      rw [stdSimplex.δ_comp_yonedaEquiv_symm, stdSimplex.δ_comp_yonedaEquiv_symm, e.tgt_eq,
-        (id x₁).tgt_eq])
-  obtain ⟨t, ht⟩ := KanComplex.hornFilling τ
-  have ht₁ : stdSimplex.δ 1 ≫ t = yonedaEquiv.symm (id x₁).edge := by rw [← hτ₁, ht]; simp
-  have ht₀ : stdSimplex.δ 0 ≫ t = yonedaEquiv.symm e.edge := by rw [← hτ₂, ht]; simp
-  obtain ⟨t, rfl⟩ := yonedaEquiv.symm.surjective t
-  rw [stdSimplex.δ_comp_yonedaEquiv_symm, yonedaEquiv.symm.injective.eq_iff] at ht₁ ht₀
-  let l : Edge x₁ x₀ := Edge.mk (X.δ 2 t)
-    (by
-      rw [← (id x₁).src_eq, ← ht₁]
-      exact (δ_comp_δ_self_apply (i := 1) t).symm)
-    (by simpa [ht₀, e.src_eq] using δ_comp_δ_apply (i := 0) (j := 1) (by simp) t)
-  have hl : homMk l.toTruncated ≫ homMk e.toTruncated = 𝟙 _ :=
-    (CompStruct.mk (e₀₁ := l) (e₁₂ := e) (e₀₂ := id x₁) t rfl ht₀
-      ht₁).toTruncated.homotopyCategory₂_fac
-  have hlr : homMk l.toTruncated = homMk r.toTruncated := by
-    rw [← Category.comp_id (homMk l.toTruncated), ← hr, ← Category.assoc, hl, Category.id_comp]
-  exact ⟨homMk r.toTruncated, hr, hlr ▸ hl⟩
+/-- Every edge of a Kan complex is an equivalence: this is Mathlib's instance
+`Nonempty e.InvStruct` for Kan complexes, obtained by filling outer horns. -/
+lemma isEquivalence_of_kanComplex [KanComplex X] (e : Edge x₀ x₁) : e.IsEquivalence :=
+  inferInstanceAs (Nonempty e.InvStruct)
 
 /-- In a quasicategory, if two faces `δ 2 s` and `δ 0 s` of a `2`-simplex `s` are equivalences,
 then so is the third face `δ 1 s`. -/
@@ -342,6 +323,11 @@ lemma range_le_core_iff (f : Y ⟶ X) :
     Subcomplex.range f ≤ X.core ↔ ∀ y : Y _⦋1⦌, (mk' (f.app _ y)).IsEquivalence := by
   rw [le_core_iff]
   exact ⟨fun h y ↦ h _ ⟨y, rfl⟩, by rintro h _ ⟨y, rfl⟩; exact h y⟩
+
+/-- A map out of `Δ[1]` factors through the core exactly when its edge is an equivalence. -/
+lemma range_le_core_iff_isEquivalence_yonedaEquiv (f : Δ[1] ⟶ X) :
+    Subcomplex.range f ≤ X.core ↔ (mk' (yonedaEquiv f)).IsEquivalence := by
+  rw [Subcomplex.range_eq_ofSimplex, Subcomplex.ofSimplex_le_iff, ← edge_mem_core_iff, mk'_edge]
 
 /-- Maps of simplicial sets send cores into cores. -/
 lemma image_core_le (f : X ⟶ Y) : X.core.image f ≤ Y.core := by
@@ -619,18 +605,11 @@ lemma core.isEquivalence {x₀ x₁ : (X.core : SSet) _⦋0⦌} (e : Edge x₀ x
     (edge_mem_core_iff (e.map X.core.ι)).1 e.edge.property
   let I := he.invStruct
   have hinv_eq : I.inv.IsEquivalence := I.invStructInv.isEquivalence
-  have hinv : I.inv.edge ∈ X.core.obj (op ⦋1⦌) := (edge_mem_core_iff I.inv).2 hinv_eq
-  let g : Edge x₁ x₀ := Edge.mk ⟨I.inv.edge, hinv⟩ (Subtype.ext I.inv.src_eq)
-    (Subtype.ext I.inv.tgt_eq)
   have h₁ : I.homInvId.simplex ∈ X.core.obj (op ⦋2⦌) :=
     I.homInvId.simplex_mem_core he hinv_eq (isEquivalence_id _)
   have h₂ : I.invHomId.simplex ∈ X.core.obj (op ⦋2⦌) :=
     I.invHomId.simplex_mem_core hinv_eq he (isEquivalence_id _)
-  exact ⟨{ inv := g
-           homInvId := CompStruct.mk ⟨I.homInvId.simplex, h₁⟩ (Subtype.ext I.homInvId.d₂)
-             (Subtype.ext I.homInvId.d₀) (Subtype.ext I.homInvId.d₁)
-           invHomId := CompStruct.mk ⟨I.invHomId.simplex, h₂⟩ (Subtype.ext I.invHomId.d₂)
-             (Subtype.ext I.invHomId.d₀) (Subtype.ext I.invHomId.d₁) }⟩
+  exact e.isEquivalence_of_invStruct_map_ι I h₁ h₂
 
 /-- Taking the core of a simplicial set is idempotent: every edge of `X.core` is already an
 equivalence in `X.core`. -/

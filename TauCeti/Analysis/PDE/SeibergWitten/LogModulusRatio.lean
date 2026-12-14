@@ -167,7 +167,7 @@ theorem laplacian_log_norm_sq_eq_mul_sub_one (hJ : ∀ v w, ⟪J v, J w⟫ = ⟪
     (hh.of_le (by norm_num)) hα' hα hdense hdbar hdbar'
   rw [laplacian_log_norm_sq_eq_sum_extDeriv hJ hh.contDiffAt hx
       (Eventually.of_forall fun y ↦ congrFun hratio y) e, extDeriv_sub (hb x) (hb' x)]
-  simp only [ContinuousAlternatingMap.sub_apply, Finset.sum_sub_distrib, hF, hF', hα,
+  simp only [sub_apply, Finset.sum_sub_distrib, hF, hF', hα,
     Pi.mul_apply, norm_mul]
   ring
 
@@ -271,7 +271,7 @@ theorem isBounded_range_log_norm_sq_of_abs_extDeriv_sub_le (hJ : ∀ v w, ⟪J v
   have hcurv (y : E) : |extDeriv (J.twistedDifferential w) y ![n, J n]| ≤ C := by
     rw [← extDeriv_eq_extDeriv_twistedDifferential_log hh.contDiffAt (hh₀ y)
       (Eventually.of_forall fun z ↦ congrFun hratio z), extDeriv_sub (hb y) (hb' y),
-      ContinuousAlternatingMap.sub_apply]
+      sub_apply]
     exact hFb y
   -- Far from the base along the line, `|w| ≤ 1`; the maximum principle on each translate of
   -- the line bounds `w` everywhere.

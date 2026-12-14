@@ -52,6 +52,8 @@ is `0`, and in `Γ = ⟨2⟩ ≤ ℚˣ` the equation `x₁ - x₂ = 0` has the i
 * `TauCeti.encard_setOf_apply_eq_one_and_isNondegenerateHomogeneousSolution_le`: the
   nondegenerate solutions `y ∈ Γⁿ` of `∑ aᵢyᵢ = 0` with `y_{i₀} = 1` are at most as many as the
   nondegenerate solutions in `Γⁿ⁻¹` of `∑_{i ≠ i₀} (-aᵢ / a_{i₀}) zᵢ = 1`.
+* `TauCeti.encard_setOf_apply_eq_one_and_isNondegenerateHomogeneousSolution_le_one`: with at most
+  two coordinates, there is at most one normalized nondegenerate solution.
 * `TauCeti.exists_set_submodule_lt_ker_and_encard_le_and_forall_sum_mul_eq_zero_mem`:
   for `n ≥ 3`, all solutions `x ∈ Γⁿ` of `∑ aᵢxᵢ = 0` lie in proper subspaces of the hyperplane
   `∑ aᵢyᵢ = 0`, at most `2 ^ n` plus the number of nondegenerate solutions of that inhomogeneous
@@ -105,7 +107,7 @@ theorem exists_finset_submodule_lt_ker_of_not_isNondegenerateHomogeneousSolution
     rintro _ ⟨I, ⟨hI0, hIu⟩, rfl⟩
     obtain ⟨j, hj⟩ := ne_empty_iff_nonempty.mp hI0
     obtain ⟨k, -, hk⟩ := (ssubset_iff_of_subset (subset_univ I)).mp hIu
-    refine IsConcreteLE.lt_iff_le_and_exists.mpr
+    refine lt_iff_le_and_exists_mem_notMem.mpr
       ⟨inf_le_left, _, single_sub_single_mem_ker_fintypeLinearCombination j k, fun hmem ↦ ?_⟩
     -- The form `∑ i ∈ I, aᵢ yᵢ` takes the value `aⱼ aₖ ≠ 0` at the witness.
     have h0 := LinearMap.mem_ker.mp (Submodule.mem_inf.mp hmem).2
@@ -158,6 +160,24 @@ theorem encard_setOf_apply_eq_one_and_isNondegenerateHomogeneousSolution_le
   · rintro y ⟨hy1, -⟩ y' ⟨hy1', -⟩ h
     exact (Equiv.funSplitAt i₀ Γ).injective (Prod.ext (hy1.trans hy1'.symm) h)
 
+/-- A homogeneous unit equation with at most two coordinates has at most one nondegenerate
+solution whose coordinate at `k` is one. -/
+theorem encard_setOf_apply_eq_one_and_isNondegenerateHomogeneousSolution_le_one
+    (hcard : Fintype.card ι ≤ 2) (k : ι) (a : ι → K) :
+    {x : ι → Kˣ | x k = 1 ∧
+      IsNondegenerateHomogeneousSolution a (fun i ↦ (x i : K))}.encard ≤ 1 := by
+  classical
+  refine Set.encard_le_one_iff.mpr fun x y hx hy ↦ ?_
+  by_contra hxy
+  obtain ⟨j, hj⟩ := Function.ne_iff.mp hxy
+  have hjk : j ≠ k := fun h ↦ hj (h ▸ hx.1.trans hy.1.symm)
+  have : Nontrivial ι := ⟨⟨j, k, hjk⟩⟩
+  have huniv : (univ : Finset ι) = {j, k} :=
+    (eq_of_subset_of_card_le (subset_univ _) (by simpa [hjk] using hcard)).symm
+  have hsum := hx.2.sum_eq_zero.trans hy.2.sum_eq_zero.symm
+  rw [huniv, sum_pair hjk, sum_pair hjk, hx.1, hy.1, add_left_inj] at hsum
+  exact hj (Units.ext (mul_left_cancel₀ (left_ne_zero_of_mul (hx.2.ne_zero j)) hsum))
+
 open scoped Classical in
 /-- **Solutions of a homogeneous unit equation lie in boundedly many proper subspaces.** Let
 `Γ ≤ Kˣ`, `n ≥ 3` the number of unknowns, all `aᵢ` nonzero and `i₀` an index. Then a set of proper
@@ -189,7 +209,7 @@ theorem exists_set_submodule_lt_ker_and_encard_le_and_forall_sum_mul_eq_zero_mem
     · exact hT₀ V (Finset.mem_coe.mp hV)
     -- The line through a normalized nondegenerate solution `y` lies on the hyperplane, and misses
     -- the witness, which vanishes at `l` while `y` does not.
-    refine IsConcreteLE.lt_iff_le_and_exists.mpr
+    refine lt_iff_le_and_exists_mem_notMem.mpr
       ⟨?_, _, single_sub_single_mem_ker_fintypeLinearCombination j k, fun hmem ↦ ?_⟩
     · rw [Submodule.span_singleton_le_iff_mem, LinearMap.mem_ker]
       simpa [Fintype.linearCombination_apply, mul_comm] using hy.sum_eq_zero

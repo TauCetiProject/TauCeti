@@ -9,6 +9,7 @@ public import TauCeti.Probability.BrownianMotion.WeightedQuadraticVariation.Basi
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.RiemannSums
 import TauCeti.MeasureTheory.Function.ConvergenceInMeasure
 import TauCeti.Algebra.Order.BigOperators.Ring.Finset
+import TauCeti.Probability.Process.ContinuousAE
 
 /-!
 # Adapted weighted quadratic sums converge to time integrals
@@ -27,6 +28,11 @@ The centered sums have second moment at most `2 M (tₙ - t₀) δ`, where M bou
 squared heights and δ bounds the mesh. The remaining time sums converge
 pathwise by continuity. These are the quadratic terms in the partition proof of Itô's formula;
 no stochastic integral or bracket is assumed here.
+
+When B has almost surely continuous paths, the weights `g (B tᵢ)` for any continuous `g : ℝ → ℝ`
+need no moment bound (`tendstoInMeasure_sum_comp_mul_sq_sub`): the theorem is applied to the
+truncations of `g` to `[-R, R]`, and the sums localize to the events on which the path stays in
+`[-R, R]`.
 
 ## References
 
@@ -194,5 +200,63 @@ theorem tendstoInMeasure_sum_mul_sq_sub (hB : IsFilteredPreBrownianReal ℱ B P)
       ((hH _ (hmem (ks k) i (mem_range.mp hi).le)).mono (ℱ.le _) le_rfl).mul
         (((hBm (t (ks k) (i + 1))).sub
           (hBm (t (ks k) i))).pow_const 2)).aestronglyMeasurable
+
+/-- Left-weighted Brownian quadratic sums with weights `g (B tᵢ)` converge in probability to the
+samplewise time integral of `g ∘ B`, for every continuous `g : ℝ → ℝ`, when `B` has almost
+surely continuous paths. No moment of `g ∘ B` is assumed: on the event that the path stays in
+`[-R, R]` up to the horizon, the weights agree with those of the bounded function `g` composed
+with the truncation to `[-R, R]`, and these events exhaust almost every path. -/
+theorem tendstoInMeasure_sum_comp_mul_sq_sub (hB : IsFilteredPreBrownianReal ℱ B P)
+    (hcont : ∀ᵐ ω ∂P, Continuous (B · ω)) {g : ℝ → ℝ} (hg : Continuous g) {a b : ℝ≥0}
+    {ι : Type*} {l : Filter ι} {n : ι → ℕ} {t : ι → ℕ → ℝ≥0}
+    (ht : ∀ k, MonotoneOn (t k) (Iic (n k)))
+    (ha : ∀ k, t k 0 = a) (hb : ∀ k, t k (n k) = b)
+    {δ : ι → ℝ}
+    (hmesh : ∀ k i, i < n k → (t k (i + 1) : ℝ) - t k i ≤ δ k)
+    (hlim : Tendsto δ l (𝓝 0)) :
+    TendstoInMeasure P (fun k ω ↦ ∑ i ∈ range (n k),
+      g (B (t k i) ω) * (B (t k (i + 1)) ω - B (t k i) ω) ^ 2) l
+      (fun ω ↦ ∫ u in (a : ℝ)..b, g (B u.toNNReal ω)) := by
+  have : IsProbabilityMeasure P := (hB.hasLaw_eval 0).isProbabilityMeasure
+  have hBm (u : ℝ≥0) : Measurable (B u) := (hB.adapted u).mono (ℱ.le _) le_rfl
+  -- Truncating the state at level `R` makes the weights bounded.
+  let gR (R : ℕ) (x : ℝ) : ℝ := g (max (-(R : ℝ)) (min R x))
+  have hgR (R : ℕ) : Continuous (gR R) :=
+    hg.comp (continuous_const.max (continuous_const.min continuous_id))
+  have hgR_eq (R : ℕ) {x : ℝ} (hx : |x| ≤ R) : gR R x = g x := by
+    simp only [gR, min_eq_right (abs_le.1 hx).2, max_eq_right (abs_le.1 hx).1]
+  have hbound (R : ℕ) : ∃ C, ∀ x, |gR R x| ≤ C := by
+    obtain ⟨C, hC⟩ := (isCompact_Icc (a := -(R : ℝ)) (b := R)).exists_bound_of_continuousOn
+      hg.continuousOn
+    refine ⟨C, fun x ↦ ?_⟩
+    simpa only [Real.norm_eq_abs] using hC _ ⟨le_max_left _ _,
+      max_le (by linarith [(R.cast_nonneg : (0 : ℝ) ≤ R)]) (min_le_left _ _)⟩
+  choose C hC using hbound
+  have hF (R : ℕ) := hB.tendstoInMeasure_sum_mul_sq_sub
+    (H := fun u ω ↦ gR R (B u ω)) (M := C R ^ 2)
+    (fun u _ ↦ (hgR R).measurable.comp (hB.adapted u))
+    (hcont.mono fun ω hω ↦ ((hgR R).comp hω).continuousOn)
+    (fun u _ ↦ MemLp.of_bound ((hgR R).measurable.comp (hBm u)).aestronglyMeasurable (C R)
+      (ae_of_all _ fun ω ↦ by simpa only [Real.norm_eq_abs] using hC R _))
+    (fun u _ ↦ (integral_mono_of_nonneg (ae_of_all _ fun _ ↦ sq_nonneg _) (integrable_const _)
+      (ae_of_all _ fun ω ↦ by
+        simpa only [sq_abs] using pow_le_pow_left₀ (abs_nonneg _) (hC R (B u ω)) 2)).trans
+      (by simp))
+    ht ha hb hmesh hlim
+  -- Localize on the events that the path is continuous and bounded by `R` up to `max a b`.
+  set T := max a b
+  let A (R : ℕ) : Set Ω := {ω | Continuous (B · ω) ∧ ∀ s ∈ Iic T, |B s ω| ≤ R}
+  have hmem k i (hi : i ≤ n k) : t k i ∈ Iic T := by
+    have : t k i ≤ b := by simpa [hb k] using ht k hi self_mem_Iic hi
+    exact this.trans (le_max_right a b)
+  refine tendstoInMeasure_of_eqOn_of_tendsto_measure_compl (L := atTop) (A := A) hF
+    (fun R k ω hω ↦ sum_congr rfl fun i hi ↦ by
+      rw [hgR_eq R (hω.2 _ (hmem k i (mem_range.mp hi).le))])
+    (fun R ω hω ↦ intervalIntegral.integral_congr fun u hu ↦ by
+      refine (hgR_eq R (hω.2 _ ?_)).symm
+      rw [mem_Iic, Real.toNNReal_le_iff_le_coe, NNReal.coe_max]
+      exact (Set.mem_uIcc.1 hu).elim (fun h ↦ h.2.trans (le_max_right _ _))
+        fun h ↦ h.2.trans (le_max_left _ _)) ?_
+  exact TauCeti.tendsto_measure_compl_setOf_continuous_and_abs_le hBm hcont T
 
 end TauCeti.Probability.IsFilteredPreBrownianReal

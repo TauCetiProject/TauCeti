@@ -23,8 +23,8 @@ with `X ×_S Y ×_S Z` written as `X ×_S (Y ×_S Z)`. It is Tau Ceti's graph cl
 `TauCeti.AlgebraicGeometry.graphClosure` of `(f_U, (g ∘ f)_U) : U → Y ×_S Z`, so the graph
 closure API applies to it.
 
-For `X` locally Noetherian and integral, `W_{f,g}` is integral: instance search finds this
-through the graph closure, from `AlgebraicGeometry.Scheme.Hom.isIntegral_image`. For `X` reduced,
+For `X` integral, `W_{f,g}` is integral: instance search finds this through the graph closure,
+from `AlgebraicGeometry.Scheme.Hom.isIntegral_image`. For `X` reduced,
 restricting `(ι_U, f_U, (g ∘ f)_U)` to a dense open `V ⊆ U` gives the graph of the restriction of
 `compositeLift` to `V` (`TauCeti.AlgebraicGeometry.homOfLE_comp_opensGraph`), which has the same
 kernel, hence the same scheme-theoretic image `W_{f,g}`

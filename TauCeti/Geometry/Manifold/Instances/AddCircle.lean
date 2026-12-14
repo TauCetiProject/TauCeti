@@ -25,7 +25,7 @@ import TauCeti.Geometry.Manifold.MFDeriv.OfCompLeft
 
 For a positive real `p`, the circle `AddCircle p = ℝ ⧸ pℤ` is the orbit space of the action of
 `Multiplicative ℤ` on the real line by `n • t = t + n p`. This action is free and properly
-discontinuous and acts by analytic maps, so `TauCeti.instIsManifoldQuotient` makes its orbit space
+discontinuous and acts by analytic maps, so `MulAction.instIsManifoldQuotient` makes its orbit space
 an analytic manifold modelled on `ℝ`. This file transports that structure to Mathlib's
 topological circle `AddCircle p`, along the homeomorphism of the orbit space with `AddCircle p`.
 The quotient map `((↑) : ℝ → AddCircle p)` is then an analytic local diffeomorphism; it is a
@@ -381,7 +381,7 @@ theorem mem_maximalAtlas_of_coe_apply {n : ℕ∞ω} {c : OpenPartialHomeomorph 
     (hc : ∀ x ∈ c.source, (c x : AddCircle p) = x) :
     c ∈ IsManifold.maximalAtlas 𝓘(ℝ) n (AddCircle p) := by
   rw [IsManifold.mem_maximalAtlas_iff_contMDiffOn]
-  exact ⟨ContMDiffOn.of_comp_isLocalDiffeomorph (isLocalDiffeomorph_coe p n) c.continuousOn
+  exact ⟨((isLocalDiffeomorph_coe p n).comp_contMDiffOn_iff c.continuousOn).1
       (contMDiffOn_id.congr fun x hx ↦ hc x hx),
     (contMDiff_coe p n).contMDiffOn.congr fun _ hu ↦ symm_apply_of_coe_apply hc hu⟩
 
@@ -716,8 +716,7 @@ the sense that `g ∘ (↑) = (↑) ∘ f`, is `C^n`, since the quotient map is 
 theorem contDiff_of_comp_coe_eq {n : ℕ∞ω} {g : AddCircle p → AddCircle q} {f : ℝ → ℝ}
     (h : g ∘ (↑) = (↑) ∘ f) (hf : Continuous f) (hg : ContMDiff 𝓘(ℝ) 𝓘(ℝ) n g) :
     ContDiff ℝ n f := by
-  refine contMDiff_iff_contDiff.1 ((ContMDiff.of_comp_isLocalDiffeomorph
-    (isLocalDiffeomorph_coe q n) hf) ?_)
+  refine contMDiff_iff_contDiff.1 (((isLocalDiffeomorph_coe q n).comp_contMDiff_iff hf).1 ?_)
   rw [← h]
   exact hg.comp (contMDiff_coe p n)
 

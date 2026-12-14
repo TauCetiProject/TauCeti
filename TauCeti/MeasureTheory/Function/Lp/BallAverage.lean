@@ -324,7 +324,7 @@ theorem continuous_ballAverage (hp : 1 ≤ p) (hp' : p ≠ ∞) (hf : MemLp f p 
   rw [ContinuousAt, tendsto_iff_edist_tendsto_0]
   have hsub : Filter.Tendsto (fun y : E => y - x) (nhds x) (nhds 0) := by
     simpa only [sub_self] using (continuous_sub_right x).tendsto x
-  have htrans := (hf.tendsto_eLpNorm_comp_add_sub hp hp').comp hsub
+  have htrans := (hf.tendsto_eLpNorm_comp_add_sub hp').comp hsub
   have hfactor : mu (ball (0 : E) r) ^ (-(p.toReal)⁻¹) ≠ ∞ :=
     ENNReal.rpow_ne_top_of_ne_zero (measure_ball_pos mu 0 hr).ne' measure_ball_lt_top.ne
   have hupper_zero : Filter.Tendsto
@@ -369,7 +369,8 @@ theorem eLpNorm_ballAverage_le (hp : 1 ≤ p) (hp' : p ≠ ∞) (hf : AEStrongly
 /-- Taking the ball average preserves membership in `Lᵖ`. -/
 theorem memLp_ballAverage (hf : MemLp f p mu) (hp : 1 ≤ p) (hp' : p ≠ ∞) :
     MemLp (ballAverage mu r f) p mu :=
-  lt_of_le_of_lt (eLpNorm_ballAverage_le hp hp' hf.aestronglyMeasurable) hf.eLpNorm_lt_top
+  (memLp_iff_eLpNorm_of_ne_zero (zero_lt_one.trans_le hp).ne').2
+    (lt_of_le_of_lt (eLpNorm_ballAverage_le hp hp' hf.aestronglyMeasurable) hf.eLpNorm_lt_top)
 
 /-- **Ball averages of an `Lᵖ` function vanish at infinity**, for `1 ≤ p < ∞`: at every fixed
 scale, `A_r f x → 0` as `x` leaves every compact set. The `p`-th power of `‖A_r f x‖` is at most

@@ -48,6 +48,8 @@ distinguished family of idempotents, since the corner inherits the grading of `A
   the corner `eAe`, as rings.
 * `IsIdempotentElem.exists_mul_eq_of_linearEquiv`: an isomorphism `Ae ≅ Af` gives `a ∈ eAf` and
   `b ∈ fAe` with `a b = e` and `b a = f`.
+* `IsIdempotentElem.nonempty_linearEquiv_span_singleton_iff_exists_smul_ne_zero`: when `Ae` is
+  simple, a simple module is isomorphic to `Ae` exactly when `e` does not act on it by zero.
 
 ## References
 
@@ -226,10 +228,10 @@ theorem exists_mul_eq_of_linearEquiv (he : IsIdempotentElem e) (hf : IsIdempoten
     ∃ a b : A, e * a = a ∧ a * f = a ∧ f * b = b ∧ b * e = b ∧ a * b = e ∧ b * a = f := by
   -- `a` and `b` are the values of `φ` and `φ⁻¹` at the generators `e` and `f`.
   have hea : e * (φ (spanSingletonGenerator e) : A) = φ (spanSingletonGenerator e) := by
-    simpa only [coe_spanSingletonGenerator, LinearEquiv.coe_coe] using
+    simpa only [coe_spanSingletonGenerator, LinearEquiv.coe_toLinearMap] using
       (coe_apply_eq_mul_apply_generator he φ.toLinearMap (spanSingletonGenerator e)).symm
   have hfb : f * (φ.symm (spanSingletonGenerator f) : A) = φ.symm (spanSingletonGenerator f) := by
-    simpa only [coe_spanSingletonGenerator, LinearEquiv.coe_coe] using
+    simpa only [coe_spanSingletonGenerator, LinearEquiv.coe_toLinearMap] using
       (coe_apply_eq_mul_apply_generator hf φ.symm.toLinearMap (spanSingletonGenerator f)).symm
   have haf : (φ (spanSingletonGenerator e) : A) * f = φ (spanSingletonGenerator e) := by
     obtain ⟨c, hc⟩ := Ideal.mem_span_singleton'.mp (φ (spanSingletonGenerator e)).property
@@ -251,5 +253,29 @@ theorem exists_mul_eq_of_linearEquiv (he : IsIdempotentElem e) (hf : IsIdempoten
   · have := congrArg Subtype.val (φ.apply_symm_apply (spanSingletonGenerator f))
     rw [hφ', map_smul] at this
     simpa using this
+
+/-- **Detecting `Ae` among simple modules.** If the left ideal `Ae` of an idempotent is simple,
+a simple module `M` is isomorphic to `Ae` exactly when `e` does not act on `M` by zero. An
+isomorphism carries the generator `e`, which `e` fixes, to a nonzero vector fixed by `e`;
+conversely, acting on a vector not killed by `e` is a nonzero map between simple modules. -/
+theorem nonempty_linearEquiv_span_singleton_iff_exists_smul_ne_zero (he : IsIdempotentElem e)
+    [IsSimpleModule A (Ideal.span {e} : Ideal A)] {M : Type*} [AddCommGroup M] [Module A M]
+    [IsSimpleModule A M] :
+    Nonempty ((Ideal.span {e} : Ideal A) ≃ₗ[A] M) ↔ ∃ m : M, e • m ≠ 0 := by
+  constructor
+  · rintro ⟨φ⟩
+    have := IsSimpleModule.nontrivial A (Ideal.span {e} : Ideal A)
+    obtain ⟨x, hx⟩ := exists_ne (0 : (Ideal.span {e} : Ideal A))
+    refine ⟨φ (spanSingletonGenerator e), fun h => hx ?_⟩
+    have hgen : e • spanSingletonGenerator e = spanSingletonGenerator e := by
+      simpa using smul_spanSingletonGenerator he (spanSingletonGenerator e)
+    rw [← map_smul, hgen, map_eq_zero_iff φ φ.injective] at h
+    rw [← smul_spanSingletonGenerator he x, h, smul_zero]
+  · rintro ⟨m, hm⟩
+    -- Acting on `m` maps the simple left ideal `Ae` to `M`, nontrivially.
+    let f := LinearMap.toSpanSingleton A M m ∘ₗ (Ideal.span {e} : Ideal A).subtype
+    have hf : f ≠ 0 := fun h => hm (by
+      simpa [f] using LinearMap.congr_fun h (spanSingletonGenerator e))
+    exact ⟨LinearEquiv.ofBijective f (LinearMap.bijective_of_ne_zero hf)⟩
 
 end IsIdempotentElem

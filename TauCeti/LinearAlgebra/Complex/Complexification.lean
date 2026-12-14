@@ -13,6 +13,7 @@ import Mathlib.LinearAlgebra.Complex.FiniteDimensional
 import Mathlib.RingTheory.Finiteness.Prod
 import Mathlib.RingTheory.Flat.FaithfullyFlat.Basic
 import Mathlib.Tactic.Module
+import TauCeti.LinearAlgebra.Basis.Semilinear
 import TauCeti.LinearAlgebra.Complex.Module
 import TauCeti.RingTheory.TensorProduct.Maps
 
@@ -233,6 +234,25 @@ end Complexification
 
 end TauCeti
 
+namespace Module.Basis
+
+open TauCeti
+open scoped ComplexConjugate
+
+variable {F : Type*} [AddCommGroup F] [Module ℝ F] {κ : Type*}
+  {b : Module.Basis κ ℂ (Complexification F)}
+
+/-- **A real basis reads conjugation as conjugation of coordinates.** If every vector of a basis
+of the complexification is real, `conj (b_k) = b_k`, then the coordinates of `conj z` are the
+conjugates of those of `z`: the conjugation is then the conjugation of the coordinates
+`Module.Basis.coordConj`. -/
+@[simp]
+theorem repr_conj_apply (hb : ∀ k, Complexification.conj F (b k) = b k) (z : Complexification F)
+    (k : κ) : b.repr (Complexification.conj F z) k = conj (b.repr z k) :=
+  b.repr_map_of_forall_map_eq (Complexification.conj F) hb z k
+
+end Module.Basis
+
 namespace TauCeti
 
 variable {W : Type*} [AddCommGroup W] [Module ℝ W]
@@ -372,7 +392,7 @@ theorem complexify_comp {Z : Type*} [AddCommGroup Z] [Module ℝ Z] (T : Y →�
 theorem injective_complexify_iff (T : X →ₗ[ℝ] Y) :
     Function.Injective T.complexify ↔ Function.Injective T := by
   -- `T_ℂ` is `T.baseChange ℂ` up to equivalences, and `ℂ` is faithfully flat over `ℝ`.
-  rw [complexify, coe_comp, coe_comp, LinearEquiv.coe_coe, LinearEquiv.coe_coe,
+  rw [complexify, coe_comp, coe_comp, LinearEquiv.coe_toLinearMap, LinearEquiv.coe_toLinearMap,
     EquivLike.comp_injective, EquivLike.injective_comp, baseChange_eq_lTensor,
     Module.FaithfullyFlat.lTensor_injective_iff_injective]
 
@@ -439,12 +459,12 @@ def linearMapEquiv :
     imLm Y ∘ₗ T.restrictScalars ℝ ∘ₗ ofRealLm X⟩
   left_inv u := by
     simp only [AddHom.toFun_eq_coe, LinearMap.coe_toAddHom, LinearMap.coe_comp,
-      Function.comp_apply, LinearEquiv.coe_coe,
+      Function.comp_apply, LinearEquiv.coe_toLinearMap,
       arrowCongr_tensorProduct_tensorEquivComplexification_symm]
     ext <;> simp
   right_inv T := ext_ofReal fun _ ↦ by
     simp only [AddHom.toFun_eq_coe, LinearMap.coe_toAddHom, LinearMap.coe_comp,
-      Function.comp_apply, LinearEquiv.coe_coe,
+      Function.comp_apply, LinearEquiv.coe_toLinearMap,
       arrowCongr_tensorProduct_tensorEquivComplexification_symm]
     ext <;> simp
 

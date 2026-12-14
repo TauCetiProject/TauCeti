@@ -91,11 +91,10 @@ private theorem isAddCocycle₂_homogeneousComponentPolynomial (F : FormalGroup 
   have h := homogeneousComponent_of_lt_order_eq_zero
     (lt_of_lt_of_le (by exact_mod_cast Nat.lt_succ_self n) hcocycle)
   rw [map_sub, map_sub, map_add,
-    homogeneousComponent_subst_eq_coe_aeval hΦ (hasSubst_finTwo (hX 0) (hX 1))
+    homogeneousComponent_subst_eq_coe_aeval hΦ
       (l := ![MvPolynomial.X 0, MvPolynomial.X 1]) (fun i ↦ by fin_cases i <;> simp)
       (fun i ↦ by fin_cases i <;> simp [homogeneousComponent_one_X]),
     homogeneousComponent_subst_eq_coe_aeval hΦ
-      (hasSubst_finTwo (F.hasSubst_subst_pair (hX 0) (hX 1)) (hX 2))
       (l := ![MvPolynomial.X 0 + MvPolynomial.X 1, MvPolynomial.X 2])
       (fun i ↦ by fin_cases i <;> simp [hF₀])
       (fun i ↦ by
@@ -103,14 +102,13 @@ private theorem isAddCocycle₂_homogeneousComponentPolynomial (F : FormalGroup 
           simp [homogeneousComponent_one_subst_pair F.lin_coeff_X F.lin_coeff_Y (hX₀ 0) (hX₀ 1),
             homogeneousComponent_one_X]),
     homogeneousComponent_subst_eq_coe_aeval hΦ
-      (hasSubst_finTwo (hX 0) (F.hasSubst_subst_pair (hX 1) (hX 2)))
       (l := ![MvPolynomial.X 0, MvPolynomial.X 1 + MvPolynomial.X 2])
       (fun i ↦ by fin_cases i <;> simp [hF₀])
       (fun i ↦ by
         fin_cases i <;>
           simp [homogeneousComponent_one_subst_pair F.lin_coeff_X F.lin_coeff_Y (hX₀ 1) (hX₀ 2),
             homogeneousComponent_one_X]),
-    homogeneousComponent_subst_eq_coe_aeval hΦ (hasSubst_finTwo (hX 1) (hX 2))
+    homogeneousComponent_subst_eq_coe_aeval hΦ
       (l := ![MvPolynomial.X 1, MvPolynomial.X 2]) (fun i ↦ by fin_cases i <;> simp)
       (fun i ↦ by fin_cases i <;> simp [homogeneousComponent_one_X])] at h
   rw [MvPolynomial.isAddCocycle₂_iff]

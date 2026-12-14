@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Manifold.Morse.Bott.Family
 public import TauCeti.Geometry.Manifold.Morse.Bott.Lemma
 public import TauCeti.Geometry.Manifold.Morse.ExponentialConvergence
 import TauCeti.Geometry.Manifold.Riemannian.Basic
+import TauCeti.Topology.Compactness.Compact
 
 /-!
 # Exponential convergence of gradient trajectories to a Morse–Bott critical submanifold
@@ -133,16 +134,11 @@ theorem exists_mul_abs_sub_le_norm_mgradient_sq_nhdsSet
   -- The function is constant on the image, since it is locally constant along `i`.
   have hconst (s : S) : f (i s) = f (i s₀) :=
     (hi.isLocallyConstant_comp (by rintro rfl; simp at hn)).apply_eq_of_preconnectedSpace s s₀
-  -- Each point of the image has a neighbourhood on which a nearby constant works; compactness
-  -- of the image patches these into one constant on a neighbourhood of the image.
-  have h : ∀ᶠ p : ℝ × M in 𝓝 0 ×ˢ 𝓝ˢ (range i),
-      p.1 * |f p.2 - f (i s₀)| ≤ ‖mgradient I f p.2‖ ^ 2 := by
-    refine (isCompact_range i.isEmbedding.continuous).mem_prod_nhdsSet_of_forall ?_
-    rintro _ ⟨s, rfl⟩
-    obtain ⟨lam, hlam, hloj⟩ := hi.exists_mul_abs_sub_le_norm_mgradient_sq hn s
-    filter_upwards [(eventually_lt_nhds hlam).prod_mk hloj] with p hp
-    exact (mul_le_mul_of_nonneg_right hp.1.le (abs_nonneg _)).trans (hconst s ▸ hp.2)
-  exact h.curry.exists_gt
+  -- Compactness of the image patches the constants at its points into one constant.
+  refine (isCompact_range i.isEmbedding.continuous).exists_pos_eventually_nhdsSet_mul_le
+    (.of_forall fun _ ↦ abs_nonneg _) ?_
+  rintro _ ⟨s, rfl⟩
+  exact hconst s ▸ hi.exists_mul_abs_sub_le_norm_mgradient_sq hn s
 
 /-- **A trajectory converging to a point of a Morse–Bott critical submanifold converges to it
 exponentially fast.** Let `i : S → M` be a nondegenerate critical submanifold of a `C²` function

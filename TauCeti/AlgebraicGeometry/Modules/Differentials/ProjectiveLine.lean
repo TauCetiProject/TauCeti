@@ -7,7 +7,8 @@ module
 
 public import TauCeti.AlgebraicGeometry.Modules.Differentials.Quasicoherent
 public import TauCeti.AlgebraicGeometry.Modules.AffineRestriction
-public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ProjectiveLine
+public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ProjectiveLine.Basic
+import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ProjectiveLine.TwistingSheaf.Basic
 public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.TwistingSheaf.LocalTriviality
 public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.TwistingSheaf.Quasicoherent
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Hom
@@ -41,9 +42,8 @@ private abbrev chartOpen (i : Fin 2) : (projectiveLine R).Opens :=
 private instance chartAlgebra (i : Fin 2) : Algebra R Γ(projectiveLine R, chartOpen R i) :=
   (((projectiveLine R).baseRingToStructurePresheaf R).app (op (chartOpen R i))).hom.toAlgebra
 
-private def chartAlgEquiv (i : Fin 2) : Γ(projectiveLine R, chartOpen R i) ≃ₐ[R] R[X] where
-  __ := chartSectionsEquiv R i
-  commutes' r := by
+private def chartAlgEquiv (i : Fin 2) : Γ(projectiveLine R, chartOpen R i) ≃ₐ[R] R[X] :=
+  .ofCommutes (chartSectionsEquiv R i) fun r ↦ by
     -- The chart algebra was defined from this structure-ring map, so its algebra map is
     -- evaluated by the canonical `RingHom.algebraMap_toAlgebra` equation.
     simp only [RingHom.algebraMap_toAlgebra]
@@ -69,7 +69,7 @@ private def chartDifferentialEquiv (i : Fin 2) :
   let e := (chartAlgEquiv R i).symm
   letI : Algebra R[X] S := e.toAlgHom.toAlgebra
   haveI : IsScalarTower R R[X] S := IsScalarTower.of_algHom e.toAlgHom
-  let e' : R[X] ≃ₐ[R[X]] S := { __ := e.toRingEquiv, commutes' _ := rfl }
+  let e' : R[X] ≃ₐ[R[X]] S := .ofCommutes e.toRingEquiv fun _ ↦ rfl
   haveI : Algebra.FormallyEtale R[X] S :=
     Algebra.FormallyEtale.of_equiv e'
   exact (TensorProduct.AlgebraTensorModule.rid R[X] S S).symm ≪≫ₗ
@@ -93,11 +93,9 @@ private def fromTwistLocal (i : Fin 2) :
     (Proj.twistingSheaf (SymmetricAlgebra.homogeneousSubmodule R (Fin 2 → R)) (-2)).over
         (chartOpen R i) ⟶
       ((projectiveLine R).relativeDifferentials R).over (chartOpen R i) :=
-  (Proj.twistingSheaf.chartIso (-2) (coord R i) (coord_mem R i)
-    (chartOpen R i) (image_awayι_top R i).le).inv ≫
-    (((projectiveLine R).relativeDifferentials R).over (chartOpen R i)).unitHomEquiv.symm
-      ((((projectiveLine R).relativeDifferentials R).overSectionsEquiv (chartOpen R i)).symm
-        ((if i = 0 then (1 : ℤ) else -1) • chartDifferential R i))
+  Proj.twistingSheaf.chartHom (-2) (coord R i) (coord_mem R i)
+    (chartOpen R i) (image_awayι_top R i).le
+    ((if i = 0 then (1 : ℤ) else -1) • chartDifferential R i)
 
 
 private lemma chartCoordinate_eq (i : Fin 2) : chartCoordinate R i =
@@ -107,14 +105,6 @@ private lemma chartCoordinate_eq (i : Fin 2) : chartCoordinate R i =
   rw [chartCoordinate, RingEquiv.apply_symm_apply, affineCoordinate_def,
     chartSectionsEquiv_awayToSection,
     AlgEquiv.apply_symm_apply]
-
-private lemma chartCoordinate_res_val (i : Fin 2) (V : (projectiveLine R).Opens)
-    (hi : V ≤ chartOpen R i) (x : V) :
-    (((projectiveLine R).presheaf.map (homOfLE hi).op (chartCoordinate R i)).val x).val =
-      Localization.mk (coord R i.rev)
-        ⟨coord R i, (hi.trans (image_awayι_top R i).le) x.property⟩ := by
-  rw [chartCoordinate_eq, ← Functor.map_comp_apply]
-  exact val_res_affineCoordinate R i V (hi.trans (image_awayι_top R i).le) x
 
 private lemma chartCoordinate_res_mul (V : (projectiveLine R).Opens)
     (h₀ : V ≤ chartOpen R 0) (h₁ : V ≤ chartOpen R 1) :
@@ -132,17 +122,10 @@ private lemma twistGenerator_transition (V : (projectiveLine R).Opens)
       ((projectiveLine R).presheaf.map (homOfLE h₀).op (chartCoordinate R 0)) ^ 2 •
         Proj.twistingSheaf.chartGenerator (-2) (coord R 1) (coord_mem R 1)
           V (h₁.trans (image_awayι_top R 1).le) := by
-  apply Proj.twistingSheaf.ext
-  intro x
-  let := x.val.isPrime
-  erw [Proj.twistingSheaf.smul_apply, Proj.twistingSheaf.chartGenerator_apply,
-    HomogeneousLocalization.val_pow, chartCoordinate_res_val,
-    Proj.twistingSheaf.chartGenerator_apply]
-  norm_num only at *
-  rw [Localization.mk_pow, Localization.mk_mul]
-  apply Localization.mk_eq_mk_iff.mpr
-  apply Localization.r_of_eq
-  norm_num [Fin.rev]
+  rw [chartCoordinate_eq, ← Functor.map_comp_apply]
+  -- At degree two the integer cast is a numeral and the reverse of chart zero is chart one.
+  exact chartGenerator_neg_transition R 2 0 V (h₀.trans (image_awayι_top R 0).le)
+    (h₁.trans (image_awayι_top R 1).le)
 
 private lemma differential_transition (V : (projectiveLine R).Opens)
     (h₀ : V ≤ chartOpen R 0) (h₁ : V ≤ chartOpen R 1) :
@@ -175,21 +158,8 @@ private lemma fromTwistLocal_app (i : Fin 2) (V : (projectiveLine R).Opens)
         V (hi.trans (image_awayι_top R i).le)).symm m •
           ((projectiveLine R).relativeDifferentials R).val.map (homOfLE hi).op
             ((if i = 0 then (1 : ℤ) else -1) • chartDifferential R i) := by
-  -- The composite is evaluated on the common carrier of the restricted modules. Rewriting
-  -- the categorical composition laws here exceeds the default elaboration budget because
-  -- their dependent scalar restrictions expand; this reduction keeps those restrictions fixed.
-  dsimp only [fromTwistLocal]
-  change (((((projectiveLine R).relativeDifferentials R).over (chartOpen R i)).unitHomEquiv.symm
-    ((((projectiveLine R).relativeDifferentials R).overSectionsEquiv (chartOpen R i)).symm
-      ((if i = 0 then (1 : ℤ) else -1) • chartDifferential R i))).val.app
-        (op (Over.mk (homOfLE hi))))
-    ((Proj.twistingSheaf.chartIso (-2) (coord R i) (coord_mem R i)
-      (chartOpen R i) (image_awayι_top R i).le).inv.val.app
-        (op (Over.mk (homOfLE hi))) m) = _
-  rw [Proj.twistingSheaf.chartIso_inv_app_apply]
-  erw [TauCeti.SheafOfModules.unitHomEquiv_symm_val_app,
-    SheafOfModules.overSectionsEquiv_symm_apply_eval]
-  rfl
+  exact Proj.twistingSheaf.chartHom_app (-2) (coord R i) (coord_mem R i) (chartOpen R i)
+    (image_awayι_top R i).le _ (Over.mk (homOfLE hi)) m
 
 private lemma fromTwistLocal_generator (i : Fin 2) (V : (projectiveLine R).Opens)
     (hi : V ≤ chartOpen R i) :
@@ -198,13 +168,8 @@ private lemma fromTwistLocal_generator (i : Fin 2) (V : (projectiveLine R).Opens
         V (hi.trans (image_awayι_top R i).le)) =
       ((projectiveLine R).relativeDifferentials R).val.map (homOfLE hi).op
         ((if i = 0 then (1 : ℤ) else -1) • chartDifferential R i) := by
-  rw [fromTwistLocal_app]
-  have hgen : Proj.twistingSheaf.chartGenerator (-2) (coord R i) (coord_mem R i)
-      V (hi.trans (image_awayι_top R i).le) =
-      Proj.twistingSheaf.chartSectionsLinearEquiv (-2) (coord R i) (coord_mem R i)
-        V (hi.trans (image_awayι_top R i).le) 1 := by
-    rw [Proj.twistingSheaf.chartSectionsLinearEquiv_apply, one_smul]
-  rw [hgen, LinearEquiv.symm_apply_apply, one_smul]
+  exact Proj.twistingSheaf.chartHom_app_chartGenerator (-2) (coord R i) (coord_mem R i)
+    (chartOpen R i) (image_awayι_top R i).le _ (Over.mk (homOfLE hi))
 
 private lemma fromTwistLocal_zero_one (V : (projectiveLine R).Opens)
     (h₀ : V ≤ chartOpen R 0) (h₁ : V ≤ chartOpen R 1)

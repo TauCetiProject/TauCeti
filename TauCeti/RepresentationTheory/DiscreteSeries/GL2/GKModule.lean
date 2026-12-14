@@ -96,7 +96,7 @@ theorem isIrreducible_discreteSeriesGKModule {k : ℕ} (hk : 1 ≤ k) (μ : ℂ)
       N.apply_mem _ hw, ?_⟩
     simp only [LieModuleHom.coe_toLinearMap, LieSubmodule.incl_apply,
       discreteSeriesGKModule_ρ_apply_coe,
-      CompactWeightModule.orthogonalRep_orthogonalDiagonalReflection, LinearEquiv.coe_coe]
+      CompactWeightModule.orthogonalRep_orthogonalDiagonalReflection, LinearEquiv.coe_toLinearMap]
   rcases eq_bot_or_eq_discreteSeries hk LieSubmodule.map_incl_le hrefl with h | h
   · exact absurd (GKSubmodule.toLieSubmodule_injective
       (hinj (by rw [h, GKSubmodule.toLieSubmodule_bot, LieSubmodule.map_bot]))) hN

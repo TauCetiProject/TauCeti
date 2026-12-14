@@ -207,9 +207,11 @@ on a fixed compact carrier. -/
     {𝕜 F : Type*} [Semiring 𝕜] [Module 𝕜 E] [AddCommGroup F] [Module ℝ F] [Module 𝕜 F]
     [LinearMap.CompatibleSMul E F ℝ 𝕜] [UniformSpace F] [T2Space F]
     (L : E →L[𝕜] F) (f : C(X, E)) {K : Set X} (hK : IsCompact K) :
-    ((L : C(E, F)).comp f).compactSetIntegral μ K hK = L (f.compactSetIntegral μ K hK) := by
+    ((ContinuousMap.ofClass L).comp f).compactSetIntegral μ K hK =
+      L (f.compactSetIntegral μ K hK) := by
   let : CompactSpace K := isCompact_iff_compactSpace.1 hK
-  have h : ((L : C(E, F)).comp f).restrict K = (L : C(E, F)).comp (f.restrict K) := by
+  have h : ((ContinuousMap.ofClass L).comp f).restrict K =
+      (ContinuousMap.ofClass L).comp (f.restrict K) := by
     ext; simp
   simp only [compactSetIntegral_def, h, L.compactIntegral_comp_comm]
 
@@ -225,7 +227,7 @@ on a fixed compact carrier. -/
       f.compactSupportIntegral μ hf + g.compactSupportIntegral μ hg := by
   refine ((eq_compactSupportIntegral_iff μ (hf.add hg)).2 fun ℓ ↦ ?_).symm
   rw [map_add, ℓ.apply_compactSupportIntegral μ f hf, ℓ.apply_compactSupportIntegral μ g hg]
-  simp only [ContinuousMap.add_apply, map_add]
+  simp only [add_apply, map_add]
   exact (integral_add (integrable_apply_of_hasCompactSupport μ ℓ hf)
     (integrable_apply_of_hasCompactSupport μ ℓ hg)).symm
 
@@ -234,7 +236,7 @@ on a fixed compact carrier. -/
     (-f).compactSupportIntegral μ hf.neg = -f.compactSupportIntegral μ hf := by
   refine ((eq_compactSupportIntegral_iff μ hf.neg).2 fun ℓ ↦ ?_).symm
   rw [map_neg, ℓ.apply_compactSupportIntegral μ f hf]
-  simp only [ContinuousMap.neg_apply, map_neg, integral_neg]
+  simp only [neg_apply, map_neg, integral_neg]
 
 /-- The compact-support integral commutes with subtraction. -/
 @[simp] theorem compactSupportIntegral_sub {f g : C(X, E)}
@@ -243,7 +245,7 @@ on a fixed compact carrier. -/
       f.compactSupportIntegral μ hf - g.compactSupportIntegral μ hg := by
   refine ((eq_compactSupportIntegral_iff μ (hf.sub hg)).2 fun ℓ ↦ ?_).symm
   rw [map_sub, ℓ.apply_compactSupportIntegral μ f hf, ℓ.apply_compactSupportIntegral μ g hg]
-  simp only [ContinuousMap.sub_apply, map_sub]
+  simp only [sub_apply, map_sub]
   exact (integral_sub (integrable_apply_of_hasCompactSupport μ ℓ hf)
     (integrable_apply_of_hasCompactSupport μ ℓ hg)).symm
 
@@ -255,9 +257,9 @@ with compact-support integration. -/
     [LinearMap.CompatibleSMul E F ℝ 𝕜] [UniformSpace F] [IsUniformAddGroup F]
     [ContinuousSMul ℝ F] [T2Space F] [LocallyConvexSpace ℝ F] [CompleteSpace F]
     (L : E →L[𝕜] F) (f : C(X, E)) (hf : HasCompactSupport f) :
-    ((L : C(E, F)).comp f).compactSupportIntegral μ (hf.comp_left (map_zero L)) =
+    ((ContinuousMap.ofClass L).comp f).compactSupportIntegral μ (hf.comp_left (map_zero L)) =
       L (f.compactSupportIntegral μ hf) := by
-  have hs : tsupport ((L : C(E, F)).comp f) ⊆ tsupport f :=
+  have hs : tsupport ((ContinuousMap.ofClass L).comp f) ⊆ tsupport f :=
     tsupport_comp_subset (f := (f : X → E)) (g := L) (map_zero L)
   rw [← compactSetIntegral_eq_compactSupportIntegral μ _ hf.isCompact
     (isClosed_tsupport _).measurableSet hs, compactSupportIntegral_def,

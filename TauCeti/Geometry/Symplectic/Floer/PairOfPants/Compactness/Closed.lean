@@ -8,6 +8,9 @@ module
 public import TauCeti.Geometry.Symplectic.Floer.Compactness.Closed
 public import TauCeti.Geometry.Symplectic.Floer.Compactness.EndWindow
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.Manifold
+import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Chart.Integral
+import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Manifold
+import TauCeti.Geometry.Symplectic.Floer.Tameness
 import TauCeti.MeasureTheory.Integral.Bochner.Basic
 import TauCeti.Topology.Compactness.LocallyCompact
 import TauCeti.Topology.UniformSpace.LocallyUniformConvergence
@@ -38,7 +41,10 @@ once its hypotheses are checked for the pair of pants.
 * **The energy bound.** The energy of a solution over any part of `S` is at most its topological
   energy `∫_S u^*ω + ∑ q, ±∫₀¹ H_q(t, x_q(t)) dt` plus `B₀ + B₁ + B_∞`
   (`IsNondegenerate.setIntegral_floerEnergyDensity_pairOfPantsPerturbation_le` in the namespace
-  `TauCeti.SmoothTwoForm`).
+  `TauCeti.SmoothTwoForm`). The energy density of a solution with converging end loops and
+  integrable area density is integrable
+  (`IsNondegenerate.integrableOn_floerEnergyDensity_pairOfPantsPerturbation`, same namespace), so
+  finite energy is a conclusion here, not a hypothesis.
 * **Along the ends.** A translated end `vₖ(z) = uₖ(φ'_q(z + (Rₖ, 0)))` solves the cylindrical Floer
   equation of the positive end `q`, with energy at most that of `uₖ`
   (`contMDiffOn_and_isComplexLinearMap_and_integral_le_comp_positiveEndChart_add` in the
@@ -62,7 +68,16 @@ In the namespace `TauCeti.SmoothTwoForm.IsNondegenerate`:
 * `exists_pos_forall_tendstoLocallyUniformlyOn_comp_subseq_off_finset_comp_positiveEndChart`: the
   same for the translated ends of Floer pairs of pants of energy at most `E`, on a compact window
   of the positive end chart, with `#Z * δ ≤ E`. The threshold depends only on the data of the end,
-  so the perturbations and structures may change along the sequence away from that end.
+  so the perturbations and structures may change along the sequence away from that end. It is
+  derived from
+  `exists_pos_forall_tendstoLocallyUniformlyOn_comp_subseq_off_finset_positiveEndHamiltonian`,
+  the same statement for solutions of the cylindrical equation of the end on the window itself,
+  which also applies to translated ends of solutions that solve the equation of the end only along
+  the translated windows.
+  For end structures `J_q(t)` and an end Hamiltonian `H_q` of period one in `t`, its uniformity
+  hypotheses hold by compactness of `M`, and
+  `exists_pos_forall_tendstoLocallyUniformlyOn_comp_subseq_off_finset_endHamiltonian_of_periodic`
+  is the statement without them.
 * `exists_forall_norm_mvfderiv_hamiltonianVectorField_pairOfPantsPerturbation_le`: on a compact
   part of `S`, the bounds on the pushforwards of the Hamiltonian vector fields of the perturbation
   that the first theorem takes hold for every `C¹` map `e` and `C¹` Hamiltonians `H_q`, since each
@@ -103,6 +118,153 @@ open Floer
 
 variable {E G M F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   [TopologicalSpace G] {I : ModelWithCorners ℝ E G} [I.Boundaryless] [TopologicalSpace M]
+  [ChartedSpace G M] [IsManifold I (⊤ : ℕ∞) M] [CompactSpace M] [NormedAddCommGroup F]
+  [NormedSpace ℝ F] {ω : SmoothTwoForm I M} {H : Puncture → ℝ → M → ℝ} {e : M → F}
+
+/-- **Solutions of the Floer equation of an end in a closed manifold converge off finitely many
+bubbling points.** Let `ω` be a nondegenerate two-form on a closed manifold `M`, let `H_q` be a
+Hamiltonian which is `C³` on `ℝ × M`, and let `J_q(t, x)` be structures on the tangent spaces of
+`M`, tamed by `ω` and `C²` read in the chart at every point of `M`. Let `e : M → F` be injective and
+differentiable, with the structures `J_q` uniformly tame with respect to `e`,
+`c ‖d e v‖² ≤ ω(v, J_q v)` with `c > 0`, and the pushforwards through `e` of the Hamiltonian
+vector fields of the end Hamiltonians `H'_q(t)` at most `L`. Fix a compact window `D ⊆ ℝ × ℝ` of
+the positive end chart. There is a threshold `δ > 0` with the following property. Let `vₖ` be `C³`
+solutions on an open `Ω ⊆ D` of the cylindrical Floer equation `(dv - X_{H'_q} dt)^{0,1} = 0` of
+the positive end `q`, for the structures `J_q(±t, v)`, with integrable energy density and energy
+at most `E` over `Ω`. Then there are a subsequence `φ` and a finite set `Z ⊆ Ω` with `#Z * δ ≤ E`
+such that, along `φ`, every disc about a point of `Z` eventually carries energy at least `δ`, the
+energy densities are uniformly bounded on every compact subset of `Ω \ Z`, and the `vₖ` converge on
+`Ω \ Z` to a continuous map `v`, locally uniformly after applying `e` and pointwise in `M`. The
+threshold depends only on the data of the end and on `D`, so it serves every sequence of
+translated ends `vₖ(z) = uₖ(φ'_q(z + (Rₖ, 0)))` of solutions of Floer equations that agree with the
+equation of the end along the translated windows, whatever the solutions are elsewhere. -/
+theorem exists_pos_forall_tendstoLocallyUniformlyOn_comp_subseq_off_finset_positiveEndHamiltonian
+    (hω : ω.IsNondegenerate) {q : Puncture}
+    (hHq : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 3 (uncurry (H q)))
+    {Jq : ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
+    (hJq : ∀ α, ContDiffOn ℝ 2 (almostComplexInChartAt I α Jq) (univ ×ˢ (extChartAt I α).target))
+    (hJt : ∀ t x, (hω.symplecticFormAt x).Tames (Jq t x))
+    (he : ∀ x, MDifferentiableAt I 𝓘(ℝ, F) e x) (he_inj : Injective e) {c L : ℝ} (hc : 0 < c)
+    (hJc : ∀ t x v, c * ‖mvfderiv I e x v‖ ^ 2 ≤ hω.symplecticFormAt x v (Jq t x v))
+    (hL : ∀ t x,
+      ‖mvfderiv I e x (ω.hamiltonianVectorField (positiveEndHamiltonian H q t) x)‖ ≤ L)
+    {D : Set (ℝ × ℝ)} (hD : IsCompact D) :
+    ∃ δ > 0, ∀ ⦃Ω : Set (ℝ × ℝ)⦄ ⦃v : ℕ → ℝ × ℝ → M⦄ ⦃E : ℝ⦄, IsOpen Ω → Ω ⊆ D →
+      (∀ k, ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 3 (v k) Ω) →
+      (∀ k, ∀ z ∈ Ω, IsComplexLinearMap (AlmostComplexStructure.product ℝ)
+        (Jq (q.endSign * z.2) (v k z))
+        (ω.perturbedMFDeriv (fun _ _ ↦ 0) (fun w ↦ positiveEndHamiltonian H q w.2) (v k)
+          z).toLinearMap) →
+      (∀ k, IntegrableOn (ω.floerEnergyDensity (fun _ _ ↦ 0)
+        (fun w ↦ positiveEndHamiltonian H q w.2) (v k)) Ω) →
+      (∀ k, ∫ z in Ω, ω.floerEnergyDensity (fun _ _ ↦ 0)
+        (fun w ↦ positiveEndHamiltonian H q w.2) (v k) z ≤ E) →
+      ∃ φ : ℕ → ℕ, StrictMono φ ∧ ∃ Z : Finset (ℝ × ℝ), ↑Z ⊆ Ω ∧ Z.card * δ ≤ E ∧
+        (∀ z ∈ Z, ∀ ε > 0, ∀ᶠ n in atTop, δ ≤ ∫ y in ball z ε ∩ Ω, ω.floerEnergyDensity
+          (fun _ _ ↦ 0) (fun w ↦ positiveEndHamiltonian H q w.2) (v (φ n)) y) ∧
+        (∀ C, IsCompact C → C ⊆ Ω \ ↑Z → ∃ A', ∀ n, ∀ y ∈ C, ω.floerEnergyDensity
+          (fun _ _ ↦ 0) (fun w ↦ positiveEndHamiltonian H q w.2) (v (φ n)) y ≤ A') ∧
+        ∃ v₀ : ℝ × ℝ → M, ContinuousOn v₀ (Ω \ ↑Z) ∧
+          TendstoLocallyUniformlyOn (fun n ↦ e ∘ v (φ n)) (e ∘ v₀) atTop (Ω \ ↑Z) ∧
+          ∀ z ∈ Ω \ ↑Z, Tendsto (fun n ↦ v (φ n) z) atTop (𝓝 (v₀ z)) := by
+  -- In the chart at every point, the structure `J_q(±t)` is `C²`, and the Hamiltonian vector
+  -- fields of the components `0` and `H'_q(t)` of the end datum are `C²`.
+  have hJ' (α : M) : ContDiffOn ℝ 2
+      (almostComplexInChartAt I α fun z : ℝ × ℝ ↦ Jq (q.endSign * z.2))
+      (univ ×ˢ (extChartAt I α).target) :=
+    ((hJq α).comp ((contDiff_const.mul (contDiff_snd.comp contDiff_fst)).prodMk
+      contDiff_snd).contDiffOn (s := univ ×ˢ (extChartAt I α).target)
+      fun _ hp ↦ ⟨mem_univ _, hp.2⟩).congr fun p _ ↦
+        almostComplexInChartAt_comp _ p
+  exact hω.exists_pos_forall_tendstoLocallyUniformlyOn_comp_subseq_off_finset
+    (Ks := fun _ _ ↦ 0) (Kt := fun w ↦ positiveEndHamiltonian H q w.2)
+    (J := fun z ↦ Jq (q.endSign * z.2)) he he_inj isOpen_univ hD (subset_univ D) hJ'
+    (hω.contDiffOn_hamiltonianVectorFieldInChartAt (n := 2) fun _ _ _ ↦ contMDiffAt_const)
+    (hω.contDiffOn_hamiltonianVectorFieldInChartAt_positiveEndHamiltonian (n := 2) hHq univ)
+    (fun _ _ x ↦ hJt _ x) hc (fun _ _ x v ↦ hJc _ x v)
+    (fun _ _ x ↦ (norm_mvfderiv_hamiltonianVectorField_zero_le_zero ω e x).trans
+      ((norm_nonneg _).trans (hL 0 x)))
+    fun w _ x ↦ hL w.2 x
+
+/-- **Solutions of the Floer equation of an end in a closed manifold converge off finitely many
+bubbling points, for periodic end data.** The case of
+`exists_pos_forall_tendstoLocallyUniformlyOn_comp_subseq_off_finset_positiveEndHamiltonian` in
+which the end structures `J_q(t)` are smooth almost complex structures on `M`, tamed by `ω`, of
+period one in `t` and jointly `C²` on `ℝ × M`, the Hamiltonian `H_q` has period one, and `e` is
+`C¹`. By compactness of `M` and periodicity in `t`, the structures are then `C²` read in the
+charts, uniformly tame with respect to `e`, and the pushforwards through `e` of the Hamiltonian
+vector fields of the end Hamiltonians `H'_q(t)` are bounded, so the threshold `δ > 0` depends only
+on the data of the end and on the compact window `D`. -/
+theorem
+    exists_pos_forall_tendstoLocallyUniformlyOn_comp_subseq_off_finset_endHamiltonian_of_periodic
+    (hω : ω.IsNondegenerate) {q : Puncture} (hH : Periodic (H q) 1)
+    (hHq : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 3 (uncurry (H q)))
+    {Jq : ℝ → SmoothAlmostComplexStructure I M} (hJ : ∀ t, ω.Tames (Jq t)) (hJp : Periodic Jq 1)
+    (hJs : ContMDiff (𝓘(ℝ).prod I) (I.prod 𝓘(ℝ, E →L[ℝ] E)) 2
+      (fun p : ℝ × M ↦ Bundle.TotalSpace.mk' (E →L[ℝ] E)
+        (E := fun x : M ↦ TangentSpace I x →L[ℝ] TangentSpace I x)
+        p.2 ((Jq p.1).toEndomorphism p.2)))
+    (he : ContMDiff I 𝓘(ℝ, F) 1 e) (he_inj : Injective e) {D : Set (ℝ × ℝ)} (hD : IsCompact D) :
+    ∃ δ > 0, ∀ ⦃Ω : Set (ℝ × ℝ)⦄ ⦃v : ℕ → ℝ × ℝ → M⦄ ⦃E : ℝ⦄, IsOpen Ω → Ω ⊆ D →
+      (∀ k, ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 3 (v k) Ω) →
+      (∀ k, ∀ z ∈ Ω, IsComplexLinearMap (AlmostComplexStructure.product ℝ)
+        ((Jq (q.endSign * z.2)).almostComplexStructureAt (v k z))
+        (ω.perturbedMFDeriv (fun _ _ ↦ 0) (fun w ↦ positiveEndHamiltonian H q w.2) (v k)
+          z).toLinearMap) →
+      (∀ k, IntegrableOn (ω.floerEnergyDensity (fun _ _ ↦ 0)
+        (fun w ↦ positiveEndHamiltonian H q w.2) (v k)) Ω) →
+      (∀ k, ∫ z in Ω, ω.floerEnergyDensity (fun _ _ ↦ 0)
+        (fun w ↦ positiveEndHamiltonian H q w.2) (v k) z ≤ E) →
+      ∃ φ : ℕ → ℕ, StrictMono φ ∧ ∃ Z : Finset (ℝ × ℝ), ↑Z ⊆ Ω ∧ Z.card * δ ≤ E ∧
+        (∀ z ∈ Z, ∀ ε > 0, ∀ᶠ n in atTop, δ ≤ ∫ y in ball z ε ∩ Ω, ω.floerEnergyDensity
+          (fun _ _ ↦ 0) (fun w ↦ positiveEndHamiltonian H q w.2) (v (φ n)) y) ∧
+        (∀ C, IsCompact C → C ⊆ Ω \ ↑Z → ∃ A', ∀ n, ∀ y ∈ C, ω.floerEnergyDensity
+          (fun _ _ ↦ 0) (fun w ↦ positiveEndHamiltonian H q w.2) (v (φ n)) y ≤ A') ∧
+        ∃ v₀ : ℝ × ℝ → M, ContinuousOn v₀ (Ω \ ↑Z) ∧
+          TendstoLocallyUniformlyOn (fun n ↦ e ∘ v (φ n)) (e ∘ v₀) atTop (Ω \ ↑Z) ∧
+          ∀ z ∈ Ω \ ↑Z, Tendsto (fun n ↦ v (φ n) z) atTop (𝓝 (v₀ z)) := by
+  have hJq (α : M) : ContDiffOn ℝ 2
+      (almostComplexInChartAt I α fun t ↦ (Jq t).almostComplexStructureAt)
+      (univ ×ˢ (extChartAt I α).target) :=
+    contDiffOn_almostComplexInChartAt_almostComplexStructureAt (U := univ)
+      (fun _ _ _ ↦ hJs.contMDiffAt) α
+  have hJt (t : ℝ) (x : M) := hω.tames_iff.1 (hJ t) x
+  -- Uniform tameness on the period window `[0, 1]`, which periodicity spreads to every `t`.
+  obtain ⟨c, hc, hJc⟩ :=
+    hω.exists_pos_forall_mul_norm_mvfderiv_sq_le_almostComplexStructureAt_of_periodic hJs one_pos
+      hJp hJ isCompact_univ he
+  obtain ⟨L, hL⟩ := hω.exists_forall_norm_mvfderiv_hamiltonianVectorField_le
+    (contMDiff_uncurry_positiveEndHamiltonian (hHq.of_le (by norm_num)))
+    (periodic_positiveEndHamiltonian hH) he
+  exact hω.exists_pos_forall_tendstoLocallyUniformlyOn_comp_subseq_off_finset_positiveEndHamiltonian
+    hHq hJq hJt (he.mdifferentiable one_ne_zero) he_inj hc (fun t x ↦ hJc t x (mem_univ x)) hL hD
+
+omit [I.Boundaryless] in
+/-- **The Hamiltonian vector fields of the perturbation are bounded on compact parts of `S`.** Let
+`M` be compact and let `H_q` be period-one `C¹` Hamiltonians. On a compact part `D` of
+`S = ℂ ∖ {0, 1}`, the pushforwards through a `C¹` map `e : M → F` of the Hamiltonian vector fields
+of a component `K(v)` of the pair-of-pants perturbation are bounded, uniformly in the target point.
+These are the bounds that
+`exists_pos_forall_tendstoLocallyUniformlyOn_comp_subseq_off_finset_pairOfPantsPerturbation` takes
+on its window. -/
+theorem exists_forall_norm_mvfderiv_hamiltonianVectorField_pairOfPantsPerturbation_le
+    (hω : ω.IsNondegenerate) (hH : ∀ q, Periodic (H q) 1)
+    (hHs : ∀ q, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 1 (uncurry (H q)))
+    (he : ContMDiff I 𝓘(ℝ, F) 1 e) {D : Set (ℝ × ℝ)} (hD : IsCompact D)
+    (hDS : D ⊆ thricePuncturedSphereReal) (v : ℂ) :
+    ∃ L, ∀ z ∈ D, ∀ x, ‖mvfderiv I e x (ω.hamiltonianVectorField
+      (fun y ↦ pairOfPantsPerturbation H (equivRealProdCLM.symm z) y v) x)‖ ≤ L :=
+  hω.exists_forall_norm_mvfderiv_hamiltonianVectorField_le_of_isCompact hD he
+    fun _ hz x ↦ contMDiffAt_uncurry_pairOfPantsPerturbation hH hHs (hDS hz) x v
+
+end TauCeti.SmoothTwoForm.IsNondegenerate
+
+namespace TauCeti.SmoothTwoForm.IsNondegenerate
+
+open Floer
+
+variable {E G M F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+  [TopologicalSpace G] {I : ModelWithCorners ℝ E G} [I.Boundaryless] [TopologicalSpace M]
   [ChartedSpace G M] [IsManifold I ⊤ M] [CompactSpace M] [NormedAddCommGroup F]
   [NormedSpace ℝ F] {ω : SmoothTwoForm I M} {H : Puncture → ℝ → M → ℝ}
   {J : ℝ × ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)} {e : M → F}
@@ -117,8 +279,8 @@ read in the chart at every point of `M`. Let `e : M → F` be injective and diff
 vector fields of the two components of `K` be at most `L`. There is a threshold `δ > 0` with the
 following property. Let `uₖ` be `C³` solutions of `(du - X_K)^{0,1} = 0` on `S` for `J(z, u)`,
 whose end loops `t ↦ uₖ(φ_q(±R + i t))` converge pointwise to loops `xₖ(q)` as `R → ∞`, with
-integrable energy and area densities and topological energy
-`∫_S uₖ^*ω + ∑ q, ±∫₀¹ H_q(t, xₖ(q)(t)) dt ≤ A`, and let `Ω ⊆ D` be open. Then there are a
+integrable area density and topological energy `∫_S uₖ^*ω + ∑ q, ±∫₀¹ H_q(t, xₖ(q)(t)) dt ≤ A`,
+and let `Ω ⊆ D` be open; finiteness of their energy is not assumed. Then there are a
 subsequence `φ` and a finite set `Z ⊆ Ω` with `#Z * δ ≤ A + B₀ + B₁ + B_∞` such that, along `φ`,
 every disc about a point of `Z` eventually carries energy at least `δ`, the energy densities are
 uniformly bounded on every compact subset of `Ω \ Z`, and the solutions converge on `Ω \ Z` to a
@@ -148,10 +310,6 @@ theorem exists_pos_forall_tendstoLocallyUniformlyOn_comp_subseq_off_finset_pairO
             (u k) z).toLinearMap) →
       (∀ k q t, Tendsto (fun R : ℝ ↦ u k (equivRealProdCLM
         (q.cylindricalEndLift (↑(q.endSign * R) + ↑t * Complex.I)))) atTop (𝓝 (x k q t))) →
-      (∀ k, IntegrableOn (ω.floerEnergyDensity
-        (fun z x ↦ pairOfPantsPerturbation H (equivRealProdCLM.symm z) x 1)
-        (fun z x ↦ pairOfPantsPerturbation H (equivRealProdCLM.symm z) x Complex.I) (u k))
-        thricePuncturedSphereReal) →
       (∀ k, IntegrableOn (fun z ↦ (SmoothBundleForm.eval₂ ω (u k z)
         (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineReal)
         (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineImag) : ℝ)) thricePuncturedSphereReal) →
@@ -179,13 +337,18 @@ theorem exists_pos_forall_tendstoLocallyUniformlyOn_comp_subseq_off_finset_pairO
     (hω.contDiffOn_hamiltonianVectorFieldInChartAt_pairOfPantsPerturbation hH hHs 1)
     (hω.contDiffOn_hamiltonianVectorFieldInChartAt_pairOfPantsPerturbation hH hHs Complex.I)
     (fun z hz ↦ hJt z (hDS hz)) hc hJc hLs hLt
-  refine ⟨δ, hδ, fun Ω u x A hΩ hΩD hu hfl hx hE hA htop ↦ ?_⟩
+  refine ⟨δ, hδ, fun Ω u x A hΩ hΩD hu hfl hx hA htop ↦ ?_⟩
   have hΩS : Ω ⊆ thricePuncturedSphereReal := hΩD.trans hDS
+  -- The energy densities are integrable, since the solutions have converging end loops and
+  -- integrable area densities.
+  have hE (k : ℕ) := hω.integrableOn_floerEnergyDensity_pairOfPantsPerturbation hH
+    (fun q ↦ (hHs q).of_le (by norm_num)) hB ((hu k).of_le (by norm_num)) (hx k) (hA k)
+    (J := fun z ↦ J z (u k z)) (fun z hz ↦ hJt z hz _) (hfl k)
   -- The energy over `Ω` is at most the topological energy plus `B₀ + B₁ + B_∞`.
   refine hconv hΩ hΩD (fun k ↦ (hu k).mono hΩS) (fun k z hz ↦ hfl k z (hΩS hz))
     (fun k ↦ (hE k).mono_set hΩS) fun k ↦ ?_
   linarith [htop k, hω.setIntegral_floerEnergyDensity_pairOfPantsPerturbation_le hH
-    (fun q ↦ (hHs q).of_le (by norm_num)) hB ((hu k).of_le (by norm_num)) (hx k) (hE k) (hA k)
+    (fun q ↦ (hHs q).of_le (by norm_num)) hB ((hu k).of_le (by norm_num)) (hx k) (hA k)
     (J := fun z ↦ J z (u k z)) (fun z hz ↦ hJt z hz _) (hfl k) hΩS]
 
 /-- **The translated ends of Floer pairs of pants in a closed manifold converge off finitely many
@@ -251,28 +414,9 @@ theorem exists_pos_forall_tendstoLocallyUniformlyOn_comp_subseq_off_finset_comp_
             (Ω \ ↑Z) ∧
           ∀ z ∈ Ω \ ↑Z,
             Tendsto (fun n ↦ u (φ n) (positiveEndChart q (z + (R (φ n), 0)))) atTop (𝓝 (v z)) := by
-  -- In the chart at every point, the structure `J_q(±t)` is `C²`, and the Hamiltonian vector
-  -- fields of the components `0` and `H'_q(t)` of the end datum are `C²`.
-  have hJ' (α : M) : ContDiffOn ℝ 2
-      (almostComplexInChartAt I α fun z : ℝ × ℝ ↦ Jq (q.endSign * z.2))
-      (univ ×ˢ (extChartAt I α).target) :=
-    ((hJq α).comp ((contDiff_const.mul (contDiff_snd.comp contDiff_fst)).prodMk
-      contDiff_snd).contDiffOn (s := univ ×ˢ (extChartAt I α).target)
-      fun _ hp ↦ ⟨mem_univ _, hp.2⟩).congr fun p _ ↦
-        almostComplexInChartAt_comp _ p
-  have hH' : ContMDiff (𝓘(ℝ, ℝ × ℝ).prod I) 𝓘(ℝ) ((2 : ℕ∞) + 1)
-      (uncurry fun (w : ℝ × ℝ) x ↦ positiveEndHamiltonian H q w.2 x) :=
-    (contMDiff_uncurry_positiveEndHamiltonian hHq).comp
-      ((contDiff_snd.contMDiff.comp contMDiff_fst).prodMk contMDiff_snd)
-  obtain ⟨δ, hδ, hconv⟩ := hω.exists_pos_forall_tendstoLocallyUniformlyOn_comp_subseq_off_finset
-    (Ks := fun _ _ ↦ 0) (Kt := fun w ↦ positiveEndHamiltonian H q w.2)
-    (J := fun z ↦ Jq (q.endSign * z.2)) he he_inj isOpen_univ hD (subset_univ D) hJ'
-    (hω.contDiffOn_hamiltonianVectorFieldInChartAt (n := 2) fun _ _ _ ↦ contMDiffAt_const)
-    (hω.contDiffOn_hamiltonianVectorFieldInChartAt fun _ _ _ ↦ hH'.contMDiffAt)
-    (fun _ _ x ↦ hJt _ x) hc (fun _ _ x v ↦ hJc _ x v)
-    (fun _ _ x ↦ (norm_mvfderiv_hamiltonianVectorField_zero_le_zero ω e x).trans
-      ((norm_nonneg _).trans (hL 0 x)))
-    fun w _ x ↦ hL w.2 x
+  obtain ⟨δ, hδ, hconv⟩ :=
+    exists_pos_forall_tendstoLocallyUniformlyOn_comp_subseq_off_finset_positiveEndHamiltonian hω hHq
+      hJq hJt he he_inj hc hJc hL hD
   refine ⟨δ, hδ, fun K J Ω U u R E hKH hJ hΩ hΩD hR hU hUq hu hfl hE0 hE ↦ ?_⟩
   -- The translated ends solve the Floer equation of the end, with energy at most `E`.
   have h (k : ℕ) :=
@@ -281,24 +425,6 @@ theorem exists_pos_forall_tendstoLocallyUniformlyOn_comp_subseq_off_finset_comp_
       (hfl k) hE0 (hE k) fun _ _ ↦ mem_univ _
   exact hconv hΩ hΩD (fun k ↦ (h k).1) (fun k ↦ (h k).2.1) (fun k ↦ (h k).2.2.1)
     fun k ↦ (h k).2.2.2
-
-omit [I.Boundaryless] in
-/-- **The Hamiltonian vector fields of the perturbation are bounded on compact parts of `S`.** Let
-`M` be compact and let `H_q` be period-one `C¹` Hamiltonians. On a compact part `D` of
-`S = ℂ ∖ {0, 1}`, the pushforwards through a `C¹` map `e : M → F` of the Hamiltonian vector fields
-of a component `K(v)` of the pair-of-pants perturbation are bounded, uniformly in the target point.
-These are the bounds that
-`exists_pos_forall_tendstoLocallyUniformlyOn_comp_subseq_off_finset_pairOfPantsPerturbation` takes
-on its window. -/
-theorem exists_forall_norm_mvfderiv_hamiltonianVectorField_pairOfPantsPerturbation_le
-    (hω : ω.IsNondegenerate) (hH : ∀ q, Periodic (H q) 1)
-    (hHs : ∀ q, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 1 (uncurry (H q)))
-    (he : ContMDiff I 𝓘(ℝ, F) 1 e) {D : Set (ℝ × ℝ)} (hD : IsCompact D)
-    (hDS : D ⊆ thricePuncturedSphereReal) (v : ℂ) :
-    ∃ L, ∀ z ∈ D, ∀ x, ‖mvfderiv I e x (ω.hamiltonianVectorField
-      (fun y ↦ pairOfPantsPerturbation H (equivRealProdCLM.symm z) y v) x)‖ ≤ L :=
-  hω.exists_forall_norm_mvfderiv_hamiltonianVectorField_le_of_isCompact hD he
-    fun _ hz x ↦ contMDiffAt_uncurry_pairOfPantsPerturbation hH hHs (hDS hz) x v
 
 end TauCeti.SmoothTwoForm.IsNondegenerate
 
@@ -332,9 +458,9 @@ theorem exists_tendstoLocallyUniformlyOn_image_positiveEndChart_add {α : Type*}
     ∃ v' : ℝ × ℝ → α, TendstoLocallyUniformlyOn f v' atTop
       ((fun y ↦ positiveEndChart q (y + ((m : ℝ), 0))) '' Ω \
         (fun y ↦ positiveEndChart q (y + ((m : ℝ), 0))) '' ↑Z) := by
-  have hinj : InjOn (fun y ↦ positiveEndChart q (y + ((m : ℝ), 0))) Ω := fun a ha b hb hab ↦
-    add_right_cancel (injOn_positiveEndChart q t₀ ⟨mem_univ _, Ioo_subset_Ico_self (hΩT a ha).2⟩
-      ⟨mem_univ _, Ioo_subset_Ico_self (hΩT b hb).2⟩ hab)
+  have hinj : InjOn (fun y ↦ positiveEndChart q (y + ((m : ℝ), 0))) Ω :=
+    (injOn_positiveEndChart_add q m t₀).mono fun z hz ↦
+      mem_prod.2 ⟨mem_univ _, by simpa using Ioo_subset_Ico_self (hΩT z hz).2⟩
   rw [← hinj.image_sdiff_subset hZ]
   exact ⟨_, hv.image_of_isOpenMap (hΩ.sdiff Z.finite_toSet.isClosed)
     ((isOpenMap_positiveEndChart q).comp (Homeomorph.addRight _).isOpenMap)

@@ -59,12 +59,17 @@ directions of `E` would cross the same values near `p`, contradicting injectivit
   a map continuous and injective on an open set.
 * `IsOpen.image_of_continuousOn_of_injOn_of_mapsTo`: invariance of domain for maps into an open
   subset of an arbitrary space which is homeomorphic to such a manifold.
+* `IsOpen.image_mem_nhdsWithin_of_continuousOn_of_injOn`: invariance of domain read through
+  coordinates continuous and injective on a subset `Z` of an arbitrary space; the image is a
+  neighbourhood in `Z` of each of its points.
 * `Continuous.surjective_of_injective`: a continuous injection of a compact manifold into a
   connected manifold of the same dimension is surjective.
 * `Homeomorph.coe_apply_mem_interior_iff` and `Homeomorph.coe_apply_mem_frontier_iff`: a
   homeomorphism between subsets of such manifolds matches their interiors and their frontiers.
+* `IsOpen.finrank_le_of_continuousOn_of_injOn`: **invariance of dimension**, a map continuous and
+  injective on a nonempty open subset of `ℝᵐ` with values in `ℝⁿ` forces `m ≤ n`.
 * `Topology.IsOpenEmbedding.finrank_le_of_isEmbedding` and `Topology.IsOpenEmbedding.finrank_eq`:
-  **invariance of dimension**, a nonempty open subset of `ℝᵐ` embeds into `ℝⁿ` only if `m ≤ n`.
+  its form for embeddings, a nonempty open subset of `ℝᵐ` embeds into `ℝⁿ` only if `m ≤ n`.
 * `IsOpen.image_of_continuousOn_of_injOn_sdiff`: the image of an open set of a normed space under a
   map injective on it away from one compact fibre is open (Brown's Theorem 0 for one inverse set).
 
@@ -296,6 +301,30 @@ theorem IsOpen.image_of_continuousOn_of_injOn_of_mapsTo {X : Type*} [Topological
     ((hg.isOpenEmbedding_of_injective hginj hEF).isOpen_range.preimage e.continuous)
 
 omit [FiniteDimensional ℝ E] in
+/-- **Invariance of domain through coordinates on a subset.** Let `Z` be a subset of a topological
+space `X` with coordinates `G : X → N`, continuous and injective on `Z`, and let `φ` map an open set
+`V` of `M` into `Z` such that `G ∘ φ` is continuous and injective on `V`, where `M` and `N` are
+topological manifolds without boundary charted on real normed spaces of the same `finrank`, the
+second finite dimensional. Then `φ '' V` is a neighbourhood in `Z` of each of its points. -/
+theorem IsOpen.image_mem_nhdsWithin_of_continuousOn_of_injOn {X : Type*} [TopologicalSpace X]
+    {φ : M → X} {V : Set M} (hV : IsOpen V) {Z : Set X} {G : X → N} (hGc : ContinuousOn G Z)
+    (hGinj : InjOn G Z) (hφV : MapsTo φ V Z) (hc : ContinuousOn (G ∘ φ) V)
+    (hinj : InjOn (G ∘ φ) V) (hEF : finrank ℝ E = finrank ℝ F) {v : M} (hv : v ∈ V) :
+    φ '' V ∈ 𝓝[Z] φ v := by
+  -- The points of `Z` whose coordinates lie in the open image of `V` are cut out by an open `T`.
+  obtain ⟨T, hT, hTeq⟩ :=
+    continuousOn_iff'.1 hGc _ (hV.image_of_continuousOn_of_injOn hc hinj hEF)
+  have hmem {y : X} (hy : y ∈ Z) : y ∈ T ↔ G y ∈ (G ∘ φ) '' V := by
+    have := congrArg (y ∈ ·) hTeq
+    simp only [mem_inter_iff, mem_preimage, hy, and_true, eq_iff_iff] at this
+    exact this.symm
+  refine mem_nhdsWithin.2 ⟨T, hT, (hmem (hφV hv)).2 ⟨v, hv, rfl⟩, ?_⟩
+  -- A point of `Z` there has the coordinates of a point of the image of `V`, so it is that point.
+  rintro y ⟨hyT, hyZ⟩
+  obtain ⟨w, hw, hwy⟩ := (hmem hyZ).1 hyT
+  exact ⟨w, hw, hGinj (hφV hw) hyZ hwy⟩
+
+omit [FiniteDimensional ℝ E] in
 /-- **A continuous injection of a compact manifold into a connected one is onto.** Let `M` and `N`
 be topological manifolds without boundary, charted on real normed spaces of the same `finrank`, the
 second finite dimensional, with `M` compact and nonempty and `N` Hausdorff and connected. Then a
@@ -348,6 +377,31 @@ theorem coe_apply_mem_frontier_iff (e : A ≃ₜ B) (hEF : finrank ℝ E = finra
 
 end Homeomorph
 
+omit [FiniteDimensional ℝ E] in
+/-- **Invariance of dimension for continuous injections.** If a map from a real normed space `E`
+to a finite-dimensional real normed space `F` is continuous and injective on a nonempty open
+subset of `E`, then `finrank ℝ E ≤ finrank ℝ F`. -/
+theorem IsOpen.finrank_le_of_continuousOn_of_injOn {U : Set E} (hU : IsOpen U)
+    (hne : U.Nonempty) {f : E → F} (hf : ContinuousOn f U) (hinj : InjOn f U) :
+    finrank ℝ E ≤ finrank ℝ F := by
+  by_contra! h
+  have : FiniteDimensional ℝ E := Module.finite_of_finrank_pos (by omega)
+  -- Include `F` in `E` as a proper subspace `ι(F)`. By invariance of domain the image of `U` in
+  -- `ι(F)` is open in `E`, so `ι(F)` has an interior point and is all of `E`.
+  obtain ⟨ι, hι⟩ := finrank_le_iff_exists_linearMap.1 h.le
+  have hopen : IsOpen ((ι ∘ f) '' U) :=
+    hU.image_of_continuousOn_of_injOn (E := E) (F := E) (M := E) (N := E)
+      (ι.continuous_of_finiteDimensional.comp_continuousOn hf) (hι.comp_injOn hinj) rfl
+  obtain ⟨x, hx⟩ := hne
+  have hsub : (ι ∘ f) '' U ⊆ LinearMap.range ι := by
+    rintro _ ⟨y, -, rfl⟩
+    exact LinearMap.mem_range_self ι (f y)
+  have htop : LinearMap.range ι = ⊤ := Submodule.eq_top_of_nonempty_interior' _
+    ⟨_, interior_mono hsub (hopen.interior_eq.symm ▸ mem_image_of_mem _ hx)⟩
+  have hrank := LinearMap.finrank_range_of_inj hι
+  rw [htop, finrank_top] at hrank
+  exact h.ne hrank.symm
+
 namespace Topology.IsOpenEmbedding
 
 variable {X : Type*} [TopologicalSpace X]
@@ -359,28 +413,15 @@ space `F` and an embedding into a finite-dimensional real normed space `E`, then
 subset of `ℝⁿ` for `n < m`. -/
 theorem finrank_le_of_isEmbedding [Nonempty X] {g : X → F} (hg : IsOpenEmbedding g) {f : X → E}
     (hf : IsEmbedding f) : finrank ℝ F ≤ finrank ℝ E := by
-  by_cases hF : FiniteDimensional ℝ F
-  swap
-  · rw [Module.finrank_of_not_finite hF]
-    exact Nat.zero_le _
-  by_contra! h
-  -- Include `E` in `F` as a proper subspace `ι(E)`.
-  obtain ⟨ι, hι⟩ := finrank_le_iff_exists_linearMap.1 h.le
-  have hιf : IsEmbedding (ι ∘ f) :=
-    (LinearMap.isClosedEmbedding_of_injective (LinearMap.ker_eq_bot.2 hι)).isEmbedding.comp hf
-  -- The open set `range g` is homeomorphic to `range (ι ∘ f) ⊆ ι(E)`, so by invariance of
-  -- domain the proper subspace `ι(E)` has an interior point.
-  let e : range g ≃ₜ range (ι ∘ f) := hg.isEmbedding.toHomeomorph.symm.trans hιf.toHomeomorph
+  -- Read `f` on the open set `range g` through the inverse of `g`.
   obtain ⟨x⟩ := ‹Nonempty X›
-  have hx : ((⟨g x, mem_range_self x⟩ : range g) : F) ∈ interior (range g) := by
-    rw [hg.isOpen_range.interior_eq]
-    exact mem_range_self x
-  have hint := (e.coe_apply_mem_interior_iff (E := F) (F := F) rfl _).2 hx
-  have htop : LinearMap.range ι = ⊤ := Submodule.eq_top_of_nonempty_interior' _
-    ⟨_, interior_mono (range_comp_subset_range f ι) hint⟩
-  have hrank := LinearMap.finrank_range_of_inj hι
-  rw [htop, finrank_top] at hrank
-  exact h.ne hrank.symm
+  refine hg.isOpen_range.finrank_le_of_continuousOn_of_injOn ⟨g x, mem_range_self x⟩
+    (f := f ∘ (hg.toOpenPartialHomeomorph g).symm)
+    (hf.continuous.comp_continuousOn <| by
+      simpa using (hg.toOpenPartialHomeomorph g).continuousOn_symm)
+    fun y hy z hz hyz ↦ ?_
+  rw [← hg.toOpenPartialHomeomorph_right_inv g hy, ← hg.toOpenPartialHomeomorph_right_inv g hz]
+  exact congrArg g (hf.injective hyz)
 
 /-- **Invariance of dimension.** A nonempty space with open embeddings into finite-dimensional
 real normed spaces `E` and `F` forces `finrank ℝ E = finrank ℝ F`. -/

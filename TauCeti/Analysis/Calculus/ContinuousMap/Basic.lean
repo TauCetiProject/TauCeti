@@ -11,6 +11,8 @@ public import Mathlib.MeasureTheory.Integral.DominatedConvergence
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 public import Mathlib.Topology.ContinuousMap.Compact
 public import Mathlib.Topology.ContinuousMap.Interval
+import Mathlib.Analysis.Calculus.Deriv.Comp
+import TauCeti.Topology.ContinuousMap.Compact
 
 /-!
 # Calculus on spaces of continuous maps
@@ -28,6 +30,9 @@ for constructing and differentiating Picard residuals.
   integral operator on continuous paths over a compact real interval and over the unit interval.
 * `ContinuousMap.hasFDerivAt_of_apply`: pointwise differentiation of a parameter family in
   the uniform norm, given continuity of its derivative family in that norm.
+* `ContinuousMap.hasDerivAt_apply`: conversely, a parameter family differentiable in the uniform
+  norm is differentiable at every point, and continuous
+  (`ContinuousMap.continuous_of_forall_hasDerivAt`).
 -/
 
 public section
@@ -86,9 +91,7 @@ def smulContinuousLinearMap : C(K, 𝕜) →L[𝕜] C(K, E) →L[𝕜] C(K, E) :
       map_smul' := fun _ _ => by ext f x; simp [smul_smul] }
   exact LinearMap.mkContinuous₂ L 1 fun g f => by
     rw [one_mul]
-    refine (norm_le _ (mul_nonneg (norm_nonneg g) (norm_nonneg f))).2 fun x => ?_
-    exact (norm_smul_le (g x) (f x)).trans <|
-      mul_le_mul (norm_coe_le_norm g x) (norm_coe_le_norm f x) (norm_nonneg _) (norm_nonneg _)
+    exact norm_smul_le g f
 
 /-- `smulContinuousLinearMap g f` is the action `g • f` of `C(K, 𝕜)` on `C(K, E)`. -/
 theorem smulContinuousLinearMap_apply_eq_smul (g : C(K, 𝕜)) (f : C(K, E)) :
@@ -217,6 +220,29 @@ theorem unitIntervalIntegral_apply (f : C(Set.Icc (0 : ℝ) 1, E))
   simpa only [unitIntervalIntegral] using intervalIntegralOperator_apply 0 1 zero_le_one f t
 
 end IntervalIntegral
+
+section Eval
+
+variable {K : Type*} [TopologicalSpace K] [CompactSpace K]
+  {𝕜 : Type*} [NontriviallyNormedField 𝕜] {F : Type*} [NormedAddCommGroup F] [NormedSpace 𝕜 F]
+
+/-- A family of continuous maps on a compact space that is differentiable in the uniform norm is
+differentiable at every point, with derivative the value of the derivative there. -/
+theorem hasDerivAt_apply {f : 𝕜 → C(K, F)} {f' : C(K, F)} {a : 𝕜} (h : HasDerivAt f f' a)
+    (x : K) : HasDerivAt (fun y ↦ f y x) (f' x) a :=
+  -- `h` is stated with the compact-open topology of `C(K, F)`; `by exact` matches it with the
+  -- normed topology that `HasFDerivAt.comp_hasDerivAt` asks for.
+  HasFDerivAt.comp_hasDerivAt (f := f) a (evalCLM (R := 𝕜) (M := F) x).hasFDerivAt (by exact h)
+
+/-- A family of continuous maps on a compact space that is differentiable in the uniform norm is
+continuous. -/
+theorem continuous_of_forall_hasDerivAt {f f' : 𝕜 → C(K, F)} (h : ∀ a, HasDerivAt f (f' a) a) :
+    Continuous f :=
+  -- As in `ContinuousMap.hasDerivAt_apply`, `by exact` matches the compact-open topology of
+  -- `Continuous f` with the normed topology of `HasDerivAt.continuousAt`.
+  continuous_iff_continuousAt.2 fun a ↦ by exact HasDerivAt.continuousAt (F := C(K, F)) (h a)
+
+end Eval
 
 section Parameter
 

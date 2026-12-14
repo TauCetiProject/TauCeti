@@ -50,11 +50,15 @@ translation, so it preserves `∫ ‖φ‖ ^ 2` for a translation-invariant meas
 
 ## Main results
 
+* `LinearMap.halfForm_mul_eq`: the group law of the half-form Heisenberg group in the
+  coordinates `(t, (x, y))`.
 * `LinearMap.polarizedSchroedinger_apply`, `LinearMap.schroedinger_apply`: the translation and
   modulation formulas.
 * `LinearMap.schroedinger_eq_polarizedSchroedinger`: the half-form representation is the
   polarized one transported along `LinearMap.BilinMap.polarizationEquiv`.
 * `LinearMap.polarizedSchroedinger_inl`, `LinearMap.schroedinger_inl`: the centre acts by `ψ`.
+* `LinearMap.schroedinger_apply_neg`: parity `φ ↦ φ (-·)` conjugates the operator of `(t, w)`
+  into that of `(t, -w)`.
 * `LinearMap.isLocallyConstant_schroedinger_apply`,
   `LinearMap.hasCompactSupport_schroedinger_apply`: the operators preserve local
   constancy (for `ψ` locally constant) and compact support.
@@ -121,6 +125,16 @@ section HalfForm
 variable [Invertible (2 : R)] (B : X →ₗ[R] Y →ₗ[R] C) (ψ : AddChar C k) (V : Type*)
   [AddCommMonoid V] [Module k V]
 
+/-- The product in the half-form Heisenberg group of `B`:
+`(t, (x, y)) (s, (x', y')) = (t + s + ½ (B x y' - B x' y), (x + x', y + y'))`. -/
+theorem halfForm_mul_eq
+    (h h' : (⅟(2 : R) • (B.polarizedForm - B.polarizedForm.flip)).bilinearFactorSet.Extension) :
+    h * h' = ⟨ofAdd (h.left.toAdd + h'.left.toAdd + ⅟(2 : R) •
+        (B h.right.toAdd.1 h'.right.toAdd.2 - B h'.right.toAdd.1 h.right.toAdd.2)),
+      ofAdd (h.right.toAdd + h'.right.toAdd)⟩ := by
+  refine FactorSet.Extension.ext ?_ rfl
+  simp [smul_sub]
+
 /-- **The Schrödinger representation.** The Heisenberg group of the symplectic form
 `ω((x, y), (x', y')) = B x y' - B x' y` on `X × Y`, in the half-form convention
 `(t, w)(s, v) = (t + s + ½ω(w, v), w + v)`, acts on functions `φ : X → V` by
@@ -160,6 +174,15 @@ character `ψ`. -/
 theorem schroedinger_inl (t : C) :
     B.schroedinger ψ V (FactorSet.inl _ (ofAdd t)) = ψ t • LinearMap.id :=
   LinearMap.ext fun φ ↦ funext fun u ↦ by simp
+
+/-- Parity intertwines a Schrödinger operator with the operator having the opposite space
+coordinate, while leaving the central coordinate unchanged. -/
+theorem schroedinger_apply_neg
+    (p : (⅟(2 : R) • (B.polarizedForm - B.polarizedForm.flip)).bilinearFactorSet.Extension)
+    (φ : X → V) (u : X) :
+    B.schroedinger ψ V p φ (-u) =
+      B.schroedinger ψ V ⟨p.left, ofAdd (-p.right.toAdd)⟩ (fun x ↦ φ (-x)) u := by
+  simp [schroedinger_apply, add_comm]
 
 end HalfForm
 

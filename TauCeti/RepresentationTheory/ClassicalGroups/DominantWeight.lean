@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Order.Monoid.Unbundled.Pow
 public import Mathlib.Data.Fin.Tuple.Sort
 public import TauCeti.Algebra.Order.BigOperators.Dominance
 public import TauCeti.Combinatorics.Young.OfRowLens
@@ -46,6 +47,8 @@ for a nonempty weight (`TauCeti.DominantWeight.detShift_shift`).
 * `TauCeti.DominantWeight`: the weakly decreasing sequences `Fin n → ℤ`, forming an additive
   commutative monoid under pointwise addition.
 * `TauCeti.DominantWeight.shift`: translating a weight by an integer multiple of `(1, …, 1)`.
+* `TauCeti.DominantWeight.rhoShift` and `TauCeti.DominantWeight.ofRhoShift`: subtracting the
+  staircase to obtain a strictly decreasing row, and recovering the weight from such a row.
 * `TauCeti.DominantWeight.dual`: the contragredient weight `λ*ᵢ = -λₙ₋₁₋ᵢ`.
 * `TauCeti.DominantWeight.Dominates`: the `GL n` dominance partial-sum order (`μ` dominates `ν` when
   `TauCeti.Dominates ν.1 μ.1`, i.e., they have the same total degree and every leading partial sum
@@ -142,6 +145,66 @@ theorem prefixSum_shift (l : DominantWeight n) (a : ℤ) {j : ℕ} (hj : j ≤ n
     prefixSum j (l.shift a).val = prefixSum j l.val + (j : ℤ) * a := by
   rw [prefixSum_eq_sum_castLE hj, prefixSum_eq_sum_castLE hj]
   simp [Finset.sum_add_distrib]
+
+/-- The sequence `λᵢ - i` attached to a dominant weight `λ`. It is the classical `λ + ρ` up to
+the constant `n`: the traditional normalization is `λᵢ + n - i` and has the same differences. -/
+def rhoShift (l : DominantWeight n) (i : Fin n) : ℤ := l.val i - i
+
+/-- The defining equation of `TauCeti.DominantWeight.rhoShift`, its pointwise normal form. -/
+@[simp]
+theorem rhoShift_apply (l : DominantWeight n) (i : Fin n) : l.rhoShift i = l.val i - i := by
+  simp only [rhoShift]
+
+/-- Subtracting the staircase turns the weak decrease of a dominant weight into strict decrease. -/
+theorem rhoShift_strictAnti (l : DominantWeight n) : StrictAnti l.rhoShift := by
+  intro i j hij
+  have h : l.val j ≤ l.val i := l.antitone hij.le
+  have : (i : ℤ) < j := by exact_mod_cast hij
+  simp only [rhoShift_apply]
+  omega
+
+/-- The differences of `TauCeti.DominantWeight.rhoShift` are the factors of the Weyl dimension
+formula. -/
+theorem rhoShift_sub_rhoShift (l : DominantWeight n) (i j : Fin n) :
+    l.rhoShift i - l.rhoShift j = l.val i - l.val j + ((j : ℤ) - i) := by
+  simp only [rhoShift_apply]
+  omega
+
+/-- The determinant twist `λ ↦ λ + m·(1, …, 1)` shifts `TauCeti.DominantWeight.rhoShift` by `m`.
+Not a `simp` lemma: `TauCeti.DominantWeight.rhoShift_apply` already rewrites its left-hand side. -/
+theorem rhoShift_shift_apply (l : DominantWeight n) (m : ℤ) (i : Fin n) :
+    (l.shift m).rhoShift i = l.rhoShift i + m := by
+  simp only [rhoShift_apply, shift_apply]
+  omega
+
+/-- Recover a dominant weight from its strictly decreasing rho-shifted row. -/
+def ofRhoShift (l : Fin n → ℤ) (hl : StrictAnti l) : DominantWeight n where
+  val i := l i + i
+  property := by
+    cases n with
+    | zero => exact fun i ↦ i.elim0
+    | succ n =>
+      apply Fin.antitone_iff_succ_le.mpr
+      intro i
+      have h := hl (Fin.castSucc_lt_succ (i := i))
+      simp only [Fin.val_succ, Fin.val_castSucc, Nat.cast_succ]
+      omega
+
+/-- The recovered dominant weight adds the index to each entry. -/
+@[simp] theorem ofRhoShift_val (l : Fin n → ℤ) (hl : StrictAnti l) (i : Fin n) :
+    (ofRhoShift l hl).val i = l i + i := (rfl)
+
+/-- The recovered dominant weight has the prescribed shifted coordinates. -/
+@[simp] theorem rhoShift_ofRhoShift (l : Fin n → ℤ) (hl : StrictAnti l) :
+    (ofRhoShift l hl).rhoShift = l := by
+  funext i
+  simp
+
+/-- Recovering a dominant weight from its shifted coordinates returns that weight. -/
+@[simp] theorem ofRhoShift_rhoShift (l : DominantWeight n) :
+    ofRhoShift l.rhoShift l.rhoShift_strictAnti = l := by
+  ext i
+  simp
 
 /-- The **contragredient** (or **dual**) dominant weight `λ*ᵢ = -λₙ₋₁₋ᵢ`: negating and reversing
 an antitone integer sequence keeps it antitone. On representations this is passing to the dual

@@ -121,7 +121,7 @@ private def unitCoordinate (f : Representation.IntertwiningMap (V).ρ ρ) (i : �
       isIntertwining' := fun g => by
         ext x
         have h := congrArg (fun z => e z i) (f.isIntertwining _ _ g x)
-        simpa only [LinearMap.comp_apply, Finsupp.lapply_apply, LinearEquiv.coe_coe,
+        simpa only [LinearMap.comp_apply, Finsupp.lapply_apply, LinearEquiv.coe_toLinearMap,
           unit_coordinates_action A ρ hρ, Finsupp.mapRange_apply,
           Representation.IntertwiningMap.coe_toLinearMap] using h }))
 

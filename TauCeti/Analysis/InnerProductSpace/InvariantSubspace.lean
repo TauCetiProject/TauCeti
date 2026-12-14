@@ -22,8 +22,10 @@ for the form of a symmetric endomorphism commutes with that endomorphism
 For a bounded operator `A` on a Hilbert space and a complete subspace invariant under both `A`
 and its adjoint, the adjoint of the restriction of `A` is the restriction of the adjoint
 (`ContinuousLinearMap.adjoint_restrict`), so the restriction of a normal operator is normal
-(`IsStarNormal.restrict`). The same holds for an endomorphism of a finite-dimensional space and a
-subspace invariant under it and its adjoint (`LinearMap.adjoint_restrict`).
+(`IsStarNormal.restrict`). The restriction of a self-adjoint operator to a complete invariant
+subspace is self-adjoint (`IsSelfAdjoint.restrict`). The formula for the adjoint of a restriction
+also holds for an endomorphism of a finite-dimensional space and a subspace invariant under it and
+its adjoint (`LinearMap.adjoint_restrict`).
 
 For a kernel, `Commute.starProjection_ker` deduces projection commutation
 from commutation with the operator and its adjoint. This kernel-projection argument is adapted
@@ -253,6 +255,11 @@ theorem _root_.IsStarNormal.restrict (hN : IsStarNormal A) (hA : ∀ x ∈ U, A 
   intro x
   rw [← Submodule.norm_coe, ← Submodule.norm_coe, coe_restrict_apply, coe_restrict_apply]
   exact isStarNormal_iff_norm_eq_adjoint.mp hN x
+
+/-- The restriction of a self-adjoint operator to a complete invariant subspace is self-adjoint. -/
+theorem _root_.IsSelfAdjoint.restrict (hS : IsSelfAdjoint A) (hA : ∀ x ∈ U, A x ∈ U) :
+    IsSelfAdjoint (A.restrict hA) :=
+  isSelfAdjoint_iff_isSymmetric.mpr (hS.isSymmetric.restrict_invariant hA)
 
 end ContinuousLinearMap
 

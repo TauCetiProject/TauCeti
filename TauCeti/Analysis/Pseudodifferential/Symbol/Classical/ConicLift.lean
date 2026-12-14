@@ -194,26 +194,13 @@ theorem exists_norm_coefficient_conicLift_sub_le [ProperSpace E'] (hm : 0 ≤ m)
         C * |ε| ^ m * ‖ξ‖ ^ m := by
   obtain ⟨C, hC0, hC⟩ := a.exists_norm_coefficient_le (hK.image Px.continuous)
   refine ⟨C, hC0, fun χ ε hε x hx ξ ↦ ?_⟩
-  rcases le_or_gt (ε ^ 2 * ‖ξ‖ ^ 2 / 2) (‖P ξ‖ ^ 2) with hcone | hcone
-  · rw [coefficient_conicLift_of_le hε a x hcone, sub_self, norm_zero]
-    positivity
-  -- Off the cone, `‖P ξ‖ ≤ |ε| ‖ξ‖`, and the difference is `(χ(…) - 1) a(Px x, P ξ)`.
-  have hPξ : ‖P ξ‖ ≤ |ε| * ‖ξ‖ :=
-    (pow_le_pow_iff_left₀ (norm_nonneg _) (by positivity) two_ne_zero).1
-      (by rw [mul_pow, sq_abs]; nlinarith [sq_nonneg (ε * ‖ξ‖)])
-  set t := χ (‖P ξ‖ ^ 2 / (ε ^ 2 * ‖ξ‖ ^ 2))
-  have ht : ‖t - 1‖ ≤ 1 := by
-    rw [Real.norm_eq_abs, abs_le]
-    constructor <;> linarith [χ.nonneg (‖P ξ‖ ^ 2 / (ε ^ 2 * ‖ξ‖ ^ 2)),
-      χ.le_one (‖P ξ‖ ^ 2 / (ε ^ 2 * ‖ξ‖ ^ 2))]
-  calc ‖(a.conicLift Px P χ ε).coefficient (x, ξ) - a.coefficient (Px x, P ξ)‖
-      = ‖t - 1‖ * ‖a.coefficient (Px x, P ξ)‖ := by
-        rw [coefficient_conicLift, ← norm_smul, sub_smul, one_smul]
-    _ ≤ 1 * (C * ‖P ξ‖ ^ m) :=
-        mul_le_mul ht (hC _ ⟨x, hx, rfl⟩ _) (norm_nonneg _) zero_le_one
-    _ ≤ C * |ε| ^ m * ‖ξ‖ ^ m := by
-        rw [one_mul, mul_assoc, ← Real.mul_rpow (abs_nonneg ε) (norm_nonneg _)]
-        gcongr
+  -- The difference is `(χ(…) - 1) a(Px x, P ξ)`, with the cutoff written as `χ(u² / (d ε²))`.
+  have h := χ.norm_apply_sub_one_smul_le (d := ‖ξ‖ ^ 2) hε hm (norm_nonneg (P ξ)) (by positivity)
+    (fun h ↦ by rw [norm_eq_zero.1 (pow_eq_zero_iff two_ne_zero |>.1 h), map_zero, norm_zero])
+    hC0 (hC _ ⟨x, hx, rfl⟩ (P ξ))
+  rw [Real.sqrt_sq (norm_nonneg ξ), Real.mul_rpow (abs_nonneg ε) (norm_nonneg ξ), ← mul_assoc,
+    mul_comm (‖ξ‖ ^ 2), sub_smul, one_smul] at h
+  rwa [coefficient_conicLift]
 
 end HomogeneousSymbol
 

@@ -15,8 +15,8 @@ public import TauCeti.Analysis.InnerProductSpace.ExteriorPower.Basic
 public import TauCeti.Analysis.InnerProductSpace.Nondegenerate
 public import TauCeti.LinearAlgebra.Trace.Idempotent
 -- Private: `stdOrthonormalBasis`, `InnerProductSpace.ext_inner_right_basis`,
--- `Module.Basis.topVector_eq_ιMulti`, `exteriorPower.wedgePairing_exteriorPower_apply` and the
--- exterior-algebra contraction lemmas in `TauCeti.ExteriorAlgebra` are used only inside proofs.
+-- `Module.Basis.topVector_eq_ιMulti` and the exterior-algebra contraction lemmas in
+-- `TauCeti.ExteriorAlgebra` are used only inside proofs.
 import Mathlib.Analysis.InnerProductSpace.Dual
 import Mathlib.Analysis.InnerProductSpace.PiL2
 import TauCeti.LinearAlgebra.ExteriorAlgebra.Contraction
@@ -188,7 +188,7 @@ theorem hodgeStar_orthonormalBasis (b : OrthonormalBasis (Fin n) ℝ V) {k l : �
         (powersetCard.compl (by rw [Fintype.card_fin, ← _i.out]; omega) s) := by
   -- Pair both sides with the orthonormal basis of `⋀ˡ V`.
   refine InnerProductSpace.ext_inner_right_basis (b.toBasis.exteriorPower l) fun t ↦ ?_
-  rw [inner_hodgeStar_apply, wedgePairing_exteriorPower_apply, volumeEquiv,
+  rw [inner_hodgeStar_apply, wedgePairing_basis_exteriorPower, volumeEquiv,
     LinearEquiv.ofBijective_apply, volumeLinearMap_topVector]
   simp only [Units.smul_def, ← Int.cast_smul_eq_zsmul ℝ, real_inner_smul_left,
     OrthonormalBasis.inner_toBasis_exteriorPower, smul_eq_mul]
@@ -226,7 +226,8 @@ theorem hodgeStar_hodgeStar {k l : ℕ} (hkl : k + l = finrank ℝ V) (hlk : l +
     rw [← abs_mul_abs_self, o.abs_volumeForm_apply_of_orthonormal, one_mul]
   have hsign := congrArg (fun u : ℤˣ ↦ ((u : ℤ) : ℝ)) (powersetCard.sign_mul_sign_compl hcard s)
   push_cast at hsign
-  simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, LinearMap.smul_apply, LinearMap.id_apply]
+  simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearMap.smul_apply,
+      LinearMap.id_apply]
   rw [hodgeStar_orthonormalBasis, map_smul, map_zsmul_unit, hodgeStar_orthonormalBasis, hs]
   simp only [Units.smul_def, ← Int.cast_smul_eq_zsmul ℝ, smul_smul]
   congr 1
@@ -274,7 +275,8 @@ theorem trace_hodgeStar {k : ℕ} (hk : 0 < k) (hkk : k + k = finrank ℝ V) :
     have := powersetCard.mem_iff.1 s.property
     simp_all
   -- The diagonal entry is the `e_I` coordinate of `⋆ e_I = ±e_{Iᶜ}`, which vanishes.
-  rw [Matrix.diag_apply, LinearMap.toMatrix_apply, LinearEquiv.coe_coe, hodgeStar_orthonormalBasis]
+  rw [Matrix.diag_apply, LinearMap.toMatrix_apply, LinearEquiv.coe_toLinearMap,
+      hodgeStar_orthonormalBasis]
   simp only [map_smul, map_zsmul_unit, Basis.repr_self]
   simp [hne]
 

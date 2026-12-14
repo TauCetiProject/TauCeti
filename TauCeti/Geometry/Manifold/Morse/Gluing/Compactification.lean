@@ -48,6 +48,7 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient.IsMorseSmale`:
   records of unbroken ones.
 * `closure_morseTrajectoryRecords`: on countably many regular levels, the compactified space of
   trajectories from `p` to `r` is the space of broken trajectories.
+* `isClosed_morseBrokenTrajectoryRecords`: so the records of broken trajectories form a closed set.
 
 ## References
 
@@ -175,6 +176,23 @@ theorem closure_morseTrajectoryRecords [Countable ι] {p r : M} (hpr : p ≠ r) 
     closure (hX.morseTrajectoryRecords p r c) = hX.morseBrokenTrajectoryRecords p r c :=
   (h.closure_morseTrajectoryRecords_subset hf hreg hc).antisymm
     (h.morseBrokenTrajectoryRecords_subset_closure hf hpr hc)
+
+include h hf in
+/-- **The records of broken trajectories form a closed set**, hence a compact one, on countably
+many levels strictly between `f r` and `f p` that contain no critical point. For `p ≠ r` they are
+the closure of the records of trajectories; for `p = r` there is no such level, and the set of
+records has at most one point. -/
+theorem isClosed_morseBrokenTrajectoryRecords [Countable ι] {p r : M} {c : ι → ℝ}
+    (hreg : ∀ i y, f y = c i → mfderiv 𝓘(ℝ, E) 𝓘(ℝ) f y ≠ 0)
+    (hc : ∀ i, c i ∈ Ioo (f r) (f p)) : IsClosed (hX.morseBrokenTrajectoryRecords p r c) := by
+  by_cases hpr : p = r
+  · have : IsEmpty ι := ⟨fun i ↦ by
+      have hi := (hc i).1.trans (hc i).2
+      rw [hpr] at hi
+      exact lt_irrefl _ hi⟩
+    exact subsingleton_of_subsingleton.isClosed
+  · rw [← h.closure_morseTrajectoryRecords hf hpr hreg hc]
+    exact isClosed_closure
 
 end IsMorseSmale
 

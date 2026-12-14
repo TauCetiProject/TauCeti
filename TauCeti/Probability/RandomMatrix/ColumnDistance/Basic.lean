@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Probability.Moments.SubspaceDistance
 public import TauCeti.Probability.Independence.Matrix
+import TauCeti.Analysis.InnerProductSpace.Projection.SupSpan
 import TauCeti.Analysis.Normed.Module.FiniteSpan
 import TauCeti.Probability.Independence.Integration
 
@@ -132,8 +133,9 @@ theorem measureReal_infDist_col_span_lt_one_sub_mul_sqrt_le
   intro v
   let U := Submodule.span ℝ (range v)
   have hd : d ≤ finrank ℝ Uᗮ := by
-    simpa [d, U, finrank_euclideanSpace] using
-      TauCeti.finrank_sub_card_le_finrank_orthogonal_span (𝕜 := ℝ) v
+    have h := Submodule.finrank_orthogonal_sub_card_le_finrank_orthogonal_sup_span (𝕜 := ℝ) ⊥ v
+    rw [Submodule.bot_orthogonal_eq_top, finrank_top, bot_sup_eq] at h
+    simpa [d, U, finrank_euclideanSpace] using h
   exact hcol.measureReal_infDist_lt_one_sub_mul_sqrt_le_of_indepFun hA hvar (fun _ ↦ U)
     aemeasurable_const (indepFun_const_left _ _) (.of_forall fun _ ↦ hd) hε
 

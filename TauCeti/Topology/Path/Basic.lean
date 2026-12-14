@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.Path
+import Mathlib.Topology.Subpath
 import TauCeti.Data.Set.Function
+import TauCeti.Topology.UnitInterval.Basic
 
 /-!
 # Basic facts about paths
@@ -25,6 +27,11 @@ import TauCeti.Data.Set.Function
   `Path.firstHalf_trans_secondHalf`: their concatenation is the path itself.
 * `Path.exists_last_mem_of_isClosed`: if a path meets a closed set, there is a last parameter in
   that set and every later parameter avoids it.
+* `Path.exists_first_mem_of_isClosed`: if a path meets a closed set, there is a first parameter in
+  that set and every earlier parameter avoids it.
+* `Path.exists_injective_path_range_subset_inter_eq_singleton`: an injective path that starts
+  outside a closed set and meets it admits an injective path from the same source with range
+  contained in the original range and meeting the closed set only at its endpoint.
 -/
 
 public section
@@ -174,5 +181,44 @@ theorem exists_last_mem_of_isClosed (γ : Path x y) {s : Set X} (hs : IsClosed s
     exact ⟨t, hts⟩
   obtain ⟨t, hts, htmax⟩ := hcomp.exists_isMaxOn hne' continuous_id.continuousOn
   exact ⟨t, hts, fun r hr hrs => not_le_of_gt hr (htmax hrs)⟩
+
+/-- If `γ` meets a closed set `s`, there is a first parameter whose image lies in `s`.
+Every parameter earlier than this one maps outside `s`. -/
+theorem exists_first_mem_of_isClosed (γ : Path x y) {s : Set X} (hs : IsClosed s)
+    (hne : (range γ ∩ s).Nonempty) :
+    ∃ t : unitInterval, γ t ∈ s ∧ ∀ r : unitInterval, r < t → γ r ∉ s := by
+  have hne_rev : (range γ.symm ∩ s).Nonempty := by
+    rwa [γ.symm_range]
+  obtain ⟨t, ht, hlast⟩ := γ.symm.exists_last_mem_of_isClosed hs hne_rev
+  refine ⟨unitInterval.symm t, ?_, ?_⟩
+  · simpa only [symm_apply, comp_apply] using ht
+  · intro r hr
+    have hr_rev : t < unitInterval.symm r := by
+      simpa only [unitInterval.symm_symm] using unitInterval.symm_lt_symm.mpr hr
+    simpa only [symm_apply, comp_apply, unitInterval.symm_symm] using hlast _ hr_rev
+
+/-- If an injective path `γ` starts outside a closed set `s` and meets it, there is an injective
+path from `x` to some `z ∈ s` whose range lies in the range of `γ` and meets `s` only at `z`. -/
+theorem exists_injective_path_range_subset_inter_eq_singleton {γ : Path x y} (hγ : Injective γ)
+    {s : Set X} (hs : IsClosed s) (hx : x ∉ s) (hne : (range γ ∩ s).Nonempty) :
+    ∃ z ∈ s, ∃ δ : Path x z, Injective δ ∧ range δ ⊆ range γ ∧ range δ ∩ s = {z} := by
+  obtain ⟨t, ht, hfirst⟩ := γ.exists_first_mem_of_isClosed hs hne
+  have ht_ne : t ≠ 0 := fun h => hx (by simpa only [h, γ.source] using ht)
+  let δ : Path x (γ t) := (γ.subpath 0 t).cast γ.source.symm rfl
+  have hδ : (δ : unitInterval → X) = γ.subpath 0 t :=
+    (γ.subpath 0 t).cast_coe γ.source.symm rfl
+  have hinj : Injective δ := by
+    rw [hδ]
+    exact hγ.comp (Icc.convexComb_injective ht_ne.symm)
+  have hrange : range δ = γ '' Icc 0 t := by
+    rw [hδ, γ.range_subpath_of_le _ _ Icc.nonneg]
+  refine ⟨γ t, ht, δ, hinj, ?_, ?_⟩
+  · rw [hrange]
+    exact image_subset_range _ _
+  · rw [hrange]
+    refine eq_singleton_iff_unique_mem.mpr ⟨⟨⟨t, ⟨Icc.nonneg, le_rfl⟩, rfl⟩, ht⟩, ?_⟩
+    rintro p ⟨⟨r, hr, rfl⟩, hrs⟩
+    have hrt : r = t := hr.2.eq_of_not_lt (fun h => hfirst r h hrs)
+    exact congrArg γ hrt
 
 end Path

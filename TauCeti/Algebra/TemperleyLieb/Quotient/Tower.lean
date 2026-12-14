@@ -133,7 +133,8 @@ private theorem graphExpect_mul_left {V : Type*} (G : SimpleGraph V) [DecidableE
       x * htr.graphExpect G v₀ hr hrs hGδ hf hf₀ hadj n y := by
   dsimp [graphExpect]
   rw [map_mul, htr.quotientPathAlgebraEquiv_quotientStrandIncl G v₀ hr hrs hGδ hf hf₀ hadj,
-    pathAlgebraExpect_pathAlgebraExtend_mul, map_mul, StarAlgEquiv.symm_apply_apply]
+    pathAlgebraExpect_pathAlgebraExtend_mul, map_mul]
+  erw [StarAlgEquiv.symm_apply_apply]
 private theorem quotientTrace_graphExpect {V : Type*} (G : SimpleGraph V)
     [DecidableEq V] [DecidableRel G.Adj] [G.LocallyFinite] (v₀ : V) {r : V → ℂ}
     (hr : ∀ v, r v ≠ 0) (hrs : ∀ v, IsSelfAdjoint (r v))
@@ -167,7 +168,9 @@ theorem quotientPathAlgebraEquiv_quotientExpectation {V : Type*} (G : SimpleGrap
     (htr.quotientTrace_graphExpect G v₀ hr hrs hGδ hf hf₀ hadj)
   have hy := congrArg (fun g ↦ htr.quotientPathAlgebraEquiv G v₀ hr hrs hGδ hf hf₀ hadj n (g y))
     hF.symm
-  simpa [graphExpect] using hy
+  simp only [graphExpect] at hy
+  erw [StarAlgEquiv.apply_symm_apply] at hy
+  exact hy
 private theorem jonesEquiv_quotientExpectation (hδ : δ ∈ jonesLoopParameters) {n : ℕ}
     (y : htr.Quotient (n + 1)) :
     htr.jonesEquiv hδ n (htr.quotientExpectation n y) =
@@ -293,7 +296,7 @@ theorem quotientExpectation_nonneg {n : ℕ} {y : htr.Quotient (n + 1)} (hy : 0 
     0 ≤ htr.quotientExpectation n y := by
   let _ : NonUnitalContinuousFunctionalCalculus ℝ (htr.Quotient (n + 1)) IsSelfAdjoint :=
     IsSelfAdjoint.instNonUnitalContinuousFunctionalCalculus
-  let _ : NonnegSpectrumClass ℝ (htr.Quotient (n + 1)) := CStarAlgebra.instNonnegSpectrumClass'
+  let _ : NonnegSpectrumClass ℝ (htr.Quotient (n + 1)) := inferInstance
   obtain ⟨r, rfl⟩ := CStarAlgebra.nonneg_iff_eq_star_mul_self.mp hy
   obtain ⟨_, z, hz⟩ := htr.exists_sum_star_mul_self_quotientExpectation_star_mul_self hδ.out r
   rw [hz]; exact Finset.sum_nonneg fun i _ ↦ star_mul_self_nonneg (z i)

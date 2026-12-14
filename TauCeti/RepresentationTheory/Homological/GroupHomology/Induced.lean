@@ -16,7 +16,10 @@ import Mathlib.RepresentationTheory.Homological.GroupHomology.Shapiro
 
 By Shapiro's lemma, the representation `Ind_⊥^G X` induced from the trivial subgroup has vanishing
 homology in positive degrees, and so does its restriction to any subgroup `S`, since that
-restriction is again induced from the trivial subgroup (`Rep.resIndBotIso`).
+restriction is again induced from the trivial subgroup (`Rep.resIndBotIso`). For a normal
+subgroup `S`, the `S`-coinvariants of `Ind_⊥^G X` have vanishing homology over `G ⧸ S` in positive
+degrees, since they are induced from the trivial subgroup of `G ⧸ S`
+(`Rep.quotientToCoinvariantsIndBotIso`).
 
 The statements follow `ClassFieldTheory/Cohomology/IndCoind/TrivialCohomology.lean` in
 `kbuzzard/ClassFieldTheory`, commit `ccc3323c6750abca25b49b35106f54eb3a398509`.
@@ -27,6 +30,8 @@ The statements follow `ClassFieldTheory/Cohomology/IndCoind/TrivialCohomology.le
 * `groupHomology.isZero_res_indBot_succ`: `Hₙ₊₁(S, Ind_⊥^G X) = 0` for every subgroup `S ≤ G`.
 * `TauCeti.groupHomology.isZero_res_leftRegular_succ`: `Hₙ₊₁(S, k[G]) = 0`
   for every subgroup.
+* `TauCeti.groupHomology.isZero_quotientToCoinvariants_indBot_succ`:
+  `Hₙ₊₁(G ⧸ S, (Ind_⊥^G X)_S) = 0` for every normal subgroup `S`.
 
 ## References
 
@@ -73,5 +78,13 @@ theorem isZero_res_leftRegular_succ {k G : Type u} [CommRing k] [Group G]
   (_root_.groupHomology.isZero_res_indBot_succ S k n).of_iso
     ((_root_.groupHomology.functor k S (n + 1)).mapIso
       ((resFunctor S.subtype).mapIso indBotIsoLeftRegular.symm))
+
+/-- The `S`-coinvariants of `Ind_⊥^G X` have no homology over `G ⧸ S` in positive degrees: they
+are induced from the trivial subgroup of `G ⧸ S`. -/
+theorem isZero_quotientToCoinvariants_indBot_succ {k G : Type u} [CommRing k] [Group G]
+    (S : Subgroup G) [S.Normal] (X : Type u) [AddCommGroup X] [Module k X] (n : ℕ) :
+    Limits.IsZero (groupHomology ((indBot k G X).quotientToCoinvariants S) (n + 1)) :=
+  (_root_.groupHomology.isZero_indBot_succ X n).of_iso
+    ((_root_.groupHomology.functor k (G ⧸ S) (n + 1)).mapIso (quotientToCoinvariantsIndBotIso S X))
 
 end TauCeti.groupHomology

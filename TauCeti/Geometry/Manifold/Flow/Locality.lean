@@ -32,6 +32,8 @@ transitions whose last leg runs where the fields agree
 
 * `TauCeti.flowOf_eq_of_forall_mem_Ioo`: a trajectory of `v` along which `w = v` is a trajectory
   of `w`.
+* `TauCeti.flowOf_eq_of_forall_mem_Icc_eq`: fields agreeing along a closed orbit have the same
+  trajectory there.
 * `TauCeti.eventually_mem_flowDomain_and_mapsTo_flowOf`: the trajectories of the points near a
   trajectory segment inside an open set stay in it.
 * `TauCeti.flowOf_eq_of_eqOn`, `TauCeti.eventually_flowOf_eq_of_eqOn`: the flows of fields
@@ -77,6 +79,22 @@ theorem flowOf_eq_of_forall_mem_Ioo (hv : CMDiff 1 (fun y ↦ (⟨y, v y⟩ : Ta
   refine ⟨mem_flowDomain.mpr (hγ.subset_maximalIntegralCurveInterval h0 (flowOf_zero v x) ht), ?_⟩
   rw [flowOf_apply]
   exact hγ.eqOn_maximalIntegralCurve hw h0 (flowOf_zero v x) ht
+
+/-- **Fields agreeing along a closed orbit.** If `x` returns to itself at time `T₀ > 0` and a `C¹`
+field `w` agrees with `v` at the points `flowOf v s x`, `s ∈ [0, T₀]`, then the trajectory of `x`
+under `w` is defined for all time and is the trajectory of `x` under `v`. -/
+theorem flowOf_eq_of_forall_mem_Icc_eq (hv : CMDiff 1 (fun y ↦ (⟨y, v y⟩ : TangentBundle I M)))
+    (hw : CMDiff 1 (fun y ↦ (⟨y, w y⟩ : TangentBundle I M))) {T₀ : ℝ} (hT₀ : 0 < T₀)
+    (hP : (T₀, x) ∈ flowDomain v) (hx : flowOf v T₀ x = x)
+    (hvw : ∀ s ∈ Icc 0 T₀, w (flowOf v s x) = v (flowOf v s x)) (t : ℝ) :
+    (t, x) ∈ flowDomain w ∧ flowOf w t x = flowOf v t x := by
+  refine flowOf_eq_of_forall_mem_Ioo hv hw (a := -|t| - 1) (b := |t| + 1)
+    ⟨by linarith [abs_nonneg t], by linarith [abs_nonneg t]⟩
+    (fun s _ ↦ mem_flowDomain_of_flowOf_eq_of_ne_zero hv hP hx hT₀.ne' s) (fun s _ ↦ ?_)
+    ⟨by linarith [neg_abs_le t], by linarith [le_abs_self t]⟩
+  obtain ⟨r, hr, hsr⟩ := (periodic_flowOf_of_flowOf_eq hv hP hx).exists_mem_Ico₀ hT₀ s
+  rw [hsr]
+  exact hvw r (Ico_subset_Icc_self hr)
 
 /-- **Trajectories near a trajectory segment stay in an open set.** On a complete model space, if
 the trajectory of `q` under a `C¹` field is defined up to time `t` and stays in an open set `O` for

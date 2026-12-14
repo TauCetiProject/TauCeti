@@ -91,13 +91,15 @@ ideal: there is a surjective `O`-algebra homomorphism `O⟨ξ₁, …, ξₙ⟩ 
 kernel. No topology on `A` is involved (Bosch–Lütkebohmert I, §1). -/
 def IsTopologicallyFinitePresentation : Prop :=
   ∃ (n : ℕ) (π : restrictedMvPowerSeriesCompletion n O →ₐ[O] A),
-    Function.Surjective π ∧ (RingHom.ker π).FG
+    Function.Surjective π ∧
+      (RingHom.ker (π : restrictedMvPowerSeriesCompletion n O →+* A)).FG
 
 /-- Unfolding lemma for the sealed definition `TauCeti.Huber.IsTopologicallyFinitePresentation`. -/
 theorem isTopologicallyFinitePresentation_iff :
     IsTopologicallyFinitePresentation O A ↔
       ∃ (n : ℕ) (π : restrictedMvPowerSeriesCompletion n O →ₐ[O] A),
-        Function.Surjective π ∧ (RingHom.ker π).FG :=
+        Function.Surjective π ∧
+          (RingHom.ker (π : restrictedMvPowerSeriesCompletion n O →+* A)).FG :=
   Iff.rfl
 
 end Definitions
@@ -117,7 +119,7 @@ variable {O : Type*} [CommRing O] [TopologicalSpace O] [NonarchimedeanRing O]
 /-- A quotient of an algebra topologically of finite presentation by a finitely generated ideal
 is topologically of finite presentation. -/
 theorem IsTopologicallyFinitePresentation.of_surjective (hA : IsTopologicallyFinitePresentation O A)
-    (f : A →ₐ[O] B) (hf : Function.Surjective f) (hker : (RingHom.ker f).FG) :
+    (f : A →ₐ[O] B) (hf : Function.Surjective f) (hker : (RingHom.ker (f : A →+* B)).FG) :
     IsTopologicallyFinitePresentation O B := by
   obtain ⟨n, π, hπ, hπker⟩ := hA
   exact ⟨n, f.comp π, hf.comp hπ,
@@ -127,7 +129,7 @@ theorem IsTopologicallyFinitePresentation.of_surjective (hA : IsTopologicallyFin
 theorem IsTopologicallyFinitePresentation.of_algEquiv (hA : IsTopologicallyFinitePresentation O A)
     (e : A ≃ₐ[O] B) : IsTopologicallyFinitePresentation O B :=
   hA.of_surjective e e.surjective <| by
-    rw [(RingHom.injective_iff_ker_eq_bot (e : A →ₐ[O] B)).mp e.injective]
+    rw [(RingHom.injective_iff_ker_eq_bot ((e : A →ₐ[O] B) : A →+* B)).mp e.injective]
     exact Submodule.fg_bot
 
 /-- The quotient of an algebra topologically of finite presentation by a finitely generated
@@ -135,7 +137,7 @@ ideal is topologically of finite presentation. -/
 theorem IsTopologicallyFinitePresentation.quotient (hA : IsTopologicallyFinitePresentation O A)
     {J : Ideal A} (hJ : J.FG) : IsTopologicallyFinitePresentation O (A ⧸ J) :=
   hA.of_surjective (Ideal.Quotient.mkₐ O J) (Ideal.Quotient.mkₐ_surjective O J) <| by
-    rwa [← RingHom.ker_coe_toRingHom, Ideal.Quotient.mkₐ_ker]
+    rwa [Ideal.Quotient.mkₐ_ker]
 
 variable (O) in
 /-- The restricted power-series algebra `O⟨ξ₁, …, ξₙ⟩` is topologically of finite presentation,
@@ -158,7 +160,7 @@ theorem isTopologicallyFinitePresentation_self [IsAdicRing O] :
   let f := weightedRestrictedSubringFinZeroEquiv (fun _ : Fin 0 ↦ ({1} : Set O))
   let e : restrictedMvPowerSeriesCompletion 0 O ≃ₐ[O] O :=
     (restrictedMvPowerSeriesCompletionAlgEquiv 0 O).trans
-      (AlgEquiv.ofRingEquiv (f := f) fun a ↦ by simp [f])
+      (AlgEquiv.ofCommutes (e := f) fun a ↦ by simp [f])
   exact (isTopologicallyFinitePresentation_restrictedMvPowerSeriesCompletion O 0).of_algEquiv e
 
 /-! ### The adic topology of a presentation -/
@@ -213,8 +215,7 @@ theorem IsTopologicallyFinitePresentation.finitePresentation_quotient
   have hψker : (RingHom.ker ψ).FG := by
     have hgbar : RingHom.ker gbar = (RingHom.ker g).map (Ideal.Quotient.mk IP) :=
       Ideal.ker_quotient_lift g hle
-    rw [← RingHom.comap_ker, Ideal.comap_coe, Ideal.comap_symm, hgbar, hgker]
-    rw [← Ideal.map_coe]
+    rw [← RingHom.comap_ker, Ideal.comap_symm, hgbar, hgker]
     exact Ideal.FG.map (Ideal.FG.map (Submodule.FG.sup (Ideal.FG.map hfg _) hπker) _) _
   -- the same map, assembled from `O`-algebra homomorphisms; its scalars extend to `O ⧸ I`
   let gₐ : P →ₐ[O] A ⧸ IA := (Ideal.Quotient.mkₐ O IA).comp π

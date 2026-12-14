@@ -12,7 +12,6 @@ import TauCeti.Analysis.Normed.Ring.Multiset
 import TauCeti.Analysis.SpecialFunctions.Exp.Bounds
 import TauCeti.Analysis.SpecialFunctions.Exp.Shift
 import TauCeti.MeasureTheory.Integral.Exp.Decay
-import TauCeti.MeasureTheory.Integral.DominatedConvergence
 import TauCeti.MeasureTheory.Measure.NewtonMoments
 
 /-!
@@ -40,11 +39,12 @@ small-negative-mass hypotheses of the compact moment lemma, which compares a mea
 counting measure of the roots of its Newton polynomial.
 
 **Closeness to the counting measure.** The dilated density is positive everywhere, so it is not
-carried by a disc, but its tails are small: the points `w` whose dilate `ε w` lies outside the
-disc of radius `R + 1` have `|w| ≥ 1 / ε` and lie at distance at least `|w| / (R + 1)` from every
-zero, so the absolute moments of order at most `m` there are bounded by the integral of a fixed
-multiple of `exp (-|w| / (8 (R + 1)))` over `|w| ≥ 1 / ε`, which tends to zero with `ε` uniformly
-over the vortices. The compact moment lemma with small tails
+carried by a disc, but its tails are small. More generally, let `0 ≤ R₀ < R` and `ε |a| ≤ R₀` for
+every zero `a`. The points `w` whose dilate `ε w` lies outside the disc of radius `R` have
+`|w| > R / ε` and lie at distance at least `8 b |w|` from every zero, where `8 b R ≤ R - R₀`, so the
+absolute moments of order at most `m` there are `O(exp (-b R / 2ε)) = O(ε)` uniformly over the
+vortices (`TauCeti.Vortex.integrable_and_integral_norm_smul_indicator_compl_pow_le`). Here this is
+used with the radii `R` and `R + 1`. The compact moment lemma with small tails
 (`TauCeti.exists_forall_abs_integral_sub_sum_roots_le_of_setIntegral_compl_le`) therefore applies,
 and the roots of `P` are `ε D`. So the dilated flux density is uniformly close to the counting
 measure of `ε D` in the bounded-Lipschitz distance as `ε → 0`
@@ -265,60 +265,117 @@ theorem exists_integral_norm_eval_newtonPolynomial_sq_mul_le (m : ℕ) (R : ℝ)
 
 /-! ### Closeness to the counting measure of the dilated zeros -/
 
-/-- **Pointwise domination of the tail.** Let `D` be a multiset with `ε |a| ≤ R` for every `a ∈ D`,
-where `0 < ε ≤ 1` and `R ≥ 0`, and let `u` be at most `K exp (-ρ / 4)` whenever `w` is at distance
-at least `ρ` from every point of `D`. If `|ε w| > R + 1`, then `|w| ≥ 1 / ε` and, for `k ≤ m` and
-`b = 1 / (8 (R + 1))`, `u |ε w|ᵏ ≤ K (m! / bᵐ) exp (-b |w|)`. -/
-private theorem one_div_le_norm_and_mul_norm_pow_le {D : Multiset ℂ} {R ε K u : ℝ} (hR₀ : 0 ≤ R)
-    (hε₀ : 0 < ε) (hε₁ : ε ≤ 1) (hR : ∀ a ∈ D, ε * ‖a‖ ≤ R) {w : ℂ} (hu₀ : 0 ≤ u)
-    (hu : ∀ ρ, (∀ a ∈ D, ρ ≤ ‖w - a‖) → u ≤ K * Real.exp (-(1 / 4 * ρ)))
-    (hw : R + 1 < ‖(ε : ℂ) * w‖) {k m : ℕ} (hk : k ≤ m) :
-    1 / ε ≤ ‖w‖ ∧ u * ‖(ε : ℂ) * w‖ ^ k ≤
-      K * (m.factorial / (1 / (8 * (R + 1))) ^ m) * Real.exp (-(1 / (8 * (R + 1)) * ‖w‖)) := by
-  set b := 1 / (8 * (R + 1))
-  have hb : 0 < b := by positivity
+/-- **Pointwise domination of the tail.** Let `0 ≤ R₀`, `0 < R` and `0 < b` with
+`8 b R ≤ R - R₀`, let `0 < ε ≤ 1` with `ε |a| ≤ R₀` for every `a ∈ D`, and let `u ≥ 0` be at most
+`K exp (-ρ / 4)` whenever `w` is at distance at least `ρ` from every point of `D`. Then for
+`k ≤ m`, cutting off `(ε w)ᵏ` to `|ε w| > R` gives
+`u |ε w|ᵏ ≤ K (1 + m! / bᵐ) exp (-b R / 2ε) exp (-b |w| / 2)`. -/
+private theorem norm_smul_indicator_compl_le {D : Multiset ℂ} {R₀ R ε b K u : ℝ} (hR₀ : 0 ≤ R₀)
+    (hR0 : 0 < R) (hb : 0 < b) (hbR : 8 * b * R ≤ R - R₀) (hε₀ : 0 < ε) (hε₁ : ε ≤ 1)
+    (hRD : ∀ a ∈ D, ε * ‖a‖ ≤ R₀) {w : ℂ} (hu₀ : 0 ≤ u)
+    (hu : ∀ ρ, (∀ a ∈ D, ρ ≤ ‖w - a‖) → u ≤ K * Real.exp (-(1 / 4 * ρ))) {k m : ℕ}
+    (hk : k ≤ m) :
+    ‖u • (closedBall (0 : ℂ) R)ᶜ.indicator (fun W ↦ W ^ k) ((ε : ℂ) * w)‖ ≤
+      K * (1 + m.factorial / b ^ m) * Real.exp (-(b * R / (2 * ε))) *
+        Real.exp (-(b / 2 * ‖w‖)) := by
+  have hK : 0 ≤ K :=
+    nonneg_of_mul_nonneg_left (hu₀.trans (hu 0 fun a _ ↦ norm_nonneg _)) (Real.exp_pos _)
   have hεw : ‖(ε : ℂ) * w‖ = ε * ‖w‖ := by
     rw [norm_mul, Complex.norm_real, Real.norm_of_nonneg hε₀.le]
-  rw [hεw] at hw
-  have hw₁ : (R + 1) / ε < ‖w‖ := by rwa [div_lt_iff₀ hε₀, mul_comm]
-  have hRε : 1 ≤ (R + 1) / ε := by rw [le_div_iff₀ hε₀]; linarith
-  -- Every zero is at distance at least `|w| / (R + 1)` from `w`.
-  have hdist : ∀ a ∈ D, ‖w‖ / (R + 1) ≤ ‖w - a‖ := fun a ha => by
-    have ha' : ‖a‖ * (R + 1) ≤ ‖w‖ * R := by
-      refine le_of_mul_le_mul_left ?_ hε₀
-      calc ε * (‖a‖ * (R + 1)) = ε * ‖a‖ * (R + 1) := by ring
-        _ ≤ R * (R + 1) := mul_le_mul_of_nonneg_right (hR a ha) (by linarith)
-        _ ≤ R * (ε * ‖w‖) := mul_le_mul_of_nonneg_left hw.le hR₀
-        _ = ε * (‖w‖ * R) := by ring
-    rw [div_le_iff₀ (by linarith)]
-    nlinarith [mul_le_mul_of_nonneg_right (norm_sub_norm_le w a) (by linarith : (0 : ℝ) ≤ R + 1)]
+  by_cases hw : (ε : ℂ) * w ∈ closedBall (0 : ℂ) R
+  · rw [Set.indicator_of_notMem (by simp [hw]), smul_zero, norm_zero]
+    positivity
+  have hRw : R < ε * ‖w‖ := by
+    rwa [mem_closedBall, dist_zero_right, not_le, hεw] at hw
+  rw [Set.indicator_of_mem hw, norm_smul, Real.norm_of_nonneg hu₀, norm_pow, hεw]
+  -- Every zero is at distance at least `8 b |w|` from `w`.
+  have h8b : 0 ≤ 1 - 8 * b := sub_nonneg.2 (by nlinarith)
+  have hdist : ∀ a ∈ D, 8 * b * ‖w‖ ≤ ‖w - a‖ := fun a ha ↦ by
+    have h₁ : ε * ‖a‖ + ε * (8 * b * ‖w‖) ≤ ε * ‖w‖ := by
+      nlinarith [hRD a ha, mul_le_mul_of_nonneg_left hRw.le h8b]
+    have h₂ : ‖a‖ + 8 * b * ‖w‖ ≤ ‖w‖ := by
+      rw [← mul_add] at h₁
+      exact le_of_mul_le_mul_left h₁ hε₀
+    linarith [norm_sub_norm_le w a]
   have hu' := hu _ hdist
-  have hK : 0 ≤ K := nonneg_of_mul_nonneg_left (hu₀.trans hu') (Real.exp_pos _)
-  have hexp : Real.exp (-(1 / 4 * (‖w‖ / (R + 1)))) =
-      Real.exp (-b * ‖w‖) * Real.exp (-(b * ‖w‖)) := by
-    have hR1 : R + 1 ≠ 0 := by positivity
-    rw [← Real.exp_add]
-    congr 1
-    simp only [b]
-    field_simp
-    ring
-  have hpow : ‖(ε : ℂ) * w‖ ^ k ≤ ‖w‖ ^ m := by
-    rw [hεw]
-    exact (pow_le_pow_left₀ (by positivity) (mul_le_of_le_one_left (norm_nonneg w) hε₁) k).trans
-      (pow_le_pow_right₀ (hRε.trans hw₁.le) hk)
-  refine ⟨(div_le_div_of_nonneg_right (by linarith) hε₀.le).trans hw₁.le, ?_⟩
-  calc u * ‖(ε : ℂ) * w‖ ^ k
-      ≤ K * (Real.exp (-b * ‖w‖) * Real.exp (-(b * ‖w‖))) * ‖w‖ ^ m :=
-        mul_le_mul (hu'.trans_eq (by rw [hexp])) hpow (by positivity)
-          (mul_nonneg hK (by positivity))
-    _ = K * (‖w‖ ^ m * Real.exp (-b * ‖w‖)) * Real.exp (-(b * ‖w‖)) := by ring
-    _ ≤ K * (m.factorial / b ^ m) * Real.exp (-(b * ‖w‖)) :=
-        mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left
-          (pow_mul_exp_neg_mul_le hb (norm_nonneg w) m) hK) (Real.exp_pos _).le
+  have hpow : (ε * ‖w‖) ^ k ≤ 1 + ‖w‖ ^ m := by
+    rcases le_or_gt ‖w‖ 1 with h | h
+    · nlinarith [pow_le_one₀ (by positivity) ((mul_le_of_le_one_left (norm_nonneg w) hε₁).trans h)
+        (n := k),
+        pow_nonneg (norm_nonneg w) m]
+    · nlinarith [pow_le_pow_left₀ (by positivity) (mul_le_of_le_one_left (norm_nonneg w) hε₁) k,
+        pow_le_pow_right₀ h.le hk]
+  have hpoly : (1 + ‖w‖ ^ m) * Real.exp (-b * ‖w‖) ≤ 1 + m.factorial / b ^ m := by
+    have h₁ := pow_mul_exp_neg_mul_le hb (norm_nonneg w) m
+    have h₂ : Real.exp (-b * ‖w‖) ≤ 1 := Real.exp_le_one_iff.2 (by nlinarith [norm_nonneg w])
+    nlinarith
+  have hexp : Real.exp (-(b / 2 * ‖w‖)) ≤ Real.exp (-(b * R / (2 * ε))) := by
+    refine Real.exp_le_exp.2 (neg_le_neg ?_)
+    rw [div_le_iff₀ (by positivity)]
+    nlinarith
+  have hsplit : Real.exp (-(1 / 4 * (8 * b * ‖w‖))) =
+      Real.exp (-b * ‖w‖) * Real.exp (-(b / 2 * ‖w‖)) * Real.exp (-(b / 2 * ‖w‖)) := by
+    rw [← Real.exp_add, ← Real.exp_add]
+    ring_nf
+  calc u * (ε * ‖w‖) ^ k ≤ K * Real.exp (-(1 / 4 * (8 * b * ‖w‖))) * (1 + ‖w‖ ^ m) :=
+        mul_le_mul hu' hpow (by positivity) (by positivity)
+    _ = K * ((1 + ‖w‖ ^ m) * Real.exp (-b * ‖w‖)) * Real.exp (-(b / 2 * ‖w‖)) *
+          Real.exp (-(b / 2 * ‖w‖)) := by rw [hsplit]; ring
+    _ ≤ K * (1 + m.factorial / b ^ m) * Real.exp (-(b * R / (2 * ε))) *
+          Real.exp (-(b / 2 * ‖w‖)) := by
+        gcongr
+
+/-- **The tails of the moments of a dilated density.** Let `0 ≤ R₀ < R` and `0 < b` with
+`8 b R ≤ R - R₀`, and let `u ≥ 0` be measurable and at most `K exp (-ρ / 4)` at distance at least
+`ρ` from every point of `D`, where `0 < ε ≤ 1` and `ε |a| ≤ R₀` for `a ∈ D`. For `k ≤ m`, the
+`k`-th moment of the density `u / 16π` dilated by `ε`, cut off to the outside of the closed disc
+of radius `R`, is integrable, and its absolute value has integral at most `A ε`, where
+`A = K (1 + m! / bᵐ) I / (8 π b R)` and `I = ∫ exp (-b |w| / 2) dw` do not depend on `ε` or `D`. -/
+theorem integrable_and_integral_norm_smul_indicator_compl_pow_le {D : Multiset ℂ} {u : ℂ → ℝ}
+    {R₀ R ε b K : ℝ} (hR₀ : 0 ≤ R₀) (hR : R₀ < R) (hb : 0 < b) (hbR : 8 * b * R ≤ R - R₀)
+    (hε₀ : 0 < ε) (hε₁ : ε ≤ 1) (hRD : ∀ a ∈ D, ε * ‖a‖ ≤ R₀) (hu₀ : ∀ w, 0 ≤ u w)
+    (hu : ∀ w ρ, (∀ a ∈ D, ρ ≤ ‖w - a‖) → u w ≤ K * Real.exp (-(1 / 4 * ρ)))
+    (hum : Measurable u) {k m : ℕ} (hk : k ≤ m) :
+    Integrable (fun w ↦ (u w / (16 * π)) •
+        (closedBall (0 : ℂ) R)ᶜ.indicator (fun W ↦ W ^ k) ((ε : ℂ) * w)) ∧
+      ∫ w, ‖(u w / (16 * π)) • (closedBall (0 : ℂ) R)ᶜ.indicator (fun W ↦ W ^ k) ((ε : ℂ) * w)‖ ≤
+        (16 * π)⁻¹ * (K * (1 + m.factorial / b ^ m)) * (∫ w : ℂ, Real.exp (-(b / 2 * ‖w‖))) /
+          (b * R / 2) * ε := by
+  have hR0 : 0 < R := hR₀.trans_lt hR
+  set L := K * (1 + m.factorial / b ^ m) * Real.exp (-(b * R / (2 * ε)))
+  have hGint : Integrable fun w : ℂ ↦ (16 * π)⁻¹ * (L * Real.exp (-(b / 2 * ‖w‖))) :=
+    ((integrable_exp_neg_mul_norm volume (by positivity)).const_mul L).const_mul _
+  have hbound (w : ℂ) : ‖(u w / (16 * π)) •
+      (closedBall (0 : ℂ) R)ᶜ.indicator (fun W ↦ W ^ k) ((ε : ℂ) * w)‖ ≤
+        (16 * π)⁻¹ * (L * Real.exp (-(b / 2 * ‖w‖))) := by
+    rw [div_eq_inv_mul, mul_smul, norm_smul, Real.norm_of_nonneg (by positivity)]
+    exact mul_le_mul_of_nonneg_left (norm_smul_indicator_compl_le hR₀ hR0 hb hbR hε₀ hε₁ hRD
+      (hu₀ w) (hu w) hk) (by positivity)
+  have hmeas : AEStronglyMeasurable (fun w ↦ (u w / (16 * π)) •
+      (closedBall (0 : ℂ) R)ᶜ.indicator (fun W ↦ W ^ k) ((ε : ℂ) * w)) volume :=
+    ((hum.div_const _).smul (((continuous_pow k).measurable.indicator
+      measurableSet_closedBall.compl).comp (measurable_const_mul _))).aestronglyMeasurable
+  refine ⟨hGint.mono' hmeas (.of_forall hbound), (integral_mono_of_nonneg
+    (.of_forall fun _ ↦ norm_nonneg _) hGint (.of_forall hbound)).trans ?_⟩
+  -- `exp (-c / ε) ≤ ε / c` for `c = b R / 2`.
+  have hc : 0 < b * R / 2 := by positivity
+  have hexp : Real.exp (-(b * R / (2 * ε))) ≤ ε / (b * R / 2) := by
+    have h := exp_neg_le_factorial_div_pow (div_pos hc hε₀) 1
+    rw [Nat.factorial_one, Nat.cast_one, pow_one, one_div_div] at h
+    rwa [(by ring : b * R / (2 * ε) = b * R / 2 / ε)]
+  have hK₀ : 0 ≤ K :=
+    nonneg_of_mul_nonneg_left ((hu₀ 0).trans (hu 0 0 fun a _ ↦ norm_nonneg _)) (Real.exp_pos _)
+  rw [integral_const_mul, integral_const_mul]
+  calc (16 * π)⁻¹ * (L * ∫ w : ℂ, Real.exp (-(b / 2 * ‖w‖)))
+      ≤ (16 * π)⁻¹ * (K * (1 + m.factorial / b ^ m) * (ε / (b * R / 2)) *
+          ∫ w : ℂ, Real.exp (-(b / 2 * ‖w‖))) := by
+        gcongr
+        exact mul_le_mul_of_nonneg_left hexp (by positivity)
+    _ = _ := by field_simp
 
 /-- The variance integrand `|∏_{a ∈ D} (ε w - ε a)|² (1 - |α(w)|²)` of a smooth framed degree-`m`
 plane vortex with zero divisor `D` is integrable, for `0 ≤ ε ≤ 1`. -/
-private theorem integrable_norm_prod_sq_mul_one_sub_normSq {m : ℕ}
+theorem integrable_norm_prod_sq_mul_one_sub_normSq {m : ℕ}
     {x : ℂ → EuclideanSpace ℝ (Fin 4)} {D : Multiset ℂ} (hx : ContDiff ℝ ∞ x)
     (hsol : ∀ z, equation x z = 0)
     (hframe : Tendsto (fun z ↦ sectionValue x z * ((z / (‖z‖ : ℂ)) ^ m)⁻¹) (cocompact ℂ) (𝓝 1))
@@ -339,49 +396,11 @@ private theorem integrable_norm_prod_sq_mul_one_sub_normSq {m : ℕ}
   exact hGint.mono' hcont.aestronglyMeasurable
     (.of_forall fun w ↦ (Real.norm_of_nonneg (hF w).1).trans_le (hF w).2)
 
-/-- **The tail of a dilated density.** Let `u ≥ 0` be at most `K exp (-ρ / 4)` at distance at least
-`ρ` from every point of `D`, where `ε |a| ≤ R` for every `a ∈ D`, `0 < ε ≤ 1` and `R ≥ 0`. If the
-domination `K (m! / bᵐ) exp (-b |w|)`, `b = 1 / (8 (R + 1))`, has integral at most `16 π δ` outside
-the ball of radius `1 / ε`, then for `k ≤ m` the `k`-th absolute moment of the density
-`u / (16π)` dilated by `ε` outside the closed disc of radius `R + 1` is at most `δ`. -/
-private theorem integral_smul_indicator_norm_pow_le {D : Multiset ℂ} {u : ℂ → ℝ}
-    {R ε K δ : ℝ} (hR₀ : 0 ≤ R) (hε₀ : 0 < ε) (hε₁ : ε ≤ 1) (hR : ∀ a ∈ D, ε * ‖a‖ ≤ R)
-    (hK₀ : 0 ≤ K) (hu₀ : ∀ w, 0 ≤ u w)
-    (hu : ∀ w ρ, (∀ a ∈ D, ρ ≤ ‖w - a‖) → u w ≤ K * Real.exp (-(1 / 4 * ρ))) {m k : ℕ}
-    (hk : k ≤ m)
-    (htail : ∫ w in (ball (0 : ℂ) (1 / ε))ᶜ, K * (m.factorial / (1 / (8 * (R + 1))) ^ m) *
-        Real.exp (-(1 / (8 * (R + 1)) * ‖w‖)) ≤ 16 * π * δ) :
-    ∫ w, (u w / (16 * π)) •
-      (closedBall (0 : ℂ) (R + 1))ᶜ.indicator (fun W ↦ ‖W‖ ^ k) ((ε : ℂ) * w) ≤ δ := by
-  set G : ℂ → ℝ := fun w ↦ K * (m.factorial / (1 / (8 * (R + 1))) ^ m) *
-    Real.exp (-(1 / (8 * (R + 1)) * ‖w‖))
-  have hG₀ (w : ℂ) : 0 ≤ G w := by positivity
-  have hGint : Integrable G := (integrable_exp_neg_mul_norm volume (by positivity)).const_mul _
-  calc _ ≤ ∫ w, (ball (0 : ℂ) (1 / ε))ᶜ.indicator G w / (16 * π) := by
-        refine integral_mono_of_nonneg (.of_forall fun w ↦ smul_nonneg
-          (div_nonneg (hu₀ w) (by positivity)) (Set.indicator_nonneg (fun _ _ ↦ by positivity) _))
-          ((hGint.indicator measurableSet_ball.compl).div_const _) (.of_forall fun w ↦ ?_)
-        dsimp only
-        by_cases hw : R + 1 < ‖(ε : ℂ) * w‖
-        · obtain ⟨h₁, h₂⟩ := one_div_le_norm_and_mul_norm_pow_le hR₀ hε₀ hε₁ hR (hu₀ w)
-            (hu w) hw hk
-          have hεw : (ε : ℂ) * w ∈ (closedBall (0 : ℂ) (R + 1))ᶜ := by simpa using hw
-          have hwb : w ∈ (ball (0 : ℂ) (1 / ε))ᶜ := by simpa using h₁
-          rw [Set.indicator_of_mem hεw, Set.indicator_of_mem hwb, smul_eq_mul, div_mul_eq_mul_div]
-          exact div_le_div_of_nonneg_right h₂ (by positivity)
-        · have hεw : (ε : ℂ) * w ∉ (closedBall (0 : ℂ) (R + 1))ᶜ := by simpa using hw
-          rw [Set.indicator_of_notMem hεw, smul_zero]
-          exact div_nonneg (Set.indicator_nonneg (fun w _ ↦ hG₀ w) _) (by positivity)
-    _ ≤ δ := by
-        rw [integral_div, integral_indicator measurableSet_ball.compl,
-          div_le_iff₀ (by positivity)]
-        linarith
-
 /-- **The variance over a disc of a dilated density.** If the variance integral
 `∫ |∏_{a ∈ D} (ε w - ε a)|² u(w) dw` of an integrable product with `u ≥ 0` is at most `16 π δ`,
 then the Newton variance of the density `u / (16π)` dilated by `ε` over any closed disc, against
 the polynomial `∏_{a ∈ D} (W - ε a)`, is at most `δ`. -/
-private theorem integral_smul_indicator_norm_eval_sq_le {D : Multiset ℂ} {u : ℂ → ℝ} {ε δ r : ℝ}
+theorem integral_smul_indicator_norm_eval_sq_le {D : Multiset ℂ} {u : ℂ → ℝ} {ε δ r : ℝ}
     (hu₀ : ∀ w, 0 ≤ u w)
     (hint : Integrable fun w ↦ ‖(D.map fun a ↦ (ε : ℂ) * w - ε * a).prod‖ ^ 2 * u w)
     (hvar : ∫ w, ‖(D.map fun a ↦ (ε : ℂ) * w - ε * a).prod‖ ^ 2 * u w ≤ 16 * π * δ) :
@@ -451,9 +470,18 @@ private theorem isFiniteMeasure_dilatedFlux (ε : ℝ) : IsFiniteMeasure (dilate
   rw [dilatedFlux]
   infer_instance
 
+/-- The moment integrand `(1 - |α(w)|²) (ε w)ᵏ` of the flux density of a vortex with `|α| → 1`
+at infinity, dilated by any `ε`, is integrable. -/
+theorem integrable_one_sub_normSq_smul_mul_pow (ε : ℝ) (k : ℕ) :
+    Integrable fun w : ℂ ↦ (1 - 4 * (x w 2 ^ 2 + x w 3 ^ 2)) • ((ε : ℂ) * w) ^ k := by
+  have hO : (fun w : ℂ ↦ ((ε : ℂ) * w) ^ k) =O[cocompact ℂ] fun w ↦ ‖w‖ ^ k :=
+    Asymptotics.IsBigO.of_bound (‖(ε : ℂ)‖ ^ k) (.of_forall fun w ↦ by
+      rw [norm_pow, norm_mul, mul_pow, norm_pow, norm_norm])
+  exact integrable_one_sub_normSq_smul_of_isBigO volume hp hq hsol hlim (by fun_prop) hO
+
 /-- Every moment `∫ Wᵏ dμ_ε` of the dilated flux density of a vortex with `|α| → 1` at infinity is
 integrable. -/
-private theorem integrable_pow_dilatedFlux {ε : ℝ} (hε₀ : 0 ≤ ε) (k : ℕ) :
+private theorem integrable_pow_dilatedFlux (ε : ℝ) (k : ℕ) :
     Integrable (fun W : ℂ ↦ W ^ k) (dilatedFlux x ε) := by
   have hu₀ w := sub_nonneg.2 (normSq_le_one_of_tendsto hp hq hsol hlim w)
   have hφ : Measurable fun w : ℂ ↦ (ε : ℂ) * w := measurable_id.const_mul _
@@ -461,12 +489,8 @@ private theorem integrable_pow_dilatedFlux {ε : ℝ} (hε₀ : 0 ≤ ε) (k : �
   rw [dilatedFlux, integrable_map_measure (continuous_pow k).aestronglyMeasurable hφ.aemeasurable,
     integrable_withDensity_iff_integrable_smul₀' hdens.aemeasurable
       (.of_forall fun _ ↦ ENNReal.ofReal_lt_top)]
-  have hO : (fun w : ℂ ↦ ((ε : ℂ) * w) ^ k) =O[cocompact ℂ] fun w ↦ ‖w‖ ^ k :=
-    Asymptotics.IsBigO.of_bound (ε ^ k) (.of_forall fun w ↦ by
-      rw [norm_pow, norm_mul, Complex.norm_real, Real.norm_of_nonneg hε₀, mul_pow, norm_pow,
-        norm_norm])
-  refine ((integrable_one_sub_normSq_smul_of_isBigO volume hp hq hsol hlim (by fun_prop)
-    hO).smul ((16 * π)⁻¹ : ℝ)).congr (.of_forall fun w ↦ ?_)
+  refine ((integrable_one_sub_normSq_smul_mul_pow hp hq hsol hlim ε k).smul
+    ((16 * π)⁻¹ : ℝ)).congr (.of_forall fun w ↦ ?_)
   simp only [Function.comp_apply, Pi.smul_apply, smul_smul, div_eq_inv_mul]
   rw [ENNReal.toReal_ofReal (mul_nonneg (by positivity) (hu₀ w))]
 
@@ -511,12 +535,13 @@ end DilatedFlux
 `TauCeti.exists_forall_abs_integral_sub_sum_roots_le_of_setIntegral_compl_le` for degree `m`,
 radius `R + 1` and accuracy `η`, with `R ≥ 0`. Let `x` be a smooth framed degree-`m` plane vortex
 with zero divisor `D`, with `1 - |α|² ≤ K exp (-ρ / 4)` at distance at least `ρ` from the zeros,
-and let `0 < ε ≤ 1` with `ε |a| ≤ R` for every zero `a`. If the domination
-`K (m! / bᵐ) exp (-b |w|)`, `b = 1 / (8 (R + 1))`, of the tail has integral at most `16 π δ` outside
-the ball of radius `1 / ε`, and `∫ |∏_{a ∈ D} (ε w - ε a)|² (1 - |α(w)|²) dw ≤ 16 π δ`, then the
-flux density dilated by `ε` is within `η` of the counting measure of `ε D` against every
-`1`-Lipschitz function bounded by `1`. -/
-private theorem abs_integral_mul_sub_sum_le_of_le {m : ℕ} {R δ η K : ℝ} (hR₀ : 0 ≤ R) (hδ : 0 < δ)
+and let `0 < ε ≤ 1` with `ε |a| ≤ R` for every zero `a`. Let `0 < b` with `8 b (R + 1) ≤ 1`. If
+the tail bound `A ε` of `TauCeti.Vortex.integrable_and_integral_norm_smul_indicator_compl_pow_le`
+outside the disc of radius `R + 1` is at most `δ`, and
+`∫ |∏_{a ∈ D} (ε w - ε a)|² (1 - |α(w)|²) dw ≤ 16 π δ`, then the flux density dilated by `ε` is
+within `η` of the counting measure of `ε D` against every `1`-Lipschitz function bounded by `1`. -/
+private theorem abs_integral_mul_sub_sum_le_of_le {m : ℕ} {R δ η K b : ℝ} (hR₀ : 0 ≤ R)
+    (hδ : 0 < δ)
     (hmom : ∀ (μ ν : Measure ℂ) [IsFiniteMeasure μ] [IsFiniteMeasure ν],
       (∀ k ≤ m, Integrable (fun w : ℂ => w ^ k) μ) →
       (∀ k ≤ m, ∫ w in (closedBall 0 (R + 1))ᶜ, ‖w‖ ^ k ∂μ ≤ δ) →
@@ -527,15 +552,15 @@ private theorem abs_integral_mul_sub_sum_le_of_le {m : ℕ} {R δ η K : ℝ} (h
       ∀ f : ℂ → ℝ, LipschitzWith 1 f → (∀ w, |f w| ≤ 1) →
         |∫ w, f w ∂μ - ∫ w, f w ∂ν -
           ((newtonPolynomial (fun k => ∫ w, w ^ k ∂μ - ∫ w, w ^ k ∂ν) m).roots.map f).sum| ≤ η)
-    (hK₀ : 0 ≤ K) {x : ℂ → EuclideanSpace ℝ (Fin 4)} {D : Multiset ℂ} (hx : ContDiff ℝ ∞ x)
-    (hsol : ∀ z, equation x z = 0)
+    (hb : 0 < b) (hbR : 8 * b * (R + 1) ≤ R + 1 - R) {x : ℂ → EuclideanSpace ℝ (Fin 4)}
+    {D : Multiset ℂ} (hx : ContDiff ℝ ∞ x) (hsol : ∀ z, equation x z = 0)
     (hframe : Tendsto (fun z ↦ sectionValue x z * ((z / (‖z‖ : ℂ)) ^ m)⁻¹) (cocompact ℂ) (𝓝 1))
     (hD : IsZeroMultiplicity (sectionValue x) (fun z ↦ D.count z))
     (hK : ∀ w ρ, (∀ a ∈ D, ρ ≤ ‖w - a‖) →
       1 - 4 * (x w 2 ^ 2 + x w 3 ^ 2) ≤ K * Real.exp (-(1 / 4 * ρ)))
     {ε : ℝ} (hε₀ : 0 < ε) (hε₁ : ε ≤ 1) (hR : ∀ a ∈ D, ε * ‖a‖ ≤ R)
-    (htail : ∫ w in (ball (0 : ℂ) (1 / ε))ᶜ, K * (m.factorial / (1 / (8 * (R + 1))) ^ m) *
-        Real.exp (-(1 / (8 * (R + 1)) * ‖w‖)) ≤ 16 * π * δ)
+    (htail : (16 * π)⁻¹ * (K * (1 + m.factorial / b ^ m)) *
+        (∫ w : ℂ, Real.exp (-(b / 2 * ‖w‖))) / (b * (R + 1) / 2) * ε ≤ δ)
     (hvar : ∫ w, ‖(D.map fun a ↦ (ε : ℂ) * w - ε * a).prod‖ ^ 2 *
         (1 - 4 * (x w 2 ^ 2 + x w 3 ^ 2)) ≤ 16 * π * δ)
     {f : ℂ → ℝ} (hfL : LipschitzWith 1 f) (hfb : ∀ w, |f w| ≤ 1) :
@@ -546,6 +571,10 @@ private theorem abs_integral_mul_sub_sum_le_of_le {m : ℕ} {R δ η K : ℝ} (h
   have hxi (i : Fin 4) : ContDiff ℝ 2 fun w ↦ x w i := ((contDiff_piLp _).1 hx i).of_le (by simp)
   have hu₀ w := sub_nonneg.2
     (normSq_le_one_of_tendsto_sectionValue_mul_inv_pow (hx.of_le (by simp)) hsol hframe w)
+  have hum : Measurable fun w ↦ 1 - 4 * (x w 2 ^ 2 + x w 3 ^ 2) := by
+    have := (hxi 2).continuous
+    have := (hxi 3).continuous
+    exact (by fun_prop : Continuous fun w ↦ 1 - 4 * (x w 2 ^ 2 + x w 3 ^ 2)).measurable
   have := isFiniteMeasure_dilatedFlux (hxi 2) (hxi 3) hsol hlim ε
   have htr {E : Type} [NormedAddCommGroup E] [NormedSpace ℝ E] {g : ℂ → E}
       (hg : StronglyMeasurable g) :=
@@ -554,12 +583,18 @@ private theorem abs_integral_mul_sub_sum_le_of_le {m : ℕ} {R δ η K : ℝ} (h
   rw [hm] at hP
   -- Apply the moment lemma with small tails to the dilated flux density and `ν = 0`.
   have h := hmom (dilatedFlux x ε) 0
-    (fun k _ ↦ integrable_pow_dilatedFlux (hxi 2) (hxi 3) hsol hlim hε₀.le k)
+    (fun k _ ↦ integrable_pow_dilatedFlux (hxi 2) (hxi 3) hsol hlim ε k)
     (fun k hk ↦ by
       rw [← integral_indicator measurableSet_closedBall.compl]
-      exact (htr (Measurable.indicator (by fun_prop)
-        measurableSet_closedBall.compl).stronglyMeasurable).trans_le
-        (integral_smul_indicator_norm_pow_le hR₀ hε₀ hε₁ hR hK₀ hu₀ hK hk htail))
+      refine (htr (Measurable.indicator (by fun_prop)
+        measurableSet_closedBall.compl).stronglyMeasurable).trans_le (le_of_eq_of_le ?_
+        ((integrable_and_integral_norm_smul_indicator_compl_pow_le hR₀ (lt_add_one R) hb hbR
+          hε₀ hε₁ hR hu₀ hK hum hk).2.trans htail))
+      refine integral_congr_ae (.of_forall fun w ↦ ?_)
+      dsimp only
+      rw [norm_smul, Real.norm_of_nonneg (div_nonneg (hu₀ w) (by positivity)),
+        norm_indicator_eq_indicator_norm, smul_eq_mul]
+      simp only [norm_pow])
     (by simp)
     (by rw [measureReal_univ_dilatedFlux (hxi 0) (hxi 1) (hxi 2) (hxi 3) hsol hlim hD, hm]; simp)
     (by simp [hδ.le])
@@ -607,29 +642,28 @@ theorem exists_forall_abs_integral_mul_sub_sum_le (m : ℕ) (R : ℝ) {η : ℝ}
   obtain ⟨C, hC₀, hC⟩ := exists_integral_norm_prod_sq_mul_one_sub_normSq_le m R₀
   obtain ⟨K, hK₀, hK⟩ := exists_one_sub_normSq_le_mul_exp_of_forall_le_norm_sub m
     (c := 1 / 4) (by norm_num) (by norm_num)
-  have hδ' : 0 < 16 * π * δ := by positivity
-  -- Outside a large ball, the domination of the tails has integral at most `16 π δ`.
-  obtain ⟨r₀, hr₀⟩ := eventually_atTop.1 ((tendsto_setIntegral_compl_ball
-    ((integrable_exp_neg_mul_norm (volume : Measure ℂ)
-      (by positivity : (0 : ℝ) < 1 / (8 * (R₀ + 1)))).const_mul
-      (K * (m.factorial / (1 / (8 * (R₀ + 1))) ^ m))) (0 : ℂ)).eventually (ge_mem_nhds hδ'))
-  set r₁ := max r₀ 1
-  have hr₁ : 0 < r₁ := lt_of_lt_of_le one_pos (le_max_right _ _)
-  refine ⟨min (1 / r₁) (16 * π * δ / (C + 1)), lt_min (by positivity) (by positivity),
+  -- Outside the disc of radius `R₀ + 1`, the zeros are at distance at least `8 b |w|` from `w`,
+  -- and the tails of the moments are at most `A ε`.
+  set b : ℝ := 1 / (8 * (R₀ + 1))
+  have hb : 0 < b := by positivity
+  set A := (16 * π)⁻¹ * (K * (1 + m.factorial / b ^ m)) *
+    (∫ w : ℂ, Real.exp (-(b / 2 * ‖w‖))) / (b * (R₀ + 1) / 2)
+  refine ⟨min 1 (min (δ / (A + 1)) (16 * π * δ / (C + 1))), by positivity,
     fun x D hx hsol hframe hD ε hε₀ hε hR f hfL hfb ↦ ?_⟩
-  have hε₁ : ε ≤ 1 :=
-    (hε.trans (min_le_left _ _)).trans ((div_le_one hr₁).2 (le_max_right _ _))
-  have hr : r₀ ≤ 1 / ε :=
-    (le_max_left _ _).trans ((le_one_div hε₀ hr₁).1 (hε.trans (min_le_left _ _)))
+  have hε₁ : ε ≤ 1 := hε.trans (min_le_left _ _)
   have hR' : ∀ a ∈ D, ε * ‖a‖ ≤ R₀ := fun a ha ↦ (hR a ha).trans (le_max_left _ _)
+  have hAε : A * ε ≤ δ := by
+    have h₁ : ε ≤ δ / (A + 1) := hε.trans ((min_le_right _ _).trans (min_le_left _ _))
+    rw [le_div_iff₀ (by positivity)] at h₁
+    nlinarith
   -- The variance is at most `C ε² ≤ C ε ≤ 16 π δ`.
   have hvar := hC x D hx hsol hframe hD ε hε₀.le hε₁ hR'
   have hCε : C * ε ^ 2 ≤ 16 * π * δ := by
-    have h₁ : ε ≤ 16 * π * δ / (C + 1) := hε.trans (min_le_right _ _)
+    have h₁ : ε ≤ 16 * π * δ / (C + 1) := hε.trans ((min_le_right _ _).trans (min_le_right _ _))
     rw [le_div_iff₀ (by positivity)] at h₁
     nlinarith [mul_le_mul_of_nonneg_left (pow_le_of_le_one hε₀.le hε₁ two_ne_zero) hC₀]
-  exact abs_integral_mul_sub_sum_le_of_le hR₀ hδ hmom hK₀ hx hsol hframe hD
-    (hK x D hx hsol hframe hD) hε₀ hε₁ hR' (by simpa [Real.norm_eq_abs] using hr₀ _ hr)
-    (hvar.trans hCε) hfL hfb
+  exact abs_integral_mul_sub_sum_le_of_le hR₀ hδ hmom hb
+    (le_of_eq (by simp only [b]; field_simp; ring)) hx hsol hframe hD (hK x D hx hsol hframe hD)
+    hε₀ hε₁ hR' hAε (hvar.trans hCε) hfL hfb
 
 end TauCeti.Vortex

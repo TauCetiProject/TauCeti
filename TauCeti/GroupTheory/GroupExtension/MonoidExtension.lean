@@ -13,6 +13,7 @@ import Mathlib.GroupTheory.GroupAction.Quotient
 import Mathlib.Tactic.Group
 import TauCeti.Algebra.Group.Subgroup.Ker
 import TauCeti.Algebra.Group.Subgroup.Map
+public import TauCeti.Algebra.Group.Subgroup.Normalizer
 import TauCeti.GroupTheory.Coset.Fiber
 import TauCeti.GroupTheory.GroupAction.Quotient
 
@@ -25,9 +26,10 @@ nonnegative submonoid `Γ = deg⁻¹(ℕ)`:
 
 * `TauCeti.MonoidExtension.nonnegSubmonoid` and `TauCeti.MonoidExtension.toNonnegSubmonoid`:
   `Γ = { γ : Γtilde | 0 ≤ toAdd (deg γ) }` and `G →* Γ`.
-* `TauCeti.MonoidExtension.centralizerSubgroup`, `TauCeti.MonoidExtension.conjAut`,
+* `TauCeti.MonoidExtension.centralizerSubgroup`, `TauCeti.MonoidExtension.eqLocus_conjNormal`,
   `TauCeti.MonoidExtension.conjNonneg`, `TauCeti.MonoidExtension.conjCentralizerEquiv`:
-  centralizers `Z_γ ≤ G`, conjugation automorphisms of `G`, and `G`-conjugation on `Γ`.
+  centralizers `Z_γ ≤ G`, the fixed points of conjugation `MonoidHom.conjNormal` on `G`, and
+  `G`-conjugation on `Γ`.
 * `TauCeti.MonoidExtension.DegreeFiber`, `TauCeti.MonoidExtension.ConjClasses`: degree-`d` fibers
   in `Γ` and their `G`-conjugacy classes (finite when `G` is finite).
 * `TauCeti.MonoidExtension.degreeFiberEquivGroup`, `TauCeti.MonoidExtension.orbitStabilizerEquiv`:
@@ -77,44 +79,24 @@ def toNonnegSubmonoid (hker : ι.range = deg.ker) : G →* nonnegSubmonoid deg :
 @[simp] theorem coe_toNonnegSubmonoid (hker : ι.range = deg.ker) (g : G) :
     (toNonnegSubmonoid ι deg hker g : Γtilde) = ι g := by rfl
 
-section ConjAut
-variable (hι : Function.Injective ι) (hker : ι.range = deg.ker)
+section ConjNormal
+variable (hι : Function.Injective ι) [hN : ι.range.Normal]
 
-/-- Conjugation by `γ : Γtilde` on `G` across `1 → G → Γtilde → ℤ`. -/
-def conjAut (γ : Γtilde) : G ≃* G :=
-  have : ι.range.Normal := hker ▸ deg.normal_ker
-  (MonoidHom.ofInjective hι).trans <| (MulAut.conjNormal γ).trans (MonoidHom.ofInjective hι).symm
-
-@[simp] theorem apply_conjAut (γ : Γtilde) (g : G) :
-    ι (conjAut ι deg hι hker γ g) = γ * ι g * γ⁻¹ := by
-  have : ι.range.Normal := hker ▸ deg.normal_ker
-  simp [conjAut, MonoidHom.apply_ofInjective_symm, MulAut.conjNormal_apply,
-    MonoidHom.ofInjective_apply]
-
-@[simp] theorem conjAut_one : conjAut ι deg hι hker 1 = MulEquiv.refl G := by
-  ext g; exact hι (by simp)
-@[simp] theorem conjAut_mul (γ₁ γ₂ : Γtilde) :
-    conjAut ι deg hι hker (γ₁ * γ₂) =
-      (conjAut ι deg hι hker γ₂).trans (conjAut ι deg hι hker γ₁) := by
-  ext g; exact hι (by simp [mul_assoc])
-@[simp] theorem conjAut_symm (γ : Γtilde) :
-    (conjAut ι deg hι hker γ).symm = conjAut ι deg hι hker γ⁻¹ := by
-  ext g; exact (conjAut ι deg hι hker γ).injective <| hι (by simp [mul_assoc])
-@[simp] theorem conjAut_map (k : G) : conjAut ι deg hι hker (ι k) = MulAut.conj k := by
-  ext g; exact hι (by simp)
-
-/-- Fixed points of `conjAut` on `G` are precisely `centralizerSubgroup ι γ`. -/
-theorem eqLocus_conjAut (γ : Γtilde) :
-    (conjAut ι deg hι hker γ).toMonoidHom.eqLocus (.id G) = centralizerSubgroup ι γ := by
+/-- Fixed points of `MonoidHom.conjNormal` on `G` are precisely `centralizerSubgroup ι γ`. -/
+theorem eqLocus_conjNormal (γ : Γtilde) :
+    (ι.conjNormal hι γ).toMonoidHom.eqLocus (.id G) = centralizerSubgroup ι γ := by
   ext g; rw [MonoidHom.mem_eqLocus, MulEquiv.coe_toMonoidHom, MonoidHom.id_apply, ← hι.eq_iff,
-    apply_conjAut, mul_inv_eq_iff_eq_mul, mem_centralizerSubgroup, eq_comm]
+    MonoidHom.apply_conjNormal, mul_inv_eq_iff_eq_mul, mem_centralizerSubgroup, eq_comm]
+end ConjNormal
 
-/-- Commuting a `G`-element past `γ ∈ nonnegSubmonoid deg` conjugates it by `conjAut`. -/
-theorem mul_toNonnegSubmonoid (γ : nonnegSubmonoid deg) (g : G) :
+/-- Commuting a `G`-element past `γ ∈ nonnegSubmonoid deg` conjugates it by
+`MonoidHom.conjNormal`. -/
+theorem mul_toNonnegSubmonoid (hι : Function.Injective ι) (hker : ι.range = deg.ker)
+    (γ : nonnegSubmonoid deg) (g : G) :
     γ * toNonnegSubmonoid ι deg hker g =
-      toNonnegSubmonoid ι deg hker (conjAut ι deg hι hker γ.val g) * γ := by
+      toNonnegSubmonoid ι deg hker
+        (ι.conjNormal hι (hN := ι.normal_range_of_eq_ker deg hker) γ.val g) * γ := by
   ext; simp [mul_assoc]
-end ConjAut
 
 /-- Elements of `centralizerSubgroup ι γ.val` commute with `γ` inside `nonnegSubmonoid deg`. -/
 theorem commute_toNonnegSubmonoid_comp_subtype (hker : ι.range = deg.ker)
@@ -293,10 +275,12 @@ theorem apply_degreeFiberEquivGroup_mul (γ₀ γ : DegreeFiber deg d) :
 /-- How `degreeFiberEquivGroup` transforms under `G`-conjugation on `DegreeFiber deg d`. -/
 theorem degreeFiberEquivGroup_conj {hker : ι.range = deg.ker} (γ₀ γ : DegreeFiber deg d) (g : G) :
     degreeFiberEquivGroup hι hker γ₀ (DegreeFiber.conj ι g γ) =
-      degreeFiberEquivGroup hι hker γ₀ γ * conjAut ι deg hι hker γ.val.val g * g⁻¹ := by
+      degreeFiberEquivGroup hι hker γ₀ γ *
+        ι.conjNormal hι (hN := ι.normal_range_of_eq_ker deg hker) γ.val.val g * g⁻¹ := by
   apply hι; apply mul_right_cancel (b := (DegreeFiber.conj ι g γ).val.val)
   rw [apply_degreeFiberEquivGroup_mul, ← apply_degreeFiberEquivGroup_mul hι hker γ₀ γ]
-  simp only [DegreeFiber.val_conj, coe_conjNonneg, map_mul, map_inv, apply_conjAut]; group
+  simp only [DegreeFiber.val_conj, coe_conjNonneg, map_mul, map_inv, MonoidHom.apply_conjNormal]
+  group
 end Basepoint
 
 /-- Orbit-stabilizer decomposition of `DegreeFiber deg d` into `G`-conjugacy classes and

@@ -34,6 +34,10 @@ cokernel and index of an elliptic operator `H^(s+m) → H^s` from the Sobolev or
 is the same operator `H^(t+m) → H^t` at a higher order `t` and the hypothesis is elliptic
 regularity.
 
+Over a division ring, a linear map with finite-dimensional cokernel whose index is the dimension of
+its kernel is surjective (`LinearMap.surjective_of_index_eq_finrank_ker`), the converse of
+Mathlib's `LinearMap.index_of_surjective`.
+
 Finally, extending scalars from a field `K` to a nontrivial commutative `K`-algebra `A` preserves
 the dimensions of the kernel and the cokernel, and hence the index
 (`LinearMap.finrank_ker_baseChange`, `LinearMap.finrank_quotient_range_baseChange`,
@@ -206,6 +210,25 @@ theorem index_eq_of_regularity (hcomm : ∀ x, f (i x) = j (f' x))
     (cokerEquivOfRegularity hcomm hj hreg hsup).finrank_eq]
 
 end Regularity
+
+section DivisionRing
+
+open Module
+
+variable {K M N : Type*} [DivisionRing K] [AddCommGroup M] [Module K M] [AddCommGroup N]
+  [Module K N]
+
+/-- A linear map with finite-dimensional cokernel whose index is the dimension of its kernel is
+surjective: the dimension of the cokernel is then `0`. This is the converse of
+`LinearMap.index_of_surjective`. -/
+lemma surjective_of_index_eq_finrank_ker (f : M →ₗ[K] N) [FiniteDimensional K (N ⧸ range f)]
+    (hindex : f.index = finrank K (ker f)) : Function.Surjective f := by
+  have hcoker : finrank K (N ⧸ range f) = 0 := by
+    rw [index_eq_finrank_sub] at hindex
+    omega
+  exact range_eq_top.1 (Submodule.Quotient.subsingleton_iff.mp (finrank_zero_iff.mp hcoker))
+
+end DivisionRing
 
 section RestrictScalars
 

@@ -388,7 +388,8 @@ private theorem tendsto_integral_tensorBump_smul_translatePairing {W : Opens (Wi
     rw [add_comm]
     exact hσ x hx y hy z hz'
   -- `p ↦ S (σ (· - F p))` is continuous near `supp ψ × {0}`, as it is smooth where it is defined.
-  have hlim := tendsto_integral_tensorBump_smul ψ hr hW
+  have hlim := tendsto_integral_tensorBump_smul ψ
+    (ContDiffBump.tendsto_rOut_shrinking (half_pos hr)) hW hr
     (G := fun p ↦ S.translatePairing (normedBumpTest σ) (F p))
     fun x hx y hy ↦ ((S.contDiffOn_translatePairing (normedBumpTest σ)).continuousOn.continuousAt
       ((IsCompact.isOpen_setOf_mapsTo_add (normedBumpTest σ).hasCompactSupport.isCompact
@@ -631,10 +632,7 @@ theorem pullback_eq_pullback_compCLMOfSubmersion (hf : ContDiffOn ℝ ∞ f Ω)
         (adjoint_fderiv_apply_ne_zero_compCLMOfSubmersion (hf.differentiableOn (by simp)) hfΩ hk
           hkΩ hksurj hgkf h) := by
   -- The wave front hypothesis for the composite `k ∘ f`, equal to `g` on `Ω`.
-  have hkf : ∀ x ∈ Ω, ∀ η, ((k ∘ f) x, η) ∈ S.waveFrontSet →
-      (fderiv ℝ (k ∘ f) x).adjoint η ≠ 0 := fun x hx η hη ↦ by
-    rw [← (eventuallyEq_of_mem (Ω.isOpen.mem_nhds hx) hgkf).fderiv_eq]
-    exact h x hx η (by rwa [hgkf hx])
+  have hkf := adjoint_fderiv_apply_ne_zero_of_eqOn hgkf h
   rw [pullback_congr (hk.comp hf hfΩ) (hkΩ.comp hfΩ) (fun _ hx ↦ (hgkf hx).symm) hkf,
     pullback_comp hf hfΩ hk hkΩ (adjoint_fderiv_apply_ne_zero_of_surjective hksurj S) hkf]
   congr 1

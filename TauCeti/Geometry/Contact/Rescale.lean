@@ -95,7 +95,7 @@ theorem mul_mvfderiv_reebVectorField_of_eq_smul
     (α.mdifferentiableAt x), hα.apply_reebVectorField,
     hα.apply_contactHamiltonianVectorField, hα.mextDeriv_reebVectorField_right,
     mvfderiv_mul ((hu x).mdifferentiableAt one_ne_zero) (hf x)] at h
-  simp only [ContinuousAlternatingMap.smul_apply, add_apply,
+  simp only [_root_.smul_apply, add_apply,
     smul_apply, smul_eq_mul, hα.apply_reebVectorField] at h
   rw [mvfderiv_mul ((hu x).mdifferentiableAt one_ne_zero) (hf x)]
   simp only [add_apply, smul_apply, smul_eq_mul]

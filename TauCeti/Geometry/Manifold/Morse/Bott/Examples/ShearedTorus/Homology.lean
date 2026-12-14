@@ -323,7 +323,7 @@ noncomputable def symmetricTorusPolygonHomologyZeroEquiv [NeZero n] :
       ⟨⟨symmetricTorusPolygonDegreeZeroEquiv.symm (Pi.single 0 r),
         by simp [symmetricTorusPolygonComplex_d_zero_neg_one]⟩, by simp⟩)
     (fun z ↦ by
-      simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, Submodule.subtype_apply,
+      simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, Submodule.subtype_apply,
         LinearMap.coe_sum, Finset.sum_apply, LinearMap.coe_proj, Function.eval]
       constructor
       · intro h
@@ -369,7 +369,7 @@ noncomputable def symmetricTorusPolygonHomologyOneEquiv [NeZero n] :
       simp)
     (fun z ↦ by
       have hz := (mem_ker_symmetricTorusPolygonComplex_d_one_zero_iff _).1 z.property
-      simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, Submodule.subtype_apply,
+      simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, Submodule.subtype_apply,
         LinearMap.prodMap_apply, LinearMap.coe_sum, Finset.sum_apply, LinearMap.coe_proj,
         Function.eval, Prod.mk_eq_zero]
       constructor
@@ -423,7 +423,7 @@ noncomputable def symmetricTorusPolygonHomologyTwoEquiv :
         (mem_ker_symmetricTorusPolygonComplex_d_two_one_iff _).2 (by simp)⟩, by simp⟩)
     (fun z ↦ by
       have hz := (mem_ker_symmetricTorusPolygonComplex_d_two_one_iff _).1 z.property
-      simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, Submodule.subtype_apply,
+      simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, Submodule.subtype_apply,
         LinearMap.coe_proj, Function.eval, symmetricTorusPolygonComplex_d_three_two,
         ModuleCat.hom_zero, LinearMap.range_zero, Submodule.mem_bot]
       refine ⟨fun h ↦ symmetricTorusPolygonDegreeTwoEquiv.injective ?_,

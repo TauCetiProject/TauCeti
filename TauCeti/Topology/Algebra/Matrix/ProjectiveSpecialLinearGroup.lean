@@ -8,6 +8,7 @@ module
 public import Mathlib.Topology.Algebra.Group.Matrix
 public import TauCeti.LinearAlgebra.Matrix.ProjectiveSpecialLinearGroup.Basic
 public import TauCeti.LinearAlgebra.Matrix.ProjectiveSpecialLinearGroup.FinTwo
+public import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Projective
 public import TauCeti.Topology.Algebra.Group.Subgroup
 
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Basic
@@ -17,21 +18,29 @@ import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Basic
 
 The quotient topology on a projective special linear group over a `T0` topological ring is
 Hausdorff because the center of the special linear group is closed. The natural injection
-`PSL(2, ℤ) → PSL(2, ℝ)` is a topological embedding, so its range is discrete. In a discrete
-subgroup, convergent lifts eventually lift their limit. Finally, the
-translations `Matrix.ProjectiveSpecialLinearGroup.upperRightHom x` depend continuously on `x`
-for any topology on the coefficient ring.
+`PSL(2, ℤ) → PSL(2, ℝ)` is a topological embedding, so its range is discrete. More generally,
+the image of `SL(2, ℤ)` in `PSL(2, R)` is discrete when the integer cast is a topological
+embedding. In a discrete subgroup, convergent lifts eventually lift their limit. Finally, the
+translations `Matrix.ProjectiveSpecialLinearGroup.upperRightHom x` and the lower transvections
+`Matrix.ProjectiveSpecialLinearGroup.lowerLeftHom c` depend continuously on their parameter for any
+topology on the coefficient ring.
 
 ## Main results
 
+* `discreteTopology_range_projectiveMap_intCast`: the image of `SL(2, ℤ)` in `PSL(2, R)`
+  is discrete when the integer cast is a topological embedding.
 * `isEmbedding_psl2zToPSL2R`: the natural injection from the integral projective special linear
   group to the real one is a topological embedding.
 * `Subgroup.discreteTopology_map_sl2zToPSL2R`: the image in `PSL(2, ℝ)` of any subgroup of
   `SL(2, ℤ)` is discrete.
 * `Subgroup.eventually_mk_eq_of_tendsto`: in a discrete subgroup, lifts converging in the special
   linear group to a lift of an element of the subgroup eventually lift that element.
-* `Matrix.ProjectiveSpecialLinearGroup.continuous_upperRightHom`: projective translations depend
-  continuously on their parameter.
+* `Matrix.ProjectiveSpecialLinearGroup.continuous_mk_transvection`: the class of a transvection
+  in a projective special linear group depends continuously on its parameter.
+* `Matrix.ProjectiveSpecialLinearGroup.continuous_upperRightHom`: in particular, projective
+  translations depend continuously on their parameter.
+* `Matrix.ProjectiveSpecialLinearGroup.continuous_lowerLeftHom`: so do the projective lower
+  transvections.
 -/
 
 public section
@@ -42,6 +51,44 @@ open scoped MatrixGroups
 open Matrix.SpecialLinearGroup
 
 namespace TauCeti
+
+/-- The image of `SL(2, ℤ)` in `PSL(2, R)` is discrete when the integer cast
+is a topological embedding. -/
+theorem discreteTopology_range_projectiveMap_intCast {R : Type*} [CommRing R]
+    [TopologicalSpace R] [IsTopologicalRing R] (hR : IsEmbedding ((↑) : ℤ → R)) :
+    DiscreteTopology (SpecialLinear.projectiveMap 2 (Int.castRingHom R)).range := by
+  let f : SL(2, ℤ) →* SL(2, R) := Matrix.SpecialLinearGroup.map (Int.castRingHom R)
+  let m := (Int.castRingHom R).mapMatrix (m := Fin 2)
+  let q : SL(2, R) →* PSL(2, R) := QuotientGroup.mk' (Subgroup.center SL(2, R))
+  let v (g : SL(2, R)) : Matrix (Fin 2) (Fin 2) R := g 0 0 • (g : Matrix _ _ R)
+  have hv : Continuous v := by dsimp only [v]; fun_prop
+  obtain ⟨U, hU, hpre⟩ := (hR.matrix_map (m := Fin 2) (n := Fin 2)).isInducing.isOpen_iff.mp
+    (isOpen_discrete ({1} : Set (Matrix (Fin 2) (Fin 2) ℤ)))
+  rw [← MonoidHom.range_comp_of_surjective _ _ (QuotientGroup.mk'_surjective
+    (Subgroup.center SL(2, ℤ))), SpecialLinear.projectiveMap_comp_mk', MonoidHom.range_comp]
+  refine discreteTopology_of_isOpen_singleton_one <| isOpen_induced_iff.mpr
+    ⟨q '' (v ⁻¹' U), QuotientGroup.isOpenMap_coe _ (hU.preimage hv), ?_⟩
+  ext x
+  constructor
+  · rintro ⟨g, hg, heq⟩
+    obtain ⟨_, ⟨a, rfl⟩, ha⟩ := x.property
+    have hvg : v g = m (a 0 0 • (a : Matrix (Fin 2) (Fin 2) ℤ)) := calc
+      v g = v (f a) := zero_zero_smul_eq_of_div_mem_center
+        (QuotientGroup.eq_iff_div_mem.mp (heq.trans ha.symm))
+      _ = _ := by
+        simp only [v, f, m, map_apply_coe, RingHom.mapMatrix_apply, Matrix.map_apply,
+          Matrix.map_smul' _ _ _ (map_mul (Int.castRingHom R))]
+    have haz : a ∈ Subgroup.center SL(2, ℤ) := by
+      have haU : a 0 0 • (a : Matrix (Fin 2) (Fin 2) ℤ) ∈ m ⁻¹' U :=
+        Set.mem_preimage.mpr (hvg ▸ (hg : v g ∈ U))
+      exact mem_center_of_zero_zero_smul_eq_one (Set.mem_singleton_iff.mp (hpre ▸ haU))
+    exact Set.mem_singleton_iff.mpr (Subtype.ext
+      (ha.symm.trans ((QuotientGroup.eq_one_iff (f a)).mpr
+        (SpecialLinear.map_center_le_comap_center 2 _ haz))))
+  · rintro (rfl : x = 1)
+    have h₁ : (1 : Matrix (Fin 2) (Fin 2) ℤ) ∈ m ⁻¹' U :=
+      hpre.symm ▸ Set.mem_singleton _
+    exact ⟨1, by simpa [v] using Set.mem_preimage.mp h₁, map_one q⟩
 
 /-- The natural injection `PSL(2, ℤ) → PSL(2, ℝ)` is a topological embedding.
 
@@ -108,18 +155,33 @@ theorem Subgroup.eventually_mk_eq_of_tendsto {n R α : Type*} [Fintype n] [Decid
 
 namespace Matrix.ProjectiveSpecialLinearGroup
 
+/-- The class in a projective special linear group of the transvection
+`SpecialLinearGroup.transvection h c` depends continuously on `c` for any topology on `R`. -/
+theorem continuous_mk_transvection {n R : Type*} [Fintype n] [DecidableEq n] [CommRing R]
+    [TopologicalSpace R] {i j : n} (h : i ≠ j) :
+    Continuous fun c : R ↦
+      (SpecialLinearGroup.transvection h c : ProjectiveSpecialLinearGroup n R) := by
+  have hc : Continuous fun c : R ↦ (SpecialLinearGroup.transvection h c : Matrix n n R) := by
+    refine continuous_matrix fun k l ↦ ?_
+    simp only [SpecialLinearGroup.transvection_coe, Matrix.add_apply, Matrix.single_apply]
+    by_cases hkl : i = k ∧ j = l
+    · obtain ⟨rfl, rfl⟩ := hkl
+      simpa [h] using continuous_id'
+    · simpa [hkl] using continuous_const
+  exact continuous_quot_mk.comp (Topology.IsEmbedding.subtypeVal.isInducing.continuous_iff.mpr hc)
+
 /-- The translation `upperRightHom x ∈ PSL(2, R)` depends continuously on `x` for any topology
 on `R`. -/
 @[fun_prop]
 theorem continuous_upperRightHom {R : Type*} [CommRing R] [TopologicalSpace R] :
-    Continuous (upperRightHom : R → PSL(2, R)) := by
-  have h : Continuous fun x : R ↦
-      (SpecialLinearGroup.transvection (zero_ne_one' (Fin 2)) x : Matrix (Fin 2) (Fin 2) R) := by
-    refine continuous_matrix fun i j ↦ ?_
-    simp only [SpecialLinearGroup.transvection_coe, Matrix.add_apply]
-    fin_cases i <;> fin_cases j <;> simp [continuous_const, continuous_id']
-  exact (continuous_quot_mk.comp
-    (Topology.IsEmbedding.subtypeVal.isInducing.continuous_iff.mpr h)).congr
-    fun x ↦ (upperRightHom_apply x).symm
+    Continuous (upperRightHom : R → PSL(2, R)) :=
+  (continuous_mk_transvection _).congr fun x ↦ (upperRightHom_apply x).symm
+
+/-- The lower transvection `lowerLeftHom c ∈ PSL(2, R)` depends continuously on `c` for any
+topology on `R`. -/
+@[fun_prop]
+theorem continuous_lowerLeftHom {R : Type*} [CommRing R] [TopologicalSpace R] :
+    Continuous (lowerLeftHom : R → PSL(2, R)) :=
+  (continuous_mk_transvection _).congr fun c ↦ (lowerLeftHom_apply c).symm
 
 end Matrix.ProjectiveSpecialLinearGroup

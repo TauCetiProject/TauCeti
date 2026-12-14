@@ -128,7 +128,7 @@ theorem unblockedHomologyCommutationMap_unblockedHomologyClass
       (G').unblockedHomologyClass R
         ⟨G.commutationMap R C z, G.commutationMap_mem_ker_unblockedDifferential R C z.property⟩
             := by
-  simp only [unblockedHomologyCommutationMap, LinearMap.comp_apply, LinearEquiv.coe_coe]
+  simp only [unblockedHomologyCommutationMap, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap]
   rw [LinearEquiv.symm_apply_eq]
   simp only [CategoryTheory.Iso.toLinearEquiv_apply (G.unblockedHomologyIso R),
     CategoryTheory.Iso.toLinearEquiv_apply ((G').unblockedHomologyIso R),

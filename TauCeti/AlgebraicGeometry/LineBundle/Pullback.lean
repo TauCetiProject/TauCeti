@@ -249,6 +249,12 @@ def pullbackTrivialObjIso (f : X ⟶ Y) :
   (Scheme.Modules.pullback f).mapIso (trivialObjIsoUnit Y) ≪≫
     Scheme.Modules.pullbackObjUnitIso f ≪≫ (trivialObjIsoUnit X).symm
 
+/-- The comparison `f^* 𝒪_Y ≅ 𝒪_X` of trivial line bundles is the comparison
+`Scheme.Modules.pullbackObjUnitIso f` of structure sheaves, read through `trivialObjIsoUnit`. -/
+lemma pullbackTrivialObjIso_def (f : X ⟶ Y) :
+    pullbackTrivialObjIso f = (Scheme.Modules.pullback f).mapIso (trivialObjIsoUnit Y) ≪≫
+      Scheme.Modules.pullbackObjUnitIso f ≪≫ (trivialObjIsoUnit X).symm := (rfl)
+
 end InvertibleSheaf
 
 end

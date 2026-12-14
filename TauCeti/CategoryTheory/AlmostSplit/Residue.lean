@@ -225,7 +225,7 @@ variable (k : Type*) [CommRing k] [Linear k C]
 of `k`-algebras. -/
 noncomputable def residueAlgEquiv (hS : S.IsAlmostSplit) :
     (End S.X₃ ⧸ Ring.jacobson (End S.X₃)) ≃ₐ[k] End S.X₁ ⧸ Ring.jacobson (End S.X₁) :=
-  .ofRingEquiv (f := hS.residueRingEquiv) fun c ↦ by
+  .ofCommutes (e := hS.residueRingEquiv) fun c ↦ by
     have h₃ : algebraMap k (End S.X₃) c = .of (c • 𝟙 S).τ₃ := by
       ext; simp [Algebra.algebraMap_eq_smul_one]
     have h₁ : algebraMap k (End S.X₁) c = .of (c • 𝟙 S).τ₁ := by

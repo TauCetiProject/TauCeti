@@ -363,9 +363,7 @@ noncomputable def piAlgEquiv : (∀ i, A i)⟦Γ⟧ ≃ₐ[R] ∀ i, (A i)⟦Γ�
   right_inv _ := rfl
   map_mul' x y := funext fun i ↦ map_mul (mapRingHom (Pi.evalRingHom A i)) x y
   map_add' x y := funext fun i ↦ map_add (mapRingHom (Pi.evalRingHom A i)) x y
-  commutes' r := funext fun i ↦ by
-    rw [algebraMap_apply, Pi.algebraMap_apply, algebraMap_apply]
-    exact map_C _ (Pi.evalRingHom A i)
+  map_smul' r x := funext fun i ↦ by ext g; simp
 
 @[simp]
 theorem piAlgEquiv_apply (x : (∀ i, A i)⟦Γ⟧) (i : ι) :
@@ -378,7 +376,7 @@ theorem coeff_piAlgEquiv_apply (x : (∀ i, A i)⟦Γ⟧) (i : ι) (g : Γ) :
 
 @[simp]
 theorem coeff_piAlgEquiv_symm_apply (y : ∀ i, (A i)⟦Γ⟧) (g : Γ) (i : ι) :
-    ((piAlgEquiv R).symm y).coeff g i = (y i).coeff g :=
+    ((piAlgEquiv R (A := A)).symm y).coeff g i = (y i).coeff g :=
   (rfl)
 
 end Pi

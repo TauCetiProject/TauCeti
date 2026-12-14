@@ -9,6 +9,9 @@ public import TauCeti.Algebra.Module.ProjectiveLattice
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Cartan.DiscreteValuationRing
 public import TauCeti.RingTheory.AffineGrassmannian.Lattice.Filtration
 import TauCeti.Algebra.Algebra.IsUnit
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
+import Mathlib.GroupTheory.GroupAction.SubMulAction
+import Mathlib.Algebra.Group.Action.End
 
 /-!
 # The orbits of `GLₙ` of the integers on lattices
@@ -73,16 +76,17 @@ variable {B K : Type*} [CommRing B] [CommRing K] [Algebra B K] [FaithfulSMul B K
 submodule is `TauCeti.diagonalLattice k hξ` (`TauCeti.ProjectiveLattice.toSubmodule_diagonal`). -/
 noncomputable def diagonal (k : n → ℤ) (hξ : IsUnit (algebraMap B K ξ)) :
     ProjectiveLattice B K (n → K) :=
-  diagGL (fun i ↦ hξ.unit ^ k i) • standard B K n
+  GeneralLinearGroup.diagonal (fun i ↦ hξ.unit ^ k i) • standard B K n
 
 theorem diagGL_smul_standard (k : n → ℤ) (hξ : IsUnit (algebraMap B K ξ)) :
-    diagGL (fun i ↦ hξ.unit ^ k i) • standard B K n = diagonal k hξ :=
+    GeneralLinearGroup.diagonal (fun i ↦ hξ.unit ^ k i) • standard B K n = diagonal k hξ :=
   (rfl)
 
 @[simp]
 theorem mem_diagonal {k : n → ℤ} {hξ : IsUnit (algebraMap B K ξ)} {v : n → K} :
     v ∈ diagonal k hξ ↔ ∀ i, ∃ b : B, v i = (hξ.unit ^ k i : Kˣ) * algebraMap B K b := by
-  rw [← diagGL_smul_standard, mem_GL_smul, ← map_inv, diagGL_coe, mem_standard]
+  rw [← diagGL_smul_standard, mem_GL_smul, ← map_inv, GeneralLinearGroup.coe_diagonal_apply,
+      mem_standard]
   simp only [mulVec_diagonal, Set.mem_range]
   refine forall_congr' fun i ↦ exists_congr fun b ↦ ?_
   rw [eq_comm, Pi.inv_apply, Units.inv_mul_eq_iff_eq_mul]
@@ -107,7 +111,7 @@ theorem diagonal_const (m : ℤ) (hξ : IsUnit (algebraMap B K ξ)) :
 
 /-- `diag(ξ^a)` sends the lattice of `b` to the lattice of `a + b`. -/
 theorem diagGL_smul_diagonal (a b : n → ℤ) (hξ : IsUnit (algebraMap B K ξ)) :
-    diagGL (fun i ↦ hξ.unit ^ a i) • diagonal b hξ = diagonal (a + b) hξ := by
+    GeneralLinearGroup.diagonal (fun i ↦ hξ.unit ^ a i) • diagonal b hξ = diagonal (a + b) hξ := by
   rw [← diagGL_smul_standard, ← diagGL_smul_standard, smul_smul, ← map_mul]
   congr 2
   funext i
@@ -121,12 +125,21 @@ theorem map_smul_diagonal_const (A : GL n B) (m : ℤ) (hξ : IsUnit (algebraMap
   rw [diagonal_const, smul_smul, ← GeneralLinearGroup.scalar_commute, mul_smul,
     map_smul_standard]
 
+/-- Increasing the exponents decreases the diagonal lattice, even when `ξ` is a unit. -/
+theorem diagonal_antitone (hξ : IsUnit (algebraMap B K ξ)) :
+    Antitone (fun k : n → ℤ ↦ diagonal k hξ) := by
+  intro a b hab v hv
+  refine mem_diagonal.mpr fun i ↦ ?_
+  obtain ⟨c, hc⟩ := mem_diagonal.mp hv i
+  exact ⟨ξ ^ (b i - a i).toNat * c, by
+    rw [hc, IsUnit.val_unit_zpow_eq_mul_algebraMap_pow_of_le hξ (hab i), mul_assoc, map_mul]⟩
+
 /-- If `ξ` is not a unit of `B`, then `diag(ξ^a) Bⁿ ⊆ diag(ξ^b) Bⁿ` exactly when `b ≤ a`
 pointwise. -/
 @[simp]
 theorem diagonal_le_diagonal_iff (hξ' : ¬IsUnit ξ) {a b : n → ℤ}
     (hξ : IsUnit (algebraMap B K ξ)) : diagonal a hξ ≤ diagonal b hξ ↔ b ≤ a := by
-  refine ⟨fun h i ↦ ?_, fun h v hv ↦ mem_diagonal.mpr fun i ↦ ?_⟩
+  refine ⟨fun h i ↦ ?_, fun h ↦ diagonal_antitone hξ h⟩
   · by_contra hlt
     rw [not_le] at hlt
     -- `ξ^{a i} e_i` lies in `diag(ξ^a) Bⁿ`, hence `ξ^{a i} ∈ ξ^{b i} B`, making `ξ` a unit.
@@ -143,9 +156,6 @@ theorem diagonal_le_diagonal_iff (hξ' : ¬IsUnit ξ) {a b : n → ℤ}
     have hlt' : a i < b i := hlt
     have hm : (b i - a i).toNat ≠ 0 := by omega
     exact hξ' ((isUnit_pow_iff hm).mp (.of_mul_eq_one _ h1))
-  · obtain ⟨c, hc⟩ := mem_diagonal.mp hv i
-    exact ⟨ξ ^ (a i - b i).toNat * c, by
-      rw [hc, IsUnit.val_unit_zpow_eq_mul_algebraMap_pow_of_le hξ (h i), mul_assoc, map_mul]⟩
 
 /-- If `ξ` is not a unit of `B`, a diagonal lattice determines its exponent vector. -/
 @[simp]
@@ -171,6 +181,60 @@ theorem map_smul_le_diagonal_const_iff (A : GL n B) (m : ℤ) (hξ : IsUnit (alg
       Λ ≤ diagonal (fun _ : n ↦ m) hξ := by
   rw [← map_smul_diagonal_const A m hξ, ProjectiveLattice.smul_le_smul_iff,
     map_smul_diagonal_const]
+
+/-- The integral general linear group acts on the interval between constant diagonal lattices.
+The endpoints need not be distinct, and an empty interval is allowed. -/
+noncomputable def diagonalIntervalAction (hξ : IsUnit (algebraMap B K ξ)) (a b : ℤ) :
+    GL n B →* Equiv.Perm
+      (Set.Icc (diagonal (fun _ : n ↦ b) hξ) (diagonal (fun _ : n ↦ a) hξ)) := by
+  letI := MulAction.compHom (ProjectiveLattice B K (n → K))
+    (GeneralLinearGroup.map (n := n) (algebraMap B K))
+  let S : SubMulAction (GL n B) (ProjectiveLattice B K (n → K)) :=
+    { carrier := Set.Icc (diagonal (fun _ : n ↦ b) hξ) (diagonal (fun _ : n ↦ a) hξ)
+      smul_mem' := fun g L hL ↦
+        ⟨(diagonal_const_le_map_smul_iff g b hξ L).2 hL.1,
+          (map_smul_le_diagonal_const_iff g a hξ L).2 hL.2⟩ }
+  exact MulAction.toPermHom (GL n B) S
+
+/-- The action on the interval is the usual matrix action on its underlying lattice. -/
+@[simp]
+theorem val_diagonalIntervalAction_apply (hξ : IsUnit (algebraMap B K ξ)) (a b : ℤ)
+    (g : GL n B) (L : Set.Icc (diagonal (fun _ : n ↦ b) hξ)
+      (diagonal (fun _ : n ↦ a) hξ)) :
+    (diagonalIntervalAction hξ a b g L).val =
+      GeneralLinearGroup.map (algebraMap B K) g • L.val := (rfl)
+
+/-- A congruence element fixes a lattice between constant diagonal bounds when its level is
+at least the width of the interval. -/
+theorem map_smul_eq_of_congruent (hξ : IsUnit (algebraMap B K ξ)) {a b : ℤ} {m : ℕ}
+    (hm : b ≤ a + m) {g : GL n B}
+    (hg : ∀ i j, ξ ^ m ∣ ((g : Matrix n n B) - 1) i j)
+    {L : ProjectiveLattice B K (n → K)}
+    (hL : L ∈ Set.Icc (diagonal (fun _ : n ↦ b) hξ) (diagonal (fun _ : n ↦ a) hξ)) :
+    GeneralLinearGroup.map (algebraMap B K) g • L = L := by
+  have preserves (u : GL n B) (hu : ∀ i j, ξ ^ m ∣ ((u : Matrix n n B) - 1) i j)
+      {v : n → K} (hv : v ∈ L) : (u : Matrix n n B).map (algebraMap B K) *ᵥ v ∈ L := by
+    have hd := TauCeti.mulVec_sub_mem_diagonalLattice_const_add hξ a m hu
+      (by simpa only [← toSubmodule_diagonal, mem_toSubmodule] using hL.2 hv)
+    rw [← toSubmodule_diagonal, mem_toSubmodule] at hd
+    have hd := hL.1 (diagonal_antitone hξ (fun _ ↦ hm) hd)
+    simpa using add_mem hd hv
+  let I : Ideal B := Ideal.span {ξ ^ m}
+  have kernel_iff (u : GL n B) :
+      u ∈ (GeneralLinearGroup.map (Ideal.Quotient.mk I)).ker ↔
+        ∀ i j, ξ ^ m ∣ ((u : Matrix n n B) - 1) i j := by
+    simp only [GeneralLinearGroup.mem_ker_map_quotientMk_iff, I, Ideal.mem_span_singleton,
+      Matrix.sub_apply]
+  have hgi := (kernel_iff g⁻¹).1 (((GeneralLinearGroup.map (Ideal.Quotient.mk I)).ker).inv_mem
+    ((kernel_iff g).2 hg))
+  apply le_antisymm
+  · intro v hv
+    have hi : (g⁻¹ : GL n B).val.map (algebraMap B K) *ᵥ v ∈ L := by
+      rwa [mem_GL_smul, ← map_inv, GeneralLinearGroup.val_map_apply] at hv
+    simpa [mulVec_mulVec, ← Matrix.map_mul] using preserves g hg hi
+  · intro v hv
+    rw [mem_GL_smul, ← map_inv, GeneralLinearGroup.val_map_apply]
+    exact preserves g⁻¹ hgi hv
 
 /-- **Bounded lattices.** If `ξ` is not a unit of `B` and `g ∈ GLₙ(B)`, the lattice
 `g diag(ξ^a) Bⁿ` lies between `ξ^N Bⁿ` and `ξ^{-N} Bⁿ` exactly when every `|a_i| ≤ N`. -/
@@ -212,7 +276,8 @@ theorem eq_of_monotone_of_map_smul_diagonal_eq (hϖ : Irreducible ϖ)
       GeneralLinearGroup.map (algebraMap R K) g' • diagonal b hξ) : a = b := by
   set φ := GeneralLinearGroup.map (n := Fin n) (algebraMap R K)
   -- `diag(ϖ^b)⁻¹ (φ g')⁻¹ (φ g) diag(ϖ^a)` fixes the standard lattice, so it is integral.
-  have hs : (diagGL fun i ↦ hξ.unit ^ b i)⁻¹ * (φ g')⁻¹ * φ g * diagGL (fun i ↦ hξ.unit ^ a i) ∈
+  have hs : (GeneralLinearGroup.diagonal fun i ↦ hξ.unit ^ b i)⁻¹ * (φ g')⁻¹ * φ g *
+      GeneralLinearGroup.diagonal (fun i ↦ hξ.unit ^ a i) ∈
       MulAction.stabilizer (GL (Fin n) K) (standard R K (Fin n)) := by
     rw [MulAction.mem_stabilizer_iff, mul_smul, mul_smul, mul_smul, diagGL_smul_standard, h,
       smul_smul (φ g')⁻¹, inv_mul_cancel, one_smul, ← diagGL_smul_standard, inv_smul_smul]

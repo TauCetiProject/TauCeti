@@ -106,7 +106,7 @@ noncomputable def fixedCenterDerivedEquivOfIsCompl (e : L ≃ₗ⁅R⁆ L)
         have hcross : ⁅(p.1 : L), (q.2 : L)⁆ = 0 := by
           rw [← lie_skew, hz ⟨(p.1 : L), p.1.property.2⟩, neg_zero]
         simp only [LieSubalgebra.coe_bracket, AddHom.toFun_eq_coe,
-          LinearMap.coe_toAddHom, LinearEquiv.coe_coe,
+          LinearMap.coe_toAddHom, LinearEquiv.coe_toLinearMap,
           e.coe_fixedCenterDerivedLinearEquiv_apply h]
         simp [lie_add, add_lie, hz ⟨(q.1 : L), q.1.property.2⟩, hcross] }
     (e.fixedCenterDerivedLinearEquiv h).bijective

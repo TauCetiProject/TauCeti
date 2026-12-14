@@ -45,7 +45,9 @@ of a minimal system of generators of `𝔪`.
 * `TauCeti.IsLocalRing.linearIndependent_toCotangent`: a minimal system of generators of `𝔪` is
   linearly independent in `𝔪 ⧸ 𝔪²` over the residue field;
 * `TauCeti.IsLocalRing.mem_maximalIdeal_of_sum_mul_mem_sq`: a minimal system of generators of `𝔪`
-  is linearly independent modulo `𝔪²`.
+  is linearly independent modulo `𝔪²`;
+* `TauCeti.IsLocalRing.notMem_sq_of_mem_of_span_eq_maximalIdeal`: each member of a minimal system
+  of generators of `𝔪` lies outside `𝔪²`.
 
 ## References
 
@@ -258,5 +260,30 @@ theorem mem_maximalIdeal_of_sum_mul_mem_sq {n : ℕ} {x : Fin n → R}
     c i ∈ maximalIdeal R :=
   ((maximalIdeal R).linearIndependent_toCotangent_iff _).mp
     (linearIndependent_toCotangent hx hn) c hc i
+
+/-- **A minimal system of generators of `𝔪` lies outside `𝔪²`.** If a finite set `s` generates
+the maximal ideal `𝔪` of a local ring and has the least possible number of elements, then no
+member of `s` lies in `𝔪²`. -/
+theorem notMem_sq_of_mem_of_span_eq_maximalIdeal {s : Finset R}
+    (hspan : span (s : Set R) = maximalIdeal R) (hcard : s.card = (maximalIdeal R).spanFinrank)
+    {x : R} (hx : x ∈ s) : x ∉ maximalIdeal R ^ 2 := fun hx2 ↦ by
+  classical
+  -- By Nakayama's lemma the remaining members would already generate `𝔪`.
+  have hle : maximalIdeal R ≤ span (s.erase x : Set R) := by
+    refine Submodule.le_of_le_smul_of_le_jacobson (hspan ▸ Submodule.fg_span s.finite_toSet)
+      (ringJacobson_eq_maximalIdeal R).ge ?_
+    rw [smul_eq_mul, ← pow_two]
+    calc maximalIdeal R = span {x} ⊔ span (s.erase x : Set R) := by
+          rw [← span_union, ← Set.insert_eq, ← Finset.coe_insert, Finset.insert_erase hx]
+          exact hspan.symm
+      _ ≤ span (s.erase x : Set R) ⊔ maximalIdeal R ^ 2 := by
+        rw [sup_comm]
+        exact sup_le_sup_left ((span_singleton_le_iff_mem _).mpr hx2) _
+  have heq : Submodule.span R (s.erase x : Set R) = maximalIdeal R :=
+    le_antisymm (span_le.mpr fun y hy ↦ hspan ▸ subset_span (Finset.mem_of_mem_erase hy)) hle
+  have hrank := Submodule.spanFinrank_span_le_ncard_of_finite (R := R) (s.erase x).finite_toSet
+  rw [heq, Set.ncard_coe_finset, Finset.card_erase_of_mem hx] at hrank
+  have := Finset.card_pos.mpr ⟨x, hx⟩
+  omega
 
 end TauCeti.IsLocalRing

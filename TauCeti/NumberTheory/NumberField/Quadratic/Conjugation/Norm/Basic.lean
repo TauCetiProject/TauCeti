@@ -116,7 +116,7 @@ private theorem finrank_int_eq_two (hmin : minpoly ℤ θ = X ^ 2 - C d)
 automorphism is automatically `ℤ`-linear). -/
 private noncomputable def ringOfIntegersQuadraticConjₐ (hmin : minpoly ℤ θ = X ^ 2 - C d)
     (hgen : Algebra.adjoin ℚ {(θ : K)} = ⊤) : 𝓞 K ≃ₐ[ℤ] 𝓞 K :=
-  AlgEquiv.ofRingEquiv (f := ringOfIntegersQuadraticConj hmin hgen)
+  AlgEquiv.ofCommutes (e := ringOfIntegersQuadraticConj hmin hgen)
     (fun z => by rw [algebraMap_int_eq]; exact map_intCast _ z)
 
 /-- Pushing an ideal forward along quadratic conjugation and along its `ℤ`-algebra form
@@ -124,15 +124,15 @@ private noncomputable def ringOfIntegersQuadraticConjₐ (hmin : minpoly ℤ θ 
 ring homomorphism. -/
 private theorem map_ringOfIntegersQuadraticConjₐ (hmin : minpoly ℤ θ = X ^ 2 - C d)
     (hgen : Algebra.adjoin ℚ {(θ : K)} = ⊤) (J : Ideal (𝓞 K)) :
-    Ideal.map (ringOfIntegersQuadraticConjₐ hmin hgen) J =
-      Ideal.map (ringOfIntegersQuadraticConj hmin hgen) J :=
+    Ideal.map (ringOfIntegersQuadraticConjₐ hmin hgen : 𝓞 K →+* 𝓞 K) J =
+      Ideal.map (ringOfIntegersQuadraticConj hmin hgen : 𝓞 K →+* 𝓞 K) J :=
   rfl
 
 /-- The extension of the norm ideal of `J` is contained in `J · σJ`. -/
 private theorem map_relNorm_le_mul_map_ringOfIntegersQuadraticConj
     (hmin : minpoly ℤ θ = X ^ 2 - C d) (hgen : Algebra.adjoin ℚ {(θ : K)} = ⊤) (J : Ideal (𝓞 K)) :
     Ideal.map (algebraMap ℤ (𝓞 K)) (Ideal.relNorm ℤ J) ≤
-      J * Ideal.map (ringOfIntegersQuadraticConj hmin hgen) J := by
+      J * Ideal.map (ringOfIntegersQuadraticConj hmin hgen : 𝓞 K →+* 𝓞 K) J := by
   -- Each generator of the extension is `N(x) = x · σx` for some `x ∈ J`.
   rw [Ideal.map_relNorm, Ideal.span_le]
   rintro _ ⟨x, hx, rfl⟩
@@ -143,16 +143,16 @@ private theorem map_relNorm_le_mul_map_ringOfIntegersQuadraticConj
 product `I · σI` is the extension to `𝓞 K` of the relative norm ideal `relNorm ℤ I`. -/
 @[simp] theorem mul_map_ringOfIntegersQuadraticConj_eq_map_relNorm
     (hmin : minpoly ℤ θ = X ^ 2 - C d) (hgen : Algebra.adjoin ℚ {(θ : K)} = ⊤) (I : Ideal (𝓞 K)) :
-    I * Ideal.map (ringOfIntegersQuadraticConj hmin hgen) I
+    I * Ideal.map (ringOfIntegersQuadraticConj hmin hgen : 𝓞 K →+* 𝓞 K) I
       = Ideal.map (algebraMap ℤ (𝓞 K)) (Ideal.relNorm ℤ I) := by
   -- Conjugation preserves the relative norm, so `σI` and `I` have equal relative norm.
-  have hreln : Ideal.relNorm ℤ (Ideal.map (ringOfIntegersQuadraticConj hmin hgen) I) =
+  have hreln : Ideal.relNorm ℤ (Ideal.map (ringOfIntegersQuadraticConj hmin hgen : 𝓞 K →+* 𝓞 K) I) =
       Ideal.relNorm ℤ I := by
     rw [← map_ringOfIntegersQuadraticConjₐ hmin hgen I,
       Ideal.relNorm_map_algEquiv (ringOfIntegersQuadraticConjₐ hmin hgen) I]
   -- Hence both `(relNorm I) 𝓞 K` and `I · σI` have relative norm `(relNorm I)²`.
   have hnorm : Ideal.relNorm ℤ (Ideal.map (algebraMap ℤ (𝓞 K)) (Ideal.relNorm ℤ I)) =
-      Ideal.relNorm ℤ (I * Ideal.map (ringOfIntegersQuadraticConj hmin hgen) I) := by
+      Ideal.relNorm ℤ (I * Ideal.map (ringOfIntegersQuadraticConj hmin hgen : 𝓞 K →+* 𝓞 K) I) := by
     rw [Ideal.relNorm_algebraMap, finrank_int_eq_two hmin hgen,
       map_mul (Ideal.relNorm ℤ), hreln, ← sq]
   -- With the containment `(relNorm I) 𝓞 K ≤ I · σI`, equal relative norms force equality.
@@ -164,7 +164,7 @@ the product `I · σI` is a principal ideal, for every ideal `I` of `𝓞 K`. Th
 genus-theoretic hypothesis fed to `mulEquiv_ringOfIntegersQuadraticConj_apply_eq_inv`. -/
 theorem isPrincipal_mul_map_ringOfIntegersQuadraticConj
     (hmin : minpoly ℤ θ = X ^ 2 - C d) (hgen : Algebra.adjoin ℚ {(θ : K)} = ⊤) (I : Ideal (𝓞 K)) :
-    (I * Ideal.map (ringOfIntegersQuadraticConj hmin hgen) I).IsPrincipal := by
+    (I * Ideal.map (ringOfIntegersQuadraticConj hmin hgen : 𝓞 K →+* 𝓞 K) I).IsPrincipal := by
   -- `I · σI` is the extension of the principal `ℤ`-ideal `relNorm ℤ I`, hence principal.
   rw [mul_map_ringOfIntegersQuadraticConj_eq_map_relNorm hmin hgen I]
   have : (Ideal.relNorm ℤ I).IsPrincipal := IsPrincipalIdealRing.principal _

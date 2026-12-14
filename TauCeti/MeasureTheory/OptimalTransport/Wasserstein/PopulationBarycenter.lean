@@ -79,13 +79,13 @@ Fréchet radius from any point `z`. So if `d(z, y) ≥ 4 R`, then `d(z, y) ^ p` 
 private theorem indicator_edist_rpow_le_of_isFrechetBarycenter {J : Type*} [Fintype J]
     {w : J → ℝ≥0} (hp : 1 ≤ p) (hp_top : p ≠ ∞) (hw : ∑ j, w j = 1) {x : J → X} {y : X}
     (hy : IsFrechetBarycenter p (∑ j, w j • Measure.dirac (x j)) y) (z : X) (R : ℝ≥0) :
-    {u | 4 * R ≤ nndist z u}.indicator (fun u ↦ edist z u ^ p.toReal) y ≤
+    {u | 4 * R ≤ nnDist z u}.indicator (fun u ↦ edist z u ^ p.toReal) y ≤
       2 * 2 ^ p.toReal * ∑ j, (w j : ℝ≥0∞) *
-        {u | R ≤ nndist z u}.indicator (fun u ↦ edist z u ^ p.toReal) (x j) := by
+        {u | R ≤ nnDist z u}.indicator (fun u ↦ edist z u ^ p.toReal) (x j) := by
   have hp0 : p ≠ 0 := (zero_lt_one.trans_le hp).ne'
   have hpos : 0 < p.toReal := ENNReal.toReal_pos hp0 hp_top
   set f : X → ℝ≥0∞ := fun u ↦ edist z u ^ p.toReal
-  by_cases hy₄ : y ∈ {u : X | 4 * R ≤ nndist z u}
+  by_cases hy₄ : y ∈ {u : X | 4 * R ≤ nnDist z u}
   swap
   · simp [indicator_of_notMem hy₄]
   rw [indicator_of_mem hy₄]
@@ -109,7 +109,7 @@ private theorem indicator_edist_rpow_le_of_isFrechetBarycenter {J : Type*} [Fint
       have h1p : (1 : ℝ) ≤ p.toReal := by simpa using ENNReal.toReal_mono hp_top hp
       simpa only [ENNReal.rpow_one] using ENNReal.rpow_le_rpow_of_exponent_le one_le_two h1p
     have h4 : ((4 * R : ℝ≥0) : ℝ≥0∞) ^ p.toReal ≤ f y :=
-      ENNReal.rpow_le_rpow (by rw [edist_nndist]; exact_mod_cast hy₄) hpos.le
+      ENNReal.rpow_le_rpow (by rw [eDist_nnDist]; exact_mod_cast hy₄) hpos.le
     refine (ENNReal.mul_le_mul_iff_right (show (2 : ℝ≥0∞) ^ p.toReal ≠ 0 by positivity)
       (by finiteness)).1 ?_
     calc 2 ^ p.toReal * (2 * (R : ℝ≥0∞) ^ p.toReal)
@@ -120,14 +120,14 @@ private theorem indicator_edist_rpow_le_of_isFrechetBarycenter {J : Type*} [Fint
             mul_assoc]
       _ ≤ 2 ^ p.toReal * H := h4.trans hD
   -- So `H` is at most twice its part over the points at distance at least `R` from `z`.
-  have hRf (u : X) : u ∈ {u : X | R ≤ nndist z u} ↔ (R : ℝ≥0∞) ^ p.toReal ≤ f u := by
-    rw [mem_ofPred_eq, ENNReal.rpow_le_rpow_iff hpos, edist_nndist, ENNReal.coe_le_coe]
+  have hRf (u : X) : u ∈ {u : X | R ≤ nnDist z u} ↔ (R : ℝ≥0∞) ^ p.toReal ≤ f u := by
+    rw [mem_ofPred_eq, ENNReal.rpow_le_rpow_iff hpos, eDist_nnDist, ENNReal.coe_le_coe]
   calc f y ≤ 2 ^ p.toReal * H := hD
     _ ≤ 2 ^ p.toReal * (2 * ∑ j, (w j : ℝ≥0∞) *
         if (R : ℝ≥0∞) ^ p.toReal ≤ f (x j) then f (x j) else 0) := by
       gcongr
       exact sum_mul_le_two_mul_sum_mul_ite hw (fun j ↦ f (x j)) h₂
-    _ = 2 * 2 ^ p.toReal * ∑ j, (w j : ℝ≥0∞) * {u | R ≤ nndist z u}.indicator f (x j) := by
+    _ = 2 * 2 ^ p.toReal * ∑ j, (w j : ℝ≥0∞) * {u | R ≤ nnDist z u}.indicator f (x j) := by
       simp only [indicator_apply, hRf]
       ring
 
@@ -142,36 +142,36 @@ theorem setLIntegral_edist_rpow_le_of_isFrechetBarycenter_sum_smul_dirac {J : Ty
     {w : J → ℝ≥0} [Fact (1 ≤ p)] (hp_top : p ≠ ∞) (hw : ∑ j, w j = 1)
     {μ : J → WassersteinSpace p X} {ν : WassersteinSpace p X}
     (hν : IsFrechetBarycenter p (∑ j, w j • Measure.dirac (μ j)) ν) (x : X) (R : ℝ≥0) :
-    ∫⁻ y in {y | 4 * R ≤ nndist x y}, edist x y ^ p.toReal
+    ∫⁻ y in {y | 4 * R ≤ nnDist x y}, edist x y ^ p.toReal
         ∂((ν : ProbabilityMeasure X) : Measure X) ≤
-      2 * 2 ^ p.toReal * ∑ j, (w j : ℝ≥0∞) * ∫⁻ y in {y | R ≤ nndist x y},
+      2 * 2 ^ p.toReal * ∑ j, (w j : ℝ≥0∞) * ∫⁻ y in {y | R ≤ nnDist x y},
         edist x y ^ p.toReal ∂((μ j : ProbabilityMeasure X) : Measure X) := by
   -- Almost every point of `ν` is a barycenter of a configuration distributed as a multi-coupling
   -- of the laws `μ j`; integrate the pointwise bound against that joint law `Γ`.
   obtain ⟨Γ, hΓfst, hΓ, hae⟩ := exists_ae_isFrechetBarycenter_sum_smul_dirac hp_top hw hν
   set f : X → ℝ≥0∞ := fun y ↦ edist x y ^ p.toReal
-  have hA (r : ℝ≥0) : MeasurableSet {y : X | r ≤ nndist x y} :=
-    measurableSet_le measurable_const (continuous_const.nndist continuous_id).measurable
-  have hfind (r : ℝ≥0) : Measurable ({y | r ≤ nndist x y}.indicator f) :=
+  have hA (r : ℝ≥0) : MeasurableSet {y : X | r ≤ nnDist x y} :=
+    measurableSet_le measurable_const (continuous_const.nnDist continuous_id).measurable
+  have hfind (r : ℝ≥0) : Measurable ({y | r ≤ nnDist x y}.indicator f) :=
     (measurable_edist_right.pow_const _).indicator (hA r)
-  have hm (j : J) : Measurable fun q : X × (J → X) ↦ {y | R ≤ nndist x y}.indicator f (q.2 j) :=
+  have hm (j : J) : Measurable fun q : X × (J → X) ↦ {y | R ≤ nnDist x y}.indicator f (q.2 j) :=
     (hfind R).comp ((measurable_pi_apply j).comp measurable_snd)
-  have hmarg (j : J) : ∫⁻ q, {y | R ≤ nndist x y}.indicator f (q.2 j) ∂Γ =
-      ∫⁻ y in {y | R ≤ nndist x y}, f y ∂((μ j : ProbabilityMeasure X) : Measure X) := by
+  have hmarg (j : J) : ∫⁻ q, {y | R ≤ nnDist x y}.indicator f (q.2 j) ∂Γ =
+      ∫⁻ y in {y | R ≤ nnDist x y}, f y ∂((μ j : ProbabilityMeasure X) : Measure X) := by
     rw [← lintegral_indicator (hA R), ← hΓ.marginal_eq j, Measure.snd,
       Measure.map_map (measurable_pi_apply j) measurable_snd,
       lintegral_map (hfind R) ((measurable_pi_apply j).comp measurable_snd)]
     rfl
-  calc ∫⁻ y in {y | 4 * R ≤ nndist x y}, f y ∂((ν : ProbabilityMeasure X) : Measure X)
-      = ∫⁻ q, {y | 4 * R ≤ nndist x y}.indicator f q.1 ∂Γ := by
+  calc ∫⁻ y in {y | 4 * R ≤ nnDist x y}, f y ∂((ν : ProbabilityMeasure X) : Measure X)
+      = ∫⁻ q, {y | 4 * R ≤ nnDist x y}.indicator f q.1 ∂Γ := by
         rw [← lintegral_indicator (hA _), ← hΓfst, Measure.fst,
           lintegral_map (hfind _) measurable_fst]
     _ ≤ ∫⁻ q, 2 * 2 ^ p.toReal * ∑ j, (w j : ℝ≥0∞) *
-          {y | R ≤ nndist x y}.indicator f (q.2 j) ∂Γ :=
+          {y | R ≤ nnDist x y}.indicator f (q.2 j) ∂Γ :=
         lintegral_mono_ae (hae.mono fun q hq ↦
           indicator_edist_rpow_le_of_isFrechetBarycenter Fact.out hp_top hw hq x R)
     _ = 2 * 2 ^ p.toReal * ∑ j, (w j : ℝ≥0∞) *
-          ∫⁻ y in {y | R ≤ nndist x y}, f y ∂((μ j : ProbabilityMeasure X) : Measure X) := by
+          ∫⁻ y in {y | R ≤ nnDist x y}, f y ∂((μ j : ProbabilityMeasure X) : Measure X) := by
         rw [lintegral_const_mul _ (Finset.measurable_sum _ fun j _ ↦ (hm j).const_mul _),
           lintegral_finsetSum _ fun j _ ↦ (hm j).const_mul _]
         simp only [lintegral_const_mul _ (hm _), hmarg]
@@ -185,7 +185,7 @@ private theorem exists_lintegral_setLIntegral_edist_rpow_le [Fact (1 ≤ p)] (hp
     (hPmom : ∀ n, HasFiniteMoment p (P n)) {Q : Measure (WassersteinSpace p X)}
     [IsProbabilityMeasure Q] (hPQ : Tendsto (fun n ↦ wassersteinEDist p (P n) Q) atTop (𝓝 0))
     (x : X) {ε : ℝ≥0∞} (hε : 0 < ε) :
-    ∃ R : ℝ≥0, ∀ n, ∫⁻ μ, ∫⁻ y in {y | R ≤ nndist x y}, edist x y ^ p.toReal
+    ∃ R : ℝ≥0, ∀ n, ∫⁻ μ, ∫⁻ y in {y | R ≤ nnDist x y}, edist x y ^ p.toReal
       ∂((μ : ProbabilityMeasure X) : Measure X) ∂P n ≤ ε := by
   have hp : 1 ≤ p := Fact.out
   have : Fact (p ≠ ∞) := ⟨hp_top⟩
@@ -223,9 +223,9 @@ private theorem exists_lintegral_setLIntegral_edist_rpow_le [Fact (1 ≤ p)] (hp
   obtain ⟨R, hR⟩ := exists_setLIntegral_edist_rpow_le_of_isCompact_closure
     (hK.isClosed.closure_eq.symm ▸ hK) x hε
   refine ⟨R, fun n ↦ ?_⟩
-  have hA : MeasurableSet {y : X | R ≤ nndist x y} :=
-    measurableSet_le measurable_const (continuous_const.nndist continuous_id).measurable
-  have hf : Measurable ({y : X | R ≤ nndist x y}.indicator fun y ↦ edist x y ^ p.toReal) :=
+  have hA : MeasurableSet {y : X | R ≤ nnDist x y} :=
+    measurableSet_le measurable_const (continuous_const.nnDist continuous_id).measurable
+  have hf : Measurable ({y : X | R ≤ nnDist x y}.indicator fun y ↦ edist x y ^ p.toReal) :=
     (measurable_edist_right.pow_const _).indicator hA
   have hn := hR (m n) (mem_insert_of_mem _ (mem_range_self n))
   rw [hmcoe, ← lintegral_indicator hA, Measure.lintegral_bind κ.aemeasurable hf.aemeasurable]
@@ -267,9 +267,9 @@ theorem isCompact_closure_range_of_isFrechetBarycenter [Fact (1 ≤ p)] (hp_top 
   rw [hPn] at hbn hRn
   simp only [lintegral_finsetSum_measure, lintegral_smul_measure, lintegral_dirac,
     ENNReal.smul_def, smul_eq_mul] at hRn
-  calc ∫⁻ y in {y | 4 * R ≤ nndist x y}, edist x y ^ p.toReal
+  calc ∫⁻ y in {y | 4 * R ≤ nnDist x y}, edist x y ^ p.toReal
         ∂((b n : ProbabilityMeasure X) : Measure X)
-      ≤ C * ∑ j, (w j : ℝ≥0∞) * ∫⁻ y in {y | R ≤ nndist x y}, edist x y ^ p.toReal
+      ≤ C * ∑ j, (w j : ℝ≥0∞) * ∫⁻ y in {y | R ≤ nnDist x y}, edist x y ^ p.toReal
           ∂(((j : WassersteinSpace p X) : ProbabilityMeasure X) : Measure X) :=
         setLIntegral_edist_rpow_le_of_isFrechetBarycenter_sum_smul_dirac hp_top hw hbn x R
     _ ≤ C * (ε / C) := by gcongr

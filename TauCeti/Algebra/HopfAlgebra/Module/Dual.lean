@@ -470,9 +470,9 @@ theorem lid_comp_dualEval_assoc_dualCoeval :
   -- Transport Mathlib's triangle identity `contractLeft_assoc_coevaluation`.
   have h := congr_arg (TensorProduct.lid k _) <| LinearMap.congr_fun
     (contractLeft_assoc_coevaluation k V) (dualEquiv k H V φ ⊗ₜ trivialEquiv k H r)
-  simp only [LinearMap.comp_apply, LinearMap.lTensor_tmul, LinearEquiv.coe_coe,
+  simp only [LinearMap.comp_apply, LinearMap.lTensor_tmul, LinearEquiv.coe_toLinearMap,
     TensorProduct.rid_tmul, TensorProduct.lid_symm_apply, TensorProduct.lid_tmul, one_smul] at h
-  simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, tensorMap_tmul, LinearMap.id_apply,
+  simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, tensorMap_tmul, LinearMap.id_apply,
     rid_tmul, map_smul]
   rw [← h, dualCoeval_apply]
   generalize coevaluation k V (trivialEquiv k H r) = y
@@ -491,9 +491,9 @@ theorem rid_comp_dualEval_assoc_dualCoeval :
   -- Transport Mathlib's triangle identity `contractLeft_assoc_coevaluation'`.
   have h := congr_arg (TensorProduct.rid k _) <| LinearMap.congr_fun
     (contractLeft_assoc_coevaluation' k V) (trivialEquiv k H r ⊗ₜ v)
-  simp only [LinearMap.comp_apply, LinearMap.rTensor_tmul, LinearEquiv.coe_coe,
+  simp only [LinearMap.comp_apply, LinearMap.rTensor_tmul, LinearEquiv.coe_toLinearMap,
     TensorProduct.lid_tmul, TensorProduct.rid_symm_apply, TensorProduct.rid_tmul, one_smul] at h
-  simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, tensorMap_tmul, LinearMap.id_apply,
+  simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, tensorMap_tmul, LinearMap.id_apply,
     lid_tmul]
   rw [← h, dualCoeval_apply]
   generalize coevaluation k V (trivialEquiv k H r) = y

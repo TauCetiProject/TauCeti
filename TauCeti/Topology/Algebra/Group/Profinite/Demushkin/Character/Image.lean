@@ -109,8 +109,7 @@ For `q(G) = 0` this holds for every `k`. -/
     (ULift.{v} (Fin (demushkinRank hG))) (by simp)
   have hP := IsDemushkin.of_equiv p hG e.symm
   -- Pull the canonical character back to the presented group; its image does not change.
-  have hrange : ((demushkinCharacter hG).comp
-      (e : presentedProP p (ULift.{v} (Fin (demushkinRank hG))) {r} →ₜ* G)).toMonoidHom.range =
+  have hrange : ((demushkinCharacter hG).comp e.toContinuousMonoidHom).toMonoidHom.range =
       (demushkinCharacter hG).toMonoidHom.range :=
     (MonoidHom.range_comp _ _).trans (by
       rw [MonoidHom.range_eq_top.mpr e.surjective, Subgroup.map_top])

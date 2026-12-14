@@ -13,9 +13,11 @@ public import Mathlib.Algebra.Algebra.Spectrum.Basic
 public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
 public import Mathlib.Topology.Algebra.Module.ContinuousLinearMap.Invertible
 public import TauCeti.Analysis.Normed.Lp.WithLp
+public import TauCeti.RingTheory.Idempotents.SquareRootOne
 import Mathlib.Analysis.Normed.Operator.BoundedLinearMaps
 import Mathlib.Analysis.Normed.Operator.Prod
 import Mathlib.Topology.MetricSpace.Thickening
+import TauCeti.Analysis.Normed.Operator.Compact.Pi
 import TauCeti.LinearAlgebra.Dimension.Submodule
 import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Invertible
 
@@ -77,6 +79,8 @@ linear maps is identified with the product of their sources.
 * `LinearMap.rank_withLpMap` — lifting a linear map to `WithLp` preserves its rank.
 * `WithLp.finrank_prod` — `WithLp p (M × M')` has dimension `finrank M + finrank M'`.
 * `ContinuousLinearMap.rank_withLpProdMap` — `rank (f ⊕ g) = rank f + rank g`.
+* `ContinuousLinearMap.halfOneAdd_withLpProdMap` — `(1 + f ⊕ g) / 2` is the block sum of the
+  `(1 + f) / 2` and `(1 + g) / 2`.
 * `ContinuousLinearMap.finrank_range_withLpProdMap`,
   `ContinuousLinearMap.finiteDimensional_range_withLpProdMap_iff` — the same for finite ranks.
 * `ContinuousLinearMap.isInvertible_withLpProdMap_iff` — `f ⊕ g` is invertible exactly when `f`
@@ -93,6 +97,11 @@ linear maps is identified with the product of their sources.
   `WithLp.norm_prodContinuousLinearEquiv_symm_comp_inl_le_one`,
   `WithLp.norm_prodContinuousLinearEquiv_symm_comp_inr_le_one` — the projections onto and the
   inclusions of the factors are contractions.
+* `WithLp.inlL2`, `WithLp.inrL2` — the embeddings `x ↦ (x, 0)` and `y ↦ (0, y)` of the factors
+  into `WithLp 2 (E × F)`, right inverses of the projections `WithLp.fstL` and `WithLp.sndL`, which
+  are therefore surjective (`WithLp.fstL_surjective`, `WithLp.sndL_surjective`); continuous linear
+  maps on `WithLp 2 (E × F)` agreeing along both embeddings are equal
+  (`ContinuousLinearMap.ext_inlL2_inrL2`).
 * `WithLp.isometry_toLp_prodMk_left`, `WithLp.isometry_toLp_prodMk_right` — fixing one coordinate
   embeds the other factor isometrically into `WithLp p (α × β)`.
 * `WithLp.isClosedEmbedding_toLp_prodMk_left`, `WithLp.isClosedEmbedding_toLp_prodMk_right` — the
@@ -420,16 +429,10 @@ theorem inverse_withLpProdMap {f : α →L[𝕜] α'} {g : β →L[𝕜] β'} (h
 theorem _root_.IsCompactOperator.withLpProdMap {f : α →L[𝕜] α'} {g : β →L[𝕜] β'}
     (hf : IsCompactOperator f) (hg : IsCompactOperator g) :
     IsCompactOperator (f.withLpProdMap p g) := by
-  obtain ⟨K₁, hK₁, h₁⟩ := hf
-  obtain ⟨K₂, hK₂, h₂⟩ := hg
-  refine ⟨WithLp.toLp p '' K₁ ×ˢ K₂, (hK₁.prod hK₂).image (WithLp.prod_continuous_toLp p α' β'),
-    ?_⟩
-  have hfst : Filter.Tendsto (WithLp.fst (p := p) (α := α) (β := β)) (nhds 0) (nhds 0) := by
-    simpa using (WithLp.continuous_fst p α β).tendsto 0
-  have hsnd : Filter.Tendsto (WithLp.snd (p := p) (α := α) (β := β)) (nhds 0) (nhds 0) := by
-    simpa using (WithLp.continuous_snd p α β).tendsto 0
-  filter_upwards [hfst h₁, hsnd h₂] with x hx₁ hx₂
-  exact ⟨(f x.fst, g x.snd), ⟨hx₁, hx₂⟩, (withLpProdMap_apply f g x).symm⟩
+  rw [withLpProdMap_def]
+  exact ((hf.prodMap hg).clm_comp
+    (WithLp.prodContinuousLinearEquiv p 𝕜 α' β').symm.toContinuousLinearMap).comp_clm
+      (WithLp.prodContinuousLinearEquiv p 𝕜 α β).toContinuousLinearMap
 
 end Topological
 
@@ -542,6 +545,14 @@ theorem nnnorm_withLpProdMap (f : α →L[𝕜] α') (g : β →L[𝕜] β') :
 theorem withLpProdMap_smul (c : 𝕜) (f : α →L[𝕜] α') (g : β →L[𝕜] β') :
     (c • f).withLpProdMap p (c • g) = c • f.withLpProdMap p g :=
   (rfl)
+
+/-- The operator `(1 + f ⊕ g) / 2` is the block sum of `(1 + f) / 2` and `(1 + g) / 2`; for
+involutions these are the projections onto the `+1`-eigenspaces. -/
+theorem halfOneAdd_withLpProdMap [Invertible (2 : 𝕜)] (f : α →L[𝕜] α) (g : β →L[𝕜] β) :
+    TauCeti.halfOneAdd 𝕜 (f.withLpProdMap p g) =
+      (TauCeti.halfOneAdd 𝕜 f).withLpProdMap p (TauCeti.halfOneAdd 𝕜 g) := by
+  rw [TauCeti.halfOneAdd_def, TauCeti.halfOneAdd_def, TauCeti.halfOneAdd_def,
+    withLpProdMap_smul, withLpProdMap_add, withLpProdMap_one]
 
 /-- The block sum depends continuously on its blocks. -/
 @[fun_prop]
@@ -660,6 +671,61 @@ theorem norm_prodContinuousLinearEquiv_symm_comp_inr_le_one :
   ContinuousLinearMap.opNorm_le_bound _ zero_le_one fun x ↦ by simp
 
 end Contraction
+
+section Inclusion
+
+variable (𝕜 E F : Type*) [NormedField 𝕜]
+  [SeminormedAddCommGroup E] [NormedSpace 𝕜 E] [SeminormedAddCommGroup F] [NormedSpace 𝕜 F]
+
+/-- The isometric embedding `x ↦ (x, 0)` of `E` into the `L²` direct sum `WithLp 2 (E × F)`. -/
+def inlL2 : E →L[𝕜] WithLp 2 (E × F) :=
+  (WithLp.prodContinuousLinearEquiv 2 𝕜 E F).symm.toContinuousLinearMap.comp
+    (ContinuousLinearMap.inl 𝕜 E F)
+
+@[simp] theorem inlL2_apply (x : E) : inlL2 𝕜 E F x = WithLp.toLp 2 (x, 0) := by rfl
+
+/-- The isometric embedding `y ↦ (0, y)` of `F` into the `L²` direct sum `WithLp 2 (E × F)`. -/
+def inrL2 : F →L[𝕜] WithLp 2 (E × F) :=
+  (WithLp.prodContinuousLinearEquiv 2 𝕜 E F).symm.toContinuousLinearMap.comp
+    (ContinuousLinearMap.inr 𝕜 E F)
+
+@[simp] theorem inrL2_apply (y : F) : inrL2 𝕜 E F y = WithLp.toLp 2 (0, y) := by rfl
+
+@[simp] theorem fstL_comp_inlL2 : (WithLp.fstL 2 𝕜 E F).comp (inlL2 𝕜 E F) = 1 := by ext; simp
+
+@[simp] theorem sndL_comp_inrL2 : (WithLp.sndL 2 𝕜 E F).comp (inrL2 𝕜 E F) = 1 := by ext; simp
+
+/-- The projection `WithLp.fstL 2 𝕜 E F` is surjective, with right inverse `WithLp.inlL2 𝕜 E F`. -/
+theorem fstL_surjective : Function.Surjective (WithLp.fstL 2 𝕜 E F) :=
+  fun x ↦ ⟨inlL2 𝕜 E F x, by simp⟩
+
+/-- The projection `WithLp.sndL 2 𝕜 E F` is surjective, with right inverse `WithLp.inrL2 𝕜 E F`. -/
+theorem sndL_surjective : Function.Surjective (WithLp.sndL 2 𝕜 E F) :=
+  fun y ↦ ⟨inrL2 𝕜 E F y, by simp⟩
+
+@[simp] theorem fstL_comp_inrL2 : (WithLp.fstL 2 𝕜 E F).comp (inrL2 𝕜 E F) = 0 := by ext; simp
+
+@[simp] theorem sndL_comp_inlL2 : (WithLp.sndL 2 𝕜 E F).comp (inlL2 𝕜 E F) = 0 := by ext; simp
+
+/-- A vector of `WithLp 2 (E × F)` is the sum of the embeddings of its two components. -/
+theorem inlL2_comp_fstL_add_inrL2_comp_sndL :
+    inlL2 𝕜 E F ∘L WithLp.fstL 2 𝕜 E F + inrL2 𝕜 E F ∘L WithLp.sndL 2 𝕜 E F = 1 :=
+  ContinuousLinearMap.ext fun x ↦ WithLp.ofLp_injective 2 (Prod.ext (by simp) (by simp))
+
+variable {𝕜 E F} in
+/-- Two continuous linear maps on `WithLp 2 (E × F)` that agree on both factors, along
+`WithLp.inlL2 𝕜 E F` and `WithLp.inrL2 𝕜 E F`, are equal. -/
+theorem _root_.ContinuousLinearMap.ext_inlL2_inrL2 {γ : Type*} [TopologicalSpace γ]
+    [AddCommMonoid γ] [Module 𝕜 γ] {f g : WithLp 2 (E × F) →L[𝕜] γ}
+    (hl : f ∘L inlL2 𝕜 E F = g ∘L inlL2 𝕜 E F) (hr : f ∘L inrL2 𝕜 E F = g ∘L inrL2 𝕜 E F) :
+    f = g := by
+  ext z
+  have hz := congr($(inlL2_comp_fstL_add_inrL2_comp_sndL 𝕜 E F) z)
+  simp only [add_apply, ContinuousLinearMap.comp_apply, one_apply_eq_self] at hz
+  rw [← hz, map_add, map_add]
+  exact congr($hl _ + $hr _)
+
+end Inclusion
 
 /-- Fixing the first coordinate, `y ↦ WithLp.toLp p (x, y)` is an isometry into
 `WithLp p (α × β)`. -/

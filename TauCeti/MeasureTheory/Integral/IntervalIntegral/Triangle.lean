@@ -8,6 +8,7 @@ module
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 public import Mathlib.MeasureTheory.Integral.Prod
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
+import TauCeti.MeasureTheory.Integral.IntervalIntegral.Indicator
 
 /-!
 # Fubini's theorem on a triangle
@@ -25,6 +26,10 @@ As a consequence, the second primitive `θ(t) = ∫_t^d (s - t) g(s) ds` of `g` 
 ## Main results
 
 * `intervalIntegral.integral_integral_swap_triangle`: Fubini's theorem on a triangle.
+* `TauCeti.integrableOn_Icc_prod_Icc_of_norm_le_mul`: a pairing `Θ (y s) (z t)` bounded by
+  `m (y s) ‖z t‖`, with `m ∘ y` integrable and `z` continuous, is integrable on the square, as
+  Fubini's theorem on a triangle requires; `TauCeti.integrableOn_Icc_of_norm_le_mul` is the same
+  statement on the diagonal `t ↦ Θ (y t) (z t)`.
 * `TauCeti.integrableOn_setIntegral_Ioc_sub_smul`: the repeated integral
   `t ↦ ∫_{(c,t]} (t - s) b(s) ds` of a function `b` integrable on `[c, d]` is integrable there.
 * `TauCeti.setIntegral_integral_sub_smul_smul_eq`: the pairing identity
@@ -47,16 +52,6 @@ private theorem integral_eq_integral_indicator_le {c d v : ℝ} (hc : c ≤ v) (
   rw [integral_of_le hc, MeasureTheory.integral_indicator measurableSet_Iic,
     Measure.restrict_restrict measurableSet_Iic, Iic_inter_Ioc_of_le hd]
 
-/-- An interval integral over `w..d` with `c ≤ w` is the integral over `Ioc c d` of the
-restriction to `w ≤ v`. -/
-private theorem integral_eq_integral_indicator_ge {c d w : ℝ} (hc : c < w) (hd : w ≤ d)
-    (f : ℝ → E) :
-    ∫ v in w..d, f v = ∫ v in Ioc c d, (Ici w).indicator f v := by
-  have h : Ici w ∩ Ioc c d = Icc w d :=
-    Set.ext fun x ↦ ⟨fun h ↦ ⟨h.1, h.2.2⟩, fun h ↦ ⟨h.1, hc.trans_le h.1, h.2⟩⟩
-  rw [integral_of_le hd, MeasureTheory.integral_indicator measurableSet_Ici,
-    Measure.restrict_restrict measurableSet_Ici, h, integral_Icc_eq_integral_Ioc]
-
 /-- Fubini's theorem on a triangle, for `c ≤ d`. -/
 private theorem integral_integral_swap_triangle_of_le {g : ℝ → ℝ → E} {c d : ℝ} (hcd : c ≤ d)
     (hg : IntegrableOn (Function.uncurry g) (Icc c d ×ˢ Icc c d)) :
@@ -75,8 +70,11 @@ private theorem integral_integral_swap_triangle_of_le {g : ℝ → ℝ → E} {c
   have hr : ∫ w in c..d, ∫ v in w..d, g v w = ∫ w in Ioc c d, ∫ v in Ioc c d, h (v, w) := by
     rw [integral_of_le hcd]
     refine setIntegral_congr_fun measurableSet_Ioc fun w hw ↦ ?_
-    simp only [integral_eq_integral_indicator_ge hw.1 hw.2, h_def, indicator_apply, mem_Ici,
-      mem_ofPred_eq, Function.uncurry_apply_pair]
+    have hcut := TauCeti.intervalIntegral.integral_indicator_Ici_eq_integral_max
+      (μ := volume) (f := fun v ↦ g v w) hcd hw.2 (.inr (measure_singleton _))
+    rw [max_eq_right hw.1.le, integral_of_le hcd] at hcut
+    simpa only [h_def, indicator_apply, mem_Ici, mem_ofPred_eq, Function.uncurry_apply_pair]
+      using hcut.symm
   rw [hl, hr]
   exact integral_integral_swap hint
 
@@ -106,6 +104,45 @@ theorem integral_integral_swap_triangle {g : ℝ → ℝ → E} {c d : ℝ}
 end intervalIntegral
 
 namespace TauCeti
+
+/-- **Integrability of a pairing bounded by an integrable factor.** If a continuous `Θ` satisfies
+`‖Θ v w‖ ≤ m v * ‖w‖` with `m ≥ 0`, `m ∘ y` is integrable on `[a, b]` and `z` is continuous on
+`[a, b]`, then `t ↦ Θ (y t) (z t)` is integrable on `[a, b]`. -/
+theorem integrableOn_Icc_of_norm_le_mul {V Z : Type*} [NormedAddCommGroup V]
+    [NormedAddCommGroup Z] {Θ : V → Z → ℝ} (hΘ : Continuous (Function.uncurry Θ)) {m : V → ℝ}
+    (hm₀ : ∀ v, 0 ≤ m v) (hm : ∀ v w, ‖Θ v w‖ ≤ m v * ‖w‖) {a b : ℝ} {y : ℝ → V} {z : ℝ → Z}
+    (hy : AEStronglyMeasurable y (volume.restrict (Icc a b)))
+    (hmy : IntegrableOn (fun t ↦ m (y t)) (Icc a b)) (hz : ContinuousOn z (Icc a b)) :
+    IntegrableOn (fun t ↦ Θ (y t) (z t)) (Icc a b) := by
+  obtain ⟨C, hC⟩ := isCompact_Icc.exists_bound_of_continuousOn hz
+  refine (hmy.mul_const C).mono' (hΘ.comp_aestronglyMeasurable
+    (hy.prodMk (hz.aestronglyMeasurable measurableSet_Icc))) ?_
+  filter_upwards [ae_restrict_mem measurableSet_Icc] with t ht
+  exact (hm _ _).trans (mul_le_mul_of_nonneg_left (hC t ht) (hm₀ _))
+
+/-- **Integrability on a square of a pairing bounded by an integrable factor.** If a continuous `Θ`
+satisfies `‖Θ v w‖ ≤ m v * ‖w‖` with `m ≥ 0`, `m ∘ y` is integrable on `[a, b]` and `z` is
+continuous on `[a, b]`, then `(t, s) ↦ Θ (y s) (z t)` is integrable on the square `[a, b]²`. -/
+theorem integrableOn_Icc_prod_Icc_of_norm_le_mul {V Z : Type*} [NormedAddCommGroup V]
+    [NormedAddCommGroup Z] {Θ : V → Z → ℝ} (hΘ : Continuous (Function.uncurry Θ)) {m : V → ℝ}
+    (hm₀ : ∀ v, 0 ≤ m v) (hm : ∀ v w, ‖Θ v w‖ ≤ m v * ‖w‖) {a b : ℝ} {y : ℝ → V} {z : ℝ → Z}
+    (hy : AEStronglyMeasurable y (volume.restrict (Icc a b)))
+    (hmy : IntegrableOn (fun t ↦ m (y t)) (Icc a b)) (hz : ContinuousOn z (Icc a b)) :
+    IntegrableOn (fun p : ℝ × ℝ ↦ Θ (y p.2) (z p.1)) (Icc a b ×ˢ Icc a b) := by
+  obtain ⟨C, hC⟩ := isCompact_Icc.exists_bound_of_continuousOn hz
+  have hz' : AEStronglyMeasurable z (volume.restrict (Icc a b)) :=
+    hz.aestronglyMeasurable measurableSet_Icc
+  rw [IntegrableOn, Measure.volume_eq_prod, ← Measure.prod_restrict]
+  refine ((integrable_const C).mul_prod hmy).mono' (hΘ.comp_aestronglyMeasurable
+    ((hy.comp_quasiMeasurePreserving Measure.quasiMeasurePreserving_snd).prodMk
+      (hz'.comp_quasiMeasurePreserving Measure.quasiMeasurePreserving_fst))) ?_
+  have hae : ∀ᵐ p ∂(volume.restrict (Icc a b)).prod (volume.restrict (Icc a b)),
+      p ∈ Icc a b ×ˢ Icc a b := by
+    rw [Measure.prod_restrict]
+    exact ae_restrict_mem (measurableSet_Icc.prod measurableSet_Icc)
+  filter_upwards [hae] with p hp
+  rw [mul_comm]
+  exact (hm _ _).trans (mul_le_mul_of_nonneg_left (hC _ hp.1) (hm₀ _))
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 

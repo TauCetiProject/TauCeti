@@ -8,6 +8,8 @@ module
 public import Mathlib.Algebra.Notation.Indicator
 public import Mathlib.Algebra.Order.Archimedean.Real.Basic
 public import Mathlib.Basic.Real.Sign
+public import Mathlib.Algebra.BigOperators.Ring.Finset
+public import Mathlib.Data.Set.Card
 
 /-!
 # Signs of real numbers
@@ -16,7 +18,9 @@ For `a < b`, the function `t ↦ (sign (b - t) - sign (a - t)) / 2` is the indic
 interval `(a, b)` with half weight at each endpoint (`Real.sign_sub_sub_sign_sub_div_two`). The
 sign itself is bounded by one in absolute value (`Real.abs_sign_le_one`), as are its powers
 (`Real.abs_sign_pow_le_one`), with absolute value one away from zero (`Real.abs_sign_of_ne_zero`),
-and `|r| sign r = r` (`Real.abs_mul_sign`).
+and `|r| sign r = r` (`Real.abs_mul_sign`). For a finite family `w` of nonzero reals, `∑ sign wᵢ`
+is the number of positive `wᵢ` minus the number of negative ones
+(`Real.sum_sign_eq_ncard_pos_sub_ncard_neg`).
 
 The subgradients of `λ |·|` (for `λ ≥ 0`) are computed by
 `Real.forall_mul_sub_le_mul_abs_sub_abs_iff`: at `a ≠ 0` the only one is `λ sign a`, and at `0`
@@ -54,6 +58,21 @@ theorem abs_mul_sign (r : ℝ) : |r| * sign r = r := by
     ring
   · simp
   · rw [abs_of_pos h, sign_of_pos h, mul_one]
+
+/-- For a finite family `w` of nonzero reals, `∑ sign wᵢ` is the number of positive `wᵢ` minus
+the number of negative ones. -/
+theorem sum_sign_eq_ncard_pos_sub_ncard_neg {ι : Type*} [Fintype ι] {w : ι → ℝ}
+    (hw : ∀ i, w i ≠ 0) :
+    ∑ i, sign (w i) = (({i | 0 < w i}.ncard : ℤ) - {i | w i < 0}.ncard : ℤ) := by
+  classical
+  rw [ncard_eq_toFinset_card', toFinset_ofPred, Finset.card_filter, ncard_eq_toFinset_card',
+    toFinset_ofPred, Finset.card_filter]
+  push_cast
+  rw [← Finset.sum_sub_distrib]
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  rcases (hw i).lt_or_gt with h | h
+  · simp [sign_of_neg h, h, h.not_gt]
+  · simp [sign_of_pos h, h, h.not_gt]
 
 /-- The bound `d t ≤ λ |t|` holds for every real `t` iff `|d| ≤ λ`: the subgradients of `λ |·|`
 at `0` form the interval `[-λ, λ]`. -/

@@ -143,15 +143,6 @@ theorem exists_covering_liftIso_mapPullHom [η.IsRelativeGerbe J] {U : C}
   obtain ⟨a, ha⟩ := h f hf
   exact ⟨a, (η.mapPullHom_eq_map_iff a.hom ((G.map f.op.toLoc).toFunctor.map b.hom)).2 ha⟩
 
-/-- A strong transformation whose components are essentially surjective is locally essentially
-surjective, for every topology. -/
-theorem isLocallyEssSurj_of_essSurj (hη : ∀ U : C, (η.app (.mk (op U))).toFunctor.EssSurj) :
-    η.IsLocallyEssSurj J where
-  exists_covering_lift {U} y := ⟨⊤, J.top_mem U, fun V f _ ↦
-    have := hη V
-    ⟨(η.app (.mk (op V))).toFunctor.objPreimage ((G.map f.op.toLoc).toFunctor.obj y),
-      ⟨(η.app (.mk (op V))).toFunctor.objObjPreimageIso _⟩⟩⟩
-
 /-- A strong transformation between gerbes is locally essentially surjective: `F` has objects
 locally, and their images become isomorphic to the restrictions of any object of `G` locally. -/
 instance isLocallyEssSurj_of_isGerbe [F.IsGerbe J] [G.IsGerbe J] : η.IsLocallyEssSurj J where

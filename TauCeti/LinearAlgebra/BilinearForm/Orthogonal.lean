@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.DirectSum.Decomposition
 public import Mathlib.Algebra.DirectSum.Module
 public import Mathlib.LinearAlgebra.BilinearForm.IsometryEquiv
 public import Mathlib.LinearAlgebra.BilinearForm.Orthogonal
@@ -12,6 +13,8 @@ public import Mathlib.LinearAlgebra.PerfectPairing.Restrict
 public import Mathlib.LinearAlgebra.QuadraticForm.Basic
 import Mathlib.LinearAlgebra.Matrix.BilinearForm
 import Mathlib.Tactic.LinearCombination
+import TauCeti.Algebra.DirectSum.Component
+import TauCeti.Algebra.DirectSum.HomogeneousExtend
 import TauCeti.LinearAlgebra.BilinearForm.LinearIndependent
 import TauCeti.LinearAlgebra.Dual.Lemmas
 import TauCeti.LinearAlgebra.SesquilinearForm.Isotropic
@@ -50,6 +53,10 @@ structural step used when a Cartan--Dieudonne argument enlarges a fixed subspace
   a linearly independent family are realized, and vectors expand in a pair of dual families.
 * `LinearMap.BilinForm.apply_eq_zero_of_mem_biSup`: in a pairwise orthogonal family, the sums over
   disjoint sets of indices are orthogonal.
+* `LinearMap.BilinForm.apply_decompose_left_eq_apply_decompose_right`: the projections of a
+  pairwise orthogonal decomposition are self-adjoint for the form.
+* `LinearMap.BilinForm.Nondegenerate.restrict_of_orthogonal`: a nondegenerate form restricts to a
+  nondegenerate form on each summand of a pairwise orthogonal decomposition.
 * `LinearMap.BilinForm.iIsOrtho.apply_sum_sum`: the self-pairing of the sum of a finite
   orthogonal family is the sum of the self-pairings.
 * `LinearMap.BilinForm.iIsOrtho.isSymm`: a form with an orthogonal basis is symmetric.
@@ -90,14 +97,14 @@ structural step used when a Cartan--Dieudonne argument enlarges a fixed subspace
   remains perfect on a submodule complementary to its orthogonal complement.
 * `LinearMap.BilinForm.orthogonal_orthogonal_of_isCompl`: double orthogonality for an
   orthogonally split submodule over a commutative semiring.
+* `LinearMap.BilinForm.restrict_orthogonal_nondegenerate_iff`: for a nondegenerate reflexive form
+  in finite dimension, a subspace and its orthogonal complement are nondegenerate together.
 * `LinearMap.BilinForm.isCompl_span_singleton_orthogonal_of_dvd`: a vector whose self-pairing is
   a non-zero-divisor dividing all its pairings splits off.
 * `LinearMap.BilinForm.isCompl_span_singleton_orthogonal_of_isUnit`: a vector with unit
   self-pairing splits off.
 * `LinearMap.BilinForm.eq_of_apply_eq_of_forall_ker_orthogonal`: for an anisotropic form, a vector
   of a submodule orthogonal to the kernel of a linear map on it is determined by its image.
-* `LinearMap.BilinForm.IsAlt.sup_span_singleton_le_orthogonal`: adjoining an orthogonal vector
-  to an isotropic submodule preserves isotropy for an alternating form.
 * `LinearMap.BilinForm.IsAlt.linearIndependent_pair_of_mem_nonZeroDivisors`: two vectors whose
   value under an alternating form is a non-zero-divisor are linearly independent.
 * `LinearMap.BilinForm.IsAlt.isCompl_span_pair_orthogonal_of_dvd`: a pair `e, f` whose value
@@ -217,6 +224,45 @@ theorem apply_eq_zero_of_mem_biSup (B : LinearMap.BilinForm K V) {ι : Type*}
       simpa only [Submodule.mem_iInf, LinearMap.mem_ker, flip_apply] using fun y hy ↦ hker hy
   simpa using (Submodule.mem_iInf _).mp ((Submodule.mem_iInf _).mp (hle hx) y) hy
 
+/-- In a pairwise orthogonal decomposition, projecting either argument to the same summand gives
+the same pairing. -/
+theorem apply_decompose_left_eq_apply_decompose_right (B : LinearMap.BilinForm K V) {ι : Type*}
+    [DecidableEq ι] (N : ι → Submodule K V) [DirectSum.Decomposition N]
+    (hO : ∀ i j, i ≠ j → ∀ x ∈ N i, ∀ y ∈ N j, B x y = 0) (i : ι) (x y : V) :
+    B (DirectSum.decompose N x i) y = B x (DirectSum.decompose N y i) := by
+  have h : B.compLeft (TauCeti.homogeneousComponent N i) =
+      B.compRight (TauCeti.homogeneousComponent N i) := by
+    apply DirectSum.decompose_lhom_ext₂ N N
+    intro j k a ha b hb
+    have component {l : ι} {z : V} (hz : z ∈ N l) :
+        TauCeti.homogeneousComponent N i z = if l = i then z else 0 := by
+      simpa only [TauCeti.homogeneousComponent_apply, TauCeti.homogeneousProj_apply] using
+        TauCeti.coe_homogeneousProj_apply_of_mem (η := i) N hz
+    rw [compLeft_apply, compRight_apply, component ha, component hb]
+    split_ifs with hj hk hk
+    · rfl
+    · simp [hO j k (fun h => hk (h.symm.trans hj)) a ha b hb]
+    · simp [hO j k (fun h => hj (h.trans hk)) a ha b hb]
+    · simp
+  simpa only [compLeft_apply, compRight_apply, TauCeti.homogeneousComponent_apply] using
+    congrArg (fun C : LinearMap.BilinForm K V => C x y) h
+
+/-- A nondegenerate bilinear form remains nondegenerate on each summand of a pairwise orthogonal
+decomposition. -/
+theorem Nondegenerate.restrict_of_orthogonal {B : LinearMap.BilinForm K V} (hB : B.Nondegenerate)
+    {ι : Type*} [DecidableEq ι] (N : ι → Submodule K V) [DirectSum.Decomposition N]
+    (hO : ∀ i j, i ≠ j → ∀ x ∈ N i, ∀ y ∈ N j, B x y = 0) (i : ι) :
+    (B.restrict (N i)).Nondegenerate := by
+  constructor <;> intro x hx <;> apply Subtype.ext
+  · refine hB.1 x fun y ↦ ?_
+    have h := B.apply_decompose_left_eq_apply_decompose_right N hO i x y
+    rw [DirectSum.decompose_of_mem_same N x.property] at h
+    exact h.trans (hx (DirectSum.decompose N y i))
+  · refine hB.2 x fun y ↦ ?_
+    have h := B.apply_decompose_left_eq_apply_decompose_right N hO i y x
+    rw [DirectSum.decompose_of_mem_same N x.property] at h
+    exact h.symm.trans (hx (DirectSum.decompose N y i))
+
 /-- Adjoining a submodule `S` to one member `N k` of a pairwise orthogonal family of submodules of
 the orthogonal complement of `S` keeps the family pairwise orthogonal. -/
 theorem apply_eq_zero_update_sup {B : LinearMap.BilinForm K V} (hB : B.IsRefl) {ι : Type*}
@@ -287,7 +333,7 @@ theorem equivalent_of_isInternal {M : Type*} [AddCommMonoid M] [Module K M] {ι 
         (DirectSum.coeLinearMap N' ∘ₗ e.toLinearMap) := by
     refine DirectSum.linearMap_ext K fun i ↦ LinearMap.ext fun x ↦
       DirectSum.linearMap_ext K fun j ↦ LinearMap.ext fun y ↦ ?_
-    simp only [LinearMap.comp_apply, LinearMap.compl₁₂_apply, LinearEquiv.coe_coe, e,
+    simp only [LinearMap.comp_apply, LinearMap.compl₁₂_apply, LinearEquiv.coe_toLinearMap, e,
       DirectSum.coe_congrLinearEquiv, DirectSum.lmap_lof, DirectSum.coeLinearMap_lof]
     by_cases hij : i = j
     · subst hij
@@ -338,7 +384,7 @@ theorem exists_forall_restrict_eq_of_isInternal {ι : Type*} [DecidableEq ι]
       refine DirectSum.linearMap_ext K fun i ↦ LinearMap.ext fun a ↦
         DirectSum.linearMap_ext K fun k ↦ LinearMap.ext fun b ↦ ?_
       simp only [LinearMap.comp_apply, LinearMap.flip_apply, LinearMap.compl₁₂_apply,
-        LinearEquiv.coe_coe, he]
+        LinearEquiv.coe_toLinearMap, he]
       rw [hD b.property, hD a.property]
       rcases eq_or_ne i k with rfl | hik
       · rw [hp_same a.property, hp_same b.property]
@@ -464,14 +510,6 @@ theorem eq_of_apply_eq_of_forall_ker_orthogonal {B : LinearMap.BilinForm R M}
   have hdd : B (c - c' : W) ((c : M) - c') = 0 := by rw [map_sub, hc _ hd, hc' _ hd, sub_zero]
   rw [← Submodule.coe_sub, ← LinearMap.BilinMap.toQuadraticMap_apply] at hdd
   exact sub_eq_zero.mp (Submodule.coe_eq_zero.mp (hB _ hdd))
-
-/-- Adjoining an orthogonal vector to an isotropic submodule preserves isotropy for an
-alternating form. No nondegeneracy or characteristic assumption is needed. This is the case of
-scalar values of `LinearMap.IsAlt.sup_span_singleton_le_orthogonalBilin`. -/
-theorem IsAlt.sup_span_singleton_le_orthogonal {B : LinearMap.BilinForm R M} (hB : B.IsAlt)
-    {W : Submodule R M} (hW : W ≤ B.orthogonal W) {v : M} (hv : v ∈ B.orthogonal W) :
-    W ⊔ R ∙ v ≤ B.orthogonal (W ⊔ R ∙ v) := by
-  simpa only [orthogonal] using LinearMap.IsAlt.sup_span_singleton_le_orthogonalBilin hB hW hv
 
 /-- For a reflexive form, the polar of the associated quadratic map vanishes between a submodule
 `W` and its orthogonal complement. -/
@@ -839,6 +877,16 @@ theorem orthogonal_inf (B : LinearMap.BilinForm K V) (hB : B.Nondegenerate)
   have := Submodule.finrank_le (S ⊔ T)
   have := Submodule.finrank_le (S ⊓ T)
   omega
+
+/-- For a nondegenerate reflexive form in finite dimension, the restriction to the orthogonal
+complement of a subspace is nondegenerate exactly when the restriction to the subspace is: both
+say that the subspace meets its orthogonal complement only in zero. -/
+theorem restrict_orthogonal_nondegenerate_iff (hB : B.Nondegenerate) (hB' : B.IsRefl)
+    {W : Submodule K V} :
+    (B.restrict (B.orthogonal W)).Nondegenerate ↔ (B.restrict W).Nondegenerate := by
+  rw [restrict_nondegenerate_iff_disjoint_orthogonal hB',
+    restrict_nondegenerate_iff_disjoint_orthogonal hB', orthogonal_orthogonal hB hB',
+    disjoint_comm]
 
 /-- The orthogonal complement of a vector with nonzero self-pairing has codimension one,
 without any symmetry or characteristic assumption on the bilinear form. -/

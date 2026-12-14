@@ -40,13 +40,22 @@ The general matrix definitions and the kernel/Hom length identity live in
 * `Matrix.isLeast_length_ker`: for a ring homomorphism `ev : Λ →+* O` into a discrete
   valuation ring with `ev a ≠ 0`, the length of `(A.map ev).ker (O ⧸ Ideal.span {ev a})`
   is the least `addVal O (ev P)` for `P ∈ A.rowLatticeMinors a`.
+* `Matrix.length_ker_le_addVal_det`: for a square matrix `M` over a discrete valuation ring `O`
+  and any `a : O` (including `a = 0`), the kernel of `M` on `(O ⧸ Ideal.span {a}) ^ k` has
+  length at most `addVal O M.det`.
+
+## Provenance
+
+* Adapted from `grh-lean` (https://github.com/lsernau/grh-lean, commit
+  `72fead102f663d5c7a407964a13dc0cf9d977207`, Apache 2.0, Copyright 2026 Anthropic, PBC):
+  `src/Lib/General/Algebra/SharpMinors.lean` (`Matrix.isLeast_length_quotient_rowLattice`,
+  `Matrix.isLeast_length_ker`) and `src/Lib/General/Algebra/FittingIdealsAndLengths.lean`
+  (`New.length_ker_le_addVal_det`, generalized here to arbitrary `a : O` including `a = 0`).
 
 ## References
 
 * N. Bourbaki, *Algebra*, Chapter VII, §4 (Elementary divisors).
 * S. Lang, *Algebra*, Chapter III, §7 (Modules over principal ideal domains).
-* Adapted from `grh-lean`, `src/Lib/General/Algebra/SharpMinors.lean`
-  (Copyright 2026 Anthropic, PBC, Apache 2.0).
 -/
 
 public section
@@ -85,6 +94,37 @@ theorem isLeast_length_ker (A : Matrix r k Λ) (a : Λ) (ev : Λ →+* O) (ha : 
     TauCeti.length_linearMap_quotient_span_singleton_right ha h_kill,
     ← Set.image_image (addVal O) ev, image_rowLatticeMinors]
   exact (A.map ev).isLeast_length_quotient_rowLattice (ev a)
+
+/-- For a square matrix `M` over a discrete valuation ring `O` and any `a : O`, the length of
+the kernel of `M` on `(O ⧸ Ideal.span {a}) ^ k` is at most `addVal O M.det`. -/
+theorem length_ker_le_addVal_det (M : Matrix k k O) (a : O) :
+    length O (M.ker (O ⧸ Ideal.span {a})) ≤ addVal O M.det := by
+  rcases eq_or_ne a 0 with rfl | ha
+  · rcases eq_or_ne M.det 0 with hdet | hdet
+    · simp [hdet]
+    · rw [Ideal.span_singleton_zero]
+      have hker_bot : M.ker (O ⧸ (⊥ : Ideal O)) = ⊥ := by
+        rw [Submodule.eq_bot_iff]
+        intro u hu
+        let e := RingEquiv.quotientBot O
+        have hMu : M.mulVec (e ∘ u) = 0 := by
+          ext r
+          have h0 := congrArg e ((Matrix.mem_ker.1 hu) r)
+          rw [map_sum, map_zero] at h0
+          rw [Matrix.mulVec_eq_sum, Finset.sum_apply, Pi.zero_apply]
+          simpa [Algebra.smul_def, mul_comm, e] using h0
+        have heu : e ∘ u = 0 := Matrix.eq_zero_of_mulVec_eq_zero hdet hMu
+        ext j
+        exact e.injective (by simpa using congrFun heu j)
+      rw [hker_bot]
+      simp
+  · have hdet_mem : M.det ∈ M.rowLatticeMinors a := by
+      rw [rowLatticeMinors_eq_range]
+      exact ⟨Sum.inl, congrArg Matrix.det (by ext r c; simp)⟩
+    have hleast := M.isLeast_length_ker a (RingHom.id O) ha
+    have hmap : M.map (RingHom.id O) = M := Matrix.map_id M
+    rw [hmap] at hleast
+    exact hleast.2 ⟨M.det, hdet_mem, rfl⟩
 
 end DVR
 

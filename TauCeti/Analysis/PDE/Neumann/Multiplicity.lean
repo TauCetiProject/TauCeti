@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.PDE.Spectrum.Operator.Mixed
 public import TauCeti.Analysis.Sobolev.W1p.ConnectedComponents
+import TauCeti.Analysis.Sobolev.Poincare.Wirtinger.W1p
 
 /-!
 # The multiplicity of the Neumann eigenvalue `0`
@@ -21,11 +22,18 @@ When `H¹_∅(Ω) = H¹(Ω)`, as on a bounded Lipschitz domain, this kernel is t
 map of the kernel of the weak gradient on `H¹(Ω)`
 (`TauCeti.PDE.ker_mixedOperator_laplacian_empty`). The value map is injective, and on a domain of
 finite measure with finitely many connected components the kernel of the weak gradient consists of
-the functions constant on each component (`TauCeti.W1p.finrank_ker_gradientL`). So the eigenvalue
+the functions constant on each component (`TauCeti.W1p.finrank_ker_gradient`). So the eigenvalue
 `0` of the Neumann Laplacian has multiplicity the number of connected components of `Ω`
 (`TauCeti.PDE.finrank_ker_mixedOperator_laplacian_empty`), and it is simple when `Ω` is connected
 (`TauCeti.PDE.finrank_ker_mixedOperator_laplacian_empty_eq_one`). A bounded Lipschitz domain has
 finitely many components (`Set.IsLipschitzDomain.finite_connectedComponents_of_isBounded`).
+
+The kernel of `-Δ_∅` is also the eigenspace for the eigenvalue `1` of the resolvent
+`(-Δ_∅ + 1)⁻¹`, the solution operator of the Neumann problem `-Δu + u = f`
+(`TauCeti.PDE.eigenspace_mixedSolutionOperator_laplacian_one`). On a bounded connected open set,
+with no regularity of its boundary, this eigenspace consists of the constants
+(`TauCeti.PDE.mem_eigenspace_mixedSolutionOperator_laplacian_empty_one_iff`): constants lie in
+`H¹_∅(Ω)` on a bounded set, and a function with vanishing gradient on a connected set is constant.
 
 Finite measure is needed: on `Ω = ℝⁿ`, where `H¹_∅(Ω) = H¹(Ω)` and `Ω` is connected, a function
 with vanishing gradient is constant, and the only square-integrable constant is `0`.
@@ -38,6 +46,9 @@ with vanishing gradient is constant, and the only square-integrable constant is 
   of `-Δ_∅` is the number of connected components of `Ω`.
 * `TauCeti.PDE.finrank_ker_mixedOperator_laplacian_empty_eq_one`: for connected `Ω` the eigenvalue
   `0` is simple.
+* `TauCeti.PDE.mem_eigenspace_mixedSolutionOperator_laplacian_empty_one_iff`: on a bounded
+  connected `Ω`, the eigenspace of the Neumann resolvent `(-Δ_∅ + 1)⁻¹` for its eigenvalue `1`
+  consists of the constants.
 
 ## References
 
@@ -64,10 +75,10 @@ gradient: it consists of the values of the `u ∈ H¹(Ω)` with `∇u = 0`. -/
 theorem ker_mixedOperator_laplacian_empty (htop : w1pVanishingOnSubmodule mu Omega 2 ∅ = ⊤) :
     (mixedOperator (memLp_energyIntegrand_const_zero_zero (mu := mu) (Omega := Omega)
         (1 : Matrix ι ι ℝ)) ∅).ker =
-      (LinearMap.ker (W1p.gradientL : W1p mu Omega 2 →L[ℝ] _).toLinearMap).map
-        (W1p.valueL : W1p mu Omega 2 →L[ℝ] _).toLinearMap := by
+      (LinearMap.ker (W1p.gradient : W1p mu Omega 2 →L[ℝ] _).toLinearMap).map
+        (W1p.value : W1p mu Omega 2 →L[ℝ] _).toLinearMap := by
   have hval : (W1pVanishingOn.valueL (mu := mu) (Omega := Omega) (p := 2) (Γ := ∅)).toLinearMap =
-      (W1p.valueL : W1p mu Omega 2 →L[ℝ] _).toLinearMap ∘ₗ (W1pVanishingOn mu Omega 2 ∅).subtype :=
+      (W1p.value : W1p mu Omega 2 →L[ℝ] _).toLinearMap ∘ₗ (W1pVanishingOn mu Omega 2 ∅).subtype :=
     LinearMap.ext fun u ↦ by simp
   rw [ker_mixedOperator_laplacian_eq_map (Set.empty_disjoint _), hval, Submodule.map_comp]
   congr 1
@@ -89,7 +100,7 @@ theorem finrank_ker_mixedOperator_laplacian_empty
     finrank ℝ (mixedOperator (memLp_energyIntegrand_const_zero_zero (mu := mu) (Omega := Omega)
         (1 : Matrix ι ι ℝ)) ∅).ker =
       Nat.card (ConnectedComponents (Omega : Set (EuclideanSpace ℝ ι))) := by
-  rw [ker_mixedOperator_laplacian_empty htop, W1p.finrank_map_valueL_ker_gradientL]
+  rw [ker_mixedOperator_laplacian_empty htop, W1p.finrank_map_value_ker_gradient]
 
 /-- **The Neumann eigenvalue `0` is simple on a connected domain.** Let `Ω` be a nonempty
 preconnected open set of finite measure on which `H¹_∅(Ω) = H¹(Ω)`, as on a bounded connected
@@ -106,6 +117,28 @@ theorem finrank_ker_mixedOperator_laplacian_empty_eq_one
   have : Nonempty (Omega : Set (EuclideanSpace ℝ ι)) := hne.to_subtype
   rw [finrank_ker_mixedOperator_laplacian_empty htop, Nat.card_eq_one_iff_unique]
   exact ⟨inferInstance, inferInstance⟩
+
+/-- **The eigenspace of the Neumann resolvent for the eigenvalue `1` consists of the constants.**
+On a bounded preconnected open set `Ω`, the resolvent `S = (-Δ_∅ + 1)⁻¹`, the solution operator of
+`-Δu + u = f` with no Dirichlet part, has `S f = f` exactly when `f` is a constant. -/
+theorem mem_eigenspace_mixedSolutionOperator_laplacian_empty_one_iff
+    [IsFiniteMeasure (mu.restrict (Omega : Set (EuclideanSpace ℝ ι)))]
+    (hb : Bornology.IsBounded (Omega : Set (EuclideanSpace ℝ ι)))
+    (hconn : IsPreconnected (Omega : Set (EuclideanSpace ℝ ι)))
+    (hB : IsCoercive (mixedForm (memLp_energyIntegrand_const_zero_zero (mu := mu)
+      (Omega := Omega) (1 : Matrix ι ι ℝ)) ∅ 1)) {f : Lp ℝ 2 (mu.restrict Omega)} :
+    f ∈ Module.End.eigenspace (mixedSolutionOperator _ ∅ hB :
+        Lp ℝ 2 (mu.restrict Omega) →ₗ[ℝ] Lp ℝ 2 (mu.restrict Omega)) 1 ↔
+      ∃ c : ℝ, f = Lp.const 2 (mu.restrict Omega) c := by
+  rw [eigenspace_mixedSolutionOperator_laplacian_one (Set.empty_disjoint _),
+    mem_ker_mixedOperator_laplacian_iff (Set.empty_disjoint _)]
+  constructor
+  · rintro ⟨u, rfl, hgrad⟩
+    obtain ⟨c, hc⟩ := W1p.exists_eq_const_of_gradient_eq_zero hconn hgrad
+    exact ⟨c, by rw [hc, W1p.value_const]⟩
+  · rintro ⟨c, rfl⟩
+    exact ⟨⟨W1p.const c, W1p.const_mem_w1pVanishingOnSubmodule_empty ENNReal.ofNat_ne_top hb c⟩,
+      W1p.value_const c, W1p.gradient_const c⟩
 
 end PDE
 

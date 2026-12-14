@@ -70,7 +70,7 @@ theorem zigzagAlgebraProjectiveDGHomWeightedTracePairing_apply
         (L i i (-2) (dgComp k f g (by omega)) : Z) := by
   rw [zigzagAlgebraProjectiveDGHomWeightedTracePairing, LinearMap.compl₁₂_apply,
     zigzagAlgebraGradedCornerWeightedTracePairing_apply]
-  simp only [LinearEquiv.coe_coe]
+  simp only [LinearEquiv.coe_toLinearMap]
   rw [← coe_zigzagAlgebraProjectiveDGHomEquivCornerOfDegree_comp
     k G i j i d (2 - d) 2 (by omega) f g]
   norm_num only [coe_zigzagAlgebraProjectiveDGHomEquivCornerOfDegree_apply, castDeg_self]
@@ -92,6 +92,6 @@ theorem zigzagAlgebraProjectiveDGHomWeightedTracePairing_flip
     coe_zigzagAlgebraProjectiveDGHomEquivCornerOfDegree_apply] at h
   norm_num only [castDeg_self] at h
   simpa only [zigzagAlgebraProjectiveDGHomWeightedTracePairing, LinearMap.compl₁₂_apply,
-    LinearEquiv.coe_coe] using h
+    LinearEquiv.coe_toLinearMap] using h
 
 end TauCeti

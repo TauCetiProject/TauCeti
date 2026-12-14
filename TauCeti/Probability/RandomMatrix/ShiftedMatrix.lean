@@ -8,12 +8,15 @@ module
 public import Mathlib.Analysis.Complex.Basic
 public import Mathlib.Analysis.Real.Sqrt
 public import Mathlib.Topology.Instances.Matrix
+public import TauCeti.Analysis.Matrix.Resolvent.NormalizedTrace
 
 /-!
 # Shifted and scaled entry arrays
 
 Scaling by the reciprocal square root of the dimension and adding a deterministic
-matrix gives the inputs to Hermitian dilation in the circular-law argument.
+matrix gives the inputs to Hermitian dilation in the circular-law argument. The Hermitian
+dilation of such an array, and at a nonreal spectral parameter its normalized resolvent trace,
+are continuous in the entries.
 -/
 
 public section
@@ -51,5 +54,24 @@ theorem continuous_addInvSqrtCardSmulEntries {n : Type*} [Fintype n]
     (D : Matrix n n ℂ) : Continuous D.addInvSqrtCardSmulEntries := by
   unfold addInvSqrtCardSmulEntries
   fun_prop
+
+/-- The Hermitian dilation `[[0, Z], [Zᴴ, 0]]` of the shifted and rescaled array
+`Z = D.addInvSqrtCardSmulEntries x` is continuous in the entries `x`. -/
+theorem continuous_fromBlocks_addInvSqrtCardSmulEntries {n : Type*} [Fintype n]
+    (D : Matrix n n ℂ) :
+    Continuous fun x ↦ fromBlocks 0 (D.addInvSqrtCardSmulEntries x)
+      (D.addInvSqrtCardSmulEntries x)ᴴ 0 := by
+  have hZ := continuous_addInvSqrtCardSmulEntries D
+  exact continuous_const.matrix_fromBlocks hZ hZ.matrix_conjTranspose continuous_const
+
+/-- At a nonreal spectral parameter, the normalized resolvent trace of the Hermitian dilation
+`[[0, Z], [Zᴴ, 0]]` of the shifted and rescaled array `Z = D.addInvSqrtCardSmulEntries x` is
+continuous in the entries `x`. -/
+theorem continuous_normalizedResolventTrace_fromBlocks_addInvSqrtCardSmulEntries {n : Type*}
+    [Fintype n] [DecidableEq n] (D : Matrix n n ℂ) {z : ℂ} (hz : z.im ≠ 0) :
+    Continuous fun x ↦ (fromBlocks 0 (D.addInvSqrtCardSmulEntries x)
+      (D.addInvSqrtCardSmulEntries x)ᴴ 0).normalizedResolventTrace z :=
+  (continuous_fromBlocks_addInvSqrtCardSmulEntries D).matrix_normalizedResolventTrace_of_isHermitian
+    (fun _ ↦ IsHermitian.fromBlocks isHermitian_zero rfl isHermitian_zero) hz
 
 end Matrix

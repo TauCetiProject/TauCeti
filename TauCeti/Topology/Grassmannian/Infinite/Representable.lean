@@ -73,7 +73,7 @@ abbrev infiniteGrassmannianObj : ParacompactHomotopyCat.{u} :=
 /-- The projection `ULift Gr_k(𝕜^∞) → Gr_k(𝕜^∞)`, the homeomorphism `Homeomorph.ulift`. -/
 abbrev infiniteGrassmannianULiftProj :
     C(ULift.{u} (infiniteGrassmannian 𝕜 k), infiniteGrassmannian 𝕜 k) :=
-  Homeomorph.ulift.{u} (X := infiniteGrassmannian 𝕜 k)
+  (Homeomorph.ulift.{u} (X := infiniteGrassmannian 𝕜 k)).toContinuousMap
 
 /-- The class of the universal tautological bundle `γ_k`, pulled back to the lifted Grassmannian
 along the projection `ULift.down`. -/

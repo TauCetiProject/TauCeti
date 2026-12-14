@@ -148,7 +148,7 @@ its image in `CF^∞`, forgetting the second index, has polynomial coefficients,
 `CF⁻`. -/
 theorem knotInfinityForget_mem_minusLattice_iff {c : H.Generator × ℤ × ℤ →₀ ZMod 2}
     (hc : c ∈ H.knotInfinityAlexanderSubmodule A) :
-    H.knotInfinityForget c ∈ H.minusLattice ↔
+    H.knotInfinityForget c ∈ H.minusLattice (ZMod 2) ↔
       c ∈ H.knotInfinityFiltration {p | p.1 ≤ 0} := by
   simp only [mem_minusLattice_iff, Set.mem_range, exists_toLaurent_eq_iff,
     coeff_knotInfinityForget_apply hc, mem_knotInfinityFiltration_iff, Set.mem_ofPred_eq]
@@ -177,6 +177,14 @@ noncomputable def knotInfinityMinusSubmodule (A : H.Generator → ℤ) :
     Submodule (ZMod 2) (H.knotInfinityAlexanderSubmodule A) :=
   (H.knotInfinityFiltration {p | p.1 ≤ 0}).comap (H.knotInfinityAlexanderSubmodule A).subtype
 
+/-- A chain of `CFK^∞` lies in the filtration level `C{S}` exactly when every cell `[x, i, j]` of
+its support has `(i, j) ∈ S`. -/
+theorem mem_comap_knotInfinityFiltration_iff {S : Set (ℤ × ℤ)}
+    {c : H.knotInfinityAlexanderSubmodule A} :
+    c ∈ (H.knotInfinityFiltration S).comap (H.knotInfinityAlexanderSubmodule A).subtype ↔
+      ∀ g ∈ (c : H.Generator × ℤ × ℤ →₀ ZMod 2).support, g.2 ∈ S :=
+  mem_knotInfinityFiltration_iff
+
 /-- A chain of `CFK^∞` lies in `C{i ≤ 0}` exactly when it lies over the levels with `i ≤ 0`. -/
 theorem mem_knotInfinityMinusSubmodule_iff {c : H.knotInfinityAlexanderSubmodule A} :
     c ∈ H.knotInfinityMinusSubmodule A ↔
@@ -185,7 +193,8 @@ theorem mem_knotInfinityMinusSubmodule_iff {c : H.knotInfinityAlexanderSubmodule
 
 /-- A chain of `CFK^∞` lies in `C{i ≤ 0}` exactly when its image in `CF^∞` lies in `CF⁻`. -/
 theorem knotInfinityAlexanderEquiv_mem_minusLattice_iff {c : H.knotInfinityAlexanderSubmodule A} :
-    H.knotInfinityAlexanderEquiv A c ∈ H.minusLattice ↔ c ∈ H.knotInfinityMinusSubmodule A := by
+    H.knotInfinityAlexanderEquiv A c ∈ H.minusLattice (ZMod 2) ↔
+      c ∈ H.knotInfinityMinusSubmodule A := by
   rw [knotInfinityAlexanderEquiv_apply]
   exact knotInfinityForget_mem_minusLattice_iff c.property
 
@@ -194,7 +203,7 @@ theorem map_knotInfinityMinusSubmodule :
     (H.knotInfinityMinusSubmodule A).map
         (H.knotInfinityAlexanderEquiv A :
           H.knotInfinityAlexanderSubmodule A →ₗ[ZMod 2] H.Generator →₀ (ZMod 2)[T;T⁻¹]) =
-      H.minusLattice.restrictScalars (ZMod 2) := by
+      (H.minusLattice (ZMod 2)).restrictScalars (ZMod 2) := by
   ext d
   rw [Submodule.mem_map_equiv, Submodule.restrictScalars_mem,
     ← knotInfinityAlexanderEquiv_mem_minusLattice_iff, LinearEquiv.apply_symm_apply]
@@ -254,6 +263,22 @@ variable [Fintype Point] [DecidableEq Region] [Fintype Region]
 
 variable {χ : Region → ℤ} {w z : Basepoint}
 
+/-- **The filtration levels of `CFK^∞` over lower sets are subcomplexes.** For a lower set `S` of
+`ℤ × ℤ`, the chains of `CFK^∞` over `S` are preserved by the differential of `CFK^∞`. -/
+theorem comap_knotInfinityFiltration_le_comap_knotInfinityDifferential {S : Set (ℤ × ℤ)}
+    (hS : IsLowerSet S)
+    (hA : ∀ {x y : H.Generator} {D : Region → ℤ}, H.IsDomainBetween x y D →
+      A x - A y = D (H.basepoint z) - D (H.basepoint w)) :
+    (H.knotInfinityFiltration S).comap (H.knotInfinityAlexanderSubmodule A).subtype ≤
+      ((H.knotInfinityFiltration S).comap (H.knotInfinityAlexanderSubmodule A).subtype).comap
+        ((H.knotInfinityDifferential χ w z).restrict
+          (knotInfinityAlexanderSubmodule_le_comap_knotInfinityDifferential hA)) :=
+  fun _ hc => by
+    -- The restricted differential acts on the underlying chains of `CFK^∞`.
+    rw [Submodule.mem_comap, Submodule.coe_subtype] at hc
+    rw [Submodule.mem_comap, LinearMap.restrict_apply, Submodule.mem_comap, Submodule.coe_subtype]
+    exact knotInfinityFiltration_le_comap_knotInfinityDifferential hS hc
+
 /-- **`C{i ≤ 0}` is a subcomplex of `CFK^∞`.** -/
 theorem knotInfinityMinusSubmodule_le_comap_knotInfinityDifferential
     (hA : ∀ {x y : H.Generator} {D : Region → ℤ}, H.IsDomainBetween x y D →
@@ -261,8 +286,8 @@ theorem knotInfinityMinusSubmodule_le_comap_knotInfinityDifferential
     H.knotInfinityMinusSubmodule A ≤ (H.knotInfinityMinusSubmodule A).comap
       ((H.knotInfinityDifferential χ w z).restrict
         (knotInfinityAlexanderSubmodule_le_comap_knotInfinityDifferential hA)) :=
-  fun _ hc => knotInfinityFiltration_le_comap_knotInfinityDifferential
-    (fun _ _ hpq hq => le_trans hpq.1 hq) hc
+  comap_knotInfinityFiltration_le_comap_knotInfinityDifferential
+    (fun _ _ hpq hq => le_trans hpq.1 hq) hA
 
 /-- **`C{i ≤ 0}` and `CF⁻` are isomorphic complexes.** For an Alexander grading `A` with
 `A(x) - A(y) = n_z(D) - n_w(D)` for every domain `D` from `x` to `y`, the isomorphism
@@ -296,8 +321,9 @@ chain to the class of its image in `CF^∞`, forgetting the second index. It is 
 noncomputable def knotInfinityPlusMap (A : H.Generator → ℤ) (w : Basepoint) :
     H.knotInfinityAlexanderSubmodule A →ₗ[ZMod 2]
       (H.Generator →₀ (ZMod 2)[T;T⁻¹]) ⧸
-        (H.withBasepoints fun _ : Unit => H.basepoint w).minusLattice :=
-  (H.withBasepoints fun _ : Unit => H.basepoint w).minusLattice.mkQ.restrictScalars (ZMod 2) ∘ₗ
+        (H.withBasepoints fun _ : Unit => H.basepoint w).minusLattice (ZMod 2) :=
+  ((H.withBasepoints fun _ : Unit => H.basepoint w).minusLattice (ZMod 2)).mkQ.restrictScalars
+      (ZMod 2) ∘ₗ
     (H.knotInfinityAlexanderEquiv A).toLinearMap
 
 variable {w : Basepoint}

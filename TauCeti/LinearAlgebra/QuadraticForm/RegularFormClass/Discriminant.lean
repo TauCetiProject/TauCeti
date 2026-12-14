@@ -61,6 +61,8 @@ is killed by two.
 * `TauCeti.RegularFormClass.discr_mk_rankOne_mul_of_even` and
   `TauCeti.RegularFormClass.signedDiscr_mk_rankOne_mul_of_even`: scaling a class of even rank
   leaves its (signed) discriminant unchanged.
+* `TauCeti.RegularFormClass.discr_mk_rankOne_mul_of_odd`: scaling a class of odd rank by `a`
+  adds `squareClass a` to its discriminant.
 * `TauCeti.RegularFormClass.discr_mk_rankOne_add`: adjoining the line `⟨a⟩` adds
   `squareClass a` to the discriminant.
 * `TauCeti.RegularFormClass.eq_one_of_rank_eq_one_of_discr_eq_zero`: a rank-one class of trivial
@@ -209,6 +211,15 @@ theorem discr_mk_rankOne_mul_of_even (a : Kˣ) {x : RegularFormClass K}
   rw [discr_mk_rankOne_mul, hk, ← two_mul, mul_nsmul',
     ZModModule.char_nsmul_eq_zero 2 (k • squareClass a)]
   exact zero_add (discr x)
+
+/-- **Scaling a class of odd rank** by a unit `a` adds `squareClass a` to its discriminant. -/
+theorem discr_mk_rankOne_mul_of_odd (a : Kˣ) {x : RegularFormClass K}
+    (hx : Odd x.rank) :
+    discr (Quotient.mk (regularFormSetoid K) ⟨1, fun _ => a⟩ * x) = squareClass a + discr x := by
+  obtain ⟨k, hk⟩ := hx
+  rw [discr_mk_rankOne_mul, hk, add_nsmul, mul_nsmul',
+    ZModModule.char_nsmul_eq_zero 2 (k • squareClass a), one_nsmul]
+  exact congrArg (· + discr x) (zero_add (squareClass a))
 
 /-- **Adjoining a line**: `d(⟨a⟩ ⊥ q) = squareClass a + d(q)`. -/
 theorem discr_mk_rankOne_add (a : Kˣ) (x : RegularFormClass K) :

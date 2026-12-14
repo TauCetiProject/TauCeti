@@ -65,10 +65,10 @@ theorem reflection_linear (α : AffineRoot φ) : α.reflection.linear = P.corefl
   intro v
   have h := α.reflection.toAffineMap.linear_apply_vsub (v +ᵥ Apartment.base φ) (Apartment.base φ)
   have h' := (P.affineCoreflection α.gradient (-α.constant)).toAffineMap.linear_apply_vsub v 0
-  simp only [AffineEquiv.linear_toAffineMap, LinearEquiv.coe_coe, vadd_vsub,
+  simp only [AffineEquiv.linear_toAffineMap, LinearEquiv.coe_toLinearMap, vadd_vsub,
     AffineEquiv.coe_toAffineMap, Apartment.vsub_def, displacement_reflection,
     Apartment.displacement_vadd, Apartment.displacement_base, add_zero] at h
-  simp only [AffineEquiv.linear_toAffineMap, LinearEquiv.coe_coe, vsub_eq_sub, sub_zero,
+  simp only [AffineEquiv.linear_toAffineMap, LinearEquiv.coe_toLinearMap, vsub_eq_sub, sub_zero,
     AffineEquiv.coe_toAffineMap, RootPairing.linear_affineCoreflection] at h'
   exact h.trans h'.symm
 

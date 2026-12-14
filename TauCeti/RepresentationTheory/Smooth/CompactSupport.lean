@@ -6,17 +6,20 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Topology.LocallyConstant.CompactSupport
-public import TauCeti.RepresentationTheory.Smooth.Basic
+public import TauCeti.RepresentationTheory.Smooth.LocallyConstant
 public import Mathlib.Data.Set.Pointwise.Support
 public import Mathlib.Topology.Algebra.ConstMulAction
 public import TauCeti.Topology.Algebra.Group.CompactOpens
+import TauCeti.Topology.Algebra.Group.LocallyConstant
 
 /-!
 # The translation representation on locally constant functions with compact support
 
 Let a topological group `G` act on a topological space `X`, by homeomorphisms. Then `G` acts on
 the `R`-module `C_c^∞(X, M)` of locally constant functions with compact support
-(`LocallyConstant.compactlySupported`) by translation, `(g • f)(x) = f(g⁻¹ • x)`. When the action
+(`LocallyConstant.compactlySupported`) by translation, `(g • f)(x) = f(g⁻¹ • x)`: this is the
+restriction of the translation representation `TauCeti.locallyConstantRep` on all locally constant
+functions to the stable submodule `C_c^∞(X, M)`. When the action
 on `X` is jointly continuous this representation is smooth: for a test function `f`, uniform
 local constancy over the compact support of `f` gives a neighbourhood `U` of `1` with
 `f(g • y) = f(y)` and `f(g⁻¹ • y) = f(y)` for every `g ∈ U` and every `y` in the support, and then
@@ -53,21 +56,19 @@ namespace TauCeti
 variable (R G X M : Type*) [Semiring R] [AddCommMonoid M] [Module R M] [Group G]
   [TopologicalSpace X] [MulAction G X] [ContinuousConstSMul G X]
 
-/-- **The translation representation** of `G` on `C_c^∞(X, M)`: `(g • f)(x) = f(g⁻¹ • x)`. -/
-def compactlySupportedRep : Representation R G (LocallyConstant.compactlySupported R X M) where
-  toFun g := (LocallyConstant.comapₗ R ⟨(g⁻¹ • ·), continuous_const_smul _⟩).restrict
-    fun _ hf ↦ LocallyConstant.mem_compactlySupported.2 <|
-      (LocallyConstant.mem_compactlySupported.1 hf).comp_homeomorph (Homeomorph.smul g⁻¹)
-  map_one' := LinearMap.ext fun _ ↦ Subtype.ext <| LocallyConstant.ext fun x ↦ by simp
-  map_mul' g h := LinearMap.ext fun f ↦ Subtype.ext <| LocallyConstant.ext fun x ↦ by
-    simp [mul_smul]
+/-- **The translation representation** of `G` on `C_c^∞(X, M)`: `(g • f)(x) = f(g⁻¹ • x)`, the
+restriction of `TauCeti.locallyConstantRep` to the compactly supported functions. -/
+def compactlySupportedRep : Representation R G (LocallyConstant.compactlySupported R X M) :=
+  (locallyConstantRep R G X M).subrepresentation _ fun g f hf ↦ by
+    rw [Submodule.mem_comap, LocallyConstant.mem_compactlySupported, coe_locallyConstantRep]
+    exact (LocallyConstant.mem_compactlySupported.1 hf).comp_homeomorph _
 
 variable {R G X M}
 
 @[simp]
 theorem compactlySupportedRep_apply_coe (g : G) (f : LocallyConstant.compactlySupported R X M)
     (x : X) : (compactlySupportedRep R G X M g f : LocallyConstant X M) x = f.val (g⁻¹ • x) :=
-  (rfl)
+  locallyConstantRep_apply g f.val x
 
 /-- Translation by `g` sends the value at `x` to the value at `g • x`. -/
 theorem compactlySupportedRep_apply_smul (g : G) (f : LocallyConstant.compactlySupported R X M)
@@ -112,24 +113,12 @@ theorem compactlySupportedRep_apply_eq_one {g : G} (hg : ∀ x : X, g • x = x)
 neighbourhood of `1`: **the translation representation is smooth**. -/
 instance isSmooth_compactlySupportedRep [TopologicalSpace G] [IsTopologicalGroup G]
     [ContinuousSMul G X] : (compactlySupportedRep R G X M).IsSmooth where
-  isOpen_stabilizer f := by
-    set φ : LocallyConstant X M := f.val
-    -- Uniform local constancy of `(y, g) ↦ φ (g • y)` on the compact support, near `1`.
-    obtain ⟨V, hVopen, hV1, hV⟩ := (φ.isLocallyConstant.comp_continuous
-      (continuous_snd.smul continuous_fst)).exists_isOpen_forall_mem_eq
-        (LocallyConstant.mem_compactlySupported.1 f.property).isCompact (1 : G)
-    have hVn : V ∈ nhds (1 : G) := hVopen.mem_nhds hV1
-    refine Subgroup.isOpen_of_mem_nhds _ (Filter.mem_of_superset (Filter.inter_mem hVn
-      (inv_mem_nhds_one G hVn)) fun g hg ↦ ?_)
-    rw [SetLike.mem_coe, Representation.mem_stabilizer]
-    refine Subtype.ext <| LocallyConstant.ext fun y ↦ ?_
-    rw [compactlySupportedRep_apply_coe]
-    -- If `y` or `g⁻¹ • y` lies in the support, translate from that point; otherwise both values
-    -- vanish.
-    by_cases hy : y ∈ tsupport φ
-    · simpa using hV g⁻¹ hg.2 y hy
-    by_cases hy' : g⁻¹ • y ∈ tsupport φ
-    · simpa using (hV g hg.1 (g⁻¹ • y) hy').symm
-    rw [image_eq_zero_of_notMem_tsupport hy, image_eq_zero_of_notMem_tsupport hy']
+  isOpen_stabilizer f := Subgroup.isOpen_of_mem_nhds _ <|
+    -- A test function is invariant under translation by every `g` near `1`, uniformly.
+    (eventually_forall_apply_act_eq_of_hasCompactSupport f.val.isLocallyConstant
+      (LocallyConstant.mem_compactlySupported.1 f.property) (act := fun x g ↦ g • x)
+      (continuous_snd.smul continuous_fst) (one_smul G) fun _ _ ↦ inv_smul_smul _ _).mono
+      fun g hg ↦ Representation.mem_stabilizer.2 <| Subtype.ext <| LocallyConstant.ext fun x ↦ by
+        simpa using (hg (g⁻¹ • x)).symm
 
 end TauCeti

@@ -5,12 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.Normed.Module.Completion
 public import Mathlib.Analysis.Normed.Unbundled.SpectralNorm
 public import Mathlib.Topology.Algebra.Algebra.Equiv
-public import TauCeti.Topology.Algebra.UniformRing
+public import TauCeti.Analysis.Normed.Field.Completion
 
-import Mathlib.Topology.MetricSpace.Completion
 import TauCeti.Analysis.Normed.Unbundled.SpectralNorm.Basic
 
 /-!
@@ -41,6 +39,9 @@ compares the actions of the absolute Galois group on the two completed algebraic
   functoriality.
 * `AlgEquiv.completion_autCongr`: completion commutes with conjugation.
 * `AlgEquiv.coe_completion_restrictScalars`: the extension does not depend on the base field.
+* `IntermediateField.completionEmbedding_completion`: the embedding intertwines compatible
+  completed automorphisms. For normal intermediate fields, this applies to every ambient
+  automorphism and its restriction (`completionEmbedding_restrictNormal_completion`).
 
 ## References
 
@@ -173,3 +174,36 @@ theorem coe_completion_restrictScalars (φ : E ≃ₐ[L] E') :
 end Tower
 
 end AlgEquiv
+
+namespace IntermediateField
+
+variable {K L : Type*} [NormedField K] [IsUltrametricDist K] [CompleteSpace K]
+  [NormedField L] [NormedAlgebra K L] [Algebra.IsAlgebraic K L]
+
+/-- Compatible automorphisms of an intermediate field and its ambient field remain compatible
+with the embedding after completion. Normality of the intermediate field is not required. -/
+theorem completionEmbedding_completion (E : IntermediateField K L)
+    (τ : E ≃ₐ[K] E) (σ : L ≃ₐ[K] L) (h : ∀ y : E, E.val (τ y) = σ (E.val y))
+    (x : Completion E) :
+    E.completionEmbedding (τ.completion x) = σ.completion (E.completionEmbedding x) := by
+  simp only [coe_completionEmbedding, AlgEquiv.completion_apply]
+  have hE : Isometry E.val := isometry_subtypeVal
+  calc
+    _ = Completion.map (E.val ∘ τ) x :=
+      congrFun (Completion.map_comp hE.uniformContinuous
+        τ.toAlgHom.isometry.uniformContinuous) x
+    _ = Completion.map (σ ∘ E.val) x :=
+      congrArg (fun f : E → L ↦ Completion.map f x) (funext h)
+    _ = _ := (congrFun (Completion.map_comp σ.toAlgHom.isometry.uniformContinuous
+      hE.uniformContinuous) x).symm
+
+/-- Completing a restricted automorphism commutes with the intermediate-field embedding. -/
+@[simp]
+theorem completionEmbedding_restrictNormal_completion (E : IntermediateField K L) [Normal K E]
+    (σ : L ≃ₐ[K] L) (x : Completion E) :
+    E.completionEmbedding ((σ.restrictNormal E).completion x) =
+      σ.completion (E.completionEmbedding x) :=
+  E.completionEmbedding_completion (σ.restrictNormal E) σ
+    (AlgEquiv.restrictNormal_apply E σ) x
+
+end IntermediateField

@@ -37,12 +37,18 @@ columns. In the classical cohomological indexing `E_r^{s,t}`, with
   (`TauCeti.TopCat.isZero_sphereSerreCohomologySpectralSequence_page_X_of_isZero`);
 * so `d_n` is injective when `H^q(E; M) = 0`
   (`TauCeti.TopCat.mono_sphereSerreCohomologySpectralSequence_page_d`) and surjective when
-  `H^{q+1}(E; M) = 0` (`TauCeti.TopCat.epi_sphereSerreCohomologySpectralSequence_page_d`).
+  `H^{q+1}(E; M) = 0` (`TauCeti.TopCat.epi_sphereSerreCohomologySpectralSequence_page_d`);
+* the corner `E_{n+1}^{0,0}` of the last page is `H⁰(E; M)` for every Serre fibration
+  (`TauCeti.TopCat.sphereSerreCohomologySpectralSequencePageXIsoCohomologyZero`), and the object
+  `E_{n+1}^{n,t}` of the top column is `H^{n+t}(E; M)` for every map when the fibre over the pole
+  has no cohomology in degree `n + t`
+  (`TauCeti.TopCat.sphereSerreCohomologySpectralSequencePageXIsoCohomologyTop`), since then the
+  graded pieces of the filtration of `H^{n+t}(E; M)` below the top column vanish.
 
 These are the statements of the cohomological Wang sequence of a fibration over a sphere, read on
-the spectral sequence. Only the identification of the column `n` uses that `p` is a Serre
-fibration: the shape of the spectral sequence comes from the filtration alone. The homological
-counterpart is `TauCeti.TopCat.sphereSerreSpectralSequence`.
+the spectral sequence. Only the identification of the column `n` and that of the corner
+`E_{n+1}^{0,0}` use that `p` is a Serre fibration: the shape of the spectral sequence comes from
+the filtration alone. The homological counterpart is `TauCeti.TopCat.sphereSerreSpectralSequence`.
 
 ## Indexing
 
@@ -186,6 +192,22 @@ theorem sphereSerreCohomologySpectralSequencePageXIsoFirstPageX_hom (r : ℤ) (h
           hs)).hom :=
   (rfl)
 
+/-- On the page `n + 1` of the cohomological Serre spectral sequence of a map to `Sⁿ`, the object at
+`(s, t)` with `0 ≤ s ≤ n` is the graded piece `F^s H^{s+t}(E; M) / F^{s+1} H^{s+t}(E; M)` of the
+filtration of the abutment, since the filtration of `E` has the two stages `p⁻¹(x₀) ⊆ E`. The
+piece `F^s` sits at the index `-s`. -/
+private def sphereSerreCohomologySpectralSequencePageXIsoGraded (s t : ℤ) (hs₀ : 0 ≤ s)
+    (hsn : s ≤ n) :
+    letI := sphereRelCWComplex h
+    ((sphereSerreCohomologySpectralSequence h p R k M).page (n + 1)).X (s, t) ≅
+      cokernel ((serreCohomologySpectralObject (univ : Set (sphere (0 : EuclideanSpace ℝ ι) 1)) p
+        R k M).abutmentFiltrationMap (-s - 1) (s + t)) :=
+  letI := sphereRelCWComplex h
+  filteredSpaceCohomologySpectralSequencePageXIsoGradedOfFinite (ModuleCat.of R R) k M
+    (monotone_preimageSkeleton (C := univ) p) (a := -1) (b := n)
+    (preimageSkeleton_sphereRelCWComplex_of_neg h p (by lia))
+    (preimageSkeleton_sphereRelCWComplex_of_le h p le_rfl) (n + 1) (by lia) s t (by lia) (by lia)
+
 /-- **The page `n + 1` of the cohomological Serre spectral sequence of a map to `Sⁿ` vanishes
 where the total space has no cohomology:** its object at `(s, t)` is zero when the cohomology
 `Hᵐ(E; M)` of its total degree `m = s + t` is. The reason is that the filtration of `E` has the two
@@ -203,11 +225,7 @@ theorem isZero_sphereSerreCohomologySpectralSequence_page_X_of_isZero (s t : ℤ
       (isZero_sphereSerreCohomologySpectralSequence_page_one_X h p R k M s t (by lia) (by lia))
       (n + 1) (by lia)
   -- Inside them it is a graded piece of the finite filtration of `Hᵐ(E; M)`, which vanishes.
-  have e := filteredSpaceCohomologySpectralSequencePageXIsoGradedOfFinite (ModuleCat.of R R) k M
-    (monotone_preimageSkeleton (C := univ) p) (a := -1) (b := n)
-    (preimageSkeleton_sphereRelCWComplex_of_neg h p (by lia))
-    (preimageSkeleton_sphereRelCWComplex_of_le h p le_rfl) (n + 1) (by lia) s t (by lia)
-    (by lia)
+  have e := sphereSerreCohomologySpectralSequencePageXIsoGraded h p R k M s t hs.1 hs.2
   refine IsZero.of_iso (IsZero.of_epi (cokernel.π _) (IsZero.of_mono
     ((filteredSpaceCohomologySpectralObject (ModuleCat.of R R) k M
       (monotone_preimageSkeleton (C := univ) p)).abutmentFiltrationι _ _) ?_)) e
@@ -267,6 +285,105 @@ theorem epi_sphereSerreCohomologySpectralSequence_page_d (hn : 1 ≤ n) (r : ℤ
         (by lia)).eq_of_tgt _ _)
   · simp only; lia
   · simp only; lia
+
+/-! ### The corners of the last page -/
+
+/-- On the page `n + 1` of the cohomological Serre spectral sequence of a map to `Sⁿ`, the object at
+`(s, t)` with `0 ≤ s ≤ n` and `s + t = m` is `Hᵐ(E; M)` when the piece `F^{s+1} Hᵐ(E; M)` of the
+filtration of the abutment vanishes and the piece `F^s Hᵐ(E; M)` is everything: the graded piece
+`F^s Hᵐ / F^{s+1} Hᵐ` is then all of `Hᵐ(E; M)`. The piece `F^s` sits at the index `-s`. -/
+private def sphereSerreCohomologySpectralSequencePageXIsoCohomology (s t : ℤ) (hs₀ : 0 ≤ s)
+    (hsn : s ≤ n) {m : ℕ} (hm : s + t = m)
+    (hF : letI := sphereRelCWComplex h
+      IsZero ((serreCohomologySpectralObject (univ : Set (sphere (0 : EuclideanSpace ℝ ι) 1)) p
+        R k M).abutmentFiltration (-s - 1) m))
+    (hι : letI := sphereRelCWComplex h
+      IsIso ((serreCohomologySpectralObject (univ : Set (sphere (0 : EuclideanSpace ℝ ι) 1)) p
+        R k M).abutmentFiltrationι (-s) m)) :
+    ((sphereSerreCohomologySpectralSequence h p R k M).page (n + 1)).X (s, t) ≅
+      E.singularCohomology (ModuleCat.of R R) k M m :=
+  letI := sphereRelCWComplex h
+  let X := serreCohomologySpectralObject (univ : Set (sphere (0 : EuclideanSpace ℝ ι) 1)) p R k M
+  haveI := X.isIso_cokernel_π_abutmentFiltrationMap_of_isZero hF
+  sphereSerreCohomologySpectralSequencePageXIsoGraded h p R k M s t hs₀ hsn ≪≫
+    eqToIso (by rw [hm]) ≪≫ (asIso (cokernel.π (X.abutmentFiltrationMap (-s - 1) m))).symm ≪≫
+    eqToIso (by congr 1; ring) ≪≫ asIso (X.abutmentFiltrationι (-s) m) ≪≫
+    filteredSpaceCohomologyAbutmentIso (ModuleCat.of R R) k M
+      (monotone_preimageSkeleton (C := univ) p) m
+
+/-- In the cohomological Serre spectral sequence of a map to `Sⁿ`, the piece `F^0 Hᵐ(E; M)` of the
+filtration of the abutment, at the index `0`, is all of `Hᵐ(E; M)`: it is the image of the
+cohomology of `E` relative to the empty stage `p⁻¹(X⁻¹)`. -/
+private lemma isIso_sphereSerreCohomologySpectralObject_abutmentFiltrationι_zero (m : ℤ) :
+    letI := sphereRelCWComplex h
+    IsIso ((serreCohomologySpectralObject (univ : Set (sphere (0 : EuclideanSpace ℝ ι) 1)) p
+      R k M).abutmentFiltrationι 0 m) :=
+  letI := sphereRelCWComplex h
+  CochainComplex.isIso_filtrationAbutmentFiltrationι _ _ (b := 0) (by
+    exact singularCochainFiltration_eq_top _ _ _
+      (preimageSkeleton_sphereRelCWComplex_of_neg h p (by lia : -(0 : ℤ) - 1 < 0))) m
+
+/-- In the cohomological Serre spectral sequence of a map to `Sⁿ`, the limit object `E∞` at an
+index `j` with `-n - 1 ≤ j < 0`, the graded piece `F^i Hᵐ / F^{i+1} Hᵐ` for `i = -j - 1`, vanishes
+when the object at `(i, m - i) = (-j - 1, m + j + 1)` of the page `n + 1` does. -/
+private lemma isZero_sphereSerreCohomologySpectralObject_EInfty (j m : ℤ) (hj₁ : -(n : ℤ) - 1 ≤ j)
+    (hj₂ : j < 0)
+    (hZ : IsZero (((sphereSerreCohomologySpectralSequence h p R k M).page (n + 1)).X
+      (-j - 1, m + j + 1))) :
+    letI := sphereRelCWComplex h
+    IsZero ((serreCohomologySpectralObject (univ : Set (sphere (0 : EuclideanSpace ℝ ι) 1)) p
+      R k M).EInfty j m) := by
+  let _ := sphereRelCWComplex h
+  have e := sphereSerreCohomologySpectralSequencePageXIsoGraded h p R k M (-j - 1) (m + j + 1)
+    (by lia) (by lia)
+  rw [show -(-j - 1) - 1 = j by ring, show -j - 1 + (m + j + 1) = m by ring] at e
+  exact (hZ.of_iso e.symm).of_iso ((serreCohomologySpectralObject _ p R k M).EInftyIsoCokernel _ _)
+
+/-- **The top column of the last page of the cohomological Serre spectral sequence of a map to
+`Sⁿ`.** For `n ≥ 1`, on the page `n + 1`, the last one, the object at `(n, t)` is `Hᵐ(E; M)`, for
+`m = n + t`, when the fibre over the pole has no cohomology in degree `m`. Indeed the piece
+`F^{n+1} Hᵐ(E; M)` vanishes, and the graded pieces `F^i Hᵐ / F^{i+1} Hᵐ` below the top column vanish
+too: for `0 < i < n` the column `i` is empty, and the column `0` of the first page is the
+cohomology of the fibre over the pole. -/
+def sphereSerreCohomologySpectralSequencePageXIsoCohomologyTop (hn : 1 ≤ n) {m : ℕ}
+    (hF : IsZero ((_root_.TopCat.of (p ⁻¹' {spherePolePoint h} : Set E)).singularCohomology
+      (ModuleCat.of R R) k M m))
+    (s t : ℤ) (hs : s = n) (hm : s + t = m) :
+    ((sphereSerreCohomologySpectralSequence h p R k M).page (n + 1)).X (s, t) ≅
+      E.singularCohomology (ModuleCat.of R R) k M m :=
+  letI := sphereRelCWComplex h
+  sphereSerreCohomologySpectralSequencePageXIsoCohomology h p R k M s t (by lia) (by lia) hm
+    (CochainComplex.isZero_filtrationAbutmentFiltration _ _ (by
+      exact singularCochainFiltration_eq_bot _ _ _
+        (preimageSkeleton_sphereRelCWComplex_of_le h p (by lia : (n : ℤ) ≤ -(-s - 1) - 1))) _)
+    ((serreCohomologySpectralObject _ p R k M).isIso_abutmentFiltrationι_of_isZero_EInfty
+      (b := 0) (by lia) (isIso_sphereSerreCohomologySpectralObject_abutmentFiltrationι_zero h p
+        R k M m) fun j hj₁ hj₂ ↦ by
+      refine isZero_sphereSerreCohomologySpectralObject_EInfty h p R k M j m (by lia) hj₂
+        ((sphereSerreCohomologySpectralSequence h p R k M).isZero_page_X_of_le le_rfl ?_ (n + 1)
+          (by lia))
+      rcases eq_or_ne j (-1) with rfl | hj
+      · exact hF.of_iso (sphereSerreCohomologySpectralSequenceFirstPageXIsoPole h p R k M hn m
+          _ _ (by ring) (by ring))
+      · exact isZero_sphereSerreCohomologySpectralSequence_page_one_X h p R k M _ _ (by lia)
+          (by lia))
+
+variable {p} in
+/-- **The corner `E_{n+1}^{0,0}` of the cohomological Serre spectral sequence of a Serre fibration
+over `Sⁿ`** is `H⁰(E; M)`: on the page `n + 1`, the last one, the piece
+`F^1 H⁰(E; M)` of the filtration of the abutment vanishes, so the graded piece `F^0 H⁰ / F^1 H⁰` at
+`(0, 0)` is everything. -/
+def sphereSerreCohomologySpectralSequencePageXIsoCohomologyZero (hp : serreFibrations p)
+    (s t : ℤ) (hs : s = 0) (ht : t = 0) :
+    ((sphereSerreCohomologySpectralSequence h p R k M).page (n + 1)).X (s, t) ≅
+      E.singularCohomology (ModuleCat.of R R) k M 0 :=
+  letI := sphereRelCWComplex h
+  sphereSerreCohomologySpectralSequencePageXIsoCohomology h p R k M s t (by lia) (by lia)
+    (by lia)
+    (by rw [hs, neg_zero, zero_sub, Nat.cast_zero]
+        exact isZero_serreCohomologySpectralObject_abutmentFiltration hp R k M univ
+          (subset_univ _) (s := 1) (n := 0) (by lia))
+    (hs ▸ isIso_sphereSerreCohomologySpectralObject_abutmentFiltrationι_zero h p R k M _)
 
 end TopCat
 

@@ -150,8 +150,17 @@ theorem isFunctionField_of_sq_add_sq_add_one_eq_zero {y : F} (hgen : (RatFunc k)
   have h1 : FiniteDimensional (RatFunc k) (RatFunc k)⟮y⟯ :=
     IntermediateField.adjoin.finiteDimensional hint
   rw [hgen] at h1
+  #adaptation_note /-- Before leanprover-community/mathlib4#45954 (which generalized `AlgEquiv`
+  to carry its scalar actions as `SMul` instance arguments), transferring finite dimensionality
+  along `IntermediateField.topEquiv.toLinearEquiv` was cheap; now unifying the `SMul` instances
+  exhausts the heartbeat budget, so the finrank of `⊤` is used instead. The original proof:
+  ```
   have : FiniteDimensional (RatFunc k) F :=
     IntermediateField.topEquiv.toLinearEquiv.finiteDimensional
+  ```
+  -/
+  have : FiniteDimensional (RatFunc k) F :=
+    .of_finrank_pos (by rw [← IntermediateField.finrank_top']; exact Module.finrank_pos)
   exact isFunctionField_iff_functionField.mpr inferInstance
 
 /-- **The conic has exact constant field `k`** when `2 ≠ 0` in `k`. -/

@@ -391,39 +391,20 @@ private theorem setIntegral_norm_floerLinearizationAdjoint_covectorPullback_sq_l
         (covectorPullback ψ (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) u η) ζ‖ ^ 2 ≤
       ∫ z, w z * ‖ω.floerLinearizationAdjoint
         (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt u η z‖ ^ 2 := by
-  set g : ℝ × ℝ → ℝ := fun z ↦ w z * ‖ω.floerLinearizationAdjoint
-    (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt u η z‖ ^ 2
-  have hg (z : ℝ × ℝ) : 0 ≤ g z := mul_nonneg (hw₀ z) (sq_nonneg _)
+  have hpos {ζ : ℝ × ℝ} (hζ : ζ ∈ Ioo a b ×ˢ Ioo (0 : ℝ) 1) : R₁ < ζ.1 := ha.trans hζ.1.1
   have hdet (ζ : ℝ × ℝ) (hζ : R₁ < ζ.1) : 0 ≤ (fderiv ℝ ψ ζ).det := by
     rw [ContinuousLinearMap.det, (hψJ ζ hζ).det_eq_sq_add_sq]
     positivity
-  have hs : MeasurableSet (Ioo a b ×ˢ Ioo (0 : ℝ) 1) := measurableSet_Ioo.prod measurableSet_Ioo
-  have hpos {ζ : ℝ × ℝ} (hζ : ζ ∈ Ioo a b ×ˢ Ioo (0 : ℝ) 1) : R₁ < ζ.1 := ha.trans hζ.1.1
-  -- The dominating density `det (dψ) · g ∘ ψ` is integrable on the open band.
-  have hint' : IntegrableOn (fun ζ ↦ (fderiv ℝ ψ ζ).det * g (ψ ζ))
-      (Ioo a b ×ˢ Ioo (0 : ℝ) 1) :=
-    (integrableOn_image_iff_of_eq_abs_det_smul hs
-      (hψinj.mono (prod_mono (fun s hs ↦ ha.trans hs.1) subset_rfl))
-      (fun ζ hζ ↦ (hψ ζ (hpos hζ)).differentiableAt two_ne_zero)
-      fun ζ hζ ↦ by rw [abs_of_nonneg (hdet ζ (hpos hζ)), smul_eq_mul]).1 hint.integrableOn
-  -- The boundary of the band is negligible.
-  rw [setIntegral_congr_set (s := Icc a b ×ˢ Icc (0 : ℝ) 1) (t := Ioo a b ×ˢ Ioo (0 : ℝ) 1) (by
-    rw [Measure.volume_eq_prod]
-    exact Measure.set_prod_ae_eq Ioo_ae_eq_Icc.symm Ioo_ae_eq_Icc.symm)]
-  refine (integral_mono_of_nonneg (ae_of_all _ fun _ ↦ sq_nonneg _) hint'
-    ((ae_restrict_iff' hs).2 (ae_of_all _ fun ζ hζ ↦ ?_))).trans
-    (setIntegral_det_mul_comp_le_integral hs
+  -- On the band the adjoint on the pulled-back form is `det (dψ)` times `D_u^* η` at `ψ ζ`.
+  refine (setIntegral_congr_fun (measurableSet_Icc.prod measurableSet_Icc) fun ζ hζ ↦ ?_).trans_le
+    (setIntegral_Icc_prod_Icc_det_mul_norm_comp_sq_le_integral
       (hψinj.mono (prod_mono (fun s hs ↦ ha.trans hs.1) subset_rfl))
       (fun ζ hζ ↦ (hψ ζ (hpos hζ)).differentiableAt two_ne_zero) (fun ζ hζ ↦ hdet ζ (hpos hζ))
-      hg hint)
-  -- On the band the adjoint on the pulled-back form is `det (dψ)` times `D_u^* η` at `ψ ζ`, and
-  -- `det (dψ)² ≤ det (dψ) · w ∘ ψ`.
-  have hζ' := hpos hζ
+      (fun ζ hζ ↦ hw ζ (hpos hζ)) hw₀ hint)
+  have hζ' : R₁ < ζ.1 := ha.trans_le hζ.1.1
   rw [floerLinearizationAdjoint_covectorPullback_of_chart ω hHe hψ hψJ hψ₀ hJeq hKs hKt hζ'
-    (hu ζ hζ') (hη _) (hJu ζ hζ') (hF ζ hζ'), norm_smul, Real.norm_eq_abs, mul_pow, sq_abs]
-  rw [sq, mul_assoc]
-  exact mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_right (hw ζ hζ') (sq_nonneg _))
-    (hdet ζ hζ')
+    (hu ζ hζ') (hη _) (hJu ζ hζ') (hF ζ hζ'), norm_smul, Real.norm_eq_abs,
+    abs_of_nonneg (hdet ζ hζ')]
 
 /-- **The end estimate of the formal adjoint in a holomorphic end chart.** Let `x` be an orbit of a
 jointly `C²` Hamiltonian `H_e` whose suspended vector field is globally Lipschitz, with `x(0)` a

@@ -170,7 +170,7 @@ private theorem subsingleton_homotopyGroup_map_zero_of_isEmpty_cell {N : Type v}
 variable (C) in
 /-- **A CW complex with a single `0`-cell is path connected.** -/
 theorem pathConnectedSpace_of_unique_cell_zero : PathConnectedSpace C :=
-  (pathConnectedSpace_iff_subsingleton_homotopyGroup_zero _).2
+  (pathConnectedSpace_iff_subsingleton_homotopyGroup_zero (N := Fin 0) _).2
     (subsingleton_homotopyGroup_map_zero_of_isEmpty_cell (n := 0) (fun _ _ _ ↦ by omega)
       (by simp))
 

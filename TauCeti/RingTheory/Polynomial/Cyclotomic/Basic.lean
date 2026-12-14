@@ -31,8 +31,21 @@ computed as `(ℤ/5)ˣ`.
 `Polynomial.cyclotomic_thirty` expand `Φ₁₂`, `Φ₁₈` and `Φ₃₀` in the same way, which is what is
 needed to check that these polynomials annihilate an explicit matrix.
 
-Over a nonzero ring, `Polynomial.cyclotomic_ne_one` records that a cyclotomic polynomial of
-positive order is not `1`.
+For odd `m`, `Odd.prod_cyclotomic_two_mul_eq_X_pow_add_one` factors `X ^ m + 1` as the
+product of the `Φ_{2 d}` over the divisors `d` of `m`, and
+`Odd.prod_cyclotomic_two_mul_eq_sum_neg_X_pow` factors the alternating sum
+`∑_{i < m} (-X) ^ i = (X ^ m + 1) / (X + 1)` as the product of the `Φ_{2 d}` over the divisors
+`d ≠ 1`. They are the counterparts for `-X` of Mathlib's
+`Polynomial.prod_cyclotomic_eq_X_pow_sub_one` and `Polynomial.prod_cyclotomic_eq_geom_sum`.
+
+Over a nonzero ring, `Polynomial.cyclotomic_eq_one_iff` records that `Φ_n = 1` exactly when
+`n = 0`, and `Polynomial.isUnit_cyclotomic_iff` that `Φ_n` with `n ≠ 0` is a unit only over the
+zero ring. In characteristic `p`, `Polynomial.cyclotomic_mul_prime_pow_eq_pow_of_dvd` gives
+`Φ_{n p ^ e} = Φ_n ^ (p ^ e)` when `p ∣ n`, complementing Mathlib's
+`Polynomial.cyclotomic_mul_prime_pow_eq` for `p ∤ n`. Such identities over `ℤ / p` become
+congruences modulo `p` over every ring by `Polynomial.C_dvd_cyclotomic_sub_pow_of_zmod_eq`. Modulo
+an ideal of `R[X]` containing `Φ_k`, the class of `X` is a root of `Φ_k`
+(`Polynomial.isRoot_cyclotomic_mk_X`).
 
 Over any ring, `Polynomial.monic_cyclotomic_comp_X_add_one` and
 `Polynomial.natDegree_cyclotomic_comp_X_add_one` record that the shifted cyclotomic polynomial
@@ -96,6 +109,54 @@ theorem cyclotomic_thirty (R : Type*) [Ring R] :
   simp only [map_add, map_sub, map_pow, expand_X, map_one]
   ring
 
+/-- For odd `m`, `X ^ m + 1` is the product of the cyclotomic polynomials `Φ_{2 d}` over the
+divisors `d` of `m`: these are the divisors of `2 m` that do not divide `m`. -/
+theorem _root_.Odd.prod_cyclotomic_two_mul_eq_X_pow_add_one {m : ℕ} (hm : Odd m) (R : Type*)
+    [CommRing R] :
+    ∏ d ∈ m.divisors, cyclotomic (2 * d) R = X ^ m + 1 := by
+  suffices h : ∏ d ∈ m.divisors, cyclotomic (2 * d) ℤ = X ^ m + 1 by
+    simpa [Polynomial.map_prod, map_cyclotomic_int] using congr(map (Int.castRingHom R) $h)
+  have hm0 : m ≠ 0 := hm.pos.ne'
+  have hset : (2 * m).divisors \ m.divisors =
+      m.divisors.map ⟨(2 * ·), mul_right_injective₀ two_ne_zero⟩ := by
+    ext x
+    simp only [Finset.mem_sdiff, Nat.mem_divisors, Finset.mem_map, Function.Embedding.coeFn_mk]
+    constructor
+    · rintro ⟨⟨hx, -⟩, hxm⟩
+      -- An odd divisor of `2 m` divides `m`.
+      obtain ⟨d, rfl⟩ : 2 ∣ x := by
+        by_contra h2
+        exact hxm ⟨Nat.Coprime.dvd_of_dvd_mul_left
+          (Nat.coprime_comm.1 ((Nat.Prime.coprime_iff_not_dvd Nat.prime_two).2 h2)) hx, hm0⟩
+      exact ⟨d, ⟨Nat.dvd_of_mul_dvd_mul_left two_pos hx, hm0⟩, rfl⟩
+    · rintro ⟨d, ⟨hd, -⟩, rfl⟩
+      refine ⟨⟨mul_dvd_mul_left 2 hd, by omega⟩, fun h ↦ ?_⟩
+      exact (Nat.not_even_iff_odd.2 hm) (even_iff_two_dvd.2 ((dvd_mul_right 2 d).trans h.1))
+  have key := X_pow_sub_one_mul_prod_cyclotomic_eq_X_pow_sub_one_of_dvd ℤ (dvd_mul_left m 2)
+    (by omega : 2 * m ≠ 0)
+  rw [hset, Finset.prod_map] at key
+  simp only [Function.Embedding.coeFn_mk] at key
+  have hne : (X ^ m - 1 : ℤ[X]) ≠ 0 := by simpa using X_pow_sub_C_ne_zero hm.pos (1 : ℤ)
+  refine mul_left_cancel₀ hne (key.trans ?_)
+  ring
+
+/-- For odd `m`, the alternating sum `∑_{i < m} (-X) ^ i` is the product of the cyclotomic
+polynomials `Φ_{2 d}` over the divisors `d ≠ 1` of `m`: it is `(X ^ m + 1) / (X + 1)`, and
+`X + 1 = Φ₂`. -/
+theorem _root_.Odd.prod_cyclotomic_two_mul_eq_sum_neg_X_pow {m : ℕ} (hm : Odd m) (R : Type*)
+    [CommRing R] :
+    ∏ d ∈ m.divisors.erase 1, cyclotomic (2 * d) R = ∑ i ∈ Finset.range m, (-X) ^ i := by
+  suffices h : ∏ d ∈ m.divisors.erase 1, cyclotomic (2 * d) ℤ =
+      ∑ i ∈ Finset.range m, (-X) ^ i by
+    simpa [Polynomial.map_prod, map_cyclotomic_int, Polynomial.map_sum] using
+      congr(map (Int.castRingHom R) $h)
+  have key := hm.prod_cyclotomic_two_mul_eq_X_pow_add_one ℤ
+  rw [← Finset.mul_prod_erase _ _ (Nat.one_mem_divisors.2 hm.pos.ne'), mul_one] at key
+  refine mul_left_cancel₀ (cyclotomic_ne_zero 2 ℤ) (key.trans ?_)
+  have := mul_neg_geom_sum (-X : ℤ[X]) m
+  rw [hm.neg_pow, sub_neg_eq_add, sub_neg_eq_add] at this
+  rw [cyclotomic_two, add_comm X 1, this, add_comm]
+
 section Ring
 
 variable {R : Type*} [Ring R]
@@ -109,15 +170,47 @@ theorem natDegree_cyclotomic_comp_X_add_one [Nontrivial R] (n : ℕ) :
     natDegree_cyclotomic]
   simp
 
-/-- Over a nonzero ring, a cyclotomic polynomial of positive order is not `1`, as it has positive
-degree. -/
-theorem cyclotomic_ne_one [Nontrivial R] {n : ℕ} (hn : 0 < n) : cyclotomic n R ≠ 1 := fun h ↦ by
-  simpa [h] using degree_cyclotomic_pos n R hn
+/-- Over a nonzero ring, `Φ_n = 1` exactly when `n = 0`: `Φ₀ = 1`, and `Φ_n` has degree
+`φ(n) ≠ 0` for `n ≠ 0`. -/
+@[simp]
+theorem cyclotomic_eq_one_iff [Nontrivial R] {n : ℕ} : cyclotomic n R = 1 ↔ n = 0 :=
+  ⟨fun h ↦ by simpa [h] using (natDegree_cyclotomic n R).symm, fun h ↦ h ▸ cyclotomic_zero R⟩
+
+/-- For `n ≠ 0`, `Φ_n` is a unit only over the zero ring, since it is monic and not `1`. -/
+theorem isUnit_cyclotomic_iff {n : ℕ} (hn : n ≠ 0) :
+    IsUnit (cyclotomic n R) ↔ Subsingleton R := by
+  refine ⟨fun h ↦ ?_, fun _ ↦ isUnit_of_subsingleton _⟩
+  by_contra hR
+  rw [not_subsingleton_iff_nontrivial] at hR
+  exact hn (cyclotomic_eq_one_iff.1 ((cyclotomic.monic n R).isUnit_iff.1 h))
 
 /-- An irreducible cyclotomic polynomial has nonzero order, since `Φ₀ = 1`. -/
 theorem ne_zero_of_irreducible_cyclotomic {n : ℕ} (h : Irreducible (cyclotomic n R)) : n ≠ 0 := by
   rintro rfl
   exact h.not_isUnit (cyclotomic_zero R ▸ isUnit_one)
+
+/-- In characteristic `p`, if `p ∣ n` then `Φ_{n p ^ e} = Φ_n ^ (p ^ e)`. This iterates
+`Polynomial.cyclotomic_mul_prime_dvd_eq_pow`. -/
+theorem cyclotomic_mul_prime_pow_eq_pow_of_dvd (R : Type*) [Ring R] {n p : ℕ} [Fact p.Prime]
+    [CharP R p] (hpn : p ∣ n) (e : ℕ) : cyclotomic (n * p ^ e) R = cyclotomic n R ^ p ^ e := by
+  induction e with
+  | zero => simp
+  | succ e ih =>
+    rw [pow_succ, ← mul_assoc, cyclotomic_mul_prime_dvd_eq_pow R (hpn.mul_right _), ih, ← pow_mul]
+
+/-- An identity `Φ_m = Φ_n ^ d` over `ℤ / p` gives the congruence `Φ_m ≡ Φ_n ^ d (mod p)` over
+every ring. -/
+theorem C_dvd_cyclotomic_sub_pow_of_zmod_eq {m n d p : ℕ}
+    (h : cyclotomic m (ZMod p) = cyclotomic n (ZMod p) ^ d) :
+    C (p : R) ∣ cyclotomic m R - cyclotomic n R ^ d := by
+  have hℤ : C (p : ℤ) ∣ cyclotomic m ℤ - cyclotomic n ℤ ^ d := by
+    rw [C_dvd_iff_dvd_coeff]
+    intro i
+    rw [← map_cyclotomic_int m, ← map_cyclotomic_int n, ← Polynomial.map_pow] at h
+    have hi := congr_arg (fun q ↦ q.coeff i) h
+    simp only [coeff_map, eq_intCast] at hi
+    rw [coeff_sub, ← ZMod.intCast_zmod_eq_zero_iff_dvd, Int.cast_sub, hi, sub_self]
+  simpa [Polynomial.map_sub, Polynomial.map_pow] using Polynomial.map_dvd (Int.castRingHom R) hℤ
 
 /-- `Φ_n(X + 1)` is monic. -/
 theorem monic_cyclotomic_comp_X_add_one (n : ℕ) : ((cyclotomic n R).comp (X + 1)).Monic := by
@@ -144,6 +237,15 @@ theorem cyclotomic_comp_X_add_one_dvd {m n : ℕ} (h : m ∣ n) :
   simpa [Polynomial.map_comp] using _root_.map_dvd (mapRingHom (Int.castRingHom R)) hZ
 
 end Ring
+
+/-- Modulo an ideal of `R[X]` containing `Φ_k`, the class of `X` is a root of `Φ_k`. -/
+theorem isRoot_cyclotomic_mk_X {R : Type*} [CommRing R] {M : Ideal R[X]} {k : ℕ}
+    (hk : cyclotomic k R ∈ M) : (cyclotomic k (R[X] ⧸ M)).IsRoot (Ideal.Quotient.mk M X) := by
+  -- `Φ_k` over `R[X] / M` is the image of `Φ_k` over `R`; evaluating it at the class of `X` gives
+  -- the class of `Φ_k` (`Polynomial.eval₂_algebraMap_X`), which vanishes.
+  rw [IsRoot.def, ← map_cyclotomic k (algebraMap R (R[X] ⧸ M)), eval_map]
+  simpa [Ideal.Quotient.eq_zero_iff_mem.2 hk] using
+    eval₂_algebraMap_X (cyclotomic k R) (Ideal.Quotient.mkₐ R M)
 
 /-- Over a commutative `ℚ`-algebra, the cyclotomic polynomials `Φ_m` and `Φ_n` are coprime for
 `m ≠ n`. -/

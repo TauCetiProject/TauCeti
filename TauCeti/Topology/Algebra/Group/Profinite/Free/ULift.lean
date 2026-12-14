@@ -43,8 +43,7 @@ variable (p : ℕ) (X : Type u)
 /-- The continuous homomorphism `freeProP p (ULift X) →ₜ* freeProP p X` carrying the generator at
 `⟨x⟩` to the generator at `x`: the lift of `x ↦ ⟨of x⟩` into the universe lift of the target. -/
 private noncomputable def uliftDown : freeProP p (ULift.{v} X) →ₜ* freeProP p X :=
-  ((ContinuousMulEquiv.ulift : ULift.{v} (freeProP p X) ≃ₜ* freeProP p X) :
-      ULift.{v} (freeProP p X) →ₜ* freeProP p X).comp
+  (ContinuousMulEquiv.ulift : ULift.{v} (freeProP p X) ≃ₜ* freeProP p X).toContinuousMonoidHom.comp
     (lift ((isProP_freeProP p X).of_equiv ContinuousMulEquiv.ulift.symm)
       fun x : ULift.{v} X ↦ ULift.up (of x.down))
 

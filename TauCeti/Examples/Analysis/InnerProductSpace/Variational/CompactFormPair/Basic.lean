@@ -17,7 +17,7 @@ import Mathlib.Analysis.Normed.Operator.Compact.FiniteDimension
 * **The pairs `(id, a)` on `𝕜²`.** For a Hermitian form `a` on `𝕜²` with
   `‖u‖² ≤ re a(u, u) + ω ‖u‖²`, `TauCeti.CompactFormPairExamples.idPair` is the compact form pair
   with `V = H = 𝕜²` and `j = id`; it is shared with the checks of
-  `TauCeti.Examples.Analysis.InnerProductSpace.Variational.FormKernel`.
+  `TauCeti.Examples.Analysis.InnerProductSpace.Variational.Form.Kernel`.
 * **Non-examples of compact form pairs.** The identity of `ℓ²(ℕ, 𝕜)` is not compact
   (`TauCeti.CompactFormPairExamples.not_isCompactOperator_id`), the zero map into a nontrivial space
   does not have dense range (`TauCeti.CompactFormPairExamples.not_denseRange_zero`), and neither

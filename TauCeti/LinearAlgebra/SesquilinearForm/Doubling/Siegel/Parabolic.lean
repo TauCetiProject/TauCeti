@@ -9,6 +9,7 @@ public import Mathlib.GroupTheory.Complement
 public import TauCeti.Algebra.Module.Equiv.Basic
 public import TauCeti.LinearAlgebra.SesquilinearForm.Doubling.Basic
 public import TauCeti.LinearAlgebra.SesquilinearForm.SignedHermitianSpace.Basic
+import TauCeti.LinearAlgebra.Prod
 
 /-!
 # The Siegel parabolic of a doubled space and its Levi decomposition
@@ -262,7 +263,7 @@ theorem siegelRadical_le_siegelParabolic : B.siegelRadical S ≤ B.siegelParabol
     exact hg.2.2.1 y
   refine mem_siegelParabolic_iff.2 ⟨hg.1, le_antisymm ?_ fun v hv ↦ ⟨v, hv, hD v hv⟩⟩
   rintro _ ⟨v, hv, rfl⟩
-  rwa [LinearEquiv.coe_coe, hD v hv]
+  rwa [LinearEquiv.coe_toLinearMap, hD v hv]
 
 /-! ### The restriction to the diagonal -/
 
@@ -319,6 +320,14 @@ theorem siegelDiagHom_apply_diag (p : B.siegelParabolic S) (y : M) :
 /-- The restriction to the diagonal reads off the first coordinate of the image of `(y, y)`. -/
 theorem siegelDiagHom_apply (p : B.siegelParabolic S) (y : M) :
     B.siegelDiagHom S p y = ((p : ((M × M) ≃ₗ[R] M × M) × Sˣ).1 (y, y)).1 := (rfl)
+
+/-- The restriction to the diagonal is trivial on the unipotent radical, which fixes the diagonal
+pointwise. -/
+theorem siegelDiagHom_eq_one_of_mem_siegelRadical (p : B.siegelParabolic S)
+    (hp : (p : ((M × M) ≃ₗ[R] M × M) × Sˣ) ∈ B.siegelRadical S) :
+    B.siegelDiagHom S p = 1 :=
+  LinearEquiv.ext fun y ↦ by
+    simp [siegelDiagHom_apply, (mem_siegelRadical_iff.1 hp).2.2.1 y]
 
 /-! ### The Levi decomposition in polarization coordinates -/
 
@@ -591,7 +600,7 @@ instance normal_siegelRadical_subgroupOf :
   · simp only [Subgroup.coe_mul, Subgroup.coe_inv, Prod.fst_mul, Prod.fst_inv, mul_apply_eq_comp,
       LinearEquiv.coe_inv]
     have hmem := Submodule.mem_map_of_mem (f := (q.1 : (M × M) →ₗ[R] M × M)) (hD (q.1.symm v))
-    rwa [hpD, map_sub, LinearEquiv.coe_coe, LinearEquiv.apply_symm_apply] at hmem
+    rwa [hpD, map_sub, LinearEquiv.coe_toLinearMap, LinearEquiv.apply_symm_apply] at hmem
 
 end LinearMap
 

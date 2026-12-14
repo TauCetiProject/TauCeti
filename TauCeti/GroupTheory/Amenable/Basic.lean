@@ -157,8 +157,9 @@ identity. -/
   /-- Pushing forward along a topological additive-group isomorphism and then along its inverse is
   the identity. -/]
 theorem map_symm_map (e : G ≃ₜ* H) (m : Mean G) :
-    (m.map (e : G →ₜ* H)).map (e.symm : H →ₜ* G) = m := by
-  have h : (e.symm : H →ₜ* G).comp (e : G →ₜ* H) = ContinuousMonoidHom.id G := by
+    (m.map e.toContinuousMonoidHom).map e.symm.toContinuousMonoidHom = m := by
+  have h : e.symm.toContinuousMonoidHom.comp e.toContinuousMonoidHom = ContinuousMonoidHom.id
+      G := by
     ext x
     simp
   rw [map_map, h, map_id]
@@ -250,8 +251,8 @@ variable {G H : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
 
 /-- Amenability is invariant under isomorphisms of topological groups. -/
 theorem amenable_iff (e : G ≃ₜ* H) : Amenable G ↔ Amenable H :=
-  ⟨fun _ => .of_denseRange (e : G →ₜ* H) e.surjective.denseRange,
-    fun _ => .of_denseRange (e.symm : H →ₜ* G) e.symm.surjective.denseRange⟩
+  ⟨fun _ => .of_denseRange e.toContinuousMonoidHom e.surjective.denseRange,
+    fun _ => .of_denseRange e.symm.toContinuousMonoidHom e.symm.surjective.denseRange⟩
 
 end ContinuousMulEquiv
 
@@ -339,23 +340,19 @@ variable {G : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
 
 variable (G) in
 private def equivMultiplicativeAdditive : Mean G ≃ Mean (Multiplicative (Additive G)) where
-  toFun m := m.map ((ContinuousMulEquiv.multiplicativeAdditive G).symm :
-    G →ₜ* Multiplicative (Additive G))
-  invFun m := m.map (ContinuousMulEquiv.multiplicativeAdditive G :
-    Multiplicative (Additive G) →ₜ* G)
+  toFun m := m.map ((ContinuousMulEquiv.multiplicativeAdditive G).symm).toContinuousMonoidHom
+  invFun m := m.map (ContinuousMulEquiv.multiplicativeAdditive G).toContinuousMonoidHom
   left_inv m := map_symm_map (ContinuousMulEquiv.multiplicativeAdditive G).symm m
   right_inv m := map_symm_map (ContinuousMulEquiv.multiplicativeAdditive G) m
 
 private theorem equivMultiplicativeAdditive_apply (m : Mean G) :
     equivMultiplicativeAdditive G m =
-      m.map ((ContinuousMulEquiv.multiplicativeAdditive G).symm :
-        G →ₜ* Multiplicative (Additive G)) :=
+      m.map ((ContinuousMulEquiv.multiplicativeAdditive G).symm).toContinuousMonoidHom :=
   (rfl)
 
 private theorem equivMultiplicativeAdditive_symm_apply (m : Mean (Multiplicative (Additive G))) :
     (equivMultiplicativeAdditive G).symm m =
-      m.map (ContinuousMulEquiv.multiplicativeAdditive G :
-        Multiplicative (Additive G) →ₜ* G) :=
+      m.map (ContinuousMulEquiv.multiplicativeAdditive G).toContinuousMonoidHom :=
   (rfl)
 
 /-- Precomposition with `UCB.equivAdditive.symm` (and its inverse `UCB.equivAdditive`) identifies
@@ -367,19 +364,24 @@ def equivAdditive : Mean G ≃ AddMean (Additive G) :=
 theorem equivAdditive_apply (m : Mean G) (f : AddUCB (Additive G)) :
     equivAdditive m f = m (UCB.equivAdditive.symm f) := by
   simp only [equivAdditive, Equiv.trans_apply, equivMultiplicativeAdditive_apply,
-    AddMean.equivMultiplicative_symm_apply, map_apply]
+    AddMean.equivMultiplicative_symm_apply]
+  erw [map_apply]
   congr 1
   ext x
-  simp
+  erw [UCB.compRightAlgHom_apply, AddUCB.equivMultiplicative_apply, UCB.equivAdditive_symm_apply]
+  exact congrArg _ (ContinuousMulEquiv.multiplicativeAdditive_symm_apply x)
 
 @[simp]
 theorem equivAdditive_symm_apply (m : AddMean (Additive G)) (f : UCB G) :
     equivAdditive.symm m f = m (UCB.equivAdditive f) := by
   simp only [equivAdditive, Equiv.symm_trans_apply, equivMultiplicativeAdditive_symm_apply,
-    map_apply, Equiv.symm_symm, AddMean.equivMultiplicative_apply]
+    Equiv.symm_symm]
+  erw [map_apply, AddMean.equivMultiplicative_apply]
   congr 1
   ext x
-  simp
+  erw [AddUCB.equivMultiplicative_symm_apply, UCB.compRightAlgHom_apply,
+    UCB.equivAdditive_apply]
+  exact congrArg _ (ContinuousMulEquiv.multiplicativeAdditive_apply _)
 
 /-- `equivAdditive` preserves and reflects left invariance. -/
 @[simp]
@@ -389,8 +391,8 @@ theorem isLeftInvariant_equivAdditive_iff {m : Mean G} :
   simp only [equivAdditive, Equiv.trans_apply,
     AddMean.isLeftInvariant_equivMultiplicative_symm_iff]
   refine ⟨fun hm => ?_, fun hm =>
-    hm.map (φ := (e.symm : G →ₜ* Multiplicative (Additive G))) e.symm.surjective.denseRange⟩
-  have h := hm.map (φ := (e : Multiplicative (Additive G) →ₜ* G)) e.surjective.denseRange
+    hm.map (φ := e.symm.toContinuousMonoidHom) e.symm.surjective.denseRange⟩
+  have h := hm.map (φ := e.toContinuousMonoidHom) e.surjective.denseRange
   rwa [← equivMultiplicativeAdditive_symm_apply, Equiv.symm_apply_apply] at h
 
 /-- `equivAdditive.symm` preserves and reflects left invariance. -/

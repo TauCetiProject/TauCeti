@@ -8,8 +8,11 @@ module
 public import Mathlib.Algebra.Polynomial.Derivation
 public import Mathlib.Algebra.Polynomial.Reverse
 public import Mathlib.Algebra.Polynomial.Roots
+public import Mathlib.Basic.Sign.Defs
 import Mathlib.Algebra.Polynomial.Eval.Degree
+import Mathlib.Basic.Sign.Basic
 import Mathlib.Algebra.Polynomial.FieldDivision
+import TauCeti.Algebra.BigOperators.Finset.Range
 import TauCeti.Algebra.Polynomial.Eval.Sign
 import TauCeti.Data.Nat.Factorial.NatCast
 
@@ -43,10 +46,11 @@ of `p` preserves the degree of `p.derivative`.
 At a unit root `u`, the derivative of a reflected polynomial at `u⁻¹` is a unit multiple of
 its original derivative at `u` (`Polynomial.eval_derivative_reflect_mul_pow`).
 
-A self-reciprocal polynomial `p` of even degree bound `2 g`, one with `X ^ (2 g) p (1 / X) = p (X)`,
-satisfies `p' (1) = g p (1)`: the coefficients in degrees `i` and `2 g - i` agree and their
-weights `i - g` and `g - i` cancel. The characteristic polynomial of a symplectic matrix is the
-basic example.
+Over any semiring, a self-reciprocal polynomial `p` of even degree bound `2 g`, one with
+`X ^ (2 g) p (1 / X) = p (X)`, satisfies `p' (1) = g p (1)`: the coefficients in degrees `i` and
+`2 g - i` agree and their weights `i` and `2 g - i` add up to `2 g`. The characteristic polynomial
+of a symplectic matrix is the basic example. Over any ring, the coefficients weighted by `c - i`
+in degree `i` add up to `p (1) c - p' (1)` (`Polynomial.sum_range_coeff_mul_sub_natCast`).
 
 For `δ ≠ 0` over a semiring without zero divisors, the operator `q ↦ q' + δ q` and all of its
 iterates preserve the degree of a polynomial and have trivial kernel.
@@ -68,9 +72,9 @@ Over a `ℚ≥0`-algebra, such as a division ring of characteristic zero, the de
 characteristic `p` it is not (`Polynomial.derivative_not_surjective_of_charP`), as `X ^ (p - 1)`
 has no antiderivative.
 
-Over an ordered semiring, iterated formal derivatives preserve nonnegativity of coefficients and
-hence take nonnegative values at nonnegative points (`Polynomial.coeff_iterate_derivative_nonneg`,
-`Polynomial.eval_iterate_derivative_nonneg`).
+Iterated formal derivatives preserve nonnegativity of coefficients whenever addition is monotone
+(`Polynomial.coeff_iterate_derivative_nonneg`), and so, over an ordered semiring, take nonnegative
+values at nonnegative points (`Polynomial.eval_iterate_derivative_nonneg`).
 
 As linear endomorphisms of `R[X]`, the derivative and multiplication by `X` satisfy the Weyl
 relation `d x = x d + 1` (`Polynomial.derivative_mul_mulLeft_X`).
@@ -85,8 +89,14 @@ Over an additively cancellative semiring in which multiplication by each nonzero
 injective, such as `ℕ` or a `ℚ`-algebra, a polynomial is determined by its derivative together
 with its value at one point (`Polynomial.eq_of_derivative_eq_of_eval_eq`).
 
-The constant coefficient of `derivative^[k] (X ^ m)` is `m !` when `k = m` and `0` otherwise
-(`Polynomial.coeff_zero_iterate_derivative_X_pow`).
+The constant coefficient of `derivative^[k] p`, its value at `0`, is `k !` times the `k`-th
+coefficient of `p` (`Polynomial.coeff_zero_iterate_derivative`); for `p = X ^ m` it is `m !` when
+`k = m` and `0` otherwise (`Polynomial.coeff_zero_iterate_derivative_X_pow`).
+
+Differentiation lowers the degree of a nonconstant polynomial, so properties of polynomials can be
+proved by induction along derivatives (`Polynomial.derivative_induction`). Over a strictly ordered
+ring the leading coefficient of the derivative of a nonconstant polynomial has the sign of the
+leading coefficient of the polynomial (`Polynomial.sign_leadingCoeff_derivative`).
 
 Multiplying the derivative of `p` by `X` multiplies its `k`-th coefficient by `k`
 (`Polynomial.coeff_X_mul_derivative`).
@@ -233,29 +243,36 @@ theorem _root_.Polynomial.eval_derivative_reflect_mul_pow [CommRing R] (p : R[X]
   simp [derivative_mul, mul_assoc, heval]
 
 /-- **Reciprocal-polynomial identity.** A polynomial `p` of degree at most `2 g` which is its own
-reflection at `2 g`, that is `X ^ (2 g) p (1 / X) = p (X)`, satisfies `p' (1) = g p (1)`. -/
-theorem _root_.Polynomial.derivative_eval_one_of_reflect_eq [CommRing R] {p : R[X]} {g : ℕ}
+reflection at `2 g`, that is `X ^ (2 g) p (1 / X) = p (X)`, satisfies `p' (1) = g p (1)`. This
+holds over any semiring, commutative or not. -/
+theorem _root_.Polynomial.derivative_eval_one_of_reflect_eq [Semiring R] {p : R[X]} {g : ℕ}
     (hp : p.natDegree ≤ 2 * g) (h : p.reflect (2 * g) = p) :
     p.derivative.eval 1 = g * p.eval 1 := by
   have hlt : p.natDegree < 2 * g + 1 := Nat.lt_succ_of_le hp
-  rw [derivative_eval, sum_over_range' _ (fun _ ↦ by simp) _ hlt, eval_eq_sum_range' hlt,
-    Finset.mul_sum, ← sub_eq_zero, ← Finset.sum_sub_distrib]
-  -- The terms in degrees `i` and `2 g - i` cancel, and the term in degree `g` vanishes.
-  refine Finset.sum_involution (fun i _ ↦ 2 * g - i) (fun i hi ↦ ?_) (fun i hi hne ↦ ?_)
-    (fun i hi ↦ ?_) (fun i hi ↦ ?_) <;>
-    have hi : i ≤ 2 * g := Nat.lt_succ_iff.1 (Finset.mem_range.1 hi)
-  · have hc : p.coeff (2 * g - i) = p.coeff i := by
-      conv_rhs => rw [← h]
-      rw [coeff_reflect, revAt_le hi]
-    rw [hc, Nat.cast_sub hi]
-    push_cast
-    ring
-  · intro heq
-    obtain rfl : i = g := by omega
-    simp [mul_comm] at hne
-  · simp only [Finset.mem_range]
-    omega
-  · omega
+  -- Both sides are sums over the degrees up to `2 g`; split them into the pairs of degrees `i`
+  -- and `2 g - i` with `i < g`, and the middle degree `g`.
+  rw [Nat.cast_comm, derivative_eval, sum_over_range' _ (fun _ ↦ by simp) _ hlt,
+    eval_eq_sum_range' hlt, Finset.sum_mul, Finset.sum_range_two_mul_add_one_eq_sum_add_add,
+    Finset.sum_range_two_mul_add_one_eq_sum_add_add]
+  simp only [one_pow, mul_one]
+  -- The coefficients in degrees `i` and `2 g - i` agree and their weights add up to `g + g`.
+  refine congrArg (· + _) (Finset.sum_congr rfl fun i hi ↦ ?_)
+  have hi : i ≤ 2 * g := by have := Finset.mem_range.1 hi; omega
+  have hc : p.coeff (2 * g - i) = p.coeff i := by
+    conv_rhs => rw [← h]
+    rw [coeff_reflect, revAt_le hi]
+  have hw : (i : R) + (2 * g - i : ℕ) = g + g := by
+    exact_mod_cast congrArg (Nat.cast : ℕ → R) (by omega : i + (2 * g - i) = g + g)
+  rw [hc, ← mul_add, ← mul_add, hw]
+
+/-- The coefficients of a polynomial `p` of degree below `n`, weighted by `c - i` in degree `i`,
+add up to `p (1) c - p' (1)`. This holds over any ring, commutative or not. -/
+theorem _root_.Polynomial.sum_range_coeff_mul_sub_natCast [Ring R] {p : R[X]} {n : ℕ}
+    (hn : p.natDegree < n) (c : R) :
+    ∑ i ∈ Finset.range n, p.coeff i * (c - i) = p.eval 1 * c - p.derivative.eval 1 := by
+  rw [derivative_eval, sum_over_range' _ (fun _ ↦ by simp) _ hn, eval_eq_sum_range' hn,
+    Finset.sum_mul, ← Finset.sum_sub_distrib]
+  simp [mul_sub]
 
 section AlgebraMap
 
@@ -402,8 +419,8 @@ theorem derivative_not_surjective_of_charP {R : Type*} [Semiring R] [Nontrivial 
 
 /-- Every iterated formal derivative of a polynomial with nonnegative coefficients also has
 nonnegative coefficients. -/
-theorem coeff_iterate_derivative_nonneg {R : Type*} [Semiring R] [PartialOrder R]
-    [IsOrderedRing R] {p : R[X]} (hp : ∀ d, 0 ≤ p.coeff d) (k d : ℕ) :
+theorem coeff_iterate_derivative_nonneg {R : Type*} [Semiring R] [Preorder R]
+    [AddLeftMono R] {p : R[X]} (hp : ∀ d, 0 ≤ p.coeff d) (k d : ℕ) :
     0 ≤ (derivative^[k] p).coeff d := by
   rw [coeff_iterate_derivative]
   exact nsmul_nonneg (hp (d + k)) _
@@ -512,14 +529,53 @@ section
 
 open scoped Nat
 
+/-- The constant coefficient of the `k`-th derivative of `p`, its value at `0`, is `k !` times the
+`k`-th coefficient of `p`. -/
+theorem coeff_zero_iterate_derivative {R : Type*} [Semiring R] (p : R[X]) (k : ℕ) :
+    (derivative^[k] p).coeff 0 = k ! • p.coeff k := by
+  rw [coeff_iterate_derivative, zero_add, Nat.descFactorial_self]
+
 /-- The constant coefficient of the `k`-th derivative of `X ^ m` is `m !` when `k = m` and `0`
 otherwise. -/
 theorem coeff_zero_iterate_derivative_X_pow {R : Type*} [Semiring R] (m k : ℕ) :
     (derivative^[k] (X ^ m : R[X])).coeff 0 = if k = m then (m ! : R) else 0 := by
-  rw [coeff_iterate_derivative, zero_add, Nat.descFactorial_self, coeff_X_pow]
+  rw [coeff_zero_iterate_derivative, coeff_X_pow]
   split_ifs with h <;> simp [h]
 
 end
+
+/-- Induction along derivatives: a property of polynomials holds for all of them if it holds for
+the constant polynomials and passes from the derivative of a nonconstant polynomial to the
+polynomial itself. -/
+@[elab_as_elim]
+theorem derivative_induction {R : Type*} [Semiring R] {P : R[X] → Prop}
+    (const : ∀ f : R[X], f.natDegree = 0 → P f)
+    (cons : ∀ f : R[X], f.natDegree ≠ 0 → P (derivative f) → P f) (f : R[X]) : P f := by
+  induction h : f.natDegree using Nat.strong_induction_on generalizing f with
+  | _ n ih =>
+    rcases eq_or_ne f.natDegree 0 with h0 | h0
+    · exact const f h0
+    · exact cons f h0 (ih _ (h ▸ natDegree_derivative_lt h0) _ rfl)
+
+/-- The leading coefficient of the derivative of a nonconstant polynomial over a strictly ordered
+ring has the sign of the leading coefficient of the polynomial. -/
+theorem sign_leadingCoeff_derivative {R : Type*} [Ring R] [LinearOrder R] [IsStrictOrderedRing R]
+    {f : R[X]} (hf : f.natDegree ≠ 0) :
+    SignType.sign (derivative f).leadingCoeff = SignType.sign f.leadingCoeff := by
+  rw [leadingCoeff_derivative, sign_mul, sign_pos (Nat.cast_pos.2 (Nat.pos_of_ne_zero hf)),
+    mul_one]
+
+/-- At negative infinity the derivative of a nonconstant polynomial has the opposite sign to the
+polynomial: its leading coefficient keeps its sign while its degree drops by one. -/
+theorem sign_leadingCoeff_mul_neg_one_pow_natDegree_derivative {R : Type*} [Ring R]
+    [LinearOrder R] [IsStrictOrderedRing R] {f : R[X]} (hf : f.natDegree ≠ 0) :
+    SignType.sign ((derivative f).leadingCoeff * (-1) ^ (derivative f).natDegree) =
+      -SignType.sign (f.leadingCoeff * (-1) ^ f.natDegree) := by
+  have hn : f.natDegree = (derivative f).natDegree + 1 := by
+    rw [natDegree_derivative]
+    omega
+  rw [sign_mul, sign_mul, sign_leadingCoeff_derivative hf, hn, sign_pow, sign_pow]
+  simp [pow_succ]
 
 /-- Multiplying the derivative of a polynomial `p` by `X` multiplies its `k`-th coefficient by
 `k`. -/

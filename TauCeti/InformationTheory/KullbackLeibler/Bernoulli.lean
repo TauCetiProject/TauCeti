@@ -13,6 +13,7 @@ import Mathlib.InformationTheory.KullbackLeibler.DataProcessing
 import TauCeti.Analysis.SpecialFunctions.Log.Basic
 import TauCeti.InformationTheory.KullbackLeibler.Convex
 import TauCeti.InformationTheory.KullbackLeibler.Finite
+import TauCeti.MeasureTheory.Measure.MeasurableHull
 import TauCeti.Probability.Distributions.Bernoulli.Basic
 
 /-!
@@ -54,6 +55,9 @@ Fano's inequality.
 * `MeasureTheory.Measure.ofReal_klBin_le_klDiv`: data processing to an event,
   `ENNReal.ofReal (klBin (P.real A) (Q.real A)) ≤ klDiv P Q` for probability measures `P`, `Q`
   and any set `A`.
+* `MeasureTheory.Measure.mem_klBin_domain_of_absolutelyContinuous`: for probability measures
+  `μ ≪ ν` and any set `s`, the pair `(μ.real s, ν.real s)` lies in the domain of joint
+  convexity of `klBin`.
 
 ## References
 
@@ -352,14 +356,8 @@ theorem ofReal_klBin_le_klDiv {X : Type*} [MeasurableSpace X] (P Q : Measure X)
   set H := toMeasurable (P + Q) A
   have hH : MeasurableSet H := measurableSet_toMeasurable _ _
   have hfin : (P + Q) A ≠ ∞ := measure_ne_top _ _
-  have hP : P.real A = P.real H := by
-    simpa [Measure.real, H] using
-      congrArg ENNReal.toReal
-        (Measure.measure_toMeasurable_add_inter_left MeasurableSet.univ hfin).symm
-  have hQ : Q.real A = Q.real H := by
-    simpa [Measure.real, H] using
-      congrArg ENNReal.toReal
-        (Measure.measure_toMeasurable_add_inter_right MeasurableSet.univ hfin).symm
+  have hP : P.real A = P.real H := by simp [Measure.real, H, measure_toMeasurable_add_left hfin]
+  have hQ : Q.real A = Q.real H := by simp [Measure.real, H, measure_toMeasurable_add_right hfin]
   rw [hP, hQ]
   set p := P.real H
   set q := Q.real H
@@ -381,5 +379,32 @@ theorem ofReal_klBin_le_klDiv {X : Type*} [MeasurableSpace X] (P Q : Measure X)
   have hle := klDiv_map_le (μ := P) (ν := Q) hmeas
   rwa [hlaw P, hlaw Q, klDiv_bernoulliMeasure (measurableSet_singleton (1 : ℝ)) rfl
     (by norm_num) hp ⟨hq₀, hq₁⟩] at hle
+
+/-- For probability measures `μ ≪ ν` and any set `s`, the pair of masses
+`(μ.real s, ν.real s)` lies in the domain of joint convexity of `klBin` (`TauCeti.convexOn_klBin`):
+absolute continuity rules out a reference mass `0` or `1` unless the two masses agree. The set
+need not be measurable: its masses are those of a common measurable hull for `μ + ν`. -/
+theorem mem_klBin_domain_of_absolutelyContinuous {α : Type*} [MeasurableSpace α]
+    {μ ν : Measure α} [IsProbabilityMeasure μ] [IsProbabilityMeasure ν] (h : μ ≪ ν)
+    (s : Set α) : (μ.real s, ν.real s) ∈ Icc 0 1 ×ˢ Ioo 0 1 ∪ {(0, 0), (1, 1)} := by
+  have hfin : (μ + ν) s ≠ ∞ := measure_ne_top _ _
+  have hμ : μ.real s = μ.real (toMeasurable (μ + ν) s) := by
+    simp [Measure.real, measure_toMeasurable_add_left hfin]
+  have hν : ν.real s = ν.real (toMeasurable (μ + ν) s) := by
+    simp [Measure.real, measure_toMeasurable_add_right hfin]
+  rw [hμ, hν]
+  have hs : MeasurableSet (toMeasurable (μ + ν) s) := measurableSet_toMeasurable _ _
+  generalize toMeasurable (μ + ν) s = s at hs ⊢
+  rcases (measureReal_nonneg : 0 ≤ ν.real s).eq_or_lt with hb0 | hb0
+  · have h0 : μ.real s = 0 := by simp [Measure.real, h ((measureReal_eq_zero_iff).1 hb0.symm)]
+    exact .inr (.inl (Prod.ext h0 hb0.symm))
+  rcases (measureReal_le_one : ν.real s ≤ 1).eq_or_lt with hb1 | hb1
+  · have h0 : ν sᶜ = 0 := by
+      rw [← measureReal_eq_zero_iff, probReal_compl_eq_one_sub hs]
+      exact sub_eq_zero.2 hb1.symm
+    have h1 : μ.real sᶜ = 0 := by simp [Measure.real, h h0]
+    rw [probReal_compl_eq_one_sub hs] at h1
+    exact .inr (.inr (Set.mem_singleton_iff.2 (Prod.ext (by linarith) hb1)))
+  exact .inl ⟨⟨measureReal_nonneg, measureReal_le_one⟩, hb0, hb1⟩
 
 end MeasureTheory.Measure

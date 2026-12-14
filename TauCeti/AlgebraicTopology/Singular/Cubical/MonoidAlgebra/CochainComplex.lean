@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Homology.Embedding.HomEquiv
+public import TauCeti.Algebra.Homology.Embedding.HomEquiv
 public import TauCeti.Algebra.Homology.GradedCochainComplex
 public import TauCeti.AlgebraicTopology.Singular.Cubical.ChainComplex
 public import TauCeti.AlgebraicTopology.Singular.Cubical.MonoidAlgebra.Action
@@ -95,12 +95,6 @@ private def cubicalChainModuleRestrictionHom :
     rw [cubicalChainModuleLof_cubicalChainModuleRestrictionHomF_apply]
     exact (gradedCochainComplexXEquiv_d_of_add_one_eq (by simp) x).symm
 
-/-- The degrees `-n` are closed under the predecessor, so the restriction lifts to the
-extension. -/
-private theorem hasLift_cubicalChainModuleRestrictionHom :
-    ComplexShape.embeddingDownNat.HasLift (cubicalChainModuleRestrictionHom Y G R) :=
-  fun _ hj _ _ ↦ (hj.false_of_isTruncLE).elim
-
 /-- The cochain map from the cochain complex of the cubical chain module to the reindexed
 normalized cubical chain complex. -/
 private def cubicalChainModuleCochainComplexHomExtend :
@@ -108,7 +102,7 @@ private def cubicalChainModuleCochainComplexHomExtend :
       ((normalizedCubicalChainComplex R).obj (TopCat.of Y)).extend
         ComplexShape.embeddingDownNat :=
   ComplexShape.embeddingDownNat.liftExtend (cubicalChainModuleRestrictionHom Y G R)
-    (hasLift_cubicalChainModuleRestrictionHom Y G R)
+    (ComplexShape.Embedding.hasLift_of_isTruncLE _ _)
 
 /-- The cochain map to the reindexed normalized cubical chain complex is an isomorphism in each
 degree: in degree `-n` it is the identification of the homogeneous elements with the chains of

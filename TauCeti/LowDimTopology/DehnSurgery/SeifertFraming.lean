@@ -12,8 +12,8 @@ import TauCeti.AlgebraicTopology.Singular.Homotopy.Invariance
 import TauCeti.AlgebraicTopology.Singular.MayerVietoris.Reduced
 import TauCeti.LowDimTopology.SolidTorusNeighborhood.Exterior
 import TauCeti.LowDimTopology.SolidTorusNeighborhood.Meridian
-import TauCeti.Topology.Homotopy.HomotopyEquiv
-import TauCeti.Topology.Homotopy.PuncturedStarConvex
+import TauCeti.Topology.Homotopy.HomotopyEquiv.Basic
+import TauCeti.Topology.Homotopy.Punctured.StarConvex
 import TauCeti.Topology.JordanCurve.Basic
 
 /-!
@@ -381,7 +381,7 @@ exterior, parametrized by the framing and read in the knot complement. -/
 private theorem boundaryHomologyMap_basis_one (h : IsSolidTorusNeighborhood f Φ) :
     h.boundaryHomologyMap (h.framedBoundaryTorus.basis 1) =
       singularHomologyMap ℤ 1
-        (h.frontierToComplement.comp (h.exteriorFrontierHomeomorph : C(Circle × Circle, _)))
+        (h.frontierToComplement.comp h.exteriorFrontierHomeomorph.toContinuousMap)
         (torusClass 0 1) := by
   rw [singularHomologyMap_comp, FramedBoundaryTorus.ofHomeomorph_basis_one,
     FramedBoundaryTorus.torusCurveClass_eq_singularHomologyMap]
@@ -403,8 +403,8 @@ theorem boundaryHomologyMap_basis_one_eq_zero_of_map {Y : Type} [TopologicalSpac
     (hΦ : h.boundaryHomologyMap (h.framedBoundaryTorus.basis 1) = 0) :
     h'.boundaryHomologyMap (h'.framedBoundaryTorus.basis 1) = 0 := by
   -- The boundary torus of `Φ'`, read in the complement of `f'`, factors through that of `Φ`.
-  have hcomp : h'.frontierToComplement.comp (h'.exteriorFrontierHomeomorph : C(Circle × Circle, _))
-      = m.comp ((h.frontierToComplement.comp (h.exteriorFrontierHomeomorph : C(_, _))).comp
+  have hcomp : h'.frontierToComplement.comp h'.exteriorFrontierHomeomorph.toContinuousMap
+      = m.comp ((h.frontierToComplement.comp h.exteriorFrontierHomeomorph.toContinuousMap).comp
         ((ContinuousMap.id Circle).prodMap g)) := by
     refine ContinuousMap.ext fun q ↦ Subtype.ext ?_
     exact (h'.coe_exteriorFrontierHomeomorph_apply q).trans

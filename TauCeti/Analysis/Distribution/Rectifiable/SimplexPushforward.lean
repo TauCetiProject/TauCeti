@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Distribution.Rectifiable.Integral
+public import TauCeti.Analysis.Distribution.Rectifiable.Integral.Basic
 public import TauCeti.Analysis.Distribution.Flat.Simplex.Pushforward
 public import TauCeti.Analysis.Distribution.TestFunction.CubicalGrid
 import TauCeti.Topology.Algebra.Module.Alternating.TopDegree
@@ -73,8 +73,8 @@ private theorem lipschitzPushforward_simplexCurrent_top_eq_frameCurrent_of_lipsc
   ext ω
   let g : E → ℝ := fun y ↦ ω y b
   have hg : Continuous g := ω.continuous.eval continuous_const
-  have hB (x : E) : ‖g x‖ ≤ ‖(ω : E →ᵇ (E [⋀^Fin p]→L[ℝ] ℝ))‖ := by
-    have hω := (ω : E →ᵇ (E [⋀^Fin p]→L[ℝ] ℝ)).norm_coe_le_norm x
+  have hB (x : E) : ‖g x‖ ≤ ‖ω.toBoundedContinuousFunction‖ := by
+    have hω := ω.toBoundedContinuousFunction.norm_coe_le_norm x
     rw [TestFunction.coe_toBoundedContinuousFunction] at hω
     refine ((ω x).le_opNorm_mul_prod_of_le (b := fun _ ↦ (1 : ℝ))
       (fun i ↦ (b.orthonormal.norm_eq_one i).le)).trans ?_

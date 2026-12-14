@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Symplectic.Hamiltonian.Liouville.Period.Lattice
 public import TauCeti.Geometry.Symplectic.Cotangent.Bundle.CoordinateCover
+import Mathlib.LinearAlgebra.Matrix.Dual
 import TauCeti.Geometry.Manifold.MFDeriv.Prod
 
 /-!
@@ -202,7 +203,7 @@ private theorem sectionMap_coordinateCover (q : (ι → ℝ) × B) :
     rw [CotangentBundle.proj_coordinateCover]
     ext u
     rw [L.mvfderiv_comp_apply ((hκ _).mdifferentiableAt (by simp)),
-      mvfderiv_apply_eq_mfderiv_apply]
+      mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply, NormedSpace.fromTangentSpace_apply]
     refine Eq.trans ?_ (neg_apply (coordinateCover J κ q).snd u).symm
     refine Eq.trans ?_ (congrArg Neg.neg
       (coordinateCover_snd_apply ((hκ _).mdifferentiableAt (by simp)) u).symm)

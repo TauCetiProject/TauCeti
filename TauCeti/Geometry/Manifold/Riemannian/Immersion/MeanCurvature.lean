@@ -8,7 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.Riemannian.Immersion.SecondFundamentalForm.Norm
 public import TauCeti.Analysis.InnerProductSpace.Trace.Basic
 public import Mathlib.Geometry.Manifold.VectorBundle.CovariantDerivative.Metric
-import TauCeti.Analysis.InnerProductSpace.CourantFischer
+import TauCeti.Analysis.InnerProductSpace.CourantFischer.Basic
 import TauCeti.Analysis.InnerProductSpace.Nondegenerate
 import TauCeti.Analysis.InnerProductSpace.Spectrum
 import TauCeti.Geometry.Manifold.Riemannian.Immersion.SecondFundamentalForm.Regularity
@@ -325,6 +325,11 @@ metric is the pullback one. -/
 def immersionMeanCurvatureVector : TangentSpace J (f x) :=
   (finrank ℝ E : ℝ)⁻¹ • LinearMap.BilinMap.metricTrace (W := TangentSpace I x)
     (immersionSecondFundamentalFormAt (I := I) cov f x).toLinearMap₁₂
+
+/-- The averaged mean curvature vector vanishes when the source has dimension zero. -/
+theorem immersionMeanCurvatureVector_eq_zero_of_finrank_eq_zero (h : finrank ℝ E = 0) :
+    immersionMeanCurvatureVector (I := I) cov f x = 0 := by
+  simp [immersionMeanCurvatureVector, h]
 
 /-- **The mean curvature vector in an orthonormal basis**: `H = (1 / m) ∑ᵢ B_x(eᵢ, eᵢ)` for every
 orthonormal basis `(eᵢ)` of `T_xM`, so `H` does not depend on the choice of frame. -/

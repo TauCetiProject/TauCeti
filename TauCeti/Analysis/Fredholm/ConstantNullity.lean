@@ -44,6 +44,9 @@ of `T x`, and that there the kernels and the cokernels of `T x` move continuousl
 * `TauCeti.hasLocalSubbundleFrames_ker_of_isFredholm`: on a set of parameters where the operators
   are Fredholm of a fixed nullity, the kernels have continuous local frames, so over `ℝ` or `ℂ`
   they form a vector bundle, a subbundle of the trivial bundle with fibre `E`.
+* `TauCeti.hasLocalSubbundleFrames_ker_coprod_of_surjective`: on a set of parameters where the
+  stabilized operators `T x + inclusion_S` are onto and the index of `T x` is fixed, the stabilized
+  kernels have continuous local frames, even where the kernels of `T x` jump.
 
 The proofs read everything off the stabilized operator `T x + inclusion_S`. It is surjective near
 `x₀`, so `F = range (T x) + S` and the conullity of `T x` is at most `dim S`, which is the conullity
@@ -170,12 +173,8 @@ private theorem injective_and_range_fst_comp_kerSection {S : Submodule 𝕜 F} {
     Injective (fst 𝕜 E S ∘L (T.coprod S.subtypeL).kerSection q ∘L kerCoprodHom T₀ S.subtypeL) ∧
       (fst 𝕜 E S ∘L (T.coprod S.subtypeL).kerSection q ∘L kerCoprodHom T₀ S.subtypeL).range =
         T.ker := by
-  have hker₀ : (T₀.coprod S.subtypeL).ker = T₀.ker.prod ⊥ := by
-    simpa using ker_coprod_of_disjoint_range (f₂ := S.subtypeL) (by simpa [disjoint_comm] using hS₀)
-  have hk : Surjective (kerCoprodHom T₀ S.subtypeL) := fun g ↦ by
-    have hg := (hker₀ ▸ g.property : (g : E × S) ∈ T₀.ker.prod ⊥)
-    exact ⟨⟨(g : E × S).1, hg.1⟩, Subtype.ext <| (kerCoprodHom_apply _ _ _).trans
-      (Prod.ext rfl (Submodule.mem_bot 𝕜 |>.mp hg.2).symm)⟩
+  have hk := ((kerCoprodHom_bijective_iff T₀ S.subtypeL).2
+    ⟨by simpa using hS₀.symm, Subtype.val_injective⟩).2
   refine ⟨(injective_fst_comp_kerSection_coprod hinv hS).comp (kerCoprodHom_injective _ _), ?_⟩
   rw [← range_fst_comp_kerSection_coprod hinv hS]
   rw [← comp_assoc]
@@ -347,5 +346,30 @@ theorem hasLocalSubbundleFrames_ker_of_isFredholm {W s : Set X} (hT : Continuous
       (hκ.comp continuous_subtypeVal.continuousOn (mapsTo_preimage _ _))
       (finBasisOfFinrankEq 𝕜 _ (hr x₀ x₀.property)) (fun x hx ↦ (hκU' x hx).1) fun x hx v ↦ ?_⟩
   rw [Function.comp_apply, (hκU' x hx).2, Trivial.trivialization_symm_apply]
+
+/-- **Stabilized kernels of constant index have local frames.** Let `T` be continuous on an open
+set `W`, and let `s ⊆ W` be a set of parameters at which `T x` is Fredholm, the stabilized operator
+`(e, σ) ↦ T x e + σ` by a finite-dimensional subspace `S` is onto, and the index of `T x` plus
+`dim S` is `r`. Then the kernels of the stabilized operators, which have dimension `r`, have
+continuous local frames with `r` members near every point of `s`, as subspaces of the fibres of
+the trivial bundle `s × (E × S)`. Over `ℝ` or `ℂ` they form a vector bundle of rank `r`
+(`TauCeti.HasLocalSubbundleFrames.vectorBundle`), although the kernels of `T x` may jump. -/
+theorem hasLocalSubbundleFrames_ker_coprod_of_surjective {S : Submodule 𝕜 F}
+    [FiniteDimensional 𝕜 S] {W s : Set X} (hT : ContinuousOn T W) (hW : IsOpen W) (hsW : s ⊆ W)
+    {r : ℕ} (hfred : ∀ x ∈ s, IsFredholm (T x))
+    (hsurj : ∀ x ∈ s, Function.Surjective ((T x).coprod S.subtypeL))
+    (hr : ∀ x ∈ s, (T x).index + finrank 𝕜 S = r) :
+    -- The total space carries the topology of the trivial bundle, not that of a product of two
+    -- bundles, which instance search would otherwise find for the fibre `E × S`.
+    letI : TopologicalSpace (TotalSpace (E × S) (Trivial s (E × S))) :=
+      Trivial.topologicalSpace s (E × S)
+    HasLocalSubbundleFrames (E × S) (Fin r) (E := Trivial s (E × S))
+      fun x : s ↦ ((T x).coprod S.subtypeL).ker := by
+  have : CompleteSpace S := FiniteDimensional.completeSpace 𝕜 S
+  refine hasLocalSubbundleFrames_ker_of_isFredholm (T := fun x ↦ (T x).coprod S.subtypeL)
+    (hT.continuousLinearMapCoprod continuousOn_const) hW hsW
+    (fun x hx ↦ (hfred x hx).coprod_of_finiteDimensional _) fun x hx ↦ ?_
+  have := (hfred x hx).finite_ker
+  exact_mod_cast (finrank_ker_coprod_eq_index_add_of_surjective _ _ (hsurj x hx)).trans (hr x hx)
 
 end TauCeti

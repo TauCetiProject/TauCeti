@@ -132,7 +132,7 @@ private noncomputable def toCoordinate :
 
 private theorem toCoordinate_dualCarrierIntEquiv (z : ι → ℤ) :
     toCoordinate m ι (dualCarrierIntEquiv m ι z) = fun i ↦ ((z i : ZMod m)) := by
-  rw [toCoordinate, LinearMap.comp_apply, LinearEquiv.coe_coe,
+  rw [toCoordinate, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
     LinearEquiv.symm_apply_apply]
   rfl
 

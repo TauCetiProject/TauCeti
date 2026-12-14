@@ -10,6 +10,7 @@ public import TauCeti.Dynamics.HardSphere.TwoBody.Collision.Time
 import TauCeti.MeasureTheory.Measure.Haar.Disintegration
 import TauCeti.MeasureTheory.Measure.Haar.Submersion
 import Mathlib.Analysis.Calculus.FDeriv.Pow
+import Mathlib.Algebra.Module.LinearMap.DivisionRing
 
 /-!
 # Null exceptional sets for the Euclidean two-body map
@@ -20,7 +21,8 @@ variation along the contact point leaves the radial inner product unchanged and 
 the squared displacement. Thus grazing states are null by the Haar submersion theorem.
 
 Free contact at a prescribed time is also null, since the free displacement map is a
-surjective continuous linear map and the contact sphere is Haar-null.
+surjective continuous linear map and the contact sphere is Haar-null. In positive dimension the
+same holds for the relative positions on any sphere, including the radius `0`.
 -/
 
 public section
@@ -132,6 +134,17 @@ theorem addHaar_freeContact_atTime_eq_zero {ε : ℝ} (hε : ε ≠ 0) (s : ℝ)
     simp [L]
   rw [he]
   exact h
+
+/-- In positive dimension, the relative positions at distance exactly `ε` form a null set for
+every additive Haar measure on phase space. Unlike `addHaar_freeContact_atTime_eq_zero` at time
+`0`, this includes the radius `ε = 0`. -/
+theorem addHaar_norm_fst_eq_eq_zero [Nontrivial E] (ε : ℝ) :
+    μ {p : E × E | ‖p.fst‖ = ε} = 0 := by
+  have h := ((LinearMap.fst ℝ E E).quasiMeasurePreserving_of_surjective LinearMap.fst_surjective
+    μ addHaar).preimage_null (addHaar_sphere (addHaar : Measure E) 0 ε)
+  convert h using 2
+  ext p
+  simp
 
 end FixedTime
 

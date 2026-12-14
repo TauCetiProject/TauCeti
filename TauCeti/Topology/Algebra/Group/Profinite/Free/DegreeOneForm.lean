@@ -285,11 +285,11 @@ theorem heisenbergFunctional_mul_left (χ' : freeProP p X →ₜ* Multiplicative
       (continuous_heisenbergFunctional_gradedMk _ _))
     (fun u ↦ by
       simp only [LinearMap.add_apply, heisenbergFunctional_gradedPow_gradedMkZero,
-        ContinuousMonoidHom.mul_apply, toAdd_mul]
+        mul_apply, toAdd_mul]
       rw [add_mul, nsmul_add])
     fun u v ↦ by
       simp only [LinearMap.add_apply, heisenbergFunctional_gradedBracket_gradedMkZero,
-        ContinuousMonoidHom.mul_apply, toAdd_mul]
+        mul_apply, toAdd_mul]
       ring
 
 /-- The Heisenberg functional is additive in its second character. -/
@@ -301,11 +301,11 @@ theorem heisenbergFunctional_mul_right (ψ' : freeProP p X →ₜ* Multiplicativ
       (continuous_heisenbergFunctional_gradedMk _ _))
     (fun u ↦ by
       simp only [LinearMap.add_apply, heisenbergFunctional_gradedPow_gradedMkZero,
-        ContinuousMonoidHom.mul_apply, toAdd_mul]
+        mul_apply, toAdd_mul]
       rw [mul_add, nsmul_add])
     fun u v ↦ by
       simp only [LinearMap.add_apply, heisenbergFunctional_gradedBracket_gradedMkZero,
-        ContinuousMonoidHom.mul_apply, toAdd_mul]
+        mul_apply, toAdd_mul]
       ring
 
 /-- The Heisenberg functional of the trivial character and any character vanishes. -/
@@ -534,14 +534,14 @@ pro-`p` groups: the form of `e_* ρ` is the form of `ρ` transported along the t
 which is a linear automorphism of the continuous duals. -/
 theorem nondegenerate_degreeOneForm_gradedMap_iff (e : freeProP p X ≃ₜ* freeProP p Y)
     (ρ : gradedPiece p (freeProP p X) 1) :
-    (degreeOneForm (gradedMap p (e : freeProP p X →ₜ* freeProP p Y).toMonoidHom
-        (e : freeProP p X →ₜ* freeProP p Y).continuous 1 ρ)).Nondegenerate ↔
+    (degreeOneForm (gradedMap p e.toContinuousMonoidHom.toMonoidHom
+        e.toContinuousMonoidHom.continuous 1 ρ)).Nondegenerate ↔
       (degreeOneForm ρ).Nondegenerate := by
   let T := LinearEquiv.ofBijective
-    (ContinuousMonoidHom.continuousZModDualMap (n := p) (e : freeProP p X →ₜ* freeProP p Y))
+    (ContinuousMonoidHom.continuousZModDualMap (n := p) e.toContinuousMonoidHom)
     e.continuousZModDualMap_bijective
-  have h : degreeOneForm (gradedMap p (e : freeProP p X →ₜ* freeProP p Y).toMonoidHom
-      (e : freeProP p X →ₜ* freeProP p Y).continuous 1 ρ) =
+  have h : degreeOneForm (gradedMap p e.toContinuousMonoidHom.toMonoidHom
+      e.toContinuousMonoidHom.continuous 1 ρ) =
         LinearMap.BilinForm.congr T.symm (degreeOneForm ρ) := by
     rw [degreeOneForm_gradedMap]
     ext χ ψ
@@ -937,8 +937,8 @@ theorem exists_continuousMulEquiv_degreeOneForm_gradedMap_dualBasis
     (ρ : gradedPiece p (freeProP p X) 1)
     (η : Module.Basis X (ZMod p) (continuousZModDual p (freeProP p X))) :
     ∃ e : freeProP p X ≃ₜ* freeProP p X, ∀ i j,
-      degreeOneForm (gradedMap p (e : freeProP p X →ₜ* freeProP p X).toMonoidHom
-          (e : freeProP p X →ₜ* freeProP p X).continuous 1 ρ) (dualBasis p X i) (dualBasis p X j) =
+      degreeOneForm (gradedMap p e.toContinuousMonoidHom.toMonoidHom
+          e.toContinuousMonoidHom.continuous 1 ρ) (dualBasis p X i) (dualBasis p X j) =
         degreeOneForm ρ (η i) (η j) := by
   obtain ⟨e, he⟩ :=
     exists_continuousMulEquiv_continuousZModDualMap_eq ((dualBasis p X).equiv η (Equiv.refl X))
@@ -959,8 +959,8 @@ theorem exists_continuousMulEquiv_toMatrix_degreeOneForm_gradedMap [Fintype X] [
     (η : Module.Basis X (ZMod p) (continuousZModDual p (freeProP p X))) :
     ∃ e : freeProP p X ≃ₜ* freeProP p X,
       LinearMap.BilinForm.toMatrix (dualBasis p X)
-          (degreeOneForm (gradedMap p (e : freeProP p X →ₜ* freeProP p X).toMonoidHom
-            (e : freeProP p X →ₜ* freeProP p X).continuous 1 ρ)) =
+          (degreeOneForm (gradedMap p e.toContinuousMonoidHom.toMonoidHom
+            e.toContinuousMonoidHom.continuous 1 ρ)) =
         LinearMap.BilinForm.toMatrix η (degreeOneForm ρ) := by
   obtain ⟨e, he⟩ := exists_continuousMulEquiv_degreeOneForm_gradedMap_dualBasis ρ η
   exact ⟨e, Matrix.ext fun i j ↦ by

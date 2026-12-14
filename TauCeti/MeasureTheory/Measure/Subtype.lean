@@ -30,6 +30,9 @@ of `μ.comap (↑)`:
   `Set.inclusion hst` to `s` recovers the direct pullback to `s`.
 * Pulling `μ` back to a measurable subtype of `μ`-mass `1` yields a probability measure
   (`MeasureTheory.Measure.isProbabilityMeasure_comap_subtype`).
+* For a measurable set `s` and a map `f` almost everywhere measurable on `s`, pushing
+  `μ.comap ((↑) : s → α)` forward along `s.domRestrict f` agrees with pushing `μ.restrict s`
+  forward along `f`.
 * Local finiteness and finiteness on compact sets pass from `μ` to `μ.comap (Subtype.val)` for
   every subtype `Subtype p`, with no measurability or separation assumptions; in particular, if `s`
   is σ-compact and `μ` is finite on compacts, `μ.comap ((↑) : s → α)` is σ-finite
@@ -41,6 +44,8 @@ of `μ.comap (↑)`:
   back to one on every open interval.
 * For a measurable set `s`, `Prod.map id (↑)` carries `μ.prod (ν.comap (↑))` on `α × s` to the
   restriction of `μ.prod ν` to `univ ×ˢ s`.
+* Two functions agreeing off a measurable set `s` agree almost everywhere exactly when their
+  restrictions to `s` agree almost everywhere for `μ.comap (↑)`.
 * On a measurable conull set `s`, `μ.comap (↑)` gives each preimage `(↑) ⁻¹' B` the mass `μ B`, so
   a map between measurable conull sets preserving the pulled-back measures extends to a
   measure-preserving map of the whole spaces.
@@ -59,6 +64,8 @@ of `μ.comap (↑)`:
 * `MeasureTheory.Measure.map_comap_subtype_coe_eq_self` and
   `MeasureTheory.Measure.map_subtype_coe_compl_eq_zero`: pushing and pulling measures
   concentrated on a measurable subtype `s`.
+* `MeasureTheory.Measure.map_domRestrict_comap_subtypeVal`: pushing the pullback to a measurable
+  subtype `s` forward along `s.domRestrict f` is pushing `μ.restrict s` forward along `f`.
 * `MeasureTheory.Measure.instIsLocallyFiniteMeasureComapSubtype`,
   `MeasureTheory.Measure.instIsFiniteMeasureOnCompactsComapSubtype`: local finiteness and finiteness
   on compact sets for `μ.comap (Subtype.val)`.
@@ -72,6 +79,8 @@ of `μ.comap (↑)`:
   a measure charging every nonempty open set charges every nonempty open set.
 * `MeasureTheory.measurePreserving_prodMap_subtype_coe`: the inclusion `α × s → α × β` is
   measure preserving from `μ.prod (ν.comap (↑))` to `(μ.prod ν).restrict (univ ×ˢ s)`.
+* `MeasureTheory.ae_eq_iff_comap_subtypeVal_of_eqOn_compl`: functions agreeing off a measurable set
+  `s` agree almost everywhere exactly when their restrictions to the subtype `s` do.
 * `MeasureTheory.comap_subtypeVal_preimage_of_conull`: on a measurable conull set `s`,
   `μ.comap (↑) ((↑) ⁻¹' B) = μ B`.
 * `MeasureTheory.MeasurePreserving.extend_subtypeVal`: extending a map between measurable conull
@@ -141,6 +150,15 @@ theorem map_subtype_coe_compl_eq_zero {s : Set α} (ν : Measure s) (hs : Measur
     (ν.map ((↑) : s → α)) sᶜ = 0 := by
   rw [Measure.map_apply measurable_subtypeVal hs.compl]
   simp
+
+/-- Pushing the pullback of `μ` to a measurable subtype `s` forward along the restriction of `f`
+to `s` agrees with pushing `μ` restricted to `s` forward along `f`. -/
+theorem map_domRestrict_comap_subtypeVal (μ : Measure α) {s : Set α} (hs : MeasurableSet s)
+    {f : α → β} (hf : AEMeasurable f (μ.restrict s)) :
+    (μ.comap ((↑) : s → α)).map (s.domRestrict f) = (μ.restrict s).map f := by
+  rw [Set.domRestrict_eq, ← AEMeasurable.map_map_of_aemeasurable _
+    measurable_subtypeVal.aemeasurable, map_comap_subtypeVal hs]
+  rwa [map_comap_subtypeVal hs]
 
 end Measurable
 
@@ -228,6 +246,25 @@ theorem measurePreserving_prodMap_subtype_coe {α β : Type*} [MeasurableSpace �
       ((μ.prod ν).restrict (univ ×ˢ s)) := by
   have := (MeasurePreserving.id μ).prod (measurePreserving_subtypeVal (μa := ν) hs)
   rwa [← Measure.prod_restrict, Measure.restrict_univ]
+
+section AEEq
+
+variable {α : Type*} [MeasurableSpace α] {μ : Measure α} {s : Set α}
+
+/-- Two functions that agree off a measurable set `s` agree `μ`-almost everywhere if and only if
+their restrictions to the subtype `s` agree `μ.comap (↑)`-almost everywhere. -/
+theorem ae_eq_iff_comap_subtypeVal_of_eqOn_compl {β : Type*} (hs : MeasurableSet s) {f g : α → β}
+    (hfg : Set.EqOn f g sᶜ) :
+    f =ᵐ[μ] g ↔ (fun x : s ↦ f x) =ᵐ[μ.comap ((↑) : s → α)] fun x ↦ g x := by
+  refine ⟨fun h ↦ (ae_restrict_iff_subtype hs (p := fun x ↦ f x = g x)).1 (ae_restrict_of_ae h),
+    fun h ↦ ?_⟩
+  filter_upwards [(ae_restrict_iff' hs).1 ((ae_restrict_iff_subtype hs (p := fun x ↦ f x = g x)).2
+    h)] with x hx
+  by_cases hxs : x ∈ s
+  · exact hx hxs
+  · exact hfg hxs
+
+end AEEq
 
 section Conull
 

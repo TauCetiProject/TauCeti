@@ -66,12 +66,12 @@ transformation `τ : (x, t) ↦ (φ x, t + 1)`. -/
 def deckChainMap :
     ((singularChainComplexFunctor C).obj R).obj (TopCat.of (F × ℝ)) ⟶
       ((singularChainComplexFunctor C).obj R).obj (TopCat.of (F × ℝ)) :=
-  ((singularChainComplexFunctor C).obj R).map (TopCat.ofHom (deck φ : C(F × ℝ, F × ℝ)))
+  ((singularChainComplexFunctor C).obj R).map (TopCat.ofHom (deck φ).toContinuousMap)
 
 /-- The deck chain map is the singular-chain functor applied to the deck transformation. -/
 lemma deckChainMap_def :
     deckChainMap φ R =
-      ((singularChainComplexFunctor C).obj R).map (TopCat.ofHom (deck φ : C(F × ℝ, F × ℝ))) :=
+      ((singularChainComplexFunctor C).obj R).map (TopCat.ofHom (deck φ).toContinuousMap) :=
   (rfl)
 
 /-- The map from the singular chains of the cylinder `F × ℝ` to those of the mapping torus induced
@@ -120,7 +120,7 @@ private def deckSimplexPerm (n : SimplexCategoryᵒᵖ) :
 private lemma deckSimplexPerm_apply {n : SimplexCategoryᵒᵖ}
     (σ : (TopCat.toSSet.obj (TopCat.of (F × ℝ))).obj n) :
     deckSimplexPerm φ n σ =
-      (TopCat.toSSet.map (TopCat.ofHom (deck φ : C(F × ℝ, F × ℝ)))).app n σ :=
+      (TopCat.toSSet.map (TopCat.ofHom (deck φ).toContinuousMap)).app n σ :=
   (rfl)
 
 /-- In each degree, `𝟙 - τ_*` is a split monomorphism on the singular chains of the cylinder.  The

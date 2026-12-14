@@ -133,7 +133,7 @@ theorem chartPullbackCLM_overlap {x' : M} {ψ' : C^∞⟮I, M; ℝ⟯} {L' : Com
   rw [fderivWithin_of_mem_nhds (by simp [I.range_eq_univ])] at h
   rw [h]
   ext v
-  simp only [form, ContinuousAlternatingMap.smul_apply,
+  simp only [form, _root_.smul_apply,
     ContinuousAlternatingMap.compContinuousLinearMap_apply]
 
 end TauCeti.TestForm

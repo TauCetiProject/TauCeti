@@ -26,6 +26,9 @@ they have the same entropy.
 * `TauCeti.IsIsomorphicModNull.measureEntropy_eq`: the measure entropy is invariant under
   isomorphism mod 0; in particular (`TauCeti.measureEntropy_eq_of_measurableEquiv`) under
   conjugacy by a measure-preserving measurable equivalence.
+* `TauCeti.measureEntropy_restrict_of_ae_mem`: restricting a system to an invariant measurable set
+  of full measure, which gives a system isomorphic mod 0
+  (`TauCeti.isIsomorphicModNull_restrict_of_ae_mem`), keeps the measure entropy.
 
 ## References
 
@@ -34,7 +37,7 @@ they have the same entropy.
 
 public section
 
-open MeasureTheory Function
+open MeasureTheory Function Set
 open scoped ENNReal
 
 namespace TauCeti
@@ -105,5 +108,19 @@ theorem measureEntropy_eq_of_measurableEquiv (e : X ≃ᵐ Y) (he : MeasurePrese
   have hS : S = e ∘ T ∘ e.symm := funext fun y ↦ by simpa using (hconj (e.symm y)).symm
   exact (IsIsomorphicModNull.of_measurableEquiv e he hconj).measureEntropy_eq hT
     (hS ▸ e.measurable.comp (hT.measurable.comp e.symm.measurable))
+
+section Restrict
+
+variable {Z : Type*} [MeasurableSpace Z] {s : Set Z} {μ : Measure Z} [NeZero μ]
+  {T : Z → Z}
+
+/-- Restriction to an invariant measurable set of full measure preserves measure entropy. -/
+theorem measureEntropy_restrict_of_ae_mem (hT : MeasurePreserving T μ μ)
+    (hs : MeasurableSet s) (hae : ∀ᵐ x ∂μ, x ∈ s) (hMaps : MapsTo T s s) :
+    measureEntropy (μ.comap Subtype.val) (hMaps.restrict T s s) = measureEntropy μ T :=
+  ((isIsomorphicModNull_restrict_of_ae_mem hT hs hae hMaps).measureEntropy_eq hT
+    (measurePreserving_restrict_of_ae_mem hT hs hae hMaps).measurable).symm
+
+end Restrict
 
 end TauCeti

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Diffeomorphism.Diffeotopy.Torus
+public import TauCeti.Geometry.Manifold.DeRham.IntegralLattice.Torus
 public import TauCeti.Geometry.Manifold.DeRham.Torus
 public import TauCeti.Geometry.Symplectic.Flux
 public import TauCeti.Geometry.Symplectic.Flux.Endpoint
@@ -74,6 +75,34 @@ group, the set of fluxes of the loops preserving the area form at every time:
 dual to the two coordinate circles. The computation uses only the loops themselves, not the
 topology of the group of area-preserving diffeomorphisms.
 
+In intrinsic terms, the classes `[dt_i / p_i]` span the lattice `H¹(T²; ℤ)` of integral classes,
+those with integer periods on `H₁(T²; ℤ)`
+(`TauCeti.deRhamCohomology.integralLattice_torus_eq_span`).
+So the flux group is the total area times the integral lattice,
+
+`Γ = A p_0 p_1 • H¹(T²; ℤ)`
+
+(`TauCeti.fluxGroup_smul_torusVolumeForm`), which is `A • H¹(T²; ℤ)` for unit periods. Equivalently,
+a class is a flux exactly when its periods around the coordinate circles are integer multiples of
+the total area `A p_0 p_1` (`TauCeti.mem_fluxGroup_smul_torusVolumeForm_iff_torusPeriodEquiv`). The
+flux group scales with the area: when the first period is `1`, the class `[dt_1]` is not in the
+flux group of the form `2 dt_0 ∧ dt_1`, since its period `p_1` around the second circle is not an
+integer multiple of the total area `2 p_1`
+(`TauCeti.mk_torusTimeClosedForm_one_notMem_fluxGroup_two_smul_torusVolumeForm`).
+
+**Rescaling and angular coordinates.** The diagonal rescaling `[t_i] ↦ [t_i (p i)⁻¹ q i]` of the
+periods, a diffeomorphism from the torus of periods `p` to that of periods `q`, pulls
+`A dt_0 ∧ ⋯ ∧ dt_(n-1)` back to `A ∏ i, (p i)⁻¹ q i` times the volume form of periods `p`
+(`TauCeti.mpullback_piCongrRight_smul_torusVolumeForm`), and the pullback of de Rham classes along
+a diffeomorphism carries flux groups onto flux groups (`TauCeti.fluxGroup_mpullback`). The angular
+coordinates `θ_i = 2π t_i` of the unit two-torus are the case `p = 1`, `q = 2π`: they turn
+`A dt_0 ∧ dt_1` into `(A / 4π²) dθ_0 ∧ dθ_1` on the torus of periods `2π`
+(`TauCeti.mpullback_piCongrRight_div_smul_torusVolumeForm_two_pi`). In these coordinates the
+total area is still `A`, so the flux group of `(A / 4π²) dθ_0 ∧ dθ_1` is `A • H¹(T²; ℤ)`
+(`TauCeti.fluxGroup_div_smul_torusVolumeForm_two_pi`), and the angular coordinates carry it onto the
+flux group `A • H¹(T²; ℤ)` of `A dt_0 ∧ dt_1` on the unit torus
+(`TauCeti.fluxGroup_smul_torusVolumeForm_one_eq_map_two_pi`).
+
 **Shears.** Let `v` be a real vector with `v i = 0` and `g` a smooth function on the `i`-th circle,
 and let `φ_t (x) = x + [t g(x i) v]` be the shear diffeotopy (`TauCeti.torusShearDiffeotopy`).
 Its velocity is `g(x i) v` and its spatial derivative only adds multiples of `v`, so for a two-form
@@ -117,6 +146,20 @@ two-torus with the area form `A dt_0 ∧ dt_1`, `A ≠ 0`, the shear `(x, y) ↦
   for every closed two-form, the flux of the translation loop along a lattice vector.
 * `TauCeti.mem_fluxGroup_smul_torusVolumeForm_iff`: the flux group of `A dt_0 ∧ dt_1` consists of
   the classes `A (m p_1 [dt_0] + n p_0 [dt_1])` with `m n : ℤ`.
+* `TauCeti.fluxGroup_smul_torusVolumeForm`: the flux group of `A dt_0 ∧ dt_1` is the total area
+  `A p_0 p_1` times the integral lattice of `H¹_dR(T²)`.
+* `TauCeti.mem_fluxGroup_smul_torusVolumeForm_iff_torusPeriodEquiv`: a class is in the flux group
+  exactly when its periods around the coordinate circles are integer multiples of `A p_0 p_1`.
+* `TauCeti.mk_torusTimeClosedForm_one_notMem_fluxGroup_two_smul_torusVolumeForm`: for the form
+  `2 dt_0 ∧ dt_1` with `p_0 = 1`, the class `[dt_1]` is not in the flux group.
+* `TauCeti.mpullback_piCongrRight_smul_torusVolumeForm`: the rescaling of the periods pulls
+  `A dt_0 ∧ ⋯ ∧ dt_(n-1)` back to `A ∏ i, (p i)⁻¹ q i` times the volume form.
+* `TauCeti.mpullback_piCongrRight_div_smul_torusVolumeForm_two_pi`: in the angular coordinates
+  `θ_i = 2π t_i`, the form `A dt_0 ∧ dt_1` is `(A / 4π²) dθ_0 ∧ dθ_1`.
+* `TauCeti.fluxGroup_div_smul_torusVolumeForm_two_pi`: the flux group of
+  `(A / 4π²) dθ_0 ∧ dθ_1` is `A • H¹(T²; ℤ)`.
+* `TauCeti.fluxGroup_smul_torusVolumeForm_one_eq_map_two_pi`: the angular coordinates carry this
+  flux group onto that of `A dt_0 ∧ dt_1` on the unit torus.
 * `TauCeti.fluxForm_torusShearDiffeotopy_apply`,
   `TauCeti.timeSlice_torusShearDiffeotopy_mem_diffeomorphStabilizer`,
   `TauCeti.final_torusShearDiffeotopy_mem_diffeomorphStabilizer`: the flux form of a shear, and
@@ -131,6 +174,9 @@ two-torus with the area form `A dt_0 ∧ dt_1`, `A ≠ 0`, the shear `(x, y) ↦
 * Dusa McDuff and Dietmar Salamon, *Introduction to Symplectic Topology*, 3rd ed., Oxford
   University Press, 2017, Section 10.2 (the flux homomorphism, and the flux of the translations of
   the torus).
+* Augustin Banyaga, *Sur la structure du groupe des difféomorphismes qui préservent une forme
+  symplectique*, Comment. Math. Helv. 53 (1978), 174–227, §III.6 (the flux group of the torus is
+  the lattice of integral classes, for the area-normalized form).
 -/
 
 public section
@@ -163,8 +209,7 @@ theorem fluxForm_torusTranslationDiffeotopy_apply
     ((β.curryLeft v).compContinuousLinearMap (ContinuousLinearMap.id ℝ (ι → ℝ)))).trans ?_
   rw [sub_zero, one_smul]
   -- Composing with the identity map changes nothing.
-  ext w
-  simp [ContinuousAlternatingMap.compContinuousLinearMap_apply]
+  simp
 
 /-- Every time slice of a translation diffeotopy, a translation of the torus, preserves every
 two-form with constant coefficients. -/
@@ -389,7 +434,7 @@ private theorem fluxForm_torusShearDiffeotopy_eq_smul_mpullback :
   refine Subtype.ext (funext fun x ↦ ContinuousAlternatingMap.ext fun w ↦ ?_)
   have hw : w = ![w 0] := funext fun j ↦ by rw [Fin.fin_one_eq_zero j]; rfl
   rw [hw, fluxForm_torusShearDiffeotopy_apply p hv g hσ]
-  simp only [Submodule.coe_smul, Pi.smul_apply, ContinuousAlternatingMap.smul_apply,
+  simp only [Submodule.coe_smul, Pi.smul_apply, _root_.smul_apply,
     SmoothForm.mpullback_apply, SmoothForm.coe_funSMulₗ, AddCircle.timeForm_apply,
     TauCeti.mfderiv_apply, Matrix.cons_val_zero, smul_eq_mul]
   -- Both sides are real numbers: the left side is `g(x i) β(v, w 0)` and the right side is
@@ -415,7 +460,7 @@ private theorem hasHamiltonian_torusShearDiffeotopy {G : AddCircle (p i) → ℝ
     simp only [mextDeriv_ofFunction_apply] at h
     rw [h]
     simp only [Submodule.coe_sub, Submodule.coe_smul, SmoothForm.coe_funSMulₗ, Pi.sub_apply,
-      Pi.smul_apply, ContinuousAlternatingMap.sub_apply, ContinuousAlternatingMap.smul_apply,
+      Pi.smul_apply, _root_.sub_apply, _root_.smul_apply,
       AddCircle.timeForm_apply, Matrix.cons_val_zero]
     -- Tangent vectors of the circle are real numbers, on which both sides are `(g(x i) - m) u`.
     exact (show ∀ a b r : ℝ, a * r - b * r = r * (a - b) by intros; ring) (g (x i)) m u
@@ -671,6 +716,152 @@ theorem isHamiltonian_torusShearDiffeotopy_smul_torusVolumeForm_iff (hA : A ≠ 
     (smul_torusVolumeForm_apply_eq_apply_zero p A) hβ,
     neg_eq_zero, or_iff_right hA]
 
+/-- The flux `A (m p_1 [dt_0] + n p_0 [dt_1])` of a translation loop is the total area `A p_0 p_1`
+times the integral class `m (p_0)⁻¹ [dt_0] + n (p_1)⁻¹ [dt_1]`. -/
+private theorem smul_add_eq_mul_smul_add {V : Type*} [AddCommGroup V] [Module ℝ V] (a b : V)
+    (m n : ℤ) :
+    A • ((m * p 1) • a + (n * p 0) • b) =
+      (A * (p 0 * p 1)) • (m • (p 0)⁻¹ • a + n • (p 1)⁻¹ • b) := by
+  have h₀ : p 0 ≠ 0 := (Fact.out : 0 < p 0).ne'
+  have h₁ : p 1 ≠ 0 := (Fact.out : 0 < p 1).ne'
+  rw [← Int.cast_smul_eq_zsmul ℝ m, ← Int.cast_smul_eq_zsmul ℝ n]
+  simp only [smul_add, smul_smul]
+  congr 2 <;> field_simp
+
+open scoped Pointwise in
+/-- **The flux group of the two-torus is the scaled integral lattice.** For the area form
+`A dt_0 ∧ dt_1` on `T² = AddCircle (p 0) × AddCircle (p 1)`, of total area `A p_0 p_1`, the flux
+group is the total area times the lattice `H¹(T²; ℤ)` of integral classes in `H¹_dR(T²)`
+(`TauCeti.deRhamCohomology.integralLattice`). For unit periods this is `Γ = A • H¹(T²; ℤ)`. -/
+theorem fluxGroup_smul_torusVolumeForm :
+    fluxGroup ⟨A • torusVolumeForm p, mem_closedForms_of_finrank_le _ (by simp) _⟩ =
+      (A * (p 0 * p 1)) • (deRhamCohomology.integralLattice
+        (ModelWithCorners.pi fun _ : Fin 2 ↦ 𝓘(ℝ)) (∀ i, AddCircle (p i))).toAddSubgroup := by
+  ext c
+  rw [mem_fluxGroup_smul_torusVolumeForm_iff, AddSubgroup.mem_smul_pointwise_iff_exists]
+  simp only [Submodule.mem_toAddSubgroup,
+    deRhamCohomology.mem_integralLattice_torus_iff_exists_sum, Fin.sum_univ_two]
+  constructor
+  · rintro ⟨m, n, rfl⟩
+    exact ⟨_, ⟨![m, n], rfl⟩, (smul_add_eq_mul_smul_add p A _ _ m n).symm⟩
+  · rintro ⟨_, ⟨k, rfl⟩, rfl⟩
+    exact ⟨k 0, k 1, smul_add_eq_mul_smul_add p A _ _ (k 0) (k 1)⟩
+
+open scoped Pointwise in
+/-- **The flux group of the two-torus, by periods.** For the area form `A dt_0 ∧ dt_1`, a class
+of `H¹_dR(T²)` is the flux of a loop preserving the area form exactly when its periods around the
+coordinate circles are integer multiples of the total area `A p_0 p_1` of the torus. -/
+theorem mem_fluxGroup_smul_torusVolumeForm_iff_torusPeriodEquiv
+    {c : deRhamCohomology (ModelWithCorners.pi fun _ : Fin 2 ↦ 𝓘(ℝ)) (∀ i, AddCircle (p i)) 1} :
+    c ∈ fluxGroup ⟨A • torusVolumeForm p, mem_closedForms_of_finrank_le _ (by simp) _⟩ ↔
+      ∀ i, ∃ k : ℤ, deRhamCohomology.torusPeriodEquiv p c i = A * (p 0 * p 1) * k := by
+  rw [fluxGroup_smul_torusVolumeForm, AddSubgroup.mem_smul_pointwise_iff_exists]
+  simp only [Submodule.mem_toAddSubgroup, deRhamCohomology.mem_integralLattice_torus_iff]
+  constructor
+  · rintro ⟨x, hx, rfl⟩ i
+    obtain ⟨k, hk⟩ := hx i
+    exact ⟨k, by rw [map_smul, Pi.smul_apply, hk, smul_eq_mul]⟩
+  · intro h
+    rcases eq_or_ne (A * (p 0 * p 1)) 0 with hA | hA
+    · -- For `A = 0` all periods vanish, so `c = 0`.
+      refine ⟨0, fun i ↦ ⟨0, by simp⟩, ?_⟩
+      rw [smul_zero, eq_comm, ← (deRhamCohomology.torusPeriodEquiv p).map_eq_zero_iff]
+      funext i
+      obtain ⟨k, hk⟩ := h i
+      rw [hk, hA, zero_mul, Pi.zero_apply]
+    · refine ⟨(A * (p 0 * p 1))⁻¹ • c, fun i ↦ ?_, smul_inv_smul₀ hA c⟩
+      obtain ⟨k, hk⟩ := h i
+      exact ⟨k, by rw [map_smul, Pi.smul_apply, hk, smul_eq_mul, inv_mul_cancel_left₀ hA]⟩
+
+/-- **The flux group depends on the area.** On the two-torus whose first circle has period `1`,
+the class `[dt_1]` is not the flux of any loop preserving the area form `2 dt_0 ∧ dt_1`: its
+period `p_1` around the second circle is not an integer multiple of the total area `2 p_1`. -/
+theorem mk_torusTimeClosedForm_one_notMem_fluxGroup_two_smul_torusVolumeForm (hp : p 0 = 1) :
+    deRhamCohomology.mk (ModelWithCorners.pi fun _ : Fin 2 ↦ 𝓘(ℝ)) 1 (torusTimeClosedForm p 1) ∉
+      fluxGroup ⟨(2 : ℝ) • torusVolumeForm p, mem_closedForms_of_finrank_le _ (by simp) _⟩ := by
+  rw [mem_fluxGroup_smul_torusVolumeForm_iff_torusPeriodEquiv]
+  intro h
+  obtain ⟨k, hk⟩ := h 1
+  have h₁ : p 1 ≠ 0 := (Fact.out : 0 < p 1).ne'
+  rw [deRhamCohomology.torusPeriodEquiv_mk_torusTimeClosedForm, Pi.single_eq_same, hp] at hk
+  -- `p_1 = 2 p_1 k` forces `2 k = 1`, which has no integer solution.
+  have hk' : (2 * k : ℝ) = 1 := mul_right_cancel₀ h₁ (by linear_combination -hk)
+  have : (2 * k : ℤ) = 1 := by exact_mod_cast hk'
+  omega
+
 end Area
+
+/-! ### Rescaling the periods and angular coordinates -/
+
+section Rescale
+
+open Real
+
+variable (A : ℝ)
+
+/-- The diagonal rescaling of the periods, `[t_i] ↦ [t_i (p i)⁻¹ q i]` from the torus of periods
+`p` to that of periods `q`, pulls the top-degree form `A dt_0 ∧ ⋯ ∧ dt_(n-1)` back to
+`A ∏ i, (p i)⁻¹ q i` times the volume form of periods `p`: the total volume `A ∏ i, q i` is
+unchanged. -/
+theorem mpullback_piCongrRight_smul_torusVolumeForm {n : ℕ} (p q : Fin n → ℝ)
+    [∀ i, Fact (0 < p i)] [∀ i, Fact (0 < q i)] :
+    closedForms.mpullback _
+        (Diffeomorph.piCongrRight fun i ↦ AddCircle.diffeomorphAddCircle (p i) (q i) ∞).contMDiff n
+        ⟨A • torusVolumeForm q, mem_closedForms_of_finrank_le _ (by simp) _⟩ =
+      ⟨(A * ∏ i, (p i)⁻¹ * q i) • torusVolumeForm p,
+        mem_closedForms_of_finrank_le _ (by simp) _⟩ := by
+  refine Subtype.ext ?_
+  rw [closedForms.coe_mpullback, map_smul, mul_smul]
+  congr 1
+  rw [SmoothForm.mpullback_congr _
+    (ContMDiff.piMap fun j ↦ (AddCircle.diffeomorphAddCircle (p j) (q j) ∞).contMDiff)
+    (Diffeomorph.coe_piCongrRight _)]
+  exact mpullback_piMap_diffeomorphAddCircle_torusVolumeForm p q
+
+/-- The unit period, for the unit two-torus. -/
+local instance : Fact ((0 : ℝ) < 1) := ⟨one_pos⟩
+
+/-- The period `2π` of the angular coordinates. -/
+local instance fluxTorusTwoPiPos : Fact (0 < 2 * π) := ⟨two_pi_pos⟩
+
+/-- The angular coordinates `θ_i = 2π t_i` of the unit two-torus pull the area form
+`(A / 4π²) dθ_0 ∧ dθ_1` of the torus of periods `2π` back to `A dt_0 ∧ dt_1`. -/
+theorem mpullback_piCongrRight_div_smul_torusVolumeForm_two_pi :
+    closedForms.mpullback _ (Diffeomorph.piCongrRight fun _ : Fin 2 ↦
+        AddCircle.diffeomorphAddCircle 1 (2 * π) ∞).contMDiff 2
+        ⟨(A / (2 * π) ^ 2) • torusVolumeForm (fun _ ↦ 2 * π),
+          mem_closedForms_of_finrank_le _ (by simp) _⟩ =
+      ⟨A • torusVolumeForm (fun _ ↦ 1), mem_closedForms_of_finrank_le _ (by simp) _⟩ := by
+  rw [mpullback_piCongrRight_smul_torusVolumeForm]
+  congr 2
+  simp only [inv_one, one_mul, Fin.prod_univ_two]
+  field_simp
+
+open scoped Pointwise in
+/-- **The flux group of the two-torus in angular coordinates.** On the torus of periods `2π`,
+with angular coordinates `θ_0, θ_1`, the flux group of the area form `(A / 4π²) dθ_0 ∧ dθ_1`, of
+total area `A`, is `A` times the lattice `H¹(T²; ℤ)` of integral classes. -/
+theorem fluxGroup_div_smul_torusVolumeForm_two_pi :
+    fluxGroup ⟨(A / (2 * π) ^ 2) • torusVolumeForm (fun _ : Fin 2 ↦ 2 * π),
+        mem_closedForms_of_finrank_le _ (by simp) _⟩ =
+      A • (deRhamCohomology.integralLattice (ModelWithCorners.pi fun _ : Fin 2 ↦ 𝓘(ℝ))
+        (Fin 2 → AddCircle (2 * π))).toAddSubgroup := by
+  rw [fluxGroup_smul_torusVolumeForm]
+  congr 1
+  field_simp
+
+/-- **The flux group of the unit two-torus through its angular coordinates.** The angular
+coordinates `θ_i = 2π t_i` carry the flux group of `(A / 4π²) dθ_0 ∧ dθ_1` on the torus of periods
+`2π` onto the flux group of `A dt_0 ∧ dt_1` on the unit torus. -/
+theorem fluxGroup_smul_torusVolumeForm_one_eq_map_two_pi :
+    fluxGroup ⟨A • torusVolumeForm (fun _ : Fin 2 ↦ (1 : ℝ)),
+        mem_closedForms_of_finrank_le _ (by simp) _⟩ =
+      (fluxGroup ⟨(A / (2 * π) ^ 2) • torusVolumeForm (fun _ : Fin 2 ↦ 2 * π),
+          mem_closedForms_of_finrank_le _ (by simp) _⟩).map
+        (deRhamCohomology.map _ (Diffeomorph.piCongrRight fun _ : Fin 2 ↦
+          AddCircle.diffeomorphAddCircle 1 (2 * π) ∞).contMDiff 1).toAddMonoidHom := by
+  rw [← fluxGroup_mpullback, mpullback_piCongrRight_div_smul_torusVolumeForm_two_pi]
+
+end Rescale
 
 end TauCeti

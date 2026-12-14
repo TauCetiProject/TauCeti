@@ -38,35 +38,8 @@ theorem measurableSet_twoIntervals : MeasurableSet twoIntervals :=
 
 /-- The two intervals have the essential boundary `{0, 1, 2, 3}`. -/
 theorem essentialBoundary_twoIntervals :
-    essentialBoundary volume twoIntervals = {0, 1, 2, 3} := by
-  have h01 : ∀ x ∈ ({0, 1} : Set ℝ), Ioo (2 : ℝ) 3 =ᶠ[𝓝 x] (∅ : Set ℝ) := by
-    intro x hx
-    have hx2 : x < 2 := by rcases hx with rfl | rfl <;> norm_num
-    refine eventuallyEqSet_empty.mpr ?_
-    filter_upwards [Iio_mem_nhds hx2] with y hy hy'
-    exact lt_asymm (mem_Iio.mp hy) (mem_Ioo.mp hy').1
-  have h23 : ∀ x ∈ ({2, 3} : Set ℝ), Ioo (0 : ℝ) 1 =ᶠ[𝓝 x] (∅ : Set ℝ) := by
-    intro x hx
-    have hx1 : 1 < x := by rcases hx with rfl | rfl <;> norm_num
-    refine eventuallyEqSet_empty.mpr ?_
-    filter_upwards [Ioi_mem_nhds hx1] with y hy hy'
-    exact lt_asymm (mem_Ioi.mp hy) (mem_Ioo.mp hy').2
-  refine Subset.antisymm (fun x hx ↦ ?_) fun x hx ↦ ?_
-  · have := essentialBoundary_union_subset hx
-    rw [Real.essentialBoundary_Ioo zero_lt_one, Real.essentialBoundary_Ioo (by norm_num)] at this
-    rcases this with h | h <;> simp only [mem_insert_iff, mem_singleton_iff] at h ⊢ <;> tauto
-  · have hx' : x ∈ ({0, 1} : Set ℝ) ∨ x ∈ ({2, 3} : Set ℝ) := by
-      simp only [mem_insert_iff, mem_singleton_iff] at hx ⊢
-      tauto
-    rcases hx' with hx' | hx'
-    · rw [twoIntervals_def, mem_essentialBoundary_congr_of_eventuallyEq
-        ((EventuallyEqSet.rfl.union (h01 x hx')).trans (union_empty _).eventuallyEqSet),
-        Real.essentialBoundary_Ioo zero_lt_one]
-      exact hx'
-    · rw [twoIntervals_def, union_comm, mem_essentialBoundary_congr_of_eventuallyEq
-        ((EventuallyEqSet.rfl.union (h23 x hx')).trans (union_empty _).eventuallyEqSet),
-        Real.essentialBoundary_Ioo (by norm_num)]
-      exact hx'
+    essentialBoundary volume twoIntervals = {0, 1, 2, 3} :=
+  Real.essentialBoundary_Ioo_union_Ioo zero_lt_one one_lt_two (by norm_num)
 
 /-- The two intervals have perimeter `4`. -/
 theorem perimeter_twoIntervals : perimeter volume ⊤ twoIntervals = 4 := by

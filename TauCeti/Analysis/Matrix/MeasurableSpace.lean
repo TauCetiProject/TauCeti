@@ -10,6 +10,7 @@ public import Mathlib.Analysis.Normed.Lp.MeasurableSpace
 public import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 public import Mathlib.LinearAlgebra.Matrix.Vec
 public import TauCeti.LinearAlgebra.Matrix.BlockSucc
+public import TauCeti.LinearAlgebra.Matrix.Triangular
 public import TauCeti.LinearAlgebra.Matrix.Triangular.Coordinates
 
 /-!
@@ -29,12 +30,18 @@ of scalars is measurable even at zero.
 * `TauCeti.measurable_matrix_vec` — vectorization is measurable.
 * `TauCeti.matrixVecMeasurableEquiv` — vectorization as a measurable equivalence.
 * `TauCeti.instMeasurableAddMatrix` — entrywise addition of matrices is measurable.
+* `TauCeti.instOpensMeasurableSpaceMatrix` — open sets of matrices are measurable when open
+  sets of the second-countable entry space are.
 * `TauCeti.measurable_matrix_mul` — matrix multiplication is measurable, and the
   `MeasurableMul₂` instance it supplies for square matrices.
 * `TauCeti.measurable_matrix_mul_conjTranspose` — the Gram matrix `X * Xᴴ` is measurable.
 * `TauCeti.measurable_matrix_blockSucc` — the upper-left block extension `Matrix.blockSucc` is
   measurable.
+* `TauCeti.measurable_unitDiagonalMatrixOfEntries` — assembly from prescribed off-diagonal
+  entries is measurable.
 * `Measurable.matrix_det` — the determinant of a measurable family of matrices is measurable.
+* `TauCeti.measurable_det_submatrix` — the kernel determinants `det [K (xᵢ, xⱼ)]` of a jointly
+  measurable kernel are measurable functions of the tuple of points.
 * `TauCeti.measurable_matrix_inv` — matrix inversion is measurable, and the `MeasurableInv`
   instance it supplies.
 -/
@@ -131,10 +138,32 @@ theorem schurMatrixMeasurableEquiv_apply [Semiring R] (x : SchurCoordinates ι R
 
 end Triangular
 
+/-- A unit-diagonal matrix is measurable as a function of its prescribed entries. -/
+@[fun_prop]
+theorem measurable_unitDiagonalMatrixOfEntries {ι R : Type*} [MeasurableSpace R] [Zero R] [One R]
+    (P : ι × ι → Prop) : Measurable (unitDiagonalMatrixOfEntries (R := R) P) := by
+  classical
+  rw [Matrix.measurable_iff]
+  intro i j
+  simp only [unitDiagonalMatrixOfEntries_apply]
+  split
+  · exact measurable_const
+  · split
+    · exact measurable_pi_apply _
+    · exact measurable_const
+
 /-- Entrywise addition of matrices is measurable when addition of the entries is. -/
 instance instMeasurableAddMatrix {m n α : Type*} [MeasurableSpace α] [Add α] [MeasurableAdd α] :
     MeasurableAdd (Matrix m n α) :=
   inferInstanceAs (MeasurableAdd (m → n → α))
+
+/-- Open sets of matrices with countably many rows and columns are measurable when open sets of
+the second-countable entry space are. Mathlib's `BorelSpace` instance on matrices requires a
+Borel σ-algebra on the entries; this covers any σ-algebra containing the open sets. -/
+instance instOpensMeasurableSpaceMatrix {m n α : Type*} [Countable m] [Countable n]
+    [TopologicalSpace α] [MeasurableSpace α] [SecondCountableTopology α]
+    [OpensMeasurableSpace α] : OpensMeasurableSpace (Matrix m n α) :=
+  inferInstanceAs (OpensMeasurableSpace (m → n → α))
 
 /-- Matrix multiplication is measurable: each entry of a product is a finite sum of products of
 entries. -/
@@ -186,6 +215,16 @@ theorem _root_.Measurable.matrix_det {m R α : Type*} [Fintype m] [DecidableEq m
     [SecondCountableTopology R] [MeasurableSpace α] {A : α → Matrix m m R} (hA : Measurable A) :
     Measurable fun x ↦ (A x).det :=
   (Continuous.matrix_det continuous_id).measurable.comp hA
+
+/-- The kernel determinant `det [K (xᵢ, xⱼ)]` of a jointly measurable kernel is a measurable
+function of the tuple of points `x`. -/
+theorem measurable_det_submatrix {S R : Type*} [MeasurableSpace S] [CommRing R]
+    [TopologicalSpace R] [IsTopologicalRing R] [MeasurableSpace R] [BorelSpace R]
+    [SecondCountableTopology R] {K : S → S → R} (hK : Measurable (Function.uncurry K))
+    {ι : Type*} [Fintype ι] [DecidableEq ι] :
+    Measurable fun x : ι → S ↦ ((Matrix.of K).submatrix x x).det :=
+  (Measurable.of_eval_matrix _ fun i j ↦
+    hK.comp (f := fun x : ι → S ↦ (x i, x j)) (by fun_prop)).matrix_det
 
 variable {m : Type*} [Fintype m] [DecidableEq m] {𝕜 : Type*} [Field 𝕜] [TopologicalSpace 𝕜]
   [IsTopologicalRing 𝕜] [MeasurableSpace 𝕜] [BorelSpace 𝕜] [SecondCountableTopology 𝕜]

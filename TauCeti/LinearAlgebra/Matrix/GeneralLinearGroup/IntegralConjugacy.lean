@@ -63,7 +63,7 @@ theorem Subgroup.exists_map_conj_le_range_of_isFractionRing
       (L.toSubmodule : Set (ι → K)) := by
     have hact (k : H) {x : ι → K} (hx : x ∈ L.toSubmodule) :
         b₀.toGL.symm (k : GL ι K) x ∈ L.toSubmodule := by
-      simpa only [Representation.restrictScalars_apply, hρ, LinearEquiv.coe_coe]
+      simpa only [Representation.restrictScalars_apply, hρ, LinearEquiv.coe_toLinearMap]
         using L.apply_mem_toSubmodule k hx
     refine TauCeti.mem_stabilizer_set_iff_mapsTo.mpr ⟨?_, ?_⟩
     · intro x hx

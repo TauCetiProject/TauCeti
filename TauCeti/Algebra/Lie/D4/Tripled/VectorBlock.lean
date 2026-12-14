@@ -24,8 +24,8 @@ the sign `(-1)^(i+1)` on coordinate `.inr i` reconciles these conventions; in st
 order `i = 0, …, 3`, these signs are `-1, 1, -1, 1`.
 
 The final entrywise and matrix equations are the intertwining identities for the positive,
-negative, and Cartan Chevalley generators. They fix both the Bourbaki node numbering and every
-basis sign.
+negative, and Cartan Chevalley generators. They fix both the node numbering, that of
+`CartanMatrix.D`, and every basis sign.
 
 ## Main declarations
 
@@ -129,8 +129,8 @@ private theorem vectorIndex_eq_d4TripledReflection_iff
   rw [← d4TripledWeight_reflection]
   exact (Function.Injective.eq_iff d4TripledWeight_injective).symm
 
-private theorem piSingle_zero_one_eq_vector :
-    (Pi.single 0 1 : Fin 4 → ℤ) = ![1, 0, 0, 0] := by
+private theorem piSingle_three_one_eq_vector :
+    (Pi.single 3 1 : Fin 4 → ℤ) = ![0, 0, 0, 1] := by
   decide
 
 /-- The natural block of the tripled table consists of the standard vector weights: the weight at
@@ -139,7 +139,62 @@ public theorem d4TripledWeight_vectorIndex (a : Fin 4 ⊕ Fin 4) (i : Fin 4) :
     d4TripledWeight (vectorIndex a) i =
       typeDDiagonalValue (typeDSimpleRoot 4 (by omega) i) a := by
   rcases a with a | a <;> fin_cases a <;> fin_cases i <;>
-    simp [vectorIndex, typeDSimpleRoot_of_add_one_lt, typeDSimpleRoot_of_not_add_one_lt]
+    simp [vectorIndex, typeDSimpleRoot_eq, typeDBourbakiSimpleRoot_of_add_one_lt,
+      typeDBourbakiSimpleRoot_of_not_add_one_lt]
+
+private theorem raisingMatrix_vectorIndex_rev_of_chain {i : Fin 4} (hi : (i : ℕ) + 1 < 4)
+    (a b : Fin 4 ⊕ Fin 4) :
+    raisingMatrix i.rev (vectorIndex a) (vectorIndex b) * vectorBasisSign b =
+      vectorBasisSign a * TypeDStd.raisingMatrix (K := ℤ) 4 (by omega) i.rev a b := by
+  rw [TypeDStd.raisingMatrix_of_chain 4 (by omega) hi, D4Tripled.raisingMatrix_apply]
+  simp only [vectorIndex_eq_d4TripledReflection_iff]
+  fin_cases i
+  all_goals try (simp at hi; done)
+  all_goals rcases a with a | a <;> rcases b with b | b
+  all_goals fin_cases a <;> fin_cases b <;>
+    simp [vectorIndex, vectorBasisSign, piSingle_three_one_eq_vector,
+      CartanMatrix.D_four, Matrix.vecHead, Matrix.vecTail, Matrix.single_apply, Fin.ext_iff]
+
+private theorem raisingMatrix_vectorIndex_rev_of_fork {i : Fin 4} (hi : ¬(i : ℕ) + 1 < 4)
+    (a b : Fin 4 ⊕ Fin 4) :
+    raisingMatrix i.rev (vectorIndex a) (vectorIndex b) * vectorBasisSign b =
+      vectorBasisSign a * TypeDStd.raisingMatrix (K := ℤ) 4 (by omega) i.rev a b := by
+  rw [TypeDStd.raisingMatrix_of_fork 4 (by omega) hi, D4Tripled.raisingMatrix_apply]
+  simp only [vectorIndex_eq_d4TripledReflection_iff]
+  fin_cases i
+  all_goals try (simp at hi; done)
+  rcases a with a | a <;> rcases b with b | b
+  all_goals fin_cases a <;> fin_cases b <;>
+    simp [vectorIndex, vectorBasisSign, piSingle_three_one_eq_vector,
+      CartanMatrix.D_four, Matrix.vecHead, Matrix.vecTail, Matrix.single_apply, Fin.ext_iff]
+
+private theorem loweringMatrix_vectorIndex_rev_of_chain {i : Fin 4} (hi : (i : ℕ) + 1 < 4)
+    (a b : Fin 4 ⊕ Fin 4) :
+    loweringMatrix i.rev (vectorIndex a) (vectorIndex b) * vectorBasisSign b =
+      vectorBasisSign a * TypeDStd.loweringMatrix (K := ℤ) 4 (by omega) i.rev a b := by
+  rw [TypeDStd.loweringMatrix_eq_transpose, Matrix.transpose_apply,
+    TypeDStd.raisingMatrix_of_chain 4 (by omega) hi, D4Tripled.loweringMatrix_apply]
+  simp only [vectorIndex_eq_d4TripledReflection_iff]
+  fin_cases i
+  all_goals try (simp at hi; done)
+  all_goals rcases a with a | a <;> rcases b with b | b
+  all_goals fin_cases a <;> fin_cases b <;>
+    simp [vectorIndex, vectorBasisSign, piSingle_three_one_eq_vector,
+      CartanMatrix.D_four, Matrix.vecHead, Matrix.vecTail, Matrix.single_apply, Fin.ext_iff]
+
+private theorem loweringMatrix_vectorIndex_rev_of_fork {i : Fin 4} (hi : ¬(i : ℕ) + 1 < 4)
+    (a b : Fin 4 ⊕ Fin 4) :
+    loweringMatrix i.rev (vectorIndex a) (vectorIndex b) * vectorBasisSign b =
+      vectorBasisSign a * TypeDStd.loweringMatrix (K := ℤ) 4 (by omega) i.rev a b := by
+  rw [TypeDStd.loweringMatrix_eq_transpose, Matrix.transpose_apply,
+    TypeDStd.raisingMatrix_of_fork 4 (by omega) hi, D4Tripled.loweringMatrix_apply]
+  simp only [vectorIndex_eq_d4TripledReflection_iff]
+  fin_cases i
+  all_goals try (simp at hi; done)
+  rcases a with a | a <;> rcases b with b | b
+  all_goals fin_cases a <;> fin_cases b <;>
+    simp [vectorIndex, vectorBasisSign, piSingle_three_one_eq_vector,
+      CartanMatrix.D_four, Matrix.vecHead, Matrix.vecTail, Matrix.single_apply, Fin.ext_iff]
 
 /-- The natural block of a tripled raising matrix is the standard vector raising matrix after the
 alternating basis normalization. With `D` the diagonal matrix of `vectorBasisSign`, the restricted
@@ -147,24 +202,20 @@ tripled matrix `B` and standard matrix `A` satisfy `B * D = D * A` entrywise. -/
 public theorem raisingMatrix_vectorIndex (i : Fin 4) (a b : Fin 4 ⊕ Fin 4) :
     raisingMatrix i (vectorIndex a) (vectorIndex b) * vectorBasisSign b =
       vectorBasisSign a * TypeDStd.raisingMatrix (K := ℤ) 4 (by omega) i a b := by
-  rw [D4Tripled.raisingMatrix_apply]
-  simp only [vectorIndex_eq_d4TripledReflection_iff]
-  rcases a with a | a <;> rcases b with b | b
-  all_goals fin_cases i <;> fin_cases a <;> fin_cases b <;>
-    simp [vectorIndex, vectorBasisSign, piSingle_zero_one_eq_vector,
-      CartanMatrix.D_four, Matrix.vecHead, Matrix.vecTail, Matrix.single_apply, Fin.ext_iff]
+  obtain ⟨i, rfl⟩ := Fin.rev_surjective i
+  by_cases hi : (i : ℕ) + 1 < 4
+  · exact raisingMatrix_vectorIndex_rev_of_chain hi a b
+  · exact raisingMatrix_vectorIndex_rev_of_fork hi a b
 
 /-- The natural block of a tripled lowering matrix is the standard vector lowering matrix after
 the same alternating basis normalization. -/
 public theorem loweringMatrix_vectorIndex (i : Fin 4) (a b : Fin 4 ⊕ Fin 4) :
     loweringMatrix i (vectorIndex a) (vectorIndex b) * vectorBasisSign b =
       vectorBasisSign a * TypeDStd.loweringMatrix (K := ℤ) 4 (by omega) i a b := by
-  rw [D4Tripled.loweringMatrix_apply]
-  simp only [vectorIndex_eq_d4TripledReflection_iff]
-  rcases a with a | a <;> rcases b with b | b
-  all_goals fin_cases i <;> fin_cases a <;> fin_cases b <;>
-    simp [vectorIndex, vectorBasisSign, piSingle_zero_one_eq_vector,
-      CartanMatrix.D_four, Matrix.vecHead, Matrix.vecTail, Matrix.single_apply, Fin.ext_iff]
+  obtain ⟨i, rfl⟩ := Fin.rev_surjective i
+  by_cases hi : (i : ℕ) + 1 < 4
+  · exact loweringMatrix_vectorIndex_rev_of_chain hi a b
+  · exact loweringMatrix_vectorIndex_rev_of_fork hi a b
 
 /-- The natural block of a tripled Cartan-generator matrix is the standard vector Cartan matrix
 after the alternating basis normalization. -/
@@ -275,6 +326,7 @@ theorem vectorBlockEquiv_apply_apply (v : Fin 4 ⊕ Fin 4 → ℚ)
 private theorem cast_typeDStd_raisingMatrix (i : Fin 4) (a b : Fin 4 ⊕ Fin 4) :
     (TypeDStd.raisingMatrix (K := ℤ) 4 (by omega) i a b : ℚ) =
       TypeDStd.raisingMatrix (K := ℚ) 4 (by omega) i a b := by
+  obtain ⟨i, rfl⟩ := Fin.rev_surjective i
   by_cases hi : (i : ℕ) + 1 < 4
   · rw [TypeDStd.raisingMatrix_of_chain 4 (by omega) hi,
       TypeDStd.raisingMatrix_of_chain 4 (by omega) hi]
@@ -288,6 +340,7 @@ private theorem cast_typeDStd_raisingMatrix (i : Fin 4) (a b : Fin 4 ⊕ Fin 4) 
 private theorem cast_typeDStd_loweringMatrix (i : Fin 4) (a b : Fin 4 ⊕ Fin 4) :
     (TypeDStd.loweringMatrix (K := ℤ) 4 (by omega) i a b : ℚ) =
       TypeDStd.loweringMatrix (K := ℚ) 4 (by omega) i a b := by
+  obtain ⟨i, rfl⟩ := Fin.rev_surjective i
   by_cases hi : (i : ℕ) + 1 < 4
   · rw [TypeDStd.loweringMatrix_of_chain 4 (by omega) hi,
       TypeDStd.loweringMatrix_of_chain 4 (by omega) hi]

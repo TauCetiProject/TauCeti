@@ -282,7 +282,7 @@ theorem permTensorAction_swap_comp_orthogonalCup :
     permTensorAction k n 2 (Equiv.swap 0 1) ∘ₗ orthogonalCup k n = orthogonalCup k n := by
   refine LinearMap.ext_ring ?_
   simp only [LinearMap.coe_comp, Function.comp_apply, orthogonalCup_apply_one, map_sum,
-    permTensorAction_apply, LinearEquiv.coe_coe, PiTensorProduct.reindex_tprod]
+    permTensorAction_apply, LinearEquiv.coe_toLinearMap, PiTensorProduct.reindex_tprod]
 
 /-- The crossing fixes the cap: the coordinate dot product is symmetric. -/
 theorem orthogonalCap_comp_permTensorAction_swap :
@@ -290,7 +290,7 @@ theorem orthogonalCap_comp_permTensorAction_swap :
   refine PiTensorProduct.ext ?_
   ext v
   simp only [LinearMap.compMultilinearMap_apply, LinearMap.coe_comp, Function.comp_apply,
-    permTensorAction_apply, LinearEquiv.coe_coe, PiTensorProduct.reindex_tprod,
+    permTensorAction_apply, LinearEquiv.coe_toLinearMap, PiTensorProduct.reindex_tprod,
     orthogonalCap_tprod, Equiv.symm_swap]
   exact dotProduct_comm _ _
 

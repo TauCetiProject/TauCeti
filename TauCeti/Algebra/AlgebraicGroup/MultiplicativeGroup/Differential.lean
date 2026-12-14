@@ -55,7 +55,7 @@ theorem weightSpace_cocharacter_eq_eigenspace {R H : Type*} [CommRing R] [IsDoma
     ((MultiplicativeGroup.tangentLinearEquiv (R := R) (B := R)).symm 1)
   have hd₀ (x : Multiplicative ℤ) : Bialgebra.CounitAlgebra.algEquivSelf R
       (MonoidAlgebra R (Multiplicative ℤ)) R (d₀ (MonoidAlgebra.single x 1)) = (x.toAdd : R) := by
-    rw [algEquivSelf_derivationComp_apply, BialgHom.coe_toAlgHom, BialgEquiv.toBialgHom_eq_coe,
+    rw [algEquivSelf_derivationComp_apply, BialgHom.coe_toAlgHom,
       BialgEquiv.coe_toBialgHom, AddMonoidAlgebra.toMultiplicativeBialgEquiv_symm_single,
       ← LaurentPolynomial.T, MultiplicativeGroup.tangentLinearEquiv_symm_apply_T, zsmul_one]
   have hinj : Function.Injective fun x : Multiplicative ℤ ↦ Bialgebra.CounitAlgebra.algEquivSelf R

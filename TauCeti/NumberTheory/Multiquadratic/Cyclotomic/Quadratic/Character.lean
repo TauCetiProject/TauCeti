@@ -80,8 +80,8 @@ trivial on the corresponding cyclotomic automorphism. -/
       fundamentalDiscriminantChar D hD
         ((IsCyclotomicExtension.zeta_spec D.natAbs ℚ
           (CyclotomicField D.natAbs ℚ)).autToPow ℚ σ) = 1 := by
-  simp only [fundamentalDiscriminantCharacterSubgroup, MonoidHom.mem_ker,
-    MonoidHom.comp_apply, Units.ext_iff, MulChar.coe_toUnitHom, Units.val_one]
+  simp only [fundamentalDiscriminantCharacterSubgroup]
+  exact MonoidHom.mem_ker.trans Units.ext_iff
 
 /-- **The Gauss sum of a fundamental discriminant squares to it.** In any field of characteristic
 zero, the Gauss sum of the character of the fundamental discriminant `D`, formed with a primitive

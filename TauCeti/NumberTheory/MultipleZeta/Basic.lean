@@ -110,6 +110,16 @@ theorem admissible_cons {a : ℕ} {k : List ℕ} :
 theorem Admissible.positiveIndex {k : List ℕ} (hk : Admissible k) : PositiveIndex k :=
   hk.1
 
+/-- A constant index `{a}^m = [a, …, a]` with `2 ≤ a` is admissible. -/
+@[simp]
+theorem admissible_replicate {a : ℕ} (ha : 2 ≤ a) (m : ℕ) : Admissible (List.replicate m a) := by
+  cases m with
+  | zero => exact admissible_nil
+  | succ m =>
+    refine admissible_cons.mpr ⟨ha, positiveIndex_iff.mpr fun n hn ↦ ?_⟩
+    rw [List.eq_of_mem_replicate hn]
+    omega
+
 /-- The summation range of a multiple zeta value of depth `r`: the strictly decreasing `r`-tuples
 `n₀ > n₁ > ⋯ > n_{r-1} > 0` of positive integers. -/
 def descendingTuples (r : ℕ) : Set (Fin r → ℕ) := {n | (∀ i, 0 < n i) ∧ StrictAnti n}

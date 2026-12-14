@@ -11,6 +11,8 @@ public import TauCeti.Analysis.PDE.Quasilinear.GlobalHolder
 import Mathlib.Dynamics.FixedPoints.Topology
 import TauCeti.Analysis.Convex.SchauderFixedPoint
 import TauCeti.Analysis.PDE.Quasilinear.Stability
+import TauCeti.Analysis.PDE.Regularity.Inhomogeneous
+import TauCeti.Analysis.Sobolev.LipschitzDomain.Trace.Intrinsic
 import TauCeti.MeasureTheory.Function.ConvergenceInMeasure.UniformConvergence
 import TauCeti.MeasureTheory.Function.StronglyMeasurable.Caratheodory
 import TauCeti.MeasureTheory.Measure.OpenPos
@@ -42,8 +44,13 @@ itself and proves:
 
 * `T v` is the unique element of `C(closure Ω)` agreeing almost everywhere on `Ω` with the frozen
   solution (`TauCeti.PDE.eq_continuousFrozenSolution_iff`);
-* all the `T v` are `α`-Hölder with one constant, for one `α > 0`
+* all the `T v` are `α`-Hölder with one constant, for every exponent `α` below an exponent
+  `α₀ > 0` and the Morrey gains `2 - (n + 1)/r` and `1 - (n + 1)/q`
   (`TauCeti.PDE.exists_holderWith_continuousFrozenSolution`);
+* when `G` is continuous on `closure Ω`, every `T v` equals `G` on the frontier
+  (`TauCeti.PDE.continuousFrozenSolution_apply_of_mem_frontier`), since on a Lipschitz domain the
+  condition `u - g ∈ H¹₀(Ω)` between functions continuous up to the boundary is equality on the
+  frontier (`TauCeti.W1p.sub_mem_w1p0Submodule_iff_eqOn_frontier_of_isLipschitzDomain`);
 * `T` is continuous (`TauCeti.PDE.continuous_continuousFrozenSolution`);
 * `T` has relatively compact range (`TauCeti.PDE.isCompact_closure_range_continuousFrozenSolution`);
 * the fixed points of `T` are exactly the continuous representatives on `closure Ω` of the weak
@@ -51,6 +58,21 @@ itself and proves:
   there is one, by Schauder's theorem (`TauCeti.PDE.exists_isFixedPt_continuousFrozenSolution`);
 * the fixed points of `T` form a compact subset of `C(closure Ω)`
   (`TauCeti.PDE.isCompact_fixedPoints_continuousFrozenSolution`).
+
+The file also realizes the Leray–Schauder deformation `v = θ • T v` of the fixed-point equation on
+`C(closure Ω)`. Since `T` is homogeneous in the data, `θ • T v` is the frozen-coefficient map with
+data `θ g` and `θ ℓ` (`TauCeti.PDE.smul_continuousFrozenSolution`), so:
+
+* `v = θ • T v` exactly when `v` is the continuous representative of a weak solution of the
+  quasilinear problem `-div (A(x, u) ∇u) = θ ℓ`, `u - θ g ∈ H¹₀(Ω)`
+  (`TauCeti.PDE.eq_smul_continuousFrozenSolution_iff`);
+* the solutions of `v = θ • T v` with `|θ| ≤ 1` are `α`-Hölder with one constant, uniformly in `θ`,
+  for every such exponent `α`
+  (`TauCeti.PDE.exists_holderWith_of_eq_smul_continuousFrozenSolution`);
+* for every compact set `s` of parameters, the solutions of `v = θ • T v` with `θ ∈ s` form a
+  compact subset of `C(closure Ω)`
+  (`TauCeti.PDE.isCompact_setOf_eq_smul_continuousFrozenSolution`). For `s = Icc 0 1` this is the
+  a priori bound of the Leray–Schauder method in Schaefer's form (`TauCeti.schaeferFixedPoint`).
 
 So `T` is a compact continuous self-map of the Banach space `C(closure Ω)`, the map of the classical
 Schauder approach to quasilinear equations. Its continuity and compactness come from those of the
@@ -241,8 +263,24 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   {g : W1p volume Omega 2} {G : EuclideanSpace ℝ (Fin (n + 1)) → ℝ} {K₀ K₁ : ℝ≥0}
   {ℓ : StrongDual ℝ (W1p0 volume Omega 2)} {r q : ℝ≥0}
 
-/-- The frozen solutions have representatives that are Hölder on `Ω` with one exponent and one
-constant, by the global Hölder estimate applied to the frozen coefficients. -/
+/-- A continuous function on `closure Ω` agreeing almost everywhere on `Ω` with the frozen solution
+at `v` is `T v`. -/
+private theorem continuousFrozenSolution_eq_of_ae_eq
+    {v u : closure (Omega : Set (EuclideanSpace ℝ (Fin (n + 1)))) →ᵇ ℝ}
+    (h : ∀ᵐ x ∂volume.restrict Omega,
+      ∀ hx : x ∈ closure (Omega : Set (EuclideanSpace ℝ (Fin (n + 1)))),
+        u ⟨x, hx⟩ = W1p.value (frozenSolution A g ℓ (extendClosure v)) x) :
+    continuousFrozenSolution A g ℓ v = u := by
+  have hex : ∃ u : closure (Omega : Set (EuclideanSpace ℝ (Fin (n + 1)))) →ᵇ ℝ,
+      ∀ᵐ x ∂volume.restrict Omega,
+        ∀ hx : x ∈ closure (Omega : Set (EuclideanSpace ℝ (Fin (n + 1)))),
+          u ⟨x, hx⟩ = W1p.value (frozenSolution A g ℓ (extendClosure v)) x := ⟨u, h⟩
+  rw [continuousFrozenSolution, dite_eq_left hex]
+  exact eq_of_ae_eq_of_ae_eq hex.choose_spec h
+
+/-- The frozen solutions have representatives that are Hölder on `Ω` with one constant, at every
+exponent below an exponent `α₀ > 0` and the two Morrey gains, by the global Hölder estimate applied
+to the frozen coefficients. -/
 private theorem exists_forall_exists_ae_eq_and_holderOnWith
     (hΩ : (Omega : Set (EuclideanSpace ℝ (Fin (n + 1)))).IsLipschitzDomain E)
     (hb : Bornology.IsBounded (Omega : Set (EuclideanSpace ℝ (Fin (n + 1)))))
@@ -258,19 +296,50 @@ private theorem exists_forall_exists_ae_eq_and_holderOnWith
     (hgG : W1p.value g =ᵐ[volume.restrict Omega] G)
     (hG : LipschitzOnWith K₁ G (Omega : Set (EuclideanSpace ℝ (Fin (n + 1)))))
     (hG0 : ∀ x ∈ (Omega : Set (EuclideanSpace ℝ (Fin (n + 1)))), |G x| ≤ K₀) :
-    ∃ α C : ℝ≥0, 0 < α ∧ ∀ w : EuclideanSpace ℝ (Fin (n + 1)) → ℝ,
-      AEStronglyMeasurable w (volume.restrict Omega) →
-      ∃ h : EuclideanSpace ℝ (Fin (n + 1)) → ℝ,
-        W1p.value (frozenSolution A g ℓ w) =ᵐ[volume.restrict Omega] h ∧
-          HolderOnWith C α h Omega := by
+    ∃ α₀ : ℝ, 0 < α₀ ∧ ∀ {α : ℝ≥0}, 0 < α → (α : ℝ) < α₀ → (α : ℝ) < 2 - (n + 1 : ℝ) / r →
+      (α : ℝ) < 1 - (n + 1 : ℝ) / q → ∃ C : ℝ≥0, ∀ w : EuclideanSpace ℝ (Fin (n + 1)) → ℝ,
+        AEStronglyMeasurable w (volume.restrict Omega) →
+        ∃ h : EuclideanSpace ℝ (Fin (n + 1)) → ℝ,
+          W1p.value (frozenSolution A g ℓ w) =ᵐ[volume.restrict Omega] h ∧
+            HolderOnWith C α h Omega := by
   have hcard : (Fintype.card (Fin (n + 1)) : ℝ) = n + 1 := by simp
-  obtain ⟨α, C, hα, -, -, hreg⟩ := hΩ.exists_ae_eq_and_holderOnWith_add_divergence
-    (mu := volume) hb (lam := lam) (Lam := Lam) hr (by rwa [hcard]) hq (by rwa [hcard])
-  refine ⟨α, _, hα, fun w hw => hreg (UniformlyEllipticOn.apply_of_forall hA w)
+  obtain ⟨α₀, hα₀, hreg⟩ := hΩ.exists_ae_eq_and_holderOnWith_add_divergence
+    (mu := volume) hb (lam := lam) (Lam := Lam)
+  refine ⟨α₀, hα₀, fun {α} hα hαα₀ hαr hαq => ?_⟩
+  obtain ⟨C, -, hreg⟩ := hreg hr (by rwa [hcard]) hq (by rwa [hcard]) hα hαα₀ (by rwa [hcard])
+    (by rwa [hcard])
+  refine ⟨_, fun w hw =>
+    hreg (UniformlyEllipticOn.apply_of_forall hA w)
     (hw.apply_of_forall_of_continuousAt hAm (hAc.mono fun _ hx => hx.continuousAt)) hf hF
     (frozenSolution_sub_mem_w1p0Submodule hA hAm hAc hb g ℓ hw)
     (fun φ => (forall_energyFormH1_frozenSolution_eq hA hAm hAc hb g ℓ hw φ).trans (hℓ φ))
     hgG hG hG0⟩
+
+/-- If the frozen solutions have representatives that are `α`-Hölder on `Ω` with one constant `C`,
+then every `T v` agrees almost everywhere on `Ω` with the frozen solution at `v` and is `α`-Hölder
+with constant `C`. -/
+private theorem forall_holderWith_and_ae_eq_of_forall_exists_ae_eq_and_holderOnWith
+    (hb : Bornology.IsBounded (Omega : Set (EuclideanSpace ℝ (Fin (n + 1))))) {α C : ℝ≥0}
+    (hα : 0 < α) (hrep : ∀ w : EuclideanSpace ℝ (Fin (n + 1)) → ℝ,
+      AEStronglyMeasurable w (volume.restrict Omega) →
+      ∃ h : EuclideanSpace ℝ (Fin (n + 1)) → ℝ,
+        W1p.value (frozenSolution A g ℓ w) =ᵐ[volume.restrict Omega] h ∧
+          HolderOnWith C α h Omega)
+    (v : closure (Omega : Set (EuclideanSpace ℝ (Fin (n + 1)))) →ᵇ ℝ) :
+    HolderWith C α (continuousFrozenSolution A g ℓ v) ∧
+      ∀ᵐ x ∂volume.restrict Omega,
+        ∀ hx : x ∈ closure (Omega : Set (EuclideanSpace ℝ (Fin (n + 1)))),
+          continuousFrozenSolution A g ℓ v ⟨x, hx⟩ =
+            W1p.value (frozenSolution A g ℓ (extendClosure v)) x := by
+  obtain ⟨h, hvh, hh⟩ := hrep _ (aestronglyMeasurable_extendClosure v)
+  obtain ⟨u, hu, hux⟩ := hh.exists_holderWith_boundedContinuousFunction hα hb
+  have hspec : ∀ᵐ x ∂volume.restrict Omega,
+      ∀ hx : x ∈ closure (Omega : Set (EuclideanSpace ℝ (Fin (n + 1)))),
+        u ⟨x, hx⟩ = W1p.value (frozenSolution A g ℓ (extendClosure v)) x := by
+    filter_upwards [hvh, ae_restrict_mem Omega.isOpen.measurableSet] with x hx hxΩ _
+    rw [hx, ← hux x hxΩ]
+  rw [continuousFrozenSolution_eq_of_ae_eq hspec]
+  exact ⟨hu, hspec⟩
 
 /-- Under the hypotheses of the global Hölder estimate, every `T v` agrees almost everywhere on `Ω`
 with the frozen solution at `v`, and all the `T v` are Hölder with one exponent and one
@@ -296,25 +365,14 @@ private theorem exists_forall_holderWith_and_ae_eq
           ∀ hx : x ∈ closure (Omega : Set (EuclideanSpace ℝ (Fin (n + 1)))),
             continuousFrozenSolution A g ℓ v ⟨x, hx⟩ =
               W1p.value (frozenSolution A g ℓ (extendClosure v)) x := by
-  obtain ⟨α, C, hα, hrep⟩ := exists_forall_exists_ae_eq_and_holderOnWith hΩ hb hr hrn hq hqn hA
+  have hcard : (Fintype.card (Fin (n + 1)) : ℝ) = n + 1 := by simp
+  obtain ⟨α₀, hα₀, hrep⟩ := exists_forall_exists_ae_eq_and_holderOnWith hΩ hb hr hrn hq hqn hA
     hAm hAc hf hF hℓ hgG hG hG0
-  refine ⟨α, C, hα, fun v => ?_⟩
-  obtain ⟨h, hvh, hh⟩ := hrep _ (aestronglyMeasurable_extendClosure v)
-  obtain ⟨u, hu, hux⟩ := hh.exists_holderWith_boundedContinuousFunction hα hb
-  have hspec : ∀ᵐ x ∂volume.restrict Omega,
-      ∀ hx : x ∈ closure (Omega : Set (EuclideanSpace ℝ (Fin (n + 1)))),
-        u ⟨x, hx⟩ = W1p.value (frozenSolution A g ℓ (extendClosure v)) x := by
-    filter_upwards [hvh, ae_restrict_mem Omega.isOpen.measurableSet] with x hx hxΩ _
-    rw [hx, ← hux x hxΩ]
-  have hex : ∃ u : closure (Omega : Set (EuclideanSpace ℝ (Fin (n + 1)))) →ᵇ ℝ,
-      ∀ᵐ x ∂volume.restrict Omega,
-        ∀ hx : x ∈ closure (Omega : Set (EuclideanSpace ℝ (Fin (n + 1)))),
-          u ⟨x, hx⟩ = W1p.value (frozenSolution A g ℓ (extendClosure v)) x := ⟨u, hspec⟩
-  have hT : continuousFrozenSolution A g ℓ v = u := by
-    rw [continuousFrozenSolution, dite_eq_left hex]
-    exact eq_of_ae_eq_of_ae_eq hex.choose_spec hspec
-  rw [hT]
-  exact ⟨hu, hspec⟩
+  -- Any exponent below `α₀` and the two Morrey gains will do.
+  obtain ⟨α, hα, hαα₀, hαr, hαq⟩ := exists_pos_lt_and_lt_two_sub_div_and_lt_one_sub_div hα₀
+    (Nat.cast_nonneg (Fintype.card (Fin (n + 1)))) (by rwa [hcard]) (by rwa [hcard])
+  obtain ⟨C, hrep⟩ := hrep hα hαα₀ (by rwa [← hcard]) (by rwa [← hcard])
+  exact ⟨α, C, hα, forall_holderWith_and_ae_eq_of_forall_exists_ae_eq_and_holderOnWith hb hα hrep⟩
 
 /-- **The defining property of the frozen-coefficient map on `C(closure Ω)`.** Let `Ω ⊆ ℝⁿ⁺¹` be a
 bounded Lipschitz domain, let `r > 1` with `r > (n + 1)/2`, and let `q > 2` with `q > n + 1`.
@@ -360,7 +418,8 @@ theorem eq_continuousFrozenSolution_iff
   · exact fun hu => eq_of_ae_eq_of_ae_eq hu (hT v).2
 
 /-- **A uniform Hölder bound for the frozen-coefficient map.** Under the hypotheses of
-`TauCeti.PDE.eq_continuousFrozenSolution_iff`, there are `α > 0` and `C` such that every
+`TauCeti.PDE.eq_continuousFrozenSolution_iff`, there is an exponent `α₀ > 0` such that for every
+exponent `α` with `0 < α < min α₀ (2 - (n + 1)/r) (1 - (n + 1)/q)` there is `C` such that every
 `continuousFrozenSolution A g ℓ v`, `v ∈ C(closure Ω)`, is `α`-Hölder on `closure Ω` with
 constant `C`. -/
 theorem exists_holderWith_continuousFrozenSolution
@@ -378,11 +437,53 @@ theorem exists_holderWith_continuousFrozenSolution
     (hgG : W1p.value g =ᵐ[volume.restrict Omega] G)
     (hG : LipschitzOnWith K₁ G (Omega : Set (EuclideanSpace ℝ (Fin (n + 1)))))
     (hG0 : ∀ x ∈ (Omega : Set (EuclideanSpace ℝ (Fin (n + 1)))), |G x| ≤ K₀) :
-    ∃ α C : ℝ≥0, 0 < α ∧ ∀ v : closure (Omega : Set (EuclideanSpace ℝ (Fin (n + 1)))) →ᵇ ℝ,
-      HolderWith C α (continuousFrozenSolution A g ℓ v) := by
-  obtain ⟨α, C, hα, hT⟩ := exists_forall_holderWith_and_ae_eq hΩ hb hr hrn hq hqn hA hAm hAc hf
+    ∃ α₀ : ℝ, 0 < α₀ ∧ ∀ {α : ℝ≥0}, 0 < α → (α : ℝ) < α₀ → (α : ℝ) < 2 - (n + 1 : ℝ) / r →
+      (α : ℝ) < 1 - (n + 1 : ℝ) / q → ∃ C : ℝ≥0,
+        ∀ v : closure (Omega : Set (EuclideanSpace ℝ (Fin (n + 1)))) →ᵇ ℝ,
+          HolderWith C α (continuousFrozenSolution A g ℓ v) := by
+  obtain ⟨α₀, hα₀, hrep⟩ := exists_forall_exists_ae_eq_and_holderOnWith hΩ hb hr hrn hq hqn hA
+    hAm hAc hf hF hℓ hgG hG hG0
+  refine ⟨α₀, hα₀, fun {α} hα hαα₀ hαr hαq => ?_⟩
+  obtain ⟨C, hrep⟩ := hrep hα hαα₀ hαr hαq
+  exact ⟨C, fun v =>
+    (forall_holderWith_and_ae_eq_of_forall_exists_ae_eq_and_holderOnWith hb hα hrep v).1⟩
+
+/-- **The frozen-coefficient map takes the boundary values.** Under the hypotheses of
+`TauCeti.PDE.eq_continuousFrozenSolution_iff`, if the boundary values `G` are moreover continuous on
+`closure Ω`, then every `T v = continuousFrozenSolution A g ℓ v` equals `G` at every point of the
+frontier of `Ω`. In particular so does every fixed point of `T`, the continuous representative of a
+weak solution of the quasilinear problem (`TauCeti.PDE.isFixedPt_continuousFrozenSolution_iff`):
+the condition `u - g ∈ H¹₀(Ω)` is attained as the classical boundary condition `u = G` on `∂Ω`. -/
+theorem continuousFrozenSolution_apply_of_mem_frontier
+    (hΩ : (Omega : Set (EuclideanSpace ℝ (Fin (n + 1)))).IsLipschitzDomain E)
+    (hb : Bornology.IsBounded (Omega : Set (EuclideanSpace ℝ (Fin (n + 1)))))
+    (hr : 1 < r) (hrn : (n + 1 : ℝ) < 2 * r) (hq : 2 < (q : ℝ)) (hqn : (n + 1 : ℝ) < q)
+    (hA : ∀ s, UniformlyEllipticOn (Omega : Set (EuclideanSpace ℝ (Fin (n + 1))))
+      (fun x => A x s) lam Lam)
+    (hAm : ∀ s, AEStronglyMeasurable (fun x => A x s) (volume.restrict Omega))
+    (hAc : ∀ᵐ x ∂volume.restrict Omega, Continuous (A x))
+    (hf : MemLp f r (volume.restrict Omega)) (hF : MemLp F q (volume.restrict Omega))
+    (hℓ : ∀ φ : W1p0 volume Omega 2,
+      ℓ φ = ∫ x in Omega, f x * W1p.value (φ : W1p volume Omega 2) x ∂volume -
+        ∫ x in Omega, ⟪F x, W1p.gradient (φ : W1p volume Omega 2) x⟫ ∂volume)
+    (hgG : W1p.value g =ᵐ[volume.restrict Omega] G)
+    (hG : LipschitzOnWith K₁ G (Omega : Set (EuclideanSpace ℝ (Fin (n + 1)))))
+    (hG0 : ∀ x ∈ (Omega : Set (EuclideanSpace ℝ (Fin (n + 1)))), |G x| ≤ K₀)
+    (hGc : ContinuousOn G (closure (Omega : Set (EuclideanSpace ℝ (Fin (n + 1))))))
+    (v : closure (Omega : Set (EuclideanSpace ℝ (Fin (n + 1)))) →ᵇ ℝ)
+    {x : EuclideanSpace ℝ (Fin (n + 1))}
+    (hx : x ∈ frontier (Omega : Set (EuclideanSpace ℝ (Fin (n + 1))))) :
+    continuousFrozenSolution A g ℓ v ⟨x, frontier_subset_closure hx⟩ = G x := by
+  obtain ⟨α, C, -, hT⟩ := exists_forall_holderWith_and_ae_eq hΩ hb hr hrn hq hqn hA hAm hAc hf
     hF hℓ hgG hG hG0
-  exact ⟨α, C, hα, fun v => (hT v).1⟩
+  -- `T v` is continuous up to the boundary and represents the frozen solution `u`, and
+  -- `u - g ∈ H¹₀(Ω)`, so `T v = G` on the frontier.
+  have heq := (W1p.sub_mem_w1p0Submodule_iff_eqOn_frontier_of_isLipschitzDomain
+    ENNReal.ofNat_ne_top hΩ hb (continuousOn_extendClosure (continuousFrozenSolution A g ℓ v))
+    hGc (extendClosure_ae_eq (hT v).2).symm hgG).1
+    (frozenSolution_sub_mem_w1p0Submodule hA hAm hAc hb g ℓ (aestronglyMeasurable_extendClosure v))
+    hx
+  rwa [extendClosure_of_mem _ (frontier_subset_closure hx)] at heq
 
 /-- **The frozen-coefficient map is continuous on `C(closure Ω)`.** Under the hypotheses of
 `TauCeti.PDE.eq_continuousFrozenSolution_iff`, `continuousFrozenSolution A g ℓ` is continuous for
@@ -410,8 +511,7 @@ theorem continuous_continuousFrozenSolution
   -- The values of the frozen solutions converge in `L²(Ω)`, by dominated convergence.
   have hL2 : Tendsto (fun w => W1p.value (frozenSolution A g ℓ (extendClosure w))) (𝓝 v)
       (𝓝 (W1p.value (frozenSolution A g ℓ (extendClosure v)))) := by
-    simp only [← W1p.valueL_apply]
-    refine (W1p.valueL.continuous.tendsto _).comp (tendsto_frozenSolution (A' := fun _ => A)
+    refine (W1p.value.continuous.tendsto _).comp (tendsto_frozenSolution (A' := fun _ => A)
       (g' := fun _ => g) (ℓ' := fun _ => ℓ) hA hAm hAc (fun _ => hA) (fun _ => hAm)
       (fun _ => hAc) hb (aestronglyMeasurable_extendClosure v)
       (fun w => aestronglyMeasurable_extendClosure w) ?_ tendsto_const_nhds tendsto_const_nhds)
@@ -484,6 +584,48 @@ theorem isCompact_closure_range_continuousFrozenSolution
     (uniformEquicontinuousOn_extendClosure hα fun k => (hT _).1)
   simpa only [comp_def, hv] using cauchySeq_of_uniformCauchySeqOn_extendClosure hcauchy
 
+/-- The fixed points of the frozen-coefficient map at a `v` where `T v` represents the frozen
+solution: `v` is fixed exactly when it represents a weak solution of the quasilinear problem. -/
+private theorem isFixedPt_continuousFrozenSolution_iff_of_ae_eq
+    (hA : ∀ s, UniformlyEllipticOn (Omega : Set (EuclideanSpace ℝ (Fin (n + 1))))
+      (fun x => A x s) lam Lam)
+    (hAm : ∀ s, AEStronglyMeasurable (fun x => A x s) (volume.restrict Omega))
+    (hAc : ∀ᵐ x ∂volume.restrict Omega, Continuous (A x))
+    (hb : Bornology.IsBounded (Omega : Set (EuclideanSpace ℝ (Fin (n + 1)))))
+    {v : closure (Omega : Set (EuclideanSpace ℝ (Fin (n + 1)))) →ᵇ ℝ}
+    (hTv : ∀ᵐ x ∂volume.restrict Omega,
+      ∀ hx : x ∈ closure (Omega : Set (EuclideanSpace ℝ (Fin (n + 1)))),
+        continuousFrozenSolution A g ℓ v ⟨x, hx⟩ =
+          W1p.value (frozenSolution A g ℓ (extendClosure v)) x) :
+    IsFixedPt (continuousFrozenSolution A g ℓ) v ↔
+      ∃ u : W1p volume Omega 2, u - g ∈ w1p0Submodule volume Omega 2 ∧
+        (∀ φ : W1p0 volume Omega 2,
+          energyFormH1 (fun x => A x (W1p.value u x)) 0 0 u φ = ℓ φ) ∧
+        ∀ᵐ x ∂volume.restrict Omega,
+          ∀ hx : x ∈ closure (Omega : Set (EuclideanSpace ℝ (Fin (n + 1)))),
+            v ⟨x, hx⟩ = W1p.value u x := by
+  have hv := aestronglyMeasurable_extendClosure v
+  constructor
+  · intro hfix
+    have hspec := hTv
+    rw [hfix.eq] at hspec
+    refine ⟨frozenSolution A g ℓ (extendClosure v),
+      frozenSolution_sub_mem_w1p0Submodule hA hAm hAc hb g ℓ hv, fun φ => ?_, hspec⟩
+    -- The value of the frozen solution is `v`, so the frozen coefficient is `A(x, u)`.
+    rw [energyFormH1_congr_ae
+      ((extendClosure_ae_eq hspec).mono fun x hx => congrArg (A x) hx.symm) .rfl .rfl]
+    exact forall_energyFormH1_frozenSolution_eq hA hAm hAc hb g ℓ hv φ
+  · rintro ⟨u, hug, hu, hvu⟩
+    have hval : extendClosure v =ᵐ[volume.restrict Omega] W1p.value u := extendClosure_ae_eq hvu
+    -- `u` solves the problem frozen at `v`, so it is the frozen solution there.
+    have hfrozen : u = frozenSolution A g ℓ (extendClosure v) :=
+      eq_frozenSolution_of_sub_mem_w1p0Submodule_of_forall_energyFormH1_eq hA hAm hAc hb hv hug
+        fun φ => by
+          rw [energyFormH1_congr_ae (hval.mono fun x hx => congrArg (A x) hx) .rfl .rfl]
+          exact hu φ
+    rw [hfrozen] at hvu
+    exact eq_of_ae_eq_of_ae_eq hTv hvu
+
 /-- **The fixed points of the frozen-coefficient map are the solutions.** Under the hypotheses of
 `TauCeti.PDE.eq_continuousFrozenSolution_iff`, `v ∈ C(closure Ω)` is a fixed point of
 `continuousFrozenSolution A g ℓ` exactly when it agrees almost everywhere on `Ω` with a weak
@@ -513,27 +655,7 @@ theorem isFixedPt_continuousFrozenSolution_iff
             v ⟨x, hx⟩ = W1p.value u x := by
   obtain ⟨α, C, -, hT⟩ := exists_forall_holderWith_and_ae_eq hΩ hb hr hrn hq hqn hA hAm hAc hf
     hF hℓ hgG hG hG0
-  have hv := aestronglyMeasurable_extendClosure v
-  constructor
-  · intro hfix
-    have hspec := (hT v).2
-    rw [hfix.eq] at hspec
-    refine ⟨frozenSolution A g ℓ (extendClosure v),
-      frozenSolution_sub_mem_w1p0Submodule hA hAm hAc hb g ℓ hv, fun φ => ?_, hspec⟩
-    -- The value of the frozen solution is `v`, so the frozen coefficient is `A(x, u)`.
-    rw [energyFormH1_congr_ae
-      ((extendClosure_ae_eq hspec).mono fun x hx => congrArg (A x) hx.symm) .rfl .rfl]
-    exact forall_energyFormH1_frozenSolution_eq hA hAm hAc hb g ℓ hv φ
-  · rintro ⟨u, hug, hu, hvu⟩
-    have hval : extendClosure v =ᵐ[volume.restrict Omega] W1p.value u := extendClosure_ae_eq hvu
-    -- `u` solves the problem frozen at `v`, so it is the frozen solution there.
-    have hfrozen : u = frozenSolution A g ℓ (extendClosure v) :=
-      eq_frozenSolution_of_sub_mem_w1p0Submodule_of_forall_energyFormH1_eq hA hAm hAc hb hv hug
-        fun φ => by
-          rw [energyFormH1_congr_ae (hval.mono fun x hx => congrArg (A x) hx) .rfl .rfl]
-          exact hu φ
-    rw [hfrozen] at hvu
-    exact eq_of_ae_eq_of_ae_eq (hT v).2 hvu
+  exact isFixedPt_continuousFrozenSolution_iff_of_ae_eq hA hAm hAc hb (hT v).2
 
 /-- **Schauder's theorem for the frozen-coefficient map.** Under the hypotheses of
 `TauCeti.PDE.eq_continuousFrozenSolution_iff`, `continuousFrozenSolution A g ℓ` has a fixed point
@@ -591,6 +713,158 @@ theorem isCompact_fixedPoints_continuousFrozenSolution
       hF hℓ hgG hG hG0))
     fun v hv => subset_closure ⟨v, hv⟩
 
+/-! ### The Leray–Schauder deformation -/
+
+/-- **The frozen-coefficient map is homogeneous in the data.** Scaling the boundary values `g`
+and the forcing `ℓ` by `θ` scales `T v = continuousFrozenSolution A g ℓ v` by `θ`, for every
+`v ∈ C(closure Ω)`. This holds whether or not the frozen solution at `v` has a continuous
+representative on `closure Ω`. -/
+theorem smul_continuousFrozenSolution
+    (hA : ∀ s, UniformlyEllipticOn (Omega : Set (EuclideanSpace ℝ (Fin (n + 1))))
+      (fun x => A x s) lam Lam)
+    (hAm : ∀ s, AEStronglyMeasurable (fun x => A x s) (volume.restrict Omega))
+    (hAc : ∀ᵐ x ∂volume.restrict Omega, Continuous (A x))
+    (hb : Bornology.IsBounded (Omega : Set (EuclideanSpace ℝ (Fin (n + 1)))))
+    (g : W1p volume Omega 2) (ℓ : StrongDual ℝ (W1p0 volume Omega 2)) (θ : ℝ)
+    (v : closure (Omega : Set (EuclideanSpace ℝ (Fin (n + 1)))) →ᵇ ℝ) :
+    θ • continuousFrozenSolution A g ℓ v = continuousFrozenSolution A (θ • g) (θ • ℓ) v := by
+  have hval : W1p.value (frozenSolution A (θ • g) (θ • ℓ) (extendClosure v))
+      =ᵐ[volume.restrict Omega] θ • ⇑(W1p.value (frozenSolution A g ℓ (extendClosure v))) := by
+    rw [← smul_frozenSolution hA hAm hAc hb g ℓ θ (aestronglyMeasurable_extendClosure v)]
+    exact W1p.value_smul_ae θ _
+  by_cases h : ∃ u : closure (Omega : Set (EuclideanSpace ℝ (Fin (n + 1)))) →ᵇ ℝ,
+      ∀ᵐ x ∂volume.restrict Omega,
+        ∀ hx : x ∈ closure (Omega : Set (EuclideanSpace ℝ (Fin (n + 1)))),
+          u ⟨x, hx⟩ = W1p.value (frozenSolution A g ℓ (extendClosure v)) x
+  · obtain ⟨u, hu⟩ := h
+    rw [continuousFrozenSolution_eq_of_ae_eq hu]
+    refine (continuousFrozenSolution_eq_of_ae_eq ?_).symm
+    filter_upwards [hu, hval] with x hx hxv hxc
+    simp only [FunLike.coe_smul, Pi.smul_apply, smul_eq_mul, hx hxc, hxv]
+  -- Otherwise `T v = 0`, and the frozen solution with the scaled data has no continuous
+  -- representative either, unless `θ = 0`, where it is `0`.
+  have h0 : continuousFrozenSolution A g ℓ v = 0 := by
+    rw [continuousFrozenSolution, dite_eq_right h]
+  rw [h0, smul_zero]
+  rcases eq_or_ne θ 0 with rfl | hθ
+  · refine (continuousFrozenSolution_eq_of_ae_eq ?_).symm
+    filter_upwards [hval] with x hx _
+    rw [hx]
+    simp
+  · rw [continuousFrozenSolution, dite_eq_right]
+    rintro ⟨u, hu⟩
+    refine h ⟨θ⁻¹ • u, ?_⟩
+    filter_upwards [hu, hval] with x hx hxv hxc
+    simp only [FunLike.coe_smul, Pi.smul_apply, smul_eq_mul, hx hxc, hxv]
+    field_simp
+
+/-- **The Leray–Schauder deformation on `C(closure Ω)`.** Under the hypotheses of
+`TauCeti.PDE.eq_continuousFrozenSolution_iff`, let `T = continuousFrozenSolution A g ℓ`. Then
+`v ∈ C(closure Ω)` solves the deformed equation `v = θ • T v` exactly when it agrees almost
+everywhere on `Ω` with a weak solution `u` of the quasilinear problem with scaled data,
+
+`-div (A(x, u) ∇u) = θ ℓ` in `Ω`, `u - θ g ∈ H¹₀(Ω)`.
+
+At `θ = 1` these are the fixed points of `T` (`TauCeti.PDE.isFixedPt_continuousFrozenSolution_iff`),
+and at `θ = 0` the only solution is `v = 0`. -/
+theorem eq_smul_continuousFrozenSolution_iff
+    (hΩ : (Omega : Set (EuclideanSpace ℝ (Fin (n + 1)))).IsLipschitzDomain E)
+    (hb : Bornology.IsBounded (Omega : Set (EuclideanSpace ℝ (Fin (n + 1)))))
+    (hr : 1 < r) (hrn : (n + 1 : ℝ) < 2 * r) (hq : 2 < (q : ℝ)) (hqn : (n + 1 : ℝ) < q)
+    (hA : ∀ s, UniformlyEllipticOn (Omega : Set (EuclideanSpace ℝ (Fin (n + 1))))
+      (fun x => A x s) lam Lam)
+    (hAm : ∀ s, AEStronglyMeasurable (fun x => A x s) (volume.restrict Omega))
+    (hAc : ∀ᵐ x ∂volume.restrict Omega, Continuous (A x))
+    (hf : MemLp f r (volume.restrict Omega)) (hF : MemLp F q (volume.restrict Omega))
+    (hℓ : ∀ φ : W1p0 volume Omega 2,
+      ℓ φ = ∫ x in Omega, f x * W1p.value (φ : W1p volume Omega 2) x ∂volume -
+        ∫ x in Omega, ⟪F x, W1p.gradient (φ : W1p volume Omega 2) x⟫ ∂volume)
+    (hgG : W1p.value g =ᵐ[volume.restrict Omega] G)
+    (hG : LipschitzOnWith K₁ G (Omega : Set (EuclideanSpace ℝ (Fin (n + 1)))))
+    (hG0 : ∀ x ∈ (Omega : Set (EuclideanSpace ℝ (Fin (n + 1)))), |G x| ≤ K₀) (θ : ℝ)
+    {v : closure (Omega : Set (EuclideanSpace ℝ (Fin (n + 1)))) →ᵇ ℝ} :
+    v = θ • continuousFrozenSolution A g ℓ v ↔
+      ∃ u : W1p volume Omega 2, u - θ • g ∈ w1p0Submodule volume Omega 2 ∧
+        (∀ φ : W1p0 volume Omega 2,
+          energyFormH1 (fun x => A x (W1p.value u x)) 0 0 u φ = (θ • ℓ) φ) ∧
+        ∀ᵐ x ∂volume.restrict Omega,
+          ∀ hx : x ∈ closure (Omega : Set (EuclideanSpace ℝ (Fin (n + 1)))),
+            v ⟨x, hx⟩ = W1p.value u x := by
+  obtain ⟨α, C, -, hT⟩ := exists_forall_holderWith_and_ae_eq hΩ hb hr hrn hq hqn hA hAm hAc hf
+    hF hℓ hgG hG hG0
+  rw [smul_continuousFrozenSolution hA hAm hAc hb, eq_comm]
+  refine isFixedPt_continuousFrozenSolution_iff_of_ae_eq hA hAm hAc hb ?_
+  -- `θ • T v` represents `θ` times the frozen solution, which is the one with the scaled data.
+  rw [← smul_continuousFrozenSolution hA hAm hAc hb,
+    ← smul_frozenSolution hA hAm hAc hb g ℓ θ (aestronglyMeasurable_extendClosure v)]
+  filter_upwards [(hT v).2, W1p.value_smul_ae θ (frozenSolution A g ℓ (extendClosure v))]
+    with x hx hxv hxc
+  simp only [FunLike.coe_smul, Pi.smul_apply, smul_eq_mul, hx hxc, hxv]
+
+/-- **A Hölder bound uniform along the Leray–Schauder deformation.** Under the hypotheses of
+`TauCeti.PDE.eq_continuousFrozenSolution_iff`, there is an exponent `α₀ > 0` such that for every
+exponent `α` with `0 < α < min α₀ (2 - (n + 1)/r) (1 - (n + 1)/q)` there is `C` such that every
+solution `v ∈ C(closure Ω)` of `v = θ • continuousFrozenSolution A g ℓ v` with `|θ| ≤ 1` is
+`α`-Hölder on `closure Ω` with constant `C`. By `TauCeti.PDE.eq_smul_continuousFrozenSolution_iff`
+these are the continuous representatives of the weak solutions of the quasilinear problems with
+data `θ g` and `θ ℓ`. -/
+theorem exists_holderWith_of_eq_smul_continuousFrozenSolution
+    (hΩ : (Omega : Set (EuclideanSpace ℝ (Fin (n + 1)))).IsLipschitzDomain E)
+    (hb : Bornology.IsBounded (Omega : Set (EuclideanSpace ℝ (Fin (n + 1)))))
+    (hr : 1 < r) (hrn : (n + 1 : ℝ) < 2 * r) (hq : 2 < (q : ℝ)) (hqn : (n + 1 : ℝ) < q)
+    (hA : ∀ s, UniformlyEllipticOn (Omega : Set (EuclideanSpace ℝ (Fin (n + 1))))
+      (fun x => A x s) lam Lam)
+    (hAm : ∀ s, AEStronglyMeasurable (fun x => A x s) (volume.restrict Omega))
+    (hAc : ∀ᵐ x ∂volume.restrict Omega, Continuous (A x))
+    (hf : MemLp f r (volume.restrict Omega)) (hF : MemLp F q (volume.restrict Omega))
+    (hℓ : ∀ φ : W1p0 volume Omega 2,
+      ℓ φ = ∫ x in Omega, f x * W1p.value (φ : W1p volume Omega 2) x ∂volume -
+        ∫ x in Omega, ⟪F x, W1p.gradient (φ : W1p volume Omega 2) x⟫ ∂volume)
+    (hgG : W1p.value g =ᵐ[volume.restrict Omega] G)
+    (hG : LipschitzOnWith K₁ G (Omega : Set (EuclideanSpace ℝ (Fin (n + 1)))))
+    (hG0 : ∀ x ∈ (Omega : Set (EuclideanSpace ℝ (Fin (n + 1)))), |G x| ≤ K₀) :
+    ∃ α₀ : ℝ, 0 < α₀ ∧ ∀ {α : ℝ≥0}, 0 < α → (α : ℝ) < α₀ → (α : ℝ) < 2 - (n + 1 : ℝ) / r →
+      (α : ℝ) < 1 - (n + 1 : ℝ) / q → ∃ C : ℝ≥0, ∀ θ : ℝ, |θ| ≤ 1 →
+        ∀ v : closure (Omega : Set (EuclideanSpace ℝ (Fin (n + 1)))) →ᵇ ℝ,
+          v = θ • continuousFrozenSolution A g ℓ v → HolderWith C α v := by
+  obtain ⟨α₀, hα₀, hT⟩ := exists_holderWith_continuousFrozenSolution hΩ hb hr hrn hq hqn hA hAm
+    hAc hf hF hℓ hgG hG hG0
+  refine ⟨α₀, hα₀, fun {α} hα hαα₀ hαr hαq => ?_⟩
+  obtain ⟨C, hT⟩ := hT hα hαα₀ hαr hαq
+  refine ⟨C, fun θ hθ v hv => ?_⟩
+  rw [hv, FunLike.coe_smul]
+  refine ((hT v).smul θ).mono (mul_le_of_le_one_right zero_le ?_)
+  rwa [← NNReal.coe_le_coe, coe_nnNorm, Real.norm_eq_abs, NNReal.coe_one]
+
+/-- **Compactness along the Leray–Schauder deformation.** Under the hypotheses of
+`TauCeti.PDE.eq_continuousFrozenSolution_iff`, for every compact set `s` of parameters the
+solutions `v ∈ C(closure Ω)` of `v = θ • continuousFrozenSolution A g ℓ v` with `θ ∈ s` form a
+compact subset of `C(closure Ω)`. For `s = Icc 0 1` they are bounded uniformly in `θ`, which is the
+a priori bound of Schaefer's theorem `TauCeti.schaeferFixedPoint`; by
+`TauCeti.PDE.eq_smul_continuousFrozenSolution_iff` they are the continuous representatives of the
+weak solutions of the quasilinear problems with data `θ g` and `θ ℓ`. -/
+theorem isCompact_setOf_eq_smul_continuousFrozenSolution
+    (hΩ : (Omega : Set (EuclideanSpace ℝ (Fin (n + 1)))).IsLipschitzDomain E)
+    (hb : Bornology.IsBounded (Omega : Set (EuclideanSpace ℝ (Fin (n + 1)))))
+    (hr : 1 < r) (hrn : (n + 1 : ℝ) < 2 * r) (hq : 2 < (q : ℝ)) (hqn : (n + 1 : ℝ) < q)
+    (hA : ∀ s, UniformlyEllipticOn (Omega : Set (EuclideanSpace ℝ (Fin (n + 1))))
+      (fun x => A x s) lam Lam)
+    (hAm : ∀ s, AEStronglyMeasurable (fun x => A x s) (volume.restrict Omega))
+    (hAc : ∀ᵐ x ∂volume.restrict Omega, Continuous (A x))
+    (hf : MemLp f r (volume.restrict Omega)) (hF : MemLp F q (volume.restrict Omega))
+    (hℓ : ∀ φ : W1p0 volume Omega 2,
+      ℓ φ = ∫ x in Omega, f x * W1p.value (φ : W1p volume Omega 2) x ∂volume -
+        ∫ x in Omega, ⟪F x, W1p.gradient (φ : W1p volume Omega 2) x⟫ ∂volume)
+    (hgG : W1p.value g =ᵐ[volume.restrict Omega] G)
+    (hG : LipschitzOnWith K₁ G (Omega : Set (EuclideanSpace ℝ (Fin (n + 1)))))
+    (hG0 : ∀ x ∈ (Omega : Set (EuclideanSpace ℝ (Fin (n + 1)))), |G x| ≤ K₀)
+    {s : Set ℝ} (hs : IsCompact s) :
+    IsCompact {v | ∃ θ ∈ s, v = θ • continuousFrozenSolution A g ℓ v} :=
+  isCompact_setOf_eq_smul
+    (continuous_continuousFrozenSolution hΩ hb hr hrn hq hqn hA hAm hAc hf hF hℓ hgG hG hG0)
+    (isCompact_closure_range_continuousFrozenSolution hΩ hb hr hrn hq hqn hA hAm hAc hf hF hℓ hgG
+      hG hG0) hs
+
 /-! ### Stability of the continuous solutions under perturbation of the data -/
 
 /-- The continuous representatives on `closure Ω` of the weak solutions of quasilinear problems
@@ -626,9 +900,12 @@ private theorem exists_forall_holderWith_of_ae_eq_value
             v ⟨x, hx⟩ = W1p.value u x) →
         HolderWith (C * (M / lam + M / lam + K₀ + K₁)).toNNReal α v := by
   have hcard : (Fintype.card (Fin (n + 1)) : ℝ) = n + 1 := by simp
-  obtain ⟨α, C, hα, -, hC, hreg⟩ :=
-    hΩ.exists_ae_eq_and_holderOnWith_quasilinear (mu := volume) hb (lam := lam) (Lam := Lam) hr
-      (by rwa [hcard]) hq (by rwa [hcard])
+  obtain ⟨α₀, hα₀, hreg⟩ :=
+    hΩ.exists_ae_eq_and_holderOnWith_quasilinear (mu := volume) hb (lam := lam) (Lam := Lam)
+  -- Any exponent below `α₀` and the two Morrey gains will do.
+  obtain ⟨α, hα, hαα₀, hαr, hαq⟩ := exists_pos_lt_and_lt_two_sub_div_and_lt_one_sub_div hα₀
+    (Nat.cast_nonneg (Fintype.card (Fin (n + 1)))) (by rwa [hcard]) (by rwa [hcard])
+  obtain ⟨C, hC, hreg⟩ := hreg hr (by rwa [hcard]) hq (by rwa [hcard]) hα hαα₀ hαr hαq
   refine ⟨α, C, hα, hC, fun {A f F u g G M K₀ K₁ v} hA hAm hAc hf hF hfM hFM hug hu hgG hG hG0
     hv => ?_⟩
   obtain ⟨h, huh, hh⟩ := hreg hA hAm hAc hf hF hug hu hgG hG hG0
@@ -727,7 +1004,7 @@ theorem exists_sub_mem_w1p0Submodule_forall_energyFormH1_quasilinear_eq_and_tend
     exists_sub_mem_w1p0Submodule_forall_energyFormH1_quasilinear_eq_and_tendsto_subseq hA hAn hAnm
       hAnc hAlim hb hg hℓ hun
   have hL2 : Tendsto (fun j => W1p.value (un (ψ j))) atTop (𝓝 (W1p.value u)) := by
-    simpa only [comp_def, W1p.valueL_apply] using (W1p.valueL.continuous.tendsto u).comp hlim
+    simpa only [comp_def] using (W1p.value.continuous.tendsto u).comp hlim
   have hmeas : TendstoInMeasure (volume.restrict Omega)
       (fun j => extendClosure (vn (ψ j))) atTop (W1p.value u) :=
     (tendstoInMeasure_of_tendsto_Lp hL2).congr'

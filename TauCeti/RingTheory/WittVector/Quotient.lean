@@ -16,9 +16,8 @@ import TauCeti.RingTheory.QuotSMulTop
 For a perfect ring `S` of characteristic `p` and an ideal `I` of `W(S)`, the zeroth Witt
 coordinate induces an isomorphism
 `(W(S) / I) / p ≃ S / constantCoeff(I)`.
-In particular, for `I = (ξ)` the right side is `S / (ξ.coeff 0)`. Frobenius on this
-reduction is surjective. These are the reduction and Frobenius calculations used to
-recover the integral tilt of a quotient by a primitive Witt vector.
+Frobenius on this reduction is surjective. These calculations are used to recover the integral
+tilt of a quotient by a primitive Witt vector.
 
 The construction composes Mathlib's `DoubleQuot.quotQuotEquivComm`,
 `WittVector.quotientPEquiv`, and `Ideal.quotientEquiv`.
@@ -64,7 +63,8 @@ theorem quotSMulTopPEquiv_mk (R : Type*) [CommRing R] [Algebra R (WittVector p S
   -- unfold the three steps; the class of `x` in `QuotSMulTop` is its class in the quotient ring
   simp only [quotSMulTopPEquiv, RingEquiv.toAddEquiv_eq_coe, RingEquiv.coe_addEquiv_trans,
     AddEquiv.trans_apply, AddEquiv.coe_mk, AddHom.toFun_eq_coe, LinearMap.coe_toAddHom,
-    LinearEquiv.coe_coe, LinearEquiv.invFun_eq_symm, LinearEquiv.symm_symm, Equiv.coe_fn_mk, h,
+    LinearEquiv.coe_toLinearMap, LinearEquiv.invFun_eq_symm, LinearEquiv.symm_symm,
+    Equiv.coe_fn_mk, h,
     Ideal.Quotient.mk_eq_mk, QuotSMulTop.equivQuotSpanSingleton_mk, RingEquiv.coe_toAddEquiv,
     Ideal.quotEquivOfEq_mk]
   -- `Ideal.Quotient.mk` is `Quot.mk` and `constantCoeff x` is `x.coeff 0`

@@ -222,8 +222,8 @@ private theorem exists_eq_of_mem_span_of_mem_pathsInto (h2 : ∀ v, r v ∈ grad
     rw [DirectSum.decompose_of_mem_same _ (pathsInto_le_grade m j hFP),
       vertexIdempotent_mul_of_mem_pathsInto hFP]
   conv_lhs => rw [hFm, hF]
-  simp only [DirectSum.decompose_add, DirectSum.decompose_sum, DirectSum.add_apply,
-    DirectSum.sum_apply, Submodule.coe_add, Submodule.coe_sum, mul_add, Finset.mul_sum,
+  simp only [DirectSum.decompose_add, DirectSum.add_apply, Submodule.coe_add,
+    DirectSum.coe_decompose_sum, mul_add, Finset.mul_sum,
     vertexIdempotent_mul_decompose_rel_mul h2 hl hr, vertexIdempotent_mul_decompose_ofArrow_mul]
   congr 1
   · rw [Finset.sum_eq_single j]

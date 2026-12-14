@@ -27,8 +27,9 @@ namespace CategoryTheory.IsIso
 variable {C : Type*} [Category* C] {W X Y Z : C}
 
 /-- If `f ≫ g` and `g ≫ h` are isomorphisms, then so is `g`. -/
-theorem of_isIso_comp_of_isIso_comp {f : W ⟶ X} {g : X ⟶ Y} {h : Y ⟶ Z} (_ : IsIso (f ≫ g))
-    (_ : IsIso (g ≫ h)) : IsIso g :=
+@[to_dual self (reorder := W Z, X Y, f h, hfg hgh)]
+theorem of_isIso_comp_of_isIso_comp {f : W ⟶ X} {g : X ⟶ Y} {h : Y ⟶ Z} (hfg : IsIso (f ≫ g))
+    (hgh : IsIso (g ≫ h)) : IsIso g :=
   have : IsSplitMono g := .mk' ⟨h ≫ inv (g ≫ h), by rw [← Category.assoc, hom_inv_id]⟩
   have : IsSplitEpi g := .mk' ⟨inv (f ≫ g) ≫ f, by rw [Category.assoc, inv_hom_id]⟩
   isIso_of_mono_of_isSplitEpi g

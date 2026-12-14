@@ -31,6 +31,11 @@ namespace FreeGroupBasis
 
 variable {ι H : Type*} [Group H]
 
+/-- The standard basis of the free group is the identity coordinate system. -/
+@[simp]
+theorem ofFreeGroup_repr : (ofFreeGroup ι).repr = MulEquiv.refl (FreeGroup ι) :=
+  (rfl)
+
 /-- A free basis generates the group. -/
 @[simp]
 theorem closure_range_eq_top (b : FreeGroupBasis ι H) : Subgroup.closure (Set.range b) = ⊤ := by

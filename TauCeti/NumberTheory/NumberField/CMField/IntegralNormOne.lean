@@ -6,7 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.NumberField.CMField.Basic
-import TauCeti.RingTheory.RootsOfUnity.Basic
+import TauCeti.NumberTheory.NumberField.ComplexConjugation.MaximalRealSubfield
+import TauCeti.RingTheory.IntegralClosure.IsIntegral.Basic
 
 /-!
 # Integral points of norm one in CM number fields
@@ -46,3 +47,22 @@ theorem isOfFinOrder_iff_isIntegral_and_mul_complexConj_eq_one
     exact isOfFinOrder_iff_pow_eq_one.mpr ⟨n, hn, hpow⟩
 
 end NumberField.IsCMField
+
+open NumberField NumberField.IsCMField
+
+/-- A unit of the ring of integers of a CM field is a root of unity exactly when its norm to
+the maximal real subfield is one. -/
+theorem Units.mem_torsion_iff_norm_maximalRealSubfield_eq_one
+    {K : Type*} [Field K] [NumberField K] [IsCMField K] (u : (𝓞 K)ˣ) :
+    u ∈ NumberField.Units.torsion K ↔ Algebra.norm (maximalRealSubfield K) (u : K) = 1 := by
+  let f := (algebraMap (𝓞 K) K : (𝓞 K) →* K).comp (Units.coeHom (𝓞 K))
+  have hf : Function.Injective f := NumberField.Units.coe_injective K
+  have horder : IsOfFinOrder (u : K) ↔ IsOfFinOrder u := by
+    simpa only [f, MonoidHom.comp_apply, Units.coeHom_apply, MonoidHom.coe_ofClass,
+      NumberField.Units.coe_coe] using (hf.isOfFinOrder_iff (x := u))
+  rw [NumberField.Units.torsion, CommGroup.mem_torsion, ← horder,
+    isOfFinOrder_iff_isIntegral_and_mul_complexConj_eq_one,
+    and_iff_right (RingOfIntegers.isIntegral_coe (u : 𝓞 K))]
+  let F := maximalRealSubfield K
+  rw [← map_eq_one_iff (algebraMap F K) (algebraMap F K).injective,
+    algebraMap_norm_eq_mul_complexConj]

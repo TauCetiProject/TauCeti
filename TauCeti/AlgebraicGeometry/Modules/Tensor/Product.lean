@@ -7,7 +7,7 @@ module
 
 public import Mathlib.AlgebraicGeometry.Modules.Sheaf
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Quasicoherent.Monoidal
-public import TauCeti.Algebra.Category.ModuleCat.Sheaf.TensorProduct.Closed
+public import TauCeti.Algebra.Category.ModuleCat.Sheaf.TensorProduct.Flat
 public import TauCeti.Algebra.Category.ModuleCat.Presheaf.Evaluation
 public import TauCeti.CategoryTheory.Monoidal.TensorPow.Basic
 
@@ -91,6 +91,12 @@ instance _root_.AlgebraicGeometry.Scheme.Modules.instMonoidalClosed :
 instance _root_.AlgebraicGeometry.Scheme.Modules.instMonoidalPreadditive :
     MonoidalPreadditive X.Modules :=
   SheafOfModules.monoidalPreadditive X.sheaf
+
+/-- A free `𝒪ₓ`-module on any basis is flat: tensoring with it preserves finite limits. -/
+instance _root_.AlgebraicGeometry.Scheme.Modules.preservesFiniteLimits_tensorLeft_free
+    (I : Type v) :
+    Limits.PreservesFiniteLimits (tensorLeft (C := X.Modules) (_root_.SheafOfModules.free I)) :=
+  SheafOfModules.preservesFiniteLimits_tensorLeft_free (R := X.sheaf) I
 
 /-- The tensor product of two quasi-coherent `𝒪ₓ`-modules is quasi-coherent. -/
 instance _root_.AlgebraicGeometry.Scheme.Modules.isQuasicoherent_tensorObj (M N : X.Modules)

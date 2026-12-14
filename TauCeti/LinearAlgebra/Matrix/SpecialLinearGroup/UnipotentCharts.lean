@@ -81,11 +81,14 @@ theorem coe_lowerLeftSection_mul_transvection (a : R) (c : Rˣ) (t : R) :
   fin_cases i <;> fin_cases j <;>
     simp [coe_mul, transvection_coe, Matrix.mul_apply, Fin.sum_univ_two, mul_comm, add_comm]
 
-/-- Recover a matrix in the upper-left chart from its first column and fiber coordinate. -/
-theorem upperLeftSection_mul_transvection_eq (g : SL(2, R)) (a : Rˣ)
-    (ha : g 0 0 = a) :
+/-- The upper-left section at `(a, g₁₀)` translated by the fiber coordinate `a⁻¹g₀₁`
+recovers `g` exactly when `g₀₀ = a`. -/
+theorem upperLeftSection_mul_transvection_eq_iff (g : SL(2, R)) (a : Rˣ) :
     upperLeftSection a (g 1 0) * transvection (zero_ne_one : (0 : Fin 2) ≠ 1)
-      ((a⁻¹ : Rˣ) * g 0 1) = g := by
+      ((a⁻¹ : Rˣ) * g 0 1) = g ↔ g 0 0 = a := by
+  refine ⟨fun h => ?_, fun ha => ?_⟩
+  · rw [← h, coe_upperLeftSection_mul_transvection]
+    simp
   have hdet := g.property
   rw [Matrix.det_fin_two, ha] at hdet
   apply Subtype.ext
@@ -97,11 +100,14 @@ theorem upperLeftSection_mul_transvection_eq (g : SL(2, R)) (a : Rˣ)
   · simp [mul_assoc, mul_comm (g 0 1)]
   · linear_combination -(↑(a⁻¹) : R) * hdet + g 1 1 * a.inv_mul
 
-/-- Recover a matrix in the lower-left chart from its first column and fiber coordinate. -/
-theorem lowerLeftSection_mul_transvection_eq (g : SL(2, R)) (c : Rˣ)
-    (hc : g 1 0 = c) :
+/-- The lower-left section at `(g₀₀, c)` translated by the fiber coordinate `c⁻¹g₁₁`
+recovers `g` exactly when `g₁₀ = c`. -/
+theorem lowerLeftSection_mul_transvection_eq_iff (g : SL(2, R)) (c : Rˣ) :
     lowerLeftSection (g 0 0) c * transvection (zero_ne_one : (0 : Fin 2) ≠ 1)
-      ((c⁻¹ : Rˣ) * g 1 1) = g := by
+      ((c⁻¹ : Rˣ) * g 1 1) = g ↔ g 1 0 = c := by
+  refine ⟨fun h => ?_, fun hc => ?_⟩
+  · rw [← h, coe_lowerLeftSection_mul_transvection]
+    simp
   have hdet := g.property
   rw [Matrix.det_fin_two, hc] at hdet
   apply Subtype.ext
@@ -121,8 +127,8 @@ noncomputable def upperLeftChartEquiv :
   invFun p := ⟨upperLeftSection p.1 p.2.1 * transvection zero_ne_one p.2.2, by
     simpa only [coe_upperLeftSection_mul_transvection, Matrix.of_apply,
       Matrix.cons_val_zero] using p.1.isUnit⟩
-  left_inv g := Subtype.ext (upperLeftSection_mul_transvection_eq g.val g.property.unit
-    g.property.unit_spec.symm)
+  left_inv g := Subtype.ext <|
+    (upperLeftSection_mul_transvection_eq_iff g.val g.property.unit).2 g.property.unit_spec.symm
   right_inv p := by
     rcases p with ⟨a, c, t⟩
     simp only [coe_upperLeftSection_mul_transvection, Matrix.of_apply,
@@ -154,8 +160,8 @@ noncomputable def lowerLeftChartEquiv :
   invFun p := ⟨lowerLeftSection p.1 p.2.1 * transvection zero_ne_one p.2.2, by
     simpa only [coe_lowerLeftSection_mul_transvection, Matrix.of_apply,
       Matrix.cons_val_one, Matrix.cons_val_zero] using p.2.1.isUnit⟩
-  left_inv g := Subtype.ext (lowerLeftSection_mul_transvection_eq g.val g.property.unit
-    g.property.unit_spec.symm)
+  left_inv g := Subtype.ext <|
+    (lowerLeftSection_mul_transvection_eq_iff g.val g.property.unit).2 g.property.unit_spec.symm
   right_inv p := by
     rcases p with ⟨a, c, t⟩
     simp only [coe_lowerLeftSection_mul_transvection, Matrix.of_apply,

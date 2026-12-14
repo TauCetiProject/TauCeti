@@ -13,6 +13,7 @@ import TauCeti.Analysis.InnerProductSpace.Harmonic.Analytic
 import TauCeti.Analysis.InnerProductSpace.Laplacian.ParametricIntegral
 import TauCeti.Analysis.PDE.FundamentalSolution.Euclidean.BallPotential
 import TauCeti.Analysis.PDE.FundamentalSolution.Euclidean.Distribution
+import TauCeti.Analysis.PDE.TorsionFunction.WeakSolution
 import TauCeti.MeasureTheory.Integral.Kernel.Potential
 import TauCeti.Topology.Algebra.Support
 
@@ -84,7 +85,8 @@ potential is `(3 - ‖x‖²) / 6` and the correction is `1 / 3`.
   `TauCeti.integral_ballGreenKernel_mul_eq_zero_of_norm_eq_one`,
   `TauCeti.laplacian_integral_ballGreenKernel_mul`: the Green potential of data of class `C²`
   supported in the ball is the classical solution of the Dirichlet problem.
-* `TauCeti.integrable_ballGreenKernel_mul`: the Green operator on `L¹(B)`.
+* `TauCeti.integrable_ballGreenKernel_mul`: the Green operator on `L¹(B)`; it is bounded there by
+  `MeasureTheory.LocallyIntegrable.exists_eLpNorm_setIntegral_mul_le_of_abs_le`.
 * `TauCeti.PDE.IsWeakSolutionDirichlet.value_ae_eq_integral_ballGreenKernel_mul`: the
   representation for data of class `C²` supported in the ball.
 * `TauCeti.PDE.IsWeakSolutionDirichlet.value_ae_eq_setIntegral_ballGreenKernel_mul`: the
@@ -105,8 +107,8 @@ public section
 
 namespace TauCeti
 
-open InnerProductSpace Laplacian MeasureTheory Metric Set Filter Topology
-open scoped Convolution
+open InnerProductSpace Laplacian _root_.MeasureTheory Metric Set Filter Topology
+open scoped Convolution ENNReal
 
 /-! ### The Green operator on `L¹` of the ball -/
 
@@ -120,13 +122,9 @@ theorem integrable_ballGreenKernel_mul {g : EuclideanSpace ℝ (Fin (n + 1)) →
     (hg : IntegrableOn g (ball 0 1)) :
     Integrable (Function.uncurry fun x y => ballGreenKernel (n + 1) x y * g y)
       ((volume.restrict (ball 0 1)).prod (volume.restrict (ball 0 1))) := by
-  obtain ⟨z, hz⟩ : ∃ z : EuclideanSpace ℝ (Fin (n + 1)), ‖z‖ = 2 :=
-    ⟨EuclideanSpace.single 0 2, by simp⟩
-  refine (locallyIntegrable_newtonianKernel (n + 1)).integrable_uncurry_mul_of_abs_le
-    measurableSet_ball isBounded_ball (C := |newtonianKernel (n + 1) z|)
-    (measurable_ballGreenKernel _).aestronglyMeasurable (fun x hx y hy hxy => ?_) hg
-  rw [newtonianKernel_sub_comm _ x y]
-  exact abs_ballGreenKernel_le (mem_ball_zero_iff.1 hx) (mem_ball_zero_iff.1 hy) hxy.symm hz
+  obtain ⟨C, hC⟩ := exists_abs_ballGreenKernel_le (n + 1)
+  exact (locallyIntegrable_newtonianKernel (n + 1)).integrable_uncurry_mul_of_abs_le
+    measurableSet_ball isBounded_ball (measurable_ballGreenKernel _).aestronglyMeasurable hC hg
 
 end Integrals
 
@@ -335,15 +333,8 @@ theorem ae_setIntegral_ballGreenKernel_eq (hn : n ≠ 1) :
       (volume.restrict (Omega : Set (EuclideanSpace ℝ (Fin (n + 1))))) := memLp_const 1
   obtain ⟨u, hu, -⟩ := PDE.existsUnique_isWeakSolutionDirichlet_laplacian_of_subset_ball
     (z := 0) (R := 1) hΩ.le (h1.toLp _)
-  have hw : ContDiff ℝ 2 (PDE.ballTorsionFunction (Fin (n + 1))) :=
-    PDE.contDiff_ballTorsionFunction
-  have hwu := hu.value_ae_eq_of_contDiffOn hΩ.le hw.contDiffOn hw.continuous.continuousOn
-    (fun x hx => by
-      rw [hΩ, frontier_ball 0 one_ne_zero] at hx
-      exact PDE.ballTorsionFunction_eq_zero_of_mem_sphere hx)
-    (by
-      filter_upwards [h1.coeFn_toLp] with x hx
-      rw [hx, Pi.neg_apply, PDE.laplacian_ballTorsionFunction, neg_neg])
+  have hwu :=
+    (PDE.isWeakSolutionDirichlet_iff_value_ae_eq_ballTorsionFunction hΩ h1.coeFn_toLp u).1 hu
   filter_upwards [hwu.symm.trans (hu.value_ae_eq_setIntegral_ballGreenKernel_mul hn hΩ)]
     with x hx
   rw [hx]

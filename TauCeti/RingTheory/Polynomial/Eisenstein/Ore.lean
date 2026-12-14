@@ -278,7 +278,7 @@ private theorem nsmul_add_eq_iff {n j h : ℕ} (hhn : h < n)
     rw [nsmul_eq_mul] at heq
     norm_cast at hm1 heq
     rw [Nat.mul_comm (j / n + 1) n] at heq
-    obtain ⟨hq, rfl⟩ := Nat.eq_and_eq_of_mul_add_eq hhn hb heq
+    obtain ⟨hq, rfl⟩ := (Nat.mul_add_eq_mul_add_iff_of_lt hhn hb).1 heq
     refine ⟨rfl, by exact_mod_cast (by omega : w ≤ j / n), ?_⟩
     rw [natCast_oreCoefficientDepth, ← hw', ite_eq_right (lt_irrefl _), ← ENat.natCast_sub,
       max_eq_right (by exact_mod_cast (by omega : 1 ≤ j / n + 1 + 0 - w))]
@@ -328,7 +328,7 @@ private theorem addVal_Eisenstein_top_eq_iff {n j : ℕ} (hn : 0 < n) {f : R[X]}
     norm_cast
     refine ⟨fun heq ↦ ?_, fun ⟨h0, heq⟩ ↦ by rw [heq, h0, add_zero, Nat.mul_comm]⟩
     rw [Nat.mul_comm (j / n + 1) n, ← add_zero (n * (v + 1))] at heq
-    obtain ⟨hq, hr⟩ := Nat.eq_and_eq_of_mul_add_eq hn hb_lt heq
+    obtain ⟨hq, hr⟩ := (Nat.mul_add_eq_mul_add_iff_of_lt hn hb_lt).1 heq
     exact ⟨hr.symm, by omega⟩
 
 /-- Top-index inequality condition for the Eisenstein derivative valuation term at `i = n - 1`. -/

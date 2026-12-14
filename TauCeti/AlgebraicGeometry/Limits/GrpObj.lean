@@ -339,7 +339,7 @@ theorem exists_grpObj_pullback_iso (G : Over c.pt) [GrpObj G]
     ∃ (j : I) (Y : Over (D.obj j)) (_ : GrpObj Y) (e : (Over.pullback (c.π.app j)).obj Y ≅ G),
       LocallyOfFinitePresentation Y.hom ∧ QuasiCompact Y.hom ∧ QuasiSeparated Y.hom ∧
         IsMonHom e.hom := by
-  obtain ⟨i, X, p, _, _, _, a, sq⟩ :=
+  obtain ⟨i, _, X, p, _, _, _, a, sq⟩ :=
     hc.exists_isPullback_of_finitePresentation (IsCofiltered.nonempty (C := I)).some G.hom
   let e₀ : (Over.pullback (c.π.app i)).obj (Over.mk p) ≅ G :=
     Over.isoMk sq.isoPullback.symm (by simp)

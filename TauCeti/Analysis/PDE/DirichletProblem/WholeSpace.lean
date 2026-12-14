@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.PDE.DirichletProblem
 public import TauCeti.Analysis.PDE.EnergyForm.Restriction
+import TauCeti.Analysis.PDE.EnergyForm.Garding
 import TauCeti.Analysis.PDE.EnergyForm.SmallDrift
 import TauCeti.Analysis.PDE.SymmetricEnergy
 import TauCeti.Analysis.Sobolev.W1p.Density
@@ -159,7 +160,8 @@ theorem forall_energyFormH1_eq_dirichletForcing_add_divergenceForcing
         κ * W1p.value u x * W1p.value (v : W1p volume ⊤ 2) x := by
     rw [L2.inner_def]
     exact integral_congr_ae (hκuT.coeFn_toLp.mono fun x hx => by
-      simp [hx, mul_comm])
+      simp only [hx, RCLike.inner_apply, conj_trivial]
+      ring)
   rw [energyFormH1_eq_energyFormH1_zero_add_setIntegral (b := 0) hcoeff (memLp_top_const κ), h1,
     dirichletForcing_apply, divergenceForcing_apply, inner_neg_left, neg_neg, hsubLp,
     inner_sub_left, hκint]

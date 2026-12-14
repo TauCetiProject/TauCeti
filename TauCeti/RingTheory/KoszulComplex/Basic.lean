@@ -27,7 +27,8 @@ Koszul complex `K(x)` of the sequence, whose zeroth homology is `R ⧸ (x₁, �
 * `TauCeti.koszulComplex φ`: the Koszul complex of `φ`, as an `ℕ`-indexed chain complex of
   `R`-modules.
 * `TauCeti.koszulDifferential φ n`: its differential `⋀ⁿ⁺¹ M → ⋀ⁿ M`, the contraction by `φ`, with
-  the alternating-deletion formula `TauCeti.koszulDifferential_ιMulti`.
+  the alternating-deletion formula `TauCeti.koszulDifferential_ιMulti`, and
+  `TauCeti.koszulDifferentialₗ`, the differential as a bilinear map in `φ` and the exterior vector.
 * `TauCeti.zeroEquiv_koszulDifferential_zero`: under `⋀⁰ M ≅ R` and `⋀¹ M ≅ M`, the first
   differential is `φ` itself.
 * `TauCeti.exact_koszulDifferential_of_retract`: exactness of a Koszul complex passes to a
@@ -44,8 +45,8 @@ Koszul complex `K(x)` of the sequence, whose zeroth homology is `R ⧸ (x₁, �
 * `TauCeti.koszulComplex.exactAt_succ_iff`: `Hₖ₊₁(K(φ)) = 0` exactly when the Koszul
   differentials out of and into `⋀ᵏ⁺¹ M` are exact.
 * `TauCeti.koszulComplex.map`: the chain map `K(φ) → K(ψ)` induced by a linear map `g` with
-  `ψ ∘ g = φ`, functorial in `g`, and `TauCeti.koszulComplex.mapIso`, the isomorphism induced by a
-  linear equivalence.
+  `ψ ∘ g = φ`, functorial in `g`.
+* `TauCeti.koszulComplex.mapIso`: the isomorphism induced by a linear equivalence.
 * `TauCeti.koszulComplex.smulHomotopy`: for `m : M`, exterior multiplication by `m` is a
   null-homotopy of multiplication by `φ(m)`, so that `φ(m)` annihilates the Koszul homology
   (`TauCeti.koszulComplex.smul_homology_eq_zero`).
@@ -121,6 +122,18 @@ theorem koszulDifferential_comp_koszulDifferential (n : ℕ) :
 theorem koszulDifferential_koszulDifferential (n : ℕ) (x : ⋀[R]^(n + 2) M) :
     koszulDifferential φ n (koszulDifferential φ (n + 1) x) = 0 :=
   LinearMap.congr_fun (koszulDifferential_comp_koszulDifferential φ n) x
+
+variable (R M) in
+/-- The Koszul differential `(φ, v) ↦ d_φ v` as a bilinear map, linear in the functional `φ` as
+well as in `v`. -/
+def koszulDifferentialₗ (n : ℕ) : Module.Dual R M →ₗ[R] ⋀[R]^(n + 1) M →ₗ[R] ⋀[R]^n M where
+  toFun ψ := koszulDifferential ψ n
+  map_add' _ _ := LinearMap.ext fun _ ↦ Subtype.ext <| by simp
+  map_smul' _ _ := LinearMap.ext fun _ ↦ Subtype.ext <| by simp
+
+@[simp]
+theorem koszulDifferentialₗ_apply (n : ℕ) : koszulDifferentialₗ R M n φ = koszulDifferential φ n :=
+  (rfl)
 
 /-- **The first Koszul differential is `φ`**: under the identifications `⋀⁰ M ≅ R` and
 `⋀¹ M ≅ M`, the differential `⋀¹ M → ⋀⁰ M` is `φ`. -/

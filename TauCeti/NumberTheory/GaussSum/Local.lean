@@ -13,7 +13,7 @@ import TauCeti.Algebra.Group.AddChar.Reduction
 import TauCeti.MeasureTheory.Group.OpenSubgroup.Basic
 import TauCeti.MeasureTheory.Group.OpenSubgroup.FiniteQuotient
 import TauCeti.NumberTheory.GaussSum.Basic
-import TauCeti.RingTheory.Ideal.Span
+import TauCeti.RingTheory.Ideal.Span.Basic
 import TauCeti.Topology.Algebra.Ring.Subring
 
 /-!

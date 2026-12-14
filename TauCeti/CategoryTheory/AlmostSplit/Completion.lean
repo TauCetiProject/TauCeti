@@ -43,7 +43,7 @@ variable [Abelian C]
 object gives an almost-split sequence. -/
 theorem IsRightAlmostSplit.isAlmostSplit_kernelSequence [EnoughProjectives C]
     (hf : IsRightAlmostSplit f) (hY : ¬ Projective Y)
-    (hmin : ∀ b : X ⟶ X, b ≫ f = f → IsIso b) :
+    (hmin : IsRightMinimal f) :
     (ShortComplex.kernelSequence f).IsAlmostSplit := by
   have : Epi f := hf.epi_iff_not_projective.mpr hY
   exact (kernelSequence_shortExact f).isAlmostSplit_of_isRightAlmostSplit hf hmin
@@ -52,7 +52,7 @@ theorem IsRightAlmostSplit.isAlmostSplit_kernelSequence [EnoughProjectives C]
 object gives an almost-split sequence. -/
 theorem IsLeftAlmostSplit.isAlmostSplit_cokernelSequence [EnoughInjectives C]
     (hf : IsLeftAlmostSplit f) (hX : ¬ Injective X)
-    (hmin : ∀ b : Y ⟶ Y, f ≫ b = f → IsIso b) :
+    (hmin : IsLeftMinimal f) :
     (ShortComplex.cokernelSequence f).IsAlmostSplit := by
   have : Mono f := hf.mono_iff_not_injective.mpr hX
   exact (cokernelSequence_shortExact f).isAlmostSplit_of_isLeftAlmostSplit hf hmin

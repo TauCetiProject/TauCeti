@@ -163,7 +163,8 @@ theorem exists_isRestrictedContactType [I.Boundaryless] [FiniteDimensional ℝ E
   -- `mvfderiv` is `mfderiv` read in `ℝ`, so `df(Z) > 0` is transversality to the level.
   exact isRestrictedContactType_iff.2 ⟨h.mextDeriv_eq, Z, hZ, hZα,
     (isTransverseAlong_coe_scalarRegularLevel_iff hf1 hreg).2 fun x hx ↦ by
-      rw [← mvfderiv_apply_eq_mfderiv_apply]
+      rw [mfderiv_apply_eq_fromTangentSpace_symm_mvfderiv_apply,
+        NormedSpace.fromTangentSpace_symm_apply]
       exact (hf x hx).2.ne'⟩
 
 end IsLiouvilleDomain
@@ -185,7 +186,7 @@ theorem not_isLiouvilleDomain_neg_of_mextDeriv_eq [Nonempty M] [Nontrivial E]
     by_contra! h0
     exact hv (SmoothTwoForm.isNondegenerate_iff_separatingLeft.1 h.isNondegenerate x v h0)
   have hvw := congrArg (fun φ ↦ φ x ![v, w]) hneg
-  simp only [Pi.neg_apply, ContinuousAlternatingMap.neg_apply] at hvw
+  simp only [Pi.neg_apply, _root_.neg_apply] at hvw
   rw [SmoothBundleForm.eval₂_apply] at hw
   exact hw (by linarith)
 

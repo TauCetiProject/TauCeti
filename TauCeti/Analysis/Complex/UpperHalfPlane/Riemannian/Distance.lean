@@ -107,6 +107,7 @@ end UpperHalfPlane
 namespace TauCeti.UpperHalfPlane
 
 open _root_.UpperHalfPlane
+open _root_.UpperHalfPlane (I)
 
 private theorem contMDiff_geodesicLine_one {n : ℕ∞ω} :
     ContMDiff 𝓘(ℝ, ℝ) 𝓘(ℝ, ℂ) n (geodesicLine (1 : PSL(2, ℝ))) := by
@@ -183,6 +184,7 @@ end TauCeti.UpperHalfPlane
 namespace TauCeti
 
 open _root_.UpperHalfPlane TauCeti.UpperHalfPlane
+open _root_.UpperHalfPlane (I)
 
 /-- Mathlib's hyperbolic metric on the complex upper half-plane `ℍ` is the Riemannian distance of
 the Poincaré metric `TauCeti.UpperHalfPlane.poincareRiemannianMetric`. -/

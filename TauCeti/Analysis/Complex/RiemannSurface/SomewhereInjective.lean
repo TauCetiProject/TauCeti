@@ -46,7 +46,9 @@ factor.
 
 The converse, that a nonconstant closed pseudoholomorphic curve which factors only through covers
 of degree one has an injective point, rests on the factorization of every such curve through a
-somewhere injective one (McDuff–Salamon, Proposition 2.5.1) and is not proved here.
+somewhere injective one (McDuff–Salamon, Proposition 2.5.1). For `C²` pseudoholomorphic spheres it
+is `TauCeti.isSimpleSphere_iff_isSomewhereInjective`, in
+`TauCeti.Geometry.Symplectic.JHolomorphic.CurveQuotient.Sphere`.
 
 ## References
 

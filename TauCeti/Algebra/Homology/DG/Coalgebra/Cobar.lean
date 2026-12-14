@@ -190,7 +190,8 @@ private theorem cobarDifferential_comp_cobarQuadratic :
   have hσ : (G.shift (-1)).koszulTwist 1 = -G.koszulTwist 1 := by
     rw [koszulTwist_shift]
     simp
-  simp only [LinearMap.sub_apply, LinearMap.comp_apply, LinearMap.add_apply, LinearEquiv.coe_coe,
+  simp only [LinearMap.sub_apply, LinearMap.comp_apply, LinearMap.add_apply,
+      LinearEquiv.coe_toLinearMap,
     LinearMap.rTensor_tmul, LinearMap.lTensor_tmul, TensorProduct.map_tmul, map_add, map_neg,
     cobarQuadratic_tmul, cobarCubic_tmul, cobarDifferential, tensorAlgebraDerivation_mul,
     tensorAlgebraDerivation_ι, cobarGenerator_apply, koszulTwistAlgEquiv_apply,
@@ -203,7 +204,8 @@ private theorem cobarDifferential_comp_cobarQuadratic :
 theorem cobarDifferential_cobarDifferential_ι (c : C) :
     cobarDifferential G Δ d (cobarDifferential G Δ d (ι R c)) = 0 := by
   have hq := LinearMap.congr_fun (cobarDifferential_comp_cobarQuadratic h) (Δ c)
-  simp only [LinearMap.sub_apply, LinearMap.comp_apply, LinearEquiv.coe_coe, h.coassoc_apply,
+  simp only [LinearMap.sub_apply, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
+      h.coassoc_apply,
     sub_self, sub_eq_zero] at hq
   rw [cobarDifferential_ι_eq, map_sub, hq, cobarDifferential_ι_eq, h.sq_zero, map_zero, sub_zero,
     h.comul_differential_apply, LinearMap.add_apply, sub_self]

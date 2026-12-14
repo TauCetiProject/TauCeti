@@ -178,9 +178,9 @@ def ofHomeomorphOver {E' : Type u'} [TopologicalSpace E'] {p' : C(E', B)}
     (Λ : LiftingFunction p) (e : E' ≃ₜ E) (h : ∀ x, p (e x) = p' x) :
     LiftingFunction p' where
   toContinuousMap :=
-    ⟨fun z ↦ (e.symm : C(E, E')).comp
+    ⟨fun z ↦ e.symm.toContinuousMap.comp
         (Λ.lift (e z.val.1) z.val.2 (z.property.trans (h z.val.1).symm)),
-      (ContinuousMap.continuous_postcomp (e.symm : C(E, E'))).comp
+      (ContinuousMap.continuous_postcomp e.symm.toContinuousMap).comp
         (Λ.continuous_lift (e.continuous.comp continuous_subtypeVal.fst)
           continuous_subtypeVal.snd fun z ↦ z.property.trans (h z.val.1).symm)⟩
   apply_zero' z := by simp

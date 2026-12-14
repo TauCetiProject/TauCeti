@@ -78,7 +78,7 @@ example [Nonempty n] (σ : Equiv.Perm n) (hσ : ∀ i, σ i ≠ i) :
     normalizedTraceCP.twoNormDefect (ofMatrixStarAlgEquiv (σ.permMatrix ℂ)) = 1 := by
   have hu := Unitary.map_mem ofMatrixStarAlgEquiv (permMatrix_mem_unitary (R := ℂ) σ)
   have htr : normalizedTrace (ofMatrixStarAlgEquiv (σ.permMatrix ℂ)) = 0 := by
-    rw [normalizedTrace_def, ← ofMatrix_eq_ofMatrixStarAlgEquiv, Equiv.symm_apply_apply,
+    rw [normalizedTrace_apply, ← ofMatrix_eq_ofMatrixStarAlgEquiv, Equiv.symm_apply_apply,
       trace_permutation]
     have : Function.fixedPoints σ = ∅ := Set.eq_empty_of_forall_notMem hσ
     simp [this]

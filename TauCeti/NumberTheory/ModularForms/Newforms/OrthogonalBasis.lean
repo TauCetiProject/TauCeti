@@ -10,6 +10,7 @@ public import TauCeti.NumberTheory.ModularForms.Newforms.Nebentypus
 public import TauCeti.NumberTheory.ModularForms.Newforms.PeterssonAdjoint
 public import TauCeti.NumberTheory.ModularForms.Newforms.StrongMultiplicityOne.Basic
 public import TauCeti.NumberTheory.ModularForms.Petersson.Eigenbasis
+import TauCeti.LinearAlgebra.LinearIndependent.Multiset
 import TauCeti.NumberTheory.ModularForms.SturmBound
 
 /-!
@@ -45,6 +46,11 @@ Hecke eigenvector in the new subspace has `a₁ ≠ 0`, so dividing by `a₁` ma
   newforms of nebentypus `χ` span `S_k(Γ₁(N))ⁿᵉʷ ⊓ S_k(N, χ)`.
 * `HeckeRing.GL2.Newform.span_range_toCuspForm_eq_cuspFormsNew`: the newforms span `S_k(Γ₁(N))ⁿᵉʷ`.
 * `HeckeRing.GL2.Newform.linearIndependent_toCuspForm`: the newforms are linearly independent.
+* `HeckeRing.GL2.Newform.injective_sum_toCuspForm`: a finite set of newforms is determined by the
+  sum of its members.
+* `HeckeRing.GL2.Newform.eq_of_forall_qExpansion_coeff_sum_eq`: by the Sturm bound, finite sets of
+  newforms, such as unions of Galois orbits, are separated by the coefficients `a₁, …, a_B` of
+  their sums, `B = ⌊k [SL(2, ℤ) : Γ₁(N)] / 12⌋`.
 * `HeckeRing.GL2.Newform.finrank_cuspFormsNew`: the dimension of `S_k(Γ₁(N))ⁿᵉʷ` is the number of
   newforms of level `N` and weight `k`.
 * `HeckeRing.GL2.Newform.finrank_cuspFormsNew_comap_cuspFormCharSpace`: the dimension of
@@ -55,6 +61,8 @@ Hecke eigenvector in the new subspace has `a₁ ≠ 0`, so dividing by `a₁` ma
 * [T. Miyake, *Modular forms*][miyake1989], Theorem 4.6.13(2).
 * [F. Diamond and J. Shurman, *A first course in modular forms*][diamondshurman2005],
   Theorem 5.8.2.
+* J. Sturm, *On the congruence of modular forms*, in *Number theory (New York, 1984–1985)*,
+  Lecture Notes in Math. 1240, Springer, 1987, 275–280.
 -/
 
 public section
@@ -90,6 +98,30 @@ theorem linearIndependent_toCuspForm :
     (LinearMap.isOrthoᵢ_def.mpr fun _ _ h ↦ by
       simpa using peterssonInnerCosets_eq_zero_of_ne h)
     fun f ↦ by simpa [CuspForm.peterssonInnerCosets_self_eq_zero] using f.ne_zero
+
+/-! ### Sums of newforms -/
+
+/-- **A sum of newforms determines its summands.** The newforms of level `N` and weight `k` are
+linearly independent, so a multiset of them is determined by the sum of its members
+(`LinearIndependent.injective_multiset_map_sum`). -/
+theorem injective_multiset_sum_toCuspForm :
+    Function.Injective fun s : Multiset (Newform N k) ↦ (s.map fun g ↦ g.toCuspForm).sum :=
+  linearIndependent_toCuspForm.injective_multiset_map_sum
+
+/-- **A finite set of newforms is determined by the sum of its members**
+(`LinearIndependent.injective_finset_sum`). -/
+theorem injective_sum_toCuspForm :
+    Function.Injective fun s : Finset (Newform N k) ↦ ∑ g ∈ s, g.toCuspForm :=
+  linearIndependent_toCuspForm.injective_finset_sum
+
+/-- **Sums of newforms are separated by their first coefficients.** Two finite sets of newforms of
+level `N` and weight `k`, such as two unions of Galois orbits, whose sums agree in the
+coefficients `a₁, …, a_B`, `B = ⌊k [SL(2, ℤ) : Γ₁(N)] / 12⌋`, are equal. -/
+theorem eq_of_forall_qExpansion_coeff_sum_eq {s t : Finset (Newform N k)}
+    (h : ∀ n, 0 < n → n ≤ (k * (Gamma1 N).index).toNat / 12 →
+      (qExpansion 1 ⇑(∑ g ∈ s, g.toCuspForm)).coeff n =
+        (qExpansion 1 ⇑(∑ g ∈ t, g.toCuspForm)).coeff n) : s = t :=
+  injective_sum_toCuspForm (CuspForm.eq_of_sturm_bound_SL2Z (by rwa [strictWidthInfty_Gamma1]))
 
 /-! ### Normalising a new eigenvector -/
 

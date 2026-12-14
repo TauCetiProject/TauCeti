@@ -100,10 +100,14 @@ estimate.
 
 ## Main results
 
+* `TauCeti.denseRange_toSectionChartSobolevSpace`: smooth sections are dense in `H^s(M; E)`, so
+  continuous maps on `H^s(M; E)` agreeing on them are equal
+  (`TauCeti.ext_toSectionChartSobolevSpace`).
 * `TauCeti.toSectionChartSobolevSpace_injective`: for a chart partition, a smooth section is
   determined by its element of `H^s(M; E)`.
 * `TauCeti.sectionChartSobolevInclusion_injective`: the inclusion `H^s(M; E) ⊆ H^r(M; E)` is
   injective.
+* `TauCeti.norm_sectionChartReading_le_of_le`: the chart-reading norms increase with the order.
 * `TauCeti.isCompactOperator_sectionChartSobolevInclusion`: the Rellich theorem,
   `H^s(M; E) ⊆ H^r(M; E)` is compact for `r < s`.
 * `TauCeti.exists_norm_sectionChartReading_complexCutoffPullback_smul_le`: the chart readings of
@@ -181,10 +185,25 @@ abbrev sectionChartSobolevSpace (s : ℝ) :
   (sectionChartReading he ψ t ρ hρ b s).rangeClosure
 
 /-- A smooth section `u` of `E` as an element of the Sobolev space `H^s(M; E)`: its chart
-readings. Smooth sections are dense in `H^s(M; E)` (`LinearMap.denseRange_toRangeClosure`). -/
+readings. Smooth sections are dense in `H^s(M; E)`
+(`TauCeti.denseRange_toSectionChartSobolevSpace`). -/
 abbrev toSectionChartSobolevSpace (s : ℝ) :
     Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ] sectionChartSobolevSpace he ψ t ρ hρ b s :=
   (sectionChartReading he ψ t ρ hρ b s).toRangeClosure
+
+/-- **Smooth sections are dense in `H^s(M; E)`.** -/
+theorem denseRange_toSectionChartSobolevSpace (s : ℝ) :
+    DenseRange (toSectionChartSobolevSpace he ψ t ρ hρ b s) :=
+  (sectionChartReading he ψ t ρ hρ b s).denseRange_toRangeClosure
+
+variable {he ψ t ρ hρ b} in
+/-- Two continuous maps from `H^s(M; E)` to a Hausdorff space that agree on the smooth sections are
+equal, since smooth sections are dense. -/
+theorem ext_toSectionChartSobolevSpace {s : ℝ} {X : Type*} [TopologicalSpace X] [T2Space X]
+    {f g : sectionChartSobolevSpace he ψ t ρ hρ b s → X} (hf : Continuous f) (hg : Continuous g)
+    (h : ∀ u, f (toSectionChartSobolevSpace he ψ t ρ hρ b s u) =
+      g (toSectionChartSobolevSpace he ψ t ρ hρ b s u)) : f = g :=
+  (denseRange_toSectionChartSobolevSpace he ψ t ρ hρ b s).equalizer hf hg (funext h)
 
 /-- **A smooth section is determined by its element of `H^s(M; E)`** when the readings `ψᵢ ∘ eᵢ` of
 the cutoffs on `M`, extended by `0`, add up to `1` and each `ρᵢ` is `1` on `eᵢ⁻¹(supp ψᵢ)`: its
@@ -220,6 +239,15 @@ theorem norm_sectionChartSobolevInclusion_apply_le (h : r ≤ s)
     ((LinearMap.norm_rangeClosureMap_le _).trans
       (PiLp.norm_piMap_le zero_le_one fun _ ↦ BesselPotentialSpace.norm_inclusion_le h)) x
 
+/-- **The chart-reading norms increase with the order.** For `r ≤ s` and every smooth section `u`,
+`‖u‖_{H^r(M; E)} ≤ ‖u‖_{H^s(M; E)}`. -/
+theorem norm_sectionChartReading_le_of_le (h : r ≤ s) (u : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯) :
+    ‖sectionChartReading he ψ t ρ hρ b r u‖ ≤ ‖sectionChartReading he ψ t ρ hρ b s u‖ := by
+  rw [← piMap_inclusion_sectionChartReading he ψ t ρ hρ b h]
+  exact (ContinuousLinearMap.le_of_opNorm_le _
+    (PiLp.norm_piMap_le zero_le_one fun _ ↦ BesselPotentialSpace.norm_inclusion_le h) _).trans_eq
+      (one_mul _)
+
 /-- The inclusion `H^s(M; E) ⊆ H^r(M; E)` is injective. -/
 theorem sectionChartSobolevInclusion_injective (h : r ≤ s) :
     Function.Injective (sectionChartSobolevInclusion he ψ t ρ hρ b h) :=
@@ -240,6 +268,17 @@ theorem sectionChartSobolevInclusion_comp_sectionChartSobolevInclusion {q : ℝ}
     sectionChartSobolevInclusion he ψ t ρ hρ b h₂ ∘L sectionChartSobolevInclusion he ψ t ρ hρ b h₁ =
       sectionChartSobolevInclusion he ψ t ρ hρ b (h₂.trans h₁) :=
   LinearMap.rangeClosure_ext _ fun u ↦ by simp
+
+/-- The inclusions `H^s(M; E) ⊆ H^r(M; E) ⊆ H^q(M; E)`, applied in turn to `x`, give the inclusion
+`H^s(M; E) ⊆ H^q(M; E)` applied to `x`. -/
+@[simp]
+theorem sectionChartSobolevInclusion_sectionChartSobolevInclusion_apply {q : ℝ} (h₁ : r ≤ s)
+    (h₂ : q ≤ r) (x : sectionChartSobolevSpace he ψ t ρ hρ b s) :
+    sectionChartSobolevInclusion he ψ t ρ hρ b h₂
+        (sectionChartSobolevInclusion he ψ t ρ hρ b h₁ x) =
+      sectionChartSobolevInclusion he ψ t ρ hρ b (h₂.trans h₁) x := by
+  rw [← ContinuousLinearMap.comp_apply,
+    sectionChartSobolevInclusion_comp_sectionChartSobolevInclusion]
 
 /-! ### The Rellich theorem -/
 

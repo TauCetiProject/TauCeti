@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Sparsity
+public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Place.OfInt
 
 /-!
 # Sparse cyclotomic places
@@ -15,12 +16,16 @@ at most one short positive exponent of a given small prime, with either sign, re
 of the set after reduction modulo the part of the level coprime to that prime. The places need
 not be distinct. Short, negative-sign transitions at the full level have a unique start and
 exponent at any given endpoint and cannot be composed in the short range. At the ramified
-prime there are no such transitions between places in the class of `-1` modulo the base level.
+prime there are no such transitions between places of the same class modulo the base level.
 
 The sparsity condition and its application to near pairs follow `New.Parameters.IsSparse`
 and `New.Data.IsNearPair` in `New/Reduction/Data/AdmissibleData.lean` and
 `New/Derivatives/Sharpness/NearPairs.lean` of
-[lsernau/grh-lean](https://github.com/lsernau/grh-lean), commit `72fead1`.
+[lsernau/grh-lean](https://github.com/lsernau/grh-lean), commit `72fead1`. The short-return and
+ramified-exclusion results adapt `New.Data.notMem_bPlaces_of_two_partners` and
+`New.Data.ne_d_of_placeClass_eq`; the matching results correspond to
+`New.Data.IsNearPair.exponent_unique`, `New.Data.IsNearPair.eq_and_eq_of_partner_eq` and
+`New.Data.IsNearPair.end_ne_start`.
 -/
 
 public section
@@ -61,6 +66,29 @@ theorem IsSparse.eq_of_signed_pow_mul {P : Parameters} {s L : ℕ} {S : Set (ZMo
   · exact False.elim (hS hp hpL hi hij hj' σ hσ τ hτ ρ hρ ⟨ε, ε', hε, hε'⟩)
   · exact hij
   · exact False.elim (hS hp hpL hj hij hi' σ hσ ρ hρ τ hτ ⟨ε', ε, hε', hε⟩)
+
+/-- A sparse set cannot contain two distinct short positive translates of one of its places
+by the label of `-p`, provided `p` is a prime in the sparsity range and a unit at the base. -/
+theorem IsSparse.notMem_placeOfInt_neg_pow_mul {P : Parameters} {s L p : ℕ}
+    {S : Set (ZMod (P.q₁ s))ˣ} (hS : P.IsSparse s L S) (hp : p.Prime) (hpL : p ≤ L)
+    (hu : IsUnit (p : ZMod P.q₀)) {v : (ZMod (P.q₁ s))ˣ} (hv : v ∈ S)
+    {i j : ℕ} (hi : 0 < i) (hij : i < j) (hj : j < l₀ s)
+    (hvi : P.placeOfInt s (-(p : ℤ)) ^ i * v ∈ S) :
+    P.placeOfInt s (-(p : ℤ)) ^ j * v ∉ S := by
+  intro hvj
+  have hu' : IsUnit ((-(p : ℤ) : ℤ) : ZMod P.q₀) := by simpa using hu.neg
+  have signed (k : ℕ) :
+      let w := P.placeOfInt s (-(p : ℤ)) ^ k * v
+      (w : ZMod (P.q₁ s)) = (p : ZMod (P.q₁ s)) ^ k * v ∨
+      (w : ZMod (P.q₁ s)) = -((p : ZMod (P.q₁ s)) ^ k * v) := by
+    dsimp only
+    rw [Units.val_mul, Units.val_pow_eq_pow_val, P.val_placeOfInt_of_isUnit s hu']
+    simp only [Int.cast_neg, Int.cast_natCast]
+    rcases Nat.even_or_odd k with hk | hk
+    · exact .inl (by rw [hk.neg_pow])
+    · exact .inr (by rw [hk.neg_pow, neg_mul])
+  exact hij.ne (hS.eq_of_signed_pow_mul hp hpL hv hvi hvj hi (hij.trans hj)
+    (hi.trans hij) hj (signed i) (signed j))
 
 /-- A short negative prime-power transition in a sparse set cannot be followed by another
 such transition if the sum of the exponents is still short. -/
@@ -111,16 +139,20 @@ theorem IsSparse.eq_of_neg_pow_mul_eq {P : Parameters} {s L : ℕ}
   have heq := (hu.pow i).mul_left_cancel (neg_injective (hσi.symm.trans hτj))
   exact congrArg (·, i) (Units.ext heq)
 
-/-- Multiplication by minus a power of the ramified prime cannot carry a place of class `-1`
-modulo `q₀` to another place of that class. -/
-theorem neg_ramified_pow_mul_ne_of_cast_eq_neg_one (P : Parameters) {s i : ℕ}
+/-- Multiplication by minus a power of the ramified prime cannot carry a place to another
+place with the same base class modulo `q₀`. -/
+theorem neg_ramified_pow_mul_ne_of_unitsMap_eq (P : Parameters) {s i : ℕ}
     {σ τ : (ZMod (P.q₁ s))ˣ}
-    (hσ : ZMod.castHom (P.q₀_dvd_q₁ s) (ZMod P.q₀) σ = -1)
-    (hτ : ZMod.castHom (P.q₀_dvd_q₁ s) (ZMod P.q₀) τ = -1) :
+    (hclass : ZMod.unitsMap (P.q₀_dvd_q₁ s) τ = ZMod.unitsMap (P.q₀_dvd_q₁ s) σ) :
     (τ : ZMod (P.q₁ s)) ≠ -((P.d : ZMod (P.q₁ s)) ^ i * σ) := by
   intro h
+  let r := ZMod.castHom (P.q₀_dvd_q₁ s) (ZMod P.q₀)
+  have hc : r (τ : ZMod (P.q₁ s)) = r σ := by
+    simpa only [r, ZMod.castHom_apply, ZMod.unitsMap_val] using congrArg Units.val hclass
+  have hr : r (σ : ZMod (P.q₁ s)) = -((P.d : ZMod P.q₀) ^ i * r σ) := by
+    simpa only [map_neg, map_mul, map_pow, map_natCast, hc] using congrArg r h
   apply P.d_pow_ne_neg_one i
-  have hr := congrArg (ZMod.castHom (P.q₀_dvd_q₁ s) (ZMod P.q₀)) h
-  simpa only [map_neg, map_mul, map_pow, map_natCast, hσ, hτ, mul_neg_one, neg_neg] using hr.symm
+  apply (σ.isUnit.map r).mul_right_cancel
+  simpa only [neg_neg, neg_one_mul] using congrArg Neg.neg hr.symm
 
 end TauCeti.OneSidedBound.Parameters

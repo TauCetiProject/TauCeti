@@ -167,7 +167,6 @@ lemma ofSubsetMap_fst_apply (x : (ofSubset B).fst) : Hom.fst (ofSubsetMap g hB) 
 
 lemma ofSubsetMap_fst : Hom.fst (ofSubsetMap g hB) = g := (rfl)
 
-@[simp]
 lemma ofSubsetMap_snd_apply (x : (ofSubset B).snd) :
     (Hom.snd (ofSubsetMap g hB) x).val = g x.val := (rfl)
 
@@ -201,8 +200,8 @@ lemma ofSubsetMap_comp_ofSubsetMap_eq {Y' : TopCat.{u}} {S' : Set Y'} {a' : X �
 /-- A homeomorphism `e : X ≃ₜ Y` carrying `B` onto `B'` induces an isomorphism of pairs
 `(X, B) ≅ (Y, B')`. -/
 def ofSubsetIso (e : X ≃ₜ Y) (h : ∀ x, x ∈ B ↔ e x ∈ B') : ofSubset B ≅ ofSubset B' where
-  hom := ofSubsetMap (TopCat.ofHom e) fun x ↦ (h x).1
-  inv := ofSubsetMap (TopCat.ofHom e.symm) fun y hy ↦ (h _).2 (by simpa using hy)
+  hom := ofSubsetMap (TopCat.ofHom e.toContinuousMap) fun x ↦ (h x).1
+  inv := ofSubsetMap (TopCat.ofHom e.symm.toContinuousMap) fun y hy ↦ (h _).2 (by simpa using hy)
   hom_inv_id := by
     ext a : 2
     · exact Subtype.ext (e.symm_apply_apply a.val)
@@ -214,12 +213,13 @@ def ofSubsetIso (e : X ≃ₜ Y) (h : ∀ x, x ∈ B ↔ e x ∈ B') : ofSubset 
 
 @[simp]
 lemma ofSubsetIso_hom (e : X ≃ₜ Y) (h : ∀ x, x ∈ B ↔ e x ∈ B') :
-    (ofSubsetIso e h).hom = ofSubsetMap (TopCat.ofHom e) fun x ↦ (h x).1 := (rfl)
+    (ofSubsetIso e h).hom = ofSubsetMap (TopCat.ofHom e.toContinuousMap) fun x ↦ (h x).1 := (rfl)
 
 @[simp]
 lemma ofSubsetIso_inv (e : X ≃ₜ Y) (h : ∀ x, x ∈ B ↔ e x ∈ B') :
     (ofSubsetIso e h).inv =
-      ofSubsetMap (TopCat.ofHom e.symm) fun y hy ↦ (h _).2 (by simpa using hy) := (rfl)
+      ofSubsetMap (TopCat.ofHom e.symm.toContinuousMap) fun y hy ↦ (h _).2 (by simpa using hy) :=
+  (rfl)
 
 /-- A homotopy between maps `X ⟶ Y` which keeps `B` inside `B'` at every time induces a homotopy
 between the induced maps of pairs `(X, B) ⟶ (Y, B')`. -/
@@ -321,7 +321,6 @@ lemma ofSubsetPreimageValIso_hom_fst_apply (x : t) :
 
 lemma ofSubsetPreimageValIso_hom_fst : Hom.fst (ofSubsetPreimageValIso hst).hom = 𝟙 _ := (rfl)
 
-@[simp]
 lemma ofSubsetPreimageValIso_hom_snd_apply (x : (Subtype.val ⁻¹' s : Set t)) :
     (Hom.snd (ofSubsetPreimageValIso hst).hom x).val = x.val.val := (rfl)
 
@@ -331,7 +330,6 @@ lemma ofSubsetPreimageValIso_inv_fst_apply (x : t) :
 
 lemma ofSubsetPreimageValIso_inv_fst : Hom.fst (ofSubsetPreimageValIso hst).inv = 𝟙 _ := (rfl)
 
-@[simp]
 lemma ofSubsetPreimageValIso_inv_snd_apply (x : s) :
     (Hom.snd (ofSubsetPreimageValIso hst).inv x).val = ⟨x.val, hst x.property⟩ := (rfl)
 
@@ -352,7 +350,6 @@ lemma ofInclusionIsoOfSubset_hom_fst_apply (ht : ∀ x, x ∈ t) {s₀ : Set X}
     (hs : ∀ x, x ∈ s ↔ x ∈ s₀) (x : t) :
     Hom.fst (ofInclusionIsoOfSubset hst ht hs).hom x = x.val := (rfl)
 
-@[simp]
 lemma ofInclusionIsoOfSubset_hom_snd_apply (ht : ∀ x, x ∈ t) {s₀ : Set X}
     (hs : ∀ x, x ∈ s ↔ x ∈ s₀) (x : s) :
     (Hom.snd (ofInclusionIsoOfSubset hst ht hs).hom x).val = x.val := (rfl)
@@ -428,7 +425,6 @@ lemma isoOfSubsetRange_hom_fst_apply (P : TopPair.{u}) (x : P.fst) :
 lemma isoOfSubsetRange_hom_fst (P : TopPair.{u}) : Hom.fst (isoOfSubsetRange P).hom = 𝟙 P.fst :=
   (rfl)
 
-@[simp]
 lemma isoOfSubsetRange_hom_snd_apply (P : TopPair.{u}) (x : P.snd) :
     (Hom.snd (isoOfSubsetRange P).hom x).val = P.map x := (rfl)
 
@@ -439,7 +435,6 @@ lemma isoOfSubsetRange_inv_fst_apply (P : TopPair.{u}) (x : P.fst) :
 lemma isoOfSubsetRange_inv_fst (P : TopPair.{u}) : Hom.fst (isoOfSubsetRange P).inv = 𝟙 P.fst :=
   (rfl)
 
-@[simp]
 lemma isoOfSubsetRange_inv_snd_apply (P : TopPair.{u}) (y : (ofSubset (Set.range P.map)).snd) :
     P.map (Hom.snd (isoOfSubsetRange P).inv y) = y.val :=
   congrArg Subtype.val (P.isEmbedding_map.toHomeomorph.apply_symm_apply y)
@@ -610,7 +605,7 @@ variable (X : TopPair.{u}) {Z : Type*} [TopologicalSpace Z]
 /-- A continuous map into the ambient space of a pair that takes values in the subspace, viewed
 as a continuous map into the subspace. It is continuous because `X.map` is an embedding. -/
 noncomputable def liftSnd (g : C(Z, X.fst)) (hg : ∀ z, g z ∈ Set.range X.map) : C(Z, X.snd) :=
-  (X.isEmbedding_map.toHomeomorph.symm : C(Set.range X.map, X.snd)).comp
+  X.isEmbedding_map.toHomeomorph.symm.toContinuousMap.comp
     ⟨fun z => ⟨g z, hg z⟩, by fun_prop⟩
 
 variable {X}
@@ -722,7 +717,6 @@ lemma prodExcisionMap_fst_apply (x : ↑(P.snd ⊗ Q.fst : TopCat.{u})) :
 
 lemma prodExcisionMap_snd : Hom.snd (P.prodExcisionMap Q) = P.map ▷ Q.snd := (rfl)
 
-@[simp]
 lemma prodExcisionMap_snd_apply (x : ↑(P.snd ⊗ Q.snd : TopCat.{u})) :
     Hom.snd (P.prodExcisionMap Q) x = (P.map x.1, x.2) := (rfl)
 
@@ -739,7 +733,6 @@ lemma prodLeftToProdSubspace_fst_apply (x : ↑(P.fst ⊗ Q.fst : TopCat.{u})) :
 lemma prodLeftToProdSubspace_snd : Hom.snd (P.prodLeftToProdSubspace Q) = P.prodSubspaceInr Q :=
   (rfl)
 
-@[simp]
 lemma prodLeftToProdSubspace_snd_apply (x : ↑(P.fst ⊗ Q.snd : TopCat.{u})) :
     Hom.snd (P.prodLeftToProdSubspace Q) x = P.prodSubspaceInr Q x := (rfl)
 
@@ -756,7 +749,6 @@ lemma prodExcisionPairToProdLeft_fst_apply (x : P.prodSubspace Q) :
 
 lemma prodExcisionPairToProdLeft_snd : Hom.snd (P.prodExcisionPairToProdLeft Q) = 𝟙 _ := (rfl)
 
-@[simp]
 lemma prodExcisionPairToProdLeft_snd_apply (x : ↑(P.fst ⊗ Q.snd : TopCat.{u})) :
     Hom.snd (P.prodExcisionPairToProdLeft Q) x = x := (rfl)
 
@@ -934,7 +926,6 @@ lemma prodSubspacePairIso_hom_fst (hst' : s' ⊆ t') (hs : ∀ x, x ∈ s' ↔ f
   (rfl)
 
 /-- On the subspaces, `TopCat.prodSubspacePairIso` sends `(x, y)` to `(x, y)`. -/
-@[simp]
 lemma prodSubspacePairIso_hom_snd_apply (hst' : s' ⊆ t') (hs : ∀ x, x ∈ s' ↔ fst Y F x ∈ s)
     (ht : ∀ x, x ∈ t' ↔ fst Y F x ∈ t)
     (x : ↥(fst (TopCat.of t) F ⁻¹' (Subtype.val ⁻¹' s))) :
@@ -951,7 +942,6 @@ lemma prodSubspacePairIso_inv_fst_apply (hst' : s' ⊆ t') (hs : ∀ x, x ∈ s'
   (rfl)
 
 /-- On the subspaces, the inverse of `TopCat.prodSubspacePairIso` sends `(x, y)` to `(x, y)`. -/
-@[simp]
 lemma prodSubspacePairIso_inv_snd_apply (hst' : s' ⊆ t') (hs : ∀ x, x ∈ s' ↔ fst Y F x ∈ s)
     (ht : ∀ x, x ∈ t' ↔ fst Y F x ∈ t) (x : s') :
     (TopPair.Hom.snd (prodSubspacePairIso hst' hs ht).inv x).val =
@@ -981,7 +971,6 @@ lemma restrictPreimagePairMap_fst (S : Set Y) :
     TopPair.Hom.fst (restrictPreimagePairMap π Z S) = ofHom (ContinuousMap.subtypeVal _) :=
   (rfl)
 
-@[simp]
 lemma restrictPreimagePairMap_snd_apply (S : Set Y) (x : ↥(π ⁻¹' S ∩ Z)) :
     TopPair.Hom.snd (restrictPreimagePairMap π Z S) x = ⟨x.val, x.property.2⟩ :=
   (rfl)

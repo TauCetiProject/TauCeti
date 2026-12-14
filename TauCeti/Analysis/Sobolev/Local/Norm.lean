@@ -80,10 +80,10 @@ theorem eLpNorm_le_eLpNormWkp : eLpNorm f p (volume.restrict U) ≤ eLpNormWkp p
   | zero => exact le_rfl
   | succ k => exact le_self_add
 
-/-- A function of finite `W^{k,p}` norm is `Lᵖ` on the set. -/
-theorem memLp_of_eLpNormWkp_ne_top (hf : eLpNormWkp p U k f ≠ ∞) :
+/-- A function of finite `W^{k,p}` norm is `Lᵖ` on the set, for a nonzero exponent. -/
+theorem memLp_of_eLpNormWkp_ne_top (hp : p ≠ 0) (hf : eLpNormWkp p U k f ≠ ∞) :
     MemLp f p (volume.restrict U) :=
-  memLp_iff.2 (eLpNorm_le_eLpNormWkp.trans_lt (lt_top_iff_ne_top.2 hf))
+  (memLp_iff_eLpNorm_of_ne_zero hp).2 (eLpNorm_le_eLpNormWkp.trans_lt (lt_top_iff_ne_top.2 hf))
 
 /-- A function of zero `W^{k,p}` norm vanishes almost everywhere on the set. -/
 theorem ae_eq_zero_of_eLpNormWkp_eq_zero (hp : p ≠ 0) (hf : eLpNormWkp p U k f = 0) :
@@ -197,13 +197,24 @@ theorem le_add_mul_eLpNormWkp_succ_of_forall_hasWeakFDerivOn {a b c : ℝ≥0∞
         rw [eLpNormWkp_succ]
         simp only [ENNReal.add_iInf, ENNReal.mul_iInf_of_ne hc0 hc]
 
+/-- A function of finite `W^{k,p}` norm is locally `Lᵖ` on the set, for every exponent: compact
+sets have finite measure. -/
+private theorem memLpLoc_of_eLpNormWkp_ne_top (hf : eLpNormWkp p U k f ≠ ∞) :
+    MemLpLoc p U f := by
+  refine memLpLoc_iff.2 fun K hKU hK => ?_
+  have : IsFiniteMeasure (volume.restrict K) :=
+    ⟨by rw [Measure.restrict_apply_univ]; exact hK.measure_lt_top⟩
+  exact memLp_iff_eLpNorm_of_isFiniteMeasure.2
+    ((eLpNorm_mono_measure f (Measure.restrict_mono hKU le_rfl)).trans_lt
+      (eLpNorm_le_eLpNormWkp.trans_lt (lt_top_iff_ne_top.2 hf)))
+
 /-- A function of finite `W^{k,p}` norm lies in the local Sobolev class `W^{k,p}_loc`. -/
 theorem memWkpLoc_of_eLpNormWkp_ne_top (hf : eLpNormWkp p U k f ≠ ∞) : MemWkpLoc p U k f := by
   induction k generalizing F with
-  | zero => exact memWkpLoc_zero_iff.2 (memLp_of_eLpNormWkp_ne_top hf).memLpLoc
+  | zero => exact memWkpLoc_zero_iff.2 (memLpLoc_of_eLpNormWkp_ne_top hf)
   | succ k ih =>
     obtain ⟨D, hD, hDk⟩ := exists_hasWeakFDerivOn_of_eLpNormWkp_succ_ne_top hf
-    exact memWkpLoc_succ_iff.2 ⟨(memLp_of_eLpNormWkp_ne_top hf).memLpLoc, D, hD, ih hDk⟩
+    exact memWkpLoc_succ_iff.2 ⟨memLpLoc_of_eLpNormWkp_ne_top hf, D, hD, ih hDk⟩
 
 /-- On an open set, a finite successor-order norm is realized by a weak derivative of finite norm
 of the previous order. -/
@@ -254,8 +265,10 @@ theorem MemWkpLoc.memLpLoc_of_forall_exists_eLpNorm_le {Ω : Opens ℂ} {r t : �
   obtain ⟨W, hKW, hWΩ, hWc⟩ := Opens.exists_between_and_isCompact_closure hK hKΩ
   have hKc : closure K = K := hK.isClosed.closure_eq
   obtain ⟨C, hC⟩ := hest (W := W) (by rwa [hKc]) (by rwa [hKc])
-  exact memLp_iff.2 ((hC f).trans_lt (ENNReal.mul_lt_top ENNReal.coe_lt_top
-    (lt_top_iff_ne_top.2 (hf.eLpNormWkp_ne_top_of_closure_subset hWc hWΩ))))
+  have : IsFiniteMeasure (volume.restrict K) :=
+    ⟨by rw [Measure.restrict_apply_univ]; exact hK.measure_lt_top⟩
+  exact memLp_iff_eLpNorm_of_isFiniteMeasure.2 ((hC f).trans_lt (ENNReal.mul_lt_top
+    ENNReal.coe_lt_top (lt_top_iff_ne_top.2 (hf.eLpNormWkp_ne_top_of_closure_subset hWc hWΩ))))
 
 /-- The zero function has zero `W^{k,p}` norm. -/
 @[simp]
@@ -346,11 +359,13 @@ private theorem eLpNormWkp_linearIsometryEquiv_comp_le [CompleteSpace G] (e : F 
     _ = _ := one_mul _
 
 /-- **Linear isometric equivalences preserve the `W^{k,p}` size.** For a linear isometric
-equivalence `e : F ≃ₗᵢ[ℝ] G` between complete spaces, `‖e ∘ f‖_{W^{k,p}(U)} = ‖f‖_{W^{k,p}(U)}`. -/
+equivalence `e : F ≃ₗᵢ[ℝ] G` onto a complete space `G` (so `F` is complete too),
+`‖e ∘ f‖_{W^{k,p}(U)} = ‖f‖_{W^{k,p}(U)}`. -/
 @[simp]
-theorem eLpNormWkp_linearIsometryEquiv_comp [CompleteSpace F] [CompleteSpace G]
+theorem eLpNormWkp_linearIsometryEquiv_comp [CompleteSpace G]
     (e : F ≃ₗᵢ[ℝ] G) (f : ℂ → F) :
     eLpNormWkp p U k (fun z => e (f z)) = eLpNormWkp p U k f := by
+  have : CompleteSpace F := e.toIsometryEquiv.completeSpace_iff.mpr ‹_›
   refine le_antisymm (eLpNormWkp_linearIsometryEquiv_comp_le e f) ?_
   calc
     _ = eLpNormWkp p U k (fun z => e.symm (e (f z))) := by simp
@@ -388,19 +403,21 @@ theorem eLpNormWkp_apply_le_of_norm_le_one {E : Type*} [NormedAddCommGroup E] [N
 
 /-- On an open set, a partial derivative `z ↦ D z v`, `‖v‖ ≤ 1`, of a weak derivative `D` of `f`
 has `W^{k,p}` norm at most the `W^{k+1,p}` norm of `f`. -/
-theorem eLpNormWkp_apply_le_eLpNormWkp_succ_of_hasWeakFDerivOn [CompleteSpace F] {Ω : Opens ℂ}
+theorem eLpNormWkp_apply_le_eLpNormWkp_succ_of_hasWeakFDerivOn {Ω : Opens ℂ}
     {D : ℂ → ℂ →L[ℝ] F} (hD : HasWeakFDerivOn volume Ω f D) {v : ℂ} (hv : ‖v‖ ≤ 1) :
     eLpNormWkp p Ω k (fun z => D z v) ≤ eLpNormWkp p Ω (k + 1) f :=
+  have := hD.completeSpace
   (eLpNormWkp_apply_le_of_norm_le_one D hv).trans
     (eLpNormWkp_le_eLpNormWkp_succ_of_hasWeakFDerivOn hD)
 
 /-- On a set `U` almost everywhere equal to its interior, a partial derivative `z ↦ D z v`,
 `‖v‖ ≤ 1`, of a weak derivative `D` of `f` on the interior has `W^{k,p}(U)` norm at most the
 `W^{k+1,p}(U)` norm of `f`. -/
-theorem eLpNormWkp_apply_le_eLpNormWkp_succ_of_hasWeakFDerivOn_interior [CompleteSpace F]
+theorem eLpNormWkp_apply_le_eLpNormWkp_succ_of_hasWeakFDerivOn_interior
     (hU : U =ᵐ[volume] (Opens.interior U : Set ℂ)) {D : ℂ → ℂ →L[ℝ] F}
     (hD : HasWeakFDerivOn volume (Opens.interior U) f D) {v : ℂ} (hv : ‖v‖ ≤ 1) :
     eLpNormWkp p U k (fun z => D z v) ≤ eLpNormWkp p U (k + 1) f := by
+  have := hD.completeSpace
   rw [eLpNormWkp_succ_eq_of_hasWeakFDerivOn_interior hU hD]
   exact (eLpNormWkp_apply_le_of_norm_le_one D hv).trans le_add_self
 
@@ -447,13 +464,14 @@ interior of `U`, the `W^{k+1,p}(U)` norm of `f` is at most its `Lᵖ(U)` norm pl
 of the maps `L₁`, `L₂` that reassemble `D` from them
 (`ContinuousLinearMap.fun_eq_smulRightL_reCLM_add_smulRightL_imCLM`). This is the norm form of
 `TauCeti.memWkpLoc_succ_iff_apply_one_apply_I`. -/
-theorem eLpNormWkp_succ_le_eLpNorm_add_apply_one_add_apply_I [CompleteSpace F] (hp : 1 ≤ p)
+theorem eLpNormWkp_succ_le_eLpNorm_add_apply_one_add_apply_I (hp : 1 ≤ p)
     {D : ℂ → ℂ →L[ℝ] F} (hD : HasWeakFDerivOn volume (Opens.interior U) f D) :
     eLpNormWkp p U (k + 1) f ≤ eLpNorm f p (volume.restrict U) +
       (‖ContinuousLinearMap.smulRightL ℝ ℝ ℝ ℂ F Complex.reCLM‖ₑ *
           eLpNormWkp p U k (fun z => D z 1) +
         ‖ContinuousLinearMap.smulRightL ℝ ℝ ℝ ℂ F Complex.imCLM‖ₑ *
           eLpNormWkp p U k (fun z => D z Complex.I)) := by
+  have := hD.completeSpace
   refine (eLpNormWkp_succ_le hD).trans ?_
   gcongr
   conv_lhs => rw [ContinuousLinearMap.fun_eq_smulRightL_reCLM_add_smulRightL_imCLM D]

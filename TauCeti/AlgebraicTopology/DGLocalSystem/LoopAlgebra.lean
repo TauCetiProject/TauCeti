@@ -376,7 +376,7 @@ private theorem loopChainToGroupAlgebraComponent_map {B' : Type u} [TopologicalS
     {b' : B'} (f : C(B, B')) (hf : f b = b') (n : ℕ)
     (y : NormalizedCubicalChain (MooreLoopSpace B b) R n) :
     loopChainToGroupAlgebraComponent B' b' R n
-        (NormalizedCubicalChain.map R (MooreLoopSpace.map f hf : C(_, _)) n y) =
+        (NormalizedCubicalChain.map R (ContinuousMap.ofClass (MooreLoopSpace.map f hf)) n y) =
       MonoidAlgebra.mapDomainRingHom R (FundamentalGroup.mapOfEq f hf)
         (loopChainToGroupAlgebraComponent B b R n y) := by
   cases n with

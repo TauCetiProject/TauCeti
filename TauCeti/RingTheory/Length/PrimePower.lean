@@ -162,4 +162,30 @@ theorem length_quotient_range_pow_prime_pow_sub_one_le [Module.Finite R M]
     rw [pow_succ, pow_mul, hdist, Nat.cast_add, Nat.cast_one, mul_add, mul_one, ← add_assoc]
     exact hstep.trans (add_le_add ih hr)
 
+/-- The prime-power cokernel length bound also applies after twisting by a scalar congruent to
+`1` modulo the maximal ideal. In particular the cutoff is independent of the twist. -/
+theorem length_quotient_range_smul_pow_prime_pow_sub_one_le [Module.Finite R M]
+    (g : End R M) {a : R} (ha : a - 1 ∈ maximalIdeal R) {p r m k : ℕ}
+    (hp : p.Prime) (hpR : maximalIdeal R = Ideal.span {(p : R)})
+    (hg : ∃ n : ℕ, LinearMap.range ((g - 1) ^ n) ≤ maximalIdeal R • ⊤)
+    (hr : Module.length R (M ⧸ maximalIdeal R • (⊤ : Submodule R M)) ≤ r)
+    (hk : Nat.log p r + 2 ≤ k) :
+    Module.length R (M ⧸ LinearMap.range (a ^ (p ^ m) • g ^ (p ^ m) - 1)) ≤
+      Module.length R (M ⧸ LinearMap.range (a ^ (p ^ k) • g ^ (p ^ k) - 1)) +
+        (r : ℕ∞) * (m - k : ℕ) := by
+  let I := maximalIdeal R
+  have ha₁ : algebraMap R (R ⧸ I) a = 1 := by
+    rw [Ideal.Quotient.algebraMap_eq, ← sub_eq_zero, ← map_one (Ideal.Quotient.mk I), ← map_sub]
+    exact Ideal.Quotient.eq_zero_iff_mem.mpr ha
+  have heq : I.endMapQuot M (a • g) = I.endMapQuot M g := by
+    simp only [Ideal.endMapQuot_eq_reduceModIdeal, map_smul]
+    rw [← IsScalarTower.algebraMap_smul (A := R ⧸ I) a (LinearMap.reduceModIdeal I g), ha₁,
+      one_smul]
+  obtain ⟨n, hn⟩ := hg
+  have hn' : LinearMap.range ((a • g - 1) ^ n) ≤ I • ⊤ := by
+    apply (I.endMapQuot_eq_zero_iff M).mp
+    simpa only [map_pow, map_sub, map_one, heq] using (I.endMapQuot_eq_zero_iff M).mpr hn
+  rw [← smul_pow, ← smul_pow]
+  exact (a • g).length_quotient_range_pow_prime_pow_sub_one_le hp hpR ⟨n, hn'⟩ hr hk
+
 end Module.End

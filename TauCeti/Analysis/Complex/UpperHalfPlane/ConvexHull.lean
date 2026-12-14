@@ -124,7 +124,7 @@ theorem subset_idealBoundary_idealConvexHull {S : Set (OnePoint ℝ)} (hS : S.No
     S ⊆ idealBoundary (idealConvexHull S) := by
   intro ξ hξ
   obtain ⟨η, hη, hηξ⟩ := hS.exists_ne ξ
-  obtain ⟨g, hg₀, hgInf⟩ := exists_smul_zero_eq_and_smul_infty_eq hηξ.symm
+  obtain ⟨g, hg₀, hgInf⟩ := OnePoint.exists_psl_smul_zero_infty_eq hηξ.symm
   have hg := range_geodesicLine_subset_idealConvexHull (subset_closure (hg₀ ▸ hξ))
     (subset_closure (hgInf ▸ hη))
   apply idealBoundary_mono hg
@@ -138,7 +138,7 @@ private theorem coe_mem_of_mem_idealBoundary_idealConvexHull {S : Set (OnePoint 
   obtain ⟨a, b, hxab, hsub⟩ := mem_nhds_iff_exists_Ioo_subset.1
     ((hS.isOpen_compl.preimage OnePoint.continuous_coe).mem_nhds hxS)
   have hab := hxab.1.trans hxab.2
-  obtain ⟨g, ha, hb⟩ := exists_smul_zero_eq_and_smul_infty_eq
+  obtain ⟨g, ha, hb⟩ := OnePoint.exists_psl_smul_zero_infty_eq
     (OnePoint.coe_injective.ne hab.ne)
   have hsg : S ⊆ idealBoundary (closure (leftHalfPlane g)) := by
     rw [idealBoundary_closure_leftHalfPlane_eq_compl_image_coe_Ioo hab ha hb]
@@ -206,7 +206,7 @@ private theorem interior_idealConvexHull_nonempty_of_infty_mem {S : Set (OnePoin
     (hInf : (∞ : OnePoint ℝ) ∈ S) {a b : ℝ} (ha : (a : OnePoint ℝ) ∈ S)
     (hb : (b : OnePoint ℝ) ∈ S) (hab : a < b) :
     (interior (idealConvexHull S)).Nonempty := by
-  obtain ⟨g, hga, hgb⟩ := exists_smul_zero_eq_and_smul_infty_eq (OnePoint.coe_injective.ne hab.ne)
+  obtain ⟨g, hga, hgb⟩ := OnePoint.exists_psl_smul_zero_infty_eq (OnePoint.coe_injective.ne hab.ne)
   obtain ⟨κ, -, hform⟩ := exists_sideForm_eq_of_smul_zero_of_smul_infty hga hgb
   let U : Set ℍ := {z | z.re ∈ Ioo a b ∧ (b - a) / 2 < z.im}
   have hopen : IsOpen U :=
@@ -241,7 +241,7 @@ private theorem interior_idealConvexHull_nonempty_of_infty_mem {S : Set (OnePoin
 theorem interior_idealConvexHull_nonempty {S : Set (OnePoint ℝ)} (hS : 3 ≤ S.encard) :
     (interior (idealConvexHull S)).Nonempty := by
   obtain ⟨f, hf, hfi⟩ := (Set.le_encard_iff_exists_fin_injective S 3).1 hS
-  obtain ⟨g, hg₀, hgInf⟩ := exists_smul_zero_eq_and_smul_infty_eq
+  obtain ⟨g, hg₀, hgInf⟩ := OnePoint.exists_psl_smul_zero_infty_eq
     (hfi.ne (by decide : (0 : Fin 3) ≠ 2))
   have hzero : ((0 : ℝ) : OnePoint ℝ) ∈ g⁻¹ • S := by
     rw [Set.mem_smul_set_iff_inv_smul_mem, inv_inv, hg₀]

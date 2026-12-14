@@ -5,9 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Homology.DerivedCategory.RightDerivedFunctor.Homology
-public import TauCeti.Algebra.Homology.DerivedCategory.SpectralObject
-public import TauCeti.Algebra.Homology.SpectralObject.StrongConvergence
+public import TauCeti.Algebra.Homology.DerivedCategory.RightDerivedFunctor.SpectralSequence
 public import TauCeti.CategoryTheory.Sites.SheafCohomology.Hypercohomology
 
 /-!
@@ -19,6 +17,9 @@ has page `E₂^{p,q} = Hᵖ(C, Rᵠf_* F)`, and its spectral sequence strongly c
 filtration of the abutment defined by the truncations of `Rf_* F[0]`. When `f_*` has an exact
 left adjoint `f⁻¹` and an isomorphism `ℤ ≅ f⁻¹ ℤ` of constant integral sheaves is given, the
 underlying abutment in degree `n` is naturally identified with `Hⁿ(F)` on the source site.
+
+The spectral object, its strong convergence, the page-two terms and the abutment are the instance
+`H = hypercohomology` of `CategoryTheory.Functor.rightDerivedSpectralObject`.
 
 ## References
 
@@ -49,8 +50,7 @@ variable (pf : Sheaf K AddCommGrpCat.{v} ⥤ Sheaf J AddCommGrpCat.{v}) [pf.Addi
 /-- The Leray spectral object is functorial in the coefficient sheaf. -/
 noncomputable abbrev leraySpectralObjectFunctor :
     Sheaf K AddCommGrpCat.{v} ⥤ Abelian.SpectralObject AddCommGrpCat.{w} EInt :=
-  singleFunctor _ 0 ⋙ pf.rightDerivedFunctor ⋙ TStructure.t.spectralObjectFunctor ⋙
-    Triangulated.SpectralObject.mapHomologicalFunctorFunctor (hypercohomology (J := J)) EInt
+  pf.rightDerivedSpectralObjectFunctor (hypercohomology (J := J))
 
 /-- The Leray spectral object of a sheaf for an additive direct image. -/
 noncomputable abbrev leraySpectralObject (F : Sheaf K AddCommGrpCat.{v}) :
@@ -78,9 +78,7 @@ filtration of the abutment defined by the truncations of the total derived direc
 noncomputable def leraySpectralSequenceStrongConvergence (F : Sheaf K AddCommGrpCat.{v}) :
     (leraySpectralSequence pf F).StrongConvergence (TauCeti.BidegreeAssignment.cohomological 2)
       Set.univ (leraySpectralObject pf F).filteredAbutment :=
-  (leraySpectralObject pf F).strongConvergenceOfHasConvergenceBounds Set.univ
-    (fun n _ ↦ ⟨min 0 (n + 1), n + 1,
-      (leraySpectralObject pf F).hasConvergenceBounds_of_isFirstQuadrant n⟩)
+  pf.rightDerivedSpectralSequenceStrongConvergence _ F
 
 variable [HasExt.{w} (Sheaf J AddCommGrpCat.{v})]
 
@@ -90,10 +88,7 @@ noncomputable def leraySpectralSequenceSecondPageXIso (F : Sheaf K AddCommGrpCat
     (p q : ℕ) :
     ((leraySpectralSequence pf F).page 2).X (p, q) ≅
       (Sheaf.functorH J p).obj ((pf.rightDerived q).obj F) :=
-  spectralSequenceFirstPageXIso (hypercohomology (J := J)) _ p q ≪≫
-    ((hypercohomology (J := J)).shift (p : ℤ)).mapIso
-      ((singleFunctor _ 0).mapIso ((pf.rightDerivedFunctorHomologyIso q).app F)) ≪≫
-    (singleFunctorCompHypercohomologyShiftIso (J := J) p).app _
+  pf.rightDerivedSpectralSequenceSecondPageXIso F p q (singleFunctorCompHypercohomologyShiftIso p)
 
 /-- The page-two identification is the page-two term of the truncation spectral object,
 followed by the identification of the cohomology of `Rf_* F[0]` with the classical right
@@ -104,8 +99,8 @@ lemma leraySpectralSequenceSecondPageXIso_hom (F : Sheaf K AddCommGrpCat.{v}) (p
           (pf.rightDerivedFunctor.obj ((singleFunctor _ 0).obj F)) p q).hom ≫
         ((hypercohomology (J := J)).shift (p : ℤ)).map
           ((singleFunctor _ 0).map ((pf.rightDerivedFunctorHomologyIso q).hom.app F)) ≫
-        (singleFunctorCompHypercohomologyShiftIso (J := J) p).hom.app _ := by
-  rfl
+        (singleFunctorCompHypercohomologyShiftIso (J := J) p).hom.app _ :=
+  pf.rightDerivedSpectralSequenceSecondPageXIso_hom F p q _
 
 /-- The page-two identification commutes with morphisms of coefficient sheaves. -/
 @[reassoc]
@@ -114,20 +109,9 @@ lemma leraySpectralSequenceSecondPageXIso_hom_naturality {F G : Sheaf K AddCommG
     spectralSequencePageXMap coreE₂Cohomological ((leraySpectralObjectFunctor pf).map f)
         2 le_rfl (p, q) ≫ (leraySpectralSequenceSecondPageXIso pf G p q).hom =
       (leraySpectralSequenceSecondPageXIso pf F p q).hom ≫
-        (Sheaf.functorH J p).map ((pf.rightDerived q).map f) := by
-  let H := hypercohomology (J := J)
-  let g := pf.rightDerivedFunctor.map ((singleFunctor _ 0).map f)
-  have hpage := spectralSequencePageXMap_comp_spectralSequenceFirstPageXIso_hom H g (p : ℤ) (q : ℤ)
-  have hcoh := congrArg ((H.shift (p : ℤ)).map)
-    (congrArg (singleFunctor (Sheaf J AddCommGrpCat.{v}) 0).map
-      ((pf.rightDerivedFunctorHomologyIso q).hom.naturality f))
-  have hsections :=
-    (singleFunctorCompHypercohomologyShiftIso (J := J) p).hom.naturality ((pf.rightDerived q).map f)
-  simp only [Functor.comp_map, Functor.map_comp] at hcoh hsections
-  simp only [leraySpectralSequenceSecondPageXIso_hom, leraySpectralObjectFunctor,
-    Functor.comp_map, Category.assoc]
-  rw [reassoc_of% hpage, reassoc_of% hcoh, hsections]
-
+        (Sheaf.functorH J p).map ((pf.rightDerived q).map f) :=
+  pf.rightDerivedSpectralSequenceSecondPageXIso_hom_naturality f p q
+    (singleFunctorCompHypercohomologyShiftIso p)
 
 section Abutment
 
@@ -150,9 +134,10 @@ noncomputable def leraySpectralObjectCohomologyAbutmentIso (F : Sheaf K AddCommG
   letI := adj.isLeftAdjoint
   letI := pb.additive_of_preserves_binary_products
   letI := adj.right_adjoint_additive
-  TStructure.t.abutmentMapHomologicalFunctorSpectralObjectIso (hypercohomology (J := J)) _ n ≪≫
-    (pf.rightDerivedFunctorCompHypercohomologyShiftIso adj c n).app ((singleFunctor _ 0).obj F) ≪≫
-    (singleFunctorCompHypercohomologyShiftIso (J := K) n).app F
+  pf.rightDerivedSpectralObjectAbutmentIso F n
+    (isoWhiskerLeft (singleFunctor _ 0)
+        (pf.rightDerivedFunctorCompHypercohomologyShiftIso adj c n) ≪≫
+      singleFunctorCompHypercohomologyShiftIso (J := K) n)
 
 omit [pf.Additive] [HasInjectiveResolutions (Sheaf K AddCommGrpCat.{v})]
   [HasExt.{w} (Sheaf J AddCommGrpCat.{v})] in
@@ -169,8 +154,11 @@ lemma leraySpectralObjectCohomologyAbutmentIso_hom (F : Sheaf K AddCommGrpCat.{v
           n).hom ≫
         (pf.rightDerivedFunctorCompHypercohomologyShiftIso adj c n).hom.app
           ((singleFunctor _ 0).obj F) ≫
-        (singleFunctorCompHypercohomologyShiftIso (J := K) n).hom.app F := by
-  rfl
+        (singleFunctorCompHypercohomologyShiftIso (J := K) n).hom.app F :=
+  letI := adj.isLeftAdjoint
+  letI := pb.additive_of_preserves_binary_products
+  letI := adj.right_adjoint_additive
+  pf.rightDerivedSpectralObjectAbutmentIso_hom F n _
 
 omit [pf.Additive] [HasInjectiveResolutions (Sheaf K AddCommGrpCat.{v})]
   [HasExt.{w} (Sheaf J AddCommGrpCat.{v})] in
@@ -185,20 +173,11 @@ lemma leraySpectralObjectCohomologyAbutmentIso_hom_naturality
         (ComposableArrows.mk₁ (homOfLE (bot_le : (⊥ : EInt) ≤ ⊤))) ≫
       (leraySpectralObjectCohomologyAbutmentIso pf adj c G n).hom =
     (leraySpectralObjectCohomologyAbutmentIso pf adj c F n).hom ≫
-      (Sheaf.functorH K n).map f := by
-  have := adj.isLeftAdjoint
-  have := pb.additive_of_preserves_binary_products
-  have := adj.right_adjoint_additive
-  have h₁ := TStructure.t.abutmentMapHomologicalFunctorSpectralObjectIso_hom_naturality
-    (hypercohomology (J := J))
-    (pf.rightDerivedFunctor.map ((singleFunctor _ 0).map f)) (n : ℤ)
-  have h₂ := (pf.rightDerivedFunctorCompHypercohomologyShiftIso adj c (n : ℤ)).hom.naturality
-    ((singleFunctor _ 0).map f)
-  have h₃ := (singleFunctorCompHypercohomologyShiftIso (J := K) n).hom.naturality f
-  simp only [Functor.comp_map] at h₂ h₃
-  simp only [leraySpectralObjectCohomologyAbutmentIso_hom, leraySpectralObjectFunctor,
-    Functor.comp_map, Category.assoc]
-  rw [reassoc_of% h₁, reassoc_of% h₂, h₃]
+      (Sheaf.functorH K n).map f :=
+  letI := adj.isLeftAdjoint
+  letI := pb.additive_of_preserves_binary_products
+  letI := adj.right_adjoint_additive
+  pf.rightDerivedSpectralObjectAbutmentIso_hom_naturality f n _
 
 end Abutment
 

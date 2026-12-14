@@ -191,10 +191,11 @@ theorem homotopicRel_skeletonLT_one_of_forall_homotopicRel
     have hγ (t : I) (ht : t = 0 ∨ t = 1) : ((cellMap j (e t) : C) : X) ∈ skeletonLT C 1 :=
       cellFrontier_subset_skeletonLT 1 j
         ⟨e t, (he t).2 ht, (coe_cellMap_apply j _).symm⟩
-    have h := (hfg ((cellMap j).comp e) (hγ 0 (Or.inl rfl)) (hγ 1 (Or.inr rfl))).precomp
-      (e.symm : C(closedBall (0 : Fin 1 → ℝ) 1, I))
-    have hΦ : ((cellMap j).comp (e : C(I, closedBall (0 : Fin 1 → ℝ) 1))).comp
-        (e.symm : C(closedBall (0 : Fin 1 → ℝ) 1, I)) = cellMap j := by
+    have h := (hfg ((cellMap j).comp e.toContinuousMap) (hγ 0 (Or.inl rfl))
+      (hγ 1 (Or.inr rfl))).precomp
+      e.symm.toContinuousMap
+    have hΦ : ((cellMap j).comp e.toContinuousMap).comp
+        e.symm.toContinuousMap = cellMap j := by
       ext y
       simp
     simp only [ContinuousMap.comp_assoc, hΦ] at h
@@ -522,13 +523,13 @@ theorem homotopic_iff_exists_path_fundamentalGroupMulEquivOfPath_of_cwComplex
   let u₀ : (univ : Set X) := ⟨x₀, mem_univ x₀⟩
   refine (ContinuousMap.homotopic_comp_homeomorph_iff e).1
     ((homotopic_iff_exists_path_fundamentalGroupMulEquivOfPath
-      (f := f.comp (e : C((univ : Set X), X))) (g := g.comp (e : C((univ : Set X), X)))
+      (f := f.comp e.toContinuousMap) (g := g.comp e.toContinuousMap)
       u₀ hY).2 ⟨γ, fun a ↦ ?_⟩)
   have hcomp (k : C(X, Y)) :
-      FundamentalGroup.map (k.comp (e : C((univ : Set X), X))) u₀ a =
-        FundamentalGroup.map k x₀ (FundamentalGroup.map (e : C((univ : Set X), X)) u₀ a) := by
+      FundamentalGroup.map (k.comp e.toContinuousMap) u₀ a =
+        FundamentalGroup.map k x₀ (FundamentalGroup.map e.toContinuousMap u₀ a) := by
     simp only [← FundamentalGroup.mapOfEq_rfl]
-    exact (FundamentalGroup.mapOfEq_comp k (e : C((univ : Set X), X)) rfl rfl a).symm
+    exact (FundamentalGroup.mapOfEq_comp k e.toContinuousMap rfl rfl a).symm
   rw [hcomp f, hcomp g]
   exact hγ _
 

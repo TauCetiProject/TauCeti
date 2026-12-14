@@ -33,6 +33,8 @@ over any commutative ring.
 
 * `QuadraticMap.toBinaryQuadraticForm`: the binary quadratic form of `Q` in a basis indexed by
   `Fin 2`.
+* `TauCeti.BinaryQuadraticForm.toQuadraticMap`: the quadratic map given by evaluating a binary
+  form in the standard coordinates.
 * `QuadraticMap.specialOrthogonalGroupEquivStabilizer`: `SO(Q)` is the stabilizer of this form
   in `SL(2, R)`.
 
@@ -47,6 +49,23 @@ public section
 
 open Matrix MulAction Module
 open scoped MatrixGroups
+
+namespace TauCeti.BinaryQuadraticForm
+
+variable {R : Type*} [CommSemiring R]
+
+/-- A binary quadratic form as a quadratic map on the two standard coordinates. -/
+def toQuadraticMap (Q : BinaryQuadraticForm R) : QuadraticMap R (Fin 2 → R) R :=
+  Q.a • QuadraticMap.proj 0 0 + Q.b • QuadraticMap.proj 0 1 + Q.c • QuadraticMap.proj 1 1
+
+/-- The quadratic map of a binary form evaluates the form on the two coordinates. -/
+@[simp] theorem toQuadraticMap_apply (Q : BinaryQuadraticForm R) (v : Fin 2 → R) :
+    Q.toQuadraticMap v = Q.eval (v 0) (v 1) := by
+  rw [toQuadraticMap, eval_def]
+  simp only [add_apply, smul_apply, QuadraticMap.proj_apply, smul_eq_mul]
+  ring
+
+end TauCeti.BinaryQuadraticForm
 
 namespace QuadraticMap
 
@@ -100,14 +119,14 @@ theorem toLin_equiv_mem_orthogonalGroup_iff (γ : SL(2, R)) :
       simp
     have hw : (γ 1 1 * x - γ 0 1 * y) • e 0 + (-γ 1 0 * x + γ 0 0 * y) • e 1 =
         ((SpecialLinearGroup.toLin_equiv e γ⁻¹ : M ≃ₗ[R] M) : M → M) (x • e 0 + y • e 1) := by
-      rw [← LinearEquiv.coe_coe, SpecialLinearGroup.toLin_equiv.toLinearMap_eq, hinv]
+      rw [← LinearEquiv.coe_toLinearMap, SpecialLinearGroup.toLin_equiv.toLinearMap_eq, hinv]
       congr 2
       ring
     rw [TauCeti.BinaryQuadraticForm.eval_smul, eval_toBinaryQuadraticForm,
       eval_toBinaryQuadraticForm, hw, ← h, hu]
   · intro h v
     obtain ⟨x, y, rfl⟩ : ∃ x y : R, x • e 0 + y • e 1 = v := ⟨_, _, (hv v).symm⟩
-    rw [← LinearEquiv.coe_coe, SpecialLinearGroup.toLin_equiv.toLinearMap_eq,
+    rw [← LinearEquiv.coe_toLinearMap, SpecialLinearGroup.toLin_equiv.toLinearMap_eq,
       Matrix.toLin_apply_fin_two, ← eval_toBinaryQuadraticForm,
       ← eval_toBinaryQuadraticForm,
       ← TauCeti.BinaryQuadraticForm.eval_smul_apply γ (Q.toBinaryQuadraticForm e) x y, h]

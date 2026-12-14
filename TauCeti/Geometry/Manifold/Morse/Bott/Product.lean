@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.Morse.Bott.Bundle.Basic
 public import Mathlib.LinearAlgebra.Matrix.ToLin
 public import Mathlib.LinearAlgebra.TensorProduct.Pi
+public import TauCeti.Algebra.Module.GradedModule.Trivial
 import Mathlib.Algebra.Module.BigOperators
 
 /-!
@@ -51,8 +52,9 @@ Bott chain complexes before and after the reversal are isomorphic
 **The ordinary Morse complex.** Taking `N` to be a point, with chains `R` in degree `0`, gives the
 Bott data of `f` itself (`TauCeti.BottChainData.ofMorse`): its critical components are the critical
 points, and its Bott differential is the Morse differential `x ↦ x ᵥ* c`, which sends `C` to
-`∑_D c_CD D` (`TauCeti.BottChainData.differential_ofMorse`). Its piece of total degree `k` consists
-of the chains on the critical points of index `k`
+`∑_D c_CD D` (`TauCeti.BottChainData.differential_ofMorse`). With the chains `R` in degree `0`
+(`TauCeti.trivialGrading`), its piece of total degree `k` consists of the chains on the
+critical points of index `k`
 (`TauCeti.BottChainData.mem_totalDegree_ofMorse_iff`). Together with
 `TauCeti.BottChainData.ofBoundary` for a constant function, these are the basic specializations of
 the Bott complex.
@@ -96,6 +98,29 @@ variable [Fintype ι] {R : Type*} [CommRing R] {N : Type*} [AddCommGroup N] [Mod
   (hcc : ∀ C D, ∑ E, c C E * c E D = 0) (n : ℕ) (boundary : N →ₗ[R] N)
   (hboundary : boundary ∘ₗ boundary = 0)
 
+omit [Fintype ι] in
+include hc in
+/-- The transports `c C D • id` of a Morse function times a chain module lower the index by one
+where they are nonzero. -/
+theorem rank_eq_add_one_of_smul_id_ne_zero (C D : ι)
+    (h : c C D • (LinearMap.id : N →ₗ[R] N) ≠ 0) : rank C = rank D + 1 :=
+  hc C D fun h' ↦ h (by rw [h', zero_smul])
+
+omit [Fintype ι] in
+/-- The transports `c C D • id` of a Morse function times a chain module keep the degree of a
+chain, for any grading `T` of the chain module. -/
+theorem smul_id_mem (T : ℤ → Submodule R N) (C D : ι) (j : ℤ) (x : N) (hx : x ∈ T j) :
+    (c C D • (LinearMap.id : N →ₗ[R] N)) x ∈ T j :=
+  (T j).smul_mem _ hx
+
+include hcc in
+/-- The transports `c C D • id` of a Morse function times a chain module satisfy the relation
+`∑_E T E D ∘ T C E = 0`, since the trajectory counts `c` satisfy `∂ ∘ ∂ = 0`. -/
+theorem sum_smul_id_comp_smul_id_eq_zero (C D : ι) :
+    ∑ E, (c E D • (LinearMap.id : N →ₗ[R] N)) ∘ₗ (c C E • LinearMap.id) = 0 := by
+  simp only [LinearMap.smul_comp, LinearMap.comp_smul, LinearMap.id_comp, smul_smul,
+    ← Finset.sum_smul, hcc, zero_smul]
+
 /-- **The Bott data of a Morse function times an auxiliary chain module.** For a Morse function
 on `M` with critical points `ι` of indices `rank` and trajectory counts `c C D`, and an
 `n`-dimensional manifold whose chains form the module `N` with boundary `∂_N`, the function
@@ -105,12 +130,10 @@ trajectory space from `{C} × N` to `{D} × N` is the product of the trajectory 
 the trivial bundle (`TauCeti.BottChainData.morseBundle`), with transports `c C D • id`. -/
 def morseProd : BottChainData R ι fun _ ↦ N :=
   morseBundle rank n (fun _ ↦ boundary) (fun _ ↦ hboundary) (fun C D ↦ c C D • LinearMap.id)
-    (fun C D h ↦ hc C D fun h' ↦ h (by rw [h', zero_smul]))
+    (rank_eq_add_one_of_smul_id_ne_zero rank c hc)
     (fun C D ↦ by rw [LinearMap.comp_smul, LinearMap.smul_comp, LinearMap.comp_id,
       LinearMap.id_comp])
-    (fun C D ↦ by
-      simp only [LinearMap.smul_comp, LinearMap.comp_smul, LinearMap.id_comp, smul_smul,
-        ← Finset.sum_smul, hcc, zero_smul])
+    (sum_smul_id_comp_smul_id_eq_zero c hcc)
 
 section morseProd
 
@@ -156,7 +179,7 @@ theorem pushforward_morseProd_mem {T : ℤ → Submodule R N} (C D : ι) {j : �
     (hx : x ∈ T j) :
     (morseProd rank c hc hcc n boundary hboundary).pushforward C D x ∈
       T (j + bottDegreeShift (morseProd rank c hc hcc n boundary hboundary).rank C D) :=
-  pushforward_morseBundle_mem (S := fun _ ↦ T) (fun _ _ j _ hx ↦ (T j).smul_mem _ hx) C D j x hx
+  pushforward_morseBundle_mem (S := fun _ ↦ T) (smul_id_mem c T) C D j x hx
 
 end morseProd
 
@@ -219,7 +242,7 @@ theorem morseTensorDifferential_comp_tensor [DecidableEq ι] :
             boundary) := by
   refine TensorProduct.ext' fun φ x ↦ ?_
   funext D
-  simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, LinearEquiv.trans_apply,
+  simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.trans_apply,
     TensorProduct.comm_tmul, LinearMap.add_apply, TensorProduct.map_tmul, map_add,
     TensorProduct.piScalarRight_apply, TensorProduct.piScalarRightHom_tmul,
     morseTensorDifferential_apply, Pi.add_apply, LinearMap.id_apply, LinearMap.pi_apply,
@@ -277,15 +300,37 @@ theorem differential_ofMorse :
   funext D
   simp [differential_apply, Matrix.vecMul_eq_sum, mul_comm]
 
+/-- The boundaries of the Bott data of a Morse function vanish, so they respect the grading
+`TauCeti.trivialGrading` of its chains, as `TauCeti.BottChainData.chainComplex`
+requires. -/
+theorem ofMorse_boundary_mem_trivialGrading (C : ι) (j : ℤ) (x : R)
+    (_ : x ∈ trivialGrading R R j) :
+    (ofMorse rank c hc hcc).boundary C x ∈ trivialGrading R R (j - 1) := by
+  rw [ofMorse_boundary, LinearMap.zero_apply]
+  exact zero_mem _
+
+/-- The pushforwards of the Bott data of a Morse function respect the grading
+`TauCeti.trivialGrading` of its chains, as `TauCeti.BottChainData.chainComplex`
+requires: this is `TauCeti.BottChainData.pushforward_morseProd_mem` for the point. -/
+theorem ofMorse_pushforward_mem_trivialGrading (C D : ι) (j : ℤ) (x : R)
+    (hx : x ∈ trivialGrading R R j) :
+    (ofMorse rank c hc hcc).pushforward C D x ∈
+      trivialGrading R R (j + bottDegreeShift (ofMorse rank c hc hcc).rank C D) := by
+  rw [ofMorse_def]
+  exact pushforward_morseProd_mem rank c hc hcc 0 0 (LinearMap.zero_comp 0) C D hx
+
 /-- **The total-degree pieces of the Morse complex.** When the chains `R` on each critical point
-sit in degree `0`, the piece of total degree `k` of the Bott complex of a Morse function consists
-of the chains supported on the critical points of index `k`. -/
+sit in degree `0` (`TauCeti.trivialGrading`), the piece of total degree `k` of the Bott
+complex of a Morse function consists of the chains supported on the critical points of index
+`k`. -/
 theorem mem_totalDegree_ofMorse_iff {k : ℤ} {x : ι → R} :
-    x ∈ (ofMorse rank c hc hcc).totalDegree (fun _ j ↦ if j = 0 then ⊤ else ⊥) k ↔
+    x ∈ (ofMorse rank c hc hcc).totalDegree (fun _ ↦ trivialGrading R R) k ↔
       ∀ C, (rank C : ℤ) ≠ k → x C = 0 := by
   simp only [mem_totalDegree_iff, ofMorse, morseProd_rank]
   refine forall_congr' fun C ↦ ?_
-  split_ifs with h <;> simp [Submodule.mem_bot] <;> omega
+  by_cases h : k - (rank C : ℤ) = 0
+  · simp [h]; omega
+  · simp [trivialGrading_eq_bot R R h, Submodule.mem_bot]; omega
 
 end BottChainData
 

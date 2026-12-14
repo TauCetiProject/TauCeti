@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.InnerProductSpace.Adjoint
 public import Mathlib.Analysis.InnerProductSpace.Projection.Reflection
 public import Mathlib.Topology.Algebra.Module.Determinant
+public import TauCeti.Algebra.Group.NormalizerQuotient.Basic
 import Mathlib.Analysis.InnerProductSpace.NormDet
 import TauCeti.Analysis.InnerProductSpace.Reflection
 
@@ -26,7 +27,11 @@ An orthogonal transformation of a real inner product space has determinant `1` o
 the determinant of its inverse (`Unitary.det_inv_eq_det`), so it is
 special orthogonal exactly when its determinant is positive
 (`TauCeti.mem_specialOrthogonalGroup_iff_det_pos`) and not special orthogonal exactly when its
-determinant is negative (`TauCeti.notMem_specialOrthogonalGroup_iff_det_neg`). Because the
+determinant is negative (`TauCeti.notMem_specialOrthogonalGroup_iff_det_neg`). As the kernel of
+the determinant, the special orthogonal group is normal
+(`TauCeti.normal_specialOrthogonalGroup`), and in positive dimension it has index two
+(`TauCeti.index_specialOrthogonalGroup`), so its normalizer quotient `N(SO(V)) / SO(V)` has order
+two (`TauCeti.natCard_normalizerQuotient_specialOrthogonalGroup`). Because the
 determinant is continuous in the operator-norm topology, the special orthogonal group is open,
 closed, and hence clopen in the orthogonal group (`TauCeti.isOpen_specialOrthogonalGroup`,
 `TauCeti.isClosed_specialOrthogonalGroup`, `TauCeti.isClopen_specialOrthogonalGroup`). In positive
@@ -101,7 +106,7 @@ theorem exists_det_eq_neg_one (hV : 0 < Module.finrank ℝ V) :
     ∃ r : unitary (V →L[ℝ] V), (r : V →L[ℝ] V).det = -1 := by
   have := Module.finite_of_finrank_pos hV
   have := Module.nontrivial_of_finrank_pos hV
-  obtain ⟨r, hr⟩ := TauCeti.exists_det_eq_neg_one (F := V)
+  obtain ⟨r, hr⟩ := TauCeti.exists_det_eq_neg_one ℝ V
   exact ⟨linearIsometryEquiv.symm r, by rw [det_coe_symm_linearIsometryEquiv, hr]⟩
 
 /-- In dimension at least two, every vector `v` is fixed by an orthogonal transformation of
@@ -143,6 +148,29 @@ theorem notMem_specialOrthogonalGroup_iff_det_neg {g : unitary (V →L[ℝ] V)} 
   rw [mem_specialOrthogonalGroup_iff_det_pos, not_lt]
   rcases Unitary.det_eq_one_or_eq_neg_one g with h | h <;> rw [h] <;> norm_num
 
+/-- The special orthogonal group is normal in the orthogonal group, as the kernel of the
+determinant. -/
+instance normal_specialOrthogonalGroup : (specialOrthogonalGroup V).Normal :=
+  MonoidHom.normal_ker (Unitary.detMonoidHom V)
+
+/-- In positive dimension the special orthogonal group has index two in the orthogonal group:
+multiplying by a reflection exchanges the transformations of determinant `1` and `-1`. -/
+theorem index_specialOrthogonalGroup (hV : 0 < Module.finrank ℝ V) :
+    (specialOrthogonalGroup V).index = 2 := by
+  obtain ⟨r, hr⟩ := Unitary.exists_det_eq_neg_one hV
+  refine Subgroup.index_eq_two_iff.2 ⟨r, fun b ↦ ?_⟩
+  rcases Unitary.det_eq_one_or_eq_neg_one b with h | h <;>
+    simp_all [ContinuousLinearMap.det] <;> norm_num
+
+/-- In positive dimension the normalizer quotient `N(SO(V)) / SO(V)` of the special orthogonal
+group in the orthogonal group has order two: `SO(V)` is normal, so this is `O(V) / SO(V)`. In a
+plane, where `SO(V)` is a maximal torus
+(`TauCeti.isMaximalTorus_specialOrthogonalGroup_of_finrank_eq_two`), it is the Weyl group. -/
+theorem natCard_normalizerQuotient_specialOrthogonalGroup (hV : 0 < Module.finrank ℝ V) :
+    Nat.card (specialOrthogonalGroup V).normalizerQuotient = 2 := by
+  rw [Nat.card_congr (specialOrthogonalGroup V).normalizerQuotientEquivQuotientOfNormal.toEquiv,
+    ← Subgroup.index, index_specialOrthogonalGroup hV]
+
 /-- The special orthogonal group is open in the orthogonal group `unitary (V →L[ℝ] V)`. In
 infinite dimension it is the whole group. -/
 theorem isOpen_specialOrthogonalGroup :
@@ -176,7 +204,7 @@ theorem reflection_orthogonal_singleton_notMem_specialOrthogonalGroup [FiniteDim
   rw [mem_specialOrthogonalGroup_iff, Unitary.coe_symm_linearIsometryEquiv_apply,
     ContinuousLinearMap.det]
   intro h
-  have hdet := linearEquiv_det_reflection_orthogonal_singleton hv
+  have hdet := linearEquiv_det_reflection_orthogonal_singleton (𝕜 := ℝ) hv
   rw [LinearEquiv.coe_det] at hdet
   -- The coercion of the reflection to a linear map is `toLinearMap` by definition.
   have h₁ : (1 : ℝ) = -1 := h.symm.trans hdet
@@ -187,7 +215,7 @@ every vector `w` orthogonal to `v`. -/
 theorem reflection_orthogonal_singleton_mem_stabilizer {v w : V} (h : inner ℝ v w = 0) :
     Unitary.linearIsometryEquiv.symm (ℝ ∙ v)ᗮ.reflection ∈
       MulAction.stabilizer (unitary (V →L[ℝ] V)) w :=
-  MulAction.mem_stabilizer_iff.2 (reflection_orthogonal_singleton_eq_self_of_inner_eq_zero h)
+  MulAction.mem_stabilizer_iff.2 (reflection_orthogonal_singleton_eq_self_iff.2 h)
 
 variable (V) in
 /-- The special orthogonal transformations of `V` fixing a vector `v₀`. For a unit vector of an

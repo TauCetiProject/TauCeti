@@ -18,10 +18,16 @@ of `TauCeti/Topology/Algebra/Module/Spaces/ContinuousLinearMap.lean`, this turns
 forms applies.
 
 An operator `T` whose matrix coefficients satisfy `‖⟪η, T ξ⟫‖ ≤ C ‖ξ‖ ‖η‖` has norm at most `C`
-(`ContinuousLinearMap.opNorm_le_of_norm_inner_le`). An operator `D` with
+(`ContinuousLinearMap.opNorm_le_of_norm_inner_le`), and the coefficients of a bilinear map `T`
+into a real inner product space satisfy `|⟪T a b, c⟫| ≤ ‖T‖ ‖a‖ ‖b‖ ‖c‖`
+(`ContinuousLinearMap.abs_inner_apply₂_le`). An operator `D` with
 `⟪D f, g⟫ = ⟪H (T f), T g⟫ + ⟪w, S f g⟫` has norm at most `‖T‖² ‖H‖ + ‖S‖ ‖w‖`
 (`ContinuousLinearMap.opNorm_le_of_forall_inner_eq`); this is the pointwise bound for the Hessian
 of a composition `u ∘ Φ`, with `T = DΦ` and `S = D²Φ`.
+
+A linear map multiplying all norms by `c` multiplies inner products by `c²`
+(`LinearMap.inner_map_map_of_norm_map_eq_mul`); this generalises the case `c = 1` of
+`LinearIsometry.inner_map_map`.
 -/
 
 public section
@@ -47,6 +53,14 @@ theorem opNorm_le_of_norm_inner_le {𝕜 G G' : Type*} [RCLike 𝕜] [NormedAddC
   opNorm_le_of_re_inner_le hC fun ξ η hξ hη ↦ by
     rw [← inner_conj_symm, RCLike.conj_re]
     simpa [hξ, hη] using (RCLike.re_le_norm _).trans (h ξ η)
+
+/-- The coefficients of a continuous bilinear map `T` into a real inner product space satisfy
+`|⟪T a b, c⟫| ≤ ‖T‖ ‖a‖ ‖b‖ ‖c‖`. -/
+theorem abs_inner_apply₂_le {E F G : Type*} [SeminormedAddCommGroup E] [NormedSpace ℝ E]
+    [SeminormedAddCommGroup F] [NormedSpace ℝ F] [NormedAddCommGroup G] [InnerProductSpace ℝ G]
+    (T : E →L[ℝ] F →L[ℝ] G) (a : E) (b : F) (c : G) :
+    |⟪T a b, c⟫_ℝ| ≤ ‖T‖ * ‖a‖ * ‖b‖ * ‖c‖ :=
+  (abs_real_inner_le_norm _ _).trans (by gcongr; exact T.le_opNorm₂ a b)
 
 /-- If `⟪D f, g⟫ = ⟪H (T f), T g⟫ + ⟪w, S f g⟫` for all `f` and `g`, with `‖T‖ ≤ L` and
 `‖S‖ ≤ M`, then `‖D‖ ≤ L² ‖H‖ + M ‖w‖`. For `D` the Hessian of `u ∘ Φ`, `H` and `w` the Hessian
@@ -83,3 +97,17 @@ theorem opNorm_le_of_forall_inner_eq {E F G : Type*} [NormedAddCommGroup E]
   linarith
 
 end ContinuousLinearMap
+
+namespace LinearMap
+
+/-- A linear map multiplying norms by `c` multiplies inner products by `c²`, by polarization. -/
+theorem inner_map_map_of_norm_map_eq_mul {𝕜 E F : Type*} [RCLike 𝕜] [NormedAddCommGroup E]
+    [InnerProductSpace 𝕜 E] [NormedAddCommGroup F] [InnerProductSpace 𝕜 F] (T : E →ₗ[𝕜] F)
+    {c : ℝ} (hT : ∀ x, ‖T x‖ = c * ‖x‖) (x y : E) :
+    ⟪T x, T y⟫_𝕜 = ((c ^ 2 : ℝ) : 𝕜) * ⟪x, y⟫_𝕜 := by
+  rw [inner_eq_sum_norm_sq_div_four (T x), inner_eq_sum_norm_sq_div_four x y]
+  simp only [← map_add, ← map_sub, ← map_smul, hT]
+  push_cast
+  ring
+
+end LinearMap

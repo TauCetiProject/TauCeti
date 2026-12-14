@@ -95,9 +95,8 @@ theorem logHeightAff_waldschmidtNormalize_le (c₀ : K) (c : Fin (n + 1) → K) 
     exact add_nonneg (zero_le_logHeight₁ _) (sum_nonneg fun j _ ↦ zero_le_logHeight₁ _)
   rw [logHeightAff_waldschmidtNormalize c₀ c hc]
   calc
-    _ ≤ logHeightAff (Fin.cons c₀ c : Fin (n + 2) → K) := logHeight_le_logHeightAff _
     _ ≤ ∑ i, logHeight₁ ((Fin.cons c₀ c : Fin (n + 2) → K) i) :=
-      logHeightAff_le_sum_logHeight₁ _
+      logHeight_le_sum_logHeight₁ _
     _ = logHeight₁ c₀ + ∑ j, logHeight₁ (c j) := by
       rw [Fin.sum_univ_succ]
       simp

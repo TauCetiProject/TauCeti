@@ -316,11 +316,11 @@ private theorem map_closure_eq_of_congr (e : freeProfiniteGroup X ≃ₜ* freePr
       (Subgroup.normalClosure rels').topologicalClosure := by
   refine le_antisymm ?_ fun y hy ↦ ⟨e.symm y, ?_, by simp⟩
   · rintro _ ⟨x, hx, rfl⟩
-    have := mk_eq_one_of_mk_eq_one (e : freeProfiniteGroup X →ₜ* freeProfiniteGroup Y)
+    have := mk_eq_one_of_mk_eq_one e.toContinuousMonoidHom
       (by simpa using h) ((mk_eq_one_iff x).mpr hx)
     simpa using this
   · exact (mk_eq_one_iff _).mp <|
-      mk_eq_one_of_mk_eq_one (e.symm : freeProfiniteGroup Y →ₜ* freeProfiniteGroup X)
+      mk_eq_one_of_mk_eq_one e.symm.toContinuousMonoidHom
         (by simpa using h') ((mk_eq_one_iff y).mpr hy)
 
 /-- A topological isomorphism of the free profinite groups sending each set of relators into the
@@ -713,11 +713,11 @@ private theorem map_closure_eq_of_congr (e : freeProP p X ≃ₜ* freeProP p Y)
       (Subgroup.normalClosure rels').topologicalClosure := by
   refine le_antisymm ?_ fun y hy ↦ ⟨e.symm y, ?_, by simp⟩
   · rintro _ ⟨x, hx, rfl⟩
-    have := mk_eq_one_of_mk_eq_one (e : freeProP p X →ₜ* freeProP p Y)
+    have := mk_eq_one_of_mk_eq_one e.toContinuousMonoidHom
       (by simpa using h) ((mk_eq_one_iff x).mpr hx)
     simpa using this
   · exact (mk_eq_one_iff _).mp <|
-      mk_eq_one_of_mk_eq_one (e.symm : freeProP p Y →ₜ* freeProP p X)
+      mk_eq_one_of_mk_eq_one e.symm.toContinuousMonoidHom
         (by simpa using h') ((mk_eq_one_iff y).mpr hy)
 
 /-- A topological isomorphism of the free pro-`p` groups sending each set of relators into the

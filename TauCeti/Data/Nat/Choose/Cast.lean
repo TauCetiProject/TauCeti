@@ -5,12 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Order.Ring.Defs
+public import Mathlib.Algebra.Order.Monoid.Unbundled.Defs
+public import Mathlib.Algebra.Order.ZeroLEOne
 public import Mathlib.Data.Nat.Choose.Cast
+public import Mathlib.Data.Nat.Choose.Central
 import Mathlib.Data.Nat.Cast.Commute
 import Mathlib.Data.Rat.Cast.CharZero
 import Mathlib.Tactic.Linarith
-import Mathlib.Tactic.Positivity
 import Mathlib.Tactic.Ring
 
 /-!
@@ -20,21 +21,25 @@ The factorial quotient formula for a binomial coefficient gives identities betwe
 inverse factorials in a characteristic-zero division semiring. These are the scalar identities
 used in the multiplication and binomial formulas for divided powers.
 
-In any ring, `Nat.cast_choose_mul_sub` casts the recurrence `Nat.choose_succ_right_eq` with the
-subtraction `n - k` taken in the ring.
+In any non-associative ring, `Nat.cast_choose_mul_sub` casts the recurrence
+`Nat.choose_succ_right_eq` with the subtraction `n - k` taken in the ring.
+
+In an ordered semiring of characteristic zero, `Nat.cast_choose_mul_choose_lt_sq_iff` states the
+strict log-concavity of consecutive binomial coefficients.
 
 In a characteristic-zero division semiring, `Nat.cast_choose_add_one_div_cast_choose` and
 `Nat.cast_choose_add_two_div_cast_choose` give the ratios of binomial coefficients obtained by
-raising both indices by one or by two.
+raising both indices by one or by two. `Nat.cast_centralBinom_succ` gives the ratio of
+successive central binomial coefficients.
 -/
 
 public section
 
 namespace Nat
 
-/-- The binomial identity `(n choose k) (n - k) = (k + 1) (n choose (k + 1))` in a ring. When
-`n < k` both sides vanish. -/
-theorem cast_choose_mul_sub {R : Type*} [Ring R] (n k : ℕ) :
+/-- The binomial identity `(n choose k) (n - k) = (k + 1) (n choose (k + 1))` in a
+non-associative ring. When `n < k` both sides vanish. -/
+theorem cast_choose_mul_sub {R : Type*} [NonAssocRing R] (n k : ℕ) :
     (n.choose k : R) * ((n : R) - k) = ((k : R) + 1) * (n.choose (k + 1) : R) := by
   rcases le_or_gt k n with h | h
   · rw [← cast_sub h, ← cast_mul, ← choose_succ_right_eq, cast_mul,
@@ -42,32 +47,26 @@ theorem cast_choose_mul_sub {R : Type*} [Ring R] (n k : ℕ) :
     exact (cast_commute _ _).eq
   · simp [choose_eq_zero_of_lt h, choose_eq_zero_of_lt (h.trans (lt_succ_self k))]
 
-/-- Strict log-concavity of consecutive binomial coefficients in an ordered ring, when the
-middle coefficient has degree at most the upper index. -/
-theorem cast_choose_mul_choose_lt_sq {R : Type*} [CommRing R] [LinearOrder R]
-    [IsStrictOrderedRing R] {n j : ℕ} (hj : j + 1 ≤ n) :
-    (n.choose j : R) * n.choose (j + 2) < (n.choose (j + 1) : R) ^ 2 := by
-  let q : R := ((n - (j + 1) : ℕ) : R)
-  have hq : 0 ≤ q := by positivity
-  have hc : (n - j : ℕ) = (n - (j + 1)) + 1 := by omega
-  have h₁ : (n.choose (j + 1) : R) * (j + 1) = n.choose j * (q + 1) := by
-    have h := congrArg (fun t : ℕ ↦ (t : R)) (choose_succ_right_eq n j)
-    push_cast [hc] at h
-    simpa only [q] using h
-  have h₂ : (n.choose (j + 2) : R) * (j + 2) = n.choose (j + 1) * q := by
-    have h := congrArg (fun t : ℕ ↦ (t : R)) (choose_succ_right_eq n (j + 1))
-    push_cast at h
-    simpa only [q, add_assoc, one_add_one_eq_two] using h
-  have hscale : 0 < (q + 1) * (j + 2) := by positivity
-  apply (mul_lt_mul_iff_of_pos_right hscale).mp
+/-- Strict log-concavity of consecutive binomial coefficients in an ordered semiring of
+characteristic zero: `C(n, j) C(n, j + 2) < C(n, j + 1) ^ 2` exactly when `j + 1 ≤ n`. When
+`n < j + 1` the right side vanishes. -/
+theorem cast_choose_mul_choose_lt_sq_iff {R : Type*} [Semiring R] [PartialOrder R]
+    [AddLeftMono R] [ZeroLEOneClass R] [CharZero R] {n j : ℕ} :
+    (n.choose j : R) * n.choose (j + 2) < (n.choose (j + 1) : R) ^ 2 ↔ j + 1 ≤ n := by
+  norm_cast
+  refine ⟨fun h ↦ ?_, fun hj ↦ ?_⟩
+  · by_contra! hn
+    simp [choose_eq_zero_of_lt hn] at h
+  obtain ⟨q, rfl⟩ := exists_add_of_le hj
+  have h₁ : (j + 1 + q).choose (j + 1) * (j + 1) = (j + 1 + q).choose j * (q + 1) := by
+    rw [choose_succ_right_eq, show j + 1 + q - j = q + 1 by omega]
+  have h₂ : (j + 1 + q).choose (j + 2) * (j + 2) = (j + 1 + q).choose (j + 1) * q := by
+    rw [choose_succ_right_eq, Nat.add_sub_cancel_left]
+  refine lt_of_mul_lt_mul_right (a := (q + 1) * (j + 2)) ?_ (zero_le _)
   calc
-    _ = ((n.choose j : R) * (q + 1)) * (n.choose (j + 2) * (j + 2)) := by ring
-    _ = (n.choose (j + 1) : R) ^ 2 * ((j + 1) * q) := by rw [← h₁, h₂]; ring
-    _ < _ := by
-      have hpos : 0 < (n.choose (j + 1) : R) := by
-        exact_mod_cast choose_pos hj
-      apply mul_lt_mul_of_pos_left _ (sq_pos_of_pos hpos)
-      nlinarith
+    _ = ((j + 1 + q).choose j * (q + 1)) * ((j + 1 + q).choose (j + 2) * (j + 2)) := by ring
+    _ = (j + 1 + q).choose (j + 1) ^ 2 * ((j + 1) * q) := by rw [← h₁, h₂]; ring
+    _ < _ := Nat.mul_lt_mul_of_pos_left (by nlinarith) (pow_pos (choose_pos hj) 2)
 
 section DivisionSemiring
 
@@ -117,5 +116,17 @@ theorem cast_choose_add_two_div_cast_choose {n k : ℕ} (hk : k ≤ n) :
   simpa using congrArg (NNRat.cast : ℚ≥0 → K) h
 
 end DivisionSemiring
+
+/-- The ratio of successive central binomial coefficients, cast to a division semiring of
+characteristic zero: `C(2n + 2, n + 1) = 2 (2n + 1) / (n + 1) · C(2n, n)`. -/
+theorem cast_centralBinom_succ {K : Type*} [DivisionSemiring K] [CharZero K] (n : ℕ) :
+    ((n + 1).centralBinom : K) = 2 * (2 * n + 1) / (n + 1) * n.centralBinom := by
+  have h : ((n + 1).centralBinom : K) * (n + 1) = 2 * (2 * n + 1) * n.centralBinom := by
+    exact_mod_cast (mul_comm _ _).trans (succ_mul_centralBinom_succ n)
+  -- `(n + 1)⁻¹` commutes with the cast of `C(2n, n)`, so the inverse moves to the right.
+  have hc : Commute ((n + 1 : K)⁻¹) n.centralBinom := by
+    exact_mod_cast (Nat.cast_commute (α := K) (n + 1) n.centralBinom).inv_left₀
+  rw [div_eq_mul_inv, mul_assoc, hc.eq, ← mul_assoc, ← h,
+    mul_inv_cancel_right₀ (Nat.cast_add_one_ne_zero n)]
 
 end Nat

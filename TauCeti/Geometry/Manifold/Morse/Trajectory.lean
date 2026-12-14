@@ -49,6 +49,11 @@ Riemannian distance to `p` are both positive
 (`IsMIntegralCurveOn.forall_eq_or_forall_pos_of_tendsto_neg_mgradient`). An estimate by a power
 of the energy may therefore divide by the energy only off the equilibria.
 
+The same holds for trajectories defined for all times. Along any negative gradient trajectory `f`
+does not increase (`IsMIntegralCurve.antitone_comp_neg_mgradient`). A trajectory through a critical
+point is constant (`IsMIntegralCurve.apply_eq_of_mem_criticalPoints_neg_mgradient`), and `f`
+strictly decreases along any other one (`IsMIntegralCurve.strictAnti_comp_neg_mgradient`).
+
 ## References
 
 * M. Audin and M. Damian, *Morse Theory and Floer Homology*, Springer Universitext, 2014,
@@ -236,7 +241,7 @@ theorem IsMIntegralCurveOn.apply_eq_of_mem_criticalPoints_neg_mgradient
     (hγ : IsMIntegralCurveOn γ (-mgradient I f) (Ici 0)) (hf : ContMDiff I 𝓘(ℝ) 2 f)
     {t₀ t : ℝ} (ht₀ : 0 ≤ t₀) (hcrit : γ t₀ ∈ criticalPoints I f) (ht : 0 ≤ t) : γ t = γ t₀ :=
   hγ.apply_eq_of_eq_zero isPreconnected_Ici ht₀ (contMDiff_neg_mgradient_one hf).contMDiffAt
-    (by rwa [Pi.neg_apply, neg_eq_zero, mgradient_eq_zero_iff, ← mem_criticalPoints]) ht
+    (neg_mgradient_eq_zero_of_mem_criticalPoints hcrit) ht
 
 /-- **Off the equilibria, `f` strictly decreases.** Along a prescribed forward negative-gradient
 curve that does not start at a critical point, `f` strictly decreases on `[0, ∞)`: the curve meets
@@ -251,6 +256,40 @@ theorem IsMIntegralCurveOn.strictAntiOn_comp_neg_mgradient
   rw [mem_criticalPoints, ← mgradient_eq_zero_iff] at hcrit
   rw [Pi.neg_apply, mvfderiv_apply_neg_mgradient, neg_lt_zero]
   positivity
+
+omit [T2Space M] [IsContMDiffRiemannianBundle I 1 E (fun x : M ↦ TangentSpace I x)] in
+/-- **Energy monotonicity along a trajectory.** A differentiable function `f` does not increase
+along a negative gradient trajectory of `f`. -/
+theorem IsMIntegralCurve.antitone_comp_neg_mgradient (hγ : IsMIntegralCurve γ (-mgradient I f))
+    (hf : MDifferentiable I 𝓘(ℝ) f) : Antitone (f ∘ γ) :=
+  hγ.antitone_comp (fun _ ↦ hf _) fun _ ↦ by
+    rw [Pi.neg_apply, mvfderiv_apply_neg_mgradient, neg_nonpos]
+    positivity
+
+/-- **A trajectory through a critical point is the equilibrium there.** If a negative gradient
+trajectory of `f` meets a critical point of `f` at some time `t₀`, it is constant. -/
+theorem IsMIntegralCurve.apply_eq_of_mem_criticalPoints_neg_mgradient
+    (hγ : IsMIntegralCurve γ (-mgradient I f)) (hf : ContMDiff I 𝓘(ℝ) 2 f) {t₀ : ℝ}
+    (hcrit : γ t₀ ∈ criticalPoints I f) (t : ℝ) : γ t = γ t₀ :=
+  hγ.apply_eq_of_eq_zero (contMDiff_neg_mgradient_one hf).contMDiffAt
+    (by rwa [Pi.neg_apply, neg_eq_zero, mgradient_eq_zero_iff, ← mem_criticalPoints]) t
+
+/-- **Off the equilibria, `f` strictly decreases along a trajectory.** Along a negative gradient
+trajectory of `f` which does not start at a critical point, `f` is strictly decreasing. -/
+theorem IsMIntegralCurve.strictAnti_comp_neg_mgradient
+    (hγ : IsMIntegralCurve γ (-mgradient I f)) (hf : ContMDiff I 𝓘(ℝ) 2 f)
+    (h0 : γ 0 ∉ criticalPoints I f) : StrictAnti (f ∘ γ) := by
+  intro s t hst
+  refine hγ.lt_of_mvfderiv_apply_lt_zero (fun _ ↦ hf.mdifferentiableAt two_ne_zero)
+    (fun _ ↦ ?_) ?_ hst
+  · rw [Pi.neg_apply, mvfderiv_apply_neg_mgradient, neg_nonpos]
+    positivity
+  · -- The trajectory meets no critical point, since it would be constant there.
+    have hcrit : γ s ∉ criticalPoints I f := fun h ↦ h0 <| by
+      rwa [hγ.apply_eq_of_mem_criticalPoints_neg_mgradient hf h 0]
+    rw [mem_criticalPoints, ← mgradient_eq_zero_iff] at hcrit
+    rw [Pi.neg_apply, mvfderiv_apply_neg_mgradient, neg_lt_zero]
+    positivity
 
 /-- **The equilibrium has length zero.** A prescribed forward negative-gradient curve starting at a
 critical point has Riemannian length `0` from any time `t ≥ 0` to any time `s`, so its tail length

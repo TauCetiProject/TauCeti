@@ -60,16 +60,13 @@ theorem isEquivalence_iff_forall_isEquivalence_map_evalAt [Quasicategory C] {K :
   refine ⟨fun h x ↦ h.map _, fun h ↦ (isEquivalence_iff_hornFilling_zero α).2 fun m σ₀ hσ₀ ↦ ?_⟩
   -- The horn `σ₀` of `Fun(K, C)` is a family of horns of `C` parametrized by `K`; the horn at a
   -- vertex `x` is `σ₀` followed by evaluation at `x`, whose initial edge is `α` at `x`.
-  let φ : K ⟶ (ihom (Λ[m + 2, 0] : SSet.{u})).obj C := curry ((β_ _ _).hom ≫ uncurry σ₀)
-  have hφ (x : K _⦋0⦌) : ihomObj₀Equiv _ C (φ.app _ x) = σ₀ ≫ evalAt x C := by
-    rw [ihomObj₀Equiv_app, uncurry_curry, CartesianMonoidalCategory.lift_braiding_hom_assoc,
-      ← curry_evalAt, curry_uncurry]
+  let φ : K ⟶ (ihom (Λ[m + 2, 0] : SSet.{u})).obj C := ihomSwapEquiv _ _ _ σ₀
   obtain ⟨l, -, hl⟩ := Quasicategory.exists_lift_pre_horn_zero (initial.to K) (initial.to _) φ
     (initial.hom_ext _ _) fun x ↦ (isEquivalence_iff_of_edge_eq (e := Edge.mk' _)
-      (e' := α.map (evalAt x C)) (by rw [hφ]; exact congrArg ((evalAt x C).app _) hσ₀)).2 (h x)
-  refine ⟨curry ((β_ _ _).hom ≫ uncurry l), ?_⟩
-  rw [← curry_natural_left, BraidedCategory.braiding_naturality_right_assoc, ← uncurry_pre_app,
-    hl, uncurry_curry, SymmetricCategory.symmetry_assoc, curry_uncurry]
+      (e' := α.map (evalAt x C)) (by
+        rw [ihomObj₀Equiv_ihomSwapEquiv_app]; exact congrArg ((evalAt x C).app _) hσ₀)).2 (h x)
+  refine ⟨ihomSwapEquiv _ _ _ l, ?_⟩
+  rw [← ihomSwapEquiv_comp_pre_app, hl, ← ihomSwapEquiv_symm, Equiv.symm_apply_apply]
 
 end Edge
 

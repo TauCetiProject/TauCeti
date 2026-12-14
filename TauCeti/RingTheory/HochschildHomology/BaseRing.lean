@@ -70,7 +70,7 @@ theorem hochschildChainsBaseRingEquiv_hochschildChainFace {n : ℕ} (i : Fin (n 
   suffices h : (hochschildChainsBaseRingEquiv k n).toLinearMap ∘ₗ hochschildChainFace k k k n i =
       (hochschildChainsBaseRingEquiv k (n + 1)).toLinearMap from LinearMap.congr_fun h x
   refine hochschildChains_hom_ext fun m a ↦ ?_
-  simp only [LinearMap.coe_comp, LinearEquiv.coe_coe, Function.comp_apply]
+  simp only [LinearMap.coe_comp, LinearEquiv.coe_toLinearMap, Function.comp_apply]
   -- The zeroth and last faces move one entry onto the coefficient, and the inner faces multiply
   -- two adjacent entries; none of them changes the product of all entries.
   induction i using Fin.cases with

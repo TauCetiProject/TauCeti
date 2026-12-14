@@ -9,6 +9,7 @@ public import Mathlib.Order.Fin.Basic
 public import Mathlib.Order.Fin.Tuple
 public import Mathlib.Order.Interval.Set.Defs
 import Mathlib.Order.UpperLower.Basic
+import Mathlib.Order.Interval.Set.Basic
 
 import Mathlib.Order.Fin.InsertNth
 
@@ -16,8 +17,9 @@ import Mathlib.Order.Fin.InsertNth
 # Order characterizations on `Fin`
 
 This file characterizes elements of `Fin (k + 1)` by how they sit relative to the embedded indices
-`i'.castSucc` (`i' : Fin k`), provides monotonicity lemmas for `Fin.snoc`, and records that the
-embedded indices `Fin.castLE` form an initial segment.
+`i'.castSucc` (`i' : Fin k`), records the Galois connections between codegeneracy
+(`Fin.predAbove`) and coface (`Fin.succAbove`) maps, provides monotonicity lemmas for `Fin.snoc`,
+and records that the embedded indices `Fin.castLE` form an initial segment.
 
 ## Main results
 
@@ -26,10 +28,18 @@ embedded indices `Fin.castLE` form an initial segment.
   below every `i'` with `j ≤ i'.castSucc`.
 * `Fin.eq_iff_forall_castSucc_lt_and_le`: two indices `r, j : Fin (k + 1)` are equal if and only
   if they determine the same order cut on the embedded indices `i'.castSucc` (`i' : Fin k`).
+* `Fin.galoisConnection_predAbove_castSucc_succAbove`: `i.predAbove ⊣ i.castSucc.succAbove`.
+* `Fin.galoisConnection_succ_succAbove_predAbove`: `i.succ.succAbove ⊣ i.predAbove`.
+* `Fin.eq_of_predAbove_eq`: two different codegeneracies `i.predAbove` and `j.predAbove` are jointly
+  injective.
 * `Fin.monotone_snoc`, `Fin.strictMono_snoc`: appending a coordinate above (resp. strictly above)
   all previous coordinates preserves monotonicity (resp. strict monotonicity).
 * `Fin.strictMono_of_forall_mem_Ioo`: a tuple separated by a sequence, `a k < w k < a (k + 1)`,
   is strictly increasing.
+* `StrictMono.zero_lt_last`: the first value of a strictly increasing finite sequence is less
+  than its last value when there are at least two indices.
+* `Monotone.Icc_castSucc_succ_subset`: every consecutive interval of a monotone finite sequence
+  lies in the interval between its first and last values.
 * `Fin.isLowerSet_range_castLE`: the image of `Fin.castLE` is an initial segment.
 * `Fin.isLowerSet_iff_exists_eq_setOf_val_lt`: the lower sets of `Fin n` are the initial
   segments `{i | i < m}`.
@@ -88,6 +98,48 @@ theorem eq_iff_forall_castSucc_lt_and_le {k : ℕ} {r j : Fin (k + 1)} :
       let i' : Fin k := ⟨r.val, by omega⟩
       exact (lt_irrefl r) (hlow i' hlt)
 
+/-- For `i : Fin (n + 1)`, the codegeneracy map `i.predAbove` is left adjoint to the coface map
+`i.castSucc.succAbove`. -/
+theorem galoisConnection_predAbove_castSucc_succAbove {n : ℕ} (i : Fin (n + 1)) :
+    GaloisConnection i.predAbove i.castSucc.succAbove := by
+  refine GaloisConnection.monotone_intro (Fin.succAboveOrderEmb i.castSucc).monotone
+    (Fin.predAbove_right_monotone i) (fun y ↦ ?_) fun x ↦ ?_
+  · by_cases hy : y = i.castSucc
+    · subst hy
+      rw [Fin.predAbove_of_le_castSucc i i.castSucc le_rfl, Fin.castPred_castSucc,
+        Fin.succAbove_castSucc_self]
+      exact Fin.castSucc_le_succ i
+    · rw [Fin.succAbove_predAbove hy]
+  · rw [Fin.predAbove_succAbove]
+
+/-- For `i : Fin (n + 1)`, the coface map `i.succ.succAbove` is left adjoint to the codegeneracy
+map `i.predAbove`. -/
+theorem galoisConnection_succ_succAbove_predAbove {n : ℕ} (i : Fin (n + 1)) :
+    GaloisConnection i.succ.succAbove i.predAbove := by
+  intro x y
+  have h := (galoisConnection_predAbove_castSucc_succAbove i.rev).dual
+    (OrderDual.toDual x.rev) (OrderDual.toDual y.rev)
+  simp only [Function.comp_apply, OrderDual.ofDual_toDual, OrderDual.toDual_le_toDual] at h
+  rw [← Fin.rev_le_rev, Fin.rev_succAbove, Fin.rev_succ, h, ← Fin.rev_predAbove, Fin.rev_le_rev]
+
+/-- Two different codegeneracies `i.predAbove` and `j.predAbove` are jointly injective: the only
+elements identified by `i.predAbove` are `i.castSucc` and `i.succ`. -/
+theorem eq_of_predAbove_eq {n : ℕ} {i j : Fin n} (hij : i ≠ j) {a b : Fin (n + 1)}
+    (hi : i.predAbove a = i.predAbove b) (hj : j.predAbove a = j.predAbove b) : a = b := by
+  -- The smaller of two different elements identified by `k.predAbove` is `k.castSucc`.
+  have key (k : Fin n) {a b : Fin (n + 1)} (hab : a < b) (hk : k.predAbove a = k.predAbove b) :
+      a = k.castSucc := by
+    by_contra ha
+    by_cases hb : b = k.castSucc
+    · have hbk : b < k.succ := hb ▸ k.castSucc_lt_succ
+      exact hab.ne (by rw [← succ_succAbove_predAbove (hab.trans hbk).ne, hk,
+        succ_succAbove_predAbove hbk.ne])
+    · exact hab.ne (by rw [← succAbove_predAbove ha, hk, succAbove_predAbove hb])
+  rcases lt_trichotomy a b with h | h | h
+  · exact absurd (castSucc_injective n ((key i h hi).symm.trans (key j h hj))) hij
+  · exact h
+  · exact absurd (castSucc_injective n ((key i h hi.symm).symm.trans (key j h hj.symm))) hij
+
 /-- Appending a coordinate that bounds all previous coordinates preserves monotonicity. -/
 theorem monotone_snoc {n : ℕ} {α : Type*} [Preorder α] {f : Fin n → α} {a : α}
     (hf : Monotone f) (ha : ∀ i, f i ≤ a) :
@@ -135,3 +187,17 @@ theorem isLowerSet_iff_exists_eq_setOf_val_lt {n : ℕ} {s : Set (Fin n)} :
     exact (le_def.1 hji).trans_lt hi
 
 end Fin
+
+/-- The first value of a strictly increasing finite sequence with at least two indices is less
+than its last value. -/
+theorem StrictMono.zero_lt_last {α : Type*} [Preorder α] {n : ℕ}
+    {x : Fin (n + 1) → α} (hx : StrictMono x)
+    (hn : 0 < n) : x 0 < x (Fin.last n) :=
+  hx (by simpa only [Fin.lt_def, Fin.val_zero, Fin.val_last] using hn)
+
+/-- Every piece `[x i, x (i + 1)]` lies in `[x 0, x n]`. -/
+theorem Monotone.Icc_castSucc_succ_subset {α : Type*} [Preorder α] {n : ℕ}
+    {x : Fin (n + 1) → α}
+    (hx : Monotone x) (i : Fin n) :
+    Icc (x i.castSucc) (x i.succ) ⊆ Icc (x 0) (x (Fin.last n)) :=
+  Icc_subset_Icc (hx (Fin.zero_le _)) (hx (Fin.le_last _))

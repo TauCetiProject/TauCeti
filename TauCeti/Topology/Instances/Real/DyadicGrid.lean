@@ -17,6 +17,7 @@ The dyadic grid of level `n` of `[a, b]` consists of the points `a + k * ((b - a
 
 ## Main results
 
+* `TauCeti.dyadicNode`: the real-valued grid, with natural indices and arbitrary endpoints.
 * `TauCeti.dyadicTime`: the dyadic grid of `[0, T]` as nonnegative times.
 * `TauCeti.dyadicPoint`: the finite-indexed dyadic grid as points of the closed interval.
 * `TauCeti.exists_dyadicPoint_eq_of_le`: the finite-indexed dyadic grids are nested.
@@ -38,19 +39,57 @@ open scoped NNReal
 
 namespace TauCeti
 
+/-- The `k`-th node `s + k (t - s) / 2 ^ n` of the dyadic partition of `[s, t]` into `2 ^ n`
+pieces, for arbitrary real `s`, `t` and natural `k`. For `s ≤ t` and `k ≤ 2 ^ n` this is the real
+coordinate of `TauCeti.dyadicPoint`, which is bundled as a point of `Set.Icc s t`. -/
+noncomputable def dyadicNode (s t : ℝ) (n k : ℕ) : ℝ :=
+  s + k * (t - s) / 2 ^ n
+
+theorem dyadicNode_def (s t : ℝ) (n k : ℕ) : dyadicNode s t n k = s + k * (t - s) / 2 ^ n :=
+  (rfl)
+
+/-- The first dyadic node of `[s, t]` is `s`. -/
+@[simp]
+theorem dyadicNode_zero (s t : ℝ) (n : ℕ) : dyadicNode s t n 0 = s := by
+  simp [dyadicNode_def]
+
+/-- The last dyadic node of `[s, t]` at level `n` is `t`. -/
+@[simp]
+theorem dyadicNode_two_pow (s t : ℝ) (n : ℕ) : dyadicNode s t n (2 ^ n) = t := by
+  rw [dyadicNode_def]
+  push_cast
+  field_simp
+  ring
+
+/-- Consecutive dyadic nodes of `[s, t]` at level `n` are `(t - s) / 2 ^ n` apart. -/
+theorem dyadicNode_succ (s t : ℝ) (n k : ℕ) :
+    dyadicNode s t n (k + 1) = dyadicNode s t n k + (t - s) / 2 ^ n := by
+  rw [dyadicNode_def, dyadicNode_def]
+  push_cast
+  ring
+
+/-- For `s ≤ t` the dyadic nodes of `[s, t]` increase. -/
+theorem monotone_dyadicNode {s t : ℝ} (hst : s ≤ t) (n : ℕ) : Monotone (dyadicNode s t n) :=
+  fun i j hij ↦ by
+    have : (i : ℝ) ≤ j := by exact_mod_cast hij
+    have : 0 ≤ t - s := by linarith
+    rw [dyadicNode_def, dyadicNode_def]
+    gcongr
+
+/-- For `s ≤ t` the dyadic nodes `k ≤ 2 ^ n` of `[s, t]` lie in `[s, t]`. -/
+theorem dyadicNode_mem_Icc {s t : ℝ} (hst : s ≤ t) {n k : ℕ} (hk : k ≤ 2 ^ n) :
+    dyadicNode s t n k ∈ Set.Icc s t :=
+  ⟨(dyadicNode_zero s t n).symm.trans_le (monotone_dyadicNode hst n k.zero_le),
+    (monotone_dyadicNode hst n hk).trans_eq (dyadicNode_two_pow s t n)⟩
+
 /-- The `k`th point of the level-`n` dyadic grid on `[a,b]`, including both endpoints. -/
 noncomputable def dyadicPoint {a b : ℝ} (hab : a ≤ b) (n : ℕ) (k : Fin (2 ^ n + 1)) : Icc a b :=
-  ⟨a + k * ((b - a) / (2 : ℝ) ^ n), by
-    have hh : 0 ≤ (b - a) / (2 : ℝ) ^ n := by positivity
-    have hk : (k : ℝ) ≤ (2 : ℝ) ^ n := by exact_mod_cast k.is_le
-    have heq : (2 : ℝ) ^ n * ((b - a) / (2 : ℝ) ^ n) = b - a :=
-      mul_div_cancel₀ _ (by positivity)
-    constructor <;> nlinarith [mul_nonneg (k.val.cast_nonneg : (0 : ℝ) ≤ k) hh]⟩
+  ⟨dyadicNode a b n k, dyadicNode_mem_Icc hab k.is_le⟩
 
 /-- The real coordinate of a dyadic grid point. -/
 @[simp]
 theorem coe_dyadicPoint {a b : ℝ} (hab : a ≤ b) (n : ℕ) (k : Fin (2 ^ n + 1)) :
-    (dyadicPoint hab n k : ℝ) = a + k * ((b - a) / (2 : ℝ) ^ n) :=
+    (dyadicPoint hab n k : ℝ) = dyadicNode a b n k :=
   (rfl)
 
 /-- A point of the dyadic grid of level `m` of `[a, b]` lies on the dyadic grids of all levels
@@ -76,7 +115,7 @@ theorem exists_dyadicPoint_eq_of_le {a b : ℝ} (hab : a ≤ b) {m n : ℕ}
   obtain ⟨j, hj, heq⟩ := exists_eq_add_mul_div_two_pow_of_le
     (a := a) (b := b) k.is_le rfl hmn
   refine ⟨⟨j, Nat.lt_succ_of_le hj⟩, Subtype.ext ?_⟩
-  simpa only [coe_dyadicPoint, Fin.val_mk] using heq
+  simpa only [coe_dyadicPoint, dyadicNode_def, mul_div_assoc, Fin.val_mk] using heq
 
 /-- The points of the dyadic grids of `[a, b]`, of all levels, are dense in `[a, b]`, including
 for a singleton interval. -/
@@ -113,7 +152,7 @@ theorem dense_iUnion_range_dyadicPoint {a b : ℝ} (hab : a ≤ b) :
   apply (dense_setOfPred_eq_add_mul_div_two_pow hab).mono
   rintro t ⟨n, k, hk, ht⟩
   refine mem_iUnion.2 ⟨n, ⟨⟨k, Nat.lt_succ_of_le hk⟩, Subtype.ext ?_⟩⟩
-  simpa only [coe_dyadicPoint, Fin.val_mk] using ht.symm
+  simpa only [coe_dyadicPoint, dyadicNode_def, mul_div_assoc, Fin.val_mk] using ht.symm
 
 /-- The `k`th level-`n` dyadic time `k T / 2 ^ n` of the horizon `[0, T]`, as a time of a
 process indexed by `ℝ≥0`. Its real value is that of `dyadicPoint T.coe_nonneg n k`. -/
@@ -129,7 +168,7 @@ theorem coe_dyadicTime_eq_coe_dyadicPoint (T : ℝ≥0) (n : ℕ) (k : Fin (2 ^ 
 @[simp]
 theorem coe_dyadicTime (T : ℝ≥0) (n : ℕ) (k : Fin (2 ^ n + 1)) :
     (dyadicTime T n k : ℝ) = k * (T / 2 ^ n) := by
-  simp [coe_dyadicTime_eq_coe_dyadicPoint]
+  simp [coe_dyadicTime_eq_coe_dyadicPoint, dyadicNode_def, mul_div_assoc]
 
 /-- The nonnegative real value of a dyadic time. -/
 theorem dyadicTime_def (T : ℝ≥0) (n : ℕ) (k : Fin (2 ^ n + 1)) :

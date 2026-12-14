@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Manifold.Complex.BorderedHolomorphic.DoubledBundl
 public import TauCeti.Geometry.Manifold.Complex.BorderedHolomorphic.SchottkyDouble.CollarProjection
 public import TauCeti.Geometry.Manifold.VectorBundle.FiniteRank.Glue
 public import TauCeti.Geometry.Manifold.VectorBundle.FiniteRank.Pullback.Comparison
+public import TauCeti.Geometry.Manifold.VectorBundle.RestrictScalars
 public import TauCeti.Topology.VectorBundle.FiniteRank.Glue.Pullback
 
 /-!
@@ -19,7 +20,10 @@ bundle pair over `M`: a complex core `C` real along `A`, with real `C^n` transit
 bundle of `C` is smooth when `C` is constant along the fibres of a collar projection
 (`TauCeti.SchottkyDouble.contMDiffOn_coordChange_doubledBundleCore`), which a general atlas is not.
 This file replaces `C` by an isomorphic pair which is
-(`TauCeti.SchottkyDouble.exists_iso_contMDiffOn_coordChange_doubledBundleCore`).
+(`TauCeti.SchottkyDouble.exists_iso_contMDiffOn_coordChange_doubledBundleCore`). The double of
+the replacement then carries a native real `ContMDiffVectorBundle` structure, by scalar
+restriction of the doubled core
+(`TauCeti.SchottkyDouble.exists_iso_contMDiffVectorBundle_doubledBundleCore`).
 
 The replacement glues the pullback `C.pullback ρ` along a collar projection `ρ`
 (`TauCeti.SchottkyDouble.exists_collarProjection`) to `C` itself, along the comparison
@@ -41,6 +45,9 @@ along `A` (`TauCeti.FiniteRankBundleCore.GluingData.isRealAlong_glue_pullback`).
 * `TauCeti.SchottkyDouble.exists_iso_contMDiffOn_coordChange_doubledBundleCore`: every bundle pair
   is isomorphic, by a real `C^n` isomorphism commuting with conjugation over the boundary, to a
   bundle pair with real `C^n` transitions whose doubled bundle has real `C^n` transitions.
+* `TauCeti.SchottkyDouble.exists_iso_contMDiffVectorBundle_doubledBundleCore`: every bundle pair
+  is isomorphic to one whose double is a native real `C^n` vector bundle over the Schottky
+  double, via `VectorBundleCore.contMDiffVectorBundle_restrictScalars_of_contMDiffOn_coordChange`.
 
 The isomorphism `G ≅ C` commutes with conjugation over the boundary, so it doubles to an
 isomorphism of the doubled bundle of `G` with the topological double of `C`, compatibly with the
@@ -131,5 +138,37 @@ theorem exists_iso_contMDiffOn_coordChange_doubledBundleCore (hA : IsCompact A)
       (fun i j x hx hi hj ↦ D.coordChange_glue_pullback_apply_eq (W := W)
         (fun y hy ↦ interior_subset hy.2) (fun y hy ↦ hAV (hρA hy.1))
         (fun y hy ↦ hρfix _ (hρA hy.1)) hx hi hj) i j
+
+/-- A bundle pair with `C^n` transitions on all chart overlaps over a manifold with compact
+boundary has an isomorphic pair whose double is a native real `C^n` vector bundle over the
+Schottky double. The isomorphism and its inverse have `C^n` chart expressions, and the
+isomorphism commutes with conjugation on the boundary. -/
+theorem exists_iso_contMDiffVectorBundle_doubledBundleCore
+    (hA : IsCompact A) (C : FiniteRankBundleCore ℂ M) (hC : C.IsRealAlong A) {n : ℕ∞}
+    (hg : ∀ i j, ContMDiffOn closedUpperHalfPlaneModel
+      𝓘(ℝ, (Fin C.rank → ℂ) →L[ℂ] (Fin C.rank → ℂ)) n
+      (C.core.coordChange i j) (C.core.baseSet i ∩ C.core.baseSet j)) :
+    ∃ (G : FiniteRankBundleCore ℂ M) (hG : G.IsRealAlong A) (e : G ≅ C),
+      (∀ i j, ContMDiffOn closedUpperHalfPlaneModel
+        𝓘(ℝ, (Fin G.rank → ℂ) →L[ℂ] (Fin G.rank → ℂ)) n
+        (G.core.coordChange i j) (G.core.baseSet i ∩ G.core.baseSet j)) ∧
+      (∀ i k, ContMDiffOn closedUpperHalfPlaneModel
+        𝓘(ℝ, (Fin G.rank → ℂ) →L[ℂ] (Fin C.rank → ℂ)) n
+        (fun x ↦ G.core.inChartCoordinates C.core i k x (e.hom.fiberMap x))
+        (G.core.baseSet i ∩ C.core.baseSet k)) ∧
+      (∀ k i, ContMDiffOn closedUpperHalfPlaneModel
+        𝓘(ℝ, (Fin C.rank → ℂ) →L[ℂ] (Fin G.rank → ℂ)) n
+        (fun x ↦ C.core.inChartCoordinates G.core k i x (e.inv.fiberMap x))
+        (C.core.baseSet k ∩ G.core.baseSet i)) ∧
+      (∀ a ∈ A, ∀ v, e.hom.fiberMap a (star v) = star (e.hom.fiberMap a v)) ∧
+      letI := (doubledBundleCore G hG).core.moduleFiberRestrictScalars ℝ
+      letI := (doubledBundleCore G hG).core.vectorBundleRestrictScalars ℝ
+      ContMDiffVectorBundle n (Fin (doubledBundleCore G hG).rank → ℂ)
+        (doubledBundleCore G hG).core.Fiber 𝓘(ℝ, ℂ) := by
+  obtain ⟨G, hG, e, hGcoord, he, hei, hreal, hD⟩ :=
+    exists_iso_contMDiffOn_coordChange_doubledBundleCore hA C hC hg
+  exact ⟨G, hG, e, hGcoord, he, hei, hreal,
+    (doubledBundleCore G hG).core.contMDiffVectorBundle_restrictScalars_of_contMDiffOn_coordChange
+      ℝ hD⟩
 
 end TauCeti.SchottkyDouble

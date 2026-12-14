@@ -622,7 +622,7 @@ theorem Divisor.exists_mem_riemannRochSpace_transcendental (hF : IsFunctionField
     ∃ x ∈ riemannRochSpace D, Transcendental k x := by
   by_contra! h
   have hle : riemannRochSpace D ≤ riemannRochSpace 0 := fun x hx ↦
-    (mem_riemannRochSpace_zero_iff hF).mpr (mem_algebraicClosure_iff.mpr (not_not.mp (h x hx)))
+    (mem_riemannRochSpace_zero_iff hF).mpr (mem_algebraicClosure_iff.mpr (h x hx))
   have := finiteDimensional_riemannRochSpace hF (0 : Divisor k F)
   have := Submodule.finrank_mono hle
   rw [← Divisor.dim_def, ← Divisor.dim_def,
@@ -711,7 +711,7 @@ theorem exists_ord_eq_neg_and_forall_ne_ord_nonneg_of_dim_lt
     simpa only [← Divisor.dim_def, E, D] using hdimlt
   have hlt : riemannRochSpace E < riemannRochSpace D :=
     Submodule.lt_of_le_of_finrank_lt_finrank (riemannRochSpace_mono hED) hfinranklt
-  obtain ⟨x, hxD, hxE⟩ := IsConcreteLE.exists_of_lt hlt
+  obtain ⟨x, hxD, hxE⟩ := exists_mem_notMem_of_lt hlt
   have hx0 : x ≠ 0 := fun hx ↦ hxE (hx ▸ Submodule.zero_mem _)
   have hEeq : E = D - WeilDivisor.ofPoint P := by
     simp only [D, E, hnsub, sub_smul, one_smul]

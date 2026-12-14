@@ -37,7 +37,7 @@ circle of a Morse–Bott function induced on `Y_φ`, whose monodromy is that of 
 directions only
 (`TauCeti.SmoothMappingTorus.isEmpty_vectorBundleOrientation_negativeNormalSpace_of_det_neg`).
 In the mapping torus of `S² × S¹` by a pair of reflections the first is orientable while the
-second is not (`TauCeti.Geometry.Manifold.Morse.Bott.Examples.SphereCircle`).
+second is not (`TauCeti.Geometry.Manifold.Morse.Bott.Examples.SphereCircle.Basic`).
 
 ## Main results
 

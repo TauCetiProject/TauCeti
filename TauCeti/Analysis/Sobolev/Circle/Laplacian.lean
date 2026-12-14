@@ -216,6 +216,32 @@ theorem laplacian_eq_fourierMultiplier (hT : T ≠ 0) (h : s + 2 ≤ t) :
   ContinuousLinearMap.ext fun a ↦ CircleSobolev.ext (funext fun n ↦ by
     rw [coeff_laplacian, coeff_fourierMultiplier, laplacianSymbol_def])
 
+/-- The kernel of the Laplacian minus a scalar multiple of the inclusion consists of the
+elements supported on frequencies where the Laplacian symbol equals that scalar. -/
+theorem ker_laplacian_sub_smul_inclusion (T : ℝ) (h : s + 2 ≤ t) (μ : ℂ) :
+    LinearMap.ker ((laplacian T h : CircleSobolev t E →L[ℂ] CircleSobolev s E).toLinearMap -
+      μ • (inclusion (by linarith : s ≤ t)).toLinearMap) =
+      supported t E {n | laplacianSymbol T n = μ} := by
+  have hp : laplacianSymbol T =O[cofinite] weight 2 :=
+    IsBigO.of_bound ((2 * π / T) ^ 2) (Eventually.of_forall fun n ↦ by
+      rw [norm_weight]
+      exact norm_laplacianSymbol_le T n)
+  have hc : (fun _ : ℤ ↦ μ) =O[cofinite] weight 2 :=
+    IsBigO.of_bound ‖μ‖ (Eventually.of_forall fun n ↦ by
+      rw [norm_weight]
+      exact le_mul_of_one_le_right (norm_nonneg _) (one_le_weight (by norm_num) n))
+  have he : (laplacian T h : CircleSobolev t E →L[ℂ] CircleSobolev s E).toLinearMap -
+      μ • (inclusion (by linarith : s ≤ t)).toLinearMap =
+      (fourierMultiplier (fun n ↦ laplacianSymbol T n - μ) (hp.sub hc) h :
+        CircleSobolev t E →L[ℂ] CircleSobolev s E).toLinearMap := by
+    apply LinearMap.ext
+    intro a
+    apply coeff_injective
+    funext n
+    simp [laplacianSymbol_def, sub_smul]
+  rw [he, ker_fourierMultiplier]
+  simp only [sub_eq_zero]
+
 /-- The Laplacian is minus the square of the derivative, through any intermediate order. -/
 theorem laplacian_eq_neg_derivative_comp_derivative (T : ℝ) [Fact (0 < T)] {u : ℝ}
     (h₁ : s + 1 ≤ u) (h₂ : u + 1 ≤ t) :
@@ -243,6 +269,16 @@ theorem laplacian_eq_zero_iff (hT : T ≠ 0) (h : s + 2 ≤ t) (a : CircleSobole
   rcases eq_or_ne n 0 with rfl | hn
   · simp
   · simp [hn, hT, Real.pi_ne_zero]
+
+/-- **The Laplacian is symmetric**: for `a, b ∈ H^t` and `s + 2 ≤ t`, `⟪Δ a, ι b⟫ = ⟪ι a, Δ b⟫`
+for the inner product of `H^s`, where `ι : H^t → H^s` is the inclusion. -/
+theorem inner_laplacian_inclusion_comm {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℂ F]
+    (T : ℝ) (h : s + 2 ≤ t) (hst : s ≤ t) (a b : CircleSobolev t F) :
+    inner ℂ (laplacian T h a) (inclusion hst b) = inner ℂ (inclusion hst a) (laplacian T h b) := by
+  rw [inner_eq_tsum, inner_eq_tsum]
+  congr 1
+  ext n
+  simp only [coeff_laplacian, coeff_inclusion, inner_smul_left, inner_smul_right, conj_ofReal]
 
 /-! ### The Green operator -/
 

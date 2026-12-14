@@ -217,8 +217,7 @@ private theorem setIntegral_sobolev_smul_fst_le {P P₁ : (ℝ × ℝ → E) →
       rw [h0, norm_zero]
       have hη0 : η z = 0 := by simp [η, hβU _ hz]
       have hηd : fderiv ℝ η z stdComplexLineImag = 0 := by
-        rw [fderiv_smul_fst_apply_stdComplexLineImag (hβd z.1).differentiableAt
-          ((hξ.differentiable two_ne_zero) z)]
+        rw [fderiv_smul_fst_apply_stdComplexLineImag (hβd z.1).differentiableAt]
         simp [hβU _ hz]
       simp [hη0, hηd]
   have hηper (s t : ℝ) : η (s, t + 1) = η (s, t) := by simp only [η, hper]
@@ -267,8 +266,8 @@ private theorem setIntegral_sobolev_le_add_of_cutoff {ξ : ℝ × ℝ → E} (h�
     (fun z _ ↦ sobolevDensity_nonneg _ _)
     (continuous_sobolevDensity (hξ₁.of_le one_le_two)).integrableOn_Icc_prod_Icc
     (continuous_sobolevDensity (hξ₂.of_le one_le_two)).integrableOn_Icc_prod_Icc fun z _ ↦ ?_
-  have h :=
-    sobolevDensity_add_le (hξ₁.differentiable two_ne_zero z) (hξ₂.differentiable two_ne_zero z)
+  have h := sobolevDensity_add_le (ξ₂ := fun w ↦ (1 - β w.1) • ξ w)
+    (hξ₁.differentiable two_ne_zero z)
   rwa [← hsum] at h
 
 /-- **The uniform estimate for a spliced operator.** Let `P`, `P₁` and `P₂` be operators on maps
@@ -328,8 +327,7 @@ theorem setIntegral_sobolev_le_mul_setIntegral_of_splice {P P₁ P₂ : (ℝ × 
     (fun s hs ↦ by rw [(hγd s).deriv, hβ'0 s fun h ↦ hs (le_of_lt h.1), neg_zero])
   have hsplit := setIntegral_sobolev_le_add_of_cutoff hξ hβc a b
   have hL := setIntegral_norm_sq_le_setIntegral_sobolevDensity (s := Icc a b ×ˢ Icc (0 : ℝ) 1)
-    (isCompact_Icc.prod isCompact_Icc) (hξ.continuous.norm.pow 2).integrableOn_Icc_prod_Icc
-    (hξ.of_le one_le_two) (eqOn_refl ξ _)
+    (isCompact_Icc.prod isCompact_Icc) (hξ.of_le one_le_two) (eqOn_refl ξ _)
   simp only [sobolevDensity_apply] at hL
   -- The cutoff error `32 C (‖σ‖ / T)²` is at most `1 / 2`, and is absorbed.
   have hk : 64 * C * (1 / T * ‖σ‖) ^ 2 ≤ 1 := by

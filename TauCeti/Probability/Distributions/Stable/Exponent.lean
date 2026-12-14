@@ -190,6 +190,15 @@ theorem stableCharacteristicExponent_im_of_ne_one {α : ℝ} (hα : α ≠ 1) (�
     Complex.ofReal_im, Complex.mul_im, Complex.ofReal_re, Complex.I_im, Complex.I_re, hsign]
   ring
 
+/-- At zero skewness the stable exponent is the real number `-|u| ^ α`, for every nonzero
+shape. -/
+theorem stableCharacteristicExponent_zero_skew {α : ℝ} (hα : α ≠ 0) (u : ℝ) :
+    stableCharacteristicExponent α 0 u = ((-|u| ^ α : ℝ) : ℂ) := by
+  apply Complex.ext
+  · simp [hα]
+  · rw [stableCharacteristicExponent_im_eq_mul]
+    simp
+
 /-- At shape two the exponent is the centered Gaussian exponent `-u²`, independently of
 skewness. -/
 @[simp]
@@ -229,8 +238,8 @@ theorem continuousAt_stableCharacteristicExponent_zero {α : ℝ} (hα : 0 < α)
     have hcont : ContinuousAt (fun u : ℝ ↦
         (-|u| : ℂ) - (((2 * β / π) * (u * log |u|) : ℝ) : ℂ) * Complex.I) 0 :=
       by
-        simpa only [ContinuousAt, Pi.mul_apply, Pi.neg_apply, Complex.ofReal_neg] using
-          continuous_abs.continuousAt.neg.ofReal.sub (((hc.mul hmul).ofReal).mul hI)
+        exact continuous_abs.continuousAt.ofReal.fun_neg.fun_sub
+          (((hc.fun_mul hmul).ofReal).fun_mul hI)
     apply hcont.congr_of_eventuallyEq
     apply Filter.Eventually.of_forall
     intro u

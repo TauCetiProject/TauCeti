@@ -56,14 +56,15 @@ variable {T : ℝ}
 continuous `L` on `AddCircle T` satisfies `exp (L x) = fourier n x`: going once around the circle,
 `L` would have to increase by `2πin`. -/
 theorem not_hasContinuousLogOn_fourier (hT : T ≠ 0) {n : ℤ} (hn : n ≠ 0) :
-    ¬HasContinuousLogOn (fourier (T := T) n) univ := by
+    ¬HasContinuousLogOn (AddCircle.fourier (T := T) n) univ := by
   intro h
   obtain ⟨L, hL, hLe⟩ := hasContinuousLogOn_iff.1 h
   rw [continuousOn_univ] at hL
   -- On `ℝ`, `t ↦ L t - 2πint/T` is a continuous logarithm of `1`, so it is constant.
   obtain ⟨k, hk⟩ := exists_int_forall_eq_add_of_exp_eq (u := fun _ : ℝ ↦ (0 : ℂ))
     (v := fun t : ℝ ↦ L t - 2 * π * I * n * t / T) continuous_const (by fun_prop) fun t ↦ by
-      rw [exp_zero, exp_sub, hLe _ (mem_univ _), fourier_coe_apply, div_self (exp_ne_zero _)]
+      rw [exp_zero, exp_sub, hLe _ (mem_univ _), AddCircle.fourier_coe_apply,
+          div_self (exp_ne_zero _)]
   have h := (hk T).trans (hk 0).symm
   have hT' : (T : ℂ) ≠ 0 := ofReal_ne_zero.2 hT
   simp only [AddCircle.coe_period, QuotientAddGroup.mk_zero, ofReal_zero, mul_zero, zero_div,
@@ -73,7 +74,8 @@ theorem not_hasContinuousLogOn_fourier (hT : T ≠ 0) {n : ℤ} (hn : n ≠ 0) :
 /-- **Every zero-free loop has a winding number.** A zero-free continuous function `g` on the circle
 has a continuous logarithm after division by the monomial `fourier d`, for some integer `d`. -/
 theorem exists_hasContinuousLogOn_div_fourier {g : AddCircle T → ℂ} (hg : Continuous g)
-    (hg₀ : ∀ x, g x ≠ 0) : ∃ d : ℤ, HasContinuousLogOn (fun x ↦ g x / fourier d x) univ := by
+    (hg₀ : ∀ x, g x ≠ 0) : ∃ d : ℤ,
+        HasContinuousLogOn (fun x ↦ g x / AddCircle.fourier d x) univ := by
   -- Lift `g`, read as a function on `ℝ`, through the exponential.
   have hsimply : IsSimplyConnected (univ : Set ℝ) :=
     (Homeomorph.Set.univ ℝ).toHomotopyEquiv.simplyConnectedSpace
@@ -102,18 +104,19 @@ theorem exists_hasContinuousLogOn_div_fourier {g : AddCircle T → ℂ} (hg : Co
     rw [this]
     fun_prop
   · induction x using QuotientAddGroup.induction_on with | H t => ?_
-    rw [Function.Periodic.lift_coe, exp_sub, hℓe', fourier_coe_apply]
+    rw [Function.Periodic.lift_coe, exp_sub, hℓe', AddCircle.fourier_coe_apply]
 
 /-- **The winding number is unique.** For `T ≠ 0`, if `g / fourier d` and `g / fourier d'` both
 have continuous logarithms on the circle, then `d = d'`. -/
 theorem eq_of_hasContinuousLogOn_div_fourier (hT : T ≠ 0) {g : AddCircle T → ℂ} {d d' : ℤ}
-    (h : HasContinuousLogOn (fun x ↦ g x / fourier d x) univ)
-    (h' : HasContinuousLogOn (fun x ↦ g x / fourier d' x) univ) : d = d' := by
+    (h : HasContinuousLogOn (fun x ↦ g x / AddCircle.fourier d x) univ)
+    (h' : HasContinuousLogOn (fun x ↦ g x / AddCircle.fourier d' x) univ) : d = d' := by
   by_contra hne
   refine not_hasContinuousLogOn_fourier hT (sub_ne_zero.2 hne) <| (h'.div h).congr fun x _ ↦ ?_
   have hg : g x ≠ 0 := fun h0 ↦ h.ne_zero (mem_univ x) (by simp [h0])
-  have hadd : (fourier d x : ℂ) = fourier (d - d') x * fourier d' x := by
-    rw [← fourier_add, sub_add_cancel]
+  have hadd :
+      (AddCircle.fourier d x : ℂ) = AddCircle.fourier (d - d') x * AddCircle.fourier d' x := by
+    rw [← AddCircle.fourier_add, sub_add_cancel]
   simp only
   rw [hadd]
   field_simp [hg, fourier_apply_ne_zero]

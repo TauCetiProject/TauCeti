@@ -93,9 +93,9 @@ theorem rootMultiplicity_zero_charpoly_eq_one_iff (M : Matrix n n R) :
 `M` exactly when the square block of `M` on the indices other than `i` has nonzero determinant. -/
 theorem rootMultiplicity_zero_charpoly_eq_one_iff_det_toSquareBlockProp_ne_zero
     {M : Matrix n n R} {i : n} (hM : ∀ j, M j i = 0) :
-    M.charpoly.rootMultiplicity 0 = 1 ↔ (M.toSquareBlockProp (· ≠ i)).det ≠ 0 := by
+    M.charpoly.rootMultiplicity 0 = 1 ↔ (M.toBlock (· ≠ i) (· ≠ i)).det ≠ 0 := by
   -- The characteristic polynomial is `X` times that of the block.
-  rw [charpoly_eq_X_sub_C_mul_charpoly_toSquareBlockProp fun j _ ↦ hM j, hM i, C_0, sub_zero,
+  rw [charpoly_eq_X_sub_C_mul_charpoly_toBlock fun j _ ↦ hM j, hM i, C_0, sub_zero,
     rootMultiplicity_zero_eq_one_iff, ← zero_add 1, coeff_X_mul, det_eq_sign_charpoly_coeff]
   simp only [coeff_X_mul_zero, true_and, Ne, neg_one_pow_mul_eq_zero_iff]
 
@@ -197,7 +197,7 @@ and whose square block on the indices other than `i` has a unit determinant. Mod
 ideal `M` has the block shape `(0 ∗; 0 g')` with `g'` invertible, and its image in `K` has a simple
 zero. -/
 theorem HasSimpleZero.of_forall_mem_maximalIdeal {M : Matrix n n R} {i : n}
-    (hM : ∀ j, M j i ∈ maximalIdeal R) (h_det : IsUnit (M.toSquareBlockProp (· ≠ i)).det) :
+    (hM : ∀ j, M j i ∈ maximalIdeal R) (h_det : IsUnit (M.toBlock (· ≠ i) (· ≠ i)).det) :
     HasSimpleZero R (M.map (algebraMap R K)) := by
   have h_col (j : n) : M.map (residue R) j i = 0 := by
     rw [map_apply, residue_eq_zero_iff]
@@ -222,8 +222,8 @@ theorem hasSimpleZero_diagonal_mulSingle {ϖ : R} (hϖ : ϖ ∈ maximalIdeal R) 
     · simpa using hϖ
     · simp [diagonal_apply_ne _ hj]
   · -- The block on the indices other than `i` is the identity matrix.
-    have h_block : ((diagonal (Pi.mulSingle i ϖ)).toSquareBlockProp (· ≠ i)).det = 1 := by
-      rw [toSquareBlockProp, toBlock_diagonal_self, det_diagonal]
+    have h_block : ((diagonal (Pi.mulSingle i ϖ)).toBlock (· ≠ i) (· ≠ i)).det = 1 := by
+      rw [toBlock_diagonal_self, det_diagonal]
       exact Finset.prod_eq_one fun j _ ↦ Pi.mulSingle_eq_of_ne j.property _
     rw [h_block]
     exact isUnit_one

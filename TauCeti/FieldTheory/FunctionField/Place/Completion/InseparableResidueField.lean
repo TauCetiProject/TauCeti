@@ -140,8 +140,18 @@ theorem isEmpty_completion_algEquiv_laurentSeries {z : F} {c : k}
     (hpos : 0 < P.ord (z ^ p - algebraMap k F c))
     (hz : ¬(p : ℤ) ∣ P.ord (z ^ p - algebraMap k F c)) :
     IsEmpty (P.Completion ≃ₐ[k] LaurentSeries P.ResidueField) :=
+  -- `e` is linear for the `k`-action on `F_P((T))` found by instance search, not for the
+  -- `k`-algebra structure inherited from `F_P[[T]]`, so its inverse is made an `AlgHom` by hand.
   ⟨fun e ↦ (P.isEmpty_algHom_residueField_completion hpos hz).false
-    (e.symm.toAlgHom.comp
+    (({ (e.symm : LaurentSeries P.ResidueField →+* P.Completion) with
+        commutes' := fun r ↦ by
+          have hr : algebraMap k (LaurentSeries P.ResidueField) r = r • 1 := by
+            rw [← algebraMap_smul P.ResidueField r, ← HahnSeries.C_mul_eq_smul, mul_one,
+              HahnSeries.algebraMap_apply', PowerSeries.algebraMap_apply,
+              HahnSeries.ofPowerSeries_C]
+          change e.symm (algebraMap k _ r) = _
+          rw [hr, map_smul, map_one, Algebra.algebraMap_eq_smul_one] } :
+        LaurentSeries P.ResidueField →ₐ[k] P.Completion).comp
       { toRingHom := algebraMap P.ResidueField (LaurentSeries P.ResidueField)
         commutes' := fun c ↦ by
           rw [HahnSeries.algebraMap_apply',

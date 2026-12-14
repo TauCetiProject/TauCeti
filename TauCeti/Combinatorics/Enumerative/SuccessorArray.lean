@@ -30,6 +30,8 @@ The reconstruction is total: entries after the last genuine visit use the junk v
 
 * `TauCeti.visitCount_monotone`: visit counts are monotone in the horizon.
 * `TauCeti.visitCount_add`: a visit count splits at any intermediate index.
+* `TauCeti.sum_range_eq_sum_visitCount_smul`: a sum along a prefix of a sequence, grouped by value
+  and weighted by the visit counts.
 * `TauCeti.visitTime_eq_of_eqOn`: a visit time is read off any sequence agreeing with the original
   up to that time.
 * `TauCeti.successorArray_visitCount`: the defining step relation of the successor array.
@@ -219,6 +221,14 @@ theorem visitCount_add (x : ℕ → α) (a : α) (m n : ℕ) :
 /-- A sequence makes at most `n` visits before time `n`. -/
 theorem visitCount_le (x : ℕ → α) (a : α) (n : ℕ) : visitCount x a n ≤ n := by
   simpa only [visitCount_eq_count] using Nat.count_le (p := fun i => x i = a) (n := n)
+
+/-- **Summing along a prefix by value.** A sum of `f (x k)` over the times `k < n` counts each
+value `a` once per visit to `a` before `n`. -/
+theorem sum_range_eq_sum_visitCount_smul [Fintype α] {M : Type*} [AddCommMonoid M]
+    (x : ℕ → α) (f : α → M) (n : ℕ) :
+    ∑ k ∈ Finset.range n, f (x k) = ∑ a, visitCount x a n • f a := by
+  simp only [← Finset.sum_fiberwise' (Finset.range n) x f, Finset.sum_const, visitCount_eq_count,
+    Nat.count_eq_card_filter_range]
 
 /-- **The arrival/departure balance of a finite prefix.** Reading the first `t` successors of `z`
 as a word, its occurrences of `b` together with a possible occurrence of `b` at time `0` match the

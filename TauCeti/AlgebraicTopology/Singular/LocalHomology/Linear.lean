@@ -49,6 +49,8 @@ The proof has two steps.
   acts on `Hₖ(E, E ∖ {0})` by `sign (det f)`.
 * `TauCeti.reducedSingularHomologyFunctor_map_continuousLinearMap_compl_zero`: it acts on the
   reduced homology of `E ∖ {0}` by `sign (det f)`.
+* `TauCeti.localHomologyMap_continuousLinearMap_eq_sign_det_smul`: the same statement for the
+  local homology map of `f` at the origin.
 * `TauCeti.localHomologyMap_affine_eq_sign_det_smul`: an affine map with linear part `f` acts on
   local homology by `sign (det f)`, relative to the translation.
 
@@ -79,14 +81,17 @@ variable {E : Type w} [NormedAddCommGroup E] [NormedSpace ℝ E]
 sends nonzero vectors to nonzero vectors. -/
 private abbrev complZeroMap (f : E →L[ℝ] E) (hf : Set.MapsTo f ({0}ᶜ : Set E) {0}ᶜ) :
     TopPair.ofSubset ({0}ᶜ : Set (TopCat.of E)) ⟶ TopPair.ofSubset ({0}ᶜ : Set (TopCat.of E)) :=
-  TopPair.ofSubsetMap (TopCat.ofHom (f : C(E, E))) hf
+  TopPair.ofSubsetMap (TopCat.ofHom
+      (ContinuousMap.ofClass f)) hf
 
 /-- The subspace component of `complZeroMap f hf` is the restriction of `f` to `E ∖ {0}`. -/
 private lemma snd_complZeroMap (f : E →L[ℝ] E) (hf : Set.MapsTo f ({0}ᶜ : Set E) {0}ᶜ) :
     TopPair.Hom.snd (complZeroMap f hf) =
       TopCat.ofHom ⟨hf.restrict, (map_continuous f).restrict hf⟩ := by
   ext x
-  exact Subtype.ext (TopPair.ofSubsetMap_snd_apply (TopCat.ofHom (f : C(E, E))) hf x)
+  exact Subtype.ext (TopPair.ofSubsetMap_snd_apply
+      (TopCat.ofHom
+          (ContinuousMap.ofClass f)) hf x)
 
 /-- **A linear map of positive determinant acts trivially on local homology at the origin.** A
 path of maps of positive determinant from the identity to `f` is a homotopy of maps of pairs
@@ -95,14 +100,15 @@ private lemma singularHomologyMap_complZeroMap_of_det_pos [FiniteDimensional ℝ
     (f : E →L[ℝ] E) (hf : Set.MapsTo f ({0}ᶜ : Set E) {0}ᶜ) (hdet : 0 < f.det) (k : ℕ) :
     TopPair.singularHomologyMap (complZeroMap f hf) R k = 𝟙 _ := by
   obtain ⟨γ, hγ, hγ0, hγ1, hγdet⟩ := f.exists_contDiff_det_pos hdet
-  let H : ContinuousMap.Homotopy (ContinuousMap.id E) (f : C(E, E)) :=
+  let H : ContinuousMap.Homotopy (ContinuousMap.id E) (ContinuousMap.ofClass f) :=
     { toFun p := γ p.1 p.2
       continuous_toFun :=
         (hγ.continuous.comp (continuous_subtypeVal.comp continuous_fst)).clm_apply continuous_snd
       map_zero_left x := by simp [hγ0]
       map_one_left x := by simp [hγ1] }
   have h := (TopPair.ofSubsetHomotopy (g₀ := 𝟙 (TopCat.of E))
-    (g₁ := TopCat.ofHom (f : C(E, E))) (B := ({0}ᶜ : Set E)) (B' := ({0}ᶜ : Set E)) H fun τ _ hx ↦
+    (g₁ := TopCat.ofHom (ContinuousMap.ofClass f)) (B := ({0}ᶜ : Set E))
+        (B' := ({0}ᶜ : Set E)) H fun τ _ hx ↦
       ((γ τ).toContinuousLinearEquivOfDetNeZero (hγdet τ).ne').map_ne_zero_iff.2 hx
     ).congr_singularHomologyMap R k
   rw [TopPair.ofSubsetMap_id (X := TopCat.of E) (B := ({0}ᶜ : Set E)) fun _ hx ↦ hx,
@@ -155,6 +161,17 @@ private lemma singularHomologyMap_complZeroMap_of_conj {F : Type w} [NormedAddCo
     _ = s • 𝟙 _ := by
         rw [h, Preadditive.zsmul_comp, Category.id_comp, Preadditive.comp_zsmul,
           ← TopPair.singularHomologyMap_comp, hinv, TopPair.singularHomologyMap_id]
+
+/-- The map of pairs `(E, E ∖ {0}) ≅ (F, F ∖ {0})` induced by a continuous linear equivalence `f`
+acts on homology as the map `Hₖ(E, E ∖ {0}) ⟶ Hₖ(F, F ∖ {0})` of local homology at the origin
+induced by `f`. -/
+theorem _root_.ContinuousLinearEquiv.singularHomologyMap_complZeroPairIso_hom_eq_localHomologyMap
+    {F : Type w} [NormedAddCommGroup F] [NormedSpace ℝ F] (f : E ≃L[ℝ] F) (k : ℕ) :
+    TopPair.singularHomologyMap f.complZeroPairIso.hom R k =
+      localHomologyMap R (ContinuousMap.ofClass (f : E →L[ℝ] F)) (S := {0}) (T := {0})
+        (fun _ hx ↦ f.map_eq_zero_iff.1 hx) k := by
+  rw [ContinuousLinearEquiv.complZeroPairIso_hom]
+  exact (localHomologyMap_def _ _ _ _).symm
 
 end Normed
 
@@ -233,7 +250,8 @@ nonzero vectors to nonzero vectors, that is, an invertible one. Then the map of 
 every degree `k`. -/
 theorem singularHomologyMap_continuousLinearMap_compl_zero (f : E →L[ℝ] E)
     (hf : Set.MapsTo f ({0}ᶜ : Set E) {0}ᶜ) (k : ℕ) :
-    TopPair.singularHomologyMap (TopPair.ofSubsetMap (TopCat.ofHom (f : C(E, E))) hf) R k =
+    TopPair.singularHomologyMap (TopPair.ofSubsetMap
+        (TopCat.ofHom (ContinuousMap.ofClass f)) hf) R k =
       (SignType.sign f.det : ℤ) • 𝟙 _ := by
   -- Since `f` is injective, its determinant is nonzero.
   have hker : LinearMap.ker (f : E →ₗ[ℝ] E) = ⊥ :=
@@ -274,6 +292,16 @@ theorem reducedSingularHomologyFunctor_map_continuousLinearMap_compl_zero (f : E
     (singularHomologyMap_continuousLinearMap_compl_zero R f hf (k + 1))
   rwa [snd_complZeroMap] at h
 
+/-- **An invertible linear map acts on the local homology at the origin by the sign of its
+determinant.** The form of `TauCeti.singularHomologyMap_continuousLinearMap_compl_zero` for the
+local homology map of `f : E →L[ℝ] E` at `0`, where the hypothesis that `f` sends no nonzero vector
+to `0` is the one `TauCeti.localHomologyMap` asks for. -/
+theorem localHomologyMap_continuousLinearMap_eq_sign_det_smul (f : E →L[ℝ] E)
+    (hf : ContinuousMap.ofClass f ⁻¹' {0} ⊆ {0}) (k : ℕ) :
+    localHomologyMap R (ContinuousMap.ofClass f) hf k = (SignType.sign f.det : ℤ) • 𝟙 _ := by
+  rw [localHomologyMap_def]
+  exact singularHomologyMap_continuousLinearMap_compl_zero R f _ k
+
 /-- **Affine maps act on local homology by the sign of their determinant.** Let `U ⊆ E` contain
 `x`, let `c : E`, and let `f'` be a continuous linear map with `det f' ≠ 0`. The map
 `Hₖ(U, U ∖ {x}) ⟶ Hₖ(E, E ∖ {c})` induced by the affine map `y ↦ c + f' (y - x)` is `sign (det f')`
@@ -295,18 +323,17 @@ theorem localHomologyMap_affine_eq_sign_det_smul {U : Set E} {x : E} (hx : x ∈
   let τ : C(E, E) := ⟨fun z ↦ c + z, by fun_prop⟩
   have hσ : σ ⁻¹' {0} ⊆ {⟨x, hx⟩} := fun y hy ↦ Subtype.ext (sub_eq_zero.1 hy)
   have hτ : τ ⁻¹' {c} ⊆ {0} := fun z hz ↦ add_eq_left.1 hz
-  have hf' : (f' : C(E, E)) ⁻¹' {0} ⊆ {0} := fun z hz ↦
+  have hf' : (ContinuousMap.ofClass f') ⁻¹' {0} ⊆ {0} := fun z hz ↦
     (f'.toContinuousLinearEquivOfDetNeZero hdet).map_eq_zero_iff.1 hz
-  have hτf'σ : (τ.comp (f' : C(E, E))).comp σ = ⟨fun y : U ↦ c + f' (y - x), by fun_prop⟩ := by
+  have hτf'σ : (τ.comp (ContinuousMap.ofClass f')).comp σ = ⟨fun y : U ↦
+      c + f' (y - x), by fun_prop⟩ := by
     ext y
     simp [σ, τ]
   have hτσ : τ.comp σ = ⟨fun y : U ↦ c + (y - x), by fun_prop⟩ := by
     ext y
     simp [σ, τ]
-  have hlin : localHomologyMap R (f' : C(E, E)) hf' k = (SignType.sign f'.det : ℤ) • 𝟙 _ := by
-    rw [localHomologyMap_def]
-    exact singularHomologyMap_continuousLinearMap_compl_zero R f' _ k
-  calc _ = localHomologyMap R σ hσ k ≫ localHomologyMap R (f' : C(E, E)) hf' k ≫
+  have hlin := localHomologyMap_continuousLinearMap_eq_sign_det_smul R f' hf' k
+  calc _ = localHomologyMap R σ hσ k ≫ localHomologyMap R (ContinuousMap.ofClass f') hf' k ≫
           localHomologyMap R τ hτ k := by
         rw [localHomologyMap_comp, localHomologyMap_comp]
         simp only [hτf'σ]

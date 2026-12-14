@@ -37,6 +37,11 @@ those smooth maps into a little Hölder space sends all of `h^{k,α}` there.
 * `HolderWith.memLittleHolder`: a function that is Hölder of a larger exponent `β > α` is little
   `α`-Hölder; in particular so is every Lipschitz function when `α < 1`
   (`LipschitzWith.memLittleHolder`).
+* `TauCeti.memLittleHolder_iteratedFDeriv_sum_comp_left`: finite sums of linear images of maps
+  with little Hölder `n`-th derivative on a set have little Hölder `n`-th derivative there.
+* `IsCompact.memLittleHolder_domRestrict`: small-scale Hölder bounds near the points of a compact
+  set glue into a uniform one, so a function little Hölder on a neighbourhood of every point of a
+  compact set `K` is little Hölder on `K`.
 * `TauCeti.HolderSpace.isClosed_littleHolder`: the little Hölder space is closed in the
   supremum-plus-Hölder norm.
 * `TauCeti.HolderSpace.exists_contDiff_lipschitzWith_norm_sub_lt` and
@@ -50,9 +55,10 @@ those smooth maps into a little Hölder space sends all of `h^{k,α}` there.
   `TauCeti.HolderSpace.littleHolder_ne_top`: the cusp `x ↦ ‖x‖ ^ α`, `0 < α ≤ 1`, is `α`-Hölder
   (`TauCeti.holderWith_norm_rpow`) but has difference quotient `1` between `0` and every other
   point, so no function agreeing with it near `0` is little Hölder. Truncated at height `1`, and
-  taken along a unit vector of any nontrivial target, it is a bounded Hölder function outside
-  `h^{0,α}`. So for `α < 1`, in positive dimension, the smooth Lipschitz functions are not dense in
-  the full Hölder space.
+  taken along a unit vector of any nontrivial target (`TauCeti.HolderSpace.truncatedCusp`), it
+  is a bounded Hölder function with constant `1` (`TauCeti.HolderSpace.holderWith_truncatedCusp`)
+  outside `h^{0,α}`. So for `α < 1`, in positive dimension, the
+  smooth Lipschitz functions are not dense in the full Hölder space.
 * `TauCeti.CkHolderSpace.isClosed_littleHolder`: `h^{k,α}` is closed in the `C^{k,α}` norm, hence
   a Banach space when `F` is complete.
 * `TauCeti.CkHolderSpace.exists_mem_smoothBoundedDerivatives_norm_sub_lt`,
@@ -106,6 +112,19 @@ theorem memLittleHolder_iff [PseudoMetricSpace Y] {α : ℝ≥0} {f : X → Y} :
     MemLittleHolder α f ↔
       ∀ ε > 0, ∃ δ > 0, ∀ x y, dist x y < δ → dist (f x) (f y) ≤ ε * dist x y ^ (α : ℝ) :=
   Iff.rfl
+
+/-- The `α`-Hölder difference quotients of a little `α`-Hölder function at every point tend to
+`0`. -/
+theorem MemLittleHolder.tendsto_dist_div_rpow_nhdsNE [PseudoMetricSpace Y] {α : ℝ≥0} {f : X → Y}
+    (hf : MemLittleHolder α f) (x₀ : X) :
+    Tendsto (fun x ↦ dist (f x) (f x₀) / dist x x₀ ^ (α : ℝ)) (𝓝[≠] x₀) (𝓝 0) := by
+  refine Metric.tendsto_nhds.2 fun ε hε ↦ ?_
+  obtain ⟨δ, hδ, h⟩ := memLittleHolder_iff.1 hf (ε / 2) (half_pos hε)
+  filter_upwards [mem_nhdsWithin_of_mem_nhds (ball_mem_nhds x₀ hδ)] with x hxδ
+  have hq : dist (f x) (f x₀) / dist x x₀ ^ (α : ℝ) ≤ ε / 2 :=
+    div_le_of_le_mul₀ (by positivity) (half_pos hε).le (h x x₀ hxδ)
+  rw [Real.dist_0_eq_abs, abs_of_nonneg (by positivity)]
+  linarith
 
 /-- A Hölder function of exponent `β` is little Hölder of every smaller exponent `α < β`. -/
 theorem _root_.HolderWith.memLittleHolder [PseudoMetricSpace Y] {C α β : ℝ≥0} {f : X → Y}
@@ -166,6 +185,45 @@ theorem memLittleHolder_const [PseudoMetricSpace Y] {α : ℝ≥0} (c : Y) :
     MemLittleHolder α (fun _ : X ↦ c) :=
   fun ε _ ↦ ⟨1, one_pos, fun x y _ ↦ by rw [dist_self]; positivity⟩
 
+/-- Restricting a function that is little Hölder on a set to a smaller set keeps it little
+Hölder. -/
+theorem MemLittleHolder.domRestrict_of_subset [PseudoMetricSpace Y] {α : ℝ≥0} {f : X → Y}
+    {s t : Set X} (hf : MemLittleHolder α (t.domRestrict f)) (hst : s ⊆ t) :
+    MemLittleHolder α (s.domRestrict f) :=
+  hf.comp_lipschitzWith (e := Set.inclusion hst) (K := 1)
+    (LipschitzWith.of_dist_le_mul fun _ _ ↦ by simp [Subtype.dist_eq])
+
+/-- **Gluing small-scale Hölder bounds over a compact set.** If a function is little `α`-Hölder on
+a neighbourhood of every point of a compact set `K`, then it is little `α`-Hölder on every subset
+of `K`: the scale below which its `α`-Hölder quotients are at most `ε` can be chosen uniformly. -/
+theorem _root_.IsCompact.memLittleHolder_domRestrict [PseudoMetricSpace Y] {α : ℝ≥0} {f : X → Y}
+    {K s : Set X} (hK : IsCompact K) (hsK : s ⊆ K)
+    (h : ∀ x ∈ K, ∃ N ∈ 𝓝 x, MemLittleHolder α (N.domRestrict f)) :
+    MemLittleHolder α (s.domRestrict f) := by
+  choose! N hN hNf using h
+  choose! r hr hrN using fun x hx ↦ Metric.mem_nhds_iff.1 (hN x hx)
+  -- Finitely many balls of half the radius cover `K`.
+  obtain ⟨t, htK, hKt⟩ := hK.elim_nhds_subcover (fun x ↦ ball x (r x / 2))
+    fun x hx ↦ ball_mem_nhds x (half_pos (hr x hx))
+  intro ε hε
+  choose! δ hδ hδf using fun x hx ↦ hNf x hx ε hε
+  -- A scale below `δ x` and `r x / 2` for the finitely many centres `x`.
+  obtain ⟨η, hηt, hη⟩ := ((Finset.eventually_all t).2 fun x hx ↦
+    (eventually_le_nhds (lt_min (hδ x (htK x hx)) (half_pos (hr x (htK x hx))))).filter_mono
+      nhdsWithin_le_nhds).and (self_mem_nhdsWithin : ∀ᶠ η in 𝓝[>] (0 : ℝ), 0 < η) |>.exists
+  refine ⟨η, hη, fun a b hab ↦ ?_⟩
+  obtain ⟨x, hxt, hax⟩ := mem_iUnion₂.1 (hKt (hsK a.property))
+  have hx := htK x hxt
+  have hηx := hηt x hxt
+  rw [Subtype.dist_eq] at hab
+  have hxa : dist (a : X) x < r x / 2 := hax
+  have ha : (a : X) ∈ N x := hrN x hx (ball_subset_ball (half_le_self (hr x hx).le) hax)
+  have hb : (b : X) ∈ N x := hrN x hx <| by
+    rw [mem_ball]
+    linarith [dist_triangle (b : X) a x, dist_comm (a : X) b, min_le_right (δ x) (r x / 2)]
+  exact hδf x hx ⟨a, ha⟩ ⟨b, hb⟩
+    (by rw [Subtype.dist_eq]; exact hab.trans_le (hηx.trans (min_le_left _ _)))
+
 variable [SeminormedAddCommGroup Y] {α : ℝ≥0} {f g : X → Y}
 
 /-- The zero function is little Hölder. -/
@@ -208,6 +266,30 @@ theorem memLittleHolder_iteratedFDeriv_zero_iff {𝕜 E F : Type*} [Nontrivially
     MemLittleHolder α (iteratedFDeriv 𝕜 0 f) ↔ MemLittleHolder α f := by
   simp only [memLittleHolder_iff, iteratedFDeriv_zero_eq_comp, Function.comp_apply,
     LinearIsometryEquiv.dist_map]
+
+/-- **Little Hölder derivatives of a sum of linear images, on any set.** If each `g l` is `Cⁿ` at
+every point of `s` and its `n`-th derivative is little `α`-Hölder on `s`, then so is the `n`-th
+derivative of `x ↦ ∑ l, A l (g l x)` for continuous linear maps `A l`. The set `s` need not be
+open. -/
+theorem memLittleHolder_iteratedFDeriv_sum_comp_left {ι E Y Z : Type*} [Fintype ι]
+    [NormedAddCommGroup E] [NormedSpace ℝ E] [NormedAddCommGroup Y] [NormedSpace ℝ Y]
+    [NormedAddCommGroup Z] [NormedSpace ℝ Z] {α : ℝ≥0} {n : ℕ} (A : ι → Y →L[ℝ] Z)
+    {g : ι → E → Y} {s : Set E} (hg : ∀ l, ∀ z ∈ s, ContDiffAt ℝ n (g l) z)
+    (h : ∀ l, MemLittleHolder α (s.domRestrict (iteratedFDeriv ℝ n (g l)))) :
+    MemLittleHolder α (s.domRestrict (iteratedFDeriv ℝ n fun x ↦ ∑ l, A l (g l x))) := by
+  set L : ι → (ContinuousMultilinearMap ℝ (fun _ : Fin n ↦ E) Y →L[ℝ]
+      ContinuousMultilinearMap ℝ (fun _ : Fin n ↦ E) Z) :=
+    fun l ↦ ContinuousLinearMap.compContinuousMultilinearMapL ℝ _ Y Z (A l)
+  have hD : s.domRestrict (iteratedFDeriv ℝ n fun x ↦ ∑ l, A l (g l x)) =
+      ∑ l, fun z : s ↦ L l (s.domRestrict (iteratedFDeriv ℝ n (g l)) z) := by
+    ext1 z
+    rw [Set.domRestrict_apply, iteratedFDeriv_fun_sum_apply (f := fun l x ↦ A l (g l x))
+      fun l _ ↦ (A l).contDiff.contDiffAt.comp (z : E) (hg l z z.property), Finset.sum_apply]
+    exact Finset.sum_congr rfl fun l _ ↦
+      (A l).iteratedFDeriv_comp_left (hg l z z.property) le_rfl
+  rw [hD]
+  exact Finset.sum_induction _ (MemLittleHolder α) (fun _ _ ↦ MemLittleHolder.add)
+    memLittleHolder_zero fun l _ ↦ (L l).lipschitzWith.comp_memLittleHolder (h l)
 
 end Predicate
 
@@ -366,35 +448,55 @@ theorem littleHolder_eq_closure (hα : α < 1) :
 
 end Mollification
 
+section TruncatedCusp
+
+variable {α : ℝ≥0} {E Y : Type*} [NormedAddCommGroup E] [NormedAddCommGroup Y] [NormedSpace ℝ Y]
+
+/-- The **truncated cusp** along a unit vector `v`: the bounded `α`-Hölder function
+`x ↦ min (‖x‖ ^ α) 1 • v`, for `0 < α ≤ 1`. -/
+def truncatedCusp (hα0 : 0 < α) (hα1 : α ≤ 1) {v : Y} (hv : ‖v‖ = 1) : HolderSpace α E Y :=
+  ofBoundedContinuousFunction (.ofNormedAddCommGroup _
+      ((holderWith_min_norm_rpow_smul hα1 hv).continuous hα0) 1 fun x ↦ by
+        rw [norm_smul, hv, mul_one, Real.norm_of_nonneg (le_min (by positivity) zero_le_one)]
+        exact min_le_right _ _)
+    (holderWith_min_norm_rpow_smul hα1 hv).memHolder
+
+@[simp]
+theorem truncatedCusp_apply (hα0 : 0 < α) (hα1 : α ≤ 1) {v : Y} (hv : ‖v‖ = 1) (x : E) :
+    truncatedCusp hα0 hα1 hv x = min (‖x‖ ^ (α : ℝ)) 1 • v :=
+  (ofBoundedContinuousFunction_apply _ _ x).trans (by simp)
+
+/-- The norm of the truncated cusp is the cusp truncated at height `1`. -/
+theorem norm_truncatedCusp_apply (hα0 : 0 < α) (hα1 : α ≤ 1) {v : Y} (hv : ‖v‖ = 1) (x : E) :
+    ‖truncatedCusp hα0 hα1 hv x‖ = min (‖x‖ ^ (α : ℝ)) 1 := by
+  rw [truncatedCusp_apply, norm_smul, hv, mul_one,
+    Real.norm_of_nonneg (le_min (by positivity) zero_le_one)]
+
+/-- Below height `1` the norm of the truncated cusp is the cusp. -/
+theorem eqOn_norm_truncatedCusp (hα0 : 0 < α) (hα1 : α ≤ 1) {v : Y} (hv : ‖v‖ = 1) :
+    EqOn (fun x : E ↦ ‖truncatedCusp hα0 hα1 hv x‖) (fun x ↦ ‖x‖ ^ (α : ℝ)) (ball 0 1) :=
+  fun x hx ↦ (norm_truncatedCusp_apply hα0 hα1 hv x).trans
+    (min_eq_left (Real.rpow_le_one (norm_nonneg x) (mem_ball_zero_iff.1 hx).le α.coe_nonneg))
+
+/-- The truncated cusp is `α`-Hölder with constant `1`. -/
+theorem holderWith_truncatedCusp (hα0 : 0 < α) (hα1 : α ≤ 1) {v : Y} (hv : ‖v‖ = 1) :
+    HolderWith 1 α (truncatedCusp hα0 hα1 hv : E → Y) :=
+  funext (truncatedCusp_apply (E := E) hα0 hα1 hv) ▸ holderWith_min_norm_rpow_smul hα1 hv
+
+end TruncatedCusp
+
 /-- **The little Hölder space is a proper subspace** in positive dimension, for `0 < α ≤ 1` and
-every nontrivial target: for a unit vector `v`, the function `x ↦ min (‖x‖ ^ α) 1 • v`, the cusp
-truncated at height `1` along `v`, is a bounded `α`-Hölder function whose Hölder quotients do not
-tend to zero at small scales. -/
+every nontrivial target: for a unit vector `v`, the cusp truncated at height `1` along `v`
+(`TauCeti.HolderSpace.truncatedCusp`) is a bounded `α`-Hölder function whose Hölder quotients do
+not tend to zero at small scales. -/
 theorem littleHolder_ne_top {α : ℝ≥0} {E Y : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
     [Nontrivial E] [NormedAddCommGroup Y] [NormedSpace ℝ Y] [Nontrivial Y] (hα0 : 0 < α)
     (hα1 : α ≤ 1) : littleHolder α E Y ≠ ⊤ := by
   obtain ⟨v, hv⟩ := exists_norm_eq Y zero_le_one
-  let c : E → ℝ := fun x ↦ min (‖x‖ ^ (α : ℝ)) 1
-  have hc0 : ∀ x, 0 ≤ c x := fun x ↦ le_min (by positivity) zero_le_one
-  have hc : HolderWith 1 α c := by
-    have h := (LipschitzWith.id.min_const 1).holderWith.comp (holderWith_norm_rpow (E := E) hα1)
-    rw [NNReal.one_rpow, mul_one, one_mul] at h
-    exact h
-  -- Along the unit vector `v`, the truncated cusp keeps its Hölder bound and its norm.
-  let g : E → Y := LinearIsometry.toSpanSingleton ℝ Y hv ∘ c
-  have hg : HolderWith 1 α g := (LinearIsometry.toSpanSingleton ℝ Y hv).isometry.comp_holderWith hc
-  have hgc : ∀ x, ‖g x‖ = c x := fun x ↦ by
-    simp only [g, Function.comp_apply, LinearIsometry.norm_map, Real.norm_of_nonneg (hc0 x)]
-  let f : HolderSpace α E Y :=
-    ofBoundedContinuousFunction (.ofNormedAddCommGroup g (hg.continuous hα0) 1
-      fun x ↦ (hgc x).trans_le (min_le_right _ _)) hg.memHolder
-  have hfg : ∀ y, f y = g y := fun y ↦ (ofBoundedContinuousFunction_apply _ _ y).trans (by simp)
-  -- Below height `1` the norm of the truncated cusp is the cusp.
-  refine fun htop ↦ not_memLittleHolder_of_eqOn_norm_rpow hα0 one_pos (f := fun x ↦ ‖f x‖)
-    (fun x hx ↦ ?_) (lipschitzWith_one_norm.comp_memLittleHolder
+  set f : HolderSpace α E Y := truncatedCusp hα0 hα1 hv
+  exact fun htop ↦ not_memLittleHolder_of_eqOn_norm_rpow hα0 one_pos
+    (eqOn_norm_truncatedCusp hα0 hα1 hv) (lipschitzWith_one_norm.comp_memLittleHolder
       (mem_littleHolder_iff.1 (htop ▸ Submodule.mem_top (x := f))))
-  simp only [hfg, hgc, c]
-  exact min_eq_left (Real.rpow_le_one (norm_nonneg x) (mem_ball_zero_iff.1 hx).le α.coe_nonneg)
 
 end HolderSpace
 

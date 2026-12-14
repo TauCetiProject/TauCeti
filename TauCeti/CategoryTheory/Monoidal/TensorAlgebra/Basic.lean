@@ -144,7 +144,7 @@ instance isMonHom_total_map_tensorPowMap {X Y : C} (f : X ⟶ Y) :
 The unit and multiplication are given by `tensorAlgebra_one` and `tensorAlgebra_mul`; on tensor
 length `n` the induced morphism is `tensorPowMap f n`. -/
 -- The object projection must reduce to state formulas for the underlying monoid morphisms.
-@[expose]
+@[expose, implicit_reducible]
 def tensorAlgebraFunctor : C ⥤ Mon C where
   obj X := Mon.mk (tensorAlgebraObj X)
   map f := { hom := (total ℕ C).map (tensorPowMap f)

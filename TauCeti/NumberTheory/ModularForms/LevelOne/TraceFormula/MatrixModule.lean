@@ -69,15 +69,6 @@ namespace TauCeti
 /-- Integral two-by-two matrices of determinant `n`. -/
 abbrev TraceFormulaMatrix (n : ℤ) := FixedDetMatrix (Fin 2) ℤ n
 
-/-- The diagonal matrix `diag(d₀, d₁)`, as a matrix of determinant `n = d₀ d₁`. -/
-def TraceFormulaMatrix.diagonal (d₀ d₁ : ℤ) (h : d₀ * d₁ = n) : TraceFormulaMatrix n :=
-  ⟨!![d₀, 0; 0, d₁], by simp [Matrix.det_fin_two_of, h]⟩
-
-/-- The underlying matrix of `TraceFormulaMatrix.diagonal d₀ d₁ h` is `diag(d₀, d₁)`. -/
-@[simp]
-theorem TraceFormulaMatrix.val_diagonal (d₀ d₁ : ℤ) (h : d₀ * d₁ = n) :
-    (TraceFormulaMatrix.diagonal d₀ d₁ h).val = !![d₀, 0; 0, d₁] := (rfl)
-
 instance (n : ℤ) : Neg (TraceFormulaMatrix n) where
   neg A := ⟨-A.val, by simpa [Matrix.det_neg] using A.property⟩
 
@@ -144,7 +135,7 @@ representatives. -/
 @[elab_as_elim]
 theorem TraceFormulaMatrixModule.induction {p : TraceFormulaMatrixModule n → Prop}
     (h : ∀ A, p (TraceFormulaMatrixModule.mk A)) (x) : p x := by
-  refine Quotient.inductionOn' x fun A ↦ ?_
+  refine Quotient.inductionOn x fun A ↦ ?_
   exact h A
 
 /-- Every projective determinant matrix has a determinant-fibre representative. -/
@@ -301,10 +292,10 @@ instance (n : ℤ) : SMul SL(2, ℤ) (TraceFormulaMatrixModule n) where
 
 instance (n : ℤ) : MulAction SL(2, ℤ) (TraceFormulaMatrixModule n) where
   one_smul x := by
-    refine Quotient.inductionOn' x fun A ↦ ?_
+    refine Quotient.inductionOn x fun A ↦ ?_
     exact congrArg TraceFormulaMatrixModule.mk (one_smul _ A)
   mul_smul g h x := by
-    refine Quotient.inductionOn' x fun A ↦ ?_
+    refine Quotient.inductionOn x fun A ↦ ?_
     exact congrArg TraceFormulaMatrixModule.mk (mul_smul g h A)
 
 /-- Left multiplication on a projective class is computed on any representative. -/

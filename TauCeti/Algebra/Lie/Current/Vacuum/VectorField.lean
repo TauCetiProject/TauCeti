@@ -1,13 +1,14 @@
 /-
 Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: The Tau Ceti contributors
+Authors: The Tau Ceti contributors, jcguu95
 -/
 module
 
 public import TauCeti.Algebra.Lie.Current.Derivation
 public import TauCeti.Algebra.Lie.Current.Vacuum.Basic
 public import Mathlib.LinearAlgebra.Eigenspace.Basic
+public import TauCeti.Algebra.Vertex.FieldDegree
 
 /-!
 # Vector fields, translation and degree on the vacuum module
@@ -59,6 +60,9 @@ reformulation of the translation property needs `R` to be a `ℚ`-algebra.
   `T^k x₋₁|0⟩ = k! x₋ₖ₋₁|0⟩`.
 * `TauCeti.CurrentAlgebra.lie_vacuumDegreeOperator_ncoeff_currentField` and
   `TauCeti.CurrentAlgebra.lie_vacuumDegreeOperator_vacuumTranslation`: the degree relations.
+* `TauCeti.CurrentAlgebra.hasWeight_currentField`: current fields have weight one.
+* `TauCeti.CurrentAlgebra.ncoeff_nthProduct_currentField_apply_mem_eigenspace_vacuumDegreeOperator`:
+  the mode of index `n` of the product of index `k` shifts degree by `-n-k`.
 
 ## References
 
@@ -107,13 +111,20 @@ def vacuumVectorField (h : R⸨X⸩) (hh : 0 ≤ h.orderTop) :
 
 variable {Φ hΦ hΦs a}
 
+/-- Equal regular Laurent series induce the same vector field operator on the vacuum module. -/
+theorem vacuumVectorField_congr {f g : R⸨X⸩} (hf : 0 ≤ f.orderTop) (hg : 0 ≤ g.orderTop)
+    (h : f = g) :
+    vacuumVectorField Φ hΦ hΦs a f hf = vacuumVectorField Φ hΦ hΦs a g hg := by
+  subst h
+  rfl
+
 /-- The vector field `h d/dt` sends `u |0⟩` to `δ_h(u) |0⟩`. -/
 @[simp]
 theorem vacuumVectorField_smul_vacuum {h : R⸨X⸩} (hh : 0 ≤ h.orderTop) (u : UK) :
     vacuumVectorField Φ hΦ hΦs a h hh (u • vacuum Φ hΦ hΦs a) =
       (vectorFieldEnvelopingDerivation Φ hΦ hΦs a h : Module.End R UK) u • vacuum Φ hΦ hΦs a := by
   rw [← mk_eq_smul_vacuum, ← mk_eq_smul_vacuum]
-  simp only [vacuumVectorField, LinearMap.comp_apply, LinearEquiv.coe_coe,
+  simp only [vacuumVectorField, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
     Submodule.Quotient.restrictScalarsEquiv_symm_mk, Submodule.mapQ_apply,
     Submodule.Quotient.restrictScalarsEquiv_mk]
 
@@ -321,6 +332,34 @@ theorem vacuumTranslation_mem_eigenspace_vacuumDegreeOperator {μ : R}
   rw [sub_eq_iff_eq_add] at h
   rw [add_smul, one_smul, add_comm]
   exact h
+
+/-- Current fields have weight one for every shifted family of degree eigenspaces. -/
+theorem hasWeight_currentField (μ : R) (x : L) :
+    VertexOperator.HasWeight
+      (fun q : ℤ ↦ (vacuumDegreeOperator Φ hΦ hΦs a).eigenspace (μ + (q : R))) 1 (J x) := by
+  apply VertexOperator.hasWeight_def.mpr
+  intro q n v hv
+  have hi : μ + ((q + 1 - n - 1 : ℤ) : R) = (μ + (q : R)) - (n : R) := by
+    push_cast
+    ring
+  simpa only [hi] using
+    ncoeff_currentField_apply_mem_eigenspace_vacuumDegreeOperator x n hv
+
+/-- The n-th mode of the k-th current-field product shifts degree by -n-k. -/
+theorem ncoeff_nthProduct_currentField_apply_mem_eigenspace_vacuumDegreeOperator
+    (x y : L) (k n : ℤ) {μ : R} {v : VacuumModule Φ hΦ hΦs a}
+    (hv : v ∈ (vacuumDegreeOperator Φ hΦ hΦs a).eigenspace μ) :
+    ((VertexOperator.nthProduct k (J x) (J y))[[n]]) v ∈
+      (vacuumDegreeOperator Φ hΦ hΦs a).eigenspace (μ - (n : R) - (k : R)) := by
+  have hpair := (hasWeight_currentField (Φ := Φ) (hΦ := hΦ) (hΦs := hΦs) (a := a) μ x).nthProduct
+    (hasWeight_currentField (Φ := Φ) (hΦ := hΦ) (hΦs := hΦs) (a := a) μ y) k
+  have h0 : v ∈ (vacuumDegreeOperator Φ hΦ hΦs a).eigenspace (μ + ((0 : ℤ) : R)) := by
+    simpa only [Int.cast_zero, add_zero] using hv
+  have hi : μ + ((0 + (1 + 1 - k - 1) - n - 1 : ℤ) : R) =
+      μ - (n : R) - (k : R) := by
+    push_cast
+    ring
+  simpa only [hi] using hpair.map_mem n h0
 
 end TranslationDegree
 

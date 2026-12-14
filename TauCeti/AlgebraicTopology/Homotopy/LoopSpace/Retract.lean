@@ -64,8 +64,7 @@ theorem injective_singularHomologyMap_map_map_of_homotopicRel {X Q : Type u} [To
     [TopologicalSpace Q] {x : X} {q : Q} {s : C(X, Q)} {r : C(Q, X)} (hs : s x = q) (hr : r q = x)
     (h : (r.comp s).HomotopicRel (ContinuousMap.id X) {x}) (k : Type u) [Ring k] (m : ℕ) :
     Function.Injective (ContinuousMap.singularHomologyMap k m
-      (map (map s hs : C(MooreLoopSpace X x, MooreLoopSpace Q q)) (map_one (map s hs)) :
-        C(MooreLoopSpace (MooreLoopSpace X x) 1, MooreLoopSpace (MooreLoopSpace Q q) 1))) :=
+      (map (map s hs).toContinuousMap (map_one (map s hs))).toContinuousMap) :=
   -- `Ω²r ∘ Ω²s` is homotopic to the identity, so `(Ω²s)_*` has a left inverse.
   ContinuousMap.injective_singularHomologyMap_of_homotopic_comp_id k m
     (homotopicRel_comp_map_id (homotopicRel_comp_map_id h hs hr) (map_one (map s hs))
@@ -83,13 +82,12 @@ theorem injective_singularHomologyMap_map_map_of_surjective_singularHomologyMap 
     (h : Function.Surjective (ContinuousMap.singularHomologyMap ℤ (n + 2) (c.comp s)))
     (k : Type) [Ring k] (m : ℕ) :
     Function.Injective (ContinuousMap.singularHomologyMap k m
-      (map (map s hs : C(MooreLoopSpace _ x, MooreLoopSpace Q q)) (map_one (map s hs)) :
-        C(MooreLoopSpace (MooreLoopSpace _ x) 1, MooreLoopSpace (MooreLoopSpace Q q) 1))) := by
+      (map (map s hs).toContinuousMap (map_one (map s hs))).toContinuousMap) := by
   -- A homeomorphism `a` of the sphere with `a (c q) = x` makes `δ = a ∘ c ∘ s` a self-map of
   -- degree `±1` fixing `x`, so `δ ∘ δ ≃ id` relative to `x`.
   obtain ⟨a, ha⟩ := TauCeti.Sphere.exists_homeomorph_apply_eq (c q) x
   let A : C(sphere (0 : EuclideanSpace ℝ (Fin (n + 3))) 1,
-    sphere (0 : EuclideanSpace ℝ (Fin (n + 3))) 1) := a
+    sphere (0 : EuclideanSpace ℝ (Fin (n + 3))) 1) := a.toContinuousMap
   have hδ : (A.comp c).comp s x = x := by simp [A, hs, ha]
   have hδδ := ContinuousMap.homotopicRel_comp_self_id_of_surjective_singularHomologyMap hδ (by
     have hcomp : ⇑(ContinuousMap.singularHomologyMap ℤ (n + 2) ((A.comp c).comp s)) =

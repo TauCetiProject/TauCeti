@@ -100,7 +100,7 @@ theorem exists_heisenberg_detect {i j : X} (hij : i ≠ j) :
     (HeisenbergGroup.isProP_padicInt p).of_equiv e.symm
   let m : X → HeisenbergGroup ℤ_[p] := fun k ↦
     if k = i then ⟨1, 0, 0⟩ else if k = j then ⟨0, 1, 0⟩ else 1
-  let f := (ContinuousMonoidHom.toContinuousMonoidHom e).comp (lift hP (e.symm ∘ m))
+  let f := (ContinuousMonoidHom.ofClass e).comp (lift hP (e.symm ∘ m))
   refine ⟨f.toMonoidHom, f.continuous, ?_, ?_, ?_⟩
   · simp [f, lift_of, m]
   · simp [f, lift_of, m, hij.symm]

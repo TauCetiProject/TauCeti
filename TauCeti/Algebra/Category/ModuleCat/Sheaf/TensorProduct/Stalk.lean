@@ -212,7 +212,7 @@ theorem tensorStalkEquiv_naturality
   have hfg : PresheafOfModulesOfCommRing.Monoidal.tensorHom f.val g.val = f.val ⊗ₘ g.val := by
     rfl
   rw [hfg] at hp
-  simpa only [LinearMap.comp_apply, LinearEquiv.coe_coe,
+  simpa only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
     PresheafOfModules.tensorStalkEquiv_apply] using hp
 
 /-- The stalk of the monoidal tensor product of sheaves of modules is canonically the tensor

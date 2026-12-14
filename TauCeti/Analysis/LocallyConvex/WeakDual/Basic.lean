@@ -6,13 +6,18 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.LocallyConvex.WeakDual
+public import Mathlib.Analysis.Normed.Module.WeakDual
 public import Mathlib.Analysis.RCLike.Basic
+public import Mathlib.Topology.Algebra.Module.Spaces.ContinuousLinearMap
 public import TauCeti.Topology.Algebra.Module.Spaces.WeakDual
 
 /-!
-# Weak-star continuous functionals and real structure on a weak dual
+# Weak-star continuity and the real structure on a weak dual
 
-Every weak-star continuous linear functional on `WeakDual 𝕜 F` is evaluation at a point of `F`.
+The canonical map from the strong dual to the weak dual and precomposition on weak duals
+are continuous, and polars of any zero-neighbourhood basis cover `WeakDual 𝕜 M`
+(`WeakDual.exists_mem_polar_of_hasBasis`). Every weak-star continuous linear functional on
+`WeakDual 𝕜 F` is evaluation at a point of `F`.
 This is Mathlib's weak representation theorem `LinearMap.dualEmbedding_surjective` for the
 canonical pairing `topDualPairing 𝕜 F`, stated directly for the `WeakDual` type synonym, so that
 it applies to `WeakDual 𝕜 F` whatever instance path elaborated it. Hahn–Banach separation in a
@@ -36,11 +41,55 @@ theorem exists_forall_apply_eq_apply {𝕜 F : Type*} [NontriviallyNormedField �
     [AddCommGroup F] [Module 𝕜 F] [TopologicalSpace F] (l : StrongDual 𝕜 (WeakDual 𝕜 F)) :
     ∃ x : F, ∀ φ : WeakDual 𝕜 F, l φ = φ x := by
   obtain ⟨x, rfl⟩ := LinearMap.dualEmbedding_surjective (topDualPairing 𝕜 F) l
-  -- `WeakDual 𝕜 F` is by definition `WeakBilin (topDualPairing 𝕜 F)`, and `WeakBilin.eval`
+  -- `WeakDual 𝕜 F` is by definition `WeakBilin (topDualPairing 𝕜 F)`, and `LinearMap.IsWeak.eval`
   -- sends `x` to the functional `(topDualPairing 𝕜 F).flip x`.
   refine ⟨x, fun φ ↦ ?_⟩
-  simp only [WeakBilin.eval, LinearMap.coe_mk, AddHom.coe_mk]
+  simp only [LinearMap.IsWeak.eval, LinearMap.coe_mk, AddHom.coe_mk]
   exact topDualPairing_apply φ x
+
+section Polar
+
+open Filter
+open scoped Topology
+
+/-- For any basis `B` of neighbourhoods of `0` in `M`, every continuous linear functional
+`ψ : WeakDual 𝕜 M` lies in `WeakDual.polar 𝕜 (B i)` for some `i` satisfying the basis
+predicate. -/
+theorem exists_mem_polar_of_hasBasis {𝕜 M ι : Type*} [NontriviallyNormedField 𝕜]
+    [AddCommGroup M] [Module 𝕜 M] [TopologicalSpace M]
+    {p : ι → Prop} {B : ι → Set M} (hB : (𝓝 (0 : M)).HasBasis p B) (ψ : WeakDual 𝕜 M) :
+    ∃ i, p i ∧ ψ ∈ WeakDual.polar 𝕜 (B i) := by
+  have hψ : ψ ⁻¹' Metric.closedBall (0 : 𝕜) 1 ∈ 𝓝 (0 : M) :=
+    (WeakDual.toStrongDual ψ).continuous.continuousAt.preimage_mem_nhds
+      (by rw [map_zero]; exact Metric.closedBall_mem_nhds 0 one_pos)
+  obtain ⟨i, hi, hBi⟩ := hB.mem_iff.1 hψ
+  exact ⟨i, hi, (WeakDual.polar_def 𝕜 (B i)).symm ▸ fun x hx ↦ by simpa using hBi hx⟩
+
+end Polar
+
+section Continuity
+
+variable {𝕜 E F : Type*} [NormedField 𝕜]
+  [AddCommGroup E] [Module 𝕜 E] [TopologicalSpace E]
+  [AddCommGroup F] [Module 𝕜 F] [TopologicalSpace F]
+
+/-- The canonical identity map `StrongDual 𝕜 E → WeakDual 𝕜 E` is continuous for any topological
+module `E`. -/
+@[fun_prop]
+theorem continuous_toWeakDual [ContinuousSMul 𝕜 E] :
+    Continuous (StrongDual.toWeakDual : StrongDual 𝕜 E → WeakDual 𝕜 E) :=
+  continuous_of_continuous_eval fun z ↦ continuous_eval_const z
+
+/-- Precomposition with a continuous linear map `T : E →L[𝕜] F` is weak-star continuous. -/
+@[fun_prop]
+theorem continuous_precomp (T : E →L[𝕜] F) :
+    Continuous (fun φ : WeakDual 𝕜 F ↦ StrongDual.toWeakDual (T.precomp 𝕜 (toStrongDual φ))) := by
+  refine continuous_of_continuous_eval fun x ↦ ?_
+  simpa only [ContinuousLinearMap.precomp_apply, StrongDual.toWeakDual_apply,
+    ContinuousLinearMap.comp_apply, toStrongDual_apply, id_eq] using
+    continuous_eval (continuous_id : Continuous (id : WeakDual 𝕜 F → WeakDual 𝕜 F)) (T x)
+
+end Continuity
 
 section RCLike
 

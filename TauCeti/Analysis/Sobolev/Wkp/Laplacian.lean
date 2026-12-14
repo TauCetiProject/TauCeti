@@ -63,6 +63,8 @@ No boundedness or boundary regularity of `Ω` is used.
   test functions (`TauCeti.Wkp.ext_of_forall_integral_smul_value_eq`).
 * `TauCeti.Wkp.value_laplacianL_zero_ae_eq_trace`: on `W^{2,p}(Ω)` the weak Laplacian is the trace
   of the weak Hessian.
+* `TauCeti.Wkp.smul_valueL_sub_laplacianL_ae`: the operator `c - Δ` on `W^{2,p}(Ω)` sends `u` to
+  the class of `c u - tr D²u`.
 
 ## References
 
@@ -111,11 +113,12 @@ theorem integral_fderiv_fderiv_smul_value_eq_inner_iteratedGradient (u : Wkp mu 
   have e2 := hcomp.integral_lineDeriv_smul_eq_neg_integral_smul φ
   simp_rw [TestFunction.lineDerivOp_apply_eq_fderiv, TestFunction.lineDeriv_lineDerivOp_comm φ v w]
     at e1
-  simp_rw [TestFunction.lineDeriv_eq_fderiv] at e2
+  simp_rw [TestFunction.lineDeriv_eq_fderiv _ le_top] at e2
   rw [value_succ, ← neg_neg (∫ x, (φ : E → ℝ) x • _ ∂mu), ← e2, ← e1]
   refine integral_congr_ae (ae_of_all _ fun x => ?_)
   dsimp only
-  rw [← TestFunction.lineDerivCLM_lineDerivCLM_apply, TestFunction.coe_lineDerivCLM,
+  rw [← TestFunction.lineDerivCLM_lineDerivCLM_apply (𝕜 := ℝ) (k := ⊤) (l := ⊤) _ le_top le_top,
+    TestFunction.coe_lineDerivCLM _ le_top,
     TestFunction.lineDerivOp_eq_lineDerivCLM ℝ]
 
 /-- **Constant-coefficient second-order operators against test functions.** For
@@ -130,7 +133,7 @@ theorem integral_sum_smul_fderiv_fderiv_smul_value_eq_sum_mul_inner_iteratedGrad
   set φ₂ : ι → ι → 𝓓(Omega, ℝ) := fun i j =>
     TestFunction.lineDerivCLM ℝ (b i) (TestFunction.lineDerivCLM ℝ (b j) φ)
   have hφ₂ : ∀ i j x, φ₂ i j x = fderiv ℝ (fderiv ℝ (φ : E → ℝ)) x (b i) (b j) :=
-    fun i j x => TestFunction.lineDerivCLM_lineDerivCLM_apply φ (b i) (b j) x
+    fun i j x => TestFunction.lineDerivCLM_lineDerivCLM_apply φ le_top le_top (b i) (b j) x
   have hval : LocallyIntegrableOn (value 2 u : E → ℝ) Omega mu := locallyIntegrableOn_value 2 u
   have hH : ∀ i j, LocallyIntegrableOn
       (fun x => ⟪iteratedGradient 1 u x (b i), b j⟫_ℝ) Omega mu := fun i j => by
@@ -229,8 +232,9 @@ theorem integral_fderiv_fderiv_smul_value_eq (k : ℕ) (u : Wkp mu Omega p (k + 
     u).integral_lineDeriv_smul_eq_neg_integral_smul (TestFunction.lineDerivCLM ℝ v φ)
   have e2 := (hasWeakLineDerivOn_lineDerivL v k
     (lineDerivL v (k + 1) u)).integral_lineDeriv_smul_eq_neg_integral_smul φ
-  rw [TestFunction.coe_lineDerivCLM] at e1
-  simp_rw [TestFunction.lineDeriv_lineDeriv_eq_fderiv_fderiv, TestFunction.lineDeriv_eq_fderiv]
+  rw [TestFunction.coe_lineDerivCLM _ le_top] at e1
+  simp_rw [TestFunction.lineDeriv_lineDeriv_eq_fderiv_fderiv _ le_top,
+    TestFunction.lineDeriv_eq_fderiv _ le_top]
     at e1 e2
   rw [e1, e2, neg_neg]
 
@@ -251,8 +255,8 @@ private theorem integral_laplacian_smul_value_eq_sum {ι : Type*} [Fintype ι]
     have := integrable_lineDeriv_smul_of_locallyIntegrableOn
       (hasWeakLineDerivOn_lineDerivL (b i) (k + 1) u).locallyIntegrableOn
       (TestFunction.lineDerivCLM ℝ (b i) φ) (b i)
-    rw [TestFunction.coe_lineDerivCLM] at this
-    simpa only [TestFunction.lineDeriv_lineDeriv_eq_fderiv_fderiv] using this
+    rw [TestFunction.coe_lineDerivCLM _ le_top] at this
+    simpa only [TestFunction.lineDeriv_lineDeriv_eq_fderiv_fderiv _ le_top] using this
   have hint₂ : ∀ i, Integrable (fun x ↦ (φ : E → ℝ) x •
       value k (lineDerivL (b i) k (lineDerivL (b i) (k + 1) u)) x) mu := fun i ↦
     φ.integrable_smul (hasWeakLineDerivOn_lineDerivL (b i) k
@@ -318,5 +322,17 @@ theorem value_laplacianL_zero_ae_eq_trace (u : Wkp mu Omega p 2) :
       fun x ↦ LinearMap.trace ℝ E (iteratedGradient 1 u x) :=
   ((forall_integral_laplacian_smul_value_eq_iff u (locallyIntegrableOn_value 0 _)).1
     (integral_laplacian_smul_value_eq_laplacianL 0 u)).symm
+
+/-- The operator `c - Δ` on `W^{2,p}(Ω)` sends `u` to the class of `x ↦ c u(x) - tr D²u(x)`,
+where `D²u` is the weak Hessian. -/
+theorem smul_valueL_sub_laplacianL_ae (c : ℝ) (u : Wkp mu Omega p 2) :
+    ((c • valueL 2 - valueL 0 ∘L laplacianL 0 : Wkp mu Omega p 2 →L[ℝ] Lp ℝ p (mu.restrict Omega))
+        u : E → ℝ) =ᵐ[mu.restrict Omega]
+      fun x ↦ c * value 2 u x - LinearMap.trace ℝ E (iteratedGradient 1 u x) := by
+  filter_upwards [Lp.coeFn_sub (c • valueL 2 u) (valueL 0 (laplacianL 0 u)),
+    Lp.coeFn_smul c (valueL 2 u), value_laplacianL_zero_ae_eq_trace u] with x h₁ h₂ h₃
+  simp only [_root_.sub_apply, _root_.smul_apply, ContinuousLinearMap.comp_apply, h₁,
+    Pi.sub_apply, h₂, Pi.smul_apply, smul_eq_mul]
+  rw [valueL_apply, valueL_apply, h₃]
 
 end TauCeti.Wkp

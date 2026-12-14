@@ -26,7 +26,7 @@ import TauCeti.RingTheory.Localization.Away.Basic
 import TauCeti.RingTheory.Noetherian.LinearMap
 import TauCeti.RingTheory.Polynomial.Cyclotomic.Separable
 import TauCeti.RingTheory.Spectrum.Prime.Idempotent
-import TauCeti.RingTheory.Spectrum.Prime.LocallyConstant
+import TauCeti.RingTheory.Spectrum.Prime.LocallyConstant.Basic
 
 /-!
 # Mayer–Vietoris descent and Kummer surjectivity for two charts of a line
@@ -609,7 +609,7 @@ theorem exists_locallyConstant_eq_comap_sub_comap_of_pow_eq_mul {A B C D : Type*
     rwa [← hη.eq_orderOf] at h1
   have h_sum : (i : ZMod ℓ) + ex pB + ey pC = v p := by
     simpa [Nat.cast_add, ZMod.natCast_zmod_val] using (ZMod.natCast_eq_natCast_iff _ _ ℓ).mpr hmod
-  simpa [LocallyConstant.sub_apply, LocallyConstant.coe_comap, LocallyConstant.neg_apply,
+  simpa [sub_apply, LocallyConstant.coe_comap, neg_apply,
     LocallyConstant.map_apply, pB, pC, sub_neg_eq_add] using h_sum.symm
 
 private theorem exists_locallyConstant_eq_comap_sub_comap_of_nonunit_factor {A B C D : Type*}

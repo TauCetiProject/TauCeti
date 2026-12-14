@@ -8,7 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.DifferentialForm.Continuity
 public import TauCeti.Geometry.Manifold.DifferentialForm.Integration.ChangeOfVariables
 public import TauCeti.MeasureTheory.Measure.Glue
-public import TauCeti.Geometry.Manifold.Measure.Chart
+public import TauCeti.Geometry.Manifold.Measure.Chart.Basic
 public import TauCeti.Geometry.Manifold.Measure
 public import Mathlib.MeasureTheory.Measure.OpenPos
 public import Mathlib.MeasureTheory.Measure.Typeclasses.NullSingletonClass
@@ -58,6 +58,8 @@ this construction gives the Liouville measure of a symplectic manifold.
   finite.
 * `TauCeti.RoughForm.aemeasurable_ofReal_abs_inChartAt`: the coordinate density of a continuous
   form is a.e.-measurable on chart images, for any measure on the model space.
+* `TauCeti.RoughForm.setIntegral_measure_of_subset`: integration against the measure of a
+  continuous form over a subset of a chart source, in coordinates.
 * `TauCeti.RoughForm.isOpenPosMeasure_measure`: the measure of a continuous nowhere-vanishing form
   is positive on nonempty open sets.
 * `TauCeti.RoughForm.nullSingletonClass_measure`: in positive dimension points are null.
@@ -214,7 +216,7 @@ theorem measure_smul (c : ℝ) (φ : RoughForm I M ℝ k) :
     ← lintegral_const_mul' _ _ ENNReal.ofReal_ne_top]
   refine setLIntegral_congr_fun (hs.image_extChartAt α hsub) fun y _ ↦ ?_
   rw [← ENNReal.ofReal_mul (abs_nonneg c), ← abs_mul, inChartAt_apply, inChartAt_apply,
-    Pi.smul_apply, ContinuousAlternatingMap.smul_apply, smul_eq_mul]
+    Pi.smul_apply, _root_.smul_apply, smul_eq_mul]
 
 /-- A top form and its negative have the same measure. -/
 @[simp]
@@ -260,6 +262,26 @@ theorem aemeasurable_ofReal_abs_inChartAt [MeasurableSpace E] [OpensMeasurableSp
         ((image_mono hsα).trans (extChartAt I α).image_source_eq_target.subset))))).aemeasurable
     (hs.image_extChartAt α hsα)
 
+/-- **Integration in coordinates** against the measure of a continuous top form: over a measurable
+subset `s` of a chart source, the integral of `g` against `|φ|` is the coordinate integral, over
+the image of `s`, of `g` read in the chart weighted by the absolute coefficient of `φ`. No
+measurability or integrability of `g` is needed. -/
+theorem setIntegral_measure_of_subset {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
+    {φ : RoughForm I M ℝ k} (hφ : IsSmoothForm I 0 φ) {α : M} {s : Set M}
+    (hs : MeasurableSet s) (hsub : s ⊆ (extChartAt I α).source) (g : M → F) :
+    ∫ x in s, g x ∂φ.measure =
+      ∫ y in (extChartAt I α) '' s,
+        |φ.inChartAt α y (finBasisOfFinrankEq ℝ E hk.out)| • g ((extChartAt I α).symm y)
+          ∂(finBasisOfFinrankEq ℝ E hk.out).addHaar := by
+  have hρ := aemeasurable_ofReal_abs_inChartAt hφ (finBasisOfFinrankEq ℝ E hk.out) hs hsub
+    (μ := (finBasisOfFinrankEq ℝ E hk.out).addHaar)
+  rw [← inter_eq_left.2 hsub] at hρ
+  rw [← Measure.restrict_restrict_of_subset hsub, measure_restrict_source, chartMeasure,
+    setIntegral_map_comap_withDensity_extChartAt α _ hs hρ
+      (Filter.Eventually.of_forall fun _ ↦ ENNReal.ofReal_lt_top), inter_eq_left.2 hsub]
+  exact setIntegral_congr_fun (hs.image_extChartAt α hsub) fun y _ ↦ by
+    rw [ENNReal.toReal_ofReal (abs_nonneg _)]
+
 /-- **The measure of a continuous nowhere-vanishing top form is positive on nonempty open sets.**
 In a chart the coefficient of such a form vanishes nowhere, and a nonempty open subset of a chart
 source has a coordinate image of positive Lebesgue measure, even at boundary or corner points. -/
@@ -285,7 +307,7 @@ theorem isOpenPosMeasure_measure {φ : RoughForm I M ℝ k} (hφ : IsSmoothForm 
     have hz0 : φ.inChartAt x (e z) ≠ 0 := by
       have h0' : (0 : RoughForm I M ℝ k).inChartAt x (e z) = 0 := by
         ext v
-        simp only [inChartAt_apply, Pi.zero_apply, ContinuousAlternatingMap.coe_zero]
+        simp only [inChartAt_apply, Pi.zero_apply, FunLike.coe_zero]
       rw [← h0', Ne, inChartAt_chart_eq_iff (hVsub hz)]
       exact h0 z
     rw [Ne, ENNReal.ofReal_eq_zero, not_le, abs_pos]

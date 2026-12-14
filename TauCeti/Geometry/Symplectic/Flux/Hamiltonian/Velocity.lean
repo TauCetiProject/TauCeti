@@ -5,13 +5,15 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Diffeomorphism.Diffeotopy.Velocity
+public import TauCeti.Geometry.Diffeomorphism.Diffeotopy.Velocity.Basic
 public import TauCeti.Geometry.Symplectic.Flux.Hamiltonian
 import TauCeti.Geometry.Manifold.Diffeomorph.Basic
 import TauCeti.Geometry.Manifold.DifferentialForm.Interior
 import TauCeti.Geometry.Manifold.DifferentialForm.ParametricPrimitive
 import TauCeti.Geometry.Manifold.Flow.Parametric
 import TauCeti.Geometry.Manifold.Instances.Icc
+import TauCeti.Geometry.Manifold.LocalDiffeomorph.Composition
+import TauCeti.Geometry.Manifold.MFDeriv.Constancy
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 
 /-!
@@ -55,6 +57,8 @@ one smooth Hamiltonian.
   `(Φ^* σ)_(x, t)(∂ₜ, v)` is `σ_{φ_t x}(X_t (φ_t x), dφ_t v)`.
 * `TauCeti.Diffeotopy.HasHamiltonian.isHamiltonianVectorField_velocity`: a Hamiltonian `F` along
   the motion makes each velocity field `X_t` the Hamiltonian vector field of `F_t ∘ φ_t⁻¹`.
+* `TauCeti.Diffeotopy.HasHamiltonian.sub_apply_eq_sub_apply_of_isHamiltonianVectorField`: on a
+  connected manifold, a Hamiltonian along the motion is determined at each time up to a constant.
 * `TauCeti.Diffeotopy.exists_hasHamiltonian_iff`: a diffeotopy has a Hamiltonian, read along the
   motion, exactly when each of its velocity fields is a Hamiltonian vector field.
 * `TauCeti.Diffeotopy.isHamiltonian_iff_forall_isHamiltonianVectorField_velocity`: a diffeotopy
@@ -132,16 +136,33 @@ theorem HasHamiltonian.isHamiltonianVectorField_velocity {F : M × unitInterval 
     rwa [(Φ.timeSlice t).apply_symm_apply] at h
   have h₁ : mvfderiv J ((fun x ↦ F (x, t)) ∘ (Φ.timeSlice t).symm) y w =
       mvfderiv J (fun x ↦ F (x, t)) x v :=
-    DFunLike.congr_fun ((Φ.timeSlice t).symm.mvfderiv_comp_diffeomorph (by simp) _ y) w
+    DFunLike.congr_fun (((Φ.timeSlice t).symm.isLocalDiffeomorph y).mvfderiv_comp (by simp) _) w
   -- The defining identity of `F` at `(x, t)`, through the velocity field.
   have h₂ : SmoothBundleForm.eval₂ σ (Φ (t, x)) (Φ.velocity t (Φ (t, x)))
       (mfderiv J J (Φ.timeSlice t) x v) = mvfderiv J (fun x ↦ F (x, t)) x v :=
     (mpullback_cylinderMap_apply_eq_eval₂_velocity (x, t) v).symm.trans
-      ((hF.mpullback_cylinderMap_apply (x, t) v).trans
-        ((hF.contMDiff.mdifferentiableAt (by simp)).mvfderiv_prod_eq_apply_of_snd_eq_zero
-          (v := (v, 0)) rfl))
+      (hF.mvfderiv_slice_apply x t v).symm
   rw [h₁, ← h₂, hy]
   exact congrArg (SmoothBundleForm.eval₂ σ y (Φ.velocity t y)) hw.symm
+
+/-- **Hamiltonians are determined up to functions of time.** Let `F` be a Hamiltonian of `φ_t`,
+read along the motion, on a connected manifold. If at time `t` the velocity field `X_t` is also the
+Hamiltonian vector field of a differentiable function `G`, then `F_t - G ∘ φ_t` is constant: the
+functions `F_t ∘ φ_t⁻¹` and `G` are Hamiltonians of the same vector field, so their difference has
+zero differential. -/
+theorem HasHamiltonian.sub_apply_eq_sub_apply_of_isHamiltonianVectorField [PreconnectedSpace M]
+    {F : M × unitInterval → ℝ} (hF : Φ.HasHamiltonian σ F) {t : unitInterval} {G : M → ℝ}
+    (hG : MDifferentiable J 𝓘(ℝ) G) (hGX : σ.IsHamiltonianVectorField G (Φ.velocity t))
+    (x y : M) : F (x, t) - G (Φ (t, x)) = F (y, t) - G (Φ (t, y)) := by
+  have hFt : MDifferentiable J 𝓘(ℝ) ((fun z ↦ F (z, t)) ∘ (Φ.timeSlice t).symm) :=
+    ((hF.contMDiff.comp (contMDiff_id.prodMk contMDiff_const)).comp
+      (Φ.timeSlice t).symm.contMDiff).mdifferentiable (by simp)
+  have hdiff := (hF.isHamiltonianVectorField_velocity t).sub hGX hFt hG
+  rw [sub_self, SmoothTwoForm.isHamiltonianVectorField_zero_iff] at hdiff
+  have hconst := (hFt.sub hG).apply_eq_of_mfderiv_eq_zero
+    (fun z ↦ mvfderiv_eq_zero_iff.1 (hdiff z)) (Φ (t, x)) (Φ (t, y))
+  simpa only [Pi.sub_apply, Function.comp_apply, ← timeSlice_apply,
+    Diffeomorph.symm_apply_apply] using hconst
 
 /-- If the velocity field `X_t` is the Hamiltonian vector field of `H`, then `H ∘ φ_t` is a
 primitive of the slice at time `t` of the one-form `ι_{∂ₜ} Φ^* σ` on the cylinder. -/
@@ -149,7 +170,8 @@ private theorem mvfderiv_comp_timeSlice_eq_interior_mpullback_cylinderMap {t : u
     {H : M → ℝ} (hX : σ.IsHamiltonianVectorField H (Φ.velocity t)) (x : M) (v : E) :
     mvfderiv J (H ∘ Φ.timeSlice t) x v =
       timeContraction σ Φ (x, t) ![(v, (0 : EuclideanSpace ℝ (Fin 1)))] := by
-  refine (DFunLike.congr_fun ((Φ.timeSlice t).mvfderiv_comp_diffeomorph (by simp) H x) v).trans ?_
+  refine (DFunLike.congr_fun (((Φ.timeSlice t).isLocalDiffeomorph x).mvfderiv_comp (by simp) H)
+    v).trans ?_
   refine (SmoothTwoForm.isHamiltonianVectorField_iff.1 hX _ _).symm.trans ?_
   have h := mpullback_cylinderMap_apply_eq_eval₂_velocity (σ := σ) (Φ := Φ) (x, t) v
   rw [← timeSlice_apply] at h

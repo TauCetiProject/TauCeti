@@ -173,7 +173,8 @@ theorem abs_sub_le_on_convexSection_of_smul_le_mongeAmpereMeasure_le_smul {Ω : 
   have hSo : IsOpen S := isOpen_convexSection hΩ huc ℓ.continuous_of_finiteDimensional
   have hw0 : ∀ y ∈ frontier S, u y + (-ℓ) y + c = 0 := by
     intro y hy
-    have heq := eq_of_mem_frontier_convexSection hΩ huc ℓ.continuous_of_finiteDimensional hSΩ hy
+    have heq := eq_of_mem_frontier_convexSection hΩ huc ℓ.continuous_of_finiteDimensional
+      (hSΩ (frontier_subset_closure hy)) hy
     simp only [LinearMap.neg_apply, map_sub, c] at heq ⊢
     linarith
   have hMA := mongeAmpereMeasure_ite_convexSection_add_linearMap
@@ -463,7 +464,7 @@ theorem exists_ofReal_pow_le_mul_measure_convexSection_mul_mongeAmpereMeasure :
   -- Subtract the plane: `v y = u y - u x - ℓ (y - x) - h` vanishes on the boundary of `S`.
   set c := ℓ x - u x - h
   have hfr : ∀ y ∈ frontier S, 0 ≤ u y + (-ℓ) y + c := fun y hy => by
-    have := eq_of_mem_frontier_convexSection hΩ huc hℓ hSΩ hy
+    have := eq_of_mem_frontier_convexSection hΩ huc hℓ (hSΩ (frontier_subset_closure hy)) hy
     simp only [LinearMap.neg_apply, map_sub, c] at this ⊢
     linarith
   have key := hC S (fun y => u y + (-ℓ) y + c) hSo hSb
@@ -498,7 +499,7 @@ theorem exists_mul_measure_convexSection_sq_le_mul_ofReal_pow :
   -- Subtract the plane: `v y = u y - u x - ℓ (y - x) - h` lies between `-h` and `0` on `S`.
   set c := ℓ x - u x - h
   have hfr : ∀ y ∈ frontier S, u y + (-ℓ) y + c ≤ 0 := fun y hy => by
-    have := eq_of_mem_frontier_convexSection hΩ huc hℓ hSΩ hy
+    have := eq_of_mem_frontier_convexSection hΩ huc hℓ (hSΩ (frontier_subset_closure hy)) hy
     simp only [LinearMap.neg_apply, map_sub, c] at this ⊢
     linarith
   have hlow : ∀ y ∈ S, -h ≤ u y + (-ℓ) y + c := fun y hy => by

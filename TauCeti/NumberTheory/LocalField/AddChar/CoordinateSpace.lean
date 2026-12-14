@@ -11,7 +11,7 @@ public import TauCeti.MeasureTheory.Group.LocalFieldScaling
 public import TauCeti.MeasureTheory.Measure.Lebesgue.Matrix
 public import TauCeti.NumberTheory.LocalField.CoordinateBox
 public import TauCeti.NumberTheory.LocalField.AddChar.SelfDualMeasure
-import TauCeti.LinearAlgebra.Matrix.Dual
+import TauCeti.LinearAlgebra.Matrix.Dual.Basic
 import TauCeti.NumberTheory.LocalField.Topology
 import TauCeti.Order.Filter.Pi
 import TauCeti.Topology.Algebra.Group.LocallyConstant
@@ -204,7 +204,7 @@ theorem coe_characterAnnihilator_valuationBox {ι : Type*} [Fintype ι] [Decidab
     rw [← Matrix.toBilin'_apply', Matrix.toBilin'_toMatrix']
   ext w
   simp only [SetLike.mem_coe, AddSubgroup.mem_characterAnnihilator, mem_preimage,
-    Matrix.toLin'_apply, mem_valuationBox, hB]
+    Matrix.toLin'_apply', Matrix.mulVecLin_apply, mem_valuationBox, hB]
   exact forall_dotProduct_eq_one_iff_forall_valuation_le (setOf_eq_one_mem_nhds_zero hψ) h1 m _
 
 end AddChar

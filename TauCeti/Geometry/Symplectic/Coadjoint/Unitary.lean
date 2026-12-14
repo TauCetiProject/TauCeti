@@ -27,9 +27,11 @@ In matrix entries the form is
 `ω_s([X], [Y]) = ∑ₐ ∑_b (sₐ - s_b) Im (X_(a b) Y_(b a))`
 (`TauCeti.kksForm_unitaryTorusDualInclusion_mk`). The stabilizer `𝔲(n)_s` consists of the
 `X ∈ 𝔲(n)` with `X_(j k) = 0` whenever `s_j ≠ s_k`
-(`TauCeti.mem_lieAnnihilator_unitaryTorusDualInclusion_iff`), so the tangent model is described
-by the entries `X_(j k)` over the pairs `(j, k)` with `s_k < s_j`. These entries are complex
-coordinates on it (`TauCeti.unitaryRootCoordinates s`), and in them
+(`TauCeti.mem_lieAnnihilator_unitaryTorusDualInclusion_iff`); the root plane of a pair `(j, k)`
+lies in it exactly when `s_j = s_k`
+(`TauCeti.unitaryRootVector_mem_lieAnnihilator_unitaryTorusDualInclusion_iff`). So the tangent
+model is described by the entries `X_(j k)` over the pairs `(j, k)` with `s_k < s_j`. These
+entries are complex coordinates on it (`TauCeti.unitaryRootCoordinates s`), and in them
 
 `ω_s(u, v) = ∑_(s_k < s_j) 2 (s_j - s_k) Im (conj (u_(j k)) v_(j k))`
 
@@ -47,8 +49,11 @@ Consequently:
   (`TauCeti.finrank_lieAnnihilator_unitaryTorusDualInclusion`). If the distinct values of `s`
   have multiplicities `m₁, …, m_r`, these are `n² - ∑ mᵢ²` and `∑ mᵢ²`. For pairwise distinct
   values the orbit has dimension `n (n - 1)`
-  (`TauCeti.finrank_quotient_lieAnnihilator_unitaryTorusDualInclusion_of_injective`), and for a
-  single nonzero value, `s = (0, …, a, …, 0)`, it has dimension `2 (n - 1)`
+  (`TauCeti.finrank_quotient_lieAnnihilator_unitaryTorusDualInclusion_of_injective`). For
+  `s = a 1_S`, with `a ≠ 0` and `S` a set of `r` indices, the tangent model has dimension
+  `2 r (n - r)`, the real dimension of the Grassmannian of `r`-planes in `ℂⁿ`
+  (`TauCeti.finrank_quotient_lieAnnihilator_unitaryTorusDualInclusion_indicator`). Its one-index
+  case is a single nonzero value, `s = (0, …, a, …, 0)`, with dimension `2 (n - 1)`
   (`TauCeti.finrank_quotient_lieAnnihilator_unitaryTorusDualInclusion_single`); for `U(n + 1)` and
   `s = (1, 0, …, 0)`, the orbit of a rank-one projector, this is `2 n`.
 * **Compatible complex structure.** Since every coefficient `2 (s_j - s_k)` is positive,
@@ -149,6 +154,22 @@ theorem mem_lieAnnihilator_unitaryTorusDualInclusion_iff {s : ι → ℝ}
     by_cases hjk : s j = s k
     · rw [hjk, mul_comm]
     · rw [h j k hjk, zero_mul, mul_zero]
+
+/-- **A root plane lies in the stabilizer exactly when its root vanishes.** A nonzero root vector
+`z E_(j k) - conj z E_(k j)` stabilizes `⟨diag(s), ·⟩` exactly when `s_j = s_k`. -/
+theorem unitaryRootVector_mem_lieAnnihilator_unitaryTorusDualInclusion_iff {s : ι → ℝ} {j k : ι}
+    {z : ℂ} (hz : z ≠ 0) :
+    unitaryRootVector j k z ∈
+        lieAnnihilator ℝ (unitaryLieAlgebra ι) (unitaryTorusDualInclusion ι s) ↔ s j = s k := by
+  rw [mem_lieAnnihilator_unitaryTorusDualInclusion_iff]
+  refine ⟨fun h ↦ of_not_not fun hs ↦ hz ?_, fun hs a b hab ↦ ?_⟩
+  · have hjk : j ≠ k := fun hjk ↦ hs (congrArg s hjk)
+    simpa [coe_unitaryRootVector_apply_apply, hjk] using h j k hs
+  · rw [coe_unitaryRootVector_apply_apply]
+    -- The two nonzero entries sit at `(j, k)` and `(k, j)`, where `s` takes equal values.
+    have h₁ : ¬(j = a ∧ k = b) := by rintro ⟨rfl, rfl⟩; exact hab hs
+    have h₂ : ¬(k = a ∧ j = b) := by rintro ⟨rfl, rfl⟩; exact hab hs.symm
+    simp [h₁, h₂]
 
 /-! ### The Kirillov–Kostant–Souriau form in matrix entries -/
 
@@ -350,35 +371,40 @@ theorem finrank_lieAnnihilator_unitaryTorusDualInclusion :
     exact Fintype.card_congr (Equiv.sumCompl fun p : ι × ι => s p.1 = s p.2)
   omega
 
+/-- **The orbit through a projector covector has dimension `2 r (n - r)`**: for a set `s` of `r`
+indices and `a ≠ 0`, the tangent model of the orbit of `U(n)` through `⟨a diag(1_s), ·⟩` has real
+dimension `2 r (n - r)`. For `a = 1` this is the covector of the orthogonal projector onto the
+coordinate plane spanned by the `eᵢ` with `i ∈ s`, and `2 r (n - r)` is the real dimension of the
+Grassmannian of `r`-planes in `ℂⁿ`. -/
+theorem finrank_quotient_lieAnnihilator_unitaryTorusDualInclusion_indicator (s : Finset ι)
+    {a : ℝ} (ha : a ≠ 0) :
+    finrank ℝ (unitaryLieAlgebra ι ⧸
+        (lieAnnihilator ℝ (unitaryLieAlgebra ι)
+          (unitaryTorusDualInclusion ι ((s : Set ι).indicator fun _ ↦ a))).toSubmodule) =
+      2 * (s.card * (Fintype.card ι - s.card)) := by
+  rw [finrank_quotient_lieAnnihilator_unitaryTorusDualInclusion_eq_two_mul, ← Finset.card_compl]
+  congr 1
+  -- The pairs `(j, k)` with `a 1_s(k) < a 1_s(j)` are those in `s × sᶜ` if `0 < a`, and those in
+  -- `sᶜ × s` if `a < 0`.
+  rcases ha.lt_or_gt with ha | ha
+  on_goal 1 => rw [mul_comm]
+  all_goals
+    rw [← Finset.card_product, ← Fintype.card_coe]
+    refine Fintype.card_congr (Equiv.subtypeEquivRight fun p ↦ ?_)
+    by_cases h₁ : p.1 ∈ s <;> by_cases h₂ : p.2 ∈ s <;> simp [h₁, h₂, ha, ha.le]
+
 /-- **The orbit through a rank-one diagonal covector has dimension `2 (n - 1)`**: for `a ≠ 0`, the
 tangent model of the orbit of `U(n)` through `⟨diag(0, …, a, …, 0), ·⟩` has real dimension
-`2 (n - 1)`. The pairs `(j, k)` with `s_j ≠ s_k` are the `(i, k)` and `(k, i)` with `k ≠ i`. For
-`U(n + 1)` and `s = (1, 0, …, 0)`, the orbit of a rank-one projector, this is `2 n`, the
-dimension of `CPⁿ`. -/
+`2 (n - 1)`. For `U(n + 1)` and `s = (1, 0, …, 0)`, the orbit of a rank-one projector, this is
+`2 n`, the dimension of `CPⁿ`. -/
 theorem finrank_quotient_lieAnnihilator_unitaryTorusDualInclusion_single (i : ι) {a : ℝ}
     (ha : a ≠ 0) :
     finrank ℝ (unitaryLieAlgebra ι ⧸
         (lieAnnihilator ℝ (unitaryLieAlgebra ι)
           (unitaryTorusDualInclusion ι (Pi.single i a))).toSubmodule) =
       2 * (Fintype.card ι - 1) := by
-  rw [finrank_quotient_lieAnnihilator_unitaryTorusDualInclusion]
-  -- `s j ≠ s k` for `s = Pi.single i a` exactly when one of `j`, `k` is `i` and the other is not.
-  have hs (p : ι × ι) : (Pi.single i a : ι → ℝ) p.1 ≠ (Pi.single i a : ι → ℝ) p.2 ↔
-      p.1 = i ∧ p.2 ≠ i ∨ p.2 = i ∧ p.1 ≠ i := by
-    rcases eq_or_ne p.1 i with h₁ | h₁ <;> rcases eq_or_ne p.2 i with h₂ | h₂ <;>
-      simp [*, ha.symm]
-  rw [Fintype.card_congr (Equiv.subtypeEquivRight hs),
-    Fintype.card_subtype_or_disjoint _ _ fun _ hp hq x hx => (hq x hx).2 (hp x hx).1,
-    Fintype.card_congr ((Equiv.prodComm ι ι).subtypeEquiv fun _ => Iff.rfl :
-      {p : ι × ι // p.2 = i ∧ p.1 ≠ i} ≃ {p : ι × ι // p.1 = i ∧ p.2 ≠ i}),
-    ← two_mul]
-  congr 1
-  exact (Fintype.card_congr
-    { toFun := fun p ↦ ⟨p.val.2, p.property.2⟩
-      invFun := fun k ↦ ⟨(i, k.val), rfl, k.property⟩
-      left_inv := by rintro ⟨⟨j, k⟩, rfl, -⟩; rfl
-      right_inv := fun _ ↦ rfl : {p : ι × ι // p.1 = i ∧ p.2 ≠ i} ≃ {k : ι // k ≠ i}}).trans
-    (by simp)
+  have h := finrank_quotient_lieAnnihilator_unitaryTorusDualInclusion_indicator {i} ha
+  rwa [Finset.coe_singleton, Set.indicator_singleton, Finset.card_singleton, one_mul] at h
 
 /-- **The regular coadjoint orbits of `U(n)` have dimension `n (n - 1)`**: for pairwise distinct
 `s₁, …, sₙ`, the tangent model of the orbit through `⟨diag(s), ·⟩` has real dimension `n (n - 1)`,

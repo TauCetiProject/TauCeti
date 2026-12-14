@@ -155,7 +155,7 @@ theorem shortExactEquivOfBasis_unique
         shortExactEquivOfBasis hf he hq b c
           (exteriorPower.ιMulti R n b ⊗ₜ[R] exteriorPower.ιMulti R r c) := by
     rw [← hz, h, shortExactEquivOfBasis_tmul_ιMulti]
-  simpa only [TensorProduct.smul_tmul_smul, map_smul, LinearEquiv.coe_coe]
+  simpa only [TensorProduct.smul_tmul_smul, map_smul, LinearEquiv.coe_toLinearMap]
     using congrArg (fun t ↦ (a * d) • t) hbase
 
 /-- Changing either finite basis leaves the determinant comparison unchanged. -/

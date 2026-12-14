@@ -17,8 +17,12 @@ import TauCeti.Analysis.Normed.Module.Multilinear.Basic
 
 Precomposition by a continuous linear map acts boundedly on `CkHolderSpace`. The derivative
 of order `i` is pulled back in all `i` arguments, and the top Hölder seminorm acquires the
-additional factor `‖e‖^α`. Invertible linear coordinate changes therefore give continuous
-linear equivalences, and linear isometric equivalences induce linear isometric equivalences.
+additional factor `‖e‖^α`. The Hölder part needs no bounds on `f`: precomposing any `Cᵏ` map
+whose `k`-th derivative is `α`-Hölder with constant `C` gives one whose `k`-th derivative is
+`α`-Hölder with constant `‖e‖^k C ‖e‖^α`
+(`ContinuousLinearMap.holderWith_iteratedFDeriv_comp_right`). Invertible linear coordinate
+changes therefore give continuous linear equivalences, and linear isometric equivalences induce
+linear isometric equivalences.
 These maps transport spatial initial data together with parabolic changes of coordinates.
 
 Postcomposition by a continuous linear map `g : F →L[ℝ] G` of the values also acts boundedly
@@ -31,8 +35,10 @@ need not be open, at each point of which the map is `Cⁿ`
 (`ContinuousLinearMap.holderOnWith_iteratedFDeriv_comp_left_of_contDiffAt`), for derivatives
 within a set with unique derivatives
 (`ContinuousLinearMap.holderOnWith_iteratedFDerivWithin_comp_left`), and for finite sums
-`x ↦ ∑ₗ A l (g l x)` on such a set (`TauCeti.holderOnWith_iteratedFDeriv_sum_comp_left`). Bounds
-in norm and Hölder bounds of the components `g l` combine into such bounds for the sum
+`x ↦ ∑ₗ A l (g l x)` on such a set (`TauCeti.holderOnWith_iteratedFDeriv_sum_comp_left`), in
+particular for combinations `x ↦ ∑ₗ g l x • v l` of fixed vectors
+(`TauCeti.holderOnWith_iteratedFDeriv_sum_smul_const`). Bounds in norm and Hölder bounds of the
+components `g l` combine into such bounds for the sum
 (`TauCeti.norm_iteratedFDeriv_le_and_holderOnWith_sum_comp_left`), which assembles a map with
 finite-dimensional values from its coordinates in a basis.
 
@@ -44,6 +50,28 @@ The constructions use Mathlib's `ContinuousLinearMap.iteratedFDeriv_comp_right`,
 
 public section
 noncomputable section
+
+/-- Composing on the right with a continuous linear map `e` keeps a global Hölder bound on the
+`k`-th derivative field of a `Cᵏ` map, multiplying its constant by `‖e‖ ^ k ‖e‖ ^ α`: the
+`k`-th derivative of `f ∘ e` at `x` is that of `f` at `e x` pulled back by `e` in each of its `k`
+arguments, an operation of norm at most `‖e‖ ^ k`, and `e` is `‖e‖`-Lipschitz. -/
+theorem ContinuousLinearMap.holderWith_iteratedFDeriv_comp_right {𝕜 X Y Z : Type*}
+    [NontriviallyNormedField 𝕜] [NormedAddCommGroup X] [NormedSpace 𝕜 X] [NormedAddCommGroup Y]
+    [NormedSpace 𝕜 Y] [NormedAddCommGroup Z] [NormedSpace 𝕜 Z] (e : X →L[𝕜] Y) {f : Y → Z}
+    {k : ℕ} {C α : NNReal} (hf : ContDiff 𝕜 k f) (h : HolderWith C α (iteratedFDeriv 𝕜 k f)) :
+    HolderWith (‖e‖₊ ^ k * C * ‖e‖₊ ^ (α : ℝ)) α (iteratedFDeriv 𝕜 k (f ∘ e)) := by
+  set L := ContinuousMultilinearMap.compContinuousLinearMapL (F := Z) (fun _ : Fin k ↦ e)
+  have hL : ‖L‖₊ ≤ ‖e‖₊ ^ k := by
+    apply NNReal.coe_le_coe.mp
+    simpa using ContinuousMultilinearMap.norm_compContinuousLinearMapL_le Z (fun _ : Fin k ↦ e)
+  have hLf := L.lipschitzWith.holderWith.comp (h.comp e.lipschitzWith.holderWith)
+  simp only [mul_one, one_mul] at hLf
+  have heq : iteratedFDeriv 𝕜 k (f ∘ e) = fun x ↦ L (iteratedFDeriv 𝕜 k f (e x)) :=
+    funext fun x ↦ e.iteratedFDeriv_comp_right hf x le_rfl
+  rw [heq]
+  convert hLf.mono (mul_le_mul_of_nonneg_right hL (by positivity)) using 1
+  · simp [mul_assoc]
+  · rfl
 
 /-- Composing on the left with a continuous linear map `T` keeps a Hölder bound on the top
 derivative field over a set `s` at each point of which `f` is `Cⁿ`, multiplying its constant by
@@ -113,6 +141,22 @@ theorem holderOnWith_iteratedFDeriv_sum_comp_left {ι X Y Z : Type*} [Fintype ι
       (iteratedFDeriv_fun_sum_apply (f := fun l x ↦ A l (g l x)) fun l _ ↦
         (A l).contDiff.contDiffAt.comp z (hg l z hz)).symm
 
+/-- **Hölder bounds for combinations of fixed vectors, on any set.** If each scalar function
+`g l` is `Cⁿ` at every point of `s` and its `n`-th derivative is `α`-Hölder on `s` with constant
+`C l`, then the `n`-th derivative of `x ↦ ∑ₗ g l x • v l` is `α`-Hölder on `s` with constant
+`∑ₗ ‖v l‖ C l`. This is `TauCeti.holderOnWith_iteratedFDeriv_sum_comp_left` for
+`A l t = t • v l`. -/
+theorem holderOnWith_iteratedFDeriv_sum_smul_const {ι X Y : Type*} [Fintype ι]
+    [NormedAddCommGroup X] [NormedSpace ℝ X] [NormedAddCommGroup Y] [NormedSpace ℝ Y]
+    (v : ι → Y) {g : ι → X → ℝ} {s : Set X} {n : ℕ} {α : NNReal} {C : ι → NNReal}
+    (hg : ∀ l, ∀ z ∈ s, ContDiffAt ℝ n (g l) z)
+    (h : ∀ l, HolderOnWith (C l) α (iteratedFDeriv ℝ n (g l)) s) :
+    HolderOnWith (∑ l, ‖v l‖₊ * C l) α (iteratedFDeriv ℝ n fun x ↦ ∑ l, g l x • v l) s := by
+  simpa only [ContinuousLinearMap.toSpanSingleton_apply,
+    ContinuousLinearMap.nnNorm_toSpanSingleton] using
+    holderOnWith_iteratedFDeriv_sum_comp_left
+      (fun l ↦ ContinuousLinearMap.toSpanSingleton ℝ (v l)) hg h
+
 /-- **Assembling `Cⁿ` and Hölder bounds of finitely many components.** Let each `g l` be `Cⁿ` at
 every point of a set `s`, with `n`-th derivative bounded in norm by `K c l` and `α`-Hölder on `s`
 with constant `K c l`. Then the `n`-th derivative of `x ↦ ∑ₗ A l (g l x)` is bounded in norm by
@@ -164,28 +208,6 @@ variable {k : ℕ} {α : ℝ≥0} {E E' E'' F : Type*}
 
 section compLinear
 
-private theorem holderWith_iteratedFDeriv_comp (e : E →L[ℝ] E')
-    (f : CkHolderSpace k α E' F) :
-    HolderWith (‖e‖₊ ^ k * nnHolderNorm α (_root_.iteratedFDeriv ℝ k f) * ‖e‖₊ ^ (α : ℝ)) α
-      (_root_.iteratedFDeriv ℝ k (f ∘ e)) := by
-  have hnorm : ‖ContinuousMultilinearMap.compContinuousLinearMapL
-      (F := F) (fun _ : Fin k ↦ e)‖₊ ≤ ‖e‖₊ ^ k := by
-    apply NNReal.coe_le_coe.mp
-    simpa using ContinuousMultilinearMap.norm_compContinuousLinearMapL_le F
-      (fun _ : Fin k ↦ e)
-  have h := ((ContinuousMultilinearMap.compContinuousLinearMapL
-    (F := F) (fun _ : Fin k ↦ e)).lipschitzWith.holderWith.comp
-      (f.memHolder_iteratedFDeriv.holderWith.comp e.lipschitzWith.holderWith))
-  simp only [mul_one, one_mul] at h
-  have heq : _root_.iteratedFDeriv ℝ k (f ∘ e) = fun x ↦
-      ContinuousMultilinearMap.compContinuousLinearMapL (F := F) (fun _ : Fin k ↦ e)
-        (_root_.iteratedFDeriv ℝ k f (e x)) :=
-    funext fun x ↦ e.iteratedFDeriv_comp_right f.contDiff x le_rfl
-  rw [heq]
-  convert h.mono (mul_le_mul_of_nonneg_right hnorm (by positivity)) using 1
-  · simp [mul_assoc]
-  · rfl
-
 /-- Precomposition of a bounded `C^{k,α}` function by a continuous linear map. -/
 private def compLinear (e : E →L[ℝ] E') (f : CkHolderSpace k α E' F) : CkHolderSpace k α E F :=
   ofContDiff (f ∘ e) (f.contDiff.comp e.contDiff)
@@ -194,7 +216,8 @@ private def compLinear (e : E →L[ℝ] E') (f : CkHolderSpace k α E' F) : CkHo
       gcongr
       rw [iteratedFDeriv_eq f ⟨i, by omega⟩]
       exact BoundedContinuousFunction.norm_coe_le_norm _ _⟩)
-    (holderWith_iteratedFDeriv_comp e f).memHolder
+    (e.holderWith_iteratedFDeriv_comp_right f.contDiff
+      f.memHolder_iteratedFDeriv.holderWith).memHolder
 
 @[simp]
 private theorem compLinear_apply (e : E →L[ℝ] E') (f : CkHolderSpace k α E' F) (x : E) :
@@ -238,7 +261,8 @@ private theorem norm_compLinear_le (e : E →L[ℝ] E') (f : CkHolderSpace k α 
   have htop : (nnHolderNorm α (_root_.iteratedFDeriv ℝ k (compLinear e f)) : ℝ) ≤
       C * nnHolderNorm α (_root_.iteratedFDeriv ℝ k f) := by
     rw [coe_compLinear]
-    have h := (holderWith_iteratedFDeriv_comp e f).nnholderNorm_le
+    have h := (e.holderWith_iteratedFDeriv_comp_right f.contDiff
+      f.memHolder_iteratedFDeriv.holderWith).nnholderNorm_le
     have hk : ‖e‖ ^ k ≤ (max 1 ‖e‖) ^ k := by gcongr; exact le_max_right _ _
     have he' : ‖e‖ ^ k * ‖e‖ ^ (α : ℝ) ≤ C :=
       mul_le_mul hk (le_max_right _ _) (by positivity) (by positivity)

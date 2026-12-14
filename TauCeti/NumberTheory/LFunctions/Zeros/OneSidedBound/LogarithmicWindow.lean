@@ -6,16 +6,15 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
-public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Parameters
 import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
+import TauCeti.Analysis.SpecialFunctions.Pow.Real
 
 /-!
-# Size of the logarithmic window for the level prime
+# Logarithmic search bounds for the level primes
 
-A prime in a logarithmic window of width `W = x^(ε/6)` can be used as a level prime when
-`W ≤ √(log b)`. To use a prime-window theorem uniform in powers of a fixed modulus, both
-the lower endpoint of the window and the modulus `q₂(s)²` must be bounded by a fixed power
-of `W`. We prove these estimates for the level window using the tower and cutoff bounds.
+For windows of width `W = x^(ε/6)`, the progression modulus and the upper bound on the
+level-window start both fit under a fixed power of `W`. The estimate applies when the
+logarithmic scale `L` lies between `x^ε` and `√x`, not just at a prescribed rounding of `x^ε`.
 
 These are the level-prime window estimates in `New.Parameters.IsLargeScale.exists_isAdmissibleData`
 in `grh/src/New/Reduction/Data/Existence.lean` of
@@ -24,70 +23,61 @@ in `grh/src/New/Reduction/Data/Existence.lean` of
 
 public section
 
-namespace TauCeti.OneSidedBound.Parameters
+namespace TauCeti.OneSidedBound
 
 open Filter Real
 
-/-- Choose a natural exponent parameter `A` with `66 q₀ d ≤ (ε/6) A` and put `W = x^(ε/6)`.
-For all sufficiently large integers `x`, suppose the lift count satisfies `1 ≤ m ≤ 2√x` and
-`L` (typically `log b`) satisfies `W^6 ≤ L ≤ W^6 + 1`. Then any level-window start `U` with
-`m L ≤ U ≤ 24 m L` lies in `[W, W^(A+7)]`, and the width satisfies `W ≤ √L`. For tower ranks
-`s` with `q₂(s) ≤ x^(33 q₀ d)`, the required modulus `q₂(s)²` is at most `W^(A+7)`. -/
-theorem eventually_level_prime_window_bounds (P : Parameters) {ε : ℝ} {A : ℕ}
-    (hA : (66 : ℝ) * P.q₀ * P.d ≤ (ε / 6) * A) :
-    ∀ᶠ x : ℕ in atTop,
-      let W := (x : ℝ) ^ (ε / 6)
-      ∀ (s m : ℕ) (L U : ℝ), P.q₂ s ≤ x ^ (33 * (P.q₀ * P.d)) →
-        m ≠ 0 → (m : ℝ) ≤ 2 * √(x : ℝ) → W ^ 6 ≤ L → L ≤ W ^ 6 + 1 →
-        (m : ℝ) * L ≤ U → U ≤ 24 * m * L →
-        U ∈ Set.Icc W (W ^ (A + 7)) ∧ W ≤ √L ∧ (P.q₂ s : ℝ) ^ 2 ≤ W ^ (A + 7) := by
-  have hqd : (1 : ℝ) ≤ (P.q₀ : ℝ) * P.d := by
-    exact_mod_cast Nat.mul_pos P.q₀_pos P.prime_d.pos
-  have hA₁ : 1 ≤ (ε / 6) * A := by nlinarith only [hA, hqd]
-  have hε : 0 < ε / 6 := pos_of_mul_pos_left (zero_lt_one.trans_le hA₁) (Nat.cast_nonneg A)
-  have hWlim := (tendsto_rpow_atTop hε).comp
-    (tendsto_natCast_atTop_atTop (R := ℝ))
-  filter_upwards [hWlim.eventually_ge_atTop (96 : ℝ), eventually_ge_atTop (1 : ℕ)] with x hW hx
-  dsimp only [Function.comp_apply] at hW
-  intro W s m L U hq hm hm' hL hL' hU hU'
-  have hW₁ : 1 ≤ W := by linarith
-  have hW₆ : 1 ≤ W ^ 6 := one_le_pow₀ hW₁
+/-- If `q ≤ x^k` and `2k ≤ (ε/6) A`, then `q²` is at most `W^A` for the logarithmic window
+width `W = x^(ε/6)` at cutoff `x ≥ 1`. -/
+theorem sq_le_window_pow {ε : ℝ} {A k x q : ℕ} (hx : 1 ≤ x)
+    (hA : 2 * (k : ℝ) ≤ (ε / 6) * A) (hq : q ≤ x ^ k) :
+    (q : ℝ) ^ 2 ≤ ((x : ℝ) ^ (ε / 6)) ^ A := by
   have hx₁ : 1 ≤ (x : ℝ) := by exact_mod_cast hx
-  have hWA : W ^ A = (x : ℝ) ^ ((ε / 6) * A) :=
-    (Real.rpow_mul_natCast (zero_le_one.trans hx₁) _ _).symm
-  have hWx : (x : ℝ) ≤ W ^ A := by
-    simpa only [hWA, Real.rpow_one] using rpow_le_rpow_of_exponent_le hx₁ hA₁
-  have hm₁ : (1 : ℝ) ≤ m := by exact_mod_cast Nat.one_le_iff_ne_zero.2 hm
-  have hL₁ : 0 ≤ L := by linarith
-  refine ⟨⟨?_, ?_⟩, ?_, ?_⟩
-  · calc
-      W ≤ W ^ 6 := by simpa using pow_le_pow_right₀ hW₁ (by decide : 1 ≤ 6)
-      _ ≤ L := hL
-      _ ≤ m * L := by simpa using mul_le_mul_of_nonneg_right hm₁ hL₁
-      _ ≤ U := hU
-  · have hsqrt := Real.sqrt_le_self_iff.2 (Or.inr hx₁)
-    calc
-      U ≤ 24 * m * L := hU'
-      _ ≤ 24 * (2 * W ^ A) * (2 * W ^ 6) := by
-        have hmW : (m : ℝ) ≤ 2 * W ^ A := hm'.trans (by gcongr; exact hsqrt.trans hWx)
-        have hLL : L ≤ 2 * W ^ 6 := by linarith
-        gcongr
-      _ = 96 * W ^ (A + 6) := by rw [pow_add]; ring
-      _ ≤ W ^ (A + 7) := by
-        rw [pow_succ W (A + 6)]
-        exact mul_le_mul_of_nonneg_right hW (by positivity) |>.trans_eq (mul_comm _ _)
-  · rw [le_sqrt (zero_le_one.trans hW₁) hL₁]
-    exact (pow_le_pow_right₀ hW₁ (by decide : 2 ≤ 6)).trans hL
-  · have hq' : (P.q₂ s : ℝ) ≤ (x : ℝ) ^ (33 * (P.q₀ * P.d) : ℕ) := by exact_mod_cast hq
-    calc
-      (P.q₂ s : ℝ) ^ 2 ≤ ((x : ℝ) ^ (33 * (P.q₀ * P.d) : ℕ)) ^ 2 := by gcongr
-      _ = (x : ℝ) ^ ((66 : ℝ) * P.q₀ * P.d) := by
-        rw [← pow_mul, ← Real.rpow_natCast]
-        push_cast
-        ring_nf
-      _ ≤ W ^ A := by
-        rw [hWA]
-        exact rpow_le_rpow_of_exponent_le hx₁ hA
-      _ ≤ W ^ (A + 7) := pow_le_pow_right₀ hW₁ (Nat.le_add_right _ _)
+  have hq' : (q : ℝ) ≤ (x : ℝ) ^ k := by exact_mod_cast hq
+  calc
+    (q : ℝ) ^ 2 ≤ ((x : ℝ) ^ k) ^ 2 := by gcongr
+    _ = (x : ℝ) ^ (k * 2) := (pow_mul _ _ _).symm
+    _ ≤ ((x : ℝ) ^ (ε / 6)) ^ A := pow_le_rpow_pow_of_le_mul hx₁ (by
+      push_cast
+      linarith)
 
-end TauCeti.OneSidedBound.Parameters
+/-- At sufficiently large integer cutoffs `x`, put `W = x^(ε/6)`. If `q ≤ x^k`, the lift
+count `m` is at most `2√x`, and `x^ε ≤ L ≤ √x`, a fixed power of `W` bounds both the
+progression modulus `q²` and the level-window endpoint cap `24 * m * L`. The width satisfies
+`W ≤ √L` and `W^6 ≤ L`, and `L` is at least `7`. For the level primes, take `L = log b`. -/
+theorem eventually_level_prime_window_bounds (k : ℕ) {ε : ℝ} (hε : 0 < ε) :
+    ∃ A : ℕ, ∀ᶠ x : ℕ in atTop, ∀ {q m : ℕ} {L : ℝ},
+      q ≤ x ^ k → (m : ℝ) ≤ 2 * √(x : ℝ) → (x : ℝ) ^ ε ≤ L → L ^ 2 ≤ x →
+      let W := (x : ℝ) ^ (ε / 6)
+      7 ≤ L ∧ W ^ 6 ≤ L ∧ W ≤ √L ∧ (q : ℝ) ^ 2 ≤ W ^ A ∧ 24 * m * L ≤ W ^ A := by
+  obtain ⟨A, hA⟩ := exists_nat_ge (max (2 * (k : ℝ)) 2 / (ε / 6))
+  have hA' : max (2 * (k : ℝ)) 2 ≤ (ε / 6) * A := by
+    simpa only [mul_comm (A : ℝ)] using (div_le_iff₀ (by positivity : 0 < ε / 6)).mp hA
+  refine ⟨A, ?_⟩
+  filter_upwards [eventually_ge_atTop (48 : ℕ),
+    ((tendsto_rpow_atTop hε).comp tendsto_natCast_atTop_atTop).eventually_ge_atTop 7]
+    with x hx hxε q m L hq hm hlo hhi
+  have hx' : (48 : ℝ) ≤ x := by exact_mod_cast hx
+  have hx₀ : (0 : ℝ) ≤ x := Nat.cast_nonneg _
+  have hx₁ : (1 : ℝ) ≤ x := by linarith
+  let W := (x : ℝ) ^ (ε / 6)
+  have hW : 1 ≤ W := one_le_rpow hx₁ (by positivity)
+  have hW₆ : W ^ 6 ≤ L := by
+    have hwidth : W ^ 6 = (x : ℝ) ^ ε := by
+      dsimp only [W]
+      rw [← rpow_mul_natCast hx₀]
+      norm_num
+    exact hwidth.trans_le hlo
+  have hW₂ : W ^ 2 ≤ W ^ 6 := pow_le_pow_right₀ hW (by decide)
+  refine ⟨hxε.trans hlo, hW₆, le_sqrt_of_sq_le (hW₂.trans hW₆), ?_, ?_⟩
+  · exact sq_le_window_pow (by omega) ((le_max_left _ _).trans hA') hq
+  · have hL : L ≤ √(x : ℝ) := le_sqrt_of_sq_le hhi
+    have hL₀ : 0 ≤ L := (rpow_nonneg hx₀ ε).trans hlo
+    calc
+      24 * (m : ℝ) * L ≤ 24 * (2 * √(x : ℝ)) * √(x : ℝ) := by gcongr
+      _ = 48 * (x : ℝ) := by simp only [mul_assoc, mul_self_sqrt hx₀]; ring
+      _ ≤ (x : ℝ) ^ 2 := by nlinarith
+      _ ≤ W ^ A := pow_le_rpow_pow_of_le_mul hx₁ (by
+        simpa using (le_max_right _ _).trans hA')
+
+end TauCeti.OneSidedBound

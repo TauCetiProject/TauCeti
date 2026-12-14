@@ -85,7 +85,7 @@ theorem hasDividingOrders_forget (C : ConnectedIsoClass n) :
   Iff.rfl
 
 instance (C : ConnectedIsoClass n) (a b c : ℕ) : Decidable (C.HasDividingOrders a b c) :=
-  Quotient.recOnSubsingleton' C fun t ↦
+  Quotient.recOnSubsingleton C fun t ↦
     decidable_of_iff (t.val.HasDividingOrders a b c) (hasDividingOrders_mk t).symm
 
 /-- Connected isomorphism classes with dividing orders `(a, b, c)` are the connected elements of

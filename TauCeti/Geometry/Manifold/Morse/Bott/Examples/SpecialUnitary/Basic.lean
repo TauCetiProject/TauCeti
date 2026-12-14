@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Manifold.Instances.Unitary.SphereBundle
+public import TauCeti.Geometry.Manifold.Instances.Unitary.Sphere.Bundle
 public import TauCeti.Geometry.Manifold.Morse.Bott.Count
 public import TauCeti.Geometry.Manifold.Morse.Bott.Submersion
 public import TauCeti.Geometry.Manifold.Morse.Sphere.Basic

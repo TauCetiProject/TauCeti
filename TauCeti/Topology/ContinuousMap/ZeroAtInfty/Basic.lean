@@ -26,8 +26,11 @@ equivalences:
 * `ZeroAtInftyContinuousMap.instContinuousConstSMul`: a distributive scalar action on an
   additive uniform group `β` where each fixed scalar acts continuously induces continuous
   fixed-scalar multiplication on `C₀(α, β)`;
+* `ZeroAtInftyContinuousMap.smulConst`: the function `x ↦ f x • b` vanishing at infinity, for a
+  scalar function `f : C₀(α, 𝕜)` and a fixed vector `b`;
 * `ZeroAtInftyContinuousMap.norm_le` and `ZeroAtInftyContinuousMap.norm_eq_iSup_norm`: the norm
-  on `C₀(α, β)` is the supremum of the pointwise norms;
+  on `C₀(α, β)` is the supremum of the pointwise norms, so a uniformly `r`-close function stays
+  pointwise `r`-close (`ZeroAtInftyContinuousMap.add_apply_mem_ball_add_apply`);
 * `ZeroAtInftyContinuousMap.evalCLM`: evaluation at a point as a continuous linear map over an
   arbitrary semiring of scalars;
 * `ZeroAtInftyContinuousMap.toBCFₗᵢ`: the inclusion into bounded continuous functions as a linear
@@ -95,6 +98,25 @@ theorem _root_.IsSMulRegular.zeroAtInftyContinuousMap [TopologicalSpace β] [Zer
     IsSMulRegular C₀(α, β) r :=
   fun _ _ h ↦ ext fun x ↦ hr (congrArg (· x) h)
 
+section SMulConst
+
+variable [TopologicalSpace β] [Zero β] {𝕜 : Type*} [TopologicalSpace 𝕜] [Zero 𝕜]
+  [SMulWithZero 𝕜 β] [ContinuousSMul 𝕜 β]
+
+/-- The function `x ↦ f x • b` in `C₀(α, β)`, for `f : C₀(α, 𝕜)` and `b : β`. -/
+def smulConst (f : C₀(α, 𝕜)) (b : β) : C₀(α, β) where
+  toFun x := f x • b
+  continuous_toFun := f.continuous.smul continuous_const
+  zero_at_infty' := by
+    simpa using (f.zero_at_infty'.smul_const b :
+      Filter.Tendsto (fun x ↦ f x • b) _ (nhds ((0 : 𝕜) • b)))
+
+@[simp]
+theorem smulConst_apply (f : C₀(α, 𝕜)) (b : β) (x : α) : f.smulConst b x = f x • b :=
+  (rfl)
+
+end SMulConst
+
 section Normed
 
 variable [SeminormedAddCommGroup β]
@@ -111,6 +133,13 @@ theorem norm_le {f : C₀(α, β)} {C : ℝ} (hC : 0 ≤ C) : ‖f‖ ≤ C ↔ 
 /-- The norm of a function vanishing at infinity is the supremum of the norms of its values. -/
 theorem norm_eq_iSup_norm (f : C₀(α, β)) : ‖f‖ = ⨆ x, ‖f x‖ :=
   f.toBCF.norm_eq_iSup_norm
+
+/-- If `a` is uniformly `r`-close to `a₀`, then, for any function `γ`, `γ x + a x` is `r`-close to
+`γ x + a₀ x`. -/
+theorem add_apply_mem_ball_add_apply {γ : α → β} {a a₀ : C₀(α, β)} {r : ℝ} (h : ‖a - a₀‖ < r)
+    (x : α) : γ x + a x ∈ Metric.ball (γ x + a₀ x) r := by
+  rw [Metric.mem_ball, dist_eq_norm, add_sub_add_left_eq_sub, ← _root_.sub_apply]
+  exact ((a - a₀).norm_coe_le_norm x).trans_lt h
 
 end Normed
 

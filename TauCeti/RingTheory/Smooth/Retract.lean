@@ -58,7 +58,7 @@ theorem of_retract {φ : R →+* A} (α : A →+* C) (β : C →+* A) (h : β.co
     (hφ : (α.comp φ).FormallySmooth) : φ.FormallySmooth := by
   algebraize [φ, α.comp φ]
   have hβ : β.comp (α.comp φ) = φ := by rw [← RingHom.comp_assoc, h, RingHom.id_comp]
-  exact Algebra.FormallySmooth.of_retract (C := C) ⟨α, fun _ ↦ rfl⟩
-    ⟨β, fun r ↦ congr($hβ r)⟩ (AlgHom.ext fun a ↦ congr($h a))
+  exact Algebra.FormallySmooth.of_retract (C := C) { toRingHom := α, commutes' := fun _ ↦ rfl }
+    { toRingHom := β, commutes' := fun r ↦ congr($hβ r) } (AlgHom.ext fun a ↦ congr($h a))
 
 end RingHom.FormallySmooth

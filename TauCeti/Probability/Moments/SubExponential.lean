@@ -287,8 +287,7 @@ theorem measureReal_sum_ge_le_of_hasSubexponentialMGF (h_indep : iIndepFun X μ)
    rw [abs_of_pos hθ]
    exact hθle
  have hupperInt : Integrable (fun ω => exp (θ * (∑ i ∈ s, X i ω))) μ := by
-   exact integrable_exp_mul_sum_of_aemeasurable h_indep (s := s)
-     (fun i hi => (hX i hi).integrable.aestronglyMeasurable.aemeasurable)
+   exact integrable_exp_mul_fun_sum h_indep (s := s)
      (fun i hi => by
        simpa [hmean i hi] using (hX i hi).integrable_exp_mul_centered θ hθbound)
  have hexponent : -θ * t + V * θ ^ 2 ≤ -t ^ 2 / (4 * D) := by

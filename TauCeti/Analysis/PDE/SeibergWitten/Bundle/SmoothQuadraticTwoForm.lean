@@ -357,18 +357,9 @@ theorem ContMDiffWithinAt.quadraticTwoForm
     ContMDiffWithinAt IM (IB.prod 𝓘(ℝ, TwoFormModel hQ b)) n
       (fun m ↦ (⟨f m, s.twoFormEquiv hQ b (f m) (s.quadraticTwoForm o hQ b ρ hρ (f m) (ψ m))⟩ :
         TotalSpace (TwoFormModel hQ b) (s.twoFormBundle hQ b))) t m₀ := by
-  -- Pass to the charts of the associated bundles through the fibre, where the induced map of
-  -- the equivariant model map is smooth, and back.
-  have h := (ManifoldTotalSpace.contMDiff_homeomorph_symm n (TwoFormModel hQ b)
-    (s.twoFormBundle hQ b) IB).contMDiffAt.comp_contMDiffWithinAt m₀
-      (ContMDiffWithinAt.associatedBundleTotalSpaceMap (quadraticTwoFormHom o hQ b ρ hρ)
-        contDiff_quadraticTwoFormHom.contMDiff.contMDiffAt
-        ((ManifoldTotalSpace.contMDiff_homeomorph n (o.HalfSpinModel hQ b ρ hρ 1)
-          (s.halfSpinorBundle o hQ b ρ hρ 1) IB).contMDiffAt.comp_contMDiffWithinAt m₀ hψ))
-  convert h using 2 with m
-  obtain ⟨p, v, hv⟩ := AssociatedBundle.exists_mk (ψ m)
-  rw [Function.comp_apply, Homeomorph.symm_apply_apply, twoFormEquiv_quadraticTwoForm, ← hv,
-    AssociatedBundle.map_mk, AssociatedBundle.totalSpaceMap_mk]
+  simpa only [twoFormEquiv_quadraticTwoForm] using
+    hψ.associatedBundleMap (quadraticTwoFormHom o hQ b ρ hρ)
+      contDiff_quadraticTwoFormHom.contMDiff.contMDiffAt
 
 /-- **The quadratic two-form preserves families `C^n` at a point.** -/
 theorem ContMDiffAt.quadraticTwoForm
@@ -377,8 +368,10 @@ theorem ContMDiffAt.quadraticTwoForm
         TotalSpace (o.HalfSpinModel hQ b ρ hρ 1) (s.halfSpinorBundle o hQ b ρ hρ 1))) m₀) :
     ContMDiffAt IM (IB.prod 𝓘(ℝ, TwoFormModel hQ b)) n
       (fun m ↦ (⟨f m, s.twoFormEquiv hQ b (f m) (s.quadraticTwoForm o hQ b ρ hρ (f m) (ψ m))⟩ :
-        TotalSpace (TwoFormModel hQ b) (s.twoFormBundle hQ b))) m₀ :=
-  ContMDiffWithinAt.quadraticTwoForm hψ
+        TotalSpace (TwoFormModel hQ b) (s.twoFormBundle hQ b))) m₀ := by
+  simpa only [twoFormEquiv_quadraticTwoForm] using
+    ContMDiffAt.associatedBundleMap (quadraticTwoFormHom o hQ b ρ hρ)
+      contDiff_quadraticTwoFormHom.contMDiff.contMDiffAt hψ
 
 /-- **The quadratic two-form preserves families `C^n` on a set.** -/
 theorem ContMDiffOn.quadraticTwoForm
@@ -387,8 +380,9 @@ theorem ContMDiffOn.quadraticTwoForm
         TotalSpace (o.HalfSpinModel hQ b ρ hρ 1) (s.halfSpinorBundle o hQ b ρ hρ 1))) t) :
     ContMDiffOn IM (IB.prod 𝓘(ℝ, TwoFormModel hQ b)) n
       (fun m ↦ (⟨f m, s.twoFormEquiv hQ b (f m) (s.quadraticTwoForm o hQ b ρ hρ (f m) (ψ m))⟩ :
-        TotalSpace (TwoFormModel hQ b) (s.twoFormBundle hQ b))) t :=
-  fun m hm ↦ (hψ m hm).quadraticTwoForm
+        TotalSpace (TwoFormModel hQ b) (s.twoFormBundle hQ b))) t := by
+  simpa only [twoFormEquiv_quadraticTwoForm] using
+    hψ.associatedBundleMap (quadraticTwoFormHom o hQ b ρ hρ) contDiff_quadraticTwoFormHom.contMDiff
 
 /-- **The quadratic two-form preserves smooth sections**: for a `C^n` family `ψ` of positive
 half-spinors over a base map, `q(ψ)` is a `C^n` family of two-vectors. In particular `q` sends
@@ -399,7 +393,9 @@ theorem ContMDiff.quadraticTwoForm
         TotalSpace (o.HalfSpinModel hQ b ρ hρ 1) (s.halfSpinorBundle o hQ b ρ hρ 1)))) :
     ContMDiff IM (IB.prod 𝓘(ℝ, TwoFormModel hQ b)) n
       (fun m ↦ (⟨f m, s.twoFormEquiv hQ b (f m) (s.quadraticTwoForm o hQ b ρ hρ (f m) (ψ m))⟩ :
-        TotalSpace (TwoFormModel hQ b) (s.twoFormBundle hQ b))) :=
-  fun m ↦ (hψ m).quadraticTwoForm
+        TotalSpace (TwoFormModel hQ b) (s.twoFormBundle hQ b))) := by
+  simpa only [twoFormEquiv_quadraticTwoForm] using
+    ContMDiff.associatedBundleMap (quadraticTwoFormHom o hQ b ρ hρ)
+      contDiff_quadraticTwoFormHom.contMDiff hψ
 
 end Smooth

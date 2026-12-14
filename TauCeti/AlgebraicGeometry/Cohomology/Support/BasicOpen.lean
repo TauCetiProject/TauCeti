@@ -120,7 +120,7 @@ theorem map_range_cohomologyOnComplComplBasicOpenLinearEquiv :
       (M.cohomologyOnComplComplBasicOpenLinearEquiv f g).toLinearMap = LinearMap.range g := by
   rw [← LinearMap.range_comp]
   refine congrArg LinearMap.range (LinearMap.ext fun x ↦ ?_)
-  rw [LinearMap.comp_apply, LinearEquiv.coe_coe, cohomologyOnResLinear_apply,
+  rw [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, cohomologyOnResLinear_apply,
     cohomologyOnComplComplBasicOpenLinearEquiv_cohomologyOnRes]
 
 variable [Subsingleton (cohomologyOn M (n + 1) ⊤)]
@@ -144,7 +144,7 @@ lemma cohomologyWithSupportSuccComplBasicOpenLinearEquivOfIsLocalizedModule_coho
       Submodule.Quotient.mk (M.cohomologyOnComplComplBasicOpenLinearEquiv f g x) := by
   rw [cohomologyWithSupportSuccComplBasicOpenLinearEquivOfIsLocalizedModule,
     LinearEquiv.trans_apply, cohomologyWithSupportSuccLinearEquiv_symm_cohomologyWithSupportδ,
-    Submodule.Quotient.equiv_apply, Submodule.mapQ_apply, LinearEquiv.coe_coe]
+    Submodule.Quotient.equiv_apply, Submodule.mapQ_apply, LinearEquiv.coe_toLinearMap]
 
 /-- The identification of `H^{n+1}_{V(f)}(X, M)` with `N / g(Hⁿ(X, M))` sends the class of an
 element of `N` back to the image under the connecting map of the corresponding class on `D(f)`. -/

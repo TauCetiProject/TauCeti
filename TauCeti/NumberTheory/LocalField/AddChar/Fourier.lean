@@ -10,7 +10,9 @@ public import TauCeti.NumberTheory.LocalField.AddChar.DualLattice
 public import TauCeti.NumberTheory.LocalField.Lattice
 public import TauCeti.Topology.LocallyConstant.CompactSupport
 import Mathlib.MeasureTheory.Group.Integral
+import TauCeti.Analysis.Fourier.ChangeOfVariables
 import TauCeti.Analysis.Fourier.FinsetSum
+import TauCeti.NumberTheory.LocalField.Haar.Module
 import TauCeti.NumberTheory.LocalField.Topology
 import TauCeti.Topology.Algebra.AddChar
 
@@ -49,6 +51,9 @@ formula and the double duality `Submodule.characterAnnihilator_characterAnnihila
 
 ## Main results
 
+* `AddChar.fourierIntegral_comp_smul_of_isNonarchimedeanLocalField`: for a scalar unit `a`,
+  the transform of `v ↦ f (a • v)` at `w` is `(|a|_K ^ dim_K V)⁻¹ • 𝓕 f (a⁻¹ • w)`.
+
 * `VectorFourier.isLocallyConstant_fourierIntegral_of_hasCompactSupport`: the Fourier transform of
   a compactly supported function is locally constant.
 * `VectorFourier.hasCompactSupport_fourierIntegral_of_isLocallyConstant`: for `ψ` nontrivial and
@@ -75,6 +80,37 @@ public section
 
 open Filter Topology ValuativeRel MeasureTheory Function Set
 open scoped Pointwise
+
+namespace AddChar
+
+open TauCeti VectorFourier
+open scoped NNReal
+
+/-- Over a nonarchimedean local field, dilating a function by a scalar unit `a` multiplies its
+Fourier transform by `(|a|_K ^ dim_K V)⁻¹` and dilates the frequency by `a⁻¹`. The measure is any
+additive Haar measure on `V` with its module topology; no integrability is required.
+For the multiplication pairing in dimension one, see Tate’s thesis, §2.2. -/
+theorem fourierIntegral_comp_smul_of_isNonarchimedeanLocalField
+    {K V W E : Type*} [Field K] [ValuativeRel K] [TopologicalSpace K] [IsNonarchimedeanLocalField K]
+    [AddCommGroup V] [Module K V] [Module.Finite K V] [TopologicalSpace V] [IsModuleTopology K V]
+    [MeasurableSpace V] [BorelSpace V] [AddCommGroup W] [Module K W]
+    [NormedAddCommGroup E] [NormedSpace ℂ E] (ψ : AddChar K Circle) (μ : Measure V)
+    [μ.IsAddHaarMeasure] (B : V →ₗ[K] W →ₗ[K] K) (f : V → E) (a : Kˣ) (w : W) :
+    fourierIntegral ψ μ B (fun v ↦ f (a • v)) w =
+      ((normalizedAbsoluteValue K (a : K) : ℝ) ^ Module.finrank K V)⁻¹ •
+        fourierIntegral ψ μ B f (a⁻¹ • w) := by
+  let d : V ≃ᵐ V := (Homeomorph.smul a : V ≃ₜ V).toMeasurableEquiv
+  have hd (v : V) : d v = a • v := rfl
+  have hB (v : V) : B (d v) (a⁻¹ • w) = B v w := by
+    simp [hd, Units.smul_def]
+  have hcast : ((normalizedAbsoluteValue K (a : K) : ℝ≥0) : ℝ) =
+      (normalizedAbsoluteValue K (a : K) : ℝ) := rfl
+  simpa only [ENNReal.coe_toReal, NNReal.coe_inv, NNReal.coe_pow, hcast, Function.comp_def,
+    hd] using
+    fourierIntegral_comp_of_map_eq_smul ψ μ B f d.measurableEmbedding
+      (μ.map_smul_module_addHaar_of_isNonarchimedeanLocalField a.ne_zero) hB
+
+end AddChar
 
 variable {K V : Type*} [Field K] [ValuativeRel K] [TopologicalSpace K]
   [IsNonarchimedeanLocalField K]

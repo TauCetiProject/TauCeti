@@ -188,6 +188,12 @@ instance finite_quotient_ker (ρ : ArtinRep F V) : Finite (Field.absoluteGaloisG
 instance finiteIndex_ker (ρ : ArtinRep F V) : ρ.ker.FiniteIndex :=
   Subgroup.finiteIndex_of_finite_quotient
 
+/-- Every representing operator raised to the index of the kernel is the identity. -/
+theorem toRepresentation_pow_index_ker (ρ : ArtinRep F V) (g : Field.absoluteGaloisGroup F) :
+    ρ.toRepresentation g ^ ρ.ker.index = 1 := by
+  rw [← map_pow, ← MonoidHom.mem_ker, ρ.ker_toRepresentation]
+  exact Subgroup.pow_index_mem ρ.ker g
+
 /-- The image of an Artin representation, as a subgroup of the invertible operators on `V`. It is
 finite, of order the index of the kernel (`TauCeti.ArtinRep.quotientKerEquivRange`). -/
 def range (ρ : ArtinRep F V) : Subgroup (V →L[ℂ] V)ˣ :=
@@ -373,9 +379,7 @@ exactly when the character takes at `g` its value at the identity, the dimension
 `ρ g` has finite order, a power of it being `ρ` of an element of the finite-index kernel. -/
 theorem mem_ker_iff_character_eq (ρ : ArtinRep F V) {g : Field.absoluteGaloisGroup F} :
     g ∈ ρ.ker ↔ ρ.character g = ρ.character 1 := by
-  have hpow : (ρ g : V →ₗ[ℂ] V) ^ ρ.ker.index = 1 := by
-    rw [← ContinuousLinearMap.toLinearMap_pow, ← map_pow,
-      mem_ker.mp (Subgroup.pow_index_mem ρ.ker g), ContinuousLinearMap.toLinearMap_one]
+  have hpow : (ρ g : V →ₗ[ℂ] V) ^ ρ.ker.index = 1 := ρ.toRepresentation_pow_index_ker g
   rw [mem_ker, ContRepresentation.character_one, character_apply,
     Module.End.trace_eq_finrank_iff Subgroup.index_ne_zero_of_finite hpow,
     ← ContinuousLinearMap.toLinearMap_one, ContinuousLinearMap.coe_inj]
@@ -393,11 +397,12 @@ viewed as a continuous complex-valued function through the coercion `ℂˣ → �
 @[simp]
 theorem character_ofLinearCharacter (χ : Field.absoluteGaloisGroup F →ₜ* ℂˣ) :
     (ofLinearCharacter χ).character =
-      (⟨Units.val, Units.continuous_val⟩ : C(ℂˣ, ℂ)).comp (χ : C(_, ℂˣ)) :=
+      (⟨Units.val, Units.continuous_val⟩ : C(ℂˣ, ℂ)).comp χ.toContinuousMap :=
   ContinuousMap.ext fun g ↦ by
     simp only [ContRepresentation.coe_character, toRepresentation_ofLinearCharacter,
       Representation.char_ofLinearCharacter, MonoidHom.coe_ofClass, ContinuousMap.comp_apply,
       ContinuousMap.coe_mk]
+    rfl
 
 /-- The value of the character of `ofLinearCharacter χ` at `g` is `χ g`. -/
 theorem character_ofLinearCharacter_apply (χ : Field.absoluteGaloisGroup F →ₜ* ℂˣ)

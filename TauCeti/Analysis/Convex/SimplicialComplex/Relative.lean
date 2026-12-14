@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Convex.SimplicialComplex.Subdivision
+import TauCeti.Analysis.Convex.SimplicialComplex.Basic
 import TauCeti.Analysis.Convex.SimplicialComplex.Carrier
 import TauCeti.Analysis.Convex.Extreme
 
@@ -18,6 +19,10 @@ without changing the prescribed triangulation on the subcomplex.
 This is the relative subdivision theorem used to make triangulations agree on overlaps.
 
 The restriction of a subdivision to any original simplex triangulates that simplex.
+More generally, a subdivision induces a subdivision of every original subcomplex by retaining
+its whole closed simplices (`IsSubdivision.restrictConvexHull`). This restriction is available over
+an arbitrary ordered field, without topological or finite-dimensional assumptions.
+
 Consequently the prescribed triangulation meets each remaining simplex in a subcomplex
 of its boundary, and the cell-extension theorem applies to the remaining simplices.
 
@@ -47,16 +52,7 @@ theorem IsSubdivision.space_restrict_of_le (h : L.IsSubdivision A) (hAK : A ≤ 
   rintro x ⟨hxL, hxs⟩
   obtain ⟨t, ht, hxt⟩ := mem_space_iff.mp hxL
   obtain ⟨u, hu, htu⟩ := h.exists_convexHull_subset ht
-  have hext : IsExtreme 𝕜 (convexHull 𝕜 (u : Set E))
-      (convexHull 𝕜 ((u : Set E) ∩ s)) := by
-    have him : ((↑) : u → E) '' {v : u | (v : E) ∈ s} = (u : Set E) ∩ s := by
-      ext v
-      simp [and_comm]
-    have hr : range ((↑) : u → E) = (u : Set E) := by
-      ext v
-      simp
-    simpa only [hr, him] using
-      (K.indep (hAK hu)).isExtreme_convexHull {v : u | (v : E) ∈ s}
+  have hext := (K.indep (hAK hu)).isExtreme_convexHull_inter (s : Set E)
   have hxus := K.inter_subset_convexHull (hAK hu) hs ⟨htu hxt, hxs⟩
   have hx' := hext.convexHull_inter_subset htu ⟨hxt, hxus⟩
   have hsub : (t : Set E) ∩ convexHull 𝕜 ((u : Set E) ∩ s) ⊆
@@ -74,6 +70,38 @@ theorem IsSubdivision.space_restrict (h : L.IsSubdivision K) (hs : s ∈ K.faces
     (L.restrict (convexHull 𝕜 (s : Set E))).space = convexHull 𝕜 (s : Set E) := by
   rw [h.space_restrict_of_le le_rfl hs, h.space_eq,
     inter_eq_right.mpr (convexHull_subset_space hs)]
+
+/-- A subdivision induces a subdivision of every original subcomplex, by retaining the
+closed simplices contained in its underlying space. This holds over an ordered field,
+without a topology or a finite-dimensionality assumption. -/
+theorem IsSubdivision.restrictConvexHull (h : L.IsSubdivision K) (hAK : A ≤ K) :
+    (L.restrictConvexHull A.space).IsSubdivision A := by
+  classical
+  have hspace : (L.restrictConvexHull A.space).space = A.space := by
+    refine (space_restrictConvexHull_subset.trans inter_subset_right).antisymm ?_
+    intro x hx
+    obtain ⟨s, hs, hxs⟩ := mem_space_iff.mp hx
+    have hxL : x ∈ (L.restrict (convexHull 𝕜 (s : Set E))).space :=
+      (h.space_restrict (hAK hs)).symm ▸ hxs
+    obtain ⟨t, ht, hxt⟩ := mem_space_iff.mp hxL
+    obtain ⟨htL, hts⟩ := mem_restrict_faces.mp ht
+    refine mem_space_iff.mpr ⟨t, mem_restrictConvexHull_faces.mpr ⟨htL, ?_⟩, hxt⟩
+    exact (convexHull_min hts (convex_convexHull 𝕜 _)).trans (convexHull_subset_space hs)
+  refine ⟨hspace, ?_⟩
+  intro s hs
+  obtain ⟨hsL, hsA⟩ := mem_restrictConvexHull_faces.mp hs
+  have hsne := L.nonempty_of_mem_faces hsL
+  let x := s.centerMass (fun _ ↦ (1 : 𝕜)) id
+  have hxs : x ∈ convexHull 𝕜 (s : Set E) :=
+    s.centerMass_id_mem_convexHull (fun _ _ ↦ zero_le_one)
+      (Finset.sum_pos (fun _ _ ↦ one_pos) hsne)
+  obtain ⟨u, hu, hxu⟩ := mem_space_iff.mp (hsA hxs)
+  obtain ⟨t, ht, hst⟩ := h.exists_convexHull_subset hsL
+  have hext := (K.indep ht).isExtreme_convexHull_inter (u : Set E)
+  have hxcommon := K.inter_subset_convexHull ht (hAK hu) ⟨hst hxs, hxu⟩
+  refine ⟨u, hu, convexHull_min ?_ (convex_convexHull 𝕜 _)⟩
+  exact (hext.subset_of_centerMass_mem (fun _ _ ↦ one_pos) hst hxcommon).trans
+    (convexHull_mono inter_subset_right)
 
 end LinearOrderedField
 
@@ -165,10 +193,8 @@ theorem IsSubdivision.exists_finite_extension (h : L.IsSubdivision A) (hAK : A �
   let := hL.fintype
   obtain ⟨M, hMK, hMA, hM⟩ := h.exists_extension hAK
     (locallyFinite_of_finite _) (locallyFinite_of_finite _)
-  have hc : IsCompact K.space := hK.isCompact_biUnion fun s _ =>
-    s.finite_toSet.isCompact_convexHull (𝕜 := ℝ)
-  have hfin := finite_faces_restrict hM (hMK.space_eq.symm ▸ hc)
-  rw [restrict_eq_self_of_space_subset Subset.rfl] at hfin
+  have hc : IsCompact K.space := isCompact_space_of_finite hK
+  have hfin := finite_faces_of_isCompact_space hM (hMK.space_eq.symm ▸ hc)
   exact ⟨M, hMK, hMA, hfin⟩
 
 end Geometry.SimplicialComplex

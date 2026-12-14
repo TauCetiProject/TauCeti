@@ -204,7 +204,8 @@ admissible covers of `G`. -/
 theorem coverPreserving_iicFunctor (U : B) :
     CoverPreserving (G.restrict U).grothendieckTopology G.grothendieckTopology
       (iicFunctor U) :=
-  coverPreserving_functor _ fun hS ↦ hS
+  (coverPreserving_functor_iff _).mpr fun hS ↦
+    ⟨_, hS, Set.forall_mem_image.2 fun W hW ↦ ⟨W, hW, le_rfl⟩⟩
 
 /-- The inclusion functor of `Set.Iic U` is a continuous functor of sites, so
 `Functor.sheafPushforwardContinuous` restricts sheaves on `G` to sheaves on the G-topology

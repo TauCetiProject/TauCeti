@@ -293,7 +293,7 @@ private theorem blockFactorRep_intertwining (hq : q = q⁻¹)
   have hστ : Equiv.Perm.finSumPermHom k l (σ, τ) =
       Equiv.Perm.finSumPerm σ 1 * Equiv.Perm.finSumPerm 1 τ := by
     rw [Equiv.Perm.finSumPermHom_apply, Equiv.Perm.finSumPerm_mul, mul_one, one_mul]
-  simp only [LinearMap.comp_apply, LinearEquiv.coe_coe,
+  simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
     externalTensor_apply_tmul, ofLinearCharacter_apply, TensorProduct.lid_tmul,
     LinearMap.single_apply, groupRepresentationEquiv_apply]
   rw [hστ, ← Tw_mul_Tw_of_eq_inv (permCoxeterSystem (k + l)) hq, map_mul, mul_apply_eq_comp,

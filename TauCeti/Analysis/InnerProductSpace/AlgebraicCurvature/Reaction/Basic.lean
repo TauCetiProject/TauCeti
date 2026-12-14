@@ -895,6 +895,20 @@ theorem IsAlgebraicCurvature.ricci_reactionTensor {r : FourTensor V}
     LinearMap.smul_apply, LinearMap.smul_apply,
     curvatureAction_apply_orthonormalBasis (stdOrthonormalBasis ℝ V), smul_eq_mul]
 
+/-- In a Ricci-diagonal orthonormal basis, the Ricci contraction of the reaction
+is twice the curvature tensor contracted against the diagonal entries. -/
+theorem IsAlgebraicCurvature.ricci_reactionTensor_of_ricci_diagonal
+    {ι : Type*} [Fintype ι] {r : FourTensor V} (hr : IsAlgebraicCurvature r)
+    (e : OrthonormalBasis ι ℝ V)
+    (hdiag : ∀ i j, i ≠ j → ricci r (e i) (e j) = 0) (u v : V) :
+    ricci (FourTensor.reactionTensor r) u v =
+      2 * ∑ i, ricci r (e i) (e i) * r ![e i, u, e i, v] := by
+  classical
+  rw [hr.ricci_reactionTensor_apply_orthonormalBasis e]
+  congr 1
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  exact Finset.sum_eq_single i (fun j _ hj ↦ by simp [hdiag i j hj.symm]) (by simp)
+
 /-- If an algebraic curvature tensor `r` is Ricci-flat (`ricci r = 0`), then `reactionTensor r` is
 also Ricci-flat. -/
 theorem IsAlgebraicCurvature.ricci_reactionTensor_eq_zero_of_ricci_eq_zero {r : FourTensor V}
@@ -939,6 +953,19 @@ theorem IsAlgebraicCurvature.scalar_reactionTensor_apply_orthonormalBasis {ι : 
   exact Finset.sum_congr rfl fun j _ ↦ by
     rw [hr.antisymm_first (b p) (b j), hr.antisymm_last (b j) (b p) (b q) (b j), neg_neg]
 
+/-- In a Ricci-diagonal orthonormal basis, the scalar contraction of the reaction
+is twice the sum of squares of the diagonal Ricci entries. -/
+theorem IsAlgebraicCurvature.scalar_reactionTensor_of_ricci_diagonal
+    {ι : Type*} [Fintype ι] {r : FourTensor V} (hr : IsAlgebraicCurvature r)
+    (e : OrthonormalBasis ι ℝ V)
+    (hdiag : ∀ i j, i ≠ j → ricci r (e i) (e j) = 0) :
+    scalar (FourTensor.reactionTensor r) = 2 * ∑ i, ricci r (e i) (e i) ^ 2 := by
+  classical
+  rw [hr.scalar_reactionTensor_apply_orthonormalBasis e]
+  congr 1
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  exact Finset.sum_eq_single i (fun j _ hj ↦ by simp [hdiag i j hj.symm]) (by simp)
+
 /-- The scalar contraction of the reaction tensor of an algebraic curvature tensor is twice the
 squared norm of its Ricci tensor: `Scal(Q(r)) = 2 tr(Ric♯ ∘ Ric♯)`, with
 `Ric♯ = bilinFormToEnd (ricci r)`. -/
@@ -947,8 +974,8 @@ theorem IsAlgebraicCurvature.scalar_reactionTensor {r : FourTensor V}
     scalar (FourTensor.reactionTensor r) =
       2 * LinearMap.trace ℝ V (bilinFormToEnd (ricci r) ∘ₗ bilinFormToEnd (ricci r)) := by
   rw [hr.scalar_reactionTensor_apply_orthonormalBasis (stdOrthonormalBasis ℝ V),
-    LinearMap.BilinForm.trace_bilinFormToEnd_comp_bilinFormToEnd
-      (stdOrthonormalBasis ℝ V) hr.isSymm_ricci]
+    LinearMap.BilinForm.trace_bilinFormToEnd_comp_bilinFormToEnd_of_isSymm
+      (stdOrthonormalBasis ℝ V) (ricci r) hr.isSymm_ricci]
   simp only [sq]
 
 /-- For an algebraic curvature tensor `r`, the scalar contraction of `reactionTensor r` is

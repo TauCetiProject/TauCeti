@@ -136,7 +136,7 @@ theorem piRight_mem_twistedTotalGrading {n : ℤ} {z : BalancedTensorProduct R A
     (hz : z ∈ (twistedGrading).piece n) :
     piRight R A M P z ∈ twistedTotalGrading ℳ ind n := by
   have hz' : (finiteTensorEquiv).symm z ∈ (coefficientGrading).piece n := by
-    simpa only [add_zero, LinearEquiv.coe_coe] using
+    simpa only [add_zero, LinearEquiv.coe_toLinearMap] using
       map_mem_of_tmul (𝒜 := 𝒜) (InternalGrading.ofDecomposition ℳ)
         (InternalGrading.ofDecomposition (twistedTotalGrading 𝒜 ind))
         (coefficientGrading).piece (finiteTensorEquiv).symm.toLinearMap 0
@@ -175,7 +175,7 @@ theorem piRight_symm_mem_grading {n : ℤ} {f : P → M} (hf : f ∈ twistedTota
             Finsupp.linearEquivFunOnFinite_apply] using hg)) hz
   simpa only [add_zero, piRight_eq_finsuppScalarRight, LinearEquiv.trans_symm,
     LinearEquiv.trans_apply,
-    LinearEquiv.symm_symm, LinearEquiv.coe_coe] using h
+    LinearEquiv.symm_symm, LinearEquiv.coe_toLinearMap] using h
 
 /-- **`piRight` carries the total degree of `M ⊗_A K_m` onto the total grading of `P → M`.** -/
 theorem map_grading_piece_eq_twistedTotalGrading (n : ℤ) :

@@ -120,7 +120,7 @@ theorem continuous_quotientInclusion (h : k ≤ k') :
 theorem quotientInclusion_self
     (q : MulAction.orbitRel.Quotient (SobolevTopologicalGaugeGroup hs) (SobolevFieldSpace f m k)) :
     quotientInclusion (hs := hs) (hs' := hs) le_rfl q = q :=
-  Quotient.inductionOn' q fun x ↦ congrArg (Quotient.mk _) (inclusion_self x)
+  Quotient.inductionOn q fun x ↦ congrArg (Quotient.mk _) (inclusion_self x)
 
 /-- The maps of orbit spaces induced by inclusions compose. -/
 @[simp]
@@ -129,7 +129,7 @@ theorem quotientInclusion_quotientInclusion (h : k ≤ k') (h' : k' ≤ k'')
       (SobolevFieldSpace f m k'')) :
     quotientInclusion (hs := hs) (hs' := hs') h (quotientInclusion (hs' := hs'') h' q) =
       quotientInclusion (h.trans h') q :=
-  Quotient.inductionOn' q fun x ↦ congrArg (Quotient.mk _) (inclusion_inclusion _ _ x)
+  Quotient.inductionOn q fun x ↦ congrArg (Quotient.mk _) (inclusion_inclusion _ _ x)
 
 /-- The induced map of orbit spaces carries vortex orbits to vortex orbits. -/
 theorem quotientInclusion_mem_vortexModuli (h : k ≤ k')

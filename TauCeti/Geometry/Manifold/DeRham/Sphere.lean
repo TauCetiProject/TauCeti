@@ -107,8 +107,10 @@ theorem subsingleton_deRhamCohomology_sphere_one (hn : 1 < n) :
   have : ConnectedSpace (U ⊓ V : Opens (sphere (0 : E) 1)) := by
     simp only [U, V, Opens.mk_inf_mk]
     exact (stereographicPuncturedDiffeomorph v).toHomeomorph.connectedSpace_iff.mpr <|
-      isConnected_iff_connectedSpace.mp <| isConnected_compl_singleton_of_one_lt_rank
-        (by rw [← finrank_eq_rank, finrank_euclideanSpace_fin]; exact_mod_cast hn) 0
+      isConnected_iff_connectedSpace.mp <| by
+        rw [coe_puncturedSpace]
+        exact isConnected_compl_singleton_of_one_lt_rank
+          (by rw [← finrank_eq_rank, finrank_euclideanSpace_fin]; exact_mod_cast hn) 0
   rw [(deRhamCohomology.equivOfDiffeomorph
     (Diffeomorph.ofTop _ (compl_singleton_sup_compl_singleton_neg_eq_top v)) 1).toEquiv
       |>.subsingleton_congr]

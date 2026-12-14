@@ -7,7 +7,9 @@ module
 
 import Mathlib.CategoryTheory.ConcreteCategory.EpiMono
 import Mathlib.LinearAlgebra.TensorProduct.RightExactness
+import TauCeti.RingTheory.Flat.Descent
 public import Mathlib.RingTheory.Flat.Basic
+public import Mathlib.RingTheory.RingHom.FaithfullyFlat
 
 public import TauCeti.Algebra.AlgebraicGroup.BaseChange.Naturality
 public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.Basic
@@ -37,6 +39,8 @@ evaluated on `K`-algebras.
 * `CommHopfAlgCat.baseChangeMap_surjective`: base change preserves surjectivity.
 * `CommHopfAlgCat.baseChangeMap_surjective_of_iso`: surjectivity in isomorphic presentations.
 * `CommHopfAlgCat.baseChangeMap_injective`: flat base change preserves injectivity.
+* `CommHopfAlgCat.Hom.faithfullyFlat_of_faithfullyFlat_baseChangeMap`: faithful flatness of a
+  morphism descends along a faithfully flat extension of the base ring.
 * `CommHopfAlgCat.baseChangeFunctor`: functorial base change on commutative Hopf algebras.
 * `CommHopfAlgCat.baseChangeTowerIso` and `CommHopfAlgCat.baseChangeSelfIso`: base change
   composes in stages and is trivial along the identity.
@@ -147,6 +151,16 @@ theorem baseChangeMap_injective [Module.Flat k K] {H L : _root_.CommHopfAlgCat.{
     Function.Injective (baseChangeMap (K := K) φ).hom :=
   Module.Flat.lTensor_preserves_injective_linearMap φ.hom.toLinearMap hφ
 
+/-- Faithful flatness of a morphism of commutative Hopf algebras descends along a faithfully flat
+extension `K` of the base ring: if the scalar extension of `φ` is faithfully flat, then so is `φ`.
+The extension `K` may lie in a different universe from the Hopf algebras. -/
+theorem _root_.CommHopfAlgCat.Hom.faithfullyFlat_of_faithfullyFlat_baseChangeMap
+    [Module.FaithfullyFlat k K] {H L : _root_.CommHopfAlgCat.{v} k}
+    (φ : H ⟶ L) (h : (baseChangeMap (K := K) φ).hom.toAlgHom.toRingHom.FaithfullyFlat) :
+    φ.hom.toAlgHom.toRingHom.FaithfullyFlat := by
+  refine RingHom.FaithfullyFlat.of_lTensor (S := k) K (f := φ.hom.toAlgHom) ?_
+  rwa [hom_baseChangeMap, Bialgebra.TensorProduct.map_toAlgHom, BialgHom.id_toAlgHom] at h
+
 /-- Base change is functorial on commutative Hopf algebras. -/
 noncomputable abbrev baseChangeFunctor :
     _root_.CommHopfAlgCat.{v} k ⥤ _root_.CommHopfAlgCat.{max w v} K where
@@ -242,8 +256,7 @@ lemma baseChangeTowerIso_inv_apply (H : _root_.CommHopfAlgCat.{v} k) (s : K) (h 
 `Bialgebra.TensorProduct.baseChangeTowerBialgEquiv`. -/
 lemma hom_baseChangeTowerIso_hom (H : _root_.CommHopfAlgCat.{v} k) :
     (baseChangeTowerIso (E := E) k K H).hom.hom =
-      (TauCeti.Bialgebra.TensorProduct.baseChangeTowerBialgEquiv k E H K :
-        K ⊗[E] (E ⊗[k] H) →ₐc[K] K ⊗[k] H) :=
+      (TauCeti.Bialgebra.TensorProduct.baseChangeTowerBialgEquiv k E H K).toBialgHom :=
   (rfl)
 
 /-- The tower comparison sends `1 ⊗ x` to the base change of `x ∈ E ⊗[k] H` along `E → K`. -/
@@ -277,7 +290,7 @@ lemma _root_.CommHopfAlgCat.baseChangeSelfIso_inv_apply (H : _root_.CommHopfAlgC
 `Bialgebra.TensorProduct.lid`. -/
 lemma _root_.CommHopfAlgCat.hom_baseChangeSelfIso_inv (H : _root_.CommHopfAlgCat.{u} k) :
     H.baseChangeSelfIso.inv.hom =
-      ((_root_.Bialgebra.TensorProduct.lid k H).symm : H →ₐc[k] k ⊗[k] H) :=
+      ((_root_.Bialgebra.TensorProduct.lid k H).symm).toBialgHom :=
   (rfl)
 
 end Self

@@ -91,7 +91,7 @@ noncomputable def tensorAssociator (M N P : FGComoduleCat.{u, v, u} R C) :
           (TensorProduct.assoc R M N P).toLinearMap := by
       apply TensorProduct.ext_threefold
       intro m n p
-      simp only [LinearMap.comp_apply, LinearEquiv.coe_coe,
+      simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
         TensorProduct.assoc_tmul, Comodule.tensor_coact, Comodule.tensorCoact_tmul]
       exact Comodule.tensorCombine_assoc (R := R) (C := C)
         (Comodule.coact (R := R) (C := C) (M := M) m)
@@ -113,7 +113,7 @@ noncomputable def tensorLeftUnitor (M : FGComoduleCat.{u, v, u} R C) :
         Comodule.coact (R := R) (C := C) (M := M) ∘ₗ (TensorProduct.lid R M).toLinearMap := by
       apply TensorProduct.ext'
       intro r m
-      simp only [LinearMap.comp_apply, LinearEquiv.coe_coe,
+      simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
         TensorProduct.lid_tmul, Comodule.tensor_coact, Comodule.tensorCoact_tmul,
         Comodule.trivial_coact_apply]
       rw [map_smul]
@@ -135,7 +135,7 @@ noncomputable def tensorRightUnitor (M : FGComoduleCat.{u, v, u} R C) :
         Comodule.coact (R := R) (C := C) (M := M) ∘ₗ (TensorProduct.rid R M).toLinearMap := by
       apply TensorProduct.ext'
       intro m r
-      simp only [LinearMap.comp_apply, LinearEquiv.coe_coe,
+      simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
         TensorProduct.rid_tmul, Comodule.tensor_coact, Comodule.tensorCoact_tmul,
         Comodule.trivial_coact_apply]
       rw [map_smul]

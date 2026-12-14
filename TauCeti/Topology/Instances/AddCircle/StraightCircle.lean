@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Topology.Instances.AddCircle.Torus
 import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
+import TauCeti.Algebra.AddCircle
 import TauCeti.LinearAlgebra.Matrix.Determinant.Basic
 import TauCeti.LinearAlgebra.Matrix.Range
 
@@ -102,15 +103,32 @@ theorem straightCircleHom_injective {u : Fin 2 → ℤ} (hu : IsCoprime (u 0) (u
     _ = a • (u 0 • g) + b • (u 1 • g) := by rw [add_smul, mul_smul, mul_smul]
     _ = 0 := by rw [h0, h1, smul_zero, smul_zero, add_zero]
 
+/-- **The equation of a straight circle.** For `u : Fin 2 → ℤ` with coprime coordinates, a point
+`x` of `G × G` lies on the straight circle of direction `u` exactly when `u₁ x₀ = u₀ x₁`: with
+`a u₀ + b u₁ = 1`, such a point is the image of `a • x₀ + b • x₁`. -/
+theorem mem_straightCircle_iff {u : Fin 2 → ℤ} (hu : IsCoprime (u 0) (u 1)) {x : Fin 2 → G} :
+    x ∈ straightCircle G u ↔ u 1 • x 0 = u 0 • x 1 := by
+  refine ⟨?_, fun h ↦ ?_⟩
+  · rintro ⟨g, rfl⟩
+    simp [smul_smul, mul_comm]
+  · obtain ⟨a, b, hab⟩ := hu
+    refine ⟨a • x 0 + b • x 1, funext fun i ↦ ?_⟩
+    fin_cases i
+    · calc u 0 • (a • x 0 + b • x 1) = a • (u 0 • x 0) + b • (u 0 • x 1) := by
+            rw [smul_add, smul_comm (u 0) a, smul_comm (u 0) b]
+        _ = (a * u 0 + b * u 1) • x 0 := by rw [← h, add_smul, mul_smul, mul_smul]
+        _ = x 0 := by rw [hab, one_smul]
+    · calc u 1 • (a • x 0 + b • x 1) = a • (u 0 • x 1) + b • (u 1 • x 1) := by
+            rw [smul_add, smul_comm (u 1) a, smul_comm (u 1) b, h]
+        _ = (a * u 0 + b * u 1) • x 1 := by rw [add_smul, mul_smul, mul_smul]
+        _ = x 1 := by rw [hab, one_smul]
+
 /-- The straight circle of direction `(1, 0)` consists of the points with vanishing second
 coordinate. -/
 theorem mem_straightCircle_one_zero_iff {x : Fin 2 → G} :
     x ∈ straightCircle G ![1, 0] ↔ x 1 = 0 := by
-  refine ⟨?_, fun h ↦ ⟨x 0, ?_⟩⟩
-  · rintro ⟨g, rfl⟩
-    simp
-  · ext i
-    fin_cases i <;> simp [h]
+  simpa [eq_comm] using
+    mem_straightCircle_iff (G := G) (u := ![1, 0]) (by simp [isCoprime_one_left])
 
 /-! ### Intersections of two straight circles -/
 
@@ -208,6 +226,16 @@ theorem straightCircleInfEquiv_apply {u v : ι → ℤ}
 end Inf
 
 /-! ### Straight circles in a torus -/
+
+/-- **The equation of a straight circle on lifts.** For `u : Fin 2 → ℤ` with coprime coordinates,
+the image `[v]` in the torus `Fin 2 → AddCircle p` of `v : Fin 2 → 𝕜` lies on the straight circle
+of direction `u` exactly when `u₁ v₀ - u₀ v₁` is an integer multiple of `p`. -/
+theorem coe_mem_straightCircle_iff {𝕜 : Type*} [AddCommGroup 𝕜] {p : 𝕜} {u : Fin 2 → ℤ}
+    (hu : IsCoprime (u 0) (u 1)) (v : Fin 2 → 𝕜) :
+    (fun i ↦ (v i : AddCircle p)) ∈ straightCircle (AddCircle p) u ↔
+      ∃ n : ℤ, n • p = u 1 • v 0 - u 0 • v 1 := by
+  rw [mem_straightCircle_iff hu, ← AddCircle.coe_zsmul, ← AddCircle.coe_zsmul,
+    AddCircle.coe_eq_coe_iff_exists_zsmul]
 
 section AddCircle
 

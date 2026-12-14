@@ -580,7 +580,7 @@ theorem integral_posDef_symmetricCongruence {E : Type*} [NormedAddCommGroup E]
   have h := LinearMap.integral_preimage_affine (symmetricCongruence C : _ →ₗ[ℝ] _) 0 f
     {A : selfAdjoint.submodule ℝ (Matrix (Fin p) (Fin p) ℝ) |
       (A : Matrix (Fin p) (Fin p) ℝ).PosDef} (symmetricLebesgue p)
-  simp only [zero_add, LinearEquiv.coe_coe, ContinuousLinearEquiv.coe_toLinearEquiv] at h
+  simp only [zero_add, LinearEquiv.coe_toLinearMap, ContinuousLinearEquiv.coe_toLinearEquiv] at h
   rwa [preimage_symmetricCongruence_posDef, det_symmetricCongruence, abs_pow] at h
 
 end Cone

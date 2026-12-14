@@ -321,7 +321,7 @@ private theorem mem_range_specMap_infinityChartRestriction (hF : IsFunctionField
       exact monomialDegreeOne_mem_sectionRingGrade _
     apply Subtype.ext
     simp [sectionRingAwayGeneratorEquiv_mk hF z 1 _ h1]
-  simp only [CommRingCat.hom_ofHom, RingEquiv.toRingHom_eq_coe, RingEquiv.coe_toRingHom,
+  simp only [CommRingCat.hom_ofHom, RingEquiv.toRingHom_eq_coe, RingHom.coe_coe,
     AlgEquiv.coe_toRingEquiv, he] at hb
   -- The restriction from the chart at infinity to the overlap is the localization away from `z⁻¹`.
   let := (infinityChartRestriction (k := k) (z : F)).toRingHom.toAlgebra
@@ -461,13 +461,12 @@ theorem sectionRingProjIso_hom_over (hF : IsFunctionField k F) (z : Fˣ) :
       sectionRingProjFiniteChartIso_inv_ι, Category.assoc, Proj.awayι_toSpecCoeff,
       ← Spec.map_comp, ← CommRingCat.ofHom_comp]
     congr 2
-    exact (sectionRingAwayOneEquiv hF z).toAlgHom.comp_algebraMap.symm
+    exact RingHom.ext fun x ↦ (sectionRingAwayOneEquiv_algebraMap hF z x).symm
   · rw [ιInfinity_over, ιInfinity_sectionRingProjIso_inv_assoc, ← Category.assoc,
       sectionRingProjInfinityChartIso_inv_ι, Category.assoc, Proj.awayι_toSpecCoeff,
       ← Spec.map_comp, ← CommRingCat.ofHom_comp]
     congr 2
-    refine RingHom.ext fun x => ?_
-    exact ((sectionRingAwayGeneratorEquiv hF z).commutes x).symm
+    exact RingHom.ext fun x ↦ (sectionRingAwayGeneratorEquiv_algebraMap hF z x).symm
 
 end AlgebraicGeometry.twoChartModel
 

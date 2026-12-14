@@ -62,7 +62,7 @@ theorem tensorProduct (hA : DirectSum.IsInternal A) (hB : DirectSum.IsInternal B
   have hcoe : coeLinearMap C = E.symm.toLinearMap := by
     refine linearMap_ext K fun p ↦ LinearMap.ext fun z ↦ ?_
     obtain ⟨x, rfl⟩ := (e p).surjective z
-    rw [LinearMap.comp_apply, coeLinearMap_lof, LinearMap.comp_apply, LinearEquiv.coe_coe,
+    rw [LinearMap.comp_apply, coeLinearMap_lof, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
       LinearEquiv.eq_symm_apply]
     obtain ⟨i, j⟩ := p
     induction x using TensorProduct.inductionOn with

@@ -196,7 +196,7 @@ theorem integral_affineMap_image (A : ℂ ≃L[ℝ] ℂ) (c : ℂ) (s : Set ℂ)
     (∫ z in affineMap A.toContinuousLinearMap c '' s, f z) =
       |A.toLinearEquiv.toLinearMap.det| * ∫ z in s, f (affineMap A.toContinuousLinearMap c z) := by
   rw [affineMap_eq_add]
-  simpa only [smul_eq_mul, integral_const_mul, LinearEquiv.coe_coe,
+  simpa only [smul_eq_mul, integral_const_mul, LinearEquiv.coe_toLinearMap,
     ContinuousLinearEquiv.coe_toLinearEquiv] using
     LinearMap.integral_image_affine A.toLinearEquiv.toLinearMap c f s volume
 

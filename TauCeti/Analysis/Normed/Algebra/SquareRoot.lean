@@ -10,6 +10,7 @@ public import Mathlib.Topology.Algebra.Algebra.Equiv
 public import Mathlib.Analysis.Complex.Basic
 public import TauCeti.Analysis.Analytic.Binomial
 import Mathlib.Analysis.Analytic.Binomial
+import TauCeti.Topology.Algebra.Star.RealModule
 
 /-!
 # Square roots near the identity in a Banach algebra
@@ -52,6 +53,7 @@ analyticity of `CFC.sqrt` at strictly positive elements is proved.
 
 * `TauCeti.sqrtNearOne`: the binomial-series square root near the identity.
 * `TauCeti.mul_self_sqrtNearOne`: it is a square root on the open unit ball about `1`.
+* `IsSelfAdjoint.sqrtNearOne`: it preserves self-adjointness for a continuous involution.
 * `TauCeti.analyticOnNhd_sqrtNearOne`: it is analytic on the open unit ball about `1`.
 * `TauCeti.sqrtNearOne_real_eq_sqrt`: on the reals it is the usual square root.
 * `TauCeti.eq_of_mul_self_eq_mul_self_of_norm_sub_one_add_norm_sub_one_lt_two`: uniqueness of
@@ -96,6 +98,37 @@ theorem sqrtNearOne_def (x : A) :
 theorem sqrtNearOne_eq_tsum (x : A) :
     sqrtNearOne A x = ∑' n, Ring.choose (2⁻¹ : ℝ) n • (x - 1) ^ n :=
   binomialSeries_sum_eq_tsum _ _
+
+/-- An element commuting with `x` also commutes with the square root of `x` near the identity. -/
+theorem _root_.Commute.sqrtNearOne_right {a x : A} (h : Commute a x) :
+    Commute a (sqrtNearOne A x) := by
+  rw [sqrtNearOne_eq_tsum]
+  exact Commute.tsum_right a fun i ↦ ((h.sub_right (Commute.one_right a)).pow_right i).smul_right _
+
+/-- The square root near the identity of an element self-adjoint relative to `J` is also
+self-adjoint relative to `J`, even when `J` is not invertible. -/
+theorem star_sqrtNearOne_mul [StarRing A] [ContinuousStar A] {x J : A}
+    (h : star x * J = J * x) : star (sqrtNearOne A x) * J = J * sqrtNearOne A x := by
+  let : StarModule ℝ A := ContinuousStar.starModule_real
+  let f (i : ℕ) := Ring.choose (2⁻¹ : ℝ) i • (x - 1) ^ i
+  rw [sqrtNearOne_eq_tsum, tsum_star]
+  by_cases hf : Summable f
+  · have hs : SemiconjBy J (x - 1) (star (x - 1)) := by
+      simp only [SemiconjBy, star_sub, star_one, mul_sub, sub_mul, h, one_mul, mul_one]
+    refine (SemiconjBy.tsum_right J hf hf.star fun i ↦ ?_).eq.symm
+    simpa only [f, star_smul, star_trivial, star_pow] using (hs.pow_right i).smul_right
+      (Ring.choose (2⁻¹ : ℝ) i)
+  -- If the series does not converge, neither does its image under the continuous involution.
+  · rw [tsum_eq_zero_of_not_summable hf, tsum_eq_zero_of_not_summable (mt summable_star_iff.mp hf),
+      zero_mul, mul_zero]
+
+/-- For a continuous involution, the real binomial-series square root `sqrtNearOne`
+preserves self-adjointness. -/
+theorem _root_.IsSelfAdjoint.sqrtNearOne [StarRing A] [ContinuousStar A]
+    {x : A} (hx : IsSelfAdjoint x) : IsSelfAdjoint (TauCeti.sqrtNearOne A x) := by
+  unfold IsSelfAdjoint
+  simpa only [mul_one, one_mul] using
+    star_sqrtNearOne_mul (J := (1 : A)) (by simpa only [mul_one, one_mul] using hx.star_eq)
 
 /-- The square root near the identity fixes the identity. -/
 @[simp]

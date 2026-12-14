@@ -677,6 +677,6 @@ public theorem liftSymbols_elementary {M : Type*} [AddCommGroup M] [Module A M]
     (g : Symbols A B n →ₗ[A] M) (hg : symbolRelations A B n ≤ LinearMap.ker g) (c : B)
     (v : Fin n → B) : liftSymbols g hg (elementary A c v) = g (sym A c v) := by
   rw [← symbolMap_sym, ← symbolQuotientEquiv_mk, liftSymbols, LinearMap.comp_apply,
-    LinearEquiv.coe_coe, LinearEquiv.symm_apply_apply, Submodule.liftQ_apply]
+    LinearEquiv.coe_toLinearMap, LinearEquiv.symm_apply_apply, Submodule.liftQ_apply]
 
 end TauCeti.DeRham

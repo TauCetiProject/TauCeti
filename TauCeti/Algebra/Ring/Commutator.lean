@@ -12,6 +12,7 @@ public import Mathlib.Algebra.Lie.OfAssociative
 public import Mathlib.RingTheory.Nilpotent.Defs
 import Mathlib.RingTheory.Nilpotent.Basic
 import Mathlib.Tactic.NoncommRing
+import Mathlib.Algebra.Ring.Semiconj
 
 /-!
 # Commutators in semirings and rings
@@ -61,6 +62,8 @@ Lie bracket `⁅A, B⁆ = A * B - B * A` of the ring.
 * `Commute.of_commutator_eq_of_commutator_eq_smul`: commutation of the two successive
   correction terms when the second coefficient is a unit.
 * `TauCeti.lie_lie_mul_self`: the double commutator of a square.
+* `TauCeti.mul_comm_of_forall_commutator_commute`: a ring without zero divisors whose additive
+  commutators commute with every element is commutative.
 * `Units.val_inv_eq_one_sub`: a unit `1 + A` with `A * A = 0` has inverse `1 - A`.
 * `Units.val_commutatorElement_eq_one_add_lie_add`: the group commutator of two such units is
   `1 + ⁅A, B⁆ + B * A * B` when `A * B * A` vanishes.
@@ -278,6 +281,26 @@ theorem lie_lie_mul_self {A : Type*} [NonUnitalRing A] (a b c : A) :
     ⁅⁅a * a, b⁆, c⁆ = a * ⁅⁅a, b⁆, c⁆ + ⁅a, c⁆ * ⁅a, b⁆ + ⁅a, b⁆ * ⁅a, c⁆ + ⁅⁅a, b⁆, c⁆ * a := by
   simp only [Ring.lie_def]
   noncomm_ring
+
+/-- A non-unital ring without zero divisors in which every additive commutator `x * y - y * x`
+commutes with every element is commutative. -/
+theorem mul_comm_of_forall_commutator_commute {D : Type*} [NonUnitalRing D] [NoZeroDivisors D]
+    (h : ∀ x y z : D, (x * y - y * x) * z = z * (x * y - y * x)) : ∀ x y : D, x * y = y * x := by
+  intro a b
+  -- The commutator of `a` and `a * b` is `a * (a * b - b * a)`, so it commutes with `b`.
+  have e : a * (a * b) - a * b * a = a * (a * b - b * a) := by noncomm_ring
+  have hb : a * (a * b - b * a) * b = b * (a * (a * b - b * a)) := by
+    rw [← e]
+    exact h a (a * b) b
+  -- Since `a * b - b * a` also commutes with `b`, its square is zero.
+  have hsq : (a * b - b * a) * (a * b - b * a) = 0 := by
+    calc (a * b - b * a) * (a * b - b * a)
+        = a * (b * (a * b - b * a)) - b * (a * (a * b - b * a)) := by
+          rw [sub_mul, mul_assoc, mul_assoc]
+      _ = a * (a * b - b * a) * b - b * (a * (a * b - b * a)) := by
+          rw [← h a b b, mul_assoc]
+      _ = 0 := by rw [hb, sub_self]
+  exact sub_eq_zero.mp (mul_self_eq_zero.mp hsq)
 
 section SquareZeroUnits
 

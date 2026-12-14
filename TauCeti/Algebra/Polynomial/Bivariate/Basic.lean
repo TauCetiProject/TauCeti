@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Polynomial.Bivariate
+public import Mathlib.Algebra.Polynomial.OfFn
 public import Mathlib.Algebra.Polynomial.Taylor
 
 import Mathlib.Algebra.Polynomial.BigOperators
@@ -18,10 +19,17 @@ of its coefficients, read at `y`. The bivariate-to-multivariate equivalence also
 with coefficient maps, evaluation, and total-degree bounds. The coefficients of `f(X + Y)` are
 binomial multiples of those of `f`.
 
-This file also provides coefficient and natural-degree formulas for `Bivariate.swap`.
+This file also provides coefficient and natural-degree formulas for `Bivariate.swap`, and a
+rectangular coefficient-table constructor `Polynomial.Bivariate.ofFn`, which agrees with nested
+`Polynomial.ofFn` when `R` has decidable equality.
 
 ## Main results
 
+* `Polynomial.Bivariate.ofFn`: construct a bivariate polynomial `R[X][Y]` from a rectangular
+  coefficient table `Fin m × Fin n → R`, with coefficients `Polynomial.Bivariate.coeff_coeff_ofFn`,
+  injectivity `Polynomial.Bivariate.ofFn_injective`, range characterization
+  `Polynomial.Bivariate.mem_range_ofFn_iff`, and natural-degree bounds
+  `Polynomial.Bivariate.natDegree_ofFn_le` and `Polynomial.Bivariate.natDegree_coeff_ofFn_le`.
 * `Polynomial.aevalAeval_eq_eval₂`: `φ(x, y) = eval₂ (aeval x) y φ`.
 * `Polynomial.Bivariate.eval_equivMvPolynomial`: evaluating `equivMvPolynomial R F` at `v`
   evaluates `F` at `(v 0, v 1)` via `Polynomial.evalEval`.
@@ -29,6 +37,8 @@ This file also provides coefficient and natural-degree formulas for `Bivariate.s
   `equivMvPolynomial R F` from outer and coefficient natural-degree bounds.
 * `Polynomial.coeff_coeff_aeval_C_X_add_Y`: the coefficient of `X ^ a * Y ^ b` in `f(X + Y)` is
   `(a + b).choose b * f_{a+b}`.
+* `Polynomial.eval_iterate_derivative_map_monomial_monomial`: the `j`-th outer derivative of
+  `a * z' ^ s * z ^ r` evaluated at `(z, z')`.
 * `Polynomial.coeff_coeff_swap`: coefficients of `Bivariate.swap P` swap indices.
 * `Polynomial.natDegree_swap_le_iff`: natural degree of `Bivariate.swap P` bounds the coefficient
   natural degrees.
@@ -44,6 +54,116 @@ open scoped Polynomial.Bivariate
 
 namespace Polynomial
 
+/-- Construct a bivariate polynomial `R[X][Y]` from a rectangular coefficient table
+`Fin m × Fin n → R`, placing `c (r, s)` at `X ^ s * Y ^ r`. With decidable equality on `R` this is
+nested `Polynomial.ofFn` (`Polynomial.Bivariate.ofFn_apply`). -/
+noncomputable def Bivariate.ofFn {R : Type*} [Semiring R] (m n : ℕ) :
+    (Fin m × Fin n → R) →ₗ[R] R[X][Y] where
+  toFun c := ∑ r : Fin m, ∑ s : Fin n, monomial r.val (monomial s.val (c (r, s)))
+  map_add' c₁ c₂ := by
+    simp only [Pi.add_apply, map_add, Finset.sum_add_distrib]
+  map_smul' a c := by
+    simp only [Pi.smul_apply, RingHom.id_apply, Finset.smul_sum, smul_monomial]
+
+/-- Double monomial sum expansion of `Polynomial.Bivariate.ofFn`. -/
+theorem Bivariate.ofFn_eq_sum_monomial {R : Type*} [Semiring R] (m n : ℕ)
+    (c : Fin m × Fin n → R) :
+    Bivariate.ofFn m n c =
+      ∑ r : Fin m, ∑ s : Fin n, monomial r.val (monomial s.val (c (r, s))) := by
+  rfl
+
+/-- With decidable equality on `R`, `Polynomial.Bivariate.ofFn` is nested `Polynomial.ofFn`. -/
+theorem Bivariate.ofFn_apply {R : Type*} [Semiring R] [DecidableEq R] (m n : ℕ)
+    (c : Fin m × Fin n → R) :
+    Bivariate.ofFn m n c = Polynomial.ofFn m fun r ↦ Polynomial.ofFn n fun s ↦ c (r, s) := by
+  rw [Bivariate.ofFn_eq_sum_monomial, Polynomial.ofFn_eq_sum_monomial]
+  refine Finset.sum_congr rfl fun r _ ↦ ?_
+  rw [Polynomial.ofFn_eq_sum_monomial, map_sum]
+
+/-- Coefficients of `Polynomial.Bivariate.ofFn`: the coefficient of `X ^ j * Y ^ i` is the table
+entry at `(i, j)` inside the rectangle `m × n` and `0` outside it. -/
+theorem Bivariate.coeff_coeff_ofFn {R : Type*} [Semiring R] (m n : ℕ) (c : Fin m × Fin n → R)
+    (i j : ℕ) :
+    ((Bivariate.ofFn m n c).coeff i).coeff j =
+      if h : i < m ∧ j < n then c (⟨i, h.1⟩, ⟨j, h.2⟩) else 0 := by
+  classical
+  rw [Bivariate.ofFn_apply]
+  split_ifs with h
+  · rw [ofFn_coeff_eq_val_of_lt _ h.1, ofFn_coeff_eq_val_of_lt _ h.2]
+  · by_cases hi : i < m
+    · rw [ofFn_coeff_eq_val_of_lt _ hi, ofFn_coeff_eq_zero_of_ge _ (by omega)]
+    · rw [ofFn_coeff_eq_zero_of_ge _ (by omega), coeff_zero]
+
+/-- Coefficient recovery for `Polynomial.Bivariate.ofFn` within the bounding rectangle `m × n`. -/
+@[simp]
+theorem Bivariate.coeff_coeff_ofFn_of_lt {R : Type*} [Semiring R] (m n : ℕ)
+    (c : Fin m × Fin n → R) {i j : ℕ} (hi : i < m) (hj : j < n) :
+    ((Bivariate.ofFn m n c).coeff i).coeff j = c (⟨i, hi⟩, ⟨j, hj⟩) := by
+  rw [Bivariate.coeff_coeff_ofFn, dite_eq_left ⟨hi, hj⟩]
+
+/-- Coefficient vanishing for `Polynomial.Bivariate.ofFn` when the outer index is at least `m`. -/
+@[simp]
+theorem Bivariate.coeff_ofFn_eq_zero_of_ge {R : Type*} [Semiring R] (m n : ℕ)
+    (c : Fin m × Fin n → R) {i : ℕ} (hi : m ≤ i) :
+    (Bivariate.ofFn m n c).coeff i = 0 := by
+  ext j
+  rw [Bivariate.coeff_coeff_ofFn, dite_eq_right fun h ↦ (Nat.not_lt.mpr hi) h.1, coeff_zero]
+
+/-- Coefficient vanishing for `Polynomial.Bivariate.ofFn` when the inner index is at least `n`. -/
+@[simp]
+theorem Bivariate.coeff_coeff_ofFn_eq_zero_of_ge {R : Type*} [Semiring R]
+    (m n : ℕ) (c : Fin m × Fin n → R) (i : ℕ) {j : ℕ} (hj : n ≤ j) :
+    ((Bivariate.ofFn m n c).coeff i).coeff j = 0 := by
+  rw [Bivariate.coeff_coeff_ofFn, dite_eq_right fun h ↦ (Nat.not_lt.mpr hj) h.2]
+
+/-- `Polynomial.Bivariate.ofFn` with an empty outer range is zero. -/
+@[simp]
+theorem Bivariate.ofFn_zero_left {R : Type*} [Semiring R] (n : ℕ) (c : Fin 0 × Fin n → R) :
+    Bivariate.ofFn 0 n c = 0 := by
+  simp [Bivariate.ofFn_eq_sum_monomial]
+
+/-- `Polynomial.Bivariate.ofFn` with an empty inner range is zero. -/
+@[simp]
+theorem Bivariate.ofFn_zero_right {R : Type*} [Semiring R] (m : ℕ) (c : Fin m × Fin 0 → R) :
+    Bivariate.ofFn m 0 c = 0 := by
+  simp [Bivariate.ofFn_eq_sum_monomial]
+
+/-- `Polynomial.Bivariate.ofFn` is injective: the table is recovered from the coefficients. -/
+theorem Bivariate.ofFn_injective {R : Type*} [Semiring R] (m n : ℕ) :
+    Function.Injective (Bivariate.ofFn (R := R) m n) := fun c c' h ↦
+  _root_.funext fun i : Fin m × Fin n ↦ by
+    simpa using congrArg (fun P : R[X][Y] ↦ (P.coeff i.1).coeff i.2) h
+
+/-- A bivariate polynomial lies in the range of `Polynomial.Bivariate.ofFn m n` exactly when its
+coefficients vanish outside the rectangle `m × n`. -/
+theorem Bivariate.mem_range_ofFn_iff {R : Type*} [Semiring R] {m n : ℕ} {P : R[X][Y]} :
+    P ∈ LinearMap.range (Bivariate.ofFn m n) ↔
+      ∀ i j, (m ≤ i ∨ n ≤ j) → (P.coeff i).coeff j = 0 := by
+  constructor
+  · rintro ⟨c, rfl⟩ i j (hi | hj)
+    · rw [Bivariate.coeff_ofFn_eq_zero_of_ge m n c hi, coeff_zero]
+    · exact Bivariate.coeff_coeff_ofFn_eq_zero_of_ge m n c i hj
+  · refine fun hP ↦ ⟨fun rs ↦ (P.coeff rs.1).coeff rs.2, ?_⟩
+    ext i j
+    rw [Bivariate.coeff_coeff_ofFn]
+    split_ifs with h
+    · rfl
+    · exact (hP i j (by omega)).symm
+
+/-- Outer natural-degree bound `(Bivariate.ofFn m n c).natDegree ≤ m - 1`. -/
+theorem Bivariate.natDegree_ofFn_le {R : Type*} [Semiring R] (m n : ℕ)
+    (c : Fin m × Fin n → R) :
+    (Bivariate.ofFn m n c).natDegree ≤ m - 1 :=
+  natDegree_le_iff_coeff_eq_zero.mpr fun i hi ↦
+    Bivariate.coeff_ofFn_eq_zero_of_ge m n c (by omega)
+
+/-- Inner coefficient natural-degree bound `((Bivariate.ofFn m n c).coeff i).natDegree ≤ n - 1`. -/
+theorem Bivariate.natDegree_coeff_ofFn_le {R : Type*} [Semiring R] (m n : ℕ)
+    (c : Fin m × Fin n → R) (i : ℕ) :
+    ((Bivariate.ofFn m n c).coeff i).natDegree ≤ n - 1 :=
+  natDegree_le_iff_coeff_eq_zero.mpr fun j hj ↦
+    Bivariate.coeff_coeff_ofFn_eq_zero_of_ge m n c i (by omega)
+
 /-- Evaluating a bivariate polynomial at `(x, y)` evaluates its coefficients at `x` and the
 resulting polynomial at `y`. -/
 theorem aevalAeval_eq_eval₂ {R A : Type*} [CommSemiring R] [CommSemiring A] [Algebra R A]
@@ -51,6 +171,25 @@ theorem aevalAeval_eq_eval₂ {R A : Type*} [CommSemiring R] [CommSemiring A] [A
   induction p using Polynomial.induction_on' with
   | add p q hp hq => simp only [map_add, hp, hq, eval₂_add]
   | monomial n a => simp [← C_mul_X_pow_eq_monomial]
+
+/-- In an algebra tower, evaluating the coefficient polynomials in the intermediate algebra
+and the resulting univariate polynomial in the top algebra gives bivariate evaluation. -/
+theorem aeval_map_aeval {R A B : Type*} [CommSemiring R] [CommSemiring A] [CommSemiring B]
+    [Algebra R A] [Algebra R B] [Algebra A B] [IsScalarTower R A B]
+    (x : A) (y : B) (p : R[X][Y]) :
+    aeval y (p.map (aeval x : R[X] →ₐ[R] A).toRingHom) =
+      aevalAeval (algebraMap A B x) y p := by
+  rw [aeval_def, eval₂_map, aevalAeval_eq_eval₂]
+  congr 1
+  exact RingHom.ext fun q ↦ (aeval_algHom_apply (IsScalarTower.toAlgHom R A B) x q).symm
+
+/-- Algebra homomorphisms commute with evaluation in both variables. -/
+theorem aevalAeval_algHom_apply {R A B : Type*} [CommSemiring R] [CommSemiring A] [CommSemiring B]
+    [Algebra R A] [Algebra R B] (g : A →ₐ[R] B) (x y : A) (p : R[X][Y]) :
+    aevalAeval (g x) (g y) p = g (aevalAeval x y p) := by
+  suffices h : aevalAeval (g x) (g y) = g.comp (aevalAeval x y) from DFunLike.congr_fun h p
+  apply (aevalAevalEquiv R B).symm.injective
+  simp [aevalAevalEquiv_symm_apply]
 
 /-- The bivariate-to-multivariate equivalence commutes with coefficient maps. -/
 @[simp]
@@ -126,6 +265,19 @@ theorem coeff_coeff_aeval_C_X_add_Y {R : Type*} [CommSemiring R] (f : R[X]) (a b
     rw [taylor_apply, comp, eval₂_map, aeval_def, add_comm,
       IsScalarTower.algebraMap_eq R R[X] R[X][X], algebraMap_eq, algebraMap_eq]
   rw [h, taylor_coeff, hasseDeriv_map, eval_map, eval₂_C_X, hasseDeriv_coeff]
+
+/-- Evaluation of the `j`-th outer derivative of the bivariate monomial `a * z' ^ s * z ^ r` over
+any commutative semiring. -/
+theorem eval_iterate_derivative_map_monomial_monomial {A : Type*} [CommSemiring A]
+    (a : A) (r s j : ℕ) (z z' : A) :
+    (Polynomial.derivative^[j]
+      ((Polynomial.monomial r (Polynomial.monomial s a)).map
+        (Polynomial.evalRingHom z'))).eval z =
+      a * z' ^ s * (r.descFactorial j : A) * z ^ (r - j) := by
+  simp only [← C_mul_X_pow_eq_monomial, Polynomial.map_mul, Polynomial.map_C, Polynomial.map_pow,
+    Polynomial.map_X, coe_evalRingHom, iterate_derivative_C_mul, iterate_derivative_X_pow_eq_C_mul,
+    eval_mul, eval_C, eval_pow, eval_X, C_eq_natCast, eval_natCast]
+  ring
 
 /-- Swapping the two variables of a bivariate polynomial transposes its coefficient indices. -/
 @[simp]

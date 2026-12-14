@@ -94,6 +94,8 @@ and `Path.subpath_subpath_apply` evaluate a subpath and a subpath of a subpath, 
 `Path.cast_subpath_eq_codRestrict` identifies a subpath of a path in a subset, cast to the
 endpoints of a corestricted subpath, with that corestriction. The last two are used by the gluing
 construction in `AlgebraicTopology/FundamentalGroupoid/Glue.lean`.
+`Path.subpath_apply_of_apply` says that a subpath of a path that is pointwise the image of another
+path under a map is pointwise the image of the corresponding subpath.
 
 The path-homotopy quotient API also records that reversing twice is the identity, that the
 reverse of the constant class is constant, left and right cancellation of concatenation
@@ -110,6 +112,12 @@ along a pair of pants in `Geometry/Symplectic/Floer/Cap/Loop.lean`.
 written differently.
 `Path.Homotopy.reflTransSymm_apply` evaluates Mathlib's homotopy from the constant path to
 `p.trans p.symm`, which has no `simps` lemmas of its own.
+`Path.symm_apply_continuous_family` and `Path.trans_apply_continuous_family` reverse and
+concatenate continuous families of paths between paths whose ends move with the member, such as
+paths of loops at moving base points. Such paths of paths do not lie in one fixed path space, so
+Mathlib's `Path.symm_continuous_family` and `Path.trans_continuous_family` do not apply to them
+directly; concatenation applies the latter to the paths in the underlying space traced at each
+fixed loop time.
 
 Every point of a path lies in the path component of its source (`Path.mem_pathComponent`). So the
 paths in a subspace `S` starting at a point whose path component lies in `S` are the paths of the
@@ -197,6 +205,13 @@ theorem subpath_subpath_apply {x y : X} (γ : Path x y) (lo hi r s t : I) :
   refine congrArg γ (Subtype.ext ?_)
   simp only [Icc.coe_convexComb]
   ring
+
+/-- If a path `γ` is pointwise the image under `f` of a path `δ`, every subpath of `γ` is pointwise
+the image of the subpath of `δ` between the same parameters. -/
+theorem subpath_apply_of_apply {Z : Type*} [TopologicalSpace Z] (f : Z → X) {x y : X} {x' y' : Z}
+    {γ : Path x y} {δ : Path x' y'} (h : ∀ t, γ t = f (δ t)) (r s t : I) :
+    γ.subpath r s t = f (δ.subpath r s t) :=
+  h _
 
 /-- Casting the subpath `r → s` of a path `p` in `S` that parametrises `γ` on `[lo, hi]` agrees with
 the corestriction to `S` of the corresponding subpath of `γ`. -/
@@ -409,7 +424,7 @@ theorem homotopic_of_unitInterval {a b : I} {γ₀ γ₁ : Path a b} (A B : Path
 loop `γ₁` at `y` through closed paths, then along the track `δ` of the base point,
 `γ₀ · δ` and `δ · γ₁` are homotopic paths from `x` to `y`. -/
 theorem exists_trans_homotopic_trans_of_homotopicWith {x y : X} {γ₀ : Path x x} {γ₁ : Path y y}
-    (h : (γ₀ : C(I, X)).HomotopicWith (γ₁ : C(I, X)) fun p ↦ p 0 = p 1) :
+    (h : γ₀.toContinuousMap.HomotopicWith γ₁.toContinuousMap fun p ↦ p 0 = p 1) :
     ∃ δ : Path x y, (γ₀.trans δ).Homotopic (δ.trans γ₁) := by
   obtain ⟨H⟩ := h
   -- The track of the base point, along the edge `t = 0` (equivalently `t = 1`) of the square.
@@ -418,7 +433,7 @@ theorem exists_trans_homotopic_trans_of_homotopicWith {x y : X} {γ₀ : Path x 
   refine ⟨δ, ?_⟩
   -- Naturality of `H` along `Path.id : 0 ⟶ 1`, whose tracks at `0` and `1` are both `δ`.
   have h := (Path.Homotopic.map_trans_evalAt H.toHomotopy Path.id).pathCast
-    (show x = (γ₀ : C(I, X)) 0 by simp) (show y = (γ₁ : C(I, X)) 1 by simp)
+    (show x = γ₀.toContinuousMap 0 by simp) (show y = γ₁.toContinuousMap 1 by simp)
   convert h using 1 <;> ext t
   · simp only [Path.trans_apply, Path.cast_coe, Path.map_coe, Function.comp_apply, Path.id,
       ContinuousMap.Homotopy.evalAt_apply]
@@ -534,7 +549,7 @@ to `b` and a loop `ℓ` at `b`, the loop `χ · ℓ · χ⁻¹` at `a` and `ℓ`
 `Path.homotopicWith_uncurry_trans_trans_symm`; through `TauCeti.circleMapHomeomorphClosedUnitPath`
 it gives the same statement on the complex circle. -/
 theorem homotopicWith_trans_trans_symm {a b : X} (χ : Path a b) (ℓ : Path b b) :
-    ((((χ.trans ℓ).trans χ.symm : Path a a)) : C(I, X)).HomotopicWith (ℓ : C(I, X))
+    ((χ.trans ℓ).trans χ.symm).toContinuousMap.HomotopicWith ℓ.toContinuousMap
       fun p ↦ p 0 = p 1 :=
   ⟨{ toFun q := conjHomotopyFun (A := Unit) (fun _ ↦ χ) (fun _ ↦ ℓ) ((q.1, ()), q.2)
      continuous_toFun := (continuous_conjHomotopyFun (A := Unit) _
@@ -663,6 +678,40 @@ theorem homotopic_trans_symm_trans_trans_symm {α : A → Path x y} {ρ : A → 
      map_one_left a := Path.ext <| funext <| cancelHomotopyFun_one α ρ β a }⟩
 
 end Cancellation
+
+section Family
+
+variable {ι : Type*} [TopologicalSpace ι]
+
+/-- **Reversal of paths of paths in families.** For a continuous family of paths `d i` between
+paths with moving ends `x i` and `y i`, read as paths in `X`, the reversed paths form a continuous
+family. Mathlib's `Path.symm_continuous_family` asks for the continuity of `d` into one fixed path
+space, which `Path (x i) (y i)` is not when its ends move. -/
+theorem symm_apply_continuous_family {x y : ι → X} {a b : ∀ i, Path (x i) (y i)}
+    (d : ∀ i, Path (a i) (b i)) (hd : Continuous ↿fun v : ι × I => d v.1 v.2) :
+    Continuous ↿fun v : ι × I => (d v.1).symm v.2 :=
+  hd.comp (f := fun w : (ι × I) × I => ((w.1.1, σ w.1.2), w.2)) (by fun_prop)
+
+/-- **Concatenation of paths of paths in families.** For continuous families of paths `d i` from
+`a i` to `b i` and `e i` from `b i` to `c i`, between paths with moving ends `x i` and `y i` and
+read as paths in `X`, the concatenated paths form a continuous family. The path spaces
+`Path (x i) (y i)` move with `i`, so this applies Mathlib's `Path.trans_continuous_family` to the
+paths in `X` traced at each fixed loop time. -/
+theorem trans_apply_continuous_family {x y : ι → X} {a b c : ∀ i, Path (x i) (y i)}
+    (d : ∀ i, Path (a i) (b i)) (hd : Continuous ↿fun v : ι × I => d v.1 v.2)
+    (e : ∀ i, Path (b i) (c i)) (he : Continuous ↿fun v : ι × I => e v.1 v.2) :
+    Continuous ↿fun v : ι × I => (d v.1).trans (e v.1) v.2 := by
+  -- At the loop time `j.2`, the paths `d j.1` and `e j.1` trace paths in `X`.
+  have h := Path.trans_continuous_family
+    (fun j : ι × I ↦ (d j.1).map (f := fun p : Path (x j.1) (y j.1) ↦ p j.2) (by fun_prop))
+    (hd.comp (f := fun w : (ι × I) × I ↦ ((w.1.1, w.2), w.1.2)) (by fun_prop))
+    (fun j : ι × I ↦ (e j.1).map (f := fun p : Path (x j.1) (y j.1) ↦ p j.2) (by fun_prop))
+    (he.comp (f := fun w : (ι × I) × I ↦ ((w.1.1, w.2), w.1.2)) (by fun_prop))
+  refine (h.comp (f := fun w : (ι × I) × I ↦ ((w.1.1, w.2), w.1.2)) (by fun_prop)).congr
+    fun w ↦ ?_
+  simp only [Function.comp_apply, Function.HasUncurry.uncurry, ← Path.map_trans, Path.map_coe]
+
+end Family
 
 /-- If every parameter `s` has some `γ ⁻¹' U i` as a neighbourhood, then `γ` can be subdivided
 at finitely many monotone times, starting at `0` and ending at `1`, so that the subpath between

@@ -405,7 +405,7 @@ theorem tensorPathChainTransport_tmul_pathChainPoint (δ : MoorePathBetween X a 
     (m : classicalDGLocalSystem a L) :
     tensorPathChainTransport L (tmul R (loopChainAlgebra X a R) m (pathChainPoint R δ)) =
       LocalCoefficientSystem.transport L (Path.Homotopic.Quotient.mk δ.toPath) m := by
-  rw [tensorPathChainTransport_tmul, pathChainTransport_pathChainPoint, LinearEquiv.coe_coe]
+  rw [tensorPathChainTransport_tmul, pathChainTransport_pathChainPoint, LinearEquiv.coe_toLinearMap]
 
 /-- On the fiber `L_a`, the loop `ρ_δ(c)` acts by transport along `c` followed by transport back
 along `δ`: transport along `δ` after the action of `ρ_δ(c)` is transport along `c`. -/
@@ -514,12 +514,12 @@ theorem tensorPathChainTransport_isQuasiIso (h : Joined a b) :
       exact LinearMap.zero_apply (e.symm y)
     · rw [LinearMap.zero_apply, add_zero]
       -- `e` is coerced to a linear map out of the carrier of `M`, which is the fiber `L_a` only
-      -- up to unfolding, so `rw [LinearEquiv.coe_coe]` finds no instance of its pattern.
-      exact (congrFun (LinearEquiv.coe_coe e) (e.symm y)).trans (e.apply_symm_apply y)
+      -- up to unfolding, so `rw [LinearEquiv.coe_toLinearMap]` finds no instance of its pattern.
+      exact (congrFun (LinearEquiv.coe_toLinearMap e) (e.symm y)).trans (e.apply_symm_apply y)
   · rw [tensorPathChainPoint_apply, tensorPathChainTransport_tmul_pathChainPoint,
       LinearMap.id_apply]
     -- `m` is an element of the carrier of `L_a`, the fiber of `L`, on which `e` acts.
-    exact (congrFun (LinearEquiv.coe_coe e) (m : L.obj (FundamentalGroupoid.mk a))).symm
+    exact (congrFun (LinearEquiv.coe_toLinearMap e) (m : L.obj (FundamentalGroupoid.mk a))).symm
 
 end Tensor
 

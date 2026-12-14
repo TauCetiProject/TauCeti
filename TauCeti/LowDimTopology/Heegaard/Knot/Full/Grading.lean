@@ -11,24 +11,37 @@ public import Mathlib.RingTheory.MvPolynomial.Homogeneous
 public import TauCeti.LowDimTopology.Heegaard.Knot.Full.Basic
 import Mathlib.Tactic.Ring
 import TauCeti.GroupTheory.QuotientGroup.Basic
+import TauCeti.LinearAlgebra.Finsupp.LSum
 
 /-!
 # The Maslov grading of the full multi-pointed complex
 
 The full complex of a multi-pointed Heegaard diagram with basepoints `z₁, …, z_b`
 (`TauCeti.LowDimTopology.Heegaard.Knot.Full.Basic`) is the free module on the generators over the
-polynomial ring `𝔽₂[X_{z₁}, …, X_{z_b}]` with one variable for each basepoint. A Maslov grading
+polynomial ring `𝔽₂[X_{z₁}, …, X_{z_b}]` with one variable for each basepoint, and its integral
+version (`TauCeti.LowDimTopology.Heegaard.Knot.Full.Signed.Basic`) is the free module over
+`ℤ[X_{z₁}, …, X_{z_b}]`. For any commutative coefficient ring `R`, a Maslov grading
 `gr` of the generators (`TauCeti.HeegaardRegionSystem.IsMaslovGrading`), whose differences are
-`gr(x) - gr(y) = μ(D) - 2 ∑ᵢ n_{zᵢ}(D)` along every domain `D` from `x` to `y`, grades it: the
-chain `X^m x = ∏ᵢ X_{zᵢ} ^ m(zᵢ) · x` has degree `gr(x) - 2 ∑ᵢ m(zᵢ)`
+`gr(x) - gr(y) = μ(D) - 2 ∑ᵢ n_{zᵢ}(D)` along every domain `D` from `x` to `y`, grades the free
+module over `R[X_{z₁}, …, X_{z_b}]`: the chain `X^m x = ∏ᵢ X_{zᵢ} ^ m(zᵢ) · x` has degree
+`gr(x) - 2 ∑ᵢ m(zᵢ)`
 (`TauCeti.HeegaardRegionSystem.fullGradedPiece`, `TauCeti.HeegaardRegionSystem.fullGrading`).
 This is the grading of the polynomial version of the multi-pointed complex in which **each
 variable `X_{zᵢ}` lowers the degree by two** (`X_smul_mem_fullGradedPiece`), and more generally
 a homogeneous polynomial of degree `d` lowers it by `2 d`
-(`smul_mem_fullGradedPiece_of_isHomogeneous`).
+(`smul_mem_fullGradedPiece_of_isHomogeneous`), also on the homology of any homogeneous square-zero
+differential (`smul_mem_fullGrading_homology_piece_of_isHomogeneous`,
+`X_smul_mem_fullGrading_homology_piece`). Changing the coefficient ring along a ring homomorphism,
+such as reduction modulo two from `ℤ` to `𝔽₂`, preserves the degree
+(`mapRange_map_mem_fullGradedPiece`).
 
-**The full differential has degree `-1`**
-(`TauCeti.HeegaardRegionSystem.IsMaslovGrading.isHomogeneous_fullDifferential`): a counted domain
+The degree of a differential depends only on which of its matrix coefficients vanish: a linear map
+whose coefficient from `x` to `y` involves `X^m` only when `gr(x) - gr(y) = 1 - 2 ∑ᵢ m(zᵢ)` has
+degree `-1` (`TauCeti.HeegaardRegionSystem.isHomogeneous_full_of_coeff_apply_single_ne_zero`).
+So **the full differential over `𝔽₂` has degree `-1`**
+(`TauCeti.HeegaardRegionSystem.IsMaslovGrading.isHomogeneous_fullDifferential`), and so does the
+signed full differential over `ℤ` (`TauCeti.LowDimTopology.Heegaard.Knot.Full.Signed.Grading`): a
+counted domain
 `D` from `x` to `y` has Maslov index one and contributes the term `X^{n(D)} y` to the differential
 of `x`, where `n(D)` records the multiplicities `n_{zᵢ}(D)`, so it sends `X^m x`, of degree
 `gr(x) - 2 ∑ᵢ m(zᵢ)`, to `X^{m + n(D)} y`, of degree
@@ -64,6 +77,10 @@ disks, and the combinatorial Maslov index is not compared here with the analytic
 
 * `TauCeti.HeegaardRegionSystem.X_smul_mem_fullGradedPiece`: each variable lowers the degree by
   two.
+* `TauCeti.HeegaardRegionSystem.mapRange_map_mem_fullGradedPiece`: changing the coefficient ring
+  preserves the degree.
+* `TauCeti.HeegaardRegionSystem.isHomogeneous_full_of_coeff_apply_single_ne_zero`: a linear map
+  whose matrix coefficients satisfy the degree condition has degree `-1`.
 * `TauCeti.HeegaardRegionSystem.IsMaslovGrading.isHomogeneous_fullDifferential` and
   `TauCeti.HeegaardRegionSystem.IsMaslovGradingMod.isHomogeneous_fullDifferential`: the full
   differential has degree `-1`.
@@ -97,40 +114,40 @@ variable {n : ℕ} {Point : Type u} {Region : Type v} {Basepoint : Type w}
 
 section ChainGrading
 
-variable (H) (gr : H.Generator → ℚ)
+variable (H) (R : Type*) [CommRing R] (gr : H.Generator → ℚ)
 
 /-- The degree-`q` piece of the full multi-pointed complex for a grading `gr` of the generators:
 the span of the chains `X^m x = ∏_b X_b ^ m b · x` with `gr(x) - 2 ∑_b m b = q`. -/
 noncomputable def fullGradedPiece (q : ℚ) :
-    Submodule (ZMod 2) (H.Generator →₀ MvPolynomial Basepoint (ZMod 2)) :=
-  Submodule.span (ZMod 2)
-    (Finsupp.basis (fun _ : H.Generator => basisMonomials Basepoint (ZMod 2)) ''
+    Submodule R (H.Generator →₀ MvPolynomial Basepoint R) :=
+  Submodule.span R
+    (Finsupp.basis (fun _ : H.Generator => basisMonomials Basepoint R) ''
       {i | gr i.1 - 2 * (i.2.degree : ℚ) = q})
 
 /-- The grading of the full multi-pointed complex by a grading `gr` of the generators, in which
 the chain `X^m x = ∏_b X_b ^ m b · x` has degree `gr(x) - 2 ∑_b m b`: the grading of its
-`𝔽₂`-basis of these chains by these degrees. -/
+basis of these chains over `R[X_b : b]` by these degrees. -/
 noncomputable def fullGrading :
-    InternalGrading (ZMod 2) (H.Generator →₀ MvPolynomial Basepoint (ZMod 2)) ℚ where
-  piece := H.fullGradedPiece gr
-  isInternal := (Finsupp.basis fun _ : H.Generator => basisMonomials Basepoint (ZMod 2))
+    InternalGrading R (H.Generator →₀ MvPolynomial Basepoint R) ℚ where
+  piece := H.fullGradedPiece R gr
+  isInternal := (Finsupp.basis fun _ : H.Generator => basisMonomials Basepoint R)
     |>.isInternal_span_image_fiber fun i => gr i.1 - 2 * (i.2.degree : ℚ)
 
-variable {H gr}
+variable {H R gr}
 
 @[simp]
-theorem fullGrading_piece : (H.fullGrading gr).piece = H.fullGradedPiece gr :=
+theorem fullGrading_piece : (H.fullGrading R gr).piece = H.fullGradedPiece R gr :=
   (rfl)
 
 /-- A chain of the full complex lies in the piece of degree `k` of the grading coarsened along
 `f : ℚ → κ` exactly when each of its terms `X^m x` has `f (gr(x) - 2 ∑_b m b) = k`. -/
 @[simp]
 theorem mem_coarsenGrading_fullGradedPiece_iff {κ : Type*} {f : ℚ → κ} {k : κ}
-    {c : H.Generator →₀ MvPolynomial Basepoint (ZMod 2)} :
-    c ∈ coarsenGrading (H.fullGradedPiece gr) f k ↔
+    {c : H.Generator →₀ MvPolynomial Basepoint R} :
+    c ∈ coarsenGrading (H.fullGradedPiece R gr) f k ↔
       ∀ x (m : Basepoint →₀ ℕ), (c x).coeff m ≠ 0 → f (gr x - 2 * (m.degree : ℚ)) = k := by
-  have h := coarsenGrading_span_image_fiber (R := ZMod 2) f
-    (Finsupp.basis fun _ : H.Generator => basisMonomials Basepoint (ZMod 2))
+  have h := coarsenGrading_span_image_fiber (R := R) f
+    (Finsupp.basis fun _ : H.Generator => basisMonomials Basepoint R)
     fun i : (Σ _ : H.Generator, Basepoint →₀ ℕ) => gr i.1 - 2 * (i.2.degree : ℚ)
   unfold fullGradedPiece
   simp only [h, Module.Basis.mem_span_image]
@@ -139,22 +156,22 @@ theorem mem_coarsenGrading_fullGradedPiece_iff {κ : Type*} {f : ℚ → κ} {k 
 /-- A chain of the full complex has degree `q` exactly when each of its terms `X^m x` has
 `gr(x) - 2 ∑_b m b = q`. -/
 @[simp]
-theorem mem_fullGradedPiece_iff {q : ℚ} {c : H.Generator →₀ MvPolynomial Basepoint (ZMod 2)} :
-    c ∈ H.fullGradedPiece gr q ↔
+theorem mem_fullGradedPiece_iff {q : ℚ} {c : H.Generator →₀ MvPolynomial Basepoint R} :
+    c ∈ H.fullGradedPiece R gr q ↔
       ∀ x (m : Basepoint →₀ ℕ), (c x).coeff m ≠ 0 → gr x - 2 * (m.degree : ℚ) = q := by
   simpa using mem_coarsenGrading_fullGradedPiece_iff (f := id) (k := q) (c := c)
 
 /-- The chain `X^m x = ∏_b X_b ^ m b · x` of the full complex has degree `gr(x) - 2 ∑_b m b`. -/
 theorem single_monomial_mem_fullGradedPiece (x : H.Generator) (m : Basepoint →₀ ℕ) :
-    Finsupp.single x (monomial m 1 : MvPolynomial Basepoint (ZMod 2)) ∈
-      H.fullGradedPiece gr (gr x - 2 * (m.degree : ℚ)) :=
+    Finsupp.single x (monomial m 1 : MvPolynomial Basepoint R) ∈
+      H.fullGradedPiece R gr (gr x - 2 * (m.degree : ℚ)) :=
   Submodule.subset_span ⟨⟨x, m⟩, rfl, by simp⟩
 
 /-- **A homogeneous polynomial of degree `d` lowers the degree of the full complex by `2 d`**: each
 of its monomials `X^m` has `∑_b m b = d`. -/
-theorem smul_mem_fullGradedPiece_of_isHomogeneous {p : MvPolynomial Basepoint (ZMod 2)} {d : ℕ}
-    (hp : p.IsHomogeneous d) {q : ℚ} {c : H.Generator →₀ MvPolynomial Basepoint (ZMod 2)}
-    (hc : c ∈ H.fullGradedPiece gr q) : p • c ∈ H.fullGradedPiece gr (q - 2 * d) := by
+theorem smul_mem_fullGradedPiece_of_isHomogeneous {p : MvPolynomial Basepoint R} {d : ℕ}
+    (hp : p.IsHomogeneous d) {q : ℚ} {c : H.Generator →₀ MvPolynomial Basepoint R}
+    (hc : c ∈ H.fullGradedPiece R gr q) : p • c ∈ H.fullGradedPiece R gr (q - 2 * d) := by
   classical
   rw [mem_fullGradedPiece_iff] at hc ⊢
   intro x m hm
@@ -171,25 +188,25 @@ theorem smul_mem_fullGradedPiece_of_isHomogeneous {p : MvPolynomial Basepoint (Z
 
 /-- **The monomial `X^m` lowers the degree of the full complex by `2 ∑_b m b`.** -/
 theorem monomial_smul_mem_fullGradedPiece (m : Basepoint →₀ ℕ) {q : ℚ}
-    {c : H.Generator →₀ MvPolynomial Basepoint (ZMod 2)} (hc : c ∈ H.fullGradedPiece gr q) :
-    (monomial m 1 : MvPolynomial Basepoint (ZMod 2)) • c ∈
-      H.fullGradedPiece gr (q - 2 * (m.degree : ℚ)) :=
+    {c : H.Generator →₀ MvPolynomial Basepoint R} (hc : c ∈ H.fullGradedPiece R gr q) :
+    (monomial m 1 : MvPolynomial Basepoint R) • c ∈
+      H.fullGradedPiece R gr (q - 2 * (m.degree : ℚ)) :=
   smul_mem_fullGradedPiece_of_isHomogeneous (isHomogeneous_monomial 1 rfl) hc
 
 /-- **Each variable `X_b` lowers the degree of the full complex by two.** -/
 theorem X_smul_mem_fullGradedPiece (b : Basepoint) {q : ℚ}
-    {c : H.Generator →₀ MvPolynomial Basepoint (ZMod 2)} (hc : c ∈ H.fullGradedPiece gr q) :
-    (X b : MvPolynomial Basepoint (ZMod 2)) • c ∈ H.fullGradedPiece gr (q - 2) := by
+    {c : H.Generator →₀ MvPolynomial Basepoint R} (hc : c ∈ H.fullGradedPiece R gr q) :
+    (X b : MvPolynomial Basepoint R) • c ∈ H.fullGradedPiece R gr (q - 2) := by
   have h := monomial_smul_mem_fullGradedPiece (Finsupp.single b 1) hc
   rwa [← X_pow_eq_monomial, pow_one, Finsupp.degree_single, Nat.cast_one, mul_one] at h
 
 /-- **Each variable `X_b` lowers the degree of the full complex by two after coarsening** along an
 additive map `f`, for instance modulo a subgroup of `ℚ`. -/
 theorem X_smul_mem_coarsenGrading_fullGradedPiece {κ : Type*} [AddMonoid κ] (f : ℚ →+ κ)
-    (b : Basepoint) {k : κ} {c : H.Generator →₀ MvPolynomial Basepoint (ZMod 2)}
-    (hc : c ∈ coarsenGrading (H.fullGradedPiece gr) f k) :
-    (X b : MvPolynomial Basepoint (ZMod 2)) • c ∈
-      coarsenGrading (H.fullGradedPiece gr) f (k + f (-2)) :=
+    (b : Basepoint) {k : κ} {c : H.Generator →₀ MvPolynomial Basepoint R}
+    (hc : c ∈ coarsenGrading (H.fullGradedPiece R gr) f k) :
+    (X b : MvPolynomial Basepoint R) • c ∈
+      coarsenGrading (H.fullGradedPiece R gr) f (k + f (-2)) :=
   smul_mem_coarsenGrading (fun _ _ hc => by
     rw [← sub_eq_add_neg]
     exact X_smul_mem_fullGradedPiece b hc) f hc
@@ -199,12 +216,12 @@ complex to the degree-`q` piece of `CF⁻`, since it sends `X^m x` to `U ^ (∑_
 theorem isHomogeneous_mapRange_aeval_X_fullGradedPiece :
     LinearMap.IsHomogeneous
       (Finsupp.mapRange.linearMap
-        (aeval fun _ : Basepoint => (Polynomial.X : Polynomial (ZMod 2))).toLinearMap)
-      (H.fullGradedPiece gr) (H.minusGradedPiece gr) 0 := by
+        (aeval fun _ : Basepoint => (Polynomial.X : Polynomial R)).toLinearMap)
+      (H.fullGradedPiece R gr) (H.minusGradedPiece R gr) 0 := by
   refine LinearMap.isHomogeneous_span_iff.2 ?_
   rintro q _ ⟨⟨x, m⟩, hm, rfl⟩
-  have haeval : aeval (fun _ : Basepoint => (Polynomial.X : Polynomial (ZMod 2)))
-      (monomial m (1 : ZMod 2)) = Polynomial.X ^ m.degree := by
+  have haeval : aeval (fun _ : Basepoint => (Polynomial.X : Polynomial R))
+      (monomial m (1 : R)) = Polynomial.X ^ m.degree := by
     rw [aeval_monomial, map_one, one_mul, Finsupp.prod, Finset.prod_pow_eq_pow_sum,
       Finsupp.degree_apply]
   rw [Set.mem_ofPred_eq] at hm
@@ -214,8 +231,8 @@ theorem isHomogeneous_mapRange_aeval_X_fullGradedPiece :
 /-- **Setting every variable to `0` has degree `0`**: taking constant coefficients maps the
 degree-`q` piece of the full complex to the degree-`q` piece of `CF̂`. -/
 theorem isHomogeneous_mapRange_constantCoeff_fullGradedPiece :
-    LinearMap.IsHomogeneous (Finsupp.mapRange.linearMap (lcoeff (ZMod 2) 0))
-      (H.fullGradedPiece gr) (H.hatGrading gr).piece 0 := by
+    LinearMap.IsHomogeneous (Finsupp.mapRange.linearMap (lcoeff R 0))
+      (H.fullGradedPiece R gr) (H.hatGrading R gr).piece 0 := by
   refine LinearMap.isHomogeneous_def.2 fun q c hc => ?_
   rw [mem_fullGradedPiece_iff] at hc
   rw [add_zero, InternalGrading.mem_finsupp_piece_iff]
@@ -225,18 +242,93 @@ theorem isHomogeneous_mapRange_constantCoeff_fullGradedPiece :
 /-- **Setting every variable to `U` preserves the degree**: it maps the degree-`q` piece of the
 full complex to the degree-`q` piece of `CF⁻`. -/
 theorem mapRange_aeval_X_mem_minusGradedPiece {q : ℚ}
-    {c : H.Generator →₀ MvPolynomial Basepoint (ZMod 2)} (hc : c ∈ H.fullGradedPiece gr q) :
-    Finsupp.mapRange (aeval fun _ => (Polynomial.X : Polynomial (ZMod 2))) (map_zero _) c ∈
-      H.minusGradedPiece gr q := by
+    {c : H.Generator →₀ MvPolynomial Basepoint R} (hc : c ∈ H.fullGradedPiece R gr q) :
+    Finsupp.mapRange (aeval fun _ => (Polynomial.X : Polynomial R)) (map_zero _) c ∈
+      H.minusGradedPiece R gr q := by
   simpa using isHomogeneous_mapRange_aeval_X_fullGradedPiece.map_mem hc
 
 /-- **Setting every variable to `0` preserves the degree**: taking constant coefficients maps the
 degree-`q` piece of the full complex to the degree-`q` piece of `CF̂`. -/
 theorem mapRange_constantCoeff_mem_hatGrading_piece_of_mem_fullGradedPiece {q : ℚ}
-    {c : H.Generator →₀ MvPolynomial Basepoint (ZMod 2)} (hc : c ∈ H.fullGradedPiece gr q) :
-    Finsupp.mapRange constantCoeff (map_zero _) c ∈ (H.hatGrading gr).piece q := by
+    {c : H.Generator →₀ MvPolynomial Basepoint R} (hc : c ∈ H.fullGradedPiece R gr q) :
+    Finsupp.mapRange constantCoeff (map_zero _) c ∈ (H.hatGrading R gr).piece q := by
   simpa [constantCoeff_eq] using
     isHomogeneous_mapRange_constantCoeff_fullGradedPiece.map_mem hc
+
+/-- **Changing the coefficient ring preserves the degree**: applying a ring homomorphism `f` to
+the coefficients of the polynomials of a chain maps the degree-`q` piece of the full complex over
+`R` to the degree-`q` piece of the full complex over `S`, since it can only remove terms `X^m x`. -/
+theorem mapRange_map_mem_fullGradedPiece {S : Type*} [CommRing S] (f : R →+* S) {q : ℚ}
+    {c : H.Generator →₀ MvPolynomial Basepoint R} (hc : c ∈ H.fullGradedPiece R gr q) :
+    Finsupp.mapRange (map f) (map_zero _) c ∈ H.fullGradedPiece S gr q := by
+  rw [mem_fullGradedPiece_iff] at hc ⊢
+  intro x m hm
+  rw [Finsupp.mapRange_apply, coeff_map] at hm
+  exact hc x m fun h => hm (by rw [h, map_zero])
+
+/-- **A homogeneous polynomial of degree `k` lowers the degree of the homology of the full complex
+by `2 k`**, for any homogeneous square-zero differential `d` linear over the polynomial ring. -/
+theorem smul_mem_fullGrading_homology_piece_of_isHomogeneous {r : ℚ}
+    {d : (H.Generator →₀ MvPolynomial Basepoint R) →ₗ[MvPolynomial Basepoint R]
+      H.Generator →₀ MvPolynomial Basepoint R}
+    (hhom : LinearMap.IsHomogeneous d (H.fullGrading R gr).piece (H.fullGrading R gr).piece r)
+    (hd : d ∘ₗ d = 0) {p : MvPolynomial Basepoint R} {k : ℕ} (hp : p.IsHomogeneous k) {q : ℚ}
+    {y : d.homology hd} (hy : y ∈ ((H.fullGrading R gr).homology hhom hd).piece q) :
+    p • y ∈ ((H.fullGrading R gr).homology hhom hd).piece (q - 2 * k) := by
+  rw [sub_eq_add_neg]
+  refine InternalGrading.smul_mem_homology_piece _ _ _ (fun _ _ hc => ?_) hy
+  rw [fullGrading_piece] at hc ⊢
+  rw [← sub_eq_add_neg]
+  exact smul_mem_fullGradedPiece_of_isHomogeneous hp hc
+
+/-- **Each variable `X_b` lowers the degree of the homology of the full complex by two**, for any
+homogeneous square-zero differential `d` linear over the polynomial ring. -/
+theorem X_smul_mem_fullGrading_homology_piece {r : ℚ}
+    {d : (H.Generator →₀ MvPolynomial Basepoint R) →ₗ[MvPolynomial Basepoint R]
+      H.Generator →₀ MvPolynomial Basepoint R}
+    (hhom : LinearMap.IsHomogeneous d (H.fullGrading R gr).piece (H.fullGrading R gr).piece r)
+    (hd : d ∘ₗ d = 0) (b : Basepoint) {q : ℚ} {y : d.homology hd}
+    (hy : y ∈ ((H.fullGrading R gr).homology hhom hd).piece q) :
+    (X b : MvPolynomial Basepoint R) • y ∈
+      ((H.fullGrading R gr).homology hhom hd).piece (q - 2) := by
+  simpa using smul_mem_fullGrading_homology_piece_of_isHomogeneous hhom hd
+    (isHomogeneous_X R b) hy
+
+/-! ### Any coefficients and any matrix
+
+As for the singly pointed flavors (`TauCeti.LowDimTopology.Heegaard.Grading`), the degree of a
+differential of the full complex depends only on which of its matrix coefficients vanish. So it is
+proved here for any linear map, and the full differential over `𝔽₂` below and the signed full
+differential over `ℤ` (`TauCeti.LowDimTopology.Heegaard.Knot.Full.Signed.Grading`) are instances.
+-/
+
+/-- **A differential of the full complex of degree `-1` modulo `Λ`.** A linear map of the full
+complex over `R` whose matrix coefficient from `x` to `y` involves the monomial `X^m` only when
+`gr(x) - gr(y) ≡ 1 - 2 ∑_b m b (mod Λ)` has degree `-1` modulo `Λ`. -/
+theorem isHomogeneous_full_of_coeff_apply_single_ne_zero {Λ : AddSubgroup ℚ}
+    {d : (H.Generator →₀ MvPolynomial Basepoint R) →ₗ[MvPolynomial Basepoint R]
+      H.Generator →₀ MvPolynomial Basepoint R}
+    (hd : ∀ x y (m : Basepoint →₀ ℕ), (d (Finsupp.single x 1) y).coeff m ≠ 0 →
+      ((gr x - gr y : ℚ) : ℚ ⧸ Λ) = ((1 - 2 * (m.degree : ℚ) : ℚ) : ℚ ⧸ Λ)) :
+    LinearMap.IsHomogeneous d
+      (coarsenGrading (H.fullGradedPiece R gr) (QuotientAddGroup.mk' Λ))
+      (coarsenGrading (H.fullGradedPiece R gr) (QuotientAddGroup.mk' Λ))
+      (QuotientAddGroup.mk' Λ (-1)) := by
+  classical
+  -- Check the degree on the basis `X^m x` of the full complex, which spans its pieces.
+  refine LinearMap.isHomogeneous_coarsenGrading_span_iff.2 ?_
+  rintro ⟨x, m⟩
+  rw [mem_coarsenGrading_fullGradedPiece_iff]
+  intro y p hp
+  simp only [Finsupp.coe_basis, coe_basisMonomials] at hp
+  rw [d.apply_single_apply_eq_mul, RingHom.id_apply, coeff_monomial_mul', one_mul] at hp
+  split_ifs at hp with hle
+  · -- The term `X^e y` of `d x` sends `X^m x` to `X^(m + e) y`.
+    obtain ⟨e, rfl⟩ := exists_add_of_le hle
+    rw [add_tsub_cancel_left] at hp
+    exact QuotientAddGroup.mk'_eq_mk'_add_of_coe_sub_eq (hd x y e hp)
+      (by push_cast [map_add]; ring)
+  · exact absurd rfl hp
 
 end ChainGrading
 
@@ -261,24 +353,12 @@ theorem coe_sub_eq_one_sub_two_mul_of_coeff_fullCoefficient_ne_zero
 /-- **The full differential has degree `-1` modulo `Λ`** for a Maslov grading modulo `Λ`. -/
 theorem isHomogeneous_fullDifferential (h : H.IsMaslovGradingMod Λ χ gr) :
     LinearMap.IsHomogeneous (H.fullDifferential χ)
-      (coarsenGrading (H.fullGradedPiece gr) (QuotientAddGroup.mk' Λ))
-      (coarsenGrading (H.fullGradedPiece gr) (QuotientAddGroup.mk' Λ))
-      (QuotientAddGroup.mk' Λ (-1)) := by
-  -- Check the degree on the basis `X^m x` of the full complex, which spans its pieces.
-  refine LinearMap.isHomogeneous_coarsenGrading_span_iff.2 ?_
-  rintro ⟨x, m⟩
-  rw [mem_coarsenGrading_fullGradedPiece_iff]
-  intro y p hp
-  simp only [Finsupp.coe_basis, coe_basisMonomials, fullDifferential_single_apply,
-    coeff_monomial_mul', one_mul] at hp
-  split_ifs at hp with hle
-  · -- The term `X^d y` of the differential of `x` sends `X^m x` to `X^(m + d) y`.
-    obtain ⟨d, rfl⟩ := exists_add_of_le hle
-    rw [add_tsub_cancel_left] at hp
-    exact QuotientAddGroup.mk'_eq_mk'_add_of_coe_sub_eq
-      (h.coe_sub_eq_one_sub_two_mul_of_coeff_fullCoefficient_ne_zero hp)
-      (by push_cast [map_add]; ring)
-  · exact absurd rfl hp
+      (coarsenGrading (H.fullGradedPiece (ZMod 2) gr) (QuotientAddGroup.mk' Λ))
+      (coarsenGrading (H.fullGradedPiece (ZMod 2) gr) (QuotientAddGroup.mk' Λ))
+      (QuotientAddGroup.mk' Λ (-1)) :=
+  isHomogeneous_full_of_coeff_apply_single_ne_zero fun x y _ hm => by
+    rw [fullDifferential_single_apply, one_mul] at hm
+    exact h.coe_sub_eq_one_sub_two_mul_of_coeff_fullCoefficient_ne_zero hm
 
 end IsMaslovGradingMod
 
@@ -295,8 +375,8 @@ theorem sub_eq_one_sub_two_mul_of_coeff_fullCoefficient_ne_zero (h : H.IsMaslovG
 /-- **The full differential has degree `-1`** for a Maslov grading: it sends the degree-`q` piece
 of the full complex into the degree-`(q - 1)` piece. -/
 theorem isHomogeneous_fullDifferential (h : H.IsMaslovGrading χ gr) :
-    LinearMap.IsHomogeneous (H.fullDifferential χ) (H.fullGradedPiece gr)
-      (H.fullGradedPiece gr) (-1) :=
+    LinearMap.IsHomogeneous (H.fullDifferential χ) (H.fullGradedPiece (ZMod 2) gr)
+      (H.fullGradedPiece (ZMod 2) gr) (-1) :=
   (h.isMaslovGradingMod ⊥).isHomogeneous_fullDifferential.of_coarsenGrading
     (f := QuotientAddGroup.mk' ⊥) QuotientAddGroup.mk'_bot_injective
 

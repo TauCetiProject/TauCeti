@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Category.ModuleCat.Colimits
 public import TauCeti.Algebra.Category.ModuleCat.Biproducts
 public import TauCeti.Geometry.Manifold.Complex.StructureSheaf.LineBundle.Basic
+public import TauCeti.Geometry.Manifold.VectorBundle.Hom.Basic
 public import TauCeti.Topology.Sheaves.Cech.Colimit
 
 /-!
@@ -21,11 +22,12 @@ bundle `L` (Forster, *Lectures on Riemann Surfaces*, §29), the cohomology of li
 compact Riemann surfaces.
 
 Since `TauCeti.holomorphicSectionCechCohomology` is an abbreviation for the cover-colimit Čech
-cohomology functor `Topology.cechCohomology` applied to this sheaf, its functoriality in
-morphisms of sheaves of holomorphic sections, and in particular its invariance under the
-sheaf-level isomorphism `TauCeti.holomorphicSectionSheaf.isoOfLinearEquiv` induced by an
-isomorphism of holomorphic bundles, is that of the functor. Likewise its degree zero
-identification with global holomorphic sections is `Topology.cechCohomologyZeroIso` applied to
+cohomology functor `Topology.cechCohomology` applied to this sheaf, its functoriality in morphisms
+of sheaves of holomorphic sections, and in particular its invariance under the sheaf-level
+isomorphism `TauCeti.holomorphicSectionSheaf.isoOfLinearEquiv` induced by an isomorphism of
+holomorphic bundles, is that of the functor; for the vanishing of cohomology it is
+`TauCeti.holomorphicSectionCechCohomology.isZero_iff_of_continuousLinearEquiv`. Likewise its degree
+zero identification with global holomorphic sections is `Topology.cechCohomologyZeroIso` applied to
 `TauCeti.holomorphicSectionSheaf I F V`. This file adds the results specific to these sheaves: the
 trivial line bundle has the cohomology of the holomorphic structure sheaf, and the cohomology of a
 direct sum is the direct sum of the cohomologies. No hypothesis is made on `X` beyond its charted
@@ -44,6 +46,8 @@ needs `X` to be a nonempty compact connected complex manifold without boundary
 
 ## Main results
 
+* `TauCeti.holomorphicSectionCechCohomology.isZero_iff_of_continuousLinearEquiv`: isomorphic
+  holomorphic vector bundles have the same vanishing of Čech cohomology in every degree.
 * `TauCeti.holomorphicSectionCechCohomology.finrank_trivial_zero`: on a nonempty compact connected
   complex manifold the trivial line bundle has a one-dimensional `H⁰`.
 * `TauCeti.holomorphicSectionCechCohomology.finrank_prod`: dimensions of finite-dimensional
@@ -84,6 +88,19 @@ variable {F₁ : Type*} [NormedAddCommGroup F₁] [NormedSpace ℂ F₁]
   {F₂ : Type*} [NormedAddCommGroup F₂] [NormedSpace ℂ F₂]
   {V₂ : X → Type} [TopologicalSpace (TotalSpace F₂ V₂)] [∀ x, TopologicalSpace (V₂ x)]
   [FiberBundle F₂ V₂] [∀ x, AddCommGroup (V₂ x)] [∀ x, Module ℂ (V₂ x)] [VectorBundle ℂ F₂ V₂]
+
+/-- **Isomorphic holomorphic vector bundles have the same vanishing of cohomology.** If fibrewise
+linear isomorphisms `V₁ x ≃ V₂ x` form a complex analytic map of total spaces, and the model fibre
+of `V₁` is finite-dimensional, then `Hⁿ(X, V₁)` vanishes exactly when `Hⁿ(X, V₂)` does. -/
+theorem isZero_iff_of_continuousLinearEquiv [FiniteDimensional ℂ F₁]
+    (e : ∀ x, V₁ x ≃L[ℂ] V₂ x)
+    (he : ContMDiff (I.prod 𝓘(ℂ, F₁)) (I.prod 𝓘(ℂ, F₂)) ω
+      (fun p : TotalSpace F₁ V₁ ↦ TotalSpace.mk' F₂ p.proj (e p.proj p.snd))) (n : ℕ) :
+    IsZero (holomorphicSectionCechCohomology I F₁ V₁ n) ↔
+      IsZero (holomorphicSectionCechCohomology I F₂ V₂ n) :=
+  Iso.isZero_iff ((Topology.cechCohomology (TopCat.of X) (ModuleCat.{0} ℂ) n).mapIso
+    ((sheafToPresheaf _ _).mapIso (holomorphicSectionSheaf.isoOfLinearEquiv
+      (fun x ↦ (e x).toLinearEquiv) he (contMDiff_bundle_symm e he))))
 
 /-! ### The trivial line bundle -/
 

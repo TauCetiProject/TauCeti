@@ -271,7 +271,7 @@ theorem trace_reindex [Module.Free R M] [Module.Finite R M] (σ : Equiv.Perm ι)
   have hfix : ∀ p : ι → Free.ChooseBasisIndex R M, p ∘ σ.symm = p ↔ p ∘ σ = p := fun p =>
     (σ.comp_symm_eq p p).trans eq_comm
   rw [LinearMap.trace_eq_matrix_trace R B, Matrix.trace]
-  simp only [Matrix.diag_apply, LinearMap.toMatrix_apply, LinearEquiv.coe_coe, hB,
+  simp only [Matrix.diag_apply, LinearMap.toMatrix_apply, LinearEquiv.coe_toLinearMap, hB,
     Basis.repr_self, Finsupp.single_apply, hfix, Finset.sum_boole]
   rw [← Fintype.card_subtype, ← Nat.card_eq_fintype_card, Equiv.Perm.card_invariantColouring,
     Nat.card_eq_fintype_card, ← finrank_eq_card_chooseBasisIndex, Nat.cast_pow]

@@ -88,6 +88,18 @@ theorem symmetricAlgebraScalarTensorIso_hom_toSpecZero :
           scalarTensorGradedAlgHom.toGradedRingHom.gradedZeroRingHom) := by
   rw [symmetricAlgebraScalarTensorIso_hom, map_toSpecZero]
 
+open TauCeti.GradedAlgebra HomogeneousIdeal in
+/-- In symmetric-algebra coordinates, the projective base-change projection is induced by
+extension of coefficients followed by the graded scalar-tensor comparison. -/
+theorem symmetricAlgebraScalarTensorIso_hom_comp_baseChangeProjection :
+    (symmetricAlgebraScalarTensorIso R S M).hom ≫
+      baseChangeProjection (homogeneousSubmodule R M) S =
+    map (scalarTensorGradedAlgHom.toGradedRingHom.comp (baseChangeMap S
+      (homogeneousSubmodule R M)))
+      (irrelevant_le_map_comp (irrelevant_le_map_baseChangeMap S (homogeneousSubmodule R M))
+        (irrelevant_le_map_of_surjective _ scalarTensorGradedAlgHom_rightInverse.surjective)) := by
+  rw [symmetricAlgebraScalarTensorIso_hom, baseChangeProjection_def, map_comp]
+
 /-- The scalar-extended symmetric-algebra presentation identifies projective space with
 its scheme fiber product after arbitrary extension of coefficients. -/
 noncomputable def symmetricAlgebraBaseChangeIso :
@@ -128,6 +140,13 @@ theorem symmetricAlgebraBaseChangeIso_inv_toSpecCoeff :
 theorem toSpecCoeff_homogeneousSubmodule :
     toSpecCoeff (homogeneousSubmodule R M) = projToSpec R M := by
   rw [toSpecCoeff_def, projToSpec_def]
+
+/-- The structure morphism of the projective spectrum of a symmetric algebra is its
+coefficient projection. -/
+theorem over_eq_toSpecCoeff_homogeneousSubmodule :
+    Proj (homogeneousSubmodule R M) ↘ Spec (.of R) =
+      toSpecCoeff (homogeneousSubmodule R M) :=
+  (over_eq_projToSpec R M).trans (toSpecCoeff_homogeneousSubmodule R M).symm
 
 /-- The projective space `Proj(Sym(S ⊗[R] M))` is the base change of `Proj(Sym M)` along
 `Spec S ⟶ Spec R`: the square formed by the coefficient projection and the structure morphisms

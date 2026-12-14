@@ -7,11 +7,11 @@ module
 
 public import TauCeti.Geometry.Manifold.Instances.OnePoint.ContinuousSMul
 public import TauCeti.Topology.Compactification.OnePoint.MultipleTransitivity
+public import TauCeti.Topology.Constructions.Pi
 import Mathlib.Topology.Algebra.Group.OpenMapping
 import Mathlib.Topology.Baire.LocallyCompactRegular
 import TauCeti.Topology.Algebra.Group.SigmaCompact
 import TauCeti.Topology.Algebra.Matrix.SpecialLinearGroup
-import TauCeti.Topology.Constructions.Pi
 
 /-!
 # `PSL(2, ℂ)` is the space of ordered triples of distinct points of the Riemann sphere
@@ -43,6 +43,8 @@ Baire, space on which the group acts transitively.
 
 * `OnePoint.distinctTriples`: the ordered triples of distinct points, as an open subset of
   `Fin 3 → OnePoint 𝕜`.
+* `OnePoint.zeroOneInftyDistinctTriples`: the ordered triple `(0, 1, ∞)`, as a point of
+  `OnePoint.distinctTriples 𝕜`.
 * `OnePoint.pslHomeomorphDistinctTriples`: for an ordered triple `b` of distinct points, the
   homeomorphism `g ↦ (g • b 0, g • b 1, g • b 2)` from `PSL(2, 𝕜)` onto the ordered triples of
   distinct points.
@@ -55,6 +57,8 @@ Baire, space on which the group acts transitively.
   element of `PSL(2, 𝕜)` carrying `b` to `p`.
 * `OnePoint.pslHomeomorphDistinctTriples_symm_eq_mul_inv`: changing the base triple multiplies
   the inverse on the right by a fixed element.
+* `OnePoint.continuous_of_psl_smul_eq`: a family of elements of `PSL(2, 𝕜)` carrying a fixed
+  triple of distinct points to a continuously moving triple is continuous.
 
 ## References
 
@@ -77,20 +81,34 @@ variable {𝕜 : Type*} [NontriviallyNormedField 𝕜] [ProperSpace 𝕜]
 
 variable (𝕜) in
 /-- The ordered triples of distinct points of the projective line `OnePoint 𝕜`, the injective maps
-`Fin 3 → OnePoint 𝕜`, as an open subset of `Fin 3 → OnePoint 𝕜`. -/
+`Fin 3 → OnePoint 𝕜`, as an open subset of `Fin 3 → OnePoint 𝕜`: the case `n = 3` of
+`TauCeti.injectiveTupleOpens`. -/
 def distinctTriples : Opens (Fin 3 → OnePoint 𝕜) :=
-  ⟨{p | Injective p}, TauCeti.isOpen_setOf_injective⟩
+  TauCeti.injectiveTupleOpens (OnePoint 𝕜) 3
 
 /-- A triple lies in `OnePoint.distinctTriples 𝕜` exactly when its points are distinct. -/
 @[simp]
 theorem mem_distinctTriples {p : Fin 3 → OnePoint 𝕜} : p ∈ distinctTriples 𝕜 ↔ Injective p :=
-  Iff.rfl
+  TauCeti.mem_injectiveTupleOpens
 
 /-- The underlying set of `OnePoint.distinctTriples 𝕜` is the set of injective triples. -/
 @[simp]
 theorem coe_distinctTriples :
     (distinctTriples 𝕜 : Set (Fin 3 → OnePoint 𝕜)) = {p | Injective p} :=
-  (rfl)
+  TauCeti.coe_injectiveTupleOpens 3
+
+variable (𝕜) in
+/-- The ordered triple `(0, 1, ∞)` of distinct points of the projective line, as a point of
+`OnePoint.distinctTriples 𝕜`. -/
+def zeroOneInftyDistinctTriples : distinctTriples 𝕜 :=
+  ⟨zeroOneInftyTriple 𝕜, mem_distinctTriples.2 (zeroOneInftyTriple 𝕜).property⟩
+
+/-- The points of the ordered triple `(0, 1, ∞)` in `OnePoint.distinctTriples 𝕜`. -/
+@[simp]
+theorem coe_zeroOneInftyDistinctTriples :
+    (zeroOneInftyDistinctTriples 𝕜 : Fin 3 → OnePoint 𝕜) =
+      ![((0 : 𝕜) : OnePoint 𝕜), ((1 : 𝕜) : OnePoint 𝕜), ∞] :=
+  coe_zeroOneInftyTriple
 
 variable [DecidableEq 𝕜]
 
@@ -100,7 +118,8 @@ action whose orbit map is `OnePoint.pslHomeomorphDistinctTriples`. -/
 private noncomputable def distinctTriplesMulAction :
     MulAction PSL(2, 𝕜) (distinctTriples 𝕜) where
   smul g p :=
-    ⟨g • (p : Fin 3 → OnePoint 𝕜), (MulAction.injective g).comp (mem_distinctTriples.1 p.property)⟩
+    ⟨g • (p : Fin 3 → OnePoint 𝕜), mem_distinctTriples.2 <|
+      (MulAction.injective g).comp (mem_distinctTriples.1 p.property)⟩
   one_smul _ := Subtype.ext (one_smul _ _)
   mul_smul _ _ _ := Subtype.ext (mul_smul _ _ _)
 
@@ -119,8 +138,10 @@ private theorem bijective_smul_distinctTriple (b : distinctTriples 𝕜) :
   · -- Both `g` and `h` carry `b` to the same triple.
     have hgh' := congrArg Subtype.val hgh
     simp only [coe_smul_distinctTriple] at hgh'
-    exact (existsUnique_psl_smul_eq_of_injective b.property (g • b).property).unique rfl hgh'.symm
-  · obtain ⟨g, hg, -⟩ := existsUnique_psl_smul_eq_of_injective b.property p.property
+    exact (existsUnique_psl_smul_eq_of_injective (mem_distinctTriples.1 b.property)
+      (mem_distinctTriples.1 (g • b).property)).unique rfl hgh'.symm
+  · obtain ⟨g, hg, -⟩ := existsUnique_psl_smul_eq_of_injective (mem_distinctTriples.1 b.property)
+      (mem_distinctTriples.1 p.property)
     exact ⟨g, Subtype.ext hg⟩
 
 /-- **`PSL(2, 𝕜)` is homeomorphic to the space of ordered triples of distinct points of the
@@ -174,5 +195,22 @@ theorem pslHomeomorphDistinctTriples_symm_eq_mul_inv (b b' p : distinctTriples �
   intro i
   rw [mul_smul, inv_smul_eq_iff.mpr (pslHomeomorphDistinctTriples_symm_smul b' b i).symm,
     pslHomeomorphDistinctTriples_symm_smul]
+
+/-- **Continuity of the Möbius transformation through three moving points.** A family of elements
+of `PSL(2, 𝕜)` carrying a fixed triple `b` of distinct points of the projective line to a
+continuously moving triple `p` is continuous. -/
+theorem continuous_of_psl_smul_eq {X : Type*} [TopologicalSpace X] {s : X → PSL(2, 𝕜)}
+    (b : distinctTriples 𝕜) {p : X → Fin 3 → OnePoint 𝕜} (hp : Continuous p)
+    (hs : ∀ x i, s x • (b : Fin 3 → OnePoint 𝕜) i = p x i) : Continuous s := by
+  -- The moving triple stays distinct, as the image of `b` by a bijection.
+  have hinj (x : X) : Injective (p x) := by
+    have : p x = s x • (b : Fin 3 → OnePoint 𝕜) := funext fun i ↦ (hs x i).symm
+    rw [this]
+    exact (MulAction.injective (s x)).comp (mem_distinctTriples.1 b.property)
+  have hmem (x : X) : p x ∈ distinctTriples 𝕜 := mem_distinctTriples.2 (hinj x)
+  have hs' : s = fun x ↦ (pslHomeomorphDistinctTriples b).symm ⟨p x, hmem x⟩ :=
+    funext fun x ↦ ((pslHomeomorphDistinctTriples_symm_eq_iff _ _ _).2 (hs x)).symm
+  rw [hs']
+  exact (pslHomeomorphDistinctTriples b).symm.continuous.comp (hp.subtype_mk hmem)
 
 end OnePoint

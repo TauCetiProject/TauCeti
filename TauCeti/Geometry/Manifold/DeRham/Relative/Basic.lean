@@ -240,7 +240,7 @@ theorem relativeCoordinates_inr (k : ℕ) (hpk : ((k + 1 : ℕ) : ℤ) + -1 = k)
     ((deRhamComplexExtendXEquiv I W k k rfl).symm β)
   simp only [ModuleCat.comp_apply, ModuleCat.hom_zero, LinearMap.zero_apply, ModuleCat.id_apply]
     at h₁ h₂
-  simp only [inr, LinearMap.neg_apply, LinearMap.comp_apply, LinearEquiv.coe_coe, map_neg,
+  simp only [inr, LinearMap.neg_apply, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, map_neg,
     neg_neg]
   refine Prod.ext ?_ h₂
   -- The goal applies `inr` through the `ModuleCat.Hom.hom` abbreviation, while `h₁` uses
@@ -549,7 +549,7 @@ def mk (k : ℕ) : cocycles I W k →ₗ[ℝ] relativeDeRhamCohomology I W (k + 
   (relativeDeRhamComplex I W).moduleCatHomologyClass (Z := cocycles I W k) (next_natCast (k + 1))
     ((coord I W k).symm.toLinearMap ∘ₗ (cocycles I W k).subtype)
     fun z ↦ by
-      rw [LinearMap.comp_apply, Submodule.subtype_apply, LinearEquiv.coe_coe]
+      rw [LinearMap.comp_apply, Submodule.subtype_apply, LinearEquiv.coe_toLinearMap]
       exact (d_coord_symm_eq_zero_iff I W k z.val).mpr ((mem_cocycles_iff I W z.val).mp z.property)
 
 /-- The class of a relative cocycle `(α, β)` is the homology class of the cochain with

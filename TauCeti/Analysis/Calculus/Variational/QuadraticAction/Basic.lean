@@ -9,6 +9,8 @@ public import Mathlib.MeasureTheory.Function.L2Space
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.Primitive
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.Basic
+import TauCeti.MeasureTheory.Function.Holder
+import TauCeti.MeasureTheory.Function.LpSeminorm.ContinuousOn
 
 /-!
 # Quadratic actions and weak minimizers
@@ -29,6 +31,7 @@ public section
 noncomputable section
 
 open MeasureTheory Set
+open scoped ENNReal
 
 namespace TauCeti
 
@@ -60,6 +63,24 @@ theorem quadraticAction_def (G : ℝ × E → E →L[ℝ] E →L[ℝ] ℝ)
     quadraticAction G V u w a b = ∫ t in a..b,
       G (t, u t) (w t) (w t) / 2 + V (t, u t) := by
   rfl
+
+/-- On an ordered interval the quadratic action is the sum of its kinetic and potential
+integrals when the coefficients are continuous along the path and the velocity is in `L²`. -/
+theorem quadraticAction_eq_integral_add_integral
+    {G : ℝ × E → E →L[ℝ] E →L[ℝ] ℝ} {V : ℝ × E → ℝ}
+    {u w : ℝ → E} {a b : ℝ} (hab : a ≤ b)
+    (hG : ContinuousOn (fun t ↦ G (t, u t)) (Icc a b))
+    (hV : ContinuousOn (fun t ↦ V (t, u t)) (Icc a b))
+    (hw : MemLp w 2 (volume.restrict (Icc a b))) :
+    quadraticAction G V u w a b =
+      (∫ t in Icc a b, G (t, u t) (w t) (w t) / 2) + ∫ t in Icc a b, V (t, u t) := by
+  have hcoeff : MemLp (fun t ↦ G (t, u t)) ∞ (volume.restrict (Icc a b)) :=
+    hG.memLp_top_restrict_of_subset_isCompact isCompact_Icc measurableSet_Icc subset_rfl
+  have hkin : IntervalIntegrable (fun t ↦ G (t, u t) (w t) (w t) / 2) volume a b :=
+    (intervalIntegrable_iff_integrableOn_Icc_of_le hab).2
+      ((hcoeff.integrable_bilinear_apply hw hw).div_const 2)
+  rw [quadraticAction_def, intervalIntegral.integral_add hkin (hV.intervalIntegrable_of_Icc hab)]
+  simp only [intervalIntegral.integral_of_le hab, integral_Icc_eq_integral_Ioc]
 
 /-- The candidate admissibility and comparison properties of a quadratic action minimizer. -/
 theorem isQuadraticActionMinimizerOn_iff (G : ℝ × E → E →L[ℝ] E →L[ℝ] ℝ)

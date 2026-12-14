@@ -8,7 +8,7 @@ module
 public import TauCeti.InformationTheory.CondExpPartitionEntropy.Countable
 public import Mathlib.Probability.Kernel.Composition.MeasureCompProd
 public import Mathlib.Probability.Kernel.Condexp
-import Mathlib.Probability.Kernel.CondDistrib
+public import Mathlib.Probability.Kernel.CondDistrib
 import TauCeti.InformationTheory.PartitionEntropy.Kernel
 
 /-!
@@ -17,7 +17,10 @@ import TauCeti.InformationTheory.PartitionEntropy.Kernel
 The conditional entropy of a countable label of the second coordinate given the first
 coordinate of a joint law `ρ ⊗ₘ κ` is the integral of its entropy under the kernel measures.
 On a standard Borel space, the analogous formula for a sub-σ-algebra integrates
-the entropy of the label under the conditional-expectation kernel.
+the entropy of the label under the conditional-expectation kernel. For the sub-σ-algebra
+`f⁻¹𝔅` pulled back by a measurable map `f : X → Y`, the conditional entropy is the integral
+against `μ.map f` of the label entropy under the conditional laws `condDistrib id f μ y` of the
+points over `y` (`TauCeti.condExpCountablePartitionEntropy_comap_eq_lintegral_condDistrib`).
 -/
 
 public section
@@ -90,6 +93,23 @@ theorem condExpCountablePartitionEntropy_eq_lintegral_condExpKernel (hm : m ≤ 
       ∫⁻ x, countablePartitionEntropy (condExpKernel μ m x) a ∂μ := by
   rw [condExpCountablePartitionEntropy_def]
   exact lintegral_congr_ae (ae_countablePartitionEntropy_condExpKernel_eq hm ha).symm
+
+/-- **Fibre formula.** On a standard Borel space, the conditional entropy of a measurable
+countable label given `f⁻¹𝔅` for a measurable map `f` is the average, against the image measure
+`μ.map f`, of its entropies under the conditional laws `condDistrib id f μ y` of the points over
+`y`. -/
+theorem condExpCountablePartitionEntropy_comap_eq_lintegral_condDistrib [Nonempty X]
+    [MeasurableSpace ι] [MeasurableSingletonClass ι] {Y : Type*} [mY : MeasurableSpace Y]
+    {f : X → Y} (hf : Measurable f) (ha : Measurable a) :
+    condExpCountablePartitionEntropy μ (mY.comap f) a =
+      ∫⁻ y, countablePartitionEntropy (condDistrib id f μ y) a ∂(μ.map f) := by
+  have hp (i : ι) : (fun x ↦ (condDistrib id f μ (f x)).real (a ⁻¹' {i})) =ᵐ[μ]
+      condAtomProb μ (mY.comap f) a i := by
+    rw [condAtomProb_def]
+    exact condDistrib_ae_eq_condExp hf measurable_id (ha (measurableSet_singleton i))
+  rw [condExpCountablePartitionEntropy_congr hp]
+  simp only [← countablePartitionEntropy_def]
+  exact (lintegral_map ((condDistrib id f μ).measurable_countablePartitionEntropy ha) hf).symm
 
 end CondExp
 

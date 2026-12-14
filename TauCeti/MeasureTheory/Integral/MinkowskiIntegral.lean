@@ -14,6 +14,8 @@ public import Mathlib.MeasureTheory.Measure.OpenPos
 public import Mathlib.MeasureTheory.Measure.Prod
 import Mathlib.MeasureTheory.Function.SpecialFunctions.Basic
 import Mathlib.MeasureTheory.Integral.MeanInequalities
+import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
+import Mathlib.Analysis.Normed.Lp.ProdLp
 import TauCeti.Analysis.SpecialFunctions.Pow.Integral
 import TauCeti.Analysis.SpecialFunctions.Pow.NNReal
 import TauCeti.MeasureTheory.Integral.Lebesgue.Truncation
@@ -54,6 +56,8 @@ the average over `s` of its pointwise `ℓʳ` norm (`TauCeti.tsum_setLAverage_rp
 ## Main declarations
 
 * `TauCeti.lintegral_Lp_lintegral_le`: Minkowski's integral inequality.
+* `TauCeti.sum_Lp_lintegral_le`: Minkowski's integral inequality for a finite family, the case of
+  the counting measure on a finite set, for an arbitrary measure `μ`.
 * `TauCeti.lintegral_mul_setLIntegral_rpow_le`: Minkowski's integral inequality for weighted
   truncations.
 * `TauCeti.lintegral_mul_setLIntegral_rpow_le_of_le`: its form for a power weight `t ^ s` on
@@ -67,6 +71,9 @@ the average over `s` of its pointwise `ℓʳ` norm (`TauCeti.tsum_setLAverage_rp
   continuous in the variable of the `Lᵖ` norm.
 * `TauCeti.tsum_setLAverage_rpow_le`: Minkowski's inequality for the averages of a countable
   family.
+
+* `TauCeti.abs_integral_pair_rpow_le_of_ae_le`:
+  two-coordinate Minkowski for Bochner integrals.
 
 ## References
 
@@ -193,6 +200,62 @@ theorem lintegral_Lp_lintegral_le [SFinite μ] [SFinite ν] {f : α → β → �
   rw [lintegral_congr_ae (hL.mono fun x hx ↦ by rw [hx]),
     lintegral_congr_ae (hR.mono fun y hy ↦ by rw [hy])]
   exact lintegral_Lp_lintegral_le_of_measurable hg hp
+
+/-- **Minkowski's integral inequality for a finite family.** For `1 ≤ p`, the `ℓᵖ` norm of the
+integrals of finitely many functions is at most the integral of their pointwise `ℓᵖ` norm:
+`(∑ᵢ (∫⁻ fᵢ) ^ p) ^ (1 / p) ≤ ∫⁻ (∑ᵢ fᵢ ^ p) ^ (1 / p)`. The measure need not be σ-finite. -/
+theorem sum_Lp_lintegral_le {ι : Type*} (s : Finset ι) {f : ι → α → ℝ≥0∞}
+    (hf : ∀ i ∈ s, AEMeasurable (f i) μ) {p : ℝ} (hp : 1 ≤ p) :
+    (∑ i ∈ s, (∫⁻ x, f i x ∂μ) ^ p) ^ (1 / p) ≤ ∫⁻ x, (∑ i ∈ s, f i x ^ p) ^ (1 / p) ∂μ := by
+  have hp0 : 0 < p := zero_lt_one.trans_le hp
+  set W := ∫⁻ x, (∑ i ∈ s, f i x ^ p) ^ (1 / p) ∂μ
+  have hW : AEMeasurable (fun x ↦ (∑ i ∈ s, f i x ^ p) ^ (1 / p)) μ :=
+    (Finset.aemeasurable_fun_sum s fun i hi ↦ (hf i hi).pow_const p).pow_const _
+  -- Each integral is at most `W`, since each `fᵢ` is at most the pointwise `ℓᵖ` norm.
+  have hle (i : ι) (hi : i ∈ s) : ∫⁻ x, f i x ∂μ ≤ W := lintegral_mono fun x ↦ by
+    calc f i x = (f i x ^ p) ^ (1 / p) := by
+          rw [← ENNReal.rpow_mul, mul_one_div_cancel hp0.ne', ENNReal.rpow_one]
+      _ ≤ (∑ j ∈ s, f j x ^ p) ^ (1 / p) := by
+          gcongr
+          exact Finset.single_le_sum (f := fun j ↦ f j x ^ p) (fun _ _ ↦ zero_le) hi
+  rcases hp.eq_or_lt with rfl | hp1
+  · simp only [W, div_one, ENNReal.rpow_one]
+    exact (lintegral_finsetSum' s hf).symm.le
+  set V := ∑ i ∈ s, (∫⁻ x, f i x ∂μ) ^ p
+  -- If some integral is infinite, so is `W`.
+  by_cases hVtop : V = ∞
+  · obtain ⟨i, hi, h⟩ := ENNReal.sum_eq_top.1 hVtop
+    rw [ENNReal.rpow_eq_top_iff_of_pos hp0] at h
+    have hWtop := hle i hi
+    rw [h, top_le_iff] at hWtop
+    rw [hWtop]
+    exact le_top
+  rcases eq_or_ne V 0 with hV0 | hV0
+  · rw [hV0, ENNReal.zero_rpow_of_pos (by positivity)]
+    exact zero_le
+  -- Hölder's inequality with the conjugate exponent `q` gives `V ≤ W * V ^ (1 / q)`.
+  set q := p.conjExponent
+  have hpq : p.HolderConjugate q := .conjExponent hp1
+  have key : V ≤ W * V ^ (1 / q) := by
+    calc V = ∑ i ∈ s, (∫⁻ x, f i x ∂μ) * (∫⁻ x, f i x ∂μ) ^ (p - 1) := by
+          refine Finset.sum_congr rfl fun i _ ↦ ?_
+          have := ENNReal.rpow_add_of_nonneg (x := ∫⁻ x, f i x ∂μ) 1 (p - 1) zero_le_one
+            (by linarith)
+          rwa [add_sub_cancel, ENNReal.rpow_one] at this
+      _ = ∫⁻ x, ∑ i ∈ s, f i x * (∫⁻ x, f i x ∂μ) ^ (p - 1) ∂μ := by
+          rw [lintegral_finsetSum' s fun i hi ↦ (hf i hi).mul_const _]
+          exact Finset.sum_congr rfl fun i hi ↦ (lintegral_mul_const'' _ (hf i hi)).symm
+      _ ≤ ∫⁻ x, (∑ i ∈ s, f i x ^ p) ^ (1 / p) * V ^ (1 / q) ∂μ := by
+          refine lintegral_mono fun x ↦ (ENNReal.inner_le_Lp_mul_Lq s _ _ hpq).trans_eq ?_
+          rw [show ∑ i ∈ s, ((∫⁻ x, f i x ∂μ) ^ (p - 1)) ^ q = V from
+            Finset.sum_congr rfl fun i _ ↦ by rw [← ENNReal.rpow_mul, hpq.sub_one_mul_conj]]
+      _ = W * V ^ (1 / q) := lintegral_mul_const'' _ hW
+  -- Cancel `V ^ (1 / q)`, which is positive and finite.
+  have hq0 : 0 < 1 / q := one_div_pos.2 hpq.symm.pos
+  have hsplit : V ^ (1 / p) * V ^ (1 / q) = V := by
+    rw [← ENNReal.rpow_add _ _ hV0 hVtop, hpq.one_div_add_one_div, div_one, ENNReal.rpow_one]
+  exact (ENNReal.mul_le_mul_iff_left (ENNReal.rpow_pos_of_nonneg (pos_iff_ne_zero.2 hV0)
+    hq0.le).ne' (ENNReal.rpow_ne_top_of_nonneg hq0.le hVtop)).1 (hsplit.trans_le key)
 
 /-- **Minkowski's integral inequality for weighted truncations.** For `1 ≤ r`, a weight `w` and a
 measurable relation `R`, the weighted `Lʳ(ν)` norm in `t` of the truncated integrals
@@ -383,5 +446,47 @@ theorem tsum_setLAverage_rpow_le {κ : Type*} [Countable κ] [SFinite μ] (s : S
   simp only [lintegral_count, ← setLAverage_eq'] at key
   rw [one_div] at key
   exact (ENNReal.rpow_inv_le_iff (by linarith)).1 key
+
+/-- If the pointwise `ℓʳ` norm of two real functions is bounded by an integrable function
+`w` a.e., then the `ℓʳ` norm of their integrals is at most the integral of `w`.
+Nonintegrable coordinates contribute zero by the convention for the Bochner integral. -/
+theorem abs_integral_pair_rpow_le_of_ae_le {r : ℝ} (hr : 1 ≤ r)
+    {u v w : α → ℝ} (hw : Integrable w μ)
+    (h : ∀ᵐ x ∂μ, (|u x| ^ r + |v x| ^ r) ^ r⁻¹ ≤ w x) :
+    (|∫ x, u x ∂μ| ^ r + |∫ x, v x ∂μ| ^ r) ^ r⁻¹ ≤ ∫ x, w x ∂μ := by
+  classical
+  let s := ENNReal.ofReal r
+  have : Fact (1 ≤ s) := ⟨by simpa [s] using ENNReal.ofReal_le_ofReal hr⟩
+  let g (f : α → ℝ) := if Integrable f μ then f else 0
+  have hg (f : α → ℝ) : Integrable (g f) μ := by
+    by_cases hf : Integrable f μ <;> simp [g, hf]
+  have hgi (f : α → ℝ) : ∫ x, f x ∂μ = ∫ x, g f x ∂μ := by
+    by_cases hf : Integrable f μ
+    · simp [g, hf]
+    · simp [g, hf, integral_undef hf]
+  have hga (f : α → ℝ) (x : α) : |g f x| ≤ |f x| := by
+    by_cases hf : Integrable f μ <;> simp [g, hf]
+  let F (x : α) := WithLp.toLp s (g u x, g v x)
+  have hs : s.toReal = r := ENNReal.toReal_ofReal (zero_le_one.trans hr)
+  have hn (z : WithLp s (ℝ × ℝ)) : ‖z‖ = (|z.fst| ^ r + |z.snd| ^ r) ^ r⁻¹ := by
+    simp only [WithLp.prod_norm_eq_add (by rw [hs]; linarith) z, hs, one_div, Real.norm_eq_abs]
+  have hdom : ∀ᵐ x ∂μ, ‖F x‖ ≤ w x := by
+    filter_upwards [h] with x hx
+    refine le_trans ?_ hx
+    rw [hn]
+    dsimp only [F, WithLp.toLp_fst, WithLp.toLp_snd]
+    gcongr (?_ ^ r + ?_ ^ r) ^ r⁻¹ <;> apply hga
+  have hF : Integrable F μ := hw.mono'
+    ((WithLp.prodContinuousLinearEquiv s ℝ ℝ ℝ).symm.continuous.comp_aestronglyMeasurable
+      ((hg u).1.prodMk (hg v).1)) hdom
+  calc
+    _ = ‖∫ x, F x ∂μ‖ := by
+      have h₁ : ∫ x, g u x ∂μ = (∫ x, F x ∂μ).fst :=
+        (WithLp.fstL s ℝ ℝ ℝ).integral_comp_comm hF
+      have h₂ : ∫ x, g v x ∂μ = (∫ x, F x ∂μ).snd :=
+        (WithLp.sndL s ℝ ℝ ℝ).integral_comp_comm hF
+      rw [hgi u, hgi v, hn, h₁, h₂]
+    _ ≤ ∫ x, ‖F x‖ ∂μ := norm_integral_le_integral_norm _
+    _ ≤ _ := integral_mono_ae hF.norm hw hdom
 
 end TauCeti

@@ -38,6 +38,8 @@ derivative is `z ↦ ∏ᵢ gᵢ^{(σᵢ)}(zᵢ)`.
 * `TauCeti.Baker.mDeriv_zero`, `TauCeti.Baker.mDeriv_add_single`: `D⁰ f = f` and
   `D^{σ + eᵢ} f = ∂ᵢ (D^σ f)` for entire `f`; these two characterize `D^σ` on entire functions.
 * `TauCeti.Baker.mDeriv_mDeriv`: `D^σ (D^τ f) = D^{σ + τ} f` for entire `f`.
+* `TauCeti.Baker.iterate_partialDeriv_mDeriv`: `∂ᵢ^k (D^σ f) = D^{σ + k eᵢ} f` for entire `f`.
+* `TauCeti.Baker.mDeriv_single`: `D^{k eᵢ} f = ∂ᵢ^k f` for entire `f`.
 * `TauCeti.Baker.differentiable_mDeriv`, `TauCeti.Baker.mDeriv_add`,
   `TauCeti.Baker.mDeriv_const_mul`, `TauCeti.Baker.mDeriv_sum`: `D^σ` preserves entire functions
   and is linear on them.
@@ -209,6 +211,21 @@ theorem mDeriv_add_single {f : (Fin n → ℂ) → ℂ} (hf : Differentiable ℂ
 theorem mDeriv_mDeriv {f : (Fin n → ℂ) → ℂ} (hf : Differentiable ℂ f) (σ τ : Fin n → ℕ) :
     mDeriv σ (mDeriv τ f) = mDeriv (σ + τ) f :=
   listDeriv_listDeriv hf _ σ τ
+
+/-- Raising the `i`-th order of a mixed partial derivative of an entire function by `k` applies
+`∂ᵢ^k`: `∂ᵢ^k (D^σ f) = D^{σ + k eᵢ} f`. -/
+theorem iterate_partialDeriv_mDeriv {f : (Fin n → ℂ) → ℂ} (hf : Differentiable ℂ f)
+    (σ : Fin n → ℕ) (i : Fin n) (k : ℕ) :
+    (partialDeriv i)^[k] (mDeriv σ f) = mDeriv (σ + Pi.single i k) f := by
+  induction k with
+  | zero => simp
+  | succ k ih =>
+    rw [iterate_succ_apply', ih, ← mDeriv_add_single hf, add_assoc, ← Pi.single_add]
+
+/-- The mixed partial derivative of multi-order `k eᵢ` of an entire function is `∂ᵢ^k`. -/
+theorem mDeriv_single {f : (Fin n → ℂ) → ℂ} (hf : Differentiable ℂ f) (i : Fin n) (k : ℕ) :
+    mDeriv (Pi.single i k) f = (partialDeriv i)^[k] f := by
+  simpa using (iterate_partialDeriv_mDeriv hf 0 i k).symm
 
 /-- The mixed partial derivative of multi-order `eᵢ` is `∂ᵢ`. -/
 @[simp]

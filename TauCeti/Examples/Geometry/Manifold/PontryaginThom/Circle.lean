@@ -17,8 +17,10 @@ codimension one. The collapse `S¹ → S¹` of a framed tube around `N` has degr
 signs of the two framings
 (`TauCeti.IsFramedTube.degree_pontryaginThomSphereMap_eq_sum`).
 
-* With framings of the same orientation the collapse has degree `±2`
-  (`TauCeti.Examples.PontryaginThomCircle.degree_twoPointTube`). The tube is the right half circle
+* With framings of the same orientation the collapse has degree twice the sign of the framing at
+  `e₀`, read against the orientation of the circle by the chart `ℝ → S¹` of the complement of the
+  basepoint (`TauCeti.Examples.PontryaginThomCircle.degree_twoPointTube`): `2` when the framings
+  agree with that orientation, `-2` otherwise. The tube is the right half circle
   `u ↦ (1, u) / ‖(1, u)‖` around `e₀` and its image under the antipodal map around `-e₀`. The
   antipodal map of the circle is homotopic to the identity, through the rotations by the angles
   `π t`, since the rotation `(x, y) ↦ (-y, x)` by a right angle is a unit tangent field; so it has
@@ -32,8 +34,8 @@ signs of the two framings
 The tubes are open embeddings by invariance of domain
 (`Continuous.isOpenEmbedding_of_injective`). The degrees do not depend on the orientation `o` of
 the circle, which is used on both source and target. The sign of the degree in the first case is
-fixed by the tube and the convention of the sphere collapse; it is not computed here, so only
-that the degree is `2` or `-2` is proved.
+that of the framing at `e₀` relative to the chart of the sphere
+(`TauCeti.IsFramedTube.degree_pontryaginThomSphereMap_point_eq_localIndex_mul_localIndex`).
 
 ## References
 
@@ -196,26 +198,28 @@ private theorem degree_twoPointTube_false :
     pontryaginThomSphereMap_homeomorph_comp ht,
     o.degree_comp o o finrank_euclideanSpace_fin finrank_euclideanSpace_fin
       finrank_euclideanSpace_fin (map_continuous _).isProperMap (map_continuous _).isProperMap]
-  have hneg : ((Homeomorph.neg 𝕊¹).symm : C(𝕊¹, 𝕊¹)) = -ContinuousMap.id 𝕊¹ :=
+  have hneg : (Homeomorph.neg 𝕊¹).symm.toContinuousMap = -ContinuousMap.id 𝕊¹ :=
     ContinuousMap.ext fun _ ↦ by simp
   rw [hneg, o.degree_neg_id_of_inner_eq_zero _ rotate inner_rotate, mul_one]
 
 /-- **Two framed points of the circle with framings of the same orientation.** The collapse
-`S¹ → S¹` of the framed tube around `e₀` and `-e₀` given by the right half circle and its
-antipodal image has degree `±2`, twice the degree `±1` of the collapse of either point. The sign
-is fixed by the tube and the collapse convention, not by `o`, but is not computed here. -/
-theorem degree_twoPointTube :
+`S¹ → S¹` of the framed tube around `e₀` and `-e₀` given by the right half circle and its antipodal
+image has degree twice the sign of the framing at `e₀` relative to the chart of the circle: for an
+orientation `oV` of `ℝ`, twice the product of the signs of the chart `ℝ → S¹` of the complement of
+the basepoint and of the framing `v ↦ twoPointTube (true, v)`. So it is `2` exactly when this
+framing agrees with the orientation of the circle by the chart, and `-2` otherwise. -/
+theorem degree_twoPointTube (oV : HomologicalOrientation (Fin 1 → ℝ) (Fin 1 → ℝ) 1) :
     o.degree o finrank_euclideanSpace_fin
-        (pontryaginThomSphereMap isFramedTube_twoPointTube.isOpenEmbedding s₀) = 2 ∨
-      o.degree o finrank_euclideanSpace_fin
-        (pontryaginThomSphereMap isFramedTube_twoPointTube.isOpenEmbedding s₀) = -2 := by
+        (pontryaginThomSphereMap isFramedTube_twoPointTube.isOpenEmbedding s₀) =
+      2 * (oV.localIndex o (onePointSphereChart 1 s₀) 0 *
+        oV.localIndex o (isFramedTube_twoPointTube.framing true) 0) := by
   rw [isFramedTube_twoPointTube.degree_pontryaginThomSphereMap_eq_sum o o
       finrank_euclideanSpace_fin s₀ le_rfl,
-    Fintype.sum_bool, degree_twoPointTube_false]
-  rcases (isFramedTube_twoPointTube.comp_prodMap_const (isOpen_discrete {true}))
-    |>.degree_pontryaginThomSphereMap_point_eq_one_or_eq_neg_one o o finrank_euclideanSpace_fin s₀
-      le_rfl with h | h <;>
-    simp [h]
+    Fintype.sum_bool, degree_twoPointTube_false, ← two_mul,
+    (isFramedTube_twoPointTube.comp_prodMap_const (isOpen_discrete {true}))
+      |>.degree_pontryaginThomSphereMap_point_eq_localIndex_mul_localIndex o o
+        finrank_euclideanSpace_fin oV s₀ le_rfl,
+    isFramedTube_twoPointTube.framing_comp_prodMap_const (isOpen_discrete {true})]
 
 /-- **Two framed points of the circle with framings of opposite orientations.** Reversing the
 framing at `-e₀` of `twoPointTube` gives a collapse `S¹ → S¹` of degree `0`: the two framed points

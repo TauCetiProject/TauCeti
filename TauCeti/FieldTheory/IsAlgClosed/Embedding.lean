@@ -117,7 +117,7 @@ theorem exists_algEquiv_apply_eq {E : Type*} [Field E] [Algebra R E] [IsAlgClose
     (hw : IsTranscendenceBasis R w) (e : ι ≃ κ) :
     ∃ φ : E ≃ₐ[R] Ω, ∀ i, φ (v i) = w (e i) := by
   obtain ⟨τ, hτ, hτv⟩ := hv.exists_ringEquiv_comp_algebraMap hw (RingEquiv.refl R) e
-  exact ⟨AlgEquiv.ofRingEquiv (f := τ) fun r ↦ by simpa using RingHom.congr_fun hτ r, hτv⟩
+  exact ⟨AlgEquiv.ofCommutes (e := τ) fun r ↦ by simpa using RingHom.congr_fun hτ r, hτv⟩
 
 end IsTranscendenceBasis
 

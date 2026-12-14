@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.MvPolynomial.Equiv
-public import Mathlib.Data.Finsupp.Multiset
 import Mathlib.RingTheory.MvPolynomial.WeightedHomogeneous
 
 /-!
@@ -38,9 +37,9 @@ univariate polynomial in the variable `Xᵢ`, on monomials.
 * `MvPolynomial.monomial_eq_X_pow_mul_monomial_erase`: a monomial splits off its power of `X b`.
 * `MvPolynomial.monomial_extendDomain`: the monomial of an exponent on a finite subtype, extended
   by zero, is `C a * ∏ X i ^ p i` over that subtype.
-* `MvPolynomial.prod_pow_ite_C_mul_X`: substituting `c * X j` for `X i` in a monomial.
+* `MvPolynomial.prod_pow_ite_monomial`: substituting a monomial for `X i` in a monomial.
 * `MvPolynomial.eval₂_monomial_sumElim_of_eq_one`: evaluating `c X^a Y^e` with every `X`
-  variable set to `1` gives the value of `c Y^e`.
+  variable occurring in `X^a` set to `1` gives the value of `c Y^e`.
 * `Polynomial.toMvPolynomial_monomial`: a univariate monomial placed in `Xᵢ` is the multivariate
   monomial with exponent `n eᵢ`.
 -/
@@ -136,30 +135,31 @@ theorem monomial_extendDomain {P : ι → Prop} [DecidablePred P] [Fintype (Subt
   simp [Finsupp.extendDomain_eq_embDomain_subtype, monomial_eq, Finsupp.prod_embDomain,
     Finsupp.prod_fintype]
 
-/-- Substituting `c * X j` for `X i` turns `X ^ η` into a monomial: the exponent of `X i` is moved
-to `X j`, and the coefficient is `c ^ η i`. -/
-theorem prod_pow_ite_C_mul_X {σ : Type*} [Fintype σ] [DecidableEq σ] {i : σ} (j : σ) (c : A)
-    (η : σ →₀ ℕ) :
-    ∏ l, (if l = i then C c * X j else X l : MvPolynomial σ A) ^ η l =
-      monomial (η.erase i + Finsupp.single j (η i)) (c ^ η i) := by
-  rw [monomial_eq, Finsupp.prod_add_index' (fun _ => pow_zero _) (fun _ _ _ => pow_add _ _ _)]
-  simp only [Finsupp.prod_single_index, pow_zero]
-  rw [Finsupp.prod_fintype _ _ (fun _ => pow_zero _), Fintype.prod_eq_mul_prod_compl i,
-    Fintype.prod_eq_mul_prod_compl i]
-  have h_ne {l : σ} (hl : l ∈ ({i}ᶜ : Finset σ)) : l ≠ i := by simpa using hl
-  rw [Finset.prod_congr rfl (g := fun l => X l ^ η l) fun l hl => by simp [h_ne hl],
-    Finset.prod_congr rfl (f := fun l => X l ^ (η.erase i) l) (g := fun l => X l ^ η l)
-      fun l hl => by rw [Finsupp.erase_ne (h_ne hl)]]
-  simp only [ite_true, Finsupp.erase_same, pow_zero, one_mul, mul_pow, map_pow]
-  ring
+/-- Substituting a monomial `c Xᵐ` for `X i` turns `X ^ η` into a monomial: the exponent `η i` of
+`X i` is replaced by `η i • m`, and the coefficient is `c ^ η i`. -/
+theorem prod_pow_ite_monomial {σ : Type*} [Fintype σ] [DecidableEq σ] {i : σ} (m : σ →₀ ℕ)
+    (c : A) (η : σ →₀ ℕ) :
+    ∏ l, (if l = i then monomial m c else X l : MvPolynomial σ A) ^ η l =
+      monomial (η.erase i + η i • m) (c ^ η i) := by
+  have h : ∏ l, (X l : MvPolynomial σ A) ^ η.erase i l = monomial (η.erase i) 1 := by
+    rw [monomial_eq, C_1, one_mul, Finsupp.prod_fintype _ _ fun _ ↦ pow_zero _]
+  rw [add_comm, ← mul_one (c ^ η i), ← monomial_mul_monomial, ← monomial_pow, ← h,
+    Fintype.prod_eq_mul_prod_compl i, Fintype.prod_eq_mul_prod_compl i, ite_eq_left rfl,
+    Finsupp.erase_same, pow_zero, one_mul]
+  refine congrArg _ (Finset.prod_congr rfl fun l hl ↦ ?_)
+  have hl : l ≠ i := by simpa using hl
+  rw [ite_eq_right hl, Finsupp.erase_ne hl]
 
 /-- Evaluating the monomial `c X^a Y^e` in the variables `τ ⊕ σ` at a point whose `.inl`
-coordinates are all `1` gives the value of `c Y^e` at the `.inr` coordinates. -/
+coordinates are `1` wherever `a` is nonzero gives the value of `c Y^e` at the `.inr`
+coordinates. -/
 theorem eval₂_monomial_sumElim_of_eq_one {σ τ R T : Type*} [CommSemiring R] [CommSemiring T]
-    (φ : R →+* T) (x : τ ⊕ σ → T) (hx : ∀ h, x (.inl h) = 1) (a : τ →₀ ℕ) (e : σ →₀ ℕ)
-    (c : R) :
+    (φ : R →+* T) (x : τ ⊕ σ → T) {a : τ →₀ ℕ} (hx : ∀ h ∈ a.support, x (.inl h) = 1)
+    (e : σ →₀ ℕ) (c : R) :
     eval₂ φ x (monomial (a.sumElim e) c) = eval₂ φ (x ∘ Sum.inr) (monomial e c) := by
-  simp [eval₂_monomial, Finsupp.prod_sumElim, Function.comp_def, hx]
+  have ha : (a.prod fun h n ↦ x (.inl h) ^ n) = 1 :=
+    Finset.prod_eq_one fun h hh ↦ by simp [hx h hh]
+  simp [eval₂_monomial, Finsupp.prod_sumElim, Function.comp_def, ha]
 
 end MvPolynomial
 

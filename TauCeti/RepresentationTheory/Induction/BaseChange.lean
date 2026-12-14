@@ -62,7 +62,7 @@ noncomputable def indBaseChangeEquiv (V : Rep.{max t u} R S) :
   Representation.Equiv.mk (indBaseChangeLinearEquiv V) fun g ↦ by
     apply LinearMap.ext
     intro z
-    simp only [LinearMap.comp_apply, LinearEquiv.coe_coe]
+    simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap]
     induction z using TensorProduct.inductionOn with
     | add z w hz hw => simpa only [map_add] using congrArg₂ (· + ·) hz hw
     | tmul a x =>

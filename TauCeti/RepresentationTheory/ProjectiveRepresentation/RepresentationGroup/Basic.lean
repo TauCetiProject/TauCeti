@@ -65,7 +65,7 @@ theorem exists_finite_stem_factorSet_bijective_characterTransgression :
   have hnroot (i : ι) : NeZero (n i : k) := ⟨hncast i⟩
   have hne (i : ι) : NeZero (n i) := .of_neZero_natCast k
   have : NeZero (Monoid.exponent (∀ i, rootsOfUnity (n i) k) : k) :=
-    ⟨exponent_pi_rootsOfUnity_cast_ne_zero n hncast⟩
+    ⟨exponent_pi_rootsOfUnity_cast_ne_zero n fun i ↦ NeZero.ne (n i)⟩
   obtain ⟨α, hsurj⟩ := exists_factorSet_surjective_characterTransgression k G n x hx hgen
   have : NeZero ((∏ i, n i : ℕ) : k) :=
     ⟨by simpa using Finset.prod_ne_zero_iff.mpr fun i _ ↦ hncast i⟩

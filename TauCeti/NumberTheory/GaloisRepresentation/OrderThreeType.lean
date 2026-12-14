@@ -8,7 +8,9 @@ module
 public import Mathlib.LinearAlgebra.Dimension.Constructions
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 public import Mathlib.LinearAlgebra.Matrix.ToLin
+public import Mathlib.NumberTheory.LegendreSymbol.AddCharacter
 public import TauCeti.GroupTheory.SpecificGroups.Dihedral.Basic
+public import TauCeti.RepresentationTheory.Dihedral
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.FinCases
@@ -30,7 +32,8 @@ commutative ring `R` containing an element `ζ` with `ζ² + ζ + 1 = 0`; the st
 needs `ζ³ = 1`:
 
 * the *standard lattice* `L₀`, on which `σ ↦ diag(ζ, ζ²)` and `Frob₂ ↦ (0, 1; 1, 0)`
-  (`TauCeti.OrderThreeType.standardRep`);
+  (`TauCeti.OrderThreeType.standardRep`), the dihedral type `AddChar.dihedralRep` of the
+  character `i ↦ ζ ^ i` of `ZMod 3`;
 * the *adapted lattice* `L₁ = 𝒪(e₁ + e₂) ⊕ 𝒪πe₂`, `π = ζ - 1`, on which
   `σ ↦ (ζ, 0; ζ, ζ²)` and `Frob₂ ↦ (1, π; 0, -1)` (`TauCeti.OrderThreeType.adaptedRep`).
 
@@ -92,22 +95,6 @@ variable {R : Type*} [CommRing R] {ζ : R}
 theorem pow_three_eq_one_of_sq_add_self_add_one (hζ : ζ ^ 2 + ζ + 1 = 0) : ζ ^ 3 = 1 := by
   linear_combination (ζ - 1) * hζ
 
-/-- The inertia matrix `diag(ζ, ζ²)` of the standard lattice, with inverse `diag(ζ², ζ)`. -/
-private def stdInertia (hζ : ζ ^ 3 = 1) : GL (Fin 2) R where
-  val := !![ζ, 0; 0, ζ ^ 2]
-  inv := !![ζ ^ 2, 0; 0, ζ]
-  val_inv := by
-    ext i j; fin_cases i <;> fin_cases j <;> simp <;> grind
-  inv_val := by
-    ext i j; fin_cases i <;> fin_cases j <;> simp <;> grind
-
-/-- The Frobenius matrix `(0, 1; 1, 0)` of the standard lattice, an involution. -/
-private def stdFrob : GL (Fin 2) R where
-  val := !![0, 1; 1, 0]
-  inv := !![0, 1; 1, 0]
-  val_inv := by ext i j; fin_cases i <;> fin_cases j <;> simp
-  inv_val := by ext i j; fin_cases i <;> fin_cases j <;> simp
-
 /-- The inertia matrix `(ζ, 0; ζ, ζ²)` of the adapted lattice, with inverse `(ζ², 0; -ζ, ζ)`. -/
 private def adaptedInertia (hζ : ζ ^ 2 + ζ + 1 = 0) : GL (Fin 2) R where
   val := !![ζ, 0; ζ, ζ ^ 2]
@@ -123,21 +110,6 @@ private def adaptedFrob (ζ : R) : GL (Fin 2) R where
   inv := !![1, ζ - 1; 0, -1]
   val_inv := by ext i j; fin_cases i <;> fin_cases j <;> simp
   inv_val := by ext i j; fin_cases i <;> fin_cases j <;> simp
-
-private lemma stdFrob_mul_self : (stdFrob : GL (Fin 2) R) * stdFrob = 1 :=
-  Units.ext <| by ext i j; fin_cases i <;> fin_cases j <;> simp [stdFrob]
-
-private lemma stdInertia_pow_three (hζ : ζ ^ 3 = 1) : stdInertia hζ ^ 3 = 1 :=
-  Units.ext <| by
-    ext i j
-    fin_cases i <;> fin_cases j <;> simp [stdInertia, pow_succ] <;>
-      grind
-
-private lemma stdFrob_mul_stdInertia_mul_stdFrob (hζ : ζ ^ 3 = 1) :
-    stdFrob * stdInertia hζ * stdFrob = (stdInertia hζ)⁻¹ :=
-  Units.ext <| by
-    ext i j
-    fin_cases i <;> fin_cases j <;> simp [stdFrob, stdInertia]
 
 private lemma adaptedFrob_mul_self : adaptedFrob ζ * adaptedFrob ζ = 1 :=
   Units.ext <| by ext i j; fin_cases i <;> fin_cases j <;> simp [adaptedFrob]
@@ -157,11 +129,10 @@ private lemma adaptedFrob_mul_adaptedInertia_mul_adaptedFrob (hζ : ζ ^ 2 + ζ 
 
 /-- The **standard lattice** `L₀ = 𝒪e₁ ⊕ 𝒪e₂` of the order-three type at `2`, as a
 representation of `DihedralGroup 3`: the rotation `r 1` (a tame inertia generator) acts by
-`diag(ζ, ζ²)` and the reflection `sr 0` (a Frobenius lift) by `(0, 1; 1, 0)`. -/
+`diag(ζ, ζ²)` and the reflection `sr 0` (a Frobenius lift) by `(0, 1; 1, 0)`. It is the
+representation `AddChar.dihedralRep` induced from the character `i ↦ ζ ^ i` of the rotations. -/
 def standardRep (hζ : ζ ^ 3 = 1) : DihedralGroup 3 →* GL (Fin 2) R :=
-  dihedralHom (s := stdFrob) (t := stdFrob * stdInertia hζ) stdFrob_mul_self
-    (by rw [← mul_assoc, stdFrob_mul_stdInertia_mul_stdFrob, inv_mul_cancel])
-    (by rw [← mul_assoc, stdFrob_mul_self, one_mul, stdInertia_pow_three])
+  (AddChar.zmodChar 3 hζ).dihedralRep
 
 /-- The **adapted lattice** `L₁ = 𝒪(e₁ + e₂) ⊕ 𝒪πe₂`, `π = ζ - 1`, of the order-three type at
 `2`, as a representation of `DihedralGroup 3` in the basis `e₁ + e₂, πe₂`: the rotation `r 1`
@@ -173,49 +144,39 @@ def adaptedRep (hζ : ζ ^ 2 + ζ + 1 = 0) : DihedralGroup 3 →* GL (Fin 2) R :
         adaptedInertia_pow_three])
     (by rw [← mul_assoc, adaptedFrob_mul_self, one_mul, adaptedInertia_pow_three])
 
-private lemma standardRep_r (hζ : ζ ^ 3 = 1) (i : ZMod 3) :
-    standardRep hζ (r i) = stdInertia hζ ^ (ZMod.cast i : ℤ) := by
-  rw [standardRep, dihedralHom_r, ← mul_assoc, stdFrob_mul_self, one_mul]
+private lemma adaptedRep_r_one' (hζ : ζ ^ 2 + ζ + 1 = 0) :
+    adaptedRep hζ (r 1) = adaptedInertia hζ := by
+  rw [adaptedRep, dihedralHom_r, ← mul_assoc, adaptedFrob_mul_self, one_mul,
+    ZMod.cast_eq_val, ZMod.val_one, Nat.cast_one, zpow_one]
 
-private lemma standardRep_sr (hζ : ζ ^ 3 = 1) (i : ZMod 3) :
-    standardRep hζ (sr i) = stdFrob * stdInertia hζ ^ (ZMod.cast i : ℤ) := by
-  rw [standardRep, dihedralHom_sr, ← mul_assoc, stdFrob_mul_self, one_mul]
-
-private lemma adaptedRep_r (hζ : ζ ^ 2 + ζ + 1 = 0) (i : ZMod 3) :
-    adaptedRep hζ (r i) = adaptedInertia hζ ^ (ZMod.cast i : ℤ) := by
-  rw [adaptedRep, dihedralHom_r, ← mul_assoc, adaptedFrob_mul_self, one_mul]
-
-private lemma adaptedRep_sr (hζ : ζ ^ 2 + ζ + 1 = 0) (i : ZMod 3) :
-    adaptedRep hζ (sr i) = adaptedFrob ζ * adaptedInertia hζ ^ (ZMod.cast i : ℤ) := by
-  rw [adaptedRep, dihedralHom_sr, ← mul_assoc, adaptedFrob_mul_self, one_mul]
+private lemma adaptedRep_sr_zero' (hζ : ζ ^ 2 + ζ + 1 = 0) :
+    adaptedRep hζ (sr 0) = adaptedFrob ζ := by
+  rw [adaptedRep, dihedralHom_sr, ZMod.cast_zero, zpow_zero, mul_one]
 
 /-- A tame inertia generator acts on the standard lattice by `diag(ζ, ζ²)`. -/
 @[simp]
 theorem standardRep_r_one (hζ : ζ ^ 3 = 1) :
     (standardRep hζ (r 1) : Matrix (Fin 2) (Fin 2) R) = !![ζ, 0; 0, ζ ^ 2] := by
-  rw [standardRep_r, show (ZMod.cast (1 : ZMod 3) : ℤ) = 1 from rfl]
-  simp [stdInertia]
+  simp [standardRep, AddChar.zmodChar_apply, show (1 : ZMod 3).val = 1 by decide,
+    show (-1 : ZMod 3).val = 2 by decide]
 
 /-- A Frobenius lift acts on the standard lattice by `(0, 1; 1, 0)`. -/
 @[simp]
 theorem standardRep_sr_zero (hζ : ζ ^ 3 = 1) :
     (standardRep hζ (sr 0) : Matrix (Fin 2) (Fin 2) R) = !![0, 1; 1, 0] := by
-  rw [standardRep_sr]
-  simp [stdFrob]
+  simp [standardRep]
 
 /-- A tame inertia generator acts on the adapted lattice by `(ζ, 0; ζ, ζ²)`. -/
 @[simp]
 theorem adaptedRep_r_one (hζ : ζ ^ 2 + ζ + 1 = 0) :
     (adaptedRep hζ (r 1) : Matrix (Fin 2) (Fin 2) R) = !![ζ, 0; ζ, ζ ^ 2] := by
-  rw [adaptedRep_r, show (ZMod.cast (1 : ZMod 3) : ℤ) = 1 from rfl]
-  simp [adaptedInertia]
+  simp [adaptedRep_r_one', adaptedInertia]
 
 /-- A Frobenius lift acts on the adapted lattice by `(1, ζ - 1; 0, -1)`. -/
 @[simp]
 theorem adaptedRep_sr_zero (hζ : ζ ^ 2 + ζ + 1 = 0) :
     (adaptedRep hζ (sr 0) : Matrix (Fin 2) (Fin 2) R) = !![1, ζ - 1; 0, -1] := by
-  rw [adaptedRep_sr]
-  simp [adaptedFrob]
+  simp [adaptedRep_sr_zero', adaptedFrob]
 
 /-- Every Frobenius lift `sr i` is conjugate to `sr 0` by the rotation `r i`: in
 `DihedralGroup 3`, `r i * sr 0 * (r i)⁻¹ = sr (-2 * i) = sr i`. -/
@@ -243,21 +204,25 @@ private lemma semiconjBy_latticeInclusion (hζ : ζ ^ 2 + ζ + 1 = 0) (g : Dihed
     SemiconjBy (latticeInclusion ζ) (adaptedRep hζ g : Matrix (Fin 2) (Fin 2) R)
       (standardRep (pow_three_eq_one_of_sq_add_self_add_one hζ) g) := by
   have hD : SemiconjBy (latticeInclusion ζ) (adaptedInertia hζ : Matrix (Fin 2) (Fin 2) R)
-      (stdInertia (pow_three_eq_one_of_sq_add_self_add_one hζ)) := by
+      (standardRep (pow_three_eq_one_of_sq_add_self_add_one hζ) (r 1)) := by
     unfold SemiconjBy
+    rw [standardRep_r_one]
     ext i j
     fin_cases i <;> fin_cases j <;>
-      simp [latticeInclusion, adaptedInertia, stdInertia] <;> grind
+      simp [latticeInclusion, adaptedInertia] <;> grind
   have hF : SemiconjBy (latticeInclusion ζ) (adaptedFrob ζ : Matrix (Fin 2) (Fin 2) R)
-      ((stdFrob : GL (Fin 2) R) : Matrix (Fin 2) (Fin 2) R) := by
+      (standardRep (pow_three_eq_one_of_sq_add_self_add_one hζ) (sr 0)) := by
     unfold SemiconjBy
+    rw [standardRep_sr_zero]
     ext i j
     fin_cases i <;> fin_cases j <;>
-      simp [latticeInclusion, adaptedFrob, stdFrob]
+      simp [latticeInclusion, adaptedFrob]
   rcases g with i | i
-  · rw [standardRep_r, adaptedRep_r]
+  · rw [map_dihedralR_eq_zpow (standardRep _), map_dihedralR_eq_zpow (adaptedRep hζ),
+      adaptedRep_r_one']
     exact hD.units_zpow_right _
-  · rw [standardRep_sr, adaptedRep_sr, Units.val_mul, Units.val_mul]
+  · rw [map_dihedralSr_eq_mul_zpow (standardRep _), map_dihedralSr_eq_mul_zpow (adaptedRep hζ),
+      adaptedRep_r_one', adaptedRep_sr_zero', Units.val_mul, Units.val_mul]
     exact hF.mul_right (hD.units_zpow_right _)
 
 /-- **The inclusion `L₁ ⊆ L₀` is equivariant**: `latticeInclusion ζ` intertwines the adapted and
@@ -282,10 +247,8 @@ theorem adaptedRep_eq_inv_mul_mul (hζ : ζ ^ 2 + ζ + 1 = 0) (hπ : IsUnit (ζ 
 /-- Every Frobenius lift acts on the standard lattice with trace zero. -/
 @[simp]
 theorem trace_standardRep_sr (hζ : ζ ^ 3 = 1) (i : ZMod 3) :
-    (standardRep hζ (sr i) : Matrix (Fin 2) (Fin 2) R).trace = 0 := by
-  rw [← r_mul_sr_zero_mul_inv, map_mul, map_mul, map_inv, Units.val_mul, Units.val_mul,
-    trace_units_conj]
-  simp [trace_fin_two_of]
+    (standardRep hζ (sr i) : Matrix (Fin 2) (Fin 2) R).trace = 0 :=
+  AddChar.trace_dihedralRep_sr _ i
 
 /-- Every Frobenius lift acts on the adapted lattice with trace zero. -/
 @[simp]
@@ -300,17 +263,6 @@ end Lattices
 section BaseChange
 
 variable {R S : Type*} [CommRing R] [CommRing S] {ζ : R} {ξ : S}
-
-private lemma map_stdInertia (f : R →+* S) (hf : f ζ = ξ) (hζ : ζ ^ 3 = 1) (hξ : ξ ^ 3 = 1) :
-    Matrix.GeneralLinearGroup.map f (stdInertia hζ) = stdInertia hξ := by
-  subst hf
-  ext i j
-  fin_cases i <;> fin_cases j <;> simp [stdInertia]
-
-private lemma map_stdFrob (f : R →+* S) :
-    Matrix.GeneralLinearGroup.map f (stdFrob : GL (Fin 2) R) = stdFrob := by
-  ext i j
-  fin_cases i <;> fin_cases j <;> simp [stdFrob]
 
 private lemma map_adaptedInertia (f : R →+* S) (hf : f ζ = ξ) (hζ : ζ ^ 2 + ζ + 1 = 0)
     (hξ : ξ ^ 2 + ξ + 1 = 0) :
@@ -329,24 +281,20 @@ private lemma map_adaptedFrob (f : R →+* S) (hf : f ζ = ξ) :
 for `f ζ = 1` this is its reduction modulo `π`. -/
 theorem map_comp_standardRep (f : R →+* S) (hf : f ζ = ξ) (hζ : ζ ^ 3 = 1) (hξ : ξ ^ 3 = 1) :
     (Matrix.GeneralLinearGroup.map f).comp (standardRep hζ) = standardRep hξ := by
-  ext1 g
-  rcases g with i | i
-  · rw [MonoidHom.comp_apply, standardRep_r, standardRep_r, map_zpow,
-      map_stdInertia f hf hζ hξ]
-  · rw [MonoidHom.comp_apply, standardRep_sr, standardRep_sr, map_mul, map_zpow, map_stdFrob,
-      map_stdInertia f hf hζ hξ]
+  have hψ : f.toMonoidHom.compAddChar (AddChar.zmodChar 3 hζ) = AddChar.zmodChar 3 hξ := by
+    ext a
+    simp [AddChar.zmodChar_apply, hf]
+  refine MonoidHom.ext fun g => ?_
+  rw [MonoidHom.comp_apply, standardRep, AddChar.map_dihedralRep, hψ, standardRep]
 
 /-- The adapted lattice commutes with change of coefficients along any ring homomorphism `f`;
 for `f ζ = 1` this is its reduction modulo `π`. -/
 theorem map_comp_adaptedRep (f : R →+* S) (hf : f ζ = ξ) (hζ : ζ ^ 2 + ζ + 1 = 0)
     (hξ : ξ ^ 2 + ξ + 1 = 0) :
     (Matrix.GeneralLinearGroup.map f).comp (adaptedRep hζ) = adaptedRep hξ := by
-  ext1 g
-  rcases g with i | i
-  · rw [MonoidHom.comp_apply, adaptedRep_r, adaptedRep_r, map_zpow,
-      map_adaptedInertia f hf hζ hξ]
-  · rw [MonoidHom.comp_apply, adaptedRep_sr, adaptedRep_sr, map_mul, map_zpow,
-      map_adaptedFrob f hf, map_adaptedInertia f hf hζ hξ]
+  rw [adaptedRep, adaptedRep]
+  exact MonoidHom.comp_dihedralHom _ _ _ _ _ _ _ (map_adaptedFrob f hf)
+    (by rw [map_mul, map_adaptedFrob f hf, map_adaptedInertia f hf hζ hξ])
 
 /-- The standard lattice commutes with change of coefficients, evaluated at a group element. -/
 @[simp]
@@ -379,11 +327,8 @@ variable {R : Type*} [CommRing R]
 /-- **Inertia acts trivially on `L₀/πL₀`.** -/
 @[simp]
 theorem standardRep_r_eq_one (i : ZMod 3) :
-    standardRep (one_pow 3 : (1 : R) ^ 3 = 1) (r i) = 1 := by
-  have h1 : stdInertia (one_pow 3 : (1 : R) ^ 3 = 1) = 1 := by
-    ext i j
-    fin_cases i <;> fin_cases j <;> simp [stdInertia]
-  rw [standardRep_r, h1, one_zpow]
+    standardRep (one_pow 3 : (1 : R) ^ 3 = 1) (r i) = 1 :=
+  Units.ext <| by simp [standardRep, AddChar.zmodChar_apply, one_fin_two]
 
 variable {k : Type*} [Field k]
 
@@ -404,7 +349,7 @@ theorem finrank_ker_adaptedRep_r_one_sub_one (h : (1 : k) ^ 2 + 1 + 1 = 0) :
   have hker : LinearMap.ker (toLin' ((adaptedRep h (r 1) : Matrix (Fin 2) (Fin 2) k) - 1)) =
       k ∙ Pi.single 1 1 := by
     ext v
-    simp only [LinearMap.mem_ker, toLin'_apply, adaptedRep_r_one, Submodule.mem_span_singleton]
+    simp only [LinearMap.mem_ker, adaptedRep_r_one, Submodule.mem_span_singleton]
     constructor
     · intro hv
       have h0 : v 0 = 0 := by simpa [mulVec, dotProduct, Fin.sum_univ_two] using congrFun hv 1
@@ -413,7 +358,7 @@ theorem finrank_ker_adaptedRep_r_one_sub_one (h : (1 : k) ^ 2 + 1 + 1 = 0) :
       fin_cases j <;> simp [h0]
     · rintro ⟨a, rfl⟩
       ext j
-      fin_cases j <;> simp [mulVec, dotProduct, Fin.sum_univ_two]
+      fin_cases j <;> simp
   rw [hker, finrank_span_singleton (by simp)]
 
 /-- **Selecting `L₀`.** Over a field of characteristic other than two (such as a residue field of

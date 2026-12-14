@@ -192,7 +192,7 @@ theorem linearIndependent_canonicalEmbedding_comp_iff {α : ι → K} :
   have he : e ∘ (Algebra.embeddingsMatrix ℚ ℂ α).row = canonicalEmbedding K ∘ α := by
     ext i τ
     simp [e, canonicalEmbedding.apply_at]
-  rw [← e.toLinearMap.linearIndependent_iff (LinearEquiv.ker e), LinearEquiv.coe_coe, he]
+  rw [← e.toLinearMap.linearIndependent_iff (LinearEquiv.ker e), LinearEquiv.coe_toLinearMap, he]
 
 /-- The vectors of conjugates `(τ x)_τ` of the elements `x` of a `ℚ`-subspace `W` of a number
 field span a complex subspace of dimension `finrank ℚ W`. -/

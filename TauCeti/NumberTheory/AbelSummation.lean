@@ -8,14 +8,19 @@ module
 public import TauCeti.Analysis.Asymptotics.Lemmas
 public import TauCeti.Analysis.SpecialFunctions.ImproperIntegrals
 public import Mathlib.NumberTheory.AbelSummation
+public import Mathlib.Topology.Order.LeftRightLim
 import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
 import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 import Mathlib.Analysis.SpecialFunctions.Log.InvLog
 import Mathlib.MeasureTheory.Function.Floor
 import TauCeti.Algebra.BigOperators.Intervals
 import TauCeti.Algebra.Order.BigOperators.Sum.ByParts
+import TauCeti.Algebra.Order.Floor.Ring
+import TauCeti.Analysis.Asymptotics.Integration
 import TauCeti.Analysis.SpecialFunctions.LogIntegral.Basic
 import TauCeti.Analysis.SpecialFunctions.Pow.Bounds
+import TauCeti.MeasureTheory.Integral.IntervalIntegral.Indicator
+import TauCeti.Topology.Algebra.Order.Floor
 
 /-!
 # Consequences of Abel summation for partial sums
@@ -31,6 +36,9 @@ tilted weight `t ^ (1 / log z) / log t`, start their partial sums at `k = 2`, wh
   is locally integrable on `[0, ∞)`. Together with a bound `O(t ^ r)` at infinity (see
   `Asymptotics.IsBigO.comp_natFloor_rpow`) these are the hypotheses of Mathlib's Mellin-transform
   criteria, through which the partial-summation integral of an `L`-series is studied.
+* **Left limits.** Just to the left of `x` the integer part is `⌈x⌉₊ - 1`, so the step function
+  `y ↦ ∑_{0 < n ≤ y} f n` is eventually constant there and its left limit at `x`, in any
+  topological additive monoid, is the sum over `0 < n < x`.
 * **Bounded partial sums.** For a weight that tends to zero with integrable derivative, the
   norm of the weighted sum is at most the partial-sum bound times the integral of the absolute
   derivative. The weight need not be monotone.
@@ -68,6 +76,8 @@ tilted weight `t ^ (1 / log z) / log t`, start their partial sums at `k = 2`, wh
 ## Main declarations
 
 * `TauCeti.sum_Icc_one_natFloor_eq_zero`: `∑_{1 ≤ k ≤ t} c k = 0` for `t < 1`.
+* `TauCeti.tendsto_sum_Ioc_floor_nhdsLT`, `TauCeti.leftLim_sum_Ioc_floor`: the left limit of
+  `y ↦ ∑_{0 < n ≤ y} f n` at `x` is the sum over `0 < n < x`.
 * `TauCeti.abs_sum_Icc_one_natFloor_le`: the trivial bound `|∑_{1 ≤ k ≤ t} c k| ≤ t` for
   `t ≥ 0` when `|c k| ≤ 1`.
 * `TauCeti.isBigO_sum_Icc_natFloor_nhdsGT_zero`: the step function is `O(g)` as `t → 0⁺`.
@@ -77,6 +87,8 @@ tilted weight `t ^ (1 / log z) / log t`, start their partial sums at `k = 2`, wh
   `[1, ∞)`, the step function is interval integrable between any two reals.
 * `TauCeti.exists_tendsto_sum_mul_and_norm_le`: the limit and norm bound for a decaying weight
   with integrable derivative against bounded coefficient partial sums.
+* `TauCeti.sum_mul_eq_sub_sub_integral_mul_of_hasDerivAt`: Abel summation for weights that are
+  continuous on the closed interval and have an integrable derivative in its interior.
 * `TauCeti.summable_div_mul_one_add_log_cube`: if the partial sums `∑_{1 ≤ k ≤ t} u k` of a
   nonnegative sequence are `O(t log t)`, then `∑ u n / (n (1 + log n) ^ 3)` converges.
 * `TauCeti.sum_Icc_rpow_mul_eq`: the exact Abel-summation identity for the weight `t ^ τ`.
@@ -118,6 +130,24 @@ variable {t : ℝ}
 theorem sum_Icc_one_natFloor_eq_zero {M : Type*} [AddCommMonoid M] (c : ℕ → M) (ht : t < 1) :
     ∑ k ∈ Finset.Icc 1 ⌊t⌋₊, c k = 0 := by
   simp [Nat.floor_eq_zero.mpr ht]
+
+/-- The summatory function `y ↦ ∑_{0 < n ≤ y} f(n)` tends, from the left of `x`, to the sum over
+`0 < n < x`. -/
+theorem tendsto_sum_Ioc_floor_nhdsLT {M : Type*} [AddCommMonoid M] [TopologicalSpace M]
+    (f : ℕ → M) (x : ℝ) :
+    Tendsto (fun y : ℝ ↦ ∑ n ∈ Finset.Ioc 0 ⌊y⌋₊, f n) (𝓝[<] x)
+      (𝓝 (∑ n ∈ Finset.Ioc 0 ⌊x⌋₊ with ((n : ℕ) : ℝ) < x, f n)) := by
+  rw [Nat.filter_Ioc_floor_cast_lt]
+  exact tendsto_const_nhds.congr'
+    ((Nat.eventually_floor_eq_ceil_sub_one_nhdsLT x).mono fun y hy ↦ by simp only [hy])
+
+/-- The left limit at `x` of the summatory function `y ↦ ∑_{0 < n ≤ y} f(n)` is the sum over
+`0 < n < x`. -/
+theorem leftLim_sum_Ioc_floor {M : Type*} [AddCommMonoid M] [TopologicalSpace M] [T2Space M]
+    (f : ℕ → M) (x : ℝ) :
+    Function.leftLim (fun y : ℝ ↦ ∑ n ∈ Finset.Ioc 0 ⌊y⌋₊, f n) x =
+      ∑ n ∈ Finset.Ioc 0 ⌊x⌋₊ with ((n : ℕ) : ℝ) < x, f n :=
+  leftLim_eq_of_tendsto (tendsto_sum_Ioc_floor_nhdsLT f x)
 
 /-- The trivial bound on the partial-sum step function: if `|c k| ≤ 1` for every `k`, then
 `|∑ k ∈ Icc 1 ⌊t⌋₊, c k| ≤ t` for `t ≥ 0`. -/
@@ -186,6 +216,65 @@ theorem exists_tendsto_sum_mul_and_norm_le {𝕜 : Type*} [RCLike 𝕜] {c : ℕ
   rw [zero_sub, norm_neg, ← integral_const_mul]
   exact norm_integral_le_of_norm_le ((hdf.mono_set Ioi_subset_Ici_self).norm.const_mul B)
     (Eventually.of_forall hbound)
+
+/-! ### Abel summation with interior derivatives -/
+
+open Finset in
+/-- Abel summation for arbitrary coefficients and a weight that is continuous on `[a, b]`
+with an integrable derivative on its interior. This version of Mathlib's
+`sum_mul_eq_sub_sub_integral_mul` allows the derivative to be singular at either endpoint. -/
+theorem sum_mul_eq_sub_sub_integral_mul_of_hasDerivAt {𝕜 : Type*} [RCLike 𝕜]
+    (c : ℕ → 𝕜) {g g' : ℝ → 𝕜} {a b : ℝ} (hab : a ≤ b)
+    (hc : ContinuousOn g (Set.Icc a b)) (hg : ∀ t ∈ Set.Ioo a b, HasDerivAt g (g' t) t)
+    (hg' : IntervalIntegrable g' volume a b) :
+    ∑ k ∈ Ioc ⌊a⌋₊ ⌊b⌋₊, g k * c k =
+      g b * (∑ k ∈ Icc 0 ⌊b⌋₊, c k) - g a * (∑ k ∈ Icc 0 ⌊a⌋₊, c k) -
+        ∫ t in a..b, g' t * ∑ k ∈ Icc 0 ⌊t⌋₊, c k := by
+  let S := Finset.Icc 0 ⌊b⌋₊
+  -- The natural floor includes the term at index 0 even at negative arguments.
+  let cutoff (k : ℕ) : ℝ := if k = 0 then a else k
+  let F (k : ℕ) := (Ici (cutoff k)).indicator (fun t ↦ g' t * c k)
+  have hcut (k : ℕ) {t : ℝ} (ht : a ≤ t) : cutoff k ≤ t ↔ k ≤ ⌊t⌋₊ := by
+    by_cases hk : k = 0
+    · simp [cutoff, hk, ht]
+    · simpa only [cutoff, ite_eq_right hk] using (Nat.le_floor_iff' hk).symm
+  have hprefix (n : ℕ) (hn : n ≤ ⌊b⌋₊) : S.filter (· ≤ n) = Finset.Icc 0 n := by
+    ext k
+    simp only [S, mem_filter, Finset.mem_Icc, zero_le, true_and]
+    omega
+  have hsum (t : ℝ) (ht : t ∈ uIcc a b) :
+      g' t * (∑ k ∈ Icc 0 ⌊t⌋₊, c k) = ∑ k ∈ S, F k t := by
+    have ht' : t ∈ Set.Icc a b := uIcc_of_le hab ▸ ht
+    rw [← hprefix _ (Nat.floor_le_floor ht'.2), mul_sum, sum_filter]
+    exact sum_congr rfl fun k _ ↦ by simp only [F, indicator_apply, Set.mem_Ici, hcut k ht'.1]
+  have hF (k : ℕ) (_ : k ∈ S) : IntervalIntegrable (F k) volume a b :=
+    (intervalIntegrable_iff_integrableOn_Icc_of_le hab).mpr
+      (((intervalIntegrable_iff_integrableOn_Icc_of_le hab).mp hg').mul_const
+        (c k) |>.indicator measurableSet_Ici)
+  have hlate : S.filter (⌊a⌋₊ < ·) = Finset.Ioc ⌊a⌋₊ ⌊b⌋₊ := by
+    ext k
+    simp only [S, mem_filter, Finset.mem_Icc, Finset.mem_Ioc, zero_le, true_and]
+    omega
+  rw [intervalIntegral.integral_congr hsum, intervalIntegral.integral_finsetSum hF,
+    ← hlate, ← hprefix _ (Nat.floor_le_floor hab)]
+  simp only [mul_sum, sum_filter]
+  rw [← sum_sub_distrib, ← sum_sub_distrib]
+  refine sum_congr rfl fun k hk ↦ ?_
+  have hkb := (hcut k hab).mpr (Finset.mem_Icc.mp hk).2
+  have hsub : Set.Icc (max a (cutoff k)) b ⊆ Set.Icc a b := Icc_subset_Icc_left (le_max_left ..)
+  have hFTC := intervalIntegral.integral_eq_sub_of_hasDerivAt_of_le (max_le hab hkb)
+    (hc.mono hsub) (fun t ht ↦ hg t ⟨(le_max_left ..).trans_lt ht.1, ht.2⟩)
+    (hg'.mono_set (by simpa only [uIcc_of_le hab, uIcc_of_le (max_le hab hkb)] using hsub))
+  rw [intervalIntegral.integral_indicator_Ici_eq_integral_max hab hkb (.inr (measure_singleton _)),
+    intervalIntegral.integral_mul_const, hFTC]
+  by_cases hk' : k ≤ ⌊a⌋₊
+  · simp only [max_eq_left ((hcut k le_rfl).mpr hk'), hk', not_lt_of_ge hk', ite_false, ite_true]
+    ring
+  · have hak : a < cutoff k := lt_of_not_ge fun h ↦ hk' ((hcut k le_rfl).mp h)
+    have hk₀ : k ≠ 0 := fun h ↦ hk' (h ▸ Nat.zero_le _)
+    rw [max_eq_right hak.le]
+    simp only [cutoff, ite_eq_right hk₀, hk', lt_of_not_ge hk', ite_true, ite_false]
+    ring
 
 /-! ### The comparison weight -/
 
@@ -478,10 +567,17 @@ theorem tendsto_rpow_inv_mul_sum_Icc_rpow_mul {c : ℕ → ℝ} {κ τ : ℝ} (h
     Tendsto (fun x : ℝ ↦ (x ^ (τ + 1))⁻¹ * ∑ n ∈ Finset.Icc 1 ⌊x⌋₊, (n : ℝ) ^ τ * c n) atTop
       (𝓝 (κ / (τ + 1))) := by
   have hτ1 : 0 < τ + 1 := by linarith
-  have hI := (isLittleO_integral_rpow_sub_one_mul hτ
-    (fun x _ ↦ intervalIntegrable_sum_Icc_sub_mul c κ x)
-    ((isLittleO_sub_mul_iff_tendsto_div (eventually_ne_atTop 0)).mpr
-      (by simpa [div_eq_mul_inv, mul_comm] using h))).tendsto_div_nhds_zero
+  have hE : (fun t : ℝ ↦ (∑ n ∈ Finset.Icc 1 ⌊t⌋₊, c n) - κ * t) =o[atTop] id :=
+    (isLittleO_sub_mul_iff_tendsto_div (eventually_ne_atTop 0)).mpr
+      (by simpa [div_eq_mul_inv, mul_comm] using h)
+  have hw := (isBigO_refl (fun t : ℝ ↦ t ^ (τ - 1)) atTop).mul_isLittleO hE
+  have hw' : (fun t : ℝ ↦ t ^ (τ - 1) * ((∑ n ∈ Finset.Icc 1 ⌊t⌋₊, c n) - κ * t))
+      =o[atTop] fun t : ℝ ↦ t ^ τ := by
+    refine hw.congr' EventuallyEq.rfl ?_
+    filter_upwards [eventually_gt_atTop 0] with t ht
+    simp only [id_eq]
+    rw [Real.rpow_sub_one ht.ne', div_mul_cancel₀ _ ht.ne']
+  have hI := (hw'.intervalIntegral_rpow (a := 1) hτ).tendsto_div_nhds_zero
   have hpow : Tendsto (fun x : ℝ ↦ (x ^ (τ + 1))⁻¹) atTop (𝓝 0) :=
     (tendsto_rpow_atTop hτ1).inv_tendsto_atTop
   have hlim := ((h.sub (hI.const_mul τ)).sub_const (τ * κ / (τ + 1))).add

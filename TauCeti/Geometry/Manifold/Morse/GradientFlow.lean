@@ -5,11 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Dynamics.Flow
 public import Mathlib.MeasureTheory.Integral.IntegralEqImproper
 public import TauCeti.Geometry.Manifold.IntegralCurve.Flow
 public import TauCeti.Geometry.Manifold.Morse.CriticalPoints
 public import TauCeti.Geometry.Manifold.Riemannian.Energy
 public import TauCeti.Geometry.Manifold.Riemannian.Gradient.Basic
+import TauCeti.Geometry.Manifold.Flow.RestPoint
 import TauCeti.Geometry.Manifold.IntegralCurve.Regularity
 import TauCeti.Geometry.Manifold.MFDeriv.Curve
 import TauCeti.Geometry.Manifold.Riemannian.Basic
@@ -74,6 +76,12 @@ arbitrary: it need not be adapted to the Morse charts of `f`.
   on which the gradient is bounded away from zero in bounded time.
 * `TauCeti.mapsTo_maximalIntegralCurve_neg_mgradient_preimage_Iic`: a forward trajectory stays in
   the sublevel of its initial point.
+* `TauCeti.neg_mgradient_eq_zero_of_mem_criticalPoints`: critical points are zeros of `-grad f`.
+* `TauCeti.apply_eq_maximalIntegralCurve_neg_mgradient`,
+  `TauCeti.apply_eq_self_of_mem_criticalPoints_of_isMIntegralCurve_neg_mgradient` and
+  `TauCeti.antitone_comp_apply_of_isMIntegralCurve_neg_mgradient`: the orbits of a flow `φ` of
+  `-grad f`, such as `TauCeti.globalFlow` on a compact manifold, are the negative gradient
+  trajectories, critical points are rest points of `φ`, and `f` decreases along its orbits.
 * `TauCeti.Ici_subset_maximalIntegralCurveInterval_neg_mgradient_of_tendsto`: a forward
   trajectory converging to a critical point exists for all positive time.
 * `TauCeti.le_comp_maximalIntegralCurve_neg_mgradient` and
@@ -87,6 +95,20 @@ arbitrary: it need not be adapted to the Morse charts of `f`.
   converges to a critical point when only finitely many critical points lie in the trap.
 * `TauCeti.IsMorse.exists_tendsto_maximalIntegralCurve_neg_mgradient`: every forward negative
   gradient trajectory of a proper Morse function bounded below converges to a critical point.
+* `TauCeti.maximalIntegralCurve_neg_mgradient_eq_self`: the trajectory through a critical point is
+  constant.
+* `TauCeti.negGradientStableSet`: the stable set of a set `C`, the points whose trajectory
+  converges to a point of `C`; `TauCeti.limUnder_mem_of_mem_negGradientStableSet` and
+  `TauCeti.tendsto_limUnder_of_mem_negGradientStableSet` describe the limit of such a trajectory,
+  and `TauCeti.subset_negGradientStableSet` shows that a set of critical points lies in its own
+  stable set; `TauCeti.mem_negGradientStableSet_of_tendsto` places a point in the stable set of
+  `C` from the convergence of its trajectory to a critical point in `C`, and stable sets of
+  disjoint sets are disjoint
+  (`TauCeti.disjoint_negGradientStableSet`).
+* `TauCeti.le_comp_maximalIntegralCurve_neg_mgradient_of_mem_closure_negGradientStableSet` and
+  `TauCeti.le_apply_of_mapClusterPt_of_mem_closure_negGradientStableSet`: if `f ≥ b` on `C`, then
+  `f ≥ b` along the forward trajectories through the closure of the stable set of `C` and at their
+  ω-limit points.
 
 ## References
 
@@ -208,6 +230,37 @@ theorem mapsTo_maximalIntegralCurve_neg_mgradient_preimage_Iic (hf : ContMDiff I
       f (maximalIntegralCurve (-mgradient I f) x 0) :=
     antitoneOn_comp_maximalIntegralCurve_neg_mgradient hf h0 hs hs0
   rwa [maximalIntegralCurve_zero] at h
+
+section Flow
+
+variable {φ : Flow ℝ M}
+
+/-- **The orbits of a flow of `-grad f` are the negative gradient trajectories.** If the orbits
+`t ↦ φ t x` of a flow `φ` are integral curves of `-grad f`, then they are the maximal integral
+curves of `-grad f`. -/
+theorem apply_eq_maximalIntegralCurve_neg_mgradient (hf : ContMDiff I 𝓘(ℝ) 2 f)
+    (hφ : ∀ x, IsMIntegralCurve (fun t ↦ φ t x) (-mgradient I f)) (t : ℝ) (x : M) :
+    φ t x = maximalIntegralCurve (-mgradient I f) x t :=
+  Flow.apply_eq_maximalIntegralCurve (contMDiff_neg_mgradient_one hf) hφ t x
+
+/-- **Critical points are rest points of a flow of `-grad f`.** If the orbits of a flow `φ` are
+integral curves of `-grad f`, then `φ` fixes every critical point of `f`. -/
+theorem apply_eq_self_of_mem_criticalPoints_of_isMIntegralCurve_neg_mgradient
+    (hf : ContMDiff I 𝓘(ℝ) 2 f) (hφ : ∀ x, IsMIntegralCurve (fun t ↦ φ t x) (-mgradient I f))
+    {p : M} (hp : p ∈ criticalPoints I f) (t : ℝ) : φ t p = p :=
+  Flow.apply_eq_self_of_eq_zero (contMDiff_neg_mgradient_one hf) hφ
+    (by simpa [mgradient_eq_zero_iff] using hp) t
+
+/-- **Energy monotonicity along a flow of `-grad f`.** If the orbits of a flow `φ` are integral
+curves of `-grad f`, then `f` decreases along them. -/
+theorem antitone_comp_apply_of_isMIntegralCurve_neg_mgradient (hf : ContMDiff I 𝓘(ℝ) 2 f)
+    (hφ : ∀ x, IsMIntegralCurve (fun t ↦ φ t x) (-mgradient I f)) (x : M) :
+    Antitone fun t ↦ f (φ t x) := by
+  have h := antitoneOn_comp_maximalIntegralCurve_neg_mgradient (x := x) hf
+  rw [(hφ x).maximalIntegralCurveInterval_eq_univ (Flow.map_zero_apply φ x), antitoneOn_univ] at h
+  simpa only [apply_eq_maximalIntegralCurve_neg_mgradient hf hφ] using h
+
+end Flow
 
 /-- The function `-f` increases along a negative gradient trajectory at rate `‖grad f‖²`. -/
 private theorem hasDerivAt_neg_comp_maximalIntegralCurve_neg_mgradient
@@ -358,6 +411,13 @@ omit hx hc
 
 omit [T2Space M] [IsManifold I 2 M] [BoundarylessManifold I M]
   [IsContMDiffRiemannianBundle I 1 E fun x : M ↦ TangentSpace I x] in
+/-- **Critical points are zeros of the negative gradient.** -/
+theorem neg_mgradient_eq_zero_of_mem_criticalPoints [IsManifold I 1 M] {p : M}
+    (hp : p ∈ criticalPoints I f) : (-mgradient I f) p = 0 := by
+  rwa [Pi.neg_apply, neg_eq_zero, mgradient_eq_zero_iff, ← mem_criticalPoints]
+
+omit [T2Space M] [IsManifold I 2 M] [BoundarylessManifold I M]
+  [IsContMDiffRiemannianBundle I 1 E fun x : M ↦ TangentSpace I x] in
 /-- **A forward trajectory converging to a critical point exists for all positive time.** If the
 maximal integral curve of `-grad f` through `x` converges to a critical point `p` of `f`, it is
 defined on `[0, ∞)`, since `p` is a zero of `-grad f`. -/
@@ -366,7 +426,7 @@ theorem Ici_subset_maximalIntegralCurveInterval_neg_mgradient_of_tendsto [IsMani
     (hconv : Tendsto (maximalIntegralCurve (-mgradient I f) x) atTop (𝓝 p)) :
     Ici 0 ⊆ maximalIntegralCurveInterval (-mgradient I f) x :=
   Ici_subset_maximalIntegralCurveInterval_of_tendsto
-    (by rwa [Pi.neg_apply, neg_eq_zero, mgradient_eq_zero_iff, ← mem_criticalPoints]) hconv
+    (neg_mgradient_eq_zero_of_mem_criticalPoints hp) hconv
 
 /-- **The value at an ω-limit point bounds `f` from below along the trajectory.** If the maximal
 integral curve `γ` of `-grad f` through `x` exists for all positive time and `z` is a cluster point
@@ -476,5 +536,120 @@ theorem IsMorse.exists_tendsto_maximalIntegralCurve_neg_mgradient
     (hp.isCompact_preimage isCompact_Icc) hmem hf2
     (hf.finite_criticalPoints_inter (hp.isCompact_preimage isCompact_Icc))
   exact ⟨p, hp.1, htend⟩
+
+/-- **The trajectory through a critical point is constant.** For a `C²` function and a `C¹`
+metric, the maximal integral curve of `-grad f` through a critical point `p` of `f` stays at `p`. -/
+theorem maximalIntegralCurve_neg_mgradient_eq_self (hf : ContMDiff I 𝓘(ℝ) 2 f) {p : M}
+    (hp : p ∈ criticalPoints I f) (t : ℝ) : maximalIntegralCurve (-mgradient I f) p t = p := by
+  have : IsManifold I 1 M := IsManifold.of_le one_le_two
+  rw [← flowOf_apply]
+  exact flowOf_eq_self_of_eq_zero (contMDiff_neg_mgradient_one hf)
+    (neg_mgradient_eq_zero_of_mem_criticalPoints hp) t
+
+/-! ### The stable set of a set for the negative gradient flow -/
+
+section StableSet
+
+omit [T2Space M] [IsManifold I 2 M] [BoundarylessManifold I M]
+  [IsContMDiffRiemannianBundle I 1 E (fun x : M ↦ TangentSpace I x)]
+
+variable [IsManifold I 1 M] {C : Set M}
+
+variable (I) in
+/-- The **stable set** of a set `C` for the negative gradient flow of `f`: the points whose maximal
+integral curve of `-grad f` exists for all positive time and converges to a point of `C`. -/
+def negGradientStableSet (f : M → ℝ) (C : Set M) : Set M :=
+  {x | Ici 0 ⊆ maximalIntegralCurveInterval (-mgradient I f) x ∧
+    ∃ p ∈ C, Tendsto (maximalIntegralCurve (-mgradient I f) x) atTop (𝓝 p)}
+
+@[simp]
+theorem mem_negGradientStableSet :
+    x ∈ negGradientStableSet I f C ↔ Ici 0 ⊆ maximalIntegralCurveInterval (-mgradient I f) x ∧
+      ∃ p ∈ C, Tendsto (maximalIntegralCurve (-mgradient I f) x) atTop (𝓝 p) :=
+  Iff.rfl
+
+/-- Enlarging `C` enlarges its stable set. -/
+@[gcongr]
+theorem negGradientStableSet_mono {C' : Set M} (h : C ⊆ C') :
+    negGradientStableSet I f C ⊆ negGradientStableSet I f C' := fun _ ⟨hx, p, hp, hxp⟩ ↦
+  ⟨hx, p, h hp, hxp⟩
+
+/-- The limit of the trajectory through a point of the stable set of `C` lies in `C`. -/
+theorem limUnder_mem_of_mem_negGradientStableSet [T2Space M] [Nonempty M]
+    (hx : x ∈ negGradientStableSet I f C) :
+    limUnder atTop (maximalIntegralCurve (-mgradient I f) x) ∈ C := by
+  obtain ⟨-, p, hp, hxp⟩ := hx
+  rwa [hxp.limUnder_eq]
+
+/-- The trajectory through a point of the stable set of `C` converges to its limit. -/
+theorem tendsto_limUnder_of_mem_negGradientStableSet [Nonempty M]
+    (hx : x ∈ negGradientStableSet I f C) :
+    Tendsto (maximalIntegralCurve (-mgradient I f) x) atTop
+      (𝓝 (limUnder atTop (maximalIntegralCurve (-mgradient I f) x))) := by
+  obtain ⟨-, p, -, hxp⟩ := hx
+  exact tendsto_nhds_limUnder ⟨p, hxp⟩
+
+/-- A point whose trajectory of `-grad f` converges to a critical point `p ∈ C` lies in the stable
+set of `C`: the trajectory exists for all positive time. -/
+theorem mem_negGradientStableSet_of_tendsto {p : M} (hpC : p ∈ C)
+    (hp : p ∈ criticalPoints I f)
+    (hconv : Tendsto (maximalIntegralCurve (-mgradient I f) x) atTop (𝓝 p)) :
+    x ∈ negGradientStableSet I f C :=
+  mem_negGradientStableSet.2
+    ⟨Ici_subset_maximalIntegralCurveInterval_neg_mgradient_of_tendsto hp hconv, p, hpC, hconv⟩
+
+/-- The stable sets of two disjoint sets are disjoint: a trajectory has at most one limit. -/
+theorem disjoint_negGradientStableSet [T2Space M] {D : Set M} (h : Disjoint C D) :
+    Disjoint (negGradientStableSet I f C) (negGradientStableSet I f D) :=
+  Set.disjoint_left.2 fun _ ⟨_, _, hp, hxp⟩ ⟨_, _, hq, hxq⟩ ↦
+    Set.disjoint_left.1 h hp (tendsto_nhds_unique hxp hxq ▸ hq)
+
+end StableSet
+
+/-- For a `C²` function and a `C¹` metric, a set of critical points of `f` lies in its own stable
+set: the trajectory through a critical point is constant. -/
+theorem subset_negGradientStableSet (hf : ContMDiff I 𝓘(ℝ) 2 f) {C : Set M}
+    (hC : C ⊆ criticalPoints I f) : C ⊆ negGradientStableSet I f C := fun p hp ↦
+  have hconv : Tendsto (maximalIntegralCurve (-mgradient I f) p) atTop (𝓝 p) :=
+    tendsto_const_nhds.congr fun t ↦ (maximalIntegralCurve_neg_mgradient_eq_self hf (hC hp) t).symm
+  ⟨Ici_subset_maximalIntegralCurveInterval_of_tendsto
+    (neg_mgradient_eq_zero_of_mem_criticalPoints (hC hp)) hconv, p, hp, hconv⟩
+
+/-- **Trajectories through the closure of a stable set stay above its level.** For a `C²` function
+`f` and a `C¹` metric, if `f ≥ b` on `C`, then along the trajectory of `-grad f` through any point
+of the closure of the stable set of `C`, `f` stays at least `b` at every nonnegative time where
+the trajectory is defined. -/
+theorem le_comp_maximalIntegralCurve_neg_mgradient_of_mem_closure_negGradientStableSet
+    (hf : ContMDiff I 𝓘(ℝ) 2 f) {C : Set M} {b : ℝ} (hb : ∀ p ∈ C, b ≤ f p)
+    (hx : x ∈ closure (negGradientStableSet I f C))
+    (ht : t ∈ maximalIntegralCurveInterval (-mgradient I f) x) (ht₀ : 0 ≤ t) :
+    b ≤ f (maximalIntegralCurve (-mgradient I f) x t) := by
+  have : CompleteSpace E := FiniteDimensional.completeSpace ℝ E
+  -- The value of `f` at time `t` depends continuously on the initial point, the maximal flow
+  -- being continuous on its open domain.
+  have hcont : ContinuousAt (fun y ↦ f (maximalIntegralCurve (-mgradient I f) y t)) x :=
+    hf.continuous.continuousAt.comp <|
+      (continuousAt_maximalIntegralCurve (contMDiff_neg_mgradient_one hf) (p := (x, t)) ht).comp
+        (f := fun y ↦ (y, t)) (by fun_prop)
+  have := mem_closure_iff_nhdsWithin_neBot.1 hx
+  refine ge_of_tendsto (hcont.tendsto.mono_left
+    (nhdsWithin_le_nhds (s := negGradientStableSet I f C)))
+    (eventually_nhdsWithin_of_forall fun y hy ↦ ?_)
+  -- On the stable set, `f` decreases along the trajectory towards its value at a point of `C`.
+  obtain ⟨hyI, p, hp, hyp⟩ := hy
+  exact (hb p hp).trans (le_comp_maximalIntegralCurve_neg_mgradient hf hyI hyp.mapClusterPt ht₀)
+
+/-- **The limits of trajectories through the closure of a stable set lie above its level.** For a
+`C²` function `f` and a `C¹` metric, if `f ≥ b` on `C`, then every ω-limit point `z` of a forward
+trajectory of `-grad f` starting in the closure of the stable set of `C` has `f z ≥ b`. -/
+theorem le_apply_of_mapClusterPt_of_mem_closure_negGradientStableSet
+    (hf : ContMDiff I 𝓘(ℝ) 2 f) {C : Set M} {b : ℝ} (hb : ∀ p ∈ C, b ≤ f p)
+    (hx : x ∈ closure (negGradientStableSet I f C))
+    (hxI : Ici 0 ⊆ maximalIntegralCurveInterval (-mgradient I f) x) {z : M}
+    (hz : MapClusterPt z atTop (maximalIntegralCurve (-mgradient I f) x)) : b ≤ f z :=
+  ge_of_tendsto (tendsto_comp_maximalIntegralCurve_neg_mgradient hf hxI hz) <| by
+    filter_upwards [eventually_ge_atTop 0] with t ht
+    exact le_comp_maximalIntegralCurve_neg_mgradient_of_mem_closure_negGradientStableSet hf hb hx
+      (hxI ht) ht
 
 end TauCeti

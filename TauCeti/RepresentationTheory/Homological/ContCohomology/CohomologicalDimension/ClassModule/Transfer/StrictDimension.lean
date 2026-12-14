@@ -298,7 +298,7 @@ private theorem map_conjNormalMap_sub_eq_zero [NeZero p] (hV : IsOpen (V : Set G
   obtain ⟨j, d, rfl⟩ := (mem_primaryComponent_iff_exists_integralBockstein V p w).1 hw
   obtain ⟨φ, rfl⟩ := (charClass V (p ^ j)).surjective d
   set κ : V →ₜ* V :=
-    ContinuousMonoidHom.toContinuousMonoidHom (ContinuousAut.conjNormal g⁻¹ : ContinuousAut V)
+    ContinuousMonoidHom.ofClass (ContinuousAut.conjNormal g⁻¹ : ContinuousAut V)
   set ι : Z →ₜ* V := ContinuousMonoidHom.subgroupSubtype Z
   -- On `Z`, the character `φ` does not see the conjugation `κ`.
   obtain ⟨φ', hφ'⟩ := exists_comp_abelianizationProPMk hV (Additive.toMul φ)
@@ -384,7 +384,7 @@ theorem zmodChar_eq_one_of_comp_transfer_eq_one (hp : p.Prime)
       refine ContinuousMonoidHom.ext fun g ↦ ?_
       have hχ : χ.toMonoidHom = (up.comp ψ).comp (abelianizationProPMk p G V) := rfl
       simp only [hχ, MonoidHom.transfer_comp, ContinuousMonoidHom.coe_mk, MonoidHom.comp_apply,
-        ← abelianizationProPTransfer_def, hψV, map_one, ContinuousMonoidHom.coe_one, Pi.one_apply]
+        ← abelianizationProPTransfer_def, hψV, map_one, FunLike.coe_one, Pi.one_apply]
     rw [← ConcreteCategory.comp_apply, ← integralBockstein_corestriction,
       ConcreteCategory.comp_apply, corestriction_charClass G hV, hT, ofMul_one, _root_.map_zero,
       _root_.map_zero]

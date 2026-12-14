@@ -15,9 +15,10 @@ A comparison with a strong monoidal fibre functor specifies the underlying tenso
 comparisons of a functor into finite comodules. Tensor colinearity is the substantive
 hypothesis. Essential surjectivity then forces the marked unit comparison to be colinear.
 This permits lifting the monoidal structure while retaining the given fibre comparison.
-The construction works over a commutative semiring. For a commutative bialgebra it also
-preserves a braided fibre marking. Scalar markings of the identity compute the effect of
-rescaling the chosen fibre comparison.
+The construction works over a commutative semiring. The comparison of underlying spaces,
+`CategoryTheory.Functor.fiberTensorEquiv`, needs only a coalgebra, with no multiplication. For a
+commutative bialgebra the construction also preserves a braided fibre marking. Scalar markings of
+the identity compute the effect of rescaling the chosen fibre comparison.
 
 The tensor lift uses `TauCeti.FGComoduleCat.isoOfLinearEquiv`; the coherence proofs use
 Mathlib's `Functor.Monoidal.transport` through the faithful forgetful functor. Applied to an
@@ -36,6 +37,53 @@ open scoped TensorProduct
 namespace CategoryTheory.Functor
 
 universe u v w w'
+
+section Coalgebra
+
+variable {k : Type u} [CommSemiring k] {B : Type v} [AddCommMonoid B] [Module k B] [Coalgebra k B]
+variable {C : Type w} [Category.{w'} C] [MonoidalCategory C]
+variable (E : C ⥤ FGComoduleCat.{u, v, u} k B)
+variable (ω : C ⥤ SemimoduleCat.{u} k) [ω.Monoidal]
+variable (θ : E ⋙ forget₂ (FGComoduleCat.{u, v, u} k B) (SemimoduleCat.{u} k) ≅ ω)
+
+/-- The identification of the ordinary tensor product of the spaces underlying `E X` and `E Y`
+with the space underlying `E (X ⊗ Y)`, prescribed by a marking `θ` of a monoidal fibre
+functor `ω`. -/
+noncomputable def fiberTensorEquiv (X Y : C) : E.obj X ⊗[k] E.obj Y ≃ₗ[k] E.obj (X ⊗ Y) :=
+  (tensorIso (θ.app X) (θ.app Y) ≪≫ Functor.Monoidal.μIso ω X Y ≪≫
+    (θ.app (X ⊗ Y)).symm).toLinearEquivₛ
+
+/-- On pure tensors, the prescribed identification is the fibre tensorator conjugated by the
+marking. -/
+theorem fiberTensorEquiv_tmul (X Y : C) (m : E.obj X) (n : E.obj Y) :
+    E.fiberTensorEquiv ω θ X Y (m ⊗ₜ[k] n) =
+      (θ.inv.app (X ⊗ Y)).hom ((Functor.LaxMonoidal.μ ω X Y).hom
+        ((θ.hom.app X).hom m ⊗ₜ[k] (θ.hom.app Y).hom n)) :=
+  (rfl)
+
+/-- The prescribed identification is natural in both variables. -/
+theorem map_fiberTensorEquiv {X X' Y Y' : C} (f : X ⟶ X') (g : Y ⟶ Y') :
+    (E.map (f ⊗ₘ g)).hom.toLinearMap ∘ₗ (E.fiberTensorEquiv ω θ X Y).toLinearMap =
+      (E.fiberTensorEquiv ω θ X' Y').toLinearMap ∘ₗ
+        TensorProduct.map (E.map f).hom.toLinearMap (E.map g).hom.toLinearMap := by
+  let U := forget₂ (FGComoduleCat.{u, v, u} k B) (SemimoduleCat.{u} k)
+  have h : ((θ.hom.app X ⊗ₘ θ.hom.app Y) ≫ Functor.LaxMonoidal.μ ω X Y ≫ θ.inv.app (X ⊗ Y)) ≫
+        U.map (E.map (f ⊗ₘ g)) =
+      (U.map (E.map f) ⊗ₘ U.map (E.map g)) ≫
+        (θ.hom.app X' ⊗ₘ θ.hom.app Y') ≫ Functor.LaxMonoidal.μ ω X' Y' ≫
+          θ.inv.app (X' ⊗ Y') := by
+    have h₁ := θ.inv.naturality (f ⊗ₘ g)
+    have h₂ := θ.hom.naturality f
+    have h₃ := θ.hom.naturality g
+    simp only [Functor.comp_map] at h₁ h₂ h₃
+    rw [Category.assoc, Category.assoc, ← h₁, ← Functor.LaxMonoidal.μ_natural_assoc,
+      tensorHom_comp_tensorHom_assoc, tensorHom_comp_tensorHom_assoc, h₂, h₃]
+  have h' := congrArg SemimoduleCat.Hom.hom h
+  rw [SemimoduleCat.hom_comp, SemimoduleCat.hom_comp] at h'
+  -- What remains is definitional: the underlying maps of `fiberTensorEquiv` and of `U.map`.
+  exact h'
+
+end Coalgebra
 
 variable {k : Type u} [CommSemiring k] {B : Type v} [Semiring B] [Bialgebra k B]
 variable {C : Type w} [Category.{w'} C] [MonoidalCategory C]
@@ -60,6 +108,14 @@ theorem markedTensorIso_hom (X Y : C) :
         (θ.hom.app X ⊗ₘ θ.hom.app Y) ≫ Functor.LaxMonoidal.μ ω X Y ≫
           θ.inv.app (X ⊗ Y) :=
   (rfl)
+
+/-- Over a bialgebra, the marked tensor comparison is the identification of underlying spaces
+prescribed by the marking. -/
+theorem markedTensorIso_hom_hom (X Y : C) :
+    (E.markedTensorIso ω θ X Y).hom.hom = (E.fiberTensorEquiv ω θ X Y).toLinearMap := by
+  rw [markedTensorIso_hom, FGComoduleCat.forget₂_semimoduleCat_δ]
+  -- The forgetful comparison is the identity, so both sides are the same composite.
+  rfl
 
 /-- The unit comparison specified by the same marking. -/
 noncomputable def markedUnitIso : (forget₂ (FGComoduleCat.{u, v, u} k B) (SemimoduleCat.{u} k)).obj

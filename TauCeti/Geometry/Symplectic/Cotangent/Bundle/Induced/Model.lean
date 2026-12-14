@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Symplectic.Cotangent.Bundle.Induced.Nondegenerate
 public import TauCeti.Geometry.Symplectic.Hamiltonian.EquivariantMomentMap.Linear
 import Mathlib.Analysis.Calculus.ContDiff.FiniteDimension
+import TauCeti.LinearAlgebra.Prod
 
 /-!
 # The Marle–Guillemin–Sternberg local model
@@ -59,6 +60,20 @@ so `df` at `(0, 0)` is `(a, v) ↦ a ∘ P`
 pairing of `𝔪` with `𝔪*`, the Kirillov–Kostant–Souriau tensor of `ν`, which only sees the
 components in a complement of `𝔤_ν`, and the slice form.
 
+**The tangent space at the base point.** Let `j : 𝔪 → 𝔤` be a section of `P` and `𝔮` a subspace of
+`𝔤` on which `P` vanishes, such that `j(𝔪) ⊕ 𝔮` is a complement of `𝔨`; for invariant splittings
+`𝔤 = 𝔨 ⊕ 𝔪 ⊕ 𝔮` these are the inclusions. Then `((m, a), (q, u)) ↦ dq(j m + q, a, u)` identifies
+the model `(𝔪 × 𝔪*) × (𝔮 × V)` of the linear normal form of a Hamiltonian action at a point
+(`SymplecticForm.exists_equivariant_isSymplectomorphism_cotangent_prod_kirillov_prod_reduction`)
+with the tangent space of `Y` at `[1, 0, 0]`
+(`TauCeti.CotangentBundle.localModelTangentEquiv`). When `j(𝔪)` lies in `𝔤_ν`, it carries the
+induced form to the form of that model,
+
+`((m, a), (q, u)), ((m', b), (q', w)) ↦ b(m) - a(m') + ν ⁅q, q'⁆ + ω(u, w)`
+
+(`TauCeti.CotangentBundle.eval₂_balancedProductInducedForm_localModelTangentEquiv`): the canonical
+form of `𝔪 × 𝔪*`, the Kirillov form of `ν` on `𝔮` and the slice form.
+
 **Nondegeneracy near the zero orbit.** If `P` maps `𝔤_ν` onto `𝔪` and `𝔤_ν ∩ ker P ⊆ 𝔨`, that is
 `𝔤_ν = 𝔨 ⊕ 𝔪`, the descended form is nondegenerate at every point `[g, 0, 0]` of the zero orbit
 (`TauCeti.CotangentBundle.nondegenerate_bilinFormAt_balancedProductInducedForm_localModelForm_mk`),
@@ -74,6 +89,8 @@ All declarations are in the namespace `TauCeti.CotangentBundle`.
 
 * `localModelMap`: the map `f(a, v) = ν + a ∘ P + μ_V(v) ∘ R`.
 * `localModelForm`: the fibre form `pr_V^* ω` on `𝔪* × V`.
+* `localModelTangentEquiv`: the identification of `(𝔪 × 𝔪*) × (𝔮 × V)` with the tangent space of
+  `G ×_K (𝔪* × V)` at `[1, 0, 0]`.
 
 ## Main results
 
@@ -81,6 +98,9 @@ All declarations are in the namespace `TauCeti.CotangentBundle`.
   hypotheses of symplectic induction.
 * `eval₂_balancedProductInducedForm_localModelForm_mfderiv_one_zero`: the model tensor at the base
   point.
+* `eval₂_balancedProductInducedForm_localModelTangentEquiv`: read through
+  `localModelTangentEquiv`, the model tensor at the base point is the form of the linear normal
+  form.
 * `nondegenerate_bilinFormAt_balancedProductInducedForm_localModelForm_mk`,
   `exists_isOpen_nondegenerate_bilinFormAt_balancedProductInducedForm_localModelForm`:
   nondegeneracy along the zero orbit and on an invariant neighbourhood of it.
@@ -353,6 +373,118 @@ theorem eval₂_balancedProductInducedForm_localModelForm_mfderiv_one_zero
   -- `(b ∘ P) ξ` is `b (P ξ)` and the Kirillov form of `ν` is read through `ν : 𝔤 →ₗ ℝ`, both by
   -- definition.
   rfl
+
+/-! ### The tangent space at the base point -/
+
+section Tangent
+
+variable {𝔮 : Submodule ℝ (GroupLieAlgebra I G)} {j : 𝔪 →ₗ[ℝ] GroupLieAlgebra I G}
+
+variable (hj : ∀ m, P (j m) = m) (hP𝔮 : ∀ q ∈ 𝔮, P q = 0)
+  (hC : IsCompl (LinearMap.range (K.subtype.groupLieAlgebraMap 𝓘(ℝ, F) I).toLinearMap)
+    (LinearMap.range (j.coprod 𝔮.subtype)))
+
+variable (F) in
+/-- **The tangent space of the local model at its base point.** Let `j : 𝔪 → 𝔤` be a section of
+`P` and `𝔮 ⊆ 𝔤` a subspace on which `P` vanishes, such that `j(𝔪) ⊕ 𝔮` is a complement of `𝔨`.
+Then `((m, a), (q, u)) ↦ dq(j m + q, a, u)`, for the differential `dq` of the projection
+`G × (𝔪* × V) → G ×_K (𝔪* × V)` at `(1, 0, 0)`, is a linear isomorphism
+
+`(𝔪 × 𝔪*) × (𝔮 × V) ≃ T_{[1, 0, 0]} (G ×_K (𝔪* × V))`
+
+from the model of the linear normal form. -/
+def localModelTangentEquiv :
+    letI := BalancedProduct.rightTranslationChartedSpace K (StrongDual ℝ 𝔪 × V) I
+      𝓘(ℝ, StrongDual ℝ 𝔪 × V) F
+    ((𝔪 × Module.Dual ℝ 𝔪) × (𝔮 × V)) ≃ₗ[ℝ]
+      TangentSpace 𝓘(ℝ, ProperSMul.QuotientModelSpace F (E × (StrongDual ℝ 𝔪 × V)))
+        (Quotient.mk (MulAction.orbitRel K (K.RightTranslation × (StrongDual ℝ 𝔪 × V)))
+          (K.toRightTranslation 1, (0 : StrongDual ℝ 𝔪 × V))) :=
+  letI := BalancedProduct.rightTranslationChartedSpace K (StrongDual ℝ 𝔪 × V) I
+      𝓘(ℝ, StrongDual ℝ 𝔪 × V) F
+  (LinearEquiv.prodProdProdComm ℝ 𝔪 (Module.Dual ℝ 𝔪) 𝔮 V ≪≫ₗ
+    (LinearEquiv.refl ℝ (𝔪 × 𝔮)).prodCongr
+      (LinearMap.toContinuousLinearMap.prodCongr (LinearEquiv.refl ℝ V))) ≪≫ₗ
+    BalancedProduct.tangentEquivOfIsCompl F (IZ := 𝓘(ℝ, StrongDual ℝ 𝔪 × V))
+      (fun k ↦ smul_zero k)
+      (LinearMap.injective_coprod_subtype_of_leftInverse
+      (L := GroupLieAlgebra I G) (P := (P : E →ₗ[ℝ] 𝔪)) hj hP𝔮) hC
+
+omit [SMulCommClass K ℝ V] [ContMDiffSMul 𝓘(ℝ, F) 𝓘(ℝ, V) ∞ K V] in
+@[simp]
+theorem localModelTangentEquiv_apply (x : (𝔪 × Module.Dual ℝ 𝔪) × (𝔮 × V)) :
+    letI := BalancedProduct.rightTranslationChartedSpace K (StrongDual ℝ 𝔪 × V) I
+      𝓘(ℝ, StrongDual ℝ 𝔪 × V) F
+    localModelTangentEquiv (P := P) F hj hP𝔮 hC x =
+      mfderiv (I.prod 𝓘(ℝ, StrongDual ℝ 𝔪 × V))
+        𝓘(ℝ, ProperSMul.QuotientModelSpace F (E × (StrongDual ℝ 𝔪 × V)))
+        (Quotient.mk (MulAction.orbitRel K (K.RightTranslation × (StrongDual ℝ 𝔪 × V))))
+        (K.toRightTranslation 1, 0)
+        ((j x.1.1 + (x.2.1 : GroupLieAlgebra I G), LinearMap.toContinuousLinearMap x.1.2, x.2.2) :
+          TangentSpace (I.prod 𝓘(ℝ, StrongDual ℝ 𝔪 × V))
+            (K.toRightTranslation 1, (0 : StrongDual ℝ 𝔪 × V))) := by
+  -- The reassociation and the identification `𝔪* ≃ StrongDual ℝ 𝔪` act by definition.
+  exact BalancedProduct.tangentEquivOfIsCompl_apply (IZ := 𝓘(ℝ, StrongDual ℝ 𝔪 × V))
+    (fun k ↦ smul_zero k)
+    (LinearMap.injective_coprod_subtype_of_leftInverse
+      (L := GroupLieAlgebra I G) (P := (P : E →ₗ[ℝ] 𝔪)) hj hP𝔮) hC
+    ((x.1.1, x.2.1), (LinearMap.toContinuousLinearMap x.1.2, x.2.2))
+
+/-- **The form of the local model at its base point is the linear normal form.** Read through
+`TauCeti.CotangentBundle.localModelTangentEquiv`, the induced form of `G ×_K (𝔪* × V)` at
+`[1, 0, 0]` is
+
+`((m, a), (q, u)), ((m', b), (q', w)) ↦ b(m) - a(m') + ν ⁅q, q'⁆ + ω(u, w)`,
+
+the sum of the canonical form of `𝔪 × 𝔪*`, the Kirillov form of `ν` on `𝔮` and the form of `V`,
+when `j(𝔪)` lies in the coadjoint stabilizer `𝔤_ν = {ξ | ν ⁅ξ, ·⁆ = 0}`. -/
+theorem eval₂_balancedProductInducedForm_localModelTangentEquiv
+    (hjν : ∀ (m : 𝔪) (ζ : GroupLieAlgebra I G), ν (⁅j m, ζ⁆ : GroupLieAlgebra I G) = 0)
+    (x y : (𝔪 × Module.Dual ℝ 𝔪) × (𝔮 × V)) :
+    letI := BalancedProduct.rightTranslationChartedSpace K (StrongDual ℝ 𝔪 × V) I
+      𝓘(ℝ, StrongDual ℝ 𝔪 × V) F
+    haveI := BalancedProduct.isManifold_rightTranslation (K := K) (Z := StrongDual ℝ 𝔪 × V)
+      (I := I) (IZ := 𝓘(ℝ, StrongDual ℝ 𝔪 × V)) (F := F)
+    (balancedProductInducedForm I G (localModelForm 𝔪 ωV) hf hfK hσK hμ).eval₂
+        (Quotient.mk (MulAction.orbitRel K (K.RightTranslation × (StrongDual ℝ 𝔪 × V)))
+          (K.toRightTranslation 1, 0))
+        (localModelTangentEquiv (P := P) F hj hP𝔮 hC x)
+        (localModelTangentEquiv (P := P) F hj hP𝔮 hC y) =
+      y.1.2 x.1.1 - x.1.2 y.1.1 + ν (⁅(x.2.1 : GroupLieAlgebra I G), y.2.1⁆ : GroupLieAlgebra I G) +
+        ωV x.2.2 y.2.2 := by
+  rw [localModelTangentEquiv_apply, localModelTangentEquiv_apply]
+  refine (eval₂_balancedProductInducedForm_localModelForm_mfderiv_one_zero ωV ν P R (F := F)
+    (hf := hf) (hfK := hfK) (hσK := hσK) (hμ := hμ)
+    ((j x.1.1 + (x.2.1 : GroupLieAlgebra I G), LinearMap.toContinuousLinearMap x.1.2, x.2.2) :
+      TangentSpace (I.prod 𝓘(ℝ, StrongDual ℝ 𝔪 × V))
+        (K.toRightTranslation 1, (0 : StrongDual ℝ 𝔪 × V)))
+    ((j y.1.1 + (y.2.1 : GroupLieAlgebra I G), LinearMap.toContinuousLinearMap y.1.2, y.2.2) :
+      TangentSpace (I.prod 𝓘(ℝ, StrongDual ℝ 𝔪 × V))
+        (K.toRightTranslation 1, (0 : StrongDual ℝ 𝔪 × V)))).trans ?_
+  -- `P (j m + q) = m`; the addition of `GroupLieAlgebra I G` is that of `E` by definition.
+  have hP (z : (𝔪 × Module.Dual ℝ 𝔪) × (𝔮 × V)) :
+      P (j z.1.1 + (z.2.1 : GroupLieAlgebra I G)) = z.1.1 := by
+    have h := map_add (M := E) P (j z.1.1) (z.2.1 : GroupLieAlgebra I G)
+    rw [hj, hP𝔮 _ z.2.1.property, add_zero] at h
+    exact h
+  -- `j(𝔪)` lies in the kernel of the Kirillov form of `ν`, read on `GroupLieAlgebra I G`.
+  have hjB (m : 𝔪) (ζ : GroupLieAlgebra I G) :
+      Module.Dual.kirillovForm (L := GroupLieAlgebra I G) (ν : E →ₗ[ℝ] ℝ) (j m) ζ = 0 :=
+    (Module.Dual.kirillovForm_apply _ _ _).trans (hjν m ζ)
+  have hBj (ζ : GroupLieAlgebra I G) (m : 𝔪) :
+      Module.Dual.kirillovForm (L := GroupLieAlgebra I G) (ν : E →ₗ[ℝ] ℝ) ζ (j m) = 0 :=
+    ((Module.Dual.isAlt_kirillovForm _).neg_eq (j m) ζ).symm.trans
+      (neg_eq_zero.2 (hjB m ζ))
+  -- By bilinearity only `ν ⁅q, q'⁆` survives; it is the Kirillov form of `ν` by definition.
+  have hν : Module.Dual.kirillovForm (L := GroupLieAlgebra I G) (ν : E →ₗ[ℝ] ℝ)
+      (j x.1.1 + (x.2.1 : GroupLieAlgebra I G)) (j y.1.1 + (y.2.1 : GroupLieAlgebra I G)) =
+        ν (⁅(x.2.1 : GroupLieAlgebra I G), y.2.1⁆ : GroupLieAlgebra I G) := by
+    rw [LinearMap.map_add₂, hjB, zero_add, map_add, hBj, zero_add]
+    exact Module.Dual.kirillovForm_apply _ _ _
+  dsimp only
+  rw [hP x, hP y, hν, LinearMap.coe_toContinuousLinearMap', LinearMap.coe_toContinuousLinearMap']
+
+end Tangent
 
 variable (hPν : ∀ m : 𝔪, ∃ κ : GroupLieAlgebra I G,
     (∀ ζ : GroupLieAlgebra I G, ν (⁅κ, ζ⁆ : GroupLieAlgebra I G) = 0) ∧ P κ = m)
