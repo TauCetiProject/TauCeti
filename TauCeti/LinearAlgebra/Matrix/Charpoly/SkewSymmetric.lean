@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Polynomial.CompNegX
 public import TauCeti.LinearAlgebra.Matrix.Charpoly.Neg
 public import Mathlib.FieldTheory.IsAlgClosed.Basic
+import TauCeti.Data.Matrix.DotProduct
 import TauCeti.LinearAlgebra.SesquilinearForm.AdjointPair
 import TauCeti.LinearAlgebra.QuadraticForm.Complex
 import Mathlib.LinearAlgebra.Charpoly.ToMatrix
@@ -136,7 +137,7 @@ theorem X_sq_dvd_charpoly_iff_exists_mulVec_eq_zero [IsAlgClosed K] (hx : xᵀ =
   have hsq (w : n → K) (hw : x *ᵥ (x *ᵥ w) = 0) : x *ᵥ w = 0 := by
     by_contra hw₀
     refine hne _ hw₀ hw ?_
-    rw [dotProduct_mulVec, ← mulVec_transpose, hx, neg_mulVec, hw, neg_zero, zero_dotProduct]
+    rw [dotProduct_mulVec_of_transpose_eq_neg hx, hw, zero_dotProduct, neg_zero]
   -- So the generalized `0`-eigenspace is the kernel, which is anisotropic, hence at most a line.
   have hker : LinearMap.ker (f ^ 2) = LinearMap.ker f := by
     refine le_antisymm (fun w hw => hsq w ?_) (by rw [sq]; exact LinearMap.ker_le_ker_comp f f)

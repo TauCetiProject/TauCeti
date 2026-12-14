@@ -47,6 +47,9 @@ stabilizer [NV21, Theorem 14.2]; that equivalence is not proved here.
 
 ## Main results
 
+* `Matrix.ggpSpectralPolynomial_monic`, `Matrix.natDegree_ggpSpectralPolynomial`,
+  `Matrix.ggpSpectralPolynomial_units_conj`: the spectral polynomial of a matrix of size `m` is
+  monic of degree `2⌊m/2⌋` and invariant under conjugation.
 * `Matrix.X_mul_ggpSpectralPolynomial`: in odd size a skew-symmetric matrix has characteristic
   polynomial `X` times its spectral polynomial.
 * `Matrix.isRoot_ggpSpectralPolynomial_iff_of_ne_zero`,
@@ -97,6 +100,35 @@ theorem ggpSpectralPolynomial_of_even (h : Even (Fintype.card n)) :
 theorem ggpSpectralPolynomial_of_odd (h : Odd (Fintype.card n)) :
     x.ggpSpectralPolynomial = x.charpoly /ₘ X := by
   simp [ggpSpectralPolynomial, Nat.not_even_iff_odd.2 h]
+
+/-- The spectral polynomial is monic. -/
+theorem ggpSpectralPolynomial_monic (x : Matrix n n R) : x.ggpSpectralPolynomial.Monic := by
+  nontriviality R
+  rcases Nat.even_or_odd (Fintype.card n) with h | h
+  · rw [ggpSpectralPolynomial_of_even h]
+    exact charpoly_monic x
+  · rw [ggpSpectralPolynomial_of_odd h]
+    refine (leadingCoeff_divByMonic_of_monic monic_X ?_).trans (charpoly_monic x)
+    rw [degree_X, charpoly_degree_eq_dim]
+    exact_mod_cast h.pos
+
+/-- The spectral polynomial of a square matrix of size `m` has degree `2⌊m/2⌋`. -/
+@[simp]
+theorem natDegree_ggpSpectralPolynomial [Nontrivial R] (x : Matrix n n R) :
+    x.ggpSpectralPolynomial.natDegree = 2 * (Fintype.card n / 2) := by
+  rcases Nat.even_or_odd (Fintype.card n) with h | h
+  · rw [ggpSpectralPolynomial_of_even h, charpoly_natDegree_eq_dim,
+      Nat.two_mul_div_two_of_even h]
+  · rw [ggpSpectralPolynomial_of_odd h, natDegree_divByMonic _ monic_X, charpoly_natDegree_eq_dim,
+      natDegree_X]
+    obtain ⟨k, hk⟩ := h
+    omega
+
+/-- The spectral polynomial is invariant under conjugation. -/
+@[simp]
+theorem ggpSpectralPolynomial_units_conj (M : (Matrix n n R)ˣ) (x : Matrix n n R) :
+    (M.val * x * M.val⁻¹).ggpSpectralPolynomial = x.ggpSpectralPolynomial := by
+  simp [ggpSpectralPolynomial]
 
 variable [IsDomain R] [NeZero (2 : R)]
 
@@ -175,7 +207,7 @@ theorem isRoot_ggpSpectralPolynomial_and_isRoot_ggpSpectralPolynomial_toBlocks�
     isRoot_charpoly_and_isRoot_charpoly_toBlocks₁₁_iff]
   -- A left eigenvector of the skew-symmetric `x` for `c` is an eigenvector for `-c`.
   have hvec (w : ι ⊕ Unit → R) : w ᵥ* x = c • w ↔ x *ᵥ w = -c • w := by
-    rw [← mulVec_transpose, hx, neg_mulVec, neg_smul, neg_eq_iff_eq_neg]
+    rw [vecMul_eq_neg_mulVec_of_transpose_eq_neg hx, neg_smul, neg_eq_iff_eq_neg]
   constructor
   · rintro (⟨v, hv₀, hve, hv⟩ | ⟨w, hw₀, hwe, hw⟩)
     · exact ⟨v, hv₀, hve, dotProduct_self_eq_zero_of_mulVec_eq_smul hx hc hv, Or.inl hv⟩
@@ -220,7 +252,7 @@ theorem isRoot_ggpSpectralPolynomial_and_isRoot_ggpSpectralPolynomial_toBlocks�
       rw [Sum.elim_comp_inl, hb] at this
       exact this.symm
     have hpair : a ⬝ᵥ (x *ᵥ w) = 0 := by
-      rw [dotProduct_mulVec, ← mulVec_transpose, hx, neg_mulVec, ha, neg_zero, zero_dotProduct]
+      rw [dotProduct_mulVec_of_transpose_eq_neg hx, ha, zero_dotProduct, neg_zero]
     have hβ : (x *ᵥ w) (Sum.inr ()) = 0 := by
       simp only [dotProduct, Fintype.sum_sum_type, hxw, mul_zero, Finset.sum_const_zero,
         zero_add, Finset.univ_unique, Finset.sum_singleton] at hpair
