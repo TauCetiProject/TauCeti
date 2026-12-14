@@ -85,8 +85,8 @@ theorem matrixNormal_rowMajor (hX : HasLaw X (matrixNormalMeasure M U V) P)
     (hU : U.PosSemidef) (hV : V.PosSemidef) :
     HasLaw (fun ω ↦ WithLp.toLp 2 fun ij : ι × κ ↦ X ω ij.1 ij.2)
       (multivariateGaussian (WithLp.toLp 2 fun ij : ι × κ ↦ M ij.1 ij.2) (U ⊗ₖ V)) P :=
-  (HasLaw.mk ((WithLp.measurable_toLp 2 _).comp
-    (measurable_pi_iff.mpr fun _ ↦ Matrix.measurable_apply)).aemeasurable
+  (HasLaw.mk (TauCeti.coe_matrixRowMajorMeasurableEquiv (α := ℝ) 2 ▸
+    (TauCeti.matrixRowMajorMeasurableEquiv 2).measurable).aemeasurable
     (map_rowMajor_matrixNormalMeasure M hU hV)).comp hX
 
 /-- Evaluating an entry of a random matrix with a matrix normal law gives the corresponding

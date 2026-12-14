@@ -99,6 +99,12 @@ theorem matrixRowMajorMeasurableEquiv_apply {m n α : Type*} [MeasurableSpace α
     (A : Matrix m n α) : matrixRowMajorMeasurableEquiv p A = WithLp.toLp p fun ij => A ij.1 ij.2 :=
   (rfl)
 
+/-- As a function, the row-major flattening reads entry `(i, j)` at coordinate `(i, j)`. -/
+theorem coe_matrixRowMajorMeasurableEquiv {m n α : Type*} [MeasurableSpace α] (p : ENNReal) :
+    ⇑(matrixRowMajorMeasurableEquiv (m := m) (n := n) (α := α) p) =
+      fun A => WithLp.toLp p fun ij => A ij.1 ij.2 :=
+  (rfl)
+
 @[simp]
 theorem matrixRowMajorMeasurableEquiv_symm_apply {m n α : Type*} [MeasurableSpace α]
     (p : ENNReal) (x : WithLp p (m × n → α)) :

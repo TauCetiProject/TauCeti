@@ -29,6 +29,8 @@ For positive semidefinite `U` and `V`, this makes `trace (Tᵀ * U * T * V)` non
   vectorizations of `A * X * Bᵀ`.
 * `Matrix.IsSymm.vec_sub_mem_range_kronecker_mulVec_iff`: for symmetric `V`, `vec (X - M)` lies in
   the range of `V ⊗ₖ U` exactly when `X` lies in the affine set `{M + U * B * V}`.
+* `Matrix.IsSymm.toLp_vec_mem_mk'_range_toEuclideanLin_kronecker_iff`: the same in Euclidean
+  coordinates, for the affine subspace through `vec M` with direction the range of `V ⊗ₖ U`.
 * `Matrix.PosSemidef.trace_transpose_mul_mul_mul_nonneg`: nonnegativity of
   `trace (Tᵀ * U * T * V)` for positive semidefinite `U` and `V`.
 * `Matrix.eq_of_star_vec_dotProduct_mulVec_vec`: a matrix acting on column-stacked matrices is
@@ -105,6 +107,21 @@ theorem IsSymm.vec_sub_mem_range_kronecker_mulVec_iff [NonUnitalCommRing R] {V :
       X ∈ Set.range fun B : Matrix m n R ↦ M + U * B * V := by
   rw [range_kronecker_mulVec, hV.eq]
   simp [eq_sub_iff_add_eq', ← vec_add, vec_inj]
+
+/-- For symmetric `V`, the Euclidean column-stacking of `X` lies in the affine subspace through
+the column-stacking of `M` with direction the range of `V ⊗ₖ U` exactly when `X` lies in the
+affine set `{M + U * B * V}`. -/
+theorem IsSymm.toLp_vec_mem_mk'_range_toEuclideanLin_kronecker_iff {𝕜 : Type*} [RCLike 𝕜]
+    [DecidableEq m] [DecidableEq n] {V : Matrix n n 𝕜} (hV : V.IsSymm) (U : Matrix m m 𝕜)
+    (M X : Matrix m n 𝕜) :
+    WithLp.toLp 2 X.vec ∈ AffineSubspace.mk' (WithLp.toLp 2 M.vec)
+        (LinearMap.range (toEuclideanLin (V ⊗ₖ U))) ↔
+      X ∈ Set.range fun B : Matrix m n 𝕜 ↦ M + U * B * V := by
+  rw [← hV.vec_sub_mem_range_kronecker_mulVec_iff]
+  simp only [AffineSubspace.mem_mk', vsub_eq_sub, ← WithLp.toLp_sub, ← vec_sub,
+    LinearMap.mem_range, toLpLin_apply, (WithLp.toLp_injective 2).eq_iff, Set.mem_range]
+  -- Both sides quantify over the same vector, once in its Euclidean copy.
+  exact ⟨fun ⟨y, hy⟩ ↦ ⟨y.ofLp, hy⟩, fun ⟨y, hy⟩ ↦ ⟨WithLp.toLp 2 y, hy⟩⟩
 
 /-- For positive semidefinite `U` and `V`, the covariance quadratic form
 `trace (Tᵀ * U * T * V)` is nonnegative. It is the quadratic form of `V ⊗ₖ U` at `vec T`. -/

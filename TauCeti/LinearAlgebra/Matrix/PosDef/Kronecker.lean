@@ -92,7 +92,7 @@ theorem PosDef.of_kronecker_right [Nonempty m] (h : (A ⊗ₖ B).PosDef) (hB : B
   -- Swapping the two coordinates of `A ⊗ₖ B` gives `B ⊗ₖ A`.
   have hswap : (A ⊗ₖ B).submatrix Prod.swap Prod.swap = B ⊗ₖ A := by
     ext ⟨_, _⟩ ⟨_, _⟩
-    exact mul_comm _ _
+    simp [mul_comm]
   exact (hswap ▸ h.submatrix Prod.swap_injective).of_kronecker_left hB
 
 end Field

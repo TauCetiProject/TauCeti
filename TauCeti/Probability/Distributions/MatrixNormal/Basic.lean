@@ -245,10 +245,7 @@ theorem matrixNormalMeasure_eq_map_rowMajor (M : Matrix ι κ ℝ) {U : Matrix �
     matrixNormalMeasure M U V =
       (multivariateGaussian (WithLp.toLp 2 fun ij : ι × κ => M ij.1 ij.2) (U ⊗ₖ V)).map
         (matrixRowMajorMeasurableEquiv 2).symm := by
-  rw [← map_rowMajor_matrixNormalMeasure M hU hV,
-    show (fun X : Matrix ι κ ℝ => WithLp.toLp 2 fun ij : ι × κ => X ij.1 ij.2) =
-      matrixRowMajorMeasurableEquiv 2 from
-      funext fun X => (matrixRowMajorMeasurableEquiv_apply 2 X).symm,
+  rw [← map_rowMajor_matrixNormalMeasure M hU hV, ← coe_matrixRowMajorMeasurableEquiv,
     MeasurableEquiv.map_symm_map]
 
 /-- For positive semidefinite covariances, each row of a matrix normal matrix is multivariate
