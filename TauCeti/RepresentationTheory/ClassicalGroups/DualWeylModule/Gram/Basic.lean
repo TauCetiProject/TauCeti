@@ -57,6 +57,8 @@ and that of its transpose `gᵀ` are adjoint, `⟨v, S(g) *ᵥ w⟩ = ⟨S(gᵀ)
 * `TauCeti.DualWeylModule.gramMatrix_map`: the Gram matrix is integral.
 * `TauCeti.DualWeylModule.isSymm_gramMatrix` and `TauCeti.DualWeylModule.transpose_gramMatrix`:
   the Gram matrix is symmetric.
+* `TauCeti.DualWeylModule.posSemidef_gramMatrix`: the Gram matrix is positive semidefinite over
+  every commutative star-ordered ring (in particular over `ℝ` and `ℂ`).
 * `TauCeti.DualWeylModule.posDef_gramMatrix`: the Gram matrix is positive definite over every
   commutative star ring with a translation-invariant partial order in which `0 < star x * x` for
   every nonzero `x`, for instance `ℤ`, `ℚ`, `ℝ` and `ℂ`.
@@ -214,6 +216,13 @@ theorem posDef_gramMatrix [PartialOrder R] [StarRing R] [IsOrderedAddMonoid R]
     (h : ∀ x : R, x ≠ 0 → 0 < star x * x) : (gramMatrix R N μ).PosDef := by
   rw [gramMatrix_def, ← conjTranspose_tensorEmbedding]
   exact PosDef.conjTranspose_mul_self_of_star_mul_self_pos h _ tensorEmbedding_mulVec_injective
+
+/-- The Gram matrix is positive semidefinite over every commutative star-ordered ring
+(in particular over `ℝ` and `ℂ`). -/
+theorem posSemidef_gramMatrix [PartialOrder R] [StarRing R] [StarOrderedRing R] :
+    (gramMatrix R N μ).PosSemidef := by
+  rw [gramMatrix_def, ← conjTranspose_tensorEmbedding]
+  exact posSemidef_conjTranspose_mul_self _
 
 /-- Over `ℂ`, the Gram pairing `star w ⬝ᵥ G_μ *ᵥ w` equals the sum of squared norms of the entries
 of `tensorEmbedding ℂ N μ *ᵥ w`. -/
