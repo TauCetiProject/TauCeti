@@ -7,7 +7,8 @@ module
 
 public import TauCeti.Analysis.InnerProductSpace.ExteriorPower.WedgeNorm
 public import TauCeti.Dynamics.Cocycle.Basic
-import Mathlib.Analysis.SpecificLimits.Basic
+import TauCeti.Analysis.SpecificLimits.Basic
+import TauCeti.Topology.LimUnder
 
 /-!
 # Lyapunov exponents of a linear cocycle
@@ -134,31 +135,6 @@ theorem lyapunovSum_const_finrank (B : E →L[ℝ] E) (T : Ω → Ω) (x : Ω) :
 
 /-! ### Invariance along an orbit -/
 
-/-- Two real sequences `b n` and `a (n + 1)` whose difference is bounded have the same averaged
-limits: `b n / n → l` exactly when `a n / n → l`. -/
-theorem tendsto_inv_mul_iff_of_abs_sub_succ_le {a b : ℕ → ℝ} {C : ℝ}
-    (h : ∀ n, |a (n + 1) - b n| ≤ C) {l : ℝ} :
-    Tendsto (fun n : ℕ ↦ (n : ℝ)⁻¹ * b n) atTop (𝓝 l) ↔
-      Tendsto (fun n : ℕ ↦ (n : ℝ)⁻¹ * a n) atTop (𝓝 l) := by
-  -- `(1 / n) b n` and `(1 / n) a (n + 1)` have distance at most `C / n`.
-  have hdist : Tendsto (fun n : ℕ ↦ dist ((n : ℝ)⁻¹ * b n) ((n : ℝ)⁻¹ * a (n + 1))) atTop
-      (𝓝 0) := by
-    refine squeeze_zero (fun _ ↦ dist_nonneg) (fun n ↦ ?_) (tendsto_const_div_atTop_nhds_zero_nat C)
-    rw [Real.dist_eq, ← mul_sub, abs_mul, abs_inv, Nat.abs_cast, abs_sub_comm, div_eq_inv_mul]
-    exact mul_le_mul_of_nonneg_left (h n) (by positivity)
-  -- Then `1 / n` may be replaced by `1 / (n + 1)`, their ratio tending to `1`, and the
-  -- sequence `a` shifted by one step.
-  have hratio : Tendsto (fun n : ℕ ↦ ((n : ℝ) + 1) / n) atTop (𝓝 1) := by
-    simpa using (tendsto_natCast_div_add_atTop (1 : ℝ)).inv₀ one_ne_zero
-  have hmul := Filter.tendsto_mul_iff_of_ne_zero (x := l) (f := fun n : ℕ ↦
-    ((n + 1 : ℕ) : ℝ)⁻¹ * a (n + 1)) hratio one_ne_zero
-  rw [mul_one] at hmul
-  rw [tendsto_iff_of_dist hdist, ← tendsto_add_atTop_iff_nat 1
-    (f := fun n : ℕ ↦ (n : ℝ)⁻¹ * a n), ← hmul]
-  refine iff_of_eq (congrArg (Tendsto · atTop (𝓝 l)) (funext fun n ↦ ?_))
-  rw [Nat.cast_succ, mul_right_comm, div_eq_mul_inv,
-    inv_mul_cancel_left₀ (Nat.cast_add_one_ne_zero n)]
-
 /-- If `A x` is invertible, then `(1 / n) log ‖⋀ᵏ A_n(T x)‖` and `(1 / n) log ‖⋀ᵏ A_n(x)‖`
 have the same limits: one converges to `l` exactly when the other does. -/
 theorem tendsto_inv_mul_log_wedgeNorm_cocycle_apply_iff (hx : IsUnit (A x)) {l : ℝ} :
@@ -173,23 +149,12 @@ theorem tendsto_inv_mul_log_wedgeNorm_cocycle_apply_iff (hx : IsUnit (A x)) {l :
   rw [cocycle_succ', ← hu, mul_def]
   exact abs_log_wedgeNorm_comp_sub_log_wedgeNorm_le k _ (by rw [← mul_def, u.mul_inv, one_def])
 
-/-- If `f` and `g` converge to the same limits, then `limUnder F f = limUnder F g`. -/
-theorem _root_.Filter.limUnder_congr_of_tendsto_iff {α X : Type*} [TopologicalSpace X]
-    [T2Space X] [Nonempty X] {F : Filter α} {f g : α → X}
-    (h : ∀ l, Tendsto f F (𝓝 l) ↔ Tendsto g F (𝓝 l)) : limUnder F f = limUnder F g := by
-  rcases F.eq_or_neBot with rfl | _
-  · simp [limUnder]
-  by_cases hf : ∃ l, Tendsto f F (𝓝 l)
-  · obtain ⟨l, hl⟩ := hf
-    rw [hl.limUnder_eq, ((h l).1 hl).limUnder_eq]
-  · rw [limUnder_of_not_tendsto hf, limUnder_of_not_tendsto fun ⟨l, hl⟩ ↦ hf ⟨l, (h l).2 hl⟩]
-
 /-- If `A x` is invertible, the growth rate of `k`-volumes is the same at `T x` and at `x`.
 No convergence is assumed: the two defining limits exist together, and where neither exists
 `limUnder` gives both the same value. -/
 theorem lyapunovSum_apply (hx : IsUnit (A x)) :
     lyapunovSum A T k (T x) = lyapunovSum A T k x :=
-  limUnder_congr_of_tendsto_iff fun _ ↦ tendsto_inv_mul_log_wedgeNorm_cocycle_apply_iff hx
+  Filter.limUnder_congr_of_tendsto_iff fun _ ↦ tendsto_inv_mul_log_wedgeNorm_cocycle_apply_iff hx
 
 /-! ### Exponents -/
 
