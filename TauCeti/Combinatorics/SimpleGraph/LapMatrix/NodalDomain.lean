@@ -396,15 +396,20 @@ vertices where `ψ` vanishes, and two weak nodal domains may meet at such vertic
 def IsWeakNodalDomain (ψ : V → ℝ) (D : Set V) : Prop :=
   Maximal (fun D : Set V => (G.induce D).Connected ∧ ∀ x ∈ D, ∀ y ∈ D, 0 ≤ ψ x * ψ y) D
 
+variable {G}
+
+omit [Fintype V] [DecidableEq V] [DecidableRel G.Adj] in
 /-- A weak nodal domain induces a connected subgraph. -/
 theorem IsWeakNodalDomain.connected (hD : G.IsWeakNodalDomain ψ D) : (G.induce D).Connected :=
   hD.1.1
 
+omit [Fintype V] [DecidableEq V] [DecidableRel G.Adj] in
 /-- On a weak nodal domain, `ψ` takes no two values of opposite strict signs. -/
 theorem IsWeakNodalDomain.mul_nonneg_of_mem (hD : G.IsWeakNodalDomain ψ D) {x y : V}
     (hx : x ∈ D) (hy : y ∈ D) : 0 ≤ ψ x * ψ y :=
   hD.1.2 x hx y hy
 
+omit [Fintype V] [DecidableEq V] [DecidableRel G.Adj] in
 /-- **Maximality of a weak nodal domain**: a connected, sign-consistent set containing a weak
 nodal domain is that domain. -/
 theorem IsWeakNodalDomain.eq_of_subset (hD : G.IsWeakNodalDomain ψ D)
@@ -412,6 +417,7 @@ theorem IsWeakNodalDomain.eq_of_subset (hD : G.IsWeakNodalDomain ψ D)
     (hsub : D ⊆ E) : E = D :=
   Set.Subset.antisymm (hD.2 ⟨hEconn, hEsign⟩ hsub) hsub
 
+omit [Fintype V] [DecidableEq V] [DecidableRel G.Adj] in
 /-- **Characterization of weak nodal domains**: `D` is a weak nodal domain of `ψ` if and only
 if it induces a connected subgraph, `ψ` takes no two values of opposite strict signs on it,
 and it is maximal with these two properties. -/
