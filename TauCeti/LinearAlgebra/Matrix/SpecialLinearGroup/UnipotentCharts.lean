@@ -233,16 +233,6 @@ theorem upperLeftSection_eq_transvection_mul_diag2nUnit (a : Rˣ) (c : R) :
   fin_cases i <;> fin_cases j <;>
     simp [coe_mul, transvection_coe, Matrix.mul_apply, Fin.sum_univ_two, mul_assoc]
 
-/-- The matrix of a big-cell product `x₁₀(c) h(a) x₀₁(b)`. -/
-theorem coe_transvection_mul_diag2nUnit_mul_transvection (c : R) (a : Rˣ) (b : R) :
-    ((transvection (one_ne_zero : (1 : Fin 2) ≠ 0) c *
-        diag2nUnit (zero_ne_one : (0 : Fin 2) ≠ 1) a *
-        transvection (zero_ne_one : (0 : Fin 2) ≠ 1) b : SL(2, R)) : Matrix (Fin 2) (Fin 2) R) =
-      !![(a : R), a * b; c * a, c * a * b + (a⁻¹ : Rˣ)] := by
-  ext i j
-  fin_cases i <;> fin_cases j <;>
-    simp [coe_mul, transvection_coe, Matrix.mul_apply, Fin.sum_univ_two, mul_assoc]
-
 /-- **The big cell of `SL₂`.** An element whose upper-left entry is the unit `a` is
 `x₁₀(g₁₀a⁻¹) h(a) x₀₁(a⁻¹g₀₁)`. -/
 theorem transvection_mul_diag2nUnit_mul_transvection_eq (g : SL(2, R)) (a : Rˣ)
@@ -264,12 +254,19 @@ theorem transvection_mul_diag2nUnit_mul_transvection_inj {c c' : R} {a a' : Rˣ}
           transvection (zero_ne_one : (0 : Fin 2) ≠ 1) b' ↔
       c = c' ∧ a = a' ∧ b = b' := by
   refine ⟨fun h ↦ ?_, by rintro ⟨rfl, rfl, rfl⟩; rfl⟩
-  have hm := congrArg (fun g : SL(2, R) ↦ (g : Matrix (Fin 2) (Fin 2) R)) h
-  simp only [coe_transvection_mul_diag2nUnit_mul_transvection] at hm
-  have haa : a = a' := Units.ext (by simpa using congrFun (congrFun hm 0) 0)
-  subst haa
-  exact ⟨(Units.mul_left_inj a).1 (by simpa using congrFun (congrFun hm 1) 0), rfl,
-    (Units.mul_right_inj a).1 (by simpa using congrFun (congrFun hm 0) 1)⟩
+  -- In upper-left chart coordinates, `x₁₀(c) h(a) x₀₁(b)` is the point `(a, ca, b)`.
+  have hchart (c : R) (a : Rˣ) (b : R) :
+      transvection (one_ne_zero : (1 : Fin 2) ≠ 0) c *
+          diag2nUnit (zero_ne_one : (0 : Fin 2) ≠ 1) a *
+          transvection (zero_ne_one : (0 : Fin 2) ≠ 1) b =
+        ((upperLeftChartEquiv (R := R)).symm (a, c * a, b)).val := by
+    rw [coe_upperLeftChartEquiv_symm_apply, upperLeftSection_eq_transvection_mul_diag2nUnit,
+      Units.mul_inv_cancel_right]
+  rw [hchart, hchart] at h
+  have hp := upperLeftChartEquiv.symm.injective (Subtype.ext h)
+  simp only [Prod.mk.injEq] at hp
+  obtain ⟨rfl, hc, rfl⟩ := hp
+  exact ⟨(Units.mul_left_inj a).1 hc, rfl, rfl⟩
 
 /-- **Unique big-cell coordinates.** An element of `SL₂(R)` with invertible upper-left entry is
 `x₁₀(c) h(a) x₀₁(b)` for exactly one `(c, a, b)`. -/

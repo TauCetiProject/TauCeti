@@ -133,7 +133,7 @@ determinant is the product of the two diagonal entries. -/
 theorem isUnit_apply_zero_zero {g : SL(2, R⟦X⟧)} (hg : g ∈ SL2Iwahori R) :
     IsUnit ((g : Matrix (Fin 2) (Fin 2) R⟦X⟧) 0 0) := by
   have hdet := congrArg constantCoeff g.property
-  rw [Matrix.det_fin_two, map_sub, map_mul, map_mul, mem_iff.mp hg, mul_zero, sub_zero,
+  simp only [Matrix.det_fin_two, map_sub, map_mul, mem_iff.mp hg, mul_zero, sub_zero,
     map_one] at hdet
   exact isUnit_iff_constantCoeff.mpr (IsUnit.of_mul_eq_one _ hdet)
 
@@ -152,7 +152,9 @@ theorem existsUnique_transvection_mul_diag2nUnit_mul_transvection_eq {g : SL(2, 
   have hmem : transvection (one_ne_zero : (1 : Fin 2) ≠ 0) p.1 ∈ SL2Iwahori R := by
     have h := (SL2Iwahori R).mul_mem hg ((SL2Iwahori R).mul_mem
       (inv_mem (transvection_zero_one_mem p.2.2)) (inv_mem (diag2nUnit_mem p.2.1)))
-    rwa [← hp, mul_assoc, mul_assoc, mul_inv_cancel_left, mul_inv_cancel, mul_one] at h
+    rw [← hp] at h
+    group at h
+    exact h
   exact X_dvd_iff.mpr ((transvection_one_zero_mem_iff _).mp hmem)
 
 /-- The generators of the Iwahori subgroup: the constant torus `h(t)`, `t ∈ Rˣ`, the upper root
@@ -233,8 +235,7 @@ theorem SL2Iwahori_eq_closure :
     have hsplit : a = Units.map (C : R →+* R⟦X⟧) t * (Units.map (C : R →+* R⟦X⟧) t⁻¹ * a) := by
       rw [map_inv, mul_inv_cancel_left]
     have ht : constantCoeff (((Units.map (C : R →+* R⟦X⟧) t⁻¹ * a : R⟦X⟧ˣ)) : R⟦X⟧) = 1 := by
-      rw [Units.val_mul, map_mul, Units.coe_map, MonoidHom.coe_ofClass, constantCoeff_C]
-      exact t.inv_mul
+      simpa [t] using t.inv_mul
     refine mul_mem (mul_mem (transvection_one_zero_mem_closure hc) ?_)
       (transvection_zero_one_mem_closure b)
     rw [hsplit, diag2nUnit_mul]
@@ -263,7 +264,9 @@ theorem mem_doubleCoset_modularGroup_S_iff {g : SL(2, R⟦X⟧)} :
         DoubleCoset.doubleCoset (((ModularGroup.S : SL(2, ℤ)) : SL(2, R)))
           (SL2Borel R : Set SL(2, R)) (SL2Borel R : Set SL(2, R)) := by
       rw [map_mul, map_mul, map_intCast_coe]
-      exact DoubleCoset.mem_doubleCoset.mpr ⟨_, hx, _, hy, rfl⟩
+      rw [SL2Iwahori_def] at hx hy
+      exact DoubleCoset.mem_doubleCoset.mpr ⟨_, Subgroup.mem_comap.mp hx, _,
+        Subgroup.mem_comap.mp hy, rfl⟩
     rw [SL2Borel.mem_doubleCoset_modularGroup_S_iff, map_apply_coe, Matrix.map_apply] at hred
     exact isUnit_iff_constantCoeff.mpr hred
   · obtain ⟨x, hx, y, hy, rfl⟩ := DoubleCoset.mem_doubleCoset.mp
