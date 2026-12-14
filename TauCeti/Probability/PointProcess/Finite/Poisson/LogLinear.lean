@@ -144,7 +144,7 @@ theorem concaveOn_logLinearLogLik (μ : Measure S) (hC : AEStronglyMeasurable C 
   have hZ : ConvexOn ℝ univ fun θ ↦ ∫ u in W, exp ⟪θ, C u⟫ ∂μ := by
     by_cases hW : μ W = ∞
     · -- On a window of infinite measure the intensity is nowhere integrable.
-      simpa only [integral_exp_inner_eq_zero_of_measure_eq_top hK hW] using
+      simpa only [setIntegral_exp_inner_eq_zero_of_measure_eq_top hK hW] using
         convexOn_const (0 : ℝ) convex_univ
     · have : IsFiniteMeasure (μ.restrict W) := isFiniteMeasure_restrict.2 hW
       refine integral_convexOn_of_integrand_ae convex_univ (ae_of_all _ fun u ↦ ?_)

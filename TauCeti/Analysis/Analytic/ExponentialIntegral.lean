@@ -34,7 +34,7 @@ weighted exponential integrand is integrable at every parameter
 (`TauCeti.hasFDerivAt_integral_exp_inner_smul`). For a measure that is not finite the
 exponential is bounded below by a positive constant, so its integral is the junk value `0`
 (`TauCeti.integral_exp_inner_eq_zero_of_not_isFiniteMeasure`); in particular this holds for the
-integral over a set of infinite measure (`TauCeti.integral_exp_inner_eq_zero_of_measure_eq_top`).
+integral over a set of infinite measure (`TauCeti.setIntegral_exp_inner_eq_zero_of_measure_eq_top`).
 
 ## References
 
@@ -311,7 +311,7 @@ theorem integral_exp_inner_eq_zero_of_not_isFiniteMeasure (hK : ∀ᵐ x ∂ν, 
 
 /-- For a statistic `T` that is a.e. bounded on a set `s` of infinite measure, the exponential
 `x ↦ e^{⟪η, T x⟫}` is not integrable on `s`, so its Bochner integral over `s` is `0`. -/
-theorem integral_exp_inner_eq_zero_of_measure_eq_top {s : Set X}
+theorem setIntegral_exp_inner_eq_zero_of_measure_eq_top {s : Set X}
     (hK : ∀ᵐ x ∂ν.restrict s, ‖T x‖ ≤ K) (hs : ν s = ∞) (η : E) :
     ∫ x in s, exp ⟪η, T x⟫ ∂ν = 0 :=
   integral_exp_inner_eq_zero_of_not_isFiniteMeasure hK
