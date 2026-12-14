@@ -39,15 +39,19 @@ for every frequency, zero included
 (`TauCeti.SeibergWitten.`
 `mul_norm_sq_add_norm_sq_le_norm_sobolevFrequencyNormalModel_sq_of_ae_eq_vacuumField`).
 This is the symbol bound `‖L₀ x‖² ≥ (|ξ|² + 1 / 4) ‖x‖²` of the flat vacuum operator on
-`ℂ_base × ℂ_normal` in the base frequency. Together with the index `0` of every `T_ξ`
-(`TauCeti.SeibergWitten.index_sobolevFrequencyNormalModel`) it makes every `T_ξ` invertible
-(`TauCeti.SeibergWitten.isInvertible_sobolevFrequencyNormalModel_of_ae_eq_vacuumField`).
+`ℂ_base × ℂ_normal` in the base frequency.
 
 Since `L₀` and `L₀*` are isomorphisms `H¹ → L²`
 (`TauCeti.Vortex.isInvertible_sobolevGaugeFixedOperator_of_ae_eq_vacuumField`,
 `TauCeti.Vortex.isInvertible_sobolevGaugeFixedAdjoint_of_ae_eq_vacuumField`), and the energy
-identity bounds `‖L₀ u‖` and `‖L₀* v‖` by `‖T_ξ (u, v)‖`, the inverses are bounded uniformly in the
-frequency, also in the `H¹` norm: there is `C` with `‖T_ξ⁻¹‖ ≤ C` for every `ξ ∈ ℂ`
+identity bounds `‖L₀ u‖` and `‖L₀* v‖` by `‖T_ξ (u, v)‖`, there is `C` with
+`‖(u, v)‖_{H¹} ≤ C ‖T_ξ (u, v)‖` for every frequency
+(`TauCeti.SeibergWitten.`
+`exists_forall_norm_le_mul_norm_sobolevFrequencyNormalModel_of_ae_eq_vacuumField`). So every `T_ξ`
+is injective, and together with its index `0`
+(`TauCeti.SeibergWitten.index_sobolevFrequencyNormalModel`) it is invertible
+(`TauCeti.SeibergWitten.isInvertible_sobolevFrequencyNormalModel_of_ae_eq_vacuumField`), with
+inverses bounded uniformly in the frequency, also in the `H¹` norm: `‖T_ξ⁻¹‖ ≤ C` for every `ξ ∈ ℂ`
 (`TauCeti.SeibergWitten.`
 `exists_forall_norm_inverse_sobolevFrequencyNormalModel_le_of_ae_eq_vacuumField`).
 The inverse is a smooth function of the frequency on all of `ℂ`
@@ -99,58 +103,6 @@ theorem mul_norm_sq_add_norm_sq_le_norm_sobolevFrequencyNormalModel_sq_of_ae_eq_
   nlinarith [Vortex.norm_sobolevFieldValues_sq_le_four_mul_norm_sobolevGaugeFixedOperator_sq ha y.1,
     Vortex.norm_sobolevFieldValues_sq_le_four_mul_norm_sobolevGaugeFixedAdjoint_sq ha y.2]
 
-/-- At an `L∞` class of the vacuum, the frozen normal model is injective at every frequency. -/
-theorem injective_sobolevFrequencyNormalModel_of_ae_eq_vacuumField
-    (ha : a =ᵐ[μ⊤] Vortex.vacuumField) (ξ : ℂ) :
-    Function.Injective (sobolevFrequencyNormalModel a ξ) := by
-  refine (injective_iff_map_eq_zero _).2 fun y hy ↦ ?_
-  have h := mul_norm_sq_add_norm_sq_le_norm_sobolevFrequencyNormalModel_sq_of_ae_eq_vacuumField
-    ha ξ y
-  rw [hy, norm_zero] at h
-  have h₁ : ‖Vortex.sobolevFieldValues y.1‖ = 0 := by
-    nlinarith [norm_nonneg (Vortex.sobolevFieldValues y.1),
-      norm_nonneg (Vortex.sobolevFieldValues y.2), norm_nonneg ξ]
-  have h₂ : ‖Vortex.sobolevFieldValues y.2‖ = 0 := by
-    nlinarith [norm_nonneg (Vortex.sobolevFieldValues y.1),
-      norm_nonneg (Vortex.sobolevFieldValues y.2), norm_nonneg ξ]
-  rw [norm_eq_zero, ← map_zero Vortex.sobolevFieldValues] at h₁ h₂
-  exact Prod.ext (Vortex.sobolevFieldValues_injective h₁) (Vortex.sobolevFieldValues_injective h₂)
-
-/-- The covariant derivative of the section of the vacuum vanishes at infinity. -/
-private theorem tendsto_covariantDerivative_vacuumField :
-    Tendsto (fun z ↦ Vortex.covariantDerivative Vortex.vacuumField z 1) (cocompact ℂ) (𝓝 0) := by
-  simp_rw [Vortex.covariantDerivative_vacuumField]
-  exact tendsto_const_nhds
-
-/-- **At the vacuum, the frozen normal model is invertible at every frequency**, zero included: it
-is injective by the vacuum lower bound and has index `0`. -/
-theorem isInvertible_sobolevFrequencyNormalModel_of_ae_eq_vacuumField
-    (ha : a =ᵐ[μ⊤] Vortex.vacuumField) (ξ : ℂ) :
-    (sobolevFrequencyNormalModel a ξ).IsInvertible := by
-  have hF := isFredholm_sobolevFrequencyNormalModel ξ Vortex.contDiff_vacuumField
-    Vortex.equation_vacuumField Vortex.tendsto_normSq_vacuumField
-    tendsto_covariantDerivative_vacuumField ha
-  have := hF.finite_coker
-  exact ContinuousLinearMap.isInvertible_iff_bijective.2
-    ((sobolevFrequencyNormalModel a ξ).bijective_of_injective_of_index_eq_zero
-      (injective_sobolevFrequencyNormalModel_of_ae_eq_vacuumField ha ξ)
-      (index_sobolevFrequencyNormalModel ξ Vortex.contDiff_vacuumField Vortex.equation_vacuumField
-        Vortex.tendsto_normSq_vacuumField tendsto_covariantDerivative_vacuumField ha))
-
-/-- **The `L²` bound of the inverse at the vacuum**: for `(u, v) = T_ξ⁻¹ f`,
-`(1 / 4 + |ξ|²) (‖u‖²_{L²} + ‖v‖²_{L²}) ≤ ‖f‖²`, at every frequency `ξ`. -/
-theorem mul_norm_sq_add_norm_sq_inverse_sobolevFrequencyNormalModel_le_of_ae_eq_vacuumField
-    (ha : a =ᵐ[μ⊤] Vortex.vacuumField) (ξ : ℂ)
-    (f : WithLp 2 (Lp (EuclideanSpace ℝ (Fin 4)) 2 μ⊤ × Lp (EuclideanSpace ℝ (Fin 4)) 2 μ⊤)) :
-    (1 / 4 + ‖ξ‖ ^ 2) *
-        (‖Vortex.sobolevFieldValues ((sobolevFrequencyNormalModel a ξ).inverse f).1‖ ^ 2 +
-          ‖Vortex.sobolevFieldValues ((sobolevFrequencyNormalModel a ξ).inverse f).2‖ ^ 2) ≤
-      ‖f‖ ^ 2 := by
-  have h := mul_norm_sq_add_norm_sq_le_norm_sobolevFrequencyNormalModel_sq_of_ae_eq_vacuumField
-    ha ξ ((sobolevFrequencyNormalModel a ξ).inverse f)
-  rwa [(isInvertible_sobolevFrequencyNormalModel_of_ae_eq_vacuumField ha ξ).self_apply_inverse f]
-    at h
-
 /-- **The uniform coercive estimate of the frozen normal model at the vacuum.** At an `L∞` class
 of the vacuum there is `C` with `‖(u, v)‖_{H¹} ≤ C ‖T_ξ (u, v)‖` for every frequency `ξ` and every
 pair in `H¹(ℂ)⁴ × H¹(ℂ)⁴`. -/
@@ -182,6 +134,43 @@ theorem exists_forall_norm_le_mul_norm_sobolevFrequencyNormalModel_of_ae_eq_vacu
   rw [Prod.norm_def]
   exact max_le ((h₁ y.1).trans (mul_le_mul (le_max_left _ _) hL (norm_nonneg _) hC))
     ((h₂ y.2).trans (mul_le_mul (le_max_right _ _) hA (norm_nonneg _) hC))
+
+/-- At an `L∞` class of the vacuum, the frozen normal model is injective at every frequency. -/
+theorem injective_sobolevFrequencyNormalModel_of_ae_eq_vacuumField
+    (ha : a =ᵐ[μ⊤] Vortex.vacuumField) (ξ : ℂ) :
+    Function.Injective (sobolevFrequencyNormalModel a ξ) := by
+  obtain ⟨C, -, h⟩ :=
+    exists_forall_norm_le_mul_norm_sobolevFrequencyNormalModel_of_ae_eq_vacuumField ha
+  exact ContinuousLinearMap.injective_of_forall_norm_le (h ξ)
+
+/-- **At the vacuum, the frozen normal model is invertible at every frequency**, zero included: it
+is injective by the uniform coercive estimate and has index `0`. -/
+theorem isInvertible_sobolevFrequencyNormalModel_of_ae_eq_vacuumField
+    (ha : a =ᵐ[μ⊤] Vortex.vacuumField) (ξ : ℂ) :
+    (sobolevFrequencyNormalModel a ξ).IsInvertible := by
+  have hF := isFredholm_sobolevFrequencyNormalModel ξ Vortex.contDiff_vacuumField
+    Vortex.equation_vacuumField Vortex.tendsto_normSq_vacuumField
+    Vortex.tendsto_covariantDerivative_vacuumField ha
+  have := hF.finite_coker
+  exact ContinuousLinearMap.isInvertible_iff_bijective.2
+    ((sobolevFrequencyNormalModel a ξ).bijective_of_injective_of_index_eq_zero
+      (injective_sobolevFrequencyNormalModel_of_ae_eq_vacuumField ha ξ)
+      (index_sobolevFrequencyNormalModel ξ Vortex.contDiff_vacuumField Vortex.equation_vacuumField
+        Vortex.tendsto_normSq_vacuumField Vortex.tendsto_covariantDerivative_vacuumField ha))
+
+/-- **The `L²` bound of the inverse at the vacuum**: for `(u, v) = T_ξ⁻¹ f`,
+`(1 / 4 + |ξ|²) (‖u‖²_{L²} + ‖v‖²_{L²}) ≤ ‖f‖²`, at every frequency `ξ`. -/
+theorem mul_norm_sq_add_norm_sq_inverse_sobolevFrequencyNormalModel_le_of_ae_eq_vacuumField
+    (ha : a =ᵐ[μ⊤] Vortex.vacuumField) (ξ : ℂ)
+    (f : WithLp 2 (Lp (EuclideanSpace ℝ (Fin 4)) 2 μ⊤ × Lp (EuclideanSpace ℝ (Fin 4)) 2 μ⊤)) :
+    (1 / 4 + ‖ξ‖ ^ 2) *
+        (‖Vortex.sobolevFieldValues ((sobolevFrequencyNormalModel a ξ).inverse f).1‖ ^ 2 +
+          ‖Vortex.sobolevFieldValues ((sobolevFrequencyNormalModel a ξ).inverse f).2‖ ^ 2) ≤
+      ‖f‖ ^ 2 := by
+  have h := mul_norm_sq_add_norm_sq_le_norm_sobolevFrequencyNormalModel_sq_of_ae_eq_vacuumField
+    ha ξ ((sobolevFrequencyNormalModel a ξ).inverse f)
+  rwa [(isInvertible_sobolevFrequencyNormalModel_of_ae_eq_vacuumField ha ξ).self_apply_inverse f]
+    at h
 
 /-- **The inverses of the frozen normal model at the vacuum are bounded uniformly in the
 frequency**: at an `L∞` class of the vacuum there is `C` with `‖T_ξ⁻¹‖ ≤ C` for every `ξ ∈ ℂ`, in

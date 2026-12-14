@@ -26,9 +26,10 @@ density of test fields in `H¹(ℂ)`:
 * `TauCeti.Vortex.norm_sobolevFieldValues_sq_le_four_mul_norm_sobolevGaugeFixedOperator_sq`;
 * `TauCeti.Vortex.norm_sobolevFieldValues_sq_le_four_mul_norm_sobolevGaugeFixedAdjoint_sq`.
 
-So both realizations are injective. The realization of `L₀` is onto, as at every vortex with
-`|α| → 1` (`TauCeti.Vortex.sobolevGaugeFixedOperator_surjective`), and the range of `L₀*` is the
-orthogonal complement of the values of the kernel of `L₀`
+So the realization of `L₀` is injective; that of `L₀*` is injective at every vortex with
+`|α| → 1` (`TauCeti.Vortex.isClosedEmbedding_sobolevGaugeFixedAdjoint`). The realization of `L₀` is
+onto, as at every vortex with `|α| → 1` (`TauCeti.Vortex.sobolevGaugeFixedOperator_surjective`),
+and the range of `L₀*` is the orthogonal complement of the values of the kernel of `L₀`
 (`TauCeti.Vortex.range_sobolevGaugeFixedAdjoint`), which is now zero. Hence both realizations are
 isomorphisms `H¹(ℂ)⁴ ≃ L²(ℂ; ℝ⁴)`:
 
@@ -129,43 +130,14 @@ theorem norm_sobolevFieldValues_sq_le_four_mul_norm_sobolevGaugeFixedAdjoint_sq
   simp only [Opens.coe_top, Measure.restrict_univ, gaugeFixedAdjoint_vacuumField]
   exact integral_norm_sq_le_four_mul_integral_norm_sq_vacuumAdjoint (μ := volume) _
 
-/-- A bounded operator on `H¹(ℂ)⁴` bounded below by the `L²` norm is injective. -/
-private theorem injective_of_norm_sobolevFieldValues_sq_le
-    {T : (Fin 4 → W1p (volume : Measure ℂ) ⊤ 2) →L[ℝ] Lp (EuclideanSpace ℝ (Fin 4)) 2 μ⊤}
-    (hT : ∀ y, ‖sobolevFieldValues y‖ ^ 2 ≤ 4 * ‖T y‖ ^ 2) : Function.Injective T := by
+/-- **The realization of `L₀` on `H¹` is injective** at an `L∞` class of the vacuum. -/
+theorem injective_sobolevGaugeFixedOperator_of_ae_eq_vacuumField (ha : a =ᵐ[μ⊤] vacuumField) :
+    Function.Injective (sobolevGaugeFixedOperator a) := by
   refine (injective_iff_map_eq_zero _).2 fun y hy ↦ sobolevFieldValues_injective ?_
-  have h := hT y
+  have h := norm_sobolevFieldValues_sq_le_four_mul_norm_sobolevGaugeFixedOperator_sq ha y
   rw [hy, norm_zero] at h
   rw [map_zero, ← norm_eq_zero]
   nlinarith [norm_nonneg (sobolevFieldValues y)]
-
-/-- **The realization of `L₀` on `H¹` is injective** at an `L∞` class of the vacuum. -/
-theorem injective_sobolevGaugeFixedOperator_of_ae_eq_vacuumField (ha : a =ᵐ[μ⊤] vacuumField) :
-    Function.Injective (sobolevGaugeFixedOperator a) :=
-  injective_of_norm_sobolevFieldValues_sq_le
-    (norm_sobolevFieldValues_sq_le_four_mul_norm_sobolevGaugeFixedOperator_sq ha)
-
-/-- **The realization of `L₀*` on `H¹` is injective** at an `L∞` class of the vacuum. -/
-theorem injective_sobolevGaugeFixedAdjoint_of_ae_eq_vacuumField (ha : a =ᵐ[μ⊤] vacuumField) :
-    Function.Injective (sobolevGaugeFixedAdjoint a) :=
-  injective_of_norm_sobolevFieldValues_sq_le
-    (norm_sobolevFieldValues_sq_le_four_mul_norm_sobolevGaugeFixedAdjoint_sq ha)
-
-/-- The section `α = 2 (p + i q)` of the vacuum has modulus one at infinity: `4 (p² + q²) = 1` at
-`(p, q) = (1/2, 0)`. -/
-theorem tendsto_normSq_vacuumField :
-    Tendsto (fun z ↦ 4 * (vacuumField z 2 ^ 2 + vacuumField z 3 ^ 2)) (cocompact ℂ) (𝓝 1) := by
-  have h (z : ℂ) : 4 * (vacuumField z 2 ^ 2 + vacuumField z 3 ^ 2) = 1 := by
-    simp [vacuumField_apply]
-    norm_num
-  simp_rw [h]
-  exact tendsto_const_nhds
-
-/-- The covariant derivative of the section of the vacuum vanishes. -/
-@[simp]
-theorem covariantDerivative_vacuumField (z v : ℂ) : covariantDerivative vacuumField z v = 0 := by
-  have hs : sectionValue vacuumField = fun _ ↦ 1 := funext sectionValue_vacuumField
-  simp [covariantDerivative_apply, hs, vacuumField_apply]
 
 /-- **The realization of `L₀` on `H¹` is invertible** at an `L∞` class `a` of the vacuum: it is an
 isomorphism `H¹(ℂ)⁴ ≃ L²(ℂ; ℝ⁴)`. It is injective by the vacuum lower bound, and onto as at every
@@ -178,12 +150,13 @@ theorem isInvertible_sobolevGaugeFixedOperator_of_ae_eq_vacuumField (ha : a =ᵐ
         tendsto_normSq_vacuumField ha⟩
 
 /-- **The realization of `L₀*` on `H¹` is invertible** at an `L∞` class `a` of the vacuum: it is
-an isomorphism `H¹(ℂ)⁴ ≃ L²(ℂ; ℝ⁴)`. It is injective by the vacuum lower bound, and its range is
-the orthogonal complement of the values of the kernel of `L₀`, which is zero. -/
+an isomorphism `H¹(ℂ)⁴ ≃ L²(ℂ; ℝ⁴)`. It is injective as at every vortex with `|α| → 1`, and its
+range is the orthogonal complement of the values of the kernel of `L₀`, which is zero. -/
 theorem isInvertible_sobolevGaugeFixedAdjoint_of_ae_eq_vacuumField (ha : a =ᵐ[μ⊤] vacuumField) :
     (sobolevGaugeFixedAdjoint a).IsInvertible := by
   refine ContinuousLinearMap.isInvertible_iff_bijective.2
-    ⟨injective_sobolevGaugeFixedAdjoint_of_ae_eq_vacuumField ha, LinearMap.range_eq_top.1 ?_⟩
+    ⟨(isClosedEmbedding_sobolevGaugeFixedAdjoint contDiff_vacuumField equation_vacuumField
+      tendsto_normSq_vacuumField ha).injective, LinearMap.range_eq_top.1 ?_⟩
   rw [range_sobolevGaugeFixedAdjoint contDiff_vacuumField equation_vacuumField
       tendsto_normSq_vacuumField ha,
     LinearMap.ker_eq_bot.2 (injective_sobolevGaugeFixedOperator_of_ae_eq_vacuumField ha),
