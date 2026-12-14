@@ -39,9 +39,8 @@ example (hp₀ : 0 < (p : ℝ)) (hp₁ : (p : ℝ) < 1) (c : ℤ) :
       two_pos (bernoulliMeasure_apply_of_notMem_of_notMem p MeasurableSet.of_discrete
         (by norm_num) (by norm_num))
       (bernoulliMeasure_singleton_right_ne_zero hp₁)
-      (by
-        rw [show (-1 : ℤ) + ((2 : ℕ) : ℤ) = 1 by norm_num]
-        exact bernoulliMeasure_singleton_left_ne_zero hp₀)
+      (by simpa only [Nat.cast_ofNat, Int.reduceAdd] using
+        bernoulliMeasure_singleton_left_ne_zero hp₀)
   exact ⟨h, h.hasMaximalSpan_iff_eq_and_dvd_sub.2 ⟨rfl, by norm_num⟩,
     fun h₁ ↦ absurd (h.span_eq h₁) (by norm_num)⟩
 
@@ -90,8 +89,7 @@ example {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {ξ : ℕ → Ω → 
     simp
   · have h3 := hpt 3 (by norm_num)
     simp only [Nat.cast_ofNat] at h3
-    rw [show (1 : ℤ) + ((2 : ℕ) : ℤ) = 3 by norm_num, h3,
-      h.measure_hittingAfter_eq_three_eq_inv_eight]
-    simp
+    simpa only [Nat.cast_ofNat, Int.reduceAdd, h3, h.measure_hittingAfter_eq_three_eq_inv_eight]
+      using ENNReal.inv_ne_zero.2 (ENNReal.natCast_ne_top 8)
 
 end TauCeti.Examples.IntegerSpan

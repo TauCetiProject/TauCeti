@@ -119,9 +119,12 @@ theorem IsSimpleRandomWalk.ae_hittingAfter_ne_top (h : IsSimpleRandomWalk P ξ) 
   -- event `max_{k ≤ 2m} S k ≥ 1`, whose probability is at most `C(2m, m) / 4 ^ m`.
   have hle (m : ℕ) : P {ω | Function.hittingAfter (partialSum ξ · ω) {1} 0 = ⊤} ≤
       (m.centralBinom : ℝ≥0∞) / 4 ^ m := by
+    have hunion : {ω | ∃ k ≤ 2 * m, 1 ≤ partialSum ξ k ω} =
+        ⋃ k, ⋃ (_ : k ≤ 2 * m), partialSum ξ k ⁻¹' Set.Ici 1 := by
+      ext
+      simp
     have hA : NullMeasurableSet {ω | ∃ k ≤ 2 * m, 1 ≤ partialSum ξ k ω} P := by
-      rw [show {ω | ∃ k ≤ 2 * m, 1 ≤ partialSum ξ k ω} =
-          ⋃ k, ⋃ (_ : k ≤ 2 * m), partialSum ξ k ⁻¹' Set.Ici 1 by ext; simp]
+      rw [hunion]
       exact .iUnion fun k ↦ .iUnion fun _ ↦
         (h.aemeasurable_partialSum k).nullMeasurable (MeasurableSet.of_discrete (s := Set.Ici 1))
     calc
@@ -197,9 +200,10 @@ theorem IsSimpleRandomWalk.measure_hittingAfter_eq_three_eq_inv_eight
     · rintro ⟨h1, h2, h3⟩
       refine ⟨h3, fun j hj ↦ ?_⟩
       interval_cases j <;> simp_all [Finset.sum_range_succ]
-  rw [hset, h.measure_steps_mem_eq_card,
-    show (Finset.univ.filter fun ε : Fin 3 → ℤˣ ↦ (fun i ↦ (ε i : ℤ)) ∈
-      {v : Fin 3 → ℤ | v 0 ≠ 1 ∧ v 0 + v 1 ≠ 1 ∧ v 0 + v 1 + v 2 = 1}).card = 1 by decide]
+  have hcard : (Finset.univ.filter fun ε : Fin 3 → ℤˣ ↦ (fun i ↦ (ε i : ℤ)) ∈
+      {v : Fin 3 → ℤ | v 0 ≠ 1 ∧ v 0 + v 1 ≠ 1 ∧ v 0 + v 1 + v 2 = 1}).card = 1 := by
+    decide
+  rw [hset, h.measure_steps_mem_eq_card, hcard]
   norm_num
 
 end TauCeti.Probability
