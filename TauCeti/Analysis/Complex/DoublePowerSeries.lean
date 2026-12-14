@@ -19,7 +19,7 @@ import TauCeti.Analysis.Complex.IteratedDeriv
 A double power series `∑_{m,n} c_{m,n} xᵐ yⁿ` whose coefficients satisfy
 `∑ ‖c_{m,n}‖ r₁ᵐ r₂ⁿ < ∞` is analytic on the open polydisc `‖x‖ < r₁`, `‖y‖ < r₂`. The sum is
 continuous there and holomorphic in each variable separately, by the Weierstrass test, so it is
-analytic by Osgood's lemma. In each variable it may be differentiated term by term.
+analytic by Osgood's lemma. In the first variable it may be differentiated term by term.
 
 ## Main results
 
