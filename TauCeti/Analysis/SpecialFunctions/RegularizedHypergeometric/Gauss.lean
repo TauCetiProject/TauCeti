@@ -10,8 +10,6 @@ import Mathlib.Analysis.Calculus.Deriv.Polynomial
 import Mathlib.Data.Nat.Choose.Cast
 import TauCeti.Analysis.Analytic.OfScalars
 import TauCeti.Analysis.Complex.AnalyticTsum
-import TauCeti.Analysis.Complex.CauchyIntegralPolydisc
-import TauCeti.Analysis.Complex.UniformLimit
 import TauCeti.Analysis.SpecialFunctions.Pochhammer
 import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Basic
 import TauCeti.RingTheory.Polynomial.Pochhammer

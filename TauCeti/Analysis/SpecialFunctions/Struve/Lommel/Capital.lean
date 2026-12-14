@@ -320,8 +320,10 @@ private theorem exists_lommelNumerator_eq_pow_mul (ν μ₀ : ℂ) : ∃ D : ℂ
       simp only [D₁, F, dslope_same]
       have h := (differentiableAt_lommelNumerator hz
         ((μ₀ - ν + 1) / 2, (μ₀ + ν + 1) / 2)).hasFDerivAt_zero_of_const_slices
-          (fun _ => lommelNumerator_eq_zero (slitPlane_ne_zero hz) (Or.inr ⟨k, hB k hk⟩))
-          (fun _ => lommelNumerator_eq_zero (slitPlane_ne_zero hz) (Or.inl ⟨n, hA n hn⟩))
+          (.of_forall fun _ => lommelNumerator_eq_zero (slitPlane_ne_zero hz)
+            (Or.inr ⟨k, hB k hk⟩))
+          (.of_forall fun _ => lommelNumerator_eq_zero (slitPlane_ne_zero hz)
+            (Or.inl ⟨n, hA n hn⟩))
       exact (h.comp_hasDerivAt μ₀
         (((((hasDerivAt_id' μ₀).sub_const ν).add_const 1).div_const 2).prodMk
           ((((hasDerivAt_id' μ₀).add_const ν).add_const 1).div_const 2))).deriv

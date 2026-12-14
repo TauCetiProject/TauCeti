@@ -270,16 +270,20 @@ theorem fderiv_apply_eq_fderiv_slice_left_add_fderiv_slice_right {f : E × F →
   simp only [ContinuousLinearMap.coe_comp, Function.comp_apply, ContinuousLinearMap.inl_apply,
     ContinuousLinearMap.inr_apply, ← map_add, Prod.mk_add_mk, add_zero, zero_add]
 
+open scoped Topology in
 /-- A differentiable function on a product has zero derivative at a point if both coordinate
-slices through that point are constant. -/
+slices through that point are constant near it. -/
 theorem _root_.DifferentiableAt.hasFDerivAt_zero_of_const_slices {f : E × F → G} {c : G}
-    (hf : DifferentiableAt 𝕜 f (a, b)) (h₁ : ∀ x, f (x, b) = c) (h₂ : ∀ y, f (a, y) = c) :
+    (hf : DifferentiableAt 𝕜 f (a, b)) (h₁ : ∀ᶠ x in 𝓝 a, f (x, b) = c)
+    (h₂ : ∀ᶠ y in 𝓝 b, f (a, y) = c) :
     HasFDerivAt f (0 : E × F →L[𝕜] G) (a, b) := by
   have h : fderiv 𝕜 f (a, b) = 0 := by
     apply ContinuousLinearMap.ext
     intro w
-    rw [fderiv_apply_eq_fderiv_slice_left_add_fderiv_slice_right hf]
-    simp [h₁, h₂]
+    rw [fderiv_apply_eq_fderiv_slice_left_add_fderiv_slice_right hf,
+      Filter.EventuallyEq.fderiv_eq (f := fun _ ↦ c) h₁,
+      Filter.EventuallyEq.fderiv_eq (f := fun _ ↦ c) h₂]
+    simp
   exact h ▸ hf.hasFDerivAt
 
 /-- The derivative of `(s, y) ↦ f s y`, for a family `f` with a scalar parameter, sends `(τ, ξ)`
