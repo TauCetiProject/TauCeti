@@ -148,54 +148,6 @@ theorem index_floerConformalSobolevOperator_movingEnds_div_two_mul_norm_sq
     (bijective_floerConformalSobolevOperator_movingEnds_div_two_mul_norm_sq ha hsep hout hb₀ hb
       hbout₀ hbout)
 
-/-! ### The end data of the model -/
-
-omit [Fintype ι] in
-/-- The end data of the model: for slopes outside `2πℤ` the origin is a nondegenerate fixed point
-of the time-one map of `(b_i / 2) ‖y‖²` on every input end, and of the Hamiltonian
-`H'(t, y) = -(b_∞ / 2) ‖y‖²` of the output end read in its positive end chart, whose constant orbit
-`0` it is; the suspensions of these Hamiltonians are Lipschitz. -/
-private theorem exists_endData_movingEnds_div_two_mul_norm_sq {b : ι → ℝ} {bout : ℝ}
-    (hb' : ∀ i (k : ℤ), b i ≠ 2 * π * k) (hbout' : ∀ k : ℤ, bout ≠ 2 * π * k) :
-    (∃ L : ι → ℝ≥0, ∃ hX : ∀ i, LipschitzWith (L i)
-        ((imInnerSymplecticForm F).timeDependentHamiltonianSuspension
-          fun (_ : ℝ) (y : F) ↦ b i / 2 * ‖y‖ ^ 2),
-      ∀ i, IsNondegenerateFixedPt 𝓘(ℝ, F) ((imInnerSymplecticForm F).timeDependentHamiltonianFlow
-        (fun (_ : ℝ) (y : F) ↦ b i / 2 * ‖y‖ ^ 2) (hX i) 0 1) 0) ∧
-    (∃ Lout : ℝ≥0, ∃ hXout : LipschitzWith Lout
-        ((imInnerSymplecticForm F).timeDependentHamiltonianSuspension
-          fun (t : ℝ) (y : F) ↦ -(fun (_ : ℝ) (y : F) ↦ bout / 2 * ‖y‖ ^ 2) (-t) y),
-      IsNondegenerateFixedPt 𝓘(ℝ, F) ((imInnerSymplecticForm F).timeDependentHamiltonianFlow
-        (fun (t : ℝ) (y : F) ↦ -(fun (_ : ℝ) (y : F) ↦ bout / 2 * ‖y‖ ^ 2) (-t) y) hXout 0 1) 0) ∧
-    ∀ t, HasDerivAt (fun _ ↦ (0 : F)) ((imInnerSymplecticForm F).hamiltonianVectorField
-      (fun y ↦ -(fun (_ : ℝ) (y : F) ↦ bout / 2 * ‖y‖ ^ 2) (-t) y) 0) t := by
-  have hneg : (fun (t : ℝ) (y : F) ↦ -(fun (_ : ℝ) (y : F) ↦ bout / 2 * ‖y‖ ^ 2) (-t) y) =
-      fun _ y ↦ -(bout / 2) * ‖y‖ ^ 2 := by
-    funext t y
-    ring
-  have hX (i : ι) := lipschitzWith_timeDependentHamiltonianSuspension_mul_norm_sq (G := F) (b i / 2)
-  have hXout := lipschitzWith_timeDependentHamiltonianSuspension_mul_norm_sq (G := F) (-(bout / 2))
-  refine ⟨⟨_, hX, fun i ↦ isNondegenerateFixedPt_timeDependentHamiltonianFlow_mul_norm_sq_zero _
-    (hX i) (s := 0) (t := 1) fun m hm ↦ hb' i m (by linarith)⟩, ?_, fun t ↦ ?_⟩
-  · rw [hneg]
-    exact ⟨_, hXout, isNondegenerateFixedPt_timeDependentHamiltonianFlow_mul_norm_sq_zero _ hXout
-      (s := 0) (t := 1) fun m hm ↦ hbout' (-m) (by push_cast; linarith)⟩
-  · simpa only [← neg_mul] using
-      hasDerivAt_const_zero_hamiltonianVectorField_mul_norm_sq (G := F) (-(bout / 2)) t
-
-omit [FiniteDimensional ℂ F] in
-/-- A map vanishing near every point beyond `s = 2` of an end, read through a continuous chart `φ`
-of the end, has loops converging uniformly to the constant orbit `0`, with slice defects tending
-uniformly to zero for every time-dependent vector field of which `0` is an orbit. -/
-private theorem tendstoUniformlyOn_and_sliceDefect_comp_of_eventuallyEq_zero {X : ℝ → F → F}
-    (hX : ∀ t, HasDerivAt (fun _ ↦ (0 : F)) (X t 0) t) {φ : ℝ × ℝ → ℝ × ℝ} (hφ : Continuous φ)
-    {u : ℝ × ℝ → F} (hu : ∀ ζ : ℝ × ℝ, 2 < ζ.1 → u =ᶠ[𝓝 (φ ζ)] fun _ ↦ 0) :
-    TendstoUniformlyOn (fun s t ↦ u (φ (s, t))) (fun _ ↦ 0) atTop (Icc 0 1) ∧
-      TendstoUniformlyOn (fun s t ↦ sliceDefect X (u ∘ φ) (s, t)) 0 atTop (Icc 0 1) :=
-  have h := tendstoUniformly_and_sliceDefect_of_eventuallyEq (u := u ∘ φ) hX
-    ((eventually_gt_atTop 2).mono fun s hs t ↦ (hu (s, t) hs).comp_tendsto hφ.continuousAt)
-  ⟨h.1.tendstoUniformlyOn, h.2.tendstoUniformlyOn⟩
-
 /-! ### Operators with the model ends -/
 
 /-- The model data along a map `u` vanishing near every point beyond `s = 2` of every end: the
@@ -244,18 +196,17 @@ private theorem isFredholm_and_index_eq_of_movingEnds_map_div_two_mul_norm_sq
   have hi : (imInnerSymplecticForm F).Compatible (AlmostComplexStructure.ofComplexModule F) :=
     imInnerSymplecticForm_compatible
   have hKm (v : ℂ) {z : ℝ × ℝ} (hz : ∀ i, equivRealProdCLM.symm z ≠ c i) (x : F) :=
-    contDiffAt_uncurry_puncturedSpherePerturbation (n := 2) (H := fun i _ y ↦ b i / 2 * ‖y‖ ^ 2)
-      (Hout := fun _ y ↦ bout / 2 * ‖y‖ ^ 2) (fun _ _ ↦ rfl) (fun i ↦ hHs (b i)) (fun _ ↦ rfl)
-      (hHs bout) ha hz x v
+    contDiffAt_uncurry_puncturedSpherePerturbation_div_two_mul_norm_sq (n := 2) ha b bout v hz x
   -- The constant map `0` solves the Floer equation of the model data and converges to its orbits.
   have hF (z : ℝ × ℝ) :=
     isComplexLinearMap_perturbedFDeriv_movingEnds_div_two_mul_norm_sq_of_eventuallyEq_zero
       (F := F) (c := c) ha b bout (z := z) EventuallyEq.rfl
-  have h₀ (i : ι) := tendstoUniformlyOn_and_sliceDefect_comp_of_eventuallyEq_zero (hx (b i))
+  have h₀ (i : ι) := tendstoUniformly_and_sliceDefect_comp_of_eventuallyEq_const (hx (b i))
     (contDiff_realChart (n := 1) (f := fun z ↦ c i + a i * zero.cylindricalEndLift z)
-      (by fun_prop)).continuous (u := fun _ ↦ (0 : F)) fun _ _ ↦ EventuallyEq.rfl
-  have h₀out := tendstoUniformlyOn_and_sliceDefect_comp_of_eventuallyEq_zero hxout
-    (contDiff_positiveEndChart inf 1).continuous (u := fun _ ↦ (0 : F)) fun _ _ ↦ EventuallyEq.rfl
+      (by fun_prop)).continuous (u := fun _ ↦ (0 : F)) (a := 2) fun _ _ ↦ EventuallyEq.rfl
+  have h₀out := tendstoUniformly_and_sliceDefect_comp_of_eventuallyEq_const hxout
+    (contDiff_positiveEndChart inf 1).continuous (u := fun _ ↦ (0 : F)) (a := 2)
+    fun _ _ ↦ EventuallyEq.rfl
   have hF₀ := isFredholm_floerConformalSobolevOperator_movingEnds_div_two_mul_norm_sq (F := F) ha
     hsep hout hb' hbout'
   exact ⟨(isFredholm_floerConformalSobolevOperator_iff_of_movingEnds_map _ (fun _ _ ↦ rfl)
@@ -267,7 +218,8 @@ private theorem isFredholm_and_index_eq_of_movingEnds_map_div_two_mul_norm_sq
     (fun _ _ _ ↦ ⟨rfl, rfl⟩) (fun _ _ ↦ ⟨rfl, rfl⟩) (u := fun _ ↦ 0) (u' := u)
     (fun _ _ _ _ ↦ contDiffAt_const) (fun _ hz y _ ↦ hKm 1 hz y) (fun _ hz y _ ↦ hKm I hz y)
     (fun _ _ ↦ contDiffAt_const) hu (fun _ _ _ _ ↦ hi) hur hurout (fun _ _ _ ↦ hF _)
-    (fun _ _ ↦ hF _) (fun i ↦ (h₀ i).1) (fun i ↦ (h₀ i).2) h₀out.1 h₀out.2).2 hF₀,
+    (fun _ _ ↦ hF _) (fun i ↦ (h₀ i).1.tendstoUniformlyOn) (fun i ↦ (h₀ i).2.tendstoUniformlyOn)
+    h₀out.1.tendstoUniformlyOn h₀out.2.tendstoUniformlyOn).2 hF₀,
     index_floerConformalSobolevOperator_eq_of_movingEnds_map _ (fun _ _ ↦ rfl)
     (fun i ↦ hHs (b i)) (fun _ ↦ rfl) (hHs bout) ha hsep hout hX (x := fun _ _ ↦ 0)
     (fun i ↦ hx (b i)) hnd (Je := fun _ _ _ ↦ AlmostComplexStructure.ofComplexModule F)
@@ -277,7 +229,8 @@ private theorem isFredholm_and_index_eq_of_movingEnds_map_div_two_mul_norm_sq
     (fun _ _ _ ↦ ⟨rfl, rfl⟩) (fun _ _ ↦ ⟨rfl, rfl⟩) (u := fun _ ↦ 0) (u' := u)
     (fun _ _ _ _ ↦ contDiffAt_const) (fun _ hz y _ ↦ hKm 1 hz y) (fun _ hz y _ ↦ hKm I hz y)
     (fun _ _ ↦ contDiffAt_const) hu (fun _ _ _ _ ↦ hi) hur hurout (fun _ _ _ ↦ hF _)
-    (fun _ _ ↦ hF _) (fun i ↦ (h₀ i).1) (fun i ↦ (h₀ i).2) h₀out.1 h₀out.2 hF₀⟩
+    (fun _ _ ↦ hF _) (fun i ↦ (h₀ i).1.tendstoUniformlyOn) (fun i ↦ (h₀ i).2.tendstoUniformlyOn)
+    h₀out.1.tendstoUniformlyOn h₀out.2.tendstoUniformlyOn hF₀⟩
 
 /-- The data along `u`: if the realization of the linearized operator of the quadratic model along
 `u` is Fredholm, then so is that of data `(J, K_s, K_t)` agreeing with the model on the ends, with
@@ -353,9 +306,7 @@ private theorem isFredholm_and_index_eq_of_movingEnds_data_div_two_mul_norm_sq
   have hi : (imInnerSymplecticForm F).Compatible (AlmostComplexStructure.ofComplexModule F) :=
     imInnerSymplecticForm_compatible
   have hKm (v : ℂ) {z : ℝ × ℝ} (hz : ∀ i, equivRealProdCLM.symm z ≠ c i) (x : F) :=
-    contDiffAt_uncurry_puncturedSpherePerturbation (n := 2) (H := fun i _ y ↦ b i / 2 * ‖y‖ ^ 2)
-      (Hout := fun _ y ↦ bout / 2 * ‖y‖ ^ 2) (fun _ _ ↦ rfl) (fun i ↦ hHs (b i)) (fun _ ↦ rfl)
-      (hHs bout) ha hz x v
+    contDiffAt_uncurry_puncturedSpherePerturbation_div_two_mul_norm_sq (n := 2) ha b bout v hz x
   -- On the ends `u` vanishes near every point, so it solves there the Floer equation of the model
   -- and converges to its constant orbits.
   have hF (i : ι) (ζ : ℝ × ℝ) (hζ : 2 < ζ.1) :=
@@ -364,10 +315,10 @@ private theorem isFredholm_and_index_eq_of_movingEnds_data_div_two_mul_norm_sq
   have hFout (ζ : ℝ × ℝ) (hζ : 2 < ζ.1) :=
     isComplexLinearMap_perturbedFDeriv_movingEnds_div_two_mul_norm_sq_of_eventuallyEq_zero
       (F := F) (c := c) ha b bout (hurout ζ hζ)
-  have hlim (i : ι) := tendstoUniformlyOn_and_sliceDefect_comp_of_eventuallyEq_zero (hx (b i))
+  have hlim (i : ι) := tendstoUniformly_and_sliceDefect_comp_of_eventuallyEq_const (hx (b i))
     (contDiff_realChart (n := 1) (f := fun z ↦ c i + a i * zero.cylindricalEndLift z)
       (by fun_prop)).continuous (hur i)
-  have hlimout := tendstoUniformlyOn_and_sliceDefect_comp_of_eventuallyEq_zero hxout
+  have hlimout := tendstoUniformly_and_sliceDefect_comp_of_eventuallyEq_const hxout
     (contDiff_positiveEndChart inf 1).continuous hurout
   exact ⟨(isFredholm_floerConformalSobolevOperator_iff_of_movingEnds_data _ (fun _ _ ↦ rfl)
     (fun i ↦ hHs (b i)) (fun _ ↦ rfl) (hHs bout) ha hsep hout hX (x := fun _ _ ↦ 0)
@@ -377,8 +328,9 @@ private theorem isFredholm_and_index_eq_of_movingEnds_data_div_two_mul_norm_sq
     (J := fun _ _ ↦ AlmostComplexStructure.ofComplexModule F) (J' := J) (fun _ _ _ ↦ rfl)
     (fun _ _ ↦ rfl) hJeq hJout (fun _ _ _ ↦ ⟨rfl, rfl⟩) (fun _ _ ↦ ⟨rfl, rfl⟩) hK hKout
     (fun _ _ ↦ contDiffAt_const) (fun z hz ↦ hKm 1 hz (u z)) (fun z hz ↦ hKm I hz (u z)) hJ hKs
-    hKt (fun _ _ ↦ hi.tames) hJt (fun _ _ ↦ hi) hJc hu hF hFout (fun i ↦ (hlim i).1)
-    (fun i ↦ (hlim i).2) hlimout.1 hlimout.2).1 hFu,
+    hKt (fun _ _ ↦ hi.tames) hJt (fun _ _ ↦ hi) hJc hu hF hFout
+    (fun i ↦ (hlim i).1.tendstoUniformlyOn) (fun i ↦ (hlim i).2.tendstoUniformlyOn)
+    hlimout.1.tendstoUniformlyOn hlimout.2.tendstoUniformlyOn).1 hFu,
     index_floerConformalSobolevOperator_eq_of_movingEnds_data _ (fun _ _ ↦ rfl)
     (fun i ↦ hHs (b i)) (fun _ ↦ rfl) (hHs bout) ha hsep hout hX (x := fun _ _ ↦ 0)
     (fun i ↦ hx (b i)) hnd (Je := fun _ _ _ ↦ AlmostComplexStructure.ofComplexModule F)
@@ -387,8 +339,9 @@ private theorem isFredholm_and_index_eq_of_movingEnds_data_div_two_mul_norm_sq
     (J := fun _ _ ↦ AlmostComplexStructure.ofComplexModule F) (J' := J) (fun _ _ _ ↦ rfl)
     (fun _ _ ↦ rfl) hJeq hJout (fun _ _ _ ↦ ⟨rfl, rfl⟩) (fun _ _ ↦ ⟨rfl, rfl⟩) hK hKout
     (fun _ _ ↦ contDiffAt_const) (fun z hz ↦ hKm 1 hz (u z)) (fun z hz ↦ hKm I hz (u z)) hJ hKs
-    hKt (fun _ _ ↦ hi.tames) hJt (fun _ _ ↦ hi) hJc hu hF hFout (fun i ↦ (hlim i).1)
-    (fun i ↦ (hlim i).2) hlimout.1 hlimout.2 hFu⟩
+    hKt (fun _ _ ↦ hi.tames) hJt (fun _ _ ↦ hi) hJc hu hF hFout
+    (fun i ↦ (hlim i).1.tendstoUniformlyOn) (fun i ↦ (hlim i).2.tendstoUniformlyOn)
+    hlimout.1.tendstoUniformlyOn hlimout.2.tendstoUniformlyOn hFu⟩
 
 /-- **Spheres with moving input ends with the quadratic model ends have the index of the model.**
 Let `F` be a finite-dimensional complex inner product space with the symplectic form
