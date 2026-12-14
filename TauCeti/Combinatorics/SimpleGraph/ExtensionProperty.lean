@@ -59,28 +59,29 @@ theorem hasExtensionProperty_def : G.HasExtensionProperty ↔ ∀ s t : Finset V
 
 namespace HasExtensionProperty
 
+/-- A finite set can be excluded from the choice of witness, even if it meets either
+side of the extension request. -/
+theorem exists_witness_notMem (hG : G.HasExtensionProperty) {s t : Finset V}
+    (hst : Disjoint s t) (F : Finset V) :
+    ∃ z, z ∉ F ∧ z ∉ t ∧ (∀ u ∈ s, G.Adj z u) ∧ ∀ w ∈ t, ¬G.Adj z w := by
+  classical
+  have hd : Disjoint s (t ∪ (F \ s)) :=
+    Finset.disjoint_union_right.mpr ⟨hst,
+      Finset.disjoint_left.mpr fun _ ha hb ↦ (Finset.mem_sdiff.mp hb).2 ha⟩
+  obtain ⟨z, hz, ha, hb⟩ := hG _ _ hd
+  refine ⟨z, fun h ↦ hz (Finset.mem_union_right _ ?_), fun h ↦ hz (Finset.mem_union_left _ h),
+    ha, fun w hw ↦ hb w (Finset.mem_union_left _ hw)⟩
+  exact Finset.mem_sdiff.mpr ⟨h, fun hs ↦ (ha z hs).ne rfl⟩
+
 /-- In a graph with the extension property, disjoint finite sets `s` and `t` admit infinitely many
 vertices outside `t` adjacent to every vertex in `s` and nonadjacent to every vertex in `t`. -/
 theorem infinite_setOf_witness (hG : G.HasExtensionProperty) {s t : Finset V}
     (hst : Disjoint s t) :
     {z | z ∉ t ∧ (∀ u ∈ s, G.Adj z u) ∧ ∀ w ∈ t, ¬ G.Adj z w}.Infinite := by
   classical
-  by_contra hInfinite
-  let S := {z | z ∉ t ∧ (∀ u ∈ s, G.Adj z u) ∧ ∀ w ∈ t, ¬ G.Adj z w}
-  have hFinite : S.Finite := Set.not_infinite.mp hInfinite
-  let SFin := hFinite.toFinset
-  have hdisj : Disjoint s SFin := by
-    apply Finset.disjoint_left.mpr
-    intro v hvs hvS
-    have hvWitness : v ∈ S := hFinite.mem_toFinset.mp hvS
-    exact (hvWitness.2.1 v hvs).ne rfl
-  have hrequest : Disjoint s (t ∪ SFin) :=
-    Finset.disjoint_union_right.mpr ⟨hst, hdisj⟩
-  obtain ⟨z, hz, hzAdj, hzNonadj⟩ := hasExtensionProperty_def.mp hG s (t ∪ SFin) hrequest
-  have hzWitness : z ∈ S :=
-    ⟨fun hzt => hz (Finset.mem_union_left _ hzt), hzAdj,
-      fun w hw => hzNonadj w (Finset.mem_union_left _ hw)⟩
-  exact hz (Finset.mem_union_right _ (hFinite.mem_toFinset.mpr hzWitness))
+  intro hf
+  obtain ⟨z, hz, hw⟩ := hG.exists_witness_notMem hst hf.toFinset
+  exact hz (hf.mem_toFinset.mpr hw)
 
 /-- A graph with the extension property has an infinite vertex type. -/
 theorem infinite (hG : G.HasExtensionProperty) : Infinite V :=
