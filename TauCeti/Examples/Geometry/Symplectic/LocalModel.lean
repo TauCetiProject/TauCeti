@@ -51,13 +51,13 @@ action. The model is the balanced product `Y = G ×_G V` with fibre map `v ↦ �
 (`TauCeti.Examples.LocalModel.fixedPointModelDiffeomorph`). It carries `Ω` to `ω_V`
 (`TauCeti.Examples.LocalModel.mpullback_fixedPointModelDiffeomorph_balancedProductInducedForm`)
 and the momentum map `[g, v] ↦ Ad*_g (ν + μ_V(v))` of `Y` to `ν + μ_V`
-(`TauCeti.Examples.LocalModel.balancedProductInducedMomentMap_fixedPointModelDiffeomorph`). No
+(`TauCeti.Examples.LocalModel.balancedProductInducedMomentumMap_fixedPointModelDiffeomorph`). No
 compactness of `G` is used; at a fixed point of a proper action the stabilizer `G` is compact.
 
 For the circle acting on `V = ℂ` by `e^{it}`, with `ω(v, w) = Im (conj v w)`, the quadratic
 momentum map on the generator of `t ↦ e^{it}` is
 `μ_V(z) = ½ ω(i z, z) = -½ |z|²`
-(`TauCeti.Examples.LocalModel.linearActionMomentMap_circle_complex`), the momentum map of the
+(`TauCeti.Examples.LocalModel.linearActionMomentumMap_circle_complex`), the momentum map of the
 circle acting on `ℂ` (`TauCeti.imInnerSymplecticForm_linearActionMomentMap_circle`).
 
 ## References
@@ -206,20 +206,22 @@ theorem fixedPointMomentumMap_apply (ν : E →L[ℝ] ℝ) (v : V) (ξ : E) :
 
 variable {ωV} (hω : ∀ (g : G) (u w : V), ωV (g • u) (g • w) = ωV u w) (ν : E →L[ℝ] ℝ)
 
-include hω in
-omit [I.Boundaryless] [IsClosed (K : Set G)] [FiniteDimensional ℝ F] [LieGroup 𝓘(ℝ, F) ∞ K]
-  [ContMDiffSMul 𝓘(ℝ, F) I ∞ K G] [ContMDiffSMul 𝓘(ℝ, F) 𝓘(ℝ, V) ∞ K V] in
-/-- The fibre momentum map of the quadratic model is smooth: its components are those of the
-momentum map `μ_V`, shifted by constants. -/
+omit [I.Boundaryless] [LieGroup I ∞ G] [IsClosed (K : Set G)] [FiniteDimensional ℝ F]
+  [LieGroup 𝓘(ℝ, F) ∞ K] [ContMDiffSMul 𝓘(ℝ, F) I ∞ K G]
+  [ContMDiffSMul 𝓘(ℝ, F) 𝓘(ℝ, V) ∞ K V] in
+/-- The fibre momentum map of the quadratic model is smooth: each component
+`v ↦ ν ξ + ½ ω_V(ξ_V v, v)` is a quadratic function of `v`, shifted by a constant. -/
 theorem contMDiff_fixedPointMomentumMap :
     ContMDiff 𝓘(ℝ, V) 𝓘(ℝ, E →L[ℝ] ℝ) ∞ (fixedPointMomentumMap I G ωV ν) := by
-  have hμ := (ωV.isMomentMap_linearActionMomentMap (I := I) (G := G) hω).add_const
-    (show Module.Dual ℝ (GroupLieAlgebra I G) from ν.toLinearMap)
   refine contMDiff_iff_contDiff.2 (contDiff_clm_apply_iff.2 fun ξ ↦ ?_)
-  convert contMDiff_iff_contDiff.1 (hμ.contMDiff ξ) using 1
+  let B := ωV.toBilinForm.toContinuousBilinearMap
+  let A := LinearMap.toContinuousLinearMap (fundamentalLinearMap I G V ξ)
+  have h : ContDiff ℝ ∞ fun v ↦ B (A v) v := (B.contDiff.comp A.contDiff).clm_apply contDiff_id
+  convert (contDiff_const (c := ν ξ)).add (h.div_const 2) using 1
   funext v
-  rw [fixedPointMomentumMap_apply]
-  exact add_comm _ _
+  simp only [B, A, fixedPointMomentumMap_apply, LinearMap.toContinuousBilinearMap_apply,
+    LinearMap.coe_toContinuousLinearMap']
+  exact congrArg (ν ξ + ·) (ωV.linearActionMomentMap_apply (I := I) (G := G) v ξ)
 
 include hω in
 omit [I.Boundaryless] [IsClosed (K : Set G)] [FiniteDimensional ℝ F] [LieGroup 𝓘(ℝ, F) ∞ K]
@@ -240,7 +242,7 @@ include hω in
 omit [I.Boundaryless] [IsClosed (K : Set G)] in
 /-- **The fibre momentum map restricts to the momentum map of `K`**: `v ↦ (ν + μ_V(v)) ∘ dι` is
 a momentum map of the action of `K` on `(V, ω_V)`, for the inclusion `ι : K → G`. -/
-theorem isMomentMap_fixedPointMomentumMap :
+theorem isMomentumMap_fixedPointMomentumMap :
     ωV.constSmooth.IsMomentMap (InfinitesimalAction.fundamental 𝓘(ℝ, F) K 𝓘(ℝ, V) V)
       fun v ↦ (fixedPointMomentumMap I G ωV ν v : E →ₗ[ℝ] ℝ) ∘ₗ
         (K.subtype.groupLieAlgebraMap 𝓘(ℝ, F) I).toLinearMap := by
@@ -302,11 +304,11 @@ theorem mpullback_fixedPointModelDiffeomorph_balancedProductInducedForm (hK : �
 
 /-- **The quadratic model has the momentum map `ν + μ_V`.** Along the diffeomorphism
 `V ≃ G ×_G V`, the momentum map `[g, v] ↦ Ad*_g (ν + μ_V(v))` of the model is `ν + μ_V`. -/
-theorem balancedProductInducedMomentMap_fixedPointModelDiffeomorph (hK : ∀ g : G, g ∈ K)
+theorem balancedProductInducedMomentumMap_fixedPointModelDiffeomorph (hK : ∀ g : G, g ∈ K)
     (v : V) (ξ : E) :
     balancedProductInducedMomentMap G hfK (fixedPointModelDiffeomorph (I := I) K F hK v) ξ =
       ν ξ + SymplecticForm.linearActionMomentMap I G ωV v ξ := by
-  rw [fixedPointModelDiffeomorph_apply, balancedProductInducedMomentMap_mk_one]
+  rw [fixedPointModelDiffeomorph_apply, balancedProductInducedMomentumMap_mk_one]
   rfl
 
 end FixedPoint
@@ -317,7 +319,7 @@ open Complex in
 /-- **The quadratic model of the circle acting on `ℂ`.** On the generator `ξ` of `t ↦ e^{it}`, the
 quadratic momentum map of the circle acting on `(ℂ, Im (conj v w))` is
 `μ_V(z)(ξ) = ½ ω(i z, z) = -½ |z|²`. -/
-theorem linearActionMomentMap_circle_complex (z : ℂ) {ξ : GroupLieAlgebra (𝓡 1) Circle}
+theorem linearActionMomentumMap_circle_complex (z : ℂ) {ξ : GroupLieAlgebra (𝓡 1) Circle}
     (hξ : mvfderiv (𝓡 1) (fun w : Circle ↦ (w : ℂ)) 1 ξ = I) :
     (imInnerSymplecticForm ℂ).linearActionMomentMap (𝓡 1) Circle z ξ =
         imInnerSymplecticForm ℂ (I * z) z / 2 ∧

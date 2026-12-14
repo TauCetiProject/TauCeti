@@ -85,7 +85,7 @@ the action near the orbit of `p`, with moment map `[g, η, v] ↦ Ad*_g (ν + η
 * `TauCeti.CotangentBundle.mpullback_smul_balancedProductInducedForm`: it is `G`-invariant.
 * `TauCeti.CotangentBundle.isEquivariantMomentMap_balancedProductInducedForm`: the momentum map
   `[g, n] ↦ Ad*_g (f n)` of the action of `G`, which is `f` on the fibre
-  (`TauCeti.CotangentBundle.balancedProductInducedMomentMap_mk_one`).
+  (`TauCeti.CotangentBundle.balancedProductInducedMomentumMap_mk_one`).
 
 ## References
 
@@ -470,7 +470,7 @@ omit [TopologicalSpace N] [FiniteDimensional ℝ E] [I.Boundaryless] [IsClosed (
   [T2Space N] in
 /-- **The momentum map on the fibre.** On the fibre `n ↦ [1, n]`, the momentum map
 `[g, n] ↦ Ad*_g (f n)` of `G ×_K N` is `f`. -/
-theorem balancedProductInducedMomentMap_mk_one (n : N) :
+theorem balancedProductInducedMomentumMap_mk_one (n : N) :
     balancedProductInducedMomentMap G hfK (BalancedProduct.mk K (K.toRightTranslation 1) n) =
       (f n : E →ₗ[ℝ] ℝ) := by
   rw [balancedProductInducedMomentMap_mk, map_one]
