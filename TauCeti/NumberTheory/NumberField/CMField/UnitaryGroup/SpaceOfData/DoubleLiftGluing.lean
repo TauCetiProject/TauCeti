@@ -116,6 +116,16 @@ theorem star_residueOverN_apply_of_notMem (y : P → ZMod N) {v : HeightOneSpect
   rw [← indicatorOne_mul_residueOverN, star_mul, star_indicatorOne, FiniteAdeleRing.mul_apply,
     indicatorOne_apply_of_notMem (by simpa), mul_zero]
 
+/-- At the conjugate of a place `w` of `P`, the conjugate of `y / N` is `y_w / N`. -/
+@[simp]
+theorem star_residueOverN_apply_conjPlace (y : P → ZMod N) (w : P) :
+    star (residueOverN P N y) (w : HeightOneSpectrum (𝓞 E)).conjPlace =
+      algebraMap E ((w : HeightOneSpectrum (𝓞 E)).conjPlace.adicCompletion E)
+        (((y w).val : E) / N) := by
+  rw [star_apply_conjPlace, residueOverN_apply_of_mem,
+    HeightOneSpectrum.adicCompletionCongr_algebraMap]
+  simp
+
 namespace WeilData
 
 variable {a b c : Type*}
@@ -140,6 +150,32 @@ theorem poleColumn_apply [DecidableEq a] (i₀ : a) (y : b → P → ZMod N) (p 
 theorem poleRow_apply [DecidableEq c] (k₀ : c) (y : b → P → ZMod N) (p : c × b) :
     poleRow P N k₀ y p = if p.1 = k₀ then -star (residueOverN P N (y p.2)) else 0 :=
   (rfl)
+
+omit [IsCMField E] in
+/-- The entries of column `i₀` of `P_y` are `−y / N`. -/
+@[simp]
+theorem poleColumn_apply_self [DecidableEq a] (i₀ : a) (y : b → P → ZMod N) (j : b) :
+    poleColumn P N i₀ y (j, i₀) = -residueOverN P N (y j) := by
+  simp [poleColumn_apply]
+
+omit [IsCMField E] in
+/-- The entries of `P_y` off column `i₀` are `0`. -/
+@[simp]
+theorem poleColumn_apply_of_ne [DecidableEq a] {i₀ i : a} (y : b → P → ZMod N) (j : b)
+    (h : i ≠ i₀) : poleColumn P N i₀ y (j, i) = 0 := by
+  simp [poleColumn_apply, h]
+
+/-- The entries of row `k₀` of `R_y` are `−ȳ / N`. -/
+@[simp]
+theorem poleRow_apply_self [DecidableEq c] (k₀ : c) (y : b → P → ZMod N) (j : b) :
+    poleRow P N k₀ y (k₀, j) = -star (residueOverN P N (y j)) := by
+  simp [poleRow_apply]
+
+/-- The entries of `R_y` off row `k₀` are `0`. -/
+@[simp]
+theorem poleRow_apply_of_ne [DecidableEq c] {k₀ k : c} (y : b → P → ZMod N) (j : b)
+    (h : k ≠ k₀) : poleRow P N k₀ y (k, j) = 0 := by
+  simp [poleRow_apply, h]
 
 omit [IsCMField E] in
 /-- The entries of `P_y` vanish at every place outside `P`. -/
