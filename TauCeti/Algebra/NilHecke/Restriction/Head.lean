@@ -44,7 +44,8 @@ theorem eraseLast_coinvariantRepresentation_blockMap_zero (a : NilHeckeAlgebra R
       (blockMap 0 n (n + 1) (by omega) a) q) =
         coinvariantRepresentation R n a (eraseLast R n q) := by
   obtain ⟨p, rfl⟩ := mk_rename_castSucc_surjective (R := R) (n := n) q
-  rw [coinvariantRepresentation_blockMap_mk_rename, eraseLast_mk_rename,
+  rw [Fin.castSucc, coinvariantRepresentation_blockMap_zero_mk_rename_castAdd,
+    ← Fin.castSucc, eraseLast_mk_rename,
     eraseLast_mk_rename, coinvariantRepresentation_mk]
 
 /-- On deletion, the final one-strand algebra acts by its constant coefficient. -/

@@ -76,7 +76,8 @@ theorem blockMap_zero_smul_lastStrandTensorEquiv_tmul (a : NilHeckeAlgebra R n)
   simp only [tensorProduct_smul_eq_concat_smul, concat_tmul, map_one, mul_one] at h
   rw [lastStrandTensorEquiv_tmul,
     mul_comm (mk R _ (rename Fin.castSucc p)) (lastStrandCoefficientMap R n q), h,
-    smul_eq_coinvariantRepresentation, coinvariantRepresentation_blockMap_mk_rename,
+    smul_eq_coinvariantRepresentation,
+    Fin.castSucc, coinvariantRepresentation_blockMap_zero_mk_rename_castAdd, ← Fin.castSucc,
     lastStrandTensorEquiv_tmul]
   exact mul_comm _ _
 
