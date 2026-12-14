@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.SetTheory.Descriptive.EZero
+import Mathlib.Order.SuccPred.Relation
 
 /-!
 # Odometer generation of `E₀`
@@ -136,17 +137,13 @@ theorem eZero_iff_eqvGen_odometerRel {x y : ℕ → Bool} :
         (by intros; simp)
     have hreach : ∀ m < 2 ^ N, Relation.EqvGen odometerRel
         (prependWord (List.replicate N false) z) (prependWord (odometerBits N m) z) := by
-      intro m
-      induction m with
-      | zero =>
-        intro _
-        rw [odometerBits_zero]
-        exact Relation.EqvGen.refl _
-      | succ m ih =>
-        intro hm
-        exact Relation.EqvGen.trans _ (prependWord (odometerBits N m) z) _
-          (ih (Nat.lt_of_succ_lt hm))
-          (Relation.EqvGen.rel _ _ (odometerRel_prependWord_odometerBits_succ hm z))
+      intro m hm
+      let f : ℕ → ℕ → Bool := fun i => prependWord (odometerBits N i) z
+      have hrt : Relation.ReflTransGen (fun i j => odometerRel (f i) (f j)) 0 m :=
+        reflTransGen_of_succ_of_le _ (fun i hi =>
+          odometerRel_prependWord_odometerBits_succ (lt_of_le_of_lt hi.2 hm) z) (Nat.zero_le m)
+      simpa [f, odometerBits_zero] using
+        Relation.reflTransGen_le_eqvGen odometerRel _ _ (hrt.lift f fun _ _ h => h)
     obtain ⟨mx, hmx, hbx⟩ := exists_odometerBits_eq (List.ofFn fun i : Fin N => x i)
     obtain ⟨my, hmy, hby⟩ := exists_odometerBits_eq (List.ofFn fun i : Fin N => y i)
     simp only [List.length_ofFn] at hmx hbx hmy hby
