@@ -13,11 +13,12 @@ import TauCeti.NumberTheory.NumberField.CMField.UnimodularHermitian
 
 Let `E` be a CM field and `Ô` its integral finite adeles. If a matrix `b` over `Ô` has an
 orthonormal frame `l ∈ GL_n(Ô)`, so that `lᴴ * b * l = 1`, then so does `l * g` for every
-integral unitary matrix `g`. For a family of pairwise non-conjugate finite places `wᵢ`, the
-reduction of integral unitary matrices at the distinct `wᵢ` is surjective, so `g` can be chosen
-to undo the reductions of `l`: the frame `l * g` reduces to `1` at every `wᵢ`. When `E`
-contains a primitive fourth and a primitive seventh root of unity, every hermitian matrix over
-`Ô` with unit determinant has an orthonormal frame, hence one trivial at the `wᵢ`.
+integral unitary matrix `g`. For a family of finite places `wᵢ` with no `wᵢ` conjugate to any
+`wⱼ` (so every `wᵢ` is split), the reduction of integral unitary matrices at the distinct `wᵢ` is
+surjective, so `g` can be chosen to undo the reductions of `l`: the frame `l * g` reduces to `1`
+at every `wᵢ`. When `E` contains a primitive fourth and a primitive seventh root of unity, every
+hermitian matrix over `Ô` with unit determinant has an orthonormal frame, hence one trivial at
+the `wᵢ`.
 
 ## Main results
 
@@ -48,18 +49,6 @@ variable {E : Type*} [Field E] [NumberField E] [IsCMField E] {ι : Type*} [Finty
 
 namespace TauCeti
 
-/-- The reduction at a family of places of an integral unitary matrix `a` over `Ô`, read in
-`K₀`, is its reduction as a matrix over `Ô`. -/
-@[simp]
-theorem integralAdelicUnitaryGroup.residuePi_integralAdelicUnitaryGroupEquiv {σ : Type*}
-    (w : σ → HeightOneSpectrum (𝓞 E)) (a : unitarySubgroup (GL ι (integralAdeles (𝓞 E) E))) :
-    integralAdelicUnitaryGroup.residuePi E ι w (integralAdelicUnitaryGroupEquiv E ι a) =
-      integralGLResiduePi E ι w a := by
-  funext i
-  rw [integralGLResiduePi_apply, integralAdelicUnitaryGroup.residuePi_apply,
-    integralAdelicUnitaryGroup.residueProj_apply,
-    integralAdelicUnitaryGroup.integralProj_integralAdelicUnitaryGroupEquiv]
-
 /-- The case of `exists_conjTranspose_mul_mul_eq_one_and_integralGLResiduePi_eq_one` with pairwise
 distinct places. -/
 private theorem exists_conjTranspose_mul_mul_eq_one_and_integralGLResiduePi_eq_one_of_injective
@@ -85,8 +74,9 @@ private theorem exists_conjTranspose_mul_mul_eq_one_and_integralGLResiduePi_eq_o
     _ = 1 := by rw [hl, Matrix.mul_one, ha']
 
 /-- **Correcting an orthonormal frame at given places.** Let `w` be a family of finite places of
-the CM field `E`, pairwise non-conjugate. If `lᴴ * b * l = 1` for some `l ∈ GL_n(Ô)`, then
-`kᴴ * b * k = 1` for some `k ∈ GL_n(Ô)` whose reduction is `1` at every `wᵢ`. -/
+the CM field `E`, with no `wᵢ` conjugate to any `wⱼ` (so every `wᵢ` is split). If
+`lᴴ * b * l = 1` for some `l ∈ GL_n(Ô)`, then `kᴴ * b * k = 1` for some `k ∈ GL_n(Ô)` whose
+reduction is `1` at every `wᵢ`. -/
 theorem exists_conjTranspose_mul_mul_eq_one_and_integralGLResiduePi_eq_one
     {b : Matrix ι ι (integralAdeles (𝓞 E) E)} {l : GL ι (integralAdeles (𝓞 E) E)}
     (hl : l.valᴴ * b * l.val = 1) {σ : Type*} {w : σ → HeightOneSpectrum (𝓞 E)}
@@ -110,8 +100,8 @@ namespace Matrix.IsHermitian
 /-- **Orthonormal frames over `Ô` trivial at given places.** If the CM field `E` contains a
 primitive fourth and a primitive seventh root of unity, every hermitian matrix `b` over the
 integral finite adeles `Ô` with unit determinant satisfies `kᴴ * b * k = 1` for some
-`k ∈ GL_n(Ô)` whose reduction is `1` at every place of a family `w` of finite places, pairwise
-non-conjugate. -/
+`k ∈ GL_n(Ô)` whose reduction is `1` at every place of a family `w` of finite places, with no
+`wᵢ` conjugate to any `wⱼ` (so every `wᵢ` is split). -/
 theorem exists_conjTranspose_mul_mul_eq_one_and_integralGLResiduePi_eq_one
     {b : Matrix ι ι (integralAdeles (𝓞 E) E)} (hb : b.IsHermitian)
     {ζ₄ ζ₇ : E} (h₄ : IsPrimitiveRoot ζ₄ 4) (h₇ : IsPrimitiveRoot ζ₇ 7) (hdet : IsUnit b.det)

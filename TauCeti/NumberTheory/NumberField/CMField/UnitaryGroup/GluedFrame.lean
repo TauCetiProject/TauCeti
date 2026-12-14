@@ -17,8 +17,8 @@ when `π π̄ = N`. Over the finite adeles of a CM field, for `N` integral, that
 of a hermitian matrix over the integral finite adeles `Ô` with unit determinant. So, when the
 field contains a primitive fourth and a primitive seventh root of unity, `x = B * k` satisfies
 `xᴴ * J * x = 1` for some `k ∈ GL_n(Ô)` trivial at the places of a family of finite places,
-pairwise non-conjugate. The columns of `x` span the same `Ô`-lattice as
-those of `B`. This is the finite counterpart of the archimedean frames in
+none conjugate to another or to itself (so all split). The columns of `x` span the same
+`Ô`-lattice as those of `B`. This is the finite counterpart of the archimedean frames in
 `TauCeti.exists_star_mul_gradedGram_mul_eq_diagonal_sign`.
 
 ## Main results
@@ -51,8 +51,8 @@ variable {E : Type*} [Field E] [NumberField E] [IsCMField E] (X : Type*) [Fintyp
 containing a primitive fourth and a primitive seventh root of unity, `N` an integral finite
 adele and `π` a finite idele with `π π̄ = N`. For the glued basis `B = gradedGluedBasis X s u a π`
 of the graded Gram matrix `J = gradedGram (X ⊕ Unit) s N` over the finite adeles, some
-`k ∈ GL_n(Ô)` whose reduction is `1` at every place of a family `w` of finite places, pairwise
-non-conjugate, satisfies `xᴴ * J * x = 1` for `x = B * k`. -/
+`k ∈ GL_n(Ô)` whose reduction is `1` at every place of a family `w` of finite places, with no
+`wᵢ` conjugate to any `wⱼ` (so every `wᵢ` is split), satisfies `xᴴ * J * x = 1` for `x = B * k`. -/
 theorem exists_conjTranspose_mul_gradedGram_mul_eq_one_and_integralGLResiduePi_eq_one
     {N : integralAdeles (𝓞 E) E} {ζ₄ ζ₇ : E} (h₄ : IsPrimitiveRoot ζ₄ 4)
     (h₇ : IsPrimitiveRoot ζ₇ 7) {π : 𝔸ᶠ[E]ˣ} (hπ : (π : 𝔸ᶠ[E]) * star (π : 𝔸ᶠ[E]) = N)

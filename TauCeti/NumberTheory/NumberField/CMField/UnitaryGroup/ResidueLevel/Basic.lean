@@ -204,6 +204,19 @@ theorem residuePi_apply {σ : Type*} (w : σ → HeightOneSpectrum (𝓞 E))
   (rfl)
 
 open FiniteAdeleRing in
+/-- The reduction at a family of places of an integral unitary matrix `a` over `Ô`, read in
+`K₀`, is its reduction as a matrix over `Ô`. -/
+@[simp]
+theorem residuePi_integralAdelicUnitaryGroupEquiv {σ : Type*}
+    (w : σ → HeightOneSpectrum (𝓞 E)) (a : unitarySubgroup (GL ι (integralAdeles (𝓞 E) E))) :
+    residuePi E ι w (integralAdelicUnitaryGroupEquiv E ι a) =
+      integralGLResiduePi E ι w a := by
+  funext i
+  rw [integralGLResiduePi_apply, residuePi_apply,
+    residueProj_apply,
+    integralProj_integralAdelicUnitaryGroupEquiv]
+
+open FiniteAdeleRing in
 /-- For a family with finite range, the kernel of reduction is the principal level of the product
 of the distinct primes in the range, viewed inside the integral adelic group. -/
 theorem ker_residuePi {σ : Type*} (w : σ → HeightOneSpectrum (𝓞 E))
