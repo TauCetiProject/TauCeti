@@ -230,8 +230,12 @@ theorem eLorentzNorm_iSup_transform_le {f : ℕ → Ω → E} (hf : Martingale f
       eLorentzNorm (fun ω ↦ z ω (g 0 ω) + ∑ k ∈ range n, v (k + 1) ω (g (k + 1) ω - g k ω))
         1 ∞ μ ≤ ↑(18 * K + 8 * L) * eLpNorm (g n) 1 μ := by
     push_cast
-    exact eLorentzNorm_transform_le hg (fun x ↦ ((hz x).mono (ℱ.le 0)).aestronglyMeasurable)
-      (fun k hk x ↦ ((hv k hk x).mono (ℱ.le (k + 1))).aestronglyMeasurable) hvL hq hK
+    exact eLorentzNorm_transform_le hg (hg.stronglyAdapted 0)
+      (fun x ↦ ((hz x).mono (ℱ.le 0)).aestronglyMeasurable)
+      (fun k hk x ↦ ((hv k hk x).mono (ℱ.le (k + 1))).aestronglyMeasurable)
+      (fun k hk x ↦ (hvL k hk).mono fun ω hω ↦ (ContinuousLinearMap.le_opENorm _ _).trans
+        (by gcongr; exact eNorm_le_coe.2 hω))
+      hq fun g hg _ ↦ hK g hg
   have h := eLorentzNorm_iSup_transform_le_of_weak_one hf hz hv (hT f hf) fun g hg _ ↦ hT g hg
   push_cast at h
   exact h
