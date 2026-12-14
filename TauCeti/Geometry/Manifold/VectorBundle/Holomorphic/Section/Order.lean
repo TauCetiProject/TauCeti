@@ -58,7 +58,7 @@ private theorem analyticOrderAt_vectorSectionChartReading_le
   have hB : AnalyticAt K B (c' x) :=
     (Trivialization.contMDiffAt_coordChangeL_of_mem_maximalAtlas ht ht' hxt
       hxt').analyticAt_comp_extend_symm hc' hx'
-  have heq := vectorSectionChartReading_eventuallyEq_coordChangeL_apply K hx hx' hxt hxt' σ
+  have heq := c'.vectorSectionChartReading_eventuallyEq_coordChangeL_apply K hx hx' hxt hxt' σ
   rw [analyticOrderAt_congr heq]
   have hgc : g (c' x) = c x := congrArg c (c'.left_inv hx')
   rw [← hgc]
@@ -90,7 +90,7 @@ def scalarSectionChartReading (c : OpenPartialHomeomorph X ℂ) (t : Trivializat
   q (c.vectorSectionChartReading t σ z)
 
 /-- The scalar reading identifies the vector reading with a point of the model field. -/
-theorem _root_.OpenPartialHomeomorph.scalarSectionChartReading_apply_eq
+theorem scalarSectionChartReading_eq_vectorSectionChartReading
     (c : OpenPartialHomeomorph X ℂ)
     (t : Trivialization F (π F E)) (q : F ≃L[ℂ] ℂ) (σ : ∀ z, E z) (z : ℂ) :
     scalarSectionChartReading c t q σ z = q (c.vectorSectionChartReading t σ z) := (rfl)
@@ -141,9 +141,10 @@ theorem scalarSectionChartReading_eventuallyEq_scalarCoordChange_mul {x : X}
     scalarSectionChartReading c' t' q' σ =ᶠ[𝓝 (c' x)] fun z ↦
       t.scalarCoordChange t' q q' (c'.symm z) *
         scalarSectionChartReading c t q σ (c (c'.symm z)) := by
-  filter_upwards [vectorSectionChartReading_eventuallyEq_coordChangeL_apply ℂ hx hx' hxt hxt' σ]
+  filter_upwards [c'.vectorSectionChartReading_eventuallyEq_coordChangeL_apply ℂ hx hx' hxt hxt' σ]
     with z hz
-  rw [c'.scalarSectionChartReading_apply_eq, c.scalarSectionChartReading_apply_eq, hz,
+  rw [scalarSectionChartReading_eq_vectorSectionChartReading,
+    scalarSectionChartReading_eq_vectorSectionChartReading, hz,
     t.apply_coordChangeL_eq_scalarCoordChange_mul t' q q']
 
 /-- Changing the holomorphic base chart and the holomorphic line frame preserves the extended

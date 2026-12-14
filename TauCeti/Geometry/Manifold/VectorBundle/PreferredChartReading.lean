@@ -20,8 +20,9 @@ a point `c` takes `φ = chartAt E c` and `e = trivializationAt F V c`.
 
 * `OpenPartialHomeomorph.vectorSectionChartReading`: the fibre coordinate in a base chart and
   bundle trivialization.
-* `TauCeti.vectorSectionChartReading_eventuallyEq_coordChangeL_apply`: on an overlap, the
-  readings are related by the base chart transition and the fibre coordinate change `coordChangeL`.
+* `OpenPartialHomeomorph.vectorSectionChartReading_eventuallyEq_coordChangeL_apply`: on an
+  overlap, the readings are related by the base chart transition and the fibre coordinate change
+  `coordChangeL`.
 * `TauCeti.preferredChartReading`: the reading of a section in the preferred charts at a point.
 * `TauCeti.preferredChartReading_chartAt`: at the chart coordinate of a point `z` of the chart
   source, the reading is `s z` read in the preferred trivialization.
@@ -63,28 +64,25 @@ theorem vectorSectionChartReading_apply_chart (c : OpenPartialHomeomorph X K)
     c.vectorSectionChartReading t σ (c y) = (t (TotalSpace.mk' F y (σ y))).2 := by
   rw [c.vectorSectionChartReading_apply, c.left_inv hy]
 
-end OpenPartialHomeomorph
-
 open Filter Topology
-
-namespace TauCeti
 
 /-- On a chart overlap the second reading is obtained by applying the fibre coordinate
 change to the first reading in the new base coordinate. -/
-theorem vectorSectionChartReading_eventuallyEq_coordChangeL_apply (R : Type*) [Semiring R]
+theorem vectorSectionChartReading_eventuallyEq_coordChangeL_apply {H : Type*} [TopologicalSpace H]
+    (c' : OpenPartialHomeomorph X H) {c : OpenPartialHomeomorph X K} (R : Type*) [Semiring R]
     [AddCommMonoid F] [Module R F] [∀ z, AddCommMonoid (E z)] [∀ z, Module R (E z)]
-    {H : Type*} [TopologicalSpace H] {c : OpenPartialHomeomorph X K}
-    {c' : OpenPartialHomeomorph X H}
     {t t' : Trivialization F (π F E)} [t.IsLinear R] [t'.IsLinear R] {x : X} (hx : x ∈ c.source)
     (hx' : x ∈ c'.source) (hxt : x ∈ t.baseSet) (hxt' : x ∈ t'.baseSet) (σ : ∀ x, E x) :
     c'.vectorSectionChartReading t' σ =ᶠ[𝓝 (c' x)] fun z ↦ t.coordChangeL R t' (c'.symm z)
       (c.vectorSectionChartReading t σ (c (c'.symm z))) := by
   filter_upwards [c'.tendsto_symm hx' (((c.open_source.inter t.open_baseSet).inter
     t'.open_baseSet).mem_nhds ⟨⟨hx, hxt⟩, hxt'⟩)] with z hz
-  rw [c.vectorSectionChartReading_apply_chart t σ hz.1.1, t.coordChangeL_apply' t' ⟨hz.1.2, hz.2⟩]
+  rw [c'.vectorSectionChartReading_apply, c.vectorSectionChartReading_apply_chart t σ hz.1.1,
+    t.coordChangeL_apply' t' ⟨hz.1.2, hz.2⟩]
+  -- `coordChange` is by definition `t' (t.symm _)`, which is the form `coordChangeL_apply'` gives.
   exact (t.coordChange_apply_snd t' (p := ⟨_, σ (c'.symm z)⟩) hz.1.2).symm
 
-end TauCeti
+end OpenPartialHomeomorph
 
 end ChartReading
 
