@@ -356,7 +356,7 @@ vanishes identically.** On a compact connected Riemann surface `M`, let `D` be a
 Cauchy–Riemann operator on a smooth complex line bundle `L`, and `D*` its formal adjoint for
 compatible metrics and a smooth connection. A smooth `(0,1)`-form `η` with `D* η = 0` which
 vanishes on a set `S` with `-(c₁(L)[M] + χ(M)) < S.ncard` is zero. Since `Set.ncard` is `0` for an
-infinite set, only finite sets `S` give information. -/
+infinite set, an infinite `S` satisfies this condition exactly when `c₁(L)[M] + χ(M) > 0`. -/
 theorem eq_zero_of_mem_kerFormalAdjoint_of_neg_evalFundamentalClass_add_eulerChar_lt_ncard
     [ConnectedSpace M] (hη : η ∈ hD.kerFormalAdjoint cov) {S : Set M} (hS : ∀ x ∈ S, η x = 0)
     (hlt : -(((complexHomologicalOrientation M).evalFundamentalClass Complex.finrank_real_complex
