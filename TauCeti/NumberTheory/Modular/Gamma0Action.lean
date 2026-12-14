@@ -49,7 +49,8 @@ through `(x : y)` has length `N / (d · gcd(d, N / d))` for `d = gcd(y, N)`.
 * `TauCeti.ModularGroup.modularTriple_Gamma0Projective_σinf_apply` and its companions for `σ1`
   and `σ0`: the modular triple of `Gamma0Projective N` acts on `ℙ¹(ℤ/N)` by `T`, `S` and `U`,
   whose actions on coordinates are `TauCeti.ModularGroup.map_T_smul`,
-  `TauCeti.ModularGroup.map_S_smul` and `TauCeti.ModularGroup.map_U_smul`.
+  `TauCeti.ModularGroup.map_S_smul` and `TauCeti.ModularGroup.map_U_smul`
+  (in `TauCeti.NumberTheory.Modular.Generators`).
 * `TauCeti.ModularGroup.minimalPeriod_modularTriple_Gamma0Projective_σinf`: the length of the
   cycle of `σinf` through `(x : y)`.
 * `TauCeti.ModularGroup.natCard_projectiveLineZMod`: `ℙ¹(ℤ/N)` has `[SL(2, ℤ) : Γ₀(N)]` points.
@@ -70,35 +71,6 @@ public section
 namespace TauCeti.ModularGroup
 
 open _root_.ModularGroup
-
-/-! ### The generators acting on coordinates -/
-
-section Coordinates
-
-variable {R : Type*} [CommRing R] (w : Fin 2 → R)
-
-/-- `T = !![1, 1; 0, 1]` sends `(x, y)` to `(x + y, y)`. -/
-@[simp]
-theorem map_T_smul : SpecialLinearGroup.map (Int.castRingHom R) T • w = ![w 0 + w 1, w 1] := by
-  simp only [Matrix.SpecialLinearGroup.smul_def, Matrix.smul_eq_mulVec]
-  ext i
-  fin_cases i <;> simp [Matrix.mulVec, dotProduct, Fin.sum_univ_two, coe_T]
-
-/-- `S = !![0, -1; 1, 0]` sends `(x, y)` to `(-y, x)`. -/
-@[simp]
-theorem map_S_smul : SpecialLinearGroup.map (Int.castRingHom R) S • w = ![-w 1, w 0] := by
-  simp only [Matrix.SpecialLinearGroup.smul_def, Matrix.smul_eq_mulVec]
-  ext i
-  fin_cases i <;> simp [Matrix.mulVec, dotProduct, Fin.sum_univ_two, coe_S]
-
-/-- `U = S T⁻¹ = !![0, -1; 1, -1]` sends `(x, y)` to `(-y, x - y)`. -/
-@[simp]
-theorem map_U_smul : SpecialLinearGroup.map (Int.castRingHom R) U • w = ![-w 1, w 0 - w 1] := by
-  simp only [Matrix.SpecialLinearGroup.smul_def, Matrix.smul_eq_mulVec]
-  ext i
-  fin_cases i <;> simp [Matrix.mulVec, dotProduct, Fin.sum_univ_two, coe_U, sub_eq_add_neg]
-
-end Coordinates
 
 /-! ### The action of `PSL(2, ℤ)` on `ℙ¹(ℤ/N)` -/
 
@@ -141,7 +113,7 @@ variable (N) in
 `(1 : 0)` exactly when its lower-left entry vanishes modulo `N`. -/
 theorem stabilizer_mk_unimodularOneZero :
     stabilizer PSL(2, ℤ)
-        (Quotient.mk _ (SpecialLinearGroup.unimodularOneZero (ZMod N)) :
+        (Quotient.mk _ (unimodularOneZero (ZMod N)) :
           orbitRel.Quotient (ZMod N)ˣ (unimodularSubMulAction (ZMod N) (Fin 2 → ZMod N))) =
       Gamma0Projective N := by
   ext g
@@ -149,6 +121,18 @@ theorem stabilizer_mk_unimodularOneZero :
   rw [mem_stabilizer_iff, mem_Gamma0Projective_mk, CongruenceSubgroup.Gamma0_mem,
     coe_smul_projectiveLineZMod, SpecialLinearGroup.smul_mk_unimodularOneZero_eq_iff]
   simp
+
+/-- A matrix `A ∈ SL(2, ℤ)` fixes the point `σ • (1 : 0)` of `ℙ¹(ℤ/N)` exactly when the conjugate
+`σ⁻¹ A σ` lies in `Γ₀(N)`. -/
+theorem coe_smul_coe_smul_mk_unimodularOneZero_eq_iff (A σ : SL(2, ℤ)) :
+    (A : PSL(2, ℤ)) • (σ : PSL(2, ℤ)) •
+        (Quotient.mk _ (unimodularOneZero (ZMod N)) :
+          orbitRel.Quotient (ZMod N)ˣ (unimodularSubMulAction (ZMod N) (Fin 2 → ZMod N))) =
+      (σ : PSL(2, ℤ)) • Quotient.mk _ (unimodularOneZero (ZMod N)) ↔
+      σ⁻¹ * A * σ ∈ CongruenceSubgroup.Gamma0 N := by
+  rw [← mem_Gamma0Projective_mk, ← stabilizer_mk_unimodularOneZero, mem_stabilizer_iff,
+    QuotientGroup.mk_mul, QuotientGroup.mk_mul, QuotientGroup.mk_inv, mul_smul, mul_smul,
+    inv_smul_eq_iff]
 
 variable (N) in
 /-- **The cosets of `Gamma0Projective N` are the points of `ℙ¹(ℤ/N)`**: the coset of `g` goes to
@@ -164,7 +148,7 @@ variable (N) in
 @[simp]
 theorem gamma0ProjectiveQuotientEquiv_mk (g : PSL(2, ℤ)) :
     gamma0ProjectiveQuotientEquiv N g =
-      g • Quotient.mk _ (SpecialLinearGroup.unimodularOneZero (ZMod N)) := by
+      g • Quotient.mk _ (unimodularOneZero (ZMod N)) := by
   rw [gamma0ProjectiveQuotientEquiv, Equiv.trans_apply, Subgroup.quotientEquivOfEq_mk,
     quotientStabilizerEquiv_mk]
 
@@ -173,7 +157,7 @@ variable (N) in
 theorem gamma0ProjectiveQuotientEquiv_coe (A : SL(2, ℤ)) :
     gamma0ProjectiveQuotientEquiv N ((A : PSL(2, ℤ)) : PSL(2, ℤ) ⧸ Gamma0Projective N) =
       SpecialLinearGroup.map (Int.castRingHom (ZMod N)) A •
-        Quotient.mk _ (SpecialLinearGroup.unimodularOneZero (ZMod N)) := by
+        Quotient.mk _ (unimodularOneZero (ZMod N)) := by
   rw [gamma0ProjectiveQuotientEquiv_mk, coe_smul_projectiveLineZMod]
 
 /-- The bijection `PSL(2, ℤ) ⧸ Gamma0Projective N ≃ ℙ¹(ℤ/N)` is `PSL(2, ℤ)`-equivariant. -/
@@ -260,7 +244,7 @@ theorem minimalPeriod_modularTriple_Gamma0Projective_σinf {d : ℕ}
   obtain ⟨σ, rfl⟩ := SpecialLinearGroup.map_intCast_zmod_surjective B
   have hv : (Quotient.mk _ v : orbitRel.Quotient (ZMod N)ˣ
       (unimodularSubMulAction (ZMod N) (Fin 2 → ZMod N))) =
-      (σ : PSL(2, ℤ)) • Quotient.mk _ (SpecialLinearGroup.unimodularOneZero (ZMod N)) := by
+      (σ : PSL(2, ℤ)) • Quotient.mk _ (unimodularOneZero (ZMod N)) := by
     rw [coe_smul_projectiveLineZMod, orbitRel.Quotient.smul_mk, hB]
   have hc : (v : Fin 2 → ZMod N) 1 = ((σ 1 0 : ℤ) : ZMod N) := by
     rw [← hB, SpecialLinearGroup.coe_smul_unimodularOneZero]
@@ -274,10 +258,9 @@ theorem minimalPeriod_modularTriple_Gamma0Projective_σinf {d : ℕ}
     Equiv.Perm.iterate_eq_pow, modularTriple_σinf, ← map_pow,
     permutationRepresentation_gamma0ProjectiveQuotientEquiv_trans,
     Equiv.permutationRepresentation_apply, Equiv.symm_apply_apply, f.injective.eq_iff, hv,
+    ← QuotientGroup.mk_pow, coe_smul_coe_smul_mk_unimodularOneZero_eq_iff,
     ← Int.natCast_dvd_natCast, ← conj_T_zpow_mem_Gamma0_iff_cuspWidthGamma0_dvd, inv_inv,
-    ← mem_Gamma0Projective_mk, ← stabilizer_mk_unimodularOneZero, mem_stabilizer_iff,
-    QuotientGroup.mk_mul, QuotientGroup.mk_mul, QuotientGroup.mk_inv, QuotientGroup.mk_zpow,
-    zpow_natCast, mul_smul, mul_smul, inv_smul_eq_iff]
+    zpow_natCast]
 
 end ModularTriple
 

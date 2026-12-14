@@ -49,11 +49,25 @@ public section
 
 open TauCeti.Module
 
+namespace TauCeti.Module
+
+/-- The unimodular vector `(1, 0)` of `R²`, representing the point `(1 : 0)` of `ℙ¹(R)`. -/
+def unimodularOneZero (R : Type*) [CommRing R] : unimodularSubMulAction R (Fin 2 → R) :=
+  ⟨![1, 0], mem_unimodularSubMulAction.mpr (IsUnit.isUnimodular_pi (i := 0) (by simp))⟩
+
+@[simp]
+theorem coe_unimodularOneZero {R : Type*} [CommRing R] :
+    (unimodularOneZero R : Fin 2 → R) = ![1, 0] :=
+  (rfl)
+
+end TauCeti.Module
+
 namespace Matrix.SpecialLinearGroup
 
 variable {n R : Type*} [Fintype n] [DecidableEq n] [CommRing R]
 
 /-- A matrix of determinant one maps a unimodular column vector to a unimodular one. -/
+@[simp]
 theorem isUnimodular_smul_iff (A : SpecialLinearGroup n R) {v : n → R} :
     Module.IsUnimodular R (A • v) ↔ Module.IsUnimodular R v := by
   rw [SpecialLinearGroup.smul_def, Matrix.smul_eq_mulVec]
@@ -83,14 +97,6 @@ instance instSMulCommClassUnitsUnimodular :
 
 /-! ### The projective line `ℙ¹(R)` -/
 
-/-- The unimodular vector `(1, 0)` of `R²`, representing the point `(1 : 0)` of `ℙ¹(R)`. -/
-def unimodularOneZero (R : Type*) [CommRing R] : unimodularSubMulAction R (Fin 2 → R) :=
-  ⟨![1, 0], mem_unimodularSubMulAction.mpr (IsUnit.isUnimodular_pi (i := 0) (by simp))⟩
-
-@[simp]
-theorem coe_unimodularOneZero : (unimodularOneZero R : Fin 2 → R) = ![1, 0] :=
-  (rfl)
-
 /-- A matrix of `SL(2, R)` sends `(1, 0)` to its first column. -/
 @[simp]
 theorem smul_vecCons_one_zero (A : SpecialLinearGroup (Fin 2) R) :
@@ -111,14 +117,11 @@ theorem exists_smul_unimodularOneZero_eq (v : unimodularSubMulAction R (Fin 2 �
     ∃ A : SpecialLinearGroup (Fin 2) R, A • unimodularOneZero R = v := by
   obtain ⟨b, hb⟩ := TauCeti.Module.isUnimodular_pi_iff.mp (mem_unimodularSubMulAction.mp v.property)
   rw [Fin.sum_univ_two] at hb
-  have hdet : (!![(v : Fin 2 → R) 0, -b 1; (v : Fin 2 → R) 1, b 0]).det = 1 := by
-    rw [Matrix.det_fin_two_of]
-    linear_combination hb
-  obtain ⟨A, hA⟩ : ∃ A : SpecialLinearGroup (Fin 2) R,
-      (A : Matrix (Fin 2) (Fin 2) R) = !![(v : Fin 2 → R) 0, -b 1; (v : Fin 2 → R) 1, b 0] :=
-    ⟨⟨_, hdet⟩, rfl⟩
+  have hab : IsCoprime ((v : Fin 2 → R) 0) ((v : Fin 2 → R) 1) :=
+    ⟨b 0, b 1, by linear_combination hb⟩
+  obtain ⟨A, h0, h1⟩ := hab.exists_SL2_col 0
   refine ⟨A, Subtype.ext ?_⟩
-  rw [coe_smul_unimodularOneZero, hA]
+  rw [coe_smul_unimodularOneZero, h0, h1]
   ext i
   fin_cases i <;> rfl
 
