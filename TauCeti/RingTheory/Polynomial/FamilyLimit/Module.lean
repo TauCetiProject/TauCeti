@@ -323,15 +323,17 @@ coordinate at `i` is the map `N/(g i)N → N'/(g i)N'` that `φ` induces, and it
 limit ring `TauCeti.PolyFamilyLimit g`. -/
 noncomputable def map (φ : N →ₗ[R[X]] N') :
     PolyFamilyLimitModule g N →ₗ[PolyFamilyLimit g] PolyFamilyLimitModule g N' where
-  toFun x := ⟨fun i ↦ Submodule.mapQ _ _ φ (Submodule.smul_top_le_comap_smul_top _ φ) (proj i x),
-    mem_polyFamilyModuleCompat.mpr fun i j h ↦ by
-      obtain ⟨n, hn⟩ := Submodule.Quotient.mk_surjective _ (proj j x)
-      rw [← factor_proj h x, ← hn]
-      simp only [Submodule.mapQ_apply, LinearMap.id_apply]⟩
-  map_add' x y := ext fun i ↦ by simp only [proj_mk, map_add]
+  toFun := liftCompatLinearMap
+    (fun i ↦ (Submodule.mapQ _ _ φ (Submodule.smul_top_le_comap_smul_top _ φ)).comp (proj i))
+    fun i j h ↦ LinearMap.ext fun x ↦ by
+      rw [LinearMap.comp_apply, LinearMap.comp_apply, LinearMap.comp_apply, ← factor_proj h x]
+      induction proj j x using Submodule.Quotient.induction_on with
+      | H n => simp only [Submodule.mapQ_apply, LinearMap.id_apply]
+  map_add' := map_add _
   map_smul' a x := ext fun i ↦ by
     obtain ⟨p, hp⟩ := AdjoinRoot.mk_surjective (PolyFamilyLimit.proj i a)
-    simp only [proj_mk, proj_smul, RingHom.id_apply, ← hp, AdjoinRoot.mk_smul, map_smul]
+    simp only [proj_liftCompatLinearMap, LinearMap.comp_apply, proj_smul, RingHom.id_apply, ← hp,
+      AdjoinRoot.mk_smul, map_smul]
 
 /-- The coordinate at `i` of the induced map is the map `N/(g i)N → N'/(g i)N'` induced by `φ`. -/
 @[simp]
@@ -349,15 +351,14 @@ theorem map_of (φ : N →ₗ[R[X]] N') (n : N) : map g φ (of g N n) = of g N' 
 @[simp]
 theorem map_id : map g (LinearMap.id : N →ₗ[R[X]] N) = LinearMap.id :=
   LinearMap.ext fun x ↦ ext fun i ↦ by
-    obtain ⟨n, hn⟩ := Submodule.Quotient.mk_surjective _ (proj i x)
-    simp only [proj_map, LinearMap.id_apply, ← hn, Submodule.mapQ_apply]
+    rw [proj_map, Submodule.mapQ_id, LinearMap.id_apply, LinearMap.id_apply]
 
 /-- A composite induces the composite of the induced maps. -/
 theorem map_comp (ψ : N' →ₗ[R[X]] N'') (φ : N →ₗ[R[X]] N') :
     map g (ψ.comp φ) = (map g ψ).comp (map g φ) :=
   LinearMap.ext fun x ↦ ext fun i ↦ by
-    obtain ⟨n, hn⟩ := Submodule.Quotient.mk_surjective _ (proj i x)
-    simp only [LinearMap.comp_apply, proj_map, ← hn, Submodule.mapQ_apply]
+    rw [LinearMap.comp_apply, proj_map, proj_map, proj_map,
+      ← LinearMap.comp_apply (Submodule.mapQ _ _ ψ _), ← Submodule.mapQ_comp]
 
 end Map
 

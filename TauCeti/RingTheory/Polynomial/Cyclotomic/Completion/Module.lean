@@ -168,61 +168,50 @@ completed rings, `TauCeti.CycloCompletion.restrict`. -/
 noncomputable def restrict (hTS : T ⊆ S) :
     CycloCompletionModule R S M →ₛₗ[(CycloCompletion.restrict R hTS :
       CycloCompletion R S →+* CycloCompletion R T)] CycloCompletionModule R T M where
-  -- The indices are written `⟨f, _⟩` rather than with `Submonoid.inclusion`, so that the
-  -- coordinate types agree with those of `M[q]^T` up to reducible unfolding and `proj_mk` applies.
-  toFun x := ⟨fun f ↦ proj (g := fun f : cycloIndex R S ↦ (f : R[X]))
-      ⟨(f : R[X]), cycloIndex_mono hTS f.property⟩ x,
-    mem_polyFamilyModuleCompat.mpr fun f f' h ↦
-      factor_proj (g := fun f : cycloIndex R S ↦ (f : R[X]))
-        (i := ⟨(f : R[X]), cycloIndex_mono hTS f.property⟩)
-        (j := ⟨(f' : R[X]), cycloIndex_mono hTS f'.property⟩) h x⟩
-  map_add' x y := ext fun f ↦ by simp only [proj_mk, map_add]
-  map_smul' a x := ext fun f ↦ by
-    simp only [proj_mk, proj_smul, AlgHom.coe_toRingHom, CycloCompletion.proj_restrict]
-    rfl
+  -- The index `f` of `T` is sent to the index `⟨f, _⟩` of `S` rather than to its image under
+  -- `Submonoid.inclusion`, so that the two quotients modulo `f` agree up to reducible unfolding.
+  toFun := liftCompatLinearMap (g := fun f : cycloIndex R T ↦ (f : R[X]))
+    (fun f ↦ proj (g := fun f : cycloIndex R S ↦ (f : R[X]))
+      ⟨(f : R[X]), cycloIndex_mono hTS f.property⟩)
+    fun f f' h ↦ LinearMap.ext (factor_proj (g := fun f : cycloIndex R S ↦ (f : R[X]))
+      (i := ⟨(f : R[X]), cycloIndex_mono hTS f.property⟩)
+      (j := ⟨(f' : R[X]), cycloIndex_mono hTS f'.property⟩) h)
+  map_add' := map_add _
+  map_smul' a x := ext fun ⟨f, hf⟩ ↦ by
+    simp only [proj_liftCompatLinearMap, proj_smul, AlgHom.coe_toRingHom]
+    rw [CycloCompletion.proj_mk_restrict]
 
 /-- The coordinate of the restriction at an index `f` of `T` is the coordinate at `f` as an index of
 `S`. -/
 @[simp]
 theorem proj_restrict (hTS : T ⊆ S) (f : cycloIndex R T) (x : CycloCompletionModule R S M) :
-    proj f (restrict hTS x) = proj (Submonoid.inclusion (cycloIndex_mono hTS) f) x := by
-  simp only [restrict, LinearMap.coe_mk, AddHom.coe_mk, proj_mk]
-  -- `Submonoid.inclusion` keeps the polynomial `f` and transports its membership proof, so the
-  -- two indices of `S` agree by definition.
-  rfl
+    proj f (restrict hTS x) = proj ⟨(f : R[X]), cycloIndex_mono hTS f.property⟩ x := by
+  simp only [restrict, LinearMap.coe_mk, AddHom.coe_mk, proj_liftCompatLinearMap]
 
 /-- Restriction extends the identity of `M[q]`. -/
 @[simp]
 theorem restrict_of (hTS : T ⊆ S) (v : PolynomialModule R M) :
     restrict hTS (of _ _ v : CycloCompletionModule R S M) = of _ _ v :=
-  ext fun f ↦ by
-    rw [proj_restrict, proj_of, proj_of]
-    rfl
+  ext fun f ↦ by rw [proj_restrict, proj_of, proj_of]
 
 /-- Restriction from `S` to itself is the identity. -/
 @[simp]
 theorem restrict_rfl_apply (x : CycloCompletionModule R S M) :
     restrict (Set.Subset.rfl : S ⊆ S) x = x :=
-  ext fun f ↦ by
-    rw [proj_restrict]
-    rfl
+  ext fun f ↦ by rw [proj_restrict]
 
 /-- Restrictions compose. -/
 @[simp]
 theorem restrict_restrict (hUT : U ⊆ T) (hTS : T ⊆ S) (x : CycloCompletionModule R S M) :
     restrict hUT (restrict hTS x) = restrict (hUT.trans hTS) x :=
-  ext fun f ↦ by
-    rw [proj_restrict, proj_restrict, proj_restrict]
-    rfl
+  ext fun f ↦ by rw [proj_restrict, proj_restrict, proj_restrict]
 
 /-- Restriction commutes with induced maps. -/
 @[simp]
 theorem restrict_map {M' : Type*} [AddCommGroup M'] [Module R M'] (hTS : T ⊆ S)
     (φ : M →ₗ[R] M') (x : CycloCompletionModule R S M) :
     restrict hTS (map φ x) = map φ (restrict hTS x) :=
-  ext fun f ↦ by
-    rw [proj_restrict, proj_map, proj_map, proj_restrict]
-    rfl
+  ext fun f ↦ by rw [proj_restrict, proj_map, proj_map, proj_restrict]
 
 end Restrict
 
