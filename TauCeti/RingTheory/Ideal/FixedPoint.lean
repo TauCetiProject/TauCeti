@@ -9,6 +9,7 @@ public import Mathlib.RingTheory.FinitePresentation
 public import Mathlib.RingTheory.TensorProduct.Quotient
 public import TauCeti.Algebra.TensorProduct.BaseChange
 import TauCeti.RingTheory.Ideal.ActionCongruence
+import TauCeti.RingTheory.Ideal.Maps
 
 /-!
 # Fixed-point ideals of monoid actions on commutative rings
@@ -90,10 +91,7 @@ theorem quotientMk_fixedPointIdeal_smul (γ : Γ) (a : A) :
 `fixedPointIdeal Γ A` if and only if it is `Γ`-invariant. -/
 theorem fixedPointIdeal_le_ker_iff {B : Type*} [Semiring B] (φ : A →+* B) :
     fixedPointIdeal Γ A ≤ RingHom.ker φ ↔ ∀ (γ : Γ) (a : A), φ (γ • a) = φ a := by
-  rw [fixedPointIdeal_le_iff]
-  refine forall₂_congr fun γ a ↦ ⟨fun h ↦ ?_, fun h ↦ ?_⟩
-  · rw [RingHom.mem_ker] at h; rw [← sub_add_cancel (γ • a) a, map_add, h, zero_add]
-  · rw [RingHom.mem_ker, sub_eq_add_neg, map_add, h, ← map_add, add_neg_cancel, map_zero]
+  simp only [fixedPointIdeal_le_iff, RingHom.sub_mem_ker_iff_eq]
 
 /-- The fixed-point ideal vanishes if and only if `Γ` acts trivially on `A`. -/
 @[simp]
