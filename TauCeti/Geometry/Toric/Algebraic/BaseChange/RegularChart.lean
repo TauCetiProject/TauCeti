@@ -228,15 +228,19 @@ theorem IsRegularCone.smoothOfRelativeDimension_affineChart (hσ : IsRegularCone
 theorem Fan.IsRegular.smoothOfRelativeDimension_finiteFanSchemeToSpec {Φ : Fan i}
     (hΦ : Φ.IsRegular) :
     SmoothOfRelativeDimension (Module.finrank ℤ N) (Φ.finiteFanSchemeToSpec R) := by
+  have hchart (σ : Φ.cones) :
+      SmoothOfRelativeDimension (Module.finrank ℤ N)
+        (Φ.affineChartι R σ ≫ Φ.finiteFanSchemeToSpec R) := by
+    have hsm := (Fan.isRegular_iff.mp hΦ σ.val σ.property).smoothOfRelativeDimension_affineChart
+      R Φ.lattice
+    rw [specOverSpec_over] at hsm
+    rw [Φ.affineChartι_finiteFanSchemeToSpec R σ, Spec.algebraMap]
+    exact hsm
   rw [IsZariskiLocalAtSource.iff_of_openCover (P := @SmoothOfRelativeDimension (Module.finrank ℤ N))
     (Φ.affineChartOpenCover R)]
-  intro σ
-  have heq : (Φ.affineChartOpenCover R).f σ ≫ Φ.finiteFanSchemeToSpec R =
-      affineChart R Φ.lattice σ.val ↘ Spec (.of R) :=
-    Φ.affineChartι_finiteFanSchemeToSpec R σ
-  rw [heq]
-  exact (Fan.isRegular_iff.mp hΦ σ.val σ.property).smoothOfRelativeDimension_affineChart
-    R Φ.lattice
+  intro (σ : Φ.cones)
+  rw [Φ.affineChartOpenCover_f R σ]
+  exact hchart σ
 
 /-- A regular finite fan defines a smooth morphism `Φ.finiteFanScheme R ⟶ Spec R`. -/
 theorem Fan.IsRegular.smooth_finiteFanSchemeToSpec {Φ : Fan i} (hΦ : Φ.IsRegular) :

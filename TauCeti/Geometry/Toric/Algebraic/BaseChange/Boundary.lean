@@ -165,22 +165,24 @@ theorem Fan.comap_finiteFanSchemeMap_rayIdealSheaf (S : Type u) [CommRing S] [Al
     (ρ : Φ.Ray) :
     (Φ.rayIdealSheaf R ρ).comap (Φ.finiteFanSchemeMap R S) = Φ.rayIdealSheaf S ρ := by
   classical
+  have hchart (σ : Φ.cones) :
+      ((Φ.rayIdealSheaf R ρ).comap (Φ.finiteFanSchemeMap R S)).comap (Φ.affineChartι S σ) =
+        rayChartIdealSheafData Φ S ρ σ := by
+    rw [← Scheme.IdealSheafData.comap_comp,
+      Φ.affineChartι_finiteFanSchemeMap R S σ, Scheme.IdealSheafData.comap_comp]
+    by_cases h : ρ.toCone ≤ σ
+    · rw [Φ.comap_affineChartι_rayIdealSheaf_of_le R ρ σ h, Spec.algebraMap,
+        Scheme.IdealSheafData.comap_ofIdealTop_map_ΓSpecIso_inv, CommRingCat.hom_ofHom,
+        AddMonoidAlgebra.algebraMap_def,
+        map_mapRingHom_rayChartIdeal Φ.lattice (Φ.isToricCone σ.property) R (algebraMap R S) _]
+      simp only [rayChartIdealSheafData, rayChartIdealOnCone, h, ↓reduceDIte]
+    · rw [Φ.comap_affineChartι_rayIdealSheaf_of_not_le R ρ σ h, Scheme.IdealSheafData.comap_top]
+      ext U : 2
+      simp [rayChartIdealSheafData, rayChartIdealOnCone, h, Ideal.map_top]
   refine (Scheme.IdealSheafData.eq_glueOfLocallyDirected_iff (Φ.affineChartOpenCover S)
     (rayChartIdealSheafData Φ S ρ) (rayChartIdealSheafData_compat Φ S ρ)).2 fun (σ : Φ.cones) ↦ ?_
-  -- Unfold `(Φ.affineChartOpenCover S).X σ` and `.f σ` to `affineChart` and `Φ.affineChartι S σ`.
-  change ((Φ.rayIdealSheaf R ρ).comap (Φ.finiteFanSchemeMap R S)).comap (Φ.affineChartι S σ) =
-    rayChartIdealSheafData Φ S ρ σ
-  rw [← Scheme.IdealSheafData.comap_comp,
-    Φ.affineChartι_finiteFanSchemeMap R S σ, Scheme.IdealSheafData.comap_comp]
-  by_cases h : ρ.toCone ≤ σ
-  · rw [Φ.comap_affineChartι_rayIdealSheaf_of_le R ρ σ h, Spec.algebraMap,
-      Scheme.IdealSheafData.comap_ofIdealTop_map_ΓSpecIso_inv, CommRingCat.hom_ofHom,
-      AddMonoidAlgebra.algebraMap_def,
-      map_mapRingHom_rayChartIdeal Φ.lattice (Φ.isToricCone σ.property) R (algebraMap R S) _]
-    simp only [rayChartIdealSheafData, rayChartIdealOnCone, h, ↓reduceDIte]
-  · rw [Φ.comap_affineChartι_rayIdealSheaf_of_not_le R ρ σ h, Scheme.IdealSheafData.comap_top]
-    ext U : 2
-    simp [rayChartIdealSheafData, rayChartIdealOnCone, h, Ideal.map_top]
+  rw [Φ.affineChartOpenCover_f S σ]
+  exact hchart σ
 
 end RaySheaf
 

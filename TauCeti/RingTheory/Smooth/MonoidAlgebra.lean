@@ -92,7 +92,7 @@ theorem AddMonoidAlgebra.mvPolynomialToProdInt_X_inr (b : β) :
 
 /-- `mvPolynomialToProdInt` factors through `Finsupp.sumFinsuppAddEquivProdFinsupp` and
 `mapDomainAlgHom` along `prodNatToInt`. -/
-private theorem AddMonoidAlgebra.mvPolynomialToProdInt_eq_comp :
+theorem AddMonoidAlgebra.mvPolynomialToProdInt_eq_comp :
     AddMonoidAlgebra.mvPolynomialToProdInt α β R =
       (mapDomainAlgHom R R (AddMonoidAlgebra.prodNatToInt α β)).comp
         (domCongr R R (Finsupp.sumFinsuppAddEquivProdFinsupp (α := α) (β := β) (M := ℕ))) := by
