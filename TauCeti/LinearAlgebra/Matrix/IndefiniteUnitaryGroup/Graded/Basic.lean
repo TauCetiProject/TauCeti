@@ -7,11 +7,14 @@ module
 
 public import Mathlib.Data.Matrix.Block
 public import Mathlib.LinearAlgebra.Matrix.Hermitian
+public import TauCeti.Algebra.Group.Subgroup.Map
 public import TauCeti.LinearAlgebra.Matrix.FormAdjoint
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.Basic
 public import TauCeti.LinearAlgebra.Matrix.RaisesDegree
 import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.NoncommRing
+import TauCeti.Data.Fin.Rev
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Unitary
 
 /-!
 # Graded hermitian forms, the shift and the string map
@@ -60,6 +63,8 @@ pass to vectors with coefficients in any `E`-algebra, such as the finite adeles.
 * `TauCeti.stringPower X s N c i`: the string power `𝔢^i`, and `0` for `s ≤ i`.
 * `TauCeti.gradedSplitEquiv X ϱ`: the reordering of `X ⊕ Fin (2ϱ + 1)` as the index set of the
   split form.
+* `TauCeti.gradedSplitUnitaryEquiv X ϱ N`: the resulting isomorphism between the graded and split
+  unitary groups for odd string length `2ϱ + 1`.
 
 ## Main results
 
@@ -86,6 +91,9 @@ pass to vectors with coefficients in any `E`-algebra, such as the finite adeles.
   string lengths.
 * `TauCeti.gradedGram_eq_submatrix_splitGram`, `TauCeti.reindex_gradedGram`: for odd length the
   graded Gram matrix is the split form `splitGram ϱ (middleGram N)`, reordered.
+* `TauCeti.unitaryGroupOf_gradedGram_apply_mid_eq_zero`,
+  `TauCeti.unitaryGroupOf_gradedGram_apply_col_mid_eq_zero`: when `star N ≠ N` over a domain,
+  isometries of an odd graded Gram matrix vanish off the diagonal in the middle row and column.
 * `TauCeti.raisesDegree_gradedShift`, `TauCeti.stringMap_apply_eq_zero_of_ne`: the shift lowers
   the grade by two and the string map by one.
 * `TauCeti.trace_gradedShift_mul_mul`: additivity of the trace against the shift on matrices
@@ -741,6 +749,148 @@ theorem gradedSplitEquiv_gradedBesselFrameIndex {ϱ : ℕ} (i : Fin (ϱ + 1)) :
     simp [gradedBesselFrameIndex_apply, gradedSplitEquiv_inr, a.isLt]
 
 end Split
+
+section SplitUnitary
+
+/-- For a string of odd length `2 * ϱ + 1`, reindexing along `gradedSplitEquiv X ϱ` is an
+isomorphism from the graded unitary group onto the split unitary group
+`unitaryGroupOf (splitGram ϱ (middleGram N))`. -/
+def gradedSplitUnitaryEquiv {R : Type*} [Ring R] [StarRing R] (X : Type*) [Fintype X]
+    [DecidableEq X] (ϱ : ℕ) (N : R) :
+    unitaryGroupOf (gradedGram X (2 * ϱ + 1) N) ≃*
+      unitaryGroupOf (splitGram ϱ (middleGram (κ := X) N)) :=
+  TauCeti.Subgroup.congrOfMapEq ((gradedSplitEquiv X ϱ).reindexGL R) <| by
+    rw [Equiv.map_reindexGL_unitaryGroupOf, reindex_gradedGram]
+
+/-- In split coordinates the matrix of `g` is reindexed along `gradedSplitEquiv X ϱ`. -/
+@[simp]
+theorem coe_gradedSplitUnitaryEquiv {R : Type*} [Ring R] [StarRing R] {X : Type*} [Fintype X]
+    [DecidableEq X] {ϱ : ℕ} {N : R} (g : unitaryGroupOf (gradedGram X (2 * ϱ + 1) N)) :
+    ((gradedSplitUnitaryEquiv X ϱ N g : GL (BesselIndex ϱ X) R) :
+        Matrix (BesselIndex ϱ X) (BesselIndex ϱ X) R) =
+      ((g : GL (X ⊕ Fin (2 * ϱ + 1)) R) : Matrix _ _ R).submatrix
+        (gradedSplitEquiv X ϱ).symm (gradedSplitEquiv X ϱ).symm := by
+  rw [gradedSplitUnitaryEquiv, TauCeti.Subgroup.coe_congrOfMapEq_apply, Equiv.coe_reindexGL]
+
+/-- Back from split coordinates, the matrix of `u` is reindexed along `gradedSplitEquiv X ϱ`. -/
+@[simp]
+theorem coe_gradedSplitUnitaryEquiv_symm {R : Type*} [Ring R] [StarRing R] {X : Type*} [Fintype X]
+    [DecidableEq X] {ϱ : ℕ} {N : R}
+    (u : unitaryGroupOf (splitGram ϱ (middleGram (κ := X) N))) :
+    (((gradedSplitUnitaryEquiv X ϱ N).symm u : GL (X ⊕ Fin (2 * ϱ + 1)) R) : Matrix _ _ R) =
+      ((u : GL (BesselIndex ϱ X) R) : Matrix _ _ R).submatrix
+        (gradedSplitEquiv X ϱ) (gradedSplitEquiv X ϱ) := by
+  rw [gradedSplitUnitaryEquiv, TauCeti.Subgroup.coe_congrOfMapEq_symm_apply, Equiv.reindexGL_symm,
+    Equiv.coe_reindexGL, Equiv.symm_symm]
+
+variable [CommRing R] [StarRing R] [DecidableEq X] {N : R}
+
+private lemma gradedGram_sub_conjTranspose_apply {ϱ : ℕ} (k l : X ⊕ Fin (2 * ϱ + 1)) :
+    (gradedGram X (2 * ϱ + 1) N - (gradedGram X (2 * ϱ + 1) N)ᴴ) k l =
+      if k = .inr ⟨ϱ, by omega⟩ ∧ l = .inr ⟨ϱ, by omega⟩ then star N - N else 0 := by
+  rcases k with x | a <;> rcases l with y | b
+  · by_cases hxy : x = y <;> simp [hxy, eq_comm]
+  · simp
+  · simp
+  · simp only [Matrix.sub_apply, Matrix.conjTranspose_apply, gradedGram_inr_inr, Sum.inr.injEq]
+    by_cases hab : a.rev = b
+    · subst hab; by_cases ha : a = ⟨ϱ, by omega⟩
+      · subst ha
+        have hmid : (⟨ϱ, by omega⟩ : Fin (2 * ϱ + 1)).rev = ⟨ϱ, by omega⟩ :=
+          (Fin.rev_eq_self_iff_eq_mid _).mpr rfl
+        simp [hmid, sub_eq_add_neg, add_comm]
+      · have hne : a.rev ≠ a := mt (Fin.rev_eq_self_iff_eq_mid a).mp ha
+        simp [hne, hne.symm, ha]
+    · have hba : b.rev ≠ a := fun h ↦ hab (by rw [← h, Fin.rev_rev])
+      have hnot : ¬ (a = ⟨ϱ, by omega⟩ ∧ b = ⟨ϱ, by omega⟩) := by
+        rintro ⟨rfl, rfl⟩; exact hab ((Fin.rev_eq_self_iff_eq_mid _).mpr rfl)
+      simp [hab, hba, hnot]
+
+variable [Fintype X]
+
+private lemma conjTranspose_mul_gradedGram_conjTranspose_mul {ϱ : ℕ}
+    (g : unitaryGroupOf (gradedGram X (2 * ϱ + 1) N)) :
+    ((g : GL (X ⊕ Fin (2 * ϱ + 1)) R) : Matrix _ _ R)ᴴ * (gradedGram X (2 * ϱ + 1) N)ᴴ *
+      ((g : GL (X ⊕ Fin (2 * ϱ + 1)) R) : Matrix _ _ R) = (gradedGram X (2 * ϱ + 1) N)ᴴ := by
+  have h1 : ((g : GL (X ⊕ Fin (2 * ϱ + 1)) R) : Matrix _ _ R)ᴴ * gradedGram X (2 * ϱ + 1) N *
+      ((g : GL (X ⊕ Fin (2 * ϱ + 1)) R) : Matrix _ _ R) = gradedGram X (2 * ϱ + 1) N := by
+    simpa [Matrix.star_eq_conjTranspose] using mem_unitaryGroupOf_iff.mp g.property
+  simpa [Matrix.conjTranspose_mul, Matrix.mul_assoc] using congrArg Matrix.conjTranspose h1
+
+/-- When `star N ≠ N` over a domain, every element of `unitaryGroupOf (gradedGram X (2 * ϱ + 1) N)`
+has zero off-diagonal entries in the middle row `e_ϱ`. -/
+theorem unitaryGroupOf_gradedGram_apply_mid_eq_zero [IsDomain R] {ϱ : ℕ} (hNs : star N ≠ N)
+    (g : unitaryGroupOf (gradedGram X (2 * ϱ + 1) N)) {i : X ⊕ Fin (2 * ϱ + 1)}
+    (hi : i ≠ .inr ⟨ϱ, by omega⟩) :
+    ((g : GL (X ⊕ Fin (2 * ϱ + 1)) R) :
+        Matrix (X ⊕ Fin (2 * ϱ + 1)) (X ⊕ Fin (2 * ϱ + 1)) R) (.inr ⟨ϱ, by omega⟩) i = 0 := by
+  let J := gradedGram X (2 * ϱ + 1) N
+  let B : Matrix (X ⊕ Fin (2 * ϱ + 1)) (X ⊕ Fin (2 * ϱ + 1)) R :=
+    ↑(g : GL (X ⊕ Fin (2 * ϱ + 1)) R)
+  let z : X ⊕ Fin (2 * ϱ + 1) := .inr ⟨ϱ, by omega⟩
+  have hB : Bᴴ * (J - Jᴴ) * B = J - Jᴴ := by
+    have h1 : Bᴴ * J * B = J := by
+      simpa [B, J, Matrix.star_eq_conjTranspose] using mem_unitaryGroupOf_iff.mp g.property
+    rw [Matrix.mul_sub, Matrix.sub_mul, h1, conjTranspose_mul_gradedGram_conjTranspose_mul g]
+  have h0 := congrFun (congrFun hB i) i
+  rw [Matrix.mul_apply, Finset.sum_eq_single z
+    (fun k _ hk ↦ by
+      rw [Matrix.mul_apply, Finset.sum_eq_zero fun l _ ↦ by
+        rw [gradedGram_sub_conjTranspose_apply]; simp [z, hk], zero_mul])
+    (by simp),
+    Matrix.mul_apply, Finset.sum_eq_single z
+      (fun l _ hl ↦ by rw [gradedGram_sub_conjTranspose_apply]; simp [z, hl]) (by simp),
+    gradedGram_sub_conjTranspose_apply, gradedGram_sub_conjTranspose_apply] at h0
+  simp only [z, and_self, ↓reduceIte, hi, Matrix.conjTranspose_apply] at h0
+  have hsq : star (B z i) * B z i = 0 :=
+    mul_left_cancel₀ (sub_ne_zero.mpr hNs) (by linear_combination h0)
+  exact (mul_eq_zero.mp hsq).elim star_eq_zero.mp id
+
+/-- When `star N ≠ N` over a domain, every element of `unitaryGroupOf (gradedGram X (2 * ϱ + 1) N)`
+has zero off-diagonal entries in the middle column `e_ϱ`. -/
+theorem unitaryGroupOf_gradedGram_apply_col_mid_eq_zero [IsDomain R] {ϱ : ℕ}
+    (hNs : star N ≠ N) (g : unitaryGroupOf (gradedGram X (2 * ϱ + 1) N))
+    {k : X ⊕ Fin (2 * ϱ + 1)} (hk : k ≠ .inr ⟨ϱ, by omega⟩) :
+    ((g : GL (X ⊕ Fin (2 * ϱ + 1)) R) :
+        Matrix (X ⊕ Fin (2 * ϱ + 1)) (X ⊕ Fin (2 * ϱ + 1)) R) k (.inr ⟨ϱ, by omega⟩) = 0 := by
+  let J := gradedGram X (2 * ϱ + 1) N
+  let A : Matrix (X ⊕ Fin (2 * ϱ + 1)) (X ⊕ Fin (2 * ϱ + 1)) R :=
+    ↑(g : GL (X ⊕ Fin (2 * ϱ + 1)) R)
+  let Y : Matrix (X ⊕ Fin (2 * ϱ + 1)) (X ⊕ Fin (2 * ϱ + 1)) R :=
+    ↑((g⁻¹ : unitaryGroupOf (gradedGram X (2 * ϱ + 1) N)) : GL (X ⊕ Fin (2 * ϱ + 1)) R)
+  let z : X ⊕ Fin (2 * ϱ + 1) := .inr ⟨ϱ, by omega⟩
+  have hYA : J * A = Yᴴ * J := by
+    simpa [J, A, Y, Matrix.star_eq_conjTranspose] using
+      Matrix.mul_val_inv_eq_star_mul_of_mem_unitaryGroupOf g⁻¹.property
+  have hmid : (⟨ϱ, by omega⟩ : Fin (2 * ϱ + 1)).rev = ⟨ϱ, by omega⟩ :=
+    (Fin.rev_eq_self_iff_eq_mid _).mpr rfl
+  have hpair (l : X ⊕ Fin (2 * ϱ + 1)) (hl : l ≠ z) : (J * A) l z = 0 := by
+    rw [hYA, Matrix.mul_apply, Finset.sum_eq_single z (fun m _ hm ↦ ?_) (by simp)]
+    · simp only [Y, z, Matrix.conjTranspose_apply,
+        unitaryGroupOf_gradedGram_apply_mid_eq_zero hNs g⁻¹ hl, star_zero, zero_mul]
+    · rcases m with x | b
+      · simp [J, z]
+      · have hne : b ≠ ⟨ϱ, by omega⟩ := fun h ↦ hm (by rw [h])
+        have hrev : b.rev ≠ ⟨ϱ, by omega⟩ := fun h ↦ hne (by rw [← Fin.rev_rev b, h, hmid])
+        simp [J, z, gradedGram_inr_inr, hrev]
+  rcases k with x | b
+  · have h0 := hpair (.inl x) (by simp [z])
+    rw [Matrix.mul_apply, Finset.sum_eq_single (.inl x) (fun m _ hm ↦ by
+      rcases m with x' | c
+      · have hne : x ≠ x' := fun h ↦ hm (by rw [h]); simp [J, hne]
+      · simp [J]) (by simp)] at h0
+    simpa [J] using h0
+  · have hne : b ≠ ⟨ϱ, by omega⟩ := fun h ↦ hk (by rw [h])
+    have hrev : b.rev ≠ ⟨ϱ, by omega⟩ := fun h ↦ hne (by rw [← Fin.rev_rev b, h, hmid])
+    have h0 := hpair (.inr b.rev) (by simp [z, hrev])
+    rw [Matrix.mul_apply, Finset.sum_eq_single (.inr b) (fun m _ hm ↦ by
+      rcases m with x' | c
+      · simp [J]
+      · have hcb : c ≠ b := fun h ↦ hm (by rw [h]); simp [J, hcb.symm]) (by simp)] at h0
+    have hne' : b.rev ≠ b := mt (Fin.rev_eq_self_iff_eq_mid b).mp hne
+    simpa [J, hne'] using h0
+
+end SplitUnitary
 
 /-! ### Grades -/
 
