@@ -20,6 +20,8 @@ functors. On the opposite of a site this gives the moduli presheaf.
 ## Main definitions
 
 * `CategoryTheory.Pseudofunctor.moduliFunctor`: the functor of fibre isomorphism classes.
+* `CategoryTheory.Pseudofunctor.moduliLift`: functions on fibre objects that are invariant under
+  isomorphism descend to isomorphism classes.
 * `CategoryTheory.Pseudofunctor.StrongTrans.moduliFunctorMap`: the induced natural transformation.
 
 ## References
@@ -70,6 +72,19 @@ theorem moduliClass_eq_iff {U : B₀} {x y : F.obj (.mk U)} :
 /-- Every isomorphism class has a representative in the fibre. -/
 theorem moduliClass_surjective (U : B₀) : Function.Surjective (F.moduliClass (U := U)) :=
   Quotient.mk_surjective
+
+/-- A function on the objects of a fibre which takes the same value on isomorphic objects
+descends to the isomorphism classes of that fibre. -/
+def moduliLift {U : B₀} {A : Sort*} (f : F.obj (.mk U) → A)
+    (hf : ∀ x y : F.obj (.mk U), Nonempty (x ≅ y) → f x = f y) : F.moduliFunctor.obj U → A :=
+  Quotient.lift f hf
+
+/-- The descended function takes the value of the given function on each representative. -/
+@[simp]
+theorem moduliLift_moduliClass {U : B₀} {A : Sort*} (f : F.obj (.mk U) → A)
+    (hf : ∀ x y : F.obj (.mk U), Nonempty (x ≅ y) → f x = f y) (x : F.obj (.mk U)) :
+    F.moduliLift f hf (F.moduliClass x) = f x :=
+  (rfl)
 
 /-- Transport of a class along an arrow is represented by transport of a representative. -/
 @[simp]

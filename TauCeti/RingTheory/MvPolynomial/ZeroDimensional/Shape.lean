@@ -14,6 +14,7 @@ public import TauCeti.RingTheory.MvPolynomial.Groebner.Reduced
 import Mathlib.RingTheory.Adjoin.PowerBasis
 import TauCeti.Algebra.Polynomial.Coeff.ToMvPolynomial
 import TauCeti.RingTheory.MvPolynomial.Ideal
+import TauCeti.RingTheory.MvPolynomial.ZeroDimensional.Monogenic
 import TauCeti.RingTheory.MvPolynomial.ZeroDimensional.PointCount
 import TauCeti.RingTheory.MvPolynomial.ZeroDimensional.PrimitiveElement
 
@@ -38,6 +39,11 @@ monomial, then that monomial is a power of `X_n`, so `p` is a polynomial `s(X_n)
 with `s(x_n) = 0`; then `deg r ≤ deg s` and `X_n ^ deg r` divides the leading monomial `X_n ^ deg s`
 of `p`. Hence the shape set is a Gröbner basis, and it is visibly reduced.
 
+Conversely, `Ideal.isReducedGroebnerBasis_lex_shape_span`: for any monic `r` and any `q_i` of
+smaller natural degree, the shape set is the reduced lexicographic Gröbner basis of the ideal it
+generates. A polynomial `s(X_n)` lies in that ideal only when `r` divides `s`
+(`Ideal.aeval_X_mem_iff_dvd_of_shape`), which takes the place of the minimal polynomial above.
+
 `Ideal.exists_isReducedGroebnerBasis_lex_shape_iff_injOn_zeroLocus` is the shape lemma in terms of
 points. Let `A` be finite-dimensional, and `K` a field extension of `k` over which `I` has at least
 `dim A` points (by `card_algHom_le_finrank`, exactly `dim A`). Then the reduced lexicographic
@@ -58,9 +64,10 @@ imperfect field radicality is not enough, and this characterises perfect fields
 (`TauCeti.perfectField_iff_forall_exists_isReducedGroebnerBasis_lex_shape`).
 Neither the count of points nor the finite dimension can be dropped from the reverse implication.
 The ideal `(X_0 ^ 2, X_1)` of `k[X_0, X_1]` has a two-dimensional quotient and the single point
-`0`, but `x_1 = 0` does not generate the quotient. The ideal `(X_0 - X_1)` has the points
-`(t, t)` with pairwise distinct last coordinates, but its quotient `k[x_1]` is infinite-dimensional
-and `x_1` is not integral.
+`0`, but `x_1 = 0` does not generate the quotient
+(`TauCeti.not_exists_isReducedGroebnerBasis_lex_shape_span_X_sq_X`). The ideal `(X_0 - X_1)` has
+the points `(t, t)` with pairwise distinct last coordinates, but its quotient `k[x_1]` is
+infinite-dimensional and `x_1` is not integral.
 
 Nor can properness be dropped when `n ≠ 0`. The unit ideal has the zero quotient and no points,
 so the hypotheses on the points hold vacuously, but its reduced Gröbner basis is `{1}`
@@ -242,6 +249,35 @@ theorem exists_isReducedGroebnerBasis_lex_shape_iff_isIntegral_and_aeval_mk_X_la
       · exact ⟨Polynomial.X, Polynomial.aeval_X _⟩
   · rintro ⟨hint, hsurj⟩
     exact exists_isReducedGroebnerBasis_lex_shape_of_surjective hI hint hsurj
+
+/-- **Shape position from the generators.** If `r` is monic and every `q_i` has smaller natural
+degree, the shape set `{X_i - q_i(X_n) | i < n} ∪ {r(X_n)}` is the reduced Gröbner basis of the
+ideal it generates, for the lexicographic order `X_0 > ⋯ > X_n`. -/
+theorem isReducedGroebnerBasis_lex_shape_span {r : Polynomial k} {q : Fin n → Polynomial k}
+    (hr : r.Monic) (hq : ∀ i, (q i).natDegree < r.natDegree) :
+    lex.IsReducedGroebnerBasis
+      (insert (Polynomial.aeval (X (Fin.last n)) r)
+        (Set.range fun i : Fin n ↦ X i.castSucc - Polynomial.aeval (X (Fin.last n)) (q i)))
+      (Ideal.span (insert (Polynomial.aeval (X (Fin.last n)) r)
+        (Set.range fun i : Fin n ↦ X i.castSucc - Polynomial.aeval (X (Fin.last n)) (q i)) :
+          Set (MvPolynomial (Fin (n + 1)) k))) := by
+  -- Index the members `X_i - q_i(X_n)` by the variables other than `X_n`, as
+  -- `Ideal.aeval_X_mem_iff_dvd_of_shape` does.
+  set e := finSuccAboveEquiv (Fin.last n)
+  have hG : (Set.range fun i : Fin n ↦
+        (X i.castSucc - Polynomial.aeval (X (Fin.last n)) (q i) : MvPolynomial (Fin (n + 1)) k)) =
+      Set.range fun i : {i // i ≠ Fin.last n} ↦
+        X (i : Fin (n + 1)) - Polynomial.aeval (X (Fin.last n)) (q (e.symm i)) := by
+    rw [← e.surjective.range_comp]
+    simp only [Function.comp_def, Equiv.symm_apply_apply]
+    simp [e, finSuccAboveEquiv_apply]
+  simp only [Polynomial.aeval_X_eq_toMvPolynomial] at hG ⊢
+  refine isReducedGroebnerBasis_lex_shape_of_le_natDegree hr hq (subset_span (Set.mem_insert _ _))
+    (fun i ↦ subset_span (Set.mem_insert_of_mem _ ⟨i, rfl⟩)) fun s hs hsI ↦ ?_
+  -- A nonzero member `s(X_n)` of the ideal is a multiple of `r(X_n)`.
+  rw [hG] at hsI
+  simp only [← Polynomial.aeval_X_eq_toMvPolynomial] at hsI
+  exact Polynomial.natDegree_le_of_dvd ((aeval_X_mem_iff_dvd_of_shape rfl).1 hsI) hs
 
 /-- **The shape lemma.** Let `I` be a proper ideal of `k[X_0, …, X_n]` whose quotient `A` is
 finite-dimensional, and `K` a field extension of `k` over which `I` has at least `dim A` points.

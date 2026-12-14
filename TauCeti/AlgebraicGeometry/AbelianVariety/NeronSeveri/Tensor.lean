@@ -1,0 +1,277 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
+public import Mathlib.Geometry.Convex.Cone.Basic
+public import Mathlib.LinearAlgebra.Dimension.Finrank
+public import TauCeti.AlgebraicGeometry.AbelianVariety.Isogeny.Basic
+public import TauCeti.AlgebraicGeometry.AbelianVariety.NeronSeveri
+public import TauCeti.AlgebraicGeometry.LineBundle.Ample
+
+import TauCeti.Algebra.Group.TypeTags.Hom
+import TauCeti.Algebra.Module.LinearMap.Defs
+import TauCeti.AlgebraicGeometry.AbelianVariety.DimensionZero
+import TauCeti.Geometry.Convex.Cone.Basic
+import TauCeti.LinearAlgebra.TensorProduct.Torsion
+
+/-!
+# The rational and real Néron–Severi spaces, the ample cone and the Picard number
+
+For an abelian variety `A` over a field `K`, the Néron–Severi group `NS(A) = Pic(A) / Pic⁰(A)`
+(`TauCeti.AlgebraicGeometry.AbelianVariety.NeronSeveri`) is written multiplicatively. This file
+extends its scalars:
+
+* `AbelianVariety.RationalNeronSeveri A` is the `ℚ`-vector space `ℚ ⊗_ℤ NS(A)`, and
+  `AbelianVariety.RealNeronSeveri A` is the real vector space `ℝ ⊗_ℤ NS(A)`. The class maps
+  `NeronSeveri.toRational` and `NeronSeveri.toReal` send `x` to `1 ⊗ x`. The kernel of
+  `NeronSeveri.toRational` is the torsion subgroup (`NeronSeveri.toRational_eq_zero_iff`), so two
+  line-bundle classes have the same rational class exactly when some positive power of their
+  quotient lies in `Pic⁰(A)` (`NeronSeveri.toRational_mk_eq_toRational_mk_iff`).
+* `NeronSeveri.ampleCone A` is the **ample cone**: the convex cone in `NS(A)_ℝ` spanned by the
+  classes of ample line bundles, that is, the set of their positive real linear combinations
+  (`NeronSeveri.mem_ampleCone_iff`).
+* `NeronSeveri.realPullback f` is pullback `NS(B)_ℝ → NS(A)_ℝ` along a homomorphism
+  `f : A ⟶ B`, contravariantly functorial. Since ampleness pulls back along affine morphisms, it
+  maps the ample cone of `B` into that of `A` when `f` is affine, in particular when `f` is an
+  isogeny (`AbelianVariety.IsIsogeny.realPullback_mem_ampleCone`).
+* `AbelianVariety.picardNumber A` is the **geometric Picard number**
+  `ρ(A) = dim_ℚ NS(A_{K^alg})_ℚ`, computed over the algebraic closure `AlgebraicClosure K`. It is a
+  `Module.finrank`, so it is `0` when the space is infinite-dimensional; finite generation of the
+  Néron–Severi group is a separate theorem, not part of the definition. An abelian variety of
+  dimension zero has `NS(A) = 0` and `ρ(A) = 0` (`NeronSeveri.subsingleton_of_dim_eq_zero`,
+  `AbelianVariety.picardNumber_eq_zero_of_dim_eq_zero`).
+
+The geometric group `NS(A_{K^alg})` used by `ρ(A)` is different from `NS(A)` and from the Galois
+invariants of `NS(A_{K^alg})`, so the rank of `NS(A)` is a different invariant from `ρ(A)`.
+
+## References
+
+* R. Lazarsfeld, *Positivity in Algebraic Geometry I*, §1.4, for the ample cone in the real
+  Néron–Severi space.
+* M. Lipnowski and J. Tsimerman, *How large is A_g(F_q)?*, §4.2, for the rational Néron–Severi
+  space and the ample cone of an abelian variety.
+-/
+
+public section
+
+open CategoryTheory AlgebraicGeometry TensorProduct
+
+universe u
+
+namespace TauCeti.AlgebraicGeometry.AbelianVariety
+
+variable {K : Type u} [Field K]
+
+/-- The **rational Néron–Severi space** `NS(A)_ℚ = ℚ ⊗_ℤ NS(A)` of an abelian variety `A`, a
+`ℚ`-vector space. The multiplicative group `NS(A)` enters through `Additive`. -/
+abbrev RationalNeronSeveri (A : AbelianVariety K) : Type (u + 1) :=
+  ℚ ⊗[ℤ] Additive (NeronSeveri A)
+
+/-- The **real Néron–Severi space** `NS(A)_ℝ = ℝ ⊗_ℤ NS(A)` of an abelian variety `A`, the real
+vector space containing the ample cone. -/
+abbrev RealNeronSeveri (A : AbelianVariety K) : Type (u + 1) :=
+  ℝ ⊗[ℤ] Additive (NeronSeveri A)
+
+namespace NeronSeveri
+
+open GroupScheme
+
+/-- For a division ring `R` of characteristic zero, two line-bundle classes have the same image
+in `R ⊗_ℤ NS(A)` exactly when some positive power of their quotient lies in `Pic⁰(A)`. -/
+private theorem one_tmul_mk_eq_one_tmul_mk_iff {A : AbelianVariety K} {R : Type*} [DivisionRing R]
+    [CharZero R] {c d : LineBundleClass A.toScheme} :
+    (1 : R) ⊗ₜ[ℤ] (Additive.ofMul (MumfordQuotient.mk c) : Additive (NeronSeveri A)) =
+        (1 : R) ⊗ₜ[ℤ] Additive.ofMul (MumfordQuotient.mk d) ↔
+      ∃ n : ℕ, 0 < n ∧ (c / d) ^ n ∈ A.picZero := by
+  rw [← sub_eq_zero, ← TensorProduct.tmul_sub, one_tmul_eq_zero_iff_isOfFinAddOrder]
+  simp only [← ofMul_div, ← map_div, isOfFinAddOrder_ofMul_iff, isOfFinOrder_iff_pow_eq_one,
+    ← map_pow, MumfordQuotient.mk_eq_one_iff]
+
+section Rational
+
+variable (A : AbelianVariety K)
+
+/-- The class map `NS(A) → NS(A)_ℚ`, `x ↦ 1 ⊗ x`. -/
+noncomputable def toRational : Additive (NeronSeveri A) →+ RationalNeronSeveri A :=
+  (TensorProduct.mk ℤ ℚ (Additive (NeronSeveri A)) 1).toAddMonoidHom
+
+/-- The rational class of `x` is `1 ⊗ x`. -/
+theorem toRational_apply (x : Additive (NeronSeveri A)) : toRational A x = (1 : ℚ) ⊗ₜ x :=
+  (rfl)
+
+variable {A}
+
+/-- **The kernel of `NS(A) → NS(A)_ℚ` is the torsion subgroup.** -/
+theorem toRational_eq_zero_iff {x : Additive (NeronSeveri A)} :
+    toRational A x = 0 ↔ IsOfFinAddOrder x := by
+  rw [toRational_apply]
+  exact one_tmul_eq_zero_iff_isOfFinAddOrder
+
+/-- Two line-bundle classes on `A` have the same image in `NS(A)_ℚ` exactly when some positive
+power of their quotient lies in `Pic⁰(A)`. -/
+theorem toRational_mk_eq_toRational_mk_iff {c d : LineBundleClass A.toScheme} :
+    toRational A (.ofMul (MumfordQuotient.mk c)) = toRational A (.ofMul (MumfordQuotient.mk d)) ↔
+      ∃ n : ℕ, 0 < n ∧ (c / d) ^ n ∈ A.picZero := by
+  rw [toRational_apply, toRational_apply]
+  exact one_tmul_mk_eq_one_tmul_mk_iff
+
+end Rational
+
+section Real
+
+variable (A : AbelianVariety K)
+
+/-- The class map `NS(A) → NS(A)_ℝ`, `x ↦ 1 ⊗ x`. -/
+noncomputable def toReal : Additive (NeronSeveri A) →+ RealNeronSeveri A :=
+  (TensorProduct.mk ℤ ℝ (Additive (NeronSeveri A)) 1).toAddMonoidHom
+
+/-- The real class of `x` is `1 ⊗ x`. -/
+theorem toReal_apply (x : Additive (NeronSeveri A)) : toReal A x = (1 : ℝ) ⊗ₜ x :=
+  (rfl)
+
+variable {A} in
+/-- **The kernel of `NS(A) → NS(A)_ℝ` is the torsion subgroup.** -/
+theorem toReal_eq_zero_iff {x : Additive (NeronSeveri A)} :
+    toReal A x = 0 ↔ IsOfFinAddOrder x := by
+  rw [toReal_apply]
+  exact one_tmul_eq_zero_iff_isOfFinAddOrder
+
+variable {A} in
+/-- Two line-bundle classes on `A` have the same image in `NS(A)_ℝ` exactly when some positive
+power of their quotient lies in `Pic⁰(A)`. -/
+theorem toReal_mk_eq_toReal_mk_iff {c d : LineBundleClass A.toScheme} :
+    toReal A (.ofMul (MumfordQuotient.mk c)) = toReal A (.ofMul (MumfordQuotient.mk d)) ↔
+      ∃ n : ℕ, 0 < n ∧ (c / d) ^ n ∈ A.picZero := by
+  rw [toReal_apply, toReal_apply]
+  exact one_tmul_mk_eq_one_tmul_mk_iff
+
+/-- The **ample cone** of `A`: the convex cone in `NS(A)_ℝ` spanned by the classes of ample line
+bundles on `A`. Its elements are the positive real linear combinations of ample classes
+(`NeronSeveri.mem_ampleCone_iff`). -/
+noncomputable def ampleCone : ConvexCone ℝ (RealNeronSeveri A) :=
+  ConvexCone.hull ℝ
+    {v | ∃ c : LineBundleClass A.toScheme, c.IsAmple ∧ toReal A (.ofMul (MumfordQuotient.mk c)) = v}
+
+variable {A}
+
+/-- The class of an ample line bundle lies in the ample cone. -/
+theorem toReal_mem_ampleCone {c : LineBundleClass A.toScheme} (hc : c.IsAmple) :
+    toReal A (.ofMul (MumfordQuotient.mk c)) ∈ ampleCone A :=
+  ConvexCone.subset_hull ⟨c, hc, rfl⟩
+
+/-- **Universal property of the ample cone.** The ample cone is contained in a convex cone `C` of
+`NS(A)_ℝ` exactly when `C` contains the class of every ample line bundle. -/
+theorem ampleCone_le_iff {C : ConvexCone ℝ (RealNeronSeveri A)} :
+    ampleCone A ≤ C ↔ ∀ c : LineBundleClass A.toScheme, c.IsAmple →
+      toReal A (.ofMul (MumfordQuotient.mk c)) ∈ C := by
+  rw [ampleCone, ConvexCone.hull_le_iff]
+  constructor
+  · exact fun h c hc ↦ h ⟨c, hc, rfl⟩
+  · rintro h _ ⟨c, hc, rfl⟩
+    exact h c hc
+
+/-- **The ample cone consists of the positive real combinations of ample classes.** An element of
+`NS(A)_ℝ` lies in the ample cone exactly when it is `∑ w(c) [c]` for a nonzero finitely supported
+weight `w ≥ 0` on line-bundle classes, supported on ample classes. -/
+theorem mem_ampleCone_iff {v : RealNeronSeveri A} :
+    v ∈ ampleCone A ↔ ∃ w : LineBundleClass A.toScheme →₀ ℝ, w ≠ 0 ∧ 0 ≤ w ∧
+      (∀ c ∈ w.support, c.IsAmple) ∧
+      v = w.sum fun c r ↦ r • toReal A (.ofMul (MumfordQuotient.mk c)) :=
+  ConvexCone.mem_hull_image_iff (s := {c : LineBundleClass A.toScheme | c.IsAmple})
+
+/-- Pullback `NS(B)_ℝ → NS(A)_ℝ` along a homomorphism `f : A ⟶ B` of abelian varieties: the real
+extension of pullback of line-bundle classes. -/
+noncomputable def realPullback {A B : AbelianVariety K} (f : A ⟶ B) :
+    RealNeronSeveri B →ₗ[ℝ] RealNeronSeveri A :=
+  LinearMap.baseChange ℝ (MumfordQuotient.pullback (Hom.toOverHom f)).toAdditive.toIntLinearMap
+
+/-- Pullback on `NS(A)_ℝ` is induced by pullback of line-bundle classes. -/
+@[simp]
+theorem realPullback_toReal {A B : AbelianVariety K} (f : A ⟶ B) (x : NeronSeveri B) :
+    realPullback f (toReal B (.ofMul x)) =
+      toReal A (.ofMul (MumfordQuotient.pullback (Hom.toOverHom f) x)) := by
+  simp [realPullback, toReal_apply]
+
+/-- Pullback along the identity is the identity of `NS(A)_ℝ`. -/
+@[simp]
+theorem realPullback_id : realPullback (𝟙 A) = LinearMap.id := by
+  rw [realPullback, MumfordQuotient.pullback_congr (Hom.toOverHom_id A),
+    MumfordQuotient.pullback_id, MonoidHom.toAdditive_id, AddMonoidHom.toIntLinearMap_id,
+    LinearMap.baseChange_id]
+
+/-- Pullback on `NS(-)_ℝ` is contravariantly functorial. -/
+theorem realPullback_comp {A B C : AbelianVariety K} (f : A ⟶ B) (g : B ⟶ C) :
+    realPullback (f ≫ g) = realPullback f ∘ₗ realPullback g := by
+  rw [realPullback, realPullback, realPullback,
+    MumfordQuotient.pullback_congr (Hom.toOverHom_comp f g), MumfordQuotient.pullback_comp,
+    MonoidHom.toAdditive_comp, AddMonoidHom.toIntLinearMap_comp, LinearMap.baseChange_comp]
+
+/-- **Pullback along an affine homomorphism preserves the ample cone.** If the underlying morphism
+of `f : A ⟶ B` is affine, then pullback maps the ample cone of `B` into the ample cone of `A`. -/
+theorem realPullback_mem_ampleCone {A B : AbelianVariety K} (f : A ⟶ B)
+    [IsAffineHom (Hom.toSchemeHom f)] {v : RealNeronSeveri B} (hv : v ∈ ampleCone B) :
+    realPullback f v ∈ ampleCone A := by
+  suffices ampleCone B ≤ (ampleCone A).comap (realPullback f) from this hv
+  refine ampleCone_le_iff.mpr fun c hc ↦ ?_
+  rw [ConvexCone.mem_comap, realPullback_toReal, MumfordQuotient.pullback_mk]
+  exact toReal_mem_ampleCone (hc.pullback (Hom.toSchemeHom f))
+
+end Real
+
+section DimensionZero
+
+variable {A : AbelianVariety K}
+
+/-- If the underlying space of `A` has at most one point, every line bundle on `A` is trivial, so
+`NS(A) = 0`. -/
+instance subsingleton_of_subsingleton [Subsingleton A.toScheme] : Subsingleton (NeronSeveri A) :=
+  MumfordQuotient.mk_surjective.subsingleton
+
+/-- **An abelian variety of dimension zero has `NS(A) = 0`.** -/
+theorem subsingleton_of_dim_eq_zero (h : A.dim = 0) : Subsingleton (NeronSeveri A) :=
+  have := (topologicalKrullDim_eq_zero_iff_subsingleton (X := A.toScheme)).mp h
+  subsingleton_of_subsingleton
+
+end DimensionZero
+
+end NeronSeveri
+
+open NeronSeveri in
+/-- **Pullback along an isogeny preserves the ample cone**, since an isogeny is finite. -/
+theorem IsIsogeny.realPullback_mem_ampleCone {A B : AbelianVariety K} {f : A ⟶ B}
+    (hf : IsIsogeny f) {v : RealNeronSeveri B} (hv : v ∈ ampleCone B) :
+    realPullback f v ∈ ampleCone A :=
+  have := hf.isFinite
+  NeronSeveri.realPullback_mem_ampleCone f hv
+
+/-- The **geometric Picard number** `ρ(A) = dim_ℚ NS(A_{K^alg})_ℚ` of an abelian variety `A` over
+`K`, computed over the algebraic closure `K^alg = AlgebraicClosure K`. It is a `Module.finrank`,
+hence `0` if the space is infinite-dimensional; that `NS(A_{K^alg})` is finitely generated is a
+theorem, not part of this definition. -/
+noncomputable def picardNumber (A : AbelianVariety K) : ℕ :=
+  Module.finrank ℚ (RationalNeronSeveri (A.baseChange (AlgebraicClosure K)))
+
+/-- The Picard number is the `ℚ`-dimension of `NS(A_{K^alg})_ℚ` for `K^alg = AlgebraicClosure K`. -/
+theorem picardNumber_def (A : AbelianVariety K) :
+    picardNumber A = Module.finrank ℚ (RationalNeronSeveri (A.baseChange (AlgebraicClosure K))) :=
+  (rfl)
+
+/-- **An abelian variety of dimension zero has Picard number zero.** -/
+theorem picardNumber_eq_zero_of_dim_eq_zero {A : AbelianVariety K} (h : A.dim = 0) :
+    picardNumber A = 0 := by
+  -- The structure morphism `A ⟶ Spec K` is an isomorphism, hence so is its base change
+  -- `A_{K^alg} ⟶ Spec K^alg`; so `A_{K^alg}` has a single point and `NS(A_{K^alg}) = 0`.
+  have := (isIso_toOver_hom_iff A).mpr h
+  have : IsIso (A.baseChange (AlgebraicClosure K)).toOver.hom := by
+    rw [baseChange_toOver]
+    simp only [Over.pullback_obj_left, Over.pullback_obj_hom]
+    infer_instance
+  have : Subsingleton (A.baseChange (AlgebraicClosure K)).toScheme :=
+    (A.baseChange (AlgebraicClosure K)).toOver.hom.isOpenEmbedding.injective.subsingleton
+  rw [picardNumber_def, Module.finrank_zero_of_subsingleton]
+
+end TauCeti.AlgebraicGeometry.AbelianVariety
