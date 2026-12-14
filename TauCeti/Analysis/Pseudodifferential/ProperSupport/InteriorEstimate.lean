@@ -10,6 +10,7 @@ public import TauCeti.Analysis.Pseudodifferential.ProperSupport.EllipticRegulari
 import TauCeti.Analysis.FunctionalSpaces.BesovSpace.Embedding
 import TauCeti.Analysis.Pseudodifferential.InteriorRegularity
 import TauCeti.Analysis.Pseudodifferential.ProperSupport.Besov
+import TauCeti.LinearAlgebra.Basis.Basic
 
 /-!
 # Interior elliptic estimates for properly supported operators on distributions
@@ -132,13 +133,6 @@ open scoped ContDiff Distributions ENNReal NNReal SchwartzMap Topology BesselPot
 
 namespace TauCeti.Symbol.HasNearDiagonalKernel
 
-/-- In the basis `1` of `ℂ` the coordinate functional is the identity. -/
-private lemma coord_singleton_toContinuousLinearMap (i : Unit) :
-    ((Module.Basis.singleton Unit ℂ).coord i).toContinuousLinearMap =
-      ContinuousLinearMap.id ℂ ℂ := by
-  ext
-  simp
-
 variable {n : ℕ} {m R : ℝ} {p : ℝ≥0∞} [Fact (1 ≤ p)]
   {φ ψ χ : 𝓓((⊤ : Opens (CoordinateSpace n)), ℂ)}
 
@@ -255,7 +249,8 @@ theorem exists_norm_le_of_toDistr_eq_cutoffTempered_quantizeDistribution {a : Sy
     exists_norm_le_of_forall_postcomp_eq_cutoffTempered_quantizeDistribution ha e e hab hψ hχ hp
       hp_top r s
   refine ⟨C, fun T u f v hu hf hv ↦ hC T u f v (fun _ ↦ ?_) (fun _ ↦ ?_) (fun _ ↦ ?_)⟩ <;>
-    simpa only [e, coord_singleton_toContinuousLinearMap, BesselPotentialSpace.postcomp_id,
+    simpa only [e, Module.Basis.coord_singleton, ← ContinuousLinearMap.coe_id,
+      LinearMap.toContinuousLinearMap_coe, BesselPotentialSpace.postcomp_id,
       ContinuousLinearMap.id_apply, mapCLM_restrictScalars_eq_smul, one_smul]
 
 /-! ### Besov and Hölder spaces -/
@@ -429,7 +424,8 @@ theorem exists_norm_besov_le_of_toDistr_eq_cutoffTempered_quantizeDistribution
     exists_norm_besov_le_of_forall_postcomp_eq_cutoffTempered_quantizeDistribution (β := β)
       (p := p) (q := q) ha e e hab hψ hχ r s
   refine ⟨C, fun T u f v hu hf hv ↦ hC T u f v (fun _ ↦ ?_) (fun _ ↦ ?_) (fun _ ↦ ?_)⟩ <;>
-    simpa only [e, coord_singleton_toContinuousLinearMap, BesovSpace.postcomp_id,
+    simpa only [e, Module.Basis.coord_singleton, ← ContinuousLinearMap.coe_id,
+      LinearMap.toContinuousLinearMap_coe, BesovSpace.postcomp_id,
       ContinuousLinearMap.id_apply, mapCLM_restrictScalars_eq_smul, one_smul]
 
 /-- **Interior Schauder estimate on distributions.** Let `Op(a)` have order `m` and kernel
@@ -468,7 +464,8 @@ theorem exists_norm_ckHolderSpace_le_of_toLpTop_eq_cutoffTempered_quantizeDistri
     exists_norm_ckHolderSpace_le_of_forall_postcomp_eq_cutoffTempered_quantizeDistribution
       (β := β) ha e e hab hψ hχ hα0 hα1 hkl r
   refine ⟨C, fun T u f v hu hf hv ↦ hC T u f v (fun _ ↦ ?_) (fun _ ↦ ?_) (fun _ ↦ ?_)⟩ <;>
-    simpa only [e, coord_singleton_toContinuousLinearMap, BesovSpace.postcomp_id,
+    simpa only [e, Module.Basis.coord_singleton, ← ContinuousLinearMap.coe_id,
+      LinearMap.toContinuousLinearMap_coe, BesovSpace.postcomp_id,
       PointwiseConvergenceCLM.postcomp_id, ContinuousLinearMap.id_apply,
       mapCLM_restrictScalars_eq_smul, one_smul]
 

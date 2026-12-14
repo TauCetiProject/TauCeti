@@ -42,6 +42,8 @@ vectors indexed by `ι`.
   linear equivalence are the coordinates of the vector transported back.
 * `Module.Basis.repr_equiv_apply`: the coordinates in a basis `b'` of the image of a vector under
   the linear equivalence `b.equiv b'` that sends a basis `b` to `b'` are its coordinates in `b`.
+* `Module.Basis.coord_singleton`: the coordinate functional of the singleton basis `1` of the
+  scalars is the identity.
 * `Module.Basis.reindex_reindex`: reindexing a basis twice is reindexing it along the composite
   bijection.
 * `Module.Basis.coord_injective_of_subsingleton`: for a basis indexed by a subsingleton type, the
@@ -195,6 +197,13 @@ injective, since it is the only coordinate. -/
 theorem coord_injective_of_subsingleton [Subsingleton ι] (b : Module.Basis ι K V) (i : ι) :
     Function.Injective (b.coord i) := fun w w' h ↦
   b.ext_elem fun j ↦ by simpa [Subsingleton.elim j i] using h
+
+/-- The coordinate functional of the singleton basis `1` of `K`, indexed by a type with a unique
+element, is the identity. -/
+@[simp]
+theorem coord_singleton [Unique ι] (i : ι) : (Basis.singleton ι K).coord i = LinearMap.id := by
+  ext
+  simp
 
 /-- Reindexing a basis along `e` and then along `e'` is reindexing it along `e.trans e'`. -/
 theorem reindex_reindex {ι' ι'' : Type*} (b : Basis ι K V) (e : ι ≃ ι') (e' : ι' ≃ ι'') :
