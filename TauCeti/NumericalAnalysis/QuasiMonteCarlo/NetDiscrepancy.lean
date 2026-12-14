@@ -92,69 +92,19 @@ private theorem volume_real_box (hb : 0 < b) (d a : Fin s → ℕ) :
   refine Finset.prod_congr rfl fun j _ ↦ ?_
   rw [← sub_div, add_sub_cancel_left, one_div]
 
-open Classical in
-/-- The number of indices `i` with `P i ∈ S`. -/
-private def count {n : ℕ} (P : Fin n → Fin s → ℝ) (S : Set (Fin s → ℝ)) : ℕ :=
-  (Finset.univ.filter fun i ↦ P i ∈ S).card
-
-private theorem count_biUnion {n : ℕ} (P : Fin n → Fin s → ℝ) {ι : Type*} {I : Finset ι}
-    {S : ι → Set (Fin s → ℝ)} (hS : (I : Set ι).PairwiseDisjoint S) :
-    count P (⋃ p ∈ I, S p) = ∑ p ∈ I, count P (S p) := by
-  classical
-  simp only [count, mem_iUnion, exists_prop]
-  rw [← Finset.card_biUnion]
-  · congr 1
-    ext i
-    simp
-  · intro p hp q hq hpq
-    simp only [Function.onFun]
-    rw [Finset.disjoint_filter]
-    exact fun i _ hip hiq ↦ Set.disjoint_left.1 (hS hp hq hpq) hip hiq
-
-private theorem count_le_sum {n : ℕ} (P : Fin n → Fin s → ℝ) {ι : Type*} (I : Finset ι)
-    (S : ι → Set (Fin s → ℝ)) {R : Set (Fin s → ℝ)} (hR : R ⊆ ⋃ p ∈ I, S p) :
-    count P R ≤ ∑ p ∈ I, count P (S p) := by
-  classical
-  refine le_trans ?_ (Finset.card_biUnion_le (s := I)
-    (t := fun p ↦ Finset.univ.filter fun i ↦ P i ∈ S p))
-  refine Finset.card_le_card fun i hi ↦ ?_
-  obtain ⟨p, hp, hip⟩ := mem_iUnion₂.1 (hR (Finset.mem_filter.1 hi).2)
-  exact Finset.mem_biUnion.2 ⟨p, hp, Finset.mem_filter.2 ⟨Finset.mem_univ _, hip⟩⟩
-
-private theorem count_inter_add_sdiff {n : ℕ} (P : Fin n → Fin s → ℝ) (U A : Set (Fin s → ℝ)) :
-    count P (U ∩ A) + count P (U \ A) = count P U := by
-  classical
-  simp only [count]
-  rw [← Finset.card_filter_add_card_filter_not (s := Finset.univ.filter fun i ↦ P i ∈ U)
-    (fun i ↦ P i ∈ A), Finset.filter_filter, Finset.filter_filter]
-  congr 1 <;> congr 1 <;> ext i <;> simp
-
 /-- A `(t, m, s)`-net counts every elementary box of volume at least `b^{t-m}` exactly:
 the box holds `b ^ m` times its volume of the points. -/
 private theorem count_box {P : Fin (b ^ m) → Fin s → ℝ} (hb : 0 < b) (hP : IsNet b t m s P)
     {d a : Fin s → ℕ} (hd : ∑ j, d j ≤ m - t) (ha : ∀ j, a j < b ^ d j) :
-    (count P (box b d a) : ℝ) = (b : ℝ) ^ m * volume.real (box b d a) := by
+    (pointCount P (box b d a) : ℝ) = (b : ℝ) ^ m * volume.real (box b d a) := by
   have htm := (isNet_iff.1 hP).1
   have hnet := (isNet_iff.1 (hP.mono hb (u := m - ∑ j, d j) (by omega) (Nat.sub_le _ _))).2.2 d
     (by omega) a ha
-  rw [volume_real_box hb, ← pow_sub₀ _ (by positivity) (by omega)]
-  simp only [count, box, Set.mem_univ_pi]
+  classical
+  rw [volume_real_box hb, ← pow_sub₀ _ (by positivity) (by omega), pointCount_eq_card_filter]
+  simp only [box, Set.mem_univ_pi]
   convert congrArg (fun k : ℕ ↦ (k : ℝ)) hnet using 2
   exact (Nat.cast_pow _ _).symm
-
-private theorem card_filter_mem_eq_count {n : ℕ} (P : Fin n → Fin s → ℝ) (S : Set (Fin s → ℝ))
-    [DecidablePred fun i ↦ P i ∈ S] : (Finset.univ.filter fun i ↦ P i ∈ S).card = count P S := by
-  simp only [count]
-  congr 1
-  ext i
-  simp
-
-private theorem count_congr {n : ℕ} (P : Fin n → Fin s → ℝ) {S T : Set (Fin s → ℝ)}
-    (h : ∀ i, P i ∈ S ↔ P i ∈ T) : count P S = count P T := by
-  simp only [count]
-  congr 1
-  ext i
-  simp [h]
 
 /-! ### The decomposition of an anchored box -/
 
@@ -303,8 +253,9 @@ private theorem innerSet_subset_lowerBox (hb : 0 < b) (k : ℕ) (x : Fin s → _
 /-- A `(t, m, s)`-net counts the inner boxes at precision `m - t` exactly. -/
 private theorem count_innerSet {P : Fin (b ^ m) → Fin s → ℝ} (hb : 0 < b) (hP : IsNet b t m s P)
     (x : Fin s → _root_.unitInterval) :
-    (count P (innerSet b (m - t) x) : ℝ) = (b : ℝ) ^ m * volume.real (innerSet b (m - t) x) := by
-  rw [innerSet, count_biUnion P (pairwiseDisjoint_innerBox hb _ x), measureReal_biUnion_finset
+    (pointCount P (innerSet b (m - t) x) : ℝ) =
+      (b : ℝ) ^ m * volume.real (innerSet b (m - t) x) := by
+  rw [innerSet, pointCount_biUnion P (pairwiseDisjoint_innerBox hb _ x), measureReal_biUnion_finset
     (pairwiseDisjoint_innerBox hb _ x) (fun _ _ ↦ measurableSet_box _ _ _)
     (fun _ _ ↦ volume_box_ne_top _ _ _), Nat.cast_sum, Finset.mul_sum]
   refine Finset.sum_congr rfl fun p hp ↦
@@ -329,7 +280,7 @@ private theorem volume_real_cornerBox (hb : 0 < b) (x : Fin s → _root_.unitInt
 private theorem count_cornerBox {P : Fin (b ^ m) → Fin s → ℝ} (hb : 0 < b) (hP : IsNet b t m s P)
     (x : Fin s → _root_.unitInterval) {e : Fin s → ℕ}
     (he : e ∈ Finset.Nat.antidiagonalTuple s (m - t + 1 - s)) :
-    (count P (cornerBox b x e) : ℝ) = (b : ℝ) ^ m * ((b : ℝ) ^ (m - t + 1 - s))⁻¹ := by
+    (pointCount P (cornerBox b x e) : ℝ) = (b : ℝ) ^ m * ((b : ℝ) ^ (m - t + 1 - s))⁻¹ := by
   -- The depths sum to `m - t + 1 - s ≤ m - t`; with `s = 0` there are no depth vectors at all.
   have hK : ∑ j, e j ≤ m - t := by
     rw [Finset.Nat.mem_antidiagonalTuple.1 he]
@@ -344,12 +295,13 @@ private theorem count_cornerBox {P : Fin (b ^ m) → Fin s → ℝ} (hb : 0 < b)
 `N b^{m-K}`, where `N` is the number of corner boxes and `K = m - t + 1 - s`. -/
 private theorem count_lowerBox_sdiff_le {P : Fin (b ^ m) → Fin s → ℝ} (hb : 0 < b)
     (hP : IsNet b t m s P) (x : Fin s → _root_.unitInterval) :
-    (count P (lowerBox x \ innerSet b (m - t) x) : ℝ) ≤
+    (pointCount P (lowerBox x \ innerSet b (m - t) x) : ℝ) ≤
       (Finset.Nat.antidiagonalTuple s (m - t + 1 - s)).card *
         ((b : ℝ) ^ m * ((b : ℝ) ^ (m - t + 1 - s))⁻¹) := by
-  calc (count P (lowerBox x \ innerSet b (m - t) x) : ℝ) ≤
-        ∑ e ∈ Finset.Nat.antidiagonalTuple s (m - t + 1 - s), (count P (cornerBox b x e) : ℝ) := by
-        exact_mod_cast count_le_sum P _ _ (lowerBox_sdiff_innerSet_subset hb _ x)
+  calc (pointCount P (lowerBox x \ innerSet b (m - t) x) : ℝ) ≤
+        ∑ e ∈ Finset.Nat.antidiagonalTuple s (m - t + 1 - s),
+          (pointCount P (cornerBox b x e) : ℝ) := by
+        exact_mod_cast pointCount_le_sum P _ _ (lowerBox_sdiff_innerSet_subset hb _ x)
     _ = _ := by
         rw [Finset.sum_congr rfl fun e he ↦ count_cornerBox hb hP x he, Finset.sum_const,
           nsmul_eq_mul]
@@ -383,21 +335,21 @@ private theorem abs_localDiscrepancy_le_of_isNet {P : Fin (b ^ m) → Fin s → 
   set A := innerSet b (m - t) xI
   have hB : (0 : ℝ) < (b : ℝ) ^ m := by positivity
   -- The points of `[0, x]` are those of `[0, x] ∩ [0, 1)^s`, which has volume `∏ⱼ xⱼ`.
-  have hcount : count P (Icc 0 x) = count P (lowerBox xI) := count_congr P fun i ↦ by
+  have hcount : pointCount P (Icc 0 x) = pointCount P (lowerBox xI) := pointCount_congr P fun i ↦ by
     simp only [lowerBox, Set.mem_univ_pi, mem_Icc, Pi.le_def, mem_inter_iff, mem_Iio, xI,
       Pi.zero_apply]
     exact ⟨fun h j ↦ ⟨⟨h.1 j, h.2 j⟩, (hP01 i j).2⟩, fun h ↦ ⟨fun j ↦ (h j).1.1, fun j ↦ (h j).1.2⟩⟩
   have hvol : volume.real (lowerBox xI) = ∏ j, x j := volume_real_lowerBox xI
   -- The exactly counted inner part `A` cancels, leaving the count and volume of the rest.
-  have hsplitC := count_inter_add_sdiff P (lowerBox xI) A
+  have hsplitC := pointCount_inter_add_sdiff P (lowerBox xI) A
   have hsplitV := measureReal_inter_add_sdiff (μ := volume) (measurableSet_innerSet b (m - t) xI)
     (volume_lowerBox_ne_top xI)
   rw [inter_eq_right.2 (innerSet_subset_lowerBox hb _ xI)] at hsplitC hsplitV
-  rw [localDiscrepancy_eq_card_div_sub_prod, card_filter_mem_eq_count, hcount, ← hvol, ← hsplitC,
+  rw [localDiscrepancy_eq_pointCount_div_sub_prod, hcount, ← hvol, ← hsplitC,
     ← hsplitV, Nat.cast_add, count_innerSet hb hP xI, Nat.cast_pow]
-  have hΔ : ((b : ℝ) ^ m * volume.real A + count P (lowerBox xI \ A)) / (b : ℝ) ^ m -
+  have hΔ : ((b : ℝ) ^ m * volume.real A + pointCount P (lowerBox xI \ A)) / (b : ℝ) ^ m -
       (volume.real A + volume.real (lowerBox xI \ A)) =
-        (count P (lowerBox xI \ A) : ℝ) / (b : ℝ) ^ m - volume.real (lowerBox xI \ A) := by
+        (pointCount P (lowerBox xI \ A) : ℝ) / (b : ℝ) ^ m - volume.real (lowerBox xI \ A) := by
     field_simp
     ring
   rw [hΔ]
