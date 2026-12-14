@@ -101,7 +101,7 @@ theorem IsAdapted.exists_apply_dataWeilRep_dataVacuum_of_isMixedLaw (hg : D.IsAd
   · simp only [Set.univ_union, projectPlaces_univ, ha, h_real]
     rw [W.finiteVacuum_of_mem (by simpa using hz_mem), map_smul, ← projReal_projOn,
       ← innerSL_dataVacuum_smul_dataVacuum]
-    simp [smul_smul, Fock.ofReal_norm_gaussian, mul_comm]
+    simp [smul_smul, mul_comm]
   · simp [W.finiteVacuum_of_notMem (by simpa using hz_mem)]
 
 /-- **The mixed model of a moved vector.** Let `E` contain primitive fourth and seventh roots of

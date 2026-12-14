@@ -330,6 +330,7 @@ theorem norm_gaussian (x : ι → ℂ) : ‖gaussian ι x‖ = Real.exp (-(∑ i
 
 omit [DecidableEq ι] in
 /-- The Gaussian is positive, so it is its own modulus: `(|e(x)| : ℂ) = e(x)`. -/
+@[simp]
 theorem ofReal_norm_gaussian (x : ι → ℂ) : (‖gaussian ι x‖ : ℂ) = gaussian ι x := by
   rw [norm_gaussian, gaussian_apply, Complex.ofReal_exp]
   norm_cast
