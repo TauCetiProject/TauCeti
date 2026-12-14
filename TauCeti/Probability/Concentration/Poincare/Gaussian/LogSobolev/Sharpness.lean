@@ -124,12 +124,13 @@ theorem not_logSobolevInequality_gaussianReal {C : ℝ} (hC : C < 1) :
 
 /-- The Gaussian on `ℝ` with mean `m` and variance `v` has logarithmic Sobolev constant `C`
 exactly when `v ≤ C`. For `v = 0` it is the Dirac mass at `m`, whose admissible constants are
-the nonnegative ones: the test function `x ↦ x - m` has zero entropy and unit energy. -/
+the nonnegative ones. -/
 theorem logSobolevInequality_gaussianReal_iff (m : ℝ) (v : ℝ≥0) {C : ℝ} :
     (gaussianReal m v).LogSobolevInequality C ↔ (v : ℝ) ≤ C := by
   refine ⟨fun h ↦ ?_, fun h ↦ (logSobolevInequality_gaussianReal m v).mono h⟩
   rcases eq_or_ne v 0 with rfl | hv
-  · rw [gaussianReal_zero_var] at h
+  · -- Under the Dirac mass, the test function `x ↦ x - m` has zero entropy and unit energy.
+    rw [gaussianReal_zero_var] at h
     have hd (x : ℝ) : ‖fderiv ℝ (fun y : ℝ ↦ y - m) x‖ = 1 := by
       rw [fderiv_sub_const, fderiv_fun_id, ContinuousLinearMap.norm_id]
     have hdirac := h.apply (fun x ↦ x - m) (by fun_prop)
@@ -147,10 +148,10 @@ theorem logSobolevInequality_gaussianReal_iff (m : ℝ) (v : ℝ≥0) {C : ℝ} 
       add_neg_cancel, mul_zero]
     congr 1
     refine NNReal.eq ?_
-    rw [NNReal.coe_mul, NNReal.coe_mk, inv_pow, Real.sq_sqrt hv'.le, inv_mul_cancel₀ hv'.ne',
-      NNReal.coe_one]
+    push_cast
+    rw [inv_pow, Real.sq_sqrt hv'.le]
+    field_simp
   rw [hmap, inv_pow, Real.sq_sqrt hv'.le] at hstd
-  have hle := mul_le_mul_of_nonneg_left (one_le_of_logSobolevInequality_gaussianReal hstd) hv'.le
-  rwa [mul_one, ← mul_assoc, mul_inv_cancel₀ hv'.ne', one_mul] at hle
+  exact (one_le_inv_mul₀ hv').1 (one_le_of_logSobolevInequality_gaussianReal hstd)
 
 end TauCeti.Probability

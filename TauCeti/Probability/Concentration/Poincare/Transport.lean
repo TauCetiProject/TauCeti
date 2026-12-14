@@ -8,7 +8,7 @@ module
 public import TauCeti.Probability.Concentration.Poincare.LogSobolev
 
 /-!
-# Transport of Poincaré and log-Sobolev inequalities along isometries and translations
+# Transport of Poincaré and log-Sobolev inequalities along linear maps and translations
 
 The Poincaré inequality `MeasureTheory.Measure.PoincareInequality μ C` and the logarithmic
 Sobolev inequality `MeasureTheory.Measure.LogSobolevInequality μ C` are invariant, with the same
@@ -17,9 +17,15 @@ translation. Both maps are smooth measurable embeddings that preserve the operat
 derivative of every test function, so variance, entropy, the integrability conditions on test
 functions and the gradient energy are transported unchanged.
 
-No hypothesis on `μ` or `C` is needed: the canonical predicates do not contain probability or
-nonnegativity of the constant. The zero-dimensional case needs no special treatment, since
-precomposition with a linear isometry equivalence preserves operator norms in every dimension.
+These two invariances need no hypothesis on `μ` or `C`: the canonical predicates do not contain
+probability or nonnegativity of the constant. The zero-dimensional case needs no special
+treatment, since precomposition with a linear isometry equivalence preserves operator norms in
+every dimension.
+
+Along a general continuous linear map `L`, a log-Sobolev inequality with a nonnegative constant
+`C` is pushed forward with the constant `‖L‖² C`. The derivative of `f ∘ L` at `x` is
+`(fderiv f (L x)).comp L`, whose norm is at most `‖L‖ ‖fderiv f (L x)‖`; the hypothesis
+`0 ≤ C` is used to multiply the factor energy bound by `C`.
 
 ## Main results
 
@@ -158,9 +164,8 @@ theorem logSobolevInequality_map_linearIsometryEquiv_iff (e : E ≃ₗᵢ[ℝ] F
   rwa [Measure.map_map e.symm.continuous.measurable e.continuous.measurable,
     LinearIsometryEquiv.symm_comp_self, Measure.map_id] at this
 
-/-- Pushing a measure forward along a continuous linear map `L` preserves a nonnegative
-logarithmic Sobolev constant up to the factor `‖L‖²`: the derivative of `f ∘ L` at `x` is
-`(fderiv f (L x)).comp L`, whose norm is at most `‖L‖ ‖fderiv f (L x)‖`. -/
+/-- If `μ` satisfies the logarithmic Sobolev inequality with a nonnegative constant `C`, then its
+image under a continuous linear map `L` satisfies it with the constant `‖L‖² C`. -/
 theorem LogSobolevInequality.map_continuousLinearMap (h : LogSobolevInequality μ C)
     (hC : 0 ≤ C) (L : E →L[ℝ] F) : LogSobolevInequality (μ.map L) (‖L‖ ^ 2 * C) := by
   rw [LogSobolevInequality_def]

@@ -41,7 +41,8 @@ marginal, which is the one-dimensional standard Gaussian, so it is at least `1` 
   Gaussian concentration of Lipschitz functions about their mean.
 * `TauCeti.Probability.logSobolevInequality_multivariateGaussian`: the Gaussian with covariance
   matrix `S` satisfies the inequality with constant the `L²` operator norm of `S`, by
-  `MeasureTheory.Measure.LogSobolevInequality.map_continuousLinearMap`.
+  `MeasureTheory.Measure.LogSobolevInequality.map_continuousLinearMap`: the law is the image of
+  the standard Gaussian under `x ↦ m + √S x`, and `‖√S‖² = ‖S‖` by the C⋆-identity.
 
 ## References
 
@@ -101,9 +102,8 @@ variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 /-- **The log-Sobolev inequality for a Gaussian with covariance `S`.** The multivariate Gaussian
 with mean `m` and covariance matrix `S` satisfies the logarithmic Sobolev inequality with
 constant the `L²` operator norm `‖S‖`, which is the largest eigenvalue of `S` when `S` is
-positive semidefinite. It is the image of the standard Gaussian under `x ↦ m + √S x`, and
-`‖√S‖² = ‖S‖` by the C⋆-identity. When `S` is not positive semidefinite the law is the Dirac
-mass at `m`, and the bound still holds. -/
+positive semidefinite. When `S` is not positive semidefinite the law is the Dirac mass at `m`,
+and the bound still holds. -/
 theorem logSobolevInequality_multivariateGaussian (m : EuclideanSpace ℝ ι)
     (S : Matrix ι ι ℝ) : (multivariateGaussian m S).LogSobolevInequality ‖S‖ := by
   let L := Matrix.toEuclideanCLM (n := ι) (𝕜 := ℝ) (CFC.sqrt S)
