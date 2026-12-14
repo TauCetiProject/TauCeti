@@ -46,6 +46,8 @@ although `v^[2]` does not; the concatenation product of the tensor algebra would
 * `TensorPower.symmetricTensors.gCommSemiring`, `TensorPower.symmetricTensors.gAlgebra`: the
   symmetric tensors of all degrees form a commutative graded `R`-algebra, so that
   `⨁ n, TensorPower.symmetricTensors R M n` is a commutative `R`-algebra.
+* `TensorPower.symmetricTensors.gMul_def`, `TensorPower.symmetricTensors.algebraMap_apply`: the
+  product of that algebra is the shuffle product, and its scalars sit in degree zero.
 * `TensorPower.of_tprod_const_pow`: in that algebra, the `k`-th power of a vector `v` in degree
   one is `k! • v^[k]`.
 
@@ -66,7 +68,7 @@ public section
 noncomputable section
 
 open PiTensorProduct Finset TauCeti
-open scoped TensorProduct
+open scoped TensorProduct DirectSum
 
 variable {R M : Type*} [CommSemiring R] [AddCommMonoid M] [Module R M]
 
@@ -270,6 +272,12 @@ theorem symmetricTensors.coe_gMul (x : symmetricTensors R M m) (y : symmetricTen
       shuffle (x : ⨂[R]^m M) y :=
   coe_shuffleSymmetricTensors_apply x y
 
+/-- The graded multiplication of the symmetric tensors is `shuffleSymmetricTensors`. -/
+theorem symmetricTensors.gMul_def (x : symmetricTensors R M m) (y : symmetricTensors R M n) :
+    @GradedMonoid.GMul.mul ℕ (fun n ↦ symmetricTensors R M n) _ _ _ _ x y =
+      shuffleSymmetricTensors x y :=
+  (rfl)
+
 /-- Two graded symmetric tensors are equal if their degrees are equal and their tensors agree up to
 the cast between the degrees. -/
 theorem symmetricTensors.gradedMonoid_eq_of_cast
@@ -338,6 +346,20 @@ instance symmetricTensors.gAlgebra : DirectSum.GAlgebra R fun n ↦ symmetricTen
     simp only [Submodule.coe_smul, coe_gMul, LinearMap.toAddMonoidHom_coe,
       LinearEquiv.coe_toLinearMap, coe_symmetricTensorsZeroEquiv_symm_apply]
     rw [← algebraMap₀_shuffle, cast_cast, cast_refl, LinearEquiv.refl_apply]
+
+/-- The structure map of the graded algebra of symmetric tensors sends a scalar to the
+corresponding symmetric tensor of degree zero. -/
+theorem symmetricTensors.gAlgebra_toFun_def (r : R) :
+    DirectSum.GAlgebra.toFun (A := fun n ↦ symmetricTensors R M n) r =
+      (symmetricTensorsZeroEquiv R M).symm r :=
+  (rfl)
+
+/-- The algebra map into the direct sum of the symmetric tensors sends a scalar to the
+corresponding symmetric tensor in degree zero. -/
+theorem symmetricTensors.algebraMap_apply (r : R) :
+    algebraMap R (⨁ n, symmetricTensors R M n) r =
+      DirectSum.of (fun n ↦ symmetricTensors R M n) 0 ((symmetricTensorsZeroEquiv R M).symm r) :=
+  (rfl)
 
 /-- In the algebra of symmetric tensors, the `k`-th power of a vector `v` in degree one is
 `k! • v^[k]`, where `v^[k] = v ⊗ ⋯ ⊗ v` is the diagonal tensor. -/
