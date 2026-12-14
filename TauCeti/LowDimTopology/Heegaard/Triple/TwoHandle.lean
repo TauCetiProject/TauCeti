@@ -13,6 +13,7 @@ import Mathlib.Algebra.Polynomial.Roots
 import Mathlib.GroupTheory.Perm.Fin
 import TauCeti.Algebra.BigOperators.Fin
 import TauCeti.Algebra.Group.AffineSequence
+import TauCeti.Data.Int.MulPred
 
 /-!
 # The genus-one triple of a two-handle
@@ -784,10 +785,6 @@ to `w_i` (`TauCeti.HeegaardTripleRegionSystem.minusTriangleDomains_twoHandleTrip
 def twoHandleTriangleDomain (σ : ℤ) : Fin (p + 2) → ℤ :=
   fun t => p * (σ * (σ + 1) / 2) - σ * (i + 1) + σ * (t : ℕ) + max 0 ((t : ℕ) - (i : ℤ) - 1)
 
-/-- The product `σ (σ + 1)` is even, so halving it in `twoHandleTriangleDomain` is exact. -/
-private theorem mul_add_one_ediv_two_mul_two (σ : ℤ) : σ * (σ + 1) / 2 * 2 = σ * (σ + 1) :=
-  Int.ediv_two_mul_two_of_even (Int.even_mul_succ_self σ)
-
 theorem twoHandleTriangleDomain_apply (σ : ℤ) (t : Fin (p + 2)) :
     twoHandleTriangleDomain i σ t =
       p * (σ * (σ + 1) / 2) - σ * (i + 1) + σ * (t : ℕ) + max 0 ((t : ℕ) - (i : ℤ) - 1) :=
@@ -804,7 +801,7 @@ theorem twoHandleTriangleDomain_apply_zero (σ : ℤ) :
 In terms of `k = 2 p σ + p - 2 i`, this is `8 p n_z(D_σ) = k² - (p - 2 i)²`. -/
 theorem two_mul_twoHandleTriangleDomain_apply_one (σ : ℤ) :
     2 * twoHandleTriangleDomain i σ 1 = σ * (p * σ + p - 2 * i) := by
-  have h := mul_add_one_ediv_two_mul_two σ
+  have h := Int.two_mul_mul_add_one_ediv_two σ
   rw [twoHandleTriangleDomain_apply, Fin.val_one,
     show max 0 (((1 : ℕ) : ℤ) - i - 1) = 0 by omega]
   linear_combination (p : ℤ) * h
@@ -850,8 +847,8 @@ theorem isTriangleDomain_twoHandleTriangleDomain (σ : ℤ) :
 theorem maslovIndex_twoHandleTriangleDomain (σ : ℤ) :
     (twoHandleTriple p).maslovIndex 1 x (twoHandleGenerator p i) (twoHandleTriangleDomain i σ) =
       0 := by
-  have h := mul_add_one_ediv_two_mul_two σ
-  have h' : ((σ * (σ + 1) / 2 : ℤ) : ℚ) * 2 = σ * (σ + 1) := by exact_mod_cast h
+  have h := Int.two_mul_mul_add_one_ediv_two σ
+  have h' : 2 * ((σ * (σ + 1) / 2 : ℤ) : ℚ) = σ * (σ + 1) := by exact_mod_cast h
   -- The `(β, γ)` intersection data of `twoHandleTriple p` is `torusIntersection` by definition;
   -- its generator at the one intersection point serves as the corner `y`.
   let y : (twoHandleTriple p).betaGamma.Generator := torusIntersection.generatorOf 1
@@ -866,7 +863,7 @@ theorem maslovIndex_twoHandleTriangleDomain (σ : ℤ) :
 /-- The domain `D_σ` is nonnegative. -/
 theorem twoHandleTriangleDomain_nonneg (σ : ℤ) : 0 ≤ twoHandleTriangleDomain i σ := by
   intro t
-  have h := mul_add_one_ediv_two_mul_two σ
+  have h := Int.two_mul_mul_add_one_ediv_two σ
   have ht := t.isLt
   have hi := i.isLt
   rw [Pi.zero_apply, twoHandleTriangleDomain_apply]
@@ -911,7 +908,7 @@ theorem eq_twoHandleTriangleDomain_of_maslovIndex_eq_zero
     (hD : (twoHandleTriple p).IsTriangleDomain x y (twoHandleGenerator p i) D)
     (hμ : (twoHandleTriple p).maslovIndex 1 x (twoHandleGenerator p i) D = 0) :
     D = twoHandleTriangleDomain i (D 1 - D 0) := by
-  have h := mul_add_one_ediv_two_mul_two (D 1 - D 0)
+  have h := Int.two_mul_mul_add_one_ediv_two (D 1 - D 0)
   rw [maslovIndex_twoHandleTriple hD] at hμ
   have hμ' : 2 * D 0 = p * (D 1 - D 0) ^ 2 - (2 * i + 2 - p) * (D 1 - D 0) := by
     have : (2 * D 0 : ℚ) = p * (D 1 - D 0) ^ 2 - (2 * i + 2 - p) * (D 1 - D 0) := by
