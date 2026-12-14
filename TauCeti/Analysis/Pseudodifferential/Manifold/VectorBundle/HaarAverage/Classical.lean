@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.Pseudodifferential.Manifold.HaarAverage
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Basic
-import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.HaarAverage.Frame
+import TauCeti.Geometry.Manifold.VectorBundle.Section.CutoffFrame.Action
 import TauCeti.Geometry.Manifold.VectorBundle.Section.CutoffFrame.Square
 
 /-!
@@ -110,28 +110,22 @@ variable [ContMDiffVectorBundle ∞ V E 𝓘(ℝ, CoordinateSpace n)]
   [∀ k, MemTrivializationAtlas (tF k)] {χF : ιF → C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯}
   {hχF : ∀ k, tsupport (χF k) ⊆ (tF k).baseSet} {bF : Module.Basis κF ℂ W}
 
-variable (Φ hχF bF) in
-/-- The output weight `χₖ(x) bⱼ*(tₖ,ₓ (Φ_g(x) e((ρ g)⁻¹ x)))` for the index `qo = (k, j)` and the
-cut-off frame section `e` of index `q₂`: the coefficient of `Φ_g(x) e((ρ g)⁻¹ x)` on the cut-off
-frame vector of index `qo` at `x`. -/
-private def outputWeight (qo q₂ : ιF × κF) (g : G) (x : M) : ℂ :=
-  χF qo.1 x • (bF.coord qo.2).toContinuousLinearMap ((tF qo.1).continuousLinearMapAt ℂ x
-    (Φ g x (cutoffFrame tF hχF bF q₂ ((ρ g).symm x))))
-
 /-- At `x`, a functional `φ` of the moved value `Φ_g(x) (h ((ρ g)⁻¹ x))` of a section `h` of `F` is
 the combination of the frame coefficients of `h` at `(ρ g)⁻¹ x` with the output weights and the
-values of `φ` on the cut-off frame vectors at `x`. -/
-private theorem apply_apply_eq_sum_outputWeight (hχF1 : ∀ x, ∑ k, χF k x ^ 2 = 1) (g : G) (x : M)
-    (h : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯) (φ : F x →L[ℂ] ℂ) :
+values of `φ` on the cut-off frame vectors at `x`, the output weights being the cut-off frame
+coefficients of the moved cut-off frame sections (`TauCeti.movedCutoffFrameCoeff`). -/
+private theorem apply_apply_eq_sum_movedCutoffFrameCoeff (hχF1 : ∀ x, ∑ k, χF k x ^ 2 = 1)
+    (g : G) (x : M) (h : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯) (φ : F x →L[ℂ] ℂ) :
     φ (Φ g x (h ((ρ g).symm x))) = ∑ q₂, ∑ qo, cutoffFrameCoord tF hχF bF q₂ h ((ρ g).symm x) *
-      outputWeight Φ hχF bF qo q₂ g x * φ (cutoffFrame tF hχF bF qo x) := by
+      movedCutoffFrameCoeff Φ (tF qo.1) (χF qo.1) (bF.coord qo.2).toContinuousLinearMap
+        (cutoffFrame tF hχF bF q₂) g x * φ (cutoffFrame tF hχF bF qo x) := by
   rw [apply_eq_sum_cutoffFrameCoord_smul_cutoffFrame hχF hχF1 bF h ((ρ g).symm x)]
   simp only [map_sum, map_smul, smul_eq_mul]
   refine Finset.sum_congr rfl fun q₂ _ ↦ ?_
   conv_lhs => rw [Bundle.Trivialization.eq_sum_sum_smul_coord_smul_cutoffFrameSection_apply tF χF
     hχF bF (Φ g x (cutoffFrame tF hχF bF q₂ ((ρ g).symm x))) fun _ ↦ hχF1 x]
-  simp only [map_sum, map_smul, smul_eq_mul, Finset.mul_sum, outputWeight, cutoffFrame,
-    Fintype.sum_prod_type, mul_assoc]
+  simp only [map_sum, map_smul, smul_eq_mul, Finset.mul_sum, movedCutoffFrameCoeff_def,
+    cutoffFrame_apply, Fintype.sum_prod_type, mul_assoc]
 
 omit [Fintype ιF] [Fintype κF] in
 /-- The frame coefficients of `P h` are the sums of the matrix entries of `P` applied to the frame
@@ -143,7 +137,8 @@ private theorem frameCoeff_apply_eq_sum_sectionEntry (hχE1 : ∀ x, ∑ a, χE 
       (tF q₂.1) (χF q₂.1) (hχF q₂.1) (bF.coord q₂.2).toContinuousLinearMap P
         (cutoffFrameCoord tE hχE bE q h) := by
   conv_lhs => rw [eq_sum_cutoffFrameCoord_smul_cutoffFrame hχE hχE1 bE h]
-  simp only [map_sum, sectionEntry_apply_eq_cutoffFrameCoeff, cutoffFrameCoord, cutoffFrame]
+  simp only [map_sum, sectionEntry_apply_eq_cutoffFrameCoeff, cutoffFrameCoord_apply,
+    cutoffFrame_def]
 
 /-- **The moved operator in cut-off frames.** At `x`, a functional `φ` of the moved value
 `Φ_g(x) (P (σ_g s) ((ρ g)⁻¹ x))` is a finite sum of the terms
@@ -158,11 +153,12 @@ private theorem apply_apply_eq_sum (hχE1 : ∀ x, ∑ a, χE a x ^ 2 = 1)
     (P : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯)
     (g : G) (s : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯) (x : M) (φ : F x →L[ℂ] ℂ) :
     φ (Φ g x (P (σ g s) ((ρ g).symm x))) = ∑ q₂, ∑ q, ∑ q₃, ∑ qo,
-      outputWeight Φ hχF bF qo q₂ g x * (ρ g).pushforwardOperator
-        (sectionEntry (tE q.1) (χE q.1) (hχE q.1) (bE q.2) (tF q₂.1) (χF q₂.1) (hχF q₂.1)
-          (bF.coord q₂.2).toContinuousLinearMap P) (D q q₃ g * cutoffFrameCoord tE hχE bE q₃ s) x *
-        φ (cutoffFrame tF hχF bF qo x) := by
-  rw [apply_apply_eq_sum_outputWeight (hχF := hχF) (bF := bF) hχF1 g x (P (σ g s)) φ]
+      movedCutoffFrameCoeff Φ (tF qo.1) (χF qo.1) (bF.coord qo.2).toContinuousLinearMap
+        (cutoffFrame tF hχF bF q₂) g x * (ρ g).pushforwardOperator
+          (sectionEntry (tE q.1) (χE q.1) (hχE q.1) (bE q.2) (tF q₂.1) (χF q₂.1) (hχF q₂.1)
+            (bF.coord q₂.2).toContinuousLinearMap P)
+          (D q q₃ g * cutoffFrameCoord tE hχE bE q₃ s) x * φ (cutoffFrame tF hχF bF qo x) := by
+  rw [apply_apply_eq_sum_movedCutoffFrameCoeff (hχF := hχF) (bF := bF) hχF1 g x (P (σ g s)) φ]
   refine Finset.sum_congr rfl fun q₂ _ ↦ ?_
   simp only [frameCoeff_apply_eq_sum_sectionEntry (hχE := hχE) (bE := bE) hχE1 P q₂ (σ g s),
     cutoffFrameCoord_eq_compRightComplexAlgEquiv hχE1 hσ hD, ContMDiffMap.coe_sum, Finset.sum_apply,
@@ -185,10 +181,12 @@ private theorem integrable_and_apply_eq_integral [MeasurableSpace G] (ν : Measu
     (P : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯)
     {A : ιF × κF → ιE × κE → ιE × κE → ιF × κF → C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯ →ₗ[ℂ]
       C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯}
-    (hA : ∀ q₂ q q₃ qo u x, Integrable (fun g ↦ outputWeight Φ hχF bF qo q₂ g x *
+    (hA : ∀ q₂ q q₃ qo u x, Integrable (fun g ↦ movedCutoffFrameCoeff Φ (tF qo.1) (χF qo.1)
+        (bF.coord qo.2).toContinuousLinearMap (cutoffFrame tF hχF bF q₂) g x *
         (ρ g).pushforwardOperator (sectionEntry (tE q.1) (χE q.1) (hχE q.1) (bE q.2) (tF q₂.1)
           (χF q₂.1) (hχF q₂.1) (bF.coord q₂.2).toContinuousLinearMap P) (D q q₃ g * u) x) ν ∧
-      A q₂ q q₃ qo u x = ∫ g, outputWeight Φ hχF bF qo q₂ g x *
+      A q₂ q q₃ qo u x = ∫ g, movedCutoffFrameCoeff Φ (tF qo.1) (χF qo.1)
+        (bF.coord qo.2).toContinuousLinearMap (cutoffFrame tF hχF bF q₂) g x *
         (ρ g).pushforwardOperator (sectionEntry (tE q.1) (χE q.1) (hχE q.1) (bE q.2) (tF q₂.1)
           (χF q₂.1) (hχF q₂.1) (bF.coord q₂.2).toContinuousLinearMap P) (D q q₃ g * u) x ∂ν)
     (s : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯) (x : M) (φ : F x →L[ℂ] ℂ) :
@@ -290,9 +288,11 @@ theorem exists_mem_sectionClassicalPseudodifferentialOperators_forall_apply_eq_i
   choose A hA hAeq using fun (q₂ : ιF × Fin (Module.finrank ℂ W))
       (q q₃ : ιE × Fin (Module.finrank ℂ V)) (qo : ιF × Fin (Module.finrank ℂ W)) ↦
     exists_mem_classicalPseudodifferentialOperators_apply_eq_integral_mul_pushforwardOperator ν hρ
-      (c := outputWeight Φ hχF' bF qo q₂)
-      (contMDiff_smul_continuousLinearMapAt_cutoffFrameSection hρ hΦ (tF qo.1) (hχF' qo.1)
-        (bF.coord qo.2).toContinuousLinearMap (tF q₂.1) (hχF' q₂.1) (bF q₂.2))
+      (c := movedCutoffFrameCoeff Φ (tF qo.1) (χF qo.1) (bF.coord qo.2).toContinuousLinearMap
+        (cutoffFrame tF hχF' bF q₂))
+      ((contMDiff_smul_continuousLinearMapAt_cutoffFrameSection hρ hΦ (tF qo.1) (hχF' qo.1)
+        (bF.coord qo.2).toContinuousLinearMap (tF q₂.1) (hχF' q₂.1) (bF q₂.2)).congr fun _ ↦ by
+          simp only [movedCutoffFrameCoeff_def, cutoffFrame_apply])
       (D := D q q₃) ((hD q q₃).congr fun _ ↦ by simp [D, ContMDiffMap.coeFn_mk])
       ((mem_sectionClassicalPseudodifferentialOperators_iff.1 hP).2 (tE q.1) (χE q.1) (hχE' q.1)
         (bE q.2) (tF q₂.1) (χF q₂.1) (hχF' q₂.1) (bF.coord q₂.2).toContinuousLinearMap)
@@ -300,11 +300,11 @@ theorem exists_mem_sectionClassicalPseudodifferentialOperators_forall_apply_eq_i
     (LinearMap.toSpanSingleton _ _ (cutoffFrame tF hχF' bF qo)).restrictScalars ℂ ∘ₗ
       A q₂ q q₃ qo ∘ₗ cutoffFrameCoord tE hχE' bE q₃,
     Submodule.sum_mem _ fun q₂ _ ↦ Submodule.sum_mem _ fun q _ ↦ Submodule.sum_mem _ fun q₃ _ ↦
-      Submodule.sum_mem _ fun qo _ ↦
+      Submodule.sum_mem _ fun qo _ ↦ cutoffFrameCoord_def hχE' bE q₃ ▸
         toSpanSingleton_comp_comp_cutoffFrameCoeff_mem_sectionClassicalPseudodifferentialOperators
           (hA q₂ q q₃ qo) (tE q₃.1) (χE q₃.1) (hχE' q₃.1) _ _,
     integrable_and_apply_eq_integral ν (fun x ↦ hχE1 x (mem_univ x))
-      (fun x ↦ hχF1 x (mem_univ x)) hσ (D := D) (fun _ _ _ _ ↦ by simp [D, cutoffFrame]) P
+      (fun x ↦ hχF1 x (mem_univ x)) hσ (D := D) (fun _ _ _ _ ↦ by simp [D, cutoffFrame_apply]) P
       hAeq⟩
 
 end Average

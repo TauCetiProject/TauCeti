@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Geometry.Diffeomorphism.Group
 public import TauCeti.Geometry.Manifold.Algebra.ComplexSmoothFunctions
-public import TauCeti.Geometry.Manifold.VectorBundle.Section.CutoffFrame
+public import TauCeti.Geometry.Manifold.VectorBundle.Section.CutoffFrame.Indexed
 import TauCeti.Geometry.Manifold.ContMDiffMap.Extension
 
 /-!
@@ -16,21 +16,22 @@ import TauCeti.Geometry.Manifold.ContMDiffMap.Extension
 Let a group `G`, carrying a manifold structure, act on a manifold `M` by diffeomorphisms `ρ g`,
 with `(g, x) ↦ (ρ g)⁻¹ x` smooth, and let `Φ_g(x) : F_{(ρ g)⁻¹ x} → F_x` and
 `Ψ_g(y) : E_y → E_{(ρ g)⁻¹ y}` be fibre maps of complex vector bundles that are smooth in
-trivializations jointly in `g` and the base point. This file collects the readings in cut-off
-frames that averaging an operator `P : Γ(E) → Γ(F)` over `G` needs.
+trivializations jointly in `g` and the base point. This file reads sections moved by these maps
+in cut-off frames (`Bundle.Trivialization.cutoffFrameSection`,
+`Bundle.Trivialization.cutoffFrameCoeff`).
 
+* `TauCeti.movedCutoffFrameCoeff`: the cut-off frame coefficient `χ(x) ℓ(t'ₓ (Φ_g(x) e((ρ g)⁻¹ x)))`
+  of a section `e` moved by `Φ_g`.
 * `TauCeti.contMDiff_smul_continuousLinearMapAt_cutoffFrameSection` and
   `TauCeti.contMDiff_smul_continuousLinearMapAt_symm_cutoffFrameSection`: the cut-off frame
   coefficients of the images under `Φ_g` and `Ψ_g` of cut-off frame sections are smooth on `G × M`.
-* `TauCeti.cutoffFrame` and `TauCeti.cutoffFrameCoord`: the cut-off frame sections `χᵢ tᵢ⁻¹ bⱼ`
-  and their coefficients `χᵢ bⱼ*(tᵢ ·)`, indexed by the pairs `(i, j)`, in which every smooth
-  section expands when `∑ᵢ χᵢ² = 1` (`TauCeti.eq_sum_cutoffFrameCoord_smul_cutoffFrame`).
-* `TauCeti.cutoffFrameCoord_eq_compRightComplexAlgEquiv`: the frame coefficients of a section moved
-  by `Ψ` are combinations of those of the section.
+* `TauCeti.cutoffFrameCoord_eq_compRightComplexAlgEquiv`: the frame coefficients
+  (`TauCeti.cutoffFrameCoord`) of a section moved by `Ψ` are combinations of those of the section.
 
-These are used, in the namespace `TauCeti`, by the classicality of the average,
-`exists_mem_sectionClassicalPseudodifferentialOperators_forall_apply_eq_integral`, and by the
-computation of its principal symbol,
+Averaging an operator `P : Γ(E) → Γ(F)` over `G` reads the moved operators in cut-off frames with
+these coefficients, for the classicality of the average
+(`TauCeti.exists_mem_sectionClassicalPseudodifferentialOperators_forall_apply_eq_integral`) and
+for its principal symbol, in the namespace `TauCeti`:
 `integrable_and_apply_sectionClassicalPrincipalSymbol_eq_integral_of_forall_apply_eq_integral`.
 -/
 
@@ -57,6 +58,21 @@ variable {EM : Type*} [NormedAddCommGroup EM] [NormedSpace ℝ EM] {HM : Type*} 
   {IG : ModelWithCorners ℝ EG HG} {G : Type*} [Group G] {ρ : G →* (M ≃ₘ^∞⟮I, I⟯ M)}
 
 /-! ### The weights -/
+
+variable (Φ : ∀ (g : G) (x : M), F ((ρ g).symm x) →L[ℂ] F x) in
+/-- The cut-off frame coefficient `χ ℓ(t' ·)` at `x` of the section `e` moved by `Φ_g`, that is
+`χ(x) ℓ(t'ₓ (Φ_g(x) e((ρ g)⁻¹ x)))`. -/
+def movedCutoffFrameCoeff (t' : Trivialization W (π W F)) [MemTrivializationAtlas t']
+    (χ : C^∞⟮I, M; ℝ⟯) (ℓ : W →L[ℂ] ℂ) (e : Cₛ^∞⟮I; W, F⟯) (g : G) (x : M) : ℂ :=
+  χ x • ℓ (t'.continuousLinearMapAt ℂ x (Φ g x (e ((ρ g).symm x))))
+
+omit [∀ x, Module ℝ (F x)] [VectorBundle ℝ W F] in
+@[simp]
+theorem movedCutoffFrameCoeff_def {Φ : ∀ (g : G) (x : M), F ((ρ g).symm x) →L[ℂ] F x}
+    (t' : Trivialization W (π W F)) [MemTrivializationAtlas t'] (χ : C^∞⟮I, M; ℝ⟯) (ℓ : W →L[ℂ] ℂ)
+    (e : Cₛ^∞⟮I; W, F⟯) (g : G) (x : M) : movedCutoffFrameCoeff Φ t' χ ℓ e g x =
+      χ x • ℓ (t'.continuousLinearMapAt ℂ x (Φ g x (e ((ρ g).symm x)))) :=
+  (rfl)
 
 section Weight
 
@@ -142,44 +158,6 @@ theorem contMDiff_smul_continuousLinearMapAt_symm_cutoffFrameSection
 
 end Weight
 
-/-! ### Expansions in cut-off frames -/
-
-section Frame
-
-variable [ContMDiffVectorBundle ∞ W F I] {ι κ : Type*} {t : ι → Trivialization W (π W F)}
-  [∀ i, MemTrivializationAtlas (t i)] {χ : ι → C^∞⟮I, M; ℝ⟯}
-
-variable (t) in
-/-- The cut-off frame section `χᵢ tᵢ⁻¹ bⱼ` for the index `q = (i, j)`. -/
-@[expose] def cutoffFrame (hχ : ∀ i, tsupport (χ i) ⊆ (t i).baseSet) (b : Module.Basis κ ℂ W)
-    (q : ι × κ) : Cₛ^∞⟮I; W, F⟯ :=
-  (t q.1).cutoffFrameSection (χ q.1) (hχ q.1) (b q.2)
-
-variable (t) in
-/-- The cut-off frame coefficient `χᵢ bⱼ*(tᵢ ·)` for the index `q = (i, j)`. -/
-@[expose] def cutoffFrameCoord [FiniteDimensional ℂ W] (hχ : ∀ i, tsupport (χ i) ⊆ (t i).baseSet)
-    (b : Module.Basis κ ℂ W) (q : ι × κ) : Cₛ^∞⟮I; W, F⟯ →ₗ[ℂ] C^∞⟮I, M; 𝓘(ℝ, ℂ), ℂ⟯ :=
-  (t q.1).cutoffFrameCoeff (χ q.1) (hχ q.1) (b.coord q.2).toContinuousLinearMap
-
-variable [Fintype ι] [Fintype κ] [FiniteDimensional ℂ W] (hχ : ∀ i, tsupport (χ i) ⊆ (t i).baseSet)
-  (hχ1 : ∀ x, ∑ i, χ i x ^ 2 = 1) (b : Module.Basis κ ℂ W)
-
-include hχ1 in
-/-- A smooth section is the sum of the cut-off frame sections times its coefficients. -/
-theorem eq_sum_cutoffFrameCoord_smul_cutoffFrame (h : Cₛ^∞⟮I; W, F⟯) :
-    h = ∑ q, cutoffFrameCoord t hχ b q h • cutoffFrame t hχ b q := by
-  simpa [cutoffFrameCoord, cutoffFrame, Fintype.sum_prod_type] using
-    h.eq_sum_cutoffFrameCoeff_smul_cutoffFrameSection t χ hχ (fun x _ ↦ hχ1 x) b
-
-include hχ1 in
-/-- The value of a smooth section is the sum of the cut-off frame vectors times its coefficients. -/
-theorem apply_eq_sum_cutoffFrameCoord_smul_cutoffFrame (h : Cₛ^∞⟮I; W, F⟯) (x : M) :
-    h x = ∑ q, cutoffFrameCoord t hχ b q h x • cutoffFrame t hχ b q x := by
-  conv_lhs => rw [eq_sum_cutoffFrameCoord_smul_cutoffFrame hχ hχ1 b h]
-  simp [ContMDiffSection.coe_sum, ContMDiffSection.smul_apply_of_normedAlgebra]
-
-end Frame
-
 /-! ### Moved sections in cut-off frames -/
 
 section Moved
@@ -204,10 +182,10 @@ theorem cutoffFrameCoord_eq_compRightComplexAlgEquiv (hχ1 : ∀ x, ∑ i, χ i 
   ext y
   obtain ⟨z, rfl⟩ : ∃ z, (ρ g).symm z = y := ⟨ρ g y, (ρ g).symm_apply_apply y⟩
   rw [Diffeomorph.compRightComplexAlgEquiv_apply, (ρ g).apply_symm_apply]
-  simp only [cutoffFrameCoord, Bundle.Trivialization.cutoffFrameCoeff_apply, hσ]
+  simp only [cutoffFrameCoord_apply, Bundle.Trivialization.cutoffFrameCoeff_apply, hσ]
   rw [apply_eq_sum_cutoffFrameCoord_smul_cutoffFrame hχ hχ1 b s z]
   simp only [map_sum, map_smul, ContMDiffMap.coe_sum, Finset.sum_apply, ContMDiffMap.coe_mul,
-    Pi.mul_apply, hD, cutoffFrameCoord, Bundle.Trivialization.cutoffFrameCoeff_apply,
+    Pi.mul_apply, hD, cutoffFrameCoord_apply, Bundle.Trivialization.cutoffFrameCoeff_apply,
     Finset.smul_sum, smul_eq_mul, Complex.real_smul]
   exact Finset.sum_congr rfl fun _ _ ↦ by ring
 
