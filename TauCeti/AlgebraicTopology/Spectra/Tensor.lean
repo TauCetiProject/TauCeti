@@ -208,14 +208,6 @@ lemma levelSmashFreeIso_hom_app_naturality (n : ℕ) {K K' : PointedSSet.{0}}
       ((levelSmashFreeIso n K').app L).symm.hom
       ((levelSmashRight L).map ((free n).map f))).vert_inv.w
 
-/-- Parametrized naturality in terms of the fixed-source adjunctions and right smash. -/
-private lemma levelSmash_homEquiv_naturality {X Y : SymmetricSpectrum} (f : X ⟶ Y)
-    (L : PointedSSet.{0}) (E : SymmetricSpectrum) (g : (levelSmash Y).obj L ⟶ E) :
-    (levelSmashMappingSpaceAdjunction X).homEquiv L E ((levelSmashRight L).map f ≫ g) =
-      (levelSmashMappingSpaceAdjunction Y).homEquiv L E g ≫
-        (mappingSpaceBifunctor.map f.op).app E :=
-  levelSmashMappingSpaceAdjunction₂.homEquiv_naturality_one f (X₂ := L) g
-
 /-- Restricting along a square over a map of free spectra commutes with currying. -/
 private lemma freeCurry_naturality {K K' L : PointedSSet.{0}}
     (f : K ⟶ K') (n : ℕ) {E : SymmetricSpectrum} {X Y : SymmetricSpectrum}
@@ -253,14 +245,14 @@ private lemma homEquiv_comp_mappingSpaceFreeIso_hom_app_naturality (n : ℕ)
       (levelSmashMappingSpaceAdjunction ((free n).obj K')).homEquiv L E g ≫
         (mappingSpaceFreeIso n K').hom.app E ≫
           (MonoidalClosed.pre f).app ((evaluation n).obj E) := by
-  have h := levelSmash_homEquiv_naturality ((free n).map f) L E g
+  have h := levelSmashMappingSpaceAdjunction₂.homEquiv_naturality_one
+    ((free n).map f) (X₂ := L) g
   -- The parametrized mapping-space functor and its fixed-source component agree by
   -- definition. Compose the square explicitly to keep that conversion out of rewriting.
   refine (Category.assoc _ ((mappingSpaceBifunctor.map ((free n).map f).op).app E)
     ((mappingSpaceFreeIso n K).hom.app E)).symm.trans ?_
   refine (congrArg (· ≫ (mappingSpaceFreeIso n K).hom.app E) h.symm).trans ?_
-  rw [← Category.assoc _ ((mappingSpaceFreeIso n K').hom.app E),
-    homEquiv_comp_mappingSpaceFreeIso_hom_app_map n f E L g]
+  exact (homEquiv_comp_mappingSpaceFreeIso_hom_app_map n f E L g).trans (Category.assoc _ _ _)
 
 /-- The free mapping-space comparison `(mappingSpaceFreeIso n K).hom.app E` is natural in the
 generating pointed simplicial set `K`, intertwining precomposition along `F_n f` with

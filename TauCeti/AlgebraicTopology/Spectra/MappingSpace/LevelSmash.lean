@@ -7,6 +7,8 @@ module
 
 public import TauCeti.AlgebraicTopology.Spectra.Tensor
 public import TauCeti.CategoryTheory.Monoidal.Closed.InternalCurrying
+public import Mathlib.CategoryTheory.Limits.Shapes.Pullback.PullbackObjObj
+import TauCeti.CategoryTheory.CommSq
 
 /-!
 # Mapping spaces and level smash products
@@ -18,8 +20,11 @@ Daniel Carranza's `MonoidalClosed.ihomCurryIso`, then evaluate the cotensor at l
 
 The free-source precedents are `Mod.tensorLeftFreeIso`, `levelSmashFreeIso` and
 `mappingSpaceFreeIso`; the level smash comparison there uses
-`SymmetricSequence.freeTensorFreeZeroIso`. The pullback-hom corner and lifting tests for
-free horns and boundary cells are in `Spectra/PullbackHom.lean`.
+`SymmetricSequence.freeTensorFreeZeroIso`. The corner
+`Functor.PushoutObjObj.mappingSpacePullbackObjObj` identifies mapping out of a pushout product
+with the corresponding pullback-hom. See
+`Spectra/MappingSpace/Lifting.lean` for the lifting tests and `Spectra/PullbackHom.lean` for
+the application to free horns and boundary cells.
 
 ## References
 
@@ -28,7 +33,7 @@ free horns and boundary cells are in `Spectra/PullbackHom.lean`.
 
 public section
 
-open CategoryTheory MonoidalCategory MonoidalClosed
+open CategoryTheory MonoidalCategory MonoidalClosed TauCeti.MonoidalClosed
 
 namespace TauCeti.SymmetricSpectrum
 
@@ -55,21 +60,18 @@ lemma mappingSpaceLevelSmashIso_hom_app (X : SymmetricSpectrum) (K : PointedSSet
   rw [← ihomCurryNatIso_hom_app]
   rfl
 
-/-- Transport a square over a tensor product to a square of internal homs, before
-specializing to spectra and taking the zeroth level. -/
-private lemma curry_square {C : Type*} [Category* C] [MonoidalCategory C]
-    {A B A' B' M N : C} [Closed A] [Closed B] [Closed A'] [Closed B']
-    [Closed (A ⊗ B)] [Closed (A' ⊗ B')] [Closed M] [Closed N]
-    (a : A ⊗ B ⟶ M) (b : A' ⊗ B' ⟶ N) (f : A ⟶ A') (g : B ⟶ B') (h : M ⟶ N)
-    (w : a ≫ h = (f ⊗ₘ g) ≫ b) (E : C) :
-    (MonoidalClosed.pre h).app E ≫ (MonoidalClosed.pre a).app E ≫ (ihomCurryIso A B E).hom =
-      ((MonoidalClosed.pre b).app E ≫ (ihomCurryIso A' B' E).hom) ≫
-        (CategoryTheory.ihom B').map ((MonoidalClosed.pre f).app E) ≫
-          (MonoidalClosed.pre g).app ((CategoryTheory.ihom A).obj E) := by
-  have hw := NatTrans.congr_app (congrArg (fun k ↦ MonoidalClosed.pre k) w) E
-  simp only [pre_map, NatTrans.comp_app] at hw
-  rw [← Category.assoc, hw, Category.assoc, pre_tensorHom_app_comp_ihomCurryIso_hom,
-    Category.assoc _ (ihomCurryIso _ _ _).hom]
+/-- The inverse component undoes the cotensor comparison, uncurries and precomposes with
+the inverse free-module comparison. -/
+@[reassoc]
+lemma mappingSpaceLevelSmashIso_inv_app (X : SymmetricSpectrum) (K : PointedSSet.{0})
+    (E : SymmetricSpectrum) :
+    (mappingSpaceLevelSmashIso X K).inv.app E =
+      (cotensorLevelIso K ((CategoryTheory.ihom X).obj E) 0).inv ≫
+        (evaluation 0).map ((ihomCurryIso X ((free 0).obj K) E).inv ≫
+          (MonoidalClosed.pre ((Mod.tensorFreeIso X).inv.app
+            ((SymmetricSequence.free 0).obj K))).app E) := by
+  rw [← ihomCurryNatIso_inv_app]
+  rfl
 
 /-- Transport a square over the balanced smash comparison through internal currying. -/
 private lemma mappingSpaceLevelSmashIso_naturality {X Y : SymmetricSpectrum}
@@ -92,7 +94,7 @@ private lemma mappingSpaceLevelSmashIso_naturality {X Y : SymmetricSpectrum}
     (CommSq.mk (cotensorLevelIso_hom_naturality_left g ((CategoryTheory.ihom X).obj E) 0))
   rw [(evaluation 0).map_comp ((CategoryTheory.ihom ((free 0).obj L)).map
     ((MonoidalClosed.pre f).app E))] at h₁
-  rw [mappingSpaceLevelSmashIso_hom_app, mappingSpaceLevelSmashIso_hom_app]
+  simp only [mappingSpaceBifunctor_map_app, Quiver.Hom.unop_op, mappingSpaceLevelSmashIso_hom_app]
   exact (h₁.vert_comp h₂).w
 
 /-- Naturality in the smashed spectrum. -/
@@ -128,3 +130,74 @@ lemma mappingSpaceLevelSmashIso_hom_app_naturality_middle
   exact h
 
 end TauCeti.SymmetricSpectrum
+
+namespace CategoryTheory.Functor.PushoutObjObj
+
+open TauCeti TauCeti.SymmetricSpectrum
+
+/-- Mapping out of a pushout-product gives a based pullback-hom corner. Its comparison map
+is precomposition with the pushout-product after the inverse mapping-space isomorphism. -/
+noncomputable def mappingSpacePullbackObjObj
+    {X Y E : SymmetricSpectrum} {i : X ⟶ Y} {K L : PointedSSet.{0}} {j : K ⟶ L}
+    (Q : levelSmashBifunctor.PushoutObjObj i j) :
+    MonoidalClosed.internalHom.PullbackObjObj j ((mappingSpaceBifunctor.map i.op).app E) where
+  pt := (mappingSpace Q.pt).obj E
+  fst := (mappingSpaceBifunctor.map Q.inl.op).app E ≫ (mappingSpaceLevelSmashIso Y K).hom.app E
+  snd := (mappingSpaceBifunctor.map Q.inr.op).app E ≫ (mappingSpaceLevelSmashIso X L).hom.app E
+  isPullback :=
+    (Q.isPushout.op.flip.map (mappingSpaceBifunctor.flip.obj E)).of_iso
+      (Iso.refl _) ((mappingSpaceLevelSmashIso Y K).app E)
+      ((mappingSpaceLevelSmashIso X L).app E) ((mappingSpaceLevelSmashIso X K).app E)
+      (Category.id_comp _).symm (Category.id_comp _).symm
+      (mappingSpaceLevelSmashIso_hom_app_naturality_left i K E)
+      (mappingSpaceLevelSmashIso_hom_app_naturality_middle X j E)
+  π := (mappingSpaceLevelSmashIso Y L).inv.app E ≫ (mappingSpaceBifunctor.map Q.ι.op).app E
+  π_fst := Functor.inv_comp_map_comp (mappingSpaceBifunctor.flip.obj E)
+    (a := Q.ι.op) (b := Q.inl.op) (congrArg Quiver.Hom.op Q.inl_ι)
+    ((mappingSpaceLevelSmashIso Y L).app E) ((mappingSpaceLevelSmashIso Y K).app E)
+    (mappingSpaceLevelSmashIso_hom_app_naturality_middle Y j E)
+  π_snd := Functor.inv_comp_map_comp (mappingSpaceBifunctor.flip.obj E)
+    (a := Q.ι.op) (b := Q.inr.op) (congrArg Quiver.Hom.op Q.inr_ι)
+    ((mappingSpaceLevelSmashIso Y L).app E) ((mappingSpaceLevelSmashIso X L).app E)
+    (mappingSpaceLevelSmashIso_hom_app_naturality_left i L E)
+
+section
+
+variable {X Y E : SymmetricSpectrum} {i : X ⟶ Y} {K L : PointedSSet.{0}} {j : K ⟶ L}
+  (Q : levelSmashBifunctor.PushoutObjObj i j)
+
+/-- The corner object is the mapping space out of the pushout. -/
+@[simp]
+lemma mappingSpacePullbackObjObj_pt :
+    (mappingSpacePullbackObjObj (E := E) Q).pt = (mappingSpace Q.pt).obj E := by rfl
+
+-- Each projection is already a simp redex at the head of a composite. Registering the
+-- reassociated versions as additional simp lemmas would duplicate those reductions.
+/-- The first projection restricts along the left coprojection and curries. -/
+@[simp, reassoc]
+lemma mappingSpacePullbackObjObj_fst :
+    (mappingSpacePullbackObjObj (E := E) Q).fst =
+      eqToHom (mappingSpacePullbackObjObj_pt (E := E) Q) ≫
+        (mappingSpaceBifunctor.map Q.inl.op).app E ≫ (mappingSpaceLevelSmashIso Y K).hom.app E := by
+  exact (Category.id_comp _).symm
+
+/-- The second projection restricts along the right coprojection and curries. -/
+@[simp, reassoc]
+lemma mappingSpacePullbackObjObj_snd :
+    (mappingSpacePullbackObjObj (E := E) Q).snd =
+      eqToHom (mappingSpacePullbackObjObj_pt (E := E) Q) ≫
+        (mappingSpaceBifunctor.map Q.inr.op).app E ≫ (mappingSpaceLevelSmashIso X L).hom.app E := by
+  exact (Category.id_comp _).symm
+
+/-- Under the identification of the corner object, its map is uncurrying followed by
+precomposition with the pushout product. -/
+@[reassoc (attr := simp)]
+lemma mappingSpacePullbackObjObj_π :
+    (mappingSpacePullbackObjObj (E := E) Q).π ≫
+        eqToHom (mappingSpacePullbackObjObj_pt (E := E) Q) =
+      (mappingSpaceLevelSmashIso Y L).inv.app E ≫ (mappingSpaceBifunctor.map Q.ι.op).app E := by
+  exact Category.comp_id _
+
+end
+
+end CategoryTheory.Functor.PushoutObjObj

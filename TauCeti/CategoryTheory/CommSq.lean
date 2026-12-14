@@ -28,3 +28,16 @@ theorem snd_comp_eq_of_fst_comp_eq (h : CommSq p₁ p₂ g₁ g₂) (hg₁ : g�
   rw [← hp₁, ← hg₁, ← hg₂, h.w_assoc]
 
 end CategoryTheory.CommSq
+
+namespace CategoryTheory.Functor
+
+/-- Transport a factorization along a functor and a commutative square whose vertical
+arrows are isomorphisms. -/
+theorem inv_comp_map_comp {C : Type*} {D : Type*} [Category* C] [Category* D]
+    (F : C ⥤ D) {X Y Z : C} {a : X ⟶ Y} {b : Y ⟶ Z} {c : X ⟶ Z} (hab : a ≫ b = c)
+    {X' Z' : D} (e₁ : F.obj X ≅ X') (e₂ : F.obj Z ≅ Z')
+    {d : X' ⟶ Z'} (hnat : F.map c ≫ e₂.hom = e₁.hom ≫ d) :
+    (e₁.inv ≫ F.map a) ≫ (F.map b ≫ e₂.hom) = d := by
+  rw [Category.assoc, Iso.inv_comp_eq, ← Category.assoc, ← F.map_comp, hab, hnat]
+
+end CategoryTheory.Functor

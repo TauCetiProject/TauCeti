@@ -5,10 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicTopology.SimplicialSet.Pointed.TrivialFibration
 public import TauCeti.AlgebraicTopology.Spectra.LevelFactorization
-public import TauCeti.AlgebraicTopology.Spectra.MappingSpace.LevelSmash
-public import Mathlib.CategoryTheory.LiftingProperties.ParametrizedAdjunction
+public import TauCeti.AlgebraicTopology.Spectra.MappingSpace.Lifting
+import TauCeti.CategoryTheory.CommSq
 
 /-!
 # Pushout-products and pullback-hom lifting for symmetric spectra
@@ -42,16 +41,15 @@ per-level Kan complexes, that smashing with a pointed simplicial set preserves p
 cofibrations and maps in `levelFibrations.llp`, and that `Map(X, E)` is a Kan complex whenever `X`
 is projectively cofibrant and every level of `E` is a Kan complex.
 
-Mapping out of a pushout product gives a based pullback-hom corner
-(`mappingSpacePushoutObjObj`). Suppose mapping into a fixed spectrum sends every generator
-to a trivial fibration of underlying simplicial sets. This also holds for maps lifting on the
-left against every map lifting on the right against the generators. For the free horns and
-boundary pushout products, it suffices that the target lift against the generators.
+For the free horns and boundary pushout products, it suffices that the target lift against
+the generators. The relative closure theorem in `Spectra/MappingSpace/Lifting.lean` applies
+to arbitrary spectrum maps `p` and simplicial test classes `S`.
 
-No identification of arbitrary weak equivalences with anodyne extensions and no full model-category
-structure is assumed here: every statement is proved directly from the levelwise pointed
-pullback-hom theorems, using Mathlib's `PullbackObjObj` and `PushoutObjObj` corner-map calculus by
-Joël Riou and Jack McKoen and `ParametrizedAdjunction.hasLiftingProperty_iff` by Joël Riou.
+The projective lifting results use the levelwise pointed pullback-hom theorems and Mathlib's
+`PullbackObjObj` and `PushoutObjObj` corner calculus by Joël Riou and Jack McKoen. For the
+boundary-cell argument we also use Joël Riou's `ParametrizedAdjunction.hasLiftingProperty_iff`.
+These proofs need neither an identification of all trivial cofibrations with anodyne extensions
+nor a full model-category structure.
 
 ## References
 
@@ -61,7 +59,7 @@ Joël Riou and Jack McKoen and `ParametrizedAdjunction.hasLiftingProperty_iff` b
 
 public section
 
-universe v u
+universe u
 
 open CategoryTheory MonoidalCategory MonoidalClosed Limits MorphismProperty HomotopicalAlgebra
 open Opposite SSet.modelCategoryQuillen
@@ -72,14 +70,6 @@ namespace TauCeti.SymmetricSpectrum
 open PointedSSet
 
 /-! ### Pullback-hom corners for cotensors -/
-
-/-- Transport the two legs of a corner along isomorphisms after applying a functor. -/
-private lemma inv_comp_map_comp {C : Type u} [Category.{v} C] (F : C ⥤ PointedSSet.{0})
-    {X Y Z : C} {a : X ⟶ Y} {b : Y ⟶ Z} {c : X ⟶ Z} (hab : a ≫ b = c)
-    {X' Z' : PointedSSet.{0}} (e₁ : F.obj X ≅ X') (e₂ : F.obj Z ≅ Z')
-    {d : X' ⟶ Z'} (hnat : F.map c ≫ e₂.hom = e₁.hom ≫ d) :
-    (e₁.inv ≫ F.map a) ≫ (F.map b ≫ e₂.hom) = d := by
-  rw [Category.assoc, Iso.inv_comp_eq, ← Category.assoc, ← F.map_comp, hab, hnat]
 
 /-- Evaluating a spectral cotensor pullback-hom corner at level `n` yields a pointed simplicial
 pullback-hom corner whose comparison map differs from `(evaluation n).map P.π` by the isomorphism
@@ -103,12 +93,12 @@ private noncomputable def cotensorPullbackObjObjLevel
   π_fst :=
     -- `cotensorBifunctor` unfolds on objects to `cotensor` and on left maps to `MonoidalClosed.pre`
     -- along `free 0`, and `MonoidalClosed.internalHom.map j.op` unfolds to `MonoidalClosed.pre j`.
-    inv_comp_map_comp (evaluation n) P.π_fst (cotensorLevelIso L E n) (cotensorLevelIso K E n)
+    (evaluation n).inv_comp_map_comp P.π_fst (cotensorLevelIso L E n) (cotensorLevelIso K E n)
       (cotensorLevelIso_hom_naturality_left j E n)
   π_snd :=
     -- `cotensorBifunctor.obj (op L)` unfolds to `cotensor L`, and `MonoidalClosed.internalHom.obj`
     -- unfolds to `CategoryTheory.ihom`.
-    inv_comp_map_comp (evaluation n) P.π_snd (cotensorLevelIso L E n) (cotensorLevelIso L F n)
+    (evaluation n).inv_comp_map_comp P.π_snd (cotensorLevelIso L E n) (cotensorLevelIso L F n)
       (cotensorLevelIso_hom_naturality L p n)
 
 /-- Since `(cotensorPullbackObjObjLevel P n).π` differs from `(evaluation n).map P.π` by the
@@ -603,146 +593,6 @@ lemma weakEquivalence_mappingSpaceBifunctor_map_app {A B E : SymmetricSpectrum} 
   weakEquivalence_of_rlp_monomorphisms (rlp_monomorphisms_mappingSpaceBifunctor_map_app hi)
 
 /-! ### Pushout-products and the mapping-space test -/
-
-/-- Mapping out of a pushout-product gives a based pullback-hom corner. Its comparison map
-is precomposition with the pushout-product after the inverse mapping-space isomorphism. -/
-noncomputable def mappingSpacePushoutObjObj
-    {X Y E : SymmetricSpectrum} {i : X ⟶ Y} {K L : PointedSSet.{0}} {j : K ⟶ L}
-    (Q : levelSmashBifunctor.PushoutObjObj i j) :
-    MonoidalClosed.internalHom.PullbackObjObj j ((mappingSpaceBifunctor.map i.op).app E) where
-  pt := (mappingSpace Q.pt).obj E
-  fst := (mappingSpaceBifunctor.map Q.inl.op).app E ≫ (mappingSpaceLevelSmashIso Y K).hom.app E
-  snd := (mappingSpaceBifunctor.map Q.inr.op).app E ≫ (mappingSpaceLevelSmashIso X L).hom.app E
-  isPullback :=
-    (Q.isPushout.op.flip.map (mappingSpaceBifunctor.flip.obj E)).of_iso
-      (Iso.refl _) ((mappingSpaceLevelSmashIso Y K).app E)
-      ((mappingSpaceLevelSmashIso X L).app E) ((mappingSpaceLevelSmashIso X K).app E)
-      (Category.id_comp _).symm (Category.id_comp _).symm
-      (mappingSpaceLevelSmashIso_hom_app_naturality_left i K E)
-      (mappingSpaceLevelSmashIso_hom_app_naturality_middle X j E)
-  π := (mappingSpaceLevelSmashIso Y L).inv.app E ≫ (mappingSpaceBifunctor.map Q.ι.op).app E
-  π_fst := inv_comp_map_comp (mappingSpaceBifunctor.flip.obj E)
-    (a := Q.ι.op) (b := Q.inl.op) (congrArg Quiver.Hom.op Q.inl_ι)
-    ((mappingSpaceLevelSmashIso Y L).app E) ((mappingSpaceLevelSmashIso Y K).app E)
-    (mappingSpaceLevelSmashIso_hom_app_naturality_middle Y j E)
-  π_snd := inv_comp_map_comp (mappingSpaceBifunctor.flip.obj E)
-    (a := Q.ι.op) (b := Q.inr.op) (congrArg Quiver.Hom.op Q.inr_ι)
-    ((mappingSpaceLevelSmashIso Y L).app E) ((mappingSpaceLevelSmashIso X L).app E)
-    (mappingSpaceLevelSmashIso_hom_app_naturality_left i L E)
-
-section
-
-variable {X Y E : SymmetricSpectrum} {i : X ⟶ Y} {K L : PointedSSet.{0}} {j : K ⟶ L}
-  (Q : levelSmashBifunctor.PushoutObjObj i j)
-
-/-- The corner object is the mapping space out of the pushout. -/
-@[simp]
-lemma mappingSpacePushoutObjObj_pt :
-    (mappingSpacePushoutObjObj (E := E) Q).pt = (mappingSpace Q.pt).obj E := by rfl
-
-/-- The first projection restricts along the left coprojection and curries. -/
-lemma mappingSpacePushoutObjObj_fst :
-    (mappingSpacePushoutObjObj (E := E) Q).fst =
-      eqToHom (mappingSpacePushoutObjObj_pt (E := E) Q) ≫
-        (mappingSpaceBifunctor.map Q.inl.op).app E ≫ (mappingSpaceLevelSmashIso Y K).hom.app E := by
-  exact (Category.id_comp _).symm
-
-/-- The second projection restricts along the right coprojection and curries. -/
-lemma mappingSpacePushoutObjObj_snd :
-    (mappingSpacePushoutObjObj (E := E) Q).snd =
-      eqToHom (mappingSpacePushoutObjObj_pt (E := E) Q) ≫
-        (mappingSpaceBifunctor.map Q.inr.op).app E ≫ (mappingSpaceLevelSmashIso X L).hom.app E := by
-  exact (Category.id_comp _).symm
-
-/-- Under the identification of the corner object, its map is uncurrying followed by
-precomposition with the pushout product. -/
-@[reassoc]
-lemma mappingSpacePushoutObjObj_π :
-    (mappingSpacePushoutObjObj (E := E) Q).π ≫
-        eqToHom (mappingSpacePushoutObjObj_pt (E := E) Q) =
-      (mappingSpaceLevelSmashIso Y L).inv.app E ≫ (mappingSpaceBifunctor.map Q.ι.op).app E := by
-  exact Category.comp_id _
-
-end
-
-/-- Transport the lifting property of the pullback-hom corner along the mapping-space
-isomorphism. -/
-private lemma rlp_monomorphisms_of_mappingSpacePushoutObjObj
-    {X Y E : SymmetricSpectrum} {i : X ⟶ Y} {K L : PointedSSet.{0}} {j : K ⟶ L}
-    (Q : levelSmashBifunctor.PushoutObjObj i j)
-    (h : (monomorphisms SSet.{0}).rlp (mappingSpacePushoutObjObj (E := E) Q).π.right) :
-    (monomorphisms SSet.{0}).rlp ((mappingSpaceBifunctor.map Q.ι.op).app E).right := by
-  let e := (mappingSpaceLevelSmashIso Y L).app E
-  have : IsIso e.inv.right := inferInstanceAs (IsIso (forgetBasepoint.map e.inv))
-  exact ((monomorphisms SSet.{0}).rlp.cancel_left_of_respectsIso e.inv.right _).1 h
-
-/-- If mapping into `E` sends `i` to a trivial fibration, it does the same for the pushout
-product with any based monomorphism. -/
-lemma rlp_monomorphisms_mappingSpaceBifunctor_map_app_pushoutObjObjι
-    {X Y E : SymmetricSpectrum} {i : X ⟶ Y} {K L : PointedSSet.{0}} {j : K ⟶ L}
-    (hi : (monomorphisms SSet.{0}).rlp ((mappingSpaceBifunctor.map i.op).app E).right)
-    [Mono j.right] (Q : levelSmashBifunctor.PushoutObjObj i j) :
-    (monomorphisms SSet.{0}).rlp ((mappingSpaceBifunctor.map Q.ι.op).app E).right :=
-  rlp_monomorphisms_of_mappingSpacePushoutObjObj Q
-    (rlp_monomorphisms_pullbackObjObjπ_of_rlp j ((mappingSpaceBifunctor.map i.op).app E)
-      hi (mappingSpacePushoutObjObj Q))
-
-/-- If mapping into `E` sends `i` to a Kan fibration, its pushout product with a based
-anodyne extension induces a trivial fibration on mapping spaces. -/
-lemma rlp_monomorphisms_mappingSpaceBifunctor_map_app_pushoutObjObjι_of_anodyne
-    {X Y E : SymmetricSpectrum} {i : X ⟶ Y} {K L : PointedSSet.{0}} {j : K ⟶ L}
-    [Fibration ((mappingSpaceBifunctor.map i.op).app E).right]
-    (hj : SSet.anodyneExtensions j.right) (Q : levelSmashBifunctor.PushoutObjObj i j) :
-    (monomorphisms SSet.{0}).rlp ((mappingSpaceBifunctor.map Q.ι.op).app E).right :=
-  rlp_monomorphisms_of_mappingSpacePushoutObjObj Q
-    (rlp_monomorphisms_pullbackObjObjπ j ((mappingSpaceBifunctor.map i.op).app E)
-      hj (mappingSpacePushoutObjObj Q))
-
-/-- Suppose that for each generator in `T`, the relative mapping-space corner against `p`
-lifts against every map in `S`. Then the same holds for any map lifting on the left against
-every map lifting on the right against the generators. One choice of corner per generator
-suffices, and the conclusion applies to every choice. -/
-lemma rlp_simplicialMappingSpace_pullbackObjObjπ_of_llp_rlp
-    {T : MorphismProperty SymmetricSpectrum} {S : MorphismProperty SSet.{0}}
-    {E F : SymmetricSpectrum} {p : E ⟶ F}
-    (hT : ∀ ⦃X Y⦄ (i : X ⟶ Y), T i →
-      ∃ R : simplicialMappingSpace.PullbackObjObj i p, S.rlp R.π)
-    {A B : SymmetricSpectrum} {f : A ⟶ B} (hf : T.rlp.llp f)
-    (R : simplicialMappingSpace.PullbackObjObj f p) : S.rlp R.π := by
-  intro K L j hj
-  let P := Functor.PullbackObjObj.ofHasPullback simplicialCotensor j p
-  have he {X Y : SymmetricSpectrum} (i : X ⟶ Y)
-      (R' : simplicialMappingSpace.PullbackObjObj i p) :
-      HasLiftingProperty i P.π ↔ HasLiftingProperty j R'.π := by
-    let Q := Functor.PushoutObjObj.ofHasPushout simplicialTensor j i
-    exact (simplicialTensorCotensorAdjunction₂.hasLiftingProperty_iff Q P).symm.trans
-      (simplicialTensorMappingSpaceAdjunction₂.hasLiftingProperty_iff Q.flip R')
-  refine (he f R).1 (hf _ ?_)
-  intro X Y i hi
-  obtain ⟨R', hR'⟩ := hT i hi
-  exact (he i R').2 (hR' j hj)
-
-/-- Suppose that mapping into `E` sends each generator in `T` to a trivial fibration of
-underlying simplicial sets. Then this also holds for any map with the left lifting property
-against every map with the right lifting property against the generators. -/
-lemma rlp_monomorphisms_mappingSpaceBifunctor_map_app_of_llp_rlp
-    {T : MorphismProperty SymmetricSpectrum} {E : SymmetricSpectrum}
-    (hT : ∀ ⦃X Y⦄ (i : X ⟶ Y), T i →
-      (monomorphisms SSet.{0}).rlp ((mappingSpaceBifunctor.map i.op).app E).right)
-    {A B : SymmetricSpectrum} {f : A ⟶ B} (hf : T.rlp.llp f) :
-    (monomorphisms SSet.{0}).rlp ((mappingSpaceBifunctor.map f.op).app E).right := by
-  let R {X Y : SymmetricSpectrum} (i : X ⟶ Y) :=
-    Functor.PullbackObjObj.ofIsTerminal simplicialMappingSpace i
-      (terminal.from E) terminalIsTerminal
-  have h {X Y : SymmetricSpectrum} (i : X ⟶ Y) :
-      (R i).π = ((mappingSpaceBifunctor.map i.op).app E).right := by
-    simp only [R, Functor.PullbackObjObj.ofIsTerminal_π, simplicialMappingSpace_map_app,
-      mappingSpaceBifunctor_map_app]
-    rfl
-  rw [← h f]
-  refine rlp_simplicialMappingSpace_pullbackObjObjπ_of_llp_rlp ?_ hf (R f)
-  intro X Y i hi
-  exact ⟨R i, by rw [h]; exact hT i hi⟩
 
 /-- Adjoin to the free horns the pushout products of a family of spectrum maps with the
 boundary inclusions. If `E` lifts against these generators, mapping into `E` sends any map
