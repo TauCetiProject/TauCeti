@@ -47,7 +47,7 @@ theorem etaQuotientOrder_pos :
   rintro d (rfl | rfl) <;> norm_num [Finset.sum_pair]
 
 /-- The eta product `η(z) η(23z)`, a cusp form of weight one on `Γ₁(23)`. -/
-noncomputable def etaTwentyThree : CuspForm ((Gamma1 23).map (mapGL ℝ)) 1 :=
+@[expose] noncomputable def etaTwentyThree : CuspForm ((Gamma1 23).map (mapGL ℝ)) 1 :=
   etaQuotientCuspForm 23 (fun _ ↦ 1) 1 sum_exponents dvd_sum_divisor_mul_exponents
     dvd_sum_codivisor_mul_exponents etaQuotientOrder_pos
 
