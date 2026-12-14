@@ -46,13 +46,13 @@ by `u` along its end. Then:
   in the namespace `TauCeti.SmoothTwoForm.IsNondegenerate`).
 * **The energy cutoff, uniformly.** For a jointly `C¹` family `δ_p` of core perturbations,
   `p` in a compact set `A`, supported in a common compact set `D`, and a compact target window
-  `Q`, there is a constant `C ≥ 0`, depending only on the perturbations and `Q`, such that
+  `Q`, there is a constant `C ≥ 0` such that
 
   `∫ E_{K_τ + δ_p}(u) ≤ A(x₁) + A(x₂) + A(x₃) - A(xout) + (∑ i, B i + Bout + 2 BG + C)`
 
   for every `p ∈ A`, every `τ ≤ 0`, every neck length `L > 4` and every map `u` sending `D` into
   `Q` as above, where `B i`, `Bout` and `BG` bound the Hamiltonians `H i`, `Hout` and `G`
-  (`exists_integral_le_asymptoticCappedAction_add_of_associativityPerturbation_add_of_nonpos`, in
+  (`exists_setIntegral_le_asymptoticCappedAction_add_of_associativityPerturbation_add_of_nonpos`, in
   the same namespace).
 * **The action bound, uniformly.** With the same constant, every solution `u` of the perturbed
   Floer equation, for almost complex structures tamed by the two-form, satisfies
@@ -79,7 +79,7 @@ In the namespace `TauCeti.SmoothTwoForm.IsNondegenerate`:
 * `integral_floerEnergyDensity_associativityPerturbation_add_eq_asymptoticCappedAction_of_nonpos`
   and its `_of_one_le` form: the energy identity of a core-perturbed plumbed member at its capped
   asymptotic orbits.
-* `exists_integral_le_asymptoticCappedAction_add_of_associativityPerturbation_add_of_nonpos` and
+* `exists_setIntegral_le_asymptoticCappedAction_add_of_associativityPerturbation_add_of_nonpos` and
   its `_of_one_le` form: the energy cutoff, uniform over a compact family of core perturbations,
   the members and the neck length.
 * `exists_neg_sum_add_le_asymptoticCappedAction_of_associativityPerturbation_add_of_nonpos` and
@@ -213,7 +213,7 @@ along the ends converge to loops `x i` and `xout`. Cap the inputs `x₁`, `x₂`
 energy of `u` for `K_τ + δ_p` is at most the asymptotic capped actions of the inputs minus that of
 the output, capped by the cap glued from them along `u`, plus `∑ i, B i + Bout + 2 BG + C`. The
 intermediate Hamiltonian `G'` of `x₁ (x₂ x₃)` is arbitrary. -/
-theorem exists_integral_le_asymptoticCappedAction_add_of_associativityPerturbation_add_of_nonpos
+theorem exists_setIntegral_le_asymptoticCappedAction_add_of_associativityPerturbation_add_of_nonpos
     (hω : ω.IsNondegenerate) (hH : ∀ i, Periodic (H i) 1)
     (hHs : ∀ i, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 1 (uncurry (H i))) (hHout : Periodic Hout 1)
     (hHouts : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 1 (uncurry Hout)) (hG : Periodic G 1)
@@ -290,8 +290,8 @@ theorem exists_integral_le_asymptoticCappedAction_add_of_associativityPerturbati
 
 /-- **The action bound of the core-perturbed members `τ ≤ 0` of the associativity family,
 uniform over a compact family of perturbations.** Under the hypotheses of
-`exists_integral_le_asymptoticCappedAction_add_of_associativityPerturbation_add_of_nonpos` there is
-a constant `C ≥ 0` with the following property. Let `u` be as there, and let it solve the Floer
+`exists_setIntegral_le_asymptoticCappedAction_add_of_associativityPerturbation_add_of_nonpos` there
+is a constant `C ≥ 0` with the following property. Let `u` be as there, and let it solve the Floer
 equation `(du - X_{K_τ + δ_p})^{0,1} = 0` on the sphere minus its punctures, for almost complex
 structures `J z` on the tangent spaces `T_{u(z)} M` tamed by the two-form. Then the asymptotic
 capped actions of the three inputs minus that of the output, capped by the cap glued from the input
@@ -366,7 +366,7 @@ theorem exists_neg_sum_add_le_asymptoticCappedAction_of_associativityPerturbatio
           asymptoticCappedAction ω.val (H 2) u one Dr (x 2) -
           asymptoticCappedAction ω.val Hout u inf (plumbedGluedDisc zero L D₀ D₁ Dr u) xout := by
   obtain ⟨C, hC, hbound⟩ :=
-    hω.exists_integral_le_asymptoticCappedAction_add_of_associativityPerturbation_add_of_nonpos
+    hω.exists_setIntegral_le_asymptoticCappedAction_add_of_associativityPerturbation_add_of_nonpos
       (G' := G') hH hHs hHout hHouts hG hGs hB hBout hBG hδs hδt hA hD hU hDU hQ hs ht
   refine ⟨C, hC, fun p hp L hL τ hτ hcore hDc u hu huQ x xout hx hxout hE harea J hJ hfloer D₀ D₁
     Dr hD₀ hD₁ hDr h₀₁ h₁₀ h₀ h₁ hr hs₀ hs₁ ↦ ?_⟩
@@ -477,7 +477,7 @@ along the ends converge to loops `x i` and `xout`. Cap the inputs `x₁`, `x₂`
 energy of `u` for `K_τ + δ_p` is at most the asymptotic capped actions of the inputs minus that of
 the output, capped by the cap glued from them along `u`, plus `∑ i, B i + Bout + 2 BG' + C`. The
 intermediate Hamiltonian `G` of `(x₁ x₂) x₃` is arbitrary. -/
-theorem exists_integral_le_asymptoticCappedAction_add_of_associativityPerturbation_add_of_one_le
+theorem exists_setIntegral_le_asymptoticCappedAction_add_of_associativityPerturbation_add_of_one_le
     (hω : ω.IsNondegenerate) (hH : ∀ i, Periodic (H i) 1)
     (hHs : ∀ i, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 1 (uncurry (H i))) (hHout : Periodic Hout 1)
     (hHouts : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 1 (uncurry Hout)) (hG' : Periodic G' 1)
@@ -554,7 +554,7 @@ theorem exists_integral_le_asymptoticCappedAction_add_of_associativityPerturbati
 
 /-- **The action bound of the core-perturbed members `τ ≥ 1` of the associativity family,
 uniform over a compact family of perturbations.** Under the hypotheses of
-`exists_integral_le_asymptoticCappedAction_add_of_associativityPerturbation_add_of_one_le` there
+`exists_setIntegral_le_asymptoticCappedAction_add_of_associativityPerturbation_add_of_one_le` there
 is a constant `C ≥ 0` with the following property. Let `u` be as there, and let it solve the Floer
 equation `(du - X_{K_τ + δ_p})^{0,1} = 0` on the sphere minus its punctures, for almost complex
 structures `J z` on the tangent spaces `T_{u(z)} M` tamed by the two-form. Then the asymptotic
@@ -630,7 +630,7 @@ theorem exists_neg_sum_add_le_asymptoticCappedAction_of_associativityPerturbatio
           asymptoticCappedAction ω.val (H 2) (u ∘ realChart (one.plumbingMap L)) one D₁ (x 2) -
           asymptoticCappedAction ω.val Hout u inf (plumbedGluedDisc one L D₀ D₁ Dr u) xout := by
   obtain ⟨C, hC, hbound⟩ :=
-    hω.exists_integral_le_asymptoticCappedAction_add_of_associativityPerturbation_add_of_one_le
+    hω.exists_setIntegral_le_asymptoticCappedAction_add_of_associativityPerturbation_add_of_one_le
       (G := G) hH hHs hHout hHouts hG' hG's hB hBout hBG' hδs hδt hA hD hU hDU hQ hs ht
   refine ⟨C, hC, fun p hp L hL τ hτ hcore hDc u hu huQ x xout hx hxout hE harea J hJ hfloer D₀ D₁
     Dr hD₀ hD₁ hDr h₀₁ h₁₀ h₀ h₁ hr hs₀ hs₁ ↦ ?_⟩
