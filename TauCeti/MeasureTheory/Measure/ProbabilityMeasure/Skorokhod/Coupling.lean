@@ -93,7 +93,11 @@ theorem exists_jointLaw_tendsto_ae_of_tendsto
     Measure.exists_ae_continuous_real_encoding (Q : Measure S)
   have hlim : Tendsto (fun n => (P n).map g) atTop (𝓝 (Q.map g)) :=
     tendsto_map_of_ae_continuousAt h (fun _ => hg.measurable.aemeasurable) hcont
-  obtain ⟨D, hD, hcdf⟩ := exists_dense_tendsto_cdf_of_tendsto hlim
+  obtain ⟨D, hD, hcdf⟩ : ∃ D : Set ℝ, Dense D ∧ ∀ x ∈ D,
+      Tendsto (fun n ↦ cdf ((P n).map g : Measure ℝ) x) atTop
+        (𝓝 (cdf (Q.map g : Measure ℝ) x)) :=
+    ⟨_, dense_setOf_continuousAt_cdf _,
+      fun _ hx ↦ tendsto_cdf_of_tendsto_of_continuousAt hlim hx⟩
   let μ : Measure ℝ := volume.restrict (Ioo 0 1)
   have : IsProbabilityMeasure μ := ⟨by simp [μ]⟩
   let X (ν : ProbabilityMeasure S) : ℝ → S := hg.invFun ∘ (ν.map g : Measure ℝ).quantile
