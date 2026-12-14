@@ -318,8 +318,12 @@ theorem tab_obj (X : LooseArrow.{u, v, w, x} D) : (tab D).obj X = (tabulator X.l
 @[simp]
 theorem tab_map {X Y : LooseArrow.{u, v, w, x} D} (φ : X ⟶ Y) :
     (tab D).map φ = (tabulator Y.loose).lift (vcomp (tabulator X.loose).cell φ.cell rfl rfl) := by
-  simp only [tab, Adjunction.rightAdjointOfEquiv, Equiv.symm_symm]
-  rw [Tabulator.homEquiv_id, Tabulator.homEquiv_symm_apply]
+  unfold tab
+  rw [Adjunction.rightAdjointOfEquiv_map, Equiv.symm_symm, Tabulator.homEquiv_id,
+    Tabulator.homEquiv_symm_apply]
+  -- The cell of `looseArrowHom ≫ φ` is `vcomp looseArrowHom.cell φ.cell` (`LooseArrow.comp_cell`)
+  -- and `looseArrowHom.cell` is the tabulator cell (`Tabulator.looseArrowHom_cell`); both hold by
+  -- `rfl`, and the cell cannot be rewritten in place because its frames are implicit arguments.
   rfl
 
 variable (D) in
@@ -327,17 +331,30 @@ variable (D) in
 noncomputable def tabAdjunction : unit D ⊣ tab D :=
   Adjunction.adjunctionOfEquivRight _ _
 
+/-- The unit of `TauCeti.tabAdjunction` at `h` factors the identity cell of the loose unit on `h`
+through the chosen tabulator of that loose unit. -/
 @[simp]
-theorem tabAdjunction_homEquiv (h : D) (X : LooseArrow.{u, v, w, x} D) :
-    (tabAdjunction D).homEquiv h X = ((tabulator X.loose).homEquiv h).symm := by
-  exact congrFun₂ (Adjunction.mkOfHomEquiv_homEquiv _) h X
+theorem tabAdjunction_unit_app (h : D) :
+    (tabAdjunction D).unit.app h = (tabulator (looseId h)).lift (cellId (looseId h)) := by
+  unfold tabAdjunction
+  rw [Adjunction.adjunctionOfEquivRight_unit_app]
+  exact (tabulator (looseId h)).homEquiv_symm_apply _
 
 @[simp]
 theorem tabAdjunction_counit_app (X : LooseArrow.{u, v, w, x} D) :
     (tabAdjunction D).counit.app X = (tabulator X.loose).looseArrowHom := by
-  have h := (tabAdjunction D).homEquiv_counit (g := 𝟙 ((tab D).obj X))
-  rw [Functor.map_id, Category.id_comp, tabAdjunction_homEquiv] at h
-  exact h.symm.trans (tabulator X.loose).homEquiv_id
+  unfold tabAdjunction
+  rw [Adjunction.adjunctionOfEquivRight_counit_app, Equiv.symm_symm]
+  exact (tabulator X.loose).homEquiv_id
+
+@[simp]
+theorem tabAdjunction_homEquiv (h : D) (X : LooseArrow.{u, v, w, x} D) :
+    (tabAdjunction D).homEquiv h X = ((tabulator X.loose).homEquiv h).symm := by
+  refine Equiv.symm_bijective.injective (Equiv.ext fun g => ?_)
+  rw [Adjunction.homEquiv_counit, tabAdjunction_counit_app]
+  -- `((tabulator X.loose).homEquiv h).symm.symm` is `(tabulator X.loose).homEquiv h` by
+  -- `Equiv.symm_symm`, which holds by `rfl`.
+  exact ((tabulator X.loose).homEquiv_apply g).symm
 
 variable (D) in
 /-- The left legs of the chosen tabulators, as a natural transformation from the tabulator
