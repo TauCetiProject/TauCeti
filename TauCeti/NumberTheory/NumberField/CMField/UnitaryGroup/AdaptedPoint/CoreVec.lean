@@ -5,10 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AdaptedPoint
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AdelicAction
+public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.BaseAdapted
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.IsotropicSplitting.AdelicVectors
-import TauCeti.Data.Matrix.Block.MulVec
+import TauCeti.LinearAlgebra.Matrix.Block.Submatrix
 
 /-!
 # Adapted points on the core of an isotropic splitting
@@ -67,10 +67,10 @@ theorem smul_adelicSplitEquiv_zero {g : adelicUnitaryGroup E s} {e : (p ⊕ p) �
   refine Prod.ext ?_ ?_
   · simp only [Subgroup.smul_def, adelicUnitaryGroup.coe_infinitePart, Units.smul_def,
       Matrix.smul_eq_mulVec, Prod.fst_zero]
-    exact mulVec_sumElim_zero_comp_symm hg₁ w.1
+    rw [mulVec_sumElim_zero_comp_symm, submatrix_comp_inr_eq_of_fromCols_mul_fromBlocks hg₁]
   · simp only [Subgroup.smul_def, adelicUnitaryGroup.coe_finitePart, Units.smul_def,
       Matrix.smul_eq_mulVec, Prod.snd_zero]
-    exact mulVec_sumElim_zero_comp_symm hg₂ w.2
+    rw [mulVec_sumElim_zero_comp_symm, submatrix_comp_inr_eq_of_fromCols_mul_fromBlocks hg₂]
 
 end IsotropicSplitting
 
