@@ -725,9 +725,10 @@ theorem isSmoothEmbedding_incl (S₂ : NormalSecondStageData S₁ n₂ F₂) :
   have : T2Space S₁.ReducedSpace := t2Space_of_properSMul_of_t1Group (G := S₁.GroupQuot)
   exact S₂.h₁.isSmoothEmbedding_coe_levelSubMulAction S₂.forall_differential_surjective S₂.hn₂
 
-/-- **The second stage is a Marsden–Weinstein–Meyer reduction.** For a symplectic `η₁` on
-`Q₁ = μ_N⁻¹(0) / N` with `π₁^* η₁ = i₁^* σ` and residual moment map `μ₁`, the second-stage space
-`Q₂ = μ₁⁻¹(0) / (G ⧸ N)` carries a unique symplectic form `η₂` with `π₂^* η₂ = i₂^* η₁`. -/
+/-- **The second stage is a Marsden–Weinstein–Meyer reduction.** If `G` preserves `σ`, then for a
+symplectic `η₁` on `Q₁ = μ_N⁻¹(0) / N` with `π₁^* η₁ = i₁^* σ` and residual moment map `μ₁`, the
+second-stage space `Q₂ = μ₁⁻¹(0) / (G ⧸ N)` carries a unique symplectic form `η₂` with
+`π₂^* η₂ = i₂^* η₁`. -/
 theorem existsUnique_isSymplectic_mpullback_quotientMk_quotient_subtypeLevel
     (S₂ : NormalSecondStageData S₁ n₂ F₂)
     (hG : ∀ g : G, SmoothForm.mpullback (fun x : M ↦ g • x)
