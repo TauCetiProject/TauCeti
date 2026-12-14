@@ -21,6 +21,7 @@ import TauCeti.Analysis.Normed.Algebra.Basic
 import TauCeti.Analysis.Normed.Algebra.Exponential
 import TauCeti.Analysis.Normed.Algebra.NilpotentExponential
 import TauCeti.Analysis.RCLike.Basic
+import TauCeti.LinearAlgebra.End.Preserving
 import TauCeti.Topology.Algebra.Module.ModuleTopology
 public import TauCeti.Analysis.Calculus.FDeriv.Det.Basic
 public import TauCeti.Analysis.Matrix.Normed
@@ -570,19 +571,10 @@ theorem exp_mulVec_mem_of_forall_mulVec_mem {M : Matrix l l 𝕜} {W : Submodule
     have := algebraRat.charZero (Matrix l l 𝕜)
     exact CharZero.of_module (R := 𝕜) (Matrix l l 𝕜)
   -- The matrices preserving `W` form a closed subalgebra containing `M`.
-  let S : Subalgebra 𝕜 (Matrix l l 𝕜) :=
-    { carrier := {N | ∀ v ∈ W, N *ᵥ v ∈ W}
-      mul_mem' := fun ha hb v hv ↦ by rw [← mulVec_mulVec]; exact ha _ (hb v hv)
-      add_mem' := fun ha hb v hv ↦ by rw [add_mulVec]; exact add_mem (ha v hv) (hb v hv)
-      algebraMap_mem' := fun c v hv ↦ by
-        rw [Algebra.algebraMap_eq_smul_one, smul_mulVec, one_mulVec]
-        exact W.smul_mem c hv }
-  have hS : IsClosed {N : Matrix l l 𝕜 | ∀ v ∈ W, N *ᵥ v ∈ W} := by
-    simp only [Set.ofPred_forall]
-    exact isClosed_iInter fun v ↦ isClosed_iInter fun _ ↦
-      W.isClosed_of_isModuleTopology.preimage (continuous_id.matrix_mulVec continuous_const)
-  -- the carrier of `S` is the closed set `hS` by definition
-  exact exp_mem (R := 𝕜) (s := S) hS hM v hv
+  let S := (W.endPreserving 𝕜).comap Matrix.toLinAlgEquiv'.toAlgHom
+  have hMS : M ∈ S := (Submodule.mem_endPreserving 𝕜).mpr hM
+  have he := exp_mem (R := 𝕜) (s := S) S.toSubmodule.isClosed_of_isModuleTopology hMS
+  exact (Submodule.mem_endPreserving 𝕜).mp he v hv
 
 end InvariantSubmodule
 
