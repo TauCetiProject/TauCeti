@@ -71,11 +71,10 @@ theorem exists_continuous_nat_dist_lt {X : Type*} [PseudoMetricSpace X]
     _ < ε / 2 + ε / 2 := add_lt_add (Metric.mem_ball.1 (hz rfl)) (Metric.mem_ball'.1 (hz h.symm))
     _ = ε := add_halves ε
 
-variable {X : Type*} [TopologicalSpace X]
-
 /-- **Zero-dimensional Polish spaces embed as closed subsets of Baire space.** Every
 zero-dimensional Polish space admits a closed embedding into `ℕ → ℕ`. -/
-theorem exists_isClosedEmbedding_nat_nat [PolishSpace X] [ZeroDimensionalSpace X] :
+theorem exists_isClosedEmbedding_nat_nat {X : Type*} [TopologicalSpace X] [PolishSpace X]
+    [ZeroDimensionalSpace X] :
     ∃ f : X → ℕ → ℕ, IsClosedEmbedding f := by
   let := upgradeIsCompletelyMetrizable X
   choose c hc hcdist using fun n : ℕ =>
@@ -109,7 +108,7 @@ theorem exists_isClosedEmbedding_nat_nat [PolishSpace X] [ZeroDimensionalSpace X
 
 /-- **Closed subspaces of Baire space.** A topological space admits a closed embedding into
 Baire space `ℕ → ℕ` if and only if it is a zero-dimensional Polish space. -/
-theorem exists_isClosedEmbedding_baire_iff :
+theorem exists_isClosedEmbedding_baire_iff (X : Type*) [TopologicalSpace X] :
     (∃ f : X → ℕ → ℕ, IsClosedEmbedding f) ↔ PolishSpace X ∧ ZeroDimensionalSpace X := by
   refine ⟨fun ⟨f, hf⟩ => ⟨hf.polishSpace, ?_⟩, fun ⟨_, _⟩ => exists_isClosedEmbedding_nat_nat⟩
   exact zeroDimensionalSpace_def.2
