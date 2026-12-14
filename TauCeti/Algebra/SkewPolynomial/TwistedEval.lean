@@ -70,34 +70,39 @@ commutative `R`-algebra: the value `∑ aᵢ x ^ p ^ i`. When `F` acts on `R` by
 `p = 0` in the algebra, the product of skew polynomials acts as the composition
 (`SkewPolynomial.twistedEval_mul`). -/
 def twistedEval (f : SkewPolynomial R) (x : A) : A :=
-  f.sum fun n a ↦ algebraMap R A a * x ^ p ^ n
+  SkewMonoidAlgebra.liftNC (algebraMap R A : R →+ A) (fun n ↦ x ^ p ^ toAdd n) f
+
+theorem twistedEval_eq_sum :
+    twistedEval p f x = f.sum fun n a ↦ algebraMap R A a * x ^ p ^ n :=
+  Finsupp.liftAddHom_apply ..
 
 theorem twistedEval_def :
-    twistedEval p f x = ∑ n ∈ f.support, algebraMap R A (f.coeff n) * x ^ p ^ n :=
-  sum_def ..
+    twistedEval p f x = ∑ n ∈ f.support, algebraMap R A (f.coeff n) * x ^ p ^ n := by
+  rw [twistedEval_eq_sum, sum_def]
 
 @[simp]
-theorem twistedEval_zero : twistedEval p (0 : SkewPolynomial R) x = 0 := by
-  simp [twistedEval_def]
+theorem twistedEval_zero : twistedEval p (0 : SkewPolynomial R) x = 0 :=
+  map_zero _
 
 @[simp]
 theorem twistedEval_monomial (n : ℕ) (a : R) :
     twistedEval p (monomial n a) x = algebraMap R A a * x ^ p ^ n :=
-  sum_monomial_index (by simp)
+  SkewMonoidAlgebra.liftNC_single ..
 
 @[simp]
-theorem twistedEval_add : twistedEval p (f + g) x = twistedEval p f x + twistedEval p g x := by
-  exact sum_add_index _ _ _ (by simp) (by simp [add_mul])
+theorem twistedEval_add : twistedEval p (f + g) x = twistedEval p f x + twistedEval p g x :=
+  map_add _ _ _
 
 @[simp]
 theorem twistedEval_smul (c : R) : twistedEval p (c • f) x = c • twistedEval p f x := by
-  rw [twistedEval, twistedEval, sum_smul_index' _ _ _ (by simp), SkewPolynomial.smul_sum]
+  rw [twistedEval_eq_sum, twistedEval_eq_sum, sum_smul_index' _ _ _ (by simp),
+    SkewPolynomial.smul_sum]
   simp [Algebra.smul_def, mul_assoc]
 
 @[simp]
 theorem twistedEval_finsetSum {ι : Type*} (s : Finset ι) (f : ι → SkewPolynomial R) :
-    twistedEval p (∑ i ∈ s, f i) x = ∑ i ∈ s, twistedEval p (f i) x := by
-  induction s using Finset.cons_induction <;> simp_all
+    twistedEval p (∑ i ∈ s, f i) x = ∑ i ∈ s, twistedEval p (f i) x :=
+  map_sum _ _ _
 
 @[simp]
 theorem twistedEval_C (a : R) : twistedEval p (C a) x = algebraMap R A a * x := by
@@ -187,6 +192,25 @@ theorem range_twistedEval_X_right :
       obtain ⟨f, rfl⟩ := h
       exact ⟨c • f, twistedEval_smul p c⟩
 
+section Action
+
+variable [MulSemiringAction (Multiplicative ℕ) R]
+
+@[simp]
+theorem twistedEval_X_pow (n : ℕ) : twistedEval p (X ^ n : SkewPolynomial R) x = x ^ p ^ n := by
+  rw [← monomial_one_right_eq_X_pow, twistedEval_monomial, map_one, one_mul]
+
+/-- If the generator of `Multiplicative ℕ` acts on `R` by `a ↦ a ^ p`, the `n`-th iterate of the
+twist `φ` is `a ↦ a ^ p ^ n`. -/
+theorem φ_iterate_apply_eq_pow (hF : ∀ a : R, (ofAdd 1 : Multiplicative ℕ) • a = a ^ p)
+    (n : ℕ) (b : R) : φ^[n] b = b ^ p ^ n := by
+  rw [φ_iterate_apply]
+  induction n with
+  | zero => simp
+  | succ n ih => rw [ofAdd_add, mul_comm, mul_smul, ih, hF, ← pow_mul, ← pow_succ]
+
+end Action
+
 variable [Fact p.Prime]
 
 /-- **Twisted evaluation is additive in the point.** If `p` is a prime with `p = 0` in `A`, then
@@ -205,17 +229,11 @@ that `F * a = a ^ p * F`, and `p = 0` in `A`, then `(f * g)(x) = f(g(x))`. -/
 theorem twistedEval_mul (hF : ∀ a : R, (ofAdd 1 : Multiplicative ℕ) • a = a ^ p)
     (hpA : (p : A) = 0) (f g : SkewPolynomial R) (x : A) :
     twistedEval p (f * g) x = twistedEval p f (twistedEval p g x) := by
-  have hφ (n : ℕ) (b : R) : φ^[n] b = b ^ p ^ n := by
-    induction n with
-    | zero => simp
-    | succ n ih =>
-      rw [Function.iterate_succ_apply', ih, φ_def, MulSemiringAction.toRingHom_apply, hF,
-        ← pow_mul, ← pow_succ]
   -- The case of two monomials, `a b ^ p ^ n x ^ p ^ (n + m) = a (b x ^ p ^ m) ^ p ^ n`.
   have hmm (n m : ℕ) (a b : R) : twistedEval p (monomial n a * monomial m b) x =
       twistedEval p (monomial n a) (twistedEval p (monomial m b) x) := by
-    simp only [monomial_mul_monomial, hφ, twistedEval_monomial, map_mul, map_pow, mul_pow,
-      ← pow_mul, pow_add]
+    simp only [monomial_mul_monomial, φ_iterate_apply_eq_pow p hF, twistedEval_monomial, map_mul,
+      map_pow, mul_pow, ← pow_mul, pow_add]
     ring
   -- The monomial case `f = a Fⁿ`, by induction on `g`.
   have hmon (n : ℕ) (a : R) (g : SkewPolynomial R) :
@@ -247,11 +265,11 @@ variable {R A : Type*} [CommRing R] [CommRing A] [Algebra R A] (p : ℕ) {f g : 
 
 @[simp]
 theorem twistedEval_neg : twistedEval p (-f) x = -twistedEval p f x :=
-  eq_neg_of_add_eq_zero_left <| by rw [← twistedEval_add, neg_add_cancel, twistedEval_zero]
+  map_neg _ _
 
 @[simp]
-theorem twistedEval_sub : twistedEval p (f - g) x = twistedEval p f x - twistedEval p g x := by
-  rw [sub_eq_add_neg, twistedEval_add, twistedEval_neg, sub_eq_add_neg]
+theorem twistedEval_sub : twistedEval p (f - g) x = twistedEval p f x - twistedEval p g x :=
+  map_sub _ _ _
 
 end Ring
 
