@@ -122,6 +122,17 @@ private lemma sum_sign_mul_prod_symmWeight_eq_zero {S : Finset ι} (M : PerfectM
     have hi' : i ∉ S := mem_compl.1 hi
     rw [Perm.mul_apply, swap_apply_of_ne_of_ne (by rintro rfl; exact hi' a.property)
       (by rintro rfl; exact hi' (M.val a).property)]
+  -- Off the edge `{a, M a}`, any weight of the form `w (σ b) b (σ d) d` is unchanged.
+  have hoff (w : ι → ι → ι → ι → R) (hw : ∀ i j k l, w i j k l = w k l i j) (σ : Perm ι)
+      {e : Sym2 S} (heM : e ∈ M.edgeFinset) (hea : e ≠ s(a, M.val a)) :
+      Sym2.lift ⟨fun b d : S ↦ w ((σ * swap (a : ι) (M.val a)) b) b
+        ((σ * swap (a : ι) (M.val a)) d) d, fun _ _ ↦ hw _ _ _ _⟩ e =
+        Sym2.lift ⟨fun b d : S ↦ w (σ b) b (σ d) d, fun _ _ ↦ hw _ _ _ _⟩ e := by
+    induction e using Sym2.ind with
+    | _ b d =>
+      simp only [Sym2.lift_mk]
+      rw [mul_swap_apply_of_mem_edgeFinset M σ heM hea (Sym2.mem_mk_left b d),
+        mul_swap_apply_of_mem_edgeFinset M σ heM hea (Sym2.mem_mk_right b d)]
   have hA (σ : Perm ι) :
       ∏ e ∈ T, symmWeight hEs (σ * swap (a : ι) (M.val a)) e = ∏ e ∈ T, symmWeight hEs σ e := by
     refine prod_congr rfl fun e he ↦ ?_
@@ -129,21 +140,13 @@ private lemma sum_sign_mul_prod_symmWeight_eq_zero {S : Finset ι} (M : PerfectM
     · subst hea
       simp only [symmWeight, Sym2.lift_mk, Perm.mul_apply, swap_apply_left, swap_apply_right]
       exact (hE _ _ _ _).symm
-    · induction e using Sym2.ind with
-      | _ b d =>
-        simp only [symmWeight, Sym2.lift_mk]
-        rw [mul_swap_apply_of_mem_edgeFinset M σ (hT he) hea (Sym2.mem_mk_left b d),
-          mul_swap_apply_of_mem_edgeFinset M σ (hT he) hea (Sym2.mem_mk_right b d)]
+    · exact hoff E hEs σ (hT he) hea
   have hD (σ : Perm ι) : ∏ e ∈ M.edgeFinset \ T, deltaWeight (σ * swap (a : ι) (M.val a)) e =
       ∏ e ∈ M.edgeFinset \ T, deltaWeight (R := R) σ e := by
     refine prod_congr rfl fun e he ↦ ?_
     obtain ⟨heM, heT⟩ := mem_sdiff.1 he
-    have hea : e ≠ s(a, M.val a) := fun h ↦ heT (h ▸ he₀)
-    induction e using Sym2.ind with
-    | _ b d =>
-      simp only [deltaWeight, Sym2.lift_mk]
-      rw [mul_swap_apply_of_mem_edgeFinset M σ heM hea (Sym2.mem_mk_left b d),
-        mul_swap_apply_of_mem_edgeFinset M σ heM hea (Sym2.mem_mk_right b d)]
+    exact hoff (fun i j k l ↦ -(if i = j ∧ k = l then 1 else 0)) (fun _ _ _ _ ↦ by
+      simp only [and_comm]) σ heM fun h ↦ heT (h ▸ he₀)
   refine sum_involution (fun σ _ ↦ σ * swap (a : ι) (M.val a)) (fun σ _ ↦ ?_)
     (fun σ _ _ ↦ ?_) (fun _ _ ↦ mem_univ _) (fun σ _ ↦ mul_swap_mul_self _ _ σ)
   · rw [hC, hA, hD, Perm.sign_mul, Perm.sign_swap hab]
@@ -212,6 +215,18 @@ private lemma det_sub_smul_one_eq_sum {R : Type*} [CommRing R] (A : Matrix ι ι
 
 variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {Δ : Ω → Matrix ι ι ℝ}
 
+omit [Fintype ι] [DecidableEq ι] in
+/-- A product of entries `Δ (σ i) i` of a random matrix with jointly Gaussian entries is
+integrable. -/
+private lemma integrable_prod_entries [Finite ι]
+    (hY : HasGaussianLaw (fun ω (p : ι × ι) ↦ Δ ω p.1 p.2) P)
+    (σ : Perm ι) (S : Finset ι) : Integrable (fun ω ↦ ∏ i ∈ S, Δ ω (σ i) i) P :=
+  have := Fintype.ofFinite ι
+  have := hY.isGaussian_map
+  ((IsGaussian.integrable_prod_clm _ S
+    (fun i ↦ (ContinuousLinearMap.proj (σ i, i) : (ι × ι → ℝ) →L[ℝ] ℝ))
+    (fun _ ↦ (0 : ℝ))).comp_aemeasurable hY.aemeasurable).congr (.of_forall fun ω ↦ by simp)
+
 omit [Fintype ι] in
 /-- The Wick–Isserlis formula for a product of entries `Δ (σ i) i` of a centred random matrix with
 jointly Gaussian entries. -/
@@ -231,15 +246,9 @@ multiple of the identity, is integrable. -/
 theorem integrable_det_sub_smul_one
     (hΔ : IsGaussianProcess (fun (p : ι × ι) ω ↦ Δ ω p.1 p.2) P) (x : ℝ) :
     Integrable (fun ω ↦ (Δ ω - x • 1).det) P := by
-  have hY := hΔ.hasGaussianLaw_pi
-  have := hY.isGaussian_map
-  simp_rw [Matrix.det_apply']
-  refine integrable_finsetSum _ fun σ _ ↦ Integrable.const_mul ?_ _
-  refine ((IsGaussian.integrable_prod_clm _ univ
-    (fun i ↦ (ContinuousLinearMap.proj (σ i, i) : (ι × ι → ℝ) →L[ℝ] ℝ))
-    (fun i ↦ -(x • (1 : Matrix ι ι ℝ)) (σ i) i)).comp_aemeasurable hY.aemeasurable).congr
-    (.of_forall fun ω ↦ ?_)
-  simp [sub_eq_add_neg]
+  simp_rw [det_sub_smul_one_eq_sum]
+  exact integrable_finsetSum _ fun σ _ ↦ (integrable_finsetSum _ fun S _ ↦
+    (integrable_prod_entries hΔ.hasGaussianLaw_pi σ S).mul_const _).const_mul _
 
 /-- **The expected determinant of a Gaussian matrix.** If the entries of a random `n × n`
 matrix `Δ` are jointly Gaussian and centred with `E Δᵢⱼ Δₖₗ = ℰ(i, j, k, l) - δᵢⱼ δₖₗ` for a
@@ -253,13 +262,7 @@ theorem integral_det_sub_smul_one
       E i j k l - if i = j ∧ k = l then 1 else 0) (x : ℝ) :
     ∫ ω, (Δ ω - x • 1).det ∂P = (-1) ^ Fintype.card ι * aeval x (hermite (Fintype.card ι)) := by
   have hY := hΔ.hasGaussianLaw_pi
-  have := hY.isGaussian_map
-  -- Each product of entries is integrable.
-  have hint (σ : Perm ι) (S : Finset ι) :
-      Integrable (fun ω ↦ ∏ i ∈ S, Δ ω (σ i) i) P :=
-    ((IsGaussian.integrable_prod_clm _ S
-      (fun i ↦ (ContinuousLinearMap.proj (σ i, i) : (ι × ι → ℝ) →L[ℝ] ℝ))
-      (fun _ ↦ (0 : ℝ))).comp_aemeasurable hY.aemeasurable).congr (.of_forall fun ω ↦ by simp)
+  have hint := integrable_prod_entries hY
   simp_rw [det_sub_smul_one_eq_sum]
   rw [integral_finsetSum _ fun σ _ ↦ (integrable_finsetSum _ fun S _ ↦
     (hint σ S).mul_const _).const_mul _]
