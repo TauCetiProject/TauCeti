@@ -148,8 +148,8 @@ theorem sum_range_dworkBlock (p : ℕ) (B : ℕ → K) (M s : ℕ) :
   | zero => simp
   | succ M ih =>
     ext j
-    rw [sum_range_succ, map_add, ih, Polynomial.coeff_coe, Polynomial.coeff_coe, coeff_trunc,
-      coeff_trunc, coeff_dworkBlock, coeff_mk, add_mul, one_mul]
+    simp only [sum_range_succ, map_add, ih, Polynomial.coeff_coe, coeff_trunc, coeff_dworkBlock,
+      coeff_mk, add_mul, one_mul]
     generalize M * p ^ s = a
     split_ifs <;> first | omega | simp
 
@@ -202,6 +202,12 @@ private lemma IsDworkCongruent.mul {p : ℕ} {ε ε' : R} {α β : ℕ → R}
   rw [key]
   exact dvd_add (dvd_mul_of_dvd_right (hβ t ν j) _) (dvd_mul_of_dvd_right (hα t ν j) _)
 
+/-- For `t ≠ 1` the congruence carries no sign. -/
+private lemma IsDworkCongruent.dvd_of_ne_one {p : ℕ} {ε : R} {α : ℕ → R}
+    (hα : IsDworkCongruent p ε α) {t : ℕ} (ht : t ≠ 1) (ν j : ℕ) :
+    (p : R) ^ (t + 1) ∣ α (ν + j * p ^ t) - α ν := by
+  simpa [ht] using hα t ν j
+
 private lemma isDworkCongruent_one (p : ℕ) : IsDworkCongruent p (1 : R) (fun _ ↦ 1) := by
   intro t ν j
   simp
@@ -241,9 +247,7 @@ private lemma IsDworkCongruent.section {p : ℕ} {ε : R} {α : ℕ → R}
       (α (p * ν + a + j * p) - ε ^ j * α (p * ν + a)) + (ε ^ j - 1) * α (p * ν + a) by ring]
     exact dvd_add ((dvd_pow_self _ two_ne_zero).trans h)
       (dvd_mul_of_dvd_left (hε.trans (sub_one_dvd_pow_sub_one ε j)) _)
-  · have h := hα (t + 1) (p * ν + a) j
-    rw [ite_eq_right (by omega), one_mul] at h
-    exact (pow_dvd_pow _ (by omega)).trans h
+  · exact (pow_dvd_pow _ (by omega)).trans (hα.dvd_of_ne_one (by omega) (p * ν + a) j)
 
 /-- The section `n ↦ α (p n + a)` of a signed weight differs from `α 0 ε^n` by `p` times a weight
 satisfying the unsigned congruences. -/
@@ -282,10 +286,8 @@ private lemma IsDworkCongruent.exists_section_sub {p : ℕ} (hpR : IsLeftRegular
         (ε ^ j - 1) * (α (p * ν + a) - α 0 * ε ^ ν) by ring, hZ ν]
     exact dvd_add h₁ (pow_two (p : R) ▸ mul_dvd_mul (hε.trans (sub_one_dvd_pow_sub_one ε j))
       (dvd_mul_right _ _))
-  · have h := hα (t + 1) (p * ν + a) j
-    rw [ite_eq_right (by omega), one_mul] at h
-    rw [pow_add_mul_pow_eq hεp ht.ne', sub_self, mul_zero, sub_zero]
-    exact h
+  · rw [pow_add_mul_pow_eq hεp ht.ne', sub_self, mul_zero, sub_zero]
+    exact hα.dvd_of_ne_one (by omega) (p * ν + a) j
 
 /-! ### Coefficientwise membership -/
 
@@ -628,16 +630,21 @@ section FractionRing
 
 variable {K : Type*} [Field K] [Algebra R K] [IsFractionRing R K] {B : ℕ → ℕ → K}
 
-omit [IsFractionRing R K] in
-/-- The ratios `B⁽ⁱ⁾(a + p n) / B⁽ⁱ⁺¹⁾(n)`, as elements of `R`. -/
-private lemma exists_ratio {p : ℕ}
+/-- The fraction-field hypotheses make `p` left regular in `R` and give the ratios
+`r⁽ⁱ⁾_a(n) = B⁽ⁱ⁾(a + p n) / B⁽ⁱ⁺¹⁾(n)` as elements of `R`, with the recursion
+`B⁽ⁱ⁾(a + p n) = r⁽ⁱ⁾_a(n) B⁽ⁱ⁺¹⁾(n)`. -/
+private lemma exists_ratio {p : ℕ} (hpR : (p : R) ≠ 0) (hB : ∀ i j, B i j ≠ 0)
     (hb : ∀ i a n, a < p → ∃ c : R, B i (a + p * n) / B (i + 1) n = algebraMap R K c) :
-    ∃ r : ℕ → ℕ → ℕ → R,
-      ∀ i a n, a < p → B i (a + p * n) / B (i + 1) n = algebraMap R K (r i a n) := by
+    IsLeftRegular (p : R) ∧ ∃ r : ℕ → ℕ → ℕ → R,
+      (∀ i a n, a < p → B i (a + p * n) / B (i + 1) n = algebraMap R K (r i a n)) ∧
+      ∀ i a n, a < p → B i (a + p * n) = algebraMap R K (r i a n) * B (i + 1) n := by
+  have : NoZeroDivisors R := (IsFractionRing.injective R K).noZeroDivisors _ (map_zero _)
+    (map_mul _)
+  refine ⟨IsLeftCancelMulZero.mul_left_cancel_of_ne_zero hpR, ?_⟩
   have hb' : ∀ i a n, ∃ c : R, a < p → B i (a + p * n) / B (i + 1) n = algebraMap R K c :=
     fun i a n ↦ if ha : a < p then (hb i a n ha).imp fun _ h _ ↦ h else ⟨0, fun h ↦ (ha h).elim⟩
   choose r hr using hb'
-  exact ⟨r, hr⟩
+  exact ⟨r, hr, fun i a n hap ↦ by rw [← hr i a n hap, div_mul_cancel₀ _ (hB _ _)]⟩
 
 /-- A congruence between ratios in the fraction field gives the congruence between the ratios
 in `R`. -/
@@ -668,17 +675,14 @@ theorem dwork_congruence {p : ℕ} (hp : 1 < p) (hpR : (p : R) ≠ 0) (hB : ∀ 
     ∃ c : R, coeff N (mk (B 0) * expand p (Nat.ne_zero_of_lt hp) (dworkBlock p (B 1) m s) -
       dworkBlock p (B 0) m (s + 1) * expand p (Nat.ne_zero_of_lt hp) (mk (B 1))) =
         (p : K) ^ (s + 1) * B (s + 1) m * algebraMap R K c := by
-  have : NoZeroDivisors R := (IsFractionRing.injective R K).noZeroDivisors _ (map_zero _)
-    (map_mul _)
-  obtain ⟨r, hr⟩ := exists_ratio hb
+  obtain ⟨hpR, r, hr, hBr⟩ := exists_ratio hpR hB hb
   have hcR : ∀ i a n m t, a < p → (p : R) ^ (t + 1) ∣
       r i a (n + m * p ^ t) - (if t = 1 then (1 : R) ^ m else 1) * r i a n :=
     fun i a n m t hap ↦ by
       simpa only [one_pow, ite_self] using
         dvd_ratio_sub hr hap 1 (by simpa only [map_one, one_mul] using hc i a n m t hap)
-  exact dwork_congruence_of_sign_of_eq_one hp (IsLeftCancelMulZero.mul_left_cancel_of_ne_zero hpR)
-    ha (fun i a n hap ↦ by rw [← hr i a n hap, div_mul_cancel₀ _ (hB _ _)]) (fun _ ↦ 1)
-    (fun _ ↦ one_pow p) (fun _ ↦ by simp) rfl hcR m s N
+  exact dwork_congruence_of_sign_of_eq_one hp hpR ha hBr (fun _ ↦ 1) (fun _ ↦ one_pow p)
+    (fun _ ↦ by simp) rfl hcR m s N
 
 /-- Two signs `x, y ∈ ℤˣ` that are congruent modulo `4` in `R` are equal, when `2` is a
 non-unit and a non-zero-divisor of `R`. -/
@@ -744,12 +748,8 @@ theorem signed_dwork_congruence (h2R : (2 : R) ≠ 0) (h2 : ¬IsUnit (2 : R))
         (mk (B 0) * expand 2 two_ne_zero (dworkBlock 2 (B 1) m s)
           - dworkBlock 2 (B 0) m (s + 1) * expand 2 two_ne_zero (mk (B 1)))
       = 2 ^ s * B (s + 1) m * algebraMap R K r := by
-  have : NoZeroDivisors R := (IsFractionRing.injective R K).noZeroDivisors _ (map_zero _)
-    (map_mul _)
-  replace h2R : IsLeftRegular (2 : R) := IsLeftCancelMulZero.mul_left_cancel_of_ne_zero h2R
-  obtain ⟨r, hr⟩ := exists_ratio hb
-  have hBr : ∀ i a n, a < 2 → B i (a + 2 * n) = algebraMap R K (r i a n) * B (i + 1) n :=
-    fun i a n hap ↦ by rw [← hr i a n hap, div_mul_cancel₀ _ (hB _ _)]
+  obtain ⟨h2R, r, hr, hBr⟩ := exists_ratio (p := 2) (by exact_mod_cast h2R) hB hb
+  rw [Nat.cast_ofNat] at h2R
   -- The congruences of the ratios in `R`, with the signs `u`.
   have hcR : ∀ i a n m t, a < 2 →
       (2 : R) ^ (t + 1) ∣ r i a (n + m * 2 ^ t) - ((u i t m : ℤ) : R) * r i a n := by
