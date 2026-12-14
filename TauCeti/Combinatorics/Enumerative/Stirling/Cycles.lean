@@ -24,9 +24,7 @@ of `τ` keeps the number of cycles. This is the recurrence `Nat.stirlingFirst_su
 
 ## Main results
 
-* `TauCeti.orbitCount_optionCongr`: `optionCongr τ` has one cycle more than `τ`.
-* `TauCeti.orbitCount_swap_none_some_mul_optionCongr`: `swap none (some a) * optionCongr τ` has as
-  many cycles as `τ`.
+* `TauCeti.card_orbitCount_option_succ` gives the recurrence for the count on `Option α`.
 * `TauCeti.card_orbitCount_eq_stirlingFirst`: the permutations of an `n`-element type with `k`
   cycles number `Nat.stirlingFirst n k`.
 
@@ -46,21 +44,6 @@ namespace TauCeti
 
 variable {α : Type*}
 
-/-- Adjoining `none` as a fixed point adds one cycle. -/
-theorem orbitCount_optionCongr [Finite α] (τ : Perm α) :
-    orbitCount (optionCongr τ) = orbitCount τ + 1 :=
-  (orbitCount_add_one_eq_of_semiconj (f := some) (p := none) (Option.some_injective α)
-    (fun _ ↦ Option.some_ne_none _) (fun _ hy ↦ Option.ne_none_iff_exists.1 hy)
-    fun _ ↦ rfl).symm
-
-/-- Inserting `none` into the cycle of `a` keeps the number of cycles. -/
-theorem orbitCount_swap_none_some_mul_optionCongr [Finite α] [DecidableEq α] (a : α)
-    (τ : Perm α) : orbitCount (swap none (some a) * optionCongr τ) = orbitCount τ := by
-  have h := orbitCount_mul_swap_add_one (τ := optionCongr τ) (p := none) (a := some a) rfl
-    (Option.some_ne_none a)
-  rw [orbitCount_optionCongr, Nat.add_right_cancel_iff] at h
-  rw [orbitCount_mul_comm, swap_comm, h]
-
 /-- The number of permutations of `Option α` with `k + 1` cycles is the number of permutations of
 `α` with `k` cycles plus `#α` times the number with `k + 1` cycles. -/
 theorem card_orbitCount_option_succ [Fintype α] (k : ℕ) :
@@ -72,10 +55,7 @@ theorem card_orbitCount_option_succ [Fintype α] (k : ℕ) :
   -- Sum over the image `i` of `none` and the induced permutation `τ` of `α`.
   rw [← (Perm.decomposeOption (α := α)).symm.sum_comp, Fintype.sum_prod_type,
     Fintype.sum_option]
-  simp only [Perm.decomposeOption_symm_apply, swap_self, ← Perm.one_def, one_mul,
-    orbitCount_optionCongr,
-    Nat.add_right_cancel_iff, orbitCount_swap_none_some_mul_optionCongr, Finset.sum_const,
-    Finset.card_univ, smul_eq_mul]
+  simp [Perm.decomposeOption_symm_apply, ← Perm.one_def]
 
 /-- **Permutations by number of cycles** (Stanley EC1, Lemma 1.3.6; Graham–Knuth–Patashnik
 (6.8)): the permutations of an `n`-element type with `k` cycles, fixed points counted, number

@@ -71,6 +71,9 @@ permutations of the same type.
   orbit more than `σ` — the extra orbit is the fixed point `p`.
 * `TauCeti.orbitCount_mul_swap_add_one`: multiplying a permutation by a transposition that moves
   one of its fixed points splices that fixed point into another orbit, so the count drops by one.
+* `TauCeti.orbitCount_optionCongr`: `optionCongr τ` has one cycle more than `τ`.
+* `TauCeti.orbitCount_swap_none_some_mul_optionCongr`: `swap none (some a) * optionCongr τ` has as
+  many cycles as `τ`.
 * `List.IsSwapForest.map` transports swap forests along embeddings.
 * `List.IsSwapForest.orbitCount_mul_add_length`: a swap forest of `n` transpositions removes
   `n` orbits from a permutation fixing its inserted endpoints; `orbitCount_add_length`
@@ -557,6 +560,21 @@ theorem orbitCount_mul_swap_add_one [DecidableEq β] {τ : Equiv.Perm β}
         (F x)).trans ?_
       rw [id, hi]
     exact ((hFsame x).trans hxy).trans (hFsame y).symm
+
+/-- Adjoining `none` as a fixed point adds one cycle. -/
+@[simp] theorem orbitCount_optionCongr [Finite α] (τ : Perm α) :
+    orbitCount (optionCongr τ) = orbitCount τ + 1 :=
+  (orbitCount_add_one_eq_of_semiconj (f := some) (p := none) (Option.some_injective α)
+    (fun _ ↦ Option.some_ne_none _) (fun _ hy ↦ Option.ne_none_iff_exists.1 hy)
+    fun _ ↦ rfl).symm
+
+/-- Inserting `none` into the cycle of `a` keeps the number of cycles. -/
+@[simp] theorem orbitCount_swap_none_some_mul_optionCongr [Finite α] [DecidableEq α] (a : α)
+    (τ : Perm α) : orbitCount (swap none (some a) * optionCongr τ) = orbitCount τ := by
+  have h := orbitCount_mul_swap_add_one (τ := optionCongr τ) (p := none) (a := some a) rfl
+    (Option.some_ne_none a)
+  rw [orbitCount_optionCongr, Nat.add_right_cancel_iff] at h
+  rw [orbitCount_mul_comm, swap_comm, h]
 
 /-- A list of transpositions `[(a₁, p₁), …, (aₙ, pₙ)]` is a *swap forest* if each factor
 `Equiv.swap aᵢ pᵢ` moves a point `pᵢ ≠ aᵢ` that the product of the later factors still fixes. The
