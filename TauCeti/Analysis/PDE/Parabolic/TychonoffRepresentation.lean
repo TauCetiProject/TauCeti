@@ -63,7 +63,8 @@ theorem integral_heatKernel_sub_mul_exp_mul_sq (ht : 0 < t) (hat : 4 * a * t < 1
       rw [neg_div, ← Real.mul_rpow hd₀.le (by positivity), mul_left_comm d,
         mul_div_cancel₀ _ hd₀.ne']
     simp only [heatKernel_real_apply, gaussianHeatSolution_def, ← hd]
-    rw [mul_assoc, ← exp_add, hsq, mul_mul_mul_comm, hnorm, ← exp_add]
+    rw [← hnorm, mul_assoc, ← exp_add, hsq, exp_add]
+    ring
   simp_rw [h]
   rw [integral_const_mul, integral_sub_left_eq_self, integral_heatKernel (by positivity), mul_one]
 
