@@ -10,8 +10,8 @@ public import TauCeti.Analysis.Sobolev.Wkp.Basic
 public import TauCeti.MeasureTheory.Function.Lp.Restriction
 
 import Mathlib.Analysis.MeanInequalitiesPow
-import Mathlib.MeasureTheory.Group.LIntegral
 import TauCeti.MeasureTheory.Function.LpSeminorm.Lintegral
+import TauCeti.MeasureTheory.Group.LIntegral
 import TauCeti.MeasureTheory.Integral.NormRpow
 
 /-!
@@ -74,14 +74,6 @@ open scoped ENNReal NNReal
 
 namespace TauCeti
 
-/-- The Gagliardo–Slobodeckij energy is monotone in the measure. -/
-theorem slobodeckijEnergy_mono_measure {E X : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-    [MeasurableSpace E] [NormedAddCommGroup X] {μ ν : Measure E} [SFinite ν] (h : μ ≤ ν)
-    (s : ℝ) (p : ℝ≥0∞) (f : E → X) :
-    slobodeckijEnergy μ s p f ≤ slobodeckijEnergy ν s p f := by
-  rw [slobodeckijEnergy_def, slobodeckijEnergy_def]
-  exact lintegral_mono' (Measure.prod_mono h h) le_rfl
-
 variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℝ F] [FiniteDimensional ℝ F]
   [MeasurableSpace F] [BorelSpace F]
 
@@ -94,6 +86,7 @@ def fractionalSobolevSet (Ω : Opens F) (s : ℝ) (p : ℝ≥0∞) :
   {u | slobodeckijEnergy (volume.restrict (Ω : Set F)) s p ⇑u ≠ ⊤}
 
 /-- Unfolding `TauCeti.fractionalSobolevSet`. -/
+@[simp]
 theorem mem_fractionalSobolevSet_iff {Ω : Opens F} {s : ℝ} {p : ℝ≥0∞}
     {u : Lp ℝ p (volume.restrict (Ω : Set F))} :
     u ∈ fractionalSobolevSet Ω s p ↔ slobodeckijEnergy (volume.restrict (Ω : Set F)) s p ⇑u ≠ ⊤ :=
@@ -106,9 +99,12 @@ def higherFractionalSobolevSet (Ω : Opens F) (m : ℕ) (τ : ℝ) (p : ℝ≥0�
   {u | slobodeckijEnergy (volume.restrict (Ω : Set F)) τ p ⇑(Wkp.iteratedGradient m u) ≠ ⊤}
 
 /-- Unfolding `TauCeti.higherFractionalSobolevSet`. -/
+@[simp]
 theorem mem_higherFractionalSobolevSet_iff {Ω : Opens F} {m : ℕ} {τ : ℝ} {p : ℝ≥0∞}
     [Fact (1 ≤ p)] {u : Wkp volume Ω p (m + 1)} :
-    u ∈ higherFractionalSobolevSet Ω m τ p ↔
+    -- Index on the set itself, since unfolding the recursive Wkp type can hide the simp match.
+    @Membership.mem (no_index (Wkp volume Ω p (m + 1))) (no_index (Set (Wkp volume Ω p (m + 1))))
+      _ (higherFractionalSobolevSet Ω m τ p) u ↔
       slobodeckijEnergy (volume.restrict (Ω : Set F)) τ p ⇑(Wkp.iteratedGradient m u) ≠ ⊤ :=
   Iff.rfl
 
@@ -136,10 +132,12 @@ theorem mem_higherFractionalSobolevSet_iff_mem_range_toLp {p : ℝ≥0∞} [Fact
 /-! ### Restriction -/
 
 /-- Restricting a class on `Ω` to `U ⊆ Ω` does not increase its energy. -/
-theorem slobodeckijEnergy_restrictOfSubsetL_le {p : ℝ≥0∞} [Fact (1 ≤ p)] {U Ω : Set F}
-    (hUΩ : U ⊆ Ω) (s : ℝ) (u : Lp ℝ p (volume.restrict Ω)) :
-    slobodeckijEnergy (volume.restrict U) s p (Lp.restrictOfSubsetL hUΩ u) ≤
-      slobodeckijEnergy (volume.restrict Ω) s p u := by
+theorem slobodeckijEnergy_restrictOfSubsetL_le {E X : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] [MeasurableSpace E] [NormedAddCommGroup X] [NormedSpace ℝ X]
+    {μ : Measure E} [SFinite μ] {p : ℝ≥0∞} [Fact (1 ≤ p)] {U Ω : Set E}
+    (hUΩ : U ⊆ Ω) (s : ℝ) (u : Lp X p (μ.restrict Ω)) :
+    slobodeckijEnergy (μ.restrict U) s p (Lp.restrictOfSubsetL hUΩ u) ≤
+      slobodeckijEnergy (μ.restrict Ω) s p u := by
   rw [slobodeckijEnergy_congr_ae (Lp.coeFn_restrictOfSubsetL hUΩ u)]
   exact slobodeckijEnergy_mono_measure (Measure.restrict_mono hUΩ le_rfl) _ _ _
 
@@ -154,48 +152,6 @@ theorem restrictOfSubsetL_mem_fractionalSobolevSet {p : ℝ≥0∞} [Fact (1 ≤
   ne_top_of_le_ne_top hu (slobodeckijEnergy_restrictOfSubsetL_le _ s u)
 
 /-! ### Lipschitz multipliers -/
-
-/-- For `0 < s < 1` and `q > 0` the kernel `min (K ‖h‖, 2 M) ^ q / ‖h‖ ^ (d + s q)` has finite
-integral: it is at most `K ^ q ‖h‖ ^ (q - d - s q)` and at most `(2 M) ^ q ‖h‖ ^ (-d - s q)`, the
-first integrable near `0` and the second at infinity. -/
-private theorem lintegral_min_rpow_div_lt_top [Nontrivial F] {s q : ℝ} (hs0 : 0 < s)
-    (hs1 : s < 1) (hq : 0 < q) (K M : ℝ≥0) :
-    ∫⁻ h : F, min ((K : ℝ≥0∞) * ‖h‖ₑ) (2 * M) ^ q / ‖h‖ₑ ^ ((finrank ℝ F : ℝ) + s * q) < ∞ := by
-  have hne : ∀ᵐ h : F, h ≠ 0 := (Set.countable_singleton (0 : F)).ae_notMem _
-  -- off the origin, a constant times `‖h‖ₑ ^ r / ‖h‖ₑ ^ (d + s q)` is a real power of the norm
-  have hdiv {h : F} (hh : h ≠ 0) (c : ℝ≥0∞) (r : ℝ) :
-      c * ‖h‖ₑ ^ r / ‖h‖ₑ ^ ((finrank ℝ F : ℝ) + s * q) =
-        c * ENNReal.ofReal (‖h‖ ^ (r - ((finrank ℝ F : ℝ) + s * q))) := by
-    rw [mul_div_assoc, ← ENNReal.rpow_sub _ _ (eNorm_ne_zero.2 hh) eNorm_ne_top,
-      ← ofReal_norm, ENNReal.ofReal_rpow_of_pos (norm_pos_iff.2 hh)]
-  have hc {c : ℝ≥0∞} (h : c ≠ ∞) : c ^ q ≠ ∞ := ENNReal.rpow_ne_top_of_nonneg hq.le h
-  rw [← lintegral_add_compl _ (measurableSet_ball (x := (0 : F)) (ε := 1))]
-  refine ENNReal.add_lt_top.2 ⟨?_, ?_⟩
-  · calc _ ≤ ∫⁻ h in ball (0 : F) 1, (K : ℝ≥0∞) ^ q *
-          ENNReal.ofReal (‖h‖ ^ (q - ((finrank ℝ F : ℝ) + s * q))) := by
-          refine lintegral_mono_ae (ae_restrict_of_ae (hne.mono fun h hh ↦ ?_))
-          calc _ ≤ ((K : ℝ≥0∞) * ‖h‖ₑ) ^ q / ‖h‖ₑ ^ ((finrank ℝ F : ℝ) + s * q) := by
-                gcongr; exact min_le_left _ _
-            _ = _ := by rw [ENNReal.mul_rpow_of_nonneg _ _ hq.le, hdiv hh]
-      _ < ∞ := by
-        rw [lintegral_const_mul' _ _ (hc ENNReal.coe_ne_top)]
-        exact ENNReal.mul_lt_top (hc ENNReal.coe_ne_top).lt_top
-          (integrableOn_norm_rpow_ball (by nlinarith)).setLIntegral_lt_top
-  · calc _ ≤ ∫⁻ h in (ball (0 : F) 1)ᶜ, (2 * (M : ℝ≥0∞)) ^ q *
-          ENNReal.ofReal (‖h‖ ^ (0 - ((finrank ℝ F : ℝ) + s * q))) := by
-          refine lintegral_mono_ae (ae_restrict_of_ae (hne.mono fun h hh ↦ ?_))
-          calc _ ≤ (2 * (M : ℝ≥0∞)) ^ q * ‖h‖ₑ ^ (0 : ℝ) /
-                ‖h‖ₑ ^ ((finrank ℝ F : ℝ) + s * q) := by
-                rw [ENNReal.rpow_zero, mul_one]; gcongr; exact min_le_right _ _
-            _ = _ := hdiv hh _ _
-      _ ≤ ∫⁻ h in (closedBall (0 : F) 2⁻¹)ᶜ, (2 * (M : ℝ≥0∞)) ^ q *
-          ENNReal.ofReal (‖h‖ ^ (0 - ((finrank ℝ F : ℝ) + s * q))) :=
-        lintegral_mono_set (Set.compl_subset_compl.2 (closedBall_subset_ball (by norm_num)))
-      _ < ∞ := by
-        rw [lintegral_const_mul' _ _ (hc (ENNReal.mul_ne_top (by simp) ENNReal.coe_ne_top))]
-        exact ENNReal.mul_lt_top (hc (ENNReal.mul_ne_top (by simp) ENNReal.coe_ne_top)).lt_top
-          (((integrableOn_norm_rpow_compl_closedBall_iff (by norm_num)).2
-            (by nlinarith)).setLIntegral_lt_top)
 
 /-- The pointwise bound behind the Lipschitz multiplier estimate:
 `χ x f x - χ y f y = (χ x - χ y) f x + χ y (f x - f y)` with `|χ x - χ y| ≤ min (K ‖x - y‖, 2 M)`,
@@ -225,22 +181,6 @@ private theorem enorm_mul_sub_mul_rpow_div_le {G : Type*} [NormedAddCommGroup G]
       simp only [div_eq_mul_inv]
       ring
 
-/-- The cross term of the Lipschitz multiplier estimate: for an even kernel `k` of finite
-integral, `∫_Ω ∫_Ω k (x - y) g x dy dx ≤ (∫ k) ∫_Ω g`, by translation invariance. -/
-private theorem lintegral_prod_kernel_sub_mul_le (Ω : Set F) {k : F → ℝ≥0∞}
-    (hk : ∀ h, k (-h) = k h) (hk0 : ∫⁻ h, k h ≠ ∞) {g : F → ℝ≥0∞} (hg : ∀ x, g x ≠ ∞) :
-    ∫⁻ z, k (z.1 - z.2) * g z.1 ∂(volume.restrict Ω).prod (volume.restrict Ω) ≤
-      (∫⁻ h, k h) * ∫⁻ x in Ω, g x :=
-  calc _ ≤ ∫⁻ x in Ω, ∫⁻ y in Ω, k (x - y) * g x := lintegral_prod_le _
-    _ ≤ ∫⁻ x in Ω, (∫⁻ h, k h) * g x := lintegral_mono fun x ↦ by
-        rw [lintegral_mul_const' _ _ (hg x)]
-        gcongr ?_ * _
-        calc ∫⁻ y in Ω, k (x - y) ≤ ∫⁻ y, k (x - y) :=
-              lintegral_mono' Measure.restrict_le_self le_rfl
-          _ = ∫⁻ y, k (y - x) := lintegral_congr fun y ↦ by rw [← neg_sub y x, hk]
-          _ = ∫⁻ h, k h := lintegral_sub_right_eq_self k x
-    _ = _ := lintegral_const_mul' _ _ hk0
-
 /-- **Lipschitz multipliers**: for `0 < s < 1` and `1 ≤ p < ∞` there is a constant `C`, depending
 only on `F`, `s`, `p`, `K` and `M`, such that on every set `Ω`, for every `K`-Lipschitz `χ`
 bounded by `M` and every `f`, `[χ f]_{s,p,Ω}ᵖ ≤ C ([f]_{s,p,Ω}ᵖ + ‖f‖_{Lᵖ(Ω)}ᵖ)`. -/
@@ -267,8 +207,8 @@ theorem exists_slobodeckijEnergy_mul_le {s : ℝ} {p : ℝ≥0∞} (hs0 : 0 < s)
   have hmeas : AEMeasurable (fun z : F × F ↦ k (z.1 - z.2) * ‖f z.1‖ₑ ^ q) (μ.prod μ) :=
     ((by fun_prop : Measurable k).comp (measurable_fst.sub measurable_snd)).aemeasurable.mul
       (hf.comp_fst.eNorm.pow_const q)
-  have hcross := lintegral_prod_kernel_sub_mul_le Ω (k := k) (fun h ↦ by simp only [hk, eNorm_neg])
-    hk0.ne (g := fun x ↦ ‖f x‖ₑ ^ q)
+  have hcross := lintegral_prod_kernel_sub_mul_le (μ := volume) Ω (k := k)
+    (fun h ↦ by simp only [hk, eNorm_neg]) hk0.ne (g := fun x ↦ ‖f x‖ₑ ^ q)
     fun x ↦ ENNReal.rpow_ne_top_of_nonneg (by linarith) eNorm_ne_top
   calc slobodeckijEnergy μ s p (fun x ↦ χ x * f x)
       ≤ ∫⁻ z, 2 ^ (q - 1) * (k (z.1 - z.2) * ‖f z.1‖ₑ ^ q + M ^ q *

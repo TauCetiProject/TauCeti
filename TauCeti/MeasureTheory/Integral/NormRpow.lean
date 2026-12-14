@@ -234,6 +234,50 @@ theorem integrableOn_norm_rpow_compl_closedBall_iff [Nontrivial E] {s R : ℝ} (
     integrable_indicator_iff measurableSet_Ioi, integrableOn_Ioi_rpow_iff hR] at hrad
   exact hrad.trans (by dsimp [d]; constructor <;> intro h <;> linarith)
 
+open Module in
+open scoped NNReal in
+/-- For `0 < s < 1` and `q > 0` the kernel `min (K ‖h‖, 2 M) ^ q / ‖h‖ ^ (d + s q)` has finite
+integral: it is at most `K ^ q ‖h‖ ^ (q - d - s q)` and at most `(2 M) ^ q ‖h‖ ^ (-d - s q)`, the
+first integrable near `0` and the second at infinity. -/
+theorem lintegral_min_rpow_div_lt_top [Nontrivial E] {s q : ℝ} (hs0 : 0 < s)
+    (hs1 : s < 1) (hq : 0 < q) (K M : ℝ≥0) :
+    ∫⁻ h, min ((K : ℝ≥0∞) * ‖h‖ₑ) (2 * M) ^ q / ‖h‖ₑ ^ ((finrank ℝ E : ℝ) + s * q) ∂mu < ∞ := by
+  have hne : ∀ᵐ h ∂mu, h ≠ 0 := (Set.countable_singleton (0 : E)).ae_notMem _
+  -- off the origin, a constant times `‖h‖ₑ ^ r / ‖h‖ₑ ^ (d + s q)` is a real power of the norm
+  have hdiv {h : E} (hh : h ≠ 0) (c : ℝ≥0∞) (r : ℝ) :
+      c * ‖h‖ₑ ^ r / ‖h‖ₑ ^ ((finrank ℝ E : ℝ) + s * q) =
+        c * ENNReal.ofReal (‖h‖ ^ (r - ((finrank ℝ E : ℝ) + s * q))) := by
+    rw [mul_div_assoc, ← ENNReal.rpow_sub _ _ (eNorm_ne_zero.2 hh) eNorm_ne_top,
+      ← ofReal_norm, ENNReal.ofReal_rpow_of_pos (norm_pos_iff.2 hh)]
+  have hc {c : ℝ≥0∞} (h : c ≠ ∞) : c ^ q ≠ ∞ := ENNReal.rpow_ne_top_of_nonneg hq.le h
+  rw [← lintegral_add_compl _ (measurableSet_ball (x := (0 : E)) (ε := 1))]
+  refine ENNReal.add_lt_top.2 ⟨?_, ?_⟩
+  · calc _ ≤ ∫⁻ h in ball (0 : E) 1, (K : ℝ≥0∞) ^ q *
+          ENNReal.ofReal (‖h‖ ^ (q - ((finrank ℝ E : ℝ) + s * q))) ∂mu := by
+          refine lintegral_mono_ae (ae_restrict_of_ae (hne.mono fun h hh ↦ ?_))
+          calc _ ≤ ((K : ℝ≥0∞) * ‖h‖ₑ) ^ q / ‖h‖ₑ ^ ((finrank ℝ E : ℝ) + s * q) := by
+                gcongr; exact min_le_left _ _
+            _ = _ := by rw [ENNReal.mul_rpow_of_nonneg _ _ hq.le, hdiv hh]
+      _ < ∞ := by
+        rw [lintegral_const_mul' _ _ (hc ENNReal.coe_ne_top)]
+        exact ENNReal.mul_lt_top (hc ENNReal.coe_ne_top).lt_top
+          (integrableOn_norm_rpow_ball (by nlinarith)).setLIntegral_lt_top
+  · calc _ ≤ ∫⁻ h in (ball (0 : E) 1)ᶜ, (2 * (M : ℝ≥0∞)) ^ q *
+          ENNReal.ofReal (‖h‖ ^ (0 - ((finrank ℝ E : ℝ) + s * q))) ∂mu := by
+          refine lintegral_mono_ae (ae_restrict_of_ae (hne.mono fun h hh ↦ ?_))
+          calc _ ≤ (2 * (M : ℝ≥0∞)) ^ q * ‖h‖ₑ ^ (0 : ℝ) /
+                ‖h‖ₑ ^ ((finrank ℝ E : ℝ) + s * q) := by
+                rw [ENNReal.rpow_zero, mul_one]; gcongr; exact min_le_right _ _
+            _ = _ := hdiv hh _ _
+      _ ≤ ∫⁻ h in (closedBall (0 : E) 2⁻¹)ᶜ, (2 * (M : ℝ≥0∞)) ^ q *
+          ENNReal.ofReal (‖h‖ ^ (0 - ((finrank ℝ E : ℝ) + s * q))) ∂mu :=
+        lintegral_mono_set (Set.compl_subset_compl.2 (closedBall_subset_ball (by norm_num)))
+      _ < ∞ := by
+        rw [lintegral_const_mul' _ _ (hc (ENNReal.mul_ne_top (by simp) ENNReal.coe_ne_top))]
+        exact ENNReal.mul_lt_top (hc (ENNReal.mul_ne_top (by simp) ENNReal.coe_ne_top)).lt_top
+          (((integrableOn_norm_rpow_compl_closedBall_iff (by norm_num)).2
+            (by nlinarith)).setLIntegral_lt_top)
+
 /-- A norm power is integrable at infinity when its exponent is below the negative dimension. -/
 theorem integrableAtFilter_norm_rpow_cobounded {s : ℝ} (hs : s < -(Module.finrank ℝ E : ℝ)) :
     IntegrableAtFilter (fun x : E => ‖x‖ ^ s) (Bornology.cobounded E) mu := by

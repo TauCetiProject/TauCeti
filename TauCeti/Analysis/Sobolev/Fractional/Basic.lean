@@ -124,6 +124,13 @@ private theorem ae_slobodeckijMeasure_fst_and_snd {P : E → Prop} (h : ∀ᵐ x
     ∀ᵐ z ∂slobodeckijMeasure μ s p, P z.1 ∧ P z.2 :=
   (withDensity_absolutelyContinuous _ _).ae_le (Measure.ae_prod_fst_and_snd h h)
 
+/-- The Gagliardo–Slobodeckij energy is monotone in the measure. -/
+theorem slobodeckijEnergy_mono_measure {ν : Measure E} [SFinite ν] (h : μ ≤ ν)
+    (s : ℝ) (p : ℝ≥0∞) (f : E → X) :
+    slobodeckijEnergy μ s p f ≤ slobodeckijEnergy ν s p f := by
+  rw [slobodeckijEnergy_def, slobodeckijEnergy_def]
+  exact lintegral_mono' (Measure.prod_mono h h) le_rfl
+
 /-- The energy depends only on the a.e. class of the function. -/
 theorem slobodeckijEnergy_congr_ae (h : f =ᵐ[μ] g) :
     slobodeckijEnergy μ s p f = slobodeckijEnergy μ s p g := by
