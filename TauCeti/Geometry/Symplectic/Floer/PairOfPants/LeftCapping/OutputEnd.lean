@@ -321,14 +321,11 @@ theorem transferCoeff_cappedOutputBandChart_eq_translate (hc₀ : 0 ≤ c) (hc�
     (cappedOutputBandChart c).transferCoeff (V := V) cappedCylindricalWeight β ζ =
       ((positiveEndBandChart inf).translate (c, 0)).transferCoeff cylindricalWeight β ζ := by
   -- The two charts are the same map; only the weights differ, and they agree beyond the height `0`.
-  have hchart : (cappedOutputBandChart c).chart =
-      ((positiveEndBandChart inf).translate (c, 0)).chart := rfl
-  have hscale : (cappedOutputBandChart c).scale =
-      ((positiveEndBandChart inf).translate (c, 0)).scale := rfl
   refine ContinuousLinearMap.ext fun w ↦ ?_
   rw [(cappedOutputBandChart c).transferCoeff_apply,
-    ((positiveEndBandChart inf).translate (c, 0)).transferCoeff_apply, hchart, hscale,
-    ConformalBandChart.translate_chart, positiveEndBandChart_chart,
+    ((positiveEndBandChart inf).translate (c, 0)).transferCoeff_apply, cappedOutputBandChart_chart,
+    cappedOutputBandChart_scale, positiveEndBandChart_translate_chart,
+    ConformalBandChart.translate_scale, positiveEndBandChart_scale,
     cappedCylindricalWeight_positiveEndChart_inf_add hc₀ hc₁ hζ]
 
 end Transfer
