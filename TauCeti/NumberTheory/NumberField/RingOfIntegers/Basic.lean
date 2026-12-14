@@ -70,10 +70,10 @@ theorem algebraMap_surjective_of_eq_top {F : Subfield K} (hF : F = ⊤) :
   (mem_range_algebraMap_iff_coe_mem_range z).2 ⟨⟨z, hF ▸ Subfield.mem_top _⟩, rfl⟩
 
 open IsDedekindDomain in
-/-- A field with a height-one prime in its ring of integers `𝓞 K` has characteristic zero: in
-positive characteristic every integral element is algebraic over the prime field, so `𝓞 K` is a
-field. -/
+/-- A field with a height-one prime in its ring of integers `𝓞 K` has characteristic zero. -/
 theorem charZero_of_heightOneSpectrum (v : HeightOneSpectrum (𝓞 K)) : CharZero K := by
+  -- In positive characteristic every integral element is algebraic over the prime field, so `𝓞 K`
+  -- is a field, which has no height-one prime.
   by_contra hK
   obtain ⟨p, hp⟩ : ∃ p, CharP K p := CharP.exists K
   have hp0 : p ≠ 0 := by

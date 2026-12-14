@@ -89,23 +89,21 @@ theorem Matrix.coeff_charpoly_eq_zero_of_card_lt {R ι : Type*} [CommRing R] [Fi
   nontriviality R
   exact coeff_eq_zero_of_natDegree_lt ((Matrix.charpoly_natDegree_eq_dim A).trans_lt hk)
 
-/-- If the characteristic polynomial of a square matrix is `∏_t (X - d t)`, then its trace is
-`∑_t d t`. -/
-theorem Matrix.trace_eq_sum_of_charpoly_eq_prod {R ι : Type*} [CommRing R] [Fintype ι]
-    [DecidableEq ι] {M : Matrix ι ι R} {d : ι → R}
-    (h : M.charpoly = ∏ t, (X - C (d t))) : M.trace = ∑ t, d t := by
-  cases isEmpty_or_nonempty ι with
-  | inl hι => simp [Matrix.trace]
-  | inr hι =>
-    rw [Matrix.trace_eq_neg_charpoly_coeff, h, Fintype.card,
-      prod_X_sub_C_coeff_card_pred _ _ Finset.univ_nonempty.card_pos, neg_neg]
-
 /-- If the characteristic polynomial of a square matrix is the product of the `X - a` over the
 elements `a` of a multiset `s`, then its trace is the sum of `s`. -/
 theorem Matrix.trace_eq_sum_of_charpoly_eq_multiset_prod {R ι : Type*} [CommRing R] [Fintype ι]
     [DecidableEq ι] {M : Matrix ι ι R} {s : Multiset R}
     (h : M.charpoly = (s.map fun a ↦ X - C a).prod) : M.trace = s.sum := by
   rw [trace_eq_neg_charpoly_nextCoeff, h, multiset_prod_X_sub_C_nextCoeff, neg_neg]
+
+/-- If the characteristic polynomial of a square matrix is `∏_t (X - d t)`, then its trace is
+`∑_t d t`. -/
+theorem Matrix.trace_eq_sum_of_charpoly_eq_prod {R ι : Type*} [CommRing R] [Fintype ι]
+    [DecidableEq ι] {M : Matrix ι ι R} {d : ι → R}
+    (h : M.charpoly = ∏ t, (X - C (d t))) : M.trace = ∑ t, d t := by
+  simpa [Finset.sum_eq_multiset_sum] using
+    trace_eq_sum_of_charpoly_eq_multiset_prod (M := M) (s := Finset.univ.val.map d)
+      (by simpa [Finset.prod_eq_multiset_prod, Multiset.map_map] using h)
 
 /-- If the characteristic polynomial of a square matrix is `(X - a) (X - b)`, then its trace is
 `a + b`. -/
