@@ -175,18 +175,27 @@ end ProdXSubCPow
 
 section MonicListProd
 
-variable {ι R : Type*} [CommSemiring R] {F : ι → R[X]} {d : ι → ℕ}
+variable {ι R : Type*} [Semiring R] {F : ι → R[X]} {d : ι → ℕ}
 
 /-- The product of the image of a list under `F` is monic when every `F b`, `b ∈ L`, is. -/
 theorem monic_prod_map {L : List ι} (hF : ∀ b ∈ L, (F b).Monic) : (L.map F).prod.Monic := by
-  simpa using monic_multiset_prod_of_monic (L : Multiset ι) F hF
+  induction L with
+  | nil => simp
+  | cons b L ih =>
+    rw [List.map_cons, List.prod_cons]
+    exact (hF b (by simp)).mul (ih fun c hc ↦ hF c (by simp [hc]))
 
 /-- The product of the image of a list under `F` has degree the sum of the degrees `d b` when every
 `F b`, `b ∈ L`, is monic of degree `d b`. -/
 theorem natDegree_prod_map {L : List ι} (hF : ∀ b ∈ L, (F b).Monic)
     (hd : ∀ b ∈ L, (F b).natDegree = d b) : (L.map F).prod.natDegree = (L.map d).sum := by
-  simpa [Function.comp_def, List.map_congr_left hd] using
-    natDegree_multiset_prod_of_monic (L.map F : Multiset R[X]) (by simpa using hF)
+  induction L with
+  | nil => simp
+  | cons b L ih =>
+    have hL : ∀ c ∈ L, (F c).Monic := fun c hc ↦ hF c (by simp [hc])
+    rw [List.map_cons, List.prod_cons, List.map_cons, List.sum_cons,
+      (hF b (by simp)).natDegree_mul (monic_prod_map hL), hd b (by simp),
+      ih hL fun c hc ↦ hd c (by simp [hc])]
 
 end MonicListProd
 
