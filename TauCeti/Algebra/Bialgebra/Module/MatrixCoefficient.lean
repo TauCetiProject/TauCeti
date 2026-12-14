@@ -143,7 +143,8 @@ theorem matrixCoefficient_apply_mul {ι : Type*} [Fintype ι] (b : Module.Basis 
     matrixCoefficient A φ m (x * y) =
       ∑ i, matrixCoefficient A φ (b i) x * matrixCoefficient A (b.coord i) m y := by
   have h : x • y • m = ∑ i, b.repr (y • m) i • x • b i := by
-    rw [← Finset.smul_sum.trans (Finset.sum_congr rfl fun i _ => smul_comm x _ _), b.sum_repr]
+    conv_lhs => rw [← b.sum_repr (y • m), Finset.smul_sum]
+    simp_rw [smul_comm x]
   simp [mul_smul, h, mul_comm]
 
 /-- Transposing multiplication sends a matrix coefficient to the image of
@@ -282,6 +283,8 @@ theorem matrixCoefficient_mul (φ : Module.Dual R M) (ψ : Module.Dual R N) (m :
         (tmul R H m n) := by
   refine WithConv.ofConv_injective <| LinearMap.ext fun x => ?_
   let 𝓡 := Coalgebra.Repr.arbitrary R x
+  -- Unfold `ofConv` back to the `WithConv` coercion `⇑c = ⇑c.ofConv`, so that
+  -- `Coalgebra.Repr.convMul_apply` applies to the convolution product.
   change (matrixCoefficient H φ m * matrixCoefficient H ψ n) x = _
   rw [𝓡.convMul_apply, matrixCoefficient_apply, smul_tmul_eq_sum 𝓡]
   simp [map_sum, TensorProduct.dualDistrib_apply]
