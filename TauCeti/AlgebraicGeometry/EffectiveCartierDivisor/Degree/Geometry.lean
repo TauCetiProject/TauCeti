@@ -178,8 +178,10 @@ theorem smoothOfRelativeDimension_of_representableBy_relativeEffectiveCartierDeg
     refine ⟨inferInstance, fun y hy ↦ ?_⟩
     -- A closed point `x` of the closed fibre of `p` over `y` has the same local dimension.
     obtain ⟨x₀, hx₀⟩ := p.surjective y
-    obtain ⟨x, hx, hxc⟩ := (hy.preimage p.continuous).exists_closed_singleton ⟨x₀, hx₀⟩
-    rw [← show p x = y from hx, ← p.ringKrullDim_stalk_eq_of_flat_of_locallyQuasiFinite x]
+    obtain ⟨x, hx, hxc⟩ := (hy.preimage p.continuous).exists_closed_singleton
+      ⟨x₀, Set.mem_preimage.mpr (Set.mem_singleton_iff.mpr hx₀)⟩
+    rw [← Set.mem_singleton_iff.mp (Set.mem_preimage.mp hx),
+      ← p.ringKrullDim_stalk_eq_of_flat_of_locallyQuasiFinite x]
     exact hZ.2 x hxc
 
 end Field
