@@ -11,8 +11,9 @@ public import TauCeti.RepresentationTheory.Species.BimoduleDual
 /-!
 # Finite dualization of a periodic species arrow
 
-For an arrow with a positive semilinear left-dual period, finite right dimension
-throughout one period implies finite dimension on both sides of all iterated
+Finite dualization is invariant under semilinear isomorphisms and passes to
+both duals. For an arrow with a positive semilinear left-dual period, finite
+right dimension throughout one period implies finiteness on both sides of all iterated
 duals. For a period of length `m`, `rightDualIterateIsoOfLeftDualPeriod`
 identifies the `k`th right dual with the `(m - 1) * k`th left dual under these
 hypotheses. The finite test uses this isomorphism to cover the right-dual orbit.
@@ -73,42 +74,169 @@ theorem HasFiniteDualization.finiteLeft (h : X.HasFiniteDualization) : X.FiniteL
 theorem HasFiniteDualization.finiteRight (h : X.HasFiniteDualization) : X.FiniteRight := by
   simpa only [Function.iterate_zero_apply] using h.finiteRight_leftDualIterate 0
 
+namespace Iso
+
+variable {Y Z : Arrow.{u}}
+
+-- Both recursions use the defining equation f^[k + 1] X = f^[k] (f X).
+-- Taking the innermost dual first avoids casts in the identity and composition laws.
+
+/-- Transport a semilinear isomorphism through repeated left dualization. -/
+def leftDualIterate {X Y : Arrow.{u}} (e : X.Iso Y) :
+    (k : ℕ) → (Arrow.leftDual^[k] X).Iso (Arrow.leftDual^[k] Y)
+  | 0 => e
+  | k + 1 => leftDualIterate e.leftDual k
+
+@[simp]
+theorem leftDualIterate_zero (e : X.Iso Y) : e.leftDualIterate 0 = e := (rfl)
+
+@[simp]
+theorem leftDualIterate_succ (e : X.Iso Y) (k : ℕ) :
+    e.leftDualIterate (k + 1) = e.leftDual.leftDualIterate k := (rfl)
+
+@[simp]
+theorem leftDualIterate_refl (X : Arrow) (k : ℕ) :
+    (refl X).leftDualIterate k = refl (Arrow.leftDual^[k] X) := by
+  induction k generalizing X with
+  | zero => rfl
+  | succ k ih =>
+    rw [leftDualIterate_succ, leftDual_refl]
+    exact ih X.leftDual
+
+@[simp]
+theorem leftDualIterate_trans (e : X.Iso Y) (f : Y.Iso Z) (k : ℕ) :
+    (e.trans f).leftDualIterate k = (e.leftDualIterate k).trans (f.leftDualIterate k) := by
+  induction k generalizing X Y Z with
+  | zero => rfl
+  | succ k ih =>
+    rw [leftDualIterate_succ, leftDual_trans]
+    exact ih e.leftDual f.leftDual
+
+@[simp]
+theorem leftDualIterate_symm (e : X.Iso Y) (k : ℕ) :
+    e.symm.leftDualIterate k = (e.leftDualIterate k).symm := by
+  induction k generalizing X Y with
+  | zero => rfl
+  | succ k ih =>
+    rw [leftDualIterate_succ, leftDual_symm]
+    exact ih e.leftDual
+
+/-- Transport a semilinear isomorphism through repeated right dualization. -/
+def rightDualIterate {X Y : Arrow.{u}} (e : X.Iso Y) :
+    (k : ℕ) → (Arrow.rightDual^[k] X).Iso (Arrow.rightDual^[k] Y)
+  | 0 => e
+  | k + 1 => rightDualIterate e.rightDual k
+
+@[simp]
+theorem rightDualIterate_zero (e : X.Iso Y) : e.rightDualIterate 0 = e := (rfl)
+
+@[simp]
+theorem rightDualIterate_succ (e : X.Iso Y) (k : ℕ) :
+    e.rightDualIterate (k + 1) = e.rightDual.rightDualIterate k := (rfl)
+
+@[simp]
+theorem rightDualIterate_refl (X : Arrow) (k : ℕ) :
+    (refl X).rightDualIterate k = refl (Arrow.rightDual^[k] X) := by
+  induction k generalizing X with
+  | zero => rfl
+  | succ k ih =>
+    rw [rightDualIterate_succ, rightDual_refl]
+    exact ih X.rightDual
+
+@[simp]
+theorem rightDualIterate_trans (e : X.Iso Y) (f : Y.Iso Z) (k : ℕ) :
+    (e.trans f).rightDualIterate k = (e.rightDualIterate k).trans (f.rightDualIterate k) := by
+  induction k generalizing X Y Z with
+  | zero => rfl
+  | succ k ih =>
+    rw [rightDualIterate_succ, rightDual_trans]
+    exact ih e.rightDual f.rightDual
+
+@[simp]
+theorem rightDualIterate_symm (e : X.Iso Y) (k : ℕ) :
+    e.symm.rightDualIterate k = (e.rightDualIterate k).symm := by
+  induction k generalizing X Y with
+  | zero => rfl
+  | succ k ih =>
+    rw [rightDualIterate_succ, rightDual_symm]
+    exact ih e.rightDual
+
+/-- Finite dualization is invariant under semilinear isomorphisms. -/
+theorem hasFiniteDualization_iff (e : X.Iso Y) :
+    X.HasFiniteDualization ↔ Y.HasFiniteDualization := by
+  rw [hasFiniteDualization_def, hasFiniteDualization_def]
+  exact and_congr
+    (forall_congr' fun k ↦
+      and_congr (e.leftDualIterate k).finiteLeft_iff (e.leftDualIterate k).finiteRight_iff)
+    (forall_congr' fun k ↦
+      and_congr (e.rightDualIterate k).finiteLeft_iff (e.rightDualIterate k).finiteRight_iff)
+
+end Iso
+
+/-- The left dual retains finite dualization. Its first right dual recovers the arrow. -/
+theorem HasFiniteDualization.leftDual (h : X.HasFiniteDualization) :
+    X.leftDual.HasFiniteDualization := by
+  have hL := ((hasFiniteDualization_def X).mp h).1
+  refine HasFiniteDualization.intro (fun k ↦ hL (k + 1)) ?_
+  intro k
+  cases k with
+  | zero => exact hL 1
+  | succ k =>
+    have hLR := (X.leftRightIso h.finiteLeft).hasFiniteDualization_iff.mp h
+    exact ((hasFiniteDualization_def _).mp hLR).2 k
+
+/-- The right dual retains finite dualization. Its first left dual recovers the arrow. -/
+theorem HasFiniteDualization.rightDual (h : X.HasFiniteDualization) :
+    X.rightDual.HasFiniteDualization := by
+  have hR := ((hasFiniteDualization_def X).mp h).2
+  refine HasFiniteDualization.intro ?_ (fun k ↦ hR (k + 1))
+  intro k
+  cases k with
+  | zero => exact hR 1
+  | succ k =>
+    have hRL := (X.rightLeftIso h.finiteRight).hasFiniteDualization_iff.mp h
+    exact ((hasFiniteDualization_def _).mp hRL).1 k
+
+/-- The left dual detects finite dualization via mixed evaluation. -/
+@[simp]
+theorem hasFiniteDualization_leftDual_iff (X : Arrow) :
+    X.leftDual.HasFiniteDualization ↔ X.HasFiniteDualization := by
+  refine ⟨fun h ↦ ?_, HasFiniteDualization.leftDual⟩
+  have hL := X.finiteRight_leftDual_iff.mp h.finiteRight
+  exact (X.leftRightIso hL).hasFiniteDualization_iff.mpr h.rightDual
+
+/-- The right dual detects finite dualization via mixed evaluation. -/
+@[simp]
+theorem hasFiniteDualization_rightDual_iff (X : Arrow) :
+    X.rightDual.HasFiniteDualization ↔ X.HasFiniteDualization := by
+  refine ⟨fun h ↦ ?_, HasFiniteDualization.rightDual⟩
+  have hR := X.finiteLeft_rightDual_iff.mp h.finiteLeft
+  exact (X.rightLeftIso hR).hasFiniteDualization_iff.mpr h.leftDual
+
 /-- A left-dual period isomorphism induces a period isomorphism at every
 position in the left-dual orbit. -/
-def leftDualIteratePeriodIso (e : (leftDual^[m] X).Iso X) :
-    (k : ℕ) → (leftDual^[k + m] X).Iso (leftDual^[k] X)
-  | 0 => (Iso.ofEq (congrArg (fun i ↦ leftDual^[i] X) (Nat.zero_add m))).trans e
-  | k + 1 =>
-    let step := (congrArg (fun i ↦ leftDual^[i] X) (Nat.succ_add k m)).trans
-      (Function.iterate_succ_apply' leftDual (k + m) X)
-    (Iso.ofEq step).trans ((leftDualIteratePeriodIso e k).leftDual.trans
-      (Iso.ofEq (Function.iterate_succ_apply' leftDual k X).symm))
+def leftDualIteratePeriodIso (e : (leftDual^[m] X).Iso X) (k : ℕ) :
+    (leftDual^[k + m] X).Iso (leftDual^[k] X) :=
+  (Iso.ofEq (Function.iterate_add_apply leftDual k m X)).trans (e.leftDualIterate k)
+
+/-- Split the index at the end of the period and transport the period isomorphism. -/
+theorem leftDualIteratePeriodIso_eq (e : (leftDual^[m] X).Iso X) (k : ℕ) :
+    leftDualIteratePeriodIso e k =
+      (Iso.ofEq (Function.iterate_add_apply leftDual k m X)).trans (e.leftDualIterate k) := (rfl)
 
 @[simp]
 theorem leftDualIteratePeriodIso_zero (e : (leftDual^[m] X).Iso X) :
     leftDualIteratePeriodIso e 0 =
       (Iso.ofEq (congrArg (fun i ↦ leftDual^[i] X) (Nat.zero_add m))).trans e := (rfl)
 
-@[simp]
-theorem leftDualIteratePeriodIso_succ (e : (leftDual^[m] X).Iso X) (k : ℕ) :
-    leftDualIteratePeriodIso e (k + 1) =
-      (Iso.ofEq ((congrArg (fun i ↦ leftDual^[i] X) (Nat.succ_add k m)).trans
-        (Function.iterate_succ_apply' leftDual (k + m) X))).trans
-          ((leftDualIteratePeriodIso e k).leftDual.trans
-            (Iso.ofEq (Function.iterate_succ_apply' leftDual k X).symm)) := (rfl)
-
 /-- Transporting the trivial period leaves each iterate unchanged. -/
 @[simp]
 theorem leftDualIteratePeriodIso_refl (X : Arrow) (k : ℕ) :
     leftDualIteratePeriodIso (m := 0) (Iso.refl X) k = Iso.refl (leftDual^[k] X) := by
-  induction k with
-  -- Rewriting also identifies the zeroth iterate with the original arrow.
-  | zero =>
-    erw [leftDualIteratePeriodIso_zero, Iso.ofEq_rfl]
-    exact Iso.refl_trans (Iso.refl X)
-  | succ k ih =>
-    erw [leftDualIteratePeriodIso_succ, ih, Iso.leftDual_refl, Iso.refl_trans,
-      Iso.ofEq_trans_ofEq, Iso.ofEq_rfl]
+  -- The split at zero is the identity reindexing at the same iterate.
+  have split := congrArg₂ Iso.trans (Iso.ofEq_rfl (leftDual^[k] X)) (Iso.leftDualIterate_refl X k)
+  exact (leftDualIteratePeriodIso_eq (m := 0) (Iso.refl X) k).trans
+    (split.trans (Iso.refl_trans _))
 
 /-- Every multiple of a semilinear left-dual period is a period. -/
 def leftDualIterateMulIso (e : (leftDual^[m] X).Iso X) :
@@ -223,10 +351,13 @@ theorem rightDualIterateIso_one {Y : Arrow.{u}} (e : (leftDual^[1] X).Iso Y)
     (h : ∀ i < 1, (leftDual^[i] X).FiniteLeft) :
     rightDualIterateIso (X := X) 1 e h =
       ((X.leftRightIso (h 0 Nat.one_pos)).trans e.rightDual).symm := by
+  -- At zero the step reindexes the first left dual by the identity.
+  have reindex : (Iso.ofEq (Function.iterate_succ_apply' leftDual 0 X).symm).trans e = e :=
+    (congrArg (fun f : X.leftDual.Iso X.leftDual ↦ f.trans e)
+      (Iso.ofEq_rfl X.leftDual)).trans (Iso.refl_trans e)
   rw [rightDualIterateIso_succ, rightDualIterateIso_zero]
-  -- The two presentations of the first iterate agree after reducing the zeroth iterate.
-  erw [Iso.ofEq_rfl, Iso.refl_trans]
-  rfl
+  exact congrArg (fun f : X.leftDual.Iso Y ↦
+    ((X.leftRightIso (h 0 Nat.one_pos)).trans f.rightDual).symm) reindex
 
 /-- Splitting off the first `k` left duals from `k` full periods leaves `(m - 1) * k` duals. -/
 theorem leftDual_iterate_split (X : Arrow) (hm : 0 < m) (k : ℕ) :
@@ -272,40 +403,49 @@ theorem rightDualIterateIsoOfLeftDualPeriod_zero (hm : 0 < m)
 
 section FirstDual
 
+/-- At the first step of cancellation the remaining block has one outer left dual. -/
+theorem leftDual_iterate_split_one (X : Arrow) (hm : 0 < m) :
+    (leftDual^[(m - 1) * 1] X).leftDual = leftDual^[m * 1] X := by
+  simpa only [Function.iterate_one] using leftDual_iterate_split X hm 1
+
 variable (hm : 0 < m) (e : (leftDual^[m] X).Iso X) (h : ∀ i < m, (leftDual^[i] X).FiniteRight)
 
 /-- At the first right dual the comparison inverts evaluation followed by
 transport along the period, reindexed at the last left dual. -/
 theorem rightDualIterateIsoOfLeftDualPeriod_one :
     rightDualIterateIsoOfLeftDualPeriod hm e h 1 =
-      let f := (Iso.ofEq (leftDual_iterate_split X hm 1)).trans (leftDualIterateMulIso e 1)
+      let f := (Iso.ofEq (leftDual_iterate_split_one X hm)).trans (leftDualIterateMulIso e 1)
       (((leftDual^[(m - 1) * 1] X).leftRightIso
         (finiteLeft_leftDualIterate_of_period hm e h _)).trans f.rightDual).symm := by
-  rw [rightDualIterateIsoOfLeftDualPeriod_eq, rightDualIterateIso_one]
+  exact (rightDualIterateIsoOfLeftDualPeriod_eq hm e h 1).trans
+    (rightDualIterateIso_one (X := leftDual^[(m - 1) * 1] X) _ _)
+
+-- Evaluation fixes both endpoints, so only the transported dual contributes.
+private theorem firstComparison_endpoints {A B : Arrow.{u}} (hA : A.FiniteLeft)
+    (f : A.leftDual.Iso B) :
+    let c := ((A.leftRightIso hA).trans f.rightDual).symm
+    c.left = f.right.symm ∧ c.right = f.left.symm := by
+  constructor <;> ext a <;> simp [RingEquiv.symm_trans_apply]
 
 /-- The first comparison uses the inverse right endpoint map on the left. -/
 @[simp↓]
 theorem rightDualIterateIsoOfLeftDualPeriod_one_left :
     (rightDualIterateIsoOfLeftDualPeriod hm e h 1).left =
-      let f := (Iso.ofEq (leftDual_iterate_split X hm 1)).trans (leftDualIterateMulIso e 1)
+      let f := (Iso.ofEq (leftDual_iterate_split_one X hm)).trans (leftDualIterateMulIso e 1)
       f.right.symm := by
   rw [rightDualIterateIsoOfLeftDualPeriod_one]
-  -- The reindexed period starts at the first iterate, definitionally the left dual.
-  erw [Iso.symm_left, Iso.trans_left, leftRightIso_left, Iso.rightDual_left]
-  ext a
-  exact RingEquiv.symm_trans_apply _ _ a
+  exact (firstComparison_endpoints (finiteLeft_leftDualIterate_of_period hm e h ((m - 1) * 1))
+    ((Iso.ofEq (leftDual_iterate_split_one X hm)).trans (leftDualIterateMulIso e 1))).1
 
 /-- The first comparison uses the inverse left endpoint map on the right. -/
 @[simp↓]
 theorem rightDualIterateIsoOfLeftDualPeriod_one_right :
     (rightDualIterateIsoOfLeftDualPeriod hm e h 1).right =
-      let f := (Iso.ofEq (leftDual_iterate_split X hm 1)).trans (leftDualIterateMulIso e 1)
+      let f := (Iso.ofEq (leftDual_iterate_split_one X hm)).trans (leftDualIterateMulIso e 1)
       f.left.symm := by
   rw [rightDualIterateIsoOfLeftDualPeriod_one]
-  -- The reindexed period starts at the first iterate, definitionally the left dual.
-  erw [Iso.symm_right, Iso.trans_right, leftRightIso_right, Iso.rightDual_right]
-  ext a
-  exact RingEquiv.symm_trans_apply _ _ a
+  exact (firstComparison_endpoints (finiteLeft_leftDualIterate_of_period hm e h ((m - 1) * 1))
+    ((Iso.ofEq (leftDual_iterate_split_one X hm)).trans (leftDualIterateMulIso e 1))).2
 
 /-- Pairing a left-linear form with the first comparison amounts to evaluating
 the right-linear form on its transport through the period. -/
@@ -313,14 +453,17 @@ the right-linear form on its transport through the period. -/
 theorem apply_rightDualIterateIsoOfLeftDualPeriod_one_map (ψ : X.rightDual.carrier)
     (φ : (leftDual^[(m - 1) * 1] X).leftDual.carrier) :
     φ ((rightDualIterateIsoOfLeftDualPeriod hm e h 1).map ψ) =
-      let f := (Iso.ofEq (leftDual_iterate_split X hm 1)).trans (leftDualIterateMulIso e 1)
+      let f := (Iso.ofEq (leftDual_iterate_split_one X hm)).trans (leftDualIterateMulIso e 1)
       f.right.symm (ψ (f.map φ)) := by
   rw [rightDualIterateIsoOfLeftDualPeriod_one]
   -- Evaluate the inverse composite at the first right dual.
-  erw [Iso.symm_map, Iso.trans_map, AddEquiv.symm_trans_apply]
-  let f := (Iso.ofEq (leftDual_iterate_split X hm 1)).trans (leftDualIterateMulIso e 1)
-  exact (apply_leftRightIso_map_symm (finiteLeft_leftDualIterate_of_period hm e h ((m - 1) * 1))
-    (f.rightDual.map.symm ψ) φ).trans (f.rightDual_map_symm_apply ψ φ)
+  rw [Iso.symm_map, Iso.trans_map]
+  let f := (Iso.ofEq (leftDual_iterate_split_one X hm)).trans (leftDualIterateMulIso e 1)
+  have hL := finiteLeft_leftDualIterate_of_period hm e h ((m - 1) * 1)
+  exact (congrArg φ (AddEquiv.symm_trans_apply
+    ((leftDual^[(m - 1) * 1] X).leftRightIso hL).map f.rightDual.map ψ)).trans
+    ((apply_leftRightIso_map_symm hL (f.rightDual.map.symm ψ) φ).trans
+      (f.rightDual_map_symm_apply ψ φ))
 
 end FirstDual
 
