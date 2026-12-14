@@ -72,6 +72,25 @@ The numbering by positions, the neighbours of the position `0`, the tree and the
 found by a computer search. They are private computation data: only the kernel-checked facts
 enter the proofs, so nothing depends on how they were found.
 
+## Implementation notes
+
+The formalization follows the proof of the same statement for the permutation model of the third
+Janko group `J₃` in the module `TauCeti.GroupTheory.SpecificGroups.Sporadic.Janko.Three.Sylow`
+(`TauCeti.Sporadic.J3.mem_zpowers_a_mul_b_of_commute`). The plan of the proof is taken from that
+file: a graph that the model preserves, recorded by the neighbours of one point and a tree; an
+invariant built from common neighbours of the images of a point under powers of `c`, which few
+points share; orbits of `c` joined when one contains a neighbour and a non-neighbour of a point of
+the other; and the general lemmas named above, which both files call.
+
+The invariant and the certificate are adapted to the model of `Fi₂₂`. There the points keep their
+numbers, the kernel checks on every point that both generators map neighbours to neighbours, the
+invariant compares a point with one image under a power of `c` and is counted over the points, and
+the chains are found in three rounds of a search. Here the points are renumbered along the cycles
+of `c`, so that the invariance of the graph under `c` is the agreement of the two copies of the
+bits of the masks and only `Fi22.b` is checked on every position, the invariant uses lists of five
+powers of `c` and is counted over the `270` cycles, and every chain passes through the points `0`
+and `1` only.
+
 ## Main declarations
 
 * `TauCeti.Sporadic.Fi22.mem_zpowers_a_of_commute`: an element of the model of `13`-power order
@@ -551,6 +570,18 @@ private theorem rotN_eq (s p : ℕ) : rotN s p = 13 * (p / 13) + (p % 13 + s) % 
 private theorem sp_eq (p : ℕ) : sp p = p + 13 * (p / 13) := by
   rw [sp]
 
+/-- A step along the cycles keeps a position on its cycle. -/
+private theorem rotN_div (s p : ℕ) : rotN s p / 13 = p / 13 := by
+  rw [rotN_eq]
+  omega
+
+/-- The position `13 * k + i` with `i < 13` is recovered from the index `m = 26 * k + i` of its
+bit. -/
+private theorem sp_mul_div_add_mod {m : ℕ} (hm : m % 26 < 13) :
+    sp (13 * (m / 26) + m % 26) = m := by
+  rw [sp_eq]
+  omega
+
 /-- The image of a point under the generator `a` is the entry `aAt` of its table. -/
 private theorem coe_a_apply (x : Fin 3510) : (a x : ℕ) = aAt x := by
   rw [aAt, Nat.force_eq, Nat.readField_eq_bitField]
@@ -670,9 +701,8 @@ private theorem testBit_nbr (p m : ℕ) :
 /-- A step along the cycles preserves adjacency of positions. -/
 private theorem testBit_nbr_rotN_one {p q : ℕ} (hp : p < 3510) (hq : q < 3510) :
     (nbr (rotN 1 p)).testBit (sp (rotN 1 q)) = (nbr p).testBit (sp q) := by
-  rw [testBit_nbr, testBit_nbr]
+  rw [testBit_nbr, testBit_nbr, rotN_div 1 p]
   simp only [rotN_eq, sp_eq]
-  rw [show (13 * (p / 13) + (p % 13 + 1) % 13) / 13 = p / 13 by omega]
   generalize hA : 13 - (13 * (p / 13) + (p % 13 + 1) % 13) % 13 +
     (13 * (q / 13) + (q % 13 + 1) % 13 + 13 * ((13 * (q / 13) + (q % 13 + 1) % 13) / 13)) = A
   generalize hB : 13 - p % 13 + (q + 13 * (q / 13)) = B
@@ -707,10 +737,15 @@ private theorem adj_b_of_adj {x y : Fin 3510} (h : adj x y = true) : adj (b x) (
   have hs := step_sp (labCheck_apply y).2.1
   rw [adj, lab_b, lab_b, ← hs.1]
   rcases he with he | he
-  · rw [show Nat.readField 13 (row (lab x / 13)) n + lab x % 13 = sp (lab y) + 13 by omega,
-      hs.2, ← hs.1] at hbit
+  · -- the entry `n` of the row, moved by the place of `x` on its cycle, is the index of the
+    -- copy thirteen places higher of the bit of the position of `y`
+    have hidx : Nat.readField 13 (row (lab x / 13)) n + lab x % 13 = sp (lab y) + 13 := by omega
+    rw [hidx, hs.2, ← hs.1] at hbit
     exact hbit
-  · rw [show Nat.readField 13 (row (lab x / 13)) n + lab x % 13 = sp (lab y) by omega] at hbit
+  · -- the entry `n` of the row, moved by the place of `x` on its cycle, is the index of the bit
+    -- of the position of `y`
+    have hidx : Nat.readField 13 (row (lab x / 13)) n + lab x % 13 = sp (lab y) := by omega
+    rw [hidx] at hbit
     exact hbit
 
 /-- The generator `b` permutes finitely many points, so it preserves a graph that it maps into
@@ -752,8 +787,7 @@ private theorem joined_iff (x : Fin 3510) (S : List ℕ) :
   · rintro ⟨m, ⟨hm, hm'⟩, h⟩
     have hq : 13 * (m / 26) + m % 26 < 3510 := by omega
     refine ⟨⟨pt _, (ptCheck_apply hq).2⟩, fun s hs ↦ ?_⟩
-    rw [adj, lab_pow, (ptCheck_apply hq).1, show sp (13 * (m / 26) + m % 26) = m by
-      rw [sp_eq]; omega]
+    rw [adj, lab_pow, (ptCheck_apply hq).1, sp_mul_div_add_mod hm']
     exact h s hs
   · rintro ⟨w, h⟩
     have hw := (labCheck_apply w).2.1
