@@ -68,8 +68,9 @@ and so does `t ↦ t ^ (-1 / p) • x` for every nonzero vector `x` of a normed 
   `q ≤ 2`, square summability of the normalized levels `2^{k/q} f*(2ᵏ)`.
 * `TauCeti.eLorentzNorm_add_le`, `TauCeti.eLorentzNorm_add_le'`, `TauCeti.MemLorentz.add`:
   quasi-triangle inequalities and closure under addition.
-* `TauCeti.eLorentzNorm_rpow_neg_inv_Ioi`, `TauCeti.eLpNorm_rpow_neg_inv_Ioi`,
-  `TauCeti.exists_lt_eLorentzNorm_add_top`: concrete separation and non-subadditivity witnesses.
+* `TauCeti.eLorentzNorm_rpow_neg_inv_Ioi`, `TauCeti.eLorentzNorm_rpow_neg_inv_Ioi_ofReal`,
+  `TauCeti.eLpNorm_rpow_neg_inv_Ioi`, `TauCeti.exists_lt_eLorentzNorm_add_top`: concrete separation
+  and non-subadditivity witnesses.
 * `TauCeti.eLorentzNorm_rpow_neg_inv_smul_Ioi`, `TauCeti.memLorentz_rpow_neg_inv_smul_Ioi`,
   `TauCeti.eLpNorm_rpow_neg_inv_smul_Ioi`, `TauCeti.not_memLp_rpow_neg_inv_smul_Ioi`: the
   vector-valued separation witness `t ↦ t ^ (-1 / p) • x`.
@@ -1048,6 +1049,13 @@ theorem eLorentzNorm_rpow_neg_inv_Ioi {p : ℝ≥0∞} (hp0 : p ≠ 0) (hptop : 
       Real.rpow_zero, ENNReal.ofReal_one]
   exact le_antisymm (iSup₂_le fun s hs ↦ (hterm s hs).le)
     ((hterm 1 one_pos).symm.le.trans (le_iSup₂_of_le 1 one_pos le_rfl))
+
+/-- On `(0, ∞)`, the power `t ↦ t ^ (-1 / p)` (`0 < p`, `p` real) has weak-`L^p` gauge equal to
+`1`: the real-exponent form of `TauCeti.eLorentzNorm_rpow_neg_inv_Ioi`. -/
+theorem eLorentzNorm_rpow_neg_inv_Ioi_ofReal {p : ℝ} (hp : 0 < p) :
+    eLorentzNorm (fun t : ℝ ↦ t ^ (-p⁻¹)) (ENNReal.ofReal p) ∞ (volume.restrict (Ioi 0)) = 1 := by
+  simpa only [ENNReal.toReal_inv, ENNReal.toReal_ofReal hp.le] using
+    eLorentzNorm_rpow_neg_inv_Ioi (ENNReal.ofReal_pos.2 hp).ne' ENNReal.ofReal_ne_top
 
 /-- On `(0, ∞)`, the power `t ↦ t ^ (-1 / p)` (`0 < p < ∞`) has infinite `L^p` norm, separating
 `L^p` from `L^{p, ∞}`. -/

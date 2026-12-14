@@ -29,9 +29,10 @@ lower Lebesgue integral in `ℝ≥0∞`, so `hardyAverage g` is defined for ever
   (`mul_meas_lt_hardyAverage_le_lintegral`), since `hardyAverage g x ≤ x⁻¹ ‖g‖₁`, and bounded on
   `L^∞` with constant `1` (`hardyAverage_ae_le_eLpNormEssSup`). So `A = B = 1`, and the weak bound
   reads `‖hardyAverage f‖_{p, ∞} ≤ p' ‖f‖_{p, ∞}` (`eLorentzNorm_hardyAverage_le`).
-* The power `t ↦ t ^ (-1 / p)` has weak `Lᵖ` gauge `1` (`TauCeti.eLorentzNorm_rpow_neg_inv_Ioi`)
-  and infinite `Lᵖ` norm (`TauCeti.eLpNorm_rpow_neg_inv_smul_Ioi`), so the strong form does not
-  apply to it (`TauCeti.not_memLp_rpow_neg_inv_smul_Ioi`), while the weak form does
+* The power `t ↦ t ^ (-1 / p)` has weak `Lᵖ` gauge `1`
+  (`TauCeti.eLorentzNorm_rpow_neg_inv_Ioi_ofReal`) and infinite `Lᵖ` norm
+  (`TauCeti.eLpNorm_rpow_neg_inv_smul_Ioi`), so the strong form does not apply to it
+  (`TauCeti.not_memLp_rpow_neg_inv_smul_Ioi`), while the weak form does
   (`TauCeti.memLorentz_rpow_neg_inv_smul_Ioi`).
 * `hardyAverage` maps it to `p'` times itself (`hardyAverage_rpow_neg_inv`), so its image has weak
   gauge exactly `p'` (`eLorentzNorm_hardyAverage_rpow_neg_inv`), and `p'` is the least constant
@@ -174,13 +175,6 @@ theorem hardyAverage_rpow_neg_inv (hp : 1 < p) {x : ℝ} (hx : 0 < x) :
   have hp1 : (-p⁻¹ + 1) = (p - 1) / p := by field_simp; ring
   rw [hp1]
   field_simp
-
-/-- The power `t ↦ t ^ (-1 / p)` has weak `Lᵖ` gauge `1` on `(0, ∞)`: the real-exponent form of
-`TauCeti.eLorentzNorm_rpow_neg_inv_Ioi`. -/
-private theorem eLorentzNorm_rpow_neg_inv_Ioi_ofReal (hp0 : 0 < p) :
-    eLorentzNorm (fun t : ℝ => t ^ (-p⁻¹)) (ENNReal.ofReal p) ∞ (volume.restrict (Ioi 0)) = 1 := by
-  simpa only [ENNReal.toReal_inv, ENNReal.toReal_ofReal hp0.le] using
-    eLorentzNorm_rpow_neg_inv_Ioi (ENNReal.ofReal_pos.2 hp0).ne' ENNReal.ofReal_ne_top
 
 /-- **The Hardy average of `t ↦ t ^ (-1 / p)` has weak `Lᵖ` gauge exactly `p'`**, while the power
 itself has weak gauge `1`: the weak Marcinkiewicz bound `eLorentzNorm_hardyAverage_le` is an
