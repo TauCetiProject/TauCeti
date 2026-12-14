@@ -73,16 +73,41 @@ open scoped NNReal
 
 namespace TauCeti
 
-variable {A : Type*} [CommRing A]
+section CommSemiring
 
-/-- A *quadratic module* of a commutative ring `A`: a subset containing `1` that is closed under
+variable {A : Type*} [CommSemiring A]
+
+/-- A *quadratic module* of a commutative semiring `A`: a subset containing `1` that is closed under
 addition and under multiplication by squares (Schmüdgen, Definition 12.1). -/
 structure IsQuadraticModule (Q : Set A) : Prop where
   one_mem : (1 : A) ∈ Q
   add_mem {a b : A} : a ∈ Q → b ∈ Q → a + b ∈ Q
   mul_self_mul_mem (a : A) {q : A} : q ∈ Q → a * a * q ∈ Q
 
-variable [Algebra ℝ A]
+namespace IsQuadraticModule
+
+variable {Q : Set A} (hQ : IsQuadraticModule Q)
+include hQ
+
+/-- A quadratic module contains `0`. -/
+theorem zero_mem : (0 : A) ∈ Q := by
+  simpa using hQ.mul_self_mul_mem 0 hQ.one_mem
+
+/-- A sum of squares times an element of a quadratic module lies in it. -/
+theorem mul_mem_of_isSumSq {s q : A} (hs : IsSumSq s) (hq : q ∈ Q) : s * q ∈ Q := by
+  induction hs with
+  | zero => simpa using hQ.zero_mem
+  | sq_add a _ ih => rw [add_mul]; exact hQ.add_mem (hQ.mul_self_mul_mem a hq) ih
+
+/-- Every sum of squares lies in a quadratic module. -/
+theorem mem_of_isSumSq {s : A} (hs : IsSumSq s) : s ∈ Q := by
+  simpa using hQ.mul_mem_of_isSumSq hs hQ.one_mem
+
+end IsQuadraticModule
+
+end CommSemiring
+
+variable {A : Type*} [CommRing A] [Algebra ℝ A]
 
 /-- A *preprime* of a real algebra `A`, called a semiring by Schmüdgen (Definition 12.1): a subset
 containing the nonnegative scalars that is closed under addition and multiplication. -/
@@ -159,23 +184,6 @@ namespace IsQuadraticModule
 
 variable {Q : Set A} (hQ : IsQuadraticModule Q)
 include hQ
-
-omit [Algebra ℝ A] in
-/-- A quadratic module contains `0`. -/
-theorem zero_mem : (0 : A) ∈ Q := by
-  simpa using hQ.mul_self_mul_mem 0 hQ.one_mem
-
-omit [Algebra ℝ A] in
-/-- A sum of squares times an element of a quadratic module lies in it. -/
-theorem mul_mem_of_isSumSq {s q : A} (hs : IsSumSq s) (hq : q ∈ Q) : s * q ∈ Q := by
-  induction hs with
-  | zero => simpa using hQ.zero_mem
-  | sq_add a _ ih => rw [add_mul]; exact hQ.add_mem (hQ.mul_self_mul_mem a hq) ih
-
-omit [Algebra ℝ A] in
-/-- Every sum of squares lies in a quadratic module. -/
-theorem mem_of_isSumSq {s : A} (hs : IsSumSq s) : s ∈ Q := by
-  simpa using hQ.mul_mem_of_isSumSq hs hQ.one_mem
 
 /-- A quadratic module is closed under multiplication by nonnegative reals. -/
 theorem smul_mem {c : ℝ} (hc : 0 ≤ c) {q : A} (hq : q ∈ Q) : c • q ∈ Q := by
