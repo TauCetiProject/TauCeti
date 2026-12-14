@@ -7,8 +7,13 @@ module
 
 public import Mathlib.Combinatorics.SimpleGraph.Coloring.Vertex
 public import TauCeti.Combinatorics.SimpleGraph.Coloring.Fractional.Basic
+public import TauCeti.Combinatorics.SimpleGraph.Transitive
 import Mathlib.Algebra.BigOperators.Ring.Finset
+import Mathlib.Algebra.Group.Action.Pointwise.Finset
 import Mathlib.Algebra.Order.BigOperators.Group.Finset
+import TauCeti.Combinatorics.SimpleGraph.Clique.Basic
+import TauCeti.GroupTheory.GroupAction.Transitive
+import TauCeti.Order.RelIso.Finite
 
 /-!
 # Bounds on the fractional chromatic number
@@ -28,21 +33,25 @@ complete graph on `k` vertices, so homomorphism monotonicity and the vertex-coun
   `SimpleGraph.Colorable.fractionalChromaticNumber_le`: a proper colouring with `k` colours gives
   `χ_f ≤ k`.
 * `SimpleGraph.card_div_indepNum_le_fractionalChromaticNumber`: `n / α ≤ χ_f ≤ χ`.
+* `SimpleGraph.IsVertexTransitive.fractionalChromaticNumber_eq`: `χ_f = n / α` for
+  vertex-transitive graphs, by weighting the automorphic translates of a maximum coclique.
 
 ## References
 
 * C. Godsil, G. Royle, *Algebraic Graph Theory*, Springer GTM 207, 2001, §7.1, p. 136, and
-  Corollary 7.5.3, p. 142.
+  Corollaries 7.5.2 and 7.5.3, p. 142.
 
 The bounds are adapted from lean-ASGT, <https://github.com/bjbraams/lean-ASGT>, file
 `ASGT/CocliquesColouringsAndTheta/Colouring.lean`
 (`card_div_indepNum_le_sum_of_fractionalColouring`,
-`card_div_indepNum_le_fractionalChromaticNumber`).
+`card_div_indepNum_le_fractionalChromaticNumber`,
+`IsVertexTransitive.fractionalChromaticNumber_eq`).
 -/
 
 public section
 
 open Finset
+open scoped Pointwise
 
 namespace SimpleGraph
 
@@ -95,5 +104,39 @@ theorem card_div_indepNum_le_fractionalChromaticNumber :
       exact hw.card_le_indepNum_mul_sum
   · obtain ⟨C⟩ := G.colorable_chromaticNumber_of_fintype
     exact Colorable.fractionalChromaticNumber_le ⟨C⟩
+
+/-- **`χ_f = n / α` for finite vertex-transitive graphs.** This includes the empty graph, with
+the convention `0 / 0 = 0`. -/
+theorem IsVertexTransitive.fractionalChromaticNumber_eq (hG : G.IsVertexTransitive) :
+    G.fractionalChromaticNumber = Fintype.card V / G.indepNum := by
+  refine le_antisymm ?_ (card_div_indepNum_le_fractionalChromaticNumber G).1
+  rcases isEmpty_or_nonempty V with hV | hV
+  · simp [fractionalChromaticNumber_eq_zero_of_isEmpty]
+  let : Fintype (G ≃g G) := Fintype.ofFinite _
+  have : MulAction.IsPretransitive (G ≃g G) V := isVertexTransitive_iff_isPretransitive.1 hG
+  obtain ⟨T, hT⟩ := G.exists_isNIndepSet_indepNum
+  have hα : (0 : ℝ) < G.indepNum := Nat.cast_pos.2 G.indepNum_pos
+  have hN : (0 : ℝ) < Fintype.card (G ≃g G) := by exact_mod_cast Fintype.card_pos
+  set c : ℝ := Fintype.card V / (G.indepNum * Fintype.card (G ≃g G)) with hc
+  have hindep (g : G ≃g G) : G.IsIndepSet ((g⁻¹ • T : Finset V) : Set V) := by
+    rw [Finset.coe_smul_finset, ← Set.preimage_smul]
+    simpa only [SimpleGraph.Embedding.coe_toHom, RelIso.coe_toRelEmbedding, RelIso.smul_def]
+      using g.toHom.isIndepSet_preimage hT.isIndepSet
+  have hcover (x : V) : 1 ≤ ∑ g : G ≃g G with x ∈ g⁻¹ • T, c := by
+    have hcount := Finset.card_mul_card_filter_smul_mem (G := G ≃g G) T x
+    rw [hT.card_eq] at hcount
+    have hcount' : (Fintype.card V : ℝ) * #{g : G ≃g G | x ∈ g⁻¹ • T} =
+        Fintype.card (G ≃g G) * G.indepNum := by
+      simp only [Finset.mem_inv_smul_finset_iff]
+      exact_mod_cast hcount
+    rw [sum_const, nsmul_eq_mul, hc]
+    refine le_of_eq ?_
+    rw [← mul_div_assoc, eq_div_iff (mul_pos hα hN).ne']
+    nlinarith [hcount']
+  obtain ⟨w, hw, hsum⟩ := exists_isFractionalColoring_sum_eq_of_cover (G := G)
+    (fun g : G ≃g G ↦ g⁻¹ • T) (fun _ ↦ c) (fun _ ↦ by positivity) (fun g _ ↦ hindep g) hcover
+  refine (fractionalChromaticNumber_le_sum hw).trans_eq ?_
+  rw [hsum, sum_const, card_univ, nsmul_eq_mul, hc]
+  field_simp
 
 end SimpleGraph

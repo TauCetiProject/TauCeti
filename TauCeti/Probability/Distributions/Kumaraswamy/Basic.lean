@@ -11,7 +11,7 @@ public import TauCeti.MeasureTheory.Measure.Typeclasses.Probability
 import TauCeti.Analysis.SpecialFunctions.Pow.Real
 import TauCeti.MeasureTheory.Measure.WithDensity
 import TauCeti.Probability.Cdf
-import TauCeti.Probability.Density
+import Mathlib.Probability.HasLaw
 import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
 
 /-!
@@ -349,13 +349,13 @@ theorem hasLaw_rpow_of_hasLaw_kumaraswamyMeasure (ha : 0 < a) (hb : 0 < b)
 /-- A random variable with a Kumaraswamy law has a Lebesgue density. -/
 theorem hasPDF_of_hasLaw_kumaraswamyMeasure (hX : HasLaw X (kumaraswamyMeasure a b) P) :
     HasPDF X P volume :=
-  hasPDF_of_hasLaw_withDensity (measurable_kumaraswamyPDF a b).aemeasurable hX
+  hX.hasPDF (measurable_kumaraswamyPDF a b).aemeasurable
 
 /-- The density of a random variable with a Kumaraswamy law is `kumaraswamyPDF`. -/
 theorem pdf_eq_kumaraswamyPDF_of_hasLaw_kumaraswamyMeasure
     (hX : HasLaw X (kumaraswamyMeasure a b) P) :
     pdf X P volume =ᵐ[volume] kumaraswamyPDF a b :=
-  pdf_eq_of_hasLaw_withDensity (measurable_kumaraswamyPDF a b).aemeasurable hX
+  hX.pdf_eq (measurable_kumaraswamyPDF a b).aemeasurable
 
 end RandomVariables
 

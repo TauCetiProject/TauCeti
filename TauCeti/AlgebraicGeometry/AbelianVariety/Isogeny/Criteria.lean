@@ -1,0 +1,65 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Codex
+-/
+module
+
+public import TauCeti.AlgebraicGeometry.AbelianVariety.Isogeny.Dimension
+public import TauCeti.AlgebraicGeometry.GroupScheme.Kernel.Finite
+
+/-!
+# Isogeny criteria over a field
+
+In equal dimensions, the scheme-theoretic kernel tests for an isogeny. If the source dimension
+is at least the intermediate dimension, a composite of homomorphisms is an isogeny exactly when
+both factors are. These criteria apply over any field.
+
+## References
+
+* J. S. Milne, *Abelian Varieties*, §8, Proposition 8.1.
+-/
+
+public section
+
+open CategoryTheory Limits AlgebraicGeometry
+
+namespace TauCeti.AlgebraicGeometry.AbelianVariety
+
+universe u
+
+variable {K : Type u} [Field K] {A B C : AbelianVariety K}
+
+/-- A homomorphism of abelian varieties is an isogeny exactly when the dimensions agree and
+its scheme-theoretic kernel is finite over the base field. -/
+theorem isIsogeny_iff_dim_eq_and_isFinite_kernel (f : A ⟶ B) :
+    IsIsogeny f ↔ A.dim = B.dim ∧ IsFinite (kernel f.hom.hom).X.hom := by
+  have hproper := isProper_toSchemeHom f
+  rw [toSchemeHom_eq_hom_hom_hom_hom_left] at hproper
+  have hfin := Grp.isFinite_iff_isFinite_kernel f.hom.hom
+  rw [← toSchemeHom_eq_hom_hom_hom_hom_left] at hfin
+  exact ⟨fun hf ↦ ⟨hf.dim_eq, hfin.mp hf.isFinite⟩, fun ⟨hdim, hk⟩ ↦
+    have := hfin.mpr hk
+    isIsogeny_of_isFinite f hdim.ge⟩
+
+/-- If the source dimension is at least the intermediate dimension, a composite is an isogeny
+exactly when both factors are isogenies. -/
+theorem isIsogeny_comp_iff (f : A ⟶ B) (g : B ⟶ C) (hdim : B.dim ≤ A.dim) :
+    IsIsogeny (f ≫ g) ↔ IsIsogeny f ∧ IsIsogeny g := by
+  refine ⟨fun hfg ↦ ?_, fun ⟨hf, hg⟩ ↦ hf.comp hg⟩
+  have := isProper_toSchemeHom g
+  have hcomp := hfg.isFinite
+  rw [Hom.toSchemeHom_comp] at hcomp
+  have : IsFinite (Hom.toSchemeHom f) := IsFinite.of_comp _ (Hom.toSchemeHom g)
+  have hf := isIsogeny_of_isFinite f hdim
+  have := hf.surjective
+  -- Each fibre of `g` is the image under the surjection `f` of a finite fibre of `f ≫ g`.
+  have : LocallyQuasiFinite (Hom.toSchemeHom g) := .of_finite_preimage_singleton _ fun z ↦ by
+    rw [← Set.image_preimage_eq (Hom.toSchemeHom g ⁻¹' {z}) (Hom.toSchemeHom f).surjective]
+    exact ((Hom.toSchemeHom f ≫ Hom.toSchemeHom g).finite_preimage_singleton z).image _
+  have : IsFinite (Hom.toSchemeHom g) := IsFinite.of_isProper_of_locallyQuasiFinite _
+  have hsurj := hfg.surjective
+  rw [Hom.toSchemeHom_comp] at hsurj
+  exact ⟨hf, (isIsogeny_iff g).mpr ⟨inferInstance, Surjective.of_comp (Hom.toSchemeHom f) _⟩⟩
+
+end TauCeti.AlgebraicGeometry.AbelianVariety

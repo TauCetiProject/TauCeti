@@ -202,6 +202,22 @@ theorem adelicFrames_snd (V : FramedHermitianSpace E s) (V₀ : FramedHermitianS
   simp only [adelicFrames, cols, finiteSplitting_l, finiteSplitting_k, finiteSplitting_ι,
     Matrix.coe_units_inv, Matrix.mul_assoc]
 
+/-- The archimedean component of the adelic frames of `D` is the columns `(l, k, ι)` of
+`D.infiniteSplitting`, side by side. -/
+theorem adelicFrames_fst_eq_fromCols_infiniteSplitting (V : FramedHermitianSpace E s)
+    (V₀ : FramedHermitianSpace E s₀) (D : IsotropicSplitting V.gram V₀.gram p) :
+    (adelicFrames V V₀ D).1 =
+      fromCols (fromCols D.infiniteSplitting.l D.infiniteSplitting.k) D.infiniteSplitting.ι :=
+  (rfl)
+
+/-- The finite component of the adelic frames of `D` is the columns `(l, k, ι)` of
+`D.finiteSplitting`, side by side. -/
+theorem adelicFrames_snd_eq_fromCols_finiteSplitting (V : FramedHermitianSpace E s)
+    (V₀ : FramedHermitianSpace E s₀) (D : IsotropicSplitting V.gram V₀.gram p) :
+    (adelicFrames V V₀ D).2 =
+      fromCols (fromCols D.finiteSplitting.l D.finiteSplitting.k) D.finiteSplitting.ι :=
+  (rfl)
+
 /-- A splitting `D` of the Gram matrix of `V` over that of `V₀` is **base-adapted** if its adelic
 frames `(x⁻¹ l, x⁻¹ k, x⁻¹ ι x₀)` are orthonormal at the infinite places and integral at the finite
 places. -/

@@ -42,6 +42,8 @@ unbounded real supremum may enter.
   `γ ≤ 1`.
 * `TauCeti.greedyError_spec`: for compact `K` and any sequence `g`, the greedy errors are
   nonincreasing, `σ_0 = d_0(K)`, and `d_n(K) ≤ σ_n`.
+* `TauCeti.greedyError_le_kolmogorovWidth_zero`: for bounded `K`, `σ_n ≤ d_0(K)`.
+* `TauCeti.IsWeakGreedy.greedyError_eq_zero`: for `γ > 1` every weak greedy error vanishes.
 
 ## References
 
@@ -244,10 +246,28 @@ theorem antitone_greedyError {K : Set V} (hK : Bornology.IsBounded K) (g : ℕ �
   exact (infDist_le_infDist_of_subset (monotone_greedySpace g hmn)
     ⟨0, Submodule.zero_mem _⟩).trans (infDist_le_greedyError hK hv g m)
 
+/-- For bounded `K`, `(σ_(N+k)²)^k ≤ ∏_{i=1}^k σ_(N+i)²`: the `k`-th power of the last
+squared greedy error is at most the product of the block. Combined with the product inequality,
+this gives an upper bound on `σ_(N+k)`. -/
+theorem greedyError_sq_pow_le_prod {K : Set V} (hK : Bornology.IsBounded K) (g : ℕ → V)
+    (N k : ℕ) :
+    (greedyError K g (N + k) ^ 2) ^ k ≤
+      ∏ i ∈ Finset.Icc 1 k, greedyError K g (N + i) ^ 2 := by
+  calc
+    _ = ∏ _i ∈ Finset.Icc 1 k, greedyError K g (N + k) ^ 2 := by simp
+    _ ≤ _ := Finset.prod_le_prod₀ (fun _ _ ↦ sq_nonneg _) fun i hi ↦
+      pow_le_pow_left₀ (greedyError_nonneg K g (N + k))
+        (antitone_greedyError hK g (Nat.add_le_add_left (Finset.mem_Icc.1 hi).2 N)) 2
+
 /-- The `0`-th greedy error is the `0`-width. -/
 @[simp]
 theorem greedyError_zero (K : Set V) (g : ℕ → V) : greedyError K g 0 = kolmogorovWidth K 0 := by
   simp [greedyError_def, kolmogorovWidth_zero, Submodule.bot_coe]
+
+/-- For bounded `K`, every greedy error is at most `σ_0 = d_0(K)`. -/
+theorem greedyError_le_kolmogorovWidth_zero {K : Set V} (hK : Bornology.IsBounded K) (g : ℕ → V)
+    (n : ℕ) : greedyError K g n ≤ kolmogorovWidth K 0 :=
+  (antitone_greedyError hK g (Nat.zero_le n)).trans (greedyError_zero K g).le
 
 /-- The greedy errors dominate the Kolmogorov widths. -/
 theorem kolmogorovWidth_le_greedyError (K : Set V) (g : ℕ → V) (n : ℕ) :
@@ -280,5 +300,20 @@ theorem exists_isWeakGreedy {K : Set V} (hK : IsCompact K) (hne : K.Nonempty) {�
     exact ciSup_le fun v ↦ hnext (W n) v.prop
   rw [hW]
   exact (mul_le_of_le_one_left (greedyError_nonneg _ _ n) hγ1).trans hσ
+
+/-- A weak greedy sequence with constant `γ > 1` has vanishing errors: the greedy element `g n` lies
+in `K`, so its distance to the greedy space is at most `σ_n`. (Where those distances are unbounded,
+`σ_n` is the junk value `0` of an unbounded real supremum.) -/
+theorem IsWeakGreedy.greedyError_eq_zero {K : Set V} {γ : ℝ} (hγ : 1 < γ) {g : ℕ → V}
+    (hg : IsWeakGreedy K γ g) (n : ℕ) : greedyError K g n = 0 := by
+  rw [greedyError_def]
+  by_cases hb : BddAbove (range fun f : K ↦ infDist (f : V) (greedySpace g n : Set V))
+  · have h := isWeakGreedy_iff.1 hg n
+    rw [greedyError_def] at h
+    have h1 := h.2.trans (le_ciSup hb ⟨g n, h.1⟩)
+    have h0 := Real.iSup_nonneg fun f : K ↦ infDist_nonneg (x := (f : V))
+      (s := (greedySpace g n : Set V))
+    nlinarith
+  · exact Real.iSup_of_not_bddAbove hb
 
 end TauCeti
