@@ -58,78 +58,82 @@ open scoped ENNReal
 
 namespace TauCeti
 
-variable {Ω S 𝕜 : Type*} [RCLike 𝕜]
+variable {Ω S 𝕜 ι : Type*} [RCLike 𝕜]
 
 /-- The finite-rank kernel `∑_{k ∈ J} φₖ(x) conj φₖ(y)` of the family `φ k`, `k ∈ J`. When the
 `φ k`, `k ∈ J`, are orthonormal it is the kernel of the orthogonal projection onto their span. -/
-def projectionKernel (φ : ℕ → S → 𝕜) (J : Finset ℕ) : S → S → 𝕜 :=
+def projectionKernel (φ : ι → S → 𝕜) (J : Finset ι) : S → S → 𝕜 :=
   finiteRankKernel fun k : J ↦ φ k
 
 /-- The projection kernel is the finite-rank kernel of the family `φ k`, `k ∈ J`. -/
-theorem projectionKernel_eq_finiteRankKernel (φ : ℕ → S → 𝕜) (J : Finset ℕ) :
+theorem projectionKernel_eq_finiteRankKernel (φ : ι → S → 𝕜) (J : Finset ι) :
     projectionKernel φ J = finiteRankKernel fun k : J ↦ φ k := (rfl)
 
 /-- The projection kernel is `∑_{k ∈ J} φₖ(x) conj φₖ(y)`. -/
-theorem projectionKernel_apply (φ : ℕ → S → 𝕜) (J : Finset ℕ) (x y : S) :
+theorem projectionKernel_apply (φ : ι → S → 𝕜) (J : Finset ι) (x y : S) :
     projectionKernel φ J x y = ∑ k ∈ J, φ k x * conj (φ k y) := by
   rw [projectionKernel_eq_finiteRankKernel, finiteRankKernel_def]
   exact J.sum_coe_sort fun k ↦ φ k x * conj (φ k y)
 
 /-- The real diagonal of the projection kernel is `∑_{k ∈ J} ‖φₖ(x)‖²`. -/
-theorem re_projectionKernel_self (φ : ℕ → S → 𝕜) (J : Finset ℕ) (x : S) :
+theorem re_projectionKernel_self (φ : ι → S → 𝕜) (J : Finset ι) (x : S) :
     RCLike.re (projectionKernel φ J x x) = ∑ k ∈ J, ‖φ k x‖ ^ 2 := by
   rw [projectionKernel_eq_finiteRankKernel, re_finiteRankKernel_self]
   exact J.sum_coe_sort fun k ↦ ‖φ k x‖ ^ 2
 
 variable [MeasurableSpace Ω] [MeasurableSpace S]
 
+section
+
+variable [DecidableEq ι]
+
 /-- The functions `φ k`, `k ∈ I`, are measurable and orthonormal in `L²(μ)`; nothing is asked of
 `φ k` for `k ∉ I`. -/
-def IsOrthonormalOn (φ : ℕ → S → 𝕜) (I : Set ℕ) (μ : Measure S) : Prop :=
+def IsOrthonormalOn (φ : ι → S → 𝕜) (I : Set ι) (μ : Measure S) : Prop :=
   (∀ k ∈ I, Measurable (φ k)) ∧ (∀ k ∈ I, MemLp (φ k) 2 μ) ∧
     ∀ i ∈ I, ∀ j ∈ I, ∫ x, conj (φ i x) * φ j x ∂μ = if i = j then 1 else 0
 
 /-- The defining properties of an orthonormal family. -/
-theorem isOrthonormalOn_iff {φ : ℕ → S → 𝕜} {I : Set ℕ} {μ : Measure S} :
+theorem isOrthonormalOn_iff {φ : ι → S → 𝕜} {I : Set ι} {μ : Measure S} :
     IsOrthonormalOn φ I μ ↔ (∀ k ∈ I, Measurable (φ k)) ∧ (∀ k ∈ I, MemLp (φ k) 2 μ) ∧
       ∀ i ∈ I, ∀ j ∈ I, ∫ x, conj (φ i x) * φ j x ∂μ = if i = j then 1 else 0 :=
   Iff.rfl
 
 /-- An orthonormal family stays orthonormal on a smaller index set. -/
-theorem IsOrthonormalOn.mono {φ : ℕ → S → 𝕜} {I J : Set ℕ} {μ : Measure S}
+theorem IsOrthonormalOn.mono {φ : ι → S → 𝕜} {I J : Set ι} {μ : Measure S}
     (h : IsOrthonormalOn φ I μ) (hJI : J ⊆ I) : IsOrthonormalOn φ J μ :=
   ⟨fun k hk ↦ h.1 k (hJI hk), fun k hk ↦ h.2.1 k (hJI hk),
     fun i hi j hj ↦ h.2.2 i (hJI hi) j (hJI hj)⟩
 
 /-- For an orthonormal family, `∫ K(x, x) dμ = card J`. -/
-theorem lintegral_ofReal_re_projectionKernel_self {φ : ℕ → S → 𝕜} {J : Finset ℕ}
+theorem lintegral_ofReal_re_projectionKernel_self {φ : ι → S → 𝕜} {J : Finset ι}
     {μ : Measure S} (hφ : IsOrthonormalOn φ J μ) :
     ∫⁻ x, ENNReal.ofReal (RCLike.re (projectionKernel φ J x x)) ∂μ = J.card := by
   rw [projectionKernel_eq_finiteRankKernel, lintegral_ofReal_re_finiteRankKernel_self
       fun k : J ↦ by simpa [mul_comm] using hφ.2.2 k k.property k k.property,
     Fintype.card_coe]
 
+end
+
 namespace IsDeterminantal
 
-variable [TopologicalSpace S] {P : Measure Ω} {N : Ω → PointMeasure S} {φ : ℕ → S → 𝕜}
-  {J : Finset ℕ} {μ : Measure S}
+variable [TopologicalSpace S] {P : Measure Ω} {N : Ω → PointMeasure S} {φ : ι → S → 𝕜}
+  {J : Finset ι} {μ : Measure S}
 
 /-- A determinantal point process whose kernel is the finite-rank kernel of `n` functions has at
 most `n` points in each bounded window: its factorial moment of order `n + 1` vanishes. No
 orthonormality is needed. -/
-theorem ae_count_le_card_finiteRankKernel {ι : Type*} [Fintype ι] {ψ : ι → S → 𝕜}
+theorem ae_count_le_card_finiteRankKernel [Fintype ι] {ψ : ι → S → 𝕜}
     (h : IsDeterminantal P N (finiteRankKernel ψ) μ) {B : Set S} (hB : MeasurableSet B)
     (hBc : IsCompact (closure B)) :
     ∀ᵐ ω ∂P, (N ω).count B ≤ Fintype.card ι := by
   set n := Fintype.card ι
-  have h0 := h.lintegral_factorialCountMoment (fun _ : Fin 1 ↦ B) (fun _ : Fin (n + 1) ↦ 0)
-    (fun _ ↦ hB) (fun _ ↦ hBc) Subsingleton.pairwise
-  simp only [PointMeasure.factorialCountMoment_const, Fintype.card_fin,
-    det_finiteRankKernel_eq_zero_of_card_lt ψ (by simp : n < Fintype.card (Fin (n + 1))),
+  have h0 := h.lintegral_descFactorial_count hB hBc (n + 1)
+  simp only [det_finiteRankKernel_eq_zero_of_card_lt ψ (by simp : n < Fintype.card (Fin (n + 1))),
     map_zero, ENNReal.ofReal_zero, lintegral_zero] at h0
   have hmeas : Measurable fun ω ↦ (((N ω).count B).toNat.descFactorial (n + 1) : ℝ≥0∞) :=
-    (measurable_of_countable fun e : ℕ∞ ↦ (e.toNat.descFactorial (n + 1) : ℝ≥0∞)).comp
-      ((PointMeasure.measurable_count hB).comp h.measurable)
+    (PointMeasure.measurable_comp_toNat_count hB fun a ↦
+      (a.descFactorial (n + 1) : ℝ≥0∞)).comp h.measurable
   filter_upwards [(lintegral_eq_zero_iff hmeas).1 h0] with ω hω
   rw [Pi.zero_apply, Nat.cast_eq_zero, Nat.descFactorial_eq_zero_iff_lt] at hω
   rw [← ENat.natCast_toNat ((N ω).count_lt_top hBc).ne]
@@ -147,7 +151,7 @@ theorem ae_count_le_card_projectionKernel
 /-- A determinantal process with a finite-rank kernel generated by `n` functions of unit
 squared integral norm has exactly `n` points almost surely. -/
 theorem count_univ_finiteRankKernel [R1Space S] [SigmaCompactSpace S] [OpensMeasurableSpace S]
-    [SigmaFinite μ] {ι : Type*} [Fintype ι] {ψ : ι → S → 𝕜}
+    [SigmaFinite μ] [Fintype ι] {ψ : ι → S → 𝕜}
     (hnorm : ∀ i, ∫ x, ψ i x * star (ψ i x) ∂μ = 1)
     (h : IsDeterminantal P N (finiteRankKernel ψ) μ) :
     ∀ᵐ ω ∂P, (N ω).count univ = Fintype.card ι := by
@@ -182,7 +186,7 @@ theorem count_univ_finiteRankKernel [R1Space S] [SigmaCompactSpace S] [OpensMeas
 Lemma 4.4.1): for `φ k`, `k ∈ J`, orthonormal, a determinantal point process with kernel
 `projectionKernel φ J` has `card J` points almost surely. -/
 theorem count_univ_projectionKernel [R1Space S] [SigmaCompactSpace S] [OpensMeasurableSpace S]
-    [SigmaFinite μ] (hφ : IsOrthonormalOn φ J μ)
+    [SigmaFinite μ] [DecidableEq ι] (hφ : IsOrthonormalOn φ J μ)
     (h : IsDeterminantal P N (projectionKernel φ J) μ) :
     ∀ᵐ ω ∂P, (N ω).count univ = J.card := by
   rw [projectionKernel_eq_finiteRankKernel] at h
