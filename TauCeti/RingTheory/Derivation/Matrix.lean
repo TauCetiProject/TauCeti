@@ -41,10 +41,11 @@ stabilizer subgroup `Derivation.matrixGaugeStabilizer`, characterized by the lin
 equation `g.map D = g * M - N * g` (`Derivation.matrixGauge_eq_iff`) and compatible with base change
 along ring homomorphisms intertwining two derivations (`Derivation.map_matrixGauge`).
 
-The powers of the connection operator `D + Γ` on column vectors are computed by the matrices
-`Derivation.iteratedConnectionMatrix`, defined by `Γ_0 = 1` and `Γ_{k + 1} = Γ_k.map D + Γ * Γ_k`:
-the `j`-th column of `Γ_k` is the image of the `j`-th standard basis vector under `(D + Γ) ^ k`
-(`Derivation.iterate_apply_single_one_eq_col`).
+The matrices `Derivation.iteratedConnectionMatrix`, defined by `Γ_0 = 1` and
+`Γ_{k + 1} = Γ_k.map D + Γ * Γ_k`, record the powers of the connection operator `D + Γ` on the
+standard basis vectors: the `j`-th column of `Γ_k` is the image of the `j`-th standard basis vector
+under `(D + Γ) ^ k` (`Derivation.iterate_apply_single_one_eq_col`). In general `Γ_k` is not the
+matrix of `(D + Γ) ^ k`, since `D + Γ` need not be `A`-linear.
 
 Finally, let `S` be an `A`-algebra with a basis `b`, and let `D'` be a derivation of `S` extending
 `D`, in the sense that `D' (algebraMap A S a) = algebraMap A S (D a)`. Then `D'` acts on
@@ -63,7 +64,8 @@ multiplication by `D' s` plus the commutator of the matrix of `s` with `Γ`.
 * `Derivation.matrixGauge`: the left gauge action `g * M * g⁻¹ - g.map D * g⁻¹` of `GL n A` on
   connection matrices `Matrix n n A`.
 * `Derivation.matrixGaugeStabilizer`: the stabilizer subgroup of `M` under `Derivation.matrixGauge`.
-* `Derivation.iteratedConnectionMatrix`: the matrix of the `k`-th power of `D + Γ`.
+* `Derivation.iteratedConnectionMatrix`: the matrix whose columns are the images of the standard
+  basis vectors under the `k`-th power of `D + Γ`.
 
 ## Main results
 
@@ -162,10 +164,11 @@ open scoped Matrix
 
 variable {n : Type*} [Fintype n] [DecidableEq n]
 
-/-- The matrix `Γ_k` of the `k`-th power of the connection operator `D + Γ` on column vectors:
-`Γ_0 = 1` and `Γ_{k + 1} = Γ_k.map D + Γ * Γ_k`. The `j`-th column of `Γ_k` is the image of
-the `j`-th standard basis vector under `(D + Γ) ^ k`
-(`Derivation.iterate_apply_single_one_eq_col`). -/
+/-- The matrix `Γ_k` whose `j`-th column is the image of the `j`-th standard basis vector under
+the `k`-th power of the connection operator `D + Γ` on column vectors
+(`Derivation.iterate_apply_single_one_eq_col`), defined by `Γ_0 = 1` and
+`Γ_{k + 1} = Γ_k.map D + Γ * Γ_k`. In general `Γ_k` is not the matrix of `(D + Γ) ^ k`, since
+`D + Γ` need not be `A`-linear. -/
 def iteratedConnectionMatrix (D : Derivation R A A) (Γ : Matrix n n A) : ℕ → Matrix n n A
   | 0 => 1
   | k + 1 => (D.iteratedConnectionMatrix Γ k).map D + Γ * D.iteratedConnectionMatrix Γ k

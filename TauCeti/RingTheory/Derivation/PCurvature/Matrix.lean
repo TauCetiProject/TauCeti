@@ -16,10 +16,12 @@ On the free module `ι → A` with `ι` finite, a Kähler-valued connection is d
 derivation `D` by its connection matrix `Γ(D)`, whose `j`-th column is `∇_D e_j`
 (`TauCeti.ModuleConnection.connectionMatrix`): the covariant derivative is `∇_D v = D v + Γ(D) v`
 (`TauCeti.ModuleConnection.evalDerivation_apply_eq_add_mulVec`). Its `p`-curvature
-`ψ(D) = (∇_D) ^ p - ∇_{D^[p]}` is then the matrix `Γ_p(D) - Γ(D^[p])`, where `Γ_k(D)` is the
-matrix of `(∇_D) ^ k`, computed by the recursion `Γ_0 = 1`,
-`Γ_{k + 1} = D(Γ_k) + Γ(D) Γ_k` with `D` applied entrywise
+`ψ(D) = (∇_D) ^ p - ∇_{D^[p]}` is `A`-linear, and its matrix is `Γ_p(D) - Γ(D^[p])`. Here
+`Γ_k(D)` is the matrix whose `j`-th column is `(∇_D) ^ k e_j`, computed by the recursion
+`Γ_0 = 1`, `Γ_{k + 1} = D(Γ_k) + Γ(D) Γ_k` with `D` applied entrywise
 (`Derivation.iteratedConnectionMatrix`, `TauCeti.ModuleConnection.pCurvature_eq_toLin'`).
+In general `Γ_k(D)` is not the matrix of `(∇_D) ^ k`, which need not be `A`-linear; the formula
+holds because `ψ(D)` is `A`-linear, hence determined by its values on the `e_j`.
 This is how the `p`-curvature of an explicit system of linear differential equations is computed.
 
 In rank one, the connection on `A` acts along `D` as `D + ω(D)` with `ω(D) = ∇_D 1`
