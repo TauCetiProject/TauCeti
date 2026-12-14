@@ -283,24 +283,23 @@ theorem continuous_plumbedInsertedMap_family (hq : q ≠ inf) (hr : r ≠ inf) (
 
 /-- **The end loops of the inserted halves of a continuous family converge to the neck loops**,
 locally uniformly in the member. Read as maps of the negative plane, the inserted halves of maps
-`u μ` of the capped cylinder `ℂ ∖ {c_r}`, for neck lengths `L μ > 0` depending continuously on the
+`u μ` of the plumbed spheres `Σ_{L μ}`, for neck lengths `L μ > 0` depending continuously on the
 member, have end loops which are, beyond the middle circles of the necks, the neck loops
 `t ↦ u μ (φ_q(L μ / 2, t))`. -/
 theorem tendsto_endLoopMap_negative_plumbedInsertedMap_family (hq : q ≠ inf) (hLc : Continuous L)
-    (hL : ∀ μ, 0 < L μ) (hU : ContinuousOn (fun z : Λ × ℝ × ℝ ↦ u z.1 z.2)
-      (univ ×ˢ {z | Complex.equivRealProdCLM.symm z ≠ r.endCenter}))
-    (hu : ∀ μ, ContinuousOn (u μ) {z | Complex.equivRealProdCLM.symm z ≠ r.endCenter}) (μ : Λ)
-    (t : I) :
+    (hL : ∀ μ, 0 < L μ) (hU : ContinuousOn (fun z : Λ × ℝ × ℝ ↦ u z.1 z.2) {z : Λ × ℝ × ℝ |
+      (Complex.equivRealProdCLM.symm z.2 ≠ 0 ∧ Complex.equivRealProdCLM.symm z.2 ≠ 1) ∧
+        Complex.equivRealProdCLM.symm z.2 ≠ q.plumbingMap (L z.1) 1})
+    (hu : ∀ μ, ContinuousOn (u μ) {z : ℝ × ℝ | (Complex.equivRealProdCLM.symm z ≠ 0 ∧
+      Complex.equivRealProdCLM.symm z ≠ 1) ∧
+        Complex.equivRealProdCLM.symm z ≠ q.plumbingMap (L μ) 1}) (μ : Λ) (t : I) :
     Tendsto (fun z : Λ × ℝ × ℝ ↦
         PSSPlane.negative.endLoopMap (plumbedInsertedMap q (L z.1) (u z.1)) z.2)
-      (𝓝 μ ×ˢ (atTop ×ˢ 𝓝 (t : ℝ)))
-      (𝓝 (plumbedNeckLoop (continuousOn_plumbedSphere q (L μ) (hu μ)) hq (hL μ) t)) := by
+      (𝓝 μ ×ˢ (atTop ×ˢ 𝓝 (t : ℝ))) (𝓝 (plumbedNeckLoop (hu μ) hq (hL μ) t)) := by
   rw [plumbedNeckLoop_apply]
-  refine (((continuous_apply_endChart_half_family
-    (hU.mono fun z hz ↦ ⟨mem_univ _, Puncture.ne_endCenter hz.1 _⟩) hLc hq hL).tendsto
-      (μ, (t : ℝ))).comp
+  refine (((continuous_apply_endChart_half_family hU hLc hq hL).tendsto (μ, (t : ℝ))).comp
     (tendsto_fst.prodMk_nhds (tendsto_snd.comp tendsto_snd))).congr' ?_
-  filter_upwards [eventually_half_add_le hLc μ (Real.log 2 / (2 * π))] with z hz
+  filter_upwards [eventually_half_add_le hLc.continuousAt (Real.log 2 / (2 * π))] with z hz
   rw [Function.comp_apply, PSSPlane.endLoopMap_negative_eq_comp_endChart_inf]
   exact (plumbedInsertedMap_endChart_of_le (u := u z.1) (by linarith) z.2.2).symm
 
@@ -319,6 +318,10 @@ theorem exists_continuous_plumbedPlaneCap_family (hq : q ≠ inf) (hr : r ≠ in
       ∀ μ, plumbedPlaneCap (hu μ) hq hr hrq (hL μ) =
         FundamentalGroupoid.fromPath (Path.Homotopic.Quotient.mk (e μ)) := by
   have hSμ (μ : Λ) := continuousOn_plumbedSphere q (L μ) (hu μ)
+  have hUS : ContinuousOn (fun z : Λ × ℝ × ℝ ↦ u z.1 z.2) {z : Λ × ℝ × ℝ |
+      (Complex.equivRealProdCLM.symm z.2 ≠ 0 ∧ Complex.equivRealProdCLM.symm z.2 ≠ 1) ∧
+        Complex.equivRealProdCLM.symm z.2 ≠ q.plumbingMap (L z.1) 1} :=
+    hU.mono fun z hz ↦ ⟨mem_univ _, Puncture.ne_endCenter hz.1 _⟩
   have hI := continuous_plumbedInsertedMap_family hq hr hrq hLc hL hU
   -- Each cap is the trivial cap at the image of the pole transported along the end loops.
   obtain ⟨e, he, hE⟩ := RawCap.exists_continuous_transportAlong_fromPath_mk
@@ -332,10 +335,9 @@ theorem exists_continuous_plumbedPlaneCap_family (hq : q ≠ inf) (hr : r ≠ in
       (u := fun μ ↦ plumbedInsertedMap q (L μ) (u μ)) hI
       (fun μ ↦ continuous_plumbedInsertedMap hq hr hrq (hL μ) (hu μ))
       (γ := fun μ ↦ plumbedNeckLoop (hSμ μ) hq (hL μ))
-      (continuous_plumbedNeckLoop_family
-        (hU.mono fun z hz ↦ ⟨mem_univ _, Puncture.ne_endCenter hz.1 _⟩) hSμ hLc hq hL)
+      (continuous_plumbedNeckLoop_family hUS hSμ hLc hq hL)
       (fun μ ↦ tendsto_endLoopMap_negative_plumbedInsertedMap (hSμ μ) hq (hL μ))
-      (tendsto_endLoopMap_negative_plumbedInsertedMap_family hq hLc hL hU hu))
+      (tendsto_endLoopMap_negative_plumbedInsertedMap_family hq hLc hL hUS hSμ))
   refine ⟨e, he.comp (f := fun x : Λ × I × I ↦ ((x.1, x.2.1), x.2.2)) (by fun_prop), fun μ ↦ ?_⟩
   rw [plumbedPlaneCap_def, PSSPlane.rawCap_def]
   exact hE μ
