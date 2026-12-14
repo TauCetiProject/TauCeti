@@ -148,19 +148,18 @@ theorem stop_start (hf : MartingaleOnCover f ℱ μ) (hτ : IsTwoSidedStoppingTi
       (hu.mono fun _ h h' ↦ h (h'.elim .inl min_eq_bot.mp)) hij hp)⟩
 
 
-/-- **Finite tests from a window.** A martingale on a cover indexed by `ℤ` that is almost
-everywhere constant up to time `a` agrees almost everywhere on the window `[a, b]` with a
-martingale on a cover that is constant up to time `a` and from time `b` on. No integrability is
-required. -/
-theorem exists_ae_eq_window {ℱ : Filtration ℤ m} [SigmaFiniteFiltration μ ℱ] {f : ℤ → Ω → E}
-    (hf : MartingaleOnCover f ℱ μ) {a b : ℤ} (hab : a ≤ b) (hfa : ∀ j ≤ a, f j =ᵐ[μ] f a) :
-    ∃ G : ℤ → Ω → E, MartingaleOnCover G ℱ μ ∧ (∀ j ≤ a, G j = G a) ∧
+/-- **Finite tests from a window.** A martingale on a cover that is almost everywhere constant
+up to time `a` agrees almost everywhere on the window `[a, b]` with a martingale on a cover that
+is constant up to time `a` and from time `b` on. No integrability is required. -/
+theorem exists_ae_eq_window (hf : MartingaleOnCover f ℱ μ) {a b : ι} (hab : a ≤ b)
+    (hfa : ∀ j ≤ a, f j =ᵐ[μ] f a) :
+    ∃ G : ι → Ω → E, MartingaleOnCover G ℱ μ ∧ (∀ j ≤ a, G j = G a) ∧
       (∀ j, b ≤ j → G j = G b) ∧ ∀ j, a ≤ j → j ≤ b → f j =ᵐ[μ] G j := by
   -- Take a version `g` whose value at `a` is tail-measurable and use
   -- `j ↦ g (min j b) - g (min j a) + g a`.
   obtain ⟨g, hg, hfg, hga⟩ := exists_ae_eq_stronglyMeasurable_iInf hf hfa
-  have hstop (c : ℤ) : MartingaleOnCover (fun j ↦ g (min j c)) ℱ μ := by
-    have hsp : MeasureTheory.stoppedProcess g (fun _ ↦ (c : WithTop ℤ)) =
+  have hstop (c : ι) : MartingaleOnCover (fun j ↦ g (min j c)) ℱ μ := by
+    have hsp : MeasureTheory.stoppedProcess g (fun _ ↦ (c : WithTop ι)) =
         fun j ↦ g (min j c) := by
       funext j ω
       simp [MeasureTheory.stoppedProcess, ← WithTop.coe_inf]
