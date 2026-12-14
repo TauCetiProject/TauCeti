@@ -7,6 +7,7 @@ module
 
 public import Mathlib.RingTheory.Localization.AsSubring
 public import TauCeti.RingTheory.Polynomial.Cyclotomic.Completion.Laurent
+import TauCeti.RingTheory.Localization.Defs
 
 /-!
 # Cyclotomic fractions of a cyclotomic completion
@@ -25,10 +26,9 @@ commutative ring and for every set of orders.
   (`TauCeti.CycloCompletion.exists_eq_fromPoly_add_mul`), so `x / f = c + b / f`.
 * An element of `R[q]^S` that is a Laurent fraction is a Laurent polynomial:
   `R[q]^S ∩ R[q, q⁻¹][Φ⁻¹] = R[q, q⁻¹]` (Proposition 7.3). The argument is the *Laurent image
-  criterion*: if `f x` is a Laurent polynomial `g` for an index `f`, then `g` vanishes modulo `f`,
-  so `f` divides `g` among the Laurent polynomials, because the Laurent map induces
-  `R[q, q⁻¹]/(f) ≃ R[q]/(f)` (`TauCeti.CycloCompletion.ker_proj_comp_fromLaurent`). As `f` is a
-  non-zero-divisor of `R[q]^S`, `x` is the Laurent polynomial `g / f`.
+  criterion* (`TauCeti.CycloCompletion.exists_eq_fromLaurent_of_fromPoly_mul_eq`): if `f x` is a
+  Laurent polynomial `g` for an index `f`, then `f` divides `g` among the Laurent polynomials, and
+  `x` is the Laurent polynomial `g / f`.
 
 Both propositions are stated for arbitrary localizations `A` of `R[q]^S` and `B` of `R[q, q⁻¹]`
 at the cyclotomic denominators, such as Mathlib's `Localization` carriers.
@@ -56,8 +56,6 @@ and the two propositions become the identities `im A = R[q]^S + im B` and
 * `TauCeti.CycloCompletion.cycloDenominators_le_nonZeroDivisors`,
   `TauCeti.CycloCompletion.laurentCycloDenominators_le_nonZeroDivisors`: the cyclotomic
   denominators are non-zero-divisors.
-* `TauCeti.CycloCompletion.exists_eq_fromLaurent_of_fromPoly_mul_eq`: the Laurent image
-  criterion.
 * `TauCeti.CycloCompletion.exists_eq_algebraMap_add_laurentLocalizationMap`: Proposition 7.2,
   `R[q]^S[Φ⁻¹] = R[q]^S + R[q, q⁻¹][Φ⁻¹]`.
 * `TauCeti.CycloCompletion.exists_eq_fromLaurent_of_algebraMap_eq`: Proposition 7.3,
@@ -145,21 +143,6 @@ theorem laurentCycloDenominators_le_nonZeroDivisors :
   rw [← algebraMap_eq_toLaurent]
   exact IsLocalization.nonZeroDivisors_le_comap (.powers (X : R[X])) R[T;T⁻¹]
     (monic_of_mem_cycloIndex hf).mem_nonZeroDivisors
-
-/-- **The Laurent image criterion** (Habiro, proof of Proposition 7.3). If an index multiple `f x`
-of `x ∈ R[q]^S` is a Laurent polynomial `g`, then `f` divides `g` among the Laurent polynomials,
-and `x` is the Laurent polynomial `g / f`. -/
-theorem exists_eq_fromLaurent_of_fromPoly_mul_eq {f : R[X]} (hf : f ∈ cycloIndex R S)
-    {x : CycloCompletion R S} {g : R[T;T⁻¹]} (h : fromPoly R S f * x = fromLaurent R S g) :
-    ∃ p : R[T;T⁻¹], g = toLaurent f * p ∧ x = fromLaurent R S p := by
-  have hg : g ∈ RingHom.ker ((proj (⟨f, hf⟩ : cycloIndex R S)).comp (fromLaurent R S) :
-      R[T;T⁻¹] →+* AdjoinRoot f) := by
-    rw [RingHom.mem_ker, AlgHom.coe_toRingHom, AlgHom.comp_apply, ← h, map_mul, proj_fromPoly,
-      AdjoinRoot.mk_self, zero_mul]
-  rw [ker_proj_comp_fromLaurent, Ideal.mem_span_singleton'] at hg
-  obtain ⟨p, rfl⟩ := hg
-  refine ⟨p, mul_comm _ _, fromPoly_mul_injective ⟨f, hf⟩ ?_⟩
-  simp only [h, map_mul, fromLaurent_toLaurent, mul_comm]
 
 variable {A B : Type*} [CommRing A] [Algebra (CycloCompletion R S) A]
   [IsLocalization (cycloDenominators R S) A] [CommRing B] [Algebra R[T;T⁻¹] B]
@@ -318,14 +301,13 @@ theorem mem_range_laurentLocalizationToFractionRing_iff {z : K} :
     z ∈ Set.range (laurentLocalizationToFractionRing R S B K) ↔
       ∃ g, ∃ f ∈ cycloIndex R S,
         algebraMap _ K (fromPoly R S f) * z = algebraMap _ K (fromLaurent R S g) := by
+  rw [laurentLocalizationToFractionRing, IsLocalization.mem_range_lift_iff]
   constructor
-  · rintro ⟨b, rfl⟩
-    obtain ⟨g, ⟨s, hs⟩, rfl⟩ := IsLocalization.exists_mk'_eq (laurentCycloDenominators R S) b
+  · rintro ⟨⟨_, hs⟩, g, hg⟩
     obtain ⟨f, hf, rfl⟩ := mem_laurentCycloDenominators.1 hs
-    exact ⟨g, f, hf, laurentLocalizationToFractionRing_mk'_spec' g hf⟩
+    exact ⟨g, f, hf, by simpa using hg.symm⟩
   · rintro ⟨g, f, hf, h⟩
-    exact ⟨_, (isUnit_algebraMap_fromPoly hf).mul_left_cancel
-      ((laurentLocalizationToFractionRing_mk'_spec' g hf).trans h.symm)⟩
+    exact ⟨⟨_, toLaurent_mem_laurentCycloDenominators hf⟩, g, by simpa using h.symm⟩
 
 /-- **Habiro, Proposition 7.2**, in a total ring of fractions `K` of `R[q]^S`: the image of
 `R[q]^S[Φ⁻¹]` consists of the sums of an element of `R[q]^S` and an element of the image of
