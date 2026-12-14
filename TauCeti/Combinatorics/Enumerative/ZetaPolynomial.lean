@@ -9,8 +9,8 @@ public import Mathlib.Combinatorics.Enumerative.IncidenceAlgebra
 public import Mathlib.Order.Grade
 public import Mathlib.RingTheory.Binomial
 import Mathlib.Algebra.Polynomial.Roots
-import Mathlib.Order.Fin.InsertNth
 import TauCeti.Combinatorics.Enumerative.IncidenceAlgebra
+import TauCeti.Order.Fin.Monotone
 import TauCeti.RingTheory.Nilpotent.BinomialPow
 
 /-!
@@ -240,52 +240,12 @@ end Chains
 
 section Multichains
 
-/-- Appending the top element `b` to an `m`-step multichain from `a` to some `x ∈ [a, b]` gives
-the `(m + 1)`-step multichains from `a` to `b`. -/
-private def multichainSuccEquiv [LocallyFiniteOrder P] (m : ℕ) (a b : P) :
-    {f : Fin (m + 1 + 1) → P // Monotone f ∧ f 0 = a ∧ f (Fin.last (m + 1)) = b} ≃
-      Σ x : Icc a b, {g : Fin (m + 1) → P // Monotone g ∧ g 0 = a ∧ g (Fin.last m) = x} where
-  toFun
-    | ⟨f, hf, h0, hl⟩ => ⟨⟨f (Fin.last m).castSucc, mem_Icc.2
-        ⟨h0.ge.trans (hf (Fin.zero_le _)), (hf (Fin.le_last _)).trans hl.le⟩⟩,
-      ⟨Fin.init f, fun _ _ h ↦ hf (Fin.castSucc_le_castSucc_iff.2 h),
-        by rw [Fin.init, Fin.castSucc_zero, h0], rfl⟩⟩
-  invFun
-    | ⟨⟨x, hx⟩, ⟨g, hg, h0, hl⟩⟩ => ⟨Fin.snoc g b, by
-        rw [← Fin.insertNth_last']
-        exact Fin.insertNth_last_monotone hg b (hl.le.trans (mem_Icc.1 hx).2),
-      by rw [← Fin.castSucc_zero, Fin.snoc_castSucc, h0], Fin.snoc_last _ _⟩
-  left_inv
-    | ⟨f, hf, h0, hl⟩ => Subtype.ext <| (congrArg _ hl.symm).trans (Fin.snoc_init_self f)
-  right_inv
-    | ⟨⟨x, hx⟩, ⟨g, hg, h0, hl⟩⟩ => Sigma.subtype_ext
-      (Subtype.ext ((Fin.snoc_castSucc (α := fun _ ↦ P) _ _ _).trans hl))
-      (Fin.init_snoc (α := fun _ ↦ P) _ _)
-
-/-- An `m`-step multichain from `a` to `b` takes its values in `[a, b]`, so it is the same as an
-`m`-step multichain of maps into `[a, b]`. -/
-private def multichainIccEquiv [LocallyFiniteOrder P] (m : ℕ) (a b : P) :
-    {f : Fin (m + 1) → Icc a b // Monotone f ∧ (f 0 : P) = a ∧ (f (Fin.last m) : P) = b} ≃
-      {f : Fin (m + 1) → P // Monotone f ∧ f 0 = a ∧ f (Fin.last m) = b} where
-  toFun f := ⟨fun i ↦ f.val i, fun _ _ h ↦ f.property.1 h, f.property.2⟩
-  invFun f := ⟨fun i ↦ ⟨f.val i, mem_Icc.2
-      ⟨f.property.2.1.ge.trans (f.property.1 (Fin.zero_le i)),
-        (f.property.1 (Fin.le_last i)).trans f.property.2.2.le⟩⟩,
-    fun _ _ h ↦ f.property.1 h, f.property.2⟩
-  left_inv _ := rfl
-  right_inv _ := rfl
-
-/-- There are finitely many `m`-step multichains from `a` to `b`. -/
-instance instFiniteMonotoneFinEndpoints [LocallyFiniteOrder P] {m : ℕ} {a b : P} :
-    Finite {f : Fin (m + 1) → P // Monotone f ∧ f 0 = a ∧ f (Fin.last m) = b} :=
-  Finite.of_equiv _ (multichainIccEquiv m a b)
-
 /-- `numMultichains P m a b` is the number of monotone maps `f : Fin (m + 1) → P` with
 `f 0 = a` and `f (Fin.last m) = b`. -/
 theorem numMultichains_eq_natCard [LocallyFiniteOrder P] (m : ℕ) (a b : P) :
     numMultichains P m a b =
       Nat.card {f : Fin (m + 1) → P // Monotone f ∧ f 0 = a ∧ f (Fin.last m) = b} :=
-  Nat.card_congr (multichainIccEquiv m a b)
+  Nat.card_congr (Fin.monotoneIccEquiv m a b)
 
 /-- There is one `0`-step multichain from `a` to `b` if `a = b`, and none otherwise. -/
 @[simp]
@@ -304,7 +264,7 @@ multichain from `a` to some `x ∈ [a, b]` followed by `b`. -/
 theorem numMultichains_succ [LocallyFiniteOrder P] (m : ℕ) (a b : P) :
     numMultichains P (m + 1) a b = ∑ x ∈ Icc a b, numMultichains P m a x := by
   simp only [numMultichains_eq_natCard]
-  rw [Nat.card_congr (multichainSuccEquiv m a b), Nat.card_sigma,
+  rw [Nat.card_congr (Fin.monotoneSnocEquiv m a b), Nat.card_sigma,
     ← sum_coe_sort (Icc a b)]
 
 /-- `ζ ^ m (a, b)` is the number of `m`-step multichains from `a` to `b`. -/
