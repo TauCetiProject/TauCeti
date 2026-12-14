@@ -173,7 +173,9 @@ variable {K}
 of `λ` to the hermitian `ℚ`-line of `(𝓞 K, λ)`. -/
 @[simp]
 theorem ofInfinitePartQuotientEquiv_mk (l : InfinitePlace K → ℝ) :
-    ofInfinitePartQuotientEquiv K (Submodule.Quotient.mk l) = ofInfinitePart K l := (rfl)
+    ofInfinitePartQuotientEquiv K (Submodule.Quotient.mk l) = ofInfinitePart K l := by
+  rw [ofInfinitePartQuotientEquiv, LinearEquiv.trans_apply, Submodule.quotEquivOfEq_mk,
+    LinearMap.quotKerEquivOfSurjective_apply_mk]
 
 end RatArakelovPicardGroup
 
