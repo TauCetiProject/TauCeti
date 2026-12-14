@@ -14,9 +14,9 @@ For a set `A` of finite places, coefficients `c` on `G_f` and a function `y` on 
 `rallisSeries c A y g = Σ_{q ∈ G_f/K_A} c(r(q)) · y(g · (1, r(q)))` sums the right translates of
 `y` by the representatives `r(q)` of the cosets of the level `K_A` (`cosetRep`). If the moduli
 `|c(r(q))|` are summable, then for bounded `y` the series converges absolutely and uniformly
-(`summable_norm_rallisSeries_term`, `tendstoUniformly_rallisSeries`), is bounded by the sum of the
-moduli times `sup |y|` (`norm_rallisSeries_le`) and is continuous for continuous `y`
-(`continuous_rallisSeries`); it commutes with left translations (`rallisSeries_comp_mul_left`).
+(`summable_norm_rallisSeries_term`, `hasSum_rallisSeries`, `tendstoUniformly_rallisSeries`), is
+bounded by the sum of the moduli times `sup |y|` (`norm_rallisSeries_le`) and is continuous for
+continuous `y` (`continuous_rallisSeries`); it commutes with left translations (`rallisSeries_comp_mul_left`).
 The moduli are summable when `E` contains roots of `X² + X + 1` and `X² + 1`, `2n < M` and
 `|c| ≤ [L : L ∩ g⁻¹L]^{-M/2}` (`summable_norm_cosetRep_of_le_vacuumCoeffNorm`).
 
@@ -87,6 +87,13 @@ theorem summable_norm_rallisSeries_term (g : adelicUnitaryGroup E s) :
     Summable fun q : finiteAdelicUnitaryGroup E ι ⧸ integralOn E ι A ↦
       ‖c (cosetRep q) * y (g * adelicUnitaryGroup.ofFinite E s (cosetRep q))‖ :=
   (hc.mul_right C).of_nonneg_of_le (fun _ ↦ norm_nonneg _) fun _ ↦ norm_mul_le_of_le le_rfl (hy _)
+
+/-- For `y` bounded, the terms of `rallisSeries c A y g` sum to it. -/
+theorem hasSum_rallisSeries (g : adelicUnitaryGroup E s) :
+    HasSum (fun q : finiteAdelicUnitaryGroup E ι ⧸ integralOn E ι A ↦
+      c (cosetRep q) * y (g * adelicUnitaryGroup.ofFinite E s (cosetRep q)))
+      (rallisSeries c A y g) :=
+  (summable_norm_rallisSeries_term hc hy g).of_norm.hasSum
 
 /-- For `y` bounded by `C`, the partial sums of `rallisSeries c A y` over finite sets of cosets
 converge to it uniformly. -/
