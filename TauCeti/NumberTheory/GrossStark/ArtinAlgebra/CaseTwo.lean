@@ -16,6 +16,7 @@ import Mathlib.RingTheory.MvPolynomial.Ideal
 import Mathlib.RingTheory.Noetherian.Nilpotent
 import Mathlib.Tactic.LinearCombination
 import TauCeti.Algebra.Polynomial.AlgebraMap
+import TauCeti.Data.Fintype.Powerset
 import TauCeti.RingTheory.LocalRing.NilMaximalIdeal
 import TauCeti.RingTheory.MvPolynomial.Quotient.CoordinateBasis
 
@@ -508,23 +509,20 @@ lemma residueFieldEquiv_residue {K : Type*} [Field K] (b v : K) (x : CaseTwoAlge
 /-- Over a field, `π` lies in the maximal ideal, so its residue is zero. -/
 @[simp]
 lemma residue_pi {K : Type*} [Field K] (b v : K) :
-    IsLocalRing.residue _ (pi K ι s b v) = 0 := by
-  rw [IsLocalRing.residue_eq_zero_iff, maximalIdeal_eq, RingHom.mem_ker, RingHom.coe_coe,
-    augmentation_pi]
+    IsLocalRing.residue _ (pi K ι s b v) = 0 :=
+  (residueFieldEquiv ι s b v).injective (by simp)
 
 /-- Over a field, `y` lies in the maximal ideal, so its residue is zero. -/
 @[simp]
 lemma residue_y {K : Type*} [Field K] (b v : K) :
-    IsLocalRing.residue _ (y K ι s b v) = 0 := by
-  rw [IsLocalRing.residue_eq_zero_iff, maximalIdeal_eq, RingHom.mem_ker, RingHom.coe_coe,
-    augmentation_y]
+    IsLocalRing.residue _ (y K ι s b v) = 0 :=
+  (residueFieldEquiv ι s b v).injective (by simp)
 
 /-- Over a field, each `ε_i` lies in the maximal ideal, so its residue is zero. -/
 @[simp]
 lemma residue_eps {K : Type*} [Field K] (b v : K) (i : ι) :
-    IsLocalRing.residue _ (eps K ι s b v i) = 0 := by
-  rw [IsLocalRing.residue_eq_zero_iff, maximalIdeal_eq, RingHom.mem_ker, RingHom.coe_coe,
-    augmentation_eps]
+    IsLocalRing.residue _ (eps K ι s b v i) = 0 :=
+  (residueFieldEquiv ι s b v).injective (by simp)
 
 end augmentation
 
@@ -1029,20 +1027,9 @@ variable (ι s) in
 theorem finrank_eq [Nontrivial R] (hw : IsUnit w) :
     Module.finrank R (CaseTwoAlgebra R ι s a w) = 2 ^ Fintype.card ι + 2 * s - 2 := by
   classical
-  have hcard : Fintype.card {J : Finset ι // J.Nonempty ∧ J ≠ Finset.univ} + 2 =
-      2 ^ Fintype.card ι := by
-    have h := Finset.card_filter_add_card_filter_not (s := (Finset.univ : Finset (Finset ι)))
-      (fun J : Finset ι => J.Nonempty ∧ J ≠ Finset.univ)
-    have hcompl : Finset.univ.filter (fun J : Finset ι => ¬ (J.Nonempty ∧ J ≠ Finset.univ)) =
-        {∅, Finset.univ} := by
-      ext J
-      simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_insert,
-        Finset.mem_singleton, not_and_or, not_not, Finset.not_nonempty_iff_eq_empty]
-    rw [hcompl, Finset.card_pair Finset.univ_nonempty.ne_empty.symm, Finset.card_univ,
-      Fintype.card_finset] at h
-    rw [Fintype.card_subtype, h]
+  have := Nat.one_lt_two_pow (Fintype.card_pos (α := ι)).ne'
   rw [Module.finrank_eq_card_basis (basis R ι s a hw), Fintype.card_sum, Fintype.card_sum,
-    Fintype.card_fin]
+    Fintype.card_fin, Fintype.card_finset_nonempty_ne_univ]
   omega
 
 /-! ### The leading line -/

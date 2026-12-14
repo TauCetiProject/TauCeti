@@ -352,16 +352,14 @@ lemma residueFieldEquiv_residue {K : Type*} [Field K] (b : K) (x : CaseOneAlgebr
 /-- Over a field, `π` lies in the maximal ideal, so its residue is zero. -/
 @[simp]
 lemma residue_pi {K : Type*} [Field K] (b : K) :
-    IsLocalRing.residue _ (pi K ι s b) = 0 := by
-  rw [IsLocalRing.residue_eq_zero_iff, maximalIdeal_eq, RingHom.mem_ker, RingHom.coe_coe,
-    augmentation_pi]
+    IsLocalRing.residue _ (pi K ι s b) = 0 :=
+  (residueFieldEquiv ι s b).injective (by simp)
 
 /-- Over a field, each `ε_i` lies in the maximal ideal, so its residue is zero. -/
 @[simp]
 lemma residue_eps {K : Type*} [Field K] (b : K) (i : ι) :
-    IsLocalRing.residue _ (eps K ι s b i) = 0 := by
-  rw [IsLocalRing.residue_eq_zero_iff, maximalIdeal_eq, RingHom.mem_ker, RingHom.coe_coe,
-    augmentation_eps]
+    IsLocalRing.residue _ (eps K ι s b i) = 0 :=
+  (residueFieldEquiv ι s b).injective (by simp)
 
 end augmentation
 
