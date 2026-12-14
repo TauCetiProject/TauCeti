@@ -44,7 +44,10 @@ a positive cohomology assignment other than positivity:
 **The charge of a relative class.** Pairing with a class `c ∈ H²(Y, Y ∖ Z; ℤ)` turns these laws
 into the laws of an integer assignment: the **charge** `TauCeti.relativeCharge c σ` is the Kronecker
 pairing `⟨c, σ_*[𝔻]_A⟩ = ⟨σ^* c, [𝔻]_A⟩`, the relative Euler degree of `c` along `σ`. It is additive
-in `c` (`TauCeti.relativeCharge_add`). When it is positive on the nonconstant pseudoholomorphic
+in `c` (`TauCeti.relativeCharge_add`, `TauCeti.relativeCharge_zsmul`) and obeys the vacuum,
+homotopy, degree and additivity laws for every `c` (`TauCeti.relativeCharge_eq_zero`,
+`TauCeti.relativeCharge_eq_of_homotopy`, `TauCeti.relativeCharge_comp`,
+`TauCeti.relativeCharge_eq_sum`). When it is positive on the nonconstant pseudoholomorphic
 discs meeting `Z`, the charges form a positive cohomology assignment
 (`TauCeti.PositiveCohomologyAssignment.ofRelativeClass`).
 
@@ -67,6 +70,9 @@ charges of a Hermitian line with a framing section are the relative Euler degree
 * `ContinuousMap.relativeDiscClass_eq_zero`, `ContinuousMap.relativeDiscClass_eq_of_homotopy`,
   `ContinuousMap.relativeDiscClass_comp`, `ContinuousMap.relativeDiscClass_eq_sum`: the vacuum,
   homotopy, degree and additivity laws of the relative class of a disc.
+* `TauCeti.relativeCharge_eq_zero`, `TauCeti.relativeCharge_eq_of_homotopy`,
+  `TauCeti.relativeCharge_comp`, `TauCeti.relativeCharge_eq_sum`: the same laws for the charge of
+  any relative class.
 * `ContinuousMap.sectionZeroCharge_eq_relativeCharge`: the zero charge of a disc for a map to a
   complex line bundle is the charge of the pulled-back Thom class.
 
@@ -121,7 +127,7 @@ theorem relativeDiscClass_eq_zero {σ : C(𝔻, Y)} {Z : Set Y} (h : IsCompact (
       (isZero_localHomology_empty _ 2).eq_zero_of_tgt (localHomologyRestriction _ _ 2),
       Limits.zero_comp]
   rw [relativeDiscClass, hmap]
-  rfl
+  simp only [ModuleCat.hom_zero, LinearMap.zero_apply]
 
 /-- **The homotopy law.** Discs joined by a homotopy whose total preimage of `Z` is compact have the
 same relative class. -/
@@ -171,10 +177,12 @@ theorem relativeDiscClass_eq_sum_of_isOpenEmbedding {ι : Type} [Fintype ι] {σ
     σ.relativeDiscClass Z h = ∑ i, (σ.comp (e i)).relativeDiscClass Z (h' i) := by
   set O := (complexHomologicalOrientation ℂ).comap Complex.UnitDisc.isOpenEmbedding_coe
   rw [relativeDiscClass, O.fundamentalClassOn_eq_sum_localHomologyMap_of_isOpenEmbedding _ h he
-    (fun i ↦ by rw [HomologicalOrientation.comap_comap]; exact ho i) hdisj
+    (fun i k hik ↦ (hdisj hik).mono inter_subset_right inter_subset_right)
     (fun z hz ↦ mem_iUnion.2 (hcov z hz)) h', map_sum]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
-  rw [relativeDiscClass, ← ConcreteCategory.comp_apply, localHomologyMap_comp]
+  -- Each `e i` pulls the orientation of `𝔻` back to itself.
+  have hO : O.comap (he i) = O := by rw [HomologicalOrientation.comap_comap]; exact ho i
+  rw [hO, relativeDiscClass, ← ConcreteCategory.comp_apply, localHomologyMap_comp]
 
 /-- **Additivity.** If finitely many disjoint round discs `B(cᵢ, rᵢ) ⊆ 𝔻` contain `σ⁻¹(Z)`, the
 relative class of `σ` is the sum of the relative classes of its restrictions `σ ∘ sᵢ` to them,
@@ -236,6 +244,12 @@ theorem relativeCharge_eq_singularKronecker_singularCohomologyMap
   rw [TopPair.singularKronecker_naturality, relativeCharge, ContinuousMap.relativeDiscClass,
     localHomologyMap_def, ModuleCat.hom_comp, LinearMap.comp_apply]
 
+/-- The charge of the zero class vanishes. -/
+@[simp]
+theorem relativeCharge_zero (σ : C(𝔻, Y)) (h : IsCompact (σ ⁻¹' Z)) :
+    relativeCharge (Z := Z) 0 σ h = 0 := by
+  simp [relativeCharge]
+
 /-- The charge is additive in the relative class. -/
 @[simp]
 theorem relativeCharge_add
@@ -244,6 +258,98 @@ theorem relativeCharge_add
     (σ : C(𝔻, Y)) (h : IsCompact (σ ⁻¹' Z)) :
     relativeCharge (c + c') σ h = relativeCharge c σ h + relativeCharge c' σ h := by
   simp [relativeCharge]
+
+/-- The charge of the negated class is the negated charge. -/
+@[simp]
+theorem relativeCharge_neg
+    (c : (TopPair.ofSubset (Zᶜ : Set (TopCat.of Y))).singularCohomology
+      (ModuleCat.of ℤ (ULift.{0} ℤ)) ℤ (ModuleCat.of ℤ (ULift.{0} ℤ)) 2)
+    (σ : C(𝔻, Y)) (h : IsCompact (σ ⁻¹' Z)) :
+    relativeCharge (-c) σ h = -relativeCharge c σ h := by
+  simp [relativeCharge]
+
+/-- The charge of a difference of classes is the difference of their charges. -/
+@[simp]
+theorem relativeCharge_sub
+    (c c' : (TopPair.ofSubset (Zᶜ : Set (TopCat.of Y))).singularCohomology
+      (ModuleCat.of ℤ (ULift.{0} ℤ)) ℤ (ModuleCat.of ℤ (ULift.{0} ℤ)) 2)
+    (σ : C(𝔻, Y)) (h : IsCompact (σ ⁻¹' Z)) :
+    relativeCharge (c - c') σ h = relativeCharge c σ h - relativeCharge c' σ h := by
+  simp [relativeCharge]
+
+/-- The charge of an integer multiple of a class is that multiple of its charge. -/
+@[simp]
+theorem relativeCharge_zsmul (m : ℤ)
+    (c : (TopPair.ofSubset (Zᶜ : Set (TopCat.of Y))).singularCohomology
+      (ModuleCat.of ℤ (ULift.{0} ℤ)) ℤ (ModuleCat.of ℤ (ULift.{0} ℤ)) 2)
+    (σ : C(𝔻, Y)) (h : IsCompact (σ ⁻¹' Z)) :
+    relativeCharge (m • c) σ h = m * relativeCharge c σ h := by
+  simp [relativeCharge]
+
+/-! ### The laws of the charge -/
+
+section Laws
+
+variable
+  (c : (TopPair.ofSubset (Zᶜ : Set (TopCat.of Y))).singularCohomology
+    (ModuleCat.of ℤ (ULift.{0} ℤ)) ℤ (ModuleCat.of ℤ (ULift.{0} ℤ)) 2)
+
+/-- **The vacuum law.** A disc missing `Z` has charge zero. -/
+theorem relativeCharge_eq_zero {σ : C(𝔻, Y)} (h : IsCompact (σ ⁻¹' Z)) (hZ : ∀ z, σ z ∉ Z) :
+    relativeCharge c σ h = 0 := by
+  rw [relativeCharge, σ.relativeDiscClass_eq_zero h hZ, map_zero, ULift.zero_down]
+
+/-- **The homotopy law.** Discs joined by a homotopy whose total preimage of `Z` is compact have the
+same charge. -/
+theorem relativeCharge_eq_of_homotopy {σ₀ σ₁ : C(𝔻, Y)} (F : σ₀.Homotopy σ₁)
+    (hF : IsCompact ((F : unitInterval × 𝔻 → Y) ⁻¹' Z)) (h₀ : IsCompact (σ₀ ⁻¹' Z))
+    (h₁ : IsCompact (σ₁ ⁻¹' Z)) : relativeCharge c σ₀ h₀ = relativeCharge c σ₁ h₁ := by
+  rw [relativeCharge, relativeCharge, ContinuousMap.relativeDiscClass_eq_of_homotopy F hF h₀ h₁]
+
+/-- **The degree law.** For a proper reparametrization `θ : 𝔻 → 𝔻`, the charge of `σ ∘ θ` is
+`deg θ` times that of `σ`, the degree being taken for any orientation `o` of `𝔻` on both sides. -/
+theorem relativeCharge_comp (o : HomologicalOrientation 𝔻 ℂ 2) {σ : C(𝔻, Y)}
+    (h : IsCompact (σ ⁻¹' Z)) {θ : C(𝔻, 𝔻)} (hθ : IsProperMap θ)
+    (h' : IsCompact ((σ.comp θ) ⁻¹' Z)) :
+    relativeCharge c (σ.comp θ) h' =
+      o.degree o Complex.finrank_real_complex θ * relativeCharge c σ h := by
+  rw [relativeCharge, relativeCharge, ContinuousMap.relativeDiscClass_comp o h hθ h', map_zsmul,
+    ULift.smul_down, smul_eq_mul]
+
+/-- **Additivity over embedded subdiscs.** Let `e i : 𝔻 → 𝔻` be finitely many orientation-preserving
+open embeddings with pairwise disjoint images containing `σ⁻¹(Z)`, as in
+`ContinuousMap.relativeDiscClass_eq_sum_of_isOpenEmbedding`. Then the charge of `σ` is the sum of
+the charges of its restrictions `σ ∘ e i`. -/
+theorem relativeCharge_eq_sum_of_isOpenEmbedding {ι : Type} [Fintype ι] {σ : C(𝔻, Y)}
+    (h : IsCompact (σ ⁻¹' Z)) (e : ι → C(𝔻, 𝔻)) (he : ∀ i, IsOpenEmbedding (e i))
+    (ho : ∀ i, (complexHomologicalOrientation ℂ).comap
+      (Complex.UnitDisc.isOpenEmbedding_coe.comp (he i)) =
+        (complexHomologicalOrientation ℂ).comap Complex.UnitDisc.isOpenEmbedding_coe)
+    (hdisj : Pairwise fun i j ↦ Disjoint (range (e i)) (range (e j)))
+    (hcov : ∀ z, σ z ∈ Z → ∃ i, z ∈ range (e i)) (h' : ∀ i, IsCompact ((σ.comp (e i)) ⁻¹' Z)) :
+    relativeCharge c σ h = ∑ i, relativeCharge c (σ.comp (e i)) (h' i) := by
+  rw [relativeCharge,
+    ContinuousMap.relativeDiscClass_eq_sum_of_isOpenEmbedding h e he ho hdisj hcov h', map_sum]
+  -- `ULift.down` commutes with finite sums, being additive.
+  simpa only [AddMonoidHom.mk'_apply, relativeCharge] using
+    map_sum (AddMonoidHom.mk' (ULift.down : ULift.{0} ℤ → ℤ) fun _ _ ↦ ULift.add_down) _ _
+
+/-- **Additivity.** If finitely many disjoint round discs `B(cᵢ, rᵢ) ⊆ 𝔻` contain `σ⁻¹(Z)`, the
+charge of `σ` is the sum of the charges of its restrictions `σ ∘ sᵢ` to them, where
+`sᵢ = TauCeti.Complex.UnitDisc.subdisc cᵢ rᵢ`. -/
+theorem relativeCharge_eq_sum {ι : Type} [Fintype ι] {σ : C(𝔻, Y)} (h : IsCompact (σ ⁻¹' Z))
+    (a : ι → ℂ) (r : ι → ℝ) (ha : ∀ i, ‖a i‖ + r i ≤ 1) (hr : ∀ i, 0 < r i)
+    (hdisj : Pairwise fun i j ↦ Disjoint (ball (a i) (r i)) (ball (a j) (r j)))
+    (hcov : ∀ z, σ z ∈ Z → ∃ i, (z : ℂ) ∈ ball (a i) (r i))
+    (h' : ∀ i, IsCompact ((σ.comp (subdisc (a i) (r i) (ha i) (hr i))) ⁻¹' Z)) :
+    relativeCharge c σ h =
+      ∑ i, relativeCharge c (σ.comp (subdisc (a i) (r i) (ha i) (hr i))) (h' i) :=
+  relativeCharge_eq_sum_of_isOpenEmbedding c h _ (fun _ ↦ isOpenEmbedding_subdisc)
+    (fun _ ↦ comap_coe_comp_subdisc_complexHomologicalOrientation)
+    (fun _ _ hij ↦ disjoint_range_subdisc (hdisj hij))
+    (fun z hz ↦ (hcov z hz).imp fun _ ↦ mem_range_subdisc.2) h'
+
+end Laws
 
 section Assignment
 
@@ -262,16 +368,10 @@ def PositiveCohomologyAssignment.ofRelativeClass
         (ball 0 1) → (∃ z w, σ z ≠ σ w) → (∃ z, σ z ∈ Z) → 0 < relativeCharge c σ h) :
     PositiveCohomologyAssignment J Z where
   charge σ h := relativeCharge c σ h
-  charge_eq_zero σ h hZ := by
-    rw [relativeCharge, σ.relativeDiscClass_eq_zero h hZ, map_zero, ULift.zero_down]
-  charge_eq_of_homotopy F hF h₀ h₁ := by
-    rw [relativeCharge, relativeCharge, ContinuousMap.relativeDiscClass_eq_of_homotopy F hF h₀ h₁]
-  charge_comp o σ h θ hθ h' := by
-    rw [relativeCharge, relativeCharge, ContinuousMap.relativeDiscClass_comp o h hθ h', map_zsmul,
-      ULift.smul_down, smul_eq_mul]
-  charge_eq_sum σ h c r hc hr hdisj hcov h' := by
-    rw [relativeCharge, ContinuousMap.relativeDiscClass_eq_sum h c r hc hr hdisj hcov h', map_sum]
-    exact map_sum AddEquiv.ulift _ _
+  charge_eq_zero _ h hZ := relativeCharge_eq_zero c h hZ
+  charge_eq_of_homotopy F hF h₀ h₁ := relativeCharge_eq_of_homotopy c F hF h₀ h₁
+  charge_comp o _ h _ hθ h' := relativeCharge_comp c o h hθ h'
+  charge_eq_sum _ h a r ha hr hdisj hcov h' := relativeCharge_eq_sum c h a r ha hr hdisj hcov h'
   charge_pos σ h u hu hhol hnc hZ := hpos σ h u hu hhol hnc hZ
 
 /-- The integer of a disc for the assignment of a relative class is its charge. -/
