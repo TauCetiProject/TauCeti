@@ -21,8 +21,9 @@ This file collects elementary properties and product estimates for Mathlib's coe
 * Coefficientwise characterization (`Polynomial.supNorm_le_iff`) and identification with
   `Polynomial.gaussNorm v 1` for any function `v` agreeing with the norm
   (`Polynomial.supNorm_eq_gaussNorm`).
-* Invariance under norm-preserving coefficient maps (`Polynomial.supNorm_map`) and polynomial
-  reversal (`Polynomial.supNorm_reverse`), and scaling under constant multiplication when the
+* Invariance under norm-preserving coefficient maps (`Polynomial.supNorm_map`), polynomial
+  reversal (`Polynomial.supNorm_reverse`), negation (`Polynomial.supNorm_neg`), and subtraction
+  swap (`Polynomial.supNorm_sub_comm`), and scaling under constant multiplication when the
   coefficient norm is multiplicative (`Polynomial.supNorm_mul_C`).
 * Lower bounds and degree rigidity: `1 ≤ q.supNorm` for monic polynomials
   (`Polynomial.Monic.one_le_supNorm`), `1 ≤ p.supNorm` for nonzero integer polynomials
@@ -81,6 +82,15 @@ theorem supNorm_reverse (p : R[X]) : p.reverse.supNorm = p.supNorm :=
     (supNorm_le_iff.2 fun i ↦ by
       simpa only [coeff_reverse, revAt_invol] using p.reverse.le_supNorm (revAt p.natDegree i))
 
+/-- Negating a polynomial preserves its coefficient sup norm. -/
+@[simp]
+theorem supNorm_neg (p : R[X]) : (-p).supNorm = p.supNorm := by
+  simp only [supNorm_eq_iSup, coeff_neg, norm_neg]
+
+/-- The coefficient sup norm of a difference is symmetric in the two polynomials. -/
+theorem supNorm_sub_comm (p q : R[X]) : (p - q).supNorm = (q - p).supNorm := by
+  rw [← neg_sub, supNorm_neg]
+
 /-- Multiplication by a constant scales the coefficient sup norm when the
 coefficient norm is multiplicative. -/
 @[simp]
@@ -108,7 +118,7 @@ theorem Monic.natDegree_eq_of_supNorm_sub_lt_one {R : Type*} [SeminormedRing R] 
     p.natDegree = q.natDegree := by
   by_contra hne
   wlog hlt : p.natDegree < q.natDegree generalizing p q
-  · exact this hq hp (by simpa [supNorm_eq_iSup, norm_sub_rev] using h) (Ne.symm hne) (by omega)
+  · exact this hq hp (supNorm_sub_comm p q ▸ h) (Ne.symm hne) (by omega)
   have h1 : (1 : ℝ) ≤ (p - q).supNorm := by
     simpa [coeff_eq_zero_of_natDegree_lt hlt, hq.coeff_natDegree] using
       (p - q).le_supNorm q.natDegree
