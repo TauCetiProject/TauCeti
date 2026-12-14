@@ -8,10 +8,10 @@ module
 public import TauCeti.Analysis.HeisenbergModel.Fock.Basic
 
 /-!
-# The block of sign `−1` for the signs `(+1, −1)`
+# The block of sign `−1` for the signs `(+1, −1)` on `p ⊕ q`
 
-For the signs `+1` on the first and `−1` on the second copy of `p`, the block `u₋₋` of a matrix `u`
-on the coordinates of sign `−1` has the determinant of the lower right block of `u`.
+For the signs `+1` on `p` and `−1` on `q`, the block `u₋₋` of a matrix `u` on `p ⊕ q` on the
+coordinates of sign `−1` has the determinant of the lower right block of `u`.
 
 ## Main results
 
@@ -31,14 +31,14 @@ open Matrix
 
 namespace TauCeti.Fock
 
-/-- For the signs `+1` on the first and `-1` on the second copy of `p`, the block `u₋₋` of `u` on
-the coordinates of sign `-1` has the determinant of the lower right block of `u`. -/
-theorem det_negBlock_sumElim {p : Type*} [Fintype p] [DecidableEq p]
-    (u : Matrix (p ⊕ p) (p ⊕ p) ℂ) :
-    (negBlock (Sum.elim (1 : p → ℤˣ) (-1)) u).det = u.toBlocks₂₂.det := by
-  -- The coordinates of sign `-1` are those of the second copy of `p`.
-  obtain ⟨e, he⟩ : ∃ e : p ≃ {i // Sum.elim (1 : p → ℤˣ) (-1) i = -1},
-      ∀ i, (e i : p ⊕ p) = Sum.inr i :=
+/-- For the signs `+1` on `p` and `-1` on `q`, the block `u₋₋` of a matrix `u` on `p ⊕ q` on the
+coordinates of sign `-1` has the determinant of the lower right block of `u`. -/
+theorem det_negBlock_sumElim {p q : Type*} [Fintype p] [Fintype q] [DecidableEq p]
+    [DecidableEq q] (u : Matrix (p ⊕ q) (p ⊕ q) ℂ) :
+    (negBlock (Sum.elim (1 : p → ℤˣ) (-1 : q → ℤˣ)) u).det = u.toBlocks₂₂.det := by
+  -- The coordinates of sign `-1` are those of `q`.
+  obtain ⟨e, he⟩ : ∃ e : q ≃ {i // Sum.elim (1 : p → ℤˣ) (-1 : q → ℤˣ) i = -1},
+      ∀ i, (e i : p ⊕ q) = Sum.inr i :=
     ⟨((Equiv.subtypeEquivRight fun i ↦ by rcases i with i | i <;> simp).trans
       Equiv.sumIsRight).symm, fun i ↦ by simp⟩
   rw [← det_submatrix_equiv_self e]
