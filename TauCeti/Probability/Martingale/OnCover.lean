@@ -34,8 +34,8 @@ gives a martingale on a cover (`TauCeti.MartingaleOnCover.sum_Ioc_indicator_sub`
 on a cover does not move on an earlier-level set on which the later σ-algebra adds no sets modulo
 null sets (`TauCeti.MartingaleOnCover.ae_eq_restrict_of_isNonsplitting`).
 
-On a σ-finite filtration indexed by `ℤ`, a single difference `d • x` revealed at time `j`, with
-`E[d | ℱ (j - 1)] = 0`, is a martingale on a cover (`TauCeti.martingaleOnCover_ite_smul`), and a
+On a σ-finite filtration indexed by `ℤ`, a single difference `D` revealed at time `j`, with
+`E[D | ℱ (j - 1)] = 0`, is a martingale on a cover (`TauCeti.martingaleOnCover_ite`), and a
 martingale for the shifted filtration `k ↦ ℱ (a + k)` indexed by `ℕ` whose initial value is
 measurable for the tail σ-algebra extends to a martingale on a cover that is constant up to time
 `a` and after a window (`TauCeti.martingaleOnCover_extend`).
@@ -320,34 +320,26 @@ theorem martingaleOnCover_sum_range {ℱ : Filtration ℕ m} {u : Ω → E} {d :
   refine (hc n).congr_left (Eventually.of_forall fun ω ↦ ?_)
   simp [Finset.sum_range_succ]
 
-/-- **A single martingale difference.** For a real `ℱ j`-measurable integrable `d` with
-`E[d | ℱ (j - 1)] = 0` and a vector `x`, the process indexed by `ℤ` that vanishes before time `j`
-and equals `d • x` from time `j` on is a martingale on a cover. -/
-theorem martingaleOnCover_ite_smul {ℱ : Filtration ℤ m} [SigmaFiniteFiltration μ ℱ] {j : ℤ}
-    {d : Ω → ℝ} (hd : StronglyMeasurable[ℱ j] d) (hdi : Integrable d μ)
-    (hd0 : μ[d | ℱ (j - 1)] =ᵐ[μ] 0) (x : E) :
-    MartingaleOnCover (fun i ↦ if j ≤ i then fun ω ↦ d ω • x else 0) ℱ μ := by
-  have hint (i : ℤ) : Integrable (if j ≤ i then fun ω ↦ d ω • x else 0) μ := by
+/-- **A single martingale difference.** For an `ℱ j`-measurable integrable `D` with
+`E[D | ℱ (j - 1)] = 0`, the process indexed by `ℤ` that vanishes before time `j` and equals `D`
+from time `j` on is a martingale on a cover. -/
+theorem martingaleOnCover_ite {ℱ : Filtration ℤ m} [SigmaFiniteFiltration μ ℱ] {j : ℤ}
+    {D : Ω → E} (hD : StronglyMeasurable[ℱ j] D) (hDi : Integrable D μ)
+    (hD0 : μ[D | ℱ (j - 1)] =ᵐ[μ] 0) :
+    MartingaleOnCover (fun i ↦ if j ≤ i then D else 0) ℱ μ := by
+  have hint (i : ℤ) : Integrable (if j ≤ i then D else 0) μ := by
     split_ifs
-    exacts [hdi.smul_const x, integrable_zero Ω E μ]
-  have had (i : ℤ) : StronglyMeasurable[ℱ i] (if j ≤ i then fun ω ↦ d ω • x else 0) := by
+    exacts [hDi, integrable_zero Ω E μ]
+  have had (i : ℤ) : StronglyMeasurable[ℱ i] (if j ≤ i then D else 0) := by
     split_ifs with h
-    exacts [(hd.smul_const x).mono (ℱ.mono h), stronglyMeasurable_const]
+    exacts [hD.mono (ℱ.mono h), stronglyMeasurable_const]
   refine MartingaleOnCover.of_succ had (fun _ i _ ↦ (hint i).sigmaIntegrable) fun i ↦ ?_
   rw [Order.succ_eq_add_one]
   by_cases hij : i + 1 = j
-  · -- The step revealing `d • x`: its conditional expectation given `ℱ (j - 1)` vanishes.
+  · -- The step revealing `D`: its conditional expectation given `ℱ (j - 1)` vanishes.
     subst hij
-    have hc : μ[fun ω ↦ d ω • x | ℱ i] =ᵐ[μ] 0 := by
-      have h := (ContinuousLinearMap.toSpanSingleton ℝ x).comp_condExp_comm (m := ℱ i) hdi
-      have hfun : ⇑(ContinuousLinearMap.toSpanSingleton ℝ x) ∘ d = fun ω ↦ d ω • x := by
-        funext ω
-        simp
-      rw [add_sub_cancel_right] at hd0
-      rw [hfun] at h
-      filter_upwards [h, hd0] with ω hω h0
-      simpa [h0] using hω.symm
-    simpa using (hdi.smul_const x).isRelativeCondExp_condExp.congr_right hc
+    rw [add_sub_cancel_right] at hD0
+    simpa using hDi.isRelativeCondExp_condExp.congr_right hD0
   · -- Every other step leaves the process unchanged.
     have hji : j ≤ i + 1 ↔ j ≤ i := by omega
     simp only [hji]
