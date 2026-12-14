@@ -33,7 +33,9 @@ equivalently whose inverse `g⁻¹` has integral entries in its first `m` column
   `HeckeRing.GLn.partialMinusculeCosets_zero_right`,
   `HeckeRing.GLn.partialMinusculeCosets_eq_empty_of_le`: boundary cases `m = 0`, `j = 0`, and
   `0 < n ≤ m` with `0 < j`.
-* `HeckeRing.GLn.mul_mem_partialMinusculeCosets_iff_right`: right `GL_n(R)`-invariance.
+* `HeckeRing.GLn.mul_mem_partialMinusculeCosets_iff_right`,
+  `HeckeRing.GLn.partialMinusculeCosets_indicator_mul_right`: right `GL_n(R)`-invariance of the
+  partial minuscule coset set and its indicator function.
 * `HeckeRing.GLn.mul_mem_partialMinusculeCosets_iff_left`: left invariance under the two-block
   parahoric subgroup `TauCeti.parahoricSubgroup (fun i ↦ OrderDual.toDual (if (i : ℕ) < m then 0
   else 1 : ℕ)) 𝔪`.
@@ -104,6 +106,15 @@ theorem mul_mem_partialMinusculeCosets_iff_right {R : Type*} [CommRing R] {K : T
         Subring.mul_mem (algebraMap R K).range
           ⟨U⁻¹.val i k, by rw [← map_inv, GeneralLinearGroup.map_apply]⟩ (hxcols k c hc)⟩
   exact ⟨fun h ↦ by simpa using hstep (g * l) l⁻¹ (inv_mem hl) h, hstep g l hl⟩
+
+/-- The indicator of `partialMinusculeCosets` is right-invariant under `integralGL R K (Fin n)`. -/
+theorem partialMinusculeCosets_indicator_mul_right (R : Type*) [CommRing R] {K A : Type*}
+    [Field K] [Algebra R K] [Zero A] [One A] {n : ℕ} (π : Kˣ) (m j : ℕ) {g k : GL (Fin n) K}
+    (hk : k ∈ integralGL R K (Fin n)) :
+    (partialMinusculeCosets R π n m j).indicator (1 : GL (Fin n) K → A) (g * k) =
+      (partialMinusculeCosets R π n m j).indicator 1 g := by
+  classical
+  simp [Set.indicator_apply, mul_mem_partialMinusculeCosets_iff_right hk]
 
 section DiscreteValuationRing
 
