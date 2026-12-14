@@ -8,16 +8,36 @@ module
 public import Mathlib.CategoryTheory.NatIso
 
 /-!
-# Extending natural transformations along object presentations
+# Transporting and extending natural transformations
 
 Given a family of functors that covers the objects of a category up to isomorphism,
 natural transformations specified on the family extend to a single transformation
 if their components are natural for morphisms between objects from different stages.
 When each such morphism lifts to a common stage, ordinary naturality there verifies
 this condition. In particular, this extends compatible component maps in stage recovery.
+Naturality squares can also be transported along natural isomorphisms of the source and target
+functors.
 -/
 
 public noncomputable section
+
+namespace CategoryTheory
+
+/-- Transporting two components along natural isomorphisms preserves their naturality square. -/
+lemma Iso.naturality_iff_of_trans {C D : Type*} [Category C] [Category D]
+    {K₁ K₂ L₁ L₂ : C ⥤ D} (α : K₁ ≅ L₁) (β : L₂ ≅ K₂) {E F : C}
+    (φE : L₁.obj E ≅ L₂.obj E) (φF : L₁.obj F ≅ L₂.obj F) (f : E ⟶ F) :
+    (α.app E ≪≫ φE ≪≫ β.app E).hom ≫ K₂.map f =
+        K₁.map f ≫ (α.app F ≪≫ φF ≪≫ β.app F).hom ↔
+      φE.hom ≫ L₂.map f = L₁.map f ≫ φF.hom := by
+  simp only [Iso.trans_hom, Iso.app_hom, Category.assoc]
+  rw [← β.hom.naturality f, α.hom.naturality_assoc f]
+  simp only [← Category.assoc]
+  rw [cancel_mono (β.hom.app F)]
+  simp only [Category.assoc]
+  rw [cancel_epi (α.hom.app E)]
+
+end CategoryTheory
 
 namespace TauCeti
 

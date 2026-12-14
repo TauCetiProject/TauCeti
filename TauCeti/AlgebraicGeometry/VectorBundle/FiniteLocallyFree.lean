@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Category.ModuleCat.Sheaf.PullbackFree
+public import Mathlib.CategoryTheory.Preadditive.AdditiveFunctor
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.LocallyFree
 public import TauCeti.AlgebraicGeometry.FinitelyPresentedSheaf.Basic
 public import TauCeti.AlgebraicGeometry.Modules.Biprod
@@ -199,6 +200,12 @@ lemma pullback_def {Y : Scheme.{u}} (f : X ⟶ Y) :
       (fun E ↦ ⟨Scheme.Modules.isLocallyFree_pullback f E.obj,
         Scheme.Modules.isFinitePresentation_pullback f E.obj⟩) :=
   (rfl)
+
+variable {X} in
+/-- Pullback of finite locally free sheaves is an additive functor. -/
+instance pullbackAdditive {Y : Scheme.{u}} (f : X ⟶ Y) : (pullback f).Additive := by
+  rw [pullback_def]
+  infer_instance
 
 variable {X} in
 /-- Pullback acts on a morphism of finite locally free sheaves by the underlying pullback of
