@@ -279,6 +279,7 @@ lemma toSSetObjEquiv_yonedaEquiv_singularSimplex {X : TopCat.{u}} {m : ℕ}
   simp [singularSimplex]
 
 /-- Postcomposition of a classified simplex acts on the underlying continuous map. -/
+@[simp]
 lemma toSSetObjEquiv_yonedaEquiv_comp_toSSet_map {X Y : TopCat.{u}} {m : ℕ}
     (σ : Δ[m] ⟶ TopCat.toSSet.obj X) (p : X ⟶ Y) :
     Y.toSSetObjEquiv _ (SSet.yonedaEquiv (σ ≫ TopCat.toSSet.map p)) =
@@ -291,6 +292,14 @@ lemma hom_ext_stdSimplex {X : TopCat.{u}} {m : ℕ} {f g : Δ[m] ⟶ TopCat.toSS
     (h : ∀ z, X.toSSetObjEquiv _ (SSet.yonedaEquiv f) z =
       X.toSSetObjEquiv _ (SSet.yonedaEquiv g) z) : f = g :=
   SSet.yonedaEquiv.injective ((X.toSSetObjEquiv _).injective (ContinuousMap.ext h))
+
+/-- Classifying the continuous map underlying a singular simplex returns that simplex. -/
+@[simp]
+lemma singularSimplex_toSSetObjEquiv_yonedaEquiv {X : TopCat.{u}} {m : ℕ}
+    (σ : Δ[m] ⟶ TopCat.toSSet.obj X) :
+    singularSimplex (X.toSSetObjEquiv _ (SSet.yonedaEquiv σ)) = σ := by
+  refine hom_ext_stdSimplex fun x ↦ ?_
+  rw [toSSetObjEquiv_yonedaEquiv_singularSimplex]
 
 /-- The continuous map underlying the face `δ i ≫ g` of a morphism `g : Δ[m + 1] ⟶ Sing X` is the
 restriction of the continuous map underlying `g` to the facet opposite `i`. -/

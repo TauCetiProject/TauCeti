@@ -8,7 +8,6 @@ module
 public import TauCeti.Geometry.Convex.ConvexSpace.SimplexHorn
 public import TauCeti.Topology.Homotopy.SerreFibration.Basic
 import TauCeti.Geometry.Convex.ConvexSpace.Cube
-import TauCeti.Geometry.Convex.ConvexSpace.HornCylinder
 import TauCeti.Topology.Homotopy.Lifting.Relative
 
 /-!

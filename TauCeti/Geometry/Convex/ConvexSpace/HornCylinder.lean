@@ -30,26 +30,6 @@ open unitInterval
 
 namespace Convexity.StdSimplex
 
-variable {ι : Type*} [Fintype ι] [Nontrivial ι]
-
-/-- The minimum non-apex weight as a time in the unit interval. -/
-def hornReturnTime (a : ι) : C(StdSimplex ℝ ι, I) where
-  toFun x := ⟨hornDepth a x, hornDepth_nonneg a x, by
-    obtain ⟨i, hi⟩ := exists_ne a
-    exact (hornDepth_le a x hi).trans (x.weights_apply_le_one i)⟩
-  continuous_toFun := (continuous_hornDepth a).subtype_mk _
-
-/-- The real value of the return time is the horn depth. -/
-@[simp]
-lemma coe_hornReturnTime (a : ι) (x : StdSimplex ℝ ι) :
-    (hornReturnTime a x : ℝ) = hornDepth a x := (rfl)
-
-/-- The return time is zero precisely on the horn. -/
-@[simp]
-lemma hornReturnTime_eq_zero_iff {a : ι} {x : StdSimplex ℝ ι} :
-    hornReturnTime a x = 0 ↔ x ∈ horn a :=
-  Subtype.ext_iff.trans hornDepth_eq_zero_iff
-
 variable {n : ℕ}
 
 private def cylinderCoord (z : I × (Fin n → I)) : Fin (n + 1) → ℝ :=

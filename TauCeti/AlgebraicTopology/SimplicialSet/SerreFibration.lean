@@ -29,8 +29,8 @@ a map is a Serre fibration precisely when its singular map is a Kan fibration.
 
 * J. Lurie, [*Kerodon*, Proposition 3.6.6.5](https://kerodon.net/tag/021V).
 * M. Hovey, *Model Categories*, pp. 79–80, for the horn and cylinder comparison.
-  Here we use `mem_serreFibrations_iff_cube` and the horn deformation from
-  `TauCeti.Geometry.Convex.ConvexSpace.SimplexHorn`.
+  Here we use `mem_serreFibrations_iff_cube` with `cylinderInclusion` and
+  `cylinderRetraction` from `TauCeti.Geometry.Convex.ConvexSpace.HornCylinder`.
 -/
 
 public section
@@ -85,16 +85,13 @@ theorem fibration_toSSet_map_of_mem_serreFibrations (hp : serreFibrations p) :
   obtain ⟨F, hF, hF'⟩ := exists_lift_horn_of_mem_serreFibrations hp i
     (f.restrict (StdSimplex.horn i)) g (by
       intro x
-      specialize he x
-      rw [toSSetObjEquiv_yonedaEquiv_comp_toSSet_map] at he
-      exact he)
+      simpa [f, g] using he x)
   refine ⟨⟨{ l := singularSimplex F, fac_left := ?_, fac_right := ?_ }⟩⟩
   · rw [hσ, horn_ι_comp_eq_iff]
     intro x
     simpa [f] using hF' x
   · refine hom_ext_stdSimplex fun x ↦ ?_
-    rw [toSSetObjEquiv_yonedaEquiv_comp_toSSet_map, toSSetObjEquiv_yonedaEquiv_singularSimplex]
-    exact congrFun hF x
+    simpa [g] using congrFun hF x
 
 open Convexity.StdSimplex in
 /-- If the singular map is a Kan fibration then the original map is a Serre fibration. -/
@@ -110,10 +107,10 @@ theorem mem_serreFibrations_of_fibration_toSSet_map
     constructor
     rw [Category.assoc, horn_ι_comp_eq_iff]
     intro x
-    rw [toSSetObjEquiv_yonedaEquiv_comp_toSSet_map]
-    simp only [a, b, toSSetObjEquiv_yonedaEquiv_singularSimplex, ContinuousMap.comp_apply,
-      ContinuousMap.coe_mk]
-    rw [← h, ← cylinderRetraction_fst_of_mem_horn x.property]
+    simp only [a, b, toSSetObjEquiv_yonedaEquiv_comp_toSSet_map,
+      toSSetObjEquiv_yonedaEquiv_singularSimplex, ContinuousMap.comp_apply, ContinuousMap.coe_mk]
+    rw [← h]
+    exact congrArg H (Prod.ext (cylinderRetraction_fst_of_mem_horn x.property).symm rfl)
   have := (SSet.modelCategoryQuillen.fibration_iff _).mp hp _
     (horn_ι_mem_J (n + 1) 0)
   let F := E.toSSetObjEquiv _ (SSet.yonedaEquiv sq.lift)
@@ -121,8 +118,9 @@ theorem mem_serreFibrations_of_fibration_toSSet_map
   · funext z
     have he := congrArg (fun σ ↦ B.toSSetObjEquiv _ (SSet.yonedaEquiv σ)
       (cylinderInclusion n z)) sq.fac_right
-    rw [toSSetObjEquiv_yonedaEquiv_comp_toSSet_map] at he
-    simpa [F, b, r] using he
+    simpa only [F, b, r, Function.comp_apply, ContinuousMap.comp_apply,
+      toSSetObjEquiv_yonedaEquiv_comp_toSSet_map, toSSetObjEquiv_yonedaEquiv_singularSimplex,
+      cylinderRetraction_cylinderInclusion] using he
   · intro x
     have he := (horn_ι_comp_eq_iff _ _ _).mp sq.fac_left
       ⟨_, cylinderInclusion_zero_mem_horn x⟩
