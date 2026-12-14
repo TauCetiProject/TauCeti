@@ -29,7 +29,7 @@ mixed model:
   coordinates of the adapted frames.
 * `TauCeti.IsotropicSplitting.IsAdapted.map_apply_dataWeilRep_projReal_eq_integral`:
   `M(T_{(t⁻¹)* x}(ω(g) pr_∞ f)) = e(x)² ∫ 2^N e(c)² M(pr_∞ T_{(t⁻¹)* c}(ω(g) f)) dc`.
-* `TauCeti.IsotropicSplitting.IsAdapted.apply_dataWeilRep_projReal_of_isMixedLaw`: the real vacuum
+* `TauCeti.IsotropicSplitting.IsAdapted.apply_dataWeilRep_projReal_eq_smul`: the real vacuum
   is a Gaussian in the mixed model.
 
 ## References
@@ -179,7 +179,7 @@ theorem IsAdapted.map_apply_dataWeilRep_projReal_eq_integral (hT : D.IsMixedLaw 
 roots of unity, let `T` obey the law of a mixed model for `D` and let `g` be adapted to `t`. Then
 `T_{t⁻* a}(ω(g) pr_∞ f) = e(a)² pr_∞(T_0(ω(g) pr_∞ f))` for real vectors `a` and the Gaussian
 `e`. -/
-theorem IsAdapted.apply_dataWeilRep_projReal_of_isMixedLaw (hT : D.IsMixedLaw W T)
+theorem IsAdapted.apply_dataWeilRep_projReal_eq_smul (hT : D.IsMixedLaw W T)
     (hg : D.IsAdapted g t) (a : InfinitePlace E × p → ℂ) (f : W.spaceOfData s) :
     T (((↑t.1⁻¹ : Matrix p p (InfiniteAdeleRing E))ᴴ, (↑t.2⁻¹ : Matrix p p 𝔸ᶠ[E])ᴴ).adelicMulVec
         (W.realVec a)) (W.dataWeilRep s h₄ h₇ g (W.projReal s f)) =
