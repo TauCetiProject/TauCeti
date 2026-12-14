@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.MonoidAlgebra.SubgroupCharSum.Projection
 public import TauCeti.RepresentationTheory.Stabilizer
+import TauCeti.GroupTheory.Index.Basic
 
 /-!
 # Splitting the invariants of nested finite subgroups
@@ -53,33 +54,48 @@ theorem isProj_groupAlgebraSubgroupAverage_sub (h : H ≤ K) (hH : IsUnit (Nat.c
       LinearMap.ker (ρ.asAlgebraHom (groupAlgebraSubgroupAverage R K)))
       (ρ.asAlgebraHom (groupAlgebraSubgroupAverage R H - groupAlgebraSubgroupAverage R K)) := by
   have p := ρ.isProj_groupAlgebraSubgroupAverage hH
+  let e := groupAlgebraSubgroupAverage R H - groupAlgebraSubgroupAverage R K
+  have hfix : groupAlgebraSubgroupAverage R H * e = e := by
+    simp only [e, mul_sub, (isIdempotentElem_groupAlgebraSubgroupAverage R H).eq,
+      mul_groupAlgebraSubgroupAverage_of_le R h]
+  have hkill : groupAlgebraSubgroupAverage R K * e = 0 := by
+    simp only [e, mul_sub, groupAlgebraSubgroupAverage_mul_of_le R h,
+      (isIdempotentElem_groupAlgebraSubgroupAverage R K).eq, sub_self]
+  change LinearMap.IsProj _ (ρ.asAlgebraHom e)
   constructor
   · intro v
-    rw [Submodule.mem_inf, p.mem_iff_map_id, LinearMap.mem_ker,
-      ← mul_apply_eq_comp, ← mul_apply_eq_comp, ← map_mul, ← map_mul,
-      mul_sub, mul_sub, (isIdempotentElem_groupAlgebraSubgroupAverage R H).eq,
-      (isIdempotentElem_groupAlgebraSubgroupAverage R K).eq,
-      groupAlgebraSubgroupAverage_mul_of_le R h, mul_groupAlgebraSubgroupAverage_of_le R h,
-      sub_self, map_zero, LinearMap.zero_apply]
-    exact ⟨rfl, rfl⟩
+    simp only [Submodule.mem_inf, p.mem_iff_map_id, LinearMap.mem_ker, ← mul_apply_eq_comp,
+      ← map_mul, hfix, hkill, map_zero, LinearMap.zero_apply, and_self]
   · intro v hv
+    dsimp only [e]
     rw [map_sub, LinearMap.sub_apply, p.map_id _ hv.1, LinearMap.mem_ker.mp hv.2, sub_zero]
 
-/-- The range of the difference complements the `K`-invariants in the `H`-invariants. -/
-theorem invariants_complement_groupAlgebraSubgroupAverage_sub
+/-- The range of the difference meets the `K`-invariants trivially when the order of `K`
+is a unit. -/
+theorem disjoint_invariants_range_groupAlgebraSubgroupAverage_sub
     (h : H ≤ K) (hK : IsUnit (Nat.card K : R)) :
-    let W := LinearMap.range
-      (ρ.asAlgebraHom (groupAlgebraSubgroupAverage R H - groupAlgebraSubgroupAverage R K))
-    Disjoint (invariants (ρ.comp K.subtype)) W ∧
-      invariants (ρ.comp K.subtype) ⊔ W = invariants (ρ.comp H.subtype) := by
-  have hH : IsUnit (Nat.card H : R) :=
-    isUnit_of_dvd_unit (Nat.cast_dvd_cast (Subgroup.card_dvd_of_le h)) hK
-  dsimp only
-  rw [(ρ.isProj_groupAlgebraSubgroupAverage_sub h hH).range]
-  have hc := (ρ.isProj_groupAlgebraSubgroupAverage hK).isCompl
-  refine ⟨hc.disjoint.mono_right inf_le_right, ?_⟩
-  rw [inf_comm, ← sup_inf_assoc_of_le _ (invariants_comp_subtype_antitone (ρ := ρ) h),
-    hc.sup_eq_top, top_inf_eq]
+    Disjoint (invariants (ρ.comp K.subtype))
+      (LinearMap.range (ρ.asAlgebraHom
+        (groupAlgebraSubgroupAverage R H - groupAlgebraSubgroupAverage R K))) := by
+  rw [(ρ.isProj_groupAlgebraSubgroupAverage_sub h (isUnit_natCard_of_le h hK)).range]
+  exact (ρ.isProj_groupAlgebraSubgroupAverage hK).isCompl.disjoint.mono_right inf_le_right
+
+/-- The `K`-invariants and the range of the difference span the `H`-invariants. Only the
+order of `H` must be a unit. If the order of `K` is a nonunit, its average vanishes. -/
+theorem invariants_sup_range_groupAlgebraSubgroupAverage_sub
+    (h : H ≤ K) (hH : IsUnit (Nat.card H : R)) :
+    invariants (ρ.comp K.subtype) ⊔ LinearMap.range
+      (ρ.asAlgebraHom (groupAlgebraSubgroupAverage R H - groupAlgebraSubgroupAverage R K)) =
+        invariants (ρ.comp H.subtype) := by
+  have hle := invariants_comp_subtype_antitone (ρ := ρ) h
+  by_cases hK : IsUnit (Nat.card K : R)
+  · have hc := (ρ.isProj_groupAlgebraSubgroupAverage hK).isCompl
+    rw [(ρ.isProj_groupAlgebraSubgroupAverage_sub h hH).range, inf_comm,
+      ← sup_inf_assoc_of_le _ hle, hc.sup_eq_top, top_inf_eq]
+  · have hz : groupAlgebraSubgroupAverage R K = 0 := by
+      rw [groupAlgebraSubgroupAverage_eq_ringInverse_natCard_smul_subgroupCharSum,
+        Ring.inverse_non_unit _ hK, zero_smul]
+    rw [hz, sub_zero, (ρ.isProj_groupAlgebraSubgroupAverage hH).range, sup_eq_right.mpr hle]
 
 /-- The kernel of the integral operator after extension of coefficients is the image of
 the difference of the two averages. -/
@@ -88,13 +104,10 @@ theorem ker_integralSubgroupAverageComplement (h : H ≤ K) (hK : IsUnit (Nat.ca
       (mapRingHom G (Int.castRingHom R) (integralSubgroupAverageComplement H K))) =
     LinearMap.range
       (ρ.asAlgebraHom (groupAlgebraSubgroupAverage R H - groupAlgebraSubgroupAverage R K)) := by
-  have hH : IsUnit (Nat.card H : R) :=
-    isUnit_of_dvd_unit (Nat.cast_dvd_cast (Subgroup.card_dvd_of_le h)) hK
-  have p := ρ.isProj_groupAlgebraSubgroupAverage_sub h hH
+  have hp := (isIdempotentElem_groupAlgebraSubgroupAverage_sub R h).map ρ.asAlgebraHom
   rw [mapRingHom_integralSubgroupAverageComplement h hK, map_nsmul, ← Nat.cast_smul_eq_nsmul R,
-    map_sub ρ.asAlgebraHom 1, map_one, p.range]
+    map_sub ρ.asAlgebraHom 1, map_one, LinearMap.IsIdempotentElem.range_eq_ker_one_sub hp]
   ext v
-  rw [LinearMap.mem_ker, LinearMap.smul_apply, hK.smul_eq_zero, LinearMap.sub_apply,
-    one_apply_eq_self, sub_eq_zero, p.mem_iff_map_id, eq_comm]
+  simp only [LinearMap.mem_ker, LinearMap.smul_apply, hK.smul_eq_zero]
 
 end Representation

@@ -5,11 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.MonoidAlgebra.MapDomain
 public import Mathlib.Algebra.Ring.Idempotent
 public import Mathlib.GroupTheory.Index
 public import TauCeti.Algebra.MonoidAlgebra.Star
 public import TauCeti.Algebra.MonoidAlgebra.SubgroupCharSum.Mul
+import Mathlib.Tactic.Abel
+import TauCeti.GroupTheory.Index.Basic
 
 /-!
 # Differences of subgroup averages
@@ -26,49 +27,26 @@ the integral operator used in the reduced Prym construction of Lawrence and Venk
 
 public section
 
-open scoped Pointwise
 open MonoidAlgebra
 
 namespace TauCeti
 
 variable {G : Type*} [Group G] {H K : Subgroup G} [Fintype H] [Fintype K]
 
-section Semiring
-
-variable (R : Type*) [CommSemiring R]
-
-/-- A subgroup average is self-adjoint since the subgroup is closed under inversion. -/
-@[simp] theorem star_groupAlgebraSubgroupAverage [StarRing R] (H : Subgroup G) [Fintype H] :
-    star (groupAlgebraSubgroupAverage R H) = groupAlgebraSubgroupAverage R H := by
+/-- The involution fixes the trivial character sum because inversion preserves the subgroup. -/
+@[simp] theorem star_subgroupCharSum_one {R : Type*} [Semiring R] [StarRing R]
+    (H : Subgroup G) [Fintype H] :
+    star (subgroupCharSum (1 : G →* R) H) = subgroupCharSum (1 : G →* R) H := by
   classical
   ext g
-  simp [apply_ite star, ← Ring.inverse_star]
+  simp [apply_ite star]
 
-/-- Averaging over the smaller subgroup first leaves the larger average unchanged. -/
-theorem groupAlgebraSubgroupAverage_mul_of_le (h : H ≤ K) :
-    groupAlgebraSubgroupAverage R K * groupAlgebraSubgroupAverage R H =
-      groupAlgebraSubgroupAverage R K := by
-  apply groupAlgebraSubgroupAverage_mul_groupAlgebraSubgroupAverage
-  exact Set.Subset.antisymm (Set.mul_subset_iff.mpr fun _ hx _ hy ↦ K.mul_mem hx (h hy))
-    (Set.subset_mul_left _ H.one_mem)
-
-/-- The larger average also absorbs the smaller average on the left. -/
-theorem mul_groupAlgebraSubgroupAverage_of_le (h : H ≤ K) :
-    groupAlgebraSubgroupAverage R H * groupAlgebraSubgroupAverage R K =
-      groupAlgebraSubgroupAverage R K := by
-  apply groupAlgebraSubgroupAverage_mul_groupAlgebraSubgroupAverage
-  exact Set.Subset.antisymm (Set.mul_subset_iff.mpr fun _ hx _ hy ↦ K.mul_mem (h hx) hy)
-    (Set.subset_mul_right _ H.one_mem)
-
-variable {R} in
-/-- Multiplication by the subgroup order recovers the unnormalized sum when the order
-is invertible. -/
-theorem card_smul_groupAlgebraSubgroupAverage (hH : IsUnit (Nat.card H : R)) :
-    Nat.card H • groupAlgebraSubgroupAverage R H = subgroupCharSum (1 : G →* R) H := by
-  rw [groupAlgebraSubgroupAverage_eq_ringInverse_natCard_smul_subgroupCharSum,
-    ← Nat.cast_smul_eq_nsmul R, smul_smul, Ring.mul_inverse_cancel _ hH, one_smul]
-
-end Semiring
+/-- A subgroup average is self-adjoint since the subgroup is closed under inversion. -/
+@[simp] theorem star_groupAlgebraSubgroupAverage (R : Type*) [CommSemiring R] [StarRing R]
+    (H : Subgroup G) [Fintype H] :
+    star (groupAlgebraSubgroupAverage R H) = groupAlgebraSubgroupAverage R H := by
+  simp [groupAlgebraSubgroupAverage_eq_ringInverse_natCard_smul_subgroupCharSum,
+    star_smul, ← Ring.inverse_star]
 
 /-- The difference of the two averages for nested subgroups is idempotent. -/
 theorem isIdempotentElem_groupAlgebraSubgroupAverage_sub (R : Type*) [CommRing R] (h : H ≤ K) :
@@ -88,12 +66,8 @@ noncomputable def integralSubgroupAverageComplement (H K : Subgroup G) [Fintype 
 @[simp] theorem star_integralSubgroupAverageComplement (H K : Subgroup G)
     [Fintype H] [Fintype K] :
     star (integralSubgroupAverageComplement H K) = integralSubgroupAverageComplement H K := by
-  classical
-  have hs (P : Subgroup G) [Fintype P] :
-      star (subgroupCharSum (1 : G →* ℤ) P) = subgroupCharSum (1 : G →* ℤ) P := by
-    ext g
-    simp
-  simp only [integralSubgroupAverageComplement, star_add, star_sub, star_nsmul, star_one, hs]
+  simp only [integralSubgroupAverageComplement, star_add, star_sub, star_nsmul, star_one,
+    star_subgroupCharSum_one]
 
 /-- Extension of coefficients sends the integral operator to the complementary idempotent
 multiplied by the order of the larger subgroup. -/
@@ -103,18 +77,12 @@ theorem mapRingHom_integralSubgroupAverageComplement {R : Type*} [CommRing R] (h
       Nat.card K • (1 - (groupAlgebraSubgroupAverage R H - groupAlgebraSubgroupAverage R K)) := by
   have hcard : H.relIndex K * Nat.card H = Nat.card K := by
     simpa only [inf_of_le_left h] using H.relIndex_mul_card K
-  have hH : IsUnit (Nat.card H : R) :=
-    isUnit_of_dvd_unit (Nat.cast_dvd_cast (Subgroup.card_dvd_of_le h)) hK
   have hmul : Nat.card K • groupAlgebraSubgroupAverage R H =
       H.relIndex K • subgroupCharSum (1 : G →* R) H := by
-    rw [← hcard, mul_smul, card_smul_groupAlgebraSubgroupAverage hH]
-  have hmap (P : Subgroup G) [Fintype P] :
-      mapRingHom G (Int.castRingHom R) (subgroupCharSum (1 : G →* ℤ) P) =
-        subgroupCharSum (1 : G →* R) P := by
-    simp only [subgroupCharSum_def, MonoidHom.one_apply, one_smul, MonoidAlgebra.of_apply,
-      map_sum, mapRingHom_single, map_one]
-  rw [integralSubgroupAverageComplement, map_add, map_sub, map_nsmul, map_one, map_nsmul,
-    hmap, hmap, smul_sub, smul_sub, hmul, card_smul_groupAlgebraSubgroupAverage hK,
-    sub_sub_eq_add_sub, add_sub_right_comm]
+    rw [← hcard, mul_smul, card_smul_groupAlgebraSubgroupAverage (isUnit_natCard_of_le h hK)]
+  simp only [integralSubgroupAverageComplement, map_add, map_sub, map_nsmul, map_one,
+    mapRingHom_subgroupCharSum, MonoidHom.comp_one, smul_sub, hmul,
+    card_smul_groupAlgebraSubgroupAverage hK]
+  abel
 
 end TauCeti
