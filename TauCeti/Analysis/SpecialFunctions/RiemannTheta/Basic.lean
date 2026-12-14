@@ -9,6 +9,7 @@ public import TauCeti.Analysis.SpecialFunctions.JacobiTheta.Basic
 public import TauCeti.Analysis.SpecialFunctions.JacobiTheta.Bounds
 import TauCeti.Analysis.Complex.CauchyIntegralPolydisc
 import TauCeti.Analysis.Normed.Ring.InfiniteSum
+import TauCeti.Analysis.SpecialFunctions.JacobiTheta.Periodicity
 import TauCeti.LinearAlgebra.Matrix.PosDef.CoordinateBound
 
 /-!
@@ -362,19 +363,8 @@ theorem riemannThetaChar_unique_half_zero_eq (z τ : ℂ) :
 theorem riemannThetaChar_unique_half_half_eq (z τ : ℂ) :
     riemannThetaChar (ι := Unit) (fun _ ↦ 1 / 2) (fun _ ↦ 1 / 2) (fun _ ↦ z)
       (Matrix.of fun _ _ ↦ τ) = -jacobiThetaOne (π * z) τ := by
-  rw [riemannThetaChar_unique_eq, jacobiThetaOne_def, thetaMultiplier_def,
-    ofReal_pi_mul_div_ofReal_pi]
-  have he : cexp (π * I * τ * ((1 / 2 : ℝ) : ℂ) ^ 2 + 2 * π * I * ((1 / 2 : ℝ) : ℂ) *
-      (z + ((1 / 2 : ℝ) : ℂ))) = I * cexp (I * (π * z) + π * I * τ / 4) := by
-    calc _ = cexp (π / 2 * I + (I * (π * z) + π * I * τ / 4)) := by
-          congr 1
-          push_cast
-          ring
-      _ = _ := by rw [exp_add, exp_pi_div_two_mul_I]
-  have harg : z + ((1 / 2 : ℝ) : ℂ) + ((1 / 2 : ℝ) : ℂ) * τ = z + 1 / 2 + τ / 2 := by
-    push_cast
-    ring
-  rw [he, harg]
-  ring
+  rw [← jacobiThetaTwo_add_pi_div_two, show (π : ℂ) * z + π / 2 = π * (z + 1 / 2) by ring,
+    ← riemannThetaChar_unique_half_zero_eq]
+  simp [Pi.zero_def, riemannThetaChar_unique_eq]
 
 end TauCeti
