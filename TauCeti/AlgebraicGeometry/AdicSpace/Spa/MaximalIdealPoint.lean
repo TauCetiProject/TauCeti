@@ -45,7 +45,8 @@ Both steps work for any continuous `K`-algebra map `φ : A → L` to a finite fi
 (`AlgHom.ofValuation_comap_spectralValuation_mem_spa`). The classical point
 `TauCeti.ValuationSpectrum.maximalIdealPoint` is the case of the residue map `A → A ⧸ 𝔪`.
 
-For a complete Huber ring every maximal ideal is closed (`TauCeti.Huber.isClosed_of_isMaximal`).
+For a henselian, for instance complete, Huber ring every maximal ideal is closed
+(`TauCeti.Huber.isClosed_of_isMaximal`).
 For an affinoid `K`-algebra, finiteness of the residue fields is Wedhorn's Proposition 5.61.
 
 Conversely, the classical point at `𝔪` is the only point of `Spa (A, A°)` with support `𝔪`. Such a
@@ -187,7 +188,7 @@ theorem maximalIdealPoint_vle_algebraMap_iff (h𝔪 : IsClosed (𝔪 : Set A)) (
 of a `K`-algebra map `ψ : A → K`, the classical point at `𝔪` compares `a` and `b` as the norm
 compares `ψ a` and `ψ b`. -/
 theorem maximalIdealPoint_vle_iff_of_ker_eq (h𝔪 : IsClosed (𝔪 : Set A)) (ψ : A →ₐ[K] K)
-    (hψ : RingHom.ker ψ = 𝔪) (a b : A) :
+    (hψ : RingHom.ker (ψ : A →+* K) = 𝔪) (a b : A) :
     (maximalIdealPoint K 𝔪 h𝔪).val.toValuativeRel.vle a b ↔ ‖ψ a‖ ≤ ‖ψ b‖ := by
   -- every `a` has the residue of the scalar `ψ a`, since `a - ψ a` lies in `ker ψ = 𝔪`
   have hmk (a : A) : Ideal.Quotient.mk 𝔪 a = algebraMap K (A ⧸ 𝔪) (ψ a) := by

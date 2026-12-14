@@ -65,10 +65,10 @@ membership in `Lᵖ`, for every exponent `p`. This generalizes Mathlib's
 theorem AEEqFun.compQuasiMeasurePreserving_mem_Lp {g : β →ₘ[ν] E} (hg : g ∈ Lp E p ν)
     (hf : QuasiMeasurePreserving f μ ν) (hC : C ≠ ∞) (hmap : μ.map f ≤ C • ν) :
     g.compQuasiMeasurePreserving f hf ∈ Lp E p μ := by
-  rw [Lp.mem_Lp_iff_eLpNorm_lt_top] at hg ⊢
-  rw [eLpNorm_congr_ae (AEEqFun.coeFn_compQuasiMeasurePreserving g hf)]
-  exact (eLpNorm_comp_le_of_map_le_smul hf.aemeasurable hmap p).trans_lt
-    (ENNReal.mul_lt_top (ENNReal.rpow_lt_top_of_nonneg ENNReal.toReal_nonneg hC) hg)
+  rw [Lp.mem_Lp_iff_memLp] at hg ⊢
+  have h := (memLp_map_measure_iff (hg.aestronglyMeasurable.mono_ac hf.absolutelyContinuous)
+    hf.aemeasurable).1 (hg.of_measure_le_smul hC hmap)
+  exact h.ae_eq (AEEqFun.coeFn_compQuasiMeasurePreserving g hf).symm
 
 namespace Lp
 
@@ -168,15 +168,14 @@ theorem mem_range_compOfMapLeSmul_iff (hf : AEMeasurable f μ) (hC : C ≠ ∞)
   · rw [zero_smul, Measure.map_eq_zero_iff hf] at hmap
     subst hmap
     exact ⟨0, Lp.ext (by simp [Filter.EventuallyEq])⟩
-  -- `‖u ∘ f‖_{Lᵖ(μ)} = C ^ (1/p) ‖u‖_{Lᵖ(ν)}`, and the left side is the finite norm of `h`.
-  have hnorm : eLpNorm (u ∘ f) p μ = C ^ (1 / p).toReal * eLpNorm u p ν := by
-    rw [← eLpNorm_map_measure (by rw [hmap]; exact hu.aestronglyMeasurable) hf, hmap,
-      eLpNorm_smul_measure_of_ne_zero hC₀, smul_eq_mul]
+  -- `u ∘ f` is in `Lᵖ(μ)` as a representative of `h`, so `u` is in `Lᵖ(μ.map f) = Lᵖ(C • ν)`.
   have hu' : MemLp u p ν := by
-    refine ENNReal.lt_top_of_mul_ne_top_right (a := C ^ (1 / p).toReal) ?_
-      (ENNReal.rpow_pos (pos_iff_ne_zero.2 hC₀) hC).ne'
-    rw [← hnorm, ← eLpNorm_congr_ae hh]
-    exact Lp.eLpNorm_ne_top h
+    have h₂ : MemLp u p (C • ν) := by
+      rw [← hmap]
+      exact (memLp_map_measure_iff (by rw [hmap]; exact hu.aestronglyMeasurable) hf).2
+        ((Lp.memLp h).ae_eq hh)
+    refine h₂.of_measure_le_smul (c := C⁻¹) (ENNReal.inv_ne_top.2 hC₀) ?_
+    rw [smul_smul, ENNReal.inv_mul_cancel hC₀ hC, one_smul]
   refine ⟨hu'.toLp u, Lp.ext ((coeFn_compOfMapLeSmul hf hC hmap.le _).trans ?_)⟩
   exact ((QuasiMeasurePreserving.of_map_le_smul hf hmap.le).ae_eq_comp hu'.coeFn_toLp).trans hh.symm
 

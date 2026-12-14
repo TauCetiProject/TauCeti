@@ -33,6 +33,8 @@ trial space.
   inf-sup constants bounded below converge whenever the best approximation errors tend to zero.
 * `ContinuousLinearMap.norm_sub_le_of_coercive`: **Céa's lemma**. For a coercive real form
   `α ‖v‖ ^ 2 ≤ B v v` and `Y = X`, `‖u - u_h‖ ≤ ‖B‖ / α * infDist u X`.
+* `ContinuousLinearMap.apply_sub_sub_le_of_symm`: for a symmetric form that is nonnegative on
+  `X`, the Galerkin approximation minimises the energy `B (u - x) (u - x)` over `x ∈ X`.
 * `ContinuousLinearMap.norm_sub_le_of_coercive_of_symm`: for a symmetric coercive form the
   constant improves to `√(‖B‖ / α)`.
 
@@ -142,27 +144,35 @@ theorem norm_sub_le_of_coercive (B : V →L[ℝ] StrongDual ℝ V) (X : Submodul
   · rw [toLinearMap₁₂_apply_apply_apply]
     exact (Real.le_norm_self _).trans (B.le_opNorm₂ v w)
 
-/-- **Céa's lemma for a symmetric form.** If moreover `B` is symmetric, the constant improves to
-`√(‖B‖ / α)`: `‖u - u_h‖ ≤ √(‖B‖ / α) * infDist u X`. In the energy seminorm `√(B v v)` the
-Galerkin approximation is the best approximation. -/
-theorem norm_sub_le_of_coercive_of_symm (B : V →L[ℝ] StrongDual ℝ V) (X : Submodule ℝ V)
-    {α : ℝ} (hα : 0 < α) (hB : ∀ v, α * ‖v‖ ^ 2 ≤ B v v) (hsymm : ∀ v w, B v w = B w v)
-    {u : V} {uh : X} (horth : ∀ w : X, B (u - uh) w = 0) :
-    ‖u - uh‖ ≤ √(‖B‖ / α) * infDist u (X : Set V) := by
-  refine le_mul_infDist ⟨0, X.zero_mem⟩ fun x hx ↦ ?_
+/-- **Energy minimisation of Galerkin approximations.** For a symmetric real form `B` with
+`0 ≤ B v v` for `v ∈ X`, an approximation `u_h ∈ X` whose error is orthogonal to `X` minimises
+the energy `B (u - x) (u - x)` over `x ∈ X`. -/
+theorem apply_sub_sub_le_of_symm (B : V →L[ℝ] StrongDual ℝ V) (X : Submodule ℝ V)
+    (hpos : ∀ v ∈ X, 0 ≤ B v v) (hsymm : ∀ v w, B v w = B w v) {u : V} {uh : X}
+    (horth : ∀ w : X, B (u - uh) w = 0) {x : V} (hx : x ∈ X) :
+    B (u - uh) (u - uh) ≤ B (u - x) (u - x) := by
   -- With `e = u - u_h` and `d = u_h - x ∈ X`, `B (e + d) (e + d) = B e e + B d d ≥ B e e`.
   set e := u - uh
   set d := (uh : V) - x
   have hed : B e d = 0 := by simpa [d] using horth (uh - ⟨x, hx⟩)
   have hde : B d e = 0 := (hsymm d e).trans hed
-  have hdd : 0 ≤ B d d := (hB d).trans' (by positivity)
   have hux : u - x = e + d := by simp [e, d]
-  have henergy : α * ‖e‖ ^ 2 ≤ ‖B‖ * ‖u - x‖ ^ 2 :=
-    calc α * ‖e‖ ^ 2 ≤ B e e := hB e
-      _ ≤ B (u - x) (u - x) := by
-          rw [hux]
-          simp only [map_add, add_apply, hed, hde]
-          linarith
+  rw [hux]
+  simp only [map_add, add_apply, hed, hde]
+  linarith [hpos d (X.sub_mem uh.property hx)]
+
+/-- **Céa's lemma for a symmetric form.** If moreover `B` is symmetric, the constant improves to
+`√(‖B‖ / α)`: `‖u - u_h‖ ≤ √(‖B‖ / α) * infDist u X`. In the energy seminorm `√(B v v)` the
+Galerkin approximation is the best approximation, `ContinuousLinearMap.apply_sub_sub_le_of_symm`. -/
+theorem norm_sub_le_of_coercive_of_symm (B : V →L[ℝ] StrongDual ℝ V) (X : Submodule ℝ V)
+    {α : ℝ} (hα : 0 < α) (hB : ∀ v, α * ‖v‖ ^ 2 ≤ B v v) (hsymm : ∀ v w, B v w = B w v)
+    {u : V} {uh : X} (horth : ∀ w : X, B (u - uh) w = 0) :
+    ‖u - uh‖ ≤ √(‖B‖ / α) * infDist u (X : Set V) := by
+  refine le_mul_infDist ⟨0, X.zero_mem⟩ fun x hx ↦ ?_
+  have henergy : α * ‖u - uh‖ ^ 2 ≤ ‖B‖ * ‖u - x‖ ^ 2 :=
+    calc α * ‖u - uh‖ ^ 2 ≤ B (u - uh) (u - uh) := hB _
+      _ ≤ B (u - x) (u - x) :=
+          B.apply_sub_sub_le_of_symm X (fun v _ ↦ (hB v).trans' (by positivity)) hsymm horth hx
       _ ≤ ‖B (u - x) (u - x)‖ := Real.le_norm_self _
       _ ≤ ‖B‖ * ‖u - x‖ * ‖u - x‖ := B.le_opNorm₂ _ _
       _ = ‖B‖ * ‖u - x‖ ^ 2 := by ring
@@ -170,9 +180,9 @@ theorem norm_sub_le_of_coercive_of_symm (B : V →L[ℝ] StrongDual ℝ V) (X : 
   have hsqrt : α * √(‖B‖ / α) ^ 2 = ‖B‖ := by
     rw [Real.sq_sqrt (by positivity)]
     field_simp
-  have hsq : ‖e‖ ^ 2 ≤ (√(‖B‖ / α) * ‖u - x‖) ^ 2 := by
+  have hsq : ‖u - uh‖ ^ 2 ≤ (√(‖B‖ / α) * ‖u - x‖) ^ 2 := by
     nlinarith [sq_nonneg (‖u - x‖)]
-  exact (sq_le_sq₀ (norm_nonneg e) (by positivity)).1 hsq
+  exact (sq_le_sq₀ (norm_nonneg _) (by positivity)).1 hsq
 
 end Real
 

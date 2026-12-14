@@ -9,6 +9,7 @@ public import Mathlib.Algebra.MvPolynomial.Supported
 public import Mathlib.RingTheory.AlgebraicIndependent.Defs
 public import Mathlib.RingTheory.MvPolynomial.Homogeneous
 public import Mathlib.RingTheory.MvPolynomial.Symmetric.FundamentalTheorem
+public import Mathlib.RingTheory.Polynomial.Basic
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Elementary
 import Mathlib.Algebra.MvPolynomial.Funext
 import TauCeti.RingTheory.MvPolynomial.Symmetric.Homogeneous
@@ -63,6 +64,9 @@ symmetric functions `e₁(p), …, eₙ(p)` of every family `p : Fin n → K`.
   `i ↦ i + 1`.
 * `MvPolynomial.map_esymmAlgEquiv_powers_X_last`: `esymmAlgEquiv` maps the powers of the last
   variable onto the powers of the top elementary symmetric polynomial.
+* `MvPolynomial.isNoetherianRing_symmetricSubalgebra`: in finitely many variables over a
+  Noetherian ring, the symmetric polynomials form a Noetherian ring, being a polynomial ring in
+  `e₁, …, eₙ`.
 -/
 
 public section
@@ -165,5 +169,13 @@ theorem map_esymmAlgEquiv_powers_X_last {σ R : Type*} [Fintype σ] [CommRing R]
   apply Subtype.ext
   rw [esymmAlgEquiv_apply, esymmAlgHom_apply, aeval_X, TauCeti.coe_symmetricEsymm, Fin.val_last,
     hn]
+
+/-- Symmetric polynomials in finitely many variables over a Noetherian ring form a Noetherian
+ring: by the fundamental theorem they are a polynomial ring in the elementary symmetric
+polynomials. -/
+instance isNoetherianRing_symmetricSubalgebra {σ R : Type*} [Finite σ] [CommRing R]
+    [IsNoetherianRing R] : IsNoetherianRing (symmetricSubalgebra σ R) :=
+  have := Fintype.ofFinite σ
+  isNoetherianRing_of_ringEquiv _ (esymmAlgEquiv σ R rfl).toRingEquiv
 
 end MvPolynomial

@@ -47,6 +47,8 @@ is controllable.
   if the first `Fintype.card n` free outputs determine the initial state.
 * `Matrix.isObservable_iff_isControllable_transpose`: over a field, `(A, C)` is observable if and
   only if `(Aᵀ, Cᵀ)` is controllable.
+* `Matrix.isControllable_iff_forall_vecMul_pow_mul_eq_zero`: over a field, `(A, B)` is
+  controllable if and only if no nonzero row vector annihilates every `A ^ k * B`.
 
 ## References
 
@@ -202,6 +204,15 @@ theorem isObservable_iff_isControllable_transpose :
     LinearMap.ker_eq_bot, isControllable_iff_rank_ctrbMatrix, ← rank_transpose (ctrbMatrix Aᵀ Cᵀ),
     rank_eq_card_iff_mulVec_injective]
   rfl
+
+/-- `(A, B)` is controllable if and only if the only row vector annihilating every `A ^ k * B` is
+zero; this is observability of the dual pair `(Aᵀ, Bᵀ)`. -/
+theorem isControllable_iff_forall_vecMul_pow_mul_eq_zero {m : Type*} [Fintype m]
+    (B : Matrix n m K) :
+    IsControllable A B ↔ ∀ w : n → K, (∀ k : ℕ, w ᵥ* (A ^ k * B) = 0) → w = 0 := by
+  rw [← transpose_transpose A, ← transpose_transpose B,
+    ← isObservable_iff_isControllable_transpose, isObservable_iff_free_outputs_eq_zero]
+  simp only [← transpose_pow, ← transpose_mul, mulVec_transpose, transpose_transpose]
 
 end Field
 
