@@ -161,21 +161,17 @@ private theorem chord_le_exp_of_nonpos_of_nonneg {a b : ℝ} (ha : a ≤ 0) (hb 
 
 /-- The chord value `(b e^{ta} - a e^{tb}) / (b - a)` is at most `exp (((b - a) / 2) ^ 2 t ^ 2 / 2)`
 for `a < b`: for `a ≤ 0 ≤ b` by Hoeffding's lemma, and when `0` lies outside `[a, b]` already by
-`1` and convexity of `exp`, after reflecting `[a, b]` to `[-b, -a]` if it lies below `0`. -/
+`1` (`Real.chord_le_one`). -/
 private theorem chord_le_exp_of_lt {a b : ℝ} (hab : a < b) (t : ℝ) :
     (b * exp (t * a) - a * exp (t * b)) / (b - a) ≤ exp ((‖b - a‖₊ / 2) ^ 2 * t ^ 2 / 2) := by
-  rcases le_or_gt a 0 with ha | ha
-  · rcases le_or_gt 0 b with hb | hb
-    · exact chord_le_exp_of_nonpos_of_nonneg ha hb hab t
-    · -- `a < b < 0`: the chord value is that of `0 < -b < -a` at `-t`
-      have h := chord_le_one_of_pos (neg_pos.2 hb) (neg_lt_neg hab) (-t)
-      rw [neg_mul_neg, neg_mul_neg] at h
-      have heq : (b * exp (t * a) - a * exp (t * b)) / (b - a) =
-          (-a * exp (t * b) - -b * exp (t * a)) / (-a - -b) := by
-        rw [neg_sub_neg]
-        ring
-      exact (heq.le.trans h).trans (one_le_exp (by positivity))
-  · exact (chord_le_one_of_pos ha hab t).trans (one_le_exp (by positivity))
+  by_cases h : a ≤ 0 ∧ 0 ≤ b
+  · exact chord_le_exp_of_nonpos_of_nonneg h.1 h.2 hab t
+  · refine (chord_le_one ?_ t).trans (one_le_exp (by positivity))
+    rcases not_and_or.1 h with ha | hb
+    · have ha := not_le.1 ha
+      exact mul_nonneg ha.le (ha.trans hab).le
+    · have hb := not_le.1 hb
+      exact mul_nonneg_of_nonpos_of_nonpos (hab.le.trans hb.le) hb.le
 
 /-- The chord value `(b e^{ta} - a e^{tb}) / (b - a)` is at most `exp (((b - a) / 2) ^ 2 t ^ 2 / 2)`
 for all real `a`, `b` and `t`: for `a ≤ 0 ≤ b` by Hoeffding's lemma applied to the mean-zero
