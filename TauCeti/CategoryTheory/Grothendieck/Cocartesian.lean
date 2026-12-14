@@ -48,12 +48,12 @@ theorem exists_ι_map_iff {c : C} {x y : F.obj c}
     change (F.map (show c ⟶ c from f.base)).toFunctor.obj x = x
     rw [h, F.map_id]; rfl
   refine ⟨eqToHom e.symm ≫ f.fiber, Grothendieck.ext _ _ h.symm ?_⟩
-  -- Move the outer cast across the equality before combining the other two.
   dsimp only [ι]
+  -- The source of the cast from `ext` uses the base of the included map and the fiber
+  -- of the included object. These reduce to `𝟙 c` and `x` in the cast from `ι.map`.
   erw [eqToHom_comp_iff, eqToHom_trans_assoc]
 
 /-- The diagram value includes into the strict fiber of the projection. -/
-@[expose]
 def toFiber (F : C ⥤ Cat.{w, z}) (c : C) : F.obj c ⥤ (forget F).Fiber c :=
   Fiber.inducedFunctor (F := ι F c) (p := forget F) (S := c) rfl
 
@@ -69,11 +69,14 @@ lemma fiberInclusion_obj_toFiber {c : C} (x : F.obj c) :
     Fiber.fiberInclusion.obj ((toFiber F c).obj x) = (ι F c).obj x :=
   Fiber.inducedFunctor_comp_obj _ _
 
-/-- On morphisms the strict fiber inclusion recovers the vertical map. -/
+/-- On morphisms the strict fiber inclusion recovers the vertical map, after identifying
+the underlying objects by `fiberInclusion_obj_toFiber`. -/
 @[simp]
 lemma fiberInclusion_map_toFiber {c : C} {x y : F.obj c} (f : x ⟶ y) :
-    Fiber.fiberInclusion.map ((toFiber F c).map f) = (ι F c).map f :=
-  Fiber.inducedFunctor_comp_map _ _
+    Fiber.fiberInclusion.map ((toFiber F c).map f) =
+      eqToHom (fiberInclusion_obj_toFiber x) ≫ (ι F c).map f ≫
+        eqToHom (fiberInclusion_obj_toFiber y).symm :=
+  Functor.congr_hom (toFiber_comp_fiberInclusion F c) f
 
 /-- Each diagram value is isomorphic as a category to the corresponding strict fiber. -/
 instance isIso_toFiber (F : C ⥤ Cat.{w, z}) (c : C) : (toFiber F c).IsIso where
@@ -112,7 +115,8 @@ lemma toTransport_comp_fiber {X Z : Grothendieck F} {c : C} (f : X.base ⟶ c)
       exact congrArg (fun m ↦ (Cat.Hom.toFunctor m).obj X.fiber) (F.map_comp f k.base)) ≫
         k.fiber := by
   rw [comp_fiber, toTransport_fiber]
-  -- The identity lives over the target of f, the base of X.transport f.
+  -- The source of `k.base` is `(X.transport f).base`. Only after reducing it to `c` and
+  -- the transported fiber to `(F.map f).toFunctor.obj X.fiber` does `map_id` match.
   erw [Functor.map_id, Category.id_comp]
   rfl
 
@@ -131,6 +135,8 @@ instance isStronglyCocartesian_toTransport (X : Grothendieck F) {c : C} (f : X.b
     refine ⟨l, ⟨IsHomLift.map (forget F) l, Grothendieck.ext _ _ he ?_⟩, ?_⟩
     · rw [toTransport_comp_fiber]
       dsimp only [l]
+      -- The middle objects of the casts use `(X.transport f).fiber` in `e` and
+      -- `(F.map f).toFunctor.obj X.fiber` in the composite. They agree by reduction.
       erw [eqToHom_comp_iff, eqToHom_trans_assoc]
     · rintro k ⟨hk, hcomp⟩
       have hk' : g = k.base := (base_eq_of_isHomLift hk).symm
@@ -138,6 +144,8 @@ instance isStronglyCocartesian_toTransport (X : Grothendieck F) {c : C} (f : X.b
       have hc := Grothendieck.congr hcomp.symm
       rw [toTransport_comp_fiber] at hc
       dsimp only [l]
+      -- In `hc` the base of the composite uses `(X.toTransport f).base` and
+      -- `(X.transport f).base`. Matching the casts in `e` reduces these to `f` and `c`.
       erw [hc, eqToHom_trans_assoc, eqToHom_trans_assoc]
 
 /-- The projection detects coCartesian arrows by the isomorphism condition in the target
@@ -147,7 +155,6 @@ theorem isStronglyCocartesian_iff_isIso_fiber {X Y : Grothendieck F} (f : X ⟶ 
   let v : X.transport f.base ⟶ Y := (ι F Y.base).map f.fiber
   have hv : (forget F).IsHomLift (𝟙 Y.base) v := IsHomLift.map (forget F) v
   have eq : X.toTransport f.base ≫ v = f := ιNatTrans_app_comp_ι_map f
-  have ht := isStronglyCocartesian_toTransport X f.base
   constructor
   · intro h
     have hc : (forget F).IsStronglyCocartesian (f.base ≫ 𝟙 Y.base)
