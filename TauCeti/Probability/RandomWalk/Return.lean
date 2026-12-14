@@ -118,22 +118,14 @@ theorem ae_infinite_setOf_partialSum_eq_zero_iff (hindep : iIndepFun ξ P)
     (hlaw : ∀ i, HasLaw (ξ i) μ P) :
     (∀ᵐ ω ∂P, {n | partialSum ξ n ω = 0}.Infinite) ↔
       ∑' n, P {ω | partialSum ξ n ω = 0} = ∞ := by
-  have := hindep.isProbabilityMeasure
-  have := (hlaw 0).isProbabilityMeasure_iff.1 this
-  rw [← measure_exists_partialSum_eq_zero_eq_one_iff hindep hlaw]
-  refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
-  · -- An infinite set of visit times contains a positive time.
-    have hret : ∀ᵐ ω ∂P, ∃ n ≥ 1, partialSum ξ n ω = 0 := by
-      filter_upwards [h] with ω hω
-      obtain ⟨n, hn, hn1⟩ := hω.exists_gt 0
-      exact ⟨n, hn1, hn⟩
-    rw [measure_congr (ae_eq_univ.mpr (mem_ae_iff.mp hret)), measure_univ]
-  · -- Almost sure return makes the chain started at `0` visit `0` infinitely often, and the path
-    -- of the walk has the law of this chain.
-    rw [measure_exists_partialSum_eq_zero_eq_markovChainLaw hindep hlaw] at h
-    have hX := hasLaw_markovChainLaw_partialSum hindep hlaw
-    have hinf := μ.additiveWalk.ae_infinite_setOf_eq_markovChainLaw_dirac h
-    rw [← hX.map_eq] at hinf
-    exact ae_of_ae_map hX.aemeasurable hinf
+  have := (hlaw 0).isProbabilityMeasure_iff.1 hindep.isProbabilityMeasure
+  -- Transport the recurrence dichotomy of the path law `markovChainLaw (dirac 0) μ.additiveWalk`.
+  rw [← measure_exists_partialSum_eq_zero_eq_one_iff hindep hlaw,
+    measure_exists_partialSum_eq_zero_eq_markovChainLaw hindep hlaw,
+    ← μ.additiveWalk.ae_infinite_setOf_eq_markovChainLaw_dirac_iff 0]
+  exact (hasLaw_markovChainLaw_partialSum hindep hlaw).ae_iff (p := fun x ↦ {n | x n = 0}.Infinite)
+    (measurableSet_setOfPred.1 <|
+      measurableSet_setOf_infinite_setOf_eq (fun n ↦ measurable_pi_apply n)
+        (measurableSet_singleton 0))
 
 end TauCeti.Probability
