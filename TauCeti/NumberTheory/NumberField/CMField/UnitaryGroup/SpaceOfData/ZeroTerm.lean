@@ -214,9 +214,7 @@ theorem IsMixedLaw.apply_zero_dataHeisenbergRep_lVec
     {T : ((p → InfiniteAdeleRing E) × (p → 𝔸ᶠ[E])) → W.spaceOfData s →L[ℂ] W.spaceOfData s₀}
     (hT : D.IsMixedLaw W T) (ξ : (p → InfiniteAdeleRing E) × (p → 𝔸ᶠ[E])) (f : W.spaceOfData s) :
     T 0 (W.dataHeisenbergRep s (D.lVec ξ) f) = T ξ f := by
-  have h := (isMixedLaw_iff D W).1 hT 0 ξ 0 0 f
-  rwa [map_zero, map_zero, add_zero, add_zero, HeisenbergDatum.apply_zero, one_smul,
-    HeisenbergDatum.Representation.zero_apply, zero_add] at h
+  simpa using (isMixedLaw_iff D W).1 hT 0 ξ 0 0 f
 
 variable [IsFiniteMeasure μ]
 

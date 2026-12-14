@@ -432,8 +432,6 @@ where `all` is the set of all finite places. -/
 theorem innerSL_dataVacuum_smul_dataVacuum (f : W.spaceOfData s) :
     ReproducingModel.innerSL (W.dataVacuum s) f • W.dataVacuum s =
       W.projReal s (W.projOn s Set.univ f) := by
-  have hv (u : W.spaceOfData s) : ReproducingModel.innerSL (W.dataVacuum s) u = u 0 := by
-    rw [dataVacuum_eq, ReproducingModel.innerSL_vacuum]
   -- on the real translates of the vacuum both sides are `e_∞(-y) · vac`
   have hreal (y : InfinitePlace E × n → ℂ) :
       ReproducingModel.innerSL (W.dataVacuum s)
@@ -446,9 +444,10 @@ theorem innerSL_dataVacuum_smul_dataVacuum (f : W.spaceOfData s) :
     have h1 : W.finVec z' - W.realVec y = W.coordEquiv (-y, z') := by
       rw [finVec_eq_coordEquiv, realVec_eq_coordEquiv, ← map_sub, Prod.mk_sub_mk, zero_sub,
         sub_zero]
-    simp only [hv, ReproducingModel.smul_apply, projReal_apply_coordEquiv, dataHeisenbergRep_apply,
-      HeisenbergDatum.apply_zero, adelicHeisenbergDatum_realVec_finVec, h0, h1, dataVacuum_apply,
-      adelicVacuum_coordEquiv, W.finiteVacuum_of_mem (zero_mem _), semichar_zero, Circle.coe_one]
+    simp only [innerSL_dataVacuum, ReproducingModel.smul_apply, projReal_apply_coordEquiv,
+      dataHeisenbergRep_apply, HeisenbergDatum.apply_zero, adelicHeisenbergDatum_realVec_finVec, h0,
+      h1, dataVacuum_apply, adelicVacuum_coordEquiv, W.finiteVacuum_of_mem (zero_mem _),
+      semichar_zero, Circle.coe_one]
     ring
   -- `⟨vac, f⟩ = ⟨vac, P^{all} f⟩`, so both sides are bounded linear maps of `P^{all} f`, and it
   -- suffices to compare them on the translates of the vacuum

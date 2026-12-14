@@ -95,13 +95,14 @@ theorem IsAdapted.exists_apply_dataWeilRep_dataVacuum_of_isMixedLaw (hg : D.IsAd
     rw [coordEquiv_apply, finCoord_apply, inv_smul_smul]
   have ha : W.coordEquiv (a, z) - W.finVec z = W.realVec a := by
     rw [← realVec_add_finVec, add_sub_cancel_right]
-  rw [hz, Set.univ_union, mem_integralBox_univ, projectPlaces_univ, ha, h_real]
+  -- `simp` does not rewrite inside the condition of the `if`, so `hz` goes in by `rw`
+  rw [hz]
   split_ifs with hz_mem
-  · rw [W.finiteVacuum_of_mem hz_mem, map_smul, ← projReal_projOn,
-      ← innerSL_dataVacuum_smul_dataVacuum, smul_smul, norm_mul, Circle.norm_coe, mul_one,
-      Fock.ofReal_norm_gaussian, mul_comm]
-  · rw [W.finiteVacuum_of_notMem hz_mem, mul_zero, norm_zero, Complex.ofReal_zero,
-      zero_pow two_ne_zero, mul_zero, zero_smul]
+  · simp only [Set.univ_union, projectPlaces_univ, ha, h_real]
+    rw [W.finiteVacuum_of_mem (by simpa using hz_mem), map_smul, ← projReal_projOn,
+      ← innerSL_dataVacuum_smul_dataVacuum]
+    simp [smul_smul, Fock.ofReal_norm_gaussian, mul_comm]
+  · simp [W.finiteVacuum_of_notMem (by simpa using hz_mem)]
 
 /-- **The mixed model of a moved vector.** Let `E` contain primitive fourth and seventh roots of
 unity, let `T` obey the law of a mixed model for `D`, let `T_x(ω(g) vac) = c |vac(t* x)|² vac₀`
@@ -126,13 +127,11 @@ theorem IsMixedLaw.apply_dataWeilRep_eq_integral (hT : D.IsMixedLaw W T) {c : �
   rw [← ContinuousLinearMap.comp_apply,
     ReproducingModel.map_eq_integral f (T x ∘L W.dataWeilRep s h₄ h₇ g)]
   refine integral_congr_ae (.of_forall fun y ↦ ?_)
-  have hv : W.dataHeisenbergRep s y (W.dataVacuum s) =
-      ReproducingModel.heisenbergRep y ReproducingModel.vacuum := by
-    rw [dataHeisenbergRep_eq, dataVacuum_eq]
   dsimp only
-  rw [← hv, ContinuousLinearMap.comp_apply, dataWeilRep_dataHeisenbergRep, ← hy,
-    (isMixedLaw_iff D W).1 hT, hc, map_smul, smul_smul, hv,
-    ReproducingModel.innerSL_heisenbergRep_vacuum, smul_smul, mul_assoc]
+  -- the translates of the vacuum of the model are those of the data vacuum
+  rw [← dataVacuum_eq, ← dataHeisenbergRep_eq, ContinuousLinearMap.comp_apply,
+    dataWeilRep_dataHeisenbergRep, ← hy, (isMixedLaw_iff D W).1 hT, hc]
+  simp [smul_smul, mul_assoc]
 
 include h₄ h₇ in
 /-- **Wiener's bound for a mixed law.** Let `E` contain primitive fourth and seventh roots of unity
@@ -148,12 +147,11 @@ theorem IsMixedLaw.exists_isCompact_tsum_enorm_le (hT : D.IsMixedLaw W T) :
   obtain ⟨c, hc⟩ := hg.exists_apply_dataWeilRep_dataVacuum_of_isMixedLaw W h₄ h₇ hT
   set u := W.dataWeilRep s h₄ h₇ g (W.dataVacuum s)
   have hu : u 0 ≠ 0 := by
-    have h := W.innerSL_dataVacuum_dataWeilRep_dataVacuum h₄ h₇ g
-    rw [dataVacuum_eq, ReproducingModel.innerSL_vacuum, ← dataVacuum_eq] at h
-    rw [h]
+    rw [← W.innerSL_dataVacuum s u, W.innerSL_dataVacuum_dataWeilRep_dataVacuum h₄ h₇ g]
     exact inv_ne_zero ((map_ne_zero _).2 (W.weilMultiplier_ne_zero g))
   set G : (p → InfiniteAdeleRing E) × (p → 𝔸ᶠ[E]) → W.spaceOfData s₀ :=
     fun x ↦ (c * ‖W.adelicVacuum p x‖ ^ 2) • W.dataVacuum s₀
+  have hcG (x) : T x u = G x := by simpa [G] using hc x
   have hG : Integrable G (W.vacuumMeasure p) :=
     (((ReproducingModel.integrable_norm_sq (W.dataVacuum (1 : p → ℤˣ))).ofReal.const_mul
       c).smul_const (W.dataVacuum s₀)).congr (.of_forall fun x ↦ by simp [G])
@@ -165,11 +163,8 @@ theorem IsMixedLaw.exists_isCompact_tsum_enorm_le (hT : D.IsMixedLaw W T) :
       conv_lhs => rw [← hz z]
       rw [map_add]
       abel
-    rw [← dataHeisenbergRep_eq, h_vec, (isMixedLaw_iff D W).1 hT, eNorm_smul,
-      HeisenbergDatum.enorm_apply, one_mul, HeisenbergDatum.Representation.enorm_apply, zero_add,
-      hc]
-    simp only [G, Prod.fst_one, Prod.snd_one, Units.val_one, conjTranspose_one,
-      Prod.adelicMulVec_apply, one_mulVec, Prod.mk.eta]
+    rw [← dataHeisenbergRep_eq, h_vec, (isMixedLaw_iff D W).1 hT, zero_add, hcG]
+    simp [eNorm_smul, -adelicHeisenbergDatum_apply]
   obtain ⟨B, hB, M, hM⟩ := ReproducingModel.exists_isCompact_tsum_enorm_le (T 0) hu D.lVec hG a
     h_enorm
   refine ⟨B, hB, M, fun φ f ↦ ?_⟩
