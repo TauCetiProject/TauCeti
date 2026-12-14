@@ -22,7 +22,7 @@ use instead the left-action convention, in which the *last* bar entry acts on th
 `d([g₁|…|gₙ] ⊗ a) = [g₁|…|gₙ₋₁] ⊗ gₙa + ∑ⱼ (-1)ⁿ⁻ʲ [g₁|…|gⱼgⱼ₊₁|…|gₙ] ⊗ a + (-1)ⁿ [g₂|…|gₙ] ⊗ a`.
 In degree one this is `d([g] ⊗ a) = ga - a`, and the vanishing of a functional `α` on the
 boundaries of `2`-chains is the cocycle relation `α(gg', a) = α(g, g'a) + α(g', a)`
-(`TauCeti.groupHomology.leftInhomogeneousChains.lsum_comp_d_two_eq_zero_iff`). This is the
+(`TauCeti.groupHomology.leftInhomogeneousChains.lsum_comp_d₂₁_eq_zero_iff`). This is the
 relation satisfied by the cocycle `g • s(a) - s(g • a)` of an extension by a module with trivial
 `G`-action, with a chosen section (`TauCeti.SectionedExtension.cocycle_mul`).
 
@@ -54,7 +54,7 @@ available on the same chains.
 ## Main results
 
 * `TauCeti.groupHomology.leftInhomogeneousChains.d_single`: the left-action differential on a
-  single bar, with its low-degree cases `d_one_single` and `d_two_single`.
+  single bar, with its low-degree cases `d₁₀_single` and `d₂₁_single`.
 * `TauCeti.groupHomology.leftChainsMap_comp_leftInhomogeneousChainsIso_hom`: the comparison
   isomorphism commutes with Mathlib's `groupHomology.chainsMap`.
 * `TauCeti.groupHomology.homologyπ_comp_homologyLeftInhomogeneousChainsIso_hom`: the homology
@@ -203,7 +203,7 @@ lemma leftInhomogeneousChainsIso_inv_f_single {n : ℕ} (g : Fin n → G) (a : A
 namespace leftInhomogeneousChains
 
 /-- In degree one the left-action differential is `d([g] ⊗ a) = g a - a`. -/
-lemma d_one_single (g : G) (a : A) :
+lemma d₁₀_single (g : G) (a : A) :
     (d A 0).hom (single ![g] a) = single ![] (A.ρ g a - a) := by
   rw [d_single, single_sub]
   simp only [Fin.last_zero, Matrix.cons_val_zero, Finset.univ_eq_empty, Finset.sum_empty,
@@ -213,7 +213,7 @@ lemma d_one_single (g : G) (a : A) :
 
 /-- In degree two the left-action differential is
 `d([g|g'] ⊗ a) = [g] ⊗ g'a - [gg'] ⊗ a + [g'] ⊗ a`. -/
-lemma d_two_single (g g' : G) (a : A) :
+lemma d₂₁_single (g g' : G) (a : A) :
     (d A 1).hom (single ![g, g'] a) =
       single ![g] (A.ρ g' a) - single ![g * g'] a + single ![g'] a := by
   rw [d_single]
@@ -237,7 +237,7 @@ lemma d_two_single (g g' : G) (a : A) :
 /-- A `k`-linear functional on `1`-chains, given by `[g] ⊗ a ↦ α(g, a)`, vanishes on the
 boundaries of `2`-chains exactly when `α` satisfies the cocycle relation
 `α(gg', a) = α(g, g'a) + α(g', a)`. -/
-lemma lsum_comp_d_two_eq_zero_iff {T : Type*} [AddCommMonoid T] [Module k T]
+lemma lsum_comp_d₂₁_eq_zero_iff {T : Type*} [AddCommMonoid T] [Module k T]
     (α : G → A →ₗ[k] T) :
     (lsum k fun g : Fin 1 → G => α (g 0)) ∘ₗ (d A 1).hom = 0 ↔
       ∀ (g g' : G) (a : A), α (g * g') a = α g (A.ρ g' a) + α g' a := by
@@ -247,7 +247,7 @@ lemma lsum_comp_d_two_eq_zero_iff {T : Type*} [AddCommMonoid T] [Module k T]
   · intro h g g' a
     have := LinearMap.congr_fun h (single ![g, g'] a)
     rw [LinearMap.comp_apply, LinearMap.zero_apply] at this
-    rw [d_two_single] at this
+    rw [d₂₁_single] at this
     simp only [map_add, map_sub, lsum_single, Matrix.cons_val_zero] at this
     rw [eq_comm, ← sub_eq_zero, ← this]
     abel
@@ -256,7 +256,7 @@ lemma lsum_comp_d_two_eq_zero_iff {T : Type*} [AddCommMonoid T] [Module k T]
     have hg : g = ![g 0, g 1] := by
       ext i
       fin_cases i <;> rfl
-    rw [LinearMap.comp_apply, LinearMap.zero_apply, hg, d_two_single]
+    rw [LinearMap.comp_apply, LinearMap.zero_apply, hg, d₂₁_single]
     simp only [map_add, map_sub, lsum_single, Matrix.cons_val_zero, h]
     abel
 
