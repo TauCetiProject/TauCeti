@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Complex.Module
-public import Mathlib.LinearAlgebra.Determinant
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.LeftMulMatrix
 import Mathlib.RingTheory.Complex
 
@@ -91,16 +90,6 @@ theorem toComplexEnd_ofComplexUnits (z : ℂˣ) :
 theorem toComplexEnd_injective : Function.Injective toComplexEnd := fun T T' h ↦
   Subtype.ext (Units.ext ((toLin Complex.basisOneI Complex.basisOneI).injective
     (by rwa [toComplexEnd_def, toComplexEnd_def] at h)))
-
-@[simp]
-theorem toComplexEnd_inv_apply_toComplexEnd_apply (T : GLPos (Fin 2) ℝ) (z : ℂ) :
-    toComplexEnd T⁻¹ (toComplexEnd T z) = z := by
-  rw [← mul_apply_eq_comp, ← map_mul, inv_mul_cancel, map_one, one_apply_eq_self]
-
-@[simp]
-theorem toComplexEnd_apply_toComplexEnd_inv_apply (T : GLPos (Fin 2) ℝ) (z : ℂ) :
-    toComplexEnd T (toComplexEnd T⁻¹ z) = z := by
-  simpa only [inv_inv] using toComplexEnd_inv_apply_toComplexEnd_apply T⁻¹ z
 
 /-- A real-linear map `L` of `ℂ` of positive determinant, as the element of `GL⁺(2, ℝ)` whose
 matrix in the basis `Complex.basisOneI` is that of `L`. -/
