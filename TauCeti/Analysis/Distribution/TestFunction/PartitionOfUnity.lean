@@ -125,7 +125,11 @@ noncomputable def cutoffCLM (hχ : ContDiff ℝ n χ) (hχU : tsupport χ ∩ Ω
 @[simp]
 theorem cutoffCLM_apply (hχ : ContDiff ℝ n χ) (hχU : tsupport χ ∩ Ω ⊆ U) (φ : 𝓓^{n}(Ω, F))
     (x : E) : cutoffCLM hχ hχU φ x = χ x • φ x := by
-  erw [cutoffCLM, limitCLM_apply, coe_mk]
+  rw [cutoffCLM]
+  -- Matching the limit map needs `erw` to unfold the local field instance and identify
+  -- the support bound for `K' K` with the one for `K ∩ tsupport χ`.
+  erw [limitCLM_apply]
+  exact congrFun coe_mk x
 
 /-- Multiplying by a cutoff does not enlarge the support of a test function. -/
 theorem tsupport_cutoffCLM_subset (hχ : ContDiff ℝ n χ) (hχU : tsupport χ ∩ Ω ⊆ U)

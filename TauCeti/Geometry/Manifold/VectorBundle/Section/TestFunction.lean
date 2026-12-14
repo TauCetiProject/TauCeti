@@ -510,8 +510,12 @@ theorem exists_testFunction_apply_eq {c : OpenPartialHomeomorph X E}
     contMDiffOn_iff_contDiffOn.1 (ψ.contMDiff.comp_contMDiffOn hcs)
   have hd := hg.contDiff_indicator_of_isClosed c.open_target hC.isClosed ht
     (fun z hz ↦ ⟨c.symm z, subset_tsupport _ hz.2, c.right_inv hz.1⟩)
-  refine ⟨⟨_, hd, hC.of_isClosed_subset (isClosed_tsupport _) hs, hs.trans ht⟩, hs, fun x hx ↦ ?_⟩
-  erw [TestFunction.coe_mk, indicator_of_mem (c.map_source hx), Function.comp_apply, c.left_inv hx]
+  let ψ' : 𝓓(⟨c.target, c.open_target⟩, ℝ) :=
+    ⟨c.target.indicator (ψ ∘ c.symm), hd, hC.of_isClosed_subset (isClosed_tsupport _) hs,
+      hs.trans ht⟩
+  have hψ' : ⇑ψ' = c.target.indicator (ψ ∘ c.symm) := TestFunction.coe_mk
+  refine ⟨ψ', hs, fun x hx ↦ ?_⟩
+  rw [hψ', indicator_of_mem (c.map_source hx), Function.comp_apply, c.left_inv hx]
 
 end OpenPartialHomeomorph
 
