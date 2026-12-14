@@ -428,10 +428,14 @@ def mapHomeomorph (φ : X ≃ₜ X') : UnparametrizedMap G Y X ≃ₜ Unparametr
   invFun := map φ.symm.toContinuousMap φ.symm.injective
   left_inv x := by
     induction x using Quotient.inductionOn with | h u =>
-    exact congrArg (Quotient.mk _) ((NonconstantMap.mapHomeomorph Y φ).symm_apply_apply u)
+    rw [map_mk φ.toContinuousMap φ.injective, map_mk φ.symm.toContinuousMap φ.symm.injective,
+      ← NonconstantMap.coe_mapHomeomorph, ← NonconstantMap.coe_mapHomeomorph,
+      ← NonconstantMap.mapHomeomorph_symm, Homeomorph.symm_apply_apply]
   right_inv x := by
     induction x using Quotient.inductionOn with | h u =>
-    exact congrArg (Quotient.mk _) ((NonconstantMap.mapHomeomorph Y φ).apply_symm_apply u)
+    rw [map_mk φ.symm.toContinuousMap φ.symm.injective, map_mk φ.toContinuousMap φ.injective,
+      ← NonconstantMap.coe_mapHomeomorph, ← NonconstantMap.coe_mapHomeomorph,
+      ← NonconstantMap.mapHomeomorph_symm, Homeomorph.apply_symm_apply]
   continuous_toFun := continuous_map _ _
   continuous_invFun := continuous_map _ _
 
@@ -571,12 +575,16 @@ def mapHomeomorph (φ : X ≃ₜ X') :
   invFun := map φ.symm.toContinuousMap φ.symm.injective
   left_inv x := by
     induction x using Quotient.inductionOn with | h p =>
-    exact congrArg (Quotient.mk _)
-      (Prod.ext ((NonconstantMap.mapHomeomorph Y φ).symm_apply_apply p.1) rfl)
+    obtain ⟨u, z⟩ := p
+    rw [map_mk φ.toContinuousMap φ.injective, map_mk φ.symm.toContinuousMap φ.symm.injective,
+      ← NonconstantMap.coe_mapHomeomorph, ← NonconstantMap.coe_mapHomeomorph,
+      ← NonconstantMap.mapHomeomorph_symm, Homeomorph.symm_apply_apply]
   right_inv x := by
     induction x using Quotient.inductionOn with | h p =>
-    exact congrArg (Quotient.mk _)
-      (Prod.ext ((NonconstantMap.mapHomeomorph Y φ).apply_symm_apply p.1) rfl)
+    obtain ⟨u, z⟩ := p
+    rw [map_mk φ.symm.toContinuousMap φ.symm.injective, map_mk φ.toContinuousMap φ.injective,
+      ← NonconstantMap.coe_mapHomeomorph, ← NonconstantMap.coe_mapHomeomorph,
+      ← NonconstantMap.mapHomeomorph_symm, Homeomorph.apply_symm_apply]
   continuous_toFun := continuous_map _ _
   continuous_invFun := continuous_map _ _
 
@@ -804,11 +812,10 @@ leaf through `p` of `Y × M` with the swap `Y × M ≃ₜ M × Y` gives the mark
 theorem mapHomeomorph_prodComm_horizontalLeaf [Nontrivial Y] {M : Type*} [TopologicalSpace M]
     (p : Y × M) :
     mapHomeomorph G Y (Homeomorph.prodComm Y M) (horizontalLeaf G p) = verticalLeaf G p.swap := by
-  rw [horizontalLeaf_def, verticalLeaf_def, mapHomeomorph_mk]
-  exact congrArg (Quotient.mk _) (Prod.ext (NonconstantMap.ext fun y ↦ by
-    rw [NonconstantMap.mapHomeomorph_apply, NonconstantMap.prodMkLeft_apply,
-      NonconstantMap.prodMkRight_apply, Homeomorph.coe_prodComm, Prod.swap_prod_mk,
-      Prod.fst_swap]) Prod.snd_swap.symm)
+  have h : NonconstantMap.mapHomeomorph Y (Homeomorph.prodComm Y M)
+      (NonconstantMap.prodMkLeft p.2) = NonconstantMap.prodMkRight p.2 := by
+    ext <;> simp
+  simp [horizontalLeaf_def, verticalLeaf_def, h]
 
 /-- **The factor swap exchanges vertical and horizontal leaves.** Composing the marked vertical
 leaf through `p` of `M × Y` with the swap `M × Y ≃ₜ Y × M` gives the marked horizontal leaf
@@ -817,11 +824,10 @@ through `p.swap`. -/
 theorem mapHomeomorph_prodComm_verticalLeaf [Nontrivial Y] {M : Type*} [TopologicalSpace M]
     (p : M × Y) :
     mapHomeomorph G Y (Homeomorph.prodComm M Y) (verticalLeaf G p) = horizontalLeaf G p.swap := by
-  rw [verticalLeaf_def, horizontalLeaf_def, mapHomeomorph_mk]
-  exact congrArg (Quotient.mk _) (Prod.ext (NonconstantMap.ext fun y ↦ by
-    rw [NonconstantMap.mapHomeomorph_apply, NonconstantMap.prodMkRight_apply,
-      NonconstantMap.prodMkLeft_apply, Homeomorph.coe_prodComm, Prod.swap_prod_mk,
-      Prod.snd_swap]) Prod.fst_swap.symm)
+  have h : NonconstantMap.mapHomeomorph Y (Homeomorph.prodComm M Y)
+      (NonconstantMap.prodMkRight p.1) = NonconstantMap.prodMkLeft p.1 := by
+    ext <;> simp
+  simp [horizontalLeaf_def, verticalLeaf_def, h]
 
 end MarkedUnparametrizedMap
 
