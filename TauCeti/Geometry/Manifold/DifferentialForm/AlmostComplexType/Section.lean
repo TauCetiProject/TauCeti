@@ -63,6 +63,7 @@ theorem covectorSectionComplexStructure_apply
   (rfl)
 
 /-- `J₁` on sections acts at every point by `a ↦ -a ∘ J_x`. -/
+@[simp]
 theorem covectorSectionComplexStructure_apply_apply
     (s : Cₛ^∞⟮I; E [⋀^Fin 1]→L[ℝ] ℝ, fun x : M ↦ TangentSpace I x [⋀^Fin 1]→L[ℝ] Trivial M ℝ x⟯)
     (x : M) (v : Fin 1 → TangentSpace I x) :
@@ -77,7 +78,7 @@ theorem covectorSectionComplexStructure_smul (f : C^∞⟮I, M; ℝ⟯)
     (s : Cₛ^∞⟮I; E [⋀^Fin 1]→L[ℝ] ℝ, fun x : M ↦ TangentSpace I x [⋀^Fin 1]→L[ℝ] Trivial M ℝ x⟯) :
     J.covectorSectionComplexStructure (f • s) = f • J.covectorSectionComplexStructure s := by
   ext x v
-  simp [covectorSectionComplexStructure_apply_apply]
+  simp
 
 /-- `J₁` on sections is a differential operator of order `0`, a bundle map. -/
 theorem covectorSectionComplexStructure_mem_differentialOperators_zero :

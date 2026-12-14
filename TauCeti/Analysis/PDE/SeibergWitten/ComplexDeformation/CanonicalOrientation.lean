@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.Fredholm.DeterminantLine.AlmostComplex
 public import TauCeti.Analysis.PDE.SeibergWitten.ComplexDeformation.Index
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Sobolev.Real
 
