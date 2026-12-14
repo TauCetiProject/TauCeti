@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Geometry.Symplectic.Hamiltonian.Reduction.DirectReductionData
 public import TauCeti.Geometry.Symplectic.Hamiltonian.Reduction.Stages.ClosedNormal
 public import TauCeti.Geometry.Symplectic.Hamiltonian.Reduction.Stages.Normal
 
@@ -32,10 +33,11 @@ spaces at `0` are then defined as orbit spaces of regular levels:
 * the **second stage** `Q₂ = μ₁⁻¹(0) / (G ⧸ N)`, the reduction of `Q₁` at `0`;
 * the **direct reduction** `Q = μ⁻¹(0) / G`.
 
-To avoid repeating the manifold, chart, and action setup in every statement and proof, the three
-stage setups are packaged in `NormalFirstStageData`, `NormalSecondStageData`, and
-`DirectReductionData`, each exposing its level and quotient manifolds with their canonical
-instances.
+To avoid repeating the manifold, chart, and action setup in every statement and proof, the
+two-stage setups are packaged in `NormalFirstStageData` and `NormalSecondStageData`, alongside
+`DirectReductionData` (from
+`TauCeti.Geometry.Symplectic.Hamiltonian.Reduction.DirectReductionData`), each exposing its level
+and reduced-space manifolds with their canonical instances.
 
 The level `μ₁⁻¹(0)` is regular
 (`IsEquivariantMomentMap.forall_differential_surjective_iff_quotient_subtypeLevel`), `G ⧸ N` acts
@@ -52,7 +54,8 @@ diffeomorphism `Φ : Q → Q₂` with `Φ [z] = [[z]]` pulling `η₂` back to t
 direct reduction
 (`NormalSecondStageData.exists_diffeomorph_quotientMk_eq_and_mpullback_eq_subtypeLevel`).
 
-All declarations are in the namespace `TauCeti.SmoothTwoForm.IsEquivariantMomentMap`.
+All declarations are in the namespace `TauCeti.SmoothTwoForm.IsEquivariantMomentMap` and its
+sub-namespaces `NormalFirstStageData` and `NormalSecondStageData`.
 
 ## References
 
@@ -84,137 +87,9 @@ variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensi
   {M : Type*} [TopologicalSpace M] [ChartedSpace H' M] [IsManifold I' ∞ M]
   [MulAction G M] [ContMDiffSMul I I' ∞ G M] [ProperSMul G M]
   {σ : SmoothTwoForm I' M} {μ : M → Module.Dual ℝ (GroupLieAlgebra I G)}
-  {c : Module.Dual ℝ (GroupLieAlgebra I G)}
   {N : Subgroup G} [N.Normal] {n₁ n₂ n : ℕ}
   {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
   {F₂ : Type*} [NormedAddCommGroup F₂] [NormedSpace ℝ F₂] [FiniteDimensional ℝ F₂]
-
-/-- Bundled data for the direct Marsden–Weinstein–Meyer reduction `μ⁻¹(c) / G_c`. -/
-structure DirectReductionData
-    (I : ModelWithCorners ℝ E H) [I.Boundaryless]
-    {G : Type*} [TopologicalSpace G] [ChartedSpace H G] [Group G] [LieGroup I ∞ G]
-    (I' : ModelWithCorners ℝ E' H') [I'.Boundaryless]
-    {M : Type*} [TopologicalSpace M] [ChartedSpace H' M] [IsManifold I' ∞ M]
-    [MulAction G M] [ContMDiffSMul I I' ∞ G M] [ProperSMul G M]
-    (σ : SmoothTwoForm I' M) (μ : M → Module.Dual ℝ (GroupLieAlgebra I G))
-    (c : Module.Dual ℝ (GroupLieAlgebra I G)) (n : ℕ) (F : Type*)
-    [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F] where
-  /-- `μ` is a coadjoint-equivariant moment map for `σ`. -/
-  hμ : σ.IsEquivariantMomentMap μ
-  /-- The 2-form `σ` is nondegenerate. -/
-  hσ : σ.IsNondegenerate
-  /-- `G` acts freely on the level `μ⁻¹(c)`. -/
-  hfree : ∀ x, μ x = c → MulAction.stabilizer G x = ⊥
-  /-- Codimension count `dim M - dim G = n` giving the dimension of `μ⁻¹(c)`. -/
-  hn : finrank ℝ E' - finrank ℝ (GroupLieAlgebra I G) = n
-  /-- The coadjoint stabilizer `G_c` as an embedded Lie subgroup. -/
-  d : Lie.EmbeddedLieSubgroupData I ((Lie.coadjointRepresentation ℝ I G).stabilizer c) F
-
-namespace DirectReductionData
-
-/-- Every point of the level `μ⁻¹(c)` is regular because `G` acts freely on `μ⁻¹(c)`. -/
-theorem forall_differential_surjective (D : DirectReductionData I I' σ μ c n F) :
-    ∀ x, μ x = c → Surjective (D.hμ.differential x) := by
-  let _ : T2Space G := I.t2Space_of_lieGroup ∞
-  have : T2Space M := t2Space_of_properSMul_of_t1Group (G := G)
-  exact D.hμ.forall_differential_surjective_of_stabilizer_eq_bot D.hσ D.hfree
-
-/-- The regular level `μ⁻¹(c)`. -/
-@[expose] def Level (D : DirectReductionData I I' σ μ c n F) : Type _ :=
-  D.hμ.levelSubMulAction c
-
-/-- The direct reduced space `μ⁻¹(c) / G_c`. -/
-@[expose] def ReducedSpace (D : DirectReductionData I I' σ μ c n F) : Type _ :=
-  MulAction.orbitRel.Quotient ((Lie.coadjointRepresentation ℝ I G).stabilizer c)
-    (D.hμ.levelSubMulAction c)
-
-@[reducible] instance instTopLevel
-    (D : DirectReductionData I I' σ μ c n F) : TopologicalSpace D.Level :=
-  inferInstanceAs (TopologicalSpace (D.hμ.levelSubMulAction c))
-
-@[reducible] instance instChartedLevel (D : DirectReductionData I I' σ μ c n F) :
-    ChartedSpace (Fin n → ℝ) D.Level := by
-  let _ : T2Space G := I.t2Space_of_lieGroup ∞
-  have : T2Space M := t2Space_of_properSMul_of_t1Group (G := G)
-  exact D.hμ.levelSubMulActionChartedSpace c D.forall_differential_surjective D.hn
-
-instance instManifoldLevel (D : DirectReductionData I I' σ μ c n F) :
-    IsManifold 𝓘(ℝ, Fin n → ℝ) ∞ D.Level := by
-  let _ : T2Space G := I.t2Space_of_lieGroup ∞
-  have : T2Space M := t2Space_of_properSMul_of_t1Group (G := G)
-  exact D.hμ.isManifold_levelSubMulAction D.forall_differential_surjective D.hn
-
-@[reducible] instance instTopReducedSpace
-    (D : DirectReductionData I I' σ μ c n F) : TopologicalSpace D.ReducedSpace :=
-  inferInstanceAs (TopologicalSpace (MulAction.orbitRel.Quotient
-    ((Lie.coadjointRepresentation ℝ I G).stabilizer c) (D.hμ.levelSubMulAction c)))
-
-@[reducible] instance instChartedReducedSpace (D : DirectReductionData I I' σ μ c n F) :
-    ChartedSpace (ProperSMul.QuotientModelSpace F (Fin n → ℝ)) D.ReducedSpace := by
-  let _ : T2Space G := I.t2Space_of_lieGroup ∞
-  have : T2Space M := t2Space_of_properSMul_of_t1Group (G := G)
-  have := D.hμ.isCancelSMul_levelSubMulAction D.hfree
-  exact D.hμ.orbitRelQuotientChartedSpace c D.forall_differential_surjective D.hn D.d
-
-instance instManifoldReducedSpace (D : DirectReductionData I I' σ μ c n F) :
-    IsManifold 𝓘(ℝ, ProperSMul.QuotientModelSpace F (Fin n → ℝ)) ∞ D.ReducedSpace := by
-  let _ : T2Space G := I.t2Space_of_lieGroup ∞
-  have : T2Space M := t2Space_of_properSMul_of_t1Group (G := G)
-  have := D.hμ.isCancelSMul_levelSubMulAction D.hfree
-  exact D.hμ.isManifold_orbitRelQuotient D.forall_differential_surjective D.hn D.d
-
-/-- The orbit projection `μ⁻¹(c) → μ⁻¹(c) / G_c`. -/
-@[expose] def proj (D : DirectReductionData I I' σ μ c n F) : D.Level → D.ReducedSpace :=
-  Quotient.mk (MulAction.orbitRel ((Lie.coadjointRepresentation ℝ I G).stabilizer c)
-    (D.hμ.levelSubMulAction c))
-
-/-- The inclusion `μ⁻¹(c) → M`. -/
-@[expose] def incl (D : DirectReductionData I I' σ μ c n F) : D.Level → M :=
-  Subtype.val
-
-/-- Construct a point of the level `D.Level` from `x : M` with `μ x = c`. -/
-def mkLevel (D : DirectReductionData I I' σ μ c n F) (x : M) (hx : μ x = c) : D.Level :=
-  ⟨x, D.hμ.mem_levelSubMulAction.2 hx⟩
-
-/-- Every point of `D.Level` satisfies `μ (D.incl z) = c`. -/
-theorem incl_mem (D : DirectReductionData I I' σ μ c n F) (z : D.Level) : μ (D.incl z) = c :=
-  D.hμ.mem_levelSubMulAction.1 z.property
-
-/-- The inclusion of `D.mkLevel x hx` is `x`. -/
-@[simp] theorem incl_mkLevel (D : DirectReductionData I I' σ μ c n F) (x : M) (hx : μ x = c) :
-    D.incl (D.mkLevel x hx) = x := by
-  rfl
-
-/-- The inclusion `D.incl : D.Level → M` is injective. -/
-theorem incl_injective (D : DirectReductionData I I' σ μ c n F) : Injective D.incl :=
-  Subtype.val_injective
-
-/-- The orbit projection `D.proj : D.Level → D.ReducedSpace` is surjective. -/
-theorem proj_surjective (D : DirectReductionData I I' σ μ c n F) : Surjective D.proj :=
-  Quotient.mk_surjective
-
-/-- Two points of `D.Level` have the same image in `D.ReducedSpace` iff they lie in the same
-`G`-orbit. -/
-theorem proj_eq_proj_iff (D : DirectReductionData I I' σ μ c n F) (z z' : D.Level) :
-    D.proj z = D.proj z' ↔ ∃ g : G, g • D.incl z' = D.incl z :=
-  D.hμ.quotientMk_eq_quotientMk_iff_levelSubMulAction z z'
-
-/-- The orbit projection `D.proj : D.Level → D.ReducedSpace` is a smooth submersion. -/
-theorem isSubmersion_proj (D : DirectReductionData I I' σ μ c n F) :
-    IsSubmersion 𝓘(ℝ, Fin n → ℝ) 𝓘(ℝ, ProperSMul.QuotientModelSpace F (Fin n → ℝ)) ∞ D.proj := by
-  let _ : T2Space G := I.t2Space_of_lieGroup ∞
-  have : T2Space M := t2Space_of_properSMul_of_t1Group (G := G)
-  have := D.hμ.isCancelSMul_levelSubMulAction D.hfree
-  exact D.hμ.isSubmersion_quotientMk_levelSubMulAction D.forall_differential_surjective D.hn D.d
-
-/-- The inclusion `D.incl : D.Level → M` is a smooth embedding. -/
-theorem isSmoothEmbedding_incl (D : DirectReductionData I I' σ μ c n F) :
-    IsSmoothEmbedding 𝓘(ℝ, Fin n → ℝ) I' ∞ D.incl := by
-  let _ : T2Space G := I.t2Space_of_lieGroup ∞
-  have : T2Space M := t2Space_of_properSMul_of_t1Group (G := G)
-  exact D.hμ.isSmoothEmbedding_coe_levelSubMulAction D.forall_differential_surjective D.hn
-
-end DirectReductionData
 
 /-- Bundled data for the first-stage reduction `Q₁ = μ_N⁻¹(0) / N` by a closed normal subgroup `N`
 of `G`. -/
@@ -289,6 +164,10 @@ instance instLieGroupGroupQuot (S : NormalFirstStageData I I' σ μ N n₁) :
     LieGroup 𝓘(ℝ, Subgroup.QuotientModelSpace I N) ∞ S.GroupQuot := by
   let _ : T2Space G := I.t2Space_of_lieGroup ∞
   exact Subgroup.lieGroup_quotientOfIsClosed (I := I) S.hN
+
+instance instT2SpaceGroupQuot (S : NormalFirstStageData I I' σ μ N n₁) :
+    T2Space S.GroupQuot :=
+  ModelWithCorners.t2Space_of_lieGroup 𝓘(ℝ, Subgroup.QuotientModelSpace I N) ∞
 
 /-- The model space of the first-stage reduced space `Q₁`. -/
 @[expose] def QuotModel (_S : NormalFirstStageData I I' σ μ N n₁) : Type _ :=
@@ -430,6 +309,10 @@ instance instProperSMulReducedSpace (S : NormalFirstStageData I I' σ μ N n₁)
   have : T2Space M := t2Space_of_properSMul_of_t1Group (G := G)
   exact S.hμ.properSMul_quotientGroup_subtypeLevel S.hN
 
+instance instT2SpaceReducedSpace (S : NormalFirstStageData I I' σ μ N n₁) :
+    T2Space S.ReducedSpace :=
+  t2Space_of_properSMul_of_t1Group (G := S.GroupQuot)
+
 /-- The orbit projection `μ_N⁻¹(0) → Q₁`. -/
 @[expose] def proj (S : NormalFirstStageData I I' σ μ N n₁) : S.Level → S.ReducedSpace :=
   Quotient.mk (MulAction.orbitRel N S.Level)
@@ -480,6 +363,30 @@ theorem incl_mem (S : NormalFirstStageData I I' σ μ N n₁) (z : S.Level) :
 /-- The inclusion `S.incl : S.Level → M` is injective. -/
 theorem incl_injective (S : NormalFirstStageData I I' σ μ N n₁) : Injective S.incl :=
   Subtype.val_injective
+
+/-- Rebuilding a point of `S.Level` from its inclusion recovers the original point. -/
+@[simp] theorem mkLevel_incl (S : NormalFirstStageData I I' σ μ N n₁) (z : S.Level) :
+    S.mkLevel (S.incl z) (S.incl_mem z) = z :=
+  S.incl_injective (S.incl_mkLevel _ _)
+
+/-- The inclusion `S.incl : S.Level → M` is `G`-equivariant. -/
+@[simp] theorem incl_smul (S : NormalFirstStageData I I' σ μ N n₁) (g : G) (z : S.Level) :
+    S.incl (g • z) = g • S.incl z := by
+  let _ : T2Space G := I.t2Space_of_lieGroup ∞
+  let _ := (Lie.EmbeddedLieSubgroupData.ofIsClosed (I := I) S.hN).chartedSpace
+  have := (Lie.EmbeddedLieSubgroupData.ofIsClosed (I := I) S.hN).lieGroup
+  have := (Lie.EmbeddedLieSubgroupData.ofIsClosed (I := I) S.hN).contMDiffSMul (I'' := I') (M := M)
+  exact S.hμ.coe_smul_subtypeLevelMulAction S.hN g z
+
+/-- The orbit projection `S.proj : S.Level → S.ReducedSpace` intertwines the `G`-action on
+`S.Level` with the `G ⧸ N`-action on `S.ReducedSpace`. -/
+@[simp] theorem proj_smul (S : NormalFirstStageData I I' σ μ N n₁) (g : G) (z : S.Level) :
+    S.proj (g • z) = (show S.GroupQuot from QuotientGroup.mk' N g) • S.proj z := by
+  let _ : T2Space G := I.t2Space_of_lieGroup ∞
+  let _ := (Lie.EmbeddedLieSubgroupData.ofIsClosed (I := I) S.hN).chartedSpace
+  have := (Lie.EmbeddedLieSubgroupData.ofIsClosed (I := I) S.hN).lieGroup
+  have := (Lie.EmbeddedLieSubgroupData.ofIsClosed (I := I) S.hN).contMDiffSMul (I'' := I') (M := M)
+  exact S.hμ.quotientMk_eq_smul_quotientMk_subtypeLevel S.hN g z (g • z) (S.incl_smul g z)
 
 /-- The orbit projection `S.proj : S.Level → S.ReducedSpace` is surjective. -/
 theorem proj_surjective (S : NormalFirstStageData I I' σ μ N n₁) : Surjective S.proj :=
@@ -540,11 +447,10 @@ theorem mpullback_smul_orbitRelQuotient_subtypeLevel_eq_self
     (M := S.Level) g
   refine SmoothForm.mpullback_eq_of_mpullback_eq hi _ hi _ hη₁ hη₁ S.proj_surjective
     (fun z ↦ hπ₁.surjective_mfderiv (by simp) z) hg ?_ _
-    (funext fun z ↦ (S.hμ.quotientMk_eq_smul_quotientMk_subtypeLevel S.hN g z (g • z)
-      (S.hμ.coe_smul_subtypeLevelMulAction S.hN g z)).symm)
+    (funext fun z ↦ (S.proj_smul g z).symm)
   rw [SmoothForm.mpullback_mpullback_of_comp_eq hg hi hi
     (ContMDiffSMul.contMDiff_const_smul (I := I) g)
-    (funext fun z ↦ S.hμ.coe_smul_subtypeLevelMulAction S.hN g z), hG g]
+    (funext fun z ↦ S.incl_smul g z), hG g]
 
 end NormalFirstStageData
 
@@ -613,31 +519,22 @@ theorem forall_differential_surjective (S₂ : NormalSecondStageData S₁ n₂ F
   inferInstanceAs (TopologicalSpace (S₂.h₁.levelSubMulAction 0))
 
 @[reducible] instance instChartedLevel (S₂ : NormalSecondStageData S₁ n₂ F₂) :
-    ChartedSpace (Fin n₂ → ℝ) S₂.Level := by
-  let _ : T2Space G := I.t2Space_of_lieGroup ∞
-  have : T2Space S₁.GroupQuot :=
-    ModelWithCorners.t2Space_of_lieGroup 𝓘(ℝ, Subgroup.QuotientModelSpace I N) ∞
-  have : T2Space S₁.ReducedSpace := t2Space_of_properSMul_of_t1Group (G := S₁.GroupQuot)
-  exact S₂.h₁.levelSubMulActionChartedSpace 0 S₂.forall_differential_surjective S₂.hn₂
+    ChartedSpace (Fin n₂ → ℝ) S₂.Level :=
+  S₂.h₁.levelSubMulActionChartedSpace 0 S₂.forall_differential_surjective S₂.hn₂
 
 instance instManifoldLevel (S₂ : NormalSecondStageData S₁ n₂ F₂) :
-    IsManifold 𝓘(ℝ, Fin n₂ → ℝ) ∞ S₂.Level := by
-  let _ : T2Space G := I.t2Space_of_lieGroup ∞
-  have : T2Space S₁.GroupQuot :=
-    ModelWithCorners.t2Space_of_lieGroup 𝓘(ℝ, Subgroup.QuotientModelSpace I N) ∞
-  have : T2Space S₁.ReducedSpace := t2Space_of_properSMul_of_t1Group (G := S₁.GroupQuot)
-  exact S₂.h₁.isManifold_levelSubMulAction S₂.forall_differential_surjective S₂.hn₂
+    IsManifold 𝓘(ℝ, Fin n₂ → ℝ) ∞ S₂.Level :=
+  S₂.h₁.isManifold_levelSubMulAction S₂.forall_differential_surjective S₂.hn₂
 
-@[reducible] instance instTopReducedSpace
-    (S₂ : NormalSecondStageData S₁ n₂ F₂) : TopologicalSpace S₂.ReducedSpace :=
-  inferInstanceAs (TopologicalSpace (MulAction.orbitRel.Quotient
-    ((Lie.coadjointRepresentation ℝ 𝓘(ℝ, Subgroup.QuotientModelSpace I N)
-      S₁.GroupQuot).stabilizer 0) (S₂.h₁.levelSubMulAction 0)))
+@[reducible] instance instMulActionLevel (S₂ : NormalSecondStageData S₁ n₂ F₂) :
+    MulAction ((Lie.coadjointRepresentation ℝ 𝓘(ℝ, Subgroup.QuotientModelSpace I N)
+      S₁.GroupQuot).stabilizer 0) S₂.Level :=
+  inferInstanceAs (MulAction ((Lie.coadjointRepresentation ℝ 𝓘(ℝ, Subgroup.QuotientModelSpace I N)
+    S₁.GroupQuot).stabilizer 0) (S₂.h₁.levelSubMulAction 0))
 
-/-- The coadjoint stabilizer of `0` in `G ⧸ N` acts freely on the second-stage level `μ₁⁻¹(0)`. -/
-theorem isCancelSMul_level (S₂ : NormalSecondStageData S₁ n₂ F₂) :
+instance instIsCancelSMulLevel (S₂ : NormalSecondStageData S₁ n₂ F₂) :
     IsCancelSMul ((Lie.coadjointRepresentation ℝ 𝓘(ℝ, Subgroup.QuotientModelSpace I N)
-      S₁.GroupQuot).stabilizer 0) (S₂.h₁.levelSubMulAction 0) := by
+      S₁.GroupQuot).stabilizer 0) S₂.Level := by
   let _ : T2Space G := I.t2Space_of_lieGroup ∞
   let _ := (Lie.EmbeddedLieSubgroupData.ofIsClosed (I := I) S₁.hN).chartedSpace
   have := (Lie.EmbeddedLieSubgroupData.ofIsClosed (I := I) S₁.hN).lieGroup
@@ -647,22 +544,22 @@ theorem isCancelSMul_level (S₂ : NormalSecondStageData S₁ n₂ F₂) :
   exact S₂.h₁.isCancelSMul_levelSubMulAction
     (S₁.hμ.stabilizer_quotient_eq_bot_of_stabilizer_eq_bot S₁.hN S₂.hμ₁ S₂.hfree)
 
+@[reducible] instance instTopReducedSpace
+    (S₂ : NormalSecondStageData S₁ n₂ F₂) : TopologicalSpace S₂.ReducedSpace :=
+  inferInstanceAs (TopologicalSpace (MulAction.orbitRel.Quotient
+    ((Lie.coadjointRepresentation ℝ 𝓘(ℝ, Subgroup.QuotientModelSpace I N)
+      S₁.GroupQuot).stabilizer 0) (S₂.h₁.levelSubMulAction 0)))
+
 @[reducible] instance instChartedReducedSpace (S₂ : NormalSecondStageData S₁ n₂ F₂) :
     ChartedSpace (ProperSMul.QuotientModelSpace F₂ (Fin n₂ → ℝ)) S₂.ReducedSpace := by
-  let _ : T2Space G := I.t2Space_of_lieGroup ∞
-  have : T2Space S₁.GroupQuot :=
-    ModelWithCorners.t2Space_of_lieGroup 𝓘(ℝ, Subgroup.QuotientModelSpace I N) ∞
-  have : T2Space S₁.ReducedSpace := t2Space_of_properSMul_of_t1Group (G := S₁.GroupQuot)
-  have := S₂.isCancelSMul_level
+  have : IsCancelSMul ((Lie.coadjointRepresentation ℝ 𝓘(ℝ, Subgroup.QuotientModelSpace I N)
+      S₁.GroupQuot).stabilizer 0) (S₂.h₁.levelSubMulAction 0) := S₂.instIsCancelSMulLevel
   exact S₂.h₁.orbitRelQuotientChartedSpace 0 S₂.forall_differential_surjective S₂.hn₂ S₂.d₂
 
 instance instManifoldReducedSpace (S₂ : NormalSecondStageData S₁ n₂ F₂) :
     IsManifold 𝓘(ℝ, ProperSMul.QuotientModelSpace F₂ (Fin n₂ → ℝ)) ∞ S₂.ReducedSpace := by
-  let _ : T2Space G := I.t2Space_of_lieGroup ∞
-  have : T2Space S₁.GroupQuot :=
-    ModelWithCorners.t2Space_of_lieGroup 𝓘(ℝ, Subgroup.QuotientModelSpace I N) ∞
-  have : T2Space S₁.ReducedSpace := t2Space_of_properSMul_of_t1Group (G := S₁.GroupQuot)
-  have := S₂.isCancelSMul_level
+  have : IsCancelSMul ((Lie.coadjointRepresentation ℝ 𝓘(ℝ, Subgroup.QuotientModelSpace I N)
+      S₁.GroupQuot).stabilizer 0) (S₂.h₁.levelSubMulAction 0) := S₂.instIsCancelSMulLevel
   exact S₂.h₁.isManifold_orbitRelQuotient S₂.forall_differential_surjective S₂.hn₂ S₂.d₂
 
 /-- The orbit projection `μ₁⁻¹(0) → Q₂`. -/
@@ -694,6 +591,11 @@ theorem incl_mem (S₂ : NormalSecondStageData S₁ n₂ F₂) (y : S₂.Level) 
 theorem incl_injective (S₂ : NormalSecondStageData S₁ n₂ F₂) : Injective S₂.incl :=
   Subtype.val_injective
 
+/-- Rebuilding a point of `S₂.Level` from its inclusion recovers the original point. -/
+@[simp] theorem mkLevel_incl (S₂ : NormalSecondStageData S₁ n₂ F₂) (y : S₂.Level) :
+    S₂.mkLevel (S₂.incl y) (S₂.incl_mem y) = y :=
+  S₂.incl_injective (S₂.incl_mkLevel _ _)
+
 /-- The orbit projection `S₂.proj : S₂.Level → S₂.ReducedSpace` is surjective. -/
 theorem proj_surjective (S₂ : NormalSecondStageData S₁ n₂ F₂) : Surjective S₂.proj :=
   Quotient.mk_surjective
@@ -708,22 +610,15 @@ theorem proj_eq_proj_iff (S₂ : NormalSecondStageData S₁ n₂ F₂) (y y' : S
 theorem isSubmersion_proj (S₂ : NormalSecondStageData S₁ n₂ F₂) :
     IsSubmersion 𝓘(ℝ, Fin n₂ → ℝ) 𝓘(ℝ, ProperSMul.QuotientModelSpace F₂ (Fin n₂ → ℝ)) ∞
       S₂.proj := by
-  let _ : T2Space G := I.t2Space_of_lieGroup ∞
-  have : T2Space S₁.GroupQuot :=
-    ModelWithCorners.t2Space_of_lieGroup 𝓘(ℝ, Subgroup.QuotientModelSpace I N) ∞
-  have : T2Space S₁.ReducedSpace := t2Space_of_properSMul_of_t1Group (G := S₁.GroupQuot)
-  have := S₂.isCancelSMul_level
+  have : IsCancelSMul ((Lie.coadjointRepresentation ℝ 𝓘(ℝ, Subgroup.QuotientModelSpace I N)
+      S₁.GroupQuot).stabilizer 0) (S₂.h₁.levelSubMulAction 0) := S₂.instIsCancelSMulLevel
   exact S₂.h₁.isSubmersion_quotientMk_levelSubMulAction S₂.forall_differential_surjective S₂.hn₂
     S₂.d₂
 
 /-- The inclusion `S₂.incl : S₂.Level → S₁.ReducedSpace` is a smooth embedding. -/
 theorem isSmoothEmbedding_incl (S₂ : NormalSecondStageData S₁ n₂ F₂) :
-    IsSmoothEmbedding 𝓘(ℝ, Fin n₂ → ℝ) 𝓘(ℝ, S₁.QuotModel) ∞ S₂.incl := by
-  let _ : T2Space G := I.t2Space_of_lieGroup ∞
-  have : T2Space S₁.GroupQuot :=
-    ModelWithCorners.t2Space_of_lieGroup 𝓘(ℝ, Subgroup.QuotientModelSpace I N) ∞
-  have : T2Space S₁.ReducedSpace := t2Space_of_properSMul_of_t1Group (G := S₁.GroupQuot)
-  exact S₂.h₁.isSmoothEmbedding_coe_levelSubMulAction S₂.forall_differential_surjective S₂.hn₂
+    IsSmoothEmbedding 𝓘(ℝ, Fin n₂ → ℝ) 𝓘(ℝ, S₁.QuotModel) ∞ S₂.incl :=
+  S₂.h₁.isSmoothEmbedding_coe_levelSubMulAction S₂.forall_differential_surjective S₂.hn₂
 
 /-- **The second stage is a Marsden–Weinstein–Meyer reduction.** If `G` preserves `σ`, then for a
 symplectic `η₁` on `Q₁ = μ_N⁻¹(0) / N` with `π₁^* η₁ = i₁^* σ` and residual moment map `μ₁`, the
@@ -738,11 +633,8 @@ theorem existsUnique_isSymplectic_mpullback_quotientMk_quotient_subtypeLevel
       η₂.IsSymplectic ∧
         SmoothForm.mpullback S₂.proj S₂.isSubmersion_proj.contMDiff η₂ =
           SmoothForm.mpullback S₂.incl S₂.isSmoothEmbedding_incl.contMDiff S₂.η₁ := by
-  let _ : T2Space G := I.t2Space_of_lieGroup ∞
-  have : T2Space S₁.GroupQuot :=
-    ModelWithCorners.t2Space_of_lieGroup 𝓘(ℝ, Subgroup.QuotientModelSpace I N) ∞
-  have : T2Space S₁.ReducedSpace := t2Space_of_properSMul_of_t1Group (G := S₁.GroupQuot)
-  have := S₂.isCancelSMul_level
+  have : IsCancelSMul ((Lie.coadjointRepresentation ℝ 𝓘(ℝ, Subgroup.QuotientModelSpace I N)
+      S₁.GroupQuot).stabilizer 0) (S₂.h₁.levelSubMulAction 0) := S₂.instIsCancelSMulLevel
   -- Unfold `ReducedSpace`, `proj`, and `incl` to match the underlying `orbitRel.Quotient` theorem.
   dsimp only [NormalSecondStageData.ReducedSpace, NormalSecondStageData.proj,
     NormalSecondStageData.incl]
@@ -750,9 +642,11 @@ theorem existsUnique_isSymplectic_mpullback_quotientMk_quotient_subtypeLevel
     S₂.forall_differential_surjective S₂.hn₂ S₂.d₂ hη₁σ
     (S₁.mpullback_smul_orbitRelQuotient_subtypeLevel_eq_self hG S₂.hη₁)
 
-/-- **Reduction in stages at zero by a closed normal subgroup.** There is a diffeomorphism
-`Φ : Q → Q₂` from the direct reduction `μ⁻¹(0) / G` to the two-stage reduction
-`μ₁⁻¹(0) / (G ⧸ N)` with `Φ [z] = [[z]]` and `Φ^* η₂ = η`. -/
+/-- **Reduction in stages at zero by a closed normal subgroup.** Given a 2-form `η₂` on
+`S₂.ReducedSpace` with `π₂^* η₂ = i₂^* S₂.η₁` and a 2-form `η` on `D.ReducedSpace` with
+`π^* η = i^* σ`, there is a diffeomorphism `Φ : D.ReducedSpace → S₂.ReducedSpace` from the direct
+reduction `μ⁻¹(0) / G` to the two-stage reduction `μ₁⁻¹(0) / (G ⧸ N)` with `Φ [z] = [[z]]` and
+`Φ^* η₂ = η`. -/
 theorem exists_diffeomorph_quotientMk_eq_and_mpullback_eq_subtypeLevel
     (S₂ : NormalSecondStageData S₁ n₂ F₂)
     (D : DirectReductionData I I' σ μ 0 n F)
@@ -787,7 +681,9 @@ theorem exists_diffeomorph_quotientMk_eq_and_mpullback_eq_subtypeLevel
     (Subgroup.ker_groupLieAlgebraMap_mk' S₁.hN _).le S₁.forall_differential_surjective S₁.hn₁ D.hn
     S₂.h₁ S₂.forall_differential_surjective S₂.hn₂
     S₁.proj_surjective S₁.proj_eq_proj_iff
-    (S₁.hμ.quotientMk_eq_smul_quotientMk_subtypeLevel S₁.hN) S₂.hμ₁ S₂.proj_surjective
+    (fun g (z z' : S₁.Level) h ↦ by
+      rw [S₁.incl_injective (h.trans (S₁.incl_smul g z).symm)]; exact S₁.proj_smul g z)
+    S₂.hμ₁ S₂.proj_surjective
     S₂.proj_eq_proj_iff D.proj_surjective D.proj_eq_proj_iff
     S₁.isSubmersion_proj S₂.isSubmersion_proj D.isSubmersion_proj S₂.hη₁ hη₂ hη
 

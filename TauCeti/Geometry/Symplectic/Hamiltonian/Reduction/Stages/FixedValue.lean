@@ -41,7 +41,9 @@ The proof composes reduction in stages at zero for `μ + ν` with the diffeomorp
 `(μ + ν)⁻¹(0) / G_0 ≃ μ⁻¹(c) / G_c` induced by the identity of `M`
 (`IsEquivariantMomentMap.addConstOrbitRelQuotientDiffeomorph`).
 
-All declarations are in the namespace `TauCeti.SmoothTwoForm.IsEquivariantMomentMap`.
+All declarations are in the namespace
+`TauCeti.SmoothTwoForm.IsEquivariantMomentMap` (specifically its sub-namespace
+`NormalSecondStageData`).
 
 ## References
 
@@ -114,8 +116,10 @@ theorem
       hfree := S₂.hfree
       hn := D.hn
       d := d₀ }
-  have := D.hμ.isCancelSMul_levelSubMulAction D.hfree
-  have := D₀.hμ.isCancelSMul_levelSubMulAction D₀.hfree
+  have : IsCancelSMul ((Lie.coadjointRepresentation ℝ I G).stabilizer c)
+      (D.hμ.levelSubMulAction c) := D.instIsCancelSMulLevel
+  have : IsCancelSMul ((Lie.coadjointRepresentation ℝ I G).stabilizer 0)
+      (D₀.hμ.levelSubMulAction 0) := D₀.instIsCancelSMulLevel
   let Φ₁ : D₀.ReducedSpace ≃ₘ⟮𝓘(ℝ, ProperSMul.QuotientModelSpace F (Fin n → ℝ)),
       𝓘(ℝ, ProperSMul.QuotientModelSpace F (Fin n → ℝ))⟯ D.ReducedSpace :=
     D.hμ.addConstOrbitRelQuotientDiffeomorph hν hc D.forall_differential_surjective
