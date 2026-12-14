@@ -55,6 +55,13 @@ theorem residueComapResidue_surjective : Function.Surjective (residueComapResidu
   obtain ⟨a, ha⟩ := residue_surjective (u : ResidueField A)
   exact ⟨⟨a, coe_mem_comapResidue_iff.mpr (ha ▸ u.property)⟩, Subtype.ext ha⟩
 
+/-- An element of the composite has nonzero residue in `U` exactly when it is a unit in
+the coarser ring `A`. -/
+theorem residueComapResidue_ne_zero_iff_isUnit (a : A.comapResidue U) :
+    residueComapResidue U a ≠ 0 ↔ IsUnit (inclusion _ A comapResidue_le a) := by
+  rw [← Subtype.val_injective.ne_iff, coe_residueComapResidue_apply]
+  exact residue_ne_zero_iff_isUnit _
+
 /-- An element of the composite whose residue in `κ(A)` is a unit of `U` is a unit of the
 composite, so `isUnit_map_iff` characterizes the units of the composite through their residues. -/
 instance : IsLocalHom (residueComapResidue U) :=

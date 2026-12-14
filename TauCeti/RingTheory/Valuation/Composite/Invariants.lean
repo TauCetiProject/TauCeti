@@ -66,14 +66,6 @@ theorem bijOn_valueGroupToComapResidue_Ico (U : ValuationSubring (ResidueField A
     · rw [he, map_one]
       exact hγ.2
 
-/-- An element of the composite has nonzero residue in `U` exactly when it is a unit in
-the coarser ring `A`. -/
-theorem residueComapResidue_ne_zero_iff_isUnit (U : ValuationSubring (ResidueField A))
-    (a : A.comapResidue U) :
-    residueComapResidue U a ≠ 0 ↔ IsUnit (inclusion _ A comapResidue_le a) := by
-  rw [← Subtype.val_injective.ne_iff, coe_residueComapResidue_apply]
-  exact residue_ne_zero_iff_isUnit _
-
 /-- Reduction preserves the quotient cardinality for a principal ideal of the composite
 whose generator is a unit in the coarser ring. -/
 theorem natCard_quotient_span_residueComapResidue (U : ValuationSubring (ResidueField A))
