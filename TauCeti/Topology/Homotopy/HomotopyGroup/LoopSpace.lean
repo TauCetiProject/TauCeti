@@ -10,7 +10,7 @@ public import TauCeti.Topology.Homotopy.GenLoop.Loop
 public import TauCeti.Topology.Homotopy.HomotopyGroup.Basic
 public import TauCeti.Topology.Homotopy.HomotopyGroup.Homeomorph
 public import TauCeti.Topology.Homotopy.HomotopyGroup.Homotopy
-import TauCeti.AlgebraicTopology.NotSimplyConnected
+import TauCeti.AlgebraicTopology.FundamentalGroup.Basic
 import TauCeti.Topology.PathComponent
 
 /-!
@@ -633,13 +633,9 @@ simply connected exactly when `π₂(X, x)` and `π₃(X, x)` vanish. -/
 theorem simplyConnectedSpace_genLoop_iff (n : ℕ) (x : X) :
     SimplyConnectedSpace (Ω^ (Fin n) X x) ↔
       Subsingleton (π_ n X x) ∧ Subsingleton (π_ (n + 1) X x) := by
-  rw [simplyConnectedSpace_iff_forall_subsingleton_fundamentalGroup,
-    pathConnectedSpace_genLoop_iff, ← subsingleton_fundamentalGroup_genLoop_iff]
-  refine and_congr_right fun _ => ⟨fun h => h _, fun h p => ?_⟩
-  -- the space is path connected, so the fundamental groups at all base points are isomorphic
-  have := (pathConnectedSpace_genLoop_iff (N := Fin n) x).2 ‹_›
-  exact (FundamentalGroup.fundamentalGroupMulEquivOfPathConnected GenLoop.const p).toEquiv
-    |>.subsingleton_congr.1 h
+  rw [← pathConnectedSpace_genLoop_iff, ← subsingleton_fundamentalGroup_genLoop_iff]
+  refine ⟨fun _ => ⟨inferInstance, inferInstance⟩, fun ⟨_, _⟩ => ?_⟩
+  exact simplyConnectedSpace_of_subsingleton_fundamentalGroup GenLoop.const
 
 /-- The homotopy group `π_ k (Ω X x) (Path.refl x)` (including `k = 0`) is trivial if and only if
 `π_ (k + 1) X x` is trivial. -/
