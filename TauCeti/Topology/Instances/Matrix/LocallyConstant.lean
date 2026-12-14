@@ -18,8 +18,8 @@ For finite row and column index types, extending a locally constant function by 
 matrices over a coefficient space, along an entrywise open embedding with closed range, gives a
 locally constant function (`Topology.IsOpenEmbedding.isLocallyConstant_extend_matrix_map`). For
 finite index types, a locally constant coefficient reduction gives locally constant, compactly
-supported matrix data after extending by zero from the compact open slice of matrices over the
-coefficient subspace.
+supported matrix data after extending by zero from the compact open slice of matrices over a
+compact open coefficient subspace of an `R1Space`, which is closed there.
 -/
 
 public section
@@ -44,11 +44,11 @@ namespace TauCeti
 open Matrix Set Topology
 
 /-- For finite row and column index types, pull a function on matrices back along an entrywise
-locally constant map, then extend by zero along a compact open coefficient embedding. The
-result is locally constant and compactly supported. -/
+locally constant map, then extend by zero along an open embedding of a compact coefficient space
+into an `R1Space`. The result is locally constant and compactly supported. -/
 theorem isLocallyConstant_hasCompactSupport_extend_matrix_map
     {m n R K S E : Type*} [Finite m] [Finite n] [Zero E]
-    [TopologicalSpace R] [CompactSpace R] [TopologicalSpace K] [T2Space K]
+    [TopologicalSpace R] [CompactSpace R] [TopologicalSpace K] [R1Space K]
     (i : R → K) (hi : IsOpenEmbedding i) (q : R → S)
     (hq : IsLocallyConstant q) (F : Matrix m n S → E) :
     let Φ := Function.extend (fun x : Matrix m n R ↦ x.map i) (fun x ↦ F (x.map q)) 0
@@ -57,10 +57,12 @@ theorem isLocallyConstant_hasCompactSupport_extend_matrix_map
   have hF : IsLocallyConstant fun x : Matrix m n R ↦ F (x.map q) := by
     let : TopologicalSpace S := ⊥
     have : DiscreteTopology S := ⟨rfl⟩
-    have : DiscreteTopology (Matrix m n S) := inferInstanceAs (DiscreteTopology (m → n → S))
     exact ((IsLocallyConstant.iff_continuous (fun x : Matrix m n R ↦ x.map q)).2
       (continuous_id.matrix_map hq.continuous)).comp F
-  exact ⟨hi.isLocallyConstant_extend_matrix_map (isCompact_range hi.continuous).isClosed hF,
+  -- A compact open set in an `R1Space` is closed.
+  have hcl : IsClosed (range i) := isClosed_of_closure_subset
+    ((isCompact_range hi.continuous).closure_subset_of_isOpen hi.isOpen_range Subset.rfl)
+  exact ⟨hi.isLocallyConstant_extend_matrix_map hcl hF,
     (continuous_id.matrix_map hi.continuous).hasCompactSupport_extend_zero_of_compactSpace _⟩
 
 end TauCeti
