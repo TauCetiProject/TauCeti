@@ -130,7 +130,7 @@ theorem natDegree_rowPolynomial_le (k : ℕ)
     (M : Matrix (Fin (k + 1)) (Fin (k + 1)) ℂ) (i : Fin (k + 1)) :
     (rowPolynomial k M i).natDegree ≤ k := by
   apply natDegree_sum_le_of_forall_le
-  intro j hj
+  intro j _hj
   exact (natDegree_monomial_le _).trans (Nat.lt_succ_iff.mp (by simpa using j.isLt))
 /-- Evaluating a row polynomial is matrix-vector multiplication by the power vector. -/
 theorem eval_rowPolynomial (k : ℕ) (M : Matrix (Fin (k + 1)) (Fin (k + 1)) ℂ)
@@ -146,7 +146,7 @@ theorem coeff_rowPolynomial (k : ℕ) (M : Matrix (Fin (k + 1)) (Fin (k + 1)) �
   simp only [coeff_monomial_apply]
   rw [Finset.sum_eq_single j]
   · simp
-  · intro b hb hbj
+  · intro b _hb hbj
     have hval : (b : ℕ) ≠ (j : ℕ) := fun h ↦ hbj (Fin.ext h)
     simp [hval]
   · simp
@@ -218,7 +218,11 @@ theorem continuationRepresentation_apply (k : ℕ) (γ : SL(2, ℤ)) :
 theorem polynomialRow_neg_one (k : ℕ) (i : Fin (k + 1)) :
     polynomialRow k (-1) i = C ((-1 : ℂ) ^ k) * X ^ (i : ℕ) := by
   have hi : (i : ℕ) ≤ k := Nat.lt_succ_iff.mp (by simpa using i.isLt)
-  simp [polynomialRow]
+  simp only [polynomialRow, Fin.isValue, Matrix.SpecialLinearGroup.coe_neg,
+    Matrix.SpecialLinearGroup.coe_one, Matrix.neg_apply, Matrix.one_apply_eq, Int.reduceNeg,
+    Int.cast_neg, Int.cast_one, map_neg, map_one, neg_mul, one_mul, ne_eq, zero_ne_one,
+    not_false_eq_true, Matrix.one_apply_ne, neg_zero, Int.cast_zero, map_zero, add_zero,
+    one_ne_zero, zero_mul, zero_add, map_pow]
   rw [neg_pow]
   calc
     ((-1) ^ (i : ℕ) * X ^ (i : ℕ)) * (-1) ^ (k - (i : ℕ)) =
@@ -327,7 +331,7 @@ theorem continuationMatrix_T_zpow_sub_one_pow_apply_last_zero (k : ℕ) (w : ℤ
     _ = ∑ c ∈ Finset.range (k + 1),
         ((-1 : ℂ) ^ (k - c) * (k.choose c : ℂ)) * (((c : ℂ) * (w : ℂ)) ^ k) := by
       apply Finset.sum_congr rfl
-      intro c hc
+      intro c _hc
       simpa [M] using translation_binomial_term_apply_last_zero k c w
     _ = (k.factorial : ℂ) * (w : ℂ) ^ k := by
       have hfd := congrFun (fwdDiff_iter_eq_factorial (R := ℂ) (n := k)) 0
@@ -342,7 +346,7 @@ theorem continuationMatrix_T_zpow_sub_one_pow_apply_last_zero (k : ℕ) (w : ℤ
               (w : ℂ) ^ k := by
           rw [Finset.sum_mul]
           apply Finset.sum_congr rfl
-          intro c hc
+          intro c _hc
           ring
         _ = _ := by rw [hfd']
 /-- For nonzero width, the translation nilpotent has exact index `k + 1`. -/
@@ -498,7 +502,7 @@ private theorem matrix_pow_apply_zero_zero_of_row_zero {n : ℕ}
       rw [pow_succ', Matrix.mul_apply]
       rw [Finset.sum_eq_single 0]
       · simp [ih, pow_succ, mul_comm]
-      · intro j hj hne
+      · intro j _hj hne
         rw [hrow j hne]
         simp
       · simp
@@ -642,7 +646,7 @@ theorem tendstoLocallyUniformly_qExpansionPartialSum
       (ModularFormClass.analyticAt_cuspFunction_zero h hwidth hΓ) hsum
   have hqmaps : Set.MapsTo (fun τ : ℍ ↦ Function.Periodic.qParam width τ) Set.univ
       (Metric.eball (0 : ℂ) 1) := by
-    intro τ hτ
+    intro τ _hτ
     rw [Metric.mem_eball, edist_zero_right, ← ofReal_norm, ENNReal.ofReal_lt_one]
     exact Function.Periodic.norm_qParam_lt_one hwidth τ.im_pos
   have hcomp := hfps.tendstoLocallyUniformlyOn.comp
@@ -663,7 +667,7 @@ private theorem tendstoLocallyUniformly_const_function
   rw [Metric.tendstoLocallyUniformly_iff]
   intro ε hε τ
   refine ⟨Set.univ, Filter.univ_mem, ?_⟩
-  exact Filter.Eventually.of_forall fun N z hz ↦ by simpa using hε
+  exact Filter.Eventually.of_forall fun _N z _hz ↦ by simpa using hε
 /-- Every logarithmic continuation component inherits local-normal convergence from the native
 Fourier expansion. -/
 theorem tendstoLocallyUniformly_continuationFunction_qExpansion
@@ -686,7 +690,7 @@ def coefficientPolynomial (k : ℕ) (c : Fin (k + 1) → ℂ) : ℂ[X] :=
 theorem natDegree_coefficientPolynomial_le (k : ℕ) (c : Fin (k + 1) → ℂ) :
     (coefficientPolynomial k c).natDegree ≤ k := by
   apply natDegree_sum_le_of_forall_le
-  intro i hi
+  intro i _hi
   exact (natDegree_monomial_le _).trans (Nat.lt_succ_iff.mp (by simpa using i.isLt))
 /-- Coefficient extraction from the finite coefficient polynomial. -/
 @[simp]
@@ -696,7 +700,7 @@ theorem coeff_coefficientPolynomial (k : ℕ) (c : Fin (k + 1) → ℂ) (i : Fin
   simp only [coeff_monomial_apply]
   rw [Finset.sum_eq_single i]
   · simp
-  · intro j hj hji
+  · intro j _hj hji
     have hval : (j : ℕ) ≠ (i : ℕ) := fun h ↦ hji (Fin.ext h)
     simp [hval]
   · simp
@@ -803,7 +807,7 @@ theorem det_affinePowerCoefficientMatrix_ne_zero (k : ℕ) {a : ℂ} (ha : a ≠
     apply Fin.ext
     exact Nat.add_right_cancel hrsNat
   · rw [Finset.prod_ne_zero_iff]
-    intro j hj
+    intro j _hj
     exact_mod_cast Nat.choose_ne_zero (Nat.lt_succ_iff.mp j.isLt)
 /-- The actual automorphy translate of a function by an element of the modular group. -/
 def automorphyTranslate (h : ℍ → ℂ) (γ : SL(2, ℤ)) : ℍ → ℂ := fun τ ↦ h (γ • τ)
@@ -862,7 +866,7 @@ private theorem exists_linearIndependent_automorphyTranslate {Γ : Subgroup SL(2
     ∃ γ : Fin (k + 1) → Γ,
       LinearIndependent ℂ (fun r ↦ automorphyTranslate h (γ r)) := by
   let P := ModularGroup.S * ModularGroup.T * ModularGroup.S⁻¹
-  obtain ⟨n, hn, hn_le, hnΓ⟩ := exists_conjugate_T_pow_mem (Γ := Γ)
+  obtain ⟨n, hn, _hn_le, hnΓ⟩ := exists_conjugate_T_pow_mem (Γ := Γ)
   let γ : Fin (k + 1) → Γ := fun r ↦
     ⟨(P ^ n) ^ ((r : ℕ) + 1), Subgroup.pow_mem _ hnΓ ((r : ℕ) + 1)⟩
   refine ⟨γ, ?_⟩
@@ -904,22 +908,25 @@ private theorem exists_linearIndependent_automorphyTranslate {Γ : Subgroup SL(2
     rw [show t = L ∘ A.row by funext r; exact ht r]
     exact hmapped
   exact htLI
-/-- For a nonzero modular form on a finite-index subgroup, the span of its actual automorphy
-translates is exactly the concrete space generated by `h, τh, ..., τᵏh`. -/
+/-- Actual automorphy translates span exactly the concrete continuation space. -/
 theorem automorphyTranslateSpace_eq_continuationSpace {Γ : Subgroup SL(2, ℤ)}
-    [Γ.FiniteIndex] (k : ℕ) (h : ModularForm Γ (k : ℤ)) (hh : h ≠ 0) :
+    [Γ.FiniteIndex] (k : ℕ) (h : ModularForm Γ (k : ℤ)) :
     automorphyTranslateSpace Γ h = continuationSpace k h := by
+  by_cases hh : h = 0
+  · subst h; apply le_antisymm (automorphyTranslateSpace_le_continuationSpace k 0)
+    rw [continuationSpace, Submodule.span_le]
+    rintro _ ⟨i, rfl⟩; change continuationFunction (0 : ℍ → ℂ) i ∈ _
+    rw [show continuationFunction (0 : ℍ → ℂ) i = 0 by funext τ; simp [continuationFunction]]
+    exact Submodule.zero_mem _
   obtain ⟨γ, hγ⟩ := exists_linearIndependent_automorphyTranslate k h hh
   let t : Fin (k + 1) → ℍ → ℂ := fun r ↦ automorphyTranslate h (γ r)
   have htLI : LinearIndependent ℂ t := by simpa [t] using hγ
   let W := Submodule.span ℂ (Set.range t)
   have hW_le_translate : W ≤ automorphyTranslateSpace Γ h := by
-    dsimp only [W]
-    rw [Submodule.span_le]
-    rintro f ⟨r, rfl⟩
-    exact Submodule.subset_span ⟨γ r, rfl⟩
-  have hW_le : W ≤ continuationSpace k h :=
-    hW_le_translate.trans (automorphyTranslateSpace_le_continuationSpace k h)
+    dsimp only [W]; rw [Submodule.span_le]
+    rintro _ ⟨r, rfl⟩; exact Submodule.subset_span ⟨γ r, rfl⟩
+  have hW_le : W ≤ continuationSpace k h := hW_le_translate.trans
+    (automorphyTranslateSpace_le_continuationSpace k h)
   have hfinW : Module.finrank ℂ W = k + 1 := by
     simpa [W] using finrank_span_eq_card htLI
   have hF := linearIndependent_continuationFunction k h hh
@@ -934,8 +941,7 @@ theorem automorphyTranslateSpace_eq_continuationSpace {Γ : Subgroup SL(2, ℤ)}
   have hW_eq : W = continuationSpace k h :=
     Submodule.eq_of_le_of_finrank_eq hW_le (hfinW.trans hfinContinuation.symm)
   apply le_antisymm (automorphyTranslateSpace_le_continuationSpace k h)
-  rw [← hW_eq]
-  exact hW_le_translate
+  rw [← hW_eq]; exact hW_le_translate
 /-- A function on the upper half-plane, viewed in the ordinary complex coordinate. -/
 def ordinaryLift (f : ℍ → ℂ) : ℂ → ℂ := fun z ↦ f (ofComplex z)
 /-- The monic order-`k + 1` ordinary differential operator attached to a weight-`k` form:
@@ -959,7 +965,7 @@ theorem positiveWeightOperator_eq_sum (k : ℕ) (h y : ℍ → ℂ) (z : ℂ)
     simp [div_eq_mul_inv]
   rw [positiveWeightOperator, hdiv, iteratedDeriv_mul hy hh, Finset.mul_sum]
   apply Finset.sum_congr rfl
-  intro r hr
+  intro r _hr
   simp only [positiveWeightOperatorCoefficient]
   ring
 /-- On the nonvanishing locus of `h`, the highest-derivative coefficient is one. -/
@@ -990,7 +996,6 @@ theorem analyticOnNhd_positiveWeightOperatorCoefficient {Γ : Subgroup SL(2, ℤ
     upperHalfPlaneSet ∩ {z | ordinaryLift h z ≠ 0} ⊆ upperHalfPlaneSet)
   have hi : AnalyticOnNhd ℂ (fun z ↦ (ordinaryLift h z)⁻¹)
       (upperHalfPlaneSet ∩ {z | ordinaryLift h z ≠ 0}) := ha'.inv fun z hz ↦ hz.2
-  have hd := hi.iterated_deriv (n - r)
   change AnalyticOnNhd ℂ (fun z ↦ ordinaryLift h z * (n.choose r : ℂ) *
     iteratedDeriv (n - r) (fun w ↦ (ordinaryLift h w)⁻¹) z)
       (upperHalfPlaneSet ∩ {z | ordinaryLift h z ≠ 0})
@@ -1036,7 +1041,7 @@ theorem det_monomialJetMatrix (k : ℕ) (z : ℂ) :
     (monomialJetMatrix k z).det = ∏ i : Fin (k + 1), ((i : ℕ).factorial : ℂ) := by
   rw [Matrix.det_of_isUpperTriangular (monomialJetMatrix_isUpperTriangular k z)]
   apply Finset.prod_congr rfl
-  intro i hi
+  intro i _hi
   simp [monomialJetMatrix, Nat.descFactorial_self]
 /-- The lower-triangular matrix implementing the Leibniz rule for multiplication by `H`. -/
 def multiplicationJetMatrix (k : ℕ) (H : ℂ → ℂ) (z : ℂ) :
@@ -1086,7 +1091,7 @@ theorem polynomialMultipleJetMatrix_eq_mul (k : ℕ) (H : ℂ → ℂ) (z : ℂ)
     _ = _ := by
       apply Finset.sum_subset
         (Finset.range_mono (Nat.succ_le_succ (Nat.lt_succ_iff.mp r.isLt)))
-      intro s hsBig hsSmall
+      intro s _hsBig hsSmall
       have hrs : (r : ℕ) < s := by
         simpa [Finset.mem_range, Nat.lt_succ_iff] using hsSmall
       simp [Nat.not_le_of_gt hrs]
@@ -1132,7 +1137,7 @@ theorem continuationWronskian_eq_zero_iff {Γ : Subgroup SL(2, ℤ)} (k : ℕ)
     continuationWronskian k h τ = 0 ↔ h τ = 0 := by
   rw [continuationWronskian_eq]
   have hfactorial : (∏ i : Fin (k + 1), ((i : ℕ).factorial : ℂ)) ≠ 0 := by
-    exact Finset.prod_ne_zero_iff.mpr fun i hi ↦ by exact_mod_cast Nat.factorial_ne_zero (i : ℕ)
+    exact Finset.prod_ne_zero_iff.mpr fun i _hi ↦ by exact_mod_cast Nat.factorial_ne_zero (i : ℕ)
   simp [hfactorial]
 /-- A pointwise scalar differential expression with derivatives of order at most `k`. -/
 def pointwiseDifferentialExpression (k : ℕ) (a : Fin (k + 1) → ℂ) (y : ℂ → ℂ)
@@ -1173,7 +1178,7 @@ private theorem exists_eq_sum_pow_of_iteratedDeriv_eq_zero (k : ℕ) {s : Set �
         rw [hb hz]
         exact (show HasDerivAt g (∑ i, b i * z ^ (i : ℕ)) z by
           dsimp only [g]
-          apply HasDerivAt.fun_sum; intro i hi
+          apply HasDerivAt.fun_sum; intro i _hi
           convert (hasDerivAt_pow ((i : ℕ) + 1) z).const_mul
             (b i / ((i : ℕ) + 1 : ℂ)) using 1
           field_simp; rw [Nat.add_sub_cancel]; push_cast; ring).deriv.symm
@@ -1181,20 +1186,22 @@ private theorem exists_eq_sum_pow_of_iteratedDeriv_eq_zero (k : ℕ) {s : Set �
         (hf.differentiableOn (by simp)) hg hdg
       refine ⟨Fin.cons c (fun i ↦ b i / ((i : ℕ) + 1 : ℂ)), fun z hz ↦ ?_⟩
       rw [hc hz]; simp [g, Fin.sum_univ_succ]; ring
-/-- On every connected ordinary coordinate neighborhood, every actual smooth solution of the
-positive-weight equation is uniquely a linear combination of the continuation components. -/
+/-- On every connected ordinary coordinate neighborhood, every actual complex-differentiable
+solution of the positive-weight equation is uniquely a linear combination of the continuation
+components. -/
 theorem existsUnique_continuationCombination_of_isSolution
     {Γ : Subgroup SL(2, ℤ)} (k : ℕ) (h : ModularForm Γ (k : ℤ)) {s : Set ℂ}
     (hs : IsOpen s) (hsc : IsPreconnected s) (hsne : s.Nonempty)
     (hupper : s ⊆ upperHalfPlaneSet) (hh : ∀ z ∈ s, ordinaryLift h z ≠ 0) (y : ℍ → ℂ)
-    (hy : ContDiffOn ℂ ⊤ (fun z ↦ ordinaryLift y z / ordinaryLift h z) s)
+    (hy : DifferentiableOn ℂ (fun z ↦ ordinaryLift y z / ordinaryLift h z) s)
     (hLy : ∀ z ∈ s, positiveWeightOperator k h y z = 0) :
     ∃! a : Fin (k + 1) → ℂ, s.EqOn (ordinaryLift y)
       (fun z ↦ ∑ i, a i * ordinaryLift (continuationFunction h i) z) := by
   let q : ℂ → ℂ := fun z ↦ ordinaryLift y z / ordinaryLift h z
   have hqzero : s.EqOn (iteratedDeriv (k + 1) q) 0 := by
     intro z hz; exact (mul_eq_zero.mp (hLy z hz)).resolve_left (hh z hz)
-  obtain ⟨a, ha⟩ := exists_eq_sum_pow_of_iteratedDeriv_eq_zero k hs hsc q hy hqzero
+  obtain ⟨a, ha⟩ := exists_eq_sum_pow_of_iteratedDeriv_eq_zero k hs hsc q
+    (hy.contDiffOn hs) hqzero
   have haY : s.EqOn (ordinaryLift y)
       (fun z ↦ ∑ i, a i * ordinaryLift (continuationFunction h i) z) := by
     intro z hz
@@ -1205,7 +1212,7 @@ theorem existsUnique_continuationCombination_of_isSolution
         exact (mul_div_cancel₀ _ (hh z hz)).symm
       _ = ordinaryLift h z * ∑ i, a i * z ^ (i : ℕ) := by rw [ha hz]
       _ = ∑ i, a i * ordinaryLift (continuationFunction h i) z := by
-        rw [Finset.mul_sum]; apply Finset.sum_congr rfl; intro i hi
+        rw [Finset.mul_sum]; apply Finset.sum_congr rfl; intro i _hi
         simp [ordinaryLift, continuationFunction, ofComplex_apply_of_im_pos hzupper]
         ring
   refine ⟨a, haY, ?_⟩
@@ -1230,7 +1237,7 @@ theorem zero_is_apparentSingularity {Γ : Subgroup SL(2, ℤ)} (k : ℕ)
       (∀ i : Fin (k + 1), MDiffAt (continuationFunction h i) τ) ∧
       ∀ {s : Set ℂ}, IsOpen s → IsPreconnected s → s.Nonempty →
         s ⊆ upperHalfPlaneSet → (∀ z ∈ s, ordinaryLift h z ≠ 0) → ∀ y : ℍ → ℂ,
-        ContDiffOn ℂ ⊤ (fun z ↦ ordinaryLift y z / ordinaryLift h z) s →
+        DifferentiableOn ℂ (fun z ↦ ordinaryLift y z / ordinaryLift h z) s →
         (∀ z ∈ s, positiveWeightOperator k h y z = 0) →
         ∃! a : Fin (k + 1) → ℂ, s.EqOn (ordinaryLift y)
           (fun z ↦ ∑ i, a i * ordinaryLift (continuationFunction h i) z) := by
