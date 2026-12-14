@@ -15,10 +15,8 @@ A policy may change arms in response to past rewards. To control the noise in a 
 selected this way, we allow a different weight for each candidate arm, chosen from the
 history strictly before the current round.
 
-* `lintegral_envLaw_reward` integrates out just the current reward, keeping the history
-  and the selected arm fixed.
-* `lintegral_prod_range_envLaw_le_one` bounds the expectation of a product of nonnegative
-  factors whose averages over the current reward are at most one.
+* `lintegral_exp_weightedNoise_sub_le_one` bounds the expectation of the compensated
+  exponential using the realized sum of squared weights.
 * `hasSubgaussianMGF_weightedNoise` bounds the variance proxy of the weighted sum using
   a bound on the total squared weight along the trajectory. This lets one stop counting
   rewards of an arm after a fixed number of pulls, even at random pull times.
@@ -29,94 +27,13 @@ in T. Lattimore and C. Szepesvári, *Bandit Algorithms* (2020), Lemma 20.2.
 
 public section
 
-open Finset Function MeasureTheory Preorder ProbabilityTheory
+open Finset Function MeasureTheory ProbabilityTheory
 open Real (exp exp_pos)
 open scoped ENNReal NNReal
 
 namespace TauCeti.Bandit
 
 variable {ι : Type*} [MeasurableSpace ι]
-
-section Interaction
-
-variable (ρ : ℕ → Kernel ι ℝ) [∀ t, IsMarkovKernel (ρ t)] (π : Policy ι)
-
-/-- A nonnegative function of the past and the current arm and reward can be averaged
-first over the reward law of the selected arm. The trajectory argument of `f` may only
-read rounds strictly before `t`. -/
-theorem lintegral_envLaw_reward (t : ℕ) {f : (ℕ → ι × ℝ) → ι × ℝ → ℝ≥0∞}
-    (hf : Measurable (uncurry f)) (hdep : ∀ p, DependsOn (fun ω ↦ f ω p) (Set.Iio t)) :
-    ∫⁻ ω, f ω (ω t) ∂envLaw ρ π =
-      ∫⁻ ω, ∫⁻ x, f ω ((ω t).1, x) ∂ρ t (ω t).1 ∂envLaw ρ π := by
-  obtain ⟨ω₀⟩ := nonempty_of_isProbabilityMeasure (envLaw ρ π)
-  cases t with
-  | zero =>
-    have h (ω : ℕ → ι × ℝ) (p : ι × ℝ) : f ω p = f ω₀ p := hdep p (by simp)
-    simp only [h]
-    rw [lintegral_envLaw_zero ρ π hf.of_uncurry_left,
-      ← envLaw_map_arm_zero ρ π, lintegral_map hf.of_uncurry_left.lintegral_kernel_prod_right'
-        (by fun_prop)]
-  | succ n =>
-    -- Complete each finite history arbitrarily. Predictability makes the completion irrelevant.
-    let F : (((_ : Iic n) → ι × ℝ) × ι) × ℝ → ℝ≥0∞ := fun p ↦
-      f (updateFinset ω₀ (Iic n) p.1.1) (p.1.2, p.2)
-    have hF : Measurable F :=
-      hf.comp ((measurable_updateFinset.comp measurable_fst.fst).prodMk
-        (measurable_fst.snd.prodMk measurable_snd))
-    have heq (ω : ℕ → ι × ℝ) (a : ι) (x : ℝ) :
-        f ω (a, x) = F ((frestrictLe n ω, a), x) := by
-      apply hdep
-      intro i hi
-      have hi' : i ≤ n := Nat.le_of_lt_succ hi
-      simp [updateFinset, hi']
-    have hpair (ω : ℕ → ι × ℝ) :
-        f ω (ω (n + 1)) = F ((frestrictLe n ω, (ω (n + 1)).1), (ω (n + 1)).2) :=
-      heq ω _ _
-    simp_rw [hpair, heq]
-    rw [← lintegral_map hF (by fun_prop), envLaw_map_history_arm_reward_succ,
-      Measure.lintegral_compProd hF,
-      lintegral_map hF.lintegral_kernel_prod_right' (by fun_prop)]
-    simp only [Kernel.prodMkLeft_apply]
-
-/-- A product of factors chosen from past rounds and evaluated at the current arm and
-reward has expectation at most one if each factor averages to at most one under the
-selected arm's reward law, almost surely. -/
-theorem lintegral_prod_range_envLaw_le_one (n : ℕ)
-    {f : ℕ → (ℕ → ι × ℝ) → ι × ℝ → ℝ≥0∞}
-    (hf : ∀ t < n, Measurable (uncurry (f t)))
-    (hdep : ∀ t < n, ∀ p, DependsOn (fun ω ↦ f t ω p) (Set.Iio t))
-    (havg : ∀ t < n, ∀ᵐ ω ∂envLaw ρ π, ∫⁻ x, f t ω ((ω t).1, x) ∂ρ t (ω t).1 ≤ 1) :
-    ∫⁻ ω, ∏ t ∈ range n, f t ω (ω t) ∂envLaw ρ π ≤ 1 := by
-  induction n with
-  | zero => simp
-  | succ n ih =>
-    let P (ω : ℕ → ι × ℝ) := ∏ t ∈ range n, f t ω (ω t)
-    have hP : Measurable P :=
-      (range n).measurable_prod fun t ht ↦
-        (hf t (Nat.lt_succ_of_lt (mem_range.mp ht))).comp
-          (measurable_id.prodMk (measurable_pi_apply t))
-    have hdP : DependsOn P (Set.Iio n) := by
-      intro ω ω' h
-      refine prod_congr rfl fun t ht ↦ ?_
-      have ht' := mem_range.mp ht
-      rw [h t ht']
-      exact hdep t (Nat.lt_succ_of_lt ht') _ fun i hi ↦ h i (lt_trans hi ht')
-    have hn := Nat.lt_succ_self n
-    have hstep := lintegral_envLaw_reward ρ π n (f := fun ω p ↦ P ω * f n ω p)
-      ((hP.comp measurable_fst).mul (hf n hn))
-      (fun p _ _ h ↦ congrArg₂ (· * ·) (hdP h) (hdep n hn p h))
-    simp_rw [prod_range_succ]
-    rw [hstep]
-    refine le_trans (b := ∫⁻ ω, P ω ∂envLaw ρ π) (lintegral_mono_ae ?_)
-      (ih (fun t ht ↦ hf t (ht.trans hn)) (fun t ht ↦ hdep t (ht.trans hn))
-        fun t ht ↦ havg t (ht.trans hn))
-    filter_upwards [havg n hn] with ω hω
-    have hm : Measurable fun x ↦ f n ω ((ω n).1, x) :=
-      (hf n hn).of_uncurry_left.comp measurable_prodMk_left
-    rw [lintegral_const_mul _ hm]
-    exact mul_le_of_le_one_right bot_le hω
-
-end Interaction
 
 section WeightedNoise
 
@@ -127,6 +44,14 @@ variable [Countable ι] [MeasurableSingletonClass ι]
     (hg : ∀ t < n, ∀ a, Measurable fun ω ↦ g t ω a)
     (hdep : ∀ t < n, ∀ a, DependsOn (fun ω ↦ g t ω a) (Set.Iio t))
     (hs : ∀ t < n, ∀ ω, ∀ a ∉ s, g t ω a = 0)
+
+private lemma measurable_weight_and_weightedNoise (m : ι → ℝ)
+    {w : (ℕ → ι × ℝ) → ι → ℝ} (hw : ∀ a, Measurable fun ω ↦ w ω a) :
+    Measurable (fun z : (ℕ → ι × ℝ) × ι × ℝ ↦ w z.1 z.2.1) ∧
+      Measurable (fun z : (ℕ → ι × ℝ) × ι × ℝ ↦ w z.1 z.2.1 * (z.2.2 - m z.2.1)) := by
+  have hw' : Measurable (uncurry w) := measurable_from_prod_countable_left hw
+  have hm := measurable_of_countable m
+  constructor <;> fun_prop
 
 include hρ hg hdep hs
 
@@ -145,25 +70,25 @@ theorem lintegral_exp_weightedNoise_sub_le_one (θ : ℝ) :
     ENNReal.ofReal_prod_of_nonneg (fun _ _ ↦ (exp_pos _).le)]
   refine lintegral_prod_range_envLaw_le_one _ _ n (f := F) ?_ ?_ ?_
   · intro t ht
-    have hg' : Measurable (uncurry (g t)) := measurable_from_prod_countable_left (hg t ht)
-    have hm := measurable_of_countable m
-    simp only [F]
-    fun_prop
+    obtain ⟨hw, hterm⟩ := measurable_weight_and_weightedNoise m (hg t ht)
+    exact ((hterm.const_mul θ).sub
+      ((((hw.pow_const 2).mul_const (c : ℝ)).mul_const (θ ^ 2)).div_const 2)).exp.ennreal_ofReal
   · intro t ht p ω ω' h
     simp only [F, hdep t ht p.1 h]
   · intro t ht
     refine .of_forall fun ω ↦ ?_
     by_cases ha : (ω t).1 ∈ s
-    · have h := (hρ _ ha).const_mul (g t ω (ω t).1)
+    · let r := g t ω (ω t).1
+      have h : HasSubgaussianMGF (fun x ↦ r * (x - m (ω t).1))
+          (NNReal.mk (r ^ 2) (sq_nonneg r) * c) (ρ (ω t).1) :=
+        (hρ _ ha).const_mul r
       simp only [F, sub_eq_add_neg (θ * _), Real.exp_add, ENNReal.ofReal_mul (exp_pos _).le]
       rw [lintegral_mul_const' _ _ ENNReal.ofReal_ne_top,
         ← ofReal_integral_eq_lintegral_ofReal (h.integrable_exp_mul θ)
           (.of_forall fun _ ↦ (exp_pos _).le)]
       refine le_trans (mul_le_mul_left (ENNReal.ofReal_le_ofReal (h.mgf_le θ)) _) ?_
       rw [← ENNReal.ofReal_mul (exp_pos _).le, ← Real.exp_add]
-      -- The variance proxy in `const_mul` uses the underlying subtype constructor.
-      erw [NNReal.coe_mul, NNReal.coe_mk]
-      simp
+      simp [r]
     · simp only [F]
       simp [hs t ht ω _ ha]
 
@@ -182,12 +107,10 @@ theorem hasSubgaussianMGF_weightedNoise {V : ℝ≥0}
       (envLaw (fun _ ↦ ρ) π) := by
   let S (ω : ℕ → ι × ℝ) := ∑ t ∈ range n, g t ω (ω t).1 * ((ω t).2 - m (ω t).1)
   let Q (ω : ℕ → ι × ℝ) := ∑ t ∈ range n, g t ω (ω t).1 ^ 2
-  have hS : Measurable S := by
-    refine (range n).measurable_sum fun t ht ↦ ?_
-    have hg' : Measurable (uncurry (g t)) :=
-      measurable_from_prod_countable_left (hg t (mem_range.mp ht))
-    have hm := measurable_of_countable m
-    fun_prop
+  have hS : Measurable S :=
+    (range n).measurable_sum fun t ht ↦
+      (measurable_weight_and_weightedNoise m (hg t (mem_range.mp ht))).2.comp
+        (measurable_id.prodMk (measurable_pi_apply t))
   have hbound (θ : ℝ) :
       ∫⁻ ω, ENNReal.ofReal (exp (θ * S ω)) ∂envLaw (fun _ ↦ ρ) π ≤
         ENNReal.ofReal (exp (↑(c * V) * θ ^ 2 / 2)) := by
