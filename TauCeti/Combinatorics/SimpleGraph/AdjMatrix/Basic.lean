@@ -272,23 +272,8 @@ six times the number of triangles: each triangle is traversed from `3` starting 
 directions. -/
 theorem trace_adjMatrix_pow_three [Fintype V] [DecidableEq V] [Semiring R] :
     (G.adjMatrix R ^ 3).trace = 6 * #(G.cliqueFinset 3) := by
-  let e : {p : V × V × V // G.Adj p.1 p.2.1 ∧ G.Adj p.2.1 p.2.2 ∧ G.Adj p.2.2 p.1} ≃
-      ((⊤ : SimpleGraph (Fin 3)) →g G) :=
-    { toFun := fun p => ⟨![p.val.1, p.val.2.1, p.val.2.2], fun {i j} h => by
-        obtain ⟨h₁, h₂, h₃⟩ := p.property
-        fin_cases i <;> fin_cases j <;> simp_all [adj_comm]⟩
-      invFun := fun φ => ⟨(φ 0, φ 1, φ 2), φ.map_rel (by decide), φ.map_rel (by decide),
-        φ.map_rel (by decide)⟩
-      left_inv := fun _ => rfl
-      right_inv := fun φ => by
-        ext i
-        fin_cases i <;> rfl }
-  have hcard : Fintype.card {p : V × V × V // G.Adj p.1 p.2.1 ∧ G.Adj p.2.1 p.2.2 ∧
-      G.Adj p.2.2 p.1} = 6 * #(G.cliqueFinset 3) := by
-    rw [← Nat.card_eq_fintype_card, Nat.card_congr e, card_top_hom, Fintype.card_fin]
-    norm_num [Nat.factorial]
   rw [show (6 : R) * #(G.cliqueFinset 3) = ((6 * #(G.cliqueFinset 3) : ℕ) : R) by norm_num,
-    ← hcard, Fintype.card_subtype, card_filter, Nat.cast_sum]
+    ← card_adj_triples, Fintype.card_subtype, card_filter, Nat.cast_sum]
   simp only [trace, diag_apply, pow_three, Matrix.mul_apply, mul_sum, Fintype.sum_prod_type]
   refine sum_congr rfl fun x _ ↦ sum_congr rfl fun y _ ↦ sum_congr rfl fun z _ ↦ ?_
   by_cases hxy : G.Adj x y <;> by_cases hyz : G.Adj y z <;> by_cases hzx : G.Adj z x <;>
