@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.AdicSpace.Spa.Localization.Basic
+public import TauCeti.RingTheory.Huber.Henselian.IsHenselian
 import TauCeti.AlgebraicGeometry.AdicSpace.Spa.Support
 import TauCeti.AlgebraicGeometry.AdicSpace.Spa.Integral
 
@@ -28,8 +29,9 @@ Wedhorn's proof has three steps, and all three are discharged here:
 > have `|φ(t)/φ(s)|_w ≤ 1`. This implies `φ(t)/φ(s) ∈ B⁺` by Proposition 7.52. Thus the claim
 > follows from the universal property of `A → A⟨T/s⟩`.
 
-The step `φ s ∈ B^×` is Wedhorn's Proposition 7.52(2), which is on hand for a complete Hausdorff
-Huber pair as `TauCeti.ValuationSpectrum.isUnit_iff_forall_mem_spa_notMem_supp`; the step
+The step `φ s ∈ B^×` is Wedhorn's Proposition 7.52(2), which is on hand for a henselian Huber
+pair, in particular a complete Hausdorff one, as
+`TauCeti.ValuationSpectrum.isUnit_iff_forall_mem_spa_notMem_supp`; the step
 `|φ(t)/φ(s)|_w ≤ 1` is `TauCeti.ValuationSpectrum.vle_one_of_comap_mem_rationalSubset`. The step
 from there to `φ(t)/φ(s) ∈ B⁺` is Proposition 7.52(1), available for a ring of integral elements as
 `TauCeti.Huber.IsRingOfIntegralElements.mem_of_forall_vle_one`, which the assembly consumes at its
@@ -55,13 +57,13 @@ All three are in the `TauCeti.ValuationSpectrum` namespace.
 
 ## The hypotheses on the target
 
-Step 1 asks `(B, B⁺)` to be a complete Hausdorff Huber pair, which is what Wedhorn's *complete
-affinoid ring* is, so it is free at the generality he states. Deriving the unit from an *open*
-maximal ideal of `B` instead — the route of
-`TauCeti.ValuationSpectrum.isUnit_of_forall_not_vle_zero` — is no option for the targets §8 is
-about: by `TauCeti.Huber.IsTateRing.isOpen_iff_eq_top` an ideal of a Tate ring is open exactly
-when it is `⊤`, so a nonzero Tate ring has no open maximal ideal at all, and the affinoid rings
-§8 works with are Tate in its principal case.
+Step 1 asks `(B, B⁺)` to be a henselian Huber pair (`TauCeti.Huber.IsHenselian`). Wedhorn's
+*complete affinoid rings* are henselian by `TauCeti.Huber.isHenselian_of_completeSpace`, so this is
+free at the generality he states. Deriving the unit from an *open* maximal ideal of `B` instead —
+the route of `TauCeti.ValuationSpectrum.isUnit_of_forall_not_vle_zero` — is no option for the
+targets §8 is about: by `TauCeti.Huber.IsTateRing.isOpen_iff_eq_top` an ideal of a Tate ring is
+open exactly when it is `⊤`, so a nonzero Tate ring has no open maximal ideal at all, and the
+affinoid rings §8 works with are Tate in its principal case.
 
 ## What this file consumes
 
@@ -117,10 +119,10 @@ rational subset `R(T/s)`, then no point of `Spa (B, B⁺)` vanishes on `φ s`, s
 by Wedhorn's Proposition 7.52(2).
 
 This is the first step of Wedhorn's Lemma 8.1. The form of 7.52(2) it uses,
-`isUnit_iff_forall_mem_spa_notMem_supp`, asks the target to be a complete Hausdorff Huber pair,
-which is what Wedhorn's *complete affinoid ring* supplies. -/
-theorem isUnit_of_forall_comap_mem_rationalSubset [UniformSpace B] [IsUniformAddGroup B]
-    [IsTopologicalRing B] [T2Space B] [CompleteSpace B] [Huber.IsHuberRing B] {φ : A →+* B}
+`isUnit_iff_forall_mem_spa_notMem_supp`, asks the target to be a henselian Huber pair, as
+Wedhorn's *complete affinoid ring* is; completeness itself is not needed. -/
+theorem isUnit_of_forall_comap_mem_rationalSubset [TopologicalSpace B] [IsTopologicalRing B]
+    [Huber.IsHuberRing B] [Huber.IsHenselian B] {φ : A →+* B}
     {Aplus : Subring A} {Bplus : Subring B} (T : Finset A)
     (hB : Huber.IsRingOfIntegralElements Bplus) {s : A}
     (hfac : ∀ w ∈ spa Bplus, comap φ w ∈ rationalSubset Aplus T s) :

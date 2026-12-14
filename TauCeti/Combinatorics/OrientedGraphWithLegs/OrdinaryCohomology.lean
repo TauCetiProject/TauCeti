@@ -15,6 +15,7 @@ The ordinary cochains of an `OrientedGraphWithLegs` are all functions on the ver
 relatively compact edges. The `OrientedGraphWithLegs.coboundary` uses `LinearMap.funLeft` to take
 the difference of the two endpoint evaluations. Its kernel is `OrientedGraphWithLegs.H0`, and the
 quotient by its range is `OrientedGraphWithLegs.H1`. Neither construction requires local finiteness.
+The coboundary commutes with additive maps of coefficients (`OrientedGraphWithLegs.coboundary_map`).
 
 See Colmez, Dospinescu and Nizioł, *Cohomologie des courbes analytiques p-adiques*, §§1.1–1.2.
 -/
@@ -59,6 +60,20 @@ theorem mem_range_coboundary_iff {c : G.compactEdges → M} :
     c ∈ (G.coboundary R M).range ↔
       ∃ φ : G.Vertex → M, ∀ e : G.compactEdges, φ (G.tgt e) - φ (G.src e) = c e := by
   simp only [LinearMap.mem_range, funext_iff, coboundary_apply]
+
+/-- The coboundary commutes with additive maps of coefficients. -/
+theorem coboundary_map {N F : Type*} [AddCommGroup N] [Module R N] [FunLike F M N]
+    [AddMonoidHomClass F M N] (f : F) (c : G.Vertex → M) :
+    G.coboundary R N (f ∘ c) = f ∘ G.coboundary R M c := by
+  ext e
+  simp
+
+/-- Coboundaries are carried to coboundaries by additive maps of coefficients. -/
+theorem comp_mem_range_coboundary {N F : Type*} [AddCommGroup N] [Module R N] [FunLike F M N]
+    [AddMonoidHomClass F M N] (f : F) {c : G.compactEdges → M}
+    (hc : c ∈ (G.coboundary R M).range) : f ∘ c ∈ (G.coboundary R N).range := by
+  obtain ⟨φ, rfl⟩ := LinearMap.mem_range.mp hc
+  exact ⟨f ∘ φ, G.coboundary_map R M f φ⟩
 
 end
 

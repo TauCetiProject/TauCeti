@@ -36,6 +36,8 @@ This file proves the compatibilities of these maps with the operations on diviso
 
 * addition of divisors goes to the group law: `AJ_{d+e}(D + E) = AJ_d(D) · AJ_e(E)`
   (`abelJacobiMapOfDegree_app_mul`);
+* a finite sum of divisors of varying degrees maps to the product of their normalized classes
+  (`abelJacobiMapOfDegree_app_prod`);
 * adding copies of `x₀_T` does not change the class: `AJ_{d+e}(D + e • x₀_T) = AJ_d(D)`
   (`abelJacobiMapOfDegree_app_mul_pow_basePoint`), so the maps are compatible with the
   stabilization maps `Div^d_{X/S} ⟶ Div^{d+e}_{X/S}`;
@@ -240,6 +242,23 @@ noncomputable section
 
 variable {S X : Scheme.{u}} (f : X ⟶ S) [IsProper f] [SmoothOfRelativeDimension 1 f]
   {x₀ x₁ : S ⟶ X} (hx₀ : x₀ ≫ f = 𝟙 S) (hx₁ : x₁ ≫ f = 𝟙 S)
+
+open scoped BigOperators in
+/-- The normalized class of a finite sum of divisors in the relative Picard presheaf
+is the product of their normalized classes. The summands may have different degrees. -/
+theorem abelJacobiMapOfDegree_app_prod {ι : Type*} (s : Finset ι) {d : ι → ℕ}
+    {T : (Over S)ᵒᵖ}
+    (D : ∀ i, (relativeEffectiveCartierDegreeSubfunctor f (d i)).toFunctor.obj T) :
+    (abelJacobiMapOfDegree f hx₀ (∑ i ∈ s, d i)).app T
+        (ULift.up ⟨∏ i ∈ s, (D i).val,
+          prod_mem_relativeEffectiveCartierDegreeSubfunctor_obj f s
+            (fun i _ ↦ (D i).property)⟩) =
+      ∏ i ∈ s, (abelJacobiMapOfDegree f hx₀ (d i)).app T (ULift.up (D i)) := by
+  have h := map_prod (abelMapMonoidHom f T) (fun i ↦ (D i).val) s
+  simp only [abelMapMonoidHom_apply] at h
+  rw [abelJacobiMapOfDegree_app_apply, Finset.prod_congr rfl
+    (fun i _ ↦ abelJacobiMapOfDegree_app_apply f hx₀ (d i) (D i)),
+    Finset.prod_div_distrib, Finset.prod_pow_eq_pow_sum, h]
 
 /-- Changing the base point for an effective divisor of degree `d` divides its normalized
 class by the `d`-th power of the Abel–Jacobi class of `x₁ - x₀`. -/

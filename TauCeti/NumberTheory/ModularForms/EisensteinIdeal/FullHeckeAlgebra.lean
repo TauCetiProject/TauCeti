@@ -136,11 +136,11 @@ theorem cuspidalProjection_surjective (hgen : Algebra.adjoin R (Set.range t) = �
 
 /-- The full Eisenstein ideal: the kernel of the Eisenstein character. -/
 def fullEisensteinIdeal : Ideal (fullHeckeAlgebra t a) :=
-  RingHom.ker (eisensteinCharacter t a)
+  RingHom.ker (eisensteinCharacter t a : fullHeckeAlgebra t a →+* R)
 
 /-- The full Eisenstein ideal is the kernel of the Eisenstein character. -/
 theorem fullEisensteinIdeal_eq_ker :
-    fullEisensteinIdeal t a = RingHom.ker (eisensteinCharacter t a) :=
+    fullEisensteinIdeal t a = RingHom.ker (eisensteinCharacter t a : fullHeckeAlgebra t a →+* R) :=
   (rfl)
 
 /-- An element lies in the full Eisenstein ideal exactly when the Eisenstein character
