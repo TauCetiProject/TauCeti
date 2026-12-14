@@ -131,10 +131,10 @@ theorem bot_lt_of_convex_epigraph {V : Type*} [AddCommGroup V] [Module ℝ V] [T
   have hab : c / (1 + c) + 1 / (1 + c) = 1 := by rw [← add_div, add_comm, div_self hc1.ne']
   have h := hf.apply_smul_add_smul_eq_bot_of_convex_epigraph hy hc.ne
     (div_pos hc0 hc1) (div_nonneg zero_le_one hc1.le) hab
-  rw [smul_add, smul_smul, one_div_mul_eq_div, smul_sub, add_left_comm, add_comm _ (_ - _),
-    sub_add_cancel,
-    ← add_smul, add_comm, hab, one_smul] at h
-  exact h
+  have hpt : (c / (1 + c)) • y + (1 / (1 + c)) • (x + c • (x - y)) = x := by
+    rw [smul_add, smul_smul, one_div_mul_eq_div, ← sub_eq_of_eq_add hab.symm]
+    module
+  rwa [hpt] at h
 
 /-- The effective domain `{x | f x ≠ ⊤}` of a function with convex real epigraph is convex: it is
 closed under convex combinations. -/

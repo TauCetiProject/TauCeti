@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Probability.LargeDeviations.LegendreRate
 public import TauCeti.Probability.LargeDeviations.Weak
+import TauCeti.Analysis.Convex.EffectiveDomainCover
 import TauCeti.Analysis.Convex.EpigraphOperations
 import TauCeti.Analysis.SpecialFunctions.Log.ENNRealLog.Basic
 import TauCeti.Analysis.SpecialFunctions.Log.ENNRealLog.LargestTerm
@@ -93,7 +94,8 @@ theorem isExponentiallyTight_of_limsup_lintegral_exp_inner_le (hε : Tendsto ε 
     (h0 : (0 : E) ∈ interior {t | Λ t < ⊤}) : IsExponentiallyTight l ε μ := by
   rw [isExponentiallyTight_iff]
   intro L
-  obtain ⟨R, w, r, hr, hcover⟩ := exists_closedBall_compl_subset_iUnion_inner h0 L
+  obtain ⟨J, _, R, w, r, hr, hcover⟩ :=
+    exists_closedBall_compl_subset_iUnion_inner h0 L
   refine ⟨Metric.closedBall 0 R, isCompact_closedBall _ _, ?_⟩
   calc limsup (fun i ↦ ((ε i : ℝ) : EReal) *
         ENNReal.log (μ i (Metric.closedBall 0 R)ᶜ)) l

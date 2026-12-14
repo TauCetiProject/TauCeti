@@ -78,11 +78,6 @@ private theorem exists_integralScalar_pow_mem_rowUnitaryLevel_iff_dvd
     (integralScalar_pow_mem_principalUnitaryLevel_cons_iff z (D.levelPrimePlaces.erase w) w
       (Finset.notMem_erase _ _) hrest n).trans hn
 
--- Use the number-field instance directly to avoid searching through the host's tower of fields.
-local instance (n : ℕ) : Algebra.IsIntegral ℚ (P.hostField n) := by
-  let : FiniteDimensional ℚ (P.hostField n) := (P.instNumberFieldHostField n).to_finiteDimensional
-  exact Algebra.IsIntegral.of_finite ℚ _
-
 /-- At each place of the level factor, there is an integral norm-one scalar supported on that
 place and its conjugate, with return period `N - 1` at the source row level. The kernel of one
 minus its translation has rank exactly `1 / (N - 1)` of the source-level rank, in multiplicative
