@@ -107,13 +107,6 @@ private theorem integral_mul_cutoffCurrent_eq_setIntegral {α : E → ℂ}
     simp
   · rw [image_eq_zero_of_notMem_tsupport hzψ, zero_mul]
 
-omit [NormedAddCommGroup X] [NormedSpace ℝ X] in
-/-- The cutoff current of a pair with `α` of class `C²` and `b` of class `C¹` is continuous. -/
-private theorem continuous_cutoffCurrent {α : E → ℂ} {b : E → E [⋀^Fin 1]→L[ℝ] ℝ}
-    (hα : ContDiff ℝ 2 α) (hb : ContDiff ℝ 1 b) (hχ : ContDiff ℝ 1 χ) (hχ₀ : χ =ᶠ[𝓝 0] 0) :
-    Continuous (cutoffCurrent χ b α) :=
-  (contDiff_cutoffCurrent (m := 0) (n := 1) hα hb hχ hχ₀ (by norm_num)).continuous
-
 variable [FiniteDimensional ℝ X] [MeasurableSpace X] [BorelSpace X] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E] {μX : Measure X} [μX.IsAddHaarMeasure] {ν : Measure E}
   [ν.IsAddHaarMeasure] {ι : Type*} {l : Filter ι} {α : ι → E → ℂ}
