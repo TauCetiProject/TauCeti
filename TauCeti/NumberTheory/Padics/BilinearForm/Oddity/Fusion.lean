@@ -8,6 +8,7 @@ module
 public import Mathlib.NumberTheory.Padics.PadicIntegers
 public import TauCeti.LinearAlgebra.BilinearForm.Characteristic
 public import TauCeti.LinearAlgebra.BilinearForm.JordanSplitting.Basic
+import TauCeti.Data.Fin.Tuple.Basic
 import TauCeti.LinearAlgebra.BilinearForm.Diagonalization
 import TauCeti.LinearAlgebra.BilinearForm.JordanSplitting.Replace
 import TauCeti.LinearAlgebra.Matrix.BilinearForm
@@ -97,9 +98,8 @@ private theorem exists_fusion_pair {M : Type*} [AddCommMonoid M] [Module ℤ_[2]
   obtain ⟨z', hz', hspan⟩ := exists_span_range_eq_of_equivalent_toBilin' (B := B) (v := ![x, y])
     (fun i j ↦ by fin_cases i <;> fin_cases j <;> simp [hxx, hyy, hxy, hyx]) hfuse
   refine ⟨z', hz', ?_⟩
-  have hz : ![z' 0, z' 1] = z' := by funext i; fin_cases i <;> simp
-  rw [Matrix.range_cons_empty (z' 0), Matrix.range_cons_empty x, ← Matrix.range_cons,
-    ← Matrix.range_cons, hz, hspan]
+  simpa only [Fin.range_fin_two z', Matrix.range_cons, Matrix.range_empty, Set.union_empty,
+    Set.singleton_union] using hspan
 
 variable {M : Type*} [AddCommGroup M] [Module ℤ_[2] M] {B : BilinForm ℤ_[2] M}
   {N : ℕ → Submodule ℤ_[2] M}

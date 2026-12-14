@@ -13,8 +13,8 @@ import Mathlib.LinearAlgebra.Determinant
 import Mathlib.Tactic.LinearCombination
 import TauCeti.Algebra.DirectSum.Internal
 import TauCeti.Algebra.Group.Even
+import TauCeti.Data.Matrix.DotProduct
 import TauCeti.LinearAlgebra.BilinearForm.Dual.Basis
-import TauCeti.LinearAlgebra.BilinearForm.LinearIndependent
 import TauCeti.LinearAlgebra.BilinearForm.Orthogonal
 import TauCeti.LinearAlgebra.BilinearForm.Prod
 import TauCeti.LinearAlgebra.Matrix.Adjugate.Basic
@@ -41,9 +41,9 @@ is obtained from the original basis by the inverse Gram matrix. Likewise, the
 coordinates of a vector are recovered from its pairings with the basis vectors through the inverse
 Gram matrix.
 
-The Gram matrix of a family of vectors that is not a basis is used in the same way. A family whose
-Gram matrix has a non-zero-divisor determinant is a basis of its span, so the Gram determinant in
-any finite basis of its span differs from that determinant by a unit square. An isometry
+A linearly independent family is a basis of its span. Its Gram determinant therefore differs
+from the Gram determinant in any other finite basis of the span by a unit square, even when
+the restricted form is degenerate. An isometry
 `Matrix.toBilin' G ≅ Matrix.toBilin' G'` turns a family with Gram matrix `G` into one with Gram
 matrix `G'` and the same span. Exchanging a block orthogonal to a common submodule `T` scales the
 Gram determinant of the sum by the ratio of the block determinants up to a unit square. More
@@ -109,7 +109,7 @@ by a Gram matrix.
 * `LinearMap.BilinForm.exists_basis_toMatrix_mul_toMatrix_eq_smul_of_isInternal`: Gram matrices
   of two forms on the summands of an orthogonal internal direct sum that multiply to `c • 1` give
   Gram matrices on the whole module with the same product; the same holds for the restrictions to
-  the supremum of finitely many independent submodules
+  the supremum of a finite subfamily that is independent and orthogonal for both forms
   (`LinearMap.BilinForm.exists_basis_restrict_biSup_toMatrix_mul_toMatrix_eq_smul`).
 * `LinearMap.BilinForm.equivalent_iff_equivalent_of_toMatrix_mul_eq_smul`: if the Gram matrices of
   `B` and `D` in some basis multiply to `c • 1`, for a non-zero-divisor `c`, then `D` is determined
@@ -135,8 +135,8 @@ by a Gram matrix.
 * `LinearMap.BilinForm.exists_span_range_eq_of_equivalent_toBilin'`: an isometry of Gram forms
   replaces a family by another of the prescribed Gram matrix with the same span.
 * `LinearMap.BilinForm.exists_det_toMatrix_eq_unit_sq_mul_det_of_eq_span`: the Gram determinant
-  of the span of a family whose Gram matrix has a non-zero-divisor determinant differs from that
-  determinant by a unit square.
+  of a linearly independent family agrees up to a unit square with that of its span in any
+  finite basis.
 * `LinearMap.BilinForm.exists_det_toMatrix_eq_unit_sq_mul_det_mul_of_eq_sup` and
   `LinearMap.BilinForm.isSquare_mul_det_mul_det_of_eq_span`: exchanging a block orthogonal to a
   common submodule gives Gram determinants with a common factor up to unit squares.
@@ -154,9 +154,36 @@ variable {R S n : Type*} [CommSemiring R] [CommSemiring S] [Fintype n] [Decidabl
 value of `Matrix.toBilin' (A.map f)` at `f ∘ v` and `f ∘ w`. -/
 theorem map_toBilin'_apply (f : R →+* S) (A : Matrix n n R) (v w : n → R) :
     f (Matrix.toBilin' A v w) = Matrix.toBilin' (A.map f) (f ∘ v) (f ∘ w) := by
-  simp only [Matrix.toBilin'_apply', f.map_dotProduct, Function.comp_def, f.map_mulVec]
+  simpa only [Matrix.toBilin'_apply'] using f.map_dotProduct_mulVec A v w
 
 end RingHom
+
+namespace LinearMap.BilinForm
+
+open Matrix Module
+
+/-- A bilinear form whose Gram matrix in some finite basis has a right inverse up to a
+non-zero-divisor `c` is left-separating, over any commutative semiring. -/
+theorem separatingLeft_of_toMatrix_mul_eq_smul {R M n : Type*} [CommSemiring R] [AddCommMonoid M]
+    [Module R M] [Fintype n] [DecidableEq n] (B : LinearMap.BilinForm R M) (b : Basis n R M)
+    {H : Matrix n n R} {c : R} (hc : c ∈ nonZeroDivisors R) (hH : B.toMatrix b * H = c • 1) :
+    B.SeparatingLeft := by
+  intro x hx
+  apply b.repr.injective
+  ext i
+  have h0 : (b.repr x) ᵥ* B.toMatrix b = 0 := by
+    ext j
+    have hj := hx (b j)
+    rw [apply_eq_dotProduct_toMatrix_mulVec b, dotProduct_mulVec] at hj
+    simpa [dotProduct, Finsupp.single_apply] using hj
+  have h1 : (b.repr x) ᵥ* (B.toMatrix b * H) = 0 := by
+    rw [← Matrix.vecMul_vecMul, h0, Matrix.zero_vecMul]
+  rw [hH, Matrix.vecMul_smul, Matrix.vecMul_one] at h1
+  have hi : c * b.repr x i = 0 := by
+    simpa only [Pi.smul_apply, smul_eq_mul, Pi.zero_apply] using congrFun h1 i
+  simpa using mem_nonZeroDivisors_iff_left.mp hc (b.repr x i) hi
+
+end LinearMap.BilinForm
 
 namespace Matrix
 
@@ -170,9 +197,7 @@ theorem eq_of_dotProduct_mulVec_eq_of_span_range_comp {R K m X : Type*} [NonAsso
   classical
   refine Matrix.map_injective hφ ((Matrix.toLinearMap₂' K).injective <|
     LinearMap.ext_on_range hspan fun x ↦ LinearMap.ext_on_range hspan fun y ↦ ?_)
-  have hmap (M : Matrix m m R) : M.map φ *ᵥ (φ ∘ v y) = φ ∘ (M *ᵥ v y) :=
-    funext fun i ↦ (RingHom.map_mulVec φ M (v y) i).symm
-  simp only [toLinearMap₂'_apply', hmap, ← RingHom.map_dotProduct, h x y]
+  simp only [toLinearMap₂'_apply', ← RingHom.map_dotProduct_mulVec, h x y]
 
 /-- Over a nontrivial commutative semiring `R`, the standard form `∑ i, x i * y i` on `n → R` is
 alternating only when `n` is empty: it takes the value `1 ≠ 0` on every standard basis vector. -/
@@ -202,11 +227,8 @@ nondegenerate. -/
 theorem nondegenerate_toBilin_one {n R M : Type*} [Fintype n] [DecidableEq n] [CommSemiring R]
     [AddCommMonoid M] [Module R M] (b : Module.Basis n R M) :
     (Matrix.toBilin b (1 : Matrix n n R)).Nondegenerate := by
-  have hsep : (Matrix.toBilin b (1 : Matrix n n R)).SeparatingLeft := fun x hx ↦
-    b.repr.injective <| Finsupp.ext fun i ↦ by
-      have hi := hx (b i)
-      rw [toBilin_one_apply] at hi
-      simpa [Finsupp.single_apply] using hi
+  have hsep := (Matrix.toBilin b (1 : Matrix n n R)).separatingLeft_of_toMatrix_mul_eq_smul
+    b (H := 1) (one_mem _) (by simp)
   exact ⟨hsep, fun y hy ↦ hsep y fun x ↦ by
     rw [((Matrix.isSymm_toBilin_iff_isSymm b).mpr Matrix.isSymm_one).eq]
     exact hy x⟩
@@ -391,27 +413,6 @@ theorem Nondegenerate.repr_eq_sum_inv_toMatrix₂_mul_apply {K V ι : Type*} [Fi
     (isUnit_iff_ne_zero.2 ((LinearMap.nondegenerate_iff_det_ne_zero b).1 hB)) v k
 
 /-- A bilinear form whose Gram matrix in some finite basis has a right inverse up to a
-non-zero-divisor `c` is left-separating, over any commutative semiring. -/
-theorem separatingLeft_of_toMatrix_mul_eq_smul {R M n : Type*} [CommSemiring R] [AddCommMonoid M]
-    [Module R M] [Fintype n] [DecidableEq n] (B : LinearMap.BilinForm R M) (b : Basis n R M)
-    {H : Matrix n n R} {c : R} (hc : c ∈ nonZeroDivisors R) (hH : B.toMatrix b * H = c • 1) :
-    B.SeparatingLeft := by
-  intro x hx
-  apply b.repr.injective
-  ext i
-  have h0 : (b.repr x) ᵥ* B.toMatrix b = 0 := by
-    ext j
-    have hj := hx (b j)
-    rw [apply_eq_dotProduct_toMatrix_mulVec b, dotProduct_mulVec] at hj
-    simpa [dotProduct, Finsupp.single_apply] using hj
-  have h1 : (b.repr x) ᵥ* (B.toMatrix b * H) = 0 := by
-    rw [← Matrix.vecMul_vecMul, h0, Matrix.zero_vecMul]
-  rw [hH, Matrix.vecMul_smul, Matrix.vecMul_one] at h1
-  have hi : c * b.repr x i = 0 := by
-    simpa only [Pi.smul_apply, smul_eq_mul, Pi.zero_apply] using congrFun h1 i
-  simpa using mem_nonZeroDivisors_iff_left.mp hc (b.repr x i) hi
-
-/-- A bilinear form whose Gram matrix in some finite basis has a right inverse up to a
 non-zero-divisor `c` is nondegenerate, over any commutative ring. -/
 theorem nondegenerate_of_toMatrix_mul_eq_smul {R M n : Type*} [CommRing R] [AddCommMonoid M]
     [Module R M] [Fintype n] [DecidableEq n] (B : LinearMap.BilinForm R M) (b : Basis n R M)
@@ -501,9 +502,9 @@ theorem exists_basis_toMatrix_mul_toMatrix_eq_smul_of_isInternal {M : Type*} {o 
   · exact fun i i' hii ↦ hB i i' fun h ↦ hii (Subtype.ext h)
   · exact fun i i' hii ↦ hD i i' fun h ↦ hii (Subtype.ext h)
 
-/-- The version of `exists_basis_toMatrix_mul_toMatrix_eq_smul_of_isInternal` for the
-restrictions of the forms to the supremum of finitely many members `N i`, `i ∈ s`, of an
-independent family of submodules. -/
+/-- Suppose the finite subfamily `N i` indexed by `i ∈ s` is independent and pairwise orthogonal
+for both `B` and `D`. If the Gram matrices multiply to `c • 1` in some basis of each selected
+submodule, the same holds in some basis of their supremum. No condition is imposed outside `s`. -/
 theorem exists_basis_restrict_biSup_toMatrix_mul_toMatrix_eq_smul {R M : Type*} {o : Type u}
     [CommRing R] [AddCommMonoid M] [Module R M] {B D : BilinForm R M} {N : o → Submodule R M}
     {s : Set o} (hs : s.Finite) (hN : iSupIndep fun i : s ↦ N i)
@@ -794,15 +795,14 @@ end Semiring
 
 variable {R M : Type*} [CommRing R] [AddCommMonoid M] [Module R M] {B : BilinForm R M}
 
-/-- **The Gram determinant of the span of a regular family.** If a finite family `v` has Gram
-matrix `G` whose determinant is a non-zero-divisor, then in every finite basis of the span of `v`,
-the Gram determinant differs from `det G` by the square of a unit. -/
+/-- **The Gram determinant of the span of an independent family.** If a finite linearly independent
+family `v` has Gram matrix `G`, the Gram determinant in every finite basis of its span differs
+from `det G` by the square of a unit. The form may be degenerate on the span. -/
 theorem exists_det_toMatrix_eq_unit_sq_mul_det_of_eq_span {ι ν : Type*} [Fintype ι] [DecidableEq ι]
     [Fintype ν] [DecidableEq ν] {v : ι → M} {G : Matrix ι ι R} (hG : ∀ i j, B (v i) (v j) = G i j)
-    (hGd : G.det ∈ nonZeroDivisors R) {P : Submodule R M} (hP : P = Submodule.span R (Set.range v))
+    (hli : LinearIndependent R v) {P : Submodule R M} (hP : P = Submodule.span R (Set.range v))
     (d : Basis ν R P) :
     ∃ u : Rˣ, ((B.restrict P).toMatrix d).det = (u : R) ^ 2 * G.det := by
-  have hli : LinearIndependent R v := B.linearIndependent_of_det_mem_nonZeroDivisors hG hGd
   let b : Basis ι R P := (Basis.span hli).map (LinearEquiv.ofEq _ _ hP.symm)
   have hb : (B.restrict P).toMatrix b = G := by
     ext i j

@@ -62,8 +62,9 @@ structural step used when a Cartan--Dieudonne argument enlarges a fixed subspace
 * `LinearMap.BilinForm.iIsOrtho.isSymm`: a form with an orthogonal basis is symmetric.
 * `LinearMap.BilinForm.iIsOrtho.apply_eq_zero_of_mem_span_image_fiber`: the spans of the members
   of an orthogonal family in distinct fibers of a map are orthogonal.
-* `LinearMap.BilinForm.exists_linearEquiv_of_mulVec_injective`: pairings that recover the
-  coefficients of a finite family split its span off from a submodule they annihilate.
+* `LinearMap.BilinForm.exists_linearEquiv_of_mulVec_injective`: in a module with cancellative
+  addition, pairings that recover the coefficients of a finite family split its span off from
+  a submodule they annihilate.
 * `LinearMap.BilinForm.equivalent_of_isInternal`: orthogonal internal direct sums of isometric
   forms are isometric.
 * `LinearMap.BilinForm.exists_forall_restrict_eq_of_isInternal`: forms on the summands of an
@@ -317,9 +318,10 @@ theorem iIsOrtho.apply_eq_zero_of_mem_span_image_fiber {B : LinearMap.BilinForm 
     rintro _ ⟨i, hi, rfl⟩ _ ⟨j, hj, rfl⟩
     exact hv fun hij ↦ hc (hi.symm.trans (hij ▸ hj))) hx hy
 
-/-- Suppose the pairings of a finite family `v` with test vectors `u` give a matrix `G` whose
-multiplication on column vectors is injective. If each `B (u i)` vanishes on `T`, every element
-of `span (range v) ⊔ T` has unique coordinates along `v` and a unique remainder in `T`.
+/-- Suppose addition in `V` is cancellative. Let the pairings of a finite family `v` with test
+vectors `u` give a matrix `G` whose multiplication on column vectors is injective. If each
+`B (u i)` vanishes on `T`, every element of `span (range v) ⊔ T` has unique coordinates along
+`v` and a unique remainder in `T`.
 
 In particular, one can take `u = v` over a commutative ring when the Gram determinant is a
 non-zero-divisor. The submodule `T` need not be free or finitely generated. -/

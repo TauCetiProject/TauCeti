@@ -8,6 +8,7 @@ module
 public import Mathlib.NumberTheory.Padics.PadicIntegers
 public import TauCeti.LinearAlgebra.BilinearForm.Characteristic
 public import TauCeti.LinearAlgebra.BilinearForm.JordanSplitting.Basic
+import TauCeti.Data.Fin.Tuple.Basic
 import TauCeti.LinearAlgebra.BilinearForm.Even.Henselian
 import TauCeti.LinearAlgebra.BilinearForm.Isometry.Basic
 import TauCeti.LinearAlgebra.BilinearForm.JordanSplitting.Replace
@@ -208,9 +209,8 @@ private theorem IsJordanSplitting.exists_signWalk_unary_binary [Module.Free ℤ_
   have h5a : IsUnit (5 * a) := TauCeti.isUnit_five_padicInt.mul ha
   have hspan' : Submodule.span ℤ_[2] (Set.range ![z' 0] ∪ Set.range ![z' 1, z' 2]) =
       Submodule.span ℤ_[2] (Set.range ![x] ∪ Set.range ![e, f]) := by
-    rw [Matrix.range_cons_empty (z' 0), Matrix.range_cons_empty x, ← Matrix.range_cons,
-      ← Matrix.range_cons, ← hspan, ← FinVec.etaExpand_eq z']
-    rfl
+    simpa only [Fin.range_fin_three z', Matrix.range_cons, Matrix.range_empty, Set.union_empty,
+      Set.singleton_union] using hspan
   have h5A : IsSquare (5 * (!![a] : Matrix (Fin 1) (Fin 1) ℤ_[2]).det * (!![5 * a]).det) :=
     ⟨5 * a, by rw [Matrix.det_fin_one_of, Matrix.det_fin_one_of]⟩
   obtain ⟨N', hN', hagree, hdu, hdp, ⟨m, t, G, hG, hGu, hvt, hv't, hNu, hN'u⟩, -⟩ :=
@@ -411,9 +411,8 @@ theorem IsJordanSplitting.exists_signWalk_add_two_of_odd_of_odd [Module.Free ℤ
       fin_cases i <;> fin_cases j <;> simp [hxx, hyy, hxy, hB.eq y x, h2]; ring) hwalk
   have hspan' : Submodule.span ℤ_[2] (Set.range ![z' 0] ∪ Set.range ![z' 1]) =
       Submodule.span ℤ_[2] (Set.range ![x] ∪ Set.range ![y]) := by
-    rw [Matrix.range_cons_empty (z' 0), Matrix.range_cons_empty x, ← Matrix.range_cons,
-      ← Matrix.range_cons, ← hspan, ← FinVec.etaExpand_eq z']
-    rfl
+    simpa only [Fin.range_fin_two z', Matrix.range_cons, Matrix.range_empty, Set.union_empty,
+      Set.singleton_union] using hspan
   have hz'0 : B (z' 0) (z' 0) = 2 ^ k * (5 * a) := by simpa using hz' 0 0
   have hz'1 : B (z' 1) (z' 1) = 2 ^ (k + 2) * (5 * b) := by
     simpa [h2, mul_assoc] using hz' 1 1
