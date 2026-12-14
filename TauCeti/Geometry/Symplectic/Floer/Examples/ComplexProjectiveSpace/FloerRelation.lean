@@ -225,7 +225,7 @@ variable (hM : ∀ s t l, ∀ A ∈ (Mc s t l).support,
 include hL hcL hdeg hpt hMc hDM hM in
 /-- The generator `x^0` is a cocycle of cochain degree zero: its degree is forced to be `0` by
 the degree condition `hM` on the structure constant `M_(0, 0, 0) = 1`. -/
-private theorem basis_zero_mem_cocycles :
+theorem basis_zero_mem_cocycles :
     basis hFM rM 0 ∈ (kernelMap hδM (mapKernelOfMatrix_mem hFM rM rM _)).cocycles
       (gradeBy R FM fun p => n - ν p) 0 := by
   rcases subsingleton_or_nontrivial R with hR | hR
@@ -245,7 +245,8 @@ include hL hcL hdeg hpt hMc in
 /-- **The class of `x^0` is the unit.** In the cohomology ring of the Morse counts given by the
 structure constants of `CPⁿ`, with zero differential, the class of the generator `x^0` of cochain
 degree zero is the unit, whatever the fundamental cycle `Z` defining the unit is: `x^0` is a left
-unit of the product already on chains. -/
+unit of the product already on chains. The cocycle `x₀` is provided by
+`TauCeti.ComplexProjectiveSpace.basis_zero_mem_cocycles`. -/
 theorem of_mk_eq_one
     (x₀ : (kernelMap hδM (mapKernelOfMatrix_mem hFM rM rM _)).cocycles
       (gradeBy R FM fun p => n - ν p) 0)
@@ -277,6 +278,34 @@ private theorem kernelProduct_basis_one_pow_apply_basis_zero_mem_cocycles
     (kernelProduct_coefficientComparison_mem_cochain_gradeBy q hq rM hFM hν n Mc hnM hM)
     (kernelMap_kernelProduct_coefficientComparison_self_eq_add q hq rM hFM hν n DM hδM Mc hnM hLM)
     h1 (basis_zero_mem_cocycles q hq p bV bW e Ω hL hcL hdeg hpt rM hFM DM hδM hDM Mc hMc hM) k
+
+include hL hcL hdeg hpt hMc hν hDM hnM hM hLM in
+/-- If the generator `x = x^1` is a cocycle of cochain degree `2`, the generator `x^k` is a cocycle
+of cochain degree `2k`, for `k ≤ n`. -/
+theorem basis_mem_cocycles_of_le
+    (h1 : basis hFM rM 1 ∈ (kernelMap hδM (mapKernelOfMatrix_mem hFM rM rM _)).cocycles
+      (gradeBy R FM fun p => n - ν p) 2) {k : ℕ} (hk : k ≤ n) :
+    basis hFM rM ⟨k, by omega⟩ ∈ (kernelMap hδM (mapKernelOfMatrix_mem hFM rM rM _)).cocycles
+      (gradeBy R FM fun p => n - ν p) (2 * (k : ℤ)) := by
+  rw [← kernelProduct_basis_one_pow_apply_basis_zero q hq p bV bW e Ω hL hcL hdeg hpt rM hFM Mc hnM
+    hMc hk]
+  exact kernelProduct_basis_one_pow_apply_basis_zero_mem_cocycles q hq p bV bW e Ω hL hcL hdeg hpt
+    rM hFM hν DM hδM hDM Mc hnM hMc hM hLM h1 k
+
+include hL hcL hdeg hpt hMc hν hDM hnM hM hLM in
+/-- If the generator `x = x^1` is a cocycle of cochain degree `2`, the chain `e^(-q L) N x^0`, with
+`N = Ω_L(x, x^n, e_0)`, is a cocycle of cochain degree `2(n + 1)`. -/
+theorem coordinates_symm_single_mem_cocycles (hn : n ≠ 0)
+    (h1 : basis hFM rM 1 ∈ (kernelMap hδM (mapKernelOfMatrix_mem hFM rM rM _)).cocycles
+      (gradeBy R FM fun p => n - ν p) 2) :
+    (coordinates hFM rM).symm (Pi.single 0
+      (NovikovSeries.single (-q L) (Ω.coeff L (bV 1) (bW (Fin.last n)) (e 0)))) ∈
+        (kernelMap hδM (mapKernelOfMatrix_mem hFM rM rM _)).cocycles
+          (gradeBy R FM fun p => n - ν p) (2 * ((n : ℤ) + 1)) := by
+  rw [← kernelProduct_basis_one_pow_succ_apply_basis_zero q hq p bV bW e Ω hL hcL hdeg hpt rM hFM
+    Mc hnM hMc hn, ← Nat.cast_add_one]
+  exact kernelProduct_basis_one_pow_apply_basis_zero_mem_cocycles q hq p bV bW e Ω hL hcL hdeg hpt
+    rM hFM hν DM hδM hDM Mc hnM hMc hM hLM h1 (n + 1)
 
 include hL hcL hdeg hpt hMc hDM in
 /-- In the cohomology ring of the Morse counts given by the structure constants of `CPⁿ`, with
@@ -321,7 +350,8 @@ private theorem of_mk_pow_eq_of_mk_pow_apply
 include hL hcL hdeg hpt hMc hDM in
 /-- **The powers of the hyperplane class below the top degree.** In the cohomology ring of the
 Morse counts given by the structure constants of `CPⁿ`, with zero differential, the `k`-th power
-of the class of the generator `x = x^1` is the class of the generator `x^k`, for `k ≤ n`. -/
+of the class of the generator `x = x^1` is the class of the generator `x^k`, for `k ≤ n`. The
+cocycle `y` is provided by `TauCeti.ComplexProjectiveSpace.basis_mem_cocycles_of_le`. -/
 theorem of_mk_pow_eq_of_le
     (x : (kernelMap hδM (mapKernelOfMatrix_mem hFM rM rM _)).cocycles
       (gradeBy R FM fun p => n - ν p) 2)
@@ -346,7 +376,8 @@ Morse counts given by the structure constants of `CPⁿ`, with zero differential
 power of the class of the generator `x = x^1` is the class of `e^(-q L) N x^0`, where
 `N = Ω_L(x, x^n, e_0)` is the line count `⟨x, x^n, x^n⟩_L` and `e^(-q L)` has cochain degree
 `2(n + 1)`. Since the class of `x^0` is the unit (`TauCeti.ComplexProjectiveSpace.of_mk_eq_one`),
-this is the relation `x^(n+1) = e^(-q L) N · 1`. -/
+this is the relation `x^(n+1) = e^(-q L) N · 1`. The cocycle `y` is provided by
+`TauCeti.ComplexProjectiveSpace.coordinates_symm_single_mem_cocycles`. -/
 theorem of_mk_pow_succ_eq (hn : n ≠ 0)
     (x : (kernelMap hδM (mapKernelOfMatrix_mem hFM rM rM _)).cocycles
       (gradeBy R FM fun p => n - ν p) 2)
@@ -458,16 +489,10 @@ theorem pssAlgEquivOfCounts_of_mk_pow_succ_eq (hn : n ≠ 0)
     hassoc
   let := cohomologyGAlgebraOfCounts q hq r hF hμ n D hδ Q hnQ hQ hLF E hE hED hone_mul hmul_one
     hassoc
-  have hy : (coordinates hFM rM).symm (Pi.single 0
-      (NovikovSeries.single (-q L) (Ω.coeff L (bV 1) (bW (Fin.last n)) (e 0)))) ∈
-        (kernelMap hδM (mapKernelOfMatrix_mem hFM rM rM _)).cocycles
-          (gradeBy R FM fun p => n - ν p) (2 * ((n : ℤ) + 1)) := by
-    rw [← kernelProduct_basis_one_pow_succ_apply_basis_zero q hq p bV bW e Ω hL hcL hdeg hpt rM hFM
-      Mc hnM hMc hn, ← Nat.cast_add_one]
-    exact kernelProduct_basis_one_pow_apply_basis_zero_mem_cocycles q hq p bV bW e Ω hL hcL hdeg
-      hpt rM hFM hν DM hδM hDM Mc hnM hMc hM hLM (hx ▸ x.property) (n + 1)
   rw [← map_pow, of_mk_pow_succ_eq q hq p bV bW e Ω hL hcL hdeg hpt rM hFM hν DM hδM hDM Mc hnM hMc
-      hM hLM Z hZ hZD hone_mulM hmul_oneM hassocM hn x hx ⟨_, hy⟩ rfl]
+      hM hLM Z hZ hZD hone_mulM hmul_oneM hassocM hn x hx
+      ⟨_, coordinates_symm_single_mem_cocycles q hq p bV bW e Ω hL hcL hdeg hpt rM hFM hν DM hδM hDM
+        Mc hnM hMc hM hLM hn (hx ▸ x.property)⟩ rfl]
   exact pssAlgEquivOfCounts_of_mk q hq rM r hFM hF hν hμ n DM D hδM hδ Φ Ψ Mc Q hnM hnQ hQ hLF hΦ
     hΦD hC hΦΨ Z E hZ hE hZD hED hone_mulM hmul_one hΨ hΨD hM hLM hmul_oneM hassocM hone_mul hassoc
     hΨΦ _ b hb.symm
