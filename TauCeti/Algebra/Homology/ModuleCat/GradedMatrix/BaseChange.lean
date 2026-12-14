@@ -134,8 +134,8 @@ theorem gradedMatrixComplexExtendScalarsIso_hom_naturality :
         (gradedMatrixComplexExtendScalarsIso S e' D' hD' hDD').hom =
       (gradedMatrixComplexExtendScalarsIso S e D hD hDD).hom ≫
         gradedMatrixComplexHom (Φ.map (algebraMap R S))
-          (fun i k h ↦ hΦ i k fun h' ↦ h (by rw [Matrix.map_apply, h', map_zero]))
-          (by rw [← Matrix.map_mul, hΦD, Matrix.map_mul]) := by
+          (gradedMatrix_hom_degree_map hΦ (map_zero _))
+          (gradedMatrix_map_mul_map_eq_map_mul_map hΦD _) := by
   refine HomologicalComplex.hom_ext _ _ fun a ↦ ModuleCat.hom_ext <|
     (ModuleCat.ExtendScalars.basis (algebraMap R S) (gradedMatrixComplexBasis e D hD hDD a)).ext
       fun i ↦ ?_
@@ -177,8 +177,8 @@ change of the map induced by the chain map of `Φ`. -/
 theorem gradedMatrixComplexHomologyTensorIso_hom_naturality [Module.Flat R S] (a : A) :
     (gradedMatrixComplexHomologyTensorIso S e D hD hDD a).hom ≫
         HomologicalComplex.homologyMap (gradedMatrixComplexHom (Φ.map (algebraMap R S))
-          (fun i k h ↦ hΦ i k fun h' ↦ h (by rw [Matrix.map_apply, h', map_zero]))
-          (by rw [← Matrix.map_mul, hΦD, Matrix.map_mul])) a =
+          (gradedMatrix_hom_degree_map hΦ (map_zero _))
+          (gradedMatrix_map_mul_map_eq_map_mul_map hΦD _)) a =
       ModuleCat.ofHom ((HomologicalComplex.homologyMap
           (gradedMatrixComplexHom (hD' := hD') (hDD' := hDD') Φ hΦ hΦD) a).hom.baseChange S) ≫
         (gradedMatrixComplexHomologyTensorIso S e' D' hD' hDD' a).hom := by

@@ -191,6 +191,23 @@ theorem gradedMatrix_map_mul_map_eq_zero {R S : Type*} [NonAssocSemiring R] [Non
     D.map f * D.map f = 0 := by
   rw [← Matrix.map_mul, hDD, Matrix.map_zero _ (map_zero f)]
 
+/-- Applying a map that fixes zero to the entries keeps a matrix preserving the degrees preserving
+them: this is the degree hypothesis of `TauCeti.gradedMatrixComplexHom` after a change of
+coefficients, for instance along a ring homomorphism. -/
+theorem gradedMatrix_hom_degree_map {R S : Type*} [Zero R] [Zero S] {ι κ : Type*} {B : Type*}
+    {e : ι → B} {e' : κ → B} {Φ : Matrix ι κ R} (hΦ : ∀ i k, Φ i k ≠ 0 → e' k = e i)
+    {f : R → S} (hf : f 0 = 0) (i : ι) (k : κ) (h : Φ.map f i k ≠ 0) : e' k = e i :=
+  hΦ i k fun h' ↦ h (by rw [Matrix.map_apply, h', hf])
+
+/-- Applying a ring homomorphism to the entries of matrices `D`, `Φ`, `D'` with `D * Φ = Φ * D'`
+keeps this relation: this is the chain map hypothesis of `TauCeti.gradedMatrixComplexHom` after a
+change of coefficients. -/
+theorem gradedMatrix_map_mul_map_eq_map_mul_map {R S : Type*} [NonAssocSemiring R]
+    [NonAssocSemiring S] {ι κ : Type*} [Fintype ι] [Fintype κ] {D : Matrix ι ι R}
+    {Φ : Matrix ι κ R} {D' : Matrix κ κ R} (hΦD : D * Φ = Φ * D') (f : R →+* S) :
+    D.map f * Φ.map f = Φ.map f * D'.map f := by
+  rw [← Matrix.map_mul, hΦD, Matrix.map_mul]
+
 /-- Transposing a matrix that changes the parities of the generators keeps it changing them, since
 `-1 = 1` modulo `2`: this is the degree hypothesis of `TauCeti.gradedMatrixComplex` for the dual
 complex. -/
