@@ -295,6 +295,7 @@ theorem compRight_id (ρ : Representation A G V) :
   simp
 
 /-- Postcomposition with a composite is the composite of the postcompositions. -/
+@[simp]
 theorem compRight_comp (u' : IntertwiningMap σ' σ'') (u : IntertwiningMap σ σ')
     (ρ : Representation A G V) :
     (u'.comp u).compRight ρ = (u'.compRight ρ).comp (u.compRight ρ) := by
