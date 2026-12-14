@@ -5,6 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RingTheory.PowerSeries.Basic
+public import TauCeti.Algebra.Homology.SquareZero.SurgeryCone
 public import TauCeti.LowDimTopology.Heegaard.Knot.Surgery
 public import TauCeti.LowDimTopology.Heegaard.Unknot
 
@@ -28,24 +30,81 @@ with `𝔽₂[U]` and the two maps with these multiplications. Both basepoints l
 so the diagrams pointed at `w` and at `z` are the same diagram, and the map `h_s` of the mapping
 cone is the horizontal map itself.
 
-These are the maps of the surgery mapping cone of the unknot whose completion over `𝔽₂[[U]]` is
-`TauCeti.unknotSurgeryConeMap`, identified with the completed lattice complex of the one-vertex
+**The completed cone.** Completing over power series, `A_s` and `B_s` become copies of `R[[U]]`,
+`v_s` multiplication by `U ^ max(0, -s)` and `h_s : A_s → B_{s + n}` multiplication by
+`U ^ max(0, s)`. The map `𝔻 = ∏ v_s + ∏ h_s` of the completed `n`-surgery mapping cone
+(`TauCeti.surgeryConeMap`) built from these multiplications is `TauCeti.unknotSurgeryConeMap R n`.
+It is defined directly by these multiplications: that they are the completions of
+`knotSurgeryVerticalMap` and `knotSurgeryHorizontalMap` is justified informally by
+`TauCeti.HeegaardRegionSystem.range_knotSurgeryMaps_genusZero`, and the completion of `A_s` itself
+is not formalized. The cone is identified with the completed lattice complex of the one-vertex
 plumbing in `TauCeti.LowDimTopology.Plumbing.Covector.UnknotSurgery`.
+
+## Main definitions
+
+* `TauCeti.unknotSurgeryConeMap R n`: the map `𝔻 = ∏ v_s + ∏ h_s` of the completed `n`-surgery
+  mapping cone of the unknot over `R[[U]]`.
 
 ## Main results
 
 * `TauCeti.HeegaardRegionSystem.exists_knotSurgeryMaps_genusZero_eq`: for every chain `c` of `A_s`
   there is `φ ∈ 𝔽₂[U]` with `v_s c = U ^ max(0, -s) φ x` and `h_s c = U ^ max(0, s) φ x`.
 * `TauCeti.HeegaardRegionSystem.range_knotSurgeryMaps_genusZero`: every `φ` arises.
+* `TauCeti.unknotSurgeryConeMap_apply`: the component of `𝔻 a` at `t` is
+  `U ^ max(0, -t) a_t + U ^ max(0, t - n) a_{t - n}`.
 
 ## References
 
 * P. Ozsváth and Z. Szabó, *Knot Floer homology and integer surgeries*, Algebr. Geom. Topol. **8**
   (2008), 101–153, [arXiv:math/0410300](https://arxiv.org/abs/math/0410300) (the complexes `A_s`
-  and the maps `v_s` and `h_s`).
+  and the maps `v_s` and `h_s`, and the mapping cone).
+* C. Manolescu and P. Ozsváth, *Heegaard Floer homology and integer surgeries on links*,
+  [arXiv:1011.1317](https://arxiv.org/abs/1011.1317) (the completed mapping cone over power
+  series, in the minus convention).
 -/
 
 public section
+
+namespace TauCeti
+
+/-! ### The completed surgery mapping cone of the unknot -/
+
+section Cone
+
+open PowerSeries
+
+variable (R : Type*) [CommRing R] (n : ℤ)
+
+/-- The map `𝔻 = ∏ v_s + ∏ h_s : ∏_s A_s → ∏_s B_s` of the completed `n`-surgery mapping cone of
+the unknot over `R[[U]]`: every `A_s` and `B_s` is `R[[U]]`, the vertical map `v_s` is
+multiplication by `U ^ max(0, -s)` and the horizontal map `h_s : A_s → B_{s + n}` is multiplication
+by `U ^ max(0, s)`. These multiplications are given directly; on the knot complex of the unknot
+they are the maps of `TauCeti.HeegaardRegionSystem.range_knotSurgeryMaps_genusZero`, before
+completion. -/
+noncomputable def unknotSurgeryConeMap :
+    (ℤ → PowerSeries R) →ₗ[PowerSeries R] ℤ → PowerSeries R :=
+  surgeryConeMap (S := PowerSeries R) (A := fun _ : ℤ => PowerSeries R)
+    (B := fun _ : ℤ => PowerSeries R) (n := n)
+    (fun s => (X : PowerSeries R) ^ (-s).toNat • LinearMap.id)
+    (fun s => (X : PowerSeries R) ^ s.toNat • LinearMap.id)
+
+/-- The component of `𝔻 a` at `t` is `U ^ max(0, -t) a_t + U ^ max(0, t - n) a_{t - n}`: the
+vertical map out of `A_t` and the horizontal map out of `A_{t - n}`. -/
+@[simp]
+theorem unknotSurgeryConeMap_apply (a : ℤ → PowerSeries R) (t : ℤ) :
+    unknotSurgeryConeMap R n a t = X ^ (-t).toNat * a t + X ^ (t - n).toNat * a (t - n) := by
+  have h := surgeryConeMap_apply_add (S := PowerSeries R) (A := fun _ : ℤ => PowerSeries R)
+    (B := fun _ : ℤ => PowerSeries R) (n := n)
+    (fun s => (X : PowerSeries R) ^ (-s).toNat • LinearMap.id)
+    (fun s => (X : PowerSeries R) ^ s.toNat • LinearMap.id) a (t - n)
+  rw [sub_add_cancel] at h
+  simpa [unknotSurgeryConeMap] using h
+
+end Cone
+
+end TauCeti
+
+/-! ### The maps `v_s` and `h_s` of the genus-zero diagram -/
 
 open Polynomial
 
@@ -54,17 +113,6 @@ namespace TauCeti
 namespace HeegaardRegionSystem
 
 variable {B : Type*} {s : ℤ}
-
-/-- A chain of `A_s` vanishes at every cell `[x, i, j]` with `0 < i` or `s < j`. -/
-private theorem apply_eq_zero_of_mem_knotInfinitySurgerySubmodule
-    (c : (genusZero B).knotInfinitySurgerySubmodule 0 s) {x : (genusZero B).Generator} {i j : ℤ}
-    (h : 0 < i ∨ s < j) :
-    (c : (genusZero B).Generator × ℤ × ℤ →₀ ZMod 2) (x, i, j) = 0 := by
-  by_contra hc
-  have := mem_knotInfinitySurgerySubmodule_iff.mp c.property (x, i, j)
-    (Finsupp.mem_support_iff.mpr hc)
-  simp only at this
-  omega
 
 /-- **The surgery maps of the unknot.** For every chain `c` of `A_s` of the genus-zero diagram there
 is `φ ∈ 𝔽₂[U]` such that the vertical map sends `c` to `U ^ max(0, -s) φ x` and the horizontal map
@@ -79,7 +127,7 @@ theorem exists_knotSurgeryMaps_genusZero_eq (c : (genusZero B).knotInfinitySurge
   obtain ⟨φ, hφ⟩ : X ^ (-s).toNat ∣ (genusZero B).knotSurgeryVerticalMap 0 s c default :=
     Polynomial.X_pow_dvd_iff.2 fun d hd => by
       rw [coeff_knotSurgeryVerticalMap_apply]
-      exact apply_eq_zero_of_mem_knotInfinitySurgerySubmodule c (Or.inr (by simp; omega))
+      exact apply_eq_zero_of_mem_knotInfinitySurgerySubmodule c.property (Or.inr (by simp; omega))
   refine ⟨φ, ?_, ?_⟩
   · refine Finsupp.ext fun y => ?_
     obtain rfl := Subsingleton.elim y default
@@ -97,7 +145,7 @@ theorem exists_knotSurgeryMaps_genusZero_eq (c : (genusZero B).knotInfinitySurge
       congr 2
       simp only [Pi.zero_apply, sub_zero, Prod.mk.injEq]
       omega
-    · exact apply_eq_zero_of_mem_knotInfinitySurgerySubmodule c (Or.inl (by simp; omega))
+    · exact apply_eq_zero_of_mem_knotInfinitySurgerySubmodule c.property (Or.inl (by simp; omega))
 
 /-- **The surgery maps of the unknot are multiplications by `U ^ max(0, -s)` and `U ^ max(0, s)`.**
 The pairs `(v_s c, h_s c)` for the chains `c` of `A_s` of the genus-zero diagram are exactly the

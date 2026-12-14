@@ -226,6 +226,7 @@ theorem completedCovectorDifferential_oneVertexPlumbing_apply_singleton {n : ℤ
 /-- **The completed differential of the `n`-framed vertex.** Its component at `[K_t, ∅]` is
 `U ^ max(0, -t) b_t + U ^ max(0, t - n) b_{t - n}`, where `b_s` is the component of the chain at
 `[K_s, {v}]`. -/
+@[simp]
 theorem completedCovectorDifferential_oneVertexPlumbing_apply_empty {n : ℤ}
     (c : (oneVertexPlumbing n).CompletedCovectorChain) (t : ℤ) :
     (oneVertexPlumbing n).completedCovectorDifferential c ⟨oneVertexCovector n t, ∅⟩ =

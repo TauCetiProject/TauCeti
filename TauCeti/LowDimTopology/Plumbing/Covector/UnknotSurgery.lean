@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Homology.SquareZero.Cone
-public import TauCeti.Algebra.Homology.SquareZero.SurgeryCone
+public import TauCeti.LowDimTopology.Heegaard.Knot.Surgery.Unknot
 public import TauCeti.LowDimTopology.Plumbing.Covector.OneVertex
 
 /-!
@@ -23,11 +23,15 @@ Floer homology of the surgery; that formula is not formalized here.
 Alexander grading `0`. Its subcomplex `A_s = C{max(i, j - s) ≤ 0}` is the free module on the cell
 `[x, m, m]` with `m = min(0, s)`, the vertical map `v_s` sends this cell to `U ^ (-m) x` and the
 horizontal map `h_s` to `U ^ (s - m) x`. For the genus-zero diagram of the unknot this is
-`TauCeti.HeegaardRegionSystem.range_knotSurgeryMaps_genusZero`. So, completing over power series,
-`A_s` and `B_s` are copies of `R[[U]]` with zero differential, `v_s` is multiplication by
+`TauCeti.HeegaardRegionSystem.range_knotSurgeryMaps_genusZero`. Completing over power series,
+`A_s` and `B_s` become copies of `R[[U]]` with zero differential, `v_s` multiplication by
 `U ^ max(0, -s)` and `h_s : A_s → B_{s + n}` multiplication by `U ^ max(0, s)`. The map
-`𝔻 = ∏ v_s + ∏ h_s` of the surgery mapping cone (`TauCeti.surgeryConeMap`) is then
-`TauCeti.unknotSurgeryConeMap R n`, with
+`𝔻 = ∏ v_s + ∏ h_s` of the surgery mapping cone (`TauCeti.surgeryConeMap`) built from these
+multiplications is `TauCeti.unknotSurgeryConeMap R n`
+(`TauCeti.LowDimTopology.Heegaard.Knot.Surgery.Unknot`). It is defined directly by the
+multiplications: their match with the completions of the knot-side maps is justified informally by
+`TauCeti.HeegaardRegionSystem.range_knotSurgeryMaps_genusZero`, and the completion of `A_s` is not
+formalized. It satisfies
 
 `(𝔻 a)_t = U ^ max(0, -t) a_t + U ^ max(0, t - n) a_{t - n}`
 (`TauCeti.unknotSurgeryConeMap_apply`),
@@ -59,8 +63,6 @@ For `n = -1` the boundary is the three-sphere, and the completed lattice homolog
 
 ## Main definitions
 
-* `TauCeti.unknotSurgeryConeMap R n`: the map `𝔻 = ∏ v_s + ∏ h_s` of the completed `n`-surgery
-  mapping cone of the unknot over `R[[U]]`.
 * `TauCeti.oneVertexCompletedCovectorChainEquiv n`: the completed lattice chains of the `n`-framed
   vertex, identified with the chains `(∏_s A_s) × (∏_s B_s)` of the surgery mapping cone.
 
@@ -90,37 +92,6 @@ public section
 open LinearMap PowerSeries
 
 namespace TauCeti
-
-/-! ### The surgery mapping cone of the unknot -/
-
-section Unknot
-
-variable (R : Type*) [CommRing R] (n : ℤ)
-
-/-- The map `𝔻 = ∏ v_s + ∏ h_s : ∏_s A_s → ∏_s B_s` of the completed `n`-surgery mapping cone of
-the unknot over `R[[U]]`: every `A_s` and `B_s` is `R[[U]]`, the vertical map `v_s` is
-multiplication by `U ^ max(0, -s)` and the horizontal map `h_s : A_s → B_{s + n}` is multiplication
-by `U ^ max(0, s)`. -/
-noncomputable def unknotSurgeryConeMap :
-    (ℤ → PowerSeries R) →ₗ[PowerSeries R] ℤ → PowerSeries R :=
-  surgeryConeMap (S := PowerSeries R) (A := fun _ : ℤ => PowerSeries R)
-    (B := fun _ : ℤ => PowerSeries R) (n := n)
-    (fun s => (X : PowerSeries R) ^ (-s).toNat • LinearMap.id)
-    (fun s => (X : PowerSeries R) ^ s.toNat • LinearMap.id)
-
-/-- The component of `𝔻 a` at `t` is `U ^ max(0, -t) a_t + U ^ max(0, t - n) a_{t - n}`: the
-vertical map out of `A_t` and the horizontal map out of `A_{t - n}`. -/
-@[simp]
-theorem unknotSurgeryConeMap_apply (a : ℤ → PowerSeries R) (t : ℤ) :
-    unknotSurgeryConeMap R n a t = X ^ (-t).toNat * a t + X ^ (t - n).toNat * a (t - n) := by
-  have h := surgeryConeMap_apply_add (S := PowerSeries R) (A := fun _ : ℤ => PowerSeries R)
-    (B := fun _ : ℤ => PowerSeries R) (n := n)
-    (fun s => (X : PowerSeries R) ^ (-s).toNat • LinearMap.id)
-    (fun s => (X : PowerSeries R) ^ s.toNat • LinearMap.id) a (t - n)
-  rw [sub_add_cancel] at h
-  simpa [unknotSurgeryConeMap] using h
-
-end Unknot
 
 /-! ### The comparison -/
 
@@ -187,7 +158,7 @@ theorem oneVertexCompletedCovectorChainEquiv_completedCovectorDifferential (n : 
         (oneVertexCompletedCovectorChainEquiv n c) := by
   refine Prod.ext (funext fun t => ?_) (funext fun t => ?_)
   · simp
-  · simp [completedCovectorDifferential_oneVertexPlumbing_apply_empty]
+  · simp
 
 /-- The identification of the completed lattice chains with the chains of the cone intertwines the
 two differentials. -/
