@@ -279,11 +279,13 @@ theorem reflTransGen_of_mem_closure_unstableSet {hX : IsAdaptedPseudoGradient f 
       hza (hX.eq_of_mem_unstableSet_inter_stableSet ⟨hba ▸ hzb, hz.2⟩)
     have hab := hX.mem_Ioo_of_mem_unstableSet_inter_stableSet hba ⟨hzb, hz.2⟩
     have hab : f a < f b := hab.1.trans hab.2
+    -- Count the values above via the values below in the order dual.
     have hlt : {c ∈ criticalPoints 𝓘(ℝ, E) f | f b < f c}.ncard <
-        {c ∈ criticalPoints 𝓘(ℝ, E) f | f a < f c}.ncard :=
-      Set.ncard_sep_lt_lt_ncard_sep_lt (f := OrderDual.toDual ∘ f)
-        (mem_criticalPoints_iff_mfderiv_eq_zero.2 hb) hab
-        (hf.finite_criticalPoints.subset (sep_subset _ _))
+        {c ∈ criticalPoints 𝓘(ℝ, E) f | f a < f c}.ncard := by
+      simpa only [Function.comp_apply, OrderDual.toDual_lt_toDual] using
+        Set.ncard_sep_lt_lt_ncard_sep_lt (f := OrderDual.toDual ∘ f)
+          (mem_criticalPoints_iff_mfderiv_eq_zero.2 hb) (OrderDual.toDual_lt_toDual.2 hab)
+          (hf.finite_criticalPoints.subset (sep_subset _ _))
     exact (ih _ (hn ▸ hlt) hz.1 hzb rfl).tail (flowsTo_iff.2 ⟨z, hzb, hz.2⟩)
 
 omit hX in
