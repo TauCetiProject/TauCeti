@@ -314,18 +314,17 @@ theorem conicCutoffSndCotangentSymbol_of_le
   rw [le_div_iff₀ (by linarith)]
   linarith
 
-variable [IsManifold 𝓘(ℝ, CoordinateSpace n₁) ∞ M₁] [IsManifold 𝓘(ℝ, CoordinateSpace n₂) ∞ M₂]
-
 /-- **The first component of a covector read in a product chart.** In the product chart at `p`,
 the covector `⟪ζ, ·⟫ ∘ de` at a point `x` of its source has the first component `⟪ζ₁, ·⟫ ∘ dc₁`,
 where `ζ₁` is the first block of `ζ` and `c₁` the chart of `M₁` at `p.1`. -/
-theorem prodCotangentFst_innerSL_comp_mvfderiv {p x : M₁ × M₂}
+theorem prodCotangentFst_innerSL_comp_mvfderiv [IsManifold 𝓘(ℝ, CoordinateSpace n₁) 1 M₁]
+    [IsManifold 𝓘(ℝ, CoordinateSpace n₂) 1 M₂] {p x : M₁ × M₂}
     (hx : x ∈ (chartAt (CoordinateSpace (n₁ + n₂)) p).source) (ζ : CoordinateSpace (n₁ + n₂)) :
     prodCotangentFst x ((innerSL ℝ ζ).comp
       (mvfderiv 𝓘(ℝ, CoordinateSpace (n₁ + n₂)) (chartAt (CoordinateSpace (n₁ + n₂)) p) x)) =
       (innerSL ℝ (EuclideanSpace.finAddEquivProd (𝕜 := ℝ) ζ).1).comp
         (mvfderiv 𝓘(ℝ, CoordinateSpace n₁) (chartAt (CoordinateSpace n₁) p.1) x.1) := by
-  have := isManifold_prodEuclideanChartedSpace (𝕜 := ℝ) (n := n₁) (m := n₂) (M := M₁) (N := M₂) ∞
+  have := isManifold_prodEuclideanChartedSpace (𝕜 := ℝ) (n := n₁) (m := n₂) (M := M₁) (N := M₂) 1
   obtain ⟨x₁, x₂⟩ := x
   set F := EuclideanSpace.finAddEquivProd (𝕜 := ℝ) (n := n₁) (m := n₂)
   set c₁ := chartAt (CoordinateSpace n₁) p.1
@@ -340,7 +339,8 @@ theorem prodCotangentFst_innerSL_comp_mvfderiv {p x : M₁ × M₂}
     F.symm.hasFDerivAt.comp _ ((hasFDerivAt_id _).prodMk (hasFDerivAt_const _ _))
   ext v
   simp only [prodCotangentFst, ContinuousLinearMap.comp_apply, innerSL_apply_apply]
-  rw [mvfderiv_mfderiv_apply_of_eqOn (chart_mem_atlas _ p) (IsManifold.chart_mem_maximalAtlas p.1)
+  rw [mvfderiv_mfderiv_apply_of_eqOn (IsManifold.chart_mem_maximalAtlas p)
+    (IsManifold.chart_mem_maximalAtlas p.1)
     hx'.1 hx ((contMDiff_prodMk_left_prodEuclideanChartedSpace (r := 1) x₂).mdifferentiable
       one_ne_zero x₁) hG fun y _ ↦ by simp [c₂, F, prodEuclideanChartedSpace_chartAt]]
   exact EuclideanSpace.inner_finAddEquivProd_symm_mk_zero ζ _
@@ -348,13 +348,14 @@ theorem prodCotangentFst_innerSL_comp_mvfderiv {p x : M₁ × M₂}
 /-- **The second component of a covector read in a product chart.** In the product chart at `p`,
 the covector `⟪ζ, ·⟫ ∘ de` at a point `x` of its source has the second component `⟪ζ₂, ·⟫ ∘ dc₂`,
 where `ζ₂` is the second block of `ζ` and `c₂` the chart of `M₂` at `p.2`. -/
-theorem prodCotangentSnd_innerSL_comp_mvfderiv {p x : M₁ × M₂}
+theorem prodCotangentSnd_innerSL_comp_mvfderiv [IsManifold 𝓘(ℝ, CoordinateSpace n₁) 1 M₁]
+    [IsManifold 𝓘(ℝ, CoordinateSpace n₂) 1 M₂] {p x : M₁ × M₂}
     (hx : x ∈ (chartAt (CoordinateSpace (n₁ + n₂)) p).source) (ζ : CoordinateSpace (n₁ + n₂)) :
     prodCotangentSnd x ((innerSL ℝ ζ).comp
       (mvfderiv 𝓘(ℝ, CoordinateSpace (n₁ + n₂)) (chartAt (CoordinateSpace (n₁ + n₂)) p) x)) =
       (innerSL ℝ (EuclideanSpace.finAddEquivProd (𝕜 := ℝ) ζ).2).comp
         (mvfderiv 𝓘(ℝ, CoordinateSpace n₂) (chartAt (CoordinateSpace n₂) p.2) x.2) := by
-  have := isManifold_prodEuclideanChartedSpace (𝕜 := ℝ) (n := n₁) (m := n₂) (M := M₁) (N := M₂) ∞
+  have := isManifold_prodEuclideanChartedSpace (𝕜 := ℝ) (n := n₁) (m := n₂) (M := M₁) (N := M₂) 1
   obtain ⟨x₁, x₂⟩ := x
   set F := EuclideanSpace.finAddEquivProd (𝕜 := ℝ) (n := n₁) (m := n₂)
   set c₁ := chartAt (CoordinateSpace n₁) p.1
@@ -369,17 +370,20 @@ theorem prodCotangentSnd_innerSL_comp_mvfderiv {p x : M₁ × M₂}
     F.symm.hasFDerivAt.comp _ ((hasFDerivAt_const _ _).prodMk (hasFDerivAt_id _))
   ext v
   simp only [prodCotangentSnd, ContinuousLinearMap.comp_apply, innerSL_apply_apply]
-  rw [mvfderiv_mfderiv_apply_of_eqOn (chart_mem_atlas _ p) (IsManifold.chart_mem_maximalAtlas p.2)
+  rw [mvfderiv_mfderiv_apply_of_eqOn (IsManifold.chart_mem_maximalAtlas p)
+    (IsManifold.chart_mem_maximalAtlas p.2)
     hx'.2 hx ((contMDiff_prodMk_right_prodEuclideanChartedSpace (r := 1) x₁).mdifferentiable
       one_ne_zero x₂) hG fun y _ ↦ by simp [c₁, F, prodEuclideanChartedSpace_chartAt]]
   exact EuclideanSpace.inner_finAddEquivProd_symm_zero_mk ζ _
 
 /-- A covector of `M₁ × M₂` vanishes exactly when both of its components on the factors vanish. -/
-theorem prodCotangentFst_eq_zero_and_prodCotangentSnd_eq_zero_iff {p : M₁ × M₂}
+theorem prodCotangentFst_eq_zero_and_prodCotangentSnd_eq_zero_iff
+    [IsManifold 𝓘(ℝ, CoordinateSpace n₁) 1 M₁]
+    [IsManifold 𝓘(ℝ, CoordinateSpace n₂) 1 M₂] {p : M₁ × M₂}
     {ζ : TangentSpace 𝓘(ℝ, CoordinateSpace (n₁ + n₂)) p →L[ℝ] ℝ} :
     prodCotangentFst p ζ = 0 ∧ prodCotangentSnd p ζ = 0 ↔ ζ = 0 := by
   refine ⟨fun h ↦ ?_, fun h ↦ by simp [h]⟩
-  have := isManifold_prodEuclideanChartedSpace (𝕜 := ℝ) (n := n₁) (m := n₂) (M := M₁) (N := M₂) ∞
+  have := isManifold_prodEuclideanChartedSpace (𝕜 := ℝ) (n := n₁) (m := n₂) (M := M₁) (N := M₂) 1
   set e := chartAt (CoordinateSpace (n₁ + n₂)) p
   have he : e ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace (n₁ + n₂)) 1 (M₁ × M₂) :=
     IsManifold.chart_mem_maximalAtlas p
@@ -398,6 +402,8 @@ theorem prodCotangentFst_eq_zero_and_prodCotangentSnd_eq_zero_iff {p : M₁ × M
     map_zero, ContinuousLinearMap.zero_comp]
 
 /-! ### The cut-off lifts are homogeneous symbols -/
+
+variable [IsManifold 𝓘(ℝ, CoordinateSpace n₁) ∞ M₁] [IsManifold 𝓘(ℝ, CoordinateSpace n₂) ∞ M₂]
 
 /-- The cut-off lift of `s` from the first factor, read in the product chart at `p`: at `(z, ζ)`
 it is `χ(Q₁ / (Q₁ + Q₂)) S`, where `Q₁`, `S` are the readings of `q₁`, `s` in the chart of `M₁` at

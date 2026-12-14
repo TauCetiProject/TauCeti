@@ -154,19 +154,19 @@ theorem mvfderiv_apply_eq_fderiv_comp_symm (he : e ∈ IsManifold.maximalAtlas �
   -- with `F`, which is the identity.
   rfl
 
-/-- If the chart expression `e ∘ ι` of a map `ι : N → M` reads as `G ∘ c` through a chart `c` of
-`N` of the `C^1` maximal atlas, and `G` has derivative `L` at `c y`, then the derivative of `e`
-along `dι_y v` is `L (dc_y v)`. -/
-theorem mvfderiv_mfderiv_apply_of_eqOn [IsManifold 𝓘(𝕜, E) 1 M] {D : Type*}
+/-- If, for a chart `e` of the `C^1` maximal atlas of `M`, the chart expression `e ∘ ι` of a map
+`ι : N → M` reads as `G ∘ c` through a chart `c` of `N` of the `C^1` maximal atlas, and `G` has
+derivative `L` at `c y`, then the derivative of `e` along `dι_y v` is `L (dc_y v)`. -/
+theorem mvfderiv_mfderiv_apply_of_eqOn {D : Type*}
     [NormedAddCommGroup D] [NormedSpace 𝕜 D] {N : Type*} [TopologicalSpace N] [ChartedSpace D N]
-    (he : e ∈ atlas E M) {c : OpenPartialHomeomorph N D}
+    (he : e ∈ IsManifold.maximalAtlas 𝓘(𝕜, E) 1 M) {c : OpenPartialHomeomorph N D}
     (hc : c ∈ IsManifold.maximalAtlas 𝓘(𝕜, D) 1 N) {ι : N → M} {y : N} (hy : y ∈ c.source)
     (hιy : ι y ∈ e.source) (hι : MDifferentiableAt 𝓘(𝕜, D) 𝓘(𝕜, E) ι y) {G : D → E}
     {L : D →L[𝕜] E} (hG : HasFDerivAt G L (c y)) (hιG : EqOn (e ∘ ι) (G ∘ c) c.source)
     (v : TangentSpace 𝓘(𝕜, D) y) :
     mvfderiv 𝓘(𝕜, E) e (ι y) (mfderiv 𝓘(𝕜, D) 𝓘(𝕜, E) ι y v) =
       L (mfderiv 𝓘(𝕜, D) 𝓘(𝕜, D) c y v) := by
-  rw [← mvfderiv_comp_apply y (mdifferentiableAt_atlas he hιy) hι v,
+  rw [← mvfderiv_comp_apply y (mdifferentiableAt_of_mem_maximalAtlas he hιy) hι v,
     mvfderiv_apply_eq_fderiv_comp_symm hc hy]
   -- Near `c y`, the reading of `e ∘ ι` in `c` is `G`.
   have hev : (e ∘ ι) ∘ c.symm =ᶠ[𝓝 (c y)] G := by
