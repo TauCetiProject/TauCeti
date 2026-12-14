@@ -72,10 +72,13 @@ theorem sum_range_ite_mul_eval_T_node_mul_eval_T_node {n : ℕ} (hn : n ≠ 0) {
       (T ℝ k).eval (node n i) * (T ℝ k).eval (node n j) =
       ((if k = 0 ∨ k = n then (1 : ℝ) else 2) * cos (((i + j : ℤ) : ℝ) * k * π / n) +
         (if k = 0 ∨ k = n then (1 : ℝ) else 2) * cos (((i - j : ℤ) : ℝ) * k * π / n)) / 2 := by
-    rw [T_real_node, T_real_node,
-      show ((i + j : ℤ) : ℝ) * k * π / n = k * i * π / n + k * j * π / n by push_cast; ring,
-      show ((i - j : ℤ) : ℝ) * k * π / n = k * i * π / n - k * j * π / n by push_cast; ring,
-      cos_add, cos_sub]
+    have hsum : ((i + j : ℤ) : ℝ) * k * π / n = k * i * π / n + k * j * π / n := by
+      push_cast
+      ring
+    have hdiff : ((i - j : ℤ) : ℝ) * k * π / n = k * i * π / n - k * j * π / n := by
+      push_cast
+      ring
+    rw [T_real_node, T_real_node, hsum, hdiff, cos_add, cos_sub]
     ring
   simp only [hprod, ← sum_div, sum_add_distrib, Real.sum_range_ite_mul_cos_mul_pi_div hn]
   -- Divisibility by `2n` of `i + j` and of `i - j` for `i, j ≤ n`.

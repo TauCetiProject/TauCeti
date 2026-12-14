@@ -151,9 +151,11 @@ theorem sum_range_ite_mul_cos_mul_pi_div {n : ℕ} (hn : n ≠ 0) (r : ℤ) :
   -- The second half of the period reflects onto the first.
   have hrefl (k : ℕ) (hk : k < n) : g (n + k) = g (n - 1 - k + 1) := by
     simp only [hg]
-    rw [show n - 1 - k + 1 = n - k by omega, Nat.cast_sub hk.le, Nat.cast_add,
-      show (r : ℝ) * (n + k) * π / n = r * (2 * π) - r * (n - k) * π / n by field_simp; ring,
-      cos_int_mul_two_pi_sub]
+    have hindex : n - 1 - k + 1 = n - k := by omega
+    have hangle : (r : ℝ) * (n + k) * π / n = r * (2 * π) - r * (n - k) * π / n := by
+      field_simp
+      ring
+    rw [hindex, Nat.cast_sub hk.le, Nat.cast_add, hangle, cos_int_mul_two_pi_sub]
   have hc (k : ℕ) (hk : k ∈ range (n + 1)) : (if k = 0 ∨ k = n then (1 : ℝ) else 2) * g k =
       (if k < n then g k else 0) + (if k = 0 then 0 else g k) := by
     have := mem_range.mp hk
