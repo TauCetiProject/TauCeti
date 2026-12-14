@@ -190,12 +190,6 @@ square of the index. The gcd hypothesis matches the normal form used by `simp`. 
     coprimeMoebiusTerm q d = (μ d : ℝ) * (1 / (d : ℝ) ^ 2) := by
   rw [coprimeMoebiusTerm_def, ite_eq_left (Nat.coprime_iff_gcd_eq_one.mpr h)]
 
-/-- At an index coprime to the modulus, the term is the Möbius coefficient divided by its
-square. -/
-theorem coprimeMoebiusTerm_of_coprime {q d : ℕ} (h : d.Coprime q) :
-    coprimeMoebiusTerm q d = (μ d : ℝ) * (1 / (d : ℝ) ^ 2) :=
-  coprimeMoebiusTerm_of_gcd_eq_one (Nat.coprime_iff_gcd_eq_one.mp h)
-
 /-- At an index sharing a factor with the modulus, the term is zero. -/
 @[simp] theorem coprimeMoebiusTerm_of_not_coprime {q d : ℕ} (h : ¬d.Coprime q) :
     coprimeMoebiusTerm q d = 0 := by
@@ -204,20 +198,20 @@ theorem coprimeMoebiusTerm_of_coprime {q d : ℕ} (h : d.Coprime q) :
 /-- The coprime Möbius term at index zero vanishes for every modulus. -/
 @[simp] theorem coprimeMoebiusTerm_zero_right (q : ℕ) : coprimeMoebiusTerm q 0 = 0 := by
   by_cases h : Nat.Coprime 0 q
-  · rw [coprimeMoebiusTerm_of_coprime h]
+  · rw [coprimeMoebiusTerm_of_gcd_eq_one h]
     simp
   · exact coprimeMoebiusTerm_of_not_coprime h
 
 /-- The coprime Möbius term at index one is one for every modulus. -/
 @[simp high] theorem coprimeMoebiusTerm_one_right (q : ℕ) : coprimeMoebiusTerm q 1 = 1 := by
-  rw [coprimeMoebiusTerm_of_coprime (Nat.coprime_one_left q)]
+  rw [coprimeMoebiusTerm_of_gcd_eq_one (Nat.coprime_one_left q)]
   simp
 
 /-- The coprime Möbius term is bounded in norm by the reciprocal square. -/
 theorem norm_coprimeMoebiusTerm_le (q d : ℕ) :
     ‖coprimeMoebiusTerm q d‖ ≤ 1 / (d : ℝ) ^ 2 := by
   by_cases h : d.Coprime q
-  · rw [Real.norm_eq_abs, coprimeMoebiusTerm_of_coprime h]
+  · rw [Real.norm_eq_abs, coprimeMoebiusTerm_of_gcd_eq_one h]
     exact (ArithmeticFunction.abs_moebius_mul_le d _).trans_eq (abs_of_nonneg (by positivity))
   · rw [coprimeMoebiusTerm_of_not_coprime h, norm_zero]
     positivity
@@ -271,7 +265,7 @@ theorem tsum_coprimeMoebiusTerm_eq (q : ℕ) (hq : 0 < q) :
     · simp [_root_.LSeries.term]
     · by_cases hc : d.Coprime q
       · have hu := (ZMod.isUnit_iff_coprime d q).mpr hc
-        rw [coprimeMoebiusTerm_of_coprime hc]
+        rw [coprimeMoebiusTerm_of_gcd_eq_one hc]
         simp [_root_.LSeries.term, hd, MulChar.one_apply hu, div_eq_mul_inv]
       · have hu : ¬IsUnit (d : ZMod q) := mt (ZMod.isUnit_iff_coprime d q).mp hc
         rw [coprimeMoebiusTerm_of_not_coprime hc]
