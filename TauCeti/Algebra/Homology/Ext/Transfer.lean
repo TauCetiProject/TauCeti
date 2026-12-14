@@ -21,8 +21,8 @@ homomorphism `ρ : k →+* End Y` from a characteristic-zero division semiring `
 `HasUniqueDiv.of_ringHom`) shows that `Extⁿ(X, Y)` and `TotalExt X Y` have unique division.
 Combined with additivity of `Ext.mk₀`, we obtain transfer injectivity for `Ext` and `TotalExt`:
 if `ν ≫ α = n • l`, precomposition by `l` is injective, and `n • ·` is injective on `Extᵐ(N, F)`
-(for instance when `(n : R)` is a unit in a semiring `R` acting on `Extᵐ(N, F)`, or under unique
-division from an endomorphism action on `F`), then precomposition by `α` is injective.
+(for instance under unique division from an endomorphism action on `F`), then precomposition by
+`α` is injective.
 
 ## Main results
 
@@ -32,7 +32,6 @@ division from an endomorphism action on `F`), then precomposition by `α` is inj
 * `CategoryTheory.Abelian.Ext.precomp_mk₀_precomp_mk₀_of_comp_eq_nsmul`: the identity
   `ν* ∘ α* = n • l*` behind the transfer argument on `Ext`.
 * `CategoryTheory.Abelian.Ext.precomp_mk₀_injective_of_comp_eq_nsmul`,
-  `CategoryTheory.Abelian.Ext.precomp_mk₀_injective_of_comp_eq_nsmul_of_isUnit`,
   `CategoryTheory.Abelian.Ext.precomp_mk₀_injective_of_comp_eq_nsmul_of_endHom`,
   `CategoryTheory.Abelian.TotalExt.mk₀_comp_injective_of_comp_eq_nsmul`: transfer injectivity on
   `Ext` and `TotalExt`.
@@ -91,18 +90,6 @@ lemma precomp_mk₀_injective_of_comp_eq_nsmul {α : N' ⟶ N} {ν : Q ⟶ N'} {
     exact (precomp_mk₀_precomp_mk₀_of_comp_eq_nsmul h_comp m x).trans
       (map_nsmul ((Ext.mk₀ l).precomp F (zero_add m)) n x).symm
   exact Function.Injective.of_comp (hcomp ▸ hl.comp hn)
-
-/-- Module-valued specialization of `precomp_mk₀_injective_of_comp_eq_nsmul`: if `ν ≫ α = n • l`,
-precomposition with `l` is injective on `Extᵐ(-, F)`, and `Extᵐ(N, F)` is a module over a semiring
-`R` in which `(n : R)` is a unit, then precomposition with `α` is injective on `Extᵐ(-, F)`. -/
-lemma precomp_mk₀_injective_of_comp_eq_nsmul_of_isUnit {α : N' ⟶ N} {ν : Q ⟶ N'} {l : Q ⟶ N}
-    {n m : ℕ} (h_comp : ν ≫ α = n • l)
-    (hl : Function.Injective ((Ext.mk₀ l).precomp F (zero_add m)))
-    (R : Type*) [Semiring R] [Module R (Ext.{w} N F m)] (hn : IsUnit (n : R)) :
-    Function.Injective ((Ext.mk₀ α).precomp F (zero_add m)) := by
-  refine precomp_mk₀_injective_of_comp_eq_nsmul h_comp hl fun x y hxy ↦
-    hn.smul_left_cancel.mp ?_
-  rwa [Nat.cast_smul_eq_nsmul, Nat.cast_smul_eq_nsmul]
 
 /-- Transfer injectivity when a characteristic-zero division semiring acts on `F`. -/
 lemma precomp_mk₀_injective_of_comp_eq_nsmul_of_endHom {k : Type*} [DivisionSemiring k] [CharZero k]
