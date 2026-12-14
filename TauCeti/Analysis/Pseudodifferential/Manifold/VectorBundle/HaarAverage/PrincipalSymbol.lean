@@ -181,7 +181,7 @@ private theorem apply_apply_smul_eq_sum (hχE1 : ∀ x, ∑ a, χE a x ^ 2 = 1)
     smul_moved hσ]
   simp only [cutoffFrameCoord_apply, Bundle.Trivialization.cutoffFrameCoeff_smul_of_normedAlgebra,
     sectionEntry_apply_eq_cutoffFrameCoeff, cutoffFrame_def]
-  rw [mul_comm ((ρ g).compRightComplexAlgEquiv f), mul_comm]
+  ring_nf
 
 omit [Fintype κE] in
 /-- **The input weights are smooth.** For a smooth section `s`, the input weight
@@ -201,19 +201,14 @@ private theorem contMDiff_inputWeight [Finite κE] [TopologicalSpace G] [Charted
     ContMDiff (IG.prod 𝓘(ℝ, CoordinateSpace n)) 𝓘(ℝ, ℂ) ∞
       fun p : G × M ↦ inputWeight ρ σ hχE bE s q p.1 p.2 := by
   have := Fintype.ofFinite κE
-  -- The input weight is the combination of the frame coefficients of `s` whose coefficients `D`
-  -- are the frame coefficients of the moved cut-off frame vectors, which are smooth.
-  have hD (q' q₃ : ιE × κE) :=
-    contMDiff_smul_continuousLinearMapAt_symm_cutoffFrameSection hρ hΨ (tE q'.1) (hχE q'.1)
-      (bE.coord q'.2).toContinuousLinearMap (tE q₃.1) (hχE q₃.1) (bE q₃.2)
-  set D : ιE × κE → ιE × κE → G → C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯ := fun q' q₃ g ↦
-    ⟨_, (hD q' q₃).comp ((contMDiff_const (c := g)).prodMk contMDiff_id)⟩
-  refine (contMDiff_finsetSum (t := Finset.univ) fun q₃ _ ↦ (hD q q₃).mul
-    ((cutoffFrameCoord tE hχE bE q₃ s).contMDiff.comp contMDiff_snd)).congr fun p ↦ ?_
-  simp only [inputWeight, cutoffFrameCoord_eq_compRightComplexAlgEquiv (hχ := hχE) (b := bE) hχE1
-      hσ (D := D) (fun _ _ _ _ ↦ by simp [D]), AlgEquiv.symm_apply_apply,
-    ContMDiffMap.coe_sum, Finset.sum_apply, ContMDiffMap.coe_mul, Pi.mul_apply]
-  simp only [D, ContMDiffMap.coeFn_mk, Function.comp_apply, id]
+  -- The input weight is the combination of the frame coefficients of `s` whose coefficients are
+  -- the input weights of the cut-off frame vectors, which are smooth.
+  refine (contMDiff_finsetSum (t := Finset.univ) fun q₃ _ ↦
+    (contMDiff_movedCutoffFrameCoord hρ hΨ tE hχE bE q q₃).mul
+      ((cutoffFrameCoord tE hχE bE q₃ s).contMDiff.comp contMDiff_snd)).congr fun p ↦ ?_
+  simp only [inputWeight, cutoffFrameCoord_eq_compRightComplexAlgEquiv hρ hΨ tE hχE bE hχE1 hσ,
+    AlgEquiv.symm_apply_apply, ContMDiffMap.coe_sum, Finset.sum_apply, ContMDiffMap.coe_mul,
+    Pi.mul_apply, Function.comp_apply]
 
 /-- **The reading of an average as a sum of weighted Haar averages.** Let `Q` be the average of
 `P`. If the scalar operators `A_{pq}` are the weighted Haar averages, with the output weights `c_p`
@@ -384,12 +379,7 @@ private theorem mem_and_classicalPrincipalSymbol_cutoffFrameCoeff_comp_comp_toSp
   have hB (p : ιF × Fin (Module.finrank ℂ W)) (q : ιE × Fin (Module.finrank ℂ V)) :=
     (mem_sectionClassicalPseudodifferentialOperators_iff.1 hP).2 (tE q.1) (χE q.1) (hχE' q.1)
       (bE q.2) (tF p.1) (χF p.1) (hχF' p.1) (bF.coord p.2).toContinuousLinearMap
-  have hc (p : ιF × Fin (Module.finrank ℂ W)) : ContMDiff (IG.prod 𝓘(ℝ, CoordinateSpace n))
-      𝓘(ℝ, ℂ) ∞ fun p' : G × M ↦
-        movedCutoffFrameCoeff Φ t' χ ℓ (cutoffFrame tF hχF' bF p) p'.1 p'.2 :=
-    (contMDiff_smul_continuousLinearMapAt_cutoffFrameSection hρ hΦ t' hχ ℓ (tF p.1) (hχF' p.1)
-      (bF p.2)).congr fun _ ↦ by
-        simp only [movedCutoffFrameCoeff_def, cutoffFrame_apply]
+  have hc := contMDiff_movedCutoffFrameCoeff_cutoffFrame hρ hΦ t' hχ ℓ tF hχF' bF
   have hD (q : ιE × Fin (Module.finrank ℂ V)) := contMDiff_inputWeight hχE' bE hχE1 hρ hΨ hσ s q
   choose A hA hAeq using fun p q ↦
     exists_mem_classicalPseudodifferentialOperators_apply_eq_integral_mul_pushforwardOperator ν hρ

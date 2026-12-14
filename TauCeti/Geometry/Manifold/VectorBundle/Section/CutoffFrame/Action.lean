@@ -25,8 +25,14 @@ in cut-off frames (`Bundle.Trivialization.cutoffFrameSection`,
 * `TauCeti.contMDiff_smul_continuousLinearMapAt_cutoffFrameSection` and
   `TauCeti.contMDiff_smul_continuousLinearMapAt_symm_cutoffFrameSection`: the cut-off frame
   coefficients of the images under `Φ_g` and `Ψ_g` of cut-off frame sections are smooth on `G × M`.
+* `TauCeti.contMDiff_movedCutoffFrameCoeff_cutoffFrame`: the same for the indexed cut-off frame
+  sections (`TauCeti.cutoffFrame`), read through `TauCeti.movedCutoffFrameCoeff`.
+* `TauCeti.movedCutoffFrameCoord`: the frame coefficients of the images under `Ψ_g` of the cut-off
+  frame vectors, smooth jointly in `g` and the base point
+  (`TauCeti.contMDiff_movedCutoffFrameCoord`).
 * `TauCeti.cutoffFrameCoord_eq_compRightComplexAlgEquiv`: the frame coefficients
-  (`TauCeti.cutoffFrameCoord`) of a section moved by `Ψ` are combinations of those of the section.
+  (`TauCeti.cutoffFrameCoord`) of a section moved by `Ψ` are combinations of those of the section,
+  with the coefficients `TauCeti.movedCutoffFrameCoord`.
 
 Averaging an operator `P : Γ(E) → Γ(F)` over `G` reads the moved operators in cut-off frames with
 these coefficients, for the classicality of the average
@@ -127,6 +133,29 @@ theorem contMDiff_smul_continuousLinearMapAt_cutoffFrameSection [ContMDiffVector
     Complex.ofReal_mul]
   ring
 
+/-- **The output weights of indexed cut-off frames are smooth.** If the fibre maps
+`Φ_g(x) : F_{(ρ g)⁻¹ x} → F_x` are smooth in trivializations jointly in `g` and `x`, then the
+coefficient `χ(x) ℓ(t'ₓ (Φ_g(x) e_q((ρ g)⁻¹ x)))` of the moved cut-off frame section `e_q` of
+index `q` is smooth on `G × M`. -/
+theorem contMDiff_movedCutoffFrameCoeff_cutoffFrame [ContMDiffVectorBundle ∞ W F I]
+    {Φ : ∀ (g : G) (x : M), F ((ρ g).symm x) →L[ℂ] F x}
+    (hρ : ContMDiff (IG.prod I) I ∞ fun p : G × M ↦ (ρ p.1).symm p.2)
+    (hΦ : ∀ (t : Trivialization W (π W F)) [MemTrivializationAtlas t]
+      (t' : Trivialization W (π W F)) [MemTrivializationAtlas t'] (w : W),
+        ContMDiffOn (IG.prod I) 𝓘(ℝ, W) ∞
+          (fun p : G × M ↦ t'.continuousLinearMapAt ℂ p.2
+            (Φ p.1 p.2 (t.symmL ℂ ((ρ p.1).symm p.2) w)))
+          {p | p.2 ∈ t'.baseSet ∧ (ρ p.1).symm p.2 ∈ t.baseSet})
+    (t' : Trivialization W (π W F)) [MemTrivializationAtlas t']
+    {χ : C^∞⟮I, M; ℝ⟯} (hχ : tsupport χ ⊆ t'.baseSet) (ℓ : W →L[ℂ] ℂ) {ι κ : Type*}
+    (t : ι → Trivialization W (π W F)) [∀ i, MemTrivializationAtlas (t i)]
+    {χ' : ι → C^∞⟮I, M; ℝ⟯} (hχ' : ∀ i, tsupport (χ' i) ⊆ (t i).baseSet)
+    (b : Module.Basis κ ℂ W) (q : ι × κ) :
+    ContMDiff (IG.prod I) 𝓘(ℝ, ℂ) ∞ fun p : G × M ↦
+      movedCutoffFrameCoeff Φ t' χ ℓ (cutoffFrame t hχ' b q) p.1 p.2 :=
+  (contMDiff_smul_continuousLinearMapAt_cutoffFrameSection hρ hΦ t' hχ ℓ (t q.1) (hχ' q.1)
+    (b q.2)).congr fun _ ↦ by simp only [movedCutoffFrameCoeff_def, cutoffFrame_apply]
+
 /-- **The input weights are smooth.** If the fibre maps `Ψ_g(y) : E_y → E_{(ρ g)⁻¹ y}` are smooth
 in trivializations jointly in `g` and `y`, then the coefficient
 `χ((ρ g)⁻¹ y) ℓ(t'_{(ρ g)⁻¹ y} (Ψ_g(y) e(y)))` of the image of the cut-off frame section
@@ -162,31 +191,59 @@ end Weight
 
 section Moved
 
-variable [ContMDiffVectorBundle ∞ V E I] [FiniteDimensional ℂ V]
-  {Ψ : ∀ (g : G) (y : M), E y →L[ℂ] E ((ρ g).symm y)} {σ : G → Cₛ^∞⟮I; V, E⟯ → Cₛ^∞⟮I; V, E⟯}
-  {ι κ : Type*} [Fintype ι] [Fintype κ] {t : ι → Trivialization V (π V E)}
-  [∀ i, MemTrivializationAtlas (t i)] {χ : ι → C^∞⟮I, M; ℝ⟯}
-  {hχ : ∀ i, tsupport (χ i) ⊆ (t i).baseSet} {b : Module.Basis κ ℂ V}
+variable [TopologicalSpace G] [ChartedSpace HG G] [ContMDiffVectorBundle ∞ V E I]
+  [FiniteDimensional ℂ V] {Ψ : ∀ (g : G) (y : M), E y →L[ℂ] E ((ρ g).symm y)}
+  (hρ : ContMDiff (IG.prod I) I ∞ fun p : G × M ↦ (ρ p.1).symm p.2)
+  (hΨ : ∀ (t : Trivialization V (π V E)) [MemTrivializationAtlas t]
+    (t' : Trivialization V (π V E)) [MemTrivializationAtlas t'] (v : V),
+      ContMDiffOn (IG.prod I) 𝓘(ℝ, V) ∞
+        (fun p : G × M ↦ t'.continuousLinearMapAt ℂ ((ρ p.1).symm p.2)
+          (Ψ p.1 p.2 (t.symmL ℂ p.2 v)))
+        {p | p.2 ∈ t.baseSet ∧ (ρ p.1).symm p.2 ∈ t'.baseSet})
+  {ι κ : Type*} (t : ι → Trivialization V (π V E)) [∀ i, MemTrivializationAtlas (t i)]
+  {χ : ι → C^∞⟮I, M; ℝ⟯} (hχ : ∀ i, tsupport (χ i) ⊆ (t i).baseSet) (b : Module.Basis κ ℂ V)
+
+/-- The input weight `y ↦ χᵢ((ρ g)⁻¹ y) bⱼ*(tᵢ (Ψ_g(y) e_{q₃}(y)))`: the frame coefficient of
+index `q = (i, j)`, read at `(ρ g)⁻¹ y`, of the image under `Ψ_g` of the cut-off frame vector
+`e_{q₃}`, as a smooth function on `M`. -/
+def movedCutoffFrameCoord (q q₃ : ι × κ) (g : G) : C^∞⟮I, M; 𝓘(ℝ, ℂ), ℂ⟯ :=
+  ⟨_, (contMDiff_smul_continuousLinearMapAt_symm_cutoffFrameSection hρ hΨ (t q.1) (hχ q.1)
+    (b.coord q.2).toContinuousLinearMap (t q₃.1) (hχ q₃.1) (b q₃.2)).comp
+      ((contMDiff_const (c := g)).prodMk contMDiff_id)⟩
+
+/-- The value at `y` of the input weight `TauCeti.movedCutoffFrameCoord`. -/
+@[simp]
+theorem movedCutoffFrameCoord_apply (q q₃ : ι × κ) (g : G) (y : M) :
+    movedCutoffFrameCoord hρ hΨ t hχ b q q₃ g y =
+      χ q.1 ((ρ g).symm y) • (b.coord q.2).toContinuousLinearMap
+        ((t q.1).continuousLinearMapAt ℂ ((ρ g).symm y) (Ψ g y (cutoffFrame t hχ b q₃ y))) := by
+  simp only [movedCutoffFrameCoord, ContMDiffMap.coeFn_mk, Function.comp_apply, id,
+    cutoffFrame_apply]
+
+/-- The input weights are smooth jointly in `g` and the base point. -/
+theorem contMDiff_movedCutoffFrameCoord (q q₃ : ι × κ) :
+    ContMDiff (IG.prod I) 𝓘(ℝ, ℂ) ∞
+      fun p : G × M ↦ movedCutoffFrameCoord hρ hΨ t hχ b q q₃ p.1 p.2 :=
+  (contMDiff_smul_continuousLinearMapAt_symm_cutoffFrameSection hρ hΨ (t q.1) (hχ q.1)
+    (b.coord q.2).toContinuousLinearMap (t q₃.1) (hχ q₃.1) (b q₃.2)).congr fun _ ↦ by
+      simp only [movedCutoffFrameCoord_apply, cutoffFrame_apply]
 
 /-- The frame coefficients of a moved section `σ_g s`, with `(σ_g s) ((ρ g)⁻¹ y) = Ψ_g(y) (s y)`,
-are, read at `(ρ g)⁻¹ y`, combinations of those of `s` at `y` whose coefficients `D` are the frame
-coefficients of the moved cut-off frame vectors. -/
-theorem cutoffFrameCoord_eq_compRightComplexAlgEquiv (hχ1 : ∀ x, ∑ i, χ i x ^ 2 = 1)
-    (hσ : ∀ g s y, σ g s ((ρ g).symm y) = Ψ g y (s y))
-    {D : ι × κ → ι × κ → G → C^∞⟮I, M; 𝓘(ℝ, ℂ), ℂ⟯}
-    (hD : ∀ q q₃ g y, D q q₃ g y = χ q.1 ((ρ g).symm y) • (b.coord q.2).toContinuousLinearMap
-      ((t q.1).continuousLinearMapAt ℂ ((ρ g).symm y) (Ψ g y (cutoffFrame t hχ b q₃ y))))
-    (q : ι × κ) (g : G) (s : Cₛ^∞⟮I; V, E⟯) :
-    cutoffFrameCoord t hχ b q (σ g s) =
-      (ρ g).compRightComplexAlgEquiv (∑ q₃, D q q₃ g * cutoffFrameCoord t hχ b q₃ s) := by
+are, read at `(ρ g)⁻¹ y`, combinations of those of `s` at `y` whose coefficients are the input
+weights (`TauCeti.movedCutoffFrameCoord`). -/
+theorem cutoffFrameCoord_eq_compRightComplexAlgEquiv [Fintype ι] [Fintype κ]
+    (hχ1 : ∀ x, ∑ i, χ i x ^ 2 = 1) {σ : G → Cₛ^∞⟮I; V, E⟯ → Cₛ^∞⟮I; V, E⟯}
+    (hσ : ∀ g s y, σ g s ((ρ g).symm y) = Ψ g y (s y)) (q : ι × κ) (g : G) (s : Cₛ^∞⟮I; V, E⟯) :
+    cutoffFrameCoord t hχ b q (σ g s) = (ρ g).compRightComplexAlgEquiv
+      (∑ q₃, movedCutoffFrameCoord hρ hΨ t hχ b q q₃ g * cutoffFrameCoord t hχ b q₃ s) := by
   ext y
   obtain ⟨z, rfl⟩ : ∃ z, (ρ g).symm z = y := ⟨ρ g y, (ρ g).symm_apply_apply y⟩
   rw [Diffeomorph.compRightComplexAlgEquiv_apply, (ρ g).apply_symm_apply]
   simp only [cutoffFrameCoord_apply, Bundle.Trivialization.cutoffFrameCoeff_apply, hσ]
   rw [apply_eq_sum_cutoffFrameCoord_smul_cutoffFrame hχ hχ1 b s z]
   simp only [map_sum, map_smul, ContMDiffMap.coe_sum, Finset.sum_apply, ContMDiffMap.coe_mul,
-    Pi.mul_apply, hD, cutoffFrameCoord_apply, Bundle.Trivialization.cutoffFrameCoeff_apply,
-    Finset.smul_sum, smul_eq_mul, Complex.real_smul]
+    Pi.mul_apply, movedCutoffFrameCoord_apply, cutoffFrameCoord_apply,
+    Bundle.Trivialization.cutoffFrameCoeff_apply, Finset.smul_sum, smul_eq_mul, Complex.real_smul]
   exact Finset.sum_congr rfl fun _ _ ↦ by ring
 
 end Moved
