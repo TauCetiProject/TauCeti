@@ -7,6 +7,7 @@ module
 
 public import Mathlib.RepresentationTheory.Invariants
 public import Mathlib.RepresentationTheory.Irreducible
+public import TauCeti.GroupTheory.GroupAction.Closure
 public import TauCeti.LinearAlgebra.BilinearForm.Basic
 public import TauCeti.LinearAlgebra.BilinearForm.Isometry.Basic
 public import TauCeti.RepresentationTheory.Dual
@@ -187,16 +188,11 @@ theorem forall_apply_apply_eq_iff_of_closure_eq_top {k G V : Type*} {α : Sort*}
     (hs : Subgroup.closure s = ⊤) (Q : V → V → α) :
     (∀ (g : G) (x y : V), Q (ρ g x) (ρ g y) = Q x y) ↔
       ∀ g ∈ s, ∀ x y, Q (ρ g x) (ρ g y) = Q x y := by
-  refine ⟨fun h g _ ↦ h g, fun h g ↦ ?_⟩
-  induction hs.ge (Subgroup.mem_top g) using Subgroup.closure_induction with
-  | mem g hg => exact h g hg
-  | one => simp
-  | mul g g' _ _ hg hg' =>
-    intro x y
-    rw [map_mul, mul_apply_eq_comp, mul_apply_eq_comp, hg, hg']
-  | inv g _ hg =>
-    intro x y
-    rw [← hg (ρ g⁻¹ x) (ρ g⁻¹ y), ρ.self_inv_apply, ρ.self_inv_apply]
+  -- Under this action `g • x` is `ρ g x` by definition, and `G` acts diagonally on `V × V`.
+  let : MulAction G V := MulAction.compHom V ρ
+  refine ⟨fun h g _ ↦ h g, fun h g x y ↦ ?_⟩
+  exact TauCeti.apply_eq_of_mem_closure (f := fun p : V × V ↦ Q p.1 p.2)
+    (fun g hg p ↦ h g hg p.1 p.2) (hs.ge (Subgroup.mem_top g)) (x, y)
 
 end Representation
 
