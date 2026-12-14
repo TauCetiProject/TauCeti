@@ -337,6 +337,7 @@ theorem toCochainMap_f_apply (φ : M ⟶ N) (p : ℤ) (x : M.toCochainComplex.X 
     (gradedCochainComplexXEquiv p (((toCochainMap φ).f p).hom x) : N) =
       φ (gradedCochainComplexXEquiv p x) := by
   simp [toCochainMap]
+  rw [gradedCochainComplexXEquiv_apply]
 
 /-- The identity morphism induces the identity chain map. -/
 @[simp]

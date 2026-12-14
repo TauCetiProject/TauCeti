@@ -121,7 +121,6 @@ noncomputable abbrev gradedCochainComplexXEquiv (p : ℤ) :
   (eqToIso (gradedCochainComplex_X p)).toLinearEquiv
 
 /-- The forward map of `gradedCochainComplexXEquiv` is the canonical equality transport. -/
-@[simp]
 theorem gradedCochainComplexXEquiv_apply (p : ℤ)
     (x : (gradedCochainComplex ℳ dM hdeg hsq).X p) :
     gradedCochainComplexXEquiv p x = eqToHom (gradedCochainComplex_X p) x :=
@@ -130,7 +129,6 @@ theorem gradedCochainComplexXEquiv_apply (p : ℤ)
     rfl
 
 /-- The inverse map of `gradedCochainComplexXEquiv` is the inverse equality transport. -/
-@[simp]
 theorem gradedCochainComplexXEquiv_symm_apply (p : ℤ) (x : ℳ p) :
     (gradedCochainComplexXEquiv (dM := dM) (hdeg := hdeg) (hsq := hsq) p).symm x =
       eqToHom (gradedCochainComplex_X (dM := dM) (hdeg := hdeg) (hsq := hsq) p).symm x :=

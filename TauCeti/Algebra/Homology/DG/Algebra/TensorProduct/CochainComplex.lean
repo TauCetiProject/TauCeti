@@ -234,14 +234,18 @@ universe uR uA uB uLift
 variable {S : Type uR} {M : Type uA} {N : Type uB}
   [CommRing S] [Ring M] [Algebra S M]
 
+/-- The original algebra regarded as an algebra over the lifted scalar ring. -/
 local instance liftBaseAlgebra : Algebra (ULift.{uLift} S) M :=
   Algebra.compHom M (ULift.ringEquiv : ULift.{uLift} S ≃+* S).toRingHom
 
+/-- The base ring regarded as an algebra over its scalar lift. -/
 local instance liftBaseSelfAlgebra : Algebra (ULift.{uLift} S) S :=
   Algebra.compHom S (ULift.ringEquiv : ULift.{uLift} S ≃+* S).toRingHom
 
+/-- The original algebra regarded as a module over the lifted scalar ring. -/
 local instance liftBaseModule : Module (ULift.{uLift} S) M := Algebra.toModule
 
+/-- The base ring regarded as a module over its scalar lift. -/
 local instance liftBaseSelfModule : Module (ULift.{uLift} S) S := Algebra.toModule
 
 variable [Ring N] [Algebra S N]

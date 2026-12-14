@@ -47,13 +47,17 @@ local instance liftBaseAlgebra : Algebra (ULift.{uLift} S) M :=
 local instance liftBaseSelfAlgebra : Algebra (ULift.{uLift} S) S :=
   Algebra.compHom S (ULift.ringEquiv : ULift.{uLift} S ≃+* S).toRingHom
 
+/-- The original algebra regarded as a module over the lifted scalar ring. -/
 local instance liftBaseModule : Module (ULift.{uLift} S) M := Algebra.toModule
 
+/-- The base ring regarded as a module over its scalar lift. -/
 local instance liftBaseSelfModule : Module (ULift.{uLift} S) S := Algebra.toModule
 
+/-- The lifted carrier regarded as an algebra over the lifted scalar ring. -/
 local instance liftCarrierAlgebra : Algebra (ULift.{uLift} S) (ULift.{uLift} M) :=
   inferInstance
 
+/-- The lifted carrier regarded as a module over the lifted scalar ring. -/
 local instance liftCarrierModule : Module (ULift.{uLift} S) (ULift.{uLift} M) :=
   Algebra.toModule
 
@@ -111,7 +115,6 @@ noncomputable abbrev liftGrading (𝓜 : ℤ → Submodule S M) [GradedAlgebra �
     (ULift.moduleEquiv : ULift.{uLift} M ≃ₗ[ULift.{uLift} S] M).symm).piece
 
 /-- Membership in the lifted grading is membership of the underlying element. -/
-@[simp]
 theorem mem_liftGrading_iff (𝓜 : ℤ → Submodule S M) [GradedAlgebra 𝓜]
     (p : ℤ) (x : ULift.{uLift} M) :
     x ∈ liftGrading.{uR, uA, uLift} 𝓜 p ↔ x.down ∈ 𝓜 p := by
@@ -144,7 +147,6 @@ noncomputable abbrev liftDifferential (dM : M →ₗ[S] M) :
     (ULift.moduleEquiv : ULift.{uLift} M ≃ₗ[ULift.{uLift} S] M).toLinearMap
 
 /-- The transported differential evaluates to the original differential after lowering. -/
-@[simp]
 theorem liftDifferential_down (dM : M →ₗ[S] M) (x : ULift.{uLift} M) :
     (liftDifferential.{uR, uA, uLift} dM x).down = dM x.down := by
   rfl
