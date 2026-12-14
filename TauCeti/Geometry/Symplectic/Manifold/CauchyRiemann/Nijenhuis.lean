@@ -45,15 +45,6 @@ variable {E V H H' M X : Type*}
   [TopologicalSpace X] [ChartedSpace H' X] [IsManifold I' ∞ X]
   {j : SmoothAlmostComplexStructure I M} {J : SmoothAlmostComplexStructure I' X} {f : M → X}
 
-omit [FiniteDimensional ℝ V] [I.Boundaryless] [IsManifold I ∞ M] in
-/-- The structure `J` read in the chart at `f x` is differentiable at the coordinate expression of
-`f` at the centre of the chart at `x`. -/
-theorem SmoothAlmostComplexStructure.differentiableAt_inChart_writtenInExtChartAt
-    (J : SmoothAlmostComplexStructure I' X) (f : M → X) (x : M) :
-    DifferentiableAt ℝ (J.inChart (f x)) (writtenInExtChartAt I I' x f (extChartAt I x x)) := by
-  rw [writtenInExtChartAt_apply_extChartAt (mem_extChartAt_source x)]
-  exact (J.contDiffAt_inChart (f x) (mem_extChartAt_target (f x))).differentiableAt (by simp)
-
 /-- **The linearization in a chart on `J ξ`.** Let `f` be pseudoholomorphic at `x`, with
 coordinate expression `u` in the charts at `x` and at `f x`, let `J'` be `J` read in the chart at
 `f x`, and `ξ` a vector field along `u` differentiable at the chart centre `c`. Then the
