@@ -23,6 +23,8 @@ of the cup product.  Finally, a subinterval containing two consecutive vertices 
 after the codegeneracy collapsing them (`SimplexCategory.not_mono_subinterval_comp_σ`): a front or
 back face of a degenerate simplex is degenerate as soon as it contains the collapsed edge, which
 is why the Alexander–Whitney map preserves degenerate chains.
+The retraction `SimplexCategory.subintervalRetraction` sends vertices outside a subinterval
+to its nearest endpoint and recovers the local coordinates of vertices inside it.
 -/
 
 public section
@@ -34,6 +36,31 @@ namespace SimplexCategory
 @[simp]
 lemma val_subinterval_toOrderHom_apply {n : ℕ} (j l : ℕ) (hjl : j + l ≤ n) (i : Fin (l + 1)) :
     ((subinterval j l hjl).toOrderHom i : ℕ) = i + j := (rfl)
+
+/-- Truncate the distance from `j` at `l`. When `j + l ≤ n` this retracts onto
+the subinterval starting at `j` of length `l`. -/
+def subintervalRetraction (n j l : ℕ) : ⦋n⦌ ⟶ ⦋l⦌ :=
+  mkHom ⟨fun a ↦ ⟨min (a.val - j) l, by omega⟩,
+    fun _ _ h ↦ min_le_min_right l (Nat.sub_le_sub_right h j)⟩
+
+@[simp]
+lemma val_subintervalRetraction_apply (n j l : ℕ) (k : Fin (n + 1)) :
+    ((subintervalRetraction n j l).toOrderHom k).val = min (k.val - j) l :=
+  (rfl)
+
+/-- The retraction is a left inverse to the subinterval inclusion. -/
+@[reassoc (attr := simp)]
+lemma subinterval_comp_subintervalRetraction {n : ℕ} (j l : ℕ) (h : j + l ≤ n) :
+    subinterval j l h ≫ subintervalRetraction n j l = 𝟙 ⦋l⦌ := by
+  ext k
+  exact (congrArg (fun r ↦ min r l) (Nat.add_sub_cancel k.val j)).trans (min_eq_left k.is_le)
+
+/-- Retracting and including fixes a vertex in the subinterval. -/
+lemma subinterval_subintervalRetraction_apply {n j l : ℕ} (h : j + l ≤ n)
+    (k : Fin (n + 1)) (hjk : j ≤ k.val) (hkl : k.val ≤ j + l) :
+    (subinterval j l h).toOrderHom ((subintervalRetraction n j l).toOrderHom k) = k := by
+  rw [Fin.ext_iff, val_subinterval_toOrderHom_apply, val_subintervalRetraction_apply,
+    min_eq_left (by omega), Nat.sub_add_cancel hjk]
 
 /-- A subinterval containing two consecutive vertices `i` and `i + 1` is not injective after the
 codegeneracy `σ i`, which identifies them. -/

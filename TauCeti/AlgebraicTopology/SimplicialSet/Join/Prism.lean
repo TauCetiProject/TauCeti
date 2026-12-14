@@ -14,11 +14,12 @@ Filter the product of a join and a standard simplex by the maximum time on the l
 of the join. The piece at time `i` is the join of the left factor over the initial
 segment and the right factor over the final segment. The two time segments meet at `i`.
 
-Relative to `(A ⋆ Y) × Δ[m] ∪ (X ⋆ Y) × ∂Δ[m]`, this reduces an extension problem
-to successive horn fillings followed by one boundary extension.
+Relative to `(A ⋆ Y) × Δ[m] ∪ (X ⋆ Y) × ∂Δ[m]`, each piece with `j > 0` meets
+the preceding stage in the pushout-join of `A × Δ[i] ∪ X × ∂Δ[i]` with `Y × Λ[j, 0]`.
+For the last piece the intersection is `(A × Δ[m] ∪ X × ∂Δ[m]) ⋆ (Y × Δ[0])`.
 
 * `stage_succ` adjoins the image of the next piece.
-* `preimage_stage` identifies its attaching subcomplex as a pushout-join with
+* `preimage_stage_piece` identifies its attaching subcomplex as a pushout-join with
   `Y × Λ[j, 0]` when `j > 0`.
 * `preimage_stage_piece_last` computes the attaching subcomplex for `j = 0`.
 * `inr_piece_last` and `map_last_piece_last` identify the restrictions at the last corner.
@@ -35,49 +36,34 @@ namespace SSet.join.prism
 
 variable {X Y Z : SSet.{u}} {m d i j : ℕ}
 
-
-private def collapse (i j : ℕ) : ⦋i + j + 1⦌ ⟶ ⦋i + j⦌ :=
-  SimplexCategory.mkHom ⟨fun a ↦ ⟨if a.val ≤ i then a.val else a.val - 1, by split <;> omega⟩,
-    fun a b hab ↦ by
-      simp only [Fin.le_def] at hab ⊢
-      split_ifs <;> omega⟩
-
-private def cutLeft (i j : ℕ) : ⦋i + j⦌ ⟶ ⦋i⦌ :=
-  SimplexCategory.mkHom ⟨fun a ↦ ⟨min a.val i, by omega⟩,
-    fun _ _ h ↦ min_le_min_right i (show _ ≤ _ from Fin.le_def.mp h)⟩
-
-private def cutRight (i j : ℕ) : ⦋i + j⦌ ⟶ ⦋j⦌ :=
-  SimplexCategory.mkHom ⟨fun a ↦ ⟨a.val - i, by omega⟩, fun _ _ h ↦ Nat.sub_le_sub_right h i⟩
-
 private noncomputable def clock (i j : ℕ) :
     join Δ[i] Δ[j] ⟶ (Δ[i + j] : SSet.{u}) :=
-  (stdSimplexIso i j).hom ≫ stdSimplex.map (collapse i j)
+  (stdSimplexIso i j).hom ≫ stdSimplex.map (SimplexCategory.σ ⟨i, by omega⟩)
 
 private lemma inl_clock (i j : ℕ) :
     inl _ _ ≫ clock.{u} i j =
       stdSimplex.map (SimplexCategory.subinterval (n := i + j) 0 i (by omega)) := by
   refine yonedaEquiv.injective (stdSimplex.ext _ _ fun k ↦ ?_)
-  rw [clock, ← Category.assoc, yonedaEquiv_comp]
-  -- The standard simplex functor acts by postcomposition on ordinal maps.
-  change collapse i j (yonedaEquiv (inl _ _ ≫ (stdSimplexIso i j).hom) k) =
-    SimplexCategory.subinterval (n := i + j) 0 i (by omega) k
-  rw [yonedaEquiv_inl_comp_stdSimplexIso_hom]
-  apply Fin.ext
-  exact ite_eq_left (show k.val ≤ i by omega)
+  rw [clock, ← Category.assoc, stdSimplex.yonedaEquiv_comp_apply,
+    stdSimplex.yonedaEquiv_map_apply, yonedaEquiv_inl_comp_stdSimplexIso_hom,
+    stdSimplex.yonedaEquiv_map_apply]
+  refine (SimplexCategory.σ_apply ⟨i, by omega⟩ _).trans ?_
+  rw [Fin.predAbove_of_le_castSucc _ _ (by simpa [Fin.le_def] using k.is_le)]
+  rfl
 
 private lemma inr_clock (i j : ℕ) :
     inr _ _ ≫ clock.{u} i j =
       stdSimplex.map (SimplexCategory.subinterval (n := i + j) i j le_rfl) := by
   refine yonedaEquiv.injective (stdSimplex.ext _ _ fun k ↦ ?_)
-  rw [clock, ← Category.assoc, yonedaEquiv_comp]
-  -- The standard simplex functor acts by postcomposition on ordinal maps.
-  change collapse i j (yonedaEquiv (inr _ _ ≫ (stdSimplexIso i j).hom) k) =
-    SimplexCategory.subinterval (n := i + j) i j le_rfl k
-  rw [yonedaEquiv_inr_comp_stdSimplexIso_hom]
+  rw [clock, ← Category.assoc, stdSimplex.yonedaEquiv_comp_apply,
+    stdSimplex.yonedaEquiv_map_apply, yonedaEquiv_inr_comp_stdSimplexIso_hom,
+    stdSimplex.yonedaEquiv_map_apply]
+  refine (SimplexCategory.σ_apply ⟨i, by omega⟩ _).trans ?_
+  rw [Fin.predAbove_of_castSucc_lt _ _ (by simp [Fin.lt_def]; omega)]
   apply Fin.ext
-  -- Collapse identifies the adjacent vertices at the cut.
-  change (if i + 1 + k.val ≤ i then i + 1 + k.val else i + 1 + k.val - 1) = k.val + i
-  split <;> omega
+  -- The right inclusion shifts a vertex by i + 1, and the degeneracy subtracts one.
+  change i + 1 + k.val - 1 = k.val + i
+  omega
 
 /-- At time `i` of the prism on `X ⋆ Y`, the left side ranges over the first `i + 1`
 times and the right side over the last `j + 1`. -/
@@ -104,30 +90,14 @@ lemma inr_piece_snd :
       snd _ _ ≫ stdSimplex.map (SimplexCategory.subinterval (n := i + j) i j le_rfl) := by
   simp [piece, inr_clock]
 
-@[reassoc (attr := simp)]
-private lemma lower_cutLeft :
-    stdSimplex.{u}.map (SimplexCategory.subinterval (n := i + j) 0 i (by omega)) ≫
-      stdSimplex.map (cutLeft i j) = 𝟙 _ := by
-  rw [← Functor.map_comp, ← stdSimplex.map_id]
-  congr 1
-  ext k
-  exact min_eq_left (show k.val ≤ i from Fin.is_le k)
-
-@[reassoc (attr := simp)]
-private lemma upper_cutRight :
-    stdSimplex.{u}.map (SimplexCategory.subinterval (n := i + j) i j le_rfl) ≫
-      stdSimplex.map (cutRight i j) = 𝟙 _ := by
-  rw [← Functor.map_comp, ← stdSimplex.map_id]
-  congr 1
-  ext k
-  exact Nat.add_sub_cancel k.val i
-
 variable {X Y}
 
 private noncomputable def addTimes (e : JoinData Z X Y) (f : Z ⟶ Δ[i + j]) :
     JoinData Z (X ⊗ Δ[i]) (Y ⊗ Δ[j]) :=
-  ⟨e.p, lift e.left ((joinFiber e.p 0).ι ≫ f ≫ stdSimplex.map (cutLeft i j)),
-    lift e.right ((joinFiber e.p 1).ι ≫ f ≫ stdSimplex.map (cutRight i j))⟩
+  ⟨e.p, lift e.left ((joinFiber e.p 0).ι ≫ f ≫
+      stdSimplex.map (SimplexCategory.subintervalRetraction (i + j) 0 i)),
+    lift e.right ((joinFiber e.p 1).ι ≫ f ≫
+      stdSimplex.map (SimplexCategory.subintervalRetraction (i + j) i j))⟩
 
 private noncomputable def pieceData (f : Z ⟶ join X Y ⊗ Δ[i + j]) :
     JoinData Z (X ⊗ Δ[i]) (Y ⊗ Δ[j]) :=
@@ -251,13 +221,22 @@ private lemma right_le (k : Fin (d + 1)) (h : yonedaEquiv (objEquiv x).p k = 1) 
   have e := coord_right x _ ((obj₀Equiv_symm_mem_joinFiber_iff _ _ _).2 h) 0
   exact (Nat.le_add_right _ _).trans e.symm.le
 
-private lemma cutLeft_subinterval (k : Fin (i + j + 1)) (h : k.val ≤ i) :
-    SimplexCategory.subinterval (n := i + j) 0 i (by omega) (cutLeft i j k) = k :=
-  Fin.ext (min_eq_left h)
-
-private lemma cutRight_subinterval (k : Fin (i + j + 1)) (h : i ≤ k.val) :
-    SimplexCategory.subinterval (n := i + j) i j le_rfl (cutRight i j k) = k :=
-  Fin.ext (Nat.sub_add_cancel h)
+private lemma restrict_time {start len : ℕ} (p : Δ[d] ⟶ (Δ[1] : SSet.{u})) (c : Fin 2)
+    (t : (Δ[m] : SSet.{u}) _⦋d⦌) (h : start + len ≤ m)
+    (ht : ∀ k, yonedaEquiv p k = c → start ≤ (t k).val ∧ (t k).val ≤ start + len) :
+    (joinFiber p c).ι ≫ yonedaEquiv.symm t ≫
+      stdSimplex.map (SimplexCategory.subintervalRetraction m start len) ≫
+        stdSimplex.map (SimplexCategory.subinterval start len h) =
+      (joinFiber p c).ι ≫ yonedaEquiv.symm t := by
+  apply stdSimplex.hom_ext
+  rintro ⟨y, hy⟩
+  refine stdSimplex.ext _ _ fun k ↦ ?_
+  simp only [NatTrans.comp_app, ConcreteCategory.comp_apply]
+  have hk : start ≤ ((yonedaEquiv.symm t).app _ y k).val ∧
+      ((yonedaEquiv.symm t).app _ y k).val ≤ start + len := by
+    rw [stdSimplex.hom_app_apply, Equiv.apply_symm_apply]
+    exact ht _ (yonedaEquiv_apply_of_mem_joinFiber hy k)
+  exact SimplexCategory.subinterval_subintervalRetraction_apply h _ hk.1 hk.2
 
 private lemma mem_range_piece (s : (join X Y) _⦋d⦌) (t : (Δ[i + j] : SSet.{u}) _⦋d⦌)
     (hl : ∀ k, yonedaEquiv (objEquiv s).p k = 0 → (t k).val ≤ i)
@@ -278,25 +257,13 @@ private lemma mem_range_piece (s : (join X Y) _⦋d⦌) (t : (Δ[i + j] : SSet.{
       · rw [← Category.assoc, ← Category.assoc, joinFiber_zero_ι_comp_homEquiv_symm,
           Category.assoc, Category.assoc, inl_piece_snd]
         simp only [w, addTimes, lift_snd_assoc, Category.assoc]
-        apply stdSimplex.hom_ext
-        rintro ⟨y, hy⟩
-        refine stdSimplex.ext _ _ fun k ↦ ?_
-        simp only [NatTrans.comp_app, ConcreteCategory.comp_apply]
-        -- Restrict the time map to the appropriate subinterval and recover its value.
-        apply cutLeft_subinterval (i := i) (j := j) (b.app _ y k)
-        rw [stdSimplex.hom_app_apply, show yonedaEquiv b = t from Equiv.apply_symm_apply _ _]
-        exact hl _ (yonedaEquiv_apply_of_mem_joinFiber hy k)
+        exact restrict_time (objEquiv s).p 0 t (by omega : 0 + i ≤ i + j)
+          (fun k hk ↦ ⟨Nat.zero_le _, by simpa using hl k hk⟩)
       · rw [← Category.assoc, ← Category.assoc, joinFiber_one_ι_comp_homEquiv_symm,
           Category.assoc, Category.assoc, inr_piece_snd]
         simp only [w, addTimes, lift_snd_assoc, Category.assoc]
-        apply stdSimplex.hom_ext
-        rintro ⟨y, hy⟩
-        refine stdSimplex.ext _ _ fun k ↦ ?_
-        simp only [NatTrans.comp_app, ConcreteCategory.comp_apply]
-        -- Restrict the time map to the appropriate subinterval and recover its value.
-        apply cutRight_subinterval (i := i) (j := j) (b.app _ y k)
-        rw [stdSimplex.hom_app_apply, show yonedaEquiv b = t from Equiv.apply_symm_apply _ _]
-        exact hr _ (yonedaEquiv_apply_of_mem_joinFiber hy k)
+        exact restrict_time (objEquiv s).p 1 t (le_rfl : i + j ≤ i + j)
+          (fun k hk ↦ ⟨hr k hk, (t k).is_le⟩)
   refine ⟨yonedaEquiv (homEquiv.symm w), ?_⟩
   rw [← yonedaEquiv_comp, he]
   exact Prod.ext (yonedaEquiv.apply_symm_apply s) (yonedaEquiv.apply_symm_apply t)
@@ -352,7 +319,9 @@ private lemma no_left (A : X.Subcomplex)
   push Not at hx
   obtain ⟨⟨⟨r⟩⟩, a, ha, h⟩ := hx
   rw [mem_unionProd_iff, not_or] at h
-  have hs : Function.Surjective ((objEquiv x).left.app _ ⟨a, ha⟩).2 := not_not.mp h.1
+  have hs := h.1
+  rw [mem_boundary_iff_notMem_range] at hs
+  push Not at hs
   refine ⟨fun he ↦ h.2 ((first_piece x A).1 he _ _ _), ?_, ?_⟩
   · intro he
     obtain ⟨k, hk⟩ := hs (Fin.last i)
@@ -369,9 +338,8 @@ private lemma no_right
   rw [mem_range_map_id_ι_iff] at hx
   push Not at hx
   obtain ⟨⟨⟨r⟩⟩, a, ha, h⟩ := hx
-  have h : ((objEquiv x).right.app _ ⟨a, ha⟩).2 ∉ Λ[j, 0].obj _ :=
-    fun ht ↦ h ⟨trivial, ht⟩
-  rw [mem_horn_iff_notMem_range] at h
+  rw [Subcomplex.prod_obj, Set.mem_prod, Subfunctor.top_obj, and_iff_right (Set.mem_univ _),
+    mem_horn_iff_notMem_range] at h
   push Not at h
   intro k hk
   obtain ⟨t, ht⟩ := h ⟨k.val - i, by omega⟩ (by
@@ -383,30 +351,24 @@ private lemma no_right
   rw [coord_right x a ha, ht]
   exact Nat.add_sub_of_le hk.le
 
-private def clampAbove (k : Fin (d + 1)) : (Δ[d] : SSet.{u}) _⦋d⦌ :=
-  stdSimplex.objEquiv.symm (SimplexCategory.mkHom ⟨fun r ↦ max k r,
-    fun _ _ h ↦ max_le_max le_rfl h⟩)
-
-private def clampBelow (k : Fin (d + 1)) : (Δ[d] : SSet.{u}) _⦋d⦌ :=
-  stdSimplex.objEquiv.symm (SimplexCategory.mkHom ⟨fun r ↦ min k r,
-    fun _ _ h ↦ min_le_min le_rfl h⟩)
-
-private lemma clampAbove_mem_joinFiber_one (p : Δ[d] ⟶ (Δ[1] : SSet.{u}))
+private lemma maxRetraction_mem_joinFiber_one (p : Δ[d] ⟶ (Δ[1] : SSet.{u}))
     (k : Fin (d + 1)) (h : yonedaEquiv p k = 1) :
-    clampAbove k ∈ (joinFiber p 1).obj _ := by
+    stdSimplex.objEquiv.symm (SimplexCategory.maxRetraction k) ∈ (joinFiber p 1).obj _ := by
   rw [mem_joinFiber_iff]
   intro r
-  rw [stdSimplex.hom_app_apply]
+  rw [stdSimplex.hom_app_apply, stdSimplex.objEquiv_symm_apply,
+    SimplexCategory.maxRetraction_apply]
   exact le_antisymm (Fin.le_last _)
-    (h ▸ stdSimplex.monotone_apply (yonedaEquiv p) (le_max_left k r))
+    (h ▸ stdSimplex.monotone_apply (yonedaEquiv p) (le_max_right r k))
 
-private lemma clampBelow_mem_joinFiber_zero (p : Δ[d] ⟶ (Δ[1] : SSet.{u}))
+private lemma minRetraction_mem_joinFiber_zero (p : Δ[d] ⟶ (Δ[1] : SSet.{u}))
     (k : Fin (d + 1)) (h : yonedaEquiv p k = 0) :
-    clampBelow k ∈ (joinFiber p 0).obj _ := by
+    stdSimplex.objEquiv.symm (SimplexCategory.minRetraction k) ∈ (joinFiber p 0).obj _ := by
   rw [mem_joinFiber_iff]
   intro r
-  rw [stdSimplex.hom_app_apply]
-  exact le_antisymm (h ▸ stdSimplex.monotone_apply (yonedaEquiv p) (min_le_left k r))
+  rw [stdSimplex.hom_app_apply, stdSimplex.objEquiv_symm_apply,
+    SimplexCategory.minRetraction_apply]
+  exact le_antisymm (h ▸ stdSimplex.monotone_apply (yonedaEquiv p) (min_le_right r k))
     (Fin.zero_le _)
 
 private lemma mem_right_early (hj : 0 < j)
@@ -414,26 +376,29 @@ private lemma mem_right_early (hj : 0 < j)
     ((piece X Y i j).app _ x).2 ∈ ∂Δ[i + j].obj _ := by
   let t := ((piece X Y i j).app _ x).2
   let p := yonedaEquiv (objEquiv x).p
-  intro hs
-  obtain ⟨k, hk⟩ := (show Function.Surjective t from hs) ⟨i + 1, by omega⟩
+  rw [mem_boundary_iff_notMem_range]
+  by_contra hs
+  push Not at hs
+  obtain ⟨k, hk⟩ := hs ⟨i + 1, by omega⟩
   have hk' : p k = 1 := Fin.eq_one_of_ne_zero _ fun he ↦ by
     have h := left_le x k he
     -- Name the second projection so the chosen preimage can be substituted.
     change (t k).val ≤ i at h
     rw [hk] at h
     exact Nat.not_succ_le_self i h
-  let a := clampAbove.{u} k
-  have ha := clampAbove_mem_joinFiber_one (objEquiv x).p k hk'
+  let a : (Δ[d] : SSet.{u}) _⦋d⦌ := stdSimplex.objEquiv.symm (SimplexCategory.maxRetraction k)
+  have ha := maxRetraction_mem_joinFiber_one (objEquiv x).p k hk'
   have hy := (mem_range_map_id_ι_iff _ _).1 hx _ a ha
-  have hv' : ((objEquiv x).right.app _ ⟨a, ha⟩).2 ∈ Λ[j, 0].obj _ := hy.2
-  rw [mem_horn_iff_notMem_range] at hv'
-  obtain ⟨v, hv, h⟩ := hv'
+  rw [Subcomplex.prod_obj, Set.mem_prod, mem_horn_iff_notMem_range] at hy
+  obtain ⟨v, hv, h⟩ := hy.2
   apply h
-  obtain ⟨r, hr⟩ := (show Function.Surjective t from hs) ⟨i + v.val, by omega⟩
+  obtain ⟨r, hr⟩ := hs ⟨i + v.val, by omega⟩
   refine ⟨r, Fin.ext ?_⟩
   have he := coord_right x a ha r
-  -- The upper clamp acts by max on vertices.
-  change (t (max k r)).val = _ at he
+  have har : a r = max k r := by
+    unfold a
+    rw [stdSimplex.objEquiv_symm_apply, SimplexCategory.maxRetraction_apply, max_comm]
+  rw [har] at he
   have e : t (max k r) = t r := by
     rw [show t (max k r) = max (t k) (t r) from
       (show Monotone (fun u ↦ t u) from stdSimplex.monotone_apply t).map_max, hk, hr]
@@ -472,31 +437,34 @@ private lemma mem_left_early (A : X.Subcomplex)
     rcases max_choice k (a (Fin.last r)) with e | e
     · rw [e]; exact hk
     · rw [e]; exact yonedaEquiv_apply_of_mem_joinFiber ha _
-  let b := clampBelow.{u} l
-  have hb := clampBelow_mem_joinFiber_zero (objEquiv x).p l hl
+  let b : (Δ[d] : SSet.{u}) _⦋d⦌ := stdSimplex.objEquiv.symm (SimplexCategory.minRetraction l)
+  have hbval (u : Fin (d + 1)) : b u = min u l := by
+    unfold b
+    rw [stdSimplex.objEquiv_symm_apply, SimplexCategory.minRetraction_apply]
+  have hb := minRetraction_mem_joinFiber_zero (objEquiv x).p l hl
   have hy := (mem_range_map_ι_id_iff _ _).1 hx _ b hb
   rw [mem_unionProd_iff] at hy
   rcases hy with hy | hy
-  · apply hy
-    intro v
-    obtain ⟨u, hu⟩ := (show Function.Surjective t from not_not.mp hs) ⟨v.val, by omega⟩
+  · rw [mem_boundary_iff_notMem_range] at hs hy
+    push Not at hs
+    obtain ⟨v, hv⟩ := hy
+    apply hv
+    obtain ⟨u, hu⟩ := hs ⟨v.val, by omega⟩
     refine ⟨u, Fin.ext ?_⟩
     have e := coord_left x b hb u
-    -- The lower clamp acts by min on vertices.
-    change (t (min l u)).val = _ at e
-    rw [show t (min l u) = min (t l) (t u) from
+    rw [hbval, show t (min u l) = min (t u) (t l) from
       (show Monotone (fun u ↦ t u) from stdSimplex.monotone_apply t).map_min, hu,
-      min_eq_right (by
+      min_eq_left (by
         have h : i ≤ (t l).val := hkt.trans (stdSimplex.monotone_apply t (le_max_left _ _))
         exact Nat.le_trans v.is_le h)] at e
     exact e.symm
   · apply he
     refine mem_left_of_retraction x a ha b hb A hy fun u ↦ ?_
-    exact min_eq_right ((stdSimplex.monotone_apply a (Fin.le_last u)).trans (le_max_right _ _))
+    rw [hbval, min_eq_left ((stdSimplex.monotone_apply a (Fin.le_last u)).trans (le_max_right _ _))]
 
 /-- Before the last piece, the attaching subcomplex is the pushout-join of the
 left product boundary and the product with the first horn on the right. -/
-theorem preimage_stage (A : X.Subcomplex) (Y : SSet.{u}) (i j : ℕ) (hj : 0 < j) :
+theorem preimage_stage_piece (A : X.Subcomplex) (Y : SSet.{u}) (i j : ℕ) (hj : 0 < j) :
     (stage A Y (i + j) i).preimage (piece X Y i j) =
       unionJoin (unionProd A ∂Δ[i]) ((⊤ : Y.Subcomplex).prod Λ[j, 0]) := by
   rw [unionJoin_def]
@@ -508,9 +476,8 @@ theorem preimage_stage (A : X.Subcomplex) (Y : SSet.{u}) (i j : ℕ) (hj : 0 < j
     have ht := no_right x hr
     rcases h with h | h
     · rcases (mem_unionProd_iff _ _ _).1 h with h | h
-      · apply h
-        intro k
-        exact (le_or_gt k.val i).elim (hs k) (ht k)
+      · obtain ⟨k, hk⟩ := (mem_boundary_iff_notMem_range _).1 h
+        exact hk ((le_or_gt k.val i).elim (hs k) (ht k))
       · exact h₁ h
     · exact h₂ h
   · rintro ⟨⟨d⟩⟩ x (h | h)
@@ -528,7 +495,8 @@ theorem preimage_stage_piece_last (A : X.Subcomplex) (Y : SSet.{u}) (i : ℕ) :
     obtain ⟨h₁, h₂, hs⟩ := no_left x A hn
     rcases h with h | h
     · rcases (mem_unionProd_iff _ _ _).1 h with h | h
-      · exact h fun k ↦ hs k k.is_le
+      · obtain ⟨k, hk⟩ := (mem_boundary_iff_notMem_range _).1 h
+        exact hk (hs k k.is_le)
       · exact h₁ h
     · exact h₂ h
   · rintro ⟨⟨d⟩⟩ x h
@@ -542,13 +510,7 @@ lemma inr_piece_last (X Y : SSet.{u}) (m : ℕ) :
   apply CartesianMonoidalCategory.hom_ext
   · rw [Category.assoc, piece_fst X Y m 0]
     simp
-  · have h :
-        stdSimplex.{u}.map (SimplexCategory.subinterval (n := m) m 0 le_rfl) =
-          const (stdSimplex.obj₀Equiv.symm (Fin.last m)) := by
-      refine yonedaEquiv.injective (stdSimplex.ext _ _ fun k ↦ ?_)
-      rw [Fin.eq_zero k, yonedaEquiv_map, yonedaEquiv_const]
-      exact Fin.ext (Nat.zero_add m)
-    rw [Category.assoc, inr_piece_snd X Y m 0, h]
+  · rw [Category.assoc, inr_piece_snd X Y m 0, stdSimplex.map_subinterval_last m]
     simp
 
 /-- Placing the left factor at `Fin.last m` in the last piece restricts the whole
@@ -561,15 +523,9 @@ lemma map_last_piece_last (X Y : SSet.{u}) (m : ℕ) :
   apply CartesianMonoidalCategory.hom_ext
   · rw [Category.assoc, piece_fst X Y m 0]
     simp [← map_comp]
-  · have h :
-        stdSimplex.{u}.map (SimplexCategory.subinterval (n := m) 0 m (by omega)) = 𝟙 Δ[m] := by
-      refine yonedaEquiv.injective (stdSimplex.ext _ _ fun k ↦ ?_)
-      rw [yonedaEquiv_map]
-      -- The subinterval at zero acts by adding zero to each vertex.
-      rfl
-    apply hom_ext_stdSimplex
+  · apply hom_ext_stdSimplex
     · simp only [Category.assoc, inl_map_assoc]
-      rw [inl_piece_snd X Y m 0, h]
+      rw [inl_piece_snd X Y m 0, stdSimplex.map_subinterval_zero_eq_id m]
       simp
     · simp
 
