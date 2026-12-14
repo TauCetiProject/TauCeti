@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Combinatorics.SimpleGraph.Connectivity.Connected
 import Mathlib.Data.Set.Finite.Lattice
+import TauCeti.Combinatorics.SimpleGraph.Connectivity.Connected
 
 /-!
 # Infinite components after deleting edges
@@ -51,15 +52,14 @@ theorem Reachable.reachable_deleteEdges_or_exists_reachable_deleteEdges (h : G.R
       exact .inr ⟨_, he, b, Sym2.mem_mk_right a b, hb⟩
     · exact .inl ((deleteEdges_adj.2 ⟨hab, he⟩).reachable.trans hb)
 
+open ConnectedComponent in
 /-- Deleting finitely many edges neither creates nor destroys an infinite connected component. -/
 theorem exists_supp_infinite_deleteEdges_iff (hs : s.Finite) :
     (∃ v, ((G.deleteEdges s).connectedComponentMk v).supp.Infinite) ↔
       ∃ v, (G.connectedComponentMk v).supp.Infinite := by
   classical
-  have hmem {H : SimpleGraph V} {v x : V} : x ∈ (H.connectedComponentMk v).supp ↔ H.Reachable v x :=
-    by rw [ConnectedComponent.mem_supp_iff, ConnectedComponent.eq, reachable_comm]
-  refine ⟨fun ⟨v, hv⟩ => ⟨v, hv.mono <| ConnectedComponent.connectedComponentMk_supp_subset_supp
-    (G.deleteEdges_le s) _ (hmem.2 .rfl)⟩, fun ⟨v, hv⟩ => ?_⟩
+  refine ⟨fun ⟨v, hv⟩ => ⟨v, hv.mono <| connectedComponentMk_supp_subset_supp
+    (G.deleteEdges_le s) _ (mem_supp_connectedComponentMk_iff.2 .rfl)⟩, fun ⟨v, hv⟩ => ?_⟩
   by_contra! hfin
   -- The component of `v` in `G` lies in the components of `v` and of the ends of the edges of `s`
   -- in `G.deleteEdges s`: finitely many finite sets.
@@ -67,9 +67,10 @@ theorem exists_supp_infinite_deleteEdges_iff (hs : s.Finite) :
     e.toFinset.finite_toSet.subset fun y hy => Sym2.mem_toFinset.2 hy
   refine hv (((hT.insert v).biUnion fun y _ => hfin y).subset fun x hx => ?_)
   rw [Set.mem_iUnion₂]
-  rcases (hmem.1 hx).reachable_deleteEdges_or_exists_reachable_deleteEdges with
-    h | ⟨e, he, y, hy, h⟩
-  · exact ⟨v, Set.mem_insert v _, hmem.2 h⟩
-  · exact ⟨y, Set.mem_insert_of_mem v (Set.mem_iUnion₂.2 ⟨e, he, hy⟩), hmem.2 h⟩
+  obtain h | ⟨e, he, y, hy, h⟩ :=
+    (mem_supp_connectedComponentMk_iff.1 hx).reachable_deleteEdges_or_exists_reachable_deleteEdges
+  · exact ⟨v, Set.mem_insert v _, mem_supp_connectedComponentMk_iff.2 h⟩
+  · exact ⟨y, Set.mem_insert_of_mem v (Set.mem_iUnion₂.2 ⟨e, he, hy⟩),
+      mem_supp_connectedComponentMk_iff.2 h⟩
 
 end SimpleGraph

@@ -42,6 +42,8 @@ components.
   edge set, and `SimpleGraph.numComponents_empty`: with no edges it is the number of vertices.
 * `SimpleGraph.connected_of_exists_adj_lt`: a graph on a type with a well-founded `<`, in which
   every vertex other than `v₀` has an adjacent vertex below it, is connected.
+* `SimpleGraph.ConnectedComponent.mem_supp_connectedComponentMk_iff`: the component of `v` consists
+  of the vertices reachable from `v`.
 * `SimpleGraph.ConnectedComponent.exists_adj_toSimpleGraph`: in a nontrivial connected component,
   every vertex is adjacent to another vertex of the component.
 * `SimpleGraph.ConnectedComponent.mem_image_val_supp_of_adj`: a neighbour in `s` of a vertex of
@@ -99,6 +101,11 @@ with at least two vertices, every vertex is adjacent to another vertex of the co
 theorem ConnectedComponent.exists_adj_toSimpleGraph {V : Type*} {G : SimpleGraph V}
     (C : G.ConnectedComponent) [Nontrivial C] (i : C) : ∃ j, C.toSimpleGraph.Adj i j :=
   C.connected_toSimpleGraph.preconnected.exists_adj_of_nontrivial i
+
+/-- A vertex lies in the connected component of `v` exactly when it is reachable from `v`. -/
+theorem ConnectedComponent.mem_supp_connectedComponentMk_iff {V : Type*} {G : SimpleGraph V}
+    {v w : V} : w ∈ (G.connectedComponentMk v).supp ↔ G.Reachable v w := by
+  rw [mem_supp_iff, ConnectedComponent.eq, reachable_comm]
 
 /-! ### Components of a graph on a subset -/
 
