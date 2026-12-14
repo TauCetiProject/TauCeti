@@ -85,7 +85,8 @@ theorem spectralIntegral_hasCore_iInf_domainPow (P : ProjValMeasure X H)
           (P.spectralIntegral f hf).domainPow 1 := iInf_le _ 1
       _ = (P.spectralIntegral f hf).domain := LinearPMap.domainPow_one _
 
-/-- Actual original iterates on a cutoff agree with powers of the bounded cutoff integral. -/
+/-- On a cutoff vector `P_M x`, the iterate `Aⁿ` agrees with the `n`-th power of the truncated
+bounded integral. -/
 theorem domainPowAction_proj_norm_le_eq_pow_integral_truncate (P : ProjValMeasure X H)
     {f : X → ℂ} (hf : Measurable f) (M : ℝ) (n : ℕ) (x : H) :
     (P.spectralIntegral f hf).domainPowAction n
@@ -124,7 +125,7 @@ theorem domainPowAction_proj_norm_le_eq_pow_integral_truncate (P : ProjValMeasur
       _ = (B ^ (n + 1)) (P.proj C hC x) := by
         rw [hact, pow_succ, mul_apply_eq_comp]
 
-/-- The norm of the original nth cutoff iterate is bounded by the nth cutoff power. -/
+/-- The cutoff iterate satisfies `‖Aⁿ P_M x‖ ≤ Mⁿ ‖P_M x‖`. -/
 theorem norm_domainPowAction_proj_norm_le (P : ProjValMeasure X H)
     {f : X → ℂ} (hf : Measurable f) {M : ℝ} (n : ℕ) (x : H) :
     ‖(P.spectralIntegral f hf).domainPowAction n
@@ -158,7 +159,7 @@ theorem norm_domainPowAction_proj_norm_le (P : ProjValMeasure X H)
     rw [P.domainPowAction_proj_norm_le_eq_pow_integral_truncate hf M n x]
     simp [hC, P.proj_empty]
 
-/-- The scalar norm series of original cutoff iterates is summable at every real radius. -/
+/-- The scalar norm series of cutoff iterates is summable for every real radius `r`. -/
 theorem summable_norm_domainPowAction_proj_norm_le (P : ProjValMeasure X H)
     {f : X → ℂ} (hf : Measurable f) {M r : ℝ} (x : H) :
     Summable fun n : ℕ => (r ^ n / (n.factorial : ℝ)) *
