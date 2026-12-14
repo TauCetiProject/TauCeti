@@ -24,7 +24,9 @@ orthonormal frame, rather than over all ordered tuples. In particular, this give
 fibre pairing needed to integrate inner products of differential forms without choosing an
 orientation or replacing their continuous-alternating-map fibres.
 
-The regularity theorem works locally and at every differentiability order. The proof uses
+The regularity theorem works locally and at every differentiability order, for sections along an
+arbitrary map into the base (`ContMDiffWithinAt.alternatingFormInner_bundle`), such as the slices of
+a form on a product read along the projection to the second factor. The proof uses
 the smooth orthonormal frames constructed by Gram–Schmidt and the pointwise formula
 `TauCeti.alternatingFormInner_eq_sum`. The Gram inner product is then a `C^n` Riemannian metric
 on the whole bundle of alternating forms (`TauCeti.alternatingFormRiemannianMetric`), recorded as
@@ -55,79 +57,99 @@ variable {E H M F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   {n : ℕ∞ω} [ContMDiffVectorBundle n F V I] [IsContMDiffRiemannianBundle I n F V]
   {k : ℕ}
 
-/-- The Gram pairing of two `C^n` sections of the real alternating-form bundle is `C^n`
-within a set. No orientation of the original bundle is required. -/
+variable {EN HN N : Type*} [NormedAddCommGroup EN] [NormedSpace ℝ EN] [TopologicalSpace HN]
+  {IN : ModelWithCorners ℝ EN HN} [TopologicalSpace N] [ChartedSpace HN N] {b : N → M}
+
+/-- The Gram pairing of two `C^n` sections of the real alternating-form bundle along a map
+`b : N → M` is `C^n` within a set. No orientation of the original bundle is required. -/
 theorem ContMDiffWithinAt.alternatingFormInner_bundle
-    {α β : ∀ y, V y [⋀^Fin k]→L[ℝ] ℝ} {s : Set M} {x : M}
-    (hα : ContMDiffWithinAt I (I.prod 𝓘(ℝ, F [⋀^Fin k]→L[ℝ] ℝ)) n
-      (fun y ↦ TotalSpace.mk' (F [⋀^Fin k]→L[ℝ] ℝ) y (α y)) s x)
-    (hβ : ContMDiffWithinAt I (I.prod 𝓘(ℝ, F [⋀^Fin k]→L[ℝ] ℝ)) n
-      (fun y ↦ TotalSpace.mk' (F [⋀^Fin k]→L[ℝ] ℝ) y (β y)) s x) :
-    ContMDiffWithinAt I 𝓘(ℝ) n
-      (fun y ↦ TauCeti.alternatingFormInner (V y) k (α y) (β y)) s x := by
+    {α β : ∀ p, V (b p) [⋀^Fin k]→L[ℝ] ℝ} {s : Set N} {x : N}
+    (hα : ContMDiffWithinAt IN (I.prod 𝓘(ℝ, F [⋀^Fin k]→L[ℝ] ℝ)) n
+      (fun p ↦ TotalSpace.mk' (F [⋀^Fin k]→L[ℝ] ℝ)
+        (E := fun y ↦ V y [⋀^Fin k]→L[ℝ] ℝ) (b p) (α p)) s x)
+    (hβ : ContMDiffWithinAt IN (I.prod 𝓘(ℝ, F [⋀^Fin k]→L[ℝ] ℝ)) n
+      (fun p ↦ TotalSpace.mk' (F [⋀^Fin k]→L[ℝ] ℝ)
+        (E := fun y ↦ V y [⋀^Fin k]→L[ℝ] ℝ) (b p) (β p)) s x) :
+    ContMDiffWithinAt IN 𝓘(ℝ) n
+      (fun p ↦ TauCeti.alternatingFormInner (V (b p)) k (α p) (β p)) s x := by
   classical
   let : FiniteDimensional ℝ F :=
-    (VectorBundle.continuousLinearEquivAt ℝ F V x).finiteDimensional
-  let e := trivializationAt F V x
-  let b := Module.finBasis ℝ F
+    (VectorBundle.continuousLinearEquivAt ℝ F V (b x)).finiteDimensional
+  let e := trivializationAt F V (b x)
+  let c := Module.finBasis ℝ F
   let v : Fin (Module.finrank ℝ F) → ∀ y, V y := fun i y ↦
-    if hy : y ∈ e.baseSet then e.orthonormalBasis b ⟨y, hy⟩ i else 0
-  have hx : x ∈ e.baseSet := FiberBundle.mem_baseSet_trivializationAt F V x
-  have hv (i) : ContMDiffAt I (I.prod 𝓘(ℝ, F)) n
-      (fun y ↦ TotalSpace.mk' F y (v i y)) x :=
-    (e.contMDiffOn_orthonormalBasis b i).contMDiffAt (e.open_baseSet.mem_nhds hx)
-  have hval (γ : ∀ y, V y [⋀^Fin k]→L[ℝ] ℝ)
-      (hγ : ContMDiffWithinAt I (I.prod 𝓘(ℝ, F [⋀^Fin k]→L[ℝ] ℝ)) n
-        (fun y ↦ TotalSpace.mk' (F [⋀^Fin k]→L[ℝ] ℝ) y (γ y)) s x)
+    if hy : y ∈ e.baseSet then e.orthonormalBasis c ⟨y, hy⟩ i else 0
+  have hx : b x ∈ e.baseSet := FiberBundle.mem_baseSet_trivializationAt F V (b x)
+  have hb : ContMDiffWithinAt IN I n b s x := (contMDiffWithinAt_totalSpace_iff.1 hα).1
+  -- The orthonormal frame of the trivialization near `b x`, read along `b`.
+  have hv (i) : ContMDiffWithinAt IN (I.prod 𝓘(ℝ, F)) n
+      (fun p ↦ TotalSpace.mk' F (E := V) (b p) (v i (b p))) s x :=
+    ((e.contMDiffOn_orthonormalBasis c i).contMDiffAt
+      (e.open_baseSet.mem_nhds hx)).comp_contMDiffWithinAt x hb
+  have hval (γ : ∀ p, V (b p) [⋀^Fin k]→L[ℝ] ℝ)
+      (hγ : ContMDiffWithinAt IN (I.prod 𝓘(ℝ, F [⋀^Fin k]→L[ℝ] ℝ)) n
+        (fun p ↦ TotalSpace.mk' (F [⋀^Fin k]→L[ℝ] ℝ)
+        (E := fun y ↦ V y [⋀^Fin k]→L[ℝ] ℝ) (b p) (γ p)) s x)
       (t : powersetCard (Fin (Module.finrank ℝ F)) k) :
-      ContMDiffWithinAt I 𝓘(ℝ) n
-        (fun y ↦ γ y (fun i ↦ v (powersetCard.ofFinEmbEquiv.symm t i) y)) s x :=
-    (contMDiffWithinAt_totalSpace_iff.1 (hγ.continuousAlternatingMap_bundle_apply
-      (fun i ↦ (hv _).contMDiffWithinAt))).2
+      ContMDiffWithinAt IN 𝓘(ℝ) n
+        (fun p ↦ γ p (fun i ↦ v (powersetCard.ofFinEmbEquiv.symm t i) (b p))) s x :=
+    -- The values lie in the fibre `ℝ`, which unification cannot read back as the fibre `E₂ (b p)`
+    -- of a bundle, so the trivial line bundle over `M` is named.
+    (contMDiffWithinAt_totalSpace_iff.1
+      (ContMDiffWithinAt.continuousAlternatingMap_bundle_apply (E₂ := Bundle.Trivial M ℝ) hγ
+        (fun i ↦ hv (powersetCard.ofFinEmbEquiv.symm t i)))).2
   have hs := contMDiffWithinAt_finsetSum (t := Finset.univ) fun t _ ↦
     (hval α hα t).mul (hval β hβ t)
-  have heq (y : M) (hy : y ∈ e.baseSet) :
+  have heq (p : N) (hp : b p ∈ e.baseSet) :
       (∑ t : powersetCard (Fin (Module.finrank ℝ F)) k,
-        α y (fun i ↦ v (powersetCard.ofFinEmbEquiv.symm t i) y) *
-          β y (fun i ↦ v (powersetCard.ofFinEmbEquiv.symm t i) y)) =
-        TauCeti.alternatingFormInner (V y) k (α y) (β y) := by
-    simpa only [v, dite_eq_left hy, Function.comp_def] using
-      (TauCeti.alternatingFormInner_eq_sum (e.orthonormalBasis b ⟨y, hy⟩) (α y) (β y)).symm
+        α p (fun i ↦ v (powersetCard.ofFinEmbEquiv.symm t i) (b p)) *
+          β p (fun i ↦ v (powersetCard.ofFinEmbEquiv.symm t i) (b p))) =
+        TauCeti.alternatingFormInner (V (b p)) k (α p) (β p) := by
+    simpa only [v, dite_eq_left hp, Function.comp_def] using
+      (TauCeti.alternatingFormInner_eq_sum (e.orthonormalBasis c ⟨b p, hp⟩) (α p) (β p)).symm
   exact hs.congr_of_eventuallyEq
-    (Filter.mem_of_superset (nhdsWithin_le_nhds (e.open_baseSet.mem_nhds hx))
-      fun y hy ↦ (heq y hy).symm) ((heq x hx).symm)
+    (Filter.mem_of_superset (hb.continuousWithinAt.preimage_mem_nhdsWithin
+      (e.open_baseSet.mem_nhds hx)) fun p hp ↦ (heq p hp).symm) ((heq x hx).symm)
 
-/-- The Gram pairing of two alternating-form sections smooth at a point is smooth there. -/
+/-- The Gram pairing of two alternating-form sections along a map, smooth at a point, is smooth
+there. -/
 theorem ContMDiffAt.alternatingFormInner_bundle
-    {α β : ∀ y, V y [⋀^Fin k]→L[ℝ] ℝ} {x : M}
-    (hα : ContMDiffAt I (I.prod 𝓘(ℝ, F [⋀^Fin k]→L[ℝ] ℝ)) n
-      (fun y ↦ TotalSpace.mk' (F [⋀^Fin k]→L[ℝ] ℝ) y (α y)) x)
-    (hβ : ContMDiffAt I (I.prod 𝓘(ℝ, F [⋀^Fin k]→L[ℝ] ℝ)) n
-      (fun y ↦ TotalSpace.mk' (F [⋀^Fin k]→L[ℝ] ℝ) y (β y)) x) :
-    ContMDiffAt I 𝓘(ℝ) n
-      (fun y ↦ TauCeti.alternatingFormInner (V y) k (α y) (β y)) x :=
+    {α β : ∀ p, V (b p) [⋀^Fin k]→L[ℝ] ℝ} {x : N}
+    (hα : ContMDiffAt IN (I.prod 𝓘(ℝ, F [⋀^Fin k]→L[ℝ] ℝ)) n
+      (fun p ↦ TotalSpace.mk' (F [⋀^Fin k]→L[ℝ] ℝ)
+        (E := fun y ↦ V y [⋀^Fin k]→L[ℝ] ℝ) (b p) (α p)) x)
+    (hβ : ContMDiffAt IN (I.prod 𝓘(ℝ, F [⋀^Fin k]→L[ℝ] ℝ)) n
+      (fun p ↦ TotalSpace.mk' (F [⋀^Fin k]→L[ℝ] ℝ)
+        (E := fun y ↦ V y [⋀^Fin k]→L[ℝ] ℝ) (b p) (β p)) x) :
+    ContMDiffAt IN 𝓘(ℝ) n
+      (fun p ↦ TauCeti.alternatingFormInner (V (b p)) k (α p) (β p)) x :=
   ContMDiffWithinAt.alternatingFormInner_bundle hα hβ
 
-/-- The Gram pairing preserves regularity of alternating-form sections on arbitrary sets. -/
+/-- The Gram pairing preserves regularity of alternating-form sections along a map on arbitrary
+sets. -/
 theorem ContMDiffOn.alternatingFormInner_bundle
-    {α β : ∀ y, V y [⋀^Fin k]→L[ℝ] ℝ} {s : Set M}
-    (hα : ContMDiffOn I (I.prod 𝓘(ℝ, F [⋀^Fin k]→L[ℝ] ℝ)) n
-      (fun y ↦ TotalSpace.mk' (F [⋀^Fin k]→L[ℝ] ℝ) y (α y)) s)
-    (hβ : ContMDiffOn I (I.prod 𝓘(ℝ, F [⋀^Fin k]→L[ℝ] ℝ)) n
-      (fun y ↦ TotalSpace.mk' (F [⋀^Fin k]→L[ℝ] ℝ) y (β y)) s) :
-    ContMDiffOn I 𝓘(ℝ) n
-      (fun y ↦ TauCeti.alternatingFormInner (V y) k (α y) (β y)) s :=
+    {α β : ∀ p, V (b p) [⋀^Fin k]→L[ℝ] ℝ} {s : Set N}
+    (hα : ContMDiffOn IN (I.prod 𝓘(ℝ, F [⋀^Fin k]→L[ℝ] ℝ)) n
+      (fun p ↦ TotalSpace.mk' (F [⋀^Fin k]→L[ℝ] ℝ)
+        (E := fun y ↦ V y [⋀^Fin k]→L[ℝ] ℝ) (b p) (α p)) s)
+    (hβ : ContMDiffOn IN (I.prod 𝓘(ℝ, F [⋀^Fin k]→L[ℝ] ℝ)) n
+      (fun p ↦ TotalSpace.mk' (F [⋀^Fin k]→L[ℝ] ℝ)
+        (E := fun y ↦ V y [⋀^Fin k]→L[ℝ] ℝ) (b p) (β p)) s) :
+    ContMDiffOn IN 𝓘(ℝ) n
+      (fun p ↦ TauCeti.alternatingFormInner (V (b p)) k (α p) (β p)) s :=
   fun x hx ↦ (hα x hx).alternatingFormInner_bundle (hβ x hx)
 
-/-- The Gram pairing of smooth real alternating-form sections is smooth. -/
+/-- The Gram pairing of smooth real alternating-form sections along a map is smooth. -/
 theorem ContMDiff.alternatingFormInner_bundle
-    {α β : ∀ y, V y [⋀^Fin k]→L[ℝ] ℝ}
-    (hα : ContMDiff I (I.prod 𝓘(ℝ, F [⋀^Fin k]→L[ℝ] ℝ)) n
-      (fun y ↦ TotalSpace.mk' (F [⋀^Fin k]→L[ℝ] ℝ) y (α y)))
-    (hβ : ContMDiff I (I.prod 𝓘(ℝ, F [⋀^Fin k]→L[ℝ] ℝ)) n
-      (fun y ↦ TotalSpace.mk' (F [⋀^Fin k]→L[ℝ] ℝ) y (β y))) :
-    ContMDiff I 𝓘(ℝ) n
-      (fun y ↦ TauCeti.alternatingFormInner (V y) k (α y) (β y)) :=
+    {α β : ∀ p, V (b p) [⋀^Fin k]→L[ℝ] ℝ}
+    (hα : ContMDiff IN (I.prod 𝓘(ℝ, F [⋀^Fin k]→L[ℝ] ℝ)) n
+      (fun p ↦ TotalSpace.mk' (F [⋀^Fin k]→L[ℝ] ℝ)
+        (E := fun y ↦ V y [⋀^Fin k]→L[ℝ] ℝ) (b p) (α p)))
+    (hβ : ContMDiff IN (I.prod 𝓘(ℝ, F [⋀^Fin k]→L[ℝ] ℝ)) n
+      (fun p ↦ TotalSpace.mk' (F [⋀^Fin k]→L[ℝ] ℝ)
+        (E := fun y ↦ V y [⋀^Fin k]→L[ℝ] ℝ) (b p) (β p))) :
+    ContMDiff IN 𝓘(ℝ) n
+      (fun p ↦ TauCeti.alternatingFormInner (V (b p)) k (α p) (β p)) :=
   fun x ↦ (hα x).alternatingFormInner_bundle (hβ x)
 
 namespace TauCeti
@@ -146,28 +168,8 @@ def alternatingFormRiemannianMetric [FiniteDimensional ℝ F] :
         add_right := fun _ _ _ ↦ by simp
         smul_right := fun _ _ _ ↦ by simp }
   ContMDiffRiemannianMetric.ofPositiveDefiniteSection
-    (⟨g, by
-      have hg (x : M) (v w : V x [⋀^Fin k]→L[ℝ] ℝ) :
-          g x v w = alternatingFormInner (V x) k v w := rfl
-      intro x
-      let e := trivializationAt (F [⋀^Fin k]→L[ℝ] ℝ) (fun y ↦ V y [⋀^Fin k]→L[ℝ] ℝ) x
-      have hx : x ∈ e.baseSet := FiberBundle.mem_baseSet_trivializationAt
-        (F [⋀^Fin k]→L[ℝ] ℝ) (fun y ↦ V y [⋀^Fin k]→L[ℝ] ℝ) x
-      -- The inverse chart applied to a fixed model form is a `C^n` section near `x`.
-      have hsec (c : F [⋀^Fin k]→L[ℝ] ℝ) : ContMDiffAt I (I.prod 𝓘(ℝ, F [⋀^Fin k]→L[ℝ] ℝ)) n
-          (fun y ↦ TotalSpace.mk' (F [⋀^Fin k]→L[ℝ] ℝ) (E := fun z ↦ V z [⋀^Fin k]→L[ℝ] ℝ) y
-            (e.symm y c)) x := by
-        rw [contMDiffAt_section_iff]
-        refine (contMDiffAt_const (c := c)).congr_of_eventuallyEq ?_
-        filter_upwards [e.open_baseSet.mem_nhds hx] with y hy
-        exact congr(Prod.snd $(e.apply_mk_symm hy c))
-      rw [contMDiffAt_hom_bundle]
-      refine ⟨contMDiffAt_id, contMDiffAt_clm_apply.2 fun u ↦
-        contMDiffAt_clm_apply.2 fun w ↦ ?_⟩
-      refine (ContMDiffAt.alternatingFormInner_bundle (hsec u) (hsec w)).congr_of_eventuallyEq ?_
-      filter_upwards [e.open_baseSet.mem_nhds hx] with y hy
-      rw [inCoordinates_apply_eq₂ (F₃ := ℝ) (E₃ := fun _ : M ↦ ℝ) hy hy (by simp)]
-      simp [hg, e]⟩ :
+    (⟨g, fun _ ↦ Manifold.contMDiffAt_bilinearField_of_apply₂ fun _ _ hα hβ ↦
+      hα.alternatingFormInner_bundle hβ⟩ :
       Manifold.BilinearSection I (F [⋀^Fin k]→L[ℝ] ℝ) (fun x ↦ V x [⋀^Fin k]→L[ℝ] ℝ) ℝ n)
     ((Manifold.mem_positiveDefiniteBilinearSections _).2
       ⟨(Manifold.mem_symmetricBilinearSections _).2 fun _ v w ↦ alternatingFormInner_comm v w,
@@ -205,28 +207,9 @@ def alternatingFormSubbundleRiemannianMetric
         add_right := fun _ _ _ ↦ by simp
         smul_right := fun _ _ _ ↦ by simp }
   ContMDiffRiemannianMetric.ofPositiveDefiniteSection
-    (⟨g, by
-      have hg (x : M) (v w : W x) : g x v w = alternatingFormInner (V x) k v.val w.val := rfl
-      intro x
-      let eW := trivializationAt (ι → ℝ) (fun y ↦ W y) x
-      have hx : x ∈ eW.baseSet := FiberBundle.mem_baseSet_trivializationAt (ι → ℝ) (fun y ↦ W y) x
-      have hsec (c : ι → ℝ) : ContMDiffAt I (I.prod 𝓘(ℝ, F [⋀^Fin k]→L[ℝ] ℝ)) n
-          (fun y ↦ TotalSpace.mk' (F [⋀^Fin k]→L[ℝ] ℝ) (E := fun z ↦ V z [⋀^Fin k]→L[ℝ] ℝ) y
-            (eW.symm y c : V y [⋀^Fin k]→L[ℝ] ℝ)) x := by
-        have hs : ContMDiffAt I (I.prod 𝓘(ℝ, ι → ℝ)) n
-            (fun y ↦ TotalSpace.mk' (ι → ℝ) (E := fun z ↦ W z) y (eW.symm y c)) x := by
-          rw [contMDiffAt_section_iff]
-          refine (contMDiffAt_const (c := c)).congr_of_eventuallyEq ?_
-          filter_upwards [eW.open_baseSet.mem_nhds hx] with y hy
-          exact congr(Prod.snd $(eW.apply_mk_symm hy c))
-        exact (hW.contMDiff_totalSpace_inclusion _).comp x hs
-      rw [contMDiffAt_hom_bundle]
-      refine ⟨contMDiffAt_id, contMDiffAt_clm_apply.2 fun u ↦
-        contMDiffAt_clm_apply.2 fun w ↦ ?_⟩
-      refine (ContMDiffAt.alternatingFormInner_bundle (hsec u) (hsec w)).congr_of_eventuallyEq ?_
-      filter_upwards [eW.open_baseSet.mem_nhds hx] with y hy
-      rw [inCoordinates_apply_eq₂ (F₃ := ℝ) (E₃ := fun _ : M ↦ ℝ) hy hy (by simp)]
-      simp [hg, eW]⟩ :
+    (⟨g, fun _ ↦ Manifold.contMDiffAt_bilinearField_of_apply₂ fun _ _ hU hU' ↦
+      ((hW.contMDiff_totalSpace_inclusion _).comp _ hU).alternatingFormInner_bundle
+        ((hW.contMDiff_totalSpace_inclusion _).comp _ hU')⟩ :
       Manifold.BilinearSection I (ι → ℝ) (fun x ↦ W x) ℝ n)
     ((Manifold.mem_positiveDefiniteBilinearSections _).2
       ⟨(Manifold.mem_symmetricBilinearSections _).2

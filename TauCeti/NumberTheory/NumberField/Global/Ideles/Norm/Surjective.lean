@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.Frobenius
-public import TauCeti.GroupTheory.Solvable
+public import TauCeti.GroupTheory.Solvable.Basic
 public import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.Range
 public import TauCeti.NumberTheory.NumberField.Global.Ideles.Ray.ClassQuotient
 import TauCeti.Algebra.Group.Subgroup.Normalizer

@@ -91,7 +91,8 @@ private theorem exists_stable_envelopingIdeal (N : LieIdeal K S) (σ : S →ₗ�
       (_ : ∀ h : H, UniversalEnvelopingAlgebra.envelopingDerivation K S (ψ h) ∈
         stableDerivations K (J.restrictScalars K)),
       FiniteDimensional K (UniversalEnvelopingAlgebra K S ⧸ J) ∧
-      J ≤ RingHom.ker (UniversalEnvelopingAlgebra.lift K σ) ∧
+      J ≤ RingHom.ker (UniversalEnvelopingAlgebra.lift K σ :
+        UniversalEnvelopingAlgebra K S →+* Module.End K V) ∧
       ∀ s, IsNilpotent (Ideal.Quotient.mk J (UniversalEnvelopingAlgebra.ι K s)) ↔
         IsNilpotent (σ s) := by
   let f := (UniversalEnvelopingAlgebra.lift K σ).toRingHom

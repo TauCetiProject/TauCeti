@@ -42,13 +42,6 @@ theorem map_aevalAeval_eq_aevalAeval_map {R S A B : Type*}
     simpa using (DFunLike.congr_fun h x).symm
   · simp
 
-/-- Algebra homomorphisms commute with simultaneous evaluation in two variables. -/
-theorem map_aevalAeval {R A B : Type*} [CommSemiring R] [CommSemiring A]
-    [CommSemiring B] [Algebra R A] [Algebra R B] (φ : A →ₐ[R] B) (a b : A) (P : R[X][Y]) :
-    φ (aevalAeval a b P) = aevalAeval (φ a) (φ b) P := by
-  simpa using map_aevalAeval_eq_aevalAeval_map (φ := RingHom.id R) φ.toRingHom
-    (by ext; simp) a b P
-
 /-- Mapping coefficients preserves evaluation when the two coefficient maps into the target
 agree. -/
 theorem aevalAeval_map_of_comp_eq {R S A : Type*} [CommSemiring R] [CommSemiring S]

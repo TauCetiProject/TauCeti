@@ -202,7 +202,7 @@ theorem span_algebraMap_le_jacobson :
 instance isLocalHom_eval (n : ℕ) [NeZero n] : IsLocalHom (eval π n (S := S)) := by
   have h : IsLocalHom (eval π n (S := S)).toRingHom := by
     rw [RingHom.isLocalHom_iff_ker_le_jacobson (eval_surjective π n), AlgHom.toRingHom_eq_coe,
-      RingHom.ker_coe_toRingHom, ker_eval]
+      ker_eval]
     exact (Ideal.pow_le_self (NeZero.ne n)).trans (span_algebraMap_le_jacobson π S)
   exact ⟨h.map_nonunit⟩
 

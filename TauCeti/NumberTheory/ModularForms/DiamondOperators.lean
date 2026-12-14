@@ -67,9 +67,10 @@ Hecke pair `(Γ₁(N), Δ₁(N))` from the same source file is not ported here.
   `functionCharSpace k χ`.
 * `slash_mapGL_eq_smul_of_mem_functionCharSpace`,
   `slash_mapGL_eq_self_of_mem_functionCharSpace_of_mem_Gamma1`,
+  `slash_eq_self_of_mem_functionCharSpace`,
   `slash_mapGL_eq_of_mem_functionCharSpace_of_dvd_sub`: a `χ`-invariant function is scaled by
-  `χ(d_g)` under `g ∈ Γ₀(N)`, is invariant under `Γ₁(N)`, and so has a slash by a matrix of
-  `SL(2, ℤ)` that depends only on the lower row modulo `N`.
+  `χ(d_g)` under `g ∈ Γ₀(N)`, is invariant under `Γ₁(N)`, also read in `GL(2, ℝ)`, and so has a
+  slash by a matrix of `SL(2, ℤ)` that depends only on the lower row modulo `N`.
 * `slash_mapGL_eq_diamondOpNat`/`slash_mapGL_eq_diamondOpCuspNat`: rational slashing by a
   suitable `Γ₀(N)` representative is the corresponding natural-indexed diamond operator;
   `slash_mapGL_gamma0Twist_eq_diamondOpNat` and its cusp counterpart specialize to the explicit
@@ -510,6 +511,14 @@ lemma slash_mapGL_eq_self_of_mem_functionCharSpace_of_mem_Gamma1 {k : ℤ}
     (hγ : γ ∈ Gamma1 N) : f ∣[k] mapGL ℝ γ = f := by
   have h := slash_mapGL_eq_smul_of_mem_functionCharSpace hf ⟨γ, Gamma1_le_Gamma0 N hγ⟩
   rwa [(mem_Gamma1_iff_toHomUnits_eq_one _).mp hγ, map_one, Units.val_one, one_smul] at h
+
+/-- A `χ`-invariant function for `Γ₀(N)` is invariant under the image of `Γ₁(N)` in `GL(2, ℝ)`,
+the form of invariance that `ModularForm.ofSlashInvariant` takes. -/
+lemma slash_eq_self_of_mem_functionCharSpace {k : ℤ} {χ : (ZMod N)ˣ →* ℂˣ} {f : ℍ → ℂ}
+    (hf : f ∈ functionCharSpace k χ) : ∀ γ ∈ (Gamma1 N).map (mapGL ℝ), f ∣[k] γ = f := by
+  intro _ hγ
+  obtain ⟨γ, hγN, rfl⟩ := Subgroup.mem_map.mp hγ
+  exact slash_mapGL_eq_self_of_mem_functionCharSpace_of_mem_Gamma1 hf hγN
 
 /-- A `χ`-invariant function for `Γ₀(N)` has the same slash by two matrices of `SL(2, ℤ)` whose
 lower rows agree modulo `N`, since these lie in one right coset of `Γ₁(N)`

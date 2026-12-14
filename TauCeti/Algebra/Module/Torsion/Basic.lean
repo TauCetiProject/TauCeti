@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Module.Torsion.Basic
 public import Mathlib.RingTheory.Nilpotent.Defs
 public import Mathlib.RingTheory.PrincipalIdealDomain
 public import TauCeti.Algebra.GroupWithZero.Basic
+import Mathlib.Data.Int.GCD
 
 /-!
 # Torsion subgroups, products, and maps
@@ -38,7 +39,11 @@ the image of a finite family in the torsion of `M ⧸ N` has a common nonzero an
 In a reduced commutative semiring `R`, an element killed by `a ^ n` with `n ≠ 0` is killed by `a`,
 as `(a x) ^ n = 0`. So the `a`-power torsion of `R` is its `a`-torsion, all members of a compatible
 system of `p`-power roots of `a` have the same annihilator, and the class of `a` is a
-nonzerodivisor of `R ⧸ R[a]`.
+nonzerodivisor of `R ⧸ R[a]`. Moreover `R[a^∞]` meets the radical `√(a)` only in `0`: if
+`a x = 0` and `x ^ n ∈ (a)`, then `x ^ (n + 1) = 0`.
+
+The kernel of the `n`-th power map on a commutative group `G` is the `n`-torsion subgroup of
+`Additive G`.
 
 Torsion also commutes with products and additive equivalences. When `a ∣ b`, the `a`-torsion
 inside the `b`-torsion subgroup is the ambient `a`-torsion subgroup, and for a scalar `a` of a
@@ -53,6 +58,8 @@ submodule.
 
 * `TauCeti.AddSubgroup.torsionByPiEquiv`: torsion of a product is the product of torsions.
 * `TauCeti.AddSubgroup.torsionByTorsionByEquiv`: nested torsion for `a ∣ b`.
+* `TauCeti.AddSubgroup.torsionBy_eq_torsionBy_gcd`: in a group killed by `n`, torsion by `m`
+  equals torsion by `gcd m n`.
 * `AddEquiv.torsionByCongr`: transport torsion along an additive equivalence.
 * `TauCeti.Submodule.torsionProdEquiv`: the torsion submodule of `M × N` is the product of the
   torsion submodules.
@@ -70,6 +77,8 @@ submodule.
 * `AddSubgroup.mem_torsionBy_two_iff`: an element is `2`-torsion exactly when `x + x = 0`.
 * `AddSubgroup.torsionBy_pow_succ_le_zmultiples`: if `A[n] ≤ ⟨n ^ k • y⟩`, then
   `A[n ^ (k + 1)] ≤ ⟨y⟩`.
+* `TauCeti.ker_zpowGroupHom_eq_torsionBy`: the kernel of the `n`-th power map on a commutative
+  group is the `n`-torsion of its additive form.
 * `TauCeti.Submodule.comap_torsion_of_comp_eq_smul`: a linear map with a left inverse up to a
   nonzerodivisor reflects torsion.
 * `LinearMap.le_comap_torsion`: a linear map sends torsion elements to torsion elements.
@@ -113,6 +122,8 @@ submodule.
   a reduced commutative semiring, `R[a ^ n] = R[a]` for `n ≠ 0`, and `R[a^∞] = R[a]`.
 * `Submodule.torsionBy_eq_of_succ_pow_eq`: in a reduced commutative semiring, all members of a
   compatible system of `p`-power roots `r (k + 1) ^ p = r k` have the annihilator of `r 0`.
+* `Submodule.torsion'_powers_inf_radical_span_singleton_eq_bot`: in a reduced commutative
+  semiring, `R[a^∞] ∩ √(a) = 0`.
 * `Submodule.mk_mem_nonZeroDivisors_quotient_torsionBy`: in a reduced commutative ring, the class
   of `a` is a nonzerodivisor of `R ⧸ R[a]`.
 * `Submodule.mk_mem_nonZeroDivisors_quotient_torsion'_powers`: in a commutative ring, the class of
@@ -204,6 +215,15 @@ end AddSubgroup
 
 namespace TauCeti
 
+/-- The kernel of the `n`-th power map on a commutative group is the `n`-torsion subgroup of its
+additive form. -/
+theorem ker_zpowGroupHom_eq_torsionBy {G : Type*} [CommGroup G] (n : ℤ) :
+    (zpowGroupHom n : G →* G).ker = (AddSubgroup.torsionBy (Additive G) n).toSubgroup' := by
+  ext x
+  rw [MonoidHom.mem_ker, AddSubgroup.mem_toSubgroup', AddSubgroup.torsionBy,
+    Submodule.mem_toAddSubgroup, Submodule.mem_torsionBy_iff, ← ofMul_zpow, zpowGroupHom_apply,
+    ← ofMul_one, Additive.ofMul.injective.eq_iff]
+
 namespace AddSubgroup
 
 /-- Torsion in a product of additive commutative groups is additively equivalent to the product
@@ -263,6 +283,13 @@ theorem torsionByTorsionByEquiv_symm_apply_coe {A : Type*} [AddCommGroup A] {a b
     (((torsionByTorsionByEquiv hab).symm x :
       _root_.AddSubgroup.torsionBy (_root_.AddSubgroup.torsionBy A b) a) : A) = x.val :=
   by simp [torsionByTorsionByEquiv]
+
+/-- If `n` kills every element, torsion by `m` equals torsion by `gcd m n`. -/
+theorem torsionBy_eq_torsionBy_gcd {G : Type*} [AddCommGroup G] (m n : ℕ)
+    (hn : ∀ x : G, n • x = 0) :
+    _root_.AddSubgroup.torsionBy G (m : ℤ) = _root_.AddSubgroup.torsionBy G (m.gcd n : ℤ) := by
+  ext x
+  simp only [_root_.AddSubgroup.torsionBy.nsmul_iff, gcd_nsmul_eq_zero, hn x, and_true]
 
 end AddSubgroup
 
@@ -660,6 +687,17 @@ theorem torsion'_powers_eq_torsionBy_of_isReduced (a : R) :
   rw [Submonoid.mk_smul, smul_eq_mul, mul_comm] at hx
   rw [mul_comm]
   exact TauCeti.mul_eq_zero_of_mul_pow_eq_zero hx
+
+/-- In a reduced commutative semiring, the only element of `√(a)` killed by a power of `a` is
+zero: `R[a^∞] ∩ √(a) = 0`. -/
+theorem torsion'_powers_inf_radical_span_singleton_eq_bot (a : R) :
+    torsion' R R (Submonoid.powers a) ⊓ (Ideal.span {a}).radical = ⊥ := by
+  rw [torsion'_powers_eq_torsionBy_of_isReduced, eq_bot_iff]
+  rintro x ⟨hx, n, hn⟩
+  obtain ⟨y, hy⟩ := Ideal.mem_span_singleton'.mp hn
+  rw [SetLike.mem_coe, mem_torsionBy_self_iff] at hx
+  exact (mem_bot R).mpr <| IsReduced.eq_zero x ⟨n + 1, by rw [pow_succ, ← hy, mul_assoc, hx,
+    mul_zero]⟩
 
 /-- **Compatible roots have the same annihilator.** In a reduced commutative semiring, if
 `r (k + 1) ^ p = r k` for every `k`, then every root `r n` has the same annihilator as `r 0`. -/

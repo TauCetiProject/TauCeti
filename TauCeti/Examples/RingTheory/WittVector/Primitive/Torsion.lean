@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+import Mathlib.FieldTheory.Finite.Polynomial
 import TauCeti.RingTheory.WittVector.Primitive.Torsion
 
 /-!

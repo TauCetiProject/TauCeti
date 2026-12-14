@@ -16,7 +16,7 @@ import Mathlib.RingTheory.Flat.TorsionFree
 import TauCeti.Algebra.Category.FGModuleCat.Injective
 import TauCeti.Algebra.Category.ModuleCat.Indecomposable
 import TauCeti.RingTheory.SimpleModule.Basic
-import TauCeti.Algebra.Subalgebra.Center
+import TauCeti.Algebra.Subalgebra.Center.Basic
 import TauCeti.RingTheory.Artinian.Subalgebra
 
 /-!

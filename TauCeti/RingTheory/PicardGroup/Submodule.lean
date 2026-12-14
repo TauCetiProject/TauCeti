@@ -13,8 +13,10 @@ public import Mathlib.RingTheory.PicardGroup
 A submodule whose underlying module is invertible is free exactly when it is principal.
 This identifies trivial invertible-module classes with principal submodules, over any
 commutative semiring. An invertible ideal is principal near each prime
-(`Ideal.exists_mul_mem_span_singleton`). The isomorphism `I ⊗ J ≃ I * J` of invertible submodules
-of an algebra is multiplication (`Submodule.coe_tensorEquivMul_tmul`).
+(`Ideal.exists_mul_mem_span_singleton`), and a local generator of a faithful ideal is a
+nonzerodivisor near that prime
+(`Ideal.algebraMap_mem_nonZeroDivisors_of_mul_mem_span_singleton`). The isomorphism `I ⊗ J ≃ I * J`
+of invertible submodules of an algebra is multiplication (`Submodule.coe_tensorEquivMul_tmul`).
 -/
 
 public section
@@ -75,5 +77,25 @@ theorem exists_mul_mem_span_singleton {B : Type*} [CommSemiring B] (J : Ideal B)
   have h3 := i.1.map_smul x i.2
   rw [h2, map_smul, smul_eq_mul, smul_eq_mul] at h3
   rw [mul_comm (i.1 i.2), ← h3, mul_comm]
+
+/-- If `J` is a faithful ideal and `t J ⊆ (d)` for some `t ∉ m`, then `d` becomes a nonzerodivisor
+in the localization at the prime `m`. This applies to a local generator `d` of an invertible ideal
+(`Ideal.exists_mul_mem_span_singleton`), since invertible ideals are faithful. -/
+theorem algebraMap_mem_nonZeroDivisors_of_mul_mem_span_singleton {B S : Type*} [CommRing B]
+    [CommRing S] [Algebra B S] (m : Ideal B) [m.IsPrime] [IsLocalization.AtPrime S m]
+    (J : Ideal B) [FaithfulSMul B J] {d t : B} (ht : t ∉ m)
+    (htd : ∀ x ∈ J, t * x ∈ Ideal.span {d}) : algebraMap B S d ∈ nonZeroDivisors S := by
+  refine mem_nonZeroDivisors_iff_left.mpr fun z hz => ?_
+  obtain ⟨⟨a, s⟩, rfl⟩ := IsLocalization.mk'_surjective m.primeCompl z
+  rw [IsLocalization.mul_mk'_eq_mk'_of_mul, IsLocalization.mk'_eq_zero_iff] at hz
+  obtain ⟨c, hc⟩ := hz
+  have hcta : (c : B) * t * a = 0 := by
+    refine FaithfulSMul.eq_of_smul_eq_smul (M := B) (α := J) (m₂ := 0) fun y => ?_
+    obtain ⟨f, hf⟩ := Ideal.mem_span_singleton'.mp (htd y y.property)
+    ext1
+    simp only [Submodule.coe_smul, smul_eq_mul, zero_mul]
+    linear_combination (c * a : B) * hf.symm + f * hc
+  exact (IsLocalization.mk'_eq_zero_iff _ _).mpr
+    ⟨⟨c * t, m.primeCompl.mul_mem c.property ht⟩, hcta⟩
 
 end Ideal

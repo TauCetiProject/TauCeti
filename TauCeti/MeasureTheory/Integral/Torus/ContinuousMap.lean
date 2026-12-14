@@ -60,10 +60,10 @@ noncomputable def torusIntegralCLM (c : Fin n → ℂ) (R : Fin n → ℝ) :
         (∏ i, (R i : ℂ) * exp (θ i * I) * I) •
           f (fun i => ⟨torusMap c R θ i, circleMap_mem_sphere' (c i) (R i) (θ i)⟩)
       map_add' := fun f g => by
-        simp only [ContinuousMap.add_apply, smul_add]
+        simp only [add_apply, smul_add]
         exact integral_add (integrable_torusBoundary c R f) (integrable_torusBoundary c R g)
       map_smul' := fun a f => by
-        simp only [ContinuousMap.smul_apply, RingHom.id_apply, smul_comm _ a]
+        simp only [smul_apply, RingHom.id_apply, smul_comm _ a]
         exact integral_smul a _ }
     ((2 * Real.pi) ^ n * ∏ i, |R i|) fun f => by
       -- Extend only to apply Mathlib's existing torus-integral estimate. No continuity

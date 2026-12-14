@@ -561,10 +561,10 @@ theorem HasMinMaxLowerBound.exists_singularValue_le_compression_endomorphism
   -- Both outer factors have norm at most one.
   have h₁ : ‖W.orthogonalProjectionOnto.comp U.subtypeL‖₊ ≤ 1 :=
     (ContinuousLinearMap.opNNNorm_comp_le _ _).trans
-      (mul_le_one' (Submodule.orthogonalProjectionOnto_norm_le W) U.norm_subtypeL_le)
+      (mul_le_one (Submodule.orthogonalProjectionOnto_norm_le W) U.norm_subtypeL_le)
   have h₂ : ‖U.orthogonalProjectionOnto.comp V.subtypeL‖₊ ≤ 1 :=
     (ContinuousLinearMap.opNNNorm_comp_le _ _).trans
-      (mul_le_one' (Submodule.orthogonalProjectionOnto_norm_le U) V.norm_subtypeL_le)
+      (mul_le_one (Submodule.orthogonalProjectionOnto_norm_le U) V.norm_subtypeL_le)
   refine ⟨U, inferInstance, fun n hn ↦ (hV n hn).trans ?_⟩
   gcongr
   rw [hfac]

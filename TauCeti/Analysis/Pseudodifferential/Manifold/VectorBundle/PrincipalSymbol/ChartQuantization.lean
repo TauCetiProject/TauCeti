@@ -152,8 +152,10 @@ theorem sectionClassicalPrincipalSymbol_sectionChartQuantization {x : M} (hx : x
         (InnerProductSpace.toDual ℝ (CoordinateSpace n)).symm
           (ξ.comp (mvfderiv 𝓘(ℝ, CoordinateSpace n) e x).inverse))
           (t.continuousLinearMapAt ℂ x u)) := by
-  obtain ⟨ρ, hρ, hρψ⟩ := e.exists_tsupport_subset_eq_one he ψ t.open_baseSet hψ
-  obtain ⟨ρ', hρ', hρ'φ⟩ := e.exists_tsupport_subset_eq_one he φ t'.open_baseSet hφ
+  obtain ⟨ρ, hρ, hρψ⟩ := e.exists_tsupport_subset_eq_one he ψ
+    (t.open_baseSet.mem_nhdsSet.2 hψ)
+  obtain ⟨ρ', hρ', hρ'φ⟩ := e.exists_tsupport_subset_eq_one he φ
+    (t'.open_baseSet.mem_nhdsSet.2 hφ)
   set bV := finBasis ℂ V
   set bW := finBasis ℂ W
   set A := a.principal.coefficient (e x, (InnerProductSpace.toDual ℝ (CoordinateSpace n)).symm
@@ -189,8 +191,10 @@ theorem sectionClassicalPrincipalSymbol_sectionChartQuantization {x : M} (hx : x
 theorem sectionClassicalPrincipalSymbol_sectionChartQuantization_of_notMem {x : M}
     (hx : x ∉ e.source) (ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ) :
     sectionClassicalPrincipalSymbol m (e.sectionChartQuantization he t t' φ ψ hφ hψ a) x ξ = 0 := by
-  obtain ⟨ρ, hρ, hρψ⟩ := e.exists_tsupport_subset_eq_one he ψ t.open_baseSet hψ
-  obtain ⟨ρ', hρ', hρ'φ⟩ := e.exists_tsupport_subset_eq_one he φ t'.open_baseSet hφ
+  obtain ⟨ρ, hρ, hρψ⟩ := e.exists_tsupport_subset_eq_one he ψ
+    (t.open_baseSet.mem_nhdsSet.2 hψ)
+  obtain ⟨ρ', hρ', hρ'φ⟩ := e.exists_tsupport_subset_eq_one he φ
+    (t'.open_baseSet.mem_nhdsSet.2 hφ)
   ext u
   rw [sectionClassicalPrincipalSymbol_sectionChartQuantization_eq_sum he t t' φ ψ hφ hψ a hρ hρψ
     hρ' hρ'φ]
@@ -233,9 +237,7 @@ theorem isSectionClassicalEllipticAt_sectionChartQuantization_iff {x : M} (hx : 
     (toDual_symm_comp_inverse_mvfderiv_ne_zero he₁ hx hξ))⟩
   -- The frequency `η` is dual to `ξ ∘ (de_x)⁻¹` for the covector `ξ = ⟪η, ·⟫ ∘ de_x`.
   have hη' := (key _).1 (h _ ((innerSL_comp_mvfderiv_eq_zero_iff he₁ hx).not.2 hη))
-  rwa [toDual_symm_comp_inverse_mvfderiv he₁ he₁ hx hx, OpenPartialHomeomorph.coe_trans,
-    adjoint_ringInverse_fderiv_comp_symm_eq_one (e.map_source hx),
-    one_apply_eq_self] at hη'
+  rwa [toDual_symm_innerSL_comp_mvfderiv_comp_inverse he₁ hx] at hη'
 
 /-- **Chart quantizations of elliptic symbols are elliptic** at the points of the chart source
 where the cutoffs `φ` and `ψ` do not vanish. -/
