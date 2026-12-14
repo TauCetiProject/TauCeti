@@ -395,12 +395,11 @@ theorem exists_mem_forall_dist_chartFrameReading_lt
   -- Homogeneous symbols within `ε` of the readings of `G`, and their chart quantizations.
   choose h hh using fun i ↦ HomogeneousSymbol.exists_forall_dist_coefficient_lt m
     (isClosed_tsupport (θ i)) (hGc i) hε
-  choose ψ _ hψ1 hψO using fun i ↦ TestFunction.exists_cutoff_tsupport_subset
-    (Ω := ⟨(c i).target, (c i).open_target⟩) (n := ⊤) (θ i).hasCompactSupport.isCompact
-    ((c i).isOpen_inter_preimage_symm ((T i).open_baseSet.inter (T' i).open_baseSet))
-    (fun y hy ↦ ⟨(θ i).tsupport_subset hy, hθT i (mem_image_of_mem _ hy)⟩) inter_subset_left
+  choose ψ _ hψ1 hψO using fun i ↦ (θ i).exists_cutoff_of_mem_nhdsSet_tsupport (n := ⊤)
+    (((c i).isOpen_inter_preimage_symm ((T i).open_baseSet.inter (T' i).open_baseSet)).mem_nhdsSet.2
+      fun y hy ↦ ⟨(θ i).tsupport_subset hy, hθT i (mem_image_of_mem _ hy)⟩)
   have hψT (i : Fin N) : (c i).symm '' tsupport (ψ i) ⊆ (T i).baseSet :=
-    image_subset_iff.2 fun y hy ↦ (hψO i hy).2.1
+    image_subset_iff.2 fun y hy ↦ (subset_of_mem_nhdsSet (hψO i) hy).2.1
   set Q := fun i ↦ (c i).sectionChartQuantization (hc i) (T i) (T' i) (θ i) (ψ i)
     ((hθT i).trans inter_subset_right) (hψT i) (ClassicalSymbol.ofHomogeneous default (h i))
   have hQ (i : Fin N) : Q i ∈ sectionClassicalPseudodifferentialOperators m :=
