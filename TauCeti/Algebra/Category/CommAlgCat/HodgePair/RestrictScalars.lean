@@ -14,7 +14,7 @@ public import TauCeti.Algebra.Category.CommAlgCat.RestrictScalars
 Given a homomorphism of commutative rings `f : E →+* k`, restriction of scalars turns every Hodge
 pair `(A, A^ι)` over `k` into a Hodge pair over `E`, defining a functor
 `TauCeti.CommAlgCat.HodgePair.restrictScalars f : HodgePair k ⥤ HodgePair E` with identity and
-composition isomorphisms (`restrictScalarsIdIso`, `restrictScalarsCompIso`), natural isomorphisms
+composition isomorphisms (`restrictScalarsId`, `restrictScalarsComp`), natural isomorphisms
 intertwining square-zero extensions (`restrictScalarsSqZeroExtIso f`) and the exterior algebra
 functor (`restrictScalarsExteriorAlgIso f`, forgetting to `restrictScalarsExteriorIso f`), and
 compatibility with `exteriorAction` and `scaleEnd`.
@@ -25,8 +25,8 @@ compatibility with `exteriorAction` and `scaleEnd`.
   `HodgePair k ⥤ HodgePair E` along `f : E →+* k`, with `@[simp]` characterizing lemmas
   `restrictScalars_obj_baseAlg`, `restrictScalars_obj_Index`, `restrictScalars_map_alg`, and
   `restrictScalars_map_mod`.
-* `TauCeti.CommAlgCat.HodgePair.restrictScalarsIdIso` and
-  `TauCeti.CommAlgCat.HodgePair.restrictScalarsCompIso`: identity and composition natural
+* `TauCeti.CommAlgCat.HodgePair.restrictScalarsId` and
+  `TauCeti.CommAlgCat.HodgePair.restrictScalarsComp`: identity and composition natural
   isomorphisms for `restrictScalars`.
 * `TauCeti.CommAlgCat.HodgePair.restrictScalarsSqZeroExtIso`: natural isomorphism
   `restrictScalars f ⋙ sqZeroExt ≅ sqZeroExt ⋙ CommAlgCat.restrictScalars f`.
@@ -90,66 +90,52 @@ theorem restrictScalars_map_mod {X Y : HodgePair.{u} k} (g : X ⟶ Y) :
     ((restrictScalars f).map g).mod = g.mod :=
   (rfl)
 
+/-- Lift an isomorphism of `CommAlgCat` structures on the same carrier `R` whose maps act as the
+identity on elements to an isomorphism of Hodge pairs with `mod := id`. -/
+private noncomputable def isoOfBaseAlgIso {k : Type u} [CommRing k]
+    {R : Type u} [CommRing R] {alg₁ alg₂ : Algebra k R}
+    {ι : Type u} [Fintype ι] [LinearOrder ι]
+    (e : (@_root_.CommAlgCat.of k _ R _ alg₁) ≅ (@_root_.CommAlgCat.of k _ R _ alg₂))
+    (hhom : ∀ r : R, e.hom.hom r = r) (hinv : ∀ r : R, e.inv.hom r = r) :
+    ({ baseAlg := @_root_.CommAlgCat.of k _ R _ alg₁, Index := ι } : HodgePair.{u} k) ≅
+      { baseAlg := @_root_.CommAlgCat.of k _ R _ alg₂, Index := ι } where
+  hom :=
+    { alg := e.hom
+      mod :=
+        { toFun := id
+          map_add' := fun _ _ ↦ rfl
+          map_smul' := fun r x ↦ by simp [hhom] } }
+  inv :=
+    { alg := e.inv
+      mod :=
+        { toFun := id
+          map_add' := fun _ _ ↦ rfl
+          map_smul' := fun r x ↦ by simp [hinv] } }
+  hom_inv_id := hom_ext e.hom_inv_id fun _ ↦ rfl
+  inv_hom_id := hom_ext e.inv_hom_id fun _ ↦ rfl
+
 /-- Restricting scalars on Hodge pairs along `RingHom.id k` is naturally isomorphic to the
 identity functor. -/
-noncomputable def restrictScalarsIdIso (k : Type u) [CommRing k] :
+noncomputable def restrictScalarsId (k : Type u) [CommRing k] :
     restrictScalars (RingHom.id k) ≅ 𝟭 (HodgePair.{u} k) :=
   NatIso.ofComponents
-    (fun X ↦
-      { hom :=
-          { alg := (_root_.CommAlgCat.restrictScalarsIdIso.{u} k).hom.app X.baseAlg
-            mod :=
-              { toFun := id
-                map_add' := fun _ _ ↦ rfl
-                map_smul' := fun r x ↦
-                  congrArg (· • x)
-                    (_root_.CommAlgCat.restrictScalarsIdIso_hom_app_hom_apply k
-                      X.baseAlg r).symm } }
-        inv :=
-          { alg := (_root_.CommAlgCat.restrictScalarsIdIso.{u} k).inv.app X.baseAlg
-            mod :=
-              { toFun := id
-                map_add' := fun _ _ ↦ rfl
-                map_smul' := fun r x ↦
-                  congrArg (· • x)
-                    (_root_.CommAlgCat.restrictScalarsIdIso_inv_app_hom_apply k
-                      X.baseAlg r).symm } }
-        hom_inv_id := hom_ext ((_root_.CommAlgCat.restrictScalarsIdIso.{u} k).hom_inv_id_app _)
-          fun _ ↦ rfl
-        inv_hom_id := hom_ext ((_root_.CommAlgCat.restrictScalarsIdIso.{u} k).inv_hom_id_app _)
-          fun _ ↦ rfl })
-    fun g ↦ hom_ext ((_root_.CommAlgCat.restrictScalarsIdIso.{u} k).hom.naturality g.alg)
+    (fun X ↦ isoOfBaseAlgIso
+      ((_root_.CommAlgCat.restrictScalarsId.{u} k).app X.baseAlg)
+      (_root_.CommAlgCat.restrictScalarsId_hom_app_hom_apply k X.baseAlg)
+      (_root_.CommAlgCat.restrictScalarsId_inv_app_hom_apply k X.baseAlg))
+    fun g ↦ hom_ext ((_root_.CommAlgCat.restrictScalarsId.{u} k).hom.naturality g.alg)
       fun _ ↦ rfl
 
 /-- Restricting scalars on Hodge pairs along `g.comp f` is naturally isomorphic to restricting
 along `g` and then along `f`. -/
-noncomputable def restrictScalarsCompIso {L : Type u} [CommRing L] (f : E →+* k) (g : k →+* L) :
+noncomputable def restrictScalarsComp {L : Type u} [CommRing L] (f : E →+* k) (g : k →+* L) :
     restrictScalars (g.comp f) ≅ restrictScalars g ⋙ restrictScalars f :=
   NatIso.ofComponents
-    (fun X ↦
-      { hom :=
-          { alg := (_root_.CommAlgCat.restrictScalarsCompIso.{u} f g).hom.app X.baseAlg
-            mod :=
-              { toFun := id
-                map_add' := fun _ _ ↦ rfl
-                map_smul' := fun r x ↦
-                  congrArg (· • x)
-                    (_root_.CommAlgCat.restrictScalarsCompIso_hom_app_hom_apply f g
-                      X.baseAlg r).symm } }
-        inv :=
-          { alg := (_root_.CommAlgCat.restrictScalarsCompIso.{u} f g).inv.app X.baseAlg
-            mod :=
-              { toFun := id
-                map_add' := fun _ _ ↦ rfl
-                map_smul' := fun r x ↦
-                  congrArg (· • x)
-                    (_root_.CommAlgCat.restrictScalarsCompIso_inv_app_hom_apply f g
-                      X.baseAlg r).symm } }
-        hom_inv_id := hom_ext ((_root_.CommAlgCat.restrictScalarsCompIso.{u} f g).hom_inv_id_app _)
-          fun _ ↦ rfl
-        inv_hom_id := hom_ext ((_root_.CommAlgCat.restrictScalarsCompIso.{u} f g).inv_hom_id_app _)
-          fun _ ↦ rfl })
-    fun h ↦ hom_ext ((_root_.CommAlgCat.restrictScalarsCompIso.{u} f g).hom.naturality h.alg)
+    (fun X ↦ isoOfBaseAlgIso
+      ((_root_.CommAlgCat.restrictScalarsComp.{u} f g).app X.baseAlg)
+      (_root_.CommAlgCat.restrictScalarsComp_hom_app_hom_apply f g X.baseAlg)
+      (_root_.CommAlgCat.restrictScalarsComp_inv_app_hom_apply f g X.baseAlg))
+    fun h ↦ hom_ext ((_root_.CommAlgCat.restrictScalarsComp.{u} f g).hom.naturality h.alg)
       fun _ ↦ rfl
 
 /-- The square-zero extension of a restricted Hodge pair is naturally isomorphic to the restriction
@@ -161,14 +147,11 @@ noncomputable def restrictScalarsSqZeroExtIso :
       have hcomm (r : E) :
           algebraMap E (_root_.CommAlgCat.restrictScalarsObj f (sqZeroExt.obj X)) r =
             algebraMap E (sqZeroExt.obj ((restrictScalars f).obj X)) r :=
-        have h1 := TrivSqZeroExt.algebraMap_eq_inl' (S := k) (R := X.baseAlg)
-          (M := X.Index → X.baseAlg) (f r)
-        have h2 := TrivSqZeroExt.algebraMap_eq_inl' (S := E)
-          (R := _root_.CommAlgCat.restrictScalarsObj f X.baseAlg)
-          (M := X.Index → _root_.CommAlgCat.restrictScalarsObj f X.baseAlg) r
-        (_root_.CommAlgCat.algebraMap_restrictScalarsObj f (sqZeroExt.obj X) r).trans
-          (h1.trans ((congrArg TrivSqZeroExt.inl
-            (_root_.CommAlgCat.algebraMap_restrictScalarsObj f X.baseAlg r)).symm.trans h2.symm))
+        (TrivSqZeroExt.algebraMap_eq_inl' (S := k) (R := X.baseAlg)
+          (M := X.Index → X.baseAlg) (f r)).trans
+          (TrivSqZeroExt.algebraMap_eq_inl' (S := E)
+            (R := _root_.CommAlgCat.restrictScalarsObj f X.baseAlg)
+            (M := X.Index → _root_.CommAlgCat.restrictScalarsObj f X.baseAlg) r).symm
       { hom := _root_.CommAlgCat.ofHom
           (R := E) (X := (restrictScalars f ⋙ sqZeroExt).obj X)
           (Y := (sqZeroExt ⋙ _root_.CommAlgCat.restrictScalars f).obj X)
@@ -181,15 +164,10 @@ noncomputable def restrictScalarsSqZeroExtIso :
             commutes' := fun r ↦ hcomm r }
         hom_inv_id := _root_.CommAlgCat.hom_ext (AlgHom.ext fun _ ↦ rfl)
         inv_hom_id := _root_.CommAlgCat.hom_ext (AlgHom.ext fun _ ↦ rfl) })
-    fun g ↦ _root_.CommAlgCat.hom_ext (AlgHom.ext fun ⟨a, m⟩ ↦ by
-      have h1 := sqZeroExt_map_hom_apply ((restrictScalars f).map g) (a, m)
-      have h2 := sqZeroExt_map_hom_apply g (a, m)
-      have h3 := _root_.CommAlgCat.restrictScalarsMap_hom_apply f (sqZeroExt.map g) (a, m)
-      have halg := _root_.CommAlgCat.restrictScalarsMap_hom_apply f g.alg a
-      have hmod : ((restrictScalars f).map g).mod m = g.mod m :=
-        congrArg (fun φ ↦ φ m) (restrictScalars_map_mod f g)
-      refine h1.trans (Eq.trans ?_ (h3.trans h2).symm)
-      exact congrArg₂ (· + ·) (congrArg TrivSqZeroExt.inl halg) (congrArg TrivSqZeroExt.inr hmod))
+    fun g ↦ _root_.CommAlgCat.hom_ext (AlgHom.ext fun z ↦ by
+      simp only [_root_.CommAlgCat.hom_comp, AlgHom.comp_apply, Functor.comp_map]
+      exact (sqZeroExt_map_hom_apply ((restrictScalars f).map g) z).trans
+        (sqZeroExt_map_hom_apply g z).symm)
 
 /-- The forward component of `restrictScalarsSqZeroExtIso f` acts as the identity on elements. -/
 @[simp]
@@ -228,13 +206,9 @@ noncomputable def restrictScalarsExteriorAlgIso :
         hom_inv_id := AlgCat.hom_ext _ (AlgHom.ext fun _ ↦ rfl)
         inv_hom_id := AlgCat.hom_ext _ (AlgHom.ext fun _ ↦ rfl) })
     fun g ↦ AlgCat.hom_ext _ (AlgHom.ext fun x ↦ by
-      have h1 := exteriorAlg_map_hom_apply ((restrictScalars f).map g) x
-      have h2 := exteriorAlg_map_hom_apply g x
-      rw [AlgCat.hom_comp, AlgCat.hom_comp, AlgHom.comp_apply, AlgHom.comp_apply,
-        Functor.comp_map, Functor.comp_map]
-      exact h1.trans <| by
-        rw [restrictScalars_map_mod]
-        exact h2.symm)
+      simp only [AlgCat.hom_comp, AlgHom.comp_apply, Functor.comp_map, AlgCat.hom_ofHom]
+      exact (exteriorAlg_map_hom_apply ((restrictScalars f).map g) x).trans
+        (exteriorAlg_map_hom_apply g x).symm)
 
 /-- The forward component of `restrictScalarsExteriorAlgIso f` acts as the identity on elements. -/
 @[simp]
@@ -279,19 +253,9 @@ theorem whiskerLeft_restrictScalars_exteriorAction (c : E) :
       (restrictScalarsExteriorIso f).hom ≫ (exteriorAction (k := k) (f c)).asHom := by
   refine NatTrans.ext (funext fun X ↦ AddCommGrpCat.hom_ext (AddMonoidHom.ext fun x ↦ ?_))
   simp only [NatTrans.comp_app, ConcreteCategory.comp_apply, Functor.whiskerLeft_app,
-    restrictScalarsExteriorIso_hom_app_apply]
-  have h1 := Functor.moduleScalarAction_app_apply
-    (exteriorAlg ⋙ forget₂ (AlgCat.{u} E) (ModuleCat.{u} E)) c ((restrictScalars f).obj X) x
-  have h2 := Functor.moduleScalarAction_app_apply
-    (exteriorAlg ⋙ forget₂ (AlgCat.{u} k) (ModuleCat.{u} k)) (f c) X x
-  let yE : ExteriorAlgebra (_root_.CommAlgCat.restrictScalarsObj f X.baseAlg)
-      (X.Index → _root_.CommAlgCat.restrictScalarsObj f X.baseAlg) := x
-  let yk : ExteriorAlgebra X.baseAlg (X.Index → X.baseAlg) := x
-  have hsmul : c • yE = f c • yk := by
-    rw [← algebraMap_smul (_root_.CommAlgCat.restrictScalarsObj f X.baseAlg) c yE,
-      ← algebraMap_smul X.baseAlg (f c) yk]
-    exact congrArg (· • yk) (_root_.CommAlgCat.algebraMap_restrictScalarsObj f X.baseAlg c)
-  exact h1.trans (hsmul.trans h2.symm)
+    exteriorAction]
+  rw [Functor.moduleScalarAction_app_apply, Functor.moduleScalarAction_app_apply]
+  exact ((restrictScalarsExteriorAlgIso f).hom.app X).hom.toLinearMap.map_smul c x
 
 /-- Whiskering `scaleEnd (f c)` on the right by `restrictScalars f` agrees with whiskering
 `scaleEnd c` on the left by `restrictScalars f`. -/
@@ -302,135 +266,159 @@ theorem whiskerRight_scaleEnd_restrictScalars (c : E) :
   · simp only [Functor.whiskerRight_app, Functor.whiskerLeft_app, restrictScalars_map_alg,
       scaleEnd_app_alg]
     exact (_root_.CommAlgCat.restrictScalars f).map_id X.baseAlg
-  · have h1 := scaleEnd_app_mod_apply (f c) X (Pi.single i 1)
-    have h2 := scaleEnd_app_mod_apply c ((restrictScalars f).obj X) (Pi.single i 1)
-    simp only [Functor.whiskerRight_app, Functor.whiskerLeft_app, restrictScalars_map_mod]
-    exact h1.trans ((congrArg (· • Pi.single i (1 : X.baseAlg))
-      (_root_.CommAlgCat.algebraMap_restrictScalarsObj f X.baseAlg c).symm).trans h2.symm)
+  · simp only [Functor.whiskerRight_app, Functor.whiskerLeft_app, restrictScalars_map_mod]
+    exact (scaleEnd_app_mod_apply (f c) X (Pi.single i 1)).trans
+      (scaleEnd_app_mod_apply c ((restrictScalars f).obj X) (Pi.single i 1)).symm
 
-
-/-- The algebra component of `(restrictScalarsIdIso k).hom.app X` is
-`(CommAlgCat.restrictScalarsIdIso k).hom.app X.baseAlg`. -/
+/-- The algebra component of `(restrictScalarsId k).hom.app X` is
+`(CommAlgCat.restrictScalarsId k).hom.app X.baseAlg`. -/
 @[simp]
-theorem restrictScalarsIdIso_hom_app_alg (k : Type u) [CommRing k] (X : HodgePair.{u} k) :
-    ((restrictScalarsIdIso k).hom.app X).alg =
-      (_root_.CommAlgCat.restrictScalarsIdIso.{u} k).hom.app X.baseAlg :=
+theorem restrictScalarsId_hom_app_alg (k : Type u) [CommRing k] (X : HodgePair.{u} k) :
+    ((restrictScalarsId k).hom.app X).alg =
+      (_root_.CommAlgCat.restrictScalarsId.{u} k).hom.app X.baseAlg :=
   (rfl)
 
-/-- The module component of `(restrictScalarsIdIso k).hom.app X` acts as the identity. -/
+/-- The module component of `(restrictScalarsId k).hom.app X` acts as the identity. -/
 @[simp]
-theorem restrictScalarsIdIso_hom_app_mod_apply (k : Type u) [CommRing k] (X : HodgePair.{u} k)
+theorem restrictScalarsId_hom_app_mod_apply (k : Type u) [CommRing k] (X : HodgePair.{u} k)
     (v : X.Index → X.baseAlg) :
-    ((restrictScalarsIdIso k).hom.app X).mod v = v :=
+    ((restrictScalarsId k).hom.app X).mod v = v :=
   (rfl)
 
-/-- The algebra component of `(restrictScalarsCompIso f g).inv.app X` is
-`(CommAlgCat.restrictScalarsCompIso f g).inv.app X.baseAlg`. -/
+/-- The algebra component of `(restrictScalarsId k).inv.app X` is
+`(CommAlgCat.restrictScalarsId k).inv.app X.baseAlg`. -/
 @[simp]
-theorem restrictScalarsCompIso_inv_app_alg {L : Type u} [CommRing L] (f : E →+* k) (g : k →+* L)
+theorem restrictScalarsId_inv_app_alg (k : Type u) [CommRing k] (X : HodgePair.{u} k) :
+    ((restrictScalarsId k).inv.app X).alg =
+      (_root_.CommAlgCat.restrictScalarsId.{u} k).inv.app X.baseAlg :=
+  (rfl)
+
+/-- The module component of `(restrictScalarsId k).inv.app X` acts as the identity. -/
+@[simp]
+theorem restrictScalarsId_inv_app_mod_apply (k : Type u) [CommRing k] (X : HodgePair.{u} k)
+    (v : X.Index → X.baseAlg) :
+    ((restrictScalarsId k).inv.app X).mod v = v :=
+  (rfl)
+
+/-- The algebra component of `(restrictScalarsComp f g).hom.app X` is
+`(CommAlgCat.restrictScalarsComp f g).hom.app X.baseAlg`. -/
+@[simp]
+theorem restrictScalarsComp_hom_app_alg {L : Type u} [CommRing L] (f : E →+* k) (g : k →+* L)
     (X : HodgePair.{u} L) :
-    ((restrictScalarsCompIso f g).inv.app X).alg =
-      (_root_.CommAlgCat.restrictScalarsCompIso.{u} f g).inv.app X.baseAlg :=
+    ((restrictScalarsComp f g).hom.app X).alg =
+      (_root_.CommAlgCat.restrictScalarsComp.{u} f g).hom.app X.baseAlg :=
   (rfl)
 
-/-- The module component of `(restrictScalarsCompIso f g).inv.app X` acts as the identity. -/
+/-- The module component of `(restrictScalarsComp f g).hom.app X` acts as the identity. -/
 @[simp]
-theorem restrictScalarsCompIso_inv_app_mod_apply {L : Type u} [CommRing L] (f : E →+* k)
+theorem restrictScalarsComp_hom_app_mod_apply {L : Type u} [CommRing L] (f : E →+* k)
     (g : k →+* L) (X : HodgePair.{u} L) (v : X.Index → X.baseAlg) :
-    ((restrictScalarsCompIso f g).inv.app X).mod v = v :=
+    ((restrictScalarsComp f g).hom.app X).mod v = v :=
   (rfl)
 
-
-/-- The algebra map of `(restrictScalarsIdIso k).hom.app X` acts as the identity on elements. -/
+/-- The algebra component of `(restrictScalarsComp f g).inv.app X` is
+`(CommAlgCat.restrictScalarsComp f g).inv.app X.baseAlg`. -/
 @[simp]
-theorem restrictScalarsIdIso_hom_app_alg_hom_apply (k : Type u) [CommRing k] (X : HodgePair.{u} k)
-    (a : X.baseAlg) :
-    (((restrictScalarsIdIso k).hom.app X).alg).hom a = a :=
-  _root_.CommAlgCat.restrictScalarsIdIso_hom_app_hom_apply k X.baseAlg a
+theorem restrictScalarsComp_inv_app_alg {L : Type u} [CommRing L] (f : E →+* k) (g : k →+* L)
+    (X : HodgePair.{u} L) :
+    ((restrictScalarsComp f g).inv.app X).alg =
+      (_root_.CommAlgCat.restrictScalarsComp.{u} f g).inv.app X.baseAlg :=
+  (rfl)
 
-/-- The algebra map of `(restrictScalarsCompIso f g).inv.app X` acts as the identity on elements. -/
+/-- The module component of `(restrictScalarsComp f g).inv.app X` acts as the identity. -/
 @[simp]
-theorem restrictScalarsCompIso_inv_app_alg_hom_apply {L : Type u} [CommRing L] (f : E →+* k)
-    (g : k →+* L) (X : HodgePair.{u} L) (a : X.baseAlg) :
-    (((restrictScalarsCompIso f g).inv.app X).alg).hom a = a :=
-  _root_.CommAlgCat.restrictScalarsCompIso_inv_app_hom_apply f g X.baseAlg a
+theorem restrictScalarsComp_inv_app_mod_apply {L : Type u} [CommRing L] (f : E →+* k)
+    (g : k →+* L) (X : HodgePair.{u} L) (v : X.Index → X.baseAlg) :
+    ((restrictScalarsComp f g).inv.app X).mod v = v :=
+  (rfl)
 
+/-- If a morphism of Hodge pairs on the same underlying ring and index set acts as the identity on
+both components, then `exteriorAddCommGrp.map` acts as the identity. -/
+private theorem exteriorAddCommGrp_map_of_eq_id {k : Type u} [CommRing k]
+    {R : Type u} [CommRing R] {alg₁ alg₂ : Algebra k R}
+    {ι : Type u} [Fintype ι] [LinearOrder ι]
+    (φ : ({ baseAlg := @_root_.CommAlgCat.of k _ R _ alg₁, Index := ι } : HodgePair.{u} k) ⟶
+      { baseAlg := @_root_.CommAlgCat.of k _ R _ alg₂, Index := ι })
+    (halg : ∀ a : R, φ.alg.hom a = a) (hmod : ∀ v : ι → R, φ.mod v = v)
+    (x : ExteriorAlgebra R (ι → R)) :
+    exteriorAddCommGrp.map φ x = x := by
+  rw [exteriorAddCommGrp_map_apply]
+  refine ExteriorAlgebra.induction (fun r ↦ ?_) (fun v ↦ ?_) (fun a b ha hb ↦ ?_)
+    (fun a b ha hb ↦ ?_) x
+  · simp [halg]; rfl
+  · simp [hmod]; rfl
+  · simp [map_mul, ha, hb]; rfl
+  · simp [map_add, ha, hb]; rfl
 
-/-- Coherence of `restrictScalarsExteriorIso` with `restrictScalarsIdIso`. -/
-theorem whiskerRight_restrictScalarsIdIso_exteriorAddCommGrp (k : Type u) [CommRing k] :
-    Functor.whiskerRight (restrictScalarsIdIso k).hom (exteriorAddCommGrp (k := k)) ≫ 𝟙 _ =
+/-- If a morphism of Hodge pairs on the same underlying ring and index set acts as the identity on
+both components, then `sqZeroExt.map` acts as the identity. -/
+private theorem sqZeroExt_map_hom_of_eq_id {k : Type u} [CommRing k]
+    {R : Type u} [CommRing R] {alg₁ alg₂ : Algebra k R}
+    {ι : Type u} [Fintype ι] [LinearOrder ι]
+    (φ : ({ baseAlg := @_root_.CommAlgCat.of k _ R _ alg₁, Index := ι } : HodgePair.{u} k) ⟶
+      { baseAlg := @_root_.CommAlgCat.of k _ R _ alg₂, Index := ι })
+    (halg : ∀ a : R, φ.alg.hom a = a) (hmod : ∀ v : ι → R, φ.mod v = v)
+    (z : TrivSqZeroExt R (ι → R)) :
+    (sqZeroExt.map φ).hom z = z := by
+  rw [sqZeroExt_map_hom_apply]
+  simp only [halg, hmod]
+  exact TrivSqZeroExt.inl_fst_add_inr_snd_eq z
+
+/-- Coherence of `restrictScalarsExteriorIso` with `restrictScalarsId`. -/
+theorem whiskerRight_restrictScalarsId_exteriorAddCommGrp (k : Type u) [CommRing k] :
+    Functor.whiskerRight (restrictScalarsId k).hom (exteriorAddCommGrp (k := k)) =
       (restrictScalarsExteriorIso (RingHom.id k)).hom := by
   refine NatTrans.ext (funext fun X ↦ AddCommGrpCat.hom_ext (AddMonoidHom.ext fun y ↦ ?_))
-  simp only [NatTrans.comp_app, ConcreteCategory.comp_apply, Functor.whiskerRight_app,
-    NatTrans.id_app, ConcreteCategory.id_apply]
-  have hmap := exteriorAddCommGrp_map_apply ((restrictScalarsIdIso k).hom.app X) y
-  have hiso := restrictScalarsExteriorIso_hom_app_apply (RingHom.id k) X y
-  refine hmap.trans (Eq.trans ?_ hiso.symm)
-  refine ExteriorAlgebra.induction (fun r ↦ ?_) (fun v ↦ ?_) (fun a b ha hb ↦ ?_)
-    (fun a b ha hb ↦ ?_) (y : ExteriorAlgebra X.baseAlg (X.Index → X.baseAlg))
-  · exact (ExteriorAlgebra.semilinearMap_algebraMap _ r).trans
-      (congrArg _ (restrictScalarsIdIso_hom_app_alg_hom_apply k X r))
-  · exact (ExteriorAlgebra.semilinearMap_ι _ v).trans
-      (congrArg _ (restrictScalarsIdIso_hom_app_mod_apply k X v))
-  · exact (map_mul (ExteriorAlgebra.semilinearMap _) a b).trans (congrArg₂ (· * ·) ha hb)
-  · exact (_root_.map_add _ a b).trans (congrArg₂ (· + ·) ha hb)
+  simp only [Functor.whiskerRight_app]
+  exact exteriorAddCommGrp_map_of_eq_id ((restrictScalarsId k).hom.app X)
+    (_root_.CommAlgCat.restrictScalarsId_hom_app_hom_apply k X.baseAlg)
+    (restrictScalarsId_hom_app_mod_apply k X) y
 
-/-- Coherence of `restrictScalarsSqZeroExtIso` with `restrictScalarsIdIso`. -/
-theorem restrictScalarsSqZeroExtIso_inv_comp_id (k : Type u) [CommRing k] :
+/-- Coherence of `restrictScalarsSqZeroExtIso` with `restrictScalarsId`. -/
+theorem restrictScalarsSqZeroExtIso_inv_comp_whiskerRight_restrictScalarsId
+    (k : Type u) [CommRing k] :
     (restrictScalarsSqZeroExtIso (RingHom.id k)).inv ≫
-        Functor.whiskerRight (restrictScalarsIdIso k).hom sqZeroExt =
-      sqZeroExt.whiskerLeft (_root_.CommAlgCat.restrictScalarsIdIso.{u} k).hom := by
+        Functor.whiskerRight (restrictScalarsId k).hom sqZeroExt =
+      sqZeroExt.whiskerLeft (_root_.CommAlgCat.restrictScalarsId.{u} k).hom := by
   refine NatTrans.ext (funext fun X ↦ _root_.CommAlgCat.hom_ext (AlgHom.ext fun z ↦ ?_))
   simp only [NatTrans.comp_app, Functor.whiskerRight_app, Functor.whiskerLeft_app,
-    _root_.CommAlgCat.hom_comp, AlgHom.comp_apply, restrictScalarsSqZeroExtIso_inv_app_hom_apply]
-  have hmap := sqZeroExt_map_hom_apply ((restrictScalarsIdIso k).hom.app X) z
-  have hiso := _root_.CommAlgCat.restrictScalarsIdIso_hom_app_hom_apply k (sqZeroExt.obj X) z
-  refine hmap.trans (Eq.trans ?_ hiso.symm)
-  exact (congrArg₂ (· + ·)
-    (congrArg TrivSqZeroExt.inl (restrictScalarsIdIso_hom_app_alg_hom_apply k X z.fst))
-    (congrArg TrivSqZeroExt.inr (restrictScalarsIdIso_hom_app_mod_apply k X z.snd))).trans
-    (TrivSqZeroExt.inl_fst_add_inr_snd_eq z)
+    _root_.CommAlgCat.hom_comp, AlgHom.comp_apply,
+    restrictScalarsSqZeroExtIso_inv_app_hom_apply]
+  rw [_root_.CommAlgCat.restrictScalarsId_hom_app_hom_apply k (sqZeroExt.obj X) z]
+  exact sqZeroExt_map_hom_of_eq_id ((restrictScalarsId k).hom.app X)
+    (_root_.CommAlgCat.restrictScalarsId_hom_app_hom_apply k X.baseAlg)
+    (restrictScalarsId_hom_app_mod_apply k X) z
 
-/-- Coherence of `restrictScalarsExteriorIso` with `restrictScalarsCompIso`. -/
-theorem whiskerRight_restrictScalarsCompIso_exteriorAddCommGrp {L : Type u} [CommRing L]
+/-- Coherence of `restrictScalarsExteriorIso` with `restrictScalarsComp`. -/
+theorem whiskerRight_restrictScalarsComp_exteriorAddCommGrp {L : Type u} [CommRing L]
     (f : E →+* k) (g : k →+* L) :
-    Functor.whiskerRight (restrictScalarsCompIso f g).inv (exteriorAddCommGrp (k := E)) ≫
+    Functor.whiskerRight (restrictScalarsComp f g).inv (exteriorAddCommGrp (k := E)) ≫
         (restrictScalarsExteriorIso (g.comp f)).hom =
       (restrictScalars g).whiskerLeft (restrictScalarsExteriorIso f).hom ≫
         (restrictScalarsExteriorIso g).hom := by
   refine NatTrans.ext (funext fun X ↦ AddCommGrpCat.hom_ext (AddMonoidHom.ext fun y ↦ ?_))
   simp only [NatTrans.comp_app, ConcreteCategory.comp_apply, Functor.whiskerRight_app,
     Functor.whiskerLeft_app, restrictScalarsExteriorIso_hom_app_apply]
-  have hmap := exteriorAddCommGrp_map_apply ((restrictScalarsCompIso f g).inv.app X) y
-  have hiso := restrictScalarsExteriorIso_hom_app_apply f ((restrictScalars g).obj X) y
-  refine hmap.trans (Eq.trans ?_ hiso.symm)
-  refine ExteriorAlgebra.induction (fun r ↦ ?_) (fun v ↦ ?_) (fun a b ha hb ↦ ?_)
-    (fun a b ha hb ↦ ?_) (y : ExteriorAlgebra X.baseAlg (X.Index → X.baseAlg))
-  · exact (ExteriorAlgebra.semilinearMap_algebraMap _ r).trans
-      (congrArg _ (restrictScalarsCompIso_inv_app_alg_hom_apply f g X r))
-  · exact (ExteriorAlgebra.semilinearMap_ι _ v).trans
-      (congrArg _ (restrictScalarsCompIso_inv_app_mod_apply f g X v))
-  · exact (map_mul (ExteriorAlgebra.semilinearMap _) a b).trans (congrArg₂ (· * ·) ha hb)
-  · exact (_root_.map_add _ a b).trans (congrArg₂ (· + ·) ha hb)
+  exact exteriorAddCommGrp_map_of_eq_id ((restrictScalarsComp f g).inv.app X)
+    (_root_.CommAlgCat.restrictScalarsComp_inv_app_hom_apply f g X.baseAlg)
+    (restrictScalarsComp_inv_app_mod_apply f g X) y
 
-/-- Coherence of `restrictScalarsSqZeroExtIso` with `restrictScalarsCompIso`. -/
-theorem restrictScalarsSqZeroExtIso_inv_comp_comp {L : Type u} [CommRing L]
-    (f : E →+* k) (g : k →+* L) :
+/-- Coherence of `restrictScalarsSqZeroExtIso` with `restrictScalarsComp`. -/
+theorem restrictScalarsSqZeroExtIso_inv_whiskerRight_comp_whiskerRight_restrictScalarsComp
+    {L : Type u} [CommRing L] (f : E →+* k) (g : k →+* L) :
     (Functor.whiskerRight (restrictScalarsSqZeroExtIso g).inv
         (_root_.CommAlgCat.restrictScalars f) ≫
         (restrictScalars g).whiskerLeft (restrictScalarsSqZeroExtIso f).inv) ≫
-        Functor.whiskerRight (restrictScalarsCompIso f g).inv sqZeroExt =
-      sqZeroExt.whiskerLeft (_root_.CommAlgCat.restrictScalarsCompIso.{u} f g).inv ≫
+        Functor.whiskerRight (restrictScalarsComp f g).inv sqZeroExt =
+      sqZeroExt.whiskerLeft (_root_.CommAlgCat.restrictScalarsComp.{u} f g).inv ≫
         (restrictScalarsSqZeroExtIso (g.comp f)).inv := by
   refine NatTrans.ext (funext fun X ↦ _root_.CommAlgCat.hom_ext (AlgHom.ext fun z ↦ ?_))
   simp only [NatTrans.comp_app, Functor.whiskerRight_app, Functor.whiskerLeft_app,
-    _root_.CommAlgCat.hom_comp, AlgHom.comp_apply, restrictScalarsSqZeroExtIso_inv_app_hom_apply]
-  have hmap := sqZeroExt_map_hom_apply ((restrictScalarsCompIso f g).inv.app X) z
-  have hiso := _root_.CommAlgCat.restrictScalarsCompIso_inv_app_hom_apply f g (sqZeroExt.obj X) z
-  refine hmap.trans (Eq.trans ?_ hiso.symm)
-  exact (congrArg₂ (· + ·)
-    (congrArg TrivSqZeroExt.inl (restrictScalarsCompIso_inv_app_alg_hom_apply f g X z.fst))
-    (congrArg TrivSqZeroExt.inr (restrictScalarsCompIso_inv_app_mod_apply f g X z.snd))).trans
-    (TrivSqZeroExt.inl_fst_add_inr_snd_eq z)
+    _root_.CommAlgCat.hom_comp, AlgHom.comp_apply,
+    restrictScalarsSqZeroExtIso_inv_app_hom_apply]
+  rw [_root_.CommAlgCat.restrictScalarsComp_inv_app_hom_apply f g (sqZeroExt.obj X) z]
+  exact sqZeroExt_map_hom_of_eq_id ((restrictScalarsComp f g).inv.app X)
+    (_root_.CommAlgCat.restrictScalarsComp_inv_app_hom_apply f g X.baseAlg)
+    (restrictScalarsComp_inv_app_mod_apply f g X) z
 
 end TauCeti.CommAlgCat.HodgePair
