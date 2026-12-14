@@ -6,14 +6,15 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Complex.Basic
+public import Mathlib.LinearAlgebra.Matrix.Permutation
 public import Mathlib.LinearAlgebra.UnitaryGroup
 public import TauCeti.LinearAlgebra.Matrix.BlockSucc
 public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Branching.Vector
 public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Gram.Basic
+public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Gram.Poly
 import TauCeti.LinearAlgebra.Matrix.Permutation
 import TauCeti.LinearAlgebra.Matrix.PosSemidef.AdjointBound
 import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Gram.Adjoint
-import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Gram.Poly
 import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.HighestCoefficient
 import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Multiplication.Gram
 import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.UnitaryIrreducible
@@ -37,6 +38,8 @@ submultiplicativity for the multiplication matrix yields `‖T *ᵥ ξ‖²_{G_{
   `C` of an intertwiner `T` intertwines the corresponding Schur matrices with conjugate scalar.
 * `TauCeti.DualWeylModule.exists_gramMatrix_mul_eq_conjTranspose_mul_and_mul_eq_smul_one`: existence
   of the Hermitian Gram-adjoint `C` and scalar `m` with `G_ν * C = Tᴴ * G_{μ₀}` and `T * C = m • 1`.
+* `TauCeti.DualWeylModule.branchVector_eq_gramPoly_mul_gramPoly`: factorization of `branchVector`
+  into the product of two evaluation `gramPoly` polynomials.
 * `TauCeti.DualWeylModule.re_star_dotProduct_gramMatrix_mulVec_le_mul_of_branchVector`: for a
   `U(N)`-equivariant complex matrix `T` whose top row on `G_{μ₀} *ᵥ ev_1` expands to
   `c • branchVector ℂ hγ hκ`,
@@ -128,12 +131,31 @@ theorem exists_gramMatrix_mul_eq_conjTranspose_mul_and_mul_eq_smul_one {μ₀ ν
         schurMatrix_mul_of_gramMatrix_mul_eq_conjTranspose_mul hGC hTuI
     have hdet_ne : U.det ^ d ≠ 0 :=
       zpow_ne_zero d (isUnit_iff_ne_zero.mp (Matrix.UnitaryGroup.det_isUnit u))
-    exact smul_right_injective _ hdet_ne (by
-      dsimp only
-      rw [Matrix.mul_assoc T C, ← Matrix.mul_smul T, ← hadj, ← Matrix.mul_assoc, hT u,
-        Matrix.smul_mul, Matrix.mul_assoc])
+    exact smul_right_injective _ hdet_ne <| calc
+      U.det ^ d • (T * C * schurMatrix μ₀ U)
+        = T * (U.det ^ d • (C * schurMatrix μ₀ U)) := by rw [Matrix.mul_smul, Matrix.mul_assoc]
+      _ = T * schurMatrix ν (blockSucc U) * C := by rw [← hadj, Matrix.mul_assoc]
+      _ = U.det ^ d • (schurMatrix μ₀ U * (T * C)) := by
+          rw [hT u, Matrix.smul_mul, Matrix.mul_assoc]
   obtain ⟨m, hm⟩ := exists_eq_smul_one_of_commute_schurMatrix hcomm
   exact ⟨C, m, hGC, hm⟩
+
+/-- **Factorization of `branchVector` into two evaluation Gram polynomials.** Over any commutative
+ring `R`, `branchVector R hγ hκ hγn hκn` equals the product of `gramPoly` at the `finRotate`
+permutation evaluation vector for `γ` and `gramPoly` at the identity evaluation vector for `κ`. -/
+theorem branchVector_eq_gramPoly_mul_gramPoly {R : Type*} [CommRing R] {γ κ : YoungDiagram}
+    (hγ : γ.colLen 0 ≤ N + 1) (hκ : κ.colLen 0 ≤ N) (hγn : γ.colLen 0 ≤ n) (hκn : κ.colLen 0 ≤ n) :
+    branchVector R hγ hκ hγn hκn =
+      gramPoly R (N + 1) γ hγn (evalVector γ hγ (Equiv.Perm.permMatrix R (finRotate (N + 1)))) *
+        gramPoly R (N + 1) κ hκn (evalVector κ (hκ.trans (Nat.le_succ N)) 1) := by
+  classical
+  have hP : (Equiv.Perm.permMatrix R (finRotate (N + 1)))ᵀ =
+      (1 : Matrix _ _ R).submatrix (finRotate (N + 1)).symm id := by
+    rw [Matrix.transpose_permMatrix, ← Matrix.permMatrixHom_apply,
+      ← Matrix.mul_one (Matrix.permMatrixHom (R := R) (finRotate (N + 1))),
+      Matrix.permMatrixHom_mul]
+  rw [branchVector_def, gramPoly_evalVector hγ, hP,
+    evalVector_one_eq_single_highestWeight, gramPoly_single_highestWeight]
 
 /-- **Gram norm bound for a complex equivariant branching matrix.** Let `ν = γ + κ` (as sums of row
 lengths) with `γ.colLen 0 ≤ N + 1`, `κ.colLen 0 ≤ N`, `μ₀.colLen 0 ≤ N`, and `ν.colLen 0 ≤ n`. If a
@@ -164,34 +186,36 @@ theorem re_star_dotProduct_gramMatrix_mulVec_le_mul_of_branchVector {γ κ ν μ
     simpa only [Matrix.permMatrix_one] using
       star_evalVector_permMatrix_dotProduct_gramMatrix_mulVec_self (R := ℂ) (hμ := hμ₀) 1
   let σ : Equiv.Perm (Fin (N + 1)) := finRotate (N + 1)
+  have hγn := (YoungDiagram.colLen_le_of_rowLen_eq_add_left hγκ 0).trans hνn
+  have hκn := (YoungDiagram.colLen_le_of_rowLen_eq_add_right hγκ 0).trans hνn
   have hCv_conj : gramMatrix ℂ (N + 1) ν *ᵥ (C *ᵥ v) = star ((gramMatrix ℂ N μ₀ *ᵥ v) ᵥ* T) := by
     have hGv : star (gramMatrix ℂ N μ₀ *ᵥ v) = gramMatrix ℂ N μ₀ *ᵥ v := by
-      ext U; simp [v, evalVector_one_eq_single_highestWeight,
-        col_gramMatrix_highestWeight, Pi.single_apply]
+      ext U; simp [v, evalVector_one_eq_single_highestWeight, col_gramMatrix_highestWeight,
+        Pi.single_apply]
     rw [mulVec_mulVec, hGC, ← mulVec_mulVec]; conv_lhs => rw [← hGv]; rw [← star_vecMul]
+  have hmap : ∑ U, star (((gramMatrix ℂ N μ₀ *ᵥ v) ᵥ* T) U) •
+        bideterminant ℂ ν hνn (ssytFilling U) = star c • branchVector ℂ hγ hκ hγn hκn := by
+    simpa only [map_sum, MvPolynomial.smul_eq_C_mul, map_mul, MvPolynomial.map_C,
+      map_bideterminant, map_branchVector, starRingEnd_apply] using
+      congrArg (MvPolynomial.map (starRingEnd ℂ)) hT_top
   have hpoly : gramPoly ℂ (N + 1) ν hνn (C *ᵥ v) =
-      gramPoly ℂ (N + 1) γ ((YoungDiagram.colLen_le_of_rowLen_eq_add_left hγκ 0).trans hνn)
-        (star c • evalVector γ hγ (σ.permMatrix ℂ)) *
-      gramPoly ℂ (N + 1) κ ((YoungDiagram.colLen_le_of_rowLen_eq_add_right hγκ 0).trans hνn)
-        (evalVector κ (hκ.trans (Nat.le_succ N)) 1) := by
-    have hmap := congrArg (MvPolynomial.map (starRingEnd ℂ)) hT_top
-    rw [map_sum] at hmap
-    simp_rw [MvPolynomial.smul_eq_C_mul, map_mul, MvPolynomial.map_C, map_bideterminant,
-      map_branchVector, ← MvPolynomial.smul_eq_C_mul, starRingEnd_apply] at hmap
-    have hP : (σ.permMatrix ℂ)ᵀ = (1 : Matrix _ _ ℂ).submatrix σ.symm id := by
-      rw [Matrix.transpose_permMatrix, ← Matrix.permMatrixHom_apply,
-        ← Matrix.mul_one (Matrix.permMatrixHom (R := ℂ) σ), Matrix.permMatrixHom_mul]
-    rw [gramPoly_apply, hCv_conj]; simp only [Pi.star_apply]
-    rw [hmap, branchVector_def, map_smul, gramPoly_evalVector hγ, hP,
-      evalVector_one_eq_single_highestWeight, gramPoly_single_highestWeight, smul_mul_assoc]
+      gramPoly ℂ (N + 1) γ hγn (star c • evalVector γ hγ (σ.permMatrix ℂ)) *
+        gramPoly ℂ (N + 1) κ hκn (evalVector κ (hκ.trans (Nat.le_succ N)) 1) := calc
+    gramPoly ℂ (N + 1) ν hνn (C *ᵥ v)
+      = ∑ U, star (((gramMatrix ℂ N μ₀ *ᵥ v) ᵥ* T) U) • bideterminant ℂ ν hνn (ssytFilling U) := by
+        rw [gramPoly_apply, hCv_conj]; simp only [Pi.star_apply]
+    _ = star c • branchVector ℂ hγ hκ hγn hκn := hmap
+    _ = _ := by rw [branchVector_eq_gramPoly_mul_gramPoly, map_smul, smul_mul_assoc]
   have hCv_le : (star (C *ᵥ v) ⬝ᵥ gramMatrix ℂ (N + 1) ν *ᵥ (C *ᵥ v)).re ≤ ‖c‖ ^ 2 := by
     refine (re_star_dotProduct_gramMatrix_mulVec_le_mul_of_sum_bideterminant_eq hγκ hνn
       (star c • evalVector γ hγ (σ.permMatrix ℂ)) (evalVector κ (hκ.trans (Nat.le_succ N)) 1)
       (C *ᵥ v) (by simpa only [gramPoly_apply] using hpoly)).trans_eq ?_
     have h1 := star_evalVector_permMatrix_dotProduct_gramMatrix_mulVec_self (R := ℂ) (hμ := hγ) σ
-    have h2 := star_evalVector_permMatrix_dotProduct_gramMatrix_mulVec_self (R := ℂ)
-      (hμ := hκ.trans (Nat.le_succ N)) 1
-    rw [Matrix.permMatrix_one] at h2
+    have h2 : star (evalVector κ (hκ.trans (Nat.le_succ N)) 1) ⬝ᵥ
+        gramMatrix ℂ (N + 1) κ *ᵥ evalVector κ (hκ.trans (Nat.le_succ N)) 1 = 1 := by
+      simpa only [Matrix.permMatrix_one] using
+        star_evalVector_permMatrix_dotProduct_gramMatrix_mulVec_self (R := ℂ)
+          (hμ := hκ.trans (Nat.le_succ N)) 1
     simp only [star_smul, mulVec_smul, smul_dotProduct, dotProduct_smul, smul_eq_mul, h1, h2,
       mul_one, Complex.one_re, Complex.star_def, Complex.conj_conj, Complex.conj_mul',
       ← Complex.ofReal_pow, Complex.ofReal_re]
