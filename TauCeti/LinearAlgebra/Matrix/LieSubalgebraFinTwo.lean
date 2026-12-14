@@ -10,6 +10,7 @@ public import Mathlib.Algebra.Field.Defs
 public import Mathlib.Algebra.Group.Even
 public import Mathlib.Data.Matrix.Basic
 public import Mathlib.Data.Matrix.Mul
+public import Mathlib.LinearAlgebra.LinearIndependent.Defs
 public import Mathlib.LinearAlgebra.Span.Defs
 import Mathlib.LinearAlgebra.Dimension.Constructions
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
@@ -34,9 +35,11 @@ complex multiplications.
 
 ## Main declarations
 
-* `TauCeti.eq_top_of_not_commute_of_mul_self_eq_neg_one`: a subspace of `M₂(K)` closed under
+* `Matrix.linearIndependent_one_mul_self_eq_neg_one`: if `J * J = -1` and a nonzero `Y`
+  anticommutes with `J`, then `1, J, Y, J * Y` are linearly independent.
+* `Matrix.eq_top_of_not_commute_of_mul_self_eq_neg_one`: a subspace of `M₂(K)` closed under
   commutators which contains `1`, `J` and a matrix not commuting with `J` is everything.
-* `TauCeti.eq_top_of_forall_map_mem_of_mul_self_eq_neg_one`: the statement over `k` above.
+* `Matrix.eq_top_of_forall_map_mem_of_mul_self_eq_neg_one`: the statement over `k` above.
 
 ## The argument
 
@@ -59,9 +62,7 @@ public section
 
 open Submodule
 
-namespace TauCeti
-
-open Matrix
+namespace Matrix
 
 variable {k K : Type*} [Field k] [Field K] [Algebra k K] {n : Type*} [Fintype n] [DecidableEq n]
   {J Y : Matrix n n K}
@@ -85,7 +86,7 @@ private theorem eq_zero_and_eq_zero_of_smul_one_add_smul_mul_eq_zero
 
 /-- Over a field in which `-1` is not a square, if `J * J = -1` and the nonzero matrix `Y`
 anticommutes with `J`, the matrices `1, J, Y, J * Y` are linearly independent. -/
-private theorem linearIndependent_one_mul_self_eq_neg_one [Nonempty n] (hK : ¬IsSquare (-1 : K))
+theorem linearIndependent_one_mul_self_eq_neg_one [Nonempty n] (hK : ¬IsSquare (-1 : K))
     (hJ : J * J = -1) (hYJ : Y * J = -(J * Y)) (hY : Y ≠ 0) :
     LinearIndependent K ![1, J, Y, J * Y] := by
   rw [Fintype.linearIndependent_iff]
@@ -201,4 +202,4 @@ theorem eq_top_of_forall_map_mem_of_mul_self_eq_neg_one (hK : ¬IsSquare (-1 : K
       span_range_map_algebraMap_eq_top_iff.mp hVtop
     rwa [Subtype.range_coe, span_eq] at htop
 
-end TauCeti
+end Matrix

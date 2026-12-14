@@ -52,7 +52,7 @@ Composing with a `ℚ`-linear form `π : ℝ → ℚ` gives a rational tangent v
 Taking `w = 1` shows `1 ∈ L`, and `J = M_i` is a complex structure, `J * J = -1`. A rational
 matrix commuting with `J` is the matrix of a `ℂ`-linear map, multiplication by some `α`, which
 is real by hypothesis; so it is scalar. The computation in `𝔤𝔩₂` of
-`TauCeti.eq_top_of_forall_map_mem_of_mul_self_eq_neg_one` then shows `L = 𝔤𝔩₂(ℚ)`.
+`Matrix.eq_top_of_forall_map_mem_of_mul_self_eq_neg_one` then shows `L = 𝔤𝔩₂(ℚ)`.
 
 ## Main declarations
 
@@ -233,7 +233,7 @@ theorem mumfordTateHopfIdeal_comoduleDeligneHom_eq_bot
     (LinearMap.ker_eq_bot.mpr (algebraMap ℚ ℝ).injective)
   have hπ₀1 : π₀ 1 = 1 := by simpa using LinearMap.congr_fun hπ₀ 1
   have hL : L = ⊤ := by
-    refine eq_top_of_forall_map_mem_of_mul_self_eq_neg_one (k := ℚ) (K := ℝ)
+    refine Matrix.eq_top_of_forall_map_mem_of_mul_self_eq_neg_one (k := ℚ) (K := ℝ)
       (fun ⟨r, hr⟩ ↦ by nlinarith [mul_self_nonneg r]) ?_ ?_ (Complex.toMatrix_mulLeft_I_mul_self b)
       (map_toMatrix_mulLeft_mem b Complex.I) ?_
     · rintro _ ⟨d, hd, rfl⟩ _ ⟨e, he, rfl⟩
@@ -249,22 +249,6 @@ theorem mumfordTateHopfIdeal_comoduleDeligneHom_eq_bot
   have hdd : d' = d := (tangentLinearEquivMatrix (R := ℚ) (B := ℚ) 2).injective (by
     rwa [tangentLinearEquivMatrix_apply, tangentLinearEquivMatrix_apply])
   rwa [← hdd]
-
-/-- If multiplication by `α` has a rational matrix in the `ℝ`-basis `(1, τ)` of `ℂ`, it preserves
-`ℚ + ℚτ`: it is a rational Hodge endomorphism of `ℂ/(ℤ + ℤτ)`. -/
-private theorem mem_ellipticHodgeEndomorphisms_of_map_eq_toMatrix_mulLeft {τ α : ℂ}
-    (hb0 : b 0 = 1) (hb1 : b 1 = τ) {A : Matrix (Fin 2) (Fin 2) ℚ}
-    (hA : A.map (algebraMap ℚ ℝ) = LinearMap.toMatrix b b (LinearMap.mulLeft ℝ α)) :
-    α ∈ ellipticHodgeEndomorphisms τ := by
-  have hcol (j : Fin 2) : α * b j = (A 0 j : ℂ) + (A 1 j : ℂ) * τ := by
-    have hrepr (i : Fin 2) : b.repr (α * b j) i = (A i j : ℝ) := by
-      simpa [LinearMap.toMatrix_apply] using (congrFun (congrFun hA i) j).symm
-    conv_lhs => rw [← b.sum_repr (α * b j)]
-    rw [Fin.sum_univ_two, hrepr, hrepr, hb0, hb1, Complex.real_smul, Complex.real_smul]
-    push_cast
-    ring
-  exact mem_ellipticHodgeEndomorphisms_iff.mpr ⟨A 0 0, A 0 1, A 1 0, A 1 1,
-    by simpa [hb0] using hcol 0, by simpa [hb1] using hcol 1⟩
 
 /-- **The Mumford–Tate group of `ℂ/(ℤ + ℤτ)` is `GL₂` exactly without complex multiplication.** Let
 `b` be the `ℝ`-basis `(1, τ)` of `ℂ`, spanning `H₁(ℂ/(ℤ + ℤτ), ℚ)`. The Mumford–Tate group of the
