@@ -158,6 +158,8 @@ theorem transitionClass_mul
     C.transitionClass (x * y) = C.transitionClass x + C.transitionClass y := by
   rw [transitionClass_def, transitionClass_def, transitionClass_def,
     NonabelianCechH1.smoothCechHomologyEquiv_mul]
+  -- The source of the connecting map is, by definition, the codomain of `smoothCechHomologyEquiv`:
+  -- the third sheaf of the exponential sequence is `smoothSheafCommGroup` read additively.
   exact map_add _ _ _
 
 /-- The transition class of the inverse of a class, the class of the transition cocycle of the
@@ -167,6 +169,8 @@ theorem transitionClass_inv
     (x : NonabelianCechH1 IM (𝓡 1) ∞ Circle fun i ↦ (C.openSet i : Set M)) :
     C.transitionClass x⁻¹ = -C.transitionClass x := by
   rw [transitionClass_def, transitionClass_def, NonabelianCechH1.smoothCechHomologyEquiv_inv]
+  -- The source of the connecting map is, by definition, the codomain of `smoothCechHomologyEquiv`:
+  -- the third sheaf of the exponential sequence is `smoothSheafCommGroup` read additively.
   exact map_neg _ _
 
 /-- **The transition class as a group homomorphism.** The transition class, as an additive
