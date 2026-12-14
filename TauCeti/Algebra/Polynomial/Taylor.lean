@@ -253,10 +253,9 @@ theorem pow_dvd_iff_forall_aeval_hasseDeriv_eq_zero {R B : Type*} [CommSemiring 
     have h1 : aeval ζ (derivative g) ^ m * aeval ζ q = 0 := by
       have := h m m.lt_add_one
       rw [← coeff_taylor_map_algebraMap, Polynomial.map_mul, Polynomial.map_pow, taylor_mul,
-        taylor_pow, hw, mul_pow, mul_assoc] at this
-      simp only [coeff_X_pow_mul', le_refl, ↓reduceIte, Nat.sub_self] at this
-      rwa [mul_coeff_zero, coeff_zero_eq_eval_zero, eval_pow, ← coeff_zero_eq_eval_zero, hw0,
-        coeff_taylor_map_algebraMap, hasseDeriv_zero'] at this
+        taylor_pow, hw] at this
+      simpa [mul_pow, mul_assoc, coeff_X_pow_mul', coeff_zero_eq_eval_zero (w ^ m),
+        coeff_zero_eq_eval_zero w, ← hw0] using this
     obtain ⟨r, rfl⟩ := hdvd q ((mul_left_mem_nonZeroDivisors_eq_zero_iff (pow_mem hd m)).1 h1)
     rw [pow_succ]
     exact mul_dvd_mul_left _ (dvd_mul_right g r)
