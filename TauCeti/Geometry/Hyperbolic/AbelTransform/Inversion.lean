@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Calculus.WeylFractionalIntegral
-public import TauCeti.Geometry.Hyperbolic.AbelTransform
+public import TauCeti.Geometry.Hyperbolic.AbelTransform.Basic
 import TauCeti.Geometry.Euclidean.Volume.Sphere
 
 /-!
@@ -90,8 +90,14 @@ private theorem eqOn_abelTransform_arcosh {m : ℕ} (hm : m ≠ 0) (F : ℝ → 
       (Ici 1) := fun u hu ↦ by
   simp only [Pi.smul_apply, abelTransform_eq_weylFractionalIntegral hm, cosh_arcosh hu]
 
-/-- **Inversion of the Abel transform in odd dimension** `n = m + 1 = 2k + 1` (even `m = 2k`,
-`k ≥ 1`): for `F` continuous on `[0, ∞)` and vanishing beyond some `R`,
+private theorem abelTransform_inversion_factor (n : ℕ) (a : ℝ) :
+    (-1 : ℝ) ^ n * (2 * π) ^ (-a) * (2 * π) ^ a * (-1) ^ n = 1 := by
+  rw [mul_assoc _ _ ((2 * π) ^ a), ← rpow_add (by positivity), neg_add_cancel, rpow_zero,
+    mul_one, ← mul_pow]
+  norm_num
+
+/-- **Inversion of the Abel transform in odd dimension** `n = m + 1 = 2k + 1` (even `m = 2k`):
+for `F` continuous on `[0, ∞)` and vanishing beyond some `R`,
 `F(t) = (-1)^k (2π)^{-k} (d/du)^k 𝒜F` at `u = cosh t`, with `𝒜F` read as a function of
 `u = cosh s` on `[1, ∞)`. For `k = 0` this is `𝒜F(s) = F(|s|)` on `ℍ¹`. -/
 theorem abelTransform_inversion_even [CompleteSpace E] (k : ℕ) {F : ℝ → E} {R : ℝ}
@@ -107,13 +113,7 @@ theorem abelTransform_inversion_even [CompleteSpace E] (k : ℕ) {F : ℝ → E}
   rw [h, hk2, iteratedDerivWithin_const_smul_field,
     iteratedDerivWithin_weylFractionalIntegral_natCast hk (continuousOn_comp_arcosh hF)
       (comp_arcosh_eq_zero hFR) hc, arcosh_cosh ht, smul_smul, smul_smul]
-  have h2π : (2 * π) ^ (-(k : ℝ)) * (2 * π) ^ (k : ℝ) = 1 := by
-    rw [← rpow_add (by positivity), neg_add_cancel, rpow_zero]
-  have h1 : (-1 : ℝ) ^ k * (2 * π) ^ (-(k : ℝ)) * (2 * π) ^ (k : ℝ) * (-1) ^ k = 1 := by
-    rw [show (-1 : ℝ) ^ k * (2 * π) ^ (-(k : ℝ)) * (2 * π) ^ (k : ℝ) * (-1) ^ k =
-      ((-1) ^ k * (-1) ^ k) * ((2 * π) ^ (-(k : ℝ)) * (2 * π) ^ (k : ℝ)) by ring, h2π, ← mul_pow]
-    norm_num
-  rw [h1, one_smul]
+  rw [abelTransform_inversion_factor, one_smul]
 
 /-- **Inversion of the Abel transform in even dimension** `n = m + 1 = 2k + 2` (odd
 `m = 2k + 1`): for `F` continuous on `[0, ∞)` and vanishing beyond some `R`, one further Weyl
@@ -144,14 +144,6 @@ theorem abelTransform_inversion_odd [CompleteSpace E] (k : ℕ) {F : ℝ → E} 
   rw [iteratedDerivWithin_congr hW hc, iteratedDerivWithin_const_smul_field,
     iteratedDerivWithin_weylFractionalIntegral_natCast (Nat.succ_ne_zero k) hG hGM hc,
     arcosh_cosh ht, smul_smul, smul_smul]
-  have h2π : (2 * π) ^ (-((m : ℝ) / 2)) * (2 * π) ^ ((m : ℝ) / 2) = 1 := by
-    rw [← rpow_add (by positivity), neg_add_cancel, rpow_zero]
-  have h1 : (-1 : ℝ) ^ (k + 1) * (2 * π) ^ (-((m : ℝ) / 2)) * (2 * π) ^ ((m : ℝ) / 2) *
-      (-1) ^ (k + 1) = 1 := by
-    rw [show (-1 : ℝ) ^ (k + 1) * (2 * π) ^ (-((m : ℝ) / 2)) * (2 * π) ^ ((m : ℝ) / 2) *
-      (-1) ^ (k + 1) = ((-1) ^ (k + 1) * (-1) ^ (k + 1)) *
-        ((2 * π) ^ (-((m : ℝ) / 2)) * (2 * π) ^ ((m : ℝ) / 2)) by ring, h2π, ← mul_pow]
-    norm_num
-  rw [h1, one_smul]
+  rw [abelTransform_inversion_factor, one_smul]
 
 end TauCeti
