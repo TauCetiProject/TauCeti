@@ -39,12 +39,12 @@ at the base point of `p'` (`TauCeti.IsNormalModelAtlas`). By the chart-change cr
 `TauCeti.isJHolomorphicAt_prodMk_mul_normalModelStructure_iff` the change of chart `T` is then
 holomorphic from `J_N(ν_j, μ_j)` to `J_N(ν_i, μ_i)`, so the model structures in the charts are
 compatible, and they glue (`TauCeti.SmoothAlmostComplexStructure.glue`) to the **normal model
-structure** `TauCeti.IsNormalModelAtlas.normalModelStructure` on `N`:
+structure** `TauCeti.IsNormalModelAtlas.smoothNormalModelStructure` on `N`:
 
 * every bundle chart is pseudoholomorphic on `W i`, from `J_N(ν_i, μ_i)` to the normal model
-  structure (`TauCeti.IsNormalModelAtlas.normalModelStructure_apply_mfderiv`,
-  `TauCeti.IsNormalModelAtlas.isPseudoholomorphicAt_normalModelStructure`), and this
-  characterizes it (`TauCeti.IsNormalModelAtlas.eq_normalModelStructure_iff`);
+  structure (`TauCeti.IsNormalModelAtlas.smoothNormalModelStructure_apply_mfderiv`,
+  `TauCeti.IsNormalModelAtlas.isPseudoholomorphicAt_smoothNormalModelStructure`), and this
+  characterizes it (`TauCeti.IsNormalModelAtlas.eq_smoothNormalModelStructure_iff`);
 * a differentiable map `u` into the chart `q i` is a curve for the normal model structure exactly
   when `u` is a curve for `J_N(ν_i, μ_i)`
   (`TauCeti.IsNormalModelAtlas.isPseudoholomorphicAt_comp_iff`). In particular a section written
@@ -53,7 +53,7 @@ structure** `TauCeti.IsNormalModelAtlas.normalModelStructure` on `N`:
 
 The trivial line `ℂ × ℂ` with the single chart `id` is such an atlas for any smooth coefficients
 (`TauCeti.isNormalModelAtlas_id`), and its normal model structure is `J_N(ν, μ)` itself
-(`TauCeti.IsNormalModelAtlas.normalModelStructure_id`). For `ν = μ = 0` in every chart the
+(`TauCeti.IsNormalModelAtlas.smoothNormalModelStructure_id`). For `ν = μ = 0` in every chart the
 transformation law says that `g` is holomorphic: the charts are those of a holomorphic line
 bundle. The identification of the normal bundle of an embedded curve with a manifold carrying such
 charts, and of `ν i`, `μ i` with the coefficients of its normal operator, is not treated here.
@@ -62,19 +62,19 @@ charts, and of `ν i`, `μ i` with the coefficients of its normal operator, is n
 
 * `TauCeti.IsNormalModelAtlas`: the bundle charts of a line bundle together with the coefficients
   of a real Cauchy–Riemann operator read in them.
-* `TauCeti.IsNormalModelAtlas.normalModelStructure`: the normal model structure `J_N` on the total
-  space.
+* `TauCeti.IsNormalModelAtlas.smoothNormalModelStructure`: the normal model structure `J_N` on
+  the total space.
 
 ## Main results
 
-* `TauCeti.IsNormalModelAtlas.normalModelStructure_apply_mfderiv`,
-  `TauCeti.IsNormalModelAtlas.isPseudoholomorphicAt_normalModelStructure`,
-  `TauCeti.IsNormalModelAtlas.eq_normalModelStructure_iff`: the bundle charts are
+* `TauCeti.IsNormalModelAtlas.smoothNormalModelStructure_apply_mfderiv`,
+  `TauCeti.IsNormalModelAtlas.isPseudoholomorphicAt_smoothNormalModelStructure`,
+  `TauCeti.IsNormalModelAtlas.eq_smoothNormalModelStructure_iff`: the bundle charts are
   pseudoholomorphic, and this characterizes the normal model structure.
 * `TauCeti.IsNormalModelAtlas.isPseudoholomorphicAt_comp_iff`: curves through a chart.
 * `TauCeti.IsNormalModelAtlas.isPseudoholomorphicAt_graph_iff`: holomorphic graphs are the
   solutions of the normal operator, read in a chart.
-* `TauCeti.isNormalModelAtlas_id`, `TauCeti.IsNormalModelAtlas.normalModelStructure_id`: the
+* `TauCeti.isNormalModelAtlas_id`, `TauCeti.IsNormalModelAtlas.smoothNormalModelStructure_id`: the
   trivial line.
 
 ## References
@@ -162,8 +162,8 @@ variable [IsManifold 𝓘(ℝ, ℂ × ℂ) ∞ N]
 
 /-- **The normal model structure** on the total space `N`: the almost complex structure glued from
 the model structures `J_N(ν_i, μ_i)` of the bundle charts. It is characterized by the bundle charts
-being pseudoholomorphic (`TauCeti.IsNormalModelAtlas.eq_normalModelStructure_iff`). -/
-def normalModelStructure : SmoothAlmostComplexStructure 𝓘(ℝ, ℂ × ℂ) N :=
+being pseudoholomorphic (`TauCeti.IsNormalModelAtlas.eq_smoothNormalModelStructure_iff`). -/
+def smoothNormalModelStructure : SmoothAlmostComplexStructure 𝓘(ℝ, ℂ × ℂ) N :=
   SmoothAlmostComplexStructure.glue (M := fun _ : ι ↦ ℂ × ℂ) W h.isLocalDiffeomorphOn h.exists_mem
     h.chartStructure (fun _ _ _ _ hp hp' hpp' v v' hvv' ↦
       h.mfderiv_apply_chartStructure_eq hp hp' hpp' v v' hvv') h.isOpen
@@ -171,22 +171,22 @@ def normalModelStructure : SmoothAlmostComplexStructure 𝓘(ℝ, ℂ × ℂ) N 
 /-- The differentials of the bundle charts are complex linear from `J_N(ν_i, μ_i)` to the normal
 model structure. -/
 @[simp]
-theorem normalModelStructure_apply_mfderiv {i : ι} {p : ℂ × ℂ} (hp : p ∈ W i) (v : ℂ × ℂ) :
-    h.normalModelStructure (q i p) (mfderiv 𝓘(ℝ, ℂ × ℂ) 𝓘(ℝ, ℂ × ℂ) (q i) p v) =
-      mfderiv 𝓘(ℝ, ℂ × ℂ) 𝓘(ℝ, ℂ × ℂ) (q i) p (TauCeti.normalModelStructure (ν i) (μ i) p v) := by
+theorem smoothNormalModelStructure_apply_mfderiv {i : ι} {p : ℂ × ℂ} (hp : p ∈ W i) (v : ℂ × ℂ) :
+    h.smoothNormalModelStructure (q i p) (mfderiv 𝓘(ℝ, ℂ × ℂ) 𝓘(ℝ, ℂ × ℂ) (q i) p v) =
+      mfderiv 𝓘(ℝ, ℂ × ℂ) 𝓘(ℝ, ℂ × ℂ) (q i) p (normalModelStructure (ν i) (μ i) p v) := by
   rw [← smoothNormalModelStructure_apply (h.contDiff_coeff i).1 (h.contDiff_coeff i).2]
   exact SmoothAlmostComplexStructure.glue_apply_mfderiv (M := fun _ : ι ↦ ℂ × ℂ) _ _ _ _ _ _ hp v
 
 /-- **The bundle charts are pseudoholomorphic**: on `W i` the chart `q i` is pseudoholomorphic
 from `J_N(ν_i, μ_i)` to the normal model structure. -/
-theorem isPseudoholomorphicAt_normalModelStructure {i : ι} {p : ℂ × ℂ} (hp : p ∈ W i) :
-    IsPseudoholomorphicAt (h.chartStructure i) h.normalModelStructure (q i) p :=
+theorem isPseudoholomorphicAt_smoothNormalModelStructure {i : ι} {p : ℂ × ℂ} (hp : p ∈ W i) :
+    IsPseudoholomorphicAt (h.chartStructure i) h.smoothNormalModelStructure (q i) p :=
   SmoothAlmostComplexStructure.isPseudoholomorphicAt_glue (M := fun _ : ι ↦ ℂ × ℂ) _ _ _ _ _ _ hp
 
 /-- The normal model structure is the only almost complex structure on `N` for which every bundle
 chart `q i` is pseudoholomorphic on `W i` from `J_N(ν_i, μ_i)`. -/
-theorem eq_normalModelStructure_iff (K : SmoothAlmostComplexStructure 𝓘(ℝ, ℂ × ℂ) N) :
-    K = h.normalModelStructure ↔
+theorem eq_smoothNormalModelStructure_iff (K : SmoothAlmostComplexStructure 𝓘(ℝ, ℂ × ℂ) N) :
+    K = h.smoothNormalModelStructure ↔
       ∀ (i : ι) (p : ℂ × ℂ), p ∈ W i → IsPseudoholomorphicAt (h.chartStructure i) K (q i) p :=
   SmoothAlmostComplexStructure.eq_glue_iff_isPseudoholomorphicAt (M := fun _ : ι ↦ ℂ × ℂ) _ _ _ _
     _ _ K
@@ -199,12 +199,12 @@ variable {E' H' C : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E'] [Topolog
 exactly when `u` is pseudoholomorphic at `c` for `J_N(ν_i, μ_i)`. -/
 theorem isPseudoholomorphicAt_comp_iff {j : SmoothAlmostComplexStructure I' C} {u : C → ℂ × ℂ}
     {c : C} {i : ι} (hu : MDifferentiableAt I' 𝓘(ℝ, ℂ × ℂ) u c) (hc : u c ∈ W i) :
-    IsPseudoholomorphicAt j h.normalModelStructure (q i ∘ u) c ↔
+    IsPseudoholomorphicAt j h.smoothNormalModelStructure (q i ∘ u) c ↔
       IsPseudoholomorphicAt j (h.chartStructure i) u c := by
   have hqi := h.isLocalDiffeomorphOn i ⟨_, hc⟩
-  refine ⟨fun hqu ↦ hqu.of_comp (h.isPseudoholomorphicAt_normalModelStructure hc)
+  refine ⟨fun hqu ↦ hqu.of_comp (h.isPseudoholomorphicAt_smoothNormalModelStructure hc)
     (hqi.isInvertible_mfderiv (by simp)).injective hu, fun hu' ↦ ?_⟩
-  exact (h.isPseudoholomorphicAt_normalModelStructure hc).comp hu'
+  exact (h.isPseudoholomorphicAt_smoothNormalModelStructure hc).comp hu'
 
 /-- **Holomorphic graphs are the solutions of the normal operator.** Let `s` be real
 differentiable at `z`, with `(z, s z)` in `W i`. The section written in the chart `q i` as
@@ -213,7 +213,7 @@ model structure, exactly when `∂bar s + ν_i s + μ_i conj s = 0` at `z`. -/
 theorem isPseudoholomorphicAt_graph_iff {s : ℂ → ℂ} {z : ℂ} {i : ι}
     (hs : DifferentiableAt ℝ s z) (hz : (z, s z) ∈ W i) :
     IsPseudoholomorphicAt (AlmostComplexStructure.ofComplexModule ℂ).constSmooth
-        h.normalModelStructure (fun y ↦ q i (y, s y)) z ↔
+        h.smoothNormalModelStructure (fun y ↦ q i (y, s y)) z ↔
       conjWirtingerDeriv s z 1 + ν i z * s z + μ i z * conj (s z) = 0 := by
   have hgraph : MDifferentiableAt 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ × ℂ) (fun y ↦ (y, s y)) z :=
     (differentiableAt_id.prodMk hs).mdifferentiableAt
@@ -251,9 +251,10 @@ theorem isNormalModelAtlas_id :
     · simp
 
 /-- On the trivial line the normal model structure is `J_N(ν, μ)`. -/
-theorem IsNormalModelAtlas.normalModelStructure_id :
-    (isNormalModelAtlas_id hν hμ).normalModelStructure = smoothNormalModelStructure hν hμ :=
-  (((isNormalModelAtlas_id hν hμ).eq_normalModelStructure_iff _).2 fun _ p _ ↦
+theorem IsNormalModelAtlas.smoothNormalModelStructure_id :
+    (isNormalModelAtlas_id hν hμ).smoothNormalModelStructure =
+      TauCeti.smoothNormalModelStructure hν hμ :=
+  (((isNormalModelAtlas_id hν hμ).eq_smoothNormalModelStructure_iff _).2 fun _ p _ ↦
     isPseudoholomorphicAt_id _ p).symm
 
 end Trivial
