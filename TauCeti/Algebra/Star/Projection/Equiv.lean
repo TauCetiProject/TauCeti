@@ -66,18 +66,33 @@ theorem starProjectionCongr_symm (e : A ≃⋆* B) :
   apply Subtype.ext
   simp only [starProjectionCongr_apply, StarMulEquiv.apply_symm_apply]
 
+end TauCeti
+
+namespace StarMulEquiv
+
+variable {A B : Type*} [Mul A] [Star A] [Mul B] [Star B]
+
 /-- A star multiplicative equivalence into the opposite induces a bijection of star projections
 in the underlying types. Multiplication reversal leaves the idempotent condition unchanged. -/
 def starProjectionCongrUnop (e : A ≃⋆* Bᵐᵒᵖ) :
     {p : A // IsStarProjection p} ≃ {q : B // IsStarProjection q} :=
-  (starProjectionCongr e).trans <| MulOpposite.opEquiv.symm.subtypeEquiv fun q ↦ by
+  (TauCeti.starProjectionCongr e).trans <| MulOpposite.opEquiv.symm.subtypeEquiv fun q ↦ by
     simp only [isStarProjection_iff, isIdempotentElem_iff, isSelfAdjoint_iff]
     exact and_congr MulOpposite.unop_inj.symm MulOpposite.unop_inj.symm
 
 /-- The restricted anti-isomorphism acts by applying the equivalence and removing the opposite. -/
 @[simp]
 theorem starProjectionCongrUnop_apply (e : A ≃⋆* Bᵐᵒᵖ) (p : {p : A // IsStarProjection p}) :
-    (starProjectionCongrUnop e p).val = (e p.val).unop := by
-  simp [starProjectionCongrUnop, starProjectionCongr_apply]
+    (e.starProjectionCongrUnop p).val = (e p.val).unop := by
+  simp [starProjectionCongrUnop, TauCeti.starProjectionCongr_apply]
 
-end TauCeti
+/-- The inverse sends a projection to its opposite and then applies the inverse equivalence. -/
+@[simp]
+theorem starProjectionCongrUnop_symm_apply (e : A ≃⋆* Bᵐᵒᵖ) (q : {q : B // IsStarProjection q}) :
+    (e.starProjectionCongrUnop.symm q).val = e.symm (MulOpposite.op q.val) := by
+  apply EquivLike.injective e
+  apply MulOpposite.unop_injective
+  simp only [← starProjectionCongrUnop_apply, Equiv.apply_symm_apply, apply_symm_apply,
+    MulOpposite.unop_op]
+
+end StarMulEquiv

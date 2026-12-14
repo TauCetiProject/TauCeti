@@ -38,7 +38,7 @@ coefficients. -/
 def matrixTransposeStarProjectionPerm (n R : Type*)
     [Fintype n] [AddCommMonoid R] [CommMagma R] [Star R] :
     Equiv.Perm {p : Matrix n n R // IsStarProjection p} :=
-  starProjectionCongrUnop (StarMulEquiv.ofClass (Matrix.transposeStarRingEquiv n R))
+  (StarMulEquiv.ofClass (Matrix.transposeStarRingEquiv n R)).starProjectionCongrUnop
 
 /-- The permutation of star projections acts by matrix transpose. -/
 @[simp]
@@ -46,7 +46,7 @@ theorem matrixTransposeStarProjectionPerm_apply {n R : Type*}
     [Fintype n] [AddCommMonoid R] [CommMagma R] [Star R]
     (p : {p : Matrix n n R // IsStarProjection p}) :
     (matrixTransposeStarProjectionPerm n R p).val = p.valᵀ := by
-  simp only [matrixTransposeStarProjectionPerm, starProjectionCongrUnop_apply,
+  simp only [matrixTransposeStarProjectionPerm, StarMulEquiv.starProjectionCongrUnop_apply,
     StarMulEquiv.ofClass_apply, Matrix.transposeStarRingEquiv_apply, MulOpposite.unop_op]
 
 /-- Transposing a star projection twice gives back the original projection. -/
