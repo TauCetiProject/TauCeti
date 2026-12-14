@@ -356,12 +356,11 @@ private theorem tendsto_integral_norm_pow_sub_of_pos {ν : ℕ} (hχ : Measurabl
         integral_mono_of_nonneg (.of_forall fun _ ↦ norm_nonneg _) (hA.add hB)
           (.of_forall (norm_pow_sub_le_indicator hη₀.le hfar hνn hsn))
     _ = (∫ u, ‖(Set.Icc (-(δ * √n)) (δ * √n)).indicator (fun u ↦ χ (u / √n) ^ n) u - g u‖) +
-          (η ^ ν)⁻¹ * η ^ n * C * √n := by
+          (η ^ ν)⁻¹ * (√n * η ^ n) * C := by
         rw [integral_add hA hB, integral_const_mul,
           Measure.integral_comp_div (fun v ↦ ‖χ v‖ ^ ν), abs_of_pos hsn, smul_eq_mul,
           pow_sub₀ _ hη₀.ne' hνn]
         ring
-    _ = _ := by ring
 
 /-- **Dominated convergence on the whole line.** Let `χ` be measurable with
 `χ(u / √n)ⁿ → g(u)` pointwise, `‖χ(v)‖ ≤ exp (-c v²)` for `|v| ≤ δ`, where `c > 0`, and
