@@ -113,8 +113,9 @@ namespace Rat
 
 open Real
 
-/-- **The conjugates of `2 cos(rπ)`** (Prasolov, Example, p. 174): for `r ∈ ℚ`, every complex
-conjugate of `2 cos(rπ)` is real and lies in `[-2, 2]`. This is the converse of
+/-- **The conjugates of `2 cos(rπ)`** (Prasolov, Example, p. 174): for `r ∈ ℚ`, every conjugate
+of `2 cos(rπ)`, that is every complex root of its minimal polynomial over `ℤ`, is real and lies in
+`[-2, 2]`. This is the converse of
 `IsIntegral.exists_eq_two_mul_cos_of_forall_aroots`. -/
 theorem forall_aroots_minpoly_two_mul_cos (r : ℚ) :
     ∀ z ∈ (minpoly ℤ ((2 * Real.cos (r * Real.pi) : ℝ) : ℂ)).aroots ℂ,

@@ -16,8 +16,8 @@ import TauCeti.FieldTheory.IntermediateField.Adjoin.AddInv
 
 For an element `x` of a field extension `E` of `F`, the element `x + x⁻¹` is algebraic over `F`
 exactly when `x` is, and every root of the minimal polynomial of `x + x⁻¹` in an algebraically
-closed field `A` is `ω + ω⁻¹` for a root `ω` of the minimal polynomial of `x`. In words: the
-conjugates of `x + x⁻¹` are the sums `ω + ω⁻¹` over conjugates `ω` of `x`.
+closed field `A` is `ω + ω⁻¹` for a root `ω` of the minimal polynomial of `x`. In words: every
+conjugate of `x + x⁻¹` is a sum `ω + ω⁻¹` for some conjugate `ω` of `x`.
 
 For a root of unity `x = ζ` this describes the conjugates of the generators `ζ + ζ⁻¹` of the real
 subfields of cyclotomic fields, for instance those of `2 cos(rπ)` with `r` rational.
