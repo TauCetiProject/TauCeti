@@ -40,6 +40,8 @@ ruin is `δ / (δ - R)` times the ruin probability. The overshoot identity
 
 ## Main results
 
+* `TauCeti.Probability.lt_of_mgf_sub_eq_one_of_hasLaw_expMeasure`: an adjustment coefficient
+  `R` of `Z - W`, for a claim `Z` exponential of rate `δ` and independent of `W`, lies below `δ`.
 * `TauCeti.Probability.setLIntegral_comp_overshoot_of_hasLaw_expMeasure`: on the event of ruin
   from a capital `u ≥ 0`, the overshoot has the exponential law of rate `δ`.
 * `TauCeti.Probability.ruinProb_eq_of_hasLaw_expMeasure`: the exact ruin probability for
@@ -58,6 +60,28 @@ open MeasureTheory ProbabilityTheory Real Set
 open scoped ENNReal
 
 namespace TauCeti.Probability
+
+/-- An adjustment coefficient of `Z - W`, for `Z` exponential of rate `δ` and independent of `W`,
+lies below `δ`. -/
+theorem lt_of_mgf_sub_eq_one_of_hasLaw_expMeasure {Ω : Type*} {mΩ : MeasurableSpace Ω}
+    {P : Measure Ω} [IsProbabilityMeasure P] {Z W : Ω → ℝ} {δ R : ℝ}
+    (hZ : Measurable Z) (hW : Measurable W) (hZW : IndepFun Z W P)
+    (hlaw : HasLaw Z (expMeasure δ) P) (hmgf : mgf (fun ω ↦ Z ω - W ω) P R = 1) : R < δ := by
+  have hδ := pos_of_hasLaw_expMeasure hlaw
+  have hint : Integrable (fun ω ↦ exp (R * Z ω) * exp (-(R * W ω))) P := by
+    refine (integrable_of_integral_eq_one hmgf).congr (ae_of_all _ fun ω ↦ ?_)
+    simp only [← exp_add]
+    ring_nf
+  have hZint : Integrable (fun ω ↦ exp (R * Z ω)) P := by
+    refine (hZW.comp (measurable_exp.comp (measurable_const_mul R))
+      (measurable_exp.comp (measurable_const_mul R).neg)).integrable_left_of_integrable_op
+      (· * ·) 1 one_ne_zero (fun x y ↦ by simp) hint
+      (by fun_prop) (by fun_prop) fun h ↦ ?_
+    obtain ⟨ω, hω⟩ := h.exists
+    exact (exp_pos _).ne' hω
+  rw [← integrable_exp_mul_expMeasure_iff hδ, ← hlaw.map_eq,
+    integrable_map_measure (by fun_prop) hZ.aemeasurable]
+  exact hZint
 
 variable {Ω : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω} {Z W : ℕ → Ω → ℝ} {δ R u : ℝ}
 
