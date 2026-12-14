@@ -17,30 +17,32 @@ Let `V → M` and `W → N` be smooth complex vector bundles over real manifolds
 `ℝᵐ`, and chart `M × N` on `ℝⁿ⁺ᵐ` by `TauCeti.prodEuclideanChartedSpace`. Chart data of `V` (a
 chart `e`, a cutoff `ψ` on its target, a trivialization `t`, a smooth function `ρ` supported in
 its base set and a basis `b` of the model fibre) and of `W` (`e'`, `φ`, `t'`, `χ`, `b'`) give
-chart data of the external tensor product `V ⊠ W`: the product chart `e.prodEuclidean e'`, the
-product cutoff `e.prodEuclideanCutoff e' ψ φ`, the trivialization `t.externalTensor ℂ t'`, the
-product function `ρ.prodEuclideanMul χ` and the product basis `ProjectiveTensor.basis b b'`.
+chart data of the external tensor product `V ⊠ W`: the product chart `c = e.prodEuclidean e'`, the
+product cutoff `θ = e.prodEuclideanCutoff e' ψ φ`, the trivialization
+`t ⊠ t' = t.externalTensor ℂ t'`, the product function `ρ ⊠ χ = ρ.prodEuclideanMul χ` and the
+product basis `ProjectiveTensor.basis b b'`, whose coordinates we write `ℓ`.
 These are the data from which the Sobolev spaces of sections of `V ⊠ W` over `M × N` are read
 (`TauCeti.sectionChartReading`): the product function is supported in the base set of the product
 trivialization
-(`Bundle.Trivialization.tsupport_prodEuclideanMul_subset_baseSet_externalTensor`), it is `1` on
-the support of the product cutoff read through the product chart
-(`ContMDiffMap.prodEuclideanMul_prodEuclidean_symm_eq_one`), and products of cutoffs whose
+(`Bundle.Trivialization.tsupport_prodEuclideanMul_subset_baseSet_externalTensor`); if `ρ = 1` on
+the support of `ψ` read through `e`, and `χ = 1` on that of `φ` read through `e'`, then the
+product function is `1` on the support of the product cutoff read through the product chart
+(`ContMDiffMap.prodEuclideanMul_prodEuclidean_symm_eq_one`); and products of cutoffs whose
 pullbacks add up to `1` on the factors add up to `1` on `M × N`
 (`OpenPartialHomeomorph.sum_cutoffPullback_prodEuclideanCutoff_one_apply`).
 
 On a section `σ` of `V ⊠ W` with pure tensor values `σ (x, y) = s x ⊗ u y`, these data read
 factor by factor:
 
-* the trivialization `t.externalTensor ℂ t'` reads `v ⊗ w` as the pure tensor of the readings
+* the trivialization `t ⊠ t'` reads `v ⊗ w` as the pure tensor of the readings
   of `v` by `t` and of `w` by `t'`
   (`Bundle.Trivialization.continuousLinearMapAt_externalTensor_tmul`);
 * the cut-off frame coefficient of `σ` for the product data is the product of the cut-off frame
   coefficients of `s` and `u`
   (`Bundle.Trivialization.cutoffFrameCoeff_externalTensor_apply_of_eq_tmul`);
-* consequently the chart reading `θ · (ρ b*(t σ) ∘ c⁻¹)` of `σ` in the product chart `c` with the
-  product cutoff `θ` is the tensor product of the chart readings of `s` and `u`, composed with the
-  identification `EuclideanSpace.finAddEquivProd` of `ℝⁿ⁺ᵐ` with `ℝⁿ × ℝᵐ`
+* consequently the chart reading `θ · ((ρ ⊠ χ) ℓ((t ⊠ t') σ) ∘ c⁻¹)` of `σ` in the product
+  chart `c` with the product cutoff `θ` is the tensor product of the chart readings of `s` and
+  `u`, composed with the identification `EuclideanSpace.finAddEquivProd` of `ℝⁿ⁺ᵐ` with `ℝⁿ × ℝᵐ`
   (`Bundle.Trivialization.cutoffPushforwardSchwartz_cutoffFrameCoeff_externalTensor_apply`).
 
 Reading the external product `P ⊗ 1` of an operator `P` on `V` in product charts, with the point
@@ -128,12 +130,12 @@ variable [T2Space M] [T2Space N] [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M]
 
 omit [T2Space M] [T2Space N] in
 /-- **Chart readings of pure tensors.** Let `σ` be a smooth section of `V ⊠ W` with pure tensor
-values `σ (x, y) = s x ⊗ u y`. Its reading `θ · (ρ' c*(t'' σ) ∘ c⁻¹)` in the product chart
-`c = e.prodEuclidean e'` through the product cutoff `θ = e.prodEuclideanCutoff e' ψ φ`, for the
-trivialization `t'' = t.externalTensor ℂ t'`, the product function `ρ' = ρ.prodEuclideanMul χ` and
-the coordinate `c*` of index `(k, k')` of the product basis, is the tensor product of the readings
-of `s` in `e` through `ψ` and of `u` in `e'` through `φ`, composed with
-`EuclideanSpace.finAddEquivProd`. -/
+values `σ (x, y) = s x ⊗ u y`. Its reading `θ · ((ρ ⊠ χ) ℓ((t ⊠ t') σ) ∘ c⁻¹)` in the product
+chart `c = e.prodEuclidean e'` through the product cutoff `θ = e.prodEuclideanCutoff e' ψ φ`, for
+the trivialization `t ⊠ t' = t.externalTensor ℂ t'`, the product function
+`ρ ⊠ χ = ρ.prodEuclideanMul χ` and the coordinate `ℓ` of index `(k, k')` of the product basis, is
+the tensor product of the readings of `s` in `e` through `ψ` and of `u` in `e'` through `φ`,
+composed with `EuclideanSpace.finAddEquivProd`. -/
 theorem cutoffPushforwardSchwartz_cutoffFrameCoeff_externalTensor_apply
     (he : e ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M)
     (he' : e' ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace m) ∞ N)
