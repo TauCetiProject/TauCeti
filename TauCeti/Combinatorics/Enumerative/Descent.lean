@@ -46,6 +46,7 @@ def descentSet {n : ℕ} (u : Fin n → L) : Finset ℕ :=
   {i ∈ Finset.range n | ∃ h : i + 1 < n, u ⟨i + 1, h⟩ < u ⟨i, by omega⟩}
 
 /-- A position `i` is a descent of `u` exactly when `i + 1 < n` and `u (i + 1) < u i`. -/
+@[simp]
 theorem mem_descentSet {n : ℕ} {u : Fin n → L} {i : ℕ} :
     i ∈ descentSet u ↔ ∃ h : i + 1 < n, u ⟨i + 1, h⟩ < u ⟨i, by omega⟩ := by
   rw [descentSet, Finset.mem_filter, Finset.mem_range, and_iff_right_iff_imp]
