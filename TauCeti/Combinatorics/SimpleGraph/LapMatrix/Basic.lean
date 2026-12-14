@@ -31,6 +31,9 @@ The trace identity for `(D + bA)²` is adapted from
 (https://github.com/bjbraams/lean-ASGT).
 
 Since the Laplacian is symmetric with `L 𝟙 = 0`, the all-ones vector is orthogonal to its range.
+
+For a connected graph, a real matrix `B` with `L B = 0` has constant columns
+(`SimpleGraph.Connected.apply_eq_of_lapMatrix_mul_eq_zero`).
 -/
 
 public section
@@ -216,5 +219,15 @@ theorem Iso.lapMatrix_mulVec_comp_symm {R : Type*} [NonAssocRing R] (e : G ≃g 
   congr 2
   ext x
   simp
+
+/-- In a connected graph, a real matrix `B` with `L B = 0` has constant columns, since each
+column lies in the kernel of the Laplacian. -/
+theorem Connected.apply_eq_of_lapMatrix_mul_eq_zero {ι : Type*} (hG : G.Connected)
+    {B : Matrix V ι ℝ} (hB : G.lapMatrix ℝ * B = 0) (u v : V) (w : ι) : B u w = B v w := by
+  have h : G.lapMatrix ℝ *ᵥ (fun x ↦ B x w) = 0 := by
+    funext x
+    have hx := congrFun (congrFun hB x) w
+    rwa [Matrix.mul_apply] at hx
+  exact (lapMatrix_mulVec_eq_zero_iff_forall_reachable G).1 h u v (hG.preconnected u v)
 
 end SimpleGraph
