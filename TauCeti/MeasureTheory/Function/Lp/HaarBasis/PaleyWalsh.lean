@@ -150,15 +150,5 @@ theorem cubeBound_of_haar_multiplier_bound
   rw [hnorm, hnorm] at htest
   exact htest
 
-/-- The optimal UMD cube constant is no larger than any uniform finite cancellative
-Haar phase-multiplier bound. -/
-theorem beta_le_of_haar_multiplier_bound
-    (h : ∀ (s : Finset ℕ), (∀ n ∈ s, 0 < n) → ∀ (a : ℕ → E) (c : ℕ → 𝕜),
-      (∀ n ∈ s, ‖c n‖ = 1) →
-      eLpNorm (fun x : I ↦ ∑ n ∈ s, haarFun n x • (c n • a n)) p volume ≤
-        C * eLpNorm (fun x : I ↦ ∑ n ∈ s, haarFun n x • a n) p volume) :
-    beta 𝕜 E p ≤ C :=
-  (cubeBound_of_haar_multiplier_bound h).beta_le
-
 end TauCeti.UMD
 
