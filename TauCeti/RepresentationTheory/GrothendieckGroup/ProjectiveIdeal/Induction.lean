@@ -56,7 +56,7 @@ private theorem projRes_moduleFinite (H : Subgroup G) [H.FiniteIndex] :
     rw [Subgroup.subtype_range]; infer_instance
   .of_basis (MonoidAlgebra.basisCosets k H.subtype H.subtype_injective)
 
-private theorem projRes_moduleProjective (H : Subgroup G) [H.FiniteIndex] :
+private theorem projRes_moduleProjective (H : Subgroup G) :
     letI := (MonoidAlgebra.mapDomainRingHom k H.subtype).toModule
     Module.Projective k[H] k[G] :=
   letI := (MonoidAlgebra.mapDomainRingHom k H.subtype).toModule
