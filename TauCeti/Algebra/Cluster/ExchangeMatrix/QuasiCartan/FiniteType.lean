@@ -17,12 +17,16 @@ import Mathlib.Tactic.NormNum
 import Mathlib.Tactic.Ring
 
 /-!
-# Finite-type Cartan companions and 2-finiteness
+# Finite-type Cartan companions, 2-finiteness, and determinant invariance
 
 This file applies the mutation invariance of positive definite quasi-Cartan companions and
 chordless-cycle orientation from `TauCeti.Algebra.Cluster.ExchangeMatrix.QuasiCartan.Orientation`
 to deduce that every finite-rank skew-symmetrizable integer matrix whose mutation class contains a
-matrix with a finite-type Cartan companion is 2-finite.
+matrix with a finite-type Cartan companion is 2-finite. The same mutation induction also tracks
+the quasi-Cartan determinant, which together with sign-conjugacy on acyclic diagrams
+(`TauCeti.Algebra.Cluster.ExchangeMatrix.QuasiCartan.Acyclic`) gives determinant equality between
+a finite-type Cartan companion and any mutation-equivalent Cartan companion with an acyclic
+diagram.
 
 ## Main results
 
