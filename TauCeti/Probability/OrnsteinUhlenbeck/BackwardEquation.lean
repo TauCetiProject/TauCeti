@@ -13,6 +13,7 @@ import Mathlib.Analysis.Calculus.ParametricIntegral
 import Mathlib.Analysis.SpecialFunctions.Sqrt
 import TauCeti.Analysis.Calculus.MeanValue.PolynomialGrowth
 import TauCeti.Analysis.InnerProductSpace.Laplacian.Basic
+import TauCeti.Analysis.SpecialFunctions.Pow.Bounds
 import TauCeti.Probability.Distributions.Gaussian.Integrable
 import TauCeti.Probability.Distributions.Gaussian.IntegrationByParts.Multivariate
 
@@ -86,10 +87,11 @@ private theorem norm_mehlerVelocity_le {E : Type*} [NormedAddCommGroup E] [Norme
   refine (norm_add_le _ _).trans ?_
   rw [norm_smul, norm_smul, Real.norm_eq_abs, Real.norm_eq_abs, abs_neg]
   have h₁ : |Real.exp (-2 * s) / √(1 - Real.exp (-2 * s))| ≤ κ⁻¹ := by
+    have hst : -2 * s ≤ -t := by linarith
     rw [abs_of_nonneg (by positivity), ← one_div]
     gcongr
     · exact Real.exp_le_one_iff.2 (by linarith)
-    · exact Real.sqrt_le_sqrt (by linarith [Real.exp_le_exp.2 (show -2 * s ≤ -t by linarith)])
+    · exact Real.sqrt_le_sqrt (by linarith [Real.exp_le_exp.2 hst])
   have h₂ : |Real.exp (-s)| * ‖x‖ ≤ ‖x‖ := by
     refine mul_le_of_le_one_left (norm_nonneg x) ?_
     rw [abs_of_pos (Real.exp_pos _)]
@@ -112,26 +114,28 @@ private theorem hasDerivAt_integral_mehler {f : EuclideanSpace ℝ ι → ℝ} (
   set κ := √(1 - Real.exp (-t))
   -- Along the Mehler path, a polynomial weight in the point is a polynomial weight in `z`.
   have hpath {s : ℝ} (hs : s ∈ Ioi (t / 2)) (z : EuclideanSpace ℝ ι) :
-      1 + ‖Real.exp (-s) • x + √(1 - Real.exp (-2 * s)) • z‖ ≤ (1 + ‖x‖) * (1 + ‖z‖) := by
-    refine (one_add_norm_exp_neg_smul_add_sqrt_smul_le s x z).trans ?_
-    gcongr
-    exact mul_le_of_le_one_left (norm_nonneg x) (Real.exp_le_one_iff.2 (by linarith [mem_Ioi.1 hs]))
+      1 + ‖Real.exp (-s) • x + √(1 - Real.exp (-2 * s)) • z‖ ≤ (2 + ‖x‖) * (1 + ‖z‖) := by
+    refine (one_add_norm_smul_add_smul_le (A := 1) (B := 1) ?_ ?_ le_rfl z).trans_eq (by ring)
+    · rw [Real.norm_of_nonneg (Real.exp_pos _).le]
+      exact Real.exp_le_one_iff.2 (by linarith [mem_Ioi.1 hs])
+    · rw [Real.norm_of_nonneg (Real.sqrt_nonneg _)]
+      exact Real.sqrt_le_one.2 (by linarith [Real.exp_pos (-2 * s)])
   have hint {g : EuclideanSpace ℝ ι → ℝ} (hg : Continuous g) {D : ℝ} {k : ℕ}
       (h : ∀ z, ‖g z‖ ≤ D * (1 + ‖z‖) ^ k) : Integrable g (stdGaussian (EuclideanSpace ℝ ι)) :=
     IsGaussian.integrable_of_norm_le_mul_one_add_norm_pow hg.aestronglyMeasurable h
   refine (hasDerivAt_integral_of_dominated_loc_of_deriv_le (x₀ := t)
     (F' := fun s z ↦ fderiv ℝ f (Real.exp (-s) • x + √(1 - Real.exp (-2 * s)) • z)
       ((-Real.exp (-s)) • x + (Real.exp (-2 * s) / √(1 - Real.exp (-2 * s))) • z))
-    (bound := fun z ↦ C * (1 + ‖x‖) ^ m * (‖x‖ + κ⁻¹) * (1 + ‖z‖) ^ (m + 1))
+    (bound := fun z ↦ C * (2 + ‖x‖) ^ m * (‖x‖ + κ⁻¹) * (1 + ‖z‖) ^ (m + 1))
     (Ioi_mem_nhds (half_lt_self ht))
     (.of_forall fun s ↦ (hf.continuous.comp (by fun_prop)).aestronglyMeasurable) ?_
     ((hf'.comp (by fun_prop)).clm_apply (by fun_prop)).aestronglyMeasurable
     (.of_forall fun z s hs ↦ ?_)
-    (hint (D := C * (1 + ‖x‖) ^ m * (‖x‖ + κ⁻¹)) (k := m + 1) (by fun_prop) fun z ↦ ?_)
+    ((IsGaussian.integrable_one_add_norm_pow (m + 1)).const_mul _)
     (.of_forall fun z s hs ↦ (hf _).hasFDerivAt.comp_hasDerivAt s
       (hasDerivAt_mehlerPath x z (by linarith [mem_Ioi.1 hs])))).2
   · -- The integrand at time `t` has polynomial growth in `z`.
-    refine hint (D := (‖f 0‖ + C) * (1 + ‖x‖) ^ (m + 1)) (k := m + 1)
+    refine hint (D := (‖f 0‖ + C) * (2 + ‖x‖) ^ (m + 1)) (k := m + 1)
       (hf.continuous.comp (by fun_prop)) fun z ↦
         (hf.norm_le_mul_one_add_norm_pow_succ hf₁ _).trans ?_
     rw [mul_assoc, ← mul_pow]
@@ -139,12 +143,12 @@ private theorem hasDerivAt_integral_mehler {f : EuclideanSpace ℝ ι → ℝ} (
     exact hpath (mem_Ioi.2 (half_lt_self ht)) z
   · -- The bound on the derivative.
     refine ((fderiv ℝ f _).le_opNorm _).trans ?_
-    calc ‖fderiv ℝ f _‖ * _ ≤ C * ((1 + ‖x‖) * (1 + ‖z‖)) ^ m * ((‖x‖ + κ⁻¹) * (1 + ‖z‖)) := by
+    calc ‖fderiv ℝ f _‖ * _ ≤
+          C * ((2 + ‖x‖) * (1 + ‖z‖)) ^ m * ((‖x‖ + κ⁻¹) * (1 + ‖z‖)) := by
           gcongr
           · exact (hf₁ _).trans (by gcongr; exact hpath hs z)
           · exact norm_mehlerVelocity_le x z ht hs
       _ = _ := by rw [mul_pow]; ring
-  · rw [Real.norm_of_nonneg (by positivity)]
 
 /-- The derivative of Mehler's form at a time `t > 0`, written as an integral against
 `ouKernel t x = N(e^(-t) • x, σ_t² I)`, is `P_t (L f) x`: Stein's identity
@@ -198,10 +202,10 @@ private theorem integral_ouKernel_fderiv_eq_ouSemigroup_ouGenerator {f : Euclide
     rw [ouGenerator_eq_laplacian_sub_fderiv, map_sub, map_smul, smul_eq_mul, sub_add_cancel]
   have hSB : Integrable (fun y ↦ fderiv ℝ f y (y - ρ • x) + ρ * fderiv ℝ f y x) N :=
     hS.add (hB.const_mul ρ)
-  simp_rw [hN, ouSemigroup_def, hN, hL]
+  simp_rw [ouSemigroup_def, hN, hL]
   rw [integral_add (hB.const_mul _) (hS.const_mul _), integral_sub hA hSB,
-    integral_add hS (hB.const_mul _), integral_const_mul, integral_const_mul,
-    integral_const_mul, hstein]
+    integral_add hS (hB.const_mul _)]
+  simp only [integral_const_mul, hstein]
   field_simp
   ring
 
@@ -230,21 +234,13 @@ private theorem integral_fderiv_mehler_eq_ouSemigroup_ouGenerator {f : Euclidean
     have hc : e / v * σ = e / σ := by
       rw [← hσ]
       field_simp
-    rw [add_sub_cancel_left, map_add, map_smul, map_smul, map_smul, smul_eq_mul, smul_eq_mul,
-      smul_eq_mul, ← hc]
+    simp only [add_sub_cancel_left, map_add, map_smul, smul_eq_mul]
+    rw [← hc]
     ring
   rw [← integral_ouKernel_fderiv_eq_ouSemigroup_ouGenerator hf hf₁ hf₂ ht x,
     integral_congr_ae (.of_forall hH)]
   set H := fun y ↦ -ρ * fderiv ℝ f y x + e / v * fderiv ℝ f y (y - ρ • x)
   exact (integral_ouKernel_eq_integral_stdGaussian t H x).symm
-
-/-- A polynomial growth bound on `D²f` gives one on `Df`, with one more power. -/
-private theorem norm_fderiv_le_of_norm_iteratedFDeriv_two_le {f : EuclideanSpace ℝ ι → ℝ}
-    (hf : ContDiff ℝ 2 f) {C : ℝ} {m : ℕ}
-    (hf₂ : ∀ y, ‖iteratedFDeriv ℝ 2 f y‖ ≤ C * (1 + ‖y‖) ^ m) (y : EuclideanSpace ℝ ι) :
-    ‖fderiv ℝ f y‖ ≤ (‖fderiv ℝ f 0‖ + C) * (1 + ‖y‖) ^ (m + 1) :=
-  ((hf.fderiv_right (m := 1) le_rfl).differentiable one_ne_zero).norm_le_mul_one_add_norm_pow_succ
-    (fun y ↦ by rw [← norm_iteratedFDeriv_one, norm_iteratedFDeriv_fderiv]; exact hf₂ y) y
 
 /-- **The backward equation of the Ornstein–Uhlenbeck semigroup at positive times.** If `f` is
 `C²` and `‖D²f(y)‖ ≤ C (1 + ‖y‖) ^ m` for every `y`, then for `t > 0` the function `s ↦ P_s f x`
@@ -253,7 +249,8 @@ theorem hasDerivAt_ouSemigroup {f : EuclideanSpace ℝ ι → ℝ} (hf : ContDif
     {m : ℕ} (hf₂ : ∀ y, ‖iteratedFDeriv ℝ 2 f y‖ ≤ C * (1 + ‖y‖) ^ m) {t : ℝ} (ht : 0 < t)
     (x : EuclideanSpace ℝ ι) :
     HasDerivAt (fun s ↦ ouSemigroup s f x) (ouSemigroup t (ouGenerator f) x) t := by
-  have hf₁ := norm_fderiv_le_of_norm_iteratedFDeriv_two_le hf hf₂
+  have hf₁ := ((hf.fderiv_right (m := 1) le_rfl).differentiable
+    one_ne_zero).norm_fderiv_le_mul_one_add_norm_pow_succ hf₂
   rw [← integral_fderiv_mehler_eq_ouSemigroup_ouGenerator hf hf₁ hf₂ ht x]
   simp_rw [ouSemigroup_def, integral_ouKernel_eq_integral_stdGaussian]
   exact hasDerivAt_integral_mehler (hf.differentiable two_ne_zero)
@@ -271,7 +268,8 @@ theorem hasDerivWithinAt_ouSemigroup {f : EuclideanSpace ℝ ι → ℝ} (hf : C
   · exact (hasDerivAt_ouSemigroup hf hf₂ ht x).hasDerivWithinAt
   -- At `t = 0`, the derivative on `(0, ∞)` extends to a right derivative, since `s ↦ P_s f x`
   -- and `s ↦ P_s (L f) x` are continuous: `f` and `L f` grow at most polynomially.
-  have hf₁ := norm_fderiv_le_of_norm_iteratedFDeriv_two_le hf hf₂
+  have hf₁ := ((hf.fderiv_right (m := 1) le_rfl).differentiable
+    one_ne_zero).norm_fderiv_le_mul_one_add_norm_pow_succ hf₂
   have hd (s : ℝ) (hs : s ∈ Ioi 0) := hasDerivAt_ouSemigroup hf hf₂ hs x
   refine hasDerivWithinAt_Ici_of_tendsto_deriv
     (fun s hs ↦ (hd s hs).differentiableAt.differentiableWithinAt)

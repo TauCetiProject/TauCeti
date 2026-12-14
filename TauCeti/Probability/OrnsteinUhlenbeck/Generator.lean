@@ -128,8 +128,7 @@ theorem ouGenerator_sub {f g : EuclideanSpace ℝ ι → ℝ} {x : EuclideanSpac
 /-- The Ornstein–Uhlenbeck generator of a function of class `C²` is continuous. -/
 theorem _root_.ContDiff.continuous_ouGenerator {f : EuclideanSpace ℝ ι → ℝ}
     (hf : ContDiff ℝ 2 f) : Continuous (ouGenerator f) := by
-  rw [show ouGenerator f = fun y ↦ Δ f y - fderiv ℝ f y y from
-    funext (ouGenerator_eq_laplacian_sub_fderiv f)]
+  rw [funext (ouGenerator_eq_laplacian_sub_fderiv f)]
   exact hf.continuous_laplacian.sub ((hf.continuous_fderiv two_ne_zero).clm_apply continuous_id)
 
 /-- If `‖Df(y)‖ ≤ C₁ (1 + ‖y‖) ^ m₁` and `‖D²f(y)‖ ≤ C₂ (1 + ‖y‖) ^ m₂` for every `y`, then the
