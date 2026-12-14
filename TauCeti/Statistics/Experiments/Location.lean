@@ -6,11 +6,17 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
+public import Mathlib.MeasureTheory.Measure.Decomposition.Lebesgue
 public import TauCeti.Statistics.Experiments.Density
+import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
 import TauCeti.MeasureTheory.Measure.Lebesgue.DiagonalSlices
 
 /-!
-# The likelihood of a location family
+# Location laws and likelihoods
+
+`TauCeti.locationLaw η θ` has density `η (· - θ)` for nonnegative measurable `η`.
+If `η` has integral one, each translate is a probability measure. The second moment of
+the location score is the same Fisher integral at every location.
 
 For a density `f` on `ℝ`, the location family has the densities `f (· - θ)`, and a sample
 `x : ι → ℝ` indexed by a finite type has the likelihood `L(x, u) = ∏ i, f (x i - u)` at the
@@ -46,6 +52,76 @@ open MeasureTheory Set
 open scoped ENNReal
 
 namespace TauCeti
+
+section
+
+open MeasureTheory.Measure
+
+variable {η : ℝ → ℝ}
+
+/-- The location law with density `η (x - θ)` with respect to Lebesgue measure.
+Negative values of the supplied function are clipped to zero. -/
+noncomputable def locationLaw (η : ℝ → ℝ) (θ : ℝ) : Measure ℝ :=
+  volume.withDensity fun x ↦ ENNReal.ofReal (η (x - θ))
+
+/-- The location law as a measure weighted by the translated density. -/
+theorem locationLaw_def (η : ℝ → ℝ) (θ : ℝ) :
+    locationLaw η θ = volume.withDensity fun x ↦ ENNReal.ofReal (η (x - θ)) := (rfl)
+
+/-- At location zero the law has the original density. -/
+@[simp]
+theorem locationLaw_zero (η : ℝ → ℝ) :
+    locationLaw η 0 = volume.withDensity fun x ↦ ENNReal.ofReal (η x) := by
+  simp [locationLaw_def]
+
+/-- Translating the observations adds the shift to the location parameter. -/
+@[simp↓]
+theorem map_add_right_locationLaw (η : ℝ → ℝ) (θ t : ℝ) :
+    (locationLaw η θ).map (· + t) = locationLaw η (θ + t) := by
+  simp only [locationLaw_def, map_add_right_withDensity, sub_sub, add_comm t θ]
+
+/-- Every translate of a probability density gives a probability measure. -/
+theorem _root_.Filter.EventuallyLE.isProbabilityMeasure_locationLaw
+    (hη : 0 ≤ᵐ[volume] η) (h₁ : ∫ x, η x = 1) (θ : ℝ) :
+    IsProbabilityMeasure (locationLaw η θ) := by
+  have : IsProbabilityMeasure (locationLaw η 0) := by
+    rw [locationLaw_zero]
+    exact MeasureTheory.isProbabilityMeasure_withDensity_ofReal hη h₁
+  rw [← zero_add θ, ← map_add_right_locationLaw]
+  infer_instance
+
+/-- Lebesgue measure dominates every location in the family. -/
+theorem locationLaw_absolutelyContinuous (η : ℝ → ℝ) (θ : ℝ) : locationLaw η θ ≪ volume := by
+  rw [locationLaw_def]
+  exact withDensity_absolutelyContinuous _ _
+
+/-- The real Radon–Nikodym derivative of the location law recovers the translated density. -/
+theorem _root_.AEMeasurable.toReal_rnDeriv_locationLaw
+    (hm : AEMeasurable η volume) (hη : 0 ≤ᵐ[volume] η) (θ : ℝ) :
+    (fun x ↦ ((locationLaw η θ).rnDeriv volume x).toReal) =ᵐ[volume] fun x ↦ η (x - θ) := by
+  have hθ := (measurePreserving_sub_right volume θ).quasiMeasurePreserving
+  rw [locationLaw_def]
+  filter_upwards [rnDeriv_withDensity₀ volume (hm.comp_quasiMeasurePreserving hθ).ennreal_ofReal,
+    hθ.ae hη] with x hx hx₀
+  simp only [Function.comp_apply] at hx
+  rw [hx, ENNReal.toReal_ofReal hx₀]
+
+/-- The second moment of the location score equals the Fisher integral, independently
+of the location. Both sides use the Bochner integral convention for nonintegrable functions. -/
+theorem _root_.AEMeasurable.integral_sq_locationScore (hm : AEMeasurable η volume)
+    (hη : 0 ≤ᵐ[volume] η) (η' : ℝ → ℝ) (θ : ℝ) :
+    ∫ x, (-(η' (x - θ) / η (x - θ))) ^ 2 ∂locationLaw η θ = ∫ x, η' x ^ 2 / η x := by
+  have hθ := (measurePreserving_sub_right volume θ).quasiMeasurePreserving
+  have hm' : AEMeasurable (fun x ↦ η (x - θ)) volume := hm.comp_quasiMeasurePreserving hθ
+  rw [locationLaw_def, MeasureTheory.integral_withDensity_ofReal hm' (hθ.ae hη),
+    ← integral_sub_right_eq_self (fun x ↦ η' x ^ 2 / η x) θ]
+  refine integral_congr_ae (ae_of_all _ fun x ↦ ?_)
+  simp only [smul_eq_mul, neg_sq, div_pow]
+  by_cases hx : η (x - θ) = 0
+  · simp [hx]
+  field_simp
+
+end
 
 variable {ι : Type*} [Fintype ι] {f : ℝ → ℝ}
 
