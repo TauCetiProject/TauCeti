@@ -503,14 +503,16 @@ theorem Continuous.continuous_symm_of_orderTopology.{u, v} {α : Type u} {β : T
     [ConditionallyCompleteLinearOrder α] [DenselyOrdered α] [TopologicalSpace α] [OrderTopology α]
     [LinearOrder β] [TopologicalSpace β] [OrderClosedTopology β] {e : α ≃ β} (he : Continuous e) :
     Continuous e.symm := by
-  have inv {γ : Type v} [LinearOrder γ] [TopologicalSpace γ] [OrderClosedTopology γ]
-      (i : α ≃o γ) : Continuous i.symm := by
-    refine OrderTopology.continuous_iff.2 fun a ↦ ?_
-    rw [i.symm.preimage_Ioi, i.symm.preimage_Iio]
-    exact ⟨isOpen_Ioi, isOpen_Iio⟩
+  have hopen {s : Set α} {t : Set β} (ht : IsOpen t) (hst : e ⁻¹' t = s) :
+      IsOpen (e.symm ⁻¹' s) := by
+    rw [← hst, e.symm_preimage_preimage]
+    exact ht
+  refine OrderTopology.continuous_iff.2 fun a ↦ ?_
   rcases he.strictMono_of_inj e.injective with hm | ha
-  · exact inv (γ := β) ⟨e, hm.le_iff_le⟩
-  · exact inv (γ := βᵒᵈ) ⟨e, ha.le_iff_ge⟩
+  · refine ⟨hopen (isOpen_Ioi (a := e a)) ?_, hopen (isOpen_Iio (a := e a)) ?_⟩ <;>
+      ext x <;> simp only [mem_preimage, mem_Ioi, mem_Iio, hm.lt_iff_lt]
+  · refine ⟨hopen (isOpen_Iio (a := e a)) ?_, hopen (isOpen_Ioi (a := e a)) ?_⟩ <;>
+      ext x <;> simp only [mem_preimage, mem_Ioi, mem_Iio, ha.lt_iff_gt]
 
 namespace TauCeti
 
