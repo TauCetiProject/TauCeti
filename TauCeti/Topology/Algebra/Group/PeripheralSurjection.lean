@@ -16,6 +16,11 @@ The simultaneous action on peripheral surjections preserves continuity. For a ce
 target, passing to a quotient of the source identifies the continuous surjections precisely
 when the quotient kernel acts trivially on them. This applies to profinite groups and finite
 discrete targets. The kernel condition only involves continuous surjections.
+
+## References
+
+* B. Lawrence and A. Venkatesh, *Diophantine problems and p-adic period mappings*,
+  Invent. Math. 221 (2020), §7.3, proof of Lemma 7.4.
 -/
 
 public section
@@ -54,17 +59,17 @@ theorem bijOn_pullback_continuous_iff (p : Γ →* Δ) (hp : Topology.IsQuotient
       Continuous (pullback p hp.surjective ψ).hom ↔ Continuous ψ.hom := by
     rw [hom_pullback]
     exact hp.continuous_iff.symm
-  simp only [toConjAct_smul, op_smul_eq_self_iff, hG, Subgroup.mem_bot]
+  simp only [toConjAct_smul_eq_self_iff hG]
   constructor
   · intro hb γ hγ φ hφ
     obtain ⟨ψ, -, hψ⟩ := hb.surjOn hφ
-    exact MonoidHom.mem_ker.mp ((mem_range_pullback_iff p hp.surjective φ).mp ⟨ψ, hψ⟩ hγ)
+    exact (mem_range_pullback_iff p hp.surjective φ).mp ⟨ψ, hψ⟩ hγ
   · intro h
     refine Set.BijOn.mk (fun ψ hψ ↦ (he ψ).mpr hψ)
       (pullback_injective p hp.surjective).injOn ?_
     intro φ hφ
     obtain ⟨ψ, rfl⟩ := (mem_range_pullback_iff p hp.surjective φ).mpr
-      (fun γ hγ ↦ MonoidHom.mem_ker.mpr (h γ hγ φ hφ))
+      (fun γ hγ ↦ h γ hγ φ hφ)
     exact ⟨ψ, (he ψ).mp hφ, rfl⟩
 
 end TauCeti.PeripheralSurjection

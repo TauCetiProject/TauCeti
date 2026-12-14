@@ -27,6 +27,11 @@ source is bijective precisely when the action factors through the quotient.
 
 The set `c` need not be conjugation invariant, since sending an element to the identity
 already depends only on its conjugacy class.
+
+## References
+
+* B. Lawrence and A. Venkatesh, *Diophantine problems and p-adic period mappings*,
+  Invent. Math. 221 (2020), §7.3, proof of Lemma 7.4.
 -/
 
 public section
@@ -75,8 +80,16 @@ instance : MulAction Gᵐᵒᵖ (PeripheralSurjection c G) where
     simp [mul_smul]
 
 /-- The marking action on the underlying homomorphism. -/
+@[simp]
 theorem hom_op_smul (g : Gᵐᵒᵖ) (φ : PeripheralSurjection c G) :
-    (g • φ).hom = toConjAct (unop g)⁻¹ • φ.hom := rfl
+    (g • φ).hom = toConjAct (unop g)⁻¹ • φ.hom := (rfl)
+
+/-- On each value a change of marking acts by inverse conjugation. -/
+@[simp↓] -- Evaluate before simplifying the underlying homomorphism.
+theorem hom_op_smul_apply (g : Gᵐᵒᵖ) (φ : PeripheralSurjection c G) (γ : Γ) :
+    (g • φ).hom γ = (unop g)⁻¹ * φ.hom γ * unop g := by
+  rw [hom_op_smul, MonoidHom.conjAct_smul_def]
+  simp
 
 /-- The source acts through inner automorphisms. The `ConjAct` tag distinguishes this action
 from the marking action even when the source itself is the opposite of the target. -/
@@ -102,8 +115,14 @@ instance : MulAction (ConjAct Γ) (PeripheralSurjection c G) where
     simp [mul_smul]
 
 /-- The source acts by precomposition with inverse conjugation. -/
+@[simp]
 theorem hom_conjAct_smul (a : ConjAct Γ) (φ : PeripheralSurjection c G) :
-    (a • φ).hom = MulAut.conj a.ofConjAct • φ.hom := rfl
+    (a • φ).hom = MulAut.conj a.ofConjAct • φ.hom := (rfl)
+
+/-- Moving the base path conjugates the source argument before evaluation. -/
+@[simp↓] -- Evaluate before simplifying the underlying homomorphism.
+theorem hom_conjAct_smul_apply (a : ConjAct Γ) (φ : PeripheralSurjection c G) (γ : Γ) :
+    (a • φ).hom γ = φ.hom (a.ofConjAct⁻¹ * γ * a.ofConjAct) := (rfl)
 
 instance : SMulCommClass (ConjAct Γ) Gᵐᵒᵖ (PeripheralSurjection c G) where
   smul_comm _ _ _ := by
@@ -117,14 +136,14 @@ instance : MulAction (Γ × Gᵐᵒᵖ) (PeripheralSurjection c G) :=
 
 /-- The product action changes the marking and then the base path. -/
 theorem prod_smul (a : Γ × Gᵐᵒᵖ) (φ : PeripheralSurjection c G) :
-    a • φ = toConjAct a.1 • a.2 • φ := rfl
+    a • φ = toConjAct a.1 • a.2 • φ := (rfl)
 
 /-- Moving the base path by `γ` changes the marking by `φ(γ)`. -/
 theorem toConjAct_smul (γ : Γ) (φ : PeripheralSurjection c G) :
     toConjAct γ • φ = op (φ.hom γ) • φ := by
   apply PeripheralSurjection.ext
   rw [hom_conjAct_smul, hom_op_smul, MonoidHom.conj_smul, MonoidHom.conjAct_smul_def]
-  rfl
+  simp
 
 /-- The source acts trivially on the set of marking orbits. -/
 theorem orbit_mk_smul (a : ConjAct Γ) (φ : PeripheralSurjection c G) :
@@ -140,7 +159,8 @@ theorem orbit_mk_eq_iff (φ ψ : PeripheralSurjection c G) :
     MonoidHom.conjugacyClass_eq_iff]
   constructor
   · rintro ⟨g, rfl⟩
-    exact ⟨(unop g)⁻¹, rfl⟩
+    refine ⟨(unop g)⁻¹, ?_⟩
+    rw [hom_op_smul, MonoidHom.conjAct_smul_def, ofConjAct_toConjAct]
   · rintro ⟨g, hg⟩
     refine ⟨op g⁻¹, PeripheralSurjection.ext ?_⟩
     rw [hom_op_smul, unop_op, inv_inv, MonoidHom.conjAct_smul_def,
@@ -154,6 +174,12 @@ theorem op_smul_eq_self_iff (g : G) (φ : PeripheralSurjection c G) :
     ofConjAct_toConjAct, MonoidHom.conj_smul_eq_self_iff, Subgroup.mem_center_iff]
   rw [← φ.surjective.forall]
   exact forall_congr' fun x ↦ by rw [commute_iff_eq, eq_comm]
+
+/-- For a centre-free target the source stabilizer is the kernel. -/
+theorem toConjAct_smul_eq_self_iff (hG : Subgroup.center G = ⊥)
+    (γ : Γ) (φ : PeripheralSurjection c G) :
+    toConjAct γ • φ = φ ↔ γ ∈ φ.hom.ker := by
+  rw [toConjAct_smul, op_smul_eq_self_iff, hG, Subgroup.mem_bot, MonoidHom.mem_ker]
 
 /-- The right action of a centre-free target is free. -/
 theorem isCancelSMul (hG : Subgroup.center G = ⊥) :
@@ -200,9 +226,11 @@ def pullback (hp : Function.Surjective p) :
     { hom := ψ.hom.comp p
       surjective := ψ.surjective.comp hp
       map_ne_one := fun γ hγ ↦ ψ.map_ne_one (p γ) (Set.mem_image_of_mem p hγ) }
-  map_smul' _ _ := by
+  map_smul' g ψ := by
     apply PeripheralSurjection.ext
-    rfl
+    change (g • ψ).hom.comp p = toConjAct (unop g)⁻¹ • ψ.hom.comp p
+    rw [hom_op_smul, MonoidHom.conjAct_smul_def, MonoidHom.conjAct_smul_def,
+      MonoidHom.comp_assoc]
 
 variable (hp : Function.Surjective p)
 
@@ -211,15 +239,14 @@ variable (hp : Function.Surjective p)
 theorem hom_pullback (ψ : PeripheralSurjection (p '' c) G) :
     (pullback p hp ψ).hom = ψ.hom.comp p := (rfl)
 
+/-- Evaluate first to expose actions on a pulled-back surjection. -/
+@[simp↓]
+theorem hom_pullback_apply (ψ : PeripheralSurjection (p '' c) G) (γ : Γ) :
+    (pullback p hp ψ).hom γ = ψ.hom (p γ) := (rfl)
+
 /-- A marking on the quotient is determined by its pullback. -/
-theorem pullback_injective : Function.Injective (pullback (c := c) (G := G) p hp) := by
-  intro φ ψ he
-  have hh := congrArg hom he
-  rw [hom_pullback, hom_pullback] at hh
-  apply PeripheralSurjection.ext
-  ext δ
-  obtain ⟨γ, rfl⟩ := hp δ
-  exact DFunLike.congr_fun hh γ
+theorem pullback_injective : Function.Injective (pullback (c := c) (G := G) p hp) :=
+  fun _ _ he ↦ PeripheralSurjection.ext ((MonoidHom.cancel_right hp).mp (congrArg hom he))
 
 /-- A peripheral surjection descends exactly when its kernel contains the quotient kernel. -/
 theorem mem_range_pullback_iff (φ : PeripheralSurjection c G) :
@@ -229,32 +256,31 @@ theorem mem_range_pullback_iff (φ : PeripheralSurjection c G) :
     simp [MonoidHom.mem_ker.mp hγ]
   · intro h
     let ψ := p.liftOfSurjective hp ⟨φ.hom, h⟩
-    have he (γ : Γ) : ψ (p γ) = φ.hom γ := by
-      simp only [ψ, MonoidHom.liftOfSurjective, MonoidHom.liftOfRightInverse_comp_apply]
+    have hψ : ψ.comp p = φ.hom :=
+      p.liftOfRightInverse_comp _ (Function.rightInverse_surjInv hp) ⟨φ.hom, h⟩
     have hs : Function.Surjective ψ := by
-      intro g
-      obtain ⟨γ, rfl⟩ := φ.surjective g
-      exact ⟨p γ, he γ⟩
+      have hsurj := φ.surjective
+      rw [← hψ] at hsurj
+      exact Function.Surjective.of_comp hsurj
     have hc : ∀ δ ∈ p '' c, ψ δ ≠ 1 := by
       rintro _ ⟨γ, hγ, rfl⟩
-      rw [he]
-      exact φ.map_ne_one γ hγ
+      exact fun he ↦ φ.map_ne_one γ hγ ((DFunLike.congr_fun hψ γ).symm.trans he)
     refine ⟨⟨ψ, hs, hc⟩, PeripheralSurjection.ext ?_⟩
     rw [hom_pullback]
-    exact MonoidHom.ext he
+    exact hψ
 
 /-- For a centre-free target, pullback identifies the two sets of surjections exactly when
 the source action factors through the quotient. -/
-theorem bijective_pullback_iff (hG : Subgroup.center G = ⊥) :
+theorem pullback_bijective_iff (hG : Subgroup.center G = ⊥) :
     Function.Bijective (pullback (c := c) (G := G) p hp) ↔
       ∀ γ ∈ p.ker, ∀ φ : PeripheralSurjection c G, toConjAct γ • φ = φ := by
   rw [Function.Bijective, and_iff_right (pullback_injective p hp)]
-  simp only [toConjAct_smul, op_smul_eq_self_iff, hG, Subgroup.mem_bot]
+  simp only [toConjAct_smul_eq_self_iff hG]
   constructor
   · intro hs γ hγ φ
-    exact MonoidHom.mem_ker.mp ((mem_range_pullback_iff p hp φ).mp (hs φ) hγ)
+    exact (mem_range_pullback_iff p hp φ).mp (hs φ) hγ
   · intro h φ
-    exact (mem_range_pullback_iff p hp φ).mpr fun γ hγ ↦ MonoidHom.mem_ker.mpr (h γ hγ φ)
+    exact (mem_range_pullback_iff p hp φ).mpr fun γ hγ ↦ h γ hγ φ
 
 end Descent
 
