@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Combinatorics.Words.Lyndon.Basic
 public import TauCeti.RingTheory.Polynomial.Monic.Irreducible
-public import Mathlib.SetTheory.Cardinal.Finite
 import Mathlib.RingTheory.IntegralDomain
 import TauCeti.Combinatorics.Words.Lyndon.Count
 import TauCeti.FieldTheory.Finite.Irreducible.Count
@@ -21,15 +20,16 @@ polynomials of degree `d` over `F` is the number of Lyndon words of length `d` o
 For `n ≥ 1` both numbers `N(n)` satisfy `∑_{d ∣ n} d N(d) = q ^ n`
 (`Polynomial.sum_divisors_mul_ncard_monicIrreduciblesOfDegree` and
 `List.sum_divisors_mul_card_isLyndon`), so Möbius inversion makes them equal.
-For `d = 0` both numbers are `0`. The statement is for a domain `F`: a finite domain is a field,
-and over an infinite domain both numbers are `0`
+For `d = 0` both numbers are `0`. The statement is for a domain `F`: a finite domain is a field.
+Over an infinite domain the statement is only an equality of `Set.ncard` and `Nat.card`, which
+are `0` on an infinite set by convention: both values are `0`
 (`Polynomial.ncard_monicIrreduciblesOfDegree_eq_zero_of_infinite`), as `Nat.card F = 0`.
 
 ## Main statements
 
-* `Polynomial.ncard_monicIrreduciblesOfDegree_eq_card_isLyndon`: over a domain `F`, the
+* `Polynomial.ncard_monicIrreduciblesOfDegree_eq_card_isLyndon`: over a finite domain `F`, the
   number of monic irreducible polynomials of degree `d` is the number of Lyndon words of length
-  `d` on `Fin (Nat.card F)`.
+  `d` on `Fin (Nat.card F)`. Over an infinite domain, the `Set.ncard` and `Nat.card` values agree.
 
 ## References
 
@@ -42,9 +42,10 @@ public section
 
 namespace Polynomial
 
-/-- Over a domain `F` with `q = Nat.card F`, the number of monic irreducible polynomials of
-degree `d` equals the number of Lyndon words of length `d` on the alphabet `Fin q`. For `d = 0`
-both numbers are `0`; for an infinite `F` both numbers are `0`, as `Nat.card F = 0`. -/
+/-- Over a finite domain `F` with `q = Nat.card F`, the number of monic irreducible polynomials
+of degree `d` equals the number of Lyndon words of length `d` on the alphabet `Fin q`. For `d = 0`
+both numbers are `0`. For an infinite `F`, the `Set.ncard` and `Nat.card` values are both `0`:
+`Set.ncard` is `0` on an infinite set by convention, and `Nat.card F = 0`. -/
 theorem ncard_monicIrreduciblesOfDegree_eq_card_isLyndon (F : Type*) [CommRing F] [IsDomain F]
     (d : ℕ) :
     (monicIrreduciblesOfDegree F d).ncard =
