@@ -90,6 +90,24 @@ theorem fourier_prod_mul (f : E → ℂ) (g : D → ℂ) (ζ : WithLp 2 (E × D)
     𝓕 (fun p : WithLp 2 (E × D) ↦ f p.fst * g p.snd) ζ = 𝓕 f ζ.fst * 𝓕 g ζ.snd :=
   fourier_prod_smul f g ζ
 
+/-- The Fourier transform of a tensor with its scalar factor in the second variable is
+the tensor of the Fourier transforms. -/
+theorem fourier_prod_smul_right (f : E → F) (g : D → ℂ) (ζ : WithLp 2 (E × D)) :
+    𝓕 (fun z : WithLp 2 (E × D) ↦ g z.snd • f z.fst) ζ =
+      𝓕 g ζ.snd • 𝓕 f ζ.fst := by
+  simpa only [Function.comp_def, LinearIsometryEquiv.withLpProdComm_apply, toLp_fst, toLp_snd] using
+    (fourier_comp_linearIsometry (LinearIsometryEquiv.withLpProdComm 2 ℝ E D)
+      (fun z : WithLp 2 (D × E) ↦ g z.fst • f z.snd) ζ).trans
+        (fourier_prod_smul g f _)
+
+/-- The inverse Fourier transform of a tensor with scalar factor in the second variable. -/
+theorem fourierInv_prod_smul_right (f : E → F) (g : D → ℂ) (ζ : WithLp 2 (E × D)) :
+    𝓕⁻ (fun z : WithLp 2 (E × D) ↦ g z.snd • f z.fst) ζ =
+      𝓕⁻ g ζ.snd • 𝓕⁻ f ζ.fst := by
+  simpa only [fourierInv_eq_fourier_neg, ← ofLp_fst, ← ofLp_snd, ofLp_neg, Prod.fst_neg,
+    Prod.snd_neg] using
+    fourier_prod_smul_right f g (-ζ)
+
 section Partial
 
 /-- The partial Fourier transform in the second variable of a function on `WithLp 2 (E × D)`:
