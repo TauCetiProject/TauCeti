@@ -196,14 +196,13 @@ variable [Abelian C] {κ : Type*} [AddCommGroup κ] {a b c : κ} {X Y Z : ExactC
 /-- The morphism `X.derivedD y ⟶ Y.derivedD y` of images of `i` induced by a morphism of exact
 couples: the restriction of `f.homD y`. -/
 def derivedDMap (f : X ⟶ Y) (y : κ) : X.derivedD y ⟶ Y.derivedD y :=
-  Abelian.monoLift (Y.derivedDι y) (X.derivedDι y ≫ f.homD y) (by
-    rw [← cancel_epi (X.toDerivedD (sub_add_cancel y a))]
-    simp [← f.comm_i_assoc])
+  Abelian.im.map (Arrow.homMk (f := Arrow.mk (X.i (sub_add_cancel y a)))
+    (g := Arrow.mk (Y.i (sub_add_cancel y a))) (f.homD (y - a)) (f.homD y) (f.comm_i _))
 
 @[reassoc (attr := simp)]
 lemma derivedDMap_ι (f : X ⟶ Y) (y : κ) :
     derivedDMap f y ≫ Y.derivedDι y = X.derivedDι y ≫ f.homD y :=
-  Abelian.monoLift_comp _ _ _
+  kernel.lift_ι _ _ _
 
 @[reassoc (attr := simp)]
 lemma toDerivedD_comp_derivedDMap (f : X ⟶ Y) ⦃x y : κ⦄ (h : x + a = y) :
@@ -422,26 +421,18 @@ lemma homologyMap_eComplexMap_comp_eComplexHomologyIso_hom (f : X ⟶ Y) (v : κ
     homologyπ_comp_eComplexHomologyIso_hom_assoc, homologyπ_derivedEMap,
     cyclesMap_eComplexMap_comp_liftCycles_assoc]
 
-/-- The commutation of the morphisms of pages of `TauCeti.ExactCouple.spectralSequenceMap` with
-the isomorphisms from the homology of a page to the next page. -/
-private lemma homologyMap_eComplexMap_comp_eComplexHomologyIso_hom_comp_eqToHom (f : X ⟶ Y)
-    ⦃n m : ℕ⦄ (h : n + 1 = m) (v : κ) (hv : c + (b - n • a) = v) (y : κ) :
-    HomologicalComplex.homologyMap (eComplexMap (iterateMap f n) v hv) y ≫
-        ((Y.iterate n).eComplexHomologyIso v hv y).hom ≫
-          eqToHom (Y.iterate_E_eq_derivedE h y).symm =
-      (((X.iterate n).eComplexHomologyIso v hv y).hom ≫
-        eqToHom (X.iterate_E_eq_derivedE h y).symm) ≫ (iterateMap f m).homE y := by
-  rw [homologyMap_eComplexMap_comp_eComplexHomologyIso_hom_assoc, assoc,
-    eqToHom_comp_iterateMap_homE f h y]
-
 /-- The morphism of spectral sequences induced by a morphism of exact couples: on the page `r`, it
 is the morphism of complexes induced by the morphism of `(r - 1)`-th derived couples. -/
 def spectralSequenceMap (f : X ⟶ Y) : X.spectralSequence ⟶ Y.spectralSequence where
   hom r hr := eComplexMap (iterateMap f (r - 1).toNat) (c + b - (r - 1) • a)
     (add_sub_toNat_smul_eq r hr)
-  comm r r' y hrr' hr := homologyMap_eComplexMap_comp_eComplexHomologyIso_hom_comp_eqToHom f
-    (n := (r - 1).toNat) (m := (r' - 1).toNat) (by omega) (c + b - (r - 1) • a)
-    (add_sub_toNat_smul_eq r hr) y
+  comm r r' y hrr' hr :=
+    have h : (r - 1).toNat + 1 = (r' - 1).toNat := by omega
+    -- `spectralSequence.iso` unfolds to `eComplexHomologyIso` followed by an `eqToHom`, so this
+    -- term is checked up to definitional equality rather than rewritten.
+    (homologyMap_eComplexMap_comp_eComplexHomologyIso_hom_assoc (iterateMap f _) _
+      (add_sub_toNat_smul_eq r hr) y (eqToHom (Y.iterate_E_eq_derivedE h y).symm)).trans
+      ((congrArg (_ ≫ ·) (eqToHom_comp_iterateMap_homE f h y).symm).trans (assoc _ _ _).symm)
 
 @[simp]
 lemma spectralSequenceMap_hom_f (f : X ⟶ Y) (r : ℤ) (hr : 1 ≤ r) (y : κ) :
