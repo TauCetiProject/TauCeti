@@ -9,7 +9,7 @@ public import Mathlib.Analysis.Complex.Polynomial.Basic
 public import Mathlib.Order.Interval.Finset.Nat
 import Mathlib.Tactic.LinearCombination
 import TauCeti.Analysis.Complex.ContinuousLog.Rouche
-import TauCeti.Analysis.Polynomial.Irreducible
+import TauCeti.Analysis.Polynomial.Irreducible.Complex
 
 /-!
 # Brauer's irreducibility criterion
@@ -27,7 +27,8 @@ For `n = 1` the polynomial is `x - c₁`. For `n = m + 1 ≥ 2`, write
 unit circle: at such a root `w` the identity gives `(1 + c₁) w^{m+1} = w^{m+2} + ⋯ + c_{m+1}`,
 whose right side has norm at most `1 + c₁`; taking real parts after division by `w^{m+1}` forces
 `w = 1`, while `f(1) = 1 - c₁ - ⋯ - c_{m+1} < 0`. So exactly one root lies in `|z| ≥ 1`, and
-irreducibility follows from `Polynomial.Monic.irreducible_of_card_outer_roots_eq_one`, since
+irreducibility follows from
+`Polynomial.Monic.irreducible_of_card_filter_complex_roots_one_le_norm_eq_one`, since
 `f(0) = -cₙ ≠ 0`.
 
 ## Main results
@@ -314,7 +315,7 @@ theorem irreducible_of_brauer {n : ℕ} (hn : 0 < n) {c : ℕ → ℤ}
     (hc : AntitoneOn c (Set.Icc 1 n)) (hcn : 1 ≤ c n) :
     Irreducible (X ^ n - ∑ i ∈ Finset.Icc 1 n, C (c i) * X ^ (n - i) : ℤ[X]) := by
   obtain ⟨m, rfl⟩ : ∃ m, n = m + 1 := ⟨n - 1, by omega⟩
-  refine (monic_brauer m c).irreducible_of_card_outer_roots_eq_one ?_
+  refine (monic_brauer m c).irreducible_of_card_filter_complex_roots_one_le_norm_eq_one ?_
     (card_outer_roots_brauer hn hc hcn)
   rw [coeff_sub, coeff_X_pow, finsetSum_coeff, sum_eq_single (m + 1)]
   · simp only [↓reduceIte, Nat.sub_self, coeff_C_mul_X_pow]
