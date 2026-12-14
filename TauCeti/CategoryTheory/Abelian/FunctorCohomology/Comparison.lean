@@ -45,7 +45,8 @@ Comparison maps are natural in the source and in the coefficients
 (`CategoryTheory.Functor.extComparison_extComparison`), reduce to pull-back and push-forward for
 the identity functor (`CategoryTheory.Functor.extComparison_id_apply`), and a natural
 transformation `η : φ ⟶ ψ` can be moved from the coefficients to the source
-(`CategoryTheory.Functor.extComparison_whiskerRight_comp`). The proofs rest on Mathlib's
+(`CategoryTheory.Functor.extComparison_whiskerRight_comp` and
+`CategoryTheory.NatTrans.extComparison_whiskerRight`). The proofs rest on Mathlib's
 compatibility of `CategoryTheory.Abelian.Ext.mapExactFunctor` with composition of classes, of
 functors, and with natural transformations.
 
@@ -55,10 +56,12 @@ For module-valued coefficients there is also a linear comparison map
 between the cohomology groups with their scalar actions, compatible with the connecting
 homomorphisms of short exact sequences of coefficients
 (`CategoryTheory.Functor.extComparison_comp_extClass`). More generally, for any ring
-homomorphism `σ : k →+* K`,
-`CategoryTheory.Functor.extComparisonSemilinearMap` makes `extComparison` `σ`-semilinear from
-`G₀`-cohomology to `Ψ`-cohomology (with `@[simp]` lemmas `toExt_extComparisonSemilinearMap` and
-`extComparisonSemilinearMap_toExt_symm`); in particular, for a `k`-algebra `K`,
+homomorphism `σ : k →+* K` between semirings and actions `ρ : k →+* End F`, `ρ' : K →+* End F'`
+intertwined by `β`, `RingHom.extComparisonSemilinearMap` makes `extComparison` `σ`-semilinear
+from `ExtWithAction ρ N n` to `ExtWithAction ρ' N' n` (with `@[simp]` lemmas
+`RingHom.toExt_extComparisonSemilinearMap` and `RingHom.extComparisonSemilinearMap_toExt_symm`,
+source naturality `RingHom.extComparisonSemilinearMap_natural`, and bijectivity transfer
+`RingHom.bijective_extComparisonSemilinearMap_iff`); in particular, for a `k`-algebra `K`,
 `CategoryTheory.Functor.extComparisonAlgebraLinearMap` makes `extComparison` `k`-linear from
 `G₀`-cohomology to `K`-module cohomology `Ψ`; it is natural in the source
 (`CategoryTheory.Functor.extComparisonAlgebraLinearMap_natural`) and is bijective iff
@@ -486,6 +489,14 @@ lemma bijective_extComparisonLinearMap_iff {φ : C' ⥤ C} (β : φ ⋙ Φ ⟶ �
       Function.Bijective (extComparison.{t, t'} φ (moduleCoeffMap β) α n) :=
   (RingHom.id S).bijective_extComparisonSemilinearMap_iff (moduleCoeffMap β)
     (fun _ ↦ whiskerLeft_moduleScalarAction_comp_moduleCoeffMap β) α n
+
+/-- `IsExtComparisonBijective` for `moduleCoeffMap β` is equivalent to bijectivity of
+`extComparisonLinearMap β α n` in every degree `n`. -/
+lemma isExtComparisonBijective_moduleCoeffMap_iff {φ : C' ⥤ C} (β : φ ⋙ Φ ⟶ Φ') (α : N' ⟶ φ ⋙ N) :
+    IsExtComparisonBijective.{t, t'} φ (moduleCoeffMap β) α ↔
+      ∀ n, Function.Bijective (extComparisonLinearMap.{t, t'} β α n) := by
+  rw [isExtComparisonBijective_iff]
+  exact forall_congr' fun n ↦ (bijective_extComparisonLinearMap_iff β α n).symm
 
 end LinearComparison
 
