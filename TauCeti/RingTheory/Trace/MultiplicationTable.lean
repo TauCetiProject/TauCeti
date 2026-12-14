@@ -51,7 +51,7 @@ alone.
   <https://doi.org/10.1007/3-540-33099-2>
 -/
 
-@[expose] public section
+public section
 
 open Matrix
 
@@ -66,12 +66,17 @@ the matrix `traceMatrix K b * leftMulMatrix b h` in the basis `b`. -/
 noncomputable def weightedHermiteMatrix (b : Module.Basis ι K A) (h : A) : Matrix ι ι K :=
   Algebra.traceMatrix K b * Algebra.leftMulMatrix b h
 
+/-- The defining product of the weighted Hermite matrix. -/
+theorem weightedHermiteMatrix_def (b : Module.Basis ι K A) (h : A) :
+    weightedHermiteMatrix b h = Algebra.traceMatrix K b * Algebra.leftMulMatrix b h :=
+  (rfl)
+
 /-- Each entry is the trace of multiplication by the weight and the two basis elements. -/
 theorem weightedHermiteMatrix_apply (b : Module.Basis ι K A) (h : A) (i j : ι) :
     weightedHermiteMatrix b h i j = Algebra.trace K A (h * b i * b j) := by
   have entry := congrFun (Algebra.traceMatrix_of_basis_mulVec b (h * b j)) i
   rw [mul_right_comm h (b j) (b i)] at entry
-  simpa [weightedHermiteMatrix, Matrix.mul_apply, Matrix.mulVec, dotProduct,
+  simpa [weightedHermiteMatrix_def, Matrix.mul_apply, Matrix.mulVec, dotProduct,
     Algebra.leftMulMatrix_eq_repr_mul] using entry
 
 /-- The weighted Hermite matrix is the matrix in `b` of the trace form twisted by `h`. -/
@@ -92,25 +97,25 @@ theorem weightedHermiteMatrix_isSymm (b : Module.Basis ι K A) (h : A) :
 /-- At the weight `0` the weighted Hermite matrix is zero. -/
 @[simp]
 theorem weightedHermiteMatrix_zero (b : Module.Basis ι K A) : weightedHermiteMatrix b 0 = 0 := by
-  rw [weightedHermiteMatrix, map_zero, Matrix.mul_zero]
+  rw [weightedHermiteMatrix_def, map_zero, Matrix.mul_zero]
 
 /-- At the weight `1` the weighted Hermite matrix is the trace matrix. -/
 @[simp]
 theorem weightedHermiteMatrix_one (b : Module.Basis ι K A) :
     weightedHermiteMatrix b 1 = Algebra.traceMatrix K b := by
-  rw [weightedHermiteMatrix, map_one, Matrix.mul_one]
+  rw [weightedHermiteMatrix_def, map_one, Matrix.mul_one]
 
 /-- The weighted Hermite matrix is additive in the weight. -/
 theorem weightedHermiteMatrix_add (b : Module.Basis ι K A) (h₁ h₂ : A) :
     weightedHermiteMatrix b (h₁ + h₂) =
       weightedHermiteMatrix b h₁ + weightedHermiteMatrix b h₂ := by
-  rw [weightedHermiteMatrix, map_add, Matrix.mul_add, weightedHermiteMatrix,
-    weightedHermiteMatrix]
+  rw [weightedHermiteMatrix_def, map_add, Matrix.mul_add, weightedHermiteMatrix_def,
+    weightedHermiteMatrix_def]
 
 /-- The weighted Hermite matrix commutes with scalar multiplication of the weight. -/
 theorem weightedHermiteMatrix_smul (b : Module.Basis ι K A) (c : K) (h : A) :
     weightedHermiteMatrix b (c • h) = c • weightedHermiteMatrix b h := by
-  rw [weightedHermiteMatrix, map_smul, Matrix.mul_smul, weightedHermiteMatrix]
+  rw [weightedHermiteMatrix_def, map_smul, Matrix.mul_smul, weightedHermiteMatrix_def]
 
 /-- The change-of-basis law: if the columns of `P = b.toMatrix c` are the vectors of `c` in the
 coordinates of `b`, then the weighted Hermite matrix in `c` is `Pᵀ H P`, with `H` the weighted
@@ -140,10 +145,38 @@ def Represents [Semiring K] [Semiring A] [Module K A]
     (t : MultiplicationTable K n) (b : Module.Basis (Fin n) K A) : Prop :=
   (∀ k, t.unit k = b.repr 1 k) ∧ ∀ i j k, t.product i j k = b.repr (b i * b j) k
 
+section Represents
+
+variable [Semiring K] [Semiring A] [Module K A] {t : MultiplicationTable K n}
+  {b : Module.Basis (Fin n) K A}
+
+/-- The defining conditions of a represented table. -/
+theorem represents_iff :
+    t.Represents b ↔
+      (∀ k, t.unit k = b.repr 1 k) ∧ ∀ i j k, t.product i j k = b.repr (b i * b j) k :=
+  (Iff.rfl)
+
+/-- On a represented table the unit vector is the coordinate vector of `1`. -/
+theorem Represents.unit_eq (ht : t.Represents b) : t.unit = b.repr 1 :=
+  funext (represents_iff.1 ht).1
+
+/-- On a represented table the structure constants are the coordinates of the products of two
+basis vectors. -/
+theorem Represents.product_eq (ht : t.Represents b) (i j k : Fin n) :
+    t.product i j k = b.repr (b i * b j) k :=
+  (represents_iff.1 ht).2 i j k
+
+end Represents
+
 /-- The product of two coordinate vectors by bilinear expansion in the table. -/
 def mulCoords [NonUnitalNonAssocSemiring K] (t : MultiplicationTable K n)
     (v w : Fin n → K) (k : Fin n) : K :=
   ∑ i, ∑ j, v i * w j * t.product i j k
+
+/-- The `k`-th entry of the coordinate product. -/
+theorem mulCoords_apply [NonUnitalNonAssocSemiring K] (t : MultiplicationTable K n)
+    (v w : Fin n → K) (k : Fin n) : t.mulCoords v w k = ∑ i, ∑ j, v i * w j * t.product i j k :=
+  (rfl)
 
 /-- The `j`-th column is the coordinate product of the weight with the `j`-th basis vector. -/
 def leftMulMatrix [NonUnitalNonAssocSemiring K] (t : MultiplicationTable K n) (v : Fin n → K) :
@@ -154,7 +187,7 @@ def leftMulMatrix [NonUnitalNonAssocSemiring K] (t : MultiplicationTable K n) (v
 @[simp]
 theorem leftMulMatrix_apply [NonUnitalNonAssocSemiring K] (t : MultiplicationTable K n)
     (v : Fin n → K) (k j : Fin n) : t.leftMulMatrix v k j = ∑ i, v i * t.product i j k :=
-  rfl
+  (rfl)
 
 /-- The weighted Hermite matrix expressed as a contraction of the multiplication table. -/
 def hermiteMatrix [NonUnitalNonAssocSemiring K] (t : MultiplicationTable K n) (v : Fin n → K) :
@@ -164,14 +197,16 @@ def hermiteMatrix [NonUnitalNonAssocSemiring K] (t : MultiplicationTable K n) (v
   let weightedTrace (k : Fin n) := ∑ i, v i * unitGram i k
   Matrix.of fun i j => ∑ k, t.product i j k * weightedTrace k
 
+/-- The `(i, j)` entry of the table formula, with the three contractions written out. -/
+theorem hermiteMatrix_apply [NonUnitalNonAssocSemiring K] (t : MultiplicationTable K n)
+    (v : Fin n → K) (i j : Fin n) :
+    t.hermiteMatrix v i j = ∑ k, t.product i j k *
+      ∑ l, v l * ∑ m, t.product l k m * ∑ r, t.product m r r :=
+  (rfl)
+
 section Algebra
 
 variable [CommSemiring K] [Semiring A] [Algebra K A]
-
-/-- On a represented table the unit vector is the coordinate vector of `1`. -/
-theorem Represents.unit_eq {t : MultiplicationTable K n} {b : Module.Basis (Fin n) K A}
-    (ht : t.Represents b) : t.unit = b.repr 1 :=
-  funext ht.1
 
 /-- On a represented table, coordinate multiplication is multiplication in the algebra. -/
 theorem mulCoords_eq_repr_mul (t : MultiplicationTable K n) (b : Module.Basis (Fin n) K A)
@@ -179,7 +214,7 @@ theorem mulCoords_eq_repr_mul (t : MultiplicationTable K n) (b : Module.Basis (F
     t.mulCoords (fun i => b.repr x i) (fun j => b.repr y j) k = b.repr (x * y) k := by
   conv_rhs => rw [← b.sum_repr x, ← b.sum_repr y, Finset.sum_mul_sum]
   simp only [smul_mul_smul_comm, map_sum, map_smul, Finsupp.coe_finsetSum, Finset.sum_apply,
-    Finsupp.smul_apply, smul_eq_mul, mulCoords, ht.2]
+    Finsupp.smul_apply, smul_eq_mul, mulCoords_apply, ht.product_eq]
 
 /-- On a represented table, iterating the coordinate multiplication by `x` on the unit vector
 gives the coordinates of the powers of `x`. -/
@@ -200,7 +235,7 @@ theorem leftMulMatrix_eq (t : MultiplicationTable K n) (b : Module.Basis (Fin n)
   rw [Algebra.leftMulMatrix_eq_repr_mul]
   conv_rhs => rw [← b.sum_repr h, Finset.sum_mul]
   simp only [leftMulMatrix_apply, smul_mul_assoc, map_sum, map_smul, Finsupp.coe_finsetSum,
-    Finset.sum_apply, Finsupp.smul_apply, smul_eq_mul, ht.2]
+    Finset.sum_apply, Finsupp.smul_apply, smul_eq_mul, ht.product_eq]
 
 end Algebra
 
@@ -222,19 +257,19 @@ theorem hermiteMatrix_eq_weightedHermiteMatrix (t : MultiplicationTable K n)
   have expand (f : A →ₗ[K] K) (z : A) : ∑ k, b.repr z k * f (b k) = f z := by
     conv_rhs => rw [← b.sum_repr z]
     simp only [map_sum, map_smul, smul_eq_mul]
-  have traceBasis (k : Fin n) : ∑ j, t.product k j j = Algebra.trace K A (b k) := by
+  have traceBasis (m : Fin n) : ∑ r, t.product m r r = Algebra.trace K A (b m) := by
     rw [Algebra.trace_eq_matrix_trace b, Matrix.trace]
-    simp only [diag_apply, Algebra.leftMulMatrix_eq_repr_mul, ht.2]
+    simp only [diag_apply, Algebra.leftMulMatrix_eq_repr_mul, ht.product_eq]
   have unitGram (i j : Fin n) :
       ∑ k, t.product i j k * Algebra.trace K A (b k) = Algebra.trace K A (b i * b j) := by
-    simp only [ht.2, expand]
+    simp only [ht.product_eq, expand]
   have weightedTrace (k : Fin n) :
       ∑ i, b.repr h i * Algebra.trace K A (b i * b k) = Algebra.trace K A (h * b k) :=
     expand ((Algebra.trace K A).comp (LinearMap.mulRight K (b k))) h
   ext i j
-  simp only [hermiteMatrix, of_apply, traceBasis, unitGram, weightedTrace,
+  simp only [hermiteMatrix_apply, traceBasis, unitGram, weightedTrace,
     weightedHermiteMatrix_apply, mul_assoc]
-  simp only [ht.2]
+  simp only [ht.product_eq]
   exact expand ((Algebra.trace K A).comp (LinearMap.mulLeft K h)) (b i * b j)
 
 end Trace
