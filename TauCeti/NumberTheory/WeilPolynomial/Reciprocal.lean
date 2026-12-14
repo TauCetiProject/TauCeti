@@ -28,6 +28,8 @@ at `T = x` with `x * y = q` in any commutative ring, is
 
 ## Main statements
 
+* `TauCeti.IsWeilSymmetric.reflect_comp_C_mul_X`: for `P` symmetric of genus `g`,
+  `(P(q T)).reflect (2 g) = q ^ g * P(T)`, with no hypothesis on `P.coeff 0`.
 * `TauCeti.isWeilSymmetric_iff_scaleRoots_reverse`: if `P.coeff 0 ≠ 0`, then `P` is `q`-symmetric
   of genus `g` exactly when it has degree `2 g` and `P.reverse.scaleRoots q = C (q ^ g) * P`.
 * `TauCeti.IsWeilSymmetric.aroots_map_div`: over a field `K` in which `q` is nonzero, the root
@@ -51,6 +53,19 @@ open Polynomial
 
 variable {q g : ℕ} {P : ℤ[X]}
 
+/-- **The functional equation as a reflection.** For `P` symmetric of genus `g`, the reflection
+`(P(q T)).reflect (2 g)` is `q ^ g * P(T)`, that is, `T ^ (2 g) * P(q / T) = q ^ g * P(T)`. Unlike
+`P.reverse.scaleRoots q`, this form needs no hypothesis on `P.coeff 0`, and it commutes with
+reduction to a field even when the degree drops. -/
+theorem IsWeilSymmetric.reflect_comp_C_mul_X (hP : IsWeilSymmetric q g P) :
+    (P.comp (C (q : ℤ) * X)).reflect (2 * g) = C ((q : ℤ) ^ g) * P := by
+  ext k
+  rw [coeff_reflect, comp_C_mul_X_coeff, coeff_C_mul]
+  rcases le_or_gt k (2 * g) with hk | hk
+  · rw [revAt_le hk, mul_comm, hP.pow_mul_coeff (Nat.sub_le _ _), Nat.sub_sub_self hk]
+  · rw [revAt_eq_self_of_lt hk, coeff_eq_zero_of_natDegree_lt (hP.natDegree_eq ▸ hk), zero_mul,
+      mul_zero]
+
 /-- **The functional equation as a polynomial identity.** If `P.coeff 0 ≠ 0`, then `P` is
 `q`-symmetric of genus `g` exactly when it has degree `2 g` and
 `P.reverse.scaleRoots q = C (q ^ g) * P`, that is, `T ^ (2 g) * P(q / T) = q ^ g * P(T)`. -/
@@ -66,11 +81,13 @@ theorem isWeilSymmetric_iff_scaleRoots_reverse (h0 : P.coeff 0 ≠ 0) :
       natTrailingDegree_eq_zero.2 (.inr h0), Nat.sub_zero, hd]
   constructor
   · intro h
+    -- in degree `2 g`, `P.reverse.scaleRoots q` is the reflection of `P(q T)`
+    rw [← IsWeilSymmetric.reflect_comp_C_mul_X (isWeilSymmetric_iff.2 ⟨hd, h⟩)]
     ext k
-    rw [hcoeff, coeff_C_mul]
+    rw [hcoeff, coeff_reflect, comp_C_mul_X_coeff]
     rcases le_or_gt k (2 * g) with hk | hk
-    · rw [revAt_le hk, mul_comm, h _ (Nat.sub_le _ _), Nat.sub_sub_self hk]
-    · rw [revAt_eq_self_of_lt hk, coeff_eq_zero_of_natDegree_lt (hd ▸ hk), zero_mul, mul_zero]
+    · rw [revAt_le hk, mul_comm]
+    · rw [revAt_eq_self_of_lt hk, coeff_eq_zero_of_natDegree_lt (hd ▸ hk), zero_mul, zero_mul]
   · intro h j hj
     have hj' := congrArg (fun p : ℤ[X] ↦ p.coeff (2 * g - j)) h
     simp only [hcoeff, coeff_C_mul, revAt_le (Nat.sub_le _ _), Nat.sub_sub_self hj] at hj'
@@ -82,18 +99,10 @@ theorem isWeilSymmetric_iff_scaleRoots_reverse (h0 : P.coeff 0 ≠ 0) :
 theorem IsWeilSymmetric.aroots_map_div {K : Type*} [Field K] (hq : (q : K) ≠ 0)
     (hP : IsWeilSymmetric q g P) : (P.aroots K).map ((q : K) / ·) = P.aroots K := by
   classical
-  -- `T ^ (2 g) * P(q / T)` as the reflection of `P(q T)`: unlike `P.reverse.scaleRoots q`, this
-  -- form commutes with reduction to `K` even when the degree drops
-  have hid : (P.comp (C (q : ℤ) * X)).reflect (2 * g) = C ((q : ℤ) ^ g) * P := by
-    ext k
-    rw [coeff_reflect, comp_C_mul_X_coeff, coeff_C_mul]
-    rcases le_or_gt k (2 * g) with hk | hk
-    · rw [revAt_le hk, mul_comm, hP.pow_mul_coeff (Nat.sub_le _ _), Nat.sub_sub_self hk]
-    · rw [revAt_eq_self_of_lt hk, coeff_eq_zero_of_natDegree_lt (hP.natDegree_eq ▸ hk), zero_mul,
-        mul_zero]
-  have hidK := congrArg (map (algebraMap ℤ K)) hid
-  rw [← reflect_map, Polynomial.map_comp, Polynomial.map_mul, map_C, map_X, Polynomial.map_mul,
-    map_C, map_pow, map_natCast] at hidK
+  have hidK : ((P.map (algebraMap ℤ K)).comp (C (q : K) * X)).reflect (2 * g) =
+      C ((q : K) ^ g) * P.map (algebraMap ℤ K) := by
+    simpa [← reflect_map, Polynomial.map_comp] using
+      congrArg (map (algebraMap ℤ K)) hP.reflect_comp_C_mul_X
   have hN : ((P.map (algebraMap ℤ K)).comp (C (q : K) * X)).natDegree ≤ 2 * g := by
     rw [natDegree_comp, natDegree_C_mul_X _ hq, mul_one]
     exact natDegree_map_le.trans hP.natDegree_eq.le
@@ -146,7 +155,10 @@ theorem isWeilSymmetric_iff_aroots_map_div {K : Type*} [Field K] [IsAlgClosed K]
     rw [leadingCoeff_C_mul_of_isUnit (pow_ne_zero _ hqK).isUnit]
     simp [R, leadingCoeff_map_of_injective (Int.castRingHom K).injective_int, reverse_leadingCoeff,
       trailingCoeff_eq_coeff_zero hc0, hc]
-  rw [Polynomial.map_mul, map_C, map_pow, map_natCast,
+  have hmap : (C ((q : ℤ) ^ g) * P).map (algebraMap ℤ K) =
+      C ((q : K) ^ g) * P.map (algebraMap ℤ K) := by
+    simp
+  rw [hmap,
     ← C_leadingCoeff_mul_prod_multiset_X_sub_C (IsAlgClosed.card_roots_eq_natDegree (p := R)),
     ← C_leadingCoeff_mul_prod_multiset_X_sub_C (IsAlgClosed.card_roots_eq_natDegree
       (p := C ((q : K) ^ g) * P.map (algebraMap ℤ K))), hroots, hlcR]
