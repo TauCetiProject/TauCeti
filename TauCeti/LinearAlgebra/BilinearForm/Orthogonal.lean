@@ -518,6 +518,18 @@ theorem map_dualAnnihilator_toPerfPair_symm (B : LinearMap.BilinForm K V) [B.IsP
     (Submodule.comap_dualAnnihilator_eq_orthogonalBilin (LinearMap.flip B) S).trans
       (LinearMap.IsRefl.orthogonalBilin_flip hB S)
 
+-- Pairing against S controls both directions of perfect restriction.
+private theorem ker_and_domRestrict_dualRestrict_comp_flip (B : LinearMap.BilinForm K V)
+    (S : Submodule K V) :
+    let F := S.dualRestrict.comp (LinearMap.flip B)
+    LinearMap.ker F = B.orthogonal S ∧ LinearMap.flip (B.restrict S) = F.domRestrict S := by
+  intro F
+  constructor
+  · rw [LinearMap.ker_comp, Submodule.dualRestrict_ker_eq_dualAnnihilator]
+    simpa only [orthogonal] using Submodule.comap_dualAnnihilator_eq_orthogonalBilin B S
+  · ext x y
+    simp [F]
+
 end LinearMap.BilinForm
 
 namespace LinearMap.BilinForm
@@ -550,33 +562,17 @@ theorem IsRefl.polar_toQuadraticMap_eq_zero_of_mem_orthogonal {B : LinearMap.Bil
 complement. -/
 theorem isCompl_orthogonal_of_flip_restrict_bijective
     (B : LinearMap.BilinForm R M) (S : Submodule R M)
-    (h : Function.Bijective (B.flip.restrict S)) :
+    (h : Function.Bijective (LinearMap.flip (B.restrict S))) :
     IsCompl S (B.orthogonal S) := by
-  let e : S ≃ₗ[R] Module.Dual R S :=
-    LinearEquiv.ofBijective (B.flip.restrict S) h
-  let p : M →ₗ[R] S := e.symm.toLinearMap.comp (B.flip.domRestrict₂ S)
-  have hp : ∀ y : S, p y = y := by
-    intro y
-    apply e.injective
-    ext z
-    simp [p, e, LinearMap.BilinForm.restrict_apply,
-      LinearMap.domRestrict₂_apply, LinearMap.BilinForm.flip_apply]
-  have hker : LinearMap.ker p = B.orthogonal S := by
-    ext x
-    rw [LinearMap.mem_ker, ← e.map_eq_zero_iff]
-    have hpx : e (p x) = B.flip.domRestrict₂ S x := by simp [p]
-    rw [hpx]
-    constructor
-    · intro hx
-      rw [LinearMap.BilinForm.mem_orthogonal_iff]
-      intro y hy
-      have hy' := congrArg (fun f : Module.Dual R S ↦ f ⟨y, hy⟩) hx
-      simpa [LinearMap.domRestrict₂_apply, LinearMap.BilinForm.flip_apply] using hy'
-    · intro hx
-      ext y
-      exact (LinearMap.BilinForm.mem_orthogonal_iff.mp hx) y y.property
-  rw [← hker]
-  exact LinearMap.isCompl_of_proj hp
+  let F := S.dualRestrict.comp (LinearMap.flip B)
+  obtain ⟨hker, hrestrict⟩ := ker_and_domRestrict_dualRestrict_comp_flip B S
+  rw [hrestrict] at h
+  let e : S ≃ₗ[R] Module.Dual R S := LinearEquiv.ofBijective (F.domRestrict S) h
+  rw [← hker, ← LinearEquiv.ker_comp e.symm F]
+  apply LinearMap.isCompl_of_proj
+  intro y
+  apply e.injective
+  simp [e]
 
 /-- A submodule with perfect symmetric restricted pairing is complementary to its orthogonal
 complement. -/
@@ -584,10 +580,10 @@ theorem isCompl_orthogonal_of_restrict_bijective
     (B : LinearMap.BilinForm R M) (S : Submodule R M) (hB : (B.restrict S).IsSymm)
     (h : Function.Bijective (B.restrict S)) :
     IsCompl S (B.orthogonal S) := by
-  have hflip : B.flip.restrict S = B.restrict S := by
+  have hflip : LinearMap.flip (B.restrict S) = B.restrict S := by
     ext x y
-    simpa [LinearMap.BilinForm.restrict_apply, LinearMap.BilinForm.flip_apply] using
-      (hB.eq y x)
+    rw [LinearMap.flip_apply]
+    exact hB.eq y x
   exact B.isCompl_orthogonal_of_flip_restrict_bijective S (hflip ▸ h)
 
 /-- A perfect pairing restricts to a perfect pairing on any submodule complementary to its
@@ -610,12 +606,7 @@ theorem isPerfPair_restrict_of_isCompl_orthogonal
         LinearMap.surjective_comp_subtype_of_isComplemented (M := R) ⟨_, hS⟩
     have hF : Function.Surjective F :=
       hdual.comp (LinearMap.IsPerfPair.bijective_right B).surjective
-    have hker : LinearMap.ker F = B.orthogonal S := by
-      rw [LinearMap.ker_comp, Submodule.dualRestrict_ker_eq_dualAnnihilator]
-      simpa only [orthogonal] using Submodule.comap_dualAnnihilator_eq_orthogonalBilin B S
-    have hrestrict : LinearMap.flip (B.restrict S) = F.domRestrict S := by
-      ext x y
-      simp [F]
+    obtain ⟨hker, hrestrict⟩ := ker_and_domRestrict_dualRestrict_comp_flip B S
     rw [hrestrict, LinearMap.surjective_domRestrict_iff hF, hker]
     exact hS.codisjoint
 

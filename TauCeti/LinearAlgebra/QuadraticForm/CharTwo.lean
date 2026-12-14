@@ -9,6 +9,7 @@ public import Mathlib.Algebra.CharP.Two
 public import Mathlib.LinearAlgebra.Matrix.BilinearForm
 public import Mathlib.LinearAlgebra.SymplecticGroup
 public import TauCeti.LinearAlgebra.QuadraticForm.Binary.Basic
+import Mathlib.LinearAlgebra.Dimension.Finite
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 import Mathlib.Tactic.FinCases
 import Mathlib.Tactic.LinearCombination
@@ -19,7 +20,6 @@ import TauCeti.LinearAlgebra.BilinearForm.Lagrangian.Basis
 import TauCeti.LinearAlgebra.BilinearForm.Orthogonal
 import TauCeti.LinearAlgebra.BilinearForm.SymplecticBasis
 import TauCeti.LinearAlgebra.Dimension.Basis
-import TauCeti.LinearAlgebra.Dimension.Submodule
 import TauCeti.LinearAlgebra.LinearIndependent.Fin
 import TauCeti.LinearAlgebra.QuadraticForm.Basic
 
@@ -492,11 +492,14 @@ theorem IsTotallyIsotropic.exists_singular_pair_of_le_orthogonal_span_pair
     ∃ s₁ ∈ U, ∃ s₂ ∈ U, polar Q e s₁ = 0 ∧ polar Q f s₁ = 0 ∧ polar Q e s₂ = 0 ∧
       polar Q f s₂ = 0 ∧ Q s₁ = 0 ∧ Q s₂ = 0 ∧ polar Q s₁ s₂ = 0 ∧
       LinearIndependent K ![e, f, s₁, s₂] := by
-  obtain ⟨P, hPU, hP⟩ := Submodule.exists_le_rank_eq (M := U) (k := 2) (by simpa using hdim)
-  obtain ⟨s₁, hs₁, s₂, hs₂, hli₂⟩ :=
-    Submodule.exists_linearIndependent_pair_of_two_le_finrank (Module.finrank_eq_of_rank_eq hP).ge
-  have hu₁ := hPU hs₁
-  have hu₂ := hPU hs₂
+  obtain ⟨v, hv⟩ := exists_linearIndependent_of_le_rank (R := K) (M := U) (n := 2)
+    (by simpa using hdim)
+  let s₁ : V := v 0
+  let s₂ : V := v 1
+  have hu₁ : s₁ ∈ U := (v 0).property
+  have hu₂ : s₂ ∈ U := (v 1).property
+  have hli₂ : LinearIndependent K ![s₁, s₂] := by
+    simpa [linearIndependent_fin2, s₁, s₂] using hv.map' U.subtype (Submodule.ker_subtype U)
   obtain ⟨hes₁, hfs₁⟩ := LinearMap.BilinForm.mem_orthogonal_span_pair_iff.mp (hUW hu₁)
   obtain ⟨hes₂, hfs₂⟩ := LinearMap.BilinForm.mem_orthogonal_span_pair_iff.mp (hUW hu₂)
   rw [polarBilin_apply_apply] at hes₁ hfs₁ hes₂ hfs₂

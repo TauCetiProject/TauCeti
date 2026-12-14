@@ -7,6 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.QuadraticForm.Prod
 public import TauCeti.LinearAlgebra.QuadraticForm.Radical
+import Mathlib.Tactic.LinearCombination
 import TauCeti.LinearAlgebra.Dimension.Submodule
 import TauCeti.LinearAlgebra.QuadraticForm.Basic
 import TauCeti.LinearAlgebra.SesquilinearForm.Separating
@@ -599,16 +600,16 @@ theorem exists_isotropic_polar_eq_one_and_polar_eq_zero_and_polar_ne_zero
       polar Q y t = Q t * polar Q y x := by
     have heq := key (w + t)
       (by simp [polar_add_right, huw, hu]) (by simp [polar_add_right, hxw, ht])
-    rw [polar_add_right, hw, QuadraticMap.map_add (⇑Q), hw', add_zero, add_mul] at heq
-    exact add_left_cancel heq
+    simp only [polar_add_right, QuadraticMap.map_add (⇑Q), hw', add_zero] at heq
+    linear_combination heq - hw
   obtain ⟨a, b, hua, hub, hxa, hxb, hwa, hwb, -, hab⟩ :=
     exists_apply_ne_zero_and_polar_eq_one_of_four_lt_rank hQ hV u
       (by simp [polar_self, hx]) (hxw.trans_ne one_ne_zero)
   have heq := aux (a + b) (by simp [polar_add_right, hua, hub])
     (by simp [polar_add_right, hxa, hxb]) (by simp [polar_add_right, hwa, hwb])
-  rw [polar_add_right, aux a hua hxa hwa, aux b hub hxb hwb, QuadraticMap.map_add (⇑Q), hab,
-    add_mul, add_mul, one_mul] at heq
-  have hyx : polar Q y x = 0 := add_left_cancel (heq.symm.trans (add_zero _).symm)
+  simp only [polar_add_right, QuadraticMap.map_add (⇑Q), hab] at heq
+  have hyx : polar Q y x = 0 := by
+    linear_combination aux a hua hxa hwa + aux b hub hxb hwb - heq
   exact hyw (by rw [hw, hyx, mul_zero])
 
 /-- An isotropic quadratic form with trivial radical contains two isotropic vectors whose polar
