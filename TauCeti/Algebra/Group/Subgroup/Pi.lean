@@ -35,7 +35,8 @@ a family of subgroups of a single group).
   then `Subgroup.pi Set.univ H = Subgroup.pi I H`.
 * `Subgroup.comap_pi_sup_zpowers`: adjoining an element can enlarge a single coordinate of
   a product subgroup pulled back along a homomorphism, even if the map is not surjective.
-* `Subgroup.pi_inf`: products of subgroups commute with intersections.
+* `Subgroup.pi_inf`, `Subgroup.pi_sup`: products of subgroups commute with intersections, and with
+  joins when one family is normal.
 * `Subgroup.map_piMap_pi`, `MonoidHom.ker_piMap`, `MonoidHom.range_piMap` (and additive forms):
   images, kernels and ranges under a product of homomorphisms `MonoidHom.piMap` are computed
   coordinatewise.
@@ -99,6 +100,20 @@ intersection of their products. -/]
 theorem pi_inf (I : Set η) (H K : ∀ i, Subgroup (f i)) :
     pi I (fun i ↦ H i ⊓ K i) = pi I H ⊓ pi I K :=
   SetLike.coe_injective Set.pi_inter_distrib
+
+/-- The product of the joins of two families of subgroups is the join of their products, provided
+each subgroup of the second family is normal, for instance in a product of commutative groups. -/
+@[to_additive /-- The product of the joins of two families of additive subgroups is the join of
+their products, provided each additive subgroup of the second family is normal, for instance in a
+product of additive commutative groups. -/]
+theorem pi_sup (H K : ∀ i, Subgroup (f i)) [∀ i, (K i).Normal] :
+    pi Set.univ (fun i ↦ H i ⊔ K i) = pi Set.univ H ⊔ pi Set.univ K := by
+  refine le_antisymm (fun x hx ↦ ?_) (sup_le (fun x hx i hi ↦ mem_sup_left (hx i hi))
+    fun x hx i hi ↦ mem_sup_right (hx i hi))
+  -- Split each coordinate of `x` as a product of an element of `H i` and one of `K i`.
+  choose y hy z hz hyz using fun i ↦ mem_sup_of_normal_right.1 (hx i (Set.mem_univ i))
+  have hx : y * z = x := funext fun i ↦ by rw [Pi.mul_apply, hyz]
+  exact hx ▸ mul_mem_sup (fun i _ ↦ hy i) fun i _ ↦ hz i
 
 variable {g : η → Type*} [∀ i, Group (g i)]
 
