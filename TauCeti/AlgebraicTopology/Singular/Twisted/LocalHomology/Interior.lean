@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicTopology.Singular.LocalHomology.Orientation.Corners
 public import TauCeti.AlgebraicTopology.Singular.Twisted.LocalHomology.Detection
+public import TauCeti.Geometry.Manifold.Boundary.Interior
 
 /-!
 # Local homology with local coefficients along compact subsets of the interior
@@ -32,19 +32,7 @@ holds on `M` for compact subsets `K` of the interior:
   (in the namespace `TauCeti.LocalCoefficientSystem`,
   `existsUnique_twistedHomologyComplRestriction_eq_of_subset_interior`).
 
-For the orientation local system `or_M` of `M` (`ModelWithCorners.orientationLocalSystem`), which
-restricts on the interior to the orientation local system `or_{M°}` of the interior through the
-comparison `κ : val^* or_M ≅ or_{M°}` (`ModelWithCorners.orientationLocalSystemInteriorIso`),
-changing the coefficients along `κ⁻¹` and then excising gives the **support isomorphism**
-`Hₖ(M°, M° ∖ K; or_{M°}) ≅ Hₖ(M, M ∖ K; or_M)`
-(`ModelWithCorners.orientationLocalSystemSupportIso`). It commutes with the restriction maps
-(`ModelWithCorners.twistedHomologyComplRestriction_comp_orientationLocalSystemSupportIso_hom`), so
-in particular it is compatible with enlarging the support and its local maps at the points of `K`
-are the support isomorphisms of the points. It carries classes of the interior, such as those
-glued from local orientations, to classes of `M` with coefficients in its orientation local system,
-with the same local images. Together with the uniqueness above, classes of a manifold with boundary
-relative to the complement of a compact subset of its interior, with coefficients in `or_M`, are
-therefore constructed in the interior and characterized by their local images there.
+The excision isomorphism itself is `TauCeti.LocalCoefficientSystem.interiorExcisionIso`.
 
 ## References
 
@@ -58,7 +46,7 @@ noncomputable section
 
 open CategoryTheory Limits Module Set Topology TauCeti
 
-universe u' u w
+universe u' u
 
 namespace TauCeti.LocalCoefficientSystem
 
@@ -87,16 +75,25 @@ private lemma isIso_twistedHomologyMap_excisionMap_interior {K : Set M}
 
 omit [T2Space M] in
 /-- The excision isomorphism `Hₖ(M°, M° ∖ K; L|M°) ≅ Hₖ(M, M ∖ K; L)` for `K` with closure in the
-interior. -/
-private def interiorExcisionIso {K : Set M} (hK : closure K ⊆ I.interior M) (k : ℕ) :
-    (res I L).twistedLocalHomology (Subtype.val ⁻¹' K) k ≅ L.twistedLocalHomology K k :=
+interior `M°`, from the local homology of the interior along the preimage of `K`, with coefficients
+in the restriction of `L`, to the local homology of `M` along `K`: the map induced by the inclusion
+of pairs `(M°, M° ∖ K) ⟶ (M, M ∖ K)` (`TauCeti.LocalCoefficientSystem.interiorExcisionIso_hom`). -/
+def interiorExcisionIso {K : Set M} (hK : closure K ⊆ I.interior M) (k : ℕ) :
+    ((pullback (R := R) (⟨Subtype.val, continuous_subtypeVal⟩ :
+        C(TopCat.of (I.interior M), TopCat.of M))).obj L).twistedLocalHomology
+          (Subtype.val ⁻¹' K) k ≅
+      L.twistedLocalHomology K k :=
   -- The universe of the fibres is pinned by passing the instance explicitly.
   @asIso _ _ _ _ _ (isIso_twistedHomologyMap_excisionMap_interior I L hK k)
 
 omit [T2Space M] in
-private lemma interiorExcisionIso_hom {K : Set M} (hK : closure K ⊆ I.interior M) (k : ℕ) :
+/-- The excision isomorphism to the interior is the map induced by the inclusion of pairs
+`(M°, M° ∖ K) ⟶ (M, M ∖ K)`. -/
+lemma interiorExcisionIso_hom {K : Set M} (hK : closure K ⊆ I.interior M) (k : ℕ) :
     (interiorExcisionIso I L hK k).hom =
-      TopPair.twistedHomologyMap (TopPair.excisionMap (X := TopCat.of M) (I.interior M) Kᶜ) L k :=
+      TopPair.twistedHomologyMap (TopPair.excisionMap (X := TopCat.of M) (I.interior M) Kᶜ) L
+        k := by
+  rw [interiorExcisionIso]
   rfl
 
 omit [T2Space M] in
@@ -118,6 +115,12 @@ omit [FiniteDimensional ℝ E] in
 private lemma closure_singleton_subset_interior {x : M} (hx : x ∈ I.interior M) :
     closure {x} ⊆ I.interior M := by
   rwa [closure_singleton, singleton_subset_iff]
+
+omit [FiniteDimensional ℝ E] [T2Space M] in
+/-- In the interior, the preimage of a point `y` of the interior is `{y}`. -/
+private lemma preimage_val_singleton (y : I.interior M) :
+    (Subtype.val ⁻¹' {(y : M)} : Set (I.interior M)) = {y} := by
+  rw [← image_singleton, Subtype.val_injective.preimage_image]
 
 omit [FiniteDimensional ℝ E] [T2Space M] in
 private lemma isCompact_preimage_val {K : Set M} (hK : IsCompact K) (hKI : K ⊆ I.interior M) :
@@ -165,7 +168,7 @@ theorem eq_zero_of_forall_twistedHomologyComplRestriction_eq_zero_of_subset_inte
       e.inv_hom_id_apply]
     exact hα _ hy
   rw [← twistedHomologyComplRestriction_comp_apply (res I L)
-    (singleton_subset_iff.2 (show y ∈ Subtype.val ⁻¹' {(y : M)} from rfl)) hy', hzero, map_zero]
+    (preimage_val_singleton I y).symm.subset hy', hzero, map_zero]
 
 /-- **Uniqueness of twisted local homology classes of a compact subset of the interior.** Let `M`
 be a Hausdorff charted space modelled with corners on a real normed space of finite dimension `n`,
@@ -185,10 +188,9 @@ omit [FiniteDimensional ℝ E] [T2Space M] in
 itself is injective: the two sets are equal. -/
 private lemma twistedHomologyComplRestriction_singleton_injective (y : I.interior M) (k : ℕ) :
     Function.Injective ((res I L).twistedHomologyComplRestriction
-      (singleton_subset_iff.2 (show y ∈ Subtype.val ⁻¹' {(y : M)} from rfl)) k) := by
-  have := isIso_twistedHomologyComplRestriction_of_subset.{u, u, u} (res I L)
-    (singleton_subset_iff.2 (show y ∈ Subtype.val ⁻¹' {(y : M)} from rfl))
-    (fun z hz ↦ Subtype.ext hz) k
+      (preimage_val_singleton I y).symm.subset k) := by
+  have := isIso_twistedHomologyComplRestriction_of_eq.{u, u, u} (res I L)
+    (preimage_val_singleton I y).symm.subset (preimage_val_singleton I y).symm k
   exact (ModuleCat.mono_iff_injective _).1 inferInstance
 
 /-- The local class at an interior point `y`, read in the interior: the local class `α y` of `M`,
@@ -196,7 +198,7 @@ pulled back to the interior by excision and restricted from the preimage of `{y}
 private def interiorLocalClass (α : ∀ x : M, L.twistedLocalHomology {x} n) (y : I.interior M) :
     (res I L).twistedLocalHomology {y} n :=
   (res I L).twistedHomologyComplRestriction
-    (singleton_subset_iff.2 (show y ∈ Subtype.val ⁻¹' {(y : M)} from rfl)) n
+    (preimage_val_singleton I y).symm.subset n
     ((interiorExcisionIso I L (closure_singleton_subset_interior I y.property) n).inv (α y))
 
 /-- A class of the interior along the preimage of `T` restricts at a point `y` of the preimage to
@@ -213,7 +215,7 @@ private lemma twistedHomologyComplRestriction_eq_interiorLocalClass
     preimage_mono (singleton_subset_iff.2 hy)
   -- Restrict through the preimage of `{y}`, where the class is read in `M` by excision.
   rw [interiorLocalClass, ← twistedHomologyComplRestriction_comp_apply (res I L)
-    (singleton_subset_iff.2 (show y ∈ Subtype.val ⁻¹' {(y : M)} from rfl)) hy']
+    (preimage_val_singleton I y).symm.subset hy']
   congr 1
   rw [← hβ, interiorExcisionIso_hom_restriction I L hT (singleton_subset_iff.2 hy),
     Iso.hom_inv_id_apply]
@@ -301,76 +303,3 @@ theorem existsUnique_twistedHomologyComplRestriction_eq_of_subset_interior
     rw [hδ x hx, hγ x hx]⟩
 
 end TauCeti.LocalCoefficientSystem
-
-namespace ModelWithCorners
-
-open LocalCoefficientSystem
-
-variable {E : Type w} {H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
-  [TopologicalSpace H] (I : ModelWithCorners ℝ E H) (M : Type w) [TopologicalSpace M]
-  [ChartedSpace H M] [T2Space M]
-
-/-- **The support isomorphism of the orientation local system.** For a set `K` whose closure lies
-in the interior `M°` of `M`, the isomorphism
-`Hₖ(M°, M° ∖ K; or_{M°}) ≅ Hₖ(M, M ∖ K; or_M)` from the local homology of the interior along the
-preimage of `K`, with coefficients in its orientation local system, to the local homology of `M`
-along `K` with coefficients in the orientation local system of `M`: change the coefficients along
-the inverse of the interior comparison `val^* or_M ≅ or_{M°}`
-(`ModelWithCorners.orientationLocalSystemInteriorIso`), then apply the map induced by the
-inclusion of pairs `(M°, M° ∖ K) ⟶ (M, M ∖ K)`, an isomorphism by excision since the closure of
-`K` lies in the open set `M°` (`ModelWithCorners.orientationLocalSystemSupportIso_hom`). -/
-def orientationLocalSystemSupportIso (d : ℕ) {K : Set M} (hK : closure K ⊆ I.interior M)
-    (k : ℕ) :
-    twistedLocalHomology (X := TopCat.of (I.interior M))
-        (localHomologySystem (A := ModuleCat.{w} ℤ) (ModuleCat.of ℤ (ULift.{w} ℤ)) (I.interior M) E
-          d) (Subtype.val ⁻¹' K) k ≅
-      (I.orientationLocalSystem M d).twistedLocalHomology K k :=
-  (TopPair.ofSubset (X := TopCat.of (I.interior M))
-      (Subtype.val ⁻¹' K)ᶜ).twistedHomologyCoefficientIso
-      ((I.orientationLocalSystemInteriorIso M d).symm ≪≫
-        eqToIso (I.interiorFundamentalGroupoidEquivalence_functor_comp M _)) k ≪≫
-    interiorExcisionIso I (I.orientationLocalSystem M d) hK k
-
-/-- The support isomorphism of the orientation local system is the change of coefficients along
-the inverse of the interior comparison, followed by the map induced by the inclusion of pairs
-`(M°, M° ∖ K) ⟶ (M, M ∖ K)`. -/
-theorem orientationLocalSystemSupportIso_hom (d : ℕ) {K : Set M}
-    (hK : closure K ⊆ I.interior M) (k : ℕ) :
-    (I.orientationLocalSystemSupportIso M d hK k).hom =
-      (TopPair.ofSubset (X := TopCat.of (I.interior M))
-          (Subtype.val ⁻¹' K)ᶜ).twistedHomologyCoefficientMap
-          ((I.orientationLocalSystemInteriorIso M d).inv ≫
-            eqToHom (I.interiorFundamentalGroupoidEquivalence_functor_comp M _)) k ≫
-        TopPair.twistedHomologyMap (TopPair.excisionMap (X := TopCat.of M) (I.interior M) Kᶜ)
-          (I.orientationLocalSystem M d) k := by
-  rw [orientationLocalSystemSupportIso, Iso.trans_hom]
-  -- The pairs in the interior agree with the source of the excision map only up to unfolding, so
-  -- the coefficient isomorphism is unfolded by a term rather than by `rw`.
-  exact congrArg (· ≫ _) (TopPair.twistedHomologyCoefficientIso_hom _ k)
-
-/-- **The support isomorphisms commute with restriction.** For `S ⊆ T` with the closure of `T` in
-the interior, restricting from the preimage of `T` to that of `S` in the interior and then applying
-the support isomorphism of `S` is applying the support isomorphism of `T` and then restricting from
-`T` to `S` in `M`. For `S = {x}` this identifies the local images at the points `x ∈ T` of the
-classes carried to `M` with the support isomorphisms
-`Hₖ(M°, M° ∖ {x}; or_{M°}) ≅ Hₖ(M, M ∖ {x}; or_M)` of the points; in general it is the
-compatibility of the support isomorphisms with enlarging the support from `S` to `T`. -/
-@[reassoc]
-theorem twistedHomologyComplRestriction_comp_orientationLocalSystemSupportIso_hom (d : ℕ)
-    {S T : Set M} (hT : closure T ⊆ I.interior M) (h : S ⊆ T) (k : ℕ) :
-    twistedHomologyComplRestriction (E := TopCat.of (I.interior M))
-        (localHomologySystem (A := ModuleCat.{w} ℤ) (ModuleCat.of ℤ (ULift.{w} ℤ)) (I.interior M) E
-          d) (preimage_mono (f := Subtype.val) h) k ≫
-        (I.orientationLocalSystemSupportIso M d ((closure_mono h).trans hT) k).hom =
-      (I.orientationLocalSystemSupportIso M d hT k).hom ≫
-        (I.orientationLocalSystem M d).twistedHomologyComplRestriction h k := by
-  rw [orientationLocalSystemSupportIso_hom, orientationLocalSystemSupportIso_hom]
-  -- Move the restriction past the change of coefficients and then past the excision map. The
-  -- pairs in the interior agree with the source of the excision map only up to unfolding, which
-  -- `rw` cannot see through, so the equalities are composed as terms.
-  exact (twistedHomologyComplRestriction_naturality_assoc (X := TopCat.of (I.interior M)) _ _ k
-    _).trans ((congrArg (_ ≫ ·)
-      (twistedHomologyComplRestriction_preimage_comp_twistedHomologyMap_excisionMap _ _ h k)).trans
-        (Category.assoc _ _ _).symm)
-
-end ModelWithCorners

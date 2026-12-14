@@ -225,9 +225,9 @@ lemma twistedHomologyComplRestriction_naturality (η : L₁ ⟶ L₂) {S T : Set
       L₁ η k
 
 /-- The restriction along an inclusion `S ⊆ T` of equal sets is an isomorphism. -/
-lemma isIso_twistedHomologyComplRestriction_of_subset {S T : Set X} (h : S ⊆ T) (h' : T ⊆ S)
+lemma isIso_twistedHomologyComplRestriction_of_eq {S T : Set X} (h : S ⊆ T) (h' : S = T)
     (k : ℕ) : IsIso (L.twistedHomologyComplRestriction h k) := by
-  obtain rfl := h.antisymm h'
+  obtain rfl := h'
   rw [twistedHomologyComplRestriction_refl]
   infer_instance
 
