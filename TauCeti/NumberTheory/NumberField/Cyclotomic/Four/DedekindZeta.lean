@@ -49,7 +49,8 @@ variable {K : Type*} [Field K] [NumberField K] [IsCyclotomicExtension {4} ℚ K]
 theorem dedekindZeta_eq_riemannZeta_mul_LFunction_χ₄ {s : ℂ} (hs : 1 < s.re) :
     dedekindZeta K s =
       riemannZeta s * LFunction (ZMod.χ₄.ringHomComp (Int.castRingHom ℂ)) s := by
-  have hprim : IsPrimitive (ZMod.χ₄.ringHomComp (Int.castRingHom ℂ)) := conductor_χ₄_ringHomComp
+  have hprim : IsPrimitive (ZMod.χ₄.ringHomComp (Int.castRingHom ℂ)) :=
+    (isPrimitive_def _).mpr conductor_χ₄_ringHomComp
   rw [dedekindZeta_eq_riemannZeta_mul_LFunction_primitiveCharacter
       (hprim.eq_one_iff.not.mpr (by decide)) (fun χ hχ ↦ (eq_one_or_eq_χ₄ χ).resolve_left hχ) hs,
     hprim.LFunction_primitiveCharacter]
