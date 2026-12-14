@@ -142,14 +142,8 @@ theorem MDifferentiable.smul_totalSpace {a : M → 𝕜'} {g : M → TotalSpace 
 /-- Multiplying a section of a `𝕜'`-linear vector bundle by a constant of `𝕜'` preserves
 differentiability at a point, where differentiability is taken over `𝕜`. -/
 theorem MDifferentiableAt.const_smul_section {σ : Π b, V b} {x : B} (hσ : MDiffAt (T% σ) x)
-    (c : 𝕜') : MDiffAt (T% (c • σ)) x := by
-  rw [mdifferentiableAt_section] at hσ ⊢
-  set e := trivializationAt F V x
-  have hx : x ∈ e.baseSet := mem_baseSet_trivializationAt F V x
-  let L : F →L[𝕜] F := c • ContinuousLinearMap.id 𝕜 F
-  refine (L.mdifferentiableAt.comp x hσ).congr_of_eventuallyEq ?_
-  filter_upwards [e.open_baseSet.mem_nhds hx] with y hy
-  exact (e.linear 𝕜' hy).map_smul c (σ y)
+    (c : 𝕜') : MDiffAt (T% (c • σ)) x :=
+  mdifferentiableAt_const.smul_totalSpace hσ
 
 namespace TauCeti
 
