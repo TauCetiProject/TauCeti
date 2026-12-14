@@ -20,6 +20,8 @@ By convexity, the real exponential lies below its chord over an interval.
   `0` and `1`.
 * `Real.exp_mul_sub_one_lt_div_mul`: for `b ≠ 0` and `0 < t < s`,
   `exp (b t) − 1 < (t / s) (exp (b s) − 1)`, by strict convexity.
+* `Real.chord_le_one_of_pos`: for `0 < a < b`, the chord value `(b e^{ta} - a e^{tb}) / (b - a)` is
+  at most `1`.
 * `Real.exists_chord_exp_mul`: for all real `c₁`, `c₂` there is an affine function above
   `t ↦ exp (d t)` on `[c₁, c₂]` and below it outside `(c₁, c₂)`.
 
@@ -67,6 +69,19 @@ theorem exp_mul_sub_one_lt_div_mul {b t s : ℝ} (hb : b ≠ 0) (ht : 0 < t) (ht
   rw [show t / s * (b * s) = b * t by field_simp] at h
   linarith
 
+
+/-- For `0 < a < b` the chord value `(b e^{ta} - a e^{tb}) / (b - a)` is at most `1`, by convexity
+of the exponential: `e^{ta}` lies below the chord of `exp` between `0` and `t b`
+(`Real.exp_mul_le_add_mul` on `[0, b]`). -/
+theorem chord_le_one_of_pos {a b : ℝ} (ha : 0 < a) (hab : a < b) (t : ℝ) :
+    (b * exp (t * a) - a * exp (t * b)) / (b - a) ≤ 1 := by
+  have hb : 0 < b := ha.trans hab
+  have h := exp_mul_le_add_mul hb ⟨ha.le, hab.le⟩ t
+  rw [div_le_one (sub_pos.2 hab)]
+  simp only [mul_zero, exp_zero, zero_mul, sub_zero, mul_one, div_self hb.ne'] at h
+  have hcancel : (exp (t * b) - 1) / b * a * b = (exp (t * b) - 1) * a := by
+    field_simp
+  nlinarith [mul_le_mul_of_nonneg_left h hb.le]
 
 /-- **Chord of an exponential.** For real `c₁`, `c₂` there is an affine function `t ↦ k₀ + k₁ t`
 lying above `t ↦ exp (d t)` on `[c₁, c₂]` and below it outside `(c₁, c₂)`: the chord through the

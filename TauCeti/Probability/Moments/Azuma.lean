@@ -159,19 +159,6 @@ private theorem chord_le_exp_of_nonpos_of_nonneg {a b : ℝ} (ha : a ≤ 0) (hb 
   · field_simp; ring_nf
   · push_cast; rfl
 
-/-- For `0 < a < b` the chord value `(b e^{ta} - a e^{tb}) / (b - a)` is at most `1`, by convexity
-of the exponential: `e^{ta}` lies below the chord of `exp` between `0` and `t b`
-(`Real.exp_mul_le_add_mul` on `[0, b]`). -/
-private theorem chord_le_one_of_pos {a b : ℝ} (ha : 0 < a) (hab : a < b) (t : ℝ) :
-    (b * exp (t * a) - a * exp (t * b)) / (b - a) ≤ 1 := by
-  have hb : 0 < b := ha.trans hab
-  have h := exp_mul_le_add_mul hb ⟨ha.le, hab.le⟩ t
-  rw [div_le_one (sub_pos.2 hab)]
-  simp only [mul_zero, Real.exp_zero, zero_mul, sub_zero, mul_one, div_self hb.ne'] at h
-  have hcancel : (exp (t * b) - 1) / b * a * b = (exp (t * b) - 1) * a := by
-    field_simp
-  nlinarith [mul_le_mul_of_nonneg_left h hb.le]
-
 /-- The chord value `(b e^{ta} - a e^{tb}) / (b - a)` is at most `exp (((b - a) / 2) ^ 2 t ^ 2 / 2)`
 for `a < b`: for `a ≤ 0 ≤ b` by Hoeffding's lemma, and when `0` lies outside `[a, b]` already by
 `1` and convexity of `exp`, after reflecting `[a, b]` to `[-b, -a]` if it lies below `0`. -/
@@ -194,7 +181,7 @@ private theorem chord_le_exp_of_lt {a b : ℝ} (hab : a < b) (t : ℝ) :
 for all real `a`, `b` and `t`: for `a ≤ 0 ≤ b` by Hoeffding's lemma applied to the mean-zero
 two-point law on `{a, b}`, and when `0` lies outside the interval between them already by `1` and
 convexity of `exp`. For `a = b` the left side is `0 / 0 = 0`. -/
-theorem chord_le_exp (a b t : ℝ) :
+theorem _root_.Real.chord_le_exp (a b t : ℝ) :
     (b * exp (t * a) - a * exp (t * b)) / (b - a) ≤ exp ((‖b - a‖₊ / 2) ^ 2 * t ^ 2 / 2) := by
   rcases lt_trichotomy a b with hab | rfl | hab
   · exact chord_le_exp_of_lt hab t
