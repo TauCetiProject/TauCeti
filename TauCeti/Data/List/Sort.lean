@@ -35,7 +35,9 @@ If any two entries of a list are related in one direction or the other, then the
 of the list is a chain (`List.Pairwise.isChain_insertionSort`), so some permutation of the list is
 a chain (`List.Pairwise.exists_perm_isChain`). The construction is Mathlib's `List.orderedInsert`
 and `List.insertionSort` from `Mathlib.Data.List.Sort`, with the permutation
-`List.perm_insertionSort`; no transitivity of the relation is needed.
+`List.perm_insertionSort`; no transitivity of the relation is needed. In particular, every list
+can be rearranged so that its image under a map to a linear order is weakly increasing
+(`List.exists_perm_sortedLE_map`).
 -/
 
 public section
@@ -168,6 +170,14 @@ theorem Pairwise.exists_perm_isChain {l : List γ} (hl : l.Pairwise fun a b => R
     ∃ l', l' ~ l ∧ l'.IsChain R := by
   classical
   exact ⟨l.insertionSort R, perm_insertionSort R l, hl.isChain_insertionSort⟩
+
+/-- Every list can be rearranged so that its image under `f` is weakly increasing. For instance,
+taking `f = toLex`, the entries of a list of pairs can be listed in lexicographic order. -/
+theorem exists_perm_sortedLE_map {δ : Type*} [LinearOrder δ] (f : γ → δ) (l : List γ) :
+    ∃ l', l' ~ l ∧ (l'.map f).SortedLE := by
+  obtain ⟨l', hperm, hl'⟩ := (pairwise_of_forall (R := fun a b => f a ≤ f b ∨ f b ≤ f a)
+    fun a b => le_total (f a) (f b)).exists_perm_isChain (l := l)
+  exact ⟨l', hperm, sortedLE_iff_isChain.mpr ((isChain_map f).mpr hl')⟩
 
 end Chain
 

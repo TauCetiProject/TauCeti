@@ -5,10 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Data.Fin.Tuple.Sort
 public import TauCeti.Combinatorics.Young.KnuthCorrespondence
 public import TauCeti.Combinatorics.Young.RSK
+public import TauCeti.Data.Fin.Tuple.Sort
 public import TauCeti.Data.List.FindIdx
+public import TauCeti.Data.List.OfFn
+public import TauCeti.Data.List.Sort
 
 /-!
 # The symmetry of the Robinson--Schensted correspondence
@@ -414,11 +416,6 @@ open List
 
 section TwoLineArray
 
-/-- The bottom word of the two-line array `(k, g k)` is the word of `g`. -/
-private theorem map_snd_ofFn {γ : Type*} {n : ℕ} (g : Fin n → γ) :
-    (ofFn fun k => (k, g k)).map Prod.snd = ofFn g := by
-  simp [map_ofFn, Function.comp_def]
-
 /-- The recording tableau of the two-line array `(k, σ k)` of a permutation `σ` is the insertion
 tableau of `σ⁻¹`: both are tableaux without repeated entries, and by
 `Equiv.Perm.findIdx?_robinsonSchensted_ofFn_eq_some` each label `k` lies in the same row of
@@ -465,38 +462,6 @@ section Standardization
 
 variable {n : ℕ} {u : Fin n → α} {v : Fin n → β}
 
-/-- The letters of `τ⁻¹` with equal values under `v ∘ τ` occur in increasing order. -/
-private theorem pairwise_ofFn_inv_sort (v : Fin n → β) :
-    (ofFn ⇑(Tuple.sort v)⁻¹).Pairwise fun a b =>
-      v (Tuple.sort v a) = v (Tuple.sort v b) → a ≤ b := by
-  rw [pairwise_ofFn]
-  intro i j hij hfij
-  simp only [Equiv.Perm.coe_inv, Equiv.apply_symm_apply] at hfij
-  exact ((Tuple.isStable_iff v _).mp (Tuple.isStable_sort v) hfij).mp hij.le
-
-/-- The letters of `τ` with equal values under `u` occur in increasing order. -/
-private theorem pairwise_ofFn_sort (hlex : Monotone fun k => toLex (u k, v k)) :
-    (ofFn ⇑(Tuple.sort v)).Pairwise fun a b => u a = u b → a ≤ b := by
-  rw [pairwise_ofFn]
-  intro i j hij huij
-  by_contra hlt
-  rw [not_le] at hlt
-  -- Otherwise the lexicographic order of the pairs forces `v (τ j) ≤ v (τ i)`, so the two bottom
-  -- letters are equal, and stability of `τ` contradicts `τ j < τ i`.
-  have hvle : v (Tuple.sort v j) ≤ v (Tuple.sort v i) :=
-    ((Prod.Lex.toLex_le_toLex.mp (hlex hlt.le)).resolve_left (huij ▸ lt_irrefl _)).2
-  exact hlt.not_ge (Tuple.isStable_sort v hij.le
-    (le_antisymm (Tuple.monotone_sort v hij.le) hvle))
-
-/-- The transposed pairs `(v (τ j), u (τ j))` are in lexicographic order. -/
-private theorem monotone_toLex_sort (hlex : Monotone fun k => toLex (u k, v k)) :
-    Monotone fun j => toLex (v (Tuple.sort v j), u (Tuple.sort v j)) := by
-  intro i j hij
-  rcases (Tuple.monotone_sort v hij).lt_or_eq with hlt | heq
-  · exact (Prod.Lex.toLex_lt_toLex.mpr (.inl hlt)).le
-  · exact Prod.Lex.toLex_le_toLex.mpr
-      (.inr ⟨heq, Prod.Lex.monotone_fst _ _ (hlex (Tuple.isStable_sort v hij heq))⟩)
-
 /-- The symmetry for a two-line array listed as `(u k, v k)`. -/
 private theorem robinsonSchenstedKnuth_ofFn_eq_swap (hlex : Monotone fun k => toLex (u k, v k))
     {vs : List (β × α)} (hvs : (vs.map toLex).SortedLE)
@@ -514,15 +479,15 @@ private theorem robinsonSchenstedKnuth_ofFn_eq_swap (hlex : Monotone fun k => to
       simp [map_ofFn, Function.comp_def]
     rw [hcomp]
     refine map_injective_iff.mpr toLex.injective (Perm.eq_of_sortedLE hvs ?_ ?_)
-    · simpa [map_ofFn, Function.comp_def] using monotone_toLex_sort hlex
+    · simpa [map_ofFn, Function.comp_def] using Tuple.monotone_toLex_sort hlex
     · exact (hperm.trans (Equiv.Perm.ofFn_comp_perm τ fun k => (v k, u k)).symm).map toLex
   have hA : ((ofFn fun k => (k, τ⁻¹ k)).map Prod.snd).Pairwise
       fun a b => (v ∘ τ) a = (v ∘ τ) b → a ≤ b := by
     rw [map_snd_ofFn]
-    exact pairwise_ofFn_inv_sort v
+    exact Tuple.pairwise_ofFn_inv_sort v
   have hB : ((ofFn fun j => (j, τ j)).map Prod.snd).Pairwise fun a b => u a = u b → a ≤ b := by
     rw [map_snd_ofFn]
-    exact pairwise_ofFn_sort hlex
+    exact Tuple.pairwise_ofFn_sort hlex
   have hsymm := robinsonSchenstedKnuth_ofFn_inv τ⁻¹
   rw [inv_inv] at hsymm
   rw [hvs_eq, hws, robinsonSchenstedKnuth_map (v ∘ τ) hu hB,
@@ -549,16 +514,6 @@ theorem robinsonSchenstedKnuth_eq_swap_of_perm {ws : List (α × β)} {vs : List
   exact robinsonSchenstedKnuth_ofFn_eq_swap hlex hvs
     (hperm.trans (Perm.of_eq (ofFn_getElem_eq_map ws Prod.swap).symm))
 
-/-- Every two-line array has a transpose: the swapped pairs can be listed in lexicographic
-order. -/
-private theorem exists_sortedLE_perm_map_swap (ws : List (α × β)) :
-    ∃ vs : List (β × α), (vs.map toLex).SortedLE ∧ vs.Perm (ws.map Prod.swap) := by
-  refine ⟨(((ws.map Prod.swap).map toLex).insertionSort (· ≤ ·)).map ofLex, ?_, ?_⟩
-  · simpa [map_map, Function.comp_def] using
-      sortedLE_insertionSort (l := (ws.map Prod.swap).map toLex)
-  · simpa [map_map, Function.comp_def] using
-      (perm_insertionSort (· ≤ ·) ((ws.map Prod.swap).map toLex)).map ofLex
-
 /-- **A two-line array is symmetric exactly when its insertion and recording tableaux are equal.**
 Here `ws` is symmetric when it has the same pairs as its transpose; for the matrices of natural
 numbers that two-line arrays encode, these are the symmetric matrices. -/
@@ -568,7 +523,7 @@ theorem robinsonSchenstedKnuth_fst_eq_snd_iff {ws : List (α × α)}
       ws.Perm (ws.map Prod.swap) := by
   refine ⟨fun h => ?_, fun h =>
     congrArg Prod.fst (robinsonSchenstedKnuth_eq_swap_of_perm hws hws h)⟩
-  obtain ⟨vs, hvs, hperm⟩ := exists_sortedLE_perm_map_swap ws
+  obtain ⟨vs, hperm, hvs⟩ := exists_perm_sortedLE_map toLex (ws.map Prod.swap)
   have hrsk : robinsonSchenstedKnuth vs = robinsonSchenstedKnuth ws := by
     rw [robinsonSchenstedKnuth_eq_swap_of_perm hws hvs hperm]
     exact Prod.ext h.symm h
@@ -602,6 +557,18 @@ theorem robinsonSchenstedKnuthSymmetricEquiv_apply_coe
     (ws : {ws : List (α × α) // (ws.map toLex).SortedLE ∧ ws.Perm (ws.map Prod.swap)}) :
     (robinsonSchenstedKnuthSymmetricEquiv ws : List (List α)) = (robinsonSchenstedKnuth ws.val).1 :=
   (rfl)
+
+/-- The symmetric two-line array that `TauCeti.robinsonSchenstedKnuthSymmetricEquiv` assigns to a
+tableau `P` has `P` as both its insertion and its recording tableau. -/
+@[simp]
+theorem robinsonSchenstedKnuth_robinsonSchenstedKnuthSymmetricEquiv_symm_apply
+    (P : {P : List (List α) // P.IsTableauRows}) :
+    robinsonSchenstedKnuth (robinsonSchenstedKnuthSymmetricEquiv.symm P).val = (P.val, P.val) := by
+  set ws := robinsonSchenstedKnuthSymmetricEquiv.symm P
+  have hP : (robinsonSchenstedKnuth ws.val).1 = P.val := by
+    rw [← robinsonSchenstedKnuthSymmetricEquiv_apply_coe, Equiv.apply_symm_apply]
+  exact Prod.ext hP (((robinsonSchenstedKnuth_fst_eq_snd_iff ws.property.1).mpr
+    ws.property.2).symm.trans hP)
 
 end TwoLineArray
 

@@ -35,6 +35,9 @@ it (`List.ofFn_update`).
 A list `w` is the word `ω 0, …, ω (w.length - 1)` of a sequence `ω` exactly when it is a prefix of
 the word `ω 0, …, ω (n - 1)` for any `n ≥ w.length`
 (`List.ofFn_eq_iff_prefix_ofFn`).
+
+The second coordinates of the list of pairs `(f k, g k)` are the list of `g`
+(`List.map_snd_ofFn`).
 -/
 
 public section
@@ -191,5 +194,10 @@ theorem ofFn_eq_iff_prefix_ofFn {w : List α} (ω : ℕ → α) (hn : w.length �
   · conv_lhs => rw [← hw]
     exact ext_getElem (by simp [hn]) fun i _ _ ↦ by simp
   · exact ext_getElem (by simp) fun i _ hi ↦ by simp [h.getElem hi]
+
+/-- The second coordinates of the list of pairs `(f k, g k)` are the list of `g`. -/
+theorem map_snd_ofFn {β : Type*} (f : Fin n → α) (g : Fin n → β) :
+    (ofFn fun k => (f k, g k)).map Prod.snd = ofFn g := by
+  simp [map_ofFn, Function.comp_def]
 
 end List

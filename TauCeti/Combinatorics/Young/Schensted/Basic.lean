@@ -9,6 +9,7 @@ public import TauCeti.Combinatorics.Young.RowInsertion
 public import Mathlib.Data.List.Chain
 public import Mathlib.Data.List.MinMax
 public import TauCeti.Data.List.GetD
+public import TauCeti.Order.Monotone.Basic
 
 /-!
 # Schensted row insertion into a tableau
@@ -661,12 +662,6 @@ section Map
 
 variable {β : Type*} [LinearOrder β] {f : α → β}
 
-/-- For a monotone `f`, a letter `x` compares with an entry `z` as `f x` does with `f z`, as long
-as `z ≤ x` whenever `f z = f x`. -/
-private theorem lt_iff_lt_of_monotone (hf : Monotone f) {x z : α} (h : f z = f x → z ≤ x) :
-    x < z ↔ f x < f z :=
-  ⟨fun hxz => (hf hxz.le).lt_of_ne fun he => (h he.symm).not_gt hxz, hf.reflect_lt⟩
-
 /-- **Row insertion commutes with a monotone relabelling** `f` of the entries, provided that
 within each fibre of `f` the entries of lower rows are at most those of higher rows, and the
 inserted letter is at least every entry in its fibre. Then `T ← x` and `f(T) ← f(x)` bump the
@@ -681,7 +676,7 @@ theorem rowInsert_map (hf : Monotone f) {x : α} {rows : List (List α)}
   | cons row rows ih =>
     rw [pairwise_cons] at hpw
     have hbump := rowBump_map (f := f) (x := x) (row := row) fun z hz =>
-      lt_iff_lt_of_monotone hf (hx row mem_cons_self z hz)
+      (hf.lt_iff_lt_of_eq_imp_le (hx row mem_cons_self z hz)).symm
     cases hb : (rowBump x row).2 with
     | none =>
       rw [hb, Option.map_none] at hbump
@@ -722,7 +717,8 @@ theorem pairwise_rowInsert (hf : Monotone f) {x : α} {rows : List (List α)}
     | some y =>
       have hy := mem_of_rowBump_snd_eq_some hbump
       have hxy : f x < f y :=
-        (lt_iff_lt_of_monotone hf (hx row mem_cons_self y hy)).mp (lt_of_rowBump_snd_eq_some hbump)
+        (hf.lt_iff_lt_of_eq_imp_le (hx row mem_cons_self y hy)).mpr
+          (lt_of_rowBump_snd_eq_some hbump)
       obtain ⟨before, after, hrow, hout, hle, -⟩ :=
         (rowBump_eq_some_iff x y row (rowBump x row).1).mp (Prod.ext rfl hbump)
       rw [rowInsert_cons_of_eq_some _ hbump, hout, pairwise_cons]
