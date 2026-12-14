@@ -16,7 +16,7 @@ import TauCeti.Analysis.Calculus.ContDiff.Prod
 import TauCeti.Analysis.Calculus.Splice
 import TauCeti.Geometry.Symplectic.Annulus.Collar.JetRemoval
 import TauCeti.Geometry.Symplectic.Annulus.Collar.Straightening
-import TauCeti.Geometry.Symplectic.Annulus.StripNormalization
+import TauCeti.Geometry.Symplectic.Annulus.Strip.Normalization
 
 /-!
 # Normalizing a diffeomorphism of the strip near both boundary lines
@@ -398,57 +398,31 @@ private theorem exists_isStripMap_stripCollarsStraightening {n : ℕ∞} (hn : 1
 
 /-! ### The deformation -/
 
-/-- The change of time of the `i`-th stage of the deformation, running from `0` to `1` while
-`3 t` runs from `i` to `i + 1`. -/
-private def stageTime (i : ℕ) (t : ℝ) : ℝ :=
-  Real.smoothTransition (3 * t - i)
-
-private theorem stageTime_mem_Icc (i : ℕ) (t : ℝ) : stageTime i t ∈ Icc (0 : ℝ) 1 :=
-  ⟨Real.smoothTransition.nonneg _, Real.smoothTransition.le_one _⟩
-
-private theorem contDiff_stageTime {n : ℕ∞} (i : ℕ) : ContDiff ℝ n (stageTime i) :=
-  Real.smoothTransition.contDiff.comp ((contDiff_const.mul contDiff_id).sub contDiff_const)
-
-private theorem stageTime_zero (i : ℕ) : stageTime i 0 = 0 :=
-  Real.smoothTransition.zero_of_nonpos (by simp)
-
-private theorem stageTime_one {i : ℕ} (hi : i ≤ 2) : stageTime i 1 = 1 :=
-  Real.smoothTransition.one_of_one_le (by
-    have : (i : ℝ) ≤ 2 := by exact_mod_cast hi
-    linarith)
-
-/-- A stage has finished once the next one has started. -/
-private theorem stageTime_eq_one_of_ne_zero {i : ℕ} {t : ℝ} (h : stageTime (i + 1) t ≠ 0) :
-    stageTime i t = 1 := by
-  refine Real.smoothTransition.one_of_one_le ?_
-  by_contra hlt
-  exact h (Real.smoothTransition.zero_of_nonpos (by push_cast; linarith))
-
 /-- At every time the deformation is in one of its three stages, each running through maps of
 the kind `IsStripMap`. -/
 private theorem isStripMap_stripCollarsStraightening_stageTime {ε₁ ε₂ : ℝ}
     {G : ℝ → ℝ × ℝ → ℝ × ℝ} (hG : ∀ s ∈ Icc (0 : ℝ) 1, IsStripMap (G s))
     (hT : ∀ s ∈ Icc (0 : ℝ) 1, IsStripMap (stripCollarsStraightening ε₁ ε₂ (G 1) s 0) ∧
       IsStripMap (stripCollarsStraightening ε₁ ε₂ (G 1) 1 s)) (t : ℝ) :
-    IsStripMap (stripCollarsStraightening ε₁ ε₂ (G (stageTime 0 t)) (stageTime 1 t)
-      (stageTime 2 t)) := by
-  rcases eq_or_ne (stageTime 1 t) 0 with h1 | h1
+    IsStripMap (stripCollarsStraightening ε₁ ε₂ (G (stageTime 3 0 t)) (stageTime 3 1 t)
+      (stageTime 3 2 t)) := by
+  rcases eq_or_ne (stageTime 3 1 t) 0 with h1 | h1
   · -- The jet removal: the straightenings have not started.
-    have h2 : stageTime 2 t = 0 := by
+    have h2 : stageTime 3 2 t = 0 := by
       by_contra h2
       have := stageTime_eq_one_of_ne_zero h2
       rw [h1] at this
       exact zero_ne_one this
     rw [h1, h2, stripCollarsStraightening_zero_zero]
-    exact hG _ (stageTime_mem_Icc 0 t)
+    exact hG _ (stageTime_mem_Icc 3 0 t)
   rw [stageTime_eq_one_of_ne_zero h1]
-  rcases eq_or_ne (stageTime 2 t) 0 with h2 | h2
+  rcases eq_or_ne (stageTime 3 2 t) 0 with h2 | h2
   · -- The straightening near `y = 0`.
     rw [h2]
-    exact (hT _ (stageTime_mem_Icc 1 t)).1
+    exact (hT _ (stageTime_mem_Icc 3 1 t)).1
   · -- The straightening near `y = 1`.
     rw [stageTime_eq_one_of_ne_zero h2]
-    exact (hT _ (stageTime_mem_Icc 2 t)).2
+    exact (hT _ (stageTime_mem_Icc 3 2 t)).2
 
 /-- **Normalizing a diffeomorphism of the strip near both boundary lines.** Let `h` be a
 `C^(n + 1)` map of the plane, `n ≥ 1`, commuting with the deck translations
@@ -483,26 +457,26 @@ theorem exists_isotopy_eq_self_on_strip_collars {n : ℕ∞} (hn : 1 ≤ n) {h :
   obtain ⟨ε₁, hε₁, ε₂, hε₂, h2ε₁, h2ε₂, hT⟩ := exists_isStripMap_stripCollarsStraightening hn
     (hGc.uncurry_left 1) (hG 1 ⟨zero_le_one, le_rfl⟩).1 hG₀ hG₁ hη₀ hη₀1
   have hHc : ContDiff ℝ n fun q : ℝ × ℝ × ℝ ↦ stripCollarsStraightening ε₁ ε₂
-      (G (stageTime 0 q.1)) (stageTime 1 q.1) (stageTime 2 q.1) q.2 :=
-    contDiff_stripCollarsStraightening (F := fun t ↦ G (stageTime 0 t))
-      (hGc.comp (((contDiff_stageTime 0).comp contDiff_fst).prodMk contDiff_snd))
-      (contDiff_stageTime 1) (contDiff_stageTime 2)
-  refine ⟨fun t ↦ stripCollarsStraightening ε₁ ε₂ (G (stageTime 0 t)) (stageTime 1 t)
-    (stageTime 2 t), min ε₁ ε₂, by positivity, hHc, ?_, fun t _ ↦ ?_, fun p hp hp' ↦ ?_⟩
+      (G (stageTime 3 0 q.1)) (stageTime 3 1 q.1) (stageTime 3 2 q.1) q.2 :=
+    contDiff_stripCollarsStraightening (F := fun t ↦ G (stageTime 3 0 t))
+      (hGc.comp (((contDiff_stageTime 3 0).comp contDiff_fst).prodMk contDiff_snd))
+      (contDiff_stageTime 3 1) (contDiff_stageTime 3 2)
+  refine ⟨fun t ↦ stripCollarsStraightening ε₁ ε₂ (G (stageTime 3 0 t)) (stageTime 3 1 t)
+    (stageTime 3 2 t), min ε₁ ε₂, by positivity, hHc, ?_, fun t _ ↦ ?_, fun p hp hp' ↦ ?_⟩
   · simp only [stageTime_zero, stripCollarsStraightening_zero_zero, hG0]
   · have hs := isStripMap_stripCollarsStraightening_stageTime (fun s hs ↦ (hG s hs).1) hT t
     refine ⟨hs.add_int, hs.mk_zero, hs.mk_one, hs.bijOn ((hHc.uncurry_left
-      (f := fun t ↦ stripCollarsStraightening ε₁ ε₂ (G (stageTime 0 t)) (stageTime 1 t)
-        (stageTime 2 t)) t).continuous) hs.mk_zero hs.mk_one,
+      (f := fun t ↦ stripCollarsStraightening ε₁ ε₂ (G (stageTime 3 0 t)) (stageTime 3 1 t)
+        (stageTime 3 2 t)) t).continuous) hs.mk_zero hs.mk_one,
       hs.isInvertible, fun p hp₁ hp₂ ↦ ?_⟩
     have hp₁' : min η (1 / 2) ≤ p.2 := (min_le_left _ _).trans hp₁
     have hp₂' : p.2 ≤ 1 - min η (1 / 2) := hp₂.trans (by linarith [min_le_left η (1 / 2)])
     beta_reduce
     rw [stripCollarsStraightening_apply_of_mem hε₁ hε₂ _ _ _ (by linarith) (by linarith)]
-    exact (hG _ (stageTime_mem_Icc 0 t)).2 p hp₁' hp₂'
+    exact (hG _ (stageTime_mem_Icc 3 0 t)).2 p hp₁' hp₂'
   · -- At time `1` both straightenings are complete.
-    simp only [stageTime_one (by norm_num : 0 ≤ 2), stageTime_one (by norm_num : 1 ≤ 2),
-      stageTime_one le_rfl]
+    simp only [stageTime_one (by norm_num : 0 < 3), stageTime_one (by norm_num : 1 < 3),
+      stageTime_one (by norm_num : 2 < 3)]
     rcases hp' with hp' | hp'
     · exact stripCollarsStraightening_one_one_of_le hε₁ hε₂ _ hp.2.1
         (hp'.trans (min_le_left _ _)) (by linarith [min_le_left ε₁ ε₂, hη₀1])

@@ -16,7 +16,7 @@ import TauCeti.Analysis.Calculus.ContDiff.Prod
 import TauCeti.Analysis.Calculus.Splice
 import TauCeti.Geometry.Symplectic.Annulus.Segment.JetRemoval
 import TauCeti.Geometry.Symplectic.Annulus.Segment.Straightening
-import TauCeti.Geometry.Symplectic.Annulus.StripNormalization
+import TauCeti.Geometry.Symplectic.Annulus.Strip.Normalization
 import TauCeti.Topology.Instances.Real.Strip
 
 /-!
@@ -149,15 +149,10 @@ private theorem exists_pos_forall_isSegmentStripMap_stripSegmentStraightening {�
     ∃ ε > 0, 2 * ε ≤ η ∧ 2 * ε < 1 / 2 ∧
       ∀ s ∈ Icc (0 : ℝ) 1,
         IsSegmentStripMap δ (stripSegmentStraightening g spliceCutoff ε s) := by
-  obtain ⟨ε₀, hε₀, H⟩ := exists_pos_forall_injOn_stripSegmentStraightening hg hgs.add_int
-    hgs.mk_seg (fun y hy ↦ (hedge y hy).fderiv) hgs.mapsTo hgs.injOn contDiff_spliceCutoff
-    hasCompactSupport_spliceCutoff spliceCutoff_mem_Icc
-  have hε : 0 < min (min ε₀ (η / 2)) (1 / 8) := by positivity
-  have hε₁ : min (min ε₀ (η / 2)) (1 / 8) ≤ min ε₀ (η / 2) := min_le_left _ _
-  have hε₂ : min (min ε₀ (η / 2)) (1 / 8) ≤ 1 / 8 := min_le_right _ _
-  refine ⟨_, hε, by linarith [hε₁.trans (min_le_right ε₀ (η / 2))], by linarith,
-    fun s hs ↦ ?_⟩
-  obtain ⟨hinj, hinv⟩ := H _ ⟨hε, hε₁.trans (min_le_left _ _)⟩ s hs
+  obtain ⟨ε, hε, hεη, hε8, H⟩ := exists_pos_forall_injOn_stripSegmentStraightening_spliceCutoff
+    hg hgs.add_int hgs.mk_seg (fun y hy ↦ (hedge y hy).fderiv) hgs.mapsTo hgs.injOn hη
+  refine ⟨ε, hε, hεη, hε8, fun s hs ↦ ?_⟩
+  obtain ⟨hinj, hinv⟩ := H s hs
   exact
     { add_int := stripSegmentStraightening_add_int hgs.add_int
       mk_seg y hy := stripSegmentStraightening_of_apply_eq (hgs.mk_seg y hy)
@@ -168,35 +163,6 @@ private theorem exists_pos_forall_isSegmentStripMap_stripSegmentStraightening {�
 
 /-! ### The deformation -/
 
-/-- The change of time of the jet removal, running from `0` to `1` while `t` runs from `0` to
-`1 / 2`. -/
-private def jetTime (t : ℝ) : ℝ :=
-  Real.smoothTransition (2 * t)
-
-/-- The change of time of the straightening, running from `0` to `1` while `t` runs from `1 / 2`
-to `1`. -/
-private def straighteningTime (t : ℝ) : ℝ :=
-  Real.smoothTransition (2 * t - 1)
-
-private theorem contDiff_jetTime {n : ℕ∞} : ContDiff ℝ n jetTime :=
-  Real.smoothTransition.contDiff.comp (contDiff_const.mul contDiff_id)
-
-private theorem contDiff_straighteningTime {n : ℕ∞} : ContDiff ℝ n straighteningTime :=
-  Real.smoothTransition.contDiff.comp ((contDiff_const.mul contDiff_id).sub contDiff_const)
-
-private theorem jetTime_mem_Icc (t : ℝ) : jetTime t ∈ Icc (0 : ℝ) 1 :=
-  ⟨Real.smoothTransition.nonneg _, Real.smoothTransition.le_one _⟩
-
-private theorem straighteningTime_mem_Icc (t : ℝ) : straighteningTime t ∈ Icc (0 : ℝ) 1 :=
-  ⟨Real.smoothTransition.nonneg _, Real.smoothTransition.le_one _⟩
-
-/-- The jet removal has finished once the straightening has started. -/
-private theorem jetTime_eq_one_of_ne_zero {t : ℝ} (h : straighteningTime t ≠ 0) :
-    jetTime t = 1 := by
-  refine Real.smoothTransition.one_of_one_le ?_
-  by_contra hlt
-  exact h (Real.smoothTransition.zero_of_nonpos (by linarith))
-
 /-- At every time the deformation is in one of its two stages, each running through maps of
 the kind `IsSegmentStripMap`. -/
 private theorem isSegmentStripMap_stripSegmentStraightening_time {δ ε : ℝ}
@@ -204,12 +170,12 @@ private theorem isSegmentStripMap_stripSegmentStraightening_time {δ ε : ℝ}
     (hT : ∀ s ∈ Icc (0 : ℝ) 1,
       IsSegmentStripMap δ (stripSegmentStraightening (G 1) spliceCutoff ε s)) (t : ℝ) :
     IsSegmentStripMap δ
-      (stripSegmentStraightening (G (jetTime t)) spliceCutoff ε (straighteningTime t)) := by
-  rcases eq_or_ne (straighteningTime t) 0 with h | h
+      (stripSegmentStraightening (G (stageTime 2 0 t)) spliceCutoff ε (stageTime 2 1 t)) := by
+  rcases eq_or_ne (stageTime 2 1 t) 0 with h | h
   · rw [h, stripSegmentStraightening_zero]
-    exact hG _ (jetTime_mem_Icc t)
-  · rw [jetTime_eq_one_of_ne_zero h]
-    exact hT _ (straighteningTime_mem_Icc t)
+    exact hG _ (stageTime_mem_Icc 2 0 t)
+  · rw [stageTime_eq_one_of_ne_zero h]
+    exact hT _ (stageTime_mem_Icc 2 1 t)
 
 /-- **Normalizing a diffeomorphism of the strip near the segments `ℤ × [0, 1]`.** Let `h` be a
 `C^(n + 1)` map of the plane, `n ≥ 1`, commuting with the deck translations
@@ -253,19 +219,20 @@ theorem exists_isotopy_eq_self_near_strip_segments_of_eq_self_on_collars {n : �
   have hGc : ContDiff ℝ n fun q : ℝ × ℝ × ℝ ↦ (h ∘ K q.1) q.2 := hh'.comp hKc
   obtain ⟨ε, hε, hεη, hε8, hT⟩ := exists_pos_forall_isSegmentStripMap_stripSegmentStraightening
     ((hGc.uncurry_left (f := fun s ↦ h ∘ K s) 1).of_le hn1) (hG 1 ⟨zero_le_one, le_rfl⟩) hjet hη
-  have hHc : ContDiff ℝ n fun q : ℝ × ℝ × ℝ ↦ stripSegmentStraightening (h ∘ K (jetTime q.1))
-      spliceCutoff ε (straighteningTime q.1) q.2 :=
-    contDiff_stripSegmentStraightening (F := fun t ↦ h ∘ K (jetTime t))
-      (hGc.comp ((contDiff_jetTime.comp contDiff_fst).prodMk contDiff_snd))
-      contDiff_spliceCutoff contDiff_straighteningTime (fun _ ↦ spliceCutoff_eq_zero) hε
+  have hHc : ContDiff ℝ n fun q : ℝ × ℝ × ℝ ↦ stripSegmentStraightening
+      (h ∘ K (stageTime 2 0 q.1)) spliceCutoff ε (stageTime 2 1 q.1) q.2 :=
+    contDiff_stripSegmentStraightening (F := fun t ↦ h ∘ K (stageTime 2 0 t))
+      (hGc.comp (((contDiff_stageTime 2 0).comp contDiff_fst).prodMk contDiff_snd))
+      contDiff_spliceCutoff (contDiff_stageTime 2 1) (fun _ ↦ spliceCutoff_eq_zero) hε
       (by linarith)
-  refine ⟨fun t ↦ stripSegmentStraightening (h ∘ K (jetTime t)) spliceCutoff ε
-    (straighteningTime t), ε, hε, hHc, ?_, fun t _ ↦ ?_, fun p _ hp ↦ ?_⟩
+  refine ⟨fun t ↦ stripSegmentStraightening (h ∘ K (stageTime 2 0 t)) spliceCutoff ε
+    (stageTime 2 1 t), ε, hε, hHc, ?_, fun t _ ↦ ?_, fun p _ hp ↦ ?_⟩
   · ext1 p
-    simp [jetTime, straighteningTime, Real.smoothTransition.zero_of_nonpos, hK0]
+    simp [hK0]
   · have hs := isSegmentStripMap_stripSegmentStraightening_time hG hT t
-    have hcont := (hHc.uncurry_left (f := fun t ↦ stripSegmentStraightening (h ∘ K (jetTime t))
-      spliceCutoff ε (straighteningTime t)) t).continuous
+    have hcont := (hHc.uncurry_left (f := fun t ↦
+      stripSegmentStraightening (h ∘ K (stageTime 2 0 t)) spliceCutoff ε (stageTime 2 1 t))
+      t).continuous
     have hbij := hs.bijOn hδ.le hcont
     refine ⟨hs.add_int, hs.mk_seg, hs.collar, hbij,
       bijOn_Icc_prod_Icc_of_add_int_of_bijOn hcont hs.add_int hs.mk_seg hbij, hs.isInvertible,
@@ -273,11 +240,9 @@ theorem exists_isotopy_eq_self_near_strip_segments_of_eq_self_on_collars {n : �
     -- Far from the segments both stages leave `h` unchanged.
     beta_reduce
     rw [stripSegmentStraightening_of_eq_zero (spliceCutoff_div_eq_zero hε (by linarith)),
-      comp_apply, (hK _ (jetTime_mem_Icc t)).2 p hp]
+      comp_apply, (hK _ (stageTime_mem_Icc 2 0 t)).2 p hp]
   · -- At time `1` both stages are complete.
-    have h₁ : jetTime 1 = 1 := Real.smoothTransition.one_of_one_le (by norm_num)
-    have h₂ : straighteningTime 1 = 1 := Real.smoothTransition.one_of_one_le (by norm_num)
-    simp only [h₁, h₂]
+    simp only [stageTime_one (by norm_num : 0 < 2), stageTime_one (by norm_num : 1 < 2)]
     exact stripSegmentStraightening_one_of_eq_one (spliceCutoff_div_eq_one hε hp)
 
 end TauCeti

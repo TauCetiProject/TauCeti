@@ -5,8 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Calculus.ContDiff.Defs
 public import Mathlib.Analysis.Calculus.FDeriv.Defs
 public import Mathlib.Analysis.Normed.Module.ContinuousInverse
+public import Mathlib.Analysis.SpecialFunctions.SmoothTransition
+import Mathlib.Analysis.Calculus.ContDiff.Operations
 import Mathlib.Analysis.Calculus.FDeriv.Comp
 import TauCeti.Topology.Instances.Real.Strip
 
@@ -25,6 +28,8 @@ what the two deformations share.
   differential at every point of the strip. They are closed under composition
   (`TauCeti.IsStripImmersion.comp`), and a continuous one fixing both boundary lines maps the
   strip onto itself (`TauCeti.IsStripImmersion.bijOn`).
+* `TauCeti.stageTime m i`: the change of time running the `i`-th of `m` successive stages of a
+  deformation, so that the whole deformation is smooth jointly in the time and the point.
 -/
 
 public section
@@ -62,5 +67,34 @@ theorem IsStripImmersion.bijOn {f : ℝ × ℝ → ℝ × ℝ} (hf : IsStripImme
     (hfc : Continuous f) (h₀ : ∀ x : ℝ, f (x, 0) = (x, 0)) (h₁ : ∀ x : ℝ, f (x, 1) = (x, 1)) :
     BijOn f (univ ×ˢ Icc 0 1) (univ ×ˢ Icc 0 1) :=
   bijOn_univ_prod_Icc_of_add_int_of_injOn hfc hf.add_int h₀ h₁ hf.mapsTo hf.injOn
+
+/-! ### Changes of time -/
+
+/-- The change of time of the `i`-th of `m` successive stages of a deformation, a smooth
+function running from `0` to `1` while `t` runs from `i / m` to `(i + 1) / m`. -/
+def stageTime (m i : ℕ) (t : ℝ) : ℝ :=
+  Real.smoothTransition (m * t - i)
+
+theorem stageTime_mem_Icc (m i : ℕ) (t : ℝ) : stageTime m i t ∈ Icc (0 : ℝ) 1 :=
+  ⟨Real.smoothTransition.nonneg _, Real.smoothTransition.le_one _⟩
+
+theorem contDiff_stageTime {n : ℕ∞} (m i : ℕ) : ContDiff ℝ n (stageTime m i) :=
+  Real.smoothTransition.contDiff.comp ((contDiff_const.mul contDiff_id).sub contDiff_const)
+
+@[simp]
+theorem stageTime_zero (m i : ℕ) : stageTime m i 0 = 0 :=
+  Real.smoothTransition.zero_of_nonpos (by simp)
+
+theorem stageTime_one {m i : ℕ} (hi : i < m) : stageTime m i 1 = 1 :=
+  Real.smoothTransition.one_of_one_le (by
+    have : (i : ℝ) + 1 ≤ m := by exact_mod_cast hi
+    linarith)
+
+/-- A stage has finished once the next one has started. -/
+theorem stageTime_eq_one_of_ne_zero {m i : ℕ} {t : ℝ} (h : stageTime m (i + 1) t ≠ 0) :
+    stageTime m i t = 1 := by
+  refine Real.smoothTransition.one_of_one_le ?_
+  by_contra hlt
+  exact h (Real.smoothTransition.zero_of_nonpos (by push_cast; linarith))
 
 end TauCeti
