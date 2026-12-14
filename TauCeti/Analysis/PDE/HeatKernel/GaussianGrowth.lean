@@ -108,7 +108,7 @@ theorem aestronglyMeasurable_of_integrable_exp_mul
   have he : Continuous fun y : ℝ ↦ exp (c * y ^ 2) := by fun_prop
   refine (he.aestronglyMeasurable.mul hg.aestronglyMeasurable).congr (ae_of_all _ fun y ↦ ?_)
   simp only [Pi.mul_apply]
-  rw [← mul_assoc, exp_mul_sq_mul_exp_neg_mul_sq, one_mul]
+  linear_combination g y * exp_mul_sq_mul_exp_neg_mul_sq c y
 
 /-- **Absolute convergence of the heat flow of data of Gaussian growth.** If
 `y ↦ exp(-c y²) g(y)` is integrable, then so is `y ↦ K_t(x - y) g(y)` for `0 < t` and `4ct < 1`. -/
@@ -127,10 +127,10 @@ theorem integrable_heatKernel_sub_mul (hg : Integrable fun y ↦ exp (-c * y ^ 2
           gcongr
           exact heatKernel_sub_le_mul_exp_real ht hct x y
       _ = (4 * π * t) ^ (-(1 : ℝ) / 2) * exp (c * x ^ 2 / (1 - 4 * c * t)) := by
-          rw [mul_right_comm _ (exp (-c * y ^ 2)), mul_assoc _ (exp (-c * y ^ 2)),
-            mul_comm (exp (-c * y ^ 2)), exp_mul_sq_mul_exp_neg_mul_sq, mul_one]
+          linear_combination (4 * π * t) ^ (-(1 : ℝ) / 2) * exp (c * x ^ 2 / (1 - 4 * c * t)) *
+            exp_mul_sq_mul_exp_neg_mul_sq c y
   · simp only
-    rw [mul_assoc, ← mul_assoc (exp (c * y ^ 2)), exp_mul_sq_mul_exp_neg_mul_sq, one_mul]
+    linear_combination heatKernel t (x - y) * g y * exp_mul_sq_mul_exp_neg_mul_sq c y
 
 /-- **The growth bound for the heat flow of data of Gaussian growth.** If `y ↦ exp(-c y²) g(y)` is
 integrable, then for `0 < t` and `4ct < 1`,
@@ -164,8 +164,7 @@ private theorem integrable_exp_withDensity_ofReal {f : ℝ → ℝ}
     (ae_of_all _ fun y ↦ ?_)
   rw [ENNReal.toReal_ofReal', smul_eq_mul, norm_mul, norm_mul, mul_comm]
   gcongr
-  rw [Real.norm_eq_abs, Real.norm_eq_abs, abs_of_nonneg (le_max_right _ _)]
-  exact max_le (le_abs_self _) (abs_nonneg _)
+  simpa using abs_max_sub_max_le_abs (f y) 0 0
 
 /-- The Gauss–Weierstrass integral of the measure `f⁺ dy` is `∫ K_t(x - y) f⁺(y) dy`. -/
 private theorem gaussWeierstrass_withDensity_ofReal {f : ℝ → ℝ} (hf : AEMeasurable f) (t x : ℝ) :
@@ -190,10 +189,9 @@ theorem heatCauchyPotential_eq_gaussWeierstrass_sub
       Integrable fun y ↦ heatKernel t (x - y) * max (f y) 0 := fun f hf hfg ↦
     hK.mono ((continuous_heatKernel_sub t x).aestronglyMeasurable.mul
         (hf.max aemeasurable_const).aestronglyMeasurable) (ae_of_all _ fun y ↦ by
-          rw [norm_mul, norm_mul, Real.norm_eq_abs (max _ _), abs_of_nonneg (le_max_right _ _),
-            Real.norm_eq_abs (g y), ← hfg y]
+          rw [norm_mul, norm_mul, Real.norm_eq_abs (g y), ← hfg y]
           gcongr
-          exact max_le (le_abs_self _) (abs_nonneg _))
+          simpa using abs_max_sub_max_le_abs (f y) 0 0)
   have hgm' : AEMeasurable fun y ↦ -g y := hgm.neg
   rw [gaussWeierstrass_withDensity_ofReal hgm, gaussWeierstrass_withDensity_ofReal hgm',
     ← integral_sub (hpart g hgm fun _ ↦ rfl) (hpart _ hgm' fun _ ↦ abs_neg _),
