@@ -9,7 +9,7 @@ public import Mathlib.LinearAlgebra.Quotient.Basic
 public import TauCeti.RepresentationTheory.PeriodRing.Cocycle.Basic
 
 /-!
-# Inflation isomorphism for period-trivialized cocycles and `H¹_B`
+# Inflation isomorphism for period-trivialized cocycles and their quotient
 
 Let `ρ : Representation F G V` be a representation of a monoid `G` on an `F`-module `V`, `B` a
 commutative `F`-algebra with a `G`-action by `F`-algebra automorphisms, and `φ : G' →* G` a
@@ -24,11 +24,12 @@ between `ρ.periodCocycles B` and `periodCocycles B (ρ.comp φ)`
 
 Because `c ∘ φ` is a coboundary for `ρ.comp φ` if and only if `c` is a coboundary for `ρ`
 (`Representation.comp_mem_range_coboundary_iff`), this cocycle-level equivalence identifies the
-coboundary submodules and descends to the cohomology-level inflation isomorphism on the
-`B`-trivialized first cohomology quotients (`H¹_B`)
-`ρ.periodH1 B ≃ₗ[F] periodH1 B (ρ.comp φ)`
-(`Representation.periodH1CompEquivOfTmulInjective`, `Representation.periodH1CompEquiv`). Taking
-`B = B_cris` recovers the inflation isomorphism on Bloch–Kato's finite cohomology `H¹_f`.
+coboundary submodules and descends to an `F`-linear equivalence on the quotients by coboundaries
+`ρ.periodCocyclesQuot B ≃ₗ[F] periodCocyclesQuot B (ρ.comp φ)`
+(`Representation.periodCocyclesQuotCompEquivOfTmulInjective`,
+`Representation.periodCocyclesQuotCompEquiv`). Under the injectivity hypothesis, these quotients
+are the abstract (non-continuous) `B`-trivialized first cohomology modules `H¹_B` (for `B = B_cris`,
+the abstract-cocycle analogue of Bloch–Kato's `H¹_f`; no continuity is imposed).
 
 ## Main definitions
 
@@ -37,9 +38,9 @@ coboundary submodules and descends to the cohomology-level inflation isomorphism
 * `Representation.periodCocyclesCompEquivOfTmulInjective`,
   `Representation.periodCocyclesCompEquiv`: the cocycle-level `F`-linear equivalence
   `ρ.periodCocycles B ≃ₗ[F] periodCocycles B (ρ.comp φ)`.
-* `Representation.periodH1CompEquivOfTmulInjective`, `Representation.periodH1CompEquiv`: the
-  cohomology-level inflation `F`-linear equivalence `ρ.periodH1 B ≃ₗ[F] periodH1 B (ρ.comp φ)` on
-  the `B`-trivialized first cohomology quotients (`H¹_B`).
+* `Representation.periodCocyclesQuotCompEquivOfTmulInjective`,
+  `Representation.periodCocyclesQuotCompEquiv`: the quotient-level inflation `F`-linear equivalence
+  `ρ.periodCocyclesQuot B ≃ₗ[F] periodCocyclesQuot B (ρ.comp φ)`.
 
 ## Main results
 
@@ -48,9 +49,10 @@ coboundary submodules and descends to the cohomology-level inflation isomorphism
   cocycle-level inflation equivalences.
 * `Representation.map_comap_range_coboundary_periodCocyclesCompEquivOfTmulInjective`: the
   cocycle-level inflation equivalence maps the coboundary submodule onto the coboundary submodule.
-* `Representation.periodH1CompEquivOfTmulInjective_mk`, `Representation.periodH1CompEquiv_mk`,
-  `Representation.periodH1CompEquivOfTmulInjective_symm_mk`,
-  `Representation.periodH1CompEquiv_symm_mk`: evaluation of the cohomology-level inflation
+* `Representation.periodCocyclesQuotCompEquivOfTmulInjective_mk`,
+  `Representation.periodCocyclesQuotCompEquiv_mk`,
+  `Representation.periodCocyclesQuotCompEquivOfTmulInjective_symm_mk`,
+  `Representation.periodCocyclesQuotCompEquiv_symm_mk`: evaluation of the quotient-level inflation
   isomorphism and its inverse on cocycle classes.
 
 ## Provenance
@@ -172,68 +174,70 @@ theorem map_comap_range_coboundary_periodCocyclesCompEquivOfTmulInjective
     obtain ⟨c, rfl⟩ := (periodCocyclesCompEquivOfTmulInjective ρ φ hφ hφ_surj hinj).surjective c'
     exact ⟨c, (comp_mem_range_coboundary_iff ρ hφ_surj).mp hc', rfl⟩
 
-/-- **Inflation isomorphism on `H¹_B`.** Along a surjective compatible monoid homomorphism
-`φ : G' →* G`, pullback of cocycles induces an `F`-linear equivalence on the `B`-trivialized first
-cohomology quotients `ρ.periodH1 B ≃ₗ[F] periodH1 B (ρ.comp φ)`, assuming `v ↦ 1 ⊗ v` is
-injective. When `B = B_cris`, this gives the inflation isomorphism on Bloch–Kato's `H¹_f`. -/
-noncomputable def periodH1CompEquivOfTmulInjective (ρ : Representation F G V) (φ : G' →* G)
-    (hφ : ∀ (g' : G') (b : B), g' • b = φ g' • b) (hφ_surj : Function.Surjective φ)
-    (hinj : Function.Injective fun v : V ↦ (1 : B) ⊗ₜ[F] v) :
-    ρ.periodH1 B hinj ≃ₗ[F] periodH1 B (ρ.comp φ) hinj :=
+/-- **Inflation isomorphism on `periodCocyclesQuot`.** Along a surjective compatible monoid
+homomorphism `φ : G' →* G`, pullback of cocycles induces an `F`-linear equivalence
+`ρ.periodCocyclesQuot B ≃ₗ[F] periodCocyclesQuot B (ρ.comp φ)` on the abstract (non-continuous)
+`B`-trivialized first cohomology quotients, assuming `v ↦ 1 ⊗ v` is injective. -/
+noncomputable def periodCocyclesQuotCompEquivOfTmulInjective (ρ : Representation F G V)
+    (φ : G' →* G) (hφ : ∀ (g' : G') (b : B), g' • b = φ g' • b)
+    (hφ_surj : Function.Surjective φ) (hinj : Function.Injective fun v : V ↦ (1 : B) ⊗ₜ[F] v) :
+    ρ.periodCocyclesQuot B ≃ₗ[F] periodCocyclesQuot B (ρ.comp φ) :=
   Submodule.Quotient.equiv _ _
     (periodCocyclesCompEquivOfTmulInjective ρ φ hφ hφ_surj hinj)
     (map_comap_range_coboundary_periodCocyclesCompEquivOfTmulInjective ρ φ hφ hφ_surj hinj)
 
-/-- Evaluation of `periodH1CompEquivOfTmulInjective` on a cocycle class. -/
+/-- Evaluation of `periodCocyclesQuotCompEquivOfTmulInjective` on a cocycle class. -/
 @[simp]
-theorem periodH1CompEquivOfTmulInjective_mk (ρ : Representation F G V) (φ : G' →* G)
+theorem periodCocyclesQuotCompEquivOfTmulInjective_mk (ρ : Representation F G V) (φ : G' →* G)
     (hφ : ∀ (g' : G') (b : B), g' • b = φ g' • b) (hφ_surj : Function.Surjective φ)
     (hinj : Function.Injective fun v : V ↦ (1 : B) ⊗ₜ[F] v) (c : ρ.periodCocycles B) :
-    periodH1CompEquivOfTmulInjective ρ φ hφ hφ_surj hinj (Submodule.Quotient.mk c) =
+    periodCocyclesQuotCompEquivOfTmulInjective ρ φ hφ hφ_surj hinj (Submodule.Quotient.mk c) =
       Submodule.Quotient.mk (periodCocyclesCompEquivOfTmulInjective ρ φ hφ hφ_surj hinj c) := by
-  simp [periodH1CompEquivOfTmulInjective, Submodule.Quotient.equiv_apply, Submodule.mapQ_apply]
+  simp [periodCocyclesQuotCompEquivOfTmulInjective, Submodule.Quotient.equiv_apply,
+    Submodule.mapQ_apply]
 
-/-- Evaluation of the inverse of `periodH1CompEquivOfTmulInjective` on a cocycle class. -/
+/-- Evaluation of the inverse of `periodCocyclesQuotCompEquivOfTmulInjective` on a cocycle class. -/
 @[simp]
-theorem periodH1CompEquivOfTmulInjective_symm_mk (ρ : Representation F G V) (φ : G' →* G)
-    (hφ : ∀ (g' : G') (b : B), g' • b = φ g' • b) (hφ_surj : Function.Surjective φ)
-    (hinj : Function.Injective fun v : V ↦ (1 : B) ⊗ₜ[F] v)
+theorem periodCocyclesQuotCompEquivOfTmulInjective_symm_mk (ρ : Representation F G V)
+    (φ : G' →* G) (hφ : ∀ (g' : G') (b : B), g' • b = φ g' • b)
+    (hφ_surj : Function.Surjective φ) (hinj : Function.Injective fun v : V ↦ (1 : B) ⊗ₜ[F] v)
     (c' : periodCocycles B (ρ.comp φ)) :
-    (periodH1CompEquivOfTmulInjective ρ φ hφ hφ_surj hinj).symm (Submodule.Quotient.mk c') =
+    (periodCocyclesQuotCompEquivOfTmulInjective ρ φ hφ hφ_surj hinj).symm
+        (Submodule.Quotient.mk c') =
       Submodule.Quotient.mk
         ((periodCocyclesCompEquivOfTmulInjective ρ φ hφ hφ_surj hinj).symm c') := by
-  apply (periodH1CompEquivOfTmulInjective ρ φ hφ hφ_surj hinj).injective
+  apply (periodCocyclesQuotCompEquivOfTmulInjective ρ φ hφ hφ_surj hinj).injective
   simp
 
-/-- **Inflation isomorphism on `H¹_B` for flat modules.** For a flat `F`-module `V` (such as a
-free `ℤ_p`-lattice or a `ℚ_p`-vector space) and faithful `F`-algebra `B`, inflation along a
-surjective compatible homomorphism `φ : G' →* G` is an `F`-linear equivalence on the
-`B`-trivialized first cohomology quotients `ρ.periodH1 B ≃ₗ[F] periodH1 B (ρ.comp φ)`. When
-`B = B_cris`, this gives the inflation isomorphism on Bloch–Kato's `H¹_f`. -/
-noncomputable def periodH1CompEquiv [Module.Flat F V] [FaithfulSMul F B]
+/-- **Inflation isomorphism on `periodCocyclesQuot` for flat modules.** For a flat `F`-module `V`
+(such as a free `ℤ_p`-lattice or a `ℚ_p`-vector space) and faithful `F`-algebra `B`, inflation
+along a surjective compatible homomorphism `φ : G' →* G` is an `F`-linear equivalence
+`ρ.periodCocyclesQuot B ≃ₗ[F] periodCocyclesQuot B (ρ.comp φ)` on the abstract (non-continuous)
+`B`-trivialized first cohomology quotients. -/
+noncomputable def periodCocyclesQuotCompEquiv [Module.Flat F V] [FaithfulSMul F B]
     (ρ : Representation F G V) (φ : G' →* G) (hφ : ∀ (g' : G') (b : B), g' • b = φ g' • b)
     (hφ_surj : Function.Surjective φ) :
-    ρ.periodH1 B (Module.Flat.tensorProduct_mk_injective F V B) ≃ₗ[F]
-      periodH1 B (ρ.comp φ) (Module.Flat.tensorProduct_mk_injective F V B) :=
-  periodH1CompEquivOfTmulInjective ρ φ hφ hφ_surj (Module.Flat.tensorProduct_mk_injective F V B)
+    ρ.periodCocyclesQuot B ≃ₗ[F] periodCocyclesQuot B (ρ.comp φ) :=
+  periodCocyclesQuotCompEquivOfTmulInjective ρ φ hφ hφ_surj
+    (Module.Flat.tensorProduct_mk_injective F V B)
 
-/-- Evaluation of `periodH1CompEquiv` on a cocycle class. -/
+/-- Evaluation of `periodCocyclesQuotCompEquiv` on a cocycle class. -/
 @[simp]
-theorem periodH1CompEquiv_mk [Module.Flat F V] [FaithfulSMul F B]
+theorem periodCocyclesQuotCompEquiv_mk [Module.Flat F V] [FaithfulSMul F B]
     (ρ : Representation F G V) (φ : G' →* G) (hφ : ∀ (g' : G') (b : B), g' • b = φ g' • b)
     (hφ_surj : Function.Surjective φ) (c : ρ.periodCocycles B) :
-    periodH1CompEquiv ρ φ hφ hφ_surj (Submodule.Quotient.mk c) =
+    periodCocyclesQuotCompEquiv ρ φ hφ hφ_surj (Submodule.Quotient.mk c) =
       Submodule.Quotient.mk (periodCocyclesCompEquiv ρ φ hφ hφ_surj c) :=
-  periodH1CompEquivOfTmulInjective_mk ρ φ hφ hφ_surj _ c
+  periodCocyclesQuotCompEquivOfTmulInjective_mk ρ φ hφ hφ_surj _ c
 
-/-- Evaluation of the inverse of `periodH1CompEquiv` on a cocycle class. -/
+/-- Evaluation of the inverse of `periodCocyclesQuotCompEquiv` on a cocycle class. -/
 @[simp]
-theorem periodH1CompEquiv_symm_mk [Module.Flat F V] [FaithfulSMul F B]
+theorem periodCocyclesQuotCompEquiv_symm_mk [Module.Flat F V] [FaithfulSMul F B]
     (ρ : Representation F G V) (φ : G' →* G) (hφ : ∀ (g' : G') (b : B), g' • b = φ g' • b)
     (hφ_surj : Function.Surjective φ) (c' : periodCocycles B (ρ.comp φ)) :
-    (periodH1CompEquiv ρ φ hφ hφ_surj).symm (Submodule.Quotient.mk c') =
+    (periodCocyclesQuotCompEquiv ρ φ hφ hφ_surj).symm (Submodule.Quotient.mk c') =
       Submodule.Quotient.mk ((periodCocyclesCompEquiv ρ φ hφ hφ_surj).symm c') :=
-  periodH1CompEquivOfTmulInjective_symm_mk ρ φ hφ hφ_surj _ c'
+  periodCocyclesQuotCompEquivOfTmulInjective_symm_mk ρ φ hφ hφ_surj _ c'
 
 end Inflation
 
