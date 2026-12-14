@@ -88,20 +88,6 @@ variable {R A B M M' : Type*} [CommRing R] [Ring A] [Algebra R A] [Ring B] [Alge
 
 section Family
 
-/-- Components of a family with equal numbers of inputs, equal inputs and equal module inputs
-agree. -/
-private theorem family_apply_congr {N P : Type*} [AddCommGroup N] [Module R N] [AddCommGroup P]
-    [Module R P]
-    (F : (i j : ℕ) → MultilinearMap (RingHom.id R) (fun _ : Fin i => B)
-      (MultilinearMap (RingHom.id R) (fun _ : Fin j => A) (N →ₗ[R] P)))
-    {i i' j j' : ℕ} (hi : i = i') (hj : j = j') {b : Fin i → B} {b' : Fin i' → B}
-    {a : Fin j → A} {a' : Fin j' → A} (hb : ∀ l, b l = b' (Fin.cast hi l))
-    (ha : ∀ l, a l = a' (Fin.cast hj l)) {m m' : N} (hm : m = m') :
-    F i j b a m = F i' j' b' a' m' := by
-  subst hi hj hm
-  simp only [Fin.cast_eq_self] at hb ha
-  rw [funext hb, funext ha]
-
 variable {F : (i j : ℕ) → MultilinearMap (RingHom.id R) (fun _ : Fin i => B)
     (MultilinearMap (RingHom.id R) (fun _ : Fin j => A) (M →ₗ[R] M'))}
 
@@ -162,9 +148,9 @@ private theorem act_zero_one_family_zero [CharP R 2] (hMm : Mm.IsStrictlyUnital 
           (by simp; omega) _ rfl, LinearMap.zero_apply, map_zero]]
     rw [Fin.sum_univ_two, hF _ (1 - ↑(0 : Fin 2)) _ _ ⟨0, by simp⟩ t rfl, LinearMap.zero_apply,
       zero_add]
-    exact family_apply_congr F (by simp) (by simp) (fun _ => rfl)
+    exact ungradedFamily_apply_congr F (by simp) (by simp) (fun _ => rfl)
       (fun l => absurd l.isLt (by simp))
-      (family_apply_congr Mm.act (by simp) (by simp) (fun l => absurd l.isLt (by simp))
+      (ungradedFamily_apply_congr Mm.act (by simp) (by simp) (fun l => absurd l.isLt (by simp))
         (fun _ => rfl) rfl)
   -- Among the composite terms of the operations of `M'` after `F`, only
   -- `m'_{0,1,1}(F_{i,1,0}(b, m), ιA t)` survives.
@@ -177,9 +163,9 @@ private theorem act_zero_one_family_zero [CharP R 2] (hMm : Mm.IsStrictlyUnital 
           (t := t) (by simp; omega) _ rfl, LinearMap.zero_apply]]
     rw [Fin.sum_univ_two, hF _ (↑(1 : Fin 2)) _ _ ⟨0, by simp⟩ t rfl, LinearMap.zero_apply,
       map_zero, add_zero]
-    exact family_apply_congr Mm'.act (by simp) (by simp) (fun l => absurd l.isLt (by simp))
+    exact ungradedFamily_apply_congr Mm'.act (by simp) (by simp) (fun l => absurd l.isLt (by simp))
       (fun _ => rfl)
-      (family_apply_congr F (by simp) (by simp)
+      (ungradedFamily_apply_congr F (by simp) (by simp)
         (fun l => congrArg b (Fin.ext (by
           simp only [Fin.val_zero, zero_add]; exact (Fin.val_cast _ _).symm)))
         (fun l => absurd l.isLt (by simp)) rfl)
@@ -239,9 +225,9 @@ private theorem comp_act_family_snoc (hMm' : Mm'.IsStrictlyUnital ιB ιA)
           (t := t) (by simp; omega) _ (by rw [← hcl]; congr 1; ext; simp; omega),
           LinearMap.zero_apply]) (by simp)]
   have hcc (l : Fin (n + 1)) : c l.castSucc = a l := by simp [hc]
-  exact family_apply_congr Mm'.act rfl (by simp) (fun l => l.elim0)
+  exact ungradedFamily_apply_congr Mm'.act rfl (by simp) (fun l => l.elim0)
     (fun l => by have := l.isLt; rw [← hcl]; congr 1; ext; simp at this ⊢; omega)
-    (family_apply_congr F (by simp) rfl
+    (ungradedFamily_apply_congr F (by simp) rfl
       (fun l => congrArg b (Fin.ext (by
         simp only [Fin.val_zero, zero_add]; exact (Fin.val_cast _ _).symm)))
       (fun l => by rw [← hcc]; rfl) rfl)
@@ -304,48 +290,38 @@ private theorem act_zero_one_family [CharP R 2] (hMm : Mm.IsStrictlyUnital ιB �
     right_diff_snoc_eq_zero hF ht, right_mul_snoc hF, zero_add, add_zero, add_zero, add_zero,
     add_eq_zero_iff_eq_of_charTwo R] at hrel
 
-/-- **Twisting by a matrix preserves the summands of the right units, for a family.** If a right
-unit commutes with the components of a family `F` as in `act_zero_one_family_zero` and
-`act_zero_one_family`, the `z`-component of the twisted component of its family of matrix
-components is fixed by `m'_{0,1,1}(·, ιA t)` whenever that of the argument is fixed by
-`m_{0,1,1}(·, ιA t)`. -/
-private theorem act_zero_one_matrix_twisted_family (X : Type*) [Fintype X] [DecidableEq X]
-    {Fm : (i j : ℕ) → MultilinearMap (RingHom.id R) (fun _ : Fin i => B)
-      (MultilinearMap (RingHom.id R) (fun _ : Fin j => Matrix X X A) ((X → M) →ₗ[R] X → M'))}
-    (hFm : ∀ i j, Fm i j = (ungradedMatrixAct X j).compMultilinearMap (F i j)) {t : T}
-    (h0 : ∀ i (b : Fin i → B) (a : Fin 0 → A) (m : M),
-      Mm'.act 0 1 Fin.elim0 (fun _ => ιA t) (F i 0 b a m) =
-        F i 0 b a (Mm.act 0 1 Fin.elim0 (fun _ => ιA t) m))
-    (hs : ∀ i n (b : Fin i → B) (a : Fin (n + 1) → A) (m : M),
-      Mm'.act 0 1 Fin.elim0 (fun _ => ιA t) (F i (n + 1) b a m) =
-        F i (n + 1) b (Function.update a (Fin.last n) (a (Fin.last n) * ιA t)) m)
-    {β : Matrix X X A} {z : X} (hβ : ∀ y, β y z * ιA t = β y z) {i : ℕ} (b : Fin i → B)
-    {φ : X → M} (hφ : Mm.act 0 1 Fin.elim0 (fun _ => ιA t) (φ z) = φ z) :
-    Mm'.act 0 1 Fin.elim0 (fun _ => ιA t)
-        ((∑ᶠ n, ungradedBimoduleLeftFamily Fm n (fun _ => β) i) b φ z) =
-      (∑ᶠ n, ungradedBimoduleLeftFamily Fm n (fun _ => β) i) b φ z := by
-  -- The terms without right inputs commute with the right unit by `h0`, and along every path ending
-  -- at `z` the others are fixed by it by `hs`.
+/-- The family of matrix components of a family vanishing on left and right units vanishes on left
+units and on the diagonal matrices of right units. -/
+private theorem ungradedMatrixAct_family_eq_zero
+    (hF : ∀ i j (b : Fin i → B) (a : Fin j → A),
+      ((∃ l s, b l = ιB s) ∨ ∃ l t, a l = ιA t) → F i j b a = 0)
+    (X : Type*) [Fintype X] [DecidableEq X] {i j : ℕ} (b : Fin i → B) (G : Fin j → Matrix X X A)
+    (hbG : (∃ l s, b l = ιB s) ∨ ∃ l, ∃ e : X → T, G l = Matrix.diagonal fun x => ιA (e x)) :
+    (ungradedMatrixAct X j).compMultilinearMap (F i j) b G = 0 := by
+  refine LinearMap.ext fun φ => funext fun z => ?_
+  rw [LinearMap.compMultilinearMap_apply, ungradedMatrixAct_apply, LinearMap.zero_apply,
+    Pi.zero_apply]
+  refine Finset.sum_eq_zero fun x _ => ?_
+  split_ifs
+  · rcases hbG with ⟨l, s, hl⟩ | ⟨l, e, hl⟩
+    · rw [hF i j b _ (Or.inl ⟨l, s, hl⟩), LinearMap.zero_apply]
+    · by_cases hx : x l.castSucc = x l.succ
+      · rw [hF i j b _ (Or.inr ⟨l, e (x l.castSucc), by simp [hl, ← hx]⟩),
+          LinearMap.zero_apply]
+      · rw [(F i j b).map_coord_zero l (by simp [hl, Matrix.diagonal_apply_ne _ hx]),
+          LinearMap.zero_apply]
+  · rfl
+
+/-- The twisted components of a family vanish on left inputs on which all its components
+vanish. -/
+private theorem finsum_leftFamily_eq_zero (β : A) {i : ℕ} {b : Fin i → B}
+    (hF : ∀ j (a : Fin j → A), F i j b a = 0) :
+    (∑ᶠ n, ungradedBimoduleLeftFamily F n (fun _ => β) i) b = 0 := by
   by_cases hfin : (Function.support fun n =>
-      ungradedBimoduleLeftFamily Fm n (fun _ => β) i).Finite
-  · rw [finsum_eq_sum _ hfin, _root_.sum_apply, LinearMap.sum_apply, Finset.sum_apply, map_sum]
-    refine Finset.sum_congr rfl fun n _ => ?_
-    rw [ungradedBimoduleLeftFamily_apply, hFm, LinearMap.compMultilinearMap_apply,
-      ungradedMatrixAct_apply, map_sum]
-    refine Finset.sum_congr rfl fun x _ => ?_
-    split_ifs with hx
-    · cases n with
-      | zero =>
-        rw [Fin.last_zero] at hx
-        subst hx
-        rw [h0, hφ]
-      | succ n =>
-        have h := hβ (x (Fin.last n).castSucc)
-        rw [← hx, ← Fin.succ_last] at h
-        rw [hs, h, Function.update_eq_self]
-    · exact map_zero _
-  · rw [finsum_of_infinite_support hfin, _root_.zero_apply, LinearMap.zero_apply, Pi.zero_apply,
-      map_zero]
+      ungradedBimoduleLeftFamily F n (fun _ => β) i).Finite
+  · rw [finsum_eq_sum _ hfin, _root_.sum_apply]
+    exact sum_eq_zero fun n _ => by rw [ungradedBimoduleLeftFamily_apply, hF]
+  · rw [finsum_of_infinite_support hfin, _root_.zero_apply]
 
 end Family
 
@@ -415,19 +391,10 @@ theorem IsStrictlyUnital.comp [CharP R 2] {M'' : Type*} [AddCommGroup M''] [Modu
 same units on the left and the diagonal matrices of units on the right. -/
 theorem IsStrictlyUnital.matrix (hf : f.IsStrictlyUnital ιB ιA) (X : Type*) [Fintype X]
     [DecidableEq X] :
-    (f.matrix X).IsStrictlyUnital ιB fun e : X → T => Matrix.diagonal fun x => ιA (e x) := by
-  refine isStrictlyUnital_iff.2 fun i j b F hbF => LinearMap.ext fun φ => funext fun z => ?_
-  rw [matrix_map_apply, LinearMap.zero_apply, Pi.zero_apply]
-  refine Finset.sum_eq_zero fun x _ => ?_
-  split_ifs
-  · rcases hbF with ⟨l, s, hl⟩ | ⟨l, e, hl⟩
-    · rw [hf.map_eq_zero_of_left _ hl, LinearMap.zero_apply]
-    · by_cases hx : x l.castSucc = x l.succ
-      · rw [hf.map_eq_zero_of_right b (l := l) (t := e (x l.castSucc)) (by simp [hl, ← hx]),
-          LinearMap.zero_apply]
-      · rw [(f.map i j b).map_coord_zero l (by simp [hl, Matrix.diagonal_apply_ne _ hx]),
-          LinearMap.zero_apply]
-  · rfl
+    (f.matrix X).IsStrictlyUnital ιB fun e : X → T => Matrix.diagonal fun x => ιA (e x) :=
+  isStrictlyUnital_iff.2 fun _ _ b G hbG => by
+    rw [matrix_map]
+    exact ungradedMatrixAct_family_eq_zero hf X b G hbG
 
 variable [CharP R 2] (hMm : Mm.IsStrictlyUnital ιB ιA) (hMm' : Mm'.IsStrictlyUnital ιB ιA)
 include hMm hMm'
@@ -464,7 +431,7 @@ theorem IsStrictlyUnital.act_zero_one_matrix_twistedLeftMap_apply (hf : f.IsStri
     Mm'.act 0 1 Fin.elim0 (fun _ => ιA t) ((f.matrix X).twistedLeftMap β i b φ z) =
       (f.matrix X).twistedLeftMap β i b φ z := by
   simp only [twistedLeftMap_def]
-  exact act_zero_one_matrix_twisted_family X (f.matrix_map X)
+  exact UngradedAInfinityBimodule.act_zero_one_finsum_leftFamily_matrix_apply X (f.matrix_map X)
     (fun _ => hf.act_zero_one_map_zero hMm hMm' ht) (fun _ _ => hf.act_zero_one_map hMm hMm' ht)
     hβ b hφ
 
@@ -477,12 +444,7 @@ theorem IsStrictlyUnital.twistedLeftMap_eq_zero {f : UngradedAInfinityBimoduleHo
     (hf : f.IsStrictlyUnital ιB ιA) (β : A) {i : ℕ} {b : Fin i → B} {l : Fin i} {s : S}
     (hl : b l = ιB s) : f.twistedLeftMap β i b = 0 := by
   rw [twistedLeftMap_def]
-  by_cases hfin : (Function.support fun n =>
-      ungradedBimoduleLeftFamily f.map n (fun _ => β) i).Finite
-  · rw [finsum_eq_sum _ hfin, _root_.sum_apply]
-    refine sum_eq_zero fun n _ => ?_
-    rw [ungradedBimoduleLeftFamily_apply, hf.map_eq_zero_of_left _ hl]
-  · rw [finsum_of_infinite_support hfin, _root_.zero_apply]
+  exact finsum_leftFamily_eq_zero β fun _ _ => hf.map_eq_zero_of_left _ hl
 
 /-! ### Strictly unital homotopies -/
 
@@ -520,30 +482,16 @@ theorem IsStrictlyUnital.map_eq_zero_of_right (hH : H.IsStrictlyUnital ιB ιA) 
 same units on the left and the diagonal matrices of units on the right. -/
 theorem IsStrictlyUnital.matrix (hH : H.IsStrictlyUnital ιB ιA) (X : Type*) [Fintype X]
     [DecidableEq X] :
-    (H.matrix X).IsStrictlyUnital ιB fun e : X → T => Matrix.diagonal fun x => ιA (e x) := by
-  refine isStrictlyUnital_iff.2 fun i j b F hbF => LinearMap.ext fun φ => funext fun z => ?_
-  rw [matrix_map_apply, LinearMap.zero_apply, Pi.zero_apply]
-  refine Finset.sum_eq_zero fun x _ => ?_
-  split_ifs
-  · rcases hbF with ⟨l, s, hl⟩ | ⟨l, e, hl⟩
-    · rw [hH.map_eq_zero_of_left _ hl, LinearMap.zero_apply]
-    · by_cases hx : x l.castSucc = x l.succ
-      · rw [hH.map_eq_zero_of_right b (l := l) (t := e (x l.castSucc)) (by simp [hl, ← hx]),
-          LinearMap.zero_apply]
-      · rw [(H.map i j b).map_coord_zero l (by simp [hl, Matrix.diagonal_apply_ne _ hx]),
-          LinearMap.zero_apply]
-  · rfl
+    (H.matrix X).IsStrictlyUnital ιB fun e : X → T => Matrix.diagonal fun x => ιA (e x) :=
+  isStrictlyUnital_iff.2 fun _ _ b G hbG => by
+    rw [Homotopy.matrix_map]
+    exact ungradedMatrixAct_family_eq_zero hH X b G hbG
 
 /-- **Twisted components of a strictly unital homotopy vanish on a left unit.** -/
 theorem IsStrictlyUnital.twistedLeftMap_eq_zero (hH : H.IsStrictlyUnital ιB ιA) (β : A) {i : ℕ}
     {b : Fin i → B} {l : Fin i} {s : S} (hl : b l = ιB s) : H.twistedLeftMap β i b = 0 := by
   rw [twistedLeftMap_def]
-  by_cases hfin : (Function.support fun n =>
-      ungradedBimoduleLeftFamily H.map n (fun _ => β) i).Finite
-  · rw [finsum_eq_sum _ hfin, _root_.sum_apply]
-    refine sum_eq_zero fun n _ => ?_
-    rw [ungradedBimoduleLeftFamily_apply, hH.map_eq_zero_of_left _ hl]
-  · rw [finsum_of_infinite_support hfin, _root_.zero_apply]
+  exact finsum_leftFamily_eq_zero β fun _ _ => hH.map_eq_zero_of_left _ hl
 
 variable (hf : f.IsStrictlyUnital ιB ιA) (hg : g.IsStrictlyUnital ιB ιA)
 include hf hg
@@ -592,7 +540,7 @@ theorem IsStrictlyUnital.act_zero_one_matrix_twistedLeftMap_apply (hH : H.IsStri
     Mm'.act 0 1 Fin.elim0 (fun _ => ιA t) ((H.matrix X).twistedLeftMap β i b φ z) =
       (H.matrix X).twistedLeftMap β i b φ z := by
   simp only [twistedLeftMap_def]
-  exact act_zero_one_matrix_twisted_family X (H.matrix_map X)
+  exact UngradedAInfinityBimodule.act_zero_one_finsum_leftFamily_matrix_apply X (H.matrix_map X)
     (fun _ => hH.act_zero_one_map_zero hf hg hMm hMm' ht)
     (fun _ _ => hH.act_zero_one_map hf hg hMm hMm' ht) hβ b hφ
 

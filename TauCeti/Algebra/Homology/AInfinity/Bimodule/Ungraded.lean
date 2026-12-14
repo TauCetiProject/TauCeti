@@ -189,6 +189,19 @@ theorem ungradedBimoduleLeftFamily_apply
     (n : ℕ) (b : Fin n → B) : ungradedBimoduleLeftFamily act j a n b = act n j b a :=
   (rfl)
 
+/-- Components of a family with equal numbers of inputs, equal inputs and equal module inputs
+agree. -/
+theorem ungradedFamily_apply_congr
+    (F : (i j : ℕ) → MultilinearMap (RingHom.id R) (fun _ : Fin i => B)
+      (MultilinearMap (RingHom.id R) (fun _ : Fin j => A) (M →ₗ[R] N)))
+    {i i' j j' : ℕ} (hi : i = i') (hj : j = j') {b : Fin i → B} {b' : Fin i' → B}
+    {a : Fin j → A} {a' : Fin j' → A} (hb : ∀ l, b l = b' (Fin.cast hi l))
+    (ha : ∀ l, a l = a' (Fin.cast hj l)) {m m' : M} (hm : m = m') :
+    F i j b a m = F i' j' b' a' m' := by
+  subst hi hj hm
+  simp only [Fin.cast_eq_self] at hb ha
+  rw [funext hb, funext ha]
+
 end Comp
 
 variable (act : (i j : ℕ) → MultilinearMap (RingHom.id R) (fun _ : Fin i => B)
@@ -401,15 +414,6 @@ theorem IsStrictlyUnital.toRightModule (hMm : Mm.IsStrictlyUnital ιB ιA) :
   rw [Mm.toRightModule_act]
   exact hMm.act_eq_zero_of_right (by omega) _ hl
 
-/-- Operations with equal numbers of inputs, equal inputs and equal module inputs agree. -/
-private theorem act_apply_congr {i i' j j' : ℕ} (hi : i = i') (hj : j = j') {b : Fin i → B}
-    {b' : Fin i' → B} {a : Fin j → A} {a' : Fin j' → A} (hb : ∀ l, b l = b' (Fin.cast hi l))
-    (ha : ∀ l, a l = a' (Fin.cast hj l)) {m m' : M} (hm : m = m') :
-    Mm.act i j b a m = Mm.act i' j' b' a' m' := by
-  subst hi hj hm
-  simp only [Fin.cast_eq_self] at hb ha
-  rw [funext hb, funext ha]
-
 /-- The differential terms in the left inputs of a relation vanish when one of the right inputs is
 a unit: each of them has the unit among at least two algebra inputs. -/
 private theorem IsStrictlyUnital.ungradedStasheffDiff_left_eq_zero
@@ -466,10 +470,13 @@ theorem IsStrictlyUnital.act_zero_one_act_zero [CharP R 2] (hMm : Mm.IsStrictlyU
     Fin.sum_univ_zero, add_zero, add_zero, add_zero, add_zero,
     add_eq_zero_iff_eq_of_charTwo R] at h
   convert h using 1
-  · exact act_apply_congr rfl rfl (fun l => l.elim0) (fun _ => rfl)
-      (act_apply_congr (by simp) rfl (fun l => by simp) (fun l => l.elim0) rfl)
-  · exact act_apply_congr (by simp) (by simp) (fun l => by simp) (fun l => l.elim0)
-      (act_apply_congr (by simp) (by simp) (fun l => l.elim0) (fun _ => rfl) rfl)
+  · exact ungradedFamily_apply_congr Mm.act rfl rfl (fun l => l.elim0) (fun _ => rfl)
+      (ungradedFamily_apply_congr Mm.act (by simp) rfl (fun l => by simp) (fun l => l.elim0)
+        rfl)
+  · exact ungradedFamily_apply_congr Mm.act (by simp) (by simp) (fun l => by simp)
+      (fun l => l.elim0)
+      (ungradedFamily_apply_congr Mm.act (by simp) (by simp) (fun l => l.elim0) (fun _ => rfl)
+        rfl)
 
 /-- Among the composite terms of the relation with right inputs `a₁, …, aₙ₊₁, ιA t`, only
 `m_{0,1,1}(m_{i,1,n+1}(b, m, a₁, …, aₙ₊₁), ιA t)` survives. -/
@@ -498,9 +505,10 @@ private theorem IsStrictlyUnital.ungradedBimoduleComp_snoc (hMm : Mm.IsStrictlyU
           (t := t) (by simp; omega) _ (by rw [← hcl]; congr 1; ext; simp; omega),
           LinearMap.zero_apply]) (by simp)]
   have hcc (l : Fin (n + 1)) : c l.castSucc = a l := by simp [hc]
-  exact (act_apply_congr rfl (by simp) (fun l => l.elim0)
+  exact (ungradedFamily_apply_congr Mm.act rfl (by simp) (fun l => l.elim0)
     (fun l => by rw [Fin.fin_one_eq_zero l, ← hcl]; congr 1)
-    (act_apply_congr (by simp) rfl (fun l => by simp) (fun l => by rw [← hcc]; rfl) rfl)).symm
+    (ungradedFamily_apply_congr Mm.act (by simp) rfl (fun l => by simp)
+      (fun l => by rw [← hcc]; rfl) rfl)).symm
 
 /-- Among the product terms in the right inputs of the relation with right inputs
 `a₁, …, aₙ₊₁, ιA t`, only the one with the product `aₙ₊₁ * ιA t` survives. -/

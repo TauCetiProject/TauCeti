@@ -367,6 +367,26 @@ noncomputable def typeAABoxTensorModuleHomotopyId {f : UngradedAInfinityBimodule
       (UngradedAInfinityBimoduleHom.isStrictlyUnital_id Mm) hHu).trans <|
     UngradedAInfinityRightModuleHom.Homotopy.ofEq (N.typeAABoxTensorModuleHom_id h hid hMm hι)
 
+/-- The component `h_{n+1}(·, c₁, …, cₙ)` of the homotopy between `(g ⊠ id_N) ∘ (f ⊠ id_N)` and
+the identity of `M ⊗_I N` is the component `h_{n+1}(unop cₙ, …, unop c₁, ·)` induced by `H`. -/
+@[simp]
+theorem coe_typeAABoxTensorModuleHomotopyId_map_apply {f : UngradedAInfinityBimoduleHom Mm Mm'}
+    {g : UngradedAInfinityBimoduleHom Mm' Mm}
+    (H : UngradedAInfinityBimoduleHom.Homotopy (g.comp f) (UngradedAInfinityBimoduleHom.id Mm))
+    (h : N.IsBounded ∨ ∀ i, ∃ K, ∀ n, K ≤ n → Mm.act i n = 0)
+    (h' : N.IsBounded ∨ ∀ i, ∃ K, ∀ n, K ≤ n → Mm'.act i n = 0)
+    (hf : N.IsBounded ∨ ∀ i, ∃ K, ∀ n, K ≤ n → f.map i n = 0)
+    (hg : N.IsBounded ∨ ∀ i, ∃ K, ∀ n, K ≤ n → g.map i n = 0)
+    (hH : N.IsBounded ∨ ∀ i, ∃ K, ∀ n, K ≤ n → H.map i n = 0) (hMm : Mm.IsStrictlyUnital ιB ι)
+    (hMm' : Mm'.IsStrictlyUnital ιB ι) (hι : ∀ s, dA (ι s) = 0)
+    (hfu : f.IsStrictlyUnital ιB ι) (hgu : g.IsStrictlyUnital ιB ι)
+    (hHu : H.IsStrictlyUnital ιB ι) (n : ℕ) (c : Fin n → Bᵐᵒᵖ)
+    (φ : N.typeABoxTensor Mm.toRightModule) :
+    ((N.typeAABoxTensorModuleHomotopyId H h h' hf hg hH hMm hMm' hι hfu hgu hHu).map n c φ :
+        X → M) =
+      N.typeAABoxHomotopyMap H n (fun l => unop (c (Fin.rev l))) φ := by
+  simp [typeAABoxTensorModuleHomotopyId]
+
 end Invariance
 
 end TypeDStructure
