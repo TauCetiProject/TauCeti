@@ -130,9 +130,9 @@ theorem cliffordRestriction_apply_of_add_hodgeStar_eq_add {G η : ⋀[ℝ]^2 U}
       (‖ψ‖ ^ 2 / 4 : ℝ) • ψ + (2⁻¹ : ℝ) • cliffordRestriction o ρ η ψ := by
   -- The case `r = 1`, `ω = 0` of the large-parameter curvature equation, where `P(0) = 1 / 2`.
   rw [cliffordRestriction_apply_of_add_hodgeStar_eq o hQ hkl hρ h₂ (r := 1) («ω» := 0) ψ
-    (by rw [hG, one_smul, smul_zero, sub_zero]), neg_zero, cliffordProjection_def, map_zero]
-  simp only [halfOneAdd_def, invOf_eq_inv, smul_apply, add_apply, one_apply_eq_self, zero_apply,
-    smul_zero, add_zero, ← Complex.coe_smul]
+    (by rw [hG, one_smul, smul_zero, sub_zero]), neg_zero, cliffordProjection_eq_smul, map_zero]
+  simp only [smul_apply, add_apply, one_apply_eq_self, zero_apply, smul_zero, add_zero,
+    ← Complex.coe_smul]
   module
 
 /-- **The pairing of the curvature term with the spinor.** Under the curvature equation
