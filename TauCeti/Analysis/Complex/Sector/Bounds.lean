@@ -543,7 +543,10 @@ theorem eventually_add_mem_slitPlane_cobounded_sector (a : ℂ) {δ : ℝ} (hδ 
 
 /-- On the closed sector `|arg z| ≤ π - δ` with `-π / 2 ≤ δ`, every translate of `z` by a
 nonnegative real `t` satisfies `sin (min δ (π / 2)) * ‖z‖ ≤ ‖z + t‖`. The constant is `1` when
-`π / 2 ≤ δ` and `sin δ` otherwise; it is positive exactly when `0 < δ`. -/
+`π / 2 ≤ δ` and `sin δ` otherwise; it is positive exactly when `0 < δ`.
+
+Adapted from `mul_norm_le_norm_add_natCast_of_arg` in B. Braams's lean-DLMF
+(<https://github.com/bjbraams/lean-DLMF>), file `DLMF/GeneralizedHypergeometric/Confluence.lean`. -/
 theorem sin_min_mul_norm_le_norm_add_ofReal_of_abs_arg_le {z : ℂ} {δ t : ℝ}
     (hδ : -(π / 2) ≤ δ) (hs : |arg z| ≤ π - δ) (ht : 0 ≤ t) :
     Real.sin (min δ (π / 2)) * ‖z‖ ≤ ‖z + (t : ℂ)‖ := by
