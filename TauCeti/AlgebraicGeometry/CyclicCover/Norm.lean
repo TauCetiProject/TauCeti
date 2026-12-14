@@ -70,38 +70,37 @@ variable (K : Type*) [Field K] (n : ℕ) [NeZero n] (f : K[X])
 
 /-- **Reduction modulo `y`**: the `K`-algebra map from the affine ring `K[x][y]/(y ^ n - f(x))`
 to `K[T]/(f(T))` sending `x` to `T` and `y` to `0`: the quotient by `(y)` followed by
-`TauCeti.standardTameCoverQuotientSpanRootAlgEquiv`. Its kernel is the ideal `(y)`
+`TauCeti.standardTameCoverQuotientSpanRootAlgEquiv` and
+`Polynomial.quotientSpanAlgEquivAdjoinRoot`. Its kernel is the ideal `(y)`
 (`TauCeti.CyclicCover.ker_reduceModY`). -/
 noncomputable def reduceModY : CoordinateRing K n f →ₐ[K] AdjoinRoot f :=
-  ((standardTameCoverQuotientSpanRootAlgEquiv f (NeZero.ne n)).toAlgHom.comp
-    (Ideal.Quotient.mkₐ K[X] _)).restrictScalars K
+  (quotientSpanAlgEquivAdjoinRoot f).toAlgHom.comp
+    (((standardTameCoverQuotientSpanRootAlgEquiv f (NeZero.ne n)).toAlgHom.comp
+      (Ideal.Quotient.mkₐ K[X] _)).restrictScalars K)
 
 variable {K n f}
 
 /-- Reduction modulo `y` is the quotient by `(y)` followed by
-`TauCeti.standardTameCoverQuotientSpanRootAlgEquiv`. This holds by `rfl`: `reduceModY` is that
-composite with scalars restricted to `K`, and its codomain `AdjoinRoot f` is by definition the
-quotient `K[X] ⧸ (f)` in which the right-hand side lives. -/
+`TauCeti.standardTameCoverQuotientSpanRootAlgEquiv` and
+`Polynomial.quotientSpanAlgEquivAdjoinRoot`. This holds by `rfl`: it unfolds the composite and
+the scalar restriction that define `reduceModY`. -/
 theorem reduceModY_apply (r : CoordinateRing K n f) :
-    reduceModY K n f r =
-      standardTameCoverQuotientSpanRootAlgEquiv f (NeZero.ne n) (Ideal.Quotient.mk _ r) := by
+    reduceModY K n f r = quotientSpanAlgEquivAdjoinRoot f
+      (standardTameCoverQuotientSpanRootAlgEquiv f (NeZero.ne n) (Ideal.Quotient.mk _ r)) := by
   rfl
 
 /-- Reduction modulo `y` sends a polynomial `a(x)` to its class `a(T)`. -/
 @[simp]
 theorem reduceModY_of (a : K[X]) :
     reduceModY K n f (AdjoinRoot.of _ a) = AdjoinRoot.mk f a := by
-  rw [reduceModY_apply, standardTameCoverQuotientSpanRootAlgEquiv_mk_of, AdjoinRoot.mk]
-  -- the two sides differ only in the ring structure, of `K[X] ⧸ (f)` or of `AdjoinRoot f`
-  rfl
+  rw [reduceModY_apply, standardTameCoverQuotientSpanRootAlgEquiv_mk_of,
+    quotientSpanAlgEquivAdjoinRoot_mk]
 
 /-- Reduction modulo `y` sends `y` to `0`. -/
 @[simp]
 theorem reduceModY_root : reduceModY K n f (AdjoinRoot.root _) = 0 := by
   rw [reduceModY_apply, Ideal.Quotient.eq_zero_iff_mem.mpr (Ideal.mem_span_singleton_self _),
-    map_zero]
-  -- the zero of `K[X] ⧸ (f)` is the zero of `AdjoinRoot f`
-  rfl
+    map_zero, map_zero]
 
 /-- Reduction modulo `y` sends the class of a polynomial in `y` to the class of its constant
 term. -/
@@ -132,11 +131,8 @@ theorem reduceModY_surjective : Function.Surjective (reduceModY K n f) := fun a 
 theorem ker_reduceModY :
     RingHom.ker (reduceModY K n f) = Ideal.span {AdjoinRoot.root (X ^ n - C f)} := by
   ext r
-  rw [RingHom.mem_ker, reduceModY_apply]
-  -- the zero of `K[X] ⧸ (f)` is the zero of `AdjoinRoot f`
-  exact (map_eq_zero_iff _
-    (standardTameCoverQuotientSpanRootAlgEquiv f (NeZero.ne n)).injective).trans
-    Ideal.Quotient.eq_zero_iff_mem
+  rw [RingHom.mem_ker, reduceModY_apply, map_eq_zero_iff _ (AlgEquiv.injective _),
+    map_eq_zero_iff _ (AlgEquiv.injective _), Ideal.Quotient.eq_zero_iff_mem]
 
 /-- **The norm of a function on the cyclic cover, at the roots of `f`.** For `r` in
 `K[x][y]/(y ^ n - f(x))`, the norm `N(r) ∈ K[x]` evaluated at the root `T` of `f` is the `n`-th
