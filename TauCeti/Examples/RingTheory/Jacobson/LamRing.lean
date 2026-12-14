@@ -269,7 +269,8 @@ private theorem exists_apply_eq_zero_of_mem_radical {f : Module.End k (ℕ → k
 elements of Lam's ring with zero scalar part, some product `a (n - 1) ⋯ a 0` vanishes. It is
 stated in the opposite ring, where it is left T-nilpotence. -/
 theorem isLeftTNilpotent_preimage_unop_ker :
-    IsLeftTNilpotent (unop ⁻¹' (RingHom.ker (constantCoeff k) : Set (lamRing k))) := by
+    IsLeftTNilpotent
+      (unop ⁻¹' (RingHom.ker (constantCoeff k : lamRing k →+* k) : Set (lamRing k))) := by
   refine isLeftTNilpotent_iff.mpr fun a ha ↦ ?_
   have hrad (i : ℕ) : ((unop (a i) : lamRing k) : Module.End k (ℕ → k)) ∈ radical k :=
     constantCoeff_eq_zero_iff.mp (ha i)
@@ -293,9 +294,10 @@ theorem isNilpotent_of_constantCoeff_eq_zero {f : lamRing k} (hf : constantCoeff
 
 /-- The radical lies in the Jacobson radical of Lam's ring. -/
 theorem ker_le_jacobson_lamRing :
-    RingHom.ker (constantCoeff k) ≤ Ring.jacobson (lamRing k) := fun x hx ↦
+    RingHom.ker (constantCoeff k : lamRing k →+* k) ≤ Ring.jacobson (lamRing k) := fun x hx ↦
   Ring.mem_jacobson_of_forall_isNilpotent_mul fun y ↦
-    isNilpotent_of_constantCoeff_eq_zero (by simp [RingHom.mem_ker.mp hx])
+    isNilpotent_of_constantCoeff_eq_zero (by
+      simp [show constantCoeff k x = 0 from RingHom.mem_ker.mp hx])
 
 /-- The scalar part is a local homomorphism: an element of Lam's ring is a unit as soon as its
 scalar part is, since the kernel lies in the Jacobson radical. -/
@@ -353,8 +355,10 @@ instance isLocalRing_lamRing : IsLocalRing (lamRing k) :=
 /-- **The Jacobson radical of Lam's ring** is the kernel of the scalar part, which consists of the
 infinite matrices with finitely many nonzero entries, all above the diagonal
 (`TauCeti.LamRing.constantCoeff_eq_zero_iff`). -/
-theorem jacobson_lamRing_eq_ker : Ring.jacobson (lamRing k) = RingHom.ker (constantCoeff k) := by
-  refine le_antisymm (fun x hx ↦ RingHom.mem_ker.mpr ?_) ker_le_jacobson_lamRing
+theorem jacobson_lamRing_eq_ker :
+    Ring.jacobson (lamRing k) = RingHom.ker (constantCoeff k : lamRing k →+* k) := by
+  refine le_antisymm (fun x hx ↦ RingHom.mem_ker.mpr (show constantCoeff k x = 0 from ?_))
+    ker_le_jacobson_lamRing
   by_contra h
   have hu := Ring.mem_jacobson_iff_isUnit_one_add_mul_left.mp hx
     (algebraMap k _ (-(constantCoeff k x)⁻¹))
