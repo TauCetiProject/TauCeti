@@ -9,7 +9,6 @@ public import Mathlib.Data.Nat.Choose.Basic
 public import TauCeti.Combinatorics.ComparisonTree.Insertion
 import Mathlib.Data.Finset.Sort
 import Mathlib.Data.List.FinRange
-import Mathlib.Order.SuccPred.Nat
 import TauCeti.Combinatorics.ComparisonTree.Counting
 import TauCeti.Data.Fin.Basic
 import TauCeti.Logic.Equiv.Basic
