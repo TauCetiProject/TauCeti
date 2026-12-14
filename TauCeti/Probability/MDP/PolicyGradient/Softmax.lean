@@ -81,10 +81,12 @@ theorem isPolicy_softmaxPolicy [Nonempty A] (θ : S → A → ℝ) : IsPolicy (s
   sum_eq_one s := sum_softmax (θ s)
 
 /-- The softmax policy of the zero table is uniform. -/
+@[simp]
 theorem softmaxPolicy_zero : softmaxPolicy (0 : S → A → ℝ) = fun _ _ ↦ (Fintype.card A : ℝ)⁻¹ :=
   funext fun _ ↦ softmax_const 0
 
 /-- Adding a function of the state alone to the scores does not change the softmax policy. -/
+@[simp]
 theorem softmaxPolicy_add_const (θ : S → A → ℝ) (c : S → ℝ) :
     softmaxPolicy (fun s a ↦ θ s a + c s) = softmaxPolicy θ :=
   funext fun s ↦ softmax_add_const (θ s) (c s)
@@ -145,20 +147,11 @@ private theorem sum_softmaxJacobian_mulVec_mul_policyQ [DecidableEq A] (hγ : γ
   cases isEmpty_or_nonempty A
   · simp
   have hV := sum_mul_policyQ_eq_policyValue (M := M) hγ (isPolicy_softmaxPolicy θ) s
-  simp only [softmaxPolicy_apply] at hV
-  simp only [softmaxJacobian_mulVec, softmaxPolicy_apply, advantage_apply]
-  generalize M.policyQ γ (softmaxPolicy θ) s = Q at hV ⊢
-  generalize M.policyValue γ (softmaxPolicy θ) s = V at hV ⊢
-  generalize softmax (θ s) = p at hV ⊢
-  -- Both sides are `∑ a, p a * h s a * Q a - (p ⬝ᵥ h s) * V`, since `∑ a, p a * Q a = V`.
-  have h1 : ∑ a, p a * (p ⬝ᵥ h s) * Q a = (p ⬝ᵥ h s) * V := by
-    rw [← hV, Finset.mul_sum]
-    exact Finset.sum_congr rfl fun a _ ↦ by ring
-  have h2 : ∑ a, h s a * p a * V = (p ⬝ᵥ h s) * V := by
-    rw [← Finset.sum_mul, dotProduct]
-    exact congrArg (· * V) (Finset.sum_congr rfl fun a _ ↦ mul_comm _ _)
-  simp only [mul_sub, sub_mul, Finset.sum_sub_distrib, h1, h2]
-  exact congrArg (· - _) (Finset.sum_congr rfl fun a _ ↦ by ring)
+  have hc := sum_softmaxJacobian_mulVec_smul (softmax (θ s)) (h s) (M.policyQ γ (softmaxPolicy θ) s)
+  simp only [smul_eq_mul, softmaxPolicy_apply] at hc hV ⊢
+  rw [hc, hV]
+  simp only [advantage_apply]
+  exact Finset.sum_congr rfl fun a _ ↦ by ring
 
 /-- For `γ < 1`, the averaged value `θ ↦ V^{π_θ}(μ)` of softmax policies has at `θ` the
 derivative of `θ ↦ V^θ(μ)` at `π_θ` composed with the derivative of the softmax
@@ -234,17 +227,20 @@ theorem softmaxGrad_apply (hγ : γ < 1) (μ : S → ℝ) (θ : S → A → ℝ)
     simp [hs']
   · simp
 
-/-- For `γ < 1`, the derivative of `θ ↦ V^{π_θ}(μ)` in the direction `h` is the pairing of `h` with
-the softmax gradient. -/
-theorem fderiv_objective_softmaxPolicy_eq_sum_softmaxGrad (hγ : γ < 1) (μ : S → ℝ)
-    (θ h : S → A → ℝ) :
+/-- The derivative of `θ ↦ V^{π_θ}(μ)` in the direction `h` is the pairing of `h` with the softmax
+gradient. -/
+theorem fderiv_objective_softmaxPolicy_eq_sum_softmaxGrad (μ : S → ℝ) (θ h : S → A → ℝ) :
     fderiv ℝ (fun θ ↦ M.objective γ μ (softmaxPolicy θ)) θ h =
       ∑ s, ∑ a, h s a * M.softmaxGrad γ μ θ (s, a) := by
-  rw [fderiv_objective_softmaxPolicy hγ]
-  simp only [softmaxGrad_apply hγ, mul_div_assoc, mul_assoc]
+  have hh : h = ∑ s, ∑ a, h s a • (Pi.single s (Pi.single a 1) : S → A → ℝ) := by
+    ext s a
+    simp [Finset.sum_apply, Pi.single_apply, ite_apply]
+  conv_lhs => rw [hh]
+  simp only [map_sum, map_smul, smul_eq_mul, softmaxGrad_def]
 
 /-- For `γ < 1`, the partial derivatives of `θ ↦ V^{π_θ}(μ)` sum to zero over the actions at every
 state, because adding a function of the state alone to `θ` does not change `π_θ`. -/
+@[simp]
 theorem sum_softmaxGrad (hγ : γ < 1) (μ : S → ℝ) (θ : S → A → ℝ) (s : S) :
     ∑ a, M.softmaxGrad γ μ θ (s, a) = 0 := by
   cases isEmpty_or_nonempty A

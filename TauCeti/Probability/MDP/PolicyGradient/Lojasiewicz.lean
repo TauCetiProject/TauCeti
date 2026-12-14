@@ -22,10 +22,12 @@ probability `min_s π_θ (d s | s)` is at most `√|S| · C` times the Euclidean
 `d^d_ρ ≤ C d^{π_θ}_μ` between the visitation vectors.
 
 The inequality is *non-uniform* because of the factor `min_s π_θ (d s | s)`, which depends on
-`θ` and cannot be dropped: it tends to zero when `π_θ` concentrates on actions other than those
-of `d`, and so does the gradient. When `d` is optimal, the inequality bounds the suboptimality
-of `π_θ` by the norm of the gradient; this is the key inequality in the convergence analysis of
-softmax policy gradient ascent by Mei, Xiao, Szepesvári and Schuurmans.
+`θ` and cannot be dropped. When `π_θ` tends to a deterministic policy that differs from `d` at
+some state, the factor tends to zero, and so does the gradient, since its coordinates
+`d^{π_θ}_μ(s) π_θ(a | s) A^{π_θ}(s, a) / (1 - γ)` vanish at a deterministic policy; if that
+limiting policy is worse than `d`, the gap stays positive. When `d` is optimal, the inequality
+bounds the suboptimality of `π_θ` by the norm of the gradient; this is the key inequality in the
+convergence analysis of softmax policy gradient ascent by Mei, Xiao, Szepesvári and Schuurmans.
 
 The proof keeps the coordinates `(s, d s)` of the gradient, given by the softmax policy gradient
 theorem (`TauCeti.MDP.softmaxGrad_apply`), applies the Cauchy–Schwarz inequality to them, and
