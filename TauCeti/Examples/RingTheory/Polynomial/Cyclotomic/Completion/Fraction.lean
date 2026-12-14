@@ -142,7 +142,7 @@ example :
   have h1 := cyclotomic_mem_cycloIndex (R := ℤ) (S := {n | 0 < n}) (n := 1) Nat.one_pos
   have h0 : algebraMap Hab Frac (fromPoly ℤ _ (cyclotomic 1 ℤ)) ≠ 0 :=
     IsUnit.ne_zero (isUnit_algebraMap_fromPoly h1)
-  have hw := laurentLocalizationToFractionRing_mk'_spec (B := LocLaurent) (K := Frac) 1 h1
+  have hw := laurentLocalizationToFractionRing_mk'_spec' (B := LocLaurent) (K := Frac) 1 h1
   rw [map_one, map_one] at hw
   have hX : (X ^ 2 : ℤ[X]) = (X + 1) * cyclotomic 1 ℤ + 1 := by
     rw [cyclotomic_one]
@@ -151,7 +151,7 @@ example :
       fromPoly ℤ {n | 0 < n} (X + 1) * fromPoly ℤ {n | 0 < n} (cyclotomic 1 ℤ) + 1 := by
     rw [hX]
     simp only [map_add, map_mul, map_one]
-  rw [eq_inv_of_mul_eq_one_right hw, hH, RingHom.map_add, RingHom.map_mul, RingHom.map_one,
-    add_div, mul_div_cancel_right₀ _ h0, one_div]
+  rw [eq_inv_of_mul_eq_one_right hw, hH, RingHom.map_add, RingHom.map_mul, RingHom.map_one]
+  field_simp
 
 end TauCeti.Examples.CycloFraction

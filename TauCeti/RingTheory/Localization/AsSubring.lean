@@ -43,7 +43,8 @@ variable {A : Type*} (K : Type*) [CommRing A] [CommRing K] [Algebra A K] [IsFrac
 
 /-- The map from a localization of `A` at a submonoid `S` of non-zero-divisors to a total ring of
 fractions of `A` is injective: both `A → B` and `A → K` are injective, and every element of `B`
-is a fraction with denominator in `S`. -/
+is a fraction with denominator in `S`. This is the injectivity argument inside Mathlib's instance
+`Localization.isLocalization_range_mapToFractionRing`, stated separately. -/
 theorem mapToFractionRing_injective (hS : S ≤ A⁰) :
     Function.Injective (mapToFractionRing K S B hS) :=
   (IsLocalization.lift_injective_iff _).2 fun a b ↦ by

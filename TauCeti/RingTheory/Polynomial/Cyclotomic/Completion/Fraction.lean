@@ -200,7 +200,8 @@ theorem exists_eq_algebraMap_add_laurentLocalizationMap (z : A) :
   refine ⟨c, IsLocalization.mk' B (toLaurent b)
     ⟨toLaurent f, toLaurent_mem_laurentCycloDenominators hf⟩, ?_⟩
   rw [laurentLocalizationMap_mk' _ hf, fromLaurent_toLaurent, IsLocalization.mk'_eq_iff_eq_mul,
-    add_mul, IsLocalization.mk'_spec, ← map_mul, ← map_add, add_comm, mul_comm]
+    add_mul, IsLocalization.mk'_spec, map_add, map_mul]
+  ring
 
 /-- **Habiro, Proposition 7.3.** An element of `R[q]^S` whose image in `R[q]^S[Φ⁻¹]` comes from
 `R[q, q⁻¹][Φ⁻¹]` is a Laurent polynomial. -/
@@ -245,7 +246,7 @@ theorem isUnit_algebraMap_fromPoly {f : R[X]} (hf : f ∈ cycloIndex R S) :
     (fromPoly_mem_cycloDenominators hf)⟩ : nonZeroDivisors (CycloCompletion R S))
 
 /-- The image in `K` of a Laurent fraction `g / f`, multiplied by the index `f`, is `g`. -/
-theorem laurentLocalizationToFractionRing_mk'_spec (g : R[T;T⁻¹]) {f : R[X]}
+theorem laurentLocalizationToFractionRing_mk'_spec' (g : R[T;T⁻¹]) {f : R[X]}
     (hf : f ∈ cycloIndex R S) :
     algebraMap _ K (fromPoly R S f) * laurentLocalizationToFractionRing R S B K
         (IsLocalization.mk' B g ⟨toLaurent f, toLaurent_mem_laurentCycloDenominators hf⟩) =
@@ -265,7 +266,7 @@ theorem laurentLocalizationToFractionRing_mk' (g : R[T;T⁻¹]) {f : R[X]}
         (⟨fromPoly R S f, cycloDenominators_le_nonZeroDivisors
           (fromPoly_mem_cycloDenominators hf)⟩ : nonZeroDivisors (CycloCompletion R S)) := by
   rw [IsLocalization.eq_mk'_iff_mul_eq, mul_comm]
-  exact laurentLocalizationToFractionRing_mk'_spec g hf
+  exact laurentLocalizationToFractionRing_mk'_spec' g hf
 
 /-- The map `R[q, q⁻¹][Φ⁻¹] → K` is injective exactly when the Laurent map is, that is when `S`
 contains a positive order or `R` is the zero ring
@@ -321,10 +322,10 @@ theorem mem_range_laurentLocalizationToFractionRing_iff {z : K} :
   · rintro ⟨b, rfl⟩
     obtain ⟨g, ⟨s, hs⟩, rfl⟩ := IsLocalization.exists_mk'_eq (laurentCycloDenominators R S) b
     obtain ⟨f, hf, rfl⟩ := mem_laurentCycloDenominators.1 hs
-    exact ⟨g, f, hf, laurentLocalizationToFractionRing_mk'_spec g hf⟩
+    exact ⟨g, f, hf, laurentLocalizationToFractionRing_mk'_spec' g hf⟩
   · rintro ⟨g, f, hf, h⟩
     exact ⟨_, (isUnit_algebraMap_fromPoly hf).mul_left_cancel
-      ((laurentLocalizationToFractionRing_mk'_spec g hf).trans h.symm)⟩
+      ((laurentLocalizationToFractionRing_mk'_spec' g hf).trans h.symm)⟩
 
 /-- **Habiro, Proposition 7.2**, in a total ring of fractions `K` of `R[q]^S`: the image of
 `R[q]^S[Φ⁻¹]` consists of the sums of an element of `R[q]^S` and an element of the image of
