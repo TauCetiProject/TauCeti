@@ -85,10 +85,10 @@ section Seminormed
 
 variable {𝕜 E : Type*} [NormedField 𝕜] [SeminormedAddCommGroup E] [NormedSpace 𝕜 E]
 
-/-- A scalar is outside the spectrum of an operator exactly when `z - T` is invertible, with the
-scalar acting by `z • 1`. -/
-theorem notMem_spectrum_iff_isUnit_smul_one_sub {T : E →L[𝕜] E} {z : 𝕜} :
-    z ∉ spectrum 𝕜 T ↔ IsUnit (z • (1 : E →L[𝕜] E) - T) := by
+/-- A scalar is outside the spectrum of an element exactly when `z • 1 - a` is a unit. This is
+`spectrum.notMem_iff` with the scalar acting by `z • 1`, the form that operators come in. -/
+theorem _root_.spectrum.notMem_iff_isUnit_smul_one_sub {R A : Type*} [CommSemiring R] [Ring A]
+    [Algebra R A] {a : A} {z : R} : z ∉ spectrum R a ↔ IsUnit (z • (1 : A) - a) := by
   rw [spectrum.notMem_iff, Algebra.algebraMap_eq_smul_one]
 
 /-- The open `ε`-pseudospectrum of a bounded operator `T`: for `ε > 0`, the spectrum of `T`
@@ -141,7 +141,7 @@ theorem iInter_pseudospectrum (T : E →L[𝕜] E) :
   simp only [Set.mem_iInter] at hz
   by_contra hzσ
   have hu : IsUnit (z • (1 : E →L[𝕜] E) - T) := by
-    exact notMem_spectrum_iff_isUnit_smul_one_sub.1 hzσ
+    exact spectrum.notMem_iff_isUnit_smul_one_sub.1 hzσ
   set R := Ring.inverse (z • (1 : E →L[𝕜] E) - T)
   -- `R` maps the vectors of norm below some `δ` into the open unit ball.
   obtain ⟨δ, hδ, hR⟩ := Metric.continuousAt_iff.1 (R.continuous.continuousAt (x := 0)) 1 one_pos
@@ -209,7 +209,7 @@ theorem mem_pseudospectrum_iff_inv_lt_norm_inverse (T : E →L[𝕜] E) {ε : �
     (hz : z ∉ spectrum 𝕜 T) :
     z ∈ T.pseudospectrum ε ↔ ε⁻¹ < ‖Ring.inverse (z • (1 : E →L[𝕜] E) - T)‖ := by
   rw [mem_pseudospectrum_iff_exists_ne_zero, or_iff_right fun h ↦ hz h.2]
-  replace hz := notMem_spectrum_iff_isUnit_smul_one_sub.1 hz
+  replace hz := spectrum.notMem_iff_isUnit_smul_one_sub.1 hz
   set R := Ring.inverse (z • (1 : E →L[𝕜] E) - T)
   rw [inv_lt_iff_one_lt_mul₀ hε]
   constructor
@@ -258,10 +258,10 @@ theorem pseudospectrum_add_subset [CompleteSpace E] (T Δ : E →L[𝕜] E) (δ 
       rw [not_nontrivial_iff_subsingleton] at h
       simp [spectrum.of_subsingleton] at hz
     -- `z - T` is invertible and `(z - T) - Δ` is not.
-    have hu := notMem_spectrum_iff_isUnit_smul_one_sub.1 hzT
+    have hu := spectrum.notMem_iff_isUnit_smul_one_sub.1 hzT
     have hnu : ¬IsUnit (z • (1 : E →L[𝕜] E) - T + -Δ) := by
       rw [← sub_eq_add_neg, ← sub_add_eq_sub_sub]
-      exact fun h ↦ notMem_spectrum_iff_isUnit_smul_one_sub.2 h hz
+      exact fun h ↦ spectrum.notMem_iff_isUnit_smul_one_sub.2 h hz
     have hle := NormedRing.inv_norm_inverse_le_norm_of_not_isUnit_add hu hnu
     rw [norm_neg] at hle
     rw [T.mem_pseudospectrum_iff_inv_lt_norm_inverse hε hzT,
