@@ -5,8 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.NumberField.Global.Ideles.FiniteOpenSubgroup
+public import Mathlib.NumberTheory.NumberField.InfinitePlace.Basic
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.IdealCharacter
+import TauCeti.NumberTheory.NumberField.Global.Ideles.PrincipalPower
 
 /-!
 # Hecke characters of type `n` on the finite ideles
@@ -17,10 +18,11 @@ of type `n`* (`MonoidHom.IsHeckeOfType`), for integers `n_w` indexed by the infi
 `Φ_w : K → ℂ` is an embedding inducing `w`: on the principal ideles, `ψ` is inverse to the angular
 character `∏_w (Φ_w / |Φ_w|) ^ n_w` at the infinite places.
 
-Such a character is unitary (`MonoidHom.IsHeckeOfType.norm_eq_one`): `|ψ|` is trivial on `Kˣ` and
-on an open subgroup, which together generate a subgroup of finite index. In particular its Euler
-coefficients have modulus one (`MonoidHom.IsHeckeOfType.norm_heckeCoeff`), which is the bound under
-which the Dirichlet series of its ideal character converges for `Re s > 1`.
+Such a character is unitary (`MonoidHom.IsHeckeOfType.norm_eq_one`): `|ψ|` is trivial on `Kˣ`, and
+as the kernel of `ψ` is open, some power of every finite idele has the value of `ψ` at a principal
+one. In particular its Euler coefficients have modulus one
+(`MonoidHom.IsHeckeOfType.norm_heckeCoeff`), which is the bound under which the Dirichlet series of
+its ideal character converges for `Re s > 1`.
 
 ## Main definitions
 
@@ -33,9 +35,11 @@ which the Dirichlet series of its ideal character converges for `Re s > 1`.
 
 ## Provenance
 
-The unitarity of Hecke characters of type `n` corresponds to `New.IsHeckeOfType.norm_eq_one` and
-`New.IsHeckeOfType.norm_heckeCoeff_le` of grh-lean (https://github.com/lsernau/grh-lean,
-Apache 2.0, Copyright 2026 Anthropic PBC), file `src/Lib/ClassField/HeckeL/ContinuationAtOne.lean`.
+The definition `MonoidHom.IsHeckeOfType` corresponds to `New.IsHeckeOfType` of grh-lean
+(https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic PBC), file
+`src/Lib/ClassField/HeckeL/EulerProduct.lean`. The unitarity of Hecke characters of type `n`
+corresponds to `New.IsHeckeOfType.norm_eq_one` and `New.IsHeckeOfType.norm_heckeCoeff_le` of
+grh-lean, file `src/Lib/ClassField/HeckeL/ContinuationAtOne.lean`.
 
 ## References
 
@@ -70,44 +74,24 @@ structure IsHeckeOfType (ψ : (FiniteAdeleRing (𝓞 K) K)ˣ →* ℂˣ) (n : In
 
 variable {ψ : (FiniteAdeleRing (𝓞 K) K)ˣ →* ℂˣ} {n : InfinitePlace K → ℤ}
 
-/-- **A Hecke character of type `n` is unitary**: `|ψ(x)| = 1` for every finite idele `x`. The
-finite ideles where `ψ` has modulus one form an open subgroup, as it contains the open kernel of
-`ψ`, and it contains the principal finite ideles, on which `ψ` is a product of complex numbers of
-modulus one. Such a subgroup has finite index
-(`NumberField.finiteIndex_of_isOpen_of_totallyPositiveUnits_le`), so some power of every `x` lies
-in it. -/
+/-- **A Hecke character of type `n` is unitary**: `|ψ(x)| = 1` for every finite idele `x`. As the
+kernel of `ψ` is open, some power `x ^ N` with `N > 0` has the value of `ψ` at a principal finite
+idele `γ` (`MonoidHom.exists_pow_eq_apply_unitEmbedding_of_isOpen_ker`), where `ψ` is a product of
+complex numbers of modulus one. -/
 theorem IsHeckeOfType.norm_eq_one (hψ : ψ.IsHeckeOfType n) (x : (FiniteAdeleRing (𝓞 K) K)ˣ) :
     ‖(ψ x : ℂ)‖ = 1 := by
-  -- the finite ideles where `ψ` has modulus one
-  let H : Subgroup (FiniteAdeleRing (𝓞 K) K)ˣ :=
-    { carrier := {y | ‖(ψ y : ℂ)‖ = 1}
-      mul_mem' := fun {a b} ha hb ↦ by
-        simp only [Set.mem_ofPred_eq, map_mul, Units.val_mul, norm_mul] at ha hb ⊢
-        rw [ha, hb, one_mul]
-      one_mem' := by simp
-      inv_mem' := fun {a} ha ↦ by
-        simp only [Set.mem_ofPred_eq, map_inv, Units.val_inv_eq_inv_val, norm_inv] at ha ⊢
-        rw [ha, inv_one] }
-  -- membership in `H` is its defining condition
-  have hmem (y : (FiniteAdeleRing (𝓞 K) K)ˣ) : y ∈ H ↔ ‖(ψ y : ℂ)‖ = 1 := Iff.rfl
-  have hopen : IsOpen (H : Set (FiniteAdeleRing (𝓞 K) K)ˣ) :=
-    Subgroup.isOpen_mono (fun y hy ↦ (hmem y).mpr (by
-      rw [MonoidHom.mem_ker.mp hy, Units.val_one, norm_one])) hψ.isOpen_ker
-  have hpos : totallyPositiveUnits ≤ H.comap (unitEmbedding (𝓞 K) K) := fun y _ ↦ by
-    refine (hmem _).mpr ?_
-    -- every factor `Φ_w(y) / |Φ_w(y)|` of the product has modulus one
-    have hprod : ‖∏ w, (w.embedding (y : K) / (‖w.embedding (y : K)‖ : ℂ)) ^ n w‖ = 1 := by
-      rw [norm_prod]
-      refine Finset.prod_eq_one fun w _ ↦ ?_
-      have hne : ‖w.embedding (y : K)‖ ≠ 0 :=
-        norm_ne_zero_iff.mpr ((map_ne_zero _).mpr y.ne_zero)
-      rw [norm_zpow, norm_div, Complex.norm_real, norm_norm, div_self hne, one_zpow]
-    have h := congrArg norm (hψ.map_unitEmbedding_mul_prod_eq_one y)
-    rwa [norm_mul, hprod, mul_one, norm_one] at h
-  have := finiteIndex_of_isOpen_of_totallyPositiveUnits_le hopen hpos
-  have hx := (hmem _).mp (H.pow_index_mem x)
-  rw [map_pow, Units.val_pow_eq_pow_val, norm_pow] at hx
-  exact (pow_eq_one_iff_of_nonneg (norm_nonneg _) Subgroup.FiniteIndex.index_ne_zero).mp hx
+  obtain ⟨N, hN, h⟩ := ψ.exists_pow_eq_apply_unitEmbedding_of_isOpen_ker hψ.isOpen_ker
+  obtain ⟨γ, -, he⟩ := h x
+  -- every factor `Φ_w(γ) / |Φ_w(γ)|` of the angular character has modulus one
+  have hprod : ‖∏ w, (w.embedding (γ : K) / (‖w.embedding (γ : K)‖ : ℂ)) ^ n w‖ = 1 := by
+    rw [norm_prod]
+    refine Finset.prod_eq_one fun w _ ↦ ?_
+    have hne : ‖w.embedding (γ : K)‖ ≠ 0 :=
+      norm_ne_zero_iff.mpr ((map_ne_zero _).mpr γ.ne_zero)
+    rw [norm_zpow, norm_div, Complex.norm_real, norm_norm, div_self hne, one_zpow]
+  have hγ := congrArg norm (hψ.map_unitEmbedding_mul_prod_eq_one γ)
+  rw [norm_mul, hprod, mul_one, norm_one, ← he, Units.val_pow_eq_pow_val, norm_pow] at hγ
+  exact (pow_eq_one_iff_of_nonneg (norm_nonneg _) hN.ne').mp hγ
 
 /-- The Euler coefficients of a Hecke character of type `n` have modulus one. -/
 theorem IsHeckeOfType.norm_heckeCoeff (hψ : ψ.IsHeckeOfType n)

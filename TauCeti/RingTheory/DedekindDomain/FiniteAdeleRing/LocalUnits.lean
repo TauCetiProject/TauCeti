@@ -89,9 +89,16 @@ PBC), file `src/Lib/ClassField/Places/Ideles.lean`: `New.exists_idele_divisor_ho
 and `New.eventually_unramified`. The latter here uses the product topology on the
 everywhere-integral units instead of their compactness, so it holds for every Dedekind domain.
 
+The uniformizer powers `uniformizerPow`, with `toFractionalIdeal_uniformizerPow` and the fibre
+description `preimage_toFractionalIdeal_singleton`, follow the unfolding of the finite Tate integral
+over the fibres of the fractional-ideal map in grh-lean, file
+`src/Lib/ClassField/HeckeL/ContinuationAtOne.lean`.
+
 ## References
 
 * J. W. S. Cassels and A. Fröhlich, eds., *Algebraic Number Theory*, Chapter II, §16.
+* J. Tate, *Fourier analysis in number fields and Hecke's zeta-functions*, in J. W. S. Cassels and
+  A. Fröhlich, eds., *Algebraic Number Theory*, Chapter XV, §4.
 * A. Weil, *Basic Number Theory*, Chapter IV, §3.
 * J. Neukirch, *Algebraic Number Theory*, Chapter VI, §1.
 -/

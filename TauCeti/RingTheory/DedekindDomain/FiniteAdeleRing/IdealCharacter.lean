@@ -43,8 +43,10 @@ places of a number field produces partial `L`-functions.
 
 ## Provenance
 
-The ideal character corresponds to `New.IsHeckeOfType.exists_monoidHom_asIdeal_eq_heckeCoeff` of
-grh-lean (https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic PBC), file
+The Euler coefficient `MonoidHom.heckeCoeff` corresponds to `New.heckeCoeff` of grh-lean
+(https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic PBC), file
+`src/Lib/ClassField/HeckeL/EulerProduct.lean`. The ideal character corresponds to
+`New.IsHeckeOfType.exists_monoidHom_asIdeal_eq_heckeCoeff` of grh-lean, file
 `src/Lib/ClassField/HeckeL/ContinuationAtOne.lean`; here it is a definition for a character of the
 finite ideles of any Dedekind domain.
 
