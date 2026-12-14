@@ -20,9 +20,10 @@ For a finite graph `G` on `n` vertices, the Tutte–Berge formula bounds the mat
 `2 ν(G) + o(G − U) ≤ n + |U|` for every set `U` of vertices, where `o(G − U)` is the number of odd
 components left when `U` is deleted, and some `U` attains equality. The Gallai–Edmonds
 decomposition names such a set: `U = A(G)`, the vertices outside `D(G)` with a neighbour in `D(G)`
-(`SimpleGraph.two_mul_matchingNum_add_numOddComponents_gallaiEdmondsA`). Together with the
-factor-critical components of `D(G)` and the perfect matching on `C(G)`, this completes the
-statement of the Gallai–Edmonds structure theorem.
+(`SimpleGraph.two_mul_matchingNum_add_numOddComponents_gallaiEdmondsA`). This is the
+Tutte–Berge part of the Gallai–Edmonds structure theorem; the factor-critical components of `D(G)`
+and the matching on `C(G)` are in the sibling files `GallaiEdmonds/FactorCritical.lean` and
+`GallaiEdmonds/PerfectMatching.lean`.
 
 The proof is by induction on `|A(G)|`, deleting the edges at one vertex `a ∈ A(G)` at a time.
 
