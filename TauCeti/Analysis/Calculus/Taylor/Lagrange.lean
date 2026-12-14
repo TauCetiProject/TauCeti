@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Calculus.Taylor
 import TauCeti.Analysis.Calculus.IteratedDeriv.Within
+import TauCeti.Analysis.Calculus.Taylor.Basic
 
 /-!
 # The Lagrange remainder within a convex set and the second difference quotient
@@ -100,9 +101,7 @@ theorem exists_sub_taylorWithinEval_univ_eq_iteratedDeriv_mul {f : ℝ → ℝ} 
   rw [iteratedDerivWithin_succ, derivWithin_congr (fun y hy => key le_rfl hy)
       (key le_rfl (uIoo_subset_uIcc_self hx')), derivWithin_of_mem_nhds hnhds,
     ← iteratedDeriv_succ] at h
-  rw [← h, taylor_within_apply, taylor_within_apply]
-  refine congrArg (f x - ·) (Finset.sum_congr rfl fun i hi => ?_)
-  rw [iteratedDerivWithin_univ, key (Nat.lt_succ_iff.1 (Finset.mem_range.1 hi)) left_mem_uIcc]
+  rw [← h, taylorWithinEval_uIcc_eq_univ hne hc.contDiffAt]
 
 /-- **The Lagrange remainder for a bounded derivative.** If `f, f′, …, f^(n)` are differentiable
 on `ℝ` and `f^(n+1)` takes values in `[a, b]`, then for all `x₀` and `x` the remainder
