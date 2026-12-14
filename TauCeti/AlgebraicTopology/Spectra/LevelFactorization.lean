@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicTopology.SimplicialSet.Factorization
-public import TauCeti.AlgebraicTopology.SimplicialSet.Pointed.WeakEquivalence
 public import TauCeti.AlgebraicTopology.SimplicialSet.PrismRealization
 public import TauCeti.AlgebraicTopology.Spectra.Colimits
 public import TauCeti.AlgebraicTopology.Spectra.Limits
@@ -15,6 +14,7 @@ public import TauCeti.CategoryTheory.MorphismProperty.LiftingProperty
 public import Mathlib.CategoryTheory.LiftingProperties.Over
 public import Mathlib.CategoryTheory.Presentable.Finite
 
+import TauCeti.AlgebraicTopology.SimplicialSet.Pointed.WeakEquivalence
 import Mathlib.AlgebraicTopology.SimplicialSet.Presentable
 
 /-!
@@ -385,48 +385,6 @@ lemma levelFibrations_terminal_from (E : SymmetricSpectrum)
     levelFibrations (terminal.from E) :=
   (levelFibrations_terminal_from_iff E).2 inferInstance
 
-/-- For every based map `j : K ⟶ L` of pointed simplicial sets whose underlying map is a
-monomorphism, the free spectrum map `F_n j` is a projective cofibration. -/
-lemma free_map_mem_projectiveCofibrations {K L : PointedSSet.{0}} (j : K ⟶ L) [Mono j.right]
-    (n : ℕ) : projectiveCofibrations ((free n).map j) := by
-  rw [projectiveCofibrations_iff]
-  intro E F p hp
-  rw [(freeEvaluationAdjunction n).hasLiftingProperty_iff]
-  have : HasLiftingProperty j.right ((evaluation n).map p).right :=
-    (levelTrivialFibrations_iff p).1 hp n j.right (.infer_property j.right)
-  exact HasLiftingProperty.under j ((evaluation n).map p)
-
-/-- For every based map `j : K ⟶ L` of pointed simplicial sets whose underlying map is an anodyne
-extension, the free spectrum map `F_n j` lifts against all level fibrations. -/
-lemma free_map_mem_llp_levelFibrations {K L : PointedSSet.{0}} {j : K ⟶ L}
-    (hj : SSet.anodyneExtensions j.right) (n : ℕ) :
-    levelFibrations.llp ((free n).map j) := by
-  intro E F p hp
-  rw [(freeEvaluationAdjunction n).hasLiftingProperty_iff]
-  have : HasLiftingProperty j.right ((evaluation n).map p).right :=
-    hj _ ((levelFibrations_iff p).1 hp n).mem
-  exact HasLiftingProperty.under j ((evaluation n).map p)
-
-/-- Every free symmetric spectrum `F_n K` on a pointed simplicial set `K` is projectively
-cofibrant. -/
-lemma projectiveCofibrations_initial_to_free (K : PointedSSet.{0}) (n : ℕ) :
-    projectiveCofibrations (initial.to ((free n).obj K)) := by
-  let hI := initialIsInitial.isInitialObj (free n) (⊥_ PointedSSet.{0})
-  have he : (hI.uniqueUpToIso initialIsInitial).inv ≫ (free n).map (initial.to K) =
-      initial.to ((free n).obj K) :=
-    initialIsInitial.hom_ext _ _
-  rw [← he, projectiveCofibrations.cancel_left_of_respectsIso]
-  exact free_map_mem_projectiveCofibrations (initial.to K) n
-
-/-- The sphere spectrum `𝟙_ SymmetricSpectrum` is projectively cofibrant. -/
-lemma projectiveCofibrations_initial_to_unit :
-    projectiveCofibrations (initial.to (𝟙_ SymmetricSpectrum)) := by
-  have he : initial.to ((free 0).obj (𝟙_ PointedSSet.{0})) ≫ suspensionUnitIso.hom =
-      initial.to (𝟙_ SymmetricSpectrum) :=
-    initialIsInitial.hom_ext _ _
-  rw [← he, projectiveCofibrations.cancel_right_of_respectsIso]
-  exact projectiveCofibrations_initial_to_free (𝟙_ PointedSSet.{0}) 0
-
 /-! ### Projective cofibrant replacement -/
 
 /-- Functorial projective cofibrant replacement, obtained by factoring the maps out of the
@@ -461,6 +419,41 @@ lemma levelTrivialFibrations_projectiveReplacementπ (X : SymmetricSpectrum) :
   ((functorialFactorizationData projectiveCofibrations levelTrivialFibrations).factorizationData
     (initial.to X)).hp
 
+/-! ### Free spectra and the sphere -/
+
+/-- For every based map `j : K ⟶ L` of pointed simplicial sets whose underlying map is a
+monomorphism, the free spectrum map `F_n j` is a projective cofibration. -/
+lemma free_map_mem_projectiveCofibrations {K L : PointedSSet.{0}} (j : K ⟶ L) [Mono j.right]
+    (n : ℕ) : projectiveCofibrations ((free n).map j) := by
+  rw [projectiveCofibrations_iff]
+  intro E F p hp
+  rw [(freeEvaluationAdjunction n).hasLiftingProperty_iff]
+  have : HasLiftingProperty j.right ((evaluation n).map p).right :=
+    (levelTrivialFibrations_iff p).1 hp n j.right (.infer_property j.right)
+  exact HasLiftingProperty.under j ((evaluation n).map p)
+
+/-- For every based map `j : K ⟶ L` of pointed simplicial sets whose underlying map is an anodyne
+extension, the free spectrum map `F_n j` lifts against all level fibrations. -/
+lemma free_map_mem_llp_levelFibrations {K L : PointedSSet.{0}} {j : K ⟶ L}
+    (hj : SSet.anodyneExtensions j.right) (n : ℕ) :
+    levelFibrations.llp ((free n).map j) := by
+  intro E F p hp
+  rw [(freeEvaluationAdjunction n).hasLiftingProperty_iff]
+  have : HasLiftingProperty j.right ((evaluation n).map p).right :=
+    hj _ ((levelFibrations_iff p).1 hp n).mem
+  exact HasLiftingProperty.under j ((evaluation n).map p)
+
+/-- Every free symmetric spectrum `F_n K` on a pointed simplicial set `K` is projectively
+cofibrant. -/
+lemma projectiveCofibrations_initial_to_free (K : PointedSSet.{0}) (n : ℕ) :
+    projectiveCofibrations (initial.to ((free n).obj K)) := by
+  let hI := initialIsInitial.isInitialObj (free n) (⊥_ PointedSSet.{0})
+  have he : (hI.uniqueUpToIso initialIsInitial).inv ≫ (free n).map (initial.to K) =
+      initial.to ((free n).obj K) :=
+    initialIsInitial.hom_ext _ _
+  rw [← he, projectiveCofibrations.cancel_left_of_respectsIso]
+  exact free_map_mem_projectiveCofibrations (initial.to K) n
+
 /-- No map out of a positive-level free spectrum to the sphere spectrum presented as
 `F₀ S⁰` is a level equivalence. Already on level zero the component of the non-basepoint is
 missed. -/
@@ -477,5 +470,14 @@ theorem not_levelEquivalences_free_succ_to_free_zero {K : PointedSSet.{0}} {n : 
   change WeakEquivalence (((evaluation 0).map f).right ≫ e.hom.right)
   have : IsIso e.hom.right := (forgetBasepoint.mapIso e).isIso_hom
   infer_instance
+
+/-- The sphere spectrum `𝟙_ SymmetricSpectrum` is projectively cofibrant. -/
+lemma projectiveCofibrations_initial_to_unit :
+    projectiveCofibrations (initial.to (𝟙_ SymmetricSpectrum)) := by
+  have he : initial.to ((free 0).obj (𝟙_ PointedSSet.{0})) ≫ suspensionUnitIso.hom =
+      initial.to (𝟙_ SymmetricSpectrum) :=
+    initialIsInitial.hom_ext _ _
+  rw [← he, projectiveCofibrations.cancel_right_of_respectsIso]
+  exact projectiveCofibrations_initial_to_free (𝟙_ PointedSSet.{0}) 0
 
 end TauCeti.SymmetricSpectrum
