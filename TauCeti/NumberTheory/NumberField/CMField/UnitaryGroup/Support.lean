@@ -69,9 +69,10 @@ the canonical cut along `S ∪ conj S`.
 * `TauCeti.finiteAdelicUnitaryGroup.ker_proj_eq_supportedOn_compl_pair`: the kernel of
   `proj E ι w` is `supportedOn E ι ({w, conj w}ᶜ)`.
 * `TauCeti.finiteAdelicUnitaryGroup.IsLocalRetraction.comp_eq_cut`,
-  `TauCeti.finiteAdelicUnitaryGroup.IsLocalRetraction.range_eq_supportedOn`: for a local
-  retraction `(a, r)` at `S`, `a ∘ r` is the canonical cut along `S ∪ conj S` and `a` has image
-  `supportedOn (S ∪ conj S)`.
+  `TauCeti.finiteAdelicUnitaryGroup.IsLocalRetraction.of_comp_eq_cut`,
+  `TauCeti.finiteAdelicUnitaryGroup.IsLocalRetraction.range_eq_supportedOn`: a section/retraction
+  pair `(a, r)` with `r ∘ a = id` is a local retraction at `S` iff `a ∘ r` is the canonical cut
+  along `S ∪ conj S`, in which case `a` has image `supportedOn (S ∪ conj S)`.
 * `TauCeti.adelicUnitaryGroup.apply_ofFinite_mul_eq`: a function on `G(s)` right invariant under
   the finite points supported on `S` is left invariant under them, since `G(s)` normalizes them.
 * `TauCeti.finiteAdelicUnitaryGroup.cut_mul_cut_compl`: `g` is the product of its cuts along `S`
@@ -658,15 +659,6 @@ structure IsLocalRetraction {H : Type*} [Group H]
   /-- The kernel of `r` is the subgroup of elements supported off `S ∪ conjPlace ⁻¹' S`. -/
   ker_eq : r.ker = supportedOn E ι (S ∪ conjPlace ⁻¹' S)ᶜ
 
-/-- Pointwise triviality characterization for a local retraction: `r g = 1` iff `g` is supported
-off `S ∪ conjPlace ⁻¹' S`. -/
-theorem IsLocalRetraction.map_eq_one_iff {H : Type*} [Group H]
-    {a : H →* finiteAdelicUnitaryGroup E ι} {r : finiteAdelicUnitaryGroup E ι →* H}
-    {S : Set (HeightOneSpectrum (𝓞 E))} (h : IsLocalRetraction a r S)
-    {g : finiteAdelicUnitaryGroup E ι} :
-    r g = 1 ↔ g ∈ supportedOn E ι (S ∪ conjPlace ⁻¹' S)ᶜ := by
-  rw [← MonoidHom.mem_ker, h.ker_eq]
-
 /-- For a local retraction `(a, r)` at `S`, the composite `a.comp r` is the canonical cut along
 `S ∪ conjPlace ⁻¹' S`. -/
 theorem IsLocalRetraction.comp_eq_cut {H : Type*} [Group H]
@@ -685,12 +677,31 @@ theorem IsLocalRetraction.comp_eq_cut {H : Type*} [Group H]
   have h2 : a (r g) * (cut E ι S' hS' g)⁻¹ ∈ (cut E ι S' hS').ker := by
     rw [ker_cut, ← h.ker_eq, MonoidHom.mem_ker, map_mul, map_inv, h.leftInverse]
     have hcompl : r (cut E ι S'ᶜ (by rw [Set.preimage_compl, hS']) g) = 1 :=
-      h.ker_eq.ge (cut_mem_supportedOn _ g)
+      MonoidHom.mem_ker.mp (h.ker_eq.ge (cut_mem_supportedOn _ g))
     have hrg : r g = r (cut E ι S' hS' g) := by
       conv_lhs => rw [← cut_mul_cut_compl hS' g]
       rw [map_mul, hcompl, mul_one]
     rw [hrg, mul_inv_cancel]
-  exact mul_inv_eq_one.mp (h1.symm.trans h2)
+  exact mul_inv_eq_one.mp (h1.symm.trans (MonoidHom.mem_ker.mp h2))
+
+/-- A section/retraction pair `(a, r)` with `r ∘ a = id` whose composite `a ∘ r` equals the
+canonical cut along `S ∪ conjPlace ⁻¹' S` is a local retraction at `S`. -/
+theorem IsLocalRetraction.of_comp_eq_cut {H : Type*} [Group H]
+    {a : H →* finiteAdelicUnitaryGroup E ι} {r : finiteAdelicUnitaryGroup E ι →* H}
+    {S : Set (HeightOneSpectrum (𝓞 E))} (hleft : Function.LeftInverse r a)
+    (hcomp : a.comp r = cut E ι (S ∪ conjPlace ⁻¹' S)
+      (Function.Involutive.preimage_union_preimage conjPlace_conjPlace S)) :
+    IsLocalRetraction a r S where
+  map_mem_supportedOn h := by
+    have h_eq : a h = cut E ι (S ∪ conjPlace ⁻¹' S)
+        (Function.Involutive.preimage_union_preimage conjPlace_conjPlace S) (a h) := by
+      rw [← hcomp, MonoidHom.comp_apply, hleft h]
+    rw [h_eq]
+    exact cut_mem_supportedOn _ (a h)
+  leftInverse := hleft
+  ker_eq := by
+    rw [← ker_cut (Function.Involutive.preimage_union_preimage conjPlace_conjPlace S), ← hcomp,
+      MonoidHom.ker_comp_of_injective r a hleft.injective]
 
 /-- The image of the section `a` of a local retraction at `S` is
 `supportedOn E ι (S ∪ conjPlace ⁻¹' S)`. -/
@@ -698,8 +709,8 @@ theorem IsLocalRetraction.range_eq_supportedOn {H : Type*} [Group H]
     {a : H →* finiteAdelicUnitaryGroup E ι} {r : finiteAdelicUnitaryGroup E ι →* H}
     {S : Set (HeightOneSpectrum (𝓞 E))} (h : IsLocalRetraction a r S) :
     a.range = supportedOn E ι (S ∪ conjPlace ⁻¹' S) := by
-  refine le_antisymm (by rintro _ ⟨x, rfl⟩; exact h.map_mem_supportedOn x) fun g hg ↦ ⟨r g, ?_⟩
-  rw [← MonoidHom.comp_apply a r g, h.comp_eq_cut, (cut_eq_self_iff _).mpr hg]
+  rw [← MonoidHom.range_comp_of_surjective a r (Function.LeftInverse.surjective h.leftInverse),
+    h.comp_eq_cut, range_cut]
 
 end TauCeti.finiteAdelicUnitaryGroup
 

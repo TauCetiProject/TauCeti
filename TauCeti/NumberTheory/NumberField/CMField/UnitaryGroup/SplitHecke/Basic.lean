@@ -334,7 +334,9 @@ theorem splitHeckeOperator_eq {ϖ : w.adicCompletionIntegers E} {π : (w.adicCom
     doubleCoset_minusculeDiag_eq h₀.1 h₀.2 hϖ hπ]
 
 /-- Existence of a uniformizer `ϖ` of `𝒪_w` with image `π` in `E_w` realizing every
-`ρ.splitHeckeOperator w hw j` as the double coset operator of `η_j = diag(π 1_j, 1_{n-j})`. -/
+`ρ.splitHeckeOperator w hw j` as the double coset operator of `minusculeDiag π n j` (whose first
+`min j n` diagonal entries are `π` and the remaining entries are `1`, so it is the scalar `π`
+for `j ≥ n`). -/
 theorem exists_splitHeckeOperator_eq :
     ∃ (ϖ : w.adicCompletionIntegers E) (π : (w.adicCompletion E)ˣ),
       Irreducible ϖ ∧ algebraMap _ (w.adicCompletion E) ϖ = π ∧

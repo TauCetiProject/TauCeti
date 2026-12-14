@@ -68,6 +68,8 @@ provided each element of its image lifts through `red`. The resulting representa
   equals the weight space of `ρ.comp f` restricted to `K`.
 * `Representation.mem_weightSpace_comp_subtype_one_iff`: a vector is fixed by a submonoid `K`
   if and only if every element of `K` fixes it.
+* `Representation.weightSpace_le_weightSpace_comp_of_le_comap`: if `L₀ ≤ L.comap a`, then every
+  `L`-fixed vector of `ρ` is `L₀`-fixed under `ρ.comp a`.
 * `Subrepresentation.mem_weightSpace_toRepresentation_iff`: a vector of a subrepresentation lies
   in a restricted weight space if and only if its ambient coercion does.
 * `Subrepresentation.weightSpaceInclusion`, `Subrepresentation.coe_weightSpaceInclusion`,
@@ -306,6 +308,15 @@ theorem mem_weightSpace_comp_subgroup_subtype_one_iff {ρ : Representation k G V
   rw [← weightSpace_comp_toSubmonoid_subtype_one, mem_weightSpace_comp_subtype_one_iff]
   simp only [Subgroup.mem_toSubmonoid]
 
+/-- If `L₀ ≤ L.comap a`, then every `L`-fixed vector of `ρ` is `L₀`-fixed under `ρ.comp a`. -/
+theorem weightSpace_le_weightSpace_comp_of_le_comap {H : Type*} [Group H]
+    (ρ : Representation k G V) {a : H →* G} {L : Subgroup G} {L₀ : Subgroup H}
+    (hL₀ : L₀ ≤ L.comap a) :
+    weightSpace (ρ.comp L.subtype) 1 ≤ weightSpace ((ρ.comp a).comp L₀.subtype) 1 := by
+  intro v hv
+  rw [mem_weightSpace_comp_subgroup_subtype_one_iff] at hv ⊢
+  exact fun h hh ↦ hv (a h) (hL₀ hh)
+
 /-- For a group retraction `r ∘ a = id` and subgroups `L₀ ≤ L.comap a` and `L ≤ L₀.comap r`, the
 `L`-fixed vectors split as the intersection of the `L₀`-fixed vectors (via `a`) and the
 `(r.ker ⊓ L)`-fixed vectors. -/
@@ -315,9 +326,8 @@ theorem weightSpace_eq_inf_of_retraction {H : Type*} [Group H] (ρ : Representat
     weightSpace (ρ.comp L.subtype) 1 =
       weightSpace ((ρ.comp a).comp L₀.subtype) 1 ⊓ weightSpace (ρ.comp (r.ker ⊓ L).subtype) 1 := by
   apply le_antisymm
-  · intro v hv
-    refine ⟨mem_weightSpace.mpr fun h ↦ by simpa using mem_weightSpace.mp hv ⟨a h, hL₀ h.property⟩,
-      mem_weightSpace.mpr fun g ↦ by simpa using mem_weightSpace.mp hv ⟨g, g.property.right⟩⟩
+  · exact le_inf (weightSpace_le_weightSpace_comp_of_le_comap ρ hL₀) fun v hv ↦
+      mem_weightSpace.mpr fun g ↦ by simpa using mem_weightSpace.mp hv ⟨g, g.property.right⟩
   · rintro v ⟨hv_loc, hv_ker⟩
     refine mem_weightSpace.mpr fun g ↦ ?_
     have hrg : r g ∈ L₀ := hL g.property

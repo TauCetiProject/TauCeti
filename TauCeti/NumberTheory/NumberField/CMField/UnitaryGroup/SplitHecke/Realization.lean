@@ -13,18 +13,18 @@ import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.ValuationSubring
 /-!
 # Realization of split Hecke operator compositions
 
-Left-composing a realized Hecke operator `T` on the `L`-fixed vectors of a representation `ρ` of
-`G_f = finiteAdelicUnitaryGroup E (Fin n)` with a split-place Hecke operator `T_{w, m}` yields a
-realized Hecke operator whose realizing function is obtained by applying `T_{w, m}` in the
-`funLeft` representation (a double-coset sum of left translates), commuting past any factor
-left-invariant under elements supported on `{w, w.conjPlace}`.
+Left-composing a realized Hecke operator `T` of `ψ * φ` on the `L`-fixed vectors `W^L` of a
+representation `ρ` of `G_f = finiteAdelicUnitaryGroup E (Fin n)` with a `W^L`-preserving
+split-place Hecke operator `T_{w, m}` yields a realized Hecke operator whose realizing function is
+`ψ` times `T_{w, m} φ` in the `funLeft` representation (a double-coset sum of left translates),
+provided `ψ` is left-invariant under every element of `G_f` supported on `{w, w.conjPlace}`.
 
 ## Main results
 
 * `Representation.IsHeckeOperatorOf.splitHeckeOperator_mul`: left-composing a realized Hecke
   operator of `ψ * φ` on `W^L` with a `W^L`-preserving split-place Hecke operator `T_{w, m}`
   realizes `ψ` times the double-coset sum of left translates `T_{w, m} φ` in the `funLeft`
-  representation.
+  representation, provided `ψ` is left-invariant under elements supported on `{w, w.conjPlace}`.
 -/
 
 public section

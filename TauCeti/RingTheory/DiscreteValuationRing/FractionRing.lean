@@ -38,5 +38,5 @@ theorem IsDiscreteValuationRing.exists_irreducible_algebraMap_eq_unit
     [CommRing K] [Algebra R K] [IsFractionRing R K] :
     ∃ (ϖ : R) (π : Kˣ), Irreducible ϖ ∧ algebraMap R K ϖ = π := by
   obtain ⟨ϖ, hϖ⟩ := IsDiscreteValuationRing.exists_irreducible R
-  exact ⟨ϖ, (IsLocalization.map_units K ⟨ϖ, mem_nonZeroDivisors_of_ne_zero hϖ.ne_zero⟩).unit,
-    hϖ, rfl⟩
+  have hπ := IsLocalization.map_units K ⟨ϖ, mem_nonZeroDivisors_of_ne_zero hϖ.ne_zero⟩
+  exact ⟨ϖ, hπ.unit, hϖ, hπ.unit_spec.symm⟩
