@@ -72,6 +72,16 @@ namespace TauCeti.ContinuousRep.IsAttached
 
 open GaloisRep
 
+private theorem tendsto_of_eventually_eq_character {F K ι : Type*} [Field F] [Monoid K]
+    [TopologicalSpace K] {c : ι → HeightOneSpectrum (𝓞 F) → K}
+    {ψ : ι → Field.absoluteGaloisGroup F →* Kˣ} {g : Field.absoluteGaloisGroup F}
+    (hψ : ∀ l, Continuous fun g ↦ (ψ l g : K))
+    (hc : ∀ᶠ y : FrobeniusDatum F in mostFrobeniiAt F g, ∀ l : ι, c l y.place = (ψ l y.frob : K))
+    (l : ι) :
+    Tendsto (fun y : FrobeniusDatum F ↦ c l y.place) (mostFrobeniiAt F g) (𝓝 (ψ l g : K)) :=
+  ((hψ l).continuousAt.tendsto.comp (tendsto_frob_mostFrobeniiAt g)).congr'
+    (hc.mono fun _ hy ↦ (hy l).symm)
+
 section Topological
 
 variable {F H H' K M N : Type*} [Field F] [Monoid H] [TopologicalSpace H] [Monoid H']
@@ -181,10 +191,8 @@ theorem charpoly_mul_prod_eq {ι₀ ι₁ : Type*} [Fintype ι₀] [Fintype ι�
     (ρ x).charpoly * ∏ l : ι₁, (X - C (ψ₁ l (j x) : K)) =
       (σ x').charpoly * ∏ l : ι₀, (X - C (ψ₀ l (j x) : K)) :=
   charpoly_mul_prod_eq_of_tendsto hρ hσ hxx'
-    (fun l ↦ ((hψ₀ l).continuousAt.tendsto.comp (tendsto_frob_mostFrobeniiAt (j x))).congr'
-      (hc₀.mono fun _ hy ↦ (hy l).symm))
-    (fun l ↦ ((hψ₁ l).continuousAt.tendsto.comp (tendsto_frob_mostFrobeniiAt (j x))).congr'
-      (hc₁.mono fun _ hy ↦ (hy l).symm))
+    (tendsto_of_eventually_eq_character hψ₀ hc₀)
+    (tendsto_of_eventually_eq_character hψ₁ hc₁)
 
 /-- Pointwise trace identity for two representations attached through `j` and `j'` to a common
 polynomial system `P` (not necessarily monic) multiplied by character strings `ψ₀` and `ψ₁`. -/
@@ -207,10 +215,8 @@ theorem trace_sub_sum_eq {ι₀ ι₁ : Type*} [Fintype ι₀] [Fintype ι₁]
     LinearMap.trace K M (ρ x) - ∑ l : ι₀, (ψ₀ l (j x) : K) =
       LinearMap.trace K N (σ x') - ∑ l : ι₁, (ψ₁ l (j x) : K) :=
   trace_sub_sum_eq_of_tendsto hρ hσ hxx'
-    (fun l ↦ ((hψ₀ l).continuousAt.tendsto.comp (tendsto_frob_mostFrobeniiAt (j x))).congr'
-      (hc₀.mono fun _ hy ↦ (hy l).symm))
-    (fun l ↦ ((hψ₁ l).continuousAt.tendsto.comp (tendsto_frob_mostFrobeniiAt (j x))).congr'
-      (hc₁.mono fun _ hy ↦ (hy l).symm))
+    (tendsto_of_eventually_eq_character hψ₀ hc₀)
+    (tendsto_of_eventually_eq_character hψ₁ hc₁)
 
 /-- If `r` is attached to `P` through `j'` and `ρ` is attached to
 `w ↦ P w * ∏ l, (X - C (c l w))` through `j` over a Hausdorff topological field `K`, where along
@@ -230,8 +236,7 @@ theorem trace_eq_sub_sum_of_mul_prod {ι : Type*} [Fintype ι]
       ∀ l : ι, c l y.place = (ψ l y.frob : K)) :
     LinearMap.trace K N (r x') = LinearMap.trace K M (ρ x) - ∑ l : ι, (ψ l (j x) : K) :=
   trace_eq_sub_sum_of_tendsto hr hρ hxx'
-    (fun l ↦ ((hψ l).continuousAt.tendsto.comp (tendsto_frob_mostFrobeniiAt (j x))).congr'
-      (hc.mono fun _ hy ↦ (hy l).symm))
+    (tendsto_of_eventually_eq_character hψ hc)
 
 end Topological
 
