@@ -10,6 +10,7 @@ public import Mathlib.AlgebraicTopology.AlternatingFaceMapComplex
 public import Mathlib.CategoryTheory.Monoidal.Cartesian.FunctorCategory
 public import Mathlib.CategoryTheory.Monoidal.Types.Basic
 public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.Basic
+public import TauCeti.CategoryTheory.Subfunctor.Basic
 
 import Mathlib.Algebra.BigOperators.Fin
 import Mathlib.CategoryTheory.Limits.FunctorCategory.EpiMono
@@ -124,6 +125,49 @@ lemma functorZeroIso_hom_app (A : C) (t : (functor R 0).obj A) :
 @[simp]
 lemma functorZeroIso_inv_app_fst (A : C) (x : V.obj A) :
     ((functorZeroIso R).inv.app A x).val.fst = x :=
+  (rfl)
+
+/-- The projection `functor R m ⟶ V` forgetting the `m` witnesses and keeping the base point. -/
+def fst (m : ℕ) : functor R m ⟶ V where
+  app _ := TypeCat.ofHom fun t ↦ t.val.fst
+
+/-- Evaluating `Witnessed.fst R m` at `t` returns the underlying point `t.val.fst`. -/
+@[simp]
+lemma fst_app (m : ℕ) (A : C) (t : (functor R m).obj A) :
+    (fst R m).app A t = t.val.fst :=
+  (rfl)
+
+/-- For the graph relation `Subfunctor.graph q` of `q : L ⟶ V`, points with one witness are
+naturally isomorphic to `L`. -/
+def functorOneGraphIso {V L : C ⥤ Type w} (q : L ⟶ V) :
+    functor (Subfunctor.graph q) 1 ≅ L :=
+  NatIso.ofComponents (fun A ↦ Equiv.toIso
+    { toFun := fun s ↦ s.val.snd 0
+      invFun := fun l ↦ ⟨(q.app A l, fun _ ↦ l), fun _ ↦ (Subfunctor.mem_graph_obj q _).mpr rfl⟩
+      left_inv := fun s ↦ Subtype.ext (Prod.ext ((Subfunctor.mem_graph_obj q _).mp (s.property 0))
+        (funext fun i ↦ by fin_cases i; rfl))
+      right_inv := fun _ ↦ rfl }) fun _ ↦ by
+    ext s
+    rfl
+
+/-- The forward map of `functorOneGraphIso q` extracts the unique witness. -/
+@[simp]
+lemma functorOneGraphIso_hom_app {V L : C ⥤ Type w} (q : L ⟶ V) (A : C)
+    (s : (functor (Subfunctor.graph q) 1).obj A) :
+    (functorOneGraphIso q).hom.app A s = s.val.snd 0 :=
+  (rfl)
+
+/-- The inverse map of `functorOneGraphIso q` has base point `q.app A l`. -/
+@[simp]
+lemma functorOneGraphIso_inv_app_val_fst {V L : C ⥤ Type w} (q : L ⟶ V) (A : C) (l : L.obj A) :
+    ((functorOneGraphIso q).inv.app A l).val.fst = q.app A l :=
+  (rfl)
+
+/-- The inverse map of `functorOneGraphIso q` puts `l` in every witness slot. -/
+@[simp]
+lemma functorOneGraphIso_inv_app_val_snd {V L : C ⥤ Type w} (q : L ⟶ V) (A : C) (l : L.obj A)
+    (i : Fin 1) :
+    ((functorOneGraphIso q).inv.app A l).val.snd i = l :=
   (rfl)
 
 /-- The augmented simplicial object of witnessed points `⦋k⦌ ↦ functor R (k + 1)` augmented over
@@ -566,6 +610,16 @@ lemma shortExact_boundaryFromCoker (m : ℕ) :
 section CocycleClass
 
 variable {U : Subfunctor V}
+
+/-- When every point of `V` admits a witness in `R`, `boundaryFromCoker R 0` is an isomorphism. -/
+lemma isIso_boundaryFromCoker_zero (R : Subfunctor (V ⊗ L))
+    (hR : ∀ (A : C) (v : V.obj A), ∃ l : L.obj A, (v, l) ∈ R.obj A) :
+    IsIso (boundaryFromCoker R 0) :=
+  (shortExact_boundaryFromCoker (R := R) 0).isIso_f_iff.mpr
+    (IsZero.of_epi_eq_zero (cokernel.π (boundary R 0)) (by
+      ext A : 2; apply AddCommGrpCat.hom_ext; refine FreeAddCommGroup.lift_ext _ _ fun t ↦ ?_
+      simp only [NatTrans.app_zero, AddCommGrpCat.hom_zero]
+      exact cokernel_π_boundary_zero_of_exists (R := R) (hR A t.val.fst)))
 
 /-- The canonical map `ℤ[V] / ℤ[U] ⟶ coker(∂_0)` when every point of `U` admits a witness. -/
 noncomputable def fromRelative

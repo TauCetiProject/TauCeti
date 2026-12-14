@@ -10,6 +10,7 @@ public import Mathlib.Algebra.Homology.DerivedCategory.Ext.Map
 public import Mathlib.CategoryTheory.Abelian.FunctorCategory
 public import Mathlib.CategoryTheory.Limits.Preserves.FunctorCategory
 public import TauCeti.Algebra.Category.ModuleCat.Basic
+public import TauCeti.Algebra.Exact.LongSequence
 public import TauCeti.Algebra.Homology.DerivedCategory.Ext.WithAction
 import Mathlib.Algebra.Homology.DerivedCategory.Ext.EnoughProjectives
 import Mathlib.Algebra.Homology.DerivedCategory.Ext.MapAdjunction
@@ -552,5 +553,90 @@ lemma extComparison_comp_extClass {φ : C' ⥤ C}
   rw [Ext.comp_assoc_of_third_deg_zero, hnat, ← Ext.comp_assoc_of_second_deg_zero,
     ← Ext.comp_assoc]
   omega
+
+
+/-- The contravariant long exact sequence in `Ext(-, F)` induced by a short exact sequence `hS` in
+`C ⥤ AddCommGrpCat`. -/
+@[expose] noncomputable def extContravariantLongExactSeq {S : ShortComplex (C ⥤ AddCommGrpCat.{w})}
+    (hS : S.ShortExact) (F : C ⥤ AddCommGrpCat.{w}) : TauCeti.LongExactSeq where
+  A n := Ext.{t} S.X₃ F n
+  B n := Ext.{t} S.X₂ F n
+  C n := Ext.{t} S.X₁ F n
+  f n := (Ext.mk₀ S.g).precomp F (zero_add n)
+  g n := (Ext.mk₀ S.f).precomp F (zero_add n)
+  δ n := hS.extClass.precomp F (add_comm 1 n)
+  exact_f_g n := (ShortComplex.ab_exact_iff_function_exact _).mp
+    (Ext.contravariant_sequence_exact₂' hS F n)
+  exact_g_delta n := (ShortComplex.ab_exact_iff_function_exact _).mp
+    (Ext.contravariant_sequence_exact₁' hS F n (n + 1) (add_comm 1 n))
+  exact_delta_f n := (ShortComplex.ab_exact_iff_function_exact _).mp
+    (Ext.contravariant_sequence_exact₃' hS F n (n + 1) (add_comm 1 n))
+  injective_f := have := hS.epi_g; Ext.precomp_mk₀_injective_of_epi F S.g
+
+/-- Transporting `TauCeti.BijectiveUpTo` for `extComparison` across isomorphisms `e : M ≅ N` and
+`e' : M' ≅ N'` commuting with the comparison maps `α` and `α'`. -/
+lemma bijectiveUpTo_extComparison_of_iso (φ : C' ⥤ C) (β : φ ⋙ F ⟶ F')
+    (e : M ≅ N) (e' : M' ≅ N') {α : M' ⟶ φ ⋙ M} {α' : N' ⟶ φ ⋙ N}
+    (hsq : e'.hom ≫ α' = α ≫ φ.whiskerLeft e.hom) {r : ℕ}
+    (h : TauCeti.BijectiveUpTo (fun n ↦ (extComparison.{t, t'} φ β α n : _ → _)) r) :
+    TauCeti.BijectiveUpTo (fun n ↦ (extComparison.{t, t'} φ β α' n : _ → _)) r := by
+  rw [TauCeti.bijectiveUpTo_def]
+  intro n
+  have hcomp : ∀ x, (TauCeti.extAddEquivOfIso e'.symm (Iso.refl F') n)
+        (extComparison.{t, t'} φ β α' n x) =
+      extComparison.{t, t'} φ β α n ((TauCeti.extAddEquivOfIso e.symm (Iso.refl F) n) x) :=
+    fun x ↦ by
+      simp only [TauCeti.extAddEquivOfIso_apply, Iso.symm_inv, Iso.refl_hom, Ext.comp_mk₀_id]
+      exact mk₀_comp_extComparison.{t, t'} φ β hsq x
+  have hL := (TauCeti.extAddEquivOfIso e.symm (Iso.refl F) n).bijective
+  have hR := (TauCeti.extAddEquivOfIso e'.symm (Iso.refl F') n).bijective
+  refine ⟨fun hn x₁ x₂ hx ↦ hL.injective (h.injective hn (by rw [← hcomp, ← hcomp, hx])),
+    fun hn y ↦ ?_⟩
+  obtain ⟨x, hx⟩ := ((h.surjective hn).comp hL.surjective)
+    (TauCeti.extAddEquivOfIso e'.symm (Iso.refl F') n y)
+  exact ⟨x, hR.injective ((hcomp x).trans hx)⟩
+
+/-- `TauCeti.BijectiveUpTo` for `extComparison` is invariant across commuting isomorphisms
+`e : M ≅ N` and `e' : M' ≅ N'`. -/
+lemma bijectiveUpTo_extComparison_iff_of_iso (φ : C' ⥤ C) (β : φ ⋙ F ⟶ F')
+    (e : M ≅ N) (e' : M' ≅ N') {α : M' ⟶ φ ⋙ M} {α' : N' ⟶ φ ⋙ N}
+    (hsq : e'.hom ≫ α' = α ≫ φ.whiskerLeft e.hom) {r : ℕ} :
+    TauCeti.BijectiveUpTo (fun n ↦ (extComparison.{t, t'} φ β α n : _ → _)) r ↔
+      TauCeti.BijectiveUpTo (fun n ↦ (extComparison.{t, t'} φ β α' n : _ → _)) r :=
+  ⟨bijectiveUpTo_extComparison_of_iso φ β e e' hsq,
+   bijectiveUpTo_extComparison_of_iso φ β e.symm e'.symm (by
+     rw [Iso.symm_hom, Iso.symm_hom, Iso.inv_comp_eq, ← Category.assoc, hsq,
+       Category.assoc, ← Functor.whiskerLeft_comp, Iso.hom_inv_id]
+     simp)⟩
+
+/-- Stepwise four-lemma for `extComparison` along a morphism of short exact sequences:
+`r + 1` conditions of `TauCeti.BijectiveUpTo` on the middle terms and `r` on the left terms yield
+`r + 1` conditions on the right terms. -/
+theorem bijectiveUpTo_extComparison_X₃_of_shortExact (φ : C' ⥤ C) (β : φ ⋙ F ⟶ F')
+    {S : ShortComplex (C ⥤ AddCommGrpCat.{w})} {S' : ShortComplex (C' ⥤ AddCommGrpCat.{w})}
+    (hS : S.ShortExact) (hS' : S'.ShortExact)
+    {α₁ : S'.X₁ ⟶ φ ⋙ S.X₁} {α₂ : S'.X₂ ⟶ φ ⋙ S.X₂} {α₃ : S'.X₃ ⟶ φ ⋙ S.X₃}
+    (h₁₂ : S'.f ≫ α₂ = α₁ ≫ φ.whiskerLeft S.f) (h₂₃ : S'.g ≫ α₃ = α₂ ≫ φ.whiskerLeft S.g)
+    {r : ℕ}
+    (h₂ : TauCeti.BijectiveUpTo (fun n ↦ (extComparison.{t, t'} φ β α₂ n : _ → _)) (r + 1))
+    (h₁ : TauCeti.BijectiveUpTo (fun n ↦ (extComparison.{t, t'} φ β α₁ n : _ → _)) r) :
+    TauCeti.BijectiveUpTo (fun n ↦ (extComparison.{t, t'} φ β α₃ n : _ → _)) (r + 1) :=
+  TauCeti.LongExactSeq.IsHom.four_lemma
+    (L := extContravariantLongExactSeq.{t} hS F) (L' := extContravariantLongExactSeq.{t'} hS' F')
+    { comm_f_apply := fun n x ↦ (mk₀_comp_extComparison φ β h₂₃ x).symm
+      comm_g_apply := fun n x ↦ (mk₀_comp_extComparison φ β h₁₂ x).symm
+      comm_delta_apply := fun n x ↦ by
+        let Φ := (whiskeringLeft C' C AddCommGrpCat.{w}).obj φ
+        have hnat := hS'.extClass_naturality (hS.map_of_exact Φ) ⟨α₁, α₂, α₃, h₁₂.symm, h₂₃.symm⟩
+        let y : Ext.{t} S.X₁ F n := x
+        have hdelta : extComparison.{t, t'} φ β α₃ (n + 1) (hS.extClass.comp y (add_comm 1 n)) =
+            hS'.extClass.comp (extComparison.{t, t'} φ β α₁ n y) (add_comm 1 n) := by
+          rw [extComparison_apply, extComparison_apply, Ext.mapExactFunctor_comp,
+            Ext.mapExactFunctor_extClass Φ hS,
+            Ext.comp_assoc _ _ _ (add_comm 1 n) (add_zero n) (add_comm 1 n),
+            ← Ext.comp_assoc _ _ _ (zero_add 1) (add_comm 1 n) (add_comm 1 n), ← hnat,
+            Ext.comp_assoc _ _ _ (add_zero 1) (zero_add n) (add_comm 1 n)]
+        exact hdelta }
+    (r := r + 1) h₂ h₁
 
 end CategoryTheory.Functor

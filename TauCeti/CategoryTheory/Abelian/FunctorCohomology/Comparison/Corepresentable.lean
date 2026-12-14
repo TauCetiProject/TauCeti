@@ -42,6 +42,31 @@ open CategoryTheory Abelian
 
 universe t t' t'' w v u v' u' v'' u''
 
+namespace CategoryTheory.Functor
+
+/-- The free-functor comparison morphism `ℤ[Y'] ⟶ φ ⋙ ℤ[Y]` induced by `u : Y' ⟶ φ ⋙ Y`. -/
+abbrev freeComparisonMap {C : Type u} [Category.{v} C] {C' : Type u'} [Category.{v'} C']
+    (φ : C' ⥤ C) {Y : C ⥤ Type w} {Y' : C' ⥤ Type w} (u : Y' ⟶ φ ⋙ Y) :
+    Y' ⋙ AddCommGrpCat.free ⟶ φ ⋙ (Y ⋙ AddCommGrpCat.free) :=
+  Functor.whiskerRight u AddCommGrpCat.free ≫ (Functor.associator φ Y AddCommGrpCat.free).hom
+
+/-- Naturality of `freeComparisonMap`: a commuting square `f' ≫ u = v ≫ φ.whiskerLeft f` of
+`Type`-valued functors induces a commuting square on free abelian functors. -/
+lemma whiskerRight_comp_freeComparisonMap {C : Type u} [Category.{v} C]
+    {C' : Type u'} [Category.{v'} C'] (φ : C' ⥤ C)
+    {X Y : C ⥤ Type w} {X' Y' : C' ⥤ Type w}
+    {f : X ⟶ Y} {f' : X' ⟶ Y'} {u : Y' ⟶ φ ⋙ Y} {v : X' ⟶ φ ⋙ X}
+    (h : f' ≫ u = v ≫ φ.whiskerLeft f) :
+    Functor.whiskerRight f' AddCommGrpCat.free ≫ freeComparisonMap φ u =
+      freeComparisonMap φ v ≫ φ.whiskerLeft (Functor.whiskerRight f AddCommGrpCat.free) := by
+  ext D : 2
+  simp only [freeComparisonMap, NatTrans.comp_app, Functor.whiskerRight_app,
+    Functor.whiskerLeft_app, Functor.associator_hom_app, Category.comp_id,
+    ← Functor.map_comp]
+  exact congrArg AddCommGrpCat.free.map (NatTrans.congr_app h D)
+
+end CategoryTheory.Functor
+
 namespace CategoryTheory.Functor.CorepresentableBy
 
 section Single
@@ -56,8 +81,7 @@ bijection to `ℤ[u] ≫ φ.whiskerLeft (freeHomAddEquiv⁻¹ x) ≫ β`. -/
 def extComparisonValueHom (e : Y.CorepresentableBy A) (φ : C' ⥤ C)
     (β : φ ⋙ F ⟶ F') (u : Y' ⟶ φ ⋙ Y) :
     F.obj A →+ (Y' ⋙ AddCommGrpCat.free ⟶ F') :=
-  (Preadditive.leftComp _ (Functor.whiskerRight u AddCommGrpCat.free ≫
-      (Functor.associator φ Y AddCommGrpCat.free).hom)).comp <|
+  (Preadditive.leftComp _ (freeComparisonMap φ u)).comp <|
     (Preadditive.rightComp _ β).comp <|
       (((Functor.whiskeringLeft C' C AddCommGrpCat.{w}).obj φ).mapAddHom).comp
         (e.freeHomAddEquiv F).symm.toAddMonoidHom
@@ -107,8 +131,7 @@ lemma extComparison_zero_mk₀_freeHomAddEquiv_symm
     [HasExt.{t} (C ⥤ AddCommGrpCat.{w})] [HasExt.{t'} (C' ⥤ AddCommGrpCat.{w})]
     (e : Y.CorepresentableBy A) (φ : C' ⥤ C) (β : φ ⋙ F ⟶ F') (u : Y' ⟶ φ ⋙ Y) (x : F.obj A) :
     extComparison.{t, t'} φ β
-        (Functor.whiskerRight u AddCommGrpCat.free ≫
-          (Functor.associator φ Y AddCommGrpCat.free).hom) 0
+        (freeComparisonMap φ u) 0
         (Ext.mk₀ ((e.freeHomAddEquiv F).symm x)) =
       Ext.mk₀ (e.extComparisonValueHom φ β u x) := by
   simp [extComparisonValueHom_apply, Category.assoc]
@@ -121,15 +144,13 @@ lemma isExtComparisonBijective_iff [HasExt.{t} (C ⥤ AddCommGrpCat.{w})]
     [HasExt.{t'} (C' ⥤ AddCommGrpCat.{w})] (e : Y.CorepresentableBy A) (φ : C' ⥤ C)
     (β : φ ⋙ F ⟶ F') (u : Y' ⟶ φ ⋙ Y) :
     IsExtComparisonBijective.{t, t'} φ β
-        (Functor.whiskerRight u AddCommGrpCat.free ≫
-          (Functor.associator φ Y AddCommGrpCat.free).hom) ↔
+        (freeComparisonMap φ u) ↔
       Function.Bijective (e.extComparisonValueHom φ β u) ∧
         ∀ n : ℕ, Subsingleton (Ext.{t'} (Y' ⋙ AddCommGrpCat.free) F' (n + 1)) := by
   have : Y.IsCorepresentable := e.isCorepresentable
   have hcomp :
       (fun f : Y ⋙ AddCommGrpCat.free ⟶ F ↦
-        (Functor.whiskerRight u AddCommGrpCat.free ≫
-          (Functor.associator φ Y AddCommGrpCat.free).hom) ≫ φ.whiskerLeft f ≫ β) ∘
+        (freeComparisonMap φ u) ≫ φ.whiskerLeft f ≫ β) ∘
         (e.freeHomAddEquiv F).symm = e.extComparisonValueHom φ β u :=
     funext fun x ↦ by simp [extComparisonValueHom_apply, Category.assoc]
   rw [Functor.isExtComparisonBijective_iff_of_projective,
@@ -143,8 +164,7 @@ lemma isExtComparisonBijective_iff_of_corepresentable
     (e : Y.CorepresentableBy A) {B : C'} (e' : Y'.CorepresentableBy B) (φ : C' ⥤ C)
     (β : φ ⋙ F ⟶ F') (u : Y' ⟶ φ ⋙ Y) :
     IsExtComparisonBijective.{t, t'} φ β
-        (Functor.whiskerRight u AddCommGrpCat.free ≫
-          (Functor.associator φ Y AddCommGrpCat.free).hom) ↔
+        (freeComparisonMap φ u) ↔
       Function.Bijective
         (fun x : F.obj A ↦ β.app B (F.map (e.homEquiv.symm (u.app B (e'.homEquiv (𝟙 B)))) x)) := by
   have : Y'.IsCorepresentable := e'.isCorepresentable
@@ -178,11 +198,9 @@ lemma isExtComparisonBijective_transfer_iff
       β₁.app B (F₁.map (e₁.homEquiv.symm (u₁.app B y)) x) =
         β₂.app B (F₂.map (e₂.homEquiv.symm (u₂.app B y)) (γ x))) :
     IsExtComparisonBijective.{t, t''} φ₁ β₁
-        (Functor.whiskerRight u₁ AddCommGrpCat.free ≫
-          (Functor.associator φ₁ Y₁ AddCommGrpCat.free).hom) ↔
+        (freeComparisonMap φ₁ u₁) ↔
       IsExtComparisonBijective.{t', t''} φ₂ β₂
-        (Functor.whiskerRight u₂ AddCommGrpCat.free ≫
-          (Functor.associator φ₂ Y₂ AddCommGrpCat.free).hom) := by
+        (freeComparisonMap φ₂ u₂) := by
   have hsec :
       ⇑(e₁.extComparisonValueHom φ₁ β₁ u₁) = e₂.extComparisonValueHom φ₂ β₂ u₂ ∘ γ :=
     funext fun x ↦ NatTrans.ext <| funext fun B ↦ AddCommGrpCat.hom_ext <|
