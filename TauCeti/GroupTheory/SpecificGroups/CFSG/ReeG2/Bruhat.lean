@@ -7,7 +7,9 @@ module
 
 public import TauCeti.GroupTheory.SpecificGroups.CFSG.ReeG2.Borel
 public import Mathlib.GroupTheory.DoubleCoset
+import TauCeti.Algebra.Group.Subgroup.Map
 import TauCeti.Algebra.Lie.G2.ShortRoot.CrossProduct.TwistedFixedPoint
+import TauCeti.GroupTheory.GroupAction.TwoTransitive.DoubleCoset
 
 /-!
 # The Bruhat decomposition of the Ree G₂ fixed-point group
@@ -170,6 +172,7 @@ theorem exists_eq_fixedUnipotent_mul_fixedWeylRepresentative_mul {g : d.FixedPoi
 
 /-- An element `u(x, y, z) n b` of the big cell of the Ree group does not lie in the Borel
 subgroup. -/
+@[simp]
 theorem fixedUnipotent_mul_fixedWeylRepresentative_mul_notMem_fixedBorelSubgroup
     (x y z : d.val.fixedField) {b : d.FixedPoints} (hb : b ∈ d.fixedBorelSubgroup) :
     d.fixedUnipotent x y z * d.fixedWeylRepresentative * b ∉ d.fixedBorelSubgroup := fun h ↦
@@ -179,25 +182,20 @@ theorem fixedUnipotent_mul_fixedWeylRepresentative_mul_notMem_fixedBorelSubgroup
 
 /-- **The normal form of the big cell of the Ree group is unique**: the parameters of the
 unipotent element and the element of the Borel subgroup are determined by `u(x, y, z) n b`. -/
+@[simp]
 theorem fixedUnipotent_mul_fixedWeylRepresentative_mul_inj {x y z x' y' z' : d.val.fixedField}
     {b b' : d.FixedPoints} (hb : b ∈ d.fixedBorelSubgroup) (hb' : b' ∈ d.fixedBorelSubgroup) :
     d.fixedUnipotent x y z * d.fixedWeylRepresentative * b =
         d.fixedUnipotent x' y' z' * d.fixedWeylRepresentative * b' ↔
       (x = x' ∧ y = y' ∧ z = z') ∧ b = b' := by
   refine ⟨fun h ↦ ?_, ?_⟩
-  · -- The quotient of the unipotent elements lies in `U` and in `n B n⁻¹`, so it is trivial.
-    have hu : (d.fixedUnipotent x' y' z')⁻¹ * d.fixedUnipotent x y z =
-        d.fixedWeylRepresentative * (b' * b⁻¹) * d.fixedWeylRepresentative⁻¹ := by
-      rw [inv_mul_eq_iff_eq_mul, eq_comm, ← mul_assoc, mul_inv_eq_iff_eq_mul, ← mul_assoc,
-        ← mul_assoc, mul_inv_eq_iff_eq_mul, h]
-    have h1 := Subgroup.disjoint_def.mp
+  · -- The factors of `u n b` are unique, since `U` meets `n B n⁻¹` trivially.
+    have hp := Subgroup.mul_mul_injective_of_disjoint _ _
       d.disjoint_fixedUnipotentSubgroup_map_conj_fixedBorelSubgroup
-      (mul_mem (inv_mem (d.fixedUnipotent_mem_fixedUnipotentSubgroup x' y' z'))
-        (d.fixedUnipotent_mem_fixedUnipotentSubgroup x y z))
-      (hu ▸ Subgroup.mem_map_of_mem _ (mul_mem hb' (inv_mem hb)))
-    rw [inv_mul_eq_one] at h1
-    rw [← h1] at h
-    exact ⟨d.fixedUnipotent_inj.mp h1.symm, mul_left_cancel h⟩
+      (a₁ := (⟨_, d.fixedUnipotent_mem_fixedUnipotentSubgroup x y z⟩, ⟨b, hb⟩))
+      (a₂ := (⟨_, d.fixedUnipotent_mem_fixedUnipotentSubgroup x' y' z'⟩, ⟨b', hb'⟩)) h
+    exact ⟨d.fixedUnipotent_inj.mp (congrArg (fun p ↦ (p.1 : d.FixedPoints)) hp),
+      congrArg (fun p ↦ (p.2 : d.FixedPoints)) hp⟩
   · rintro ⟨⟨rfl, rfl, rfl⟩, rfl⟩
     rfl
 
@@ -232,34 +230,26 @@ of order `q³`, and the Borel subgroup. -/
 theorem natCard_fixedPoints :
     Nat.card d.FixedPoints =
       d.val.fieldOrder ^ 3 * (d.val.fieldOrder ^ 3 + 1) * (d.val.fieldOrder - 1) := by
-  let e : d.fixedBorelSubgroup ⊕
-      (d.val.fixedField × d.val.fixedField × d.val.fixedField) × d.fixedBorelSubgroup →
-        d.FixedPoints :=
-    Sum.elim (↑) fun p ↦ d.fixedUnipotent p.1.1 p.1.2.1 p.1.2.2 * d.fixedWeylRepresentative * p.2
-  have he : Function.Bijective e := by
-    refine ⟨?_, fun g ↦ ?_⟩
-    · rintro (b | ⟨p, b⟩) (b' | ⟨p', b'⟩) h <;> simp only [e, Sum.elim_inl, Sum.elim_inr] at h
-      · exact congrArg Sum.inl (Subtype.ext h)
-      · exact absurd b.property (h ▸
-          d.fixedUnipotent_mul_fixedWeylRepresentative_mul_notMem_fixedBorelSubgroup _ _ _
-            b'.property)
-      · exact absurd b'.property (h ▸
-          d.fixedUnipotent_mul_fixedWeylRepresentative_mul_notMem_fixedBorelSubgroup _ _ _
-            b.property)
-      · obtain ⟨⟨h1, h2, h3⟩, h4⟩ :=
-          (d.fixedUnipotent_mul_fixedWeylRepresentative_mul_inj b.property b'.property).mp h
-        exact congrArg Sum.inr (Prod.ext (Prod.ext h1 (Prod.ext h2 h3)) (Subtype.ext h4))
-    · by_cases hg : g ∈ d.fixedBorelSubgroup
-      · exact ⟨.inl ⟨g, hg⟩, rfl⟩
-      · obtain ⟨x, y, z, b, hb, rfl⟩ :=
-          d.exists_eq_fixedUnipotent_mul_fixedWeylRepresentative_mul hg
-        exact ⟨.inr ((x, y, z), ⟨b, hb⟩), rfl⟩
-  have : Finite d.fixedBorelSubgroup := Nat.finite_of_card_ne_zero <| by
-    rw [natCard_fixedBorelSubgroup]
-    exact mul_ne_zero (pow_ne_zero _ d.val.fieldOrder_pos.ne')
-      (Nat.sub_ne_zero_of_lt d.val.val.one_lt_fieldOrder)
-  rw [← Nat.card_congr (Equiv.ofBijective e he), Nat.card_sum, Nat.card_prod, Nat.card_prod,
-    Nat.card_prod, d.val.card_fixedField, natCard_fixedBorelSubgroup]
+  have : Finite d.fixedUnipotentSubgroup := Nat.finite_of_card_ne_zero <| by
+    rw [natCard_fixedUnipotentSubgroup]
+    exact pow_ne_zero _ d.val.fieldOrder_pos.ne'
+  -- The Bruhat decomposition with unique factors: `G = B ⊔ U n B`.
+  have h (g : d.FixedPoints) : g ∈ d.fixedBorelSubgroup ∨
+      g ∈ DoubleCoset.doubleCoset d.fixedWeylRepresentative
+        (d.fixedUnipotentSubgroup : Set d.FixedPoints) d.fixedBorelSubgroup := by
+    refine (em _).imp_right fun hg ↦ ?_
+    obtain ⟨x, y, z, b, hb, rfl⟩ := d.exists_eq_fixedUnipotent_mul_fixedWeylRepresentative_mul hg
+    exact DoubleCoset.mem_doubleCoset.mpr
+      ⟨_, d.fixedUnipotent_mem_fixedUnipotentSubgroup x y z, b, hb, rfl⟩
+  rw [d.fixedBorelSubgroup.card_eq_card_quotient_mul_card_subgroup,
+    Subgroup.natCard_quotient_eq_one_add_natCard_of_mem_or_mem_doubleCoset
+      d.fixedUnipotentSubgroup_le_fixedBorelSubgroup
+      d.fixedWeylRepresentative_notMem_fixedBorelSubgroup h
+      fun u hu u' hu' b hb b' hb' huv ↦ congrArg (fun p ↦ (p.1 : d.FixedPoints)) <|
+        Subgroup.mul_mul_injective_of_disjoint _ _
+          d.disjoint_fixedUnipotentSubgroup_map_conj_fixedBorelSubgroup
+          (a₁ := (⟨u, hu⟩, ⟨b, hb⟩)) (a₂ := (⟨u', hu'⟩, ⟨b', hb'⟩)) huv,
+    natCard_fixedUnipotentSubgroup, natCard_fixedBorelSubgroup]
   ring
 
 end TauCeti.ReeG2LieIndex
