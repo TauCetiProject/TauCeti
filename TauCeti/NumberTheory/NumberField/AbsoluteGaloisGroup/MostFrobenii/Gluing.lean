@@ -34,7 +34,8 @@ inclusions (which automatically implies that `N₀` and each `N t` are open in `
   of `G_F` that is equivalent on each `N t` to `ρ t` is attached to `P`, provided every Frobenius
   datum has its Frobenius element in some `N t`.
 * `TauCeti.ContinuousRep.IsAttached.exists_isAttached_of_open_subgroups`: over a Hausdorff
-  topological field `K` and a finite-dimensional space `M` carrying the `K`-module topology, if
+  topological field `K` and finite-dimensional spaces `M`, `M'` carrying their `K`-module
+  topologies, if
   `N₀ ⊔ Subgroup.closure I = ⊤`, every conjugate of every `s ∈ I` lies in every `N t` and is
   killed by `ρ t`, and every Frobenius datum has its Frobenius element in some `N t`, then `ρ₀`
   extends to a continuous representation `R` of `G_F` attached to `P` with
@@ -78,7 +79,7 @@ variable {F K M M' : Type*} [Field F] [NumberField F]
 to a representation `ρ t` attached to `P` along `(N t).subtype` is attached to `P` on `G_F`,
 provided every Frobenius datum has its Frobenius element in some `N t`. -/
 theorem of_locally_equiv {ι : Type*} {N : ι → Subgroup (Field.absoluteGaloisGroup F)}
-    {ρ : (t : ι) → ContinuousRep (N t) K M}
+    {ρ : (t : ι) → ContinuousRep (N t) K M'}
     (hρ : ∀ t : ι, (ρ t).IsAttached P (N t).subtype)
     {R : ContinuousRep (Field.absoluteGaloisGroup F) K M}
     (hR_ss : R.toRepresentation.IsSemisimpleRepresentation)
@@ -130,8 +131,9 @@ theorem exists_equiv_on_inf {N₀ N₁ : Subgroup (Field.absoluteGaloisGroup F)}
 
 open Subgroup in
 /-- **Gluing attached representations on open normal subgroups.** Over a Hausdorff topological
-field `K`, let `M` be a finite-dimensional `K`-vector space carrying the `K`-module topology, and
-let `ρ₀` on a normal subgroup `N₀ ≤ G_F` and `ρ t` on normal subgroups `N t ≤ G_F` be attached to
+field `K`, let `M`, `M'` be finite-dimensional `K`-vector spaces carrying their `K`-module
+topologies, and let `ρ₀` (on `M`) on a normal subgroup `N₀ ≤ G_F` and `ρ t` (on `M'`) on normal
+subgroups `N t ≤ G_F` be attached to
 `P` along the subgroup inclusions. If `N₀ ⊔ Subgroup.closure I = ⊤`, every conjugate of every
 `s ∈ I` lies in every `N t` and is killed by `ρ t`, and every Frobenius datum has its Frobenius
 element in some `N t`, then `ρ₀` extends to a continuous representation `R` of `G_F` attached to
@@ -140,7 +142,7 @@ theorem exists_isAttached_of_open_subgroups {ι : Type*}
     {N₀ : Subgroup (Field.absoluteGaloisGroup F)} [N₀.Normal]
     {ρ₀ : ContinuousRep N₀ K M} (hρ₀ : ρ₀.IsAttached P N₀.subtype)
     {N : ι → Subgroup (Field.absoluteGaloisGroup F)} [∀ t : ι, (N t).Normal]
-    {ρ : (t : ι) → ContinuousRep (N t) K M}
+    {ρ : (t : ι) → ContinuousRep (N t) K M'}
     (hρ : ∀ t : ι, (ρ t).IsAttached P (N t).subtype)
     {I : Set (Field.absoluteGaloisGroup F)}
     (h_gen : N₀ ⊔ Subgroup.closure I = ⊤)
