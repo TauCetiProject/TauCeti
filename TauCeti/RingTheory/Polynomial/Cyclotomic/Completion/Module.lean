@@ -23,6 +23,12 @@ every projection, and the projections `TauCeti.PolyFamilyLimitModule.proj`, the 
 `TauCeti.PolyFamilyLimitModule.of`, extensionality and the universal property of that limit apply
 to it directly.
 
+It carries the inverse-limit topology of that limit, for which it is complete and Hausdorff and the
+action of `R[q]^S` is continuous. The submodules `f M[q]^S` form a neighborhood basis of `0`, and
+the image of `M[q]` is dense. A family in `M[q]^S` is summable exactly when, for every index `f`,
+all but finitely many of its members vanish modulo `f`
+(`TauCeti.PolyFamilyLimitModule.summable_iff_forall_eventually_proj_eq_zero`).
+
 The main result is the completed kernel theorem `TauCeti.CycloCompletionModule.ker_proj`: the
 kernel of the projection `M[q]^S → M[q]/f M[q]` is `f M[q]^S`. It holds for every `R`-module `M`,
 with no torsion-freeness assumption, because every index is monic and a monic polynomial acts
@@ -40,6 +46,9 @@ The completion is zero when `M` is zero, and when `S` contains no positive order
 
 * `TauCeti.CycloCompletionModule.ker_proj`, `TauCeti.CycloCompletionModule.proj_eq_zero_iff`: the
   completed kernel theorem.
+* `TauCeti.CycloCompletionModule.hasBasis_nhds_zero_span_smul_top`: the submodules `f M[q]^S` form a
+  neighborhood basis of `0`.
+* `TauCeti.CycloCompletionModule.denseRange_of`: the image of `M[q]` is dense.
 * `TauCeti.CycloCompletionModule.subsingleton_of_subset_zero`: without positive orders the
   completion is zero.
 
@@ -53,6 +62,7 @@ public section
 noncomputable section
 
 open Polynomial
+open scoped Topology
 
 namespace TauCeti
 
@@ -83,6 +93,18 @@ theorem proj_eq_zero_iff (f : cycloIndex R S) (x : CycloCompletionModule R S M) 
     proj f x = 0 ↔ ∃ y, (f : R[X]) • y = x :=
   proj_eq_zero_iff_of_isSMulRegular (fun g ↦ ⟨f * g, Submonoid.coe_mul _ f g⟩)
     (PolynomialModule.isSMulRegular_of_monic (monic_of_mem_cycloIndex f.property)) x
+
+/-- The submodules `f M[q]^S`, for the indices `f`, form a neighborhood basis of `0` in `M[q]^S`. -/
+theorem hasBasis_nhds_zero_span_smul_top :
+    (𝓝 (0 : CycloCompletionModule R S M)).HasBasis (fun _ : cycloIndex R S ↦ True)
+      fun f ↦ (Ideal.span {(f : R[X])} • ⊤ : Submodule R[X] (CycloCompletionModule R S M)) := by
+  simpa only [ker_proj] using
+    hasBasis_nhds_zero (N := PolynomialModule R M) (cycloIndex.directed_dvd (R := R) (S := S))
+
+/-- The image of the polynomial module `M[q]` is dense in `M[q]^S`. -/
+theorem denseRange_of :
+    DenseRange (of (fun f : cycloIndex R S ↦ (f : R[X])) (PolynomialModule R M)) :=
+  PolyFamilyLimitModule.denseRange_of (cycloIndex.directed_dvd (R := R) (S := S))
 
 /-- Without positive orders, `M[q]^S` is zero: it is a module over the zero ring `R[q]^S`. -/
 theorem subsingleton_of_subset_zero (hS : S ⊆ {0}) : Subsingleton (CycloCompletionModule R S M) :=
