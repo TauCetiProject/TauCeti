@@ -74,6 +74,16 @@ theorem measurable_sup_apply [OrderBot α] {ι : Type*} (s : Finset ι) {f : ι 
   ext x
   simp
 
+/-- The pointwise supremum `x ↦ s.sup (f · x)` of finitely many a.e.-measurable functions is
+a.e.-measurable. The index set may be empty. -/
+theorem aemeasurable_sup_apply [OrderBot α] {ι : Type*} {μ : Measure δ} (s : Finset ι)
+    {f : ι → δ → α} (hf : ∀ i ∈ s, AEMeasurable (f i) μ) :
+    AEMeasurable (fun x ↦ s.sup (f · x)) μ := by
+  convert Finset.sup_induction (p := fun g ↦ AEMeasurable g μ) (s := s) (f := f)
+    aemeasurable_const (fun _ h₁ _ h₂ ↦ h₁.sup h₂) hf using 1
+  ext x
+  simp
+
 end SemilatticeSup
 
 end Finset

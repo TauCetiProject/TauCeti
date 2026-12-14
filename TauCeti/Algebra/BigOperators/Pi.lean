@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.BigOperators.Pi
+public import TauCeti.Algebra.Group.Hom.Lift
 public import Mathlib.Algebra.BigOperators.Group.Finset.Piecewise
 public import Mathlib.Algebra.Order.BigOperators.Group.Finset
 import Mathlib.Algebra.Order.Ring.Abs
@@ -42,6 +43,11 @@ coordinate `i` to another coordinate.
   degree has another positive entry.
 * `Pi.induction_on_single_of_sum_eq`: induction over the exponent vectors of degree `d`, starting
   from `Pi.single i d` and moving one unit at a time from the coordinate `i` to another coordinate.
+* `Pi.monoidHomMulEquiv_symm_apply`: the inverse of `Pi.monoidHomMulEquiv` is `a ↦ ∏ i, ψ i (a i)`.
+* `MonoidHom.existsUnique_forall_eq_prod_iff_ker_le`: a homomorphism out of a group factors
+  uniquely as `g ↦ ∏ i, ψ i (f g i)` through a surjection `f` onto a finite product of commutative
+  groups exactly when it kills the kernel of `f`; `MonoidHom.eq_of_forall_prod_eq`: such a family
+  `ψ` is determined by its products.
 * `TauCeti.multiIndex_induction_add_single`: induction on exponent vectors by adding unit vectors.
 * `TauCeti.sum_abs_eq_one_iff`: an integer vector of `ℓ¹` norm `1` is `± Pi.single i 1`.
 * `TauCeti.sum_abs_pi_single_sub_pi_single`: the `ℓ¹` norm of `Pi.single i a - Pi.single j b`
@@ -159,6 +165,53 @@ theorem Pi.induction_on_single_of_sum_eq [Fintype ι] [DecidableEq ι] {d : ℕ}
     refine step β j hji hα (ih (by simp [sum_add_distrib, hα]) ?_)
     simp [hji.symm] at hm ⊢
     omega
+
+/-- The inverse of `Pi.monoidHomMulEquiv` sends a family `ψ` to `a ↦ ∏ i, ψ i (a i)`. -/
+@[to_additive (attr := simp) /-- The inverse of `Pi.addMonoidHomAddEquiv` sends a family `ψ` to
+`a ↦ ∑ i, ψ i (a i)`. -/]
+theorem Pi.monoidHomMulEquiv_symm_apply {ι M : Type*} {A : ι → Type*} [Fintype ι] [DecidableEq ι]
+    [∀ i, CommMonoid (A i)] [CommMonoid M] (ψ : (i : ι) → A i →* M) (a : (i : ι) → A i) :
+    (Pi.monoidHomMulEquiv A M).symm ψ a = ∏ i, ψ i (a i) := by
+  -- The inverse function of `Pi.monoidHomMulEquiv` has no apply lemma; unfold it.
+  change (∏ i, (ψ i).comp (Pi.evalMonoidHom A i)) a = _
+  simp only [MonoidHom.finsetProd_apply, MonoidHom.comp_apply, Pi.evalMonoidHom_apply]
+
+namespace MonoidHom
+
+variable {G M : Type*} {A : ι → Type*} [Fintype ι] [CommMonoid M]
+
+/-- Through a surjection onto a finite product, a family of homomorphisms on the factors is
+determined by the products `g ↦ ∏ i, ψ i (f g i)`. -/
+@[to_additive /-- Through a surjection onto a finite product, a family of additive
+homomorphisms on the factors is determined by the sums `g ↦ ∑ i, ψ i (f g i)`. -/]
+theorem eq_of_forall_prod_eq [MulOneClass G] [∀ i, CommMonoid (A i)]
+    (f : G →* (i : ι) → A i) (hf : Function.Surjective f) {ψ ψ' : (i : ι) → A i →* M}
+    (h : ∀ g, ∏ i, ψ i (f g i) = ∏ i, ψ' i (f g i)) : ψ = ψ' := by
+  classical
+  refine (Pi.monoidHomMulEquiv A M).symm.injective
+    ((cancel_right hf).mp (MonoidHom.ext fun g ↦ ?_))
+  simpa only [comp_apply, Pi.monoidHomMulEquiv_symm_apply] using h g
+
+/-- A homomorphism `χ` out of a group factors uniquely as `g ↦ ∏ i, ψ i (f g i)` through a
+surjection `f` onto a finite product of commutative groups if and only if it kills the kernel of
+`f`. The target may be any commutative monoid. -/
+@[to_additive /-- An additive homomorphism `χ` out of an additive group factors uniquely as
+`g ↦ ∑ i, ψ i (f g i)` through a surjection `f` onto a finite product of additive commutative
+groups if and only if it kills the kernel of `f`. The target may be any additive commutative
+monoid. -/]
+theorem existsUnique_forall_eq_prod_iff_ker_le [Group G] [∀ i, CommGroup (A i)]
+    (χ : G →* M) (f : G →* (i : ι) → A i) (hf : Function.Surjective f) :
+    (∃! ψ : (i : ι) → A i →* M, ∀ g, χ g = ∏ i, ψ i (f g i)) ↔ f.ker ≤ χ.ker := by
+  classical
+  let e := Pi.monoidHomMulEquiv A M
+  have key (ψ : (i : ι) → A i →* M) :
+      (∀ g, χ g = ∏ i, ψ i (f g i)) ↔ (e.symm ψ).comp f = χ := by
+    simp only [MonoidHom.ext_iff, comp_apply, e, Pi.monoidHomMulEquiv_symm_apply, eq_comm]
+  exact (existsUnique_congr key).trans <|
+    (e.toEquiv.existsUnique_congr_left (p := fun φ ↦ φ.comp f = χ)).symm.trans
+      (existsUnique_comp_eq_iff_ker_le χ f hf)
+
+end MonoidHom
 
 namespace TauCeti
 

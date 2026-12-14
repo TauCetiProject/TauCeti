@@ -38,7 +38,7 @@ namespace TauCeti
 variable (K V : Type*) [Field K] [CharZero K] [AddCommGroup V] [Module K V]
 
 /-- A general integer-graded VOA, with finite pieces and a grading bounded below. -/
-structure VertexOperatorAxioms extends FormalVertexAxioms K V where
+structure VertexOperatorAlgebraAxioms extends FormalVertexAxioms K V where
   /-- The integer weight spaces on the existing state space. -/
   grading : ℤ → Submodule K V
   /-- Every state has a unique finite homogeneous decomposition. -/
@@ -63,31 +63,49 @@ structure VertexOperatorAxioms extends FormalVertexAxioms K V where
         (if m + n = 0 then (((m : K) ^ 3 - m) / 12 * centralCharge) • (1 : Module.End K V)
           else 0)
   /-- The zero Virasoro mode acts by the integer weight. -/
-  conformal_one_apply : ∀ {d : ℤ} {v : V}, v ∈ grading d →
+  ncoeff_one_field_conformalVector_apply : ∀ {d : ℤ} {v : V}, v ∈ grading d →
     ((field conformalVector)[[1]]) v = (d : K) • v
   /-- The minus-one Virasoro mode generates field translation. -/
-  field_conformal_zero : ∀ v : V,
+  field_ncoeff_zero_field_conformalVector_apply : ∀ v : V,
     field (((field conformalVector)[[0]]) v) = VertexOperator.derivative (field v)
   /-- All sufficiently negative weight spaces vanish. -/
   grading_bounded_below : ∃ N : ℤ, ∀ d : ℤ, d < N → grading d = ⊥
 
 /-- A CFT-type VOA is a general bounded-below VOA with vacuum degree zero and no negative states. -/
-structure CFTTypeVertexOperatorAxioms extends VertexOperatorAxioms K V where
+structure CFTTypeVertexOperatorAlgebraAxioms extends VertexOperatorAlgebraAxioms K V where
   /-- The degree-zero space is exactly the vacuum line. -/
   grading_zero : grading 0 = K ∙ vacuum
   /-- Every negative degree vanishes. -/
-  grading_negative : ∀ d : ℤ, d < 0 → grading d = ⊥
-  grading_bounded_below := ⟨0, grading_negative⟩
+  grading_eq_bot_of_neg : ∀ d : ℤ, d < 0 → grading d = ⊥
+  grading_bounded_below := ⟨0, grading_eq_bot_of_neg⟩
+
+attribute [simp] VertexOperatorAlgebraAxioms.vacuum_mem_grading_zero
+  VertexOperatorAlgebraAxioms.conformal_mem_grading_two
 
 omit [CharZero K]
 
-namespace VertexOperatorAxioms
+namespace VertexOperatorAlgebraAxioms
 
-variable {K V} (A : VertexOperatorAxioms K V)
+variable {K V} (A : VertexOperatorAlgebraAxioms K V)
+
+/-- On a subsingleton state space the Virasoro equations do not determine the central charge.
+This operation records that genuine zero-model freedom instead of imposing a normalization. -/
+def reselectCentralChargeOfSubsingleton [Subsingleton V] (c : K) :
+    VertexOperatorAlgebraAxioms K V :=
+  { A with
+    centralCharge := c
+    virasoro := fun _ _ ↦ by
+      ext v
+      exact Subsingleton.elim _ _ }
+
+@[simp]
+theorem reselectCentralChargeOfSubsingleton_centralCharge [Subsingleton V] (c : K) :
+    (A.reselectCentralChargeOfSubsingleton c).centralCharge = c := by
+  simp only [reselectCentralChargeOfSubsingleton]
 
 /-- A VOA is determined by its formal vertex algebra, grading, conformal state and charge. -/
 @[ext]
-theorem ext {A B : VertexOperatorAxioms K V}
+theorem ext {A B : VertexOperatorAlgebraAxioms K V}
     (h : A.toFormalVertexAxioms = B.toFormalVertexAxioms) (hg : A.grading = B.grading)
     (hc : A.conformalVector = B.conformalVector) (hk : A.centralCharge = B.centralCharge) :
     A = B := by
@@ -102,6 +120,11 @@ def L (n : ℤ) : Module.End K V := (A.field A.conformalVector)[[n + 1]]
 theorem L_def (n : ℤ) : A.L n = (A.field A.conformalVector)[[n + 1]] := by
   simp only [L]
 
+@[simp]
+theorem reselectCentralChargeOfSubsingleton_L [Subsingleton V] (c : K) (n : ℤ) :
+    (A.reselectCentralChargeOfSubsingleton c).L n = A.L n := by
+  simp only [L, reselectCentralChargeOfSubsingleton]
+
 /-- The Virasoro modes satisfy the full integer commutator identity. -/
 theorem lie_L (m n : ℤ) :
     ⁅A.L m, A.L n⁆ = ((m : K) - n) • A.L (m + n) +
@@ -112,7 +135,7 @@ theorem lie_L (m n : ℤ) :
 /-- L0 acts by the weight on every homogeneous state. -/
 theorem L_zero_apply {d : ℤ} {v : V} (hv : v ∈ A.grading d) :
     A.L 0 v = (d : K) • v :=
-  A.conformal_one_apply hv
+  A.ncoeff_one_field_conformalVector_apply hv
 
 /-- The integer grading is exactly the spectral grading of the zero Virasoro mode. -/
 theorem grading_eq_eigenspace_L_zero [CharZero K] (d : ℤ) :
@@ -121,21 +144,22 @@ theorem grading_eq_eigenspace_L_zero [CharZero K] (d : ℤ) :
     intro q v hv
     exact Module.End.mem_eigenspace_iff.mpr (A.L_zero_apply hv)
   have hindep := (Module.End.eigenspaces_iSupIndep (A.L 0)).comp
-    (show Function.Injective (fun q : ℤ ↦ (q : K)) from Int.cast_injective)
+    (Int.cast_injective (α := K))
   exact congrFun ((hindep.le_iff_eq_of_iSup_eq_top
     A.isInternal_grading.submodule_iSup_eq_top).mp hle) d
 
 /-- Injectivity of the native state-field map identifies L(-1) with the actual translation. -/
+@[simp]
 theorem L_neg_one_eq_translation : A.L (-1) = A.translation := by
   apply LinearMap.ext
   intro v
   apply A.field_injective
   rw [L_def]
   simpa only [neg_add_cancel] using
-    (A.field_conformal_zero v).trans (A.field_translation v).symm
+    (A.field_ncoeff_zero_field_conformalVector_apply v).trans (A.field_translation v).symm
 
 /-- In characteristic zero, the field, conformal state and charge determine the VOA. -/
-theorem ext_of_formal_conformal_charge [CharZero K] {A B : VertexOperatorAxioms K V}
+theorem ext_of_formal_conformal_charge [CharZero K] {A B : VertexOperatorAlgebraAxioms K V}
     (hF : A.toFormalVertexAxioms = B.toFormalVertexAxioms)
     (hc : A.conformalVector = B.conformalVector) (hk : A.centralCharge = B.centralCharge) :
     A = B := by
@@ -146,51 +170,145 @@ theorem ext_of_formal_conformal_charge [CharZero K] {A B : VertexOperatorAxioms 
   have hg : A.grading = B.grading := by
     funext d
     rw [A.grading_eq_eigenspace_L_zero, B.grading_eq_eigenspace_L_zero, hL]
-  exact VertexOperatorAxioms.ext hF hg hc hk
+  exact VertexOperatorAlgebraAxioms.ext hF hg hc hk
 
-end VertexOperatorAxioms
-namespace CFTTypeVertexOperatorAxioms
+end VertexOperatorAlgebraAxioms
+namespace CFTTypeVertexOperatorAlgebraAxioms
 
 variable {K V}
+
+/-- Build a CFT-type VOA from its natural graded vertex algebra and a compatible integer grading.
+The vacuum weight and all field weights come from the graded parent. In characteristic zero, the
+conformal weight follows from its `L(0)` eigenvalue, so none of these three facts is repeated by
+concrete constructors. -/
+def ofGraded (B : GradedFormalVertexAxioms K V)
+    (G : ℤ → Submodule K V) (hGnat : ∀ n : ℕ, B.grading n = G (n : ℤ))
+    (hG : DirectSum.IsInternal G) (hfinite : ∀ d, FiniteDimensional K (G d))
+    (hneg : ∀ d : ℤ, d < 0 → G d = ⊥) (conformalVector : V) (centralCharge : K)
+    (virasoro : ∀ m n : ℤ,
+      ⁅(B.field conformalVector)[[m + 1]], (B.field conformalVector)[[n + 1]]⁆ =
+        ((m : K) - n) • (B.field conformalVector)[[m + n + 1]] +
+          (if m + n = 0 then (((m : K) ^ 3 - m) / 12 * centralCharge) •
+            (1 : Module.End K V) else 0))
+    (hLzero : ∀ {d : ℤ} {v : V}, v ∈ G d →
+      ((B.field conformalVector)[[1]]) v = (d : K) • v)
+    (hconformal : ((B.field conformalVector)[[1]]) conformalVector =
+      ((2 : ℤ) : K) • conformalVector)
+    (hLnegOne : ∀ v : V,
+      B.field (((B.field conformalVector)[[0]]) v) = VertexOperator.derivative (B.field v)) :
+    CFTTypeVertexOperatorAlgebraAxioms K V where
+  toFormalVertexAxioms := B.toFormalVertexAxioms
+  grading := G
+  isInternal_grading := hG
+  finiteDimensional_grading := hfinite
+  vacuum_mem_grading_zero := by
+    simpa only [hGnat, Nat.cast_zero] using B.vacuum_mem_grading_zero
+  hasWeight_field := B.hasWeight_field_of_naturalPieces G hGnat hneg
+  conformalVector := conformalVector
+  conformal_mem_grading_two := by
+    have hle : ∀ q : ℤ, G q ≤
+        Module.End.eigenspace ((B.field conformalVector)[[1]]) (q : K) := by
+      intro q v hv
+      exact Module.End.mem_eigenspace_iff.mpr (hLzero hv)
+    have hindep :=
+      (Module.End.eigenspaces_iSupIndep ((B.field conformalVector)[[1]])).comp
+        (Int.cast_injective (α := K))
+    have heq : G = fun q : ℤ ↦
+        Module.End.eigenspace ((B.field conformalVector)[[1]]) (q : K) :=
+      (hindep.le_iff_eq_of_iSup_eq_top hG.submodule_iSup_eq_top).mp hle
+    rw [heq]
+    exact Module.End.mem_eigenspace_iff.mpr hconformal
+  centralCharge := centralCharge
+  virasoro := virasoro
+  ncoeff_one_field_conformalVector_apply := hLzero
+  field_ncoeff_zero_field_conformalVector_apply := hLnegOne
+  grading_zero := by
+    simpa only [hGnat, Nat.cast_zero] using B.grading_zero
+  grading_eq_bot_of_neg := hneg
+
+/-- The characteristic-zero constructor retains the formal vertex algebra of its graded input. -/
+@[simp]
+theorem ofGraded_toFormalVertexAxioms (B : GradedFormalVertexAxioms K V)
+    [CharZero K]
+    (G : ℤ → Submodule K V) (hGnat : ∀ n : ℕ, B.grading n = G (n : ℤ))
+    (hG : DirectSum.IsInternal G) (hfinite : ∀ d, FiniteDimensional K (G d))
+    (hneg : ∀ d : ℤ, d < 0 → G d = ⊥) (conformalVector : V) (centralCharge : K)
+    (virasoro hLzero hconformal hLnegOne) :
+    (ofGraded B G hGnat hG hfinite hneg conformalVector centralCharge virasoro hLzero
+      hconformal hLnegOne).toFormalVertexAxioms = B.toFormalVertexAxioms := by
+  unfold ofGraded
+  rfl
+
+/-- The characteristic-zero constructor exposes its prescribed integer grading. -/
+@[simp]
+theorem ofGraded_grading (B : GradedFormalVertexAxioms K V)
+    [CharZero K]
+    (G : ℤ → Submodule K V) (hGnat : ∀ n : ℕ, B.grading n = G (n : ℤ))
+    (hG : DirectSum.IsInternal G) (hfinite : ∀ d, FiniteDimensional K (G d))
+    (hneg : ∀ d : ℤ, d < 0 → G d = ⊥) (conformalVector : V) (centralCharge : K)
+    (virasoro hLzero hconformal hLnegOne) (d : ℤ) :
+    (ofGraded B G hGnat hG hfinite hneg conformalVector centralCharge virasoro hLzero
+      hconformal hLnegOne).grading d = G d := by
+  unfold ofGraded
+  rfl
+
+/-- The characteristic-zero constructor exposes its prescribed conformal vector. -/
+@[simp]
+theorem ofGraded_conformalVector (B : GradedFormalVertexAxioms K V)
+    [CharZero K]
+    (G : ℤ → Submodule K V) (hGnat : ∀ n : ℕ, B.grading n = G (n : ℤ))
+    (hG : DirectSum.IsInternal G) (hfinite : ∀ d, FiniteDimensional K (G d))
+    (hneg : ∀ d : ℤ, d < 0 → G d = ⊥) (conformalVector : V) (centralCharge : K)
+    (virasoro hLzero hconformal hLnegOne) :
+    (ofGraded B G hGnat hG hfinite hneg conformalVector centralCharge virasoro hLzero
+      hconformal hLnegOne).conformalVector = conformalVector := by
+  unfold ofGraded
+  rfl
+
+/-- The characteristic-zero constructor exposes its prescribed central charge. -/
+@[simp]
+theorem ofGraded_centralCharge (B : GradedFormalVertexAxioms K V)
+    [CharZero K]
+    (G : ℤ → Submodule K V) (hGnat : ∀ n : ℕ, B.grading n = G (n : ℤ))
+    (hG : DirectSum.IsInternal G) (hfinite : ∀ d, FiniteDimensional K (G d))
+    (hneg : ∀ d : ℤ, d < 0 → G d = ⊥) (conformalVector : V) (centralCharge : K)
+    (virasoro hLzero hconformal hLnegOne) :
+    (ofGraded B G hGnat hG hfinite hneg conformalVector centralCharge virasoro hLzero
+      hconformal hLnegOne).centralCharge = centralCharge := by
+  unfold ofGraded
+  rfl
 
 /-- A CFT-type VOA is determined by its formal vertex algebra, grading, conformal state
 and central charge. -/
 @[ext]
-theorem ext {A B : CFTTypeVertexOperatorAxioms K V}
-    (h : A.toFormalVertexAxioms = B.toFormalVertexAxioms) (hg : A.grading = B.grading)
-    (hc : A.conformalVector = B.conformalVector) (hk : A.centralCharge = B.centralCharge) :
-    A = B := by
-  have hp : A.toVertexOperatorAxioms = B.toVertexOperatorAxioms :=
-    VertexOperatorAxioms.ext h hg hc hk
+theorem ext {A B : CFTTypeVertexOperatorAlgebraAxioms K V}
+    (h : A.toVertexOperatorAlgebraAxioms = B.toVertexOperatorAlgebraAxioms) : A = B := by
   cases A
   cases B
-  cases hp
+  cases h
   rfl
 
 /-- The CFT grading is the spectral grading of its zero Virasoro mode in characteristic zero. -/
 theorem grading_eq_eigenspace_L_zero [CharZero K]
-    (A : CFTTypeVertexOperatorAxioms K V) (d : ℤ) :
-    A.grading d = Module.End.eigenspace (A.toVertexOperatorAxioms.L 0) (d : K) :=
-  A.toVertexOperatorAxioms.grading_eq_eigenspace_L_zero d
+    (A : CFTTypeVertexOperatorAlgebraAxioms K V) (d : ℤ) :
+    A.grading d = Module.End.eigenspace (A.toVertexOperatorAlgebraAxioms.L 0) (d : K) :=
+  A.toVertexOperatorAlgebraAxioms.grading_eq_eigenspace_L_zero d
 
 /-- Characteristic-zero CFT bundles need no separate grading equality premise. -/
-theorem ext_of_formal_conformal_charge [CharZero K] {A B : CFTTypeVertexOperatorAxioms K V}
+theorem ext_of_formal_conformal_charge [CharZero K] {A B : CFTTypeVertexOperatorAlgebraAxioms K V}
     (hF : A.toFormalVertexAxioms = B.toFormalVertexAxioms)
     (hc : A.conformalVector = B.conformalVector) (hk : A.centralCharge = B.centralCharge) :
     A = B := by
-  have hp : A.toVertexOperatorAxioms = B.toVertexOperatorAxioms :=
-    VertexOperatorAxioms.ext_of_formal_conformal_charge hF hc hk
-  cases A
-  cases B
-  cases hp
-  rfl
+  have hp : A.toVertexOperatorAlgebraAxioms = B.toVertexOperatorAlgebraAxioms :=
+    VertexOperatorAlgebraAxioms.ext_of_formal_conformal_charge hF hc hk
+  exact CFTTypeVertexOperatorAlgebraAxioms.ext hp
 
-variable (A : CFTTypeVertexOperatorAxioms K V)
+variable (A : CFTTypeVertexOperatorAlgebraAxioms K V)
 
 /-- The nonnegative pieces of a CFT-type VOA give the canonical natural graded vertex algebra. -/
 def toGradedFormalVertexAxioms : GradedFormalVertexAxioms K V :=
   GradedFormalVertexAxioms.ofIntGrading A.toFormalVertexAxioms A.grading
-    A.isInternal_grading A.grading_zero A.grading_negative A.hasWeight_field
+    A.isInternal_grading A.grading_zero A.grading_eq_bot_of_neg A.hasWeight_field
 
 /-- The CFT projection retains its original formal vertex algebra. -/
 @[simp]
@@ -199,7 +317,7 @@ theorem toGradedFormalVertexAxioms_toFormalVertexAxioms :
   unfold toGradedFormalVertexAxioms
   exact GradedFormalVertexAxioms.ofIntGrading_toFormalVertexAxioms
     A.toFormalVertexAxioms A.grading A.isInternal_grading A.grading_zero
-      A.grading_negative A.hasWeight_field
+      A.grading_eq_bot_of_neg A.hasWeight_field
 
 /-- Natural grading in the CFT projection is integer grading restricted along the natural cast. -/
 @[simp]
@@ -208,73 +326,80 @@ theorem toGradedFormalVertexAxioms_grading (n : ℕ) :
   unfold toGradedFormalVertexAxioms
   exact GradedFormalVertexAxioms.ofIntGrading_grading
     A.toFormalVertexAxioms A.grading A.isInternal_grading A.grading_zero
-      A.grading_negative A.hasWeight_field n
+      A.grading_eq_bot_of_neg A.hasWeight_field n
 
-end CFTTypeVertexOperatorAxioms
+end CFTTypeVertexOperatorAlgebraAxioms
 
 end TauCeti
 
 public section
 namespace TauCeti
-variable {K V : Type*} [Field K] [CharZero K] [AddCommGroup V] [Module K V]
-  [Nontrivial V]
+variable {K V : Type*} [Field K] [NeZero (2 : K)] [NeZero (3 : K)]
+  [AddCommGroup V] [Module K V]
 
-namespace VertexOperatorAxioms
+namespace VertexOperatorAlgebraAxioms
 
-/-- On a nontrivial state space, the actual Virasoro modes determine the central charge. -/
-theorem centralCharge_eq_of_same_L (A B : VertexOperatorAxioms K V)
-    (hL : ∀ n : ℤ, A.L n = B.L n) : A.centralCharge = B.centralCharge := by
-  have hA : ⁅A.L 2, A.L (-2)⁆ = (4 : K) • A.L 0 +
+/-- The `(2, -2)` Virasoro commutator in a form shared by charge comparisons. -/
+private theorem lie_L_two_neg_two (A : VertexOperatorAlgebraAxioms K V) :
+    ⁅A.L 2, A.L (-2)⁆ = (4 : K) • A.L 0 +
       ((2 : K)⁻¹ * A.centralCharge) • (1 : Module.End K V) := by
-    have h := A.lie_L 2 (-2)
-    norm_num at h
-    simpa only [one_div] using h
-  have hB : ⁅B.L 2, B.L (-2)⁆ = (4 : K) • B.L 0 +
-      ((2 : K)⁻¹ * B.centralCharge) • (1 : Module.End K V) := by
-    have h := B.lie_L 2 (-2)
-    norm_num at h
-    simpa only [one_div] using h
-  rw [hL 2, hL (-2), hL 0] at hA
-  have hcentral := add_left_cancel (hA.symm.trans hB)
-  obtain ⟨v, hv⟩ := exists_ne (0 : V)
-  have hscalar : ((2 : K)⁻¹ * A.centralCharge) • v =
-      ((2 : K)⁻¹ * B.centralCharge) • v := by
-    simpa using congrArg (fun T : Module.End K V ↦ T v) hcentral
-  have hcoeff := smul_left_injective K hv hscalar
-  exact mul_left_cancel₀ (inv_ne_zero (by norm_num : (2 : K) ≠ 0)) hcoeff
+  have h := A.lie_L 2 (-2)
+  norm_num at h
+  have h12 : (12 : K) ≠ 0 := by
+    simpa only [show (12 : K) = (2 : K) * 2 * 3 by norm_num] using
+      mul_ne_zero (mul_ne_zero (NeZero.ne (2 : K)) (NeZero.ne (2 : K)))
+        (NeZero.ne (3 : K))
+  have hcoeff : (6 : K) / 12 = (2 : K)⁻¹ := by
+    field_simp [h12]
+    norm_num
+  simpa only [hcoeff] using h
 
-/-- On a nontrivial characteristic-zero space, field and conformal state determine the VOA. -/
-theorem ext_of_field_conformal {A B : VertexOperatorAxioms K V}
+/-- On a nontrivial state space, the three relevant Virasoro modes determine the central charge.
+Only `2` and `3` must be nonzero; characteristic zero is not needed. -/
+theorem centralCharge_eq_of_same_L (A B : VertexOperatorAlgebraAxioms K V)
+    [Nontrivial V]
+    (h2 : A.L 2 = B.L 2) (hneg2 : A.L (-2) = B.L (-2))
+    (h0 : A.L 0 = B.L 0) : A.centralCharge = B.centralCharge := by
+  have hA := lie_L_two_neg_two A
+  have hB := lie_L_two_neg_two B
+  rw [h2, hneg2, h0] at hA
+  have hcentral := add_left_cancel (hA.symm.trans hB)
+  have hcoeff := smul_left_injective K
+    (one_ne_zero : (1 : Module.End K V) ≠ 0) hcentral
+  exact mul_left_cancel₀ (inv_ne_zero (NeZero.ne (2 : K))) hcoeff
+
+/-- On a nontrivial space in which `2` and `3` are nonzero, field and conformal state determine
+the VOA. -/
+theorem ext_of_field_conformal {A B : VertexOperatorAlgebraAxioms K V}
+    [Nontrivial V] [CharZero K]
     (hf : A.field = B.field) (hc : A.conformalVector = B.conformalVector) : A = B := by
   have hF : A.toFormalVertexAxioms = B.toFormalVertexAxioms :=
     FormalVertexAxioms.ext hf
-  have hL : ∀ n : ℤ, A.L n = B.L n := by
-    intro n
+  have hL (n : ℤ) : A.L n = B.L n := by
     rw [A.L_def, B.L_def, hf, hc]
-  exact VertexOperatorAxioms.ext_of_formal_conformal_charge hF hc
-    (centralCharge_eq_of_same_L A B hL)
+  exact VertexOperatorAlgebraAxioms.ext_of_formal_conformal_charge hF hc
+    (centralCharge_eq_of_same_L A B (hL 2) (hL (-2)) (hL 0))
 
-end VertexOperatorAxioms
-namespace CFTTypeVertexOperatorAxioms
+end VertexOperatorAlgebraAxioms
+namespace CFTTypeVertexOperatorAlgebraAxioms
 
 /-- The existing VOA parent modes determine the central charge of a nontrivial CFT bundle. -/
-theorem centralCharge_eq_of_same_L (A B : CFTTypeVertexOperatorAxioms K V)
-    (hL : ∀ n : ℤ, A.toVertexOperatorAxioms.L n = B.toVertexOperatorAxioms.L n) :
+theorem centralCharge_eq_of_same_L (A B : CFTTypeVertexOperatorAlgebraAxioms K V)
+    [Nontrivial V]
+    (h2 : A.toVertexOperatorAlgebraAxioms.L 2 = B.toVertexOperatorAlgebraAxioms.L 2)
+    (hneg2 : A.toVertexOperatorAlgebraAxioms.L (-2) =
+      B.toVertexOperatorAlgebraAxioms.L (-2))
+    (h0 : A.toVertexOperatorAlgebraAxioms.L 0 = B.toVertexOperatorAlgebraAxioms.L 0) :
     A.centralCharge = B.centralCharge :=
-  VertexOperatorAxioms.centralCharge_eq_of_same_L
-    A.toVertexOperatorAxioms B.toVertexOperatorAxioms hL
+  VertexOperatorAlgebraAxioms.centralCharge_eq_of_same_L
+    A.toVertexOperatorAlgebraAxioms B.toVertexOperatorAlgebraAxioms h2 hneg2 h0
 
 /-- The CFT extension needs no grading or charge equality premise on a nontrivial space. -/
-theorem ext_of_field_conformal {A B : CFTTypeVertexOperatorAxioms K V}
+theorem ext_of_field_conformal {A B : CFTTypeVertexOperatorAlgebraAxioms K V}
+    [Nontrivial V] [CharZero K]
     (hf : A.field = B.field) (hc : A.conformalVector = B.conformalVector) : A = B := by
-  have hF : A.toFormalVertexAxioms = B.toFormalVertexAxioms :=
-    FormalVertexAxioms.ext hf
-  have hL : ∀ n : ℤ,
-      A.toVertexOperatorAxioms.L n = B.toVertexOperatorAxioms.L n := by
-    intro n
-    rw [A.toVertexOperatorAxioms.L_def, B.toVertexOperatorAxioms.L_def, hf, hc]
-  exact CFTTypeVertexOperatorAxioms.ext_of_formal_conformal_charge hF hc
-    (centralCharge_eq_of_same_L A B hL)
+  apply CFTTypeVertexOperatorAlgebraAxioms.ext
+  exact VertexOperatorAlgebraAxioms.ext_of_field_conformal hf hc
 
-end CFTTypeVertexOperatorAxioms
+end CFTTypeVertexOperatorAlgebraAxioms
 end TauCeti

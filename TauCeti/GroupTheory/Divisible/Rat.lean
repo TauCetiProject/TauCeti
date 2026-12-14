@@ -47,6 +47,8 @@ Consequently, in an `ℕ`-rootable group every element `x` is `r (ofAdd 1)` for 
   `TauCeti.pow_apply_inv_natCast_eq_one`, `TauCeti.exists_pow_eq_iff_apply_inv_natCast_eq_one`:
   powers of `χ (ofAdd q)` via rational scaling, `n`-th roots of unity from `χ (ofAdd 1) = 1`, and
   characterization of `n`-th powers of compatible systems in a commutative monoid.
+* `MonoidHom.apply_inv_natCast_pow_div`: for `m ≠ 0` and `n ∣ m`,
+  `χ (ofAdd (m : ℚ)⁻¹) ^ (m / n) = χ (ofAdd (n : ℚ)⁻¹)`.
 * `TauCeti.nsmul_apply_inv_natCast_eq_zero`, `TauCeti.nsmul_apply_inv_pow_succ`: for
   `χ : ℚ →+ A` with `χ 1 = 0`, `n • χ (1 / n) = 0` and `ℓ • χ (1 / ℓ ^ (k + 1)) = χ (1 / ℓ ^ k)`.
 -/
@@ -96,6 +98,13 @@ theorem apply_ofAdd_pow (f : Multiplicative ℚ →* M) (q : ℚ) (n : ℕ) :
 theorem apply_inv_natCast_pow (f : Multiplicative ℚ →* M) {n : ℕ} (hn : n ≠ 0) :
     f (ofAdd (n : ℚ)⁻¹) ^ n = f (ofAdd 1) := by
   rw [apply_ofAdd_pow, mul_inv_cancel₀ (Nat.cast_ne_zero.mpr hn)]
+
+/-- The values `f (ofAdd (n : ℚ)⁻¹)` are compatible along the power maps: for `m ≠ 0` and
+`n ∣ m`, `f (ofAdd (m : ℚ)⁻¹) ^ (m / n) = f (ofAdd (n : ℚ)⁻¹)`. -/
+theorem apply_inv_natCast_pow_div (f : Multiplicative ℚ →* M) {m n : ℕ} (hm : m ≠ 0)
+    (h : n ∣ m) : f (ofAdd (m : ℚ)⁻¹) ^ (m / n) = f (ofAdd (n : ℚ)⁻¹) := by
+  rw [apply_ofAdd_pow, ← div_eq_mul_inv, Nat.cast_div_charZero h,
+    div_div_cancel_left₀ (Nat.cast_ne_zero.mpr hm)]
 
 end MonoidHom
 

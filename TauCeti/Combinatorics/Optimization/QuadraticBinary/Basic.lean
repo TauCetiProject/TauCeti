@@ -97,6 +97,32 @@ theorem spin_eq_boolSign (x : ι → Bool) (i : ι) : spin x i = boolSign (x i) 
 theorem spin_def (x : ι → Bool) (i : ι) : spin x i = if x i then -1 else 1 :=
   boolSign_def (x i)
 
+/-- The spin at a site is a decreasing function of the configuration, for the order of `Bool`. -/
+theorem antitone_spin (i : ι) : Antitone fun x : ι → Bool ↦ spin x i := by
+  have key (a b : Bool) (hab : a ≤ b) : (if b then -1 else 1 : ℝ) ≤ if a then -1 else 1 := by
+    revert hab
+    cases a <;> cases b <;> simp
+  exact fun x y hxy ↦ by simpa only [spin_def] using key (x i) (y i) (hxy i)
+
+/-- The spin at a site is a modular function of the configuration. -/
+theorem spin_sup_add_spin_inf (x y : ι → Bool) (i : ι) :
+    spin (x ⊔ y) i + spin (x ⊓ y) i = spin x i + spin y i := by
+  have key (a b : Bool) : ((if a ⊔ b then -1 else 1 : ℝ) + if a ⊓ b then -1 else 1) =
+      (if a then -1 else 1) + if b then -1 else 1 := by
+    cases a <;> cases b <;> norm_num
+  simpa only [spin_def, Pi.sup_apply, Pi.inf_apply] using key (x i) (y i)
+
+/-- The product of the spins at two sites is a supermodular function of the configuration. -/
+theorem spin_mul_spin_add_le (x y : ι → Bool) (i j : ι) :
+    spin x i * spin x j + spin y i * spin y j ≤
+      spin (x ⊔ y) i * spin (x ⊔ y) j + spin (x ⊓ y) i * spin (x ⊓ y) j := by
+  have key (a b c d : Bool) :
+      ((if a then -1 else 1 : ℝ) * if b then -1 else 1) + (if c then -1 else 1) *
+        (if d then -1 else 1) ≤ (if a ⊔ c then -1 else 1) * (if b ⊔ d then -1 else 1) +
+          (if a ⊓ c then -1 else 1) * if b ⊓ d then -1 else 1 := by
+    cases a <;> cases b <;> cases c <;> cases d <;> norm_num
+  simpa only [spin_def, Pi.sup_apply, Pi.inf_apply] using key (x i) (x j) (y i) (y j)
+
 @[simp]
 theorem bit_of_true {x : ι → Bool} {i : ι} (h : x i = true) : bit x i = 1 := by
   simp [bit_def, h]
@@ -220,6 +246,18 @@ theorem prod_spin_bitFlip [DecidableEq ι] (S : Finset ι) (i : ι) (x : ι → 
     simp [hi]
   · simp only [hi, ↓reduceIte, one_mul]
     exact prod_congr rfl fun j hj ↦ by rw [spin_bitFlip_of_ne (ne_of_mem_of_not_mem hj hi)]
+
+/-- Flipping bit `i` changes the sum of the spins over `S` by `2 * spin x i` if `i ∈ S`, and
+leaves it unchanged otherwise. -/
+theorem sum_spin_sub_spin_bitFlip [DecidableEq ι] (S : Finset ι) (i : ι) (x : ι → Bool) :
+    ∑ j ∈ S, (spin x j - spin (bitFlip i x) j) = if i ∈ S then 2 * spin x i else 0 := by
+  have hj (j : ι) : spin x j - spin (bitFlip i x) j = if i = j then 2 * spin x i else 0 := by
+    rcases eq_or_ne j i with rfl | hji
+    · simp only [spin_bitFlip_self, ↓reduceIte]
+      ring
+    · simp only [spin_bitFlip_of_ne hji, sub_self, hji.symm, ↓reduceIte]
+  simp only [hj]
+  exact sum_ite_eq S i fun _ ↦ 2 * spin x i
 
 end BitSpin
 

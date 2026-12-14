@@ -256,6 +256,12 @@ theorem vacuumDegreePiece_eq_eigenspace (n : ℕ) :
       (isInternal_vacuumDegreePiece Φ hΦ hΦs a).submodule_iSup_eq_top |>.mp
         (vacuumDegreePiece_le_eigenspace Φ hΦ hΦs a)) n
 
+/-- The natural degree piece, written with the integer index used by VOA gradings. -/
+theorem vacuumDegreePiece_eq_eigenspace_intCast (n : ℕ) :
+    vacuumDegreePiece Φ hΦ hΦs a n =
+      (vacuumDegreeOperator Φ hΦ hΦs a).eigenspace ((n : ℤ) : K) := by
+  rw [Int.cast_natCast, vacuumDegreePiece_eq_eigenspace]
+
 /-- In characteristic zero, the degree operator `L₀` has no eigenvectors with negative integer
 eigenvalue, at every level. -/
 theorem eigenspace_vacuumDegreeOperator_intCast_eq_bot {m : ℤ} (hm : m < 0) :
