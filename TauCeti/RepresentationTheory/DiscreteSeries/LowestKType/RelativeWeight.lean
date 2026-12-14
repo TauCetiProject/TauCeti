@@ -40,8 +40,6 @@ and `ε r = ε' c` (see `TauCeti.lowestKType_def`), which this relabelling prese
 
 * `TauCeti.two_mul_fockRelWeight`, `TauCeti.DiscreteSeries.HasGap.two_mul_fockRelWeight`: twice
   the relative weight as the shifted entry plus sums of signs.
-* `Int.units_coe_mul_eq_ite`, `Int.units_mul_sign_add_eq_of_pos`,
-  `Int.units_mul_sign_add_eq_zero_of_abs_lt`: identities between products of signs.
 * `TauCeti.DiscreteSeries.IsMatching.fockRelWeight_eq`: matched rows and columns have equal
   relative weights.
 
