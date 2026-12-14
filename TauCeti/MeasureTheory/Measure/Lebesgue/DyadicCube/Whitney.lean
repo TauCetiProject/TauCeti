@@ -348,22 +348,10 @@ theorem infDist_zero_dyadicCube (k : ℤ) (s : Shape ι) :
       have hb := s.position_bounds i
       have hc : s.position i = -2 ∨ s.position i = -1 ∨
           s.position i = 0 ∨ s.position i = 1 := by omega
-      rcases hc with h | h | h | h
-      · have hyi : y i = -(2 : ℝ) ^ k := by simp [y, h]
-        rw [hyi, h, Real.dist_eq, abs_le]
-        push_cast
-        constructor <;> linarith
-      · have hyi : y i = 0 := by simp [y, h]
-        rw [hyi, h, Real.dist_eq, abs_le]
-        push_cast
-        constructor <;> linarith
-      · have hyi : y i = 0 := by simp [y, h]
-        rw [hyi, h, Real.dist_eq, abs_le]
-        push_cast
-        constructor <;> linarith
-      · have hyi : y i = (2 : ℝ) ^ k := by simp [y, h]
-        rw [hyi, h, Real.dist_eq, abs_le]
-        push_cast
+      rcases hc with h | h | h | h <;>
+        (conv_lhs => arg 1; simp [y, h]) <;>
+        rw [h, Real.dist_eq, abs_le] <;>
+        push_cast <;>
         constructor <;> linarith
     have hynorm : ‖y‖ ≤ (2 : ℝ) ^ k := by
       apply (pi_norm_le_iff_of_nonneg hr.le).mpr
