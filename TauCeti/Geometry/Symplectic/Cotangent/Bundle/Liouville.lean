@@ -51,6 +51,7 @@ and nothing here assumes finite dimension.
   vectors.
 * `TauCeti.CotangentBundle.mpullback_liouvilleForm`: its pullback by the section of a one-form.
 * `TauCeti.CotangentBundle.symplecticForm`: the canonical symplectic form `ω = -dλ`.
+* `TauCeti.CotangentBundle.mextDeriv_neg_liouvilleForm`: `-λ` is a primitive of `ω`.
 * `TauCeti.CotangentBundle.inChartAt_symplecticForm_apply`: its chart formula.
 * `TauCeti.CotangentBundle.isSymplectic_symplecticForm`: `ω` is symplectic.
 * `TauCeti.CotangentBundle.isLagrangian_ker_mfderiv_proj`: the fibres of `T*M → M` are
@@ -319,6 +320,11 @@ theorem symplecticForm_eq_neg_mextDerivₗ :
 theorem symplecticForm_eq_neg_mextDeriv :
     (symplecticForm I M).val = -mextDeriv (liouvilleForm I M).val := by
   rw [symplecticForm, NegMemClass.coe_neg, mextDerivₗ_apply]
+
+/-- `-λ` is a primitive of the canonical symplectic form `ω = -dλ`. -/
+theorem mextDeriv_neg_liouvilleForm :
+    mextDeriv (-liouvilleForm I M).val = (symplecticForm I M).val := by
+  rw [NegMemClass.coe_neg, mextDeriv_neg, symplecticForm_eq_neg_mextDeriv]
 
 /-- **Chart formula for the canonical symplectic form.** In every preferred chart of the cotangent
 bundle, the canonical symplectic form is the linear form

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.Curves.TwoChartModel.Map
 public import TauCeti.AlgebraicGeometry.Curves.TwoChartModel.FiniteChart
+import TauCeti.RingTheory.Algebraic.Basic
 
 /-!
 # Finite chart maps induced by an extension of function fields
@@ -55,13 +56,12 @@ theorem finiteChartMap_finite (hF' : IsFunctionField k F') {x : F} {x' : F'}
 theorem infinityChartMap_finite (hF' : IsFunctionField k F') {x : F} {x' : F'}
     (hx : Transcendental k x) (h : algebraMap F F' x = x') :
     (infinityChartMap (k := k) h).Finite := by
-  have hxinv : Transcendental k x⁻¹ := fun ha ↦ hx (IsAlgebraic.inv_iff.mp ha)
   have hinv : algebraMap F F' x⁻¹ = x'⁻¹ := by rw [map_inv₀, h]
   have heq : infinityChartMap (k := k) h = finiteChartMap (k := k) hinv := by
     ext z
     simp [coe_infinityChartMap_apply, coe_finiteChartMap_apply]
   rw [heq]
-  exact finiteChartMap_finite hF' hxinv hinv
+  exact finiteChartMap_finite hF' hx.inv hinv
 
 /-- The induced map of affine schemes on the finite charts is finite. -/
 theorem isFinite_specMap_finiteChartMap (hF' : IsFunctionField k F') {x : F} {x' : F'}

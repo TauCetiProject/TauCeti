@@ -67,7 +67,7 @@ private theorem ambientCounitPoint_weightTorus {B : Type*} [CommRing B] [Algebra
         (Derivation.pointInCounitAlgebra
           (H := GeneralLinear.coordinateHopfAlgebra R n ⧸ I.toIdeal) B
           (toConv (s.ofConv.comp π.toAlgHom)))) =
-      diagGL (fun i => DiagonalizableGroup.charOfPoint s.ofConv
+      Matrix.GeneralLinearGroup.diagonal (fun i => DiagonalizableGroup.charOfPoint s.ofConv
         (SplitTorus.weightCharacter (w i))) := by
   rw [GeneralLinear.counitPointsMulEquiv_eq_pointsMulEquiv]
   have hpoint :

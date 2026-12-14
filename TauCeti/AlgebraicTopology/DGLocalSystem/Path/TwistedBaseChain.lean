@@ -47,8 +47,8 @@ that the cellular boundary of that class is the combination of the classes of th
 coefficients `a · m_{x,y}`, where `m_{x,y}` acts on `L_b` through its degree-zero part, by
 monodromy. This is the cellular reduction of Brown's twisting cocycle with local coefficients. Its
 reading in relative homology, and the comparison of the transported classes with the cellular
-chains with local coefficients `TauCeti.twistedCellularChainGroup`, are made for cells of
-dimension at least `2` in `TauCeti.AlgebraicTopology.DGLocalSystem.Path.TwistedCellularComparison`
+chains with local coefficients `TauCeti.twistedCellularChainGroup`, are made in
+`TauCeti.AlgebraicTopology.DGLocalSystem.Path.TwistedCellularComparison`
 (`TauCeti.twistedCellularDifferential_twistedCellularChainGroupIso_inv_ι`).
 
 ## Main definitions

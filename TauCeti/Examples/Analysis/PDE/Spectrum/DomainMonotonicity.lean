@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.PDE.Spectrum.Interval
+public import TauCeti.Analysis.PDE.Spectrum.Interval.SineBasis
 import TauCeti.Analysis.InnerProductSpace.HilbertBasis.Dimension
 import TauCeti.MeasureTheory.Function.Lp.Basic
 
@@ -64,7 +64,7 @@ open Bornology MeasureTheory PDE Real TopologicalSpace
 /-- The `k`-th Dirichlet eigenvalue of `-Δ` on `(0, π)`, counted from `k = 0`, is `(k + 1)²`. -/
 theorem dirichletEigenvalue_intervalDomain_zero_pi (k : ℕ) :
     dirichletEigenvalue volume (intervalDomain 0 π) (fun _ ↦ 1) 0 0 k = ((k : ℝ) + 1) ^ 2 := by
-  rw [dirichletEigenvalue_laplacian_intervalDomain pi_pos, sub_zero,
+  rw [dirichletEigenvalue_laplacian_intervalDomain pi_pos.le, sub_zero,
     mul_div_cancel_right₀ _ pi_ne_zero]
 
 /-- The `k`-th Dirichlet eigenvalue of `-Δ` on `(0, π / 2)`, counted from `k = 0`, is

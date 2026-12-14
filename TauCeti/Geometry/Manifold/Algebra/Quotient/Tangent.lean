@@ -133,9 +133,11 @@ theorem mvfderiv_quotientMk_apply (σ : E ⧸ N → F) (z v : E) :
     (I' := 𝓘(𝕜, F)) (by simp) σ
   rw [N.mfderiv_quotientMk] at h
   -- Pass from `mvfderiv` to `mfderiv` on both sides, then use the chain rule `h`.
-  refine (mvfderiv_apply_eq_mfderiv_apply σ _ v).trans ?_
+  refine ((mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply σ _ v).trans
+    (NormedSpace.fromTangentSpace_apply _ _)).trans ?_
   refine Eq.trans ?_ (TauCeti.mvfderiv_eq_fderiv_apply (σ ∘ QuotientAddGroup.mk) z v)
-  refine Eq.trans ?_ (mvfderiv_apply_eq_mfderiv_apply (F := F) (σ ∘ QuotientAddGroup.mk) z v).symm
+  refine Eq.trans ?_ ((mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply (F := F)
+    (σ ∘ QuotientAddGroup.mk) z v).trans (NormedSpace.fromTangentSpace_apply _ _)).symm
   rw [h]
   exact (congrArg _ (ContinuousLinearMap.id_apply (R₁ := 𝕜) v)).symm.trans
     (ContinuousLinearMap.comp_apply (mfderiv 𝓘(𝕜, E) 𝓘(𝕜, F) σ (z : E ⧸ N))

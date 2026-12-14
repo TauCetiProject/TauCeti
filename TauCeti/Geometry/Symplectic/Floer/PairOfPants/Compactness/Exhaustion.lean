@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.LongNeckWindow
 import TauCeti.Data.ENNReal.NatCastDiv
+import TauCeti.Geometry.Symplectic.Floer.Manifold.Germ
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.Manifold
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Chart.Truncation
 import TauCeti.Geometry.Symplectic.Floer.Tameness
@@ -69,6 +70,8 @@ In the namespace `TauCeti.SmoothTwoForm.IsNondegenerate`:
   Floer pairs of pants on truncations `S_{Tₖ}` with `Tₖ → ∞` and energy at most `E₀` have a
   subsequence converging on the whole pair of pants off a finite set `Z` of bubbling points with
   `#Z * δ ≤ E₀`, for a threshold `δ > 0` depending only on the data.
+* `exists_pos_forall_subseq_off_finset_pairOfPants_of_eventuallyEq`: the same, for maps which need
+  not be `C³` on the whole pair of pants but agree near every point of `S_{Tₖ}` with maps which are.
 
 ## References
 
@@ -554,5 +557,104 @@ theorem exists_pos_forall_tendstoLocallyUniformlyOn_comp_subseq_off_finset_pairO
   filter_upwards [hconc z hz _ (ball_mem_nhds z hε)] with n hn
   exact TauCeti.MeasureTheory.le_setIntegral_of_ofReal_le_withDensity measurableSet_ball
     (hTm _) ((hint _).mono_set inter_subset_right) (fun y hy ↦ (hE _).1 y hy.2) hn
+
+/-- **Floer pairs of pants on exhausting truncations, through maps agreeing with them near the
+truncations.** The theorem for Floer pairs of pants on exhausting truncations, for maps `uₖ` which
+need not be `C³` on the whole pair of pants `S` but agree near every point of the truncation
+`S_{Tₖ}` with maps `u'ₖ` which are. The conclusions are those of that theorem, for the `uₖ`. -/
+theorem exists_pos_forall_subseq_off_finset_pairOfPants_of_eventuallyEq
+    (hω : ω.IsNondegenerate) (hH : ∀ r, Periodic (H r) 1)
+    (hHs : ∀ r, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 3 (uncurry (H r)))
+    (hJ : ∀ α, ContDiffOn ℝ 2 (almostComplexInChartAt I α J)
+      (thricePuncturedSphereReal ×ˢ (extChartAt I α).target))
+    (hJt : ∀ z ∈ thricePuncturedSphereReal, ∀ x, (hω.symplecticFormAt x).Tames (J z x))
+    {Jq : Puncture → ℝ → SmoothAlmostComplexStructure I M} (hJq : ∀ r t, ω.Tames (Jq r t))
+    (hJqp : ∀ r, Periodic (Jq r) 1)
+    (hJqs : ∀ r, ContMDiff (𝓘(ℝ).prod I) (I.prod 𝓘(ℝ, E →L[ℝ] E)) 2
+      (fun p : ℝ × M ↦ TotalSpace.mk' (E →L[ℝ] E)
+        (E := fun x : M ↦ TangentSpace I x →L[ℝ] TangentSpace I x)
+        p.2 ((Jq r p.1).toEndomorphism p.2)))
+    (hJend : ∀ r (ζ : ℝ × ℝ), 2 ≤ ζ.1 →
+      J (positiveEndChart r ζ) = (Jq r (r.endSign * ζ.2)).almostComplexStructureAt)
+    (he : ContMDiff I 𝓘(ℝ, F) 1 e) (he_inj : Injective e) :
+    ∃ δ > (0 : ℝ), ∀ ⦃T : ℕ → ℝ⦄ ⦃u u' : ℕ → ℝ × ℝ → M⦄ ⦃E₀ : ℝ⦄, Tendsto T atTop atTop →
+      (∀ k, ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 3 (u' k) thricePuncturedSphereReal) →
+      (∀ k, ∀ z ∈ equivRealProdCLM.symm ⁻¹' truncation (T k), u' k =ᶠ[𝓝 z] u k) →
+      (∀ k, ∀ z ∈ equivRealProdCLM.symm ⁻¹' truncation (T k),
+        IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J z (u k z))
+          (ω.perturbedMFDeriv (fun z x ↦ pairOfPantsPerturbation H (equivRealProdCLM.symm z) x 1)
+            (fun z x ↦ pairOfPantsPerturbation H (equivRealProdCLM.symm z) x Complex.I) (u k)
+            z).toLinearMap) →
+      (∀ k, IntegrableOn (ω.floerEnergyDensity
+        (fun z x ↦ pairOfPantsPerturbation H (equivRealProdCLM.symm z) x 1)
+        (fun z x ↦ pairOfPantsPerturbation H (equivRealProdCLM.symm z) x Complex.I) (u k))
+        (equivRealProdCLM.symm ⁻¹' truncation (T k))) →
+      (∀ k, ∫ z in equivRealProdCLM.symm ⁻¹' truncation (T k), ω.floerEnergyDensity
+        (fun z x ↦ pairOfPantsPerturbation H (equivRealProdCLM.symm z) x 1)
+        (fun z x ↦ pairOfPantsPerturbation H (equivRealProdCLM.symm z) x Complex.I) (u k) z ≤
+          E₀) →
+      ∃ (φ : ℕ → ℕ) (Z : Finset (ℝ × ℝ)) (v : ℝ × ℝ → M), StrictMono φ ∧
+        ↑Z ⊆ thricePuncturedSphereReal ∧ Z.card * δ ≤ E₀ ∧
+        (∀ z ∈ Z, ∀ ε > 0, ∀ᶠ n in atTop, δ ≤
+          ∫ y in ball z ε ∩ equivRealProdCLM.symm ⁻¹' truncation (T (φ n)), ω.floerEnergyDensity
+            (fun z x ↦ pairOfPantsPerturbation H (equivRealProdCLM.symm z) x 1)
+            (fun z x ↦ pairOfPantsPerturbation H (equivRealProdCLM.symm z) x Complex.I)
+            (u (φ n)) y) ∧
+        (∀ y ∈ thricePuncturedSphereReal \ ↑Z, ∃ N ∈ 𝓝 y, ∃ A', ∀ᶠ n in atTop, ∀ w ∈ N,
+          ω.floerEnergyDensity (fun z x ↦ pairOfPantsPerturbation H (equivRealProdCLM.symm z) x 1)
+            (fun z x ↦ pairOfPantsPerturbation H (equivRealProdCLM.symm z) x Complex.I)
+            (u (φ n)) w ≤ A') ∧
+        ContinuousOn v (thricePuncturedSphereReal \ ↑Z) ∧
+        TendstoLocallyUniformlyOn (fun n ↦ e ∘ u (φ n)) (e ∘ v) atTop
+          (thricePuncturedSphereReal \ ↑Z) ∧
+        ∀ z ∈ thricePuncturedSphereReal \ ↑Z, Tendsto (fun n ↦ u (φ n) z) atTop (𝓝 (v z)) := by
+  obtain ⟨δ, hδ, hconv⟩ :=
+    hω.exists_pos_forall_tendstoLocallyUniformlyOn_comp_subseq_off_finset_pairOfPants_of_truncation
+      hH hHs hJ hJt hJq hJqp hJqs hJend he he_inj
+  refine ⟨δ, hδ, fun T u u' E₀ hT hu' hagree hfl hint hle ↦ ?_⟩
+  have hTm (k : ℕ) := (isCompact_preimage_truncation (T k)).isClosed.measurableSet
+  -- On the truncations the energy densities of `u'ₖ` and of `uₖ` agree.
+  have hρ (k : ℕ) (z : ℝ × ℝ) (hz : z ∈ equivRealProdCLM.symm ⁻¹' truncation (T k)) :
+      ω.floerEnergyDensity (fun z x ↦ pairOfPantsPerturbation H (equivRealProdCLM.symm z) x 1)
+        (fun z x ↦ pairOfPantsPerturbation H (equivRealProdCLM.symm z) x Complex.I) (u' k) z =
+      ω.floerEnergyDensity (fun z x ↦ pairOfPantsPerturbation H (equivRealProdCLM.symm z) x 1)
+        (fun z x ↦ pairOfPantsPerturbation H (equivRealProdCLM.symm z) x Complex.I) (u k) z :=
+    ω.floerEnergyDensity_congr_of_eventuallyEq _ _ (hagree k z hz)
+  obtain ⟨φ, Z, v, hφ, hZ, hcard, hconc, hbd, hv, hev, hpt⟩ := hconv hT hu'
+    (fun k z hz ↦ ω.isComplexLinearMap_perturbedMFDeriv_of_eventuallyEq _ _ (hagree k z hz)
+      (hfl k z hz))
+    (fun k ↦ (hint k).congr_fun (fun z hz ↦ (hρ k z hz).symm) (hTm k))
+    (fun k ↦ (setIntegral_congr_fun (hTm k) (hρ k)).trans_le (hle k))
+  -- Every point of `S` has a neighbourhood in a truncation `S_R`, which lies in `S_{T (φ n)}`
+  -- for all large `n`; near its points `u' (φ n)` and `u (φ n)` then agree.
+  have hloc (y : ℝ × ℝ) (hy : y ∈ thricePuncturedSphereReal) : ∃ W ∈ 𝓝 y, ∀ᶠ n in atTop,
+      ∀ w ∈ W, u' (φ n) =ᶠ[𝓝 w] u (φ n) := by
+    obtain ⟨R, hR⟩ := exists_subset_interior_truncation
+      (isCompact_singleton (x := equivRealProdCLM.symm y))
+      (singleton_subset_iff.2 (mem_thricePuncturedSphereReal_iff.1 hy))
+    refine ⟨equivRealProdCLM.symm ⁻¹' truncation R, mem_of_superset
+      ((isOpen_interior.preimage equivRealProdCLM.symm.continuous).mem_nhds (hR rfl))
+      (preimage_mono interior_subset), ?_⟩
+    filter_upwards [(hT.comp hφ.tendsto_atTop).eventually_ge_atTop R] with n hn w hw
+    exact hagree _ w (preimage_mono (truncation_mono hn) hw)
+  refine ⟨φ, Z, v, hφ, hZ, hcard, fun z hz ε hε ↦ ?_, fun y hy ↦ ?_, hv, ?_, fun y hy ↦ ?_⟩
+  · filter_upwards [hconc z hz ε hε] with n hn
+    rwa [setIntegral_congr_fun (measurableSet_ball.inter (hTm _)) fun y hy ↦ hρ _ y hy.2] at hn
+  · obtain ⟨N, hN, A', hA'⟩ := hbd y hy
+    obtain ⟨W, hW, hWe⟩ := hloc y hy.1
+    refine ⟨N ∩ W, inter_mem hN hW, A', ?_⟩
+    filter_upwards [hA', hWe] with n hn hnW w hw
+    rw [← ω.floerEnergyDensity_congr_of_eventuallyEq _ _ (hnW w hw.2)]
+    exact hn w hw.1
+  · intro U hU y hy
+    obtain ⟨t, ht, hte⟩ := hev U hU y hy
+    obtain ⟨W, hW, hWe⟩ := hloc y hy.1
+    refine ⟨t ∩ W, inter_mem ht (mem_nhdsWithin_of_mem_nhds hW), ?_⟩
+    filter_upwards [hte, hWe] with n hn hnW w hw
+    simpa only [comp_apply, (hnW w hw.2).eq_of_nhds] using hn w hw.1
+  · obtain ⟨W, hW, hWe⟩ := hloc y hy.1
+    refine (hpt y hy).congr' ?_
+    filter_upwards [hWe] with n hn
+    exact (hn y (mem_of_mem_nhds hW)).eq_of_nhds
 
 end TauCeti.SmoothTwoForm.IsNondegenerate

@@ -13,6 +13,7 @@ import Mathlib.LinearAlgebra.Complex.Module
 import TauCeti.Analysis.CStarAlgebra.CStarMatrix
 import TauCeti.Analysis.CStarAlgebra.Exponential
 import TauCeti.Analysis.CStarAlgebra.Unitary.Connected
+import TauCeti.LinearAlgebra.Matrix.ConjTranspose
 
 /-!
 # Lifting unitaries of the identity component along surjections
@@ -31,10 +32,14 @@ restriction of a unitary of `C(𝔻)`, since `z` has winding number one.
 
 In particular a self-adjoint unitary lifts to a unitary
 (`IsSelfAdjoint.exists_mem_unitary_map_eq`), because it lies in the path component of `1`
-(`Unitary.joined_one_of_isSelfAdjoint`). Applied to the C⋆-algebras of matrices, a self-adjoint
-unitary matrix over `B` is the entrywise image of a unitary matrix over `A`
-(`IsSelfAdjoint.exists_mem_unitary_matrix_map_eq`); this is the lifting step of half-exactness of
-`K₀`.
+(`Unitary.joined_one_of_isSelfAdjoint`). Applied to the C⋆-algebras of matrices, a unitary matrix
+over `B` in the path component of `1` is the entrywise image of a unitary matrix over `A`
+(`Unitary.exists_mem_unitary_matrix_map_eq_of_mem_pathComponentOne`), and so is a self-adjoint
+unitary matrix (`IsSelfAdjoint.exists_mem_unitary_matrix_map_eq`); this is the lifting step of
+half-exactness of `K₀`. For every unitary matrix `u` over `B` the block-diagonal unitary
+`diag(u, u⋆)` lifts (`Unitary.exists_mem_unitary_matrix_map_eq_fromBlocks`), since it is the
+product of the self-adjoint unitaries `[[0, u], [u⋆, 0]]` and `[[0, 1], [1, 0]]`; this is the
+lifting step of the index map of `K`-theory.
 
 ## References
 
@@ -80,12 +85,12 @@ theorem IsSelfAdjoint.exists_mem_unitary_map_eq (φ : F) (hφ : Function.Surject
     (u := ⟨w, hw⟩) (Unitary.joined_one_of_isSelfAdjoint ⟨w, hw⟩ hsa)
   exact ⟨v, v.property, hv⟩
 
-/-- **Self-adjoint unitary matrices lift along surjections.** For a surjective unital star
-homomorphism `φ : A → B` of C⋆-algebras, every self-adjoint unitary matrix over `B` is the
-entrywise image of a unitary matrix over `A`. -/
-theorem IsSelfAdjoint.exists_mem_unitary_matrix_map_eq {n : Type*} [Fintype n] [DecidableEq n]
-    (φ : F) (hφ : Function.Surjective φ) {w : Matrix n n B} (hw : w ∈ unitary (Matrix n n B))
-    (hsa : IsSelfAdjoint w) : ∃ u ∈ unitary (Matrix n n A), u.map φ = w := by
+/-- **Unitary matrices of the identity component lift along surjections.** For a surjective unital
+star homomorphism `φ : A → B` of C⋆-algebras, every unitary matrix over `B` in the path component
+of `1` is the entrywise image of a unitary matrix over `A`. -/
+theorem Unitary.exists_mem_unitary_matrix_map_eq_of_mem_pathComponentOne {n : Type*} [Fintype n]
+    [DecidableEq n] (φ : F) (hφ : Function.Surjective φ) {w : unitary (Matrix n n B)}
+    (hw : w ∈ pathComponent 1) : ∃ u ∈ unitary (Matrix n n A), u.map φ = w := by
   -- `CStarMatrix n n A` and `CStarMatrix n n B` are C⋆-algebras for the spectral orders.
   let _ := CStarAlgebra.spectralOrder A
   let _ := CStarAlgebra.spectralOrderedRing A
@@ -102,10 +107,52 @@ theorem IsSelfAdjoint.exists_mem_unitary_matrix_map_eq {n : Type*} [Fintype n] [
   have hΦ (M : CStarMatrix n n A) :
       Φ M = CStarMatrix.ofMatrix ((CStarMatrix.ofMatrix.symm M).map φ) :=
     rfl
-  obtain ⟨u, hu, hΦu⟩ := IsSelfAdjoint.exists_mem_unitary_map_eq Φ
+  have h1 : Matrix.toCStarMatrixUnitary (1 : unitary (Matrix n n B)) = 1 :=
+    Subtype.ext (CStarMatrix.ofMatrix.symm.injective (by simp))
+  obtain ⟨v, -, hv⟩ := Unitary.exists_map_eq_of_mem_pathComponentOne Φ
     (fun M ↦ ⟨M.map (Function.surjInv hφ), by
       ext i j
-      simp [hΦ, Function.surjInv_eq hφ]⟩)
-    (CStarMatrix.ofMatrix_mem_unitary_iff.2 hw) (CStarMatrix.isSelfAdjoint_ofMatrix_iff.2 hsa)
-  exact ⟨CStarMatrix.ofMatrix.symm u, CStarMatrix.ofMatrix_symm_mem_unitary_iff.2 hu,
-    CStarMatrix.ofMatrix.injective (by rw [← hΦ, hΦu])⟩
+      simp [hΦ, Function.surjInv_eq hφ]⟩) (h1 ▸ hw.map Matrix.toCStarMatrixUnitary.continuous)
+  exact ⟨CStarMatrix.ofMatrix.symm v, CStarMatrix.ofMatrix_symm_mem_unitary_iff.2 v.prop,
+    CStarMatrix.ofMatrix.injective (by rw [← hΦ, hv, Matrix.coe_toCStarMatrixUnitary])⟩
+
+/-- **Self-adjoint unitary matrices lift along surjections.** For a surjective unital star
+homomorphism `φ : A → B` of C⋆-algebras, every self-adjoint unitary matrix over `B` is the
+entrywise image of a unitary matrix over `A`. -/
+theorem IsSelfAdjoint.exists_mem_unitary_matrix_map_eq {n : Type*} [Fintype n] [DecidableEq n]
+    (φ : F) (hφ : Function.Surjective φ) {w : Matrix n n B} (hw : w ∈ unitary (Matrix n n B))
+    (hsa : IsSelfAdjoint w) : ∃ u ∈ unitary (Matrix n n A), u.map φ = w := by
+  refine Unitary.exists_mem_unitary_matrix_map_eq_of_mem_pathComponentOne φ hφ (w := ⟨w, hw⟩) ?_
+  -- A self-adjoint unitary of the C⋆-algebra `CStarMatrix n n B` is joined to `1`.
+  let _ := CStarAlgebra.spectralOrder B
+  let _ := CStarAlgebra.spectralOrderedRing B
+  have h1 : Matrix.toCStarMatrixUnitary.symm (1 : unitary (CStarMatrix n n B)) = 1 :=
+    Subtype.ext (by simp)
+  rw [mem_pathComponent_iff]
+  have hsa' : IsSelfAdjoint (Matrix.toCStarMatrixUnitary ⟨w, hw⟩ : CStarMatrix n n B) := by
+    rw [Matrix.coe_toCStarMatrixUnitary]
+    exact CStarMatrix.isSelfAdjoint_ofMatrix_iff.2 hsa
+  simpa [h1] using (Unitary.joined_one_of_isSelfAdjoint _ hsa').map
+    Matrix.toCStarMatrixUnitary.symm.continuous
+
+open Matrix in
+/-- **`diag(u, u⋆)` lifts along surjections.** For a surjective unital star homomorphism
+`φ : A → B` of C⋆-algebras and a unitary matrix `u` over `B`, which need not lift, the
+block-diagonal unitary `diag(u, u⋆)` is the entrywise image of a unitary matrix over `A`: it is
+the product of the self-adjoint unitaries `[[0, u], [u⋆, 0]]` and `[[0, 1], [1, 0]]`. -/
+theorem Unitary.exists_mem_unitary_matrix_map_eq_fromBlocks {n : Type*} [Fintype n]
+    [DecidableEq n] (φ : F) (hφ : Function.Surjective φ) {u : Matrix n n B}
+    (hu : u ∈ unitary (Matrix n n B)) :
+    ∃ W ∈ unitary (Matrix (n ⊕ n) (n ⊕ n) A), W.map φ = fromBlocks u 0 0 (star u) := by
+  have hSa : IsSelfAdjoint (fromBlocks 0 u (star u) 0) :=
+    (isHermitian_zero.fromBlocks (star_eq_conjTranspose u).symm isHermitian_zero).isSelfAdjoint
+  have hS : fromBlocks 0 u (star u) 0 ∈ unitary (Matrix (n ⊕ n) (n ⊕ n) B) := by
+    rw [Unitary.mem_iff, hSa.star_eq]
+    simp [fromBlocks_multiply, Unitary.star_mul_self_of_mem hu, Unitary.mul_star_self_of_mem hu,
+      fromBlocks_one]
+  obtain ⟨V, hV, hVS⟩ := hSa.exists_mem_unitary_matrix_map_eq φ hφ hS
+  have hT : fromBlocks 0 1 1 0 ∈ unitary (Matrix (n ⊕ n) (n ⊕ n) A) := by
+    simp [Unitary.mem_iff, star_fromBlocks, fromBlocks_multiply, fromBlocks_one]
+  refine ⟨V * fromBlocks 0 1 1 0, mul_mem hV hT, ?_⟩
+  rw [Matrix.map_mul, hVS]
+  simp [fromBlocks_map, fromBlocks_multiply, Matrix.map_one]

@@ -10,7 +10,7 @@ public import TauCeti.Analysis.Calculus.GraphFlattening.Volume
 public import TauCeti.Analysis.Sobolev.W1p.MeasurePreserving
 import Mathlib.Analysis.Calculus.Rademacher
 import Mathlib.Analysis.InnerProductSpace.ProdL2
-import TauCeti.Analysis.Calculus.FDeriv.WithLp
+import TauCeti.Analysis.Calculus.Gradient.Prod
 import TauCeti.Analysis.Normed.Lp.ProdLp.Lipschitz
 
 /-!
@@ -173,7 +173,8 @@ theorem W1p.norm_compShearAlongEquivL_le (hν : ‖ν‖ ≤ 1) (hγ : Lipschitz
     (u : W1p μ V p) :
     ‖W1p.compShearAlongEquivL μ hν hγ hγν hUV u‖ ≤ (1 + K) * ‖u‖ := by
   rw [compShearAlongEquivL_apply]
-  refine ((compShearAlongL μ hν hγ hγν hUV).le_opNorm u).trans
+  -- Naming the exponent `p` lets the norm instances of `W1p` be found without a metavariable.
+  refine ((compShearAlongL (p := p) μ hν hγ hγν hUV).le_opNorm u).trans
     (mul_le_mul_of_nonneg_right ?_ (norm_nonneg u))
   exact (W1p.norm_compMeasurePreservingL_le _ _ _ _).trans_eq
     (max_eq_right (le_add_of_nonneg_right K.coe_nonneg))
@@ -282,7 +283,7 @@ theorem W1p.gradient_compGraphFlatteningEquivL_ae (hγ : LipschitzWith K γ)
   filter_upwards [W1p.gradient_compShearAlongEquivL_ae μ norm_toLp_one_zero
     (lipschitzWith_neg_comp_snd hγ) neg_comp_snd_add_smul
     (eq_preimage_shearAlong_of_eq_preimage_graphFlattening hγ.continuous hUV) u] with x hx
-  have hgrad := gradient_comp_withLp_snd (F := ℝ) (-γ) x
+  have hgrad := gradient_comp_snd (𝕜 := ℝ) (E := ℝ) (-γ) x
   simp only [Pi.neg_apply] at hgrad
   rw [W1p.compGraphFlatteningEquivL, hx, hgrad, ← coe_graphFlattening_eq_shearAlong γ hγ.continuous]
   apply (WithLp.ext_iff 2).2

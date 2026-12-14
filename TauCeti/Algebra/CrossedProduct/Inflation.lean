@@ -25,7 +25,9 @@ identifies the latter with the corresponding leg of the finite-quotient descript
 cohomology.
 
 The multiplicative-to-additive conversion is `Additive.ofMul`. Continuity follows because
-restriction has finite discrete target. Inflation turns products of cocycles into sums of
+restriction has finite discrete target. A cocycle with the carry values of `b ∈ Kˣ` at `g` inflates
+to a cocycle with the carry values of `b` along restriction to `L`
+(`TwoCocycle.inflateZ2_apply_of_carry`). Inflation turns products of cocycles into sums of
 classes, cohomologous finite cocycles determine the same continuous class, and passing to a larger
 finite Galois subextension, along any compatible pair agreeing with the inclusions into `Kˢ`, does
 not change the class. `TwoCocycle.refine` is the refinement along the inclusion `L ⊆ M`.
@@ -122,6 +124,21 @@ theorem coe_inflateZ2 (c : TwoCocycle K L) :
       fun p ↦ Additive.ofMul ((c.inflate L).toFun p.1 p.2) :=
   (rfl)
 
+/-- **The inflation of a cocycle with carry values has carry values.** If `c(gⁱ, gʲ)` is `b ∈ Kˣ`
+when `i + j ≥ d` and `1` otherwise, for `i, j < d`, and `σ, τ ∈ G_K` restrict on `L` to `g ^ p`
+and `g ^ q` with `p, q < d`, then the inflation of `c` takes the value `b` at `(σ, τ)` if
+`p + q ≥ d` and `1` otherwise. -/
+theorem inflateZ2_apply_of_carry {g : L ≃ₐ[K] L} {d : ℕ} {b : Kˣ} {c : TwoCocycle K L}
+    (hc : ∀ i j, i < d → j < d → c.toFun (g ^ i) (g ^ j) =
+      if d ≤ i + j then Units.map (algebraMap K L : K →* L) b else 1)
+    {σ τ : AbsoluteGaloisGroup K} {p q : ℕ} (hp : p < d) (hq : q < d)
+    (hpσ : AlgEquiv.restrictNormalHom L σ = g ^ p) (hqτ : AlgEquiv.restrictNormalHom L τ = g ^ q) :
+    ((Additive.toMul ((c.inflateZ2 L : AbsoluteGaloisGroup K × AbsoluteGaloisGroup K →
+      UnitsCoeff K) (σ, τ)) : (SeparableClosure K)ˣ) : SeparableClosure K) =
+      if d ≤ p + q then algebraMap K _ b else 1 := by
+  simp only [coe_inflateZ2, toMul_ofMul, inflate_toFun, hpσ, hqτ, hc p q hp hq]
+  split_ifs <;> simp
+
 /-- Inflation turns the pointwise product of cocycles into the sum of continuous cocycles. -/
 @[simp]
 theorem inflateZ2_mul (z w : TwoCocycle K L) :
@@ -167,8 +184,8 @@ group. -/
 theorem inflate_comap (c : TwoCocycle K L) : (c.comap π ι hπι).inflate M = c.inflate L := by
   ext g k
   rw [inflate_toFun, comap_toFun, inflate_toFun,
-    AlgEquiv.restrictNormalHom_of_compatible π ι hπι hι,
-    AlgEquiv.restrictNormalHom_of_compatible π ι hπι hι]
+    AlgEquiv.restrictNormalHom_of_compatible π ι g (hπι _) hι,
+    AlgEquiv.restrictNormalHom_of_compatible π ι k (hπι _) hι]
   simpa using hι (c.toFun (AlgEquiv.restrictNormalHom L g) (AlgEquiv.restrictNormalHom L k))
 
 variable [FiniteDimensional K L] [FiniteDimensional K M]
@@ -205,10 +222,8 @@ theorem val_refine_toFun_restrictNormalHom [Normal K M] (hLM : L ≤ M) (c : Two
         (AlgEquiv.restrictNormalHom M k)) =
       L.val (c.toFun (AlgEquiv.restrictNormalHom L g) (AlgEquiv.restrictNormalHom L k)) := by
   rw [refine_def, comap_toFun,
-    AlgEquiv.restrictNormalHom_of_compatible _ _ (inclusion hLM).restrictNormalHom_commutes
-      (coe_inclusion hLM),
-    AlgEquiv.restrictNormalHom_of_compatible _ _ (inclusion hLM).restrictNormalHom_commutes
-      (coe_inclusion hLM),
+    IntermediateField.restrictNormalHom_inclusion hLM g,
+    IntermediateField.restrictNormalHom_inclusion hLM k,
     Units.coe_map, MonoidHom.coe_ofClass, coe_val, coe_val, coe_inclusion]
 
 /-- Refining a cocycle to a larger finite normal subextension does not change its inflated

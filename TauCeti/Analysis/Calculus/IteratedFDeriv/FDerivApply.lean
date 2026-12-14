@@ -201,6 +201,28 @@ theorem ContDiff.norm_iteratedFDeriv_ofReal_fderiv_apply_le (hΦ : ContDiff ℝ 
 
 end OfReal
 
+/-- At a point where a bilinear-map family is `C^{k+1}`, evaluating its directional derivative
+on fixed vectors costs the product of the three vector norms. -/
+theorem ContDiffAt.norm_iteratedFDeriv_fderiv_apply_apply_apply_le
+    {X Y : Type*} [NormedAddCommGroup X] [NormedSpace 𝕜 X]
+    [NormedAddCommGroup Y] [NormedSpace 𝕜 Y]
+    {f : E → X →L[𝕜] Y →L[𝕜] F} {x : E} {k : ℕ}
+    (hf : ContDiffAt 𝕜 (k + 1) f x) (u : E) (v : X) (w : Y) :
+    ‖iteratedFDeriv 𝕜 k (fun y ↦ fderiv 𝕜 f y u v w) x‖ ≤
+      ‖iteratedFDeriv 𝕜 (k + 1) f x‖ * ‖u‖ * ‖v‖ * ‖w‖ := by
+  have hD := hf.fderiv_right_succ
+  have h₁ := norm_iteratedFDeriv_clm_apply_const (c := u) hD (n := k) le_rfl
+  have hDu := hD.clm_apply (contDiffAt_const (c := u))
+  have h₂ := norm_iteratedFDeriv_clm_apply_const (c := v) hDu (n := k) le_rfl
+  have h₃ := norm_iteratedFDeriv_clm_apply_const (c := w)
+    (hDu.clm_apply (contDiffAt_const (c := v))) (n := k) le_rfl
+  rw [norm_iteratedFDeriv_fderiv] at h₁
+  calc
+    _ ≤ ‖w‖ * (‖v‖ * (‖u‖ * ‖iteratedFDeriv 𝕜 (k + 1) f x‖)) :=
+      h₃.trans (mul_le_mul_of_nonneg_left (h₂.trans
+        (mul_le_mul_of_nonneg_left h₁ (norm_nonneg v))) (norm_nonneg w))
+    _ = _ := by ring
+
 /-- **The innermost derivative of an iterated derivative.** If `f` is `C^{k+1}` at `x`, the `k`-th
 iterated derivative of the directional derivative `y ↦ Df(y) v` at `x` is the `(k + 1)`-th
 iterated derivative of `f` at `x` with `v` in the last slot. Unlike

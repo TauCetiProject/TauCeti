@@ -89,6 +89,8 @@ depressed specialization of that formula is used to compare a quartic with its c
 * `Multiset.prod_map_prod_map_sub_erase_eq_neg_one_pow_mul_discr`: for a multiset `R` over a
   commutative ring, the discriminant of `∏_{w ∈ R} (X - w)` is up to sign the product
   `∏_{w ∈ R} ∏_{u ∈ R ∖ w} (w - u)` of the differences.
+* `Multiset.discr_prod_X_sub_C_eq_zero_of_not_nodup`: over a commutative ring, that discriminant
+  vanishes when `R` has a repeated element.
 * `Multiset.discr_prod_X_sub_C_ne_zero_iff`: over an integral domain, that discriminant vanishes
   exactly when `R` has a repeated element.
 * `Finset.prod_prod_erase_sub_eq_neg_one_pow_mul_discr`: the same product formula for
@@ -559,16 +561,16 @@ theorem discr_eq_leadingCoeff_pow_mul_prod_roots_sub_sq {r : Fin f.natDegree →
       ∏ i, ∏ j ∈ Ioi i, (r i - r j) ^ 2 := by
   classical
   by_cases hzero : f.map (algebraMap R L) = 0
-  · have hfdeg : f.natDegree = 0 := by simpa [hzero] using hr.natDegree_map.symm
+  · have hfdeg : f.natDegree = 0 := by simpa [hzero] using (hr.natDegree_map (by simp)).symm
     have hdiscr : f.discr = 1 := by rw [eq_C_of_natDegree_eq_zero hfdeg, discr_C]
     have : IsEmpty (Fin f.natDegree) := by simp [hfdeg]
     simp [hdiscr, hfdeg, Finset.prod_of_isEmpty]
   · have hnonzero : algebraMap R L f.leadingCoeff ≠ 0 := by
-      rw [← hr.leadingCoeff_map]
+      rw [← hr.leadingCoeff_map (by simp)]
       exact leadingCoeff_ne_zero.mpr hzero
     have hpdeg : (∏ i, (X - C (r i))).natDegree = f.natDegree := by simp
-    rw [← discr_map_of_natDegree_eq (algebraMap R L) hr.natDegree_map,
-      hr.map_eq_C_mul_prod_X_sub_C,
+    rw [← discr_map_of_natDegree_eq (algebraMap R L) (hr.natDegree_map (by simp)),
+      hr.map_eq_C_mul_prod_X_sub_C (by simp),
       TauCeti.discr_C_mul _ hnonzero, hpdeg, discr_prod_X_sub_C]
 
 end RootEnumeration
@@ -1209,20 +1211,33 @@ theorem prod_map_prod_map_sub_erase_eq_neg_one_pow_mul_discr [DecidableEq K] (R 
   convert h using 4
   simp [hφ, Multiset.map_map]
 
+/-- The discriminant of `∏_{w ∈ R} (X - w)` vanishes when `R` has a repeated element. -/
+theorem discr_prod_X_sub_C_eq_zero_of_not_nodup {R : Multiset K} (h : ¬ R.Nodup) :
+    (R.map fun w ↦ X - C w).prod.discr = 0 := by
+  classical
+  obtain ⟨w, hw⟩ : ∃ w, 1 < R.count w := by
+    simpa [Multiset.nodup_iff_count_le_one] using h
+  -- The product of the differences `w - u`, `u ∈ R ∖ w`, contains the factor `w - w`.
+  have h0 : (R.map fun w ↦ ((R.erase w).map fun u ↦ w - u).prod).prod = 0 :=
+    Multiset.prod_eq_zero (Multiset.mem_map.2 ⟨w, Multiset.count_pos.1 (by omega),
+      Multiset.prod_eq_zero (Multiset.mem_map.2 ⟨w, Multiset.count_pos.1
+        (by rw [Multiset.count_erase_self]; omega), sub_self w⟩)⟩)
+  rwa [prod_map_prod_map_sub_erase_eq_neg_one_pow_mul_discr,
+    (isUnit_neg_one.pow _).mul_right_eq_zero] at h0
+
 /-- The discriminant of `∏_{w ∈ R} (X - w)` is nonzero exactly when `R` has no repeated
 element. -/
 theorem discr_prod_X_sub_C_ne_zero_iff [IsDomain K] (R : Multiset K) :
     (R.map fun w ↦ X - C w).prod.discr ≠ 0 ↔ R.Nodup := by
   classical
+  refine ⟨fun h ↦ not_not.1 fun hnd ↦ h (discr_prod_X_sub_C_eq_zero_of_not_nodup hnd),
+    fun hR ↦ ?_⟩
   -- Up to a sign, the discriminant is the product of the differences `w - u`, `u ∈ R ∖ w`.
   rw [← mul_ne_zero_iff_left (pow_ne_zero _ (neg_ne_zero.2 one_ne_zero)),
     ← prod_map_prod_map_sub_erase_eq_neg_one_pow_mul_discr]
   simp only [ne_eq, Multiset.prod_eq_zero_iff, Multiset.mem_map, sub_eq_zero]
-  refine ⟨fun h ↦ Multiset.nodup_iff_count_le_one.2 fun w ↦ ?_, fun hR ⟨w, _, u, hu, hwu⟩ ↦
-    hR.notMem_erase (by subst hwu; exact hu)⟩
-  by_contra hw
-  exact h ⟨w, Multiset.count_pos.1 (by omega), w,
-    Multiset.count_pos.1 (by rw [Multiset.count_erase_self]; omega), rfl⟩
+  rintro ⟨w, _, u, hu, rfl⟩
+  exact hR.notMem_erase hu
 
 end Multiset
 

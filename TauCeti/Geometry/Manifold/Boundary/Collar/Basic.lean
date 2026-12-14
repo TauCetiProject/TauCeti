@@ -32,6 +32,8 @@ proved here.
   the normal coordinate in coordinate zero.
 * `EuclideanHalfSpace.collarDiffeomorph`: the same identification as a diffeomorphism of manifolds
   with corners.
+* `EuclideanHalfSpace.collarModelDiffeomorph`: the collar diffeomorphism out of the product model
+  charted over itself, at every regularity with the same underlying equivalence.
 * `TauCeti.euclideanHalfSpaceOneHomeomorphNNReal`: the one-dimensional half-space as `ℝ≥0`.
 * `TauCeti.euclideanHalfSpaceHomeomorphProd`: the inverse collar identification as a homeomorphism
   `EuclideanHalfSpace (n + 1) ≃ₜ ℝⁿ × ℝ≥0`, with the normal coordinate in `ℝ≥0`.
@@ -236,6 +238,38 @@ theorem contMDiff_collarDiffeomorph_symm_modelProd (n : ℕ) {k : WithTop ℕ∞
   change ContMDiff _ _ _ (collarEquiv n).symm at h
   rw [chartedSpaceSelf_prod] at h
   exact h
+
+/-- The collar diffeomorphism out of the product model `ModelProd` charted over itself, the chart
+structure of charts of manifolds modelled on `(𝓡 n).prod (𝓡∂ 1)`. Its underlying equivalence does
+not depend on `k` (`toHomeomorph_collarModelDiffeomorph`), so charts transported along it serve
+every regularity at once. -/
+def collarModelDiffeomorph (n : ℕ) (k : WithTop ℕ∞) :
+    ModelProd (EuclideanSpace ℝ (Fin n)) (EuclideanHalfSpace 1) ≃ₘ^k⟮(𝓡 n).prod (𝓡∂ 1),
+      𝓡∂ (n + 1)⟯ EuclideanHalfSpace (n + 1) where
+  toEquiv := (collarDiffeomorph (k := ⊤) n).toEquiv
+  contMDiff_toFun := contMDiff_collarDiffeomorph_modelProd n
+  contMDiff_invFun := contMDiff_collarDiffeomorph_symm_modelProd n
+
+/-- The collar diffeomorphism out of the product model acts as `collarDiffeomorph`. -/
+@[simp]
+theorem collarModelDiffeomorph_apply (n : ℕ) (k : WithTop ℕ∞)
+    (z : ModelProd (EuclideanSpace ℝ (Fin n)) (EuclideanHalfSpace 1)) :
+    collarModelDiffeomorph n k z = collarDiffeomorph (k := ⊤) n z :=
+  (rfl)
+
+/-- The inverse of the collar diffeomorphism out of the product model acts as the inverse of
+`collarDiffeomorph`. -/
+@[simp]
+theorem collarModelDiffeomorph_symm_apply (n : ℕ) (k : WithTop ℕ∞)
+    (y : EuclideanHalfSpace (n + 1)) :
+    (collarModelDiffeomorph n k).symm y = (collarDiffeomorph (k := ⊤) n).symm y :=
+  (rfl)
+
+/-- The homeomorphism underlying the collar diffeomorphism out of the product model is that of
+`collarDiffeomorph`, whatever the regularity `k`. -/
+theorem toHomeomorph_collarModelDiffeomorph (n : ℕ) (k : WithTop ℕ∞) :
+    (collarModelDiffeomorph n k).toHomeomorph = (collarDiffeomorph (k := ⊤) n).toHomeomorph :=
+  (rfl)
 
 /-- The collar diffeomorphism intertwines the models with corners: read through the model of the
 half-space and the product model of `ℝⁿ × [0, ∞)`, it is the linear equivalence

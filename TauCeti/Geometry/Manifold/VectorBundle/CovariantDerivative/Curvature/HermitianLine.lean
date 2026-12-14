@@ -21,6 +21,8 @@ Let `V` be a smooth real vector bundle of rank two with fibre inner products, `J
 of skew-adjoint complex structures and `∇` a metric connection for which `J` is parallel
 (`CovariantDerivative.IsHermitianLine`). Then `V` is a complex line bundle with a Hermitian metric,
 multiplication by `i` given by `J`, and `∇` is a unitary connection on it.
+In rank two, every metric connection preserves a smooth skew-adjoint complex structure
+(`CovariantDerivative.IsMetricCompatible.isHermitianLine`).
 
 **The curvature form.** The curvature `R(u, v)` is a multiple of `J`: `R(u, v) = f(u, v) J` for
 the real two-form `f(u, v) = -(1 / 2) tr (J ∘ R(u, v))` (`CovariantDerivative.lineCurvatureForm`,
@@ -35,6 +37,20 @@ section. So `f` is locally exact
 (`CovariantDerivative.IsHermitianLine.isSmoothForm_lineCurvatureForm`) and closed
 (`CovariantDerivative.IsHermitianLine.mextDeriv_lineCurvatureForm`).
 
+**Changing the connection.** Two unitary connections `∇'` and `∇` on `(V, J)` differ by a tensor
+`(∇' - ∇)_v` commuting with `J` and skew-adjoint, hence a multiple of `J`: `∇' = ∇ + θ ⊗ J` on
+differentiable sections (`CovariantDerivative.IsHermitianLine.apply_eq_add_lineDifferenceForm_smul`)
+for the smooth one-form `θ(v) = -(1 / 2) tr (J ∘ (∇' - ∇)_v)`
+(`CovariantDerivative.lineDifferenceForm`,
+`CovariantDerivative.IsHermitianLine.isSmoothForm_lineDifferenceForm`). Near a point with a unit
+section `u`, `θ` is the difference of the phase forms of `u` for the two connections, so the
+curvature forms differ by an exact form, `f_∇' = f_∇ + dθ`
+(`CovariantDerivative.IsHermitianLine.lineCurvatureForm_eq_add_mextDeriv`).
+
+**Change of unit section.** If `e` and `u` are sections of unit length and `u = z₀ e + z₁ J e`,
+their phase forms differ by the angle form of `(z₀, z₁)`: `θ_u = θ_e + z₀ dz₁ - z₁ dz₀`
+(`CovariantDerivative.IsHermitianLine.phaseForm_apply_eq_add`).
+
 In Taubes's passage from solutions of the Seiberg–Witten equations on a symplectic four-manifold
 to pseudoholomorphic curves, `V` is the twisting line `E` and `i F_∇ = -f` is compared with the
 current of the limiting curve through the cutoff current built from `f`, which lives in
@@ -44,9 +60,12 @@ current of the limiting curve through the cutoff current built from `f`, which l
 
 * `CovariantDerivative.IsHermitianLine`: a unitary connection on a Hermitian line.
 * `CovariantDerivative.lineCurvatureForm`: the real curvature form `f`, with `R = f J`.
+* `CovariantDerivative.lineDifferenceForm`: the one-form `θ` with `∇' = ∇ + θ ⊗ J`.
 
 ## References
 
+* S.-S. Chern, *A simple intrinsic proof of the Gauss–Bonnet formula for closed Riemannian
+  manifolds*, Ann. of Math. 45 (1944), 747–752.
 * C. H. Taubes, *SW ⇒ Gr: From the Seiberg–Witten equations to pseudo-holomorphic curves*,
   J. Amer. Math. Soc. 9 (1996), 845–918, §5.
 * S. Kobayashi and K. Nomizu, *Foundations of Differential Geometry*, Vol. I, Interscience,
@@ -55,8 +74,8 @@ current of the limiting curve through the cutoff current built from `f`, which l
 
 public section
 
-open Bundle FiberBundle Filter Set TauCeti
-open scoped ContDiff Manifold Topology
+open Bundle FiberBundle Filter Module Set TauCeti
+open scoped ContDiff InnerProductSpace Manifold Topology
 
 noncomputable section
 
@@ -110,16 +129,165 @@ theorem apply_comm (hL : cov.IsHermitianLine J) {σ : Π x : M, V x} {x : M}
 
 /-- The fibres of a Hermitian line have real dimension two. -/
 theorem finrank_fiber (hL : cov.IsHermitianLine J) (x : M) : Module.finrank ℝ (V x) = 2 :=
-  ((trivializationAt F V x).linearEquivAt ℝ x
-    (mem_baseSet_trivializationAt F V x)).finrank_eq.trans hL.finrank_eq_two
+  (VectorBundle.finrank_eq ℝ F V x).trans hL.finrank_eq_two
 
 /-- Multiplication by `J` is an isometry. -/
 theorem norm_apply (hL : cov.IsHermitianLine J) (x : M) (a : V x) : ‖J x a‖ = ‖a‖ :=
   norm_apply_of_skew_of_sq_neg_id (hL.inner_apply_left x) (hL.apply_apply x) a
 
+/-- In a fibre of a Hermitian line, the coordinates of `w` in the orthonormal frame `(a, J a)` of
+a unit vector `a` satisfy `⟪a, w⟫² + ⟪J a, w⟫² = ‖w‖²`. -/
+theorem inner_sq_add_inner_apply_sq_eq_norm_sq (hL : cov.IsHermitianLine J) {x : M} {a : V x}
+    (ha : ‖a‖ = 1) (w : V x) : inner ℝ a w ^ 2 + inner ℝ (J x a) w ^ 2 = ‖w‖ ^ 2 :=
+  (orthonormal_self_apply_of_skew_of_sq_neg_id (hL.inner_apply_left x) (hL.apply_apply x)
+    ha).inner_sq_add_inner_sq_eq_norm_sq (hL.finrank_fiber x) w
+
+/-- **The phase form under a change of unit section.** Let `e` and `u` be sections of a
+Hermitian line, differentiable at `x`, with `e` of length one near `x` and `u` of length one at
+`x`. Write `u = z₀ e + z₁ J e` with `z₀ = ⟪e, u⟫` and `z₁ = ⟪J e, u⟫`. Then the phase forms differ
+by the angle form of `(z₀, z₁)`: `θ_u = θ_e + z₀ dz₁ - z₁ dz₀` at `x`. -/
+theorem phaseForm_apply_eq_add (hL : cov.IsHermitianLine J) {e u : Π x : M, V x} {x : M}
+    (he : MDiffAt (T% e) x) (hu : MDiffAt (T% u) x) (he₁ : ∀ᶠ y in 𝓝 x, ‖e y‖ = 1)
+    (hu₁ : ‖u x‖ = 1) (v : TangentSpace I x) :
+    cov.phaseForm J u x v = cov.phaseForm J e x v +
+      (inner ℝ (e x) (u x) *
+          mextDeriv (RoughForm.ofFunction I fun y ↦ inner ℝ (J y (e y)) (u y)) x ![v] -
+        inner ℝ (J x (e x)) (u x) *
+          mextDeriv (RoughForm.ofFunction I fun y ↦ inner ℝ (e y) (u y)) x ![v]) := by
+  set z₀ : M → ℝ := fun y ↦ inner ℝ (e y) (u y)
+  set z₁ : M → ℝ := fun y ↦ inner ℝ (J y (e y)) (u y)
+  have hJe : MDiffAt (T% (fun y ↦ J y (e y))) x :=
+    ((hL.contMDiff x).mdifferentiableAt (by simp)).clm_bundle_apply he
+  have hz₀ : MDiffAt z₀ x := he.inner_bundle hu
+  have hz₁ : MDiffAt z₁ x := hJe.inner_bundle hu
+  -- Near `x`, `(e, J e)` is an orthonormal frame, so `u = z₀ e + z₁ J e`.
+  have hframe : ∀ᶠ y in 𝓝 x, u y = (z₀ • e + z₁ • fun y ↦ J y (e y)) y := by
+    filter_upwards [he₁] with y hy
+    exact (orthonormal_self_apply_of_skew_of_sq_neg_id (hL.inner_apply_left y)
+      (hL.apply_apply y) hy).eq_inner_smul_add_inner_smul (hL.finrank_fiber y) (u y)
+  have hcov := cov.isCovariantDerivativeOnUniv
+  have hcu : cov u x v = (z₀ x • cov e x v + d% z₀ x v • e x) +
+      (z₁ x • J x (cov e x v) + d% z₁ x v • J x (e x)) := by
+    rw [hcov.congr_of_eventuallyEq_of_mem hu hframe, hcov.add (hz₀.smul_section he)
+      (hz₁.smul_section hJe), add_apply, hcov.leibniz_apply he hz₀,
+      hcov.leibniz_apply hJe hz₁, hL.apply_comm he]
+  have he1 : ‖e x‖ = 1 := he₁.self_of_nhds
+  have hee : inner ℝ (e x) (e x) = (1 : ℝ) := by rw [real_inner_self_eq_norm_sq, he1]; norm_num
+  have hJeJe : inner ℝ (J x (e x)) (J x (e x)) = (1 : ℝ) := by
+    rw [real_inner_self_eq_norm_sq, hL.norm_apply, he1]; norm_num
+  have hJee : inner ℝ (J x (e x)) (e x) = (0 : ℝ) :=
+    TauCeti.inner_apply_self_eq_zero_of_skew (hL.inner_apply_left x) (e x)
+  have heJe : inner ℝ (e x) (J x (e x)) = (0 : ℝ) := by rw [real_inner_comm, hJee]
+  have hde : inner ℝ (e x) (cov e x v) = (0 : ℝ) := by
+    have h := hL.isMetricCompatible.inner_apply_self_eq_zero_of_eventuallyEq_const he (c := 1)
+      (he₁.mono fun y hy ↦ by simp [hy]) v
+    rwa [real_inner_comm]
+  have hJeJde : inner ℝ (J x (e x)) (J x (cov e x v)) = (0 : ℝ) := by
+    rw [hL.inner_apply_left, hL.apply_apply, inner_neg_right, hde]
+    norm_num
+  have heJde : inner ℝ (e x) (J x (cov e x v)) = -cov.phaseForm J e x v := by
+    rw [phaseForm_apply, hL.inner_apply_left, neg_neg]
+  have hJu : J x (u x) = z₀ x • J x (e x) - z₁ x • e x := by
+    rw [hframe.self_of_nhds]
+    simp [map_add, map_smul, hL.apply_apply, sub_eq_add_neg]
+  have hz : z₀ x ^ 2 + z₁ x ^ 2 = 1 := by
+    rw [hL.inner_sq_add_inner_apply_sq_eq_norm_sq he1, hu₁, one_pow]
+  have hd (z : M → ℝ) : d% z x v = mextDeriv (RoughForm.ofFunction I z) x ![v] :=
+    (mextDeriv_ofFunction_apply z x v).symm
+  rw [phaseForm_apply, hJu, hcu, hd z₀, hd z₁]
+  simp only [inner_add_right, inner_sub_left, inner_smul_left, inner_smul_right, hee, hJeJe,
+    hJee, heJe, hde, hJeJde, heJde, RCLike.conj_to_real, phaseForm_apply]
+  linear_combination (inner ℝ (J x (e x)) (cov e x v)) * hz
+
 end IsHermitianLine
 
 end Structure
+
+section Unitarity
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+  {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
+  {M : Type*} [TopologicalSpace M] [ChartedSpace H M] [T2Space M] [IsManifold I ∞ M]
+  {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
+  {V : M → Type*} [TopologicalSpace (TotalSpace F V)]
+  [∀ x, NormedAddCommGroup (V x)] [∀ x, InnerProductSpace ℝ (V x)]
+  [FiberBundle F V] [VectorBundle ℝ F V] [ContMDiffVectorBundle ∞ F V I]
+  [IsContMDiffRiemannianBundle I ∞ F V]
+  {cov : CovariantDerivative I F V} {J : Π x : M, V x →L[ℝ] V x}
+
+omit [FiniteDimensional ℝ E] [T2Space M] [IsManifold I ∞ M] in
+/-- For a metric connection on a bundle of rank two with a field `J` of skew-adjoint complex
+structures, `∇_v (J u) = J ∇_v u` at a point near which the section `u` has unit length. -/
+private theorem IsMetricCompatible.apply_comm_of_norm_eq_one (hcov : cov.IsMetricCompatible)
+    (hF : finrank ℝ F = 2)
+    (hJ : ContMDiff I (I.prod 𝓘(ℝ, F →L[ℝ] F)) ∞
+      (fun x ↦ TotalSpace.mk' (F →L[ℝ] F) (E := fun y ↦ V y →L[ℝ] V y) x (J x)))
+    (hskew : ∀ x (a b : V x), ⟪J x a, b⟫_ℝ = -⟪a, J x b⟫_ℝ)
+    (hsq : ∀ x (a : V x), J x (J x a) = -a) {u : Π x : M, V x} {x : M}
+    (hu : MDiffAt (T% u) x) (hu₁ : ∀ᶠ y in 𝓝 x, ‖u y‖ = 1) (v : TangentSpace I x) :
+    cov (fun y ↦ J y (u y)) x v = J x (cov u x v) := by
+  have hJu : MDiffAt (T% fun y ↦ J y (u y)) x :=
+    ((hJ x).mdifferentiableAt (by simp)).clm_bundle_apply hu
+  have hfib : finrank ℝ (V x) = 2 := (VectorBundle.finrank_eq ℝ F V x).trans hF
+  have hon := orthonormal_self_apply_of_skew_of_sq_neg_id (hskew x) (hsq x) hu₁.self_of_nhds
+  have h₁ : ⟪cov u x v, u x⟫_ℝ = 0 :=
+    hcov.inner_apply_self_eq_zero_of_eventuallyEq_const hu (c := 1)
+      (hu₁.mono fun y hy ↦ by simp [hy]) v
+  have h₂ : ⟪cov (fun y ↦ J y (u y)) x v, J x (u x)⟫_ℝ = 0 :=
+    hcov.inner_apply_self_eq_zero_of_eventuallyEq_const hJu (c := 1)
+      (hu₁.mono fun y hy ↦ by
+        simp [norm_apply_of_skew_of_sq_neg_id (hskew y) (hsq y), hy]) v
+  have h₃ : ⟪cov u x v, J x (u x)⟫_ℝ + ⟪u x, cov (fun y ↦ J y (u y)) x v⟫_ℝ = 0 :=
+    hcov.inner_apply_add_inner_apply_eq_zero_of_eventuallyEq_const hu hJu (c := 0)
+      (.of_forall fun y ↦ inner_self_apply_eq_zero_of_skew (hskew y) (u y)) v
+  have k₁ : ⟪u x, J x (cov u x v)⟫_ℝ = -⟪J x (u x), cov u x v⟫_ℝ := by rw [hskew, neg_neg]
+  have k₂ : ⟪J x (u x), J x (cov u x v)⟫_ℝ = ⟪u x, cov u x v⟫_ℝ := by
+    rw [hskew, hsq, inner_neg_right, neg_neg]
+  have e₁ : ⟪u x, cov (fun y ↦ J y (u y)) x v - J x (cov u x v)⟫_ℝ = 0 := by
+    rw [inner_sub_right, k₁]
+    linarith [real_inner_comm (J x (u x)) (cov u x v)]
+  have e₂ : ⟪J x (u x), cov (fun y ↦ J y (u y)) x v - J x (cov u x v)⟫_ℝ = 0 := by
+    rw [inner_sub_right, k₂]
+    linarith [real_inner_comm (J x (u x)) (cov (fun y ↦ J y (u y)) x v),
+      real_inner_comm (u x) (cov u x v)]
+  rw [← sub_eq_zero, hon.eq_inner_smul_add_inner_smul hfib
+    (cov (fun y ↦ J y (u y)) x v - J x (cov u x v)), e₁, e₂, zero_smul, zero_smul, add_zero]
+
+/-- **A metric connection on an oriented plane bundle is unitary.** A smooth real vector bundle of
+rank two with fibre inner products, a smooth field `J` of skew-adjoint complex structures and a
+metric connection `∇` form a Hermitian line: `J` is parallel for `∇`. -/
+theorem IsMetricCompatible.isHermitianLine (hcov : cov.IsMetricCompatible)
+    (hF : finrank ℝ F = 2)
+    (hJ : ContMDiff I (I.prod 𝓘(ℝ, F →L[ℝ] F)) ∞
+      (fun x ↦ TotalSpace.mk' (F →L[ℝ] F) (E := fun y ↦ V y →L[ℝ] V y) x (J x)))
+    (hskew : ∀ x (a b : V x), ⟪J x a, b⟫_ℝ = -⟪a, J x b⟫_ℝ)
+    (hsq : ∀ x (a : V x), J x (J x a) = -a) : cov.IsHermitianLine J where
+  finrank_eq_two := hF
+  isMetricCompatible := hcov
+  contMDiff := hJ
+  inner_apply_left := hskew
+  apply_apply := hsq
+  hom_eq_zero x := by
+    obtain ⟨e, he, U, hU, hxU, he₁⟩ :=
+      VectorBundle.exists_contMDiff_section_norm_eq_one I F V (by rw [hF]; norm_num) x
+    have hJd := (hJ x).mdifferentiableAt (by simp)
+    have hed : MDiffAt (T% e) x := he.mdifferentiableAt (by simp)
+    have hJe : MDiffAt (T% fun y ↦ J y (e y)) x := hJd.clm_bundle_apply hed
+    have he₁' : ∀ᶠ y in 𝓝 x, ‖e y‖ = 1 := eventually_of_mem (hU.mem_nhds hxU) he₁
+    have hJe₁ : ∀ᶠ y in 𝓝 x, ‖J y (e y)‖ = 1 := he₁'.mono fun y hy ↦
+      (norm_apply_of_skew_of_sq_neg_id (hskew y) (hsq y) _).trans hy
+    have hfib : finrank ℝ (V x) = 2 := (VectorBundle.finrank_eq ℝ F V x).trans hF
+    have h₁ := hom_apply cov cov hJd hed
+    have h₂ := hom_apply cov cov hJd hJe
+    ext v w
+    rw [(orthonormal_self_apply_of_skew_of_sq_neg_id (hskew x) (hsq x)
+      (he₁ x hxU)).eq_inner_smul_add_inner_smul hfib w]
+    simp only [map_add, map_smul, h₁, h₂,
+      hcov.apply_comm_of_norm_eq_one hF hJ hskew hsq hed he₁',
+      hcov.apply_comm_of_norm_eq_one hF hJ hskew hsq hJe hJe₁, sub_self, smul_zero, add_zero,
+      zero_apply]
+
+end Unitarity
 
 /-! ### The curvature of a Hermitian line -/
 
@@ -295,5 +463,189 @@ theorem mextDeriv_lineCurvatureForm (hL : cov.IsHermitianLine J) :
 end IsHermitianLine
 
 end Curvature
+
+/-! ### The difference of two unitary connections -/
+
+section Difference
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+  {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
+  {M : Type*} [TopologicalSpace M] [ChartedSpace H M] [T2Space M] [IsManifold I ∞ M]
+  {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
+  {V : M → Type*} [TopologicalSpace (TotalSpace F V)]
+  [∀ x, NormedAddCommGroup (V x)] [∀ x, InnerProductSpace ℝ (V x)]
+  [FiberBundle F V] [VectorBundle ℝ F V] [ContMDiffVectorBundle ∞ F V I]
+  [IsContMDiffRiemannianBundle I ∞ F V]
+
+/-- Mathlib's derived `IsNormableSpace` instance on `TangentSpace I x` is stated with the model
+space's `Module` instance instead of the tangent space's own one, so instance search never finds
+it; restate it against the tangent space's structure, for flipping the difference tensor. -/
+local instance (x : M) : IsNormableSpace ℝ (TangentSpace I x) :=
+  instIsNormableSpaceTangentSpace I x
+
+/-- The **difference form** of two connections `∇'` and `∇` on a line `(V, J)`: the real one-form
+`θ(v) = -(1 / 2) tr (J ∘ (∇' - ∇)_v)`, where `(∇' - ∇)_v` is the endomorphism `w ↦ (∇' - ∇)(w, v)`
+of the fibre given by the difference tensor `CovariantDerivative.difference`. For two unitary
+connections on a Hermitian line, `∇' = ∇ + θ ⊗ J` on differentiable sections
+(`CovariantDerivative.IsHermitianLine.apply_eq_add_lineDifferenceForm_smul`), and the curvature
+forms differ by the exact form `dθ`
+(`CovariantDerivative.IsHermitianLine.lineCurvatureForm_eq_add_mextDeriv`). -/
+def lineDifferenceForm (cov' cov : CovariantDerivative I F V) (J : Π x : M, V x →L[ℝ] V x) :
+    RoughForm I M ℝ 1 :=
+  fun x ↦
+    haveI := VectorBundle.finiteDimensional ℝ F V x
+    ContinuousAlternatingMap.ofSubsingleton ℝ (TangentSpace I x) ℝ (0 : Fin 1)
+      ((-(1 / 2 : ℝ)) • (LinearMap.toContinuousLinearMap ((LinearMap.trace ℝ (V x)).comp
+        ((ContinuousLinearMap.coeLM ℝ).comp
+          (ContinuousLinearMap.compL ℝ (V x) (V x) (V x) (J x)).toLinearMap))).comp
+        (cov'.difference cov x).flip)
+
+variable {cov' cov : CovariantDerivative I F V} {J : Π x : M, V x →L[ℝ] V x}
+
+omit [FiniteDimensional ℝ E] [T2Space M] [IsManifold I ∞ M]
+  [IsContMDiffRiemannianBundle I ∞ F V] in
+/-- The difference form evaluates as `θ(v) = -(1 / 2) tr (J ∘ D)`, where `D` is the endomorphism
+`w ↦ (∇' - ∇)(w, v)` of the fibre. -/
+theorem lineDifferenceForm_apply_eq_trace (x : M) (v : Fin 1 → TangentSpace I x)
+    {D : V x →ₗ[ℝ] V x} (hD : ∀ w, D w = cov'.difference cov x w (v 0)) :
+    cov'.lineDifferenceForm cov J x v =
+      -(1 / 2) * LinearMap.trace ℝ (V x) ((J x).toLinearMap ∘ₗ D) := by
+  have : D = ((cov'.difference cov x).flip (v 0)).toLinearMap := by
+    ext w
+    simp [hD]
+  subst this
+  simp only [lineDifferenceForm, ContinuousAlternatingMap.ofSubsingleton_apply_apply,
+    ContinuousLinearMap.comp_apply, smul_apply, LinearMap.coe_toContinuousLinearMap',
+    LinearMap.coe_comp, Function.comp_apply, smul_eq_mul, ContinuousLinearMap.coeLM_apply,
+    ContinuousLinearMap.coe_coe, ContinuousLinearMap.compL_apply,
+    ContinuousLinearMap.toLinearMap_comp]
+
+namespace IsHermitianLine
+
+omit [FiniteDimensional ℝ E] [T2Space M] in
+/-- **The difference form through a unit section.** At a point where a section `u`, differentiable
+there, has unit length, the difference form of two unitary connections is the difference of the
+phase forms of `u`: `θ(v) = ⟪J u, ∇'_v u⟫ - ⟪J u, ∇_v u⟫`. -/
+theorem lineDifferenceForm_apply_eq_phaseForm_sub (hL' : cov'.IsHermitianLine J)
+    (hL : cov.IsHermitianLine J) {u : Π x : M, V x} {x : M} (hu : MDiffAt (T% u) x)
+    (hu₁ : ‖u x‖ = 1) (v : TangentSpace I x) :
+    cov'.lineDifferenceForm cov J x ![v] = cov'.phaseForm J u x v - cov.phaseForm J u x v := by
+  have := VectorBundle.finiteDimensional ℝ F V x
+  have hJu : MDiffAt (T% (fun y ↦ J y (u y))) x :=
+    ((hL.contMDiff x).mdifferentiableAt (by simp)).clm_bundle_apply hu
+  -- The endomorphism `D = (∇' - ∇)_v` commutes with `J` along `u`, since `J` is parallel for both
+  -- connections.
+  set D : V x →ₗ[ℝ] V x := ((cov'.difference cov x).flip v).toLinearMap with hDdef
+  have hDw (w : V x) : D w = cov'.difference cov x w v := by simp [hDdef]
+  have hD : D (u x) = cov' u x v - cov u x v := by
+    rw [hDw, difference_apply cov' cov hu, sub_apply]
+  have hDJ : D (J x (u x)) = J x (D (u x)) := by
+    rw [hDw, difference_apply cov' cov hJu, sub_apply, hL'.apply_comm hu,
+      hL.apply_comm hu, hD, map_sub]
+  -- In the orthonormal frame `(u, J u)`,
+  -- `tr (J ∘ D) = ⟪u, J D u⟫ + ⟪J u, J J D u⟫ = -2 ⟪J u, D u⟫`.
+  rw [lineDifferenceForm_apply_eq_trace x ![v] (fun w ↦ hDw w),
+    (orthonormal_self_apply_of_skew_of_sq_neg_id (hL.inner_apply_left x) (hL.apply_apply x)
+      hu₁).trace_eq_inner_add_inner (hL.finrank_fiber x)]
+  have h₁ : inner ℝ (u x) (J x (D (u x))) = -inner ℝ (J x (u x)) (D (u x)) := by
+    rw [hL.inner_apply_left, neg_neg]
+  simp only [LinearMap.coe_comp, ContinuousLinearMap.coe_coe,
+    Function.comp_apply, hDJ, hL.apply_apply, inner_neg_right, h₁, phaseForm_apply, ← hD,
+    ← inner_sub_right]
+  ring
+
+/-- **Unitary connections differ by a scalar one-form times `J`.** For two unitary connections
+`∇'` and `∇` on a Hermitian line, `∇'_v σ = ∇_v σ + θ(v) J σ` for every section `σ` differentiable
+at the base point, where `θ` is their difference form. -/
+theorem apply_eq_add_lineDifferenceForm_smul (hL' : cov'.IsHermitianLine J)
+    (hL : cov.IsHermitianLine J) {σ : Π x : M, V x} {x : M} (hσ : MDiffAt (T% σ) x)
+    (v : TangentSpace I x) :
+    cov' σ x v = cov σ x v + cov'.lineDifferenceForm cov J x ![v] • J x (σ x) := by
+  obtain ⟨u, hu, U, hU, hx, hu₁⟩ := VectorBundle.exists_contMDiff_section_norm_eq_one I F V
+    (by rw [hL.finrank_eq_two]; norm_num) x
+  have hud : MDiffAt (T% u) x := hu.mdifferentiableAt (by simp)
+  have hJu : MDiffAt (T% (fun y ↦ J y (u y))) x :=
+    ((hL.contMDiff x).mdifferentiableAt (by simp)).clm_bundle_apply hud
+  have hon := orthonormal_self_apply_of_skew_of_sq_neg_id (hL.inner_apply_left x)
+    (hL.apply_apply x) (hu₁ x hx)
+  -- Both connections are metric, so `(∇' - ∇)_v u` is orthogonal to `u`; it is therefore
+  -- `θ(v) J u`, and `(∇' - ∇)_v (J u) = J (∇' - ∇)_v u = -θ(v) u`.
+  have hc : (fun y ↦ inner ℝ (u y) (u y)) =ᶠ[𝓝 x] fun _ ↦ (1 : ℝ) :=
+    eventually_of_mem (hU.mem_nhds hx) fun y hy ↦ by
+      dsimp only
+      rw [real_inner_self_eq_norm_sq, hu₁ y hy, one_pow]
+  have h₀' := hL'.isMetricCompatible.inner_apply_self_eq_zero_of_eventuallyEq_const hud hc v
+  have h₀ := hL.isMetricCompatible.inner_apply_self_eq_zero_of_eventuallyEq_const hud hc v
+  have hθ := hL'.lineDifferenceForm_apply_eq_phaseForm_sub hL hud (hu₁ x hx) v
+  rw [phaseForm_apply, phaseForm_apply] at hθ
+  have hdu : cov' u x v - cov u x v = cov'.lineDifferenceForm cov J x ![v] • J x (u x) := by
+    rw [hon.eq_inner_smul_add_inner_smul (hL.finrank_fiber x) (cov' u x v - cov u x v),
+      inner_sub_right, real_inner_comm, h₀', real_inner_comm, h₀, hθ, inner_sub_right]
+    simp
+  have hdJu : cov' (fun y ↦ J y (u y)) x v - cov (fun y ↦ J y (u y)) x v =
+      cov'.lineDifferenceForm cov J x ![v] • J x (J x (u x)) := by
+    rw [hL'.apply_comm hud, hL.apply_comm hud, ← map_sub, hdu, map_smul]
+  -- Expand `σ` in the frame `(u, J u)`, extended by the constant coefficients at `x`, and compare
+  -- the two connections through the difference tensor.
+  have hσx := hon.eq_inner_smul_add_inner_smul (hL.finrank_fiber x) (σ x)
+  have key : cov'.difference cov x (σ x) v = cov'.lineDifferenceForm cov J x ![v] • J x (σ x) := by
+    rw [hσx, map_add, map_smul, map_smul, add_apply, smul_apply, smul_apply,
+      difference_apply cov' cov hud, difference_apply cov' cov hJu,
+      sub_apply, sub_apply, hdu, hdJu]
+    simp only [map_add, map_smul]
+    module
+  have h := difference_apply cov' cov hσ
+  rw [← sub_eq_iff_eq_add', ← sub_apply, ← h, key]
+
+/-- Near every point, the difference form of two smooth unitary connections is the difference
+`θ' - θ` of the smooth phase forms of a local unit section for the two connections, whose exterior
+derivatives are the two curvature forms. -/
+private theorem exists_eventuallyEq_lineDifferenceForm [ContMDiffCovariantDerivative cov' ∞]
+    [ContMDiffCovariantDerivative cov ∞] (hL' : cov'.IsHermitianLine J)
+    (hL : cov.IsHermitianLine J) (x : M) :
+    ∃ θ' θ : SmoothForm I M ℝ 1, ∃ U : Set M, IsOpen U ∧ x ∈ U ∧
+      (∀ y ∈ U, cov'.lineDifferenceForm cov J y = (θ' - θ).val y) ∧
+      (∀ y ∈ U, cov'.lineCurvatureForm J y = mextDeriv θ'.val y) ∧
+      (∀ y ∈ U, cov.lineCurvatureForm J y = mextDeriv θ.val y) := by
+  obtain ⟨u, hu, U, hU, hx, hu₁, θ, hθ⟩ := hL.exists_unitSection_phaseForm x
+  obtain ⟨θ', hθ'⟩ := cov'.exists_smoothForm_eq_phaseForm J u hL.contMDiff hu
+  refine ⟨θ', θ, U, hU, hx, fun y hy ↦ ?_,
+    fun y hy ↦ hL'.lineCurvatureForm_eq_mextDeriv hu hU hu₁ θ' hθ' hy,
+    fun y hy ↦ hL.lineCurvatureForm_eq_mextDeriv hu hU hu₁ θ hθ hy⟩
+  ext v
+  have hv : ![v 0] = v := FinVec.etaExpand_eq v
+  rw [← hv, hL'.lineDifferenceForm_apply_eq_phaseForm_sub hL (hu.mdifferentiableAt (by simp))
+    (hu₁ y hy), Submodule.coe_sub, Pi.sub_apply, sub_apply, hθ', hθ]
+
+/-- **The difference form of two unitary connections is smooth.** -/
+theorem isSmoothForm_lineDifferenceForm [ContMDiffCovariantDerivative cov' ∞]
+    [ContMDiffCovariantDerivative cov ∞] (hL' : cov'.IsHermitianLine J)
+    (hL : cov.IsHermitianLine J) : IsSmoothForm I ∞ (cov'.lineDifferenceForm cov J) := by
+  rw [isSmoothForm_def]
+  intro x
+  obtain ⟨θ', θ, U, hU, hx, hθ, -, -⟩ := hL'.exists_eventuallyEq_lineDifferenceForm hL x
+  exact ContMDiffAt.congr_of_eventuallyEq
+    ((θ' - θ).isSmoothForm.contMDiff x) (eventually_of_mem (hU.mem_nhds hx) fun y hy ↦ by
+      simp only [hθ y hy])
+
+/-- **The curvature forms of two unitary connections differ by an exact form**: `f_∇' = f_∇ + dθ`
+for their difference form `θ`. So the de Rham class of the curvature form of a Hermitian line, and
+every pairing of the curvature form with a compactly supported closed form on a manifold without
+boundary, does not depend on the unitary connection. -/
+theorem lineCurvatureForm_eq_add_mextDeriv [ContMDiffCovariantDerivative cov' ∞]
+    [ContMDiffCovariantDerivative cov ∞] (hL' : cov'.IsHermitianLine J)
+    (hL : cov.IsHermitianLine J) :
+    cov'.lineCurvatureForm J =
+      cov.lineCurvatureForm J + mextDeriv (cov'.lineDifferenceForm cov J) := by
+  funext x
+  obtain ⟨θ', θ, U, hU, hx, hθ, hf', hf⟩ := hL'.exists_eventuallyEq_lineDifferenceForm hL x
+  have hd : mextDeriv (θ' - θ).val = mextDeriv θ'.val - mextDeriv θ.val := by
+    rw [← mextDerivₗ_apply, map_sub, Submodule.coe_sub, mextDerivₗ_apply, mextDerivₗ_apply]
+  rw [Pi.add_apply, mextDeriv_congr_of_eventuallyEq (eventually_of_mem (hU.mem_nhds hx) hθ), hd,
+    hf' x hx, hf x hx, Pi.sub_apply, add_sub_cancel]
+
+end IsHermitianLine
+
+end Difference
 
 end CovariantDerivative

@@ -36,6 +36,10 @@ integrable but not integrable. For a symmetric kernel `G`, Fubini's theorem move
 bounded weight `ψ` supported in `s` onto `f`:
 `∫_s f(x) ∫ G(x, y) ψ(y) dy dx = ∫_s ψ(y) ∫_s G(y, x) f(x) dx dy`
 (`MeasureTheory.Integrable.setIntegral_mul_integral_mul_comm`).
+
+A kernel `k` continuous off the origin, against an integrable weight and a measure carried by a
+compact set `K`, gives an integrable integrand `y ↦ k (x - y) g(y)` at every point `x` off `K`
+(`MeasureTheory.Integrable.integrable_comp_sub_mul_of_continuousAt`).
 -/
 
 public section
@@ -398,6 +402,25 @@ theorem setIntegral_mul_integral_mul_comm {s : Set α} {G : α → α → ℝ} {
         refine integral_congr_ae (Eventually.of_forall fun x ↦ ?_)
         simp only [hG x y]
         ring
+
+end Integrable
+
+/-! ### Kernels continuous off the origin -/
+
+namespace Integrable
+
+/-- A kernel `k (x - y)` with `k` continuous off the origin, against an integrable weight `g` and a
+measure `σ` carried by a compact set `K`, is integrable at every point `x` off `K`: there
+`k (x - ·)` is continuous on `K`. -/
+theorem integrable_comp_sub_mul_of_continuousAt {E : Type*} [NormedAddCommGroup E]
+    [MeasurableSpace E] [BorelSpace E] {σ : Measure E} {K : Set E} {k g : E → ℝ}
+    (hg : Integrable g σ) (hk : ∀ z ≠ 0, ContinuousAt k z) (hK : IsCompact K) (hσ : σ Kᶜ = 0)
+    {x : E} (hx : x ∈ Kᶜ) : Integrable (fun y ↦ k (x - y) * g y) σ := by
+  have hcont : ContinuousOn (fun y ↦ k (x - y)) K := fun y hy ↦
+    ((hk _ (sub_ne_zero.2 (ne_of_mem_of_not_mem hy hx).symm)).comp
+      (continuous_const.sub continuous_id).continuousAt).continuousWithinAt
+  have h := IntegrableOn.continuousOn_mul hcont hg.integrableOn hK
+  rwa [IntegrableOn, Measure.restrict_eq_self_of_ae_mem (ae_iff.2 hσ)] at h
 
 end Integrable
 

@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.LowDimTopology.Bordered.StrandsAlgebra.Matched.Generators
+public import TauCeti.LowDimTopology.Bordered.StrandsAlgebra.Grading.Matched
 public import TauCeti.LowDimTopology.Bordered.StrandsAlgebra.Reverse
 import TauCeti.Order.Disjoint
 
@@ -74,6 +74,7 @@ strand diagram without horizontal strands, a chord from `i` up to `j` being a st
 
 ## Main results
 
+* `TauCeti.StrandsAlgebra.chordElement_mem_gradedPart`: `a(ρ)` has the grading of `ρ`.
 * `TauCeti.StrandsAlgebra.matchedIdem_mul_chordElement`,
   `TauCeti.StrandsAlgebra.matchedIdem_mul_chordElement_ne_zero_iff_isBoundaryMonotoneStep`:
   `I(s) a(ρ)`, and when it is nonzero.
@@ -146,6 +147,18 @@ theorem chordElement_mem_matchedAlgebra (ρ : StrandDiagram α) :
   · rw [chordElement_of_isMatchedGenerator hρ]
     exact sum_mem fun h hh ↦
       horizontalCompletion_mem_matchedAlgebra (hρ.of_disjoint (mem_filter.1 hh).2)
+  · rw [chordElement_of_not_isMatchedGenerator hρ]
+    exact zero_mem _
+
+/-- **`a(ρ)` has the grading of `ρ`**: each of its summands is `ρ` completed by horizontal strands
+at pairs avoiding the ends of the chords, which does not change the grading. -/
+theorem chordElement_mem_gradedPart (ρ : StrandDiagram α) :
+    chordElement R M ρ ∈ gradedPart R ρ.grading := by
+  by_cases hρ : IsMatchedGenerator M ρ ∅
+  · rw [chordElement_of_isMatchedGenerator hρ]
+    refine sum_mem fun h hh ↦ ?_
+    have hAB := disjoint_union_left.1 (mem_filter.1 hh).2
+    exact horizontalCompletion_mem_gradedPart hAB.1 hAB.2
   · rw [chordElement_of_not_isMatchedGenerator hρ]
     exact zero_mem _
 

@@ -13,6 +13,7 @@ import Mathlib.Data.Fintype.Lattice
 import TauCeti.Analysis.Normed.Ring.Basic
 import TauCeti.Analysis.Normed.Ring.Ultra
 import TauCeti.Analysis.SpecialFunctions.Elliptic.Period.Pair
+import TauCeti.Analysis.SpecialFunctions.Elliptic.CMLattice.WeierstrassModel
 
 /-!
 # The discriminant of a CM lattice is a unit at every prime
@@ -56,6 +57,8 @@ is the discriminant `a₁⁴ - 64`. Hence `‖ι (a₁⁴ - 64)‖ = 1` when `�
   `PeriodPair.IsCMPoint.norm_map_scaledDiscr_eq_one`: integrality, and the unit property at `t`.
 * `PeriodPair.IsCMLattice.norm_map_pow_four_sub_sixty_four_eq_one`,
   `PeriodPair.IsCMLattice.norm_map_le_one`: `‖ι (a₁⁴ - 64)‖ = 1` and `‖ι a₁‖ ≤ 1`.
+* `PeriodPair.IsCMLattice.norm_map_weierstrassCurve_Δ_eq_one`: `‖ι Δ(Λ)‖ = 1`, as
+  `Δ(Λ) = a₁⁴ - 64`.
 
 ## References
 
@@ -539,15 +542,11 @@ integral number `a₁⁴ - 64 = s_Λ(t)` and the integer `64`. -/
 theorem IsCMLattice.norm_map_le_one {R : Type*} [SeminormedRing R] [NormMulClass R]
     [IsUltrametricDist R] (hd : d % 8 = 7) (hsq : Squarefree d)
     (h : L.IsCMLattice d t a₁) (ι : ℂ →+* R) : ‖ι a₁‖ ≤ 1 := by
-  refine norm_le_one_of_normOneClass fun _ ↦ ?_
-  have h4 : ‖ι a₁‖ ^ 4 ≤ 1 := by
-    rw [← norm_pow, ← map_pow, ← sub_add_cancel (a₁ ^ 4) 64, map_add]
-    refine (IsUltrametricDist.norm_add_le_max _ _).trans (max_le ?_ ?_)
-    · rw [← h.isNormalizedPointed.scaledDiscr_eq]
-      exact h.isCMPoint.norm_map_scaledDiscr_le_one hd hsq ι
-    · rw [map_ofNat]
-      exact_mod_cast IsUltrametricDist.norm_natCast_le_one R 64
-  exact (pow_le_one_iff_of_nonneg (norm_nonneg _) four_ne_zero).mp h4
+  refine norm_le_one_of_normOneClass fun _ ↦
+    IsUltrametricDist.norm_le_one_of_norm_pow_sub_le_one four_ne_zero (y := (64 : R)) ?_
+      (by exact_mod_cast IsUltrametricDist.norm_natCast_le_one R 64)
+  rw [← map_pow, ← map_ofNat ι 64, ← map_sub, ← h.isNormalizedPointed.scaledDiscr_eq]
+  exact h.isCMPoint.norm_map_scaledDiscr_le_one hd hsq ι
 
 variable {R : Type*} [SeminormedRing R] [NormOneClass R] [NormMulClass R] [IsUltrametricDist R]
 
@@ -558,5 +557,14 @@ theorem IsCMLattice.norm_map_pow_four_sub_sixty_four_eq_one (hd : d % 8 = 7) (hs
     (h : L.IsCMLattice d t a₁) (ι : ℂ →+* R) : ‖ι a₁ ^ 4 - 64‖ = 1 := by
   rw [← map_pow, ← map_ofNat ι 64, ← map_sub, ← h.isNormalizedPointed.scaledDiscr_eq]
   exact h.isCMPoint.norm_map_scaledDiscr_eq_one hd hsq ι
+
+/-- **The discriminant `Δ(Λ) = g₂³ - 27 g₃²` of a CM lattice is a unit at every prime.** For
+`d ≡ 7 mod 8` squarefree, a CM lattice `(Λ, t, a₁)` and a ring homomorphism `ι` from `ℂ` into an
+ultrametric ring with multiplicative norm and `‖1‖ = 1` (such as `ℂ_[p]`), `‖ι Δ(Λ)‖ = 1`: here
+`Δ(Λ) = a₁⁴ - 64` (`PeriodPair.IsNormalizedPointed.weierstrassCurve_Δ`). -/
+theorem IsCMLattice.norm_map_weierstrassCurve_Δ_eq_one (hd : d % 8 = 7) (hsq : Squarefree d)
+    (h : L.IsCMLattice d t a₁) (ι : ℂ →+* R) : ‖ι L.weierstrassCurve.Δ‖ = 1 := by
+  rw [h.isNormalizedPointed.weierstrassCurve_Δ, map_sub, map_pow, map_ofNat]
+  exact h.norm_map_pow_four_sub_sixty_four_eq_one hd hsq ι
 
 end PeriodPair

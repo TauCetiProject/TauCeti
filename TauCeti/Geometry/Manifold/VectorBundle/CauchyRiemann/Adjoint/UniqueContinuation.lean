@@ -57,12 +57,20 @@ readings of sections in the kernel of `D`, for the complex structure `i`
 `TauCeti.eqOn_zero_of_contDiffOn_of_forall_isBigO_of_complexStructure`,
 `TauCeti.eventually_eq_zero_or_eventually_ne_zero_of_contDiffOn_of_complexStructure`). Since a
 `(0,1)`-form is complex antilinear, `η` vanishes at a point exactly when `r` vanishes there
-(`TauCeti.FiniteBundleAtlas.coord_tangentHom_apply_one_eq_zero_iff`).
+(`TauCeti.FiniteBundleAtlas.coord_tangentHom_apply_one_eq_zero_iff`). In terms of the
+complex-linear Wirtinger derivative `∂r`, the equation is the Cauchy–Riemann inequality
+`‖∂r‖ ≤ (λᵢ ‖Kᵢ‖ / 2) ‖r‖` (`TauCeti.FiniteBundleAtlas.`
+`norm_complexLinearPartL_fderiv_coord_apply_one_le_of_mem_kerFormalAdjoint`), the input of the
+zero count for sections solving it
+(`TauCeti.Topology.VectorBundle.Orientation.SectionIndex.AntiCauchyRiemann`).
 
 ## Main results
 
 * `TauCeti.FiniteBundleAtlas.fderiv_coord_apply_one_sub_I_smul_eq_of_mem_kerFormalAdjoint`: the
   equation `∂ₛ r - i ∂ₜ r = λᵢ Kᵢ r` in a chart.
+* `TauCeti.FiniteBundleAtlas.`
+  `norm_complexLinearPartL_fderiv_coord_apply_one_le_of_mem_kerFormalAdjoint`: the equation as the
+  inequality `‖∂r‖ ≤ (λᵢ ‖Kᵢ‖ / 2) ‖r‖`.
 * `TauCeti.IsRealCauchyRiemannOperator.eq_zero_of_eqOn_zero_of_mem_kerFormalAdjoint`: unique
   continuation from a nonempty open set.
 * `TauCeti.IsRealCauchyRiemannOperator.eq_zero_of_forall_isBigO_of_mem_kerFormalAdjoint`: unique
@@ -141,6 +149,46 @@ theorem FiniteBundleAtlas.fderiv_coord_apply_one_sub_I_smul_eq_of_mem_kerFormalA
     (A.chartConformalFactor_pos i (A.image_subset_target_inter_preimage_baseSet i hy).1).ne'
   rw [h, smul_inv_smul₀ hlam]
 
+omit [T2Space M] [IsContMDiffRiemannianBundle 𝓘(ℝ, ℂ) ∞ F V] in
+include hJ in
+/-- **The adjoint equation as a Cauchy–Riemann inequality for `∂`.** For an orthogonal almost
+complex structure and a smooth `(0,1)`-form `η` with `D* η = 0`, the field `r z = ηᵢ(z)(1)` of the
+values at `1` of the readings of `η` in chart `i` satisfies, at every point `y` of the chart image,
+
+`‖∂r(y)‖ ≤ (λᵢ(y) ‖Kᵢ(y)‖ / 2) ‖r y‖`,
+
+where `∂r(y)` is the complex-linear part of the real derivative of `r`, `λᵢ` the conformal factor
+and `Kᵢ` the zeroth-order term of `D*` in chart `i`. So `r` solves a Cauchy–Riemann inequality for
+the complex-linear Wirtinger derivative `∂`, where the readings of the kernel of `D` solve one for
+`\bar∂` (`TauCeti.FiniteBundleAtlas.exists_norm_complexAntilinearPartL_fderiv_coord_le`). -/
+theorem FiniteBundleAtlas.norm_complexLinearPartL_fderiv_coord_apply_one_le_of_mem_kerFormalAdjoint
+    (hη : η ∈ hD.kerFormalAdjoint cov) (i : Fin A.n) {y : ℂ} (hy : y ∈ A.image i) :
+    ‖ContinuousLinearMap.complexLinearPartL (fderiv ℝ (fun z ↦ A.tangentHom.coord i η z 1) y)‖ ≤
+      A.chartConformalFactor i y * ‖A.chartZeroOneZeroOrder i (hD.formalAdjoint cov) y‖ / 2 *
+        ‖A.tangentHom.coord i η y 1‖ := by
+  have hlam : 0 < A.chartConformalFactor i y :=
+    A.chartConformalFactor_pos i (A.image_subset_target_inter_preimage_baseSet i hy).1
+  set L := ContinuousLinearMap.complexLinearPartL
+    (fderiv ℝ (fun z ↦ A.tangentHom.coord i η z 1) y)
+  have h1 : L 1 = (2⁻¹ : ℝ) • A.chartConformalFactor i y •
+      A.chartZeroOneZeroOrder i (hD.formalAdjoint cov) y (A.tangentHom.coord i η y 1) := by
+    simp only [L, ContinuousLinearMap.complexLinearPartL_apply,
+      ContinuousLinearMap.complexLinearPart_apply, smul_eq_mul, mul_one]
+    rw [A.fderiv_coord_apply_one_sub_I_smul_eq_of_mem_kerFormalAdjoint hD cov hJ hη i hy]
+  refine ContinuousLinearMap.opNorm_le_bound _ (by positivity) fun v ↦ ?_
+  -- A complex-linear map on `ℂ` is determined by its value at `1`.
+  have hv : L v = v • L 1 := by rw [← L.map_smul, smul_eq_mul, mul_one]
+  rw [hv, h1, norm_smul, norm_smul, norm_smul, Real.norm_of_nonneg hlam.le, norm_inv,
+    Real.norm_two]
+  have := (A.chartZeroOneZeroOrder i (hD.formalAdjoint cov) y).le_opNorm
+    (A.tangentHom.coord i η y 1)
+  calc ‖v‖ * (2⁻¹ * (A.chartConformalFactor i y *
+          ‖A.chartZeroOneZeroOrder i (hD.formalAdjoint cov) y (A.tangentHom.coord i η y 1)‖))
+      ≤ ‖v‖ * (2⁻¹ * (A.chartConformalFactor i y *
+          (‖A.chartZeroOneZeroOrder i (hD.formalAdjoint cov) y‖ *
+            ‖A.tangentHom.coord i η y 1‖))) := by gcongr
+    _ = _ := by ring
+
 /-! ### The Carleman equation of a reading -/
 
 /-- The coefficient `-λᵢ Kᵢ` of the equation `∂ₛ r - i ∂ₜ r - λᵢ Kᵢ r = 0` in chart `i`. -/
@@ -172,10 +220,7 @@ private theorem coord_equation [_root_.CovariantDerivative.ContMDiffCovariantDer
         coeff A hD cov i z (A.tangentHom.coord i η z 1) = 0 := by
   have : IsManifold 𝓘(ℝ, ℂ) ∞ M := IsManifold.restrictScalars ℝ ‹_›
   have hηs := ((hD.mem_kerFormalAdjoint cov).1 hη).1
-  have hsub : (A.image i : Set ℂ) ⊆
-      (A.chart i).target ∩ (A.chart i).symm ⁻¹' (A.tangentHom.triv i).baseSet := by
-    simpa only [image_tangentHom, chart_tangentHom] using
-      A.tangentHom.image_subset_target_inter_preimage_baseSet i
+  have hsub := A.image_subset_target_inter_preimage_baseSet_tangentHom i
   have hr : ContDiffOn ℝ 1 (fun z ↦ A.tangentHom.coord i η z 1) (A.image i) :=
     (((A.tangentHom.contDiffOn_coord hηs i).clm_apply contDiffOn_const).mono hsub).of_le
       (by simp)

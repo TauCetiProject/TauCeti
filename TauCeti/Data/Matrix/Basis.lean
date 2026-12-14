@@ -32,7 +32,8 @@ of `X * Eⱼᵣ * Y`.
 
 `Matrix.single_mul_apply` and `Matrix.mul_single_apply` give the entries of a product with a
 matrix unit on either side as one formula, combining Mathlib's matching-index and unequal-index
-cases.
+cases. `Matrix.eq_sum_sum_scalar_mul_single` writes a square matrix as the
+sum of its entries, as scalar matrices, times the matrix units.
 
 `Matrix.fromBlocks_zero_conjTranspose_zero_eq_sum_single_add_conjTranspose`
 expands the off-diagonal blocks of a matrix in pairs of conjugate-transposed matrix units.
@@ -282,6 +283,15 @@ theorem star_map_single [StarRing R] [Star B] [StarHomClass F (Matrix n n R) B] 
     (i j : n) : star (f (single i j 1)) = f (single j i 1) := by
   rw [← map_star, star_eq_conjTranspose, conjTranspose_single, star_one]
 end MapSingle
+
+/-- A matrix is the sum over its entries of the scalar matrix of each entry times the
+corresponding matrix unit. -/
+theorem eq_sum_sum_scalar_mul_single {n A : Type*} [Fintype n] [DecidableEq n] [Semiring A]
+    (M : Matrix n n A) : M = ∑ a, ∑ b, scalar n (M a b) * single a b 1 := by
+  conv_lhs => rw [matrix_eq_sum_single M]
+  refine Finset.sum_congr rfl fun a _ ↦ Finset.sum_congr rfl fun b _ ↦ ?_
+  ext i j
+  simp [scalar_apply, single_apply, diagonal_mul]
 
 /-- Every element of `Π i, Matrix (d i) (d i) R` decomposes as a linear combination of the
 blockwise matrix units `Pi.single i (single a c 1)`. -/

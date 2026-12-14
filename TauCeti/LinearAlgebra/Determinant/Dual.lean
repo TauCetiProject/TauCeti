@@ -36,7 +36,12 @@ for a Fredholm operator, the determinant lines therefore agree:
 
 (`LinearMap.detLineDualMapEquiv`), using the pairing of the first paragraph twice, the
 evaluation isomorphism of the line `det (ker f)` with its double dual, and the symmetry of the
-tensor product. No bases or complements are chosen. Its value on exterior products is
+tensor product. No bases or complements are chosen. The part of this not involving `f` is the
+identification `det (Y^*) ⊗ (det (X^*))^* ≃ det X ⊗ (det Y)^*` for finite-dimensional `X` and `Y`
+(`TauCeti.detLineDualTMulDualEquiv`), which sends `a ⊗ ⟨·, w⟩` to `w ⊗ ⟨a, ·⟩`
+(`TauCeti.detLineDualTMulDualEquiv_tmul_dualMap_eval`); `LinearMap.detLineDualMapEquiv` is this
+identification for `X = ker f` and `Y = coker f`, after transport along `ker f^* ≃ (coker f)^*`
+and `coker f^* ≃ (ker f)^*` (`LinearMap.detLineDualMapEquiv_def`). Its value on exterior products is
 `LinearMap.smul_detLineDualMapEquiv_tmul`. The underlying dimension count is that the kernel and
 cokernel of `f^*` have the dimensions of the cokernel and kernel of `f`
 (`LinearMap.finrank_ker_dualMap_eq_finrank_quotient_range`,
@@ -63,9 +68,16 @@ point: its kernel is the orthogonal complement of the range, a copy of the coker
 * `Module.Basis.dualBasis_det_dualBasis_mul_det`: `det_{b^*} u^* · det_b u = 1`.
 * `TauCeti.detLineDualEquiv`: the isomorphism `det (V^*) ≃ (det V)^*`, with value
   `TauCeti.detLineDualEquiv_ιMulti_ιMulti`, also on families of any length
-  (`TauCeti.detLineDualEquiv_apply_of_coe_eq_ιMulti`).
+  (`TauCeti.detLineDualEquiv_apply_of_coe_eq_ιMulti`); the exterior product of a dual basis pairs
+  with that of the basis to `1` (`TauCeti.detLineDualEquiv_apply_of_coe_eq_dualBasis`), and to
+  `(-1) ^ (p * q)` with its two blocks exchanged
+  (`TauCeti.detLineDualEquiv_apply_of_coe_eq_dualBasis_append`).
 * `LinearMap.detLineDualMapEquiv`: the isomorphism `det f^* ≃ det f`, with value
   `LinearMap.smul_detLineDualMapEquiv_tmul`.
+* `TauCeti.detLineDualTMulDualEquiv`: the isomorphism
+  `det (Y^*) ⊗ (det (X^*))^* ≃ det X ⊗ (det Y)^*`, with value
+  `TauCeti.detLineDualTMulDualEquiv_tmul_dualMap_eval`; `LinearMap.detLineDualMapEquiv` is
+  defined through it (`LinearMap.detLineDualMapEquiv_def`).
 * `LinearMap.detLineEquivDualOfKerCoker`: the isomorphism `det g ≃ (det f)^*` for
   `ker g ≃ coker f` and `coker g ≃ ker f`, with value
   `LinearMap.detLineEquivDualOfKerCoker_tmul_tmul`, symmetry
@@ -127,6 +139,88 @@ theorem detLineDualEquiv_apply_of_coe_eq_ιMulti {n m : ℕ} (hm : finrank R V =
     Subtype.ext (by rw [hy, exteriorPower.ιMulti_apply_coe])
   rw [hx', hy', detLineDualEquiv_ιMulti_ιMulti]
   simp
+
+/-- **The pairing of dual bases.** The exterior product of the dual basis of a basis `c` of `V`
+pairs with the exterior product of `c` to `1`. -/
+theorem detLineDualEquiv_apply_of_coe_eq_dualBasis [Nontrivial R] {n : ℕ}
+    (c : Basis (Fin n) R V) {x : detLine R (Dual R V)} {y : detLine R V}
+    (hx : (x : ExteriorAlgebra R (Dual R V)) = ExteriorAlgebra.ιMulti R n c.dualBasis)
+    (hy : (y : ExteriorAlgebra R V) = ExteriorAlgebra.ιMulti R n c) :
+    detLineDualEquiv R V x y = 1 := by
+  rw [detLineDualEquiv_apply_of_coe_eq_ιMulti (finrank_eq_card_basis c |>.trans
+    (Fintype.card_fin n)) rfl hx hy]
+  convert Matrix.det_one (R := R) (n := Fin n)
+  ext i j
+  simp [Matrix.one_apply, Finsupp.single_apply]
+
+/-- **The pairing of dual bases, with the blocks exchanged.** For a basis `c` of `V` indexed by
+`Fin (p + q)`, the exterior product of its dual basis with the two blocks exchanged, the last `q`
+functionals first, pairs with the exterior product of `c` to `(-1) ^ (p * q)`. The blocks may be
+renumbered along `Fin.cast`. -/
+theorem detLineDualEquiv_apply_of_coe_eq_dualBasis_append [Nontrivial R] {p q n₁ n₂ : ℕ}
+    (c : Basis (Fin (p + q)) R V) (h₁ : n₁ = q) (h₂ : n₂ = p)
+    {x : detLine R (Dual R V)} {y : detLine R V}
+    (hx : (x : ExteriorAlgebra R (Dual R V)) = ExteriorAlgebra.ιMulti R (n₁ + n₂)
+      (Fin.append ((c.dualBasis ∘ Fin.natAdd p) ∘ Fin.cast h₁)
+        ((c.dualBasis ∘ Fin.castAdd q) ∘ Fin.cast h₂)))
+    (hy : (y : ExteriorAlgebra R V) = ExteriorAlgebra.ιMulti R (p + q) c) :
+    detLineDualEquiv R V x y = (-1) ^ (p * q) := by
+  obtain ⟨x₀, hx₀⟩ := exists_detLine_coe_eq_ιMulti (V := Dual R V)
+    (by rw [Module.dual_finrank_eq, finrank_eq_card_basis c, Fintype.card_fin]) c.dualBasis
+  have hx' : x = (-1 : R) ^ (p * q) • x₀ := by
+    refine Subtype.ext ?_
+    rw [Submodule.coe_smul, hx, hx₀, ExteriorAlgebra.ιMulti_append_comp_cast,
+      ExteriorAlgebra.ιMulti_mul_ιMulti_eq_neg_one_pow_smul, ExteriorAlgebra.ιMulti_mul_ιMulti]
+    congr 2
+    exact (Fin.append_castAdd_natAdd (f := c.dualBasis))
+  rw [hx', map_smul, LinearMap.smul_apply, detLineDualEquiv_apply_of_coe_eq_dualBasis c hx₀ hy,
+    smul_eq_mul, mul_one]
+
+section DualTMul
+
+variable (K : Type*) [Field K] (X Y : Type*) [AddCommGroup X] [Module K X] [AddCommGroup Y]
+  [Module K Y] [FiniteDimensional K X] [FiniteDimensional K Y]
+
+/-- **Determinant lines of a pair of duals.** The identification
+`det (Y^*) ⊗ (det (X^*))^* ≃ det X ⊗ (det Y)^*` given by the pairings `det (V^*) ≃ (det V)^*`
+(`TauCeti.detLineDualEquiv`) on both factors, the evaluation isomorphism of `det X` with its
+double dual, and the symmetry of the tensor product. For a linear map `f` with kernel `X` and
+cokernel `Y`, the dual map `f^*` has kernel `Y^*` and cokernel `X^*`, and the determinant line of
+`f^*` is identified with that of `f` through this (`LinearMap.detLineDualMapEquiv`). It sends
+`a ⊗ b` to `x ⊗ ψ`, with `ψ` the functional paired with `a` and `x` the vector whose pairing with
+each `ξ ∈ det (X^*)` is `b ξ` (`TauCeti.detLineDualTMulDualEquiv_tmul_dualMap_eval`). -/
+def detLineDualTMulDualEquiv :
+    detLine K (Dual K Y) ⊗[K] Dual K (detLine K (Dual K X)) ≃ₗ[K]
+      detLine K X ⊗[K] Dual K (detLine K Y) :=
+  TensorProduct.congr (detLineDualEquiv K Y)
+      ((detLineDualEquiv K X).symm.dualMap ≪≫ₗ (evalEquiv K (detLine K X)).symm) ≪≫ₗ
+    TensorProduct.comm K _ _
+
+variable {K X Y}
+
+/-- `TauCeti.detLineDualTMulDualEquiv` on a pure tensor `a ⊗ b`: the second factor of the image is
+the functional paired with `a`, and the first is read off from `b` through the pairing of `det X`
+with `det (X^*)` and evaluation. -/
+theorem detLineDualTMulDualEquiv_tmul (a : detLine K (Dual K Y))
+    (b : Dual K (detLine K (Dual K X))) :
+    detLineDualTMulDualEquiv K X Y (a ⊗ₜ b) =
+      (evalEquiv K (detLine K X)).symm ((detLineDualEquiv K X).symm.dualMap b) ⊗ₜ
+        detLineDualEquiv K Y a := by
+  rw [detLineDualTMulDualEquiv, LinearEquiv.trans_apply, TensorProduct.congr_tmul,
+    TensorProduct.comm_tmul, LinearEquiv.trans_apply]
+
+/-- **The value of `TauCeti.detLineDualTMulDualEquiv`.** For `w ∈ det X`, the functional on
+`det (X^*)` pairing each element with `w` is sent back to `w`: `a ⊗ (ξ ↦ ⟨ξ, w⟩)` goes to
+`w ⊗ ⟨a, ·⟩`. Every functional on the line `det (X^*)` is of this form. -/
+@[simp]
+theorem detLineDualTMulDualEquiv_tmul_dualMap_eval (a : detLine K (Dual K Y))
+    (w : detLine K X) :
+    detLineDualTMulDualEquiv K X Y (a ⊗ₜ (detLineDualEquiv K X).dualMap (Dual.eval K _ w)) =
+      w ⊗ₜ detLineDualEquiv K Y a := by
+  rw [detLineDualTMulDualEquiv_tmul, ← LinearEquiv.dualMap_symm, LinearEquiv.symm_apply_apply,
+    ← evalEquiv_apply, LinearEquiv.symm_apply_apply]
+
+end DualTMul
 
 end TauCeti
 
@@ -194,14 +288,24 @@ theorem detLineCokerDualMapEquiv_apply [FiniteDimensional K (ker f)]
 /-- The **determinant line of the dual map** is the determinant line of the map:
 `det f^* = det (ker f^*) ⊗ (det (coker f^*))^*` is identified with
 `det f = det (ker f) ⊗ (det (coker f))^*` through `ker f^* ≃ (coker f)^*`,
-`coker f^* ≃ (ker f)^*`, the pairing `det (W^*) ≃ (det W)^*` on both factors, the evaluation
-isomorphism of `det (ker f)` with its double dual, and the symmetry of the tensor product. Its value
-on exterior products is `LinearMap.smul_detLineDualMapEquiv_tmul`. -/
+`coker f^* ≃ (ker f)^*`, followed by `TauCeti.detLineDualTMulDualEquiv`: the pairing
+`det (W^*) ≃ (det W)^*` on both factors, the evaluation isomorphism of `det (ker f)` with its double
+dual, and the symmetry of the tensor product. Its value on exterior products is
+`LinearMap.smul_detLineDualMapEquiv_tmul`. -/
 def detLineDualMapEquiv [FiniteDimensional K (ker f)] [FiniteDimensional K (N ⧸ range f)] :
     f.dualMap.detLine ≃ₗ[K] f.detLine :=
-  (TensorProduct.congr f.detLineKerDualMapEquiv
-      (f.detLineCokerDualMapEquiv.symm.dualMap.trans (evalEquiv K _).symm)).trans
-    (TensorProduct.comm K _ _)
+  TensorProduct.congr f.kerDualMapEquiv.detLineCongr
+      f.cokerDualMapEquiv.detLineCongr.symm.dualMap ≪≫ₗ
+    detLineDualTMulDualEquiv K (ker f) (N ⧸ range f)
+
+/-- `LinearMap.detLineDualMapEquiv` is `TauCeti.detLineDualTMulDualEquiv` for the kernel and the
+cokernel of `f`, after transport along `ker f^* ≃ (coker f)^*` and `coker f^* ≃ (ker f)^*`. -/
+theorem detLineDualMapEquiv_def [FiniteDimensional K (ker f)]
+    [FiniteDimensional K (N ⧸ range f)] :
+    f.detLineDualMapEquiv = TensorProduct.congr f.kerDualMapEquiv.detLineCongr
+        f.cokerDualMapEquiv.detLineCongr.symm.dualMap ≪≫ₗ
+      detLineDualTMulDualEquiv K (ker f) (N ⧸ range f) :=
+  (rfl)
 
 /-- `detLineDualMapEquiv` on a pure tensor, in terms of its two factors: the kernel factor of
 `det f^*` becomes the cokernel factor of `det f` through
@@ -213,8 +317,8 @@ theorem detLineDualMapEquiv_tmul [FiniteDimensional K (ker f)]
     f.detLineDualMapEquiv (a ⊗ₜ β) =
       (evalEquiv K _).symm (f.detLineCokerDualMapEquiv.symm.dualMap β) ⊗ₜ
         f.detLineKerDualMapEquiv a := by
-  rw [detLineDualMapEquiv, LinearEquiv.trans_apply, TensorProduct.congr_tmul,
-    TensorProduct.comm_tmul, LinearEquiv.trans_apply]
+  simp [detLineDualMapEquiv_def, detLineDualTMulDualEquiv_tmul, detLineKerDualMapEquiv_apply,
+    detLineCokerDualMapEquiv, ← LinearEquiv.dualMap_trans]
 
 variable {f}
 
@@ -352,3 +456,4 @@ theorem detLineEquivDualOfKerCoker_apply_detLineEquivOfBijective_symm_one
 end KerCoker
 
 end LinearMap
+

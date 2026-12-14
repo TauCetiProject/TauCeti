@@ -47,6 +47,8 @@ polynomials they generalize already live.
   are symmetric**.
 * `TauCeti.schurPoly_mem_symmetricSubalgebra`: the same, read in
   `MvPolynomial.symmetricSubalgebra`.
+* `TauCeti.rename_schurPoly`: renaming the letters along a bijection of alphabets carries `s_μ`
+  to `s_μ`.
 * `TauCeti.symmetricDiagramSchurPoly`: the Schur polynomial of a diagram as an element of
   `MvPolynomial.symmetricSubalgebra`.
 
@@ -217,5 +219,16 @@ polynomials they generalize already live. -/
 theorem schurPoly_mem_symmetricSubalgebra {σ : Type*} [Fintype σ] {n : ℕ} (μ : n.Partition) :
     schurPoly σ R μ ∈ symmetricSubalgebra σ R :=
   (mem_symmetricSubalgebra _).mpr (schurPoly_isSymmetric μ)
+
+/-- **Renaming the letters along a bijection carries Schur polynomials to Schur polynomials**:
+`s_μ` on the alphabet `σ`, renamed along `e : σ ≃ τ`, is `s_μ` on the alphabet `τ`. -/
+@[simp]
+theorem rename_schurPoly {σ τ : Type*} [Fintype σ] [Fintype τ] {n : ℕ} (μ : n.Partition)
+    (e : σ ≃ τ) : rename e (schurPoly σ R μ) = schurPoly τ R μ := by
+  let e' := ((Fintype.equivFin σ).symm.trans e).trans (Fintype.equivFin τ)
+  have hcomp : ⇑(Fintype.equivFin τ).symm ∘ ⇑e' = ⇑e ∘ ⇑(Fintype.equivFin σ).symm :=
+    funext fun x => by simp [e']
+  rw [schurPoly_eq_rename, schurPoly_eq_rename, rename_rename, ← rename_diagramSchurPoly _ e',
+    rename_rename, hcomp]
 
 end TauCeti

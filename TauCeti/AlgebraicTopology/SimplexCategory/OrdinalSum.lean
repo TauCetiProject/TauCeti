@@ -26,6 +26,36 @@ public section
 open CategoryTheory MonoidalCategory Simplicial AugmentedSimplexCategory
 open scoped CategoryTheory.Prod
 
+namespace SimplexCategory.Hom
+
+/-- Whiskering an included simplex map by the empty left ordinal leaves it unchanged. -/
+@[simp]
+theorem star_whiskerLeft_inclusion_map {X Y : SimplexCategory} (f : X ⟶ Y) :
+    (.star : AugmentedSimplexCategory) ◁ inclusion.map f = inclusion.map f := rfl
+
+/-- Whiskering an included simplex map by the empty right ordinal leaves it unchanged. -/
+@[simp]
+theorem inclusion_map_whiskerRight_star {X Y : SimplexCategory} (f : X ⟶ Y) :
+    inclusion.map f ▷ (.star : AugmentedSimplexCategory) = inclusion.map f := rfl
+
+end SimplexCategory.Hom
+
+namespace SimplexCategory
+
+/-- Left whiskering an included simplex map is ordinal sum with an identity map. -/
+@[simp]
+theorem of_whiskerLeft_inclusion_map (A : SimplexCategory) {X Y : SimplexCategory}
+    (f : X ⟶ Y) :
+    WithInitial.of A ◁ inclusion.map f = inclusion.map (tensorHomOf (𝟙 A) f) := rfl
+
+/-- Right whiskering an included simplex map is ordinal sum with an identity map. -/
+@[simp]
+theorem inclusion_map_whiskerRight_of (A : SimplexCategory) {X Y : SimplexCategory}
+    (f : X ⟶ Y) :
+    inclusion.map f ▷ WithInitial.of A = inclusion.map (tensorHomOf f (𝟙 A)) := rfl
+
+end SimplexCategory
+
 namespace AugmentedSimplexCategory
 
 /-- On the first vertex block, ordinal sum applies the first map. -/
@@ -310,6 +340,82 @@ lemma ordinalSumRight_map_toOrderHom_val_of_lt {X Y : SimplexCategory}
       rw [_root_.AugmentedSimplexCategory.toOrderHom_of]
       exact congrArg (fun x ↦ Y.len + 1 + ((WithInitial.down g).toOrderHom x).val)
         (Fin.ext (by dsimp [i₁]))
+
+/-- A vertex index in a left ordinal sum is strictly less than `A.card + X.len + 1`. -/
+lemma val_lt_of_ordinalSumLeftObj {X : SimplexCategory} {A : AugmentedSimplexCategory}
+    (i : Fin ((ordinalSumLeftObj X A).len + 1)) :
+    i.val < A.card + X.len + 1 :=
+  lt_of_lt_of_eq i.isLt (congrArg (· + 1) (len_ordinalSumLeftObj X A))
+
+/-- On vertices strictly before the right summand block, `ordinalSumLeft.map` evaluates
+the augmented-ordinal map. -/
+lemma ordinalSumLeft_map_toOrderHom_val_of_lt {X Y : SimplexCategory}
+    {A B : AugmentedSimplexCategory} (f : A ⟶ B) (g : X ⟶ Y)
+    (i : Fin ((ordinalSumLeftObj X A).len + 1)) (hi : i.val < A.card) :
+    ((ordinalSumLeft.map (f ×ₘ g)).toOrderHom i).val =
+      (_root_.AugmentedSimplexCategory.toOrderHom f ⟨i.val, hi⟩).val := by
+  cases A with
+  | star =>
+    simp only [card_star] at hi
+    omega
+  | of A₀ =>
+    cases B with
+    | star => exact f.elim
+    | of B₀ =>
+      simp only [ordinalSumLeft_map_of]
+      let i₀ : Fin (A₀.len + 1) := ⟨i.val, hi⟩
+      have h := congrArg Fin.val (tensorHomOf_apply_castAdd (WithInitial.down f) g i₀)
+      have hi₀ : (i₀.castAdd (X.len + 1)).cast (Nat.succ_add A₀.len (X.len + 1)) = i :=
+        Fin.ext rfl
+      rw [hi₀] at h
+      refine h.trans ?_
+      simp only [Fin.val_cast, Fin.val_castAdd, _root_.AugmentedSimplexCategory.toOrderHom_of]
+      exact congrArg (fun x ↦ ((WithInitial.down f).toOrderHom x).val) (Fin.ext rfl)
+
+/-- On vertices in the right summand block, `ordinalSumLeft.map` evaluates the shifted
+nonempty-ordinal map for any morphism of augmented ordinals. -/
+lemma ordinalSumLeft_map_toOrderHom_val_of_ge {X Y : SimplexCategory}
+    {A B : AugmentedSimplexCategory} (f : A ⟶ B) (g : X ⟶ Y)
+    (i : Fin ((ordinalSumLeftObj X A).len + 1)) (hi : A.card ≤ i.val) :
+    ((ordinalSumLeft.map (f ×ₘ g)).toOrderHom i).val =
+      B.card + (g.toOrderHom
+        ⟨i.val - A.card, by have := val_lt_of_ordinalSumLeftObj i; omega⟩).val := by
+  have hilt := val_lt_of_ordinalSumLeftObj i
+  cases A with
+  | star =>
+    -- `ordinalSumLeftObj X .star` is definitionally `X`, so `i` has type `Fin (X.len + 1)`.
+    cases B with
+    | star =>
+      simp only [ordinalSumLeft_map_star, card_star, Nat.zero_add, Nat.sub_zero]
+      exact congrArg (fun x ↦ (g.toOrderHom x).val) (Fin.ext rfl)
+    | of B₀ =>
+      let i₀ : Fin (X.len + 1) := ⟨i.val, by simp only [card_star] at hilt; omega⟩
+      have h : ((g ≫ inr' B₀ Y).toOrderHom i₀).val =
+          (B₀.len + 1) + (g.toOrderHom i₀).val := by
+        simp only [comp_toOrderHom, OrderHom.comp_coe, Function.comp_apply, inr'_eval,
+          Fin.val_cast, Fin.val_natAdd]
+      calc
+        ((ordinalSumLeft.map (f ×ₘ g)).toOrderHom i).val
+          = ((ordinalSumLeft.map (f ×ₘ g)).toOrderHom i₀).val :=
+              congrArg (fun x ↦ ((ordinalSumLeft.map (f ×ₘ g)).toOrderHom x).val) (Fin.ext rfl)
+        _ = ((g ≫ inr' B₀ Y).toOrderHom i₀).val :=
+              congrArg (fun k ↦ (k.toOrderHom i₀).val) (ordinalSumLeft_map_fromStar g f)
+        _ = (B₀.len + 1) + (g.toOrderHom i₀).val := h
+        _ = _ := by
+              simp only [card_of, card_star, Nat.sub_zero]
+              exact congrArg (fun x ↦ (B₀.len + 1) + (g.toOrderHom x).val) (Fin.ext rfl)
+  | of A₀ =>
+    cases B with
+    | star => exact f.elim
+    | of B₀ =>
+      simp only [card_of] at hilt hi ⊢
+      simp only [ordinalSumLeft_map_of]
+      let i₁ : Fin (X.len + 1) := ⟨i.val - (A₀.len + 1), by omega⟩
+      have h := congrArg Fin.val (tensorHomOf_apply_natAdd (WithInitial.down f) g i₁)
+      have hi₁ : (i₁.natAdd (A₀.len + 1)).cast (Nat.succ_add A₀.len (X.len + 1)) = i :=
+        Fin.ext (by dsimp [i₁]; omega)
+      rw [hi₁] at h
+      exact h.trans (by simp [i₁])
 
 end TauCeti.SimplexCategory
 

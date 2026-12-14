@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Sobolev.D1p0.Basic
 public import TauCeti.Analysis.Sobolev.W1p.Zero
+import Mathlib.Analysis.InnerProductSpace.Projection.Basic
 import TauCeti.Analysis.Sobolev.W1p.Density
 
 /-!
@@ -37,6 +38,9 @@ element of `W^{1,p}(E)` lies in the range of the Sobolev embedding of `D^{1,p}_0
 * `TauCeti.W1p.exists_sobolevEmbeddingL_ae_eq_top`: on the whole space, every element of
   `W^{1,p}(E)` is the image under the Sobolev embedding of an element of `D^{1,p}_0(E)` with the
   same gradient.
+* `TauCeti.starProjection_d1p0Submodule_eq`: the orthogonal projection of `L²(Ω, E)` onto
+  `D^{1,2}_0(Ω)` sends `h` to `∇v` for `v ∈ H¹₀(Ω)` as soon as `h - ∇v` is orthogonal to the
+  gradients of the test functions.
 -/
 
 public section
@@ -46,7 +50,7 @@ noncomputable section
 namespace TauCeti
 
 open MeasureTheory Module Set Filter TopologicalSpace
-open scoped Distributions ENNReal Topology
+open scoped Distributions ENNReal Topology InnerProductSpace
 
 variable {E : Type*} [MeasurableSpace E] [NormedAddCommGroup E] [InnerProductSpace ℝ E]
   [FiniteDimensional ℝ E] [BorelSpace E] {mu : Measure E} [mu.IsAddHaarMeasure]
@@ -134,5 +138,22 @@ theorem W1p.exists_sobolevEmbeddingL_ae_eq_top (hpstar : pstar ≠ ∞)
   have hp : p ≠ ∞ := ne_top_of_inv_add_inv_eq_inv hexp
   exact ⟨W1p0.toD1p0L ⟨u, W1p.mem_w1p0Submodule_top hp u⟩, W1p0.coe_toD1p0L_apply _,
     W1p0.sobolevEmbeddingL_toD1p0L_ae_eq hpstar hexp ⟨u, W1p.mem_w1p0Submodule_top hp u⟩⟩
+
+/-- **The orthogonal projection onto `D^{1,2}_0(Ω)`.** The orthogonal projection of `L²(Ω, E)`
+onto `D^{1,2}_0(Ω)`, the closure of the gradients of test functions, sends `h` to `∇v` for
+`v ∈ H¹₀(Ω)` as soon as `h - ∇v` is orthogonal to the gradients of test functions. -/
+theorem starProjection_d1p0Submodule_eq {h : Lp E 2 (mu.restrict Omega)} {v : W1p mu Omega 2}
+    (hv : v ∈ w1p0Submodule mu Omega 2)
+    (heq : ∀ φ : 𝓓(Omega, ℝ), ⟪W1p.gradient v, W1p.gradient (W1p.ofTestFunctionₗ mu Omega 2 φ)⟫_ℝ =
+      ⟪h, W1p.gradient (W1p.ofTestFunctionₗ mu Omega 2 φ)⟫_ℝ) :
+    (d1p0Submodule mu Omega 2).toSubmodule.starProjection h = W1p.gradient v := by
+  refine Submodule.eq_starProjection_of_mem_of_inner_eq_zero
+    (W1p.gradient_mem_d1p0Submodule hv) fun w hw => ?_
+  have hs : IsClosed {w : Lp E 2 (mu.restrict Omega) | ⟪h - W1p.gradient v, w⟫_ℝ = 0} :=
+    isClosed_eq (continuous_const.inner continuous_id) continuous_const
+  rw [← SetLike.mem_coe, ClosedSubmodule.coe_toSubmodule, coe_d1p0Submodule] at hw
+  refine closure_minimal ?_ hs hw
+  rintro _ ⟨φ, rfl⟩
+  rw [Set.mem_ofPred_eq, inner_sub_left, ← W1p.gradient_ofTestFunctionₗ (mu := mu), heq, sub_self]
 
 end TauCeti

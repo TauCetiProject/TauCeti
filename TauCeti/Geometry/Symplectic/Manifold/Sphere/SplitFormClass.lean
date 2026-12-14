@@ -112,11 +112,8 @@ theorem sub_prod_mem_exactForms_iff_integralTopForm_mpullback_eq (p : OnePoint �
         integralTopForm ((complexManifoldOrientation ℂ (OnePoint ℂ)).reindex
           (finCongr ((finrank_real_of_complex ℂ).symm.trans Complex.finrank_real_complex)))
           τ.val := by
-  -- Every two-form on `S²` is closed, being of top degree, so `σ ⊕ τ` is closed.
-  have hστ : σ.prod τ ∈ closedForms (𝓘(ℝ, ℂ).prod 𝓘(ℝ, ℂ)) (OnePoint ℂ × OnePoint ℂ) 2 :=
-    (SmoothTwoForm.isClosed_prod
-      (SmoothForm.isClosed_of_finrank_le Complex.finrank_real_complex.le σ)
-      (SmoothForm.isClosed_of_finrank_le Complex.finrank_real_complex.le τ)).mem_closedForms
+  have hστ := (SmoothTwoForm.isClosed_prod_of_finrank_le Complex.finrank_real_complex.le
+    Complex.finrank_real_complex.le σ τ).mem_closedForms
   have h := (rulingPeriods_mk p ⟨σ.prod τ, hστ⟩).symm.trans (rulingPeriods_mk_prod p σ τ hστ)
   rw [Prod.mk.injEq] at h
   rw [← h.1, ← h.2]

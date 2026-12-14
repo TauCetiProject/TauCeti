@@ -73,7 +73,9 @@ zero (`TauCeti.subset_closedBall_of_one_add_norm_sq_le`).
 For `t ≥ 0`, the outer parallel set `K + t • closedBall 0 1` of a compact set `K` is its closed
 `t`-thickening (`IsCompact.add_smul_closedBall_eq_cthickening`). If `x ∈ S` and
 `2 ‖x - y‖ ≤ δ`, the ball of radius `‖x - y‖` about the midpoint of `x` and `y` lies in the closed
-`δ`-thickening of `S` (`TauCeti.ball_midpoint_subset_cthickening`).
+`δ`-thickening of `S` (`TauCeti.ball_midpoint_subset_cthickening`). In a seminormed real affine
+space, the open ball of radius `dist x y / 2` about the midpoint of `x` and `y` lies in the ball of
+radius `dist x y` about `x` (`TauCeti.ball_midpoint_subset_ball`).
 
 A scalar of norm one maps the product of a set with a ball about zero to itself when it acts on the
 ball factor (`TauCeti.mapsTo_prodMk_smul_ball`). A scalar `c` maps the ball of radius `R` about
@@ -599,6 +601,12 @@ theorem ball_midpoint_subset_cthickening {S : Set E} {δ : ℝ} {x y : E} (hx : 
     (closedBall_subset_cthickening hx _).trans <| cthickening_mono (by
       rw [dist_midpoint_left, ← dist_eq_norm, Real.norm_ofNat]
       linarith [dist_nonneg (x := x) (y := y)]) S
+
+/-- The open ball of radius `dist x y / 2` about the midpoint of `x` and `y` lies in the ball of
+radius `dist x y` about `x`. -/
+theorem ball_midpoint_subset_ball {P : Type*} [PseudoMetricSpace P] [NormedAddTorsor E P]
+    (x y : P) : ball (midpoint ℝ x y) (dist x y / 2) ⊆ ball x (dist x y) :=
+  ball_subset_ball' (by rw [dist_midpoint_left, Real.norm_ofNat]; linarith)
 
 end Midpoint
 

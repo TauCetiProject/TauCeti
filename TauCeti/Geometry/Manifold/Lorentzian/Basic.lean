@@ -76,6 +76,16 @@ instance : CoeFun (LorentzianMetric I M k) fun _ ↦
 theorem isLorentzian (g : LorentzianMetric I M k) (x : M) : (g x).toBilinForm.IsLorentzian := by
   simpa only [val_apply] using g.val.isLorentzian_iff.mp g.property x
 
+/-- Evaluation of a Lorentzian metric is symmetric in its tangent arguments. -/
+theorem apply_comm (g : LorentzianMetric I M k) (x : M) (v w : TangentSpace I x) :
+    g x v w = g x w v := by
+  simpa only [val_apply] using g.val.apply_comm x v w
+
+/-- The tangent bilinear form of a Lorentzian metric, evaluated with its arguments swapped. -/
+theorem toBilinForm_apply_comm (g : LorentzianMetric I M k) (x : M) (v w : TangentSpace I x) :
+    (g x).toBilinForm v w = g x w v := by
+  rw [ContinuousLinearMap.toBilinForm_apply, g.apply_comm]
+
 end LorentzianMetric
 
 end TauCeti.Manifold

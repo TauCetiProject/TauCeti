@@ -25,7 +25,8 @@ of `a` and `b` are orthogonal: `vᴴ * w = 0`, and likewise for rows.
 Over a star-ordered proper star ring, such as `ℂ` or a C⋆-algebra with its spectral order,
 `vᴴ * v = 0` forces `v = 0` for rectangular matrices (`Matrix.conjTranspose_mul_self_eq_zero`).
 Hence a rectangular matrix `v` whose initial element `vᴴ * v` is a projection is a partial
-isometry, `v * vᴴ * v = v`.
+isometry, `v * vᴴ * v = v`. When `vᴴ * v = 1`, the range projection `v * vᴴ` is a star
+projection and the reflection `2 • (v * vᴴ) - 1` fixes `v` by left multiplication.
 
 ## Main statements
 
@@ -57,6 +58,20 @@ public section
 namespace Matrix
 
 variable {m n R : Type*} [Fintype m] [Fintype n]
+
+/-- The range projection of a rectangular matrix `v` with `vᴴ * v = 1` is a star projection. -/
+theorem isStarProjection_mul_conjTranspose_of_conjTranspose_mul_self_eq_one
+    [Semiring R] [StarRing R] [DecidableEq n] (v : Matrix m n R) (hv : vᴴ * v = 1) :
+    IsStarProjection (v * vᴴ) := by
+  refine ⟨?_, (isHermitian_mul_conjTranspose_self v).isSelfAdjoint⟩
+  rw [IsIdempotentElem, Matrix.mul_assoc, ← Matrix.mul_assoc vᴴ, hv, Matrix.one_mul]
+
+/-- The reflection across the range of `v` fixes `v` when `vᴴ * v = 1`. -/
+theorem two_nsmul_mul_conjTranspose_sub_one_mul_eq_self
+    [Ring R] [Star R] [DecidableEq m] [DecidableEq n] (v : Matrix m n R) (hv : vᴴ * v = 1) :
+    (2 • (v * vᴴ) - 1) * v = v := by
+  rw [Matrix.sub_mul, Matrix.smul_mul, Matrix.mul_assoc, hv, Matrix.mul_one, Matrix.one_mul,
+    two_nsmul, add_sub_cancel_right]
 
 /-- The entrywise image of a matrix projection under a star ring homomorphism is a matrix
 projection. -/

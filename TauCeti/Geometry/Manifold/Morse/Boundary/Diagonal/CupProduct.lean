@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Manifold.Morse.Boundary.Diagonal.Signed
+public import TauCeti.Geometry.Manifold.Morse.Boundary.Diagonal.Signed.Basic
 import TauCeti.LinearAlgebra.DirectSum.Finsupp
 
 /-!
@@ -65,12 +65,16 @@ coboundary, in either order, is a coboundary
 `signedMorseCupProduct_comp_signedMorseBoundary_right`). These are the identities by which the cup
 product descends to Morse cohomology; the induced product on cohomology is
 `TauCeti.IsAdaptedPseudoGradient.signedMorseCohomologyCupProduct`, in
-`TauCeti.Geometry.Manifold.Morse.Boundary.Diagonal.SignedCohomology`.
+`TauCeti.Geometry.Manifold.Morse.Boundary.Diagonal.Signed.Cohomology`.
 
 That the integral diagonal is a chain map, which needs the oriented ends of the one-dimensional
 spaces of Y-flow lines, is not proved here. The file
-`TauCeti.Geometry.Manifold.Morse.Boundary.Diagonal.SignedBroken` reduces it, and the Leibniz rule,
-to signed counts of broken Y-flow lines.
+`TauCeti.Geometry.Manifold.Morse.Boundary.Diagonal.Signed.Broken` reduces it, and the Leibniz rule,
+to signed counts of broken Y-flow lines, and
+`TauCeti.Geometry.Manifold.Morse.Boundary.Diagonal.Signed.ChainMap` proves both
+(`IsMorseSmaleTriple.signedMorseDiagonalMap_comp_signedMorseBoundary`,
+`IsMorseSmaleTriple.signedMorseCupProduct_comp_signedMorseBoundary`, in the namespace
+`TauCeti.IsAdaptedPseudoGradient`).
 
 ## Main definitions
 

@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Combinatorics.SimpleGraph.Acyclic
+public import TauCeti.Combinatorics.SimpleGraph.Contract
 public import TauCeti.Data.List.OneDegenerateOrder
+import TauCeti.Combinatorics.SimpleGraph.SpanningForest
 
 /-!
 # Paths and degrees in acyclic simple graphs
@@ -14,12 +16,18 @@ public import TauCeti.Data.List.OneDegenerateOrder
 This file records consequences of acyclicity for paths and for degrees (a nonempty finite
 forest has a vertex of degree at most one, so a nonempty finite regular forest has degree at
 most one), deduces that the letters of a list on which a graph induces a forest can be put in a
-one-degenerate order by peeling off leaves, and gives a height criterion for acyclicity.
+one-degenerate order by peeling off leaves, and gives a height criterion and a counting criterion
+for acyclicity: a graph with `n` vertices, `m` edges and `c` components has `n ≤ m + c`,
+and a finite one is a forest exactly when equality holds.
 
 ## Main results
 
 * `SimpleGraph.isAcyclic_of_forall_adj_le_eq`: a graph with a height function for which every
   vertex has at most one neighbour of height at most its own is acyclic.
+* `SimpleGraph.card_le_ncard_edgeSet_add_card_connectedComponent`: a graph with `n` vertices,
+  `m` edges and `c` connected components has `n ≤ m + c`.
+* `SimpleGraph.isAcyclic_iff_ncard_edgeSet_add_card_connectedComponent`: a finite graph is acyclic
+  exactly when `m + c = n`.
 * `SimpleGraph.IsAcyclic.exists_degree_le_one`: a nonempty finite forest has a vertex of degree
   at most one.
 * `SimpleGraph.IsAcyclic.involutive_of_forall_adj`: a permutation of a finite forest that moves
@@ -35,13 +43,18 @@ one-degenerate order by peeling off leaves, and gives a height criterion for acy
 * `SimpleGraph.IsAcyclic.not_adj_getVert_of_adj_start`, `…_of_adj_end`: an off-path neighbour of an
   end of a path is not adjacent to the other path vertices; `adj_getVert_iff_eq_zero`,
   `adj_getVert_iff_eq_length` restate this as an adjacency characterization.
+* `SimpleGraph.IsAcyclic.not_adj_of_adj_of_adj`: an acyclic graph is triangle-free, so the ends
+  of a path `a - b - c` are not adjacent.
+* `SimpleGraph.isAcyclic_contract_degree_two`: contracting a vertex of degree two into one of its
+  two neighbours (`SimpleGraph.contract`) preserves acyclicity.
 * `SimpleGraph.IsAcyclic.ne_of_adj_start_of_adj_end`: an off-walk neighbour of a walk's start
   differs from every neighbour of its end.
 * `SimpleGraph.IsAcyclic.not_adj_of_adj_start_of_adj_end`: when both lie off the walk, such a
   neighbour of the start and a neighbour of the end are not adjacent.
-* `SimpleGraph.IsTree.existsUnique_adj_dist_lt`,
-  `SimpleGraph.IsTree.card_filter_neighborFinset_dist_lt`: in a tree every vertex other than a
-  root has exactly one neighbour closer to the root.
+* `SimpleGraph.IsAcyclic.existsUnique_adj_dist_lt`: in a forest every vertex reachable from a
+  root, other than the root itself, has exactly one neighbour closer to the root.
+* `SimpleGraph.IsTree.card_filter_neighborFinset_dist_lt`: in a finite tree a root has no
+  neighbour closer to it, and every other vertex has exactly one.
 * `SimpleGraph.IsTree.card_filter_dist_lt_add_card_filter_dist_gt`: no neighbour of a vertex of a
   tree is at its distance from a root.
 * `SimpleGraph.IsTree.sum_degrees_eq`: the degrees of a finite tree sum to `2 (n - 1)`.
@@ -238,6 +251,56 @@ theorem IsAcyclic.adj_getVert_iff_eq_length {V : Type*}
   · simpa using hvx.symm
   · exact iff_of_false (hG.not_adj_getVert_of_adj_end hp hvx hx hlt) hlt.ne
 
+/-- In an acyclic graph, the two ends of a path `a - b - c` of length two are not adjacent: an
+acyclic graph is triangle-free. -/
+theorem IsAcyclic.not_adj_of_adj_of_adj {V : Type*} {G : SimpleGraph V} (hG : G.IsAcyclic)
+    {a b c : V} (hab : G.Adj a b) (hbc : G.Adj b c) : ¬G.Adj a c := by
+  rcases eq_or_ne a c with rfl | hac
+  · exact G.irrefl
+  · exact G.isIndepSet_neighborSet_of_triangleFree hG.cliqueFree_three b hab.symm hbc hac
+
+/-- **Contracting a degree-two vertex preserves acyclicity.** If `v` has exactly the two distinct
+neighbours `a` and `b` in an acyclic graph `G`, then the contraction `G.contract a v`, whose edges
+are those of `G - v` together with an edge `a - b`, is acyclic. -/
+theorem isAcyclic_contract_degree_two {V : Type*} {G : SimpleGraph V}
+    (hacyc : G.IsAcyclic) {v a b : V} (hab : a ≠ b) (hnb : ∀ x, G.Adj v x ↔ x = a ∨ x = b) :
+    (G.contract a v).IsAcyclic := by
+  classical
+  have ha : a ≠ v := fun h ↦ (G.ne_of_adj ((hnb a).mpr (Or.inl rfl))) h.symm
+  have hb : b ≠ v := fun h ↦ (G.ne_of_adj ((hnb b).mpr (Or.inr rfl))) h.symm
+  let a' : {x : V // x ≠ v} := ⟨a, ha⟩
+  let b' : {x : V // x ≠ v} := ⟨b, hb⟩
+  let H : SimpleGraph {x : V // x ≠ v} := G.comap Subtype.val
+  have hH_acyc : H.IsAcyclic := hacyc.of_comap ⟨Subtype.val, Subtype.val_injective⟩
+  have hnot_reach : ¬H.Reachable a' b' := by
+    rintro ⟨p⟩
+    let q : G.Walk a b := p.map ⟨Subtype.val, fun h ↦ h⟩
+    have hv_not : v ∉ q.support := by
+      intro hv
+      rw [Walk.support_map, List.mem_map] at hv
+      obtain ⟨x, -, hx⟩ := hv
+      exact x.property hx
+    let q₀ : G.Walk a b :=
+      .cons ((hnb a).mpr (Or.inl rfl)).symm (.cons ((hnb b).mpr (Or.inr rfl)) .nil)
+    have hq₀ : q₀.IsPath := by
+      simp [q₀, Walk.isPath_def, ha, hb.symm, hab]
+    have heq : q.toPath = ⟨q₀, hq₀⟩ := (hacyc.subsingleton_path _ _).elim _ _
+    have hv₀ : v ∈ q₀.support := by simp [q₀]
+    rw [← congrArg (fun r : G.Path a b ↦ (r : G.Walk a b).support) heq] at hv₀
+    exact hv_not (Walk.support_toPath_subset_support q hv₀)
+  have hsup : G.contract a v ≤ H ⊔ edge a' b' := by
+    intro x y hxy
+    rw [contract_adj, hnb, hnb] at hxy
+    obtain ⟨hne, h | ⟨hx, hy | hy⟩ | ⟨hy, hx | hx⟩⟩ := hxy
+    · exact Or.inl h
+    · exact absurd (Subtype.ext (hx.trans hy.symm)) hne
+    · rw [sup_adj, edge_adj]
+      exact Or.inr ⟨Or.inl ⟨Subtype.ext hx, Subtype.ext hy⟩, hne⟩
+    · exact absurd (Subtype.ext (hx.trans hy.symm)) hne
+    · rw [sup_adj, edge_adj]
+      exact Or.inr ⟨Or.inr ⟨Subtype.ext hx, Subtype.ext hy⟩, hne⟩
+  exact (hH_acyc.sup_edge_of_not_reachable hnot_reach).anti hsup
+
 /-- A nonempty finite regular forest has degree at most one. -/
 theorem IsAcyclic.degree_le_one_of_isRegularOfDegree
     {V : Type*} {G : SimpleGraph V} [DecidableRel G.Adj] [Fintype V] [Nonempty V] {d : ℕ}
@@ -272,16 +335,18 @@ theorem _root_.List.exists_perm_isOneDegenerateOrder {α : Type*} {G : SimpleGra
       (by simpa using hsx) ⟨y, hsub (hS.subset hy)⟩ (by simpa using hsy)
 
 
-/-! ### Distances in trees -/
+/-! ### Distances in forests and trees -/
 
-/-- In a tree, every vertex `x` other than a root `r` has exactly one neighbour closer to `r`. -/
-theorem IsTree.existsUnique_adj_dist_lt {V : Type*} {G : SimpleGraph V} (hG : G.IsTree)
-    {r x : V} (hxr : x ≠ r) : ∃! y, G.Adj x y ∧ G.dist r y < G.dist r x := by
+/-- In a forest, every vertex `x` other than a root `r` in its component has exactly one
+neighbour closer to `r`. -/
+theorem IsAcyclic.existsUnique_adj_dist_lt {V : Type*} {G : SimpleGraph V} (hG : G.IsAcyclic)
+    {r x : V} (hrx : G.Reachable r x) (hxr : x ≠ r) :
+    ∃! y, G.Adj x y ∧ G.dist r y < G.dist r x := by
   classical
-  obtain ⟨p, hp, hpdist⟩ := hG.connected.exists_path_of_dist x r
+  obtain ⟨p, hp, hpdist⟩ := hrx.symm.exists_path_of_dist
   have hshort {y : V} (hxy : G.Adj x y) (hy : G.dist r y < G.dist r x) :
       ∃ q : G.Walk y r, (Walk.cons hxy q).IsPath := by
-    obtain ⟨q, hq, hqdist⟩ := hG.connected.exists_path_of_dist y r
+    obtain ⟨q, hq, hqdist⟩ := (hxy.reachable.symm.trans hrx.symm).exists_path_of_dist
     refine ⟨q, hq.cons fun hxq ↦ ?_⟩
     have hxq' : G.dist x r ≤ q.length :=
       (G.dist_le (q.dropUntil x hxq)).trans (q.length_dropUntil_le_length hxq)
@@ -295,7 +360,9 @@ theorem IsTree.existsUnique_adj_dist_lt {V : Type*} {G : SimpleGraph V} (hG : G.
       exact lt_of_le_of_lt (G.dist_le p) (Nat.lt_succ_self _)
     refine ⟨a, ⟨hxa, hlt⟩, fun y hy ↦ ?_⟩
     obtain ⟨q, hq⟩ := hshort hy.1 hy.2
-    simpa only [Walk.snd_cons] using congrArg Walk.snd ((hG.existsUnique_path x r).unique hq hp)
+    simpa only [Walk.snd_cons] using
+      congrArg (fun p : G.Path x r ↦ (p : G.Walk x r).snd)
+        ((hG.subsingleton_path x r).elim ⟨_, hq⟩ ⟨_, hp⟩)
 
 open Finset in
 /-- In a finite tree, a root `r` has no neighbour closer to `r`, and every other vertex has
@@ -306,7 +373,7 @@ theorem IsTree.card_filter_neighborFinset_dist_lt {V : Type*} {G : SimpleGraph V
   split_ifs with hxr
   · subst hxr
     simp
-  obtain ⟨y, hy, hunique⟩ := hG.existsUnique_adj_dist_lt hxr
+  obtain ⟨y, hy, hunique⟩ := hG.isAcyclic.existsUnique_adj_dist_lt (hG.connected r x) hxr
   refine card_eq_one.2 ⟨y, ext fun z ↦ ?_⟩
   simp only [mem_filter, mem_neighborFinset, mem_singleton]
   exact ⟨fun hz ↦ hunique z hz, fun hz ↦ hz ▸ hy⟩
@@ -333,5 +400,30 @@ theorem IsTree.card_filter_dist_lt_add_card_filter_dist_gt {V : Type*} {G : Simp
   have hne := hG.dist_ne_of_adj r ((mem_neighborFinset G x y).1 hy)
   omega
 
+/-- **Edges and components.** A graph with `n` vertices, `m` edges and `c` connected components
+has `n ≤ m + c`: a spanning forest has the same components and `n - c` edges. On an infinite
+vertex type `n = 0`. -/
+theorem card_le_ncard_edgeSet_add_card_connectedComponent {V : Type*} (G : SimpleGraph V) :
+    Nat.card V ≤ G.edgeSet.ncard + Nat.card G.ConnectedComponent := by
+  cases finite_or_infinite V
+  swap
+  · simp
+  obtain ⟨F, hF⟩ := G.exists_isSpanningForest
+  have h := hF.ncard_edgeSet_add_card_connectedComponent
+  have hE := Set.ncard_le_ncard (edgeSet_mono hF.le) G.edgeSet.toFinite
+  omega
+
+/-- **Acyclicity by counting.** A finite graph with `n` vertices, `m` edges and `c` connected
+components is acyclic exactly when `m + c = n`. -/
+theorem isAcyclic_iff_ncard_edgeSet_add_card_connectedComponent {V : Type*} {G : SimpleGraph V}
+    [Finite V] : G.IsAcyclic ↔ G.edgeSet.ncard + Nat.card G.ConnectedComponent = Nat.card V := by
+  refine ⟨IsAcyclic.ncard_edgeSet_add_card_connectedComponent, fun h => ?_⟩
+  -- A spanning forest `F ≤ G` has the components of `G` and `n - c` edges, hence all edges of `G`.
+  obtain ⟨F, hF⟩ := G.exists_isSpanningForest
+  have hF' := hF.ncard_edgeSet_add_card_connectedComponent
+  have hE : F.edgeSet = G.edgeSet :=
+    Set.eq_of_subset_of_ncard_le (edgeSet_mono hF.le) (by omega) G.edgeSet.toFinite
+  rw [← edgeSet_inj.1 hE]
+  exact hF.isAcyclic
 
 end SimpleGraph

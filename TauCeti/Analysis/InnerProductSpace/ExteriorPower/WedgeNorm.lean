@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.InnerProductSpace.ExteriorPower.SingularValues
 public import Mathlib.Analysis.InnerProductSpace.NormDet
+public import Mathlib.Analysis.SpecialFunctions.Log.Basic
 import TauCeti.Analysis.InnerProductSpace.ExteriorPower.Basic
 import TauCeti.Analysis.OperatorIdeal.ApproximationNumber.EckartYoung
 
@@ -65,6 +66,12 @@ theorem wedgeNorm_eq_prod_singularValues (k : ℕ) (B : E →L[ℝ] F) :
     wedgeNorm k B = ∏ i ∈ range k, (B : E →ₗ[ℝ] F).singularValues i :=
   LinearMap.norm_exteriorPower_map_eq_prod_singularValues _ k
 
+/-- Volume growth in any fixed degree is continuous in the operator norm. -/
+@[fun_prop]
+theorem continuous_wedgeNorm (k : ℕ) : Continuous fun B : E →L[ℝ] F ↦ wedgeNorm k B := by
+  simp only [wedgeNorm_eq_prod_singularValues, ← singularValue_eq_linearMap_singularValues]
+  exact continuous_finsetProd _ fun i _ ↦ NNReal.continuous_coe.comp (continuous_singularValue i)
+
 /-- The `k`-volume growth is nonnegative. -/
 theorem wedgeNorm_nonneg (k : ℕ) (B : E →L[ℝ] F) : 0 ≤ wedgeNorm k B :=
   opNorm_nonneg _
@@ -75,6 +82,40 @@ theorem wedgeNorm_comp_le {G : Type*} [NormedAddCommGroup G] [InnerProductSpace 
     wedgeNorm k (C.comp B) ≤ wedgeNorm k C * wedgeNorm k B := by
   simpa only [wedgeNorm_def, toLinearMap_comp] using
     LinearMap.norm_exteriorPower_map_comp_le (C : F →ₗ[ℝ] G) (B : E →ₗ[ℝ] F) k
+
+/-- Logarithmic volume growth is subadditive under composition whenever the composite
+has positive volume growth in degree `k`. -/
+theorem log_wedgeNorm_comp_le {G : Type*} [NormedAddCommGroup G] [InnerProductSpace ℝ G]
+    [FiniteDimensional ℝ G] {k : ℕ} {C : F →L[ℝ] G} {B : E →L[ℝ] F}
+    (h : 0 < wedgeNorm k (C.comp B)) :
+    Real.log (wedgeNorm k (C.comp B)) ≤ Real.log (wedgeNorm k C) + Real.log (wedgeNorm k B) := by
+  have hle := wedgeNorm_comp_le k C B
+  obtain ⟨hC, hB⟩ := mul_ne_zero_iff.mp (h.trans_le hle).ne'
+  rw [← Real.log_mul hC hB]
+  exact Real.log_le_log h hle
+
+/-- Precomposing with a map `B` that has a right inverse `B'` changes the logarithmic volume
+growth by at most a constant depending only on `B` and `B'`; for an invertible `B` take
+`B' = B⁻¹`. No positivity is assumed: `‖⋀ᵏC‖` and `‖⋀ᵏ(C ∘ B)‖` vanish together, and then both
+logarithms are `0`. -/
+theorem abs_log_wedgeNorm_comp_sub_log_wedgeNorm_le {G : Type*} [NormedAddCommGroup G]
+    [InnerProductSpace ℝ G] [FiniteDimensional ℝ G] (k : ℕ) (C : F →L[ℝ] G) {B : E →L[ℝ] F}
+    {B' : F →L[ℝ] E} (hB : B.comp B' = ContinuousLinearMap.id ℝ F) :
+    |Real.log (wedgeNorm k (C.comp B)) - Real.log (wedgeNorm k C)| ≤
+      max |Real.log (wedgeNorm k B)| |Real.log (wedgeNorm k B')| := by
+  have hC : (C.comp B).comp B' = C := by rw [comp_assoc, hB, comp_id]
+  have hle := wedgeNorm_comp_le k (C.comp B) B'
+  rw [hC] at hle
+  rcases (wedgeNorm_nonneg k C).eq_or_lt with h0 | hpos
+  · have h0' : wedgeNorm k (C.comp B) = 0 :=
+      le_antisymm (by simpa [← h0] using wedgeNorm_comp_le k C B) (wedgeNorm_nonneg k _)
+    simp [← h0, h0']
+  · have hpos' : 0 < wedgeNorm k (C.comp B) :=
+      (wedgeNorm_nonneg k _).lt_of_ne' fun h ↦ hpos.not_ge (by simpa [h] using hle)
+    have h₁ := log_wedgeNorm_comp_le hpos'
+    have h₂ := log_wedgeNorm_comp_le (C := C.comp B) (B := B') (hC ▸ hpos)
+    rw [hC] at h₂
+    grind
 
 /-- The `0`-th exterior power multiplies `0`-dimensional volumes by `1`. -/
 @[simp]

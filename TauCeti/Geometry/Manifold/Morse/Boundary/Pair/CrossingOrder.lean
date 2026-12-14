@@ -103,46 +103,6 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
 
 namespace IsAdaptedPseudoGradient
 
-/-- Near a surjection `L₀` with a one-dimensional kernel: a basis `b₀` of that kernel, the basis
-`b₀'` made of the negative of its vector, and vectors `v n ≠ 0` of the kernels of maps `L n`
-tending to `L₀`, converging to the vector of `b₀`, so that `-v n` converges to that of `b₀'`. -/
-private theorem exists_basis_tendsto_mem_ker {F G : Type*} [NormedAddCommGroup F]
-    [NormedSpace ℝ F] [FiniteDimensional ℝ F] [NormedAddCommGroup G] [NormedSpace ℝ G]
-    [FiniteDimensional ℝ G] {ι : Type*} {l : Filter ι} {L : ι → F →L[ℝ] G} {L₀ : F →L[ℝ] G}
-    (hL : Tendsto L l (𝓝 L₀)) (hL₀ : Surjective L₀)
-    (hk : finrank ℝ (LinearMap.ker L₀.toLinearMap) = 1) :
-    ∃ (b₀ b₀' : Basis (Fin 1) ℝ (LinearMap.ker L₀.toLinearMap)) (v : ι → F),
-      Tendsto (fun n (_ : Fin 1) ↦ v n) l (𝓝 fun i ↦ (b₀ i : F)) ∧
-      Tendsto (fun n (_ : Fin 1) ↦ -v n) l (𝓝 fun i ↦ (b₀' i : F)) ∧
-      ∀ᶠ n in l, L n (v n) = 0 ∧ v n ≠ 0 := by
-  set b₀ := finBasisOfFinrankEq ℝ _ hk
-  obtain ⟨v, hv, hvker⟩ :=
-    ContinuousLinearMap.exists_tendsto_mem_ker_of_surjective hL hL₀
-      (LinearMap.mem_ker.1 (b₀ 0).property)
-  refine ⟨b₀, FiniteDimensional.basisSingleton (Fin 1) hk (-b₀ 0) (neg_ne_zero.2 (b₀.ne_zero 0)),
-    v, tendsto_pi_nhds.2 fun i ↦ by rw [Subsingleton.elim i 0]; exact hv,
-    tendsto_pi_nhds.2 fun i ↦ by
-      simpa only [FiniteDimensional.basisSingleton_apply, Submodule.coe_neg] using hv.neg,
-    hvker.and (hv.eventually_ne fun h0 ↦ b₀.ne_zero 0 (Subtype.ext h0))⟩
-
-/-- **From the order of the levels to the order of the crossing times.** Near a point `w` whose
-orbit meets the level `c`, if the nearby orbits are strictly decreasing for `f` and meet the level,
-an order statement in `f (φ_{τ w} x) - f (φ_{τ w} w)`, for the crossing time `τ` of `c`, is one in
-`τ x - τ w`: the orbit of `x` lies above the level at a time exactly when the time is before its
-crossing (`Flow.sign_apply_flow_sub_eq_sign_levelCrossingTime_sub`). -/
-private theorem eventually_iff_mul_levelCrossingTime_sub_pos {X : Type*} [TopologicalSpace X]
-    {φ : Flow ℝ X} {f : X → ℝ} {c ε : ℝ} {s : Set X} {w : X} {P : X → Prop}
-    (hw : ∃ t, f (φ t w) = c)
-    (hx : ∀ᶠ x in 𝓝[s] w, StrictAnti (fun t ↦ f (φ t x)) ∧ ∃ t, f (φ t x) = c)
-    (h : ∀ᶠ x in 𝓝[s] w, (P x ↔ 0 < ε * (f (φ (Flow.levelCrossingTime φ f c w) x) -
-      f (φ (Flow.levelCrossingTime φ f c w) w)))) :
-    ∀ᶠ x in 𝓝[s] w,
-      (P x ↔ 0 < ε * (Flow.levelCrossingTime φ f c x - Flow.levelCrossingTime φ f c w)) := by
-  filter_upwards [hx, h] with x ⟨hanti, hcross⟩ hx
-  rw [hx, Flow.apply_flow_levelCrossingTime hw, ← sign_eq_one_iff, ← sign_eq_one_iff,
-    sign_mul _ (_ - _), sign_mul _ (_ - _),
-    Flow.sign_apply_flow_sub_eq_sign_levelCrossingTime_sub hanti hcross]
-
 /-! ### From the sign of a derivative to the order -/
 
 section Order
@@ -269,9 +229,10 @@ theorem eventually_lt_iff_mul_sub_pos_of_sourceBroken (h₀ : hX₀.IsMorseSmale
   -- vectors `vₙ` of the kernels of the comparison maps at `wₙ`, converging to `b₀ 0`.
   have hG := surjective_pairComparison_comp_snd_trajectoryComparison hφp hφa hφr h₀ h hf₀ hpa hy₀
     hz₀
-  obtain ⟨b₀, b₀', v, hv₁, hv₂, hv⟩ := exists_basis_tendsto_mem_ker
-    (tendsto_pairComparison_of_sourceBroken hφp hφa hφr hf₀ hy₀ hz₀ hw hwl hT hy) hG
-    (finrank_ker_pairComparison_comp_snd_trajectoryComparison hG hpa har)
+  obtain ⟨b₀, b₀', v, hv₁, hv₂, hv⟩ :=
+    ContinuousLinearMap.exists_basis_tendsto_mem_ker_of_surjective
+      (tendsto_pairComparison_of_sourceBroken hφp hφa hφr hf₀ hy₀ hz₀ hw hwl hT hy) hG
+      (finrank_ker_pairComparison_comp_snd_trajectoryComparison hG hpa har)
   filter_upwards [
     eventually_pairIntersectionOrientation_eq_iff_mvfderiv_comp_flow_neg_of_sourceBroken hφp hφa
       hφr h₀ h hf₀ hpa har hy₀ hz₀ op oa or b₀ hw hwl hT hy hv₁,
@@ -343,11 +304,12 @@ theorem eventually_lt_iff_mul_levelCrossingTime_sub_pos_of_sourceBroken (h₀ : 
       hz₀ op oa or hw hwl hT (by simpa only [neg_neg] using hy),
     hw.eventually ((hcont.tendsto z₀).eventually (gt_mem_nhds hzc)), hwl]
     with n hn hwc hwn g hg hgpos
-  refine eventually_iff_mul_levelCrossingTime_sub_pos (hcross _ hwn.1 hwc.le) ?_
-    (by simpa only [neg_neg] using hn g hg hgpos)
-  filter_upwards [self_mem_nhdsWithin, eventually_nhdsWithin_of_eventually_nhds
-    ((hcont.tendsto (w n)).eventually (gt_mem_nhds hwc))] with x hxS hxc
-  exact ⟨hanti x hxS.1 (hxc.trans hIoo.2), hcross x hxS.1 hxc.le⟩
+  have hn' := hn g hg hgpos
+  simp only [neg_neg] at hn'
+  filter_upwards [hn', self_mem_nhdsWithin, eventually_nhdsWithin_of_eventually_nhds
+    ((hcont.tendsto (w n)).eventually (gt_mem_nhds hwc))] with x hx hxS hxc
+  rw [hx, Flow.pos_mul_apply_flow_levelCrossingTime_sub_iff (hcross _ hwn.1 hwc.le)
+    (hanti x hxS.1 (hxc.trans hIoo.2)) (hcross x hxS.1 hxc.le)]
 
 end Source
 
@@ -403,9 +365,10 @@ theorem eventually_lt_iff_mul_sub_pos_of_targetBroken (h₁ : hX₁.IsMorseSmale
   -- vectors `vₙ` of the kernels of the comparison maps at `wₙ`, converging to `e₀ 0`.
   have hG := surjective_snd_comp_trajectoryComparison_comp_pairComparison hφp hφb hφr h₁ h hf₀ hf₁
     hpb hbr hy₀ hz₀
-  obtain ⟨e₀, e₀', v, hv₁, hv₂, hv⟩ := exists_basis_tendsto_mem_ker
-    (tendsto_pairComparison_of_targetBroken hφp hφb hφr hf₀ hf₁ hy₀ hz₀ hw hwl hT hz) hG
-    (finrank_ker_of_surjective (k := 1) hG (by omega))
+  obtain ⟨e₀, e₀', v, hv₁, hv₂, hv⟩ :=
+    ContinuousLinearMap.exists_basis_tendsto_mem_ker_of_surjective
+      (tendsto_pairComparison_of_targetBroken hφp hφb hφr hf₀ hf₁ hy₀ hz₀ hw hwl hT hz) hG
+      (finrank_ker_of_surjective (k := 1) hG (by omega))
   filter_upwards [
     eventually_pairIntersectionOrientation_eq_iff_mvfderiv_comp_flow_of_targetBroken hφp hφb hφr
       h₁ h hf₀ hf₁ hpb hbr hy₀ hz₀ op ob or e₀ hw hwl hT hz hv₁,
@@ -476,10 +439,10 @@ theorem eventually_lt_iff_mul_levelCrossingTime_sub_pos_of_targetBroken (h₁ : 
       hy₀ hz₀ op ob or hw hwl hT hz,
     hw.eventually ((hcont.tendsto y₀).eventually (lt_mem_nhds hzy)), hwl]
     with n hn hwc hwn g hg hgpos
-  refine eventually_iff_mul_levelCrossingTime_sub_pos (hcross _ hwn.2 hwc.le) ?_ (hn g hg hgpos)
-  filter_upwards [self_mem_nhdsWithin, eventually_nhdsWithin_of_eventually_nhds
-    ((hcont.tendsto (w n)).eventually (lt_mem_nhds hwc))] with x hxS hxc
-  exact ⟨hanti x hxS.2 (hIoo.1.trans hxc), hcross x hxS.2 hxc.le⟩
+  filter_upwards [hn g hg hgpos, self_mem_nhdsWithin, eventually_nhdsWithin_of_eventually_nhds
+    ((hcont.tendsto (w n)).eventually (lt_mem_nhds hwc))] with x hx hxS hxc
+  rw [hx, Flow.pos_mul_apply_flow_levelCrossingTime_sub_iff (hcross _ hwn.2 hwc.le)
+    (hanti x hxS.2 (hIoo.1.trans hxc)) (hcross x hxS.2 hxc.le)]
 
 end Target
 

@@ -20,9 +20,15 @@ For additive functors `F : C ⥤ D`, `U : D ⥤ E`, and `G : C ⥤ E` between ab
 `CategoryTheory.Functor.rightDerivedCompIso` (with identity on the source category).
 
 The comparison is natural in compatible natural transformations `τ : F₁ ⟶ F₂` and `σ : G₁ ⟶ G₂`
-(`CategoryTheory.Functor.leftDerivedCompIso_naturality`), and on any projective resolution `P` of
-`X` it agrees with `U.mapHomologicalComplexCompHomologyFunctorIso` and
+(`CategoryTheory.Functor.leftDerivedCompIso_naturality`) and in the homology-preserving
+functor `U` (`CategoryTheory.Functor.leftDerivedCompIso_naturality_right`), and on any projective
+resolution `P` of `X` it agrees with `U.mapHomologicalComplexCompHomologyFunctorIso` and
 `Functor.mapHomologicalComplexCompIso e` (`leftDerivedCompIso_hom_app_projectiveResolution`).
+
+Dually, for `V : B ⥤ C` preserving homology and projective objects (for instance an equivalence of
+abelian categories) and `e : V ⋙ F ≅ G`, computing `LₙF` on the image under `V` of a projective
+resolution gives `V ⋙ LₙF ≅ LₙG` (`CategoryTheory.Functor.leftDerivedPrecompIso`), again natural in
+compatible natural transformations (`CategoryTheory.Functor.leftDerivedPrecompIso_naturality`).
 -/
 
 public section
@@ -142,6 +148,161 @@ theorem leftDerivedCompIso_naturality {F₁ F₂ : C ⥤ D} {G₁ G₂ : C ⥤ E
   simp only [HomologicalComplex.homologyMap_comp] at hhom
   rw [reassoc_of% hU, hhom]
 
+/-- Naturality of `leftDerivedCompIso` in the homology-preserving functor: for compatible natural
+transformations `σ : U₁ ⟶ U₂` and `τ : G₁ ⟶ G₂`, whiskering `LₙF` with `σ` corresponds to
+`Lₙτ`. -/
+@[reassoc]
+theorem leftDerivedCompIso_naturality_right (F : C ⥤ D) [F.Additive] {U₁ U₂ : D ⥤ E}
+    [U₁.Additive] [U₁.PreservesHomology] [U₂.Additive] [U₂.PreservesHomology]
+    {G₁ G₂ : C ⥤ E} [G₁.Additive] [G₂.Additive]
+    (e₁ : F ⋙ U₁ ≅ G₁) (e₂ : F ⋙ U₂ ≅ G₂) (σ : U₁ ⟶ U₂) (τ : G₁ ⟶ G₂)
+    (h : whiskerLeft F σ ≫ e₂.hom = e₁.hom ≫ τ) (n : ℕ) :
+    whiskerLeft (F.leftDerived n) σ ≫ (F.leftDerivedCompIso U₂ G₂ e₂ n).hom =
+      (F.leftDerivedCompIso U₁ G₁ e₁ n).hom ≫ NatTrans.leftDerived τ n := by
+  ext X
+  let P := projectiveResolution X
+  rw [← cancel_mono (P.isoLeftDerivedObj G₂ n).hom]
+  simp only [NatTrans.comp_app, whiskerLeft_app, assoc,
+    leftDerivedCompIso_hom_app_projectiveResolution,
+    ProjectiveResolution.leftDerived_app_comp_isoLeftDerivedObj_hom,
+    leftDerivedCompIso_hom_app_projectiveResolution_assoc]
+  -- Move `σ` past `U₁.map` and then past the homology comparison of `U₁` and `U₂`.
+  rw [← σ.naturality_assoc]
+  dsimp only [HomologicalComplex.homologyFunctor_obj]
+  rw [NatTrans.app_homology_comp_mapHomologicalComplexCompHomologyFunctorIso_inv_app_assoc]
+  -- It remains to compare the induced maps on homology, which holds already on complexes.
+  have hcomp :
+      (NatTrans.mapHomologicalComplex σ (.down ℕ)).app
+          ((F.mapHomologicalComplex (.down ℕ)).obj P.complex) ≫
+        (Functor.mapHomologicalComplexCompIso e₂ (.down ℕ)).hom.app P.complex =
+      (Functor.mapHomologicalComplexCompIso e₁ (.down ℕ)).hom.app P.complex ≫
+        (NatTrans.mapHomologicalComplex τ (.down ℕ)).app P.complex := by
+    ext i
+    simp only [HomologicalComplex.comp_f, NatTrans.mapHomologicalComplex_app_f,
+      Functor.mapHomologicalComplexCompIso_hom_app_f]
+    exact NatTrans.congr_app h (P.complex.X i)
+  simp only [← HomologicalComplex.homologyMap_comp, hcomp]
+
 end Comp
+
+section Precomp
+
+variable {B C D : Type*} [Category* B] [Category* C] [Category* D]
+
+/-- A functor preserving homology and projective objects sends a chain map lifting `f` between
+projective resolutions to a chain map lifting `V.map f` between the image resolutions. -/
+theorem mapHomologicalComplex_map_f_zero_comp_mapProjectiveResolution_π_f_zero
+    [Limits.HasZeroObject B] [Preadditive B] [Limits.HasZeroObject C] [Preadditive C]
+    [CategoryWithHomology C] (V : B ⥤ C) [V.Additive] [V.PreservesHomology]
+    [V.PreservesProjectiveObjects]
+    {X Y : B} (f : X ⟶ Y) (P : ProjectiveResolution X) (Q : ProjectiveResolution Y)
+    (φ : P.complex ⟶ Q.complex) (comm : φ.f 0 ≫ Q.π.f 0 = P.π.f 0 ≫ f) :
+    ((V.mapHomologicalComplex _).map φ).f 0 ≫ (V.mapProjectiveResolution Q).π.f 0 =
+      (V.mapProjectiveResolution P).π.f 0 ≫ V.map f := by
+  simp only [Functor.mapProjectiveResolution_π, HomologicalComplex.comp_f,
+    Functor.mapHomologicalComplex_map_f,
+    HomologicalComplex.singleMapHomologicalComplex_hom_app_self,
+    Functor.mapHomologicalComplex_obj_X, ChainComplex.single₀_obj_zero,
+    ChainComplex.single₀ObjXSelf, Iso.refl_hom, Functor.map_id, Iso.refl_inv, comp_id]
+  exact (V.map_comp _ _).symm.trans ((congrArg V.map comm).trans (V.map_comp _ _))
+
+variable [Abelian B] [HasProjectiveResolutions B] [Abelian C] [HasProjectiveResolutions C]
+  [Abelian D] {V : B ⥤ C} [V.Additive] [V.PreservesHomology] [V.PreservesProjectiveObjects]
+  {F : C ⥤ D} [F.Additive] {G : B ⥤ D} [G.Additive]
+
+/-- The comparison `LₙF(V X) ≅ LₙG(X)` computed on a projective resolution `P` of `X`. -/
+private def precompIsoOfResolution (e : V ⋙ F ≅ G) (n : ℕ) {X : B}
+    (P : ProjectiveResolution X) : (F.leftDerived n).obj (V.obj X) ≅ (G.leftDerived n).obj X :=
+  (V.mapProjectiveResolution P).isoLeftDerivedObj F n ≪≫
+    (HomologicalComplex.homologyFunctor D _ n).mapIso
+      ((Functor.mapHomologicalComplexCompIso e _).app P.complex) ≪≫
+    (P.isoLeftDerivedObj G n).symm
+
+private theorem precompIsoOfResolution_naturality (e : V ⋙ F ≅ G) (n : ℕ) {X Y : B}
+    (f : X ⟶ Y) (P : ProjectiveResolution X) (Q : ProjectiveResolution Y)
+    (φ : P.complex ⟶ Q.complex) (comm : φ.f 0 ≫ Q.π.f 0 = P.π.f 0 ≫ f) :
+    (F.leftDerived n).map (V.map f) ≫ (precompIsoOfResolution e n Q).hom =
+      (precompIsoOfResolution e n P).hom ≫ (G.leftDerived n).map f := by
+  rw [← cancel_mono (Q.isoLeftDerivedObj G n).hom]
+  simp only [precompIsoOfResolution, Iso.trans_hom, Iso.symm_hom, assoc, Iso.inv_hom_id,
+    comp_id, ProjectiveResolution.isoLeftDerivedObj_hom_naturality f P Q φ comm G n,
+    ProjectiveResolution.isoLeftDerivedObj_hom_naturality_assoc (V.map f)
+      (V.mapProjectiveResolution P) (V.mapProjectiveResolution Q) _
+      (V.mapHomologicalComplex_map_f_zero_comp_mapProjectiveResolution_π_f_zero f P Q φ comm)
+      F n,
+    Iso.inv_hom_id_assoc]
+  congr 1
+  dsimp only [Functor.mapIso, Iso.app, Functor.comp_map]
+  -- The two middle objects agree only up to unfolding `Functor.comp_obj`, so `rw` with
+  -- `Functor.map_comp` cannot match; the composites are compared by unification instead.
+  let H := HomologicalComplex.homologyFunctor D (ComplexShape.down ℕ) n
+  exact (H.map_comp _ _).symm.trans ((congrArg H.map
+    ((mapHomologicalComplexCompIso e _).hom.naturality φ)).trans (H.map_comp _ _))
+
+variable (V) in
+/-- **Left derived functors commute with precomposition by exact functors preserving
+projectives.** Given `e : V ⋙ F ≅ G` with `V` preserving homology and projective objects,
+`V ⋙ LₙF ≅ LₙG` for every `n`. Typical examples of `V` are equivalences of abelian categories. -/
+def leftDerivedPrecompIso (e : V ⋙ F ≅ G) (n : ℕ) :
+    V ⋙ F.leftDerived n ≅ G.leftDerived n :=
+  NatIso.ofComponents (fun X ↦ precompIsoOfResolution e n (projectiveResolution X))
+    fun f ↦ precompIsoOfResolution_naturality e n f _ _ _
+      (ProjectiveResolution.lift_commutes_zero f (projectiveResolution _) (projectiveResolution _))
+
+/-- On any projective resolution `P` of `X`, the component of `leftDerivedPrecompIso` is the
+complex comparison of `e`, conjugated by `isoLeftDerivedObj` for `P` and its image under `V`. -/
+@[reassoc]
+theorem leftDerivedPrecompIso_hom_app_projectiveResolution (e : V ⋙ F ≅ G) (n : ℕ) {X : B}
+    (P : ProjectiveResolution X) :
+    (leftDerivedPrecompIso V e n).hom.app X ≫ (P.isoLeftDerivedObj G n).hom =
+      ((V.mapProjectiveResolution P).isoLeftDerivedObj F n).hom ≫
+        HomologicalComplex.homologyMap
+          ((mapHomologicalComplexCompIso e _).hom.app P.complex) n := by
+  have h := precompIsoOfResolution_naturality e n (𝟙 X) (projectiveResolution X) P _
+    (ProjectiveResolution.lift_commutes_zero (𝟙 X) (projectiveResolution X) P)
+  simp only [Functor.map_id, id_comp, comp_id] at h
+  simp only [leftDerivedPrecompIso, NatIso.ofComponents_hom_app]
+  rw [← h]
+  simp only [precompIsoOfResolution, Iso.trans_hom, Iso.symm_hom, assoc, Iso.inv_hom_id, comp_id]
+  -- The complex comparison is stated between complexes that agree only up to unfolding
+  -- `Functor.comp_obj`, so `rw` cannot match `Functor.mapIso_hom`; the two lemmas are applied by
+  -- unification instead.
+  exact congrArg (_ ≫ ·)
+    ((Functor.mapIso_hom _ _).trans (HomologicalComplex.homologyFunctor_map _ _ _ _))
+
+/-- Naturality of `leftDerivedPrecompIso` in compatible natural transformations `τ : F₁ ⟶ F₂` and
+`σ : G₁ ⟶ G₂`. -/
+@[reassoc]
+theorem leftDerivedPrecompIso_naturality {F₁ F₂ : C ⥤ D} {G₁ G₂ : B ⥤ D}
+    [F₁.Additive] [F₂.Additive] [G₁.Additive] [G₂.Additive]
+    (e₁ : V ⋙ F₁ ≅ G₁) (e₂ : V ⋙ F₂ ≅ G₂) (τ : F₁ ⟶ F₂) (σ : G₁ ⟶ G₂)
+    (h : whiskerLeft V τ ≫ e₂.hom = e₁.hom ≫ σ) (n : ℕ) :
+    whiskerLeft V (NatTrans.leftDerived τ n) ≫ (leftDerivedPrecompIso V e₂ n).hom =
+      (leftDerivedPrecompIso V e₁ n).hom ≫ NatTrans.leftDerived σ n := by
+  ext X
+  let P := projectiveResolution X
+  rw [← cancel_mono (P.isoLeftDerivedObj G₂ n).hom]
+  simp only [NatTrans.comp_app, whiskerLeft_app, assoc,
+    leftDerivedPrecompIso_hom_app_projectiveResolution,
+    leftDerivedPrecompIso_hom_app_projectiveResolution_assoc,
+    ProjectiveResolution.leftDerived_app_comp_isoLeftDerivedObj_hom]
+  have hc : (NatTrans.mapHomologicalComplex τ _).app (V.mapProjectiveResolution P).complex ≫
+      (mapHomologicalComplexCompIso e₂ _).hom.app P.complex =
+      (mapHomologicalComplexCompIso e₁ _).hom.app P.complex ≫
+        (NatTrans.mapHomologicalComplex σ _).app P.complex := by
+    ext i
+    -- Degreewise, both sides are the components of the two sides of `h`.
+    exact NatTrans.congr_app h (P.complex.X i)
+  -- The intermediate complexes agree only up to unfolding `Functor.comp_obj` and
+  -- `Functor.mapProjectiveResolution_complex`, so `rw` cannot match the composites. They are
+  -- reassociated and compared through `homologyMap_comp` by unification instead.
+  exact (assoc _ _ _).symm.trans ((congrArg (· ≫ _)
+    ((V.mapProjectiveResolution P).leftDerived_app_comp_isoLeftDerivedObj_hom τ n)).trans
+      ((assoc _ _ _).trans ((congrArg (_ ≫ ·)
+        ((HomologicalComplex.homologyMap_comp _ _ n).symm.trans
+          ((congrArg (HomologicalComplex.homologyMap · n) hc).trans
+            (HomologicalComplex.homologyMap_comp _ _ n)))).trans (assoc _ _ _).symm)))
+
+end Precomp
 
 end CategoryTheory.Functor

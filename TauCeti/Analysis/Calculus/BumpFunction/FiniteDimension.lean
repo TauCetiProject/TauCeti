@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
-import Mathlib.Geometry.Manifold.ContMDiff.NormedSpace
+import Mathlib.Geometry.Manifold.PartitionOfUnity
 import Mathlib.Topology.MetricSpace.ProperSpace.Lemmas
 import TauCeti.Analysis.Calculus.ContDiff.IsOpen
 import TauCeti.Analysis.Normed.Group.Prod
@@ -18,6 +18,8 @@ A function smooth on an open set has a globally smooth, compactly supported repr
 which agrees with it near a prescribed compact subset, has topological support in that open set,
 and vanishes wherever the original function does. This allows local smooth fields to be used in
 global integral identities, and lets cut-off vector fields keep the rest points of the original.
+The same holds near a closed rather than compact subset, except that the representative need not
+be compactly supported (`ContDiffOn.exists_contDiff_eventuallyEq_on_isClosed`).
 
 A function which is smooth, of finite or infinite order, on a neighbourhood of a point of a
 finite-dimensional real normed space agrees near that point with a globally smooth function of
@@ -53,6 +55,28 @@ public section
 variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   [NormedAddCommGroup F] [NormedSpace ℝ F]
 
+/-- A function smooth on an open set has a globally smooth representative, with topological
+support in that set, agreeing with it near every point of any prescribed closed subset of that set.
+The representative vanishes wherever the function does. -/
+theorem ContDiffOn.exists_contDiff_eventuallyEq_on_isClosed [FiniteDimensional ℝ E]
+    {n : ℕ∞} {f : E → F} {K U : Set E} (hf : ContDiffOn ℝ n f U)
+    (hK : IsClosed K) (hU : IsOpen U) (hKU : K ⊆ U) :
+    ∃ g : E → F, ContDiff ℝ n g ∧ tsupport g ⊆ U ∧
+      Function.support g ⊆ Function.support f ∧ ∀ x ∈ K, g =ᶠ[nhds x] f := by
+  -- A cutoff `ψ`, equal to `1` on `cl O₁ ⊇ K` and to `0` off `O₂`, with `cl O₂ ⊆ U`.
+  obtain ⟨O₁, hO₁, hKO₁, hO₁U⟩ := normal_exists_closure_subset hK hU hKU
+  obtain ⟨O₂, hO₂, hO₁O₂, hO₂U⟩ := normal_exists_closure_subset isClosed_closure hU hO₁U
+  obtain ⟨ψ, hψ, -, hψ0, hψ1⟩ := exists_contDiff_zero_iff_one_iff_of_isClosed (n := n)
+    hO₂.isClosed_compl isClosed_closure (Set.disjoint_compl_left_iff_subset.2 hO₁O₂)
+  have hψsupp : tsupport ψ ⊆ U := (closure_mono fun x hx ↦ by
+    by_contra h
+    exact hx ((hψ0 x).1 h)).trans hO₂U
+  refine ⟨fun x ↦ ψ x • f x, hf.contDiff_smul_of_tsupport_subset hU hψ.contDiffOn hψsupp,
+    (tsupport_smul_subset_left ψ f).trans hψsupp,
+    Function.support_smul_subset_right ψ f, fun x hx ↦ ?_⟩
+  filter_upwards [hO₁.mem_nhds (hKO₁ hx)] with y hy
+  simp only [(hψ1 y).1 (subset_closure hy), one_smul]
+
 /-- A function smooth on an open set has a globally smooth, compactly supported representative
 agreeing with it near every point of any prescribed compact subset of that set. The representative
 vanishes wherever the function does. -/
@@ -61,18 +85,14 @@ theorem ContDiffOn.exists_contDiff_eventuallyEq_on_isCompact [FiniteDimensional 
     (hK : IsCompact K) (hU : IsOpen U) (hKU : K ⊆ U) :
     ∃ g : E → F, ContDiff ℝ n g ∧ HasCompactSupport g ∧ tsupport g ⊆ U ∧
       Function.support g ⊆ Function.support f ∧ ∀ x ∈ K, g =ᶠ[nhds x] f := by
-  obtain ⟨ψ, hψ, -, hψone, hψcpt, hψsupp⟩ := hK.exists_contDiff_cutoff_eventuallyEq_one hU hKU
-  have hg : ContDiff ℝ n (fun x ↦ ψ x • f x) := by
-    apply ContMDiff.contDiff
-    refine contMDiff_of_tsupport fun x hx ↦ ?_
-    have hxU : x ∈ U := hψsupp (tsupport_smul_subset_left ψ f hx)
-    exact ((hψ.of_le (by simp)).contDiffAt.smul
-      ((hf x hxU).contDiffAt (hU.mem_nhds hxU))).contMDiffAt
-  refine ⟨fun x ↦ ψ x • f x, hg, hψcpt.smul_right,
-    (tsupport_smul_subset_left ψ f).trans hψsupp, Function.support_smul_subset_right ψ f, ?_⟩
-  intro x hx
-  filter_upwards [hψone x hx] with y hy
-  simp only [hy, one_smul]
+  -- Cut off inside the bounded open set `U ∩ thickening 1 K`; closed and bounded is compact.
+  obtain ⟨g, hg, hgU, hgf, hgK⟩ :=
+    (hf.mono Set.inter_subset_left).exists_contDiff_eventuallyEq_on_isClosed hK.isClosed
+      (hU.inter Metric.isOpen_thickening)
+      (Set.subset_inter hKU (Metric.self_subset_thickening one_pos K))
+  have : ProperSpace E := FiniteDimensional.proper_real E
+  exact ⟨g, hg, Metric.isCompact_of_isClosed_isBounded (isClosed_tsupport g)
+    (hK.isBounded.thickening.subset fun _ hx ↦ (hgU hx).2), fun _ hx ↦ (hgU hx).1, hgf, hgK⟩
 
 /-- A function which is smooth on a neighbourhood of a point of a finite-dimensional real normed
 space agrees near that point with a compactly supported globally smooth function of the same

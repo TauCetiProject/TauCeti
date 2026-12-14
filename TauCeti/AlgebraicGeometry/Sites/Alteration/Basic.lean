@@ -10,6 +10,7 @@ public import Mathlib.CategoryTheory.ObjectProperty.FullSubcategory
 public import Mathlib.CategoryTheory.Limits.Shapes.Terminal
 public import Mathlib.CategoryTheory.Comma.Over.Basic
 public import TauCeti.AlgebraicGeometry.IdealSheaf.VanishingIdeal
+public import TauCeti.AlgebraicGeometry.Morphisms.Thickening
 
 /-!
 # The category of alterations over a scheme
@@ -149,11 +150,7 @@ instance [IsLocallyNoetherian S] {X Y : S.Alt} (f : X ⟶ Y) : QuasiCompact f.ho
 /-- The reduction of the base, viewed as an object of alt/S. -/
 noncomputable abbrev reduction (S : Scheme.{u}) : S.Alt :=
   mk S.nilradical.subschemeι
-    (S.nilradical.subschemeι.isMaximallyDominating_of_generalizingMap
-      ((S.nilradical.subschemeι.isClosedEmbedding.isEmbedding.isOpenEmbedding_of_surjective
-        (by
-          rw [← Set.range_eq_univ, IdealSheafData.range_subschemeι, support_nilradical,
-            TopologicalSpace.Closeds.coe_top])).generalizingMap))
+    S.nilradical.subschemeι.isMaximallyDominating_of_isUniversalHomeomorphism
     S.nilradical.subschemeι.isFiniteOverGenericPoints_of_isFinite
 
 /-- The canonical morphism from an alteration object to the reduction of its base. -/

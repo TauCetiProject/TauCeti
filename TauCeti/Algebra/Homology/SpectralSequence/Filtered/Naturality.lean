@@ -59,6 +59,9 @@ cohomology of a morphism of mapping cones, which is a quasi-isomorphism by the f
   an isomorphism of spectral objects.
 * `CochainComplex.spectralObjectMap_hom_app_spectralObjectHIsoCokernel_hom`: on graded pieces,
   the morphism of spectral objects is the map in cohomology of the morphism of cokernels.
+* `CochainComplex.spectralObjectMap_hom_app_spectralObjectHBotIso_hom`: on `H^n(⊥ ≤ a)`, when
+  the objects at `⊥` are zero, the morphism of spectral objects is the map in cohomology of the
+  component at `a`.
 * `CochainComplex.spectralSequenceFirstPageXIsoCokernel_hom_naturality`:
   on the first page, the morphism of spectral sequences is the map in cohomology of the morphism
   of graded pieces.
@@ -114,6 +117,24 @@ lemma spectralObjectMap_hom_app_spectralObjectHIsoCokernel_hom (α : F ⟶ G) {i
     (congrArg (· ≫ _) (spectralObjectMap_hom_app_hIso α f n)).trans <|
     (Category.assoc _ _ _).trans <|
     (congrArg ((spectralObjectHIso F f n).hom ≫ ·) key).trans (Category.assoc _ _ _).symm
+
+/-- Through `spectralObjectHBotIso`, which identifies `H^n(⊥ ≤ a)` with `H^n` of the object at
+`a` when the object at `⊥` is zero, the morphism of spectral objects induced by `α` is the map in
+cohomology of `α.app a`. -/
+@[reassoc]
+lemma spectralObjectMap_hom_app_spectralObjectHBotIso_hom {F G : EInt ⥤ CochainComplex C ℤ}
+    (hF : IsZero (F.obj ⊥)) (hG : IsZero (G.obj ⊥)) (α : F ⟶ G) (a : EInt) (n : ℤ) :
+    ((spectralObjectMap α).hom n).app (mk₁ (homOfLE (bot_le : (⊥ : EInt) ≤ a))) ≫
+        (spectralObjectHBotIso G hG a n).hom =
+      (spectralObjectHBotIso F hF a n).hom ≫ HomologicalComplex.homologyMap (α.app a) n := by
+  have := mono_of_source_iso_zero (F.map (homOfLE (bot_le : (⊥ : EInt) ≤ a))) hF.isoZero
+  have := mono_of_source_iso_zero (G.map (homOfLE (bot_le : (⊥ : EInt) ≤ a))) hG.isoZero
+  rw [spectralObjectHBotIso_hom, spectralObjectHBotIso_hom, ← Category.assoc,
+    spectralObjectMap_hom_app_spectralObjectHIsoCokernel_hom, Category.assoc, Category.assoc,
+    ← HomologicalComplex.homologyMap_comp, ← HomologicalComplex.homologyMap_comp]
+  congr 2
+  rw [← cancel_epi (cokernel.π _)]
+  simp
 
 /-- **A quasi-isomorphism of functors to cochain complexes induces an isomorphism of spectral
 objects.** If every component of `α : F ⟶ G` is a quasi-isomorphism, then `spectralObjectMap α`
@@ -224,12 +245,12 @@ lemma spectralObjectMap_filtrationFunctorMap_hom_app_comp_filtrationAbutmentIso_
     ((spectralObjectMap (filtrationFunctorMap hF hG f hf)).hom n).app
         (mk₁ (homOfLE (bot_le : (⊥ : EInt) ≤ ⊤))) ≫ (filtrationAbutmentIso G hG n).hom =
       (filtrationAbutmentIso F hF n).hom ≫ HomologicalComplex.homologyMap f n := by
-  rw [filtrationAbutmentIso_hom, filtrationAbutmentIso_hom, ← Category.assoc,
-    spectralObjectMap_hom_app_spectralObjectHIsoCokernel_hom, Category.assoc, Category.assoc,
-    ← HomologicalComplex.homologyMap_comp, ← HomologicalComplex.homologyMap_comp]
-  congr 2
-  refine coequalizer.hom_ext ?_
-  simp [filtrationFunctorArrow]
+  rw [filtrationAbutmentIso_def, filtrationAbutmentIso_def, Iso.trans_hom, Iso.trans_hom,
+    spectralObjectMap_hom_app_spectralObjectHBotIso_hom_assoc
+      (isZero_filtrationFunctor_obj_bot F hF) (isZero_filtrationFunctor_obj_bot G hG)]
+  simp only [HomologicalComplex.homologyMapIso_hom, asIso_hom,
+    ← HomologicalComplex.homologyMap_comp, filtrationFunctorArrow, filtrationFunctorMap_app_comp,
+    Category.assoc]
 
 end FiltrationMap
 
