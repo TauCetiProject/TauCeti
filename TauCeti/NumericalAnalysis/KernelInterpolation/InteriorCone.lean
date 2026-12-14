@@ -87,8 +87,7 @@ theorem cone_subset_cone {x ξ : E} {θ θ' r r' : ℝ} (hθ : Real.cos θ' ≤ 
 theorem cone_subset_closedBall (x ξ : E) (θ r : ℝ) : cone x ξ θ r ⊆ Metric.closedBall x r := by
   intro z hz
   obtain ⟨t, ⟨ht₀, htr⟩, y, hy, -, rfl⟩ := mem_cone.1 hz
-  rwa [Metric.mem_closedBall, dist_eq_norm, add_sub_cancel_left, norm_smul, hy, mul_one,
-    Real.norm_of_nonneg ht₀]
+  rwa [Metric.mem_closedBall, dist_self_add_left, norm_smul, hy, mul_one, Real.norm_of_nonneg ht₀]
 
 /-- The set `Ω` satisfies an interior cone condition with angle `θ ∈ (0, π / 2)` and radius
 `r > 0`: each point of `Ω` is the apex of a cone with a unit axis, angle `θ` and radius `r` that
@@ -139,8 +138,8 @@ theorem not_interiorConeCondition_ball (c : E) (θ δ : ℝ) :
   obtain ⟨-, -, hδ, hcone⟩ := interiorConeCondition_iff.1 h
   obtain ⟨ξ, hξ, hsub⟩ := hcone c (Metric.mem_ball_self hδ)
   have hmem := hsub (add_smul_mem_cone (θ := θ) hξ (right_mem_Icc.2 hδ.le))
-  rw [Metric.mem_ball, dist_eq_norm, add_sub_cancel_left, norm_smul, hξ, mul_one,
-    Real.norm_of_nonneg hδ.le] at hmem
+  rw [Metric.mem_ball, dist_self_add_left, norm_smul, hξ, mul_one, Real.norm_of_nonneg hδ.le]
+    at hmem
   exact lt_irrefl δ hmem
 
 /-- A closed ball of radius `δ > 0` in a nontrivial real inner product space satisfies the
