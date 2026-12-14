@@ -117,21 +117,8 @@ theorem perturbationPullback_exchangeMap_exchangePerturbation_add (hc₀ : 0 ≤
         perturbationPullback (exchangeMap c) δs δt v y x := by
     simp only [perturbationPullback_apply]
     ring
-  rw [hsplit, perturbationPullback_exchangeMap_exchangePerturbation hc₀ hc₁]
-  congr 1
-  by_cases hy : ‖Complex.equivRealProdCLM.symm y‖ < 3
-  · -- Near the disc `|w| < 3` the map `Φ_c` is the identity.
-    have hφ := exchangeMap_eventuallyEq_id (c := c) hy
-    rw [perturbationPullback_apply, hφ.fderiv_eq, hφ.eq_of_nhds, fderiv_id]
-    simp
-  · -- Off it, neither `y` nor `Φ_c y` lies in `D`: a point of `D` is fixed by `Φ_c`.
-    have hy' : y ∉ D := fun h ↦ hy (hD y h)
-    have hφy : exchangeMap c y ∉ D := fun h ↦ by
-      have h3 := hD _ h
-      have hy'' : exchangeMap c y = y :=
-        injective_exchangeMap hc (exchangeMap_of_norm_le h3.le)
-      exact hy (hy'' ▸ h3)
-    simp [perturbationPullback_apply, hs _ hφy, ht _ hφy, hs _ hy', ht _ hy']
+  rw [hsplit, perturbationPullback_exchangeMap_exchangePerturbation hc₀ hc₁,
+    perturbationPullback_exchangeMap_of_support hc hD hs ht]
 
 end Floer
 
@@ -329,9 +316,7 @@ theorem integral_floerEnergyDensity_exchangePerturbation_add_eq_action_add_actio
   rw [← himage] at hE
   have hEv := integrableOn_of_integrableOn_image_exchangeMap hc hS hE
     fun w hw ↦ ω.floerEnergyDensity_comp_exchangeMap hK hpull hc hu₁ hw
-  have hAv := (ω.integrableOn_area_image_exchangeMap_iff hc hu₁ hS subset_rfl).1
-    (by simpa only [eval₂_mfderiv_stdComplexLine ω, himage] using hA)
-  simp only [eval₂_mfderiv_stdComplexLine ω] at hAv
+  have hAv := ω.integrableOn_area_comp_exchangeMap hc hu₁ hA
   have hRv := hω.integrableOn_hamiltonianCurvature_pairOfPantsPerturbation_add hH hHs hδs hδt hD
     hU hDU hcore hs ht hv.continuousOn
   rw [← hK₀s, ← hK₀t] at hRv
@@ -408,10 +393,7 @@ theorem integrableOn_floerEnergyDensity_exchangePerturbation_add_of_isComplexLin
     rw [hcomp w hw]
     exact mul_nonneg (det_fderiv_exchangeMap_nonneg hc w)
       (floerEnergyDensity_nonneg hω (hJ _ hw') (hfloer _ hw'))
-  have hAv := (ω.integrableOn_area_image_exchangeMap_iff hc hu
-    isOpen_thricePuncturedSphereReal.measurableSet subset_rfl).1
-    (by simpa only [eval₂_mfderiv_stdComplexLine ω, image_exchangeMap_thricePuncturedSphereReal hc]
-      using hA)
+  have hAv := ω.integrableOn_area_comp_exchangeMap hc hu hA
   have hRv := hω.integrableOn_hamiltonianCurvature_pairOfPantsPerturbation_add hH hHs hδs hδt hD
     hU hDU hcore hs ht hv.continuousOn
   rw [← hK₀s, ← hK₀t] at hRv
@@ -424,8 +406,9 @@ theorem integrableOn_floerEnergyDensity_exchangePerturbation_add_of_isComplexLin
     (fun t ↦ tendsto_comp_exchangeMap_comp_endChart (by decide) (hγ₀ t))
     (fun t ↦ tendsto_comp_exchangeMap_comp_endChart (by decide) (hγ₁ t))
     (fun t ↦ tendsto_comp_exchangeMap_comp_endChart_inf (hγ t))
-  have hEv := (hω.integrable_floerEnergyDensity_of_eq_smul_endAngularForm hK₀ hKH₀ hH hv he hAv
-    hRv hh).integrableOn (s := thricePuncturedSphereReal)
+  have hEv := (hω.integrable_floerEnergyDensity_of_eq_smul_endAngularForm hK₀ hKH₀ hH hv he
+    (by simpa only [eval₂_mfderiv_stdComplexLine ω] using hAv) hRv hh).integrableOn
+    (s := thricePuncturedSphereReal)
   rw [← image_exchangeMap_thricePuncturedSphereReal hc]
   exact (integrableOn_image_exchangeMap_iff hc isOpen_thricePuncturedSphereReal.measurableSet
     hcomp).2 hEv
