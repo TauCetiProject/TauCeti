@@ -6,7 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.CategoryTheory.DoubleCategory.Equipment.Sliding.Basic
+public import TauCeti.CategoryTheory.DoubleCategory.Equipment.Companion.Adjunction.Basic
+public import TauCeti.CategoryTheory.Bicategory.Adjunction.Postcomp.Basic
+public import TauCeti.CategoryTheory.Bicategory.Adjunction.Precomp
 public import Mathlib.CategoryTheory.Adjunction.Basic
+import TauCeti.CategoryTheory.DoubleCategory.Equipment.Calculus.Adjunction
 
 /-!
 # Extension is left adjoint to restriction
@@ -17,7 +21,9 @@ restriction: both sides of its hom-set bijection classify cells with the given t
 The adjunction is characterized by pasting with the extension and restriction cells, so its
 unit and counit can be used without unfolding the chosen companions or conjoints.
 `extensionRestrictionHomEquiv` composes `slideExtensionEquiv` and `slideRestrictionEquiv`,
-and `extensionRestrictionAdjunction` assembles it using `Adjunction.mkOfHomEquiv`.
+and `extensionRestrictionAdjunction` assembles it using `Adjunction.mkOfHomEquiv`; it agrees
+with the composite of the precomposition and postcomposition adjunctions induced by the
+companion–conjoint adjunctions (`extensionRestrictionAdjunction_eq_precomp_comp_postcomp`).
 Restriction and extension along identity frames are naturally isomorphic to the identity functor.
 
 ## References
@@ -258,5 +264,181 @@ theorem extendFunctorIdIso_inv_app (m : LooseHom a b) :
   erw [extendFunctorIdIso, NatIso.ofComponents_inv_app _ _ m, GlobularIso.toIso_inv,
     Extension.toGlobularIso_inv, Extension.ofIsOpcartesianCell_desc]
   rfl
+
+section CompositeAdjunction
+
+variable {a b}
+open PseudoDoubleCategory
+open scoped CategoryTheory.Bicategory
+
+/-- The composite of precomposition with `f^*` and postcomposition with `g_!` is naturally
+isomorphic to `extendFunctor f g`. -/
+noncomputable def extendFunctorIsoPrecompPostcomp :
+    Bicategory.precomp (⟨b⟩ : LooseBicat D) (Conjoint.choose f).loose ⋙
+        Bicategory.postcomp (⟨c⟩ : LooseBicat D) (Companion.choose g).loose ≅
+      extendFunctor f g :=
+  NatIso.ofComponents (fun _ ↦ Iso.refl _) (fun {m m'} α ↦ by
+    -- The composite `(precomp ⋙ postcomp).obj` and `extendFunctor.obj` agree definitionally
+    -- up to `LooseBicat` composition unfolding.
+    erw [Iso.refl_hom, Category.comp_id, Category.id_comp]
+    dsimp only [Functor.comp_obj, Functor.comp_map, Bicategory.precomp, Bicategory.postcomp,
+      extendFunctor]
+    simp only [LooseBicat.whiskerLeft_def, LooseBicat.whiskerRight_def,
+      Globular.whiskerLeft_def, Globular.whiskerRight_def, extendMap_def]
+    rfl)
+
+@[simp]
+theorem extendFunctorIsoPrecompPostcomp_hom_app (m : LooseHom a b) :
+    (extendFunctorIsoPrecompPostcomp f g).hom.app m = 𝟙 _ := (rfl)
+
+@[simp]
+theorem extendFunctorIsoPrecompPostcomp_inv_app (m : LooseHom a b) :
+    (extendFunctorIsoPrecompPostcomp f g).inv.app m = 𝟙 _ := (rfl)
+
+/-- The composite of postcomposition with `g^*` and precomposition with `f_!` is naturally
+isomorphic to `restrictFunctor f g` via the inverse associator. -/
+noncomputable def restrictFunctorIsoPostcompPrecomp :
+    Bicategory.postcomp (⟨c⟩ : LooseBicat D) (Conjoint.choose g).loose ⋙
+        Bicategory.precomp (⟨b⟩ : LooseBicat D) (Companion.choose f).loose ≅
+      restrictFunctor f g :=
+  NatIso.ofComponents
+    (fun n ↦ ((associatorIso (Companion.choose f).loose n (Conjoint.choose g).loose).toIso).symm)
+    (fun {n n'} α ↦ by
+      -- Reduce `(postcomp ⋙ precomp)` and `restrictFunctor` endpoints to loose composites.
+      dsimp only [Functor.comp_obj, Functor.comp_map, Bicategory.postcomp, Bicategory.precomp,
+        restrictFunctor]
+      erw [Iso.symm_hom, GlobularIso.toIso_inv, Iso.symm_hom, GlobularIso.toIso_inv,
+        LooseHom.comp_def, LooseHom.comp_def]
+      simp only [restrictMap_def, LooseBicat.whiskerLeft_def,
+        LooseBicat.whiskerRight_def, Globular.whiskerLeft_def, Globular.whiskerRight_def,
+        associatorIso_inv]
+      exact PseudoDoubleCategory.associatorInv_naturality
+        (cellId (Companion.choose f).loose) α (cellId (Conjoint.choose g).loose))
+
+@[simp]
+theorem restrictFunctorIsoPostcompPrecomp_hom_app (n : LooseHom c d) :
+    (restrictFunctorIsoPostcompPrecomp f g).hom.app n =
+      associatorInv (Companion.choose f).loose n (Conjoint.choose g).loose := by
+  -- Match the component through the dependent functor-object types.
+  erw [restrictFunctorIsoPostcompPrecomp, NatIso.ofComponents_hom_app _ _ n, Iso.symm_hom,
+    GlobularIso.toIso_inv, associatorIso_inv]
+
+@[simp]
+theorem restrictFunctorIsoPostcompPrecomp_inv_app (n : LooseHom c d) :
+    (restrictFunctorIsoPostcompPrecomp f g).inv.app n =
+      associator (Companion.choose f).loose n (Conjoint.choose g).loose := by
+  -- Match the component through the dependent functor-object types.
+  erw [restrictFunctorIsoPostcompPrecomp, NatIso.ofComponents_inv_app _ _ n, Iso.symm_inv,
+    GlobularIso.toIso_hom, associatorIso_hom]
+
+omit [IsEquipment D] in
+private theorem associatorInv_vcomp_ofCompanionConjoint_cell {a' b' c' d' : D}
+    {f' : a' ⟶ c'} {g' : b' ⟶ d'} (F : Companion f') (n : Loose c' d') (G' : Conjoint g') :
+    vcomp (associatorInv F.loose n G'.loose)
+        (Restriction.ofCompanionConjoint F n G').cell (Category.id_comp f') (Category.id_comp g') =
+      vcomp (Restriction.ofCompanionLeft F (n ⊙ G'.loose)).cell
+        (Restriction.ofConjointRight n G').cell (Category.comp_id f') (Category.id_comp g') := by
+  rw [← associatorIso_inv]
+  refine ((associatorIso F.loose n G'.loose).inv_vcomp_eq_iff _ _
+    (hf := Category.id_comp f') (hg := Category.id_comp g')
+    (hf' := Category.id_comp f') (hg' := Category.id_comp g')).mpr ?_
+  rw [associatorIso_hom]
+  exact (Restriction.associator_vcomp_ofCompanionLeft_cell_vcomp_ofConjointRight_cell F n G').symm
+
+private theorem extensionRestrictionAdjunction_precomp_postcomp_unit_app (m : LooseHom a b) :
+    vcomp
+        (((((((Companion.choose f).adjunction (Conjoint.choose f)).precomp ⟨b⟩).comp
+            (((Companion.choose g).adjunction (Conjoint.choose g)).postcomp ⟨c⟩)).ofNatIsoLeft
+              (extendFunctorIsoPrecompPostcomp f g)).ofNatIsoRight
+                (restrictFunctorIsoPostcompPrecomp f g)).unit.app m)
+        (restrictCell f (extend f m g) g) (Category.id_comp f) (Category.id_comp g) =
+      vcomp
+        (vcomp
+          (((Companion.choose f).adjunction (Conjoint.choose f)).homEquiv₁.symm
+            (((Companion.choose g).adjunction (Conjoint.choose g)).homEquiv₂
+              (cellId (extend f m g))))
+          (associatorInv (Companion.choose f).loose (extend f m g) (Conjoint.choose g).loose)
+          (Category.id_comp _) (Category.id_comp _))
+        (restrictCell f (extend f m g) g) (Category.id_comp f) (Category.id_comp g) := by
+  rw [← Adjunction.homEquiv_id, Adjunction.homEquiv_ofNatIsoRight_apply,
+    Adjunction.homEquiv_ofNatIsoLeft_apply, Adjunction.comp_homEquiv, Equiv.trans_apply,
+    Bicategory.Adjunction.precomp_homEquiv, Bicategory.Adjunction.postcomp_homEquiv]
+  dsimp only [extendFunctor_obj]
+  rw [Category.comp_id, extendFunctorIsoPrecompPostcomp_hom_app,
+    restrictFunctorIsoPostcompPrecomp_hom_app]
+  -- Expand LooseHom composition/identity and reduce the precomp/postcomp endpoints.
+  erw [LooseHom.comp_def, LooseHom.id_def]
+  rfl
+
+private theorem extensionRestrictionAdjunction_precomp_postcomp_unit_vcomp (m : LooseHom a b) :
+    vcomp
+        (vcomp
+          (((Companion.choose f).adjunction (Conjoint.choose f)).homEquiv₁.symm
+            (((Companion.choose g).adjunction (Conjoint.choose g)).homEquiv₂
+              (cellId (extend f m g))))
+          (associatorInv (Companion.choose f).loose (extend f m g) (Conjoint.choose g).loose)
+          (Category.id_comp _) (Category.id_comp _))
+        (restrictCell f (extend f m g) g) (Category.id_comp f) (Category.id_comp g) =
+      extendCell f m g := by
+  let α₁ : Globular ((Conjoint.choose f).loose ⊙ m)
+      (extend f m g ⊙ (Conjoint.choose g).loose) :=
+    ((Companion.choose g).adjunction (Conjoint.choose g)).homEquiv₂ (cellId (extend f m g))
+  let α₂ : Globular m
+      ((Companion.choose f).loose ⊙ (extend f m g ⊙ (Conjoint.choose g).loose)) :=
+    ((Companion.choose f).adjunction (Conjoint.choose f)).homEquiv₁.symm α₁
+  have h1 : vcomp α₂ (Restriction.ofCompanionLeft (Companion.choose f)
+        (extend f m g ⊙ (Conjoint.choose g).loose)).cell
+        (Category.id_comp f) (Category.comp_id (𝟙 b)) =
+      vcomp (Extension.ofConjointLeft (Conjoint.choose f) m).cell α₁
+        (Category.comp_id f) (Category.id_comp (𝟙 b)) := by
+    have h := Extension.ofConjointLeft_cell_vcomp_homEquiv₁
+      (Companion.choose f) (Conjoint.choose f) α₂
+    dsimp only [α₂] at h
+    erw [Equiv.apply_symm_apply] at h
+    exact h.symm
+  -- Unfold `Restriction.ofCompanionConjoint` and one-sided `.loose` before reassociating.
+  erw [restrictCell_eq_ofCompanionConjoint,
+    PseudoDoubleCategory.vcomp_assoc α₂ _ _ (Category.id_comp _) (Category.id_comp _)
+      (Category.id_comp f) (Category.id_comp g),
+    associatorInv_vcomp_ofCompanionConjoint_cell,
+    PseudoDoubleCategory.vcomp_assoc_globular_left α₂
+      (Restriction.ofCompanionLeft (Companion.choose f)
+        (extend f m g ⊙ (Conjoint.choose g).loose)).cell
+      (Restriction.ofConjointRight (extend f m g) (Conjoint.choose g)).cell
+      (Category.comp_id f) (Category.id_comp g) (Category.id_comp f) (Category.id_comp g)]
+  rw [h1]
+  erw [PseudoDoubleCategory.vcomp_assoc_right_globular_middle
+      (Extension.ofConjointLeft (Conjoint.choose f) m).cell α₁
+      (Restriction.ofConjointRight (extend f m g) (Conjoint.choose g)).cell
+      (Category.comp_id f) (Category.id_comp (𝟙 b)) (Category.comp_id f) (Category.id_comp g),
+    Restriction.homEquiv₂_vcomp_ofConjointRight_cell (Companion.choose g) (Conjoint.choose g)
+      (cellId (extend f m g)),
+    PseudoDoubleCategory.vcomp_id, Extension.ofConjointLeft_cell_vcomp_ofCompanionRight_cell,
+    extendCell_eq_ofConjointCompanion]
+
+/-- The extension–restriction adjunction is the composite of the precomposition and
+postcomposition adjunctions induced by the companion–conjoint adjunctions. -/
+theorem extensionRestrictionAdjunction_eq_precomp_comp_postcomp :
+    extensionRestrictionAdjunction f g =
+      ((((((Companion.choose f).adjunction (Conjoint.choose f)).precomp ⟨b⟩).comp
+        (((Companion.choose g).adjunction (Conjoint.choose g)).postcomp ⟨c⟩)).ofNatIsoLeft
+          (extendFunctorIsoPrecompPostcomp f g)).ofNatIsoRight
+            (restrictFunctorIsoPostcompPrecomp f g)) := by
+  apply Adjunction.ext
+  ext m
+  refine IsCartesianCell.vcomp_ext (restrictCell f (extend f m g) g)
+    (Category.id_comp f) (Category.id_comp g) ?_
+  have hR : vcomp
+      (((((((Companion.choose f).adjunction (Conjoint.choose f)).precomp ⟨b⟩).comp
+          (((Companion.choose g).adjunction (Conjoint.choose g)).postcomp ⟨c⟩)).ofNatIsoLeft
+            (extendFunctorIsoPrecompPostcomp f g)).ofNatIsoRight
+              (restrictFunctorIsoPostcompPrecomp f g)).unit.app m)
+      (restrictCell f (extend f m g) g) (Category.id_comp f) (Category.id_comp g) =
+      extendCell f m g :=
+    (extensionRestrictionAdjunction_precomp_postcomp_unit_app (f := f) (g := g) m).trans
+      (extensionRestrictionAdjunction_precomp_postcomp_unit_vcomp (f := f) (g := g) m)
+  exact (extensionRestrictionAdjunction_unit_app_vcomp f g m).trans hR.symm
+
+end CompositeAdjunction
 
 end TauCeti.IsEquipment
