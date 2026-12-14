@@ -149,7 +149,7 @@ theorem map_prod_map_eq_prod_frobeniusTwist [Fintype k] [Finite k'] [Finite L] {
 end Norm
 
 variable {k k' K L : Type*} [Field k] [Field k'] [Algebra k k'] [Field K] [Algebra k K]
-  [Algebra k' K] [IsScalarTower k k' K] [Field L] [Algebra k L]
+  [Algebra k' K] [IsScalarTower k k' K] [Ring L] [Nontrivial L] [Algebra k L]
 
 /-- The Frobenius twists of `φ` take values in `k'(x)`, `x = φ(1 ⊗ α)`. -/
 theorem frobeniusTwist_mem_adjoin [Fintype k] {P : k[X]} (hP : Irreducible P)
@@ -218,12 +218,12 @@ private theorem injective_minpoly_decomp [Fintype k] [Finite k'] {P : k[X]}
   rw [hmin, hmin]
   exact hij
 
-/-- **Chinese remainder theorem for `decomp`.** Every vector of `k'(x) ^ d` supported at one
-place is in the range of `decomp`. -/
-private theorem exists_decomp_eq_single [Fintype k] [Finite k'] {P : k[X]}
+/-- **Chinese remainder theorem for `decomp`.** The map `decomp` is onto: the minimal polynomials
+over `k'` of its components at `1 ⊗ α` are pairwise coprime, and each component generates
+`k'(x)`. -/
+private theorem surjective_decomp [Fintype k] [Finite k'] {P : k[X]}
     (hP : Irreducible P) (hL : finrank k L = P.natDegree) (φ : k' ⊗[k] L →ₐ[k'] K) {α : L}
-    (hα : aeval α P = 0) (i₀ : Fin (Nat.gcd P.natDegree (finrank k k')))
-    (z : k'⟮φ (1 ⊗ₜ α)⟯) : ∃ t, decomp hP hL φ hα t = Pi.single i₀ z := by
+    (hα : aeval α P = 0) : Function.Surjective (decomp hP hL φ hα) := by
   have : Module.Finite k L :=
     Module.finite_of_finrank_pos (hL.symm ▸ hP.natDegree_pos)
   have : Finite L := Module.finite_of_finite k
@@ -235,32 +235,32 @@ private theorem exists_decomp_eq_single [Fintype k] [Finite k'] {P : k[X]}
   have hintE (i) : IsIntegral k' (y i) := Algebra.IsIntegral.isIntegral _
   have he (i) (f : k'[X]) : e (aeval (1 ⊗ₜ α) f) i = aeval (y i) f :=
     (aeval_algHom_apply ((Pi.evalAlgHom k' (fun _ ↦ k'⟮φ (1 ⊗ₜ α)⟯) i).comp e) (1 ⊗ₜ α) f).symm
-  have hy_pow : y i₀ ^ Fintype.card k ^ (i₀ : ℕ) = AdjoinSimple.gen k' (φ (1 ⊗ₜ α)) := by
-    have hdm : Nat.gcd P.natDegree (finrank k k') ≤ P.natDegree :=
-      Nat.gcd_le_left _ (hL ▸ Module.finrank_pos)
+  have hdm : Nat.gcd P.natDegree (finrank k k') ≤ P.natDegree :=
+    Nat.gcd_le_left _ (hL ▸ Module.finrank_pos)
+  have hy_pow (i) : y i ^ Fintype.card k ^ (i : ℕ) = AdjoinSimple.gen k' (φ (1 ⊗ₜ α)) := by
     refine Subtype.ext ?_
     rw [IntermediateField.coe_pow, coe_decomp_one_tmul, AdjoinSimple.coe_gen, ← pow_mul,
-      ← pow_add, Nat.sub_add_cancel (i₀.isLt.trans_le hdm).le,
+      ← pow_add, Nat.sub_add_cancel (i.isLt.trans_le hdm).le,
       (pow_card_pow_eq_self_iff hP (φ.aeval_map_one_tmul_eq_zero hα)).2 dvd_rfl]
-  -- `h` vanishes at the other components and not at `y i₀`.
-  set h : k'[X] := ∏ i ∈ Finset.univ.erase i₀, minpoly k' (y i)
-  have hh0 : aeval (y i₀) h ≠ 0 := by
-    rw [map_prod]
-    refine Finset.prod_ne_zero_iff.mpr fun i hi h0 ↦ (Finset.mem_erase.mp hi).1
-      (injective_minpoly_decomp hP hL φ hα ?_)
-    exact minpoly.eq_of_irreducible_of_monic (minpoly.irreducible (hintE i)) h0
-      (minpoly.monic (hintE i))
-  obtain ⟨g, -, hg⟩ := (adjoin.powerBasis hint).exists_eq_aeval (z / aeval (y i₀) h)
-  refine ⟨aeval (1 ⊗ₜ α) (g.comp (X ^ Fintype.card k ^ (i₀ : ℕ)) * h), funext fun i ↦ ?_⟩
-  rw [he]
-  by_cases hi : i = i₀
-  · subst hi
-    rw [Pi.single_eq_same, map_mul, aeval_comp, map_pow, aeval_X, hy_pow,
-      ← adjoin.powerBasis_gen hint, ← hg, div_mul_cancel₀ _ hh0]
-  · rw [Pi.single_eq_of_ne hi, map_mul, map_prod, Finset.prod_eq_zero
-      (Finset.mem_erase.mpr ⟨hi, Finset.mem_univ i⟩) (minpoly.aeval k' (y i)), mul_zero]
+  have hcop : Pairwise (Function.onFun IsCoprime fun i ↦ Ideal.span {minpoly k' (y i)}) := by
+    intro i j hij
+    refine (Ideal.isCoprime_span_singleton_iff _ _).mpr
+      ((minpoly.irreducible (hintE i)).coprime_iff_not_dvd.mpr fun hdvd ↦ hij ?_)
+    exact injective_minpoly_decomp hP hL φ hα (eq_of_monic_of_associated (minpoly.monic (hintE i))
+      (minpoly.monic (hintE j)) ((minpoly.irreducible (hintE i)).associated_of_dvd
+        (minpoly.irreducible (hintE j)) hdvd))
+  intro w
+  -- Each target coordinate is a polynomial in the corresponding component.
+  choose g hg using fun i ↦ (adjoin.powerBasis hint).exists_eq_aeval (w i)
+  obtain ⟨f, hf⟩ := Ideal.exists_forall_sub_mem_ideal hcop
+    fun i ↦ (g i).comp (X ^ Fintype.card k ^ (i : ℕ))
+  refine ⟨aeval (1 ⊗ₜ α) f, funext fun i ↦ ?_⟩
+  obtain ⟨c, hc⟩ := Ideal.mem_span_singleton'.mp (hf i)
+  rw [he, ← sub_add_cancel f ((g i).comp (X ^ Fintype.card k ^ (i : ℕ))), ← hc, map_add, map_mul,
+    minpoly.aeval, mul_zero, zero_add, aeval_comp, map_pow, aeval_X, hy_pow,
+    ← adjoin.powerBasis_gen hint, ← (hg i).2]
 
-/-- The map `decomp` is an isomorphism: it is onto (`exists_decomp_eq_single`), and both sides
+/-- The map `decomp` is an isomorphism: it is onto (`surjective_decomp`), and both sides
 have dimension `deg P` over `k'`. -/
 private theorem bijective_decomp [Fintype k] [Finite k'] {P : k[X]}
     (hP : Irreducible P) (hL : finrank k L = P.natDegree) (φ : k' ⊗[k] L →ₐ[k'] K) {α : L}
@@ -272,13 +272,7 @@ private theorem bijective_decomp [Fintype k] [Finite k'] {P : k[X]}
   have hint := Polynomial.isIntegral_tower_top_of_aeval_eq_zero (k' := k') hP.ne_zero
     (φ.aeval_map_one_tmul_eq_zero hα)
   have : FiniteDimensional k' k'⟮x⟯ := adjoin.finiteDimensional hint
-  have hsurj : Function.Surjective (decomp hP hL φ hα) := by
-    intro w
-    choose t ht using exists_decomp_eq_single hP hL φ hα
-    refine ⟨∑ i, t i (w i), ?_⟩
-    rw [map_sum]
-    simp only [ht]
-    exact Finset.univ_sum_single w
+  have hsurj := surjective_decomp hP hL φ hα
   refine ⟨?_, hsurj⟩
   have hrank : finrank k' (k' ⊗[k] L) =
       finrank k' (Fin (Nat.gcd P.natDegree (finrank k k')) → k'⟮x⟯) := by
