@@ -204,6 +204,9 @@ theorem map_coe_smul_restrict_pi_Ioc_le (A : ℕ) {R : ℝ} (hR : 1 ≤ R) :
     rw [← Measure.map_map hq e.continuous.measurable, hdilate,
       Measure.map_smul _ hq.aemeasurable, hcube]
   have hcoef := dilation_cube_coefficient_le (d := d) A hR
+  have hproj : (fun (x : d → ℝ) i ↦ ((R * x i : ℝ) : UnitAddCircle)) = q ∘ e :=
+    funext fun x ↦ funext fun i ↦ congrArg (fun t : ℝ ↦ (t : UnitAddCircle)) (he x i).symm
+  rw [hproj]
   refine (Measure.map_mono (Measure.restrict_mono hsub le_rfl)
     (hq.comp e.continuous.measurable)).trans ?_
   rw [hmap, smul_smul]

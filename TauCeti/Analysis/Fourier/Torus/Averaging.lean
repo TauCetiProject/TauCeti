@@ -30,10 +30,11 @@ uniform approximation by Fourier polynomials gives the result for continuous fun
 Applied to powers of pointwise norms, this gives the periodic averaging limit for continuous
 normed-space-valued inputs used in transferring Fourier multiplier estimates to the torus.
 For measurable periodic `Lᵖ` inputs and bounded compactly supported measurable windows,
-`memLp_window_smul_periodic` gives localized `Lᵖ` membership and
+`MeasureTheory.MemLp.window_smul_periodic` gives localized `Lᵖ` membership and
 `tendsto_rpow_mul_lpNorm_window_smul_periodic_of_memLp` gives the normalized expanding-window
-limit. The scalar result `tendsto_integral_periodic_mul_of_integrable` gives convergence
-to the Haar mean for integrable periodic inputs against bounded compactly supported windows.
+limit. The scalar result `MeasureTheory.MemLp.tendsto_integral_periodic_mul_of_integrable`
+gives convergence to the Haar mean for integrable periodic inputs against bounded compactly
+supported windows.
 
 ## References
 
@@ -221,40 +222,6 @@ private theorem integral_averagingCube_mul {k : (d → ℝ) → ℝ} {A : ℕ}
   setIntegral_eq_integral_of_forall_compl_eq_zero
     (Function.support_subset_iff'.mp ((Function.support_mul_subset_left _ _).trans hks))
 
-private theorem norm_integral_periodic_mul_le
-    {k : (d → ℝ) → ℝ} {g : UnitAddTorus d → ℝ}
-    {A : ℕ} {K : ℝ} (hkb : ∀ᵐ x ∂volume, ‖k x‖ ≤ K)
-    (hks : support k ⊆ univ.pi fun _ ↦ Ioc (-(A : ℝ)) A)
-    (hg : Integrable g volume) {R : ℝ} (hR : 1 ≤ R) :
-    ‖∫ x, k x * g (fun i ↦ ((R * x i : ℝ) : UnitAddCircle))‖ ≤
-        K * (4 * (A : ℝ)) ^ Fintype.card d * ∫ z, ‖g z‖ := by
-  let C := (4 * (A : ℝ)) ^ Fintype.card d
-  have hC : 0 ≤ C := by positivity
-  dsimp only [C] at hC
-  have hK : 0 ≤ K := (norm_nonneg _).trans hkb.exists.choose_spec
-  have hq : Measurable (periodicProjection (d := d) R) := by fun_prop
-  have hmap := map_coe_smul_restrict_pi_Ioc_le (d := d) A hR
-  have hgm : Integrable g ((volume.restrict (averagingCube A)).map (periodicProjection R)) :=
-    (hg.smul_measure ENNReal.ofReal_ne_top).mono_measure hmap
-  have hgc : Integrable (g ∘ periodicProjection R) (volume.restrict (averagingCube A)) :=
-    (integrable_map_measure hgm.aestronglyMeasurable hq.aemeasurable).mp hgm
-  rw [← integral_averagingCube_mul hks]
-  calc
-    _ ≤ ∫ x in averagingCube A, K * ‖g (periodicProjection R x)‖ := norm_integral_le_of_norm_le
-      (hgc.norm.const_mul K) (by
-        filter_upwards [ae_restrict_of_ae hkb] with x hx
-        rw [norm_mul]
-        exact mul_le_mul_of_nonneg_right hx (norm_nonneg _))
-    _ = K * ∫ x in averagingCube A, ‖g (periodicProjection R x)‖ := integral_const_mul _ _
-    _ ≤ K * (C * ∫ z, ‖g z‖) := by
-      apply mul_le_mul_of_nonneg_left _ hK
-      rw [← integral_map hq.aemeasurable hgm.norm.aestronglyMeasurable]
-      have hb := integral_mono_measure hmap (.of_forall fun z ↦ norm_nonneg (g z))
-        (hg.norm.smul_measure ENNReal.ofReal_ne_top)
-      simpa only [integral_smul_measure, ENNReal.toReal_ofReal
-        hC, smul_eq_mul] using hb
-    _ = _ := by ring
-
 private def periodicL1Average {k : (d → ℝ) → ℝ}
     (hk : AEStronglyMeasurable k volume) {K : ℝ} (hkb : ∀ᵐ x ∂volume, ‖k x‖ ≤ K)
     (A : ℕ) {R : ℝ} (hR : 1 ≤ R) : Lp ℝ 1 (volume : Measure (UnitAddTorus d)) →L[ℝ] ℝ :=
@@ -339,18 +306,26 @@ private theorem tendsto_integral_periodic_mul_of_support_subset_cube
       (𝓝 ((∫ x, k x) * ∫ z, g z)) := by
   let B : Lp ℝ 1 (volume : Measure (UnitAddTorus d)) →L[ℝ] ℝ :=
     (∫ x, k x) • L1.integralCLM
+  let P := (ContinuousLinearMap.mul ℝ ℝ).lpPairing (volume.restrict (averagingCube A))
+    ∞ 1 ((memLp_top_of_bound hki.aestronglyMeasurable.restrict K
+      (ae_restrict_of_ae hkb)).toLp k)
   let T (R : ℝ) := periodicL1Average hki.aestronglyMeasurable hkb A (le_max_left 1 R)
-  have hbound : ∀ᶠ R in atTop, ‖T R‖ ≤ K * (4 * (A : ℝ)) ^ Fintype.card d := by
+  have hbound : ∀ᶠ R in atTop, ‖T R‖ ≤ ‖P‖ * (4 * (A : ℝ)) ^ Fintype.card d := by
     apply Eventually.of_forall
     intro R
-    have hK : 0 ≤ K := (norm_nonneg _).trans hkb.exists.choose_spec
     apply ContinuousLinearMap.opNorm_le_bound _ (by positivity)
     intro u
-    dsimp only [T]
-    rw [periodicL1Average_apply hki.aestronglyMeasurable hkb hks]
-    simpa only [L1.norm_eq_integral_norm] using
-      (norm_integral_periodic_mul_le hkb hks
-        (L1.integrable_coeFn u) (le_max_left 1 R))
+    change ‖P (Lp.compOfMapLeSmul ℝ _ _ _ u)‖ ≤ _
+    calc
+      _ ≤ ‖P‖ * ‖Lp.compOfMapLeSmul ℝ _ _ _ u‖ := P.le_opNorm _
+      _ ≤ ‖P‖ * ((4 * (A : ℝ)) ^ Fintype.card d * ‖u‖) := by
+        apply mul_le_mul_of_nonneg_left _ (norm_nonneg P)
+        simpa only [one_div_one, ENNReal.toReal_one, ENNReal.rpow_one,
+          ENNReal.toReal_ofReal (by positivity : 0 ≤ (4 * (A : ℝ)) ^ Fintype.card d)] using
+          Lp.norm_compOfMapLeSmul_le (𝕜 := ℝ)
+            (by fun_prop : Measurable (periodicProjection (d := d) (max 1 R))).aemeasurable
+            ENNReal.ofReal_ne_top (map_coe_smul_restrict_pi_Ioc_le A (le_max_left 1 R)) u
+      _ = _ := (mul_assoc _ _ _).symm
   have hB (u : Lp ℝ 1 (volume : Measure (UnitAddTorus d))) :
       B u = (∫ x, k x) * ∫ z, u z := by
     simp [B, ← L1.integral_eq, L1.integral_eq_integral]
@@ -365,8 +340,9 @@ private theorem tendsto_integral_periodic_mul_of_support_subset_cube
     simp only [T, periodicL1Average_toLp hki.aestronglyMeasurable hkb hks _ hg, max_eq_right hR])
 
 private theorem memLp_window_smul_periodic_of_support_subset_cube
-    {𝕜 X : Type*} [NormedField 𝕜] [NormedAddCommGroup X]
-    [NormedSpace 𝕜 X] {p : ℝ≥0∞} {w : (d → ℝ) → 𝕜} {f : UnitAddTorus d → X}
+    {𝕜 X : Type*} [NormedRing 𝕜] [NormedAddCommGroup X]
+    [MulActionWithZero 𝕜 X] [IsBoundedSMul 𝕜 X] {p : ℝ≥0∞}
+    {w : (d → ℝ) → 𝕜} {f : UnitAddTorus d → X}
     {A : ℕ} {K : ℝ} (hw : AEStronglyMeasurable w volume) (hwb : ∀ᵐ x ∂volume, ‖w x‖ ≤ K)
     (hws : support w ⊆ univ.pi fun _ ↦ Ioc (-(A : ℝ)) A)
     (hf : MemLp f p volume) {R : ℝ} (hR : 1 ≤ R) :
@@ -410,7 +386,7 @@ private theorem tendsto_lpNorm_window_smul_periodic_of_support_subset_cube
       exact (memLp_window_smul_periodic_of_support_subset_cube
         hwp.aestronglyMeasurable hwb hws hf hR).aestronglyMeasurable) h
 
-private theorem exists_window_bounds {𝕜 : Type*} [NormedField 𝕜]
+private theorem exists_window_bounds {𝕜 : Type*} [NormedAddCommGroup 𝕜]
     {w : EuclideanSpace ℝ d → 𝕜} (hw : MemLp w ∞ volume) (hwc : HasCompactSupport w)
     (p : ℝ≥0∞) :
     ∃ (A : ℕ) (K : ℝ), MemLp (w ∘ WithLp.toLp 2) p volume ∧
@@ -427,7 +403,7 @@ private theorem exists_window_bounds {𝕜 : Type*} [NormedField 𝕜]
 
 /-- Rapid dilations of an integrable periodic scalar input converge to its Haar mean
 against every bounded measurable compactly supported signed window on Euclidean space. -/
-theorem tendsto_integral_periodic_mul_of_integrable
+theorem _root_.MeasureTheory.MemLp.tendsto_integral_periodic_mul_of_integrable
     {k : EuclideanSpace ℝ d → ℝ} (hk : MemLp k ∞ volume) (hkc : HasCompactSupport k)
     {g : UnitAddTorus d → ℝ} (hg : Integrable g volume) :
     Tendsto (fun R : ℝ ↦ ∫ x, k x * g (fun i ↦ ((R • x) i : UnitAddCircle))) atTop
@@ -445,7 +421,8 @@ theorem tendsto_integral_periodic_mul_of_integrable
   simp only [PiLp.smul_apply, smul_eq_mul]
 
 private theorem memLp_window_smul_periodic_of_one_le
-    {𝕜 X : Type*} [NormedField 𝕜] [NormedAddCommGroup X] [NormedSpace 𝕜 X]
+    {𝕜 X : Type*} [NormedRing 𝕜] [NormedAddCommGroup X]
+    [MulActionWithZero 𝕜 X] [IsBoundedSMul 𝕜 X]
     {p : ℝ≥0∞} {w : EuclideanSpace ℝ d → 𝕜} (hw : MemLp w ∞ volume)
     (hwc : HasCompactSupport w) {f : UnitAddTorus d → X} (hf : MemLp f p volume)
     {R : ℝ} (hR : 1 ≤ R) :
@@ -458,8 +435,9 @@ private theorem memLp_window_smul_periodic_of_one_le
 
 /-- A bounded compactly supported window localizes a periodic `Lᵖ` input to Euclidean
 `Lᵖ` at every real oscillation rate, including zero, and every exponent, including infinity. -/
-theorem memLp_window_smul_periodic
-    {𝕜 X : Type*} [NormedField 𝕜] [NormedAddCommGroup X] [NormedSpace 𝕜 X]
+theorem _root_.MeasureTheory.MemLp.window_smul_periodic
+    {𝕜 X : Type*} [NormedRing 𝕜] [NormedAddCommGroup X]
+    [MulActionWithZero 𝕜 X] [IsBoundedSMul 𝕜 X]
     {p : ℝ≥0∞} {w : EuclideanSpace ℝ d → 𝕜} (hw : MemLp w ∞ volume)
     (hwc : HasCompactSupport w) {f : UnitAddTorus d → X} (hf : MemLp f p volume) (R : ℝ) :
     MemLp (fun x ↦ w x • f (fun i ↦ ((R • x) i : UnitAddCircle))) p volume := by
@@ -469,7 +447,7 @@ theorem memLp_window_smul_periodic
       (fun x hx ↦ image_eq_zero_of_notMem_tsupport hx) hwc.isCompact.measure_ne_top le_top
     simpa only [zero_smul, PiLp.zero_apply, AddCircle.coe_zero, Pi.zero_def] using
       hwp.of_le_mul (c := ‖f 0‖) (hw.aestronglyMeasurable.smul_const (f 0))
-        (.of_forall fun x ↦ by rw [norm_smul, mul_comm])
+        (.of_forall fun x ↦ (norm_smul_le _ _).trans_eq (mul_comm _ _))
   let e : EuclideanSpace ℝ d ≃L[ℝ] EuclideanSpace ℝ d :=
     ContinuousLinearEquiv.smulLeft (Units.mk0 R hR)
   have h := memLp_window_smul_periodic_of_one_le

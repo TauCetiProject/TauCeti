@@ -28,7 +28,7 @@ product of the separate integrals implies convergence of their `Lᵖ` norms to t
 of the separate norms, for finite positive `p`. -/
 theorem tendsto_lpNorm_smul_of_integral_norm_rpow
     {α β 𝕜 X ι : Type*} [MeasurableSpace α] [MeasurableSpace β]
-    [NormedField 𝕜] [NormedAddCommGroup X] [NormedSpace 𝕜 X]
+    [NormedAddCommGroup 𝕜] [NormedAddCommGroup X] [SMul 𝕜 X] [NormSMulClass 𝕜 X]
     {μ : Measure α} {ν : Measure β} {p : ℝ≥0∞} (hp0 : p ≠ 0) (hp : p ≠ ∞)
     {w : α → 𝕜} {f : β → X} {q : ι → α → β} {l : Filter ι}
     (hw : AEStronglyMeasurable w μ) (hf : AEStronglyMeasurable f ν)
