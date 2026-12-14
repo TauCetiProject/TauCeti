@@ -105,10 +105,7 @@ theorem IsUpperTriangular.compound_apply_self (hA : A.IsUpperTriangular)
     (S : Set.powersetCard ι r) : A.compound r S S = ∏ i ∈ (S : Finset ι), A i i := by
   rw [compound_apply,
     det_of_isUpperTriangular (hA.submatrix_of_strictMono (ofFinEmbEquiv.symm S).strictMono)]
-  have himg : univ.image (ofFinEmbEquiv.symm S) = S :=
-    image_orderEmbOfFin_univ S.val (mem_iff.1 S.prop)
-  conv_rhs => rw [← himg, prod_image fun x _ y _ h ↦ (ofFinEmbEquiv.symm S).injective h]
-  simp
+  exact prod_comp_ofFinEmbEquiv_symm S fun i ↦ A i i
 
 variable [Fintype ι]
 
