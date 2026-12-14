@@ -10,11 +10,11 @@ public import Mathlib.MeasureTheory.Group.Measure
 import TauCeti.MeasureTheory.Measure.Haar.Unique
 
 /-!
-# Images of invariant probability measures on compact commutative groups
+# Images of invariant probability measures on compact groups
 
-On a compact commutative group there is exactly one invariant probability measure. Hence a
-continuous surjective homomorphism `f : G → H` from a topological group onto a compact
-commutative group carries every right-invariant probability measure `μ` of `G` to the invariant
+On a compact group there is exactly one right-invariant probability measure. Hence a measurable
+surjective homomorphism `f : G → H` from a monoid with measurable multiplication onto a compact
+group carries every right-invariant probability measure `μ` of `G` to the right-invariant
 probability measure `ν` of `H` (`MeasureTheory.Measure.map_eq_of_isMulRightInvariant`), and means
 over `H` can be computed on `G`: `∫ F (f x) dμ(x) = ∫ F dν`
 (`MeasureTheory.Measure.integral_comp_eq_of_isMulRightInvariant`). This computes means over
@@ -41,42 +41,44 @@ open Set
 
 namespace MeasureTheory.Measure
 
-variable {G H : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
-  [MeasurableSpace G] [BorelSpace G] [CommGroup H] [TopologicalSpace H] [IsTopologicalGroup H]
+variable {G H : Type*} [Monoid G] [MeasurableSpace G] [MeasurableMul G]
+  [Group H] [TopologicalSpace H] [IsTopologicalGroup H]
   [CompactSpace H] [MeasurableSpace H] [BorelSpace H]
   (μ : Measure G) (ν : Measure H) [IsProbabilityMeasure μ] [IsProbabilityMeasure ν]
   [μ.IsMulRightInvariant] [ν.IsMulRightInvariant]
 
-/-- A continuous surjective homomorphism `f : G → H` onto a compact commutative group carries a
-right-invariant probability measure `μ` of `G` to the invariant probability measure `ν` of `H`. -/
-@[to_additive /-- A continuous surjective additive homomorphism `f : G → H` onto a compact
-commutative additive group carries a right-invariant probability measure `μ` of `G` to the
-invariant probability measure `ν` of `H`. -/]
-theorem map_eq_of_isMulRightInvariant (f : G →* H) (hf : Continuous f)
+/-- A measurable surjective homomorphism `f : G → H` onto a compact group carries a
+right-invariant probability measure `μ` of `G` to the right-invariant probability measure `ν` of
+`H`. -/
+@[to_additive /-- A measurable surjective additive homomorphism `f : G → H` onto a compact
+additive group carries a right-invariant probability measure `μ` of `G` to the right-invariant
+probability measure `ν` of `H`. -/]
+theorem map_eq_of_isMulRightInvariant (f : G →* H) (hf : Measurable f)
     (hsurj : Function.Surjective f) : μ.map f = ν := by
-  have : ν.IsMulLeftInvariant :=
-    ⟨fun g ↦ by simpa only [mul_comm g] using map_mul_right_eq_self ν g⟩
-  have : ν.IsHaarMeasure := isHaarMeasure_of_isCompact_nonempty_interior ν univ isCompact_univ
-    (by simp) (by simp) (by simp)
-  -- `H` is commutative, so `f (g) f (x) = f (x g)`, and right invariance of `μ` gives left
-  -- invariance of its image.
-  have : (μ.map f).IsMulLeftInvariant := ⟨fun h ↦ by
+  -- `f (x g) = f x * f g`, so right invariance of `μ` gives right invariance of its image.
+  have : (μ.map f).IsMulRightInvariant := ⟨fun h ↦ by
     obtain ⟨g, rfl⟩ := hsurj h
-    have hcomm : (f g * ·) ∘ f = f ∘ (· * g) := funext fun x ↦ by simp [mul_comm (f g)]
-    rw [map_map (measurable_const_mul _) hf.measurable, hcomm,
-      ← map_map hf.measurable (measurable_mul_const g), map_mul_right_eq_self]⟩
-  refine isMulLeftInvariant_eq_of_measure_univ_eq _ _ ?_
-  rw [map_apply hf.measurable .univ, preimage_univ, measure_univ, measure_univ]
+    have hcomp : (· * f g) ∘ f = f ∘ (· * g) := funext fun x ↦ by simp
+    rw [map_map (measurable_mul_const _) hf, hcomp,
+      ← map_map hf (measurable_mul_const g), map_mul_right_eq_self]⟩
+  -- After inversion both measures are left invariant probability measures, and the inverse of
+  -- `ν` is a Haar measure since `H` is compact.
+  have : ν.inv.IsHaarMeasure := isHaarMeasure_of_isCompact_nonempty_interior ν.inv univ
+    isCompact_univ (by simp) (by simp [inv_apply]) (by simp [inv_apply])
+  have : IsFiniteMeasure ν.inv := ⟨by simp [inv_apply]⟩
+  rw [← (μ.map f).inv_inv, ← ν.inv_inv,
+    isMulLeftInvariant_eq_of_measure_univ_eq (μ.map f).inv ν.inv
+      (by simp [inv_apply, map_apply hf .univ])]
 
-/-- **Means along a continuous surjective homomorphism**: for right-invariant probability measures
-`μ` on `G` and `ν` on a compact commutative group `H` and a continuous surjective homomorphism
-`f : G → H`, `∫ F (f x) dμ(x) = ∫ F dν` for every `F` that is a.e. strongly measurable for `ν`. -/
-@[to_additive /-- **Means along a continuous surjective additive homomorphism**: for right-invariant
-probability measures `μ` on `G` and `ν` on a compact commutative additive group `H` and a
-continuous surjective additive homomorphism `f : G → H`, `∫ F (f x) dμ(x) = ∫ F dν` for every `F`
-that is a.e. strongly measurable for `ν`. -/]
+/-- **Means along a measurable surjective homomorphism**: for right-invariant probability measures
+`μ` on `G` and `ν` on a compact group `H` and a measurable surjective homomorphism `f : G → H`,
+`∫ F (f x) dμ(x) = ∫ F dν` for every `F` that is a.e. strongly measurable for `ν`. -/
+@[to_additive /-- **Means along a measurable surjective additive homomorphism**: for right-invariant
+probability measures `μ` on `G` and `ν` on a compact additive group `H` and a measurable
+surjective additive homomorphism `f : G → H`, `∫ F (f x) dμ(x) = ∫ F dν` for every `F` that is a.e.
+strongly measurable for `ν`. -/]
 theorem integral_comp_eq_of_isMulRightInvariant {E : Type*} [NormedAddCommGroup E]
-    [NormedSpace ℝ E] (f : G →* H) (hf : Continuous f) (hsurj : Function.Surjective f) {F : H → E}
+    [NormedSpace ℝ E] (f : G →* H) (hf : Measurable f) (hsurj : Function.Surjective f) {F : H → E}
     (hF : AEStronglyMeasurable F ν) : ∫ x, F (f x) ∂μ = ∫ y, F y ∂ν := by
   rw [← map_eq_of_isMulRightInvariant μ ν f hf hsurj] at hF ⊢
   exact (integral_map hf.aemeasurable hF).symm

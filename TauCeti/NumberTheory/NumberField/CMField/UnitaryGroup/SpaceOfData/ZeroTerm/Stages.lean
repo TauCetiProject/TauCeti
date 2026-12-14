@@ -120,7 +120,7 @@ theorem integral_out_adelicSplitEquiv
     exact ⟨(QuotientAddGroup.mk (σ.symm c).1, QuotientAddGroup.mk (σ.symm c).2), by
       rw [hπ, Prod.mk.eta, σ.apply_symm_apply]⟩
   have hG_out := QuotientAddGroup.continuous_apply_out hG hper
-  rw [← Measure.integral_comp_eq_of_isAddRightInvariant (μ.prod μ') μ'' π hπ_cont hπ_surj
+  rw [← Measure.integral_comp_eq_of_isAddRightInvariant (μ.prod μ') μ'' π hπ_cont.measurable hπ_surj
       hG_out.aestronglyMeasurable,
     integral_prod_symm (fun x ↦ G (Quotient.out (π x))) (integrableOn_univ.1
       ((hG_out.comp hπ_cont).continuousOn.integrableOn_compact isCompact_univ))]
@@ -165,7 +165,7 @@ theorem integral_out_adelicMulVec {C : Matrix p q E} {C' : Matrix q p E} (hC : C
     exact congrArg _ (hM c)
   have hG_out := QuotientAddGroup.continuous_apply_out hG hper
   rw [← Measure.integral_comp_eq_of_isAddRightInvariant μ' μ π
-    (QuotientAddGroup.continuous_map _ _ _ (map_continuous M) _) hπ_surj
+    (QuotientAddGroup.continuous_map _ _ _ (map_continuous M) _).measurable hπ_surj
     hG_out.aestronglyMeasurable]
   refine integral_congr_ae (.of_forall fun r ↦ ?_)
   dsimp only
