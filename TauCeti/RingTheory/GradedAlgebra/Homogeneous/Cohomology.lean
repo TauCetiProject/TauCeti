@@ -75,23 +75,6 @@ variable {R A : Type*} [CommSemiring R] [CommSemiring A] [Algebra R A]
 
 section TwoVariables
 
-variable (A) in
-/-- The substitution `u(s) ↦ u(t s)` from `A[s;s⁻¹]` to `A[t;t⁻¹][s;s⁻¹]`, with `t` the inner and
-`s` the outer variable: the comultiplication of the Laurent ring. -/
-private def comul : A[T;T⁻¹] →+* A[T;T⁻¹][T;T⁻¹] :=
-  (rescale A[T;T⁻¹] (genericUnit A)).toRingHom.comp (AddMonoidAlgebra.mapRingHom ℤ C)
-
-private theorem comul_apply (u : A[T;T⁻¹]) :
-    comul A u = rescale A[T;T⁻¹] (genericUnit A) (AddMonoidAlgebra.mapRingHom ℤ C u) :=
-  (rfl)
-
-private theorem comul_C (a : A) : comul A (C a) = C (C a) := by
-  rw [comul_apply, mapRingHom_C, rescale_C]
-
-private theorem coeff_comul (u : A[T;T⁻¹]) (e : ℤ) :
-    (comul A u).coeff e = C (u.coeff e) * T e := by
-  rw [comul_apply, coeff_rescale, genericUnit_zpow_val, AddMonoidAlgebra.coeff_mapRingHom, mul_comm]
-
 /-- The coaction applied to the coefficients of `u`, times `u`, has the coefficient
 `ρ(uₑ) * u` at `sᵉ`. -/
 private theorem coeff_mapRingHom_mul_C (u : A[T;T⁻¹]) (e : ℤ) :
@@ -104,20 +87,12 @@ private theorem coeff_mapRingHom_mul_C (u : A[T;T⁻¹]) (e : ℤ) :
 in `u`. -/
 private theorem isGradingCocycle_iff {u : A[T;T⁻¹]} :
     IsGradingCocycle 𝒜 u ↔
-      AddMonoidAlgebra.mapRingHom ℤ (decomposeLaurentRingHom 𝒜) u * C u = comul A u ∧
+      AddMonoidAlgebra.mapRingHom ℤ (decomposeLaurentRingHom 𝒜) u * C u = comulRingHom A u ∧
         eval₂ (RingHom.id A) 1 u = 1 := by
   refine ⟨fun h ↦ ⟨LaurentPolynomial.ext fun e ↦ ?_, h.eval₂_one⟩, fun ⟨h, h1⟩ ↦ ⟨fun e ↦ ?_, h1⟩⟩
-  · rw [coeff_mapRingHom_mul_C, coeff_comul, h.decomposeLaurent_coeff_mul]
+  · rw [coeff_mapRingHom_mul_C, coeff_comulRingHom, h.decomposeLaurent_coeff_mul]
   · have := congrArg (·.coeff e) h
-    simpa only [coeff_mapRingHom_mul_C, coeff_comul] using this
-
-/-- The coaction is coassociative: applying it to the coefficients of `ρ(a)` gives `ρ(a)(t s)`. -/
-private theorem mapRingHom_decomposeLaurent (a : A) :
-    AddMonoidAlgebra.mapRingHom ℤ (decomposeLaurentRingHom 𝒜) (decomposeLaurent 𝒜 a) =
-      comul A (decomposeLaurent 𝒜 a) := by
-  ext e : 1
-  rw [coeff_comul, AddMonoidAlgebra.coeff_mapRingHom, coe_decomposeLaurentRingHom,
-    coeff_decomposeLaurent, decomposeLaurent_of_mem 𝒜 (decompose 𝒜 a e).property]
+    simpa only [coeff_mapRingHom_mul_C, coeff_comulRingHom] using this
 
 end TwoVariables
 
@@ -139,7 +114,7 @@ def gradingCocycles : Subgroup A[T;T⁻¹]ˣ where
     -- The identity for `u` is an identity of units in `A[t;t⁻¹][s;s⁻¹]`; invert it.
     have h : Units.map (C : A[T;T⁻¹] →+* A[T;T⁻¹][T;T⁻¹]).toMonoidHom u *
         Units.map (AddMonoidAlgebra.mapRingHom ℤ (decomposeLaurentRingHom 𝒜)).toMonoidHom u =
-          Units.map (comul A).toMonoidHom u :=
+          Units.map (comulRingHom A).toMonoidHom u :=
       Units.ext (by simpa [mul_comm] using hu.1)
     have h₁ : Units.map (eval₂ (RingHom.id A) 1).toMonoidHom u = 1 :=
       Units.ext (by simpa using hu.2)
@@ -152,51 +127,39 @@ def gradingCocycles : Subgroup A[T;T⁻¹]ˣ where
 theorem mem_gradingCocycles {u : A[T;T⁻¹]ˣ} : u ∈ gradingCocycles 𝒜 ↔ IsGradingCocycle 𝒜 u :=
   Iff.rfl
 
-/-- The coaction sends a unit and its inverse to mutually inverse Laurent polynomials. -/
-private theorem decomposeLaurent_mul_decomposeLaurent_inv (v : Aˣ) :
-    decomposeLaurent 𝒜 (v : A) * decomposeLaurent 𝒜 ↑v⁻¹ = 1 := by
-  rw [← decomposeLaurent_mul 𝒜 𝒜, Units.mul_inv, decomposeLaurent_one]
-
-/-- The coboundary `v ρ(v)⁻¹ = v ρ(v⁻¹)` of a unit `v` of `A`, as a unit of `A[T;T⁻¹]`. -/
-private def coboundaryUnit (v : Aˣ) : A[T;T⁻¹]ˣ where
-  val := C (v : A) * decomposeLaurent 𝒜 ↑v⁻¹
-  inv := C ↑v⁻¹ * decomposeLaurent 𝒜 v
-  val_inv := by
-    rw [mul_mul_mul_comm, ← map_mul, Units.mul_inv, map_one, one_mul, mul_comm,
-      decomposeLaurent_mul_decomposeLaurent_inv]
-  inv_val := by
-    rw [mul_mul_mul_comm, ← map_mul, Units.inv_mul, map_one, one_mul,
-      decomposeLaurent_mul_decomposeLaurent_inv]
-
-/-- The coboundary of a unit of `A` is a cocycle. -/
-private theorem isGradingCocycle_coboundaryUnit (v : Aˣ) :
-    IsGradingCocycle 𝒜 (coboundaryUnit 𝒜 v : A[T;T⁻¹]) := by
+/-- The coboundary `v ρ(v⁻¹)` of a unit of `A` is a cocycle. -/
+private theorem isGradingCocycle_C_mul_decomposeLaurent_inv (v : Aˣ) :
+    IsGradingCocycle 𝒜 (C (v : A) * decomposeLaurent 𝒜 ↑v⁻¹) := by
   have hρ := mapRingHom_decomposeLaurent 𝒜 ↑v⁻¹
+  have hv : decomposeLaurent 𝒜 (v : A) * decomposeLaurent 𝒜 ↑v⁻¹ = 1 := by
+    simpa using (Units.map (decomposeLaurentRingHom 𝒜).toMonoidHom v).mul_inv
   rw [isGradingCocycle_iff]
   refine ⟨?_, ?_⟩
-  · simp only [coboundaryUnit, map_mul, mapRingHom_C, comul_C, coe_decomposeLaurentRingHom, ← hρ]
+  · simp only [map_mul, mapRingHom_C, comulRingHom_C, coe_decomposeLaurentRingHom, ← hρ]
     calc _ = C (C (v : A)) * AddMonoidAlgebra.mapRingHom ℤ (decomposeLaurentRingHom 𝒜)
           (decomposeLaurent 𝒜 ↑v⁻¹) *
           C (decomposeLaurent 𝒜 (v : A) * decomposeLaurent 𝒜 ↑v⁻¹) := by
             rw [map_mul]; ring
-      _ = _ := by rw [decomposeLaurent_mul_decomposeLaurent_inv, map_one, mul_one]
-  · simp [coboundaryUnit]
+      _ = _ := by rw [hv, map_one, mul_one]
+  · simp
 
 /-- The coboundary `v ↦ v ρ(v)⁻¹` of a unit of `A`, with `ρ` the coaction. Multiplying a cocycle
 by a coboundary does not change the isomorphism class of the linearisation it defines. -/
-def gradingCoboundary : Aˣ →* gradingCocycles 𝒜 where
-  toFun v := ⟨coboundaryUnit 𝒜 v, isGradingCocycle_coboundaryUnit 𝒜 v⟩
-  map_one' := Subtype.ext (Units.ext (by simp [coboundaryUnit]))
-  map_mul' v w := Subtype.ext (Units.ext (by
-    simp only [coboundaryUnit, Subgroup.coe_mul, Units.val_mul, mul_inv_rev, map_mul,
-      decomposeLaurent_mul 𝒜 𝒜]
-    ring))
+def gradingCoboundary : Aˣ →* gradingCocycles 𝒜 :=
+  (Units.map (C : A →+* A[T;T⁻¹]).toMonoidHom *
+      (Units.map (decomposeLaurentRingHom 𝒜).toMonoidHom)⁻¹).codRestrict _ fun v ↦ by
+    simp only [mem_gradingCocycles, MonoidHom.mul_apply, MonoidHom.inv_apply, ← map_inv,
+      Units.val_mul, Units.coe_map, RingHom.toMonoidHom_eq_coe, MonoidHom.coe_ofClass,
+      coe_decomposeLaurentRingHom]
+    exact isGradingCocycle_C_mul_decomposeLaurent_inv 𝒜 v
 
 /-- The coboundary of `v` is `v ρ(v⁻¹)`. -/
 @[simp]
 theorem coe_gradingCoboundary (v : Aˣ) :
-    ((gradingCoboundary 𝒜 v : A[T;T⁻¹]ˣ) : A[T;T⁻¹]) = C (v : A) * decomposeLaurent 𝒜 ↑v⁻¹ :=
-  (rfl)
+    ((gradingCoboundary 𝒜 v : A[T;T⁻¹]ˣ) : A[T;T⁻¹]) = C (v : A) * decomposeLaurent 𝒜 ↑v⁻¹ := by
+  simp only [gradingCoboundary, MonoidHom.codRestrict_apply, MonoidHom.mul_apply,
+    MonoidHom.inv_apply, ← map_inv, Units.val_mul, Units.coe_map, RingHom.toMonoidHom_eq_coe,
+    MonoidHom.coe_ofClass, coe_decomposeLaurentRingHom]
 
 /-- The group of grading cocycles modulo coboundaries: the `𝔾_m`-linearisations of the trivial
 line bundle on `Spec A` up to isomorphism, with the group law of the tensor product. -/
@@ -211,7 +174,8 @@ theorem GradingCohomology.mk_eq_mk_iff {u u' : gradingCocycles 𝒜} :
     (u : GradingCohomology 𝒜) = u' ↔
       ∃ v : Aˣ, decomposeLaurent 𝒜 (v : A) * ((u' : A[T;T⁻¹]ˣ) : A[T;T⁻¹]) =
         C (v : A) * ((u : A[T;T⁻¹]ˣ) : A[T;T⁻¹]) := by
-  have hv (v : Aˣ) := decomposeLaurent_mul_decomposeLaurent_inv 𝒜 v
+  have hv (v : Aˣ) : decomposeLaurent 𝒜 (v : A) * decomposeLaurent 𝒜 ↑v⁻¹ = 1 := by
+    simpa using (Units.map (decomposeLaurentRingHom 𝒜).toMonoidHom v).mul_inv
   rw [QuotientGroup.eq, MonoidHom.mem_range]
   refine ⟨fun ⟨v, h⟩ ↦ ⟨v, ?_⟩, fun ⟨v, h⟩ ↦ ⟨v, ?_⟩⟩
   · rw [eq_inv_mul_iff_mul_eq] at h

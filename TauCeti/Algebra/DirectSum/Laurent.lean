@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.GradedMulAction
 public import Mathlib.Algebra.Polynomial.Laurent
 public import Mathlib.RingTheory.GradedAlgebra.Basic
+public import TauCeti.Algebra.Polynomial.Laurent.Basic
 
 /-!
 # Homogeneous decompositions as Laurent polynomials
@@ -16,7 +17,9 @@ An integer-indexed internal decomposition of a semiring gives an additive map to
 polynomial ring, recording the degree of each homogeneous component as an exponent.
 For a graded ring this is its multiplicative coaction; for a compatibly graded module on the
 same underlying semiring it intertwines multiplication with the scalar coaction. This is useful
-for studying gradings on free modules of rank one.
+for studying gradings on free modules of rank one. For a graded ring the coaction is a ring
+homomorphism (`TauCeti.decomposeLaurentRingHom`), and it is coassociative
+(`TauCeti.mapRingHom_decomposeLaurent`).
 -/
 
 public section
@@ -151,6 +154,23 @@ theorem coe_decomposeLaurentRingHom : ⇑(decomposeLaurentRingHom 𝒜) = decomp
   (rfl)
 
 end GradedRing
+
+section CommGradedRing
+
+variable {A σ : Type*} [CommSemiring A] [SetLike σ A] [AddSubmonoidClass σ A]
+    (𝒜 : ℤ → σ) [GradedRing 𝒜]
+
+/-- **The coaction is coassociative**: applying it to the coefficients of `ρ(a)` gives
+`ρ(a)(t s)`, the comultiplication of `ρ(a)`. -/
+theorem mapRingHom_decomposeLaurent (a : A) :
+    AddMonoidAlgebra.mapRingHom ℤ (decomposeLaurentRingHom 𝒜) (decomposeLaurent 𝒜 a) =
+      LaurentPolynomial.comulRingHom A (decomposeLaurent 𝒜 a) := by
+  ext e : 1
+  rw [LaurentPolynomial.coeff_comulRingHom, AddMonoidAlgebra.coeff_mapRingHom,
+    coe_decomposeLaurentRingHom, coeff_decomposeLaurent,
+    decomposeLaurent_of_mem 𝒜 (decompose 𝒜 a e).property]
+
+end CommGradedRing
 
 end
 
