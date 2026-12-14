@@ -20,6 +20,10 @@ subfunctors compose (`CategoryTheory.Subfunctor.homOfLe_comp_homOfLe`).
 A subfunctor `U` of `F` restricts along a functor `φ : C' ⥤ C` to the subfunctor
 `CategoryTheory.Subfunctor.whiskerLeft φ U` of `φ ⋙ F`, with values `U(φ c')`.
 
+Given a natural transformation `q : L ⟶ E` of `Type`-valued functors,
+`CategoryTheory.Subfunctor.graph q` is the graph subfunctor of `E ⊗ L` consisting of pairs
+`(e, l)` with `q.app A l = e`, used as a witness relation for `CategoryTheory.Witnessed`.
+
 ## References
 
 * [ShortProof]: `grh-lean`, https://github.com/lsernau/grh-lean, file

@@ -12,8 +12,13 @@ import Mathlib.CategoryTheory.Limits.Preserves.Shapes.Products
 /-!
 # Coproducts in the category of types
 
-This file records the colimit cofan presenting a type `M : Type u` as the coproduct of `M` copies
-of `PUnit.{u + 1}` (`TauCeti.Types.isColimitPUnitCofan`).
+This file records:
+
+* the colimit cofan presenting a type `M : Type u` as the coproduct of `M` copies of
+  `PUnit.{u + 1}` (`TauCeti.Types.isColimitPUnitCofan`), and
+* the pointwise disjoint union (sigma) functor `TauCeti.Types.sigmaFunctor`, its canonical
+  inclusions `TauCeti.Types.sigmaFunctorInl`, and `TauCeti.Types.isColimitCofanSigma`, showing
+  that it is the categorical coproduct in `C ⥤ Type u`.
 -/
 
 public section
@@ -52,7 +57,7 @@ section FunctorCategory
 variable {C : Type*} [Category* C]
 
 /-- The pointwise disjoint union (sigma) functor `B ↦ Σ j, (X j).obj B` of a family
-`X : J → C ⥤ Type w`. -/
+`X : J → C ⥤ Type u`. -/
 @[expose] def sigmaFunctor {J : Type u} (X : J → C ⥤ Type u) : C ⥤ Type u where
   obj B := Σ j : J, (X j).obj B
   map g := TypeCat.ofHom fun p ↦ ⟨p.fst, (X p.fst).map g p.snd⟩

@@ -557,7 +557,8 @@ lemma extComparison_comp_extClass {φ : C' ⥤ C}
 
 /-- The contravariant long exact sequence in `Ext(-, F)` induced by a short exact sequence `hS` in
 `C ⥤ AddCommGrpCat`. -/
-@[expose] noncomputable def extContravariantLongExactSeq {S : ShortComplex (C ⥤ AddCommGrpCat.{w})}
+private noncomputable def _root_.CategoryTheory.ShortComplex.ShortExact.extContravariantLongExactSeq
+    {S : ShortComplex (C ⥤ AddCommGrpCat.{w})}
     (hS : S.ShortExact) (F : C ⥤ AddCommGrpCat.{w}) : TauCeti.LongExactSeq where
   A n := Ext.{t} S.X₃ F n
   B n := Ext.{t} S.X₂ F n
@@ -622,7 +623,7 @@ theorem bijectiveUpTo_extComparison_X₃_of_shortExact (φ : C' ⥤ C) (β : φ 
     (h₁ : TauCeti.BijectiveUpTo (fun n ↦ (extComparison.{t, t'} φ β α₁ n : _ → _)) r) :
     TauCeti.BijectiveUpTo (fun n ↦ (extComparison.{t, t'} φ β α₃ n : _ → _)) (r + 1) :=
   TauCeti.LongExactSeq.IsHom.four_lemma
-    (L := extContravariantLongExactSeq.{t} hS F) (L' := extContravariantLongExactSeq.{t'} hS' F')
+    (L := hS.extContravariantLongExactSeq.{t} F) (L' := hS'.extContravariantLongExactSeq.{t'} F')
     { comm_f_apply := fun n x ↦ (mk₀_comp_extComparison φ β h₂₃ x).symm
       comm_g_apply := fun n x ↦ (mk₀_comp_extComparison φ β h₁₂ x).symm
       comm_delta_apply := fun n x ↦ by
