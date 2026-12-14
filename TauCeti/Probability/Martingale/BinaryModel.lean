@@ -123,6 +123,31 @@ theorem BinaryModel.congr {s : Set Ω} {N : ℕ} {g g' : ℕ → Ω → E} (h : 
   rw [← integral_congr_ae (ae_restrict_of_ae (hg j hj)), (hcell e).2,
     integral_congr_ae (ae_restrict_of_ae (hg N le_rfl))]
 
+/-- Normalizing the restriction to the support of a finite binary model makes it a
+binary model on the whole space. Values outside the support are null for the new measure. -/
+theorem BinaryModel.normalize {s : Set Ω} {N : ℕ} {g : ℕ → Ω → E}
+    (h : BinaryModel μ s N g) : BinaryModel ((μ s)⁻¹ • μ.restrict s) univ N g := by
+  obtain ⟨hE, hs, hpos, hfin, bit, hbit, H⟩ := h
+  have hmass : ((μ s)⁻¹ • μ.restrict s) univ = 1 := by
+    simp [ENNReal.inv_mul_cancel hpos.ne' hfin.ne]
+  refine ⟨hE, MeasurableSet.univ, by rw [hmass]; exact zero_lt_one,
+    by rw [hmass]; exact ENNReal.one_lt_top, bit, hbit, fun j hj ↦ ?_⟩
+  obtain ⟨val, hval, hcell⟩ := H j hj
+  refine ⟨val, ?_, fun e ↦ ?_⟩
+  · filter_upwards [Measure.ae_smul_measure (ae_restrict_of_ae hval) (μ s)⁻¹,
+      Measure.ae_smul_measure (ae_restrict_mem hs) (μ s)⁻¹] with ω hω hωs
+    simpa [hωs] using hω
+  · have hset : {ω | ∀ i : Fin j, bit i ω = e i} ∩ s =
+        s ∩ {ω | ∀ i : Fin j, bit i ω = e i} := inter_comm _ _
+    have hm : MeasurableSet {ω | ∀ i : Fin j, bit i ω = e i} := by
+      simpa only [univ_inter] using measurableSet_inter_prefix MeasurableSet.univ hbit e
+    constructor
+    · simp only [smul_apply, smul_eq_mul, Measure.restrict_apply' hs,
+        univ_inter, hset, (hcell e).1, hmass, div_eq_mul_inv]
+      rw [← mul_assoc, ENNReal.inv_mul_cancel hpos.ne' hfin.ne, one_mul]
+    · simp only [univ_inter, Measure.restrict_smul, integral_smul_measure,
+        Measure.restrict_restrict hm, hset, (hcell e).2]
+
 /-- **The generations of a binary model are prefix averages.** For a binary model `g` of length
 `N` on `s` there are measurable bits whose prefix cells in `s` of length `j ≤ N` have mass
 `μ s / 2 ^ j`, such that each `g j`, `j ≤ N`, is almost everywhere the function equal on `s` to the

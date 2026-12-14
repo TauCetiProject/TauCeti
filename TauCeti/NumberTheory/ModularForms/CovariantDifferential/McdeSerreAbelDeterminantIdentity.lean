@@ -59,9 +59,14 @@ theorem jetConnection_mul_covariantRows (n : ℕ) (k e₂ : ℂ)
     have hfinal := eq_neg_of_add_eq_zero_left hm
     have hi : (Fin.last n).succ = Fin.last (n + 1) := rfl
     rw [Matrix.mul_apply]
-    simp [jetConnection, add_mul, Finset.sum_add_distrib, ite_mul, hi,
-      Pi.add_apply, Pi.smul_apply, smul_eq_mul, eq_comm]
-    rw [hfinal]
+    simp only [Matrix.of_apply, Fin.succ_last, Nat.succ_eq_add_one, Fin.val_last,
+      Pi.add_apply, Pi.smul_apply, smul_eq_mul]
+    have hconnection :
+        (∑ x, jetConnection n k e₂ b (Fin.last n) x * rows x.castSucc t) =
+          (k + 2 * (n : ℂ)) * e₂ / 12 * rows (Fin.last n).castSucc t +
+            -(∑ x, b x * rows x.castSucc t) := by
+      simp [jetConnection, add_mul, Finset.sum_add_distrib, ite_mul, eq_comm]
+    rw [hconnection, hfinal]
     ring
   · funext t
     have hlast : j.castSucc ≠ Fin.last n := Fin.castSucc_ne_last j
