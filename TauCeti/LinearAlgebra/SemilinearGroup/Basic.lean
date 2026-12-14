@@ -99,9 +99,16 @@ noncomputable def companion : semilinearGroup K V →* RingAut K where
       (Classical.choose_spec f.property _ _)
 
 /-- The companion describes how a semilinear map acts on scalar multiples. -/
-@[simp] theorem map_smul (f : semilinearGroup K V) (c : K) (v : V) :
+@[simp] theorem apply_smul_eq_companion_smul (f : semilinearGroup K V) (c : K) (v : V) :
     f.val (c • v) = companion K V f c • f.val v :=
   Classical.choose_spec f.property c v
+
+/-- An automorphism of `K` is the companion of `f` if and only if it governs how `f` acts on
+scalar multiples. -/
+theorem companion_eq_iff {f : semilinearGroup K V} {σ : RingAut K} :
+    companion K V f = σ ↔ ∀ (c : K) (v : V), f.val (c • v) = σ c • f.val v :=
+  ⟨fun h c v ↦ by rw [← h, apply_smul_eq_companion_smul],
+    companion_unique f (apply_smul_eq_companion_smul f)⟩
 
 variable (K V)
 
@@ -109,13 +116,12 @@ variable (K V)
 theorem ker_companion :
     (companion K V).ker = (linearToInt K V).range.subgroupOf (semilinearGroup K V) := by
   ext f
-  rw [MonoidHom.mem_ker, Subgroup.mem_subgroupOf, mem_range_linearToInt_iff]
-  exact ⟨fun h c v ↦ by rw [map_smul, h, RingAut.one_apply],
-    fun h ↦ companion_unique f (map_smul f) h⟩
+  rw [MonoidHom.mem_ker, Subgroup.mem_subgroupOf, mem_range_linearToInt_iff, companion_eq_iff]
+  simp only [RingAut.one_apply]
 
 omit [Nontrivial V] in
 /-- The linear group is normal in the semilinear group, including in dimension zero. -/
-theorem normal_range_linearToInt :
+instance normal_range_linearToInt :
     ((linearToInt K V).range.subgroupOf (semilinearGroup K V)).Normal := by
   cases subsingleton_or_nontrivial V
   · exact ⟨fun x h y ↦ by rwa [Subsingleton.elim (y * x * y⁻¹) x]⟩
@@ -150,7 +156,7 @@ omit [Nontrivial V] in
 
 omit [Nontrivial V] in
 /-- In the standard basis the section acts by postcomposition. -/
-@[simp] theorem _root_.RingAut.semilinearSection_basisFun_apply [Finite ι]
+@[simp] theorem _root_.Module.Basis.semilinearSection_basisFun_apply [Finite ι]
     (σ : RingAut K) (v : ι → K) (i : ι) :
     ((Pi.basisFun K ι).semilinearSection σ).val v i = σ (v i) := by
   simpa only [Pi.basisFun_repr] using (Pi.basisFun K ι).repr_semilinearSection σ v i
@@ -159,11 +165,12 @@ omit [Nontrivial V] in
 @[simp] theorem _root_.Module.Basis.companion_semilinearSection
     (b : Module.Basis ι K V) (σ : RingAut K) :
     companion K V (b.semilinearSection σ) = σ := by
-  apply companion_unique _ (map_smul _)
+  rw [companion_eq_iff]
   intro c v
   apply b.repr.injective
   ext i
-  simp [-semilinearGroup.map_smul, _root_.map_smul]
+  simp only [Module.Basis.repr_semilinearSection, map_smul, Finsupp.coe_smul, Pi.smul_apply,
+    smul_eq_mul, map_mul]
 
 /-- Every scalar automorphism occurs as a companion. -/
 theorem companion_surjective : Function.Surjective (companion K V) :=
