@@ -23,8 +23,8 @@ depend smoothly on `(c, t)`
 local in the base: the paths stay in the base set of one trivialization, which is how it is used to
 build smooth local sections by transport along short paths: over a finite-dimensional base without
 boundary, every point `y₀` of the total space has a local section, smooth at the base point of `y₀`,
-whose values are the transports of `y₀` along the segments of a chart
-(`TauCeti.PrincipalBundle.IsConnectionForm.exists_contMDiffAt_section_eq_horizontalLift`).
+whose values are transports of `y₀` along smooth paths from its base point that rest at their
+endpoints (`TauCeti.PrincipalBundle.IsConnectionForm.exists_contMDiffAt_section_eq_horizontalLift`).
 
 The proof follows the existence proof of horizontal lifts. Over the base set of the preferred
 trivialization at a point `b₀`, write `σ (c, t)` for the point over `Γ c t` with coordinate `1`.
@@ -44,7 +44,7 @@ solutions of the group equation, the right evolutions
   depends smoothly on the parameter of a smooth family of paths and starting points.
 * `TauCeti.PrincipalBundle.IsConnectionForm.exists_contMDiffAt_section_eq_horizontalLift`: every
   point has a local section, smooth at its base point, whose values are transports of that point
-  along chart segments.
+  along smooth paths resting at their endpoints.
 
 ## References
 
@@ -174,8 +174,7 @@ theorem contMDiffOn_horizontalLift_param (hA : IsConnectionForm A)
 /-- **Smooth local sections by parallel transport.** Over a finite-dimensional base without
 boundary, every point `y₀` of the total space has a local section `σ` near its base point `b₀`,
 smooth at `b₀`, whose value at each `b` near `b₀` is the parallel transport of `y₀` along a smooth
-path from `b₀` to `b` which rests at `b₀` up to time `0` and at `b` from time `1` on. The paths are
-the segments of the chart at `b₀`, run with a smooth transition. -/
+path from `b₀` to `b` which rests at `b₀` up to time `0` and at `b` from time `1` on. -/
 theorem exists_contMDiffAt_section_eq_horizontalLift [IB.Boundaryless] [FiniteDimensional ℝ EB]
     (hA : IsConnectionForm A) (y₀ : ManifoldTotalSpace G P) :
     ∃ σ : B → ManifoldTotalSpace G P, ContMDiffAt IB (IB.prod IG) ∞ σ (proj G P y₀) ∧

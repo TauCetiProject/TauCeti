@@ -34,8 +34,8 @@ endpoints, to a point `z` over the base point of `y`, write `y = z · k` and put
 along the first and back along the second (`TauCeti.curveConcat`,
 `TauCeti.PrincipalBundle.IsConnectionForm.horizontalLift_curveConcat`), which commutes with `g`,
 so `u(y)` does not depend on the path. Then `u(y · h) = h⁻¹ u(y) h`, and `u` is invariant under
-parallel transport along every `C²` path. Near any point `y₀`, transporting `y₀` along chart
-segments gives a local section `σ` which is smooth at the base point of `y₀`
+parallel transport along every `C²` path. Near any point `y₀`, transporting `y₀` along smooth
+paths gives a local section `σ` which is smooth at the base point of `y₀`
 (`TauCeti.PrincipalBundle.IsConnectionForm.exists_contMDiffAt_section_eq_horizontalLift`), on
 which `u` is constant; writing `y = σ(π y) · h(y)` with `h` smooth, `u(y) = h(y)⁻¹ u(y₀) h(y)` is
 smooth. Finally `u` is constant along horizontal lifts, whose velocities exhaust the horizontal
@@ -248,7 +248,7 @@ private theorem extendGauge_horizontalLift {y : ManifoldTotalSpace G P} {c : ℝ
 variable [IB.Boundaryless] [FiniteDimensional ℝ EB]
 
 /-- **The gauge function is smooth.** Near `y₀`, write `y = σ(π y) · h(y)` for a local section
-`σ` through transport of `y₀` along chart segments, on which the gauge function is constant, and a
+`σ` through transport of `y₀` along smooth paths, on which the gauge function is constant, and a
 smooth `h`; then `u(y) = h(y)⁻¹ u(y₀) h(y)`. -/
 private theorem contMDiff_extendGauge : ContMDiff (IB.prod IG) IG ∞ (extendGauge A x₀ g) := by
   intro y₀
@@ -285,7 +285,7 @@ private theorem contMDiff_extendGauge : ContMDiff (IB.prod IG) IG ∞ (extendGau
   rw [extendGauge_op_smul hA hg, hσu]
 
 /-- **The gauge function is constant along horizontal vectors**: its derivative vanishes on every
-horizontal vector, the velocity at time `0` of a horizontal lift, up to a positive factor. -/
+horizontal vector, the velocity at time `0` of a horizontal lift. -/
 private theorem mfderiv_extendGauge_apply_eq_zero {x : ManifoldTotalSpace G P}
     {v : TangentSpace (IB.prod IG) x} (hv : v ∈ horizontalDistribution A x) :
     mfderiv (IB.prod IG) IG (extendGauge A x₀ g) x v = 0 := by
@@ -372,6 +372,17 @@ theorem gaugeStabilizerEquivCentralizer_apply (hA : IsConnectionForm A)
     (hA.gaugeStabilizerEquivCentralizer x₀ u : G) =
       ((u : gaugeGroup G P IB IG) : ManifoldTotalSpace G P → G) x₀ := by
   simp [gaugeStabilizerEquivCentralizer, MonoidHom.ofInjective_apply]
+
+/-- The gauge transformation fixing `A` attached to an element `g` of the centralizer of the
+holonomy takes the value `g` at `x₀`. -/
+@[simp]
+theorem gaugeStabilizerEquivCentralizer_symm_apply_apply (hA : IsConnectionForm A)
+    (x₀ : ManifoldTotalSpace G P) (g : Subgroup.centralizer
+      {h | ∃ (γ : ℝ → B) (s t : ℝ), ContMDiff 𝓘(ℝ, ℝ) IB 2 γ ∧ γ s = proj G P x₀ ∧
+        γ t = γ s ∧ holonomy A γ s t x₀ = h}) :
+    (((hA.gaugeStabilizerEquivCentralizer x₀).symm g : gaugeGroup G P IB IG) :
+      ManifoldTotalSpace G P → G) x₀ = g := by
+  rw [← gaugeStabilizerEquivCentralizer_apply hA, MulEquiv.apply_symm_apply]
 
 end IsConnectionForm
 
