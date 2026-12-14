@@ -72,4 +72,22 @@ theorem newtonMap_eq_self_of_eq_zero {f : E → F} {x : E} (h : f x = 0) : newto
     newtonSeq f x₀ (n + 1) = newtonMap f (newtonSeq f x₀ n) := by
   simp only [newtonSeq_def, Function.iterate_succ_apply']
 
+/-- Newton iteration stops exactly at a zero or at a point with noninvertible derivative.
+The latter case reflects the convention for the inverse of a continuous linear map. -/
+theorem newtonSeq_succ_eq_iff (f : E → F) (x₀ : E) (n : ℕ) :
+    newtonSeq f x₀ (n + 1) = newtonSeq f x₀ n ↔
+      f (newtonSeq f x₀ n) = 0 ∨ ¬(fderiv ℝ f (newtonSeq f x₀ n)).IsInvertible := by
+  rw [newtonSeq_succ]
+  by_cases h : (fderiv ℝ f (newtonSeq f x₀ n)).IsInvertible
+  · rw [newtonMap_eq_self_iff_of_isInvertible h, or_iff_left (not_not.mpr h)]
+  · exact iff_of_true (newtonMap_eq_self_of_not_isInvertible h) (.inr h)
+
+/-- Once two consecutive Newton iterates agree, all later iterates agree with them. -/
+theorem newtonSeq_eq_of_succ_eq {f : E → F} {x₀ : E} {n : ℕ}
+    (h : newtonSeq f x₀ (n + 1) = newtonSeq f x₀ n) (k : ℕ) :
+    newtonSeq f x₀ (n + k) = newtonSeq f x₀ n := by
+  induction k with
+  | zero => rfl
+  | succ k ih => rw [← Nat.add_assoc, newtonSeq_succ, ih, ← newtonSeq_succ, h]
+
 end TauCeti
