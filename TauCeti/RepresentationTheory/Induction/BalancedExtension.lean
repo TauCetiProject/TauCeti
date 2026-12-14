@@ -104,15 +104,24 @@ private noncomputable def indInclude :
         exact h3.symm
       rw [hsm, map_smul, MonoidAlgebra.mapDomainRingHom_apply,
         MonoidAlgebra.mapDomain_single]
-      -- The change unfolds the `k[G]`-action on the induced module's `asModule`
-      -- into the `asAlgebraHom` application.
-      change c • Representation.IndV.mk φ
-          (Representation.ofModule' (k := k) (G := H) M) 1
-          ((Representation.ofModule' (k := k) (G := H) M) s m) =
-        (Representation.ind φ (Representation.ofModule' (k := k) (G := H) M)).asAlgebraHom
-          (MonoidAlgebra.single (φ s) c)
-          (Representation.IndV.mk φ (Representation.ofModule' (k := k) (G := H) M) 1 m)
-      rw [ind_asAlgebraHom_single_mk, one_mul, hmk]
+      -- The `k[G]`-action on the induced module's `asModule` is, by the
+      -- `Module.compHom` definition of that module structure, the
+      -- `asAlgebraHom` application; `hgoal` states the goal in that form and
+      -- is proved by the named computation `ind_asAlgebraHom_single_mk`.
+      -- No rewrite lemma states the bare `•` form: the only candidate,
+      -- `Representation.asModuleEquiv_map_smul`, is stated under
+      -- `Representation.asModuleEquiv`, and `rw`/`simp` with it fail on this
+      -- goal (the goal's terms are not type-correct at the implicit
+      -- transparency rewriting uses, the `IndV` vs `asModule` mismatch), so
+      -- `hgoal` is applied by definitional equality in the final `exact`.
+      have hgoal : c • Representation.IndV.mk φ
+            (Representation.ofModule' (k := k) (G := H) M) 1
+            ((Representation.ofModule' (k := k) (G := H) M) s m) =
+          (Representation.ind φ (Representation.ofModule' (k := k) (G := H) M)).asAlgebraHom
+            (MonoidAlgebra.single (φ s) c)
+            (Representation.IndV.mk φ (Representation.ofModule' (k := k) (G := H) M) 1 m) := by
+        rw [ind_asAlgebraHom_single_mk, one_mul, hmk]
+      exact hgoal
 
 /-- The forward map of the identification of the balanced extension with the induced
 representation: extension of scalars of the canonical map `M → Ind(M)`. -/
@@ -168,6 +177,14 @@ private theorem indInvBilinear_single (h : G) (c : k) (m : M) :
       Finsupp.single h c := by
     simp [MonoidAlgebra.coeffLinearEquiv_apply]
   simp only [indInvBilinear, LinearMap.comp_apply]
+  -- The `erw` rewrites with `hcoeff` across a coercion mismatch: after the
+  -- unfolding above, the goal applies `MonoidAlgebra.coeffLinearEquiv k`
+  -- under the coercion displayed `↑(coeffLinearEquiv k) _`, while `hcoeff`
+  -- is stated with the `FunLike` coercion `⇑(coeffLinearEquiv k) _`. The
+  -- two applications are definitionally equal but not syntactically equal,
+  -- so `rw [hcoeff]` fails ("did not find an occurrence of the pattern")
+  -- and `simp only [hcoeff]` makes no progress; `erw`, which matches up
+  -- to reducible definitional equality, is used instead.
   erw [hcoeff]
   rw [Finsupp.lift_apply, Finsupp.sum_single_index (by simp)]
   simp [indTmulOne, BalancedExtension.smul_tmul, Representation.ofModule'_apply,
@@ -228,7 +245,8 @@ private theorem indInv_mk (h : G) (m : M) :
         (MonoidAlgebra.single h⁻¹ (1 : k)) m := by
   -- `IndV.mk` is, by definition, the coinvariant class of the pure tensor
   -- `single h 1 ⊗ₜ m`; make that unfolding explicit before applying the tensor-level
-  -- computation.
+  -- computation. The equality `hmk` is `rfl` by the abbreviations `IndV` and
+  -- `IndV.mk` themselves; no rewrite lemma states it.
   have hmk : Representation.IndV.mk φ (Representation.ofModule' (k := k) (G := H) M) h m =
       Representation.Coinvariants.mk
         (Representation.tprod ((Representation.leftRegular k G).comp φ)
@@ -303,7 +321,12 @@ private theorem indInvK0_apply (x : (Representation.ind φ
     indInvK0 φ x = indInv φ x := by
   rw [indInvK0, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
     Representation.ofModule'AsModuleEquiv_apply]
-  rfl
+  -- The remaining step is the evaluation of the attached group-algebra map:
+  -- `Representation.IntertwiningMap.equivLinearMapAsModule_apply` states
+  -- that it applies as the intertwining map itself, and
+  -- `indInvIntertwining φ` has underlying linear map `indInv φ` by
+  -- definition, which the `exact` crosses definitionally.
+  exact Representation.IntertwiningMap.equivLinearMapAsModule_apply (indInvIntertwining φ) x
 
 /-- **The balanced extension of a module is the induced representation.** For a group
 homomorphism `φ : H →* G` and a `k[H]`-module `M`, the balanced extension of `M` along
@@ -331,16 +354,22 @@ noncomputable def _root_.MonoidHom.indAsModuleEquivBalancedExtension :
             (Representation.IndV.mk φ (Representation.ofModule' (k := k) (G := H) M) h m) =
             Representation.IndV.mk φ (Representation.ofModule' (k := k) (G := H) M) h m := by
         intro h m
-        -- The change unfolds the composite `indFwd φ ∘ₗ indInvK0 φ` at a generator
-        -- into `indFwd φ (indInvK0 φ ·)`, and `indInvK0_apply` at that generator
-        -- restates it as `indFwd φ (indInv φ ·)`.
-        change indFwd φ (indInvK0 φ (Representation.IndV.mk φ
-            (Representation.ofModule' (k := k) (G := H) M) h m)) =
-          Representation.IndV.mk φ (Representation.ofModule' (k := k) (G := H) M) h m
-        rw [indInvK0_apply φ (Representation.IndV.mk φ
-            (Representation.ofModule' (k := k) (G := H) M) h m),
-          indInv_mk, indFwd_tmul, ind_asAlgebraHom_single_mk, one_mul, inv_inv,
-          one_smul]
+        -- The composite at a generator is unfolded by the named lemmas
+        -- `LinearMap.comp_apply` (as a term) and `indInvK0_apply`: `step1`
+        -- restates `(indFwd φ ∘ₗ indInvK0 φ) (IndV.mk φ _ h m)` as
+        -- `indFwd φ (indInv φ (IndV.mk φ _ h m))`. (The tactic form
+        -- `rw [LinearMap.comp_apply]` fails here for the same reason as at
+        -- `indInvIntertwining`: the generator term is not type-correct at
+        -- the implicit transparency rewriting uses, `IndV` vs `asModule`.)
+        have step1 : (indFwd φ ∘ₗ indInvK0 φ)
+              (Representation.IndV.mk φ (Representation.ofModule' (k := k) (G := H) M) h m) =
+            indFwd φ (indInv φ (Representation.IndV.mk φ
+              (Representation.ofModule' (k := k) (G := H) M) h m)) :=
+          (LinearMap.comp_apply (indFwd φ) (indInvK0 φ) _).trans
+            (congrArg (indFwd φ) (indInvK0_apply φ _))
+        exact step1.trans (by
+          rw [indInv_mk, indFwd_tmul, ind_asAlgebraHom_single_mk, one_mul, inv_inv,
+            one_smul])
       have key' : (indFwd φ ∘ₗ indInvK0 φ).restrictScalars k =
           (LinearMap.id : (Representation.ind φ
               (Representation.ofModule' (k := k) (G := H) M)).asModule →ₗ[k[G]]
@@ -350,11 +379,17 @@ noncomputable def _root_.MonoidHom.indAsModuleEquivBalancedExtension :
         intro h
         apply LinearMap.ext
         intro m
-        -- The change unfolds the `k`-restricted composite at a generator into its
-        -- pointwise form.
-        change (indFwd φ ∘ₗ indInvK0 φ) (Representation.IndV.mk φ
-            (Representation.ofModule' (k := k) (G := H) M) h m) =
-          Representation.IndV.mk φ (Representation.ofModule' (k := k) (G := H) M) h m
+        -- The goal, the `k`-restricted composite applied at a generator, is
+        -- definitionally the statement of `key h m`: unfolding
+        -- `LinearMap.restrictScalars` (whose application is the underlying
+        -- map's), the two `LinearMap.comp_apply` compositions with
+        -- `IndV.mk φ _ h` and with `LinearMap.id`, gives exactly
+        -- `(indFwd φ ∘ₗ indInvK0 φ) (IndV.mk φ _ h m) = IndV.mk φ _ h m`.
+        -- Rewriting does not suffice: `simp only [LinearMap.restrictScalars_apply,
+        -- LinearMap.comp_apply, LinearMap.id_apply]` makes no progress (the
+        -- generator term is not type-correct at the implicit transparency
+        -- rewriting uses, `IndV` vs `asModule`), so `key h m` is applied by
+        -- definitional equality.
         exact key h m
       apply LinearMap.ext
       intro x
@@ -447,7 +482,12 @@ theorem _root_.MonoidHom.indEquivBalancedExtension_mk (h : G) (m : M) :
   rw [MonoidHom.indEquivBalancedExtension, Representation.equivOfAsModuleLinearEquiv_apply,
     LinearEquiv.trans_apply, hsymm, LinearEquiv.apply_symm_apply,
     Representation.asModuleEquiv_symm_apply]
-  erw [MonoidHom.indAsModuleEquivBalancedExtension_mk]
+  -- The goal is exactly the statement of
+  -- `MonoidHom.indAsModuleEquivBalancedExtension_mk`, applied by `exact`:
+  -- its left-hand side is the generator in `Coinvariants.mk` form, which is
+  -- the abbreviation `IndV.mk` unfolding that `rw` cannot match at implicit
+  -- transparency (an earlier `erw` crossed the same identification).
+  exact MonoidHom.indAsModuleEquivBalancedExtension_mk φ h m
 
 /-- The inverse of the representation equivalence of the balanced extension with the
 induced representation, on a pure balanced tensor: `s ⊗ m` maps to the action of `s` on
@@ -461,6 +501,18 @@ theorem _root_.MonoidHom.indEquivBalancedExtension_symm_tmul (s : k[G]) (m : M) 
   rw [MonoidHom.indEquivBalancedExtension,
     Representation.equivOfAsModuleLinearEquiv_symm_apply,
     Representation.asModuleEquiv_symm_apply, LinearEquiv.trans_symm, LinearEquiv.symm_symm]
+  -- The two `erw`s below cross the `asModule` wrapper on the balanced
+  -- extension: the argument `BalancedExtension.tmul .. s m` has type
+  -- `BalancedExtension .. M`, while the equivalences applied to it expect
+  -- `(Representation.ofModule' .. (BalancedExtension .. M)).asModule`, and
+  -- the two types agree only after unfolding `asModule`. Ordinary `rw`
+  -- fails at both steps ("did not find an occurrence of the pattern",
+  -- with the goal not type-correct at the implicit transparency rewriting
+  -- uses), so `erw`, which matches up to reducible definitional equality,
+  -- is used: first `LinearEquiv.trans_apply` for the `trans` of the two
+  -- equivalences, then the two evaluation lemmas
+  -- `Representation.ofModule'AsModuleEquiv_apply` and
+  -- `Representation.asModuleEquiv_apply`.
   erw [LinearEquiv.trans_apply]
   erw [Representation.ofModule'AsModuleEquiv_apply, Representation.asModuleEquiv_apply]
   exact MonoidHom.indAsModuleEquivBalancedExtension_symm_tmul φ s m
