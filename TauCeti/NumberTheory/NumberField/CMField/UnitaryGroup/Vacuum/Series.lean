@@ -8,7 +8,7 @@ module
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Vacuum.Summable
 
 /-!
-# The series of translates weighted by vacuum coefficients
+# The series of translates over `G_f/K_A` weighted by coefficients
 
 For a set `A` of finite places, coefficients `c` on `G_f` and a function `y` on `G(s)`, the series
 `rallisSeries c A y g = Σ_{q ∈ G_f/K_A} c(r(q)) · y(g · (1, r(q)))` sums the right translates of
@@ -19,9 +19,12 @@ For a set `A` of finite places, coefficients `c` on `G_f` and a function `y` on 
 (`norm_rallisSeries_le`) and is continuous for continuous `y` (`continuous_rallisSeries`); it
 commutes with left translations (`rallisSeries_comp_mul_left`).
 The moduli are summable when `E` contains roots of `X² + X + 1` and `X² + 1`, `2n < M` and
-`|c| ≤ [L : L ∩ g⁻¹L]^{-M/2}` (`summable_norm_cosetRep_of_le_vacuumCoeffNorm`).
+`|c(r(q))| ≤ [L : L ∩ r(q)⁻¹L]^{-M/2}` on the representatives
+(`summable_norm_cosetRep_of_le_vacuumCoeffNorm`).
 
-The series is the unramified part of the Rallis inner product formula in Weil's convergent range:
+When `c` is the vacuum coefficient `(b(det g)·Δ(g)^M)⁻¹`, whose modulus is
+`[L : L ∩ g⁻¹L]^{-M/2}`, this is the unramified part of the Rallis inner product formula in Weil's
+convergent range:
 S. Rallis, *Injectivity properties of liftings associated to Weil representations*, Compositio
 Math. 52 (1984); J.-S. Li, *Non-vanishing theorems for the cohomology of certain arithmetic
 quotients*, J. Reine Angew. Math. 428 (1992).
