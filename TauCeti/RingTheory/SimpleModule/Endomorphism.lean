@@ -27,10 +27,11 @@ finrank one is nontrivial (`Module.nontrivial_of_finrank_eq_succ`), so
 scalar cancellation applies by `smul_left_injective`, and a scalar
 idempotent in a field is `0` or `1` (`IsIdempotentElem.iff_eq_zero_or_one`).
 Second, a nonzero semisimple module with no nontrivial idempotent
-endomorphisms is simple
-(`TauCeti.isSimpleModule_of_isSemisimpleModule_of_forall_isIdempotentElem`):
-such a module is indecomposable, and an indecomposable semisimple module
-is simple. The zero module is a counterexample to the second step without
+endomorphisms is simple: such a module is indecomposable
+(`TauCeti.isIndecomposableModule_of_forall_isIdempotentElem`), and an
+indecomposable semisimple module is simple
+(`TauCeti.IsIndecomposableModule.isSimpleModule`). The zero module is a
+counterexample to the second step without
 the nonzero hypothesis: it is semisimple and has no nontrivial idempotent
 endomorphisms, but it is not simple.
 
@@ -96,14 +97,10 @@ theorem isSimpleModule_of_isSemisimpleModule_of_finrank_end_eq_one
     (h : Module.finrank K (Module.End A W) = 1) : IsSimpleModule A W := by
   have : Nontrivial (Module.End A W) :=
     Module.nontrivial_of_finrank_eq_succ (n := 0) h
-  have : Nontrivial W := by
-    by_contra hW
-    rw [not_nontrivial_iff_subsingleton] at hW
-    have hsub : Subsingleton (Module.End A W) :=
-      ⟨fun f g ↦ LinearMap.ext fun _ ↦ Subsingleton.elim _ _⟩
-    exact (not_subsingleton (Module.End A W)) hsub
-  exact isSimpleModule_of_isSemisimpleModule_of_forall_isIdempotentElem fun e he ↦
-    eq_zero_or_eq_one_of_finrank_end_eq_one_of_isIdempotentElem h e he
+  have : Nontrivial W := not_subsingleton_iff_nontrivial.mp fun _ ↦
+    not_subsingleton (Module.End A W) inferInstance
+  exact (isIndecomposableModule_of_forall_isIdempotentElem fun e he ↦
+    eq_zero_or_eq_one_of_finrank_end_eq_one_of_isIdempotentElem h e he).isSimpleModule
 
 end SemisimpleSimple
 

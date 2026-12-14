@@ -13,7 +13,6 @@ public import Mathlib.RingTheory.SimpleModule.Rank
 public import Mathlib.LinearAlgebra.Eigenspace.Basic
 -- Private: the range of a representation's monoid-algebra action is used only inside proofs.
 import TauCeti.RepresentationTheory.AsAlgebraHom
-import TauCeti.RingTheory.KrullSchmidt.Indecomposable
 -- Private: the general finrank-one simplicity criterion is used only inside a proof.
 import TauCeti.RingTheory.SimpleModule.Endomorphism
 import TauCeti.RingTheory.Semisimple.DoubleCentralizer
