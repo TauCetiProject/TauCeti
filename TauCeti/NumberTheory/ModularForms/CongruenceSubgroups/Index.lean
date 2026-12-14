@@ -289,36 +289,20 @@ theorem upperGamma0_prime_index {p : ℕ} (hp : p.Prime) : (upperGamma0 p).index
 
 /-! ### The index of `Γ₀(N)` at every level -/
 
+open scoped Pointwise in
 /-- A subgroup containing `Γ(M)` has the same index in every subgroup containing `Γ(N)`, for
 coprime `M` and `N`, as in `SL₂(ℤ)`: `[B : K ⊓ B] = [SL₂(ℤ) : K]`. -/
 theorem relIndex_eq_index_of_Gamma_le {M N : ℕ} (hMN : Nat.Coprime M N)
     {K B : Subgroup SL(2, ℤ)} (hK : Gamma M ≤ K) (hB : Gamma N ≤ B) :
     K.relIndex B = K.index := by
-  -- a zero level forces the other level to be `1`, where `Γ(1) = ⊤`
-  rcases eq_or_ne M 0 with rfl | hM
-  · obtain rfl := Nat.coprime_zero_left _ |>.mp hMN
-    rw [Gamma_one_top, top_le_iff] at hB
-    rw [hB, Subgroup.relIndex_top_right]
-  have : NeZero M := ⟨hM⟩
-  have : K.FiniteIndex :=
-    have := (Gamma_is_cong_sub M).finiteIndex
-    Subgroup.finiteIndex_of_le hK
-  -- `Γ(M) ⊔ Γ(N) = Γ(1) = ⊤` and `Γ(M) ≤ K`, so `K` and `Γ(N)` generate everything
-  have hsup : K ⊔ Gamma N = ⊤ := top_unique <| by
-    rw [← Gamma_one_top, ← hMN.gcd_eq_one, Gamma_gcd_eq_sup]
-    exact sup_le_sup_right hK _
-  have hΓ : K.relIndex (Gamma N) = K.index := by
-    rw [← Subgroup.relIndex_sup_of_le_normalizer Subgroup.le_normalizer_of_normal, hsup,
-      Subgroup.relIndex_top_right]
-  have hne : K.relIndex ⊤ ≠ 0 := by
-    rw [Subgroup.relIndex_top_right]
-    exact Subgroup.FiniteIndex.index_ne_zero
-  refine le_antisymm ?_ ?_
-  · rw [← Subgroup.relIndex_top_right]
-    exact Subgroup.relIndex_le_of_le_right le_top hne
-  · rw [← hΓ]
-    exact Subgroup.relIndex_le_of_le_right hB
-      (Subgroup.relIndex_ne_zero_trans hne (by simp))
+  -- `Γ(M) ⊔ Γ(N) = Γ(1) = ⊤` and `Γ(M) ≤ K`, so `Γ(N)` and `K` generate everything
+  have hsup : Gamma N ⊔ K = ⊤ := top_unique <| by
+    rw [← Gamma_one_top, ← hMN.gcd_eq_one, Gamma_gcd_eq_sup, sup_comm]
+    exact sup_le_sup_left hK _
+  -- `Γ(N)` is normal, so `B K ⊇ Γ(N) K = Γ(N) ⊔ K = SL₂(ℤ)`
+  refine Subgroup.relIndex_eq_index_of_mul_eq_univ (Set.eq_univ_of_univ_subset ?_)
+  rw [← Subgroup.coe_top, ← hsup, Subgroup.normal_mul]
+  exact Set.mul_subset_mul_right hB
 
 /-- For coprime levels `a` and `b`, `Γ₀(a)` has the same index in `Γ₀(b)` as in `SL₂(ℤ)`:
 `[Γ₀(b) : Γ₀(a) ⊓ Γ₀(b)] = [SL₂(ℤ) : Γ₀(a)]`. -/
