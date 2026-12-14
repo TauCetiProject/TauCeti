@@ -285,7 +285,7 @@ theorem euclideanWittenCubeIntegral_euclideanWittenExtDeriv {f : (ι → ℝ) �
       ← integral_sub (hint _ _ _ (hGu _).continuous) (hint _ _ _ (hGu _).continuous)]
     -- The faces of the unit cube are unit cubes.
     simp only [Pi.one_apply, Pi.neg_apply, one_smul, neg_smul, ← sub_eq_add_neg]
-    rfl
+    rw [Pi.neg_def, Pi.one_def]
   · intro i _
     exact (hint _ _ _ (((hGu _).continuous_fderiv one_ne_zero).clm_apply
       continuous_const)).const_mul _

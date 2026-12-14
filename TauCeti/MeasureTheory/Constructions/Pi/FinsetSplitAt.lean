@@ -53,8 +53,12 @@ variable {α}
 theorem piFinsetSplitAt_apply (x : ∀ j : s, α j) :
     piFinsetSplitAt hi α x =
       (x ⟨i, hi⟩, fun j : s.erase i ↦ x ⟨j, Finset.mem_of_mem_erase j.property⟩) := by
-  rw [piFinsetSplitAt, coe_trans, Function.comp_apply, piSplitAt_apply]
-  rfl
+  rw [piFinsetSplitAt, coe_trans, Function.comp_apply, piSplitAt_apply, prodCongr, coe_mk,
+    Equiv.prodCongr_apply, Prod.map_apply, coe_toEquiv, refl_apply, coe_toEquiv,
+    coe_piCongrLeft]
+  refine Prod.ext rfl (funext fun j ↦ ?_)
+  -- `piCongrLeft` reads the coordinate `j` at its preimage, up to a cast along `e (e.symm j) = j`.
+  exact (Equiv.piCongrLeft_apply_eq_cast _ j).trans (cast_eq _ _)
 
 /-- Reconstructing an assignment from its split recovers the coordinate `i`. -/
 @[simp]
@@ -92,7 +96,8 @@ theorem measurePreserving_piFinsetSplitAt (μ : ∀ j, Measure (α j)) [∀ j, S
     simp only [MeasurableEquiv.piFinsetSplitAt_apply, Function.comp_apply,
       MeasurableEquiv.piSplitAt_apply, Prod.map_apply, id_eq, MeasurableEquiv.coe_piCongrLeft,
       Prod.mk.injEq, true_and]
-    rfl
+    funext j
+    exact Eq.symm <| (Equiv.piCongrLeft_apply_eq_cast _ j).trans (cast_eq _ _)
   rw [hfun]
   exact ((MeasurePreserving.id (μ i)).prod
     (measurePreserving_piCongrLeft (fun j : s.erase i ↦ μ j) _)).comp

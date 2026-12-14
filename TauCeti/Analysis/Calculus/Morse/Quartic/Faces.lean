@@ -9,7 +9,7 @@ public import TauCeti.Analysis.Calculus.Morse.Quartic.Trajectory
 public import TauCeti.Data.SignType.Basic
 public import TauCeti.Data.SignType.Specializes
 public import TauCeti.Data.SignType.Sum
-import TauCeti.Data.Finset.FilterUpdate
+import TauCeti.Data.Finset.Update
 
 /-!
 # The strata of the compactified cells of the Euclidean quartic

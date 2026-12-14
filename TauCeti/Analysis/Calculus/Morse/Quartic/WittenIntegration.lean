@@ -8,7 +8,7 @@ module
 public import TauCeti.Analysis.Calculus.Morse.Quartic.Faces
 public import TauCeti.Analysis.Calculus.WittenLaplacian.Integration
 import TauCeti.Algebra.BigOperators.Finset.OffDiagonal
-import TauCeti.Data.Finset.FilterUpdate
+import TauCeti.Data.Finset.Update
 import TauCeti.LinearAlgebra.ExtendByZero
 
 /-!

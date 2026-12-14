@@ -31,6 +31,9 @@ with a given one off a finite set `s` form a finite set, the range of the update
 (`Finset.setOf_forall_notMem_eq_congr`), and sums over this set are sums over the values placed
 in `s` (`Finset.sum_toFinset_setOf_forall_notMem_eq`). Updating `s.piecewise f g` at an index
 outside `s` by its own value changes nothing (`Finset.update_piecewise_self_of_notMem`).
+Updating a function at `i` to a nonzero value removes `i` from its zeros in a finset `s` and leaves
+the other zeros unchanged (`Finset.filter_update_eq_zero`), the finset form of Mathlib's
+`Function.support_update_of_ne_zero`.
 Over a finite index type, a map on dependent functions that does not change under an update at
 one index is constant (`Function.apply_eq_apply_of_forall_update_eq`).
 -/
@@ -144,6 +147,16 @@ theorem update_piecewise_self_of_notMem {π : ι → Sort*} [DecidableEq ι] (s 
     [∀ j, Decidable (j ∈ s)] (f g : ∀ j, π j) {i : ι} (hi : i ∉ s) :
     Function.update (s.piecewise f g) i (g i) = s.piecewise f g := by
   rw [s.update_piecewise_of_notMem f g hi, Function.update_eq_self]
+
+/-- Updating a function `f` at `i` to a nonzero value removes `i` from its zeros in `s`. -/
+theorem filter_update_eq_zero {M : Type*} [DecidableEq ι] [Zero M] [DecidableEq M] (s : Finset ι)
+    (f : ι → M) (i : ι) {a : M} (ha : a ≠ 0) :
+    {j ∈ s | Function.update f i a j = 0} = {j ∈ s | f j = 0}.erase i := by
+  ext j
+  by_cases hj : j = i
+  · subst hj
+    simp [ha]
+  · simp [hj]
 
 variable [Finite α]
 
