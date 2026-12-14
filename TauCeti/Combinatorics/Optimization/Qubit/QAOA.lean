@@ -8,6 +8,7 @@ module
 public import TauCeti.Combinatorics.Optimization.Qubit.Mixer
 import TauCeti.Analysis.Matrix.DotProduct
 import TauCeti.Analysis.Normed.Algebra.MatrixExponential
+import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.Basic
 
 /-!
 # Alternating states of the quantum approximate optimization algorithm
@@ -47,6 +48,9 @@ and leaves the expectations unchanged.
 * `TauCeti.star_qaoaState_dotProduct_qaoaState`, `TauCeti.sum_norm_sq_qaoaState`: the
   alternating states are unit vectors.
 * `TauCeti.ofReal_qaoaMean`: the expectation is `⟨ψ, diagHam D ψ⟩`.
+* `TauCeti.qaoaMean_const`, `TauCeti.qaoaMean_add`, `TauCeti.qaoaMean_smul`,
+  `TauCeti.qaoaMean_sum`: the expectation is linear in the observable and is `c` for the
+  constant observable `c`.
 * `TauCeti.qaoaMean_nil`: at depth `0` the expectation is the average of `D`.
 * `TauCeti.qaoaMean_le_sup'`, `TauCeti.inf'_le_qaoaMean`: the expectation lies between the least
   and the greatest value of `D`.
@@ -172,8 +176,8 @@ theorem qaoaState_append (C : (ι → Bool) → ℝ) (θ θ' : List (ℝ × ℝ)
 /-- Every alternating state is a unit vector. -/
 theorem star_qaoaState_dotProduct_qaoaState (C : (ι → Bool) → ℝ) (θ : List (ℝ × ℝ)) :
     star (qaoaState C θ) ⬝ᵥ qaoaState C θ = 1 := by
-  rw [qaoaState_def, star_mulVec, ← dotProduct_mulVec, mulVec_mulVec, ← star_eq_conjTranspose,
-    Unitary.star_mul_self_of_mem (qaoaUnitary_mem_unitary C θ), one_mulVec,
+  rw [qaoaState_def,
+    star_mulVec_dotProduct_mulVec_of_mem_unitaryGroup (qaoaUnitary_mem_unitary C θ),
     star_plusState_dotProduct_plusState]
 
 /-- **The alternating state of a deeper list.** Every alternating state of depth `p` is one of
@@ -216,6 +220,28 @@ theorem sum_norm_sq_qaoaState (C : (ι → Bool) → ℝ) (θ : List (ℝ × ℝ
   rw [diagHam_const, one_smul, one_mulVec, star_qaoaState_dotProduct_qaoaState] at h
   simp only [qaoaMean_def, one_mul] at h
   exact_mod_cast h
+
+/-- The QAOA expectation of a constant observable is its value. -/
+@[simp]
+theorem qaoaMean_const (C : (ι → Bool) → ℝ) (c : ℝ) (θ : List (ℝ × ℝ)) :
+    qaoaMean C (fun _ ↦ c) θ = c := by
+  rw [qaoaMean_def, ← mul_sum, sum_norm_sq_qaoaState, mul_one]
+
+/-- The QAOA expectation is additive in the observable. -/
+theorem qaoaMean_add (C D D' : (ι → Bool) → ℝ) (θ : List (ℝ × ℝ)) :
+    qaoaMean C (D + D') θ = qaoaMean C D θ + qaoaMean C D' θ := by
+  simp only [qaoaMean_def, Pi.add_apply, add_mul, sum_add_distrib]
+
+/-- The QAOA expectation commutes with scaling the observable. -/
+theorem qaoaMean_smul (C D : (ι → Bool) → ℝ) (c : ℝ) (θ : List (ℝ × ℝ)) :
+    qaoaMean C (c • D) θ = c * qaoaMean C D θ := by
+  simp only [qaoaMean_def, Pi.smul_apply, smul_eq_mul, mul_sum, mul_assoc]
+
+/-- The QAOA expectation of a finite sum of observables is the sum of their expectations. -/
+theorem qaoaMean_sum {κ : Type*} (C : (ι → Bool) → ℝ) (s : Finset κ) (D : κ → (ι → Bool) → ℝ)
+    (θ : List (ℝ × ℝ)) : qaoaMean C (∑ i ∈ s, D i) θ = ∑ i ∈ s, qaoaMean C (D i) θ := by
+  simp only [qaoaMean_def, Finset.sum_apply, sum_mul]
+  exact sum_comm
 
 /-- At depth `0` the QAOA expectation is the average of `D` over all configurations. -/
 @[simp]
