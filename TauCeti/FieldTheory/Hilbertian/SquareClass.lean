@@ -9,10 +9,8 @@ public import Mathlib.FieldTheory.AbsoluteGaloisGroup
 public import TauCeti.FieldTheory.Hilbertian.Basic
 public import TauCeti.FieldTheory.SquareClassGroup.Basic
 public import TauCeti.Topology.Algebra.Group.Generation.Basic
-import Mathlib.FieldTheory.RatFunc.Degree
+import TauCeti.FieldTheory.FunctionField.Place.RatFunc.XPowSubCX
 import TauCeti.FieldTheory.GaloisCohomology.MuTwo.Basic
-import TauCeti.RepresentationTheory.Homological.ContCohomology.CohomologyComparison
-import TauCeti.RepresentationTheory.Homological.ContCohomology.TopologicallyFinitelyGenerated
 
 /-!
 # Independent square classes of Hilbertian fields
@@ -75,16 +73,14 @@ theorem infinite_squareClassGroup (hF : IsHilbertian F) (h2 : (2 : F) ≠ 0) :
   have hP (x : SquareClassGroup F) : Irreducible (P x) ∧ (P x).Separable := by
     have hg : algebraMap F[X] (RatFunc F) (g x) ≠ 0 := by
       simp [g, RatFunc.X_ne_zero]
-    refine ⟨(irreducible_X_pow_sub_C_iff_of_prime Nat.prime_two).mpr fun a ha ↦ ?_,
-      separable_X_pow_sub_C _ ?_ hg⟩
-    · -- `b T` has odd degree `1`, while a square in `F(T)` has even degree.
-      have ha0 : a ≠ 0 := by
-        rintro rfl
-        exact hg (by rw [← ha, zero_pow two_ne_zero])
-      have hdeg := congrArg RatFunc.intDegree ha
-      rw [sq, RatFunc.intDegree_mul ha0 ha0, RatFunc.intDegree_polynomial,
-        natDegree_C_mul_X _ (Units.ne_zero _)] at hdeg
-      omega
+    refine ⟨?_, separable_X_pow_sub_C _ ?_ hg⟩
+    · -- `b T` has degree `1`, coprime to `2`; Gauss's lemma transfers irreducibility to `F(T)`.
+      have hmap : P x = (X ^ 2 - C (g x) : F[X][X]).map (algebraMap F[X] (RatFunc F)) := by
+        simp [P]
+      rw [hmap,
+        ← (monic_X_pow_sub_C (g x) two_ne_zero).irreducible_iff_irreducible_map_fraction_map]
+      exact irreducible_X_pow_sub_C_of_coprime_natDegree two_ne_zero
+        (by rw [natDegree_C_mul_X _ (Units.ne_zero _)]; norm_num)
     · rw [Nat.cast_ofNat, ← map_ofNat (algebraMap F (RatFunc F)) 2]
       exact (_root_.map_ne_zero _).mpr h2
   obtain ⟨t, ht⟩ := isHilbertian_iff.mp hF (Finset.univ.image P) fun p hp ↦ by
@@ -120,19 +116,9 @@ provided `2 ≠ 0` in the field. By Kummer theory its continuous homomorphisms t
 square classes of the field, of which there are infinitely many, whereas a topologically finitely
 generated group has only finitely many. -/
 theorem not_isTopologicallyFinitelyGenerated (hF : IsHilbertian F) (h2 : (2 : F) ≠ 0) :
-    ¬ IsTopologicallyFinitelyGenerated (Field.absoluteGaloisGroup F) := fun hfg ↦ by
-  let _ : Invertible (2 : F) := invertibleOfNonzero h2
-  have hG : IsTopologicallyFinitelyGenerated (AbsoluteGaloisGroup F) :=
-    (isTopologicallyFinitelyGenerated_congr (absoluteGaloisGroupRestrictEquiv F)).mp hfg
-  -- `H¹(Γ_F, 𝔽₂)` is finite, and Kummer theory identifies it with the square classes.
-  have : Finite (trivialF2 (AbsoluteGaloisGroup F)).V :=
-    Finite.of_equiv _ (trivialF2Equiv _).toEquiv.symm
-  have := hG.finite_H1 (M := (trivialF2 (AbsoluteGaloisGroup F)).V)
-  have e := ContCohomology.explicitH1AddEquivContinuousCohomology (AbsoluteGaloisGroup F)
-    (trivialF2 (AbsoluteGaloisGroup F)).V
-  rw [ofDiscreteModule_trivialF2] at e
-  have := Finite.of_equiv _ ((kummerSquareClassEquiv F).trans e.symm).toEquiv.symm
-  exact not_finite_iff_infinite.mpr (hF.infinite_squareClassGroup h2) this
+    ¬ IsTopologicallyFinitelyGenerated (Field.absoluteGaloisGroup F) := fun hfg ↦
+  not_finite_iff_infinite.mpr (hF.infinite_squareClassGroup h2)
+    (finite_squareClassGroup_of_isTopologicallyFinitelyGenerated h2 hfg)
 
 end IsHilbertian
 
