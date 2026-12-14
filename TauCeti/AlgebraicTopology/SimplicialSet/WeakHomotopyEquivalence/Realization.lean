@@ -54,43 +54,6 @@ namespace SSet
 
 variable {X Y : SSet.{u}}
 
-section
-
-variable (f : X ⟶ Y) (g : Y ⟶ TopCat.toSSet.obj |X|)
-
-/-- A map into the singular complex of the source realization encodes an inverse to
-the realized map when both composites are homotopic to the respective adjunction units. -/
-noncomputable def toTopHomotopyEquivOfHomotopyUnit
-    (hX : Nonempty (Homotopy (f ≫ g) (sSetTopAdj.unit.app X)))
-    (hY : Nonempty (Homotopy (g ≫ TopCat.toSSet.map (toTop.map f)) (sSetTopAdj.unit.app Y))) :
-    ContinuousMap.HomotopyEquiv |X| |Y| where
-  toFun := (toTop.map f).hom
-  invFun := ((sSetTopAdj.homEquiv Y |X|).symm g).hom
-  left_inv := by
-    have H := (nonempty_homotopy_iff_homotopic_homEquiv_symm _ _).1 hX
-    rwa [Adjunction.homEquiv_naturality_left_symm, Adjunction.homEquiv_symm_unit,
-      TopCat.hom_comp, TopCat.hom_id] at H
-  right_inv := by
-    have H := (nonempty_homotopy_iff_homotopic_homEquiv_symm _ _).1 hY
-    rwa [Adjunction.homEquiv_naturality_right_symm, Adjunction.homEquiv_symm_unit,
-      TopCat.hom_comp, TopCat.hom_id] at H
-
-variable (hX : Nonempty (Homotopy (f ≫ g) (sSetTopAdj.unit.app X)))
-  (hY : Nonempty (Homotopy (g ≫ TopCat.toSSet.map (toTop.map f)) (sSetTopAdj.unit.app Y)))
-
-@[simp]
-lemma toTopHomotopyEquivOfHomotopyUnit_toFun :
-    (toTopHomotopyEquivOfHomotopyUnit f g hX hY).toFun = (toTop.map f).hom :=
-  (rfl)
-
-@[simp]
-lemma toTopHomotopyEquivOfHomotopyUnit_invFun :
-    (toTopHomotopyEquivOfHomotopyUnit f g hX hY).invFun =
-      ((sSetTopAdj.homEquiv Y |X|).symm g).hom :=
-  (rfl)
-
-end
-
 namespace IsWeakHomotopyEquivalence
 
 variable (f : X ⟶ Y) [IsWeakHomotopyEquivalence f]
@@ -117,8 +80,8 @@ noncomputable def toTopHomotopyEquiv : ContinuousMap.HomotopyEquiv |X| |Y| :=
 /-- The realization of a weak homotopy equivalence `f` is a homotopy equivalence with underlying
 map `|f|`. -/
 @[simp]
-lemma toTopHomotopyEquiv_toFun : (toTopHomotopyEquiv f).toFun = (toTop.map f).hom :=
-  (rfl)
+lemma toTopHomotopyEquiv_toFun : (toTopHomotopyEquiv f).toFun = (toTop.map f).hom := by
+  simp only [toTopHomotopyEquiv, toTopHomotopyEquivOfHomotopyUnit_toFun]
 
 end IsWeakHomotopyEquivalence
 
@@ -127,8 +90,9 @@ namespace modelCategoryQuillen
 /-- A weak homotopy equivalence, tested against Kan complexes, is a weak equivalence of the
 Kan–Quillen model structure: its realization is a weak homotopy equivalence. -/
 theorem weakEquivalence_of_isWeakHomotopyEquivalence (f : X ⟶ Y) [IsWeakHomotopyEquivalence f] :
-    WeakEquivalence f :=
-  (weakEquivalence_iff f).2
+    WeakEquivalence f := by
+  apply (weakEquivalence_iff f).2
+  simpa only [IsWeakHomotopyEquivalence.toTopHomotopyEquiv_toFun] using
     (IsWeakHomotopyEquivalence.toTopHomotopyEquiv f).isWeakHomotopyEquivalence
 
 /-- An anodyne extension is a weak equivalence of the Kan–Quillen model structure. -/
