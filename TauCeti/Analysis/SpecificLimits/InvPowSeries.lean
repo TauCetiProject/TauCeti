@@ -119,10 +119,9 @@ theorem tsum_mul_inv_lt_tsum_mul_inv_pow (hk : ∀ s, 0 ≤ k s) (hk0 : k 0 = 0)
     (hsx : Summable fun s => k s * (x ^ s)⁻¹) :
     (∑' s, k s) * x⁻¹ < ∑' s, k s * (x ^ s)⁻¹ := by
   obtain ⟨s₀, hs₀, hks₀⟩ := hs
-  have hR : Summable k := Summable.of_nonneg_of_le hk (fun s => le_mul_of_one_le_right (hk s)
-    ((one_le_inv₀ (pow_pos hx0 s)).2 (pow_le_one₀ hx0.le hx.le))) hsx
   rw [← tsum_mul_right]
-  refine Summable.tsum_lt_tsum (i := s₀) (fun s => ?_) ?_ (hR.mul_right x⁻¹) hsx
+  refine Summable.tsum_lt_tsum_of_nonneg (i := s₀)
+    (fun s => mul_nonneg (hk s) (inv_nonneg.2 hx0.le)) (fun s => ?_) ?_ hsx
   · rcases eq_or_ne s 0 with rfl | hs
     · simp [hk0]
     · exact mul_le_mul_of_nonneg_left

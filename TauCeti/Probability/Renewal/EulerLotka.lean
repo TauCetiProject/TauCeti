@@ -27,6 +27,8 @@ reproductive number `R₀ = ∑' s, k s`.
 
 ## Main statements
 
+* `TauCeti.exists_pos_of_eulerLotka_root`: a root of the Euler-Lotka equation of a nonnegative
+  `k` with `k 0 = 0` gives an age `s ≠ 0` with `0 < k s`.
 * `TauCeti.eulerLotka_root_unique`: the Euler-Lotka equation has at most one positive root.
 * `TauCeti.exists_eulerLotka_root_ge`: convergence at `z > 0` to a value at least one gives a
   root `ρ ≥ z`.
@@ -53,7 +55,7 @@ namespace TauCeti
 variable {k : ℕ → ℝ} {z : ℝ}
 
 /-- A root of the Euler-Lotka equation of a net maternity `k` gives a fertile age `s ≠ 0`. -/
-private theorem exists_pos_of_eulerLotka_root (hk : ∀ s, 0 ≤ k s) (hk0 : k 0 = 0) {ρ : ℝ}
+theorem exists_pos_of_eulerLotka_root (hk : ∀ s, 0 ≤ k s) (hk0 : k 0 = 0) {ρ : ℝ}
     (h : HasSum (fun s => k s * (ρ ^ s)⁻¹) 1) : ∃ s ≠ 0, 0 < k s := by
   by_contra hcon
   push Not at hcon
