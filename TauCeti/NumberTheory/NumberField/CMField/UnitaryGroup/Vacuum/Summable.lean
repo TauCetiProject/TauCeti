@@ -54,8 +54,7 @@ theorem summable_vacuumCoeffNorm_cosetRep_union {A₁ A₂ : Set (HeightOneSpect
       (supportedOn_mono (by gcongr <;> simp) (cosetRep_mem_supportedOn _))
   rw [Function.comp_apply, Equiv.ofBijective_apply,
     vacuumCoeffNorm_cosetRep_mk h_supp, vacuumCoeffNorm_def, vacuumCoeffNorm_def,
-    vacuumCoeffNorm_def,
-    relIndexLattice_mul_of_mem_supportedOn_compl (cosetRep_mem_supportedOn _)
+    vacuumCoeffNorm_def, relIndexLattice_mul_of_mem_supportedOn_compl (cosetRep_mem_supportedOn _)
       (supportedOn_mono h_disj.subset_compl_left (cosetRep_mem_supportedOn _)),
     Nat.cast_mul, Real.mul_rpow (by positivity) (by positivity)]
 
@@ -73,8 +72,9 @@ theorem summable_vacuumCoeffNorm_cosetRep {ω i : 𝓞 E} (hω : ω ^ 2 + ω + 1
   have hω' := ringOfIntegersComplexConj_eq_neg_one_sub_of_sq_add_add_one hω
   let ι' := algebraMap (𝓞 E) (FiniteAdeleRing.integralAdeles (𝓞 E) E)
   have hc₀ : ((ι' (-ω) : _) : 𝔸ᶠ[E]) + star ((ι' (-ω) : _) : 𝔸ᶠ[E]) = 1 := by
-    rw [← coe_star_integralAdeles, ← AddMemClass.coe_add, star_algebraMap_integralAdeles,
-      map_neg (ringOfIntegersComplexConj E), hω', ← map_add, show -ω + -(-1 - ω) = 1 by ring]; simp
+    have h : -ω + ringOfIntegersComplexConj E (-ω) = 1 := by rw [map_neg, hω']; ring
+    rw [← coe_star_integralAdeles, ← AddMemClass.coe_add, star_algebraMap_integralAdeles, ← map_add,
+      h, map_one, OneMemClass.coe_one]
   let ν := Units.mkOfMulEqOne (ι' i) (ι' (-i))
     (by rw [← map_mul, show i * -i = 1 by linear_combination -hi, map_one])
   have hν : star ν = -ν := Units.ext (by simp [ν, ι', hi'])
