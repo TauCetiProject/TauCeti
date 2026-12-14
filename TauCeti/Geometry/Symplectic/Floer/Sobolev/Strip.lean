@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Analysis.Sobolev.Strip.W1p
 public import TauCeti.Geometry.Symplectic.Floer.Sobolev.Section
-import TauCeti.Analysis.Calculus.FDeriv.Measurable
 
 /-!
 # The linearized Floer operator on the Sobolev spaces of the strip with boundary conditions
@@ -164,22 +163,10 @@ theorem quasilinearLinearization_eq_floerStripSobolevOperator (hp : 2 < p) (hpt 
         (fun z ↦ fderiv ℝ w z (0, 1)) x₀ =
       ω.floerStripSobolevOperator p F₀ F₁ J Ks Kt
         (w + ⇑(continuousValueIccExtend F₀ F₁ p x₀)) := by
-  set u₀ := w + ⇑(continuousValueIccExtend F₀ F₁ p x₀)
-  -- `u₀ z` unfolds to the point `w z + continuousValueIccExtend F₀ F₁ p x₀ z` of the hypotheses
-  have hM : MemLp (ω.floerJetCoeff J Ks Kt u₀) ∞ stripMeasure :=
-    ω.memLp_top_floerJetCoeff hJc hJ'c hG'c
-      (hw.add (continuousValueIccExtend F₀ F₁ p x₀).continuous.aestronglyMeasurable) hJC hJ'K hG'K
-      hJ hG hKs hKt hx₀B
-  refine ContinuousLinearMap.ext fun h ↦ Lp.ext ?_
-  filter_upwards [quasilinearLinearization_apply_ae (e := continuousValueIccExtend F₀ F₁ p)
-      (.of_forall Set.mem_univ) hJc.continuousOn hJ'c.continuousOn hG'c.continuousOn hw
-      (aestronglyMeasurable_fderiv_apply_const ℝ w (0, 1)) hwB hJC hJ'K hG'K x₀ h,
-    coeFn_floerStripSobolevOperator hM h, hx₀, fst_ae_eq_continuousValueIccExtend hp hpt h]
-    with z e₁ e₂ e₃ e₄
-  rw [e₁, e₂, ω.floerJetCoeff_eq_firstOrderJetCoeff (hJ z) (hG z) (hKs z) (hKt z),
-    firstOrderJetCoeff_apply, e₃, ← e₄]
-  simp only [u₀, Pi.add_apply, add_apply, ContinuousLinearMap.flip_apply, map_add]
-  abel
+  rw [floerStripSobolevOperator_def]
+  exact quasilinearLinearization_eq_jetOperator_floerJetCoeff
+    (fst_ae_eq_continuousValueIccExtend hp hpt) hJc hJ'c hG'c hw hwB hJC hJ'K hG'K x₀ hJ hG hKs hKt
+    hx₀ hx₀B
 
 /-- **The derivative of the Floer section of the strip is the linearized Floer operator.** Under
 the hypotheses of `TauCeti.SymplecticForm.hasStrictFDerivAt_floerSection`, with differentiable
@@ -209,10 +196,10 @@ theorem hasStrictFDerivAt_floerSection_floerStripSobolevOperator (hp : 2 < p) (h
     HasStrictFDerivAt (ω.floerSection (continuousValueIccExtend F₀ F₁ p) J Ks Kt w)
       (ω.floerStripSobolevOperator p F₀ F₁ J Ks Kt
         (w + ⇑(continuousValueIccExtend F₀ F₁ p x₀))) x₀ := by
-  rw [← quasilinearLinearization_eq_floerStripSobolevOperator hp hpt hJc hJ'c hG'c hw hwB hJC
-    hJ'K hG'K x₀ (fun z ↦ hJ z _) (fun z ↦ hG z _) hKs hKt hx₀ hx₀B]
-  exact hasStrictFDerivAt_floerSection (fst_ae_eq_continuousValueIccExtend hp hpt) hJc hGc hJ'c
-    hG'c hw hwB hJC hJ hJ'K hJ'u hG hG'K hG'u x₀
+  rw [floerStripSobolevOperator_def]
+  exact hasStrictFDerivAt_floerSection_jetOperator_floerJetCoeff
+    (fst_ae_eq_continuousValueIccExtend hp hpt) hJc hGc hJ'c hG'c hw hwB hJC hJ hJ'K hJ'u hG hG'K
+    hG'u x₀ hKs hKt hx₀ hx₀B
 
 /-- **The derivative of the Floer section of the strip at the reference map is `D_w`.** Under the
 hypotheses of `TauCeti.SymplecticForm.hasStrictFDerivAt_floerSection`, with Hamiltonian vector
@@ -233,18 +220,10 @@ theorem hasStrictFDerivAt_floerSection_floerStripSobolevOperator_zero (hp : 2 < 
     (hKt : ∀ z, DifferentiableAt ℝ (ω.hamiltonianVectorField (Kt z)) (w z)) :
     HasStrictFDerivAt (ω.floerSection (continuousValueIccExtend F₀ F₁ p) J Ks Kt w)
       (ω.floerStripSobolevOperator p F₀ F₁ J Ks Kt w) 0 := by
-  have hv : w + ⇑(continuousValueIccExtend F₀ F₁ p (0 : W1p F₀ F₁ p)) = w := by simp
-  -- At `x₀ = 0` the map `u₀ = w + 0` is `w`, and the conditions on `x₀` hold automatically.
-  have hx₀ : ∀ᵐ z ∂stripMeasure,
-      fderiv ℝ (w + ⇑(continuousValueIccExtend F₀ F₁ p (0 : W1p F₀ F₁ p))) z (0, 1) =
-        fderiv ℝ w z (0, 1) + (((0 : W1p F₀ F₁ p) : Lp (V × V × V) p stripMeasure) z).2.2 := by
-    filter_upwards [Lp.coeFn_zero (V × V × V) p stripMeasure] with z hz
-    simp only [hv, Submodule.coe_zero, hz, Pi.zero_apply, Prod.snd_zero, add_zero]
-  have hx₀B : ∀ᵐ z ∂stripMeasure,
-      ‖fderiv ℝ (w + ⇑(continuousValueIccExtend F₀ F₁ p (0 : W1p F₀ F₁ p))) z (0, 1)‖ ≤ B := by
-    simpa [hv] using Filter.Eventually.of_forall hwB
-  simpa [hv] using hasStrictFDerivAt_floerSection_floerStripSobolevOperator hp hpt hJc hGc hJ'c
-    hG'c hw hwB hJC hJ hJ'K hJ'u hG hG'K hG'u 0 (by simpa using hKs) (by simpa using hKt) hx₀ hx₀B
+  rw [floerStripSobolevOperator_def]
+  exact hasStrictFDerivAt_floerSection_zero_jetOperator_floerJetCoeff
+    (fst_ae_eq_continuousValueIccExtend hp hpt) hJc hGc hJ'c hG'c hw hwB hJC hJ hJ'K hJ'u hG hG'K
+    hG'u hKs hKt
 
 end Linearization
 
