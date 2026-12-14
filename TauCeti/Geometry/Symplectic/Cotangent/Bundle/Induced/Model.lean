@@ -266,35 +266,33 @@ theorem mpullback_smul_localModelForm_eq_iff (k : K) :
     SmoothForm.mpullback (fun p : StrongDual ℝ 𝔪 × V ↦ k • p)
       (ContMDiffSMul.contMDiff_const_smul (I := 𝓘(ℝ, F)) k) (localModelForm 𝔪 ωV) =
       localModelForm 𝔪 ωV ↔ ∀ u w : V, ωV (k • u) (k • w) = ωV u w := by
-  refine ⟨fun h u w ↦ ?_, fun h ↦ ?_⟩
-  · -- The second component of `d(k •)₀ (0, u)` is `k • u`, since `snd ∘ (k •) = (k •) ∘ snd`.
-    let L : V →L[ℝ] V := LinearMap.toContinuousLinearMap (DistribSMul.toLinearMap ℝ V k)
-    have hd : DifferentiableAt ℝ (fun p : StrongDual ℝ 𝔪 × V ↦ k • p) 0 :=
-      ((ContMDiffSMul.contMDiff_const_smul (I := 𝓘(ℝ, F)) (n := ∞) k).contDiff.differentiable
-        (by simp)) 0
-    have hsnd (x : StrongDual ℝ 𝔪 × V) :
-        (fderiv ℝ (fun p : StrongDual ℝ 𝔪 × V ↦ k • p) 0 x).2 = k • x.2 := by
-      have hcomp : (Prod.snd ∘ fun p : StrongDual ℝ 𝔪 × V ↦ k • p) = L ∘ Prod.snd := by
-        ext p
-        simp [L]
-      have := congrArg (fun f ↦ fderiv ℝ f 0 x) hcomp
-      rw [fderiv_comp _ differentiableAt_snd hd, fderiv_snd,
-        fderiv_comp _ L.differentiableAt differentiableAt_snd, L.fderiv, fderiv_snd] at this
-      simpa [L] using this
-    -- Evaluate both sides at the origin on the tangent vectors corresponding to `(0, u)` and
-    -- `(0, w)` under the canonical identification `fromTangentSpace` of the tangent space of the
-    -- vector space `𝔪* × V` with `𝔪* × V`.
-    have := congrArg (fun σ : SmoothTwoForm 𝓘(ℝ, StrongDual ℝ 𝔪 × V) (StrongDual ℝ 𝔪 × V) ↦
-      σ.eval₂ 0 ((NormedSpace.fromTangentSpace (𝕜 := ℝ) 0).symm (0, u))
-        ((NormedSpace.fromTangentSpace (𝕜 := ℝ) 0).symm (0, w))) h
-    -- `mfderiv_eq_fderiv` conjugates `fderiv` by these identifications; cancel them, then use
-    -- `hsnd`.
-    rw [SmoothForm.eval₂_mpullback, eval₂_localModelForm, eval₂_localModelForm,
-      mfderiv_eq_fderiv, ContinuousLinearMap.comp_apply, ContinuousLinearMap.comp_apply,
-      ContinuousLinearMap.comp_apply, ContinuousLinearMap.comp_apply] at this
-    simp only [ContinuousLinearEquiv.coe_coe, ContinuousLinearEquiv.apply_symm_apply] at this
-    simpa only [NormedSpace.fromTangentSpace_symm_apply, hsnd] using this
-  · exact mpullback_smul_localModelForm (F := F) ωV k h
+  refine ⟨fun h u w ↦ ?_, fun h ↦ mpullback_smul_localModelForm (F := F) ωV k h⟩
+  -- The second component of `d(k •)₀ (0, u)` is `k • u`, since `snd ∘ (k •) = (k •) ∘ snd`.
+  let L : V →L[ℝ] V := LinearMap.toContinuousLinearMap (DistribSMul.toLinearMap ℝ V k)
+  have hd : DifferentiableAt ℝ (fun p : StrongDual ℝ 𝔪 × V ↦ k • p) 0 :=
+    ((ContMDiffSMul.contMDiff_const_smul (I := 𝓘(ℝ, F)) (n := ∞) k).contDiff.differentiable
+      (by simp)) 0
+  have hsnd (x : StrongDual ℝ 𝔪 × V) :
+      (fderiv ℝ (fun p : StrongDual ℝ 𝔪 × V ↦ k • p) 0 x).2 = k • x.2 := by
+    have hcomp : (fun p : StrongDual ℝ 𝔪 × V ↦ (k • p).2) = L.comp (.snd ℝ _ _) := by
+      ext p
+      simp [L]
+    have := fderiv.snd hd
+    rw [hcomp, ContinuousLinearMap.fderiv] at this
+    simpa [L] using congrArg (· x) this.symm
+  -- Evaluate both sides at the origin on the tangent vectors corresponding to `(0, u)` and
+  -- `(0, w)` under the canonical identification `fromTangentSpace` of the tangent space of the
+  -- vector space `𝔪* × V` with `𝔪* × V`.
+  have := congrArg (fun σ : SmoothTwoForm 𝓘(ℝ, StrongDual ℝ 𝔪 × V) (StrongDual ℝ 𝔪 × V) ↦
+    σ.eval₂ 0 ((NormedSpace.fromTangentSpace (𝕜 := ℝ) 0).symm (0, u))
+      ((NormedSpace.fromTangentSpace (𝕜 := ℝ) 0).symm (0, w))) h
+  -- `mfderiv_eq_fderiv` conjugates `fderiv` by these identifications; cancel them, then use
+  -- `hsnd`.
+  rw [SmoothForm.eval₂_mpullback, eval₂_localModelForm, eval₂_localModelForm,
+    mfderiv_eq_fderiv] at this
+  simp only [ContinuousLinearMap.comp_apply, ContinuousLinearEquiv.coe_coe,
+    ContinuousLinearEquiv.apply_symm_apply] at this
+  simpa only [NormedSpace.fromTangentSpace_symm_apply, hsnd] using this
 
 variable [FiniteDimensional ℝ F] [LieGroup 𝓘(ℝ, F) ∞ K]
 
