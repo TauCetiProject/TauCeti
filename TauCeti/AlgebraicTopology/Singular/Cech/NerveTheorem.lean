@@ -24,15 +24,20 @@ Let `U : ι → Opens X` be a family of open subsets of a topological space `X`.
 `a : Fin (p + 1) → ι` of indices, repetitions allowed, whose members `U (a 0), …, U (a p)` have a
 common point; faces and degeneracies forget and repeat indices (see
 `TauCeti.Topology.Category.TopCat.Cech.OpenCoverNerve`). Its simplicial chains with
-coefficients in `R` are the chains of the Čech complex of `U` with constant coefficients, and its
-cochains `Hom(C(N; R), M)` are the Čech cochains of `U` with values in `M`.
+coefficients in `R` are, in degree `p`, a coproduct of copies of `R`, one for each such tuple, and
+its cochains `Hom(C(N; R), M)` are, in degree `p`, a product of copies of `Hom(R, M)`: the Čech
+cochains of `U` with values in `Hom(R, M)`, which is `M` itself when, for instance, `R` is a
+commutative ring `k` in the category of `k`-modules. When the nonempty finite intersections of
+members of `U` are connected, these are the Čech chains and cochains of `U` with constant
+coefficients.
 
 **The nerve theorem.** If `U` covers `X` and every nonempty intersection of finitely many members
 of `U` is contractible, then the singular homology of `X` is the simplicial homology of the nerve
 (`TauCeti.TopCat.singularHomologyIsoOpenCoverNerveHomology`), and for projective coefficients `R`,
 such as `ℤ`, the singular cohomology `Hⁿ(X; R, M)` is the cohomology of the cochains of the nerve
 (`TauCeti.TopCat.singularCohomologyIsoOpenCoverNerveCohomology`). A good cover of a manifold is
-such a cover, and the cohomology of its nerve is its Čech cohomology with constant coefficients.
+such a cover; its nonempty finite intersections are connected, so the cohomology of its nerve is
+its Čech cohomology with constant coefficients.
 
 The comparison goes through the total complex `TauCeti.TopCat.openCoverSingularTotal U R` of the
 Čech--singular bicomplex, whose column `p` is the singular chains of the `p`-th term of the Čech
