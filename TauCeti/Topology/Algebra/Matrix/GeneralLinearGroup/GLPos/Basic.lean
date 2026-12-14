@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.Pow.Continuity
 public import Mathlib.Topology.Algebra.Group.Matrix
-public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.GLPos
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.GLPos.Basic
 public import TauCeti.Topology.Homotopy.LocallyEquiconnected.Basic
 public import TauCeti.Topology.Instances.Matrix
 

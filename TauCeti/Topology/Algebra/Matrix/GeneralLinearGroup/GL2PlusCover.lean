@@ -7,7 +7,7 @@ module
 
 public import TauCeti.AlgebraicTopology.UniversalCover.Group
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.GL2PlusCover
-public import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.GLPos
+public import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.GLPos.Complex
 import Mathlib.Analysis.Complex.CoveringMap
 import Mathlib.Analysis.Convex.Contractible
 import TauCeti.Topology.Covering.Homeomorph
@@ -19,19 +19,17 @@ import TauCeti.Topology.Covering.Prod
 `GL2PlusCover` carries the topology induced from `GL⁺(2, ℝ) × C(ℝ, ℝ)`, where `C(ℝ, ℝ)` has the
 compact-open topology. The map `(λ, μ) ↦ ofComplex λ * beltrami μ` is a homeomorphism onto it from
 `ℂ × 𝔻`, where `𝔻` stands for the open unit disc `Metric.ball (0 : ℂ) 1` (not Mathlib's
-`Complex.UnitDisc`). `GL⁺(2, ℝ)` is homeomorphic to `ℂ^× × 𝔻`, where `ℂ^×` stands for the
-subtype `{z : ℂ // z ≠ 0}`, through the coefficients of `T z = a (z + μ conj z)`. Read through
-these two homeomorphisms, the projection `(T, f) ↦ T` is `(λ, μ) ↦ (exp (-iπλ), μ)`, a covering
-map. So `GL2PlusCover` is a contractible
-topological group covering `GL⁺(2, ℝ)`, and it is continuously isomorphic, over `GL⁺(2, ℝ)`, to the
-universal covering group `TauCeti.UniversalCover (1 : GL⁺(2, ℝ))`.
+`Complex.UnitDisc`). `GL⁺(2, ℝ)` is homeomorphic to `ℂ^× × 𝔻`, where `ℂ^×` stands for the subtype
+`{z : ℂ // z ≠ 0}`, through the coefficients of `T z = a (z + μ conj z)`
+(`Matrix.GLPos.coeffHomeomorph`). Read through these two homeomorphisms, the projection `(T, f) ↦ T`
+is `(λ, μ) ↦ (exp (-iπλ), μ)`, a covering map. So `GL2PlusCover` is a contractible topological group
+covering `GL⁺(2, ℝ)`, and it is continuously isomorphic, over `GL⁺(2, ℝ)`, to the universal covering
+group `TauCeti.UniversalCover (1 : GL⁺(2, ℝ))`.
 
 ## Main definitions
 
 * `TauCeti.GL2PlusCover.toProd`: `(T, f)` as a point of `GL⁺(2, ℝ) × C(ℝ, ℝ)`; the topology of
   `GL2PlusCover` is induced by it.
-* `Matrix.GLPos.coeffHomeomorph`: `GL⁺(2, ℝ) ≃ₜ ℂ^× × 𝔻`, from the coefficients
-  `LinearMap.complexCoeff` and `LinearMap.beltramiCoeff` of the action on `ℂ`.
 * `TauCeti.GL2PlusCover.coordHomeomorph`: `ℂ × 𝔻 ≃ₜ GL2PlusCover`,
   `(λ, μ) ↦ ofComplex λ * beltrami μ`.
 * `TauCeti.GL2PlusCover.projContinuousHom`: the projection as a continuous homomorphism.
@@ -46,8 +44,8 @@ universal covering group `TauCeti.UniversalCover (1 : GL⁺(2, ℝ))`.
   continuous when its projection and its phase map, as a function of the point and the phase, are.
 * `TauCeti.GL2PlusCover.instIsTopologicalGroup`: `GL2PlusCover` is a topological group.
 * `TauCeti.GL2PlusCover.isCoveringMap_projHom`: the projection is a covering map.
-* `TauCeti.GL2PlusCover.instContractibleSpace`, `TauCeti.GL2PlusCover.instSimplyConnectedSpace`:
-  `GL2PlusCover` is contractible, hence simply connected.
+* `TauCeti.GL2PlusCover.instContractibleSpace`: `GL2PlusCover` is contractible, hence simply
+  connected (`SimplyConnectedSpace.ofContractible`).
 -/
 
 public section
@@ -55,101 +53,6 @@ public section
 noncomputable section
 
 open Complex Real Topology
-
-namespace Matrix.GLPos
-
-/-- The image of a fixed `z` under the action of `T ∈ GL⁺(2, ℝ)` on `ℂ` depends continuously on
-`T`. -/
-@[continuity, fun_prop]
-theorem continuous_toComplexEnd_apply (z : ℂ) :
-    Continuous fun T : GLPos (Fin 2) ℝ ↦ toComplexEnd T z := by
-  simp_rw [toComplexEnd_def]
-  exact ((LinearMap.applyₗ z).comp (toLin Complex.basisOneI Complex.basisOneI).toLinearMap
-    |>.continuous_of_finiteDimensional).comp isOpenEmbedding_coe_matrix.continuous
-
-/-- A map into `GL⁺(2, ℝ)` is continuous when the images of `1` and `i` under the action on `ℂ`
-depend continuously on the point. -/
-theorem continuous_of_continuous_toComplexEnd_apply {X : Type*} [TopologicalSpace X]
-    {f : X → GLPos (Fin 2) ℝ} (h1 : Continuous fun x ↦ toComplexEnd (f x) 1)
-    (hI : Continuous fun x ↦ toComplexEnd (f x) I) : Continuous f := by
-  refine isOpenEmbedding_coe_matrix.isEmbedding.continuous_iff.2 ?_
-  have h (x : X) : ((f x : GL (Fin 2) ℝ) : Matrix (Fin 2) (Fin 2) ℝ) =
-      LinearMap.toMatrix Complex.basisOneI Complex.basisOneI (toComplexEnd (f x)) := by
-    rw [toComplexEnd_def, LinearMap.toMatrix_toLin]
-  simp_rw [Function.comp_def, h]
-  refine continuous_pi fun i ↦ continuous_pi fun j ↦ ?_
-  simp only [LinearMap.toMatrix_apply, Complex.coe_basisOneI, Complex.coe_basisOneI_repr]
-  -- Entry `(i, j)` is coordinate `i` of the image of `![1, I] j`; `![x, y] k` reduces by `rfl`.
-  fin_cases i <;> fin_cases j
-  · exact continuous_re.comp' h1 -- entry `(0, 0)`: `(L 1).re`
-  · exact continuous_re.comp' hI -- entry `(0, 1)`: `(L I).re`
-  · exact continuous_im.comp' h1 -- entry `(1, 0)`: `(L 1).im`
-  · exact continuous_im.comp' hI -- entry `(1, 1)`: `(L I).im`
-
-/-- The coefficient `a` of `T z = a z + b conj z` depends continuously on `T`. -/
-@[continuity, fun_prop]
-theorem _root_.Continuous.complexCoeff_toComplexEnd {X : Type*} [TopologicalSpace X]
-    {f : X → GLPos (Fin 2) ℝ} (hf : Continuous f) :
-    Continuous fun x ↦ LinearMap.complexCoeff (toComplexEnd (f x)) := by
-  simp_rw [LinearMap.complexCoeff_def]
-  fun_prop
-
-/-- The coefficient `b` of `T z = a z + b conj z` depends continuously on `T`. -/
-@[continuity, fun_prop]
-theorem _root_.Continuous.conjCoeff_toComplexEnd {X : Type*} [TopologicalSpace X]
-    {f : X → GLPos (Fin 2) ℝ} (hf : Continuous f) :
-    Continuous fun x ↦ LinearMap.conjCoeff (toComplexEnd (f x)) := by
-  simp_rw [LinearMap.conjCoeff_def]
-  fun_prop
-
-/-- The Beltrami coefficient `b / a` of `T z = a z + b conj z` depends continuously on `T`. -/
-@[continuity, fun_prop]
-theorem _root_.Continuous.beltramiCoeff_toComplexEnd {X : Type*} [TopologicalSpace X]
-    {f : X → GLPos (Fin 2) ℝ} (hf : Continuous f) :
-    Continuous fun x ↦
-      LinearMap.beltramiCoeff (toComplexEnd (f x)) (det_toComplexEnd_pos (f x)) := by
-  refine continuous_induced_rng.2 ?_
-  simp_rw [Function.comp_def, LinearMap.beltramiCoeff_def]
-  exact hf.conjCoeff_toComplexEnd.div₀ hf.complexCoeff_toComplexEnd
-    fun x ↦ LinearMap.complexCoeff_ne_zero (det_toComplexEnd_pos (f x))
-
-/-- `GL⁺(2, ℝ)` through the coefficients `(a, μ)` of `T z = a (z + μ conj z)`: a homeomorphism
-onto the pairs of a nonzero `a` and a `μ` in the open unit disc. -/
-def coeffHomeomorph : GLPos (Fin 2) ℝ ≃ₜ {z : ℂ // z ≠ 0} × Metric.ball (0 : ℂ) 1 where
-  toFun T := (⟨LinearMap.complexCoeff (toComplexEnd T),
-      LinearMap.complexCoeff_ne_zero (det_toComplexEnd_pos T)⟩,
-    LinearMap.beltramiCoeff _ (det_toComplexEnd_pos T))
-  invFun p := ofComplexEnd _
-    (TauCeti.det_mul_mul_wirtingerPartsCLM_one_pos p.1.property (mem_ball_zero_iff.1 p.2.property))
-  left_inv T := by simp
-  right_inv p := by simp
-  continuous_toFun := by fun_prop
-  continuous_invFun := by
-    -- The action of `(a, μ)` on `ℂ` is `z ↦ a z + a μ conj z`, continuous in `(a, μ)`.
-    have h (z : ℂ) : Continuous fun p : {z : ℂ // z ≠ 0} × Metric.ball (0 : ℂ) 1 ↦
-        toComplexEnd (ofComplexEnd _ (TauCeti.det_mul_mul_wirtingerPartsCLM_one_pos p.1.property
-          (mem_ball_zero_iff.1 p.2.property))) z := by
-      simp_rw [toComplexEnd_ofComplexEnd, LinearMap.mul_mul_wirtingerPartsCLM_one,
-        ContinuousLinearMap.coe_coe]
-      exact (Continuous.wirtingerPartsCLM (by fun_prop) (by fun_prop)).clm_apply continuous_const
-    exact continuous_of_continuous_toComplexEnd_apply (h 1) (h I)
-
-@[simp]
-theorem coeffHomeomorph_apply (T : GLPos (Fin 2) ℝ) :
-    coeffHomeomorph T =
-      (⟨LinearMap.complexCoeff (toComplexEnd T),
-          LinearMap.complexCoeff_ne_zero (det_toComplexEnd_pos T)⟩,
-        LinearMap.beltramiCoeff _ (det_toComplexEnd_pos T)) :=
-  (rfl)
-
-@[simp]
-theorem coeffHomeomorph_symm_apply (p : {z : ℂ // z ≠ 0} × Metric.ball (0 : ℂ) 1) :
-    coeffHomeomorph.symm p =
-      ofComplexEnd _ (TauCeti.det_mul_mul_wirtingerPartsCLM_one_pos p.1.property
-        (mem_ball_zero_iff.1 p.2.property)) :=
-  (rfl)
-
-end Matrix.GLPos
 
 namespace TauCeti.GL2PlusCover
 
@@ -288,10 +191,6 @@ instance instContractibleSpace : ContractibleSpace GL2PlusCover :=
     (convex_ball (0 : ℂ) 1).contractibleSpace ⟨0, Metric.mem_ball_self one_pos⟩
   coordHomeomorph.symm.contractibleSpace
 
-/-- The cover is simply connected. -/
-instance instSimplyConnectedSpace : SimplyConnectedSpace GL2PlusCover :=
-  SimplyConnectedSpace.ofContractible _
-
 /-- **The projection is a covering map.** In coordinates it is `(λ, μ) ↦ (exp (-iπλ), μ)`. -/
 theorem isCoveringMap_projHom : IsCoveringMap projHom := by
   set E : ℂ → {z : ℂ // z ≠ 0} := fun l ↦ ⟨exp (-(π : ℂ) * l * I), Complex.exp_ne_zero _⟩
@@ -331,7 +230,7 @@ theorem isCoveringMap_projContinuousHom : IsCoveringMap projContinuousHom := by
 
 /-- The cover is a topological group. -/
 instance instIsTopologicalGroup : IsTopologicalGroup GL2PlusCover where
-  continuous_inv := isCoveringMap_projHom.continuous_inv_of_monoidHom
+  continuous_inv := isCoveringMap_projHom.isLocalHomeomorph.continuous_inv_of_monoidHom
 
 /-! ### The universal covering group -/
 

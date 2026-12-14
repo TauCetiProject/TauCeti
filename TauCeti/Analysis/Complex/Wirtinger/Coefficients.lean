@@ -79,15 +79,11 @@ theorem conjCoeff_eq_complexAntilinearPart (L : ℂ →ₗ[ℝ] ℂ) :
 `b = conjCoeff L`. -/
 theorem eq_wirtingerPartsCLM (L : ℂ →ₗ[ℝ] ℂ) :
     L = wirtingerPartsCLM L.complexCoeff L.conjCoeff := by
-  obtain ⟨a, b, h⟩ := exists_eq_wirtingerPartsCLM (LinearMap.toContinuousLinearMap L)
-  rw [← LinearMap.coe_toContinuousLinearMap L, h, complexCoeff_def, conjCoeff_def]
-  congr 2
-  · simp only [ContinuousLinearMap.coe_coe, wirtingerPartsCLM_apply, smul_eq_mul, one_mul,
-      map_one, conj_I, neg_mul]
-    linear_combination ((a - b) / 2) * I_sq
-  · simp only [ContinuousLinearMap.coe_coe, wirtingerPartsCLM_apply, smul_eq_mul, one_mul,
-      map_one, conj_I, neg_mul]
-    linear_combination (-(a - b) / 2) * I_sq
+  have h := fderiv_eq_wirtingerPartsCLM (LinearMap.toContinuousLinearMap L) 0
+  rw [wirtingerDeriv_eq_complexLinearPart, conjWirtingerDeriv_eq_complexAntilinearPart,
+    ContinuousLinearMap.fderiv, ← complexCoeff_eq_complexLinearPart,
+    ← conjCoeff_eq_complexAntilinearPart] at h
+  rw [← h, LinearMap.coe_toContinuousLinearMap]
 
 /-- The coefficients of `z ↦ a z + b conj z` are `a` and `b`. -/
 @[simp]
@@ -103,10 +99,10 @@ theorem conjCoeff_wirtingerPartsCLM (a b : ℂ) :
 /-- `z ↦ c (a z + b conj z)` is `z ↦ c a z + c b conj z`. -/
 theorem mul_mul_wirtingerPartsCLM (c a b : ℂ) :
     mul ℝ ℂ c * wirtingerPartsCLM a b = (wirtingerPartsCLM (c * a) (c * b) : ℂ →ₗ[ℝ] ℂ) := by
-  refine LinearMap.ext fun z ↦ ?_
-  simp only [mul_apply_eq_comp, ContinuousLinearMap.coe_coe, wirtingerPartsCLM_apply,
-    LinearMap.mul_apply', smul_eq_mul]
-  ring
+  rw [← smul_eq_mul c a, ← smul_eq_mul c b, wirtingerPartsCLM_smul,
+    ContinuousLinearMap.toLinearMap_smul]
+  -- multiplication by `c` on the left is the pointwise scalar action of `c`
+  rfl
 
 /-- `z ↦ a (z + μ conj z)` is `z ↦ a z + a μ conj z`. -/
 theorem mul_mul_wirtingerPartsCLM_one (a μ : ℂ) :

@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Topology.Algebra.Group.Subgroup
-public import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.GLPos
+public import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.GLPos.Basic
 
 /-!
 # The quotient topology on the projective general linear group
@@ -24,9 +24,9 @@ Over `ℝ` the map `PSL(n, ℝ) → PGL(n, ℝ)` is an open embedding. Its inver
 by the determinant-one rescaling `Matrix.GLPos.toPSL`, by `(det g) ^ (-1 / n)` in positive
 dimension `n`, of the open subgroup `GLPos n ℝ` of matrices of positive determinant, which is
 continuous (`Matrix.GLPos.continuous_toPSL`, in
-`TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.GLPos`). In even dimension the image is the
-subgroup of classes of positive determinant (`Matrix.ProjGenLinGroup.ker_signDet`), which is open
-because the sign of the determinant is continuous; for `n` nonempty it has index two
+`TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.GLPos.Basic`). In even dimension the image is
+the subgroup of classes of positive determinant (`Matrix.ProjGenLinGroup.ker_signDet`), which is
+open because the sign of the determinant is continuous; for `n` nonempty it has index two
 (`Matrix.ProjectiveSpecialLinearGroup.index_range_toPGL_eq_two`). Both results are in the algebraic
 module `TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.ProjGenLinGroup.SignDet`. In odd dimension
 the map is a homeomorphism. In dimension two this compares discrete subgroups of the
