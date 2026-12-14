@@ -98,6 +98,17 @@ theorem interval_iff_of_ordConnected [hI : OrdConnected I] (hE : ¬ IsZero E) :
   ⟨s.phiMinus_mem_and_phiPlus_mem hE, fun h ↦ s.interval_iff.mpr
     ⟨s.hnFiltration E, fun i ↦ hI.out h.1 h.2 (s.phase_mem_Icc _ i)⟩⟩
 
+/-- A nonzero object lies in `P([a, b])` exactly when `a ≤ φ⁻(E)` and `φ⁺(E) ≤ b`. -/
+theorem interval_Icc_iff (hE : ¬ IsZero E) {a b : ℝ} :
+    s.interval (Icc a b) E ↔ a ≤ s.phiMinus E ∧ s.phiPlus E ≤ b := by
+  have h := s.phiMinus_le_phiPlus E
+  rw [s.interval_iff_of_ordConnected hE, mem_Icc, mem_Icc]
+  exact ⟨fun h' ↦ ⟨h'.1.1, h'.2.2⟩, fun h' ↦ ⟨⟨h'.1, h.trans h'.2⟩, h'.1.trans h, h'.2⟩⟩
+
+/-- Every object lies in `P([φ⁻(E), φ⁺(E)])`, a zero object included. -/
+theorem interval_Icc_phiMinus_phiPlus (E : C) : s.interval (Icc (s.phiMinus E) (s.phiPlus E)) E :=
+  s.interval_iff.mpr ⟨s.hnFiltration E, s.phase_mem_Icc _⟩
+
 @[simp]
 theorem interval_singleton (φ : ℝ) : s.interval {φ} = s.P φ := by
   ext E
