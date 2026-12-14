@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Probability.Process.MarkovChain
 public import TauCeti.Probability.Kernel.Reachability
+public import TauCeti.Probability.Process.PathLaw.Shift
 
 /-!
 # Reachability along Markov-chain paths
@@ -17,7 +18,8 @@ state, simultaneously for all pairs of times. This connects the kernel's reachab
 relation to pathwise arguments about closed sets and communicating classes.
 
 In particular a path that has reached an absorbing state stays there, so the probabilities of
-being at that state at time `n` increase to the probability of ever reaching it.
+being at that state at time `n` increase to the probability of ever reaching it, and a path
+reaches it exactly when the path seen from any later time does.
 
 The initial measure can be arbitrary. The assertion also transfers to any realization
 with the same path law.
@@ -74,6 +76,15 @@ theorem ae_markovChainLaw_eq_of_le {κ : Kernel S S} [IsMarkovKernel κ] {a : S}
   rw [hm, pow_apply_eq_dirac_of_apply_eq_dirac ha,
     Measure.dirac_apply' _ (measurableSet_singleton _), indicator_of_notMem (Ne.symm hne)] at hk
   exact hk.false
+
+/-- If one step of `κ` keeps the state `a` fixed, almost every chain path reaches `a` exactly when
+the path seen from time `n` does. -/
+theorem setOf_exists_eq_ae_eq_preimage_shift_iterate {κ : Kernel S S} [IsMarkovKernel κ] {a : S}
+    (ha : κ a = Measure.dirac a) (ν : Measure S) (n : ℕ) :
+    {w : ℕ → S | ∃ m, w m = a} =ᵐ[markovChainLaw ν κ] (shift S)^[n] ⁻¹' {w | ∃ m, w m = a} := by
+  filter_upwards [ae_markovChainLaw_eq_of_le ha ν] with w hw
+  simp only [preimage_ofPred_eq, shift_iterate_apply]
+  exact ⟨fun ⟨m, hm⟩ => ⟨m, hw m (m + n) (by omega) hm⟩, fun ⟨m, hm⟩ => ⟨m + n, hm⟩⟩
 
 /-- If one step of `κ` keeps the state `a` fixed, the probabilities of being at `a` at time `n`
 increase to the probability of ever reaching `a`. -/

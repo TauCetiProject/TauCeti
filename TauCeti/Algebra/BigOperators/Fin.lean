@@ -28,6 +28,8 @@ A finite power sum splits into its constant term and its tail multiplied by the 
 
 Successive differences along a finite sequence sum to the difference of its endpoints,
 including the empty edge sequence. Reversing every difference reverses the endpoint difference.
+Without cancellation, a weight `u` with `u i.castSucc * a i = b i * u i.succ` passes through a
+product: `u 0 * ∏ a = (∏ b) * u (last n)` (`Fin.mul_prod_univ_eq_prod_univ_mul`).
 Around a cycle, where the successor of the last index is the first one, the increments
 `f (finRotate n i) - f i` sum to zero (`Fin.sum_univ_finRotate_sub`, multiplicatively
 `Fin.prod_univ_finRotate_div`).
@@ -209,6 +211,27 @@ theorem sum_univ_castSucc_sub_succ {G : Type*} [AddCommGroup G] {n : ℕ}
     (f : Fin (n + 1) → G) :
     ∑ i : Fin n, (f i.castSucc - f i.succ) = f 0 - f (last n) := by
   simpa only [neg_sub_neg] using sum_univ_succ_sub_castSucc (fun i ↦ -f i)
+
+/-- **Telescoping through intertwining weights.** If `u i.castSucc * a i = b i * u i.succ` for
+every `i`, then the weight `u` passes through the whole product:
+`u 0 * ∏ a = (∏ b) * u (last n)`. No cancellation is needed. -/
+@[to_additive /-- **Telescoping through intertwining weights.** If
+`u i.castSucc + a i = b i + u i.succ` for every `i`, then the weight `u` passes through the whole
+sum: `u 0 + ∑ a = (∑ b) + u (last n)`. No cancellation is needed. -/]
+theorem mul_prod_univ_eq_prod_univ_mul {M : Type*} [CommMonoid M] {n : ℕ}
+    {u : Fin (n + 1) → M} {a b : Fin n → M} (h : ∀ i, u i.castSucc * a i = b i * u i.succ) :
+    u 0 * ∏ i, a i = (∏ i, b i) * u (last n) := by
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    have h' (i : Fin n) : u i.castSucc.castSucc * a i.castSucc = b i.castSucc * u i.succ.castSucc :=
+      succ_castSucc i ▸ h i.castSucc
+    have hlast := h (last n)
+    rw [succ_last] at hlast
+    have hinit := ih (u := fun i ↦ u i.castSucc) (a := fun i ↦ a i.castSucc)
+      (b := fun i ↦ b i.castSucc) h'
+    rw [castSucc_zero] at hinit
+    rw [prod_univ_castSucc, prod_univ_castSucc, ← mul_assoc, hinit, mul_assoc, hlast, ← mul_assoc]
 
 /-- The ratios `f (finRotate n i) / f i` around a cycle multiply to one. -/
 @[to_additive /-- The increments `f (finRotate n i) - f i` around a cycle sum to zero. -/]

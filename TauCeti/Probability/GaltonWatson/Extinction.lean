@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Probability.GaltonWatson.FixedPoint
 public import TauCeti.Probability.GaltonWatson.Process
+import TauCeti.Probability.MarkovChain.MarkovProperty
 import TauCeti.Probability.MarkovChain.Reachability
 
 /-!
@@ -33,6 +34,9 @@ individuals, the chain dies out with probability `q ^ j`, where `q` is the extin
 
 * `MeasureTheory.Measure.measureReal_markovChainLaw_dirac_gwKernel_exists_eq_zero`: the chain
   started from `j` individuals dies out with probability `q ^ j`.
+* `MeasureTheory.Measure.markovChainLaw_gwKernel_setOf_forall_eq_inter_exists_eq_zero`: the mass
+  of the paths that follow `w 0, …, w n` and then die out is the mass of that cylinder times
+  `q ^ (w n)`.
 * `MeasureTheory.Measure.extinctionProb_eq_iSup`: `q` is the supremum of the iterates `f^[n] 0`.
 * `MeasureTheory.Measure.isLeast_extinctionProb`: `q` is the least fixed point of `f` in
   `[0, 1]`; in particular `0 ≤ q ≤ 1` and `f q = q` (`extinctionProb_nonneg`,
@@ -146,6 +150,25 @@ theorem extinctionProb_le_one : ν.extinctionProb ≤ 1 :=
 @[simp]
 theorem pgf_extinctionProb : pgf id ν ν.extinctionProb = ν.extinctionProb :=
   isLeast_extinctionProb.1.2.2
+
+/-- **Extinction after a finite path.** For a Galton–Watson chain with an arbitrary initial
+measure, the mass of the paths that follow `w 0, …, w n` and eventually reach `0` is the mass of
+the cylinder of `w` times `q ^ (w n)`, where `q` is the extinction probability: the `w n`
+individuals of generation `n` start independent families, each of which dies out with
+probability `q`. -/
+theorem markovChainLaw_gwKernel_setOf_forall_eq_inter_exists_eq_zero (ρ : Measure ℕ) (n : ℕ)
+    (w : Fin (n + 1) → ℕ) :
+    markovChainLaw ρ ν.gwKernel ({x | ∀ i : Fin (n + 1), x i = w i} ∩ {x | ∃ m, x m = 0}) =
+      markovChainLaw ρ ν.gwKernel {x | ∀ i : Fin (n + 1), x i = w i} *
+        ENNReal.ofReal ν.extinctionProb ^ w (Fin.last n) := by
+  have hext : markovChainLaw (dirac (w (Fin.last n))) ν.gwKernel {x | ∃ m, x m = 0} =
+      ENNReal.ofReal ν.extinctionProb ^ w (Fin.last n) := by
+    rw [← ofReal_measureReal, measureReal_markovChainLaw_dirac_gwKernel_exists_eq_zero,
+      ENNReal.ofReal_pow extinctionProb_nonneg]
+  -- since `0` is absorbing, a path dies out exactly when its future after time `n` does
+  rw [measure_congr (EventuallyEqSet.rfl.inter
+      (Kernel.setOf_exists_eq_ae_eq_preimage_shift_iterate gwKernel_zero ρ n)),
+    markovChainLaw_setOf_forall_eq_inter_preimage_shift_iterate _ _ n w (by measurability), hext]
 
 /-- **Criterion for extinction.** The extinction probability is `1` if and only if the mean
 offspring number `m` is at most `1` and `ν` is not the point mass at `1`. An offspring law of
