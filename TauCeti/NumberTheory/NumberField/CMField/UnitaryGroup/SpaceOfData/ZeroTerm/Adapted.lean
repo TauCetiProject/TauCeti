@@ -5,11 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AdaptedPoint.FrameVector
+public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AdaptedPoint.FrameVector.WeilData
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.ZeroTerm
-public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Vacuum.Projection
+public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Vacuum.AdaptedPoint
 import TauCeti.NumberTheory.NumberField.CMField.AdeleStar.ProjectPlaces
-import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Place.PiIntegralAdeles
 
 /-!
 # The mixed law at adapted points
@@ -32,11 +31,9 @@ vacuum projection `P^S` above a set `S` of finite places.
   the same law at the finite frame vectors `F_f(a, w, b)`.
 * `TauCeti.IsotropicSplitting.IsMixedLaw.apply_dataWeilRep_finHeisenbergOp_finFrameVector`: the
   same law for the finite Heisenberg operators `ϱ_f(F_f(a, w, b))` when `a* b + b* a = 0`.
-* `TauCeti.IsotropicSplitting.IsAdapted.finHeisenbergOp_finFrameVector_projOn`: for `g` adapted
-  to `t`, the image of `P^S` is fixed by the finite frame vectors integral above `S ∪ conj S`.
 * `TauCeti.IsotropicSplitting.IsAdapted.apply_dataWeilRep_projOn_eq_smul`: for `g` adapted to `t`,
   the law at the finite frame vectors integral above `S ∪ conj S` evaluated on the image of `P^S`.
-* `TauCeti.IsotropicSplitting.IsAdapted.apply_dataWeilRep_projOn_of_isMixedLaw`: for `g` adapted
+* `TauCeti.IsotropicSplitting.IsAdapted.apply_dataWeilRep_projOn_eq_ite`: for `g` adapted
   to `t`, `T_{(t⁻¹)* y}(ω(g) P^S f)` is `0` unless `α⁻¹ y_f` is integral at every place of
   `S ∪ conj S`, and then it is
   `P^S_{V₀} T_{(t⁻¹)*(y − finVec(e_{S ∪ conj S} α⁻¹ y_f))}(ω(g) P^S f)`.
@@ -92,18 +89,6 @@ theorem IsMixedLaw.apply_dataWeilRep_dataHeisenbergRep_adelicFramesAt (hT : D.Is
   rw [dataWeilRep_dataHeisenbergRep, smul_adelicMulVec_adelicFramesAt, (isMixedLaw_iff D W).1 hT,
     ← map_add, ← map_add, adelicHeisenbergDatum_adelicMulVec_conjTranspose_inv]
 
-/-- The finite vector of a finite frame vector is the adelic frames applied to the finite vectors
-of its parts: `finVec(F_f(a, w, b)) = F(finVec a, finVec b, finVec w)`. -/
-theorem finVec_finFrameVector (a : p → 𝔸ᶠ[E]) (w : n₀ → 𝔸ᶠ[E]) (b : p → 𝔸ᶠ[E]) :
-    W.finVec (D.finFrameVector g t a w b) = (D.adelicFramesAt g t).adelicMulVec
-      (Sum.elim (Sum.elim (W.finVec a).1 (W.finVec b).1) (W.finVec w).1,
-        Sum.elim (Sum.elim (W.finVec a).2 (W.finVec b).2) (W.finVec w).2) := by
-  simp only [finVec_apply, Prod.adelicMulVec_apply, finFrameVector_def, Sum.elim_zero_zero,
-    mulVec_zero, Prod.mk.injEq, true_and]
-  rw [Units.smul_def, ← mulVec_smul]
-  congr 1
-  ext ((i | i) | i) <;> simp only [Pi.smul_apply, Sum.elim_inl, Sum.elim_inr, Units.smul_def]
-
 include h₄ h₇ in
 /-- **The mixed law at finite frame vectors**: if `T` has the mixed law of `D`, then
 `T_{(t⁻¹)* ξ}(ω(g) ϱ(finVec(F_f(a, w, b))) f) =
@@ -121,32 +106,6 @@ theorem IsMixedLaw.apply_dataWeilRep_dataHeisenbergRep_finVec_finFrameVector
           (↑t.2⁻¹ : Matrix p p 𝔸ᶠ[E])ᴴ).adelicMulVec (ξ + W.finVec a))
             (W.dataWeilRep s h₄ h₇ g f)) := by
   rw [finVec_finFrameVector, hT.apply_dataWeilRep_dataHeisenbergRep_adelicFramesAt]
-
-variable {D g t} in
-/-- The semicharacter of a finite frame vector `F_f(a, w, b)` with `a* b + b* a = 0` is that of its
-part `w` along the core. -/
-theorem semichar_finFrameVector {a : p → 𝔸ᶠ[E]} (w : n₀ → 𝔸ᶠ[E]) {b : p → 𝔸ᶠ[E]}
-    (h : star a ⬝ᵥ b + star b ⬝ᵥ a = 0) :
-    W.semichar (D.finFrameVector g t a w b) = W.semichar w := by
-  have h_dot := D.star_finFrameVector_dotProduct g t a w b a w b
-  rw [h, zero_add] at h_dot
-  simp only [dotProduct, Pi.star_apply] at h_dot
-  rw [semichar_apply, semichar_apply, h_dot]
-
-variable {D g t} in
-/-- For `g` adapted to `t`, the image of `P^S` is fixed by the finite frame vectors
-`F_f(e_U a, e_U w, e_U b)` whose parts are integral above `U = S ∪ conj S`. -/
-theorem IsAdapted.finHeisenbergOp_finFrameVector_projOn (hg : D.IsAdapted g t)
-    {S : Set (HeightOneSpectrum (𝓞 E))} {a : p → 𝔸ᶠ[E]} {w : n₀ → 𝔸ᶠ[E]} {b : p → 𝔸ᶠ[E]}
-    (ha : a ∈ integralBox (S ∪ conjPlace ⁻¹' S)) (hw : w ∈ integralBox (S ∪ conjPlace ⁻¹' S))
-    (hb : b ∈ integralBox (S ∪ conjPlace ⁻¹' S)) (f : W.spaceOfData s) :
-    W.finHeisenbergOp s (D.finFrameVector g t (projectPlaces (S ∪ conjPlace ⁻¹' S) a)
-      (projectPlaces (S ∪ conjPlace ⁻¹' S) w) (projectPlaces (S ∪ conjPlace ⁻¹' S) b))
-        (W.projOn s S f) = W.projOn s S f := by
-  have hv := (hg.finFrameVector_mem_integralBox_iff a w b _).2 ⟨ha, hw, hb⟩
-  rw [mem_integralBox_iff_projectPlaces_mem_piIntegralAdeles] at hv
-  have h := W.finHeisenbergOp_projOn (S := S) hv f
-  rwa [projectPlaces_projectPlaces, projectPlaces_finFrameVector] at h
 
 variable {D g t} in
 include h₄ h₇ in
@@ -204,7 +163,7 @@ open scoped Classical in
 `t`, and `S` be a set of finite places. For `y ∈ 𝔸^p`, the value
 `T_{(t⁻¹)* y}(ω(g) P^S f)` vanishes unless `α⁻¹ y_f` is integral at every place of `S ∪ conj S`,
 and then it is `P^S_{V₀} T_{(t⁻¹)*(y − finVec(e_{S ∪ conj S} α⁻¹ y_f))}(ω(g) P^S f)`. -/
-theorem IsAdapted.apply_dataWeilRep_projOn_of_isMixedLaw (hg : D.IsAdapted g t)
+theorem IsAdapted.apply_dataWeilRep_projOn_eq_ite (hg : D.IsAdapted g t)
     (hT : D.IsMixedLaw W T) (S : Set (HeightOneSpectrum (𝓞 E)))
     (y : (p → InfiniteAdeleRing E) × (p → 𝔸ᶠ[E])) (f : W.spaceOfData s) :
     T (((↑t.1⁻¹ : Matrix p p (InfiniteAdeleRing E))ᴴ, (↑t.2⁻¹ : Matrix p p 𝔸ᶠ[E])ᴴ).adelicMulVec y)
@@ -222,7 +181,7 @@ theorem IsAdapted.apply_dataWeilRep_projOn_of_isMixedLaw (hg : D.IsAdapted g t)
     refine (W.map_projOn_eq_const (.id ℂ _) fun z hz ↦ ?_).symm
     rw [hg.apply_dataWeilRep_projOn_eq_smul W h₄ h₇ hT y (neg_mem hx)
       ((coe_integralBox_inter_coe_integralBox_compl _).ge hz).1 (zero_mem _) (by simp)]
-    simp [projectPlaces_eq_smul, sub_eq_add_neg]
+    simp [sub_eq_add_neg]
   · -- Translating by `F_f(0, 0, e z)` multiplies the value by `ψ₀((e z)* x)`; if the value were
     -- not `0`, these characters would be trivial on `Ô^p` and `x` integral above `U`.
     by_contra h_ne

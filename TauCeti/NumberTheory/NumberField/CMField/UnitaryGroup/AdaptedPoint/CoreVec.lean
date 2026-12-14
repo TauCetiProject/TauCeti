@@ -7,7 +7,6 @@ module
 
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AdaptedPoint
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AdelicAction
-public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.BaseAdapted
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.IsotropicSplitting.AdelicVectors
 import TauCeti.LinearAlgebra.Matrix.Block.Submatrix
 
@@ -91,21 +90,12 @@ theorem smul_adelicMulVec_adelicFramesAt (a b : (p → InfiniteAdeleRing E) × (
           (↑t.2 : Matrix p p 𝔸ᶠ[E])) b) := by
   rw [adelicUnitaryGroup.smul_def, Prod.adelicMulVec_apply, lVec_apply, kVec_apply,
     coreVec_apply, Prod.adelicMulVec_apply, Prod.adelicMulVec_apply]
-  refine Prod.ext ?_ ?_
-  · simp only [Subgroup.smul_def, adelicUnitaryGroup.coe_infinitePart, Units.smul_def,
-      Matrix.smul_eq_mulVec, adelicFramesAt_fst, adelicFrames_fst_eq_fromCols_infiniteSplitting,
-      Prod.fst_add, mulVec_mulVec, ← Matrix.mul_assoc, ← Units.val_mul, ← Prod.fst_mul,
-      ← Subgroup.coe_mul, mul_inv_cancel, Subgroup.coe_one, Prod.fst_one, Units.val_one,
-      Matrix.one_mul, frameScaling_def, fromCols_mul_fromBlocks, fromCols_mulVec, Matrix.mul_zero,
-      add_zero, zero_add, Matrix.mul_one, Sum.elim_comp_inl, Sum.elim_comp_inr]
-    abel
-  · simp only [Subgroup.smul_def, adelicUnitaryGroup.coe_finitePart, Units.smul_def,
-      Matrix.smul_eq_mulVec, adelicFramesAt_snd, adelicFrames_snd_eq_fromCols_finiteSplitting,
-      Prod.snd_add, mulVec_mulVec, ← Matrix.mul_assoc, ← Units.val_mul, ← Prod.snd_mul,
-      ← Subgroup.coe_mul, mul_inv_cancel, Subgroup.coe_one, Prod.snd_one, Units.val_one,
-      Matrix.one_mul, frameScaling_def, fromCols_mul_fromBlocks, fromCols_mulVec, Matrix.mul_zero,
-      add_zero, zero_add, Matrix.mul_one, Sum.elim_comp_inl, Sum.elim_comp_inr]
-    abel
+  refine Prod.ext ?_ ?_ <;>
+    simp only [Subgroup.smul_def, adelicUnitaryGroup.coe_infinitePart,
+      adelicUnitaryGroup.coe_finitePart, Units.smul_def, Matrix.smul_eq_mulVec, adelicFramesAt_fst,
+      adelicFramesAt_snd, adelicFrames_fst_eq_fromCols_infiniteSplitting,
+      adelicFrames_snd_eq_fromCols_finiteSplitting, InvMemClass.coe_inv, Prod.fst_inv,
+      Prod.snd_inv, Prod.fst_add, Prod.snd_add, mulVec_inv_mul_fromCols_mul_frameScaling_mulVec]
 
 end IsotropicSplitting
 

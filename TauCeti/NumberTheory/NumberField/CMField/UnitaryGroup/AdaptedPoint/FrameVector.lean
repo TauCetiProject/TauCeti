@@ -72,6 +72,7 @@ theorem finFrameVector_def :
   (rfl)
 
 /-- Projecting a finite frame vector to a set of places projects its three parts. -/
+@[simp]
 theorem projectPlaces_finFrameVector (U : Set (HeightOneSpectrum (𝓞 E))) :
     projectPlaces U (D.finFrameVector g t a w b) =
       D.finFrameVector g t (projectPlaces U a) (projectPlaces U w) (projectPlaces U b) := by
