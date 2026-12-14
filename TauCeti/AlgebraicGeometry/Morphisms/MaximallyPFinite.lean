@@ -187,7 +187,10 @@ theorem exists_isPNumber_residueDegree_pullback_snd {S : Scheme.{u}} {f : X ⟶ 
   have hrank (s) : finrank (Spec.map ((S.residueFieldCongr T.hx).inv ≫
       f.residueFieldMap T.x)) s = f.residueDegree x := by
     simp only [hφ, finrank_SpecMap_eq_finrank hfin hflat, RingHom.finrank,
-      Module.rankAtStalk_eq_finrank_of_free]
+      Module.rankAtStalk_eq_finrank_of_free, residueDegree]
+    -- The constant function `[κ(x) : κ(f x)]` evaluated at `s`; the point `s` lives in
+    -- `Spec κ(T.s)`, which is `Spec κ(f x)` only by the definition of `T`, so neither `rw` nor
+    -- `Pi.natCast_apply` applies and the evaluation is closed definitionally.
     rfl
   have : IsFinite (Spec.map T.tensorInr) := MorphismProperty.of_isPullback hT ‹_›
   -- Its base change `Spec (κ(x) ⊗ κ(y)) ⟶ Spec κ(y)` has the same rank, which is the sum over the

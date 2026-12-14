@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.Morphisms.GenericDegree
+public import TauCeti.AlgebraicGeometry.Morphisms.MaximallyPFinite
 public import TauCeti.AlgebraicGeometry.Sites.Alteration.Pullback
 
 /-!

@@ -163,8 +163,8 @@ theorem IsPNumber.exists_of_finsum {ι : Type*} {f : ι → ℕ}
   obtain ⟨i, -, hi⟩ := Finset.exists_ne_zero_of_sum_ne_zero h.ne_zero
   rcases hP with hP | hP
   · -- A `P`-number without prime factors is `1`, so the nonzero summand `f i` is `1`.
-    have h₁ : ∑ j ∈ hs.toFinset, f j = 1 := Nat.eq_one_iff_not_exists_prime_dvd.mpr
-      fun q hq hqd ↦ hP.subset ⟨hq, h.mem_of_prime_of_dvd hq hqd⟩
+    have h₁ : ∑ j ∈ hs.toFinset, f j = 1 := by
+      rwa [← isPNumber_inter_setOf_prime_iff, Set.inter_comm, hP, isPNumber_empty_iff] at h
     have := Finset.single_le_sum (fun j _ ↦ Nat.zero_le (f j)) (hs.mem_toFinset.mpr hi)
     exact ⟨i, by rw [show f i = 1 by omega]; exact isPNumber_one⟩
   · -- Otherwise every summand is divisible by the unique prime `ℓ` outside `P`, and so is the sum.
