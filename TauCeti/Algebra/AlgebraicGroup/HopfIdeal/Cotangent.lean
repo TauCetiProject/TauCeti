@@ -52,8 +52,10 @@ Dualizing recovers the injective differential constructed in
 ## References
 
 J. S. Milne, *Algebraic Groups* (2017), §10.a; the conormal sequence is the cotangent-space
-form of the tangent inclusion of a closed subgroup. The implementation uses Mathlib's general
-`Ideal.mapCotangent` exactness API.
+form of the tangent inclusion of a closed subgroup. The surjectivity and kernel statements are
+the special cases for the quotient morphism of the general
+`TauCeti.Bialgebra.cotangentSpaceMap_surjective` and
+`TauCeti.Bialgebra.ker_cotangentSpaceMap_of_surjective`.
 -/
 
 public section
@@ -156,16 +158,19 @@ theorem cotangentLinearEquiv_comp_quotientCotangentMap
 surjective. -/
 theorem quotientCotangentMap_surjective (I : HopfIdeal k H) :
     Function.Surjective (quotientCotangentMap I) :=
-  Bialgebra.cotangentSpaceMap_surjective Ideal.Quotient.mk_surjective
+  Bialgebra.cotangentSpaceMap_surjective (Bialgebra.Quotient.mkBialgHom_surjective I.toIdeal)
 
 /-- The kernel of the quotient cotangent map is exactly the conormal subspace, giving the
 exact conormal sequence of a closed affine subgroup at the identity. -/
 theorem ker_quotientCotangentMap (I : HopfIdeal k H) :
     LinearMap.ker (quotientCotangentMap I) = conormalSubspace I := by
-  rw [quotientCotangentMap,
-    Bialgebra.ker_cotangentSpaceMap_of_surjective Ideal.Quotient.mk_surjective, conormalSubspace]
-  congr 2
-  exact Ideal.mk_ker
+  have hker : RingHom.ker
+      (Bialgebra.Quotient.mkBialgHom (R := k) I.toIdeal : H →+* H ⧸ I.toIdeal) = I.toIdeal := by
+    ext x
+    rw [RingHom.mem_ker, RingHom.coe_coe, Bialgebra.Quotient.mkBialgHom_apply,
+      Ideal.Quotient.eq_zero_iff_mem]
+  rw [quotientCotangentMap, Bialgebra.ker_cotangentSpaceMap_of_surjective
+    (Bialgebra.Quotient.mkBialgHom_surjective (R := k) I.toIdeal), hker, conormalSubspace]
 
 /-- A closed subgroup has zero conormal space at the identity exactly when every element of its
 defining ideal vanishes to second order there. -/

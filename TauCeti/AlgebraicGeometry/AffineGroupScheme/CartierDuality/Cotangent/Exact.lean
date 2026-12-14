@@ -22,10 +22,6 @@ Only `H' = ker(H → H'')` is used, not the faithful flatness of `H → H''`. Th
 injective in general, so this is not a short exact sequence of modules: over `𝔽_p`, for
 `1 → μ_p → μ_{p²} → μ_p → 1` the map `ω_{μ_p} → ω_{μ_{p²}}` is zero, although `ω_{μ_p} ≅ 𝔽_p`.
 
-Right exactness relates the degrees `deg H`, `deg H'` and `deg H''` of Fargues's theory
-(`AddValuation.groupSchemeDegree`), the valuations of the zeroth Fitting ideals of these conormal
-modules.
-
 ## Main results
 
 * `TauCeti.FiniteLocallyFreeCommAffineGroupSchemeCat.exact_cotangentSpaceFunctor_map`: exactness

@@ -365,7 +365,7 @@ theorem ker_cotangentSpaceMap_of_surjective {ψ : A →ₐc[R] A'} (hψ : Functi
     obtain ⟨a, rfl⟩ := (AugmentationIdeal R A).toCotangent_surjective x
     rw [Submodule.restrictScalars_mem, LinearMap.mem_ker, LinearMap.mem_ker,
       cotangentSpaceMap_toCotangent, Ideal.mapCotangent_toCotangent]
-    rfl
+    simp only [Algebra.ofId_apply, RingHom.algebraMap_toAlgebra, RingHom.coe_coe]
   rw [hmap, Ideal.mapCotangent_ker_of_surjective hψ hcomap, inf_eq_left.mpr hker]
   ext x
   constructor
