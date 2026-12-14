@@ -16,6 +16,7 @@ import Mathlib.MeasureTheory.Function.LpSeminorm.LpNorm
 import Mathlib.MeasureTheory.Function.LpSeminorm.SMul
 import Mathlib.MeasureTheory.Group.Measure
 import Mathlib.MeasureTheory.Measure.Haar.Unique
+import TauCeti.MeasureTheory.Measure.Haar.UnitAddTorus
 import TauCeti.Probability.Distributions.Steinhaus.Basic
 
 /-!
@@ -110,9 +111,6 @@ theorem radBound_iff {p : ℝ} {X Y : Type*} [NormedAddCommGroup X] [NormedSpace
 section SteinhausMoment
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
-
-private local instance : IsProbabilityMeasure (volume : Measure (AddCircle (1 : ℝ))) :=
-  ⟨UnitAddCircle.measure_univ⟩
 
 private lemma continuous_steinhausSum {n : ℕ} (x : Fin n → E) :
     Continuous (fun ω : Fin n → AddCircle (1 : ℝ) =>

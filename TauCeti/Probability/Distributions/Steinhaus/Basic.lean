@@ -14,6 +14,7 @@ import Mathlib.MeasureTheory.Integral.IntervalIntegral.Periodic
 import Mathlib.MeasureTheory.Measure.Haar.Unique
 import TauCeti.Analysis.Complex.Circle.Basic
 import TauCeti.MeasureTheory.Function.LpSeminorm.MidpointConvex
+import TauCeti.MeasureTheory.Measure.Haar.UnitAddTorus
 
 /-!
 # Independent unit-circle variables and the contraction principle
@@ -101,14 +102,10 @@ theorem independentPhases_addCircle [Fintype ι] :
     IndependentPhases (volume : Measure (ι → AddCircle (1 : ℝ)))
       (fun i ω => (ω i).toCircle) where
   measurable i := by fun_prop
-  independent := by
-    have : IsProbabilityMeasure (volume : Measure (AddCircle (1 : ℝ))) :=
-      ⟨UnitAddCircle.measure_univ⟩
-    exact iIndepFun_pi (X := fun _ (z : AddCircle (1 : ℝ)) => z.toCircle) fun _ =>
+  independent :=
+    iIndepFun_pi (X := fun _ (z : AddCircle (1 : ℝ)) => z.toCircle) fun _ =>
       (by fun_prop : Measurable _).aemeasurable
   map_mul i a := by
-    have : IsProbabilityMeasure (volume : Measure (AddCircle (1 : ℝ))) :=
-      ⟨UnitAddCircle.measure_univ⟩
     let θ : AddCircle (1 : ℝ) := (AddCircle.homeomorphCircle one_ne_zero).symm a
     have hrot : (fun z : AddCircle (1 : ℝ) => a * z.toCircle) =
         AddCircle.toCircle ∘ (· + θ) := by
