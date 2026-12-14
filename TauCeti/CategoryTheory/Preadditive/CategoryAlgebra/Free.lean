@@ -93,16 +93,14 @@ variable [Fintype α]
 /-- The element of the category algebra of `Free k α` with the entries of an element of the
 incidence algebra as augmentations. -/
 private def ofIncidenceAlgebra (f : IncidenceAlgebra k α) : CategoryAlgebra (Free k α) :=
-  ∑ p : α × α, CategoryAlgebra.single _ _ (homOfScalar k α p.1 p.2 (f p.1 p.2))
+  (DFinsupp.equivFunOnFintype (ι := α × α)
+    (β := fun p ↦ (Free.embedding k α).obj p.1 ⟶ (Free.embedding k α).obj p.2)).symm
+    fun p ↦ homOfScalar k α p.1 p.2 (f p.1 p.2)
 
 private theorem ofIncidenceAlgebra_apply (f : IncidenceAlgebra k α) (a b : α) :
     ofIncidenceAlgebra k α f ((Free.embedding k α).obj a, (Free.embedding k α).obj b) =
-      homOfScalar k α a b (f a b) := by
-  rw [ofIncidenceAlgebra, CategoryAlgebra.finsetSum_apply]
-  refine (Finset.sum_eq_single_of_mem (a, b) (Finset.mem_univ _) fun p _ hp ↦ ?_).trans ?_
-  · exact CategoryAlgebra.single_apply_of_ne (C := Free k α)
-      (fun h ↦ hp (Prod.ext_iff.2 (Prod.ext_iff.1 h))) _
-  exact CategoryAlgebra.single_apply_same _
+      homOfScalar k α a b (f a b) :=
+  (rfl)
 
 variable [LocallyFiniteOrder α]
 

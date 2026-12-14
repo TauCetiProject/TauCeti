@@ -152,18 +152,12 @@ theorem augmentation_embedding_map {X Y : C} (g : X ⟶ Y) :
   rw [augmentation, embedding_map]
   exact (Finsupp.linearCombination_single R 1 g).trans (one_smul R 1)
 
-/-- The morphism of `Free R C` with the single coefficient `r` at `g` is `r • g`. -/
-theorem single_eq_smul_embedding_map {X Y : C} (g : X ⟶ Y) (r : R) :
-    (Finsupp.single g r : (embedding R C).obj X ⟶ (embedding R C).obj Y) =
-      r • (embedding R C).map g := by
-  rw [embedding_map]
-  exact (Finsupp.smul_single_one g r).symm
-
 /-- The augmentation of the morphism of `Free R C` with the single coefficient `r` is `r`. -/
 @[simp]
 theorem augmentation_single {X Y : C} (g : X ⟶ Y) (r : R) :
     augmentation R (Finsupp.single g r : (embedding R C).obj X ⟶ (embedding R C).obj Y) = r := by
-  rw [single_eq_smul_embedding_map, map_smul, augmentation_embedding_map, smul_eq_mul, mul_one]
+  rw [augmentation]
+  exact (Finsupp.linearCombination_single R r g).trans (mul_one r)
 
 @[simp]
 theorem augmentation_id (X : Free R C) : augmentation R (𝟙 X) = 1 :=
