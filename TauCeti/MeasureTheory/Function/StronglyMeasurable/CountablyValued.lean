@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.MeasureTheory.Function.SimpleFunc
 public import Mathlib.MeasureTheory.Function.StronglyMeasurable.AEStronglyMeasurable
 import Mathlib.MeasureTheory.Function.ConvergenceInMeasure
 import Mathlib.MeasureTheory.Function.SimpleFuncDense
@@ -16,10 +15,12 @@ import TauCeti.Topology.Algebra.InfiniteSum.Basic
 # Uniform approximation by countably-valued functions
 
 A finitely-valued simple function cannot approximate uniformly a bounded function whose
-essential range is not totally bounded, so simple functions are not norm dense in Banach-valued
-`L∞`. Countably many values suffice. Let `f` be almost everywhere finitely strongly
-measurable, with values almost everywhere in a nonempty set `K`, and let `ε > 0`. Then there
-are pairwise disjoint measurable sets `Aₙ` of finite measure and values `cₙ ∈ K` such that
+essential range is not totally bounded, so simple functions are in general not norm dense in
+Banach-valued `L∞` (they are when closed balls of the values are compact,
+`MeasureTheory.Lp.simpleFunc.dense_top`). Countably many values suffice. Let `f` be almost
+everywhere finitely strongly measurable, with values almost everywhere in a nonempty set `K`, and
+let `ε > 0`. Then there are pairwise disjoint measurable sets `Aₙ` of finite measure and values
+`cₙ ∈ K` such that
 
 `‖f(x) - ∑ₙ 𝟙_{Aₙ}(x) cₙ‖ < ε` for almost every `x`
 
@@ -33,11 +34,6 @@ uniformly outside sets of arbitrarily small measure
 (`MeasureTheory.AEStronglyMeasurable.exists_simpleFunc_measure_inter_dist_ge_lt`): Mathlib's
 range-controlled approximants `SimpleFunc.approxOn` converge almost everywhere, hence in measure
 on the set. This is the substitute for simple-function density at the exponent `∞`.
-
-Finitely many values suffice when the values of a strongly measurable function `g` are close to a
-finite set `t`: a simple function picking, at each point, an element of `t` within `ε` of `g` is
-within `ε` of `g` wherever some element of `t` is
-(`MeasureTheory.StronglyMeasurable.exists_simpleFunc_dist_lt`).
 
 A countable sum `∑ₙ 𝟙_{Aₙ} cₙ` over disjoint measurable sets of finite measure is finitely
 strongly measurable (`MeasureTheory.finStronglyMeasurable_tsum_indicator_const`).
@@ -191,27 +187,6 @@ theorem AEStronglyMeasurable.exists_simpleFunc_measure_inter_dist_ge_lt {f : α 
           ⟨by rwa [mem_ofPred_eq, dist_comm], subset_toMeasurable μ B hxB⟩
       _ = μ.restrict B' {x | ε ≤ dist (F n x) (f x)} := (Measure.restrict_apply' hB').symm
       _ < δ := hn
-
-/-- **Selecting values from a finite set.** For a strongly measurable `g`, a finite set `t` and
-`ε : ℝ`, there is a simple function `φ` with `dist (g x) (φ x) < ε` at every point `x` such that
-some element of `t` is within `ε` of `g x`. -/
-theorem StronglyMeasurable.exists_simpleFunc_dist_lt {β : Type*} [PseudoMetricSpace β]
-    [Nonempty β] {g : α → β} (hg : StronglyMeasurable g) (t : Finset β) (ε : ℝ) :
-    ∃ φ : SimpleFunc α β, ∀ x, ∀ c ∈ t, dist (g x) c < ε → dist (g x) (φ x) < ε := by
-  classical
-  induction t using Finset.induction_on with
-  | empty => exact ⟨SimpleFunc.const α (Classical.arbitrary β), by simp⟩
-  | insert c t _ ih =>
-    obtain ⟨φ, hφ⟩ := ih
-    have hB : MeasurableSet {x | dist (g x) c < ε} :=
-      measurableSet_lt (hg.dist stronglyMeasurable_const) stronglyMeasurable_const
-    refine ⟨SimpleFunc.piecewise _ hB (SimpleFunc.const α c) φ, fun x d hd hdx ↦ ?_⟩
-    by_cases hx : dist (g x) c < ε
-    · simp [SimpleFunc.piecewise_apply, hx]
-    · simp only [SimpleFunc.piecewise_apply, mem_ofPred_eq, hx, ↓reduceIte]
-      rcases Finset.mem_insert.1 hd with rfl | hd
-      · exact absurd hdx hx
-      · exact hφ x d hd hdx
 
 section Comap
 

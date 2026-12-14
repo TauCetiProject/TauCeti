@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Normed.Module.FiniteDimension
 public import TauCeti.MeasureTheory.Function.Lp.Linfty.Sigma
+import TauCeti.MeasureTheory.Function.Lp.Linfty.DisjointIndicator
 import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.MeasureTheory.Function.StronglyMeasurable.CountablyValued
 import TauCeti.Topology.Algebra.InfiniteSum.Basic
@@ -18,11 +19,13 @@ Finitely-valued simple functions are in general not norm dense in Banach-valued 
 `f ∈ L∞` lies in their closure exactly when, for every `ε > 0`, almost all values of `f` lie within
 `ε` of a fixed finite set (`MeasureTheory.Lp.mem_closure_simpleFunc_top_iff`). So simple functions
 are dense when closed balls of `E` are compact (`MeasureTheory.Lp.simpleFunc.dense_top`). They are
-not dense when `E` is infinite-dimensional and `μ` has infinitely many pairwise disjoint measurable
-sets of nonzero measure (`MeasureTheory.Lp.simpleFunc.not_dense_top`): by Riesz's lemma a bounded
-sequence `(eₙ)` with `‖eₘ - eₙ‖ ≥ 1` for `m ≠ n` exists, and the class of `∑ₙ 𝟙_{Aₙ} eₙ` is not
-in the closure. Over `ℝ` or `ℂ`, for such a measure, density is therefore equivalent to finite
-dimension of `E` (`MeasureTheory.Lp.simpleFunc.dense_top_iff`).
+not dense when `E` is infinite-dimensional over a complete nontrivially normed field `𝕜` and `μ`
+has infinitely many pairwise disjoint measurable sets of nonzero measure
+(`MeasureTheory.Lp.simpleFunc.not_dense_top`): by Riesz's lemma a bounded sequence `(eₙ)` with
+`‖eₘ - eₙ‖ ≥ 1` for `m ≠ n` exists, and the class of `∑ₙ 𝟙_{Aₙ} eₙ`
+(`TauCeti.linftyDisjointIndicatorₗᵢ`) is not in the closure. Over `ℝ` or `ℂ`, for such a
+measure, density is therefore equivalent to finite dimension of `E`
+(`MeasureTheory.Lp.simpleFunc.dense_top_iff`).
 
 This file also records the two approximation statements that replace simple-function density at
 the exponent `∞`.
@@ -191,9 +194,12 @@ theorem mem_closure_simpleFunc_top_iff {f : Lp E ∞ μ} :
     filter_upwards [Lp.ae_dist_le_dist_top f g, simpleFunc.toSimpleFunc_eq_toFun ⟨g, hg⟩]
       with x hx hφx
     exact ⟨φ x, φ.mem_range_self x, hφx ▸ hx.trans_lt hfg⟩
-  · obtain ⟨t, ht⟩ := h (ε / 2) (half_pos hε)
+  · -- List `t` as `e 0, e 1, …`; the nearest of `e 0, …, e #t` to `f x` is within `ε / 2`.
+    obtain ⟨t, ht⟩ := h (ε / 2) (half_pos hε)
+    borelize E
     have hf := Lp.aestronglyMeasurable f
-    obtain ⟨φ, hφ⟩ := hf.stronglyMeasurable_mk.exists_simpleFunc_dist_lt t (ε / 2)
+    set e : ℕ → E := fun n ↦ t.toList[n]?.getD 0
+    set φ := (SimpleFunc.nearestPt e t.card).comp _ hf.stronglyMeasurable_mk.measurable
     set g := SimpleFunc.toLp φ (SimpleFunc.memLp_top φ μ)
     have hg : ((g : Lp E ∞ μ) : α → E) =ᵐ[μ] φ := by
       rw [simpleFunc.toLp_eq_toLp]
@@ -203,7 +209,13 @@ theorem mem_closure_simpleFunc_top_iff {f : Lp E ∞ μ} :
     filter_upwards [ht, hf.ae_eq_mk, hg] with x ⟨c, hc, hxc⟩ hfx hgx
     rw [hfx] at hxc ⊢
     rw [hgx]
-    exact (hφ x c hc hxc).le
+    obtain ⟨n, hn, rfl⟩ : ∃ n ≤ t.card, e n = c := by
+      obtain ⟨n, hn⟩ := List.mem_iff_getElem?.1 (Finset.mem_toList.2 hc)
+      exact ⟨n, ((List.getElem?_eq_some_iff.1 hn).1.trans_eq t.length_toList).le, by simp [e, hn]⟩
+    have hφx := SimpleFunc.edist_nearestPt_le e (hf.mk f x) hn
+    rw [edist_dist, edist_dist, ENNReal.ofReal_le_ofReal_iff dist_nonneg] at hφx
+    rw [dist_comm]
+    exact hφx.trans ((dist_comm _ _).trans_lt hxc).le
 
 /-- **Simple functions are dense in `L∞` with proper values.** If the closed balls of `E` are
 compact, for instance if `E` is a finite-dimensional real or complex normed space, then
@@ -228,36 +240,20 @@ dense in `L∞(μ; E)`. -/
 theorem simpleFunc.not_dense_top [CompleteSpace 𝕜] (hE : ¬FiniteDimensional 𝕜 E)
     {A : ℕ → Set α} (hA : ∀ n, MeasurableSet (A n)) (hAd : Pairwise (Disjoint on A))
     (hμA : ∀ n, μ (A n) ≠ 0) : ¬Dense (Lp.simpleFunc E ∞ μ : Set (Lp E ∞ μ)) := by
-  -- Riesz's lemma gives a bounded sequence `e` with `‖e m - e n‖ ≥ 1` for `m ≠ n`, and
-  -- `F = ∑ₙ 𝟙_{Aₙ} eₙ` takes the value `eₙ` on `Aₙ`.
+  -- Riesz's lemma gives a bounded sequence `e` with `‖e m - e n‖ ≥ 1` for `m ≠ n`, and the class
+  -- of `∑ₙ 𝟙_{Aₙ} eₙ` (`linftyDisjointIndicatorₗᵢ`) is almost everywhere `eₙ` on `Aₙ`.
   obtain ⟨R, e, -, he, hsep⟩ := exists_seq_norm_le_one_le_norm_sub hE
-  set F : α → E := fun x ↦ ∑' n, (A n).indicator (fun _ ↦ e n) x
-  have hFA {n : ℕ} {x : α} (hx : x ∈ A n) : F x = e n :=
-    hAd.tsum_indicator_apply_of_mem (fun n _ ↦ e n) hx
-  have hFm : StronglyMeasurable F :=
-    stronglyMeasurable_of_tendsto atTop
-      (fun N ↦ Finset.stronglyMeasurable_fun_sum (Finset.range N) fun n _ ↦
-        stronglyMeasurable_const.indicator (hA n))
-      (tendsto_pi_nhds.2 fun x ↦ (hAd.hasSum_indicator_apply (fun n _ ↦ e n) x).tendsto_sum_nat)
-  have hFb (x : α) : ‖F x‖ ≤ R := by
-    obtain h | ⟨n, h⟩ : F x ∈ insert 0 (range e) :=
-      hAd.tsum_indicator_apply_mem (fun n _ ↦ e n) x
-    · simpa [h] using (norm_nonneg _).trans (he 0)
-    · rw [← h]
-      exact he n
-  have hFmem : MemLp F ∞ μ := memLp_top_of_bound hFm.aestronglyMeasurable R (.of_forall hFb)
+  set ê : lp (fun _ : ℕ ↦ E) ∞ := ⟨e, memℓp_infty_iff.2 ⟨R, forall_mem_range.2 he⟩⟩
   intro hdense
-  obtain ⟨t, ht⟩ :=
-    mem_closure_simpleFunc_top_iff.1 (hdense (hFmem.toLp F)) (1 / 2) one_half_pos
-  have hae : ∀ᵐ x ∂μ, ∃ c ∈ t, dist (F x) c < 1 / 2 := by
-    filter_upwards [ht, hFmem.coeFn_toLp] with x hx hFx
-    rwa [hFx] at hx
+  obtain ⟨t, ht⟩ := mem_closure_simpleFunc_top_iff.1
+    (hdense (TauCeti.linftyDisjointIndicatorₗᵢ 𝕜 hA hμA hAd ê)) (1 / 2) one_half_pos
   -- Each `eₙ` is within `1 / 2` of the finite set `t`, since `Aₙ` is not null.
   have hex (n : ℕ) : ∃ c ∈ t, dist (e n) c < 1 / 2 := by
-    by_contra! hn
-    refine hμA n (measure_mono_null (fun x hx ↦ ?_) (ae_iff.1 hae))
-    rintro ⟨c, hc, hlt⟩
-    exact (hn c hc).not_gt (hFA hx ▸ hlt)
+    obtain ⟨x, -, hx, hFx⟩ := Measure.exists_mem_of_measure_ne_zero_of_ae (hμA n)
+      ((ae_restrict_of_ae ht).and
+        (TauCeti.linftyDisjointIndicatorₗᵢ_ae_eq_on (𝕜 := 𝕜) hA hμA hAd ê n))
+    rw [hFx] at hx
+    exact hx
   -- Two of the `eₙ` share a nearby point of `t`, so they are closer than `1`.
   choose c hct hc using hex
   obtain ⟨m, n, hmn, hcmn⟩ := Finite.exists_ne_map_eq_of_infinite fun n ↦ (⟨c n, hct n⟩ : t)
