@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.FormalGroup.Lie.End
-public import TauCeti.RingTheory.FormalGroup.NSMul.Basic
 public import TauCeti.RingTheory.MvPowerSeries.InverseFunction
 
 /-!
@@ -25,15 +24,10 @@ part. Since every law is `X + Y` modulo terms of degree at least two, the linear
 homomorphisms is the sum of their linear parts. In particular the linear parts of endomorphisms
 give a ring homomorphism `FormalLieGroup.End.linearPartRingHom` from `End F` to the
 `dim F × dim F` matrices over `R`, which sends the multiplication-by-`n` endomorphism `[n]` to
-`n` times the identity matrix.
+`n` times the identity matrix (`map_natCast`).
 
-In dimension one, the endomorphism `[n]` of the formal Lie group of a commutative formal group
-law `F` is the one-variable series `[n]_F = FormalGroup.nsmulSeries F n`
-(`FormalGroup.toPowerSeries_natCast_toFormalLieGroup`). This shows that the ring homomorphism
-above need not be injective: for the multiplicative formal group `𝔾ₘ(X, Y) = X + Y + XY` over a
-nontrivial ring of prime characteristic `p`, `[p](X) = (1 + X)ᵖ - 1 = Xᵖ` is nonzero, but its
-linear part `p` vanishes
-(`FormalLieGroup.End.linearPartRingHom_not_injective_toFormalLieGroup_𝔾ₘ`).
+In dimension one this functor need not be faithful; see
+`TauCeti.RingTheory.FormalGroup.Lie.Multiplicative`.
 
 ## Main definitions
 
@@ -46,15 +40,10 @@ linear part `p` vanishes
 
 * `FormalLieGroup.Hom.linearPart_id`, `FormalLieGroup.Hom.linearPart_comp`: functoriality.
 * `FormalLieGroup.Hom.linearPart_add`: additivity.
-* `FormalLieGroup.End.linearPart_natCast`: the linear part of `[n]` is `n`.
-* `FormalGroup.toPowerSeries_natCast_toFormalLieGroup`: in dimension one `[n]` is `[n]_F`.
-* `FormalLieGroup.End.linearPartRingHom_not_injective_toFormalLieGroup_𝔾ₘ`: the Lie functor is
-  not faithful in prime characteristic.
 
 ## References
 
-* J. Stix, *A course on finite flat group schemes and p-divisible groups* (2012), §10.2.2, p. 59,
-  and §11.3.1, pp. 70–71.
+* J. Stix, *A course on finite flat group schemes and p-divisible groups* (2012), §10.2.2, p. 59.
 -/
 
 public section
@@ -110,9 +99,13 @@ least two, the linear part of `f + g` is the sum of the linear parts. -/
 theorem linearPart_add (f g : Hom F G) : (f + g).linearPart = f.linearPart + g.linearPart := by
   have h₀ : ∀ k, constantCoeff (Sum.elim f.toPowerSeries g.toPowerSeries k) = 0 := by
     rintro (k | k) <;> simp [constantCoeff_eq_zero]
+  -- `f + g` substitutes `f` and `g` into the two input blocks of the law of `G`, whose linear
+  -- coefficients are those of `X + Y`.
+  rw [linearPart_eq_jacobianAtZero, toPowerSeries_add, jacobianAtZero_subst G.law h₀]
   ext i j
-  simpa [Matrix.mul_apply, Fintype.sum_sum_type] using
-    congrFun (congrFun (jacobianAtZero_subst G.law h₀) i) j
+  simp only [Matrix.mul_apply, Fintype.sum_sum_type, jacobianAtZero_apply, coeff_single_inl_law,
+    coeff_single_inr_law, Sum.elim_inl, Sum.elim_inr, Matrix.add_apply, linearPart_apply,
+    ite_mul, one_mul, zero_mul, Finset.sum_ite_eq, Finset.mem_univ, ite_true]
 
 /-- The linear part as an additive homomorphism from `Hom F G` to matrices. -/
 noncomputable def linearPartAddMonoidHom :
@@ -126,114 +119,26 @@ noncomputable def linearPartAddMonoidHom :
 theorem linearPartAddMonoidHom_apply (f : Hom F G) : linearPartAddMonoidHom f = f.linearPart :=
   (rfl)
 
-/-- The linear part of `-f` is the negated linear part of `f`. -/
-@[simp]
-theorem linearPart_neg (f : Hom F G) : (-f).linearPart = -f.linearPart :=
-  map_neg linearPartAddMonoidHom f
-
-/-- The linear part of `f - g` is the difference of the linear parts. -/
-@[simp]
-theorem linearPart_sub (f g : Hom F G) : (f - g).linearPart = f.linearPart - g.linearPart :=
-  map_sub linearPartAddMonoidHom f g
-
-/-- The linear part of `n • f` is `n` times the linear part of `f`. -/
-@[simp]
-theorem linearPart_nsmul (n : ℕ) (f : Hom F G) : (n • f).linearPart = n • f.linearPart :=
-  map_nsmul linearPartAddMonoidHom n f
-
-/-- The linear part of `n • f` is `n` times the linear part of `f`, for an integer `n`. -/
-@[simp]
-theorem linearPart_zsmul (n : ℤ) (f : Hom F G) : (n • f).linearPart = n • f.linearPart :=
-  map_zsmul linearPartAddMonoidHom n f
-
 end Hom
 
 namespace End
 
 variable {F : FormalLieGroup R}
 
-/-- The linear part of a product of endomorphisms is the product of the linear parts. -/
-@[simp]
-theorem linearPart_mul (f g : F.End) : (f * g).linearPart = f.linearPart * g.linearPart := by
-  rw [mul_def, Hom.linearPart_comp]
-
-/-- The unit endomorphism has the identity matrix as linear part. -/
-@[simp]
-theorem linearPart_one : (1 : F.End).linearPart = 1 := by
-  rw [one_def, Hom.linearPart_id]
-
 /-- **The Lie functor on endomorphisms**: taking linear parts is a ring homomorphism from the
-endomorphism ring of `F` to the `dim F × dim F` matrices over `R`. -/
+endomorphism ring of `F` to the `dim F × dim F` matrices over `R`. It sends the unit to the
+identity matrix (`FormalLieGroup.Hom.linearPart_id`) and products to products
+(`FormalLieGroup.Hom.linearPart_comp`); in particular `map_natCast` says that the
+multiplication-by-`n` endomorphism `[n]` has linear part `n` times the identity. -/
 noncomputable def linearPartRingHom (F : FormalLieGroup R) :
     F.End →+* Matrix (Fin F.dimension) (Fin F.dimension) R where
-  toFun := Hom.linearPart
-  map_one' := linearPart_one
-  map_mul' := linearPart_mul
-  map_zero' := Hom.linearPart_zero
-  map_add' := Hom.linearPart_add
+  __ := Hom.linearPartAddMonoidHom (F := F) (G := F)
+  map_one' := Hom.linearPart_id F
+  map_mul' := Hom.linearPart_comp
 
 /-- The ring homomorphism `linearPartRingHom F` sends an endomorphism to its linear part. -/
 @[simp]
 theorem linearPartRingHom_apply (f : F.End) : linearPartRingHom F f = f.linearPart := (rfl)
-
-/-- The linear part of `f ^ n` is the `n`-th power of the linear part of `f`. -/
-@[simp]
-theorem linearPart_pow (f : F.End) (n : ℕ) : (f ^ n).linearPart = f.linearPart ^ n := by
-  simpa only [linearPartRingHom_apply] using map_pow (linearPartRingHom F) f n
-
-/-- The multiplication-by-`n` endomorphism `[n]` has linear part `n` times the identity. -/
-@[simp]
-theorem linearPart_natCast (n : ℕ) : (n : F.End).linearPart = n := by
-  simpa only [linearPartRingHom_apply] using map_natCast (linearPartRingHom F) n
-
-/-- The multiplication-by-`n` endomorphism `[n]` has linear part `n` times the identity, for an
-integer `n`. -/
-@[simp]
-theorem linearPart_intCast (n : ℤ) : (n : F.End).linearPart = n := by
-  simpa only [linearPartRingHom_apply] using map_intCast (linearPartRingHom F) n
-
-/-- **Dimension-one comparison.** For a commutative one-dimensional formal group law `F`, the
-multiplication-by-`n` endomorphism of the formal Lie group `F.toFormalLieGroup` is the series
-`[n]_F = F.nsmulSeries n` in its single variable. -/
-theorem _root_.FormalGroup.toPowerSeries_natCast_toFormalLieGroup (F : FormalGroup R) [F.IsComm]
-    (n : ℕ) (i : Fin F.toFormalLieGroup.dimension) :
-    (n : F.toFormalLieGroup.End).toPowerSeries i = (F.nsmulSeries n).toMvPowerSeries i := by
-  have hi : i = ⟨0, by simp⟩ := Fin.ext (Nat.lt_one_iff.mp (by simpa using i.isLt))
-  subst hi
-  induction n with
-  | zero => simp
-  | succ n ih =>
-    have hsubst : HasSubst (Sum.elim (n : F.toFormalLieGroup.End).toPowerSeries X) :=
-      (Hom.hasSubst _).sumElim HasSubst.X
-    have hpair : (fun j ↦ rename (fun _ ↦ (⟨0, by simp⟩ : Fin F.toFormalLieGroup.dimension))
-        (![F.nsmulSeries n, PowerSeries.X] j)) =
-        ![(n : F.toFormalLieGroup.End).toPowerSeries ⟨0, by simp⟩, X ⟨0, by simp⟩] := by
-      funext j
-      fin_cases j <;> simp [← PowerSeries.toMvPowerSeries_apply, ih]
-    rw [toPowerSeries_natCast_succ]
-    beta_reduce
-    rw [FormalGroup.toFormalLieGroup_law_subst _ _ hsubst,
-      FormalGroup.nsmulSeries_succ, PowerSeries.toMvPowerSeries_apply,
-      rename_subst _ _ (F.hasSubst_nsmulSeries_X n)]
-    simpa only [Sum.elim_inl, Sum.elim_inr] using congrArg (F.toPowerSeries.subst ·) hpair.symm
-
-/-- **The Lie functor is not faithful.** Over a nontrivial ring of prime characteristic `p`, the
-multiplication-by-`p` endomorphism of the multiplicative formal group `𝔾ₘ(X, Y) = X + Y + XY` is
-the nonzero series `Xᵖ`, but its linear part vanishes. -/
-theorem linearPartRingHom_not_injective_toFormalLieGroup_𝔾ₘ (p : ℕ) [Fact p.Prime] [CharP R p]
-    [Nontrivial R] :
-    ¬ Function.Injective (linearPartRingHom (FormalGroup.𝔾ₘ (R := R)).toFormalLieGroup) := by
-  classical
-  intro hinj
-  have hp : ((p : ℕ) : (FormalGroup.𝔾ₘ (R := R)).toFormalLieGroup.End) = 0 :=
-    hinj (by rw [map_natCast, map_zero, ← Matrix.diagonal_natCast, CharP.cast_eq_zero,
-      Matrix.diagonal_zero])
-  let i : Fin (FormalGroup.𝔾ₘ (R := R)).toFormalLieGroup.dimension := ⟨0, by simp⟩
-  have hX := congrArg (fun f : (FormalGroup.𝔾ₘ (R := R)).toFormalLieGroup.End ↦
-    coeff (Finsupp.single i p) (f.toPowerSeries i)) hp
-  have h₁ := FormalGroup.nsmulSeries_𝔾ₘ_eq_X_pow_of_charP (R := R) p 1
-  rw [pow_one] at h₁
-  simp [FormalGroup.toPowerSeries_natCast_toFormalLieGroup, h₁, coeff_X_pow] at hX
 
 end End
 
