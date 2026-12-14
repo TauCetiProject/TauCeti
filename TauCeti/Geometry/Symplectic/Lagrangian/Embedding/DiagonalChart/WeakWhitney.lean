@@ -114,6 +114,27 @@ private theorem continuousAt_imageComp {u : C^∞⟮I, M; I.prod I, M × M⟯} (
   ContMDiffMap.continuousAt_manifoldWeakWhitney_of_apply_eq U (imageMap φ)
     (fun _ hf ↦ imageComp_apply φ hf) hu
 
+omit [FiniteDimensional ℝ E] [I.Boundaryless] [CompactSpace M] [T2Space M] in
+/-- The diagonal `x ↦ (x, x)` has values in `U`. -/
+private theorem diagonal_mem
+    (hφ₀ : ∀ x, ∃ h : (x, x) ∈ U, (φ ⟨(x, x), h⟩ : CotangentBundle I M) =
+      zeroSection (E →L[ℝ] ℝ) (fun y : M ↦ TangentSpace I y →L[ℝ] ℝ) x) (x : M) :
+    (ContMDiffMap.id.prodMk ContMDiffMap.id : C^∞⟮I, M; I.prod I, M × M⟯) x ∈ U := by
+  rw [ContMDiffMap.prodMk_apply, ContMDiffMap.id_apply]
+  exact (hφ₀ x).1
+
+omit [FiniteDimensional ℝ E] [I.Boundaryless] [CompactSpace M] [T2Space M] in
+/-- `φ` sends the diagonal to the zero section, the graph of the zero one-form. -/
+private theorem imageComp_diagonal
+    (hφ₀ : ∀ x, ∃ h : (x, x) ∈ U, (φ ⟨(x, x), h⟩ : CotangentBundle I M) =
+      zeroSection (E →L[ℝ] ℝ) (fun y : M ↦ TangentSpace I y →L[ℝ] ℝ) x) :
+    imageComp φ (ContMDiffMap.id.prodMk ContMDiffMap.id) =
+      (SmoothForm.degreeOneEquiv (0 : SmoothForm I M ℝ 1)).toContMDiffMap :=
+  ContMDiffMap.ext fun x ↦ by
+    rw [imageComp_apply φ (diagonal_mem φ hφ₀), imageMap_apply, map_zero,
+      ContMDiffSection.toContMDiffMap_zero_apply, ← (hφ₀ x).2]
+    simp only [ContMDiffMap.prodMk_apply, ContMDiffMap.id_apply]
+
 /-- For `k` close to the identity, the projection to `M` of the image under `φ` of the graph of `k`
 is a diffeomorphism, which tends to the identity as `k` tends to the identity. -/
 private theorem exists_tendsto_diffeomorph_proj_graph
@@ -127,7 +148,7 @@ private theorem exists_tendsto_diffeomorph_proj_graph
   set Γ : C^∞⟮I, M; I, M⟯ → C^∞⟮I, M; I.prod I, M × M⟯ := fun k ↦ ContMDiffMap.id.prodMk k
   have hΓ : Continuous Γ :=
     ContMDiffMap.continuous_prodMk_manifoldWeakWhitney.comp (continuous_const.prodMk continuous_id)
-  have hΓ₀ (x : M) : Γ ContMDiffMap.id x ∈ U := (hφ₀ x).1
+  have hΓ₀ (x : M) : Γ ContMDiffMap.id x ∈ U := diagonal_mem φ hφ₀ x
   -- The projection to `M` of the image under `φ` of the graph of `k`.
   let pr : C^∞⟮I.prod 𝓘(ℝ, E →L[ℝ] ℝ), CotangentBundle I M; I, M⟯ :=
     ⟨TotalSpace.proj, Bundle.contMDiff_proj _⟩
@@ -139,8 +160,10 @@ private theorem exists_tendsto_diffeomorph_proj_graph
   -- At the identity, the graph is the diagonal, which `φ` sends to the zero section.
   have hg₀ : g ContMDiffMap.id = (Diffeomorph.refl I M ∞).toContMDiffMap :=
     ContMDiffMap.ext fun x ↦ by
-      rw [hg hΓ₀]
-      exact congrArg Bundle.TotalSpace.proj (hφ₀ x).2
+      rw [ContMDiffMap.comp_apply, imageComp_diagonal φ hφ₀, map_zero,
+        ContMDiffSection.toContMDiffMap_zero_apply]
+      simp only [pr, ContMDiffMap.coeFn_mk, zeroSection_proj, coe_toContMDiffMap, coe_refl,
+        id_eq]
   have hgt : Tendsto g (𝓝 ContMDiffMap.id) (𝓝 (Diffeomorph.refl I M ∞).toContMDiffMap) :=
     hg₀ ▸ ((ContMDiffMap.continuous_postcomp_manifoldWeakWhitney pr).tendsto _).comp
       ((continuousAt_imageComp φ hΓ₀).tendsto.comp (hΓ.tendsto _))
@@ -194,15 +217,8 @@ theorem eventually_exists_smoothForm_symm_section_eq_graph_and_mem
       ((ContMDiffMap.continuous_comp_manifoldWeakWhitney.tendsto _).comp
         (tendsto_id.prodMk_nhds hft)))
   -- Their images under `φ` tend to the image of the diagonal, the zero section.
-  have hΔ (x : M) : (ContMDiffMap.id.prodMk ContMDiffMap.id : C^∞⟮I, M; I.prod I, M × M⟯) x ∈ U :=
-    (hφ₀ x).1
-  have hT₀ : imageComp φ (ContMDiffMap.id.prodMk ContMDiffMap.id) =
-      (SmoothForm.degreeOneEquiv (0 : SmoothForm I M ℝ 1)).toContMDiffMap :=
-    ContMDiffMap.ext fun x ↦ by
-      rw [imageComp_apply φ hΔ, imageMap_apply, ContMDiffSection.toContMDiffMap_apply, map_zero]
-      -- The zero section is the graph of the zero section of `T*M`, by definition.
-      exact (hφ₀ x).2
-  have hTt := hT₀ ▸ (continuousAt_imageComp φ hΔ).tendsto.comp hFt
+  have hTt := imageComp_diagonal φ hφ₀ ▸
+    (continuousAt_imageComp φ (diagonal_mem φ hφ₀)).tendsto.comp hFt
   filter_upwards [hD, hTt hN] with k ⟨hkU, hk⟩ hkN
   -- Over `y`, the covector is the image of the point of the graph of `k` over `f y = D⁻¹ y`.
   have hFk (y : M) : F k y = ((D k).symm y, k ((D k).symm y)) := by

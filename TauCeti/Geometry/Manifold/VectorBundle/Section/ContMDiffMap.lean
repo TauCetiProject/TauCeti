@@ -20,6 +20,8 @@ them; the zero section of the bundle is `(0 : Cₛ^n⟮I; F, V⟯).toContMDiffMa
 
 * `ContMDiffSection.toContMDiffMap`: a `C^n` section as a `C^n` map into the total space.
 * `ContMDiffSection.toContMDiffMap_injective`: a section is determined by its graph.
+* `ContMDiffSection.toContMDiffMap_zero_apply`: the graph of the zero section is the zero section
+  of the bundle.
 -/
 
 public section
@@ -54,5 +56,11 @@ theorem toContMDiffMap_injective :
 @[simp]
 theorem toContMDiffMap_inj {s t : Cₛ^n⟮I; F, V⟯} : s.toContMDiffMap = t.toContMDiffMap ↔ s = t :=
   toContMDiffMap_injective.eq_iff
+
+/-- The graph of the zero section is the zero section `Bundle.zeroSection` of the bundle. -/
+theorem toContMDiffMap_zero_apply [∀ x, AddCommGroup (V x)] [∀ x, Module 𝕜 (V x)]
+    [VectorBundle 𝕜 F V] (x : M) :
+    (0 : Cₛ^n⟮I; F, V⟯).toContMDiffMap x = zeroSection F V x :=
+  (rfl)
 
 end ContMDiffSection
