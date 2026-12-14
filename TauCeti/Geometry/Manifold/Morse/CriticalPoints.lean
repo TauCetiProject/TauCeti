@@ -843,12 +843,9 @@ theorem IsMorse.natCast_manifoldMorseIndex_neg_eq_neg_add_finrank (hf : IsMorse 
     (manifoldMorseIndex I (-f) p : ℤ) =
       -(manifoldMorseIndex I f (Set.equivOfEq criticalPoints_neg p) : ℤ) +
         Module.finrank ℝ E := by
-  -- `Set.equivOfEq` does not move the critical point.
-  have hp := hf.isManifoldNondegenerateCriticalPoint_of_mem_criticalPoints (x := (p : M))
-    (Set.equivOfEq criticalPoints_neg p).property
-  have := hp.manifoldMorseIndex_neg_add_manifoldMorseIndex_eq_finrank
-  change (manifoldMorseIndex I (-f) p : ℤ) =
-    -(manifoldMorseIndex I f p : ℤ) + Module.finrank ℝ E
+  simp only [Set.equivOfEq_apply]
+  have := (hf.isManifoldNondegenerateCriticalPoint_of_mem_criticalPoints
+    (by simpa using p.property)).manifoldMorseIndex_neg_add_manifoldMorseIndex_eq_finrank
   omega
 
 /-- **Critical points of complementary index.** For a Morse function `f`, the critical points of
