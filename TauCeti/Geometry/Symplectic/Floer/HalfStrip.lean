@@ -40,9 +40,10 @@ along a sequence.
 
 Under further assumptions, the paths converge for all `s → ∞`. Suppose that the derivative of `u`
 is bounded on the half-strip, that the suspension of the Hamiltonian vector field is globally
-Lipschitz, so that its time-one map `φ` is defined, and that the initial point `x(0)` of every
-chord in `K` is an isolated point of the intersection `L₀ ∩ φ⁻¹(L₁)`. For Lagrangian `L₀` and `L₁`
-this holds when `φ(L₀)` meets `L₁` transversally, the nondegeneracy of the chords
+Lipschitz (in place of the `C¹` assumption on `H`), so that its time-one map `φ` is defined, and
+that the initial point `x(0)` of every chord in `K` is an isolated point of the intersection
+`L₀ ∩ φ⁻¹(L₁)`. For Lagrangian `L₀` and `L₁` this holds when `φ(L₀)` meets `L₁` transversally, the
+nondegeneracy of the chords
 (`TauCeti.IsNondegenerateChord.eventually_timeDependentFlowOf_apply_ne_apply` on manifolds). Then
 the paths `t ↦ u(s, t)` converge uniformly on `[0, 1]` to a single chord as `s → ∞`
 (`TauCeti.SymplecticForm.exists_mem_mem_hasDerivWithinAt_tendstoUniformlyOn_atTop_of_floer`), and
@@ -130,6 +131,13 @@ theorem exists_mem_mem_hasDerivWithinAt_tendstoUniformlyOn_of_floer_Iio
     (lintegral_norm_sq_sliceDefect_ne_top (measurableSet_Iio.prod measurableSet_Icc) hc hJc hJM
       hfloer hE)
 
+/-- A Hamiltonian whose suspended vector field is Lipschitz has a jointly continuous Hamiltonian
+vector field. -/
+private theorem continuous_uncurry_hamiltonianVectorField_of_lipschitzWith {L : ℝ≥0}
+    (hL : LipschitzWith L (ω.timeDependentHamiltonianSuspension H)) :
+    Continuous (uncurry fun t x ↦ ω.hamiltonianVectorField (H t) x) :=
+  (continuous_snd.comp hL.continuous).congr fun ⟨t, x⟩ ↦ by simp
+
 /-- Hamiltonian chords through isolated points of `L₀ ∩ φ⁻¹(L₁)`, for the time-one map `φ` of `H`,
 are isolated among the Hamiltonian chords from `L₀` to `L₁`. -/
 private theorem exists_pos_forall_eqOn_of_eventually_notMem_timeDependentHamiltonianFlow
@@ -145,8 +153,8 @@ private theorem exists_pos_forall_eqOn_of_eventually_notMem_timeDependentHamilto
   obtain ⟨ε, hε, h⟩ := exists_pos_forall_eqOn_of_eventually_notMem _ hx hiso
   exact ⟨ε, hε, fun y hy₀ hy₁ _ hy hyx ↦ h y hy₀ hy₁ hy (hyx 0 (left_mem_Icc.2 zero_le_one))⟩
 
-/-- **Finite-energy Floer half-strips converge to isolated chords.** Let `H` be a `C¹`
-Hamiltonian, `L₀` and `L₁` closed sets, and let `u` be `C¹` on the half-plane `s > a`, solving
+/-- **Finite-energy Floer half-strips converge to isolated chords.** Let `H` be a Hamiltonian,
+`L₀` and `L₁` closed sets, and let `u` be `C¹` on the half-plane `s > a`, solving
 the Floer equation `∂_s u + J (∂_t u - X_{H_t}(u)) = 0` on `(a, ∞) × [0, 1]` for uniformly tame
 almost complex structures `J z`, with `u(s, 0) ∈ L₀`, `u(s, 1) ∈ L₁` and `u(s, t)` in a compact
 set `K` there. Suppose that the energy of `u` over the half-strip is finite, that its derivative
@@ -155,7 +163,7 @@ that the time-one map `φ` of `H` is defined, and that the initial point of ever
 from `L₀` to `L₁` in `K` is an isolated point of `L₀ ∩ φ⁻¹(L₁)`. Then the paths `t ↦ u(s, t)`
 converge uniformly on `[0, 1]`, as `s → ∞`, to a single Hamiltonian chord `x`. -/
 theorem exists_mem_mem_hasDerivWithinAt_tendstoUniformlyOn_atTop_of_floer
-    (hH : ContDiff ℝ 1 (uncurry H)) (hu : ContDiffOn ℝ 1 u (Ioi a ×ˢ univ)) (hK : IsCompact K)
+    (hu : ContDiffOn ℝ 1 u (Ioi a ×ˢ univ)) (hK : IsCompact K)
     (huK : ∀ s, a < s → ∀ t ∈ Icc (0 : ℝ) 1, u (s, t) ∈ K) (hL₀ : IsClosed L₀)
     (hL₁ : IsClosed L₁) (hu₀ : ∀ s, a < s → u (s, 0) ∈ L₀) (hu₁ : ∀ s, a < s → u (s, 1) ∈ L₁)
     (hc : 0 < c) (hJc : ∀ z ∈ Ioi a ×ˢ Icc 0 1, ∀ v, c * ‖v‖ ^ 2 ≤ ω v (J z v))
@@ -175,7 +183,7 @@ theorem exists_mem_mem_hasDerivWithinAt_tendstoUniformlyOn_atTop_of_floer
         HasDerivWithinAt x (ω.hamiltonianVectorField (H t) (x t)) (Icc 0 1) t) ∧
       TendstoUniformlyOn (fun s t ↦ u (s, t)) x atTop (Icc 0 1) :=
   TauCeti.exists_mem_mem_hasDerivWithinAt_tendstoUniformlyOn_atTop hu
-    (ω.contDiff_hamiltonianVectorField_uncurry (n := 0) (by simpa using hH)).continuous hK huK
+    (continuous_uncurry_hamiltonianVectorField_of_lipschitzWith hL) hK huK
     hL₀ hL₁ hu₀ hu₁
     (lintegral_norm_sq_sliceDefect_ne_top (measurableSet_Ioi.prod measurableSet_Icc) hc hJc hJM
       hfloer hE) hC fun x hx₀ hx₁ hxK hx ↦
@@ -183,7 +191,7 @@ theorem exists_mem_mem_hasDerivWithinAt_tendstoUniformlyOn_atTop_of_floer
       (hnd x hx₀ hx₁ hxK hx)
 
 /-- **Finite-energy Floer half-strips converge to isolated chords at the negative end.** Let
-`H` be a `C¹` Hamiltonian, `L₀` and `L₁` closed sets, and let `u` be `C¹` on the half-plane
+`H` be a Hamiltonian, `L₀` and `L₁` closed sets, and let `u` be `C¹` on the half-plane
 `s < a`, solving the Floer equation `∂_s u + J (∂_t u - X_{H_t}(u)) = 0` on `(-∞, a) × [0, 1]` for
 uniformly tame almost complex structures `J z`, with `u(s, 0) ∈ L₀`, `u(s, 1) ∈ L₁` and `u(s, t)`
 in a compact set `K` there. Suppose that the energy of `u` over the half-strip is finite, that its
@@ -192,7 +200,7 @@ Lipschitz, so that the time-one map `φ` of `H` is defined, and that the initial
 Hamiltonian chord from `L₀` to `L₁` in `K` is an isolated point of `L₀ ∩ φ⁻¹(L₁)`. Then the paths
 `t ↦ u(s, t)` converge uniformly on `[0, 1]`, as `s → -∞`, to a single Hamiltonian chord `x`. -/
 theorem exists_mem_mem_hasDerivWithinAt_tendstoUniformlyOn_atBot_of_floer
-    (hH : ContDiff ℝ 1 (uncurry H)) (hu : ContDiffOn ℝ 1 u (Iio a ×ˢ univ)) (hK : IsCompact K)
+    (hu : ContDiffOn ℝ 1 u (Iio a ×ˢ univ)) (hK : IsCompact K)
     (huK : ∀ s, s < a → ∀ t ∈ Icc (0 : ℝ) 1, u (s, t) ∈ K) (hL₀ : IsClosed L₀)
     (hL₁ : IsClosed L₁) (hu₀ : ∀ s, s < a → u (s, 0) ∈ L₀) (hu₁ : ∀ s, s < a → u (s, 1) ∈ L₁)
     (hc : 0 < c) (hJc : ∀ z ∈ Iio a ×ˢ Icc 0 1, ∀ v, c * ‖v‖ ^ 2 ≤ ω v (J z v))
@@ -212,7 +220,7 @@ theorem exists_mem_mem_hasDerivWithinAt_tendstoUniformlyOn_atBot_of_floer
         HasDerivWithinAt x (ω.hamiltonianVectorField (H t) (x t)) (Icc 0 1) t) ∧
       TendstoUniformlyOn (fun s t ↦ u (s, t)) x atBot (Icc 0 1) :=
   TauCeti.exists_mem_mem_hasDerivWithinAt_tendstoUniformlyOn_atBot hu
-    (ω.contDiff_hamiltonianVectorField_uncurry (n := 0) (by simpa using hH)).continuous hK huK
+    (continuous_uncurry_hamiltonianVectorField_of_lipschitzWith hL) hK huK
     hL₀ hL₁ hu₀ hu₁
     (lintegral_norm_sq_sliceDefect_ne_top (measurableSet_Iio.prod measurableSet_Icc) hc hJc hJM
       hfloer hE) hC fun x hx₀ hx₁ hxK hx ↦
