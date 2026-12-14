@@ -17,7 +17,9 @@ import TauCeti.Data.Matrix.DotProduct
 import TauCeti.LinearAlgebra.BilinearForm.Dual.Basis
 import TauCeti.LinearAlgebra.BilinearForm.Orthogonal
 import TauCeti.LinearAlgebra.BilinearForm.Prod
+import TauCeti.LinearAlgebra.BilinearMap.Sum
 import TauCeti.LinearAlgebra.Matrix.Adjugate.Basic
+import TauCeti.LinearAlgebra.Matrix.Congruence
 import TauCeti.LinearAlgebra.Matrix.Symmetric
 import TauCeti.LinearAlgebra.Matrix.ToLin
 
@@ -45,9 +47,13 @@ A linearly independent family is a basis of its span. Its Gram determinant there
 from the Gram determinant in any other finite basis of the span by a unit square, even when
 the restricted form is degenerate. An isometry
 `Matrix.toBilin' G ≅ Matrix.toBilin' G'` turns a family with Gram matrix `G` into one with Gram
-matrix `G'` and the same span. Exchanging a block orthogonal to a common submodule `T` scales the
-Gram determinant of the sum by the ratio of the block determinants up to a unit square. More
-precisely, both Gram determinants factor through a common scalar, even when `T` is not free.
+matrix `G'` and the same span.
+
+Suppose two finite families indexed by the same type have Gram matrices `c • A` and `c • A'`
+and are both left-orthogonal to a common submodule `T`. If `c`, `det A` and `det A'` are
+non-zero-divisors, adjoining `T` to their spans gives two submodules whose Gram determinants
+in any finite bases are `q * det A` and `q * det A'` up to unit squares, with the same scalar
+`q`. The block determinants need not be units, and `T` need not be free.
 
 Gram determinants transform by the square of the coordinate-map determinant, and reindexing a
 basis does not change them. Consequently, the Gram determinants of equivalent bilinear forms, in
@@ -138,8 +144,10 @@ by a Gram matrix.
   of a linearly independent family agrees up to a unit square with that of its span in any
   finite basis.
 * `LinearMap.BilinForm.exists_det_toMatrix_eq_unit_sq_mul_det_mul_of_eq_sup` and
-  `LinearMap.BilinForm.isSquare_mul_det_mul_det_of_eq_span`: exchanging a block orthogonal to a
-  common submodule gives Gram determinants with a common factor up to unit squares.
+  `LinearMap.BilinForm.isSquare_mul_det_mul_det_of_eq_span`: for blocks `c • A` and `c • A'`
+  left-orthogonal to the same submodule, assume `c`, `det A` and `det A'` are non-zero-divisors.
+  The Gram determinants of the sums are `q * det A` and `q * det A'` up to unit squares for
+  a common `q`, so the square test on `u * det A * det A'` passes to the sums.
 -/
 
 public section
@@ -282,16 +290,8 @@ theorem sum_sum_transpose_mul_mul_smul_apply {R M N I J : Type*} [CommSemiring R
     (A : Matrix I I R) (W : Matrix I J R) (B : M →ₗ[R] M →ₗ[R] N) (e : J → M) :
     ∑ k, ∑ l, (Wᵀ * A * W) k l • B (e k) (e l) =
       ∑ i, ∑ j, A i j • B (∑ k, W i k • e k) (∑ l, W j l • e l) := by
-  simp only [map_sum, map_smul, LinearMap.sum_apply, LinearMap.smul_apply, Matrix.mul_apply,
-    Matrix.transpose_apply, Finset.sum_mul, Finset.sum_smul, Finset.smul_sum, smul_smul]
-  -- Group the row and column indices into pairs, then exchange the two sums.
-  rw [← Fintype.sum_prod_type' (α₁ := J) (α₂ := J), ← Fintype.sum_prod_type' (α₁ := I) (α₂ := I)]
-  simp only [← Fintype.sum_prod_type_right' (α₁ := I) (α₂ := I),
-    ← Fintype.sum_prod_type_right' (α₁ := J) (α₂ := J)]
-  rw [Finset.sum_comm]
-  refine Finset.sum_congr rfl fun _ _ ↦ Finset.sum_congr rfl fun _ _ ↦ ?_
-  congr 1
-  ring
+  simpa only [transpose_transpose, transpose_apply, LinearMap.apply_sum_smul_sum_smul,
+    smul_smul] using (sum_sum_smul_congruence Wᵀ A (fun k l ↦ B (e k) (e l))).symm
 
 end BilinearSum
 
@@ -770,12 +770,11 @@ theorem exists_span_range_eq_of_equivalent_toBilin' {ι κ : Type*} [Fintype ι]
   obtain ⟨ψ⟩ := h
   -- `Φ` sends a coordinate vector to the corresponding combination of `v`.
   let Φ := Fintype.linearCombination R v
+  have hmat : (B.comp Φ Φ).toMatrix' = G := by
+    ext i j
+    simp [Φ, hG]
   have hΦ (x y : ι → R) : B (Φ x) (Φ y) = Matrix.toBilin' G x y := by
-    simp only [Φ, Fintype.linearCombination_apply, Matrix.toBilin'_apply, map_sum, map_smul,
-      LinearMap.sum_apply, LinearMap.smul_apply, smul_eq_mul, hG]
-    rw [Finset.sum_comm]
-    simp only [Finset.mul_sum]
-    exact Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ mul_comm (y i) _
+    rw [← hmat, Matrix.toBilin'_toMatrix', comp_apply]
   let b := (Pi.basisFun R κ).map ψ.symm.toLinearEquiv
   refine ⟨fun i ↦ Φ (b i), fun i j ↦ ?_, ?_⟩
   · simp [b, hΦ, Matrix.toBilin'_single]
