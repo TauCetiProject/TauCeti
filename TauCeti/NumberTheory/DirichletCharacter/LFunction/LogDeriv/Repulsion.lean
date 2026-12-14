@@ -50,7 +50,7 @@ private theorem localDivisor_pos_of_zero {N : ℕ} [NeZero N] (χ : DirichletCha
     (fun w _ ↦ (χ.analyticAt_entireLFunction w).meromorphicAt)
     (χ.analyticAt_entireLFunction w) hw (by
       rw [(χ.analyticAt_entireLFunction w).meromorphicOrderAt_eq]
-      simp [χ.analyticOrderAt_entireLFunction_ne_top w])).2 h
+      simpa using χ.analyticOrderAt_entireLFunction_ne_top w)).2 h
 
 private noncomputable def pairedDivisor {N : ℕ} [NeZero N]
     (χ ψ : DirichletCharacter ℂ N) (z : ℂ) (β : ℝ) :

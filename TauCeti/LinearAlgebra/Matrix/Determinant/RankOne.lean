@@ -92,6 +92,13 @@ theorem det_add_vecMulVec (A : Matrix ι ι R) (u v : ι → R) :
   rw [Finset.sum_comm]
   exact congrArg _ <| Finset.sum_congr rfl fun _ _ ↦ Finset.sum_congr rfl fun _ _ ↦ by ring
 
+/-- A rank-one perturbation changes the determinant by the weighted sum of determinants
+obtained by replacing each column of `A` by `u`. No invertibility of `A` is required. -/
+theorem det_add_vecMulVec_eq_add_sum_det_updateCol (A : Matrix ι ι R) (u v : ι → R) :
+    (A + vecMulVec u v).det = A.det + ∑ k, v k * (A.updateCol k u).det := by
+  rw [det_add_vecMulVec, ← cramer_eq_adjugate_mulVec]
+  simp only [dotProduct, cramer_apply]
+
 /-- The determinant is affine in the coefficient of a rank-one perturbation.
 No invertibility assumption on `A` or on the scalar is required. -/
 theorem det_add_smul_vecMulVec (A : Matrix ι ι R) (u v : ι → R) (c : R) :

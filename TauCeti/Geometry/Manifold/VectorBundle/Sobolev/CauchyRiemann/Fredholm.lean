@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Fredholm.ClosedRange
 public import TauCeti.Analysis.Fredholm.CompactPerturbation
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.CauchyRiemann.Cokernel
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.CauchyRiemann.Perturbation.SobolevCoeff
+import TauCeti.Geometry.Manifold.VectorBundle.Trivialization
 
 /-!
 # Real Cauchy–Riemann operators on closed surfaces are Fredholm

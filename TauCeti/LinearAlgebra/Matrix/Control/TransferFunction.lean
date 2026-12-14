@@ -7,6 +7,8 @@ module
 
 public import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 public import Mathlib.LinearAlgebra.Matrix.ToLin
+public import Mathlib.Topology.Algebra.Field
+public import Mathlib.Topology.Instances.Matrix
 public import TauCeti.Data.Matrix.Mul
 
 /-!
@@ -32,6 +34,7 @@ reduced pencil is invertible; and if `lᵀ C (s E − A)⁻¹` lies in the range
 
 ## Main results
 
+* `Matrix.continuousAt_transferFunction`: continuity at each regular point of the pencil.
 * `Matrix.reducedTransfer_eq`: `Hᵣ(s) = C V (Wᵀ (s E − A) V)⁻¹ Wᵀ B`.
 * `Matrix.transferFunction_mulVec_eq_of_mem_range`: right tangential interpolation.
 * `Matrix.vecMul_transferFunction_eq_of_mem_range`: left tangential interpolation.
@@ -40,8 +43,8 @@ reduced pencil is invertible; and if `lᵀ C (s E − A)⁻¹` lies in the range
 
 `⁻¹` is Mathlib's `Matrix.inv`, which is `0` for a matrix whose determinant is not a unit; the
 interpolation theorems assume that the determinants of both pencils `s E − A` and
-`s Wᵀ E V − Wᵀ A V` are units. The statements are linear algebra over a commutative ring; in the
-applications the ring is `ℂ`.
+`s Wᵀ E V − Wᵀ A V` are units. The interpolation statements work over a commutative ring.
+Continuity uses a topological field, with `ℂ` as the main example.
 
 The proof of right tangential interpolation is adapted from B. Braams, `lean-NASC`
 (<https://github.com/bjbraams/lean-NASC>), file `NASC/ModelReduction/ReducedModels.lean`
@@ -71,6 +74,20 @@ def transferFunction [Fintype n] [DecidableEq n] (E A : Matrix n n R) (B : Matri
 theorem transferFunction_def [Fintype n] [DecidableEq n] (E A : Matrix n n R)
     (B : Matrix n m R) (C : Matrix q n R) (s : R) :
     transferFunction E A B C s = C * (s • E - A)⁻¹ * B := (rfl)
+
+/-- The transfer function of a descriptor system over a topological field is continuous
+at each point where its pencil is invertible. -/
+theorem continuousAt_transferFunction {K : Type*} [Field K] [TopologicalSpace K]
+    [IsTopologicalDivisionRing K] [Fintype n] [DecidableEq n] {E A : Matrix n n K}
+    (B : Matrix n m K) (C : Matrix q n K) {s : K} (hk : IsUnit (s • E - A).det) :
+    ContinuousAt (transferFunction E A B C) s := by
+  have hc : Continuous fun z : K => z • E - A := by fun_prop
+  have hi := continuousAt_matrix_inv (s • E - A)
+    (by rw [Ring.inverse_eq_inv']; exact continuousAt_inv₀ hk.ne_zero)
+  have hm : Continuous fun D : Matrix n n K => C * D * B := by fun_prop
+  have hinv : ContinuousAt (fun z : K => (z • E - A)⁻¹) s :=
+    hi.comp (f := fun z : K => z • E - A) hc.continuousAt
+  exact hm.continuousAt.comp hinv
 
 /-- The transfer function of the Petrov–Galerkin projection `(Wᵀ E V, Wᵀ A V, Wᵀ B, C V)` of a
 descriptor system, with trial matrix `V` and test matrix `W`. The transpose `Wᵀ` is used, not the

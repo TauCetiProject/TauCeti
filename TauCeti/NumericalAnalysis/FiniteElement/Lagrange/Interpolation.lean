@@ -147,7 +147,8 @@ theorem exists_abs_le_sum_seminorm_of_mem_closedInterior (σ : ℝ) (r : ℕ)
   refine ⟨C, hC₀, fun K hK w g hg hw x hx ↦ ?_⟩
   have hspan := K.affineSpan_eq_top finrank_euclideanSpace_fin
   rw [← K.closure_cellOpen (K.cellOpen_nonempty hspan)] at hx hg
-  have h := hC K.cellOpen K.incenter K.inradius K.isBounded_cellOpen K.inradius_pos
+  have h := hC K.cellOpen K.incenter K.inradius
+    (by simpa only [K.coe_cellOpen] using K.isBounded_interior_closedInterior) K.inradius_pos
     (fun z hz ↦ K.convex_cellOpen.starConvex (K.ball_subset_cellOpen hspan hz))
     (K.diam_cellOpen_le_two_mul_inradius hK) w hg hw x hx
   rwa [K.diam_cellOpen (K.cellOpen_nonempty hspan), Fintype.card_fin] at h
@@ -169,7 +170,8 @@ theorem exists_bramble_hilbert_of_cellDiam_le (σ : ℝ) (s : ℕ) :
   refine ⟨C, hC₀, fun K hK u ↦ ?_⟩
   have hspan := K.affineSpan_eq_top finrank_euclideanSpace_fin
   rw [← K.diam_cellOpen (K.cellOpen_nonempty hspan)]
-  exact hC K.cellOpen K.incenter K.inradius K.isBounded_cellOpen K.inradius_pos
+  exact hC K.cellOpen K.incenter K.inradius
+    (by simpa only [K.coe_cellOpen] using K.isBounded_interior_closedInterior) K.inradius_pos
     (fun z hz ↦ K.convex_cellOpen.starConvex (K.ball_subset_cellOpen hspan hz))
     (K.diam_cellOpen_le_two_mul_inradius hK) u
 
@@ -218,7 +220,8 @@ theorem exists_lagrangeInterpolation_error_le (σ : ℝ) {k r m : ℕ} (hk : 1 �
   obtain ⟨C₃, hC₃, hC₃K⟩ := exists_seminorm_le_of_forall_abs_node_le (d := d) (p := p) σ k m
   refine ⟨C₁ + C₃ * (C₂ * ((s + 2) * C₁)), by positivity, fun K hK u f q hf hu hq ↦ ?_⟩
   obtain ⟨hqk, hqn⟩ := K.isLagrangeInterpolant_iff.1 hq
-  have hb := K.isBounded_cellOpen
+  have hb : Bornology.IsBounded (K.cellOpen : Set (EuclideanSpace ℝ (Fin d))) := by
+    simpa only [K.coe_cellOpen] using K.isBounded_interior_closedInterior
   have hh : 0 < K.cellDiam := K.cellDiam_pos
   set h := K.cellDiam
   set t := Wkp.seminorm (s + 1) (s + 1) le_rfl u
