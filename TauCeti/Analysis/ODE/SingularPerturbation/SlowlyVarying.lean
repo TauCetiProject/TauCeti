@@ -8,7 +8,9 @@ module
 public import Mathlib.Analysis.Calculus.Deriv.Basic
 public import Mathlib.Analysis.Normed.Algebra.Exponential
 public import Mathlib.Analysis.SpecialFunctions.Exp
+import TauCeti.Analysis.LaplaceTransform.GammaKernel
 import TauCeti.Analysis.ODE.VariationOfConstants
+import TauCeti.Analysis.SpecialFunctions.Integrals.Basic
 
 /-!
 # Slowly varying fast systems
@@ -36,7 +38,7 @@ smallness of `ε` relative to the variation `q` that makes the frozen-time decay
 ## Proof
 
 Freeze the coefficient at the final time `τ`. By variation of constants
-(`TauCeti.eq_propagator_apply_add_integral`) for the constant operator `A τ`,
+(`TauCeti.eq_exp_smul_apply_add_integral_of_hasDerivWithinAt`) for the constant operator `A τ`,
 
 `z τ = exp (((τ - s) / ε) A τ) z s + ∫ₛ^τ exp (((τ - σ) / ε) A τ) ε⁻¹ ((A σ - A τ) z σ + r σ) dσ`.
 
@@ -62,68 +64,6 @@ open MeasureTheory Set intervalIntegral Real
 namespace TauCeti
 
 variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [CompleteSpace F]
-
-/-- `∫ₛ^τ e^{-κ (τ - σ)} dσ ≤ 1 / κ` for `κ > 0`. -/
-private theorem integral_exp_neg_mul_sub_le {κ : ℝ} (hκ : 0 < κ) (s τ : ℝ) :
-    ∫ σ in s..τ, exp (-κ * (τ - σ)) ≤ 1 / κ := by
-  have hderiv (σ : ℝ) : HasDerivAt (fun σ ↦ exp (-κ * (τ - σ)) / κ) (exp (-κ * (τ - σ))) σ := by
-    refine ((((hasDerivAt_id' σ).const_sub τ).const_mul (-κ)).exp.div_const κ).congr_deriv ?_
-    field_simp
-  rw [integral_eq_sub_of_hasDerivAt (fun σ _ ↦ hderiv σ)
-    ((by fun_prop : Continuous fun σ ↦ exp (-κ * (τ - σ))).intervalIntegrable _ _)]
-  simp only [sub_self, mul_zero, exp_zero]
-  have : 0 ≤ exp (-κ * (τ - s)) / κ := by positivity
-  linarith
-
-/-- `∫ₛ^τ (τ - σ) e^{-κ (τ - σ)} dσ ≤ 1 / κ²` for `κ > 0`. -/
-private theorem integral_sub_mul_exp_neg_mul_sub_le {κ : ℝ} (hκ : 0 < κ) {s τ : ℝ}
-    (hsτ : s ≤ τ) :
-    ∫ σ in s..τ, (τ - σ) * exp (-κ * (τ - σ)) ≤ 1 / κ ^ 2 := by
-  have hderiv (σ : ℝ) : HasDerivAt (fun σ ↦ (1 + κ * (τ - σ)) * exp (-κ * (τ - σ)) / κ ^ 2)
-      ((τ - σ) * exp (-κ * (τ - σ))) σ := by
-    have h₁ := ((hasDerivAt_id' σ).const_sub τ).const_mul κ |>.const_add 1
-    have h₂ := (((hasDerivAt_id' σ).const_sub τ).const_mul (-κ)).exp
-    refine ((h₁.mul h₂).div_const (κ ^ 2)).congr_deriv ?_
-    field_simp
-    ring
-  rw [integral_eq_sub_of_hasDerivAt (fun σ _ ↦ hderiv σ)
-    ((by fun_prop : Continuous fun σ ↦ (τ - σ) * exp (-κ * (τ - σ))).intervalIntegrable _ _)]
-  simp only [sub_self, mul_zero, add_zero, exp_zero, one_mul]
-  have : 0 ≤ (1 + κ * (τ - s)) * exp (-κ * (τ - s)) / κ ^ 2 := by
-    have : 0 ≤ τ - s := sub_nonneg.2 hsτ
-    positivity
-  linarith
-
-/-- **Freezing the coefficient.** A solution of `ε z' = A σ z + r σ` on `[s, τ]` satisfies the
-variation of constants formula for the constant operator `B`, with `(A σ - B) z σ + r σ` as
-forcing. -/
-private theorem eq_exp_smul_apply_add_integral {A : ℝ → F →L[ℝ] F} {r z : ℝ → F} {ε s τ : ℝ}
-    (B : F →L[ℝ] F) (hsτ : s ≤ τ) (hA : ContinuousOn A (Icc s τ))
-    (hr : ContinuousOn r (Icc s τ))
-    (hz : ∀ σ ∈ Icc s τ, HasDerivWithinAt z (ε⁻¹ • (A σ (z σ) + r σ)) (Icc s τ) σ) :
-    z τ = NormedSpace.exp (((τ - s) / ε) • B) (z s) +
-      ∫ σ in s..τ, NormedSpace.exp (((τ - σ) / ε) • B) (ε⁻¹ • ((A σ - B) (z σ) + r σ)) := by
-  have hzc : ContinuousOn z (Icc s τ) := fun σ hσ ↦ (hz σ hσ).continuousWithinAt
-  have hz' : ContinuousOn (fun σ ↦ ε⁻¹ • (A σ (z σ) + r σ)) (Icc s τ) :=
-    ((hA.clm_apply hzc).add hr).const_smul _
-  have hF : ContinuousOn (fun σ ↦ ε⁻¹ • ((A σ - B) (z σ) + r σ)) (Icc s τ) :=
-    (((hA.sub continuousOn_const).clm_apply hzc).add hr).const_smul _
-  -- `z` solves the integral equation of `z' = ε⁻¹ B z + ε⁻¹ ((A σ - B) z + r σ)`.
-  have hint : ∀ u ∈ Icc s τ, z u = z s + ∫ v in s..u,
-      ((fun _ ↦ ε⁻¹ • B) v (z v) + ε⁻¹ • ((A v - B) (z v) + r v)) := by
-    intro u hu
-    have hsub : Icc s u ⊆ Icc s τ := Icc_subset_Icc_right hu.2
-    rw [integral_congr (g := fun v ↦ ε⁻¹ • (A v (z v) + r v)) fun v _ ↦ by
-        simp only [smul_apply, sub_apply, smul_add, smul_sub]
-        abel,
-      integral_eq_sub_of_hasDeriv_right_of_le hu.1 (hzc.mono hsub)
-        (fun v hv ↦ ((hz v (Ioo_subset_Icc_self ⟨hv.1, hv.2.trans_le hu.2⟩)).hasDerivAt
-          (Icc_mem_nhds hv.1 (hv.2.trans_le hu.2))).hasDerivWithinAt)
-        ((hz'.mono hsub).intervalIntegrable_of_Icc hu.1)]
-    abel
-  have h := eq_propagator_apply_add_integral (𝕜 := ℝ) (P := fun _ ↦ ε⁻¹ • B)
-    continuousOn_const.integrableOn_Icc hF.integrableOn_Icc ⟨le_rfl, hsτ⟩ ⟨hsτ, le_rfl⟩ hzc hint
-  simpa only [propagator_const, RCLike.ofReal_real_eq_id, id, smul_smul, div_eq_mul_inv] using h
 
 omit [CompleteSpace F] in
 /-- The integrand of the frozen variation of constants formula. Write `κ = γ / ε`. If
@@ -213,8 +153,17 @@ private theorem norm_integral_exp_smul_apply_le {A : ℝ → F →L[ℝ] F} {r z
   calc _ ≤ K * I₁ + ε⁻¹ * C * ρ * I₀ := hint
     _ ≤ K * (1 / (γ / ε) ^ 2) + ε⁻¹ * C * ρ * (1 / (γ / ε)) := by
         gcongr
-        · exact integral_sub_mul_exp_neg_mul_sub_le hκ hsτ
-        · exact integral_exp_neg_mul_sub_le hκ s τ
+        · -- The Gamma kernel `u ↦ u e^{-κ u}` has mass `1 / κ²` on `(0, ∞)`.
+          have h := setIntegral_pow_mul_exp_neg_mul_div_factorial_le 1 hκ
+            (s := Ioc 0 (τ - s)) (ae_of_all _ Ioc_subset_Ioi_self)
+          simp only [pow_one, Nat.factorial_one, Nat.cast_one, div_one] at h
+          simp only [I₁, neg_mul]
+          rw [integral_comp_sub_left (fun u ↦ u * exp (-(γ / ε * u))) τ, sub_self,
+            integral_of_le (sub_nonneg.2 hsτ), one_div]
+          exact h
+        · simp only [I₀, neg_mul]
+          rw [integral_comp_sub_left (fun u ↦ exp (-(γ / ε * u))) τ, sub_self]
+          exact integral_exp_neg_mul_le hκ (τ - s)
     _ = ε * C * q / γ ^ 2 * (M * E₀ + Q) + Q / 2 := by
         simp only [hK, hQ]
         field_simp
@@ -242,7 +191,7 @@ private theorem norm_le_of_slowlyVarying_of_le {A : ℝ → F →L[ℝ] F} {r z 
     have h₁ : 0 ≤ γ / ε * (τ - s) := mul_nonneg (div_pos hγ hε).le (sub_nonneg.2 hsτ)
     have h₂ : -2 * γ * ((τ - s) / ε) = -(γ / ε) * (τ - s) - γ / ε * (τ - s) := by ring
     exact mul_le_mul_of_nonneg_left (exp_le_exp.2 (by linarith)) hC
-  rw [eq_exp_smul_apply_add_integral (A τ) hsτ hAc hr hz]
+  rw [eq_exp_smul_apply_add_integral_of_hasDerivWithinAt (A τ) hsτ hAc hr hz]
   calc _ ≤ C * exp (-(γ / ε) * (τ - s)) * ‖z s‖ +
         (M / 2 * exp (-(γ / ε) * (τ - s)) + 2 * C * ρ / γ) := (norm_add_le _ _).trans
         (add_le_add h₀ (norm_integral_exp_smul_apply_le hγ hε hsτ hA hq0 hq hsmall hρ hM hzM))
