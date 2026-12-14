@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Combinatorics.SimpleGraph.Connectivity.Subgraph
 public import Mathlib.Combinatorics.SimpleGraph.CycleGraph
 public import Mathlib.Combinatorics.SimpleGraph.Metric
 public import Mathlib.Combinatorics.SimpleGraph.Walk.Chord
@@ -22,7 +23,8 @@ induced cycle graphs.
   chordless path, and a walk inside a set of vertices can be replaced by a chordless path inside
   the same set.
 * A chordless cycle of length `n` spans an induced copy of `cycleGraph n`: its vertices, in order,
-  give an embedding of `cycleGraph n` that preserves and reflects adjacency.
+  give an embedding of `cycleGraph n` that preserves and reflects adjacency. Conversely, for
+  `n ≥ 3` every induced copy carries a cycle of length `n` whose walk spans an induced subgraph.
 
 These are the two facts that turn chordless cycles built from paths into induced cycle graphs, as
 in the theory of chordal graphs.
@@ -35,10 +37,14 @@ in the theory of chordal graphs.
 * `SimpleGraph.Reachable.exists_isPath_isChordless`: reachable vertices are joined by a chordless
   path.
 * `SimpleGraph.Walk.exists_isPath_isChordless_of_forall_mem_support`: the same inside a vertex set.
+* `SimpleGraph.Walk.IsChordless.of_isSubwalk`: a contiguous subwalk of a chordless path is
+  chordless.
 * `SimpleGraph.Walk.IsChordless.append_of_forall_mem_support`: two chordless walks with no edges
   between their private parts append to a chordless walk.
 * `SimpleGraph.Walk.IsChordless.cycleGraph_isIndContained`: a chordless cycle of length `n` gives an
   induced copy of `cycleGraph n`.
+* `SimpleGraph.cycleGraph_isIndContained_iff` shows that for `n ≥ 3`, a graph contains an induced
+  copy of `cycleGraph n` exactly when it has a cycle of length `n` that spans an induced subgraph.
 
 ## Implementation notes
 
@@ -97,6 +103,48 @@ theorem exists_isPath_isChordless_of_forall_mem_support (p : G.Walk u v) {s : Se
     hqc.map (Embedding.induce s), fun w hw ↦ ?_⟩
   obtain ⟨x, -, rfl⟩ := List.mem_map.1 ((q.support_map _) ▸ hw)
   exact x.property
+
+/-- The reverse of a chordless walk is chordless. -/
+theorem IsChordless.reverse {p : G.Walk u v} (hp : p.IsChordless) : p.reverse.IsChordless := by
+  rw [isChordless_iff_forall_mem_edges] at hp ⊢
+  intro a b ha hb hab
+  rw [support_reverse, List.mem_reverse] at ha hb
+  rw [edges_reverse, List.mem_reverse]
+  exact hp ha hb hab
+
+@[simp]
+theorem isChordless_reverse {p : G.Walk u v} : p.reverse.IsChordless ↔ p.IsChordless :=
+  ⟨fun h ↦ by simpa using h.reverse, IsChordless.reverse⟩
+
+/-- If `p` followed by `q` is a chordless path, then `p` is chordless. -/
+theorem IsChordless.of_append_left {w : V} {p : G.Walk u v} {q : G.Walk v w}
+    (hpq : (p.append q).IsPath) (hc : (p.append q).IsChordless) : p.IsChordless := by
+  rw [isChordless_iff_forall_mem_edges] at hc ⊢
+  intro a b ha hb hab
+  have hjunction {x : V} (hxp : x ∈ p.support) (hxq : x ∈ q.support) : x = v := by
+    by_contra hxv
+    exact hpq.ne_of_mem_support_of_append hxv hxp hxq rfl
+  have h := hc (by simp [ha]) (by simp [hb]) hab
+  rw [edges_append, List.mem_append] at h
+  rcases h with h | h
+  · exact h
+  · have hav := hjunction ha (q.fst_mem_support_of_mem_edges h)
+    have hbv := hjunction hb (q.snd_mem_support_of_mem_edges h)
+    exact absurd (hav.trans hbv.symm) hab.ne
+
+/-- If `p` followed by `q` is a chordless path, then `q` is chordless. -/
+theorem IsChordless.of_append_right {w : V} {p : G.Walk u v} {q : G.Walk v w}
+    (hpq : (p.append q).IsPath) (hc : (p.append q).IsChordless) : q.IsChordless := by
+  rw [← isChordless_reverse]
+  rw [← isPath_reverse_iff, reverse_append] at hpq
+  rw [← isChordless_reverse, reverse_append] at hc
+  exact hc.of_append_left hpq
+
+/-- A contiguous subwalk of a chordless path is chordless. -/
+theorem IsChordless.of_isSubwalk {u' v' : V} {p : G.Walk u v} {q : G.Walk u' v'}
+    (hq : q.IsPath) (hc : q.IsChordless) (h : p.IsSubwalk q) : p.IsChordless := by
+  obtain ⟨ru, rv, rfl⟩ := h
+  exact (hc.of_append_left hq).of_append_right hq.of_append_left
 
 /-- Two chordless walks `P` from `x` to `y` and `Q` from `y` to `z` append to a chordless walk
 when each vertex of `P` lies on `Q` or in `A`, each vertex of `Q` lies on `P` or in `B`, and no
@@ -159,5 +207,18 @@ theorem IsChordless.cycleGraph_isIndContained {p : G.Walk u u} (hc : p.IsChordle
     · simpa [hi, hj] using p.adj_getVert_succ (i := i) (by lia)
 
 end Walk
+
+/-- For `n ≥ 3`, an induced copy of the cycle graph is equivalent to a cycle of length `n`
+whose walk spans an induced subgraph. This includes triangles. -/
+theorem cycleGraph_isIndContained_iff {n : ℕ} (hn : 3 ≤ n) :
+    cycleGraph n ⊴ G ↔ ∃ (u : V) (p : G.Walk u u),
+      p.IsCycle ∧ p.toSubgraph.IsInduced ∧ p.length = n := by
+  refine ⟨?_, ?_⟩
+  · obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le' hn
+    rintro ⟨f⟩
+    exact ⟨_, (cycleGraph.cycle k).map f.toHom, cycleGraph.isCycle_cycle.map f.injective,
+      Walk.isInduced_toSubgraph.2 (cycleGraph.isEulerian_cycle.isChordless.map f), by simp⟩
+  · rintro ⟨u, p, hp, hind, rfl⟩
+    exact (Walk.isInduced_toSubgraph.1 hind).cycleGraph_isIndContained hp
 
 end SimpleGraph

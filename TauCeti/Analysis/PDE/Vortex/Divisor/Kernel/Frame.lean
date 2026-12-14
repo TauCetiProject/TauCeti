@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.InnerProductSpace.InvariantSubspace
 public import TauCeti.Analysis.PDE.Vortex.Divisor.Velocity
 public import TauCeti.Analysis.PDE.Vortex.FramedGauge.RealChart
 public import TauCeti.Analysis.PDE.Vortex.Index
@@ -14,6 +15,7 @@ import Mathlib.Analysis.Calculus.ContDiff.FiniteDimension
 import TauCeti.Analysis.PDE.Vortex.Divisor.RealCoordinates
 import TauCeti.Analysis.Calculus.ContDiff.ContinuousLinearMap
 import TauCeti.MeasureTheory.Function.Lp.CastMeasure
+import TauCeti.MeasureTheory.Function.Lp.Operator.LpMultiplication
 import TauCeti.MeasureTheory.Measure.Restrict
 
 /-!
@@ -36,6 +38,12 @@ the kernel field, is smooth in operator norm
 moving kernel bundle over the divisor space, in its symmetric coordinates. These are the charts in
 which Taubes's slow variables, sections of the kernel bundle along a curve, are written in divisor
 coordinates.
+
+**The complex structure.** The complex structure `J` of variations, acting pointwise on `L²`
+fields, is multiplication by `i` in divisor coordinates, `J (F_c v) = F_c (i v)`
+(`TauCeti.Vortex.compLpL_normalizedVortexKernelFrame_apply`). So it preserves the weak kernel, as
+does its adjoint `J⁻¹ = -J`, and the weak kernel reduces `J`
+(`TauCeti.Vortex.isReducing_weakGaugeFixedKernel_compLpL`).
 
 **The proof.** The velocity of the normalized vortices is the kernel field plus an infinitesimal
 gauge transformation, `∂_v y_c = E_c⁻¹ v + d₀ u` with `u` the gauge velocity
@@ -85,6 +93,10 @@ families over compact sets (`IsCompact.exists_forall_norm_fderiv_clm_apply_sub_l
 * `TauCeti.Vortex.contDiff_normalizedVortexKernelFrame`: the kernel frame is smooth in `c`, in
   operator norm.
 * `TauCeti.Vortex.range_normalizedVortexKernelFrame`: its range is the weak `L²` kernel.
+* `TauCeti.Vortex.compLpL_normalizedVortexKernelFrame_apply`: the complex structure of variations
+  acts on the kernel frame as multiplication by `i` on divisor coordinates.
+* `TauCeti.Vortex.isReducing_weakGaugeFixedKernel_compLpL`: the weak kernel reduces the complex
+  structure of variations acting on `L²` fields.
 * `TauCeti.Vortex.exists_forall_norm_fderiv_normalizedVortexKernelFrame_apply_sub_le`: the
   commutator of the moving frame is bounded by the velocity of the divisor over compact windows.
 
@@ -434,5 +446,56 @@ theorem exists_forall_norm_fderiv_normalizedVortexKernelFrame_apply_sub_le {S : 
     (contDiff_normalizedVortexKernelFrame hm).contDiffAt
 
 end Frame
+
+/-! ### The complex structure of variations on the kernel frame -/
+
+section ComplexStructure
+
+local notation "L²ℝ⁴" => Lp (EuclideanSpace ℝ (Fin 4)) 2 (volume : Measure ℂ)
+
+/-- The complex structure `J` of variations as a bounded operator on `ℝ⁴`. -/
+local notation "Jℝ⁴" =>
+  (variationComplexStructure : EuclideanSpace ℝ (Fin 4) →L[ℝ] EuclideanSpace ℝ (Fin 4))
+
+variable (hm : 0 < m)
+
+/-- **The complex structure of variations is multiplication by `i` on the kernel frame.** The
+complex structure `J` of variations, acting pointwise on `L²` fields, sends the kernel field
+`F_c v` at the normalized vortex `y_c` to the kernel field `F_c (i v)`. -/
+theorem compLpL_normalizedVortexKernelFrame_apply (c v : Fin m → ℂ) :
+    (Jℝ⁴).compLpL 2 volume (normalizedVortexKernelFrame hm c v) =
+      normalizedVortexKernelFrame hm c (I • v) := by
+  simp only [normalizedVortexKernelFrame_apply]
+  refine compLpL_gaugeFixedKernelToLp _ _ _ fun z ↦ ?_
+  rw [normalizedVortexKernelEquiv_symm_I_smul, coe_gaugeFixedKernelAlmostComplexStructure_apply,
+    LinearIsometryEquiv.coe_coe'']
+
+/-- The inverse of the complex structure of variations sends the kernel field `F_c v` to
+`F_c (-(i v))`. -/
+theorem compLpL_symm_normalizedVortexKernelFrame_apply (c v : Fin m → ℂ) :
+    ((variationComplexStructure.symm : EuclideanSpace ℝ (Fin 4) ≃ₗᵢ[ℝ] EuclideanSpace ℝ (Fin 4)) :
+        EuclideanSpace ℝ (Fin 4) →L[ℝ] EuclideanSpace ℝ (Fin 4)).compLpL 2 volume
+        (normalizedVortexKernelFrame hm c v) =
+      normalizedVortexKernelFrame hm c (-(I • v)) := by
+  simp only [normalizedVortexKernelFrame_apply]
+  refine compLpL_gaugeFixedKernelToLp _ _ _ fun z ↦ ?_
+  rw [map_neg, Submodule.coe_neg, Pi.neg_apply, normalizedVortexKernelEquiv_symm_I_smul,
+    coe_gaugeFixedKernelAlmostComplexStructure_apply]
+  exact variationComplexStructure_symm_apply _
+
+include hm in
+/-- The weak kernel at `y_c` reduces the complex structure of variations acting on `L²` fields: it
+is preserved by `J` and by its adjoint `J⁻¹ = -J`. -/
+theorem isReducing_weakGaugeFixedKernel_compLpL (c : Fin m → ℂ) :
+    (weakGaugeFixedKernel (normalizedVortex c)).IsReducing
+      ((Jℝ⁴).compLpL 2 volume : L²ℝ⁴ →L[ℝ] L²ℝ⁴) := by
+  rw [ContinuousLinearMap.isReducing_iff_mem_invtSubmodule_adjoint,
+    ContinuousLinearMap.adjoint_compLpL, LinearIsometryEquiv.adjoint_eq_symm,
+    ← range_normalizedVortexKernelFrame hm c]
+  refine ⟨fun u hu ↦ ?_, fun u hu ↦ ?_⟩ <;> obtain ⟨v, rfl⟩ := hu
+  · exact ⟨I • v, (compLpL_normalizedVortexKernelFrame_apply hm c v).symm⟩
+  · exact ⟨-(I • v), (compLpL_symm_normalizedVortexKernelFrame_apply hm c v).symm⟩
+
+end ComplexStructure
 
 end TauCeti.Vortex

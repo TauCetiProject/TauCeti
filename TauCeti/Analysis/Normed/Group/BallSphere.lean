@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Normed.Group.BallSphere
 public import Mathlib.Analysis.Normed.Group.Uniform
+public import Mathlib.Analysis.Real.Sqrt
 public import Mathlib.GroupTheory.GroupAction.Hom
 
 /-!
@@ -29,6 +30,10 @@ centred at zero exactly when `r < ‖v‖`
 
 Translating by `-h` maps `{x | s < ‖x‖}` into `{x | r < ‖x‖}` whenever `r + ‖h‖ ≤ s`
 (`TauCeti.image_sub_const_setOf_lt_norm_subset`).
+
+For `a ≠ 0` and `r ≥ 0`, the level set `a ‖y‖² = a r²` is the sphere of radius `r` about zero
+(`TauCeti.setOf_mul_norm_sq_eq_eq_sphere`); when `a c > 0`, the level set `a ‖y‖² = c` is the
+sphere of radius `√(c / a)` (`TauCeti.setOf_mul_norm_sq_eq_eq_sphere_sqrt`).
 
 A bijection of the closed unit ball preserving the unit sphere restricts to a bijection of the
 unit sphere (`Equiv.restrictUnitSphere`).
@@ -107,6 +112,25 @@ theorem image_sub_const_setOf_lt_norm_subset {E : Type*} [SeminormedAddGroup E] 
   rintro _ ⟨x, hx, rfl⟩
   have := norm_le_norm_sub_add x h
   grind
+
+/-- For `a ≠ 0`, the level set `a ‖y‖² = c` is the sphere about zero of any radius `r ≥ 0` with
+`a r² = c`. -/
+theorem setOf_mul_norm_sq_eq_eq_sphere {E : Type*} [SeminormedAddGroup E] {a c r : ℝ}
+    (ha : a ≠ 0) (hr : 0 ≤ r) (h : a * r ^ 2 = c) : {y : E | a * ‖y‖ ^ 2 = c} = sphere 0 r := by
+  ext y
+  rw [mem_ofPred_eq, mem_sphere_zero_iff_norm, ← h, mul_right_inj' ha, sq_eq_sq₀ (norm_nonneg _) hr]
+
+/-- For `a c > 0`, the level set `a ‖y‖² = c` is the sphere about zero of radius `√(c / a)`. -/
+theorem setOf_mul_norm_sq_eq_eq_sphere_sqrt {E : Type*} [SeminormedAddGroup E] {a c : ℝ}
+    (hc : 0 < a * c) : {y : E | a * ‖y‖ ^ 2 = c} = sphere 0 √(c / a) := by
+  have ha : a ≠ 0 := by
+    rintro rfl
+    simp at hc
+  have hca : 0 ≤ c / a := by
+    rw [← mul_div_mul_left c a ha]
+    exact div_nonneg hc.le (mul_self_nonneg a)
+  exact setOf_mul_norm_sq_eq_eq_sphere ha (Real.sqrt_nonneg _) <| by
+    rw [Real.sq_sqrt hca, mul_div_cancel₀ _ ha]
 
 /-- Points chosen from annularly separated open balls have strictly increasing norms. -/
 theorem strictMono_norm_of_forall_mem_ball {E : Type*} [SeminormedAddCommGroup E]

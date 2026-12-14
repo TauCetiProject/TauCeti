@@ -19,7 +19,9 @@ analogue of `Fin.prod_univ_eq_prod_range`, and lets a statement about a family i
 be compared with one about an initial segment of `ℕ` without passing through lists. The multiset
 of values of a family indexed by `Fin (m + n)` splits into those of its first `m` and its last `n`
 entries (`Fin.univ_val_map_add`), the multiset analogue of `Fin.sum_univ_add`. The final
-segments `{i : Fin n | k ≤ i}` have `n - k` elements (`Fin.card_filter_le_val`).
+segments `{i : Fin n | k ≤ i}` have `n - k` elements (`Fin.card_filter_le_val`), and the elements of
+`Fin (n + 1)` satisfying a predicate are counted by splitting off the last index
+(`Fin.card_filter_univ_castSucc`).
 
 It also records that the cardinality of a nonempty `Fin n`, cast into a group with zero, is a unit
 as soon as `n` is invertible whenever it is nonzero (`TauCeti.isUnit_card_fin`).
@@ -61,6 +63,17 @@ theorem card_filter_le_val_add (n k : ℕ) : #{i : Fin n | n ≤ (i : ℕ) + k} 
   rw [Finset.filter_congr (q := fun i : Fin n => n - k ≤ (i : ℕ)) (fun i _ => by omega),
     card_filter_le_val]
   omega
+
+/-- The number of elements of `Fin (n + 1)` satisfying `p` is the number of `x : Fin n` with
+`p x.castSucc`, plus `1` if `p (Fin.last n)` holds. -/
+theorem card_filter_univ_castSucc {n : ℕ} (p : Fin (n + 1) → Prop) [DecidablePred p] :
+    #{x | p x} = #{x : Fin n | p x.castSucc} + if p (last n) then 1 else 0 := by
+  rw [univ_castSuccEmb, filter_cons, apply_ite Finset.card, card_cons, filter_map, card_map]
+  have hfilter : univ.filter (p ∘ castSuccEmb) =
+      univ.filter (fun x : Fin n => p x.castSucc) :=
+    filter_congr fun x _ => (congrArg p (castSuccEmb_apply x)).to_iff
+  rw [hfilter]
+  split_ifs <;> simp
 
 end Fin
 

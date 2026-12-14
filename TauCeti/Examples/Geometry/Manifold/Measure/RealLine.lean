@@ -143,9 +143,9 @@ theorem memLpLocM_one {p : ℝ≥0∞} : MemLpLocM 𝓘(ℝ, ℝ) p (fun _ : ℝ
   memLpLocM_const 1
 
 /-- For `0 < p < ∞`, the constant `1` is not in `Lᵖ(eˣ dx)`. -/
-theorem not_memLp_one_expMeasure {p : ℝ≥0∞} (hp0 : p ≠ 0) (hp : p ≠ ∞) :
+theorem not_memLp_one_expMeasure {p : ℝ≥0∞} (_hp0 : p ≠ 0) (hp : p ≠ ∞) :
     ¬ MemLp (fun _ : ℝ ↦ (1 : ℝ)) p expMeasure := by
-  rw [memLp_const_iff hp0 hp, expMeasure_univ]
+  rw [memLp_const_iff hp, expMeasure_univ]
   simp
 
 /-- The `L^∞(eˣ dx)` norm of the constant `1` is `1`. -/

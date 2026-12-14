@@ -54,6 +54,8 @@ a chain of primes below a minimal prime `Q` over `P` contracts to a chain of the
 * `Ideal.height_radical`: the height of an ideal equals that of its radical.
 * `Ideal.lt_height_iff_eq_maximalIdeal`: in a local ring of Krull dimension `n + 1`, a prime has
   height greater than `n` iff it is the maximal ideal.
+* `Ideal.height_eq_one_of_ne_bot_of_not_isMaximal`: in a domain of dimension at most two, a
+  nonzero, nonmaximal prime has height one.
 * `Ideal.one_le_height_of_mem_minimalPrimes_span_singleton`: a minimal prime over the principal
   ideal of an element lying in no minimal prime has positive height.
 * `Ideal.height_eq_one_of_mem_minimalPrimes_span_singleton`: in a Noetherian ring, a minimal
@@ -107,6 +109,19 @@ theorem lt_height_iff_eq_maximalIdeal {n : ℕ} (hdim : ringKrullDim R = n + 1) 
   exact ⟨hle.antisymm, Eq.ge⟩
 
 end IsLocalRing
+
+/-- In a domain of Krull dimension at most two, a nonzero, nonmaximal prime has height one. -/
+theorem height_eq_one_of_ne_bot_of_not_isMaximal {R : Type*} [CommRing R] [IsDomain R]
+    (P : Ideal R) [P.IsPrime] (hdim : ringKrullDim R ≤ 2) (hP : P ≠ ⊥)
+    (hmax : ¬ P.IsMaximal) : P.height = 1 := by
+  obtain ⟨M, hM, hPM⟩ := P.exists_le_maximal IsPrime.ne_top'
+  have hlt : P < M := lt_of_le_of_ne hPM (fun h => hmax (by rwa [h]))
+  have hle : P.height + 1 ≤ 2 := calc
+    P.height + 1 ≤ M.height := height_add_one_le_of_lt_of_isPrime hlt
+    _ ≤ 2 := WithBot.coe_le_coe.mp (M.height_le_ringKrullDim_of_isPrime.trans hdim)
+  rw [← one_add_one_eq_two] at hle
+  exact le_antisymm ((ENat.add_le_add_iff_right ENat.one_ne_top).mp hle)
+    (Order.one_le_iff_ne_zero.mpr (height_eq_zero_iff_eq_bot.not.mpr hP))
 
 /-- A minimal prime over the principal ideal of an element lying in no minimal prime has positive
 height: it contains that element, so it is not a minimal prime. -/

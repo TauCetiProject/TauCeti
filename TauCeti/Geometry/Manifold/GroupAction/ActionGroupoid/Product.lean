@@ -21,7 +21,8 @@ For an action of a monoid `G` on a manifold `X`, total arrows of the native acti
 are `C^n` without assumptions on the action, the target is `C^n` when the action is, and
 composition of `C^n` families is `C^n` when multiplication of labels is. For a group, inversion
 is `C^n` when inversion of labels and the action are. The source is a submersion whenever both
-factors are `C^n` manifolds.
+factors are `C^n` manifolds. The functor induced by a `C^n` equivariant map along a `C^n`
+homomorphism is `C^n` on arrows (`TauCeti.ActionGroupoid.contMDiff_map_productTotal`).
 
 The product arrow atlas and transport of the source submersion follow the pair-groupoid
 construction `TauCeti.PairGroupoid.arrowDiffeomorph` and `TauCeti.PairGroupoid.isLieGroupoid` in
@@ -181,6 +182,24 @@ theorem contMDiff_productComp [ContMDiffMul J n G]
     dsimp only [Function.comp_apply]
     rw [arrowDiffeomorph_comp]
     simp only [arrowDiffeomorph_apply, Pi.mul_apply]
+
+variable {F' K' : Type*} [NormedAddCommGroup F'] [NormedSpace 𝕜 F'] [TopologicalSpace K']
+  {J' : ModelWithCorners 𝕜 F' K'} {G' Y : Type*} [Monoid G'] [MulAction G' Y]
+  [TopologicalSpace G'] [ChartedSpace K' G'] [TopologicalSpace Y] [ChartedSpace H' Y]
+
+/-- The functor between action groupoids induced by a `C^n` equivariant map along a `C^n`
+homomorphism is `C^n` on arrows for the product atlases. -/
+theorem contMDiff_map_productTotal {φ : G →* G'} {f : X →ₑ[φ] Y} (hφ : ContMDiff J J' n φ)
+    (hf : ContMDiff I I' n f) :
+    ContMDiff (J.prod I) (J'.prod I') n (map φ f).toPrefunctor.mapTotal := by
+  rw [← (arrowDiffeomorph J' I' n G' Y).contMDiff_diffeomorph_comp_iff le_rfl]
+  have h : arrowDiffeomorph J' I' n G' Y ∘ (map φ f).toPrefunctor.mapTotal =
+      Prod.map φ f ∘ arrowDiffeomorph J I n G X := by
+    funext a
+    rw [Function.comp_apply, Function.comp_apply, arrowDiffeomorph_apply, arrowDiffeomorph_apply,
+      ← totalEquiv_apply, totalEquiv_mapTotal_map, Prod.map_apply]
+  rw [h]
+  exact (hφ.prodMap hf).comp (arrowDiffeomorph J I n G X).contMDiff
 
 end Smooth
 

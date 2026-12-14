@@ -13,7 +13,7 @@ public import Mathlib.Algebra.Module.Torsion.Free
 public import Mathlib.Algebra.Ring.GeomSum
 public import Mathlib.RingTheory.Nilpotent.Defs
 public import Mathlib.SetTheory.Cardinal.NatCard
-import Mathlib.Algebra.Algebra.Equiv
+public import Mathlib.Algebra.Algebra.Equiv
 import TauCeti.Algebra.Group.Semiconj
 
 /-!
@@ -53,17 +53,23 @@ Applying `T ^ (a + b)` is applying `T ^ b` and then `T ^ a` (`Module.End.pow_add
 `T ^ (k * j)` (`Module.End.pow_mul_apply_sub_mem`).
 
 Iterates of endomorphisms intertwined by a semilinear map are intertwined
-(`Module.End.pow_apply_of_comp_eq`). An endomorphism commuting with `f` preserves the kernel
-of every power of `f` (`Module.End.apply_mem_ker_pow_of_commute`), one commuting with `f` and `g`
-preserves `ker (f ^ k) ⊓ ker (g ^ m)` (`Module.End.apply_mem_ker_pow_inf_ker_pow_of_commute`),
-and the restriction of `f` to an `f`-stable submodule killed by `f ^ k` has `k`-th power zero
+(`Module.End.pow_apply_of_comp_eq`), and a linear map intertwining `T` and `T'` intertwines
+`T - c` and `T' - c` for every scalar `c`
+(`Module.End.sub_algebraMap_comp_eq_comp_sub_algebraMap`). An additive map intertwining `u` and
+`u'` intertwines the powers of `u - 1` and `u' - 1` (`Module.End.map_pow_sub_one_apply`). An
+endomorphism commuting with `f` preserves the kernel of every power of `f`
+(`Module.End.apply_mem_ker_pow_of_commute`), one commuting with `f` and `g` preserves
+`ker (f ^ k) ⊓ ker (g ^ m)`
+(`Module.End.apply_mem_ker_pow_inf_ker_pow_of_commute`), and the restriction of `f` to an
+`f`-stable submodule killed by `f ^ k` has `k`-th power zero
 (`Module.End.restrict_pow_eq_zero_of_le_ker`). Every linear map intertwines multiplication by a
 central scalar (`LinearMap.comp_smulLeft`).
 
 A submodule fixed pointwise by an endomorphism `f` is invariant under `f`
 (`Submodule.le_comap_of_fixed`). If `f` maps `p` into `p ⊔ q` and leaves `q` invariant, then so
-does each power of `f` (`Submodule.le_comap_pow_of_le_comap_sup`). A submodule invariant under
-two endomorphisms is invariant under their difference
+does each power of `f` (`Submodule.le_comap_pow_of_le_comap_sup`), and a submodule invariant
+under `T` is invariant under `T - c` for every scalar `c` (`Submodule.le_comap_sub_algebraMap`).
+A submodule invariant under two endomorphisms is invariant under their difference
 (`Module.End.invtSubmodule_inf_invtSubmodule_le_invtSubmodule_sub`).
 -/
 
@@ -214,6 +220,29 @@ theorem pow_apply_of_comp_eq {R R₂ M M₂ : Type*} [Semiring R] [Semiring R₂
     (g₂ ^ k) (f m) = f ((g ^ k) m) :=
   LinearMap.congr_fun (commute_pow_left_of_commute h.symm k) m
 
+/-- A linear map intertwining `T` and `T'` intertwines `T - c` and `T' - c` for every scalar `c`.
+Combined with `Module.End.ordinaryProjection_comp_eq_comp_ordinaryProjection`, it gives the
+naturality of the ordinary projectors of shifted endomorphisms. -/
+theorem sub_algebraMap_comp_eq_comp_sub_algebraMap {R M N : Type*} [CommSemiring R]
+    [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N] {T : Module.End R M}
+    {T' : Module.End R N} {f : M →ₗ[R] N} (h : T' ∘ₗ f = f ∘ₗ T) (c : R) :
+    (T' - algebraMap R (Module.End R N) c) ∘ₗ f = f ∘ₗ (T - algebraMap R (Module.End R M) c) := by
+  rw [LinearMap.sub_comp, LinearMap.comp_sub, h]
+  congr 1
+  ext x
+  simp
+
+/-- An additive map `g` with `g ∘ u = u' ∘ g` intertwines the powers of `u - 1` and `u' - 1`. The
+two endomorphisms may be linear over different semirings. -/
+theorem map_pow_sub_one_apply {R S M N F : Type*} [Semiring R] [AddCommGroup M] [Module R M]
+    [Semiring S] [AddCommGroup N] [Module S N] [FunLike F M N] [AddMonoidHomClass F M N]
+    {u : Module.End R M} {u' : Module.End S N} (g : F) (hg : Function.Semiconj g u u') (i : ℕ)
+    (x : M) : g (((u - 1) ^ i) x) = ((u' - 1) ^ i) (g x) := by
+  have hg' : Function.Semiconj g (u - 1 : Module.End R M) (u' - 1 : Module.End S N) := fun y ↦ by
+    simp [map_sub, hg.eq y]
+  rw [_root_.pow_apply_eq_iterate, _root_.pow_apply_eq_iterate]
+  exact hg'.iterate_right i x
+
 /-- Applying `T ^ (a + b)` is applying `T ^ b` and then `T ^ a`. -/
 theorem pow_add_apply {R M : Type*} [Semiring R] [AddCommMonoid M] [Module R M]
     (T : Module.End R M) (a b : ℕ) (x : M) : (T ^ (a + b)) x = (T ^ a) ((T ^ b) x) := by
@@ -273,6 +302,13 @@ theorem le_comap_pow_of_le_comap_sup {R V : Type*} [Semiring R] [AddCommMonoid V
     (hq : q ≤ q.comap f) (k : ℕ) : p ≤ (p ⊔ q).comap (f ^ k) :=
   le_sup_left.trans <|
     (p ⊔ q).le_comap_pow_of_le_comap (sup_le hp (hq.trans (comap_mono le_sup_right))) k
+
+/-- A submodule stable under an endomorphism `T` is stable under `T - c` for every scalar `c`. -/
+theorem le_comap_sub_algebraMap {R V : Type*} [CommRing R] [AddCommGroup V] [Module R V]
+    {p : Submodule R V} {T : Module.End R V} (hT : p ≤ p.comap T) (c : R) :
+    p ≤ p.comap (T - algebraMap R (Module.End R V) c) := fun x hx ↦ by
+  rw [mem_comap, LinearMap.sub_apply, Module.algebraMap_end_apply]
+  exact sub_mem (hT hx) (p.smul_mem c hx)
 
 end Submodule
 

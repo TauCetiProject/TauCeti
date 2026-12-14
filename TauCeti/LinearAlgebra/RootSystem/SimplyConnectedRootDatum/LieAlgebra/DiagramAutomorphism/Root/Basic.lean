@@ -18,8 +18,9 @@ vector. On other roots a sign is necessary: the chosen Chevalley system need not
 under diagram symmetries. This file defines `TauCeti.DynkinType.chevalleyDiagramSign` and proves
 that `diagramLieEquiv` sends `e_α` to that sign times `e_{σ α}` in the native root enumeration.
 The sign is one on positive and negative simple roots, agrees at opposite roots, and satisfies
-the composition law for diagram symmetries. The structure-constant equation gives its compatibility
-with root brackets.
+the composition law for diagram symmetries; hence the sign of a power is the product of the signs
+along an orbit (`TauCeti.DynkinType.chevalleyDiagramSign_pow`). The structure-constant equation
+gives its compatibility with root brackets.
 
 These equations identify the signs in the action of a pinned graph automorphism on root
 subgroups: exponentiating a signed root vector multiplies the additive parameter by the same
@@ -167,6 +168,39 @@ theorem chevalleyDiagramSign_mul (hσ : σ ∈ t.diagramSymmetry) (hτ : τ ∈ 
   simp only [diagramLieEquiv_mul ht hσ hτ, LieEquiv.trans_apply,
     diagramLieEquiv_chevalleySystem, map_zsmul, diagramRootPerm_mul ht hσ hτ,
     Units.val_mul, mul_smul, Equiv.Perm.mul_apply]
+
+/-- The sign depends only on the diagram symmetry, not on the proof that it is one. -/
+theorem chevalleyDiagramSign_congr (h : σ = τ) (hσ : σ ∈ t.diagramSymmetry)
+    (hτ : τ ∈ t.diagramSymmetry) (α : Fin t.numRoots) :
+    t.chevalleyDiagramSign ht hσ α = t.chevalleyDiagramSign ht hτ α := by
+  subst h
+  rfl
+
+/-- The sign of a power of a diagram symmetry at `α` is the product of the signs of the symmetry
+along the first steps of the orbit of `α`. -/
+theorem chevalleyDiagramSign_pow (hσ : σ ∈ t.diagramSymmetry) (n : ℕ) (α : Fin t.numRoots) :
+    t.chevalleyDiagramSign ht (t.diagramSymmetry.pow_mem hσ n) α =
+      ∏ i ∈ Finset.range n,
+        t.chevalleyDiagramSign ht hσ ((⇑(t.diagramRootPerm ht hσ))^[i] α) := by
+  induction n generalizing α with
+  | zero =>
+    rw [chevalleyDiagramSign_congr ht (pow_zero σ) _ t.diagramSymmetry.one_mem,
+      chevalleyDiagramSign_one, Finset.range_zero, Finset.prod_empty]
+  | succ n ih =>
+    rw [chevalleyDiagramSign_congr ht (pow_succ σ n) _
+        (t.diagramSymmetry.mul_mem (t.diagramSymmetry.pow_mem hσ n) hσ),
+      chevalleyDiagramSign_mul ht (t.diagramSymmetry.pow_mem hσ n) hσ, ih,
+      Finset.prod_range_succ', Function.iterate_zero_apply]
+    exact mul_comm _ _
+
+/-- If `σ ^ n = 1`, the signs of the diagram symmetry `σ` along `n` steps of the orbit of a root
+multiply to one. -/
+theorem prod_range_chevalleyDiagramSign_iterate_eq_one (hσ : σ ∈ t.diagramSymmetry) {n : ℕ}
+    (hn : σ ^ n = 1) (α : Fin t.numRoots) :
+    ∏ i ∈ Finset.range n,
+      t.chevalleyDiagramSign ht hσ ((⇑(t.diagramRootPerm ht hσ))^[i] α) = 1 := by
+  rw [← chevalleyDiagramSign_pow, chevalleyDiagramSign_congr ht hn _ t.diagramSymmetry.one_mem,
+    chevalleyDiagramSign_one]
 
 /-- Compatibility of the diagram signs with the integral structure constants at a root sum.
 Thus the signs can be propagated from simple roots using the bracket equations. -/
