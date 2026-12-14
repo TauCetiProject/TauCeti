@@ -514,6 +514,7 @@ omit [IsManifold I 1 M] in
 diffeomorphism carrying an open subset `U` onto an open subset `V`. Pulling the restriction of a
 form on `M'` to `V` back along the restriction `U → V` of `g` is restricting to `U` its pullback
 along `g`. -/
+@[simp]
 theorem mpullback_subtype_mpullback_subtype_val {E' H' M' : Type*} [NormedAddCommGroup E']
     [NormedSpace ℝ E'] [TopologicalSpace H'] {I' : ModelWithCorners ℝ E' H'} [TopologicalSpace M']
     [ChartedSpace H' M'] {n : WithTop ℕ∞} {U : Opens M} {V : Opens M'} (g : M ≃ₘ^n⟮I, I'⟯ M')
@@ -526,6 +527,7 @@ omit [IsManifold I 1 M] in
 /-- **Pullback along a partial diffeomorphism, as a diffeomorphism of open subsets.** Pulling the
 restriction of a form on `M'` to the target of `Ψ` back along `Ψ.toDiffeomorphSourceTarget` is, at
 each point of the source, pulling the form back along `Ψ`. -/
+@[simp]
 theorem mpullback_toDiffeomorphSourceTarget_apply {E' H' M' : Type*} [NormedAddCommGroup E']
     [NormedSpace ℝ E'] [TopologicalSpace H'] {I' : ModelWithCorners ℝ E' H'} [TopologicalSpace M']
     [ChartedSpace H' M'] {n : WithTop ℕ∞} (Ψ : PartialDiffeomorph I I' M M' n)
