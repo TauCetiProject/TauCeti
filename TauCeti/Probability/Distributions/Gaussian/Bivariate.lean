@@ -38,6 +38,13 @@ positive with probability `1/4 + arcsin ρ / (2π)`.
 * `TauCeti.Probability.map_stdGaussian_eq_multivariateGaussian_corrMatrix2`: the standard
   bivariate normal law with correlation `ρ` is the image of the standard Gaussian of the plane
   under `(x, z) ↦ (x, ρ x + √(1 - ρ ^ 2) z)`.
+* `TauCeti.Probability.ae_apply_ne_multivariateGaussian`: a coordinate of a multivariate Gaussian
+  vector with nonzero variance almost surely avoids any given value.
+* `TauCeti.Probability.map_pair_multivariateGaussian`: for a positive semidefinite `C` with unit
+  diagonal, two coordinates `(xᵢ, xⱼ)` of `multivariateGaussian 0 C` form a standard bivariate
+  normal pair with correlation `C i j`.
+* `TauCeti.Probability.measureReal_neg_pos_multivariateGaussian`: for such `C`,
+  `P(xᵢ < 0 < xⱼ) = 1/4 - arcsin (C i j) / (2π)`.
 * `TauCeti.Probability.measureReal_quadrant_multivariateGaussian`: Sheppard's quadrant formula
   `P(X₀ > 0, X₁ > 0) = 1/4 + arcsin ρ / (2π)`.
 * `TauCeti.Probability.measureReal_neg_pos_quadrant_multivariateGaussian`: the mixed quadrant
@@ -111,23 +118,49 @@ theorem map_stdGaussian_eq_multivariateGaussian_corrMatrix2 {ρ : ℝ} (hρ : |�
     fin_cases i <;> simp [Matrix.toLpLin_apply, dotProduct, Fin.sum_univ_two]
   · simp
 
-/-- Under the standard bivariate normal law with correlation `ρ`, `|ρ| ≤ 1`, the second
-coordinate has law `N(0, 1)`, which has no atoms, so the line `{x₁ = 0}` is null and the events
-`p x ∧ 0 < x₁` and `p x ∧ 0 ≤ x₁` have the same probability. -/
+/-- The principal `2 × 2` submatrix on the indices `i, j` of a positive semidefinite matrix with
+unit diagonal is `corrMatrix2 (C i j)`. -/
+private theorem submatrix_pair_eq_corrMatrix2 {ι : Type*} {C : Matrix ι ι ℝ} (hC : C.PosSemidef)
+    (hdiag : ∀ i, C i i = 1) (i j : ι) :
+    C.submatrix ![i, j] ![i, j] = corrMatrix2 (C i j) := by
+  have hji : C j i = C i j := hC.isHermitian.isSymm.apply i j
+  ext a b
+  fin_cases a <;> fin_cases b <;> simp [hdiag, hji]
+
+/-- **Pairs of coordinates of a Gaussian vector with unit variances.** If `C` is positive
+semidefinite with unit diagonal, then under `multivariateGaussian 0 C` the pair of coordinates
+`(x i, x j)` is a centred normal pair with unit variances and correlation `C i j`. The indices may
+coincide: the pair `(x i, x i)` has correlation `1`. -/
+theorem map_pair_multivariateGaussian {ι : Type*} [Fintype ι] [DecidableEq ι]
+    {C : Matrix ι ι ℝ} (hC : C.PosSemidef) (hdiag : ∀ i, C i i = 1) (i j : ι) :
+    (multivariateGaussian 0 C).map (fun x ↦ !₂[x i, x j]) =
+      multivariateGaussian 0 (corrMatrix2 (C i j)) := by
+  have h := map_comp_multivariateGaussian 0 hC ![i, j]
+  rw [submatrix_pair_eq_corrMatrix2 hC hdiag] at h
+  convert h using 2
+  · ext x k
+    fin_cases k <;> simp
+  · ext
+    simp
+
+/-- A coordinate of a multivariate Gaussian vector with nonzero variance almost surely avoids
+any given value. -/
+theorem ae_apply_ne_multivariateGaussian {ι : Type*} [Fintype ι] [DecidableEq ι]
+    {S : Matrix ι ι ℝ} (hS : S.PosSemidef) (m : EuclideanSpace ℝ ι) {i : ι} (hi : S i i ≠ 0)
+    (c : ℝ) : ∀ᵐ x ∂multivariateGaussian m S, x i ≠ c := by
+  have := nullSingletonClass_gaussianReal (μ := m i) (v := (S i i).toNNReal)
+    (by simpa using hS.diag_nonneg.lt_of_ne' hi)
+  exact (measurePreserving_eval_multivariateGaussian hS).quasiMeasurePreserving.ae
+    (Measure.ae_ne _ c)
+
+/-- Under the standard bivariate normal law with correlation `ρ`, `|ρ| ≤ 1`, the line
+`{x₁ = 0}` is null, so the events `p x ∧ 0 < x₁` and `p x ∧ 0 ≤ x₁` have the same probability. -/
 private theorem measureReal_and_pos_eq_and_nonneg {ρ : ℝ} (hρ : |ρ| ≤ 1)
     (p : EuclideanSpace ℝ (Fin 2) → Prop) :
     (multivariateGaussian 0 (corrMatrix2 ρ)).real {x | p x ∧ 0 < x 1} =
       (multivariateGaussian 0 (corrMatrix2 ρ)).real {x | p x ∧ 0 ≤ x 1} := by
-  have hmp := measurePreserving_eval_multivariateGaussian (μ := 0) (i := 1)
-    (posSemidef_corrMatrix2_iff.2 hρ)
-  simp only [corrMatrix2_apply_self, Real.toNNReal_one, WithLp.ofLp_zero, Pi.zero_apply] at hmp
-  have := nullSingletonClass_gaussianReal (μ := (0 : ℝ)) (v := 1) one_ne_zero
-  have hnull : multivariateGaussian 0 (corrMatrix2 ρ) {x | x 1 = 0} = 0 := by
-    rw [← measure_singleton (μ := gaussianReal 0 1) 0]
-    exact hmp.measure_preimage (measurableSet_singleton 0).nullMeasurableSet
-  have hae : ∀ᵐ x ∂multivariateGaussian 0 (corrMatrix2 ρ), x 1 ≠ 0 := by
-    rw [ae_iff]
-    simpa using hnull
+  have hae := ae_apply_ne_multivariateGaussian (posSemidef_corrMatrix2_iff.2 hρ) 0
+    (i := 1) (by simp) 0
   refine measureReal_congr (Filter.eventuallyEqSet_iff.2 (hae.mono fun x hx ↦ ?_))
   simp only [mem_ofPred_eq]
   exact and_congr_right fun _ ↦ hx.symm.le_iff_lt.symm
@@ -172,6 +205,24 @@ theorem measureReal_neg_pos_quadrant_multivariateGaussian {ρ : ℝ} (hρ : |ρ|
   rw [measureReal_and_pos_eq_and_nonneg hρ, h, arccos_eq_pi_div_two_sub_arcsin]
   field_simp
   ring
+
+/-- **The mixed quadrant for a pair of coordinates.** If `C` is positive semidefinite with unit
+diagonal, then under `multivariateGaussian 0 C` the coordinates `i` and `j` satisfy
+`P(xᵢ < 0 < xⱼ) = 1/4 - arcsin (C i j) / (2π)`. For `i = j` both sides vanish. -/
+theorem measureReal_neg_pos_multivariateGaussian {ι : Type*} [Fintype ι] [DecidableEq ι]
+    {C : Matrix ι ι ℝ} (hC : C.PosSemidef) (hdiag : ∀ i, C i i = 1) (i j : ι) :
+    (multivariateGaussian 0 C).real {x | x i < 0 ∧ 0 < x j} =
+      1 / 4 - arcsin (C i j) / (2 * π) := by
+  have hρ : |C i j| ≤ 1 := posSemidef_corrMatrix2_iff.1
+    (submatrix_pair_eq_corrMatrix2 hC hdiag i j ▸ hC.submatrix ![i, j])
+  have hmeas : MeasurableSet {y : EuclideanSpace ℝ (Fin 2) | y 0 < 0 ∧ 0 < y 1} :=
+    (measurableSet_lt (by fun_prop : Measurable fun y : EuclideanSpace ℝ (Fin 2) ↦ y 0)
+      measurable_const).inter
+      (measurableSet_lt measurable_const
+        (by fun_prop : Measurable fun y : EuclideanSpace ℝ (Fin 2) ↦ y 1))
+  rw [← measureReal_neg_pos_quadrant_multivariateGaussian hρ,
+    ← map_pair_multivariateGaussian hC hdiag, map_measureReal_apply (by fun_prop) hmeas]
+  simp
 
 /-- **Sheppard's quadrant formula.** For `|ρ| ≤ 1`, a centred normal pair `(X₀, X₁)` with unit
 variances and correlation `ρ` has both coordinates positive with probability
