@@ -185,16 +185,15 @@ or infinite, so its `ncard` is `0`. -/
   have hsub : Set.range f.eval ⊆ eval 0 '' monicIrreduciblesOfDegree R d := by
     rintro _ ⟨a, rfl⟩
     refine ⟨taylor a f, mem_monicIrreduciblesOfDegree_iff.mpr
-      ⟨(leadingCoeff_taylor ..).trans hm, (MulEquiv.irreducible_iff (f := taylorEquiv a)).mpr hi,
+      ⟨(leadingCoeff_taylor ..).trans hm,
+        by simpa only [← coe_taylorEquiv, AlgEquiv.toLinearMap_apply] using
+          (MulEquiv.irreducible_iff (f := taylorEquiv a)).mpr hi,
         (natDegree_taylor f a).trans hd⟩, by simp [taylor_eval]⟩
-  have := ((hfin.image _).subset hsub).to_subtype
-  obtain ⟨c, hc⟩ := Finite.exists_infinite_fiber (Set.rangeFactorization f.eval)
-  have hfc := eq_of_infinite_eval_eq f (C c.val) (by
-    simpa [Set.infinite_coe_iff, Set.preimage, Subtype.ext_iff, Set.rangeFactorization] using hc)
-  -- A monic constant is `1`, which is not irreducible.
-  rw [hfc, Monic, leadingCoeff_C] at hm
-  rw [hfc, hm, C_1] at hi
-  exact not_irreducible_one hi
+  -- A nonconstant polynomial has finite fibers, so the preimage `univ` of its range is finite.
+  have := f.tendstoCofinite_of_natDegree_ne_zero (hm.natDegree_pos_of_not_isUnit hi.not_isUnit).ne'
+  have hpre := Filter.TendstoCofinite.finite_preimage f.eval ((hfin.image _).subset hsub)
+  rw [Set.preimage_range] at hpre
+  exact Set.infinite_univ hpre
 
 end Domain
 
