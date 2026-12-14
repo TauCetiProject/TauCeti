@@ -119,7 +119,11 @@ theorem mulVariation_apply_three (k y : ℂ → EuclideanSpace ℝ (Fin 4)) (z :
 theorem sectionValue_mulVariation (k y : ℂ → EuclideanSpace ℝ (Fin 4)) (z : ℂ) :
     sectionValue (mulVariation k y) z = sectionValue k z * sectionValue y z := by
   simp only [sectionValue_apply, mulVariation_apply_two, mulVariation_apply_three]
-  apply Complex.ext <;> simp <;> ring
+  apply Complex.ext <;>
+    simp only [ofReal_mul, ofReal_ofNat, ofReal_sub, ofReal_add, mul_re, mul_im, re_ofNat, im_ofNat,
+      add_re, add_im, sub_re, sub_im, ofReal_re, ofReal_im, I_re, I_im, mul_zero, zero_mul, mul_one,
+      add_zero, zero_add, sub_zero, sub_self] <;>
+    ring
 
 /-- `mulVariation k y` is the change of the product field `mulField · y` when its first factor
 changes by `k`. -/
@@ -127,7 +131,14 @@ theorem mulField_add_sub_mulField (x k y : ℂ → EuclideanSpace ℝ (Fin 4)) :
     mulField (x + k) y - mulField x y = mulVariation k y := by
   funext z
   ext i
-  fin_cases i <;> simp [sectionValue_apply] <;> ring
+  fin_cases i <;>
+    simp only [Fin.zero_eta, Fin.mk_one, Fin.reduceFinMk, Pi.sub_apply, PiLp.sub_apply,
+      Pi.add_apply, PiLp.add_apply, mulField_apply_zero, mulField_apply_one, mulField_apply_two,
+      mulField_apply_three, mulVariation_apply_zero, mulVariation_apply_one, mulVariation_apply_two,
+      mulVariation_apply_three, sectionValue_apply, ofReal_add, mul_re, mul_im, re_ofNat, im_ofNat,
+      add_re, add_im, ofReal_re, ofReal_im, I_re, I_im, mul_zero, zero_mul, mul_one, add_zero,
+      zero_add, sub_zero, sub_self] <;>
+    ring
 
 /-- **The product field carries kernel elements of its first factor to the kernel, up to the
 defect of the second.** If the section of `y` satisfies the holomorphicity rows at `z`, the
@@ -147,14 +158,15 @@ theorem gaugeFixedOperator_mulField_mulVariation {z : ℂ}
         (fderiv ℝ (fun w ↦ k w 3) z v * y z 3 + k z 3 * fderiv ℝ (fun w ↦ y w 3) z v)) := by
     rw [(((hk₂.hasFDerivAt.fun_mul hy₂.hasFDerivAt).fun_sub
       (hk₃.hasFDerivAt.fun_mul hy₃.hasFDerivAt)).const_mul 2).fderiv]
-    simp
+    simp only [smul_apply, sub_apply,
+      add_apply, smul_eq_mul]
     ring
   have d₃ (v : ℂ) : fderiv ℝ (fun w ↦ 2 * (k w 2 * y w 3 + k w 3 * y w 2)) z v =
       2 * (fderiv ℝ (fun w ↦ k w 2) z v * y z 3 + k z 2 * fderiv ℝ (fun w ↦ y w 3) z v +
         (fderiv ℝ (fun w ↦ k w 3) z v * y z 2 + k z 3 * fderiv ℝ (fun w ↦ y w 2) z v)) := by
     rw [(((hk₂.hasFDerivAt.fun_mul hy₃.hasFDerivAt).fun_add
       (hk₃.hasFDerivAt.fun_mul hy₂.hasFDerivAt)).const_mul 2).fderiv]
-    simp
+    simp only [smul_apply, add_apply, smul_eq_mul]
     ring
   have e₁ := hy.1
   have e₂ := hy.2
@@ -189,14 +201,22 @@ theorem mulVariation_add_left (k k' y : ℂ → EuclideanSpace ℝ (Fin 4)) :
     mulVariation (k + k') y = mulVariation k y + mulVariation k' y := by
   funext z
   ext i
-  fin_cases i <;> simp <;> ring
+  fin_cases i <;>
+    simp only [Fin.zero_eta, Fin.mk_one, Fin.reduceFinMk, Pi.add_apply, PiLp.add_apply,
+      mulVariation_apply_zero, mulVariation_apply_one, mulVariation_apply_two,
+      mulVariation_apply_three] <;>
+    ring
 
 /-- `mulVariation k y` is homogeneous in the variation `k`. -/
 theorem mulVariation_smul_left (t : ℝ) (k y : ℂ → EuclideanSpace ℝ (Fin 4)) :
     mulVariation (t • k) y = t • mulVariation k y := by
   funext z
   ext i
-  fin_cases i <;> simp <;> ring
+  fin_cases i <;>
+    simp only [Fin.zero_eta, Fin.mk_one, Fin.reduceFinMk, Pi.smul_apply, PiLp.smul_apply,
+      smul_eq_mul, mulVariation_apply_zero, mulVariation_apply_one, mulVariation_apply_two,
+      mulVariation_apply_three] <;>
+    ring
 
 /-- The variation of the product field along the zero variation vanishes. -/
 @[simp]
@@ -204,6 +224,19 @@ theorem mulVariation_zero_left (y : ℂ → EuclideanSpace ℝ (Fin 4)) : mulVar
   funext z
   ext i
   fin_cases i <;> simp
+
+/-- The section coordinates of a vector contribute at most its squared norm. -/
+private theorem sq_add_sq_le_norm_sq (v : EuclideanSpace ℝ (Fin 4)) :
+    v 2 ^ 2 + v 3 ^ 2 ≤ ‖v‖ ^ 2 := by
+  simp only [EuclideanSpace.norm_sq_eq, Real.norm_eq_abs, sq_abs, Fin.sum_univ_four]
+  nlinarith [sq_nonneg (v 0), sq_nonneg (v 1)]
+
+/-- The variation `k` scaled by the defect `1 - |α_y|²` of `y` is continuous for continuous `k`
+and `y`. -/
+private theorem continuous_one_sub_normSq_smul (hy : Continuous y) (hk : Continuous k) :
+    Continuous fun z ↦ (1 - 4 * (y z 2 ^ 2 + y z 3 ^ 2)) • k z := by
+  have hyi (i : Fin 4) : Continuous fun w ↦ y w i := (EuclideanSpace.proj i).continuous.comp hy
+  exact (continuous_const.sub (continuous_const.mul (((hyi 2).pow 2).add ((hyi 3).pow 2)))).smul hk
 
 /-- Multiplying the section by `α_y` scales its squared norm by `|α_y|²`: the squared norm of
 `mulVariation k y` falls short of that of `k` by `(1 - |α_y|²) |δα|² / 4`. -/
@@ -228,9 +261,7 @@ theorem norm_le_norm_mulVariation_add {z : ℂ} (hy : 4 * (y z 2 ^ 2 + y z 3 ^ 2
     ‖k z‖ ≤ ‖mulVariation k y z‖ + (1 - 4 * (y z 2 ^ 2 + y z 3 ^ 2)) * ‖k z‖ := by
   set t := 1 - 4 * (y z 2 ^ 2 + y z 3 ^ 2)
   have ht : t ≤ 1 := by simp only [t]; nlinarith [sq_nonneg (y z 2), sq_nonneg (y z 3)]
-  have hk2 : k z 2 ^ 2 + k z 3 ^ 2 ≤ ‖k z‖ ^ 2 := by
-    simp only [EuclideanSpace.norm_sq_eq, Real.norm_eq_abs, sq_abs, Fin.sum_univ_four]
-    nlinarith [sq_nonneg (k z 0), sq_nonneg (k z 1)]
+  have hk2 := sq_add_sq_le_norm_sq (k z)
   have h : (1 - t) * ‖k z‖ ≤ ‖mulVariation k y z‖ := by
     refine (pow_le_pow_iff_left₀ (mul_nonneg (by linarith) (norm_nonneg _)) (norm_nonneg _)
       two_ne_zero).1 ?_
@@ -259,11 +290,13 @@ theorem norm_gaugeFixedOperator_mulField_mulVariation_le {z : ℂ}
     Real.norm_eq_abs, abs_sub_comm, mul_div_assoc]
   refine mul_le_mul_of_nonneg_left ?_ (abs_nonneg _)
   refine (pow_le_pow_iff_left₀ (norm_nonneg _) (by positivity) two_ne_zero).1 ?_
-  have hk2 : k z 2 ^ 2 + k z 3 ^ 2 ≤ ‖k z‖ ^ 2 := by
-    simp only [EuclideanSpace.norm_sq_eq, Real.norm_eq_abs, sq_abs, Fin.sum_univ_four]
-    nlinarith [sq_nonneg (k z 0), sq_nonneg (k z 1)]
-  simp only [EuclideanSpace.norm_sq_eq, Real.norm_eq_abs, sq_abs, Fin.sum_univ_four]
-  simp
+  have hk2 := sq_add_sq_le_norm_sq (k z)
+  have hZ : ‖!₂[x z 2 * k z 3 - x z 3 * k z 2, x z 2 * k z 2 + x z 3 * k z 3, (0 : ℝ), 0]‖ ^ 2 =
+      (x z 2 * k z 3 - x z 3 * k z 2) ^ 2 + (x z 2 * k z 2 + x z 3 * k z 3) ^ 2 := by
+    simp only [EuclideanSpace.norm_sq_eq, Real.norm_eq_abs, sq_abs, Fin.sum_univ_four,
+      Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val, ne_eq, OfNat.ofNat_ne_zero,
+      not_false_eq_true, zero_pow, add_zero]
+  rw [hZ]
   nlinarith [sq_nonneg (k z 2), sq_nonneg (k z 3), sq_nonneg (x z 2), sq_nonneg (x z 3),
     mul_nonneg (sq_nonneg (x z 2)) (sq_nonneg (k z 2))]
 
@@ -302,7 +335,7 @@ theorem exists_eLpNorm_one_sub_normSq_smul_le (m₁ m₂ : ℕ) {c : ℝ} (hc₀
   -- Without zeros, the kernel of `L_x` is trivial.
   rcases eq_or_ne D₁ 0 with rfl | hD₁0
   · have hbot := gaugeFixedKernel_eq_bot_of_forall_sectionValue_ne_zero (hx.of_le (by simp))
-      (fun w ↦ ⟨hxsol w ▸ rfl, hxsol w ▸ rfl⟩)
+      (fun w ↦ by simp [hxsol w])
       (tendsto_normSq_of_tendsto_sectionValue_mul_inv_pow hxframe)
       fun z h ↦ by simpa using (hD₁.pos_iff (z := z)).2 h
     rw [hbot, Submodule.mem_bot] at hk
@@ -330,10 +363,9 @@ theorem exists_eLpNorm_one_sub_normSq_smul_le (m₁ m₂ : ℕ) {c : ℝ} (hc₀
       _ = _ := by
         rw [show -(c * (δ - d z)) = -(c * δ) + c * d z by ring, Real.exp_add]
         ring
-  have hmeas : AEStronglyMeasurable (fun z ↦ (1 - 4 * (y z 2 ^ 2 + y z 3 ^ 2)) • k z) := by
-    have hyc (i : Fin 4) : Continuous fun w ↦ y w i := ((contDiff_piLp 2).1 hy i).continuous
-    exact ((continuous_const.sub (continuous_const.mul (((hyc 2).pow 2).add
-      ((hyc 3).pow 2)))).smul (mem_gaugeFixedKernel.1 hk).1.continuous).aestronglyMeasurable
+  have hmeas : AEStronglyMeasurable (fun z ↦ (1 - 4 * (y z 2 ^ 2 + y z 3 ^ 2)) • k z) :=
+    (continuous_one_sub_normSq_smul hy.continuous
+      (mem_gaugeFixedKernel.1 hk).1.continuous).aestronglyMeasurable
   calc _ ≤ ENNReal.ofReal (K₂ * Real.exp (-(c * δ))) *
         eLpNorm (fun z ↦ Real.exp (c * d z) • k z) 2 :=
         eLpNorm_le_mul_eLpNorm_of_ae_le_mul hmeas (.of_forall hpt) 2
@@ -367,9 +399,7 @@ theorem eLpNorm_le_eLpNorm_mulVariation_add {p : ℝ≥0∞} (hp : 1 ≤ p)
     exact norm_le_norm_mulVariation_add (hy z)
   have hV : Continuous (mulVariation k y) :=
     (contDiff_mulVariation (n := 0) (contDiff_zero.2 hk) (contDiff_zero.2 hyc)).continuous
-  have hyi (i : Fin 4) : Continuous fun w ↦ y w i := (EuclideanSpace.proj i).continuous.comp hyc
-  have hg : Continuous fun z ↦ (1 - 4 * (y z 2 ^ 2 + y z 3 ^ 2)) • k z :=
-    (continuous_const.sub (continuous_const.mul (((hyi 2).pow 2).add ((hyi 3).pow 2)))).smul hk
+  have hg := continuous_one_sub_normSq_smul hyc hk
   calc eLpNorm k p ≤ eLpNorm (f + g) p volume := eLpNorm_mono_real hk.aestronglyMeasurable hpt
     _ ≤ eLpNorm f p volume + eLpNorm g p volume := hfg
     _ = eLpNorm (mulVariation k y) p + eLpNorm (fun z ↦ (1 - 4 * (y z 2 ^ 2 + y z 3 ^ 2)) • k z) p
@@ -377,8 +407,8 @@ theorem eLpNorm_le_eLpNorm_mulVariation_add {p : ℝ≥0∞} (hp : 1 ≤ p)
       simp only [f, g, eLpNorm_norm _ hV.aestronglyMeasurable,
         eLpNorm_norm _ hg.aestronglyMeasurable]
 
-/-- **The product field almost annihilates a transported kernel element.** Let `k` be a `C²`
-square-integrable solution of `L_x k = 0` at a continuous field `x` with `|α_x| ≤ 1`, and let `y`
+/-- **The product field almost annihilates a transported kernel element.** Let `k` be a `C¹`
+solution of `L_x k = 0` at a continuous field `x` with `|α_x| ≤ 1`, and let `y`
 be a `C¹` field whose section satisfies the holomorphicity rows. Then
 
 `‖L_{mulField x y} (mulVariation k y)‖ₚ ≤ ‖(1 - |α_y|²) k‖ₚ`.
@@ -388,45 +418,21 @@ For separated clusters the right side is exponentially small in the separation
 theorem eLpNorm_gaugeFixedOperator_mulField_mulVariation_le {p : ℝ≥0∞}
     {x y k : ℂ → EuclideanSpace ℝ (Fin 4)} (hx : Continuous x)
     (hx₁ : ∀ z, 4 * (x z 2 ^ 2 + x z 3 ^ 2) ≤ 1) (hy : ContDiff ℝ 1 y)
-    (hyhol : ∀ z, equation y z 1 = 0 ∧ equation y z 2 = 0) (hk : k ∈ gaugeFixedKernel x) :
+    (hyhol : ∀ z, equation y z 1 = 0 ∧ equation y z 2 = 0) (hk : ContDiff ℝ 1 k)
+    (hk0 : ∀ z, gaugeFixedOperator x k z = 0) :
     eLpNorm (gaugeFixedOperator (mulField x y) (mulVariation k y)) p ≤
       eLpNorm (fun z ↦ (1 - 4 * (y z 2 ^ 2 + y z 3 ^ 2)) • k z) p := by
-  obtain ⟨hk2, -, hk0⟩ := mem_gaugeFixedKernel.1 hk
   have hyi (i : Fin 4) : Differentiable ℝ fun w ↦ y w i :=
     ((contDiff_piLp 2).1 hy i).differentiable (by simp)
   have hki (i : Fin 4) : Differentiable ℝ fun w ↦ k w i :=
-    ((contDiff_piLp 2).1 hk2 i).differentiable (by simp)
+    ((contDiff_piLp 2).1 hk i).differentiable (by simp)
   refine eLpNorm_mono (continuous_gaugeFixedOperator
     (contDiff_mulField (n := 0) (contDiff_zero.2 hx) (contDiff_zero.2 hy.continuous)).continuous
-    (contDiff_mulVariation (hk2.of_le (by simp)) hy)).aestronglyMeasurable fun z ↦ ?_
+    (contDiff_mulVariation hk hy)).aestronglyMeasurable fun z ↦ ?_
   have h₁ := norm_gaugeFixedOperator_mulField_mulVariation_le (x := x) ((hki 2) z) ((hki 3) z)
     ((hyi 2) z) ((hyi 3) z) (hyhol z) (hk0 z) (hx₁ z)
   rw [norm_smul, Real.norm_eq_abs]
   linarith [mul_nonneg (abs_nonneg (1 - 4 * (y z 2 ^ 2 + y z 3 ^ 2))) (norm_nonneg (k z))]
-
-/-- Changing the field by at most `ε` at every point changes the gauge-fixed operator by at most
-`‖Z‖ ε` times the variation in `Lᵖ`, where `Z` is its zeroth-order part
-(`TauCeti.Vortex.gaugeFixedOperator_eq_add_gaugeFixedZerothOrder`). -/
-theorem eLpNorm_gaugeFixedOperator_le_add {p : ℝ≥0∞} (hp : 1 ≤ p)
-    {x x' y : ℂ → EuclideanSpace ℝ (Fin 4)} (hx : Continuous x) (hx' : Continuous x')
-    (hy : ContDiff ℝ 1 y) {ε : ℝ} (hε : ∀ z, ‖x z - x' z‖ ≤ ε) :
-    eLpNorm (gaugeFixedOperator x y) p ≤
-      eLpNorm (gaugeFixedOperator x' y) p +
-        ENNReal.ofReal (‖gaugeFixedZerothOrder‖ * ε) * eLpNorm y p := by
-  calc eLpNorm (gaugeFixedOperator x y) p
-      = eLpNorm (gaugeFixedOperator x' y + fun z ↦
-          (gaugeFixedZerothOrder (x z - x' z) (y z) : EuclideanSpace ℝ (Fin 4))) p :=
-        by congr 1; funext z; exact gaugeFixedOperator_eq_add_gaugeFixedZerothOrder x x' y z
-    _ ≤ eLpNorm (gaugeFixedOperator x' y) p +
-          eLpNorm (fun z ↦ gaugeFixedZerothOrder (x z - x' z) (y z)) p := eLpNorm_add_le hp
-    _ ≤ eLpNorm (gaugeFixedOperator x' y) p +
-          ENNReal.ofReal (‖gaugeFixedZerothOrder‖ * ε) * eLpNorm y p := by
-        refine add_le_add le_rfl (eLpNorm_le_mul_eLpNorm_of_ae_le_mul ?_ (.of_forall fun z ↦ ?_) p)
-        · exact (gaugeFixedZerothOrder.continuous₂.comp₂ (hx.sub hx')
-            hy.continuous).aestronglyMeasurable
-        · calc _ ≤ ‖gaugeFixedZerothOrder‖ * ‖x z - x' z‖ * ‖y z‖ :=
-                gaugeFixedZerothOrder.le_opNorm₂ _ _
-            _ ≤ _ := by gcongr; exact hε z
 
 /-- **The kernel of a cluster lies near the kernel of every vortex close to the product field.**
 For degrees `m₁`, `m₂`, `m` and a rate `0 ≤ c < 1 / 2` there are constants `A` and `B` with the
@@ -478,12 +484,13 @@ theorem exists_norm_sub_starProjection_mulVariation_le (m₁ m₂ m : ℕ) {c : 
     calc _ ≤ eLpNorm (gaugeFixedOperator (mulField x y) (mulVariation k y)) 2 +
           ENNReal.ofReal (Z * ε) * eLpNorm (mulVariation k y) 2 :=
           eLpNorm_gaugeFixedOperator_le_add one_le_two hX.continuous
-            (contDiff_mulField hx hy).continuous hV hε
+            (contDiff_mulField hx hy).continuous hV.continuous hε
       _ ≤ K * ENNReal.ofReal (Real.exp (-(c * δ))) * eLpNorm k 2 +
             ENNReal.ofReal (Z * ε) * eLpNorm k 2 := by
           refine add_le_add ((eLpNorm_gaugeFixedOperator_mulField_mulVariation_le hx.continuous
             (normSq_le_one_of_tendsto_sectionValue_mul_inv_pow (hx.of_le (by simp)) hxsol hxframe)
-            (hy.of_le (by simp)) (fun z ↦ by simp [hysol z]) hk).trans
+            (hy.of_le (by simp)) (fun z ↦ by simp [hysol z]) (hk2.of_le (by simp))
+            (mem_gaugeFixedKernel.1 hk).2.2).trans
             (hK x y D₁ D₂ hx hy hxsol hysol hxframe hyframe hD₁ hD₂ δ hsep k hk)) ?_
           gcongr
       _ = _ := by
