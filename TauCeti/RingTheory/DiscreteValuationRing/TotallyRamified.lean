@@ -12,6 +12,7 @@ public import Mathlib.RingTheory.LocalRing.ResidueField.Basic
 public import Mathlib.RingTheory.Polynomial.Eisenstein.Basic
 public import Mathlib.RingTheory.RamificationInertia.Ramification
 import Mathlib.RingTheory.AdicCompletion.Functoriality
+import TauCeti.Algebra.Ring.Units
 import TauCeti.RingTheory.AdicCompletion.Finite
 import TauCeti.RingTheory.Polynomial.Eisenstein.DiscreteValuationRing
 import TauCeti.RingTheory.RamificationInertia.DiscreteValuationRing
@@ -137,14 +138,6 @@ theorem linearIndependent_pow {π : A} (hπ : Irreducible π) :
   rwa [Ideal.iInf_pow_eq_bot_of_isLocalRing _ (maximalIdeal.isMaximal R).ne_top,
     Ideal.mem_bot] at hmem
 
-/-- If `a = u x` for a unit `u` and a nonzero `x`, then `a S = -(c x)` with `c` a unit makes `S` a
-unit: cancelling `x` gives `u S = -c`. -/
-private theorem isUnit_of_mul_eq_neg_mul {M : Type*} [CommRing M] [IsDomain M] {x a S c : M}
-    (hx : x ≠ 0) (u : Mˣ) (hu : a = u * x) (hc : IsUnit c) (h : a * S = -(c * x)) : IsUnit S := by
-  subst hu
-  have h1 : (u : M) * S = -c := mul_right_cancel₀ hx (by linear_combination h)
-  exact isUnit_of_mul_isUnit_right (h1 ▸ hc.neg)
-
 /-- **A polynomial of degree `e` vanishing at a uniformizer is Eisenstein.** If `f` is a
 polynomial over `R` with unit leading coefficient, of degree the ramification index `e` of `A`
 over `R`, and a uniformizer `π` of `A` is a root of `f`, then `f` is Eisenstein at the maximal
@@ -186,7 +179,7 @@ theorem isEisensteinAt_of_aeval_eq_zero {π : A} (hπ : Irreducible π) {f : R[X
   · -- `g₀ ϖ = f₀ ∈ (ϖ ^ 2)`, so `ϖ ∣ g₀`.
     refine Ideal.mul_mem_right _ _ (map_nonunit (algebraMap R A) _ ?_)
     have h0' : g i * ϖ ∈ Ideal.span {ϖ * ϖ} := by
-      rw [hg i, show (i : ℕ) = 0 from hi, ← pow_two, ← Ideal.span_singleton_pow,
+      rw [hg i, hi, ← pow_two, ← Ideal.span_singleton_pow,
         ← hϖ.maximalIdeal_eq]
       exact h0
     obtain ⟨c, hc⟩ := Ideal.mem_span_singleton'.mp h0'
@@ -226,10 +219,11 @@ private theorem exists_dvd_sub_sum_mul_pow {π : A} (hπ : Irreducible π) (j : 
     have hsingle : ∑ i, algebraMap R A (c' i) * π ^ (i : ℕ) = algebraMap R A c * π ^ j := by
       rw [Finset.sum_eq_single (⟨j, hj⟩ : Fin e) (fun i _ hi => by simp [c', hi]) (by simp)]
       simp [c']
-    rw [show x - ∑ i, algebraMap R A ((r + c') i) * π ^ (i : ℕ) =
-        π ^ j * (y - algebraMap R A c) by
+    have hstep : x - ∑ i, algebraMap R A ((r + c') i) * π ^ (i : ℕ) =
+        π ^ j * (y - algebraMap R A c) := by
       simp only [Pi.add_apply, map_add, add_mul, Finset.sum_add_distrib, hsingle]
-      linear_combination hy, pow_succ]
+      linear_combination hy
+    rw [hstep, pow_succ]
     exact mul_dvd_mul_left _ hc
 
 variable [IsPrecomplete (maximalIdeal R) R]
