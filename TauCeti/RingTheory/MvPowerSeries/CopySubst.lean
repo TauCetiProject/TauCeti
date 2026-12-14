@@ -9,7 +9,7 @@ public import Mathlib.Analysis.Normed.Group.Ultra
 public import Mathlib.Analysis.Normed.Ring.Basic
 public import Mathlib.RingTheory.MvPowerSeries.Rename
 public import Mathlib.RingTheory.MvPowerSeries.Substitution
-public import Mathlib.RingTheory.PowerSeries.Exp
+public import TauCeti.Analysis.Normed.Ring.UnitBall
 import TauCeti.RingTheory.MvPowerSeries.NormCoeff
 public import TauCeti.Order.Filter.TendstoCofinite
 public import TauCeti.RingTheory.MvPowerSeries.Derivative
@@ -18,8 +18,8 @@ import Mathlib.Data.Nat.Choose.Multinomial
 import TauCeti.Data.Finsupp.MapDomain
 import TauCeti.Data.Finsupp.Prod
 import TauCeti.RingTheory.MvPowerSeries.Rename
-import TauCeti.RingTheory.MvPowerSeries.Substitution
 import TauCeti.Data.Finsupp.Weight
+import TauCeti.RingTheory.MvPowerSeries.Rescale
 
 /-!
 # Substituting a linear combination of copies of the variables
@@ -60,9 +60,8 @@ by `r ^ γ.degree`.
   `MvPowerSeries.copySubst_def` and `MvPowerSeries.copySubst_apply` rewriting it to Mathlib's
   `substAlgHom` and `subst`.
 * `MvPowerSeries.constantCoeff_copySubst`: substitution of copies preserves the constant term.
-* `MvPowerSeries.copySubst_exp`: substitution of copies commutes with exponentiation.
-* `MvPowerSeries.rescale_copySubst_copies` and `MvPowerSeries.copySubst_source_rescale`: scaling
-  the copies individually or the source variables uniformly changes the corresponding weights.
+* `MvPowerSeries.rescale_copySubst_copies`: scaling the copies individually changes the
+  corresponding weights.
 * `MvPowerSeries.pderiv_copySubst`: the chain rule, for any set of variables.
 * `MvPowerSeries.killCompl_copySubst`: setting all copies but one to zero gives `F (a_k z)`.
 * `MvPowerSeries.rescale_copySubst`, `MvPowerSeries.map_copySubst`,
@@ -167,12 +166,6 @@ theorem constantCoeff_copySubst (a : K → R) (F : MvPowerSeries σ R) :
   rw [copySubst_apply]
   exact constantCoeff_subst_of_constantCoeff_zero (hasSubst_sum_smul_X a) (fun _ ↦ by simp) F
 
-/-- Substituting copies commutes with the exponential of any substitutable series. -/
-theorem copySubst_exp [Algebra ℚ R] (a : K → R) {F : MvPowerSeries σ R}
-    (hF : PowerSeries.HasSubst F) :
-    copySubst a ((PowerSeries.exp R).subst F) = (PowerSeries.exp R).subst (copySubst a F) := by
-  rw [copySubst_apply, copySubst_apply, subst_powerSeriesSubst (hasSubst_sum_smul_X a) hF]
-
 /-- The chain rule `pderiv_copySubst` for finitely many variables. -/
 private theorem pderiv_copySubst_of_finite [Finite σ] (a : K → R) (F : MvPowerSeries σ R) (x : σ)
     (k : K) : pderiv (x, k) (copySubst a F) = a k • copySubst a (pderiv x F) := by
@@ -208,23 +201,6 @@ theorem killCompl_copySubst (a : K → R) (F : MvPowerSeries σ R) (k : K) :
   refine finsum_congr fun n ↦ ?_
   simp only [← coeff_killCompl, map_finsuppProd, map_pow, h_form, Pi.smul_apply']
 
-/-- Scaling all variables by `r` commutes with the substitution of copies: both composites send
-`F` to `F (∑ r a_k z_k)`. -/
-theorem rescale_copySubst (a : K → R) (r : R) (F : MvPowerSeries σ R) :
-    rescale (fun _ : σ × K ↦ r) (copySubst a F) = copySubst a (rescale (fun _ : σ ↦ r) F) := by
-  have ha := hasSubst_sum_smul_X (σ := σ) a
-  have hr := HasSubst.smul_X (σ := σ × K) (fun _ ↦ r)
-  rw [copySubst_apply, copySubst_apply, rescale_eq_subst, rescale_eq_subst,
-    subst_comp_subst_apply ha hr, subst_comp_subst_apply (HasSubst.smul_X _) ha]
-  congr 1
-  funext x
-  -- Both sides are the linear form `∑ r a_k z_k`.
-  trans ∑ k : K, r • a k • (X (x, k) : MvPowerSeries (σ × K) R)
-  · simp only [← coe_substAlgHom hr, map_sum, map_smul, substAlgHom_X, Pi.smul_apply',
-      smul_comm r]
-  · symm
-    rw [Pi.smul_apply', ← coe_substAlgHom ha, map_smul, substAlgHom_X, smul_sum]
-
 /-- Scaling each copy by its own factor multiplies its weight by that factor. -/
 theorem rescale_copySubst_copies (a r : K → R) (F : MvPowerSeries σ R) :
     rescale (fun x : σ × K ↦ r x.2) (copySubst a F) = copySubst (fun k ↦ a k * r k) F := by
@@ -235,12 +211,18 @@ theorem rescale_copySubst_copies (a r : K → R) (F : MvPowerSeries σ R) :
   simp only [← coe_substAlgHom (HasSubst.smul_X _), map_sum, map_smul, substAlgHom_X,
     Pi.smul_apply', smul_smul]
 
-/-- Scaling all source variables by `r` before substituting copies multiplies every weight
-by `r`. -/
-theorem copySubst_source_rescale (a : K → R) (r : R) (F : MvPowerSeries σ R) :
-    copySubst a (rescale (fun _ : σ ↦ r) F) = copySubst (fun k ↦ a k * r) F := by
-  rw [← rescale_copySubst]
-  exact rescale_copySubst_copies a (fun _ ↦ r) F
+/-- Scaling all variables by `r` commutes with the substitution of copies: both composites send
+`F` to `F (∑ r a_k z_k)`. -/
+theorem rescale_copySubst (a : K → R) (r : R) (F : MvPowerSeries σ R) :
+    rescale (fun _ : σ × K ↦ r) (copySubst a F) = copySubst a (rescale (fun _ : σ ↦ r) F) := by
+  have ha := hasSubst_sum_smul_X (σ := σ) a
+  rw [rescale_copySubst_copies a (fun _ ↦ r) F, copySubst_apply, copySubst_apply,
+    rescale_eq_subst, subst_comp_subst_apply (HasSubst.smul_X _) ha]
+  congr 1
+  funext x
+  -- Both sides are the linear form `∑ r a_k z_k`.
+  rw [Pi.smul_apply', ← coe_substAlgHom ha, map_smul, substAlgHom_X, smul_sum]
+  exact sum_congr rfl fun k _ ↦ by rw [smul_smul, mul_comm]
 
 /-- Renaming the variables along a map with finite fibers commutes with the substitution of
 copies: `(rename e G) (∑ a_k z_k)` is `G (∑ a_k z_k)` with the copy `(t, k)` renamed to
@@ -510,6 +492,64 @@ theorem coeff_prod_copySubst_rescale {ι : Type*} (s : Finset ι) (A : ι → K 
     (rescale_copySubst (A c) r (F c)).symm
   rw [prod_congr rfl fun c _ ↦ h_factor c, ← map_prod, coeff_rescale]
   simp only [Finsupp.prod_pow_eq_pow_degree]
+
+end MvPowerSeries
+
+namespace MvPowerSeries
+
+open Finset Finsupp Function
+
+/-- Let `u` be a unit of the closed unit ball of an ultrametric normed field, `W` a unit of power
+series over the ball with inverse `Wi`, and `U`, `Ξ` integral series. If the coefficient of the
+product of the derivatives `∂_(y i) Ξ ^ j i`, multiplied by the series `U` rescaled by `u⁻¹`, is a
+unit at `α`, then the coefficient at `α` in the first copy and `β = ∑ j i • single (y i) 1` in the
+second copy, of `V * ∏ ∂ (H ^ j)`, has norm one. Here `H` is the difference of the translated
+copies `![u, 1]` and `![u, 0]` of `Ξ`, and `V` is the product of the copy `![1, 0]` of `U`, the
+copy `![u, 1]` of `W` and the copy `![u, 0]` of `Wi`. -/
+theorem norm_coeff_mul_prod_pderiv_copySubst {K X J : Type*} [NormedField K]
+    [IsUltrametricDist K] [Fintype J] (u : (Subring.unitClosedBall K)ˣ)
+    (U W Wi Ξ : MvPowerSeries X (Subring.unitClosedBall K)) (hWI : W * Wi = 1)
+    (α : X →₀ ℕ) (y : J → X) (j : J → ℕ)
+    (hunit : IsUnit (coeff α (rescale (fun _ : X ↦ (↑u⁻¹ : Subring.unitClosedBall K)) U *
+      ∏ i : J, pderiv (y i) Ξ ^ j i))) :
+    let A := Subring.unitClosedBall K
+    let f := A.subtype
+    let V := copySubst ![1, (0 : A)] U * copySubst ![(u : A), 1] W * copySubst ![(u : A), 0] Wi
+    let H := copySubst ![(u : A), (1 : A)] Ξ - copySubst ![(u : A), 0] Ξ
+    let ι₀ := Embedding.sectL X (0 : Fin 2)
+    let ι₁ := Embedding.sectL X (1 : Fin 2)
+    let β := ∑ i : J, j i • single (y i) 1
+    ‖coeff (α.embDomain ι₀)
+      (V.map f * (β.embDomain ι₁).prod fun x n ↦ pderiv x (H.map f) ^ n)‖ = 1 := by
+  classical
+  intro A f V H ι₀ ι₁ β
+  have hV : killCompl ι₀ V = U := by
+    simp only [V, ι₀, map_mul, killCompl_copySubst, Matrix.cons_val_zero]
+    -- The source copy has constant scale one, so its rescaling fixes the integral prefactor.
+    change rescale (1 : X → A) U * rescale _ W * rescale _ Wi = U
+    rw [rescale_one, RingHom.id_apply, mul_assoc, ← map_mul, hWI, map_one, mul_one]
+  have hD (z : X) : killCompl ι₀ (pderiv (z, (1 : Fin 2)) H) =
+      rescale (fun _ ↦ (u : A)) (pderiv z Ξ) := by
+    simp [H, ι₀, pderiv_copySubst, killCompl_copySubst]
+  let D := ∏ i : J, pderiv (y i) Ξ ^ j i
+  have hP : killCompl ι₀ ((β.embDomain ι₁).prod fun x n ↦ pderiv x H ^ n) =
+      rescale (fun _ ↦ (u : A)) D := by
+    rw [prod_embDomain]
+    dsimp only [β]
+    rw [← prod_finsetSum_index (fun _ ↦ pow_zero _) (fun _ _ _ ↦ pow_add _ _ _)]
+    simp [D, ι₁, Finsupp.smul_single, prod_single_index, hD]
+  let S₀ := rescale (fun _ : X ↦ (↑u⁻¹ : A)) U
+  have hS₀ : rescale (fun _ : X ↦ (u : A)) S₀ = U := by
+    simpa [S₀] using rescale_inv_rescale (fun _ : X ↦ u⁻¹) U
+  have hunit' : IsUnit (coeff α (U * rescale (fun _ ↦ (u : A)) D)) := by
+    rw [← hS₀, ← map_mul, coeff_rescale, Finsupp.prod_pow_eq_pow_degree]
+    exact (u.isUnit.pow _).mul hunit
+  -- Mapping the coefficients commutes with the product of the derivatives.
+  have hmap : ((β.embDomain ι₁).prod fun x n ↦ pderiv x (H.map f) ^ n) =
+      (((β.embDomain ι₁).prod fun x n ↦ pderiv x H ^ n).map f) := by
+    simp [Finsupp.prod, pderiv_map]
+  rw [hmap, ← map_mul, coeff_map, ← coeff_killCompl, map_mul, hV, hP]
+  exact TauCeti.isUnit_unitClosedBall_iff_norm_eq_one.mp hunit'
 
 end MvPowerSeries
 

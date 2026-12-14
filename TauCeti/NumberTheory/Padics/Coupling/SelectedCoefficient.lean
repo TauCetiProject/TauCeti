@@ -128,6 +128,10 @@ theorem isUnit_coeff_mul_prod_pderiv_couplingSum_iff (hp : 1 < p) (hpK : ‖(p :
   simp only [mul_ne_zero_iff, Finset.prod_ne_zero_iff, Finset.mem_univ, true_implies,
     residue_ne_zero_iff_isUnit]
   apply and_congr_right' (forall_congr' fun i ↦ ?_)
-  by_cases hi : j i = 0 <;> simp [hi]
+  by_cases hi : j i = 0
+  · simp [hi]
+  · -- The simp lemma `maximalIdeal_unitClosedBall` turns the residue into the norm.
+    simp [hi, isUnit_unitClosedBall_iff_norm_eq_one,
+      (Subring.mem_unitClosedBall.mp (l (e i) 0).property).ge_iff_eq]
 
 end TauCeti.IsCouplingFamily

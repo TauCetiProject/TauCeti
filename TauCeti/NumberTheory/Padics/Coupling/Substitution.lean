@@ -5,8 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RingTheory.PowerSeries.Exp
 public import TauCeti.RingTheory.MvPowerSeries.CopySubst
+public import TauCeti.RingTheory.MvPowerSeries.Rescale
 import TauCeti.RingTheory.Derivation.Basic
+import TauCeti.RingTheory.MvPowerSeries.Substitution
+import TauCeti.RingTheory.PowerSeries.Exp.Subst
 
 /-!
 # The coupling substitution of copies
@@ -150,5 +154,59 @@ theorem pderiv_prod_copySubst_couplingSubst_of_pderiv_eq_mul (δ : ι → R) {c�
       copySubst (couplingSubst δ c₀ c₀) L * ∏ c ∈ s, copySubst (couplingSubst δ c₀ c) (F c) := by
   rw [pderiv_prod_copySubst_couplingSubst δ hc₀ F x, hF, map_mul, mul_assoc,
     mul_prod_erase s (fun c ↦ copySubst (couplingSubst δ c₀ c) (F c)) hc₀]
+
+/-- The product over `I` of the coupling substitutions of `F = W exp(c Z)`, with `W` a unit with
+inverse `W⁻¹` and `Z` without constant term, is the exponential of `c` times the difference of the
+two translated copies of `Z`, times three explicit factors: the copy `![1, 0]` of the product `U` of
+the rescalings of `F`, the translated copy `![δ i₀, 1]` of `W`, and the copy `![δ i₀, 0]` of its
+inverse. -/
+theorem prod_copySubst_couplingSubst_factor {X K I : Type*} [CommRing K] [Algebra ℚ K]
+    [Fintype I] [DecidableEq I]
+    (F U W Winv Z : MvPowerSeries X K) (c : K) (δ : I → K) (i₀ : I)
+    (hZ : constantCoeff Z = 0) (hWI : W * Winv = 1)
+    (hF : F = W * (PowerSeries.exp K).subst (c • Z))
+    (hU : ∏ i : I, rescale (fun _ : X ↦ δ i) F = U) :
+    ∏ i : I, copySubst (couplingSubst δ i₀ i) F =
+      copySubst ![1, 0] U * copySubst ![δ i₀, 1] W * copySubst ![δ i₀, 0] Winv *
+        (PowerSeries.exp K).subst (c • (copySubst ![δ i₀, 1] Z - copySubst ![δ i₀, 0] Z)) := by
+  classical
+  let d := δ i₀
+  let B := (univ.erase i₀).prod fun i ↦ copySubst ![δ i, 0] F
+  have hG : ∏ i : I, copySubst (couplingSubst δ i₀ i) F = copySubst ![d, 1] F * B := by
+    -- The distinguished factor has the weights `![d, 1]`, and the others `![δ i, 0]`.
+    have hc₀ : couplingSubst δ i₀ i₀ = ![d, 1] := by simp [couplingSubst_def, d]
+    rw [← mul_prod_erase _ _ (mem_univ i₀), hc₀]
+    exact congrArg (_ * ·) (prod_congr rfl fun i hi ↦ by
+      rw [couplingSubst_def, ite_eq_right (ne_of_mem_erase hi)])
+  have hB : copySubst ![1, 0] U = copySubst ![d, 0] F * B := by
+    rw [← hU, map_prod, ← mul_prod_erase _ _ (mem_univ i₀)]
+    have hsource (r : K) : (fun k ↦ ![1, (0 : K)] k * r) = ![r, 0] := by
+      funext k
+      fin_cases k <;> simp
+    have hr (r : K) : (rescale fun _ : X × Fin 2 ↦ r) (copySubst ![1, 0] F) =
+        copySubst ![r, 0] F :=
+      (rescale_copySubst_copies ![1, 0] (fun _ ↦ r) F).trans (by rw [hsource])
+    simp only [← rescale_copySubst, hr, B, d]
+  let Z₀ := copySubst ![d, 0] Z
+  let Z₁ := copySubst ![d, 1] Z
+  have hz₀ : PowerSeries.HasSubst (c • Z₀) := .of_constantCoeff_zero (by
+    simp only [Z₀, constantCoeff_smul, constantCoeff_copySubst, hZ, smul_zero])
+  have hz' : PowerSeries.HasSubst (c • (Z₁ - Z₀)) := .of_constantCoeff_zero (by
+    simp only [Z₀, Z₁, constantCoeff_smul, map_sub, constantCoeff_copySubst, sub_self, smul_zero])
+  have hE : (PowerSeries.exp K).subst (c • Z₀) *
+      (PowerSeries.exp K).subst (c • (Z₁ - Z₀)) = (PowerSeries.exp K).subst (c • Z₁) := by
+    rw [← PowerSeries.subst_exp_add hz₀ hz', ← smul_add, add_sub_cancel]
+  have hunit := congrArg (copySubst ![d, 0]) hWI
+  rw [map_mul, map_one] at hunit
+  rw [hG, hB, hF]
+  have hs : PowerSeries.HasSubst (c • Z) := .of_constantCoeff_zero (by simp [hZ])
+  have hcs (a : Fin 2 → K) : copySubst a ((PowerSeries.exp K).subst (c • Z)) =
+      (PowerSeries.exp K).subst (c • copySubst a Z) := by
+    rw [copySubst_apply, subst_powerSeriesSubst (hasSubst_sum_smul_X a) hs, ← copySubst_apply,
+      map_smul]
+  simp only [map_mul, hcs]
+  rw [← hE]
+  linear_combination -B * (PowerSeries.exp K).subst (c • Z₀) *
+    copySubst ![d, 1] W * (PowerSeries.exp K).subst (c • (Z₁ - Z₀)) * hunit
 
 end TauCeti
