@@ -6,14 +6,20 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.Algebra.Group.CompactOpen
+public import TauCeti.Topology.CompactOpen
 
 /-!
-# Evaluating precomposition and postcomposition of continuous homomorphisms
+# The compact-open topology on continuous homomorphisms
 
 Mathlib's `ContinuousMonoidHom.compLeft E f` and `ContinuousMonoidHom.compRight A f` bundle
 precomposition `g ↦ g.comp f` and postcomposition `g ↦ f.comp g` as continuous homomorphisms
 between spaces of continuous homomorphisms, but carry no evaluation lemmas. This file records
 them, together with their additive versions.
+
+It also records that the continuous homomorphisms from a compact monoid to a discrete one form a
+discrete space (`ContinuousMonoidHom.discreteTopology`), since their topology is induced from the
+discrete space `C(A, B)` (`ContinuousMap.discreteTopology`). The continuous dual of a profinite
+abelian group with coefficients in a discrete group is therefore discrete.
 -/
 
 public section
@@ -35,5 +41,14 @@ theorem compLeft_apply (f : A →ₜ* B) (g : B →ₜ* E) : compLeft E f g = g.
 theorem compRight_apply {C : Type*} [CommGroup C] [TopologicalSpace C] [IsTopologicalGroup C]
     (f : C →ₜ* E) (g : A →ₜ* C) : compRight A f g = f.comp g :=
   rfl
+
+/-- The compact-open topology on the continuous homomorphisms from a compact monoid to a discrete
+monoid is discrete: it is induced from the discrete space `C(A, B)`. -/
+@[to_additive
+/-- The compact-open topology on the continuous additive homomorphisms from a compact additive
+monoid to a discrete additive monoid is discrete: it is induced from the discrete space
+`C(A, B)`. -/]
+instance discreteTopology [CompactSpace A] [DiscreteTopology B] : DiscreteTopology (A →ₜ* B) :=
+  (isEmbedding_toContinuousMap A B).discreteTopology
 
 end ContinuousMonoidHom

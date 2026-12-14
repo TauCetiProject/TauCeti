@@ -17,7 +17,9 @@ import TauCeti.Analysis.SpecificLimits.Basic
 
 The norms of the powers of an element in the open unit ball form a summable series, even when
 the seminorm is not normalized. The same holds after multiplication by bounded coefficients.
-Completeness then gives summability in the ring itself. In a complete seminormed group, a
+Completeness then gives summability in the ring itself. A double series dominated in norm by
+a product of two nonnegative geometric sequences with ratios less than one is absolutely
+summable (`TauCeti.summable_norm_of_norm_le_mul_pow_mul_pow`). In a complete seminormed group, a
 sequence whose consecutive norms shrink by factors `C ρᵏ` with `ρ < 1` is summable, by the ratio
 test. In any seminormed ring, the shifted polynomial-geometric terms `(n + c) ^ k * r ^ n` tend to
 zero whenever `‖r‖ < 1`, which absorbs polynomial growth after shifting an index; under the same
@@ -50,6 +52,12 @@ to `z / (1 - z)²`, `z² / (1 - z)³` and `z / (1 - z)³`, whose coefficients ar
 The geometric weights `(1 - q) qᵏ` sum to `1` and have mean `q / (1 - q)`, so over a normed
 field they average an affine function `c k + B` of `k` to `c q / (1 - q) + B`. For `‖d‖ > 1` the
 shifted series `∑ₘ C d⁻⁽ᵐ⁺¹⁾` sums to `C / (d - 1)`, the bound behind Tate's limit.
+
+A quadratic exponent outgrows the factorial: `aⁿ γ^{n (n - 1) / 2} / n! → ∞` for `a > 0` and
+`γ > 1` (`TauCeti.tendsto_pow_mul_pow_choose_two_div_factorial_atTop`).
+This result is adapted from B. Braams, `lean-MSSS` (<https://github.com/bjbraams/lean-MSSS>),
+file `MSSS/GibbsPointProcesses/Finite.lean`,
+`tsum_ofReal_mul_pow_quadratic_div_factorial_eq_top`.
 
 Dirichlet's test `Filter.Tendsto.cauchySeq_series_smul_of_summable_norm_sub` is adapted from the
 lean-DLMF project (<https://github.com/bjbraams/lean-DLMF>), file
@@ -94,6 +102,17 @@ theorem summable_norm_pow_of_norm_lt_one {K : Type*} [SeminormedRing K]
   exact Summable.of_nonneg_of_le (fun _ ↦ norm_nonneg _)
     (fun n ↦ norm_pow_le' q n.succ_pos)
     ((summable_nat_add_iff 1).mpr (summable_geometric_of_lt_one (norm_nonneg q) hq))
+
+/-- A double series dominated in norm by a product of two nonnegative geometric sequences
+with ratios less than one is absolutely summable. -/
+theorem summable_norm_of_norm_le_mul_pow_mul_pow {E : Type*} [SeminormedAddGroup E]
+    {f : ℕ × ℕ → E} {C r s : ℝ} (hr₀ : 0 ≤ r) (hr : r < 1) (hs₀ : 0 ≤ s) (hs : s < 1)
+    (hf : ∀ m n, ‖f (m, n)‖ ≤ C * (r ^ m * s ^ n)) :
+    Summable fun p ↦ ‖f p‖ := by
+  exact Summable.of_nonneg_of_le (fun _ ↦ norm_nonneg _) (fun ⟨m, n⟩ ↦ hf m n)
+    (((summable_geometric_of_lt_one hr₀ hr).mul_of_nonneg
+      (summable_geometric_of_lt_one hs₀ hs) (fun _ ↦ by positivity)
+      (fun _ ↦ by positivity)).mul_left C)
 
 /-- A geometric series with bounded coefficients is absolutely summable in a seminormed ring
 when the parameter belongs to the open unit ball. -/
@@ -496,6 +515,32 @@ theorem hasSum_lambert_div_pow_three {q w : K} (hq : ‖q‖ < 1) (hw : ‖q * w
   · funext k
     ring
   · simp [div_eq_mul_inv]
+
+open Filter Topology in
+/-- For `a > 0` and `γ > 1`, `aⁿ γ^{n (n - 1) / 2} / n! → ∞`: the quadratic exponent outgrows
+the factorial. -/
+theorem tendsto_pow_mul_pow_choose_two_div_factorial_atTop {a γ : ℝ} (ha : 0 < a)
+    (hγ : 1 < γ) :
+    Tendsto (fun n : ℕ => a ^ n * γ ^ n.choose 2 / n.factorial) atTop atTop := by
+  -- The ratio of consecutive terms is `a γⁿ / (n + 1)`.
+  have hstep (n : ℕ) : a ^ (n + 1) * γ ^ (n + 1).choose 2 / (n + 1).factorial =
+      a ^ n * γ ^ n.choose 2 / n.factorial * (a * γ ^ n / (n + 1)) := by
+    rw [Nat.choose_succ_succ', Nat.choose_one_right, pow_add, pow_succ, Nat.factorial_succ,
+      Nat.cast_mul, Nat.cast_succ]
+    field_simp
+    ring
+  have hlim : Tendsto (fun n : ℕ => ((n : ℝ) + 1) / γ ^ n) atTop (𝓝 0) := by
+    simpa only [pow_one, pow_zero, ← add_div, add_zero] using
+      (tendsto_pow_const_div_const_pow_of_one_lt 1 hγ).add
+        (tendsto_pow_const_div_const_pow_of_one_lt 0 hγ)
+  refine tendsto_atTop_of_eventually_geom_le one_lt_two ?_
+    (Eventually.frequently (Eventually.of_forall fun n => by positivity))
+  filter_upwards [hlim.eventually (gt_mem_nhds (half_pos ha))] with n hn
+  rw [hstep, mul_comm 2]
+  refine mul_le_mul_of_nonneg_left ?_ (by positivity)
+  rw [div_lt_iff₀ (by positivity)] at hn
+  rw [le_div_iff₀ (by positivity)]
+  linarith
 
 end TauCeti
 

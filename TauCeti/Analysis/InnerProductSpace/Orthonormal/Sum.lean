@@ -6,16 +6,17 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.InnerProductSpace.PiL2
-import Mathlib.LinearAlgebra.Alternating.Curry
 import TauCeti.Analysis.InnerProductSpace.Projection.Basic
 
 /-!
-# Expansions and contractions against orthonormal bases
+# Expansions and contractions against orthonormal families and bases
 
-Finite sums over orthonormal bases recover linear maps from their matrix coefficients and
-contract tensors in orthonormal frames, for instance when tracing the Ricci tensor to scalar
+Finite sums over orthonormal families and bases recover linear maps from their matrix coefficients
+and contract tensors in orthonormal frames, for instance when tracing the Ricci tensor to scalar
 curvature:
 
+* `Orthonormal.sum_sum_inner_smul`: contracting a double sum over an orthonormal family against
+  `⟪v j, v i⟫` leaves its diagonal, `∑ i ∈ s, ∑ j ∈ s, ⟪v j, v i⟫ • X i j = ∑ i ∈ s, X i i`.
 * `OrthonormalBasis.sum_apply_mul_inner`: a linear functional `ℓ` satisfies
   `∑ i, ℓ (b i) * ⟪b i, a⟫ = ℓ a`, the expansion of `a` in `b` pushed through `ℓ`.
 * `OrthonormalBasis.sum_apply_mul_inner_starProjection`: replacing `⟪b i, a⟫` by
@@ -24,6 +25,15 @@ curvature:
 * `OrthonormalBasis.sum_apply_mul_inner_sub_sum_apply_mul_inner_starProjection`: for the projection
   `P` onto `(𝕜 ∙ ν)ᗮ`, the resulting sum is tangential, and subtracting it from the original sum
   gives `ℓ (ν / ‖ν‖²) * ⟪ν, a⟫`, the part of `ℓ a` along `ν`.
+* `OrthonormalBasis.inner_eq_sum_repr`: the inner product in coordinates,
+  `⟪x, y⟫ = ∑ i, conj (b.repr x i) * b.repr y i`.
+* `OrthonormalBasis.inner_sum_inner_smul`: expanding two vectors in `b` and reassembling along an
+  orthonormal family `e` preserves their inner product,
+  `⟪∑ i, ⟪b i, x⟫ • e i, ∑ i, ⟪b i, y⟫ • e i⟫ = ⟪x, y⟫`.
+* `OrthonormalBasis.real_sum_inner_mul_inner`: Parseval's identity over `ℝ` with both inner
+  products taken against the basis vector on the right, `∑ i, ⟪x, b i⟫ ⟪y, b i⟫ = ⟪x, y⟫`.
+* `OrthonormalBasis.real_inner_fin_two`: in a real plane with orthonormal basis `b`,
+  `⟪x, y⟫ = ⟪x, b₀⟫ ⟪y, b₀⟫ + ⟪x, b₁⟫ ⟪y, b₁⟫`.
 * `OrthonormalBasis.sum_apply_mul_inner_mul_inner`: a scalar-valued bilinear map `B` satisfies
   `∑ i, ∑ j, B (u i) (v j) * ⟪u i, x⟫ * ⟪v j, y⟫ = B x y` in a pair of orthonormal bases.
 * `OrthonormalBasis.bilin_eq_inner_mul_sum_add_sum_sum_inner_starProjection`: the same expansion
@@ -33,31 +43,29 @@ curvature:
   times the corresponding rank-one operators.
 * `OrthonormalBasis.sum_sum_inner_mul_inner_mul_inner`: the two-basis expansion
   `⟪x, T y⟫ = ∑ᵢ ∑ⱼ ⟪x, uᵢ⟫ ⟪uᵢ, T vⱼ⟫ ⟪vⱼ, y⟫`.
-* `OrthonormalBasis.inner_sum_inner_smul`: expanding two vectors in `b` and reassembling along an
-  orthonormal family `e` preserves their inner product,
-  `⟪∑ i, ⟪b i, x⟫ • e i, ∑ i, ⟪b i, y⟫ • e i⟫ = ⟪x, y⟫`.
-* `OrthonormalBasis.sum_inner_self`: `∑ i, ⟪b i, b i⟫ = card ι`, the trace of the identity.
-* `OrthonormalBasis.sum_sum_inner_smul`: contracting a double frame sum against `⟪b j, b i⟫`
-  leaves its diagonal, `∑ i, ∑ j, ⟪b j, b i⟫ • X i j = ∑ i, X i i`.
-* `OrthonormalBasis.inner_eq_sum_repr`: the inner product in coordinates,
-  `⟪x, y⟫ = ∑ i, conj (b.repr x i) * b.repr y i`.
-* `OrthonormalBasis.real_sum_inner_mul_inner`: Parseval's identity over `ℝ` with both inner
-  products taken against the basis vector on the right, `∑ i, ⟪x, b i⟫ ⟪y, b i⟫ = ⟪x, y⟫`.
-* `OrthonormalBasis.real_inner_fin_two`: in a real plane with orthonormal basis `b`,
-  `⟪x, y⟫ = ⟪x, b₀⟫ ⟪y, b₀⟫ + ⟪x, b₁⟫ ⟪y, b₁⟫`.
-* `AlternatingMap.apply_vecCons_eq_inner_sum`: in an orthonormal basis `t, e₁, …, eₖ` indexed
-  by `Option ι`, a real two-form satisfies `f(t, u) = ⟪∑ᵢ f(t, eᵢ) eᵢ, u⟫`, so the vector
-  `∑ᵢ f(t, eᵢ) eᵢ` is the metric dual of the contraction `u ↦ f(t, u)`.
-* `Complex.isometryOfOrthonormal_symm_apply_eq_mk`: in the same plane, the complex coordinate of
-  `x` given by `Complex.isometryOfOrthonormal b` is `⟪x, b₀⟫ + i ⟪x, b₁⟫`.
 -/
 
 public section
 
-namespace OrthonormalBasis
-
 open InnerProductSpace
 open scoped InnerProductSpace ComplexConjugate
+
+namespace Orthonormal
+
+/-- Contracting a double sum over an orthonormal family against `⟪v j, v i⟫` leaves its diagonal:
+`∑ i ∈ s, ∑ j ∈ s, ⟪v j, v i⟫ • X i j = ∑ i ∈ s, X i i`. -/
+theorem sum_sum_inner_smul {𝕜 E ι M : Type*} [RCLike 𝕜] [SeminormedAddCommGroup E]
+    [InnerProductSpace 𝕜 E] [AddCommMonoid M] [MulActionWithZero 𝕜 M]
+    {v : ι → E} (hv : Orthonormal 𝕜 v) {s : Finset ι} (X : ι → ι → M) :
+    ∑ i ∈ s, ∑ j ∈ s, ⟪v j, v i⟫_𝕜 • X i j = ∑ i ∈ s, X i i := by
+  classical
+  simp [orthonormal_iff_ite.mp hv]
+
+end Orthonormal
+
+namespace OrthonormalBasis
+
+section SingleBasis
 
 variable {𝕜 E ι : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [InnerProductSpace 𝕜 E]
   [Fintype ι]
@@ -91,55 +99,52 @@ theorem sum_apply_mul_inner_sub_sum_apply_mul_inner_starProjection {F : Type*} [
     Submodule.starProjection_orthogonal_val (K := 𝕜 ∙ ν), sub_sub_cancel,
     TauCeti.apply_starProjection_singleton, smul_eq_mul, mul_comm]
 
-/-- The vectors of an orthonormal basis have unit length, so `∑ i, ⟪b i, b i⟫ = card ι`. -/
-theorem sum_inner_self (b : OrthonormalBasis ι 𝕜 E) : ∑ i, ⟪b i, b i⟫_𝕜 = Fintype.card ι := by
-  simp [inner_self_eq_norm_sq_to_K, b.orthonormal.1]
-
-/-- Contracting a double sum over an orthonormal basis against `⟪b j, b i⟫` leaves its diagonal:
-`∑ i, ∑ j, ⟪b j, b i⟫ • X i j = ∑ i, X i i`. -/
-theorem sum_sum_inner_smul {M : Type*} [AddCommMonoid M] [Module 𝕜 M]
-    (b : OrthonormalBasis ι 𝕜 E) (X : ι → ι → M) :
-    ∑ i, ∑ j, ⟪b j, b i⟫_𝕜 • X i j = ∑ i, X i i := by
-  classical
-  simp [orthonormal_iff_ite.mp b.orthonormal]
-
 /-- The inner product in the coordinates of an orthonormal basis:
 `⟪x, y⟫ = ∑ i, conj (b.repr x i) * b.repr y i`. -/
 theorem inner_eq_sum_repr (b : OrthonormalBasis ι 𝕜 E) (x y : E) :
     ⟪x, y⟫_𝕜 = ∑ i, conj (b.repr x i) * b.repr y i := by
   simp [← b.sum_inner_mul_inner x y, b.repr_apply_apply]
 
+/-- Expanding two vectors in an orthonormal basis `b` and reassembling their coordinates along an
+orthonormal family `e` preserves their inner product. -/
+theorem inner_sum_inner_smul {F : Type*} [SeminormedAddCommGroup F] [InnerProductSpace 𝕜 F]
+    (b : OrthonormalBasis ι 𝕜 E) {e : ι → F} (he : Orthonormal 𝕜 e) (x y : E) :
+    ⟪∑ i, ⟪b i, x⟫_𝕜 • e i, ∑ i, ⟪b i, y⟫_𝕜 • e i⟫_𝕜 = ⟪x, y⟫_𝕜 := by
+  simp_rw [he.inner_sum, inner_conj_symm, b.sum_inner_mul_inner]
+
+end SingleBasis
+
+section Real
+
+variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V]
+
 /-- Parseval's identity over `ℝ` with both inner products taken against the basis vector on the
 right: `∑ i, ⟪x, b i⟫ ⟪y, b i⟫ = ⟪x, y⟫`. -/
-theorem real_sum_inner_mul_inner {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V]
-    (b : OrthonormalBasis ι ℝ V) (x y : V) : ∑ i, ⟪x, b i⟫_ℝ * ⟪y, b i⟫_ℝ = ⟪x, y⟫_ℝ := by
+theorem real_sum_inner_mul_inner {ι : Type*} [Fintype ι] (b : OrthonormalBasis ι ℝ V) (x y : V) :
+    ∑ i, ⟪x, b i⟫_ℝ * ⟪y, b i⟫_ℝ = ⟪x, y⟫_ℝ := by
   rw [← b.sum_inner_mul_inner x y]
   simp_rw [real_inner_comm y]
 
 /-- The real inner product in the two coordinates of an orthonormal basis `b` of a plane:
 `⟪x, y⟫ = ⟪x, b₀⟫ ⟪y, b₀⟫ + ⟪x, b₁⟫ ⟪y, b₁⟫`. -/
-theorem real_inner_fin_two {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V]
-    (b : OrthonormalBasis (Fin 2) ℝ V) (x y : V) :
+theorem real_inner_fin_two (b : OrthonormalBasis (Fin 2) ℝ V) (x y : V) :
     ⟪x, y⟫_ℝ = ⟪x, b 0⟫_ℝ * ⟪y, b 0⟫_ℝ + ⟪x, b 1⟫_ℝ * ⟪y, b 1⟫_ℝ := by
-  rw [← b.sum_inner_mul_inner x y, Fin.sum_univ_two, real_inner_comm (b 0) y,
-    real_inner_comm (b 1) y]
+  rw [← b.real_sum_inner_mul_inner, Fin.sum_univ_two]
 
-variable {F κ : Type*} [NormedAddCommGroup F] [InnerProductSpace 𝕜 F] [Fintype κ]
+end Real
+
+section TwoBases
+
+variable {𝕜 E F ι κ : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [InnerProductSpace 𝕜 E]
+  [NormedAddCommGroup F] [InnerProductSpace 𝕜 F] [Fintype ι] [Fintype κ]
 
 /-- A scalar-valued bilinear map is recovered from its values on a pair of orthonormal bases:
 `∑ i, ∑ j, B (u i) (v j) * ⟪u i, x⟫ * ⟪v j, y⟫ = B x y`. -/
 theorem sum_apply_mul_inner_mul_inner (u : OrthonormalBasis ι 𝕜 E)
     (v : OrthonormalBasis κ 𝕜 F) (B : E →ₗ[𝕜] F →ₗ[𝕜] 𝕜) (x : E) (y : F) :
     ∑ i, ∑ j, B (u i) (v j) * ⟪u i, x⟫_𝕜 * ⟪v j, y⟫_𝕜 = B x y := by
-  have hj (i : ι) :
-      ∑ j, B (u i) (v j) * ⟪u i, x⟫_𝕜 * ⟪v j, y⟫_𝕜 = B (u i) y * ⟪u i, x⟫_𝕜 := by
-    calc ∑ j, B (u i) (v j) * ⟪u i, x⟫_𝕜 * ⟪v j, y⟫_𝕜
-        = (∑ j, B (u i) (v j) * ⟪v j, y⟫_𝕜) * ⟪u i, x⟫_𝕜 := by
-          rw [Finset.sum_mul]
-          exact Finset.sum_congr rfl fun _ _ ↦ by ring
-      _ = B (u i) y * ⟪u i, x⟫_𝕜 := by rw [v.sum_apply_mul_inner]
-  simp_rw [hj]
-  simpa only [LinearMap.flip_apply] using u.sum_apply_mul_inner (B.flip y) x
+  simp_rw [mul_right_comm _ ⟪u _, x⟫_𝕜, ← Finset.sum_mul, v.sum_apply_mul_inner]
+  exact u.sum_apply_mul_inner (B.flip y) x
 
 /-- **Splitting a bilinear map along `ν` and the subspace orthogonal to it.** For orthonormal bases
 `(uᵢ)` of `E` and `(vⱼ)` of `F`,
@@ -174,9 +179,9 @@ theorem sum_inner_smul_rankOne (u : OrthonormalBasis ι 𝕜 E) (v : Orthonormal
   exact Finset.sum_comm
 
 /-- **Matrix coefficients of an inner product.** For orthonormal bases `(uᵢ)` of `E` and `(vⱼ)` of
-`F`, `⟪x, T y⟫ = ∑ᵢ ∑ⱼ ⟪x, uᵢ⟫ ⟪uᵢ, T vⱼ⟫ ⟪vⱼ, y⟫` for every linear map `T : F →ₗ[𝕜] E`. -/
-theorem sum_sum_inner_mul_inner_mul_inner (u : OrthonormalBasis ι 𝕜 E)
-    (v : OrthonormalBasis κ 𝕜 F) (T : F →ₗ[𝕜] E) (x : E) (y : F) :
+`F`, `⟪x, T y⟫ = ∑ᵢ ∑ⱼ ⟪x, uᵢ⟫ ⟪uᵢ, T vⱼ⟫ ⟪vⱼ, y⟫` for every linear map `T`. -/
+theorem sum_sum_inner_mul_inner_mul_inner {G : Type*} [FunLike G F E] [LinearMapClass G 𝕜 F E]
+    (u : OrthonormalBasis ι 𝕜 E) (v : OrthonormalBasis κ 𝕜 F) (T : G) (x : E) (y : F) :
     ∑ i, ∑ j, ⟪x, u i⟫_𝕜 * ⟪u i, T (v j)⟫_𝕜 * ⟪v j, y⟫_𝕜 = ⟪x, T y⟫_𝕜 := by
   rw [← u.sum_inner_mul_inner x (T y)]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
@@ -184,43 +189,6 @@ theorem sum_sum_inner_mul_inner_mul_inner (u : OrthonormalBasis ι 𝕜 E)
   simp only [map_sum, map_smul, inner_sum, inner_smul_right, Finset.mul_sum]
   exact Finset.sum_congr rfl fun j _ ↦ by ring
 
-/-- Expanding two vectors in an orthonormal basis `b` and reassembling their coordinates along an
-orthonormal family `e` preserves their inner product. -/
-theorem inner_sum_inner_smul (b : OrthonormalBasis ι 𝕜 E) {e : ι → F} (he : Orthonormal 𝕜 e)
-    (x y : E) :
-    ⟪∑ i, ⟪b i, x⟫_𝕜 • e i, ∑ i, ⟪b i, y⟫_𝕜 • e i⟫_𝕜 = ⟪x, y⟫_𝕜 := by
-  simp_rw [he.inner_sum, inner_conj_symm, b.sum_inner_mul_inner]
+end TwoBases
 
 end OrthonormalBasis
-
-namespace AlternatingMap
-
-open scoped RealInnerProductSpace
-
-/-- **The metric dual of the contraction of a two-form.** In an orthonormal basis
-`t = b none, eᵢ = b (some i)`, the functional `u ↦ f(t, u)` of a real two-form `f` is the inner
-product with `∑ᵢ f(t, eᵢ) eᵢ`; the coefficient `f(t, t)` of `t` vanishes by alternation. -/
-theorem apply_vecCons_eq_inner_sum {E ι : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
-    [Fintype ι] (f : E [⋀^Fin 2]→ₗ[ℝ] ℝ) (b : OrthonormalBasis (Option ι) ℝ E) (u : E) :
-    f ![b none, u] = ⟪∑ i, f ![b none, b (some i)] • b (some i), u⟫ := by
-  -- `u ↦ f(t, u)` is the linear functional of the one-form `f.curryLeft t`.
-  set L := (ofSubsingleton ℝ E ℝ (0 : Fin 1)).symm (f.curryLeft (b none))
-  have hL (w : E) : L w = f ![b none, w] := by
-    have h := congrArg (fun g ↦ g ![w])
-      ((ofSubsingleton ℝ E ℝ (0 : Fin 1)).apply_symm_apply (f.curryLeft (b none)))
-    simpa only [ofSubsingleton_apply_apply, Matrix.cons_val_fin_one, curryLeft_apply_apply] using h
-  have htt : f ![b none, b none] = 0 := f.map_eq_zero_of_eq ![b none, b none] (i := 0) (j := 1)
-    rfl (by decide)
-  rw [← hL, ← b.sum_apply_mul_inner L u, Fintype.sum_option]
-  simp [hL, htt, sum_inner, real_inner_smul_left]
-
-end AlternatingMap
-
-open scoped InnerProductSpace in
-/-- The complex coordinate of `x` given by `Complex.isometryOfOrthonormal b` is
-`⟪x, b₀⟫ + i ⟪x, b₁⟫`. -/
-theorem Complex.isometryOfOrthonormal_symm_apply_eq_mk {V : Type*} [NormedAddCommGroup V]
-    [InnerProductSpace ℝ V] (b : OrthonormalBasis (Fin 2) ℝ V) (x : V) :
-    (Complex.isometryOfOrthonormal b).symm x = ⟨⟪x, b 0⟫_ℝ, ⟪x, b 1⟫_ℝ⟩ := by
-  rw [Complex.isometryOfOrthonormal_symm_apply]
-  apply Complex.ext <;> simp [b.coe_toBasis_repr_apply, b.repr_apply_apply, real_inner_comm]

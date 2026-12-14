@@ -15,6 +15,7 @@ import Mathlib.FieldTheory.Minpoly.IsConjRoot
 import Mathlib.Algebra.Module.Torsion.Free
 import TauCeti.Algebra.Group.Action.Pow
 import Mathlib.NumberTheory.Cyclotomic.PrimitiveRoots
+import TauCeti.RingTheory.Polynomial.Cyclotomic.RootEvaluation
 
 /-!
 # Maps determined by their value on a primitive root
@@ -412,27 +413,26 @@ theorem _root_.IsPrimitiveRoot.prod_one_sub_pow_add_mul {m n : ℕ} {ζ : R}
 
 open Polynomial in
 /-- **Divisibility by `X ^ n - 1` from the roots of unity.** If `ζ` is a primitive `n`-th root of
-unity in an extension field `L` of `K` and a polynomial `p` over `K` vanishes at every power
-`ζ ^ r`, `r < n`, then `X ^ n - 1` divides `p`. -/
+unity in a domain `L` into which `K` embeds (a faithful `K`-algebra) and a polynomial `p` over `K`
+vanishes at every power `ζ ^ r`, `r < n`, then `X ^ n - 1` divides `p`. -/
 theorem _root_.IsPrimitiveRoot.X_pow_sub_one_dvd_of_forall_aeval_pow_eq_zero {K L : Type*}
-    [Field K] [Field L] [Algebra K L] {ζ : L} {n : ℕ} (hζ : IsPrimitiveRoot ζ n) (hn : 0 < n)
-    {p : K[X]} (hp : ∀ r < n, aeval (ζ ^ r) p = 0) : X ^ n - 1 ∣ p := by
+    [CommRing K] [CommRing L] [IsDomain L] [Algebra K L] [FaithfulSMul K L] {ζ : L} {n : ℕ}
+    (hζ : IsPrimitiveRoot ζ n) (hn : 0 < n) {p : K[X]} (hp : ∀ r < n, aeval (ζ ^ r) p = 0) :
+    X ^ n - 1 ∣ p := by
   have : NeZero n := ⟨hn.ne'⟩
-  have hmon : (X ^ n - 1 : K[X]).Monic := by simpa using monic_X_pow_sub_C (1 : K) hn.ne'
-  rw [← map_dvd_map (algebraMap K L) (algebraMap K L).injective hmon, Polynomial.map_sub,
-    Polynomial.map_pow, map_X, Polynomial.map_one, X_pow_sub_one_eq_prod hn hζ]
-  refine Finset.prod_dvd_of_coprime
-    (fun a _ b _ h ↦ pairwise_coprime_X_sub_C (s := id) Function.injective_id h) fun μ hμ ↦ ?_
-  obtain ⟨r, hr, rfl⟩ := hζ.eq_pow_of_pow_eq_one ((mem_nthRootsFinset hn 1).1 hμ)
-  rw [dvd_iff_isRoot, IsRoot.def, eval_map, ← aeval_def]
-  exact hp r hr
+  exact (X_pow_sub_one_dvd_iff_forall_eval₂_eq_zero _ _
+    (FaithfulSMul.algebraMap_injective K L) hn hζ).mpr
+    fun z hz ↦ by
+      obtain ⟨r, hr, rfl⟩ := hζ.eq_pow_of_pow_eq_one hz; simpa only [aeval_def] using hp r hr
 
 open Polynomial in
 /-- **Vanishing at an element of finite order from the roots of unity.** If `ζ` is a primitive
-`n`-th root of unity in an extension field `L` of `K` and a polynomial `p` over `K` vanishes at
-every power `ζ ^ r`, `r < n`, then `p` vanishes at every `σ` with `σ ^ n = 1` in a `K`-algebra. -/
+`n`-th root of unity in a domain `L` into which `K` embeds (a faithful `K`-algebra) and a
+polynomial `p` over `K` vanishes at every power `ζ ^ r`, `r < n`, then `p` vanishes at every `σ`
+with `σ ^ n = 1` in a `K`-algebra. -/
 theorem _root_.IsPrimitiveRoot.aeval_eq_zero_of_forall_aeval_pow_eq_zero {K L A : Type*}
-    [Field K] [Field L] [Algebra K L] [Ring A] [Algebra K A] {ζ : L} {n : ℕ}
+    [CommRing K] [CommRing L] [IsDomain L] [Algebra K L] [FaithfulSMul K L] [Ring A]
+    [Algebra K A] {ζ : L} {n : ℕ}
     (hζ : IsPrimitiveRoot ζ n) (hn : 0 < n) {σ : A} (hσ : σ ^ n = 1) {p : K[X]}
     (hp : ∀ r < n, aeval (ζ ^ r) p = 0) : aeval σ p = 0 := by
   obtain ⟨q, rfl⟩ := hζ.X_pow_sub_one_dvd_of_forall_aeval_pow_eq_zero hn hp
