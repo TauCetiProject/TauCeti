@@ -52,8 +52,6 @@ type in `Type`.
   a homomorphism evaluated on a loop is the homomorphism evaluated on its period displacement.
 * `AddSubgroup.orbitRelQuotientFirstCohomologyEquiv_singularCohomologyMap`: naturality in
   lattice-preserving maps.
-* `AddSubgroup.apply_mem_of_orbitRelQuotient_mk`: an additive map inducing a map of orbit spaces
-  carries the lattices into each other.
 * `AddSubgroup.orbitRelQuotientFirstCohomologyEquiv_singularCohomologyMap_of_le`: pullback to a
   covering restricts homomorphisms to the sublattice.
 * `AddSubgroup.natCard_orbitRelQuotient_singularCohomology_one`: the order of `H¹(E / L; M)`.
@@ -75,20 +73,6 @@ open CategoryTheory MonoidalCategory AlgebraicTopology unitInterval TauCeti TauC
 attribute [local instance 1100] ModuleCat.instLinear
 
 namespace AddSubgroup
-
-/-- A map `φ : E / L → E' / L'` of orbit spaces induced by an additive map `f : E → E'` forces `f`
-to carry `L` into `L'`: for `l ∈ L`, `f l` and `f 0 = 0` have the same image `φ [l] = φ [0]`. -/
-theorem apply_mem_of_orbitRelQuotient_mk {E E' : Type*} [AddGroup E] [AddGroup E']
-    {L : AddSubgroup E} {L' : AddSubgroup E'} (f : E →+ E')
-    (φ : AddAction.orbitRel.Quotient L E → AddAction.orbitRel.Quotient L' E')
-    (hφ : ∀ v, φ (_root_.Quotient.mk _ v) = _root_.Quotient.mk (AddAction.orbitRel L' E') (f v))
-    {l : E} (hl : l ∈ L) : f l ∈ L' := by
-  have h : _root_.Quotient.mk (AddAction.orbitRel L E) l = _root_.Quotient.mk _ 0 :=
-    Quotient.sound (AddAction.orbitRel_apply.mpr (AddAction.mem_orbit_iff.mpr ⟨⟨l, hl⟩, by simp⟩))
-  obtain ⟨g, hg⟩ := AddAction.mem_orbit_iff.mp (AddAction.orbitRel_apply.mp
-    (Quotient.exact ((hφ l).symm.trans ((congrArg φ h).trans (hφ 0)))))
-  rw [← hg, map_zero, AddSubgroup.vadd_def, vadd_eq_add, add_zero]
-  exact g.property
 
 variable {E : Type} [AddCommGroup E] [TopologicalSpace E] [IsTopologicalAddGroup E]
   [SimplyConnectedSpace E] (L : AddSubgroup E) [DiscreteTopology L] (M : ModuleCat.{0} ℤ)
@@ -192,12 +176,9 @@ theorem orbitRelQuotientFirstCohomologyEquiv_singularCohomologyMap {E' : Type} [
   ext l
   rw [orbitRelQuotientFirstCohomologyEquiv_apply, TopCat.singularKronecker_naturality,
     AddMonoidHom.comp_apply, orbitRelQuotientFirstCohomologyEquiv_apply]
-  refine (ConcreteCategory.comp_apply _ _ _).trans (congrArg _ ?_)
-  apply L'.orbitRelQuotientFirstHomologyEquiv.injective
-  apply Subtype.ext
-  rw [LinearEquiv.apply_symm_apply]
-  exact (L.orbitRelQuotientFirstHomologyEquiv_singularHomologyMap L' f hf φ hφ _).trans
-    (congrArg (fun l : L ↦ f l) (L.orbitRelQuotientFirstHomologyEquiv.apply_symm_apply l))
+  -- the restriction `codRestrict` of `f` sends `l` to the pair of `f l` and a membership proof
+  exact (ConcreteCategory.comp_apply _ _ _).trans (congrArg _
+    (L.orbitRelQuotientFirstHomologyEquiv_symm_singularHomologyMap L' f hf φ hφ l))
 
 /-- **Pullback to a covering.** For a discrete subgroup `L' ≤ L` and the covering
 `π : E / L' → E / L`, pulling a class of `H¹(E / L; M)` back along `π` restricts its homomorphism

@@ -44,6 +44,10 @@ type in `Type`.
 * `AddSubgroup.orbitRelQuotientFirstHomologyEquiv_loopClass`: the period displacement of a lift.
 * `AddSubgroup.orbitRelQuotientFirstHomologyEquiv_singularHomologyMap`: naturality in
   lattice-preserving maps.
+* `AddSubgroup.orbitRelQuotientFirstHomologyEquiv_symm_singularHomologyMap`: the same naturality,
+  for the inverse isomorphism.
+* `AddSubgroup.apply_mem_of_orbitRelQuotient_mk`: an additive map inducing a map of orbit spaces
+  carries the lattices into each other.
 
 ## References
 
@@ -59,6 +63,20 @@ noncomputable section
 open unitInterval TauCeti TauCeti.HurewiczOne
 
 namespace AddSubgroup
+
+/-- A map `φ : E / L → E' / L'` of orbit spaces induced by an additive map `f : E → E'` forces `f`
+to carry `L` into `L'`: for `l ∈ L`, `f l` and `f 0 = 0` have the same image `φ [l] = φ [0]`. -/
+theorem apply_mem_of_orbitRelQuotient_mk {E E' : Type*} [AddGroup E] [AddGroup E']
+    {L : AddSubgroup E} {L' : AddSubgroup E'} (f : E →+ E')
+    (φ : AddAction.orbitRel.Quotient L E → AddAction.orbitRel.Quotient L' E')
+    (hφ : ∀ v, φ (_root_.Quotient.mk _ v) = _root_.Quotient.mk (AddAction.orbitRel L' E') (f v))
+    {l : E} (hl : l ∈ L) : f l ∈ L' := by
+  have h : _root_.Quotient.mk (AddAction.orbitRel L E) l = _root_.Quotient.mk _ 0 :=
+    Quotient.sound (AddAction.orbitRel_apply.mpr (AddAction.mem_orbit_iff.mpr ⟨⟨l, hl⟩, by simp⟩))
+  obtain ⟨g, hg⟩ := AddAction.mem_orbit_iff.mp (AddAction.orbitRel_apply.mp
+    (Quotient.exact ((hφ l).symm.trans ((congrArg φ h).trans (hφ 0)))))
+  rw [← hg, map_zero, AddSubgroup.vadd_def, vadd_eq_add, add_zero]
+  exact g.property
 
 variable {E : Type} [AddCommGroup E] [TopologicalSpace E] [IsTopologicalAddGroup E]
   [SimplyConnectedSpace E] (L : AddSubgroup E) [DiscreteTopology L]
@@ -143,5 +161,21 @@ theorem orbitRelQuotientFirstHomologyEquiv_singularHomologyMap {E' : Type} [AddC
     Group.Abelianization.map_of, orbitRelQuotientFirstHomologyEquiv_hurewiczHomologyAddEquiv,
     orbitRelQuotientFirstHomologyEquiv_hurewiczHomologyAddEquiv]
   exact L.orbitRelQuotientFundamentalGroupEquiv_map L' f hf φ hφ x γ
+
+/-- **Naturality of the inverse.** Let `f : E → E'` be a continuous additive map and
+`φ : E / L → E' / L'` a continuous map induced by `f`. Then `φ` sends the homology class
+corresponding to `l ∈ L` to the class corresponding to `f l ∈ L'`. -/
+theorem orbitRelQuotientFirstHomologyEquiv_symm_singularHomologyMap {E' : Type} [AddCommGroup E']
+    [TopologicalSpace E'] [IsTopologicalAddGroup E'] [SimplyConnectedSpace E']
+    (L' : AddSubgroup E') [DiscreteTopology L'] (f : E →+ E') (hf : Continuous f)
+    (φ : C(AddAction.orbitRel.Quotient L E, AddAction.orbitRel.Quotient L' E'))
+    (hφ : ∀ v, φ (_root_.Quotient.mk _ v) = _root_.Quotient.mk (AddAction.orbitRel L' E') (f v))
+    (l : L) :
+    ContinuousMap.singularHomologyMap ℤ 1 φ (L.orbitRelQuotientFirstHomologyEquiv.symm l) =
+      L'.orbitRelQuotientFirstHomologyEquiv.symm
+        ⟨f l, apply_mem_of_orbitRelQuotient_mk f φ hφ l.property⟩ := by
+  rw [LinearEquiv.eq_symm_apply]
+  exact Subtype.ext ((L.orbitRelQuotientFirstHomologyEquiv_singularHomologyMap L' f hf φ hφ _).trans
+    (congrArg (fun l : L ↦ f l) (L.orbitRelQuotientFirstHomologyEquiv.apply_symm_apply l)))
 
 end AddSubgroup
