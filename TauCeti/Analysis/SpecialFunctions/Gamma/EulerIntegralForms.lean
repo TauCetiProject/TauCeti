@@ -9,9 +9,8 @@ public import Mathlib.Analysis.SpecialFunctions.Gamma.Basic
 import Mathlib.Analysis.SpecialFunctions.Exponential
 import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
-import Mathlib.MeasureTheory.Integral.IntegralEqImproper
-import Mathlib.MeasureTheory.Measure.Lebesgue.Integral
 import TauCeti.Analysis.SpecialFunctions.Gamma.IntegralComplexRate
+import TauCeti.MeasureTheory.Measure.Lebesgue.Integral
 
 /-!
 # Scaled, split and subtracted Euler integrals
@@ -32,7 +31,6 @@ Four transforms of Euler's integral `Γ(z) = ∫₀^∞ t^{z-1} e^{-t} dt` (DLMF
 
 ## Main results
 
-* `TauCeti.integral_comp_abs_eq_two_smul`: `∫ f |x| dx = 2 • ∫₀^∞ f`, for vector-valued `f`.
 * `Complex.integral_Ioi_exp_neg_mul_rpow`: DLMF 5.9.1.
 * `Complex.integral_abs_cpow_mul_exp_neg_sq`: DLMF 5.9.3.
 * `Complex.summable_neg_one_pow_div_add_mul_factorial`,
@@ -61,35 +59,6 @@ noncomputable section
 open MeasureTheory Set Filter
 
 open scoped Topology Nat
-
-namespace TauCeti
-
-/-- The integral over `ℝ` of `x ↦ f |x|` is twice the integral of `f` over `(0, ∞)`, for a
-function `f` with values in any real Banach space (Mathlib's `integral_comp_abs` is the
-real-valued case). -/
-theorem integral_comp_abs_eq_two_smul {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-    {f : ℝ → E} : ∫ x, f |x| = (2 : ℝ) • ∫ x in Ioi (0 : ℝ), f x := by
-  have eq : ∫ x in Ioi (0 : ℝ), f |x| = ∫ x in Ioi (0 : ℝ), f x :=
-    setIntegral_congr_fun measurableSet_Ioi fun x (hx : 0 < x) => by rw [abs_of_pos hx]
-  by_cases hf : IntegrableOn (fun x => f |x|) (Ioi 0)
-  · have int_Iic : IntegrableOn (fun x => f |x|) (Iic 0) := by
-      rw [← Measure.map_neg_eq_self (volume : Measure ℝ)]
-      let m : MeasurableEmbedding fun x : ℝ => -x := (Homeomorph.neg ℝ).measurableEmbedding
-      rw [m.integrableOn_map_iff]
-      simp_rw [Function.comp_def, abs_neg, neg_preimage, neg_Iic, neg_zero]
-      rw [integrableOn_Ici_iff_integrableOn_Ioi]
-      exact hf
-    calc ∫ x, f |x| = (∫ x in Iic 0, f |x|) + ∫ x in Ioi 0, f |x| := by
-          rw [← setIntegral_union (Iic_disjoint_Ioi le_rfl) measurableSet_Ioi int_Iic hf,
-            Iic_union_Ioi, Measure.restrict_univ]
-      _ = (2 : ℝ) • ∫ x in Ioi (0 : ℝ), f x := by
-          rw [two_smul, eq, ← neg_zero, ← integral_comp_neg_Iic, neg_zero]
-          congr 1
-          exact setIntegral_congr_fun measurableSet_Iic fun x (hx : x ≤ 0) => by
-            rw [abs_of_nonpos hx]
-  · rw [← eq, integral_undef hf, integral_undef fun h => hf h.integrableOn, smul_zero]
-
-end TauCeti
 
 namespace Complex
 
@@ -126,14 +95,14 @@ theorem integral_abs_cpow_mul_exp_neg_sq {c : ℝ} (hc : 0 < c) {z : ℂ} (hz : 
     ∫ t : ℝ, ((|t| : ℝ) : ℂ) ^ (2 * z - 1) * Real.exp (-c * t ^ 2) = (c : ℂ) ^ (-z) * Gamma z := by
   have h := integral_Ioi_exp_neg_mul_rpow two_pos (ν := 2 * z) (z := c) (by simpa using hz)
     (by simpa using hc)
-  rw [show 2 * z / ((2 : ℝ) : ℂ) = z by push_cast; ring] at h
+  simp only [ofReal_ofNat, mul_div_cancel_left₀ z (two_ne_zero : (2 : ℂ) ≠ 0)] at h
   have habs := TauCeti.integral_comp_abs_eq_two_smul
     (f := fun y : ℝ => (y : ℂ) ^ (2 * z - 1) * (Real.exp (-c * y ^ 2) : ℂ))
   simp only [sq_abs] at habs
   rw [habs,
     setIntegral_congr_fun measurableSet_Ioi (g := fun t : ℝ =>
-      exp (-c * (t : ℂ) ^ ((2 : ℝ) : ℂ)) * (t : ℂ) ^ (2 * z - 1)) fun t _ => by
-        simp only [ofReal_exp, ofReal_mul, ofReal_neg, ofReal_pow, ofReal_ofNat, cpow_ofNat]
+      exp (-c * (t : ℂ) ^ (2 : ℂ)) * (t : ℂ) ^ (2 * z - 1)) fun t _ => by
+        simp only [ofReal_exp, ofReal_mul, ofReal_neg, ofReal_pow, cpow_ofNat]
         ring,
     h, real_smul]
   push_cast
@@ -158,59 +127,23 @@ theorem summable_neg_one_pow_div_add_mul_factorial (z : ℂ) :
     rw [norm_neg, norm_natCast, sub_neg_eq_add, add_comm] at this
     linarith
   have hf : (0 : ℝ) < k ! := by exact_mod_cast k.factorial_pos
-  rw [norm_div, norm_mul, norm_pow, norm_neg, norm_one, one_pow, norm_natCast,
-    div_le_div_iff₀ (by positivity) hf]
-  nlinarith
+  simp only [norm_div, norm_mul, norm_pow, norm_neg, norm_one, one_pow, norm_natCast]
+  exact one_div_le_one_div_of_le hf (le_mul_of_one_le_left hf.le h1)
 
 /-- The upper part `t ↦ t^{z-1} e^{-t}` of Euler's integral is integrable on `(1, ∞)` for every
 `z`. -/
 theorem integrableOn_cpow_mul_exp_neg_Ioi_one (z : ℂ) :
     IntegrableOn (fun t : ℝ => (t : ℂ) ^ (z - 1) * Real.exp (-t)) (Ioi 1) := by
-  have hG := (Real.GammaIntegral_convergent (lt_max_of_lt_right one_pos : 0 < max z.re 1)).mono_set
-    (Ioi_subset_Ioi zero_le_one)
-  refine hG.mono' ?_ ((ae_restrict_iff' measurableSet_Ioi).2 (Eventually.of_forall fun t ht => ?_))
-  · refine ContinuousOn.aestronglyMeasurable (fun t (ht : 1 < t) => ?_) measurableSet_Ioi
-    exact ((continuousAt_ofReal_cpow_const t (z - 1) (Or.inr (by positivity))).mul
-      (by fun_prop : Continuous fun t : ℝ => ((Real.exp (-t) : ℝ) : ℂ)).continuousAt)
-      |>.continuousWithinAt
-  · have ht' : (1 : ℝ) < t := ht
-    rw [norm_mul, norm_cpow_eq_rpow_re_of_pos (zero_lt_one.trans ht'), norm_real,
-      Real.norm_of_nonneg (Real.exp_pos _).le, sub_re, one_re, mul_comm]
-    gcongr
-    · exact ht'.le
-    · exact le_max_left _ _
+  simpa [ofReal_exp] using
+    integrableOn_cpow_mul_exp_neg_mul_Ioi_of_pos (z - 1) (z := 1) (by simp) zero_lt_one
 
 /-- The recursion of the upper part of Euler's integral: for every `z`,
 `∫₁^∞ t^z e^{-t} dt = e⁻¹ + z ∫₁^∞ t^{z-1} e^{-t} dt`, by parts. -/
 theorem integral_Ioi_one_cpow_mul_exp_neg_add_one (z : ℂ) :
     ∫ t in Ioi (1 : ℝ), (t : ℂ) ^ (z + 1 - 1) * Real.exp (-t) =
       Real.exp (-1) + z * ∫ t in Ioi (1 : ℝ), (t : ℂ) ^ (z - 1) * Real.exp (-t) := by
-  have hu (t : ℝ) (ht : t ∈ Ioi (1 : ℝ)) :
-      HasDerivAt (fun t : ℝ => (t : ℂ) ^ z) (z * (t : ℂ) ^ (z - 1)) t := by
-    simpa using ((hasDerivAt_id (t : ℂ)).cpow_const (c := z)
-      (by simpa using zero_lt_one.trans ht)).comp_ofReal
-  have hv (t : ℝ) (_ : t ∈ Ioi (1 : ℝ)) :
-      HasDerivAt (fun t : ℝ => -((Real.exp (-t) : ℝ) : ℂ)) ((Real.exp (-t) : ℝ) : ℂ) t := by
-    refine (((Real.hasDerivAt_exp (-t)).comp t (hasDerivAt_neg t)).ofReal_comp.neg).congr_deriv ?_
-    simp
-  have hc : ContinuousAt (fun t : ℝ => (t : ℂ) ^ z * -((Real.exp (-t) : ℝ) : ℂ)) 1 :=
-    (continuousAt_ofReal_cpow_const 1 z (Or.inr one_ne_zero)).mul (by fun_prop)
-  have hinfty : Tendsto (fun t : ℝ => (t : ℂ) ^ z * -((Real.exp (-t) : ℝ) : ℂ)) atTop (𝓝 0) := by
-    rw [tendsto_zero_iff_norm_tendsto_zero]
-    refine (tendsto_rpow_mul_exp_neg_mul_atTop_nhds_zero z.re 1 one_pos).congr' ?_
-    filter_upwards [eventually_gt_atTop 0] with t ht
-    rw [norm_mul, norm_neg, norm_cpow_eq_rpow_re_of_pos ht, norm_real,
-      Real.norm_of_nonneg (Real.exp_pos _).le, neg_one_mul]
-  have h := integral_Ioi_mul_deriv_eq_deriv_mul hu hv
-    (IntegrableOn.congr_fun (integrableOn_cpow_mul_exp_neg_Ioi_one (z + 1))
-      (fun t _ => by simp) measurableSet_Ioi)
-    (IntegrableOn.congr_fun ((integrableOn_cpow_mul_exp_neg_Ioi_one z).const_mul (-z))
-      (fun t _ => by simp only [Pi.mul_apply]; ring) measurableSet_Ioi)
-    (hc.tendsto.mono_left nhdsWithin_le_nhds) hinfty
-  rw [add_sub_cancel_right, h, ofReal_one, one_cpow, one_mul, sub_neg_eq_add, zero_add,
-    ← integral_const_mul, sub_eq_add_neg, ← integral_neg]
-  congr 1
-  exact setIntegral_congr_fun measurableSet_Ioi fun t _ => by ring
+  simpa [ofReal_exp] using
+    integral_cpow_mul_exp_neg_mul_Ioi_eq_add_integral z (z := 1) (by simp) zero_lt_one
 
 /-- The recursion of Prym's series `S(z) = ∑ₖ (-1)ᵏ/((z + k) k!)`: `z S(z) = e⁻¹ + S(z + 1)` for
 `z ∉ {0, -1, -2, …}`. -/
@@ -239,7 +172,7 @@ theorem mul_tsum_neg_one_pow_div_add_mul_factorial {z : ℂ} (hz : ∀ m : ℕ, 
       have := hzk (j + 1); push_cast at this; rwa [add_assoc, add_comm (1 : ℂ)]
     simp only [hg, Nat.factorial_succ]
     push_cast
-    rw [show z + (j + 1) = z + 1 + j by ring]
+    rw [← add_assoc z, add_right_comm z]
     field_simp
     ring
   have hgsum : ∑' k, g k = -∑' k : ℕ, (-1 : ℂ) ^ k / ((z + 1 + k) * (k ! : ℂ)) := by
@@ -273,9 +206,7 @@ private theorem integral_prym_term {z : ℂ} {k : ℕ} (hk : 0 < (z + k).re) :
     field_simp
   · rw [setIntegral_congr_fun measurableSet_Ioc (g := fun t => 1 / (k ! : ℝ) * t ^ (z.re + k - 1))
         fun t ht => by
-          rw [norm_mul, norm_div, norm_pow, norm_neg, norm_one, one_pow, norm_natCast,
-            norm_cpow_eq_rpow_re_of_pos ht.1]
-          simp,
+          simp [norm_pow, norm_cpow_eq_rpow_re_of_pos ht.1],
       integral_const_mul, ← intervalIntegral.integral_of_le zero_le_one,
       integral_rpow (Or.inl (by linarith)), sub_add_cancel, Real.one_rpow,
       Real.zero_rpow hk'.ne', sub_zero]
@@ -308,19 +239,23 @@ private theorem integral_tsum_prym_term {z : ℂ} {m : ℕ} (hm : 0 < z.re + m) 
   rw [← integral_tsum_of_summable_integral_norm (fun j => (integral_prym_term (hk j)).1) hsum]
   exact tsum_congr fun j => by simpa using (integral_prym_term (hk j)).2.1
 
-/-- The exponential series times a power: `t^{z-1} e^{-t} = ∑ₖ (-1)ᵏ t^{z+k-1}/k!` for `t > 0`
+/-- Absorb the power from the exponential series into the power in Euler's integrand. -/
+private theorem prym_term_eq (z : ℂ) {t : ℝ} (ht : t ≠ 0) (k : ℕ) :
+    (-1 : ℂ) ^ k / (k ! : ℂ) * (t : ℂ) ^ (z + k - 1) =
+      (t : ℂ) ^ (z - 1) * ((-(t : ℂ)) ^ k / (k ! : ℂ)) := by
+  rw [add_sub_right_comm, cpow_add _ _ (ofReal_ne_zero.2 ht), cpow_natCast, neg_pow]
+  ring
+
+/-- The exponential series times a power: `t^{z-1} e^{-t} = ∑ₖ (-1)ᵏ t^{z+k-1}/k!` for `t ≠ 0`
 and every `z`. -/
-theorem hasSum_cpow_mul_exp_neg (z : ℂ) {t : ℝ} (ht : 0 < t) :
+theorem hasSum_cpow_mul_exp_neg (z : ℂ) {t : ℝ} (ht : t ≠ 0) :
     HasSum (fun k : ℕ => (-1 : ℂ) ^ k / (k ! : ℂ) * (t : ℂ) ^ (z + k - 1))
       ((t : ℂ) ^ (z - 1) * Real.exp (-t)) := by
-  have ht0 : (t : ℂ) ≠ 0 := ofReal_ne_zero.2 ht.ne'
   have hexp : HasSum (fun k : ℕ => (-(t : ℂ)) ^ k / (k ! : ℂ)) (Real.exp (-t)) := by
     rw [ofReal_exp, ofReal_neg, exp_eq_exp_ℂ]
     exact NormedSpace.expSeries_div_hasSum_exp _
   convert hexp.mul_left ((t : ℂ) ^ (z - 1)) using 1
-  funext k
-  rw [show z + k - 1 = (z - 1) + k by ring, cpow_add _ _ ht0, cpow_natCast, neg_pow]
-  ring
+  exact funext (prym_term_eq z ht)
 
 /-- Prym's decomposition for `Re z > 0`: Euler's integral split at `1`. -/
 private theorem Gamma_eq_integral_Ioi_one_add_tsum_of_re_pos {z : ℂ} (hz : 0 < z.re) :
@@ -336,7 +271,7 @@ private theorem Gamma_eq_integral_Ioi_one_add_tsum_of_re_pos {z : ℂ} (hz : 0 <
   simp only [add_zero] at h
   rw [← h]
   refine setIntegral_congr_fun measurableSet_Ioc fun t ht => ?_
-  rw [(hasSum_cpow_mul_exp_neg z ht.1).tsum_eq]
+  rw [(hasSum_cpow_mul_exp_neg z ht.1.ne').tsum_eq]
   push_cast
   ring
 
@@ -381,7 +316,8 @@ private theorem integrableOn_Ioc_cpow_mul_exp_sub_taylor {n : ℕ} {z : ℂ}
   have hb := Real.exp_bound (x := -t) (by rw [abs_neg, abs_of_pos ht0]; exact ht.2)
     (n := n + 1) (Nat.succ_pos n)
   rw [abs_neg, abs_of_pos ht0] at hb
-  rw [← ofReal_sub, norm_mul, norm_cpow_eq_rpow_re_of_pos ht0, norm_real, Real.norm_eq_abs]
+  rw [← ofReal_sub, norm_mul, norm_cpow_eq_rpow_re_of_pos ht0]
+  simp only [norm_real, Real.norm_eq_abs]
   calc t ^ (z - 1).re * |Real.exp (-t) - ∑ k ∈ Finset.range (n + 1), (-t) ^ k / k !|
       ≤ t ^ (z - 1).re * (t ^ (n + 1) * C) := mul_le_mul_of_nonneg_left hb (by positivity)
     _ = C * t ^ (z.re + n) := by
@@ -389,19 +325,17 @@ private theorem integrableOn_Ioc_cpow_mul_exp_sub_taylor {n : ℕ} {z : ℂ}
         field_simp
         ring
 
-/-- For `t > 0`, the subtracted integrand is `t^{z-1} e^{-t}` minus the first `n + 1` terms
+/-- For `t ≠ 0`, the subtracted integrand is `t^{z-1} e^{-t}` minus the first `n + 1` terms
 `(-1)ᵏ t^{z+k-1}/k!` of its series. -/
-private theorem cpow_mul_exp_sub_taylor_eq (n : ℕ) (z : ℂ) {t : ℝ} (ht : 0 < t) :
+private theorem cpow_mul_exp_sub_taylor_eq (n : ℕ) (z : ℂ) {t : ℝ} (ht : t ≠ 0) :
     (t : ℂ) ^ (z - 1) * (Real.exp (-t) - ∑ k ∈ Finset.range (n + 1), ((-t) ^ k / k.factorial : ℝ)) =
       (t : ℂ) ^ (z - 1) * Real.exp (-t) -
         ∑ k ∈ Finset.range (n + 1), (-1 : ℂ) ^ k / (k ! : ℂ) * (t : ℂ) ^ (z + k - 1) := by
-  have ht0 : (t : ℂ) ≠ 0 := ofReal_ne_zero.2 ht.ne'
   simp only [ofReal_sum, mul_sub, Finset.mul_sum]
   congr 1
   refine Finset.sum_congr rfl fun k _ => ?_
-  rw [show z + k - 1 = (z - 1) + k by ring, cpow_add _ _ ht0, cpow_natCast]
   push_cast
-  ring
+  exact (prym_term_eq z ht k).symm
 
 /-- On `(1, ∞)`, for `Re z < -n`, the subtracted integrand is integrable with integral
 `∫₁^∞ t^{z-1} e^{-t} dt + ∑_{k ≤ n} (-1)ᵏ/((z + k) k!)`. -/
@@ -429,7 +363,7 @@ private theorem integral_Ioi_one_cpow_mul_exp_sub_taylor {n : ℕ} {z : ℂ} (hh
       (Real.exp (-t) - ∑ k ∈ Finset.range (n + 1), ((-t) ^ k / k.factorial : ℝ)))
       (fun t => (t : ℂ) ^ (z - 1) * Real.exp (-t) -
         ∑ k ∈ Finset.range (n + 1), (-1 : ℂ) ^ k / (k ! : ℂ) * (t : ℂ) ^ (z + k - 1)) (Ioi 1) :=
-    fun t (ht : 1 < t) => cpow_mul_exp_sub_taylor_eq n z (by linarith)
+    fun t (ht : 1 < t) => cpow_mul_exp_sub_taylor_eq n z (zero_lt_one.trans ht).ne'
   have hsum := integrable_finsetSum _ fun k hk => (hpow k hk).1
   refine ⟨((integrableOn_cpow_mul_exp_neg_Ioi_one z).sub hsum).congr_fun heq.symm
     measurableSet_Ioi, ?_⟩
@@ -458,9 +392,9 @@ theorem Gamma_eq_integral_exp_sub_taylor {n : ℕ} {z : ℂ} (hlo : -((n : ℝ) 
       (fun t => ∑' j : ℕ, (-1 : ℂ) ^ (j + (n + 1)) / (j + (n + 1))! *
         (t : ℂ) ^ (z + ((j + (n + 1) : ℕ) : ℂ) - 1)) (Ioc 0 1) := by
     intro t ht
-    have h := hasSum_cpow_mul_exp_neg z ht.1
+    have h := hasSum_cpow_mul_exp_neg z ht.1.ne'
     dsimp only
-    rw [cpow_mul_exp_sub_taylor_eq n z ht.1, ← h.tsum_eq,
+    rw [cpow_mul_exp_sub_taylor_eq n z ht.1.ne', ← h.tsum_eq,
       ← h.summable.sum_add_tsum_nat_add (n + 1)]
     ring
   rw [(Gamma_eq_integral_Ioi_one_add_tsum hz).2, ← Ioc_union_Ioi_eq_Ioi zero_le_one,
