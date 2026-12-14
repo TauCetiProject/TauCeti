@@ -382,7 +382,8 @@ def mapCorner (z : B) (hz : ∀ a, (φ a).val * z = z * (ψ a).val) :
       map_smul' a n := Subtype.ext (by
         simp only [IsIdempotentElem.Corner.coe_smul, tmul_smul, smul_tmul, hz a]) }
 
-/-- The map attached to an intertwiner `z` sends `be ⊗ n` to `bz ⊗ n`. -/
+/-- The map attached to an intertwiner `z` sends `be ⊗ n` to `bzf ⊗ n` (equivalently
+`bez ⊗ n`); here `tmul hf ψ (b * z) n` denotes `bzf ⊗ n`. -/
 @[simp]
 theorem mapCorner_tmul (z : B) (hz : ∀ a, (φ a).val * z = z * (ψ a).val) (b : B) (n : N) :
     mapCorner he φ hf ψ z hz (tmul he φ b n) = tmul hf ψ (b * z) n := by
