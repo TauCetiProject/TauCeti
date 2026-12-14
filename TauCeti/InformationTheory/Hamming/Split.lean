@@ -36,7 +36,7 @@ theorem exists_add_eq_and_hammingNorm_le_of_hammingNorm_le_add {x : ι → A} {t
   classical
   -- `S` is the support of `x`, and `B ⊆ S` keeps `hammingNorm x - t₂ ≤ t₁` of its coordinates.
   let S : Finset ι := {i | x i ≠ 0}
-  have hS : S.card = hammingNorm x := rfl
+  have hS : S.card = hammingNorm x := by rw [hammingNorm]
   obtain ⟨B, hBS, hB⟩ := Finset.exists_subset_card_eq (s := S) (n := hammingNorm x - t₂) (by omega)
   refine ⟨(B : Set ι).indicator x, ((S \ B : Finset ι) : Set ι).indicator x, ?_,
     (hammingNorm_indicator_le B x).trans (by omega), (hammingNorm_indicator_le _ x).trans ?_⟩
