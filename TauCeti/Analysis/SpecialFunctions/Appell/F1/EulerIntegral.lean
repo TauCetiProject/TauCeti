@@ -51,6 +51,8 @@ that region.
 * `Complex.appellF1EulerIntegral_zero_right`, `Complex.appellF1EulerIntegral_param_zero_right`: on
   the axis `y = 0`, and at `β′ = 0`, `E₁` is Euler's integral `Complex.eulerIntegral β α γ x` of
   the Gauss function.
+* `Complex.appellF1EulerIntegral_zero_left`, `Complex.appellF1EulerIntegral_param_zero_left`: on
+  the axis `x = 0`, and at `β = 0`, `E₁` is `Complex.eulerIntegral β′ α γ y`.
 * `Complex.appellF1EulerIntegral_swap`: `E₁` is symmetric under `(β, x) ↔ (β′, y)`.
 
 ## Implementation notes
@@ -117,6 +119,20 @@ theorem appellF1EulerIntegral_param_zero_right (a b c x y : ℂ) :
     appellF1EulerIntegral a b 0 c x y = eulerIntegral b a c x := by
   simp only [appellF1EulerIntegral_def, eulerIntegral_def, neg_zero, cpow_zero, mul_one]
 
+/-- On the axis `x = 0`, Euler's integral for `F₁` is Euler's integral for the Gauss function
+`𝐅(β′, α; γ; y)`. -/
+@[simp]
+theorem appellF1EulerIntegral_zero_left (a b b' c y : ℂ) :
+    appellF1EulerIntegral a b b' c 0 y = eulerIntegral b' a c y := by
+  rw [← appellF1EulerIntegral_swap, appellF1EulerIntegral_zero_right]
+
+/-- At `β = 0`, Euler's integral for `F₁` is Euler's integral for the Gauss function
+`𝐅(β′, α; γ; y)`, for every `x`. -/
+@[simp]
+theorem appellF1EulerIntegral_param_zero_left (a b' c x y : ℂ) :
+    appellF1EulerIntegral a 0 b' c x y = eulerIntegral b' a c y := by
+  rw [← appellF1EulerIntegral_swap, appellF1EulerIntegral_param_zero_right]
+
 /-- The integrand of Euler's integral for `F₁` is integrable on `[0, 1]` when `0 < re α < re γ`
 and `(x, y) ∈ appellDomain1`. -/
 theorem intervalIntegrable_appellF1EulerIntegrand (b b' : ℂ) {a c x y : ℂ} (ha : 0 < a.re)
@@ -182,11 +198,10 @@ private theorem hasSum_appellF1EulerKernel (b b' : ℂ) {x y : ℂ} (hx : ‖x�
   have hu1 : ‖(u : ℂ)‖ ≤ 1 := by rw [norm_real, Real.norm_of_nonneg hu.1.le]; exact hu.2
   have hxu : ‖x * u‖ < 1 := by rw [norm_mul]; nlinarith [norm_nonneg x, norm_nonneg (u : ℂ)]
   have hyu : ‖y * u‖ < 1 := by rw [norm_mul]; nlinarith [norm_nonneg y, norm_nonneg (u : ℂ)]
-  refine ((TauCeti.hasSum_multichoose_mul_pow_cpow_neg_of_norm_lt_one hxu).mul
-    (TauCeti.hasSum_multichoose_mul_pow_cpow_neg_of_norm_lt_one hyu)
-    (summable_mul_of_summable_norm
-      (TauCeti.summable_norm_multichoose_mul_pow_of_norm_lt_one b hxu)
-      (TauCeti.summable_norm_multichoose_mul_pow_of_norm_lt_one b' hyu))).congr_fun fun p => ?_
+  have hX := TauCeti.hasSum_multichoose_mul_pow_cpow_neg_of_norm_lt_one (r := b) hxu
+  have hY := TauCeti.hasSum_multichoose_mul_pow_cpow_neg_of_norm_lt_one (r := b') hyu
+  refine (hX.mul hY (summable_mul_of_summable_norm hX.summable.norm hY.summable.norm)).congr_fun
+    fun p => ?_
   ring
 
 /-- **Euler's integral for `F₁` is the Appell series.** For `0 < re α < re γ` and `(x, y)` in the
@@ -202,9 +217,9 @@ theorem hasSum_appellF1EulerIntegral (b b' : ℂ) {a c x y : ℂ} (ha : 0 < a.re
   set d : ℕ × ℕ → ℂ := fun p =>
     Ring.multichoose b p.1 * x ^ p.1 * (Ring.multichoose b' p.2 * y ^ p.2)
   have hd : Summable fun p => ‖d p‖ * ‖(1 : ℂ)‖ ^ (p.1 + p.2) := by
-    simpa only [norm_one, one_pow, mul_one] using
-      (TauCeti.summable_norm_multichoose_mul_pow_of_norm_lt_one b hx).mul_norm
-        (TauCeti.summable_norm_multichoose_mul_pow_of_norm_lt_one b' hy)
+    have hX := (TauCeti.hasSum_multichoose_mul_pow_cpow_neg_of_norm_lt_one (r := b) hx).summable
+    have hY := (TauCeti.hasSum_multichoose_mul_pow_cpow_neg_of_norm_lt_one (r := b') hy).summable
+    simpa only [norm_one, one_pow, mul_one] using hX.norm.mul_norm hY.norm
   -- Integrate the double series of the kernel, in powers `(1 * u) ^ (m + n)`, term by term
   -- against the Beta weight.
   have h := hasSum_inv_Gamma_mul_integral_of_hasSum_mul_pow ha hac hd
