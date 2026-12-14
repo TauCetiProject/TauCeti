@@ -93,18 +93,9 @@ isomorphism of commutator subgroups on them. -/
 @[ext]
 theorem ext_centralQuotient {e f : Isoclinism G H} (h : e.centralQuotient = f.centralQuotient) :
     e = f := by
-  let φ : commutator G →* H := (commutator H).subtype.comp e.derived.toMonoidHom
-  let ψ : commutator G →* H := (commutator H).subtype.comp f.derived.toMonoidHom
-  have hle : commutator G ≤ (φ.eqLocus ψ).map (commutator G).subtype := by
-    refine (closure_range_commutatorMap (G := G)).symm.trans_le ((closure_le _).2 ?_)
-    rintro _ ⟨⟨x, y⟩, rfl⟩
-    refine ⟨commutatorMap G x y, ?_, rfl⟩
-    -- Mathlib has no membership lemma for `MonoidHom.eqLocus`: the membership is `φ x = ψ x`.
-    change φ _ = ψ _
-    simp only [φ, ψ, MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom, coe_subtype, e.compat,
-      f.compat, h]
-  have hd : e.derived = f.derived := MulEquiv.ext fun g ↦
-    Subtype.ext ((Subgroup.mem_map_iff_mem (commutator G).subtype_injective).1 (hle g.property))
+  have hd : e.derived = f.derived := MulEquiv.toMonoidHom_injective <|
+    monoidHom_ext_commutatorMap G fun x y ↦ by
+      simp only [MulEquiv.coe_toMonoidHom, e.compat, f.compat, h]
   rcases e with ⟨c, d, _⟩
   rcases f with ⟨c', d', _⟩
   cases h
@@ -213,17 +204,15 @@ theorem centralQuotient_mk_coe (e : Isoclinism G H) (g : commutator G) :
     ((QuotientGroup.mk' (center G)).comp (commutator G).subtype)
   let f₂ : commutator G →* H ⧸ center H := (QuotientGroup.mk' (center H)).comp
     ((commutator H).subtype.comp e.derived.toMonoidHom)
-  have hle : commutator G ≤ (f₁.eqLocus f₂).map (commutator G).subtype := by
-    refine (_root_.commutator_def G).trans_le (commutator_le.2 fun a _ b _ ↦ ?_)
-    refine ⟨commutatorMap G (a : G ⧸ center G) (b : G ⧸ center G), ?_, coe_commutatorMap_mk G a b⟩
+  have hf : f₁ = f₂ := monoidHom_ext_commutatorMap G fun x y ↦ by
+    obtain ⟨a, rfl⟩ := QuotientGroup.mk_surjective x
+    obtain ⟨b, rfl⟩ := QuotientGroup.mk_surjective y
     obtain ⟨a', ha'⟩ := QuotientGroup.mk_surjective (e.centralQuotient a)
     obtain ⟨b', hb'⟩ := QuotientGroup.mk_surjective (e.centralQuotient b)
-    -- Mathlib has no membership lemma for `MonoidHom.eqLocus`: the membership is `f₁ x = f₂ x`.
-    change f₁ _ = f₂ _
     simp only [f₁, f₂, MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom, Subgroup.coe_subtype]
     rw [e.compat, coe_commutatorMap_mk, ← ha', ← hb', coe_commutatorMap_mk]
     simp only [map_commutatorElement, QuotientGroup.mk'_apply, ha', hb']
-  exact (Subgroup.mem_map_iff_mem (commutator G).subtype_injective).1 (hle g.property)
+  exact DFunLike.congr_fun hf g
 
 /-- An element of `⁅A, B⁆` is sent by the isomorphism of commutator subgroups into `⁅A', B'⁆`
 when the isomorphism of central quotients sends the classes of `A` into the classes of `A'`
