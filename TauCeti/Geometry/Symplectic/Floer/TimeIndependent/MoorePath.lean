@@ -16,7 +16,8 @@ public import TauCeti.Topology.Instances.AddCircle.Coe.Const
 
 Let `ω` be a nondegenerate weakly exact two-form on a manifold `M` and `H` an autonomous
 Hamiltonian. A Floer cylinder that does not depend on `t`, `u(s, t) = γ(s)`, is a gradient line of
-`H` (`TauCeti.SmoothTwoForm.IsNondegenerate.isMIntegralCurve_mgradient_iff`). Its loops
+`H` when the Riemannian metric is `ω(·, J ·)` along `γ`
+(`TauCeti.SmoothTwoForm.IsNondegenerate.isMIntegralCurve_mgradient_iff`). Its loops
 `u(s, ·)` are the constant loops at the points `γ(s)`, whose action is `-H(γ(s))`
 (`TauCeti.IsWeaklyExact.contractibleLoopAction_const`). So the Moore path of the cylinder in the
 free loop space, parametrized by the action
@@ -269,7 +270,7 @@ theorem IsNondegenerate.floerMoorePath_flow_eq_map_morseLevelPath
 /-- **The Floer evaluation of the time-independent cylinder of a Morse trajectory into loops.**
 Let `Θ` be a map out of the free loop space sending the constant loops at the critical points of `f`
 to one point `z₀`. Then the Floer Moore path of the time-independent cylinder of a trajectory from
-the critical point `x` to the critical point `x'`, mapped by `Θ`, is the evaluation of the
+the critical point `x` to a different critical point `x'`, mapped by `Θ`, is the evaluation of the
 trajectory into Moore loops at `z₀` through `θ = Θ ∘ i_M`
 (`TauCeti.IsAdaptedPseudoGradient.morseLoopEvaluation`), from which the Barraud–Cornea cocycle of
 `f` is built. -/
