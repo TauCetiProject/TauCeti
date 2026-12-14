@@ -57,6 +57,8 @@ Huber namespace, alongside `TauCeti/RingTheory/Localization/DenIdeal.lean`.
   splits as `(a · r)/s · (b · u)/s`, each half carrying one factor of the denominator.
 * `TauCeti.Localization.isUnit_of_comp_algebraMap`: a ring homomorphism out of the localisation
   whose restriction along `algebraMap A S` is `φ` makes `φ s` a unit.
+* `TauCeti.Localization.map_algebraMap_mul_map_invSelf`: a ring homomorphism out of the
+  localisation sends `s` and `1/s` to inverse elements.
 * `TauCeti.Localization.map_divBy_eq_mul_inv`: such a homomorphism sends `t/s` to
   `φ t * (φ s)⁻¹`.
 * `TauCeti.Localization.awayLift_divBy`: the comparison map to a localisation at a multiple
@@ -331,6 +333,11 @@ restricts along `algebraMap A S` to `φ`, then `φ s` is a unit: it is the image
 theorem isUnit_of_comp_algebraMap {B : Type*} [Semiring B] {φ : A →+* B} {ψ : S →+* B}
     (hψ : ∀ a : A, ψ (algebraMap A S a) = φ a) : IsUnit (φ s) :=
   hψ s ▸ (IsLocalization.Away.algebraMap_isUnit (S := S) s).map ψ
+
+/-- **A homomorphism out of the localisation sends `s` and `1/s` to inverse elements.** -/
+theorem map_algebraMap_mul_map_invSelf {B : Type*} [Semiring B] (ψ : S →+* B) :
+    ψ (algebraMap A S s) * ψ (IsLocalization.Away.invSelf s) = 1 := by
+  rw [← map_mul, IsLocalization.Away.mul_invSelf, map_one]
 
 /-- **A homomorphism out of the localisation sends `t/s` to `φ t / φ s`.** If `ψ : S →+* B`
 restricts along `algebraMap A S` to `φ`, then `ψ (t/s) = φ t * (φ s)⁻¹`, the inverse taken at the
