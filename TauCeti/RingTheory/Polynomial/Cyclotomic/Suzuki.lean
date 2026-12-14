@@ -41,12 +41,35 @@ The proofs are adapted from `POLY/Cyclotomic/Coefficients.lean` of B. Braams, `l
 
 public section
 
+namespace TauCeti
+
+/-- If a set of at least three primes has every sum of two distinct members greater than
+its largest member, then every member is odd. -/
+theorem odd_of_mem_primes_schur {s : Finset ℕ} {M : ℕ} (hs : ∀ p ∈ s, p.Prime)
+    (hcard : 3 ≤ s.card) (hM : IsGreatest (s : Set ℕ) M)
+    (hsum : ∀ p ∈ s, ∀ q ∈ s, p ≠ q → M < p + q) {p : ℕ} (hp : p ∈ s) : Odd p := by
+  refine (hs p hp).eq_two_or_odd'.resolve_left ?_
+  rintro rfl
+  -- A third prime q would have to be consecutive to M, although both are odd.
+  obtain ⟨q, hq⟩ : ((s.erase 2).erase M).Nonempty := by
+    apply Finset.card_pos.mp
+    apply lt_of_lt_of_le _ Finset.pred_card_le_card_erase
+    rw [Finset.card_erase_of_mem hp]
+    omega
+  obtain ⟨hqM, hq2, hq⟩ : q ≠ M ∧ q ≠ 2 ∧ q ∈ s := by simpa only [Finset.mem_erase] using hq
+  have := hsum 2 hp q hq (Ne.symm hq2)
+  have hle := hM.2 hq
+  obtain ⟨a, ha⟩ := (hs q hq).eq_two_or_odd'.resolve_left hq2
+  obtain ⟨b, hb⟩ :=
+    (hs M hM.1).eq_two_or_odd'.resolve_left (by have := (hs q hq).two_le; omega)
+  omega
+
+end TauCeti
+
 namespace Polynomial
 
 /-- For odd `t`, each of `1 - t`, `2 - t`, `t - 1` and `t - 2` is a coefficient of some `Φₙ`
-with `n ≥ 1`. For `t ≥ 3` these are the coefficients of `x^M` and `x^{M-2}` in `Φ_{p₁⋯p_t}` and
-in `Φ_{2p₁⋯p_t}`, for primes `p₁ < ⋯ < p_t = M` in which the sum of any two distinct elements
-exceeds `M`; for `t = 1` they are coefficients of `Φ₁ = x - 1`. -/
+with `n ≥ 1`. -/
 theorem exists_coeff_cyclotomic_of_odd {t : ℕ} (hodd : Odd t) :
     (∃ n i : ℕ, 0 < n ∧ (cyclotomic n ℤ).coeff i = 1 - t) ∧
     (∃ n i : ℕ, 0 < n ∧ (cyclotomic n ℤ).coeff i = 2 - t) ∧
@@ -62,27 +85,8 @@ theorem exists_coeff_cyclotomic_of_odd {t : ℕ} (hodd : Odd t) :
   have hM : IsGreatest (s : Set ℕ) M := s.isGreatest_max' hne
   have hsumM : ∀ p ∈ s, ∀ q ∈ s, p ≠ q → M < p + q := fun p hp q hq ↦ hsum p hp q hq M hM.1
   obtain ⟨c1, c2⟩ := coeff_cyclotomic_prod_of_isGreatest (R := ℤ) hs hodd hM hsumM
-  -- `2 ∉ s`: otherwise a third element `q` of `s` satisfies `M < 2 + q`, so `q + 1 = M`.
-  have h2 : 2 ∉ s := by
-    intro h2
-    obtain ⟨q, hq⟩ : ((s.erase 2).erase M).Nonempty := by
-      rw [← Finset.card_pos, Finset.card_erase_of_mem (Finset.mem_erase.2 ⟨?_, hM.1⟩),
-        Finset.card_erase_of_mem h2]
-      · omega
-      · -- `M = 2` would make `s ⊆ {2}`, against `3 ≤ #s`
-        intro hM2
-        have := Finset.card_le_card (fun q hq ↦ Finset.mem_singleton.2
-          (le_antisymm (hM2 ▸ hM.2 hq) (hs q hq).two_le) : s ⊆ {2})
-        simp at this
-        omega
-    obtain ⟨hqM, hq2, hq⟩ : q ≠ M ∧ q ≠ 2 ∧ q ∈ s := by simpa only [Finset.mem_erase] using hq
-    have h1 := hsumM 2 h2 q hq (Ne.symm hq2)
-    have h3 := hM.2 hq
-    obtain ⟨a, ha⟩ := (hs q hq).eq_two_or_odd'.resolve_left hq2
-    obtain ⟨b, hb⟩ :=
-      (hs M hM.1).eq_two_or_odd'.resolve_left (by have := (hs q hq).two_le; omega)
-    omega
-  have hMo : Odd M := (hs M hM.1).eq_two_or_odd'.resolve_left fun h ↦ h2 (h ▸ hM.1)
+  have hprimes : ∀ p ∈ s, Odd p := fun _ hp ↦ TauCeti.odd_of_mem_primes_schur hs ht hM hsumM hp
+  have hMo := hprimes M hM.1
   have hM3 : 3 ≤ M := by
     have := (hs M hM.1).two_le
     obtain ⟨a, ha⟩ := hMo
@@ -90,10 +94,8 @@ theorem exists_coeff_cyclotomic_of_odd {t : ℕ} (hodd : Odd t) :
   have hn0 : 0 < ∏ p ∈ s, p := Finset.prod_pos fun p hp ↦ (hs p hp).pos
   have hn1 : 1 < ∏ p ∈ s, p :=
     (by omega : 1 < M).trans_le (Nat.le_of_dvd hn0 (Finset.dvd_prod_of_mem _ hM.1))
-  have hnodd : Odd (∏ p ∈ s, p) := by
-    refine Nat.odd_iff.2 (Nat.two_dvd_ne_zero.1 fun h ↦ h2 ?_)
-    obtain ⟨q, hq, h2q⟩ := (Nat.prime_two.prime.dvd_finsetProd_iff _).1 h
-    exact (Nat.prime_dvd_prime_iff_eq Nat.prime_two (hs q hq)).1 h2q ▸ hq
+  have hnodd : Odd (∏ p ∈ s, p) :=
+    Finset.prod_induction (fun p ↦ p) Odd (fun _ _ ↦ Odd.mul) odd_one hprimes
   have hneg := cyclotomic_two_mul_of_odd hnodd hn1 ℤ
   refine ⟨⟨_, _, hn0, c1⟩, ⟨_, _, hn0, c2⟩, ⟨2 * ∏ p ∈ s, p, M, by omega, ?_⟩,
     ⟨2 * ∏ p ∈ s, p, M - 2, by omega, ?_⟩⟩
