@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicTopology.Cohomology.Twisted.Basic
 public import TauCeti.AlgebraicTopology.Cohomology.Twisted.Direct.Basic
 public import TauCeti.AlgebraicTopology.LocalCoefficient.Dual
+import TauCeti.Algebra.Category.ModuleCat.ULift
 
 /-!
 # Direct cochains with values in a Hom system are cochains on twisted chains
@@ -61,7 +62,7 @@ cohomology (`TauCeti.LocalCoefficientSystem.cohomologyConstantIso`).
 
 ## Main results
 
-* `TauCeti.LocalCoefficientSystem.ι_cochainComplexHomSystemIso_hom_f`,
+* `TauCeti.LocalCoefficientSystem.ιTwistedChainComplex_cochainComplexHomSystemIso_hom_f`,
   `TauCeti.LocalCoefficientSystem.cochainComplexEval_cochainComplexHomSystemIso_inv_f`: the
   comparison on the summand of a simplex.
 * `TauCeti.LocalCoefficientSystem.cochainComplexCoefficientMap_homSystemMap_comp`: the comparison
@@ -118,7 +119,7 @@ private def cochainComplexHomSystemLinearEquiv (n : ℕ) :
   right_inv f := twistedChainComplex_hom_ext L fun σ ↦ by
     simp
 
-private lemma ι_cochainComplexHomSystemLinearEquiv (n : ℕ)
+private lemma ιTwistedChainComplex_cochainComplexHomSystemLinearEquiv (n : ℕ)
     (c : (L.homSystem M).cochainComplex.X n) (σ : (TopCat.toSSet.obj X) _⦋n⦌) :
     ιTwistedChainComplex L n σ ≫
         (cochainComplexHomSystemLinearEquiv L M n c : (twistedChainComplex L).X n ⟶ M) =
@@ -137,11 +138,12 @@ def cochainComplexHomSystemIso :
     refine twistedChainComplex_hom_ext L fun σ ↦ ?_
     simp only [LinearEquiv.toModuleIso_hom, ModuleCat.hom_comp, LinearMap.comp_apply,
       ModuleCat.hom_ofHom, LinearEquiv.coe_toLinearMap,
-      TauCeti.ChainComplex.linearYonedaObj_d_apply, ι_cochainComplexHomSystemLinearEquiv,
-      cochainComplex_d_eval]
+      TauCeti.ChainComplex.linearYonedaObj_d_apply,
+      ιTwistedChainComplex_cochainComplexHomSystemLinearEquiv, cochainComplex_d_eval]
     rw [ιTwistedChainComplex_d_assoc, Preadditive.sum_comp]
     refine Finset.sum_congr rfl fun i _ ↦ ?_
-    rw [Preadditive.zsmul_comp, Category.assoc, ι_cochainComplexHomSystemLinearEquiv]
+    rw [Preadditive.zsmul_comp, Category.assoc,
+      ιTwistedChainComplex_cochainComplexHomSystemLinearEquiv]
     -- The Hom system transports along `γ` by precomposition with `L.map (inv γ)`, and here
     -- `γ` is itself the inverse of the vertex transport. The two sides then differ only in
     -- whether the value at the face is read as an element of the Hom system or as a morphism.
@@ -153,16 +155,16 @@ restriction to the summand of a simplex `σ` is the value of `c` at `σ`. -/
 -- Not `@[simp]`: the left-hand side applies a morphism of `ModuleCat` whose source and target are
 -- only definitionally the modules of morphisms, which `simp` re-elaborates, so it is not in simp
 -- normal form; use `rw` or apply it as a term.
-lemma ι_cochainComplexHomSystemIso_hom_f (n : ℕ) (c : (L.homSystem M).cochainComplex.X n)
-    (σ : (TopCat.toSSet.obj X) _⦋n⦌) :
+lemma ιTwistedChainComplex_cochainComplexHomSystemIso_hom_f (n : ℕ)
+    (c : (L.homSystem M).cochainComplex.X n) (σ : (TopCat.toSSet.obj X) _⦋n⦌) :
     dsimp% only [ChainComplex.linearYonedaObj_X, CategoryTheory.linearYoneda_obj_obj_carrier]
     ιTwistedChainComplex L n σ ≫ (L.cochainComplexHomSystemIso M).hom.f n c =
       cochainComplexEval (L.homSystem M) n σ c :=
-  ι_cochainComplexHomSystemLinearEquiv L M n c σ
+  ιTwistedChainComplex_cochainComplexHomSystemLinearEquiv L M n c σ
 
 /-- The inverse comparison sends a morphism `f` out of the twisted chains to the direct cochain
 whose value at a simplex `σ` is the restriction of `f` to the summand of `σ`. -/
--- Not `@[simp]`, for the same reason as `ι_cochainComplexHomSystemIso_hom_f`.
+-- Not `@[simp]`, for the same reason as `ιTwistedChainComplex_cochainComplexHomSystemIso_hom_f`.
 lemma cochainComplexEval_cochainComplexHomSystemIso_inv_f (n : ℕ)
     (f : (L.twistedCochainComplex R M).X n) (σ : (TopCat.toSSet.obj X) _⦋n⦌) :
     dsimp% only [ChainComplex.linearYonedaObj_X, CategoryTheory.linearYoneda_obj_obj_carrier]
@@ -198,9 +200,10 @@ lemma cochainComplexCoefficientMap_homSystemMap_comp (η : L ⟶ K) :
   ext n c : 3
   refine twistedChainComplex_hom_ext L fun σ ↦ ?_
   simp only [HomologicalComplex.comp_f, ModuleCat.hom_comp, LinearMap.comp_apply]
-  rw [ι_cochainComplexHomSystemIso_hom_f, twistedCochainComplexCoefficientMap_f_apply,
+  rw [ιTwistedChainComplex_cochainComplexHomSystemIso_hom_f,
+    twistedCochainComplexCoefficientMap_f_apply,
     ιTwistedChainComplex_twistedChainComplexCoefficientMap_f_assoc,
-    ι_cochainComplexHomSystemIso_hom_f, cochainComplexCoefficientMap_eval,
+    ιTwistedChainComplex_cochainComplexHomSystemIso_hom_f, cochainComplexCoefficientMap_eval,
     homSystemMap_app_hom_apply]
 
 end HomSystem
@@ -235,7 +238,7 @@ lemma ι_cochainComplexConstantHomIso_hom_f (n : ℕ)
   -- summand of `σ` the inverse comparison of chains is the inclusion of the twisted summand.
   change (Sigma.ι _ σ ≫ (twistedChainComplexConstantIso X N).inv.f n) ≫ _ = _
   rw [ι_twistedChainComplexConstantIso_inv_f]
-  refine (ι_cochainComplexHomSystemIso_hom_f _ M n _ σ).trans ?_
+  refine (ιTwistedChainComplex_cochainComplexHomSystemIso_hom_f _ M n _ σ).trans ?_
   refine (cochainComplexCoefficientMap_eval (homSystemConstantIso X M N).inv n c σ).trans ?_
   rw [homSystemConstantIso_inv_app]
   exact ModuleCat.id_apply _ _
@@ -273,13 +276,6 @@ lemma cohomologyConstantHomIso_inv (n : ℕ) :
 
 end ConstantHom
 
-/-- A morphism from `R`, lifted to the universe of `M`, into `M` is determined by its value
-at `1`. This is `ModuleCat.homSelfLinearEquiv` with `R` lifted to the universe of `M`. -/
-private def uliftHomLinearEquiv (M : ModuleCat.{max u w} R) :
-    (ModuleCat.of R (ULift.{w} R) ⟶ M) ≃ₗ[R] M :=
-  ModuleCat.homLinearEquiv.trans
-    ((LinearEquiv.congrLeft M R ULift.moduleEquiv).trans (LinearMap.ringLmapEquivSelf R R M))
-
 section Constant
 
 variable (X) (M : ModuleCat.{max u v w} R)
@@ -289,7 +285,7 @@ into `M`. -/
 private def constantUliftHomIso :
     (constantFunctor X).obj (ModuleCat.of R (ModuleCat.of R (ULift.{max v w} R) ⟶ M)) ≅
       (constantFunctor X).obj M :=
-  (constantFunctor X).mapIso (uliftHomLinearEquiv.{u, max v w} M).toModuleIso
+  (constantFunctor X).mapIso (ModuleCat.homULiftSelfLinearEquiv.{u, max v w} M).toModuleIso
 
 /-- **Direct cochains of a constant system are singular cochains.** The direct singular cochains
 of `X` with values in the constant system with fibre `M` are the singular cochains
@@ -316,7 +312,7 @@ lemma ι_cochainComplexConstantIso_hom_f_apply (n : ℕ)
     ((cochainComplexCoefficientMap (constantUliftHomIso X M).inv).f n c) σ
   rw [cochainComplexCoefficientMap_eval] at h
   exact (congrArg (fun φ ↦ φ.hom ⟨1⟩) h).trans
-    ((uliftHomLinearEquiv.{u, max v w} M).apply_symm_apply _)
+    ((ModuleCat.homULiftSelfLinearEquiv_symm_apply.{u, max v w} M _ ⟨1⟩).trans (one_smul R _))
 
 /-- The inverse comparison sends a singular cochain `f` to the direct cochain whose value at a
 simplex `σ` is the value of `f` on `σ`. -/

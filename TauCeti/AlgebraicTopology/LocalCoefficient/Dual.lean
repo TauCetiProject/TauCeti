@@ -27,8 +27,10 @@ Since the fundamental groupoid is a groupoid, reversing paths turns the contrava
 More generally, for an `R`-module `M` the **Hom system** `Hom_R(L, M)`
 (`TauCeti.LocalCoefficientSystem.homSystem`) has fibre the module of morphisms `L(x) ⟶ M` at `x`,
 and transports a morphism along `γ` by precomposing it with transport in `L` along `γ⁻¹`
-(`TauCeti.LocalCoefficientSystem.homSystem_map_hom_apply`). For `M = R` its fibres are the duals
-`Hom_R(L(x), R)`, as for the dual system. It is contravariant in `L`
+(`TauCeti.LocalCoefficientSystem.homSystem_map_hom_apply`). For `M = ModuleCat.of R (ULift R)`
+(or `M = R` when the fibres of `L` live in the universe of `R`) its fibres are the duals
+`Hom_R(L(x), R)`; no comparison with the dual system, whose fibres live in another universe, is
+made here. It is contravariant in `L`
 (`TauCeti.LocalCoefficientSystem.homSystemMap`), and the Hom system of a constant system is
 constant (`TauCeti.LocalCoefficientSystem.homSystemConstantIso`).
 
