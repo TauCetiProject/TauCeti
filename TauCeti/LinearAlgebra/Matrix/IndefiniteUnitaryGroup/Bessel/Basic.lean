@@ -696,6 +696,32 @@ theorem besselFrame_selfGram {N : R} :
 
 end FrameSelfGram
 
+section InclusionMatrix
+
+variable {K : Type*} {ϱ : ℕ} {κ : Type*} [DecidableEq κ]
+
+/-- The standard inclusion of `X₀ = K^κ`: its column at `i` is the basis vector `x_i`. -/
+def besselInclusionMatrix [Zero K] [One K] : Matrix (BesselIndex ϱ κ) κ K :=
+  (1 : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) K).submatrix (Equiv.refl _)
+    fun i ↦ Sum.inr (Sum.inl (Sum.inl i))
+
+/-- The column of the inclusion matrix at `i` is the coordinate vector at `x_i`. -/
+@[simp] theorem besselInclusionMatrix_apply [Zero K] [One K] (a : BesselIndex ϱ κ) (i : κ) :
+    besselInclusionMatrix (K := K) a i = if a = Sum.inr (Sum.inl (Sum.inl i)) then 1 else 0 := by
+  simp [besselInclusionMatrix, Matrix.one_apply]
+
+/-- The inclusion places a vector of `K^κ` in the `x` coordinates and zeros elsewhere: it is the
+zero extension along `i ↦ x_i` (`Matrix.mulVec_extend_zero`). -/
+@[simp] theorem besselInclusionMatrix_mulVec [NonAssocSemiring K] [Fintype κ] (a : κ → K) :
+    besselInclusionMatrix *ᵥ a =
+      (Sum.elim 0 (Sum.elim (Sum.elim a 0) 0) : BesselIndex ϱ κ → K) := by
+  have hc : Function.Injective fun i : κ ↦ (Sum.inr (Sum.inl (Sum.inl i)) : BesselIndex ϱ κ) :=
+    fun _ _ h ↦ by simpa using h
+  rw [besselInclusionMatrix, Equiv.coe_refl, ← mulVec_extend_zero hc, one_mulVec]
+  ext (i | (i | ⟨⟩) | i) <;> simp [hc.extend_apply, Function.extend_apply']
+
+end InclusionMatrix
+
 /-- The self-pairing of a vector orthogonal to the standard Bessel frame is the ordinary
 star dot product of its positive middle coordinates. No nonvanishing or self-adjointness
 assumption on `N` is needed. -/

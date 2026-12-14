@@ -150,7 +150,7 @@ theorem ouSemigroup_hermiteProd {t : ℝ} (ht : 0 ≤ t) (α : ι → ℕ) (x : 
   have hρσ : Real.exp (-t) ^ 2 + √(1 - Real.exp (-2 * t)) ^ 2 = 1 := by
     rw [Real.sq_sqrt (sub_nonneg.2 (Real.exp_le_one_iff.2 (by linarith))), ← Real.exp_natCast_mul]
     norm_num
-  rw [ouSemigroup_eq_integral_stdGaussian, ← map_pi_eq_stdGaussian,
+  rw [ouSemigroup_def, integral_ouKernel_eq_integral_stdGaussian, ← map_pi_eq_stdGaussian,
     integral_map (f := fun z ↦ hermiteProd α (Real.exp (-t) • x + √(1 - Real.exp (-2 * t)) • z))
       (by fun_prop)
       ((contDiff_hermiteProd α (n := 0)).continuous.comp (by fun_prop)).aestronglyMeasurable]
