@@ -8,7 +8,6 @@ module
 public import Mathlib.Topology.Instances.Matrix
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Kronecker
 import TauCeti.Topology.Algebra.Group.Units
-import TauCeti.Topology.Algebra.Group.Units.ContinuousInv
 import TauCeti.Topology.Instances.Matrix
 
 /-!
@@ -36,7 +35,8 @@ namespace Matrix.GeneralLinearGroup
 variable {R m n : Type*} [CommSemiring R] [TopologicalSpace R] [Fintype m] [Fintype n]
   [DecidableEq m] [DecidableEq n]
 
-/-- The Kronecker product `(A, B) ↦ A ⊗ B` of invertible matrices is continuous. -/
+/-- The Kronecker product `(A, B) ↦ A ⊗ B` of invertible matrices is continuous when
+multiplication on `R` is continuous. -/
 @[continuity, fun_prop]
 theorem continuous_kroneckerHom [ContinuousMul R] :
     Continuous (kroneckerHom : GL m R × GL n R →* GL (m × n) R) := by

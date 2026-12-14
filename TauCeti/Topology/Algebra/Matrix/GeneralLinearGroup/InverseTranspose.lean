@@ -7,7 +7,6 @@ module
 
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.InverseTranspose
 import TauCeti.Topology.Algebra.Group.Units
-import TauCeti.Topology.Algebra.Group.Units.ContinuousInv
 
 /-!
 # Continuity of the inverse transpose of invertible matrices

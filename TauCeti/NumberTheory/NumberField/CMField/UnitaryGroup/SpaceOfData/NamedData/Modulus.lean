@@ -15,12 +15,11 @@ Let `E` be a CM field with a CM type `Φ` and Weil data `W`, `𝔪` a conjugatio
 (`TauCeti.GlobalNumberFields.Modulus.IsConjFree`) with support `A` and residues
 `R_𝔪 = Ô / 𝔪 Ô`, and `ε` signs on a finite type `ι`. A function `Ψ` on `R_𝔪^ι` lifts to a
 Schwartz–Bruhat function `lift Ψ` above `A` (`TauCeti.integralBoxResidueLift`), which names an
-operator `lift Ψ ·` on the space of data
-(`TauCeti.WeilData.integralBoxResidueLift_mem_range_schrodingerCombination`). For a vector `v` of
-the Fock space of the real coordinates, the **datum modulo `𝔪`** is `v ⊗ (lift Ψ · vac)`, the real
-insertion (`TauCeti.WeilData.realIntegrated`) of `v` into `lift Ψ` applied to the vacuum. It is
-complex bilinear in `(Ψ, v)`, since the lift, the naming of operators and the real insertion are
-linear.
+operator `lift Ψ ·` on the space of data, linearly in `Ψ`
+(`TauCeti.WeilData.integralBoxResidueLiftRange`). For a vector `v` of the Fock space of the real
+coordinates, the **datum modulo `𝔪`** is `v ⊗ (lift Ψ · vac)`, the real insertion
+(`TauCeti.WeilData.realIntegrated`) of `v` into `lift Ψ` applied to the vacuum. It is complex
+bilinear in `(Ψ, v)`, since the lift, the naming of operators and the real insertion are linear.
 
 ## Main definitions
 
@@ -65,8 +64,8 @@ def modDatum (Ψ : (ι → integralAdeles (𝓞 E) E ⧸ completedIdeal E 𝔪.f
     (v : Fock.FockSpace (Fock.blockSign (InfinitePlace E) ε)) : W.spaceOfData ε :=
   W.realIntegrated ε v
     (W.schrodingerOp ε h𝔪.indicatorOne_support_mul_star_eq_zero
-      ⟨_, W.integralBoxResidueLift_mem_range_schrodingerCombination
-        h𝔪.indicatorOne_support_mul_star_eq_zero 𝔪.finitePart_ne_bot Ψ⟩
+      (W.integralBoxResidueLiftRange h𝔪.indicatorOne_support_mul_star_eq_zero
+        𝔪.finitePart_ne_bot Ψ)
       (W.dataVacuum ε))
 
 /-- The datum modulo `𝔪` is the real insertion of `v` into the lift of `Ψ` applied to the vacuum,
@@ -75,8 +74,8 @@ theorem modDatum_def (Ψ : (ι → integralAdeles (𝓞 E) E ⧸ completedIdeal 
     (v : Fock.FockSpace (Fock.blockSign (InfinitePlace E) ε)) :
     W.modDatum h𝔪 Ψ v = W.realIntegrated ε v
       (W.schrodingerOp ε h𝔪.indicatorOne_support_mul_star_eq_zero
-        ⟨_, W.integralBoxResidueLift_mem_range_schrodingerCombination
-          h𝔪.indicatorOne_support_mul_star_eq_zero 𝔪.finitePart_ne_bot Ψ⟩
+        (W.integralBoxResidueLiftRange h𝔪.indicatorOne_support_mul_star_eq_zero
+          𝔪.finitePart_ne_bot Ψ)
         (W.dataVacuum ε)) :=
   (rfl)
 
@@ -84,26 +83,16 @@ theorem modDatum_def (Ψ : (ι → integralAdeles (𝓞 E) E ⧸ completedIdeal 
 theorem modDatum_add_left (Ψ Ψ' : (ι → integralAdeles (𝓞 E) E ⧸ completedIdeal E 𝔪.finitePart) → ℂ)
     (v : Fock.FockSpace (Fock.blockSign (InfinitePlace E) ε)) :
     W.modDatum h𝔪 (Ψ + Ψ') v = W.modDatum h𝔪 Ψ v + W.modDatum h𝔪 Ψ' v := by
-  -- The lift of `Ψ + Ψ'` is the sum of the lifts, and the operators it names add.
-  have hmem := W.integralBoxResidueLift_mem_range_schrodingerCombination (n := ι)
-    h𝔪.indicatorOne_support_mul_star_eq_zero 𝔪.finitePart_ne_bot
-  have h : (⟨_, hmem (Ψ + Ψ')⟩ : LinearMap.range (W.schrodingerCombination _)) =
-      ⟨_, hmem Ψ⟩ + ⟨_, hmem Ψ'⟩ :=
-    Subtype.ext (integralBoxResidueLift_add _ _ Ψ Ψ')
-  rw [modDatum_def, modDatum_def, modDatum_def, h, map_add, _root_.add_apply,
-    map_add]
+  -- `Ψ ↦ lift Ψ` is linear, and so are the naming of operators and the real insertion.
+  simp only [modDatum_def, map_add, _root_.add_apply]
 
 /-- The datum modulo `𝔪` is homogeneous in the function of residues. -/
 theorem modDatum_smul_left (c : ℂ)
     (Ψ : (ι → integralAdeles (𝓞 E) E ⧸ completedIdeal E 𝔪.finitePart) → ℂ)
     (v : Fock.FockSpace (Fock.blockSign (InfinitePlace E) ε)) :
     W.modDatum h𝔪 (c • Ψ) v = c • W.modDatum h𝔪 Ψ v := by
-  -- The lift of `c • Ψ` is `c` times the lift, and the operator it names scales by `c`.
-  have hmem := W.integralBoxResidueLift_mem_range_schrodingerCombination (n := ι)
-    h𝔪.indicatorOne_support_mul_star_eq_zero 𝔪.finitePart_ne_bot
-  have h : (⟨_, hmem (c • Ψ)⟩ : LinearMap.range (W.schrodingerCombination _)) = c • ⟨_, hmem Ψ⟩ :=
-    Subtype.ext (integralBoxResidueLift_smul _ _ c Ψ)
-  rw [modDatum_def, modDatum_def, h, map_smul, smul_apply, map_smul]
+  -- `Ψ ↦ lift Ψ` is linear, and so are the naming of operators and the real insertion.
+  simp only [modDatum_def, map_smul, _root_.smul_apply]
 
 /-- The datum modulo `𝔪` is additive in the Fock vector. -/
 theorem modDatum_add_right (Ψ : (ι → integralAdeles (𝓞 E) E ⧸ completedIdeal E 𝔪.finitePart) → ℂ)

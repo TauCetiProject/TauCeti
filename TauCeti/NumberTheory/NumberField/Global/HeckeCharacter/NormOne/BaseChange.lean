@@ -152,10 +152,16 @@ theorem norm_val_apply_normOneAutomorphicCharacters (ν : normOneAutomorphicChar
   have h₁ := (ofNormOneHom ν).norm_apply_eq_rpow_shift (QuotientGroup.mk y)
   have h₂ := (ofNormOneHom ν).norm_apply_eq_rpow_shift (QuotientGroup.mk (complexConj E • y))
   rw [ofNormOneHom_apply_mk, ideleClassNorm_mk] at h₁ h₂
-  rw [IdeleGroup.ideleDivConj_complexConj_smul, map_inv, Units.val_inv_eq_inv_val, norm_inv,
-    ideleNorm_smul, ← h₁] at h₂
+  -- The shift at `y` gives `‖ν(x)‖ = ‖y‖^σ`. The shift at `conj y`, where the base change takes the
+  -- value `ν(conj y / y) = ν(x)⁻¹` and `‖conj y‖ = ‖y‖`, gives `‖ν(x)‖⁻¹ = ‖y‖^σ`.
+  have h : ‖((ν.val (ideleDivConj y) : ℂˣ) : ℂ)‖⁻¹ = ‖((ν.val (ideleDivConj y) : ℂˣ) : ℂ)‖ := by
+    rwa [IdeleGroup.ideleDivConj_complexConj_smul, map_inv, Units.val_inv_eq_inv_val, norm_inv,
+      ideleNorm_smul, ← h₁] at h₂
+  -- A positive real `t` with `t⁻¹ = t` satisfies `t * t = 1`, hence `t = 1`.
   have hpos : 0 < ‖((ν.val (ideleDivConj y) : ℂˣ) : ℂ)‖ := norm_pos_iff.2 (Units.ne_zero _)
-  nlinarith [inv_mul_cancel₀ hpos.ne', h₂]
+  have hsq := inv_mul_cancel₀ hpos.ne'
+  rw [h] at hsq
+  exact (mul_self_eq_one_iff.1 hsq).resolve_right (neg_one_lt_zero.trans hpos).ne'
 
 end HeckeCharacter
 
