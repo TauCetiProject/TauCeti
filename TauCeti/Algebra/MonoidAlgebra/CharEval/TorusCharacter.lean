@@ -34,7 +34,7 @@ open TauCeti
 variable {ι R : Type*} [Fintype ι] [CommRing R]
 
 /-- At `t : ι → Rˣ`, the monomial `x ^ γ` evaluates to `torusCharacter t γ`. -/
-@[simp] theorem addMonoidAlgebraLift_basisFun_single (t : ι → Rˣ) (γ : ι → ℤ) :
+theorem addMonoidAlgebraLift_basisFun_single (t : ι → Rˣ) (γ : ι → ℤ) :
     (Pi.basisFun ℤ ι).addMonoidAlgebraLift t (AddMonoidAlgebra.single γ 1) =
       (torusCharacter t γ : R) := by
   simp [constr_apply_fintype, torusCharacter_def]
