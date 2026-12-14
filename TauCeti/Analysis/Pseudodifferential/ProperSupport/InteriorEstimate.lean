@@ -138,13 +138,6 @@ variable {n : ℕ} {m R : ℝ} {p : ℝ≥0∞} [Fact (1 ≤ p)]
 
 /-! ### Regularity -/
 
-/-- If `ψ = 1` near the support of `φ` and `χ = 1` on the closed `R`-neighbourhood of the support
-of `ψ`, then `χ = 1` on the support of `φ`. -/
-private lemma eq_one_of_mem_tsupport (hψ : ∀ᶠ y in 𝓝ˢ (tsupport φ), ψ y = 1)
-    (hχ : ∀ y ∈ cthickening R (tsupport ψ), χ y = 1) : ∀ y ∈ tsupport φ, χ y = 1 :=
-  fun y hy ↦ hχ y (self_subset_cthickening _
-    (tsupport_subset_tsupport_of_forall_eq_one (fun y hy ↦ hψ.self_of_nhdsSet y hy) hy))
-
 /-- **Interior elliptic regularity on distributions, with cutoffs.** Let `1 < p < ∞`, let `Op(a)`
 have order `m` and kernel supported within distance `R` of the diagonal, and let `a` have a formal
 left parametrix `b`, `1 ∼ ∑ₖ sharpTerm b a k`. Let `ψ = 1` near the support of the test function
@@ -164,7 +157,8 @@ theorem memSobolev_cutoffTempered_of_memSobolev_cutoffTempered_quantizeDistribut
   rw [← quantizeTempered_cutoffTempered ha hc.isUniform
     (fun x ξ ↦ coefficient_smulLeft ψ.contDiff a (x, ξ)) hχ T] at hPT
   have h := memSobolev_smulLeftCLM_of_memSobolev_quantizeTempered hab hφSc hc hca hp hp_top hT hPT
-  rwa [hφS, smulLeftCLM_cutoffTempered T (eq_one_of_mem_tsupport hψ hχ)] at h
+  rwa [hφS, smulLeftCLM_cutoffTempered T (forall_mem_tsupport_eq_one_of_cthickening
+        (fun y ↦ hψ.self_of_nhdsSet y) hχ)] at h
 
 /-! ### The estimate -/
 
@@ -213,7 +207,8 @@ theorem exists_norm_le_of_forall_postcomp_eq_cutoffTempered_quantizeDistribution
   · -- Coordinate by coordinate, `φ u` is `φ T`.
     refine PointwiseConvergenceCLM.ext_postcomp_coord bV fun j ↦ ?_
     rw [← BesselPotentialSpace.toDistr_postcomp, hv j, hφS,
-      postcomp_smulLeftCLM_toDistr bV T (eq_one_of_mem_tsupport hψ hχ) u hu]
+      postcomp_smulLeftCLM_toDistr bV T (forall_mem_tsupport_eq_one_of_cthickening
+        (fun y ↦ hψ.self_of_nhdsSet y) hχ) u hu]
 
 end Vector
 
@@ -309,7 +304,8 @@ theorem exists_norm_besov_le_of_forall_postcomp_eq_cutoffTempered_quantizeDistri
   · -- Coordinate by coordinate, `φ w` is `φ T`.
     refine PointwiseConvergenceCLM.ext_postcomp_coord bV fun j ↦ ?_
     rw [← BesovSpace.toDistr_postcomp, hv j, hφS,
-      postcomp_smulLeftCLM_toDistr bV T (eq_one_of_mem_tsupport hψ hχ) w hw]
+      postcomp_smulLeftCLM_toDistr bV T (forall_mem_tsupport_eq_one_of_cthickening
+        (fun y ↦ hψ.self_of_nhdsSet y) hχ) w hw]
 
 /-- **Interior Schauder estimate for systems on distributions.** Let `a` be a symbol of order `m`
 with values in `V →L[ℂ] W`, for finite-dimensional complex inner product spaces `V` and `W`, whose
