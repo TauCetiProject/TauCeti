@@ -12,7 +12,6 @@ public import Mathlib.Data.Fintype.CardEmbedding
 import Mathlib.Analysis.Matrix.PosDef
 import TauCeti.Analysis.Matrix.PosSemidef.Basic
 import TauCeti.Data.Fin.Sum
-import TauCeti.LinearAlgebra.Matrix.Determinant.Rectangular
 import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
 import TauCeti.MeasureTheory.MeasurableSpace.Pi.Basic
 
