@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Category.Grp.FilteredColimits
 public import Mathlib.Algebra.Category.Grp.Ulift
 public import Mathlib.CategoryTheory.Sites.PreservesSheafification
 public import TauCeti.Algebra.Category.ModuleCat.ULift
+public import TauCeti.CategoryTheory.Sites.ShortExact
 
 /-!
 # Lifting the universe of abelian group or module coefficients preserves sheafification
@@ -25,6 +26,16 @@ The same holds for modules over a ring `R : Type u`, with the universe lift
 (`CategoryTheory.GrothendieckTopology.preservesSheafification_moduleCat_uliftFunctor`), which
 preserves filtered colimits (`ModuleCat.uliftFunctor_preservesFilteredColimitsOfSize`) and small
 limits.
+
+On any site, lifting the universe of abelian group coefficients does not change whether a morphism
+is locally surjective
+(`CategoryTheory.Presheaf.isLocallySurjective_whiskerRight_addCommGrpCat_uliftFunctor_iff`).
+Hence it carries a complex of abelian sheaves `0 ⟶ F₁ ⟶ F₂ ⟶ F₃ ⟶ 0`, whose first map is a kernel
+of the second and whose second map is locally surjective, to a short exact sequence
+(`CategoryTheory.ShortComplex.shortExact_map_sheafCompose_addCommGrpCat_uliftFunctor`). No
+sheafification is needed for this, so it applies on large sites such as the big fppf site of a
+scheme, where abelian sheaves in the universe of the morphisms are not known to form an abelian
+category but their universe lifts do.
 -/
 
 public section
@@ -65,3 +76,54 @@ instance preservesSheafification_moduleCat_uliftFunctor {C : Type u} [SmallCateg
   instPreservesSheafification J (ModuleCat.uliftFunctor.{w, u} R)
 
 end CategoryTheory.GrothendieckTopology
+
+namespace CategoryTheory.Presheaf
+
+variable {C : Type*} [Category* C] (J : GrothendieckTopology C)
+
+/-- Lifting the universe of a presheaf of abelian groups does not change whether a morphism is
+locally surjective. -/
+@[simp]
+theorem isLocallySurjective_whiskerRight_addCommGrpCat_uliftFunctor_iff
+    {P Q : Cᵒᵖ ⥤ AddCommGrpCat.{u}} (f : P ⟶ Q) :
+    IsLocallySurjective J (Functor.whiskerRight f AddCommGrpCat.uliftFunctor.{w}) ↔
+      IsLocallySurjective J f := by
+  refine ⟨fun _ ↦ ⟨fun s ↦ ?_⟩, fun _ ↦ ⟨fun s ↦ ?_⟩⟩
+  · refine J.superset_covering ?_ (imageSieve_mem J
+      (Functor.whiskerRight f AddCommGrpCat.uliftFunctor.{w}) (ULift.up s))
+    exact fun _ _ ⟨t, ht⟩ ↦ ⟨t.down, congrArg ULift.down ht⟩
+  · refine J.superset_covering ?_ (imageSieve_mem J f s.down)
+    exact fun _ _ ⟨t, ht⟩ ↦ ⟨ULift.up t, congrArg ULift.up ht⟩
+
+end CategoryTheory.Presheaf
+
+namespace CategoryTheory.Sheaf
+
+variable {C : Type*} [Category* C] {J : GrothendieckTopology C}
+
+/-- Lifting the universe of abelian sheaves preserves locally surjective morphisms. -/
+instance isLocallySurjective_sheafCompose_addCommGrpCat_uliftFunctor_map
+    {F G : Sheaf J AddCommGrpCat.{u}} (φ : F ⟶ G) [IsLocallySurjective φ] :
+    IsLocallySurjective ((sheafCompose J AddCommGrpCat.uliftFunctor.{w}).map φ) :=
+  (Presheaf.isLocallySurjective_whiskerRight_addCommGrpCat_uliftFunctor_iff J φ.hom).2 ‹_›
+
+end CategoryTheory.Sheaf
+
+namespace CategoryTheory.ShortComplex
+
+variable {C : Type*} [Category* C] {J : GrothendieckTopology C}
+
+/-- **Lifting the universe preserves short exact sequences of abelian sheaves.** If
+`0 ⟶ F₁ ⟶ F₂ ⟶ F₃ ⟶ 0` is a complex of abelian sheaves whose first map is a kernel of the second
+and whose second map is locally surjective, then its universe lift is short exact. No
+sheafification is needed. -/
+theorem shortExact_map_sheafCompose_addCommGrpCat_uliftFunctor
+    {S : ShortComplex (Sheaf J AddCommGrpCat.{u})} (hS : IsLimit (KernelFork.ofι S.f S.zero))
+    [Sheaf.IsLocallySurjective S.g] :
+    (S.map (sheafCompose J AddCommGrpCat.uliftFunctor.{w})).ShortExact :=
+  have : Sheaf.IsLocallySurjective (S.map (sheafCompose J AddCommGrpCat.uliftFunctor.{w})).g :=
+    Sheaf.isLocallySurjective_sheafCompose_addCommGrpCat_uliftFunctor_map S.g
+  shortExact_of_isLocallySurjective
+    (KernelFork.mapIsLimit _ hS (sheafCompose J AddCommGrpCat.uliftFunctor.{w}))
+
+end CategoryTheory.ShortComplex
