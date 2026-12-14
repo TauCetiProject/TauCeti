@@ -48,7 +48,7 @@ section of size `n` therefore has rank `min n |s|`.
   consists of the vectors whose polynomial vanishes on the support.
 * `MeasureTheory.Measure.rank_toeplitzSection_circleMoment`: the section of size `n` has rank
   `min n |supp μ|`.
-* `MeasureTheory.Measure.circleMoment_finset_sum_smul_dirac`: the moments of `∑_{z ∈ s} w z δ_z`.
+* `MeasureTheory.Measure.circleMoment_finsetSum_smul_dirac`: the moments of `∑_{z ∈ s} w z δ_z`.
 * `TauCeti.rank_toeplitzSection_sum_mul_zpow`: the section of size `n` of
   `k ↦ ∑_{z ∈ s} w z zᵏ`, with weights positive on `s`, has rank `min n |s|`.
 -/
@@ -248,7 +248,7 @@ theorem circleMoment_dirac (z : Circle) (k : ℤ) : circleMoment (dirac z) k = (
 
 /-- The moments of the atomic measure `∑_{z ∈ s} w z δ_z`, with weights nonnegative on `s`, are
 `k ↦ ∑_{z ∈ s} w z zᵏ`. -/
-theorem circleMoment_finset_sum_smul_dirac (s : Finset Circle) {w : Circle → ℝ}
+theorem circleMoment_finsetSum_smul_dirac (s : Finset Circle) {w : Circle → ℝ}
     (hw : ∀ z ∈ s, 0 ≤ w z) (k : ℤ) :
     circleMoment (∑ z ∈ s, ENNReal.ofReal (w z) • dirac z) k =
       ∑ z ∈ s, (w z : ℂ) * (z : ℂ) ^ k := by
@@ -274,7 +274,7 @@ theorem rank_toeplitzSection_sum_mul_zpow {s : Finset Circle} {w : Circle → �
   have hrank := rank_toeplitzSection_circleMoment (∑ z ∈ s, ENNReal.ofReal (w z) • dirac z) n
   rw [support_finset_sum_smul_dirac s fun z hz ↦ (ENNReal.ofReal_pos.mpr (hw z hz)).ne',
     Set.encard_coe_eq_coe_finsetCard] at hrank
-  rw [← funext (circleMoment_finset_sum_smul_dirac s fun z hz ↦ (hw z hz).le)]
+  rw [← funext (circleMoment_finsetSum_smul_dirac s fun z hz ↦ (hw z hz).le)]
   exact_mod_cast hrank.trans (Nat.mono_cast.map_min (a := n) (b := s.card)).symm
 
 end TauCeti

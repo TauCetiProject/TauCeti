@@ -372,7 +372,8 @@ theorem finrank_ker_mulVecLin {K m ι : Type*} [Field K] [Fintype ι] (A : Matri
   rw [finrank_range_mulVecLin, Module.finrank_fintype_fun_eq_card] at h
   omega
 
-/-- Over a field, two matrices with the same columns and the same kernel have the same rank. -/
+/-- Over a field, two matrices with the same column index type (possibly different row types)
+and the same kernel have the same rank. -/
 theorem rank_eq_of_ker_mulVecLin_eq {K m m' ι : Type*} [Field K] [Fintype ι] {A : Matrix m ι K}
     {B : Matrix m' ι K} (h : LinearMap.ker A.mulVecLin = LinearMap.ker B.mulVecLin) :
     A.rank = B.rank := by
