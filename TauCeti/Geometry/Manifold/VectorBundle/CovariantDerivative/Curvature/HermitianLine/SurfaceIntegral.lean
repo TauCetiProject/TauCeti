@@ -140,18 +140,13 @@ theorem integralTopForm_mpullback_lineCurvatureForm_eq_zero_of_isOfFinAddOrder
       b.toBasis.orientation = o x ∧ J x (b 0) = b 1)
     (he : IsOfFinAddOrder (o.eulerClass hL.finrank_eq_two)) (g : C^∞⟮𝓘(ℝ, X), N; I, M⟯) :
     integralTopForm oN (mpullback 𝓘(ℝ, X) I g (cov.lineCurvatureForm J)) = 0 := by
-  -- The evaluation `x` of the Euler class is killed by the order `n > 0` of the class, and it
-  -- lies in the torsion-free group `ℤ`.
-  obtain ⟨n, hn, hne⟩ := isOfFinAddOrder_iff_nsmul_eq_zero.1 he
-  set x := (oN.toHomologicalOrientation hX).evalFundamentalClass hX
-    (ModuleCat.of ℤ (ULift.{0} ℤ)) (ContinuousMap.ofClass g) (o.eulerClass hL.finrank_eq_two)
-  have hx : (n : ℤ) * x.down = 0 := by
-    have h := congrArg ULift.down (congrArg ((oN.toHomologicalOrientation hX).evalFundamentalClass
-      hX (ModuleCat.of ℤ (ULift.{0} ℤ)) (ContinuousMap.ofClass g)) hne)
-    rw [map_nsmul, map_zero] at h
-    exact (nsmul_eq_mul _ _).symm.trans h
+  -- The evaluation of the Euler class has finite order, so it is zero, as `ℤ` is torsion-free.
+  have hx := ((AddEquiv.ulift (α := ℤ)).toAddMonoidHom.isOfFinAddOrder
+    (((oN.toHomologicalOrientation hX).evalFundamentalClass hX (ModuleCat.of ℤ (ULift.{0} ℤ))
+      (ContinuousMap.ofClass g)).toAddMonoidHom.isOfFinAddOrder he)).eq_zero'
+  rw [AddEquiv.coe_toAddMonoidHom, AddEquiv.map_eq_zero_iff, LinearMap.toAddMonoidHom_coe] at hx
   rw [integralTopForm_mpullback_lineCurvatureForm_eq_neg_two_pi_mul_evalFundamentalClass_eulerClass
-      hX oN hL o hJo g, (mul_eq_zero.1 hx).resolve_left (by exact_mod_cast hn.ne')]
+      hX oN hL o hJo g, hx]
   simp
 
 end CovariantDerivative.IsHermitianLine

@@ -99,16 +99,8 @@ theorem integralTopForm_mpullback_cutoffCurrent_eq_neg
   let Θ : SmoothForm I M ℝ 2 :=
     ⟨_, (hL.isSmoothForm_cutoffCurrent hα hχ hχ₀).mem_smoothBundleForms⟩
   let f : SmoothForm I M ℝ 2 := ⟨_, hL.isSmoothForm_lineCurvatureForm.mem_smoothBundleForms⟩
-  let τ : SmoothForm I M ℝ 1 :=
-    ⟨_, (isSmoothForm_cutoffPhaseForm (cov := cov) hL.contMDiff hα hχ hχ₀).mem_smoothBundleForms⟩
-  -- `Θ + f = d(χ(|α|²) τ)` is exact.
-  have hexact : Θ + f ∈ exactForms I M 2 := by
-    rw [exactForms_succ]
-    refine ⟨τ, Subtype.ext ?_⟩
-    simp only [Θ, f, τ, mextDerivₗ_apply, Submodule.coe_add]
-    funext x
-    rw [Pi.add_apply, CovariantDerivative.cutoffCurrent_apply, sub_add_cancel]
-  have h := integralTopForm_mpullback_eq_zero_of_mem_exactForms oN hg hexact
+  have h := integralTopForm_mpullback_eq_zero_of_mem_exactForms oN hg
+    (hL.cutoffCurrent_add_lineCurvatureForm_mem_exactForms hα hχ hχ₀ (Θ := Θ) (f := f) rfl rfl)
   have hΘ : IsSmoothForm 𝓘(ℝ, X) 0 (mpullback 𝓘(ℝ, X) I g (Θ : RoughForm I M ℝ 2)) :=
     SmoothForm.coe_mpullback g hg Θ ▸ (SmoothForm.mpullback g hg Θ).isSmoothForm.of_le bot_le
   have hf : IsSmoothForm 𝓘(ℝ, X) 0 (mpullback 𝓘(ℝ, X) I g (f : RoughForm I M ℝ 2)) :=
