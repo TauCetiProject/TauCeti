@@ -137,9 +137,9 @@ theorem injective_baseChange_liftQ_iff (hfg : g ∘ₗ f = 0) :
       Subsingleton ((ker (g.baseChange S)).map (range (f.baseChange S)).mkQ) := by
   have hle : range (f.baseChange S) ≤ ker (g.baseChange S) :=
     range_le_ker_iff.2 (by rw [← baseChange_comp, hfg, baseChange_zero])
-  rw [baseChange_eq_lTensor, ← exact_lTensor_iff_injective_lTensor_liftQ S (range_le_ker_iff.2 hfg),
-    ← baseChange_eq_lTensor, ← baseChange_eq_lTensor, exact_iff, Submodule.subsingleton_iff_eq_bot,
-    ← le_ker_iff_map, Submodule.ker_mkQ]
+  refine (exact_lTensor_iff_injective_lTensor_liftQ S (range_le_ker_iff.2 hfg)).symm.trans <|
+    (exact_iff (f := f.baseChange S) (g := g.baseChange S)).trans ?_
+  rw [Submodule.subsingleton_iff_eq_bot, ← le_ker_iff_map, Submodule.ker_mkQ]
   exact ⟨le_of_eq, fun h ↦ le_antisymm h hle⟩
 
 /-- Homology is flat when the cokernel of the incoming map and the image of the outgoing map are

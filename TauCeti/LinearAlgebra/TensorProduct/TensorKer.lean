@@ -171,7 +171,7 @@ exact at `P ⊗ K₂`: the map `K₂ ⧸ range d₁ → K₃` induced by `d₂` 
 stays injective after tensoring (`LinearMap.lTensor_injective_of_isComplemented`). -/
 theorem exact_lTensor_of_isComplemented_range (hd : Function.Exact d₁ d₂)
     (hC : IsComplemented (range d₂)) : Function.Exact (d₁.lTensor P) (d₂.lTensor P) := by
-  have h : range d₁ ≤ ker d₂ := (hd · |>.mpr)
+  have h : range d₁ ≤ ker d₂ := (exact_iff.mp hd).ge
   refine (exact_lTensor_iff_injective_lTensor_liftQ P h).mpr <|
     lTensor_injective_of_isComplemented _ (injective_range_liftQ_of_exact hd) ?_
   rwa [Submodule.range_liftQ]
