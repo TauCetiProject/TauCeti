@@ -131,9 +131,7 @@ theorem evalRoot_neg_one_kontsevich [Ring B] [Algebra R B] :
 any ring: over `ℤ`, `P_0 + P_1 + P_2 = 5 - q + (q - 2) Φ_3`. -/
 theorem evalRoot_three_kontsevich [Ring B] (ζ : B) (hζ : aeval ζ (cyclotomic 3 ℤ) = 0) :
     evalRoot (S := {m | 0 < m}) (n := 3) (by simp) ζ hζ (kontsevich ℤ) = 5 - ζ := by
-  have hd : cyclotomic 3 ℤ ∣ factorialPoly ℤ 3 := by
-    simpa only [pow_one] using cyclotomic_pow_dvd_factorialPoly (R := ℤ) (d := 3) (k := 1)
-      (N := 3) (by norm_num)
+  have hd : cyclotomic 3 ℤ ∣ factorialPoly ℤ 3 := cyclotomic_dvd_factorialPoly_iff.2 le_rfl
   have h : ∑ m ∈ range 3, 1 * factorialPoly ℤ m = 5 - X + (X - 2) * cyclotomic 3 ℤ := by
     simp only [one_mul, sum_range_succ, sum_range_zero, factorialPoly_succ, factorialPoly_zero,
       cyclotomic_three]
@@ -146,9 +144,7 @@ theorem evalRoot_three_kontsevich [Ring B] (ζ : B) (hζ : aeval ζ (cyclotomic 
 theorem evalRoot_five_kontsevich [Ring B] (ζ : B) (hζ : aeval ζ (cyclotomic 5 ℤ) = 0) :
     evalRoot (S := {m | 0 < m}) (n := 5) (by simp) ζ hζ (kontsevich ℤ) =
       9 - 5 * ζ - 3 * ζ ^ 2 := by
-  have hd : cyclotomic 5 ℤ ∣ factorialPoly ℤ 5 := by
-    simpa only [pow_one] using cyclotomic_pow_dvd_factorialPoly (R := ℤ) (d := 5) (k := 1)
-      (N := 5) (by norm_num)
+  have hd : cyclotomic 5 ℤ ∣ factorialPoly ℤ 5 := cyclotomic_dvd_factorialPoly_iff.2 le_rfl
   have h : ∑ m ∈ range 5, 1 * factorialPoly ℤ m = 9 - 5 * X - 3 * X ^ 2 +
       (X ^ 6 - 2 * X ^ 5 + X ^ 3 - X ^ 2 + 5 * X - 4) * cyclotomic 5 ℤ := by
     simp only [one_mul, sum_range_succ, sum_range_zero, factorialPoly_succ, factorialPoly_zero,
@@ -161,9 +157,7 @@ theorem evalRoot_five_kontsevich [Ring B] (ζ : B) (hζ : aeval ζ (cyclotomic 5
 any ring: over `ℤ`, `P_0 + ⋯ + P_5` is `17 - 13q` modulo `Φ_6 = q² - q + 1`. -/
 theorem evalRoot_six_kontsevich [Ring B] (ζ : B) (hζ : aeval ζ (cyclotomic 6 ℤ) = 0) :
     evalRoot (S := {m | 0 < m}) (n := 6) (by simp) ζ hζ (kontsevich ℤ) = 17 - 13 * ζ := by
-  have hd : cyclotomic 6 ℤ ∣ factorialPoly ℤ 6 := by
-    simpa only [pow_one] using cyclotomic_pow_dvd_factorialPoly (R := ℤ) (d := 6) (k := 1)
-      (N := 6) (by norm_num)
+  have hd : cyclotomic 6 ℤ ∣ factorialPoly ℤ 6 := cyclotomic_dvd_factorialPoly_iff.2 le_rfl
   have h : ∑ m ∈ range 6, 1 * factorialPoly ℤ m = 17 - 13 * X +
       (-X ^ 13 + 2 * X ^ 11 + 2 * X ^ 10 - 2 * X ^ 8 - 4 * X ^ 7 - 4 * X ^ 6 + X ^ 5 +
         5 * X ^ 4 + 8 * X ^ 3 + 4 * X ^ 2 - 3 * X - 11) * cyclotomic 6 ℤ := by
@@ -236,14 +230,25 @@ theorem trunc_taylorAt_factorialSeries (hn : 0 < n) (ζ : B)
   trunc_taylorAt_factorialSeries_of_le hn ζ hζ b le_rfl
 
 /-- At a root `ζ` of `Φ_n`, the `k`th Taylor coefficient of the factorial series `∑ b_m P_m` is the
+`k`th coefficient of the Taylor shift at `ζ` of the truncation `∑_{m < N} b_m P_m`, whenever
+`Φ_n ^ (k + 1)` divides `P_N`. -/
+theorem coeff_taylorAt_factorialSeries_eq_coeff_taylor_of_dvd (hn : 0 < n) (ζ : B)
+    (hζ : aeval ζ (cyclotomic n R) = 0) (b : ℕ → R[X]) {k N : ℕ}
+    (hN : cyclotomic n R ^ (k + 1) ∣ factorialPoly R N) :
+    PowerSeries.coeff k (taylorAt (S := {m | 0 < m}) hn ζ hζ (factorialSeries b)) =
+      (taylor ζ ((∑ m ∈ range N, b m * factorialPoly R m).map (algebraMap R B))).coeff k := by
+  rw [coeff_taylorAt_factorialSeries_of_dvd hn ζ hζ b hN, taylor_coeff, hasseDeriv_map,
+    eval_map_algebraMap]
+
+/-- At a root `ζ` of `Φ_n`, the `k`th Taylor coefficient of the factorial series `∑ b_m P_m` is the
 `k`th coefficient of the Taylor shift at `ζ` of the truncation `∑_{m < N} b_m P_m`, for every
 `N ≥ n (k + 1)`. -/
 theorem coeff_taylorAt_factorialSeries_eq_coeff_taylor_of_le (hn : 0 < n) (ζ : B)
     (hζ : aeval ζ (cyclotomic n R) = 0) (b : ℕ → R[X]) {k N : ℕ} (hN : n * (k + 1) ≤ N) :
     PowerSeries.coeff k (taylorAt (S := {m | 0 < m}) hn ζ hζ (factorialSeries b)) =
-      (taylor ζ ((∑ m ∈ range N, b m * factorialPoly R m).map (algebraMap R B))).coeff k := by
-  rw [coeff_taylorAt_factorialSeries_of_le hn ζ hζ b hN, taylor_coeff, hasseDeriv_map,
-    eval_map_algebraMap]
+      (taylor ζ ((∑ m ∈ range N, b m * factorialPoly R m).map (algebraMap R B))).coeff k :=
+  coeff_taylorAt_factorialSeries_eq_coeff_taylor_of_dvd hn ζ hζ b
+    (cyclotomic_pow_dvd_factorialPoly hN)
 
 /-- The shift at `1` of the truncation `P_0 + ⋯ + P_4` of Kontsevich's element, over `ℤ`. -/
 private theorem taylor_one_sum_range_five :

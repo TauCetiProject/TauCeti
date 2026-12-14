@@ -7,8 +7,6 @@ module
 
 public import TauCeti.RingTheory.Polynomial.Cyclotomic.Completion.Factorial.Taylor
 
-import Mathlib.RingTheory.Polynomial.Cyclotomic.Expand
-import TauCeti.RingTheory.Polynomial.Cyclotomic.Basic
 import TauCeti.RingTheory.Polynomial.Cyclotomic.Roots
 
 /-!
