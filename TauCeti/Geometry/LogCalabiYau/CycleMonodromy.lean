@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Group.Conj
 public import Mathlib.Data.ZMod.Basic
 public import Mathlib.LinearAlgebra.Matrix.SpecialLinearGroup
+public import TauCeti.NumberTheory.Modular.Transvection
 
 import Mathlib.Tactic.FinCases
 import Mathlib.Tactic.Linarith
@@ -52,19 +53,13 @@ open scoped MatrixGroups
 
 namespace TauCeti.LogCalabiYau
 
+open TauCeti.ModularGroup (tPrime symplecticTransvection mul_symplecticTransvection_mul_inv)
+
 section Matrices
 
 /-- The developing step `[[0, -1], [1, -k]] ∈ SL(2, ℤ)` across a ray of self-intersection `k`:
 the inverse of the chart transition matrix `[[-k, 1], [-1, 0]]`. -/
 def stepMatrix (k : ℤ) : SL(2, ℤ) := .mk !![0, -1; 1, -k] (by simp [det_fin_two_of])
-
-/-- The shear `[[1, 0], [-1, 1]] ∈ SL(2, ℤ)` by which an interior blow-up changes the monodromy
-(`monodromy_interiorBlowup`). -/
-def shearMatrix : SL(2, ℤ) := .mk !![1, 0; -1, 1] (by simp [det_fin_two_of])
-
-/-- The lower triangular matrix `[[1, 0], [1, 1]] ∈ SL(2, ℤ)`, which conjugates the monodromy of
-the corner blow-up of a nodal curve to the original one (`monodromy_cornerBlowup_one`). -/
-def cornerLowerMatrix : SL(2, ℤ) := .mk !![1, 0; 1, 1] (by simp [det_fin_two_of])
 
 /-- Effective affine weight at index `i`: `d i` for `n ≠ 1`, and `d i - 2` for a one-component
 nodal rational curve (`n = 1`). -/
@@ -78,10 +73,6 @@ def affineWeight {n : ℕ} (d : ZMod n → ℤ) (i : ZMod n) : ℤ :=
 
 @[simp] theorem coe_stepMatrix (k : ℤ) :
     (stepMatrix k : Matrix (Fin 2) (Fin 2) ℤ) = !![0, -1; 1, -k] := (rfl)
-@[simp] theorem coe_shearMatrix :
-    (shearMatrix : Matrix (Fin 2) (Fin 2) ℤ) = !![1, 0; -1, 1] := (rfl)
-@[simp] theorem coe_cornerLowerMatrix :
-    (cornerLowerMatrix : Matrix (Fin 2) (Fin 2) ℤ) = !![1, 0; 1, 1] := (rfl)
 
 /-- Corner blow-up factorisation for `stepMatrix`: splitting `(a, b)` into `(a - 1, -1, b - 1)`
 preserves the developing product. -/
@@ -89,33 +80,18 @@ theorem stepMatrix_sub_one_mul_stepMatrix_neg_one_mul_stepMatrix_sub_one (a b : 
     stepMatrix (a - 1) * stepMatrix (-1) * stepMatrix (b - 1) = stepMatrix a * stepMatrix b := by
   ext i j; fin_cases i <;> fin_cases j <;> simp [Matrix.mul_apply, Fin.sum_univ_two] <;> ring
 
-/-- Lowering `k` by `1` multiplies `stepMatrix k` on the left by `shearMatrix`. -/
-theorem stepMatrix_sub_one (k : ℤ) : stepMatrix (k - 1) = shearMatrix * stepMatrix k := by
+/-- Lowering `k` by `1` multiplies `stepMatrix k` on the left by the transvection along `(0, 1)`. -/
+theorem stepMatrix_sub_one (k : ℤ) :
+    stepMatrix (k - 1) = symplecticTransvection ![0, 1] * stepMatrix k := by
   ext i j; fin_cases i <;> fin_cases j <;>
     simp [Matrix.mul_apply, Fin.sum_univ_two, sub_eq_add_neg, add_comm]
 
-@[simp] theorem cornerLowerMatrix_mul_shearMatrix : cornerLowerMatrix * shearMatrix = 1 := by
-  ext i j; fin_cases i <;> fin_cases j <;> simp [Matrix.mul_apply, Fin.sum_univ_two]
-theorem cornerLowerMatrix_inv : cornerLowerMatrix⁻¹ = shearMatrix :=
-  inv_eq_of_mul_eq_one_right cornerLowerMatrix_mul_shearMatrix
-
 /-- Corner blow-up of a self-nodal curve (`n = 1`): blowing up the node replaces `a - 2` by
 `(a - 4, -1)`, whose developing product is conjugate to `stepMatrix (a - 2)`. -/
-theorem cornerLowerMatrix_mul_stepMatrix_sub_four_mul_stepMatrix_neg_one (a : ℤ) :
-    cornerLowerMatrix * (stepMatrix (a - 4) * stepMatrix (-1)) * cornerLowerMatrix⁻¹ =
-      stepMatrix (a - 2) := by
-  rw [cornerLowerMatrix_inv]
-  ext i j; fin_cases i <;> fin_cases j <;> simp [Matrix.mul_apply, Fin.sum_univ_two] <;> ring
-
-/-- Action of `shearMatrix` on column vectors. -/
-theorem shearMatrix_mulVec {R : Type*} [CommRing R] (m : Fin 2 → R) :
-    ((shearMatrix : SL(2, R)) : Matrix (Fin 2) (Fin 2) R) *ᵥ m = ![m 0, m 1 - m 0] := by
-  ext i; fin_cases i <;>
-    simp [Matrix.mulVec, dotProduct, Fin.sum_univ_two, sub_eq_add_neg, add_comm]
-
-/-- `shearMatrix` is nontrivial. -/
-theorem shearMatrix_ne_one : shearMatrix ≠ 1 := by
-  intro h; have := congrArg (fun M : SL(2, ℤ) => M 1 0) h; simp at this
+theorem tPrime_mul_stepMatrix_sub_four_mul_stepMatrix_neg_one (a : ℤ) :
+    tPrime * (stepMatrix (a - 4) * stepMatrix (-1)) * tPrime⁻¹ = stepMatrix (a - 2) := by
+  ext i j; fin_cases i <;> fin_cases j <;>
+    simp [Matrix.mul_apply, Fin.sum_univ_two, Matrix.adjugate_fin_two_of] <;> ring
 
 end Matrices
 
@@ -185,10 +161,11 @@ theorem isConj_monodromy_rotate {n : ℕ} (d : ZMod n → ℤ) :
   isConj_iff.mpr ⟨(stepMatrix (affineWeight d 0))⁻¹, by rw [monodromy_rotate, inv_inv]⟩
 
 /-- Lowering `d k` by `1` (an interior blow-up) multiplies `monodromy d` on the left by a
-conjugate of `shearMatrix`. -/
+transvection along the image of `(0, 1)` under the developing matrix at `k`. -/
 theorem monodromy_interiorBlowup {n : ℕ} (d : ZMod n → ℤ) (k : Fin n) :
     monodromy (Function.update d (k : ZMod n) (d k - 1)) =
-      (devMatrix d k.val * shearMatrix * (devMatrix d k.val)⁻¹) * monodromy d := by
+      symplecticTransvection ((devMatrix d k.val : Matrix (Fin 2) (Fin 2) ℤ) *ᵥ ![0, 1]) *
+        monodromy d := by
   let d' := Function.update d (k : ZMod n) (d k - 1)
   have : NeZero n := ⟨Nat.ne_of_gt k.pos⟩
   have hwt {m : ℕ} (hm : m < n) (hmk : m ≠ k.val) : affineWeight d' m = affineWeight d m := by
@@ -212,7 +189,8 @@ theorem monodromy_interiorBlowup {n : ℕ} (d : ZMod n → ℤ) (k : Fin n) :
         devMatrix (fun i => f (i + ((k.val + 1 : ℕ) : ZMod n))) (n - (k.val + 1)) := by
     rw [monodromy, congrArg (devMatrix f) (by omega : n = k.val + 1 + (n - (k.val + 1))),
       devMatrix_add, devMatrix_succ, mul_assoc]
-  rw [hsplit d', hleft, hright, hwk, stepMatrix_sub_one, hsplit d]
+  rw [hsplit d', hleft, hright, hwk, stepMatrix_sub_one, hsplit d,
+    ← mul_symplecticTransvection_mul_inv]
   simp only [mul_assoc, inv_mul_cancel_left]
 
 end Developing
@@ -491,20 +469,20 @@ private lemma cornerBlowup_add_one_last {n : ℕ} (hn : 2 ≤ n) (d : ZMod n →
   exact cornerBlowup_add_one_last_lt hn d k hk hk_eq (by omega)
 
 /-- Corner blow-up of a self-nodal curve (`n = 1`) conjugates the monodromy by
-`cornerLowerMatrix`. -/
+`TauCeti.ModularGroup.tPrime`, the shear `[[1, 0], [1, 1]]`. -/
 theorem monodromy_cornerBlowup_one (d : ZMod 1 → ℤ) (k : Fin 1) :
-    cornerLowerMatrix * monodromy (cornerBlowup d k) * cornerLowerMatrix⁻¹ = monodromy d := by
+    tPrime * monodromy (cornerBlowup d k) * tPrime⁻¹ = monodromy d := by
   simp only [monodromy_def, devMatrix_succ, devMatrix_zero, one_mul, affineWeight_of_ne_one
     (by decide : (2 : ℕ) ≠ 1), affineWeight_one, cornerBlowup_one_zero, cornerBlowup_one_one,
     Nat.cast_zero, Nat.cast_one]
-  exact cornerLowerMatrix_mul_stepMatrix_sub_four_mul_stepMatrix_neg_one (d 0)
+  exact tPrime_mul_stepMatrix_sub_four_mul_stepMatrix_neg_one (d 0)
 
 /-- Corner blow-up preserves the monodromy up to conjugacy in `SL(2, ℤ)` for every `n ≥ 1`. -/
 theorem isConj_monodromy_cornerBlowup {n : ℕ} (d : ZMod n → ℤ) (k : Fin n) :
     IsConj (monodromy (cornerBlowup d k)) (monodromy d) := by
   rcases Nat.lt_trichotomy n 1 with hn0 | rfl | hn2
   · exact absurd k.pos (by omega)
-  · exact isConj_iff.mpr ⟨cornerLowerMatrix, monodromy_cornerBlowup_one d k⟩
+  · exact isConj_iff.mpr ⟨tPrime, monodromy_cornerBlowup_one d k⟩
   · rcases lt_or_eq_of_le (Nat.le_sub_one_of_lt k.isLt) with hk | hk
     · rw [monodromy_cornerBlowup_of_lt hn2 d (by omega)]
     · let dRot : ZMod n → ℤ := fun i => d (i + 1)
@@ -623,12 +601,19 @@ theorem monodromy_hirzebruch (N : ℤ) :
   monodromy_eq_one_of_toric _ (hirzebruchRays N) (hirzebruchRays_det N) (hirzebruchRays_wall N)
 
 /-- Blowing up `ℙ²` at an interior point of a boundary line gives the self-intersection numbers
-`(0, 1, 1)`, whose monodromy is the nontrivial shear `shearMatrix`. -/
+`(0, 1, 1)`, whose monodromy is the shear `[[1, 0], [-1, 1]]`. -/
 theorem monodromy_projectivePlane_interiorBlowup :
-    monodromy (fun i : ZMod 3 => (![0, 1, 1] : Fin 3 → ℤ) i) = shearMatrix := by
+    monodromy (fun i : ZMod 3 => (![0, 1, 1] : Fin 3 → ℤ) i) = symplecticTransvection ![0, 1] := by
   ext i j
   fin_cases i <;> fin_cases j <;>
     simp [monodromy_def, devMatrix_succ, devMatrix_zero, Matrix.mul_apply, Fin.sum_univ_two]
+
+/-- Blowing up `ℙ²` at an interior point of a boundary line gives nontrivial monodromy. -/
+theorem monodromy_projectivePlane_interiorBlowup_ne_one :
+    monodromy (fun i : ZMod 3 => (![0, 1, 1] : Fin 3 → ℤ) i) ≠ 1 := by
+  rw [monodromy_projectivePlane_interiorBlowup]
+  intro h
+  simpa using congrArg (fun M : SL(2, ℤ) => M 1 0) h
 
 /-- A corner blow-up of the triangle of lines in `ℙ²` still has trivial monodromy. -/
 theorem monodromy_cornerBlowup_projectivePlane :
