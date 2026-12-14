@@ -628,8 +628,8 @@ private theorem image_annulusMk_regionBetween :
 /-- **The region `R₀` is an annulus.** For `|ε| < 1`, the region `R₀` is homeomorphic to
 `S¹ × (0, 1)`. The inverse sends `(θ, t)` to the point at relative height `t` between the two
 curves, `(θ, [max (h θ) 0 + t (1 + min (h θ) 0 - max (h θ) 0)])`, with `h` the height of `β`
-(`TauCeti.coe_circleTimesSphereTorusRegionZeroHomeomorph_symm_apply`). For `|ε| = 1` the fibre
-over a point where `|h| = 1` is empty and `R₀` is a disc. -/
+(`TauCeti.coe_circleTimesSphereTorusRegionZeroHomeomorph_symm_apply`). For `|ε| = 1` the fibres
+over the two points where `|h| = 1` are empty, and `R₀` splits into two discs. -/
 noncomputable def circleTimesSphereTorusRegionZeroHomeomorph (hε : |ε| < 1) :
     circleTimesSphereTorusRegion ε 0 ≃ₜ UnitAddCircle × Ioo (0 : ℝ) 1 :=
   have hh := (circleTimesSphereHeight ε).continuous

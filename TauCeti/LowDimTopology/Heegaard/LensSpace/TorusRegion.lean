@@ -399,7 +399,8 @@ is homeomorphic to the open unit square. The inverse sends `(a, b)` to the image
 `((a + k + m b) / p, b)`, for the representative of `k` in `[0, p)`
 (`TauCeti.coe_lensSpaceTorusRegionHomeomorph_symm_apply`): the parallelogram of `R_k` is the
 image of the square under this affine map, and the quotient map to the torus is injective on it.
-For `p = 0` the parallelogram wraps around the torus and its image is an annulus. -/
+The hypothesis `[NeZero p]` is needed: for `p = 0` the parallelogram, when nonempty, is invariant
+under integer translation in the first coordinate, so the quotient map is not injective on it. -/
 noncomputable def lensSpaceTorusRegionHomeomorph [NeZero p] (k : ZMod p) :
     lensSpaceTorusRegion p m k ≃ₜ Ioo (0 : ℝ) 1 ×ˢ Ioo (0 : ℝ) 1 :=
   ((((lensSpaceSquareHomeomorph (p := p) (m := m) k.val).image _).trans
