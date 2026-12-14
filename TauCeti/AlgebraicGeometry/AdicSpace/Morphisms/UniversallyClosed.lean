@@ -34,6 +34,8 @@ nonarchimedean field is closed, its target being a point, but it is not universa
 
 ## Main results
 
+* `TauCeti.AdicSpace.universallyClosed_iff_forall_isPullback`: the defining condition, on all
+  pullback squares.
 * `TauCeti.AdicSpace.universallyClosed_iff`: the defining condition, read on the chosen fibre
   products `pullback f g`.
 * `TauCeti.AdicSpace.UniversallyClosed.isClosedMap_of_isPullback`,
@@ -80,6 +82,16 @@ def UniversallyClosed : ∀ ⦃X Y : AdicSpace.{u}⦄, (X ⟶ Y) → Prop := fun
   LocallyOfWeaklyFiniteType f ∧
     ∀ ⦃X' Y' : AdicSpace.{u}⦄ (p : X' ⟶ X) (q : X' ⟶ Y') (g : Y' ⟶ Y),
       IsPullback p q f g → IsAdic g → Y'.IsLocallyStablySheafy → IsClosedMap q.hom.base
+
+/-- **Unfolding lemma for `TauCeti.AdicSpace.UniversallyClosed`**: `f` is universally closed
+exactly when it is locally of weakly finite type and, in every pullback square
+`IsPullback p q f g` with `g : Y' ⟶ Y` adic and `Y'` locally stably sheafy, the base change
+`q : X' ⟶ Y'` has closed underlying map. -/
+theorem universallyClosed_iff_forall_isPullback (f : X ⟶ Y) :
+    UniversallyClosed f ↔ LocallyOfWeaklyFiniteType f ∧
+      ∀ ⦃X' Y' : AdicSpace.{u}⦄ (p : X' ⟶ X) (q : X' ⟶ Y') (g : Y' ⟶ Y),
+        IsPullback p q f g → IsAdic g → Y'.IsLocallyStablySheafy → IsClosedMap q.hom.base :=
+  Iff.rfl
 
 /-- A universally closed morphism is locally of weakly finite type. -/
 theorem UniversallyClosed.locallyOfWeaklyFiniteType {f : X ⟶ Y} (hf : UniversallyClosed f) :
@@ -136,34 +148,37 @@ theorem universallyClosed_iff (f : X ⟶ Y) :
   have := hs.hasPullback
   exact (isClosedMap_iff_isClosedMap_pullback_snd hs).mpr (h g hg hY')
 
-/-- **A universally closed morphism is closed** (Huber 1996, Definition 1.3.2(i), base change
-along the identity): if `f : X ⟶ Y` is universally closed and `Y` is locally stably sheafy, then
-the underlying map of `f` is closed. -/
+/-- **A universally closed morphism is closed** (Huber 1996, Definition 1.3.2(i)): if
+`f : X ⟶ Y` is universally closed and `Y` is locally stably sheafy, then the underlying map of `f`
+is closed. -/
 theorem UniversallyClosed.isClosedMap {f : X ⟶ Y} (hf : UniversallyClosed f)
     (hY : Y.IsLocallyStablySheafy) : IsClosedMap f.hom.base :=
+  -- `f` is its own base change along the identity of `Y`
   hf.isClosedMap_of_isPullback .of_id_fst (MorphismProperty.id_mem _ Y) hY
 
 /-- **Base-change stability of universal closedness** (Huber 1996, §1.3): in a pullback square
 `IsPullback p q f g` with `f` universally closed, `g : Y' ⟶ Y` adic and `Y'` locally stably
-sheafy, the base change `q : X' ⟶ Y'` is universally closed. A further base change of `q` along an
-adic morphism `h : Y'' ⟶ Y'` is the base change of `f` along the adic composite `h ≫ g`. -/
+sheafy, the base change `q : X' ⟶ Y'` is universally closed. -/
 theorem UniversallyClosed.of_isPullback {X' Y' : AdicSpace.{u}} {p : X' ⟶ X} {q : X' ⟶ Y'}
     {f : X ⟶ Y} {g : Y' ⟶ Y} (hf : UniversallyClosed f) (hs : IsPullback p q f g)
     (hg : IsAdic g) (hY' : Y'.IsLocallyStablySheafy) : UniversallyClosed q :=
+  -- a base change of `q` along an adic `h : Y'' ⟶ Y'` is the base change of `f` along `h ≫ g`
   ⟨hf.1.of_isPullback hs hg hY', fun _ _ _ _ _ hs' hh hY'' ↦
     hf.isClosedMap_of_isPullback (hs'.paste_horiz hs)
       (MorphismProperty.comp_mem _ _ _ hh hg) hY''⟩
 
-/-- **Isomorphisms are universally closed**: every base change of an isomorphism is an
-isomorphism, hence a homeomorphism on underlying spaces. -/
+/-- **Isomorphisms are universally closed**: every isomorphism `f : X ⟶ Y` of adic spaces is
+universally closed. -/
 theorem UniversallyClosed.of_isIso (f : X ⟶ Y) [IsIso f] : UniversallyClosed f :=
+  -- every base change of an isomorphism is an isomorphism, hence a homeomorphism
   ⟨MorphismProperty.of_isIso _ f, fun _ _ _ q _ hs _ _ ↦
     have := hs.isIso_snd_of_isIso
     (isHomeomorph_hom_base_of_isIso q).isClosedMap⟩
 
-/-- **Morphisms out of the empty adic space are universally closed**: every base change of such
-a morphism again has empty source. -/
+/-- **Morphisms out of the empty adic space are universally closed**: if the underlying space of
+`X` is empty, every morphism `f : X ⟶ Y` of adic spaces is universally closed. -/
 theorem UniversallyClosed.of_isEmpty (f : X ⟶ Y) [IsEmpty X.obj] : UniversallyClosed f := by
+  -- every base change of `f` again has empty source
   refine ⟨(IsWeaklyFiniteType.of_isEmpty f).locallyOfWeaklyFiniteType,
     fun X' _ p q _ _ _ _ s _ ↦ ?_⟩
   have : IsEmpty X'.obj := Function.isEmpty p.hom.base
@@ -171,12 +186,12 @@ theorem UniversallyClosed.of_isEmpty (f : X ⟶ Y) [IsEmpty X.obj] : Universally
   exact isClosed_empty
 
 /-- **Composition of universally closed morphisms** (Huber 1996, §1.3): if `f : X ⟶ Y` and
-`g : Y ⟶ Z` are universally closed, then so is `f ≫ g`. A base change of `f ≫ g` along an adic
-morphism `h : Z' ⟶ Z` from a locally stably sheafy space is the base change of `f` along the adic
-projection `Y ×_Z Z' ⟶ Y`, whose source is again locally stably sheafy, followed by the base change
-`Y ×_Z Z' ⟶ Z'` of `g` along `h`. -/
+`g : Y ⟶ Z` are universally closed, then so is `f ≫ g`. -/
 theorem UniversallyClosed.comp {Z : AdicSpace.{u}} {f : X ⟶ Y} {g : Y ⟶ Z}
     (hf : UniversallyClosed f) (hg : UniversallyClosed g) : UniversallyClosed (f ≫ g) := by
+  -- a base change of `f ≫ g` along an adic `h : Z' ⟶ Z` from a locally stably sheafy space is the
+  -- base change of `f` along the adic projection `Y ×_Z Z' ⟶ Y`, whose source is again locally
+  -- stably sheafy, followed by the base change `Y ×_Z Z' ⟶ Z'` of `g` along `h`
   refine ⟨hf.1.comp hg.1, fun X' Z' p q h hs hh hZ' ↦ ?_⟩
   have := hg.hasPullback hh hZ'
   -- `q` factors through the base change `pullback.snd g h` of `g`
