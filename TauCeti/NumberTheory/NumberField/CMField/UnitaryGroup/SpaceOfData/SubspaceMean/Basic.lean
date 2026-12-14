@@ -173,8 +173,9 @@ theorem subspaceMean_apply_dataHeisenbergRep [MeasurableAdd (Z.adelicPoints ⧸ 
 end IsFiniteMeasure
 
 /-- For a probability measure, the difference `Λ - Λ₀` between an invariant form and its mean is
-bounded at `f` by any bound `B` of the differences `‖Λ f - Λ (ϱ (x⁻¹ a) f)‖`, `a ∈ Z(𝔸)`: it is
-their mean. -/
+bounded at `f` by any bound `B` of the norms `‖Λ f - Λ (ϱ (x⁻¹ a) f)‖`, `a ∈ Z(𝔸)`: the complex
+number `(Λ - Λ₀) f` is the mean of the complex differences `Λ f - Λ (ϱ (x⁻¹ a) f)`, so its norm is
+at most the mean of their norms. -/
 theorem norm_sub_subspaceMean_apply_le [IsProbabilityMeasure ν] (f : W.spaceOfData s) {B : ℝ}
     (hB : ∀ a ∈ Z.adelicPoints,
       ‖ℓ f - ℓ (W.dataHeisenbergRep s (V.frameCoords.symm a) f)‖ ≤ B) :

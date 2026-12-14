@@ -150,8 +150,9 @@ theorem isotropicMean_apply_map [MeasurableAdd (A ⧸ Γ)] [ν.IsAddRightInvaria
 end IsFiniteMeasure
 
 /-- For a probability measure on `A ⧸ Γ`, the difference `ℓ - ℓ₀` between an invariant form and
-its mean is bounded at `v` by any bound `B` of the differences `‖ℓ v - ℓ (ϱ (φ a) v)‖`, `a ∈ A`:
-it is their mean. -/
+its mean is bounded at `v` by any bound `B` of the norms `‖ℓ v - ℓ (ϱ (φ a) v)‖`, `a ∈ A`: the
+complex number `(ℓ - ℓ₀) v` is the mean of the complex differences `ℓ v - ℓ (ϱ (φ a) v)`, so its
+norm is at most the mean of their norms. -/
 theorem norm_sub_isotropicMean_apply_le [IsProbabilityMeasure ν]
     (hφ : ∀ a b, β (φ a) (φ b) = 1) (hℓ : ∀ γ ∈ Γ, ∀ v, ℓ (ϱ (φ γ) v) = ℓ v) (v : X) {B : ℝ}
     (hB : ∀ a, ‖ℓ v - ℓ (ϱ (φ a) v)‖ ≤ B) :
