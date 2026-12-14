@@ -36,8 +36,9 @@ principal action map is a diffeomorphism
 (`TauCeti.isPrincipalLieGroupoidAction_iff_exists_diffeomorph`). This is the form of principality in
 which a Lie groupoid `Λ` acting on the right of a bibundle `P` along `b : P → Λ₀` makes it right
 principal over `a : P → Γ₀`: the right action `x · k = k⁻¹ · x` corresponds to the left action, and
-`(x, k) ↦ (x, x · k)` to `(k⁻¹, x) ↦ (x, k⁻¹ · x)`. Arrows depending smoothly on a parameter divide
-smoothly (`TauCeti.IsPrincipalLieGroupoidAction.contMDiff_div_comp`).
+`(x, k) ↦ (x, x · k)` to `(k⁻¹, x) ↦ (x, k⁻¹ · x)`. The arrow carrying one smooth family of points
+to another depends smoothly on the parameter
+(`TauCeti.IsPrincipalLieGroupoidAction.contMDiff_div_comp`).
 
 The basic example is the **unit bibundle** of a Lie groupoid, its arrow manifold `Γ`. The
 groupoid acts smoothly on the targets of arrows by composing after them
@@ -62,8 +63,8 @@ biprincipal, the identity Morita equivalence of `Γ`.
 
 * `TauCeti.isPrincipalLieGroupoidAction_iff_exists_diffeomorph`: over a surjective submersion,
   the action is principal exactly when the principal action map is a diffeomorphism.
-* `TauCeti.IsPrincipalLieGroupoidAction.contMDiff_div_comp`: arrows between points depending
-  smoothly on a parameter depend smoothly on it.
+* `TauCeti.IsPrincipalLieGroupoidAction.contMDiff_div_comp`: the arrow carrying one smooth family
+  of points to another depends smoothly on the parameter.
 * `TauCeti.IsLieGroupoid.isPrincipalLieGroupoidAction_totalLeft`,
   `TauCeti.IsLieGroupoid.isPrincipalLieGroupoidAction_totalRight`: the unit bibundle is
   biprincipal.
