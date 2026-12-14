@@ -202,7 +202,9 @@ theorem IsSelfAdjoint.exists_hilbertBasis_forall_apply_eq_smul_of_isCompactOpera
     have h := smul_sub_apply_resolvent hz y
     have hw : (⟨A.resolvent z y, resolvent_mem_domain hz y⟩ : A.domain) = 0 := Subtype.ext hy
     rw [hw] at h
-    simpa [show A.resolvent z y = 0 from hy] using h.symm
+    -- Expose the continuous linear map application so `simp` can use the kernel equation.
+    change A.resolvent z y = 0 at hy
+    simpa [hy] using h.symm
   obtain ⟨s, b, nu, hb, hnu, hev⟩ :=
     ContinuousLinearMap.exists_hilbertBasis_forall_hasEigenvector_ne_zero hc hs hker
   refine ⟨s, b, fun x ↦ RCLike.re (z - (nu x)⁻¹), hb, fun x ↦ ?_⟩
@@ -218,8 +220,10 @@ theorem IsSelfAdjoint.exists_hilbertBasis_forall_apply_eq_smul_of_isCompactOpera
   have hwx : (w : E) = b x := by
     rw [hw, Submodule.coe_smul, Submodule.coe_mk, hRx, inv_smul_smul₀ (hnu x), hb]
   refine ⟨hwx ▸ w.property, ?_⟩
-  rw [show (⟨b x, hwx ▸ w.property⟩ : A.domain) = w from Subtype.ext hwx.symm, hw,
-    LinearPMap.map_smul, apply_resolvent hz, hRx, hreal, hb, smul_sub, smul_comm _ z,
-    inv_smul_smul₀ (hnu x), sub_smul]
+  have htransport : (⟨b x, hwx ▸ w.property⟩ : A.domain) = w := Subtype.ext hwx.symm
+  have hAw : A w = (nu x)⁻¹ • (z • A.resolvent z x - (x : E)) := by
+    rw [hw, LinearPMap.map_smul, apply_resolvent hz]
+  rw [htransport, hAw, hRx, hreal, hb]
+  simp only [smul_sub, smul_comm _ z, inv_smul_smul₀ (hnu x), sub_smul]
 
 end RealResolvent

@@ -8,7 +8,6 @@ module
 public import TauCeti.Geometry.Manifold.Riemannian.L2Form.Laplacian.CompactResolvent
 import TauCeti.Analysis.InnerProductSpace.LinearPMap.Eigenbasis
 import TauCeti.Analysis.InnerProductSpace.LinearPMap.Spectral.Cutoff
-import TauCeti.Geometry.Manifold.VectorBundle.Section.SobolevWaveFrontSet.SingularSupport
 
 /-!
 # The eigenform decomposition of the Hodge Laplacian
@@ -43,11 +42,6 @@ of the Hodge Laplacian; its eigenforms for the eigenvalue `0` are the harmonic f
 
 ## Main results
 
-* `TauCeti.L2Form.isLocallySobolevAt_testPairing_of_hodgeLaplacian_eq_smul`,
-  `TauCeti.L2Form.exists_smoothForm_ae_eq_of_hodgeLaplacian_eq_smul`: eigenforms of the Hodge
-  Laplacian on `L²` forms are smooth.
-* `TauCeti.L2Form.exists_toL2Form_eq_of_hodgeLaplacian_eq_smul`: on a compact manifold, they are the
-  classes of smooth eigenforms of the Hodge Laplacian of smooth forms.
 * `TauCeti.L2Form.exists_hilbertBasis_hodgeLaplacian_eq_smul`: the eigenform decomposition, a
   Hilbert basis of `L²Ωᵏ⁺¹(M)` of smooth eigenforms of `Δ` with nonnegative eigenvalues, finitely
   many of them below any bound.
@@ -90,68 +84,6 @@ local instance instIsContinuousRiemannianBundleTangentSpaceLaplacianEigenbasis :
 namespace L2Form
 
 open compactlySupportedForms
-
-/-! ### Regularity of eigenforms -/
-
-/-- **Eigenforms of the Hodge Laplacian on `L²` forms are `H^s` for every `s`.** For `u` in the
-domain of the Hodge Laplacian on `L²` forms with `Δ u = c • u`, the functional `β ↦ ⟪u, β⟫` on
-test forms is `H^s` near every point, for every real `s`. -/
-theorem isLocallySobolevAt_testPairing_of_hodgeLaplacian_eq_smul (hkl : k + 1 + 1 + l = m)
-    (u : (hodgeLaplacian o hkl).domain) {c : ℝ}
-    (hu : hodgeLaplacian o hkl u = c • (u : L2Form 𝓘(ℝ, CoordinateSpace n) M (k + 1))) (s : ℝ)
-    (x : M) :
-    BundleTest.IsLocallySobolevAt s
-      (testPairing (u : L2Form 𝓘(ℝ, CoordinateSpace n) M (k + 1))) x := by
-  -- If `u` is `H^(2N)` everywhere, then so is `Δ u = c • u`, so `u` is `H^(2N + 2)` everywhere.
-  have h (N : ℕ) (y : M) : BundleTest.IsLocallySobolevAt (2 * N)
-      (testPairing (u : L2Form 𝓘(ℝ, CoordinateSpace n) M (k + 1))) y := by
-    induction N generalizing y with
-    | zero => simpa using isLocallySobolevAt_zero_testPairing _ y
-    | succ N ih =>
-      have h := isLocallySobolevAt_testPairing_of_hodgeLaplacian o hkl u (s := 2 * N) (x := y)
-        (by rw [hu, testPairing_smul]; exact (ih y).smul c)
-      convert h using 1
-      push_cast
-      ring
-  exact (h ⌈s / 2⌉₊ x).mono (by linarith [Nat.le_ceil (s / 2)])
-
-/-- **Eigenforms of the Hodge Laplacian on `L²` forms are smooth.** On an oriented Riemannian
-manifold without boundary, if `u` lies in the domain of the Hodge Laplacian on `L²` forms and
-`Δ u = c • u`, then `u` agrees almost everywhere with a smooth form. -/
-theorem exists_smoothForm_ae_eq_of_hodgeLaplacian_eq_smul (hkl : k + 1 + 1 + l = m)
-    (u : (hodgeLaplacian o hkl).domain) {c : ℝ}
-    (hu : hodgeLaplacian o hkl u = c • (u : L2Form 𝓘(ℝ, CoordinateSpace n) M (k + 1))) :
-    ∃ α : SmoothForm 𝓘(ℝ, CoordinateSpace n) M ℝ (k + 1),
-      ∀ᵐ x ∂riemannianVolume 𝓘(ℝ, CoordinateSpace n) M,
-        (u : L2Form 𝓘(ℝ, CoordinateSpace n) M (k + 1)) x =
-          WithFiberMetric.toWithFiberMetric _ x (α.val x) :=
-  exists_smoothForm_ae_eq_of_singularSupport_testPairing_eq_empty _ <|
-    Set.eq_empty_of_forall_notMem fun _ ↦
-      BundleTest.notMem_singularSupport_iff_eventually_forall_isLocallySobolevAt.2 <|
-        Filter.Eventually.of_forall fun y s ↦
-          isLocallySobolevAt_testPairing_of_hodgeLaplacian_eq_smul o hkl u hu s y
-
-/-- **On a closed manifold, eigenforms of the Hodge Laplacian on `L²` forms are smooth
-eigenforms.** On a compact oriented Riemannian manifold without boundary, if `u` lies in the
-domain of the Hodge Laplacian on `L²` forms and `Δ u = c • u`, then `u` is the class of a smooth
-form `α` with `Δα = c • α`. -/
-theorem exists_toL2Form_eq_of_hodgeLaplacian_eq_smul [CompactSpace M] (hkl : k + 1 + 1 + l = m)
-    (u : (hodgeLaplacian o hkl).domain) {c : ℝ}
-    (hu : hodgeLaplacian o hkl u = c • (u : L2Form 𝓘(ℝ, CoordinateSpace n) M (k + 1))) :
-    ∃ α : SmoothForm 𝓘(ℝ, CoordinateSpace n) M ℝ (k + 1),
-      toL2Form 𝓘(ℝ, CoordinateSpace n) M (k + 1)
-          (ofCompactSpace 𝓘(ℝ, CoordinateSpace n) M (k + 1) α) = u ∧
-        SmoothForm.hodgeLaplacian o (by omega : k + 1 + (l + 1) = m) α = c • α := by
-  obtain ⟨β, hβ⟩ := (exists_smoothForm_ae_eq_iff_mem_range_toL2Form _).1
-    (exists_smoothForm_ae_eq_of_hodgeLaplacian_eq_smul o hkl u hu)
-  refine ⟨β, by simpa using hβ, ?_⟩
-  -- `[Δβ] = Δ [β] = Δ u = c • u = [c • β]`, and taking classes is injective.
-  have h : toL2Form 𝓘(ℝ, CoordinateSpace n) M (k + 1)
-      (compactlySupportedForms.hodgeLaplacian o (by omega : k + 1 + (l + 1) = m) β) =
-        toL2Form 𝓘(ℝ, CoordinateSpace n) M (k + 1) (c • β) := by
-    rw [← hodgeLaplacian_toL2Form o hkl β (hβ ▸ u.property), map_smul,
-      show (⟨_, hβ ▸ u.property⟩ : (hodgeLaplacian o hkl).domain) = u from Subtype.ext hβ, hu, hβ]
-  simpa using congrArg Subtype.val (toL2Form_injective h)
 
 /-! ### The eigenform decomposition -/
 
