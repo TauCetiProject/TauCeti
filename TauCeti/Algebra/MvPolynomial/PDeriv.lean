@@ -86,9 +86,8 @@ its iterated partial derivatives in `Xᵢ` vanishing there too.
   `∏ₖ Xₖ ^ βₖ` by `βⱼ`.
 * `MvPolynomial.totalDegree_iterate_pderiv_le`: the `k`-th iterated partial derivative has total
   degree at most `totalDegree p - k`.
-* `MvPolynomial.degreeOf_pderiv_le'`, `MvPolynomial.degreeOf_add_C_mul_pderiv_le`,
-  `MvPolynomial.degreeOf_add_sum_C_mul_pderiv_le`: partial differentiation and linear
-  combinations of partial derivatives do not increase `degreeOf i`.
+* `MvPolynomial.degreeOf_pderiv_le'`, `MvPolynomial.degreeOf_add_sum_C_mul_pderiv_le`: partial
+  differentiation and linear combinations of partial derivatives do not increase `degreeOf i`.
 * `MvPolynomial.aeval_update_of_degreeOf_le_one`,
   `MvPolynomial.aeval_add_pderiv_of_degreeOf_le_one`: polynomials of degree at most `1` in
   distinguished variables satisfy exact affine evaluation formulas via `pderiv`.
@@ -300,12 +299,6 @@ theorem degreeOf_pderiv_le' (i j : σ) (p : MvPolynomial σ R) :
   simp only [Nat.factorial_one, one_smul, Function.iterate_one] at h
   rw [← h]
   exact (degreeOf_hasseDeriv_le (Finsupp.single j 1) p i).trans (Nat.sub_le _ _)
-
-/-- Adding a scalar multiple of a partial derivative does not increase `degreeOf i`. -/
-theorem degreeOf_add_C_mul_pderiv_le (i j : σ) (c : R) (p : MvPolynomial σ R) :
-    (p + C c * pderiv j p).degreeOf i ≤ p.degreeOf i :=
-  (degreeOf_add_le i _ _).trans <| max_le le_rfl <|
-    (degreeOf_C_mul_le (pderiv j p) i c).trans (degreeOf_pderiv_le' i j p)
 
 /-- Adding a linear combination of partial derivatives does not increase `degreeOf i`. -/
 theorem degreeOf_add_sum_C_mul_pderiv_le {ι : Type*} (i : σ) (s : Finset ι) (c : ι → R)

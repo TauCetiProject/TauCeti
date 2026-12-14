@@ -376,10 +376,8 @@ theorem IsSymm.splits_sum_prod_charpoly [DecidableEq ι] {D : Matrix n n ℝ} (h
   · simp only [c, assignOn, Sum.elim_inl, mem_univ, ↓reduceIte, ite_smul, one_smul, zero_smul,
       ← sum_filter, filter_mem_eq_inter, univ_inter]
   · simp only [c, assignOn, Sum.elim_inr, mem_univ, ↓reduceIte, ite_smul, one_smul, zero_smul]
-    have hcompl : (∑ x, if x ∈ S then (0 : Matrix n n ℝ) else vecMulVec (b x) (b x)) =
-        ∑ x, if x ∉ S then vecMulVec (b x) (b x) else 0 :=
-      sum_congr rfl fun x _ ↦ by by_cases hx : x ∈ S <;> simp [hx]
-    rw [hcompl, ← sum_filter, filter_notMem_eq_sdiff, sdiff_eq_inter_compl, univ_inter]
+    rw [Finset.sum_ite, Finset.sum_const_zero, zero_add, filter_notMem_eq_sdiff,
+      sdiff_eq_inter_compl, univ_inter]
 
 end ExpectedCharpoly
 
