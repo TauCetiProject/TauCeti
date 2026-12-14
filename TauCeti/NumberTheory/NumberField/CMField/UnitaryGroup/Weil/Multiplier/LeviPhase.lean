@@ -6,7 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Matrix.PosDef
-public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Weil.Multiplier.Levi
+public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.BaseAdapted
+public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Weil.Multiplier
 
 /-!
 # The phase of the multiplier of a hyperbolic Levi element
