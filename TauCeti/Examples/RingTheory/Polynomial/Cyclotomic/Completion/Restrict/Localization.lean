@@ -12,6 +12,7 @@ public import TauCeti.RingTheory.Polynomial.Cyclotomic.Factorial
 
 import TauCeti.Examples.RingTheory.Polynomial.Cyclotomic.Comaximal
 import TauCeti.RingTheory.Polynomial.Cyclotomic.Completion.Units
+import TauCeti.RingTheory.Polynomial.Cyclotomic.Completion.UniversalValues.Basic
 
 /-!
 # Checks for restriction to a comaximal part as a localization
@@ -176,12 +177,11 @@ example {B : Type*} [CommRing B] [Algebra ℚ B] {n : ℕ} (hn : 0 < n) (ζ : B)
     evalRoot (S := {n | 0 < n}) hn ζ hζ (fromPoly ℚ _ (X - 1) *
       restrictProjector (T := {1}) (by simp)
         fun _ hm _ hk ↦ cyclotomic.isCoprime_rat fun h ↦ hk.2 (h ▸ hm)) = 0 := by
-  rw [map_mul, evalRoot_fromPoly]
-  rcases eq_or_ne n 1 with rfl | hn1
-  · rw [cyclotomic_one] at hζ
-    rw [hζ, zero_mul]
-  · rw [← evalRoot_restrict Set.sdiff_subset (⟨hn, hn1⟩ : n ∈ ({n | 0 < n} : Set ℕ) \ {1}),
-      restrict_sdiff_restrictProjector, map_zero, mul_zero]
+  have h := universalValues_cyclotomic_mul_restrictProjector_eq_zero (R := ℚ)
+    (Set.Subset.refl {n | 0 < n}) (n := 1) (by simp) fun _ hm _ hk ↦
+      cyclotomic.isCoprime_rat fun h ↦ hk.2 (h ▸ hm)
+  rw [← cyclotomic_one, evalRoot_apply, ← universalValues_apply (Set.Subset.refl _) _ ⟨n, hn⟩, h]
+  simp
 
 /-- Yet the Taylor series of `(q - 1) e₁` at one is `X`, so `(q - 1) e₁` is nonzero: root values
 cannot replace Taylor series over `ℚ`. Modulo `P_3`, `(q - 1) e₁` is
@@ -204,13 +204,16 @@ example :
       (by simp : (1 : ℕ) ∈ {n | 0 < n})) (Set.mem_singleton 1), restrict_restrictProjector,
       map_one, mul_one]
     simp
-  refine ⟨hT, fun h ↦ PowerSeries.X_ne_zero (by rw [← hT, h, map_zero]), ?_⟩
-  exact proj_factorialIndex_three_fromPoly_mul_restrictProjector (X - 1)
-    (C 12⁻¹ * (-5 - 2 * X + 3 * X ^ 2 + 5 * X ^ 3 + 2 * X ^ 4 - 3 * X ^ 5))
-    ⟨C 12⁻¹ * (3 * X ^ 2 + 7 * X + 7), by
-      rw [cyclotomic_one]; linear_combination (-(X - 1)) * h12⟩
-    ⟨C 12⁻¹ * (-(X - 1) * (3 * X - 5)), by
-      rw [cyclotomic_two, cyclotomic_three]; ring⟩
+  refine ⟨hT, ?_, ?_⟩
+  · rw [← cyclotomic_one]
+    exact cyclotomic_mul_restrictProjector_ne_zero (by simp) one_pos fun _ hm _ hk ↦
+      cyclotomic.isCoprime_rat fun h ↦ hk.2 (h ▸ hm)
+  · exact proj_factorialIndex_three_fromPoly_mul_restrictProjector (X - 1)
+      (C 12⁻¹ * (-5 - 2 * X + 3 * X ^ 2 + 5 * X ^ 3 + 2 * X ^ 4 - 3 * X ^ 5))
+      ⟨C 12⁻¹ * (3 * X ^ 2 + 7 * X + 7), by
+        rw [cyclotomic_one]; linear_combination (-(X - 1)) * h12⟩
+      ⟨C 12⁻¹ * (-(X - 1) * (3 * X - 5)), by
+        rw [cyclotomic_two, cyclotomic_three]; ring⟩
 
 end SingletonProjector
 

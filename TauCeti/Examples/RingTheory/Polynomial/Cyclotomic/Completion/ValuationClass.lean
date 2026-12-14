@@ -128,16 +128,52 @@ open PolyFamilyLimit
 
 variable {R : Type*} [CommRing R] [Invertible (2 : R)]
 
+private theorem two_mul_C_invOf : (2 : R[X]) * C ⅟2 = 1 := by
+  rw [← C_ofNat, ← C_mul, mul_invOf_self, C_1]
+
+/-- The projector `e_0` onto the odd orders over a ring in which `2` is invertible. -/
+private noncomputable abbrev oddProjector (R : Type*) [CommRing R] [Invertible (2 : R)] :
+    CycloCompletion R {n | 0 < n} := (valuationOrdersEquiv (R := R) (Δ := 2)
+  (by simpa using isUnit_of_invertible (2 : R))).symm (Pi.single 0 1)
+
+omit [Invertible (2 : R)] in
+/-- The residues of a representative of an idempotent `e` modulo `P_N` give the divisibility
+`P_N ∣ p ^ 2 - p`: the idempotent has `e * e = e`, and the residue map is a ring map. -/
+private theorem factorialPoly_dvd_sq_sub {e : CycloCompletion R {n | 0 < n}} {N : ℕ}
+    {p : R[X]} (he : IsIdempotentElem e) (h : proj (factorialIndex R N) e = AdjoinRoot.mk _ p) :
+    factorialPoly R N ∣ p ^ 2 - p := by
+  have h2 := congrArg (proj (factorialIndex R N)) he.eq
+  rw [map_mul, h, ← map_mul, AdjoinRoot.mk_eq_mk] at h2
+  exact factorialIndex_dvd_iff.1 (by simpa [sq] using h2)
+
+private theorem dvd_cyclotomic_one_sq : cyclotomic 1 R ^ 2 ∣
+    C (⅟2 : R) ^ 2 * (3 + 2 * X - X ^ 2) - 1 :=
+  ⟨-C (⅟2 : R) ^ 2, by
+    rw [cyclotomic_one]
+    linear_combination (2 * C (⅟2 : R) + 1) * two_mul_C_invOf (R := R)⟩
+
+private theorem dvd_cyclotomic_two₂ : cyclotomic 2 R ∣ C (⅟2 : R) ^ 2 * (3 + 2 * X - X ^ 2) :=
+  ⟨C (⅟2 : R) ^ 2 * (3 - X), by rw [cyclotomic_two]; ring⟩
+
+private theorem dvd_cyclotomic_one_cube : cyclotomic 1 R ^ 3 * cyclotomic 3 R ∣
+    C (⅟2 : R) ^ 3 * (7 + 2 * X - X ^ 2 + X ^ 3 - 2 * X ^ 4 + X ^ 5) - 1 :=
+  ⟨C (⅟2 : R) ^ 3, by
+    rw [cyclotomic_one, cyclotomic_three]
+    linear_combination (4 * C (⅟2 : R) ^ 2 + 2 * C ⅟2 + 1) * two_mul_C_invOf (R := R)⟩
+
+private theorem dvd_cyclotomic_two₃ : cyclotomic 2 R ∣
+    C (⅟2 : R) ^ 3 * (7 + 2 * X - X ^ 2 + X ^ 3 - 2 * X ^ 4 + X ^ 5) :=
+  ⟨C (⅟2 : R) ^ 3 * (X ^ 4 - 3 * X ^ 3 + 4 * X ^ 2 - 5 * X + 7), by
+    rw [cyclotomic_two]; ring⟩
+
 /-- Over a ring in which `2` is invertible, such as `ℤ[1/2]`, the projector `e_0` onto the odd
 orders is `(3 + 2q - q²) / 4` modulo `P_2 = (1 - q)(1 - q²)`. -/
-example :
-    proj (factorialIndex R 2) ((valuationOrdersEquiv (R := R) (Δ := 2)
-        (by simpa using isUnit_of_invertible (2 : R))).symm (Pi.single 0 1)) =
+private theorem proj_factorialIndex_two_oddProjector :
+    proj (factorialIndex R 2) (oddProjector R) =
       AdjoinRoot.mk _ (C (⅟2 : R) ^ 2 * (3 + 2 * X - X ^ 2)) := by
   have h2 : IsUnit ((2 : ℕ) : R) := by simpa using isUnit_of_invertible (2 : R)
   have hc : (fun p : (2 : ℕ).primeFactors ↦ (2 : ℕ).factorization p) ≠ 0 := fun h ↦ by
     simpa [Nat.prime_two.factorization_self] using congrFun h ⟨2, by simp [Nat.prime_two]⟩
-  have h2C : (2 : R[X]) * C ⅟2 = 1 := by rw [← C_ofNat, ← C_mul, mul_invOf_self, C_1]
   have h2' := mem_valuationOrders_factorization (Δ := 2) two_pos
   refine (proj_eq_proj_of_isCoprime (f := ⟨cyclotomic 1 R ^ 2, cyclotomic_pow_mem_cycloIndex
     (S := {n | 0 < n}) (by simp) 2⟩) (g := ⟨cyclotomic 2 R, cyclotomic_mem_cycloIndex
@@ -150,22 +186,19 @@ example :
       (cyclotomic_pow_mem_cycloIndex (by simp : (1 : ℕ) ∈ valuationOrders 2 0) 2),
       restrict_valuationOrdersEquiv_symm, Pi.single_eq_same, map_one, eq_comm,
       ← map_one (AdjoinRoot.mk _), AdjoinRoot.mk_eq_mk]
-    exact ⟨-C ⅟2 ^ 2, by
-      dsimp only; rw [cyclotomic_one]; linear_combination (2 * C (⅟2 : R) + 1) * h2C⟩
+    exact dvd_cyclotomic_one_sq
   · rw [proj_fromPoly, ← proj_mk_restrict (valuationOrders_subset _)
       (cyclotomic_mem_cycloIndex h2'), restrict_valuationOrdersEquiv_symm, Pi.single_eq_of_ne hc,
       map_zero, eq_comm, AdjoinRoot.mk_eq_zero]
-    exact ⟨C ⅟2 ^ 2 * (3 - X), by dsimp only; rw [cyclotomic_two]; ring⟩
+    exact dvd_cyclotomic_two₂
 
 /-- Modulo `P_3`, the odd-order projector `e_0` is `(7 + 2q - q² + q³ - 2q⁴ + q⁵) / 8`. -/
-example :
-    proj (factorialIndex R 3) ((valuationOrdersEquiv (R := R) (Δ := 2)
-        (by simpa using isUnit_of_invertible (2 : R))).symm (Pi.single 0 1)) =
+private theorem proj_factorialIndex_three_oddProjector :
+    proj (factorialIndex R 3) (oddProjector R) =
       AdjoinRoot.mk _ (C (⅟2 : R) ^ 3 * (7 + 2 * X - X ^ 2 + X ^ 3 - 2 * X ^ 4 + X ^ 5)) := by
   have h2 : IsUnit ((2 : ℕ) : R) := by simpa using isUnit_of_invertible (2 : R)
   have hc : (fun p : (2 : ℕ).primeFactors ↦ (2 : ℕ).factorization p) ≠ 0 := fun h ↦ by
     simpa [Nat.prime_two.factorization_self] using congrFun h ⟨2, by simp [Nat.prime_two]⟩
-  have h2C : (2 : R[X]) * C ⅟2 = 1 := by rw [← C_ofNat, ← C_mul, mul_invOf_self, C_1]
   have h1 : (1 : ℕ) ∈ valuationOrders 2 0 := by simp
   have h3 : (3 : ℕ) ∈ valuationOrders 2 0 :=
     (mem_valuationOrders_zero two_ne_zero).2 ⟨by norm_num, by decide⟩
@@ -183,23 +216,36 @@ example :
       (mul_mem (cyclotomic_pow_mem_cycloIndex h1 3) (cyclotomic_mem_cycloIndex h3)),
       restrict_valuationOrdersEquiv_symm, Pi.single_eq_same, map_one,
       eq_comm, ← map_one (AdjoinRoot.mk _), AdjoinRoot.mk_eq_mk]
-    exact ⟨C ⅟2 ^ 3, by
-      dsimp only; rw [cyclotomic_one, cyclotomic_three]
-      linear_combination (4 * C (⅟2 : R) ^ 2 + 2 * C ⅟2 + 1) * h2C⟩
+    exact dvd_cyclotomic_one_cube
   · rw [proj_fromPoly, ← proj_mk_restrict (valuationOrders_subset _)
       (cyclotomic_mem_cycloIndex h2'), restrict_valuationOrdersEquiv_symm, Pi.single_eq_of_ne hc,
       map_zero, eq_comm, AdjoinRoot.mk_eq_zero]
-    exact ⟨C ⅟2 ^ 3 * (X ^ 4 - 3 * X ^ 3 + 4 * X ^ 2 - 5 * X + 7), by
-      dsimp only; rw [cyclotomic_two]; ring⟩
+    exact dvd_cyclotomic_two₃
 
-/-- The representative of `e_0` modulo `P_3` reduces to its representative modulo `P_2`. -/
+/-- Over a ring in which `2` is invertible, such as `ℤ[1/2]`, the projector `e_0` onto the odd
+orders is `(3 + 2q - q²) / 4` modulo `P_2 = (1 - q)(1 - q²)`. -/
+example :
+    proj (factorialIndex R 2) ((valuationOrdersEquiv (R := R) (Δ := 2)
+        (by simpa using isUnit_of_invertible (2 : R))).symm (Pi.single 0 1)) =
+      AdjoinRoot.mk _ (C (⅟2 : R) ^ 2 * (3 + 2 * X - X ^ 2)) :=
+  proj_factorialIndex_two_oddProjector
+
+/-- Modulo `P_3`, the odd-order projector `e_0` is `(7 + 2q - q² + q³ - 2q⁴ + q⁵) / 8`. -/
+example :
+    proj (factorialIndex R 3) ((valuationOrdersEquiv (R := R) (Δ := 2)
+        (by simpa using isUnit_of_invertible (2 : R))).symm (Pi.single 0 1)) =
+      AdjoinRoot.mk _ (C (⅟2 : R) ^ 3 * (7 + 2 * X - X ^ 2 + X ^ 3 - 2 * X ^ 4 + X ^ 5)) :=
+  proj_factorialIndex_three_oddProjector
+
+/-- The representative of `e_0` modulo `P_3` reduces to its representative modulo `P_2`: the
+residue of `e_0` modulo `P_3` has the residue modulo `P_2` of the representative. -/
 example :
     factorialPoly R 2 ∣ C (⅟2 : R) ^ 3 * (7 + 2 * X - X ^ 2 + X ^ 3 - 2 * X ^ 4 + X ^ 5) -
       C ⅟2 ^ 2 * (3 + 2 * X - X ^ 2) := by
-  have h2C : (2 : R[X]) * C ⅟2 = 1 := by rw [← C_ofNat, ← C_mul, mul_invOf_self, C_1]
-  refine ⟨C ⅟2 ^ 3 * (X ^ 2 - X + 1), ?_⟩
-  simp only [factorialPoly_def, Finset.prod_range_succ, Finset.prod_range_zero]
-  linear_combination (-C (⅟2 : R) ^ 2 * (X - 3) * (X + 1)) * h2C
+  have h := proj_eq_mk_of_dvd (factorialIndex_dvd_factorialIndex (R := R) (by norm_num : 2 ≤ 3))
+    proj_factorialIndex_three_oddProjector
+  rw [proj_factorialIndex_two_oddProjector, AdjoinRoot.mk_eq_mk] at h
+  exact factorialIndex_dvd_iff.1 (dvd_sub_comm.1 h)
 
 /-- Both representatives of `e_0` are idempotent, modulo `P_2` and `P_3`. The first is one modulo
 `Φ₁²` and the second one modulo `Φ₁³ Φ₃`, the parts of `P_2` and `P_3` at the odd orders, and both
@@ -215,17 +261,12 @@ example :
       cyclotomic 1 R ^ 3 * cyclotomic 3 R ∣
         C (⅟2 : R) ^ 3 * (7 + 2 * X - X ^ 2 + X ^ 3 - 2 * X ^ 4 + X ^ 5) - 1 ∧
       cyclotomic 2 R ∣ C (⅟2 : R) ^ 3 * (7 + 2 * X - X ^ 2 + X ^ 3 - 2 * X ^ 4 + X ^ 5) := by
-  have h2C : (2 : R[X]) * C ⅟2 = 1 := by rw [← C_ofNat, ← C_mul, mul_invOf_self, C_1]
-  simp only [factorialPoly_def, Finset.prod_range_succ, Finset.prod_range_zero, cyclotomic_one,
-    cyclotomic_two, cyclotomic_three]
-  refine ⟨⟨C ⅟2 ^ 4 * (X - 3), ?_⟩, ⟨C ⅟2 ^ 6 * (-X ^ 4 + 3 * X ^ 3 - 4 * X ^ 2 + 5 * X - 7), ?_⟩,
-    ⟨-C ⅟2 ^ 2, ?_⟩, ⟨C ⅟2 ^ 2 * (3 - X), by ring⟩, ⟨C ⅟2 ^ 3, ?_⟩,
-    ⟨C ⅟2 ^ 3 * (X ^ 4 - 3 * X ^ 3 + 4 * X ^ 2 - 5 * X + 7), by ring⟩⟩
-  · linear_combination (-C (⅟2 : R) ^ 2 * (X - 3) * (X + 1) * (2 * C ⅟2 + 1)) * h2C
-  · linear_combination (C (⅟2 : R) ^ 3 * (X + 1) * (4 * C ⅟2 ^ 2 + 2 * C ⅟2 + 1) *
-      (X ^ 4 - 3 * X ^ 3 + 4 * X ^ 2 - 5 * X + 7)) * h2C
-  · linear_combination (2 * C (⅟2 : R) + 1) * h2C
-  · linear_combination (4 * C (⅟2 : R) ^ 2 + 2 * C ⅟2 + 1) * h2C
+  have h2 : IsUnit ((2 : ℕ) : R) := by simpa using isUnit_of_invertible (2 : R)
+  have hid : IsIdempotentElem (oddProjector R) :=
+    (orthogonalIdempotents_valuationOrdersEquiv_symm_single h2).idem 0
+  exact ⟨factorialPoly_dvd_sq_sub hid proj_factorialIndex_two_oddProjector,
+    factorialPoly_dvd_sq_sub hid proj_factorialIndex_three_oddProjector, dvd_cyclotomic_one_sq,
+    dvd_cyclotomic_two₂, dvd_cyclotomic_one_cube, dvd_cyclotomic_two₃⟩
 
 /-- The complementary projector `1 - e_0` has value one at `-1`, but the Taylor expansion at `1`
 and the restriction to the order one both kill it. So neither map is injective after inverting
@@ -258,16 +299,27 @@ example [Nontrivial R] :
   exact ⟨hv, ht, hr, fun h ↦ hne (h (ht.trans (map_zero _).symm)),
     fun h ↦ hne (h (hr.trans (map_zero _).symm))⟩
 
+private theorem dvd_cyclotomic_one_cube_zmod_two :
+    cyclotomic 1 (ZMod 2) ^ 3 * cyclotomic 2 (ZMod 2) ∣ (X ^ 5 + X + 1 : (ZMod 2)[X]) - 1 :=
+  ⟨X, by
+    rw [cyclotomic_one, cyclotomic_two]
+    linear_combination (X * (X ^ 3 - X + 1)) * (CharTwo.two_eq_zero : (2 : (ZMod 2)[X]) = 0)⟩
+
+private theorem dvd_cyclotomic_three_zmod_two :
+    cyclotomic 3 (ZMod 2) ∣ (X ^ 5 + X + 1 : (ZMod 2)[X]) :=
+  ⟨X ^ 3 + X ^ 2 + 1, by
+    rw [cyclotomic_three]
+    linear_combination (-X ^ 2 * (X ^ 2 + X + 1)) * (CharTwo.two_eq_zero : (2 : (ZMod 2)[X]) = 0)⟩
+
 /-- Over `𝔽_2`, where `3` is a unit, the projector onto the orders prime to `3` is `q⁵ + q + 1`
 modulo `P_3`. -/
-example :
+private theorem proj_factorialIndex_three_zmod_two :
     proj (factorialIndex (ZMod 2) 3)
         ((valuationOrdersEquiv (R := ZMod 2) (Δ := 3) (isUnit_iff_ne_zero.2 (by decide))).symm
           (Pi.single 0 1)) = AdjoinRoot.mk _ (X ^ 5 + X + 1) := by
   have h3 : IsUnit ((3 : ℕ) : ZMod 2) := isUnit_iff_ne_zero.2 (by decide)
   have hc : (fun p : (3 : ℕ).primeFactors ↦ (3 : ℕ).factorization p) ≠ 0 := fun h ↦ by
     simpa [Nat.prime_three.factorization_self] using congrFun h ⟨3, by simp [Nat.prime_three]⟩
-  have h2 : (2 : (ZMod 2)[X]) = 0 := CharTwo.two_eq_zero
   have h1 : (1 : ℕ) ∈ valuationOrders 3 0 := by simp
   have h2m : (2 : ℕ) ∈ valuationOrders 3 0 :=
     (mem_valuationOrders_zero three_ne_zero).2 ⟨by norm_num, by decide⟩
@@ -285,27 +337,33 @@ example :
       (mul_mem (cyclotomic_pow_mem_cycloIndex h1 3) (cyclotomic_mem_cycloIndex h2m)),
       restrict_valuationOrdersEquiv_symm, Pi.single_eq_same, map_one,
       eq_comm, ← map_one (AdjoinRoot.mk _), AdjoinRoot.mk_eq_mk]
-    exact ⟨X, by
-      dsimp only; rw [cyclotomic_one, cyclotomic_two]
-      linear_combination (X * (X ^ 3 - X + 1)) * h2⟩
+    exact dvd_cyclotomic_one_cube_zmod_two
   · rw [proj_fromPoly, ← proj_mk_restrict (valuationOrders_subset _)
       (cyclotomic_mem_cycloIndex h3'), restrict_valuationOrdersEquiv_symm, Pi.single_eq_of_ne hc,
       map_zero, eq_comm, AdjoinRoot.mk_eq_zero]
-    exact ⟨X ^ 3 + X ^ 2 + 1, by
-      dsimp only; rw [cyclotomic_three]; linear_combination (-X ^ 2 * (X ^ 2 + X + 1)) * h2⟩
+    exact dvd_cyclotomic_three_zmod_two
+
+/-- Over `𝔽_2`, where `3` is a unit, the projector onto the orders prime to `3` is `q⁵ + q + 1`
+modulo `P_3`. -/
+example :
+    proj (factorialIndex (ZMod 2) 3)
+        ((valuationOrdersEquiv (R := ZMod 2) (Δ := 3) (isUnit_iff_ne_zero.2 (by decide))).symm
+          (Pi.single 0 1)) = AdjoinRoot.mk _ (X ^ 5 + X + 1) :=
+  proj_factorialIndex_three_zmod_two
 
 /-- Over `𝔽_2`, `q⁵ + q + 1` is one modulo `(q + 1)⁴` and zero modulo `Φ₃`, and its square agrees
-with it modulo `P_3`, which is `(q + 1)⁴ Φ₃` over `𝔽_2`. -/
+with it modulo `P_3`, which is `(q + 1)⁴ Φ₃` over `𝔽_2`: the residue of the idempotent modulo
+`P_3` is the class of `q⁵ + q + 1`. -/
 example : (X + 1) ^ 4 ∣ (X ^ 5 + X + 1 : (ZMod 2)[X]) - 1 ∧
     cyclotomic 3 (ZMod 2) ∣ X ^ 5 + X + 1 ∧
       factorialPoly (ZMod 2) 3 ∣ (X ^ 5 + X + 1) ^ 2 - (X ^ 5 + X + 1) := by
-  have h2 : (2 : (ZMod 2)[X]) = 0 := CharTwo.two_eq_zero
-  simp only [factorialPoly_def, Finset.prod_range_succ, Finset.prod_range_zero, cyclotomic_three]
-  refine ⟨⟨X, ?_⟩, ⟨X ^ 3 + X ^ 2 + 1, ?_⟩, ⟨X * (X ^ 3 + X ^ 2 + 1), ?_⟩⟩
-  · linear_combination (-X ^ 2 * (2 * X ^ 2 + 3 * X + 2)) * h2
-  · linear_combination (-X ^ 2 * (X ^ 2 + X + 1)) * h2
-  · linear_combination
-      (X ^ 2 * (X ^ 2 + X + 1) * (X ^ 6 - X ^ 5 - X ^ 4 + 2 * X ^ 3 - X + 1)) * h2
+  have h3 : IsUnit ((3 : ℕ) : ZMod 2) := isUnit_iff_ne_zero.2 (by decide)
+  refine ⟨?_, dvd_cyclotomic_three_zmod_two, factorialPoly_dvd_sq_sub
+    ((orthogonalIdempotents_valuationOrdersEquiv_symm_single h3).idem 0)
+    proj_factorialIndex_three_zmod_two⟩
+  -- Over `𝔽_2`, `q - 1 = q + 1`, so `Φ₁³ Φ₂ = (q + 1)⁴`.
+  have h := dvd_cyclotomic_one_cube_zmod_two
+  rwa [cyclotomic_one, cyclotomic_two, CharTwo.sub_eq_add, ← pow_succ] at h
 
 end Projectors
 
