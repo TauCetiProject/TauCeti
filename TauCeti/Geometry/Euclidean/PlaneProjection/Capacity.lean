@@ -8,7 +8,6 @@ module
 public import Mathlib.Analysis.Normed.Lp.MeasurableSpace
 public import TauCeti.Geometry.Euclidean.PlaneProjection.Basic
 public import TauCeti.MeasureTheory.Measure.RieszCapacity
-import Mathlib.MeasureTheory.Function.SpecialFunctions.Basic
 import TauCeti.Geometry.Euclidean.PlaneProjection.Energy
 import TauCeti.MeasureTheory.Integral.Lebesgue.Periodic
 
@@ -38,8 +37,6 @@ its projections is an interval, of finite `1`-dimensional Hausdorff measure and 
 
 ## Main results
 
-* `TauCeti.energy_map_planeLineProj`: the energy of a projected measure, as an integral against
-  the measure.
 * `TauCeti.energy_map_planeLineProj_add_pi`: the projections in the directions `θ` and `θ + π`
   have the same energy.
 * `TauCeti.ae_energy_map_planeLineProj_lt_top`: Kaufman's theorem for energies.
@@ -61,37 +58,13 @@ namespace TauCeti
 
 variable {α : ℝ}
 
-/-- The `α`-energy of the projection of an s-finite measure `μ` in the direction `θ`, as an
-integral against `μ`. -/
-theorem energy_map_planeLineProj (μ : Measure (EuclideanSpace ℝ (Fin 2))) [SFinite μ] (θ α : ℝ) :
-    energy α (μ.map (planeLineProj θ)) =
-      ∫⁻ x, ∫⁻ y, edist (planeLineProj θ x) (planeLineProj θ y) ^ (-α) ∂μ ∂μ := by
-  have hk : Measurable fun p : ℝ × ℝ => edist p.1 p.2 ^ (-α) :=
-    continuous_edist.measurable.pow_const _
-  have hm : Measurable (planeLineProj θ) := (planeLineProj θ).continuous.measurable
-  rw [energy_def, lintegral_map (hk.lintegral_prod_right') hm]
-  congr 1 with x
-  exact lintegral_map (hk.comp measurable_prodMk_left) hm
-
-/-- For an s-finite measure `μ`, the energy of the projection of `μ` depends measurably on the
-direction. -/
-theorem measurable_energy_map_planeLineProj (μ : Measure (EuclideanSpace ℝ (Fin 2))) [SFinite μ]
-    (α : ℝ) : Measurable fun θ => energy α (μ.map (planeLineProj θ)) := by
-  have hk : Measurable fun p : ℝ × ℝ => edist p.1 p.2 ^ (-α) :=
-    continuous_edist.measurable.pow_const _
-  have hF : Measurable fun q : (ℝ × EuclideanSpace ℝ (Fin 2)) × EuclideanSpace ℝ (Fin 2) =>
-      edist (planeLineProj q.1.1 q.1.2) (planeLineProj q.1.1 q.2) ^ (-α) :=
-    hk.comp (f := fun q : (ℝ × EuclideanSpace ℝ (Fin 2)) × EuclideanSpace ℝ (Fin 2) =>
-      (planeLineProj q.1.1 q.1.2, planeLineProj q.1.1 q.2)) (by fun_prop)
-  simp_rw [energy_map_planeLineProj]
-  exact hF.lintegral_prod_right'.lintegral_prod_right'
-
 /-- The projections of a measure in the directions `θ` and `θ + π`, reflections of each other,
 have the same energy. -/
 theorem energy_map_planeLineProj_add_pi (μ : Measure (EuclideanSpace ℝ (Fin 2))) [SFinite μ]
     (θ α : ℝ) :
     energy α (μ.map (planeLineProj (θ + π))) = energy α (μ.map (planeLineProj θ)) := by
-  rw [energy_map_planeLineProj, energy_map_planeLineProj, planeLineProj_add_pi]
+  rw [energy_map (measurable_planeLineProj _), energy_map (measurable_planeLineProj _),
+    planeLineProj_add_pi]
   simp only [neg_apply, edist_neg_neg]
 
 /-- **Kaufman's projection theorem for energies.** If `α < 1` and an s-finite measure `μ` on the
@@ -101,9 +74,7 @@ theorem ae_energy_map_planeLineProj_lt_top (μ : Measure (EuclideanSpace ℝ (Fi
     (hα : α < 1) (hμ : energy α μ ≠ ∞) : ∀ᵐ θ, energy α (μ.map (planeLineProj θ)) < ∞ := by
   refine Function.Periodic.ae_lt_top (fun θ => energy_map_planeLineProj_add_pi μ θ α) Real.pi_pos
     (measurable_energy_map_planeLineProj μ α).aemeasurable (t := 0) ?_
-  rw [zero_add, ← setLIntegral_congr Ico_ae_eq_Ioc]
-  simp_rw [energy_def]
-  rw [setLIntegral_energy_map_planeLineProj, ← energy_def]
+  rw [zero_add, ← setLIntegral_congr Ico_ae_eq_Ioc, setLIntegral_energy_map_planeLineProj]
   exact ENNReal.mul_ne_top ((setLIntegral_abs_cos_rpow_lt_top_iff α).2 hα).ne hμ
 
 /-- **Kaufman's projection theorem for capacities.** If `α < 1` and a set `A` in the plane has
@@ -114,12 +85,11 @@ theorem ae_capacity_image_planeLineProj_ne_zero {A : Set (EuclideanSpace ℝ (Fi
   obtain ⟨K, hKA, hK, hKcap⟩ := exists_isCompact_subset_capacity_ne_zero hA
   obtain ⟨μ, hμ, hμK, hμE⟩ := capacity_ne_zero_iff.1 hKcap
   filter_upwards [ae_energy_map_planeLineProj_lt_top μ hα hμE.ne] with θ hθ
-  have hm : Measurable (planeLineProj θ) := (planeLineProj θ).continuous.measurable
   -- the projection of `μ` is a probability measure carried by the compact set
   -- `planeLineProj θ '' K`
   have hcarried : μ.map (planeLineProj θ) (planeLineProj θ '' K)ᶜ = 0 := by
-    rw [Measure.map_apply hm (hK.image (planeLineProj θ).continuous).isClosed.measurableSet.compl,
-      preimage_compl]
+    rw [Measure.map_apply (measurable_planeLineProj θ)
+      (hK.image (planeLineProj θ).continuous).isClosed.measurableSet.compl, preimage_compl]
     exact measure_mono_null (compl_subset_compl.2 (subset_preimage_image _ _)) hμK
   have hKθ : capacity α (planeLineProj θ '' K) ≠ 0 :=
     capacity_ne_zero_iff.2 ⟨_, inferInstance, hcarried, hθ⟩
