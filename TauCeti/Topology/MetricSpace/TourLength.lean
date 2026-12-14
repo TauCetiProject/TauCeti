@@ -39,8 +39,9 @@ steps by one step that is not longer.
 
 ## References
 
-* D. P. Williamson and D. B. Shmoys, *The Design of Approximation Algorithms*, Cambridge
-  University Press, 2011, Section 2.4, the argument before Theorem 2.12, pp. 45-46.
+* David P. Williamson and David B. Shmoys, *The Design of Approximation Algorithms*, Cambridge
+  University Press, 2011 (electronic web edition), Section 2.4, the argument before Theorem 2.12,
+  pp. 45-46.
 -/
 
 public section
