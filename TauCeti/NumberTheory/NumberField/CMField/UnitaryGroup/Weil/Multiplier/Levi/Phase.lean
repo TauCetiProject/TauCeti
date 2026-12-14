@@ -5,8 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.Matrix.PosDef
+public import TauCeti.Analysis.HeisenbergModel.Fock.NegBlock
+public import TauCeti.LinearAlgebra.Matrix.PosSemidef.InvAdd
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.BaseAdapted
+public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Weil.Data.AdelicChar
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Weil.Multiplier
 
 /-!
@@ -27,20 +29,22 @@ the Weil data.
 
 ## Main results
 
-* `Matrix.conj_det_conjTranspose_inv_add_mul_det_nonneg`: `0 ≤ conj (det ((A⁻¹)* + A)) det A`.
 * `Matrix.conj_det_toBlocks₂₂_hyperbolic_mul_det_nonneg`: for `r² ≥ 0` and `A ∈ GL_p(ℂ)`, the
   lower right block `B` of `r (1 1; −1 1) diag((A⁻¹)*, A) r (1 −1; 1 1)` has
   `0 ≤ conj (det B) det A`.
-* `TauCeti.Fock.det_negBlock_sumElim`: for the signs `(+1, −1)` on `p ⊕ p`, the block on the
-  coordinates of sign `−1` is the lower right block.
 * `TauCeti.IsotropicSplitting.conj_det_negBlock_adelicLevi_hyperbolic_mul_nonneg`: the factor of
   `Δ(m_H(a, 1)) υ(det a)` at an infinite place is a nonnegative real number.
 * `TauCeti.IsotropicSplitting.finMultiplier_adelicLevi_hyperbolic_mul_nonneg`: so is the finite
   factor `Δ_f(m_H(a, 1)) υ_f(det a_f)`.
 * `TauCeti.IsotropicSplitting.weilMultiplier_adelicLevi_hyperbolic_mul_upsilon_nonneg`:
   `0 ≤ Δ(m_H(a, 1)) υ(det a)`.
-* `TauCeti.WeilData.eq_inv_adelicChar_of_norm_sq_of_phase`: a scalar `c` with `|c|² = |d|` and
-  `c conj m > 0` for some `m` with `m υ(d) ≥ 0` is `χ_𝔸(d)⁻¹`.
+
+The nonnegativity of `conj (det ((A⁻¹)* + A)) det A`
+(`Matrix.conj_det_conjTranspose_inv_add_mul_det_nonneg`), the block of sign `−1`
+(`TauCeti.Fock.det_negBlock_sumElim`) and the identification of `χ_𝔸(d)⁻¹` by modulus and phase
+(`TauCeti.WeilData.eq_inv_adelicChar_of_norm_sq_of_phase`) are in
+`LinearAlgebra/Matrix/PosSemidef/InvAdd.lean`, `Analysis/HeisenbergModel/Fock/NegBlock.lean` and
+`Weil/Data/AdelicChar.lean`.
 
 ## References
 
@@ -61,17 +65,6 @@ open scoped NumberField.AdeleRing ComplexConjugate
 namespace Matrix
 
 variable {p : Type*} [Fintype p] [DecidableEq p]
-
-/-- For `A ∈ GL_p(ℂ)`, `conj (det ((A⁻¹)* + A)) · det A` is a nonnegative real number. -/
-theorem conj_det_conjTranspose_inv_add_mul_det_nonneg (A : GL p ℂ) :
-    0 ≤ conj ((↑A⁻¹ : Matrix p p ℂ)ᴴ + A).det * (A : Matrix p p ℂ).det := by
-  -- `conj det((A⁻¹)* + A) · det A = det(1 + A* A)`.
-  have hdet : conj ((↑A⁻¹ : Matrix p p ℂ)ᴴ + A).det * (A : Matrix p p ℂ).det =
-      (1 + (A : Matrix p p ℂ)ᴴ * A).det := by
-    rw [← Complex.star_def, ← det_conjTranspose, ← det_mul, conjTranspose_add,
-      conjTranspose_conjTranspose, Matrix.add_mul, Units.inv_mul]
-  rw [hdet]
-  exact (PosSemidef.one.add (posSemidef_conjTranspose_mul_self _)).det_nonneg
 
 /-- For `r ∈ ℂ` with `r² ≥ 0` and `A ∈ GL_p(ℂ)`, let `B` be the lower right block of
 `r (1 1; −1 1) diag((A⁻¹)*, A) r (1 −1; 1 1)`. Then `conj (det B) · det A` is a nonnegative real
@@ -95,80 +88,6 @@ theorem conj_det_toBlocks₂₂_hyperbolic_mul_det_nonneg {r : ℂ} (hr : 0 ≤ 
   exact mul_nonneg (pow_nonneg hr _) (conj_det_conjTranspose_inv_add_mul_det_nonneg A)
 
 end Matrix
-
-namespace TauCeti.Fock
-
-/-- For the signs `+1` on the first and `-1` on the second copy of `p`, the block `u₋₋` of `u` on
-the coordinates of sign `-1` has the determinant of the lower right block of `u`. -/
-theorem det_negBlock_sumElim {p : Type*} [Fintype p] [DecidableEq p]
-    (u : Matrix (p ⊕ p) (p ⊕ p) ℂ) :
-    (negBlock (Sum.elim (1 : p → ℤˣ) (-1)) u).det = u.toBlocks₂₂.det := by
-  -- The coordinates of sign `-1` are those of the second copy of `p`.
-  obtain ⟨e, he⟩ : ∃ e : p ≃ {i // Sum.elim (1 : p → ℤˣ) (-1) i = -1},
-      ∀ i, (e i : p ⊕ p) = Sum.inr i :=
-    ⟨((Equiv.subtypeEquivRight fun i ↦ by rcases i with i | i <;> simp).trans
-      Equiv.sumIsRight).symm, fun i ↦ by simp⟩
-  rw [← det_submatrix_equiv_self e]
-  congr 1
-  ext i j
-  rw [submatrix_apply, negBlock_apply, he, he]
-  simp only [toBlocks₂₂, of_apply]
-
-end TauCeti.Fock
-
-namespace TauCeti.WeilData
-
-variable {E : Type*} [Field E] [NumberField E] [IsCMField E] {Φ : CMType E} (W : WeilData Φ)
-
-open GlobalNumberFields in
-/-- **A scalar determined by its modulus and phase.** Let `d` be an idele class and `c`, `m`
-complex numbers with `|c|² = |d|`, `m υ(d) ≥ 0` and `c conj m > 0`. Then `c = χ_𝔸(d)⁻¹`, where
-`χ_𝔸 = υ |·|^{−1/2}`. -/
-theorem eq_inv_adelicChar_of_norm_sq_of_phase {c m : ℂ} (d : IdeleClassGroup (𝓞 E) E)
-    (h_abs : ‖c‖ ^ 2 = ((ideleClassNorm d : NNReal) : ℝ)) (h_phase : 0 < c * conj m)
-    (h_sign : 0 ≤ m * W.υ d) :
-    c = (W.adelicChar d : ℂ)⁻¹ := by
-  set u : ℂ := (W.υ d : ℂ) with hu_def
-  set N : ℝ := ((ideleClassNorm d : NNReal) : ℝ) with hN_def
-  have hu_norm : ‖u‖ = 1 := W.isSplitting.norm_apply d
-  have hu : conj u * u = 1 := by
-    rw [Complex.conj_mul', hu_norm, Complex.ofReal_one, one_pow]
-  -- `c conj m = I` is a positive real.
-  obtain ⟨hPre, hPim⟩ := Complex.lt_def.1 h_phase
-  set I : ℝ := (c * conj m).re
-  have hI : 0 < I := by simpa using hPre
-  have hP : c * conj m = I := Complex.ext (by simp [I]) (by simpa using hPim.symm)
-  -- `m u = r` is a nonnegative real, so `conj m = r u`.
-  obtain ⟨hre, him⟩ := Complex.le_def.1 h_sign
-  set r : ℝ := (m * u).re
-  have hr0 : 0 ≤ r := by simpa using hre
-  have hr : (r : ℂ) = m * u :=
-    Complex.ext (Complex.ofReal_re _) (by rw [Complex.ofReal_im, ← him, Complex.zero_im])
-  have hm : conj m = r * u := by
-    calc conj m = conj m * (conj u * u) := by rw [hu, mul_one]
-      _ = conj (m * u) * u := by rw [map_mul]; ring
-      _ = r * u := by rw [← hr, Complex.conj_ofReal]
-  -- Hence `c u = s` with `s = I / r > 0`.
-  have hr_pos : 0 < r := by
-    refine lt_of_le_of_ne hr0 fun h ↦ hI.ne ?_
-    rw [← Complex.ofReal_inj, ← hP, hm, ← h, Complex.ofReal_zero, zero_mul, mul_zero]
-  set s : ℝ := I / r
-  have hs : 0 < s := div_pos hI hr_pos
-  have hcu : c * u = s := by
-    rw [Complex.ofReal_div, eq_div_iff (by exact_mod_cast hr_pos.ne'), ← hP, hm]
-    ring
-  -- `|c| = s`, so `s² = N`.
-  have hsN : s ^ 2 = N := by
-    rw [← h_abs, ← mul_one ‖c‖, ← hu_norm, ← norm_mul, hcu, Complex.norm_real,
-      Real.norm_of_nonneg hs.le]
-  have hN : (N : ℂ) ^ (-(2⁻¹ : ℂ)) = ((s⁻¹ : ℝ) : ℂ) := by
-    have h2 : (-(2⁻¹ : ℂ)) = ((-(2⁻¹ : ℝ) : ℝ) : ℂ) := by push_cast; ring
-    rw [h2, ← hsN, ← Complex.ofReal_cpow (by positivity), Real.rpow_neg (by positivity),
-      show (2⁻¹ : ℝ) = ((2 : ℕ) : ℝ)⁻¹ by norm_num, Real.pow_rpow_inv_natCast hs.le two_ne_zero]
-  rw [W.adelicChar_apply, ← hu_def, ← hN_def, hN, eq_comm, inv_eq_of_mul_eq_one_left]
-  rw [← mul_assoc, hcu, ← Complex.ofReal_mul, mul_inv_cancel₀ hs.ne', Complex.ofReal_one]
-
-end TauCeti.WeilData
 
 namespace TauCeti.IsotropicSplitting
 
