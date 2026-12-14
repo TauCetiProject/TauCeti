@@ -40,9 +40,12 @@ With `g = gcd(6, N)`, the power `12N / g` turns the leading exponential into the
 * `TauCeti.ModularForm.meromorphicAt_cuspFunction_siegelFunction_pow` and
   `TauCeti.ModularForm.laurentQExpansion_siegelFunction_pow_coeff_mem`: for every `a ∈ ℤ²`, the
   function `g_{a/N}^{12N / gcd(6, N)}` is meromorphic at `∞`, and its Laurent expansion in
-  `x = exp (2πiτ / N)` has its coefficients in `ℚ(ζ_N)`.
-* `TauCeti.ModularForm.siegelMeromorphicFunction_mem_modularFunctionField`: the Siegel modular
-  unit `∏ g_{aᵢ/N}^{mᵢ}` lies in `F_N` when `12N / gcd(6, N)` divides every exponent `mᵢ`.
+  `x = exp (2πiτ / N)` has its coefficients in every subfield of `ℂ` containing the `N`-th roots
+  of unity, such as `ℚ(ζ_N)`.
+* `TauCeti.ModularForm.siegelMeromorphicFunction_mem_coeffSubfield` and
+  `TauCeti.ModularForm.siegelMeromorphicFunction_mem_modularFunctionField`: the Siegel modular
+  unit `∏ g_{aᵢ/N}^{mᵢ}` has its coefficients in every such subfield, so lies in `F_N`, when
+  `12N / gcd(6, N)` divides every exponent `mᵢ`.
 
 ## References
 
@@ -64,19 +67,14 @@ variable {N : ℕ}
 
 /-! ### The product expansion in `x = exp (2πiτ / N)` -/
 
-/-- The powers of `x = exp (2πiτ / N)` as exponentials. -/
-private theorem qParam_pow (m : ℕ) (τ : ℂ) :
-    𝕢 N τ ^ m = cexp (m * (2 * π * I * τ / N)) := by
-  rw [Function.Periodic.qParam, ← Complex.exp_natCast_mul, Complex.ofReal_natCast]
-
 /-- In terms of `x`, `qⁿ w = ζ^β x^{N n + α}` for `q = exp (2πiτ)` and
 `w = exp (2πi (ατ + β) / N)`. -/
 private theorem exp_pow_mul_exp_eq [NeZero N] (α : ℕ) (β : ℤ) (n : ℕ) (τ : ℂ) :
     cexp (2 * π * I * τ) ^ n * cexp (2 * π * I * (((α / N : ℝ) : ℂ) * τ + ((β / N : ℝ) : ℂ))) =
       cexp (2 * π * I / N) ^ β * 𝕢 N τ ^ (N * n + α) := by
   have hN : (N : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr (NeZero.ne N)
-  rw [qParam_pow, ← Complex.exp_intCast_mul, ← Complex.exp_natCast_mul, ← Complex.exp_add,
-    ← Complex.exp_add]
+  rw [← zpow_natCast (𝕢 N τ), TauCeti.Periodic.qParam_zpow, ← Complex.exp_intCast_mul,
+    ← Complex.exp_natCast_mul, ← Complex.exp_add, ← Complex.exp_add]
   congr 1
   push_cast
   field_simp
@@ -91,8 +89,8 @@ private theorem exp_pow_mul_exp_neg_eq [NeZero N] {α : ℕ} (hα : α < N) (β 
       cexp (2 * π * I / N) ^ (-β) * 𝕢 N τ ^ (N * (n + 1) - α) := by
   have hN : (N : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr (NeZero.ne N)
   have hαn : α ≤ N * (n + 1) := hα.le.trans (Nat.le_mul_of_pos_right N n.succ_pos)
-  rw [qParam_pow, ← Complex.exp_intCast_mul, ← Complex.exp_natCast_mul, ← Complex.exp_add,
-    ← Complex.exp_add, Nat.cast_sub hαn]
+  rw [← zpow_natCast (𝕢 N τ), TauCeti.Periodic.qParam_zpow, ← Complex.exp_intCast_mul,
+    ← Complex.exp_natCast_mul, ← Complex.exp_add, ← Complex.exp_add, Nat.cast_sub hαn]
   congr 1
   push_cast
   field_simp
@@ -190,64 +188,41 @@ private theorem siegelFunction_div_pow_eq_emod [NeZero N] (a : Fin 2 → ℤ) {k
 
 /-! ### The Laurent expansion at `∞` -/
 
-/-- The Laurent series over `ℂ` whose coefficients all lie in the subfield `K`. -/
-private def laurentSubfield (K : Subfield ℂ) : Subfield (LaurentSeries ℂ) :=
-  (HahnSeries.mapRingHom K.subtype).fieldRange
-
-private theorem mem_laurentSubfield {K : Subfield ℂ} {F : LaurentSeries ℂ} :
-    F ∈ laurentSubfield K ↔ ∀ n, F.coeff n ∈ K := by
-  simp only [laurentSubfield, RingHom.mem_fieldRange, ← RingHom.mem_rangeS,
-    HahnSeries.mem_map_rangeS]
-  simp
-
-private theorem coe_mem_laurentSubfield {K : Subfield ℂ} {p : PowerSeries ℂ}
-    (hp : ∀ n, p.coeff n ∈ K) : (p : LaurentSeries ℂ) ∈ laurentSubfield K := by
-  refine mem_laurentSubfield.mpr fun n ↦ ?_
-  rw [PowerSeries.coeff_coe]
-  split_ifs
-  · exact K.zero_mem
-  · exact hp _
-
-private theorem C_mem_laurentSubfield {K : Subfield ℂ} {c : ℂ} (hc : c ∈ K) :
-    HahnSeries.C c ∈ laurentSubfield K := by
-  refine mem_laurentSubfield.mpr fun n ↦ ?_
-  rw [HahnSeries.C_apply, HahnSeries.coeff_single]
-  split_ifs
-  · exact hc
-  · exact K.zero_mem
-
 /-- A product `∏ (1 - ζ_N^m x^{e n})` with `n ≤ e n` has an analytic cusp function, and its
-expansion in `x = exp (2πiτ / N)` has its coefficients in `ℚ(ζ_N)`. -/
-private theorem analyticAt_cuspFunction_tprod_and_mem [NeZero N] (m : ℤ) {e : ℕ → ℕ}
-    (he : ∀ n, n ≤ e n) :
+expansion in `x = exp (2πiτ / N)` has its coefficients in any subfield `K` containing the `N`-th
+roots of unity. -/
+private theorem analyticAt_cuspFunction_tprod_and_mem [NeZero N] {K : Subfield ℂ}
+    (hK : ∀ ζ : ℂ, ζ ^ N = 1 → ζ ∈ K) (m : ℤ) {e : ℕ → ℕ} (he : ∀ n, n ≤ e n) :
     AnalyticAt ℂ (cuspFunction N fun τ : ℍ ↦
         ∏' n : ℕ, (1 - cexp (2 * π * I / N) ^ m * 𝕢 N τ ^ e n)) 0 ∧
       (qExpansion N (fun τ : ℍ ↦ ∏' n : ℕ, (1 - cexp (2 * π * I / N) ^ m * 𝕢 N τ ^ e n)) :
-          LaurentSeries ℂ) ∈ laurentSubfield (Subfield.closure {z : ℂ | z ^ N = 1}) := by
+          LaurentSeries ℂ) ∈ TauCeti.LaurentSeries.coeffSubfield K := by
   have hN : (0 : ℝ) < N := Nat.cast_pos.mpr (NeZero.pos N)
   have hζ := Complex.isPrimitiveRoot_exp N (NeZero.ne N)
   have hc (_ : ℕ) : ‖cexp (2 * π * I / N) ^ m‖ ≤ 1 := by
     rw [norm_zpow, hζ.norm'_eq_one (NeZero.ne N), one_zpow]
   exact ⟨UpperHalfPlane.analyticAt_cuspFunction_tprod_one_sub_mul_qParam_pow hN hc he,
-    coe_mem_laurentSubfield <| UpperHalfPlane.qExpansion_tprod_one_sub_mul_qParam_pow_coeff_mem hN
-      (fun _ ↦ zpow_mem (Subfield.subset_closure hζ.pow_eq_one) m) hc he⟩
+    TauCeti.LaurentSeries.coe_mem_coeffSubfield.mpr <|
+      UpperHalfPlane.qExpansion_tprod_one_sub_mul_qParam_pow_coeff_mem hN
+        (fun _ ↦ zpow_mem (hK _ hζ.pow_eq_one) m) hc he⟩
 
 /-- For `0 ≤ α < N` and `6k = tN`, the function `g_{(α/N, β/N)}^{12k}` is meromorphic at `∞`
-and its Laurent expansion in `x = exp (2πiτ / N)` has its coefficients in `ℚ(ζ_N)`. -/
-private theorem laurentQExpansion_siegelFunction_div_pow_mem [NeZero N] {α : ℕ} (hα : α < N)
-    (β : ℤ) {k t : ℕ} (hkt : 6 * k = t * N) :
+and its Laurent expansion in `x = exp (2πiτ / N)` has its coefficients in any subfield `K`
+containing the `N`-th roots of unity. -/
+private theorem laurentQExpansion_siegelFunction_div_pow_mem [NeZero N] {K : Subfield ℂ}
+    (hK : ∀ ζ : ℂ, ζ ^ N = 1 → ζ ∈ K) {α : ℕ} (hα : α < N) (β : ℤ) {k t : ℕ}
+    (hkt : 6 * k = t * N) :
     MeromorphicAt (cuspFunction N fun τ : ℍ ↦
         siegelFunction ![(α / N : ℝ), (β / N : ℝ)] τ ^ (12 * k)) 0 ∧
       UpperHalfPlane.laurentQExpansion N
           (fun τ : ℍ ↦ siegelFunction ![(α / N : ℝ), (β / N : ℝ)] τ ^ (12 * k)) ∈
-        laurentSubfield (Subfield.closure {z : ℂ | z ^ N = 1}) := by
-  set K := Subfield.closure {z : ℂ | z ^ N = 1}
+        TauCeti.LaurentSeries.coeffSubfield K := by
   set ζ := cexp (2 * π * I / N)
   have hN : (0 : ℝ) < N := Nat.cast_pos.mpr (NeZero.pos N)
   -- the two products have analytic cusp functions with coefficients in `ℚ(ζ_N)`
-  obtain ⟨hP₁, hP₁K⟩ := analyticAt_cuspFunction_tprod_and_mem (N := N) β (e := fun n ↦ N * n + α)
+  obtain ⟨hP₁, hP₁K⟩ := analyticAt_cuspFunction_tprod_and_mem (N := N) hK β (e := fun n ↦ N * n + α)
     fun n ↦ Nat.le_add_right_of_le (Nat.le_mul_of_pos_left n (NeZero.pos N))
-  obtain ⟨hP₂, hP₂K⟩ := analyticAt_cuspFunction_tprod_and_mem (N := N) (-β)
+  obtain ⟨hP₂, hP₂K⟩ := analyticAt_cuspFunction_tprod_and_mem (N := N) hK (-β)
     (e := fun n ↦ N * (n + 1) - α) fun n ↦ by
       have h₁ : n ≤ N * n := Nat.le_mul_of_pos_left n (NeZero.pos N)
       have h₂ : N * (n + 1) = N * n + N := by ring
@@ -279,25 +254,27 @@ private theorem laurentQExpansion_siegelFunction_div_pow_mem [NeZero N] {α : �
     UpperHalfPlane.laurentQExpansion_of_analyticAt hP₁,
     UpperHalfPlane.laurentQExpansion_of_analyticAt hP₂]
   -- every factor has its coefficients in `ℚ(ζ_N)`
-  have hXK : ((PowerSeries.X : PowerSeries ℂ) : LaurentSeries ℂ) ∈ laurentSubfield K :=
-    coe_mem_laurentSubfield fun n ↦ by
+  have hXK : ((PowerSeries.X : PowerSeries ℂ) : LaurentSeries ℂ) ∈
+      TauCeti.LaurentSeries.coeffSubfield K :=
+    TauCeti.LaurentSeries.coe_mem_coeffSubfield.mpr fun n ↦ by
       rw [PowerSeries.coeff_X]
       split_ifs
       · exact K.one_mem
       · exact K.zero_mem
-  have hζK : ζ ∈ K :=
-    Subfield.subset_closure (Complex.isPrimitiveRoot_exp N (NeZero.ne N)).pow_eq_one
-  exact mul_mem (C_mem_laurentSubfield (zpow_mem hζK _))
+  have hζK : ζ ∈ K := hK _ (Complex.isPrimitiveRoot_exp N (NeZero.ne N)).pow_eq_one
+  exact mul_mem (TauCeti.LaurentSeries.C_mem_coeffSubfield.mpr (zpow_mem hζK _))
     (mul_mem (zpow_mem hXK _) (pow_mem (mul_mem hP₁K hP₂K) _))
 
 /-- For every `a ∈ ℤ²`, `g_{a/N}^{12N / gcd(6, N)}` is meromorphic at `∞` and its Laurent expansion
-in `x = exp (2πiτ / N)` has its coefficients in `ℚ(ζ_N)`. -/
-private theorem laurentQExpansion_siegelFunction_pow_mem [NeZero N] (a : Fin 2 → ℤ) :
+in `x = exp (2πiτ / N)` has its coefficients in any subfield `K` containing the `N`-th roots of
+unity. -/
+private theorem laurentQExpansion_siegelFunction_pow_mem [NeZero N] {K : Subfield ℂ}
+    (hK : ∀ ζ : ℂ, ζ ^ N = 1 → ζ ∈ K) (a : Fin 2 → ℤ) :
     MeromorphicAt (cuspFunction N fun τ : ℍ ↦
         siegelFunction (fun j ↦ (a j : ℝ) / N) τ ^ (12 * N / Nat.gcd 6 N)) 0 ∧
       UpperHalfPlane.laurentQExpansion N
           (fun τ : ℍ ↦ siegelFunction (fun j ↦ (a j : ℝ) / N) τ ^ (12 * N / Nat.gcd 6 N)) ∈
-        laurentSubfield (Subfield.closure {z : ℂ | z ^ N = 1}) := by
+        TauCeti.LaurentSeries.coeffSubfield K := by
   have hα : (a 0 % N).toNat < N := by
     have hN : (0 : ℤ) < N := Int.natCast_pos.mpr (NeZero.pos N)
     have := Int.emod_lt_of_pos (a 0) hN
@@ -305,25 +282,54 @@ private theorem laurentQExpansion_siegelFunction_pow_mem [NeZero N] (a : Fin 2 �
     omega
   rw [Nat.mul_div_assoc _ (Nat.gcd_dvd_right 6 N)]
   simp_rw [siegelFunction_div_pow_eq_emod a (six_mul_div_gcd N)]
-  exact laurentQExpansion_siegelFunction_div_pow_mem hα (a 1) (six_mul_div_gcd N)
+  exact laurentQExpansion_siegelFunction_div_pow_mem hK hα (a 1) (six_mul_div_gcd N)
 
 /-- **`g_{a/N}^{12N / gcd(6, N)}` is meromorphic at `∞`**: its cusp function in
 `x = exp (2πiτ / N)` is meromorphic at `0`. -/
 theorem meromorphicAt_cuspFunction_siegelFunction_pow [NeZero N] (a : Fin 2 → ℤ) :
     MeromorphicAt (cuspFunction N fun τ : ℍ ↦
       siegelFunction (fun j ↦ (a j : ℝ) / N) τ ^ (12 * N / Nat.gcd 6 N)) 0 :=
-  (laurentQExpansion_siegelFunction_pow_mem a).1
+  (laurentQExpansion_siegelFunction_pow_mem (K := ⊤) (fun _ _ ↦ Subfield.mem_top _) a).1
 
 /-- **The Fourier coefficients of `g_{a/N}^{12N / gcd(6, N)}` lie in `ℚ(ζ_N)`** (Shin,
 Remark 2.2): for every `a ∈ ℤ²`, the Laurent expansion at `∞` in `x = exp (2πiτ / N)` has its
-coefficients in the subfield of `ℂ` generated by the `N`-th roots of unity. -/
-theorem laurentQExpansion_siegelFunction_pow_coeff_mem [NeZero N] (a : Fin 2 → ℤ) (n : ℤ) :
+coefficients in every subfield `K` of `ℂ` containing the `N`-th roots of unity. -/
+theorem laurentQExpansion_siegelFunction_pow_coeff_mem [NeZero N] {K : Subfield ℂ}
+    (hK : ∀ ζ : ℂ, ζ ^ N = 1 → ζ ∈ K) (a : Fin 2 → ℤ) (n : ℤ) :
     (UpperHalfPlane.laurentQExpansion N fun τ : ℍ ↦
-        siegelFunction (fun j ↦ (a j : ℝ) / N) τ ^ (12 * N / Nat.gcd 6 N)).coeff n ∈
-      Subfield.closure {z : ℂ | z ^ N = 1} :=
-  mem_laurentSubfield.mp (laurentQExpansion_siegelFunction_pow_mem a).2 n
+        siegelFunction (fun j ↦ (a j : ℝ) / N) τ ^ (12 * N / Nat.gcd 6 N)).coeff n ∈ K :=
+  TauCeti.LaurentSeries.mem_coeffSubfield.mp (laurentQExpansion_siegelFunction_pow_mem hK a).2 n
 
 /-! ### Siegel modular units in `F_N` -/
+
+/-- **Siegel modular units with exponents divisible by `12N / gcd(6, N)` have Fourier coefficients
+in `ℚ(ζ_N)`.** If `12N / gcd(6, N)` divides every exponent `mᵢ`, then the Laurent expansion at `∞`
+of `∏ g_{aᵢ/N}^{mᵢ}` has its coefficients in every subfield `K` of `ℂ` containing the `N`-th roots
+of unity. When the Kubert–Lang conditions fail, the unit is `0` by definition. -/
+theorem siegelMeromorphicFunction_mem_coeffSubfield [NeZero N] {K : Subfield ℂ}
+    (hK : ∀ ζ : ℂ, ζ ^ N = 1 → ζ ∈ K) {ι : Type*} {s : Finset ι} {a : ι → Fin 2 → ℤ}
+    {m : ι → ℤ} (hm : ∀ i ∈ s, ((12 * N / Nat.gcd 6 N : ℕ) : ℤ) ∣ m i) :
+    siegelMeromorphicFunction N s a m ∈ coeffSubfield (cuspDatumInftyGamma N) K := by
+  by_cases h : IsSiegelUnitData N s a m
+  swap
+  · rw [siegelMeromorphicFunction_of_not h]
+    exact zero_mem _
+  have hG (i : ι) := laurentQExpansion_siegelFunction_pow_mem (N := N) hK (a i)
+  have hfun : (fun τ : ℍ ↦
+      (siegelMeromorphicFunction N s a m).finitePart (ofQuotient (Quotient.mk _ τ))) =
+        ∏ i ∈ s, (fun τ : ℍ ↦ siegelFunction (fun j ↦ (a i j : ℝ) / N) τ ^
+          (12 * N / Nat.gcd 6 N)) ^ (m i / (12 * N / Nat.gcd 6 N : ℕ)) := by
+    funext τ
+    rw [finitePart_siegelMeromorphicFunction_ofQuotient_mk h, Finset.prod_apply]
+    refine Finset.prod_congr rfl fun i hi ↦ ?_
+    simp only [Pi.pow_apply]
+    rw [← zpow_natCast, ← zpow_mul, Int.mul_ediv_cancel' (hm i hi)]
+  refine (mem_coeffSubfield _).mpr fun n ↦ TauCeti.LaurentSeries.mem_coeffSubfield.mp ?_ n
+  rw [laurentQExpansion_cuspDatumInftyGamma, hfun, UpperHalfPlane.laurentQExpansion_prod
+    fun i _ ↦ UpperHalfPlane.meromorphicAt_cuspFunction_zpow (hG i).1 _]
+  exact prod_mem fun i _ ↦ by
+    rw [UpperHalfPlane.laurentQExpansion_zpow (hG i).1]
+    exact zpow_mem (hG i).2 _
 
 /-- **Siegel modular units with exponents divisible by `12N / gcd(6, N)` lie in `F_N`.** If
 `12N / gcd(6, N)` divides every exponent `mᵢ`, then `∏ g_{aᵢ/N}^{mᵢ}` is a modular function of
@@ -334,25 +340,7 @@ theorem siegelMeromorphicFunction_mem_modularFunctionField [NeZero N] {ι : Type
     {s : Finset ι} {a : ι → Fin 2 → ℤ} {m : ι → ℤ}
     (hm : ∀ i ∈ s, ((12 * N / Nat.gcd 6 N : ℕ) : ℤ) ∣ m i) :
     siegelMeromorphicFunction N s a m ∈ modularFunctionField N := by
-  by_cases h : IsSiegelUnitData N s a m
-  swap
-  · rw [siegelMeromorphicFunction_of_not h]
-    exact zero_mem _
-  have hG (i : ι) := laurentQExpansion_siegelFunction_pow_mem (N := N) (a i)
-  have hfun : (fun τ : ℍ ↦
-      (siegelMeromorphicFunction N s a m).finitePart (ofQuotient (Quotient.mk _ τ))) =
-        ∏ i ∈ s, (fun τ : ℍ ↦ siegelFunction (fun j ↦ (a i j : ℝ) / N) τ ^
-          (12 * N / Nat.gcd 6 N)) ^ (m i / (12 * N / Nat.gcd 6 N : ℕ)) := by
-    funext τ
-    rw [finitePart_siegelMeromorphicFunction_ofQuotient_mk h, Finset.prod_apply]
-    refine Finset.prod_congr rfl fun i hi ↦ ?_
-    simp only [Pi.pow_apply]
-    rw [← zpow_natCast, ← zpow_mul, Int.mul_ediv_cancel' (hm i hi)]
-  refine mem_modularFunctionField.mpr fun n ↦ mem_laurentSubfield.mp ?_ n
-  rw [laurentQExpansion_cuspDatumInftyGamma, hfun, UpperHalfPlane.laurentQExpansion_prod
-    fun i _ ↦ UpperHalfPlane.meromorphicAt_cuspFunction_zpow (hG i).1 _]
-  exact prod_mem fun i _ ↦ by
-    rw [UpperHalfPlane.laurentQExpansion_zpow (hG i).1]
-    exact zpow_mem (hG i).2 _
+  rw [modularFunctionField_def]
+  exact siegelMeromorphicFunction_mem_coeffSubfield (fun _ hζ ↦ Subfield.subset_closure hζ) hm
 
 end TauCeti.ModularForm

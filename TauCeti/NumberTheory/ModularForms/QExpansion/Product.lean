@@ -8,8 +8,9 @@ module
 public import TauCeti.NumberTheory.ModularForms.QExpansion.Basic
 import Mathlib.Analysis.Complex.LocallyUniformLimit
 import Mathlib.Analysis.Normed.Module.MultipliableUniformlyOn
+import TauCeti.Analysis.Analytic.TaylorSeries
 import TauCeti.Analysis.Calculus.Deriv.Polynomial
-import TauCeti.Analysis.Complex.IteratedDeriv
+import TauCeti.Analysis.Complex.Taylor.Basic
 
 /-!
 # Taylor coefficients of infinite products of monomial factors
@@ -20,10 +21,10 @@ Let `K` be a subfield of `ℂ`, let `c n ∈ K` be bounded and let `n ≤ e n`. 
 
 converges near `0` and is analytic there, and its Taylor coefficients at `0` lie in `K`. Indeed
 the partial products are polynomials with coefficients in `K`, they converge locally uniformly
-near `0`, so their derivatives at `0` converge to those of `P`
-(`TendstoLocallyUniformlyOn.iteratedDeriv`), and the coefficient of `xᵏ` of the partial products
-stops changing once the factors have degree greater than `k`. No closedness of `K` is needed:
-each Taylor coefficient of `P` is a coefficient of one partial product.
+near `0`, and the coefficient of `xᵏ` of the partial products stops changing once the factors
+have degree greater than `k`. So this eventual coefficient is the Taylor coefficient of `P`
+(`TendstoLocallyUniformlyOn.taylorSeries_eq_of_eventually_coeff_eq`). No closedness of `K` is
+needed: each Taylor coefficient of `P` is a coefficient of one partial product.
 
 Products of this shape are the `q`-expansions of eta products and Siegel functions, with `x` the
 `q`-parameter `q = exp (2πiτ / h)` and `c n` roots of unity. Pulled back along the `q`-parameter,
@@ -115,17 +116,18 @@ the partial product over `n ≤ k`. -/
 theorem iteratedDeriv_tprod_one_sub_mul_pow_div_factorial_mem (hcK : ∀ n, c n ∈ K)
     (hc : ∀ n, ‖c n‖ ≤ B) (he : ∀ n, n ≤ e n) (k : ℕ) :
     iteratedDeriv k (fun x ↦ ∏' n, (1 - c n * x ^ e n)) 0 / k ! ∈ K := by
-  have htend := ((tendstoLocallyUniformlyOn_eval_partialProd hcK hc he).iteratedDeriv
+  have hT := (tendstoLocallyUniformlyOn_eval_partialProd hcK hc he
+    ).taylorSeries_eq_of_eventually_coeff_eq
+    (P := PowerSeries.mk fun k ↦ ((partialProd hcK e (k + 1)).coeff k : ℂ))
     (Eventually.of_forall fun _ ↦ (Polynomial.differentiable _).differentiableOn)
-    Metric.isOpen_ball k).tendsto_at (Metric.mem_ball_self (by norm_num))
-  have hconst : ∀ᶠ M in atTop,
-      iteratedDeriv k (fun x ↦ ((partialProd hcK e M).map K.subtype).eval x) 0 =
-        k ! * ((partialProd hcK e (k + 1)).coeff k : ℂ) := by
-    filter_upwards [eventually_ge_atTop (k + 1)] with M hM
-    rw [Polynomial.iteratedDeriv_eval_zero, coeff_map, coeff_partialProd_eq hcK he hM,
-      Subfield.subtype_apply]
-  rw [tendsto_nhds_unique htend (tendsto_const_nhds.congr' (EventuallyEq.symm hconst)),
-    mul_div_cancel_left₀ _ (by exact_mod_cast k.factorial_ne_zero)]
+    Metric.isOpen_ball (Metric.mem_ball_self (by norm_num)) fun k ↦ by
+      filter_upwards [eventually_ge_atTop (k + 1)] with M hM
+      rw [((Polynomial.differentiable _).analyticAt 0).coeff_taylorSeries_eq_iteratedDeriv_div,
+        Polynomial.iteratedDeriv_eval_zero, coeff_map, coeff_partialProd_eq hcK he hM,
+        mul_div_cancel_left₀ _ (by exact_mod_cast k.factorial_ne_zero), PowerSeries.coeff_mk,
+        Subfield.subtype_apply]
+  rw [← (analyticAt_tprod_one_sub_mul_pow hc he).coeff_taylorSeries_eq_iteratedDeriv_div, hT,
+    PowerSeries.coeff_mk]
   exact SetLike.coe_mem _
 
 namespace UpperHalfPlane
