@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Logic.Function.DependsOn
 public import Mathlib.Topology.LocallyConstant.Basic
+import TauCeti.Topology.Constructions.Pi
 
 /-!
 # Uniform local constancy on compact sets
@@ -22,6 +23,15 @@ functions on `X` is locally constant as soon as `Function.uncurry f` is
 family of bundled functions, valued in any `FunLike` type. For functions with values in a discrete
 space, local constancy is continuity, so such a family `F : P → C` is continuous, for any topology
 on `C`, as soon as `(p, x) ↦ F p x` is continuous (`Continuous.of_uncurry_coe`).
+
+If `φ` is locally constant and constant off a compact set, then composing it with a jointly
+continuous family of maps `f p` that have jointly continuous left inverses gives a locally constant
+family `p ↦ φ ∘ f p` (`IsLocallyConstant.comp_of_leftInverse`). This is
+`New.schwartzBruhat.isLocallyConstant_curry` of `lsernau/grh-lean` at commit
+`72fead102f663d5c7a407964a13dc0cf9d977207`,
+[grh/src/Lib/Adelic/Adeles/LocalFactors.lean](https://github.com/lsernau/grh-lean/blob/72fead102f663d5c7a407964a13dc0cf9d977207/grh/src/Lib/Adelic/Adeles/LocalFactors.lean)
+(Apache 2.0, Copyright 2026 Anthropic, PBC),
+generalized from compactly supported complex functions to functions constant off a compact set.
 
 A locally constant function takes only finitely many values on a compact set
 (`IsLocallyConstant.finite_image_of_isCompact`), extending Mathlib's
@@ -50,11 +60,9 @@ theorem exists_finset_dependsOn {ι : Type*} {π : ι → Type*} [∀ i, Topolog
   -- Each fibre of `f` is open, so it contains a basic cylinder around each of its points.
   choose I u hu hsub using fun x ↦ isOpen_pi_iff.1 (hf.isOpen_fiber (f x)) x rfl
   -- Finitely many of these cylinders cover the compact product.
-  obtain ⟨t, ht⟩ := isCompact_univ.elim_finite_subcover (fun x ↦ (I x : Set ι).pi (u x))
-    (fun x ↦ isOpen_set_pi (I x).finite_toSet fun i hi ↦ (hu x i hi).1)
-    fun x _ ↦ Set.mem_iUnion.2 ⟨x, fun i hi ↦ (hu x i hi).2⟩
+  obtain ⟨t, ht⟩ := TauCeti.exists_finset_forall_exists_mem_set_pi I u hu
   refine ⟨t.biUnion I, fun y y' hyy' ↦ ?_⟩
-  obtain ⟨x, hx, hy⟩ := Set.mem_iUnion₂.1 (ht (Set.mem_univ y))
+  obtain ⟨x, hx, hy⟩ := ht y
   have hy' : y' ∈ (I x : Set ι).pi (u x) := fun i hi ↦
     hyy' i (Finset.mem_biUnion.2 ⟨x, hx, hi⟩) ▸ hy i hi
   exact (hsub x hy).trans (hsub x hy').symm
@@ -86,6 +94,36 @@ theorem of_uncurry [CompactSpace X] {f : P → X → A} (hf : IsLocallyConstant 
 theorem of_uncurry_coe [CompactSpace X] {C : Type*} [FunLike C X A] {F : P → C}
     (hF : IsLocallyConstant (Function.uncurry fun p x ↦ F p x)) : IsLocallyConstant F :=
   desc F DFunLike.coe (of_uncurry hF) DFunLike.coe_injective
+
+/-- Let `f p : Y → X` be maps with left inverses `g p`, both jointly continuous in the parameter
+`p` and the point. If `φ` is locally constant and equal to a constant `a` off a compact set, then
+the family `p ↦ φ ∘ f p` is locally constant in `p`. -/
+theorem comp_of_leftInverse {Y : Type*} [TopologicalSpace Y] {φ : X → A}
+    (hφ : IsLocallyConstant φ) {K : Set X} (hK : IsCompact K) {a : A} (hφK : ∀ x ∉ K, φ x = a)
+    {f : P → Y → X} {g : P → X → Y} (hgf : ∀ p, Function.LeftInverse (g p) (f p))
+    (hf : Continuous (Function.uncurry f)) (hg : Continuous (Function.uncurry g)) :
+    IsLocallyConstant fun p y ↦ φ (f p y) := by
+  refine (iff_exists_open _).2 fun k ↦ ?_
+  -- The functions `x ↦ φ (f p (g q x))` agree on `K` for `(p, q)` near `(k, k)`.
+  have hψ : IsLocallyConstant fun z : X × P × P ↦ φ (f z.2.1 (g z.2.2 z.1)) :=
+    hφ.comp_continuous (hf.comp (continuous_snd.fst.prodMk
+      (hg.comp (continuous_snd.snd.prodMk continuous_fst))))
+  obtain ⟨V, hV, hkV, hVK⟩ := hψ.exists_isOpen_forall_mem_eq hK (k, k)
+  obtain ⟨U, hU, hkU, hUV⟩ := exists_nhds_square (hV.mem_nhds hkV)
+  -- If `φ (f q y) ≠ a`, compare `(p, q)` with `(q, q)` at the point `f q y` of `K`.
+  have key {p q : P} (hp : p ∈ U) (hq : q ∈ U) {y : Y} (hy : φ (f q y) ≠ a) :
+      φ (f p y) = φ (f q y) := by
+    have hx : f q y ∈ K := by_contra fun h ↦ hy (hφK _ h)
+    have h₁ := hVK (p, q) (hUV ⟨hp, hq⟩) _ hx
+    have h₂ := hVK (q, q) (hUV ⟨hq, hq⟩) _ hx
+    rw [hgf q y] at h₁ h₂
+    exact h₁.trans h₂.symm
+  refine ⟨U, hU, hkU, fun p hp ↦ funext fun y ↦ ?_⟩
+  by_cases hk : φ (f k y) = a
+  · by_cases hpa : φ (f p y) = a
+    · rw [hk, hpa]
+    · exact (key hkU hp hpa).symm
+  · exact key hp hkU hk
 
 end IsLocallyConstant
 

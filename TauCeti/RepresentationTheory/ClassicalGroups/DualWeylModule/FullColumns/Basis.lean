@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.FullColumns.Basic
 
+import TauCeti.Algebra.MvPolynomial.Coeff
 import TauCeti.Combinatorics.Young.OfRowLens
 import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Integrality
 
@@ -21,11 +22,13 @@ bideterminant basis of `dualWeylModule R N (fun s => ν.rowLen s)` to a basis in
 `BoundedSSYT N μ`, whose elements are `Δ ^ d * bideterminant R μ (hμ.trans hN) (ssytFilling T)`
 (`TauCeti.DualWeylModule.fullColumnsBasis`), where `Δ` is the leading `N × N` minor.
 
-Combining this reindexing with `AddSubgroup.mem_of_forall_coeff_sum_smul_bideterminant_mem` gives
-the determinant-shifted additive-subgroup integrality property: if an additive subgroup `A ≤ R`
-contains all polynomial coefficients of
-`∑ T, x T • (Δ ^ d * bideterminant R μ (hμ.trans hN) (ssytFilling T))`, then `A` contains every
-scalar `x T`.
+Combining this reindexing with `TauCeti.DualWeylModule.exists_int_dual_coeffs_bideterminant`
+gives finite integer dual functionals on monomial coefficients for `Δ ^ d * b_T`
+(`TauCeti.DualWeylModule.exists_int_dual_coeffs_pow_mul_bideterminant`), and
+`AddSubgroup.mem_of_forall_coeff_sum_smul_map_intCast_mem` then yields the determinant-shifted
+additive-subgroup integrality property: if an additive subgroup `A ≤ R` contains all polynomial
+coefficients of `∑ T, x T • (Δ ^ d * bideterminant R μ (hμ.trans hN) (ssytFilling T))`, then `A`
+contains every scalar `x T`.
 
 ## Main definitions
 
@@ -37,6 +40,9 @@ scalar `x T`.
 
 * `TauCeti.DualWeylModule.coe_fullColumnsBasis`: the basis vector at `T` is
   `mvPolynomialMinor R id (Fin.castLE hN) ^ d * bideterminant R μ (hμ.trans hN) (ssytFilling T)`.
+* `TauCeti.DualWeylModule.exists_int_dual_coeffs_pow_mul_bideterminant`: finite integer dual
+  functionals on monomial coefficients for determinant-shifted standard bideterminants
+  `Δ ^ d * b_T`.
 * `AddSubgroup.mem_of_forall_coeff_sum_smul_pow_mul_bideterminant_mem`: if an additive subgroup
   `A ≤ R` contains all coefficients of `∑ T, x T • (Δ ^ d * b_T)` when `μ.colLen 0 ≤ N ≤ n`, it
   contains all `x T`.
@@ -82,6 +88,33 @@ theorem coe_fullColumnsBasis (hμ : μ.colLen 0 ≤ N) (hν : ν.colLen 0 ≤ N)
 
 end FullColumnsBasis
 
+/-- Determinant-shifted standard bideterminants `Δ ^ d * b_T` over `ℤ` (where `Δ` is the minor of
+the `N × n` matrix of variables on all rows and the first `N` columns) admit finite integer dual
+functionals on monomial coefficients. -/
+theorem exists_int_dual_coeffs_pow_mul_bideterminant {N n d : ℕ} (μ : YoungDiagram)
+    (hμ : μ.colLen 0 ≤ N) (hN : N ≤ n) [DecidableEq (BoundedSSYT N μ)] :
+    ∃ (S : Finset (Fin N × Fin n →₀ ℕ)) (c : BoundedSSYT N μ → (Fin N × Fin n →₀ ℕ) → ℤ),
+      ∀ T U : BoundedSSYT N μ,
+        ∑ m ∈ S, c T m * (mvPolynomialMinor ℤ id (Fin.castLE hN) ^ d *
+          bideterminant ℤ μ (hμ.trans hN) (ssytFilling U)).coeff m =
+          if T = U then 1 else 0 := by
+  classical
+  let ν : YoungDiagram :=
+    YoungDiagram.ofRowLensFin (fun i : Fin N => μ.rowLen i + d)
+      (fun _ _ h => Nat.add_le_add_right (μ.rowLen_anti _ _ h) d)
+  have hν : ν.colLen 0 ≤ N := YoungDiagram.colLen_zero_ofRowLensFin_le _ _
+  have hrow : ∀ i < N, ν.rowLen i = μ.rowLen i + d := fun i hi =>
+    YoungDiagram.rowLen_ofRowLensFin _ _ ⟨i, hi⟩
+  let e := BoundedSSYT.fullColumnsEquiv hμ hν hrow
+  obtain ⟨S, c, hc⟩ := exists_int_dual_coeffs_bideterminant N ν (hν.trans hN)
+  refine ⟨S, fun T m ↦ c (e.symm T) m, fun T U ↦ ?_⟩
+  have hU : mvPolynomialMinor ℤ id (Fin.castLE hN) ^ d *
+      bideterminant ℤ μ (hμ.trans hN) (ssytFilling U) =
+      bideterminant ℤ ν (hν.trans hN) (ssytFilling (e.symm U)) := by
+    rw [bideterminant_ssytFilling_eq_pow_mul hμ hν hrow hN, Equiv.apply_symm_apply]
+  rw [hU, hc (e.symm T) (e.symm U)]
+  simp only [e.symm.injective.eq_iff]
+
 /-- **Additive-subgroup integrality for determinant-shifted standard bideterminants.** Over any
 commutative ring `R`, if `μ.colLen 0 ≤ N ≤ n` and an additive subgroup `A ≤ R` contains every
 polynomial coefficient of `∑ T, x T • (Δ ^ d * bideterminant R μ (hμ.trans hN) (ssytFilling T))`,
@@ -93,24 +126,11 @@ theorem _root_.AddSubgroup.mem_of_forall_coeff_sum_smul_pow_mul_bideterminant_me
       x T • (mvPolynomialMinor R id (Fin.castLE hN) ^ d *
         bideterminant R μ (hμ.trans hN) (ssytFilling T))).coeff m ∈ A)
     (T : BoundedSSYT N μ) : x T ∈ A := by
-  let ν : YoungDiagram :=
-    YoungDiagram.ofRowLensFin (fun i : Fin N => μ.rowLen i + d)
-      (fun _ _ h => Nat.add_le_add_right (μ.rowLen_anti _ _ h) d)
-  have hν : ν.colLen 0 ≤ N := YoungDiagram.colLen_zero_ofRowLensFin_le _ _
-  have hrow : ∀ i < N, ν.rowLen i = μ.rowLen i + d := fun i hi =>
-    YoungDiagram.rowLen_ofRowLensFin _ _ ⟨i, hi⟩
-  let e := BoundedSSYT.fullColumnsEquiv hμ hν hrow
-  have hx' : ∀ m, (∑ U : BoundedSSYT N ν,
-      x (e U) • bideterminant R ν (hν.trans hN) (ssytFilling U)).coeff m ∈ A := by
-    intro m
-    have hEq : ∑ U : BoundedSSYT N ν,
-          x (e U) • bideterminant R ν (hν.trans hN) (ssytFilling U) =
-        ∑ T' : BoundedSSYT N μ, x T' • (mvPolynomialMinor R id (Fin.castLE hN) ^ d *
-          bideterminant R μ (hμ.trans hN) (ssytFilling T')) := by
-      simp_rw [bideterminant_ssytFilling_eq_pow_mul hμ hν hrow hN]
-      exact Fintype.sum_equiv e _ _ fun _ => rfl
-    rw [hEq]
-    exact hx m
-  simpa [e] using A.mem_of_forall_coeff_sum_smul_bideterminant_mem (hν.trans hN) hx' (e.symm T)
+  classical
+  obtain ⟨S, c, hc⟩ := exists_int_dual_coeffs_pow_mul_bideterminant (d := d) μ hμ hN
+  refine A.mem_of_forall_coeff_sum_smul_map_intCast_mem
+    (fun U ↦ mvPolynomialMinor ℤ id (Fin.castLE hN) ^ d *
+      bideterminant ℤ μ (hμ.trans hN) (ssytFilling U)) hc (fun m ↦ ?_) T
+  simpa only [map_mul, map_pow, map_mvPolynomialMinor, map_bideterminant] using hx m
 
 end TauCeti.DualWeylModule

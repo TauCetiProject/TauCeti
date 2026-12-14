@@ -8,7 +8,12 @@ module
 public import Mathlib.RingTheory.Localization.AtPrime.Basic
 public import TauCeti.RingTheory.Nullstellensatz
 import Mathlib.Algebra.Module.Torsion.Field
+import Mathlib.Algebra.MvPolynomial.Equiv
+import Mathlib.RingTheory.Polynomial.Basic
 import Mathlib.RingTheory.Spectrum.Prime.Noetherian
+import TauCeti.RingTheory.Artinian.Finite
+import TauCeti.RingTheory.MvPolynomial.ZeroDimensional.PointCount
+import TauCeti.RingTheory.MvPolynomial.ZeroLocus
 
 /-!
 # The multiplicity of a point of a polynomial ideal
@@ -33,6 +38,8 @@ Polynomial Equations*, Proposition 2.5, p. 16). For `a ∉ zeroLocus K I` it is 
   `Module.finrank K` of the localization of `A` at `P`.
 * `MvPolynomial.pointMultiplicity_eq_zero_of_notMem`: the multiplicity of a point outside
   `zeroLocus K I` is `0`.
+* `MvPolynomial.pointMultiplicity_bot`: with at least one variable, every point of the zero
+  ideal has multiplicity `0`, because its local ring is infinite-dimensional.
 * `MvPolynomial.pointMultiplicity_pos_iff_mem_and_finite`: the multiplicity of `a` is positive
   exactly when `a ∈ zeroLocus K I` and the quotient defining it is finite-dimensional.
 * `MvPolynomial.pointMultiplicity_pos_iff`: when `A` is finite-dimensional, the multiplicity of
@@ -42,6 +49,8 @@ Polynomial Equations*, Proposition 2.5, p. 16). For `a ∉ zeroLocus K I` it is 
   `A`.
   This is the count of points with multiplicity (Sturmfels, Proposition 2.1, p. 13), and the
   degree comparison in Cox's proof of Stickelberger's formula.
+* `Ideal.isRadical_iff_forall_pointMultiplicity_eq_one`: under the same hypotheses, `I` is
+  radical exactly when every point of `I` has multiplicity `1`.
 -/
 
 public section
@@ -67,6 +76,23 @@ theorem pointMultiplicity_def (I : Ideal (MvPolynomial σ K)) (a : σ → K) :
       Module.finrank K (Localization.AtPrime (vanishingIdeal K {a} : Ideal (MvPolynomial σ K)) ⧸
         I.map (algebraMap (MvPolynomial σ K) (Localization.AtPrime (vanishingIdeal K {a})))) :=
   (rfl)
+
+/-- If there is a variable, the multiplicity at a point of the zero ideal is `0`.
+The local ring is infinite-dimensional, so the `Module.finrank` convention gives
+multiplicity `0`. -/
+@[simp]
+theorem pointMultiplicity_bot [Nonempty σ] (a : σ → K) :
+    pointMultiplicity (⊥ : Ideal (MvPolynomial σ K)) a = 0 := by
+  classical
+  let 𝔪 : Ideal (MvPolynomial σ K) := vanishingIdeal K {a}
+  let S := Localization.AtPrime 𝔪
+  rw [pointMultiplicity_def, Ideal.map_bot, (AlgEquiv.quotientBot K S).toLinearEquiv.finrank_eq]
+  refine Module.finrank_of_not_finite fun h ↦ Polynomial.not_finite (R := K) ?_
+  let j := Classical.choice (inferInstance : Nonempty σ)
+  let ι := IsScalarTower.toAlgHom K (MvPolynomial σ K) S
+  exact FiniteDimensional.of_injective (ι.comp (Polynomial.toMvPolynomial j)).toLinearMap
+    ((IsLocalization.injective S 𝔪.primeCompl_le_nonZeroDivisors).comp
+      (Polynomial.toMvPolynomial_injective j))
 
 /-- The multiplicity of a point outside the zero locus of `I` is `0`: some member of `I` does
 not vanish there, so it becomes a unit in the local ring. -/
@@ -126,12 +152,12 @@ theorem pointMultiplicity_pos_of_mem {I : Ideal (MvPolynomial σ K)}
     [Module.Finite K (MvPolynomial σ K ⧸ I)] {a : σ → K} (ha : a ∈ zeroLocus K I) :
     0 < pointMultiplicity I a := by
   let A := MvPolynomial σ K ⧸ I
-  let P := RingHom.ker (Ideal.Quotient.liftₐ I (aeval a) (mem_zeroLocus_iff.mp ha))
+  let P := RingHom.ker (Ideal.Quotient.liftₐ I (aeval a) (mem_zeroLocus_iff.mp ha) :
+    MvPolynomial σ K ⧸ I →+* K)
   have : P.IsPrime := RingHom.ker_isPrime _
   have : IsArtinianRing A := IsArtinianRing.of_finite K A
   have : Module.Finite K (Localization.AtPrime P) :=
-    Module.Finite.of_surjective (IsScalarTower.toAlgHom K A (Localization.AtPrime P)).toLinearMap
-      (IsArtinianRing.localization_surjective P.primeCompl _)
+    .of_isArtinianRing_of_isLocalization P.primeCompl _
   rw [pointMultiplicity_eq_finrank_localization P (comap_ker_liftₐ_aeval ha)]
   exact Module.finrank_pos (R := K) (M := Localization.AtPrime P)
 
@@ -150,18 +176,34 @@ theorem finsum_mem_pointMultiplicity_eq_finrank [IsAlgClosed K] (I : Ideal (MvPo
     ∑ᶠ a ∈ zeroLocus K I, pointMultiplicity I a = Module.finrank K (MvPolynomial σ K ⧸ I) := by
   have : IsArtinianRing (MvPolynomial σ K ⧸ I) := IsArtinianRing.of_finite K _
   have : Fintype (PrimeSpectrum (MvPolynomial σ K ⧸ I)) := Fintype.ofFinite _
-  choose f hf hfP using fun P : PrimeSpectrum (MvPolynomial σ K ⧸ I) ↦
+  choose f _ hfP using fun P : PrimeSpectrum (MvPolynomial σ K ⧸ I) ↦
     Ideal.exists_mem_zeroLocus_comap_eq_vanishingIdeal P.asIdeal
   rw [IsArtinianRing.finrank_eq_sum_primeSpectrum _ K, ← finsum_eq_sum_of_fintype,
     ← finsum_mem_univ fun P : PrimeSpectrum _ ↦ Module.finrank K (Localization.AtPrime P.asIdeal)]
-  refine (finsum_mem_eq_of_bijOn f ⟨fun P _ ↦ hf P, fun P _ Q _ hPQ ↦ ?_, fun a ha ↦ ?_⟩
+  exact (finsum_mem_eq_of_bijOn f (bijOn_zeroLocus_of_comap_eq_vanishingIdeal hfP)
     fun P _ ↦ (pointMultiplicity_eq_finrank_localization P.asIdeal (hfP P)).symm).symm
-  · refine PrimeSpectrum.ext (Ideal.comap_injective_of_surjective _ Ideal.Quotient.mk_surjective ?_)
-    rw [hfP, hfP, hPQ]
-  · have : (RingHom.ker (Ideal.Quotient.liftₐ I (aeval a) (mem_zeroLocus_iff.mp ha))).IsPrime :=
-      RingHom.ker_isPrime _
-    let P : PrimeSpectrum (MvPolynomial σ K ⧸ I) := ⟨_, this⟩
-    exact ⟨P, Set.mem_univ _,
-      vanishingIdeal_singleton_injective ((hfP P).symm.trans (comap_ker_liftₐ_aeval ha))⟩
 
 end MvPolynomial
+
+namespace Ideal
+
+open MvPolynomial
+
+variable {σ K : Type*} [Field K]
+
+/-- Over an algebraically closed field `K`, when `MvPolynomial σ K ⧸ I` is finite-dimensional, `I`
+is radical exactly when every point of `I` has multiplicity `1`. Both say that the points of `I`
+are as many as the dimension of the quotient: the multiplicities are positive at the points and add
+up to that dimension. -/
+theorem isRadical_iff_forall_pointMultiplicity_eq_one [IsAlgClosed K]
+    (I : Ideal (MvPolynomial σ K)) [Module.Finite K (MvPolynomial σ K ⧸ I)] :
+    I.IsRadical ↔ ∀ a ∈ zeroLocus K I, pointMultiplicity I a = 1 := by
+  have hfin : (zeroLocus K I).Finite := I.finite_zeroLocus K
+  rw [← TauCeti.card_zeroLocus_eq_finrank_iff_isRadical K,
+    ← finsum_mem_pointMultiplicity_eq_finrank, finsum_mem_eq_finite_toFinset_sum _ hfin,
+    Nat.card_coe_set_eq, Set.ncard_eq_toFinset_card _ hfin, Finset.card_eq_sum_ones,
+    Finset.sum_eq_sum_iff_of_le fun a ha ↦
+      pointMultiplicity_pos_iff.2 ((Set.Finite.mem_toFinset hfin).1 ha)]
+  simp only [Set.Finite.mem_toFinset, eq_comm]
+
+end Ideal

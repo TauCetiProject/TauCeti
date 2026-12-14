@@ -37,10 +37,18 @@ of `p`, so `N` divides `a_N`. The top term is then a multiple of `ξ · ξ ^ (N 
 which shortens the relation. Since the divided powers `δₙ (f ξ)` satisfy the same relations in
 `E`, sending `ξ ^ n / n!` to `δₙ (f ξ)` is well defined.
 
+The same property holds for the ordinary `p`-adic completion `D^` of `D`
+(`TauCeti.periodPDEnvelopeCompletion`) with its completed divided powers, provided `E` is
+`p`-adically complete and separated: the lift `D → E` extends to `D^` because it maps `p` to `p`,
+and the extension is unique because every element of `D^` is congruent to an element of `D` modulo
+each power of `p`. For Fontaine data, this is the universal property of `A_cris`.
+
 ## Main definitions
 
 * `TauCeti.periodPDEnvelope.lift`: the ring map `D → E` extending `f : A → E` and sending
   `ξ ^ n / n!` to `δₙ (f ξ)`.
+* `TauCeti.periodPDEnvelopeCompletion.lift`: its extension to the completed envelope, for
+  `p`-adically complete `E`.
 
 ## Main results
 
@@ -54,6 +62,12 @@ which shortens the relation. Since the divided powers `δₙ (f ξ)` satisfy the
 * `TauCeti.periodPDEnvelope.lift_self`, `TauCeti.periodPDEnvelope.comp_lift`: `lift` of the
   envelope's own divided powers is the identity, and `lift` commutes with divided power
   morphisms.
+* `TauCeti.periodPDEnvelopeCompletion.isDPMorphism_lift`,
+  `TauCeti.periodPDEnvelopeCompletion.eq_lift`: the completed lift is a divided power morphism, and
+  it is the only ring map from the completed envelope extending `f` and sending `ξ ^ n / n!` to
+  `δₙ (f ξ)`.
+* `TauCeti.periodPDEnvelopeCompletion.existsUnique_isDPMorphism`: the universal property of the
+  completed envelope.
 
 ## References
 
@@ -262,3 +276,102 @@ theorem comp_lift {E' : Type*} [CommRing E'] {I' : Ideal E'} {δ' : DividedPower
 end Lift
 
 end TauCeti.periodPDEnvelope
+
+namespace TauCeti.periodPDEnvelopeCompletion
+
+open periodPDEnvelope (dp)
+
+variable {p : ℕ} [Fact p.Prime] {A : Type*} [CommRing A] [Algebra ℤ_[p] A] {ξ : A}
+
+local notation "D" => periodPDEnvelope p A ξ
+local notation "Dhat" => periodPDEnvelopeCompletion p A ξ
+
+section Lift
+
+variable (h : IsWeaklyRegular A [(p : A), ξ]) {E : Type*} [CommRing E]
+  [IsAdicComplete (Ideal.span {(p : E)}) E] {I : Ideal E} (δ : DividedPowers I) (f : A →+* E)
+  (hf : f ξ ∈ I)
+
+/-- **The universal property of the completed principal envelope**, as a map: for a weakly
+regular pair `(p, ξ)`, divided powers `δ` on an ideal `I` of a `p`-adically complete ring `E` and
+a ring map `f : A → E` with `f ξ ∈ I`, the ring map from the `p`-adic completion of the envelope
+to `E` extending `f` and sending `ξ ^ n / n!` to `δₙ (f ξ)`. -/
+def lift : Dhat →+* E :=
+  AdicCompletion.liftOfComplete (periodPDEnvelope.lift h δ f hf) (Ideal.map_span_natCast _ p).le
+
+/-- On the uncompleted envelope, the completed lift is `TauCeti.periodPDEnvelope.lift`. -/
+@[simp]
+theorem lift_of (x : D) :
+    lift h δ f hf (algebraMap D Dhat x) = periodPDEnvelope.lift h δ f hf x :=
+  AdicCompletion.liftOfComplete_algebraMap _ _ x
+
+/-- The completed lift extends `f`. -/
+@[simp]
+theorem lift_algebraMap (a : A) : lift h δ f hf (algebraMap A Dhat a) = f a := by
+  rw [IsScalarTower.algebraMap_apply A D Dhat, lift_of, periodPDEnvelope.lift_algebraMap]
+
+/-- The completed lift extends `f`, as an equality of ring maps. -/
+theorem lift_comp_algebraMap : (lift h δ f hf).comp (algebraMap A Dhat) = f :=
+  RingHom.ext (lift_algebraMap h δ f hf)
+
+/-- If the divided powers `δ` are compatible with the canonical divided powers of `(p) ⊆ ℤ_[p]`
+and `f` is compatible with the structure maps from `ℤ_[p]`, then the completed lift is a divided
+power morphism from the completed divided powers on the extension of `J = J₀ + p D`. -/
+theorem isDPMorphism_lift [Algebra ℤ_[p] E]
+    (hbase : DividedPowers.IsDPMorphism (PadicInt.dividedPowers p) δ (algebraMap ℤ_[p] E))
+    (hfp : f.comp (algebraMap ℤ_[p] A) = algebraMap ℤ_[p] E) :
+    (dividedPowers p A ξ).IsDPMorphism δ (lift h δ f hf) := by
+  refine DividedPowers.IsDPMorphism.of_comp _ _ _ (algebraMap D Dhat) _ (pdIdeal_def p A ξ)
+    (isDPMorphism_algebraMap_completion p A ξ) ?_
+  have hcomp : (lift h δ f hf).comp (algebraMap D Dhat) = periodPDEnvelope.lift h δ f hf :=
+    RingHom.ext (lift_of h δ f hf)
+  rw [hcomp]
+  exact periodPDEnvelope.isDPMorphism_lift h δ f hf hbase hfp
+
+/-- **Uniqueness of the completed lift.** A ring map from the completed envelope to a
+`p`-adically complete ring, extending `f` and sending each `ξ ^ n / n!` to `δₙ (f ξ)`, is the
+completed lift. Neither continuity nor compatibility with divided powers is assumed. -/
+theorem eq_lift {g : Dhat →+* E} (hg : ∀ a : A, g (algebraMap A Dhat a) = f a)
+    (hdp : ∀ n : ℕ, g (algebraMap D Dhat (dp p A ξ n)) = δ.dpow n (f ξ)) :
+    g = lift h δ f hf :=
+  AdicCompletion.liftOfComplete_unique (Submodule.fg_span_singleton _) _ _
+    ((Ideal.map_span_natCast _ p).le.trans Ideal.span_natCast_le_comap)
+    (periodPDEnvelope.ringHom_ext' p A ξ
+      (fun a ↦ by simp [← IsScalarTower.algebraMap_apply, hg])
+      (fun n ↦ by simp [hdp]))
+
+include h in
+/-- **The universal property of the completed principal envelope.** For a weakly regular pair
+`(p, ξ)` and divided powers `δ` on an ideal `I` of a `p`-adically complete ring `E`, compatible
+with the canonical divided powers of `p`, every `ℤ_[p]`-algebra map `f : A → E` with `f ξ ∈ I`
+extends uniquely to a divided power morphism from the `p`-adic completion of the envelope. -/
+theorem existsUnique_isDPMorphism [Algebra ℤ_[p] E]
+    (hbase : DividedPowers.IsDPMorphism (PadicInt.dividedPowers p) δ (algebraMap ℤ_[p] E))
+    (f : A →ₐ[ℤ_[p]] E) (hf : f ξ ∈ I) :
+    ∃! g : Dhat →+* E,
+      g.comp (algebraMap A Dhat) = f ∧ (dividedPowers p A ξ).IsDPMorphism δ g :=
+  ⟨lift h δ f hf,
+    ⟨lift_comp_algebraMap h δ f hf, isDPMorphism_lift h δ f hf hbase f.comp_algebraMap⟩,
+    fun g hg ↦ eq_lift h δ f hf (fun a ↦ congr($(hg.1) a)) fun n ↦ by
+      rw [← dividedPowers_dpow_algebraMap, ← hg.2.dpow_comp _
+        (closedXiIdeal_le_pdIdeal p A ξ (algebraMap_mem_closedXiIdeal p A ξ)), ← RingHom.comp_apply,
+        hg.1, RingHom.coe_coe]⟩
+
+/-- The completed lift of the structure map along the completed envelope's own divided powers is
+the identity. -/
+@[simp]
+theorem lift_self :
+    lift h (dividedPowers p A ξ) (algebraMap A Dhat)
+        (closedXiIdeal_le_pdIdeal p A ξ (algebraMap_mem_closedXiIdeal p A ξ)) = RingHom.id Dhat :=
+  (eq_lift h _ _ _ (fun _ ↦ rfl) fun n ↦ by simp).symm
+
+/-- Composing the completed lift with a divided power morphism `k` into a `p`-adically complete
+ring gives the completed lift of `k ∘ f`. -/
+theorem comp_lift {E' : Type*} [CommRing E'] [IsAdicComplete (Ideal.span {(p : E')}) E']
+    {I' : Ideal E'} {δ' : DividedPowers I'} {k : E →+* E'} (hk : δ.IsDPMorphism δ' k) :
+    k.comp (lift h δ f hf) = lift h δ' (k.comp f) (hk.ideal_comp (Ideal.mem_map_of_mem _ hf)) :=
+  eq_lift h _ _ _ (by simp) fun n ↦ by simp [hk.dpow_comp _ hf]
+
+end Lift
+
+end TauCeti.periodPDEnvelopeCompletion

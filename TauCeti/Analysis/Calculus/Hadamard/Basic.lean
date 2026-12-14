@@ -8,7 +8,9 @@ module
 public import Mathlib.Analysis.Calculus.TaylorIntegral
 public import TauCeti.Analysis.Calculus.ParametricIntegral.Basic
 import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
+import TauCeti.Analysis.Calculus.ContinuousLinearMapInverse
 import TauCeti.MeasureTheory.Constructions.UnitInterval
+import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Invertible
 
 /-!
 # Smooth Hadamard factorization
@@ -22,13 +24,20 @@ The factor `hadamardFactor f x y`, the averaged derivative of `f` along the segm
 (`ContDiff.contDiff_hadamardFactor_param`). Since `hadamardFactor f x x` is the derivative of `f`
 at `x`, it is invertible for all `x` and `y` near a point where the derivative of `f` is
 invertible (`ContDiff.exists_mem_nhds_isUnit_hadamardFactor`), and it stays within `C` of a linear
-map `A` when the derivative of `f` does along the segment (`norm_hadamardFactor_sub_le`).
+map `A` when the derivative of `f` does along the segment (`norm_hadamardFactor_sub_le`). So when
+the derivative of `f` stays within `‖A⁻¹‖⁻¹ / 2` of a linear equivalence `A` everywhere, all
+derivatives and Hadamard factors of `f` are invertible
+(`ContDiff.isUnit_fderiv_and_hadamardFactor_of_nnNorm_fderiv_sub_le`).
 For a family `Φ : P × D → F` and a basis `b` of `D` it gives Hadamard division in the second
 variable: the difference `Φ (p, y) - Φ (p, 0)` is `∑ i, b.repr y i • G i (p, y)` with each `G i`
 jointly `C^k` when `Φ` is `C^(k + 1)` (`ContDiff.exists_contDiff_sub_eq_sum_smul`). For `D = ℝ`
 this reads `Φ (p, h) - Φ (p, 0) = h • D (p, h)` (`ContDiff.exists_contDiff_sub_eq_smul`); after
 the substitution `τ = b² - h`, a function of `(τ, b)` vanishing on the parabola `τ = b²` is
-`(b² - τ) • Q (τ, b)` (`ContDiff.exists_contDiff_eq_sq_sub_smul`).
+`(b² - τ) • Q (τ, b)` (`ContDiff.exists_contDiff_eq_sq_sub_smul`). On `ℝ^ι`, a function
+vanishing on the face `c i = 0` of the closed orthant near a point is `c i • H c` on the orthant
+there, with `H` smooth near that point (`ContDiff.exists_eventually_eq_smul_of_eventually_eq_zero`);
+this is how smooth invariant functions of the squared moduli of complex coordinates are divided by
+one of them.
 
 Its higher-order analogue is `TauCeti.taylorRemainderFactor n f x y`, the averaged `(n + 1)`-st
 derivative of `f` along the segment from `x` to `y` with the weight of Taylor's integral remainder.
@@ -257,6 +266,51 @@ theorem ContDiff.exists_contDiff_sub_eq_smul [CompleteSpace F]
   obtain ⟨G, hG, hΦG⟩ := hΦ.exists_contDiff_sub_eq_sum_smul (Module.Basis.singleton Unit ℝ)
   exact ⟨G (), hG (), fun p h ↦ by simpa using hΦG p h⟩
 
+/-- **Hadamard division by a coordinate on the closed orthant.** Let `G : ℝ^ι → F` be
+`C^(k + 1)` and let `c₀ : ℝ^ι`. If `G` vanishes at the points of the closed orthant near `c₀`
+whose `i`-th coordinate is zero, then near `c₀` on the closed orthant
+`G c = c i • H c` for a function `H` which is `C^k` near `c₀`. -/
+theorem ContDiff.exists_eventually_eq_smul_of_eventually_eq_zero [CompleteSpace F]
+    {ι : Type*} [Fintype ι] {k : ℕ∞} {G : (ι → ℝ) → F}
+    (hG : ContDiff ℝ (k + 1 : ℕ∞) G) {c₀ : ι → ℝ} (i : ι)
+    (hvan : ∀ᶠ c in 𝓝 c₀, 0 ≤ c → c i = 0 → G c = 0) :
+    ∃ H : (ι → ℝ) → F, (∀ᶠ c in 𝓝 c₀, ContDiffAt ℝ k H c) ∧
+      ∀ᶠ c in 𝓝 c₀, 0 ≤ c → G c = c i • H c := by
+  classical
+  rcases ne_or_eq (c₀ i) 0 with hne | hz
+  · -- Away from the hyperplane `c i = 0`, divide by `c i`.
+    have hev : ∀ᶠ c in 𝓝 c₀, c i ≠ 0 := (continuous_apply i).continuousAt.eventually_ne hne
+    refine ⟨fun c ↦ (c i)⁻¹ • G c, ?_, ?_⟩
+    · filter_upwards [hev] with c hc
+      exact (((contDiff_apply ℝ (fun _ : ι ↦ ℝ) i).contDiffAt).inv hc).smul
+        ((hG.of_le (by exact_mod_cast le_self_add)).contDiffAt)
+    · filter_upwards [hev] with c hc _
+      rw [smul_smul, mul_inv_cancel₀ hc, one_smul]
+  · -- Near the face, divide by `c i` with Hadamard's lemma in the `i`-th coordinate.
+    have hupd : ContDiff ℝ ⊤ fun q : (ι → ℝ) × ℝ ↦ Function.update q.1 i q.2 := by
+      refine contDiff_pi.2 fun j ↦ ?_
+      rcases eq_or_ne j i with rfl | hj
+      · simpa using contDiff_snd
+      · simp only [Function.update_of_ne hj]
+        fun_prop
+    obtain ⟨D, hD, hGD⟩ := (hG.comp (hupd.of_le le_top)).exists_contDiff_sub_eq_smul
+    have ht : Filter.Tendsto (fun c ↦ Function.update c i 0) (𝓝 c₀) (𝓝 c₀) := by
+      have h := (hupd.continuous.comp
+        (continuous_id.prodMk (continuous_const (y := (0 : ℝ))))).tendsto c₀
+      have hc : Function.update c₀ i 0 = c₀ := by
+        rw [← hz]
+        exact Function.update_eq_self i c₀
+      simpa [Function.comp_def, hc] using h
+    have hvan' := ht.eventually hvan
+    refine ⟨fun c ↦ D (c, c i), Filter.Eventually.of_forall fun c ↦
+      (hD.comp (contDiff_id.prodMk (contDiff_apply ℝ (fun _ : ι ↦ ℝ) i))).contDiffAt, ?_⟩
+    filter_upwards [hvan'] with c hc hc0
+    have h0 : G (Function.update c i 0) = 0 := hc (fun j ↦ by
+      rcases eq_or_ne j i with rfl | hj
+      · simp
+      · simpa [Function.update_of_ne hj] using hc0 j) (by simp)
+    simpa [h0] using hGD c (c i)
+
 /-- **Hadamard division by `b² - τ`.** A `C^(m + 1)` function of `(τ, b)` that vanishes on the
 parabola `τ = b²` for `b` near `0` is `(b² - τ) • Q(τ, b)` for `b` near `0`, with `Q` of class
 `C^m`. -/
@@ -283,6 +337,21 @@ theorem ContDiff.exists_mem_nhds_isUnit_hadamardFactor [CompleteSpace E] {f : E 
     (Units.isOpen.preimage hcont).mem_nhds (by simpa using hx₀)
   obtain ⟨U, hU, U', hU', hUU'⟩ := mem_nhds_prod_iff.1 hmem
   exact ⟨U ∩ U', Filter.inter_mem hU hU', fun x hx y hy ↦ @hUU' (x, y) ⟨hx.1, hy.2⟩⟩
+
+/-- A `C¹` map whose derivative stays within `‖A⁻¹‖⁻¹ / 2` of a linear equivalence `A`
+everywhere has invertible derivatives and invertible Hadamard factors `∫₀¹ Dg(y + t (x - y)) dt`. -/
+theorem ContDiff.isUnit_fderiv_and_hadamardFactor_of_nnNorm_fderiv_sub_le [CompleteSpace E]
+    {g : E → E} (hg : ContDiff ℝ 1 g) {A : E ≃L[ℝ] E}
+    (hgd : ∀ x, ‖fderiv ℝ g x - A‖₊ ≤ ‖(A.symm : E →L[ℝ] E)‖₊⁻¹ / 2) :
+    (∀ y, IsUnit (fderiv ℝ g y)) ∧ ∀ x y, IsUnit (hadamardFactor g y x) := by
+  refine ⟨fun y ↦ ?_, fun x y ↦ ?_⟩
+  · exact ContinuousLinearMap.isInvertible_iff_isUnit.1
+      (ContinuousLinearMap.isInvertible_of_norm_sub_le_half A (hgd y))
+  · refine ContinuousLinearMap.isInvertible_iff_isUnit.1
+      (ContinuousLinearMap.isInvertible_of_norm_sub_le_half A ?_)
+    rw [← NNReal.coe_le_coe, coe_nnNorm]
+    exact norm_hadamardFactor_sub_le (hg.continuous_fderiv one_ne_zero).continuousOn
+      fun z _ ↦ by exact_mod_cast hgd z
 
 namespace TauCeti
 

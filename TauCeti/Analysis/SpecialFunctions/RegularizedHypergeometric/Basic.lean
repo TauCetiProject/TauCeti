@@ -37,8 +37,9 @@ an everywhere convergent power series with coefficients
 `(a + b + n - 1)_n / (n! Γ(a + n) Γ(b + n))`, valid without pole exclusions on `a` or `b`.
 For real `b` and real `y` the value is real, given by the real series `∑ yⁿ / (n! Γ(b + n))`;
 it is jointly continuous in `(b, y)` and has derivative `₀F₁(; b + 1; y)` in `y`.
-Conjugating both `b` and `z` conjugates the value, so for real `b` the function commutes with
-complex conjugation. For `y ≥ 0` all terms after the first are nonnegative when `b > -1`, so
+Conjugating all the parameters and the argument conjugates the value of
+`regularizedHGFun a b`, so for real `b` the function `₀F₁(; b; ·)` commutes with complex
+conjugation. For `y ≥ 0` all terms after the first are nonnegative when `b > -1`, so
 `₀F₁(; b; y) ≥ 1 / Γ(b)`, which is positive when `b > 0`.
 For general parameter multisets, an upper parameter `-n` makes every coefficient of index greater
 than `n` vanish, so the series terminates and the function is a polynomial of degree at most `n`,
@@ -65,6 +66,8 @@ with no condition on the lower parameters.
   termwise differentiated series.
 * `Complex.hasDerivAt_regularizedHGFun_zero_singleton` — the derivative of `₀F₁(; b; z)` is
   `₀F₁(; b + 1; z)`, the `a = 0`, `b = {b}` case of Mathlib's `Complex.hasDerivAt_regularizedHGFun`.
+* `Complex.regularizedHGFun_zero_singleton_mul_sub_mul` — the product identity
+  `𝐅(ν + 1; x) 𝐅(−ν; x) − x 𝐅(ν + 2; x) 𝐅(1 − ν; x) = −sin(πν)/π` for the regularized `₀F₁`.
 * `Complex.hasDerivAt_regularizedHGFun_zero_singleton_mul_sq` — the derivative of
   `z ↦ ₀F₁(; b; A z²)` is `2 A z ₀F₁(; b + 1; A z²)`.
 * `Complex.analyticAt_uncurry_regularizedHGFun_zero_singleton`,
@@ -77,10 +80,13 @@ with no condition on the lower parameters.
   maps on complex normed spaces.
 * `Complex.regularizedHGFun_of_zero_mem` — when `0 ∈ a`, `regularizedHGFun a b` is constant and
   equals `(b.map Gamma).prod⁻¹`.
+* `Complex.regularizedHGFunCoeff_cons_cons` — adding an upper parameter `a₀` and a lower
+  parameter `b₀` multiplies the `n`-th coefficient by `(a₀)ₙ / Γ(b₀ + n)`.
 * `Complex.hasSum_regularizedHGFun_of_card_eq_add_one`,
   `Complex.summable_norm_regularizedHGFun_of_card_eq_add_one` — unit-disk `HasSum` and absolute
   convergence when `a.card = b.card + 1`; `Complex.hasSum_regularizedHGFun_of_card_le_add_one`
-  combines both cases on the unit disk.
+  combines both cases on the unit disk, and
+  `Complex.radius_regularizedHGFunSeries_ge_one_of_card_le_add_one` bounds the radius below by `1`.
 * `Complex.regularizedHGFun_singleton_zero` — the binomial series
   `₁F₀(a; ; z) = (1 - z)^{-a}` on the unit disk.
 * `Complex.regularizedHGFunCoeff_one_left` — the coefficients `1 / ∏ᵢ Γ(bᵢ + n)` of
@@ -88,6 +94,8 @@ with no condition on the lower parameters.
   Kummer function `𝐌(1, b, z) = ∑ zⁿ / Γ(b + n)`) and `Complex.regularizedHGFunCoeff_one_pair`.
 * `Complex.hasSum_regularizedHGFun_one_pair` — the series
   `∑ₖ (−1)ᵏ (z/2)^{2k} / (Γ(k + b₁) Γ(k + b₂))` of `𝐅₁₂(b₁, b₂; −z²/4)`.
+* `Complex.hasSum_prod_Gamma_mul_regularizedHGFun_one_left` — at regular lower parameters,
+  `(∏ⱼ Γ(bⱼ)) 𝐅(1; 𝐛; z) = ∑ₙ zⁿ / ∏ⱼ (bⱼ)ₙ`.
 * `Complex.regularizedHGFunCoeff_map_ofReal`, `Complex.regularizedHGFun_ofReal_im` — at real
   parameters the coefficients are real, and so is the function at real arguments.
 * `Complex.sum_regularizedHGFunCoeff_zero_singleton_mul` and
@@ -99,8 +107,10 @@ with no condition on the lower parameters.
   of the Bessel functions `J_ν` and `I_ν`.
 * `Complex.hasSum_regularizedHGFun_zero_singleton_ofReal_re` — the real series of `₀F₁` at real
   arguments, with Cauchy product `Complex.hasSum_regularizedHGFun_zero_singleton_ofReal_re_mul`.
-* `Complex.regularizedHGFun_zero_singleton_conj` — `₀F₁(; conj b; conj z) = conj ₀F₁(; b; z)`,
-  and `Complex.regularizedHGFun_zero_ofReal_singleton_conj` for real `b`.
+* `Complex.regularizedHGFunCoeff_map_conj`, `Complex.regularizedHGFun_map_conj` — conjugating
+  all the parameters and the argument conjugates the coefficients and the function; the case
+  `Complex.regularizedHGFun_zero_singleton_conj` is `₀F₁(; conj b; conj z) = conj ₀F₁(; b; z)`,
+  and `Complex.regularizedHGFun_zero_ofReal_singleton_conj` covers real `b`.
 * `Complex.inv_Gamma_le_regularizedHGFun_zero_singleton_ofReal_re`,
   `Complex.regularizedHGFun_zero_singleton_ofReal_re_pos` — for `y ≥ 0`, `₀F₁(; b; y) ≥ 1 / Γ(b)`
   when `b > -1`, and `₀F₁(; b; y) > 0` when `b > 0`.
@@ -227,6 +237,14 @@ theorem summable_norm_regularizedHGFun_of_card_eq_add_one {a b : Multiset ℂ}
       rwa [Metric.mem_eball, edist_zero_right, ← ofReal_norm, ENNReal.ofReal_lt_one]
 
 /-- When there is at most one more upper than lower parameter, the regularized hypergeometric
+series has radius of convergence at least `1`. -/
+theorem radius_regularizedHGFunSeries_ge_one_of_card_le_add_one {a b : Multiset ℂ}
+    (h : a.card ≤ b.card + 1) : 1 ≤ (regularizedHGFunSeries a b).radius := by
+  rcases h.lt_or_eq with h | h
+  · simp [radius_regularizedHGFunSeries_eq_top (Nat.lt_succ_iff.mp h)]
+  · exact radius_regularizedHGFunSeries_ge_one h
+
+/-- When there is at most one more upper than lower parameter, the regularized hypergeometric
 series converges to `regularizedHGFun a b z` on the open unit disk `‖z‖ < 1`. -/
 theorem hasSum_regularizedHGFun_of_card_le_add_one {a b : Multiset ℂ}
     (h : a.card ≤ b.card + 1) {z : ℂ} (hz : ‖z‖ < 1) :
@@ -234,6 +252,14 @@ theorem hasSum_regularizedHGFun_of_card_le_add_one {a b : Multiset ℂ}
   rcases h.lt_or_eq with h | h
   · exact hasSum_regularizedHGFun (Nat.lt_succ_iff.mp h) z
   · exact hasSum_regularizedHGFun_of_card_eq_add_one h hz
+
+/-- Adding an upper parameter `a₀` and a lower parameter `b₀` multiplies the `n`-th coefficient of
+the regularized hypergeometric series by `(a₀)ₙ / Γ(b₀ + n)`, for all parameters. -/
+theorem regularizedHGFunCoeff_cons_cons (a₀ b₀ : ℂ) (a b : Multiset ℂ) (n : ℕ) :
+    regularizedHGFunCoeff (a₀ ::ₘ a) (b₀ ::ₘ b) n =
+      regularizedHGFunCoeff a b n * (ascPochhammer ℂ n).eval a₀ / Gamma (b₀ + n) := by
+  simp only [regularizedHGFunCoeff, Multiset.map_cons, Multiset.prod_cons]
+  ring
 
 /-- The shift relation raising a lower parameter, for the coefficients of the regularized
 hypergeometric series and all parameters: the `n`-th coefficient of `𝐅(a₁, 𝐚; b₀, 𝐛; ·)` is
@@ -364,6 +390,40 @@ theorem hasSum_deriv_regularizedHGFun {a b : Multiset ℂ} (h : a.card ≤ b.car
 theorem hasDerivAt_regularizedHGFun_zero_singleton (b z : ℂ) :
     HasDerivAt (regularizedHGFun 0 {b}) (regularizedHGFun 0 {b + 1} z) z := by
   simpa using hasDerivAt_regularizedHGFun (a := 0) (b := {b}) (z := z) (by simp)
+
+open scoped Real in
+/-- The product identity `𝐅(ν + 1; x) 𝐅(−ν; x) − x 𝐅(ν + 2; x) 𝐅(1 − ν; x) = −sin(πν)/π` for the
+regularized `𝐅(b; x) = ₀F₁(; b; x)`, for all complex `ν` and `x`: the left side is constant in `x`,
+with value `Γ(ν + 1)⁻¹ Γ(−ν)⁻¹` at `x = 0`.
+
+Adapted from `besselWronskianSeries_eq` in the lean-DLMF project
+(<https://github.com/bjbraams/lean-DLMF>), file `DLMF/Bessel/Basic/WeberAndHankel.lean`. -/
+theorem regularizedHGFun_zero_singleton_mul_sub_mul (ν x : ℂ) :
+    regularizedHGFun 0 {ν + 1} x * regularizedHGFun 0 {-ν} x -
+      x * (regularizedHGFun 0 {ν + 2} x * regularizedHGFun 0 {1 - ν} x) = -(sin (π * ν) / π) := by
+  have hd := hasDerivAt_regularizedHGFun_zero_singleton
+  have hΦ (w : ℂ) : HasDerivAt (fun x => regularizedHGFun 0 {ν + 1} x *
+      regularizedHGFun 0 {-ν} x - x * (regularizedHGFun 0 {ν + 2} x *
+        regularizedHGFun 0 {1 - ν} x)) 0 w := by
+    have h := ((hd (ν + 1) w).mul (hd (-ν) w)).sub
+      ((hasDerivAt_id' w).mul ((hd (ν + 2) w).mul (hd (1 - ν) w)))
+    have c₁ := regularizedHGFun_zero_singleton_eq_mul_add_mul (ν + 1) w
+    have c₂ := regularizedHGFun_zero_singleton_eq_mul_add_mul (-ν) w
+    rw [show ν + 1 + 1 = ν + 2 by ring, show ν + 2 + 1 = ν + 1 + 2 by ring,
+      show -ν + 1 = 1 - ν by ring, show 1 - ν + 1 = -ν + 2 by ring] at h
+    simp only [Pi.mul_apply] at h
+    rw [show ν + 1 + 1 = ν + 2 by ring] at c₁
+    rw [show -ν + 1 = 1 - ν by ring] at c₂
+    refine h.congr_deriv ?_
+    linear_combination regularizedHGFun 0 {ν + 2} w * c₂ + regularizedHGFun 0 {1 - ν} w * c₁
+  have hconst := is_const_of_deriv_eq_zero (fun w => (hΦ w).differentiableAt)
+    (fun w => (hΦ w).deriv) x 0
+  beta_reduce at hconst
+  rw [hconst]
+  simp only [zero_mul, sub_zero, regularizedHGFun_zero, regularizedHGFunCoeff_zero_singleton,
+    Nat.factorial_zero, Nat.cast_one, one_mul, Nat.cast_zero, add_zero]
+  simpa [sub_add_eq_sub_sub, mul_add, sin_add_pi, neg_div] using
+    inv_Gamma_mul_inv_Gamma_one_sub (ν + 1)
 
 /-- For all complex `c`, `ν` and `w`, the product `w ^ ν ₀F₁(; ν + 1; c w²)` is the sum of the
 series `∑ⱼ cʲ w ^ (2 j + ν) / (j! Γ(j + ν + 1))`, with the principal complex power, including at
@@ -583,6 +643,27 @@ theorem hasSum_regularizedHGFun_one_pair (b₁ b₂ z : ℂ) :
   rw [harg, mul_pow, ← pow_mul, add_comm b₁, add_comm b₂]
   field_simp
 
+/-- At regular lower parameters, none a pole of `Γ`, the series with upper parameter `1` in its
+unregularized form: `(∏ⱼ Γ(bⱼ)) 𝐅(1; 𝐛; z) = ∑ₙ zⁿ / ∏ⱼ (bⱼ)ₙ`, for every `z`, when there is at
+least one lower parameter. -/
+theorem hasSum_prod_Gamma_mul_regularizedHGFun_one_left {b : Multiset ℂ} (hb : 1 ≤ b.card)
+    (hreg : ∀ c ∈ b, ∀ m : ℕ, c ≠ -m) (z : ℂ) :
+    HasSum (fun n : ℕ => z ^ n / (b.map fun c => (ascPochhammer ℂ n).eval c).prod)
+      ((b.map Gamma).prod * regularizedHGFun {1} b z) := by
+  have hΓ : (b.map Gamma).prod ≠ 0 :=
+    Multiset.prod_ne_zero fun h => by
+      obtain ⟨c, hc, h0⟩ := Multiset.mem_map.1 h
+      exact Gamma_ne_zero (hreg c hc) h0
+  refine ((hasSum_regularizedHGFun (by simpa using hb) z).mul_left _).congr_fun fun n => ?_
+  -- `Γ(bⱼ + n) = (bⱼ)ₙ Γ(bⱼ)` factor by factor
+  have hp : (b.map (Gamma <| · + n)).prod =
+      (b.map fun c => (ascPochhammer ℂ n).eval c).prod * (b.map Gamma).prod := by
+    rw [← Multiset.prod_map_mul]
+    exact congrArg _ (Multiset.map_congr rfl fun c hc =>
+      Gamma_add_natCast_eq_ascPochhammer_eval_mul (hreg c hc) n)
+  rw [regularizedHGFunCoeff_one_left, hp, mul_inv, div_eq_mul_inv]
+  field_simp
+
 /-- The complex-valued `₀F₁` series at real parameters and arguments sums to its regularized
 hypergeometric value. -/
 theorem hasSum_ofReal_regularizedHGFun_zero_singleton (b y : ℝ) :
@@ -636,6 +717,28 @@ theorem hasSum_regularizedHGFun_zero_singleton_ofReal_re (b y : ℝ) :
   simpa only [ofReal_re] using hasSum_re (hasSum_ofReal_regularizedHGFun_zero_singleton b y)
 
 open scoped ComplexConjugate in
+/-- The coefficients of the regularized hypergeometric series commute with complex conjugation
+of all the parameters. -/
+theorem regularizedHGFunCoeff_map_conj (a b : Multiset ℂ) (n : ℕ) :
+    regularizedHGFunCoeff (a.map conj) (b.map conj) n = conj (regularizedHGFunCoeff a b n) := by
+  simp only [regularizedHGFunCoeff, map_div₀, map_mul, map_natCast, map_multiset_prod,
+    Multiset.map_map, Function.comp_def]
+  congr 2
+  · refine Multiset.map_congr rfl fun x _ => ?_
+    rw [← Polynomial.eval_map_apply, ascPochhammer_map]
+  · refine congrArg _ (Multiset.map_congr rfl fun x _ => ?_)
+    rw [← Gamma_conj, map_add, map_natCast]
+
+open scoped ComplexConjugate in
+/-- The regularized hypergeometric function commutes with complex conjugation of the parameters
+and the argument together, at every argument: where the series diverges both sides are the junk
+value `0`. -/
+theorem regularizedHGFun_map_conj (a b : Multiset ℂ) (z : ℂ) :
+    regularizedHGFun (a.map conj) (b.map conj) (conj z) = conj (regularizedHGFun a b z) := by
+  simp only [regularizedHGFun_eq_tsum, conj_tsum, map_mul, map_pow,
+    regularizedHGFunCoeff_map_conj]
+
+open scoped ComplexConjugate in
 /-- `₀F₁(; b; z)` commutes with complex conjugation of the parameter and the argument together:
 `₀F₁(; conj b; conj z) = conj ₀F₁(; b; z)`.
 
@@ -643,10 +746,7 @@ Adapted from `regularized0F1_conj` in the lean-DLMF project
 (<https://github.com/bjbraams/lean-DLMF>), file `DLMF/Bessel/Basic/RegularizedSeries.lean`. -/
 theorem regularizedHGFun_zero_singleton_conj (b z : ℂ) :
     regularizedHGFun 0 {conj b} (conj z) = conj (regularizedHGFun 0 {b} z) := by
-  refine (hasSum_regularizedHGFun (a := 0) (b := {conj b}) (by simp) (conj z)).unique ?_
-  refine (hasSum_conj'.2 (hasSum_regularizedHGFun (a := 0) (b := {b}) (by simp) z)).congr_fun
-    fun n => ?_
-  simp [← Gamma_conj]
+  simpa using regularizedHGFun_map_conj 0 {b} z
 
 open scoped ComplexConjugate in
 /-- For a real parameter `b`, `₀F₁(; b; z)` commutes with complex conjugation:

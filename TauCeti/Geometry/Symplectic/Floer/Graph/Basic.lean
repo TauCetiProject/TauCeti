@@ -62,7 +62,9 @@ native algebraic skew product in these coordinates
 without a finite-dimensionality requirement on the target. It squares to `-1` wherever `J` does
 (`TauCeti.Floer.graphStructure_graphStructure`), is as regular as `J` and `X`
 (`TauCeti.Floer.contDiffOn_graphStructure`), is invariant under the translations along `(1, 0)`
-when `J` and `X` do not depend on `re z` (`TauCeti.Floer.graphStructure_periodic`), and `u` solves
+when `J` and `X` do not depend on `re z` (`TauCeti.Floer.graphStructure_periodic`), has derivatives
+independent of `z` when `J` and `X` do not depend on `z` at all
+(`TauCeti.Floer.iteratedFDeriv_graphStructure_comp_snd_eq`), and `u` solves
 `∂ₜu - X(z, u) i = J(z, u)(∂ₛu - X(z, u) 1)` at `y` exactly when its graph `U` solves
 `∂ₜU = J'(U) ∂ₛU` there (`TauCeti.Floer.fderiv_toLp_prodMk_I_eq_graphStructure_iff`). The same
 holds for the graph `w ↦ (μ w, u w)` with the domain coordinate rescaled by `μ ≠ 0`, for the
@@ -76,7 +78,9 @@ window `D × K`, one scale does this uniformly, and the rescaled structure is th
 (`TauCeti.Floer.exists_rescaled_graphStructure`). The rescaled graph has energy density
 `μ² + ‖∂ₛu‖²` (`TauCeti.Floer.norm_fderiv_toLp_smul_prodMk_sq`), so its energy over a region is
 `μ²` times the area plus the energy of `u`
-(`TauCeti.Floer.setIntegral_norm_fderiv_toLp_smul_prodMk_sq`).
+(`TauCeti.Floer.setIntegral_norm_fderiv_toLp_smul_prodMk_sq`). The same holds for derivatives
+taken within a set, as on a half-disc
+(`TauCeti.Floer.setIntegral_norm_fderivWithin_toLp_smul_prodMk_sq`).
 
 For a constant `c`, consider the two-form `Ω_c = pr₂^* ω + dK + c ds ∧ dt` on `(ℝ × ℝ) × V`, where
 `K` is read as the one-form `K_s ds + K_t dt` on the product
@@ -446,6 +450,24 @@ theorem graphStructure_periodic (hJ : ∀ x (τ : ℝ), Periodic (fun z ↦ J (z
   ext1 ζ
   simp only [graphStructure_apply, hp, hJ p.ofLp.2 τ p.ofLp.1, hX p.ofLp.2 τ p.ofLp.1]
 
+/-- Gromov's structure of data `J(x)` and `X(x)` independent of the domain point, and all its
+derivatives, do not depend on the first coordinate. -/
+theorem iteratedFDeriv_graphStructure_comp_snd_eq {J : V → V →L[ℝ] V} {X : V → ℂ →L[ℝ] V} (n : ℕ)
+    (p : WithLp 2 (ℂ × V)) :
+    iteratedFDeriv ℝ n (graphStructure (fun q ↦ J q.2) (fun q ↦ X q.2)) p =
+      iteratedFDeriv ℝ n (graphStructure (fun q ↦ J q.2) (fun q ↦ X q.2))
+        (WithLp.toLp 2 (0, p.snd)) := by
+  set a : WithLp 2 (ℂ × V) := WithLp.toLp 2 (-p.fst, 0)
+  have hinv : (fun y ↦ graphStructure (fun q ↦ J q.2) (fun q ↦ X q.2) (y + a)) =
+      graphStructure (fun q ↦ J q.2) (fun q ↦ X q.2) := by
+    funext y
+    ext1 ζ
+    simp [a]
+  have hpa : p + a = WithLp.toLp 2 (0, p.snd) := by
+    rw [WithLp.ext_iff, Prod.ext_iff]
+    simp [a]
+  rw [← hpa, ← iteratedFDeriv_comp_add_right, hinv]
+
 end GraphStructure
 
 section EuclideanGraph
@@ -509,6 +531,45 @@ theorem setIntegral_norm_fderiv_toLp_smul_prodMk_sq {S : Set ℂ} (μ : ℝ)
     (by simpa only [hfd] using integrableOn_const hSf) hint]
   simp_rw [hfd]
   rw [setIntegral_const, smul_eq_mul, mul_comm]
+
+/-- **The rescaled graph within a set.** At a point where the set `s` has unique derivatives and
+`u` is differentiable within `s`, the graph `w ↦ (μ w, u w)` has derivative `(μ, du)` within
+`s`. -/
+theorem fderivWithin_toLp_smul_prodMk_apply {s : Set ℂ} (μ : ℝ) (hs : UniqueDiffWithinAt ℝ s y)
+    (hu : DifferentiableWithinAt ℝ u s y) (ζ : ℂ) :
+    fderivWithin ℝ (fun w ↦ WithLp.toLp 2 (μ • w, u w)) s y ζ =
+      WithLp.toLp 2 (μ • ζ, fderivWithin ℝ u s y ζ) := by
+  have h : HasFDerivWithinAt (fun w ↦ WithLp.toLp 2 (μ • w, u w))
+      ((WithLp.prodContinuousLinearEquiv 2 ℝ ℂ V).symm.toContinuousLinearMap.comp
+        ((μ • ContinuousLinearMap.id ℝ ℂ).prod (fderivWithin ℝ u s y))) s y :=
+    (WithLp.prodContinuousLinearEquiv 2 ℝ ℂ V).symm.hasFDerivAt.comp_hasFDerivWithinAt y
+      (((hasFDerivAt_id y).const_smul μ).hasFDerivWithinAt.prodMk hu.hasFDerivWithinAt)
+  rw [h.fderivWithin hs]
+  simp
+
+/-- **The energy density of the rescaled graph within a set.** At a point where the set `s` has
+unique derivatives and `u` is differentiable within `s`, the graph `w ↦ (μ w, u w)` has energy
+density `μ² + ‖∂ₛu‖²` within `s`. -/
+theorem norm_fderivWithin_toLp_smul_prodMk_sq {s : Set ℂ} (μ : ℝ) (hs : UniqueDiffWithinAt ℝ s y)
+    (hu : DifferentiableWithinAt ℝ u s y) :
+    ‖fderivWithin ℝ (fun w ↦ WithLp.toLp 2 (μ • w, u w)) s y 1‖ ^ 2 =
+      μ ^ 2 + ‖fderivWithin ℝ u s y 1‖ ^ 2 := by
+  rw [fderivWithin_toLp_smul_prodMk_apply μ hs hu, WithLp.prod_norm_sq_eq_of_L2]
+  simp
+
+/-- **The energy of the rescaled graph within a set.** Over a measurable set `S` of finite area at
+whose points the set `s` has unique derivatives, `u` is differentiable within `s` and has
+integrable energy, the graph `w ↦ (μ w, u w)` has energy `μ²` times the area of `S` plus the
+energy of `u`, with derivatives taken within `s`. -/
+theorem setIntegral_norm_fderivWithin_toLp_smul_prodMk_sq {S s : Set ℂ} (μ : ℝ)
+    (hS : MeasurableSet S) (hSf : volume S ≠ ⊤) (hs : ∀ z ∈ S, UniqueDiffWithinAt ℝ s z)
+    (hu : ∀ z ∈ S, DifferentiableWithinAt ℝ u s z)
+    (hint : IntegrableOn (fun z ↦ ‖fderivWithin ℝ u s z 1‖ ^ 2) S) :
+    ∫ z in S, ‖fderivWithin ℝ (fun w ↦ WithLp.toLp 2 (μ • w, u w)) s z 1‖ ^ 2 =
+      μ ^ 2 * volume.real S + ∫ z in S, ‖fderivWithin ℝ u s z 1‖ ^ 2 := by
+  rw [setIntegral_congr_fun hS fun z hz ↦
+      norm_fderivWithin_toLp_smul_prodMk_sq μ (hs z hz) (hu z hz),
+    integral_add (integrableOn_const hSf) hint, setIntegral_const, smul_eq_mul, mul_comm]
 
 end EuclideanGraph
 

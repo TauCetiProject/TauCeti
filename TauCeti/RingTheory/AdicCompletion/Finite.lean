@@ -10,6 +10,7 @@ public import Mathlib.LinearAlgebra.FreeModule.Basic
 public import Mathlib.RingTheory.AdicCompletion.AsTensorProduct
 public import Mathlib.RingTheory.AdicCompletion.Noetherian
 public import TauCeti.RingTheory.AdicCompletion.Pi
+import Mathlib.LinearAlgebra.TensorProduct.Projective
 import Mathlib.RingTheory.Finiteness.Projective
 import Mathlib.RingTheory.TensorProduct.Finite
 import TauCeti.LinearAlgebra.Dimension.Localization
@@ -57,6 +58,10 @@ their restrictions to the module.
   complete.
 * `IsAdicComplete.of_finite_projective`: a finite projective module over an adically complete
   ring is complete, without a Noetherian hypothesis.
+* `IsAdicComplete.tensorProduct_of_finite_projective` and
+  `IsAdicComplete.tensorProduct_right_of_finite_projective`: base-changing an `I`-adically complete
+  `A`-algebra `S` by a finite projective `A`-algebra `T` yields an adically complete ring (both for
+  the extended ideal in `S ⊗[A] T` and for a matching ideal `J` of `T` via `rightAlgebra`).
 * `IsPrecomplete.of_finite_of_isLocalRing`: a finite local algebra over a precomplete local ring
   is precomplete at its own maximal ideal, without a Noetherian hypothesis.
 * `IsAdicComplete.of_finite_of_isLocalRing`: a finite local algebra over a complete Noetherian
@@ -169,6 +174,31 @@ theorem IsAdicComplete.of_finite_projective [IsAdicComplete I R] [Module.Finite 
   obtain ⟨n, _, g, _, hg, _⟩ := Module.Finite.exists_comp_eq_id_of_projective R M
   exact { toIsHausdorff := IsHausdorff.of_injective I g hg
           toIsPrecomplete := IsPrecomplete.of_finite I M }
+
+open scoped TensorProduct in
+/-- If `S` is an `I`-adically complete `A`-algebra and `T` is a finite projective `A`-algebra, then
+`S ⊗[A] T` is `I.map (algebraMap S (S ⊗[A] T))`-adically complete. -/
+theorem IsAdicComplete.tensorProduct_of_finite_projective {A S : Type*} [CommRing A] [CommRing S]
+    [Algebra A S] (I : Ideal S) [IsAdicComplete I S] (T : Type*) [CommRing T] [Algebra A T]
+    [Module.Projective A T] [Module.Finite A T] :
+    IsAdicComplete (I.map (algebraMap S (S ⊗[A] T))) (S ⊗[A] T) := by
+  have := IsAdicComplete.of_finite_projective I (S ⊗[A] T)
+  exact (IsAdicComplete.map_algebraMap_iff I (S ⊗[A] T)).mpr inferInstance
+
+open scoped TensorProduct in
+/-- If `S` is an `I`-adically complete `A`-algebra, `T` is a finite projective `A`-algebra, and
+`J : Ideal T` extends to the same ideal of `S ⊗[A] T` as `I`, then `S ⊗[A] T` is `J`-adically
+complete as a `T`-module (for the right algebra structure). -/
+theorem IsAdicComplete.tensorProduct_right_of_finite_projective {A S : Type*} [CommRing A]
+    [CommRing S] [Algebra A S] (I : Ideal S) [IsAdicComplete I S] {T : Type*} [CommRing T]
+    [Algebra A T] [Module.Projective A T] [Module.Finite A T] (J : Ideal T)
+    (hJ : J.map (Algebra.TensorProduct.includeRight (R := A) (A := S) (B := T)).toRingHom =
+      I.map (algebraMap S (S ⊗[A] T))) :
+    letI : Algebra T (S ⊗[A] T) := Algebra.TensorProduct.rightAlgebra
+    IsAdicComplete J (S ⊗[A] T) := by
+  let _ : Algebra T (S ⊗[A] T) := Algebra.TensorProduct.rightAlgebra
+  have hS := IsAdicComplete.tensorProduct_of_finite_projective (A := A) I T
+  exact (IsAdicComplete.map_algebraMap_iff J (S ⊗[A] T)).mp (hJ.symm ▸ hS)
 
 /-- A finite local algebra over a precomplete local ring is precomplete for its own maximal
 ideal, without a Noetherian hypothesis. The two maximal-ideal-adic filtrations are cofinal. -/

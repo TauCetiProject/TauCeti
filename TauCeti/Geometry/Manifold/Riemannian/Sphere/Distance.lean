@@ -1,7 +1,7 @@
 /-
 Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: The Tau Ceti contributors
+Authors: The Tau Ceti contributors, Axel Delaval, Zhiyuan Zhang, Leheng Chen
 -/
 module
 
@@ -16,6 +16,8 @@ import TauCeti.Geometry.Manifold.Riemannian.ArcLength
 import TauCeti.Geometry.Manifold.Riemannian.MetricBridge
 import TauCeti.Geometry.Manifold.Riemannian.Sphere.Geodesic
 import TauCeti.Geometry.Manifold.Riemannian.Sphere.Gradient
+import TauCeti.Geometry.Sphere.Connected
+import TauCeti.Topology.ConnectedComponents
 
 /-!
 # The Riemannian distance of the round sphere
@@ -44,17 +46,25 @@ for `y ≠ -x`.
 * `TauCeti.riemannianEDist_sphere`: in positive dimension, the round distance is the angle.
 * `TauCeti.riemannianEDist_self_neg_sphere`: in positive dimension, antipodal points are at distance
   `π`.
+* `TauCeti.riemannianEDist_sphere_le_pi`: in positive dimension, the round distance is at most
+  `π`.
+* `TauCeti.Manifold.range_eq_connectedComponentIn_and_riemannianEDist_le`: a sphere image
+  that is relatively open in a set is a connected component with controlled ambient distances.
 
 ## References
 
 * J. M. Lee, *Introduction to Riemannian Manifolds*, 2nd ed., Springer GTM 176 (2018), Chapter 6
   (the distance of the round sphere).
+* B. Kleiner and J. Lott, *Notes on Perelman's papers*, Theorem 46.1
+  (transverse spherical sections).
+* https://github.com/frenzymath/lean-eval-submissions
+* https://github.com/frenzymath/PoincareConjecture
 -/
 
 public section
 
 open Bundle Filter InnerProductGeometry Metric Module Set Topology
-open scoped ContDiff Manifold ENNReal
+open scoped ContDiff ENNReal Manifold NNReal
 
 noncomputable section
 
@@ -251,4 +261,42 @@ theorem riemannianEDist_self_neg_sphere (hn : n ≠ 0) (x : sphere (0 : E) 1) :
   rw [riemannianEDist_sphere hn, coe_neg_sphere,
     angle_self_neg_of_ne_zero (ne_zero_of_mem_unit_sphere x)]
 
+/-- In positive dimension, the round distance between any two points of the unit sphere is
+at most `π`. -/
+theorem riemannianEDist_sphere_le_pi (hn : n ≠ 0) (x y : sphere (0 : E) 1) :
+    Manifold.riemannianEDist (𝓡 n) x y ≤ ENNReal.ofReal Real.pi := by
+  rw [riemannianEDist_sphere hn]
+  exact ENNReal.ofReal_le_ofReal (angle_le_pi (x : E) (y : E))
+
 end TauCeti
+
+namespace TauCeti.Manifold
+
+variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+  [TopologicalSpace H] {J : ModelWithCorners ℝ E H}
+  [TopologicalSpace M] [ChartedSpace H M] [T2Space M]
+  [RiemannianBundle (fun y : M ↦ TangentSpace J y)]
+  {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] {d : ℕ}
+  [Fact (Module.finrank ℝ V = d + 1)]
+
+/-- A continuous image of a positive-dimensional round sphere that equals the intersection
+of an open set with a set fills a connected component of that set. A distance distortion
+bound for the map bounds ambient Riemannian distances on the component by that factor times π. -/
+theorem range_eq_connectedComponentIn_and_riemannianEDist_le
+    (e : sphere (0 : V) 1 → M) {C : ℝ≥0} {U S : Set M}
+    (hd : d ≠ 0) (hU : IsOpen U) (hcont : Continuous e) (hrange : range e = U ∩ S)
+    (hdist : ∀ q r, Manifold.riemannianEDist J (e q) (e r) ≤
+      C * Manifold.riemannianEDist (𝓡 d) q r) (q : sphere (0 : V) 1) :
+    range e = connectedComponentIn S (e q) ∧
+      ∀ x ∈ connectedComponentIn S (e q), ∀ y ∈ connectedComponentIn S (e q),
+        Manifold.riemannianEDist J x y ≤ C * ENNReal.ofReal Real.pi := by
+  have : FiniteDimensional ℝ V := .of_fact_finrank_eq_succ d
+  have : NeZero d := ⟨hd⟩
+  have := TauCeti.connectedSpace_sphere (E := V) d
+  have hcomponent := hcont.range_eq_connectedComponentIn_of_eq_inter hU hrange q
+  refine ⟨hcomponent, ?_⟩
+  rw [← hcomponent]
+  rintro _ ⟨u, rfl⟩ _ ⟨v, rfl⟩
+  exact (hdist u v).trans (by gcongr; exact TauCeti.riemannianEDist_sphere_le_pi hd u v)
+
+end TauCeti.Manifold

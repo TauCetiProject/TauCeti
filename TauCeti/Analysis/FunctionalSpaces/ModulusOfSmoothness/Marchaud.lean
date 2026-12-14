@@ -11,6 +11,7 @@ public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 import Mathlib.Analysis.SpecificLimits.Basic
 import Mathlib.MeasureTheory.Function.LpSeminorm.SMul
 import Mathlib.Tactic.Module
+import TauCeti.Analysis.SpecialFunctions.Pow.NNReal
 import TauCeti.Analysis.SumIntegralComparisons.Dyadic
 import TauCeti.Basic.ENNReal.Real
 import TauCeti.MeasureTheory.Function.LpSeminorm.TriangleInequality
@@ -52,6 +53,9 @@ the form in which the `ρ`-triangle inequality of `Lᵖ` lets them be summed.
   difference and for the modulus.
 * `MeasureTheory.Measure.modulusOfSmoothness_rpow_min_le_sum`: the discrete form with `N` steps,
   for `k < r`.
+* `MeasureTheory.Measure.two_pow_mul_modulusOfSmoothness_rpow_min_le_sum`: the same at the dyadic
+  radius `2 ^ (-n)` with `n` steps, weighted by `2 ^ (n k)`, which bounds the terms of dyadic
+  Besov-type quasi-norms of order `k` by those of order `r`.
 * `MeasureTheory.Measure.modulusOfSmoothness_rpow_min_le_tsum`: the discrete form with all steps,
   for `‖f‖_p < ∞` and `k ≥ 1`.
 * `MeasureTheory.Measure.modulusOfSmoothness_rpow_min_le_lintegral_Ioi`: **Marchaud's inequality**.
@@ -340,6 +344,64 @@ theorem modulusOfSmoothness_rpow_min_le_sum {k r : ℕ} (hkr : k < r) (N : ℕ) 
   have h := modulusOfSmoothness_rpow_min_le_sum_aux (μ := μ) (p := p) f r (r - k - 1) k
     (by omega) N t
   rwa [show r - k - 1 + 1 = r - k by omega] at h
+
+/-- **Marchaud's inequality at a dyadic radius**, discrete form with weights: for orders `k < r`,
+a translation-invariant measure, `ρ = min 1 p` and every `n`,
+`(2 ^ (n k) ω_k(f, 2 ^ (-n))_p) ^ ρ ≤ C (‖f‖_p ^ ρ + ∑_{1 ≤ j ≤ n} a_j ^ ρ)`, where
+`a_j = 2 ^ (j k) ω_r(f, 2 ^ (-j))_p`, with `C = (2 ^ r (1 - 2 ^ (-ρ))⁻¹) ^ (r - k)`. This is
+`MeasureTheory.Measure.modulusOfSmoothness_rpow_min_le_sum` with `N = n` steps from the radius
+`2 ^ (-n)`. -/
+theorem two_pow_mul_modulusOfSmoothness_rpow_min_le_sum {k r : ℕ} (hkr : k < r) (n : ℕ) :
+    ((2 : ℝ≥0∞) ^ (n * k) * μ.modulusOfSmoothness p k f ((2 ^ n)⁻¹)) ^ (min 1 p).toReal ≤
+      (2 ^ r * (1 - (2⁻¹ : ℝ≥0∞) ^ (min 1 p).toReal)⁻¹) ^ (r - k) *
+        (eLpNorm f p μ ^ (min 1 p).toReal + ∑ j ∈ range n, ((2 : ℝ≥0∞) ^ ((j + 1) * k) *
+          μ.modulusOfSmoothness p r f ((2 ^ (j + 1))⁻¹)) ^ (min 1 p).toReal) := by
+  set ρ := (min 1 p).toReal
+  have hρ : 0 ≤ ρ := ENNReal.toReal_nonneg
+  set W : ℝ≥0∞ := 2 ^ ρ
+  set C := (2 ^ r * (1 - (2⁻¹ : ℝ≥0∞) ^ ρ)⁻¹) ^ (r - k)
+  set b : ℕ → ℝ≥0∞ := fun j ↦ (2 : ℝ≥0∞) ^ (j * k) * μ.modulusOfSmoothness p r f ((2 ^ j)⁻¹)
+  have hW₀ : W ≠ 0 := (ENNReal.rpow_pos two_pos ENNReal.ofNat_ne_top).ne'
+  have hW : W ≠ ∞ := ENNReal.rpow_ne_top_of_nonneg hρ ENNReal.ofNat_ne_top
+  -- the dyadic weights are powers of `W`
+  have hpow (m : ℕ) : ((2 : ℝ≥0∞) ^ m) ^ ρ = W ^ m := ENNReal.pow_rpow_comm 2 m ρ
+  have hinv (m : ℕ) : ((2⁻¹ : ℝ≥0∞) ^ ρ) ^ m = (W ^ m)⁻¹ := by
+    rw [ENNReal.inv_rpow, ENNReal.inv_pow]
+  -- the weight `W ^ (n k)` cancels `W ^ (-m k)` down to `W ^ ((n - m) k)`
+  have hweight {m : ℕ} (hm : m ≤ n) : W ^ (n * k) * (W ^ (m * k))⁻¹ = W ^ ((n - m) * k) := by
+    rw [← pow_mul_pow_sub W (Nat.mul_le_mul_right k hm), ← Nat.sub_mul, mul_right_comm,
+      ENNReal.mul_inv_cancel (pow_ne_zero _ hW₀) (ENNReal.pow_ne_top hW), one_mul]
+  -- the radius `2 ^ m 2 ^ (-n)` is `2 ^ (-(n - m))`
+  have hradius {m : ℕ} (hm : m ≤ n) : (2 : ℝ) ^ m * (2 ^ n)⁻¹ = (2 ^ (n - m))⁻¹ := by
+    rw [mul_comm, ← inv_pow_sub₀ two_ne_zero hm, inv_pow]
+  -- so the `m`-th summand of Marchaud's inequality, times `W ^ (n k)`, is `b (n - m) ^ ρ`
+  have hterm {m : ℕ} (hm : m ≤ n) : W ^ (n * k) * (((2⁻¹ : ℝ≥0∞) ^ ρ) ^ (m * k) *
+      μ.modulusOfSmoothness p r f (2 ^ m * (2 ^ n)⁻¹) ^ ρ) = b (n - m) ^ ρ := by
+    rw [hinv, ← mul_assoc, hweight hm, hradius hm, ENNReal.mul_rpow_of_nonneg _ _ hρ, hpow]
+  -- the norm term loses its weight
+  have hhead : W ^ (n * k) * (((2⁻¹ : ℝ≥0∞) ^ ρ) ^ (n * k) * eLpNorm f p μ ^ ρ) =
+      eLpNorm f p μ ^ ρ := by
+    rw [hinv, ← mul_assoc, ENNReal.mul_inv_cancel (pow_ne_zero _ hW₀) (ENNReal.pow_ne_top hW),
+      one_mul]
+  -- the reflection `m ↦ n - 1 - m` of `range n` turns `n - m` into `j + 1`
+  have hreflect : ∑ m ∈ range n, b (n - m) ^ ρ = ∑ j ∈ range n, b (j + 1) ^ ρ := by
+    rw [← sum_range_reflect]
+    refine Finset.sum_congr rfl fun j hj ↦ ?_
+    have hindex : n - (n - 1 - j) = j + 1 := by
+      have := mem_range.1 hj
+      omega
+    rw [hindex]
+  have hmarchaud := modulusOfSmoothness_rpow_min_le_sum (μ := μ) (p := p) f hkr n ((2 ^ n)⁻¹)
+  calc ((2 : ℝ≥0∞) ^ (n * k) * μ.modulusOfSmoothness p k f ((2 ^ n)⁻¹)) ^ ρ
+      = W ^ (n * k) * μ.modulusOfSmoothness p k f ((2 ^ n)⁻¹) ^ ρ := by
+        rw [ENNReal.mul_rpow_of_nonneg _ _ hρ, hpow]
+    _ ≤ W ^ (n * k) * (C * (((2⁻¹ : ℝ≥0∞) ^ ρ) ^ (n * k) * eLpNorm f p μ ^ ρ +
+          ∑ m ∈ range n, ((2⁻¹ : ℝ≥0∞) ^ ρ) ^ (m * k) *
+            μ.modulusOfSmoothness p r f (2 ^ m * (2 ^ n)⁻¹) ^ ρ)) := by
+        gcongr
+    _ = C * (eLpNorm f p μ ^ ρ + ∑ j ∈ range n, b (j + 1) ^ ρ) := by
+        rw [mul_left_comm, mul_add, mul_sum, hhead,
+          Finset.sum_congr rfl fun m hm ↦ hterm (mem_range.1 hm).le, hreflect]
 
 /-- **Marchaud's inequality**, discrete form: for orders `1 ≤ k ≤ r`, a translation-invariant
 measure, `ρ = min 1 p` and `‖f‖_p < ∞`,

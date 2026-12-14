@@ -83,6 +83,10 @@ In an ordered field, the ratio `(t + x) / (t + y)` of two translates tends to `1
 is the limit at infinity of antiderivatives built from such ratios, for example in elementary
 evaluations of elliptic integrals.
 
+A scalar function times a vector function with a nonzero limit is comparable to the scalar
+function: this is how a rate `f` passes to `f • u` for a velocity `u = g' ∘ β` that tends to a
+nonzero limit `g'(0)`.
+
 A function asymptotically equivalent to an eventually nonvanishing function is itself eventually
 nonvanishing; this lets one divide by a solution `w ∼ y` of a differential equation.
 
@@ -120,6 +124,7 @@ resolvent-type functions, which are `O(1 / y)` there.
   only if `‖f x‖ ≤ c * g x` on `s` for some `c`.
 * `Asymptotics.IsBigO.isBigO_principal_Ici_of_isBigO_principal_Icc`: `f = O(g)` at `atTop` and
   on every `[a, b]` gives `f = O(g)` on `[a, ∞)`.
+* `Filter.Tendsto.isTheta_smul`: `f • u =Θ f` when `u` tends to a nonzero limit.
 * `Asymptotics.isBigO_inv_norm_smul_apply`: evaluating continuous linear maps `L a` at `x a` and
   dividing by `‖x a‖` gives `O(L)`.
 * `Asymptotics.IsBigO.isBigO_principal_Ici`: `f = O(g)` at `atTop` gives `f = O(g)` on `[a, ∞)`
@@ -132,8 +137,11 @@ resolvent-type functions, which are `O(1 / y)` there.
   hypotheses on `(a, b]`.
 * `Asymptotics.IsLittleO.eventually_le_mul`: for real functions, `f = o(g)` with `g` eventually
   nonnegative gives `f x ≤ C * g x` eventually, for every `C > 0`.
+* `Asymptotics.IsBigO.eventually_ne_zero`: if `f = O(g)` and `f` is eventually nonzero, then so
+  is `g`.
 * `Asymptotics.IsEquivalent.eventually_ne_zero`: if `u ~ v` and `v` is eventually nonzero, then
   so is `u`.
+* `Asymptotics.IsEquivalent.mul_of_tendsto_one`: if `u ~ v` and `f → 1`, then `u * f ~ v`.
 * `Asymptotics.IsBigO.exists_norm_le_div_log`: `f = O((log x)⁻¹)` at `atTop` gives a uniform bound
   `‖f x‖ ≤ C / log x` on `[a, ∞)` (`a > 1`) when `f` is bounded on each `[a, b]`.
 * `Asymptotics.exists_forall_norm_le_mul_rpow_of_isBigO`: finitely many bounds `O(t ^ e k)` as
@@ -422,6 +430,15 @@ theorem isBigO_smul_const_self {α 𝕜 E : Type*} [Norm 𝕜] [Norm E] [SMul �
     (fun x => u x • c) =O[l] u :=
   IsBigO.of_bound ‖c‖ (Eventually.of_forall fun x => (hc (u x)).trans_eq (mul_comm _ _))
 
+/-- **A scalar function times a vector function with a nonzero limit is comparable to the scalar
+function.** If `u → v ≠ 0` along `l`, then `f • u =Θ f` along `l`. -/
+theorem _root_.Filter.Tendsto.isTheta_smul {α 𝕜 E : Type*} [NormedField 𝕜]
+    [NormedAddCommGroup E] [NormedSpace 𝕜 E] {l : Filter α} {f : α → 𝕜} {u : α → E} {v : E}
+    (hu : Tendsto u l (𝓝 v)) (hv : v ≠ 0) : (fun x ↦ f x • u x) =Θ[l] f := by
+  have hu₁ : u =Θ[l] fun _ ↦ (1 : 𝕜) :=
+    ((isEquivalent_const_iff_tendsto hv).2 hu).isTheta.trans (isTheta_const_const hv one_ne_zero)
+  simpa using (isTheta_refl f l).smul hu₁
+
 /-- **Evaluation at a unit vector is bounded by the operator norm.** For continuous linear maps
 `L a` and vectors `x a`, `‖x a‖⁻¹ • L a (x a) = O(L)`, along any filter. -/
 theorem isBigO_inv_norm_smul_apply {α E F : Type*} [SeminormedAddCommGroup E] [NormedSpace ℝ E]
@@ -440,11 +457,28 @@ theorem IsLittleO.eventually_le_mul {α : Type*} {l : Filter α} {f g : α → �
   rw [Real.norm_of_nonneg hgx] at hx
   exact (Real.le_norm_self _).trans hx
 
+/-- **A bound for an eventually nonvanishing function is eventually nonvanishing.** If
+`f =O[l] g` and `f` is eventually nonzero along `l`, then so is `g`. -/
+theorem IsBigO.eventually_ne_zero {α E F : Type*} [NormedAddCommGroup E] [NormedAddCommGroup F]
+    {l : Filter α} {f : α → E} {g : α → F} (h : f =O[l] g) (hf : ∀ᶠ x in l, f x ≠ 0) :
+    ∀ᶠ x in l, g x ≠ 0 :=
+  (h.eq_zero_imp.and hf).mono fun _ hx hg ↦ hx.2 (hx.1 hg)
+
 /-- **An asymptotic equivalent of an eventually nonvanishing function is eventually nonvanishing.**
 If `u ~[l] v` and `v` is eventually nonzero along `l`, then so is `u`, since `v = O(u)`. -/
 theorem IsEquivalent.eventually_ne_zero {α β : Type*} [NormedAddCommGroup β] {l : Filter α}
     {u v : α → β} (h : u ~[l] v) (hv : ∀ᶠ x in l, v x ≠ 0) : ∀ᶠ x in l, u x ≠ 0 :=
-  (h.isBigO_symm.eq_zero_imp.and hv).mono fun _ hx hu ↦ hx.2 (hx.1 hu)
+  h.isBigO_symm.eventually_ne_zero hv
+
+/-- **A factor tending to one preserves asymptotic equivalence.** If `u ~[l] v` and `f` tends
+to `1` along `l`, then `u * f ~[l] v`, in any normed ring. -/
+theorem IsEquivalent.mul_of_tendsto_one {α β : Type*} [NormedRing β] {l : Filter α}
+    {u v f : α → β} (huv : u ~[l] v) (hf : Tendsto f l (𝓝 1)) : u * f ~[l] v := by
+  refine IsEquivalent.trans (IsLittleO.of_bound fun c hc => ?_) huv
+  filter_upwards [Metric.tendsto_nhds.1 hf c hc] with x hx
+  rw [dist_eq_norm] at hx
+  rw [Pi.sub_apply, Pi.mul_apply, ← mul_sub_one, mul_comm c]
+  exact (norm_mul_le _ _).trans (mul_le_mul_of_nonneg_left hx.le (norm_nonneg _))
 
 /-- **An eventual `O((log x)⁻¹)` bound holds on a whole half-line `[a, ∞)` (`a > 1`).** If
 `f = O((log x)⁻¹)` at `atTop` and `f` is bounded on every compact interval `[a, b]`, then there is

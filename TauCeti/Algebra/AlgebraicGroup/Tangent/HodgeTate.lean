@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Normed.Algebra.Convolution.Integral
+public import TauCeti.Algebra.AlgebraicGroup.Tangent.CharacterDifferential
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Cotangent.Relations
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Torsion
 public import TauCeti.Algebra.Coalgebra.GroupLike.Finite
@@ -21,6 +22,11 @@ the cotangent space into the span of the displacements of group-like elements.
 Neither completeness nor characteristic zero of `C`, nor a restriction on the rank, is
 required. In particular the
 bound includes `p = 2` with `κ = 2`.
+
+Applied to the Cartier dual of a finite flat commutative group `H`, whose group-like elements
+are the points of `H`, the bound says that the cokernel of the linearised character
+differential `O ⊗ H(O) → ω_{H^D}` is killed by `κ`
+(`smul_mem_range_liftBaseChange_characterDifferential`).
 
 ## References
 
@@ -146,6 +152,23 @@ theorem smul_mem_span_cotangentMap_groupLike
     Nat.cast_ne_zero.mpr (Module.finrank_pos (R := O(C)) (M := A)).ne'
   exact smul_mem_span_cotangentMap_groupLike_of_annihilator p hp hpC hq
     finrank_smul_cotangentSpace_eq_zero κ hκ x
+
+/-- **The cokernel of the linearised character differential.** Let `H = Spec A` be a finite flat
+commutative group over the valuation ring `O_C` of an algebraically closed ultrametric normed
+field `C`. The cokernel of the linearisation `O_C ⊗ H(O_C) → ω_{H^D}` of the character
+differential `α_H` is killed by every scalar `κ` with `‖κ‖ ^ (p - 1) ≤ ‖p‖`, where `p` is prime
+and `‖p‖ < 1`. This is `smul_mem_span_cotangentMap_groupLike` for the Cartier dual of `H`. -/
+theorem smul_mem_range_liftBaseChange_characterDifferential
+    (p : ℕ) (hp : p.Prime) (hpC : ‖(p : C)‖ < 1)
+    {A : Type*} [CommRing A] [HopfAlgebra O(C) A] [Coalgebra.IsCocomm O(C) A]
+    [Module.Finite O(C) A] [Module.Projective O(C) A]
+    (κ : O(C)) (hκ : ‖(κ : C)‖ ^ (p - 1) ≤ ‖(p : C)‖)
+    (x : CotangentSpace O(C) (ConvolutionDual O(C) A)) :
+    κ • x ∈ LinearMap.range
+      ((characterDifferential O(C) A).toIntLinearMap.liftBaseChange O(C)) := by
+  rw [LinearMap.range_liftBaseChange, LinearMap.coe_range, AddMonoidHom.coe_toIntLinearMap,
+    range_characterDifferential]
+  exact smul_mem_span_cotangentMap_groupLike p hp hpC κ hκ x
 
 end Hopf
 

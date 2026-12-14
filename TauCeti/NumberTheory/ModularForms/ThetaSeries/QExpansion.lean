@@ -135,7 +135,7 @@ variable [DiscreteTopology L] in
 theorem qExpansion_thetaCoset_coeff (hh : 0 < h)
     (hnorm : ∀ v ∈ L, ∃ m : ℤ, h * ‖γ + v‖ ^ 2 = 2 * m) (m : ℕ) :
     (qExpansion h (thetaCoset L γ)).coeff m = cosetRepresentationNumber L γ (2 * m / h) :=
-  (TauCeti.UpperHalfPlane.qExpansion_coeff_unique hh
+  (UpperHalfPlane.qExpansion_coeff_unique hh
     (UpperHalfPlane.analyticAt_cuspFunction_zero hh
       (UpperHalfPlane.periodic_comp_ofComplex (thetaCoset_vadd_eq_self L γ hnorm))
       (mdifferentiable_thetaCoset L γ) (isBoundedAtImInfty_thetaCoset L γ))

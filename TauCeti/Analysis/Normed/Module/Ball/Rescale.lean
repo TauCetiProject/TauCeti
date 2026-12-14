@@ -13,9 +13,11 @@ import Mathlib.Analysis.Normed.Module.Ball.Pointwise
 
 In a real seminormed space, the rescaling `w ↦ c + ε • w` with `ε > 0` maps the ball of radius
 `r` about `0` into the ball of radius `ε r` about `c` (`TauCeti.add_smul_mem_ball`), and likewise
-for closed balls with `ε ≥ 0` (`TauCeti.add_smul_mem_closedBall`), so it maps the closed ball of
-radius `r` about `0` into a ball about `z₀` once `c` is close to `z₀`
-(`TauCeti.add_smul_mem_ball_of_mem_ball`, `TauCeti.add_smul_mem_closedBall_of_mem_closedBall`).
+for closed balls with `ε ≥ 0` (`TauCeti.add_smul_mem_closedBall`); it maps the ball of radius
+`‖w₀‖ - 1` about `w₀` into the annulus of radii `ε` and `2 ε ‖w₀‖` about `c`
+(`TauCeti.mapsTo_add_smul_ball_norm_sub_one`). It maps the closed ball of radius `r` about `0`
+into a ball about `z₀` once `c` is close to `z₀` (`TauCeti.add_smul_mem_ball_of_mem_ball`,
+`TauCeti.add_smul_mem_closedBall_of_mem_closedBall`).
 It maps the ball of radius `r` about `z` onto the ball of radius `ε r` about `c + ε • z`
 (`TauCeti.image_add_smul_ball`), and along scales `ε → 0` and centres `c → z₀` these balls
 eventually lie in any given ball about `z₀` (`TauCeti.eventually_ball_add_smul_subset_ball`). Along
@@ -45,6 +47,21 @@ radius `ε r` about `c`. -/
 theorem add_smul_mem_ball (hε : 0 < ε) (hw : w ∈ ball 0 r) : c + ε • w ∈ ball c (ε * r) := by
   rw [mem_ball, dist_eq_norm, add_sub_cancel_left, norm_smul, Real.norm_of_nonneg hε.le]
   exact mul_lt_mul_of_pos_left (mem_ball_zero_iff.1 hw) hε
+
+/-- The rescaling `w ↦ c + ε • w`, `ε > 0`, maps the ball of radius `‖w₀‖ - 1` about `w₀` into
+the annulus of radii `ε` and `2 ε ‖w₀‖` about `c`: the points of that ball have norm between `1`
+and `2 ‖w₀‖`. -/
+theorem mapsTo_add_smul_ball_norm_sub_one (hε : 0 < ε) (w₀ : E) :
+    MapsTo (fun w ↦ c + ε • w) (ball w₀ (‖w₀‖ - 1)) (ball c (ε * (2 * ‖w₀‖)) \ ball c ε) := by
+  intro y hy
+  have hy' : ‖y - w₀‖ < ‖w₀‖ - 1 := mem_ball_iff_norm.1 hy
+  have hd : ‖c + ε • y - c‖ = ε * ‖y‖ := by
+    rw [add_sub_cancel_left, norm_smul, Real.norm_of_nonneg hε.le]
+  refine ⟨mem_ball_iff_norm.2 (hd ▸ mul_lt_mul_of_pos_left
+    (by linarith [norm_le_insert' y w₀]) hε), fun hb ↦ ?_⟩
+  rw [mem_ball_iff_norm, hd] at hb
+  nlinarith [mul_lt_mul_of_pos_left
+    (show 1 < ‖y‖ by linarith [norm_sub_norm_le w₀ y, norm_sub_rev w₀ y]) hε]
 
 /-- The rescaling `w ↦ c + ε • w`, `ε ≥ 0`, maps the closed ball of radius `r` about `0` into the
 closed ball of radius `ε r` about `c`. -/

@@ -170,7 +170,8 @@ theorem formEquiv_extDerivCLM_apply_finZero (s : TestForm I M 0) (x : M)
     formEquiv (extDerivCLM s) x ![v] = mvfderiv I (fun y ↦ formEquiv s y 0) x v := by
   have h := mextDeriv_ofFunction_apply (I := I) (fun y ↦ formEquiv s y 0) x v
   rw [← RoughForm.eq_ofFunction] at h
-  rw [formEquiv_extDerivCLM_apply, h, mvfderiv_apply_eq_mfderiv_apply]
+  rw [formEquiv_extDerivCLM_apply, h, mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply,
+    NormedSpace.fromTangentSpace_apply]
 
 /-- **`d ∘ d = 0`** on test forms. -/
 @[simp]

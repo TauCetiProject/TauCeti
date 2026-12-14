@@ -41,11 +41,14 @@ field norm (`MulChar.thetaCharHom_algebraMap_eq_liftNorm`).
 
 * `MulChar.eq_one_of_thetaChar_algebraMap_eq_one`: if `T.thetaChar (|k| - 1) (algebraMap k K a)`
   is trivial on `kˣ`, then `a = 1`.
+* `MulChar.eq_one_of_injOn_rootsOfUnity`: a character `T` injective on the `(|k| - 1)`-th roots of
+  unity has trivial kernel on `kˣ`.
 * `MulChar.thetaCharHom_apply`:
   `T.thetaCharHom a y = T.thetaChar (|k| - 1) (algebraMap k K a) (algebraMap k K y)`.
 * `MulChar.thetaCharHom_injective`, `MulChar.thetaCharHom_bijective`: injectivity and bijectivity
   of `MulChar.thetaCharHom T` when `T` has trivial kernel on `kˣ`.
 * `MulChar.coe_thetaCharMulEquiv_symm`: `⇑(T.thetaCharMulEquiv hT).symm = ⇑T.thetaCharHom`.
+* `MulChar.thetaCharHom_thetaCharMulEquiv`: `T.thetaCharHom (T.thetaCharMulEquiv hT χ) = χ`.
 * `MulChar.thetaChar_thetaCharMulEquiv`:
   `T.thetaChar (|k| - 1) (algebraMap k K (T.thetaCharMulEquiv hT χ)) (algebraMap k K y) = χ y`
   for every `y ∈ k`.
@@ -124,6 +127,19 @@ theorem thetaCharHom_apply (a : kˣ) (y : k) :
       T.thetaChar (Nat.card k - 1) (algebraMap k K a) (algebraMap k K y) := by
   simp [thetaCharHom]
 
+omit [Finite k] in
+variable {T} in
+/-- A character `T : MulChar K ℂ` injective on the `(|k| - 1)`-th roots of unity has trivial
+kernel on `kˣ`. -/
+theorem eq_one_of_injOn_rootsOfUnity (hT : Set.InjOn T {x | x ^ (Nat.card k - 1) = 1}) (x : kˣ)
+    (hx : T (algebraMap k K x) = 1) : x = 1 := by
+  let f : kˣ →* K := (algebraMap k K : k →* K).comp (Units.coeHom k)
+  have hf_sub : Set.range f ⊆ {x : K | x ^ (Nat.card k - 1) = 1} :=
+    Set.range_subset_iff.mpr (f.apply_pow_eq_one_of_card_eq (Nat.card_units k))
+  exact (injective_iff_map_eq_one (T.toMonoidHom.comp f)).mp
+    ((Set.InjOn.injective_iff _ hT hf_sub).mpr
+      ((algebraMap k K).injective.comp Units.val_injective)) x hx
+
 /-- When `T : MulChar K ℂ` has trivial kernel on `kˣ`, `T.thetaCharHom` is injective. -/
 theorem thetaCharHom_injective (hT : ∀ x : kˣ, T (algebraMap k K x) = 1 → x = 1) :
     Function.Injective (T.thetaCharHom (k := k)) :=
@@ -150,6 +166,14 @@ theorem coe_thetaCharMulEquiv_symm (hT : ∀ x : kˣ, T (algebraMap k K x) = 1 �
     ⇑(T.thetaCharMulEquiv hT).symm = ⇑(T.thetaCharHom (k := k)) := by
   ext a
   rw [thetaCharMulEquiv, MulEquiv.symm_symm, MulEquiv.ofBijective_apply]
+
+/-- Applying `T.thetaCharHom` to `T.thetaCharMulEquiv hT χ` recovers `χ`. -/
+@[simp]
+theorem thetaCharHom_thetaCharMulEquiv (hT : ∀ x : kˣ, T (algebraMap k K x) = 1 → x = 1)
+    (χ : MulChar k ℂ) :
+    T.thetaCharHom (T.thetaCharMulEquiv hT χ) = χ := by
+  rw [← T.coe_thetaCharMulEquiv_symm hT]
+  exact (T.thetaCharMulEquiv hT).symm_apply_apply χ
 
 /-- Every multiplicative character `χ` of `k` is the restriction of
 `T.thetaChar (|k| - 1) (algebraMap k K (T.thetaCharMulEquiv hT χ))` to `k`. -/

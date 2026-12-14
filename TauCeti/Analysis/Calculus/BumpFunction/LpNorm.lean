@@ -8,8 +8,10 @@ module
 public import Mathlib.Analysis.Calculus.BumpFunction.Basic
 public import Mathlib.Analysis.Calculus.BumpFunction.Normed
 public import Mathlib.MeasureTheory.Function.LpSeminorm.LpNorm
+public import Mathlib.MeasureTheory.Function.LpSpace.Basic
 public import Mathlib.MeasureTheory.Measure.OpenPos
 import Mathlib.MeasureTheory.Function.LpSpace.Indicator
+import TauCeti.Analysis.Calculus.BumpFunction.Convolution
 
 /-!
 # The `Lᵖ` norm of a smooth bump
@@ -18,17 +20,20 @@ A smooth bump `f` centred at `c` in a finite-dimensional real normed space is co
 compact support and equals `1` at `c`. So it lies in every `Lᵖ` of a measure that is finite on
 compact sets, and its `Lᵖ` norm is positive when the measure charges every nonempty open set and
 `p ≠ 0` (`ContDiffBump.lpNorm_pos`). Its normalization `f.normed μ` has `L¹` norm `1`
-(`ContDiffBump.eLpNorm_one_normed`).
+(`ContDiffBump.eLpNorm_one_normed`). Normalized bumps whose outer radii tend to `0` give a
+sequence of elements of `Lᵖ` that shrinks to the centre
+(`TauCeti.ContDiffBump.exists_seq_tendsto_rOut_zero_ae_eq_normed`); centred at `0` with Lebesgue
+measure, this is the usual approximate identity.
 -/
 
 public section
 
-open MeasureTheory
-
-namespace ContDiffBump
+open MeasureTheory Filter Topology
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [HasContDiffBump E]
   [FiniteDimensional ℝ E] [MeasurableSpace E] [OpensMeasurableSpace E] {c : E}
+
+namespace ContDiffBump
 
 /-- A smooth bump has positive `Lᵖ` norm, for `p ≠ 0` and a measure that is finite on compact
 sets and positive on nonempty open sets. -/
@@ -51,3 +56,22 @@ theorem eLpNorm_one_normed [BorelSpace E] (f : ContDiffBump c) (μ : Measure E)
   · exact f.integrable_normed.aestronglyMeasurable
 
 end ContDiffBump
+
+namespace TauCeti.ContDiffBump
+
+variable (c) in
+/-- Normalized smooth bumps centred at `c` whose outer radii tend to `0`, as elements of
+`Lᵖ(μ)`, for a measure `μ` that is finite on compact sets. -/
+theorem exists_seq_tendsto_rOut_zero_ae_eq_normed (p : ENNReal) (μ : Measure E)
+    [IsFiniteMeasureOnCompacts μ] :
+    ∃ (phi : ℕ → ContDiffBump c) (ρ : ℕ → Lp ℝ p μ), Tendsto (fun n ↦ (phi n).rOut) atTop (𝓝 0) ∧
+      ∀ n, (ρ n : E → ℝ) =ᵐ[μ] (phi n).normed μ := by
+  let phi : ℕ → ContDiffBump c := ContDiffBump.shrinking one_pos
+  -- `normed` divides by a constant, so its support lies in that of the bump.
+  have hsupp (n : ℕ) : HasCompactSupport ((phi n).normed μ) :=
+    (phi n).hasCompactSupport.mono fun _ hx ↦ (div_ne_zero_iff.1 hx).1
+  exact ⟨phi, fun n ↦ (((phi n).continuous_normed (μ := μ)).memLp_of_hasCompactSupport
+    (hsupp n)).toLp _, ContDiffBump.tendsto_rOut_shrinking one_pos,
+    fun n ↦ MemLp.coeFn_toLp _⟩
+
+end TauCeti.ContDiffBump

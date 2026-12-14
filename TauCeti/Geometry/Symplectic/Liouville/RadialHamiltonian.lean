@@ -285,7 +285,7 @@ theorem hamiltonianVectorField_eq_smul_of_lt (h : IsLiouvilleCompletion ω α W)
       deriv φ (liouvilleRadialCoordinate Z W x) •
         ω.hamiltonianVectorField (liouvilleRadialCoordinate Z W) x :=
   h.hamiltonianVectorField_eq_smul_of_eventuallyEq hZ
-    ((h.one_lt_liouvilleRadialCoordinate_iff hZ).1 (hR.trans_lt hx))
+    (h.notMem_of_lt_liouvilleRadialCoordinate hZ hR hx)
     (h.eventuallyEq_comp_liouvilleRadialCoordinate_of_lt hZ hF hx) hφ
 
 /-- The part of a level `c` of the radial coordinate inside a region `{r > R}` with `R < c` is the
@@ -315,7 +315,7 @@ theorem liouvilleRadialCoordinate_eq_of_isMIntegralCurve (h : IsLiouvilleComplet
   (h.isNondegenerate.mem_and_apply_eq_of_isMIntegralCurve
     (isOpen_lt continuous_const (h.continuous_liouvilleRadialCoordinate hZ))
     (fun _ hy ↦ (h.contMDiffAt_liouvilleRadialCoordinate hZ
-      ((h.one_lt_liouvilleRadialCoordinate_iff hZ).1 (hR.trans_lt hy))).mdifferentiableAt
+      (h.notMem_of_lt_liouvilleRadialCoordinate hZ hR hy)).mdifferentiableAt
         (by simp))
     (fun y hy ↦ hF y hy) (fun _ hy ↦ hφ.differentiableAt (Ioi_mem_nhds hy)) hγ ht₀
     (h.isClosed_setOf_lt_and_liouvilleRadialCoordinate_eq hZ ht₀) t).2
@@ -380,7 +380,7 @@ theorem exists_periodic_hamiltonianVectorField_iff (h : IsLiouvilleCompletion ω
     (U := {y | R < liouvilleRadialCoordinate Z W y})
     (isOpen_lt continuous_const (h.continuous_liouvilleRadialCoordinate hZ))
     (fun _ hy ↦ (h.contMDiffAt_liouvilleRadialCoordinate hZ
-      ((h.one_lt_liouvilleRadialCoordinate_iff hZ).1 (hR.trans_lt hy))).mdifferentiableAt
+      (h.notMem_of_lt_liouvilleRadialCoordinate hZ hR hy)).mdifferentiableAt
         (by simp))
     (fun y hy ↦ hF y hy) hφ hφc
 

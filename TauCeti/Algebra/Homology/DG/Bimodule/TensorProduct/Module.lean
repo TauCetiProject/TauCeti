@@ -34,6 +34,11 @@ input to a future derived construction using suitable resolutions and invariance
 * `TauCeti.IsHomotopyEquivTmul M N n`: tensoring with `n : N`, `m ↦ m ⊗ n`, has a homotopy
   inverse `M ⊗_B N → M` over the ground ring.
 
+## Main results
+
+* `TauCeti.BalancedTensorProduct.mk_flip_comp_differential`: tensoring with a cycle,
+  `m ↦ m ⊗ n`, commutes with the differentials.
+
 ## References
 
 * B. Keller, *Deriving DG categories*, Sections 4 and 6.1.
@@ -343,5 +348,16 @@ theorem isHomotopyEquivTmul_iff {M : DGRightModuleCat.{uR, uB, uM} hB} {n : N} :
         tmul R B (r t) n = t + (tensorBimoduleObj M N).differential (K' t) +
           K' ((tensorBimoduleObj M N).differential t) :=
   Iff.rfl
+
+/-- **Tensoring with a cycle commutes with the differentials**: for a cycle `n` of `N`, the map
+`m ↦ m ⊗ n` from `M` to `M ⊗_B N` commutes with the differentials, the Koszul term
+`± m ⊗ d n` vanishing. -/
+theorem BalancedTensorProduct.mk_flip_comp_differential {M : DGRightModuleCat.{uR, uB, uM} hB}
+    {n : N} (hn : N.differential n = 0) :
+    (BalancedTensorProduct.mk R B).flip n ∘ₗ M.differential =
+      (tensorBimoduleObj M N).differential ∘ₗ (BalancedTensorProduct.mk R B).flip n := by
+  refine LinearMap.ext fun m ↦ ?_
+  rw [LinearMap.comp_apply, LinearMap.comp_apply, LinearMap.flip_apply, LinearMap.flip_apply,
+    mk_apply, mk_apply, BalancedTensorProduct.differential_tmul, hn, tmul_zero, add_zero]
 
 end TauCeti
