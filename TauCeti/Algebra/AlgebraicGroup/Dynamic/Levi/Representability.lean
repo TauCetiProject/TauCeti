@@ -71,16 +71,6 @@ theorem quotientPointsSubgroup_leviDefiningHopfIdeal (l : H →ₐc[R] LaurentPo
     quotientPointsSubgroup_parabolicDefiningHopfIdeal,
     quotientPointsSubgroup_parabolicDefiningHopfIdeal, parabolic_inf_oppositeCocharacter]
 
-/-- Along an injective homomorphism of value algebras, the dynamic Levi is the preimage of the
-dynamic Levi: a point lies in `Z(l)` as soon as its image does. -/
-theorem comap_mapValue_levi (l : H →ₐc[R] LaurentPolynomial R) {A B : Type*} [CommRing A]
-    [Algebra R A] [CommRing B] [Algebra R B] {χ : A →ₐ[R] B} (hχ : Function.Injective χ) :
-    (levi B l).comap (AlgHom.mapValue χ) = levi A l := by
-  rw [← quotientPointsSubgroup_leviDefiningHopfIdeal l (CommAlgCat.of R A),
-    ← quotientPointsSubgroup_leviDefiningHopfIdeal l (CommAlgCat.of R B)]
-  exact CommHopfAlgCat.comap_mapValue_quotientPointsSubgroup (_root_.CommHopfAlgCat.of R H)
-    (leviDefiningHopfIdeal l) hχ
-
 /-- The quotient by the Levi defining Hopf ideal represents the dynamic Levi functor. -/
 noncomputable def leviPointsIso (l : H →ₐc[R] LaurentPolynomial R) :
     HopfAlgebra.pointsFunctor (R := R)

@@ -164,16 +164,6 @@ theorem quotientPointsSubgroup_unipotentDefiningHopfIdeal
   rw [hker, unipotentDefiningHopfIdeal_toIdeal]
   exact unipotentCoefficientIdeal_le_ker_iff l g
 
-/-- Along an injective homomorphism of value algebras, the dynamic unipotent subgroup is the
-preimage of the dynamic unipotent subgroup: a point lies in `U(l)` as soon as its image does. -/
-theorem _root_.TauCeti.Cocharacter.comap_mapValue_unipotent (l : H →ₐc[R] LaurentPolynomial R)
-    {B : Type*} [CommRing B] [Algebra R B] {χ : A →ₐ[R] B} (hχ : Function.Injective χ) :
-    (unipotent B l).comap (AlgHom.mapValue χ) = unipotent A l := by
-  rw [← quotientPointsSubgroup_unipotentDefiningHopfIdeal,
-    ← quotientPointsSubgroup_unipotentDefiningHopfIdeal]
-  exact CommHopfAlgCat.comap_mapValue_quotientPointsSubgroup (_root_.CommHopfAlgCat.of R H)
-    (unipotentDefiningHopfIdeal l) hχ
-
 /-- If the dynamic parabolic of a cocharacter is the whole group, then the dynamic unipotent
 subgroup is a normal closed subgroup of the whole group. -/
 theorem isNormal_unipotentDefiningHopfIdeal_of_parabolicDefiningHopfIdeal_eq_bot

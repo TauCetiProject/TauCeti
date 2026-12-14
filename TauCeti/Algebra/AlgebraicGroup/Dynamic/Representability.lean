@@ -137,16 +137,6 @@ theorem quotientPointsSubgroup_parabolicDefiningHopfIdeal
   rw [hker, parabolicDefiningHopfIdeal_toIdeal]
   exact negativeCoefficientIdeal_le_ker_iff l g
 
-/-- Along an injective homomorphism of value algebras, the dynamic parabolic is the preimage of
-the dynamic parabolic: a point lies in `P(l)` as soon as its image does. -/
-theorem comap_mapValue_parabolic (l : H →ₐc[R] LaurentPolynomial R) {B : Type*} [CommRing B]
-    [Algebra R B] {χ : A →ₐ[R] B} (hχ : Function.Injective χ) :
-    (parabolic B l).comap (AlgHom.mapValue χ) = parabolic A l := by
-  rw [← quotientPointsSubgroup_parabolicDefiningHopfIdeal,
-    ← quotientPointsSubgroup_parabolicDefiningHopfIdeal]
-  exact CommHopfAlgCat.comap_mapValue_quotientPointsSubgroup (_root_.CommHopfAlgCat.of R H)
-    (parabolicDefiningHopfIdeal l) hχ
-
 /-- The coefficient ideal is the smallest Hopf ideal containing all the negative coefficients. -/
 theorem parabolicDefiningHopfIdeal_le_iff (l : H →ₐc[R] LaurentPolynomial R)
     (I : HopfIdeal R H) :

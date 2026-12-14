@@ -107,10 +107,9 @@ theorem coe_fixedPoints_conjAct_apply (hinl : S.inl.comp FN = FE.comp S.inl)
     (e : ↥(fixedSubgroup FE)) (n : ↥(fixedSubgroup FN)) :
     ((S.fixedPoints hinl hright hsurj).conjAct e n : N) = S.conjAct (e : E) (n : N) := by
   apply S.inl_injective
-  rw [S.inl_conjAct_comm, ← MonoidHom.coe_fixedSubgroupMap_apply S.inl hinl,
-    ← MonoidHom.coe_fixedSubgroupMap_apply S.inl hinl, ← S.fixedPoints_inl hinl hright hsurj,
-    (S.fixedPoints hinl hright hsurj).inl_conjAct_comm, Subgroup.coe_mul, Subgroup.coe_mul,
-    Subgroup.coe_inv]
+  simpa only [fixedPoints_inl, MonoidHom.coe_fixedSubgroupMap_apply, Subgroup.coe_mul,
+    Subgroup.coe_inv, S.inl_conjAct_comm] using
+    congrArg Subtype.val ((S.fixedPoints hinl hright hsurj).inl_conjAct_comm (e := e) (n := n))
 
 namespace Splitting
 
