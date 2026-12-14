@@ -263,12 +263,7 @@ theorem IsPerfectoidTateRing.fixedPoints_of_not_dvd_card [IsPerfectoidTateRing p
     (hG : ¬p ∣ Nat.card G) : IsPerfectoidTateRing p (FixedPoints.subring A G) := by
   -- The trivial subgroup fixes everything, so its fixed subring is `A`.
   let e : A ≃+* FixedPoints.subring A (⊥ : Subgroup G) :=
-    { toFun a := ⟨a, fun h ↦ by rw [Subsingleton.elim h 1, one_smul]⟩
-      invFun := Subtype.val
-      left_inv _ := rfl
-      right_inv _ := rfl
-      map_mul' _ _ := rfl
-      map_add' _ _ := rfl }
+    Subring.topEquiv.symm.trans (RingEquiv.subringCongr (fixedPoints_subring_bot A G).symm)
   have := IsPerfectoidTateRing.of_ringEquiv (p := p) e (continuous_id.subtype_mk _)
     continuous_subtypeVal
   exact fixedPoints_of_not_dvd_index ⊥ (by rwa [Subgroup.index_bot])
