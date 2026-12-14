@@ -28,8 +28,6 @@ compatibility (`TauCeti.PadicAlgCl.decompositionSubgroupEquiv_mem_inertiaGroup_i
 
 ## Main results
 
-* `AlgEquiv.isFrob_integerValuationSubring_iff`: `σ` is a `q`-Frobenius element for
-  `PadicAlgCl.integerValuationSubring p` iff `‖σ x - x ^ q‖ < 1` for all `‖x‖ ≤ 1`.
 * `TauCeti.PadicAlgCl.residue_smul_eq_pow_iff_norm_lt_one`: the `q`-Frobenius residue congruence
   for `g` on `e⁻¹(𝒪_{ℚ_pᵃˡᵍ})` equals `‖j(g)(e x) - (e x) ^ q‖ < 1`.
 * `TauCeti.PadicAlgCl.isFrob_decompositionSubgroupEquiv_iff`: `j(g)` satisfies
@@ -51,22 +49,6 @@ closed normal extension `Ω` via `TauCeti.PadicAlgCl.decompositionSubgroupEquiv`
 public section
 
 open PadicAlgCl ValuationSubring
-open scoped Pointwise
-
-section
-
-variable {p : ℕ} [Fact p.Prime]
-
-/-- An automorphism `σ` of `PadicAlgCl p` over `ℚ_[p]` is a `q`-Frobenius element for
-`integerValuationSubring p` if and only if `‖σ x - x ^ q‖ < 1` whenever `‖x‖ ≤ 1`. -/
-theorem AlgEquiv.isFrob_integerValuationSubring_iff
-    (σ : PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p) (q : ℕ) :
-    (integerValuationSubring p).IsFrob (PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p) q σ ↔
-      ∀ x : PadicAlgCl p, ‖x‖ ≤ 1 → ‖σ x - x ^ q‖ < 1 := by
-  simp only [ValuationSubring.isFrob_iff, TauCeti.PadicAlgCl.mem_decompositionGroup, true_and,
-    mem_integerValuationSubring, mem_nonunits_integerValuationSubring, AlgEquiv.smul_def]
-
-end
 
 namespace TauCeti.PadicAlgCl
 
@@ -99,7 +81,7 @@ theorem isFrob_decompositionSubgroupEquiv_iff
   have hclosed : IsClosed {x : PadicAlgCl p | ‖x‖ ≤ 1 → ‖σ x - x ^ q‖ < 1} :=
     IsUltrametricDist.isClosed_setOf_norm_le_imp_norm_lt
       ((AlgEquiv.continuous_padicAlgCl σ).sub (continuous_pow q)) one_ne_zero 1
-  rw [AlgEquiv.isFrob_integerValuationSubring_iff]
+  simp only [TauCeti.PadicAlgCl.isFrob_iff, AlgEquiv.smul_def]
   calc
     (∀ x : PadicAlgCl p, ‖x‖ ≤ 1 → ‖σ x - x ^ q‖ < 1)
       ↔ ∀ x : Ω, ‖e x‖ ≤ 1 → ‖σ (e x) - e x ^ q‖ < 1 :=
