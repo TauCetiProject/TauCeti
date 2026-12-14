@@ -14,8 +14,8 @@ public import Mathlib.MeasureTheory.Measure.Real
 
 * `TauCeti.measureReal_le_abs_le_add`: the tail event of an absolute value is the union of the
   upper and lower tails, so its measure is at most the sum of their measures.
-* `TauCeti.tendsto_measure_natCast_lt_of_ae_lt_top`: for a finite measure, the tail `μ {n < X}`
-  of an almost everywhere finite `ℕ∞`-valued function `X` tends to `0`.
+* `TauCeti.tendsto_measure_natCast_lt_of_ae_lt_top`: if some tail `μ {n < X}` is finite, the tail
+  `μ {n < X}` of an almost everywhere finite `ℕ∞`-valued function `X` tends to `0`.
 -/
 
 public section
@@ -45,14 +45,16 @@ theorem measureReal_le_abs_le_add {f : Ω → ℝ} {ε : ℝ} :
   rw [hset]
   exact measureReal_union_le _ _
 
-/-- For a finite measure and an almost everywhere measurable `X : Ω → ℕ∞` that is almost
-everywhere finite, the measure of the event `n < X` tends to `0` as `n` tends to infinity. -/
-theorem tendsto_measure_natCast_lt_of_ae_lt_top [IsFiniteMeasure μ] {X : Ω → ℕ∞}
-    (hX : AEMeasurable X μ) (h : ∀ᵐ ω ∂μ, X ω < ⊤) :
+/-- For an almost everywhere measurable `X : Ω → ℕ∞` that is almost everywhere finite and has
+one tail `μ {n < X}` of finite measure, the measure of the event `n < X` tends to `0` as `n`
+tends to infinity. -/
+theorem tendsto_measure_natCast_lt_of_ae_lt_top {X : Ω → ℕ∞}
+    (hfin : ∃ n : ℕ, μ {ω | (n : ℕ∞) < X ω} ≠ ⊤) (hX : AEMeasurable X μ)
+    (h : ∀ᵐ ω ∂μ, X ω < ⊤) :
     Tendsto (fun n : ℕ => μ {ω | (n : ℕ∞) < X ω}) atTop (𝓝 0) := by
   have hlim := tendsto_measure_iInter_atTop (μ := μ) (s := fun n : ℕ => {ω | (n : ℕ∞) < X ω})
     (fun n => hX.nullMeasurable (MeasurableSet.of_discrete : MeasurableSet (Set.Ioi (n : ℕ∞))))
-    (fun _ _ hmn _ hω => (ENat.natCast_le_natCast.2 hmn).trans_lt hω) ⟨0, measure_ne_top _ _⟩
+    (fun _ _ hmn _ hω => (ENat.natCast_le_natCast.2 hmn).trans_lt hω) hfin
   rwa [measure_mono_null (fun ω hω => (ENat.eq_top_iff_forall_gt.2
     (Set.mem_iInter.1 hω)).not_lt) (ae_iff.1 h)] at hlim
 

@@ -90,13 +90,11 @@ theorem leastENatBound_le_iff {n : ℕ} : leastENatBound P ≤ n ↔ ∃ m ≤ n
 /-- The least bound is the natural number `n` exactly when `n` satisfies the predicate and no
 smaller natural number does. -/
 theorem leastENatBound_eq_natCast_iff {n : ℕ} : leastENatBound P = n ↔ P n ∧ ∀ m < n, ¬P m := by
-  refine ⟨fun h => ?_, fun ⟨hn, hlt⟩ => le_antisymm (leastENatBound_le hn)
-    (le_leastENatBound_iff.2 fun k hk => ?_)⟩
-  · have hge := le_leastENatBound_iff.1 h.ge
-    obtain ⟨m, hmn, hm⟩ := leastENatBound_le_iff.1 h.le
-    obtain rfl : m = n := le_antisymm hmn (by exact_mod_cast hge m hm)
-    exact ⟨hm, fun k hk hPk => (ENat.natCast_lt_natCast.2 hk).not_ge (hge k hPk)⟩
-  · exact_mod_cast not_lt.1 fun hkn => hlt k hkn hk
+  classical
+  by_cases h : ∃ m, P m
+  · rw [leastENatBound_eq_find h, ENat.natCast_inj, Nat.find_eq_iff]
+  · rw [leastENatBound_eq_top_iff.2 (not_exists.1 h)]
+    exact iff_of_false (ENat.top_ne_natCast n) fun hn => h ⟨n, hn.1⟩
 
 /-- For a monotone predicate, the least bound is at most `n` exactly when `n` satisfies the
 predicate. -/
