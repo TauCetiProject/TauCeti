@@ -15,16 +15,18 @@ import TauCeti.Geometry.Manifold.VectorBundle.Trivial
 Let `V` be a holomorphic vector bundle over a complex manifold `M`: a complex vector bundle with
 finite-dimensional model fibre `F` whose trivializations have holomorphic transition functions
 (`ContMDiffVectorBundle 1 F V 𝓘(ℂ, E)`). Its Cauchy–Riemann operator `∂bar` sends a section `σ`
-to the `V`-valued `(0,1)`-form which, in a trivialization `e` of the atlas, is the `∂bar` of the
-coordinates `z ↦ (e ⟨z, σ z⟩).2` read back into the fibre:
+to a `V`-valued `(0,1)`-form. At each point `x` it is defined as the flat real Cauchy–Riemann
+operator of the frame of `trivializationAt F V x` (`TauCeti.dbarSection`). At a point `x` where `σ`
+is real differentiable, in a trivialization `e` of the atlas, it is the `∂bar` of the coordinates
+`z ↦ (e ⟨z, σ z⟩).2` read back into the fibre:
 
 `∂bar σ = e.symmL ∘ ∂bar (e σ)`.
 
-It is defined at each point `x` through `trivializationAt F V x` (`TauCeti.dbarSection`). Two
-trivializations of the atlas differ by the holomorphic transition `z ↦ e.coordChangeL ℂ e' z`, and
-`∂bar (z ↦ A z (g z)) = A ∘ ∂bar g` for a holomorphic family `A` of complex linear maps
-(`TauCeti.SmoothAlmostComplexStructure.dbarFunction_ofComplexManifold_clm_apply`), so the same
-formula holds in every trivialization of the atlas
+Two trivializations of the atlas differ by the holomorphic transition
+`z ↦ e.coordChangeL ℂ e' z`, and `∂bar (z ↦ A z (g z)) = A ∘ ∂bar g` for a holomorphic family `A`
+of complex linear maps
+(`TauCeti.SmoothAlmostComplexStructure.dbarFunction_ofComplexManifold_clm_apply`), so for
+sections real differentiable at `x` the same formula holds in every trivialization of the atlas
 (`TauCeti.dbarSection_eq_symmL_comp_dbarFunction`). This is where holomorphy of the transitions is
 used: for a merely smooth complex bundle the formula depends on the trivialization.
 
@@ -32,9 +34,10 @@ used: for a merely smooth complex bundle the formula depends on the trivializati
 `M` (`TauCeti.isRealCauchyRiemannOperator_dbarSection`,
 `TauCeti.isComplexLinearOperator_dbarSection`), whose kernel consists of the holomorphic sections
 (`TauCeti.dbarSection_eq_zero_iff`), and it is smooth
-(`TauCeti.contMDiffCovariantDerivativeOn_dbarSection`). Near each point it is the flat real
-Cauchy–Riemann operator of a local frame (`TauCeti.dbarSection_eq_frameCauchyRiemannOperator`). On
-the trivial bundle it is `∂bar` on functions (`TauCeti.dbarSection_trivial`).
+(`TauCeti.contMDiffCovariantDerivativeOn_dbarSection`). On sections real differentiable at `x`,
+it is the flat real Cauchy–Riemann operator of any local frame around `x`
+(`TauCeti.dbarSection_eq_frameCauchyRiemannOperator`). On the trivial bundle, for functions real
+differentiable at `x`, it is `∂bar` on functions (`TauCeti.dbarSection_trivial`).
 
 This is the converse of the holomorphic structure of a complex linear Cauchy–Riemann operator on a
 line bundle (`TauCeti.IsComplexCauchyRiemannLineOperator`): every holomorphic bundle, such as the
@@ -51,8 +54,8 @@ Theorem C.1.10).
 
 ## Main results
 
-* `TauCeti.dbarSection_eq_symmL_comp_dbarFunction`: `∂bar σ = e.symmL ∘ ∂bar (e σ)` in every
-  trivialization `e` of the atlas.
+* `TauCeti.dbarSection_eq_symmL_comp_dbarFunction`: `∂bar σ = e.symmL ∘ ∂bar (e σ)` at points
+  where `σ` is real differentiable, in every trivialization `e` of the atlas.
 * `TauCeti.isRealCauchyRiemannOperator_dbarSection` and
   `TauCeti.isComplexLinearOperator_dbarSection`: `∂bar` is a complex linear real Cauchy–Riemann
   operator.
@@ -133,10 +136,12 @@ variable [FiniteDimensional ℂ F]
 
 variable (E F) in
 /-- **The Cauchy–Riemann operator `∂bar` of a holomorphic vector bundle.** At each point `x` it is
-the `∂bar` of the coordinates of the section in the trivialization `trivializationAt F V x`, read
-back into the fibre `V x` (`TauCeti.dbarSection_eq_symmL_comp_dbarFunction_trivializationAt`).
-Since the transitions of the atlas are holomorphic, the same formula holds in every trivialization
-of the atlas whose base set contains `x` (`TauCeti.dbarSection_eq_symmL_comp_dbarFunction`). -/
+the flat real Cauchy–Riemann operator of the frame of `trivializationAt F V x` for the basis
+`Module.finBasis ℝ F`. Where the section is real differentiable at `x`, it is the `∂bar` of the
+coordinates of the section in `trivializationAt F V x`, read back into the fibre `V x`
+(`TauCeti.dbarSection_eq_symmL_comp_dbarFunction_trivializationAt`). Since the transitions of the
+atlas are holomorphic, the same formula then holds in every trivialization of the atlas whose base
+set contains `x` (`TauCeti.dbarSection_eq_symmL_comp_dbarFunction`). -/
 def dbarSection (σ : Π x : M, V x) (x : M) : TangentSpace 𝓘(ℝ, E) x →L[ℝ] V x :=
   Manifold.frameCauchyRiemannOperator (ofComplexManifold E M) (Module.finBasis ℝ F)
     (trivializationAt F V x) σ x
@@ -149,8 +154,8 @@ theorem dbarSection_def (σ : Π x : M, V x) (x : M) :
       (Module.finBasis ℝ F) (trivializationAt F V x) σ x :=
   (rfl)
 
-/-- At `x`, `∂bar` is the `∂bar` of the coordinates of the section in `trivializationAt F V x`,
-read back into the fibre. -/
+/-- At a point `x` where the section is real differentiable, `∂bar` is the `∂bar` of the
+coordinates of the section in `trivializationAt F V x`, read back into the fibre. -/
 theorem dbarSection_eq_symmL_comp_dbarFunction_trivializationAt
     (hσ : MDifferentiableAt 𝓘(ℝ, E) (𝓘(ℝ, E).prod 𝓘(ℝ, F)) (T% σ) x) :
     dbarSection E F σ x = ((trivializationAt F V x).symmL ℝ x).comp
@@ -214,8 +219,8 @@ theorem dbarSection_eq_zero_iff
   simpa [(trivializationAt F V x).continuousLinearMapAt_symmL hx] using hv
 
 /-- **`∂bar` in any trivialization.** On a holomorphic vector bundle, at a point `x` of the base
-set of any trivialization `e` of the atlas, `∂bar` is the `∂bar` of the coordinates of the section
-in `e`, read back into the fibre. -/
+set of any trivialization `e` of the atlas where the section is real differentiable, `∂bar` is the
+`∂bar` of the coordinates of the section in `e`, read back into the fibre. -/
 theorem dbarSection_eq_symmL_comp_dbarFunction (e : Trivialization F (π F V))
     [MemTrivializationAtlas e] (hx : x ∈ e.baseSet)
     (hσ : MDifferentiableAt 𝓘(ℝ, E) (𝓘(ℝ, E).prod 𝓘(ℝ, F)) (T% σ) x) :
@@ -225,8 +230,8 @@ theorem dbarSection_eq_symmL_comp_dbarFunction (e : Trivialization F (π F V))
     e.symmL_comp_dbarFunction_eq _ hx (FiberBundle.mem_baseSet_trivializationAt' x) hσ]
 
 /-- **`∂bar` in any local frame.** On a holomorphic vector bundle, at a point `x` of the base set
-of any trivialization `e` of the atlas, `∂bar` is the flat real Cauchy–Riemann operator of the
-frame of `e` and of any real basis of the model fibre. -/
+of any trivialization `e` of the atlas where the section is real differentiable, `∂bar` is the flat
+real Cauchy–Riemann operator of the frame of `e` and of any real basis of the model fibre. -/
 theorem dbarSection_eq_frameCauchyRiemannOperator {ι : Type*} [Fintype ι] (b : Basis ι ℝ F)
     (e : Trivialization F (π F V)) [MemTrivializationAtlas e] (hx : x ∈ e.baseSet)
     (hσ : MDifferentiableAt 𝓘(ℝ, E) (𝓘(ℝ, E).prod 𝓘(ℝ, F)) (T% σ) x) :
@@ -235,8 +240,8 @@ theorem dbarSection_eq_frameCauchyRiemannOperator {ι : Type*} [Fintype ι] (b :
     Manifold.frameCauchyRiemannOperator_eq_symmL_comp_dbarFunction b e hx hσ]
 
 /-- **`∂bar` of a holomorphic vector bundle is smooth**: on a `C^k` holomorphic vector bundle with
-`n + 1 ≤ k`, it sends `C^(n + 1)` sections to `C^n` one-forms. Near each point it is the flat
-real Cauchy–Riemann operator of one local frame
+`n + 1 ≤ k`, it sends `C^(n + 1)` sections to `C^n` one-forms. On such sections, which are real
+differentiable, near each point it is the flat real Cauchy–Riemann operator of one local frame
 (`TauCeti.dbarSection_eq_frameCauchyRiemannOperator`), which is smooth. -/
 theorem contMDiffCovariantDerivativeOn_dbarSection [FiniteDimensional ℂ E] {n k : ℕ∞ω}
     [hV : ContMDiffVectorBundle k F V 𝓘(ℂ, E)] (hn : n + 1 ≤ ∞) (hk : n + 1 ≤ k) :
@@ -262,7 +267,8 @@ theorem contMDiffCovariantDerivativeOn_dbarSection [FiniteDimensional ℂ E] {n 
 end Bundle
 
 /-- **The trivial bundle.** On the trivial bundle `M × F`, whose sections are the functions
-`M → F`, `∂bar` is the operator `∂bar` on functions. -/
+`M → F`, at a point `x` where the function is real differentiable, `∂bar` is the operator `∂bar` on
+functions. -/
 theorem dbarSection_trivial [FiniteDimensional ℂ F] {σ : M → F} {x : M}
     (hσ : MDifferentiableAt 𝓘(ℝ, E) 𝓘(ℝ, F) σ x) :
     dbarSection E F (V := Bundle.Trivial M F) σ x =
