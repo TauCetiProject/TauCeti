@@ -53,6 +53,12 @@ complexification with intersections is needed.
 
 Deligne, *Théorie de Hodge II*, 1.2.10 and 2.3.5; Peters–Steenbrink, *Mixed Hodge Structures*,
 Theorem 3.13.
+
+The simultaneous strictness statement and the use of a common splitting are motivated by
+`MixedHodgeMorphism.strict_bifiltered_step` and `MixedHodgeMorphism.bifiltered_step_map_eq`
+in `src/CodexAIGCBifilteredStrictness.lean` of
+[Mixed Hodge Structures Lean](https://github.com/lrkwerwulin/mixed-hodge-structures-lean)
+at commit `26eb8821d2fee2b017f89bc845d03c33a8473474`.
 -/
 
 public section
@@ -158,8 +164,8 @@ noninjective morphism of mixed Hodge structures. -/
 theorem map_F_inf_WC (f : Hom source target) (p k : ℤ) :
     (source.F p ⊓ source.WC k).map f.toLinearMap =
       (source.F p).map f.toLinearMap ⊓ (source.WC k).map f.toLinearMap := by
-  rw [← f.range_inf_F_inf_WC_eq_map, ← f.range_inf_F_eq_map_F, ← f.range_inf_WC_eq_map_WC]
-  exact inf_inf_distrib_left _ _ _
+  simpa only [range_inf_F_inf_WC_eq_map, range_inf_F_eq_map_F, range_inf_WC_eq_map_WC] using
+    inf_inf_distrib_left (LinearMap.range f.toLinearMap) (target.F p) (target.WC k)
 
 /-! ### Inverses of bijective morphisms -/
 
