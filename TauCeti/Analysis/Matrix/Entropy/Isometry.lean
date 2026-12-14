@@ -7,9 +7,11 @@ module
 
 public import TauCeti.Analysis.Matrix.Entropy
 import TauCeti.Analysis.Matrix.FunctionalCalculus
+import TauCeti.Data.Matrix.Mul
 import TauCeti.LinearAlgebra.Matrix.MulVec.Kernel
 import TauCeti.LinearAlgebra.Matrix.PosSemidef
-import TauCeti.LinearAlgebra.Matrix.Trace.Positive
+import TauCeti.LinearAlgebra.Matrix.Trace.Basic
+import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.Kronecker
 
 /-!
 # Isometric invariance and additivity of the relative entropy
@@ -89,12 +91,6 @@ theorem relativeEntropy_conj_isometry {V : Matrix κ ι 𝕜} (hV : Vᴴ * V = 1
       vonNeumannEntropy (V * ρ * Vᴴ) = vonNeumannEntropy ρ :=
   ⟨relativeEntropy_mul_mul_conjTranspose hV ρ σ, vonNeumannEntropy_mul_mul_conjTranspose hV ρ⟩
 
-omit [DecidableEq ι] [DecidableEq κ] in
-/-- A Kronecker product of conjugates is the conjugate by the Kronecker product. -/
-private theorem kronecker_mul_mul_conjTranspose (U₁ A : Matrix ι ι 𝕜) (U₂ B : Matrix κ κ 𝕜) :
-    (U₁ * A * U₁ᴴ) ⊗ₖ (U₂ * B * U₂ᴴ) = (U₁ ⊗ₖ U₂) * (A ⊗ₖ B) * (U₁ ⊗ₖ U₂)ᴴ := by
-  simp only [conjTranspose_kronecker, mul_kronecker_mul]
-
 /-- **The von Neumann entropy of a Kronecker product** of Hermitian matrices:
 `S(ρ₁ ⊗ ρ₂) = Tr ρ₂ · S(ρ₁) + Tr ρ₁ · S(ρ₂)`. For density matrices this is the additivity of the
 entropy on product states. -/
@@ -104,9 +100,8 @@ theorem IsHermitian.vonNeumannEntropy_kronecker {ρ₁ : Matrix ι ι 𝕜} {ρ�
       RCLike.re ρ₂.trace * ρ₁.vonNeumannEntropy + RCLike.re ρ₁.trace * ρ₂.vonNeumannEntropy := by
   obtain ⟨U₁, hU₁, e₁⟩ := h₁.exists_unitary_eq_mul_diagonal_mul
   obtain ⟨U₂, hU₂, e₂⟩ := h₂.exists_unitary_eq_mul_diagonal_mul
-  have hV : (U₁ ⊗ₖ U₂)ᴴ * (U₁ ⊗ₖ U₂) = 1 := by
-    rw [← star_eq_conjTranspose]
-    exact Unitary.star_mul_self_of_mem (kronecker_mem_unitary hU₁ hU₂)
+  have hV : (U₁ ⊗ₖ U₂)ᴴ * (U₁ ⊗ₖ U₂) = 1 :=
+    (kronecker_mem_unitary hU₁ hU₂).1
   have hρ : ρ₁ ⊗ₖ ρ₂ = (U₁ ⊗ₖ U₂) *
       diagonal (fun p : ι × κ ↦ ((h₁.eigenvalues p.1 * h₂.eigenvalues p.2 : ℝ) : 𝕜)) *
         (U₁ ⊗ₖ U₂)ᴴ := by
@@ -123,33 +118,8 @@ theorem IsHermitian.vonNeumannEntropy_kronecker {ρ₁ : Matrix ι ι 𝕜} {ρ�
 /-- A positive multiple of a relative entropy is never `⊥`. -/
 private theorem coe_mul_relativeEntropy_ne_bot {t : ℝ} (ht : 0 < t) (ρ σ : Matrix ι ι 𝕜) :
     (t : EReal) * relativeEntropy ρ σ ≠ ⊥ := by
-  by_cases h : LinearMap.ker σ.mulVecLin ≤ LinearMap.ker ρ.mulVecLin
-  · rw [relativeEntropy_of_ker_le h, ← EReal.coe_mul]
-    exact EReal.coe_ne_bot _
-  · rw [relativeEntropy_of_not_ker_le h, EReal.coe_mul_top_of_pos ht]
-    exact top_ne_bot
-
-/-- The support condition for a Kronecker product against a diagonal product is the pair of
-support conditions of the nonzero factors. -/
-private theorem ker_diagonal_kronecker_le_iff {ρ₁ : Matrix ι ι 𝕜} {ρ₂ : Matrix κ κ 𝕜}
-    (h₁ : ρ₁ ≠ 0) (h₂ : ρ₂ ≠ 0) (d₁ : ι → ℝ) (d₂ : κ → ℝ) :
-    LinearMap.ker (diagonal fun p : ι × κ ↦ ((d₁ p.1 * d₂ p.2 : ℝ) : 𝕜)).mulVecLin ≤
-        LinearMap.ker (ρ₁ ⊗ₖ ρ₂).mulVecLin ↔
-      LinearMap.ker (diagonal fun i ↦ (d₁ i : 𝕜)).mulVecLin ≤ LinearMap.ker ρ₁.mulVecLin ∧
-        LinearMap.ker (diagonal fun j ↦ (d₂ j : 𝕜)).mulVecLin ≤ LinearMap.ker ρ₂.mulVecLin := by
-  obtain ⟨a₁, i₁, ha₁⟩ : ∃ a i, ρ₁ a i ≠ 0 := by
-    by_contra! h
-    exact h₁ (ext h)
-  obtain ⟨a₂, i₂, ha₂⟩ : ∃ a i, ρ₂ a i ≠ 0 := by
-    by_contra! h
-    exact h₂ (ext h)
-  simp only [ker_mulVecLin_diagonal_le_iff, RCLike.ofReal_eq_zero, Prod.forall, kronecker_apply,
-    mul_eq_zero]
-  refine ⟨fun h ↦ ⟨fun i hi a ↦ ?_, fun j hj b ↦ ?_⟩, ?_⟩
-  · exact (h i i₂ (.inl hi) a a₂).resolve_right ha₂
-  · exact (h i₁ j (.inr hj) a₁ b).resolve_left ha₁
-  · rintro ⟨k₁, k₂⟩ i j (hi | hj) a b
-    exacts [.inl (k₁ i hi a), .inr (k₂ j hj b)]
+  exact (EReal.mul_ne_bot _ _).2 ⟨.inl (EReal.coe_ne_bot _), .inr (relativeEntropy_ne_bot ρ σ),
+    .inl (EReal.coe_ne_top _), .inl (EReal.coe_nonneg.mpr ht.le)⟩
 
 /-- The cross term `Tr (ρ log σ)` of a Kronecker product against real diagonal matrices splits,
 when both support conditions hold. -/
@@ -193,8 +163,9 @@ private theorem relativeEntropy_kronecker_diagonal {ρ₁ : Matrix ι ι 𝕜} {
       diagonal fun p : ι × κ ↦ ((d₁ p.1 * d₂ p.2 : ℝ) : 𝕜) := by
     rw [diagonal_kronecker_diagonal]
     simp only [RCLike.ofReal_mul]
-  rw [hD]
-  have hK := ker_diagonal_kronecker_le_iff (𝕜 := 𝕜) h₁ h₂ d₁ d₂
+  have hK := ker_mulVecLin_diagonal_kronecker_le_iff h₁ h₂
+    (fun i ↦ (d₁ i : 𝕜)) (fun j ↦ (d₂ j : 𝕜))
+  rw [hD] at hK ⊢
   by_cases k₁ : LinearMap.ker (diagonal fun i ↦ (d₁ i : 𝕜)).mulVecLin ≤ LinearMap.ker ρ₁.mulVecLin
   swap
   · rw [relativeEntropy_of_not_ker_le (fun h ↦ k₁ (hK.1 h).1), relativeEntropy_of_not_ker_le k₁,
@@ -225,27 +196,14 @@ theorem relativeEntropy_kronecker {ρ₁ σ₁ : Matrix ι ι 𝕜} {ρ₂ σ₂
   -- Conjugate by the eigenvector unitaries of `σ₁` and `σ₂`, which makes them diagonal.
   obtain ⟨U₁, hU₁m, e₁⟩ := hσ₁.exists_unitary_eq_mul_diagonal_mul
   obtain ⟨U₂, hU₂m, e₂⟩ := hσ₂.exists_unitary_eq_mul_diagonal_mul
-  have hU₁ : U₁ᴴ * U₁ = 1 := by
-    rw [← star_eq_conjTranspose]
-    exact Unitary.star_mul_self_of_mem hU₁m
-  have hU₁' : U₁ * U₁ᴴ = 1 := by
-    rw [← star_eq_conjTranspose]
-    exact Unitary.mul_star_self_of_mem hU₁m
-  have hU₂ : U₂ᴴ * U₂ = 1 := by
-    rw [← star_eq_conjTranspose]
-    exact Unitary.star_mul_self_of_mem hU₂m
-  have hU₂' : U₂ * U₂ᴴ = 1 := by
-    rw [← star_eq_conjTranspose]
-    exact Unitary.mul_star_self_of_mem hU₂m
-  have hρ₁e : ρ₁ = U₁ * (U₁ᴴ * ρ₁ * U₁) * U₁ᴴ := by
-    rw [← Matrix.mul_assoc, ← Matrix.mul_assoc, hU₁', Matrix.one_mul, Matrix.mul_assoc, hU₁',
-      Matrix.mul_one]
-  have hρ₂e : ρ₂ = U₂ * (U₂ᴴ * ρ₂ * U₂) * U₂ᴴ := by
-    rw [← Matrix.mul_assoc, ← Matrix.mul_assoc, hU₂', Matrix.one_mul, Matrix.mul_assoc, hU₂',
-      Matrix.mul_one]
-  have hV : (U₁ ⊗ₖ U₂)ᴴ * (U₁ ⊗ₖ U₂) = 1 := by
-    rw [← star_eq_conjTranspose]
-    exact Unitary.star_mul_self_of_mem (kronecker_mem_unitary hU₁m hU₂m)
+  have hU₁ : U₁ᴴ * U₁ = 1 := hU₁m.1
+  have hU₂ : U₂ᴴ * U₂ = 1 := hU₂m.1
+  have hρ₁e : ρ₁ = U₁ * (U₁ᴴ * ρ₁ * U₁) * U₁ᴴ :=
+    (mul_mul_mul_mul_of_mul_eq_one hU₁m.2 ρ₁).symm
+  have hρ₂e : ρ₂ = U₂ * (U₂ᴴ * ρ₂ * U₂) * U₂ᴴ :=
+    (mul_mul_mul_mul_of_mul_eq_one hU₂m.2 ρ₂).symm
+  have hV : (U₁ ⊗ₖ U₂)ᴴ * (U₁ ⊗ₖ U₂) = 1 :=
+    (kronecker_mem_unitary hU₁m hU₂m).1
   rw [hρ₁e, hρ₂e, e₁, e₂, kronecker_mul_mul_conjTranspose, kronecker_mul_mul_conjTranspose,
     relativeEntropy_mul_mul_conjTranspose hV, relativeEntropy_mul_mul_conjTranspose hU₁,
     relativeEntropy_mul_mul_conjTranspose hU₂,

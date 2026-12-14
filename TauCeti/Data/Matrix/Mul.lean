@@ -59,6 +59,7 @@ symmetric `G` with `K * J = 1` and `G * F = c • 1` has cleared left inverse
 
 ## Main results
 
+* `Matrix.mul_mul_mul_mul_of_mul_eq_one`: if `A * B = 1`, then `A * (B * X * A) * B = X`.
 * `Matrix.mul_apply_nonneg`: a product of entrywise nonnegative matrices is entrywise
   nonnegative.
 
@@ -129,6 +130,14 @@ public section
 open scoped Matrix
 
 namespace Matrix
+
+/-- If `A` is a left inverse of `B`, then multiplying by `A` on the left and `B` on the right
+undoes the map `X ↦ B * X * A`. -/
+theorem mul_mul_mul_mul_of_mul_eq_one {R m n : Type*} [Semiring R] [Fintype m] [Fintype n]
+    [DecidableEq n] {A : Matrix n m R} {B : Matrix m n R} (h : A * B = 1) (X : Matrix n n R) :
+    A * (B * X * A) * B = X := by
+  rw [← Matrix.mul_assoc, ← Matrix.mul_assoc, h, Matrix.one_mul, Matrix.mul_assoc, h,
+    Matrix.mul_one]
 
 /-- A product of entrywise nonnegative matrices is entrywise nonnegative. -/
 theorem mul_apply_nonneg {R m n o : Type*} [Semiring R] [PartialOrder R] [IsOrderedRing R]

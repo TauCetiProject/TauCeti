@@ -20,6 +20,7 @@ import TauCeti.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Unital
 import TauCeti.Analysis.Matrix.Frobenius
 import TauCeti.Analysis.Matrix.L2OpNorm
 import TauCeti.Analysis.Matrix.Spectrum
+import TauCeti.Data.Matrix.Mul
 import TauCeti.LinearAlgebra.Matrix.Polynomial
 import TauCeti.Topology.Instances.Matrix
 
@@ -257,9 +258,7 @@ theorem cfc_mul_mul_conjTranspose {m : Type*} [Fintype m] [DecidableEq m] {X : M
   by_cases hX : X.IsHermitian
   swap
   · -- Then `V * X * Vᴴ` is not Hermitian either, and both sides are `0`.
-    have hX' : Vᴴ * (V * X * Vᴴ) * V = X := by
-      rw [← Matrix.mul_assoc, ← Matrix.mul_assoc, hV, Matrix.one_mul, Matrix.mul_assoc, hV,
-        Matrix.mul_one]
+    have hX' := mul_mul_mul_mul_of_mul_eq_one hV X
     have hVX : ¬IsSelfAdjoint (V * X * Vᴴ) := fun h ↦ hX <| by
       simpa only [hX'] using isHermitian_conjTranspose_mul_mul V h.isHermitian
     rw [cfc_apply_of_not_predicate X (mt IsSelfAdjoint.isHermitian hX),

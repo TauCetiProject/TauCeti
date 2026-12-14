@@ -7,23 +7,28 @@ module
 
 public import Mathlib.LinearAlgebra.Matrix.ToLin
 public import Mathlib.LinearAlgebra.Matrix.ConjTranspose
+public import Mathlib.LinearAlgebra.Matrix.Kronecker
 
 /-!
 # Kernel inclusions of matrix actions
 
-Two criteria for an inclusion `ker σ ≤ ker ρ` of the kernels of the actions `mulVecLin` of
+Criteria for an inclusion `ker σ ≤ ker ρ` of the kernels of the actions `mulVecLin` of
 matrices, as used for the support condition of a relative entropy.
 
 ## Main results
 
 * `Matrix.ker_mulVecLin_diagonal_le_iff`: the kernel of `diagonal d` is contained in that of `A`
   exactly when every column `i` of `A` with `d i = 0` vanishes.
+* `Matrix.ker_mulVecLin_diagonal_kronecker_le_iff`: the inclusion for a diagonal Kronecker
+  product splits into the two factor inclusions when both target matrices are nonzero.
 * `Matrix.ker_mulVecLin_mul_mul_conjTranspose_le_iff`: for `V` with `Vᴴ * V = 1`, the kernel of
   `V * σ * Vᴴ` is contained in that of `V * ρ * Vᴴ` exactly when the kernel of `σ` is contained
   in that of `ρ`.
 -/
 
 public section
+
+open scoped Kronecker
 
 namespace Matrix
 
@@ -54,6 +59,28 @@ theorem ker_mulVecLin_diagonal_le_iff [NoZeroDivisors R] {d : ι → R}
     rcases mul_eq_zero.1 hj with h0 | h0
     · simp [h j h0 k]
     · simp [h0]
+
+/-- For nonzero matrices `A` and `B`, the kernel inclusion for a diagonal Kronecker product
+against `A ⊗ₖ B` holds exactly when both factor inclusions hold. -/
+theorem ker_mulVecLin_diagonal_kronecker_le_iff [NoZeroDivisors R] [Fintype κ] [DecidableEq κ]
+    {m n : Type*} {A : Matrix m ι R} {B : Matrix n κ R} (h₁ : A ≠ 0) (h₂ : B ≠ 0)
+    (d₁ : ι → R) (d₂ : κ → R) :
+    LinearMap.ker (diagonal d₁ ⊗ₖ diagonal d₂).mulVecLin ≤ LinearMap.ker (A ⊗ₖ B).mulVecLin ↔
+      LinearMap.ker (diagonal d₁).mulVecLin ≤ LinearMap.ker A.mulVecLin ∧
+        LinearMap.ker (diagonal d₂).mulVecLin ≤ LinearMap.ker B.mulVecLin := by
+  obtain ⟨a₁, i₁, ha₁⟩ : ∃ a i, A a i ≠ 0 := by
+    by_contra! h
+    exact h₁ (ext h)
+  obtain ⟨a₂, i₂, ha₂⟩ : ∃ a i, B a i ≠ 0 := by
+    by_contra! h
+    exact h₂ (ext h)
+  simp only [diagonal_kronecker_diagonal, ker_mulVecLin_diagonal_le_iff, Prod.forall,
+    kronecker_apply, mul_eq_zero]
+  refine ⟨fun h ↦ ⟨fun i hi a ↦ ?_, fun j hj b ↦ ?_⟩, ?_⟩
+  · exact (h i i₂ (.inl hi) a a₂).resolve_right ha₂
+  · exact (h i₁ j (.inr hj) a₁ b).resolve_left ha₁
+  · rintro ⟨k₁, k₂⟩ i j (hi | hj) a b
+    exacts [.inl (k₁ i hi a), .inr (k₂ j hj b)]
 
 /-- **Kernels under an isometric conjugation.** For `V` with `Vᴴ * V = 1`, the kernel of
 `V * σ * Vᴴ` is contained in that of `V * ρ * Vᴴ` exactly when the kernel of `σ` is contained in

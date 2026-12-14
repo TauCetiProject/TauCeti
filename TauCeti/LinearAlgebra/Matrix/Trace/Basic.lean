@@ -30,6 +30,7 @@ columns of `v` into the span of the columns of `w` with matrix `N`, and `Z` is a
 
 ## Main results
 
+* `Matrix.trace_mul_diagonal`: right multiplication by a diagonal matrix weights the trace.
 * `Matrix.trace_add_mul_add_mul`: the expansion of `trace ((M + N) * S * (M + N) * S)` into the
   two pure terms and twice the mixed term.
 * `Matrix.trace_two_mul_sub_one`: `trace (2 P - 1) = 2 trace P - n` for an `n × n` matrix `P`.
@@ -59,6 +60,13 @@ columns of `v` into the span of the columns of `w` with matrix `N`, and `Z` is a
 public section
 
 namespace Matrix
+
+/-- The trace of a matrix weighted by a diagonal matrix on the right:
+`tr (A * diagonal d) = ∑ i, A i i * d i`. -/
+theorem trace_mul_diagonal {R n : Type*} [NonUnitalNonAssocSemiring R] [Fintype n]
+    [DecidableEq n] (A : Matrix n n R) (d : n → R) :
+    (A * diagonal d).trace = ∑ i, A i i * d i := by
+  simp only [trace, diag, mul_diagonal]
 
 variable {m n R : Type*} [Fintype m] [Fintype n] [CommSemiring R]
 
