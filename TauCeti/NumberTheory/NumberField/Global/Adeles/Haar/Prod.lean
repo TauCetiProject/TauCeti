@@ -7,6 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Prod
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.Haar
+public import TauCeti.NumberTheory.NumberField.Global.Adeles.MulVec
 
 /-!
 # Change of variables on pairs of infinite and finite adelic vectors
@@ -23,8 +24,8 @@ divides it by the idele norm of the idele `(det a_∞, det a_f)`, as for adelic 
   matrix `(a_∞, a_f)` is the idele `(det a_∞, det a_f)`, over any Dedekind domain.
 * `TauCeti.adelicVectorEquiv_symm_mulVec`: an adelic matrix `g` acts on the pairs by its
   components `(g_∞, g_f)`, over any Dedekind domain.
-* `MeasureTheory.Measure.map_prodMap_mulVec_addHaar_adeleRing`: `ν ∘ (a_∞, a_f)⁻¹ = |det a|⁻¹ ν`.
-* `MeasureTheory.Measure.integral_comp_prodMap_mulVec_adeleRing`:
+* `MeasureTheory.Measure.map_adelicMulVec_addHaar`: `ν ∘ (a_∞, a_f)⁻¹ = |det a|⁻¹ ν`.
+* `MeasureTheory.Measure.integral_comp_adelicMulVec`:
   `∫ f(a_∞ x_∞, a_f x_f) dν(x) = |det a|⁻¹ ∫ f dν` for every `f`.
 
 ## References
@@ -102,12 +103,16 @@ variable {K ι : Type*} [Field K] [NumberField K] [Fintype ι] [DecidableEq ι]
 
 /-- Pushing an additive Haar measure on `K_∞^ι × 𝔸_f^ι` forward by the componentwise action of
 `(a_∞, a_f) ∈ GL_ι(K_∞) × GL_ι(𝔸_f)` divides it by the idele norm of `(det a_∞, det a_f)`. -/
-theorem map_prodMap_mulVec_addHaar_adeleRing (ν : Measure ((ι → K∞) × (ι → 𝔸ᶠ[K])))
+theorem map_adelicMulVec_addHaar (ν : Measure ((ι → K∞) × (ι → 𝔸ᶠ[K])))
     [ν.IsAddHaarMeasure] (a : GL ι K∞ × GL ι 𝔸ᶠ[K]) :
-    ν.map (Prod.map ((a.1 : Matrix ι ι K∞) *ᵥ ·) ((a.2 : Matrix ι ι 𝔸ᶠ[K]) *ᵥ ·)) =
+    ν.map (Prod.adelicMulVec ((a.1 : Matrix ι ι K∞), (a.2 : Matrix ι ι 𝔸ᶠ[K]))) =
       (TauCeti.GlobalNumberFields.ideleNorm (IdeleGroup.ofInfiniteIdele (𝓞 K) K
         (GeneralLinearGroup.det a.1) * IdeleGroup.ofFiniteIdele (𝓞 K) K
           (GeneralLinearGroup.det a.2)) : ℝ≥0)⁻¹ • ν := by
+  -- The adelic action of `(a.1, a.2)` is `Prod.map (a.1 *ᵥ ·) (a.2 *ᵥ ·)`.
+  have hA : ⇑(Prod.adelicMulVec ((a.1 : Matrix ι ι K∞), (a.2 : Matrix ι ι 𝔸ᶠ[K]))) =
+      Prod.map ((a.1 : Matrix ι ι K∞) *ᵥ ·) ((a.2 : Matrix ι ι 𝔸ᶠ[K]) *ᵥ ·) :=
+    funext fun v ↦ by rw [Prod.adelicMulVec_apply, Prod.map_apply]
   set e := TauCeti.adelicVectorEquiv (𝓞 K) K ι
   set g := (TauCeti.prodEquivGL ι K∞ 𝔸ᶠ[K]).symm a with hg_def
   -- Transport the action of `g` on adelic vectors along `e`.
@@ -123,7 +128,7 @@ theorem map_prodMap_mulVec_addHaar_adeleRing (ν : Measure ((ι → K∞) × (ι
   have hν : ν = (ν.map e).map e.symm := by
     rw [map_map (map_continuous e.symm).measurable (map_continuous e).measurable]
     simp
-  rw [hcomp, ← Function.comp_assoc,
+  rw [hA, hcomp, ← Function.comp_assoc,
     ← map_map ((map_continuous e.symm).measurable.comp hg) (map_continuous e).measurable,
     ← map_map (map_continuous e.symm).measurable hg,
     map_mulVec_addHaar_adeleRing (ν.map e) g, Measure.map_smul, ← hν, hg_def,
@@ -133,22 +138,22 @@ theorem map_prodMap_mulVec_addHaar_adeleRing (ν : Measure ((ι → K∞) × (ι
 /-- **Change of variables** on `K_∞^ι × 𝔸_f^ι`: for an additive Haar measure `ν`, any `f` and
 `(a_∞, a_f) ∈ GL_ι(K_∞) × GL_ι(𝔸_f)`, `∫ f(a_∞ x_∞, a_f x_f) dν(x) = |(det a_∞, det a_f)|⁻¹ ∫ f dν`.
 -/
-theorem integral_comp_prodMap_mulVec_adeleRing {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
+theorem integral_comp_adelicMulVec {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
     (ν : Measure ((ι → K∞) × (ι → 𝔸ᶠ[K]))) [ν.IsAddHaarMeasure] (a : GL ι K∞ × GL ι 𝔸ᶠ[K])
     (f : (ι → K∞) × (ι → 𝔸ᶠ[K]) → F) :
-    ∫ ξ, f (Prod.map ((a.1 : Matrix ι ι K∞) *ᵥ ·) ((a.2 : Matrix ι ι 𝔸ᶠ[K]) *ᵥ ·) ξ) ∂ν =
+    ∫ ξ, f (Prod.adelicMulVec ((a.1 : Matrix ι ι K∞), (a.2 : Matrix ι ι 𝔸ᶠ[K])) ξ) ∂ν =
       ((TauCeti.GlobalNumberFields.ideleNorm (IdeleGroup.ofInfiniteIdele (𝓞 K) K
         (GeneralLinearGroup.det a.1) * IdeleGroup.ofFiniteIdele (𝓞 K) K
           (GeneralLinearGroup.det a.2)) : ℝ≥0) : ℝ)⁻¹ • ∫ ξ, f ξ ∂ν := by
-  -- The componentwise action of `a` is the homeomorphism `(a.1 • ·) × (a.2 • ·)`.
+  -- The adelic action of `a` is the homeomorphism `(a.1 • ·) × (a.2 • ·)`.
   obtain ⟨φ, hφ⟩ : ∃ φ : (ι → K∞) × (ι → 𝔸ᶠ[K]) ≃ₜ (ι → K∞) × (ι → 𝔸ᶠ[K]),
-      ⇑φ = Prod.map ((a.1 : Matrix ι ι K∞) *ᵥ ·) ((a.2 : Matrix ι ι 𝔸ᶠ[K]) *ᵥ ·) := by
+      ⇑φ = Prod.adelicMulVec ((a.1 : Matrix ι ι K∞), (a.2 : Matrix ι ι 𝔸ᶠ[K])) := by
     refine ⟨(Homeomorph.smul a.1).prodCongr (Homeomorph.smul a.2), funext fun v ↦ ?_⟩
     refine Prod.ext ?_ ?_ <;>
-      simp only [Homeomorph.coe_prodCongr, Prod.map_fst, Prod.map_snd, Homeomorph.smul_apply,
-        Units.smul_def, Matrix.smul_eq_mulVec]
+      simp only [Prod.adelicMulVec_apply, Homeomorph.coe_prodCongr, Prod.map_fst, Prod.map_snd,
+        Homeomorph.smul_apply, Units.smul_def, Matrix.smul_eq_mulVec]
   have h := φ.measurableEmbedding.integral_map (μ := ν) f
-  rw [hφ, map_prodMap_mulVec_addHaar_adeleRing ν a, integral_smul_nnreal_measure, NNReal.smul_def,
+  rw [hφ, map_adelicMulVec_addHaar ν a, integral_smul_nnreal_measure, NNReal.smul_def,
     NNReal.coe_inv] at h
   exact h.symm
 
