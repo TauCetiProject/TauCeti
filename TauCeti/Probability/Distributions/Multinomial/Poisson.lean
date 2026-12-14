@@ -19,7 +19,8 @@ produces independent Poisson counts. Conversely, conditioning independent Poisso
 their total gives a multinomial law with weights proportional to their rates. So, when the total
 has nonzero Poisson mass, the multinomial law is at most the product of the Poisson laws divided
 by that mass.
-For `m ≥ 1` trials and the total `m`, the inverse of this mass is at most `e √m`.
+For `m ≥ 1` trials, the rate `m` and the total `m`, the inverse of this mass is at most `e √m`, so
+the multinomial law is at most `e √m` times the product of the Poisson laws of means `m * pᵢ`.
 
 The measure identity uses `Measure.bind` for allocation and `Measure.pi` for independence.
 Zero category weights and zero rates are allowed; conditioning is asserted to be a probability
