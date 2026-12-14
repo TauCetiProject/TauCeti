@@ -145,6 +145,32 @@ private theorem cfcₙ_cutoff_spec {x : B} (hx : 0 ≤ x) {ε : ℝ} (hε : 0 < 
     rw [Real.norm_eq_abs, abs_of_nonneg (mul_nonneg h₀ h₀)]
     nlinarith
 
+/-- A real functional `f` that is nonnegative on `B₊` is the real part of a positive complex
+functional `ω` agreeing with `f` on self-adjoint elements: `ω` is the complex-linear extension of
+the hermitian part `(f + f ∘ star) / 2` of `f`. -/
+private theorem exists_positiveContinuousLinearMap_of_real {f : StrongDual ℝ B}
+    (hf : ∀ p : B, 0 ≤ p → 0 ≤ f p) :
+    ∃ ω : B →P[ℂ] ℂ, ∀ p : B, IsSelfAdjoint p → ω p = (f p : ℂ) := by
+  set g : StrongDual ℝ B :=
+    (1 / 2 : ℝ) • (f + f.comp (starL' ℝ : B ≃L[ℝ] B).toContinuousLinearMap)
+  have hg : ∀ p : B, IsSelfAdjoint p → g p = f p := by
+    intro p hp
+    simp only [g, one_div, smul_add, add_apply, smul_apply, smul_eq_mul,
+      ContinuousLinearMap.comp_apply, ContinuousLinearEquiv.coe_coe, starL'_apply, hp.star_eq]
+    ring
+  have hgI : ∀ p : B, IsSelfAdjoint p → g ((RCLike.I : ℂ) • p) = 0 := by
+    intro p hp
+    simp [g, star_smul, hp.star_eq]
+  have hω₀ : ∀ p : B, IsSelfAdjoint p → StrongDual.extendRCLike (𝕜 := ℂ) g p = (f p : ℂ) := by
+    intro p hp
+    rw [StrongDual.extendRCLike_apply, hgI p hp, hg p hp]
+    simp
+  refine ⟨PositiveContinuousLinearMap.mk₀ (StrongDual.extendRCLike g) fun p hp ↦ ?_,
+    fun p hp ↦ ?_⟩
+  · rw [hω₀ p hp.isSelfAdjoint]
+    exact Complex.zero_le_real.2 (hf p hp)
+  · rw [PositiveContinuousLinearMap.mk₀_apply, hω₀ p hp]
+
 namespace IsTrace
 
 /-- **Approximate domination.** If `y ≤ z` with `z ∈ B₊` and `x ∈ B₊` lies within `ε` of `y`,
@@ -269,29 +295,15 @@ private theorem exists_positiveFunctional_lt (hτ : IsTrace τ)
     have key : -(u / -f p * f p) = u := by field_simp [h.ne]
     rw [map_neg, map_smul, smul_eq_mul, key] at this
     exact this.false
-  -- The hermitian part of `(r / u) f`, extended complex-linearly, is the required functional.
-  set g : StrongDual ℝ B := ((r : ℝ) / u) •
-    ((1 / 2 : ℝ) • (f + f.comp (starL' ℝ : B ≃L[ℝ] B).toContinuousLinearMap))
-  have hg : ∀ p : B, IsSelfAdjoint p → g p = r / u * f p := by
-    intro p hp
-    simp only [g, one_div, smul_add, add_apply, smul_apply, smul_eq_mul,
-      ContinuousLinearMap.comp_apply, ContinuousLinearEquiv.coe_coe, starL'_apply, hp.star_eq]
-    ring
-  have hgI : ∀ p : B, IsSelfAdjoint p → g ((RCLike.I : ℂ) • p) = 0 := by
-    intro p hp
-    simp [g, star_smul, hp.star_eq]
-  set ω₀ : B →L[ℂ] ℂ := StrongDual.extendRCLike g
-  have hω₀ : ∀ p : B, IsSelfAdjoint p → ω₀ p = ((r / u * f p : ℝ) : ℂ) := by
-    intro p hp
-    rw [StrongDual.extendRCLike_apply, hgI p hp, hg p hp]
-    simp
-  refine ⟨PositiveContinuousLinearMap.mk₀ ω₀ fun p hp ↦ ?_, fun p hp ↦ ?_, ?_⟩
-  · rw [hω₀ p hp.isSelfAdjoint]
-    exact Complex.zero_le_real.2 (mul_nonneg (div_nonneg r.property hu.le) (hf₀ p hp))
-  · simpa [PositiveContinuousLinearMap.mk₀_apply, hω₀ p hp.isSelfAdjoint] using
-      hτ.ofReal_div_mul_le hu hfC' hp
-  · rw [PositiveContinuousLinearMap.mk₀_apply, hω₀ x hx.isSelfAdjoint, Complex.ofReal_re,
-      div_mul_eq_mul_div, lt_div_iff₀ hu]
+  -- A positive complex functional agreeing with `(r / u) f` on self-adjoint elements.
+  obtain ⟨ω, hω⟩ := exists_positiveContinuousLinearMap_of_real (f := ((r : ℝ) / u) • f)
+    fun p hp ↦ by
+      rw [smul_apply, smul_eq_mul]
+      exact mul_nonneg (div_nonneg r.property hu.le) (hf₀ p hp)
+  refine ⟨ω, fun p hp ↦ ?_, ?_⟩
+  · simpa [hω p hp.isSelfAdjoint] using hτ.ofReal_div_mul_le hu hfC' hp
+  · rw [hω x hx.isSelfAdjoint, Complex.ofReal_re, smul_apply, smul_eq_mul, div_mul_eq_mul_div,
+      lt_div_iff₀ hu]
     exact mul_lt_mul_of_pos_left hux (NNReal.coe_pos.2 hr)
 
 /-- A lower semicontinuous trace is the supremum of the positive functionals below it on `B₊`. -/
