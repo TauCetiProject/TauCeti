@@ -59,11 +59,9 @@ theorem adelicLevi_smul_kVec
     D.adelicLevi x • D.kVec b =
       D.kVec (Prod.adelicMulVec ((x.1.1 : Matrix p p (InfiniteAdeleRing E)),
         (x.1.2 : Matrix p p 𝔸ᶠ[E])) b) := by
-  rw [adelicUnitaryGroup.smul_def, kVec_apply, kVec_apply, Prod.adelicMulVec_apply]
+  rw [adelicUnitaryGroup.smul_eq_mulVec, kVec_apply, kVec_apply, Prod.adelicMulVec_apply]
   refine Prod.ext ?_ ?_ <;>
-    simp only [Subgroup.smul_def, adelicUnitaryGroup.coe_infinitePart,
-      adelicUnitaryGroup.coe_finitePart, Units.smul_def, Matrix.smul_eq_mulVec, adelicLevi_fst,
-      adelicLevi_snd, mulVec_mulVec, levi_mul_k]
+    simp only [adelicLevi_fst, adelicLevi_snd, mulVec_mulVec, levi_mul_k]
 
 /-- The adelic Levi element `m(a, g₀)` moves the core vector `x⁻¹ ι x₀ w` to `x⁻¹ ι x₀ (g₀ w)`. -/
 @[simp]
@@ -71,11 +69,12 @@ theorem adelicLevi_smul_coreVec
     (x : (GL p (InfiniteAdeleRing E) × GL p 𝔸ᶠ[E]) × adelicUnitaryGroup E s₀)
     (w : (n₀ → InfiniteAdeleRing E) × (n₀ → 𝔸ᶠ[E])) :
     D.adelicLevi x • D.coreVec w = D.coreVec (x.2 • w) := by
-  rw [adelicUnitaryGroup.smul_def, adelicUnitaryGroup.smul_def, coreVec_apply, coreVec_apply]
+  rw [adelicUnitaryGroup.smul_eq_mulVec, adelicUnitaryGroup.smul_eq_mulVec, coreVec_apply,
+    coreVec_apply]
   refine Prod.ext ?_ ?_ <;>
-    simp only [Subgroup.smul_def, adelicUnitaryGroup.coe_infinitePart,
-      adelicUnitaryGroup.coe_finitePart, Units.smul_def, Matrix.smul_eq_mulVec, adelicLevi_fst,
-      adelicLevi_snd, mulVec_mulVec, levi_mul_ι, MulEquiv.subgroupCongr_apply]
+    simp only [adelicLevi_fst, adelicLevi_snd, mulVec_mulVec, levi_mul_ι,
+      MulEquiv.subgroupCongr_apply, adelicUnitaryGroup.coe_infinitePart,
+      adelicUnitaryGroup.coe_finitePart]
 
 /-- The adelic Levi element `m(a, g₀)` moves the vector `x⁻¹ l a'` of the frame `l` to
 `x⁻¹ l ((a⁻¹)* a')`. -/
@@ -86,11 +85,9 @@ theorem adelicLevi_smul_lVec
     D.adelicLevi x • D.lVec a =
       D.lVec (Prod.adelicMulVec ((x.1.1 : Matrix p p (InfiniteAdeleRing E))⁻¹ᴴ,
         (x.1.2 : Matrix p p 𝔸ᶠ[E])⁻¹ᴴ) a) := by
-  rw [adelicUnitaryGroup.smul_def, lVec_apply, lVec_apply, Prod.adelicMulVec_apply]
+  rw [adelicUnitaryGroup.smul_eq_mulVec, lVec_apply, lVec_apply, Prod.adelicMulVec_apply]
   refine Prod.ext ?_ ?_ <;>
-    simp only [Subgroup.smul_def, adelicUnitaryGroup.coe_infinitePart,
-      adelicUnitaryGroup.coe_finitePart, Units.smul_def, Matrix.smul_eq_mulVec, adelicLevi_fst,
-      adelicLevi_snd, mulVec_mulVec, levi_mul_l]
+    simp only [adelicLevi_fst, adelicLevi_snd, mulVec_mulVec, levi_mul_l]
 
 variable {j : Eˣ} (hj : star (j : E) = -j)
 
@@ -101,11 +98,9 @@ theorem adelicUnipotent_smul_kVec
     (b : Matrix p p (InfiniteAdeleRing E) × Matrix p p 𝔸ᶠ[E])
     (v : (p → InfiniteAdeleRing E) × (p → 𝔸ᶠ[E])) :
     D.adelicUnipotent hj c b • D.kVec v = D.kVec v := by
-  rw [adelicUnitaryGroup.smul_def, kVec_apply]
+  rw [adelicUnitaryGroup.smul_eq_mulVec, kVec_apply]
   refine Prod.ext ?_ ?_ <;>
-    simp only [Subgroup.smul_def, adelicUnitaryGroup.coe_infinitePart,
-      adelicUnitaryGroup.coe_finitePart, Units.smul_def, Matrix.smul_eq_mulVec,
-      adelicUnipotent_fst, adelicUnipotent_snd, mulVec_mulVec, unipotent_mul_k]
+    simp only [adelicUnipotent_fst, adelicUnipotent_snd, mulVec_mulVec, unipotent_mul_k]
 
 /-- The adelic unipotent element `n(c, b)` moves the core vector `x⁻¹ ι x₀ w` to
 `x⁻¹(ι x₀ w + k (c* ε w))`, where `ε` is `diag(s₀)` at the infinite places and `1_{n₀}` at the
@@ -117,12 +112,10 @@ theorem adelicUnipotent_smul_coreVec
     (w : (n₀ → InfiniteAdeleRing E) × (n₀ → 𝔸ᶠ[E])) :
     D.adelicUnipotent hj c b • D.coreVec w = D.coreVec w + D.kVec (Prod.adelicMulVec
       (c.1ᴴ * diagonal (fun i ↦ ((s₀ i : ℤ) : InfiniteAdeleRing E)), c.2ᴴ) w) := by
-  rw [adelicUnitaryGroup.smul_def]
+  rw [adelicUnitaryGroup.smul_eq_mulVec]
   simp only [kVec_apply, coreVec_apply, Prod.adelicMulVec_apply]
   refine Prod.ext ?_ ?_ <;>
-    simp only [Subgroup.smul_def, adelicUnitaryGroup.coe_infinitePart,
-      adelicUnitaryGroup.coe_finitePart, Units.smul_def, Matrix.smul_eq_mulVec,
-      adelicUnipotent_fst, adelicUnipotent_snd, mulVec_mulVec, unipotent_mul_ι,
+    simp only [adelicUnipotent_fst, adelicUnipotent_snd, mulVec_mulVec, unipotent_mul_ι,
       Prod.fst_add, Prod.snd_add, Matrix.add_mulVec, Matrix.mul_one]
 
 /-- For adelic matrices `c` and `Z` with `Z + Z* = c* ε c` in each component, where `ε` is
@@ -136,7 +129,7 @@ theorem adelicUnipotent_smul_smul_lVec
     D.adelicUnipotent hj c (algebraMap E (InfiniteAdeleRing E) j • Z.1,
         algebraMap E 𝔸ᶠ[E] j • Z.2) • D.lVec a =
       D.lVec a - D.coreVec (c.adelicMulVec a) - D.kVec (Z.adelicMulVec a) := by
-  rw [adelicUnitaryGroup.smul_def]
+  rw [adelicUnitaryGroup.smul_eq_mulVec]
   simp only [kVec_apply, lVec_apply, coreVec_apply, Prod.adelicMulVec_apply]
   have h₁ := D.infiniteSplitting.unipotent_smul_mul_l
     (Units.star_coe_map_eq_neg algebraMap_star_comm hj) hZ₁
@@ -145,9 +138,7 @@ theorem adelicUnipotent_smul_smul_lVec
     (by rw [Matrix.mul_one, hZ₂])
   simp only [Units.coe_map, MonoidHom.coe_ofClass] at h₁ h₂
   refine Prod.ext ?_ ?_ <;>
-    simp only [Subgroup.smul_def, adelicUnitaryGroup.coe_infinitePart,
-      adelicUnitaryGroup.coe_finitePart, Units.smul_def, Matrix.smul_eq_mulVec,
-      adelicUnipotent_fst, adelicUnipotent_snd, mulVec_mulVec, h₁, h₂, Prod.fst_sub,
+    simp only [adelicUnipotent_fst, adelicUnipotent_snd, mulVec_mulVec, h₁, h₂, Prod.fst_sub,
       Prod.snd_sub, Matrix.sub_mulVec]
 
 end IsotropicSplitting
