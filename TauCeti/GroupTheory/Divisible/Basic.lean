@@ -20,6 +20,8 @@ operations.
 
 An `ℕ`-rootable monoid `G` becomes an `ℕ`-divisible additive monoid under `Additive G`:
 `Additive.instDivisibleByNat` transfers `RootableBy G ℕ` to `DivisibleBy (Additive G) ℕ`.
+Conversely, `Multiplicative.instRootableByNat` makes `Multiplicative A` `ℕ`-rootable for an
+`ℕ`-divisible additive monoid `A`.
 
 In an `ℕ`-rootable monoid `G`, the successive roots `TauCeti.factorialRoots` of `x` yield a
 compatible family `y : ℕ+ → G` with `y 1 = x` and `y (n * d) ^ d = y n` for all `n d : ℕ+`.
@@ -35,6 +37,8 @@ vanishing on `S` and sending `d` to `c`.
 * `AddSubgroup.IsDivisible`: a subgroup in which multiplication by every `n ≠ 0` is surjective.
 * `Additive.instDivisibleByNat`: transfers `RootableBy G ℕ` on a monoid `G` to
   `DivisibleBy (Additive G) ℕ`.
+* `Multiplicative.instRootableByNat`: transfers `DivisibleBy A ℕ` on an additive monoid `A` to
+  `RootableBy (Multiplicative A) ℕ`.
 
 ## Main results
 
@@ -120,6 +124,18 @@ instance instDivisibleByNat {G : Type*} [Monoid G] [RootableBy G ℕ] :
 
 end Additive
 
+namespace Multiplicative
+
+/-- An `ℕ`-divisible additive monoid becomes `ℕ`-rootable when viewed multiplicatively via
+`Multiplicative`: the `n`-th root of `ofAdd a` is `ofAdd (a / n)`. -/
+instance instRootableByNat {A : Type*} [AddMonoid A] [DivisibleBy A ℕ] :
+    RootableBy (Multiplicative A) ℕ where
+  root a n := ofAdd (DivisibleBy.div a.toAdd n)
+  root_zero a := congrArg ofAdd (DivisibleBy.div_zero a.toAdd)
+  root_cancel a hn := congrArg ofAdd (DivisibleBy.div_cancel a.toAdd hn)
+
+end Multiplicative
+
 namespace AddSubgroup
 
 /-- If no nonzero integer multiple of `d` lies in the additive subgroup `S`, then any element `c`
@@ -182,11 +198,6 @@ theorem exists_apply_one_eq_and_forall_nsmul_eq {A : Type*} [AddMonoid A] [Divis
     (x : A) :
     ∃ y : ℕ+ → A, y 1 = x ∧ ∀ n d : ℕ+, (d : ℕ) • y (n * d) = y n := by
   -- `Multiplicative A` is `ℕ`-rootable; apply `exists_apply_one_eq_and_forall_pow_eq` there.
-  let : RootableBy (Multiplicative A) ℕ := rootableByOfPowLeftSurj _ ℕ fun {n} hn a ↦
-    ⟨.ofAdd (DivisibleBy.div a.toAdd n), by
-      -- Unfold the `fun z ↦ z ^ n` application of `rootableByOfPowLeftSurj`.
-      beta_reduce
-      rw [← ofAdd_nsmul, DivisibleBy.div_cancel _ hn, ofAdd_toAdd]⟩
   obtain ⟨y, hy1, hyd⟩ := exists_apply_one_eq_and_forall_pow_eq (Multiplicative.ofAdd x)
   exact ⟨fun n ↦ (y n).toAdd, congrArg Multiplicative.toAdd hy1,
     fun n d ↦ by simpa only [toAdd_pow] using congrArg Multiplicative.toAdd (hyd n d)⟩
