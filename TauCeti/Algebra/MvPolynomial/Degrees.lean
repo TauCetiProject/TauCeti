@@ -8,7 +8,8 @@ module
 public import Mathlib.Algebra.MvPolynomial.Variables
 public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
 import Mathlib.Algebra.MvPolynomial.CommRing
-import Mathlib.Data.Finsupp.Weight
+import Mathlib.RingTheory.MvPolynomial.MonomialOrder
+import Mathlib.SetTheory.Cardinal.Order
 
 /-!
 # Degree bounds for multivariate polynomials
@@ -44,8 +45,8 @@ finitely generated algebra.
 * `MvPolynomial.totalDegree_det_le`: a determinant of polynomials of total degree at most `d` has
   total degree at most `d` times the size of the matrix.
 * `MvPolynomial.totalDegree_prod_X_sub_C_le` and `MvPolynomial.coeff_sum_single_prod_X_sub_C`: the
-  product `∏ i ∈ s, (Xᵢ - aᵢ)` has total degree at most `#s`, and its coefficient of
-  `∏ i ∈ s, Xᵢ` is `1`.
+  product `∏ i ∈ s, (X_{f i} - aᵢ)` has total degree at most `#s`, and its coefficient of
+  `∏ i ∈ s, X_{f i}` is `1`.
 -/
 
 public section
@@ -144,27 +145,27 @@ theorem degreeOf_sum_C_mul_X_eq_zero {σ R κ : Type*} [CommSemiring R] (s : Fin
   refine Nat.le_zero.1 ((degreeOf_sum_le i s _).trans (Finset.sup_le fun k _ ↦ ?_))
   exact (degreeOf_C_mul_le _ i _).trans (degreeOf_X_of_ne (h k).symm).le
 
-/-- A product of `#s` polynomials `Xᵢ - aᵢ` has total degree at most `#s`. -/
-theorem totalDegree_prod_X_sub_C_le {σ R : Type*} [CommRing R] (s : Finset σ) (a : σ → R) :
-    (∏ i ∈ s, (X i - C (a i))).totalDegree ≤ s.card := by
+/-- A product of `#s` polynomials `X (f i) - C (a i)` has total degree at most `#s`. -/
+theorem totalDegree_prod_X_sub_C_le {σ κ R : Type*} [CommRing R] (s : Finset κ) (a : κ → R)
+    (f : κ → σ) : (∏ i ∈ s, (X (f i) - C (a i))).totalDegree ≤ s.card := by
   refine (totalDegree_finsetProd _ _).trans ?_
   rw [Finset.card_eq_sum_ones]
   exact Finset.sum_le_sum fun i _ ↦
-    (totalDegree_sub_C_le _ _).trans (TauCeti.totalDegree_X_le i)
+    (totalDegree_sub_C_le _ _).trans (TauCeti.totalDegree_X_le (f i))
 
-/-- The coefficient of the monomial `∏ i ∈ s, Xᵢ` in `∏ i ∈ s, (Xᵢ - aᵢ)` is `1`. -/
-theorem coeff_sum_single_prod_X_sub_C {σ R : Type*} [CommRing R] (s : Finset σ) (a : σ → R) :
-    (∏ i ∈ s, (X i - C (a i))).coeff (∑ i ∈ s, Finsupp.single i 1) = 1 := by
+/-- The coefficient of the monomial `∏ i ∈ s, X (f i)` in `∏ i ∈ s, (X (f i) - C (a i))` is `1`. -/
+theorem coeff_sum_single_prod_X_sub_C {σ κ R : Type*} [CommRing R] (s : Finset κ) (a : κ → R)
+    (f : κ → σ) :
+    (∏ i ∈ s, (X (f i) - C (a i))).coeff (∑ i ∈ s, Finsupp.single (f i) 1) = 1 := by
   classical
-  induction s using Finset.induction_on with
-  | empty => simp
-  | insert j s hj ih =>
-    have hdeg : (∏ i ∈ s, (X i - C (a i))).totalDegree <
-        (Finsupp.single j 1 + ∑ i ∈ s, Finsupp.single i 1).degree := by
-      simpa [map_sum, Finsupp.degree_single] using
-        Nat.lt_one_add_iff.mpr (totalDegree_prod_X_sub_C_le s a)
-    have h0 : (∏ i ∈ s, (X i - C (a i))).coeff (Finsupp.single j 1 + ∑ i ∈ s, Finsupp.single i 1)
-        = 0 := coeff_eq_zero_of_totalDegree_lt (by rwa [Finsupp.degree_apply] at hdeg)
-    simp [Finset.prod_insert hj, Finset.sum_insert hj, sub_mul, ih, h0]
+  nontriviality R
+  -- Any monomial order gives the result; take the lexicographic order of a well-order of `σ`.
+  let : LinearOrder σ := linearOrderOfSTO (Function.swap WellOrderingRel)
+  have : WellFoundedGT σ := (WellOrderingRel.isWellOrder (α := σ)).wf.mono fun _ _ h ↦ h
+  let m : MonomialOrder σ := MonomialOrder.lex
+  have h := m.coeff_prod_sum_degree (fun i ↦ X (f i) - C (a i)) s
+  rwa [Finset.sum_congr rfl fun i _ ↦ m.degree_X_sub_C (f i) (a i),
+    Finset.prod_congr rfl fun i _ ↦ (m.monic_X_sub_C (f i) (a i)).leadingCoeff_eq_one,
+    Finset.prod_const_one] at h
 
 end MvPolynomial

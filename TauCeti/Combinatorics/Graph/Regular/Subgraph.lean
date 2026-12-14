@@ -12,6 +12,7 @@ public import Mathlib.Data.Sym.Sym2
 import Mathlib.Algebra.Ring.GeomSum
 import Mathlib.Combinatorics.Nullstellensatz
 import Mathlib.FieldTheory.Finite.Basic
+import TauCeti.Algebra.MvPolynomial.BooleanCube
 import TauCeti.Algebra.MvPolynomial.Degrees
 import TauCeti.Data.Nat.Choose.Lucas
 import TauCeti.Data.Nat.Pow
@@ -94,10 +95,7 @@ private theorem totalDegree_vertexPoly_le (p k : ℕ) (v : V) :
   refine (Finset.sum_le_sum fun j _ => hj j).trans ?_
   rcases Nat.eq_zero_or_pos p with rfl | hp
   · simp
-  have hgeom := geom_sum_mul_add (p - 1) k
-  rw [Nat.sub_add_cancel (Nat.one_le_of_lt hp)] at hgeom
-  rw [← Finset.sum_mul]
-  omega
+  rw [← Finset.sum_mul, geom_sum_mul_of_one_le (Nat.one_le_of_lt hp)]
 
 /-- The number of edges at `v` where a point takes the value `1` is the degree of `v` in the set
 of these edges. -/
@@ -138,56 +136,24 @@ private theorem eval_vertexPoly_zero {p : ℕ} (hp : p ≠ 0) (k : ℕ) (v : V) 
 
 variable [Fintype V]
 
-/-- The polynomial step: by the Combinatorial Nullstellensatz, applied to
-`∏_v D_v - (-1) ^ |E| ∏_e (x_e - 1)` on `{0, 1} ^ E`, some `{0, 1}`-point other than `0` is not a
-zero of any of the polynomials `D_v = vertexPoly ends p k v`. -/
+/-- The polynomial step: by `MvPolynomial.exists_eval_ne_zero_of_eval_zero_ne_zero`, applied to
+the product of the polynomials `D_v = vertexPoly ends p k v`, some `{0, 1}`-point other than `0` is
+not a zero of any `D_v`. -/
 private theorem exists_eval_vertexPoly_ne_zero {p k : ℕ} (hp : p.Prime)
     (hedges : (p ^ k - 1) * Fintype.card V < Fintype.card E) :
     ∃ x : E → ZMod p, (∀ e, x e = 0 ∨ x e = 1) ∧ (∃ e, x e = 1) ∧
       ∀ v, eval x (vertexPoly ends p k v) ≠ 0 := by
-  classical
   have := Fact.mk hp
-  set D : MvPolynomial E (ZMod p) := ∏ v, vertexPoly ends p k v with hD
-  set c : ZMod p := (-1) ^ Fintype.card E with hc
-  set P := D - C c * ∏ e, (X e - C 1) with hP
-  set t : E →₀ ℕ := ∑ e, Finsupp.single e 1 with ht
-  have htdeg : t.degree = Fintype.card E := by simp [ht, map_sum, Finsupp.degree_single]
-  have hDdeg : D.totalDegree < t.degree := by
-    rw [htdeg]
+  have hdeg : (∏ v, vertexPoly ends p k v).totalDegree < Fintype.card E := by
     refine lt_of_le_of_lt ((totalDegree_finsetProd _ _).trans ?_) (by rwa [mul_comm] at hedges)
-    refine (Finset.sum_le_sum fun v _ => totalDegree_vertexPoly_le ends p k v).trans_eq ?_
+    refine (Finset.sum_le_sum fun v _ ↦ totalDegree_vertexPoly_le ends p k v).trans_eq ?_
     rw [Finset.sum_const, Finset.card_univ, smul_eq_mul]
-  have hcoeff : P.coeff t ≠ 0 := by
-    have hDt : D.coeff t = 0 :=
-      coeff_eq_zero_of_totalDegree_lt (by rwa [Finsupp.degree_apply] at hDdeg)
-    have hX := coeff_sum_single_prod_X_sub_C (univ : Finset E) fun _ => (1 : ZMod p)
-    rw [← ht, map_one] at hX
-    have hPt : P.coeff t = -c := by simp [hP, hDt, hX]
-    simp [hPt, hc]
-  have hPdeg : P.totalDegree = t.degree := by
-    refine le_antisymm ((totalDegree_sub _ _).trans (max_le hDdeg.le ?_)) ?_
-    · refine (totalDegree_mul _ _).trans ?_
-      rw [totalDegree_C, zero_add, htdeg]
-      simpa using totalDegree_prod_X_sub_C_le (univ : Finset E) (fun _ => (1 : ZMod p))
-    · rw [Finsupp.degree_apply]
-      exact le_totalDegree (mem_support_iff.mpr hcoeff)
-  obtain ⟨x, hx, hPx⟩ := combinatorial_nullstellensatz_exists_eval_ne_zero P t hcoeff
-    hPdeg (fun _ => {0, 1}) fun e => by simp [ht, Finset.sum_apply', Finsupp.single_apply]
-  replace hx : ∀ e, x e = 0 ∨ x e = 1 := by simpa using hx
-  obtain ⟨e₀, he₀⟩ : ∃ e, x e = 1 := by
-    by_contra! h0
-    have hx0 : x = 0 := funext fun e => (hx e).resolve_right (h0 e)
-    have hD0 : eval 0 D = 1 := by
-      simp only [hD, map_prod, eval_vertexPoly_zero ends hp.ne_zero, prod_const_one]
-    have hX0 : eval 0 (∏ e, (X e - C 1) : MvPolynomial E (ZMod p)) = c := by simp [hc]
-    apply hPx
-    rw [hx0, hP, map_sub, map_mul, eval_C, hD0, hX0, hc, ← mul_pow]
-    simp
-  have hDx : eval x D ≠ 0 := by
-    have hprod : (∏ e, (x e - 1)) = 0 := prod_eq_zero (mem_univ e₀) (by rw [he₀, sub_self])
-    simpa [hP, hprod] using hPx
-  rw [hD, map_prod] at hDx
-  exact ⟨x, hx, ⟨e₀, he₀⟩, fun v => prod_ne_zero_iff.mp hDx v (mem_univ v)⟩
+  have h0 : eval 0 (∏ v, vertexPoly ends p k v) ≠ 0 := by
+    rw [map_prod, prod_eq_one fun v _ ↦ eval_vertexPoly_zero ends hp.ne_zero k v]
+    exact one_ne_zero
+  obtain ⟨x, hx, he, hDx⟩ := exists_eval_ne_zero_of_eval_zero_ne_zero hdeg h0
+  rw [map_prod] at hDx
+  exact ⟨x, hx, he, fun v ↦ prod_ne_zero_iff.mp hDx v (mem_univ v)⟩
 
 /-- The divisibility form of the theorem of Alon, Friedland and Kalai: for a prime power `q`, a
 finite multigraph with more than `(q - 1) |V|` edges has a nonempty set of edges in which `q`
@@ -219,14 +185,10 @@ theorem exists_regular_subgraph {q : ℕ} (hq : IsPrimePow q)
     ∃ S : Finset E, S.Nonempty ∧ ∀ v, subDegree ends S v = 0 ∨ subDegree ends S v = q := by
   obtain ⟨S, hS, hdvd⟩ := exists_nonempty_forall_dvd_subDegree ends hq hedges
   refine ⟨S, hS, fun v => ?_⟩
-  obtain ⟨m, hm⟩ := hdvd v
   have hle := (subDegree_mono ends (subset_univ S) v).trans (hdeg v)
   have hq0 : 0 < q := hq.pos
-  rw [hm] at hle ⊢
-  rcases m with _ | _ | m
-  · exact Or.inl (mul_zero _)
-  · exact Or.inr (mul_one _)
-  · have h2 : q * 2 ≤ q * (m + 1 + 1) := Nat.mul_le_mul_left _ (by omega)
-    omega
+  by_cases h : subDegree ends S v = 0
+  · exact Or.inl h
+  · exact Or.inr (Nat.eq_of_dvd_of_lt_two_mul h (hdvd v) (by omega))
 
 end TauCeti

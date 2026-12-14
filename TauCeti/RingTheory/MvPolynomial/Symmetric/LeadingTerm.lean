@@ -8,6 +8,7 @@ module
 public import Mathlib.RingTheory.MvPolynomial.MonomialOrder
 public import Mathlib.RingTheory.MvPolynomial.Symmetric.Defs
 public import TauCeti.Data.Finsupp.MonomialOrder.Basic
+import TauCeti.RingTheory.MvPolynomial.Symmetric.Homogeneous
 
 /-!
 # Leading terms of elementary symmetric polynomials
@@ -63,12 +64,10 @@ theorem esymm_map_X_eq_sum_monomial (s : Finset σ) (r : ℕ) :
 total degree at most `r`. -/
 theorem totalDegree_esymm_map_X_le (s : Finset σ) (r : ℕ) :
     ((s.val.map X).esymm r : MvPolynomial σ R).totalDegree ≤ r := by
-  rw [esymm_map_X_eq_sum_monomial]
-  refine (totalDegree_finsetSum _ _).trans (Finset.sup_le fun u hu ↦ ?_)
-  refine (totalDegree_monomial_le _ _).trans_eq ?_
-  rw [← Finsupp.sum_finsetSum_index (fun _ ↦ rfl) (fun _ _ _ ↦ rfl), ← (mem_powersetCard.1 hu).2,
-    card_eq_sum_ones]
-  exact sum_congr rfl fun i _ ↦ sum_single_index rfl
+  have h := IsHomogeneous.multiset_esymm (s.val.map X) (fun x hx ↦ by
+    obtain ⟨i, -, rfl⟩ := Multiset.mem_map.1 hx
+    exact isHomogeneous_X R i) r
+  simpa only [mul_one] using h.totalDegree_le
 
 /-- The coefficient of the squarefree monomial `∏ i ∈ t, X i` in the elementary symmetric
 polynomial of degree `#t` in the variables of `s ⊇ t` is `1`. -/

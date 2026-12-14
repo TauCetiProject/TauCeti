@@ -172,22 +172,11 @@ theorem mem_range_pow_iff {q n : ℕ} :
 /-- `p ^ k` divides `n` exactly when `p` divides `n / p ^ j` for every `j < k`. For a prime `p`
 these quotients modulo `p` are the last `k` base-`p` digits of `n`. -/
 theorem pow_dvd_iff_forall_dvd_div_pow {p n k : ℕ} : p ^ k ∣ n ↔ ∀ j < k, p ∣ n / p ^ j := by
-  rcases eq_or_ne p 0 with rfl | hp
-  · rcases k with _ | k
-    · simp
-    simp only [zero_pow (succ_ne_zero k), zero_dvd_iff]
-    refine ⟨fun h j _ ↦ by simp [h], fun h ↦ ?_⟩
-    simpa using h 0 k.succ_pos
   induction k with
   | zero => simp
   | succ k ih =>
     rw [pow_succ, forall_lt_succ_right, ← ih]
-    refine ⟨fun h ↦ ⟨dvd_of_mul_right_dvd h, ?_⟩, fun ⟨⟨m, hm⟩, h⟩ ↦ ?_⟩
-    · obtain ⟨m, rfl⟩ := h
-      rw [mul_assoc, Nat.mul_div_cancel_left _ (Nat.pow_pos (pos_of_ne_zero hp))]
-      exact dvd_mul_right p m
-    · rw [hm, Nat.mul_div_cancel_left _ (Nat.pow_pos (pos_of_ne_zero hp))] at h
-      rw [hm]
-      exact Nat.mul_dvd_mul_left _ h
+    exact ⟨fun h ↦ ⟨dvd_of_mul_right_dvd h, Nat.dvd_div_of_mul_dvd h⟩,
+      fun ⟨h, h'⟩ ↦ Nat.mul_dvd_of_dvd_div h h'⟩
 
 end Nat
