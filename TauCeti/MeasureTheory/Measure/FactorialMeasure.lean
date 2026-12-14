@@ -66,7 +66,8 @@ variable {X : Type*} [MeasurableSpace X]
 /-- The `n`th **factorial power** `μ⁽ⁿ⁾` of a measure `μ`, a measure on `Fin n → X`, by the
 recursion `μ⁽⁰⁾ = δ_∅` and
 `μ⁽ⁿ⁺¹⁾ = (μ⁽ⁿ⁾ ⊗ μ) ∘ snoc⁻¹ - ∑_{j < n} μ⁽ⁿ⁾ ∘ (x ↦ snoc x x_j)⁻¹` of Last and Penrose. For a
-counting measure `∑ᵢ δ_{xᵢ}` it counts the ordered tuples of distinct points
+counting measure `∑ᵢ δ_{xᵢ}` it counts the ordered tuples of distinct indices, that is, of
+distinct points with multiplicity, a point of mass `m` counting as `m` separate points
 (`MeasureTheory.Measure.factorialMeasure_sum_dirac`). -/
 def factorialMeasure (μ : Measure X) : (n : ℕ) → Measure (Fin n → X)
   | 0 => dirac finZeroElim
@@ -106,6 +107,12 @@ theorem factorialMeasure_one [SFinite μ] : factorialMeasure μ 1 = μ.map fun x
   -- `Fin.snoc finZeroElim x` is the constant one-entry tuple at `x`
   congr 1
 
+/-- Appending to a tuple a copy of its `j`th entry is measurable; this is the map removed in
+the recursion `MeasureTheory.Measure.factorialMeasure_succ`. -/
+private theorem measurable_finSnoc_apply_self {n : ℕ} (j : Fin n) :
+    Measurable fun x : Fin n → X ↦ Fin.snoc (α := fun _ ↦ X) x (x j) :=
+  (measurable_finSnoc _).comp (measurable_id.prodMk (measurable_pi_apply j))
+
 /-- **Restriction.** The factorial powers of `μ` restricted to a measurable window `W` are the
 factorial powers of `μ` restricted to the tuples with all entries in `W`. -/
 theorem factorialMeasure_restrict [SFinite μ] {W : Set X} (hW : MeasurableSet W) (n : ℕ) :
@@ -116,8 +123,6 @@ theorem factorialMeasure_restrict [SFinite μ] {W : Set X} (hW : MeasurableSet W
       restrict_univ, factorialMeasure_zero, factorialMeasure_zero]
   | succ n ih =>
     have hWn : MeasurableSet (univ.pi fun _ : Fin (n + 1) ↦ W) := .univ_pi fun _ ↦ hW
-    have hg (j : Fin n) : Measurable fun x : Fin n → X ↦ Fin.snoc (α := fun _ ↦ X) x (x j) :=
-      (measurable_finSnoc _).comp (measurable_id.prodMk (measurable_pi_apply j))
     have hpre : (fun p : (Fin n → X) × X ↦ Fin.snoc (α := fun _ ↦ X) p.1 p.2) ⁻¹'
         univ.pi (fun _ ↦ W) = univ.pi (fun _ ↦ W) ×ˢ W := by
       ext p
@@ -130,7 +135,8 @@ theorem factorialMeasure_restrict [SFinite μ] {W : Set X} (hW : MeasurableSet W
       exact fun h ↦ h j
     simp_rw [factorialMeasure_succ, ih, restrict_sub_eq_restrict_sub_restrict hWn,
       restrict_map (measurable_finSnoc _) hWn, hpre, prod_restrict,
-      ← sum_fintype, restrict_sum_of_countable, restrict_map (hg _) hWn, hpre']
+      ← sum_fintype, restrict_sum_of_countable,
+      restrict_map (measurable_finSnoc_apply_self _) hWn, hpre']
 
 /-- **Factorial powers of a counting measure.** The `n`th factorial power of `∑ᵢ δ_{xᵢ}` is the
 sum of the point masses at the tuples `x ∘ σ` over the injective tuples `σ` of indices: it counts
@@ -147,8 +153,6 @@ theorem factorialMeasure_sum_dirac {ι : Type*} [Fintype ι] (x : ι → X) (n :
     exact Subsingleton.elim _ _
   | succ n ih =>
     let y (σ : Fin n ↪ ι) (i : ι) : Fin (n + 1) → X := Fin.snoc (α := fun _ ↦ X) (x ∘ σ) (x i)
-    have hg (j : Fin n) : Measurable fun z : Fin n → X ↦ Fin.snoc (α := fun _ ↦ X) z (z j) :=
-      (measurable_finSnoc _).comp (measurable_id.prodMk (measurable_pi_apply j))
     -- appending every point of `μ` to every injective `n`-tuple
     have hA : ((∑ σ : Fin n ↪ ι, dirac (x ∘ σ)).prod (∑ i, dirac (x i))).map
         (fun p ↦ Fin.snoc (α := fun _ ↦ X) p.1 p.2) = ∑ σ : Fin n ↪ ι, ∑ i, dirac (y σ i) := by
@@ -161,8 +165,8 @@ theorem factorialMeasure_sum_dirac {ι : Type*} [Fintype ι] (x : ι → X) (n :
         ∑ σ : Fin n ↪ ι, ∑ j, dirac (y σ (σ j)) := by
       rw [Finset.sum_comm]
       refine Finset.sum_congr rfl fun j _ ↦ ?_
-      rw [map_finset_sum' (hg j).aemeasurable]
-      simp [y, map_dirac' (hg j)]
+      rw [map_finset_sum' (measurable_finSnoc_apply_self j).aemeasurable]
+      simp [y, map_dirac' (measurable_finSnoc_apply_self j)]
     -- the appended point is a new point or an entry of the tuple
     have hsplit (σ : Fin n ↪ ι) : ∑ i, dirac (y σ i) =
         ∑ i ∈ ({i | i ∉ range σ} : Finset ι), dirac (y σ i) + ∑ j, dirac (y σ (σ j)) := by
@@ -173,7 +177,7 @@ theorem factorialMeasure_sum_dirac {ι : Type*} [Fintype ι] (x : ι → X) (n :
       simp
     rw [factorialMeasure_succ, ih, hA, hD, Finset.sum_congr rfl fun σ _ ↦ hsplit σ,
       Finset.sum_add_distrib, Measure.add_sub_cancel,
-      Fintype.sum_embedding_finSucc n fun τ ↦ dirac (x ∘ τ)]
+      Fintype.sum_embedding_snoc n fun τ ↦ dirac (x ∘ τ)]
     simp only [y, Fin.comp_snoc]
 
 /-- The `n`th factorial power of `∑ᵢ δ_{xᵢ}` gives a measurable set `s` of tuples the number of

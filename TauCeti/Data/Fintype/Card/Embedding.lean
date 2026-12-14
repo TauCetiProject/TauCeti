@@ -55,7 +55,7 @@ embeddings sending some increasing `m`-tuple into a prescribed set `T` of `m`-tu
   cells are the families of embeddings, one for each cell, of the indices assigned to that cell.
 * `Nat.card_embedding_mem_eq_prod_descFactorial`: the count over a pairwise disjoint family
   of cells is the product of falling factorials of the cell sizes at the occurrence counts.
-* `Fintype.prod_embedding_finSucc`, `Fintype.sum_embedding_finSucc`: a product or sum over the
+* `Fintype.prod_embedding_snoc`, `Fintype.sum_embedding_snoc`: a product or sum over the
   injective `(n + 1)`-tuples is one over the injective `n`-tuples and a new last entry.
 * `Nat.card_embedding_mem_eq_prod_of_injective`: for distinct disjoint cells, the count is the
   product of the cell sizes.
@@ -108,7 +108,7 @@ injective `n`-tuple `σ` with a last entry outside the range of `σ` appended by
 @[to_additive /-- **Summing over injective tuples by their last entry.** An injective
 `(n + 1)`-tuple is an injective `n`-tuple `σ` with a last entry outside the range of `σ` appended
 by `Fin.snoc`. -/]
-theorem prod_embedding_finSucc {ι M : Type*} [Fintype ι] [DecidableEq ι] [CommMonoid M] (n : ℕ)
+theorem prod_embedding_snoc {ι M : Type*} [Fintype ι] [DecidableEq ι] [CommMonoid M] (n : ℕ)
     (f : (Fin (n + 1) → ι) → M) :
     ∏ τ : Fin (n + 1) ↪ ι, f τ =
       ∏ σ : Fin n ↪ ι, ∏ i ∈ ({i | i ∉ Set.range σ} : Finset ι), f (Fin.snoc σ i) := by
