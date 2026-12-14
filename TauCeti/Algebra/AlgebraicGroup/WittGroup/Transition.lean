@@ -54,8 +54,9 @@ is, with the quotient maps of coordinate Hopf algebras.
 * `TauCeti.WittGroup.iterateVerschiebung`: the iterated Verschiebung `v^k`, which on points is
   `TruncatedWittVector.iterateVerschiebung`
   (`TauCeti.WittGroup.toAdd_pointsMulEquiv_mapDomain_iterateVerschiebung`). The Verschiebung `v`
-  is its case `k = 1`, and `TauCeti.WittGroup.iterateVerschiebung_zero` and
-  `TauCeti.WittGroup.iterateVerschiebung_succ` give `v^0 = 1` and `v^{k+1} = v ∘ v^k`.
+  is its case `k = 1` (`TauCeti.WittGroup.iterateVerschiebung_one`), and
+  `TauCeti.WittGroup.iterateVerschiebung_zero` and `TauCeti.WittGroup.iterateVerschiebung_succ`
+  give `v^0 = 1` and `v^{k+1} = v ∘ v^k`.
 * `TauCeti.WittGroup.truncation_comp_verschiebung`: `r ∘ v = v ∘ r`.
 * `TauCeti.WittGroup.truncation_comp_iterateVerschiebung_eq_unit_comp_counit`:
   `r ∘ v^k : W_n → W_k` is trivial.
@@ -216,7 +217,7 @@ private theorem counitAlgHom_comp_iterateVerschiebungAlgHom :
     (Bialgebra.counitAlgHom R (coordinateHopfAlgebra p n R)).comp
         (iterateVerschiebungAlgHom p R n k) =
       Bialgebra.counitAlgHom R (coordinateHopfAlgebra p (n + k) R) :=
-  coordinateHopfAlgebra_algHom_ext p (n + k) R <| Fin.lt_or_addNat_cases
+  coordinateHopfAlgebra_algHom_ext p (n + k) R <| Fin.addNat_induction
     (fun j hj ↦ by simp [iterateVerschiebungAlgHom_X_of_lt p R n k j hj])
     (fun i ↦ by simp [iterateVerschiebungAlgHom_X_addNat])
 
@@ -241,13 +242,13 @@ private theorem map_comp_comul_iterateVerschiebungAlgHom :
           (TruncatedWittVector.mk p (fun j ↦ coordinateAlgEquiv p n R (X j) ⊗ₜ[R] 1) +
             TruncatedWittVector.mk p (fun j ↦ 1 ⊗ₜ[R] coordinateAlgEquiv p n R (X j))) := by
       rw [map_add]
-      congr 1 <;> ext j <;> induction j using Fin.lt_or_addNat_cases with
+      congr 1 <;> ext j <;> induction j using Fin.addNat_induction with
         | hlt j hj =>
           simp [TruncatedWittVector.coeff_mk, iterateVerschiebungAlgHom_X_of_lt p R n k j hj,
             TruncatedWittVector.iterateVerschiebung_coeff_of_lt _ _ _ _ hj]
         | haddNat i => simp [TruncatedWittVector.coeff_mk, iterateVerschiebungAlgHom_X_addNat]
     rw [key]
-    induction j using Fin.lt_or_addNat_cases with
+    induction j using Fin.addNat_induction with
     | hlt j hj =>
       rw [TruncatedWittVector.iterateVerschiebung_coeff_of_lt _ _ _ _ hj,
         iterateVerschiebungAlgHom_X_of_lt p R n k j hj, map_zero]
@@ -305,7 +306,7 @@ theorem toAdd_pointsMulEquiv_mapDomain_iterateVerschiebung {A : Type v} [CommRin
     (pointsMulEquiv (BialgHom.mapDomain (iterateVerschiebung p R n k).hom F)).toAdd =
       TruncatedWittVector.iterateVerschiebung n k (pointsMulEquiv F).toAdd := by
   ext j
-  induction j using Fin.lt_or_addNat_cases with
+  induction j using Fin.addNat_induction with
   | hlt j hj =>
     simp [iterateVerschiebung_hom_X_of_lt p R n k j hj,
       TruncatedWittVector.iterateVerschiebung_coeff_of_lt _ _ _ _ hj]
@@ -333,6 +334,11 @@ from `W_{n+1}` to `W_n`: it sends the coordinate `X_0` to `0` and `X_{i+1}` to `
 vectors (`TauCeti.WittGroup.toAdd_pointsMulEquiv_mapDomain_verschiebung`). -/
 def verschiebung : coordinateHopfAlgebra p (n + 1) R ⟶ coordinateHopfAlgebra p n R :=
   iterateVerschiebung p R n 1
+
+/-- The iterated Verschiebung `v^1` is the Verschiebung `v`. -/
+@[simp]
+theorem iterateVerschiebung_one : iterateVerschiebung p R n 1 = verschiebung p R n :=
+  (rfl)
 
 /-- The Verschiebung kills the coordinate `X_0` of `W_{n+1}`. -/
 @[simp]
@@ -389,7 +395,7 @@ theorem iterateVerschiebung_succ (k : ℕ) :
     | zero => exact (iterateVerschiebung_hom_X_of_lt p R n (k + 1) 0 (by simp)).trans (by simp)
     | succ j =>
       simp only [_root_.CommHopfAlgCat.hom_comp, BialgHom.comp_apply, verschiebung_hom_X_succ]
-      induction j using Fin.lt_or_addNat_cases with
+      induction j using Fin.addNat_induction with
       | hlt j hj =>
         exact (iterateVerschiebung_hom_X_of_lt p R n (k + 1) j.succ (by simpa using hj)).trans
           (iterateVerschiebung_hom_X_of_lt p R n k j hj).symm
@@ -415,7 +421,7 @@ theorem iterateFrobenius_comp_iterateVerschiebung (k l : ℕ) :
     iterateFrobenius p (n + k) R l ≫ iterateVerschiebung p R n k =
       iterateVerschiebung p R n k ≫ iterateFrobenius p n R l :=
   coordinateHopfAlgebra_hom_ext p (n + k) R fun j ↦ by
-    induction j using Fin.lt_or_addNat_cases with
+    induction j using Fin.addNat_induction with
     | hlt j hj =>
       simp [iterateVerschiebung_hom_X_of_lt p R n k j hj, Fact.out (p := p.Prime) |>.ne_zero]
     | haddNat i => simp
@@ -522,12 +528,28 @@ def frobeniusKernelVerschiebung (n m : ℕ) :
     frobeniusKernelHopfAlgebra p (n + 1) R m ⟶ frobeniusKernelHopfAlgebra p n R m :=
   frobeniusKernelIterateVerschiebung p R n 1 m
 
+/-- The iterated Verschiebung `v^1` of finite Witt groups is the Verschiebung `v`. -/
+@[simp]
+theorem frobeniusKernelIterateVerschiebung_one (n m : ℕ) :
+    frobeniusKernelIterateVerschiebung p R n 1 m = frobeniusKernelVerschiebung p R n m :=
+  (rfl)
+
 /-- The Verschiebung of finite Witt groups is the restriction of the Verschiebung of Witt
 groups: `ι ∘ v = v ∘ ι` for the inclusions `ι : W_n^m ↪ W_n`. -/
 @[reassoc (attr := simp)]
 theorem mkQuotient_comp_frobeniusKernelVerschiebung (n m : ℕ) :
     mkQuotient _ _ ≫ frobeniusKernelVerschiebung p R n m = verschiebung p R n ≫ mkQuotient _ _ :=
   mkQuotient_comp_frobeniusKernelIterateVerschiebung p R n 1 m
+
+/-- The Verschiebung of finite Witt groups sends the class of a function on `W_{n+1}` to the class
+of its pullback along the Verschiebung. -/
+@[simp]
+theorem frobeniusKernelVerschiebung_hom_mk (n m : ℕ) (y : coordinateHopfAlgebra p (n + 1) R) :
+    (frobeniusKernelVerschiebung p R n m).hom
+        (Ideal.Quotient.mk (kernelHopfIdeal (iterateFrobenius p (n + 1) R m)).toIdeal y) =
+      Ideal.Quotient.mk (kernelHopfIdeal (iterateFrobenius p n R m)).toIdeal
+        ((verschiebung p R n).hom y) :=
+  frobeniusKernelIterateVerschiebung_hom_mk p R n 1 m y
 
 /-- The coordinate map of the Verschiebung `v : W_n^m → W_{n+1}^m` of finite Witt groups is
 surjective: like the Verschiebung of Witt groups (`TauCeti.WittGroup.verschiebung_surjective`), it

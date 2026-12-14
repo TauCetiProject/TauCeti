@@ -73,8 +73,8 @@ range, so the value is a `dite` rather than a plain application.
 * `Fin.castLE_last`: the last index of an initial segment embeds as the specified endpoint.
 * `Fin.castAdd_ne_natAdd`, `Fin.natAdd_ne_castAdd`: the first `m` and the last `n` indices of
   `Fin (m + n)` are distinct.
-* `Fin.lt_or_addNat_cases`: case analysis on `Fin (n + k)` into the indices below `k` and the
-  shifts `i.addNat k`.
+* `Fin.addNat_induction`: induction principle splitting `Fin (n + k)` into the indices below `k`
+  and the shifts `i.addNat k`.
 * `Fin.natAdd_comp_finProdFinEquiv_injective`: listing `Fin n × Fin k` as `Fin (n * k)` after
   the first `m` indices is injective.
 * `Fin.map_partialProd`, `Fin.comp_partialProd`: applying a monoid homomorphism entrywise commutes
@@ -284,11 +284,11 @@ theorem castAdd_ne_natAdd {m n : ℕ} (i : Fin m) (j : Fin n) : castAdd n i ≠ 
 theorem natAdd_ne_castAdd {m n : ℕ} (i : Fin m) (j : Fin n) : natAdd m j ≠ castAdd n i :=
   (castAdd_ne_natAdd i j).symm
 
-/-- A property of the elements of `Fin (n + k)` holds for all of them once it holds for those
-below `k` and for the shifts `i.addNat k` of the elements `i` of `Fin n`. -/
-theorem lt_or_addNat_cases {n k : ℕ} {P : Fin (n + k) → Prop}
-    (hlt : ∀ j : Fin (n + k), (j : ℕ) < k → P j) (haddNat : ∀ i : Fin n, P (i.addNat k))
-    (j : Fin (n + k)) : P j := by
+/-- Induction principle for `Fin (n + k)`: a property of its elements holds for all of them once
+it holds for those below `k` and for the shifts `i.addNat k` of the elements `i` of `Fin n`. -/
+theorem addNat_induction {n k : ℕ} {motive : Fin (n + k) → Prop}
+    (hlt : ∀ j : Fin (n + k), (j : ℕ) < k → motive j)
+    (haddNat : ∀ i : Fin n, motive (i.addNat k)) (j : Fin (n + k)) : motive j := by
   by_cases hj : (j : ℕ) < k
   · exact hlt j hj
   · simpa only [addNat_subNat] using haddNat (j.subNat k (not_lt.mp hj))
