@@ -144,9 +144,9 @@ private theorem exists_differentiable_eqOn_of_add_one_eq_mul {g : ℂ → ℂ} {
 private theorem eq_zero_of_add_one_eq_mul {V : ℂ → ℂ} (hV : Differentiable ℂ V)
     (hrec : ∀ z, V (z + 1) = z * V z) (h₁ : V 1 = 0)
     {C : ℝ} (hC : ∀ z : ℂ, z.re ∈ Icc 0 1 → ‖V z‖ ≤ C) : V = 0 := by
+  have hV₁ : Differentiable ℂ fun z ↦ V (1 - z) := hV.comp (differentiable_id.const_sub 1)
   set u : ℂ → ℂ := fun z ↦ V z * V (1 - z) with hu
-  have hudiff : Differentiable ℂ u :=
-    hV.mul (hV.comp ((differentiable_const 1).sub differentiable_id))
+  have hudiff : Differentiable ℂ u := hV.mul hV₁
   have hanti (z : ℂ) : u (z + 1) = -u z := by
     have e₁ : (1 : ℂ) - (z + 1) = -z := by ring
     have e₂ : (1 : ℂ) - z = -z + 1 := by ring
@@ -171,9 +171,9 @@ private theorem eq_zero_of_add_one_eq_mul {V : ℂ → ℂ} (hV : Differentiable
       ⟨C * C, forall_mem_range.2 hbound⟩) z 1]
     simp [hu, h₁]
   -- The ring of entire functions has no zero divisors.
-  rcases AnalyticOnNhd.eq_zero_or_eq_zero_of_mul_eq_zero (U := univ) (fun w _ ↦ hV.analyticAt w)
-    (fun w _ ↦ (hV.comp ((differentiable_const 1).sub differentiable_id)).analyticAt w)
-    (fun z _ ↦ hu0 z) isPreconnected_univ with h | h
+  rcases AnalyticOnNhd.eq_zero_or_eq_zero_of_mul_eq_zero (U := univ) (g := fun z ↦ V (1 - z))
+    (fun w _ ↦ hV.analyticAt w) (fun w _ ↦ hV₁.analyticAt w)
+    (fun z _ ↦ by simpa [hu] using hu0 z) isPreconnected_univ with h | h
   · exact funext fun z ↦ h z trivial
   · exact funext fun z ↦ by simpa using h (1 - z) trivial
 
