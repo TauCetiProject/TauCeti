@@ -72,15 +72,15 @@ universe w
 namespace TauCeti.ImplicitAtlas
 
 variable {A : Type*} {Γ : A → Type*} [∀ α, Group (Γ α)] {E : A → Type*}
-  [∀ α, NormedAddCommGroup (E α)] [∀ α, NormedSpace ℝ (E α)]
-  {ρ : ∀ α, Representation ℝ (Γ α) (E α)} {T : Finset A → Type w} [∀ I, TopologicalSpace (T I)]
+  {T : Finset A → Type w} [∀ I, TopologicalSpace (T I)]
   {act : ∀ I : Finset A, ((α : I) → Γ α) →* (T I ≃ₜ T I)}
 
 /-! ### The orientation transport along an element of the isotropy group -/
 
 section Transport
 
-variable (ρ) {I : Finset A}
+variable [∀ α, AddCommGroup (E α)] [∀ α, Module ℝ (E α)]
+  (ρ : ∀ α, Representation ℝ (Γ α) (E α)) {I : Finset A}
 
 /-- The **orientation transport** along `g ∈ Γ_I` from `x` to `x' = g x`: the map
 `sign (det ρ_I(g)) • g_* : Hₖ(X_I, X_I ∖ {x}; ℤ) ⟶ Hₖ(X_I, X_I ∖ {x'}; ℤ)`. In degree
@@ -182,8 +182,9 @@ theorem orientationTransport_eq_id_iff {g : (α : I) → Γ α} {x : T I} (hg : 
 
 end Transport
 
-variable [DecidableEq A] [∀ α, Finite (Γ α)] [∀ α, FiniteDimensional ℝ (E α)]
-  [∀ I, T2Space (T I)] {X : Type*} [TopologicalSpace X] {d : ℤ}
+variable [∀ α, NormedAddCommGroup (E α)] [∀ α, NormedSpace ℝ (E α)]
+  {ρ : ∀ α, Representation ℝ (Γ α) (E α)} [DecidableEq A] [∀ α, Finite (Γ α)]
+  [∀ α, FiniteDimensional ℝ (E α)] [∀ I, T2Space (T I)] {X : Type*} [TopologicalSpace X] {d : ℤ}
 
 /-! ### Local orientability through the orientation transport -/
 
