@@ -269,7 +269,7 @@ theorem formalRowRemainder_congr {d : ℕ}
             omega))
 
 /-- The `n`-th row of the ordered standard basis, extended by zero when `d ≤ n`. -/
-def basisRow (d n : ℕ) : Row d := fun i ↦ if i.1 = n then 1 else 0
+def basisRow (d n : ℕ) : Row d := fun i ↦ if i.val = n then 1 else 0
 
 theorem rowMul_basisRow {d n : ℕ} (A : Matrix (Fin d) (Fin d) ℂ) (hn : n < d) :
     rowMul (basisRow d n) A = A ⟨n, hn⟩ := by
@@ -294,7 +294,7 @@ termination_by n
 /-- The triangularly constructed jet normalizes every formal cyclic row. -/
 theorem formalRowJet_cyclicCovectorJet (A : ℕ → Matrix (Fin d) (Fin d) ℂ) (n : ℕ) :
     formalRowJet A (cyclicCovectorJet A) n 0 = basisRow d n := by
-  let K : ℕ → Row d := fun k ↦ if hk : k < n then cyclicCovectorJet A k else 0
+  let K : ℕ → Row d := fun k ↦ if _hk : k < n then cyclicCovectorJet A k else 0
   have hrem : formalRowRemainder A (cyclicCovectorJet A) n 0 =
       formalRowRemainder A K n 0 := by
     apply formalRowRemainder_congr
@@ -358,11 +358,11 @@ theorem iteratedDeriv_polynomialCovector (A : ℕ → Matrix (Fin d) (Fin d) ℂ
       calc
         _ = (n.factorial : ℂ)⁻¹ * (n.factorial : ℂ) * cyclicCovectorJet A n i := by ring
         _ = _ := by rw [inv_mul_cancel₀ hfac, one_mul]
-    · intro m hm hmn
+    · intro m _hm hmn
       simp [Ne.symm hmn]
     · intro hnot
       exact (hnot (mem_range.mpr hn)).elim
-  · intro m hm
+  · intro m _hm
     fun_prop
 
 @[simp]
