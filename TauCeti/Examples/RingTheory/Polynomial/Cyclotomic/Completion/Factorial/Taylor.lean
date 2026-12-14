@@ -49,27 +49,6 @@ namespace TauCeti.Examples
 
 open CycloCompletion
 
-/-- Root values of Kontsevich's element from a finite polynomial identity: if the first `n` terms
-`P_0 + ⋯ + P_{n-1}` are `r` plus a multiple of `Φ_n` over `ℤ`, then `F(ζ) = r(ζ)` at every root `ζ`
-of `Φ_n` in any ring. -/
-theorem evalRoot_kontsevich_eq_aeval {B : Type*} [Ring B] {n : ℕ} (hn : 0 < n) (ζ : B)
-    (hζ : aeval ζ (cyclotomic n ℤ) = 0) {r c : ℤ[X]}
-    (h : ∑ m ∈ range n, factorialPoly ℤ m = r + c * cyclotomic n ℤ) :
-    evalRoot (S := {m | 0 < m}) hn ζ hζ (kontsevich ℤ) = aeval ζ r := by
-  rw [kontsevich_def, evalRoot_factorialSeries]
-  simp only [map_one, one_mul]
-  rw [← map_sum, h]
-  simp only [map_add, map_mul, hζ, mul_zero, add_zero]
-
-/-- Taylor coefficients of Kontsevich's element at an integer root of `Φ_n`: the `k`th coefficient
-is that of the Taylor shift of the truncation `P_0 + ⋯ + P_{N-1}`, for every `N ≥ n (k + 1)`. -/
-theorem coeff_taylorAt_kontsevich_eq_taylor {n : ℕ} (hn : 0 < n) (a : ℤ)
-    (ha : aeval a (cyclotomic n ℤ) = 0) {k N : ℕ} (hN : n * (k + 1) ≤ N) :
-    PowerSeries.coeff k (taylorAt (S := {m | 0 < m}) hn a ha (kontsevich ℤ)) =
-      (taylor a (∑ m ∈ range N, 1 * factorialPoly ℤ m)).coeff k := by
-  rw [kontsevich_def, coeff_taylorAt_factorialSeries_of_le hn a ha _ hN, taylor_coeff,
-    coe_aeval_eq_eval]
-
 /-- `F(1) = 1`, `F(-1) = 3` and `F(i) = 8 - 3i`. At `i`, where `i ^ 2 = -1` and `i ^ 3 = -i`, the
 sum `P_0 + P_1 + P_2 + P_3` is `1 + (1 - i) + 2 (1 - i) + 2 (1 - i) (1 + i)`, and
 `(1 - i) (1 + i) = 2`. -/

@@ -38,6 +38,11 @@ element `F = ∑ P_n` takes the values `F(1) = 1` and `F(-1) = 3` in every ring.
   `Φ_n ^ k ∣ P_N`, and the `_of_le` forms any longer truncation.
 * `TauCeti.CycloCompletion.evalRoot_one_kontsevich`,
   `TauCeti.CycloCompletion.evalRoot_neg_one_kontsevich`: `F(1) = 1` and `F(-1) = 3`.
+* `TauCeti.CycloCompletion.evalRoot_kontsevich_eq_aeval`,
+  `TauCeti.CycloCompletion.coeff_taylorAt_kontsevich_eq_taylor`: over `ℤ`, the value of `F` at a
+  root of `Φ_n` is `r(ζ)` when `P_0 + ⋯ + P_{n-1} = r + c Φ_n`, and the Taylor coefficient of `F`
+  at an integer root of `Φ_n` is that of the Taylor shift of the truncation `P_0 + ⋯ + P_{N-1}`
+  for `N ≥ n (k + 1)`.
 
 ## References
 
@@ -103,6 +108,18 @@ theorem evalRoot_neg_one_kontsevich [Ring B] [Algebra R B] :
   rw [kontsevich_def, evalRoot_factorialSeries]
   norm_num [sum_range_succ]
 
+/-- Root values of Kontsevich's element from a finite polynomial identity: if the first `n` terms
+`P_0 + ⋯ + P_{n-1}` are `r` plus a multiple of `Φ_n` over `ℤ`, then `F(ζ) = r(ζ)` at every root `ζ`
+of `Φ_n` in any ring. -/
+theorem evalRoot_kontsevich_eq_aeval [Ring B] (hn : 0 < n) (ζ : B)
+    (hζ : aeval ζ (cyclotomic n ℤ) = 0) {r c : ℤ[X]}
+    (h : ∑ m ∈ range n, factorialPoly ℤ m = r + c * cyclotomic n ℤ) :
+    evalRoot (S := {m | 0 < m}) hn ζ hζ (kontsevich ℤ) = aeval ζ r := by
+  rw [kontsevich_def, evalRoot_factorialSeries]
+  simp only [map_one, one_mul]
+  rw [← map_sum, h]
+  simp only [map_add, map_mul, hζ, mul_zero, add_zero]
+
 section Taylor
 
 variable [CommRing B] [Algebra R B]
@@ -164,6 +181,15 @@ theorem trunc_taylorAt_factorialSeries (hn : 0 < n) (ζ : B)
       PowerSeries.trunc k
         (taylor ζ ((∑ m ∈ range (n * k), b m * factorialPoly R m).map (algebraMap R B)) : B⟦X⟧) :=
   trunc_taylorAt_factorialSeries_of_le hn ζ hζ b le_rfl
+
+/-- Taylor coefficients of Kontsevich's element at an integer root of `Φ_n`: the `k`th coefficient
+is that of the Taylor shift of the truncation `P_0 + ⋯ + P_{N-1}`, for every `N ≥ n (k + 1)`. -/
+theorem coeff_taylorAt_kontsevich_eq_taylor (hn : 0 < n) (a : ℤ)
+    (ha : aeval a (cyclotomic n ℤ) = 0) {k N : ℕ} (hN : n * (k + 1) ≤ N) :
+    PowerSeries.coeff k (taylorAt (S := {m | 0 < m}) hn a ha (kontsevich ℤ)) =
+      (taylor a (∑ m ∈ range N, 1 * factorialPoly ℤ m)).coeff k := by
+  rw [kontsevich_def, coeff_taylorAt_factorialSeries_of_le hn a ha _ hN, taylor_coeff,
+    coe_aeval_eq_eval]
 
 end Taylor
 
