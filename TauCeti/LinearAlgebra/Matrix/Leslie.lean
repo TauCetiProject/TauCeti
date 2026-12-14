@@ -118,6 +118,7 @@ theorem leslieMaternity_zero [CommMonoidWithZero R] (n : ℕ) (f s : ℕ → R) 
 
 /-- The net maternity at the age `a + 1` is `f a * survivorship s a` for `a < n` and `0`
 otherwise. -/
+@[simp]
 theorem leslieMaternity_succ [CommMonoidWithZero R] (n : ℕ) (f s : ℕ → R) (a : ℕ) :
     leslieMaternity n f s (a + 1) = if a < n then f a * survivorship s a else 0 := by
   simp [leslieMaternity_def]
@@ -196,7 +197,11 @@ theorem charpoly_leslie (n : ℕ) (f s : ℕ → R) :
         ∑ a ∈ range n, C (f a * survivorship s a) * X ^ (n + 1 - 1 - a) := by
       rw [mul_sum]
       refine sum_congr rfl fun a ha => ?_
-      rw [show n + 1 - 1 - a = n - 1 - a + 1 by have := mem_range.1 ha; omega, pow_succ]
+      -- `a < n`, so the truncated subtraction `n - 1 - a` does not stop at `0`.
+      have hexp : n + 1 - 1 - a = n - 1 - a + 1 := by
+        have := mem_range.1 ha
+        omega
+      rw [hexp, pow_succ]
       ring
     rw [charpoly_leslie_succ, ih, sum_range_succ, mul_sub, hsum, Nat.add_sub_cancel,
       Nat.sub_self, pow_zero, mul_one, pow_succ']
@@ -210,7 +215,7 @@ theorem charpoly_leslie_eq_sub_sum_leslieMaternity (n : ℕ) (f s : ℕ → R) :
       X ^ n - ∑ a ∈ range n, C (leslieMaternity n f s (a + 1)) * X ^ (n - 1 - a) := by
   rw [charpoly_leslie]
   congr 1
-  exact sum_congr rfl fun a ha => by simp [leslieMaternity_succ, mem_range.1 ha]
+  exact sum_congr rfl fun a ha => by simp [mem_range.1 ha]
 
 end Charpoly
 
