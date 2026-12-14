@@ -209,8 +209,7 @@ theorem transportForm_comp {V : Type*} [AddCommMonoid V] [Module R V]
   have hn := DFunLike.congr_fun
     (LinearMap.congr_fun (J.oppositeDualityComparison_naturality h u) f)
     ((g ∘ₗ J.formDualMap v) ∘ₗ B)
-  simpa only [LinearMap.comp_apply, formDualMap_apply, LinearMap.lcomp_apply',
-    LinearMap.comp_assoc, transportForm_apply] using hn.symm
+  simpa [LinearMap.lcomp_apply', LinearMap.comp_assoc] using hn.symm
 
 end Forms
 
@@ -218,11 +217,11 @@ end Forms
 theorem transportForm_bijective_of_bijective {B : P →ₗ[R] J.FormDual Q}
     (hB : Function.Bijective B) :
     Function.Bijective (J.transportForm h B) := by
-  let e := (LinearEquiv.ofBijective B hB).symm.congrLeft R Rᵐᵒᵖ
-  have he : ⇑(B.lcomp Rᵐᵒᵖ R) = ⇑e := by
+  have hb : Function.Bijective (B.lcomp Rᵐᵒᵖ R) := by
+    refine ⟨B.lcomp_injective_of_surjective hB.surjective, fun f ↦ ?_⟩
+    refine ⟨f ∘ₗ (LinearEquiv.ofBijective B hB).symm.toLinearMap, ?_⟩
     ext
-    simp [e]
-  have hb : Function.Bijective (B.lcomp Rᵐᵒᵖ R) := he.symm ▸ e.bijective
+    simp
   rw [transportForm_def, LinearMap.coe_comp]
   exact ((J.dual h).formDualMap_bijective_of_bijective hb).comp
     (J.oppositeDualityComparison_bijective h)
@@ -238,20 +237,14 @@ theorem transportForm_formTranspose [Module.Finite R Q] [Module.Projective R Q]
   have hn := DFunLike.congr_fun
     (LinearMap.congr_fun (J.oppositeDualityComparison_naturality h B) f) g
   rw [J.oppositeDualityComparison_formDual h] at hn
-  simpa only [LinearMap.comp_apply, formDualMap_apply, formDualEval_apply, LinearMap.lcomp_apply',
-    transportForm_apply, formTranspose_def, LinearMap.comp_assoc, apply_apply] using
-    congrArg (J.dual h) hn
+  simp [LinearMap.lcomp_apply', LinearMap.comp_assoc] at hn
+  simp [formTranspose_def, ← hn]
 
 variable [Module.Finite R Q] [Module.Projective R Q] (hJ : J.IsInvertible)
 
-/-- **Transport of pairings to the opposite ring.** For an invertible coefficient this
-identifies all pairings on finite projectives with pairings on their transported modules,
-including degenerate ones. The identification commutes with the transpose by
-`transportForm_formTranspose`. -/
-noncomputable def transportFormEquiv :
-    (P →ₗ[R] J.FormDual Q) ≃+
-      (Module.Dual R (J.FormDual P) →ₗ[Rᵐᵒᵖ]
-        (J.dual hJ.bijective_secondAction).FormDual (Module.Dual R (J.FormDual Q))) := by
+/-- Transport is bijective on all pairings between finite projectives. -/
+theorem transportForm_bijective :
+    Function.Bijective (J.transportForm (P := P) (Q := Q) hJ.bijective_secondAction) := by
   have := hJ.finite
   have := hJ.projective
   let K := J.dual hJ.bijective_secondAction
@@ -266,9 +259,18 @@ noncomputable def transportFormEquiv :
       J.transportForm hJ.bijective_secondAction B = e (K.formDualMap (B.lcomp Rᵐᵒᵖ R)) := by
     ext
     simp [transportForm_def, e, K]
-  refine AddEquiv.ofBijective (J.transportForm hJ.bijective_secondAction) ?_
   rw [funext he]
   exact e.bijective.comp (h₂.comp h₁)
+
+/-- **Transport of pairings to the opposite ring.** For an invertible coefficient this
+identifies all pairings on finite projectives with pairings on their transported modules,
+including degenerate ones. The identification commutes with the transpose by
+`transportForm_formTranspose`. -/
+noncomputable def transportFormEquiv :
+    (P →ₗ[R] J.FormDual Q) ≃+
+      (Module.Dual R (J.FormDual P) →ₗ[Rᵐᵒᵖ]
+        (J.dual hJ.bijective_secondAction).FormDual (Module.Dual R (J.FormDual Q))) :=
+  AddEquiv.ofBijective _ (J.transportForm_bijective hJ)
 
 @[simp]
 theorem transportFormEquiv_apply (B : P →ₗ[R] J.FormDual Q) :

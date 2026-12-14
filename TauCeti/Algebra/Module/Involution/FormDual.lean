@@ -247,10 +247,10 @@ theorem secondAction_apply_formDualEvalEquiv_symm (h : Function.Bijective J.seco
     J.secondAction (φ ((J.formDualEvalEquiv h).symm F)) =
       (ofLinearMap J).symm F ∘ₗ J.formDualRankOne φ := by
   ext m
-  simpa only [formDualEval_apply, formDualRankOne_apply, apply_smul, apply_apply,
-    LinearMap.comp_apply, ofLinearMap_symm_apply] using
-    DFunLike.congr_fun (J.formDualEval_formDualEvalEquiv_symm h F)
-      (J.formDualRankOne φ m)
+  have he := DFunLike.congr_fun (J.formDualEval_formDualEvalEquiv_symm h F)
+    (J.formDualRankOne φ m)
+  rw [formDualEval_apply] at he
+  simpa using he
 
 end FiniteProjective
 
@@ -293,11 +293,8 @@ theorem formDualMap_bijective (he : Function.Bijective (J.formDualEval Q)) :
 /-- Dualizing an isomorphism gives an isomorphism, for any coefficient. -/
 theorem formDualMap_bijective_of_bijective {u : P →ₗ[R] Q} (hu : Function.Bijective u) :
     Function.Bijective (J.formDualMap u) := by
-  let e := (LinearEquiv.ofBijective u hu).symm.congrLeft M ℕ
-  have he : ⇑(J.formDualMap u) = ofLinearMap J ∘ e ∘ (ofLinearMap J).symm := by
-    ext
-    simp [e]
-  rw [he]
-  exact (ofLinearMap J).bijective.comp (e.bijective.comp (ofLinearMap J).symm.bijective)
+  let e := LinearEquiv.ofBijective u hu
+  refine Function.bijective_iff_has_inverse.mpr
+    ⟨J.formDualMap e.symm.toLinearMap, ?_, ?_⟩ <;> intro f <;> ext x <;> simp [e]
 
 end TauCeti.ModuleWithInvolution
