@@ -48,13 +48,20 @@ variable {𝕜 E Ω : Type*} [NormedField 𝕜] [NormedAddCommGroup E]
   {f : ℕ → Ω → E} {p : ℝ≥0∞} {C : ℝ≥0} {n : ℕ}
 
 /-- A cube bound controls deterministic phase transforms of finite-range martingales
-on finite measure spaces. Only ranges and coefficients through the terminal time are
-constrained; the exponent may be any finite extended exponent, including zero. -/
-theorem CubeBound.eLpNorm_scalarTransform_le_of_finite_range [IsFiniteMeasure μ]
+with a sigma-finite initial conditioning level; the ambient measure may be infinite.
+Only ranges and coefficients through the terminal time are constrained; the exponent
+may be any finite extended exponent, including zero. -/
+theorem CubeBound.eLpNorm_scalarTransform_le_of_finite_range
+    [SigmaFinite (μ.trim (F.le 0))]
     (hC : CubeBound 𝕜 E p C) (hf : Martingale f F μ) (hp : p ≠ ∞)
     (hfin : ∀ j ≤ n, (range (f j)).Finite) (c : ℕ → 𝕜) (hc : ∀ j ≤ n, ‖c j‖ = 1) :
     eLpNorm (scalarTransform (fun j _ ↦ c j) f n) p μ ≤ C * eLpNorm (f n) p μ := by
-  exact hC.eLpNorm_scalarTransform_le_of_finite_range_predictable hf hp hfin
+  let : SigmaFiniteFiltration μ F :=
+    ⟨fun j ↦ sigmaFiniteTrim_mono (F.le j) (F.mono (Nat.zero_le j))⟩
+  exact hC.eLpNorm_scalarTransform_predictable_phase_le_of_finite_range
+    (fun j _ ↦ hf.stronglyAdapted j) (fun j _ A hA _ ↦ by
+      rw [integral_sub (hf.integrable _).integrableOn (hf.integrable _).integrableOn,
+        hf.setIntegral_eq j.le_succ hA, sub_self]) hp hfin
     (fun j _ ↦ c j) (fun _ _ ↦ stronglyMeasurable_const)
     (fun _ _ ↦ Set.finite_range_const) (fun j hj ↦ .of_forall fun _ ↦ hc j hj)
 
