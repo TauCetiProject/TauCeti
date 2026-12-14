@@ -105,16 +105,13 @@ lemma witnessedComparison_reindex (φ : C' ⥤ C) {E L : C ⥤ Type w} {E' L' : 
       freeComparisonMap φ (witnessedComparison φ R R' v v₁ hrel n) ≫
         ((whiskeringLeft C' C AddCommGrpCat.{w}).obj φ).map
           (Functor.whiskerRight (Witnessed.reindex R g) AddCommGrpCat.free) :=
-  whiskerRight_comp_freeComparisonMap φ <| NatTrans.ext <| funext fun D ↦
-    ConcreteCategory.hom_ext _ _ fun t ↦ Subtype.ext (Prod.ext
-      (by
-        rw [NatTrans.comp_app, NatTrans.comp_app, Functor.whiskerLeft_app, types_comp_apply,
-          types_comp_apply, witnessedComparison_app_val_fst, Witnessed.reindex_app_fst,
-          Witnessed.reindex_app_fst, witnessedComparison_app_val_fst])
-      (funext fun i ↦ by
-        rw [NatTrans.comp_app, NatTrans.comp_app, Functor.whiskerLeft_app, types_comp_apply,
-          types_comp_apply, witnessedComparison_app_val_snd, Witnessed.reindex_app_snd,
-          Witnessed.reindex_app_snd, witnessedComparison_app_val_snd]))
+  whiskerRight_comp_freeComparisonMap_of_app φ fun D t ↦ Subtype.ext (Prod.ext
+    (by
+      rw [witnessedComparison_app_val_fst, Witnessed.reindex_app_fst,
+        Witnessed.reindex_app_fst, witnessedComparison_app_val_fst])
+    (funext fun i ↦ by
+      rw [witnessedComparison_app_val_snd, Witnessed.reindex_app_snd,
+        Witnessed.reindex_app_snd, witnessedComparison_app_val_snd]))
 
 /-- A commuting square `v₁ ≫ φ.whiskerLeft q = q' ≫ v` sends sections of `Subfunctor.graph q'`
 into `Subfunctor.graph q`. -/
@@ -141,8 +138,8 @@ lemma isPullback_witnessedComparison_graph (φ : C' ⥤ C)
       (φ.whiskerLeft (Witnessed.fst (Subfunctor.graph q) (m + 1))) v := by
   refine IsPullback.of_forall_isPullback_app fun D ↦ (Types.isPullback_iff _ _ _ _).mpr ?_
   refine ⟨ConcreteCategory.hom_ext _ _ fun s ↦ by
-      rw [types_comp_apply, types_comp_apply, Functor.whiskerLeft_app, Witnessed.fst_app,
-        Witnessed.fst_app, witnessedComparison_app_val_fst],
+      simp only [types_comp_apply, Functor.whiskerLeft_app]
+      rw [Witnessed.fst_app, Witnessed.fst_app, witnessedComparison_app_val_fst],
     fun s₁ s₂ ⟨h₁, h₂⟩ ↦ ?_, fun s e' hse' ↦ ?_⟩
   · simp only [Witnessed.fst_app] at h₂
     refine Subtype.ext (Prod.ext h₂ (funext fun i ↦ ?_))
@@ -222,11 +219,9 @@ theorem bijectiveUpTo_extComparison_free_of_witnessed
       freeComparisonMap φ v =
       α 0 ≫ φ.whiskerLeft
         (Functor.whiskerRight (Witnessed.functorZeroIso R).hom AddCommGrpCat.free) :=
-    whiskerRight_comp_freeComparisonMap φ <| NatTrans.ext <| funext fun D ↦
-      ConcreteCategory.hom_ext _ _ fun t ↦ by
-        rw [NatTrans.comp_app, NatTrans.comp_app, Functor.whiskerLeft_app, types_comp_apply,
-          types_comp_apply, Witnessed.functorZeroIso_hom_app, Witnessed.functorZeroIso_hom_app,
-          witnessedComparison_app_val_fst]
+    whiskerRight_comp_freeComparisonMap_of_app φ fun D t ↦ by
+      rw [Witnessed.functorZeroIso_hom_app, Witnessed.functorZeroIso_hom_app,
+        witnessedComparison_app_val_fst]
   simp only [Iso.trans_hom, asIso_hom, Functor.isoWhiskerRight_hom, Category.assoc]
   rw [h0_eq, ← Category.assoc, hc_bd 0, Category.assoc, Functor.whiskerLeft_comp]
 
@@ -246,81 +241,85 @@ def fiberOver (φ : C' ⥤ C) {Y : C ⥤ Type (max u v w)} {Y' : C' ⥤ Type (ma
     rw [NatTrans.naturality_apply u g p.val.fst, p.property, Functor.comp_map,
       Functor.map_comp_apply]⟩
 
+namespace fiberOver
+
 /-- Construct a section of `fiberOver φ u y` over `D` from `z : Y'.obj D`, `f : A ⟶ φ.obj D`,
 and `h : u.app D z = Y.map f y`. -/
-noncomputable def fiberOverMk {φ : C' ⥤ C} {Y : C ⥤ Type (max u v w)} {Y' : C' ⥤ Type (max u v w)}
+noncomputable def mk {φ : C' ⥤ C} {Y : C ⥤ Type (max u v w)} {Y' : C' ⥤ Type (max u v w)}
     {u : Y' ⟶ φ ⋙ Y} {A : C} {y : Y.obj A} {D : C'}
     (z : Y'.obj D) (f : A ⟶ φ.obj D) (h : u.app D z = Y.map f y) :
     (fiberOver φ u y).obj D :=
   ⟨(z, ⟨f⟩), h⟩
 
 /-- The underlying point of `Y'.obj D` of a section of `fiberOver φ u y`. -/
-noncomputable def fiberOverPt {φ : C' ⥤ C} {Y : C ⥤ Type (max u v w)} {Y' : C' ⥤ Type (max u v w)}
+noncomputable def pt {φ : C' ⥤ C} {Y : C ⥤ Type (max u v w)} {Y' : C' ⥤ Type (max u v w)}
     {u : Y' ⟶ φ ⋙ Y} {A : C} {y : Y.obj A} {D : C'} (p : (fiberOver φ u y).obj D) : Y'.obj D :=
   p.val.fst
 
 /-- The underlying morphism `A ⟶ φ.obj D` of a section of `fiberOver φ u y`. -/
-noncomputable def fiberOverHom {φ : C' ⥤ C} {Y : C ⥤ Type (max u v w)} {Y' : C' ⥤ Type (max u v w)}
+noncomputable def hom {φ : C' ⥤ C} {Y : C ⥤ Type (max u v w)} {Y' : C' ⥤ Type (max u v w)}
     {u : Y' ⟶ φ ⋙ Y} {A : C} {y : Y.obj A} {D : C'} (p : (fiberOver φ u y).obj D) :
     A ⟶ φ.obj D :=
   p.val.snd.down
 
-/-- The defining compatibility equation of a section of `fiberOver φ u y`. -/
-lemma fiberOver_eq {φ : C' ⥤ C} {Y : C ⥤ Type (max u v w)} {Y' : C' ⥤ Type (max u v w)}
+/-- Applying `u.app D` to `fiberOver.pt p` equals `Y.map (fiberOver.hom p) y`. -/
+lemma app_pt {φ : C' ⥤ C} {Y : C ⥤ Type (max u v w)} {Y' : C' ⥤ Type (max u v w)}
     {u : Y' ⟶ φ ⋙ Y} {A : C} {y : Y.obj A} {D : C'} (p : (fiberOver φ u y).obj D) :
-    u.app D (fiberOverPt p) = Y.map (fiberOverHom p) y :=
+    u.app D (pt p) = Y.map (hom p) y :=
   p.property
 
 /-- Extensionality for sections of `fiberOver φ u y`. -/
 @[ext]
-lemma fiberOver_ext {φ : C' ⥤ C} {Y : C ⥤ Type (max u v w)} {Y' : C' ⥤ Type (max u v w)}
+lemma ext {φ : C' ⥤ C} {Y : C ⥤ Type (max u v w)} {Y' : C' ⥤ Type (max u v w)}
     {u : Y' ⟶ φ ⋙ Y} {A : C} {y : Y.obj A} {D : C'} {p q : (fiberOver φ u y).obj D}
-    (hpt : fiberOverPt p = fiberOverPt q) (hhom : fiberOverHom p = fiberOverHom q) :
+    (hpt : pt p = pt q) (hhom : hom p = hom q) :
     p = q :=
   Subtype.ext (Prod.ext hpt (congrArg ULift.up hhom))
 
-/-- `fiberOverPt` of `fiberOverMk z f h` is `z`. -/
+/-- `fiberOver.pt` of `fiberOver.mk z f h` is `z`. -/
 @[simp]
-lemma fiberOverPt_mk {φ : C' ⥤ C} {Y : C ⥤ Type (max u v w)} {Y' : C' ⥤ Type (max u v w)}
+lemma pt_mk {φ : C' ⥤ C} {Y : C ⥤ Type (max u v w)} {Y' : C' ⥤ Type (max u v w)}
     {u : Y' ⟶ φ ⋙ Y} {A : C} {y : Y.obj A} {D : C'}
     (z : Y'.obj D) (f : A ⟶ φ.obj D) (h : u.app D z = Y.map f y) :
-    fiberOverPt (fiberOverMk (φ := φ) (u := u) (y := y) z f h) = z :=
+    pt (mk (φ := φ) (u := u) (y := y) z f h) = z :=
   (rfl)
 
-/-- `fiberOverHom` of `fiberOverMk z f h` is `f`. -/
+/-- `fiberOver.hom` of `fiberOver.mk z f h` is `f`. -/
 @[simp]
-lemma fiberOverHom_mk {φ : C' ⥤ C} {Y : C ⥤ Type (max u v w)} {Y' : C' ⥤ Type (max u v w)}
+lemma hom_mk {φ : C' ⥤ C} {Y : C ⥤ Type (max u v w)} {Y' : C' ⥤ Type (max u v w)}
     {u : Y' ⟶ φ ⋙ Y} {A : C} {y : Y.obj A} {D : C'}
     (z : Y'.obj D) (f : A ⟶ φ.obj D) (h : u.app D z = Y.map f y) :
-    fiberOverHom (fiberOverMk (φ := φ) (u := u) (y := y) z f h) = f :=
+    hom (mk (φ := φ) (u := u) (y := y) z f h) = f :=
   (rfl)
 
 /-- Applying `(fiberOver φ u y).map g` maps the `Y'`-point via `Y'.map g`. -/
 @[simp]
-lemma fiberOverPt_map {φ : C' ⥤ C} {Y : C ⥤ Type (max u v w)} {Y' : C' ⥤ Type (max u v w)}
+lemma pt_map {φ : C' ⥤ C} {Y : C ⥤ Type (max u v w)} {Y' : C' ⥤ Type (max u v w)}
     {u : Y' ⟶ φ ⋙ Y} {A : C} {y : Y.obj A} {D₁ D₂ : C'} (g : D₁ ⟶ D₂)
     (p : (fiberOver φ u y).obj D₁) :
-    fiberOverPt ((fiberOver φ u y).map g p) = Y'.map g (fiberOverPt p) :=
+    pt ((fiberOver φ u y).map g p) = Y'.map g (pt p) :=
   (rfl)
 
 /-- Applying `(fiberOver φ u y).map g` postcomposes the morphism with `φ.map g`. -/
 @[simp]
-lemma fiberOverHom_map {φ : C' ⥤ C} {Y : C ⥤ Type (max u v w)} {Y' : C' ⥤ Type (max u v w)}
+lemma hom_map {φ : C' ⥤ C} {Y : C ⥤ Type (max u v w)} {Y' : C' ⥤ Type (max u v w)}
     {u : Y' ⟶ φ ⋙ Y} {A : C} {y : Y.obj A} {D₁ D₂ : C'} (g : D₁ ⟶ D₂)
     (p : (fiberOver φ u y).obj D₁) :
-    fiberOverHom ((fiberOver φ u y).map g p) = fiberOverHom p ≫ φ.map g :=
+    hom ((fiberOver φ u y).map g p) = hom p ≫ φ.map g :=
   (rfl)
+
+end fiberOver
 
 /-- The projection `fiberOver φ u y ⟶ φ ⋙ uliftCoyoneda.obj (op A)` forgetting the point of `Y'`. -/
 noncomputable def fiberOverProj (φ : C' ⥤ C) {Y : C ⥤ Type (max u v w)} {Y' : C' ⥤ Type (max u v w)}
     (u : Y' ⟶ φ ⋙ Y) {A : C} (y : Y.obj A) :
     fiberOver φ u y ⟶ φ ⋙ uliftCoyoneda.{max u w}.obj (Opposite.op A) where
-  app _ := TypeCat.ofHom fun p ↦ ULift.up (fiberOverHom p)
+  app _ := TypeCat.ofHom fun p ↦ ULift.up (fiberOver.hom p)
 
-/-- Evaluating `fiberOverProj φ u y` on `p` gives `ULift.up (fiberOverHom p)`. -/
+/-- Evaluating `fiberOverProj φ u y` on `p` gives `ULift.up (fiberOver.hom p)`. -/
 lemma fiberOverProj_app_apply (φ : C' ⥤ C) {Y : C ⥤ Type (max u v w)} {Y' : C' ⥤ Type (max u v w)}
     (u : Y' ⟶ φ ⋙ Y) {A : C} (y : Y.obj A) (D : C') (p : (fiberOver φ u y).obj D) :
-    (fiberOverProj φ u y).app D p = ULift.up (fiberOverHom p) :=
+    (fiberOverProj φ u y).app D p = ULift.up (fiberOver.hom p) :=
   (rfl)
 
 /-- If `v : E' ⟶ φ ⋙ E` is the pullback of `u : Y' ⟶ φ ⋙ Y` along `t : E ⟶ Y`, then the fibre
@@ -331,41 +330,55 @@ noncomputable def fiberOverIsoOfIsPullback (φ : C' ⥤ C) {Y E : C ⥤ Type (ma
     (hpb : IsPullback v p' (φ.whiskerLeft t) u) {A : C} (x : E.obj A) :
     fiberOver φ v x ≅ fiberOver φ u (t.app A x) :=
   NatIso.ofComponents (fun D ↦
+    let lift (q : (fiberOver φ u (t.app A x)).obj D) :=
+      Types.exists_of_isPullback (hpb.app D) (E.map (fiberOver.hom q) x) (fiberOver.pt q)
+        ((NatTrans.naturality_apply t (fiberOver.hom q) x).trans (fiberOver.app_pt q).symm)
     Equiv.toIso
       { toFun := fun (q : (fiberOver φ v x).obj D) ↦
-          fiberOverMk (p'.app D (fiberOverPt q)) (fiberOverHom q) <| by
-            have h1 : u.app D (p'.app D (fiberOverPt q)) =
-                t.app (φ.obj D) (v.app D (fiberOverPt q)) :=
+          fiberOver.mk (p'.app D (fiberOver.pt q)) (fiberOver.hom q) <| by
+            have h1 : u.app D (p'.app D (fiberOver.pt q)) =
+                t.app (φ.obj D) (v.app D (fiberOver.pt q)) :=
               (ConcreteCategory.congr_hom (NatTrans.congr_app hpb.w D)
-                (fiberOverPt q : E'.obj D)).symm
-            rw [h1, fiberOver_eq q, NatTrans.naturality_apply]
+                (fiberOver.pt q : E'.obj D)).symm
+            rw [h1, fiberOver.app_pt q, NatTrans.naturality_apply]
         invFun := fun (q : (fiberOver φ u (t.app A x)).obj D) ↦
-          let hex := Types.exists_of_isPullback (hpb.app D) (E.map (fiberOverHom q) x)
-            (fiberOverPt q)
-            ((NatTrans.naturality_apply t (fiberOverHom q) x).trans (fiberOver_eq q).symm)
-          fiberOverMk hex.choose (fiberOverHom q) hex.choose_spec.left
+          fiberOver.mk (lift q).choose (fiberOver.hom q) (lift q).choose_spec.left
         left_inv := fun (q : (fiberOver φ v x).obj D) ↦ by
           dsimp only
-          have hq : t.app (φ.obj D) (E.map (fiberOverHom q) x) =
-              u.app D (p'.app D (fiberOverPt q)) := by
-            rw [← fiberOver_eq q]
-            exact ConcreteCategory.congr_hom (NatTrans.congr_app hpb.w D)
-              (fiberOverPt q : E'.obj D)
-          have hex := (Types.exists_of_isPullback (hpb.app D) (E.map (fiberOverHom q) x)
-            (p'.app D (fiberOverPt q)) hq).choose_spec
-          exact fiberOver_ext
-            (Types.ext_of_isPullback (hpb.app D) (hex.left.trans (fiberOver_eq q).symm) hex.right)
-            rfl
-        right_inv := fun (q : (fiberOver φ u (t.app A x)).obj D) ↦ by
-          dsimp only
-          have hex := (Types.exists_of_isPullback (hpb.app D) (E.map (fiberOverHom q) x)
-            (fiberOverPt q)
-            ((NatTrans.naturality_apply t (fiberOverHom q) x).trans
-              (fiberOver_eq q).symm)).choose_spec
-          exact fiberOver_ext hex.right rfl })
+          have hex := (lift (fiberOver.mk (p'.app D (fiberOver.pt q)) (fiberOver.hom q) (by
+            have h1 : u.app D (p'.app D (fiberOver.pt q)) =
+                t.app (φ.obj D) (v.app D (fiberOver.pt q)) :=
+              (ConcreteCategory.congr_hom (NatTrans.congr_app hpb.w D)
+                (fiberOver.pt q : E'.obj D)).symm
+            rw [h1, fiberOver.app_pt q, NatTrans.naturality_apply]))).choose_spec
+          exact fiberOver.ext
+            (Types.ext_of_isPullback (hpb.app D) (hex.left.trans (fiberOver.app_pt q).symm)
+              hex.right) rfl
+        right_inv := fun (q : (fiberOver φ u (t.app A x)).obj D) ↦
+          fiberOver.ext (lift q).choose_spec.right rfl })
     fun {D₁ D₂} g ↦ ConcreteCategory.hom_ext _ _ fun q ↦ by
-      refine fiberOver_ext ?_ rfl
-      exact ConcreteCategory.congr_hom (p'.naturality g) (fiberOverPt (u := v) q)
+      refine fiberOver.ext ?_ rfl
+      exact ConcreteCategory.congr_hom (p'.naturality g) (fiberOver.pt (u := v) q)
+
+/-- The `Y'`-point of `(fiberOverIsoOfIsPullback φ hpb x).hom.app D q` is
+`p'.app D (fiberOver.pt q)`. -/
+@[simp]
+lemma fiberOverIsoOfIsPullback_hom_app_pt (φ : C' ⥤ C) {Y E : C ⥤ Type (max u v w)}
+    {Y' E' : C' ⥤ Type (max u v w)} {u : Y' ⟶ φ ⋙ Y} {t : E ⟶ Y} {v : E' ⟶ φ ⋙ E} {p' : E' ⟶ Y'}
+    (hpb : IsPullback v p' (φ.whiskerLeft t) u) {A : C} (x : E.obj A) (D : C')
+    (q : (fiberOver φ v x).obj D) :
+    fiberOver.pt ((fiberOverIsoOfIsPullback φ hpb x).hom.app D q) = p'.app D (fiberOver.pt q) :=
+  (rfl)
+
+/-- The morphism component of `(fiberOverIsoOfIsPullback φ hpb x).hom.app D q` is
+`fiberOver.hom q`. -/
+@[simp]
+lemma fiberOverIsoOfIsPullback_hom_app_hom (φ : C' ⥤ C) {Y E : C ⥤ Type (max u v w)}
+    {Y' E' : C' ⥤ Type (max u v w)} {u : Y' ⟶ φ ⋙ Y} {t : E ⟶ Y} {v : E' ⟶ φ ⋙ E} {p' : E' ⟶ Y'}
+    (hpb : IsPullback v p' (φ.whiskerLeft t) u) {A : C} (x : E.obj A) (D : C')
+    (q : (fiberOver φ v x).obj D) :
+    fiberOver.hom ((fiberOverIsoOfIsPullback φ hpb x).hom.app D q) = fiberOver.hom q :=
+  (rfl)
 
 /-- The isomorphism `fiberOverIsoOfIsPullback` commutes with the fibre projections. -/
 lemma fiberOverIsoOfIsPullback_hom_comp_fiberOverProj (φ : C' ⥤ C)
@@ -375,9 +388,8 @@ lemma fiberOverIsoOfIsPullback_hom_comp_fiberOverProj (φ : C' ⥤ C)
     (fiberOverIsoOfIsPullback φ hpb x).hom ≫ fiberOverProj φ u (t.app A x) =
       fiberOverProj φ v x :=
   NatTrans.ext <| funext fun D ↦ ConcreteCategory.hom_ext _ _ fun q ↦ by
-    rw [NatTrans.comp_app, types_comp_apply, fiberOverProj_app_apply, fiberOverProj_app_apply]
-    dsimp [fiberOverIsoOfIsPullback]
-    exact congrArg ULift.up (fiberOverHom_mk _ _ _)
+    simp only [NatTrans.comp_app, types_comp_apply]
+    rw [fiberOverProj_app_apply, fiberOverProj_app_apply, fiberOverIsoOfIsPullback_hom_app_hom]
 
 /-- The cover of `E'` by the fibres of `v : E' ⟶ φ ⋙ E` over all elements of `E`. -/
 abbrev fiberCover (φ : C' ⥤ C) {E : C ⥤ Type (max u v w)} {E' : C' ⥤ Type (max u v w)}
@@ -387,13 +399,13 @@ abbrev fiberCover (φ : C' ⥤ C) {E : C ⥤ Type (max u v w)} {E' : C' ⥤ Type
 /-- The projection `fiberCover φ v ⟶ E'` forgetting the element of `E` and the morphism. -/
 noncomputable def fiberCoverMap (φ : C' ⥤ C) {E : C ⥤ Type (max u v w)} {E' : C' ⥤ Type (max u v w)}
     (v : E' ⟶ φ ⋙ E) : fiberCover φ v ⟶ E' where
-  app _ := TypeCat.ofHom fun p ↦ fiberOverPt p.snd
+  app _ := TypeCat.ofHom fun p ↦ fiberOver.pt p.snd
 
-/-- Evaluating `fiberCoverMap φ v` on `p` yields `fiberOverPt p.snd`. -/
+/-- Evaluating `fiberCoverMap φ v` on `p` yields `fiberOver.pt p.snd`. -/
 @[simp]
 lemma fiberCoverMap_app (φ : C' ⥤ C) {E : C ⥤ Type (max u v w)} {E' : C' ⥤ Type (max u v w)}
     (v : E' ⟶ φ ⋙ E) (D : C') (p : (fiberCover φ v).obj D) :
-    (fiberCoverMap φ v).app D p = fiberOverPt p.snd :=
+    (fiberCoverMap φ v).app D p = fiberOver.pt p.snd :=
   (rfl)
 
 /-- The comparison map `fiberCover φ v ⟶ φ ⋙ FunctorToTypes.elementsCover E` acting by
@@ -401,12 +413,12 @@ lemma fiberCoverMap_app (φ : C' ⥤ C) {E : C ⥤ Type (max u v w)} {E' : C' �
 noncomputable def fiberCoverComparison (φ : C' ⥤ C) {E : C ⥤ Type (max u v w)}
     {E' : C' ⥤ Type (max u v w)} (v : E' ⟶ φ ⋙ E) :
     fiberCover φ v ⟶ φ ⋙ FunctorToTypes.elementsCover E where
-  app _ := TypeCat.ofHom fun p ↦ ⟨p.fst, ULift.up (fiberOverHom p.snd)⟩
+  app _ := TypeCat.ofHom fun p ↦ ⟨p.fst, ULift.up (fiberOver.hom p.snd)⟩
 
-/-- Evaluating `fiberCoverComparison φ v` on `p` yields `⟨p.fst, ⟨fiberOverHom p.snd⟩⟩`. -/
+/-- Evaluating `fiberCoverComparison φ v` on `p` yields `⟨p.fst, ⟨fiberOver.hom p.snd⟩⟩`. -/
 lemma fiberCoverComparison_app (φ : C' ⥤ C) {E : C ⥤ Type (max u v w)}
     {E' : C' ⥤ Type (max u v w)} (v : E' ⟶ φ ⋙ E) (D : C') (p : (fiberCover φ v).obj D) :
-    (fiberCoverComparison φ v).app D p = ⟨p.fst, ULift.up (fiberOverHom p.snd)⟩ :=
+    (fiberCoverComparison φ v).app D p = ⟨p.fst, ULift.up (fiberOver.hom p.snd)⟩ :=
   (rfl)
 
 /-- On each summand `x : E.Elements`, `fiberCoverComparison φ v` restricts to
@@ -433,15 +445,15 @@ lemma isPullback_fiberCover (φ : C' ⥤ C) {E : C ⥤ Type (max u v w)} {E' : C
   refine ⟨ConcreteCategory.hom_ext _ _ fun p ↦ by
       rw [types_comp_apply, types_comp_apply, Functor.whiskerLeft_app,
         FunctorToTypes.elementsCoverMap_app, fiberCoverComparison_app, fiberCoverMap_app]
-      exact (fiberOver_eq p.snd).symm,
+      exact (fiberOver.app_pt p.snd).symm,
     fun ⟨x₁, q₁⟩ ⟨x₂, q₂⟩ ⟨h₁, h₂⟩ ↦ ?_,
-    fun l e' hle' ↦ ⟨⟨l.fst, fiberOverMk e' l.snd.down
+    fun l e' hle' ↦ ⟨⟨l.fst, fiberOver.mk e' l.snd.down
       (hle'.symm.trans (FunctorToTypes.elementsCoverMap_app E (φ.obj D) l))⟩, rfl, rfl⟩⟩
   have hfst : x₁ = x₂ := congrArg Sigma.fst h₁
   subst hfst
-  have hhom : fiberOverHom q₁ = fiberOverHom q₂ :=
+  have hhom : fiberOver.hom q₁ = fiberOver.hom q₂ :=
     congrArg ULift.down (eq_of_heq (Sigma.mk.inj_iff.mp h₁).right)
-  exact congrArg (Sigma.mk x₁) (fiberOver_ext h₂ hhom)
+  exact congrArg (Sigma.mk x₁) (fiberOver.ext h₂ hhom)
 
 end Fibers
 
@@ -503,11 +515,10 @@ theorem isExtComparisonBijective_of_fibers
         AddCommGrpCat.free)
       (Functor.isoWhiskerRight (Witnessed.functorOneGraphIso (fiberCoverMap φ v))
         AddCommGrpCat.free)
-      (whiskerRight_comp_freeComparisonMap φ (v := witnessedComparison φ _ _ v _ hrel 1) <|
-        NatTrans.ext <| funext fun D ↦ ConcreteCategory.hom_ext _ _ fun s ↦ by
-          rw [NatTrans.comp_app, NatTrans.comp_app, Functor.whiskerLeft_app, types_comp_apply,
-            types_comp_apply, Witnessed.functorOneGraphIso_hom_app,
-            Witnessed.functorOneGraphIso_hom_app, witnessedComparison_app_val_snd])).mpr
+      (whiskerRight_comp_freeComparisonMap_of_app φ
+        (v := witnessedComparison φ _ _ v _ hrel 1) fun D s ↦ by
+          rw [Witnessed.functorOneGraphIso_hom_app, Witnessed.functorOneGraphIso_hom_app,
+            witnessedComparison_app_val_snd])).mpr
       (forall_bijective_iff_forall_bijectiveUpTo.mp hv₁_bij.bijective (r + 1))
     exact bijectiveUpTo_extComparison_free_of_witnessed φ β
       (Subfunctor.graph (FunctorToTypes.elementsCoverMap E)) (Subfunctor.graph (fiberCoverMap φ v))
@@ -516,7 +527,7 @@ theorem isExtComparisonBijective_of_fibers
           ((FunctorToTypes.elementsCoverMap_app E A ⟨Functor.elementsMk E A e, ⟨𝟙 A⟩⟩).trans
             (E.map_id_apply A e))⟩)
       (fun D e' ↦ ⟨⟨Functor.elementsMk E (φ.obj D) (v.app D e'),
-        fiberOverMk e' (𝟙 (φ.obj D)) (by simp)⟩,
+        fiberOver.mk e' (𝟙 (φ.obj D)) (by simp)⟩,
         (Subfunctor.mem_graph_obj _ _).mpr rfl⟩)
       v (fiberCoverComparison φ v) hrel h0 fun m ↦
       ih (Witnessed.fst _ (m + 1) ≫ t)
@@ -557,42 +568,56 @@ noncomputable def IsUniversalPoint.corepresentableBy {φ : C' ⥤ C} {β : φ �
     have hmap : ∀ g : B ⟶ D, u.app D (Y'.map g x) = Y.map (s ≫ φ.map g) y := fun g ↦ by
       rw [NatTrans.naturality_apply u g x, huniv.apply_eq_map, Functor.comp_map,
         Functor.map_comp_apply]
-    { toFun := fun g ↦ fiberOverMk (Y'.map g x) (s ≫ φ.map g) (hmap g)
+    { toFun := fun g ↦ fiberOver.mk (Y'.map g x) (s ≫ φ.map g) (hmap g)
       invFun := fun q ↦
-        (huniv.existsUnique_hom D (fiberOverPt q) (fiberOverHom q) (fiberOver_eq q)).choose
+        (huniv.existsUnique_hom D (fiberOver.pt q) (fiberOver.hom q) (fiberOver.app_pt q)).choose
       left_inv := fun g ↦ by
         exact (huniv.existsUnique_hom D (Y'.map g x) (s ≫ φ.map g) (hmap g)).unique
           (huniv.existsUnique_hom D (Y'.map g x) (s ≫ φ.map g) (hmap g)).choose_spec.left
           ⟨rfl, rfl⟩
       right_inv := fun q ↦ by
-        have hspec := (huniv.existsUnique_hom D (fiberOverPt q) (fiberOverHom q)
-          (fiberOver_eq q)).choose_spec.left
-        exact fiberOver_ext hspec.left hspec.right }
-  homEquiv_comp g h := fiberOver_ext (Y'.map_comp_apply h g x)
+        have hspec := (huniv.existsUnique_hom D (fiberOver.pt q) (fiberOver.hom q)
+          (fiberOver.app_pt q)).choose_spec.left
+        exact fiberOver.ext hspec.left hspec.right }
+  homEquiv_comp g h := fiberOver.ext (Y'.map_comp_apply h g x)
     ((congrArg (s ≫ ·) (φ.map_comp h g)).trans (Category.assoc s (φ.map h) (φ.map g)).symm)
 
-/-- Under `IsUniversalPoint.corepresentableBy`, the morphism of `homEquiv (𝟙 B)` is `s`. -/
+/-- Under `IsUniversalPoint.corepresentableBy`, the `Y'`-point of `homEquiv g` is `Y'.map g x`. -/
 @[simp]
+lemma IsUniversalPoint.fiberOverPt_corepresentableBy_homEquiv {φ : C' ⥤ C} {β : φ ⋙ F ⟶ F'}
+    {Y : C ⥤ Type (max u v w)} {Y' : C' ⥤ Type (max u v w)} {u : Y' ⟶ φ ⋙ Y}
+    {A : C} {y : Y.obj A} {B D : C'} {x : Y'.obj B} {s : A ⟶ φ.obj B}
+    (huniv : IsUniversalPoint φ β u y x s) (g : B ⟶ D) :
+    fiberOver.pt (huniv.corepresentableBy.homEquiv g) = Y'.map g x :=
+  (rfl)
+
+/-- Under `IsUniversalPoint.corepresentableBy`, the morphism of `homEquiv g` is `s ≫ φ.map g`. -/
+@[simp]
+lemma IsUniversalPoint.fiberOverHom_corepresentableBy_homEquiv {φ : C' ⥤ C} {β : φ ⋙ F ⟶ F'}
+    {Y : C ⥤ Type (max u v w)} {Y' : C' ⥤ Type (max u v w)} {u : Y' ⟶ φ ⋙ Y}
+    {A : C} {y : Y.obj A} {B D : C'} {x : Y'.obj B} {s : A ⟶ φ.obj B}
+    (huniv : IsUniversalPoint φ β u y x s) (g : B ⟶ D) :
+    fiberOver.hom (huniv.corepresentableBy.homEquiv g) = s ≫ φ.map g :=
+  (rfl)
+
+/-- Under `IsUniversalPoint.corepresentableBy`, the morphism of `homEquiv (𝟙 B)` is `s`. -/
 lemma IsUniversalPoint.fiberOverHom_corepresentableBy_homEquiv_id {φ : C' ⥤ C} {β : φ ⋙ F ⟶ F'}
     {Y : C ⥤ Type (max u v w)} {Y' : C' ⥤ Type (max u v w)} {u : Y' ⟶ φ ⋙ Y}
     {A : C} {y : Y.obj A} {B : C'} {x : Y'.obj B} {s : A ⟶ φ.obj B}
     (huniv : IsUniversalPoint φ β u y x s) :
-    fiberOverHom (huniv.corepresentableBy.homEquiv (𝟙 B)) = s := by
-  dsimp [IsUniversalPoint.corepresentableBy]
+    fiberOver.hom (huniv.corepresentableBy.homEquiv (𝟙 B)) = s := by
   simp
 
 /-- Under `IsUniversalPoint.corepresentableBy`, the `Y'`-point of `homEquiv (𝟙 B)` is `x`. -/
-@[simp]
 lemma IsUniversalPoint.fiberOverPt_corepresentableBy_homEquiv_id {φ : C' ⥤ C} {β : φ ⋙ F ⟶ F'}
     {Y : C ⥤ Type (max u v w)} {Y' : C' ⥤ Type (max u v w)} {u : Y' ⟶ φ ⋙ Y}
     {A : C} {y : Y.obj A} {B : C'} {x : Y'.obj B} {s : A ⟶ φ.obj B}
     (huniv : IsUniversalPoint φ β u y x s) :
-    fiberOverPt (huniv.corepresentableBy.homEquiv (𝟙 B)) = x := by
-  dsimp [IsUniversalPoint.corepresentableBy]
+    fiberOver.pt (huniv.corepresentableBy.homEquiv (𝟙 B)) = x := by
   simp
 
 /-- The map `u : Y' ⟶ φ ⋙ Y` *has universal points* for `(φ, β)` if every point of `Y` admits a
-universal point (`IsUniversalPoint`) at which the coefficients agree. -/
+universal point (`IsUniversalPoint`) at which the coefficient map `F(A) → F'(B)` is bijective. -/
 def HasUniversalPoints (φ : C' ⥤ C) (β : φ ⋙ F ⟶ F') {Y : C ⥤ Type (max u v w)}
     {Y' : C' ⥤ Type (max u v w)} (u : Y' ⟶ φ ⋙ Y) : Prop :=
   ∀ (A : C) (y : Y.obj A), ∃ (B : C') (x : Y'.obj B) (s : A ⟶ φ.obj B),

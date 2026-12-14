@@ -63,6 +63,19 @@ homomorphisms of short exact sequences of coefficients
 (`CategoryTheory.Functor.extComparisonAlgebraLinearMap_natural`) and is bijective iff
 `extComparison` is (`CategoryTheory.Functor.bijective_extComparisonAlgebraLinearMap_iff`).
 
+For bounded-degree and `Type`-valued functor comparisons, this file also provides:
+
+* transport of `TauCeti.BijectiveUpTo` across commuting isomorphisms
+  (`CategoryTheory.Functor.bijectiveUpTo_extComparison_of_iso`,
+  `CategoryTheory.Functor.bijectiveUpTo_extComparison_iff_of_iso`);
+* the stepwise four-lemma along morphisms of short exact sequences
+  (`CategoryTheory.Functor.bijectiveUpTo_extComparison_X₃_of_shortExact`);
+* the free-functor comparison morphism `ℤ[Y'] ⟶ φ ⋙ ℤ[Y]`
+  (`CategoryTheory.Functor.freeComparisonMap`,
+  `CategoryTheory.Functor.whiskerRight_comp_freeComparisonMap`); and
+* bijectivity of Ext comparisons along indexed coproducts
+  (`CategoryTheory.Functor.isExtComparisonBijective_of_coproduct`).
+
 ## References
 
 * [ShortProof]: `grh-lean`, https://github.com/lsernau/grh-lean, file
@@ -608,20 +621,25 @@ theorem bijectiveUpTo_extComparison_X₃_of_shortExact (φ : C' ⥤ C) (β : φ 
     TauCeti.BijectiveUpTo (fun n ↦ (extComparison.{t, t'} φ β α₃ n : _ → _)) (r + 1) :=
   TauCeti.LongExactSeq.IsHom.four_lemma
     (L := hS.extContravariantLongExactSeq F) (L' := hS'.extContravariantLongExactSeq F')
-    { comm_f_apply := fun n x ↦ (mk₀_comp_extComparison φ β h₂₃ x).symm
-      comm_g_apply := fun n x ↦ (mk₀_comp_extComparison φ β h₁₂ x).symm
-      comm_delta_apply := fun n x ↦ by
+    { comm_f_apply := fun n (x : Ext.{t} S.X₃ F n) ↦
+        (congrArg (extComparison φ β α₂ n) (hS.extContravariantLongExactSeq_f F n x)).trans
+          ((mk₀_comp_extComparison φ β h₂₃ x).symm.trans
+            (hS'.extContravariantLongExactSeq_f F' n _).symm)
+      comm_g_apply := fun n (x : Ext.{t} S.X₂ F n) ↦
+        (congrArg (extComparison φ β α₁ n) (hS.extContravariantLongExactSeq_g F n x)).trans
+          ((mk₀_comp_extComparison φ β h₁₂ x).symm.trans
+            (hS'.extContravariantLongExactSeq_g F' n _).symm)
+      comm_delta_apply := fun n (x : Ext.{t} S.X₁ F n) ↦ by
+        refine (congrArg (extComparison φ β α₃ (n + 1))
+          (hS.extContravariantLongExactSeq_δ F n x)).trans ?_
+        refine Eq.trans ?_ (hS'.extContravariantLongExactSeq_δ F' n (extComparison φ β α₁ n x)).symm
         let Φ := (whiskeringLeft C' C AddCommGrpCat.{w}).obj φ
         have hnat := hS'.extClass_naturality (hS.map_of_exact Φ) ⟨α₁, α₂, α₃, h₁₂.symm, h₂₃.symm⟩
-        let y : Ext.{t} S.X₁ F n := x
-        have hdelta : extComparison.{t, t'} φ β α₃ (n + 1) (hS.extClass.comp y (add_comm 1 n)) =
-            hS'.extClass.comp (extComparison.{t, t'} φ β α₁ n y) (add_comm 1 n) := by
-          rw [extComparison_apply, extComparison_apply, Ext.mapExactFunctor_comp,
-            Ext.mapExactFunctor_extClass Φ hS,
-            Ext.comp_assoc _ _ _ (add_comm 1 n) (add_zero n) (add_comm 1 n),
-            ← Ext.comp_assoc _ _ _ (zero_add 1) (add_comm 1 n) (add_comm 1 n), ← hnat,
-            Ext.comp_assoc _ _ _ (add_zero 1) (zero_add n) (add_comm 1 n)]
-        exact hdelta }
+        rw [extComparison_apply, extComparison_apply, Ext.mapExactFunctor_comp,
+          Ext.mapExactFunctor_extClass Φ hS,
+          Ext.comp_assoc _ _ _ (add_comm 1 n) (add_zero n) (add_comm 1 n),
+          ← Ext.comp_assoc _ _ _ (zero_add 1) (add_comm 1 n) (add_comm 1 n), ← hnat,
+          Ext.comp_assoc _ _ _ (add_zero 1) (zero_add n) (add_comm 1 n)] }
     (r := r + 1) h₂ h₁
 
 end CategoryTheory.Functor
@@ -648,6 +666,18 @@ lemma whiskerRight_comp_freeComparisonMap {C : Type u} [Category.{v} C]
     Functor.whiskerLeft_app, Functor.associator_hom_app, Category.comp_id,
     ← Functor.map_comp]
   exact congrArg AddCommGrpCat.free.map (NatTrans.congr_app h D)
+
+/-- Pointwise criterion for `whiskerRight_comp_freeComparisonMap`: a square of `Type`-valued
+functors commutes on free abelian functors if it commutes pointwise at every object. -/
+lemma whiskerRight_comp_freeComparisonMap_of_app {C : Type u} [Category.{v} C]
+    {C' : Type u'} [Category.{v'} C'] (φ : C' ⥤ C)
+    {X Y : C ⥤ Type w} {X' Y' : C' ⥤ Type w}
+    {f : X ⟶ Y} {f' : X' ⟶ Y'} {u : Y' ⟶ φ ⋙ Y} {v : X' ⟶ φ ⋙ X}
+    (h : ∀ (D : C') (x : X'.obj D), u.app D (f'.app D x) = f.app (φ.obj D) (v.app D x)) :
+    Functor.whiskerRight f' AddCommGrpCat.free ≫ freeComparisonMap φ u =
+      freeComparisonMap φ v ≫ φ.whiskerLeft (Functor.whiskerRight f AddCommGrpCat.free) :=
+  whiskerRight_comp_freeComparisonMap φ <| NatTrans.ext <| funext fun D ↦
+    ConcreteCategory.hom_ext _ _ fun x ↦ h D x
 
 /-- If `cL` and `cL'` are coproduct cocones for families `X` and `X'` indexed by `J`, and a map
 `v₁ : cL'.pt ⟶ φ ⋙ cL.pt` restricts on each summand `j` to `v_j : X' j ⟶ φ ⋙ X j` along which
