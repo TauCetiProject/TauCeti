@@ -147,13 +147,18 @@ theorem det_one : det 1 = 1 := by
 theorem det_sign : det sign = sign := by
   simpa [detBasis] using det_basis .sign
 
+/-- `det (1 + e) = e`, the determinant of `I₀` in the simp normal form of `ind 0`. -/
+@[simp]
+theorem det_one_add_sign : det (1 + sign) = sign := by
+  simp [AddChar.map_add_eq_mul]
+
 /-- `det I_w = e ^ (|w| + 1)`; for `w = 0` this is `det (1 + e) = e`. -/
 @[simp]
 theorem det_ind (w : ℤ) : det (ind w) = sign ^ (w.natAbs + 1) := by
   rcases eq_or_ne w 0 with rfl | hw
-  · simp [AddChar.map_add_eq_mul]
+  · simp
   · rw [ind_eq_basis hw, det_basis]
-    simp [detBasis, Nat.toPNat]
+    simp [detBasis, PNat.toPNat'_coe (Int.natAbs_pos.2 hw)]
 
 /-- The determinant of a virtual parameter is `1` or `e`. -/
 theorem det_eq_one_or_eq_sign (x : RealWeilRepRing) : det x = 1 ∨ det x = sign := by
@@ -161,8 +166,7 @@ theorem det_eq_one_or_eq_sign (x : RealWeilRepRing) : det x = 1 ∨ det x = sign
       (Subgroup.zpowers signUnit).toAddSubgroup.toIntSubmodule.comap (addHomOfBasis detBasis) := by
     rw [Submodule.span_le]
     rintro _ ⟨i, rfl⟩
-    rw [SetLike.mem_coe, Submodule.mem_comap, ← SetLike.mem_coe, AddSubgroup.coe_toIntSubmodule,
-      SetLike.mem_coe, addHomOfBasis, Basis.constr_basis, Additive.mem_toAddSubgroup, toMul_ofMul]
+    suffices detBasis i ∈ Subgroup.zpowers signUnit by simpa [addHomOfBasis]
     rcases i with _ | _ | w
     exacts [one_mem _, Subgroup.mem_zpowers _, pow_mem (Subgroup.mem_zpowers _) _]
   obtain ⟨k, hk⟩ := Subgroup.mem_zpowers_iff.1 (hspan (basis.mem_span x))
@@ -253,16 +257,21 @@ theorem gammaFactor_add_of_mem_effectiveCone (s : ℂ) {x y : RealWeilRepRing}
   rw [Finsupp.add_apply]
   exact zpow_add' (Or.inr (by have := hx' i; have := hy' i; omega))
 
+/-- `Γ(s, 1 + e) = Γ_ℝ(s) Γ_ℝ(s + 1) = Γ_ℂ(s)`, by the duplication formula: the gamma factor of
+`I₀` in the simp normal form of `ind 0`. -/
+@[simp]
+theorem gammaFactor_one_add_sign (s : ℂ) : gammaFactor s (1 + sign) = Gammaℂ s := by
+  rw [gammaFactor_add_of_mem_effectiveCone s one_mem_effectiveCone sign_mem_effectiveCone,
+    gammaFactor_one, gammaFactor_sign, Gammaℝ_mul_Gammaℝ_add_one]
+
 /-- `Γ(s, I_w) = Γ_ℂ(s + |w| / 2)` for every integer `w`. For `w = 0` this is the duplication
 formula `Γ(s, 1 + e) = Γ_ℝ(s) Γ_ℝ(s + 1) = Γ_ℂ(s)`. -/
 @[simp]
 theorem gammaFactor_ind (s : ℂ) (w : ℤ) : gammaFactor s (ind w) = Gammaℂ (s + |w| / 2) := by
   rcases eq_or_ne w 0 with rfl | hw
-  · rw [ind_zero, gammaFactor_add_of_mem_effectiveCone s one_mem_effectiveCone
-      sign_mem_effectiveCone, gammaFactor_one, gammaFactor_sign, Gammaℝ_mul_Gammaℝ_add_one]
-    simp
-  · rw [ind_eq_basis hw, gammaFactor_basis, gammaFactorBasis, Nat.toPNat, PNat.mk_coe,
-      ← Int.cast_natCast, Int.natCast_natAbs]
+  · simp
+  · rw [ind_eq_basis hw, gammaFactor_basis, gammaFactorBasis,
+      PNat.toPNat'_coe (Int.natAbs_pos.2 hw), ← Int.cast_natCast, Int.natCast_natAbs]
 
 /-! ### The epsilon factor -/
 
@@ -290,13 +299,18 @@ theorem epsilonFactor_one : epsilonFactor 1 = 1 := by
 theorem epsilonFactor_sign : epsilonFactor sign = I := by
   simpa [epsilonFactorBasis] using epsilonFactor_basis .sign
 
+/-- `ε(1 + e) = i`, the epsilon factor of `I₀` in the simp normal form of `ind 0`. -/
+@[simp]
+theorem epsilonFactor_one_add_sign : epsilonFactor (1 + sign) = I := by
+  simp [AddChar.map_add_eq_mul]
+
 /-- `ε(I_w) = i ^ (|w| + 1)`; for `w = 0` this is `ε(1 + e) = i`. -/
 @[simp]
 theorem epsilonFactor_ind (w : ℤ) : epsilonFactor (ind w) = I ^ (w.natAbs + 1) := by
   rcases eq_or_ne w 0 with rfl | hw
-  · simp [AddChar.map_add_eq_mul]
+  · simp
   · rw [ind_eq_basis hw, epsilonFactor_basis]
-    simp [epsilonFactorBasis, Nat.toPNat]
+    simp [epsilonFactorBasis, PNat.toPNat'_coe (Int.natAbs_pos.2 hw)]
 
 /-! ### Examples -/
 

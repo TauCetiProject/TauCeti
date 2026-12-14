@@ -340,9 +340,8 @@ theorem basis_ind (w : ℕ+) : basis (.ind w) = ind w :=
 
 /-- For `w ≠ 0`, `I_w` is the basis vector labelled `ind |w|`. -/
 theorem ind_eq_basis {w : ℤ} (hw : w ≠ 0) :
-    ind w = basis (.ind (w.natAbs.toPNat (Int.natAbs_pos.2 hw))) := by
-  rw [basis_ind, ← ind_abs, Int.abs_eq_natAbs]
-  rfl
+    ind w = basis (.ind w.natAbs.toPNat') := by
+  rw [basis_ind, PNat.toPNat'_coe (Int.natAbs_pos.2 hw), ← ind_abs, Int.abs_eq_natAbs]
 
 private theorem basis_repr_eq_coeffs (x : RealWeilRepRing) (i : Irr) :
     basis.repr x i = coeffs x i := by
