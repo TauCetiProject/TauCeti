@@ -114,7 +114,8 @@ theorem LipschitzSmoothWith.const_smul {K : ℝ≥0} {f : F → G} (hf : Lipschi
         = ‖c‖ * ‖f y - f x - fderiv 𝕜 f x (y - x)‖ := by
           rw [← norm_smul]
           congr 1
-          simp [smul_sub]
+          simp only [Pi.smul_apply, smul_sub]
+          rfl
       _ ≤ ‖c‖ * (K / 2 * dist x y ^ 2) := by gcongr; exact hf.fderiv_norm_le x y
       _ = (‖c‖₊ * K : ℝ≥0) / 2 * dist x y ^ 2 := by push_cast; ring
 
