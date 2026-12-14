@@ -180,6 +180,7 @@ open PiTensorProduct
 
 /-- The coordinate at a pair of words after distributing the tensor products is the coordinate
 at the word of pairs in the original tensor. -/
+@[simp]
 theorem repr_tensorDistribEquiv {R ι : Type*} [CommSemiring R] [Finite ι]
     {M N κ η : ι → Type*}
     [∀ i, AddCommMonoid (M i)] [∀ i, Module R (M i)]

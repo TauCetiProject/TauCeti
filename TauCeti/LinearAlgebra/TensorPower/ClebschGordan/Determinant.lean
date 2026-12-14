@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.LinearAlgebra.FreeModule.Finite.Basic
 public import TauCeti.LinearAlgebra.PiTensorProduct.TensorProduct
 public import TauCeti.LinearAlgebra.ExteriorPower.Square
 import TauCeti.LinearAlgebra.SymmetricPower.Basic
@@ -14,21 +13,22 @@ public import TauCeti.LinearAlgebra.TensorPower.InvariantBasis
 /-!
 # Determinant insertion on symmetric tensors
 
-For a finite free module, send a symmetric tensor of exterior squares to the tensor
+For a free module, send a symmetric tensor of exterior squares to the tensor
 product of two modules of symmetric tensors. Apply exterior antisymmetrization in each slot,
 collect the two strands, and sum over permutations of the right strand. Invariance under
 simultaneous permutation of the strands gives invariance in each strand after summation.
 
-On a rank-two module this is the determinant factor of the Clebsch–Gordan construction of
-[Kings–Loeffler–Zerbes, §5.1](https://arxiv.org/abs/1501.03289v2).
+On a rank-two module this gives the determinant factor of the Clebsch–Gordan construction of
+[Kings–Loeffler–Zerbes, §5.1](https://arxiv.org/abs/1501.03289v2) with the strand order
+reversed relative to Proposition 5.1.2.
 In degree `n`, summing independently over permutations of both strands would give `n!`
 times the single-strand sum, since simultaneous permutations fix the regrouped tensor.
 For distinct basis indices `a` and `c`, the image of the pure tensor power of the ordered
 wedge `exteriorPower.ιMulti R 2 ![b a, b c]` has coefficient `n!` at the pair of constant
 multisets `(Sym.ofFn (fun _ ↦ a), Sym.ofFn (fun _ ↦ c))`, as proved in
-`repr_symmetricDeterminantInsertion_tprod_wedge_const`. This agrees in magnitude with
-the extreme coefficient of KLZ Proposition 5.1.2 at `k = k′ = j = n`, which reads
-the opposite strand order.
+`repr_symmetricDeterminantInsertion_tprod_wedge_const`. In the strand order of KLZ
+Proposition 5.1.2 at `k = k′ = j = n`, the coordinate formula gives `(-1)^n * n!`,
+since each of the `n` minors contributes `-1`.
 -/
 
 public section
@@ -98,17 +98,15 @@ private theorem determinantInsertionAmbient_reindex (x : symmetricTensors R (⋀
     Equiv.coe_mulLeft, Equiv.coe_mulRight]
   rw [_root_.mul_assoc τ ρ (σ⁻¹)]
 
-private theorem determinantInsertionAmbient_mem_range {ι : Type*} [Finite ι]
+private theorem determinantInsertionAmbient_mem_range {ι : Type*}
     (b : Basis ι R M) (x : symmetricTensors R (⋀[R]^2 M) n) :
     determinantInsertionAmbient R M n x ∈
       LinearMap.range (TensorProduct.map (symmetricTensors R M n).subtype
         (symmetricTensors R M n).subtype) := by
-  apply (mem_range_map_symmetricTensors_subtype_iff b b _).mpr
-  dsimp only
-  intro v w σ τ
-  rw [← repr_map_reindex_tensorPower b b σ τ, determinantInsertionAmbient_reindex]
+  exact (mem_range_map_symmetricTensors_subtype_iff_reindex b b _).mpr
+    (determinantInsertionAmbient_reindex x)
 
-variable [Module.Free R M] [Module.Finite R M]
+variable [Module.Free R M]
 
 /-- The determinant insertion is the antisymmetrization in each slot, followed by
 the sum over all permutations of the right strand. In rank two, its source is the
@@ -125,11 +123,8 @@ private theorem map_subtype_symmetricDeterminantInsertion_aux
     (x : symmetricTensors R (⋀[R]^2 M) n) :
     TensorProduct.map (symmetricTensors R M n).subtype (symmetricTensors R M n).subtype
       (symmetricDeterminantInsertion n x) = determinantInsertionAmbient R M n x := by
-  exact congrArg Subtype.val
-    ((LinearEquiv.ofInjective _ (map_symmetricTensors_subtype_injective
-      (Module.Free.chooseBasis R M) (Module.Free.chooseBasis R M))).apply_symm_apply
-        ⟨determinantInsertionAmbient R M n x,
-          determinantInsertionAmbient_mem_range (Module.Free.chooseBasis R M) x⟩)
+  simp only [symmetricDeterminantInsertion, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
+    LinearEquiv.ofInjective_symm_apply, LinearMap.codRestrict_apply]
 
 /-- In the ambient tensor product, determinant insertion is the sum over all permutations
 of the right strand after antisymmetrizing each exterior-square slot. -/
@@ -145,7 +140,48 @@ theorem map_subtype_symmetricDeterminantInsertion
   rw [map_subtype_symmetricDeterminantInsertion_aux, determinantInsertionAmbient_eq_sum]
   simp only [determinantInsertionUnrestricted]
 
-omit [Module.Free R M] [Module.Finite R M] in
+omit [Module.Free R M] in
+private theorem determinantInsertionAmbient_of_le_one (hn : n ≤ 1)
+    (x : symmetricTensors R (⋀[R]^2 M) n) :
+    determinantInsertionAmbient R M n x = determinantInsertionUnrestricted x := by
+  have : Subsingleton (Fin n) := Fin.subsingleton_iff_le_one.mpr hn
+  rw [determinantInsertionAmbient_eq_sum, Fintype.sum_unique,
+    Subsingleton.elim (default : Equiv.Perm (Fin n)) (Equiv.refl _), reindex_refl,
+    LinearEquiv.refl_toLinearMap, TensorProduct.map_id, LinearMap.id_apply]
+
+/-- In degree zero, determinant insertion sends the scalar one to the tensor of two ones. -/
+theorem symmetricDeterminantInsertion_zero_one :
+    symmetricDeterminantInsertion 0 ((symmetricTensorsZeroEquiv R (⋀[R]^2 M)).symm 1) =
+      (symmetricTensorsZeroEquiv R M).symm 1 ⊗ₜ (symmetricTensorsZeroEquiv R M).symm 1 := by
+  let b := Module.Free.chooseBasis R M
+  apply map_symmetricTensors_subtype_injective b b
+  simp only [map_subtype_symmetricDeterminantInsertion_aux,
+    determinantInsertionAmbient_of_le_one zero_le_one, determinantInsertionUnrestricted,
+    TensorProduct.map_tmul, Submodule.subtype_apply, coe_symmetricTensorsZeroEquiv_symm_apply,
+    algebraMap₀_one, gOne_def, map_tprod]
+  rw [show (fun i : Fin 0 ↦ exteriorPower.antisymmetrizeTwo i.elim0) =
+    (fun i : Fin 0 ↦ (i.elim0 : M) ⊗ₜ i.elim0) from Subsingleton.elim _ _,
+    tensorDistribEquiv_tprod]
+
+/-- Under the degree-one identifications, determinant insertion is exterior antisymmetrization. -/
+theorem symmetricDeterminantInsertion_one (z : ⋀[R]^2 M) :
+    symmetricDeterminantInsertion 1 ((symmetricTensorsOneEquiv R (⋀[R]^2 M)).symm z) =
+      TensorProduct.map (symmetricTensorsOneEquiv R M).symm.toLinearMap
+        (symmetricTensorsOneEquiv R M).symm.toLinearMap (exteriorPower.antisymmetrizeTwo z) := by
+  let b := Module.Free.chooseBasis R M
+  apply map_symmetricTensors_subtype_injective b b
+  simp only [map_subtype_symmetricDeterminantInsertion_aux,
+    determinantInsertionAmbient_of_le_one le_rfl, determinantInsertionUnrestricted,
+    TensorProduct.map_map, coe_symmetricTensorsOneEquiv_symm_apply, map_tprod]
+  generalize exteriorPower.antisymmetrizeTwo z = w
+  induction w using TensorProduct.inductionOn with
+  | tmul u v =>
+    simp [tensorDistribEquiv_tprod]
+  | add u v hu hv =>
+    rw [← TauCeti.TensorPower.oneEquiv_symm_apply, map_add, map_add, map_add]
+    rw [TauCeti.TensorPower.oneEquiv_symm_apply, TauCeti.TensorPower.oneEquiv_symm_apply, hu, hv]
+
+omit [Module.Free R M] in
 private theorem determinantInsertionUnrestricted_map (f : M →ₗ[R] N)
     (x : symmetricTensors R (⋀[R]^2 M) n) :
     determinantInsertionUnrestricted (mapSymmetricTensors (exteriorPower.map 2 f) n x) =
@@ -155,9 +191,9 @@ private theorem determinantInsertionUnrestricted_map (f : M →ₗ[R] N)
     ← LinearMap.comp_apply, ← PiTensorProduct.map_comp, exteriorPower.antisymmetrizeTwo_comp_map]
   rw [PiTensorProduct.map_comp, LinearMap.comp_apply, tensorDistribEquiv_map]
 
-/-- Determinant insertion commutes with linear maps of finite free coefficient modules,
+/-- Determinant insertion commutes with linear maps of free coefficient modules,
 acting through the exterior square on the source. -/
-theorem symmetricDeterminantInsertion_map [Module.Free R N] [Module.Finite R N]
+theorem symmetricDeterminantInsertion_map [Module.Free R N]
     (f : M →ₗ[R] N) (x : symmetricTensors R (⋀[R]^2 M) n) :
     symmetricDeterminantInsertion n (mapSymmetricTensors (exteriorPower.map 2 f) n x) =
       TensorProduct.map (mapSymmetricTensors f n) (mapSymmetricTensors f n)
@@ -178,7 +214,7 @@ theorem symmetricDeterminantInsertion_map [Module.Free R N] [Module.Finite R N]
 
 /-- The coordinate of determinant insertion on pure powers of wedges is the permanent
 of the matrix of two-by-two minors in the two words of basis indices. -/
-theorem repr_symmetricDeterminantInsertion_tprod_wedge {ι : Type*} [Finite ι]
+theorem repr_symmetricDeterminantInsertion_tprod_wedge {ι : Type*}
     (b : Basis ι R M) (u v : M) (s t : Fin n → ι) :
     ((b.symmetricTensors n).tensorProduct (b.symmetricTensors n)).repr
       (symmetricDeterminantInsertion n
@@ -200,9 +236,9 @@ theorem repr_symmetricDeterminantInsertion_tprod_wedge {ι : Type*} [Finite ι]
   simp only [Function.comp_apply, Equiv.refl_apply, exteriorPower.antisymmetrizeTwo_ιMulti, map_sub,
     Finsupp.sub_apply, Basis.tensorProduct_repr_tmul_apply, smul_eq_mul, mul_comm]
 
-/-- The coefficient of the two opposite constant words is the factorial of the degree,
-with the left word using the first vector of the ordered wedge. -/
-theorem repr_symmetricDeterminantInsertion_tprod_wedge_const {ι : Type*} [Finite ι]
+/-- For the pure tensor power of the wedge of distinct basis vectors `b a` and `b c`,
+the coefficient at the constant word `a` on the left and `c` on the right is `n!`. -/
+theorem repr_symmetricDeterminantInsertion_tprod_wedge_const {ι : Type*}
     (b : Basis ι R M) {a c : ι} (hac : a ≠ c) :
     ((b.symmetricTensors n).tensorProduct (b.symmetricTensors n)).repr
       (symmetricDeterminantInsertion n

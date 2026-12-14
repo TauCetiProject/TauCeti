@@ -165,6 +165,23 @@ theorem antisymmetrizeTwo_comp_map {N : Type*} [AddCommGroup N] [Module R N] (f 
   simp only [LinearMap.comp_apply, map_apply_ιMulti_two, antisymmetrizeTwo_ιMulti,
     map_sub, TensorProduct.map_tmul]
 
+/-- Projecting the antisymmetrization back to the exterior square doubles the original wedge. -/
+theorem wedgeTwo_comp_antisymmetrizeTwo :
+    (wedgeTwo (R := R) (M := M)) ∘ₗ antisymmetrizeTwo = 2 • LinearMap.id := by
+  apply linearMap_ext_ιMulti_two
+  intro u v
+  have h := (ιMulti R 2).map_swap ![u, v] (show (0 : Fin 2) ≠ 1 by decide)
+  rw [Matrix.cons_cons_comp_swap_zero_one] at h
+  simp [h, two_nsmul, sub_neg_eq_add]
+
+/-- Antisymmetrizing the wedge projection subtracts the tensor with swapped factors. -/
+theorem antisymmetrizeTwo_comp_wedgeTwo :
+    (antisymmetrizeTwo (R := R) (M := M)) ∘ₗ wedgeTwo =
+      LinearMap.id - (TensorProduct.comm R M M).toLinearMap := by
+  apply TensorProduct.ext'
+  intro u v
+  simp
+
 end exteriorPower
 
 namespace LinearMap.IsAlt
