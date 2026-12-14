@@ -103,16 +103,15 @@ theorem cubicSection_neg_self_ne_zero (L : PeriodPair) {t : ℂ} (ht : t ∉ L.l
   simp [hσt, Complex.exp_ne_zero]
 
 /-- For `2 t ∈ Λ`, `G = L.cubicSection t a₁` lies in the degree-three theta space of
-`θ = L.translatedTheta t`. The data of `σ = L.reducedSigma` and `θ` have the same form, so the
-Wronskian `σ' θ - σ θ'` is a theta function
-(`TauCeti.AppellHumbertData.deriv_mul_sub_mul_deriv_mem_thetaSpace_add`), and so is
-`G = σ (σ' θ - σ θ') - (a₁ / 2) σ² θ`; its datum `2 D + Dθ`, for the datum `D` of `σ` and `Dθ` of
-`θ`, is `3 Dθ` because `2 D = 2 Dθ`. -/
+`θ = L.translatedTheta t`. -/
 theorem cubicSection_mem_thetaSpace (L : PeriodPair) {t : ℂ} (h2t : 2 * t ∈ L.lattice) (a₁ : ℂ) :
     L.cubicSection t a₁ ∈
       (3 • (ZLattice.sigmaSignData L.lattice +
         TauCeti.AppellHumbertData.ofAddChar
           ((ZLattice.sigmaSignData L.lattice).riemannChar t))).thetaSpace := by
+  -- The data `D` of `σ = L.reducedSigma` and `Dθ` of `θ` have the same form, so the Wronskian
+  -- `σ' θ - σ θ'` is a theta function of `D + Dθ`. Hence `G = σ (σ' θ - σ θ') - (a₁ / 2) σ² θ` is
+  -- a theta function of `2 D + Dθ`, which is `3 Dθ` because `2 D = 2 Dθ` when `2 t ∈ Λ`.
   set D := ZLattice.sigmaSignData L.lattice
   set Dθ := D + TauCeti.AppellHumbertData.ofAddChar (D.riemannChar t)
   have hσ : L.reducedSigma ∈ D.thetaSpace := L.reducedSigma_mem_thetaSpace_sigmaSignData

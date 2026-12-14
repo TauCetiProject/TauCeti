@@ -109,7 +109,8 @@ of the sum of the data. -/
 theorem deriv_mul_sub_mul_deriv_mem_thetaSpace_add {L : Submodule ℤ ℂ}
     {D D' : AppellHumbertData L} {f g : ℂ → ℂ} (h : ∀ l : L, D.form l 1 = D'.form l 1)
     (hf : f ∈ D.thetaSpace) (hg : g ∈ D'.thetaSpace) :
-    deriv f * g - f * deriv g ∈ (D + D').thetaSpace :=
-  fderiv_mul_sub_mul_fderiv_mem_thetaSpace_add h hf hg
+    deriv f * g - f * deriv g ∈ (D + D').thetaSpace := by
+  simpa only [fderiv_apply_one_eq_deriv, Pi.sub_def, Pi.mul_def] using
+    fderiv_mul_sub_mul_fderiv_mem_thetaSpace_add (v := 1) h hf hg
 
 end TauCeti.AppellHumbertData
