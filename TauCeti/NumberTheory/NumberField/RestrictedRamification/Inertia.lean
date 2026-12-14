@@ -77,7 +77,7 @@ public section
 noncomputable section
 
 open IntermediateField IsDedekindDomain NumberField TauCeti
-open scoped AdicCompletionExtension NumberField TensorProduct
+open scoped AdicCompletionExtension NumberField Pointwise TensorProduct
 
 namespace TauCeti.RestrictedRamification
 
@@ -419,19 +419,35 @@ theorem inertiaGroup_le_fixingSubgroup_maxUnramifiedOutside {S : Set (HeightOneS
   exact (IntermediateField.mem_fixingSubgroup_iff E' σ).1
     (GaloisRep.inertiaGroup_le_fixingSubgroup E' hQv hv' hσ) x (hEE' hxE)
 
-/-- **`H_S` is the smallest closed normal subgroup containing the inertia outside `S`.** If a
-closed normal subgroup `H` of `G_F` contains the inertia group `I_Q` at every maximal ideal `Q`
-above every finite place `v ∉ S`, then `H` contains `Gal(F^alg / K_S)`. -/
+/-- **`H_S` is the smallest closed subgroup containing the inertia outside `S`.** If a closed
+subgroup `H` of `G_F` contains the inertia group `I_Q` at every maximal ideal `Q` above every
+finite place `v ∉ S`, then `H` contains `Gal(F^alg / K_S)`. No normality is assumed: the normal
+core of `H` is still closed and contains every such `I_Q`, as conjugation permutes them. -/
 theorem fixingSubgroup_maxUnramifiedOutside_le {S : Set (HeightOneSpectrum (𝓞 F))}
-    {H : Subgroup (Field.absoluteGaloisGroup F)} [H.Normal]
+    {H : Subgroup (Field.absoluteGaloisGroup F)}
     (hH : IsClosed (H : Set (Field.absoluteGaloisGroup F)))
     (hI : ∀ v ∉ S, ∀ Q : Ideal (integralClosure (𝓞 F) (AlgebraicClosure F)), Q.IsMaximal →
       Q.under (𝓞 F) = v.asIdeal → GaloisRep.inertiaGroup F Q ≤ H) :
     (maxUnramifiedOutside F (AlgebraicClosure F) S).fixingSubgroup ≤ H := by
-  set E := fixedField H
-  have hfix : E.fixingSubgroup = H := TauCeti.fixingSubgroup_fixedField hH
-  -- the fixed field of the normal subgroup `H` is normal over `F`
-  have : E.fixingSubgroup.Normal := hfix ▸ ‹H.Normal›
+  -- the normal core `N = ⋂_g g⁻¹ H g` of `H` contains every `I_Q`, as `g I_Q g⁻¹ = I_{g • Q}`
+  have hIN : ∀ v ∉ S, ∀ Q : Ideal (integralClosure (𝓞 F) (AlgebraicClosure F)), Q.IsMaximal →
+      Q.under (𝓞 F) = v.asIdeal → GaloisRep.inertiaGroup F Q ≤ H.normalCore := by
+    intro v hv Q hQ hQv σ hσ
+    rw [Subgroup.normalCore_eq_iInf_comap_conj, Subgroup.mem_iInf]
+    intro g
+    rw [Subgroup.mem_comap]
+    have hgQ : (g • Q).IsMaximal := by
+      rw [Ideal.pointwise_smul_eq_comap]
+      exact Ideal.comap_isMaximal_of_surjective _ (RingEquiv.surjective _)
+    refine hI v hv (g • Q) hgQ ((Ideal.under_smul _ Q g).trans hQv) ?_
+    rw [GaloisRep.inertiaGroup, Ideal.inertia_smul]
+    exact Subgroup.mem_map_of_mem _ hσ
+  refine le_trans ?_ H.normalCore_le
+  set E := fixedField H.normalCore
+  have hfix : E.fixingSubgroup = H.normalCore :=
+    TauCeti.fixingSubgroup_fixedField (H.normalCore_isClosed hH)
+  -- the fixed field of the normal subgroup `N` is normal over `F`
+  have : E.fixingSubgroup.Normal := hfix ▸ H.normalCore_normal
   have hEn : Normal F E := ((InfiniteGalois.normal_iff_isGalois E).1 this).to_normal
   -- the fixed field lies in `K_S`
   have hE : E ≤ maxUnramifiedOutside F (AlgebraicClosure F) S := by
@@ -445,7 +461,7 @@ theorem fixingSubgroup_maxUnramifiedOutside_le {S : Set (HeightOneSpectrum (𝓞
     refine le_maxUnramifiedOutside (L := L) (fun v hv ↦ ?_) (hxL (mem_adjoin_simple_self F x))
     refine (Chebotarev.notMem_ramifiedPrimes_iff_isUnramifiedIn v).1
       ((GaloisRep.forall_inertiaGroup_le_fixingSubgroup_iff L v).1 fun Q hQ hQv ↦ ?_)
-    exact (hI v hv Q hQ hQv).trans (hfix ▸ fixingSubgroup_antitone hLE)
+    exact (hIN v hv Q hQ hQv).trans (hfix ▸ fixingSubgroup_antitone hLE)
   rw [← hfix]
   exact fixingSubgroup_antitone hE
 

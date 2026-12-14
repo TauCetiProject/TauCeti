@@ -252,6 +252,7 @@ theorem notMem_maxUnramifiedOutside_of_not_isUnramifiedIn {Ω : Type*} [Field Ω
 /-- **Minkowski's theorem: `ℚ` has no nontrivial extension unramified at every finite prime**,
 `ℚ_∅ = ℚ`. Every number field of degree `> 1` has a ramified prime
 (`NumberField.finrank_eq_one_of_finrank_eq_one_of_isUnramifiedIn`). -/
+@[simp]
 theorem maxUnramifiedOutside_rat_empty (Ω : Type*) [Field Ω] [Algebra ℚ Ω] :
     maxUnramifiedOutside ℚ Ω ∅ = ⊥ := by
   refine eq_bot_iff.2 (maxUnramifiedOutside_le fun L hfin hL ↦ ?_)
