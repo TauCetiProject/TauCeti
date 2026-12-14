@@ -21,7 +21,8 @@ tests it on the Hardy averaging operator on `(0, ∞)`,
 
 and on the power `t ↦ t ^ (-1 / p)`, which lies in weak `Lᵖ` but not in `Lᵖ`.
 
-* `hardyAverage` is subadditive (`hardyAverage_add_le`), of weak type `(1, 1)` with constant `1`
+* `hardyAverage` is subadditive when the first summand is a.e. measurable on `(0, ∞)`
+  (`hardyAverage_add_le`), of weak type `(1, 1)` with constant `1`
   (`mul_meas_lt_hardyAverage_le_lintegral`), since `hardyAverage g x ≤ x⁻¹ ‖g‖₁`, and bounded on
   `L^∞` with constant `1` (`hardyAverage_ae_le_eLpNormEssSup`). So `A = B = 1`, and the weak bound
   reads `‖hardyAverage f‖_{p, ∞} ≤ p' ‖f‖_{p, ∞}` (`eLorentzNorm_hardyAverage_le`).
@@ -73,7 +74,8 @@ private theorem aemeasurable_restrict_Ioc (hg : AEMeasurable g (volume.restrict 
     (x : ℝ) : AEMeasurable g (volume.restrict (Ioc 0 x)) :=
   hg.mono_measure (Measure.restrict_mono Ioc_subset_Ioi_self le_rfl)
 
-/-- The Hardy averaging operator is subadditive. -/
+/-- The Hardy averaging operator is subadditive when the first summand `g` is a.e. measurable on
+`(0, ∞)`; this measurability is needed for the lower Lebesgue integral to split the sum. -/
 theorem hardyAverage_add_le (hg : AEMeasurable g (volume.restrict (Ioi 0))) (x : ℝ) :
     hardyAverage (g + h) x ≤ hardyAverage g x + hardyAverage h x := by
   simp only [hardyAverage_def, ← mul_add]
