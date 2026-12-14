@@ -14,8 +14,8 @@ A *ridge function* on a real inner product space `E` is a function `x ↦ h ⟪a
 direction `a ∈ E` and a continuous profile `h : ℝ → ℝ`: it is constant along the hyperplanes
 orthogonal to `a`. For a set `Ω` of directions, `ridgeSpan Ω` is the linear span of the ridge
 functions with direction in `Ω`. No finite dimension is needed to define it. With every direction
-allowed it is the span of all ridge functions (`TauCeti.ridgeSpan_univ`), which is dense on compact
-sets by `TauCeti.denseOnCompacts_span_ridge`.
+allowed, `ridgeSpan univ` is the span of all ridge functions, which for a normed `E` is dense on
+compact sets by `TauCeti.denseOnCompacts_span_ridge`.
 
 ## Main definitions
 
@@ -29,8 +29,6 @@ sets by `TauCeti.denseOnCompacts_span_ridge`.
   and depends only on the lines `{r • a : r ∈ ℝ}` through the directions `a ∈ Ω`.
 * `TauCeti.const_mem_ridgeSpan_iff`, `TauCeti.ridgeSpan_eq_bot_iff`: `ridgeSpan Ω` contains the
   constants, and is nonzero, exactly when `Ω` is nonempty.
-* `TauCeti.ridgeSpan_univ`: with every direction allowed, `ridgeSpan` is the span of all ridge
-  functions.
 
 ## References
 
@@ -119,16 +117,5 @@ theorem const_mem_ridgeSpan_iff {Ω : Set E} {c : ℝ} (hc : c ≠ 0) :
   refine ⟨fun h => ne_empty_iff_nonempty.mp fun hΩ => hc ?_, fun hΩ => const_mem_ridgeSpan hΩ c⟩
   rw [hΩ, ridgeSpan_empty, mem_bot] at h
   exact congrFun h 0
-
-/-- With every direction allowed, `ridgeSpan` is the span of all ridge functions, the span that
-`TauCeti.denseOnCompacts_span_ridge` shows to be dense on compact sets. -/
-theorem ridgeSpan_univ :
-    ridgeSpan (univ : Set E) =
-      span ℝ {g : E → ℝ | ∃ (a : E) (h : ℝ → ℝ), Continuous h ∧ g = fun x => h ⟪a, x⟫} := by
-  unfold ridgeSpan
-  congr 1
-  ext g
-  exact ⟨fun ⟨a, _, h, hh, hg⟩ => ⟨a, h, hh, hg.symm⟩,
-    fun ⟨a, h, hh, hg⟩ => ⟨a, mem_univ a, h, hh, hg.symm⟩⟩
 
 end TauCeti
