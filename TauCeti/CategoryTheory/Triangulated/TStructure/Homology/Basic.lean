@@ -140,12 +140,12 @@ noncomputable def heartιCompHomologyZeroIso :
   have : IsIso (Functor.whiskerLeft t.heart.ι (t.truncLEι 0)) := by
     apply (NatTrans.isIso_iff_isIso_app _).mpr
     intro X
-    have : t.IsLE X.obj 0 := ⟨X.property.1⟩
+    have := ((t.mem_heart_iff X.obj).1 X.property).1
     exact inferInstanceAs (IsIso ((t.truncLEι 0).app X.obj))
   have : IsIso (Functor.whiskerLeft t.heart.ι (t.truncGEπ 0)) := by
     apply (NatTrans.isIso_iff_isIso_app _).mpr
     intro X
-    have : t.IsGE X.obj 0 := ⟨X.property.2⟩
+    have := ((t.mem_heart_iff X.obj).1 X.property).2
     exact inferInstanceAs (IsIso ((t.truncGEπ 0).app X.obj))
   let eLE : t.heart.ι ⋙ t.truncLE 0 ≅ t.heart.ι :=
     asIso (Functor.whiskerLeft t.heart.ι (t.truncLEι 0)) ≪≫ t.heart.ι.rightUnitor
@@ -163,7 +163,7 @@ lemma heartιCompHomologyZeroIso_hom_app_hom_comp (X : t.heart.FullSubcategory) 
     (t.heartιCompHomologyZeroIso.hom.app X).hom ≫ (t.truncGEπ 0).app X.obj =
       eqToHom (t.homologyZero_obj_obj X.obj) ≫
         (t.truncGE 0).map ((t.truncLEι 0).app X.obj) := by
-  have : t.IsGE X.obj 0 := ⟨X.property.2⟩
+  have := ((t.mem_heart_iff X.obj).1 X.property).2
   simp [heartιCompHomologyZeroIso]
 
 section Homological
