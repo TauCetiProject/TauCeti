@@ -29,9 +29,6 @@ the Weil data.
 
 ## Main results
 
-* `Matrix.conj_det_toBlocks₂₂_hyperbolic_mul_det_nonneg`: for `r² ≥ 0` and `A ∈ GL_p(ℂ)`, the
-  lower right block `B` of `r (1 1; −1 1) diag((A⁻¹)*, A) r (1 −1; 1 1)` has
-  `0 ≤ conj (det B) det A`.
 * `TauCeti.IsotropicSplitting.conj_det_negBlock_adelicLevi_hyperbolic_mul_nonneg`: the factor of
   `Δ(m_H(a, 1)) υ(det a)` at an infinite place is a nonnegative real number.
 * `TauCeti.IsotropicSplitting.finMultiplier_adelicLevi_hyperbolic_mul_nonneg`: so is the finite
@@ -39,8 +36,9 @@ the Weil data.
 * `TauCeti.IsotropicSplitting.weilMultiplier_adelicLevi_hyperbolic_mul_upsilon_nonneg`:
   `0 ≤ Δ(m_H(a, 1)) υ(det a)`.
 
-The nonnegativity of `conj (det ((A⁻¹)* + A)) det A`
-(`Matrix.conj_det_conjTranspose_inv_add_mul_det_nonneg`), the block of sign `−1`
+The nonnegativity of `conj (det ((A⁻¹)* + A)) det A` and of its hyperbolic block form
+(`Matrix.conj_det_conjTranspose_inv_add_mul_det_nonneg`,
+`Matrix.conj_det_toBlocks₂₂_hyperbolic_mul_det_nonneg`), the block of sign `−1`
 (`TauCeti.Fock.det_negBlock_sumElim`) and the identification of `χ_𝔸(d)⁻¹` by modulus and phase
 (`TauCeti.WeilData.eq_inv_adelicChar_of_norm_sq_of_phase`) are in
 `LinearAlgebra/Matrix/PosSemidef/InvAdd.lean`, `Analysis/HeisenbergModel/Fock/NegBlock.lean` and
@@ -61,33 +59,6 @@ public section
 
 open Matrix NumberField IsDedekindDomain ComplexOrder
 open scoped NumberField.AdeleRing ComplexConjugate
-
-namespace Matrix
-
-variable {p : Type*} [Fintype p] [DecidableEq p]
-
-/-- For `r ∈ ℂ` with `r² ≥ 0` and `A ∈ GL_p(ℂ)`, let `B` be the lower right block of
-`r (1 1; −1 1) diag((A⁻¹)*, A) r (1 −1; 1 1)`. Then `conj (det B) · det A` is a nonnegative real
-number. -/
-theorem conj_det_toBlocks₂₂_hyperbolic_mul_det_nonneg {r : ℂ} (hr : 0 ≤ r * r)
-    (A : GL p ℂ) :
-    0 ≤ conj (((r • fromBlocks 1 1 (-1) 1 : Matrix (p ⊕ p) (p ⊕ p) ℂ) *
-      fromBlocks (↑A⁻¹ : Matrix p p ℂ)ᴴ 0 0 (A : Matrix p p ℂ) *
-        (r • fromBlocks 1 (-1) 1 1)).toBlocks₂₂.det) * (A : Matrix p p ℂ).det := by
-  -- The block is `r² ((A⁻¹)* + A)`.
-  have hblk : ((r • fromBlocks 1 1 (-1) 1 : Matrix (p ⊕ p) (p ⊕ p) ℂ) *
-      fromBlocks (↑A⁻¹ : Matrix p p ℂ)ᴴ 0 0 (A : Matrix p p ℂ) *
-        (r • fromBlocks 1 (-1) 1 1)).toBlocks₂₂ = (r * r) • ((↑A⁻¹ : Matrix p p ℂ)ᴴ + A) := by
-    simp only [Matrix.smul_mul, Matrix.mul_smul, smul_smul, fromBlocks_multiply,
-      fromBlocks_smul, toBlocks_fromBlocks₂₂, Matrix.mul_zero, add_zero, zero_add, Matrix.mul_one,
-      Matrix.one_mul, Matrix.neg_mul, Matrix.mul_neg]
-    rw [smul_neg, smul_neg, smul_neg, neg_neg, smul_smul, smul_add]
-  -- `r²` is real, so it is its own conjugate.
-  have hconj : conj (r * r) = r * r := Complex.conj_eq_iff_im.2 (Complex.le_def.1 hr).2.symm
-  rw [hblk, det_smul, map_mul, map_pow, hconj, mul_assoc]
-  exact mul_nonneg (pow_nonneg hr _) (conj_det_conjTranspose_inv_add_mul_det_nonneg A)
-
-end Matrix
 
 namespace TauCeti.IsotropicSplitting
 
