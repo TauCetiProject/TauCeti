@@ -13,6 +13,7 @@ import TauCeti.Analysis.Fourier.Continuous
 import TauCeti.Analysis.Fourier.Prod
 import TauCeti.Analysis.SpecialFunctions.Beta.Basic
 import TauCeti.Analysis.SpecialFunctions.JapaneseBracket.Lp
+import TauCeti.Topology.Compactness.SigmaCompact
 
 /-!
 # Continuity in time of Fourier restriction spaces
@@ -339,9 +340,6 @@ theorem continuous_timeTrace (hh : Measurable h) (hw : Measurable w) (hb : 1 / 2
 theorem tendsto_timeTrace_cocompact (hh : Measurable h) (hw : Measurable w) (hb : 1 / 2 < b)
     (F : FourierRestrictionSpace E m h w b) :
     Tendsto (fun t => timeTrace hh hw hb t F) (cocompact ℝ) (𝓝 0) := by
-  have : (cocompact ℝ).IsCountablyGenerated := by
-    rw [cocompact_eq_atBot_atTop]
-    infer_instance
   rw [Lp.tendsto_Lp_iff_tendsto_eLpNorm']
   refine (tendsto_eLpNorm_fourierInv_sub hh hw hb F (l := cocompact ℝ) (g := 0)
     aestronglyMeasurable_zero (.of_forall fun ξ => by simp) (.of_forall fun ξ => by
