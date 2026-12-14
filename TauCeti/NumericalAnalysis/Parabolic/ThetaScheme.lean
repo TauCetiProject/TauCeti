@@ -38,8 +38,8 @@ chosen sequence.
   same initial value agree, if the form `⟪ι r, ι χ⟫ + k θ a(r, χ)` is nondegenerate on `S`.
 * `TauCeti.IsThetaSchemeSolution.norm_succ_le`: **stability of the θ-scheme step** for
   `θ ≥ 1/2`, `‖ι (U (n + 1))‖ ≤ ‖ι (U n)‖ + k ‖F n‖` if `a` is nonnegative on `S` and `k ≥ 0`.
-* `TauCeti.IsThetaSchemeSolution.norm_map_sub_eq_zero_of_step_zero`: with step `k = 0`, the
-  scheme does not move `ι ∘ U`.
+* `TauCeti.IsThetaSchemeSolution.norm_map_sub_eq_zero_of_step_zero`: with step `k = 0`,
+  `ι (U n - U 0)` has seminorm `0` for every `n`.
 * `TauCeti.existsUnique_isThetaSchemeSolution_of_nondegenerate`: on a finite-dimensional trial
   space on which that form is nondegenerate, the θ-scheme has a unique solution with a given
   initial value in `S`.
