@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.InnerProductSpace.Euclidean.Sparsity
+import TauCeti.Analysis.MeanInequalities
 import TauCeti.Analysis.SpecialFunctions.Pow.Real
 
 /-!
@@ -42,6 +43,8 @@ weighted arithmetic-geometric mean inequality bounds
   `0 < p < 1` and a norm for `1 ≤ p`.
 * `EuclideanSpace.restrictedLpNorm_add_le`, `EuclideanSpace.restrictedLpNorm_smul` and their
   `lpNorm` versions: the triangle inequality for `1 ≤ p` and homogeneity for `p ≠ 0`.
+* `EuclideanSpace.restrictedLpNorm_le_card_rpow_mul`: the power mean inequality
+  `‖x_S‖_p ≤ |S|^{1/p - 1/q} ‖x_S‖_q` for `0 < p ≤ q`.
 * `EuclideanSpace.restrictedLpNorm_compl_le`: Stechkin's bound
   `‖x_{Sᶜ}‖_q ≤ s^{1/q - 1} ‖x‖₁` (Foucart–Rauhut, Proposition 2.3 with `p = 1`).
 
@@ -218,6 +221,14 @@ theorem restrictedLpNorm_toLp_indicator [DecidableEq ι] (x : EuclideanSpace ℝ
     ← Set.indicator_comp_of_zero (g := fun a : ℝ ↦ |a| ^ p)
       (by simp [Real.zero_rpow hp]),
     sum_indicator_eq_sum_inter]
+
+/-- **Comparison of restricted `ℓᵖ` norms** (power mean inequality). For `0 < p ≤ q` and a finite
+set `S` of coordinates, `‖x_S‖_p ≤ |S|^{1/p - 1/q} ‖x_S‖_q`. -/
+theorem restrictedLpNorm_le_card_rpow_mul (x : EuclideanSpace ℝ ι) {p q : ℝ} (hp : 0 < p)
+    (hpq : p ≤ q) (S : Finset ι) :
+    x.restrictedLpNorm p S ≤ (#S : ℝ) ^ (p⁻¹ - q⁻¹) * x.restrictedLpNorm q S := by
+  simpa only [restrictedLpNorm_def, one_div] using
+    Real.Lp_le_card_rpow_mul_Lq_of_nonneg S (fun j _ ↦ abs_nonneg (x j)) hp hpq
 
 variable [Fintype ι]
 
