@@ -58,6 +58,9 @@ range, so the value is a `dite` rather than a plain application.
 * `Fin.finRotate_neg_finRotate`: negation modulo `n` reverses the rotation, `-(i + 1) + 1 = -i`.
 * `Fin.coe_finRotate_pow`: a power of the rotation `finRotate n` adds its exponent modulo `n`;
   `Fin.coe_finRotate_of_add_one_lt` is the step away from the last index, where no wrapping occurs.
+* `Fin.iterate_finRotate_apply`: the same for the iterates `(finRotate n)^[k]`.
+* `Fin.forall_iff_forall_mod`: a statement about every `i : Fin n` is one about every `i % n`,
+  `i : ℕ`.
 * `Fin.finRotate_pow_apply_zero`: the `k`-th power of `finRotate (n + 1)` sends `0` to `k`.
 * `Fin.coe_finRotate_pow_rev_lt_iff`: reversal followed by rotation by `n` keeps the first `n`
   indices of `Fin (n + m)` among themselves.
@@ -507,6 +510,17 @@ theorem coe_finRotate_pow {n : ℕ} (k : ℕ) (c : Fin n) :
     have : NeZero n := ⟨Nat.pos_iff_ne_zero.mp c.pos⟩
     rw [pow_succ', Equiv.Perm.mul_apply, finRotate_apply, val_add, ih, val_one',
       ← Nat.add_mod, ← add_assoc]
+
+/-- Iterating the cyclic rotation `finRotate n` `k` times adds `k` modulo `n`. -/
+theorem iterate_finRotate_apply {n : ℕ} (k : ℕ) (c : Fin n) :
+    (finRotate n)^[k] c = ⟨(c + k) % n, Nat.mod_lt _ c.pos⟩ :=
+  Fin.ext (by rw [← Equiv.Perm.coe_pow, coe_finRotate_pow])
+
+/-- A statement holds at every `i : Fin n` exactly when it holds at `i % n` for every natural
+number `i`. -/
+theorem forall_iff_forall_mod {n : ℕ} [NeZero n] {P : Fin n → Prop} :
+    (∀ i, P i) ↔ ∀ i : ℕ, P ⟨i % n, Nat.mod_lt _ (Nat.pos_of_neZero n)⟩ :=
+  ⟨fun h _ ↦ h _, fun h i ↦ by simpa only [Nat.mod_eq_of_lt i.isLt] using h i⟩
 
 /-- The `k`-th power of the cyclic permutation `finRotate (n + 1)` sends `0` to `k`. -/
 @[simp]
