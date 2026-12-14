@@ -170,7 +170,8 @@ theorem localPeriod_eq_two_mul_abs_im (hv : v.IsComplex) {L : PeriodPair}
 /-- **The local period of an equation over `ℚ` is its real period over `ℝ`.** -/
 theorem localPeriod_eq_realPeriod_baseChange {W : WeierstrassCurve ℚ} [W.IsElliptic]
     (v : InfinitePlace ℚ) : W.localPeriod v = (W.baseChange ℝ).realPeriod := by
-  rw [localPeriod_eq_realPeriod (Subsingleton.elim Rat.infinitePlace v ▸ Rat.isReal_infinitePlace)]
+  rw [localPeriod_eq_realPeriod (Subsingleton.elim Rat.infinitePlace v ▸ Rat.isReal_infinitePlace),
+    baseChange]
   congr 2
   exact Subsingleton.elim _ _
 
