@@ -46,7 +46,9 @@ the suspensions.
   with `ψ ∘ Φ₁ = φ` is jointly `C^n` for `n ≤ ∞`.
 * `TauCeti.SmoothMappingTorus.isOrientationPreservingAt_diffeotopyFamily`: its members preserve
   every orientation that `φ` and `ψ` preserve.
-* `TauCeti.SmoothMappingTorus.coe_congrDiffeotopy`: it is the map induced by that family.
+* `TauCeti.SmoothMappingTorus.coe_congrDiffeotopy`,
+  `TauCeti.SmoothMappingTorus.toContinuousMap_congrDiffeotopy`: it is the map induced by that
+  family.
 * `TauCeti.SmoothMappingTorus.congrDiffeotopy_mk_of_mem_Icc`,
   `TauCeti.SmoothMappingTorus.congrDiffeotopy_mk_zero`: the diffeomorphism induced by a diffeotopy
   is `[t, x] ↦ [t, Φ_(c t) x]` for `t ∈ [0, 1]`, and the identity on the fibre over `0`.
@@ -206,6 +208,15 @@ theorem coe_congrDiffeotopy (hΦ : ψ * Φ.final = φ) (hn : n ≤ ∞) :
     ⇑(congrDiffeotopy Φ hΦ hn) =
       mapFamily φ ψ (fun t ↦ diffeotopyFamily φ ψ Φ t) apply_diffeotopyFamily_add_one := by
   rw [congrDiffeotopy, coe_congrFamily]
+
+/-- As a continuous map, the diffeomorphism induced by a diffeotopy is the map
+`[t, x] ↦ [t, g t x]` induced by the equivariant family `g` built from the diffeotopy. -/
+theorem toContinuousMap_congrDiffeotopy (hΦ : ψ * Φ.final = φ) (hn : n ≤ ∞) :
+    (⟨congrDiffeotopy Φ hΦ hn, (congrDiffeotopy Φ hΦ hn).continuous⟩ :
+      C(SmoothMappingTorus φ, SmoothMappingTorus ψ)) =
+      ⟨mapFamily φ ψ (fun t ↦ diffeotopyFamily φ ψ Φ t) apply_diffeotopyFamily_add_one,
+        continuous_mapFamily φ ψ _ _ (contMDiff_diffeotopyFamily hΦ hn).continuous⟩ :=
+  ContinuousMap.coe_injective (coe_congrDiffeotopy hΦ hn)
 
 /-- The diffeomorphism induced by a diffeotopy sends `[t, x]` to `[t, g t x]`, where `g` is the
 equivariant family built from the diffeotopy. -/

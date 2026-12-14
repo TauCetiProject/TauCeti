@@ -129,7 +129,9 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   {φ : M ≃ₘ⟮I, I⟯ M} {m : ℕ} {o : Manifold.Orientation I M (Fin m)}
 
 omit [IsManifold I ∞ M] [T2Space M] [LocallyCompactSpace M] in
-private theorem finrank_fin_fun_eq (o : Manifold.Orientation I M (Fin m)) :
+/-- The model fibre `Fin (finrank ℝ E) → ℝ` of the vertical bundle has dimension `m` when `M`
+carries an orientation indexed by `Fin m`. -/
+theorem finrank_fin_fun_eq (o : Manifold.Orientation I M (Fin m)) :
     finrank ℝ (Fin (finrank ℝ E) → ℝ) = m := by
   rw [finrank_fin_fun, ← o.card_eq, Fintype.card_fin]
 
@@ -150,7 +152,7 @@ def verticalOrientation :
   letI := (isContMDiffDistribution_ker_mfderiv_proj φ (m := ∞) (by simp)).fiberBundle
   haveI := (isContMDiffDistribution_ker_mfderiv_proj φ (m := ∞) (by simp)).vectorBundle
   VectorBundleOrientation.transverse ((finrank_prod_eq o).trans (Nat.add_comm 1 m))
-    (by rw [finrank_fin_fun, ← o.card_eq, Fintype.card_fin])
+    (finrank_fin_fun_eq o)
     (isEmbedding_totalSpace_subbundle (ℝ × E) (Fin (finrank ℝ E) → ℝ)
       fun y : SmoothMappingTorus φ ↦ (mfderiv (𝓘(ℝ).prod I) 𝓘(ℝ) (proj φ) y).ker).continuous
     (((orientation φ o hφ).reindex (finCongr (Nat.add_comm 1 m))).toVectorBundleOrientation)
@@ -448,11 +450,10 @@ theorem eulerClass_verticalOrientation_eq_singularCohomologyMap_mapFamily {n : �
     haveI := (isContMDiffDistribution_ker_mfderiv_proj φ (m := ∞) (by simp)).vectorBundle
     letI := (isContMDiffDistribution_ker_mfderiv_proj ψ (m := ∞) (by simp)).fiberBundle
     haveI := (isContMDiffDistribution_ker_mfderiv_proj ψ (m := ∞) (by simp)).vectorBundle
-    (verticalOrientation hφ).eulerClass (by rw [finrank_fin_fun, ← o.card_eq, Fintype.card_fin]) =
+    (verticalOrientation hφ).eulerClass (finrank_fin_fun_eq o) =
       TopCat.singularCohomologyMap
         (TopCat.ofHom ⟨mapFamily φ ψ g h, continuous_mapFamily φ ψ g h hg.continuous⟩) (n + 1)
-        ((verticalOrientation hψ).eulerClass
-          (by rw [finrank_fin_fun, ← o'.card_eq, Fintype.card_fin])) := by
+        ((verticalOrientation hψ).eulerClass (finrank_fin_fun_eq o')) := by
   -- The vertical differentials are restrictions of the differential of the induced map, and they
   -- carry the vertical orientation of `Y_φ` to that of `Y_ψ`.
   exact IsContMDiffDistribution.eulerClass_eq_singularCohomologyMap_of_mfderiv
@@ -487,18 +488,12 @@ theorem eulerClass_verticalOrientation_eq_singularCohomologyMap_congrDiffeotopy
     haveI := (isContMDiffDistribution_ker_mfderiv_proj φ (m := ∞) (by simp)).vectorBundle
     letI := (isContMDiffDistribution_ker_mfderiv_proj ψ (m := ∞) (by simp)).fiberBundle
     haveI := (isContMDiffDistribution_ker_mfderiv_proj ψ (m := ∞) (by simp)).vectorBundle
-    (verticalOrientation hφ).eulerClass (by rw [finrank_fin_fun, ← o.card_eq, Fintype.card_fin]) =
+    (verticalOrientation hφ).eulerClass (finrank_fin_fun_eq o) =
       TopCat.singularCohomologyMap
         (TopCat.ofHom ⟨congrDiffeotopy Φ hΦ le_rfl, (congrDiffeotopy Φ hΦ le_rfl).continuous⟩)
-        (n + 1) ((verticalOrientation hψ).eulerClass
-          (by rw [finrank_fin_fun, ← o.card_eq, Fintype.card_fin])) := by
+        (n + 1) ((verticalOrientation hψ).eulerClass (finrank_fin_fun_eq o)) := by
   -- The diffeomorphism is the map induced by the family built from `Φ`.
-  have hG : (⟨congrDiffeotopy Φ hΦ le_rfl, (congrDiffeotopy Φ hΦ le_rfl).continuous⟩ :
-      C(SmoothMappingTorus φ, SmoothMappingTorus ψ)) =
-      ⟨mapFamily φ ψ (fun t ↦ diffeotopyFamily φ ψ Φ t) apply_diffeotopyFamily_add_one,
-        continuous_mapFamily φ ψ _ _ (contMDiff_diffeotopyFamily hΦ le_rfl).continuous⟩ :=
-    ContinuousMap.coe_injective (coe_congrDiffeotopy hΦ le_rfl)
-  rw [hG]
+  rw [toContinuousMap_congrDiffeotopy hΦ le_rfl]
   exact eulerClass_verticalOrientation_eq_singularCohomologyMap_mapFamily
     (g := fun t ↦ diffeotopyFamily φ ψ Φ t) ((contMDiff_diffeotopyFamily hΦ le_rfl).of_le (by simp))
     hφ hψ (isOrientationPreservingAt_diffeotopyFamily (Φ := Φ) (o := o) (by simp) hφ hψ)

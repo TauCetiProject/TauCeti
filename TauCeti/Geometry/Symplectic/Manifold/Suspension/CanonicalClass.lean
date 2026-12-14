@@ -360,12 +360,7 @@ theorem singularCohomologyMap_prodMap_congrDiffeotopy_suspensionCanonicalClass
         (suspensionCanonicalClass hK' hs' ht' G) =
       suspensionCanonicalClass hK hs ht G := by
   -- The diffeomorphism is the map induced by the family built from `Φ`.
-  have hG : (⟨congrDiffeotopy Φ hΦ le_rfl, (congrDiffeotopy Φ hΦ le_rfl).continuous⟩ :
-      C(SmoothMappingTorus φ, SmoothMappingTorus ψ)) =
-      ⟨mapFamily φ ψ (fun t ↦ diffeotopyFamily φ ψ Φ t) apply_diffeotopyFamily_add_one,
-        continuous_mapFamily φ ψ _ _ (contMDiff_diffeotopyFamily hΦ le_rfl).continuous⟩ :=
-    ContinuousMap.coe_injective (coe_congrDiffeotopy hΦ le_rfl)
-  rw [hG]
+  rw [toContinuousMap_congrDiffeotopy hΦ le_rfl]
   exact singularCohomologyMap_prodMap_mapFamily_suspensionCanonicalClass hK hs ht G hK' hs' ht'
     hφ hψ hE hE hKo hKo' apply_diffeotopyFamily_add_one
     ((contMDiff_diffeotopyFamily hΦ le_rfl).of_le (by simp))
