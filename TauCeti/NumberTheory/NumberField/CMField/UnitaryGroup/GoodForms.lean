@@ -68,17 +68,18 @@ variable {E ι σ : Type*} [Field E] [NumberField E] [IsCMField E] [Fintype ι] 
   {s : ι → ℤˣ} (V : FramedHermitianSpace E s) [MeasurableSpace (infiniteAdelicUnitaryGroup E s)]
   [OpensMeasurableSpace (infiniteAdelicUnitaryGroup E s)]
   (μ : Measure (infiniteAdelicUnitaryGroup E s)) (e : infiniteAdelicUnitaryGroup E s → ℂ)
-  (w : σ → HeightOneSpectrum (𝓞 E))
 
 /-! ### Forms of principal level -/
 
 /-- The space `𝒜(V)` of **forms of principal level**: the forms of type `e` fixed by right
 translation by the principal residue level `residueLevel E ι w ⊥` at the places `w`, as a
 submodule of the forms of type `e`. -/
-def principalForms : Submodule ℂ (V.formsOfType μ e).toSubmodule :=
-  invariants ((V.formsOfType μ e).toRepresentation.comp (residueLevel E ι w ⊥).subtype)
+def principalForms (w : σ → HeightOneSpectrum (𝓞 E)) :
+    Submodule ℂ (V.formsOfType μ e).toSubmodule :=
+  invariants (V := (V.formsOfType μ e).toSubmodule)
+    ((V.formsOfType μ e).toRepresentation.comp (residueLevel E ι w ⊥).subtype)
 
-variable {V μ e w}
+variable {V μ e} {w : σ → HeightOneSpectrum (𝓞 E)}
 
 /-- A form of type `e` has principal level exactly when it is a bounded automorphic function of
 level `residueLevel E ι w ⊥`. -/
@@ -86,8 +87,11 @@ theorem mem_principalForms_iff (F : (V.formsOfType μ e).toSubmodule) :
     F ∈ V.principalForms μ e w ↔
       (F : V.BoundedAutomorphicFunction) ∈
         V.boundedAutomorphicFunctionsOfLevel (residueLevel E ι w ⊥) := by
-  simp only [principalForms, boundedAutomorphicFunctionsOfLevel, mem_invariants,
-    MonoidHom.comp_apply, Subtype.ext_iff, Subrepresentation.coe_toRepresentation_apply]
+  rw [mem_boundedAutomorphicFunctionsOfLevel_iff]
+  simp only [principalForms, mem_invariants, MonoidHom.comp_apply, Subgroup.coe_subtype,
+    Subtype.forall, Subtype.ext_iff, Subrepresentation.coe_toRepresentation_apply,
+    BoundedContinuousFunction.ext_iff, coe_boundedAutomorphicRepresentation_apply,
+    BoundedContinuousFunction.rightRegular_apply]
 
 variable (V μ e w)
 
@@ -96,7 +100,7 @@ theorem map_subtype_principalForms :
     (V.principalForms μ e w).map (V.formsOfType μ e).toSubmodule.subtype =
       V.formsOfTypeOfLevel μ e (residueLevel E ι w ⊥) := by
   ext F
-  simp only [Submodule.mem_map, Submodule.subtype_apply, formsOfTypeOfLevel, Submodule.mem_inf]
+  rw [Submodule.mem_map, mem_formsOfTypeOfLevel_iff, ← mem_boundedAutomorphicFunctionsOfLevel_iff]
   constructor
   · rintro ⟨F', hF', rfl⟩
     exact ⟨F'.property, (mem_principalForms_iff F').1 hF'⟩
@@ -127,7 +131,8 @@ lifts. -/
 def principalRep (hsurj : Function.Surjective (residuePi E ι w)) :
     Representation ℂ (∀ i, GL ι (ResidueField ((w i).adicCompletionIntegers E)))
       (V.principalForms μ e w) :=
-  (V.formsOfType μ e).toRepresentation.residueLevelRepresentation hsurj
+  ((V.formsOfType μ e).toRepresentation.residueLevelRepresentation (R := ℂ)
+    (V := (V.formsOfType μ e).toSubmodule) hsurj :)
 
 variable (hsurj : Function.Surjective (residuePi E ι w))
 
@@ -138,7 +143,8 @@ theorem coe_principalRep_apply_residuePi (g : integralAdelicUnitaryGroup E ι)
     (F : V.principalForms μ e w) :
     (principalRep V μ e hsurj (residuePi E ι w g) F : (V.formsOfType μ e).toSubmodule) =
       (V.formsOfType μ e).toRepresentation g F :=
-  (V.formsOfType μ e).toRepresentation.coe_residueLevelRepresentation_apply_residuePi hsurj g F
+  ((V.formsOfType μ e).toRepresentation.coe_residueLevelRepresentation_apply_residuePi
+    (R := ℂ) (V := (V.formsOfType μ e).toSubmodule) hsurj g F :)
 
 /-! ### Good forms -/
 
@@ -171,7 +177,9 @@ theorem mem_goodForms_iff [∀ i, IsAlgClosed (K i)] {T : ∀ i, MulChar (K i) �
     (π : σ → J) (M : ℕ) {F : V.principalForms μ e w} :
     F ∈ V.goodForms μ e hsurj T π M ↔
       (principalRep V μ e hsurj).asAlgebraHom (SecondMoment.goodIdempotent T ι π M) F = F :=
-  ((SecondMoment.isIdempotentElem_goodIdempotent T hT π M).map _).mem_range_iff
+  LinearMap.IsIdempotentElem.mem_range_iff
+    ((SecondMoment.isIdempotentElem_goodIdempotent T hT π M).map
+      (principalRep V μ e hsurj).asAlgebraHom)
 
 /-- The good forms are stable under `𝖦`, since the good idempotent is central. -/
 theorem principalRep_apply_mem_goodForms (T : ∀ i, MulChar (K i) ℂ) (π : σ → J) (M : ℕ)
@@ -182,6 +190,6 @@ theorem principalRep_apply_mem_goodForms (T : ∀ i, MulChar (K i) ℂ) (π : σ
   refine ⟨principalRep V μ e hsurj x F', ?_⟩
   have h := Subalgebra.mem_center_iff.mp (SecondMoment.goodIdempotent_mem_center T ι π M)
     (MonoidAlgebra.of ℂ _ x)
-  rw [← asAlgebraHom_of, ← LinearMap.mul_apply, ← map_mul, ← h]
+  rw [← asAlgebraHom_of, ← mul_apply_eq_comp, ← map_mul, ← h, map_mul, mul_apply_eq_comp]
 
 end TauCeti.FramedHermitianSpace
