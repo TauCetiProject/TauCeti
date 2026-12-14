@@ -6,7 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Calculus.FDeriv.Defs
+public import Mathlib.Analysis.Normed.Operator.NormedSpace
 public import Mathlib.Topology.Algebra.Module.ContinuousLinearMap.Invertible
+import Mathlib.Analysis.Calculus.ContDiff.Operations
+import Mathlib.Analysis.Calculus.FDeriv.Const
 
 /-!
 # Newton iteration
@@ -15,7 +18,8 @@ The Newton map `TauCeti.newtonMap` uses `fderiv` and `ContinuousLinearMap.invers
 to correct a point. It fixes zeros of the function and points with noninvertible derivative.
 The sequence `TauCeti.newtonSeq` iterates this map from a specified starting point, and
 `TauCeti.newtonDir` is the correction itself, the Newton direction, along which damped Newton
-methods take shortened steps.
+methods take shortened steps. On a Banach space the Newton direction is continuous wherever the
+derivative is continuous and invertible (`TauCeti.continuousAt_newtonDir`).
 -/
 
 public section
@@ -97,5 +101,21 @@ theorem newtonMap_eq_self_of_eq_zero {f : E → F} {x : E} (h : f x = 0) : newto
 @[simp] theorem newtonSeq_succ (f : E → F) (x₀ : E) (n : ℕ) :
     newtonSeq f x₀ (n + 1) = newtonMap f (newtonSeq f x₀ n) := by
   simp only [newtonSeq_def, Function.iterate_succ_apply']
+
+section Normed
+
+variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [NormedAddCommGroup F]
+  [NormedSpace ℝ F]
+
+/-- The Newton direction is continuous at a point where the derivative is continuous and
+invertible. -/
+theorem continuousAt_newtonDir [CompleteSpace E] {f : E → F} {z : E}
+    (hc : ContinuousAt (fderiv ℝ f) z) (hinv : (fderiv ℝ f z).IsInvertible) :
+    ContinuousAt (newtonDir f) z := by
+  rw [funext (newtonDir_def f)]
+  exact ((hinv.contDiffAt_map_inverse (n := 0)).continuousAt.comp hc).clm_apply
+    (differentiableAt_of_isInvertible_fderiv hinv).continuousAt
+
+end Normed
 
 end TauCeti

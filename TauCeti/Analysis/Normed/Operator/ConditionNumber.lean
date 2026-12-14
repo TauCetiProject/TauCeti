@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Normed.Operator.NormedSpace
 public import Mathlib.Topology.Algebra.Module.ContinuousLinearMap.Invertible
 public import TauCeti.Analysis.Normed.Ring.StableSequence
+import Mathlib.Analysis.Calculus.ContDiff.Operations
 
 /-!
 # The reciprocal condition number of a continuous linear map
@@ -21,6 +22,7 @@ single space it is the reciprocal of the ring-level `TauCeti.conditionNumber`.
 
 * `TauCeti.invCond_eq_inv_conditionNumber`: `invCond A = (conditionNumber A)⁻¹` for `A : E →L E`.
 * `TauCeti.invCond_pos`: an invertible map on a nontrivial space has positive `invCond`.
+* `TauCeti.continuousAt_invCond`: on a Banach space, `invCond` is continuous at invertible maps.
 -/
 
 public section
@@ -62,5 +64,17 @@ theorem invCond_pos [Nontrivial E] {A : E →L[𝕜] F} (hA : A.IsInvertible) : 
   have h₂ : (e.symm : F →L[𝕜] E) ≠ 0 := fun h ↦ hx (by simpa using congr($h (e x)))
   rw [invCond_def, ContinuousLinearMap.inverse_equiv]
   exact inv_pos.2 (mul_pos (norm_pos_iff.2 h₁) (norm_pos_iff.2 h₂))
+
+/-- The reciprocal condition number is continuous at an invertible map on a Banach space, since
+inversion is continuous there. -/
+theorem continuousAt_invCond [CompleteSpace E] {A : E →L[𝕜] F} (hA : A.IsInvertible) :
+    ContinuousAt invCond A := by
+  rcases subsingleton_or_nontrivial E with hE | hE
+  · refine (continuousAt_const (y := (0 : ℝ))).congr (.of_forall fun B ↦ ?_)
+    rw [invCond_def, B.opNorm_subsingleton, zero_mul, inv_zero]
+  rw [funext invCond_def]
+  refine (continuous_norm.continuousAt.mul
+    (hA.contDiffAt_map_inverse (n := 0)).continuousAt.norm).inv₀ fun h ↦ ?_
+  exact (invCond_pos hA).ne' ((invCond_def A).trans (inv_eq_zero.2 h))
 
 end TauCeti

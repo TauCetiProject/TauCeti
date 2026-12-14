@@ -8,13 +8,11 @@ module
 public import Mathlib.Analysis.InnerProductSpace.Calculus
 public import TauCeti.Analysis.Calculus.Newton
 public import TauCeti.Analysis.Normed.Operator.ConditionNumber
+import TauCeti.Analysis.Calculus.FDeriv.Basic
 import TauCeti.Analysis.Calculus.FDeriv.Norm
-import Mathlib.Analysis.Calculus.ContDiff.Operations
 import Mathlib.Analysis.Calculus.Deriv.Comp
 import Mathlib.Analysis.Calculus.Deriv.Slope
-import Mathlib.Analysis.Calculus.FDeriv.Const
 import Mathlib.Analysis.Calculus.MeanValue
-import Mathlib.Analysis.Normed.Operator.BoundedLinearMaps
 import Mathlib.Analysis.SpecificLimits.Basic
 import Mathlib.Topology.Order.MonotoneConvergence
 
@@ -40,7 +38,7 @@ invertible at a cluster point `z` of such a sequence, one step length is accepta
 set `{x | h x ≤ h x₀}` is compact this gives global convergence in the sense of cluster points.
 
 The function `f : E → F` maps a real normed space to a real inner product space; `E` needs to be
-complete only for continuity of the Newton direction and for the convergence theorems. Inverses
+complete only for the convergence theorems. Inverses
 are `ContinuousLinearMap.inverse`, which is `0` at a noninvertible map, so `newtonDir f x = 0`
 there and every step length is acceptable.
 
@@ -50,6 +48,7 @@ The Newton direction `TauCeti.newtonDir` is defined with the Newton map, and the
 condition number `TauCeti.invCond` with operator norms.
 
 * `TauCeti.sqResidual`: the merit function `‖f x‖²`.
+* `TauCeti.dampedDecrease`: the decrease `(γ(x) / 4) ‖d‖ ‖Dh(x)‖` asked for per unit step length.
 * `TauCeti.IsDampedAcceptable`: the acceptance test for the step length `2⁻ʲ`.
 * `TauCeti.IsDampedNewtonStep`, `TauCeti.IsDampedNewtonSeq`: damped Newton steps and sequences.
 
@@ -75,22 +74,6 @@ open Filter Metric Set
 open scoped Topology
 
 namespace TauCeti
-
-section NewtonDir
-
-variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [NormedAddCommGroup F]
-  [NormedSpace ℝ F]
-
-/-- The Newton direction is continuous at a point where the derivative is continuous and
-invertible. -/
-theorem continuousAt_newtonDir [CompleteSpace E] {f : E → F} {z : E}
-    (hc : ContinuousAt (fderiv ℝ f) z) (hinv : (fderiv ℝ f z).IsInvertible) :
-    ContinuousAt (newtonDir f) z := by
-  rw [funext (newtonDir_def f)]
-  exact ((hinv.contDiffAt_map_inverse (n := 0)).continuousAt.comp hc).clm_apply
-    (differentiableAt_of_isInvertible_fderiv hinv).continuousAt
-
-end NewtonDir
 
 section SqResidual
 
@@ -178,18 +161,36 @@ theorem invCond_mul_norm_newtonDir_mul_norm_fderiv_sqResidual_le (f : E → F) (
         exact mul_nonneg zero_le_two (sqResidual_nonneg f x)
     _ = 2 * sqResidual f x := one_mul _
 
+/-- The decrease `(γ / 4) ‖d‖ ‖Dh(x)‖` per unit step length asked for by the damped Newton test,
+where `d` is the Newton direction, `h` the merit function and `γ = invCond (Df(x))`. -/
+noncomputable def dampedDecrease (f : E → F) (x : E) : ℝ :=
+  invCond (fderiv ℝ f x) / 4 * ‖newtonDir f x‖ * ‖fderiv ℝ (sqResidual f) x‖
+
+theorem dampedDecrease_def (f : E → F) (x : E) :
+    dampedDecrease f x =
+      invCond (fderiv ℝ f x) / 4 * ‖newtonDir f x‖ * ‖fderiv ℝ (sqResidual f) x‖ :=
+  dampedDecrease.eq_def f x
+
+theorem dampedDecrease_nonneg (f : E → F) (x : E) : 0 ≤ dampedDecrease f x := by
+  have := invCond_nonneg (fderiv ℝ f x)
+  rw [dampedDecrease_def]
+  positivity
+
+/-- The decrease asked for by the damped Newton test is at most the merit `h(x)`. -/
+theorem dampedDecrease_le_sqResidual (f : E → F) (x : E) : dampedDecrease f x ≤ sqResidual f x := by
+  rw [dampedDecrease_def]
+  linarith [invCond_mul_norm_newtonDir_mul_norm_fderiv_sqResidual_le f x, sqResidual_nonneg f x]
+
 /-- The damped Newton test (Stoer–Bulirsch, (5.4.2.4)): the step length `2⁻ʲ` is acceptable at
 `x` when `h(x - 2⁻ʲ d) ≤ h(x) - 2⁻ʲ (γ / 4) ‖d‖ ‖Dh(x)‖`, where `d` is the Newton direction, `h`
-the merit function and `γ = invCond (Df(x))`. -/
+the merit function and `γ = invCond (Df(x))`; the subtracted decrease is `dampedDecrease f x`. -/
 def IsDampedAcceptable (f : E → F) (x : E) (j : ℕ) : Prop :=
   sqResidual f (x - (1 / 2 : ℝ) ^ j • newtonDir f x) ≤
-    sqResidual f x - (1 / 2 : ℝ) ^ j *
-      (invCond (fderiv ℝ f x) / 4 * ‖newtonDir f x‖ * ‖fderiv ℝ (sqResidual f) x‖)
+    sqResidual f x - (1 / 2 : ℝ) ^ j * dampedDecrease f x
 
 theorem isDampedAcceptable_iff {f : E → F} {x : E} {j : ℕ} :
     IsDampedAcceptable f x j ↔ sqResidual f (x - (1 / 2 : ℝ) ^ j • newtonDir f x) ≤
-      sqResidual f x - (1 / 2 : ℝ) ^ j *
-        (invCond (fderiv ℝ f x) / 4 * ‖newtonDir f x‖ * ‖fderiv ℝ (sqResidual f) x‖) :=
+      sqResidual f x - (1 / 2 : ℝ) ^ j * dampedDecrease f x :=
   Iff.rfl
 
 /-- A damped Newton step from `x` to `y` (Stoer–Bulirsch, (5.4.2.4)): `j` is the least acceptable
@@ -214,23 +215,12 @@ theorem isDampedNewtonSeq_iff {f : E → F} {x : ℕ → E} :
     IsDampedNewtonSeq f x ↔ ∀ k, IsDampedNewtonStep f (x k) (x (k + 1)) :=
   Iff.rfl
 
-private theorem dampedDecrease_nonneg (f : E → F) (x : E) :
-    0 ≤ invCond (fderiv ℝ f x) / 4 * ‖newtonDir f x‖ * ‖fderiv ℝ (sqResidual f) x‖ := by
-  have := invCond_nonneg (fderiv ℝ f x)
-  positivity
-
-/-- The decrease asked for by the damped Newton test is at most the merit `h(x)`. -/
-private theorem dampedDecrease_le_sqResidual (f : E → F) (x : E) :
-    invCond (fderiv ℝ f x) / 4 * ‖newtonDir f x‖ * ‖fderiv ℝ (sqResidual f) x‖ ≤
-      sqResidual f x := by
-  linarith [invCond_mul_norm_newtonDir_mul_norm_fderiv_sqResidual_le f x, sqResidual_nonneg f x]
-
 /-- Every sufficiently short step length `2⁻ʲ` is acceptable; no hypothesis on `f` is needed, since
 the Newton direction is `0` wherever `Df(x)` is not invertible. -/
 theorem eventually_isDampedAcceptable (f : E → F) (x : E) :
     ∀ᶠ j in atTop, IsDampedAcceptable f x j := by
   by_cases hd : newtonDir f x = 0
-  · exact Eventually.of_forall fun j ↦ by simp [isDampedAcceptable_iff, hd]
+  · exact Eventually.of_forall fun j ↦ by simp [isDampedAcceptable_iff, dampedDecrease_def, hd]
   have hinv : (fderiv ℝ f x).IsInvertible := by
     by_contra h
     exact hd (newtonDir_eq_zero_of_not_isInvertible h)
@@ -277,8 +267,7 @@ theorem exists_isDampedNewtonSeq (f : E → F) (x₀ : E) :
 acceptable step length. -/
 theorem IsDampedNewtonStep.sqResidual_le_sub {f : E → F} {x y : E} {j : ℕ}
     (hs : IsDampedNewtonStep f x y) (hj : IsDampedAcceptable f x j) :
-    sqResidual f y ≤ sqResidual f x - (1 / 2 : ℝ) ^ j *
-      (invCond (fderiv ℝ f x) / 4 * ‖newtonDir f x‖ * ‖fderiv ℝ (sqResidual f) x‖) := by
+    sqResidual f y ≤ sqResidual f x - (1 / 2 : ℝ) ^ j * dampedDecrease f x := by
   obtain ⟨j₀, hj₀, -, -, -, hmin⟩ := hs
   refine (hmin j₀ le_rfl).trans (hj₀.1.trans ?_)
   have := pow_le_pow_of_le_one (by norm_num : (0 : ℝ) ≤ 1 / 2) (by norm_num) (hj₀.2 hj)
@@ -326,33 +315,24 @@ private theorem continuousAt_fderiv_sqResidual {f : E → F} {z : E}
     (((innerSL ℝ).continuous.continuousAt.comp hfc).clm_comp hc).const_smul 2
   exact h.congr (hd.mono fun y hy ↦ (fderiv_sqResidual hy).symm)
 
-/-- If the derivative of `f` is continuous and invertible at `z`, then `f` is differentiable
-near `z`. -/
-private theorem eventually_differentiableAt [CompleteSpace E] {f : E → F} {z : E}
-    (hc : ContinuousAt (fderiv ℝ f) z) (hinv : (fderiv ℝ f z).IsInvertible) :
-    ∀ᶠ y in 𝓝 z, DifferentiableAt ℝ f y :=
-  (hc.eventually hinv.eventually_nhds).mono fun _ h ↦ differentiableAt_of_isInvertible_fderiv h
-
 /-- Near a point `z` that is not a zero of `f`, where the derivative is continuous and invertible,
 the decrease asked for by the damped Newton test is bounded below by a positive constant. -/
 private theorem exists_eventually_lt_dampedDecrease [CompleteSpace E] {f : E → F} {z : E}
     (hc : ContinuousAt (fderiv ℝ f) z) (hinv : (fderiv ℝ f z).IsInvertible) (hfz : f z ≠ 0) :
-    ∃ c > 0, ∀ᶠ y in 𝓝 z,
-      c < invCond (fderiv ℝ f y) / 4 * ‖newtonDir f y‖ * ‖fderiv ℝ (sqResidual f) y‖ := by
+    ∃ c > 0, ∀ᶠ y in 𝓝 z, c < dampedDecrease f y := by
   have hdz : newtonDir f z ≠ 0 := fun h ↦ hfz ((newtonDir_eq_zero_iff hinv).1 h)
   have : Nontrivial E := nontrivial_of_ne _ _ hdz
-  have hγ : ContinuousAt (fun y ↦ invCond (fderiv ℝ f y)) z := by
-    simp only [invCond_def]
-    refine (hc.norm.mul ((hinv.contDiffAt_map_inverse (n := 0)).continuousAt.comp hc).norm).inv₀ ?_
-    intro h
-    simp only [Pi.mul_apply, Function.comp_apply] at h
-    exact (invCond_pos hinv).ne' (by rw [invCond_def, h, inv_zero])
-  have hg := ((hγ.div_const 4).mul (continuousAt_newtonDir hc hinv).norm).mul
-    (continuousAt_fderiv_sqResidual (eventually_differentiableAt hc hinv) hc).norm
-  have hgz : 0 < invCond (fderiv ℝ f z) / 4 * ‖newtonDir f z‖ * ‖fderiv ℝ (sqResidual f) z‖ := by
+  have hγ : ContinuousAt (fun y ↦ invCond (fderiv ℝ f y)) z := (continuousAt_invCond hinv).comp hc
+  have hg : ContinuousAt (dampedDecrease f) z := by
+    rw [funext (dampedDecrease_def f)]
+    exact ((hγ.div_const 4).mul (continuousAt_newtonDir hc hinv).norm).mul
+      (continuousAt_fderiv_sqResidual
+        (hc.eventually_differentiableAt_of_isInvertible_fderiv hinv) hc).norm
+  have hgz : 0 < dampedDecrease f z := by
     have := invCond_pos hinv
     have := norm_pos_iff.2 ((fderiv_sqResidual_eq_zero_iff hinv).not.2 hfz)
     have := norm_pos_iff.2 hdz
+    rw [dampedDecrease_def]
     positivity
   exact ⟨_, half_pos hgz, hg.eventually (lt_mem_nhds (half_lt_self hgz))⟩
 
@@ -361,7 +341,7 @@ a single step length is acceptable at every point. -/
 private theorem exists_eventually_isDampedAcceptable [CompleteSpace E] {f : E → F} {z : E}
     (hc : ContinuousAt (fderiv ℝ f) z) (hinv : (fderiv ℝ f z).IsInvertible) (hfz : f z ≠ 0) :
     ∃ j : ℕ, ∀ᶠ y in 𝓝 z, IsDampedAcceptable f y j := by
-  have hd := eventually_differentiableAt hc hinv
+  have hd := hc.eventually_differentiableAt_of_isInvertible_fderiv hinv
   have hdc := continuousAt_newtonDir hc hinv
   have hhc := (differentiableAt_sqResidual hd.self_of_nhds).continuousAt
   -- Constants: `‖d‖ < D` and `h z / 2 < h` near `z`, and `Dh` varies by less than `ε` on a ball.
