@@ -18,7 +18,6 @@ import TauCeti.Probability.Distributions.Gaussian.MixedMoments
 import TauCeti.Probability.Distributions.Gaussian.Symmetry
 import TauCeti.Probability.Distributions.OrderStatistic.Ranks
 import TauCeti.Probability.Distributions.Relations
-import TauCeti.Probability.Independence.InfinitePi
 
 /-!
 # The expected maximum of independent Gaussians
@@ -52,7 +51,8 @@ holds because `max_j (-g_j)` has the same law as `max_j g_j`.
 The location of the maximum is uniform: each coordinate of the standard Gaussian on
 `EuclideanSpace ℝ ι` is the strict maximum with probability `1 / m`
 (`TauCeti.Probability.measureReal_stdGaussian_forall_ne_lt`), because the coordinates are an
-i.i.d. sample with null singletons, whose ranks are uniform.
+i.i.d. sample with null singletons, for which this holds by
+`MeasureTheory.Measure.measureReal_pi_forall_ne_lt`.
 
 ## References
 
@@ -301,7 +301,6 @@ probability `1 / card ι`. -/
 theorem measureReal_stdGaussian_forall_ne_lt (j : ι) :
     (stdGaussian (EuclideanSpace ℝ ι)).real {z | ∀ i ≠ j, z i < z j} =
       (Fintype.card ι : ℝ)⁻¹ := by
-  classical
   have := nullSingletonClass_gaussianReal (μ := 0) (v := 1) one_ne_zero
   set n := Fintype.card ι
   let e := Fintype.equivFin ι
@@ -319,25 +318,9 @@ theorem measureReal_stdGaussian_forall_ne_lt (j : ι) :
     exact e.forall_congr fun {i} ↦ by simp [k]
   rw [← (LinearIsometryEquiv.piLpCongrLeft 2 ℝ ℝ e.symm).measurePreserving_stdGaussian
     |>.measureReal_preimage (s := {z | ∀ i ≠ j, z i < z j}) ?_, hpre,
-    ← map_pi_eq_stdGaussian, map_measureReal_apply (by fun_prop) (hS.preimage (by fun_prop))]
-  · change (Measure.pi fun _ : Fin n ↦ gaussianReal 0 1).real S = _
-    -- Almost surely the coordinates are distinct, so `k` is the strict maximum exactly when its
-    -- rank is `n`, and the rank of `k` is uniform on `{1, …, n}`.
-    have hrank : ∀ᵐ y ∂Measure.pi fun _ : Fin n ↦ gaussianReal 0 1,
-        S.indicator 1 y = if rank y k = n then (1 : ℝ) else 0 := by
-      filter_upwards [ae_injective_pi fun _ : Fin n ↦ gaussianReal 0 1] with y hy
-      have : rank y k = n ↔ y ∈ S := by
-        rw [rank_def]
-        conv_lhs => rhs; rw [← Finset.card_fin n]
-        simp only [Finset.card_filter_eq_iff, Finset.mem_univ, true_imp_iff, S, mem_ofPred_eq]
-        refine ⟨fun h i hi ↦ (h i).lt_of_ne (hy.ne hi), fun h i ↦ ?_⟩
-        rcases eq_or_ne i k with rfl | hi
-        exacts [le_rfl, (h i hi).le]
-      simp [this, indicator_apply]
-    rw [← integral_indicator_one hS, integral_congr_ae hrank,
-      (gaussianReal 0 1).integral_rank_apply (fun r ↦ if r = n then 1 else 0) k]
-    obtain ⟨m, hm⟩ := Nat.exists_eq_add_one_of_ne_zero (Fin.pos k).ne'
-    simp [n, hm]
+    ← map_pi_eq_stdGaussian, map_measureReal_apply (by fun_prop) (hS.preimage (by fun_prop)),
+    Function.LeftInverse.preimage_preimage (WithLp.ofLp_toLp (p := 2)) S]
+  · exact (gaussianReal 0 1).measureReal_pi_forall_ne_lt k
   · simp only [ofPred_forall]
     exact (MeasurableSet.iInter fun i ↦ .iInter fun _ ↦
       measurableSet_lt (by fun_prop) (by fun_prop)).nullMeasurableSet

@@ -60,6 +60,8 @@ preserves the law of the sample and its absolute ranks.
   `MeasureTheory.Measure.sub_one_mul_integral_rank_mul_rank_of_ne`
   — the rank of one observation is uniform on `{1, …, n}`, and the ranks of two distinct
   observations are uniform on the ordered pairs of distinct values;
+* `MeasureTheory.Measure.measureReal_pi_forall_ne_lt` — each observation is the strict maximum
+  with probability `n⁻¹`;
 * `MeasureTheory.Measure.measure_absRank_eq_perm` — the absolute ranks of a sample from a
   probability law with null singletons are uniform on the permutations shifted by one;
 * `MeasureTheory.Measure.measure_signs_absRank_eq` — for a symmetric probability law with null
@@ -286,6 +288,35 @@ theorem _root_.MeasureTheory.Measure.integral_rank_apply (P : Measure α) [IsPro
   simp only [hsym, Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul] at hsum
   rw [← hsum]
   field_simp
+
+/-- **Each observation is the strict maximum with equal probability.** For an i.i.d. sample of
+size `n` from a probability law with null singletons, observation `k` exceeds every other
+observation with probability `n⁻¹`. -/
+theorem _root_.MeasureTheory.Measure.measureReal_pi_forall_ne_lt (P : Measure α)
+    [IsProbabilityMeasure P] [NullSingletonClass P] (k : Fin n) :
+    (Measure.pi fun _ : Fin n ↦ P).real {y | ∀ i ≠ k, y i < y k} = (n : ℝ)⁻¹ := by
+  classical
+  set S := {y : Fin n → α | ∀ i ≠ k, y i < y k}
+  have hS : MeasurableSet S := by
+    simp only [S, ofPred_forall]
+    exact .iInter fun i ↦ .iInter fun _ ↦ measurableSet_lt (by fun_prop) (by fun_prop)
+  -- Almost surely the observations are distinct, so `k` is the strict maximum exactly when its
+  -- rank is `n`, and the rank of `k` is uniform on `{1, …, n}`.
+  have hrank : ∀ᵐ y ∂Measure.pi fun _ : Fin n ↦ P,
+      S.indicator 1 y = if rank y k = n then (1 : ℝ) else 0 := by
+    filter_upwards [Probability.ae_injective_pi fun _ : Fin n ↦ P] with y hy
+    have : rank y k = n ↔ y ∈ S := by
+      rw [rank_def]
+      conv_lhs => rhs; rw [← Finset.card_fin n]
+      simp only [Finset.card_filter_eq_iff, Finset.mem_univ, true_imp_iff, S, mem_ofPred_eq]
+      refine ⟨fun h i hi ↦ (h i).lt_of_ne (hy.ne hi), fun h i ↦ ?_⟩
+      rcases eq_or_ne i k with rfl | hi
+      exacts [le_rfl, (h i hi).le]
+    simp [this, indicator_apply]
+  rw [← integral_indicator_one hS, integral_congr_ae hrank,
+    P.integral_rank_apply (fun r ↦ if r = n then 1 else 0) k]
+  obtain ⟨m, hm⟩ := Nat.exists_eq_add_one_of_ne_zero (Fin.pos k).ne'
+  simp [hm]
 
 /-- **The ranks of two observations are uniform on the distinct pairs.** For an i.i.d. sample of
 size `n` from a probability law with null singletons and two distinct indices `i ≠ j`,
