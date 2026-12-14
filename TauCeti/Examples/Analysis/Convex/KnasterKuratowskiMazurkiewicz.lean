@@ -38,7 +38,7 @@ Fan's form of it (`TauCeti.fan_kkm`) and Ky Fan's minimax inequality
   lemma of Knaster, Kuratowski and Mazurkiewicz.
 * `TauCeti.not_forall_exists_forall_mem_of_isClosed_of_convexHull_image_subset`: a nonempty index
   type is needed there.
-* `TauCeti.not_forall_iInter_nonempty_of_isClosed_of_convexHull_subset`: compactness is needed in
+* `TauCeti.not_forall_nonempty_biInter_of_isClosed_of_convexHull_subset`: compactness is needed in
   Fan's form.
 * `TauCeti.not_forall_exists_forall_nonpos_of_lowerSemicontinuousOn`: quasiconcavity is needed in
   Ky Fan's inequality.
@@ -117,7 +117,7 @@ Mazurkiewicz.** The closed half-lines `F n = [n, ∞)`, indexed by the natural n
 satisfy the covering hypothesis of `TauCeti.fan_kkm`, since the convex hull of finitely many
 natural numbers lies above the least of them; but they have no common point, and none of them is
 compact. -/
-theorem not_forall_iInter_nonempty_of_isClosed_of_convexHull_subset :
+theorem not_forall_nonempty_biInter_of_isClosed_of_convexHull_subset :
     ¬ ∀ (X : Set ℝ) (F : ℝ → Set ℝ), (∀ x ∈ X, IsClosed (F x)) →
       (∀ t ⊆ X, t.Finite → convexHull ℝ t ⊆ ⋃ x ∈ t, F x) → (⋂ x ∈ X, F x).Nonempty := by
   intro h
