@@ -51,6 +51,10 @@ variable {d : ℕ}
 def frobSq (a : Matrix (Fin d) (Fin d) ℝ) : ℝ :=
   ∑ i, ∑ j, a i j ^ 2
 
+/-- Unfolding lemma for `Matrix.frobSq`. -/
+theorem frobSq_def (a : Matrix (Fin d) (Fin d) ℝ) : frobSq a = ∑ i, ∑ j, a i j ^ 2 :=
+  (rfl)
+
 /-- Cordes' condition with `ε ∈ (0, 1]`: `a ≠ 0` and `(tr a)² ≥ (d - 1 + ε) |a|²`. -/
 def IsCordes (a : Matrix (Fin d) (Fin d) ℝ) (ε : ℝ) : Prop :=
   a ≠ 0 ∧ 0 < ε ∧ ε ≤ 1 ∧ ((d : ℝ) - 1 + ε) * frobSq a ≤ (Matrix.trace a) ^ 2
@@ -65,24 +69,30 @@ theorem isCordes_iff {a : Matrix (Fin d) (Fin d) ℝ} {ε : ℝ} :
 theorem frobSq_eq_trace_mul_transpose (a : Matrix (Fin d) (Fin d) ℝ) :
     frobSq a = (a * aᵀ).trace := by
   rw [← sum_hadamard_eq]
-  simp only [frobSq, hadamard_apply, sq]
+  simp only [frobSq_def, hadamard_apply, sq]
 
-theorem frobSq_nonneg (a : Matrix (Fin d) (Fin d) ℝ) : 0 ≤ frobSq a :=
-  Finset.sum_nonneg fun _ _ ↦ Finset.sum_nonneg fun _ _ ↦ sq_nonneg _
+/-- The squared Frobenius norm is nonnegative. -/
+theorem frobSq_nonneg (a : Matrix (Fin d) (Fin d) ℝ) : 0 ≤ frobSq a := by
+  rw [frobSq_def]
+  exact Finset.sum_nonneg fun _ _ ↦ Finset.sum_nonneg fun _ _ ↦ sq_nonneg _
 
+/-- The squared Frobenius norm vanishes only at the zero matrix. -/
 @[simp]
 theorem frobSq_eq_zero_iff {a : Matrix (Fin d) (Fin d) ℝ} : frobSq a = 0 ↔ a = 0 := by
   rw [frobSq_eq_trace_mul_transpose, ← conjTranspose_eq_transpose_of_trivial,
     trace_mul_conjTranspose_self_eq_zero_iff]
 
+/-- The squared Frobenius norm is positive exactly at a nonzero matrix. -/
 theorem frobSq_pos {a : Matrix (Fin d) (Fin d) ℝ} : 0 < frobSq a ↔ a ≠ 0 :=
   (frobSq_nonneg a).lt_iff_ne'.trans frobSq_eq_zero_iff.not
 
+/-- `|c a|² = c² |a|²`. -/
 @[simp]
 theorem frobSq_smul (c : ℝ) (a : Matrix (Fin d) (Fin d) ℝ) :
     frobSq (c • a) = c ^ 2 * frobSq a := by
-  simp only [frobSq, Matrix.smul_apply, smul_eq_mul, mul_pow, Finset.mul_sum]
+  simp only [frobSq_def, Matrix.smul_apply, smul_eq_mul, mul_pow, Finset.mul_sum]
 
+/-- The squared Frobenius norm of the identity matrix of size `d` is `d`. -/
 @[simp]
 theorem frobSq_one : frobSq (1 : Matrix (Fin d) (Fin d) ℝ) = d := by
   rw [frobSq_eq_trace_mul_transpose, transpose_one, mul_one, trace_one, Fintype.card_fin]
@@ -112,6 +122,15 @@ theorem frobenius_smul_sub_one_le {a : Matrix (Fin d) (Fin d) ℝ} {ε : ℝ} (h
   have hle : (d : ℝ) - 1 + ε ≤ Matrix.trace a ^ 2 / frobSq a := (le_div_iff₀ (frobSq_pos.2 ha)).2 hc
   linarith
 
+/-- `|I + b v vᵀ|² = d + 2 b |v|² + b² |v|⁴`. -/
+theorem frobSq_one_add_smul_vecMulVec (b : ℝ) (v : Fin d → ℝ) :
+    frobSq (1 + b • vecMulVec v v) = d + 2 * b * (v ⬝ᵥ v) + b ^ 2 * (v ⬝ᵥ v) ^ 2 := by
+  rw [frobSq_eq_trace_mul_transpose]
+  simp only [transpose_add, transpose_one, transpose_smul, transpose_vecMulVec, mul_add, add_mul,
+    one_mul, mul_one, smul_mul_smul_comm, vecMulVec_mul_vecMulVec, trace_add, trace_one,
+    trace_smul, trace_vecMulVec, dotProduct_smul, Fintype.card_fin, smul_eq_mul]
+  ring
+
 /-- For `d ≥ 3`, `b > -1` and a unit vector `v`, the matrix `I + b v vᵀ` satisfies Cordes'
 condition with some `ε` if and only if `b < d / (d - 2)`. -/
 theorem isCordes_one_add_proj_iff (hd : 3 ≤ d) {b : ℝ} (hb : -1 < b) {v : Fin d → ℝ}
@@ -122,10 +141,7 @@ theorem isCordes_one_add_proj_iff (hd : 3 ≤ d) {b : ℝ} (hb : -1 < b) {v : Fi
     rw [trace_add, trace_one, Fintype.card_fin, trace_smul, trace_vecMulVec, hvv, smul_eq_mul,
       mul_one]
   have hF : frobSq (1 + b • vecMulVec v v) = d + 2 * b + b ^ 2 := by
-    rw [frobSq_eq_trace_mul_transpose]
-    simp only [transpose_add, transpose_one, transpose_smul, transpose_vecMulVec, mul_add,
-      add_mul, one_mul, mul_one, smul_mul_smul_comm, vecMulVec_mul_vecMulVec, hvv, one_smul,
-      trace_add, trace_one, trace_smul, trace_vecMulVec, Fintype.card_fin, smul_eq_mul]
+    rw [frobSq_one_add_smul_vecMulVec, hvv]
     ring
   have hd3 : (3 : ℝ) ≤ d := by exact_mod_cast hd
   have hFpos : 0 < (d : ℝ) + 2 * b + b ^ 2 := by nlinarith
@@ -155,6 +171,6 @@ example {c : ℝ} (hc : c ≠ 0) (hd : d ≠ 0) : IsCordes (c • (1 : Matrix (F
 example : IsCordes (diagonal ![(1 : ℝ), 4]) (8 / 17) := by
   refine isCordes_iff.2 ⟨fun h ↦ ?_, by norm_num, by norm_num, ?_⟩
   · simpa using congrFun (congrFun h 0) 0
-  · norm_num [frobSq, trace, Fin.sum_univ_two, diagonal_apply]
+  · norm_num [frobSq_def, trace, Fin.sum_univ_two, diagonal_apply]
 
 end Matrix
