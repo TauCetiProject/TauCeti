@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.Normed.Module.UMD.Randomized.OnCover
 public import TauCeti.MeasureTheory.Function.Lp.HaarBasis.Bochner
-import TauCeti.Probability.Process.Filtration.Comp
+public import TauCeti.MeasureTheory.Function.Lp.HaarBasis.Martingale
 
 /-!
 # Finite Petermichl Haar shifts
@@ -84,23 +84,6 @@ theorem rademacherELpNorm_child_sub_haarFun_smul (c : Fin N → E) (p : ℝ≥0�
 
 variable [CompleteSpace E]
 
-private theorem haar_lpDifferences (c : Fin N → E) (p : ℝ≥0∞) :
-    LpDifferences volume (dyadicFiltration.comp (τ := fun n : ℕ ↦ n + 1)
-      (monotone_id.add_const 1)) p
-      (fun i x ↦ haarFun (i.val + 1) x • c i) := by
-  rw [lpDifferences_iff]
-  intro i
-  refine ⟨?_, (ContinuousLinearMap.smulRight (ContinuousLinearMap.id ℝ ℝ) (c i)).comp_memLp'
-    (memLp_haarFun p (i.val + 1)), fun A hA _ ↦ ?_⟩
-  · exact (measurable_haarFun_dyadicFiltration (i.val + 1)).stronglyMeasurable
-      |>.mono (Filtration.comp_apply dyadicFiltration (monotone_id.add_const 1) (i.val + 1)).ge
-      |>.aestronglyMeasurable.smul_const (c i)
-  · refine ⟨((memLp_haarFun 1 _).integrable le_rfl).smul_const (c i) |>.integrableOn, ?_⟩
-    have hA' := (Filtration.comp_apply dyadicFiltration (monotone_id.add_const 1) i.val).le A hA
-    rw [integral_smul_const,
-      setIntegral_haarFun_eq_zero (n := i.val + 1) (k := i.val + 1) (by omega) le_rfl hA',
-      zero_smul]
-
 private theorem shift_lpDifferences (c : Fin N → E) (p : ℝ≥0∞) :
     LpDifferences volume (dyadicFiltration.comp (τ := fun n : ℕ ↦ 2 * (n + 1))
       ((monotone_id.add_const 1).const_mul (by norm_num : (0 : ℕ) ≤ 2))) p
@@ -136,7 +119,7 @@ theorem rademacherELpNorm_child_sub_haarFun_smul_le {B : ℝ≥0}
       (fun i x ↦ (haarFun (2 * (i.val + 1)) x - haarFun (2 * (i.val + 1) + 1) x) • c i)
       p volume ≤ B * eLpNorm (fun x ↦ ∑ i, haarFun (i.val + 1) x • c i) p volume := by
   rw [rademacherELpNorm_child_sub_haarFun_smul]
-  exact hB.le_of_lpDifferences (haar_lpDifferences c p) hp hp_top
+  exact hB.le_of_lpDifferences (lpDifferences_haarFun_smul c p) hp hp_top
 
 /-- The lower randomized martingale bound controls the norm of the Petermichl shift by
 the randomized seminorm of the original Haar sum, with unchanged constant. -/
@@ -157,7 +140,7 @@ theorem eLpNorm_sum_child_sub_haarFun_smul_le {A B : ℝ≥0}
       (haarFun (2 * (i.val + 1)) x - haarFun (2 * (i.val + 1) + 1) x) • c i) p volume ≤
       (A * B : ℝ≥0) * eLpNorm (fun x ↦ ∑ i, haarFun (i.val + 1) x • c i) p volume := by
   have hl := eLpNorm_sum_child_sub_haarFun_smul_le_rademacherELpNorm hA hp hp_top c
-  have hu := hB.le_of_lpDifferences (haar_lpDifferences c p) hp hp_top
+  have hu := hB.le_of_lpDifferences (lpDifferences_haarFun_smul c p) hp hp_top
   exact hl.trans (by simpa only [↓reduceIte, ENNReal.coe_mul, mul_assoc]
     using mul_le_mul' (le_refl (A : ℝ≥0∞)) hu)
 
