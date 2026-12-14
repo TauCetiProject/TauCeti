@@ -176,6 +176,27 @@ integral `GL₂` matrix. -/
   ext P
   simp only [Set.mem_smul_set_iff_inv_smul_mem, smul_mem_davenportHeilbronnSet_iff]
 
+/-- The zero form is not in the Davenport–Heilbronn set at any `p`. -/
+@[simp]
+theorem zero_notMem_davenportHeilbronnSet (p : ℕ) : (0 : Cubic ℤ) ∉ davenportHeilbronnSet p :=
+  fun h ↦ (mem_davenportHeilbronnSet_iff.mp h).1 ⟨dvd_zero _, dvd_zero _, dvd_zero _, dvd_zero _⟩
+
+/-- A form with `p² ∣ a` and `p ∣ b` is not in the Davenport–Heilbronn set at `p`: the identity
+matrix is a witness. -/
+theorem notMem_davenportHeilbronnSet_of_sq_dvd_a_of_dvd_b {p : ℕ} {P : Cubic ℤ}
+    (ha : (p : ℤ) ^ 2 ∣ P.a) (hb : (p : ℤ) ∣ P.b) : P ∉ davenportHeilbronnSet p := fun h ↦
+  (mem_davenportHeilbronnSet_iff.mp h).2 1 (by rw [one_smul]; exact ⟨ha, hb⟩)
+
+/-- Two integral cubics with the same reduction modulo `p²` have the same reduction
+modulo `p`. -/
+theorem _root_.Cubic.map_intCast_eq_of_map_intCast_sq_eq {p : ℕ} {P Q : Cubic ℤ}
+    (h : P.map (Int.castRingHom (ZMod (p ^ 2))) = Q.map (Int.castRingHom (ZMod (p ^ 2)))) :
+    P.map (Int.castRingHom (ZMod p)) = Q.map (Int.castRingHom (ZMod p)) := by
+  have hφ : (ZMod.castHom (dvd_pow_self p two_ne_zero) (ZMod p)).comp
+      (Int.castRingHom (ZMod (p ^ 2))) = Int.castRingHom (ZMod p) :=
+    RingHom.ext_int _ _
+  rw [← hφ, ← Cubic.map_map, h, Cubic.map_map]
+
 /-- An integral cubic `P` lies in `davenportHeilbronnSet p` if `p²` does not divide its
 discriminant. No primality assumption on `p` is needed. -/
 theorem mem_davenportHeilbronnSet_of_not_sq_dvd_discr {p : ℕ} {P : Cubic ℤ}
