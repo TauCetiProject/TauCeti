@@ -17,9 +17,12 @@ import Mathlib.Tactic.Ring
 /-!
 # Rational identities under inversion
 
-The rational identities in `x` hold in any division ring, since `x` commutes with `1 - x` and
-with the inverses of both. They use the total inverse, so they hold also at zero and one. In a
-division ring, a nonzero `a` is separated from its inverse unless it is a square root of `1`:
+The inversion formulas for `x / (1 - x)²` and `x² / (1 - x)³` hold in any division ring since
+`x` commutes with `1 - x` and with the inverses of both. The total inverse makes the formulas
+valid even at zero and one.
+For nonzero `x` and `x + 1`, `TauCeti.inv_mul_add_one_eq_inv_sub_inv` expresses the inverse of
+their product as a difference of reciprocals.
+In a division ring, a nonzero `a` is separated from its inverse unless it is a square root of `1`:
 `a - a⁻¹` vanishes exactly when `a ^ 2 = 1` (`TauCeti.sub_inv_eq_zero_iff`). In a field, two
 nonzero elements have the same value of `t ↦ t + t⁻¹` exactly when they are equal or inverse to
 each other (`TauCeti.add_inv_eq_add_inv_iff`). Two square roots
@@ -107,6 +110,13 @@ theorem one_sub_mul_div_mul_ne_zero_iff {K : Type*} [Field K] {c d : K} (hc : c 
   exact and_iff_left hd
 
 variable {K : Type*} [DivisionRing K]
+
+/-- The partial fraction decomposition of `1 / (x * (x + 1))` holds in any division ring
+when both factors are nonzero, since `x` commutes with `x + 1`. -/
+theorem inv_mul_add_one_eq_inv_sub_inv {x : K} (hx : x ≠ 0) (hx' : x + 1 ≠ 0) :
+    (x * (x + 1))⁻¹ = x⁻¹ - (x + 1)⁻¹ := by
+  have hc : Commute x (x + 1) := (Commute.refl x).add_right (Commute.one_right x)
+  rw [hc.inv_sub_inv hx hx', add_sub_cancel_left, one_div]
 
 variable (K) in
 /-- An infinite division ring contains an element `l` with `l ^ 3 - l` a unit, namely any element

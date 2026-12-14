@@ -799,15 +799,15 @@ theorem exists_isOpen_cone_forall_one_add_norm_pow_mul_norm_localFourier_le_of_i
   refine ⟨R, ∑ i, C i * (2 ^ R * A i), Finset.sum_nonneg fun i _ ↦ by
     have := hC0 i; have := hA0 i; positivity, fun φ hφ B hB η hη ↦ ?_⟩
   -- Since `χ = 1` on the support of `φ`, `φ` is the sum of the pieces `χᵢ φ`.
-  have hφsum : φ = ∑ i, TestFunction.smulLeftCLM' (χs i).contDiff φ := by
+  have hφsum : φ = ∑ i, TestFunction.smulLeftCLM _ _ _ (χs i) φ := by
     ext y
-    simp only [sum_apply, TestFunction.smulLeftCLM'_apply, ← Finset.sum_smul]
+    simp only [sum_apply, TestFunction.smulLeftCLM_apply_apply (χs _).contDiff, ← Finset.sum_smul]
     by_cases hy : y ∈ tsupport φ
     · rw [← sum_apply, hsum, hχ1.self_of_nhdsSet y (hφ hy), one_smul]
     · simp [image_eq_zero_of_notMem_tsupport hy]
   calc (1 + ‖η‖) ^ N * ‖T.localFourier φ η‖
       ≤ ∑ i, (1 + ‖η‖) ^ N *
-          ‖T.localFourier (TestFunction.smulLeftCLM' (χs i).contDiff φ) η‖ := by
+          ‖T.localFourier (TestFunction.smulLeftCLM _ _ _ (χs i) φ) η‖ := by
         conv_lhs => rw [hφsum, localFourier_sum_cutoff]
         rw [← Finset.mul_sum]
         gcongr
@@ -817,8 +817,8 @@ theorem exists_isOpen_cone_forall_one_add_norm_pow_mul_norm_localFourier_le_of_i
     _ ≤ ∑ i, C i * (2 ^ R * A i * B) := Finset.sum_le_sum fun i _ ↦
         hC i _ ((TestFunction.tsupport_smulLeftCLM_subset _ φ).trans
           (inter_subset_left.trans ((hχs i).trans interior_subset))) _
-          (fun j hj y ↦ TestFunction.norm_iteratedFDeriv_smulLeftCLM_le _ φ subset_rfl (hA0 i)
-            (fun l hl z _ ↦ hA i l hl z) hB j (hj.trans (Finset.le_sup (Finset.mem_univ i))) y)
+          (fun j hj y ↦ TestFunction.norm_iteratedFDeriv_smulLeftCLM_le (χs i).contDiff φ subset_rfl
+            (hA0 i) (fun l hl z _ ↦ hA i l hl z) hB j (hj.trans (Finset.le_sup (by simp))) y)
           η (mem_iInter₂.1 hη i.val i.val.property)
     _ = (∑ i, C i * (2 ^ R * A i)) * B := by
         rw [Finset.sum_mul]
@@ -943,7 +943,7 @@ theorem isMicrolocallySmoothAt_smulLeftCLM_iff {T : 𝓓'(Ω, ℂ)} {x ξ : E} (
   -- A cutoff `φ` for `g T` gives the cutoff `g φ` for `T`, which does not vanish at `x`.
   obtain ⟨φ, hφx, Γ, hΓ, hξ, hcone, hdecay⟩ := isMicrolocallySmoothAt_iff.1 h
   refine isMicrolocallySmoothAt_iff.2
-    ⟨TestFunction.smulLeftCLM' hg φ, by simp [hx, hφx], Γ, hΓ, hξ, hcone, ?_⟩
+    ⟨TestFunction.smulLeftCLM _ _ _ g φ, by simp [hg, hx, hφx], Γ, hΓ, hξ, hcone, ?_⟩
   simpa using hdecay
 
 /-- **Smooth multiplication** (Hörmander I, §8.1). The wave front set of a smooth multiple

@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Polynomial.Module.Regular
 public import TauCeti.Algebra.Ring.QPochhammer.Basic
 public import TauCeti.RingTheory.Polynomial.Cyclotomic.IndexMonoid
 import Mathlib.RingTheory.Polynomial.Cyclotomic.Roots
@@ -65,6 +66,9 @@ deeper digits of the factors do not enter.
 * `TauCeti.monic_neg_one_pow_mul_factorialPoly`, `TauCeti.leadingCoeff_factorialPoly`,
   `TauCeti.natDegree_factorialPoly`: `(-1) ^ N P_N` is monic, `P_N` has leading coefficient
   `(-1) ^ N`, and degree `N (N + 1) / 2` over a nontrivial ring.
+* `TauCeti.isSMulRegular_factorialPoly`: `P_N` acts injectively on the polynomial module
+  `PolynomialModule R M` of every `R`-module `M`, as its leading coefficient is a unit.
+* `TauCeti.isRegular_factorialPoly`: `P_N` is a nonzerodivisor, as a unit times a monic polynomial.
 * `TauCeti.prod_cyclotomic_pow_dvd_factorialPoly`: `∏_{d ∈ s} Φ_d ^ e_d ∣ P_N` once
   `d e_d ≤ N` for every `d ∈ s`.
 * `TauCeti.exists_dvd_factorialPoly`, `TauCeti.neg_one_pow_mul_factorialPoly_mem_cycloIndex`:
@@ -91,6 +95,8 @@ deeper digits of the factors do not enter.
 * `Polynomial.factorialDigit_eq_of_dvd_sub`: the first `N` digits depend only on the class modulo
   `P_N`.
 * `Polynomial.factorialDigit_sum_mul_factorialPoly`: digit extraction after reconstruction.
+* `Polynomial.factorialDigit_mul_factorialPoly`: the digits of `a P_n` with `deg a ≤ n` are `a` at
+  `n` and `0` elsewhere.
 * `Polynomial.factorialDigit_add`, `Polynomial.factorialDigit_smul`,
   `Polynomial.factorialDigit_neg`, `Polynomial.factorialDigit_sub`,
   `Polynomial.factorialDigit_map`: digits are `R`-linear and commute with coefficient change.
@@ -212,6 +218,10 @@ theorem monic_neg_one_pow_mul_factorialPoly (N : ℕ) :
   rw [neg_one_pow_mul_factorialPoly]
   exact monic_prod_of_monic _ _ fun i _ ↦ monic_X_pow_sub_C 1 i.succ_ne_zero
 
+/-- `P_N` is a nonzerodivisor: `(-1) ^ N P_N` is monic. -/
+theorem isRegular_factorialPoly (N : ℕ) : IsRegular (factorialPoly R N) :=
+  (isRegular_mul_iff.1 (monic_neg_one_pow_mul_factorialPoly N).isRegular).2
+
 /-- The signed cyclotomic factorization of the factorial polynomial:
 `(-1) ^ N P_N = ∏_{d = 1}^{N} Φ_d ^ ⌊N / d⌋`. -/
 theorem neg_one_pow_mul_factorialPoly_eq_prod_cyclotomic (N : ℕ) :
@@ -243,6 +253,14 @@ theorem natDegree_factorialPoly [Nontrivial R] (N : ℕ) :
   have h := sum_range_id_mul_two (N + 1)
   simp [sum_range_succ', mul_comm (N + 1)] at h
   omega
+
+/-- `P_N` acts injectively on the polynomial module `PolynomialModule R M` of every `R`-module `M`,
+with no torsion-freeness assumption on `M`: its leading coefficient `(-1) ^ N` is a unit. -/
+theorem isSMulRegular_factorialPoly (M : Type*) [AddCommGroup M] [Module R M] (N : ℕ) :
+    IsSMulRegular (PolynomialModule R M) (factorialPoly R N) :=
+  PolynomialModule.isSMulRegular_of_isSMulRegular_leadingCoeff <| by
+    rw [leadingCoeff_factorialPoly]
+    exact (isUnit_neg_one.pow N).isSMulRegular M
 
 /-- A product `∏_{d ∈ s} Φ_d ^ e_d` of powers of distinct cyclotomic polynomials divides `P_N`
 once `d e_d ≤ N` for every `d ∈ s`. -/
@@ -620,17 +638,21 @@ theorem factorialDigit_sum_mul_factorialPoly {a : ℕ → R[X]} {N : ℕ}
   · exact factorialDigit_eq_zero_of_factorialResidual_eq_zero
       (factorialResidual_eq_of_sum_add_eq ha h) (not_lt.mp hn)
 
+/-- The factorial digits of `a P_N` with `deg a ≤ N` are `a` at `N` and `0` elsewhere. -/
+theorem factorialDigit_mul_factorialPoly {a : R[X]} {N : ℕ} (ha : a.degree ≤ N) (n : ℕ) :
+    (a * factorialPoly R N).factorialDigit n = if n = N then a else 0 := by
+  have h := factorialDigit_sum_mul_factorialPoly (N := N + 1)
+    (a := fun i ↦ if i = N then a else 0) (fun i _ ↦ by split_ifs with h <;> simp [h, ha]) n
+  simp only [ite_mul, zero_mul, sum_ite_eq', self_mem_range_succ, ↓reduceIte] at h
+  rw [h]
+  by_cases hn : n = N <;> simp [hn]
+
 /-- The factorial digits of `P_N` are `1` at `N` and `0` elsewhere. -/
 @[simp]
 theorem factorialDigit_factorialPoly (N n : ℕ) :
     (factorialPoly R N).factorialDigit n = if n = N then 1 else 0 := by
-  have h := factorialDigit_sum_mul_factorialPoly (R := R) (a := fun i ↦ if i = N then 1 else 0)
-    (N := N + 1) (fun i _ ↦ by
-      split_ifs
-      exacts [degree_one_le.trans (WithBot.coe_le_coe.2 (Nat.zero_le i)), by simp]) n
-  simp only [ite_mul, one_mul, zero_mul, sum_ite_eq', mem_range, Nat.lt_add_one, ite_true] at h
-  rw [h]
-  by_cases hn : n = N <;> simp [hn]
+  simpa using factorialDigit_mul_factorialPoly (R := R) (N := N)
+    (degree_one_le.trans Nat.WithBot.coe_nonneg) n
 
 /-- The zeroth factorial digit is the value at `q = 1`. -/
 theorem factorialDigit_zero_eq_C_eval_one (g : R[X]) : g.factorialDigit 0 = C (g.eval 1) := by

@@ -105,6 +105,10 @@ as the positive (negative) index.
 * `LinearMap.BilinForm.card_le_sigPos_toQuadraticMap_of_iIsOrtho` and
   `LinearMap.BilinForm.card_le_sigNeg_toQuadraticMap_of_iIsOrtho`: an orthogonal family of
   vectors of positive (negative) square has at most `sigPos` (`sigNeg`) members.
+* `LinearMap.BilinForm.sigPos_eq_ncard_of_toMatrix_eq_diagonal` and
+  `LinearMap.BilinForm.sigNeg_eq_ncard_of_toMatrix_eq_diagonal`: a form whose Gram matrix in some
+  basis is `diagonal w` has as many positive (negative) squares as `w` has positive (negative)
+  entries.
 * `QuadraticForm.sigNeg_weightedSumSquares_ite_lt`: the Morse normal form
   `-x₀² - ⋯ - x_{r-1}² + x_r² + ⋯ + x_{r+q-1}²` has negative index of inertia `r`.
 * `LinearMap.BilinForm.sign_det_toMatrix_eq_neg_one_pow_sigNeg`: over a linearly ordered field,
@@ -699,6 +703,26 @@ theorem sigNeg_toMatrix {R M I : Type*} [CommRing R] [LinearOrder R] [AddCommGro
     (B : LinearMap.BilinForm R M) :
     _root_.sigNeg ((B.toMatrix b).toQuadraticForm') = _root_.sigNeg B.toQuadraticMap :=
   (equivalent_toQuadraticForm'_toMatrix b B).sigNeg_eq
+
+/-- A bilinear form whose Gram matrix in some basis is `diagonal w` has as many positive squares as
+`w` has positive entries. -/
+theorem sigPos_eq_ncard_of_toMatrix_eq_diagonal {K M I : Type*} [Field K] [LinearOrder K]
+    [IsStrictOrderedRing K] [AddCommGroup M] [Module K M] [Fintype I] [DecidableEq I]
+    (b : Module.Basis I K M) {B : LinearMap.BilinForm K M} {w : I → K}
+    (h : B.toMatrix b = Matrix.diagonal w) :
+    _root_.sigPos B.toQuadraticMap = {i | 0 < w i}.ncard := by
+  rw [← sigPos_toMatrix b, h, Matrix.toQuadraticForm'_diagonal,
+    QuadraticForm.sigPos_weightedSumSquares]
+
+/-- A bilinear form whose Gram matrix in some basis is `diagonal w` has as many negative squares as
+`w` has negative entries. -/
+theorem sigNeg_eq_ncard_of_toMatrix_eq_diagonal {K M I : Type*} [Field K] [LinearOrder K]
+    [IsStrictOrderedRing K] [AddCommGroup M] [Module K M] [Fintype I] [DecidableEq I]
+    (b : Module.Basis I K M) {B : LinearMap.BilinForm K M} {w : I → K}
+    (h : B.toMatrix b = Matrix.diagonal w) :
+    _root_.sigNeg B.toQuadraticMap = {i | w i < 0}.ncard := by
+  rw [← sigNeg_toMatrix b, h, Matrix.toQuadraticForm'_diagonal,
+    QuadraticForm.sigNeg_weightedSumSquares]
 
 variable {K M : Type*} [Field K] [LinearOrder K] [IsStrictOrderedRing K]
   [AddCommGroup M] [Module K M] [FiniteDimensional K M]

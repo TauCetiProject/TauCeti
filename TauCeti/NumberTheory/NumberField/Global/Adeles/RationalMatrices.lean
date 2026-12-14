@@ -29,6 +29,11 @@ and `K^ι`:
   `x` is rational, and for every adelic `a` exactly when `x = 0`; so `a ↦ (x ↦ ψ (tr (a x)))` is
   injective on rational matrices.
 
+## Main definitions
+
+* `TauCeti.GlobalNumberFields.principalMatrixSubgroup`: the diagonal copy of `M_{m×n}(K)` in
+  `M_{m×n}(𝔸)`.
+
 ## Main results
 
 * `TauCeti.GlobalNumberFields.isAddFundamentalDomain_matrix_adeleFundamentalDomain`,
@@ -62,6 +67,16 @@ namespace TauCeti.GlobalNumberFields
 
 variable (K : Type*) [Field K] [NumberField K] {m n : Type*}
 
+/-- The diagonal copy of the matrices over `K` inside the adelic matrices. -/
+def principalMatrixSubgroup (m n : Type*) : AddSubgroup (Matrix m n 𝔸[K]) :=
+  ((algebraMap K 𝔸[K]).toAddMonoidHom.mapMatrix).range
+
+/-- The principal matrix subgroup consists of the entrywise images of rational matrices. -/
+@[simp]
+theorem mem_principalMatrixSubgroup {M : Matrix m n 𝔸[K]} :
+    M ∈ principalMatrixSubgroup K m n ↔ ∃ T : Matrix m n K, T.map (algebraMap K 𝔸[K]) = M :=
+  (Iff.rfl)
+
 /-! ### The fundamental domain -/
 
 /-- Every adelic matrix has exactly one translate by a rational matrix with all entries in
@@ -78,11 +93,10 @@ theorem existsUnique_sub_map_mem_matrix_adeleFundamentalDomain (a : Matrix m n �
 every measure. -/
 theorem isAddFundamentalDomain_matrix_adeleFundamentalDomain [Countable m] [Countable n]
     (μ : Measure (Matrix m n 𝔸[K])) :
-    IsAddFundamentalDomain
-      (AddMonoidHom.mapMatrix (m := m) (n := n) (algebraMap K 𝔸[K]).toAddMonoidHom).range
+    IsAddFundamentalDomain (principalMatrixSubgroup K m n)
       {M : Matrix m n 𝔸[K] | ∀ i j, M i j ∈ adeleFundamentalDomain K} μ := by
   refine .of_existsUnique_sub (algebraMap K 𝔸[K]).toAddMonoidHom.mapMatrix
-    (fun _ ↦ AddMonoidHom.mem_range) ?_ fun a ↦ ?_
+    (fun _ ↦ mem_principalMatrixSubgroup K) ?_ fun a ↦ ?_
   · simp only [Set.ofPred_forall]
     exact (MeasurableSet.iInter fun i ↦ .iInter fun j ↦
       measurableSet_preimage Matrix.measurable_apply

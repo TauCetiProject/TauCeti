@@ -52,7 +52,8 @@ Neither hypothesis of `Ideal.exists_surjective_aeval_linearForm`, that `k` is in
 satisfies `ℓ² = ℓ` in `A`; more generally, for at least two variables the conclusion holds for
 every such ideal exactly when `k` is infinite
 (`TauCeti.infinite_iff_forall_exists_surjective_aeval_linearForm`). Over `ℚ` every linear form in
-`ℚ[x, y] ⧸ (x², y²)` has `ℓ³ = 0`, while `dim A = 4`.
+`ℚ[x, y] ⧸ (x², y²)` has `ℓ³ = 0`, while `dim A = 4`; over every field no element generates this
+quotient (`MvPolynomial.not_surjective_aeval_mk_span_range_X_sq`).
 -/
 
 public section
