@@ -34,12 +34,14 @@ the orientation of `det (piMap f)` given by orientations of the `det (f i)` thro
 `det (piMap f) ≃ ⨂ᵢ det (f i)`, relative to the conditions `piMap g`, is the product of their signs
 (`Module.Ray.complexAugmentationSign_rayOfNeZero_detLinePiMapOrderedEquiv_symm_tprod`). For maps of
 even index the splitting needs no order of the family
-(`Module.Ray.complexAugmentationSign_rayOfNeZero_detLinePiMapEquiv_symm_tprod`). In Taubes's count
-of curves through finitely many points, a configuration of disjoint curves is cut out by the direct
-sum of the normal operators of its components, each augmented by the evaluation at the points it
-carries, and regrouping the points by component is a complex-linear isomorphism of the space of
-conditions; so the sign of a configuration is the product of the signs of its components, whatever
-order of the components or of the points is used.
+(`Module.Ray.complexAugmentationSign_rayOfNeZero_detLinePiMapEquiv_symm_tprod`).
+
+These results are motivated by Taubes's count of curves through finitely many points, where the
+sign of a configuration of disjoint curves should be the product of the signs of its components,
+whatever order of the components or of the points is used. Applying them for that purpose still
+requires identifying the incidence operator of a configuration, with its orientation, with the
+coordinatewise map of the components' augmented normal operators and the product of their
+orientations; this file proves only the linear algebra.
 
 ## Main definitions
 
@@ -51,7 +53,8 @@ order of the components or of the points is used.
 * `Module.Ray.complexAugmentationSign_eq_zero_iff`: the sign vanishes exactly when `f.prod g` is
   not bijective.
 * `Module.Ray.complexAugmentationSign_rayOfNeZero_eq_one_iff`,
-  `Module.Ray.complexAugmentationSign_rayOfNeZero_eq_neg_one_iff`: the sign is read off any vector
+  `Module.Ray.complexAugmentationSign_rayOfNeZero_eq_neg_one_iff`,
+  `Module.Ray.complexAugmentationSign_rayOfNeZero_eq_iff`: the sign is read off any vector
   of the orientation.
 * `Module.Ray.complexAugmentationSign_neg`: the opposite orientation has the opposite sign.
 * `Module.Ray.complexAugmentationSign_map_detLineCongrKerCoker`,
@@ -245,7 +248,7 @@ end KerCoker
 
 /-- For bijective `f.prod g` and a nonzero sign `s`, the complex sign of the orientation of a
 nonzero `z` is `s` exactly when `s` times the image of `z` in `det V` is complex positive. -/
-private theorem complexAugmentationSign_rayOfNeZero_eq_iff [IsScalarTower ℝ ℂ V]
+theorem complexAugmentationSign_rayOfNeZero_eq_iff [IsScalarTower ℝ ℂ V]
     {g : M →ₗ[ℝ] V} (h : Function.Bijective (f.prod g)) {z : f.detLine} (hz : z ≠ 0)
     {s : SignType} (hs : s ≠ 0) :
     (rayOfNeZero ℝ z hz).complexAugmentationSign g = s ↔
@@ -270,14 +273,15 @@ conditions `g` by a complex-linear isomorphism `ψ : V ≃ V'` does not change t
 orientation. For instance, listing finitely many point conditions in another order, or grouping
 them by the components of a configuration of curves, permutes the factors of `V` complex
 linearly. -/
+@[simp]
 theorem complexAugmentationSign_restrictScalars_comp (ψ : V ≃ₗ[ℂ] V')
     (o : Module.Ray ℝ f.detLine) :
-    o.complexAugmentationSign ((ψ.restrictScalars ℝ).toLinearMap ∘ₗ g) =
+    o.complexAugmentationSign ((ψ.toLinearMap.restrictScalars ℝ) ∘ₗ g) =
       o.complexAugmentationSign g := by
   -- The two augmented maps differ by the isomorphism `1 × ψ` of their targets.
-  have hb : Function.Bijective (f.prod ((ψ.restrictScalars ℝ).toLinearMap ∘ₗ g)) ↔
+  have hb : Function.Bijective (f.prod ((ψ.toLinearMap.restrictScalars ℝ) ∘ₗ g)) ↔
       Function.Bijective (f.prod g) := by
-    have hcomp : f.prod ((ψ.restrictScalars ℝ).toLinearMap ∘ₗ g) =
+    have hcomp : f.prod ((ψ.toLinearMap.restrictScalars ℝ) ∘ₗ g) =
         ((LinearEquiv.refl ℝ N).prodCongr (ψ.restrictScalars ℝ)).toLinearMap ∘ₗ f.prod g := by
       ext <;> simp
     rw [hcomp, LinearMap.coe_comp, LinearEquiv.coe_toLinearMap, EquivLike.comp_bijective]
@@ -347,8 +351,8 @@ even index, augmented by conditions `g i` with values in complex spaces `V i`, a
 `xᵢ ∈ det (f i)`, the complex sign of the orientation of the element of `det (piMap f)` that the
 order-free splitting `LinearMap.detLinePiMapEquiv` gives to `⨂ᵢ xᵢ`, relative to the conditions
 `piMap g`, is the product of the complex signs of the orientations of the `xᵢ` relative to the
-`g i`. The components of a configuration of curves through points are unordered, and their normal
-operators augmented by the evaluations at the points they carry have even index. -/
+`g i`. This is the form needed for the unordered components of a configuration of curves through
+points, when their normal operators `f i` have even index. -/
 theorem complexAugmentationSign_rayOfNeZero_detLinePiMapEquiv_symm_tprod
     (h : ∀ i, Even (finrank ℝ (LinearMap.ker (f i)) + finrank ℝ (N i ⧸ LinearMap.range (f i))))
     {x : (i : ι) → (f i).detLine} (hx : ∀ i, x i ≠ 0) :
