@@ -80,7 +80,7 @@ theorem maxDegree_eq [Fintype V] [DecidableRel G.Adj] (h : G.IsOddCycle) : G.max
 theorem chromaticNumber_eq_maxDegree_add_one [Fintype V] [DecidableRel G.Adj]
     (h : G.IsOddCycle) : G.chromaticNumber = G.maxDegree + 1 := by
   rw [h.chromaticNumber_eq, h.maxDegree_eq]
-  norm_num
+  norm_cast
 
 end IsOddCycle
 
