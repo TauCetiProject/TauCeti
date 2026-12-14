@@ -236,9 +236,10 @@ private theorem two_mul_rpow_add_div_le {α C R D : ℝ} {M N : ℝ≥0} (hα : 
     mul_nonneg hC (add_nonneg hM hN), Real.rpow_nonneg (by norm_num : (0 : ℝ) ≤ 5) α]
 
 /-- The bookkeeping of the constant in the global Hölder estimates under an exterior density
-condition: for nonnegative scales `C S` and `F` and `λ ≥ 0` (in the applications `C S = C R^(-α)`
-and `F` is the norm of the data), with the global bound `M = C_b F P / λ` and the decay constant
-`N = C_d (M + Q F / λ)`, the constant `C S (M + N + Q F / λ)` of the covering step is at most
+condition: for nonnegative scales `C S` and `F`, `λ ≥ 0` (in the applications `C S = C R^(-α)`
+and `F` is the norm of the data) and nonnegative `C_b`, `P` and `Q`, and for `C_d ≥ -1`, with the
+global bound `M = C_b F P / λ` and the decay constant `N = C_d (M + Q F / λ)`, the constant
+`C S (M + N + Q F / λ)` of the covering step is at most
 `C (1 + C_d) (1 + C_b) S (P + Q) F / λ`. -/
 theorem mul_add_add_le_mul_one_add_mul_one_add {C S F lam Cb Cd P Q M N : ℝ} (hC : 0 ≤ C)
     (hS : 0 ≤ S) (hF : 0 ≤ F) (hlam : 0 ≤ lam) (hCb : 0 ≤ Cb) (hCd : -1 ≤ Cd) (hP : 0 ≤ P)

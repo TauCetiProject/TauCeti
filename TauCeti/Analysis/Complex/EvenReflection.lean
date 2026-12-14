@@ -177,15 +177,6 @@ private theorem hasFDerivWithinAt_comp_conj_lower {E : Type*} [NormedAddCommGrou
   exact (hg _ ⟨by simpa using hz', hUc z hz⟩).comp z
     (conjCLE : ℂ →L[ℝ] ℂ).hasFDerivWithinAt (mapsTo_conj_lower_inter hUc)
 
-/-- The closed lower half-plane is closed. -/
-private theorem isClosed_setOf_im_le_zero : IsClosed {z : ℂ | z.im ≤ 0} :=
-  isClosed_le continuous_im continuous_const
-
-/-- The closed upper and lower half-planes cover the plane. -/
-private theorem setOf_zero_le_im_union_setOf_im_le_zero :
-    {z : ℂ | 0 ≤ z.im} ∪ {z : ℂ | z.im ≤ 0} = Set.univ :=
-  eq_univ_of_forall fun z ↦ le_total 0 z.im
-
 /-- The second derivative of the even reflection is continuous across the axis once the second
 derivative `D` of `w` is continuous up to the axis and invariant on it under precomposing both
 arguments with conjugation, `D (conj u) (conj v) = D u v`. -/
@@ -199,8 +190,9 @@ private theorem continuousOn_ite_conjPrecomp_comp {U : Set ℂ} (hU : IsOpen U)
   intro z hz
   refine (continuousAt_of_isClosed_of_union_eq_univ (f := fun z ↦ if 0 ≤ z.im then D z
       else (conjPrecomp F).comp ((D (conj z)).comp (conjCLE : ℂ →L[ℝ] ℂ)))
-      (Complex.isClosed_setOfPred_le_im 0) isClosed_setOf_im_le_zero
-      setOf_zero_le_im_union_setOf_im_le_zero (fun hz' ↦ ?_) fun hz' ↦ ?_).continuousWithinAt
+      (Complex.isClosed_setOfPred_le_im 0) (Complex.isClosed_setOfPred_im_le 0)
+      (Complex.setOfPred_le_im_union_setOfPred_im_le 0) (fun hz' ↦ ?_)
+      fun hz' ↦ ?_).continuousWithinAt
   · rw [← continuousWithinAt_inter (hU.mem_nhds hz)]
     exact (hD z ⟨hz', hz⟩).congr (fun y hy ↦ ite_eq_left hy.1) (ite_eq_left hz')
   · rw [← continuousWithinAt_inter (hU.mem_nhds hz)]
@@ -257,7 +249,7 @@ private theorem hasFDerivAt_evenReflection {U : Set ℂ} (hU : IsOpen U) (hUc : 
     HasFDerivAt (evenReflection w)
       (if 0 ≤ z.im then D₁ z else conjPrecomp F (D₁ (conj z))) z := by
   refine hasFDerivAt_of_isClosed_of_union_eq_univ (Complex.isClosed_setOfPred_le_im 0)
-    isClosed_setOf_im_le_zero setOf_zero_le_im_union_setOf_im_le_zero
+    (Complex.isClosed_setOfPred_im_le 0) (Complex.setOfPred_le_im_union_setOfPred_im_le 0)
     (fun (hz' : 0 ≤ z.im) ↦ ?_) fun (hz' : z.im ≤ 0) ↦ ?_
   · rw [ite_eq_left hz']
     exact (((hasFDerivWithinAt_inter (hU.mem_nhds hz)).1 (hwS z ⟨hz', hz⟩)).congr
@@ -286,7 +278,7 @@ private theorem hasFDerivAt_ite_conjPrecomp {U : Set ℂ} (hU : IsOpen U)
       (if 0 ≤ y.im then D₁ y else conjPrecomp F (D₁ (conj y))) = conjPrecomp F (D₁ (conj y)) :=
     fun y hy hy' ↦ ite_im_eq_of_im_nonpos (D := D₁) (Φ := conjPrecomp F) hy' (hedge₁ y hy)
   refine hasFDerivAt_of_isClosed_of_union_eq_univ (Complex.isClosed_setOfPred_le_im 0)
-    isClosed_setOf_im_le_zero setOf_zero_le_im_union_setOf_im_le_zero
+    (Complex.isClosed_setOfPred_im_le 0) (Complex.setOfPred_le_im_union_setOfPred_im_le 0)
     (fun (hz' : 0 ≤ z.im) ↦ ?_) fun (hz' : z.im ≤ 0) ↦ ?_
   · rw [ite_eq_left hz']
     exact ((hasFDerivWithinAt_inter (hU.mem_nhds hz)).1 (hD₁S z ⟨hz', hz⟩)).congr

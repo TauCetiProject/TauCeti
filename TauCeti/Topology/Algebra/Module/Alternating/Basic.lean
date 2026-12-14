@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.Algebra.Module.Alternating.Basic
+public import Mathlib.Topology.Algebra.Module.Alternating.Topology
 import Mathlib.LinearAlgebra.StdBasis
 import TauCeti.Data.Fin.VecNotation
 
@@ -59,6 +60,8 @@ form a complex vector space, and these operations are complex-linear or conjugat
   `pr₁^* ω₁ + pr₂^* ω₂` on a product evaluated on two vectors.
 * `ContinuousAlternatingMap.map_linearDependent`: an alternating map vanishes on linearly
   dependent families.
+* `ContinuousAlternatingMap.inv_factorial_smul_alternatizationL`: dividing the alternatization of
+  the underlying multilinear map by the arity factorial recovers an alternating map.
 -/
 
 public section
@@ -301,6 +304,23 @@ theorem map_linearDependent {R M N ι : Type*} [Ring R] [IsDomain R] [AddCommGro
     f v = 0 := by
   rw [← coe_toAlternatingMap]
   exact f.toAlternatingMap.map_linearDependent v h
+
+/-- Normalized alternatization recovers an alternating map when the arity factorial
+is nonzero in the scalar field. -/
+theorem inv_factorial_smul_alternatizationL
+    {𝕜 E F ι : Type*} [NormedField 𝕜] [AddCommGroup E] [Module 𝕜 E] [TopologicalSpace E]
+    [AddCommGroup F] [Module 𝕜 F] [TopologicalSpace F] [IsTopologicalAddGroup F]
+    [ContinuousConstSMul 𝕜 F] [Fintype ι] [DecidableEq ι]
+    [NeZero ((Fintype.card ι).factorial : 𝕜)] (φ : E [⋀^ι]→L[𝕜] F) :
+    ((Fintype.card ι).factorial : 𝕜)⁻¹ •
+      ContinuousMultilinearMap.alternatizationL φ.toContinuousMultilinearMap = φ := by
+  have h : ContinuousMultilinearMap.alternatizationL φ.toContinuousMultilinearMap =
+      ContinuousMultilinearMap.alternatization φ.toContinuousMultilinearMap := by
+    ext v
+    rw [ContinuousMultilinearMap.alternatizationL_apply,
+      ContinuousMultilinearMap.alternatization_apply_apply]
+  rw [h, ContinuousAlternatingMap.alternatization_toContinuousMultilinearMap,
+    ← Nat.cast_smul_eq_nsmul 𝕜, inv_smul_smul₀ (NeZero.ne ((Fintype.card ι).factorial : 𝕜))]
 
 end ContinuousAlternatingMap
 

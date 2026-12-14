@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Geometry.Manifold.VectorBundle.ContinuousAlternatingMap
 public import TauCeti.Geometry.Manifold.VectorBundle.ContinuousMultilinearMap
-import TauCeti.Analysis.Normed.Module.Alternating.Alternatization
+import TauCeti.Topology.Algebra.Module.Alternating.Basic
 import Mathlib.Geometry.Manifold.ContMDiff.NormedSpace
 
 /-!

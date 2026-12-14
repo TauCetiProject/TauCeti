@@ -6,18 +6,15 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Normed.Module.Alternating.Basic
-public import TauCeti.Topology.Algebra.Module.Alternating.Basic
 
 /-!
-# Norm bound and normalization of alternatization
+# Norm bound of alternatization
 
 Mathlib's `ContinuousMultilinearMap.alternatization` is the signed permutation sum, bundled as a
 continuous linear map in `ContinuousMultilinearMap.alternatizationL`. Here it gets its factorial
-norm bound (`ContinuousMultilinearMap.norm_alternatization_le`). Its value on alternating maps is
-given by the factorial identity in `TauCeti.Topology.Algebra.Module.Alternating.Basic`. Dividing by
-the factorial gives a retraction onto alternating maps when the factorial is nonzero in the scalar
-field (`ContinuousAlternatingMap.inv_factorial_smul_alternatizationL`), useful for transporting
-smoothness from multilinear maps.
+norm bound (`ContinuousMultilinearMap.norm_alternatization_le`). Its normalization by the
+factorial is `ContinuousAlternatingMap.inv_factorial_smul_alternatizationL` in
+`TauCeti.Topology.Algebra.Module.Alternating.Basic`.
 
 The construction uses Yury Kudryashov's alternatization in
 `Mathlib.Topology.Algebra.Module.Alternating.Basic`.
@@ -56,25 +53,3 @@ theorem norm_alternatization_le
         mul_assoc]
 
 end ContinuousMultilinearMap
-
-section Normalized
-
-variable {𝕜 E F ι : Type*} [NormedField 𝕜] [AddCommGroup E] [Module 𝕜 E] [TopologicalSpace E]
-  [AddCommGroup F] [Module 𝕜 F] [TopologicalSpace F] [IsTopologicalAddGroup F]
-  [ContinuousConstSMul 𝕜 F] [Fintype ι] [DecidableEq ι]
-
-/-- Normalized alternatization recovers an alternating map when the arity factorial
-is nonzero in the scalar field. -/
-theorem ContinuousAlternatingMap.inv_factorial_smul_alternatizationL
-    [NeZero ((Fintype.card ι).factorial : 𝕜)] (φ : E [⋀^ι]→L[𝕜] F) :
-    ((Fintype.card ι).factorial : 𝕜)⁻¹ •
-      ContinuousMultilinearMap.alternatizationL φ.toContinuousMultilinearMap = φ := by
-  have h : ContinuousMultilinearMap.alternatizationL φ.toContinuousMultilinearMap =
-      ContinuousMultilinearMap.alternatization φ.toContinuousMultilinearMap := by
-    ext v
-    rw [ContinuousMultilinearMap.alternatizationL_apply,
-      ContinuousMultilinearMap.alternatization_apply_apply]
-  rw [h, ContinuousAlternatingMap.alternatization_toContinuousMultilinearMap,
-    ← Nat.cast_smul_eq_nsmul 𝕜, inv_smul_smul₀ (NeZero.ne ((Fintype.card ι).factorial : 𝕜))]
-
-end Normalized
