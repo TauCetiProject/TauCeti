@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.GeometryOfNumbers.PosDefForm.Minimum
+import TauCeti.Data.Fin.Tuple.Append
 import TauCeti.LinearAlgebra.Matrix.PosDef.Basic
 
 /-!
@@ -16,7 +17,9 @@ form of rank `n + m` with diagonal blocks `A` and `B`, the coordinates of `A` co
 concatenated vector it evaluates as `(A ⊕ B)[(x, y)] = A[x] + B[y]`, its determinant is
 `det A · det B`, and, when both ranks are positive, its minimum is `min (min A) (min B)`: a
 nonzero integer vector `(x, y)` has `x ≠ 0` or `y ≠ 0`, and the minimum of each block is
-attained at a vector `(x, 0)` or `(0, y)`.
+attained at a vector `(x, 0)` or `(0, y)`. The minimal vectors of `A ⊕ B` are the vectors
+`(x, 0)` with `x` minimal for `A` and the vectors `(0, y)` with `y` minimal for `B` when
+`min A = min B`, and only those of the block with the smaller minimum when the minima differ.
 
 ## Main definitions
 
@@ -29,6 +32,12 @@ attained at a vector `(x, 0)` or `(0, y)`.
   the value of `A ⊕ B` at concatenated vectors are the sums of those of `A` and `B`.
 * `TauCeti.PosDefForm.det_blockSum`: `det (A ⊕ B) = det A · det B`.
 * `TauCeti.PosDefForm.minimum_blockSum`: in positive ranks, `min (A ⊕ B) = min (min A) (min B)`.
+* `TauCeti.PosDefForm.append_mem_minimalVectors_blockSum_iff`: the minimal vectors of `A ⊕ B`
+  in positive ranks.
+* `TauCeti.PosDefForm.minimalVectors_blockSum_of_minimum_eq`,
+  `TauCeti.PosDefForm.minimalVectors_blockSum_of_minimum_lt`,
+  `TauCeti.PosDefForm.minimalVectors_blockSum_of_minimum_lt'`: the minimal vectors of `A ⊕ B`
+  as images of those of `A` and `B`.
 -/
 
 public section
@@ -96,25 +105,95 @@ theorem minimum_blockSum [NeZero n] [NeZero m] (A : PosDefForm n) (B : PosDefFor
     (blockSum A B).minimum = min A.minimum B.minimum := by
   obtain ⟨x, hx, hxA⟩ := A.exists_eval_eq_minimum
   obtain ⟨y, hy, hyB⟩ := B.exists_eval_eq_minimum
-  have hx0 : Fin.append x (0 : Fin m → ℤ) ≠ 0 := fun h ↦
-    hx <| funext fun i ↦ by simpa using congrFun h (Fin.castAdd m i)
-  have hy0 : Fin.append (0 : Fin n → ℤ) y ≠ 0 := fun h ↦
-    hy <| funext fun i ↦ by simpa using congrFun h (Fin.natAdd n i)
   refine le_antisymm (le_min ?_ ?_) ((le_minimum_iff _).2 fun z hz ↦ ?_)
   · simpa [eval_blockSum_intCast_append, hxA, intCast_zero] using
-      (blockSum A B).minimum_le_eval hx0
+      (blockSum A B).minimum_le_eval (x := Fin.append x 0)
+        (Fin.append_eq_zero_iff.not.2 fun h ↦ hx h.1)
   · simpa [eval_blockSum_intCast_append, hyB, intCast_zero] using
-      (blockSum A B).minimum_le_eval hy0
-  rw [← Fin.append_castAdd_natAdd (f := z), eval_blockSum_intCast_append]
+      (blockSum A B).minimum_le_eval (x := Fin.append 0 y)
+        (Fin.append_eq_zero_iff.not.2 fun h ↦ hy h.2)
+  rw [← Fin.append_castAdd_natAdd (f := z)] at hz ⊢
+  rw [eval_blockSum_intCast_append]
   by_cases hu : (fun i ↦ z (Fin.castAdd m i)) = 0
-  · have hv : (fun i ↦ z (Fin.natAdd n i)) ≠ 0 := fun hv ↦ hz <| by
-      rw [← Fin.append_castAdd_natAdd (f := z)]
-      ext i
-      induction i using Fin.addCases <;> simp [congrFun hu, congrFun hv]
+  · have hv : (fun i ↦ z (Fin.natAdd n i)) ≠ 0 := fun hv ↦ hz (Fin.append_eq_zero_iff.2 ⟨hu, hv⟩)
     exact (min_le_right _ _).trans <| (B.minimum_le_eval hv).trans
       (le_add_of_nonneg_left (A.eval_nonneg _))
   · exact (min_le_left _ _).trans <| (A.minimum_le_eval hu).trans
       (le_add_of_nonneg_right (B.eval_nonneg _))
+
+/-- In positive ranks, a concatenated integer vector `(u, v)` is a minimal vector of `A ⊕ B`
+exactly when either `u` is a minimal vector of `A`, `v = 0` and `min A ≤ min B`, or `u = 0`, `v`
+is a minimal vector of `B` and `min B ≤ min A`. -/
+theorem append_mem_minimalVectors_blockSum_iff [NeZero n] [NeZero m] (A : PosDefForm n)
+    (B : PosDefForm m) {u : Fin n → ℤ} {v : Fin m → ℤ} :
+    Fin.append u v ∈ (blockSum A B).minimalVectors ↔
+      u ∈ A.minimalVectors ∧ v = 0 ∧ A.minimum ≤ B.minimum ∨
+        u = 0 ∧ v ∈ B.minimalVectors ∧ B.minimum ≤ A.minimum := by
+  simp only [mem_minimalVectors_iff, eval_blockSum_intCast_append, minimum_blockSum, ne_eq,
+    Fin.append_eq_zero_iff]
+  by_cases hu : u = 0 <;> by_cases hv : v = 0
+  · simp [hu, hv]
+  · have := B.minimum_le_eval hv
+    simp only [hu, hv, intCast_zero, map_zero, zero_add]
+    grind
+  · have := A.minimum_le_eval hu
+    simp only [hu, hv, intCast_zero, map_zero, add_zero]
+    grind
+  · have := A.minimum_le_eval hu
+    have := B.minimum_le_eval hv
+    have := A.minimum_pos
+    have := B.minimum_pos
+    simp only [hu, hv]
+    grind
+
+/-- If two forms have the same minimum, the minimal vectors of their orthogonal sum are the
+vectors `(x, 0)` with `x` minimal for `A` and the vectors `(0, y)` with `y` minimal for `B`. -/
+theorem minimalVectors_blockSum_of_minimum_eq (A : PosDefForm n) (B : PosDefForm m)
+    (h : A.minimum = B.minimum) :
+    (blockSum A B).minimalVectors =
+      (fun x ↦ Fin.append x 0) '' A.minimalVectors ∪ Fin.append 0 '' B.minimalVectors := by
+  rcases Nat.eq_zero_or_pos n with rfl | hn
+  · -- In rank zero the common minimum is `0`, so `B` has rank zero too.
+    obtain rfl : m = 0 := B.minimum_eq_zero_iff.1 (h ▸ A.minimum_fin_zero)
+    simp [(blockSum A B).minimalVectors_eq_empty_iff.2 rfl, A.minimalVectors_eq_empty_iff.2 rfl,
+      B.minimalVectors_eq_empty_iff.2 rfl]
+  have : NeZero n := ⟨hn.ne'⟩
+  have : NeZero m := ⟨fun hm ↦ A.minimum_pos.ne' (h.trans (B.minimum_eq_zero_iff.2 hm))⟩
+  ext z
+  rw [← Fin.append_castAdd_natAdd (f := z), append_mem_minimalVectors_blockSum_iff]
+  simp [h, Fin.append_inj, eq_comm (b := (0 : Fin _ → ℤ)), and_comm]
+
+/-- If `min A < min B`, the minimal vectors of `A ⊕ B` are the vectors `(x, 0)` with `x` minimal
+for `A`. -/
+theorem minimalVectors_blockSum_of_minimum_lt [NeZero n] (A : PosDefForm n) (B : PosDefForm m)
+    (h : A.minimum < B.minimum) :
+    (blockSum A B).minimalVectors = (fun x ↦ Fin.append x 0) '' A.minimalVectors := by
+  have : NeZero m := ⟨fun hm ↦ (A.minimum_nonneg.trans_lt h).ne' (B.minimum_eq_zero_iff.2 hm)⟩
+  ext z
+  rw [← Fin.append_castAdd_natAdd (f := z), append_mem_minimalVectors_blockSum_iff]
+  simp [h.le, h.not_ge, Fin.append_inj, eq_comm (b := (0 : Fin _ → ℤ)), and_comm]
+
+/-- If `min B < min A`, the minimal vectors of `A ⊕ B` are the vectors `(0, y)` with `y` minimal
+for `B`. -/
+theorem minimalVectors_blockSum_of_minimum_lt' [NeZero m] (A : PosDefForm n) (B : PosDefForm m)
+    (h : B.minimum < A.minimum) :
+    (blockSum A B).minimalVectors = Fin.append 0 '' B.minimalVectors := by
+  have : NeZero n := ⟨fun hn ↦ (B.minimum_nonneg.trans_lt h).ne' (A.minimum_eq_zero_iff.2 hn)⟩
+  ext z
+  rw [← Fin.append_castAdd_natAdd (f := z), append_mem_minimalVectors_blockSum_iff]
+  simp [h.le, h.not_ge, Fin.append_inj, eq_comm (b := (0 : Fin _ → ℤ)), and_comm]
+
+/-- The orthogonal sum `[2] ⊕ [3]` has determinant `6` and takes the value `5` at `(1, 1)`. -/
+example :
+    (blockSum (smulPos 2 two_pos ⟨1, .one⟩ : PosDefForm 1)
+        (smulPos 3 three_pos ⟨1, .one⟩ : PosDefForm 1)).val.det = 6 ∧
+      (blockSum (smulPos 2 two_pos ⟨1, .one⟩ : PosDefForm 1)
+        (smulPos 3 three_pos ⟨1, .one⟩ : PosDefForm 1)).eval (Fin.append ![1] ![1]) = 5 := by
+  refine ⟨?_, ?_⟩
+  · rw [det_blockSum, det_smulPos, det_smulPos]
+    norm_num
+  · rw [eval_blockSum, eval_smulPos, eval_smulPos]
+    norm_num [eval_apply]
 
 end PosDefForm
 
