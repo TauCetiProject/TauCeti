@@ -149,20 +149,27 @@ section Antipode
 
 variable [CommSemiring R] {M : Type x} [AddCommMonoid M] [Module R M]
 
+/-- A square `φ ∘ σ = (σ ⊗ id) ∘ ψ` of maps out of `H` lifts through `M ⊗ -` and reassociation:
+the coaction built from `φ`, after `id ⊗ σ`, is `(id ⊗ σ) ⊗ id` after the coaction built
+from `ψ`. -/
+private theorem assoc_symm_lTensor_lTensor_of_apply_eq {H : Type v} [AddCommMonoid H] [Module R H]
+    {σ : H →ₗ[R] H} {φ ψ : H →ₗ[R] H ⊗[R] H} (h : ∀ f, φ (σ f) = σ.rTensor H (ψ f))
+    (t : M ⊗[R] H) :
+    (TensorProduct.assoc R M H H).symm (φ.lTensor M (σ.lTensor M t)) =
+      (σ.lTensor M).rTensor H ((TensorProduct.assoc R M H H).symm (ψ.lTensor M t)) := by
+  rw [← LinearMap.lTensor_comp_apply, show φ ∘ₗ σ = σ.rTensor H ∘ₗ ψ from LinearMap.ext h,
+    LinearMap.lTensor_comp_apply]
+  exact (LinearMap.congr_fun (LinearMap.rTensor_lTensor_comp_assoc_symm H σ) _).symm
+
 /-- The antipode on the second factor turns the left translation coaction into the cofree
 coaction. -/
 theorem cofreeCoact_lTensor_antipode [Semiring H] [HopfAlgebra R H]
     (t : M ⊗[R] H) :
     cofreeCoact R H M ((HopfAlgebra.antipode R (A := H)).lTensor M t) =
       ((HopfAlgebra.antipode R (A := H)).lTensor M).rTensor H (leftCofreeCoact R H M t) := by
-  rw [cofreeCoact_def, leftCofreeCoact_def]
-  rw [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, ← LinearMap.lTensor_comp_apply,
-    show Coalgebra.comul ∘ₗ HopfAlgebra.antipode R =
-      (HopfAlgebra.antipode R (A := H)).rTensor H ∘ₗ leftRegularCoact R H from
-        LinearMap.ext comul_antipode_eq_rTensor_leftRegularCoact,
-    LinearMap.lTensor_comp_apply]
-  exact (LinearMap.congr_fun (LinearMap.rTensor_lTensor_comp_assoc_symm H
-    (HopfAlgebra.antipode R (A := H))) ((leftRegularCoact R H).lTensor M t)).symm
+  rw [cofreeCoact_def, leftCofreeCoact_def, LinearMap.comp_apply, LinearMap.comp_apply,
+    LinearEquiv.coe_toLinearMap]
+  exact assoc_symm_lTensor_lTensor_of_apply_eq comul_antipode_eq_rTensor_leftRegularCoact t
 
 /-- For commutative `H`, the antipode on the second factor turns the cofree coaction into the
 left translation coaction: inversion of the argument turns right translation into left
@@ -171,14 +178,9 @@ theorem leftCofreeCoact_lTensor_antipode [CommSemiring H] [HopfAlgebra R H]
     (t : M ⊗[R] H) :
     leftCofreeCoact R H M ((HopfAlgebra.antipode R (A := H)).lTensor M t) =
       ((HopfAlgebra.antipode R (A := H)).lTensor M).rTensor H (cofreeCoact R H M t) := by
-  rw [leftCofreeCoact_def, cofreeCoact_def]
-  rw [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, ← LinearMap.lTensor_comp_apply,
-    show leftRegularCoact R H ∘ₗ HopfAlgebra.antipode R =
-      (HopfAlgebra.antipode R (A := H)).rTensor H ∘ₗ Coalgebra.comul from
-        LinearMap.ext leftRegularCoact_antipode,
-    LinearMap.lTensor_comp_apply]
-  exact (LinearMap.congr_fun (LinearMap.rTensor_lTensor_comp_assoc_symm H
-    (HopfAlgebra.antipode R (A := H))) (Coalgebra.comul.lTensor M t)).symm
+  rw [leftCofreeCoact_def, cofreeCoact_def, LinearMap.comp_apply, LinearMap.comp_apply,
+    LinearEquiv.coe_toLinearMap]
+  exact assoc_symm_lTensor_lTensor_of_apply_eq leftRegularCoact_antipode t
 
 end Antipode
 
@@ -195,21 +197,25 @@ theorem liftBaseChange_pointCochain_comp_endOfPoint_leftCofree {A : Type*} [Comm
     letI := leftCofree R H M
     (pointCochain M g.ofConv).liftBaseChange A ∘ₗ endOfPoint (M ⊗[R] H) a.ofConv =
       (pointCochain M (a⁻¹ * g).ofConv).liftBaseChange A := by
-  let _ := leftCofree R H M
-  -- Source and target share a tensor type but carry different comodule structures.
-  let ι : @Hom R H (M ⊗[R] H) (M ⊗[R] H) _ _ _ _ _ _
-      (leftCofree R H M) _ _ (cofree R H M) :=
-    @Hom.mk R H (M ⊗[R] H) (M ⊗[R] H) _ _ _ _ _ _
-      (leftCofree R H M) _ _ (cofree R H M)
-      ((HopfAlgebra.antipode R (A := H)).lTensor M)
-      (LinearMap.ext fun t ↦ (cofreeCoact_lTensor_antipode t).symm)
+  -- The antipode on the second factor is the cofree lift `(ε ⊗ id) ∘ ρ` of the counit projection
+  -- along the left translation coaction `ρ`.
+  have hS : (cofreeCounit R H M).rTensor H ∘ₗ leftCofreeCoact R H M =
+      (HopfAlgebra.antipode R (A := H)).lTensor M := by
+    have hε : cofreeCounit R H M ∘ₗ (HopfAlgebra.antipode R (A := H)).lTensor M =
+        cofreeCounit R H M :=
+      LinearMap.ext cofreeCounit_lTensor_antipode
+    refine (hε ▸ eq_rTensor_comp_of_coact_comp_eq (leftCofreeCoact R H M)
+      (LinearMap.ext fun t ↦ ?_)).symm
+    rw [cofree_coact, ← cofreeCoact_def, LinearMap.comp_apply, LinearMap.comp_apply,
+      cofreeCoact_lTensor_antipode]
   have key (p : WithConv (H →ₐ[R] A)) :
       pointCochain M p.ofConv ∘ₗ (HopfAlgebra.antipode R (A := H)).lTensor M =
         pointCochain M (p⁻¹).ofConv :=
     LinearMap.ext (pointCochain_lTensor_antipode M p)
-  have h := @Hom.liftBaseChange_pointCochain_comp_endOfPoint R H A _ _ _ M _ _
-    (M ⊗[R] H) _ _ _ _ (leftCofree R H M) ι g⁻¹ a
-  rw [key, key, mul_inv_rev] at h
+  let _ := leftCofree R H M
+  have h := Hom.liftBaseChange_pointCochain_comp_endOfPoint (N := M ⊗[R] H)
+    (Hom.cofreeLift (C := H) (cofreeCounit R H M)) g⁻¹ a
+  rw [Hom.cofreeLift_toLinearMap, leftCofree_coact, hS, key, key, mul_inv_rev] at h
   simpa only [inv_inv] using h
 
 end Points

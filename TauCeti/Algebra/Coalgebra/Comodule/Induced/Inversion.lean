@@ -175,14 +175,8 @@ For a morphism of commutative Hopf algebras, this sends functions with
 noncomputable def leftInducedInversion : Hom R H (leftInduced f M) (induced f M) where
   toLinearMap := leftInducedInversionLinear f M
   map_coact := Hom.map_coact_of_comp_eq_id (inducedInversion f M)
-    (LinearMap.ext fun t ↦ Subtype.ext <| by
-      rw [LinearMap.comp_apply, Hom.coe_toLinearMap, LinearMap.id_apply,
-        leftInducedInversionLinear_apply, coe_inducedInversion_apply,
-        lTensor_antipode_lTensor_antipode])
-    (LinearMap.ext fun t ↦ Subtype.ext <| by
-      rw [LinearMap.comp_apply, Hom.coe_toLinearMap, LinearMap.id_apply]
-      rw [coe_inducedInversion_apply, leftInducedInversionLinear_apply,
-        lTensor_antipode_lTensor_antipode])
+    (LinearMap.ext fun t ↦ Subtype.ext <| by simp [leftInducedInversionLinear_apply])
+    (LinearMap.ext fun t ↦ Subtype.ext <| by simp [leftInducedInversionLinear_apply])
 
 /-- The inversion `leftInducedInversion` applies the antipode to the second factor. -/
 @[simp]
