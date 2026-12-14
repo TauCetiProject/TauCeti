@@ -37,8 +37,8 @@ compatibility under linear equivalences.
 * `Orientation.map_units_smul`, `Orientation.reindex_units_smul`: transport and reindexing commute
   with scaling by units.
 * `LinearEquiv.mapOrientation_refl`, `LinearEquiv.mapOrientation_trans`,
-  `LinearEquiv.mapOrientation_neg`: the transport `f_* ω` is functorial and commutes with
-  reversal.
+  `LinearEquiv.mapOrientation_symm`, `LinearEquiv.mapOrientation_neg`: the transport `f_* ω` is
+  functorial and commutes with reversal.
 * `Orientation.map_eq_map_iff_det_mul_pos`: `f` and `g` transport `x` to the same orientation
   if and only if `0 < det f * det g`.
 * `Orientation.map_eq_map_iff_det_pos`: two linear equivalences `S` and `T` transport `x` to the
@@ -183,6 +183,14 @@ theorem LinearEquiv.mapOrientation_trans (f : M ≃ₗ[R] N) (g : N ≃ₗ[R] P)
     (f.trans g).mapOrientation ω = g.mapOrientation (f.mapOrientation ω) := by
   rw [mapOrientation_apply, mapOrientation_apply, mapOrientation_apply, Orientation.map_trans,
     Orientation.map_reindex, Orientation.reindex_finCongr_reindex_finCongr]
+
+/-- Transporting along the inverse of a linear equivalence is the inverse transport. -/
+@[simp]
+theorem LinearEquiv.mapOrientation_symm (f : M ≃ₗ[R] N) :
+    f.symm.mapOrientation = f.mapOrientation.symm := by
+  ext ω
+  rw [Equiv.eq_symm_apply, ← mapOrientation_trans, LinearEquiv.symm_trans_self,
+    mapOrientation_refl]
 
 end CommSemiring
 

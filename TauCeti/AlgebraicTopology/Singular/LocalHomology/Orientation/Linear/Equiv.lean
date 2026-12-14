@@ -44,6 +44,9 @@ The identifications are functorial: the identity of `E` gives the identity
 (`LinearEquiv.orientationModuleEquiv_refl`), a composite of linear equivalences gives the
 composite of the identifications (`LinearEquiv.orientationModuleEquiv_trans`), and the inverse of
 a linear equivalence gives the inverse identification (`LinearEquiv.orientationModuleEquiv_symm`).
+The same holds for the identifications of the dual orientation lines
+(`LinearEquiv.dualOrientationModuleIso_refl`, `LinearEquiv.dualOrientationModuleIso_trans`,
+`LinearEquiv.dualOrientationModuleIso_symm`).
 
 For implicit atlases these identify the orientation line of the obstruction space
 `E_B = ⊕_(α ∈ B) E_α` with that of any other presentation of it, such as the product
@@ -63,7 +66,9 @@ For implicit atlases these identify the orientation line of the obstruction spac
   identification carries the trivialization of `ω` to the trivialization of `f_* ω`, and its
   inverse carries it back.
 * `LinearEquiv.orientationModuleEquiv_refl`, `LinearEquiv.orientationModuleEquiv_trans`,
-  `LinearEquiv.orientationModuleEquiv_symm`: functoriality.
+  `LinearEquiv.orientationModuleEquiv_symm`, `LinearEquiv.dualOrientationModuleIso_refl`,
+  `LinearEquiv.dualOrientationModuleIso_trans`, `LinearEquiv.dualOrientationModuleIso_symm`:
+  functoriality.
 
 ## References
 
@@ -237,5 +242,35 @@ theorem dualOrientationModuleIso_inv_baseChangeOrientationModuleEquiv (f : E ≃
   refine LinearMap.ext fun y ↦ ?_
   rw [dualOrientationModuleIso_inv_apply, LinearEquiv.coe_toLinearMap,
     LinearEquiv.coe_toLinearMap, baseChangeOrientationModuleEquiv_baseChange_orientationModuleEquiv]
+
+/-- The identification of the dual orientation lines along the identity is the identity. -/
+@[simp]
+theorem dualOrientationModuleIso_refl :
+    (LinearEquiv.refl ℝ E).dualOrientationModuleIso k = Iso.refl _ := by
+  refine Iso.ext (ModuleCat.hom_ext (LinearMap.ext fun φ ↦ LinearMap.ext fun y ↦ ?_))
+  rw [dualOrientationModuleIso_hom_apply, orientationModuleEquiv_refl, ← LinearEquiv.one_eq_refl,
+    LinearEquiv.baseChange_one, LinearEquiv.one_eq_refl, LinearEquiv.refl_symm,
+    LinearEquiv.refl_apply]
+  rfl
+
+/-- **The identification of the dual orientation lines along a composite** is the composite of the
+identifications. -/
+@[simp]
+theorem dualOrientationModuleIso_trans (f : E ≃ₗ[ℝ] F) (g : F ≃ₗ[ℝ] G) :
+    (f.trans g).dualOrientationModuleIso k =
+      f.dualOrientationModuleIso k ≪≫ g.dualOrientationModuleIso k := by
+  refine Iso.ext (ModuleCat.hom_ext (LinearMap.ext fun φ ↦ LinearMap.ext fun y ↦ ?_))
+  rw [dualOrientationModuleIso_hom_apply, Iso.trans_hom, ModuleCat.hom_comp, LinearMap.comp_apply,
+    dualOrientationModuleIso_hom_apply, dualOrientationModuleIso_hom_apply,
+    orientationModuleEquiv_trans, LinearEquiv.baseChange_trans, LinearEquiv.symm_trans_apply]
+
+/-- The identification of the dual orientation lines along the inverse of a linear equivalence is
+the inverse of the identification. -/
+@[simp]
+theorem dualOrientationModuleIso_symm (f : E ≃ₗ[ℝ] F) :
+    f.symm.dualOrientationModuleIso k = (f.dualOrientationModuleIso k).symm := by
+  refine Iso.ext (ModuleCat.hom_ext (LinearMap.ext fun φ ↦ LinearMap.ext fun y ↦ ?_))
+  rw [dualOrientationModuleIso_hom_apply, Iso.symm_hom, dualOrientationModuleIso_inv_apply,
+    orientationModuleEquiv_symm, LinearEquiv.baseChange_symm, LinearEquiv.symm_symm]
 
 end LinearEquiv

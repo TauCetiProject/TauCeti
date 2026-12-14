@@ -148,6 +148,7 @@ def partialVirtualCoefficientsCross :
 functional whose value at `y ∈ k ⊗ o(E_B)` is the value of the cross product
 `TauCeti.dualOrientationModuleCross` of `φ` and `ψ` at the image of `y` under the splitting
 `E_B ≃ E₁_(B₁) × E₂_(B₂)`. -/
+@[simp]
 theorem partialVirtualCoefficientsCross_apply
     (φ : (partialVirtualCoefficients ρ₁ k B.toLeft).obj (SingleObj.star _))
     (ψ : (partialVirtualCoefficients ρ₂ k B.toRight).obj (SingleObj.star _))
@@ -158,6 +159,9 @@ theorem partialVirtualCoefficientsCross_apply
         (φ ⊗ₜ ψ) ((LinearEquiv.piFinsetSum ℝ (Sum.elim E₁ E₂) B B.toLeft
           B.toRight).orientationModuleEquiv.baseChange ℤ k _ _ y) := by
   rw [partialVirtualCoefficientsCross]
+  -- `ModuleCat.hom_comp` cannot rewrite the composite: its middle object matches the source of
+  -- `LinearEquiv.dualOrientationModuleIso` only after unfolding `Sum.elim`, so `exact` unfolds
+  -- `(f ≫ g).hom x` to `g.hom (f.hom x)` instead.
   exact LinearEquiv.dualOrientationModuleIso_inv_apply k _ _ y
 
 /-- **The cross product of the dual orientation lines of a product atlas is equivariant**: an
@@ -190,22 +194,19 @@ theorem partialVirtualCoefficientsCross_comm (g : (α : B) → Sum.elim Γ₁ Γ
       (X := SingleObj.star _) (Y := SingleObj.star _) p.1).hom φ =
       (SignType.sign (LinearMap.det (Representation.externalPi (fun a : B.toLeft ↦ ρ₁ a) p.1)) :
         ℤ) • φ :=
-    (LinearMap.congr_fun (Representation.dualOrientationLine_map k _ _) φ).trans
-      (Representation.dual_baseChange_orientation_apply_eq_sign_det_smul _ _ φ)
+    Representation.dualOrientationLine_map_apply k _ _ φ
   have h₂ : ((partialVirtualCoefficients ρ₂ k B.toRight).map
       (X := SingleObj.star _) (Y := SingleObj.star _) p.2).hom ψ =
       (SignType.sign (LinearMap.det (Representation.externalPi (fun b : B.toRight ↦ ρ₂ b) p.2)) :
         ℤ) • ψ :=
-    (LinearMap.congr_fun (Representation.dualOrientationLine_map k _ _) ψ).trans
-      (Representation.dual_baseChange_orientation_apply_eq_sign_det_smul _ _ ψ)
+    Representation.dualOrientationLine_map_apply k _ _ ψ
   have h : ∀ x, ((partialVirtualCoefficients (sumElimRep ρ₁ ρ₂) k B).map
       (X := SingleObj.star _) (Y := SingleObj.star _) g).hom x =
       (SignType.sign (LinearMap.det (Representation.externalPi (fun b : B.toLeft ↦ ρ₁ b) p.1)) *
         SignType.sign (LinearMap.det (Representation.externalPi (fun b : B.toRight ↦ ρ₂ b) p.2)) :
           ℤ) • x := fun x ↦ by
     rw [← SignType.coe_mul, ← sign_mul]
-    exact (LinearMap.congr_fun (Representation.dualOrientationLine_map k _ _) x).trans <|
-      (Representation.dual_baseChange_orientation_apply_eq_sign_det_smul _ _ x).trans
+    exact (Representation.dualOrientationLine_map_apply k _ _ x).trans
       (congrArg (fun d : ℝ ↦ ((SignType.sign d : ℤ)) • x)
         ((det_externalPi_sumElimRep B g).trans (by rw [hp])))
   rw [h₁, h₂, h, ← TensorProduct.smul_tmul', TensorProduct.tmul_smul, map_zsmul, map_zsmul,
