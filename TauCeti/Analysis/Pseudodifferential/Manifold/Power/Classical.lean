@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Pseudodifferential.Manifold.Power
+public import TauCeti.Analysis.Pseudodifferential.Manifold.Power.Basic
 public import TauCeti.Geometry.Manifold.ContMDiffMap.L2
 import TauCeti.Analysis.Pseudodifferential.Manifold.Composition
 
