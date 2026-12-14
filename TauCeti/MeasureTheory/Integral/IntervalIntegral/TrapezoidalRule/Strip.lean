@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Calculus.FDeriv.Defs
 public import Mathlib.Analysis.Complex.Basic
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
+import TauCeti.Analysis.Complex.RealIdentity
 import TauCeti.Analysis.Fourier.Aliasing
 import TauCeti.Analysis.Fourier.Decay
 import TauCeti.Analysis.Fourier.FourierCoeffOn
@@ -65,8 +66,25 @@ private lemma norm_fourierCoeffOn_le_of_strip {f : ℂ → ℂ} {a M δ : ℝ}
     (fun z hz ↦ hM z (hsub hz)) n
   rw [fourierCoeff_eq_fourierCoeffOn 0] at h
   simp only [Function.Periodic.lift_coe, zero_add] at h
-  convert h using 4
-  field_simp
+  have hexp : 2 * π * |(n : ℝ)| * δ / (2 * π) = |(n : ℝ)| * δ := by field_simp
+  rwa [hexp] at h
+
+/-- The strip `|Im z| < a` is preconnected. -/
+private lemma isPreconnected_strip (a : ℝ) : IsPreconnected {z : ℂ | |z.im| < a} := by
+  have hS : {z : ℂ | |z.im| < a} = {z | -a < z.im} ∩ {z | z.im < a} := by
+    ext; simp [abs_lt]
+  exact hS ▸ ((convex_halfSpace_im_gt _).inter (convex_halfSpace_im_lt _)).isPreconnected
+
+/-- A function holomorphic on the strip `|Im z| < a`, `a > 0`, and `2π`-periodic on `ℝ` is
+`2π`-periodic on the whole strip, by the identity theorem. -/
+private lemma apply_add_two_pi_eq_of_strip {f : ℂ → ℂ} {a : ℝ} (ha : 0 < a)
+    (hf : DifferentiableOn ℂ f {z | |z.im| < a}) (hper : ∀ x : ℝ, f (x + 2 * π) = f x)
+    {z : ℂ} (hz : |z.im| < a) : f (z + 2 * π) = f z := by
+  have hshift : DifferentiableOn ℂ (fun z ↦ f (z + 2 * π)) {z | |z.im| < a} :=
+    hf.comp (by fun_prop) fun z hz ↦ by simpa using hz
+  exact hshift.eqOn_of_frequently_ofReal_eq hf
+    (isOpen_lt (continuous_abs.comp continuous_im) continuous_const) (isPreconnected_strip a)
+    (t₀ := 0) (by simpa using ha) (Frequently.of_forall hper) hz
 
 /-- The `N`-point trapezoidal rule minus the integral over `[0, 2π]` is `2π` times the
 difference of the trapezoidal value `sampleDFT N f 0` and the Fourier coefficient `c₀` of `f`. -/
@@ -151,21 +169,6 @@ theorem norm_trapezoid_sub_integral_le_of_strip {f : ℂ → ℂ} {a M : ℝ} (h
     (hM : ∀ z : ℂ, |z.im| < a → ‖f z‖ ≤ M) {N : ℕ} (hN : 0 < N) :
     ‖2 * π / N * ∑ j ∈ Finset.range N, f (2 * π * j / N) - ∫ x in (0 : ℝ)..2 * π, f x‖ ≤
       4 * π * M / (Real.exp (a * N) - 1) := by
-  -- By the identity theorem, `f` is `2π`-periodic on the connected open strip.
-  set S := {z : ℂ | |z.im| < a}
-  have hS : IsOpen S := isOpen_lt (continuous_abs.comp continuous_im) continuous_const
-  have hSc : IsPreconnected S := by
-    have hS' : S = Complex.imLm ⁻¹' Ioo (-a) a := Set.ext fun z ↦ by simp [S, abs_lt]
-    exact hS' ▸ ((convex_Ioo (-a) a).linear_preimage Complex.imLm).isPreconnected
-  have hshift : DifferentiableOn ℂ (fun z ↦ f (z + 2 * π)) S :=
-    hf.comp (by fun_prop) fun z hz ↦ by simpa [S] using hz
-  have hreal : Tendsto (fun t : ℝ ↦ (t : ℂ)) (𝓝[≠] 0) (𝓝[≠] 0) :=
-    tendsto_nhdsWithin_of_tendsto_nhds_of_eventually_within _
-      ((continuous_ofReal.tendsto' 0 0 ofReal_zero).mono_left nhdsWithin_le_nhds)
-      (eventually_nhdsWithin_of_forall fun t ht ↦ by simpa using ht)
-  have hper' : ∀ z : ℂ, |z.im| < a → f (z + 2 * π) = f z := fun z hz ↦
-    (hshift.analyticOnNhd hS).eqOn_of_preconnected_of_frequently_eq (hf.analyticOnNhd hS) hSc
-      (by simpa [S] using ha) (hreal.frequently (Frequently.of_forall hper)) hz
   -- The bound holds with `δ ∈ (0, a)` in place of `a`, and it is continuous in `δ` at `a`.
   have hne : Real.exp (a * N) - 1 ≠ 0 :=
     (sub_pos.2 (Real.one_lt_exp_iff.2 (by positivity))).ne'
@@ -174,6 +177,7 @@ theorem norm_trapezoid_sub_integral_le_of_strip {f : ℂ → ℂ} {a M : ℝ} (h
       (𝓝 (4 * π * M / (Real.exp (a * N) - 1))) :=
     ((continuousAt_const.div hden hne).tendsto).mono_left nhdsWithin_le_nhds
   exact ge_of_tendsto hlim (eventually_of_mem (Ioo_mem_nhdsLT ha) fun δ hδ ↦
-    norm_trapezoid_sub_integral_le_of_lt hf hper' hM hδ.1 hδ.2 hN)
+    norm_trapezoid_sub_integral_le_of_lt hf
+      (fun _ hz ↦ apply_add_two_pi_eq_of_strip ha hf hper hz) hM hδ.1 hδ.2 hN)
 
 end TauCeti
