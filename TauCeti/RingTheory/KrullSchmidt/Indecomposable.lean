@@ -33,6 +33,8 @@ local-endomorphism-ring theorem. Both are supplied here.
 
 * `TauCeti.isIndecomposableModule_iff_nontrivial_and_forall_isIdempotentElem`: indecomposability
   says exactly that `M` is nontrivial and `0` and `1` are the only idempotents of `Module.End A M`.
+* `TauCeti.isSimpleModule_of_isSemisimpleModule_of_forall_isIdempotentElem`: a nonzero
+  semisimple module whose only idempotent endomorphisms are `0` and `1` is simple.
 * `RingEquiv.isIndecomposableModule_iff`: modules with anti-isomorphic endomorphism rings, nonzero
   together, are indecomposable together.
 * `TauCeti.isIndecomposableModule_iff_isIndecomposableModule_of_algebraMap_surjective`:
@@ -233,6 +235,17 @@ theorem IsIndecomposableModule.isSimpleModule [IsSemisimpleModule A M]
   rcases h.eq_bot_or_eq_bot hNP with hN | hP
   · exact Or.inl hN
   · exact Or.inr (by simpa [hP] using hNP.sup_eq_top)
+
+/-- **A nonzero semisimple module with no nontrivial idempotent
+endomorphisms is simple.** If `M` is a nonzero semisimple module over a
+ring `A` and every idempotent endomorphism of `M` is `0` or `1`, then
+`M` is a simple `A`-module: the idempotent hypothesis makes `M`
+indecomposable, and an indecomposable semisimple module is simple. -/
+theorem isSimpleModule_of_isSemisimpleModule_of_forall_isIdempotentElem
+    [IsSemisimpleModule A M] [Nontrivial M]
+    (h : ∀ e : Module.End A M, IsIdempotentElem e → e = 0 ∨ e = 1) :
+    IsSimpleModule A M :=
+  (isIndecomposableModule_of_forall_isIdempotentElem h).isSimpleModule
 
 /-! ### Splitting off an indecomposable module -/
 
