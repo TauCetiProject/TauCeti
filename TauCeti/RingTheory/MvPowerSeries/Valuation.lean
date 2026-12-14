@@ -38,11 +38,13 @@ valuation on `MvPowerSeries σ R` (for an integral ring `R`) sending a nonzero p
 * `TauCeti.monomialValuationFrac`: extension to a fraction field `K`. For finite `σ`, the value
   group is `gcd(w) · ℤ`, rank-one discreteness holds iff `w ≠ 0`, and surjectivity holds iff
   `gcd(w) = 1`. The module also gives normalization and valuation-equivalence classification.
-* `TauCeti.monomialChartSubst`, `TauCeti.monomialChartSubstList`,
+* `TauCeti.monomialValuation_comap_monomialChartSubst`,
   `Valuation.comap_monomialChartSubstList_nil`, `Valuation.comap_monomialChartSubstList_cons`,
-  and `TauCeti.exists_monomialChartSubstList_comap_eq`: elementary monomial blow-up substitutions
-  `X j ↦ X i * X j` (`i ≠ j`) shift weights by `w j ↦ w i + w j`. For finite `σ`, every primitive
-  weight vector pulls back from a single-variable valuation via finitely many blow-ups.
+  and `TauCeti.exists_monomialChartSubstList_comap_eq`: pulling back monomial valuations along
+  the elementary monomial blow-up substitutions `X j ↦ X i * X j` (`i ≠ j`) from
+  `TauCeti.RingTheory.MvPowerSeries.MonomialChart` shifts weights by `w j ↦ w i + w j`. For
+  finite `σ`, every primitive weight vector pulls back from a single-variable valuation via
+  finitely many blow-ups.
 
 ## References
 

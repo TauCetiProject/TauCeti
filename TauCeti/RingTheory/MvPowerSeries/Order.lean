@@ -86,9 +86,9 @@ divisors `weightedOrder` and `order` multiply by `n` on `n`-th powers
 (`MvPowerSeries.weightedOrder_pow`, `MvPowerSeries.order_pow`); over any semiring, the zero
 weight assigns `0` to every nonzero series (`MvPowerSeries.weightedOrder_zero_weight`), scaling
 weights by `m ≠ 0` scales `weightedOrder` by `m` (`MvPowerSeries.weightedOrder_smul`), and
-`weightedOrder` transforms naturally under variable renaming
-(`MvPowerSeries.weightedOrder_renameEquiv`) and splitting off zero-weight variables
-(`MvPowerSeries.weightedOrder_sumAlgEquiv`).
+splitting off zero-weight variables preserves `weightedOrder`
+(`MvPowerSeries.weightedOrder_sumAlgEquiv`), while over a commutative semiring `weightedOrder`
+transforms naturally under variable renaming (`MvPowerSeries.weightedOrder_renameEquiv`).
 
 For two-variable series with linear coefficients one, the degree-one component is `X + Y`.
 Over a ring, vanishing of the constant coefficient then puts the remainder after subtracting

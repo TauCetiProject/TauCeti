@@ -14,9 +14,18 @@ import TauCeti.Data.Finsupp.Weight
 /-!
 # Monomial chart substitutions on multivariate power series
 
-The substitution `X j ↦ X i * X j` fixes all other variables. For distinct indices it is
-injective, and pulling back weighted order along it adds the weight of `X i` to that of `X j`.
-A list of these substitutions is applied in list order.
+Elementary monomial blow-up chart substitutions `X j ↦ X i * X j` (`i ≠ j`), fixing all other
+variables, model coordinate charts of toric blow-ups along coordinate strata and are used to
+descend primitive monomial valuations to single-variable valuations.
+
+## Main definitions and results
+
+* `TauCeti.monomialChartSubst`: the algebra endomorphism sending `X j ↦ X i * X j` and fixing
+  `X k` for `k ≠ j` (injective for `i ≠ j`).
+* `TauCeti.weightedOrder_monomialChartSubst`: for `i ≠ j`, pulling back weighted order along
+  `monomialChartSubst i j` adds the weight of `X i` to that of `X j`.
+* `TauCeti.monomialChartSubstList`: composition of a list of elementary chart substitutions,
+  applied in list order.
 -/
 
 public section
@@ -41,6 +50,12 @@ the other variables. -/
 noncomputable def monomialChartSubst [DecidableEq σ] (i j : σ) :
     MvPowerSeries σ R →ₐ[R] MvPowerSeries σ R :=
   substAlgHom (hasSubst_update_X_mul_X i j)
+
+/-- `monomialChartSubst i j` is Mathlib's `substAlgHom` for the family sending `j` to
+`X i * X j` and fixing every other variable. -/
+theorem monomialChartSubst_def [DecidableEq σ] (i j : σ) :
+    monomialChartSubst (R := R) i j = substAlgHom (hasSubst_update_X_mul_X i j) := by
+  rfl
 
 /-- `monomialChartSubst i j` sends `X j` to `X i * X j`. -/
 @[simp]
