@@ -162,17 +162,34 @@ theorem continuousOn_plumbedSphere (q : Puncture) (L : ℝ)
       Complex.equivRealProdCLM.symm z ≠ 1) ∧ Complex.equivRealProdCLM.symm z ≠ q.plumbingMap L 1} :=
   hu.mono fun _ hz ↦ Puncture.ne_endCenter hz.1 r
 
+/-- The real charts of the clamped plumbing maps of the inserted halves, for neck lengths `L μ`
+depending continuously on the member, are continuous jointly in the member and the point. -/
+private theorem continuous_realChart_radialClamp_plumbingMap_family (q : Puncture) {Λ : Type*}
+    [TopologicalSpace Λ] {L : Λ → ℝ} (hLc : Continuous L) :
+    Continuous fun z : Λ × ℝ × ℝ ↦ realChart (radialClamp q.endCenter (q.endRadius (L z.1 / 2))
+      (q.endRadius (L z.1 / 2 + 1)) ∘ q.plumbingMap (L z.1)) z.2 := by
+  refine continuous_iff_continuousAt.2 fun z ↦ ?_
+  simp only [realChart_apply, Function.comp_apply]
+  have hab := (q.endRadius_lt_endRadius_iff (x := L z.1 / 2 + 1) (y := L z.1 / 2)).2 (by linarith)
+  -- The radii and the plumbed point depend continuously on `z`, and the clamp is jointly
+  -- continuous in them.
+  have hp : Continuous fun z : Λ × ℝ × ℝ ↦ (q.endRadius (L z.1 / 2),
+      q.endRadius (L z.1 / 2 + 1), q.plumbingMap (L z.1) (Complex.equivRealProdCLM.symm z.2)) :=
+    (q.continuous_endRadius.comp ((hLc.comp continuous_fst).div_const 2)).prodMk
+      ((q.continuous_endRadius.comp (((hLc.comp continuous_fst).div_const 2).add
+        continuous_const)).prodMk ((q.continuous_uncurry_plumbingMap).comp
+          ((hLc.comp continuous_fst).prodMk
+            (Complex.equivRealProdCLM.symm.continuous.comp continuous_snd))))
+  exact Complex.equivRealProdCLM.continuous.continuousAt.comp
+    ((continuousAt_radialClamp_of_lt (q.endRadius_pos _) hab _).comp_of_eq hp.continuousAt rfl)
+
 /-- The real chart of the clamped plumbing map of the inserted half is continuous. -/
 private theorem continuous_realChart_radialClamp_plumbingMap (q : Puncture) (L : ℝ) :
     Continuous (realChart (radialClamp q.endCenter (q.endRadius (L / 2))
-      (q.endRadius (L / 2 + 1)) ∘ q.plumbingMap L)) := by
-  have hab := (q.endRadius_lt_endRadius_iff (x := L / 2 + 1) (y := L / 2)).2 (by linarith)
-  have hclamp := continuous_radialClamp q.endCenter (q.endRadius_pos (L / 2 + 1)) hab
-  have hψ : Continuous (q.plumbingMap L) :=
-    ((q.contDiff_plumbingMap L (n := 0)).restrict_scalars ℝ).continuous
-  -- the real chart of the clamped plumbing map is a composition of continuous maps
-  exact (Complex.equivRealProdCLM.continuous.comp ((hclamp.comp hψ).comp
-    Complex.equivRealProdCLM.symm.continuous)).congr fun z ↦ (realChart_apply _ z).symm
+      (q.endRadius (L / 2 + 1)) ∘ q.plumbingMap L)) :=
+  (continuous_realChart_radialClamp_plumbingMap_family q (L := fun _ : Unit ↦ L)
+    continuous_const).comp
+      (continuous_const.prodMk continuous_id : Continuous fun z : ℝ × ℝ ↦ ((), z))
 
 /-- The clamped plumbing map of the inserted half lands in the cylinder `ℂ ∖ {c_r}`. -/
 private theorem realChart_radialClamp_plumbingMap_mem (hq : q ≠ inf) (hr : r ≠ inf) (hrq : r ≠ q)
@@ -246,27 +263,6 @@ parameters, so in this section the neck lengths `L μ` depend continuously on th
 
 variable {X : Type*} [TopologicalSpace X] {q r : Puncture} {Λ : Type*} [TopologicalSpace Λ]
   {u : Λ → ℝ × ℝ → X} {L : Λ → ℝ}
-
-/-- The real charts of the clamped plumbing maps of the inserted halves, for neck lengths `L μ`
-depending continuously on the member, are continuous jointly in the member and the point. -/
-private theorem continuous_realChart_radialClamp_plumbingMap_family (q : Puncture)
-    (hLc : Continuous L) :
-    Continuous fun z : Λ × ℝ × ℝ ↦ realChart (radialClamp q.endCenter (q.endRadius (L z.1 / 2))
-      (q.endRadius (L z.1 / 2 + 1)) ∘ q.plumbingMap (L z.1)) z.2 := by
-  refine continuous_iff_continuousAt.2 fun z ↦ ?_
-  simp only [realChart_apply, Function.comp_apply]
-  have hab := (q.endRadius_lt_endRadius_iff (x := L z.1 / 2 + 1) (y := L z.1 / 2)).2 (by linarith)
-  -- The radii and the plumbed point depend continuously on `z`, and the clamp is jointly
-  -- continuous in them.
-  have hp : Continuous fun z : Λ × ℝ × ℝ ↦ (q.endRadius (L z.1 / 2),
-      q.endRadius (L z.1 / 2 + 1), q.plumbingMap (L z.1) (Complex.equivRealProdCLM.symm z.2)) :=
-    (q.continuous_endRadius.comp ((hLc.comp continuous_fst).div_const 2)).prodMk
-      ((q.continuous_endRadius.comp (((hLc.comp continuous_fst).div_const 2).add
-        continuous_const)).prodMk ((q.continuous_uncurry_plumbingMap).comp
-          ((hLc.comp continuous_fst).prodMk
-            (Complex.equivRealProdCLM.symm.continuous.comp continuous_snd))))
-  exact Complex.equivRealProdCLM.continuous.continuousAt.comp
-    ((continuousAt_radialClamp_of_lt (q.endRadius_pos _) hab _).comp_of_eq hp.continuousAt rfl)
 
 /-- **The inserted halves of a continuous family of maps** of the capped cylinder `ℂ ∖ {c_r}`, for
 neck lengths `L μ > 0` depending continuously on the member, are continuous jointly in the member

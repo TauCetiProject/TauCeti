@@ -228,12 +228,33 @@ theorem plumbedInsertedMap_endChart_of_le {s : ℝ} (hs : s ≤ -(L / 2)) (t : �
       (sub_nonpos.2 ((q.endRadius_le_endRadius_iff).2 (by linarith)))
     simpa using (by linarith : s + L ≤ L / 2)
 
+/-- The radial clamps of the receiving halves, for neck lengths `L μ` depending continuously on
+the member, are continuous jointly in the member and the point of the pair of pants. -/
+private theorem continuousOn_realChart_radialClamp_receiving_family (q : Puncture) {Λ : Type*}
+    [TopologicalSpace Λ] {L : Λ → ℝ} (hLc : Continuous L) :
+    ContinuousOn (fun z : Λ × ℝ × ℝ ↦ realChart (radialClamp q.endCenter
+      (q.endRadius (L z.1 / 2)) (q.endRadius (L z.1 / 2 - 1))) z.2)
+      (univ ×ˢ thricePuncturedSphereReal) := by
+  refine fun z hz ↦ ContinuousAt.continuousWithinAt ?_
+  simp only [realChart_apply]
+  have hab := (q.endRadius_lt_endRadius_iff (x := L z.1 / 2) (y := L z.1 / 2 - 1)).2 (by linarith)
+  have hp : Continuous fun z : Λ × ℝ × ℝ ↦ (q.endRadius (L z.1 / 2),
+      q.endRadius (L z.1 / 2 - 1), Complex.equivRealProdCLM.symm z.2) := by
+    fun_prop
+  -- Off the center `c_q`, which is not a point of the pair of pants, the clamp is jointly
+  -- continuous in its radii and the point.
+  exact Complex.equivRealProdCLM.continuous.continuousAt.comp
+    ((continuousAt_radialClamp_of_ne hab.ne
+      (ne_endCenter (mem_thricePuncturedSphereReal_iff.1 hz.2) q)).comp_of_eq
+        hp.continuousAt rfl)
+
 /-- The radial clamp of the receiving half is continuous on the pair of pants. -/
 private theorem continuousOn_realChart_radialClamp_receiving (q : Puncture) (L : ℝ) :
     ContinuousOn (realChart (radialClamp q.endCenter (q.endRadius (L / 2))
-      (q.endRadius (L / 2 - 1)))) thricePuncturedSphereReal := fun _ hz ↦
-  (contDiffAt_realChart_of_real (n := 0) (contDiffAt_radialClamp _ _ _
-    (ne_endCenter (mem_thricePuncturedSphereReal_iff.1 hz) q))).continuousAt.continuousWithinAt
+      (q.endRadius (L / 2 - 1)))) thricePuncturedSphereReal :=
+  (continuousOn_realChart_radialClamp_receiving_family q (L := fun _ : Unit ↦ L)
+    continuous_const).comp (continuous_const.prodMk continuous_id :
+      Continuous fun z : ℝ × ℝ ↦ ((), z)).continuousOn fun _ hz ↦ ⟨mem_univ _, hz⟩
 
 /-- The radial clamp of the receiving half maps the pair of pants into the plumbed sphere. -/
 private theorem mapsTo_realChart_radialClamp_receiving (hq : q ≠ inf) (hL : 2 < L) :
@@ -427,26 +448,6 @@ section Family
 
 variable {X : Type*} [TopologicalSpace X] {q : Puncture} {L : ℝ} {Λ : Type*} [TopologicalSpace Λ]
   {u : Λ → ℝ × ℝ → X}
-
-/-- The radial clamps of the receiving halves, for neck lengths `L μ` depending continuously on
-the member, are continuous jointly in the member and the point of the pair of pants. -/
-private theorem continuousOn_realChart_radialClamp_receiving_family (q : Puncture) {L : Λ → ℝ}
-    (hLc : Continuous L) :
-    ContinuousOn (fun z : Λ × ℝ × ℝ ↦ realChart (radialClamp q.endCenter
-      (q.endRadius (L z.1 / 2)) (q.endRadius (L z.1 / 2 - 1))) z.2)
-      (univ ×ˢ thricePuncturedSphereReal) := by
-  refine fun z hz ↦ ContinuousAt.continuousWithinAt ?_
-  simp only [realChart_apply]
-  have hab := (q.endRadius_lt_endRadius_iff (x := L z.1 / 2) (y := L z.1 / 2 - 1)).2 (by linarith)
-  have hp : Continuous fun z : Λ × ℝ × ℝ ↦ (q.endRadius (L z.1 / 2),
-      q.endRadius (L z.1 / 2 - 1), Complex.equivRealProdCLM.symm z.2) := by
-    fun_prop
-  -- Off the center `c_q`, which is not a point of the pair of pants, the clamp is jointly
-  -- continuous in its radii and the point.
-  exact Complex.equivRealProdCLM.continuous.continuousAt.comp
-    ((continuousAt_radialClamp_of_ne hab.ne
-      (ne_endCenter (mem_thricePuncturedSphereReal_iff.1 hz.2) q)).comp_of_eq
-        hp.continuousAt rfl)
 
 /-- **The receiving halves of a continuous family of maps** `u μ` of the plumbed spheres `Σ_{L μ}`,
 for neck lengths `L μ > 2` depending continuously on the member, form a continuous family of maps
