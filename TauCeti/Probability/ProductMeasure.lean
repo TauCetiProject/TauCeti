@@ -57,6 +57,8 @@ The finite-cylinder formula gives positivity on nonempty open sets and the Haar 
   sends `Measure.infinitePi P` to the product of the reindexed family.
 * `TauCeti.measurePreserving_piecewise_infinitePi`: keeping the coordinates of one sample on a set
   `s` and taking those of an independent sample off `s` preserves `Measure.infinitePi P`.
+* `TauCeti.measurePreserving_finset_piecewise_infinitePi`: the same for a finite set of indices,
+  with `Finset.piecewise`.
 * `TauCeti.infinitePi_iInter_preimage_reindex_eq_prod_cylinder`: the product formula for the
   measure of an intersection of cylinders reindexed along injective maps onto pairwise disjoint
   blocks of coordinates.
@@ -230,6 +232,15 @@ theorem measurePreserving_piecewise_infinitePi {ι : Type*} {X : ι → Type*}
   congr 1
   funext i
   by_cases hi : i ∈ s <;> simp [f, hi]
+
+/-- **Resampling the coordinates off a finite set preserves product measures.** The form of
+`TauCeti.measurePreserving_piecewise_infinitePi` for `Finset.piecewise`. -/
+theorem measurePreserving_finset_piecewise_infinitePi {ι : Type*} {X : ι → Type*}
+    [∀ i, MeasurableSpace (X i)] (P : ∀ i, Measure (X i)) [∀ i, IsProbabilityMeasure (P i)]
+    (F : Finset ι) [∀ i, Decidable (i ∈ F)] :
+    MeasurePreserving (fun z : (∀ i, X i) × (∀ i, X i) ↦ F.piecewise z.1 z.2)
+      ((Measure.infinitePi P).prod (Measure.infinitePi P)) (Measure.infinitePi P) := by
+  simpa only [Finset.piecewise_coe] using measurePreserving_piecewise_infinitePi P (F : Set ι)
 
 /-- **Product formula for reindexed cylinders over disjoint blocks.** Let `e i : ι → ι` be
 injective and let the blocks `e i '' I i` of finite sets of indices `I i` be pairwise disjoint.

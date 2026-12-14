@@ -95,8 +95,7 @@ private theorem measureReal_piecewise_mem_ae_eq_condExp (F : Finset ι) {A : Set
     (hA : MeasurableSet A) :
     (fun x ↦ (Measure.infinitePi P).real {y | F.piecewise x y ∈ A}) =ᵐ[Measure.infinitePi P]
       (Measure.infinitePi P)[A.indicator 1 | Filtration.piFinset F] := by
-  have hmp := measurePreserving_piecewise_infinitePi P (F : Set ι)
-  simp only [Finset.piecewise_coe] at hmp
+  have hmp := measurePreserving_finset_piecewise_infinitePi P F
   refine ((condExp_piFinset_infinitePi_ae_eq P F (f := A.indicator 1)
     ((integrable_const (1 : ℝ)).indicator hA)).trans
     (ae_of_all _ fun x ↦ ?_)).symm
@@ -116,8 +115,7 @@ private theorem integral_measureReal_piecewise_mem (F : Finset ι) {A : Set (ι 
 private theorem measurable_measureReal_piecewise_mem (F : Finset ι) {A : Set (ι → Prop)}
     (hA : MeasurableSet A) :
     Measurable fun x ↦ (Measure.infinitePi P).real {y | F.piecewise x y ∈ A} := by
-  have hmp := measurePreserving_piecewise_infinitePi P (F : Set ι)
-  simp only [Finset.piecewise_coe] at hmp
+  have hmp := measurePreserving_finset_piecewise_infinitePi P F
   exact (measurable_measure_prodMk_left (hmp.measurable hA)).ennreal_toReal
 
 /-- **Harris's inequality for the resampling averages.** For measurable upper sets `A` and `B`,
@@ -129,22 +127,21 @@ private theorem measureReal_mul_le_integral_mul (F : Finset ι) {A B : Set (ι �
       ∫ x, (Measure.infinitePi P).real {y | F.piecewise x y ∈ A} *
         (Measure.infinitePi P).real {y | F.piecewise x y ∈ B} ∂Measure.infinitePi P := by
   set μ := Measure.infinitePi P
-  -- Each average is a function of the coordinates in `F`, read through `ext`.
-  let ext : (F → Prop) → ι → Prop := fun a i ↦ if h : i ∈ F then a ⟨i, h⟩ else False
+  -- Each average is a function of the coordinates in `F`, read through `updateFinset`.
+  let ext : (F → Prop) → ι → Prop := Function.updateFinset (fun _ ↦ False) F
   have hext : Monotone ext := fun a a' h i ↦ by
-    by_cases hi : i ∈ F <;> simp only [ext, hi, dite_true, dite_false]
+    by_cases hi : i ∈ F <;> simp only [ext, Function.updateFinset, hi, dite_true, dite_false]
     · exact h _
     · exact le_rfl
   let Φ : Set (ι → Prop) → (F → Prop) → ℝ := fun C a ↦ μ.real {y | F.piecewise (ext a) y ∈ C}
   have hΦ : ∀ C x, Φ C (F.restrict x) = μ.real {y | F.piecewise x y ∈ C} := fun C x ↦ by
     have : ∀ y, F.piecewise (ext (F.restrict x)) y = F.piecewise x y := fun y ↦ by
       funext i
-      by_cases hi : i ∈ F <;> simp [ext, hi]
+      by_cases hi : i ∈ F <;> simp [ext, Function.updateFinset, hi]
     simp only [Φ, this]
-  have hmap : ∀ h : (F → Prop) → ℝ,
-      ∫ a, h a ∂Measure.pi (fun i : F ↦ P i) = ∫ x, h (F.restrict x) ∂μ := fun h ↦ by
-    rw [← Measure.infinitePi_map_restrict, integral_map (Finset.measurable_restrict F).aemeasurable
-      (measurable_of_finite h).aestronglyMeasurable]
+  have hmap (h : (F → Prop) → ℝ) :
+      ∫ a, h a ∂Measure.pi (fun i : F ↦ P i) = ∫ x, h (F.restrict x) ∂μ :=
+    (integral_restrict_infinitePi P (measurable_of_finite h).aestronglyMeasurable).symm
   have hmono : ∀ C : Set (ι → Prop), IsUpperSet C → Monotone (Φ C) := fun C hC ↦
     (monotone_measureReal_piecewise_mem P F hC).comp hext
   calc μ.real A * μ.real B

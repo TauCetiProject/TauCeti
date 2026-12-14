@@ -44,26 +44,22 @@ private theorem condExp_piFinset_infinitePi_ae_eq_of_stronglyMeasurable [Decidab
     (Measure.infinitePi P)[f | Filtration.piFinset F] =ᵐ[Measure.infinitePi P]
       fun x ↦ ∫ y, f (F.piecewise x y) ∂Measure.infinitePi P := by
   set μ := Measure.infinitePi P
-  have hmp := measurePreserving_piecewise_infinitePi P (F : Set ι)
-  simp only [Finset.piecewise_coe] at hmp
+  have hmp := measurePreserving_finset_piecewise_infinitePi P F
   -- The resampled function is integrable for the product of two copies of `μ`.
   have hint : Integrable (fun z : (∀ i, X i) × (∀ i, X i) ↦ f (F.piecewise z.1 z.2))
       (μ.prod μ) :=
     (hmp.integrable_comp hfi.aestronglyMeasurable).2 hfi
   -- The partial integral is a function of the coordinates in `F` only.
-  let ext : (∀ i : F, X i) → (∀ i, X i) → ∀ i, X i :=
-    fun a y i ↦ if h : i ∈ F then a ⟨i, h⟩ else y i
-  have hext : ∀ x y, F.piecewise x y = ext (F.restrict x) y := fun x y ↦ by
+  have hext (x y : ∀ i, X i) : F.piecewise x y = Function.updateFinset y F (F.restrict x) := by
     funext i
-    by_cases hi : i ∈ F <;> simp [ext, Finset.piecewise, hi]
-  have hextm : Measurable fun z : (∀ i : F, X i) × (∀ i, X i) ↦ ext z.1 z.2 := by
-    refine Measurable.of_eval fun i ↦ ?_
-    by_cases hi : i ∈ F <;> simp only [ext, hi, dite_true, dite_false] <;> fun_prop
+    by_cases hi : i ∈ F <;> simp [Function.updateFinset, Finset.piecewise, hi]
   have hgm : StronglyMeasurable[Filtration.piFinset F]
       fun x ↦ ∫ y, f (F.piecewise x y) ∂μ := by
     simp_rw [hext]
-    exact (StronglyMeasurable.integral_prod_right (f := fun a y ↦ f (ext a y))
-      (hf.comp_measurable hextm)).comp_measurable (comap_measurable _)
+    exact (StronglyMeasurable.integral_prod_right
+      (f := fun a y ↦ f (Function.updateFinset y F a))
+      (hf.comp_measurable (measurable_updateFinset'.comp measurable_swap))).comp_measurable
+        (comap_measurable _)
   have hm : (Filtration.piFinset F : MeasurableSpace (∀ i, X i)) ≤ MeasurableSpace.pi :=
     Filtration.le _ F
   refine (ae_eq_condExp_of_forall_setIntegral_eq hm hfi
@@ -99,8 +95,7 @@ theorem condExp_piFinset_infinitePi_ae_eq [DecidableEq ι] {E : Type*} [NormedAd
     (Measure.infinitePi P)[f | Filtration.piFinset F] =ᵐ[Measure.infinitePi P]
       fun x ↦ ∫ y, f (F.piecewise x y) ∂Measure.infinitePi P := by
   -- Replace `f` by a strongly measurable version; both sides change only on a null set.
-  have hmp := measurePreserving_piecewise_infinitePi P (F : Set ι)
-  simp only [Finset.piecewise_coe] at hmp
+  have hmp := measurePreserving_finset_piecewise_infinitePi P F
   have hcomp := hmp.quasiMeasurePreserving.ae_eq_comp hf.1.ae_eq_mk
   refine (condExp_congr_ae hf.1.ae_eq_mk).trans <|
     (condExp_piFinset_infinitePi_ae_eq_of_stronglyMeasurable P F hf.1.stronglyMeasurable_mk
