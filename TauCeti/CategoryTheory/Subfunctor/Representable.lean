@@ -11,7 +11,7 @@ public import Mathlib.CategoryTheory.Subfunctor.Sieves
 public import Mathlib.CategoryTheory.Yoneda
 public import TauCeti.CategoryTheory.Subfunctor.Image
 
-import Mathlib.CategoryTheory.Limits.Types.Pullbacks
+import TauCeti.CategoryTheory.Subfunctor.Pullback
 
 /-!
 # Representations of subfunctors
@@ -43,7 +43,7 @@ units (with `φ` a localization).
 
 public section
 
-open CategoryTheory Limits Opposite
+open CategoryTheory Opposite
 
 universe u v u' v' w
 
@@ -263,15 +263,11 @@ theorem relativelyRepresentable_ι_of_forall_exists_epi {C : Type u} [Category.{
   have hrange : Subfunctor.range (uliftCoyoneda.{w}.map φ.op ≫ uliftCoyonedaEquiv.symm y) ≤ U := by
     rintro D _ ⟨⟨k⟩, rfl⟩
     simpa using (hU (φ ≫ k)).2 ⟨k, rfl⟩
-  refine ⟨op B, φ.op, Subfunctor.lift _ hrange,
-    IsPullback.of_forall_isPullback_app fun D ↦ (Types.isPullback_iff _ _ _ _).2 ⟨?_, ?_, ?_⟩⟩
-  · exact congrArg (fun f ↦ f.app D) (Subfunctor.lift_ι _ hrange)
-  · rintro ⟨k₁⟩ ⟨k₂⟩ ⟨-, hk⟩
-    exact ULift.ext ((cancel_epi φ).1 (congrArg ULift.down hk))
-  · rintro ⟨x, hx⟩ ⟨k⟩ hxk
-    have hxk : Y.map k y = x := by simpa using hxk.symm
-    obtain ⟨k', rfl⟩ := (hU k).1 (hxk ▸ hx)
-    exact ⟨⟨k'⟩, Subtype.ext (by simpa using hxk), rfl⟩
+  refine ⟨op B, φ.op, Subfunctor.lift _ hrange, NatTrans.isPullback_of_preimage_range _ _ _ _
+    (Subfunctor.lift_ι _ hrange) ?_⟩
+  -- The pull-back of `U` along the point `y` consists of the morphisms that factor through `φ`.
+  ext D ⟨k⟩
+  simpa [Subfunctor.range_ι, ULift.ext_iff] using hU k
 
 end CategoryTheory.Subfunctor
 
