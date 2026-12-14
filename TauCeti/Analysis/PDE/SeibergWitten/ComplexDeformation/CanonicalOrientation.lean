@@ -236,6 +236,7 @@ theorem isCompactOperator_deformationHomotopyRealSobolev_sub (t t' s : ℝ) :
     (complexifyLinearMap_deformationHomotopyCoordSection_mem o J hJo t)
     (complexifyLinearMap_deformationHomotopyCoordSection_mem o J hJo t')
     (complexifyLinearMap_deformationHomotopyCoordSection_sub_mem o J hJo t t') zero_lt_one hψ hρψ
+    (le_refl (s - 1))
 
 /-- The almost complex structure of the real Sobolev space `H^s(M; Λ¹ T*M)` given by `J₁`
 (`TauCeti.sectionChartRealSobolevComplexStructure`). -/

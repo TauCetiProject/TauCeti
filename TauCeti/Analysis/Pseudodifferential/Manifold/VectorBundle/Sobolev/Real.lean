@@ -36,8 +36,8 @@ canonical orientations of real elliptic operators are built.
   (`TauCeti.isComplexLinearMap_sectionChartSobolevExtension`,
   `TauCeti.isComplexLinearMap_sectionChartRealSobolevExtension`).
 * **Compact differences.** If the complexifications of two real operators `A` and `B` of order `m`
-  differ by an operator of order `m' < m`, their real realizations `H^s → H^(s - m)` differ by a
-  compact operator (`TauCeti.isCompactOperator_sectionChartRealSobolevExtension_sub`), by
+  differ by an operator of order `m' < m`, their real realizations `H^s → H^q`, `q ≤ s - m`, differ
+  by a compact operator (`TauCeti.isCompactOperator_sectionChartRealSobolevExtension_sub`), by
   Rellich's theorem.
 * **Canonical orientations.** If moreover `A` is elliptic, on a compact manifold, and intertwines
   bundle maps `K` and `K'` squaring to `-1`, then the realization of `A` is a complex-linear
@@ -330,9 +330,9 @@ theorem isCompactOperator_restrictScalars_sectionChartSobolevExtension_sub_of_me
 
 /-- **Real realizations with the same principal part differ by a compact operator.** Let `A` and
 `B` be real operators `Γ(E) → Γ(E')` whose complexifications have order `m` and differ by an
-operator of order `m' < m`. Their real realizations `H^s(M; E) → H^(s - m)(M; E')` differ by a
-compact operator: the difference factors through the compact inclusion
-`H^(s - m') ⊆ H^(s - m)`. -/
+operator of order `m' < m`. Their real realizations `H^s(M; E) → H^q(M; E')`, `q ≤ s - m`, differ
+by a compact operator: the difference factors through the compact inclusion
+`H^(s - m') ⊆ H^q`. -/
 theorem isCompactOperator_sectionChartRealSobolevExtension_sub
     {A B : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); F, E⟯ →ₗ[ℝ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); G, E'⟯}
     (hA : complexifyLinearMap A ∈ sectionClassicalPseudodifferentialOperators m)
@@ -340,27 +340,25 @@ theorem isCompactOperator_sectionChartRealSobolevExtension_sub
     {m' : ℝ} (hBA : complexifyLinearMap B - complexifyLinearMap A ∈
       sectionClassicalPseudodifferentialOperators m') (hm : m' < m)
     (hψ : ∀ x, ∑ i, (e i).cutoffPullback (he i) (ψ i) 1 x = 1)
-    (hρψ : ∀ i, ∀ y ∈ tsupport (ψ i), ρ i ((e i).symm y) = 1) :
+    (hρψ : ∀ i, ∀ y ∈ tsupport (ψ i), ρ i ((e i).symm y) = 1) (hq : q ≤ s - m) :
     IsCompactOperator ⇑(sectionChartRealSobolevExtension he ψ t ρ hρ b he' φ t' χ hχ b' hb hb'
         (complexifyLinearMap_conjEquiv B)
-        (sectionChartSobolevExtension_toSectionChartSobolevSpace_of_mem hB hψ hρψ
-          (le_refl (s - m))) -
+        (sectionChartSobolevExtension_toSectionChartSobolevSpace_of_mem hB hψ hρψ hq) -
       sectionChartRealSobolevExtension he ψ t ρ hρ b he' φ t' χ hχ b' hb hb'
         (complexifyLinearMap_conjEquiv A)
-        (sectionChartSobolevExtension_toSectionChartSobolevSpace_of_mem hA hψ hρψ
-          (le_refl (s - m)))) := by
+        (sectionChartSobolevExtension_toSectionChartSobolevSpace_of_mem hA hψ hρψ hq)) := by
   -- The difference of the real realizations is the restriction of the difference of the
   -- extensions, which is compact.
   have hK := isCompactOperator_restrictScalars_sectionChartSobolevExtension_sub_of_mem he ψ t ρ hρ b
-    he' φ t' χ hχ b' hA hB hBA hm hψ hρψ (le_refl (s - m))
+    he' φ t' χ hχ b' hA hB hBA hm hψ hρψ hq
   refine (congrArg IsCompactOperator (funext fun x ↦ Subtype.ext ?_)).mp
     (hK.restrictEigenspace_sub
       (sectionChartSobolevExtension_comp_sectionChartSobolevConj he ψ t ρ hρ b he' φ t' χ hχ b' hb
         hb' (complexifyLinearMap_conjEquiv A)
-        (sectionChartSobolevExtension_toSectionChartSobolevSpace_of_mem hA hψ hρψ le_rfl))
+        (sectionChartSobolevExtension_toSectionChartSobolevSpace_of_mem hA hψ hρψ hq))
       (sectionChartSobolevExtension_comp_sectionChartSobolevConj he ψ t ρ hρ b he' φ t' χ hχ b' hb
         hb' (complexifyLinearMap_conjEquiv B)
-        (sectionChartSobolevExtension_toSectionChartSobolevSpace_of_mem hB hψ hρψ le_rfl)) 1)
+        (sectionChartSobolevExtension_toSectionChartSobolevSpace_of_mem hB hψ hρψ hq)) 1)
   simp [coe_sectionChartRealSobolevExtension_apply]
 
 end Realization
