@@ -18,10 +18,9 @@ For `V = (J, x)` over a CM field `E` and a grading `Y` of `J` with `X`-block and
 the rational points `R(E)` of the adelic Bessel group `R(𝔸) ⊆ G(s)` are cocompact. The Levi part
 `p(g) ∈ G(1) = U(X)(𝔸)` of `g ∈ R(𝔸)` is moved into a compact set by a rational point of the
 definite group `U(X)`; the unipotent part, unitriangular in rational coordinates, is then moved
-into bounded frames by a rational unitriangular matrix
-(`TauCeti.exists_mem_unitriangularSubgroup_mul_map_apply_mem`) and into a compact set by a
-rational unitriangular isometry
-(`TauCeti.FramedHermitianSpace.exists_isCompact_forall_exists_rationalEmbedding_mul_mem`).
+into bounded frames by a rational unitriangular matrix and into a compact set by a rational
+unitriangular isometry (`exists_isCompact_forall_exists_rationalEmbedding_mul_mem`). The unipotent
+step needs no `N ≠ 0`.
 
 ## Main results
 
@@ -29,8 +28,9 @@ rational unitriangular isometry
   graded coordinates.
 * `TauCeti.FramedHermitianSpace.besselLeviSection_mem_besselRationalPoints`: the section
   `σ : G(1) → R(𝔸)` carries the rational points of the standard space into `R(E)`.
-* `…_besselRationalPoints_mul_mem_of_mem_gradedUnipotent`: the unipotent step, a compact
-  `K ⊆ G(s)` containing some `β μ`, `β ∈ R(E)`, for every `μ` with unipotent graded coordinates.
+* `exists_isCompact_forall_exists_besselRationalPoints_mul_mem_of_mem_gradedUnipotent`:
+  the unipotent step, a compact `K ⊆ G(s)` containing some `β μ`, `β ∈ R(E)`, for every `μ` with
+  unipotent graded coordinates.
 * `TauCeti.FramedHermitianSpace.exists_isCompact_forall_exists_besselRationalPoints_mul_mem`:
   a compact set `K ⊆ G(s)` such that every `g ∈ R(𝔸)` has a rational `γ ∈ R(E)` with `γ g ∈ K`.
 
@@ -113,7 +113,7 @@ private theorem strictBlockTriangular_of_mem_gradedUnipotent {μ : adelicUnitary
         GL ι 𝔸ᶠ[E]) : Matrix ι ι 𝔸ᶠ[E]) i l)) - 1).StrictBlockTriangular
       fun i ↦ -gradedGrade X m (Y.indexEquiv i) := fun i l h ↦ by
   have h' : gradedGrade X m (Y.indexEquiv i) ≤ gradedGrade X m (Y.indexEquiv l) := by
-    simp only at h; omega
+    beta_reduce at h; omega
   have h₁ := mem_gradedUnipotent_iff.1 hμ₁ _ _ h'
   have h₂ := mem_gradedUnipotent_iff.1 hμ₂ _ _ h'
   rw [coe_infiniteGradedCoords] at h₁
@@ -133,7 +133,7 @@ theorem exists_isCompact_forall_exists_besselRationalPoints_mul_mem_of_mem_grade
           ∃ β ∈ V.besselRationalPoints Y, β * μ ∈ K := by
   -- `q a` shifts an adele `a = (a_∞, a_f)` into the compact set `D` by a rational number.
   obtain ⟨D, hD, hcover⟩ := GlobalNumberFields.exists_isCompact_forall_exists_sub_algebraMap_mem E
-  choose q hq using fun a : InfiniteAdeleRing E × 𝔸ᶠ[E] ↦ hcover a
+  choose q hq using hcover
   let f : E →+* InfiniteAdeleRing E × 𝔸ᶠ[E] := (algebraMap E _).prod (algebraMap E _)
   have hfq (a : InfiniteAdeleRing E × 𝔸ᶠ[E]) : f (-q a) + a ∈ D := by
     rw [map_neg, neg_add_eq_sub]; exact hq a
