@@ -210,23 +210,6 @@ private theorem restrictScalarsEquiv_koszulTwist_smul (n : ℤ) (𝓕 : DGLocalS
   rw [InternalGrading.koszulTwistAlgEquiv_apply_of_mem _ _ (cubicalChainLof_mem _ _ _),
     neg_mul_neg, op_smul, smul_assoc, map_zsmul_unit, tensor_smul_lof_ofCube, smul_comm]
 
-/-- The chains of the cubes span the loop chains over `R`. -/
-private theorem span_cubicalChainLof_ofCube_eq_top :
-    Submodule.span R (Set.range fun p : Σ k, SingularCube (MooreLoopSpace B b) k ↦
-      cubicalChainLof (MooreLoopSpace B b) R p.1
-        (NormalizedCubicalChain.ofCube (MooreLoopSpace B b) R p.2)) = ⊤ := by
-  refine Submodule.eq_top_iff'.2 fun a ↦ ?_
-  induction a using DirectSum.induction_on with
-  | zero => exact Submodule.zero_mem _
-  | of k y =>
-    rw [← DirectSum.lof_eq_of R]
-    induction y using NormalizedCubicalChain.induction_on with
-    | zero => rw [map_zero]; exact Submodule.zero_mem _
-    | add y z hy hz => rw [map_add]; exact Submodule.add_mem _ hy hz
-    | smul r y hy => rw [map_smul]; exact Submodule.smul_mem _ r hy
-    | ofCube σ => exact Submodule.subset_span ⟨⟨k, σ⟩, rfl⟩
-  | add a a' ha ha' => exact Submodule.add_mem _ ha ha'
-
 /-- **When the Koszul factor of `𝓕 ⊗ L[n] ≅ (𝓕 ⊗ L)[n]` can be dropped**: the identity
 `α ⊗ ℓ ↦ α ⊗ ℓ` is a morphism of DG local systems from `𝓕 ⊗ L[n]` to `(𝓕 ⊗ L)[n]` exactly when
 `(-1)^n d = d` on `𝓕` and every cube `σ` of dimension `k` acts on `𝓕` as `(-1)^(n k) σ` does. For
@@ -249,7 +232,7 @@ theorem exists_hom_eq_shiftedTensorEquiv_iff (n : ℤ) (𝓕 : DGLocalSystem.{uM
     exact e.injective.eq_iff
   refine and_congr ⟨fun hd x ↦ ?_, fun hd x ↦ e.injective ?_⟩ ⟨fun hs k σ x ↦ ?_,
     fun hs ↦ (L.tensor.obj 𝓕).op_koszulTwistAlgEquiv_smul_eq_of_span_eq_top (-n)
-      span_cubicalChainLof_ofCube_eq_top ?_⟩
+      (span_cubicalChainLof_ofCube_eq_top _ _) ?_⟩
   · simpa only [map_zsmul_unit, DGRightModuleCat.restrictScalarsEquiv_differential,
       LinearEquiv.apply_symm_apply, e] using congrArg e (hd (e.symm x))
   · rw [map_zsmul_unit, DGRightModuleCat.restrictScalarsEquiv_differential, hd]
@@ -300,7 +283,7 @@ theorem not_exists_hom_eq_shiftedTensorEquiv_regular {n : ℤ} (hn : Odd n) (h2 
   have hw : -w = w := by
     have h := hd (cubicalChainLof (MooreLoopSpace B b) R 1 (NormalizedCubicalChain.ofCube _ R c))
     -- The differential of the regular module is that of the loop chains.
-    rw [Int.negOnePow_odd n hn, Units.neg_smul, one_smul, DGRightModuleCat.of_differential,
+    rw [Int.negOnePow_odd n hn, Units.neg_smul, one_smul, DGRightModuleCat.differential_of,
       cubicalChainDifferential_lof_succ, ← map_neg, DirectSum.lof_eq_of, DirectSum.lof_eq_of] at h
     exact DirectSum.of_injective (β := fun k ↦ NormalizedCubicalChain (MooreLoopSpace B b) R k) 0 h
   -- The unit loop has length `0`, so it is not the constant loop of length `1`.

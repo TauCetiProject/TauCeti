@@ -9,6 +9,7 @@ public import TauCeti.Algebra.Homology.Curved.Module.Right.Shift
 public import TauCeti.Algebra.Homology.DG.Algebra.KoszulTwist
 public import TauCeti.Algebra.Homology.DG.Module.Right.Category
 public import TauCeti.Algebra.Module.GradedModule.KoszulTwist.Algebra
+import TauCeti.Algebra.Ring.Int.Units
 
 /-!
 # Shifts of DG right modules, with the suspension on either side
@@ -532,11 +533,6 @@ theorem op_koszulTwistAlgEquiv_smul_eq_of_span_eq_top (M : DGRightModuleCat.{uR,
   | add a b _ _ ha hb => rw [map_add, MulOpposite.op_add, add_smul, ha, hb, MulOpposite.op_add,
       add_smul]
   | smul r a _ ha => rw [map_smul, op_smul, smul_assoc, ha, op_smul, smul_assoc]
-
-/-- An element is fixed by the sign `-1` exactly when it is killed by `2`. -/
-private theorem neg_one_smul_eq_self_iff {G : Type*} [AddCommGroup G] (y : G) :
-    (-1 : ℤˣ) • y = y ↔ 2 • y = 0 := by
-  rw [Units.neg_smul, one_smul, neg_eq_iff_add_eq_zero, ← two_nsmul]
 
 /-- The sign `-1` of `a` acts on `M` as `a` does exactly when the action of `a` is killed by `2`. -/
 private theorem op_neg_one_smul_smul_eq_iff (M : DGRightModuleCat.{uR, uA, uM} h) (a : A)
