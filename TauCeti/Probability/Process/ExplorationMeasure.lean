@@ -227,7 +227,7 @@ private lemma isProbabilityMeasure_normalize {μ : Measure ℝ} [IsFiniteMeasure
     IsProbabilityMeasure ((μ univ)⁻¹ • μ) :=
   ⟨by rw [smul_apply, smul_eq_mul, ENNReal.inv_mul_cancel h0 (measure_ne_top μ univ)]⟩
 
-private lemma normalize_real_apply {μ : Measure ℝ} [IsFiniteMeasure μ] (s : Set ℝ) :
+private lemma normalize_real_apply {μ : Measure ℝ} (s : Set ℝ) :
     ((μ univ)⁻¹ • μ).real s = μ.real s / μ.real univ := by
   rw [measureReal_def, smul_apply, smul_eq_mul, ENNReal.toReal_mul, ENNReal.toReal_inv,
     div_eq_inv_mul, measureReal_def, measureReal_def]
