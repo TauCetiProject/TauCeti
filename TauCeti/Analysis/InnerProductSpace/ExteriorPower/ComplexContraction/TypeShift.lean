@@ -75,8 +75,8 @@ theorem complexWedgeLeft_mem_eigenspace_lieMap {f : Module.End ℝ V} {n : ℕ} 
     (hx : x ∈ Module.End.eigenspace ((lieMap n f).baseChange ℂ) μ) :
     complexWedgeLeft n θ x ∈ Module.End.eigenspace ((lieMap (n + 1) f).baseChange ℂ) (w + μ) := by
   rw [Module.End.mem_eigenspace_iff] at hθ hx ⊢
-  rw [lieMap_baseChange_complexWedgeLeft, hθ, hx, map_smul, LinearMap.smul_apply, map_smul,
-    add_smul]
+  rw [lieMap_baseChange_complexWedgeLeft, hθ, hx]
+  simp [add_smul]
 
 /-- Exterior multiplication by a `w`-eigenvector of the complexification of `f` sends the vectors
 of type `(p,q)` (`exteriorPower.typeSubmodule`) to vectors of type `(p',q')`, provided the
@@ -143,8 +143,8 @@ theorem complexContraction_mem_eigenspace_lieMap {f : V →ₗ[ℝ] V}
     complexContraction n θ y ∈
       Module.End.eigenspace ((lieMap n f).baseChange ℂ) (μ + starRingEnd ℂ w) := by
   rw [Module.End.mem_eigenspace_iff] at hθ hy ⊢
-  rw [lieMap_baseChange_complexContraction hf, hθ, hy, map_smul, map_smulₛₗ,
-    LinearMap.smul_apply, add_smul]
+  rw [lieMap_baseChange_complexContraction hf, hθ, hy]
+  simp [add_smul]
 
 /-- Contraction by a `w`-eigenvector of the complexification of a skew-adjoint `f` sends the
 vectors of type `(p,q)` (`exteriorPower.typeSubmodule`) to vectors of type `(p',q')`, provided the
