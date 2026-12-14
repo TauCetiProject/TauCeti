@@ -95,6 +95,7 @@ def continuousLiftSubfunctor : Subfunctor (continuousLiftFunctor Λ ρbar) where
 
 /-- **Detection by truncations.** A continuous lift satisfies a deformation problem exactly when
 all its truncations do. -/
+@[simp]
 theorem mem_continuousLiftSubfunctor_obj_iff {ρ : ContinuousLift ρbar A} :
     ρ ∈ D.continuousLiftSubfunctor.obj A ↔ ∀ m, ρ.truncation m ∈ D.obj (A.truncation m) :=
   Iff.rfl
@@ -121,7 +122,7 @@ theorem mem_continuousLiftSubfunctor_obj_iff_forall_hom {ρ : ContinuousLift ρb
 
 /-- Over an object `B` of `C_Λ`, regarded as an object of `\hat{C}_Λ`, a lift satisfies the
 extension of a deformation problem `D` to continuous lifts exactly when it satisfies `D`. -/
-@[simp]
+@[simp high]
 theorem equivContinuousLift_mem_continuousLiftSubfunctor_obj_iff {B : ArtinLocalAlg Λ k}
     {ρ : Lift ρbar B} :
     Lift.equivContinuousLift ρ ∈ D.continuousLiftSubfunctor.obj ((toCompleteLocalAlg Λ k).obj B) ↔
