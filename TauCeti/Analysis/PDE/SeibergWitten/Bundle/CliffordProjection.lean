@@ -551,7 +551,8 @@ projection of `q_x(Ψ) - (r / 4) ω` onto the line `ℝ ω` is `(r / 4) (|α|² 
 `α = ⟪u₀, ψ⟫` and `β = P_β ψ`. The left side indexes `F_A⁺ - F_{A₀}⁺ - η` under the perturbed
 curvature equation `F_A⁺ = q(Ψ) + F_{A₀}⁺ - i r ω / 4 + η`, so this is the pointwise identity
 behind Taubes's `π_ω (F_A - F_{A₀} - η) = (r / 4) (|α|² - |β|² - 1)` once the curvature equation
-holds; that equation is not treated here. -/
+holds; see `TauCeti.OrthonormalFrameBundle.starProjection_two_smul_add_eq_of_add_hodgeStar_eq` and
+its `_twist` form in `Bundle/ProjectedCurvature.lean` for the projected curvature equation. -/
 theorem starProjection_quadraticTwoForm_sqrt_smul_sub_smul {r : ℝ} (hr : 0 ≤ r)
     (ψ : (𝔰).halfSpinorBundle o hQ b ρ hρ 1 x) :
     (ℝ ∙ Jx.kahlerForm).starProjection
