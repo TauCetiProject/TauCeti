@@ -206,7 +206,7 @@ private theorem exists_commute_smul_orbitSum_eq_smul
   generalize hn : (∑ k ∈ P.orbitIndices σ r, b.height k).natAbs = n
   induction n using Nat.strongRecOn generalizing r with
   | ind n ih =>
-  obtain ⟨i, hi, hri⟩ := exists_mem_support_zero_lt_coroot'_of_mem_posRootCone
+  obtain ⟨i, hi, hri⟩ := exists_mem_support_pos_coroot'_of_mem_posRootCone
     (orbitSum_mem_posRootCone hσ hr) (orbitSum_ne_zero hσ r)
   by_cases hO : ∀ j : b.support, (j : ι) ∉ P.orbitIndices σ i →
       b.toWeightBasis.repr (P.orbitSum σ r) j = 0

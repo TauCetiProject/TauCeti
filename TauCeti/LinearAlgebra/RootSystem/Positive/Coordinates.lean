@@ -23,7 +23,7 @@ cone `Q⁺` pairs positively with some simple coroot.
   coordinates of a positive root are nonnegative, and those of a negative root are nonpositive.
 * `TauCeti.toWeightBasis_repr_root_add`: if `αₖ = αₜ + αⱼ` with `αⱼ` simple, the coordinates of
   `αₖ` and `αₜ` differ by `1` at `j` and agree elsewhere.
-* `RootPairing.exists_mem_support_zero_lt_coroot'_of_mem_posRootCone`: a nonzero element of `Q⁺`
+* `RootPairing.exists_mem_support_pos_coroot'_of_mem_posRootCone`: a nonzero element of `Q⁺`
   pairs positively with some simple coroot.
 -/
 
@@ -67,7 +67,7 @@ variable {ι R M N : Type*} [CommRing R] [LinearOrder R] [IsStrictOrderedRing R]
   [Module R M] [AddCommGroup N] [Module R N] {P : RootPairing ι R M N} [Finite ι]
 
 /-- A nonzero natural combination of the simple roots pairs positively with some simple coroot. -/
-theorem exists_mem_support_zero_lt_coroot'_of_mem_posRootCone {b : P.Base} {x : M}
+theorem exists_mem_support_pos_coroot'_of_mem_posRootCone {b : P.Base} {x : M}
     (hx : x ∈ TauCeti.posRootCone P b) (h0 : x ≠ 0) : ∃ j ∈ b.support, 0 < P.coroot' j x := by
   classical
   let _ : Fintype ι := Fintype.ofFinite ι
