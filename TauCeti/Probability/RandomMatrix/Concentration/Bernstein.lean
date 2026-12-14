@@ -387,8 +387,9 @@ theorem measureReal_le_norm_sum_le_bernstein_rectangular {m : Type*} [Fintype m]
   have hmeanX (i : ι) : ∫ ω, X i ω ∂μ = 0 := by
     rw [hXD, Function.comp_def, ContinuousLinearMap.integral_comp_comm _
       (Integrable.of_bound (hZm i).aestronglyMeasurable L (hZL i)), hmean i, map_zero]
+  have hX : X = fun i ↦ Matrix.hermitianDilationCLM ∘ Z i := funext hXD
   have hindX : iIndepFun X μ := by
-    rw [show X = fun i ↦ Matrix.hermitianDilationCLM ∘ Z i from funext hXD]
+    rw [hX]
     exact hind.comp _ fun _ ↦ Matrix.hermitianDilationCLM.continuous.measurable
   have h := hindX.measureReal_exists_le_mem_spectrum_sum_le_bernstein hXm
     (fun i ↦ ae_of_all _ fun ω ↦ Matrix.isHermitian_fromBlocks_zero_conjTranspose _)
