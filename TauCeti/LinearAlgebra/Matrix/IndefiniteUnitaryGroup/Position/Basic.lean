@@ -62,10 +62,8 @@ discrete series coefficients with a large gap.
 
 * `TauCeti.IsUnitaryPosition.gram_fromCols`: for Hermitian `J`, the framing matrix `[i₀ v]`
   pulls `J` back to `fromBlocks J' 0 0 (vᴴ J v)`.
-* `TauCeti.IsUnitaryPosition.injective_mulVec_fromCols`: for invertible `J'`, the columns of
-  `[i₀ v]` are independent.
-* `TauCeti.IsUnitaryPosition.gram_eq_of_gram_last_eq`: the Gram matrix `vᴴ J v` is determined by
-  the norm of the last vector.
+* `TauCeti.IsUnitaryPosition.gram_eq_single`: the Gram matrix `vᴴ J v` has the single nonzero
+  entry `⟨v_{d+1}, v_{d+1}⟩_J`.
 * `TauCeti.IsUnitaryPosition.exists_eq_mul_of_orthogonal`: a matrix whose columns are orthogonal
   to `v₁, …, v_d` factors through the columns of `i₀` and `v`.
 * `TauCeti.LowersFlag.sum_eq_of_linearIndependent`: the sum `σ` is determined by `Y`.
@@ -199,16 +197,20 @@ theorem submatrix_conjTranspose_mul_mul_eq_zero (hP : IsUnitaryPosition J J' d v
     (v.submatrix id Fin.castSucc)ᴴ * J * v = 0 :=
   Matrix.ext fun a b ↦ hP.gram_eq_zero a.castSucc b (Or.inl a.castSucc_ne_last)
 
-/-- The Gram matrix `vᴴ J v` of a position is determined by the norm of its last vector. -/
-theorem gram_eq_of_gram_last_eq {w : Matrix n (Fin (d + 1)) K} {j₀ : Matrix n m K}
-    (hP : IsUnitaryPosition J J' d v i₀) (hQ : IsUnitaryPosition J J' d w j₀)
-    (h : (vᴴ * J * v) (Fin.last d) (Fin.last d) = (wᴴ * J * w) (Fin.last d) (Fin.last d)) :
-    vᴴ * J * v = wᴴ * J * w := by
+/-- The Gram matrix `vᴴ J v` of the vectors of a position has the single nonzero entry
+`⟨v_{d+1}, v_{d+1}⟩_J` in the last position.
+
+The Gram computation follows the steps `h_entry` and `h_frame` of
+`New.DiscreteSeries.IsPosition.exists_mul_eq_frameCols_and_besselLength_le` in
+`src/New/Spanning/Bessel/LargeFunction.lean` of the shorter formal proof cited above. -/
+theorem gram_eq_single (hP : IsUnitaryPosition J J' d v i₀) :
+    vᴴ * J * v = single (Fin.last d) (Fin.last d) ((vᴴ * J * v) (Fin.last d) (Fin.last d)) := by
   ext a b
   by_cases hab : a = Fin.last d ∧ b = Fin.last d
   · obtain ⟨rfl, rfl⟩ := hab
-    exact h
-  · rw [hP.gram_eq_zero a b (not_and_or.1 hab), hQ.gram_eq_zero a b (not_and_or.1 hab)]
+    simp
+  · rw [hP.gram_eq_zero a b (not_and_or.1 hab), single_apply_of_ne]
+    tauto
 
 variable [DecidableEq m]
 
@@ -256,14 +258,6 @@ theorem exists_mul_fromCols_eq_one (hP : IsUnitaryPosition J J' d v i₀) (hJ' :
   obtain ⟨Z, hZ₀, hZ₁⟩ := hP.exists_mul_eq_zero_and_mul_eq_one hJ'
   exact ⟨fromRows (formAdjoint J' J i₀) Z, by
     simp [hP.formAdjoint_mul_self hJ', hP.formAdjoint_mul_eq_zero, hZ₀, hZ₁]⟩
-
-/-- The columns of `i₀` together with the vectors `v_j` are independent: `[i₀ v]` is injective
-on coordinates. -/
-theorem injective_mulVec_fromCols (hP : IsUnitaryPosition J J' d v i₀) (hJ' : IsUnit J'.det) :
-    Function.Injective (fromCols i₀ v).mulVec := by
-  obtain ⟨W, hW⟩ := hP.exists_mul_fromCols_eq_one hJ'
-  intro x y h
-  simpa only [mulVec_mulVec, hW, one_mulVec] using congrArg (W *ᵥ ·) h
 
 end IsUnitaryPosition
 
