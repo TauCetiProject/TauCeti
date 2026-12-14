@@ -82,6 +82,11 @@ theorem invLinearEquiv_structureConstants [IsHeckeTriple Δ H₁ H₂] [IsHeckeT
     multiplicity_doubleCoset_congr_second H₃ H₂ H₁ _ _ (rep_invEquiv_mem_doubleCoset D₁),
     multiplicity_doubleCoset_congr _ _ hE, multiplicity_inv]
 
+/-- Inversion fixes the identity of the Hecke ring. -/
+@[simp]
+theorem invLinearEquiv_one {H : Subgroup G} : invLinearEquiv R (1 : 𝕋 Δ H R) = 1 := by
+  rw [one_def, one_def, invLinearEquiv_single, invEquiv_one]
+
 end Semiring
 
 section CommSemiring
@@ -103,11 +108,6 @@ theorem invLinearEquiv_mul [IsHeckeTriple Δ H₁ H₂] [IsHeckeTriple Δ H₂ H
     | hsingle D₂ b =>
       rw [mul_single_single, invLinearEquiv_single, invLinearEquiv_single, mul_single_single,
         map_smul, map_smul, invLinearEquiv_structureConstants, smul_comm]
-
-/-- Inversion fixes the identity of the Hecke ring. -/
-@[simp]
-theorem invLinearEquiv_one {H : Subgroup G} : invLinearEquiv R (1 : 𝕋 Δ H R) = 1 := by
-  rw [one_def, one_def, invLinearEquiv_single, invEquiv_one]
 
 /-- **Inversion is an anti-isomorphism of Hecke algebras**: `[H g H] ↦ [H g⁻¹ H]` is an
 `R`-algebra isomorphism from `𝕋 Δ H R` to the opposite of `𝕋 Δ⁻¹ H R`. -/
