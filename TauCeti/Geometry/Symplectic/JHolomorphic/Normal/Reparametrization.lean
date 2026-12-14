@@ -33,9 +33,8 @@ along the reparametrization.
 
 * `N_x` intertwines the normal complex structures `J_N [w] = [J w]` of `g` and of `f`
   (`TauCeti.SmoothEmbedding.normalMap_normalComplexStructureAt_of_comp_right`).
-* `N_y` is an isomorphism near `x`: `dφ_y` is injective because `dg_y = df_{φ y} ∘ dφ_y` is, hence
-  bijective, the two source manifolds having the same model space, and the normal maps of such a
-  square are the equivalences `TauCeti.SmoothEmbedding.normalSpaceEquiv`.
+* `N_y` is injective, the two source manifolds having the same model space
+  (`TauCeti.SmoothEmbedding.normalMap_injective_of_comp`).
 * The chart linearizations correspond
   (`TauCeti.SmoothEmbedding.normalMap_normalClass_normalChartLinearization_of_comp_right`). In the
   charts at `x`, `φ x` and `g x = f (φ x)`, the coordinate expression of `g` is `u ∘ ψ`, where `u`
@@ -53,8 +52,6 @@ No integrability of `j`, `j'` or `J` is assumed.
 
 ## Main results
 
-* `TauCeti.SmoothEmbedding.normalMap_normalComplexStructureAt_of_comp_right`: the normal maps of a
-  reparametrization are complex linear.
 * `TauCeti.SmoothEmbedding.normalMap_normalClass_normalChartLinearization_of_comp_right`:
   naturality of the chart linearizations under reparametrization.
 * `TauCeti.SmoothEmbedding.fiberEquiv_normalCauchyRiemannOperator_of_comp_right`: naturality of the
@@ -66,6 +63,9 @@ No integrability of `j`, `j'` or `J` is assumed.
   Section 3.1 (the linearized operator, its normal part and reparametrizations).
 * C. H. Taubes, *Counting pseudo-holomorphic submanifolds in dimension 4*,
   J. Differential Geom. 44 (1996), 818–893 (the normal operator of an embedded curve).
+* The proof follows the structure of the target-side naturality argument of
+  https://git.taucetiproject.org/TauCetiProject/TauCeti/pulls/16059 (lift the section through
+  charts, apply naturality of the coordinate linearization, then compare complex structures).
 -/
 
 public section
@@ -89,62 +89,11 @@ variable {E V P H H₀ H' M M' X : Type*}
   {j : SmoothAlmostComplexStructure I M} {j' : SmoothAlmostComplexStructure I₀ M'}
   {J : SmoothAlmostComplexStructure I' X}
 
-omit [IsManifold I ∞ M] [IsManifold I₀ ∞ M'] in
-/-- **The normal maps of a reparametrization are complex linear.** If `f ∘ φ = g`, the normal map
-at `x` from `g` to `f`, induced by the identity of `X`, intertwines the normal complex structures
-`J_N [w] = [J w]` of `g` and of `f`. -/
-theorem normalMap_normalComplexStructureAt_of_comp_right (hn : n ≠ 0) (hn' : n' ≠ 0)
-    (h : f ∘ φ = g) {x : M'}
-    (hJg : MapsTo (J (g x)) (g.isImmersion.tangentRange x hn') (g.isImmersion.tangentRange x hn'))
-    (hJf : MapsTo (J (f (φ x))) (f.isImmersion.tangentRange (φ x) hn)
-      (f.isImmersion.tangentRange (φ x) hn))
-    (a : g.isImmersion.NormalSpace x hn') :
-    g.normalMap f (u := φ) (v := _root_.id) hn' hn (.of_eq h.symm)
-        (g.normalComplexStructureAt hn' J x hJg a) =
-      f.normalComplexStructureAt hn J (φ x) hJf
-        (g.normalMap f (u := φ) (v := _root_.id) hn' hn (.of_eq h.symm) a) := by
-  obtain ⟨w, rfl⟩ := g.isImmersion.normalClass_surjective x hn' a
-  rw [normalComplexStructureAt_normalClass, normalMap_normalClass, normalMap_normalClass,
-    normalComplexStructureAt_normalClass, mfderiv_id]
-  -- Both sides are normal classes of `J (f (φ x)) w`, once `g x` is read as `f (φ x)`.
-  congr 1
-  rw [← h, Function.comp_apply]
-  rfl
-
 variable [NormedAddCommGroup P] [NormedSpace ℝ P] [FiniteDimensional ℝ P]
   [FiniteDimensional ℝ E] [FiniteDimensional ℝ V]
   [I.Boundaryless] [I₀.Boundaryless] [I'.Boundaryless]
   [RiemannianBundle (fun y : X ↦ TangentSpace I' y)]
   [IsContMDiffRiemannianBundle I' 1 V (fun y : X ↦ TangentSpace I' y)]
-
-omit [FiniteDimensional ℝ P] [FiniteDimensional ℝ V] [IsManifold I ∞ M] [IsManifold I₀ ∞ M']
-  [IsManifold I' ∞ X] [I.Boundaryless] [I₀.Boundaryless] [I'.Boundaryless]
-  [RiemannianBundle (fun y : X ↦ TangentSpace I' y)]
-  [IsContMDiffRiemannianBundle I' 1 V (fun y : X ↦ TangentSpace I' y)] in
-/-- If `f ∘ φ = g` and `φ` is differentiable at `y`, the normal map at `y` from `g` to `f` is
-injective: `dφ_y` is injective since `dg_y = df_{φ y} ∘ dφ_y` is, hence surjective, and the normal
-maps of a square with surjective base differential and invertible ambient differential are
-equivalences. -/
-private theorem normalMap_injective_of_comp (hn : n ≠ 0) (hn' : n' ≠ 0) (h : f ∘ φ = g) {y : M'}
-    (hφ : MDifferentiableAt I₀ I φ y) :
-    Function.Injective
-      (g.normalMap f (u := φ) (v := _root_.id) (x := y) hn' hn (.of_eq h.symm)) := by
-  have hinj : Function.Injective (mfderiv I₀ I φ y) := by
-    have hg := g.isImmersion.mfderiv_injective hn' y
-    rw [← h, mfderiv_comp y (f.contMDiff.mdifferentiableAt hn (x := φ y)) hφ,
-      ContinuousLinearMap.coe_comp] at hg
-    exact hg.of_comp
-  -- Both tangent spaces are the model space `E`, so injectivity gives surjectivity.
-  have : FiniteDimensional ℝ (TangentSpace I₀ y) := inferInstanceAs (FiniteDimensional ℝ E)
-  have : FiniteDimensional ℝ (TangentSpace I (φ y)) := inferInstanceAs (FiniteDimensional ℝ E)
-  have hsurj : Function.Surjective (mfderiv I₀ I φ y) :=
-    (LinearMap.injective_iff_surjective_of_finrank_eq_finrank (K := ℝ) (f :=
-      (mfderiv I₀ I φ y).toLinearMap) rfl).1 hinj
-  have hid : (mfderiv I' I' (_root_.id : X → X) (g y)).IsInvertible := by
-    rw [mfderiv_id]
-    exact ⟨ContinuousLinearEquiv.refl ℝ _, rfl⟩
-  rw [← normalSpaceEquiv_toContinuousLinearMap g f hn' hn hid hsurj]
-  exact (g.normalSpaceEquiv f hn' hn hid hsurj _).injective
 
 omit [IsManifold I ∞ M] [IsManifold I₀ ∞ M'] [I.Boundaryless] [I₀.Boundaryless] [I'.Boundaryless]
   [IsContMDiffRiemannianBundle I' 1 V (fun y : X ↦ TangentSpace I' y)] in
@@ -152,7 +101,7 @@ omit [IsManifold I ∞ M] [IsManifold I₀ ∞ M'] [I.Boundaryless] [I₀.Bounda
 the coordinate expression of `φ`, is a vector field along the coordinate expression of `g` that
 lifts any normal section `ν'` of `g` corresponding to `ν` under the normal maps. -/
 private theorem eventually_normalClass_trivializationAt_symm_normalChartLift_comp (hn : n ≠ 0)
-    (hn' : n' ≠ 0) (h : f ∘ φ = g) {x : M'} (hφ : ∀ᶠ y in 𝓝 x, MDifferentiableAt I₀ I φ y)
+    (hn' : n' ≠ 0) (h : f ∘ φ = g) {x : M'} (hφc : ContinuousAt φ x)
     (ν : Π x, f.isImmersion.NormalSpace x hn) {ν' : Π x, g.isImmersion.NormalSpace x hn'}
     (hrel : ∀ᶠ y in 𝓝 x,
       g.normalMap f (u := φ) (v := _root_.id) hn' hn (.of_eq h.symm) (ν' y) = ν (φ y)) :
@@ -161,14 +110,13 @@ private theorem eventually_normalClass_trivializationAt_symm_normalChartLift_com
         ((trivializationAt V (TangentSpace I') (g x)).symm (g ((extChartAt I₀ x).symm z))
           (f.normalChartLift hn ν (φ x) (writtenInExtChartAt I₀ I x φ z))) =
         ν' ((extChartAt I₀ x).symm z) := by
-  have hφc : ContinuousAt φ x := hφ.self_of_nhds.continuousAt
   have hsrc : φ ⁻¹' (extChartAt I (φ x)).source ∈ 𝓝 x :=
     hφc.preimage_mem_nhds (extChartAt_source_mem_nhds (φ x))
   have hsrc' : (f ∘ φ) ⁻¹' (chartAt H' (f (φ x))).source ∈ 𝓝 x :=
     (f.contMDiff.continuous.continuousAt.comp hφc).preimage_mem_nhds
       (chart_source_mem_nhds H' (f (φ x)))
   filter_upwards [extChartAt_preimage_mem_nhds hsrc, extChartAt_preimage_mem_nhds hsrc',
-    extChartAt_preimage_mem_nhds hφ, extChartAt_preimage_mem_nhds hrel] with z hzs hzf hzd hzr
+    extChartAt_preimage_mem_nhds hrel] with z hzs hzf hzr
   set y := (extChartAt I₀ x).symm z
   -- The coordinate expression of `φ` at `z` is the chart image of `φ y`.
   have hψz : writtenInExtChartAt I₀ I x φ z = extChartAt I (φ x) (φ y) := rfl
@@ -180,7 +128,7 @@ private theorem eventually_normalClass_trivializationAt_symm_normalChartLift_com
     exact hzf
   have hlift := f.normalClass_trivializationAt_symm_normalChartLift ν hfy
   rw [hψz, hy] at hlift
-  apply normalMap_injective_of_comp hn hn' h hzd
+  apply g.normalMap_injective_of_comp f hn' hn h
   rw [hzr, ← hlift, normalMap_normalClass, mfderiv_id]
   -- The two sides differ only by reading `g x` and `g y` as `f (φ x)` and `f (φ y)`.
   rw [← h, Function.comp_apply, Function.comp_apply]
@@ -278,7 +226,7 @@ theorem normalMap_normalClass_normalChartLinearization_of_comp_right (hn : n ≠
     exact hfy.comp hy
   rw [← normalClass_cauchyRiemannLinearization_eq_of_lift h2' hdim hg hν' hξ'
       (eventually_normalClass_trivializationAt_symm_normalChartLift_comp hn hn' h
-        (hφ.mono fun _ hy ↦ hy.mdifferentiableAt) ν hrel) w,
+        hφ.self_of_nhds.continuousAt ν hrel) w,
     cauchyRiemannLinearization_normalChartLift_comp hn h h2 hφ.self_of_nhds hξ w]
   refine (normalMap_normalClass g f (u := φ) (v := _root_.id) hn' hn (.of_eq h.symm) _).trans ?_
   rw [mfderiv_id]
