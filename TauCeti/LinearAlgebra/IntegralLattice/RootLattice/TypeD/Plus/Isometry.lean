@@ -188,25 +188,6 @@ private theorem apply_mem_checkerboardCarrier_of_dotProduct_self_eq_two {x : Fin
       rw [mem_vectorsOfNorm, norm_apply, e.map_app, checkerboardPlusLattice_form_apply, h2])
   rwa [checkerboardLattice_carrier] at hroot
 
-/-- For distinct `i` and `j`, the vectors `eᵢ + eⱼ` and `eᵢ - eⱼ` are roots of `Dₙ`. -/
-private theorem single_add_single_mem_checkerboardCarrier {i j : Fin n} (hij : i ≠ j) (a : ℤˣ) :
-    (Pi.single i 1 + ((a : ℤ) : ℚ) • Pi.single j 1 : Fin n → ℚ) ∈ checkerboardCarrier n ∧
-      (Pi.single i 1 + ((a : ℤ) : ℚ) • Pi.single j 1 : Fin n → ℚ) ⬝ᵥ
-        (Pi.single i 1 + ((a : ℤ) : ℚ) • Pi.single j 1) = 2 := by
-  refine ⟨mem_checkerboardCarrier_of_even_sum (Pi.single i 1 + (a : ℤ) • Pi.single j 1)
-    (fun k ↦ ?_) ?_, ?_⟩
-  · by_cases hki : k = i
-    · subst hki
-      simp [Pi.single_eq_of_ne hij]
-    · by_cases hkj : k = j
-      · subst hkj
-        simp [Pi.single_eq_of_ne hki]
-      · simp [Pi.single_eq_of_ne hki, Pi.single_eq_of_ne hkj]
-  · rcases Int.units_eq_one_or a with h | h <;> simp [Finset.sum_add_distrib, h]
-  · rcases Int.units_eq_one_or a with h | h <;>
-      simp [h, dotProduct_add, Pi.single_eq_of_ne hij,
-        Pi.single_eq_of_ne hij.symm] <;> norm_num
-
 include hn8 in
 /-- The images under an isometry of `Dₙ⁺` of two standard basis vectors differ by an integral
 vector, the image of the root `eᵢ - eⱼ`. -/
@@ -214,8 +195,9 @@ private theorem apply_single_sub_apply_single_integral (i j k : Fin n) :
     ∃ z : ℤ, e (Pi.single i 1) k - e (Pi.single j 1) k = z := by
   rcases eq_or_ne i j with rfl | hij
   · exact ⟨0, by simp⟩
-  obtain ⟨hmem, h2⟩ := single_add_single_mem_checkerboardCarrier hij (-1)
-  have h := apply_mem_checkerboardCarrier_of_dotProduct_self_eq_two hn hn8 e hmem h2
+  have h := apply_mem_checkerboardCarrier_of_dotProduct_self_eq_two hn hn8 e
+    (single_add_smul_single_mem_checkerboardCarrier i j (-1))
+    (single_add_smul_single_dotProduct_self hij (-1))
   obtain ⟨z, hz⟩ := ((mem_checkerboardCarrier_iff _).mp h).1 k
   refine ⟨z, ?_⟩
   rw [← hz, map_add, map_smul]
@@ -228,8 +210,9 @@ private theorem two_mul_apply_single_integral (i k : Fin n) :
     ∃ z : ℤ, 2 * e (Pi.single i 1) k = z := by
   have : Nontrivial (Fin n) := Fin.nontrivial_iff_two_le.mpr (by omega)
   obtain ⟨j, hji⟩ := exists_ne i
-  obtain ⟨hmem, h2⟩ := single_add_single_mem_checkerboardCarrier hji.symm 1
-  have h := apply_mem_checkerboardCarrier_of_dotProduct_self_eq_two hn hn8 e hmem h2
+  have h := apply_mem_checkerboardCarrier_of_dotProduct_self_eq_two hn hn8 e
+    (single_add_smul_single_mem_checkerboardCarrier i j 1)
+    (single_add_smul_single_dotProduct_self hji.symm 1)
   obtain ⟨z, hk⟩ := ((mem_checkerboardCarrier_iff _).mp h).1 k
   obtain ⟨y, hy⟩ := apply_single_sub_apply_single_integral hn hn8 e i j k
   refine ⟨z + y, ?_⟩
