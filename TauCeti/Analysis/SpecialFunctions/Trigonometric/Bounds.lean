@@ -44,7 +44,9 @@ A circle of positive perimeter `2πR` has positive radius `R`
 For `|x| ≤ 1` the Taylor polynomials of degree `6` of the cosine and of degree `7` of the sine
 approximate them within `|x| ^ 8 / 35840` and `|x| ^ 9 / 326592` (`TauCeti.cos_bound_six`,
 `TauCeti.sin_bound_seven`); these refine Mathlib's `Real.cos_bound` and `Real.sin_bound` enough to
-locate the roots of trigonometric equations to three decimal places.
+locate the roots of trigonometric equations to three decimal places. On the same interval `|u| ≤ 1`,
+the singular parts of `1 / sin u` and `1 / u` cancel with error at most `|u| / 5`
+(`TauCeti.abs_one_div_sin_sub_one_div_le`).
 
 For complex arguments, `(Complex.sin z).re = Real.sin z.re * Real.cosh z.im` (`Complex.sin_re`),
 which yields the vertical-line lower bound `|Real.sin z.re| * Real.cosh z.im ≤ ‖Complex.sin z‖`
@@ -119,6 +121,35 @@ theorem sin_bound_seven {x : ℝ} (hx : |x| ≤ 1) :
   simp only [Complex.norm_mul, Complex.norm_real, Complex.norm_I, mul_one, Real.norm_eq_abs]
   norm_num [Nat.factorial]
   ring
+
+/-- For `|u| ≤ 1`, the singular parts of `1 / sin u` and `1 / u` cancel with error at most
+`|u| / 5`: `|1 / sin u - 1 / u| ≤ |u| / 5`. -/
+theorem abs_one_div_sin_sub_one_div_le {u : ℝ} (hu : |u| ≤ 1) :
+    |1 / sin u - 1 / u| ≤ |u| / 5 := by
+  have hpos : ∀ {v : ℝ}, 0 < v → v ≤ 1 → |1 / sin v - 1 / v| ≤ v / 5 := by
+    intro v hv0 hv1
+    have hlt : sin v < v := sin_lt hv0
+    have hgt : v - v ^ 3 / 6 < sin v := sin_gt_sub_cube hv0
+    have hv3 : v ^ 3 ≤ v := by nlinarith [sq_nonneg v]
+    have hlow : 5 / 6 * v < sin v := by linarith
+    have hsin0 : 0 < sin v := lt_trans (by positivity) hlow
+    have hdiff : 0 < 1 / sin v - 1 / v := by
+      rw [sub_pos, one_div_lt_one_div hv0 hsin0]
+      exact hlt
+    have hsub : 1 / sin v - 1 / v = (v - sin v) / (sin v * v) := by
+      field_simp [hsin0.ne', hv0.ne']
+    rw [abs_of_pos hdiff, hsub, div_le_iff₀ (mul_pos hsin0 hv0)]
+    nlinarith [sq_nonneg v]
+  rcases lt_trichotomy u 0 with hlt | rfl | hgt
+  · have h := hpos (neg_pos.mpr hlt) (by rwa [abs_of_neg hlt] at hu)
+    have heq : 1 / sin (-u) - 1 / (-u) = -(1 / sin u - 1 / u) := by
+      rw [sin_neg]
+      ring
+    rw [heq, abs_neg] at h
+    rwa [abs_of_neg hlt]
+  · simp
+  · rw [abs_of_pos hgt] at hu ⊢
+    exact hpos hgt hu
 
 /-- The point `(a + b) / 2 + (b - a) / 2 · sin θ` of the substitution lies in `[a, b]`. -/
 theorem mem_Icc_add_mul_sin {a b : ℝ} (hab : a ≤ b) (θ : ℝ) :
