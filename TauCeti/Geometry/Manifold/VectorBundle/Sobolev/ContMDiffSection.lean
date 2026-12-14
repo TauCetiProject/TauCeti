@@ -207,19 +207,13 @@ theorem exists_forall_norm_ofContMDiffSection_zero_le [IsManifold 𝓘(ℝ, E) (
       rw [norm_iteratedFDeriv_zero]
       exact ((LinearMap.toContinuousLinearMap ((finBasis ℝ F).coord j)).le_opNorm _).trans
         (mul_le_mul_of_nonneg_left (hs i y hy) (norm_nonneg _))
-  have hc : MemLp (fun _ : E ↦ K j * δ) p (μ.restrict (A.image i)) := memLp_const _
-  calc lpNorm f p (μ.restrict (A.image i))
-      ≤ lpNorm (fun _ : E ↦ K j * δ) p (μ.restrict (A.image i)) := by
-        by_cases hfm : AEStronglyMeasurable f (μ.restrict (A.image i))
-        · rw [← toReal_eLpNorm, ← toReal_eLpNorm]
-          exact ENNReal.toReal_mono hc.eLpNorm_ne_top (eLpNorm_mono_ae_real hfm hf)
-        · rw [lpNorm_of_not_aestronglyMeasurable hfm]
-          exact lpNorm_nonneg
-    _ = K j * m i * δ := by
-        -- The constant `K j * δ` is `(K j * δ) • 1`.
-        rw [show (fun _ : E ↦ K j * δ) = (K j * δ) • fun _ : E ↦ (1 : ℝ) by ext; simp,
-          lpNorm_const_smul_of_nonneg (mul_nonneg (norm_nonneg _) hδ)]
-        ring
+  by_cases hfm : AEStronglyMeasurable f (μ.restrict (A.image i))
+  · calc lpNorm f p (μ.restrict (A.image i)) ≤ K j * δ * m i :=
+          lpNorm_le_mul_lpNorm_of_ae_le_mul hfm (memLp_const (1 : ℝ))
+            (hf.mono fun y h ↦ by simpa using h)
+      _ = K j * m i * δ := by ring
+  · rw [lpNorm_of_not_aestronglyMeasurable hfm]
+    exact mul_nonneg (mul_nonneg (norm_nonneg _) lpNorm_nonneg) hδ
 
 variable [IsManifold 𝓘(ℝ, E) ∞ M] [ContMDiffVectorBundle ∞ F V 𝓘(ℝ, E)]
 
