@@ -8,12 +8,11 @@ module
 public import Mathlib.MeasureTheory.Integral.CircleIntegral
 public import Mathlib.Analysis.Calculus.DiffContOnCl
 public import TauCeti.Analysis.Matrix.MatrixFunction
-public import TauCeti.LinearAlgebra.Matrix.JordanBlock.Polynomial
+public import TauCeti.LinearAlgebra.Matrix.JordanBlock.Resolvent
 import Mathlib.Analysis.Complex.CauchyIntegral
 import Mathlib.Analysis.Complex.Polynomial.Basic
 import TauCeti.LinearAlgebra.Matrix.JordanBlock.JordanForm
 import TauCeti.LinearAlgebra.Matrix.PrimaryFunction.Block
-import TauCeti.LinearAlgebra.Matrix.SuperdiagonalShift
 
 /-!
 # The Cauchy integral formula for matrix functions
@@ -32,9 +31,6 @@ Toeplitz matrix of the jet of `f` at `μ`, which is `f(J_k(μ))`
 
 ## Main results
 
-* `TauCeti.inv_smul_one_sub_jordanBlock_apply`: the resolvent of a Jordan block.
-* `TauCeti.inv_smul_one_sub_conj_reindex_blockDiagonal'`: the resolvent of a matrix in block
-  diagonal form after a change of basis.
 * `TauCeti.circleIntegral_mul_inv_smul_one_sub_jordanBlock`: the Cauchy integral at a Jordan
   block.
 * `TauCeti.matrixFunction_eq_circleIntegral`: the Cauchy integral formula for `f(A)`.
@@ -45,104 +41,13 @@ Toeplitz matrix of the jet of `f` at `μ`, which is `f(J_k(μ))`
   Thm. 1.12, p. 8.
 * W. Hackbusch, *Hierarchical Matrices: Algorithms and Analysis*, Springer, 2015, Lemma 14.8,
   p. 358.
-* The resolvent of a Jordan block follows B. Braams, `lean-NASC`,
-  https://github.com/bjbraams/lean-NASC, file
-  `NASC/MatrixFunctions/FunctionalCalculusAndEquations.lean`.
 -/
 
 public section
 
-open Matrix Polynomial Complex Metric Real
+open Matrix Complex Metric Real
 
 namespace TauCeti
-
-section Resolvent
-
-variable {K : Type*} [Field K]
-
-private theorem C_sub_X_mul_sum_eq (w : K) (hw : w ≠ 0) (k : ℕ) :
-    (C w - X) * ∑ m ∈ Finset.range k, C (w⁻¹ ^ (m + 1)) * X ^ m = 1 - C (w⁻¹ ^ k) * X ^ k := by
-  induction k with
-  | zero => simp
-  | succ k ih =>
-    rw [Finset.sum_range_succ, mul_add, ih, pow_succ' w⁻¹ k]
-    have : C w * C (w⁻¹ * w⁻¹ ^ k) = C (w⁻¹ ^ k) := by
-      rw [← C_mul, ← mul_assoc, mul_inv_cancel₀ hw, one_mul]
-    linear_combination (X ^ k) * this
-
-private theorem smul_one_sub_jordanBlock_mul_aeval {k : ℕ} {z μ : K} (h : z ≠ μ) :
-    (z • (1 : Matrix (Fin k) (Fin k) K) - jordanBlock k μ) *
-      aeval (superdiagonalShift k : Matrix (Fin k) (Fin k) K)
-        (∑ m ∈ Finset.range k, C ((z - μ)⁻¹ ^ (m + 1)) * X ^ m) = 1 := by
-  have hzJ : z • (1 : Matrix (Fin k) (Fin k) K) - jordanBlock k μ =
-      aeval (superdiagonalShift k : Matrix (Fin k) (Fin k) K) (C (z - μ) - X) := by
-    rw [jordanBlock_eq_algebraMap_add_superdiagonalShift, map_sub, aeval_C, aeval_X,
-      Algebra.algebraMap_eq_smul_one, Algebra.algebraMap_eq_smul_one, sub_smul]
-    abel
-  rw [hzJ, ← map_mul, C_sub_X_mul_sum_eq _ (sub_ne_zero.2 h)]
-  simp [superdiagonalShift_pow_self]
-
-/-- Away from its eigenvalue, `z I - J_k(μ)` is invertible. -/
-theorem isUnit_smul_one_sub_jordanBlock {k : ℕ} {z μ : K} (h : z ≠ μ) :
-    IsUnit (z • (1 : Matrix (Fin k) (Fin k) K) - jordanBlock k μ) :=
-  (isUnit_iff_isUnit_det _).2 (isUnit_det_of_right_inverse (smul_one_sub_jordanBlock_mul_aeval h))
-
-/-- **The resolvent of a Jordan block.** The inverse of `z I - J_k(μ)` is the upper triangular
-Toeplitz matrix with entry `(z - μ)⁻¹ ^ (j - i + 1)` at `(i, j)` for `i ≤ j`. For `z = μ` both
-sides vanish: `z I - J_k(μ)` is nilpotent, so its `Matrix.inv` is `0`, and `0⁻¹ = 0`. -/
-theorem inv_smul_one_sub_jordanBlock_apply {k : ℕ} (z μ : K) (i j : Fin k) :
-    (z • (1 : Matrix (Fin k) (Fin k) K) - jordanBlock k μ)⁻¹ i j =
-      if i ≤ j then (z - μ)⁻¹ ^ ((j : ℕ) - i + 1) else 0 := by
-  rcases eq_or_ne z μ with rfl | h
-  · rcases k with _ | k
-    · exact i.elim0
-    have hN : z • (1 : Matrix (Fin (k + 1)) (Fin (k + 1)) K) - jordanBlock (k + 1) z =
-        -superdiagonalShift (k + 1) := by
-      rw [jordanBlock_eq_algebraMap_add_superdiagonalShift, Algebra.algebraMap_eq_smul_one]
-      abel
-    rw [hN, nonsing_inv_apply_not_isUnit _ fun hu ↦
-      (isNilpotent_superdiagonalShift (k + 1)).neg.not_isUnit ((isUnit_iff_isUnit_det _).2 hu)]
-    simp
-  rw [inv_eq_right_inv (smul_one_sub_jordanBlock_mul_aeval h), aeval_superdiagonalShift_apply]
-  split_ifs with hij
-  · simp only [finsetSum_coeff, coeff_C_mul_X_pow]
-    rw [Finset.sum_eq_single ((j : ℕ) - i)]
-    · simp
-    · intro b _ hb
-      simp [Ne.symm hb]
-    · intro hb
-      simp at hb
-      omega
-  · rfl
-
-/-- **The resolvent after a change of basis.** If `A = Z (⊕ₖ Jₖ) Z⁻¹` for an invertible `Z` and
-blocks `Jₖ` with `z I - Jₖ` invertible, then `(z I - A)⁻¹ = Z (⊕ₖ (z I - Jₖ)⁻¹) Z⁻¹`. -/
-theorem inv_smul_one_sub_conj_reindex_blockDiagonal' {n ι : Type*} [Fintype n] [DecidableEq n]
-    [Finite ι] [DecidableEq ι] {m : ι → Type*} [∀ k, Fintype (m k)] [∀ k, DecidableEq (m k)]
-    (e : (Σ k, m k) ≃ n) {Z : Matrix n n K} (hZ : IsUnit Z) (J : ∀ k, Matrix (m k) (m k) K)
-    {z : K} (hJ : ∀ k, IsUnit (z • (1 : Matrix (m k) (m k) K) - J k)) :
-    (z • (1 : Matrix n n K) - Z * reindex e e (blockDiagonal' J) * Z⁻¹)⁻¹ =
-      Z * reindex e e (blockDiagonal' fun k ↦ (z • (1 : Matrix (m k) (m k) K) - J k)⁻¹) * Z⁻¹ := by
-  have := Fintype.ofFinite ι
-  have hZd := (isUnit_iff_isUnit_det Z).1 hZ
-  have hsub : z • (1 : Matrix n n K) - Z * reindex e e (blockDiagonal' J) * Z⁻¹ =
-      Z * reindex e e (blockDiagonal' (z • 1 - J)) * Z⁻¹ := by
-    rw [blockDiagonal'_sub, blockDiagonal'_smul, blockDiagonal'_one, ← coe_reindexAlgEquiv K K e,
-      map_sub, map_smul, map_one, Matrix.mul_sub, Matrix.sub_mul, Matrix.mul_smul,
-      Matrix.smul_mul, Matrix.mul_one, mul_nonsing_inv Z hZd]
-  have h1 : (z • 1 - J) * (fun k ↦ (z • (1 : Matrix (m k) (m k) K) - J k)⁻¹) = 1 :=
-    funext fun k ↦ mul_nonsing_inv _ ((isUnit_iff_isUnit_det _).1 (hJ k))
-  refine inv_eq_right_inv ?_
-  rw [hsub]
-  simp only [Matrix.mul_assoc]
-  rw [← Matrix.mul_assoc Z⁻¹ Z, nonsing_inv_mul Z hZd, Matrix.one_mul,
-    ← Matrix.mul_assoc (reindex e e _), ← coe_reindexAlgEquiv K K e, ← map_mul,
-    ← blockDiagonal'_mul]
-  change Z * (reindexAlgEquiv K K e (blockDiagonal' ((z • 1 - J) *
-    fun k ↦ (z • (1 : Matrix (m k) (m k) K) - J k)⁻¹)) * Z⁻¹) = 1
-  rw [h1, blockDiagonal'_one, map_one, Matrix.one_mul, mul_nonsing_inv Z hZd]
-
-end Resolvent
 
 section CircleIntegral
 
@@ -226,20 +131,23 @@ theorem matrixFunction_eq_circleIntegral {n : Type*} [Fintype n] [DecidableEq n]
   have hμ : ∀ k, μ k ∈ ball c R := fun k ↦ hA <| (jordanIndex_pos_iff A (μ k)).1 <| by
     rw [hidx]
     exact (hm k).trans_le (Finset.le_sup (Finset.mem_filter.2 ⟨Finset.mem_univ _, rfl⟩))
-  let H : ℂ → ∀ k, Matrix (Fin (m k)) (Fin (m k)) ℂ := fun z k ↦
-    f z • (z • (1 : Matrix (Fin (m k)) (Fin (m k)) ℂ) - jordanBlock (m k) (μ k))⁻¹
+  have hsmul (w : ℂ) (B : ∀ k, Matrix (Fin (m k)) (Fin (m k)) ℂ) :
+      w • (Z * reindex e e (blockDiagonal' B) * Z⁻¹) =
+        Z * reindex e e (blockDiagonal' (w • B)) * Z⁻¹ := by
+    rw [← Matrix.smul_mul, ← Matrix.mul_smul, ← coe_reindexAlgEquiv ℂ ℂ e, ← map_smul,
+      ← blockDiagonal'_smul]
+  set H : ℂ → ∀ k, Matrix (Fin (m k)) (Fin (m k)) ℂ := fun z k ↦
+    f z • (z • (1 : Matrix (Fin (m k)) (Fin (m k)) ℂ) - jordanBlock (m k) (μ k))⁻¹ with hH_def
   have hint : (of fun i j ↦ ∮ z in C(c, R), f z * (z • (1 : Matrix n n ℂ) - A)⁻¹ i j) =
       of fun i j ↦ ∮ z in C(c, R), (Z * reindex e e (blockDiagonal' (H z)) * Z⁻¹) i j := by
     ext i j
     simp only [of_apply]
     refine circleIntegral.integral_congr (pos_of_mem_ball (hμ (e.symm i).1)).le fun z hz ↦ ?_
-    change (f z • (z • (1 : Matrix n n ℂ) - A)⁻¹) i j = _
+    rw [← smul_eq_mul, ← Matrix.smul_apply]
     rw [hAJ, inv_smul_one_sub_conj_reindex_blockDiagonal' e hZ _ fun k ↦
       isUnit_smul_one_sub_jordanBlock fun h : z = μ k ↦
         (mem_ball.1 (hμ k)).ne (h ▸ mem_sphere.1 hz),
-      ← Matrix.smul_mul, ← Matrix.mul_smul, ← coe_reindexAlgEquiv ℂ ℂ e, ← map_smul,
-      ← blockDiagonal'_smul]
-    rfl
+      hsmul, hH_def, Pi.smul_def]
   have hH : ∀ a b, CircleIntegrable (fun z ↦ reindex e e (blockDiagonal' (H z)) a b) c R := by
     intro a b
     have hR := pos_of_mem_ball (hμ (e.symm a).1)
@@ -254,11 +162,10 @@ theorem matrixFunction_eq_circleIntegral {n : Type*} [Fintype n] [DecidableEq n]
     · simp only [h, ↓reduceDIte]
       exact circleIntegrable_const 0 c R
   rw [matrixFunction_def, primaryFunction_eq_conj_blockDiagonal A _ m μ e hZ hAJ, hint,
-    of_circleIntegral_mul_mul _ _ hH, of_circleIntegral_reindex_blockDiagonal',
-    ← Matrix.smul_mul, ← Matrix.mul_smul, ← coe_reindexAlgEquiv ℂ ℂ e, ← map_smul,
-    ← blockDiagonal'_smul]
-  congr 4
+    of_circleIntegral_mul_mul _ _ hH, of_circleIntegral_reindex_blockDiagonal', hsmul]
+  refine congrArg (fun B ↦ Z * reindex e e (blockDiagonal' B) * Z⁻¹) ?_
   funext k
+  simp only [hH_def, Pi.smul_apply, Matrix.smul_apply, smul_eq_mul]
   exact (circleIntegral_mul_inv_smul_one_sub_jordanBlock hf (hμ k) (m k)).symm
 
 end CircleIntegral
