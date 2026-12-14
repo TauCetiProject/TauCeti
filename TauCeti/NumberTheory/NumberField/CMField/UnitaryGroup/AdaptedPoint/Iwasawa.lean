@@ -26,11 +26,9 @@ places.
 
 ## Main results
 
-* `TauCeti.adelicUnitaryGroup.mem_maxCompact_iff_isOrthoIntegral`: `κ ∈ G(s)` lies in `K_max`
-  exactly when its matrix is orthonormal at the infinite places and integral at the finite places
-  (`TauCeti.IsOrthoIntegral`).
 * `TauCeti.IsotropicSplitting.IsAdapted.mul_of_mem_maxCompact`: adapted points stay adapted under
-  right multiplication by `K_max`.
+  right multiplication by `K_max`, since the elements of `K_max` are orthonormal and integral
+  (`TauCeti.adelicUnitaryGroup.mem_maxCompact_iff_isOrthoIntegral`).
 * `TauCeti.IsotropicSplitting.exists_eq_adelicUnipotent_mul_adelicLevi_mul_isAdapted`: every
   `g ∈ G(s)` is `n(c, z) m(a, g₀) h` with `h` adapted to `D` and `1`.
 
@@ -45,13 +43,12 @@ period `−(ζ₇ + ζ₇² + ζ₇⁴)`.
 
 ## Provenance
 
-`New.Space.Splitting.exists_eq_radicalElement_mul_levi_mul_isAdapted`,
-`New.Space.Splitting.IsAdapted.mul_of_mem_maxCompact` and
-`New.mem_maxCompact_iff_isOrthoIntegral_adeleMatrix`
-(`grh/src/Lib/Adelic/Witt/IwasawaDecomposition.lean`, commit
-`72fead102f663d5c7a407964a13dc0cf9d977207`) of grh-lean (https://github.com/lsernau/grh-lean,
-Apache 2.0, Copyright 2026 Anthropic, PBC), where the adele ring is a single ring; here the
-archimedean and finite components are treated separately.
+`New.Space.Splitting.exists_eq_radicalElement_mul_levi_mul_isAdapted` and
+`New.Space.Splitting.IsAdapted.mul_of_mem_maxCompact` in
+`src/Lib/Adelic/Witt/IwasawaDecomposition.lean` of grh-lean
+(https://github.com/lsernau/grh-lean, revision `72fead1`, Apache 2.0, Copyright 2026 Anthropic,
+PBC), where the adele ring is a single ring; here the archimedean and finite components are
+treated separately.
 -/
 
 public section
@@ -59,27 +56,12 @@ public section
 open IsDedekindDomain Matrix NumberField NumberField.IsCMField
 open scoped NumberField.AdeleRing
 
-namespace TauCeti
+namespace TauCeti.IsotropicSplitting
 
 variable {E : Type*} [Field E] [NumberField E] [IsCMField E]
-  {n : Type*} [Fintype n] [DecidableEq n] {s : n → ℤˣ}
-
-/-- An element `κ` of `G(s)` lies in the standard compact subgroup `K_max = K_∞(s) × K₀` exactly
-when its matrix is orthonormal at the infinite places and integral at the finite places. -/
-theorem adelicUnitaryGroup.mem_maxCompact_iff_isOrthoIntegral {κ : adelicUnitaryGroup E s} :
-    κ ∈ adelicUnitaryGroup.maxCompact E s ↔
-      IsOrthoIntegral ((κ.val.1 : Matrix n n (InfiniteAdeleRing E)),
-        (κ.val.2 : Matrix n n 𝔸ᶠ[E])) := by
-  rw [adelicUnitaryGroup.mem_maxCompact_iff, infiniteAdelicUnitaryGroup.mem_maxCompact_iff,
-    mem_unitarySubgroup_GL_iff_mem_unitaryGroup, mem_unitaryGroup_iff', star_eq_conjTranspose,
-    mem_integralAdelicUnitaryGroup_iff, adelicUnitaryGroup.coe_infinitePart,
-    adelicUnitaryGroup.coe_finitePart]
-  exact ⟨fun ⟨h₁, h₂⟩ ↦ ⟨h₁, h₂⟩, fun ⟨h₁, h₂⟩ ↦ ⟨h₁, h₂⟩⟩
-
-namespace IsotropicSplitting
-
-variable {n₀ p : Type*} [Fintype n₀] [DecidableEq n₀] [Fintype p] [DecidableEq p]
-  {s₀ : n₀ → ℤˣ} {V : FramedHermitianSpace E s} {V₀ : FramedHermitianSpace E s₀}
+  {n n₀ p : Type*} [Fintype n] [DecidableEq n] [Fintype n₀] [DecidableEq n₀] [Fintype p]
+  [DecidableEq p] {s : n → ℤˣ} {s₀ : n₀ → ℤˣ} {V : FramedHermitianSpace E s}
+  {V₀ : FramedHermitianSpace E s₀}
 
 /-- A point adapted to `D` and `t` stays adapted to `D` and `t` after right multiplication by an
 element of the standard compact subgroup `K_max`. -/
@@ -111,13 +93,10 @@ theorem exists_eq_adelicUnipotent_mul_adelicLevi_mul_isAdapted {ζ₄ ζ₇ : E}
   obtain ⟨α, hα⟩ : ∃ α : 𝓞 E, α + ringOfIntegersComplexConj E α = 1 :=
     ⟨_, (add_eq_one_and_mul_eq_two_of_isPrimitiveRoot_seven
       (h₇.of_map_of_injective (FaithfulSMul.algebraMap_injective (𝓞 E) E))).1⟩
-  set ε := algebraMap (𝓞 E) (FiniteAdeleRing.integralAdeles (𝓞 E) E) α with hε_def
+  let ε := algebraMap (𝓞 E) (FiniteAdeleRing.integralAdeles (𝓞 E) E) α
   have hε : (ε : 𝔸ᶠ[E]) + star (ε : 𝔸ᶠ[E]) = 1 := by
-    rw [← coe_star_integralAdeles, hε_def, star_algebraMap_integralAdeles]
-    have h : algebraMap (𝓞 E) (FiniteAdeleRing.integralAdeles (𝓞 E) E) α +
-        algebraMap (𝓞 E) _ (ringOfIntegersComplexConj E α) = 1 := by
-      rw [← map_add, hα, map_one]
-    exact congrArg Subtype.val h
+    rw [← coe_star_integralAdeles, ← AddMemClass.coe_add, star_algebraMap_integralAdeles, ← map_add,
+      hα, map_one, OneMemClass.coe_one]
   obtain ⟨h₁, hh₁, -⟩ := D.exists_isAdapted (coe_star_mul_self_eq_neg_one hu) hε
     (u : FiniteAdeleRing.integralAdeles (𝓞 E) E).property ε.property 1
   -- Both `g` and `h₁` are unipotent times Levi times compact.
@@ -135,8 +114,7 @@ theorem exists_eq_adelicUnipotent_mul_adelicLevi_mul_isAdapted {ζ₄ ζ₇ : E}
     group
   rw [adelicLevi_mul_adelicUnipotent_mul_inv_adelicLevi, adelicUnipotent_mul_adelicUnipotent]
     at key
+  -- `adelicLevi x` is `adelicLevi (x.1, x.2)` by structure eta.
   exact ⟨_, _, x.1, x.2, _, hh₁.mul_of_mem_maxCompact (mul_mem hκ₁ (inv_mem hκ)), key⟩
 
-end IsotropicSplitting
-
-end TauCeti
+end TauCeti.IsotropicSplitting
