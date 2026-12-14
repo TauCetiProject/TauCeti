@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicTopology.Singular.MayerVietoris.Basic
+public import TauCeti.CategoryTheory.Abelian.CommSq
 
 /-!
 # When singular homology sends an open cover to a pushout
@@ -21,7 +22,8 @@ This argument adapts a private Lean proof written by Codex for Ben Mares during 
 to formalize the
 [preprint by Ben Mares, Yuta Nozaki and Masaki Taniguchi](https://arxiv.org/abs/2609.15415).
 It uses the exact sequence in `TopCat.mayerVietoris_exact₁` through `TopCat.mayerVietoris_exact₃`
-and `CategoryTheory.CommSq.isColimitEquivIsColimitCokernelCofork`.
+and the pushout criterion `CategoryTheory.IsPushout.of_exact_shortComplex`, which uses
+`CategoryTheory.CommSq.isColimitEquivIsColimitCokernelCofork`.
 -/
 
 public section
@@ -62,7 +64,7 @@ private lemma isPushout_singularHomologyFunctor_map_iff_epi (n : ℕ) :
     exact (h.mp ⟨hp.exact_shortComplex, hp.epi_shortComplex_g⟩).2
   · intro hepi
     obtain ⟨hex, _⟩ := h.mpr ⟨mayerVietoris_exact₂ R hU hV hUV n, hepi⟩
-    exact IsPushout.of_isColimit' sq (sq.isColimitEquivIsColimitCokernelCofork.symm hex.gIsCokernel)
+    exact IsPushout.of_exact_shortComplex sq hex
 
 /-- Singular homology in degree zero sends the inclusion square of a binary open cover to a
 pushout, with no connectedness assumptions. -/
