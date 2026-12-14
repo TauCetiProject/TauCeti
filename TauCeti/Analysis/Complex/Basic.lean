@@ -1049,17 +1049,16 @@ theorem ofReal_add_mul_mem_slitPlane {x : ℝ} {y : ℂ} (hy : ‖y‖ < x) {t :
 equality if and only if `‖z‖ = 1`. -/
 theorem one_half_le_re_inv_one_sub {z : ℂ} (hle : ‖z‖ ≤ 1) (hz1 : z ≠ 1) :
     (1 / 2 : ℝ) ≤ ((1 - z)⁻¹).re ∧ ((1 / 2 : ℝ) = ((1 - z)⁻¹).re ↔ ‖z‖ = 1) := by
-  have hns : normSq z ≤ 1 := by
-    rw [normSq_eq_norm_sq]; nlinarith [norm_nonneg z]
+  have hns : normSq z ≤ 1 := by rw [normSq_eq_norm_sq]; nlinarith [norm_nonneg z]
   have hpos : 0 < normSq (1 - z) := normSq_pos.mpr (sub_ne_zero.mpr hz1.symm)
-  refine ⟨?_, ?_⟩
-  · rw [inv_re, sub_re, one_re, div_le_div_iff₀ two_pos hpos, one_mul]
-    simp only [normSq_apply, sub_re, one_re, sub_im, one_im, zero_sub] at hns ⊢
-    nlinarith
-  · rw [inv_re, sub_re, one_re, eq_comm, div_eq_div_iff hpos.ne' two_ne_zero, one_mul,
-      ← sq_eq_sq₀ (norm_nonneg z) zero_le_one, one_pow, ← normSq_eq_norm_sq]
-    simp only [normSq_apply, sub_re, one_re, sub_im, one_im, zero_sub]
-    constructor <;> intro h <;> linarith
+  have hre : ((1 - z)⁻¹).re = (1 - z.re) / normSq (1 - z) := by simp [inv_re]
+  have hexp : normSq (1 - z) = 1 - 2 * z.re + normSq z := by
+    simp only [normSq_apply, sub_re, one_re, sub_im, one_im, zero_sub]; ring
+  rw [hre]
+  refine ⟨by rw [div_le_div_iff₀ two_pos hpos]; linarith, ?_⟩
+  rw [eq_comm, div_eq_div_iff hpos.ne' two_ne_zero, ← sq_eq_sq₀ (norm_nonneg z) zero_le_one,
+    one_pow, ← normSq_eq_norm_sq]
+  constructor <;> intro h <;> linarith
 
 end Complex
 

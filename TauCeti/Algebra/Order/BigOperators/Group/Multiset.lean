@@ -89,13 +89,15 @@ theorem exists_cons_le_prod_le_and_lt_mul_prod {M : Type*} [CommMonoid M] [Linea
     exact absurd hqS_prod (hD_le q hqD).not_gt
   exact ⟨S, q, hqS_le, hS_ne, hS_prod, by simpa [Multiset.prod_cons] using hqS_prod⟩
 
-/-- If `f ≤ g` pointwise on a multiset `s`, then `(s.map f).sum = (s.map g).sum` if and only if
+/-- If `f ≤ g` pointwise on a multiset `s`, then `(s.map f).prod = (s.map g).prod` if and only if
 `f x = g x` for every `x ∈ s`. -/
-theorem sum_map_eq_iff_of_le {α M : Type*} [AddCommMonoid M] [PartialOrder M]
-    [IsOrderedCancelAddMonoid M] {s : Multiset α} {f g : α → M} (hle : ∀ x ∈ s, f x ≤ g x) :
-    (s.map f).sum = (s.map g).sum ↔ ∀ x ∈ s, f x = g x := by
-  refine ⟨fun heq x hx ↦ ?_, fun h ↦ congrArg Multiset.sum (Multiset.map_congr rfl h)⟩
+@[to_additive /-- If `f ≤ g` pointwise on a multiset `s`, then `(s.map f).sum = (s.map g).sum`
+if and only if `f x = g x` for every `x ∈ s`. -/]
+theorem prod_map_eq_iff_of_le {α M : Type*} [CommMonoid M] [PartialOrder M]
+    [IsOrderedCancelMonoid M] {s : Multiset α} {f g : α → M} (hle : ∀ x ∈ s, f x ≤ g x) :
+    (s.map f).prod = (s.map g).prod ↔ ∀ x ∈ s, f x = g x := by
+  refine ⟨fun heq x hx ↦ ?_, fun h ↦ congrArg Multiset.prod (Multiset.map_congr rfl h)⟩
   by_contra hne
-  exact (Multiset.sum_lt_sum hle ⟨x, hx, lt_of_le_of_ne (hle x hx) hne⟩).ne heq
+  exact (Multiset.prod_lt_prod hle ⟨x, hx, lt_of_le_of_ne (hle x hx) hne⟩).ne heq
 
 end Multiset

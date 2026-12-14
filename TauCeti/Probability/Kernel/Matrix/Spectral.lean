@@ -255,39 +255,7 @@ theorem exists_orthonormal_eigenbasis [DecidableEq S] (κ : Kernel S S) [IsMarko
 /-- Every complex eigenvalue of the transition matrix of a Markov kernel has modulus at most
 `1`. -/
 theorem norm_le_one_of_mem_spectrum [DecidableEq S] {κ : Kernel S S} [IsMarkovKernel κ] {z : ℂ}
-    (hz : z ∈ spectrum ℂ (κ.transitionMatrix.map (algebraMap ℝ ℂ))) : ‖z‖ ≤ 1 := by
-  obtain ⟨v, hv, hzv⟩ := Matrix.mem_spectrum_iff_exists_mulVec_eq_smul.1 hz
-  rw [Complex.coe_algebraMap] at hzv
-  exact Matrix.norm_le_of_mulVec_le_smul (transitionMatrix_nonneg κ) (v := fun _ ↦ 1)
-    (fun _ ↦ one_pos) (by simp) hv hzv
-
-omit [MeasurableSpace S] [MeasurableSingletonClass S] in
-/-- Every complex characteristic root of a real row-stochastic matrix has modulus at most `1`. -/
-theorem _root_.Matrix.norm_le_one_of_mem_roots_charpoly_of_mem_rowStochastic [DecidableEq S]
-    {P : Matrix S S ℝ} (hP : P ∈ Matrix.rowStochastic ℝ S) {z : ℂ}
-    (hz : z ∈ (P.charpoly.map (algebraMap ℝ ℂ)).roots) : ‖z‖ ≤ 1 := by
-  have hmem : z ∈ spectrum ℂ (P.map (algebraMap ℝ ℂ)) := by
-    rw [Matrix.mem_spectrum_iff_isRoot_charpoly, Matrix.charpoly_map]
-    exact Polynomial.isRoot_of_mem_roots hz
-  obtain ⟨v, hv, hzv⟩ := Matrix.mem_spectrum_iff_exists_mulVec_eq_smul.1 hmem
-  rw [Complex.coe_algebraMap] at hzv
-  refine Matrix.norm_le_of_mulVec_le_smul (fun _ _ ↦ Matrix.nonneg_of_mem_rowStochastic hP)
-    (v := fun _ ↦ 1) (fun _ ↦ one_pos) (fun x ↦ ?_) hv hzv
-  simp [Matrix.mulVec, dotProduct, Matrix.sum_row_of_mem_rowStochastic hP x]
-
-/-- Every complex characteristic root of the transition matrix of a Markov kernel has modulus
-at most `1`. -/
-theorem norm_le_one_of_mem_roots_charpoly [DecidableEq S] {κ : Kernel S S} [IsMarkovKernel κ]
-    {z : ℂ} (hz : z ∈ (κ.transitionMatrix.charpoly.map (algebraMap ℝ ℂ)).roots) : ‖z‖ ≤ 1 :=
-  Matrix.norm_le_one_of_mem_roots_charpoly_of_mem_rowStochastic κ.transitionMatrix_mem_rowStochastic
-    hz
-
-/-- Every complex characteristic root `z ≠ 1` of a finite Markov kernel satisfies
-`1 / 2 ≤ Re ((1 - z)⁻¹)`, with equality if and only if `‖z‖ = 1`. -/
-theorem one_half_le_re_inv_one_sub_of_mem_roots_charpoly [DecidableEq S] (κ : Kernel S S)
-    [IsMarkovKernel κ] {z : ℂ}
-    (hz : z ∈ (κ.transitionMatrix.charpoly.map (algebraMap ℝ ℂ)).roots) (hz1 : z ≠ 1) :
-    (1 / 2 : ℝ) ≤ ((1 - z)⁻¹).re ∧ ((1 / 2 : ℝ) = ((1 - z)⁻¹).re ↔ ‖z‖ = 1) :=
-  Complex.one_half_le_re_inv_one_sub (norm_le_one_of_mem_roots_charpoly hz) hz1
+    (hz : z ∈ spectrum ℂ (κ.transitionMatrix.map (algebraMap ℝ ℂ))) : ‖z‖ ≤ 1 :=
+  Matrix.norm_le_one_of_mem_spectrum_of_mem_rowStochastic κ.transitionMatrix_mem_rowStochastic hz
 
 end ProbabilityTheory.Kernel

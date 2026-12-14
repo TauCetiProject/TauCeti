@@ -11,10 +11,11 @@ public import Mathlib.Basic.Complex.Basic
 import Mathlib.Analysis.Complex.Polynomial.Basic
 import Mathlib.LinearAlgebra.Matrix.Charpoly.Eigs
 import TauCeti.Algebra.Order.BigOperators.Group.Multiset
+import TauCeti.Analysis.Complex.Basic
+import TauCeti.Analysis.Matrix.Stochastic
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Roots
 import TauCeti.Probability.Kernel.Matrix.Charpoly
 import TauCeti.Probability.Kernel.Matrix.Determinant
-import TauCeti.Probability.Kernel.Matrix.Spectral
 
 /-!
 # Kemeny's constant and the spectrum of a finite Markov chain
@@ -79,10 +80,12 @@ theorem rootMultiplicity_one_charpoly_transitionMatrix [Nonempty S] (κ : Kernel
   have hne₂ : (X : ℝ[X]) * κ.transitionMatrix.charpoly ≠ 0 :=
     mul_ne_zero X_ne_zero (Matrix.charpoly_monic _).ne_zero
   have hrm := congrArg (rootMultiplicity (1 : ℝ)) hchar
-  rw [rootMultiplicity_mul hne₁, rootMultiplicity_mul hne₂, ← map_one C,
-    rootMultiplicity_X_sub_C_self, rootMultiplicity_eq_zero heval,
-    rootMultiplicity_eq_zero (by simp), zero_add, add_zero] at hrm
-  exact hrm.symm
+  rw [rootMultiplicity_mul hne₁, rootMultiplicity_mul hne₂,
+    rootMultiplicity_eq_zero heval,
+    rootMultiplicity_eq_zero (by simp : (X : ℝ[X]).eval 1 ≠ 0)] at hrm
+  have h1 : (X - 1 : ℝ[X]).rootMultiplicity 1 = 1 := by
+    rw [← map_one C, rootMultiplicity_X_sub_C_self]
+  omega
 
 /-- For an irreducible Markov kernel on a nonempty finite state space, `1` has multiplicity `1`
 in the multiset of complex roots of `χ_P`. -/
@@ -137,12 +140,14 @@ theorem trace_fundamentalMatrix_eq_sum_roots (κ : Kernel S S) [IsMarkovKernel �
   have htrace_inv : ((M⁻¹).trace : ℂ) =
       1 + (((P.charpoly.map (algebraMap ℝ ℂ)).roots.erase 1).map fun z ↦ (1 - z)⁻¹).sum := by
     have htr : ((M⁻¹).trace : ℂ) = (M⁻¹.map (algebraMap ℝ ℂ)).trace := by
-      simp [Matrix.trace, Matrix.diag]
-    rw [htr, Matrix.trace_eq_sum_roots_charpoly, Matrix.charpoly_map, ← hginv,
-      ← aroots_def, Matrix.GeneralLinearGroup.aroots_charpoly_inv, aroots_def, hg, hroots_M]
+      simpa using AddMonoidHom.map_trace (algebraMap ℝ ℂ) M⁻¹
+    have hroots_inv : ((M⁻¹).charpoly.map (algebraMap ℝ ℂ)).roots =
+        (M.charpoly.map (algebraMap ℝ ℂ)).roots.map Inv.inv := by
+      rw [← hginv, ← aroots_def, Matrix.GeneralLinearGroup.aroots_charpoly_inv, aroots_def, hg]
+    rw [htr, Matrix.trace_eq_sum_roots_charpoly, Matrix.charpoly_map, hroots_inv, hroots_M]
     simp [Multiset.map_map]
-  have htrace_Q : Q.trace = 1 := by simp [Matrix.trace, Q]
-  rw [fundamentalMatrix_def, Matrix.trace_sub, Complex.ofReal_sub, htrace_inv, htrace_Q]
+  rw [fundamentalMatrix_def, Matrix.trace_sub, Complex.ofReal_sub, htrace_inv,
+    π.trace_stationaryMatrix]
   simp
 
 /-- **Hunter's lower bound on Kemeny's constant.** For an irreducible Markov kernel `κ` on a finite
@@ -163,24 +168,24 @@ theorem card_sub_one_div_two_le_trace (κ : Kernel S S) [IsMarkovKernel κ]
   have h1_notMem : (1 : ℂ) ∉ R' := fun h ↦ by
     have hc1 : R'.count 1 = R.count 1 - 1 := Multiset.count_erase_self 1 R
     have hc2 := Multiset.count_pos.mpr h; omega
-  have hre (z : ℂ) (hz : z ∈ R') := one_half_le_re_inv_one_sub_of_mem_roots_charpoly κ
-    (Multiset.mem_of_mem_erase hz) (fun h ↦ h1_notMem (h ▸ hz))
+  have hre (z : ℂ) (hz : z ∈ R') := Complex.one_half_le_re_inv_one_sub
+    (Matrix.norm_le_one_of_mem_roots_charpoly_of_mem_rowStochastic
+      κ.transitionMatrix_mem_rowStochastic (Multiset.mem_of_mem_erase hz))
+    (fun h ↦ h1_notMem (h ▸ hz))
   have htrace_re : (κ.fundamentalMatrix π).trace = (R'.map fun z ↦ ((1 - z)⁻¹).re).sum := by
-    have hre_sum (s : Multiset ℂ) : s.sum.re = (s.map Complex.re).sum :=
-      AddMonoidHom.map_multiset_sum Complex.reAddGroupHom s
+    have hre_sum (s : Multiset ℂ) : s.sum.re = (s.map Complex.re).sum := by
+      simpa using AddMonoidHom.map_multiset_sum Complex.reAddGroupHom s
     rw [← Complex.ofReal_re (κ.fundamentalMatrix π).trace, htrace, hre_sum, Multiset.map_map]
-    rfl
+    simp
   have hcard_cast : ((Fintype.card S : ℝ) - 1) / 2 = (R'.map fun _ ↦ (1 / 2 : ℝ)).sum := by
     have hcardR : R.card = Fintype.card S := by
       rw [IsAlgClosed.card_roots_eq_natDegree (p := P.charpoly.map (algebraMap ℝ ℂ)),
         (Matrix.charpoly_monic P).natDegree_map, Matrix.charpoly_natDegree_eq_dim]
-    rw [Multiset.map_const', Multiset.sum_replicate, nsmul_eq_mul,
-      Multiset.card_erase_of_mem h1_mem, hcardR, Nat.pred_eq_sub_one,
-      Nat.cast_sub Fintype.card_pos, Nat.cast_one]
+    simp [R', Multiset.card_erase_of_mem h1_mem, hcardR, Nat.cast_sub Fintype.card_pos]
     ring
   refine ⟨by rw [hcard_cast, htrace_re]; exact Multiset.sum_map_le_sum_map _ _ (hre · · |>.1), ?_⟩
   rw [hcard_cast, htrace_re, ← abs_det_transitionMatrix_eq_one_iff,
-    abs_det_transitionMatrix_eq_one_iff_forall_norm_eq_one,
+    Matrix.abs_det_eq_one_iff_forall_norm_eq_one κ.transitionMatrix_mem_rowStochastic,
     Multiset.sum_map_eq_iff_of_le (fun z hz ↦ (hre z hz).1)]
   refine ⟨fun heq z hz ↦ ?_, fun hall z hz ↦
     (hre z hz).2.mpr (hall z (Multiset.mem_of_mem_erase hz))⟩

@@ -386,6 +386,12 @@ theorem stationaryMatrix_apply (π : Measure S) (x y : S) : π.stationaryMatrix 
 
 variable [Fintype S] [MeasurableSingletonClass S]
 
+/-- The trace of the stationary matrix of a finite measure `π` is its total mass `π.real univ`. -/
+@[simp]
+theorem trace_stationaryMatrix (π : Measure S) [IsFiniteMeasure π] :
+    π.stationaryMatrix.trace = π.real Set.univ := by
+  simp [Matrix.trace, stationaryMatrix_apply]
+
 /-- The stationary matrix of a finite measure sends a function to the constant function equal to
 its `π`-integral. -/
 @[simp]

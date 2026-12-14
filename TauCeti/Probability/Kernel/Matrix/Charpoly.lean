@@ -46,6 +46,16 @@ theorem charpoly_sub_stationaryMatrix (κ : Kernel S S) [IsMarkovKernel κ]
   rw [← hsub, hdot, add_neg_cancel, map_one, C_0, sub_zero] at h
   exact h
 
+/-- Complexified **Brauer's identity**: for a Markov kernel `κ` and any probability measure `π`,
+`(X - 1) * χ_{(P - Π)_ℂ} = X * χ_{P_ℂ}`. -/
+theorem charpoly_map_sub_stationaryMatrix (κ : Kernel S S) [IsMarkovKernel κ]
+    (π : Measure S) [IsProbabilityMeasure π] :
+    (X - 1) * ((κ.transitionMatrix - π.stationaryMatrix).map (algebraMap ℝ ℂ)).charpoly =
+      X * (κ.transitionMatrix.map (algebraMap ℝ ℂ)).charpoly := by
+  have hmap := congrArg (Polynomial.map (algebraMap ℝ ℂ)) (charpoly_sub_stationaryMatrix κ π)
+  simpa only [Polynomial.map_mul, Polynomial.map_sub, Polynomial.map_X, Polynomial.map_one,
+    ← Matrix.charpoly_map] using hmap
+
 /-- For a Markov kernel `κ` and any probability measure `π`, the complex characteristic roots of
 `P - Π` are `0` together with the complex characteristic roots of `P` with one copy of `1`
 removed. -/
@@ -53,14 +63,15 @@ theorem roots_charpoly_sub_stationaryMatrix (κ : Kernel S S) [IsMarkovKernel κ
     (π : Measure S) [IsProbabilityMeasure π] :
     ((κ.transitionMatrix - π.stationaryMatrix).charpoly.map (algebraMap ℝ ℂ)).roots =
       0 ::ₘ (κ.transitionMatrix.charpoly.map (algebraMap ℝ ℂ)).roots.erase 1 := by
-  have hmap := congrArg (Polynomial.map (algebraMap ℝ ℂ)) (charpoly_sub_stationaryMatrix κ π)
-  simp only [Polynomial.map_mul, Polynomial.map_sub, Polynomial.map_X, Polynomial.map_one] at hmap
-  have hr := congrArg Polynomial.roots hmap
-  rw [← map_one C,
-    roots_mul (mul_ne_zero (monic_X_sub_C (1 : ℂ)).ne_zero
-      ((Matrix.charpoly_monic _).map _).ne_zero),
-    roots_mul (mul_ne_zero X_ne_zero ((Matrix.charpoly_monic _).map _).ne_zero),
-    roots_X_sub_C, roots_X, Multiset.singleton_add, Multiset.singleton_add] at hr
+  have hr := congrArg Polynomial.roots (charpoly_map_sub_stationaryMatrix κ π)
+  have hne₁ : (X - 1 : ℂ[X]) *
+      ((κ.transitionMatrix - π.stationaryMatrix).map (algebraMap ℝ ℂ)).charpoly ≠ 0 :=
+    mul_ne_zero (monic_X_sub_C (1 : ℂ)).ne_zero (Matrix.charpoly_monic _).ne_zero
+  have hne₂ : (X : ℂ[X]) * (κ.transitionMatrix.map (algebraMap ℝ ℂ)).charpoly ≠ 0 :=
+    mul_ne_zero X_ne_zero (Matrix.charpoly_monic _).ne_zero
+  rw [roots_mul hne₁, roots_mul hne₂] at hr
+  simp only [← map_one C, roots_X_sub_C, roots_X, Multiset.singleton_add,
+    Matrix.charpoly_map] at hr
   simpa [Multiset.erase_cons_head, Multiset.erase_cons_tail _ (zero_ne_one (α := ℂ))] using
     congrArg (fun s : Multiset ℂ ↦ s.erase 1) hr
 
