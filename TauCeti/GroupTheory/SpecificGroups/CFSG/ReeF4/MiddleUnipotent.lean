@@ -354,7 +354,7 @@ theorem isPGroup_fixedMiddleUnipotentSubgroup : IsPGroup 2 d.fixedMiddleUnipoten
 
 /-! ### The action of the torus -/
 
-/-- **The torus of the Ree group `²F₄(q)` acts on the twisted root group at the orbit
+/-- **The torus of the Ree F₄ fixed-point group acts on the twisted root group at the orbit
 `{α₁, α₂}`**: with `θ = 2^m` for the parameter `q = 2^(2m+1)`, the torus element of parameters
 `(a, b)` sends `u(t, s)` to `u(b^(2θ) / (a^θ b) · t, b / a^(θ + 1) · s)`. -/
 @[simp]
@@ -375,10 +375,10 @@ theorem fixedTorus_conj_fixedMiddleUnipotent (h : d.val.fixedFieldˣ × d.val.fi
   · simp [pow_succ, pow_mul, mul_comm, mul_pow]
   · simp [pow_succ, mul_comm]
 
-/-- The commutator of a torus element of the Ree group `²F₄(q)` with an element of the twisted
-root group at the orbit `{α₁, α₂}`: with `θ = 2^m` for the parameter `q = 2^(2m+1)`, and `λ` and
-`μ` the two factors by which the torus element scales the parameters, the commutator with
-`u(t, s)` is `u((λ + 1) t, (μ + 1) s + (λ + 1) t^(2θ + 1))`. -/
+/-- The commutator of a torus element of the Ree F₄ fixed-point group with an element of the
+twisted root group at the orbit `{α₁, α₂}`: with `θ = 2^m` for the parameter `q = 2^(2m+1)`, and
+`λ` and `μ` the two factors by which the torus element scales the parameters, the commutator
+with `u(t, s)` is `u((λ + 1) t, (μ + 1) s + (λ + 1) t^(2θ + 1))`. -/
 @[simp]
 theorem commutatorElement_fixedTorus_fixedMiddleUnipotent
     (h : d.val.fixedFieldˣ × d.val.fixedFieldˣ) (t s : d.val.fixedField) :
@@ -394,7 +394,7 @@ theorem commutatorElement_fixedTorus_fixedMiddleUnipotent
     fixedMiddleUnipotent_mul_fixedMiddleUnipotent, fixedMiddleUnipotent_inj]
   exact ⟨by ring, by ring⟩
 
-/-- **The torus of the Ree group `²F₄(q)` normalizes the twisted root group at the orbit
+/-- **The torus of the Ree F₄ fixed-point group normalizes the twisted root group at the orbit
 `{α₁, α₂}`.** -/
 theorem range_fixedTorus_le_normalizer_fixedMiddleUnipotentSubgroup :
     d.fixedTorus.range ≤ Subgroup.normalizer d.fixedMiddleUnipotentSubgroup := by

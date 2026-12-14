@@ -87,6 +87,8 @@ the elementary matrices against the diagonal torus.
   determinant `1`, and distinct parameters give distinct transvections.
 * `TauCeti.transvectionUnit_pow`: the `m`-th power of `xᵢⱼ(c)` is `xᵢⱼ(mc)`.
 * `TauCeti.diagGL_mul_transvectionUnit_mul_inv`: conjugation by an invertible diagonal matrix.
+* `Matrix.SpecialLinearGroup.conjDiagonal_transvection`: over a commutative ring, the diagonal
+  conjugation `Matrix.SpecialLinearGroup.conjDiagonal` of `SL₂` rescales the transvections.
 * `TauCeti.transvectionUnit_mul_diagGL`: moving a transvection past an invertible diagonal
   matrix.
 * `TauCeti.permutationGL_inv_mul_transvectionUnit_mul_permutationGL`: conjugation by a
@@ -506,6 +508,20 @@ theorem toGL_transvection_eq_transvectionUnit (hij : i ≠ j) (c : A) :
 theorem transvectionUnit_eq_transvection (hij : i ≠ j) (c : A) :
     transvectionUnit hij c = Matrix.GeneralLinearGroup.transvection i j hij c :=
   Units.ext (rfl)
+
+/-- **Diagonal conjugation of `SL₂` rescales the transvections**: for `t = (1, d)`, the conjugate
+`diag(1, d) xᵢⱼ(c) diag(1, d)⁻¹` is `xᵢⱼ(tᵢ tⱼ⁻¹ c)`. So the upper transvection `x₀₁(c)` goes to
+`x₀₁(d⁻¹ c)` and the lower transvection `x₁₀(c)` to `x₁₀(d c)`. This is
+`TauCeti.diagGL_mul_transvectionUnit_mul_inv` read in `SL₂`. -/
+@[simp]
+theorem _root_.Matrix.SpecialLinearGroup.conjDiagonal_transvection (d : Aˣ) {i j : Fin 2}
+    (hij : i ≠ j) (c : A) :
+    SpecialLinearGroup.conjDiagonal d (SpecialLinearGroup.transvection hij c) =
+      SpecialLinearGroup.transvection hij (((![1, d] i / ![1, d] j : Aˣ) : A) * c) := by
+  -- Compare the two sides in `GL₂`, where the conjugation is by `diag(1, d)`.
+  simp [← SpecialLinearGroup.toGL_inj, SpecialLinearGroup.toGL_conjDiagonal,
+    toGL_transvection_eq_transvectionUnit, diagGL_mul_transvectionUnit_mul_inv, div_eq_mul_inv,
+    mul_right_comm]
 
 /-- A transvection has determinant one, so the root subgroup lands in `SLₙ`. -/
 @[simp]
