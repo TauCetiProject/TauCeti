@@ -20,11 +20,12 @@ is read as the number `p 1`, so the Hamiltonian is `H(x, p) = |p 1|`.
   function `w(t, x) = min(0, |x| − (2 − t))` is Lipschitz (`lipschitzWith_kinkFun`) and satisfies
   `−∂ₜw + |∂ₓw| = 0` off the lines `x = 0` and `|x| = 2 − t`
   (`neg_timeFDeriv_kinkFun_add_absHamiltonian_eq_zero`), but it is not a viscosity supersolution
-  (`not_isViscositySupersolution_kinkFun`): at `(1, 0)` the test function `φ(t, x) = t − 2`
-  touches it from below, with `∂ₜφ = 1` and `∂ₓφ = 0`, and `−1 + 0 < 0`.
+  (`not_isHamiltonJacobiViscositySupersolution_kinkFun`): at `(1, 0)` the test function
+  `φ(t, x) = t − 2` touches it from below, with `∂ₜφ = 1` and `∂ₓφ = 0`, and `−1 + 0 < 0`.
 * The affine function `u(t, x) = x − (2 − t)` is a classical, hence a viscosity, solution
-  (`isViscositySolution_affine`), while `u(t, x) = x + (2 − t)` is not even a viscosity
-  subsolution (`not_isViscositySubsolution_affine`), since `−∂ₜu + |∂ₓu| = 2` there.
+  (`isHamiltonJacobiViscositySolution_affine`), while `u(t, x) = x + (2 − t)` is not even a
+  viscosity subsolution (`not_isHamiltonJacobiViscositySubsolution_affine`), since
+  `−∂ₜu + |∂ₓu| = 2` there.
 
 ## References
 
@@ -120,7 +121,7 @@ theorem neg_timeFDeriv_kinkFun_add_absHamiltonian_eq_zero {z : ℝ × ℝ} (hx :
 /-- The function `w(t, x) = min(0, |x| − (2 − t))` is not a viscosity supersolution of
 `−∂ₜw + |∂ₓw| = 0` on `(0, 2) × ℝ`: the test function `φ(t, x) = t − 2` touches it from below at
 `(1, 0)`, where `−∂ₜφ + |∂ₓφ| = −1 < 0`. -/
-theorem not_isViscositySupersolution_kinkFun :
+theorem not_isHamiltonJacobiViscositySupersolution_kinkFun :
     ¬ IsHamiltonJacobiViscositySupersolution absHamiltonian strip kinkFun := by
   intro h
   have hφ : HasFDerivAt (fun z : ℝ × ℝ ↦ z.1 - 2) (ContinuousLinearMap.fst ℝ ℝ ℝ) (1, 0) :=
@@ -141,7 +142,7 @@ theorem not_isViscositySupersolution_kinkFun :
 
 /-- The affine function `u(t, x) = x − (2 − t)` is a viscosity solution of `−∂ₜu + |∂ₓu| = 0` on
 `(0, 2) × ℝ`, since it is a classical one. -/
-theorem isViscositySolution_affine :
+theorem isHamiltonJacobiViscositySolution_affine :
     IsHamiltonJacobiViscositySolution absHamiltonian strip fun z ↦ z.2 - (2 - z.1) := by
   rw [isHamiltonJacobiViscositySolution_iff_of_contDiff isOpen_strip (by fun_prop)]
   intro z _
@@ -153,7 +154,7 @@ theorem isViscositySolution_affine :
 
 /-- The affine function `u(t, x) = x + (2 − t)` is not a viscosity subsolution of
 `−∂ₜu + |∂ₓu| = 0` on `(0, 2) × ℝ`: it is `C¹` and `−∂ₜu + |∂ₓu| = 2` everywhere. -/
-theorem not_isViscositySubsolution_affine :
+theorem not_isHamiltonJacobiViscositySubsolution_affine :
     ¬ IsHamiltonJacobiViscositySubsolution absHamiltonian strip fun z ↦ z.2 + (2 - z.1) := by
   intro h
   have hd : HasFDerivAt (fun z : ℝ × ℝ ↦ z.2 + (2 - z.1))

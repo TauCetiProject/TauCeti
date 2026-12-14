@@ -8,8 +8,8 @@ module
 public import Mathlib.Analysis.Calculus.ContDiff.Defs
 public import Mathlib.Topology.Order.LocalExtr
 public import TauCeti.Analysis.Calculus.ParametricFDeriv
-import Mathlib.Analysis.Calculus.FDeriv.Add
-import Mathlib.Analysis.Calculus.LocalExtr.Basic
+public import TauCeti.Analysis.PDE.Viscosity.Basic
+import TauCeti.Analysis.PDE.Viscosity.Consistency
 
 /-!
 # Viscosity solutions of the Hamilton–Jacobi equation `-∂ₜu + H(x, Dₓu) = 0`
@@ -24,10 +24,13 @@ function `u` is a viscosity subsolution of `-∂ₜu + H(x, Dₓu) = 0` on `Ω` 
 equation solved by the value function of a finite-horizon optimal control problem, which is given
 at the final time.
 
-No regularity of `u` is assumed in these definitions. For `u` of class `C¹` and `Ω` open they
-reduce to the pointwise equation and inequalities: testing with `φ = u` gives one direction, and
-at a local extremum of `u - φ` in an open set the derivatives of `u` and `φ` agree, which gives
-the other.
+No regularity of `u` is assumed in these definitions. On an open set, a viscosity subsolution
+(supersolution) of the general first-order equation `F(z, u, Du) = 0` of
+`TauCeti.Analysis.PDE.Viscosity.Basic`, with `F(z, r, p) = -p(1, 0) + H(x, p ∘ (v ↦ (0, v)))`,
+is one of `-∂ₜu + H(x, Dₓu) = 0`. For `u` of class `C¹` and `Ω` open the definitions reduce to
+the pointwise equation and inequalities: testing with `φ = u` gives one direction, and the other
+is the consistency of the general predicates (`TauCeti.Analysis.PDE.Viscosity.Consistency`)
+transported along this bridge.
 
 ## Main definitions
 
@@ -38,6 +41,9 @@ the other.
 
 ## Main statements
 
+* `TauCeti.IsViscositySubsolution.isHamiltonJacobiViscositySubsolution` and its supersolution and
+  solution counterparts: on an open set, a viscosity sub- (super-) solution of the general
+  first-order equation with the evolution operator is one of `-∂ₜu + H(x, Dₓu) = 0`.
 * `TauCeti.IsHamiltonJacobiViscositySubsolution.neg_timeFDeriv_add_le_zero` and its
   supersolution counterpart: a `C¹` viscosity subsolution (supersolution) is a classical one.
 * `TauCeti.isHamiltonJacobiViscositySubsolution_of_differentiableOn` and its supersolution
@@ -142,15 +148,39 @@ theorem IsHamiltonJacobiViscositySolution.neg_timeFDeriv_add_eq_zero
   le_antisymm (h.toIsHamiltonJacobiViscositySubsolution.neg_timeFDeriv_add_le_zero hu hz)
     (h.toIsHamiltonJacobiViscositySupersolution.zero_le_neg_timeFDeriv_add hu hz)
 
-/-- At a critical point of `u - φ`, for instance a local extremum, where `u` and `φ` are
-differentiable, the left-hand sides of the equation for `u` and for `φ` agree. -/
-private theorem neg_timeFDeriv_add_eq_of_fderiv_sub_eq_zero {φ : ℝ × E → ℝ} {z : ℝ × E}
-    (hu : DifferentiableAt ℝ u z) (hφ : DifferentiableAt ℝ φ z)
-    (h0 : fderiv ℝ (fun w ↦ u w - φ w) z = 0) :
-    -timeFDeriv φ z.1 z.2 + H z.2 (spatialFDeriv φ z.2 z.1) =
-      -timeFDeriv u z.1 z.2 + H z.2 (spatialFDeriv u z.2 z.1) := by
-  rw [fderiv_fun_sub hu hφ, sub_eq_zero] at h0
-  rw [timeFDeriv_apply, timeFDeriv_apply, spatialFDeriv_def, spatialFDeriv_def, h0]
+/-- On an open set `Ω`, a viscosity subsolution of the general first-order equation
+`F(z, u, Du) = 0` with `F(z, r, p) = -p(1, 0) + H(x, p ∘ (v ↦ (0, v)))` is a viscosity
+subsolution of `-∂ₜu + H(x, Dₓu) = 0` on `Ω`. -/
+theorem IsViscositySubsolution.isHamiltonJacobiViscositySubsolution (hΩ : IsOpen Ω)
+    (h : IsViscositySubsolution
+      (fun z _ p ↦ -p (1, 0) + H z.2 (p.comp (ContinuousLinearMap.inr ℝ ℝ E))) Ω u) :
+    IsHamiltonJacobiViscositySubsolution H Ω u :=
+  ⟨fun _ hφ _ hz hmax ↦ by
+    simpa only [timeFDeriv_apply, spatialFDeriv_def, Prod.mk.eta] using
+      h.le_zero hz hφ.contDiffAt (hmax.isLocalMax (hΩ.mem_nhds hz))⟩
+
+/-- On an open set `Ω`, a viscosity supersolution of the general first-order equation
+`F(z, u, Du) = 0` with `F(z, r, p) = -p(1, 0) + H(x, p ∘ (v ↦ (0, v)))` is a viscosity
+supersolution of `-∂ₜu + H(x, Dₓu) = 0` on `Ω`. -/
+theorem IsViscositySupersolution.isHamiltonJacobiViscositySupersolution (hΩ : IsOpen Ω)
+    (h : IsViscositySupersolution
+      (fun z _ p ↦ -p (1, 0) + H z.2 (p.comp (ContinuousLinearMap.inr ℝ ℝ E))) Ω u) :
+    IsHamiltonJacobiViscositySupersolution H Ω u :=
+  ⟨fun _ hφ _ hz hmin ↦ by
+    simpa only [timeFDeriv_apply, spatialFDeriv_def, Prod.mk.eta] using
+      h.zero_le hz hφ.contDiffAt (hmin.isLocalMin (hΩ.mem_nhds hz))⟩
+
+/-- On an open set `Ω`, a viscosity solution of the general first-order equation
+`F(z, u, Du) = 0` with `F(z, r, p) = -p(1, 0) + H(x, p ∘ (v ↦ (0, v)))` is a viscosity solution
+of `-∂ₜu + H(x, Dₓu) = 0` on `Ω`. -/
+theorem IsViscositySolution.isHamiltonJacobiViscositySolution (hΩ : IsOpen Ω)
+    (h : IsViscositySolution
+      (fun z _ p ↦ -p (1, 0) + H z.2 (p.comp (ContinuousLinearMap.inr ℝ ℝ E))) Ω u) :
+    IsHamiltonJacobiViscositySolution H Ω u :=
+  { toIsHamiltonJacobiViscositySubsolution :=
+      h.toIsViscositySubsolution.isHamiltonJacobiViscositySubsolution hΩ
+    toIsHamiltonJacobiViscositySupersolution :=
+      h.toIsViscositySupersolution.isHamiltonJacobiViscositySupersolution hΩ }
 
 /-- On an open set `Ω`, a function differentiable on `Ω` with `-∂ₜu + H(x, Dₓu) ≤ 0` at every
 point of `Ω` is a viscosity subsolution there. -/
@@ -158,10 +188,9 @@ theorem isHamiltonJacobiViscositySubsolution_of_differentiableOn (hΩ : IsOpen �
     (hu : DifferentiableOn ℝ u Ω)
     (h : ∀ z ∈ Ω, -timeFDeriv u z.1 z.2 + H z.2 (spatialFDeriv u z.2 z.1) ≤ 0) :
     IsHamiltonJacobiViscositySubsolution H Ω u :=
-  ⟨fun _ hφ z hz hmax ↦ by
-    rw [neg_timeFDeriv_add_eq_of_fderiv_sub_eq_zero (hu.differentiableAt (hΩ.mem_nhds hz))
-      (hφ.differentiable one_ne_zero z) (hmax.isLocalMax (hΩ.mem_nhds hz)).fderiv_eq_zero]
-    exact h z hz⟩
+  IsViscositySubsolution.isHamiltonJacobiViscositySubsolution hΩ <|
+    isViscositySubsolution_of_forall_le_zero (fun z hz ↦ hu.differentiableAt (hΩ.mem_nhds hz))
+      (by simpa only [timeFDeriv_apply, spatialFDeriv_def, Prod.mk.eta] using h)
 
 /-- On an open set `Ω`, a function differentiable on `Ω` with `0 ≤ -∂ₜu + H(x, Dₓu)` at every
 point of `Ω` is a viscosity supersolution there. -/
@@ -169,10 +198,9 @@ theorem isHamiltonJacobiViscositySupersolution_of_differentiableOn (hΩ : IsOpen
     (hu : DifferentiableOn ℝ u Ω)
     (h : ∀ z ∈ Ω, 0 ≤ -timeFDeriv u z.1 z.2 + H z.2 (spatialFDeriv u z.2 z.1)) :
     IsHamiltonJacobiViscositySupersolution H Ω u :=
-  ⟨fun _ hφ z hz hmin ↦ by
-    rw [neg_timeFDeriv_add_eq_of_fderiv_sub_eq_zero (hu.differentiableAt (hΩ.mem_nhds hz))
-      (hφ.differentiable one_ne_zero z) (hmin.isLocalMin (hΩ.mem_nhds hz)).fderiv_eq_zero]
-    exact h z hz⟩
+  IsViscositySupersolution.isHamiltonJacobiViscositySupersolution hΩ <|
+    isViscositySupersolution_of_forall_zero_le (fun z hz ↦ hu.differentiableAt (hΩ.mem_nhds hz))
+      (by simpa only [timeFDeriv_apply, spatialFDeriv_def, Prod.mk.eta] using h)
 
 /-- On an open set `Ω`, a function differentiable on `Ω` with `-∂ₜu + H(x, Dₓu) = 0` at every
 point of `Ω` is a viscosity solution there. -/
