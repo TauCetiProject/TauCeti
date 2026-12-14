@@ -357,8 +357,9 @@ theorem lie_smulRight_flip_eq_zero_iff {v : V} (hv : B.flip v ≠ 0)
 
 /-- The bracket test for annihilating a vector, expressed inside the skew-adjoint Lie algebra. -/
 theorem lie_transvectionGenerator_eq_zero_iff (hB : B.IsAlt) {v : V} (hv : B.flip v ≠ 0)
-    (X : skewAdjointLieSubalgebra B) : ⁅X, transvectionGenerator hB v⁆ = 0 ↔ X.val v = 0 :=
-  Subtype.ext_iff.trans (lie_smulRight_flip_eq_zero_iff hv X.val X.property)
+    (X : skewAdjointLieSubalgebra B) : ⁅X, transvectionGenerator hB v⁆ = 0 ↔ X.val v = 0 := by
+  rw [← LieSubalgebra.coe_zero_iff_zero, LieSubalgebra.coe_bracket, coe_transvectionGenerator]
+  exact lie_smulRight_flip_eq_zero_iff hv X.val X.property
 
 end Generators
 

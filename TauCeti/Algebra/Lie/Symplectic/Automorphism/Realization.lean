@@ -49,15 +49,23 @@ private theorem exists_linearEquiv_eval [NeZero (2 : K)] (hB : B.IsAlt) (hC : C.
   let p := (LinearMap.applyₗ e).comp (skewAdjointLieSubalgebra B).incl.toLinearMap
   let q := ((LinearMap.applyₗ d).comp (skewAdjointLieSubalgebra C).incl.toLinearMap).comp
     f.toLinearEquiv.toLinearMap
-  have hp : Function.Surjective p := skewAdjointLieSubalgebra_apply_surjective hB he
-  have hq : Function.Surjective q :=
-    (skewAdjointLieSubalgebra_apply_surjective hC hd).comp f.surjective
+  have hp_eval (X : skewAdjointLieSubalgebra B) : p X = X.val e := by
+    simp only [p, LinearMap.comp_apply, LinearMap.applyₗ_apply_apply, LieHom.coe_toLinearMap,
+      LieSubalgebra.coe_incl]
+  have hq_eval (X : skewAdjointLieSubalgebra B) : q X = (f X).val d := by
+    simp only [q, LinearMap.comp_apply, LinearMap.applyₗ_apply_apply, LieHom.coe_toLinearMap,
+      LieSubalgebra.coe_incl, LinearEquiv.coe_toLinearMap, LieEquiv.coe_toLinearEquiv]
+  have hp : Function.Surjective p := by
+    intro v
+    obtain ⟨X, hX⟩ := skewAdjointLieSubalgebra_apply_surjective hB he v
+    exact ⟨X, (hp_eval X).trans hX⟩
+  have hq : Function.Surjective q := by
+    intro w
+    obtain ⟨X, hX⟩ := (skewAdjointLieSubalgebra_apply_surjective hC hd).comp f.surjective w
+    exact ⟨X, (hq_eval X).trans hX⟩
   have hker : ker p = ker q := by
     ext X
-    rw [LinearMap.mem_ker, LinearMap.mem_ker]
-    -- Both linear maps are the ordinary evaluation, before and after transport by f.
-    simp only [p, q, LinearMap.comp_apply, LinearMap.applyₗ_apply_apply, LieHom.coe_toLinearMap,
-      LieSubalgebra.coe_incl, LinearEquiv.coe_toLinearMap, LieEquiv.coe_toLinearEquiv]
+    rw [LinearMap.mem_ker, LinearMap.mem_ker, hp_eval, hq_eval]
     rw [← lie_transvectionGenerator_eq_zero_iff hB he,
       ← lie_transvectionGenerator_eq_zero_iff hC hd]
     have hh : f ⁅X, transvectionGenerator hB e⁆ = f 0 ↔ ⁅X, transvectionGenerator hB e⁆ = 0 :=
@@ -66,9 +74,7 @@ private theorem exists_linearEquiv_eval [NeZero (2 : K)] (hB : B.IsAlt) (hC : C.
       using hh.symm
   refine ⟨((p.quotKerEquivOfSurjective hp).symm.trans
     (Submodule.quotEquivOfEq _ _ hker)).trans (q.quotKerEquivOfSurjective hq), fun X ↦ ?_⟩
-  -- Fold the two evaluations back to p and q so the quotient-equivalence evaluation lemma applies.
-  change ((p.quotKerEquivOfSurjective hp).symm.trans
-    (Submodule.quotEquivOfEq _ _ hker) |>.trans (q.quotKerEquivOfSurjective hq)) (p X) = q X
+  rw [← hp_eval, ← hq_eval]
   simp
 
 /-- A linear identity on generators off the hyperplane `B e v = 0` holds on every generator.
