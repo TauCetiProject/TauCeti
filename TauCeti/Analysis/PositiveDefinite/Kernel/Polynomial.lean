@@ -10,7 +10,7 @@ public import Mathlib.MeasureTheory.Function.L2Space
 public import TauCeti.Analysis.PositiveDefinite.Kernel.MaximumMeanDiscrepancy
 
 import Mathlib.Analysis.InnerProductSpace.GramMatrix
-import Mathlib.Analysis.Matrix.Order
+import TauCeti.LinearAlgebra.Matrix.PosSemidef
 
 /-!
 # Polynomial kernels and their maximum mean discrepancy
@@ -30,7 +30,7 @@ maximum mean discrepancy of two finite measures is
 
 where `m_μ = ∫ x dμ` is the mean and `S_μ = (∫ ⟪bᵢ, x⟫ ⟪bⱼ, x⟫ dμ)ᵢⱼ` the second-moment matrix.
 Consequently two finite measures with the same mass, mean and second moments have the same mean
-embedding, and in a nonzero finite-dimensional space the quadratic kernel is not characteristic:
+embedding, and on a nonzero space the quadratic kernel is not characteristic:
 its mean embedding does not separate probability measures with integrable feature maps.
 
 ## Main definitions
@@ -50,7 +50,7 @@ its mean embedding does not separate probability measures with integrable featur
 * `TauCeti.kernelMeanEmbedding_polynomialKernel_two_eq`: measures with the same mass, mean and
   second moments have the same mean embedding.
 * `TauCeti.not_injOn_kernelMeanEmbedding_polynomialKernel_two`: the quadratic kernel on a
-  nonzero finite-dimensional space is not characteristic.
+  nonzero space is not characteristic.
 
 ## References
 
@@ -103,21 +103,12 @@ theorem continuous_polynomialKernel (c : ℝ) (p : ℕ) :
 the Schur product theorem. -/
 theorem posSemidef_polynomialKernel {c : ℝ} (hc : 0 ≤ c) (p : ℕ) :
     Matrix.PosSemidef (polynomialKernel c p : E → E → ℝ) := by
-  have hone : Matrix.PosSemidef (Matrix.vecMulVec (1 : E → ℝ) (star 1)) :=
-    Matrix.posSemidef_vecMulVec_self_star 1
   have hlin : Matrix.PosSemidef (Matrix.of fun x y : E ↦ c + ⟪x, y⟫_ℝ) := by
-    refine (congrArg Matrix.PosSemidef ?_).mp ((hone.smul hc).add (Matrix.posSemidef_gram ℝ id))
+    refine (congrArg Matrix.PosSemidef ?_).mp
+      ((posSemidef_const_of_nonneg hc).add (Matrix.posSemidef_gram ℝ id))
     ext x y
-    simp
-  induction p with
-  | zero =>
-    refine (congrArg Matrix.PosSemidef ?_).mp hone
-    ext x y
-    simp [Matrix.vecMulVec_apply, polynomialKernel_def]
-  | succ p ih =>
-    refine (congrArg Matrix.PosSemidef ?_).mp (ih.hadamard hlin)
-    ext x y
-    simp [Matrix.hadamard, polynomialKernel_def, pow_succ]
+    rfl
+  exact hlin.hadamard_pow p
 
 end Kernel
 
@@ -140,6 +131,31 @@ theorem integrable_kolmogorovFeature_polynomialKernel_two {c : ℝ} (hc : 0 ≤ 
   exact (integrable_const c).add
     ((memLp_two_iff_integrable_sq_norm hμ.aestronglyMeasurable).1 hμ)
 
+/-- The integral of the quadratic kernel against `μ` in its first argument, in terms of the mass,
+the mean and the second moment `∫ ⟪y, x⟫ ^ 2` of `μ`. -/
+private theorem integral_polynomialKernel_two_eq [CompleteSpace E] [IsFiniteMeasure μ] (c : ℝ)
+    (hμ : MemLp id 2 μ) (y : E) :
+    ∫ x, polynomialKernel c 2 x y ∂μ =
+      c ^ 2 * μ.real Set.univ + 2 * c * ⟪∫ x, x ∂μ, y⟫_ℝ + ∫ x, ⟪y, x⟫_ℝ * ⟪y, x⟫_ℝ ∂μ := by
+  have hμ1 : Integrable (fun x : E ↦ x) μ := hμ.integrable one_le_two
+  have hlin : Integrable (fun x ↦ 2 * c * ⟪y, x⟫_ℝ) μ := (hμ1.const_inner y).const_mul _
+  have hquad : Integrable (fun x ↦ ⟪y, x⟫_ℝ * ⟪y, x⟫_ℝ) μ :=
+    (hμ.continuousLinearMap_comp (innerSL ℝ y)).integrable_mul
+      (hμ.continuousLinearMap_comp (innerSL ℝ y))
+  calc ∫ x, polynomialKernel c 2 x y ∂μ
+      = ∫ x, (c ^ 2 + 2 * c * ⟪y, x⟫_ℝ + ⟪y, x⟫_ℝ * ⟪y, x⟫_ℝ) ∂μ := by
+        refine integral_congr_ae (ae_of_all _ fun x ↦ ?_)
+        dsimp only
+        rw [polynomialKernel_def, real_inner_comm y x]
+        ring
+    _ = _ := by
+        have hconst : Integrable (fun x ↦ c ^ 2 + 2 * c * ⟪y, x⟫_ℝ) μ :=
+          (integrable_const _).add hlin
+        rw [integral_add hconst hquad,
+          integral_add (integrable_const _) hlin, integral_const, integral_const_mul,
+          integral_inner hμ1, real_inner_comm (∫ x, x ∂μ) y, smul_eq_mul]
+        ring
+
 variable {ι : Type*} [Fintype ι]
 
 /-- The integral of the quadratic kernel against `μ` in its first argument, in terms of the mass,
@@ -152,39 +168,23 @@ private theorem integral_polynomialKernel_two [IsFiniteMeasure μ] (c : ℝ)
   have : CompleteSpace E := by
     have := b.toBasis.finiteDimensional_of_finite
     exact FiniteDimensional.completeSpace ℝ E
-  have hμ1 : Integrable (fun x : E ↦ x) μ := hμ.integrable one_le_two
   have hS (i j : ι) : Integrable (fun x ↦ ⟪b i, x⟫_ℝ * ⟪b j, x⟫_ℝ) μ :=
     (hμ.continuousLinearMap_comp (innerSL ℝ (b i))).integrable_mul
       (hμ.continuousLinearMap_comp (innerSL ℝ (b j)))
-  have hlin : Integrable (fun x ↦ 2 * c * ⟪y, x⟫_ℝ) μ := (hμ1.const_inner y).const_mul _
-  have hquad : Integrable (fun x ↦ ∑ i, ∑ j,
-      (⟪b i, y⟫_ℝ * ⟪b j, y⟫_ℝ) * (⟪b i, x⟫_ℝ * ⟪b j, x⟫_ℝ)) μ :=
-    integrable_finsetSum _ fun i _ ↦ integrable_finsetSum _ fun j _ ↦ (hS i j).const_mul _
-  -- `⟪x, y⟫ ^ 2 = ∑ᵢ ∑ⱼ ⟪bᵢ, x⟫ ⟪bⱼ, x⟫ ⟪bᵢ, y⟫ ⟪bⱼ, y⟫` by Parseval in the basis `b`.
-  have hexp (x : E) : ⟪x, y⟫_ℝ ^ 2 =
+  -- `⟪y, x⟫ ^ 2 = ∑ᵢ ∑ⱼ ⟪bᵢ, x⟫ ⟪bⱼ, x⟫ ⟪bᵢ, y⟫ ⟪bⱼ, y⟫` by Parseval in the basis `b`.
+  have hexp (x : E) : ⟪y, x⟫_ℝ * ⟪y, x⟫_ℝ =
       ∑ i, ∑ j, (⟪b i, y⟫_ℝ * ⟪b j, y⟫_ℝ) * (⟪b i, x⟫_ℝ * ⟪b j, x⟫_ℝ) := by
-    rw [← b.sum_inner_mul_inner x y, sq, Finset.sum_mul_sum]
+    rw [real_inner_comm x y, ← b.sum_inner_mul_inner x y, Finset.sum_mul_sum]
     refine Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ ?_
     rw [real_inner_comm x (b i), real_inner_comm x (b j)]
     ring
-  calc ∫ x, polynomialKernel c 2 x y ∂μ
-      = ∫ x, (c ^ 2 + 2 * c * ⟪y, x⟫_ℝ + ∑ i, ∑ j,
-          (⟪b i, y⟫_ℝ * ⟪b j, y⟫_ℝ) * (⟪b i, x⟫_ℝ * ⟪b j, x⟫_ℝ)) ∂μ := by
-        refine integral_congr_ae (ae_of_all _ fun x ↦ ?_)
-        simp only [polynomialKernel_def, add_sq, hexp x, real_inner_comm x y]
-    _ = _ := by
-        have hconst : Integrable (fun x ↦ c ^ 2 + 2 * c * ⟪y, x⟫_ℝ) μ :=
-          (integrable_const _).add hlin
-        rw [integral_add hconst hquad,
-          integral_add (integrable_const _) hlin, integral_const, integral_const_mul,
-          integral_inner hμ1, real_inner_comm, smul_eq_mul, integral_finsetSum _ fun i _ ↦
-            integrable_finsetSum _ fun j _ ↦ (hS i j).const_mul _]
-        congr 1
-        · ring
-        · refine Finset.sum_congr rfl fun i _ ↦ ?_
-          rw [integral_finsetSum _ fun j _ ↦ (hS i j).const_mul _]
-          refine Finset.sum_congr rfl fun j _ ↦ ?_
-          rw [integral_const_mul, mul_comm]
+  rw [integral_polynomialKernel_two_eq c hμ y, integral_congr_ae (ae_of_all _ hexp),
+    integral_finsetSum _ fun i _ ↦ integrable_finsetSum _ fun j _ ↦ (hS i j).const_mul _]
+  congr 1
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  rw [integral_finsetSum _ fun j _ ↦ (hS i j).const_mul _]
+  refine Finset.sum_congr rfl fun j _ ↦ ?_
+  rw [integral_const_mul, mul_comm]
 
 /-- **The double integral of the quadratic kernel** `(c + ⟪x, y⟫) ^ 2` against finite measures
 `μ` and `ν` with finite second moments is
@@ -247,28 +247,35 @@ theorem polynomialKernel_mmd_sq {c : ℝ} (hc : 0 ≤ c) [IsFiniteMeasure μ] [I
   ring
 
 /-- **Measures with the same moments up to order two have the same mean embedding** for the
-quadratic kernel `(c + ⟪x, y⟫) ^ 2`, `c ≥ 0`, on a finite-dimensional space: finite measures with
-the same total mass, the same mean and the same second moments `∫ ⟪v, x⟫ ⟪w, x⟫`. -/
-theorem kernelMeanEmbedding_polynomialKernel_two_eq [FiniteDimensional ℝ E] {c : ℝ} (hc : 0 ≤ c)
+quadratic kernel `(c + ⟪x, y⟫) ^ 2`, `c ≥ 0`, on a real Hilbert space: finite measures with the
+same total mass, the same mean and the same second moments `∫ ⟪v, x⟫ ⟪w, x⟫`. -/
+theorem kernelMeanEmbedding_polynomialKernel_two_eq [CompleteSpace E] {c : ℝ} (hc : 0 ≤ c)
     [IsFiniteMeasure μ] [IsFiniteMeasure ν] (hμ : MemLp id 2 μ) (hν : MemLp id 2 ν)
     (hmass : μ Set.univ = ν Set.univ) (hmean : ∫ x, x ∂μ = ∫ x, x ∂ν)
     (hsecond : ∀ v w : E, ∫ x, ⟪v, x⟫_ℝ * ⟪w, x⟫_ℝ ∂μ = ∫ x, ⟪v, x⟫_ℝ * ⟪w, x⟫_ℝ ∂ν) :
     (posSemidef_polynomialKernel (E := E) hc 2).kernelMeanEmbedding μ =
       (posSemidef_polynomialKernel (E := E) hc 2).kernelMeanEmbedding ν := by
-  have h := polynomialKernel_mmd_sq hc (stdOrthonormalBasis ℝ E) hμ hν
-  simp only [measureReal_def, hmass, hmean, hsecond, sub_self, ne_eq, OfNat.ofNat_ne_zero,
-    not_false_eq_true, zero_pow, mul_zero, norm_zero, add_zero, Finset.sum_const_zero,
-    pow_eq_zero_iff] at h
-  rwa [Matrix.PosSemidef.mmd_eq_zero_iff] at h
+  set hk := posSemidef_polynomialKernel (E := E) hc 2
+  have hμΦ := integrable_kolmogorovFeature_polynomialKernel_two hc hμ
+  have hνΦ := integrable_kolmogorovFeature_polynomialKernel_two hc hν
+  -- The witness function `x ↦ ∫ k x y dμ - ∫ k x y dν` vanishes identically.
+  have hw (x : E) :
+      ⟪hk.kernelMeanEmbedding μ - hk.kernelMeanEmbedding ν, hk.kolmogorovFeature x⟫_ℝ = 0 := by
+    rw [real_inner_comm, hk.inner_kolmogorovFeature_kernelMeanEmbedding_sub hμΦ hνΦ]
+    simp_rw [polynomialKernel_comm c 2 x]
+    rw [integral_polynomialKernel_two_eq c hμ x, integral_polynomialKernel_two_eq c hν x,
+      measureReal_def, measureReal_def, hmass, hmean, hsecond, sub_self]
+  rw [← sub_eq_zero, ← inner_self_eq_zero (𝕜 := ℝ),
+    ← hk.integral_inner_sub_integral_inner hμΦ hνΦ]
+  simp [hw]
 
-/-- **The quadratic kernel is not characteristic.** On a nonzero finite-dimensional real inner
-product space, the mean embedding of the kernel `(c + ⟪x, y⟫) ^ 2`, `c ≥ 0`, is not injective on
-the probability measures whose feature map is integrable: for `x ≠ 0`, the laws
-`(δ_x + δ_{-x}) / 2` and
+/-- **The quadratic kernel is not characteristic.** On a nonzero real inner product space, the
+mean embedding of the kernel `(c + ⟪x, y⟫) ^ 2`, `c ≥ 0`, is not injective on the probability
+measures whose feature map is integrable: for `x ≠ 0`, the laws `(δ_x + δ_{-x}) / 2` and
 `(δ_{2x} + δ_{-2x}) / 8 + 3 δ_0 / 4` are distinct but share their mean `0` and their second
 moments. -/
-theorem not_injOn_kernelMeanEmbedding_polynomialKernel_two [FiniteDimensional ℝ E] [Nontrivial E]
-    [BorelSpace E] {c : ℝ} (hc : 0 ≤ c) :
+theorem not_injOn_kernelMeanEmbedding_polynomialKernel_two [Nontrivial E]
+    [MeasurableSingletonClass E] {c : ℝ} (hc : 0 ≤ c) :
     ¬ Set.InjOn (posSemidef_polynomialKernel (E := E) hc 2).kernelMeanEmbedding
       {μ : Measure E | IsProbabilityMeasure μ ∧
         Integrable (posSemidef_polynomialKernel (E := E) hc 2).kolmogorovFeature μ} := by
@@ -281,8 +288,8 @@ theorem not_injOn_kernelMeanEmbedding_polynomialKernel_two [FiniteDimensional �
     rw [one_add_one_eq_two, ENNReal.inv_mul_cancel two_ne_zero ENNReal.ofNat_ne_top]⟩
   have hνprob : IsProbabilityMeasure ν := ⟨by
     simp only [hνdef, smul_apply, add_apply, measure_univ, smul_eq_mul, mul_one]
-    rw [show (1 + 1 + 6 : ENNReal) = 8 by norm_num,
-      ENNReal.inv_mul_cancel (by norm_num) ENNReal.ofNat_ne_top]⟩
+    norm_num
+    exact ENNReal.inv_mul_cancel (by norm_num) ENNReal.ofNat_ne_top⟩
   have hdirac (a : E) : MemLp id 2 (Measure.dirac a) := memLp_dirac eNorm_lt_top
   have hμL : MemLp id 2 μ :=
     ((hdirac x).add_measure (hdirac (-x))).smul_measure (by simp)
@@ -302,20 +309,16 @@ theorem not_injOn_kernelMeanEmbedding_polynomialKernel_two [FiniteDimensional �
       integral_add_measure (integrable_dirac eNorm_lt_top) (integrable_dirac eNorm_lt_top),
       integral_smul_measure, integral_dirac, integral_dirac, integral_dirac]
     simp
+  have hμΦ := integrable_kolmogorovFeature_polynomialKernel_two hc hμL
+  have hνΦ := integrable_kolmogorovFeature_polynomialKernel_two hc hνL
   intro hinj
-  have heq := hinj ⟨hμprob, integrable_kolmogorovFeature_polynomialKernel_two hc hμL⟩
-    ⟨hνprob, integrable_kolmogorovFeature_polynomialKernel_two hc hνL⟩
-    (kernelMeanEmbedding_polynomialKernel_two_eq hc hμL hνL
-    (by simp)
-    (ext_inner_left ℝ fun v ↦ by
-      rw [← integral_inner (f := fun y : E ↦ y) (hμL.integrable one_le_two),
-        ← integral_inner (f := fun y : E ↦ y) (hνL.integrable one_le_two), hμint, hνint]
-      simp only [inner_neg_right, inner_smul_right, inner_zero_right]
-      ring)
-    (fun v w ↦ by
-      rw [hμint, hνint]
-      simp only [inner_neg_right, inner_smul_right, inner_zero_right]
-      ring))
+  -- The squared MMD is a finite weighted sum of kernel values, which vanishes.
+  have heq := hinj ⟨hμprob, hμΦ⟩ ⟨hνprob, hνΦ⟩ <| by
+    rw [← sub_eq_zero, ← norm_eq_zero, ← pow_eq_zero_iff two_ne_zero,
+      Matrix.PosSemidef.norm_kernelMeanEmbedding_sub_sq _ hμΦ hνΦ]
+    simp only [hμint, hνint, polynomialKernel_def, inner_neg_left, inner_neg_right,
+      real_inner_smul_left, real_inner_smul_right, inner_zero_left, inner_zero_right]
+    ring
   have h0 := congrArg (fun m : Measure E ↦ m {0}) heq
   simp only [hμdef, hνdef, smul_apply, add_apply, smul_eq_mul,
     Measure.dirac_apply_of_mem (Set.mem_singleton (0 : E))] at h0
