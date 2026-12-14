@@ -87,7 +87,8 @@ private theorem le_of_mem_connectedComponentIn {a s : ℝ}
   obtain ⟨haI, hga, ε, hε, hleft, -⟩ := mem_upcrossings.1 ha
   by_contra! hsa
   obtain ⟨r, hr⟩ := exists_between (max_lt hsa (by linarith : a - ε < a))
-  have haC := mem_connectedComponentIn (show a ∈ {t ∈ Icc 0 L | u ≤ g t} from ⟨haI, hga.ge⟩)
+  have haS : a ∈ {t ∈ Icc 0 L | u ≤ g t} := ⟨haI, hga.ge⟩
+  have haC := mem_connectedComponentIn haS
   have hrC := isPreconnected_connectedComponentIn.Icc_subset hs haC
     ⟨(le_max_left _ _).trans hr.1.le, hr.2.le⟩
   exact (hleft r ⟨(le_max_right _ _).trans_lt hr.1, hr.2⟩).not_ge
@@ -167,8 +168,10 @@ theorem encard_excursionComponents_eq_of_differentiableAt
   rw [himg, hinj.encard_image, encard_union_eq hdisj]
   congr 1
   split_ifs with h
-  · rw [show {t ∈ S | t = 0} = {0} from
-      eq_singleton_iff_unique_mem.2 ⟨⟨⟨⟨le_rfl, hL⟩, h⟩, rfl⟩, fun t ht => ht.2⟩, encard_singleton]
+  · have hzeroS : 0 ∈ S := ⟨⟨le_rfl, hL⟩, h⟩
+    have hzero : {t ∈ S | t = 0} = {0} :=
+      eq_singleton_iff_unique_mem.2 ⟨⟨hzeroS, rfl⟩, fun t ht => ht.2⟩
+    rw [hzero, encard_singleton]
   · rw [encard_eq_zero, eq_empty_iff_forall_notMem]
     rintro _ ⟨⟨-, ht⟩, rfl⟩
     exact h ht
