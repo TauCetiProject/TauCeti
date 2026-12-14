@@ -29,7 +29,7 @@ Kalman filter are of this kind.
 ## Main results
 
 * `ProbabilityTheory.HasGaussianLaw.hasGaussianLaw_sub_affineMap`: the residual and `Y` are
-  jointly Gaussian.
+  jointly Gaussian. This holds for `X` in any normed space and `Y` in any finite-dimensional one.
 * `ProbabilityTheory.HasGaussianLaw.indepFun_sub_affineMap`: a residual uncorrelated with every
   member of `Y` is independent of `Y`.
 * `ProbabilityTheory.HasGaussianLaw.condDistrib_ae_eq_multivariateGaussian`: the conditional law
@@ -43,22 +43,22 @@ open scoped RealInnerProductSpace
 
 namespace ProbabilityTheory.HasGaussianLaw
 
-variable {Ω ι κ σ : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω} [Fintype ι] [DecidableEq ι]
-  [Fintype κ] [DecidableEq κ] [Finite σ] {X : Ω → EuclideanSpace ℝ ι}
-  {Y : Ω → σ → EuclideanSpace ℝ κ}
+section General
 
-omit [DecidableEq ι] [DecidableEq κ] in
+variable {Ω E F : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω}
+  [NormedAddCommGroup E] [NormedSpace ℝ E] [MeasurableSpace E] [BorelSpace E]
+  [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
+  [MeasurableSpace F] [BorelSpace F] {X : Ω → E} {Y : Ω → F}
+
 /-- If `X` and `Y` are jointly Gaussian, so are the residual `X - g Y` and `Y`, for every affine
 map `g`. -/
 theorem hasGaussianLaw_sub_affineMap (hXY : HasGaussianLaw (fun ω ↦ (X ω, Y ω)) P)
-    (g : (σ → EuclideanSpace ℝ κ) →ᵃ[ℝ] EuclideanSpace ℝ ι) :
+    (g : F →ᵃ[ℝ] E) :
     HasGaussianLaw (fun ω ↦ (X ω - g (Y ω), Y ω)) P := by
-  have := Fintype.ofFinite σ
   -- The pair is a continuous linear image of `(X, Y)`, translated by `(-g 0, 0)`.
-  let T : EuclideanSpace ℝ ι × (σ → EuclideanSpace ℝ κ) →L[ℝ]
-      EuclideanSpace ℝ ι × (σ → EuclideanSpace ℝ κ) :=
-    LinearMap.toContinuousLinearMap
-      ((LinearMap.fst ℝ _ _ - g.linear ∘ₗ LinearMap.snd ℝ _ _).prod (LinearMap.snd ℝ _ _))
+  let T : E × F →L[ℝ] E × F :=
+    (ContinuousLinearMap.fst ℝ E F - (LinearMap.toContinuousLinearMap g.linear).comp
+      (ContinuousLinearMap.snd ℝ E F)).prod (ContinuousLinearMap.snd ℝ E F)
   have hT := hXY.map_fun T
   have := hT.isGaussian_map
   have hrepr : (fun ω ↦ (X ω - g (Y ω), Y ω)) =
@@ -73,6 +73,12 @@ theorem hasGaussianLaw_sub_affineMap (hXY : HasGaussianLaw (fun ω ↦ (X ω, Y 
   refine ⟨by fun_prop, ?_⟩
   rw [← AEMeasurable.map_map_of_aemeasurable (by fun_prop) hT.aemeasurable]
   infer_instance
+
+end General
+
+variable {Ω ι κ σ : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω} [Fintype ι] [DecidableEq ι]
+  [Fintype κ] [DecidableEq κ] [Finite σ] {X : Ω → EuclideanSpace ℝ ι}
+  {Y : Ω → σ → EuclideanSpace ℝ κ}
 
 omit [DecidableEq ι] in
 /-- **Uncorrelated Gaussian residuals are independent.** If `X` and `Y` are jointly Gaussian and

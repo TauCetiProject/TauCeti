@@ -236,16 +236,6 @@ private theorem condDistrib_of_error [IsFiniteMeasure P] {n : ℕ} {X : Ω → E
   simp_rw [hext]
   exact hXW.condDistrib_ae_eq_multivariateGaussian g h0 (hasCrossCov_iff.mpr hcov) horth
 
-/-- In a linear Gaussian model, the state `x k` and the observations up to time `N` are jointly
-Gaussian. -/
-private theorem hasGaussianLaw_state_obsWindow (h : M.IsLinearGaussianModel P x y w v)
-    (k N : ℕ) : HasGaussianLaw (fun ω ↦ (x k ω, obsWindow y N ω)) P := by
-  let T : EuclideanSpace ℝ ι × EuclideanSpace ℝ ι × (Fin (N + 1) → EuclideanSpace ℝ κ) →L[ℝ]
-      EuclideanSpace ℝ ι × (Fin (N + 1) → EuclideanSpace ℝ κ) :=
-    (ContinuousLinearMap.fst ℝ _ _).prod
-      ((ContinuousLinearMap.snd ℝ _ _).comp (ContinuousLinearMap.snd ℝ _ _))
-  simpa [T] using (h.hasGaussianLaw_state_state_succ_obsWindow k N).map_fun T
-
 /-- The filtering error and the conditional law of the state given the observations up to
 time `k`. -/
 private theorem filtError_condDistrib [IsFiniteMeasure P] (h : M.IsLinearGaussianModel P x y w v)
