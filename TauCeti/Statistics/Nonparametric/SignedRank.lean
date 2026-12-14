@@ -8,6 +8,8 @@ module
 public import Mathlib.Probability.Distributions.Bernoulli
 public import Mathlib.Probability.Moments.Variance
 public import TauCeti.Data.Fin.Tuple.Rank
+import Mathlib.Probability.IdentDistrib
+import TauCeti.Algebra.BigOperators.Intervals
 import TauCeti.MeasureTheory.Constructions.BorelSpace.Order
 import TauCeti.Probability.Distributions.Bernoulli.Basic
 import TauCeti.Probability.Distributions.OrderStatistic.Ranks
@@ -35,8 +37,8 @@ under the null hypothesis; it has null mean `0`.
 
 * `TauCeti.signedRankStatistic_eq_sum_perm_symm`: on a sample with signs `b` and absolute ranks
   `σ + 1`, `W⁺ = ∑ j, (j + 1) 1_{b (σ⁻¹ j)}`.
-* `TauCeti.map_signedRankStatistic_pi`: the null law of `W⁺`.
-* `TauCeti.integral_variance_signedRankStatistic`: the null mean and variance of `W⁺`.
+* `MeasureTheory.Measure.map_signedRankStatistic_pi`: the null law of `W⁺`.
+* `MeasureTheory.Measure.integral_variance_signedRankStatistic`: the null mean and variance of `W⁺`.
 
 ## References
 
@@ -102,8 +104,9 @@ private theorem map_fairCoin_indicator :
 open scoped Classical in
 /-- Under a symmetric law with null singletons, the Wilcoxon signed-rank statistic lies in `S`
 with probability `2⁻ⁿ #{c | rankSum c ∈ S}`. -/
-private theorem measure_signedRankStatistic_preimage (P : Measure ℝ) [IsProbabilityMeasure P]
-    [NullSingletonClass P] (hsymm : P.map Neg.neg = P) {S : Set ℝ} (hS : MeasurableSet S) :
+private theorem _root_.MeasureTheory.Measure.measure_signedRankStatistic_preimage
+    (P : Measure ℝ) [IsProbabilityMeasure P] [NullSingletonClass P] (hsymm : P.map Neg.neg = P)
+    {S : Set ℝ} (hS : MeasurableSet S) :
     (Measure.pi fun _ : Fin n ↦ P) (signedRankStatistic ⁻¹' S) =
       #(univ.filter fun c : Fin n → Bool ↦ rankSum c ∈ S) * ((2 : ℝ≥0∞) ^ n)⁻¹ := by
   set μ := Measure.pi fun _ : Fin n ↦ P
@@ -191,8 +194,8 @@ private theorem map_rankSum_apply {S : Set ℝ} (hS : MeasurableSet S) :
 /-- **The null law of the Wilcoxon signed-rank statistic**: under a symmetric law with null
 singletons, `W⁺` has the law of `∑ j, (j + 1) B j` for independent Bernoulli variables
 `B j ∈ {0, 1}` with success probability `1/2`. -/
-theorem map_signedRankStatistic_pi (P : Measure ℝ) [IsProbabilityMeasure P]
-    [NullSingletonClass P] (hsymm : P.map Neg.neg = P) :
+theorem _root_.MeasureTheory.Measure.map_signedRankStatistic_pi (P : Measure ℝ)
+    [IsProbabilityMeasure P] [NullSingletonClass P] (hsymm : P.map Neg.neg = P) :
     (Measure.pi fun _ : Fin n ↦ P).map signedRankStatistic =
       (Measure.pi fun _ : Fin n ↦
           bernoulliMeasure (1 : ℝ) 0 ⟨1 / 2, by norm_num, by norm_num⟩).map
@@ -201,7 +204,7 @@ theorem map_signedRankStatistic_pi (P : Measure ℝ) [IsProbabilityMeasure P]
   rw [show (⟨1 / 2, by norm_num, by norm_num⟩ : unitInterval) = unitInterval.half from rfl]
   ext S hS
   rw [Measure.map_apply measurable_signedRankStatistic hS,
-    measure_signedRankStatistic_preimage P hsymm hS, map_sum_pi_bernoulliMeasure_half,
+    P.measure_signedRankStatistic_preimage hsymm hS, map_sum_pi_bernoulliMeasure_half,
     map_rankSum_apply hS]
 
 /-- Under the uniform law on sign vectors, `rankSum` has mean `n(n + 1)/4` and variance
@@ -210,16 +213,16 @@ private theorem integral_variance_rankSum :
     ∫ c, rankSum c ∂(Measure.pi fun _ : Fin n ↦ fairCoin) = n * (n + 1) / 4 ∧
       Var[rankSum; Measure.pi fun _ : Fin n ↦ fairCoin] = n * (n + 1) * (2 * n + 1) / 24 := by
   -- `∑_{j < n} (j + 1) = n(n + 1)/2` and `∑_{j < n} (j + 1)² = n(n + 1)(2n + 1)/6`.
+  -- These are Gauss's sum and the sum of squares below `n + 1`, with the zero term removed.
   have hs : ∑ j : Fin n, ((j : ℕ) + 1 : ℝ) = n * (n + 1) / 2 ∧
       ∑ j : Fin n, ((j : ℕ) + 1 : ℝ) ^ 2 = n * (n + 1) * (2 * n + 1) / 6 := by
+    have h1 := sum_range_natCast_mul_two (R := ℝ) (n + 1)
+    have h2 := sum_range_natCast_sq_mul_six (R := ℝ) (n + 1)
+    rw [sum_range_succ'] at h1 h2
+    push_cast at h1 h2
     rw [Fin.sum_univ_eq_sum_range (fun j ↦ ((j : ℝ) + 1)),
       Fin.sum_univ_eq_sum_range (fun j ↦ ((j : ℝ) + 1) ^ 2)]
-    induction n with
-    | zero => simp
-    | succ n ih =>
-      rw [Finset.sum_range_succ, Finset.sum_range_succ, ih.1, ih.2]
-      push_cast
-      constructor <;> ring
+    constructor <;> linarith
   set ν := Measure.pi fun _ : Fin n ↦ fairCoin
   -- The coordinates `1_{c j}` are independent fair Bernoulli variables under `ν`.
   let B : Fin n → (Fin n → Bool) → ℝ := fun j c ↦ if c j then 1 else 0
@@ -252,26 +255,19 @@ private theorem integral_variance_rankSum :
 
 /-- **The null mean and variance of the Wilcoxon signed-rank statistic**: under a symmetric law
 with null singletons, `E W⁺ = n(n + 1)/4` and `Var W⁺ = n(n + 1)(2n + 1)/24`. -/
-theorem integral_variance_signedRankStatistic (P : Measure ℝ) [IsProbabilityMeasure P]
-    [NullSingletonClass P] (hsymm : P.map Neg.neg = P) :
+theorem _root_.MeasureTheory.Measure.integral_variance_signedRankStatistic (P : Measure ℝ)
+    [IsProbabilityMeasure P] [NullSingletonClass P] (hsymm : P.map Neg.neg = P) :
     ∫ x, signedRankStatistic x ∂(Measure.pi fun _ : Fin n ↦ P) = n * (n + 1) / 4 ∧
       Var[signedRankStatistic; Measure.pi fun _ : Fin n ↦ P] =
         n * (n + 1) * (2 * n + 1) / 24 := by
   -- `Trans` unifies the parameter `⟨1 / 2, _, _⟩` with `unitInterval.half` by definition.
   have hlaw : (Measure.pi fun _ : Fin n ↦ P).map signedRankStatistic =
       (Measure.pi fun _ : Fin n ↦ fairCoin).map rankSum :=
-    (map_signedRankStatistic_pi P hsymm).trans map_sum_pi_bernoulliMeasure_half
-  have hW := measurable_signedRankStatistic (n := n)
-  have hR : Measurable (rankSum (n := n)) := measurable_of_finite _
-  have e1 : ∫ x, signedRankStatistic x ∂(Measure.pi fun _ : Fin n ↦ P) =
-      ∫ c, rankSum c ∂(Measure.pi fun _ : Fin n ↦ fairCoin) :=
-    (integral_map hW.aemeasurable aestronglyMeasurable_id).symm.trans (by
-      rw [hlaw, integral_map hR.aemeasurable aestronglyMeasurable_id]
-      simp only [id_eq])
-  have e2 : Var[signedRankStatistic; Measure.pi fun _ : Fin n ↦ P] =
-      Var[rankSum; Measure.pi fun _ : Fin n ↦ fairCoin] := by
-    rw [← Function.id_comp signedRankStatistic, ← variance_map aemeasurable_id hW.aemeasurable,
-      hlaw, variance_map aemeasurable_id hR.aemeasurable, Function.id_comp]
-  exact ⟨e1.trans integral_variance_rankSum.1, e2.trans integral_variance_rankSum.2⟩
+    (P.map_signedRankStatistic_pi hsymm).trans map_sum_pi_bernoulliMeasure_half
+  have h : IdentDistrib signedRankStatistic rankSum (Measure.pi fun _ : Fin n ↦ P)
+      (Measure.pi fun _ : Fin n ↦ fairCoin) :=
+    ⟨measurable_signedRankStatistic.aemeasurable, (measurable_of_finite _).aemeasurable, hlaw⟩
+  exact ⟨h.integral_eq.trans integral_variance_rankSum.1,
+    h.variance_eq.trans integral_variance_rankSum.2⟩
 
 end TauCeti
