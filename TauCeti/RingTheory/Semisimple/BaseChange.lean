@@ -20,6 +20,7 @@ import Mathlib.RingTheory.TensorProduct.Pi
 import TauCeti.Algebra.CentralSimple.TensorProduct
 import TauCeti.Algebra.Subalgebra.Center.Basic
 import TauCeti.Algebra.TensorProduct.Module
+import TauCeti.FieldTheory.Separable.AlgHom
 import TauCeti.RingTheory.SimpleModule.Basic
 import TauCeti.RingTheory.SimpleModule.Subalgebra
 import TauCeti.RingTheory.Unramified.Field
@@ -150,7 +151,8 @@ private theorem isSemisimpleRing_tensorProduct_of_algEquiv_pi_matrix {B : Type*}
 /-- If `B` is a product of nonzero matrix algebras over division algebras `D i` and the centre of
 `B` is separable over `k`, then so is the centre of each `D i`. A central element `z` of `D i`
 gives the central element of `B` that is the scalar matrix `z` in the `i`-th factor and `0` in the
-others, and its minimal polynomial over `k` is annihilated by `z`. -/
+others, and the minimal polynomial over `k` of this element annihilates its `i`-th component, the
+scalar matrix `z`. -/
 private theorem isSeparable_center_of_algEquiv_pi_matrix {B : Type*} [Ring B] [Algebra k B]
     [Algebra.IsSeparable k (Subalgebra.center k B)] [∀ i, NeZero (d i)]
     (e : B ≃ₐ[k] Π i, Matrix (Fin (d i)) (Fin (d i)) (D i)) (i : Fin n) :
@@ -170,12 +172,11 @@ private theorem isSeparable_center_of_algEquiv_pi_matrix {B : Type*} [Ring B] [A
   have hsep : IsSeparable k x := e.symm.isSeparable_iff.mp <| Subalgebra.isSeparable_iff.mp ‹_› _ <|
     Subalgebra.mem_center_iff.mpr <| Semigroup.mem_center_iff.mp <|
       (MulEquivClass.apply_mem_center_iff e.symm).mpr hx
-  -- Projecting to the `i`-th factor keeps separability, since `minpoly k x` annihilates `x i`.
+  -- Projecting to the `i`-th factor keeps separability.
   have hsep_i : IsSeparable k (Matrix.scalarAlgHom (Fin (d i)) k z) := by
     have hxi : Pi.evalAlgHom k _ i x = Matrix.scalarAlgHom (Fin (d i)) k z := by simp [x]
     rw [← hxi]
-    exact hsep.of_dvd (minpoly.dvd k _ (by
-      rw [Polynomial.aeval_algHom_apply, minpoly.aeval, map_zero]))
+    exact hsep.algHom _
   exact (isSeparable_map_iff _ fun _ _ h ↦ Matrix.scalar_inj.mp h).mp hsep_i
 
 /-- **Base change of a finite-dimensional semisimple algebra with separable centre is
@@ -203,8 +204,7 @@ variable {k : Type*} [Field k] [PerfectField k] (L : Type*) [Field L] [Algebra k
 
 /-- **Base change of a finite-dimensional semisimple algebra over a perfect field is
 semisimple.** For a perfect field `k`, a finite-dimensional semisimple `k`-algebra `B` and any
-field extension `L / k`, the ring `L ⊗[k] B` is semisimple. The centre of every division algebra
-in the Wedderburn decomposition of `B` is a finite extension of `k`, hence separable.
+field extension `L / k`, the ring `L ⊗[k] B` is semisimple.
 
 Both hypotheses on `B` and `k` are needed: see the module docstring. In characteristic zero every
 field is perfect, so this applies to every field extension of characteristic zero. -/
