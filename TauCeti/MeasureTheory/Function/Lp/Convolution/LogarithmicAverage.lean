@@ -12,12 +12,13 @@ import TauCeti.MeasureTheory.Integral.Bochner.Lp
 /-!
 # Logarithmic averages of dyadic convolutions
 
-For an integrable real or complex kernel, a uniform bound on all finite sums of its dyadic dilates,
-with the base dilation in `[1, 2)`, bounds every continuous scale average with the factor
-`log 2`. The cutoffs are arbitrary positive scales. The averages exist both as Bochner
-`Lᵖ` integrals and almost everywhere as ordinary integrals, and these agree.
+For an integrable real or complex kernel, a uniform bound on consecutive finite sums of its
+dyadic dilates, with the base dilation in `[1, 2)`, bounds every continuous scale average with
+the factor `log 2`, for finite exponents `1 ≤ p < ∞`. The cutoffs are arbitrary positive scales.
+The averages exist both as Bochner `Lᵖ` integrals and almost everywhere as ordinary integrals,
+and these agree.
 
-This is the passage from unconditional dyadic convolution estimates to continuous scale
+This is the passage from consecutive dyadic convolution estimates to continuous scale
 estimates in Haar representations of singular integrals. The finite dyadic estimate is
 an explicit input; integrability and the logarithmic averaging factor are conclusions.
 
@@ -53,13 +54,13 @@ theorem intervalIntegrable_inv_smul_addConvolutionL_comp_inv_smul
   exact (continuousOn_inv₀.mono (fun _ hr ↦ ne_of_gt (hs hr))).smul
     ((TauCeti.continuousOn_addConvolutionL_comp_inv_smul hp hk f).mono hs)
 
-/-- A uniform finite dyadic convolution bound gives a continuous scale bound with the
-factor `log 2`, for arbitrary positive cutoffs and Banach-valued `Lᵖ` inputs. -/
+/-- A uniform consecutive finite dyadic convolution bound gives a continuous scale bound with the
+factor `log 2`, for arbitrary positive cutoffs and Banach-valued finite-exponent `Lᵖ` inputs. -/
 theorem norm_integral_inv_smul_addConvolutionL_le_of_dyadic_sum_le
     (hk : Integrable k μ) (hp : p ≠ ∞) (ha : 0 < a) (hab : a ≤ b)
     (f : Lp F p μ) {C : ℝ}
-    (hC : ∀ (s : Finset ℤ) (r : ℝ), r ∈ Ico 1 2 →
-      ‖∑ j ∈ s, Lp.addConvolutionL μ p
+    (hC : ∀ (m n : ℤ) (r : ℝ), r ∈ Ico 1 2 →
+      ‖∑ j ∈ Finset.Ico m n, Lp.addConvolutionL μ p
         ((hk.inv_pow_finrank_smul_comp_inv_smul ((2 : ℝ) ^ j * r)).toL1 _) f‖ ≤ C) :
     ‖∫ r in a..b, r⁻¹ • Lp.addConvolutionL μ p
       ((hk.inv_pow_finrank_smul_comp_inv_smul r).toL1 _) f‖ ≤ Real.log 2 * C :=
@@ -102,12 +103,12 @@ theorem ae_integrableOn_and_coeFn_integral_inv_smul_addConvolutionL
       ((fun y ↦ (r ^ finrank ℝ E)⁻¹ • k (r⁻¹ • y)) ⋆[.lsmul 𝕜 𝕜, μ] f) x) hm heq
 
 /-- The ordinary logarithmic convolution average belongs to `Lᵖ` and inherits any uniform
-finite dyadic bound, with exactly the factor `log 2`. -/
+consecutive finite dyadic bound, with exactly the factor `log 2`. -/
 theorem memLp_and_eLpNorm_integral_inv_smul_convolution_le_of_dyadic_sum_le
     (hk : Integrable k μ) (hp : p ≠ ∞) (ha : 0 < a) (hab : a ≤ b)
     {f : E → F} (hf : MemLp f p μ) {C : ℝ}
-    (hC : ∀ (s : Finset ℤ) (r : ℝ), r ∈ Ico 1 2 →
-      ‖∑ j ∈ s, Lp.addConvolutionL μ p
+    (hC : ∀ (m n : ℤ) (r : ℝ), r ∈ Ico 1 2 →
+      ‖∑ j ∈ Finset.Ico m n, Lp.addConvolutionL μ p
         ((hk.inv_pow_finrank_smul_comp_inv_smul ((2 : ℝ) ^ j * r)).toL1 _) (hf.toLp f)‖ ≤ C) :
     MemLp (fun x ↦ ∫ r in a..b, r⁻¹ •
       ((fun y ↦ (r ^ finrank ℝ E)⁻¹ • k (r⁻¹ • y)) ⋆[.lsmul 𝕜 𝕜, μ] f) x) p μ ∧
