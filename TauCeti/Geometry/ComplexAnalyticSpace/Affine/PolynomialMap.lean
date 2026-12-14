@@ -74,13 +74,10 @@ theorem precompTop_polynomialMapTop_polynomialToHolomorphic (q : MvPolynomial (F
     precompTop _ _ (polynomialMapTop P) (contMDiff_polynomialMapTop P)
         (polynomialToHolomorphic m q) =
       polynomialToHolomorphic n (MvPolynomial.aeval P q) :=
-  holomorphicStructureSheaf.ext fun x ↦
-    (precompTop_apply _ _ _ (contMDiff_polynomialMapTop P) _ x).trans <|
-      (q.polynomialToHolomorphic_apply _).trans <|
-        ((MvPolynomial.comp_aeval_apply (f := P) (MvPolynomial.aeval x.val.val) q).symm :
-          MvPolynomial.eval (polynomialMapTop P x.val).val q =
-            MvPolynomial.eval x.val.val (MvPolynomial.aeval P q)).trans
-          ((MvPolynomial.aeval P q).polynomialToHolomorphic_apply x.val).symm
+  holomorphicStructureSheaf.ext fun x ↦ by
+    rw [precompTop_apply _ _ _ (contMDiff_polynomialMapTop P), q.polynomialToHolomorphic_apply,
+      (MvPolynomial.aeval P q).polynomialToHolomorphic_apply, coe_polynomialMapTop,
+      ← MvPolynomial.aeval_eq_eval, ← MvPolynomial.aeval_eq_eval, MvPolynomial.comp_aeval_apply]
 
 variable {P} {I : Ideal (MvPolynomial (Fin n) ℂ)} {J : Ideal (MvPolynomial (Fin m) ℂ)}
 

@@ -34,9 +34,10 @@ of the algebraic local ring, and every analytic germ agrees with such an image t
 order (`Ideal.exists_sub_stalkMap_toSpecQuotient_toStalk_mem`), so they agree up to every power of
 the maximal ideal of the target stalk. The stalks of complex analytic spaces are Noetherian
 (`TauCeti.ComplexAnalyticSpace.isNoetherianRing_stalk`), hence separated for this topology by
-Krull's intersection theorem (`IsHausdorff.ringHom_ext_of_forall_exists_sub_mem_pow`). The stalk
-maps are not determined by polynomials alone: the germ of `exp` at a point of `ℂ` is not a rational
-function, and only its jets are.
+Krull's intersection theorem (`IsHausdorff.ringHom_ext_of_forall_exists_sub_mem_pow`). Not every
+germ comes from the algebraic local ring (the germ of `exp` at a point of `ℂ` is not a rational
+function), so agreement on its image does not give equality directly; equality follows from
+agreement on jets together with this separation.
 
 Existence uses polynomials `P j` lifting the images `φ(Yⱼ)`: the polynomial map `ℂⁿ → ℂᵐ` with
 coordinates `P` is holomorphic, pulls the extension of `J` into that of `I`, and so induces a
