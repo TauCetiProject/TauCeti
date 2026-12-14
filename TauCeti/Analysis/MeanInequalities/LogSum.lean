@@ -243,25 +243,28 @@ private theorem sum_mul_log_div_sub_log_eq_sub {α : Type*} (s : Finset α)
     rw [log_div hwk.ne' hW.ne', log_div hwk.ne' hyk.ne']
     ring
 
-/-- Discrete Gibbs inequality: for nonnegative weights `w` on `s` with positive total
-`W = ∑ k ∈ s, w k` and nonnegative `y` with `∑ k ∈ s, y k ≤ 1` and `y k > 0` whenever `w k > 0`,
+/-- Discrete Gibbs inequality: for nonnegative weights `w` on `s` with total `W = ∑ k ∈ s, w k`
+and nonnegative `y` with `∑ k ∈ s, y k ≤ 1` and `y k > 0` whenever `w k > 0`,
 `∑ k ∈ s, w k * (log (w k / W) - log (y k)) ≥ 0`. -/
 theorem sum_mul_log_div_sub_log_nonneg {α : Type*} (s : Finset α)
-    {w y : α → ℝ} (hw : ∀ k ∈ s, 0 ≤ w k) (hW : 0 < ∑ k ∈ s, w k)
+    {w y : α → ℝ} (hw : ∀ k ∈ s, 0 ≤ w k)
     (hy : ∀ k ∈ s, 0 ≤ y k) (hysum : ∑ k ∈ s, y k ≤ 1)
     (hypos : ∀ k ∈ s, 0 < w k → 0 < y k) :
     0 ≤ ∑ k ∈ s, w k * (log (w k / ∑ j ∈ s, w j) - log (y k)) := by
-  set W := ∑ j ∈ s, w j
-  have hzero : ∀ k ∈ s, y k = 0 → w k = 0 := fun k hk hy0 ↦
-    le_antisymm (not_lt.mp fun hwk ↦ (hypos k hk hwk).ne' hy0) (hw k hk)
-  have hls := sum_mul_log_div_le_of_nonneg (s := s) hw hy hzero
-  have hy_pos : 0 < ∑ k ∈ s, y k := by
-    obtain ⟨k, hks, hwk⟩ := exists_ne_zero_of_sum_ne_zero hW.ne'
-    exact sum_pos' hy ⟨k, hks, hypos k hks ((hw k hks).lt_of_ne' hwk)⟩
-  have hlog : log W ≤ log (W / ∑ k ∈ s, y k) :=
-    log_le_log hW ((le_div_iff₀ hy_pos).mpr (by nlinarith))
-  rw [sum_mul_log_div_sub_log_eq_sub s hw hW hypos]
-  nlinarith
+  rcases (sum_nonneg hw).eq_or_lt with hW0 | hW
+  · have hzero := (sum_eq_zero_iff_of_nonneg hw).mp hW0.symm
+    exact le_of_eq (sum_eq_zero fun k hk ↦ by rw [hzero k hk, zero_mul]).symm
+  · set W := ∑ j ∈ s, w j
+    have hzero : ∀ k ∈ s, y k = 0 → w k = 0 := fun k hk hy0 ↦
+      le_antisymm (not_lt.mp fun hwk ↦ (hypos k hk hwk).ne' hy0) (hw k hk)
+    have hls := sum_mul_log_div_le_of_nonneg (s := s) hw hy hzero
+    have hy_pos : 0 < ∑ k ∈ s, y k := by
+      obtain ⟨k, hks, hwk⟩ := exists_ne_zero_of_sum_ne_zero hW.ne'
+      exact sum_pos' hy ⟨k, hks, hypos k hks ((hw k hks).lt_of_ne' hwk)⟩
+    have hlog : log W ≤ log (W / ∑ k ∈ s, y k) :=
+      log_le_log hW ((le_div_iff₀ hy_pos).mpr (by nlinarith))
+    rw [sum_mul_log_div_sub_log_eq_sub s hw hW hypos]
+    nlinarith
 
 /-- Equality case of the discrete Gibbs inequality: when `∑ k ∈ s, y k ≤ 1` and the Gibbs sum
 vanishes, `y k = w k / ∑ j ∈ s, w j` for every `k ∈ s`. -/
