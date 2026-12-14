@@ -160,8 +160,9 @@ instance categoricalFibration_evalAt (k : K _⦋0⦌) (Y : SSet.{u}) [Quasicateg
   rw [evalAt_eq_pre]
   have : Mono (const k : Δ[0] ⟶ K) :=
     ⟨fun _ _ _ ↦ stdSimplex.isTerminalObj₀.hom_ext _ _⟩
-  have h := CategoricalFibration.of_isIso (sHomObj₀Iso Y).hom
-  exact @CategoricalFibration.comp _ _ _ ((pre (const k : Δ[0] ⟶ K)).app Y)
-    (sHomObj₀Iso Y).hom (categoricalFibration_pre_app _ _) h
+  -- Express evaluation at the point with the same internal-hom source as restriction.
+  let e : (ihom Δ[0]).obj Y ⟶ Y := (sHomObj₀Iso Y).hom
+  have : CategoricalFibration e := CategoricalFibration.of_isIso (sHomObj₀Iso Y).hom
+  exact CategoricalFibration.comp (p := (pre (const k : Δ[0] ⟶ K)).app Y) (q := e)
 
 end SSet

@@ -133,24 +133,20 @@ noncomputable def homEquiv (P : SSet.{u}) : (P ⟶ diagramLiftsAt F k) ≃ Famil
       compatibility := by
         rw [← curry_evalAt, curry_uncurry]
         simpa only [Category.assoc, core.map_ι] using f ≫= condition_assoc F k Y.core.ι }
-  invFun a := pullback.lift (f := core.map F) (g := core.map (evalAt k Y))
+  invFun a := (isPullback F k).lift
     (Subcomplex.lift a.value a.value_mem)
     (Subcomplex.lift (curry a.diagram) a.diagram_mem) (by
       rw [← cancel_mono Y.core.ι, Category.assoc, Category.assoc, core.map_ι, core.map_ι,
         Subcomplex.lift_ι_assoc, Subcomplex.lift_ι_assoc, curry_evalAt, a.compatibility])
   left_inv f := by
-    refine pullback.hom_ext ?_ ?_
-    · rw [pullback.lift_fst, ← cancel_mono X.core.ι, Subcomplex.lift_ι]
-      rfl
-    · rw [pullback.lift_snd, ← cancel_mono ((ihom K).obj Y).core.ι, Subcomplex.lift_ι,
+    refine (isPullback F k).hom_ext ?_ ?_
+    · rw [IsPullback.lift_fst, ← cancel_mono X.core.ι, Subcomplex.lift_ι]
+    · rw [IsPullback.lift_snd, ← cancel_mono ((ihom K).obj Y).core.ι, Subcomplex.lift_ι,
         curry_uncurry]
-      rfl
   right_inv a := by
     refine Family.ext ?_ ?_
-    · dsimp only [value]
-      erw [pullback.lift_fst, Subcomplex.lift_ι]
-    · dsimp only [diagram]
-      erw [pullback.lift_snd, Subcomplex.lift_ι, uncurry_curry]
+    · simp only [IsPullback.lift_fst, Subcomplex.lift_ι]
+    · simp only [IsPullback.lift_snd, Subcomplex.lift_ι, uncurry_curry]
 
 @[simp]
 lemma homEquiv_apply_value (P : SSet.{u}) (f : P ⟶ diagramLiftsAt F k) :
@@ -168,13 +164,18 @@ lemma homEquiv_apply_diagram (P : SSet.{u}) (f : P ⟶ diagramLiftsAt F k) :
 @[reassoc (attr := simp)]
 lemma homEquiv_symm_value (a : Family F k P) :
     (homEquiv F k P).symm a ≫ value F k = Subcomplex.lift a.value a.value_mem :=
-  pullback.lift_fst _ _ _
+  (isPullback F k).lift_fst _ _ _
 
 @[reassoc (attr := simp)]
 lemma homEquiv_symm_diagram (a : Family F k P) :
     (homEquiv F k P).symm a ≫ diagram F k =
       Subcomplex.lift (curry a.diagram) a.diagram_mem :=
-  pullback.lift_snd _ _ _
+  (isPullback F k).lift_snd _ _ _
+
+/-- Reindexing a family pulls back its chosen lift in the parameter variable. -/
+lemma homEquiv_comp_value {P' : SSet.{u}} (g : P' ⟶ P) (f : P ⟶ diagramLiftsAt F k) :
+    (homEquiv F k P' (g ≫ f)).value = g ≫ (homEquiv F k P f).value := by
+  simp only [homEquiv_apply_value, Category.assoc]
 
 /-- Reindexing a family pulls back its diagram in the parameter variable. -/
 lemma homEquiv_comp_diagram {P' : SSet.{u}} (g : P' ⟶ P) (f : P ⟶ diagramLiftsAt F k) :

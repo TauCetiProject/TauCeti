@@ -198,10 +198,7 @@ variable {X Y : SSet.{u}} in
 @[reassoc]
 lemma ihom_map_evalAt (k : K _⦋0⦌) (F : X ⟶ Y) :
     (ihom K).map F ≫ evalAt k Y = evalAt k X ≫ F := by
-  erw [evalAt_eq, evalAt_eq, Category.assoc, ← (ihom.ev K).naturality F]
-  -- Naturality uses (tensorLeft K).map, definitionally left whiskering.
-  -- Expose the whiskering so lift_whiskerLeft_assoc matches the composite.
-  change _ = _ ≫ K ◁ (ihom K).map F ≫ _
+  rw [evalAt_eq, evalAt_eq, Category.assoc, ← ihom.ev_naturality]
   simp only [comp_lift_assoc, comp_const, Category.comp_id,
     lift_whiskerLeft_assoc, Category.id_comp]
 
