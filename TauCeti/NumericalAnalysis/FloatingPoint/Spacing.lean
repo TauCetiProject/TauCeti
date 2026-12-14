@@ -337,8 +337,9 @@ private theorem integralSignificand_add_quantum_of_lt {l : ℝ} (hl : l ∈ F.nu
     (div_eq_iff hq.ne').2 (by rw [← value_exponent, hval])
   rw [integralSignificand_def, hq', hdiv, Int.floor_intCast]
 
-/-- At the top of a binade, where `l` has integral significand `β ^ p - 1`, the successor
-`l + quantum l` is `β ^ (e + 1)`, with integral significand `β ^ (p - 1)`. -/
+/-- At the top of a binade, where `l` has integral significand `β ^ p - 1`, the sum
+`l + quantum l` is `β ^ (e + 1)`, with integral significand `β ^ (p - 1)`. This sum is the
+successor of `l` in the format when `l < maxFinite`. -/
 private theorem integralSignificand_add_quantum_of_eq {l : ℝ} (hl : l ∈ F.numbers)
     (heq : F.integralSignificand l + 1 = (F.radix : ℤ) ^ F.precision) :
     F.integralSignificand (l + F.quantum l) = (F.radix : ℤ) ^ (F.precision - 1) := by

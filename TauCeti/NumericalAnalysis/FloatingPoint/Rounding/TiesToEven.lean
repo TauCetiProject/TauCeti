@@ -17,11 +17,11 @@ close to the input as the rounded value, the rounded value has an even canonical
 significand. There is exactly one such function.
 
 The key fact is that two adjacent numbers of the format have integral significands of opposite
-parity. Above zero, the successor of `x` is `x + quantum x`: either the significand grows by one
-inside the binade, or `x` has significand `β ^ p - 1` and its successor is the power `β ^ (e + 1)`,
-with significand `β ^ (p - 1)` in the next binade. Since `p ≥ 2`, exactly one of `β ^ p - 1` and
-`β ^ (p - 1)` is even, for either parity of `β`. A tie is a midpoint of two adjacent numbers, so
-exactly one of the two nearest numbers is admissible.
+parity. For `0 < x < maxFinite`, the successor of `x` is `x + quantum x`. Either the significand
+grows by one inside the binade, or `x` has significand `β ^ p - 1` and its successor is
+the power `β ^ (e + 1)`, with significand `β ^ (p - 1)` in the next binade. Since `p ≥ 2`,
+exactly one of `β ^ p - 1` and `β ^ (p - 1)` is even, for either parity of `β`. A tie is a midpoint
+of two adjacent numbers, so exactly one of the two nearest numbers is admissible.
 
 ## Main definitions
 

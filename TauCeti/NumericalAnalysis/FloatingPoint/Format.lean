@@ -572,7 +572,7 @@ theorem integralSignificand_mul_quantum {x : ℝ} (hx : x ∈ F.numbers) :
 variable {F} in
 /-- The integral significand of the negative of a number is the negative of its integral
 significand. -/
-theorem integralSignificand_neg_of_mem {x : ℝ} (hx : x ∈ F.numbers) :
+@[simp] theorem integralSignificand_neg_of_mem {x : ℝ} (hx : x ∈ F.numbers) :
     F.integralSignificand (-x) = -F.integralSignificand x := by
   have h₁ := F.integralSignificand_mul_quantum (F.neg_mem_numbers_iff.2 hx)
   have h₂ := F.integralSignificand_mul_quantum hx
