@@ -114,7 +114,7 @@ indexed by a parameter `p` in a finite-dimensional real normed space `P`, with c
 over a ball of parameters. A single function is the constant family. -/
 
 /-- A step `0 < δ ≤ 1` with `s + δ < r`, for `s < r`. -/
-private theorem exists_pos_le_one_add_lt {s r : ℝ} (hs : s < r) :
+theorem exists_pos_le_one_add_lt {s r : ℝ} (hs : s < r) :
     ∃ δ, 0 < δ ∧ δ ≤ 1 ∧ s + δ < r :=
   ⟨min 1 ((r - s) / 2), lt_min one_pos (by linarith), min_le_left _ _,
     by linarith [min_le_right 1 ((r - s) / 2)]⟩
@@ -569,6 +569,46 @@ section FamilyExp
 variable {P : Type*} [NormedAddCommGroup P] [NormedSpace ℝ P] [FiniteDimensional ℝ P]
 
 omit [NormedSpace ℝ P] [FiniteDimensional ℝ P] in
+/-- Bounds on a region for `φ` give the same bounds, as `O(ρ)` along
+`𝓟 (closedBall 0 s) ×ˢ cocompact E`, for a function `φ'` agreeing with `φ` on a smaller region
+`‖p‖ < r₂`, `‖z‖ > R₁`, for `s < r₂`. -/
+theorem isBigO_of_forall_eq_of_forall_norm_le {F' : Type*} [Norm F'] {φ φ' : P × E → F'}
+    {ρ : P × E → ℝ} (hρ : ∀ w, 0 ≤ ρ w) {s r₂ R₁ K : ℝ} (hs : s < r₂)
+    (heq : ∀ w : P × E, ‖w.1‖ < r₂ → R₁ < ‖w.2‖ → φ' w = φ w)
+    (hK : ∀ w : P × E, ‖w.1‖ < r₂ → R₁ < ‖w.2‖ → ‖φ w‖ ≤ K * ρ w) :
+    φ' =O[𝓟 (closedBall (0 : P) s) ×ˢ cocompact E] ρ := by
+  refine IsBigO.of_bound K (eventually_principal_closedBall_prod_cocompact_iff.2
+    ⟨R₁ + 1, fun w hw₁ hw₂ ↦ ?_⟩)
+  have h₁ : ‖w.1‖ < r₂ := by linarith
+  have h₂ : R₁ < ‖w.2‖ := by linarith
+  rw [heq w h₁ h₂, Real.norm_of_nonneg (hρ w)]
+  exact hK w h₁ h₂
+
+omit [FiniteDimensional ℝ P] in
+/-- **One constant for finitely many orders.** If the derivatives of `g'` of order at most `n`
+are `O(exp (-c ‖z‖))` uniformly for `‖p‖ ≤ r`, and `g'` agrees with `g` near every point of the
+region `‖p‖ < r₂`, `‖z‖ > R₁`, with `r < r₂`, then one constant bounds the derivatives of `g` of
+order at most `n` for `‖p‖ ≤ r` and `‖z‖` large. -/
+theorem exists_forall_norm_iteratedFDeriv_le_of_isBigO {g g' : P × E → G}
+    {c r r₂ R₁ : ℝ} {n : ℕ} (hr₂ : r < r₂)
+    (hagree : ∀ w : P × E, ‖w.1‖ < r₂ → R₁ < ‖w.2‖ → g' =ᶠ[𝓝 w] g)
+    (hO : ∀ i ≤ n, iteratedFDeriv ℝ i g' =O[𝓟 (closedBall (0 : P) r) ×ˢ cocompact E]
+      fun w ↦ Real.exp (-(c * ‖w.2‖))) :
+    ∃ C R, ∀ w : P × E, ‖w.1‖ ≤ r → R ≤ ‖w.2‖ → ∀ j ≤ n,
+      ‖iteratedFDeriv ℝ j g w‖ ≤ C * Real.exp (-(c * ‖w.2‖)) := by
+  obtain ⟨C, hC⟩ := (isBigO_pi (f := fun w (j : Fin (n + 1)) ↦ ‖iteratedFDeriv ℝ j g' w‖).2
+    fun j ↦ (hO j (Nat.lt_succ_iff.1 j.isLt)).norm_left).bound
+  obtain ⟨R, hR⟩ := eventually_principal_closedBall_prod_cocompact_iff.1 hC
+  refine ⟨C, max R (R₁ + 1), fun w hw₁ hw₂ j hj ↦ ?_⟩
+  have hw : ‖w.1‖ < r₂ ∧ R₁ < ‖w.2‖ :=
+    ⟨by linarith, by linarith [le_max_right R (R₁ + 1)]⟩
+  have h := (norm_le_pi_norm (fun j : Fin (n + 1) ↦ ‖iteratedFDeriv ℝ j g' w‖)
+    ⟨j, Nat.lt_succ_of_le hj⟩).trans (hR w hw₁ ((le_max_left _ _).trans hw₂))
+  rw [((hagree w hw.1 hw.2).iteratedFDeriv ℝ j).eq_of_nhds, norm_norm,
+    Real.norm_of_nonneg (Real.exp_pos _).le] at h
+  exact h
+
+omit [NormedSpace ℝ P] [FiniteDimensional ℝ P] in
 /-- A family that is `O(exp (-c ‖z‖))` along `𝓟 (closedBall 0 s) ×ˢ cocompact E` tends to zero
 there, so `κ exp ℓ` tends to `κ`. -/
 private theorem tendsto_const_mul_exp_of_isBigO {ℓ : P × E → ℝ} {κ c s : ℝ} (hc : 0 < c)
@@ -831,33 +871,16 @@ theorem exists_forall_norm_iteratedFDeriv_le_mul_exp_of_laplacian_eq_exp_sub_one
   -- `ℓ'` solves the equation and decays on the region.
   have heq' : ∀ w : P × E, ‖w.1‖ < r₂ → R₁ < ‖w.2‖ →
       Δ (fun y ↦ ℓ' (w.1, y)) w.2 = κ * (Real.exp (ℓ' w) - 1) := fun w hw₁ hw₂ ↦ by
-    have ht : Tendsto (fun y : E ↦ (w.1, y)) (𝓝 w.2) (𝓝 w) := by
-      simpa using (continuous_const.prodMk continuous_id).tendsto w.2
-    have hnear : (fun y ↦ ℓ' (w.1, y)) =ᶠ[𝓝 w.2] fun y ↦ ℓ (w.1, y) :=
-      ht.eventually (hagree w hw₁ hw₂)
-    rw [(laplacian_congr_nhds hnear).eq_of_nhds, (hagree w hw₁ hw₂).eq_of_nhds]
+    rw [laplacian_comp_prodMk_congr (hagree w hw₁ hw₂), (hagree w hw₁ hw₂).eq_of_nhds]
     exact heq w (hR₀ w hw₁ hw₂).1 (hR₀ w hw₁ hw₂).2
   have hdec' : ∀ s < r₂, ℓ' =O[𝓟 (closedBall (0 : P) s) ×ˢ cocompact E]
-      fun w ↦ Real.exp (-(c * ‖w.2‖)) := fun s hs ↦ by
-    refine IsBigO.of_bound K (eventually_principal_closedBall_prod_cocompact_iff.2
-      ⟨R₁ + 1, fun w hw₁ hw₂ ↦ ?_⟩)
-    have hw : ‖w.1‖ < r₂ ∧ R₁ < ‖w.2‖ := ⟨by linarith, by linarith⟩
-    rw [(hagree w hw.1 hw.2).eq_of_nhds, Real.norm_eq_abs, Real.norm_of_nonneg (Real.exp_pos _).le]
-    exact hdec w (hR₀ w hw.1 hw.2).1 (hR₀ w hw.1 hw.2).2
-  have hO := (isBigO_iteratedFDeriv_of_laplacian_eq_exp_sub_one_prod hc hcκ hℓ' heq' hdec' n r
-    hr₂).1
-  -- One constant for the finitely many orders `j ≤ n`.
-  obtain ⟨C, hC⟩ := (isBigO_pi (f := fun w (j : Fin (n + 1)) ↦ ‖iteratedFDeriv ℝ j ℓ' w‖).2
-    fun j ↦ (hO j (Nat.lt_succ_iff.1 j.isLt)).norm_left).bound
-  obtain ⟨R, hR⟩ := eventually_principal_closedBall_prod_cocompact_iff.1 hC
-  refine ⟨C, max R (R₁ + 1), fun w hw₁ hw₂ j hj ↦ ?_⟩
-  have hw : ‖w.1‖ < r₂ ∧ R₁ < ‖w.2‖ :=
-    ⟨by linarith, by linarith [le_max_right R (R₁ + 1)]⟩
-  have h := (norm_le_pi_norm (fun j : Fin (n + 1) ↦ ‖iteratedFDeriv ℝ j ℓ' w‖)
-    ⟨j, Nat.lt_succ_of_le hj⟩).trans (hR w hw₁ ((le_max_left _ _).trans hw₂))
-  rw [((hagree w hw.1 hw.2).iteratedFDeriv ℝ j).eq_of_nhds, norm_norm,
-    Real.norm_of_nonneg (Real.exp_pos _).le] at h
-  exact h
+      fun w ↦ Real.exp (-(c * ‖w.2‖)) := fun s hs ↦
+    isBigO_of_forall_eq_of_forall_norm_le (fun _ ↦ (Real.exp_pos _).le) (K := K) hs
+      (fun w h₁ h₂ ↦ (hagree w h₁ h₂).eq_of_nhds) fun w h₁ h₂ ↦ by
+        rw [Real.norm_eq_abs]
+        exact hdec w (hR₀ w h₁ h₂).1 (hR₀ w h₁ h₂).2
+  exact exists_forall_norm_iteratedFDeriv_le_of_isBigO hr₂ hagree
+    (isBigO_iteratedFDeriv_of_laplacian_eq_exp_sub_one_prod hc hcκ hℓ' heq' hdec' n r hr₂).1
 
 end FamilyExp
 

@@ -121,6 +121,10 @@ how symbol estimates are proved near the zero frequency, where no decay is neede
 * `ContDiff.isBigO_iteratedFDeriv_smulRight`: the same for `y ↦ (f y).smulRight (g y)`.
 * `ContinuousLinearMap.isBigO_iteratedFDeriv_comp_left`: along any filter, if the order-`n`
   derivative of `f` is `O(ρ)`, then so is that of `y ↦ L (f y)`.
+* `ContDiff.isBigO_iteratedFDeriv_add`, `ContDiff.isBigO_iteratedFDeriv_sub`: if the order-`n`
+  derivatives of `f` and `g` are `O(ρ)`, then so are those of `f + g` and `f - g`.
+* `ContDiff.isBigO_iteratedFDeriv_mul`: the bilinear bound for the product `y ↦ f y * g y` in a
+  normed algebra.
 * `ContinuousLinearMap.norm_iteratedFDeriv_comp_left_le_of_forall_le`: bounded derivatives of `f`
   up to order `N` give bounded derivatives of `L ∘ f`, with the bound multiplied by `‖L‖`.
 * `ContinuousLinearMap.exists_bound_iteratedFDeriv_comp_left`: the same with a separate bound for
@@ -733,6 +737,41 @@ theorem ContinuousLinearMap.isBigO_iteratedFDeriv_comp_left {D : Type*} [NormedA
     iteratedFDeriv 𝕜 n (fun y ↦ L (f y)) =O[l] ρ :=
   (IsBigO.of_bound ‖L‖ (Filter.Eventually.of_forall fun _ ↦
     L.norm_iteratedFDeriv_comp_left hf.contDiffAt hn)).trans hfn
+
+open Asymptotics in
+/-- **Asymptotic bounds on the derivatives of a sum.** Along any filter, if the order-`n`
+derivatives of `Cⁿ` maps `f` and `g` are `O(ρ)`, then so is that of `y ↦ f y + g y`. -/
+theorem ContDiff.isBigO_iteratedFDeriv_add {D : Type*} [NormedAddCommGroup D] [NormedSpace 𝕜 D]
+    {f g : D → E} {N : WithTop ℕ∞} (hf : ContDiff 𝕜 N f) (hg : ContDiff 𝕜 N g) {n : ℕ}
+    (hn : n ≤ N) {l : Filter D} {ρ : D → ℝ} (hfn : iteratedFDeriv 𝕜 n f =O[l] ρ)
+    (hgn : iteratedFDeriv 𝕜 n g =O[l] ρ) :
+    iteratedFDeriv 𝕜 n (fun y ↦ f y + g y) =O[l] ρ := by
+  refine (isBigO_of_le _ fun y ↦ (le_of_eq ?_)).trans (hfn.add hgn)
+  rw [fun_iteratedFDeriv_add_apply (hf.contDiffAt.of_le hn) (hg.contDiffAt.of_le hn)]
+
+open Asymptotics in
+/-- **Asymptotic bounds on the derivatives of a difference.** Along any filter, if the order-`n`
+derivatives of `Cⁿ` maps `f` and `g` are `O(ρ)`, then so is that of `y ↦ f y - g y`. -/
+theorem ContDiff.isBigO_iteratedFDeriv_sub {D : Type*} [NormedAddCommGroup D] [NormedSpace 𝕜 D]
+    {f g : D → E} {N : WithTop ℕ∞} (hf : ContDiff 𝕜 N f) (hg : ContDiff 𝕜 N g) {n : ℕ}
+    (hn : n ≤ N) {l : Filter D} {ρ : D → ℝ} (hfn : iteratedFDeriv 𝕜 n f =O[l] ρ)
+    (hgn : iteratedFDeriv 𝕜 n g =O[l] ρ) :
+    iteratedFDeriv 𝕜 n (fun y ↦ f y - g y) =O[l] ρ := by
+  refine (isBigO_of_le _ fun y ↦ (le_of_eq ?_)).trans (hfn.sub hgn)
+  rw [fun_iteratedFDeriv_sub_apply (hf.contDiffAt.of_le hn) (hg.contDiffAt.of_le hn)]
+
+open Asymptotics in
+/-- **Asymptotic bounds on the derivatives of a product.** The case of multiplication in a normed
+algebra of `ContinuousLinearMap.isBigO_iteratedFDeriv_of_bilinear`: along any filter, if the
+derivatives of order at most `n` of `f` and `g` are `O(ρ₁)` and `O(ρ₂)`, then the order-`n`
+derivative of `y ↦ f y * g y` is `O(ρ₁ ρ₂)`. -/
+theorem ContDiff.isBigO_iteratedFDeriv_mul {D A : Type*} [NormedAddCommGroup D] [NormedSpace 𝕜 D]
+    [NormedRing A] [NormedAlgebra 𝕜 A] {f g : D → A} {N : WithTop ℕ∞} (hf : ContDiff 𝕜 N f)
+    (hg : ContDiff 𝕜 N g) {n : ℕ} (hn : n ≤ N) {l : Filter D} {ρ₁ ρ₂ : D → ℝ}
+    (hfn : ∀ i ≤ n, iteratedFDeriv 𝕜 i f =O[l] ρ₁)
+    (hgn : ∀ i ≤ n, iteratedFDeriv 𝕜 i g =O[l] ρ₂) :
+    iteratedFDeriv 𝕜 n (fun y ↦ f y * g y) =O[l] fun y ↦ ρ₁ y * ρ₂ y := by
+  simpa using (ContinuousLinearMap.mul 𝕜 A).isBigO_iteratedFDeriv_of_bilinear hf hg hn hfn hgn
 
 /-- If the derivatives of `f` of order at most `N` are bounded by `M`, those of `L ∘ f` are
 bounded by `‖L‖ * M`, for a continuous linear map `L`. The map `L` may be linear over a normed

@@ -139,13 +139,10 @@ private theorem isBigO_iteratedFDeriv_smulCommutator {V : W → ℝ} {g : W → 
     have hF : iteratedFDeriv ℝ j (fderiv ℝ (smulCommutator V g k)) =O[l] ρ :=
       (isBigO_of_le _ fun y ↦ norm_iteratedFDeriv_fderiv.le).trans (ih (j := j + 1) (by omega))
     have hsum : iteratedFDeriv ℝ j (fun y ↦ fderiv ℝ (smulCommutator V g k) y +
-        (fderiv ℝ V y).smulRight (iteratedFDeriv ℝ k g y)) =O[l] ρ := by
-      refine (isBigO_of_le _ fun y ↦ (le_of_eq ?_)).trans (hF.add hT)
-      rw [fun_iteratedFDeriv_add_apply
-        (((contDiff_smulCommutator hV hg k).fderiv_right (m := ∞) le_rfl).contDiffAt.of_le
-          (by simp))
-        (((hV.fderiv_right (m := ∞) le_rfl).smulRight
-          (hg.iteratedFDeriv_right (m := ∞) (i := k) le_rfl)).contDiffAt.of_le (by simp))]
+        (fderiv ℝ V y).smulRight (iteratedFDeriv ℝ k g y)) =O[l] ρ :=
+      ((contDiff_smulCommutator hV hg k).fderiv_right (m := ∞) le_rfl).isBigO_iteratedFDeriv_add
+        ((hV.fderiv_right (m := ∞) le_rfl).smulRight
+          (hg.iteratedFDeriv_right (m := ∞) (i := k) le_rfl)) (mod_cast le_top) hF hT
     -- The spaces are given explicitly: unifying them against the instances carried by the
     -- currying isometry otherwise fails.
     have hiso : ∀ (f : W → W →L[ℝ] W [×k]→L[ℝ] G) (y : W),
@@ -164,26 +161,18 @@ private theorem isBigO_iteratedFDeriv_one_smulCommutator_add {V : W → ℝ} {g 
     (hΦ : ContDiff ℝ ∞ Φ) {n : ℕ} (hgn : ∀ i ≤ n, iteratedFDeriv ℝ i g =O[l] ρ)
     (hVn : ∀ i ≤ n + 1, iteratedFDeriv ℝ i V =O[l] fun _ ↦ (1 : ℝ))
     (hΦn : iteratedFDeriv ℝ (n + 1) Φ =O[l] ρ) :
-    iteratedFDeriv ℝ 1 (fun w ↦ smulCommutator V g n w + iteratedFDeriv ℝ n Φ w) =O[l] ρ := by
-  refine (isBigO_of_le _ fun y ↦ (le_of_eq ?_)).trans
-    ((isBigO_iteratedFDeriv_smulCommutator hV hg hgn hVn (j := 1) (k := n) (by omega)).add
-      ((isBigO_of_le _ fun y ↦ (norm_iteratedFDeriv_iteratedFDeriv Φ 1 n y).le).trans
-        (by rwa [Nat.add_comm 1 n])))
-  rw [fun_iteratedFDeriv_add_apply
-    ((contDiff_smulCommutator hV hg n).contDiffAt.of_le (by simp))
-    ((hΦ.iteratedFDeriv_right (m := ∞) (i := n) le_rfl).contDiffAt.of_le (by simp))]
+    iteratedFDeriv ℝ 1 (fun w ↦ smulCommutator V g n w + iteratedFDeriv ℝ n Φ w) =O[l] ρ :=
+  (contDiff_smulCommutator hV hg n).isBigO_iteratedFDeriv_add
+    (hΦ.iteratedFDeriv_right (m := ∞) (i := n) le_rfl) (mod_cast le_top)
+    (isBigO_iteratedFDeriv_smulCommutator hV hg hgn hVn (j := 1) (k := n) (by omega))
+    ((isBigO_of_le _ fun y ↦ (norm_iteratedFDeriv_iteratedFDeriv Φ 1 n y).le).trans
+      (by rwa [Nat.add_comm 1 n]))
 
 end Commutator
 
 section Family
 
 variable {P : Type*} [NormedAddCommGroup P] [NormedSpace ℝ P] [FiniteDimensional ℝ P]
-
-/-- A step `0 < δ ≤ 1` with `s + δ < r`, for `s < r`. -/
-private theorem exists_pos_le_one_add_lt {s r : ℝ} (hs : s < r) :
-    ∃ δ, 0 < δ ∧ δ ≤ 1 ∧ s + δ < r :=
-  ⟨min 1 ((r - s) / 2), lt_min one_pos (by linarith), min_le_left _ _,
-    by linarith [min_le_right 1 ((r - s) / 2)]⟩
 
 omit [FiniteDimensional ℝ P] in
 /-- **The equation for the derivatives of a family.** Where a smooth family solves
@@ -306,55 +295,6 @@ private theorem isBigO_iteratedFDeriv_of_laplacian_eq_smul_add_prod {g Φ : P ×
     · exact ih s hs i (by omega)
     · exact isBigO_iteratedFDeriv_succ_of_laplacian_eq_smul_add_prod hc hca hg hV hΦ heq hVa hδ
         hδ₁ hsδ (ih (s + δ) hsδ) (fun i _ ↦ hVb (s + δ) hsδ i) (hΦd (s + δ) hsδ (n + 1))
-
-omit [NormedSpace ℝ P] [FiniteDimensional ℝ P] in
-/-- Families agreeing near `w` have the same Laplacian in `z` at `w`. -/
-private theorem laplacian_comp_prodMk_congr {g g' : P × E → G} {w : P × E}
-    (h : g' =ᶠ[𝓝 w] g) : Δ (fun y ↦ g' (w.1, y)) w.2 = Δ (fun y ↦ g (w.1, y)) w.2 := by
-  have ht : Tendsto (fun y : E ↦ (w.1, y)) (𝓝 w.2) (𝓝 w) := by
-    simpa using (continuous_const.prodMk continuous_id).tendsto w.2
-  have hnear : (fun y ↦ g' (w.1, y)) =ᶠ[𝓝 w.2] fun y ↦ g (w.1, y) := ht.eventually h
-  exact (laplacian_congr_nhds hnear).eq_of_nhds
-
-omit [NormedSpace ℝ P] [FiniteDimensional ℝ P] in
-/-- Bounds on a region for `φ` give the same bounds, as `O(ρ)` along
-`𝓟 (closedBall 0 s) ×ˢ cocompact E`, for a function `φ'` agreeing with `φ` on a smaller region
-`‖p‖ < r₂`, `‖z‖ > R₁`, for `s < r₂`. -/
-private theorem isBigO_of_forall_eq_of_forall_norm_le {F' : Type*} [Norm F'] {φ φ' : P × E → F'}
-    {ρ : P × E → ℝ} (hρ : ∀ w, 0 ≤ ρ w) {s r₂ R₁ K : ℝ} (hs : s < r₂)
-    (heq : ∀ w : P × E, ‖w.1‖ < r₂ → R₁ < ‖w.2‖ → φ' w = φ w)
-    (hK : ∀ w : P × E, ‖w.1‖ < r₂ → R₁ < ‖w.2‖ → ‖φ w‖ ≤ K * ρ w) :
-    φ' =O[𝓟 (closedBall (0 : P) s) ×ˢ cocompact E] ρ := by
-  refine IsBigO.of_bound K (eventually_principal_closedBall_prod_cocompact_iff.2
-    ⟨R₁ + 1, fun w hw₁ hw₂ ↦ ?_⟩)
-  have h₁ : ‖w.1‖ < r₂ := by linarith
-  have h₂ : R₁ < ‖w.2‖ := by linarith
-  rw [heq w h₁ h₂, Real.norm_of_nonneg (hρ w)]
-  exact hK w h₁ h₂
-
-omit [FiniteDimensional ℝ P] in
-/-- **One constant for finitely many orders.** If the derivatives of `g'` of order at most `n`
-are `O(exp (-c ‖z‖))` uniformly for `‖p‖ ≤ r`, and `g'` agrees with `g` near every point of the
-region `‖p‖ < r₂`, `‖z‖ > R₁`, with `r < r₂`, then one constant bounds the derivatives of `g` of
-order at most `n` for `‖p‖ ≤ r` and `‖z‖` large. -/
-private theorem exists_forall_norm_iteratedFDeriv_le_of_isBigO {g g' : P × E → G}
-    {c r r₂ R₁ : ℝ} {n : ℕ} (hr₂ : r < r₂)
-    (hagree : ∀ w : P × E, ‖w.1‖ < r₂ → R₁ < ‖w.2‖ → g' =ᶠ[𝓝 w] g)
-    (hO : ∀ i ≤ n, iteratedFDeriv ℝ i g' =O[𝓟 (closedBall (0 : P) r) ×ˢ cocompact E]
-      fun w ↦ Real.exp (-(c * ‖w.2‖))) :
-    ∃ C R, ∀ w : P × E, ‖w.1‖ ≤ r → R ≤ ‖w.2‖ → ∀ j ≤ n,
-      ‖iteratedFDeriv ℝ j g w‖ ≤ C * Real.exp (-(c * ‖w.2‖)) := by
-  obtain ⟨C, hC⟩ := (isBigO_pi (f := fun w (j : Fin (n + 1)) ↦ ‖iteratedFDeriv ℝ j g' w‖).2
-    fun j ↦ (hO j (Nat.lt_succ_iff.1 j.isLt)).norm_left).bound
-  obtain ⟨R, hR⟩ := eventually_principal_closedBall_prod_cocompact_iff.1 hC
-  refine ⟨C, max R (R₁ + 1), fun w hw₁ hw₂ j hj ↦ ?_⟩
-  have hw : ‖w.1‖ < r₂ ∧ R₁ < ‖w.2‖ :=
-    ⟨by linarith, by linarith [le_max_right R (R₁ + 1)]⟩
-  have h := (norm_le_pi_norm (fun j : Fin (n + 1) ↦ ‖iteratedFDeriv ℝ j g' w‖)
-    ⟨j, Nat.lt_succ_of_le hj⟩).trans (hR w hw₁ ((le_max_left _ _).trans hw₂))
-  rw [((hagree w hw.1 hw.2).iteratedFDeriv ℝ j).eq_of_nhds, norm_norm,
-    Real.norm_of_nonneg (Real.exp_pos _).le] at h
-  exact h
 
 /-- **Uniform exponential decay of all derivatives of a family of solutions of
 `Δ_z g = V • g + Φ`.** Let `g, Φ : P × E → G` and `V : P × E → ℝ` be families of functions of
