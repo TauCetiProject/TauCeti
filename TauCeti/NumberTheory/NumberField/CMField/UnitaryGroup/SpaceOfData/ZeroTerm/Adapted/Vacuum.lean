@@ -5,8 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.ZeroTerm.RealVacuum
+public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.ZeroTerm.Adapted.RealVacuum
 public import TauCeti.Analysis.HeisenbergModel.Wiener
+import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AdaptedPoint.WeilData
 
 /-!
 # The mixed model of a moved vacuum and Wiener's bound for slices
@@ -91,12 +92,11 @@ theorem IsAdapted.exists_apply_dataWeilRep_dataVacuum_of_isMixedLaw (hg : D.IsAd
   rw [← hu_real] at h_real
   conv_lhs => rw [← hx, ← hy, hu_fin, hg.apply_dataWeilRep_projOn_eq_ite W h₄ h₇ hT]
   rw [← hy, adelicVacuum_coordEquiv, ← hu_fin]
-  have hz : W.α⁻¹ • (W.coordEquiv (a, z)).2 = z := by
-    rw [coordEquiv_apply, finCoord_apply, inv_smul_smul]
   have ha : W.coordEquiv (a, z) - W.finVec z = W.realVec a := by
     rw [← realVec_add_finVec, add_sub_cancel_right]
-  -- `simp` does not rewrite inside the condition of the `if`, so `hz` goes in by `rw`
-  rw [hz]
+  -- `simp` does not rewrite inside the condition of the `if`, so the finite coordinate goes in
+  -- by `rw`
+  rw [inv_smul_coordEquiv_snd]
   split_ifs with hz_mem
   · simp only [Set.univ_union, projectPlaces_univ, ha, h_real]
     rw [W.finiteVacuum_of_mem (by simpa using hz_mem), map_smul, ← projReal_projOn,
@@ -106,31 +106,33 @@ theorem IsAdapted.exists_apply_dataWeilRep_dataVacuum_of_isMixedLaw (hg : D.IsAd
 
 /-- **The mixed model of a moved vector.** Let `E` contain primitive fourth and seventh roots of
 unity, let `T` obey the law of a mixed model for `D`, let `T_x(ω(g) vac) = c |vac(t* x)|² vac₀`
-for all `x`, and write `g y = x⁻¹(l a_y + ι x₀ w_y + k b_y)`. Then
+for all `x`, and write `g y = x⁻¹(l a_y + ι x₀ w_y + k b_y)` in the coordinates of the splitting,
+`a_y = lCoordVec(g y)`, `w_y = ιCoordVec(g y)` and `b_y = kCoordVec(g y)`. Then
 `T_x(ω(g) f) = ∫ ⟨ϱ(y) vac, f⟩ β_1(x + (x + a_y), b_y) c |vac(t*(x + a_y))|² ϱ(w_y) vac₀ dμ(y)`. -/
 theorem IsMixedLaw.apply_dataWeilRep_eq_integral (hT : D.IsMixedLaw W T) {c : ℂ}
     (hc : ∀ x, T x (W.dataWeilRep s h₄ h₇ g (W.dataVacuum s)) =
       (c * ‖W.adelicVacuum p
         (((↑t.1 : Matrix p p (InfiniteAdeleRing E))ᴴ, (↑t.2 : Matrix p p 𝔸ᶠ[E])ᴴ).adelicMulVec x)‖
           ^ 2) • W.dataVacuum s₀)
-    {a b : (n → InfiniteAdeleRing E) × (n → 𝔸ᶠ[E]) → (p → InfiniteAdeleRing E) × (p → 𝔸ᶠ[E])}
-    {w : (n → InfiniteAdeleRing E) × (n → 𝔸ᶠ[E]) → (n₀ → InfiniteAdeleRing E) × (n₀ → 𝔸ᶠ[E])}
-    (hy : ∀ y, D.lVec (a y) + D.coreVec (w y) + D.kVec (b y) = g • y)
     (x : (p → InfiniteAdeleRing E) × (p → 𝔸ᶠ[E])) (f : W.spaceOfData s) :
     T x (W.dataWeilRep s h₄ h₇ g f) = ∫ y,
       (ReproducingModel.innerSL (W.dataHeisenbergRep s y (W.dataVacuum s)) f *
-        adelicHeisenbergDatum p (W.j / 2) W.half_j_mem_skewAdjoint 1 (x + (x + a y)) (b y) *
+        adelicHeisenbergDatum p (W.j / 2) W.half_j_mem_skewAdjoint 1
+          (x + (x + D.lCoordVec (g • y))) (D.kCoordVec (g • y)) *
         (c * ‖W.adelicVacuum p
           (((↑t.1 : Matrix p p (InfiniteAdeleRing E))ᴴ, (↑t.2 : Matrix p p 𝔸ᶠ[E])ᴴ).adelicMulVec
-            (x + a y))‖ ^ 2)) •
-        W.dataHeisenbergRep s₀ (w y) (W.dataVacuum s₀) ∂W.vacuumMeasure n := by
+            (x + D.lCoordVec (g • y)))‖ ^ 2)) •
+        W.dataHeisenbergRep s₀ (D.ιCoordVec (g • y)) (W.dataVacuum s₀) ∂W.vacuumMeasure n := by
   rw [← ContinuousLinearMap.comp_apply,
     ReproducingModel.map_eq_integral f (T x ∘L W.dataWeilRep s h₄ h₇ g)]
   refine integral_congr_ae (.of_forall fun y ↦ ?_)
   dsimp only
   -- the translates of the vacuum of the model are those of the data vacuum
   rw [← dataVacuum_eq, ← dataHeisenbergRep_eq, ContinuousLinearMap.comp_apply,
-    dataWeilRep_dataHeisenbergRep, ← hy, (isMixedLaw_iff D W).1 hT, hc]
+    dataWeilRep_dataHeisenbergRep]
+  -- write `g y` in the coordinates of the splitting, only where `T x` is applied to it
+  conv_lhs => rw [← D.lVec_lCoordVec_add_coreVec_ιCoordVec_add_kVec_kCoordVec (g • y)]
+  rw [(isMixedLaw_iff D W).1 hT, hc]
   simp [smul_smul, mul_assoc]
 
 include h₄ h₇ in
@@ -155,18 +157,18 @@ theorem IsMixedLaw.exists_isCompact_tsum_enorm_le (hT : D.IsMixedLaw W T) :
   have hG : Integrable G (W.vacuumMeasure p) :=
     (((ReproducingModel.integrable_norm_sq (W.dataVacuum (1 : p → ℤˣ))).ofReal.const_mul
       c).smul_const (W.dataVacuum s₀)).congr (.of_forall fun x ↦ by simp [G])
-  choose a w b hz using D.exists_lVec_add_coreVec_add_kVec
   have h_enorm (z : (n → InfiniteAdeleRing E) × (n → 𝔸ᶠ[E]))
       (x : (p → InfiniteAdeleRing E) × (p → 𝔸ᶠ[E])) :
-      ‖T 0 (ReproducingModel.heisenbergRep (z + D.lVec x) u)‖ₑ = ‖G (a z + x)‖ₑ := by
-    have h_vec : z + D.lVec x = D.lVec (a z + x) + D.coreVec (w z) + D.kVec (b z) := by
-      conv_lhs => rw [← hz z]
+      ‖T 0 (ReproducingModel.heisenbergRep (z + D.lVec x) u)‖ₑ = ‖G (D.lCoordVec z + x)‖ₑ := by
+    have h_vec : z + D.lVec x =
+        D.lVec (D.lCoordVec z + x) + D.coreVec (D.ιCoordVec z) + D.kVec (D.kCoordVec z) := by
+      conv_lhs => rw [← D.lVec_lCoordVec_add_coreVec_ιCoordVec_add_kVec_kCoordVec z]
       rw [map_add]
       abel
     rw [← dataHeisenbergRep_eq, h_vec, (isMixedLaw_iff D W).1 hT, zero_add, hcG]
     simp [eNorm_smul, -adelicHeisenbergDatum_apply]
-  obtain ⟨B, hB, M, hM⟩ := ReproducingModel.exists_isCompact_tsum_enorm_le (T 0) hu D.lVec hG a
-    h_enorm
+  obtain ⟨B, hB, M, hM⟩ := ReproducingModel.exists_isCompact_tsum_enorm_le (T 0) hu D.lVec hG
+    D.lCoordVec h_enorm
   refine ⟨B, hB, M, fun φ f ↦ ?_⟩
   simpa only [← dataHeisenbergRep_eq, hT.apply_zero_dataHeisenbergRep_lVec] using hM φ f
 

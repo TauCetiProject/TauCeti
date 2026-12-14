@@ -354,10 +354,8 @@ theorem projOn_apply_apply (f : W.spaceOfData s) (x : (n → InfiniteAdeleRing E
   -- and move `P^S` to this vector, where it acts by the indicator of `z`.
   obtain ⟨⟨y, z⟩, rfl⟩ := W.coordEquiv.surjective x
   have hx := W.dataHeisenbergRep_coordEquiv s y z (W.dataVacuum s)
-  have hz : W.α⁻¹ • (W.coordEquiv (y, z)).2 = z := by
-    rw [coordEquiv_apply, finCoord_apply, inv_smul_smul]
   rw [← innerSL_dataHeisenbergRep_dataVacuum, ← innerSL_projOn, hx, map_smul,
-    projOn_dataHeisenbergRep_realVec, projOn_finHeisenbergOp_dataVacuum, hz]
+    projOn_dataHeisenbergRep_realVec, projOn_finHeisenbergOp_dataVacuum, inv_smul_coordEquiv_snd]
   split_ifs
   · rw [← hx, innerSL_dataHeisenbergRep_dataVacuum]
   · simp

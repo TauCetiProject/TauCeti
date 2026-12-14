@@ -12,7 +12,7 @@ public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.IsotropicSpl
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.ThetaFunctional
 import Mathlib.Algebra.Module.LinearMap.DivisionRing
 import TauCeti.Analysis.HeisenbergModel.ThetaFunctional.OrthogonalSum
-import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AdaptedPoint.FrameVector.WeilData
+import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AdaptedPoint.WeilData
 
 /-!
 # Zero terms and slices along an isotropic splitting
@@ -210,6 +210,7 @@ theorem isMixedLaw_iff {T : ((p → InfiniteAdeleRing E) × (p → 𝔸ᶠ[E])) 
 variable {D W} in
 /-- A family with the mixed law is the translate of its value at `0`: `T_ξ f = T_0(ϱ(x⁻¹ l ξ) f)`.
 -/
+@[simp]
 theorem IsMixedLaw.apply_zero_dataHeisenbergRep_lVec
     {T : ((p → InfiniteAdeleRing E) × (p → 𝔸ᶠ[E])) → W.spaceOfData s →L[ℂ] W.spaceOfData s₀}
     (hT : D.IsMixedLaw W T) (ξ : (p → InfiniteAdeleRing E) × (p → 𝔸ᶠ[E])) (f : W.spaceOfData s) :
