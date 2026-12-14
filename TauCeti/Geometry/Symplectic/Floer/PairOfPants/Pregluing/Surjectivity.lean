@@ -130,7 +130,7 @@ private theorem exists_nonneg_eventually_norm_floerConformalW1pOperator_preglueE
   have hxc : Continuous x := continuous_iff_continuousAt.2 fun t ↦ (hx t).continuousAt
   have hS := ae_areaMeasure_mem (ρ := cylindricalWeight)
     isOpen_thricePuncturedSphereReal.measurableSet
-  refine ⟨1 + max CJ 0 + K * max B' 0 + L, by positivity, ?_⟩
+  refine ⟨1 + max CJ 0 + (K * max B' 0 + L), by positivity, ?_⟩
   filter_upwards [hB', eventually_ge_atTop 1] with R hBR hR1 y
   set w := preglueEnd q x u v R
   have hBw : ∀ᵐ z ∂areaMeasure thricePuncturedSphereReal cylindricalWeight,
@@ -144,18 +144,11 @@ private theorem exists_nonneg_eventually_norm_floerConformalW1pOperator_preglueE
   have hcoeff : ∀ᵐ z ∂areaMeasure thricePuncturedSphereReal cylindricalWeight,
       ‖ω.floerConformalJetCoeff cylindricalWeight
         (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt w z‖ ≤
-        1 + max CJ 0 + K * max B' 0 + L := by
+        1 + max CJ 0 + (K * max B' 0 + L) := by
     filter_upwards [hBw] with z hz
     rw [ω.floerConformalJetCoeff_eq_firstOrderJetCoeff (hJ z _) (hG z _) (hKs z _) (hKt z _)]
-    refine (norm_firstOrderJetCoeff_le _ _).trans ?_
-    have hflip : ‖(J' z (w z)).flip ((√(cylindricalWeight z))⁻¹ • fderiv ℝ w z (0, 1))‖ ≤
-        K * max B' 0 :=
-      ((J' z (w z)).flip.le_opNorm _).trans (by
-        rw [opNorm_flip]
-        exact mul_le_mul (hJ'K z _) hz (norm_nonneg _) K.coe_nonneg)
-    have := norm_add_le ((J' z (w z)).flip ((√(cylindricalWeight z))⁻¹ • fderiv ℝ w z (0, 1)))
-      (G' z (w z))
-    linarith [hJC z (w z), le_max_left CJ 0, hG'K z (w z)]
+    exact norm_firstOrderJetCoeff_flip_add_le ((hJC z _).trans (le_max_left _ _)) (hJ'K z _)
+      (hG'K z _) hz
   rw [floerConformalW1pOperator_def, ContinuousLinearMap.comp_apply]
   exact norm_jetOperator_apply_le hM hcoeff _
 
