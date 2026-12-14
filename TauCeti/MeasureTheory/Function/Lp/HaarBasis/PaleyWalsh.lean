@@ -133,8 +133,9 @@ theorem cubeBound_of_haar_multiplier_bound
       eLpNorm (fun x : I ↦ ∑ n ∈ s, haarFun n x • (c n • a n)) p volume ≤
         C * eLpNorm (fun x : I ↦ ∑ n ∈ s, haarFun n x • a n) p volume) :
     CubeBound 𝕜 E p C := by
-  rw [cubeBound_iff]
-  intro N v c hc
+  refine (cubeBound_iff_paleyWalshProcess_transform_bound_zero_start
+    (fun n ↦ (measurable_bitPrefix fun k ↦ measurable_binaryDigit k).aemeasurable)
+    map_bitPrefix_binaryDigit).2 fun N v c hc ↦ ?_
   obtain ⟨a, ha⟩ := exists_haar_sum_paleyWalshProcess (𝕜 := 𝕜) v
   have hplain : paleyWalshProcess binaryDigit 0 v N =
       (fun x : I ↦ ∑ n ∈ Finset.Ico 1 (2 ^ N), haarFun n x • a n) := by
@@ -142,13 +143,7 @@ theorem cubeBound_of_haar_multiplier_bound
   have hphase := funext (ha c N)
   have htest := h (Finset.Ico 1 (2 ^ N)) (fun n hn ↦ (Finset.mem_Ico.mp hn).1)
     a (fun n ↦ c (Nat.log 2 n)) (fun n _ ↦ hc _)
-  rw [← hplain, ← hphase] at htest
-  have hnorm (w : (k : ℕ) → (Fin k → Bool) → E) :=
-    eLpNorm_paleyWalshProcess_eq_cube (μ := (volume : Measure I)) (r := binaryDigit)
-      (0 : E) w N p (measurable_bitPrefix (fun k ↦ measurable_binaryDigit k)).aemeasurable
-      (map_bitPrefix_binaryDigit N)
-  rw [hnorm, hnorm] at htest
-  exact htest
+  rwa [← hplain, ← hphase] at htest
 
 end TauCeti.UMD
 
