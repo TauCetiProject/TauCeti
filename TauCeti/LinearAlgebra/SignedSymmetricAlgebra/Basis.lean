@@ -11,6 +11,7 @@ public import Mathlib.LinearAlgebra.SymmetricAlgebra.Basis
 public import Mathlib.LinearAlgebra.TensorProduct.Basis
 public import TauCeti.LinearAlgebra.SignedSymmetricAlgebra.Parity.Decomposition
 import Mathlib.SetTheory.Cardinal.Order
+import TauCeti.Data.Multiset.Sort
 import TauCeti.LinearAlgebra.ExteriorAlgebra.Contraction
 import TauCeti.LinearAlgebra.SymmetricAlgebra.BasisComparison
 
@@ -94,6 +95,16 @@ theorem monomialBasis_eq_symm_tmul (J : ι₀ →₀ ℕ) (s : Finset ι₁) :
       (symTensorExteriorEquiv G).symm (b₀.symmetricAlgebra J ⊗ₜ[R] b₁.ExteriorAlgebra s) := by
   simp [monomialBasis]
 
+/-- The comparison `toSymTensorExterior`, the underlying map of `symTensorExteriorEquiv` and the
+simp-normal form of its applications, sends the basis vector of `monomialBasis` at `(J, s)` to the
+pure tensor of the symmetric-algebra basis vector at `J` and the exterior-algebra basis vector
+at `s`. -/
+@[simp]
+theorem toSymTensorExterior_monomialBasis (J : ι₀ →₀ ℕ) (s : Finset ι₁) :
+    toSymTensorExterior G (monomialBasis G b₀ b₁ (J, s)) =
+      b₀.symmetricAlgebra J ⊗ₜ[R] b₁.ExteriorAlgebra s := by
+  rw [← symTensorExteriorEquiv_apply, monomialBasis_eq_symm_tmul, AlgEquiv.apply_symm_apply]
+
 /-- The coordinates of an element in `monomialBasis` are the coordinates of its image under
 `symTensorExteriorEquiv` in the tensor product of the symmetric-algebra and exterior-algebra
 bases. -/
@@ -101,16 +112,6 @@ theorem monomialBasis_repr (a : SignedSym G) :
     (monomialBasis G b₀ b₁).repr a =
       (b₀.symmetricAlgebra.tensorProduct b₁.ExteriorAlgebra).repr (symTensorExteriorEquiv G a) := by
   simp [monomialBasis]
-
-omit [Invertible (2 : R)] in
-private theorem fromSymmetricEven_symmetricAlgebra [LinearOrder ι₀] (J : ι₀ →₀ ℕ) :
-    fromSymmetricEven G (b₀.symmetricAlgebra J) =
-      (J.support.sort.map fun i => generator G (b₀ i) ^ J i).prod := by
-  classical
-  simp only [Basis.symmetricAlgebra, Basis.map_apply, MvPolynomial.coe_basisMonomials,
-    MvPolynomial.monomial_eq, map_one, one_mul, Finsupp.prod]
-  conv_lhs => rw [← J.support.sort_toFinset (· ≤ ·), List.prod_toFinset _ (J.support.sort_nodup _)]
-  simp [map_list_prod, Function.comp_def]
 
 /-- **The normal-ordered monomials.** The basis vector of `monomialBasis` at `(J, s)` is the
 product of the powers `x_i ^ J i` of the even generators, `i` in the support of `J`, followed by
@@ -120,8 +121,9 @@ theorem monomialBasis_apply [LinearOrder ι₀] (J : ι₀ →₀ ℕ) (s : Fins
     monomialBasis G b₀ b₁ (J, s) =
       (J.support.sort.map fun i => generator G (b₀ i) ^ J i).prod *
         (s.sort.map fun i => generator G (b₁ i)).prod := by
-  simp [monomialBasis, fromSymmetricEven_symmetricAlgebra, b₁.exteriorAlgebra_eq_prod_map_sort,
-    map_list_prod, Function.comp_def]
+  simp [monomialBasis, b₀.symmetricAlgebra_eq_prod, Finsupp.prod, Finset.prod_eq_multiset_prod,
+    ← Multiset.prod_map_sort (· ≤ ·), b₁.exteriorAlgebra_eq_prod_map_sort, map_list_prod,
+    Function.comp_def]
 
 /-! The statements below do not involve an order on `ι₀`; their proofs choose an auxiliary one,
 the well-ordering `WellOrderingRel`, only to write the even factor through `monomialBasis_apply`. -/
@@ -189,12 +191,11 @@ theorem monomialBasis_mem_graded {M : Type*} [AddCommMonoid M] {S : Type*}
   let _ : LinearOrder ι₀ := IsWellOrder.linearOrder WellOrderingRel
   rw [monomialBasis_apply]
   refine SetLike.mul_mem_graded ?_ ?_
-  · convert SetLike.list_prod_map_mem_graded _ (fun i => J i • d₀ i) _
-      fun i _ => SetLike.pow_mem_graded (J i) (h₀ i)
-    rw [Finsupp.weight_apply, Finsupp.sum, ← List.sum_toFinset _ (J.support.sort_nodup _),
-      J.support.sort_toFinset]
-  · convert SetLike.list_prod_map_mem_graded _ d₁ _ fun i _ => h₁ i
-    rw [← List.sum_toFinset _ (s.sort_nodup _), s.sort_toFinset]
+  · rw [Finsupp.weight_apply, Finsupp.sum, Finset.sum_eq_multiset_sum,
+      ← Multiset.sum_map_sort (· ≤ ·)]
+    exact SetLike.list_prod_map_mem_graded _ _ _ fun i _ => SetLike.pow_mem_graded (J i) (h₀ i)
+  · rw [Finset.sum_eq_multiset_sum, ← Multiset.sum_map_sort (· ≤ ·)]
+    exact SetLike.list_prod_map_mem_graded _ _ _ fun i _ => h₁ i
 
 /-- The monomial at `(J, s)` has word length `J.degree + #s`. -/
 theorem monomialBasis_mem_lengthPiece (J : ι₀ →₀ ℕ) (s : Finset ι₁) :
