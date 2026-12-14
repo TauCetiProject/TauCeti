@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Matrix.Entropy
 import TauCeti.Analysis.Matrix.FunctionalCalculus
+import TauCeti.Analysis.Matrix.Spectrum
 import TauCeti.Data.Matrix.Mul
 import TauCeti.LinearAlgebra.Matrix.MulVec.Kernel
 import TauCeti.LinearAlgebra.Matrix.PosSemidef
@@ -67,12 +68,10 @@ theorem relativeEntropy_mul_mul_conjTranspose {V : Matrix κ ι 𝕜} (hV : Vᴴ
       ((ker_mulVecLin_mul_mul_conjTranspose_le_iff hV).2 h), cfc_mul_mul_conjTranspose hV
       Real.log_zero, cfc_mul_mul_conjTranspose hV Real.log_zero]
     congr 3
-    -- `V ρ Vᴴ (V log ρ Vᴴ - V log σ Vᴴ) = V (ρ (log ρ - log σ)) Vᴴ`, and the trace is cyclic.
     rw [← Matrix.sub_mul, ← Matrix.mul_sub]
-    simp only [Matrix.mul_assoc]
-    rw [← Matrix.mul_assoc Vᴴ V, hV, Matrix.one_mul, trace_mul_comm V]
-    simp only [Matrix.mul_assoc]
-    rw [hV, Matrix.mul_one]
+    simp only [← Matrix.mul_assoc]
+    rw [Matrix.mul_assoc (V * ρ) Vᴴ V, hV, Matrix.mul_one, Matrix.mul_assoc V ρ,
+      trace_mul_mul_of_mul_eq_one hV]
   · rw [relativeEntropy_of_not_ker_le h, relativeEntropy_of_not_ker_le
       (mt (ker_mulVecLin_mul_mul_conjTranspose_le_iff hV).1 h)]
 
@@ -81,7 +80,7 @@ theorem relativeEntropy_mul_mul_conjTranspose {V : Matrix κ ι 𝕜} (hV : Vᴴ
 theorem vonNeumannEntropy_mul_mul_conjTranspose {V : Matrix κ ι 𝕜} (hV : Vᴴ * V = 1)
     (ρ : Matrix ι ι 𝕜) : (V * ρ * Vᴴ).vonNeumannEntropy = ρ.vonNeumannEntropy := by
   rw [vonNeumannEntropy_def, vonNeumannEntropy_def,
-    cfc_mul_mul_conjTranspose hV Real.negMulLog_zero, trace_mul_cycle, hV, Matrix.one_mul]
+    cfc_mul_mul_conjTranspose hV Real.negMulLog_zero, trace_mul_mul_of_mul_eq_one hV]
 
 /-- **Isometric invariance** of the relative entropy and of the von Neumann entropy: for `V` with
 `Vᴴ * V = 1`, `D(V ρ Vᴴ ‖ V σ Vᴴ) = D(ρ ‖ σ)` and `S(V ρ Vᴴ) = S(ρ)`. -/
@@ -207,7 +206,7 @@ theorem relativeEntropy_kronecker {ρ₁ σ₁ : Matrix ι ι 𝕜} {ρ₂ σ₂
   rw [hρ₁e, hρ₂e, e₁, e₂, kronecker_mul_mul_conjTranspose, kronecker_mul_mul_conjTranspose,
     relativeEntropy_mul_mul_conjTranspose hV, relativeEntropy_mul_mul_conjTranspose hU₁,
     relativeEntropy_mul_mul_conjTranspose hU₂,
-    trace_mul_cycle U₁, trace_mul_cycle U₂, hU₁, hU₂, Matrix.one_mul, Matrix.one_mul]
+    trace_mul_mul_of_mul_eq_one hU₁, trace_mul_mul_of_mul_eq_one hU₂]
   exact relativeEntropy_kronecker_diagonal (hρ₁.conjTranspose_mul_mul_same U₁)
     (hρ₂.conjTranspose_mul_mul_same U₂) _ _
 

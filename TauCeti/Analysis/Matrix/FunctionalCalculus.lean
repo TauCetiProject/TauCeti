@@ -78,8 +78,6 @@ with a measurable random matrix `ω ↦ A ω` gives measurability of `ω ↦ cfc
 * `Matrix.IsHermitian.cfc_mul_eq_mul_cfc` — `A * V = V * B` implies `cfc f A * V = V * cfc f B`;
 * `Matrix.cfc_transpose`, `Matrix.cfc_reindex` — the functional calculus commutes with
   transposition and with reindexing;
-* `Matrix.IsHermitian.exists_unitary_eq_mul_diagonal_mul` — the spectral theorem as
-  `A = U * diagonal λ * Uᴴ` with `U` unitary;
 * `Matrix.cfc_mul_mul_conjTranspose` — `cfc f (V * X * Vᴴ) = V * cfc f X * Vᴴ` for an isometry `V`
   and `f 0 = 0`;
 * `Matrix.cfc_diagonal_ofReal` — the functional calculus of a real diagonal matrix;
@@ -241,14 +239,6 @@ theorem cfc_blockDiagonal {m o : Type*} [Fintype m] [DecidableEq m] [Fintype o] 
     (i, k') j
   rw [Matrix.mul_apply, Matrix.mul_apply] at h
   by_cases hk : k' = k <;> simpa [V, blockDiagonal_apply, hk] using h
-
-/-- **The spectral theorem** in the form `A = U * diagonal λ * Uᴴ`: a Hermitian matrix is a
-unitary conjugate of the real diagonal matrix of its eigenvalues. -/
-theorem IsHermitian.exists_unitary_eq_mul_diagonal_mul (hA : A.IsHermitian) :
-    ∃ U ∈ unitary (Matrix n n 𝕜), A = U * diagonal (fun i ↦ (hA.eigenvalues i : 𝕜)) * Uᴴ := by
-  refine ⟨hA.eigenvectorUnitary, SetLike.coe_mem _, ?_⟩
-  conv_lhs => rw [hA.spectral_theorem]
-  rw [Unitary.conjStarAlgAut_apply, star_eq_conjTranspose, Function.comp_def]
 
 /-- **The functional calculus of an isometric conjugate.** For `V` with `Vᴴ * V = 1` and a real
 function `f` with `f 0 = 0`, `cfc f (V * X * Vᴴ) = V * cfc f X * Vᴴ` for every square `X`. -/

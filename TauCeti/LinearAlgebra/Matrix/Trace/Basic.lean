@@ -30,6 +30,7 @@ columns of `v` into the span of the columns of `w` with matrix `N`, and `Z` is a
 
 ## Main results
 
+* `Matrix.trace_mul_mul_of_mul_eq_one`: if `A * B = 1`, then `B * X * A` has the same trace as `X`.
 * `Matrix.trace_mul_diagonal`: right multiplication by a diagonal matrix weights the trace.
 * `Matrix.trace_add_mul_add_mul`: the expansion of `trace ((M + N) * S * (M + N) * S)` into the
   two pure terms and twice the mixed term.
@@ -60,6 +61,12 @@ columns of `v` into the span of the columns of `w` with matrix `N`, and `Z` is a
 public section
 
 namespace Matrix
+
+/-- If `A` is a left inverse of `B`, then `X ↦ B * X * A` preserves the trace. -/
+theorem trace_mul_mul_of_mul_eq_one {R m n : Type*} [CommSemiring R] [Fintype m] [Fintype n]
+    [DecidableEq n] {A : Matrix n m R} {B : Matrix m n R} (h : A * B = 1) (X : Matrix n n R) :
+    (B * X * A).trace = X.trace := by
+  rw [trace_mul_cycle, h, Matrix.one_mul]
 
 /-- The trace of a matrix weighted by a diagonal matrix on the right:
 `tr (A * diagonal d) = ∑ i, A i i * d i`. -/
