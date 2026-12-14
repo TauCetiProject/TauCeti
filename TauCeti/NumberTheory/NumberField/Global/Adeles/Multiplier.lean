@@ -63,7 +63,8 @@ The multiplier satisfies the following laws, which pass to every `Δ_χ`:
   `glMultiplier_map_mul_mul_map`, `glMultiplier_eq_one_of_mem`,
   `glMultiplier_map_mul_diagGL_mul_map`, `glMultiplier_inv`, `glMultiplier_transpose`,
   `glMultiplier_map`, `glMultiplier_reindexGL`, `glMultiplier_fromBlocksGL` and
-  `glMultiplier_cutGL_mul_cutGL_one_sub`.
+  `glMultiplier_cutGL_mul_cutGL_one_sub`, with its Weil-data-free index form
+  `relIndex_comap_cutGL_mul_cutGL_one_sub`.
 
 ## References
 
@@ -322,8 +323,7 @@ theorem glMultiplier_cutGL_mul_cutGL_one_sub {e : 𝔸ᶠ[E]} (he : IsIdempotent
     h₂.glMultiplier_eq, map_mul, QuotientGroup.mk_mul]
 
 /-- **The lattice index along complementary idempotents.** For `a`, `b` as in
-`glMultiplier_cutGL_mul_cutGL_one_sub`, `[Ôⁿ : Ôⁿ ∩ (ab)⁻¹Ôⁿ]` is the product of the indices of
-`a` and `b`. -/
+`glMultiplier_cutGL_mul_cutGL_one_sub`, `[Ôⁿ : Ôⁿ ∩ (ab)⁻¹Ôⁿ]` is the product of their indices. -/
 theorem relIndex_comap_cutGL_mul_cutGL_one_sub {e : 𝔸ᶠ[E]} (he : IsIdempotentElem e)
     (g₁ g₂ : GL n 𝔸ᶠ[E]) :
     ((piIntegralAdeles (𝓞 E) E n).comap (((he.cutGL g₁ * he.one_sub.cutGL g₂ : GL n 𝔸ᶠ[E]) :

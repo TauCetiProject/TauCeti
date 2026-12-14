@@ -105,6 +105,8 @@ induced by complex conjugation, `IsDedekindDomain.HeightOneSpectrum.conjPlace`.
   `w = conj w`), for `2n < M`, uniformisers, and `E` containing roots of `X² + X + 1` and `X² + 1`.
 * `IsDedekindDomain.HeightOneSpectrum.summable_stepWeight`: the step weights are summable over
   the finite places, for `2n < M` and uniformisers `ϖ_w`.
+* `IsDedekindDomain.HeightOneSpectrum.induction_on_stepWeight`: induction over sets `A` of places,
+  from step weight at most `1/3` on `A ∪ conj A` and unions with `A₂` apart from `A₁ ∪ conj A₁`.
 * `IsDedekindDomain.HeightOneSpectrum.placeSign_of_conjPlace_eq`,
   `IsDedekindDomain.HeightOneSpectrum.placeSign_conjPlace_of_ne`: the two laws of the place signs,
   and `IsDedekindDomain.HeightOneSpectrum.prod_one_sub_placeSign_mul_rpow`: the Euler factor of a
@@ -646,9 +648,8 @@ theorem induction_on_stepWeight (A : Set (HeightOneSpectrum (𝓞 E))) {M : ℕ}
     have h_pair : ∑' u : ↥W, weight u ≤ 1 / 3 := by
       rw [Finset.tsum_subtype' _ weight,
         ← ENNReal.ofReal_sum_of_nonneg fun u _ ↦ stepWeight_nonneg u ι M (ϖ u)]
-      calc ENNReal.ofReal _ ≤ ENNReal.ofReal (1 / 3) :=
-            ENNReal.ofReal_le_ofReal (sum_stepWeight_pair_le ι hM hω hi fun u _ ↦ hϖ u)
-        _ = 1 / 3 := by rw [ENNReal.ofReal_div_of_pos (by norm_num)]; simp
+      refine (ENNReal.ofReal_le_ofReal (sum_stepWeight_pair_le ι hM hω hi fun u _ ↦ hϖ u)).trans ?_
+      rw [ENNReal.ofReal_div_of_pos (by norm_num)]; simp
     rw [← Set.inter_union_sdiff A W]
     exact h_union _ _ (Set.disjoint_sdiff_right.mono_left h_left)
       (h_small _ ((tsum_mono_subtype weight h_left).trans h_pair))

@@ -155,8 +155,7 @@ theorem relIndexLattice_mul_right_of_mem {k : finiteAdelicUnitaryGroup E ι}
     simp [f, Matrix.mulVec_mulVec]
   rw [relIndexLattice_def, relIndexLattice_def, hcomap, AddSubgroup.relIndex_comap, hmap]
 
-/-- **The lattice index along complementary supports.** For `x` supported on a set `S` of finite
-places and `y` on its complement, `[L : L ∩ (x y)⁻¹L] = [L : L ∩ x⁻¹L] · [L : L ∩ y⁻¹L]`. -/
+/-- The lattice index is multiplicative for `x` supported on `S` and `y` supported on `Sᶜ`. -/
 theorem relIndexLattice_mul_of_mem_supportedOn_compl {S : Set (HeightOneSpectrum (𝓞 E))}
     {x y : finiteAdelicUnitaryGroup E ι} (hx : x ∈ supportedOn E ι S)
     (hy : y ∈ supportedOn E ι Sᶜ) :
