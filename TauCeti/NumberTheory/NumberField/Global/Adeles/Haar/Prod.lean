@@ -20,7 +20,7 @@ divides it by the idele norm of the idele `(det a_∞, det a_f)`, as for adelic 
 ## Main results
 
 * `Matrix.GeneralLinearGroup.det_prodEquivGL_symm_adeleRing`: the determinant of the adelic
-  matrix `(a_∞, a_f)` is the idele `(det a_∞, det a_f)`.
+  matrix `(a_∞, a_f)` is the idele `(det a_∞, det a_f)`, over any Dedekind domain.
 * `TauCeti.adelicVectorEquiv_symm_mulVec`: an adelic matrix `g` acts on the pairs by its
   components `(g_∞, g_f)`, over any Dedekind domain.
 * `MeasureTheory.Measure.map_prodMap_mulVec_addHaar`: `ν ∘ (a_∞, a_f)⁻¹ = |det a|⁻¹ ν`.
@@ -43,23 +43,27 @@ open scoped NumberField.AdeleRing NNReal
 
 namespace Matrix.GeneralLinearGroup
 
-variable {K ι : Type*} [Field K] [NumberField K] [Fintype ι] [DecidableEq ι]
+variable {R K ι : Type*} [CommRing R] [IsDedekindDomain R] [Field K] [Algebra R K]
+  [IsFractionRing R K] [Fintype ι] [DecidableEq ι]
 
 /-- The determinant of the adelic matrix with infinite component `a_∞` and finite component `a_f`
-is the idele `(det a_∞, det a_f)`. -/
+is the idele `(det a_∞, det a_f)`, over any Dedekind domain `R` with fraction field `K`. -/
 @[simp]
-theorem det_prodEquivGL_symm_adeleRing (a : GL ι K∞ × GL ι 𝔸ᶠ[K]) :
-    det ((TauCeti.prodEquivGL ι K∞ 𝔸ᶠ[K]).symm a : GL ι 𝔸[K]) =
-      IdeleGroup.ofInfiniteIdele (𝓞 K) K (det a.1) *
-        IdeleGroup.ofFiniteIdele (𝓞 K) K (det a.2) := by
-  -- The components of the determinant are the determinants of the components `a.1` and `a.2`.
-  refine Units.ext (Prod.ext ?_ ?_) <;>
-    simp only [Units.val_mul, IdeleGroup.coe_ofInfiniteIdele, IdeleGroup.coe_ofFiniteIdele,
-      Prod.mk_mul_mk, mul_one, one_mul, val_det_apply]
-  · rw [← TauCeti.unitsMap_fst_prodEquivGL_symm a, Units.coe_map, MonoidHom.coe_ofClass,
-      ← RingHom.map_det, RingHom.coe_fst]
-  · rw [← TauCeti.unitsMap_snd_prodEquivGL_symm a, Units.coe_map, MonoidHom.coe_ofClass,
-      ← RingHom.map_det, RingHom.coe_snd]
+theorem det_prodEquivGL_symm_adeleRing
+    (a : GL ι (InfiniteAdeleRing K) × GL ι (FiniteAdeleRing R K)) :
+    det ((TauCeti.prodEquivGL ι (InfiniteAdeleRing K) (FiniteAdeleRing R K)).symm a :
+        GL ι (AdeleRing R K)) =
+      IdeleGroup.ofInfiniteIdele R K (det a.1) * IdeleGroup.ofFiniteIdele R K (det a.2) := by
+  -- The underlying matrix is the entrywise pairing of the components `a.1` and `a.2`.
+  have h : ((TauCeti.prodEquivGL ι (InfiniteAdeleRing K) (FiniteAdeleRing R K)).symm a :
+      Matrix ι ι (InfiniteAdeleRing K × FiniteAdeleRing R K)) =
+        (prodRingEquiv ι (InfiniteAdeleRing K) (FiniteAdeleRing R K)).symm
+          ((a.1 : Matrix ι ι (InfiniteAdeleRing K)), (a.2 : Matrix ι ι (FiniteAdeleRing R K))) := by
+    ext i j <;> simp [TauCeti.coe_prodEquivGL_symm_apply]
+  refine Units.ext ?_
+  rw [val_det_apply, Units.val_mul, IdeleGroup.coe_ofInfiniteIdele, IdeleGroup.coe_ofFiniteIdele]
+  rw [h, det_prodRingEquiv_symm]
+  simp [val_det_apply]
 
 end Matrix.GeneralLinearGroup
 
