@@ -288,6 +288,7 @@ theorem specializeChart_algebraMap (ψ : R →+* R') (s : Seed c row 1 B) (t : S
 
 /-- `specializeChart` sends an initial coordinate of `s` to the corresponding initial coordinate
 of `t`. -/
+@[simp]
 theorem specializeChart_coordinate (ψ : R →+* R') (s : Seed c row 1 B) (t : Seed c' row 1 D)
     (S : Set {i : I // i ∉ Set.range row}) (i : I) :
     specializeChart ψ s t S
@@ -297,6 +298,7 @@ theorem specializeChart_coordinate (ψ : R →+* R') (s : Seed c row 1 B) (t : S
 
 /-- `specializeChart` sends an admitted inverse initial coordinate of `s` to the inverse of the
 corresponding initial coordinate of `t`. -/
+@[simp]
 theorem specializeChart_inv_coordinate (ψ : R →+* R') (s : Seed c row 1 B) (t : Seed c' row 1 D)
     (S : Set {i : I // i ∉ Set.range row}) (i : I)
     (hi : (↑((s.chart.monomial (Finsupp.single i 1))⁻¹) : B) ∈ s.chartAlgebra S) :

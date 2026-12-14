@@ -27,10 +27,10 @@ asserted.
 ## References
 
 * S. Fomin and A. Zelevinsky, *Cluster algebras IV: Coefficients*, Compos. Math. 143 (2007),
-  Remark 12.11, where the cluster algebra of finite type over a semifield is obtained from the one
-  with universal coefficients by a tensor product, the finite-type precedent for this base change.
-  Here the corresponding map is constructed for every generating admissible realized seed, and
-  shown surjective when moreover the universal seed `sP` is generating.
+  Remark 12.11, which derives the finite-type tensor-product identification from universal
+  coefficients conditional on the cluster-monomial basis conjecture, the finite-type precedent
+  for this base change. Here the corresponding map is constructed for every generating admissible
+  realized seed, and shown surjective when moreover the universal seed `sP` is generating.
 -/
 
 public section

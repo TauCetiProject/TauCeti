@@ -482,8 +482,9 @@ theorem clusterAlgebra_ringHom_inv_frozen_eq {A : Type*} [Semiring A] (s : Seed 
     (map_mul_eq_one f huv)).symm
 
 /-- A ring homomorphism out of `s.clusterAlgebra S` lands in `t.clusterAlgebra S` once every
-mutation word from `s` exists from `t` and the homomorphism maps scalars and coordinates along
-matching words into `t.clusterAlgebra S`; the selected frozen inverses follow. -/
+mutation word from `s` exists from `t`, scalars map into `t.clusterAlgebra S`, and coordinates
+along matching mutation words map to the corresponding target coordinates; the selected frozen
+inverses follow from the empty word. -/
 theorem clusterAlgebra_ringHom_mem_clusterAlgebra_of_words
     {𝕂' R' D : Type*} [CommMonoidWithZero 𝕂'] [CommSemiring R'] [Semiring D] [Algebra R' D]
     {c' : CoefficientSystem 𝕂' R'} {u' : R'ˣ}
