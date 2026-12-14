@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import Mathlib.NumberTheory.Harmonic.Defs
+public import Mathlib.NumberTheory.Harmonic.EulerMascheroni
 import Mathlib.NumberTheory.Harmonic.Bounds
 
 /-!
@@ -26,6 +27,10 @@ The same Mathlib bound controls any sum of reciprocals `∑_{i ∈ s} (d i)⁻¹
 denominators are distinct elements of `[1, m]`: those reciprocals form a subfamily of the harmonic
 sum `∑_{j=1}^m 1/j`.
 
+Mathlib's lower bound `harmonic n - log (n + 1) < γ` for the Euler–Mascheroni constant `γ`
+(`Real.eulerMascheroniSeq_lt_eulerMascheroniConstant`), together with
+`log (n + 1) - log n ≤ 1 / n`, gives `harmonic n < log n + γ + 1 / n` for `n ≥ 1`.
+
 ## Main results
 
 * `Nat.sum_Icc_log_div_le_log_sq`: `∑ k ∈ Finset.Icc 1 n, Real.log k / k ≤ (Real.log n) ^ 2`
@@ -37,6 +42,8 @@ sum `∑_{j=1}^m 1/j`.
   injective on the points of `s` where it is positive, then `∑_{i ∈ s} (d i)⁻¹ ≤ 1 + log m`.
 * `Finset.sum_inv_tsub_add_tsub_le_two_mul_harmonic`: reciprocal distances from an interval
   contribute at most one harmonic sum on each side.
+* `Real.harmonic_lt_log_add_eulerMascheroniConstant_add_inv`: for `n ≥ 1`,
+  `harmonic n < log n + γ + 1 / n`.
 * `TauCeti.cast_tsub_add_tsub_le_abs_sub_of_mem_Icc`: the natural distance to an interval is a
   lower bound on the distance to any real point of that interval.
 -/
@@ -114,6 +121,21 @@ theorem sum_Icc_log_mul_rpow_neg_le_exp_mul_log_sq (n : ℕ) {c σ : ℝ} (hc : 
       mul_le_mul_of_nonneg_left (sum_Icc_log_div_le_log_sq n) (Real.exp_nonneg c)
 
 end Nat
+
+namespace Real
+
+/-- For `n ≥ 1`, `harmonic n < log n + γ + 1 / n`, where `γ` is the Euler–Mascheroni constant:
+`harmonic n - log (n + 1) < γ` and `log (n + 1) - log n ≤ 1 / n`. -/
+theorem harmonic_lt_log_add_eulerMascheroniConstant_add_inv {n : ℕ} (hn : 0 < n) :
+    (harmonic n : ℝ) < log n + eulerMascheroniConstant + (n : ℝ)⁻¹ := by
+  have hn₀ : (0 : ℝ) < n := mod_cast hn
+  have hγ := eulerMascheroniSeq_lt_eulerMascheroniConstant n
+  rw [eulerMascheroniSeq] at hγ
+  have hlog := log_le_sub_one_of_pos (x := (n + 1) / n) (by positivity)
+  rw [log_div (by positivity) hn₀.ne', add_div, div_self hn₀.ne', one_div] at hlog
+  linarith
+
+end Real
 
 namespace TauCeti
 

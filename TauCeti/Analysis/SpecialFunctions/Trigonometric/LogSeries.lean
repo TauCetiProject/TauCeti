@@ -16,6 +16,7 @@ import Mathlib.NumberTheory.Harmonic.Bounds
 import TauCeti.Analysis.SpecialFunctions.Complex.Log.UnitCircle
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.AbsSinSeries
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Cosecant.Basic
+import TauCeti.NumberTheory.Harmonic.Bounds
 
 /-!
 # Finite bounds for the logarithmic trigonometric series
@@ -48,7 +49,8 @@ truncation bound `Real.abs_sub_sum_Icc_sin_mul_div_le` against the cosecant-sum 
 `Real.sum_inv_sin_pi_mul_div_lt`. Lemma 3 follows Pomerance: each `|sin (j x)|` is replaced by
 its Fourier series `2 / π - (4 / π) ∑_{m ≥ 1} cos (2 m j x) / (4 m² - 1)`
 (`Real.hasSum_cos_two_mul_div_four_mul_sq_sub_one`), Lemma 2 bounds every resulting cosine sum
-below, the weights `1 / (4 m² - 1)` sum to `1 / 2`, and `H_n < log n + γ + 1 / n`.
+below, the weights `1 / (4 m² - 1)` sum to `1 / 2`, and `H_n < log n + γ + 1 / n`
+(`Real.harmonic_lt_log_add_eulerMascheroniConstant_add_inv`).
 
 ## References
 
@@ -230,15 +232,11 @@ theorem sum_Icc_abs_sin_mul_div_lt (x : ℝ) (n : ℕ) :
     have : 0 < log 2 := log_pos one_lt_two
     have := pi_pos
     positivity
-  have hn₀ : (0 : ℝ) < n := by exact_mod_cast hn
-  -- `H_n - log (n + 1) < γ` and `log (n + 1) - log n ≤ 1 / n`.
   have hH : ∑ j ∈ Icc 1 n, (j : ℝ)⁻¹ < log n + eulerMascheroniConstant + 1 / n := by
-    have hγ := eulerMascheroniSeq_lt_eulerMascheroniConstant n
-    rw [eulerMascheroniSeq, harmonic_eq_sum_Icc] at hγ
-    push_cast at hγ
-    have hlog := log_le_sub_one_of_pos (x := (n + 1) / n) (by positivity)
-    rw [log_div (by positivity) hn₀.ne', add_div, div_self hn₀.ne'] at hlog
-    linarith
+    have h := harmonic_lt_log_add_eulerMascheroniConstant_add_inv hn
+    rw [harmonic_eq_sum_Icc] at h
+    push_cast at h
+    rwa [one_div]
   calc ∑ j ∈ Icc 1 n, |sin (j * x)| / j
         ≤ 2 / π * (∑ j ∈ Icc 1 n, (j : ℝ)⁻¹ + log 2 + 2 / n) := by
         rw [div_mul_eq_mul_div, le_div_iff₀ pi_pos, mul_comm]
