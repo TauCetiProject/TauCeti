@@ -16,7 +16,8 @@ that almost every point of the plane lies in it. So `Φ` is a conformal band cha
 (`TauCeti.ConformalBandChart.ofAEMem`). An end of one punctured domain that is also an end of
 another, such as the output end of the pair of pants seen as the output end of a sphere with moving
 input ends, carries this band chart on both. The jet coefficient of the transfer does not see the
-domain (`TauCeti.ConformalBandChart.transferCoeff_ofAEMem`).
+domain (`TauCeti.ConformalBandChart.transferCoeff_ofAEMem`). The plane with finitely many points of
+`ℂ` removed is such a domain (`TauCeti.ae_forall_equivRealProdCLM_symm_ne`).
 
 ## Main definitions
 
@@ -31,6 +32,19 @@ noncomputable section
 open Set Function MeasureTheory
 
 namespace TauCeti
+
+/-- Almost every point of the plane `ℝ × ℝ`, read in `ℂ`, avoids finitely many given points. -/
+theorem ae_forall_equivRealProdCLM_symm_ne {ι : Type*} [Finite ι] (c : ι → ℂ) :
+    ∀ᵐ z : ℝ × ℝ, ∀ i, Complex.equivRealProdCLM.symm z ≠ c i := by
+  refine measure_mono_null (t := range fun i ↦ Complex.equivRealProdCLM (c i))
+    (fun z hz ↦ ?_) ?_
+  · obtain ⟨i, hi⟩ : ∃ i, Complex.equivRealProdCLM.symm z = c i := by
+      by_contra h
+      exact hz fun i hi ↦ h ⟨i, hi⟩
+    exact ⟨i, show Complex.equivRealProdCLM (c i) = z by
+      rw [← hi, ContinuousLinearEquiv.apply_symm_apply]⟩
+  · rw [Measure.volume_eq_prod]
+    exact (finite_range _).measure_zero _
 
 namespace ConformalBandChart
 

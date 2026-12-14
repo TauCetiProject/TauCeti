@@ -25,12 +25,13 @@ conformal band chart
 (`TauCeti.ConformalBandChart.exists_forall_ge_exists_rightInverse_jetOperator_endGluing`). This file
 supplies these transfers, at the output end and at every input end.
 
-* **The band charts.** The centers are finitely many points (`TauCeti.Floer.ae_forall_ne_center`),
-  so every conformal band chart of the pair of pants is one of the sphere with moving input ends
-  (`TauCeti.ConformalBandChart.ofAEMem`). The chart of the output end is the positive end chart
-  `φ'_∞` of the output end of the pair of pants (`TauCeti.Floer.movingEndsOutputBandChart`), of
-  conformal scale `2π |φ'_∞(ζ)|`. The chart `ψ_i` of the input end `i` is the input end chart `φ₀`
-  of the pair of pants at `0` moved by `w ↦ c i + a i w` (`TauCeti.ConformalBandChart.affine`,
+* **The band charts.** The centers are finitely many points
+  (`TauCeti.ae_forall_equivRealProdCLM_symm_ne`), so every conformal band chart of the pair of
+  pants is one of the sphere with moving input ends (`TauCeti.ConformalBandChart.ofAEMem`). The
+  chart of the output end is the positive end chart `φ'_∞` of the output end of the pair of pants
+  (`TauCeti.Floer.movingEndsOutputBandChart`), of conformal scale `2π |φ'_∞(ζ)|`. The chart `ψ_i`
+  of the input end `i` is the input end chart `φ₀` of the pair of pants at `0` moved by
+  `w ↦ c i + a i w` (`TauCeti.ConformalBandChart.affine`,
   `TauCeti.Floer.movingEndsInputBandChart`), of conformal scale `2π |ψ_i(ζ) - c i|`
   (`TauCeti.Floer.movingEndsInputBandChart_scale_eq`).
 * **The cutoffs.** At the output end the cutoff is the end cutoff `endCutoff ∞ T` of the pair of
@@ -46,7 +47,7 @@ supplies these transfers, at the output end and at every input end.
   support of the cutoff of the input end `i`, `ρ |z - c i|² ≤ ∑ j (|a i| / |a j|)² + |a i|² / 4`
   (`TauCeti.Floer.movingEndsWeight_mul_norm_sq_le`,
   `TauCeti.Floer.movingEndsWeight_mul_norm_sub_sq_le`), so the weighted cutoffs are bounded
-  (`TauCeti.Floer.norm_sub_mul_sqrt_mul_le`, which holds for every weight). With the bounds on
+  (`TauCeti.norm_sub_mul_sqrt_mul_le`, which holds for every weight). With the bounds on
   `|β|` and on the distance to the center times `‖dβ‖` of the end cutoffs of the pair of pants
   (`TauCeti.Floer.exists_endCutoff_bound`), which do not involve the weight and which the affine
   change of variables preserves up to a constant
@@ -102,21 +103,6 @@ namespace TauCeti.Floer
 
 variable {ι : Type*} [Fintype ι] {c : ι → ℂ}
 
-omit [Fintype ι] in
-/-- The centers of a sphere with moving input ends are finitely many points, so almost every point
-of the plane is a point of the sphere. -/
-theorem ae_forall_ne_center [Finite ι] (c : ι → ℂ) :
-    ∀ᵐ z : ℝ × ℝ, ∀ i, Complex.equivRealProdCLM.symm z ≠ c i := by
-  refine measure_mono_null (t := range fun i ↦ Complex.equivRealProdCLM (c i))
-    (fun z hz ↦ ?_) ?_
-  · obtain ⟨i, hi⟩ : ∃ i, Complex.equivRealProdCLM.symm z = c i := by
-      by_contra h
-      exact hz fun i hi ↦ h ⟨i, hi⟩
-    exact ⟨i, show Complex.equivRealProdCLM (c i) = z by
-      rw [← hi, ContinuousLinearEquiv.apply_symm_apply]⟩
-  · rw [Measure.volume_eq_prod]
-    exact (finite_range _).measure_zero _
-
 /-! ### The output end as a band chart -/
 
 /-- **The output end as a conformal band chart of a sphere with moving input ends.** The positive
@@ -124,7 +110,7 @@ end chart `φ'_∞` of the output end of the pair of pants, the chart of the out
 sphere with moving input ends, with its conformal scale, band coordinates and center `0`. -/
 def movingEndsOutputBandChart (c : ι → ℂ) :
     ConformalBandChart {z : ℝ × ℝ | ∀ i, Complex.equivRealProdCLM.symm z ≠ c i} :=
-  (positiveEndBandChart inf).ofAEMem (ae_forall_ne_center c)
+  (positiveEndBandChart inf).ofAEMem (ae_forall_equivRealProdCLM_symm_ne c)
 
 @[simp]
 theorem movingEndsOutputBandChart_chart (c : ι → ℂ) :
@@ -186,28 +172,6 @@ theorem forall_ne_of_mem_tsupport_endCutoff_inf (hc : ∀ i, ‖c i‖ ≤ 2 * e
   have h2 := two_mul_norm_le_of_mem_tsupport_endCutoff_inf hc hT hz hz0 i
   rw [h] at h2 hz0
   exact hz0 (norm_le_zero_iff.1 (by linarith [norm_nonneg (c i)]))
-
-/-- **A weighted cutoff is bounded by the weighted distance on its support.** For any weight `ρ`,
-if `|β| ≤ 1` everywhere and `ρ |z - p|² ≤ K` at every point `z ≠ p` where `β` does not vanish,
-then `|z - p| √ρ |β| ≤ √K` everywhere. -/
-theorem norm_sub_mul_sqrt_mul_le {ρ β : ℝ × ℝ → ℝ} {p : ℂ} {K : ℝ} (hβ : ∀ z, |β z| ≤ 1)
-    (hK : ∀ z ∈ support β, Complex.equivRealProdCLM.symm z ≠ p →
-      ρ z * ‖Complex.equivRealProdCLM.symm z - p‖ ^ 2 ≤ K) (z : ℝ × ℝ) :
-    ‖Complex.equivRealProdCLM.symm z - p‖ * (√(ρ z) * |β z|) ≤ √K := by
-  set w := Complex.equivRealProdCLM.symm z
-  rcases eq_or_ne w p with hwp | hwp
-  · rw [hwp, sub_self, norm_zero, zero_mul]
-    positivity
-  by_cases hβ0 : β z = 0
-  · rw [hβ0, abs_zero, mul_zero, mul_zero]
-    positivity
-  have hs : ‖w - p‖ * √(ρ z) ≤ √K := by
-    rw [← sqrt_sq (norm_nonneg (w - p)), ← sqrt_mul (sq_nonneg _)]
-    exact sqrt_le_sqrt (by linarith [hK z hβ0 hwp])
-  calc ‖w - p‖ * (√(ρ z) * |β z|)
-      = ‖w - p‖ * √(ρ z) * |β z| := by ring
-    _ ≤ √K * 1 := mul_le_mul hs (hβ z) (abs_nonneg _) (sqrt_nonneg _)
-    _ = √K := mul_one _
 
 /-- **The weighted output end cutoff is bounded.** If every center satisfies `|c i| ≤ 2 exp (2π)`,
 then for `T ≥ 3` the end cutoff `β = endCutoff ∞ T` of the output end satisfies
@@ -323,7 +287,7 @@ chart `φ₀` of the pair of pants at `0` moved by `w ↦ c i + a i w`
 (`TauCeti.ConformalBandChart.affine`), with center `c i`. -/
 def movingEndsInputBandChart (c a : ι → ℂ) (i : ι) (ha : a i ≠ 0) :
     ConformalBandChart {z : ℝ × ℝ | ∀ j, Complex.equivRealProdCLM.symm z ≠ c j} :=
-  ((positiveEndBandChart zero).affine (c i) ha).ofAEMem (ae_forall_ne_center c)
+  ((positiveEndBandChart zero).affine (c i) ha).ofAEMem (ae_forall_equivRealProdCLM_symm_ne c)
 
 @[simp]
 theorem movingEndsInputBandChart_chart (ha : a i ≠ 0) :

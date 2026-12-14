@@ -73,7 +73,9 @@ Adding or subtracting a real number `c` is adding or subtracting `(c, 0)` in rea
 `z ↦ z + (c, 0)` (`TauCeti.Complex.realChart_ofReal_add`), and the point reflection `w ↦ c - w`
 is `z ↦ (c, 0) - z` (`TauCeti.Complex.equivRealProdCLM_symm_prodMk_zero_sub`). In real
 coordinates, every part `‖w‖ > r` of the plane contains a part `‖w‖ > exp (2πa)` with `a` as
-large as desired (`TauCeti.exists_le_exp_lt_norm_subset`).
+large as desired (`TauCeti.exists_le_exp_lt_norm_subset`). For any weight `ρ`, a cutoff `β` with
+`|β| ≤ 1` satisfies `|w - p| √ρ |β| ≤ √K` wherever `ρ |w - p|² ≤ K` on its support
+(`TauCeti.norm_sub_mul_sqrt_mul_le`).
 The translated chart `w ↦ (w.re + c, w.im)` (`TauCeti.translateChart`) is a homeomorphism
 `ℂ ≃ ℝ × ℝ`, smooth with smooth inverse (`TauCeti.contDiff_translateChart`,
 `TauCeti.contDiff_translateChart_symm`). Read through it, the derivative of a map along `v` is its
@@ -465,6 +467,28 @@ theorem exists_le_exp_lt_norm_subset (T₀ r : ℝ) :
   have h := Real.tendsto_exp_atTop.comp (Filter.tendsto_id.const_mul_atTop Real.two_pi_pos)
   obtain ⟨a, ha, hr⟩ := ((Filter.eventually_ge_atTop T₀).and (h.eventually_ge_atTop r)).exists
   exact ⟨a, ha, fun _ hz ↦ hr.trans_lt hz⟩
+
+/-- **A weighted cutoff is bounded by the weighted distance on its support.** For any weight `ρ`
+on the real coordinates of `ℂ` and a point `p`, if `|β| ≤ 1` everywhere and `ρ |w - p|² ≤ K` at
+every point `w ≠ p` where `β` does not vanish, then `|w - p| √ρ |β| ≤ √K` everywhere. -/
+theorem norm_sub_mul_sqrt_mul_le {ρ β : ℝ × ℝ → ℝ} {p : ℂ} {K : ℝ} (hβ : ∀ z, |β z| ≤ 1)
+    (hK : ∀ z ∈ Function.support β, Complex.equivRealProdCLM.symm z ≠ p →
+      ρ z * ‖Complex.equivRealProdCLM.symm z - p‖ ^ 2 ≤ K) (z : ℝ × ℝ) :
+    ‖Complex.equivRealProdCLM.symm z - p‖ * (√(ρ z) * |β z|) ≤ √K := by
+  set w := Complex.equivRealProdCLM.symm z
+  rcases eq_or_ne w p with hwp | hwp
+  · rw [hwp, sub_self, norm_zero, zero_mul]
+    positivity
+  by_cases hβ0 : β z = 0
+  · rw [hβ0, abs_zero, mul_zero, mul_zero]
+    positivity
+  have hs : ‖w - p‖ * √(ρ z) ≤ √K := by
+    rw [← Real.sqrt_sq (norm_nonneg (w - p)), ← Real.sqrt_mul (sq_nonneg _)]
+    exact Real.sqrt_le_sqrt (by linarith [hK z hβ0 hwp])
+  calc ‖w - p‖ * (√(ρ z) * |β z|)
+      = ‖w - p‖ * √(ρ z) * |β z| := by ring
+    _ ≤ √K * 1 := mul_le_mul hs (hβ z) (abs_nonneg _) (Real.sqrt_nonneg _)
+    _ = √K := mul_one _
 
 /-! ### The translated chart -/
 
