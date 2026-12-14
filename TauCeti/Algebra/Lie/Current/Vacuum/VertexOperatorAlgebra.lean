@@ -94,20 +94,20 @@ def vacuumCFTTypeVertexOperatorAlgebraAxioms (c : K) (h : Φ = c • killingForm
     (fun _ hd ↦ eigenspace_vacuumDegreeOperator_intCast_eq_bot Φ hΦ hΦs a hd)
     (ω c) (sugawaraCentralCharge K L a c)
     (by
-      simpa only [vacuumGradedFormalVertexAxioms_field] using
+      simpa only [vacuumGradedFormalVertexAxioms_toFormalVertexAxioms] using
         lie_ncoeff_field_normalized_sugawaraVacuum Φ hΦ hΦs a c h)
     (by
       intro d v hv
       have hz := ncoeff_field_normalized_sugawaraVacuum_apply_eq_limSmul Φ hΦ hΦs a c 0 v
       simp only [zero_add] at hz
-      rw [vacuumGradedFormalVertexAxioms_field, hz,
+      rw [vacuumGradedFormalVertexAxioms_toFormalVertexAxioms, hz,
         limSmul_sugawaraVirasoro_zero h hc]
       exact Module.End.mem_eigenspace_iff.mp hv)
     (by
       have hz := ncoeff_field_normalized_sugawaraVacuum_apply_eq_limSmul
         Φ hΦ hΦs a c 0 (ω c)
       simp only [zero_add] at hz
-      rw [vacuumGradedFormalVertexAxioms_field, hz,
+      rw [vacuumGradedFormalVertexAxioms_toFormalVertexAxioms, hz,
         limSmul_sugawaraVirasoro_zero h hc]
       exact Module.End.mem_eigenspace_iff.mp <| by
         simpa only [Int.cast_ofNat] using
@@ -119,7 +119,7 @@ def vacuumCFTTypeVertexOperatorAlgebraAxioms (c : K) (h : Φ = c • killingForm
       have ht : (((A).field (ω c))[[0]]) v = vacuumTranslation Φ hΦ hΦs a v :=
         (ncoeff_field_normalized_sugawaraVacuum_apply_eq_limSmul Φ hΦ hΦs a c (-1) v).trans
           (limSmul_sugawaraVirasoro_neg_one h hc v)
-      rw [vacuumGradedFormalVertexAxioms_field, ht]
+      rw [vacuumGradedFormalVertexAxioms_toFormalVertexAxioms, ht]
       simpa only [vacuumFormalVertexAxioms_translation] using (A).field_translation v)
 
 /-- The full VOA retains exactly the canonical reconstructed affine vertex algebra. -/

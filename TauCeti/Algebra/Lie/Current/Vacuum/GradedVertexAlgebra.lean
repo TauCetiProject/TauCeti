@@ -204,12 +204,6 @@ theorem vacuumGradedFormalVertexAxioms_toFormalVertexAxioms :
     simp only [vacuumGradedFormalVertexAxioms,
       GradedFormalVertexAxioms.ofIntGradingWithNaturalPieces_toFormalVertexAxioms]
 
-/-- The graded affine structure retains the canonical reconstructed field. -/
-theorem vacuumGradedFormalVertexAxioms_field :
-    (vacuumGradedFormalVertexAxioms Φ hΦ hΦs a).field =
-      (vacuumFormalVertexAxioms Φ hΦ hΦs a).field := by
-  simp only [vacuumGradedFormalVertexAxioms_toFormalVertexAxioms]
-
 /-- The weight spaces are the creation-degree pieces. -/
 @[simp]
 theorem vacuumGradedFormalVertexAxioms_grading :
