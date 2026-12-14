@@ -668,9 +668,6 @@ variable (R) in
 theorem map_id : map (RingHom.id R) = RingHom.id (OrderAdicLimit R) :=
   RingHom.ext fun _ ↦ ext fun _ ↦ by simp
 
-theorem map_id_apply (y : OrderAdicLimit R) : map (RingHom.id R) y = y := by
-  simp
-
 /-- Coefficient changes compose. -/
 @[simp]
 theorem map_map (ψ : R' →+* R'') (φ : R →+* R') (y : OrderAdicLimit R) :

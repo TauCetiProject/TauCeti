@@ -27,6 +27,8 @@ topologies of the extended ideals and functorial in `φ`.
 
 ## Main results
 
+* `Polynomial.adicCompletionMap_def`: coefficient change is `AdicCompletion.mapₐ` for
+  `Polynomial.map φ`.
 * `Polynomial.adicCompletionMap_of`, `Polynomial.evalₐ_adicCompletionMap`: coefficient change
   extends `Polynomial.map φ`, and modulo `(f') ^ k` it is the map induced by `Polynomial.map φ`.
 * `Polynomial.continuous_adicCompletionMap`: coefficient change is continuous for the adic
@@ -47,17 +49,24 @@ variable {R R' R'' : Type*} [CommRing R] [CommRing R'] [CommRing R''] {f : R[X]}
 noncomputable def adicCompletionMap (φ : R →+* R') (h : f' ∣ f.map φ) :
     AdicCompletion (Ideal.span {f}) R[X] →+* AdicCompletion (Ideal.span {f'}) R'[X] :=
   (AdicCompletion.mapₐ (mapRingHom φ).toIntAlgHom <| by
-    rw [Ideal.span_singleton_le_iff_mem, Ideal.mem_comap, Ideal.mem_span_singleton]
-    simpa using h).toRingHom
+    simpa [Ideal.span_singleton_le_iff_mem, Ideal.mem_span_singleton] using h).toRingHom
+
+/-- Coefficient change is `AdicCompletion.mapₐ` for `Polynomial.map φ`, viewed as a homomorphism
+of `ℤ`-algebras. -/
+theorem adicCompletionMap_def (φ : R →+* R') (h : f' ∣ f.map φ) :
+    adicCompletionMap φ h = (AdicCompletion.mapₐ (mapRingHom φ).toIntAlgHom <| by
+      simpa [Ideal.span_singleton_le_iff_mem, Ideal.mem_span_singleton] using h).toRingHom := by
+  rw [adicCompletionMap]
 
 /-- The polynomial equation of coefficient change. -/
 @[simp]
 theorem adicCompletionMap_of (φ : R →+* R') (h : f' ∣ f.map φ) (p : R[X]) :
     adicCompletionMap φ h (AdicCompletion.of _ _ p) = AdicCompletion.of _ _ (p.map φ) := by
-  simp [adicCompletionMap]
+  simp [adicCompletionMap_def]
 
 /-- The coordinate equation of coefficient change: modulo `(f') ^ k`, it is the map
 `R[X] ⧸ (f) ^ k → R'[X] ⧸ (f') ^ k` induced by `Polynomial.map φ`. -/
+@[simp]
 theorem evalₐ_adicCompletionMap (φ : R →+* R') (h : f' ∣ f.map φ) (k : ℕ)
     (z : AdicCompletion (Ideal.span {f}) R[X]) :
     AdicCompletion.evalₐ _ k (adicCompletionMap φ h z) =
@@ -65,8 +74,8 @@ theorem evalₐ_adicCompletionMap (φ : R →+* R') (h : f' ∣ f.map φ) (k : �
         rw [Ideal.span_singleton_pow, Ideal.span_singleton_pow, Ideal.span_singleton_le_iff_mem,
           Ideal.mem_comap, Ideal.mem_span_singleton]
         simpa using pow_dvd_pow_of_dvd h k) (AdicCompletion.evalₐ _ k z) := by
-  obtain ⟨p, hp⟩ := Ideal.Quotient.mk_surjective (AdicCompletion.evalₐ _ k z)
-  simp [adicCompletionMap, AdicCompletion.evalₐ_mapₐ, ← hp]
+  rw [adicCompletionMap_def]
+  exact AdicCompletion.evalₐ_mapₐ _ _ k z
 
 /-- Coefficient change is continuous for the adic topologies of the extended ideals. -/
 theorem continuous_adicCompletionMap (φ : R →+* R') (h : f' ∣ f.map φ) :
@@ -82,9 +91,12 @@ theorem continuous_adicCompletionMap (φ : R →+* R') (h : f' ∣ f.map φ) :
 @[simp]
 theorem adicCompletionMap_id (h : f ∣ f.map (RingHom.id R)) :
     adicCompletionMap (RingHom.id R) h = RingHom.id _ :=
-  RingHom.ext fun z ↦ AdicCompletion.ext_evalₐ fun k ↦ by
-    obtain ⟨p, hp⟩ := Ideal.Quotient.mk_surjective (AdicCompletion.evalₐ _ k z)
-    simp [evalₐ_adicCompletionMap, ← hp]
+  RingHom.ext fun z ↦ by
+    rw [adicCompletionMap_def, AlgHom.toRingHom_eq_coe, RingHom.coe_coe, RingHom.id_apply,
+      AdicCompletion.mapₐ_congr (f₁ := (mapRingHom (RingHom.id R)).toIntAlgHom)
+        (f₂ := AlgHom.id R R[X]) (fun _ ↦ map_id) z,
+      AdicCompletion.mapₐ_id, AlgHom.id_apply]
+    exact fun _ hx ↦ hx
 
 /-- Coefficient changes compose. -/
 @[simp]
@@ -92,9 +104,11 @@ theorem adicCompletionMap_adicCompletionMap (ψ : R' →+* R'') (φ : R →+* R'
     (h₂ : f'' ∣ f'.map ψ) (h₁ : f' ∣ f.map φ) (z : AdicCompletion (Ideal.span {f}) R[X]) :
     adicCompletionMap ψ h₂ (adicCompletionMap φ h₁ z) =
       adicCompletionMap (ψ.comp φ)
-        (h₂.trans (by simpa [Polynomial.map_map] using Polynomial.map_dvd ψ h₁)) z :=
-  AdicCompletion.ext_evalₐ fun k ↦ by
-    obtain ⟨p, hp⟩ := Ideal.Quotient.mk_surjective (AdicCompletion.evalₐ _ k z)
-    simp [evalₐ_adicCompletionMap, ← hp, Polynomial.map_map]
+        (h₂.trans (by simpa [Polynomial.map_map] using Polynomial.map_dvd ψ h₁)) z := by
+  have he : (mapRingHom ψ).toIntAlgHom.comp (mapRingHom φ).toIntAlgHom =
+      (mapRingHom (ψ.comp φ)).toIntAlgHom :=
+    AlgHom.ext fun p ↦ map_map φ ψ p
+  simp only [adicCompletionMap_def, AlgHom.toRingHom_eq_coe, RingHom.coe_coe,
+    AdicCompletion.mapₐ_mapₐ, he]
 
 end Polynomial
