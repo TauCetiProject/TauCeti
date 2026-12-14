@@ -11,6 +11,7 @@ import TauCeti.Combinatorics.SimpleGraph.Maps
 
 import Mathlib.Combinatorics.SimpleGraph.DegreeSum
 import TauCeti.Combinatorics.SimpleGraph.Degree
+import TauCeti.Combinatorics.SimpleGraph.Spectrum.Complement
 
 /-!
 # Spectral determination and spectral recognition
@@ -45,11 +46,18 @@ through `n θ₁ = 2m` for regular graphs, the Laplacian and signless Laplacian 
   as a `k`-regular graph and the same sum of squared degrees is `k`-regular.
 * `SimpleGraph.IsRegularOfDegree.of_spectrum_eq`: each of the three spectra recognizes
   `k`-regularity.
+* `SimpleGraph.IsRegularOfDegree.adjSpectrum_compl_eq_of_adjSpectrum_eq`: graphs with the same
+  adjacency spectrum as a regular graph have complements with the same adjacency spectrum.
+* `SimpleGraph.IsRegularOfDegree.isDeterminedBySpectrum_iff`: for a regular graph the three
+  spectral determinations agree, and agree for the complement
+  (`SimpleGraph.IsRegularOfDegree.isDeterminedByLapSpectrum_iff`,
+  `SimpleGraph.IsRegularOfDegree.isDeterminedBySignlessLapSpectrum_iff`,
+  `SimpleGraph.IsRegularOfDegree.isDeterminedByAdjSpectrum_compl_iff`).
 
 ## References
 
 * A. E. Brouwer and W. H. Haemers, *Spectra of Graphs*, Springer Universitext (2012),
-  Proposition 14.4.1, p. 206, and Lemma 14.4.3, p. 207.
+  Proposition 14.4.1, p. 206, Corollary 14.4.2, p. 207, and Lemma 14.4.3, p. 207.
 
 The definitions and proofs are adapted from
 `ASGT/LineSystemsAndSwitching/SpectralDetermination.lean` of the project `lean-ASGT`
@@ -275,5 +283,69 @@ theorem IsRegularOfDegree.of_spectrum_eq {k : ℕ} (hG : G.IsRegularOfDegree k) 
       (G.lapSpectrum = H.lapSpectrum → H.IsRegularOfDegree k) ∧
       (G.signlessLapSpectrum = H.signlessLapSpectrum → H.IsRegularOfDegree k) :=
   ⟨hG.of_adjSpectrum_eq, hG.of_lapSpectrum_eq, hG.of_signlessLapSpectrum_eq⟩
+
+/-! ### Regular graphs -/
+
+/-- If a `k`-regular graph and another finite graph have the same adjacency spectrum, so do their
+complements: the second graph is `k`-regular as well, and the spectrum of the complement of a
+regular graph is determined by its degree and its spectrum. -/
+theorem IsRegularOfDegree.adjSpectrum_compl_eq_of_adjSpectrum_eq {k : ℕ}
+    (hG : G.IsRegularOfDegree k) (h : G.adjSpectrum = H.adjSpectrum) :
+    Gᶜ.adjSpectrum = Hᶜ.adjSpectrum := by
+  have hc : Fintype.card V = Fintype.card W := by simpa using congrArg Multiset.card h
+  cases isEmpty_or_nonempty V with
+  | inl _ =>
+    have : IsEmpty W := Fintype.card_eq_zero_iff.1 (hc ▸ Fintype.card_eq_zero)
+    rw [Multiset.card_eq_zero.1 (by simp : Multiset.card Gᶜ.adjSpectrum = 0),
+      Multiset.card_eq_zero.1 (by simp : Multiset.card Hᶜ.adjSpectrum = 0)]
+  | inr _ =>
+    have : Nonempty W := Fintype.card_pos_iff.1 (hc ▸ Fintype.card_pos)
+    rw [hG.adjSpectrum_compl, (hG.of_adjSpectrum_eq h).adjSpectrum_compl, h, hc]
+
+/-- A regular graph is determined by its Laplacian spectrum exactly when it is determined by its
+adjacency spectrum, since `L = kI - A`. -/
+theorem IsRegularOfDegree.isDeterminedByLapSpectrum_iff {k : ℕ} (hG : G.IsRegularOfDegree k) :
+    G.IsDeterminedByLapSpectrum ↔ G.IsDeterminedByAdjSpectrum := by
+  refine ⟨fun h K _ hK ↦ h K ?_, fun h K _ hK ↦ h K ?_⟩
+  · rw [(hG.of_adjSpectrum_eq hK.symm).lapSpectrum_eq_map_adjSpectrum, hK,
+      hG.lapSpectrum_eq_map_adjSpectrum]
+  · rw [(hG.of_lapSpectrum_eq hK.symm).lapSpectrum_eq_map_adjSpectrum,
+      hG.lapSpectrum_eq_map_adjSpectrum] at hK
+    exact Multiset.map_injective sub_right_injective hK
+
+/-- A regular graph is determined by its signless Laplacian spectrum exactly when it is
+determined by its adjacency spectrum, since `Q = kI + A`. -/
+theorem IsRegularOfDegree.isDeterminedBySignlessLapSpectrum_iff {k : ℕ}
+    (hG : G.IsRegularOfDegree k) :
+    G.IsDeterminedBySignlessLapSpectrum ↔ G.IsDeterminedByAdjSpectrum := by
+  refine ⟨fun h K _ hK ↦ h K ?_, fun h K _ hK ↦ h K ?_⟩
+  · rw [(hG.of_adjSpectrum_eq hK.symm).signlessLapSpectrum_eq_map_adjSpectrum, hK,
+      hG.signlessLapSpectrum_eq_map_adjSpectrum]
+  · rw [(hG.of_signlessLapSpectrum_eq hK.symm).signlessLapSpectrum_eq_map_adjSpectrum,
+      hG.signlessLapSpectrum_eq_map_adjSpectrum] at hK
+    exact Multiset.map_injective (add_right_injective _) hK
+
+/-- A regular graph is determined by its adjacency spectrum exactly when its complement is. -/
+theorem IsRegularOfDegree.isDeterminedByAdjSpectrum_compl_iff {k : ℕ}
+    (hG : G.IsRegularOfDegree k) :
+    Gᶜ.IsDeterminedByAdjSpectrum ↔ G.IsDeterminedByAdjSpectrum := by
+  refine ⟨fun h K _ hK ↦ ?_, fun h K _ hK ↦ ?_⟩
+  · obtain ⟨e⟩ := h Kᶜ (hG.adjSpectrum_compl_eq_of_adjSpectrum_eq hK.symm).symm
+    simpa only [compl_compl] using (⟨e.compl⟩ : Nonempty (Kᶜᶜ ≃g Gᶜᶜ))
+  · have hGG : Gᶜᶜ.adjSpectrum = G.adjSpectrum := by simp only [compl_compl]
+    obtain ⟨e⟩ :=
+      h Kᶜ (hGG.symm.trans (hG.compl.adjSpectrum_compl_eq_of_adjSpectrum_eq hK.symm)).symm
+    simpa only [compl_compl] using (⟨e.compl⟩ : Nonempty (Kᶜᶜ ≃g Gᶜ))
+
+/-- **For regular graphs the three spectral determinations agree, and agree for the
+complement** (Brouwer–Haemers, Corollary 14.4.2). A regular graph is determined by its Laplacian
+spectrum, or by its signless Laplacian spectrum, exactly when it is determined by its adjacency
+spectrum, and its complement is determined by its adjacency spectrum exactly when it is. -/
+theorem IsRegularOfDegree.isDeterminedBySpectrum_iff {k : ℕ} (hG : G.IsRegularOfDegree k) :
+    (G.IsDeterminedByLapSpectrum ↔ G.IsDeterminedByAdjSpectrum) ∧
+      (G.IsDeterminedBySignlessLapSpectrum ↔ G.IsDeterminedByAdjSpectrum) ∧
+      (Gᶜ.IsDeterminedByAdjSpectrum ↔ G.IsDeterminedByAdjSpectrum) :=
+  ⟨hG.isDeterminedByLapSpectrum_iff, hG.isDeterminedBySignlessLapSpectrum_iff,
+    hG.isDeterminedByAdjSpectrum_compl_iff⟩
 
 end SimpleGraph
