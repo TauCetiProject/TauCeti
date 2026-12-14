@@ -130,8 +130,8 @@ private lemma sub_eq_sum_dupCoeff {R : Type*} [CommRing R] (χ : MulChar F R) (�
     sub_mul]
 
 /-- The coefficients `dupCoeff t s` vanish for `t ≠ 0`: the duplication formula holds for every
-complex multiplicative character and every complex additive character, and the orthogonality of
-characters extracts each coefficient. -/
+complex multiplicative character and every complex additive character, and the Fourier inversion
+on `Fˣ` and the linear independence of additive characters extract each coefficient. -/
 private lemma dupCoeff_eq_zero (hF : ringChar F ≠ 2) {t₀ : F} (ht₀ : t₀ ≠ 0) (s₀ : F) :
     dupCoeff t₀ s₀ = 0 := by
   obtain ⟨u, rfl⟩ : ∃ u : Fˣ, (u : F) = t₀ := ⟨Units.mk0 t₀ ht₀, rfl⟩
