@@ -8,7 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.Distribution.ScalarTensorProduct
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.WaveFrontSet.Product
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.WaveFrontSet.Pullback
-import TauCeti.Geometry.Manifold.MFDeriv.ModelChart
+import TauCeti.Geometry.Manifold.VectorBundle.Section.WaveFrontSet.TensorProduct.Cone
 import TauCeti.MeasureTheory.Measure.Haar.Unique
 
 /-!
@@ -30,14 +30,10 @@ says that this definition agrees with Hörmander's.
 
 The pullback exists because `S ⊗ T` satisfies Hörmander's pullback condition along `Δ`
 (`TauCeti.BundleDistribution.NoOppositeCovectors.comp_mfderiv_diagonalWithLp_ne_zero`): no covector
-`ζ` of `WF(S ⊗ T)` at `(x, x)` satisfies `ζ ∘ D Δ(x) = 0`. Read in the preferred chart at `(x, x)`,
-which is the product of the preferred charts `c_x` at `x`
-(`TauCeti.scalarDensityChart_prodWithLp_eqOnSource`), such a covector would be a covector of the
-wave front set of the Euclidean tensor product of the readings of `S` and `T` at `c_x x` killed by
-the transposed derivative of the diagonal `y ↦ (y, y)` of `E`, since the coordinate expression of
-`Δ` is that diagonal and the transposed derivative of a coordinate expression transports readings
-of covectors (`TauCeti.BundleDistribution.adjoint_fderiv_toDual_symm_comp_mfderiv_symm_chart`). The
-Euclidean criterion `Distribution.adjoint_fderiv_diagonal_apply_ne_zero` excludes this.
+`ζ` of `WF(S ⊗ T)` at `(x, x)` satisfies `ζ ∘ D Δ(x) = 0`. Indeed `WF(S ⊗ T)` lies in the tensor
+cone `WF(S) ⊠ WF(T)` (`TauCeti.BundleDistribution.waveFrontSet_tensorProduct_subset_tensorCone`),
+and the tensor cone of two sets with no opposite covectors misses the normal set of the diagonal
+(`TauCeti.BundleDistribution.comp_mfderiv_diagonalWithLp_ne_zero_of_mem_tensorCone`).
 
 The identity itself is read in the preferred chart `c_x` at each `x`. The reading of `Δ^* (S ⊗ T)`
 is the Euclidean pullback, along the diagonal of `E`, of the reading of `S ⊗ T` at `(x, x)`, scaled
@@ -121,45 +117,9 @@ satisfies `ζ ∘ D Δ(x) = 0`: the wave front set of `S ⊗ T` misses the norma
 theorem NoOppositeCovectors.comp_mfderiv_diagonalWithLp_ne_zero (h : NoOppositeCovectors S T) :
     ∀ p ∈ BundleTest.waveFrontSet (I.prodWithLp I) (S.tensorProduct T), ∀ x,
       diagonalWithLp I M x = p.proj →
-        p.snd ∘L mfderiv I (I.prodWithLp I) (diagonalWithLp I M) x ≠ 0 := by
-  rintro ⟨q, ζ⟩ hp x rfl hζ
-  obtain ⟨hζ0, hns⟩ := BundleTest.mem_waveFrontSet_iff.1 hp
-  have hx : x ∈ (scalarDensityChart I x).source := mem_baseSetChart_source _ x
-  have hΔx : diagonalWithLp I M x ∈ (scalarDensityChart (I.prodWithLp I) (x, x)).source :=
-    diagonalWithLp_apply (I := I) x ▸ mem_baseSetChart_source _ _
-  rw [isMicrolocallySmoothAt_iff_chartReading _ (x, x) hΔx, chartReading_tensorProduct] at hns
-  -- The covector `ζ`, read in the preferred chart at `(x, x)`, is nonzero.
-  have hv := mt
-    ((scalarDensityChart (I.prodWithLp I) (x, x)).toDual_symm_comp_mfderiv_symm_eq_zero_iff
-      (contMDiffOn_baseSetChart _ _) (contMDiffOn_baseSetChart_symm _ _) hΔx).1 hζ0
-  -- So it lies in the wave front set of the tensor product of the readings of `S` and `T` at `x`,
-  -- and the Euclidean criterion says that it is not killed by the transposed derivative of the
-  -- diagonal of the model.
-  have hE := adjoint_fderiv_diagonal_apply_ne_zero_chartReading h x _
-    (mem_baseSetChart_source _ x |> (scalarDensityChart I x).map_source) _
-    (Distribution.mem_waveFrontSet_iff.2
-      ⟨by simpa using (scalarDensityChart (I.prodWithLp I) (x, x)).map_source hΔx, hv,
-        fun hX ↦ hns (by simpa using hX.real_smul _)⟩)
-  -- But the transposed derivative of the coordinate expression of the diagonal sends the reading
-  -- of `ζ` to the reading of `ζ ∘ D Δ(x) = 0`, and that coordinate expression is the diagonal of
-  -- the model near `c x`.
-  have hκ := adjoint_fderiv_toDual_symm_comp_mfderiv_symm_chart (f := diagonalWithLp I M) hx hΔx ζ
-  -- `D c⁻¹` takes values in the tangent spaces at `c⁻¹ (c x)`, so `ContinuousLinearMap.zero_comp`
-  -- does not apply after rewriting with `hζ`; the composite vanishes at every vector.
-  have hκ0 : (toDual ℝ E).symm ((ζ ∘L mfderiv I (I.prodWithLp I) (diagonalWithLp I M) x) ∘L
-      mfderiv 𝓘(ℝ, E) I (scalarDensityChart I x).symm (scalarDensityChart I x x)) = 0 := by
-    rw [LinearIsometryEquiv.map_eq_zero_iff]
-    ext v
-    exact congrArg (fun L ↦ L (mfderiv 𝓘(ℝ, E) I (scalarDensityChart I x).symm
-      (scalarDensityChart I x x) v)) hζ
-  rw [hκ0] at hκ
-  have hfd : fderiv ℝ (scalarDensityChart (I.prodWithLp I) (x, x) ∘ diagonalWithLp I M ∘
-      (scalarDensityChart I x).symm) (scalarDensityChart I x x) =
-      fderiv ℝ (fun y : E ↦ toLp 2 (y, y)) (scalarDensityChart I x x) :=
-    (Filter.eventuallyEq_of_mem
-      ((scalarDensityChart I x).open_target.mem_nhds ((scalarDensityChart I x).map_source hx))
-      (eqOn_scalarDensityChart_comp_diagonalWithLp x)).fderiv_eq
-  exact hE (by rw [← hfd]; exact hκ)
+        p.snd ∘L mfderiv I (I.prodWithLp I) (diagonalWithLp I M) x ≠ 0 :=
+  fun p hp ↦ comp_mfderiv_diagonalWithLp_ne_zero_of_mem_tensorCone (noOppositeCovectors_iff.1 h) p
+    (waveFrontSet_tensorProduct_subset_tensorCone subset_rfl subset_rfl hp)
 
 /-- **The product is the pullback of the tensor product along the diagonal** (Hörmander I,
 Theorem 8.2.10). If the scalar distributions `S` and `T` on `M` have no opposite covectors, then
@@ -210,7 +170,7 @@ theorem pullback_diagonalWithLp_tensorProduct_eq_product (h : NoOppositeCovector
   have hE := Measure.coe_addHaarScalarFactor_ne_zero (Module.finBasis ℝ E).addHaar volume
   have hW := Measure.coe_addHaarScalarFactor_ne_zero
     (Module.finBasis ℝ (WithLp 2 (E × E))).addHaar volume
-  rw [Complex.coe_smul (E := 𝓓'(_, ℂ)), smul_smul]
+  rw [Complex.coe_smul (E := 𝓓'(_, ℂ)), smul_smul, tensorProductScale_def]
   congr 1
   field_simp
 

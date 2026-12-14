@@ -8,7 +8,7 @@ module
 public import TauCeti.AlgebraicTopology.Cohomology.CompactSupport.Duality.IntersectionForm
 public import TauCeti.Geometry.Symplectic.JHolomorphic.CanonicalCycle
 public import TauCeti.Geometry.Symplectic.JHolomorphic.PointConfigurationCount
-public import TauCeti.Geometry.Symplectic.Manifold.EmbeddedCurve
+public import TauCeti.Geometry.Symplectic.Manifold.EmbeddedCurve.Basic
 
 /-!
 # Exceptional spheres and good classes of an almost complex structure
@@ -22,7 +22,7 @@ when `A · [S] ≥ -1` for every such sphere; for `A` Poincaré dual to a class 
 is `⟨e, [S]⟩ ≥ -1`. Both notions refer to the same `J` as the count.
 
 This file defines them on the embedded pseudoholomorphic images of
-`TauCeti.Geometry.Symplectic.Manifold.EmbeddedCurve`, for an intersection form
+`TauCeti.Geometry.Symplectic.Manifold.EmbeddedCurve.Basic`, for an intersection form
 `B : TauCeti.IntersectionForm X`, a `ℤ`-bilinear form on `H₂(X; ℤ)` for the `ℤ`-module structure
 `AddCommGroup.toIntModule`, as in the abstract counts and cycles over an additive group which
 this file specializes.

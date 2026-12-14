@@ -30,9 +30,10 @@ complements, the isomorphism of quotients `M ⧸ p ≃ M' ⧸ q` induced by a li
 `p` to `q` is the restriction of that isomorphism to the complements.
 
 **Products.** Complementarity is also preserved by products: a complementary pair in `E` and one in
-`F` give a complementary pair in `E × F`. This is what lets a direct-sum decomposition be built
-factor by factor, and it is used that way for the doubled totally real modules in
-`TauCeti/LinearAlgebra/TotallyReal/Basic.lean`.
+`F` give a complementary pair in `E × F` (`IsCompl.prod`), and complementary pairs in every
+factor of a family give a complementary pair of products of submodules (`IsCompl.pi`). This is
+what lets a direct-sum decomposition be built factor by factor, and it is used that way for the
+doubled totally real modules in `TauCeti/LinearAlgebra/TotallyReal/Basic.lean`.
 
 A complement in a finite flat module over a local ring is finite free
 (`Submodule.finite_free_of_isCompl`). In particular this applies to finite free ambient modules.
@@ -48,6 +49,9 @@ So a complemented submodule of full rank is the whole module
 * `Submodule.quotientEquiv_trans_quotientEquivOfIsCompl`: an isomorphism of quotients induced by a
   linear isomorphism, read through matching complements, is its restriction to the complements.
 * `IsCompl.prod`: a product of complementary pairs is complementary.
+* `LinearEquiv.exists_isCompl_of_prod`: a product splitting `e : V ≃ₗ[R] H × W` identifying `H`
+  with `H × {0}` induces a complement `Z` of `H` and an equivalence `W ≃ₗ[R] Z` matching `e.symm`.
+* `IsCompl.pi`: the products of the members of a family of complementary pairs are complementary.
 * `Submodule.finite_free_of_isCompl`: a direct summand of a finite flat module over a local ring
   is finite free.
 * `Submodule.eq_top_of_isCompl_of_finrank_eq`: over a local ring, a complemented submodule of a
@@ -111,7 +115,48 @@ theorem IsCompl.prod (hL : IsCompl L₁ L₂) (hM : IsCompl M₁ M₂) :
   · rw [Submodule.prod_inf_prod, hL.inf_eq_bot, hM.inf_eq_bot, Submodule.prod_bot]
   · rw [Submodule.prod_sup_prod, hL.sup_eq_top, hM.sup_eq_top, Submodule.prod_top]
 
+/-- Given a linear equivalence `e : V ≃ₗ[R] H × W` identifying `H` with `H × {0}`, the image
+`Z = range (e.symm ∘ₗ inr)` is a complement of `H` in `V` equipped with a linear equivalence
+`eW : W ≃ₗ[R] Z` such that `(H.prodEquivOfIsCompl Z hHZ) (h, eW w) = e.symm (h, w)`. -/
+theorem LinearEquiv.exists_isCompl_of_prod {R V W : Type*} [Ring R] [AddCommGroup V] [Module R V]
+    [AddCommMonoid W] [Module R W] {H : Submodule R V}
+    (e : V ≃ₗ[R] H × W) (he : ∀ h : H, e h = (h, 0)) :
+    ∃ (Z : Submodule R V) (hHZ : IsCompl H Z) (eW : W ≃ₗ[R] Z),
+      ∀ (h : H) (w : W), (H.prodEquivOfIsCompl Z hHZ) (h, eW w) = e.symm (h, w) := by
+  let j : W →ₗ[R] V := e.symm.toLinearMap.comp (LinearMap.inr R H W)
+  have hj : Function.Injective j := e.symm.injective.comp fun _ _ h ↦ by simpa using h
+  have hH : (LinearMap.range (LinearMap.inl R H W)).map e.symm.toLinearMap = H := by
+    ext v
+    simp only [Submodule.mem_map, LinearMap.mem_range, LinearEquiv.coe_toLinearMap]
+    exact ⟨fun ⟨_, ⟨h, rfl⟩, hv⟩ ↦ by simp [← hv, e.symm_apply_eq.mpr (he h).symm],
+      fun hv ↦ ⟨(⟨v, hv⟩, 0), ⟨⟨v, hv⟩, rfl⟩, e.symm_apply_eq.mpr (he ⟨v, hv⟩).symm⟩⟩
+  have hHZ : IsCompl H (LinearMap.range j) := by
+    have hc := (Submodule.orderIsoMapComap e.symm).isCompl (LinearMap.isCompl_range_inl_inr (R := R)
+      (M := H) (M₂ := W))
+    simpa [Submodule.orderIsoMapComap_apply, hH, ← LinearMap.range_comp, j] using hc
+  refine ⟨LinearMap.range j, hHZ, LinearEquiv.ofInjective j hj, fun h w ↦ e.injective ?_⟩
+  rw [Submodule.coe_prodEquivOfIsCompl', map_add, he, LinearEquiv.ofInjective_apply]
+  simp [j]
+
 end Prod
+
+section Pi
+
+variable {R ι : Type*} [Semiring R] {φ : ι → Type*} [∀ i, AddCommMonoid (φ i)]
+  [∀ i, Module R (φ i)] {p q : (i : ι) → Submodule R (φ i)}
+
+/-- Products of complementary submodules are complementary, for any family of factors. -/
+theorem IsCompl.pi (h : ∀ i, IsCompl (p i) (q i)) :
+    IsCompl (Submodule.pi Set.univ p) (Submodule.pi Set.univ q) := by
+  refine ⟨Submodule.disjoint_def.2 fun x hp hq => funext fun i =>
+    Submodule.disjoint_def.1 (h i).disjoint _ (hp i trivial) (hq i trivial),
+    codisjoint_iff.2 (eq_top_iff.2 fun x _ => ?_)⟩
+  -- split every coordinate along its complementary pair
+  choose a ha b hb hab using fun i => Submodule.mem_sup.1 ((h i).sup_eq_top ▸
+    Submodule.mem_top : x i ∈ p i ⊔ q i)
+  exact Submodule.mem_sup.2 ⟨a, fun i _ => ha i, b, fun i _ => hb i, funext hab⟩
+
+end Pi
 
 namespace Submodule
 

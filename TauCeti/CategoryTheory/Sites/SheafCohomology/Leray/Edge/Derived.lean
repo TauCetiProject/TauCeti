@@ -18,8 +18,9 @@ derived direct image (`CategoryTheory.Sheaf.H.lerayEdge_eq_unit_comp`), which is
 Lemma 21.14.5 (0732), describes the edge map of the Leray spectral sequence. Applied to `f⁻¹ G`
 after the unit `G ⟶ f_* f⁻¹ G`, it describes the pullback of cohomology `Sheaf.H.pullback` as the
 composite `Hⁿ(C, G) ⟶ Hⁿ(C, f_* f⁻¹ G) ⟶ Hⁿ(C, Rf_* f⁻¹ G) = Hⁿ(D, f⁻¹ G)`
-(`CategoryTheory.Sheaf.H.pullback_eq_unit_comp`, Stacks, Remark 21.14.4 (08J6)). Identifying
-this map with the edge morphism of the spectral sequence is not done here.
+(`CategoryTheory.Sheaf.H.pullback_eq_unit_comp`, Stacks, Remark 21.14.4 (08J6)). The edge map
+is identified with the edge morphism of the Leray spectral sequence in
+`TauCeti.CategoryTheory.Sites.SheafCohomology.Leray.Edge.SpectralSequence`.
 
 ## References
 

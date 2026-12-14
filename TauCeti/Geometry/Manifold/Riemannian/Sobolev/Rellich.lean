@@ -37,7 +37,7 @@ Compactness is local. Around every point `p`, reading in a chart is a continuous
 `T : H¹(M) → W^{1,2}(Ω)` to the Sobolev space of an open set `Ω` of coordinates
 (`TauCeti.Manifold.SobolevH1.exists_continuousLinearMap_w1p_extChartAt`). On a coordinate ball `V`
 whose closure lies in `Ω`, restricting values from `W^{1,2}(Ω)` to `L²(V)` is compact by the
-local Rellich–Kondrachov theorem (`TauCeti.W1p.isCompactOperator_valueL_restrictL`). Since the chart
+local Rellich–Kondrachov theorem (`TauCeti.W1p.isCompactOperator_value_restrictL`). Since the chart
 density of the Riemannian volume is bounded on the compact closure of `V`, the `L²` norm of an
 element of `H¹(M)` on the corresponding open set `U ∋ p` of `M` is bounded by a multiple of the
 `L²(V)` norm of its chart reading. Finitely many such sets `U` cover `M`, so the `L²(M)` norm is
@@ -98,11 +98,11 @@ private theorem exists_isCompactOperator_setLIntegral_le (L : E ≃L[ℝ] F) (p 
   have hVΩ : closure (V : Set F) ⊆ Ω := hVK.trans hKΩ
   have hVΩ' : V ≤ Ω := SetLike.coe_subset_coe.mp (subset_closure.trans hVΩ)
   -- The compact operator: read in the chart, then restrict the values to `V`.
-  set R := ((W1p.valueL (mu := volume) (Omega := V) (p := 2)).comp (W1p.restrictL hVΩ')).comp T
-  have hR : IsCompactOperator R := (W1p.isCompactOperator_valueL_restrictL hVc hVΩ).comp_clm T
+  set R := ((W1p.value (mu := volume) (Omega := V) (p := 2)).comp (W1p.restrictL hVΩ')).comp T
+  have hR : IsCompactOperator R := (W1p.isCompactOperator_value_restrictL hVc hVΩ).comp_clm T
   have hRw (w : SobolevH1 I M) : R w =ᵐ[volume.restrict (V : Set F)]
       fun y ↦ toLp w ((extChartAt I p).symm (L.symm y)) := by
-    simp only [R, ContinuousLinearMap.comp_apply, W1p.valueL_apply]
+    simp only [R, ContinuousLinearMap.comp_apply]
     exact (W1p.value_restrictL_ae hVΩ' (T w)).trans
       ((hT w).filter_mono (ae_mono (Measure.restrict_mono_set _ (subset_closure.trans hVΩ))))
   obtain ⟨C, hC, hle⟩ := exists_setLIntegral_inter_preimage_le_mul_setLIntegral_comp_extChartAt_symm

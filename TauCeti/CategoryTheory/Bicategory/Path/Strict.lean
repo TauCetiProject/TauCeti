@@ -142,6 +142,22 @@ lemma whiskerLeft_def (p : a ⟶ b) {q q' : b ⟶ c} (θ : q ⟶ q') :
 lemma whiskerRight_def {p p' : a ⟶ b} (θ : p ⟶ p') (q : b ⟶ c) :
     θ ▷ q = Path.whiskerRightEval θ q := rfl
 
+/-- Right whiskering a 2-cell between nonempty paths by a singleton evaluates to
+right whiskering by its generator. -/
+@[simp]
+lemma whiskerRight_toPath {x y y' z t : B} {p : Path x y} {g : y ⟶ z}
+    {q : Path x y'} {h : y' ⟶ z}
+    (θ : @Quiver.Hom ((⟨x⟩ : Paths B) ⟶ ⟨z⟩) _ (p.cons g) (q.cons h)) (f : z ⟶ t) :
+    @CategoryTheory.Bicategory.whiskerRight (Paths B) _ ⟨x⟩ ⟨z⟩ ⟨t⟩
+      (p.cons g) (q.cons h) θ f.toPath =
+      (θ ▷ f : (p.cons g).eval ≫ f ⟶ (q.cons h).eval ≫ f) := by
+  rw [whiskerRight_def, Path.whiskerRightEval_def]
+  simp only [Path.evalComp_toPath, Path.evalCons_cons, Path.eval_toPath,
+    Iso.refl_hom, Iso.refl_inv]
+  -- Evaluated concatenations compute to the ambient hom-category on these nonempty paths.
+  change 𝟙 _ ≫ (θ ▷ f : (p.cons g).eval ≫ f ⟶ (q.cons h).eval ≫ f) ≫ 𝟙 _ = _
+  simp
+
 lemma eqToHom_def {p q : a ⟶ b} (h : p = q) :
     eqToHom h = eqToHom (congrArg Path.eval h) := by
   subst h; rfl

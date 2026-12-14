@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.GroupTheory.SpecificGroups.CFSG.Sporadic.Presentation
+public import Mathlib.GroupTheory.SpecificGroups.Alternating
 import TauCeti.GroupTheory.Perm.Fin
 import Mathlib.Data.Fin.VecNotation
 import Mathlib.Algebra.Group.Subgroup.Pointwise
@@ -20,7 +21,8 @@ forward image tables in the ATLAS files `J1G1-p266B0.m1` and `J1G1-p266B0.m2`.
 The tables below subtract one from both the source points and their images, and display the
 266 images as 19 consecutive rows of 14. As checks on the transcription, the generators have
 orders `2` and `3` and their product has order `7` (`J1.orderOf_a`, `J1.orderOf_b`,
-`J1.orderOf_a_mul_b`).
+`J1.orderOf_a_mul_b`). Both generators are even permutations, so the model lies in the
+alternating group of degree `266` (`J1.le_alternatingGroup`).
 
 The existing presentation uses left-to-right products, whereas Mathlib composes permutations
 right to left. Assigning its generators to the inverses of the two ATLAS permutations satisfies
@@ -144,6 +146,18 @@ theorem a_mem : a ∈ J1 := Subgroup.subset_closure (by simp)
 
 @[simp]
 theorem b_mem : b ∈ J1 := Subgroup.subset_closure (by simp)
+
+/- Each sign is a separate kernel evaluation over a few hundred points, kept in its own
+declaration so that the two evaluations do not share one heartbeat budget. -/
+private theorem sign_a : Equiv.Perm.sign a = 1 := by decide +kernel
+
+private theorem sign_b : Equiv.Perm.sign b = 1 := by decide +kernel
+
+/-- Both ATLAS generators of the model of `J₁` are even permutations, so every element of
+the model lies in the alternating group of degree `266`. -/
+theorem le_alternatingGroup : J1 ≤ alternatingGroup (Fin 266) :=
+  (J1_le_iff _).mpr
+    ⟨Equiv.Perm.mem_alternatingGroup.mpr sign_a, Equiv.Perm.mem_alternatingGroup.mpr sign_b⟩
 
 instance : Nontrivial J1 :=
   (Subgroup.nontrivial_iff_exists_ne_one J1).2 ⟨a, a_mem, by decide +kernel⟩

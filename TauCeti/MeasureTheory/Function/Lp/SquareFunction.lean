@@ -45,6 +45,8 @@ sum of functions peaking at one point.
   `|⟪f, g⟫| ≤ K ∫ S f · S' g` with `‖S' g‖_q ≤ C ‖g‖_q`.
 * `TauCeti.enorm_inner_sum_le_mul_lintegral_tsum_enorm_sq_rpow`: the pairing bound.
 * `TauCeti.eLpNorm_le_mul_eLpNorm_tsum_enorm_sq_rpow`: the reverse square function inequality.
+* `TauCeti.enorm_sum_inner_le_lintegral_sum_enorm_sq_rpow_mul`: the pairing bound for two finite
+  families of `L²` functions, by Cauchy–Schwarz at every point.
 * `TauCeti.enorm_sum_inner_le_lintegral_tsum_enorm_sq_rpow_mul` and
   `TauCeti.eLpNorm_le_mul_eLpNorm_tsum_enorm_sq_rpow_of_tendsto`: the same for two families `Bᵢ`,
   `B'ᵢ` with `⟪f, g⟫ = ∑ᵢ ⟪Bᵢ f, B'ᵢ g⟫`, which allows weighted blocks.
@@ -184,29 +186,37 @@ theorem eLpNorm_le_mul_eLpNorm_tsum_enorm_sq_rpow [DecidableEq ι] [Countable ι
 
 /-! ### Two families of operators -/
 
-/-- **The pairing bound for two families.** For bounded operators `Bᵢ` and `B'ᵢ` on `L²(μ, F)`
-and a finite set `t` of indices, `|∑_{i ∈ t} ⟪Bᵢ f, B'ᵢ g⟫| ≤ ∫ S f · S' g`, where
-`S f = (∑ᵢ ‖Bᵢ f‖²)^{1/2}` and `S' g = (∑ᵢ ‖B'ᵢ g‖²)^{1/2}`. -/
-theorem enorm_sum_inner_le_lintegral_tsum_enorm_sq_rpow_mul (B B' : ι → Lp F 2 μ →L[𝕜] Lp F 2 μ)
-    (t : Finset ι) (f g : Lp F 2 μ) :
-    ‖∑ i ∈ t, ⟪B i f, B' i g⟫_𝕜‖ₑ ≤
-      ∫⁻ x, (∑' i, ‖B i f x‖ₑ ^ 2) ^ (2⁻¹ : ℝ) * (∑' i, ‖B' i g x‖ₑ ^ 2) ^ (2⁻¹ : ℝ) ∂μ := by
-  have hmeas : ∀ i, AEMeasurable (fun x ↦ ‖B i f x‖ₑ * ‖B' i g x‖ₑ) μ :=
+/-- **The pairing bound for two finite families.** For `uᵢ, vᵢ ∈ L²(μ, F)` and a finite set `t`
+of indices, `|∑_{i ∈ t} ⟪uᵢ, vᵢ⟫| ≤ ∫ (∑_{i ∈ t} ‖uᵢ‖²)^{1/2} (∑_{i ∈ t} ‖vᵢ‖²)^{1/2}`. -/
+theorem enorm_sum_inner_le_lintegral_sum_enorm_sq_rpow_mul (u v : ι → Lp F 2 μ) (t : Finset ι) :
+    ‖∑ i ∈ t, ⟪u i, v i⟫_𝕜‖ₑ ≤
+      ∫⁻ x, (∑ i ∈ t, ‖u i x‖ₑ ^ 2) ^ (2⁻¹ : ℝ) * (∑ i ∈ t, ‖v i x‖ₑ ^ 2) ^ (2⁻¹ : ℝ) ∂μ := by
+  have hmeas : ∀ i, AEMeasurable (fun x ↦ ‖u i x‖ₑ * ‖v i x‖ₑ) μ :=
     fun i ↦ (Lp.aestronglyMeasurable _).eNorm.mul (Lp.aestronglyMeasurable _).eNorm
-  calc ‖∑ i ∈ t, ⟪B i f, B' i g⟫_𝕜‖ₑ
-      ≤ ∑ i ∈ t, ∫⁻ x, ‖B i f x‖ₑ * ‖B' i g x‖ₑ ∂μ :=
+  calc ‖∑ i ∈ t, ⟪u i, v i⟫_𝕜‖ₑ
+      ≤ ∑ i ∈ t, ∫⁻ x, ‖u i x‖ₑ * ‖v i x‖ₑ ∂μ :=
         (eNorm_sum_le _ _).trans (Finset.sum_le_sum fun i _ ↦ by
           rw [L2.inner_def]
           exact (eNorm_integral_le_lintegral_eNorm _).trans
             (lintegral_mono fun x ↦ eNorm_inner_le_eNorm _ _))
-    _ = ∫⁻ x, ∑ i ∈ t, ‖B i f x‖ₑ * ‖B' i g x‖ₑ ∂μ :=
+    _ = ∫⁻ x, ∑ i ∈ t, ‖u i x‖ₑ * ‖v i x‖ₑ ∂μ :=
         (lintegral_finsetSum' _ fun i _ ↦ hmeas i).symm
     _ ≤ _ := lintegral_mono fun x ↦ by
-        -- Cauchy–Schwarz on `t`; each finite sum of squares is at most the full series.
-        have h := ENNReal.inner_le_Lp_mul_Lq t (fun i ↦ ‖B i f x‖ₑ) (fun i ↦ ‖B' i g x‖ₑ)
+        -- Cauchy–Schwarz on `t` at every point.
+        have h := ENNReal.inner_le_Lp_mul_Lq t (fun i ↦ ‖u i x‖ₑ) (fun i ↦ ‖v i x‖ₑ)
           Real.HolderConjugate.two_two
-        simp only [ENNReal.rpow_two, one_div] at h
-        exact h.trans (by gcongr <;> exact _root_.sum_le_tsum t)
+        simpa only [ENNReal.rpow_two, one_div] using h
+
+/-- **The pairing bound for two families of operators.** For bounded operators `Bᵢ` and `B'ᵢ` on
+`L²(μ, F)` and a finite set `t` of indices, `|∑_{i ∈ t} ⟪Bᵢ f, B'ᵢ g⟫| ≤ ∫ S f · S' g`, where
+`S f = (∑ᵢ ‖Bᵢ f‖²)^{1/2}` and `S' g = (∑ᵢ ‖B'ᵢ g‖²)^{1/2}`. -/
+theorem enorm_sum_inner_le_lintegral_tsum_enorm_sq_rpow_mul (B B' : ι → Lp F 2 μ →L[𝕜] Lp F 2 μ)
+    (t : Finset ι) (f g : Lp F 2 μ) :
+    ‖∑ i ∈ t, ⟪B i f, B' i g⟫_𝕜‖ₑ ≤
+      ∫⁻ x, (∑' i, ‖B i f x‖ₑ ^ 2) ^ (2⁻¹ : ℝ) * (∑' i, ‖B' i g x‖ₑ ^ 2) ^ (2⁻¹ : ℝ) ∂μ :=
+  -- Each finite sum of squares is at most the full series.
+  (enorm_sum_inner_le_lintegral_sum_enorm_sq_rpow_mul (fun i ↦ B i f) (fun i ↦ B' i g) t).trans
+    (lintegral_mono fun x ↦ by gcongr <;> exact _root_.sum_le_tsum t)
 
 /-- **The reverse square function inequality by duality, for two families.** On any measure space,
 let `Bᵢ` and `B'ᵢ` be countably many bounded operators on `L²(μ, F)`, with square functions

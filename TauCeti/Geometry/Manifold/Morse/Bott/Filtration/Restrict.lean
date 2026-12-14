@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.Morse.Bott.Complex
 public import Mathlib.Algebra.Homology.HomologySequence
 public import Mathlib.Algebra.Homology.ShortComplex.ModuleCat
+public import TauCeti.LinearAlgebra.Pi.RestrictProj
 import TauCeti.Algebra.Homology.ModuleCat.Basic
 import TauCeti.Algebra.Category.ModuleCat.Basic
 
@@ -27,7 +28,7 @@ exact sequence of a lower part and its complement.
 * **Inclusions and restrictions.** If no pushforward leaves a part `p` of `q` within `q`, the
   complex of `p` is a subcomplex of that of `q` (`TauCeti.BottChainData.chainComplexOnInclusion`,
   and `TauCeti.BottChainData.chainComplexOnι` into the whole Bott complex); if none enters it,
-  projecting to `p` (`TauCeti.BottChainData.restrictProj`) is a chain map
+  projecting to `p` (`TauCeti.restrictProj`) is a chain map
   (`TauCeti.BottChainData.chainComplexOnRestriction`).
 * **Short exact sequence and connecting map.** For a lower part `p` of `q` and its complement `r`,
   the inclusion and restriction form a short exact sequence
@@ -47,8 +48,8 @@ chains graded by coordinates is in `TauCeti.Geometry.Manifold.Morse.Bott.Filtrat
 
 ## Main declarations
 
-* `TauCeti.BottChainData.restrictGrading`, `TauCeti.BottChainData.restrictProj`: the grading and
-  projection onto the chains of a set of components.
+* `TauCeti.BottChainData.restrictGrading`: the grading of the chains of a set of components,
+  onto which `TauCeti.restrictProj` projects.
 * `TauCeti.BottChainData.restrict`, `TauCeti.BottChainData.chainComplexOn`: the Bott data and the
   Bott complex of a set of components.
 * `TauCeti.BottChainData.isZero_chainComplexOn_X`: the Bott complex of a set of components vanishes
@@ -117,17 +118,6 @@ theorem restrictGrading_mono {q : ι → Prop} [DecidablePred q] (hpq : ∀ C, p
 theorem eq_zero_of_mem_restrictGrading {C : ι} {j : ℤ} {x : M C}
     (hx : x ∈ restrictGrading p S C j) (hC : ¬p C) : x = 0 := by
   simpa [hC] using hx
-
-variable (R) (p) in
-/-- **The projection onto the chains of the components in `p`**, which keeps the chains on the
-components of `p` and discards the others. -/
-def restrictProj : (∀ C, M C) →ₗ[R] ∀ C, M C :=
-  LinearMap.pi fun C ↦ if p C then LinearMap.proj C else 0
-
-@[simp]
-theorem restrictProj_apply (x : ∀ C, M C) (C : ι) :
-    restrictProj R p x C = if p C then x C else 0 := by
-  by_cases hC : p C <;> simp [restrictProj, hC]
 
 /-- The projection onto the chains of `p` sends chains graded by `restrictGrading q S` to chains
 graded by `restrictGrading p S`. -/

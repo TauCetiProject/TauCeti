@@ -297,8 +297,8 @@ theorem exists_homotopyGroupMap_restrictPreimage_cyclicDistanceCutCocone_ι_app_
         k).hom (ConcreteCategory.congr_hom
           (((cyclicDistanceCutCocone hr hlt hpos.le hδ).restrictPreimage S).w (homOfLE hnk)) q)
         y = x := by
-  obtain ⟨k, f, y, hy⟩ := (isCoherentCompactApprox_restrictPreimage_cyclicDistanceCutCocone hr hS
-    hpos hlt hδ).exists_homotopyGroupMap_ι_app_eq q x
+  obtain ⟨k, f, y, hy⟩ := ((isCoherentCompactApprox_cyclicDistanceCutCocone hr hpos hlt
+    hδ).restrictPreimage hS).exists_homotopyGroupMap_ι_app_eq q x
   -- Morphisms of `ℕ` are inequalities: `f` is `homOfLE (leOfHom f)`.
   exact ⟨k, leOfHom f, y, hy⟩
 
@@ -322,8 +322,8 @@ theorem exists_homotopyGroupMap_preimageFunctor_map_eq (hS : ∀ γ ∈ S, pathC
         HomotopyGroup.map (((cyclicDistanceCutCocone hr hlt hpos.le hδ).preimageFunctor S).map
           (homOfLE hnk)).hom rfl b := by
   obtain ⟨k, f, hf⟩ := exists_homotopyGroupMap_map_eq_of_homotopyGroupMap_ι_app_eq
-    (isCoherentCompactApprox_restrictPreimage_cyclicDistanceCutCocone hr hS hpos hlt
-      hδ).exists_comp_ι_app_homotopic_map h
+    ((isCoherentCompactApprox_cyclicDistanceCutCocone hr hpos hlt hδ).restrictPreimage
+      hS).exists_comp_ι_app_homotopic_map h
   -- Morphisms of `ℕ` are inequalities: `f` is `homOfLE (leOfHom f)`.
   exact ⟨k, leOfHom f, hf⟩
 

@@ -89,9 +89,9 @@ variable {p : ℝ≥0∞} [Fact (1 ≤ p)]
 
 /-- **Rellich compactness on the closed disc.** For `1 ≤ p ≤ ∞`, the value map
 `W^{1,p}(D) → Lᵖ(D)` of the unit disc is a compact operator. -/
-theorem W1p.isCompactOperator_valueL_unitDisc :
-    IsCompactOperator (W1p.valueL (mu := volume) (Omega := unitDisc) (p := p)) :=
-  W1p.isCompactOperator_valueL_of_isLipschitzDomainWith
+theorem W1p.isCompactOperator_value_unitDisc :
+    IsCompactOperator (W1p.value (mu := volume) (Omega := unitDisc) (p := p)) :=
+  W1p.isCompactOperator_value_of_isLipschitzDomainWith
     (isLipschitzDomainWith_unitDisc one_pos) isBounded_unitDisc
 
 /-- **Extension from the closed disc.** There is a bounded linear extension operator

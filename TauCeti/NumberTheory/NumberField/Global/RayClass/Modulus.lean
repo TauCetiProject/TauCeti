@@ -414,6 +414,14 @@ theorem spanNat_infinitePart (n : ℕ) [NeZero n] : (spanNat K n).infinitePart =
 @[simp]
 theorem spanNat_one : spanNat K 1 = one K := by ext <;> simp
 
+/-- The exponent of a finite place `v` in the modulus `(n)` is the order of `n` at `v`:
+`v n = exp (-(spanNat K n).exponent v)`. -/
+theorem valuation_natCast_eq_exp_neg_exponent_spanNat (n : ℕ) [NeZero n]
+    (v : HeightOneSpectrum (𝓞 K)) :
+    v.valuation K (n : K) = WithZero.exp (-((spanNat K n).exponent v : ℤ)) := by
+  rw [← map_natCast (algebraMap (𝓞 K) K), v.valuation_of_algebraMap,
+    v.intValuation_if_neg (Nat.cast_ne_zero.mpr (NeZero.ne n)), exponent_def, spanNat_finitePart]
+
 /-- Divisibility of natural-number moduli `(m)` and `(n)` in `K` is `m ∣ n`. -/
 theorem spanNat_dvd_spanNat_iff {m n : ℕ} [NeZero m] [NeZero n] :
     spanNat K m ∣ spanNat K n ↔ m ∣ n := by

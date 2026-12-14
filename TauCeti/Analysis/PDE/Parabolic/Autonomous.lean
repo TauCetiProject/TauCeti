@@ -35,6 +35,15 @@ separable, for every `u₀ ∈ H` the orbit is the continuous representative of 
 initial value `u₀`
 (`IsCoercive.exists_hasWeakLineDerivOn_gelfandDual_ae_eq_realOperator_formSemigroup`).
 
+The same holds when `B` only satisfies Gårding's inequality, in the form that the shifted form
+`B' = B + β ⟪J ·, J ·⟫` is coercive for some `β ∈ ℝ`: the weak solutions of `u' + B u = 0` are then
+the orbits of the semigroup `e^{βt} e^{-t𝒜_β}`, the exponential shift by `-β` of the contraction
+semigroup of `B'`
+(`IsCoercive.exists_hasWeakLineDerivOn_gelfandDual_ae_eq_realOperator_expShift_formSemigroup`,
+with Duhamel's formula
+`TauCeti.HasWeakLineDerivOn.eqOn_expShift_formSemigroup_add_setIntegral_of_gelfandDual` for the
+converse).
+
 For the parabolic Dirichlet problem
 
 `∂ₜu + L u = 0` in `(t₀, t₁) × Ω`, `u = 0` on `(t₀, t₁) × ∂Ω`, `u(t₀) = u₀`
@@ -54,9 +63,9 @@ heat equation with zero boundary values.
   `⟪-e^{-(t - a)𝒜} 𝒜 x, J v⟫ = -B (U t) v`, so `U` is a weak solution, continuous in time
   (`IsCoercive.exists_continuous_hasWeakLineDerivOn_realOperator_formSemigroup`).
 * **Arbitrary initial values.** For `u₀ ∈ H` the existence theorem
-  `TauCeti.exists_hasWeakLineDerivOn_gelfandDual` (with Gårding constants `α > 0` from coercivity
-  and `0`) gives a weak solution with initial value `u₀`, and Duhamel's formula identifies its
-  continuous representative with the orbit of `u₀`.
+  `TauCeti.exists_hasWeakLineDerivOn_gelfandDual` (with Gårding constants `α > 0` from the
+  coercivity of `B'` and `β`) gives a weak solution with initial value `u₀`, and Duhamel's formula
+  identifies its continuous representative with the orbit of `u₀`.
 
 ## References
 
@@ -135,15 +144,62 @@ theorem _root_.IsCoercive.exists_continuous_hasWeakLineDerivOn_realOperator_form
   rw [hfun]
   simpa [hval] using hderiv'.hasFDerivAt.hasLineDerivAt 1
 
-omit [CompleteSpace V] [CompleteSpace H] in
-/-- Coercivity of `B` is Gårding's inequality for `B` with the constants `α > 0` and `0`, in the
-form taken by the existence theorem for the Gelfand triple of `J`. -/
-private theorem _root_.IsCoercive.exists_garding_zero (hB : IsCoercive B) (J : V →L[ℝ] H) :
-    ∃ α, 0 < α ∧ ∀ v, α * ‖v‖ ^ 2 - 0 * ‖J v‖ ^ 2 ≤ B v v := by
-  obtain ⟨α, hα, hcoer⟩ := hB
-  refine ⟨α, hα, fun v ↦ ?_⟩
-  rw [zero_mul, sub_zero, sq, ← mul_assoc]
-  exact hcoer v
+end TauCeti
+
+namespace IsCoercive
+
+open TauCeti
+
+variable {V H : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [CompleteSpace V]
+  [NormedAddCommGroup H] [InnerProductSpace ℝ H] [CompleteSpace H]
+  {B B' : V →L[ℝ] V →L[ℝ] ℝ} {J : V →L[ℝ] H} {a b : ℝ}
+
+/-- **The semigroup orbit is the weak solution, under Gårding's inequality.** Let `B` be a bounded
+form on a separable real Hilbert space `V` and `J : V →L[ℝ] H` a continuous linear map with dense
+range into a real Hilbert space, and suppose that the shifted form `B' = B + β ⟪J ·, J ·⟫` is
+coercive.
+For every `u₀ ∈ H` there is a weak solution `u ∈ L²(a, b; V)` of `u' + B u = 0` (with weak
+derivative `-B u ∈ L²(a, b; V*)` of its image in `V*`) whose image `J ∘ u` agrees almost everywhere
+on `(a, b)` with the orbit `t ↦ S(t - a) u₀` of the semigroup `S(t) = e^{βt} e^{-t𝒜_β}`, the
+exponential shift by `-β` of the contraction semigroup `e^{-t𝒜_β}` of `B'`. The orbit is
+continuous, so it is the continuous representative of the solution, with initial value `u₀`; by
+`TauCeti.HasWeakLineDerivOn.eqOn_expShift_formSemigroup_add_setIntegral_of_gelfandDual` every weak
+solution with initial value `u₀` has it as continuous representative. -/
+theorem exists_hasWeakLineDerivOn_gelfandDual_ae_eq_realOperator_expShift_formSemigroup
+    [SeparableSpace V] {β : ℝ} (hB : IsCoercive B')
+    (hBB' : ∀ v v', B' v v' = B v v' + β * ⟪J v, J v'⟫_ℝ) (hJ : DenseRange J) (u₀ : H) :
+    ∃ u : ℝ → V, MemLp u 2 (volume.restrict (Ioo a b)) ∧
+      MemLp (fun t ↦ -B (u t)) 2 (volume.restrict (Ioo a b)) ∧
+      HasWeakLineDerivOn volume ⟨Ioo a b, isOpen_Ioo⟩ (fun t ↦ J.gelfandDual (J (u t)))
+        (fun t ↦ -B (u t)) 1 ∧
+      (fun t ↦ J (u t)) =ᵐ[volume.restrict (Ioo a b)] fun t ↦
+        ((hB.formSemigroup hJ).toStronglyContinuousSemigroup.expShift (-β)).realOperator (t - a)
+          u₀ := by
+  rcases lt_or_ge b a with hba | hab
+  · -- For `b < a` the interval `(a, b)` is empty, and the zero function will do.
+    have hzero : (fun t ↦ -B ((0 : ℝ → V) t)) = 0 := funext fun _ ↦ by simp
+    have hzero' : (fun t ↦ J.gelfandDual (J ((0 : ℝ → V) t))) = 0 := funext fun _ ↦ by simp
+    refine ⟨0, MemLp.zero, ?_, ?_, ?_⟩
+    · rw [hzero]
+      exact MemLp.zero (ε := StrongDual ℝ V)
+    · rw [hzero, hzero']
+      exact hasWeakLineDerivOn_zero
+    · simp [EventuallyEq, Ioo_eq_empty_of_le hba.le]
+  obtain ⟨α, hα, hgarding⟩ :=
+    hB.exists_garding (B := B) (ι := J) fun v ↦ by rw [hBB', real_inner_self_eq_norm_sq]
+  obtain ⟨u, w, hu, hu', hd, hw, hae, hw₀⟩ :=
+    exists_hasWeakLineDerivOn_gelfandDual (A := fun _ ↦ B) (f := 0) (Λ := ‖B‖) (β := β) hJ hab
+      (fun _ _ ↦ aestronglyMeasurable_const) (Eventually.of_forall fun _ ↦ le_rfl) hα
+      (Eventually.of_forall fun _ ↦ hgarding) (MemLp.zero (ε := StrongDual ℝ V)) u₀
+  have hfun : (fun t ↦ (0 : ℝ → StrongDual ℝ V) t - B (u t)) = fun t ↦ -B (u t) :=
+    funext fun _ ↦ zero_sub _
+  rw [hfun] at hu' hd
+  have horbit := hd.eqOn_expShift_formSemigroup_add_setIntegral_of_gelfandDual (g := 0) hB hBB' hJ
+    (hu.integrable one_le_two) integrableOn_zero
+    (Eventually.of_forall fun _ ↦ by rw [Pi.zero_apply, map_zero, neg_add_cancel]) hw hae
+  refine ⟨u, hu, hu', hd, hae.trans ?_⟩
+  filter_upwards [ae_restrict_mem measurableSet_Ioo] with t ht
+  simp only [horbit (Ioo_subset_Icc_self ht), hw₀, Pi.zero_apply, map_zero, integral_zero, add_zero]
 
 /-- **The semigroup orbit is the weak solution.** Let `B` be a bounded coercive form on a separable
 real Hilbert space `V` and `J : V →L[ℝ] H` a continuous linear map with dense range into a real
@@ -152,8 +208,10 @@ Hilbert space. For every `u₀ ∈ H` there is a weak solution `u ∈ L²(a, b; 
 everywhere on `(a, b)` with the orbit `t ↦ e^{-(t - a)𝒜} u₀` of the semigroup of the form. The
 orbit is continuous, so it is the continuous representative of the solution, with initial value
 `u₀`; by `TauCeti.HasWeakLineDerivOn.eqOn_formSemigroup_add_setIntegral_of_gelfandDual` every
-weak solution with initial value `u₀` has it as continuous representative. -/
-theorem _root_.IsCoercive.exists_hasWeakLineDerivOn_gelfandDual_ae_eq_realOperator_formSemigroup
+weak solution with initial value `u₀` has it as continuous representative. This is the case
+`β = 0` of
+`IsCoercive.exists_hasWeakLineDerivOn_gelfandDual_ae_eq_realOperator_expShift_formSemigroup`. -/
+theorem exists_hasWeakLineDerivOn_gelfandDual_ae_eq_realOperator_formSemigroup
     [SeparableSpace V] (hB : IsCoercive B) (hJ : DenseRange J) (u₀ : H) :
     ∃ u : ℝ → V, MemLp u 2 (volume.restrict (Ioo a b)) ∧
       MemLp (fun t ↦ -B (u t)) 2 (volume.restrict (Ioo a b)) ∧
@@ -161,28 +219,8 @@ theorem _root_.IsCoercive.exists_hasWeakLineDerivOn_gelfandDual_ae_eq_realOperat
         (fun t ↦ -B (u t)) 1 ∧
       (fun t ↦ J (u t)) =ᵐ[volume.restrict (Ioo a b)]
         fun t ↦ (hB.formSemigroup hJ).realOperator (t - a) u₀ := by
-  rcases lt_or_ge b a with hba | hab
-  · -- For `b < a` the interval `(a, b)` is empty, and any weak solution will do.
-    obtain ⟨U, hU, -, hdU⟩ := hB.exists_continuous_hasWeakLineDerivOn_realOperator_formSemigroup
-      (a := a) (b := b) hJ (Submodule.zero_mem _)
-    have hUL : MemLp U 2 (volume.restrict (Ioo a b)) :=
-      hU.continuousOn.memLp_restrict_of_subset_isCompact isCompact_Icc measurableSet_Ioo
-        Ioo_subset_Icc_self 2
-    refine ⟨U, hUL, (B.comp_memLp' hUL).neg, hdU, ?_⟩
-    simp [EventuallyEq, Ioo_eq_empty_of_le hba.le]
-  obtain ⟨α, hα, hcoer⟩ := hB.exists_garding_zero J
-  obtain ⟨u, w, hu, hu', hd, hw, hae, hw₀⟩ :=
-    exists_hasWeakLineDerivOn_gelfandDual (A := fun _ ↦ B) (f := 0) (Λ := ‖B‖) (β := 0) hJ hab
-      (fun _ _ ↦ aestronglyMeasurable_const) (Eventually.of_forall fun _ ↦ le_rfl) hα
-      (Eventually.of_forall fun _ ↦ hcoer) (MemLp.zero (ε := StrongDual ℝ V)) u₀
-  have hfun : (fun t ↦ (0 : ℝ → StrongDual ℝ V) t - B (u t)) = fun t ↦ -B (u t) :=
-    funext fun _ ↦ zero_sub _
-  rw [hfun] at hu' hd
-  have horbit := hd.eqOn_formSemigroup_add_setIntegral_of_gelfandDual (g := 0) hB hJ
-    (hu.integrable one_le_two) integrableOn_zero
-    (Eventually.of_forall fun _ ↦ by rw [Pi.zero_apply, map_zero, neg_add_cancel]) hw hae
-  refine ⟨u, hu, hu', hd, hae.trans ?_⟩
-  filter_upwards [ae_restrict_mem measurableSet_Ioo] with t ht
-  simp only [horbit (Ioo_subset_Icc_self ht), hw₀, Pi.zero_apply, map_zero, integral_zero, add_zero]
+  simpa only [neg_zero, StronglyContinuousSemigroup.expShift_zero] using
+    hB.exists_hasWeakLineDerivOn_gelfandDual_ae_eq_realOperator_expShift_formSemigroup (a := a)
+      (b := b) (β := 0) (fun _ _ ↦ by rw [zero_mul, add_zero]) hJ u₀
 
-end TauCeti
+end IsCoercive

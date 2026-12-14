@@ -12,7 +12,10 @@ public import Mathlib.LinearAlgebra.Pi
 public import Mathlib.RingTheory.Flat.Basic
 import Mathlib.Algebra.Algebra.Pi
 import Mathlib.LinearAlgebra.Basis.VectorSpace
+import Mathlib.LinearAlgebra.Dimension.StrongRankCondition
+import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 import Mathlib.LinearAlgebra.LinearIndependent.Lemmas
+import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 import Mathlib.LinearAlgebra.TensorProduct.Pi
 import Mathlib.RingTheory.SimpleRing.Basic
 
@@ -33,11 +36,19 @@ to every coordinate keeps it linearly independent over `A`, since the linear for
 as row vectors and mapped along `f` as well. For instance, a basis over `R` of a direct summand of
 `ι → R` stays linearly independent over every `R`-algebra.
 
+Spanning passes in the other direction, from any field to a faithful one. If the images in a field
+`k` of a family of coordinate vectors over a commutative ring `A` span `ι → k`, then their images
+span `ι → K` for every field `K` into which `A` embeds: some `ι` of the vectors form a square matrix
+whose determinant is nonzero in `k`, hence nonzero in `A` and in `K`. Taking `k` a residue field of
+`A` and `K` its fraction field, spanning at one closed point gives spanning at the generic point.
+
 ## Main results
 
 * `TauCeti.linearIndependent_algebraMap_comp_iff_of_flat`,
   `TauCeti.linearIndependent_algebraMap_comp_iff_of_field`: base change of linear independence
   along a flat and faithful algebra, or from a field.
+* `TauCeti.span_range_algebraMap_comp_eq_top_of_span_eq_top`: coordinate vectors over `A` whose
+  images span over one field `k` have images spanning over every field `K` containing `A`.
 * `LinearIndependent.map_of_pairwise_dual_eq_zero_one`: the coordinatewise images `f ∘ v x` of a
   family with a dual family are linearly independent over `A`.
 
@@ -92,6 +103,34 @@ theorem linearIndependent_algebraMap_comp_iff_of_field {K S ι ι' : Type*} [Fie
     let := Module.addCommMonoidToAddCommGroup K (M := S)
     infer_instance
   exact linearIndependent_algebraMap_comp_iff_of_flat
+
+/-- **Spanning passes from any field to a faithful one.** If the images in a field `k` of a
+family `v` of coordinate vectors over a commutative ring `A` span `ι → k`, then their images span
+`ι → K` for every field `K` into which `A` embeds. -/
+theorem span_range_algebraMap_comp_eq_top_of_span_eq_top {A k K X ι : Type*} [CommRing A]
+    [Field k] [Field K] [Algebra A k] [Algebra A K] [FaithfulSMul A K] [Finite ι]
+    {v : X → ι → A} (h : Submodule.span k (Set.range fun x ↦ algebraMap A k ∘ v x) = ⊤) :
+    Submodule.span K (Set.range fun x ↦ algebraMap A K ∘ v x) = ⊤ := by
+  classical
+  cases nonempty_fintype ι
+  -- Some subfamily of the images in `k`, reindexed by `ι`, is a basis of `ι → k`.
+  obtain ⟨κ, a, -, hspan, hli⟩ := exists_linearIndependent' k fun x ↦ algebraMap A k ∘ v x
+  let B : Module.Basis κ k (ι → k) := .mk hli (by rw [hspan, h])
+  let e : ι ≃ κ := (Pi.basisFun k ι).indexEquiv B
+  -- The square matrix over `A` with these rows has determinant nonzero in `k`, hence in `K`.
+  let C : Matrix ι ι A := Matrix.of fun i ↦ v (a (e i))
+  have hk : IsUnit (C.map (algebraMap A k)).det := by
+    rw [← Matrix.isUnit_iff_isUnit_det, ← Matrix.linearIndependent_row_iff_isUnit]
+    exact hli.comp e e.injective
+  have hK : LinearIndependent K (C.map (algebraMap A K)).row := by
+    rw [Matrix.linearIndependent_row_iff_isUnit, Matrix.isUnit_iff_isUnit_det, isUnit_iff_ne_zero]
+    simp only [← RingHom.mapMatrix_apply, ← RingHom.map_det] at hk ⊢
+    intro h0
+    rw [(FaithfulSMul.algebraMap_eq_zero_iff A K).mp h0, map_zero] at hk
+    exact not_isUnit_zero hk
+  refine eq_top_mono (Submodule.span_mono ?_) (hK.span_eq_top_of_card_eq_finrank' (by simp))
+  rintro _ ⟨i, rfl⟩
+  exact ⟨a (e i), rfl⟩
 
 end TauCeti
 

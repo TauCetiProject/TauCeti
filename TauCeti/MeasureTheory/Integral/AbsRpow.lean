@@ -60,20 +60,8 @@ theorem abs_rpow_sub_two_mul {u : X → ℝ} {p : ℝ} {q' : ℝ≥0∞}
     (hu : MemLp u (ENNReal.ofReal p) μ) [(ENNReal.ofReal p).HolderConjugate q'] :
     MemLp (fun x ↦ |u x| ^ (p - 2) * u x) q' μ := by
   have hp : 1 ≤ p := ENNReal.one_le_ofReal.1 (ENNReal.HolderConjugate.one_le (ENNReal.ofReal p) q')
-  have hp0 : 0 ≤ p := zero_le_one.trans hp
-  have hmeas : AEStronglyMeasurable (fun x ↦ |u x| ^ (p - 2) * u x) μ := by
-    simpa only [Pi.mul_def, Real.norm_eq_abs] using
-      (hu.aestronglyMeasurable.norm.aemeasurable.pow_const
-        (p - 2)).aestronglyMeasurable.mul hu.aestronglyMeasurable
-  refine memLp_iff.2 ((TauCeti.eLpNorm_le_eLpNorm_rpow_toReal_sub_one (q := ENNReal.ofReal p)
-    (f := u) ENNReal.ofReal_ne_top hmeas (.of_forall fun x ↦ ?_)).trans_lt ?_)
-  · rw [ENNReal.toReal_ofReal hp0, Real.norm_eq_abs, Real.norm_eq_abs, abs_mul,
-      abs_of_nonneg (Real.rpow_nonneg (abs_nonneg _) _)]
-    rcases eq_or_ne (u x) 0 with hx | hx
-    · rw [hx, abs_zero, mul_zero]; positivity
-    · rw [← Real.rpow_add_one (abs_ne_zero.2 hx), show p - 2 + 1 = p - 1 by ring]
-  · rw [ENNReal.toReal_ofReal hp0]
-    exact ENNReal.rpow_lt_top_of_nonneg (by linarith) hu.eLpNorm_ne_top
+  simpa [ENNReal.toReal_ofReal (zero_le_one.trans hp)] using
+    hu.ofReal_rpow_sub_two_smul ℝ ENNReal.ofReal_ne_top
 
 /-- For `p ≥ 1` and `u, v ∈ Lᵖ(μ)`, the product `|u| ^ (p - 2) u v` is integrable. -/
 theorem integrable_abs_rpow_sub_two_mul_mul {u v : X → ℝ} {p : ℝ}
@@ -134,7 +122,8 @@ theorem integral_abs_rpow_le_mul_measureReal_univ_rpow [IsFiniteMeasure μ] {u :
   have hconj := Real.HolderConjugate.conjExponent hr
   have hf : MemLp (fun x ↦ |u x| ^ s) (ENNReal.ofReal (p / s)) μ := by
     simpa only [ENNReal.toReal_ofReal hs.le, ← ENNReal.ofReal_div_of_pos hs, Real.norm_eq_abs]
-      using hu.norm_rpow_div (ENNReal.ofReal s)
+      using hu.norm_rpow_div (q := ENNReal.ofReal s) (.inr (by simpa using hs))
+        ENNReal.ofReal_ne_top
   have h := integral_mul_le_Lp_mul_Lq_of_nonneg hconj
     (.of_forall fun x ↦ Real.rpow_nonneg (abs_nonneg (u x)) s) (.of_forall fun _ ↦ zero_le_one)
     hf (memLp_const 1)

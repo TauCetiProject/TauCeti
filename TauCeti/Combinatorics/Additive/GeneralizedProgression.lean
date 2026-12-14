@@ -7,10 +7,12 @@ module
 
 public import Mathlib.Algebra.Group.Pointwise.Finset.Basic
 public import Mathlib.Algebra.Order.BigOperators.Group.Finset
+public import Mathlib.Data.Fin.Tuple.Basic
 public import Mathlib.Data.Int.Interval
 public import Mathlib.Data.Pi.Interval
 public import Mathlib.LinearAlgebra.LinearIndependent.Defs
 
+import Mathlib.Algebra.BigOperators.Fin
 import Mathlib.Algebra.Order.Ring.Abs
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Ring
@@ -41,11 +43,17 @@ drives the polynomial lower bound for the least singular value of a random matri
 
 * `TauCeti.mem_symmetricGAP`: membership in terms of coefficient vectors.
 * `TauCeti.neg_mem_symmetricGAP`: the progression is symmetric.
+* `TauCeti.symmetricGAP_subsingleton`: a progression with a single generator `z` and dimension `k`
+  is the set of multiples `j • z` with `|j| ≤ k`.
 * `TauCeti.add_mem_symmetricGAP_add` and `TauCeti.symmetricGAP_add`: the sumset of two
   progressions with the same generators is the progression with the summed dimensions.
 * `TauCeti.neg_symmetricGAP` and `TauCeti.symmetricGAP_sub`: the progression is invariant under
   negation, so the difference set of two progressions with the same generators is the progression
   with the summed dimensions.
+* `TauCeti.symmetricGAP_sumElim`: the progression with the generators of two progressions placed
+  side by side is their sumset.
+* `TauCeti.symmetricGAP_snoc`: adjoining a generator `z` with dimension `k` after the generators
+  of `Q` gives `Q + {-k z, …, k z}`.
 * `TauCeti.sum_zsmul_mem_symmetricGAP`: an integer combination `∑ₖ nₖ • xₖ` of elements of
   progressions with dimensions `Mₖ` lies in the progression with dimensions `∑ₖ |nₖ| • Mₖ`.
 * `AddMonoidHom.image_symmetricGAP`: an additive homomorphism maps a progression to the
@@ -58,6 +66,8 @@ drives the polynomial lower bound for the least singular value of a random matri
   Dilating the dimensions by `k ≥ 1` multiplies the cardinality itself by at most `k ^ r`. The
   bound is relative to the cardinality rather than the volume, so it stays informative for
   improper progressions, whose volume can far exceed their cardinality.
+* `TauCeti.card_symmetricGAP_add_self_le`: the doubling property in sumset form. The sumset of a
+  progression with itself has at most `2 ^ r` times as many elements as the progression.
 * `TauCeti.card_symmetricGAP_le_pow_mul_card_div`: shrinking the dimensions by a factor `k ≥ 1`,
   rounding down, divides the cardinality by at most `(3 k) ^ r`.
 * `LinearIndependent.isProperGAP`: progressions with `ℤ`-linearly independent generators are
@@ -130,6 +140,19 @@ theorem zsmul_mem_symmetricGAP (v : ι → G) {N : ι → ℕ} {i : ι} {k : ℤ
     · simp [Pi.single_eq_of_ne hj]
   · rw [Fintype.sum_eq_single i fun j hj ↦ by simp [Pi.single_eq_of_ne hj], Pi.single_eq_same]
 
+/-- A symmetric progression with a single generator `z = u i` and dimension `k = M i`, indexed by a
+subsingleton type containing `i`, is the set of multiples `j • z` with `|j| ≤ k`. -/
+theorem symmetricGAP_subsingleton {κ : Type*} [Fintype κ] [DecidableEq κ] [Subsingleton κ]
+    (u : κ → G) (M : κ → ℕ) (i : κ) :
+    symmetricGAP u M = (Icc (-(M i : ℤ)) (M i)).image fun j ↦ j • u i := by
+  ext x
+  simp only [mem_symmetricGAP, mem_image, mem_Icc, Fintype.sum_subsingleton _ i, ← abs_le]
+  constructor
+  · rintro ⟨n, hn, rfl⟩
+    exact ⟨n i, hn i, rfl⟩
+  · rintro ⟨j, hj, rfl⟩
+    exact ⟨fun _ ↦ j, fun i' ↦ by rwa [Subsingleton.elim i' i], rfl⟩
+
 /-- A symmetric progression is invariant under negation. -/
 @[simp]
 theorem neg_mem_symmetricGAP {v : ι → G} {N : ι → ℕ} {x : G} :
@@ -178,6 +201,41 @@ theorem symmetricGAP_add (v : ι → G) (N M : ι → ℕ) :
   refine mem_add.2 ⟨_, mem_symmetricGAP.2 ⟨a, fun i ↦ (bounds i).1, rfl⟩, _,
     mem_symmetricGAP.2 ⟨fun i ↦ z i - a i, fun i ↦ (bounds i).2, rfl⟩, ?_⟩
   simp [sub_smul, sum_sub_distrib]
+
+open scoped Pointwise in
+/-- Placing two families of generators side by side, over the disjoint union of their index
+types, gives the sumset of the two progressions. In particular, adjoining a new generator `z`
+with dimension `k` to a progression `Q` gives `Q + {-k z, …, k z}`. -/
+theorem symmetricGAP_sumElim {κ : Type*} [Fintype κ] [DecidableEq κ] (v : ι → G) (u : κ → G)
+    (N : ι → ℕ) (M : κ → ℕ) :
+    symmetricGAP (Sum.elim v u) (Sum.elim N M) = symmetricGAP v N + symmetricGAP u M := by
+  ext x
+  simp only [mem_add, mem_symmetricGAP]
+  constructor
+  · rintro ⟨n, hn, rfl⟩
+    exact ⟨_, ⟨n ∘ Sum.inl, fun i ↦ hn (.inl i), rfl⟩, _, ⟨n ∘ Sum.inr, fun i ↦ hn (.inr i), rfl⟩,
+      by simp [Fintype.sum_sum_type]⟩
+  · rintro ⟨_, ⟨n, hn, rfl⟩, _, ⟨m, hm, rfl⟩, rfl⟩
+    exact ⟨Sum.elim n m, Sum.rec hn hm, by simp [Fintype.sum_sum_type]⟩
+
+open scoped Pointwise in
+/-- Adjoining a generator `z` with dimension `k` after a family of generators indexed by `Fin r`
+gives the sumset `Q + {-k z, …, k z}`. -/
+theorem symmetricGAP_snoc {r : ℕ} (v : Fin r → G) (z : G) (N : Fin r → ℕ) (k : ℕ) :
+    symmetricGAP (Fin.snoc v z : Fin (r + 1) → G) (Fin.snoc N k : Fin (r + 1) → ℕ) =
+      symmetricGAP v N + symmetricGAP (fun _ : Unit ↦ z) fun _ ↦ k := by
+  ext x
+  simp only [mem_add, mem_symmetricGAP, Fin.sum_univ_castSucc, Fin.snoc_castSucc, Fin.snoc_last,
+    Fintype.sum_unique]
+  constructor
+  · rintro ⟨n, hn, rfl⟩
+    exact ⟨_, ⟨fun i ↦ n i.castSucc, fun i ↦ by simpa using hn i.castSucc, rfl⟩, _,
+      ⟨fun _ ↦ n (Fin.last r), fun _ ↦ by simpa using hn (Fin.last r), rfl⟩, rfl⟩
+  · rintro ⟨_, ⟨n, hn, rfl⟩, _, ⟨m, hm, rfl⟩, rfl⟩
+    refine ⟨Fin.snoc n (m ()), fun i ↦ ?_, by simp⟩
+    induction i using Fin.lastCases with
+    | last => simpa using hm ()
+    | cast i => simpa using hn i
 
 open scoped Pointwise in
 /-- A symmetric progression is invariant under negation. -/
@@ -281,6 +339,14 @@ theorem card_symmetricGAP_smul_le_pow_mul_card (v : ι → G) (N : ι → ℕ) {
     simp [sub_smul, sum_sub_distrib]
   refine (card_le_card cover).trans (card_image_le.trans_eq ?_)
   simp [card_product]
+
+open scoped Pointwise in
+/-- **Doubling property** of symmetric progressions, in sumset form: the sumset of a progression
+of rank `r` with itself has at most `2 ^ r` times as many elements as the progression. -/
+theorem card_symmetricGAP_add_self_le (v : ι → G) (N : ι → ℕ) :
+    #(symmetricGAP v N + symmetricGAP v N) ≤ 2 ^ Fintype.card ι * #(symmetricGAP v N) := by
+  simpa only [two_nsmul, symmetricGAP_add] using
+    card_symmetricGAP_smul_le_pow_mul_card v N one_le_two
 
 /-- Dilating the dimensions of a progression of rank `r` by a factor `k ≥ 1` gives a progression
 with at most `k ^ r` times the volume of the original one. This follows from the doubling property

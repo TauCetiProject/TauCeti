@@ -12,6 +12,7 @@ import Mathlib.Analysis.SpecialFunctions.Trigonometric.ComplexDeriv
 import Mathlib.Topology.Algebra.InfiniteSum.NatInt
 import Mathlib.Topology.Algebra.Module.Cardinality
 import TauCeti.Analysis.Complex.LocallyUniformLimit
+import TauCeti.Analysis.PSeries
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Cotangent.Basic
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Deriv
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.TanhSeries
@@ -59,6 +60,8 @@ integer complement. Differentiating the cotangent expansion gives the squared co
   the integer-indexed expansion of `π² / sin² (π z)`, locally uniformly on `ℂ \ ℤ` and pointwise.
 * `TauCeti.hasSum_one_div_sub_sq_add_one_div_add_sq`: the squared cosecant expansion with
   the zero pole removed and the remaining poles paired.
+* `TauCeti.hasSum_one_div_sub_sq_add_one_div_add_sq_real`: the paired expansion at real
+  arguments, including the removable value at zero.
 
 ## References
 
@@ -224,11 +227,10 @@ theorem hasDerivAt_cotTerm (n : ℕ) {z : ℂ} (hsub : z - (n + 1) ≠ 0)
 private theorem pi_mul_cot_sub_inv_hasDerivAt {z : ℂ} (hz : z ∈ integerComplement) :
     HasDerivAt (fun w : ℂ ↦ π * cot (π * w) - 1 / w)
       (-π ^ 2 / sin (π * z) ^ 2 + 1 / z ^ 2) z := by
-  have hcot := ((Complex.hasDerivAt_cot (sin_pi_mul_ne_zero hz)).comp z
-    ((hasDerivAt_id' z).const_mul (π : ℂ))).const_mul (π : ℂ)
+  have hcot := (Complex.hasDerivAt_cot_pi_mul (sin_pi_mul_ne_zero hz)).const_mul (π : ℂ)
   have hinv := hasDerivAt_inv (integerComplement.ne_zero hz)
   convert hcot.sub hinv using 1
-  · simp only [one_div, Pi.sub_def, Function.comp_def]
+  · simp only [one_div, Pi.sub_def]
   · ring
 
 /-- The series of squared reciprocals with poles at the integers converges locally uniformly
@@ -279,6 +281,28 @@ theorem hasSum_one_div_sub_sq_add_one_div_add_sq {z : ℂ} (hz : z ∈ integerCo
   rw [hDeriv]
   refine h.congr_fun fun n ↦ ?_
   rw [(hTerm n hz).deriv, neg_neg]
+
+/-- The real squared cosecant expansion with the zero pole removed and opposite poles paired.
+At zero the paired reciprocal squares sum to `π² / 3`. -/
+theorem hasSum_one_div_sub_sq_add_one_div_add_sq_real {t : ℝ}
+    (ht : t = 0 ∨ (t : ℂ) ∈ integerComplement) :
+    HasSum (fun n : ℕ ↦ 1 / ((n : ℝ) + 1 - t) ^ 2 + 1 / ((n : ℝ) + 1 + t) ^ 2)
+      (if t = 0 then π ^ 2 / 3 else π ^ 2 / Real.sin (π * t) ^ 2 - 1 / t ^ 2) := by
+  by_cases h0 : t = 0
+  · subst t
+    have h := hasSum_one_div_add_one_sq
+    convert h.add h using 1
+    · funext n
+      simp
+    · rw [ite_eq_left rfl]
+      ring
+  · have hc := hasSum_one_div_sub_sq_add_one_div_add_sq (ht.resolve_left h0)
+    have he (n : ℕ) : ((t : ℂ) - (n + 1)) ^ 2 = (((n : ℂ) + 1) - (t : ℂ)) ^ 2 := by
+      ring
+    have h := Complex.hasSum_re (hc.congr_fun fun n ↦ by rw [he])
+    simpa only [ite_eq_right h0, ← ofReal_natCast, ← ofReal_one, ← ofReal_add,
+      ← ofReal_sub, ← ofReal_mul, ← ofReal_div, ← ofReal_pow, ← ofReal_sin, ofReal_re, add_comm t]
+      using h
 
 /-- The squared cosecant expansion converges locally uniformly off the integers. -/
 theorem hasSumLocallyUniformlyOn_pi_sq_div_sin_sq :

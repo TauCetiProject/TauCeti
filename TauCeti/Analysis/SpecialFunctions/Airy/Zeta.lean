@@ -6,13 +6,15 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
+import TauCeti.Analysis.SpecialFunctions.Pow.Complex
 
 /-!
-# The variable `ζ = (2/3) x^{3/2}` of the Airy functions
+# The Airy coordinate `ζ = (2/3) z^{3/2}`
 
 The asymptotic expansions of the Airy functions on the positive real axis are written in the
 variable `ζ = (2/3) x^{3/2}` (DLMF 9.7.1). This file defines it as a function of a real `x` and
-records its basic properties.
+records its basic properties. It also gives the principal complex change of variable and its
+inverse, used in the Bessel representations of DLMF §9.6.
 
 ## Main results
 
@@ -21,10 +23,16 @@ records its basic properties.
 * `Real.hasDerivAt_airyZeta`, `Real.differentiable_airyZeta`, `Real.continuous_airyZeta`:
   `ζ′ = √x`, so `ζ` is differentiable and continuous.
 * `Real.tendsto_airyZeta_atTop`: `ζ → ∞` as `x → ∞`.
+* `Real.ofReal_airyZeta`, `Real.airyZeta_rpow_two_thirds`: the complex cast and real inverse.
+* `TauCeti.two_thirds_mul_cpow_three_halves_sq_div_four`: square of the complex coordinate.
+* `TauCeti.two_thirds_mul_cpow_three_halves_div_two_cpow`: principal powers of the half coordinate.
+* `TauCeti.arg_three_mul_div_two_cpow_two_thirds`: principal phase bounds for the inverse.
+* `TauCeti.two_thirds_mul_three_mul_div_two_cpow_two_thirds_cpow_three_halves`: the complex
+  inverse identity.
 
 ## References
 
-* NIST Digital Library of Mathematical Functions, §9.7, <https://dlmf.nist.gov/9.7>.
+* NIST Digital Library of Mathematical Functions, §§9.6–9.7, <https://dlmf.nist.gov/9.6>.
 -/
 
 public section
@@ -82,5 +90,73 @@ theorem _root_.Real.continuous_airyZeta : Continuous Real.airyZeta :=
 /-- `ζ → ∞` as `x → ∞`. -/
 theorem _root_.Real.tendsto_airyZeta_atTop : Tendsto Real.airyZeta atTop atTop :=
   (tendsto_rpow_atTop (by norm_num)).const_mul_atTop (by norm_num)
+
+/-- The real Airy coordinate agrees with its principal complex expression on `[0, ∞)`. -/
+@[norm_cast]
+theorem _root_.Real.ofReal_airyZeta {x : ℝ} (hx : 0 ≤ x) :
+    (Real.airyZeta x : ℂ) = (2 / 3 : ℂ) * (x : ℂ) ^ (3 / 2 : ℂ) := by
+  rw [Real.airyZeta_def, Complex.ofReal_mul, Complex.ofReal_cpow hx]
+  norm_num
+
+/-- The nonnegative inverse coordinate recovers the original Airy coordinate. -/
+theorem _root_.Real.airyZeta_rpow_two_thirds {ζ : ℝ} (hζ : 0 ≤ ζ) :
+    Real.airyZeta ((3 * ζ / 2) ^ (2 / 3 : ℝ)) = ζ := by
+  have h := Real.rpow_inv_rpow (by positivity : 0 ≤ 3 * ζ / 2)
+    (by norm_num : (3 / 2 : ℝ) ≠ 0)
+  norm_num at h
+  rw [Real.airyZeta_def, h]
+  ring
+
+/-- For the principal Airy coordinate `ζ = (2/3) z^{3/2}`, `ζ²/4 = z³/9`, without any
+sector restriction. This is the change of variable used in the Bessel and Kummer series. -/
+theorem two_thirds_mul_cpow_three_halves_sq_div_four {z : ℂ} :
+    ((2 / 3 : ℂ) * z ^ (3 / 2 : ℂ)) ^ 2 / 4 = z ^ 3 / 9 := by
+  have h : (z ^ (3 / 2 : ℂ)) ^ 2 = z ^ 3 := by
+    rw [← Complex.cpow_nat_mul]
+    norm_num
+  linear_combination (1 / 9 : ℂ) * h
+
+/-- For `−2π/3 < arg z ≤ 2π/3`, the half Airy coordinate has principal power
+`(ζ/2)^ν = 3^{−ν} z^{3ν/2}`. -/
+theorem two_thirds_mul_cpow_three_halves_div_two_cpow {z : ℂ}
+    (hz₁ : -(2 * Real.pi / 3) < Complex.arg z)
+    (hz₂ : Complex.arg z ≤ 2 * Real.pi / 3) (ν : ℂ) :
+    ((2 / 3 : ℂ) * z ^ (3 / 2 : ℂ) / 2) ^ ν =
+      (3 : ℂ) ^ (-ν) * z ^ (3 / 2 * ν) := by
+  have h : (2 / 3 : ℂ) * z ^ (3 / 2 : ℂ) / 2 =
+      ((1 / 3 : ℝ) : ℂ) * z ^ ((3 / 2 : ℝ) : ℂ) := by push_cast; ring
+  rw [h, ofReal_mul_cpow_cpow_of_arg_mul_mem_Ioc (by norm_num)
+    ⟨by linarith, by linarith⟩, Complex.ofReal_div, Complex.ofReal_one,
+    one_div, Complex.inv_cpow_ofReal_nonneg (by norm_num : (0 : ℝ) ≤ 3),
+    Complex.ofReal_ofNat,
+    ← Complex.cpow_neg]
+  norm_num
+
+/-- The principal inverse Airy coordinate has phase in `(-2π/3, 2π/3]`, including at zero. -/
+theorem arg_three_mul_div_two_cpow_two_thirds {ζ : ℂ} :
+    -(2 * Real.pi / 3) < Complex.arg ((3 * ζ / 2) ^ (2 / 3 : ℂ)) ∧
+      Complex.arg ((3 * ζ / 2) ^ (2 / 3 : ℂ)) ≤ 2 * Real.pi / 3 := by
+  have hphase : Complex.arg (3 * ζ / 2) * (2 / 3) ∈
+      Set.Ioc (-Real.pi) Real.pi := by
+    constructor <;> linarith [Complex.neg_pi_lt_arg (3 * ζ / 2),
+      Complex.arg_le_pi (3 * ζ / 2), Real.pi_pos]
+  have harg : Complex.arg ((3 * ζ / 2) ^ (2 / 3 : ℂ)) =
+      Complex.arg (3 * ζ / 2) * (2 / 3) := by
+    simpa using arg_cpow_of_arg_mul_mem_Ioc hphase
+  constructor
+  · rw [harg]; linarith [Complex.neg_pi_lt_arg (3 * ζ / 2)]
+  · rw [harg]; linarith [Complex.arg_le_pi (3 * ζ / 2)]
+
+/-- The principal inverse Airy coordinate recovers `ζ`, including at zero. -/
+@[simp]
+theorem two_thirds_mul_three_mul_div_two_cpow_two_thirds_cpow_three_halves {ζ : ℂ} :
+    (2 / 3 : ℂ) * ((3 * ζ / 2) ^ (2 / 3 : ℂ)) ^ (3 / 2 : ℂ) = ζ := by
+  have hinv := cpow_inv_cpow_of_arg_mem_Ioc (u := 3 * ζ / 2)
+    (by norm_num : (0 : ℝ) < 3 / 2)
+    ⟨by linarith [Complex.neg_pi_lt_arg (3 * ζ / 2), Real.pi_pos],
+      by linarith [Complex.arg_le_pi (3 * ζ / 2), Real.pi_pos]⟩
+  norm_num at hinv
+  rw [hinv]
+  ring
 
 end TauCeti

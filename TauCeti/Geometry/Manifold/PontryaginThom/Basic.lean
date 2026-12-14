@@ -195,6 +195,13 @@ theorem continuous (h : IsFramedTube f τ) : Continuous f :=
 theorem isClosed_range [CompactSpace S] [T2Space M] (h : IsFramedTube f τ) : IsClosed (range f) :=
   (isCompact_range h.continuous).isClosed
 
+/-- **Near the zero section, a framed tube lands in any open neighbourhood of its core.** -/
+theorem eventually_mem (h : IsFramedTube f τ) {W : Set M} (hW : IsOpen W) (hfW : range f ⊆ W) :
+    ∀ᶠ q in 𝓝ˢ {q : S × V | q.2 = 0}, τ q ∈ W :=
+  (hW.preimage h.isOpenEmbedding.continuous).mem_nhdsSet.2 fun q (hq : q.2 = 0) ↦ by
+    rw [← Prod.mk.eta (p := q), hq]
+    simpa only [mem_preimage, h.apply_zero] using hfW (mem_range_self q.1)
+
 /-- **The tube around an isolated point of the core.** If `s` is an isolated point of the core
 `S` of a framed tube `τ : S × V → M`, then `v ↦ τ (s, v)` is a framed tube around the single point
 `f s`. -/

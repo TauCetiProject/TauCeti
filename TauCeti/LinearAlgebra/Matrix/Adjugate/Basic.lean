@@ -9,6 +9,7 @@ public import Mathlib.LinearAlgebra.Matrix.Adjugate
 public import Mathlib.LinearAlgebra.Matrix.Trace
 public import TauCeti.LinearAlgebra.Matrix.Module
 import Mathlib.LinearAlgebra.Matrix.Block
+import Mathlib.Tactic.LinearCombination
 import TauCeti.LinearAlgebra.Matrix.Congruence
 
 /-!
@@ -26,9 +27,11 @@ It also identifies the adjugate of a matrix `A` with a right inverse `B` as `det
 transpose. Consequently the adjugate commutes with conjugation by an invertible matrix:
 `adj (P * A * Q) = P * adj A * Q` when `P * Q = 1` (`Matrix.adjugate_mul_mul_of_mul_eq_one`).
 
-The same identity shows that if `A * B = c • 1` for a left-regular scalar `c`, then `det A` and
-`det B` are left-regular (`Matrix.isLeftRegular_det_left_of_mul_eq_smul_one`,
-`Matrix.isLeftRegular_det_right_of_mul_eq_smul_one`) and hence `A` and `B` are regular
+Taking determinants shows that if `A * B = c • M` for a left-regular scalar `c` and a matrix `M`
+with left-regular determinant, then `det A` and `det B` are left-regular
+(`Matrix.isLeftRegular_det_left_of_mul_eq_smul`, `Matrix.isLeftRegular_det_right_of_mul_eq_smul`).
+For `M = 1` (`Matrix.isLeftRegular_det_left_of_mul_eq_smul_one`,
+`Matrix.isLeftRegular_det_right_of_mul_eq_smul_one`), `A` and `B` are then regular
 (`Matrix.isRegular_left_of_mul_eq_smul_one`, `Matrix.isRegular_right_of_mul_eq_smul_one`).
 In particular, such scalar quasi-inverses commute: `A * B = c • 1 ↔ B * A = c • 1`
 (`Matrix.mul_eq_smul_one_comm`). For `c = 1` this is `mul_eq_one_comm`; for general `c` it compares
@@ -43,7 +46,11 @@ the corresponding column of `adj A` with `x` (`Matrix.det_updateRow_eq_dotProduc
 Summing over the replaced row, or over the replaced column, gives in both cases
 `trace (adj A * B)` (`Matrix.sum_det_updateRow_eq_trace_adjugate_mul` and
 `Matrix.sum_det_updateCol_eq_trace_adjugate_mul`): Jacobi's formula for the derivative of `det` at
-`A` in the direction `B`, read row by row or column by column.
+`A` in the direction `B`, read row by row or column by column. Replacing a single column of the
+identity matrix by `a` has determinant `a i` (`Matrix.det_one_updateCol`); combined with
+multiplicativity of the determinant, a column relation `W *ᵥ a = c • v` yields
+`W.det * a i = c * (W.updateCol i v).det`
+(`Matrix.det_mul_apply_eq_mul_det_updateCol_of_mulVec_eq_smul`).
 
 For a matrix indexed by `Fin (n + 1)`, the corner entry of the adjugate is the leading principal
 minor of order `n` (`Matrix.adjugate_last_last_eq_det_submatrix_castSucc`). Over any finite index
@@ -84,6 +91,9 @@ For an `A`-algebra homomorphism `O : S →ₐ[A] B`, if `U * U' = e • 1` and
   (https://github.com/lsernau/grh-lean at commit `72fead102f663d5c7a407964a13dc0cf9d977207`,
   Apache 2.0, Copyright 2026 Anthropic, PBC), file `src/Lib/PadicHodge/Limit/TraceLimit.lean`
   (`New.Period.map_mulVec_apply_eq_smul_of_isHodgeFrame`).
+- `Matrix.det_mul_apply_eq_mul_det_updateCol_of_mulVec_eq_smul` is adapted from `grh-lean`
+  (https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic, PBC), file
+  `src/Lib/PadicHodge/Crystalline/HodgeTateJumps.lean`.
 -/
 
 public section
@@ -131,23 +141,37 @@ theorem det_smul_eq_zero_of_sum_smul_eq_zero {ι M : Type*} [Fintype ι] [Decida
     _ = ∑ i, A.adjugate k i • ∑ j, A i j • v j := Matrix.sum_mul_apply_smul A.adjugate A v k
     _ = 0 := by simp [hv]
 
+/-- If `A * B = c • M` over a commutative ring with `c` and `det M` left-regular, then `det A`
+is left-regular. -/
+theorem isLeftRegular_det_left_of_mul_eq_smul {n : Type*} [Fintype n] [DecidableEq n]
+    {A B M : Matrix n n R} {c : R} (hc : IsLeftRegular c) (hM : IsLeftRegular M.det)
+    (h : A * B = c • M) : IsLeftRegular A.det := by
+  have hBA : B.det * A.det = c ^ Fintype.card n * M.det := by
+    rw [mul_comm, ← det_mul, h, det_smul]
+  exact .of_mul (hBA ▸ (hc.pow _).mul hM)
+
+/-- If `A * B = c • M` over a commutative ring with `c` and `det M` left-regular, then `det B`
+is left-regular. -/
+theorem isLeftRegular_det_right_of_mul_eq_smul {n : Type*} [Fintype n] [DecidableEq n]
+    {A B M : Matrix n n R} {c : R} (hc : IsLeftRegular c) (hM : IsLeftRegular M.det)
+    (h : A * B = c • M) : IsLeftRegular B.det := by
+  have hAB : A.det * B.det = c ^ Fintype.card n * M.det := by
+    rw [← det_mul, h, det_smul]
+  exact .of_mul (hAB ▸ (hc.pow _).mul hM)
+
 /-- If `A * B = c • 1` over a commutative ring with `c` left-regular, then `det A` is
 left-regular. -/
 theorem isLeftRegular_det_left_of_mul_eq_smul_one {n : Type*} [Fintype n] [DecidableEq n]
     {A B : Matrix n n R} {c : R} (hc : IsLeftRegular c) (h : A * B = c • 1) :
-    IsLeftRegular A.det := by
-  have hBA : B.det * A.det = c ^ Fintype.card n := by
-    rw [mul_comm, ← det_mul, h, det_smul, det_one, mul_one]
-  exact .of_mul (hBA ▸ hc.pow _)
+    IsLeftRegular A.det :=
+  isLeftRegular_det_left_of_mul_eq_smul hc (by rw [det_one]; exact isRegular_one.left) h
 
 /-- If `A * B = c • 1` over a commutative ring with `c` left-regular, then `det B` is
 left-regular. -/
 theorem isLeftRegular_det_right_of_mul_eq_smul_one {n : Type*} [Fintype n] [DecidableEq n]
     {A B : Matrix n n R} {c : R} (hc : IsLeftRegular c) (h : A * B = c • 1) :
-    IsLeftRegular B.det := by
-  have hAB : A.det * B.det = c ^ Fintype.card n := by
-    rw [← det_mul, h, det_smul, det_one, mul_one]
-  exact .of_mul (hAB ▸ hc.pow _)
+    IsLeftRegular B.det :=
+  isLeftRegular_det_right_of_mul_eq_smul hc (by rw [det_one]; exact isRegular_one.left) h
 
 /-- If `A * B = c • 1` over a commutative ring with `c` left-regular, then `A` is regular. -/
 theorem isRegular_left_of_mul_eq_smul_one {n : Type*} [Fintype n] [DecidableEq n]
@@ -225,12 +249,50 @@ theorem sum_det_updateCol_eq_trace_adjugate_mul {n : Type*} [Fintype n] [Decidab
   simp only [← cramer_apply, cramer_eq_adjugate_mulVec, trace, diag_apply, Matrix.mul_apply, mulVec,
     dotProduct]
 
+/-- Replacing column `i` of the identity matrix by `a` has determinant `a i`. -/
+@[simp]
+theorem det_one_updateCol {ι : Type*} [Fintype ι] [DecidableEq ι] (i : ι) (a : ι → R) :
+    ((1 : Matrix ι ι R).updateCol i a).det = a i := by
+  simp [← cramer_apply]
+
+/-- Cramer's rule for one column: if `W *ᵥ a = c • v`, then replacing column `i` of `W` by `v`
+yields a matrix whose determinant times `c` equals `W.det * a i`. -/
+theorem det_mul_apply_eq_mul_det_updateCol_of_mulVec_eq_smul {ι : Type*} [Fintype ι] [DecidableEq ι]
+    {W : Matrix ι ι R} {a v : ι → R} {c : R} {i : ι} (h : W *ᵥ a = c • v) :
+    W.det * a i = c * (W.updateCol i v).det := by
+  calc W.det * a i = (W * (1 : Matrix ι ι R).updateCol i a).det := by
+        rw [Matrix.det_mul, Matrix.det_one_updateCol]
+    _ = c * (W.updateCol i v).det := by
+        rw [Matrix.mul_updateCol, Matrix.mul_one, h, Matrix.det_updateCol_smul]
+
 /-- The corner entry of the adjugate of a matrix indexed by `Fin (n + 1)` is its leading principal
 minor of order `n`. -/
 theorem adjugate_last_last_eq_det_submatrix_castSucc {n : ℕ}
     (Z : Matrix (Fin (n + 1)) (Fin (n + 1)) R) :
     Z.adjugate (Fin.last n) (Fin.last n) = (Z.submatrix Fin.castSucc Fin.castSucc).det := by
   simp [adjugate_fin_succ_eq_det_submatrix, ← two_mul, pow_mul]
+
+/-- Expansion of the `2 × 2` minor of `adjugate A` on rows `![j, j']` and columns `![i, i']` in
+terms of `n × n` minors of `A`. -/
+theorem det_submatrix_adjugate_vecCons {n : ℕ} (A : Matrix (Fin (n + 1)) (Fin (n + 1)) R)
+    (i i' j j' : Fin (n + 1)) :
+    ((adjugate A).submatrix ![j, j'] ![i, i']).det =
+      (-1 : R) ^ ((i : ℕ) + i' + j + j') *
+        ((A.submatrix i.succAbove j.succAbove).det *
+            (A.submatrix i'.succAbove j'.succAbove).det -
+          (A.submatrix i.succAbove j'.succAbove).det *
+            (A.submatrix i'.succAbove j.succAbove).det) := by
+  rw [det_fin_two]
+  simp only [submatrix_apply, cons_val_zero, cons_val_one, adjugate_fin_succ_eq_det_submatrix]
+  have hs1 : (-1 : R) ^ ((i : ℕ) + j) * (-1) ^ ((i' : ℕ) + j') =
+      (-1 : R) ^ ((i : ℕ) + i' + j + j') := by rw [← pow_add]; congr 1; omega
+  have hs2 : (-1 : R) ^ ((i' : ℕ) + j) * (-1) ^ ((i : ℕ) + j') =
+      (-1 : R) ^ ((i : ℕ) + i' + j + j') := by rw [← pow_add]; congr 1; omega
+  set X := (A.submatrix i.succAbove j.succAbove).det
+  set Y := (A.submatrix i'.succAbove j'.succAbove).det
+  set Z := (A.submatrix i.succAbove j'.succAbove).det
+  set W := (A.submatrix i'.succAbove j.succAbove).det
+  linear_combination (X * Y) * hs1 - (Z * W) * hs2
 
 /-- A diagonal entry `adj A i i` of the adjugate is the principal minor of `A` obtained by deleting
 the row and the column of `i`. -/
@@ -322,9 +384,10 @@ theorem map_smul_one {n R S : Type*} [DecidableEq n]
   rw [Matrix.map_smul' _ _ _ (map_mul f), Matrix.map_one _ (map_zero f) (map_one f)]
 
 /-- Mapping both factors of `M * J = a • 1` along a ring homomorphism `f : R →+* S` gives
-`M.map f * J.map f = f a • 1`. -/
-theorem map_mul_eq_smul_one {n R S : Type*} [Fintype n] [DecidableEq n]
-    [NonAssocSemiring R] [NonAssocSemiring S] (f : R →+* S) {M J : Matrix n n R} {a : R}
+`M.map f * J.map f = f a • 1`, including for rectangular factors. -/
+theorem map_mul_eq_smul_one {m n R S : Type*} [Fintype m] [DecidableEq n]
+    [NonAssocSemiring R] [NonAssocSemiring S] (f : R →+* S) {M : Matrix n m R} {J : Matrix m n R}
+    {a : R}
     (h : M * J = a • 1) : M.map f * J.map f = f a • 1 := by
   rw [← Matrix.map_mul, h, Matrix.map_smul_one]
 

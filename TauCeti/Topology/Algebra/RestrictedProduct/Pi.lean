@@ -17,7 +17,8 @@ is restricted coordinatewise exactly
 when it is restricted jointly, because the filter is closed under finite intersections. This file
 records that identification `TauCeti.piRestrictedProduct` as a multiplicative equivalence for every
 filter, and shows that it is a homeomorphism for the cofinite filter when the reference sets are
-open (`TauCeti.piRestrictedProductContinuousMulEquiv`).
+open (`TauCeti.piRestrictedProductContinuousMulEquiv`). The finite powers `B iⁿ` of open reference
+subgroups `B i` are again open (`TauCeti.fact_isOpen_subgroupPi`).
 
 Its use is to identify column vectors `n → 𝔸` over a restricted product ring `𝔸`, such as the
 finite adeles of a Dedekind domain, with the restricted product of the column vectors over the
@@ -145,5 +146,22 @@ theorem coe_piRestrictedProductContinuousMulEquiv_symm [Finite n]
     (hU : ∀ j i, IsOpen (U j i : Set (G j i))) :
     ⇑(piRestrictedProductContinuousMulEquiv (n := n) U hU).symm = (piRestrictedProduct U).symm := by
   rfl
+
+section IsOpen
+
+variable {H : ι → Type*} [∀ i, Group (H i)] [∀ i, TopologicalSpace (H i)]
+  {T : ι → Type*} [∀ i, SetLike (T i) (H i)] [∀ i, SubgroupClass (T i) (H i)]
+
+/-- If every `B i` is open, so is every power `B iⁿ` for a finite type `n`. -/
+@[to_additive /-- If every `B i` is open, so is every power `B iⁿ` for a finite type `n`. -/]
+instance fact_isOpen_subgroupPi [Finite n] {B : ∀ i, T i}
+    [hBopen : Fact (∀ i, IsOpen (B i : Set (H i)))] :
+    Fact (∀ i, IsOpen ((Subgroup.pi univ fun _ : n ↦ Subgroup.ofClass (B i) :
+      Subgroup (n → H i)) : Set (n → H i))) :=
+  ⟨fun i ↦ by
+    simpa only [Subgroup.coe_pi, Subgroup.coe_ofClass] using
+      isOpen_set_pi finite_univ fun _ _ ↦ hBopen.out i⟩
+
+end IsOpen
 
 end TauCeti

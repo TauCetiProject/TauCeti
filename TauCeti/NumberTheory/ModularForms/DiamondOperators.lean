@@ -5,6 +5,7 @@ Authors: Chris Birkbeck, The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.NumberTheory.ModularForms.QExpansion
 public import Mathlib.LinearAlgebra.Eigenspace.Basic
 public import Mathlib.LinearAlgebra.Projection
 public import Mathlib.NumberTheory.ModularForms.CuspFormSubmodule
@@ -12,6 +13,9 @@ public import TauCeti.NumberTheory.ModularForms.Basic
 public import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.Units
 public import TauCeti.NumberTheory.ModularForms.SlashActionRat
 import TauCeti.Algebra.Group.Semiconj
+import TauCeti.NumberTheory.ModularForms.Cusps.Basic
+import TauCeti.NumberTheory.ModularForms.QExpansion.Basic
+import TauCeti.RingTheory.PowerSeries.Basic
 
 /-!
 # Diamond operators and modular forms with character
@@ -63,9 +67,10 @@ Hecke pair `(Γ₁(N), Δ₁(N))` from the same source file is not ported here.
   `functionCharSpace k χ`.
 * `slash_mapGL_eq_smul_of_mem_functionCharSpace`,
   `slash_mapGL_eq_self_of_mem_functionCharSpace_of_mem_Gamma1`,
+  `slash_eq_self_of_mem_functionCharSpace`,
   `slash_mapGL_eq_of_mem_functionCharSpace_of_dvd_sub`: a `χ`-invariant function is scaled by
-  `χ(d_g)` under `g ∈ Γ₀(N)`, is invariant under `Γ₁(N)`, and so has a slash by a matrix of
-  `SL(2, ℤ)` that depends only on the lower row modulo `N`.
+  `χ(d_g)` under `g ∈ Γ₀(N)`, is invariant under `Γ₁(N)`, also read in `GL(2, ℝ)`, and so has a
+  slash by a matrix of `SL(2, ℤ)` that depends only on the lower row modulo `N`.
 * `slash_mapGL_eq_diamondOpNat`/`slash_mapGL_eq_diamondOpCuspNat`: rational slashing by a
   suitable `Γ₀(N)` representative is the corresponding natural-indexed diamond operator;
   `slash_mapGL_gamma0Twist_eq_diamondOpNat` and its cusp counterpart specialize to the explicit
@@ -336,6 +341,37 @@ theorem diamondOpCusp_apply_of_mem_cuspFormCharSpace (k : ℤ) (χ : (ZMod N)ˣ 
     diamondOpCusp k d f = (↑(χ d) : ℂ) • f :=
   (mem_cuspFormCharSpace_iff k χ f).mp hf d
 
+/-- Compatibility with every diamond translate includes the ordinary expansion at infinity. -/
+theorem qExpansion_eq_map_of_diamondOpCusp_eq_map {k : ℤ} {σ : ℂ →+* ℂ}
+    {f F : CuspForm ((Gamma1 N).map (mapGL ℝ)) k}
+    (hd : ∀ d : (ZMod N)ˣ, qExpansion 1 (diamondOpCusp k d F) =
+      PowerSeries.map σ (qExpansion 1 (diamondOpCusp k d f))) :
+    qExpansion 1 F = PowerSeries.map σ (qExpansion 1 f) := by
+  simpa only [diamondOpCusp_one, LinearMap.id_apply] using hd 1
+
+/-- If a coefficient map intertwines the expansions of all diamond translates, it transports
+the nebentypus of a cusp form by composition with the induced map on units.
+The argument follows David Kurniadi Angdinata's Apache-2.0
+[LeanBridge](https://github.com/CBirkbeck/LeanBridge) proof in `GaloisAction/Gamma1.lean`,
+commit `ac7c63720660`. -/
+theorem mem_cuspFormCharSpace_of_qExpansion_diamond_eq_map {k : ℤ} (σ : ℂ →+* ℂ)
+    {χ : (ZMod N)ˣ →* ℂˣ}
+    {f F : CuspForm ((Gamma1 N).map (mapGL ℝ)) k} (hf : f ∈ cuspFormCharSpace k χ)
+    (hd : ∀ d : (ZMod N)ˣ, qExpansion 1 (diamondOpCusp k d F) =
+      PowerSeries.map σ (qExpansion 1 (diamondOpCusp k d f))) :
+    F ∈ cuspFormCharSpace k ((Units.map (σ : ℂ →* ℂ)).comp χ) := by
+  rw [mem_cuspFormCharSpace_iff]
+  intro d
+  have hper := one_mem_strictPeriods_Gamma1_map N
+  have hF : qExpansion 1 F = PowerSeries.map σ (qExpansion 1 f) :=
+    qExpansion_eq_map_of_diamondOpCusp_eq_map hd
+  have hQ : qExpansion 1 (diamondOpCusp k d F) = qExpansion 1 (σ (χ d : ℂ) • F) := by
+    simpa only [diamondOpCusp_apply_of_mem_cuspFormCharSpace k χ d hf, FunLike.coe_smul,
+      _root_.ModularForm.qExpansion_smul one_pos hper, PowerSeries.map_smul_eq_smul_map, hF]
+      using hd d
+  simp only [diamondOpCuspHom_apply, MonoidHom.comp_apply, Units.coe_map, MonoidHom.coe_ofClass]
+  exact CuspForm.qExpansion_injective one_pos hper hQ
+
 /-- **A nonzero cusp form determines its nebentypus**: the character spaces of two distinct
 characters meet only in `0`, since `⟨d⟩ f = χ(d) • f = χ'(d) • f` forces `χ(d) = χ'(d)`. -/
 theorem eq_of_mem_cuspFormCharSpace_of_ne_zero {k : ℤ} {χ χ' : (ZMod N)ˣ →* ℂˣ}
@@ -475,6 +511,14 @@ lemma slash_mapGL_eq_self_of_mem_functionCharSpace_of_mem_Gamma1 {k : ℤ}
     (hγ : γ ∈ Gamma1 N) : f ∣[k] mapGL ℝ γ = f := by
   have h := slash_mapGL_eq_smul_of_mem_functionCharSpace hf ⟨γ, Gamma1_le_Gamma0 N hγ⟩
   rwa [(mem_Gamma1_iff_toHomUnits_eq_one _).mp hγ, map_one, Units.val_one, one_smul] at h
+
+/-- A `χ`-invariant function for `Γ₀(N)` is invariant under the image of `Γ₁(N)` in `GL(2, ℝ)`,
+the form of invariance that `ModularForm.ofSlashInvariant` takes. -/
+lemma slash_eq_self_of_mem_functionCharSpace {k : ℤ} {χ : (ZMod N)ˣ →* ℂˣ} {f : ℍ → ℂ}
+    (hf : f ∈ functionCharSpace k χ) : ∀ γ ∈ (Gamma1 N).map (mapGL ℝ), f ∣[k] γ = f := by
+  intro _ hγ
+  obtain ⟨γ, hγN, rfl⟩ := Subgroup.mem_map.mp hγ
+  exact slash_mapGL_eq_self_of_mem_functionCharSpace_of_mem_Gamma1 hf hγN
 
 /-- A `χ`-invariant function for `Γ₀(N)` has the same slash by two matrices of `SL(2, ℤ)` whose
 lower rows agree modulo `N`, since these lie in one right coset of `Γ₁(N)`

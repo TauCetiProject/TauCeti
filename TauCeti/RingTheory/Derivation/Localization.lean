@@ -42,7 +42,8 @@ commutes with localization (`Ideal.map_derivativeIdeal`).
 * `IsLocalization.eq_of_leibniz`: two maps `T → N` satisfying the Leibniz rule and agreeing on
   the image of `A` are equal;
 * `Derivation.extendOfIsLocalization`: the extension of a derivation of `A` to `T`, with
-  `Derivation.extendOfIsLocalization_algebraMap` stating that it extends;
+  `Derivation.extendOfIsLocalization_algebraMap` stating that it extends and
+  `Derivation.extendOfIsLocalization_smul_apply` that it commutes with multiplication by `A`;
 * `Derivation.exists_extendOfIsLocalization_eq_smul`: when `Ω[R⁄k]` is finitely presented over
   `R`, for every derivation `D` of a localization `A` of `R`, there exist `s ∈ S` and a global
   derivation `δ` of `R` whose extension to `A` equals `algebraMap R A s • D`;
@@ -102,6 +103,19 @@ theorem extendOfIsLocalization_algebraMap (S : Submonoid A) [IsLocalization S T]
   rw [← KaehlerDifferential.map_D R R A T]
   -- Keep the differential in the image of `map` so the localization lift simplifies.
   simp [-KaehlerDifferential.map_D]
+
+/-- Extension of derivations to the localization `T` commutes with multiplication by elements of
+`A`. -/
+@[simp]
+theorem extendOfIsLocalization_smul_apply (S : Submonoid A) [IsLocalization S T] (a : A)
+    (D : Derivation R A N) (t : T) :
+    (a • D).extendOfIsLocalization S t = algebraMap A T a • D.extendOfIsLocalization S t :=
+  congrFun (IsLocalization.eq_of_leibniz (T := T) S
+    (δ₁ := ⇑((a • D).extendOfIsLocalization (T := T) S))
+    (δ₂ := fun t ↦ algebraMap A T a • D.extendOfIsLocalization (T := T) S t)
+    (fun x y ↦ leibniz _ x y)
+    (fun x y ↦ by rw [leibniz, smul_add, smul_comm _ x, smul_comm _ y])
+    fun r ↦ by simp [algebraMap_smul]) t
 
 /-- If a derivation `D` of `A` maps `f` outside the prime ideal `Q`, then the image of `f` in the
 local ring `A_Q` does not lie in the square of its maximal ideal. -/

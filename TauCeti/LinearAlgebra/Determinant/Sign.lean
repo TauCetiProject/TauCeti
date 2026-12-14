@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Basic.Sign.Basic
-public import TauCeti.LinearAlgebra.Determinant.DirectSum
+public import TauCeti.LinearAlgebra.Determinant.DirectSum.LinearMap
 public import TauCeti.LinearAlgebra.Determinant.Line
 public import TauCeti.LinearAlgebra.LinearMap.Range
 public import TauCeti.LinearAlgebra.Ray

@@ -159,18 +159,11 @@ theorem hasStableNullspace_iff {X : Matrix m ι ℝ} {S : Finset ι} {ρ : ℝ} 
     rw [div_mul_eq_mul_div, le_div_iff₀ h1ρ]
     nlinarith [(z - x).restrictedL1Norm_nonneg Sᶜ]
   · intro h v hv
-    set xS : EuclideanSpace ℝ ι := WithLp.toLp 2 ((S : Set ι).indicator (WithLp.ofLp v))
-    set xSc : EuclideanSpace ℝ ι := WithLp.toLp 2 (((Sᶜ : Finset ι) : Set ι).indicator
-      (WithLp.ofLp v))
-    have hsplit : xSc - -xS = v := by
-      ext j
-      by_cases hj : j ∈ S <;> simp [xS, xSc, hj]
-    have hcmp := h (-xS) xSc (by rw [← sub_eq_zero, ← map_sub, hsplit, hv])
-    rw [hsplit, div_mul_eq_mul_div, le_div_iff₀ h1ρ] at hcmp
-    have hSS : Sᶜ ∩ S = ∅ := by ext; simp
-    simp only [xS, xSc, restrictedL1Norm_neg, restrictedL1Norm_toLp_indicator, univ_inter, hSS,
-      restrictedL1Norm_empty, mul_zero, add_zero,
-      ← v.restrictedL1Norm_add_restrictedL1Norm_compl S] at hcmp
+    obtain ⟨x, z, hsplit, hx, hz, hxSc⟩ := v.exists_sub_eq_and_restrictedL1Norm_eq S
+    have hcmp := h x z (by rw [← sub_eq_zero, ← map_sub, hsplit, hv])
+    rw [hsplit, hx, hz, hxSc, mul_zero, add_zero, div_mul_eq_mul_div,
+      le_div_iff₀ h1ρ] at hcmp
+    rw [← v.restrictedL1Norm_add_restrictedL1Norm_compl S] at hcmp
     linarith
 
 /-- **Stability of basis pursuit.** If `X` has the stable null space property with constant

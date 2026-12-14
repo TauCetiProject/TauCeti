@@ -56,7 +56,9 @@ elements: over a nonempty directed order every class comes from some family of t
 * `TauCeti.CategoryTheory.cechCohomologyDiagram_map`: the transition map is the map induced by
   any morphism of families.
 * `TauCeti.CategoryTheory.cechComplexHomologyMap_comp_cechCohomologyι`: the structure maps are
-  compatible with the maps induced by morphisms of families.
+  compatible with the maps induced by morphisms of families;
+  `TauCeti.CategoryTheory.homologyMap_cechComplexMap_comp_cechCohomologyι_app` is its component at
+  a presheaf.
 * `TauCeti.CategoryTheory.isZero_cechCohomology_obj`: the Čech cohomology vanishes if every family
   of the system is refined by an empty family of the system.
 * `TauCeti.CategoryTheory.isZero_cechCohomology_obj_succ_of_quasiIso`: the Čech cohomology vanishes
@@ -184,6 +186,19 @@ theorem cechComplexHomologyMap_comp_cechCohomologyι {i j : J} (h : i ≤ j) (φ
   (congrArg (· ≫ cechCohomologyι E hE n j)
     (cechCohomologyDiagram_map A E hE n (homOfLE h) φ)).symm.trans
       (cechCohomologyDiagram_map_comp_cechCohomologyι E hE n (homOfLE h))
+
+/-- The structure maps at a presheaf `P` are compatible with the map on the homology of Čech
+complexes induced by any morphism of families `E j ⟶ E i`, for `i ≤ j`. -/
+@[reassoc]
+theorem homologyMap_cechComplexMap_comp_cechCohomologyι_app {i j : J} (h : i ≤ j)
+    (φ : E j ⟶ E i) (P : Cᵒᵖ ⥤ A) :
+    HomologicalComplex.homologyMap (cechComplexMap P φ) n ≫ (cechCohomologyι E hE n j).app P =
+      (cechCohomologyι E hE n i).app P := by
+  rw [← cechComplexHomologyMap_app]
+  -- the source of the structure map is the homology of the Čech complex after unfolding the
+  -- diagram
+  exact (NatTrans.comp_app _ _ _).symm.trans <|
+    NatTrans.congr_app (cechComplexHomologyMap_comp_cechCohomologyι A E hE n h φ) P
 
 variable (A) in
 /-- The Čech cohomology for the system, as a cocone over the diagram of functors of the presheaf
@@ -354,12 +369,8 @@ theorem cechCohomologyι_app_homologyMap (P : Cᵒᵖ ⥤ ModuleCat.{w} R) {i j 
     ((cechCohomologyι E hE n j).app P).hom
         ((HomologicalComplex.homologyMap (cechComplexMap P φ) n).hom a) =
       ((cechCohomologyι E hE n i).app P).hom a := by
-  have hι : HomologicalComplex.homologyMap (cechComplexMap P φ) n ≫
-      (cechCohomologyι E hE n j).app P = (cechCohomologyι E hE n i).app P := by
-    rw [← cechComplexHomologyMap_app]
-    exact (NatTrans.comp_app _ _ _).symm.trans <| NatTrans.congr_app
-      (cechComplexHomologyMap_comp_cechCohomologyι _ E hE n h φ) _
-  exact (ConcreteCategory.comp_apply _ _ a).symm.trans (ConcreteCategory.congr_hom hι a)
+  exact (ConcreteCategory.comp_apply _ _ a).symm.trans (ConcreteCategory.congr_hom
+    (homologyMap_cechComplexMap_comp_cechCohomologyι_app E hE n h φ P) a)
 
 /-- The map on Čech cohomology for the system induced by a morphism of presheaves of modules
 `α : P ⟶ Q` sends the image of a class `a` of the family `E j` to the image of the class induced

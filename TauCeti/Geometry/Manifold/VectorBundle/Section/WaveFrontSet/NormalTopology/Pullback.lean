@@ -234,7 +234,8 @@ def pullbackCLM : ScalarWaveFrontSpace Γ →L[ℝ] ScalarWaveFrontSpace (f.cove
     -- The reading of `f^* u` near `z` is the scaled Euclidean pullback of the reading at `β`.
     refine ((TauCeti.WaveFrontSpace.smulLeftCLM (g := fun _ ↦
         (Measure.addHaarScalarFactor (Module.finBasis ℝ E).addHaar volume : ℝ) /
-          Measure.addHaarScalarFactor (Module.finBasis ℝ E').addHaar volume) contDiff_const ∘L
+          Measure.addHaarScalarFactor (Module.finBasis ℝ E').addHaar volume) contDiff_const
+          inter_subset_left ∘L
         TauCeti.WaveFrontSpace.inclusionCLM
           (covectorPullback_chartCone_subset_chartCone_covectorPullback α _ hB) ∘L
           P).restrictScalars ℝ ∘L

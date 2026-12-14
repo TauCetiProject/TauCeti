@@ -42,6 +42,15 @@ noncomputable section
 
 variable {X : Scheme.{u}} (A : CommMon (GradedObject ℕ X.Modules)) (d : ℕ) [NeZero d]
 
+/-- The identification of the graded sections of `A^{(d)}` with the Veronese subalgebra of the
+graded sections of `A` is surjective, so it induces a morphism of projective spectra. -/
+theorem irrelevant_le_map_veroneseSectionsGradedHom (U : X.Opens) :
+    HomogeneousIdeal.irrelevant (veroneseGrading (A.gradedSectionsGrading U) d) ≤
+      (HomogeneousIdeal.irrelevant ((A.veronese d).gradedSectionsGrading U)).map
+        (A.veroneseSectionsGradedHom d U) :=
+  HomogeneousIdeal.irrelevant_le_map_of_surjective _
+    (A.veroneseSectionsGradedHom_rightInverse d U).surjective
+
 /-- The projective spectrum of the graded sections of `A^{(d)}` over `U` identifies with that
 of `A`: first identify its graded sections with the Veronese subalgebra of the graded sections
 of `A`, then apply the Veronese isomorphism of projective spectra. -/
@@ -70,8 +79,7 @@ theorem relativeProjVeroneseChartIso_inv (U : X.Opens) :
     (A.relativeProjVeroneseChartIso d U).inv =
       (Proj.veroneseIso (A.gradedSectionsGrading U) d).inv ≫
         Proj.map (A.veroneseSectionsGradedHom d U)
-          (HomogeneousIdeal.irrelevant_le_map_of_surjective _
-            (A.veroneseSectionsGradedHom_rightInverse d U).surjective) := by
+          (A.irrelevant_le_map_veroneseSectionsGradedHom d U) := by
   simp only [relativeProjVeroneseChartIso, Iso.trans_inv, Iso.symm_inv, Proj.mapIso_hom]
 
 /-- The inverse chart comparison sends a standard open of the graded sections of `A^{(d)}`
@@ -137,8 +145,7 @@ theorem relativeProjVeroneseChartIso_inv_naturality
     (A.irrelevant_le_map_restrictGradedSections_toOpensFunctor i)
   refine ((Category.assoc _ _ _).symm.trans ((congrArg
     (· ≫ Proj.map (A.veroneseSectionsGradedHom d V.toOpens)
-      (HomogeneousIdeal.irrelevant_le_map_of_surjective _
-        (veroneseSectionsGradedHom_rightInverse A d V.toOpens).surjective)) h).trans
+      (A.irrelevant_le_map_veroneseSectionsGradedHom d V.toOpens)) h).trans
           (Category.assoc _ _ _))).trans ?_
   apply congrArg (_ ≫ ·)
   exact (Proj.map_comp _ _ _ _).symm.trans ((Proj.map_congr
@@ -172,6 +179,12 @@ of the base this is `relativeProjVeroneseChartIso`. -/
 def relativeProjVeroneseIso : (A.veronese d).relativeProj ≅ A.relativeProj :=
   HasColimit.isoOfNatIso (A.relativeProjVeroneseFunctorIso d)
 
+/-- The forward map of the relative Veronese isomorphism is the colimit comparison. -/
+theorem relativeProjVeroneseIso_hom_def :
+    (A.relativeProjVeroneseIso d).hom =
+      (HasColimit.isoOfNatIso (A.relativeProjVeroneseFunctorIso d)).hom :=
+  (rfl)
+
 /-- On the chart over an affine open, the relative Veronese isomorphism is the Veronese
 isomorphism of the projective spectra of graded sections. -/
 @[reassoc (attr := simp)]
@@ -179,6 +192,34 @@ theorem relativeProjCover_f_relativeProjVeroneseIso_hom (U : X.AffineZariskiSite
     (A.veronese d).relativeProjCover.f U ≫ (A.relativeProjVeroneseIso d).hom =
       (A.relativeProjVeroneseChartIso d U.toOpens).hom ≫ A.relativeProjCover.f U :=
   HasColimit.ι_isoOfNatIso_hom (A.relativeProjVeroneseFunctorIso d) U
+
+/-- The preimage of an open `W` of `Proj_X(A)` in the chart over `U` is its preimage along the
+inverse chart comparison followed by the chart of `Proj_X(A^{(d)})` and the Veronese isomorphism. -/
+theorem colimit_ι_preimage_eq_veroneseIso_inv_preimage (U : X.AffineZariskiSite)
+    (W : (colimit A.relativeProjGluingData.functor).Opens) :
+    colimit.ι A.relativeProjGluingData.functor U ⁻¹ᵁ W =
+      (Proj.veroneseIso (A.gradedSectionsGrading U.toOpens) d).inv ⁻¹ᵁ
+        (Proj.map (A.veroneseSectionsGradedHom d U.toOpens)
+          (A.irrelevant_le_map_veroneseSectionsGradedHom d U.toOpens) ⁻¹ᵁ
+            (colimit.ι (A.veronese d).relativeProjGluingData.functor U ⁻¹ᵁ
+              ((HasColimit.isoOfNatIso (A.relativeProjVeroneseFunctorIso d)).hom ⁻¹ᵁ W))) := by
+  ext z
+  -- `erw` unfolds the chart and colimit carriers when evaluating scheme compositions.
+  have hchart : (A.relativeProjVeroneseIso d).hom
+      ((A.veronese d).relativeProjCover.f U
+        ((A.relativeProjVeroneseChartIso d U.toOpens).inv z)) = A.relativeProjCover.f U z := by
+    have h : (A.relativeProjVeroneseChartIso d U.toOpens).inv ≫
+        (A.veronese d).relativeProjCover.f U ≫ (A.relativeProjVeroneseIso d).hom =
+        A.relativeProjCover.f U := by
+      erw [A.relativeProjCover_f_relativeProjVeroneseIso_hom, Iso.inv_hom_id_assoc]
+    exact congrArg (fun f ↦ f z) h
+  have hinv : (A.relativeProjVeroneseChartIso d U.toOpens).inv z =
+      Proj.map (A.veroneseSectionsGradedHom d U.toOpens)
+        (A.irrelevant_le_map_veroneseSectionsGradedHom d U.toOpens)
+        ((Proj.veroneseIso (A.gradedSectionsGrading U.toOpens) d).inv z) := by
+    erw [A.relativeProjVeroneseChartIso_inv, Scheme.Hom.comp_apply]
+  rw [hinv] at hchart
+  exact (congrArg (· ∈ W) hchart.symm).to_iff
 
 /-- The inverse relative Veronese isomorphism is the inverse chart comparison on every
 affine open of the base. -/

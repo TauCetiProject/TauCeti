@@ -19,7 +19,7 @@ import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
 import TauCeti.Analysis.Calculus.ContinuousLinearMapInverse
 import TauCeti.MeasureTheory.Function.Lp.FrechetKolmogorov
 import TauCeti.MeasureTheory.Integral.Rectangle
-import TauCeti.MeasureTheory.Measure.Haar.Prod
+import TauCeti.MeasureTheory.Measure.Haar.Prod.Basic
 import TauCeti.Topology.Algebra.Order.Floor
 import TauCeti.Topology.Compactness.Normed
 
@@ -338,11 +338,25 @@ theorem coeFn_derivSL (x : W1p V p) :
     derivSL p x =ᵐ[stripMeasure] fun z ↦ ((x : Lp (V × V × V) p stripMeasure) z).2.1 :=
   ((ContinuousLinearMap.fst ℝ V V).comp (ContinuousLinearMap.snd ℝ V (V × V))).coeFn_compLpL _
 
+/-- The `s`-derivative of an element of `W1p V p` is the projection to the second component
+applied pointwise to its jet. -/
+theorem derivSL_eq_compLpL (x : W1p V p) :
+    derivSL p x = ((ContinuousLinearMap.fst ℝ V V).comp
+      (ContinuousLinearMap.snd ℝ V (V × V))).compLpL p stripMeasure x :=
+  (rfl)
+
 /-- The `t`-derivative of an element of `W1p V p` is represented by the third component of its
 jet. -/
 theorem coeFn_derivTL (x : W1p V p) :
     derivTL p x =ᵐ[stripMeasure] fun z ↦ ((x : Lp (V × V × V) p stripMeasure) z).2.2 :=
   ((ContinuousLinearMap.snd ℝ V V).comp (ContinuousLinearMap.snd ℝ V (V × V))).coeFn_compLpL _
+
+/-- The `t`-derivative of an element of `W1p V p` is the projection to the third component
+applied pointwise to its jet. -/
+theorem derivTL_eq_compLpL (x : W1p V p) :
+    derivTL p x = ((ContinuousLinearMap.snd ℝ V V).comp
+      (ContinuousLinearMap.snd ℝ V (V × V))).compLpL p stripMeasure x :=
+  (rfl)
 
 /-- The `W^{1,p}` norm of an element of `W1p V p` is at most the sum of the `Lᵖ` norms of the
 three components `ξ`, `ξ_s`, `ξ_t` of its jet. -/
@@ -388,11 +402,8 @@ theorem jetLp_eq_strip (ξ : testSection V) :
   exact MemLp.toLp_congr _ _ (by rw [Submodule.coe_inclusion])
 
 /-- `H1` of the cylinder lies in `H1` of the strip with no boundary conditions. -/
-theorem H1_le_strip : H1 V ≤ StripSobolev.H1 (⊤ : Submodule ℝ V) ⊤ := by
-  rw [H1, W1p, StripSobolev.H1, jetClosure_def 2, jetClosure_def 2]
-  refine Submodule.topologicalClosure_mono ?_
-  rintro _ ⟨ξ, rfl⟩
-  exact ⟨Submodule.inclusion testSection_le_strip ξ, (jetLp_eq_strip ξ).symm⟩
+theorem H1_le_strip : H1 V ≤ StripSobolev.H1 (⊤ : Submodule ℝ V) ⊤ :=
+  jetClosure_mono testSection_le_strip
 
 /-- The value of an element of `H1` is its value as an element of `H1` of the strip with no
 boundary conditions. -/
@@ -486,7 +497,8 @@ private theorem mem_closure_image_jetLp (x : W1p V p) (hx : ‖x‖ < 2) :
   rintro _ ⟨hnorm, ξ, rfl⟩
   refine ⟨ξ, ?_, rfl⟩
   rw [mem_ofPred_eq, norm_jetLp p] at hnorm
-  simpa using (ENNReal.le_ofReal_iff_toReal_le (memLp_jet ξ.property p).ne (by norm_num)).2 hnorm.le
+  simpa using (ENNReal.le_ofReal_iff_toReal_le (memLp_jet ξ.property p).eLpNorm_ne_top
+    (by norm_num)).2 hnorm.le
 
 /-- **Rellich's theorem on the cylinder.** For `1 ≤ p < ∞`, the value on the compact piece
 `[-T, T] × [0, 1]` is a compact operator from `W^{1,p}(ℝ × S¹, V)` to `Lᵖ`. -/
@@ -518,7 +530,9 @@ theorem isCompactOperator_restrictValue_comp_subtypeL [FiniteDimensional ℝ V] 
       {ξ | eLpNorm (jet (ξ : ℝ × ℝ → V)) p stripMeasure ≤ 2}) ⊆ Res '' S := by
     rintro _ ⟨_, ⟨ξ, hξ, rfl⟩, rfl⟩
     have hmem : MemLp (fun z ↦ χ z • (ξ : ℝ × ℝ → V) z) p volume :=
-      (hest ξ ξ.property).2.1.trans_lt (ENNReal.mul_lt_top (by simp) (memLp_jet ξ.property p))
+      (memLp_iff_eLpNorm_of_ne_zero (zero_lt_one.trans_le (Fact.out : 1 ≤ p)).ne').2 <|
+        (hest ξ ξ.property).2.1.trans_lt
+        (ENNReal.mul_lt_top (by simp) (memLp_jet ξ.property p).eLpNorm_lt_top)
     refine ⟨hmem.toLp _, ⟨ξ, ξ.property, hξ, hmem.coeFn_toLp⟩, Lp.ext ?_⟩
     have h₁ := coeFn_restrictValue p T (jetLp p (testSection V) ξ)
     have h₂ : (jetLp p (testSection V) ξ : ℝ × ℝ → V × V × V) =ᵐ[stripMeasure.restrict rect]

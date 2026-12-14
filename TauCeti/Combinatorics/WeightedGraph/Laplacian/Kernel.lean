@@ -5,9 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Matrix.Spectrum
 public import Mathlib.LinearAlgebra.Matrix.PosDef
 public import TauCeti.Combinatorics.WeightedGraph.Laplacian.Basic
 import Mathlib.Algebra.Order.Star.Real
+import TauCeti.Analysis.Matrix.Eigenvalues.Basic
 
 /-!
 # The quadratic form and the kernels of the weighted Laplacians
@@ -22,6 +24,11 @@ vertices of degree `0`, whose rows and columns of `L` vanish, the diagonal matri
 kernels of `𝓛` and of the random-walk Laplacian `L_rw = D⁻¹ L` have the same dimension.
 
 ## Main results
+
+* `TauCeti.WeightedGraph.rank_normalizedLaplacian_add_card_connectedComponent`: the rank of
+  `𝓛` and the number of connected components sum to the number of vertices.
+* `TauCeti.WeightedGraph.eigenvalues₀_normalizedLaplacian_eq_zero`: the smallest sorted
+  eigenvalue of `𝓛` vanishes.
 
 * `TauCeti.WeightedGraph.laplacian_quadForm`: the quadratic form of `L`, and the positive
   semidefiniteness of `L` and of `𝓛`; `TauCeti.WeightedGraph.posSemidef_normalizedLaplacian`
@@ -177,5 +184,27 @@ theorem finrank_ker_normalizedLaplacian [Fintype (positiveGraph W).ConnectedComp
     exact (e.symm.finrank_map_eq _).trans hdim
   · rw [toLin'_apply', randomWalkLaplacian_def,
       ker_mulVecLin_diagonal_mul_laplacian hW.nonneg (fun i hi ↦ inv_ne_zero hi), hdim]
+
+/-- The rank of the normalized Laplacian of a weighted graph and the number of connected
+components of its graph of positive weights add up to the number of vertices. -/
+theorem rank_normalizedLaplacian_add_card_connectedComponent {W : Matrix V V ℝ}
+    [Fintype (positiveGraph W).ConnectedComponent] (hW : IsWeightedGraph W) :
+    (normalizedLaplacian W).rank + Fintype.card (positiveGraph W).ConnectedComponent =
+      Fintype.card V := by
+  have hk := (finrank_ker_normalizedLaplacian hW).2.1
+  rw [toLin'_apply'] at hk
+  have h := LinearMap.finrank_range_add_finrank_ker (normalizedLaplacian W).mulVecLin
+  rwa [Module.finrank_fintype_fun_eq_card, hk, finrank_range_mulVecLin] at h
+
+/-- The sorted eigenvalues of the normalized Laplacian vanish from the index `n - 1` on: the
+smallest eigenvalue is `0`. -/
+theorem eigenvalues₀_normalizedLaplacian_eq_zero {W : Matrix V V ℝ}
+    (hW : IsWeightedGraph W) (i : Fin (Fintype.card V)) (hi : Fintype.card V - 2 < i) :
+    (posSemidef_normalizedLaplacian hW).isHermitian.eigenvalues₀ i = 0 := by
+  classical
+  have hrk := rank_normalizedLaplacian_add_card_connectedComponent hW
+  have : Nonempty V := Fintype.card_pos_iff.mp (Nat.zero_lt_of_lt i.isLt)
+  have hcc : 0 < Fintype.card (positiveGraph W).ConnectedComponent := Fintype.card_pos
+  exact ((posSemidef_normalizedLaplacian hW).eigenvalues₀_eq_zero_iff i).2 (by omega)
 
 end TauCeti.WeightedGraph

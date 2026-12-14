@@ -40,7 +40,7 @@ Since the fibre-class maps also commute with the differentials
 (`TauCeti.TopCat.singularHomologyδ_comp_serreFiberClassMap`), they form an isomorphism from the
 row `q = 0` of the first page to the cellular chain complex of `(C, D)` with coefficients in
 `H₀(F)`. Its homology is the identification `E²_{n,0} ≅ Hₙ(C, D; H₀(F))` of the row `q = 0` of the
-second page (`TauCeti.TopCat.serreSpectralSequenceSecondPageXIsoTwistedHomology`).
+second page (`TauCeti.TopCat.serreSpectralSequenceSecondPageXRowZeroIsoTwistedHomology`).
 
 ## Main results
 
@@ -89,14 +89,6 @@ section Cell
 
 variable (hp : serreFibrations p) (R : Type u) [Ring R]
 
-omit [T2Space B] in
-variable (p) in
-/-- The base change square of `p` along the characteristic map of an `n`-cell `j`. -/
-private lemma cellULiftMap_commSq (n : ℕ) (j : cell C n) :
-    CommSq (_root_.TopCat.pullbackSnd (cellULiftMap C n j) p)
-      (_root_.TopCat.pullbackFst (cellULiftMap C n j) p) p (cellULiftMap C n j) :=
-  (IsPullback.of_isLimit (_root_.TopCat.pullbackConeIsLimit (cellULiftMap C n j) p)).flip.toCommSq
-
 /-- The identification of the local system of `H₀` of the fibres of the pullback `Pⱼ ⟶ Dⁿ` of `p`
 along the characteristic map of `j` with the pullback of the local system `H₀(F)` of `p` along that
 characteristic map, read on the skeletal pair. -/
@@ -105,8 +97,7 @@ private def cellBallFiberSystemMap (n : ℕ) (j : cell C n) :
         (ModuleCat.of R R) 0 ⟶
       (LocalCoefficientSystem.pullback (TopPair.Hom.fst (cellULiftPairMap C n j)).hom).obj
         (skeletonSystem C (serreFiberLocalSystemOn C R hp 0) (n + 1)) :=
-  (cellULiftMap_commSq p n j).serreFiberLocalSystemMap
-      (mem_serreFibrations_pullbackFst hp (cellULiftMap C n j)) hp (ModuleCat.of R R) 0 ≫
+  (serreFiberLocalSystemPullbackFstIso hp (ModuleCat.of R R) (cellULiftMap C n j) 0).hom ≫
     ((LocalCoefficientSystem.pullbackCompIso (Y := skeletonObj C (n + 1))
       (TopPair.Hom.fst (cellULiftPairMap C n j)).hom
       ((⟨Subtype.val, continuous_subtypeVal⟩ : C(_root_.TopCat.of C, B)).comp
@@ -150,30 +141,13 @@ private lemma cellDiskPullbackPairMap_comp_preimageSkeletonPairProj_fst (n : ℕ
     ConcreteCategory.comp_apply]
   exact apply_cellDiskPullbackPairMap_fst n j x
 
-omit [T2Space B] in
-include hp in
-/-- The class of a point of `E` in its fibre, read in the local system of `H₀` of the fibres,
-does not depend on how the base point of the fibre is written. -/
-private lemma singularHomology₀Section_comp_serreFiberLocalSystemObjIso_inv_comp_eqToHom
-    {b b' : B} (h : b = b') (y : p.fiber b) (y' : p.fiber b') (hy : (y : E) = y')
-    (hL : (serreFiberLocalSystem hp (ModuleCat.of R R) 0).obj ⟨b⟩ =
-      (serreFiberLocalSystem hp (ModuleCat.of R R) 0).obj ⟨b'⟩) :
-    (singularHomology₀Section (ModuleCat.of R R) y ≫
-        (serreFiberLocalSystemObjIso hp (ModuleCat.of R R) 0 ⟨b⟩).inv) ≫ eqToHom hL =
-      singularHomology₀Section (ModuleCat.of R R) y' ≫
-        (serreFiberLocalSystemObjIso hp (ModuleCat.of R R) 0 ⟨b'⟩).inv := by
-  subst h
-  obtain rfl : y = y' := Subtype.ext hy
-  rw [eqToHom_refl, Category.comp_id]
-
 /-- On the fibre over a point `b` of the disk, the identification
 `TauCeti.TopCat.cellBallFiberSystemMap` is the map induced on `H₀` by the identification of the
 fibre of `Pⱼ ⟶ Dⁿ` over `b` with a fibre of `p`. -/
 private lemma cellBallFiberSystemMap_app (n : ℕ) (j : cell C n)
     (b : FundamentalGroupoid (_root_.TopCat.of (closedBall (0 : ULift.{u} (Fin n → ℝ)) 1))) :
     (cellBallFiberSystemMap hp R n j).app b =
-      ((cellULiftMap_commSq p n j).serreFiberLocalSystemMap
-        (mem_serreFibrations_pullbackFst hp (cellULiftMap C n j)) hp (ModuleCat.of R R) 0).app
+      (serreFiberLocalSystemPullbackFstIso hp (ModuleCat.of R R) (cellULiftMap C n j) 0).hom.app
         b := by
   simp only [cellBallFiberSystemMap]
   -- `erw` throughout: the skeletal system lives on `skeletonObj C (n + 1)`, which is the ambient
@@ -214,16 +188,17 @@ private lemma singularHomologyMap_cellDiskPullbackPairMap_comp_serreFiberClassMa
   erw [NatTrans.comp_app, NatTrans.comp_app, NatTrans.comp_app, TopPair.pullbackSection_app,
     eqToHom_app, TopPair.fstPullbackCompIso_inv_app, serreSkeletonFiberClassSection_app,
     serreFiberClassSection_app, LocalCoefficientSystem.pullback_map_app, cellBallFiberSystemMap_app,
-    CommSq.serreFiberLocalSystemMap_app]
+    serreFiberLocalSystemPullbackFstIso_hom_app]
   -- Both sides are the class of the point `x.2` of `E` in its fibre; on the right it is the image
   -- of the class of `x` in its fibre of `Pⱼ ⟶ Dⁿ` under the identification of the two fibres.
-  refine (singularHomology₀Section_comp_serreFiberLocalSystemObjIso_inv_comp_eqToHom hp R ?_ _
-    ((cellULiftMap_commSq p n j).fiberMap _ ⟨x.as, ?_⟩) ?_ _).trans ?_
+  refine (singularHomology₀Section_comp_serreFiberLocalSystemObjIso_inv_comp_eqToHom hp
+    (ModuleCat.of R R) ?_ _
+    ((p.fiberPullbackFstIso (cellULiftMap C n j) _).hom ⟨x.as, ?_⟩) ?_ _).trans ?_
   · exact apply_cellDiskPullbackPairMap_fst n j x.as
   · exact (TopPair.ofSubsetMap_fst_apply (_root_.TopCat.pullbackFst (cellULiftMap C n j) p) _
       x.as).symm
   · exact (coe_cellDiskPullbackPairMap_fst_apply n j x.as).trans
-      ((cellULiftMap_commSq p n j).fiberMap_apply_coe
+      (p.fiberPullbackFstIso_hom_apply_coe (cellULiftMap C n j)
         (TopPair.Hom.fst (cellDiskPullbackPairProj p n j) x.as) ⟨x.as, _⟩).symm
   refine Eq.trans ?_ (Category.comp_id _).symm
   refine Eq.trans ?_ (Category.assoc _ _ _).symm
@@ -234,14 +209,10 @@ private lemma singularHomologyMap_cellDiskPullbackPairMap_comp_serreFiberClassMa
 the fibres of the pullback `Pⱼ ⟶ Dⁿ` are the fibres of `p`. -/
 private lemma isIso_cellBallFiberSystemMap (n : ℕ) (j : cell C n) :
     IsIso (cellBallFiberSystemMap hp R n j) := by
-  have := (cellULiftMap_commSq p n j).isIso_serreFiberLocalSystemMap
-    (mem_serreFibrations_pullbackFst hp (cellULiftMap C n j)) hp (ModuleCat.of R R) 0 fun b ↦ by
-      rw [CommSq.fiberMap_pullbackSnd]
-      exact (mem_weakEquivalences_iff _).1 (weakEquivalences.of_isIso _)
   -- The comparisons of iterated pullbacks are isomorphisms; instance search does not match the
   -- intermediate systems, which agree only up to unfolding the pullbacks, so the composite
   -- instance is supplied.
-  exact @IsIso.comp_isIso _ _ _ _ _ _ _ this
+  exact @IsIso.comp_isIso _ _ _ _ _ _ _ (Iso.isIso_hom _)
     (@IsIso.comp_isIso _ _ _ _ _ _ _ (Iso.isIso_hom _) (Functor.map_isIso _ _))
 
 /-- The comparison of the relative homology of the lifted closed ball and of the Euclidean disk,

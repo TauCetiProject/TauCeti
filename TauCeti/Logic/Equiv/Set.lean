@@ -16,12 +16,18 @@ An equivalence `e : α ≃ β` carries `s` onto `t`, in the sense that `e x ∈ 
 The preimage of `{y}` under `e` is `{e.symm y}` (`Equiv.preimage_singleton`). Together with
 `Set.preimage_comp`, this identifies fibres after relabelling the base by an equivalence.
 
+If an equivalence `e` maps `s` onto `t`, its inverse maps `t` into `s`
+(`Equiv.symm_apply_mem_of_image_eq`). If `f '' s` and `g '' t` are disjoint for an equivalence
+`g`, then `g.symm` sends no point of `f '' s` into `t`
+(`Equiv.symm_apply_notMem_of_disjoint_image`).
+
 An image equality on a patch restricts to a preimage equality on any smaller patch
 (`Equiv.preimage_inter_of_image_inter`).
 
 A map `g : α → β` that agrees on `s` with an equivalence `s ≃ t` is a bijection from `s` onto `t`
 (`Equiv.bijOn_of_coe_eq`). This is a converse to `Set.BijOn.equiv`, which turns a bijection
-between sets into an equivalence of the subtypes.
+between sets into an equivalence of the subtypes, and `Set.BijOn.equiv_apply` says that this
+equivalence acts as the map.
 
 An injective map `f : α → β` identifies `β` with the sum of `α` and the complement of the range
 of `f` (`Equiv.ofInjectiveSumCompl`).
@@ -49,6 +55,19 @@ theorem preimage_inter_of_image_inter {α β : Type*} (e : α ≃ β)
   · rintro ⟨hxT, hxB⟩
     have hxS : e x ∈ S ∩ U := himage ▸ mem_image_of_mem e ⟨hxT, hB hxB⟩
     exact ⟨hxS.1, hxB⟩
+
+/-- If `f '' s` and `g '' t` are disjoint for an equivalence `g`, then `g.symm` sends no point of
+`f '' s` into `t`. -/
+theorem symm_apply_notMem_of_disjoint_image {α β γ : Type*} {f : α → β} (g : γ ≃ β)
+    {s : Set α} {t : Set γ} (h : Disjoint (f '' s) (g '' t)) {u : α} (hu : u ∈ s) :
+    g.symm (f u) ∉ t := fun hmem ↦
+  Set.disjoint_left.mp h ⟨u, hu, rfl⟩ ⟨_, hmem, g.apply_symm_apply _⟩
+
+/-- If an equivalence `e` maps `s` onto `t`, then its inverse maps every point of `t` into `s`. -/
+theorem symm_apply_mem_of_image_eq {α β : Type*} {e : α ≃ β} {s : Set α} {t : Set β}
+    (he : e '' s = t) {y : β} (hy : y ∈ t) : e.symm y ∈ s := by
+  rw [← he] at hy
+  exact Set.mem_image_equiv.1 hy
 
 /-- The preimage of a singleton under an equivalence is the singleton of its inverse image. -/
 @[simp]
@@ -110,3 +129,14 @@ theorem ofPreimageEquiv_apply_of_eq {α β γ : Type*} {f : α → γ} {g : β �
   rfl
 
 end Equiv
+
+namespace Set.BijOn
+
+variable {α β : Type*} {s : Set α} {t : Set β} {f : α → β}
+
+/-- The equivalence `h.equiv f : s ≃ t` given by a bijection `f` from `s` onto `t` acts as `f`. -/
+@[simp]
+theorem equiv_apply (h : BijOn f s t) (x : s) : (h.equiv f x : β) = f x := by
+  simp only [BijOn.equiv, Equiv.ofBijective_apply, MapsTo.val_restrict_apply]
+
+end Set.BijOn

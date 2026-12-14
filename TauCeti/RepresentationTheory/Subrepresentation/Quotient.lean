@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.Subrepresentation
+import TauCeti.LinearAlgebra.Submodule.Quotient
 
 /-!
 # The quotient by a subrepresentation
@@ -35,6 +36,8 @@ complement.
   intertwining map.
 * `Subrepresentation.quotientEquivOfIsCompl`: the quotient by a subrepresentation is equivalent to
   any complementary subrepresentation.
+* `Representation.IntertwiningMap.equivOfSurjectiveOfKerEq`: two surjective intertwining maps with
+  the same kernel have equivalent targets, by the first isomorphism theorem.
 -/
 
 public section
@@ -117,3 +120,42 @@ theorem sub_quotientEquivOfIsCompl_apply_mk_mem {ρ₁ ρ₂ : Subrepresentation
     Representation.Equiv.symm_apply_apply]
 
 end Subrepresentation
+
+namespace Representation.IntertwiningMap
+
+variable {A G V W W' : Type*} [Ring A] [Monoid G] [AddCommGroup V] [Module A V]
+  [AddCommGroup W] [Module A W] [AddCommGroup W'] [Module A W'] {ρ : Representation A G V}
+  {σ : Representation A G W} {τ : Representation A G W'}
+
+/-- **Surjective intertwining maps with the same kernel have equivalent targets.** For surjective
+`f : ρ → σ` and `g : ρ → τ` with `ker f = ker g`, the map `f v ↦ g v` is an equivalence of
+representations: its linear part is `LinearMap.equivOfSurjectiveOfKerEq`, both targets being the
+quotient of `ρ` by the common kernel. -/
+noncomputable def equivOfSurjectiveOfKerEq (f : ρ.IntertwiningMap σ) (g : ρ.IntertwiningMap τ)
+    (hf : Function.Surjective f) (hg : Function.Surjective g) (h : f.ker = g.ker) : σ.Equiv τ :=
+  Representation.Equiv.mk (f.toLinearMap.equivOfSurjectiveOfKerEq g.toLinearMap hf hg
+      (congrArg Subrepresentation.toSubmodule h)) fun x ↦ LinearMap.ext fun w ↦ by
+    obtain ⟨v, rfl⟩ := hf w
+    have he (v : V) := LinearMap.equivOfSurjectiveOfKerEq_apply f.toLinearMap g.toLinearMap hf hg
+      (congrArg Subrepresentation.toSubmodule h) v
+    simp only [IntertwiningMap.toLinearMap_apply] at he
+    simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap]
+    rw [← f.isIntertwining, he, he, g.isIntertwining]
+
+/-- The equivalence `equivOfSurjectiveOfKerEq f g hf hg h` sends `f v` to `g v`. -/
+@[simp]
+theorem equivOfSurjectiveOfKerEq_apply (f : ρ.IntertwiningMap σ) (g : ρ.IntertwiningMap τ)
+    (hf : Function.Surjective f) (hg : Function.Surjective g) (h : f.ker = g.ker) (v : V) :
+    equivOfSurjectiveOfKerEq f g hf hg h (f v) = g v :=
+  -- The underlying linear equivalence is `LinearMap.equivOfSurjectiveOfKerEq`.
+  LinearMap.equivOfSurjectiveOfKerEq_apply f.toLinearMap g.toLinearMap hf hg
+    (congrArg Subrepresentation.toSubmodule h) v
+
+/-- The inverse of `equivOfSurjectiveOfKerEq f g hf hg h` sends `g v` to `f v`. -/
+@[simp]
+theorem equivOfSurjectiveOfKerEq_symm_apply (f : ρ.IntertwiningMap σ) (g : ρ.IntertwiningMap τ)
+    (hf : Function.Surjective f) (hg : Function.Surjective g) (h : f.ker = g.ker) (v : V) :
+    (equivOfSurjectiveOfKerEq f g hf hg h).symm (g v) = f v := by
+  rw [← equivOfSurjectiveOfKerEq_apply f g hf hg h v, Equiv.symm_apply_apply]
+
+end Representation.IntertwiningMap

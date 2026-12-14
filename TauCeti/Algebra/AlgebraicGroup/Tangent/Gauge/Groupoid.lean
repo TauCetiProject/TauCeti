@@ -29,7 +29,10 @@ Two connections are isomorphic exactly when they lie in one gauge orbit.
 Along an algebra map `φ : B → C` intertwining `D` with a derivation `D'` of `C`, applying `φ` to
 connections and to points is a **base-change functor** `Derivation.GaugeGroupoid.map`, by
 naturality of the gauge action (`Derivation.mapValue_pointGauge`). Base change preserves
-identities and composites, and it is faithful along an injective `φ`.
+identities and composites, and it is faithful along an injective `φ`. Along a jointly injective
+family of base changes, an arrow is recovered from its base changes once its gauge transformation
+is: since base change is injective on connections, a point whose base changes carry the base
+changes of `A` to those of `A'` carries `A` to `A'`.
 
 For `B = R⸨t⸩` and `D = d/dt`, this is the groupoid of connections `d + A dt` on the trivial
 `G`-torsor over the punctured formal disc, with the formal loop group `G(R⸨t⸩)` acting by gauge
@@ -56,6 +59,10 @@ transformations.
 * `Derivation.GaugeGroupoid.map_id`, `Derivation.GaugeGroupoid.map_comp`: base change is
   functorial.
 * `Derivation.GaugeGroupoid.faithful_map`: base change along an injective map is faithful.
+* `Derivation.GaugeGroupoid.exists_gauge_eq_and_map_map_eq`: along a jointly injective family of
+  base changes, a point whose base changes label arrows between the base changes of two
+  connections labels an arrow between them. This is the step from descent of points to descent of
+  arrows.
 
 ## References
 
@@ -225,6 +232,14 @@ theorem map_obj_objEquiv (A : Derivation R H (Bialgebra.CounitAlgebra R H B)) :
   letI := D'.pointGaugeMulAction (H := H)
   ActionCategory.map_obj _ _ A
 
+/-- Base change sends the connection of `X` to `φ` composed with it. -/
+@[simp]
+theorem objEquiv_symm_map_obj (X : D.GaugeGroupoid H) :
+    (objEquiv D').symm ((map φ D' hφ).obj X) = mapValue φ ((objEquiv D).symm X) :=
+  letI := D.pointGaugeMulAction (H := H)
+  letI := D'.pointGaugeMulAction (H := H)
+  ActionCategory.back_map_obj _ _ X
+
 /-- Base change sends the gauge transformation `g` to `φ ∘ g`. -/
 @[simp]
 theorem gauge_map {a b : D.GaugeGroupoid H} (f : a ⟶ b) :
@@ -259,6 +274,31 @@ theorem faithful_map (hφinj : Function.Injective φ) : (map (H := H) φ D' hφ)
   ActionCategory.faithful_map _ _ (AlgHom.mapValue_injective hφinj)
 
 end Map
+
+section Descent
+
+/-- **Arrows from compatible base changes.** Let `φ i : B → C i` be a jointly injective family of
+algebra maps intertwining `D` with derivations `D' i`, and let `f i` be arrows between the base
+changes of `a` and `b` along `φ i`. If the gauge transformations of all the `f i` are the base
+changes of one point `g ∈ G(B)`, then `g` labels an arrow `a ⟶ b` whose base changes are the
+`f i`. -/
+theorem exists_gauge_eq_and_map_map_eq {ι : Type*} {C : ι → Type*} [∀ i, CommRing (C i)]
+    [∀ i, Algebra R (C i)] (φ : ∀ i, B →ₐ[R] C i) (D' : ∀ i, Derivation R (C i) (C i))
+    (hφ : ∀ i b, D' i (φ i b) = φ i (D b)) (hφinj : ∀ x y, (∀ i, φ i x = φ i y) → x = y)
+    {a b : D.GaugeGroupoid H} (f : ∀ i, (map (φ i) (D' i) (hφ i)).obj a ⟶ (map _ _ (hφ i)).obj b)
+    (g : WithConv (H →ₐ[R] B)) (hg : ∀ i, AlgHom.mapValue (φ i) g = gauge (f i)) :
+    ∃ f₀ : a ⟶ b, gauge f₀ = g ∧ ∀ i, (map (φ i) (D' i) (hφ i)).map f₀ = f i := by
+  obtain ⟨A, rfl⟩ := (objEquiv D).surjective a
+  obtain ⟨A', rfl⟩ := (objEquiv D).surjective b
+  have hA : D.pointGauge g A = A' := by
+    refine eq_of_forall_mapValue_eq φ hφinj fun i => ?_
+    have h := pointGauge_gauge (f i)
+    rw [objEquiv_symm_map_obj, objEquiv_symm_map_obj, Equiv.symm_apply_apply,
+      Equiv.symm_apply_apply, ← hg i] at h
+    rw [mapValue_pointGauge D (φ i) (D' i) (hφ i), h]
+  exact ⟨homMk g hA, gauge_homMk g hA, fun i => hom_ext (by rw [gauge_map, gauge_homMk, hg i])⟩
+
+end Descent
 
 end GaugeGroupoid
 

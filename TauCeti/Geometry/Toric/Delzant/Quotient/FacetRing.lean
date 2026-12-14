@@ -23,6 +23,13 @@ field of coefficients, the degree-`m` part of the facet ring has dimension `b_(2
 (`TauCeti.Toric.IsDelzant.finrank_facetRingHomogeneousSubmodule_eq_bettiNumber`): the facet ring
 has the additive structure of the cohomology of the toric manifold, degree by degree.
 
+In the top degree `n = dim V`, exactly one vertex has `n` descending edges
+(`TauCeti.Toric.IsDelzant.existsUnique_card_descendingFacets_eq_finrank`), so the top Betti
+number of the `2n`-dimensional toric manifold is `b_(2n)(M_Δ) = 1` over every division ring
+(`TauCeti.Toric.IsDelzant.bettiNumber_delzantQuotient_two_mul_finrank`), matching the degree-`n`
+part of the facet ring, which is spanned freely by the point class
+(`TauCeti.Toric.IsDelzant.facetRingHomogeneousSubmodule_finrank_eq_span_pointClass`).
+
 ## Main results
 
 * `TauCeti.Toric.IsDelzant.finrank_facetRingHomogeneousSubmodule_eq_bettiNumber`: the degree-`m`

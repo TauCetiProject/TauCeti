@@ -34,8 +34,9 @@ reversal involutive.
 
 ## Main results
 
-* `TauCeti.Quiver.finite_of_finite_totalPath`: a quiver with finitely many indexed paths has
-  finitely many vertices.
+* `TauCeti.Quiver.finite_of_finite_totalPath` and `TauCeti.Quiver.finite_path_of_finite_totalPath`:
+  a quiver with finitely many indexed paths has finitely many vertices, and finitely many paths
+  between any two of them.
 * `TauCeti.Quiver.TotalPath.eq_nil_iff`: a path is trivial at a vertex exactly when it starts
   there and has length zero.
 * `TauCeti.Quiver.TotalPath.mul?_eq_none_iff`: concatenation is undefined exactly when the
@@ -50,6 +51,8 @@ reversal involutive.
 * `TauCeti.Quiver.TotalPath.map_reverse_mul?`: reversal reverses the order of partial concatenation.
 * `TauCeti.Quiver.TotalPath.mk_cons_eq_mk_cons_iff`: a path into a vertex is determined by its
   last arrow and the path before it.
+* `TauCeti.Quiver.TotalPath.mk_toPath_cons_eq_mk_toPath_cons_iff` characterizes equality of
+  length-two paths by equality of both indexed arrows.
 
 ## References
 
@@ -75,6 +78,12 @@ instance Quiver.finite_of_finite_totalPath (Q : Type u) [Quiver.{v} Q]
     [Finite (Quiver.TotalPath Q)] : Finite Q :=
   Finite.of_injective (fun q : Q ↦ (⟨q, q, _root_.Quiver.Path.nil⟩ : Quiver.TotalPath Q))
     (fun _ _ h ↦ congrArg Sigma.fst h)
+
+/-- A quiver with finitely many total paths has finitely many paths between any two vertices. -/
+instance Quiver.finite_path_of_finite_totalPath {Q : Type u} [Quiver.{v} Q]
+    [Finite (Quiver.TotalPath Q)] (a b : Q) : Finite (_root_.Quiver.Path a b) :=
+  Finite.of_injective (fun p : _root_.Quiver.Path a b ↦ (⟨a, b, p⟩ : Quiver.TotalPath Q))
+    fun _ _ h ↦ by simpa using h
 
 namespace Quiver.TotalPath
 
@@ -252,6 +261,28 @@ theorem mk_cons_eq_mk_cons_iff {s s' i i' j : Q} {p : _root_.Quiver.Path s i}
     obtain rfl := eq_of_heq h'
     obtain ⟨rfl, h⟩ := Sigma.mk.inj h
     obtain rfl := eq_of_heq (Sigma.mk.inj (eq_of_heq h)).2
+    rfl
+
+/-- Two indexed length-two paths agree exactly when their first and second arrows agree,
+including the endpoints of each arrow. -/
+theorem mk_toPath_cons_eq_mk_toPath_cons_iff {i j m p q o : Q}
+    (a : i ⟶ j) (b : j ⟶ m) (d : p ⟶ q) (c : q ⟶ o) :
+    (⟨i, m, a.toPath.cons b⟩ : TotalPath Q) = ⟨p, o, d.toPath.cons c⟩ ↔
+      (⟨i, j, a⟩ : Σ s t : Q, s ⟶ t) = ⟨p, q, d⟩ ∧
+        (⟨j, m, b⟩ : Σ s t : Q, s ⟶ t) = ⟨q, o, c⟩ := by
+  constructor
+  · intro h
+    obtain rfl : m = o := congrArg (fun z : TotalPath Q ↦ z.2.1) h
+    obtain ⟨hp, hc⟩ := mk_cons_eq_mk_cons_iff.mp h
+    obtain rfl : j = q := congrArg Sigma.fst hc
+    obtain rfl : i = p := congrArg Sigma.fst hp
+    obtain rfl : b = c := eq_of_heq (Sigma.mk.inj hc).2
+    have e : a.toPath = d.toPath := eq_of_heq (Sigma.mk.inj (eq_of_heq (Sigma.mk.inj hp).2)).2
+    cases e
+    exact ⟨rfl, rfl⟩
+  · rintro ⟨h₁, h₂⟩
+    cases h₁
+    cases h₂
     rfl
 
 end Quiver.TotalPath

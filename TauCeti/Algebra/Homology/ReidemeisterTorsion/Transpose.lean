@@ -102,10 +102,8 @@ private theorem map_dualBasis_castAdd (hfg : ∀ y, Ψ (g y) = (Ψ' y).comp f)
     (h₂ : ∀ a, f (U (Fin.natAdd p a)) = U' (Fin.castAdd r a)) (a : Fin q) :
     g ((U'.dualBasis.map Ψ'.symm) (Fin.castAdd r a)) =
       (U.dualBasis.map Ψ.symm) (Fin.natAdd p a) := by
-  refine Ψ.injective (U.ext fun k ↦ ?_)
-  induction k using Fin.addCases with
-  | left k => simp [hfg, h₁, Finsupp.single_apply, Fin.ext_iff]; omega
-  | right k => simp [hfg, h₂, Finsupp.single_apply, Fin.ext_iff]
+  refine Ψ.injective ?_
+  simpa [hfg, LinearMap.dualMap_apply'] using f.dualMap_dualBasis_castAdd_eq_natAdd U U' h₁ h₂ a
 
 /-- In the situation of `map_dualBasis_castAdd`, the transpose `g` kills the last `r` vectors of
 the dual basis of `U'`. -/

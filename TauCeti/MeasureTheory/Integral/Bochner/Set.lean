@@ -24,7 +24,8 @@ measure which is finite on compact sets. It also records that the indicator func
 bounded interval `[a, b)` is integrable against a locally finite measure, that the integral of
 `|f|` over a set splits along the sign of `f`, that an integral over a set splits along finitely
 many disjoint measurable subsets, that an almost everywhere positive function has positive
-integral, bounds for the integral of the reciprocal of a function bounded below by a positive
+integral, as does a nonnegative function continuous on a set and positive at a point adherent to
+its interior, bounds for the integral of the reciprocal of a function bounded below by a positive
 constant, the bound `∫_s ψ² ≤ K² |B|` for a function bounded by `K` and supported in a closed
 ball `B`, the bound `∫ ‖f‖ ≤ K |s|` for a function bounded by `K` on a set `s` of finite measure
 and vanishing off it, integrability and the bound `‖∫ h dμ‖ ≤ C μ(X)` against a finite measure `μ`
@@ -54,9 +55,10 @@ their `L¹` distance.
   part of `s` where `f ≥ 0` minus its integral over the rest of `s`.
 * `TauCeti.setIntegral_pos_of_ae_pos`: an integrable function that is almost everywhere positive
   on a set of positive measure has positive integral over it.
-* `TauCeti.div_le_setIntegral_inv` and `TauCeti.setIntegral_inv_pos`: if `λ ≤ a ≤ M` almost
-  everywhere on a set `s` of finite measure, with `λ > 0`, then `∫_s a⁻¹ ≥ μ(s) / M`; the lower
-  bound `a ≥ λ` alone gives `∫_s a⁻¹ > 0` when `μ s > 0`.
+* `TauCeti.div_le_setIntegral_inv`, `TauCeti.setIntegral_inv_le_div` and
+  `TauCeti.setIntegral_inv_pos`: if `λ ≤ a ≤ M` almost everywhere on a set `s` of finite measure,
+  with `λ > 0`, then `μ(s) / M ≤ ∫_s a⁻¹ ≤ μ(s) / λ`; the lower bound `a ≥ λ` alone gives the
+  upper bound, and `∫_s a⁻¹ > 0` when `μ s > 0`.
 * `TauCeti.le_setIntegral_Icc_add_of_le_mul`: if `m ≤ K σ` on `[a, a + K]`, with `K > 0`, then
   `m ≤ ∫_a^{a+K} σ`.
 * `TauCeti.setIntegral_le_mul_add_mul_of_le`: a pointwise bound `0 ≤ f ≤ c₁ g₁ + c₂ g₂` on a
@@ -105,6 +107,8 @@ their `L¹` distance.
 * `ContinuousOn.integrableOn_insertNth_Icc`: continuity on a closed box `Set.Icc a b` gives
   integrability on every coordinate slice `x i = c` (`c ∈ Set.Icc (a i) (b i)`) against any
   measure finite on compact sets.
+* `ContinuousOn.setIntegral_pos_of_mem_closure_interior`: a nonnegative function continuous on `s`
+  and positive at a point of `s` adherent to the interior of `s` has positive integral over `s`.
 -/
 
 public section
@@ -244,6 +248,19 @@ theorem div_le_setIntegral_inv (hs : μ s ≠ ∞) (hlam : 0 < lam)
       ((haM.mono fun _ ht => ht.1).norm_inv_le_inv hlam))
     (haM.mono fun t ht => inv_anti₀ (hlam.trans_le ht.1) ht.2)
   rwa [setIntegral_const, smul_eq_mul, ← div_eq_mul_inv] at h
+
+/-- If `a ≥ λ > 0` almost everywhere on a set `s` of finite measure, then
+`∫_s a⁻¹ ≤ μ(s) / λ`. -/
+theorem setIntegral_inv_le_div (hs : μ s ≠ ∞) (hlam : 0 < lam)
+    (hlama : ∀ᵐ t ∂μ.restrict s, lam ≤ a t) :
+    ∫ t in s, (a t)⁻¹ ∂μ ≤ μ.real s / lam := by
+  have : IsFiniteMeasure (μ.restrict s) := isFiniteMeasure_restrict.2 hs
+  by_cases hi : Integrable (fun t => (a t)⁻¹) (μ.restrict s)
+  · have h := integral_mono_ae hi (integrable_const lam⁻¹)
+      (hlama.mono fun _ ht => inv_anti₀ hlam ht)
+    rwa [setIntegral_const, smul_eq_mul, ← div_eq_mul_inv] at h
+  · rw [integral_undef hi]
+    exact div_nonneg measureReal_nonneg hlam.le
 
 /-- If `a ≥ λ > 0` almost everywhere on a set `s` of positive finite measure, then
 `∫_s a⁻¹ > 0`. -/
@@ -599,3 +616,22 @@ theorem ContinuousOn.integrableOn_insertNth_Icc {n : ℕ} {α : Fin (n + 1) → 
       (Icc (fun j ↦ a (i.succAbove j)) (fun j ↦ b (i.succAbove j))) μ :=
   (hf.comp (continuousOn_const.finInsertNth i continuousOn_id) fun _ hx ↦
     Fin.insertNth_mem_Icc.mpr ⟨hc, hx⟩).integrableOn_Icc
+
+/-- **A nonnegative function positive at one point has positive integral.** Let `μ` be a measure
+positive on nonempty open sets and `f` a real function continuous on a set `s`, integrable there
+and almost everywhere nonnegative on it. If `f` is positive at a point `x₀ ∈ s` adherent to the
+interior of `s`, as is every point of a closed box with nonempty interior or of a closed half-space,
+then the integral of `f` over `s` is positive. -/
+theorem ContinuousOn.setIntegral_pos_of_mem_closure_interior {α : Type*} [TopologicalSpace α]
+    [MeasurableSpace α] {μ : Measure α} [μ.IsOpenPosMeasure] {s : Set α} {f : α → ℝ}
+    (hf : ContinuousOn f s) (hfi : IntegrableOn f s μ) (hnn : 0 ≤ᵐ[μ.restrict s] f) {x₀ : α}
+    (hx₀ : x₀ ∈ s) (hx₀' : x₀ ∈ closure (interior s)) (hpos : 0 < f x₀) :
+    0 < ∫ x in s, f x ∂μ := by
+  rw [setIntegral_pos_iff_support_of_nonneg_ae hnn hfi]
+  -- Positivity of `f` near `x₀` within `s` reaches a nonempty open subset of the interior of `s`.
+  obtain ⟨U, hUo, hxU, hUf⟩ := mem_nhdsWithin.mp
+    ((hf.continuousWithinAt hx₀).eventually (lt_mem_nhds hpos))
+  obtain ⟨z, hzU, hz⟩ := mem_closure_iff.mp hx₀' U hUo hxU
+  refine (((hf.mono interior_subset).isOpen_inter_preimage isOpen_interior isOpen_Ioi).measure_pos μ
+    ⟨z, hz, hUf ⟨hzU, interior_subset hz⟩⟩).trans_le (measure_mono fun y hy ↦ ?_)
+  exact ⟨ne_of_gt hy.2, interior_subset hy.1⟩

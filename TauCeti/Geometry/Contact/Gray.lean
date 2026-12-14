@@ -77,7 +77,9 @@ vector fields glue for a family of contact structures that has no global definin
   consumes.
 * `TauCeti.SmoothForm.contMDiff_grayVectorField`: the Gray vector field is jointly smooth.
 * `TauCeti.SmoothForm.grayVectorField_eq_zero`: the Gray vector field vanishes at points where the
-  contact hyperplane is stationary near the given time.
+  contact hyperplane is stationary near the given time;
+  `TauCeti.SmoothForm.grayVectorField_eq_zero_of_nhdsWithin` only asks for stationarity at the
+  times of a set near the given time, such as an interval ending there.
 * `TauCeti.SmoothForm.grayVectorField_eq_of_kerDistribution_eq`: families with the same kernels
   have the same Gray vector field.
 * `TauCeti.SmoothForm.mfderiv_grayVectorField_mpullback_prodMap`: naturality under maps with
@@ -217,6 +219,36 @@ theorem mpullback_prodMk_mlieDerivForm_add_mlieDerivForm_grayVectorField :
     _root_.smul_apply, smul_eq_mul] at h ⊢
   rw [add_comm, h]
 
+/-- **The Gray vector field vanishes where the hyperplane is stationary within a set of times.** If
+`α_t` is a contact form and the hyperplane `ker α_u` at `x` is the same for all times `u` of a set
+`S` near `t`, at which `S` has unique derivatives (for instance an interval `[a, b]` with `a < b`
+containing `t`), then `Y_t(x) = 0`: the velocity `∂_t α_t`, a derivative within `S`, annihilates the
+hyperplane at `x`, which the contact-Moser field then ignores. -/
+theorem grayVectorField_eq_zero_of_nhdsWithin [I.Boundaryless] {x : M} {S : Set ℝ}
+    (hS : UniqueDiffWithinAt ℝ S t)
+    (hx : ∀ᶠ u in 𝓝[S] t,
+      (mpullback (Prod.mk u) (contMDiff_const.prodMk contMDiff_id) α).kerDistribution x =
+        (mpullback (Prod.mk t) (contMDiff_const.prodMk contMDiff_id) α).kerDistribution x) :
+    α.grayVectorField t x = 0 := by
+  rw [grayVectorField_def, hc.contactMoserVectorField_eq_zero_iff]
+  intro w hw
+  -- The vector `w` stays in the hyperplane at the times of `S` near `t`, so `u ↦ α_u(w)` vanishes
+  -- there, and its derivative `(∂_t α_t)(w)` within `S` is zero.
+  have hd := (ContinuousAlternatingMap.apply ℝ E ℝ ![w]).hasFDerivAt.comp_hasDerivAt t
+    (α.hasDerivAt_mpullback_prodMk_timeDeriv t x)
+  have hfun : (fun _ ↦ (0 : ℝ)) =ᶠ[𝓝[S] t] (⇑(ContinuousAlternatingMap.apply ℝ E ℝ ![w]) ∘ fun u ↦
+      (mpullback (Prod.mk u) (contMDiff_const.prodMk contMDiff_id) α).val x) := by
+    filter_upwards [hx] with u hu
+    exact (ContinuousAlternatingMap.apply_apply.trans
+      (mem_kerDistribution.1 (by rw [hu]; exact hw))).symm
+  -- `ContinuousAlternatingMap.apply_apply` evaluates the left side, read in the fibre
+  -- `Trivial M ℝ x`, which is `ℝ`.
+  have h0 : (⇑(ContinuousAlternatingMap.apply ℝ E ℝ ![w]) ∘ fun u ↦
+      (mpullback (Prod.mk u) (contMDiff_const.prodMk contMDiff_id) α).val x) t = 0 :=
+    ContinuousAlternatingMap.apply_apply.trans (mem_kerDistribution.1 hw)
+  exact hS.eq_deriv _ hd.hasDerivWithinAt
+    ((hasDerivWithinAt_const t S (0 : ℝ)).congr_of_eventuallyEq hfun.symm h0)
+
 /-- **The Gray vector field vanishes where the contact hyperplane is stationary.** If the slice
 `α_t` is a contact form and the hyperplane `ker α_u` at `x` is the same for all times `u` near `t`,
 then `Y_t(x) = 0`: the velocity `∂_t α_t` annihilates the hyperplane at `x`, which the
@@ -225,21 +257,8 @@ theorem grayVectorField_eq_zero [I.Boundaryless] {x : M}
     (hx : ∀ᶠ u in 𝓝 t,
       (mpullback (Prod.mk u) (contMDiff_const.prodMk contMDiff_id) α).kerDistribution x =
         (mpullback (Prod.mk t) (contMDiff_const.prodMk contMDiff_id) α).kerDistribution x) :
-    α.grayVectorField t x = 0 := by
-  rw [grayVectorField_def, hc.contactMoserVectorField_eq_zero_iff]
-  intro w hw
-  -- The vector `w` stays in the hyperplane at all times near `t`, so `u ↦ α_u(w)` vanishes near
-  -- `t`, and its derivative `(∂_t α_t)(w)` is zero.
-  have hd := (ContinuousAlternatingMap.apply ℝ E ℝ ![w]).hasFDerivAt.comp_hasDerivAt t
-    (α.hasDerivAt_mpullback_prodMk_timeDeriv t x)
-  have hfun : (fun _ ↦ (0 : ℝ)) =ᶠ[𝓝 t] (⇑(ContinuousAlternatingMap.apply ℝ E ℝ ![w]) ∘ fun u ↦
-      (mpullback (Prod.mk u) (contMDiff_const.prodMk contMDiff_id) α).val x) := by
-    filter_upwards [hx] with u hu
-    exact (ContinuousAlternatingMap.apply_apply.trans
-      (mem_kerDistribution.1 (by rw [hu]; exact hw))).symm
-  -- `ContinuousAlternatingMap.apply_apply` evaluates the left side, read in the fibre
-  -- `Trivial M ℝ x`, which is `ℝ`.
-  exact hd.unique ((hasDerivAt_const t (0 : ℝ)).congr_of_eventuallyEq hfun.symm)
+    α.grayVectorField t x = 0 :=
+  grayVectorField_eq_zero_of_nhdsWithin hc uniqueDiffWithinAt_univ (by rwa [nhdsWithin_univ])
 
 end Slice
 
@@ -546,22 +565,25 @@ manifold, and let `K` be a set of points at each of which the contact hyperplane
 same for all times. Then for all times `s` and `t` there is a smooth partial diffeomorphism `φ` of
 `M`, whose source and target are open neighbourhoods of `K`, which fixes every point of `K` and
 pulls `α_t` back to a positive multiple of `α_s` on its source. It is Gray's partial isotopy
-`TauCeti.SmoothForm.grayPartialDiffeomorph`. Neither `K` nor `M` need be compact, and `K` need not
-be closed. -/
+`TauCeti.SmoothForm.grayPartialDiffeomorph`, so as a function it is the time-dependent flow of the
+Gray vector field from `s` to `t`. Neither `K` nor `M` need be compact, and `K` need not be
+closed. -/
 theorem exists_partialDiffeomorph_mpullback_eq_smul {K : Set M}
     (hK : ∀ x ∈ K, ∀ u,
       (mpullback (Prod.mk u) (contMDiff_const.prodMk contMDiff_id) α).kerDistribution x =
         (mpullback (Prod.mk 0) (contMDiff_const.prodMk contMDiff_id) α).kerDistribution x)
     (s t : ℝ) :
     ∃ φ : PartialDiffeomorph I I M M ∞, K ⊆ φ.source ∧ K ⊆ φ.target ∧ (∀ x ∈ K, φ x = x) ∧
-      ∀ x ∈ φ.source, ∃ g : ℝ, 0 < g ∧
+      (∀ x ∈ φ.source, ∃ g : ℝ, 0 < g ∧
         TauCeti.mpullback I I φ
             (mpullback (Prod.mk t) (contMDiff_const.prodMk contMDiff_id) α).val x =
-          g • (mpullback (Prod.mk s) (contMDiff_const.prodMk contMDiff_id) α).val x :=
+          g • (mpullback (Prod.mk s) (contMDiff_const.prodMk contMDiff_id) α).val x) ∧
+      ⇑φ = timeDependentFlowOf α.grayVectorField s t :=
   ⟨grayPartialDiffeomorph hc s t, fun x hx ↦ mem_grayPartialDiffeomorph_source hc (hK x hx) s t,
     fun x hx ↦ mem_grayPartialDiffeomorph_target hc (hK x hx) s t,
     fun x hx ↦ grayPartialDiffeomorph_apply_eq_self hc (hK x hx) s t,
-    fun _ hx ↦ ⟨_, Real.exp_pos _, mpullback_grayPartialDiffeomorph_apply hc hx⟩⟩
+    fun _ hx ↦ ⟨_, Real.exp_pos _, mpullback_grayPartialDiffeomorph_apply hc hx⟩,
+    coe_grayPartialDiffeomorph hc s t⟩
 
 end Relative
 

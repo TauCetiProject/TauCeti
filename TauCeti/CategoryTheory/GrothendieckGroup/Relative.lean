@@ -57,10 +57,15 @@ split, as all short exact sequences of finitely generated projective modules do.
 * `TauCeti.RelativeK0.tripleBiprod x y`: the direct sum of two triples, with its isomorphisms
   `TauCeti.RelativeK0.tripleBiprodMapIso` (functoriality), `TauCeti.RelativeK0.tripleBiprodComm`,
   `TauCeti.RelativeK0.tripleBiprodAssoc` and `TauCeti.RelativeK0.tripleBiprodReflIso` (the sum of
-  two identity triples).
+  two identity triples, whose isomorphism is the identity by
+  `TauCeti.RelativeK0.tripleBiprod_refl_iso`), and their composites
+  `TauCeti.RelativeK0.tripleBiprodReflAssoc`, `TauCeti.RelativeK0.tripleBiprodReflSwap` and
+  `TauCeti.RelativeK0.tripleBiprodTripleBiprodTripleBiprodComm`, used to compare triples
+  stabilized by identity triples.
 * `TauCeti.RelativeK0 T`: the relative group, with class map `TauCeti.RelativeK0.of`.
 * `TauCeti.RelativeK0.AdditiveInvariant T G`: the functions on triples that factor through
-  `K₀(T)`, and `TauCeti.RelativeK0.lift` the homomorphism they induce.
+  `K₀(T)`, and `TauCeti.RelativeK0.lift` the bijection between them and homomorphisms out of
+  `K₀(T)`.
 * `TauCeti.RelativeK0.toSplitK0`: the difference map `K₀(T) → K₀(C)`.
 * `TauCeti.RelativeK0.tripleMap` and `TauCeti.RelativeK0.map`: the functor of triples and the
   homomorphism `K₀(T) → K₀(T')` induced by functors `F : C ⥤ C'`, `G : D ⥤ D'` and a natural
@@ -83,7 +88,7 @@ split, as all short exact sequences of finitely generated projective modules do.
 * `TauCeti.RelativeK0.of_eq_add_of_inl_comp_eq_of_comp_snd_eq`: the relation for triangular
   isomorphisms, with the unipotent case
   `TauCeti.RelativeK0.of_eq_zero_of_inl_comp_eq_of_comp_snd_eq`.
-* `TauCeti.RelativeK0.liftEquiv`: the universal property.
+* `TauCeti.RelativeK0.lift`: the universal property.
 * `TauCeti.RelativeK0.splitK0Map_comp_toSplitK0_eq_zero`: the composite `K₀(T) → K₀(C) → K₀(D)`
   vanishes.
 * `TauCeti.RelativeK0.subsingleton_of_fullyFaithful`: `K₀(T) = 0` for a fully faithful `T`; in
@@ -91,6 +96,7 @@ split, as all short exact sequences of finitely generated projective modules do.
 * `TauCeti.RelativeK0.toSplitK0_comp_map`: the difference maps are natural in commuting squares.
 * `TauCeti.RelativeK0.map_id` and `TauCeti.RelativeK0.map_comp`: the maps induced by commuting
   squares are functorial, for the identity square and for vertically pasted squares.
+* `TauCeti.RelativeK0.map_congr`: isomorphic squares induce the same map.
 
 ## References
 
@@ -290,6 +296,161 @@ lemma tripleBiprodReflIso_inv_fst (S S' : C) :
 lemma tripleBiprodReflIso_inv_snd (S S' : C) :
     (tripleBiprodReflIso (T := T) S S').inv.snd = 𝟙 (S ⊞ S') := (rfl)
 
+/-- The direct sum of two identity triples has the identity as its isomorphism. -/
+@[simp]
+lemma tripleBiprod_refl_iso (A B : C) :
+    (tripleBiprod T ⟨A, A, Iso.refl _⟩ ⟨B, B, Iso.refl _⟩).iso = Iso.refl _ := by
+  have := preservesBinaryBiproducts_of_preservesBiproducts T
+  refine Iso.ext (Functor.map_biprod_hom_ext ?_ ?_)
+  · exact (tripleBiprod_iso_hom_map_fst _ _).trans
+      ((Category.comp_id _).trans (Category.id_comp _).symm)
+  · exact (tripleBiprod_iso_hom_map_snd _ _).trans
+      ((Category.comp_id _).trans (Category.id_comp _).symm)
+
+/-- Adding `(S, id, S)` and then `(S', id, S')` is adding `(S ⊞ S', id, S ⊞ S')`. -/
+noncomputable def tripleBiprodReflAssoc (x : T ⊡ T) (S S' : C) :
+    tripleBiprod T (tripleBiprod T x ⟨S, S, Iso.refl _⟩) ⟨S', S', Iso.refl _⟩ ≅
+      tripleBiprod T x ⟨S ⊞ S', S ⊞ S', Iso.refl _⟩ :=
+  tripleBiprodAssoc _ _ _ ≪≫ tripleBiprodMapIso (Iso.refl x) (tripleBiprodReflIso S S')
+
+@[simp]
+lemma tripleBiprodReflAssoc_hom_fst (x : T ⊡ T) (S S' : C) :
+    (tripleBiprodReflAssoc x S S').hom.fst = (biprod.associator x.fst S S').hom := by
+  -- The ends of this statement are `tripleBiprod` objects, equal to the biproducts only after
+  -- unfolding, so `rw` and `simp` cannot rewrite it; `change` states the unfolded composite.
+  change (biprod.associator x.fst S S').hom ≫ biprod.map (𝟙 x.fst) (𝟙 (S ⊞ S')) = _
+  ext <;> simp
+
+@[simp]
+lemma tripleBiprodReflAssoc_inv_fst (x : T ⊡ T) (S S' : C) :
+    (tripleBiprodReflAssoc x S S').inv.fst = (biprod.associator x.fst S S').inv := by
+  -- The ends of this statement are `tripleBiprod` objects, equal to the biproducts only after
+  -- unfolding, so `rw` and `simp` cannot rewrite it; `change` states the unfolded composite.
+  change biprod.map (inv (𝟙 x.fst)) (inv (𝟙 (S ⊞ S'))) ≫
+    (biprod.associator x.fst S S').inv = _
+  ext <;> simp
+
+@[simp]
+lemma tripleBiprodReflAssoc_hom_snd (x : T ⊡ T) (S S' : C) :
+    (tripleBiprodReflAssoc x S S').hom.snd = (biprod.associator x.snd S S').hom := by
+  -- The ends of this statement are `tripleBiprod` objects, equal to the biproducts only after
+  -- unfolding, so `rw` and `simp` cannot rewrite it; `change` states the unfolded composite.
+  change (biprod.associator x.snd S S').hom ≫ biprod.map (𝟙 x.snd) (𝟙 (S ⊞ S')) = _
+  ext <;> simp
+
+@[simp]
+lemma tripleBiprodReflAssoc_inv_snd (x : T ⊡ T) (S S' : C) :
+    (tripleBiprodReflAssoc x S S').inv.snd = (biprod.associator x.snd S S').inv := by
+  -- The ends of this statement are `tripleBiprod` objects, equal to the biproducts only after
+  -- unfolding, so `rw` and `simp` cannot rewrite it; `change` states the unfolded composite.
+  change biprod.map (inv (𝟙 x.snd)) (inv (𝟙 (S ⊞ S'))) ≫
+    (biprod.associator x.snd S S').inv = _
+  ext <;> simp
+
+/-- Identity triples can be added in either order. -/
+noncomputable def tripleBiprodReflSwap (x : T ⊡ T) (S S' : C) :
+    tripleBiprod T (tripleBiprod T x ⟨S, S, Iso.refl _⟩) ⟨S', S', Iso.refl _⟩ ≅
+      tripleBiprod T (tripleBiprod T x ⟨S', S', Iso.refl _⟩) ⟨S, S, Iso.refl _⟩ :=
+  tripleBiprodAssoc _ _ _ ≪≫ tripleBiprodMapIso (Iso.refl x) (tripleBiprodComm _ _) ≪≫
+    (tripleBiprodAssoc _ _ _).symm
+
+@[simp]
+lemma tripleBiprodReflSwap_hom_fst (x : T ⊡ T) (S S' : C) :
+    (tripleBiprodReflSwap x S S').hom.fst = (biprod.associator x.fst S S').hom ≫
+      biprod.map (𝟙 x.fst) (biprod.braiding S S').hom ≫
+        (biprod.associator x.fst S' S).inv := (rfl)
+
+@[simp]
+lemma tripleBiprodReflSwap_inv_fst (x : T ⊡ T) (S S' : C) :
+    (tripleBiprodReflSwap x S S').inv.fst = (biprod.associator x.fst S' S).hom ≫
+      biprod.map (𝟙 x.fst) (biprod.braiding S S').inv ≫
+        (biprod.associator x.fst S S').inv := by
+  -- The ends of this statement are `tripleBiprod` objects, equal to the biproducts only after
+  -- unfolding, so `rw` and `simp` cannot rewrite it; `change` states the unfolded composite.
+  change ((biprod.associator x.fst S' S).hom ≫ biprod.map (inv (𝟙 x.fst))
+    (inv (biprod.braiding S S').hom)) ≫ (biprod.associator x.fst S S').inv = _
+  simp only [IsIso.inv_id, IsIso.Iso.inv_hom, Category.assoc]
+
+@[simp]
+lemma tripleBiprodReflSwap_hom_snd (x : T ⊡ T) (S S' : C) :
+    (tripleBiprodReflSwap x S S').hom.snd = (biprod.associator x.snd S S').hom ≫
+      biprod.map (𝟙 x.snd) (biprod.braiding S S').hom ≫
+        (biprod.associator x.snd S' S).inv := (rfl)
+
+@[simp]
+lemma tripleBiprodReflSwap_inv_snd (x : T ⊡ T) (S S' : C) :
+    (tripleBiprodReflSwap x S S').inv.snd = (biprod.associator x.snd S' S).hom ≫
+      biprod.map (𝟙 x.snd) (biprod.braiding S S').inv ≫
+        (biprod.associator x.snd S S').inv := by
+  -- The ends of this statement are `tripleBiprod` objects, equal to the biproducts only after
+  -- unfolding, so `rw` and `simp` cannot rewrite it; `change` states the unfolded composite.
+  change ((biprod.associator x.snd S' S).hom ≫ biprod.map (inv (𝟙 x.snd))
+    (inv (biprod.braiding S S').hom)) ≫ (biprod.associator x.snd S S').inv = _
+  simp only [IsIso.inv_id, IsIso.Iso.inv_hom, Category.assoc]
+
+/-- The interchange `(a ⊞ b) ⊞ (c ⊞ d) ≅ (a ⊞ c) ⊞ (b ⊞ d)` of triples. -/
+noncomputable def tripleBiprodTripleBiprodTripleBiprodComm (a b c d : T ⊡ T) :
+    tripleBiprod T (tripleBiprod T a b) (tripleBiprod T c d) ≅
+      tripleBiprod T (tripleBiprod T a c) (tripleBiprod T b d) :=
+  tripleBiprodAssoc _ _ _ ≪≫
+    tripleBiprodMapIso (Iso.refl a) ((tripleBiprodAssoc _ _ _).symm ≪≫
+      tripleBiprodMapIso (tripleBiprodComm b c) (Iso.refl d) ≪≫ tripleBiprodAssoc _ _ _) ≪≫
+    (tripleBiprodAssoc _ _ _).symm
+
+@[simp]
+lemma tripleBiprodTripleBiprodTripleBiprodComm_hom_fst (a b c d : T ⊡ T) :
+    (tripleBiprodTripleBiprodTripleBiprodComm a b c d).hom.fst =
+      (biprod.associator a.fst b.fst (c.fst ⊞ d.fst)).hom ≫
+        biprod.map (𝟙 a.fst) ((biprod.associator b.fst c.fst d.fst).inv ≫
+          biprod.map (biprod.braiding b.fst c.fst).hom (𝟙 d.fst) ≫
+          (biprod.associator c.fst b.fst d.fst).hom) ≫
+        (biprod.associator a.fst c.fst (b.fst ⊞ d.fst)).inv := (rfl)
+
+@[simp]
+lemma tripleBiprodTripleBiprodTripleBiprodComm_inv_fst (a b c d : T ⊡ T) :
+    (tripleBiprodTripleBiprodTripleBiprodComm a b c d).inv.fst =
+      (biprod.associator a.fst c.fst (b.fst ⊞ d.fst)).hom ≫
+        biprod.map (𝟙 a.fst) ((biprod.associator c.fst b.fst d.fst).inv ≫
+          biprod.map (biprod.braiding b.fst c.fst).inv (𝟙 d.fst) ≫
+          (biprod.associator b.fst c.fst d.fst).hom) ≫
+        (biprod.associator a.fst b.fst (c.fst ⊞ d.fst)).inv := by
+  -- The ends of this statement are `tripleBiprod` objects, equal to the biproducts only after
+  -- unfolding, so `rw` and `simp` cannot rewrite it; `change` states the unfolded composite.
+  change ((biprod.associator a.fst c.fst (b.fst ⊞ d.fst)).hom ≫ biprod.map (inv (𝟙 a.fst))
+    (inv ((biprod.associator b.fst c.fst d.fst).symm ≪≫
+      biprod.mapIso (biprod.braiding b.fst c.fst) (Iso.refl d.fst) ≪≫
+        biprod.associator c.fst b.fst d.fst).hom)) ≫
+      (biprod.associator a.fst b.fst (c.fst ⊞ d.fst)).inv = _
+  simp only [IsIso.inv_id, IsIso.Iso.inv_hom, Iso.trans_inv, Iso.symm_inv, biprod.mapIso_inv,
+    Iso.refl_inv, Category.assoc]
+
+@[simp]
+lemma tripleBiprodTripleBiprodTripleBiprodComm_hom_snd (a b c d : T ⊡ T) :
+    (tripleBiprodTripleBiprodTripleBiprodComm a b c d).hom.snd =
+      (biprod.associator a.snd b.snd (c.snd ⊞ d.snd)).hom ≫
+        biprod.map (𝟙 a.snd) ((biprod.associator b.snd c.snd d.snd).inv ≫
+          biprod.map (biprod.braiding b.snd c.snd).hom (𝟙 d.snd) ≫
+          (biprod.associator c.snd b.snd d.snd).hom) ≫
+        (biprod.associator a.snd c.snd (b.snd ⊞ d.snd)).inv := (rfl)
+
+@[simp]
+lemma tripleBiprodTripleBiprodTripleBiprodComm_inv_snd (a b c d : T ⊡ T) :
+    (tripleBiprodTripleBiprodTripleBiprodComm a b c d).inv.snd =
+      (biprod.associator a.snd c.snd (b.snd ⊞ d.snd)).hom ≫
+        biprod.map (𝟙 a.snd) ((biprod.associator c.snd b.snd d.snd).inv ≫
+          biprod.map (biprod.braiding b.snd c.snd).inv (𝟙 d.snd) ≫
+          (biprod.associator b.snd c.snd d.snd).hom) ≫
+        (biprod.associator a.snd b.snd (c.snd ⊞ d.snd)).inv := by
+  -- The ends of this statement are `tripleBiprod` objects, equal to the biproducts only after
+  -- unfolding, so `rw` and `simp` cannot rewrite it; `change` states the unfolded composite.
+  change ((biprod.associator a.snd c.snd (b.snd ⊞ d.snd)).hom ≫ biprod.map (inv (𝟙 a.snd))
+    (inv ((biprod.associator b.snd c.snd d.snd).symm ≪≫
+      biprod.mapIso (biprod.braiding b.snd c.snd) (Iso.refl d.snd) ≪≫
+        biprod.associator c.snd b.snd d.snd).hom)) ≫
+      (biprod.associator a.snd b.snd (c.snd ⊞ d.snd)).inv = _
+  simp only [IsIso.inv_id, IsIso.Iso.inv_hom, Iso.trans_inv, Iso.symm_inv, biprod.mapIso_inv,
+    Iso.refl_inv, Category.assoc]
+
 end RelativeK0
 
 variable [EssentiallySmall.{w} C] [LocallySmall.{w} D]
@@ -460,7 +621,7 @@ section Lift
 variable (T) in
 /-- An additive invariant for the relative group: a function on triples, constant on isomorphism
 classes, additive on direct sums and additive under composition. These are exactly the data that
-factor through `TauCeti.RelativeK0 T`; see `TauCeti.RelativeK0.liftEquiv`. -/
+factor through `TauCeti.RelativeK0 T`; see `TauCeti.RelativeK0.lift`. -/
 @[ext]
 structure AdditiveInvariant (G : Type*) [AddCommGroup G] where
   /-- The value of the invariant on a triple. -/
@@ -487,9 +648,17 @@ private noncomputable def AdditiveInvariant.toPresented (a : AdditiveInvariant T
     · rw [transRelation_def, map_sub, map_sub, freeLift_freeOf a.map_iso,
         freeLift_freeOf a.map_iso, freeLift_freeOf a.map_iso, a.map_trans, sub_sub, sub_self]
 
-/-- The homomorphism out of the relative group induced by an additive invariant. -/
-noncomputable def lift (a : AdditiveInvariant T G) : RelativeK0 T →+ G :=
-  PresentedK0.lift a.toPresented
+/-- The universal property of the relative group: additive invariants with values in `G`
+correspond bijectively to additive homomorphisms `RelativeK0 T →+ G`. -/
+noncomputable def lift : AdditiveInvariant T G ≃ (RelativeK0 T →+ G) where
+  toFun a := PresentedK0.lift a.toPresented
+  invFun f :=
+    { obj := fun x ↦ f (of x)
+      map_iso := fun _ _ e ↦ by rw [of_congr e]
+      map_tripleBiprod := fun x y ↦ by rw [of_tripleBiprod, map_add]
+      map_trans := fun α β ↦ by rw [of_trans, map_add] }
+  left_inv a := by ext x; exact PresentedK0.lift_of a.toPresented x
+  right_inv f := hom_ext fun x ↦ PresentedK0.lift_of _ x
 
 @[simp]
 lemma lift_of (a : AdditiveInvariant T G) (x : T ⊡ T) : lift a (of x) = a.obj x :=
@@ -501,24 +670,9 @@ theorem lift_unique (a : AdditiveInvariant T G) (f : RelativeK0 T →+ G)
     (hf : ∀ x : T ⊡ T, f (of x) = a.obj x) : f = lift a :=
   hom_ext fun x ↦ by rw [hf, lift_of]
 
-/-- The universal property of the relative group: additive invariants with values in `G`
-correspond bijectively to additive homomorphisms `RelativeK0 T →+ G`. -/
-noncomputable def liftEquiv : AdditiveInvariant T G ≃ (RelativeK0 T →+ G) where
-  toFun := lift
-  invFun f :=
-    { obj := fun x ↦ f (of x)
-      map_iso := fun _ _ e ↦ by rw [of_congr e]
-      map_tripleBiprod := fun x y ↦ by rw [of_tripleBiprod, map_add]
-      map_trans := fun α β ↦ by rw [of_trans, map_add] }
-  left_inv a := by ext x; exact lift_of a x
-  right_inv f := (lift_unique _ f fun _ ↦ rfl).symm
-
 @[simp]
-lemma liftEquiv_apply (a : AdditiveInvariant T G) : liftEquiv a = lift a := (rfl)
-
-@[simp]
-lemma liftEquiv_symm_apply_obj (f : RelativeK0 T →+ G) (x : T ⊡ T) :
-    ((liftEquiv (T := T) (G := G)).symm f).obj x = f (of x) := (rfl)
+lemma lift_symm_apply_obj (f : RelativeK0 T →+ G) (x : T ⊡ T) :
+    ((lift (T := T) (G := G)).symm f).obj x = f (of x) := (rfl)
 
 end Lift
 
@@ -844,6 +998,24 @@ theorem map_id : map (𝟭 C) (𝟭 D) (T.rightUnitor ≪≫ T.leftUnitor.symm) 
   hom_ext fun x ↦ by
     rw [map_of, AddMonoidHom.id_apply]
     exact of_congr (mkIso (Iso.refl _) (Iso.refl _) (by dsimp only [tripleMap]; simp))
+
+/-- **Isomorphic squares induce the same map.** If natural isomorphisms `φ : F ≅ F'` and
+`ψ : G ≅ G'` carry `e : T ⋙ G ≅ F ⋙ T'` to `e' : T ⋙ G' ≅ F' ⋙ T'`, that is,
+`T' φ ∘ e = e' ∘ ψ T` componentwise, then the squares induce the same map `K₀(T) → K₀(T')`. -/
+theorem map_congr {F' : C ⥤ C'} {G' : D ⥤ D'} (e' : T ⋙ G' ≅ F' ⋙ T')
+    [F'.PreservesZeroMorphisms] [PreservesBiproductsOfShape WalkingPair F'] (φ : F ≅ F')
+    (ψ : G ≅ G')
+    (h : ∀ X, e.hom.app X ≫ T'.map (φ.hom.app X) = ψ.hom.app (T.obj X) ≫ e'.hom.app X) :
+    map F G e = map F' G' e' :=
+  hom_ext fun ⟨P, Q, α⟩ ↦ by
+    rw [map_of_mk, map_of_mk]
+    -- The components of `φ` at the two ends form an isomorphism of the image triples.
+    refine of_congr (mkIso (φ.app P) (φ.app Q) ?_)
+    have hP : T'.map (φ.hom.app P) ≫ e'.inv.app P = e.inv.app P ≫ ψ.hom.app (T.obj P) := by
+      rw [← cancel_epi (e.hom.app P), reassoc_of% h P]
+      simp
+    simp only [Iso.trans_hom, Iso.symm_hom, Iso.app_hom, Iso.app_inv, Functor.mapIso_hom,
+      Category.assoc, reassoc_of% hP, h Q, ψ.hom.naturality_assoc]
 
 end RelativeK0
 

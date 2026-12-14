@@ -85,6 +85,8 @@ push-forwards of its chains along the restriction of `morseLoopEvaluation`.
   twisting cocycle of a twisting chain system on the compactified spaces of trajectories.
 * `TauCeti.IsAdaptedPseudoGradient.barraudCorneaCocycle_m`: the entries of the Barraud–Cornea
   cocycle of a twisting chain system on the trajectory spaces.
+* `TauCeti.IsAdaptedPseudoGradient.barraudCorneaCocycle_m_eq_zero_of_le`: the Barraud–Cornea
+  cocycle vanishes from `x` to `y` when `f x ≤ f y`.
 * `TauCeti.IsAdaptedPseudoGradient.barraudCorneaCocycle_eq_mooreTwistingCocycle`: the
   Barraud–Cornea cocycle is the twisting cocycle over the Moore loops of the evaluations of the
   trajectory spaces into Moore paths.
@@ -264,6 +266,17 @@ theorem barraudCorneaCocycle_m
   (S.mooreTwistingCocycle_m _ _ hθ _ x y).trans <|
     congrArg (cubicalChainSumMap R · (S.chain x y)) <| ContinuousMap.ext fun _ ↦
       MooreLoopSpace.ext <| by simp
+
+/-- **The Barraud–Cornea cocycle does not raise the value of `f`**: its entry from `x` to `y`
+vanishes when `f x ≤ f y`, since the trajectory space from `x` to `y` is then empty. -/
+theorem barraudCorneaCocycle_m_eq_zero_of_le
+    (S : TwistingChainSystem ind (hX.morseBrokenTrajectorySpaceComp hc) R)
+    {x y : criticalPoints 𝓘(ℝ, E) f} (hxy : f x ≤ f y) :
+    (hX.barraudCorneaCocycle hf hdense hθ hc S).m x y = 0 := by
+  have : IsEmpty (hX.morseBrokenTrajectorySpace c x y) := by
+    rw [hX.morseBrokenTrajectorySpace_eq_empty_of_value_le hxy]
+    infer_instance
+  rw [barraudCorneaCocycle_m, Subsingleton.elim (S.chain x y) 0, map_zero]
 
 /-- The Barraud–Cornea cocycle of `S` is the twisting cocycle of `S` over the Moore loops for the
 evaluations of the trajectory spaces into Moore paths. -/

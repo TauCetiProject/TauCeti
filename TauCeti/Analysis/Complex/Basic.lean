@@ -35,7 +35,8 @@ pseudo-hyperbolic expression. For `w` on the unit circle it has the norm of `z -
 (`Complex.norm_one_sub_conj_mul`), and for `z` in the closed unit disc it lies in the closed right
 half-plane (`Complex.re_one_sub_conj_mul_nonneg`; strictly inside it for `z` in the open disc,
 `Complex.re_one_sub_conj_mul_pos`), by the bound `re (conj u * e) ≤ ‖u‖ ‖e‖`
-(`Complex.re_conj_mul_le`).
+(`Complex.re_conj_mul_le`). Likewise a complex number within `η` of `1` has real part at least
+`1 - η` (`Complex.one_sub_le_re_of_norm_sub_one_le`).
 
 For `a`, `b`, `c` in the closed unit disc, the quantities `1 - re (a * conj b)` are nonnegative
 (`Complex.one_sub_re_mul_conj_nonneg`, which only needs `‖a‖ ‖b‖ ≤ 1`), they vanish exactly when
@@ -69,7 +70,8 @@ The real and imaginary parts of `exp (θ * I) ^ j` are `cos (j θ)` and `sin (j 
 Inversion preserves both the open and closed right half-planes: `z⁻¹` has positive
 (respectively nonnegative) real part exactly when `z` does (`Complex.inv_re_pos`,
 `Complex.inv_re_nonneg`). An upper bound for `|z.re|` gives an upper bound for `|z⁻¹.re|`
-after dividing by `‖z‖ ^ 2` (`Complex.abs_inv_re_le_div_norm_sq`). Under a reflection symmetry
+after dividing by `‖z‖ ^ 2` (`Complex.abs_inv_re_le_div_norm_sq`), and `|Re z⁻¹| ≤ |Re z|⁻¹`
+(`Complex.abs_inv_re_le`). Under a reflection symmetry
 `f (a - z) = c * conj (f (conj z))`, a one-sided upper bound `Re ρ ≤ B` on all zeros of `f`
 confines every zero to the vertical strip `|Re ρ| ≤ max B |Re a - B|`
 (`TauCeti.abs_re_le_max_of_re_le_of_sub_conj`).
@@ -144,6 +146,8 @@ At height `1 ≤ |Im s|`, a point `s` is at distance at least `1` from `1`
 `‖(r : ℂ) - 1‖ = r - 1` (`Complex.norm_ofReal_sub_one`). For real `0 ≤ c ≤ 2`, the point `c` lies
 in the closed unit disc about `1` (`Complex.norm_one_sub_ofReal_le_one`), so every point is at most
 `1` farther from `c` than from `1` (`Complex.norm_sub_ofReal_le_norm_sub_one_add_one`).
+For real `η > 0`, the point `1 - η μ` lies in the open unit disc exactly when
+`η ‖μ‖ ^ 2 < 2 Re μ` (`Complex.norm_one_sub_ofReal_mul_lt_one_iff`).
 
 Any point `w` on the boundary of the square `[-ε, ε] × [-ε, ε]` satisfies `ε ≤ ‖w‖ ≤ 2 * ε`
 (`Complex.norm_bounds_of_abs_re_le_of_abs_im_le`).
@@ -159,6 +163,8 @@ ordered ring (`Complex.instIsEmptyRingHom`).
 
 An `n`-th root (`n ≠ 0`) of a complex number `w` with `w * conj w = 1` has its inverse as
 conjugate (`Complex.conj_eq_inv_of_pow_eq`).
+The squared Hermitian norm of a vector `(b, d)` of `ℂ²` is, as a complex number,
+`b conj b + d conj d` (`Complex.ofReal_sq_norm_add_sq_norm`).
 
 Around any `w₀ : ℂ` whose real part avoids a closed real set `s` (in particular `-σ - ℕ`), an
 open disc `Metric.ball w₀ δ` keeps `w.re ∉ s` and preserves which side of `w.re` each `y ∈ s`
@@ -203,6 +209,17 @@ theorem Complex.abs_inv_re_le_div_norm_sq {z : ℂ} {B : ℝ} (h : |z.re| ≤ B)
     |z⁻¹.re| ≤ B / ‖z‖ ^ 2 := by
   rw [Complex.inv_re, abs_div, abs_of_nonneg (Complex.normSq_nonneg z), Complex.normSq_eq_norm_sq]
   exact div_le_div_of_nonneg_right h (sq_nonneg ‖z‖)
+
+/-- `|Re (1 / w)| ≤ 1 / |Re w|` for every complex number `w`: the real part of a reciprocal is
+small where the real part is large. -/
+theorem Complex.abs_inv_re_le (w : ℂ) : |(w⁻¹).re| ≤ |w.re|⁻¹ := by
+  rcases eq_or_ne w.re 0 with h | h
+  · simp [Complex.inv_re, h]
+  rw [Complex.inv_re, abs_div, abs_of_nonneg (Complex.normSq_nonneg w)]
+  have hpos : 0 < |w.re| := abs_pos.2 h
+  rw [div_le_iff₀ (Complex.normSq_pos.2 fun hw ↦ h (by simp [hw])), inv_mul_eq_div,
+    le_div_iff₀ hpos, Complex.normSq_apply]
+  nlinarith [sq_abs w.re, mul_self_nonneg w.im]
 
 /-- The scalar Cayley expression has unit norm at real `r`, including when `z = r`
 under the totalized inverse convention. -/
@@ -439,6 +456,14 @@ end TauCeti
 
 namespace Complex
 
+/-- The square of `1 + i`. -/
+theorem one_add_I_sq : (1 + I) ^ 2 = 2 * I := by
+  linear_combination I_sq
+
+/-- The square of `1 - i`. -/
+theorem one_sub_I_sq : (1 - I) ^ 2 = -(2 * I) := by
+  linear_combination I_sq
+
 open ComplexConjugate
 
 /-- A nonzero complex number divided by its conjugate has norm one. -/
@@ -502,6 +527,12 @@ theorem eq_zero_of_forall_mul_eq_conj_mul {a b : ℂ} (h : ∀ c : ℂ, c * a = 
 /-- The imaginary part of a conjugate product is bounded by the product of the norms. -/
 theorem abs_im_conj_mul_le (u e : ℂ) : |(conj u * e).im| ≤ ‖u‖ * ‖e‖ := by
   simpa [norm_mul] using abs_im_le_norm (conj u * e)
+
+/-- A complex number within `η` of `1` has real part at least `1 - η`. -/
+theorem one_sub_le_re_of_norm_sub_one_le {z : ℂ} {η : ℝ} (h : ‖z - 1‖ ≤ η) : 1 - η ≤ z.re := by
+  have := (abs_re_le_norm _).trans h
+  rw [sub_re, one_re, abs_le] at this
+  linarith
 
 /-- The real part of a conjugate product is bounded by the product of the norms. -/
 theorem re_conj_mul_le (u e : ℂ) : (conj u * e).re ≤ ‖u‖ * ‖e‖ := by
@@ -866,6 +897,17 @@ theorem norm_one_sub_ofReal_le_one {c : ℝ} (hc₀ : 0 ≤ c) (hc₂ : c ≤ 2)
   rw [← ofReal_one, ← ofReal_sub, norm_real, Real.norm_eq_abs, abs_le]
   constructor <;> linarith
 
+/-- For a positive real step `η`, the complex number `1 - η μ` lies in the open unit disc exactly
+when `η ‖μ‖ ^ 2 < 2 Re μ`, since `‖1 - η μ‖ ^ 2 = 1 - 2 η Re μ + η ^ 2 ‖μ‖ ^ 2`. -/
+theorem norm_one_sub_ofReal_mul_lt_one_iff {η : ℝ} (hη : 0 < η) {μ : ℂ} :
+    ‖1 - (η : ℂ) * μ‖ < 1 ↔ η * ‖μ‖ ^ 2 < 2 * μ.re := by
+  have hsq : ‖1 - (η : ℂ) * μ‖ ^ 2 = 1 - 2 * η * μ.re + η ^ 2 * ‖μ‖ ^ 2 := by
+    simp only [Complex.sq_norm, normSq_apply, sub_re, one_re, mul_re, ofReal_re, ofReal_im, sub_im,
+      one_im, mul_im]
+    ring
+  rw [← sq_lt_one_iff₀ (norm_nonneg _), hsq]
+  constructor <;> intro h <;> nlinarith
+
 /-- For `0 ≤ c ≤ 2`, every point is at most `1` farther from the real point `c` than from `1`. -/
 theorem norm_sub_ofReal_le_norm_sub_one_add_one {c : ℝ} (hc₀ : 0 ≤ c) (hc₂ : c ≤ 2) (v : ℂ) :
     ‖v - c‖ ≤ ‖v - 1‖ + 1 := by
@@ -942,6 +984,12 @@ theorem conj_eq_inv_of_pow_eq {z w : ℂ} {n : ℕ} (hn : n ≠ 0) (hz : z ^ n =
   have hz' : ‖z‖ = 1 :=
     (pow_eq_one_iff_of_nonneg (norm_nonneg z) hn).mp (by rw [← norm_pow, hz, hw'])
   exact (inv_eq_conj hz').symm
+
+/-- The squared Hermitian norm `|b| ^ 2 + |d| ^ 2` of a vector `(b, d)` of `ℂ²`, as a complex
+number, is `b conj b + d conj d`. -/
+theorem ofReal_sq_norm_add_sq_norm (b d : ℂ) :
+    ((‖b‖ ^ 2 + ‖d‖ ^ 2 : ℝ) : ℂ) = b * conj b + d * conj d := by
+  rw [ofReal_add, ofReal_pow, ofReal_pow, mul_conj', mul_conj']
 
 /-- Around any `w₀ : ℂ` whose real part avoids a closed set `s : Set ℝ`, there is an open disc
 `Metric.ball w₀ δ` (`0 < δ`) on which `w.re ∉ s` and every `y ∈ s` lies on the same side of

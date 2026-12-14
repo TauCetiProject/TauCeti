@@ -319,6 +319,12 @@ noncomputable def cornerExtensionClass :
       Subgroup.center (upperUnitriangularGroup (Fin (n + 1)) R)) (Multiplicative R)) :=
   (cornerFactorSet (R := R) (n := n)).cohomologyClass
 
+/-- The class of the corner extension is the class of the factor set of its section with corner
+entry zero. -/
+theorem cornerExtensionClass_def :
+    cornerExtensionClass (R := R) (n := n) = (cornerFactorSet (R := R) (n := n)).cohomologyClass :=
+  (rfl)
+
 /-- Every normalized section of the corner extension has a factor set of class
 `TauCeti.UpperUnitriangularGroup.cornerExtensionClass`. -/
 theorem cohomologyClass_factorSet_cornerExtension (σ : (cornerExtension (R := R) (n := n)).Section)

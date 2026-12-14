@@ -35,6 +35,16 @@ It also preserves `dαₓ` on `ξₓ`
 (`TauCeti.SmoothForm.mextDeriv_mfderiv_timeDependentFlowOf_grayVectorField_of_forall_apply_eq`),
 so it restricts to a linear symplectomorphism of `(ξₓ, dαₓ)`.
 
+More generally, if the slices at `x` only stay proportional, `(α_u)ₓ = f u • (α_0)ₓ`, then `f` is
+differentiable and positive, the hyperplane still does not move
+(`TauCeti.SmoothForm.kerDistribution_eq_of_forall_apply_eq_smul`) and `φ_{s,t}` still fixes `x`. The
+Gray rate at `x` is then the logarithmic derivative `f' / f`
+(`TauCeti.SmoothForm.grayRate_eq_deriv_div_of_forall_apply_eq_smul`), so `φ_{s,t}` pulls `α_t` back
+to `(f t / f s) • α_s` at `x`
+(`TauCeti.SmoothForm.mpullback_timeDependentFlowOf_grayVectorField_apply_of_forall_apply_eq_smul`).
+This computes the factor by which Gray's isotopy of an interpolation `α₀ + c(t) (α₁ - α₀)` acts on
+the contact line at a point where `α₁` is a positive multiple of `α₀`.
+
 The same holds infinitesimally. The differentials `dφ_{s,t}(x)` solve the variational equation
 `A'(t) = L_t A(t)` (`TauCeti.hasDerivAt_mfderiv_timeDependentFlowOf_of_forall_eq_zero`), where
 `L_t` is the linearization of `Y_t` at its zero `x`, read in the preferred chart at `x`.
@@ -63,6 +73,12 @@ symplectic.
   value of the family does not move.
 * `TauCeti.SmoothForm.mpullback_timeDependentFlowOf_grayVectorField_apply_of_forall_apply_eq`:
   there the flow of the Gray vector field pulls `α_t` back to `α_s` exactly.
+* `TauCeti.SmoothForm.kerDistribution_eq_of_forall_apply_eq_smul`: the contact hyperplane does not
+  move where the slices stay nonzero multiples of each other.
+* `TauCeti.SmoothForm.grayRate_eq_deriv_div_of_forall_apply_eq_smul`,
+  `TauCeti.SmoothForm.mpullback_timeDependentFlowOf_grayVectorField_apply_of_forall_apply_eq_smul`:
+  where the slices are proportional, `(α_u)ₓ = f u • (α_0)ₓ`, the Gray rate is `f' / f` and the
+  flow pulls `α_t` back to `(f t / f s) • α_s`.
 * `TauCeti.SmoothForm.apply_mfderiv_timeDependentFlowOf_grayVectorField_of_forall_apply_eq`,
   `TauCeti.SmoothForm.mextDeriv_mfderiv_timeDependentFlowOf_grayVectorField_of_forall_apply_eq`:
   its differential preserves `αₓ`, and `dαₓ` on `ξₓ`.
@@ -111,6 +127,115 @@ theorem grayRate_eq_zero_of_forall_apply_eq
   -- The zero form on the model space `E`, which is the tangent space `T_x M`, vanishes.
   exact IsZeroApply.zero_apply (F := E [⋀^Fin 1]→L[ℝ] ℝ) _
 
+/-! ### Gray's isotopy at a point where the slices are proportional -/
+
+omit [FiniteDimensional ℝ E] in
+/-- If the values `(α_t)ₓ` of the slices of a smooth family of one-forms at `x` are the multiples
+`f t • (α_0)ₓ` of a nonzero covector, then `f` is differentiable: it is the quotient of two
+evaluations of the slices on a fixed vector. -/
+private theorem differentiable_of_forall_apply_eq_smul {f : ℝ → ℝ}
+    (h₀ : (mpullback (Prod.mk 0) (contMDiff_const.prodMk contMDiff_id) α).val x ≠ 0)
+    (hx : ∀ u, (mpullback (Prod.mk u) (contMDiff_const.prodMk contMDiff_id) α).val x =
+      f u • (mpullback (Prod.mk 0) (contMDiff_const.prodMk contMDiff_id) α).val x) :
+    Differentiable ℝ f := by
+  obtain ⟨m, hm⟩ : ∃ m : Fin 1 → TangentSpace I x,
+      (mpullback (Prod.mk 0) (contMDiff_const.prodMk contMDiff_id) α).val x m ≠ 0 := by
+    by_contra! h
+    exact h₀ (ContinuousAlternatingMap.ext h)
+  have hf : f = fun u ↦ (mpullback (Prod.mk u) (contMDiff_const.prodMk contMDiff_id) α).val x m /
+      (mpullback (Prod.mk 0) (contMDiff_const.prodMk contMDiff_id) α).val x m := funext fun u ↦ by
+    rw [hx u, _root_.smul_apply, smul_eq_mul, mul_div_cancel_right₀ _ hm]
+  rw [hf]
+  -- Evaluation on `m` is a continuous linear map, and the slices at `x` are differentiable.
+  exact fun u ↦ (((ContinuousAlternatingMap.apply ℝ (TangentSpace I x) ℝ m).hasFDerivAt
+    |>.comp_hasDerivAt u (α.hasDerivAt_mpullback_prodMk_timeDeriv u x)).div_const
+      _).differentiableAt
+
+/-- **The Gray rate where the slices are proportional.** If the value `(α_t)ₓ` of the slices of a
+smooth family of one-forms at `x` is `f t • (α_0)ₓ` for every `t`, and the slice `α_u` is contact at
+`x`, then the Gray rate `μ_u(x) = (∂_t α_t)ₓ(R_{α_u})` is the logarithmic derivative
+`f' u / f u`. -/
+theorem grayRate_eq_deriv_div_of_forall_apply_eq_smul {u : ℝ}
+    (hc : IsContactFormAt (mpullback (Prod.mk u) (contMDiff_const.prodMk contMDiff_id) α).val x)
+    {f : ℝ → ℝ}
+    (hx : ∀ u, (mpullback (Prod.mk u) (contMDiff_const.prodMk contMDiff_id) α).val x =
+      f u • (mpullback (Prod.mk 0) (contMDiff_const.prodMk contMDiff_id) α).val x) :
+    α.grayRate (u, x) = deriv f u / f u := by
+  -- As `α_u` does not vanish at `x`, neither `f u` nor `(α_0)ₓ` vanishes.
+  have hne := hc.ne_zero
+  rw [hx u, smul_ne_zero_iff] at hne
+  -- The slices at `x` form the curve `u ↦ f u • (α_0)ₓ`, with velocity `f' u • (α_0)ₓ`.
+  have hd : HasDerivAt (F := E [⋀^Fin 1]→L[ℝ] ℝ)
+      (fun u ↦ (mpullback (Prod.mk u) (contMDiff_const.prodMk contMDiff_id) α).val x)
+      (deriv f u • (mpullback (Prod.mk 0) (contMDiff_const.prodMk contMDiff_id) α).val x) u := by
+    refine ((differentiable_of_forall_apply_eq_smul hne.2 hx u).hasDerivAt.smul_const
+      (F := E [⋀^Fin 1]→L[ℝ] ℝ)
+      ((mpullback (Prod.mk 0) (contMDiff_const.prodMk contMDiff_id) α).val x)).congr_of_eventuallyEq
+      ?_
+    exact Eventually.of_forall hx
+  -- The Reeb vector `R` of `α_u` at `x` has `f u • (α_0)ₓ(R) = 1`.
+  have hR := apply_reebVectorField_of_isContactFormAt hc
+  rw [hx u, _root_.smul_apply, smul_eq_mul] at hR
+  rw [grayRate_def, (α.hasDerivAt_mpullback_prodMk_timeDeriv u x).unique hd, _root_.smul_apply,
+    smul_eq_mul]
+  field_simp [hne.1]
+  linear_combination deriv f u * hR
+
+omit [FiniteDimensional ℝ E] [I.Boundaryless] in
+/-- If the values `(α_u)ₓ` of the slices of a family of one-forms at `x` are the nonzero multiples
+`f u • (α_0)ₓ`, the contact hyperplane does not move at `x`. This is the hypothesis of
+`TauCeti.SmoothForm.mem_grayPartialDiffeomorph_source` and
+`TauCeti.SmoothForm.grayPartialDiffeomorph_apply_eq_self`, so Gray's isotopy is defined at `x` and
+fixes it. -/
+theorem kerDistribution_eq_of_forall_apply_eq_smul {f : ℝ → ℝ} (hf : ∀ u, f u ≠ 0)
+    (hx : ∀ u, (mpullback (Prod.mk u) (contMDiff_const.prodMk contMDiff_id) α).val x =
+      f u • (mpullback (Prod.mk 0) (contMDiff_const.prodMk contMDiff_id) α).val x) (u : ℝ) :
+    (mpullback (Prod.mk u) (contMDiff_const.prodMk contMDiff_id) α).kerDistribution x =
+      (mpullback (Prod.mk 0) (contMDiff_const.prodMk contMDiff_id) α).kerDistribution x := by
+  ext v
+  rw [mem_kerDistribution, mem_kerDistribution, hx u, _root_.smul_apply, smul_eq_mul,
+    mul_eq_zero, or_iff_right (hf u)]
+
+variable [T2Space M] in
+/-- **Gray's isotopy rescales by the ratio of the factors where the slices are proportional.** Let
+the value `(α_t)ₓ` of a smooth family of contact forms at `x` be `f t • (α_0)ₓ` for every `t`. Then
+the flow `φ_{s,t}` of the Gray vector field pulls `α_t` back to `(f t / f s) • α_s` at `x`. -/
+theorem mpullback_timeDependentFlowOf_grayVectorField_apply_of_forall_apply_eq_smul
+    (hc : ∀ t, (mpullback (Prod.mk t) (contMDiff_const.prodMk contMDiff_id) α).IsContactForm)
+    {f : ℝ → ℝ}
+    (hx : ∀ u, (mpullback (Prod.mk u) (contMDiff_const.prodMk contMDiff_id) α).val x =
+      f u • (mpullback (Prod.mk 0) (contMDiff_const.prodMk contMDiff_id) α).val x) (s t : ℝ) :
+    TauCeti.mpullback I I (timeDependentFlowOf α.grayVectorField s t)
+        (mpullback (Prod.mk t) (contMDiff_const.prodMk contMDiff_id) α).val x =
+      (f t / f s) • (mpullback (Prod.mk s) (contMDiff_const.prodMk contMDiff_id) α).val x := by
+  have hc' (u : ℝ) := isContactForm_iff_forall_isContactFormAt.1 (hc u) x
+  -- `f` never vanishes, since no slice vanishes at `x`, and `f 0 = 1`.
+  have hne (u : ℝ) := (smul_ne_zero_iff.1 ((hx u).symm ▸ (hc' u).ne_zero))
+  have hf := differentiable_of_forall_apply_eq_smul (hne 0).2 hx
+  have hf0 : f 0 = 1 :=
+    smul_left_injective ℝ (hne 0).2 ((hx 0).symm.trans (one_smul ℝ _).symm)
+  -- So `f` is positive, by the intermediate value theorem; it is also differentiable.
+  have hf₀ (u : ℝ) : 0 < f u := by
+    by_contra! hle
+    obtain ⟨v, -, hv⟩ := intermediate_value_uIcc hf.continuous.continuousOn
+      (Set.mem_uIcc.2 (Or.inl ⟨hle, hf0 ▸ zero_le_one⟩) : (0 : ℝ) ∈ uIcc (f u) (f 0))
+    exact (hne v).1 hv
+  -- The contact hyperplane at `x` does not move, so the flow `φ_{s,t}` fixes `x`.
+  have hK := kerDistribution_eq_of_forall_apply_eq_smul (fun u ↦ (hne u).1) hx
+  rw [← coe_grayPartialDiffeomorph hc,
+    mpullback_grayPartialDiffeomorph_apply hc (mem_grayPartialDiffeomorph_source hc hK s t)]
+  simp only [grayPartialDiffeomorph_apply_eq_self hc hK]
+  -- The Gray rate at `x` is the derivative `f' / f` of `log ∘ f`, so the rescaling factor
+  -- `exp (∫ₛᵗ μ_u ∘ φ_{s,u} du)` of Gray's stability theorem is `f t / f s`.
+  have hcont : Continuous fun u ↦ α.grayRate (u, x) :=
+    (contMDiff_grayRate hc).continuous.comp (continuous_id.prodMk continuous_const)
+  rw [intervalIntegral.integral_eq_sub_of_hasDerivAt (f := fun u ↦ Real.log (f u))
+      (fun u _ ↦ by
+        rw [grayRate_eq_deriv_div_of_forall_apply_eq_smul (hc' u) hx]
+        exact (hf u).hasDerivAt.log (hf₀ u).ne')
+      (hcont.intervalIntegrable s t),
+    Real.exp_sub, Real.exp_log (hf₀ t), Real.exp_log (hf₀ s)]
+
 /-! ### Gray's isotopy at a point with stationary contact data -/
 
 variable [T2Space M]
@@ -126,9 +251,9 @@ the hypothesis of `TauCeti.SmoothForm.mem_grayPartialDiffeomorph_source` and
 fixes it. -/
 theorem kerDistribution_eq_of_forall_apply_eq (u : ℝ) :
     (mpullback (Prod.mk u) (contMDiff_const.prodMk contMDiff_id) α).kerDistribution x =
-      (mpullback (Prod.mk 0) (contMDiff_const.prodMk contMDiff_id) α).kerDistribution x := by
-  ext v
-  rw [mem_kerDistribution, mem_kerDistribution, hx u]
+      (mpullback (Prod.mk 0) (contMDiff_const.prodMk contMDiff_id) α).kerDistribution x :=
+  kerDistribution_eq_of_forall_apply_eq_smul (f := fun _ ↦ 1) (fun _ ↦ one_ne_zero)
+    (fun u ↦ (hx u).trans (one_smul ℝ _).symm) u
 
 omit [T2Space M] in
 /-- If the value of the slices at `x` does not move, the Gray vector field vanishes at `x` at all
@@ -148,12 +273,9 @@ theorem mpullback_timeDependentFlowOf_grayVectorField_apply_of_forall_apply_eq (
     TauCeti.mpullback I I (timeDependentFlowOf α.grayVectorField s t)
         (mpullback (Prod.mk t) (contMDiff_const.prodMk contMDiff_id) α).val x =
       (mpullback (Prod.mk s) (contMDiff_const.prodMk contMDiff_id) α).val x := by
-  have hK := kerDistribution_eq_of_forall_apply_eq hx
-  rw [← coe_grayPartialDiffeomorph hc,
-    mpullback_grayPartialDiffeomorph_apply hc (mem_grayPartialDiffeomorph_source hc hK s t)]
-  -- The flow fixes `x`, where the Gray rate vanishes at all times.
-  simp only [grayPartialDiffeomorph_apply_eq_self hc hK, grayRate_eq_zero_of_forall_apply_eq hx,
-    intervalIntegral.integral_zero, Real.exp_zero, one_smul]
+  -- This is the case of the constant factor `1`.
+  simpa using mpullback_timeDependentFlowOf_grayVectorField_apply_of_forall_apply_eq_smul hc
+    (f := fun _ ↦ 1) (fun u ↦ (hx u).trans (one_smul ℝ _).symm) s t
 
 /-- **The differential of Gray's isotopy preserves the contact form where the family does not
 move.** If the value `(α_u)ₓ` of a smooth family of contact forms at `x` does not depend on `u`,

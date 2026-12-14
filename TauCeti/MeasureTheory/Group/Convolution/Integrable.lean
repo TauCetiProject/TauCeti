@@ -8,12 +8,14 @@ module
 public import Mathlib.MeasureTheory.Group.IntegralConvolution
 
 /-!
-# First moments of convolutions
+# Moments of convolutions
 
 `MeasureTheory.Measure.integrable_id_conv_iff` states that the convolution of two nonzero finite
 measures has a finite first moment exactly when both factors do. This allows an independent
 summand with an infinite first moment to be detected from the law of the sum, without a moment
-assumption on the other summand.
+assumption on the other summand. More generally, `MeasureTheory.Measure.memLp_id_conv` says that
+the convolution of two finite measures with finite `p`-th moments has a finite `p`-th moment: the
+law of a sum of independent variables in `Lᵖ` is again in `Lᵖ`.
 -/
 
 public section
@@ -39,5 +41,12 @@ theorem integrable_id_conv_iff {E : Type*} [NormedAddCommGroup E] [MeasurableSpa
     exact ⟨integrable_add_const_iff.mp hy, integrable_const_add_iff.mp hx⟩
   · rintro ⟨hμ, hν⟩
     exact (hμ.comp_fst ν).add (hν.comp_snd μ)
+
+/-- A convolution of finite measures with finite `p`-th moments has a finite `p`-th moment. -/
+theorem memLp_id_conv {E : Type*} [NormedAddCommGroup E] [MeasurableSpace E] [BorelSpace E]
+    [SecondCountableTopology E] {p : ENNReal} {μ ν : Measure E} [IsFiniteMeasure μ]
+    [IsFiniteMeasure ν] (hμ : MemLp id p μ) (hν : MemLp id p ν) : MemLp id p (μ ∗ ν) := by
+  rw [Measure.conv, memLp_map_measure_iff aestronglyMeasurable_id (by fun_prop)]
+  exact (hμ.comp_fst ν).add (hν.comp_snd μ)
 
 end MeasureTheory.Measure

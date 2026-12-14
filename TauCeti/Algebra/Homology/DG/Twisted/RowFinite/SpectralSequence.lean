@@ -242,27 +242,12 @@ filtration vanishes in each degree `k` with `0 < k + i + 1`. -/
 theorem isZero_cokernel_indexSubobject_X (hℳ : ∀ k, 0 < k → ℳ k = ⊥) {i k : ℤ}
     (hik : 0 < k + (i + 1)) :
     IsZero ((cokernel (Subobject.ofLE (m.indexSubobject hM hm i) (m.indexSubobject hM hm (i + 1))
-      (m.indexSubobject_mono hM hm (Int.le_add_one le_rfl)))).X k) := by
-  -- The generic cokernel comparison is stated for the extension of the filtration to `EInt`,
-  -- whose values at integers agree with the filtration only up to the equation
-  -- `CochainComplex.filtrationEInt_coe`.
-  have key : ∀ (S T : Subobject (m.coefficientCochainComplex hM))
-      (_ : S = m.indexSubobject hM hm i) (_ : T = m.indexSubobject hM hm (i + 1)) (h : S ≤ T),
-      IsZero ((cokernel (Subobject.ofLE S T h)).X k) →
-        IsZero ((cokernel (Subobject.ofLE (m.indexSubobject hM hm i)
-          (m.indexSubobject hM hm (i + 1))
-          (m.indexSubobject_mono hM hm (Int.le_add_one le_rfl)))).X k) := by
-    rintro S T rfl rfl h hST
-    exact hST
-  refine key _ _ (CochainComplex.filtrationEInt_coe _ i)
-    (CochainComplex.filtrationEInt_coe _ (i + 1))
-    (CochainComplex.monotone_filtrationEInt _ (m.indexSubobject_mono hM hm)
-      (leOfHom (homOfLE (CochainComplex.coe_le_coe_of_eq_add_one (rfl : i = i) rfl)))) ?_
-  refine IsZero.of_iso (isZero_rowFiniteIndexGradedPieceComplex_X hM hℳ hik)
+      (m.indexSubobject_mono hM hm (Int.le_add_one le_rfl)))).X k) :=
+  IsZero.of_iso (isZero_rowFiniteIndexGradedPieceComplex_X hM hℳ hik)
     ((HomologicalComplex.eval _ _ k).mapIso
-      ((CochainComplex.cokernelFiltrationFunctorMapIso (m.indexSubobject hM hm)
-        (m.indexSubobject_mono hM hm)
-        (homOfLE (CochainComplex.coe_le_coe_of_eq_add_one (rfl : i = i) rfl))).symm ≪≫
+      ((CochainComplex.cokernelFiltrationFunctorMapIso _ _ _ ≪≫
+        Subobject.cokernelOfLEIsoOfEq (CochainComplex.filtrationEInt_coe _ i)
+          (CochainComplex.filtrationEInt_coe _ (i + 1)) _ _).symm ≪≫
       m.indexCokernelIso hM hm i))
 
 /-- **Strong convergence of the index spectral sequence.** Suppose that the coefficients are

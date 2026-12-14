@@ -76,6 +76,8 @@ The derivative supremum bounds are adapted from Giada Franz’s formalization in
 * `Real.smoothTransition.mul_deriv_nonneg` and `Real.smoothTransition.mul_deriv_le_deriv`:
   multiplying the derivative by its argument gives a value between zero and the derivative.
 * `Real.smoothTransition.abs_le_one`: `|Real.smoothTransition x| ≤ 1`.
+* `Real.smoothTransition.exists_forall_norm_iteratedDeriv_le`: every derivative of the smooth
+  transition is bounded.
 * `Real.smoothTransition.ofReal_abs_mul_le`: `ofReal (|Real.smoothTransition x| b) ≤ ofReal b`
   for `0 ≤ b`.
 * `Real.smoothTransition.abs_one_sub_le_one`: `|1 - Real.smoothTransition x| ≤ 1`.
@@ -113,6 +115,10 @@ The derivative supremum bounds are adapted from Giada Franz’s formalization in
   integrable on `closedBall a c⁻¹` is integrable.
 * `Real.smoothTransition.tendsto_indicator`: the smoothed superlevel functions
   `ψ ((n + 1) (f - t))` converge pointwise to the indicator of `{f > t}`.
+* `Real.smoothTransition.tendsto_prod_indicator`: the products `∏ k, ψ ((n + 1) (u k - τ k))`
+  converge pointwise to the indicator of `{x | ∀ k, τ k < u k x}`.
+* `Real.smoothTransition.tendsto_integral_prod`: for a finite measure, the integrals of these
+  products converge to the measure of `{x | ∀ k, τ k < u k x}`.
 * `Real.smoothTransition.enorm_sub_indicator_le_one`: `ψ y` differs from the indicator of any set
   by at most `1`.
 * `Real.smoothTransition.tendsto_integral_mul_deriv_mul_sub_smul`: at a Lebesgue point `a` of `u`
@@ -137,6 +143,9 @@ The derivative supremum bounds are adapted from Giada Franz’s formalization in
   cutoff up to sign.
 * `TauCeti.neckCutoff_neg_two_div_eq_one`, `TauCeti.neckCutoff_neg_two_div_eq_zero` and their
   `two_div` counterparts: where the neck cutoffs for `a = ∓ 2 / R` equal `1` and vanish.
+* `TauCeti.slowCutoff`: the slowly varying cutoff `s ↦ ψ (2 s / R - 1)`, the right neck cutoff
+  shifted by `R`, equal to `0` below `R / 2` and to `1` beyond `R`, with slope `O(1 / R)`. It cuts
+  off the cylinder section transferred to an end when a cylinder is glued into it.
 * `TauCeti.exists_contDiff_antitone_cutoff`: a smooth nonincreasing step from a value `v ≥ 0` on
   `(-∞, a]` down to `0` on `[b, ∞)`, positive on `(-∞, b)` when `v > 0`.
 * `TauCeti.exists_contDiff_plateau`: a smooth function with values in `[0, 1]`, vanishing outside
@@ -335,6 +344,17 @@ theorem exists_le_mul_abs_pow (n : ℕ) : ∃ C, ∀ x, smoothTransition x ≤ C
 theorem abs_le_one (x : ℝ) : |smoothTransition x| ≤ 1 :=
   (abs_of_nonneg (nonneg x)).trans_le (le_one x)
 
+/-- Every derivative of the smooth transition function is bounded: the derivatives of positive
+order are continuous and vanish outside `(0, 1)`. -/
+theorem exists_forall_norm_iteratedDeriv_le (n : ℕ) :
+    ∃ C, ∀ x, ‖iteratedDeriv n smoothTransition x‖ ≤ C := by
+  rcases eq_or_ne n 0 with rfl | hn
+  · exact ⟨1, fun x ↦ by simpa using abs_le_one x⟩
+  · refine ((smoothTransition.contDiff (n := ⊤)).continuous_iteratedDeriv n
+      (by exact_mod_cast le_top)).bounded_above_of_compact_support
+      (HasCompactSupport.intro (isCompact_Icc (a := (0 : ℝ)) (b := 1)) fun x hx ↦ ?_)
+    exact iteratedDeriv_eq_zero_of_notMem_Ioo hn fun h ↦ hx (Ioo_subset_Icc_self h)
+
 /-- Scaling a nonnegative bound by the smooth transition does not increase it, as an extended
 nonnegative real. -/
 theorem ofReal_abs_mul_le (x : ℝ) {b : ℝ} (hb : 0 ≤ b) :
@@ -396,9 +416,8 @@ theorem deriv_deriv_of_neg {x : ℝ} (hx : x < 0) : deriv (deriv smoothTransitio
   rw [h.deriv_eq, deriv_const]
 
 /-- The derivative of the smooth transition function is bounded. -/
-theorem exists_forall_norm_deriv_le : ∃ L : ℝ, ∀ τ, ‖deriv smoothTransition τ‖ ≤ L :=
-  (Real.smoothTransition.contDiff.iterate_deriv 1).continuous.bounded_above_of_compact_support
-    hasCompactSupport_deriv
+theorem exists_forall_norm_deriv_le : ∃ L : ℝ, ∀ τ, ‖deriv smoothTransition τ‖ ≤ L := by
+  simpa using exists_forall_norm_iteratedDeriv_le 1
 
 /-- The range of the derivative of the smooth transition function is bounded above. -/
 theorem bddAbove_range_deriv : BddAbove (range (deriv smoothTransition)) := by
@@ -428,9 +447,8 @@ theorem mul_deriv_le_deriv (t : ℝ) :
 
 /-- The second derivative of the smooth transition function is bounded. -/
 theorem exists_forall_norm_deriv_deriv_le :
-    ∃ L : ℝ, ∀ τ, ‖deriv (deriv smoothTransition) τ‖ ≤ L :=
-  (Real.smoothTransition.contDiff.iterate_deriv 2).continuous.bounded_above_of_compact_support
-    hasCompactSupport_deriv.deriv
+    ∃ L : ℝ, ∀ τ, ‖deriv (deriv smoothTransition) τ‖ ≤ L := by
+  simpa [iteratedDeriv_succ] using exists_forall_norm_iteratedDeriv_le 2
 
 /-- The derivative of the smooth transition function is differentiable. -/
 theorem differentiable_deriv : Differentiable ℝ (deriv smoothTransition) :=
@@ -715,6 +733,38 @@ theorem tendsto_indicator {X : Type*} (f : X → ℝ) (t : ℝ) (x : X) :
   · simp
   · by_cases hxt : t < f x <;> simp [hxt]
 
+/-- **Smoothing the indicator of an intersection of superlevel sets.** For finitely many functions
+`u k`, the products `∏ k, ψ ((n + 1) (u k - τ k))` converge pointwise to the indicator of
+`{x | ∀ k, τ k < u k x}`. -/
+theorem tendsto_prod_indicator {X ι : Type*} [Fintype ι] (u : ι → X → ℝ) (τ : ι → ℝ) (x : X) :
+    Tendsto (fun n : ℕ ↦ ∏ k, smoothTransition ((n + 1) * (u k x - τ k))) atTop
+      (𝓝 ({x | ∀ k, τ k < u k x}.indicator 1 x)) := by
+  have h : ∏ k, {x | τ k < u k x}.indicator (1 : X → ℝ) x =
+      {x | ∀ k, τ k < u k x}.indicator 1 x := by
+    rw [prod_indicator_const_apply Finset.univ (fun k ↦ {x | τ k < u k x}) 1 x]
+    simp [Set.ofPred_forall]
+  rw [← h]
+  exact tendsto_finsetProd _ fun k _ ↦ tendsto_indicator (u k) (τ k) x
+
+/-- **Integrals of smoothed indicators of an intersection of superlevel sets.** For a finite
+measure `μ` and finitely many measurable functions `u k`, the integrals of
+`∏ k, ψ ((n + 1) (u k - τ k))` converge to the measure of `{x | ∀ k, τ k < u k x}`. -/
+theorem tendsto_integral_prod {X ι : Type*} [MeasurableSpace X] [Fintype ι] (μ : Measure X)
+    [IsFiniteMeasure μ] {u : ι → X → ℝ} (hu : ∀ k, Measurable (u k)) (τ : ι → ℝ) :
+    Tendsto (fun n : ℕ ↦ ∫ x, ∏ k, smoothTransition ((n + 1) * (u k x - τ k)) ∂μ) atTop
+      (𝓝 (μ.real {x | ∀ k, τ k < u k x})) := by
+  have hA : MeasurableSet {x | ∀ k, τ k < u k x} := by
+    simp only [Set.ofPred_forall]
+    exact MeasurableSet.iInter fun k ↦ measurableSet_lt measurable_const (hu k)
+  rw [← integral_indicator_one hA]
+  refine tendsto_integral_of_dominated_convergence (fun _ ↦ 1) (fun n ↦ ?_)
+    (integrable_const 1) (fun n ↦ ae_of_all _ fun x ↦ ?_)
+    (ae_of_all _ (tendsto_prod_indicator u τ))
+  · exact (Finset.measurable_prod _ fun k _ ↦ smoothTransition.continuous.measurable.comp
+      (((hu k).sub_const _).const_mul _)).aestronglyMeasurable
+  · rw [norm_prod]
+    exact Finset.prod_le_one₀ (fun _ _ ↦ norm_nonneg _) fun k _ ↦ abs_le_one _
+
 /-- `ψ y` differs from the value at `x` of the indicator of any set `s` by at most `1`, since both
 lie in `[0, 1]`. -/
 theorem enorm_sub_indicator_le_one {X : Type*} (y : ℝ) (s : Set X) (x : X) :
@@ -890,6 +940,11 @@ theorem neckCutoff_nonneg (a s : ℝ) : 0 ≤ neckCutoff a s :=
 theorem neckCutoff_le_one (a s : ℝ) : neckCutoff a s ≤ 1 :=
   Real.smoothTransition.le_one _
 
+/-- A neck cutoff is antitone when its affine slope is nonpositive. -/
+theorem antitone_neckCutoff_of_nonpos {a : ℝ} (ha : a ≤ 0) : Antitone (neckCutoff a) :=
+  fun _ _ h ↦ Real.smoothTransition.monotone
+    (add_le_add_right (mul_le_mul_of_nonpos_left h ha) 1)
+
 /-- The neck cutoff takes values in `[-1, 1]`. -/
 theorem abs_neckCutoff_le_one (a s : ℝ) : |neckCutoff a s| ≤ 1 :=
   Real.smoothTransition.abs_le_one _
@@ -960,6 +1015,66 @@ theorem neckCutoff_neg_two_div_eq_zero {R s : ℝ} (hR : 0 < R) (hs : R / 2 ≤ 
 theorem neckCutoff_two_div_eq_zero {R s : ℝ} (hR : 0 < R) (hs : s ≤ -(R / 2)) :
     neckCutoff (2 / R) s = 0 :=
   neckCutoff_eq_zero (by field_simp; linarith)
+
+/-- **The slowly varying cutoff** `β_R(s) = ψ(2 s / R - 1)` of the gluing at an end, the right
+neck cutoff `TauCeti.neckCutoff (2 / R)` shifted by `R`: it is `0` below `R / 2`
+(`TauCeti.slowCutoff_eventuallyEq_zero`) and `1` beyond `R` (`TauCeti.slowCutoff_eventuallyEq_one`),
+with slope `O(1 / R)` (`TauCeti.abs_deriv_slowCutoff_le`). It cuts off the translated cylinder
+section that is transferred to the end. -/
+def slowCutoff (R : ℝ) : ℝ → ℝ :=
+  fun s ↦ neckCutoff (2 / R) (s - R)
+
+/-- The slowly varying cutoff is the right neck cutoff shifted by `R`. -/
+theorem slowCutoff_apply (R s : ℝ) : slowCutoff R s = neckCutoff (2 / R) (s - R) :=
+  (rfl)
+
+/-- The slowly varying cutoff `β_R(s) = ψ(2 s / R - 1)` is `C²`. -/
+theorem contDiff_slowCutoff (R : ℝ) : ContDiff ℝ 2 (slowCutoff R) :=
+  (contDiff_neckCutoff _).comp (contDiff_id.sub contDiff_const)
+
+/-- The slowly varying cutoff takes values in `[-1, 1]`. -/
+theorem abs_slowCutoff_le_one (R s : ℝ) : |slowCutoff R s| ≤ 1 :=
+  abs_neckCutoff_le_one _ _
+
+/-- The derivative of the slowly varying cutoff is that of the right neck cutoff, shifted by `R`. -/
+theorem deriv_slowCutoff (R s : ℝ) :
+    deriv (slowCutoff R) s = deriv (neckCutoff (2 / R)) (s - R) :=
+  deriv_comp_sub_const ..
+
+/-- The derivative of the slowly varying cutoff `β_R(s) = ψ(2 s / R - 1)` is at most `2 L / R`,
+for a bound `L` of the derivative of the smooth transition `ψ`. -/
+theorem abs_deriv_slowCutoff_le {R L : ℝ} (hR : 0 < R)
+    (hL : ∀ t, ‖deriv Real.smoothTransition t‖ ≤ L) (s : ℝ) :
+    |deriv (slowCutoff R) s| ≤ 2 / R * L := by
+  rw [deriv_slowCutoff]
+  exact (abs_deriv_neckCutoff_le hL _ _).trans_eq (by rw [abs_of_pos (by positivity)])
+
+/-- Once `R ≥ 2 L`, for a bound `L` of the derivative of the smooth transition, the derivative of
+the slowly varying cutoff is at most `1`. -/
+theorem abs_deriv_slowCutoff_le_one {R L : ℝ} (hR : 0 < R)
+    (hL : ∀ t, ‖deriv Real.smoothTransition t‖ ≤ L) (hRL : 2 * L ≤ R) (s : ℝ) :
+    |deriv (slowCutoff R) s| ≤ 1 :=
+  (abs_deriv_slowCutoff_le hR hL s).trans (by rw [div_mul_eq_mul_div, div_le_one hR]; linarith)
+
+/-- The slowly varying cutoff is `1` from the height `R` on. -/
+theorem slowCutoff_eq_one {R s : ℝ} (hR : 0 ≤ R) (hs : R ≤ s) : slowCutoff R s = 1 :=
+  neckCutoff_two_div_eq_one hR (sub_nonneg.2 hs)
+
+/-- The slowly varying cutoff vanishes up to the height `R / 2`. -/
+theorem slowCutoff_eq_zero {R s : ℝ} (hR : 0 < R) (hs : s ≤ R / 2) : slowCutoff R s = 0 :=
+  neckCutoff_two_div_eq_zero hR (by linarith)
+
+/-- The slowly varying cutoff vanishes near every `s < R / 2`. -/
+theorem slowCutoff_eventuallyEq_zero {R s : ℝ} (hR : 0 < R) (hs : s < R / 2) :
+    slowCutoff R =ᶠ[𝓝 s] fun _ ↦ 0 := by
+  filter_upwards [Iio_mem_nhds hs] with s' hs'
+  exact slowCutoff_eq_zero hR (mem_Iio.1 hs').le
+
+/-- The slowly varying cutoff is `1` near every `s > R`. -/
+theorem slowCutoff_eventuallyEq_one {R s : ℝ} (hR : 0 ≤ R) (hs : R < s) :
+    slowCutoff R =ᶠ[𝓝 s] fun _ ↦ 1 := by
+  filter_upwards [Ioi_mem_nhds hs] with s' hs'
+  exact slowCutoff_eq_one hR (mem_Ioi.1 hs').le
 
 /-- A smooth nonincreasing step down from a value `v ≥ 0` to `0`: for `a < b` there is a smooth
 antitone function `μ ≥ 0` equal to `v` on `(-∞, a]` and to `0` on `[b, ∞)`. When `v > 0` it is

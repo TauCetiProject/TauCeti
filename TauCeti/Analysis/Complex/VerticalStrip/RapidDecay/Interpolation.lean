@@ -8,7 +8,9 @@ module
 public import TauCeti.Analysis.Complex.CanonicalProduct.RankBound
 public import TauCeti.Analysis.Complex.FiniteOrder
 public import TauCeti.Analysis.Complex.VerticalStrip.RapidDecay.Basic
+public import TauCeti.Analysis.Normed.Module.AffineSpectralLattice
 import Mathlib.Analysis.Analytic.Polynomial
+import TauCeti.Analysis.Complex.CanonicalProduct.AffineLattice
 import TauCeti.Analysis.Complex.CanonicalProduct.FiniteRank
 import TauCeti.Analysis.MvPolynomial.L1Norm
 
@@ -20,7 +22,11 @@ Composing an entire function `ψ` of finite order with a polynomial `q` gives a 
 `TauCeti.hasRapidVerticalDecay_mul_cexp_sum_pow`, with `m` odd and `D < 2 * m`, makes
 `ψ (q z) * exp (∑ i, z i ^ (2 * m))` an entire, rapidly vertically decreasing function whose
 zero set is exactly `q⁻¹ (ψ⁻¹ 0)`. Applied to a canonical product, this realizes `q⁻¹ Λ` as
-such a zero set for every set `Λ ⊆ ℂ` of finite rank.
+such a zero set for every set `Λ ⊆ ℂ` of finite rank. The same damping applied to the order-`2`
+lattice interpolants of `LinearIndependent.exists_affine_lattice_interpolation` gives rapidly
+vertically decreasing entire functions vanishing on an affine lattice
+`TauCeti.affineSpectralLattice a b`, with complex-linearly independent generators, outside a finite
+set `A` and nowhere on `A`.
 
 ## Main results
 
@@ -29,12 +35,15 @@ such a zero set for every set `Λ ⊆ ℂ` of finite rank.
   where `ψ (q z) = 0`.
 * `Set.HasRankBound.exists_differentiable_hasRapidVerticalDecay_eq_zero_iff`: the same for
   the zero set `q⁻¹ Λ` with `Λ` of finite rank.
+* `LinearIndependent.exists_hasRapidVerticalDecay_affine_lattice_interpolation`: for a finite
+  set `A`, some entire rapidly vertically decreasing `ν` vanishes on an affine lattice outside `A`
+  and nowhere on `A`.
 
 ## References
 
 * R. Beuzart-Plessis, Y. Liu, W. Zhang, X. Zhu, *Isolation of cuspidal spectrum, with application
-  to the Gan–Gross–Prasad conjecture*, Ann. of Math. (2) **194** (2021), §2.1, Proposition 2.4
-  and Remark 2.7.
+  to the Gan–Gross–Prasad conjecture*, Ann. of Math. (2) **194** (2021), §2.1, Proposition 2.4,
+  Corollaries 2.5 and 2.6, and Remark 2.7.
 -/
 
 public section
@@ -101,3 +110,21 @@ theorem _root_.Set.HasRankBound.exists_differentiable_hasRapidVerticalDecay_eq_z
   exact ⟨ν, hν, hdecay, fun z ↦ (hzero z).trans h.canonicalProduct_eq_zero_iff⟩
 
 end TauCeti
+
+open TauCeti
+
+/-- **Interpolation on an affine lattice with rapid vertical decay.** For a finite
+complex-linearly independent family `b` in `ι → ℂ`, a base point `a` and a finite set `A`, some
+entire function decaying rapidly on vertical strips vanishes at every point of the affine lattice
+`affineSpectralLattice a b` outside `A` and at no point of `A`. The points of `A` need not lie on
+the lattice. -/
+theorem LinearIndependent.exists_hasRapidVerticalDecay_affine_lattice_interpolation
+    {ι κ : Type*} [Fintype ι] [Fintype κ] {b : κ → ι → ℂ} (hb : LinearIndependent ℂ b)
+    (a : ι → ℂ) (A : Finset (ι → ℂ)) :
+    ∃ ν : (ι → ℂ) → ℂ, Differentiable ℂ ν ∧ HasRapidVerticalDecay ν ∧
+      (∀ x ∈ affineSpectralLattice a b, x ∉ A → ν x = 0) ∧ ∀ z ∈ A, ν z ≠ 0 := by
+  obtain ⟨ν, hν, ⟨C, -, hC⟩, hzero, hA⟩ := hb.exists_affine_lattice_interpolation a A
+  refine ⟨fun z ↦ ν z * Complex.exp (∑ i, z i ^ (2 * 3)), hν.mul (by fun_prop),
+    hasRapidVerticalDecay_mul_cexp_sum_pow (by decide) (by norm_num) hC,
+    fun x hx hxA ↦ mul_eq_zero_of_left (hzero x hx hxA) _,
+    fun z hz ↦ mul_ne_zero (hA z hz) (Complex.exp_ne_zero _)⟩

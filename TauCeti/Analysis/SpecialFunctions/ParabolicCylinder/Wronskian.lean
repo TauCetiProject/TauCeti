@@ -37,6 +37,7 @@ parameter `∓ i a` (Whittaker–Watson §16.51, p. 347).
   `f(0) u₁(a, ·) + f'(0) u₂(a, ·)`.
 * `TauCeti.eq_of_weber_ode`, `TauCeti.eq_zero_of_weber_ode`: uniqueness for given value and
   derivative at one point.
+* `TauCeti.weber_ode_const_mul`: a constant multiple of a solution is a solution.
 * `TauCeti.weber_ode_comp_mul_left`: the rotated equation for `z ↦ f(c z)`, and its cases
   `TauCeti.weber_ode_comp_neg`, `TauCeti.weber_ode_comp_mul_I`, `TauCeti.weber_ode_comp_neg_I`,
   `TauCeti.weber_ode_comp_exp_pi_mul_I_div_four` and
@@ -127,6 +128,15 @@ theorem eq_zero_of_weber_ode (hf : Differentiable ℂ f)
     (hode : ∀ z, deriv^[2] f z = (z ^ 2 / 4 + a) * f z) {w : ℂ} (h₀ : f w = 0)
     (h₁ : deriv f w = 0) : f = 0 :=
   eq_of_weber_ode hf (differentiable_const 0) hode (fun z => by simp) h₀ (by simpa using h₁)
+
+/-- A constant multiple of a solution of Weber's equation (DLMF 12.2.2) solves it too. No
+differentiability of `f` is needed. -/
+theorem weber_ode_const_mul (hode : ∀ z, deriv^[2] f z = (z ^ 2 / 4 + a) * f z) (c z : ℂ) :
+    deriv^[2] (fun w => c * f w) z = (z ^ 2 / 4 + a) * (c * f z) := by
+  have h := hode z
+  simp only [Function.iterate_succ_apply', Function.iterate_zero_apply] at h ⊢
+  simp only [deriv_const_mul_field', h]
+  ring
 
 /-- **Rotation of Weber's equation**: if `f` solves `w'' = (z²/4 + a) w` (DLMF 12.2.2), then
 `z ↦ f(c z)` solves `w'' = (c⁴ z²/4 + c² a) w`, for every complex `c`. No differentiability of

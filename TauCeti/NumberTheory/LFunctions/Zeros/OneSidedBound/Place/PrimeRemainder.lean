@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.TotalRemainder
+import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Weight.Bounds
 
 /-!
 # The signed prime remainder on labelled places
@@ -74,11 +75,6 @@ theorem totalRemainder_eq_primeRemainder_of_placeEquiv (P : Parameters) {s : ℕ
     max_le (Nat.le_mul_of_pos_right _ hb) (Nat.le_of_dvd (Nat.pos_of_ne_zero ha) hdiv)
   have hfloor : ⌊max (x : ℝ) (x₁ : ℝ)⌋₊ ≤ x * b := by
     rwa [← Nat.cast_max, Nat.floor_natCast]
-  have hweight (v : Φ) : ((if v ∈ B then b else x * b / x₁ : ℕ) : ℝ) =
-      if v ∈ B then ((x * b : ℕ) : ℝ) / (x : ℝ) else ((x * b : ℕ) : ℝ) / (x₁ : ℝ) := by
-    split_ifs with hv
-    · rw [Nat.cast_mul, mul_comm, mul_div_cancel_right₀ _ (Nat.cast_ne_zero.mpr hx.ne')]
-    · exact Nat.cast_div_charZero hdiv
   have hB' : ∀ u ∈ B.map e.toEmbedding, ZMod.unitsMap (P.q₀_dvd_q₁ s) u = -1 := by
     rintro u hu
     obtain ⟨v, hv, rfl⟩ := mem_map.mp hu
@@ -86,7 +82,7 @@ theorem totalRemainder_eq_primeRemainder_of_placeEquiv (P : Parameters) {s : ℕ
   have hA : (univ.filter (fun v : Φ ↦ ZMod.unitsMap (P.q₀_dvd_q₁ s) (e v) = 1)).card =
       (univ.filter (fun u : (ZMod (P.q₁ s))ˣ ↦ ZMod.unitsMap (P.q₀_dvd_q₁ s) u = 1)).card :=
     card_equiv e (by simp)
-  simp_rw [hweight]
+  simp_rw [cast_twoCutoffWeight _ hx hdiv]
   rw [← P.totalRemainder_eq_sum_of_placeEquiv e B, hA, ← card_map (f := e.toEmbedding) (s := B)]
   exact P.totalRemainder_eq_primeRemainder hB' (Nat.cast_nonneg _) (Nat.cast_pos.mpr hx)
     (Nat.cast_pos.mpr hx₁) hfloor

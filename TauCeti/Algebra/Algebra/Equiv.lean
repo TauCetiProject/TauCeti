@@ -30,9 +30,13 @@ and `Equiv.iterate_symm_apply_iterate_apply` with the coercions of `A ≃ₐ[R] 
 The remaining lemmas relate the action of an algebra automorphism on one factor to its action
 on a product or quotient with a fixed cancellable factor. An automorphism negating a nonzero
 element is nontrivial when multiplication by `2` is injective. An automorphism multiplying an
-element by a fixed factor `c` multiplies it by `cᵏ` under its `k`-th power. Finally, compatible
+element by a fixed factor `c` multiplies it by `cᵏ` under its `k`-th power, so when the element is
+cancellable, the order of `c` divides the order of the automorphism
+(`AlgEquiv.orderOf_dvd_orderOf_of_apply_eq_mul`). Finally, compatible
 ring equivalences `e : K ≃+* K'` and `eL : L ≃+* L'` induce a group isomorphism
-`RingEquiv.algAutCongr : (L ≃ₐ[K] L) ≃* (L' ≃ₐ[K'] L')` by conjugation.
+`RingEquiv.algAutCongr : (L ≃ₐ[K] L) ≃* (L' ≃ₐ[K'] L')` by conjugation; `eL` intertwines an
+automorphism with its conjugate (`RingEquiv.semiconj_algAutCongr`), and conjugation by an
+involution is an involution (`RingEquiv.algAutCongr_algAutCongr`).
 -/
 
 public section
@@ -108,6 +112,14 @@ theorem pow_apply_eq_mul_pow (σ : A ≃ₐ[R] A) {u c : A} (hc : σ c = c) (h :
   | zero => simp
   | succ k ih => simp only [pow_succ', mul_apply, ih, map_mul, map_pow, h, hc, mul_assoc]
 
+/-- If an automorphism `σ` multiplies a left-cancellable `u` by a factor `c` that it fixes, then the
+order of `c` divides the order of `σ`: `σ ^ orderOf σ = 1` multiplies `u` by `c ^ orderOf σ`. -/
+theorem orderOf_dvd_orderOf_of_apply_eq_mul (σ : A ≃ₐ[R] A) {u c : A} (hu : IsLeftRegular u)
+    (hc : σ c = c) (h : σ u = u * c) : orderOf c ∣ orderOf σ := by
+  -- `σ ^ orderOf σ = 1` fixes `u`, and multiplies it by `c ^ orderOf σ`
+  refine orderOf_dvd_of_pow_eq_one (hu.mul_left_eq_self_iff.1 ?_)
+  rw [← σ.pow_apply_eq_mul_pow hc h, pow_orderOf_eq_one, one_apply]
+
 /-- A group homomorphism `f` into the algebra endomorphisms, lifted to the units and then to the
 algebra automorphisms through `AlgEquiv.algHomUnitsEquiv`, still acts by `f`: the automorphism
 attached to `g` applies `f g`. -/
@@ -174,6 +186,20 @@ theorem toRingEquiv_algAutCongr (e : K ≃+* K') (eL : L ≃+* L')
     ((algAutCongr e eL heL σ : L' ≃ₐ[K'] L') : L' ≃+* L') =
       eL.symm.trans ((σ : L ≃+* L).trans eL) :=
   (rfl)
+
+/-- `eL` intertwines `σ` with its conjugate: `eL ∘ σ = (eL ∘ σ ∘ eL⁻¹) ∘ eL`. -/
+theorem semiconj_algAutCongr (e : K ≃+* K') (eL : L ≃+* L')
+    (heL : ∀ c : K, eL (algebraMap K L c) = algebraMap K' L' (e c)) (σ : L ≃ₐ[K] L) :
+    Function.Semiconj eL σ (algAutCongr e eL heL σ) :=
+  fun x ↦ by simp
+
+/-- **Conjugation by an involution is an involution**: if `eL ∘ eL = id`, as for a complex
+conjugation, then conjugating twice along `(e, eL)` is the identity. -/
+theorem algAutCongr_algAutCongr (e : K ≃+* K) (eL : L ≃+* L)
+    (heL : ∀ c : K, eL (algebraMap K L c) = algebraMap K L (e c)) (heL₂ : ∀ x, eL (eL x) = x)
+    (σ : L ≃ₐ[K] L) : algAutCongr e eL heL (algAutCongr e eL heL σ) = σ := by
+  have hsymm (x : L) : eL.symm x = eL x := by rw [symm_apply_eq, heL₂]
+  exact AlgEquiv.ext fun x ↦ by simp [hsymm, heL₂]
 
 /-- Conjugation along identity ring equivalences is the identity automorphism of `L ≃ₐ[K] L`. -/
 @[simp]

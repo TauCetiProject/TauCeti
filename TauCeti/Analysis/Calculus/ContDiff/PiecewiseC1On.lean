@@ -38,7 +38,8 @@ curve for which these hypotheses can be established.
 ## Main results
 
 * `TauCeti.isPiecewiseC1On_iff` — unfold the predicate to its defining clauses.
-* `TauCeti.IsPiecewiseC1On.continuousOn` — the underlying continuity on `[[a, b]]`.
+* `TauCeti.IsPiecewiseC1On.continuousOn` — the underlying continuity on `[[a, b]]`, and
+  `TauCeti.IsPiecewiseC1On.continuousOn_Icc` its restriction to `Icc a b`.
 * `TauCeti.IsPiecewiseC1On.of_contDiffOn` — a `C¹` curve is piecewise `C¹`, with no breakpoints.
 * `TauCeti.IsPiecewiseC1On.of_breakpoints`, `TauCeti.IsPiecewiseC1On.exists_breakpoints` —
   introduce the predicate from, and eliminate it to, a finite breakpoint witness.
@@ -116,6 +117,11 @@ theorem isPiecewiseC1On_iff :
 theorem IsPiecewiseC1On.continuousOn (h : IsPiecewiseC1On γ a b) :
     ContinuousOn γ (uIcc a b) :=
   h.1
+
+/-- A piecewise `C¹` curve is continuous on `Icc a b`. -/
+theorem IsPiecewiseC1On.continuousOn_Icc (h : IsPiecewiseC1On γ a b) :
+    ContinuousOn γ (Icc a b) :=
+  h.continuousOn.mono Icc_subset_uIcc
 
 /-- A `C¹` curve on `[[a, b]]` is piecewise `C¹`, with no breakpoints. -/
 theorem IsPiecewiseC1On.of_contDiffOn (h : ContDiffOn ℝ 1 γ (uIcc a b)) :
