@@ -141,8 +141,8 @@ variable [FiniteDimensional ℝ E]
 theorem toTemperedDistribution_add (S T : 𝓓'(Ω, ℂ)) (hS : IsCompact (dsupport S))
     (hSΩ : dsupport S ⊆ Ω) (hT : IsCompact (dsupport T)) (hTΩ : dsupport T ⊆ Ω) :
     (S + T).toTemperedDistribution = S.toTemperedDistribution + T.toTemperedDistribution := by
-  obtain ⟨χ, hχ, -⟩ := TestFunction.exists_complex_cutoff_tsupport_subset (n := ⊤)
-    (hS.union hT) Ω.isOpen (union_subset hSΩ hTΩ) subset_rfl
+  obtain ⟨χ, hχ, -⟩ := TestFunction.exists_eventually_eq_one_tsupport_subset (n := ⊤) (𝕜 := ℂ)
+    (hS.union hT) Filter.univ_mem (union_subset hSΩ hTΩ)
   have hST : dsupport (S + T) ⊆ dsupport S ∪ dsupport T := dsupport_add_subset ⇑S ⇑T
   rw [toTemperedDistribution_eq_cutoffTempered _ (hχ.filter_mono (nhdsSet_mono hST)),
     toTemperedDistribution_eq_cutoffTempered S (hχ.filter_mono (nhdsSet_mono subset_union_left)),
@@ -163,7 +163,7 @@ theorem toTemperedDistribution_lineDerivOp (T : 𝓓'(Ω, ℂ)) (hT : IsCompact 
     (hTΩ : dsupport T ⊆ Ω) (v : E) :
     (∂_{v} T).toTemperedDistribution = ∂_{v} T.toTemperedDistribution := by
   obtain ⟨χ, hχ, -⟩ :=
-    TestFunction.exists_complex_cutoff_tsupport_subset (n := ⊤) hT Ω.isOpen hTΩ subset_rfl
+    TestFunction.exists_eventually_eq_one_tsupport_subset (n := ⊤) (𝕜 := ℂ) hT Filter.univ_mem hTΩ
   -- The derivative of `χ` vanishes near the support of `T`, where `χ` is constant.
   have hχ' : ((∂_{v} χ : 𝓓(Ω, ℂ)) : E → ℂ) =ᶠ[𝓝ˢ (dsupport T)] (0 : 𝓓(Ω, ℂ)) := by
     filter_upwards [hχ.eventually_nhdsSet] with x hx
@@ -184,7 +184,7 @@ theorem toDistribution_toTemperedDistribution (T : 𝓓'(Ω, ℂ)) (hT : IsCompa
     (hTΩ : dsupport T ⊆ Ω) :
     TemperedDistribution.toDistribution Ω T.toTemperedDistribution = T := by
   obtain ⟨χ, hχ, -⟩ :=
-    TestFunction.exists_complex_cutoff_tsupport_subset (n := ⊤) hT Ω.isOpen hTΩ subset_rfl
+    TestFunction.exists_eventually_eq_one_tsupport_subset (n := ⊤) (𝕜 := ℂ) hT Filter.univ_mem hTΩ
   ext φ
   rw [TemperedDistribution.toDistribution_apply, toTemperedDistribution_eq_cutoffTempered T hχ,
     cutoffTempered_def, ← complexPairing_postcompCLM_ofRealCLM]
@@ -200,7 +200,7 @@ theorem eq_toTemperedDistribution (T : 𝓓'(Ω, ℂ)) (hT : IsCompact (dsupport
     (hu₀ : ∀ f : 𝓢(E, ℂ), (∀ᶠ x in 𝓝ˢ (dsupport T), f x = 0) → u f = 0) :
     u = T.toTemperedDistribution := by
   obtain ⟨χ, hχ, -⟩ :=
-    TestFunction.exists_complex_cutoff_tsupport_subset (n := ⊤) hT Ω.isOpen hTΩ subset_rfl
+    TestFunction.exists_eventually_eq_one_tsupport_subset (n := ⊤) (𝕜 := ℂ) hT Filter.univ_mem hTΩ
   rw [toTemperedDistribution_eq_cutoffTempered T hχ]
   ext f
   -- Split `f` into the Schwartz function `χ f` and a remainder vanishing near the support of `T`.

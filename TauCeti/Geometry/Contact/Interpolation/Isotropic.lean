@@ -497,7 +497,7 @@ private theorem exists_partialDiffeomorph_mpullback_eq_smul_mfderiv_apply_eq_of_
   have hpre : Subtype.val ⁻¹' range (Subtype.val ∘ iW) = range iW :=
     range_comp Subtype.val iW ▸ preimage_image_eq _ Subtype.val_injective
   have hiWc : _root_.IsClosed (range iW) := hpre ▸ hi.preimage continuous_subtypeVal
-  obtain ⟨φ, hsrc, htgt, hfix, hφ, hφi, hφd⟩ :=
+  obtain ⟨φ, hsrc, -, hfix, hφ, hφi, hφd⟩ :=
     exists_partialDiffeomorph_mpullback_eq_smul_mfderiv_apply_eq_of_forall_isContactFormAt iW hiWc
       (fun q t ↦ by rw [coe_mpullback_subtype_val_apply]; exact hiso q t) hcW (c := c)
       (fun q ↦ by simp only [coe_mpullback_subtype_val_apply]; exact hval q)
@@ -507,9 +507,8 @@ private theorem exists_partialDiffeomorph_mpullback_eq_smul_mfderiv_apply_eq_of_
         exact hd q v (RoughForm.mem_ker.2 hv) w (RoughForm.mem_ker.2 hw))
   -- Read `φ` in `M`.
   obtain ⟨Φ, hsrcΦ, htgtΦ, hfixΦ, hΦ⟩ := exists_partialDiffeomorph_mpullback_apply_eq_of_opens
-    (by simp) (W := W) (K := range (Subtype.val ∘ iW))
-    (by rintro _ ⟨q, rfl⟩; exact (iW q).property) φ (by rw [hpre]; exact hsrc)
-    (by rw [hpre]; exact htgt) (by rw [hpre]; rintro _ ⟨q, rfl⟩; exact hfix q)
+    (W := W) (K := range (Subtype.val ∘ iW)) (by rintro _ ⟨q, rfl⟩; exact (iW q).property) φ
+    (by rw [hpre]; exact hsrc) (by rw [hpre]; rintro _ ⟨q, rfl⟩; exact hfix q)
   -- A multiple of the restriction of `α₀`, read at `y`, is the same multiple of `α₀` at `y`.
   simp only [coe_mpullback, mpullback_subtype_val_apply] at hφ hφi
   refine ⟨Φ, hsrcΦ, htgtΦ, fun q ↦ hfixΦ _ (mem_range_self q), fun x hx ↦ ?_, fun q ↦ ?_,

@@ -127,6 +127,24 @@ theorem indexFormIntegrand_def (t : ℝ) : indexFormIntegrand I γ V W t =
   rw [← indexFormIntegrandWithin_univ, indexFormIntegrandWithin_def,
     alongCurveWithin_univ, alongCurveWithin_univ, curveVelocityWithin_univ]
 
+/-- The index-form integrand of a scalar multiple of a parallel field is the squared
+scalar derivative times the squared field norm minus the scaled curvature term. -/
+theorem indexFormIntegrand_smul_of_parallel {f : ℝ → ℝ} {δ t : ℝ}
+    (hf : HasDerivAt f δ t)
+    (hV : MDifferentiableAt 𝓘(ℝ) I.tangent (fun r ↦ TotalSpace.mk' E (γ r) (V r)) t)
+    (hparallel : alongCurve (leviCivitaConnection I M) γ V t = 0) :
+    indexFormIntegrand I γ (fun r ↦ f r • V r) (fun r ↦ f r • V r) t =
+      δ ^ 2 * ‖V t‖ ^ 2 - f t ^ 2 * inner ℝ
+        ((leviCivitaConnection I M).curvatureTensor (γ t) (V t)
+          (curveVelocity I γ t) (curveVelocity I γ t)) (V t) := by
+  have hcoord := differentiableAt_sectionCoord γ V hV
+    (FiberBundle.mem_baseSet_trivializationAt E (TangentSpace I) (γ t))
+  rw [indexFormIntegrand_def, alongCurve_smul _ γ V f hf.differentiableAt hcoord,
+    hf.deriv, hparallel]
+  simp only [map_smul, LinearMap.smul_apply, smul_zero, add_zero, real_inner_smul_left,
+    real_inner_smul_right, real_inner_self_eq_norm_sq, norm_smul, Real.norm_eq_abs, mul_pow, sq_abs]
+  ring
+
 variable (I γ V W a b) in
 /-- The index form of two tangent fields along a curve on an oriented parameter interval.
 Values of the integrand at finitely many corners do not affect this integral. -/

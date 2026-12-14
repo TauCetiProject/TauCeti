@@ -51,7 +51,7 @@ theorem isContactMatching_outgoing : IsContactMatching 1 outgoing := by
   have h : ∀ p ∈ contactPairs (1 : ℝ) outgoing, p = s(0, 1) := by
     intro p hp
     induction p using Sym2.ind with
-    | h i j =>
+    | mk i j =>
       have hij := (mk_mem_contactPairs.1 hp).1
       fin_cases i <;> fin_cases j <;> simp_all [Sym2.eq_swap]
   rw [isContactMatching_iff]
