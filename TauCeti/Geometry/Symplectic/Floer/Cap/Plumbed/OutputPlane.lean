@@ -47,8 +47,7 @@ formed: relative to cap classes `q₀`, `q₁` of the inputs, the difference
 (transport (outputReceivingSeam ..) q₁)` of the cap class of the plane half and the cap class
 glued along the receiving half from `q₀` and `q₁`, first moved along the seams
 `TauCeti.Floer.outputReceivingSeam` of the inputs, both cap classes of the neck loop.
-It is the class of the sphere glued from `u` and discs of the classes `q₀` and `q₁`, and on a
-path-connected target it is the `TauCeti.Floer.productClass` of the gluing along
+On a path-connected target it is the `TauCeti.Floer.productClass` of the gluing along
 `TauCeti.Floer.outputReceivingHom`, with the cap class of `TauCeti.Floer.outputPlaneCap` as its
 output cap class.
 
@@ -688,9 +687,9 @@ pair of pants `S = ℂ ∖ {0, 1}`, continuous jointly in `μ` and the point, te
 angular coordinate and locally uniformly in `μ`, as along a path in a moduli space of the
 comparison family. Cut each `u μ` along the circle `s_∞ = h` of the output end into its receiving
 half and its plane half. Then the class of the receiving half relative to cap classes `q₀` and
-`q₁` of the inputs and to the cap class of the plane half at its output, the class of the sphere
-glued from `u μ` and the two input caps, is the same for `u 0` and `u 1`. The neck loop, the cap
-of the plane half and the receiving half all move with `μ`; only the class is constant. -/
+`q₁` of the inputs and to the cap class of the plane half at its output is the same for `u 0`
+and `u 1`. The neck loop, the cap of the plane half and the receiving half all move with `μ`; only
+the class is constant. -/
 theorem mk_outputPlaneCap_vsub_pantsGlue_eq_of_continuous {u : I → ℝ × ℝ → X} {y : I → X}
     (hU : ContinuousOn (fun z : I × ℝ × ℝ ↦ u z.1 z.2) (univ ×ˢ thricePuncturedSphereReal))
     (hy : Continuous y)

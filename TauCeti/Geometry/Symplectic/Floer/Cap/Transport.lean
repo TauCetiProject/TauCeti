@@ -961,12 +961,8 @@ theorem transportAlong_symm_transportAlong
 `d' μ`, for `μ ∈ [0, 1]`, be paths of loops from loops `γ μ` at moving base points `x μ` to the
 constant loops, both continuous jointly in `μ` and their two variables. Then the class of the
 period group by which the cap classes of `d' μ` and `d μ` differ is the same for `μ = 0` and
-`μ = 1`. Indeed the loops `γ μ`, followed from `μ` to `1`, form a continuous family of free
-homotopies of loops ending at `γ 1`, along which both caps are transported to their values at
-`μ = 1` (`TauCeti.Floer.RawCap.transportAlong_fromPath_mk_eq_of_continuous`), and transport
-preserves the difference of cap classes. This is how the class of a closed surface assembled from
-pieces that move with `μ`, such as a pair of pants capped by a plane at its output, is shown not to
-change along a continuous family. -/
+`μ = 1`. This is used to show that classes assembled from moving pieces are constant along
+continuous families. -/
 theorem mk_vsub_mk_eq_of_continuous {x : I → X} {γ : ∀ μ, Ω X (x μ)}
     (d d' : ∀ μ, Path (γ μ) (Path.refl (x μ)))
     (hd : Continuous fun q : I × I × I ↦ d q.1 q.2.1 q.2.2)
