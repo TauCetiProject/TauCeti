@@ -24,7 +24,7 @@ its inner products.
 
 * `Matrix.designCol_apply`, `Matrix.norm_designCol_sq`, `Matrix.inner_designCol`: entries, squared
   norm and inner products of a column; `⟪X_j, ε⟫` is the `j`-th coordinate of `Xᵀε`.
-* `Matrix.toEuclideanLin_single_one`: `X eⱼ = X_j`.
+* `Matrix.toEuclideanLin_apply_single`: `X eⱼ = X_j`.
 * `Matrix.toEuclideanLin_eq_zero_of_inner_designCol`: a linear combination of columns that is
   orthogonal to those columns vanishes.
 -/
@@ -69,7 +69,7 @@ variable [Fintype ι] [DecidableEq ι]
 omit [Fintype m] in
 /-- The image of the `j`-th standard basis vector under `X` is the `j`-th column of `X`. -/
 @[simp]
-theorem toEuclideanLin_single_one [RCLike 𝕜] (X : Matrix m ι 𝕜) (j : ι) :
+theorem toEuclideanLin_apply_single [RCLike 𝕜] (X : Matrix m ι 𝕜) (j : ι) :
     toEuclideanLin X (EuclideanSpace.single j 1) = X.designCol j := by
   ext i
   simp [mulVec_single]

@@ -144,7 +144,7 @@ theorem inner_designCol_sub_eq_zero (hrun : IsOMPRun A y n S x) {k : ℕ} (hk : 
         have hlj : l ≠ j := fun h ↦ hl (h ▸ hj)
         simp [hz_def, hsupp l hl, hlj]
       have hAz : y - toEuclideanLin A z = r - L t := by
-        rw [hz_def, map_add, map_smul, toEuclideanLin_single_one, sub_add_eq_sub_sub,
+        rw [hz_def, map_add, map_smul, toEuclideanLin_apply_single, sub_add_eq_sub_sub,
           ContinuousLinearMap.toSpanSingleton_apply]
       simpa only [map_zero, sub_zero] using hAz ▸ hmin z hz
     have h := (L.forall_norm_sub_apply_le_iff_adjoint_apply_sub_eq_zero r 0).1 hmin'
