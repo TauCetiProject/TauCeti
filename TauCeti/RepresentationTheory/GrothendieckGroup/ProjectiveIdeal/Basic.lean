@@ -34,8 +34,9 @@ released under the Apache 2.0 license.
 
 ## Main declarations
 
-- `TauCeti.projObjToFDRep`, `TauCeti.cartanMap_of_eq_fdRepK0RingEquiv_projObjToFDRep`
-- `TauCeti.fdRepTensorProjObj`, `TauCeti.groupAlgebraProjSMulHom`,
+- `CategoryTheory.ObjectProperty.FullSubcategory.projObjToFDRep`,
+  `CategoryTheory.ObjectProperty.FullSubcategory.cartanMap_of_eq_fdRepK0RingEquiv_projObjToFDRep`
+- `FDRep.fdRepTensorProjObj`, `TauCeti.groupAlgebraProjSMulHom`,
   `TauCeti.instSMulGroupAlgebraK0ProjK0`, `TauCeti.instModuleGroupAlgebraK0ProjK0`,
   `TauCeti.instModuleRepRingProjK0`
 - `TauCeti.cartanMap_smul`, `TauCeti.cartanLinearMapK0`, `TauCeti.cartanIdealK0`,
@@ -51,30 +52,42 @@ namespace TauCeti
 
 universe u
 
-section DiagonalTensorModule
+section ProjObjToFDRep
 
-variable {k G : Type u} [Field k] [Group G] [Finite G]
+variable {k G : Type u} [CommRing k] [Monoid G] [Finite G]
 
 /-- Underlying finite-dimensional `G`-representation of a finitely generated projective
 `k[G]`-module `P`. -/
-noncomputable abbrev projObjToFDRep (P : (finiteProjectiveModules k[G]).FullSubcategory) :
-    FDRep k G :=
+noncomputable abbrev _root_.CategoryTheory.ObjectProperty.FullSubcategory.projObjToFDRep
+    (P : (finiteProjectiveModules k[G]).FullSubcategory) : FDRep k G :=
   let : Module k P.obj := Module.restrictScalars k k[G] P.obj
   have : IsScalarTower k k[G] P.obj := IsScalarTower.restrictScalars k k[G] P.obj
   have : Module.Finite k P.obj := Module.Finite.trans k[G] P.obj
   FDRep.of (_root_.Representation.ofModule' (k := k) (G := G) P.obj)
 
-/-- Under `TauCeti.fdRepK0RingEquiv`, `cartanMap k[G] [P]` corresponds to `[projObjToFDRep P]`. -/
+end ProjObjToFDRep
+
+end TauCeti
+
+namespace CategoryTheory.ObjectProperty.FullSubcategory
+
+open TauCeti
+
+universe u
+
+variable {k G : Type u} [Field k] [Monoid G] [Finite G]
+
+/-- Under `TauCeti.fdRepK0RingEquiv`, `cartanMap k[G] [P]` corresponds to `[P.projObjToFDRep]`. -/
 theorem cartanMap_of_eq_fdRepK0RingEquiv_projObjToFDRep
     (P : (finiteProjectiveModules k[G]).FullSubcategory) :
     cartanMap k[G] (ExactK0.of.{u} P) =
-      fdRepK0RingEquiv k G (ExactK0.of.{u} (projObjToFDRep P)) := by
+      fdRepK0RingEquiv k G (ExactK0.of.{u} P.projObjToFDRep) := by
   let : Module k P.obj := Module.restrictScalars k k[G] P.obj
   have : IsScalarTower k k[G] P.obj := IsScalarTower.restrictScalars k k[G] P.obj
   have : Module.Finite k P.obj := Module.Finite.trans k[G] P.obj
   let ρP := _root_.Representation.ofModule' (k := k) (G := G) P.obj
   have : Module.Finite k[G] ρP.asModule := Module.Finite.of_restrictScalars_finite k k[G] _
-  let VP := projObjToFDRep P
+  let VP := P.projObjToFDRep
   have : Module.Finite k[G] (_root_.Representation.asModule VP.ρ) :=
     Module.Finite.of_restrictScalars_finite k k[G] _
   let eAs : ρP.asModule ≃ₗ[k[G]] P.obj := TauCeti.Representation.ofModule'AsModuleEquiv P.obj
@@ -83,35 +96,19 @@ theorem cartanMap_of_eq_fdRepK0RingEquiv_projObjToFDRep
       FGModuleCat.of k[G] (_root_.Representation.asModule VP.ρ) := eAs.symm.toFGModuleCatIso
   rw [cartanMap_of, fdRepK0RingEquiv_of VP, ExactK0.of_congr hIso]
 
-private noncomputable def projToFDRepFunctor :
-    (finiteProjectiveModules k[G]).FullSubcategory ⥤ FDRep k G where
-  obj := projObjToFDRep
-  map {P Q} f :=
-    let : Module k P.obj := Module.restrictScalars k k[G] P.obj
-    have : IsScalarTower k k[G] P.obj := IsScalarTower.restrictScalars k k[G] P.obj
-    let : Module k Q.obj := Module.restrictScalars k k[G] Q.obj
-    have : IsScalarTower k k[G] Q.obj := IsScalarTower.restrictScalars k k[G] Q.obj
-    have : Module.Finite k P.obj := Module.Finite.trans k[G] P.obj
-    have : Module.Finite k Q.obj := Module.Finite.trans k[G] Q.obj
-    let ρP := _root_.Representation.ofModule' (k := k) (G := G) P.obj
-    let ρQ := _root_.Representation.ofModule' (k := k) (G := G) Q.obj
-    let hf : ρP.IntertwiningMap ρQ :=
-      { toLinearMap := f.hom.hom.restrictScalars k
-        isIntertwining' := fun g ↦ LinearMap.ext fun x ↦ by
-          rw [LinearMap.comp_apply, LinearMap.comp_apply, LinearMap.coe_restrictScalars,
-            TauCeti.Representation.ofModule'_apply, TauCeti.Representation.ofModule'_apply]
-          exact f.hom.hom.map_smul _ _ }
-    FDRep.forget₂HomLinearEquiv (projObjToFDRep P) (projObjToFDRep Q) (Rep.ofHom hf)
-  map_id _ := by ext; rfl
-  map_comp _ _ := by ext; rfl
+end CategoryTheory.ObjectProperty.FullSubcategory
 
-private instance instAdditiveProjToFDRepFunctor :
-    (projToFDRepFunctor (k := k) (G := G)).Additive where
-  map_add := by intros; ext; rfl
+namespace TauCeti
+
+universe u
+
+section TensorProjObj
+
+variable {k G : Type u} [CommRing k] [Group G] [Finite G]
 
 /-- Diagonal tensor product `V ⊗[k] P` of `V : FDRep k G` with a finitely generated projective
 `k[G]`-module `P`, bundled in `(finiteProjectiveModules k[G]).FullSubcategory`. -/
-noncomputable def fdRepTensorProjObj (V : FDRep k G)
+noncomputable def _root_.FDRep.fdRepTensorProjObj (V : FDRep k G) [Module.Projective k V]
     (P : (finiteProjectiveModules k[G]).FullSubcategory) :
     (finiteProjectiveModules k[G]).FullSubcategory := by
   let : Module k P.obj := Module.restrictScalars k k[G] P.obj
@@ -128,30 +125,62 @@ noncomputable def fdRepTensorProjObj (V : FDRep k G)
   exact ⟨ModuleCat.of k[G] (ρV.tprod ρP).asModule,
     finiteProjectiveModules_iff.mpr ⟨hfin, hproj⟩⟩
 
-/-- Underlying `k[G]`-module of `TauCeti.fdRepTensorProjObj V P`. -/
+/-- Underlying `k[G]`-module of `V.fdRepTensorProjObj P`. -/
 @[simp, grind =]
-theorem fdRepTensorProjObj_obj (V : FDRep k G)
+theorem _root_.FDRep.fdRepTensorProjObj_obj (V : FDRep k G) [Module.Projective k V]
     (P : (finiteProjectiveModules k[G]).FullSubcategory) :
-    (fdRepTensorProjObj V P).obj =
+    (V.fdRepTensorProjObj P).obj =
       (let : Module k P.obj := Module.restrictScalars k k[G] P.obj
       have : IsScalarTower k k[G] P.obj := IsScalarTower.restrictScalars k k[G] P.obj
       ModuleCat.of k[G]
         (_root_.Representation.tprod V.ρ
           (_root_.Representation.ofModule' (k := k) (G := G) P.obj)).asModule) := (rfl)
 
+end TensorProjObj
+
+section DiagonalTensorModule
+
+variable {k G : Type u} [Field k] [Group G] [Finite G]
+
+private noncomputable def projToFDRepFunctor :
+    (finiteProjectiveModules k[G]).FullSubcategory ⥤ FDRep k G where
+  obj P := P.projObjToFDRep
+  map {P Q} f :=
+    let : Module k P.obj := Module.restrictScalars k k[G] P.obj
+    have : IsScalarTower k k[G] P.obj := IsScalarTower.restrictScalars k k[G] P.obj
+    let : Module k Q.obj := Module.restrictScalars k k[G] Q.obj
+    have : IsScalarTower k k[G] Q.obj := IsScalarTower.restrictScalars k k[G] Q.obj
+    have : Module.Finite k P.obj := Module.Finite.trans k[G] P.obj
+    have : Module.Finite k Q.obj := Module.Finite.trans k[G] Q.obj
+    let ρP := _root_.Representation.ofModule' (k := k) (G := G) P.obj
+    let ρQ := _root_.Representation.ofModule' (k := k) (G := G) Q.obj
+    let hf : ρP.IntertwiningMap ρQ :=
+      { toLinearMap := f.hom.hom.restrictScalars k
+        isIntertwining' := fun g ↦ LinearMap.ext fun x ↦ by
+          rw [LinearMap.comp_apply, LinearMap.comp_apply, LinearMap.coe_restrictScalars,
+            TauCeti.Representation.ofModule'_apply, TauCeti.Representation.ofModule'_apply]
+          exact f.hom.hom.map_smul _ _ }
+    FDRep.forget₂HomLinearEquiv P.projObjToFDRep Q.projObjToFDRep (Rep.ofHom hf)
+  map_id _ := by ext; rfl
+  map_comp _ _ := by ext; rfl
+
+private instance instAdditiveProjToFDRepFunctor :
+    (projToFDRepFunctor (k := k) (G := G)).Additive where
+  map_add := by intros; ext; rfl
+
 private noncomputable def fdRepTensorRightProjFunctor
     (P : (finiteProjectiveModules k[G]).FullSubcategory) :
     FDRep k G ⥤ (finiteProjectiveModules k[G]).FullSubcategory :=
   (finiteProjectiveModules k[G]).lift
-    (tensorRight (projObjToFDRep P) ⋙
+    (tensorRight P.projObjToFDRep ⋙
       forget₂ (FDRep k G) (Rep.{u} k G) ⋙ Rep.toModuleMonoidAlgebra.{u, u, u})
-    fun V ↦ (fdRepTensorProjObj V P).property
+    fun V ↦ (V.fdRepTensorProjObj P).property
 
 private instance instAdditiveFdRepTensorRightProjFunctor
     (P : (finiteProjectiveModules k[G]).FullSubcategory) :
     (fdRepTensorRightProjFunctor P).Additive := by
   have : (fdRepTensorRightProjFunctor P ⋙ (finiteProjectiveModules k[G]).ι).Additive :=
-    inferInstanceAs (tensorRight (projObjToFDRep P) ⋙
+    inferInstanceAs (tensorRight P.projObjToFDRep ⋙
       forget₂ (FDRep k G) (Rep.{u} k G) ⋙ Rep.toModuleMonoidAlgebra.{u, u, u}).Additive
   exact Functor.additive_of_comp_faithful _ (finiteProjectiveModules k[G]).ι
 
@@ -162,12 +191,12 @@ private theorem isConflationExact_fdRepTensorRightProjFunctor
   map_conflation {S} hS := by
     rw [ExactStructure.abelian_conflation] at hS
     rw [finiteProjectiveModulesExactStructure_conflation_iff, ← ShortComplex.map_comp]
-    have h1 := FDRep.shortExact_map_tensorRight hS (projObjToFDRep P)
+    have h1 := FDRep.shortExact_map_tensorRight hS P.projObjToFDRep
     have h2 := (isConflationExact_fdRepEquivalence_functor k G).map_conflation
       ((ExactStructure.abelian_conflation _).mpr h1)
     rw [finiteModulesExactStructure_conflation_iff, ← ShortComplex.map_comp] at h2
     exact ShortComplex.shortExact_of_iso
-      ((S.map (tensorRight (projObjToFDRep P))).mapNatIso
+      ((S.map (tensorRight P.projObjToFDRep)).mapNatIso
         (eqToIso (fdRepEquivalence_functor_comp_ι k G))) h2
 
 private noncomputable def fdRepTensorLeftProjFunctor (V : FDRep k G) :
@@ -176,7 +205,7 @@ private noncomputable def fdRepTensorLeftProjFunctor (V : FDRep k G) :
   (finiteProjectiveModules k[G]).lift
     (projToFDRepFunctor ⋙ tensorLeft V ⋙
       forget₂ (FDRep k G) (Rep.{u} k G) ⋙ Rep.toModuleMonoidAlgebra.{u, u, u})
-    fun P ↦ (fdRepTensorProjObj V P).property
+    fun P ↦ (V.fdRepTensorProjObj P).property
 
 private instance instAdditiveFdRepTensorLeftProjFunctor (V : FDRep k G) :
     (fdRepTensorLeftProjFunctor V).Additive := by
@@ -189,7 +218,7 @@ private noncomputable def fdRepProjBiadditiveInvariant :
     ExactK0.BiadditiveInvariant (ExactStructure.abelian (FDRep k G))
       (finiteProjectiveModulesExactStructure k[G])
       (ExactK0.{u} (finiteProjectiveModulesExactStructure k[G])) where
-  obj V P := ExactK0.of.{u} (fdRepTensorProjObj V P)
+  obj V P := ExactK0.of.{u} (V.fdRepTensorProjObj P)
   map_iso₁ {V V'} e P := ExactK0.of_congr.{u} ((fdRepTensorRightProjFunctor P).mapIso e)
   map_conflation₂ V {S} hS := by
     have hexact : (finiteProjectiveModulesExactStructure k[G]).IsConflationExact
@@ -213,10 +242,10 @@ noncomputable def groupAlgebraProjSMulHom :
 
 /-- On generator classes `[V]` and `[P]`, `groupAlgebraProjSMulHom` sends `([V], [P])` to
 `[V ⊗_k P]`. -/
-theorem groupAlgebraProjSMulHom_fdRepK0RingEquiv_of_of (V : FDRep k G)
+theorem _root_.FDRep.groupAlgebraProjSMulHom_fdRepK0RingEquiv_of_of (V : FDRep k G)
     (P : (finiteProjectiveModules k[G]).FullSubcategory) :
     groupAlgebraProjSMulHom k G (fdRepK0RingEquiv k G (ExactK0.of.{u} V)) (ExactK0.of.{u} P) =
-      ExactK0.of.{u} (fdRepTensorProjObj V P) := by
+      ExactK0.of.{u} (V.fdRepTensorProjObj P) := by
   have h : (fdRepK0RingEquiv k G).symm.toAddMonoidHom
       (fdRepK0RingEquiv k G (ExactK0.of.{u} V)) = ExactK0.of.{u} V :=
     (fdRepK0RingEquiv k G).symm_apply_apply (ExactK0.of.{u} V)
@@ -232,7 +261,7 @@ theorem groupAlgebraProjSMulHom_one
   refine DFunLike.congr_fun (ExactK0.hom_ext
     (f := groupAlgebraProjSMulHom k G 1) (g := AddMonoidHom.id _) fun P ↦ ?_) u
   rw [← map_one (fdRepK0RingEquiv k G), ExactK0.one_def,
-    groupAlgebraProjSMulHom_fdRepK0RingEquiv_of_of, AddMonoidHom.id_apply]
+    FDRep.groupAlgebraProjSMulHom_fdRepK0RingEquiv_of_of, AddMonoidHom.id_apply]
   let : Module k P.obj := Module.restrictScalars k k[G] P.obj
   have : IsScalarTower k k[G] P.obj := IsScalarTower.restrictScalars k k[G] P.obj
   let ρP := _root_.Representation.ofModule' (k := k) (G := G) P.obj
@@ -242,7 +271,7 @@ theorem groupAlgebraProjSMulHom_one
       (_root_.Representation.TensorProduct.lid k ρP)).trans
       (TauCeti.Representation.ofModule'AsModuleEquiv P.obj)
   exact ExactK0.of_congr.{u} (ObjectProperty.isoMk _
-    (eqToIso (fdRepTensorProjObj_obj U P) ≪≫ e2.toModuleIso))
+    (eqToIso (FDRep.fdRepTensorProjObj_obj U P) ≪≫ e2.toModuleIso))
 
 /-- Multiplicativity of `groupAlgebraProjSMulHom` in the `G₀(k[G])` variable. -/
 theorem groupAlgebraProjSMulHom_mul
@@ -258,27 +287,27 @@ theorem groupAlgebraProjSMulHom_mul
       fun V W ↦ ExactK0.hom_ext fun P ↦ ?_) x y) u
   simp only [AddMonoidHom.compr₂_apply, AddMonoidHom.compl₂_apply, AddMonoidHom.comp_apply,
     AddMonoidHom.mul_apply, AddMonoidHom.compHom_apply_apply, ← map_mul, ExactK0.of_mul_of,
-    groupAlgebraProjSMulHom_fdRepK0RingEquiv_of_of]
+    FDRep.groupAlgebraProjSMulHom_fdRepK0RingEquiv_of_of]
   let : Module k P.obj := Module.restrictScalars k k[G] P.obj
   have : IsScalarTower k k[G] P.obj := IsScalarTower.restrictScalars k k[G] P.obj
-  let : Module k (fdRepTensorProjObj W P).obj :=
-    Module.restrictScalars k k[G] (fdRepTensorProjObj W P).obj
-  have : IsScalarTower k k[G] (fdRepTensorProjObj W P).obj :=
-    IsScalarTower.restrictScalars k k[G] (fdRepTensorProjObj W P).obj
+  let : Module k (W.fdRepTensorProjObj P).obj :=
+    Module.restrictScalars k k[G] (W.fdRepTensorProjObj P).obj
+  have : IsScalarTower k k[G] (W.fdRepTensorProjObj P).obj :=
+    IsScalarTower.restrictScalars k k[G] (W.fdRepTensorProjObj P).obj
   let ρP := _root_.Representation.ofModule' (k := k) (G := G) P.obj
-  let ρWP := _root_.Representation.ofModule' (k := k) (G := G) (fdRepTensorProjObj W P).obj
+  let ρWP := _root_.Representation.ofModule' (k := k) (G := G) (W.fdRepTensorProjObj P).obj
   let eWP : ρWP.Equiv (_root_.Representation.tprod W.ρ ρP) :=
     TauCeti.Representation.equivOfAsModuleLinearEquiv
-      (TauCeti.Representation.ofModule'AsModuleEquiv (fdRepTensorProjObj W P).obj)
+      (TauCeti.Representation.ofModule'AsModuleEquiv (W.fdRepTensorProjObj P).obj)
   let VW : FDRep k G := V ⊗ W
   let eAssoc : (_root_.Representation.tprod VW.ρ ρP).Equiv
       (_root_.Representation.tprod V.ρ ρWP) :=
     (_root_.Representation.TensorProduct.assoc V.ρ W.ρ ρP).trans
       (_root_.Representation.Equiv.tprod (.refl V.ρ) eWP.symm)
   exact ExactK0.of_congr.{u} (ObjectProperty.isoMk _
-    (eqToIso (fdRepTensorProjObj_obj VW P) ≪≫
+    (eqToIso (FDRep.fdRepTensorProjObj_obj VW P) ≪≫
       (TauCeti.Representation.asModuleLinearEquivOfEquiv eAssoc).toModuleIso ≪≫
-      eqToIso (fdRepTensorProjObj_obj V (fdRepTensorProjObj W P)).symm))
+      eqToIso (FDRep.fdRepTensorProjObj_obj V (W.fdRepTensorProjObj P)).symm))
 
 /-- Diagonal tensor scalar multiplication of `G₀(k[G])` on `K₀(proj k[G])`. -/
 noncomputable instance instSMulGroupAlgebraK0ProjK0 :
@@ -305,23 +334,25 @@ noncomputable instance instModuleGroupAlgebraK0ProjK0 :
   zero_smul u := by rw [smul_projK0_def, map_zero, AddMonoidHom.zero_apply]
 
 /-- Scalar action of `fdRepK0RingEquiv k G [V]` on `[P]` in `K₀(proj k[G])` equals `[V ⊗_k P]`. -/
-theorem fdRepK0RingEquiv_of_smul_of (V : FDRep k G)
+theorem _root_.FDRep.fdRepK0RingEquiv_of_smul_of (V : FDRep k G)
     (P : (finiteProjectiveModules k[G]).FullSubcategory) :
     fdRepK0RingEquiv k G (ExactK0.of.{u} V) •
         (ExactK0.of.{u} P : ExactK0.{u} (finiteProjectiveModulesExactStructure k[G])) =
-      ExactK0.of.{u} (fdRepTensorProjObj V P) :=
-  groupAlgebraProjSMulHom_fdRepK0RingEquiv_of_of V P
+      ExactK0.of.{u} (V.fdRepTensorProjObj P) :=
+  FDRep.groupAlgebraProjSMulHom_fdRepK0RingEquiv_of_of V P
 
 /-- Diagonal tensor evaluation on the group-algebra module class of a representation `V` and a
 finitely generated projective `k[G]`-module `P`. -/
-@[simp, grind =]
-theorem of_asModule_smul_of (V : FDRep k G) (P : (finiteProjectiveModules k[G]).FullSubcategory)
-    [Module.Finite k[G] (_root_.Representation.asModule V.ρ)] :
+@[simp]
+theorem _root_.FDRep.of_asModule_smul_of (V : FDRep k G)
+    (P : (finiteProjectiveModules k[G]).FullSubcategory) :
+    letI : Module.Finite k[G] (_root_.Representation.asModule V.ρ) :=
+      Module.Finite.of_restrictScalars_finite k k[G] _
     (ExactK0.of.{u} (FGModuleCat.of k[G] (_root_.Representation.asModule V.ρ)) :
         ExactK0.{u} (finiteModulesExactStructure k[G])) •
         (ExactK0.of.{u} P : ExactK0.{u} (finiteProjectiveModulesExactStructure k[G])) =
-      ExactK0.of.{u} (fdRepTensorProjObj V P) := by
-  rw [← fdRepK0RingEquiv_of, fdRepK0RingEquiv_of_smul_of]
+      ExactK0.of.{u} (V.fdRepTensorProjObj P) := by
+  rw [← fdRepK0RingEquiv_of, FDRep.fdRepK0RingEquiv_of_smul_of]
 
 /-- Canonical `repRing k G`-module structure on `K₀(proj k[G])` obtained by pulling back the
 `G₀(k[G])`-action along `repRingToGroupAlgebraK0 k G`. -/
@@ -338,14 +369,12 @@ theorem repRing_smul_projK0_def (r : repRing k G)
 /-- Action of a representation-ring generator `[V]` on a projective class `[P]` in `K₀(proj k[G])`.
 -/
 @[simp, grind =]
-theorem splitK0_of_smul_projK0_of (V : FDRep k G)
+theorem _root_.FDRep.splitK0_of_smul_projK0_of (V : FDRep k G)
     (P : (finiteProjectiveModules k[G]).FullSubcategory) :
     (SplitK0.of V : repRing k G) •
         (ExactK0.of.{u} P : ExactK0.{u} (finiteProjectiveModulesExactStructure k[G])) =
-      ExactK0.of.{u} (fdRepTensorProjObj V P) := by
-  have : Module.Finite k[G] (_root_.Representation.asModule V.ρ) :=
-    Module.Finite.of_restrictScalars_finite k k[G] _
-  rw [repRing_smul_projK0_def, repRingToGroupAlgebraK0_of, of_asModule_smul_of]
+      ExactK0.of.{u} (V.fdRepTensorProjObj P) := by
+  rw [repRing_smul_projK0_def, repRingToGroupAlgebraK0_of, FDRep.of_asModule_smul_of]
 
 /-- **The Cartan map is `G₀(k[G])`-linear**: `cartanMap k[G] (x • u) = x * cartanMap k[G] u`. -/
 @[simp, grind =]
@@ -357,10 +386,11 @@ theorem cartanMap_smul (x : ExactK0.{u} (finiteModulesExactStructure k[G]))
     (F' := AddMonoidHom.mul.compl₂ (cartanMap k[G]))
     fun V ↦ ExactK0.hom_ext fun P ↦ ?_) x u
   simp only [AddMonoidHom.compr₂_apply, AddMonoidHom.compl₂_apply, AddMonoidHom.mul_apply]
-  rw [← smul_projK0_def, of_asModule_smul_of, cartanMap_of,
-    cartanMap_of_eq_fdRepK0RingEquiv_projObjToFDRep, ← fdRepK0RingEquiv_of V, ← map_mul,
+  rw [← smul_projK0_def, FDRep.of_asModule_smul_of, cartanMap_of,
+    ObjectProperty.FullSubcategory.cartanMap_of_eq_fdRepK0RingEquiv_projObjToFDRep,
+    ← fdRepK0RingEquiv_of V, ← map_mul,
     ExactK0.of_mul_of, fdRepK0RingEquiv_of]
-  rfl
+  exact ExactK0.of_congr (ObjectProperty.isoMk _ (eqToIso (FDRep.fdRepTensorProjObj_obj V P)))
 
 variable (k G) in
 /-- `cartanMap k[G]` bundled as a `G₀(k[G])`-linear map `K₀(proj k[G]) →ₗ[G₀(k[G])] G₀(k[G])`. -/
@@ -374,7 +404,7 @@ noncomputable def cartanLinearMapK0 :
 
 variable (k G) in
 /-- Definitional unfolding of `TauCeti.cartanLinearMapK0`. -/
-theorem cartanLinearMapK0_def (u : ExactK0.{u} (finiteProjectiveModulesExactStructure k[G])) :
+theorem cartanLinearMapK0_apply (u : ExactK0.{u} (finiteProjectiveModulesExactStructure k[G])) :
     cartanLinearMapK0 k G u = cartanMap k[G] u := (rfl)
 
 /-- The underlying function of `TauCeti.cartanLinearMapK0` is `TauCeti.cartanMap`. -/

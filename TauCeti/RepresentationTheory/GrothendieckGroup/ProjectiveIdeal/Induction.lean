@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Category.ModuleCat.CartanMap.ExtendScalars
+public import TauCeti.Algebra.Category.ModuleCat.CartanMap.KZeroRestrictScalars
 public import TauCeti.RepresentationTheory.GrothendieckGroup.GroupAlgebra.Induction
 
 /-!
@@ -45,38 +46,40 @@ universe u
 
 section SubgroupRestrictionAndInduction
 
-variable (k : Type u) [CommRing k] {G : Type u} [Group G]
+variable (k : Type u) [Ring k] {G : Type u} [Group G]
 
-private theorem projRes_prop [Finite G] (H : Subgroup G)
-    (P : (finiteProjectiveModules k[G]).FullSubcategory) :
-    finiteProjectiveModules k[H]
-      (((finiteProjectiveModules k[G]).ι ⋙
-        ModuleCat.restrictScalars (MonoidAlgebra.mapDomainRingHom k H.subtype)).obj P) :=
-  ((MonoidAlgebra.mapDomainRingHom k H.subtype
-    ).finiteProjectiveModules_le_inverseImage_restrictScalars_iff.mpr
-      (let _ := (MonoidAlgebra.mapDomainRingHom k H.subtype).toModule
-      ⟨MonoidAlgebra.mapDomainRingHom_moduleFinite_of_finite H.subtype,
-        .of_basis (MonoidAlgebra.basisCosets k H.subtype H.subtype_injective)⟩)) P.obj P.property
+private theorem projRes_moduleFinite (H : Subgroup G) [H.FiniteIndex] :
+    letI := (MonoidAlgebra.mapDomainRingHom k H.subtype).toModule
+    Module.Finite k[H] k[G] :=
+  letI := (MonoidAlgebra.mapDomainRingHom k H.subtype).toModule
+  have : Finite (G ⧸ H.subtype.range) := by
+    rw [Subgroup.subtype_range]; infer_instance
+  .of_basis (MonoidAlgebra.basisCosets k H.subtype H.subtype_injective)
 
-/-- Restriction of finitely generated projective `k[G]`-modules to a subgroup `H ≤ G`. -/
-noncomputable def projResFunctor [Finite G] (H : Subgroup G) :
+private theorem projRes_moduleProjective (H : Subgroup G) [H.FiniteIndex] :
+    letI := (MonoidAlgebra.mapDomainRingHom k H.subtype).toModule
+    Module.Projective k[H] k[G] :=
+  letI := (MonoidAlgebra.mapDomainRingHom k H.subtype).toModule
+  .of_basis (MonoidAlgebra.basisCosets k H.subtype H.subtype_injective)
+
+/-- Restriction of finitely generated projective `k[G]`-modules to a subgroup `H ≤ G` of finite
+index: the scalar-restriction functor `RingHom.finiteProjectiveModulesRestrictScalars` along
+`k[H] ↪ k[G]`. -/
+noncomputable def projResFunctor (H : Subgroup G) [H.FiniteIndex] :
     (finiteProjectiveModules k[G]).FullSubcategory ⥤
       (finiteProjectiveModules k[H]).FullSubcategory :=
-  (finiteProjectiveModules k[H]).lift
-    ((finiteProjectiveModules k[G]).ι ⋙
-      ModuleCat.restrictScalars (MonoidAlgebra.mapDomainRingHom k H.subtype))
-    (projRes_prop k H)
+  (MonoidAlgebra.mapDomainRingHom k H.subtype).finiteProjectiveModulesRestrictScalars
+    (projRes_moduleFinite k H) (projRes_moduleProjective k H)
 
 /-- Subgroup restriction on finitely generated projective `k[G]`-modules is an additive functor. -/
-instance instAdditiveProjResFunctor [Finite G] (H : Subgroup G) :
-    (projResFunctor k H).Additive := by
-  have : (projResFunctor k H ⋙ (finiteProjectiveModules k[H]).ι).Additive :=
-    inferInstanceAs ((finiteProjectiveModules k[G]).ι ⋙
-      ModuleCat.restrictScalars (MonoidAlgebra.mapDomainRingHom k H.subtype)).Additive
-  exact Functor.additive_of_comp_faithful _ (finiteProjectiveModules k[H]).ι
+instance instAdditiveProjResFunctor (H : Subgroup G) [H.FiniteIndex] :
+    (projResFunctor k H).Additive :=
+  inferInstanceAs ((MonoidAlgebra.mapDomainRingHom k H.subtype
+    ).finiteProjectiveModulesRestrictScalars (projRes_moduleFinite k H)
+      (projRes_moduleProjective k H)).Additive
 
 /-- Subgroup restriction on finitely generated projective modules is conflation-exact. -/
-theorem isConflationExact_projResFunctor [Finite G] (H : Subgroup G) :
+theorem isConflationExact_projResFunctor (H : Subgroup G) [H.FiniteIndex] :
     (finiteProjectiveModulesExactStructure k[G]).IsConflationExact
       (finiteProjectiveModulesExactStructure k[H]) (projResFunctor k H) := by
   rw [finiteProjectiveModulesExactStructure_eq_split,
@@ -84,53 +87,78 @@ theorem isConflationExact_projResFunctor [Finite G] (H : Subgroup G) :
   exact ExactStructure.isConflationExact_split _
 
 /-- **Subgroup restriction on `K₀(proj k[G])`** along `k[H] ↪ k[G]`. -/
-noncomputable def projResK0 [Finite G] (H : Subgroup G) :
+noncomputable def projResK0 (H : Subgroup G) [H.FiniteIndex] :
     ExactK0.{u} (finiteProjectiveModulesExactStructure k[G]) →+
       ExactK0.{u} (finiteProjectiveModulesExactStructure k[H]) :=
   ExactK0.map.{u, u} (projResFunctor k H) (isConflationExact_projResFunctor k H)
 
 /-- Definitional unfolding of `TauCeti.projResK0` via `TauCeti.ExactK0.map`. -/
-theorem projResK0_def [Finite G] (H : Subgroup G) :
+theorem projResK0_def (H : Subgroup G) [H.FiniteIndex] :
     projResK0 k H =
       ExactK0.map.{u, u} (projResFunctor k H) (isConflationExact_projResFunctor k H) := (rfl)
 
 /-- Action of `TauCeti.projResK0` on the class of a finitely generated projective `k[G]`-module. -/
 @[simp, grind =]
-theorem projResK0_of [Finite G] (H : Subgroup G)
+theorem projResK0_of (H : Subgroup G) [H.FiniteIndex]
     (P : (finiteProjectiveModules k[G]).FullSubcategory) :
     projResK0 k H (ExactK0.of.{u} P) = ExactK0.of.{u} ((projResFunctor k H).obj P) :=
   ExactK0.map_of.{u, u} _ _ P
 
 /-- Underlying `k[H]`-module of `(projResFunctor k H).obj P`. -/
 @[simp, grind =]
-theorem projResFunctor_obj_obj [Finite G] (H : Subgroup G)
+theorem projResFunctor_obj_obj (H : Subgroup G) [H.FiniteIndex]
     (P : (finiteProjectiveModules k[G]).FullSubcategory) :
     ((projResFunctor k H).obj P).obj =
-      (ModuleCat.restrictScalars (MonoidAlgebra.mapDomainRingHom k H.subtype)).obj P.obj := (rfl)
+      (ModuleCat.restrictScalars (MonoidAlgebra.mapDomainRingHom k H.subtype)).obj P.obj :=
+  (MonoidAlgebra.mapDomainRingHom k H.subtype).finiteProjectiveModulesRestrictScalars_obj_obj
+    (projRes_moduleFinite k H) (projRes_moduleProjective k H) P
+
+/-- A morphism restricted along `projResFunctor k H` is the scalar restriction of the underlying
+module morphism, transported along `TauCeti.projResFunctor_obj_obj`. -/
+@[simp]
+theorem projResFunctor_map_hom (H : Subgroup G) [H.FiniteIndex]
+    {P Q : (finiteProjectiveModules k[G]).FullSubcategory} (f : P ⟶ Q) :
+    ((projResFunctor k H).map f).hom =
+      eqToHom (projResFunctor_obj_obj k H P) ≫
+        (ModuleCat.restrictScalars (MonoidAlgebra.mapDomainRingHom k H.subtype)).map f.hom ≫
+          eqToHom (projResFunctor_obj_obj k H Q).symm :=
+  (MonoidAlgebra.mapDomainRingHom k H.subtype).finiteProjectiveModulesRestrictScalars_map_hom
+    (projRes_moduleFinite k H) (projRes_moduleProjective k H) f
 
 /-- Canonical isomorphism identifying `((projResFunctor k H).obj P).obj` with scalar restriction
 along `k[H] ↪ k[G]`. -/
-noncomputable def projResFunctorObjIso [Finite G] (H : Subgroup G)
+noncomputable def projResFunctorObjIso (H : Subgroup G) [H.FiniteIndex]
     (P : (finiteProjectiveModules k[G]).FullSubcategory) :
     ((projResFunctor k H).obj P).obj ≅
       (ModuleCat.restrictScalars (MonoidAlgebra.mapDomainRingHom k H.subtype)).obj P.obj :=
-  eqToIso (projResFunctor_obj_obj k H P)
+  ((MonoidAlgebra.mapDomainRingHom k H.subtype).finiteProjectiveModulesRestrictScalarsCompιIso
+    (projRes_moduleFinite k H) (projRes_moduleProjective k H)).app P
 
 /-- **Subgroup restriction commutes with the Cartan map.** -/
 @[simp, grind =]
 theorem cartanMap_projResK0 [Finite G] (H : Subgroup G)
     (u : ExactK0.{u} (finiteProjectiveModulesExactStructure k[G])) :
     cartanMap k[H] (projResK0 k H u) = resK0 k H.subtype (cartanMap k[G] u) := by
-  refine DFunLike.congr_fun (ExactK0.hom_ext
-    (f := (cartanMap k[H]).comp (projResK0 k H))
-    (g := (resK0 k H.subtype).comp (cartanMap k[G])) fun P ↦ ?_) u
-  simp only [AddMonoidHom.comp_apply, projResK0_of, cartanMap_of, resK0_of]
-  let M_P : FGModuleCat.{u} k[G] :=
-    ⟨P.obj, (ModuleCat.isFG_iff P.obj).mpr (finiteProjectiveModules_iff.mp P.property).1⟩
-  exact ExactK0.of_congr ((ModuleCat.isFG k[H]).isoMk
-    (projResFunctorObjIso k H P ≪≫
-      eqToIso ((MonoidAlgebra.mapDomainRingHom k H.subtype).finiteModulesRestrictScalars_obj_obj
-        (MonoidAlgebra.mapDomainRingHom_moduleFinite_of_finite H.subtype) M_P).symm))
+  obtain ⟨x, rfl⟩ :=
+    ExactK0.fromSplit_surjective (E := finiteProjectiveModulesExactStructure k[G]) u
+  have h := DFunLike.congr_fun (ExactK0.map_comp_fromSplit.{u, u} (projResFunctor k H)
+    (isConflationExact_projResFunctor k H)) x
+  rw [AddMonoidHom.comp_apply, AddMonoidHom.comp_apply] at h
+  rw [projResK0, h]
+  have hc := (MonoidAlgebra.mapDomainRingHom k H.subtype
+    ).cartanMap_fromSplit_finiteProjectiveModulesK0Restrict (projRes_moduleFinite k H)
+      (projRes_moduleProjective k H) x
+  have hmap : (MonoidAlgebra.mapDomainRingHom k H.subtype).finiteProjectiveModulesK0Restrict
+      (projRes_moduleFinite k H) (projRes_moduleProjective k H) =
+        SplitK0.map.{u, u} (projResFunctor k H) :=
+    SplitK0.hom_ext fun M ↦ by
+      rw [RingHom.finiteProjectiveModulesK0Restrict_of, SplitK0.map_of]; rfl
+  rw [hmap] at hc
+  have hres : resK0 k H.subtype = (MonoidAlgebra.mapDomainRingHom k H.subtype
+      ).finiteModulesK0Restrict (MonoidAlgebra.mapDomainRingHom_moduleFinite_of_finite H.subtype) :=
+    ExactK0.hom_ext fun M ↦ by rw [resK0_of, RingHom.finiteModulesK0Restrict_of]
+  rw [hres]
+  exact hc
 
 /-- **Subgroup induction on `K₀(proj k[H])`** via balanced extension `k[G] ⊗_{k[H]} -`. -/
 noncomputable def projIndK0 (H : Subgroup G) :
@@ -151,6 +179,12 @@ theorem projIndK0_of (H : Subgroup G)
       ExactK0.of.{u}
         ((MonoidAlgebra.mapDomainRingHom k H.subtype).finiteProjectiveModulesExtendScalars.obj Q) :=
   (MonoidAlgebra.mapDomainRingHom k H.subtype).finiteProjectiveModulesK0Extend_of Q
+
+end SubgroupRestrictionAndInduction
+
+section RepresentationInduction
+
+variable (k : Type u) [CommRing k] {G : Type u} [Group G]
 
 /-- The map `m ↦ [1 ⊗ m]` from `M` to the `k[G]`-module of
 `(Representation.ofModule' M).ind H.subtype`, semilinear along `k[H] → k[G]`. -/
@@ -176,6 +210,9 @@ private noncomputable def indMkOne {H : Subgroup G} (M : Type u) [AddCommGroup M
             rw [MonoidAlgebra.smul_single, smul_eq_mul, mul_one]
           have hsmul : MonoidAlgebra.single h c • m = c • ρM h m := by rw [hs, smul_assoc]; rfl
           rw [hsmul]
+          -- `g0Lin` is defeq to the composite `asModuleEquiv.symm ∘ IndV.mk H.subtype ρM 1`;
+          -- `change` exposes it, identifying the carrier `(ρM.ind H.subtype).asModule` with the
+          -- induced space on which `asModuleEquiv` is the identity.
           change (ρM.ind H.subtype).asModuleEquiv
               ((ρM.ind H.subtype).asModuleEquiv.symm
                 (_root_.Representation.IndV.mk H.subtype ρM 1 (c • ρM h m))) =
@@ -186,12 +223,7 @@ private noncomputable def indMkOne {H : Subgroup G} (M : Type u) [AddCommGroup M
           rw [LinearEquiv.apply_symm_apply, _root_.Representation.asModuleEquiv_map_smul,
             LinearEquiv.apply_symm_apply, MonoidAlgebra.mapDomainRingHom_apply,
             MonoidAlgebra.mapDomain_single, _root_.Representation.asAlgebraHom_single,
-            LinearMap.smul_apply, map_smul, _root_.Representation.ind_mk, one_mul, ← map_inv]
-          congr 1
-          simpa [_root_.Representation.IndV.mk, MonoidAlgebra.of_apply, Subgroup.smul_def] using
-            (_root_.Representation.Coinvariants.mk_inv_tmul
-              (ρ := (_root_.Representation.leftRegular k G).comp H.subtype) (τ := ρM)
-              (MonoidAlgebra.single (1 : G) (1 : k)) m h).symm }
+            LinearMap.smul_apply, map_smul, _root_.Representation.ind_apply_map_mk_one] }
 
 /-- Evaluation of `indMkOne`: it sends `m` to the class of `1 ⊗ m`. -/
 private theorem indMkOne_apply {H : Subgroup G} (M : Type u) [AddCommGroup M] [Module k M]
@@ -259,9 +291,8 @@ private theorem indToBalancedExtension_indMkOne {H : Subgroup G} (M : Type u) [A
   let ψRep : Rep.ind H.subtype A ⟶ B := (Rep.indResHomEquiv.{u, u, u, u} H.subtype A B).symm η
   have hψ0 := congrArg (fun u : A ⟶ Rep.res H.subtype B ↦ u.hom m)
     ((Rep.indResHomEquiv.{u, u, u, u} H.subtype A B).apply_symm_apply η)
-  have hLHS : ((Rep.indResHomEquiv.{u, u, u, u} H.subtype A B) ψRep).hom m =
-      ψRep.hom (_root_.Representation.IndV.mk H.subtype ρM 1 m) := rfl
-  have hψ := hLHS.symm.trans (hψ0.trans (BalancedExtension.includeRight_apply m))
+  have hψ := (Rep.indResHomEquiv_hom_apply.{u, u, u, u} H.subtype A B ψRep m).symm.trans
+    (hψ0.trans (BalancedExtension.includeRight_apply m))
   let z := (ρM.ind H.subtype).asModuleEquiv.symm (_root_.Representation.IndV.mk H.subtype ρM 1 m)
   have h2 : (_root_.Representation.IntertwiningMap.equivLinearMapAsModule
       (ρM.ind H.subtype) ρB ψRep.hom) z =
@@ -378,6 +409,6 @@ theorem cartanMap_projIndK0 [Finite G] (H : Subgroup G)
       ).finiteProjectiveModulesExtendScalars_obj_obj Q) ≪≫
       (balancedExtensionEquivIndAsModule k Q.obj).toModuleIso))
 
-end SubgroupRestrictionAndInduction
+end RepresentationInduction
 
 end TauCeti

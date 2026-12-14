@@ -28,7 +28,7 @@ released under the Apache 2.0 license (its projection-formula section only).
 
 ## Main declarations
 
-- `TauCeti.projResK0_smul`, `TauCeti.projIndK0_resK0_smul`, `TauCeti.projIndK0_smul_resK0`
+- `Subgroup.projResK0_smul`, `Subgroup.projIndK0_resK0_smul`, `Subgroup.projIndK0_smul_resK0`
 -/
 
 public section
@@ -46,7 +46,8 @@ variable {k G : Type u} [Field k] [Group G] [Finite G]
 
 /-- Subgroup restriction on `K₀(proj k[G])` is semilinear over `resK0 k H.subtype`. -/
 @[simp, grind =]
-theorem projResK0_smul (H : Subgroup G) (x : ExactK0.{u} (finiteModulesExactStructure k[G]))
+theorem _root_.Subgroup.projResK0_smul (H : Subgroup G)
+    (x : ExactK0.{u} (finiteModulesExactStructure k[G]))
     (u : ExactK0.{u} (finiteProjectiveModulesExactStructure k[G])) :
     projResK0 k H (x • u) = resK0 k H.subtype x • projResK0 k H u := by
   apply cartanMap_groupAlgebra_injective (k := k) (G := H)
@@ -54,7 +55,7 @@ theorem projResK0_smul (H : Subgroup G) (x : ExactK0.{u} (finiteModulesExactStru
 
 /-- **First projective projection formula**: `Ind_H^G (Res_H^G(x) • w) = x • Ind_H^G(w)`. -/
 @[simp, grind =]
-theorem projIndK0_resK0_smul (H : Subgroup G)
+theorem _root_.Subgroup.projIndK0_resK0_smul (H : Subgroup G)
     (x : ExactK0.{u} (finiteModulesExactStructure k[G]))
     (w : ExactK0.{u} (finiteProjectiveModulesExactStructure k[H])) :
     projIndK0 k H (resK0 k H.subtype x • w) = x • projIndK0 k H w := by
@@ -64,7 +65,7 @@ theorem projIndK0_resK0_smul (H : Subgroup G)
 
 /-- **Second projective projection formula**: `Ind_H^G (y • Res_H^G(u)) = Ind_H^G(y) • u`. -/
 @[simp, grind =]
-theorem projIndK0_smul_resK0 (H : Subgroup G)
+theorem _root_.Subgroup.projIndK0_smul_resK0 (H : Subgroup G)
     (y : ExactK0.{u} (finiteModulesExactStructure k[H]))
     (u : ExactK0.{u} (finiteProjectiveModulesExactStructure k[G])) :
     projIndK0 k H (y • projResK0 k H u) = indK0 k H y • u := by
