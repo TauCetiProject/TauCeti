@@ -130,7 +130,7 @@ theorem sum_filter_nonneg_of_mem_rootCone [Preorder α] [DecidableLE α] {l : ι
 
 /-- Subtracting the root `e_a - e_b` from `β` lowers its upper partial sum at `x` by
 `1_{x ≤ l a} - 1_{x ≤ l b}`. -/
-theorem sum_filter_sub_single_sub_single [DecidableEq ι] [Preorder α] [DecidableLE α]
+theorem sum_filter_sub_single_sub_single [DecidableEq ι] [LE α] [DecidableLE α]
     (l : ι → α) (β : ι → ℤ) (a b : ι) (x : α) :
     ∑ d with x ≤ l d, (β - (Pi.single a 1 - Pi.single b 1) : ι → ℤ) d =
       ∑ d with x ≤ l d, β d - (if x ≤ l a then 1 else 0) + if x ≤ l b then 1 else 0 := by
