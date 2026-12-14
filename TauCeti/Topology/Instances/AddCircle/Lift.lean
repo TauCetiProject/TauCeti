@@ -27,12 +27,10 @@ A continuous lift makes `φ` continuous (`AddCircle.continuous_of_lift`, for com
 additive groups with topologies). For real circles with `q ≠ 0`, a continuous lift `F`
 with `F (x + p) = F x + d * q` and `d ≠ 0` is surjective
 (`Continuous.surjective_of_forall_add_eq_add`) and makes `φ` a quotient map
-(`AddCircle.isQuotientMap_of_lift`). For `d = ±1`,
-if in addition `F` is injective, then `φ` is bijective (`AddCircle.bijective_of_lift_of_degree`,
-and `AddCircle.bijective_of_lift` for degree one) and a homeomorphism
-(`AddCircle.homeomorphOfLiftOfDegree`, and `AddCircle.homeomorphOfLift` for degree one), with its
-inverse lifted by any right inverse of `F` (`AddCircle.homeomorphOfLiftOfDegree_symm_apply_coe`
-and `AddCircle.homeomorphOfLift_symm_apply_coe`).
+(`AddCircle.isQuotientMap_of_lift`). For `d = ±1`, if `F` is also injective, then
+`φ` is a homeomorphism (`AddCircle.homeomorphOfLiftOfDegree`, or `AddCircle.homeomorphOfLift`
+for degree one). Any right inverse of `F` lifts the inverse homeomorphism
+(`AddCircle.homeomorphOfLiftOfDegree_symm_apply_coe`).
 
 Conversely, every continuous map `AddCircle p → AddCircle q` has a continuous lift, by the lifting
 property of the universal covering `ℝ → AddCircle q` (`AddCircle.exists_continuous_lift`), and two
@@ -71,10 +69,8 @@ treated in `TauCeti.Analysis.Calculus.Deriv.AddCircle`.
   inverse `G` lifting `φ.symm`.
 * `AddCircle.injective_of_lift_of_degree`: an injective lift of degree `±1` induces an injective
   map without a continuity assumption.
-* `AddCircle.bijective_of_lift_of_degree`, `AddCircle.homeomorphOfLiftOfDegree`,
-  `AddCircle.bijective_of_lift`, `AddCircle.homeomorphOfLift`: a map `AddCircle p → AddCircle q`
-  (`q ≠ 0`) with a continuous injective lift of degree `±1` (in particular degree one) is bijective
-  and a homeomorphism.
+* `AddCircle.homeomorphOfLiftOfDegree`, `AddCircle.homeomorphOfLift`: a continuous injective lift
+  of degree `±1` (in particular degree one) induces a homeomorphism when `q ≠ 0`.
 * `AddCircle.strictMono_or_strictAnti_of_lift`: a continuous lift of a homeomorphism of
   `AddCircle T` is strictly monotone of degree one or strictly antitone of degree `-1`.
 
@@ -271,25 +267,6 @@ def homeomorphOfLiftOfDegree (φ : AddCircle p → AddCircle q) (hq : q ≠ 0) {
     ⟨isQuotientMap_of_lift (mul_ne_zero (Int.cast_ne_zero.2 (left_ne_zero_of_mul_eq_one hd)) hq)
       hFc hper hφ, injective_of_lift_of_degree hd hF hper hφ⟩
 
-/-- A circle map `φ : AddCircle p → AddCircle q` (`q ≠ 0`) with a continuous injective lift `F`
-of degree `±1` (`d * d = 1`, `F (x + p) = F x + d * q`) is bijective. -/
-theorem bijective_of_lift_of_degree (hq : q ≠ 0) {d : ℤ} (hd : d * d = 1)
-    (hF : Function.Injective F) (hFc : Continuous F) (hper : ∀ x, F (x + p) = F x + d * q)
-    (hφ : ∀ x : ℝ, φ x = F x) : Function.Bijective φ :=
-  (homeomorphOfLiftOfDegree φ hq hd hF hFc hper hφ).bijective
-
-/-- A circle map `φ : AddCircle p → AddCircle q` (`q ≠ 0`) with a continuous injective lift `F`
-satisfying `F (x + p) = F x + q` is bijective. -/
-theorem bijective_of_lift (hq : q ≠ 0) (hF : Function.Injective F) (hFc : Continuous F)
-    (hper : ∀ x, F (x + p) = F x + q) (hφ : ∀ x : ℝ, φ x = F x) : Function.Bijective φ :=
-  bijective_of_lift_of_degree hq (d := 1) rfl hF hFc (fun x ↦ by simpa using hper x) hφ
-
-/-- A right inverse of the lift induces the inverse on the quotient. -/
-private theorem equiv_symm_apply_coe_of_lift (e : AddCircle p ≃ AddCircle q)
-    (he : ∀ x : ℝ, e x = F x) {G : ℝ → ℝ} (hG : Function.RightInverse G F) (y : ℝ) :
-    e.symm y = G y :=
-  e.symm_apply_eq.2 (by rw [he, hG y])
-
 @[simp]
 theorem coe_homeomorphOfLiftOfDegree (hq : q ≠ 0) {d : ℤ} (hd : d * d = 1)
     (hF : Function.Injective F) (hFc : Continuous F) (hper : ∀ x, F (x + p) = F x + d * q)
@@ -302,31 +279,8 @@ by applying a right inverse of the lift. -/
 theorem homeomorphOfLiftOfDegree_symm_apply_coe (hq : q ≠ 0) {d : ℤ} (hd : d * d = 1)
     (hF : Function.Injective F) (hFc : Continuous F) (hper : ∀ x, F (x + p) = F x + d * q)
     (hφ : ∀ x : ℝ, φ x = F x) {G : ℝ → ℝ} (hG : Function.RightInverse G F) (y : ℝ) :
-    (homeomorphOfLiftOfDegree φ hq hd hF hFc hper hφ).symm y = G y :=
-  equiv_symm_apply_coe_of_lift (homeomorphOfLiftOfDegree φ hq hd hF hFc hper hφ).toEquiv hφ hG y
-
-@[simp]
-theorem homeomorphOfLiftOfDegree_symm_apply_apply (hq : q ≠ 0) {d : ℤ} (hd : d * d = 1)
-    (hF : Function.Injective F) (hFc : Continuous F) (hper : ∀ x, F (x + p) = F x + d * q)
-    (hφ : ∀ x : ℝ, φ x = F x) (x : AddCircle p) :
-    (homeomorphOfLiftOfDegree φ hq hd hF hFc hper hφ).symm (φ x) = x :=
-  (homeomorphOfLiftOfDegree φ hq hd hF hFc hper hφ).symm_apply_apply x
-
-theorem apply_homeomorphOfLiftOfDegree_symm_apply (hq : q ≠ 0) {d : ℤ} (hd : d * d = 1)
-    (hF : Function.Injective F) (hFc : Continuous F) (hper : ∀ x, F (x + p) = F x + d * q)
-    (hφ : ∀ x : ℝ, φ x = F x) (x : AddCircle q) :
-    φ ((homeomorphOfLiftOfDegree φ hq hd hF hFc hper hφ).symm x) = x :=
-  (homeomorphOfLiftOfDegree φ hq hd hF hFc hper hφ).apply_symm_apply x
-
-/-- The composition form of `apply_homeomorphOfLiftOfDegree_symm_apply`, usable by `simp`: the
-applied form cannot be a simp lemma, because its left-hand side has the variable `φ` as head
-symbol. -/
-@[simp]
-theorem comp_homeomorphOfLiftOfDegree_symm (hq : q ≠ 0) {d : ℤ} (hd : d * d = 1)
-    (hF : Function.Injective F) (hFc : Continuous F) (hper : ∀ x, F (x + p) = F x + d * q)
-    (hφ : ∀ x : ℝ, φ x = F x) :
-    φ ∘ (homeomorphOfLiftOfDegree φ hq hd hF hFc hper hφ).symm = id :=
-  (homeomorphOfLiftOfDegree φ hq hd hF hFc hper hφ).self_comp_symm
+    (homeomorphOfLiftOfDegree φ hq hd hF hFc hper hφ).symm y = G y := by
+  rw [Homeomorph.symm_apply_eq, coe_homeomorphOfLiftOfDegree, hφ, hG y]
 
 /-- The homeomorphism `AddCircle p ≃ₜ AddCircle q` (`q ≠ 0`) given by a continuous injective lift
 `F` with `F (x + p) = F x + q` (the degree-one specialization of
@@ -341,35 +295,6 @@ theorem coe_homeomorphOfLift (hq : q ≠ 0) (hF : Function.Injective F) (hFc : C
     (hper : ∀ x, F (x + p) = F x + q) (hφ : ∀ x : ℝ, φ x = F x) :
     ⇑(homeomorphOfLift φ hq hF hFc hper hφ) = φ :=
   (rfl)
-
-/-- For a degree-one lift, compute the inverse homeomorphism on a real representative
-by applying a right inverse of the lift. -/
-theorem homeomorphOfLift_symm_apply_coe (hq : q ≠ 0) (hF : Function.Injective F)
-    (hFc : Continuous F) (hper : ∀ x, F (x + p) = F x + q) (hφ : ∀ x : ℝ, φ x = F x)
-    {G : ℝ → ℝ} (hG : Function.RightInverse G F) (y : ℝ) :
-    (homeomorphOfLift φ hq hF hFc hper hφ).symm y = G y :=
-  equiv_symm_apply_coe_of_lift (homeomorphOfLift φ hq hF hFc hper hφ).toEquiv hφ hG y
-
-@[simp]
-theorem homeomorphOfLift_symm_apply_apply (hq : q ≠ 0) (hF : Function.Injective F)
-    (hFc : Continuous F) (hper : ∀ x, F (x + p) = F x + q) (hφ : ∀ x : ℝ, φ x = F x)
-    (x : AddCircle p) :
-    (homeomorphOfLift φ hq hF hFc hper hφ).symm (φ x) = x :=
-  (homeomorphOfLift φ hq hF hFc hper hφ).symm_apply_apply x
-
-theorem apply_homeomorphOfLift_symm_apply (hq : q ≠ 0) (hF : Function.Injective F)
-    (hFc : Continuous F) (hper : ∀ x, F (x + p) = F x + q) (hφ : ∀ x : ℝ, φ x = F x)
-    (x : AddCircle q) :
-    φ ((homeomorphOfLift φ hq hF hFc hper hφ).symm x) = x :=
-  (homeomorphOfLift φ hq hF hFc hper hφ).apply_symm_apply x
-
-/-- The composition form of `apply_homeomorphOfLift_symm_apply`, usable by `simp`: the applied
-form cannot be a simp lemma, because its left-hand side has the variable `φ` as head symbol. -/
-@[simp]
-theorem comp_homeomorphOfLift_symm (hq : q ≠ 0) (hF : Function.Injective F) (hFc : Continuous F)
-    (hper : ∀ x, F (x + p) = F x + q) (hφ : ∀ x : ℝ, φ x = F x) :
-    φ ∘ (homeomorphOfLift φ hq hF hFc hper hφ).symm = id :=
-  (homeomorphOfLift φ hq hF hFc hper hφ).self_comp_symm
 
 /-- **Lifts of homeomorphisms of the circle.** A continuous lift `F` of a homeomorphism `φ` of
 `AddCircle T` is either strictly monotone with `F (x + T) = F x + T` (the orientation-preserving
