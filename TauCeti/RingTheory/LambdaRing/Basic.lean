@@ -7,10 +7,8 @@ module
 
 public import Mathlib.Algebra.MvPolynomial.Basic
 public import Mathlib.RingTheory.Ideal.Quotient.Operations
-public import Mathlib.RingTheory.MvPolynomial.Symmetric.Defs
 public import Mathlib.RingTheory.PowerSeries.Inverse
 
-import TauCeti.RingTheory.MvPolynomial.Symmetric.Elementary
 import TauCeti.RingTheory.PowerSeries.Geometric.Basic
 
 /-!
@@ -44,6 +42,8 @@ rather than a class.
   construction; `TauCeti.PreLambdaStructure.equivTotalHom` identifies the two descriptions.
 * `TauCeti.PreLambdaStructure.IsLine`: line elements, those with `λ_t l = 1 + l t`.
 * `TauCeti.PreLambdaHom`: ring homomorphisms commuting with every `λⁿ`.
+* `TauCeti.PreLambdaStructure.map`: the structure transported along a ring isomorphism, and
+  `TauCeti.PreLambdaStructure.mapHom`, the isomorphism as a morphism of pre-λ structures.
 * `TauCeti.PreLambdaStructure.IsLambdaIdeal`: ideals stable under the positive operations, and
   `TauCeti.PreLambdaStructure.quotient`, the induced structure on the quotient ring, with
   `TauCeti.PreLambdaStructure.quotientLift`, its universal property.
@@ -57,8 +57,6 @@ rather than a class.
 * `TauCeti.PreLambdaStructure.lambda_apply_zero` and `TauCeti.PreLambdaStructure.totalSeries_neg`:
   the zero formula `λ_t 0 = 1` and the virtual-negative formula `λ_t (-x) = (λ_t x)⁻¹`.
 * `TauCeti.PreLambdaStructure.IsLine.lambda_neg`: for a line element `l`, `λᵏ (-l) = (-l)ᵏ`.
-* `TauCeti.PreLambdaStructure.lambda_multiset_sum_of_isLine`: the operations on a sum of line
-  elements are the elementary symmetric functions of the summands.
 * `TauCeti.PreLambdaHom.map_aeval_lambda` and `TauCeti.PreLambdaHom.map_aeval_lambda_sumElim`:
   morphisms commute with integer polynomials in the λ-operations.
 * `TauCeti.PreLambdaHom.isLambdaIdeal_ker`: kernels of morphisms are λ-ideals.
@@ -296,21 +294,6 @@ variable {Λ} in
 theorem IsLine.lambda_neg {l : R} (h : Λ.IsLine l) (k : ℕ) : Λ.lambda k (-l) = (-l) ^ k := by
   rw [← coeff_totalSeries, h.totalSeries_neg, coeff_mk]
 
-variable {Λ} in
-/-- The operations on a sum of line elements are the elementary symmetric functions of the
-summands: `λᵏ (l₁ + ⋯ + lᵣ) = eₖ(l₁, …, lᵣ)`. -/
-theorem lambda_multiset_sum_of_isLine {s : Multiset R} (hs : ∀ l ∈ s, Λ.IsLine l) (k : ℕ) :
-    Λ.lambda k s.sum = s.esymm k := by
-  -- the total operation of the sum is `∏ (1 + l t)`, the generating function of the `eₖ`
-  have h : Λ.totalSeries s.sum = (s.map fun l => 1 + C l * X).prod := by
-    induction s using Multiset.induction_on with
-    | empty => simp
-    | cons l s ih =>
-      rw [Multiset.forall_mem_cons] at hs
-      rw [Multiset.sum_cons, totalSeries_add, hs.1.totalSeries_eq, ih hs.2, Multiset.map_cons,
-        Multiset.prod_cons]
-  rw [← coeff_totalSeries, h, ← Multiset.mk_esymm_eq_prod_one_add_X, coeff_mk]
-
 /-! ### Uniqueness of induced structures -/
 
 /-- A pre-λ structure on the target of a surjective ring homomorphism is determined by the
@@ -494,6 +477,50 @@ namespace PreLambdaStructure
 variable {R S : Type*} [CommRing R] [CommRing S]
 variable (Λ : PreLambdaStructure R) {Λ' : PreLambdaStructure S}
 
+/-! ### Transport along ring isomorphisms -/
+
+/-- The pre-λ structure transported along a ring isomorphism `e : R ≃+* S`:
+`λⁿ y = e (λⁿ (e.symm y))`. -/
+def map (e : R ≃+* S) : PreLambdaStructure S where
+  lambda n y := e (Λ.lambda n (e.symm y))
+  lambda_zero y := by simp
+  lambda_one y := by simp
+  lambda_add n x y := by simp [Λ.lambda_add]
+
+@[simp]
+theorem map_lambda (e : R ≃+* S) (n : ℕ) (y : S) :
+    (Λ.map e).lambda n y = e (Λ.lambda n (e.symm y)) :=
+  (rfl)
+
+@[simp]
+theorem map_refl : Λ.map (RingEquiv.refl R) = Λ := by
+  ext
+  simp
+
+@[simp]
+theorem map_trans {T : Type*} [CommRing T] (e : R ≃+* S) (e' : S ≃+* T) :
+    Λ.map (e.trans e') = (Λ.map e).map e' := by
+  ext
+  simp
+
+theorem totalSeries_map (e : R ≃+* S) (y : S) :
+    (Λ.map e).totalSeries y = PowerSeries.map (e : R →+* S) (Λ.totalSeries (e.symm y)) := by
+  ext n
+  simp
+
+theorem isLine_map_iff (e : R ≃+* S) {y : S} : (Λ.map e).IsLine y ↔ Λ.IsLine (e.symm y) := by
+  simp [isLine_iff]
+
+/-- A ring isomorphism `e : R ≃+* S`, as a morphism from a pre-λ structure to its transport
+along `e`. -/
+def mapHom (e : R ≃+* S) : PreLambdaHom Λ (Λ.map e) where
+  __ := (e : R →+* S)
+  map_lambda' n x := by simp
+
+@[simp]
+theorem coe_mapHom (e : R ≃+* S) : ⇑(Λ.mapHom e) = e :=
+  (rfl)
+
 /-! ### λ-ideals and quotients -/
 
 /-- A λ-ideal: an ideal stable under every positive λ-operation. -/
@@ -522,13 +549,13 @@ variable {Λ} in
 theorem IsLambdaIdeal.comap {J : Ideal S} (hJ : Λ'.IsLambdaIdeal J) (f : PreLambdaHom Λ Λ') :
     Λ.IsLambdaIdeal (J.comap f) := by
   intro n hn x hx
-  rw [Ideal.mem_comap, PreLambdaHom.map_lambda]
+  rw [Ideal.mem_comap, RingHom.coe_coe, PreLambdaHom.map_lambda]
   exact hJ hn _ hx
 
 variable {Λ} in
 /-- The kernel of a morphism is a λ-ideal. -/
 theorem _root_.TauCeti.PreLambdaHom.isLambdaIdeal_ker (f : PreLambdaHom Λ Λ') :
-    Λ.IsLambdaIdeal (RingHom.ker f) := by
+    Λ.IsLambdaIdeal (RingHom.ker (f : R →+* S)) := by
   rw [RingHom.ker_eq_comap_bot]
   exact Λ'.isLambdaIdeal_bot.comap f
 

@@ -71,6 +71,8 @@ satisfies `ψᵖ x ≡ xᵖ` modulo `p`. Multiplicativity and `ψⁿ ∘ ψᵐ =
 * `TauCeti.PreLambdaStructure.binomial_adamsSeries`,
   `TauCeti.PreLambdaStructure.binomial_adams_apply`: the binomial Adams series is `∑_{n ≥ 1} x tⁿ`,
   so the binomial Adams operations are the identity.
+* `TauCeti.PreLambdaStructure.lineMonomial_adams`: in the line-monomial structure,
+  `ψⁿ (∑ cₘ [m]) = ∑ cₘ [m]ⁿ` for `n ≥ 1`.
 
 ## References
 
@@ -317,6 +319,17 @@ theorem binomial_adams_apply {n : ℕ} (hn : n ≠ 0) (x : R) : (binomial R).ada
   simp [hn]
 
 end Binomial
+
+/-- In the line-monomial structure on `ℤ[M]`, `ψⁿ (∑ cₘ [m]) = ∑ cₘ [m]ⁿ` for `n ≥ 1`. -/
+theorem lineMonomial_adams {M : Type*} [CommMonoid M] {n : ℕ} (hn : n ≠ 0)
+    (x : MonoidAlgebra ℤ M) :
+    (lineMonomial (binomial ℤ) M).adams n x =
+      ∑ m ∈ x.coeff.support, x.coeff m • MonoidAlgebra.of ℤ M m ^ n := by
+  conv_lhs => rw [← MonoidAlgebra.sum_coeff_single x, Finsupp.sum]
+  refine (map_sum _ _ _).trans (sum_congr rfl fun m _ => ?_)
+  rw [← (isLine_lineMonomial_of isLine_binomial_one m).adams_eq_pow hn, ← map_zsmul]
+  congr 1
+  simp [MonoidAlgebra.of_apply]
 
 /-- In the line-monomial structure on a monoid algebra over a ring in which `1` is a line element,
 `ψⁿ [m] = [mⁿ]` for `n ≥ 1`. -/

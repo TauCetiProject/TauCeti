@@ -14,7 +14,8 @@ import TauCeti.AlgebraicGeometry.GroupScheme.Cokernel
 
 A homomorphism of abelian schemes factors uniquely through a faithfully flat homomorphism if it
 kills the scheme-theoretic kernel. In particular, the target of an isogeny is the quotient of
-its source by that kernel. The proof uses the group-scheme cokernel universal property.
+its source by that kernel. The proof uses the group-scheme cokernel universal property, through
+the fully faithful functor `TauCeti.AlgebraicGeometry.AbelianScheme.toGrpFunctor`.
 
 ## References
 
@@ -37,19 +38,9 @@ variable {S : Scheme.{u}} {A B C : AbelianScheme S}
 if and only if it vanishes on the scheme-theoretic kernel. -/
 theorem existsUnique_comp_eq_iff_kernel_ι_comp_eq_zero (f : A ⟶ B) (g : A ⟶ C)
     [Flat (toOverHom f).left] [Surjective (toOverHom f).left] :
-    (∃! h : B ⟶ C, f ≫ h = g) ↔ kernel.ι (toGrpFunctor.map f) ≫ toGrpFunctor.map g = 0 := by
-  constructor
-  · rintro ⟨h, rfl, _⟩
-    simp
-  intro hg
-  let hc := GroupScheme.isColimitKernelCofork (toGrpFunctor.map f)
-  let hF : (toGrpFunctor (S := S)).FullyFaithful := fullyFaithfulInducedFunctor _
-  have := hF.faithful
-  refine (hF.homEquiv.existsUnique_congr (q := fun h ↦ toGrpFunctor.map f ≫ h = toGrpFunctor.map g)
-    fun h ↦ ?_).mpr ?_
-  · simp only [Functor.FullyFaithful.homEquiv_apply, ← Functor.map_comp,
-      (toGrpFunctor (S := S)).map_injective.eq_iff]
-  · exact Cofork.IsColimit.existsUnique hc (toGrpFunctor.map g) (by simpa using hg)
+    (∃! h : B ⟶ C, f ≫ h = g) ↔ kernel.ι (toGrpFunctor.map f) ≫ toGrpFunctor.map g = 0 :=
+  GroupScheme.existsUnique_comp_eq_iff_kernel_ι_comp_eq_zero_of_fullyFaithful
+    (F := toGrpFunctor) (fullyFaithfulInducedFunctor _) f g
 
 /-- A homomorphism of abelian schemes factors uniquely through an isogeny if and only if it
 vanishes on the scheme-theoretic kernel. -/

@@ -6,6 +6,8 @@ Authors: Codex
 module
 
 public import TauCeti.Geometry.Toric.Algebraic.Lattice.Basic
+import Mathlib.Algebra.Module.LinearMap.DivisionRing
+import TauCeti.LinearAlgebra.Dual.Lemmas
 
 /-!
 # The integral dual lattice
@@ -41,6 +43,21 @@ theorem dual (h : IsIntegralLattice i) : IsIntegralLattice h.realCharacter := by
   exact (isIntegralLattice_congr (addMonoidHomLequivInt ℤ).symm.toAddEquiv
     (LinearEquiv.refl ℝ _) fun φ => h.eq_realCharacter fun n => by
       simpa using h.isBaseChange.toDual_comp_apply φ n).mp hd
+
+/-- The signs on the ambient space determine a primitive integral character. -/
+theorem eq_of_isPrimitive_of_sign_realCharacter_eq (h : IsIntegralLattice i)
+    {m n : N →+ ℤ} (hm : IsPrimitive m) (hn : IsPrimitive n)
+    (hs : ∀ v, SignType.sign (h.realCharacter m v) = SignType.sign (h.realCharacter n v)) :
+    m = n := by
+  have hm₀ : h.realCharacter m ≠ 0 := fun he => hm.ne_zero
+    (h.realCharacter_injective (he.trans (map_zero _).symm))
+  obtain ⟨x, hx⟩ := (LinearMap.surjective_iff_ne_zero.mpr hm₀) 1
+  have hnonneg (v : V) (hv : 0 ≤ h.realCharacter m v) : 0 ≤ h.realCharacter n v := by
+    rw [← sign_nonneg_iff, ← hs, sign_nonneg_iff]
+    exact hv
+  refine (h.dual.eq_of_isPrimitive_of_eq_smul hm hn (hnonneg x (hx.symm ▸ zero_le_one)) ?_).symm
+  ext v
+  exact Module.Dual.apply_eq_mul_apply_of_nonneg _ _ hx hnonneg v
 
 /-- Under the dual lattice, integral evaluation at `n` extends to real evaluation at `i n`. -/
 @[simp]
