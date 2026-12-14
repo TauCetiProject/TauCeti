@@ -142,14 +142,12 @@ noncomputable def exactPrequantumPullback (hP : IsContMDiffDistribution I ∞ k 
     (exactPrequantumConnection θ ℏ).complexPolarizedSections P
         (fun c t ↦ exactPrequantumConnection_const_smul θ ℏ t c) →ₗ[ℂ]
       (exactPrequantumConnection θ' ℏ).complexPolarizedSections Q
-        (fun c t ↦ exactPrequantumConnection_const_smul θ' ℏ t c) where
-  toFun s :=
-    have hs := (CovariantDerivative.mem_complexPolarizedSections_iff _).1 s.property
-    ⟨s ∘ f, (CovariantDerivative.mem_complexPolarizedSections_iff _).2
+        (fun c t ↦ exactPrequantumConnection_const_smul θ' ℏ t c) :=
+  (LinearMap.funLeft ℂ ℂ f).restrict fun s hs ↦
+    have hs := (CovariantDerivative.mem_complexPolarizedSections_iff _).1 hs
+    (CovariantDerivative.mem_complexPolarizedSections_iff _).2
       ⟨hs.1.comp (hf.mdifferentiable (by simp)), hθ ▸
-        isPolarizedSection_exactPrequantumConnection_mpullback hP hf hfQ hs.2 fun y ↦ hs.1 (f y)⟩⟩
-  map_add' _ _ := rfl
-  map_smul' _ _ := rfl
+        isPolarizedSection_exactPrequantumConnection_mpullback hP hf hfQ hs.2 fun y ↦ hs.1 (f y)⟩
 
 /-- The pullback of a polarized section is its composition with the map. -/
 @[simp]
