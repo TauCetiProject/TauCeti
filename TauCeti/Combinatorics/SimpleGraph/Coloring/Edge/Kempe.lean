@@ -5,24 +5,20 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Combinatorics.SimpleGraph.Connectivity.Connected
-public import Mathlib.Combinatorics.SimpleGraph.DeleteEdges
-public import Mathlib.Data.Set.Card
-public import Mathlib.Logic.Equiv.Basic
 public import TauCeti.Combinatorics.SimpleGraph.Coloring.Edge.Basic
 
 /-!
 # Kempe chains of edge-colourings
 
-For a proper edge-colouring `c` of a simple graph, this module records the colours present and
-missing at a vertex, and the Kempe graph of two colours `a` and `b`: the spanning subgraph of the
-edges coloured `a` or `b`. Each vertex has at most one edge of each colour, so the Kempe graph has
+For a proper edge-colouring `c` of a simple graph, this module defines the Kempe graph of two
+colours `a` and `b`: the spanning subgraph of the edges coloured `a` or `b`. Each vertex has at most one edge of each colour, so the Kempe graph has
 maximum degree at most `2`, and at most `1` at a vertex missing `a` or `b`.
 
 Exchanging `a` and `b` on the edges of one connected component of the Kempe graph, the Kempe swap,
-gives another proper edge-colouring. It fixes every other colour, and it changes nothing at the
-vertices outside the component. A colour missing at both ends of an edge can be put on that edge.
-These are the recolouring steps of the proof of Vizing's theorem.
+gives another proper edge-colouring. It fixes every other colour, and it keeps the missing colours
+at the vertices outside the component. These are the Kempe-chain steps of the proof of Vizing's
+theorem; the colours missing at a vertex are defined in `Edge/Basic.lean`, and the recolouring of
+a single edge is in `Edge/Recolor.lean`.
 
 The definitions and proofs are adapted from the Vizing's-theorem stack of Mathlib pull requests
 [#43128](https://github.com/leanprover-community/mathlib4/pull/43128) and
@@ -31,15 +27,10 @@ Daniel Raggi, to the `SimpleGraph.EdgeColoring` API of this library.
 
 ## Main declarations
 
-* `SimpleGraph.EdgeColoring.incidentColors`, `SimpleGraph.EdgeColoring.missingColors`: the colours
-  present and missing at a vertex.
-* `SimpleGraph.EdgeColoring.missingColors_nonempty_of_degree_lt`: with more colours than the degree,
-  some colour is missing.
-* `SimpleGraph.EdgeColoring.kempeGraph`: the Kempe graph of two colours.
-* `SimpleGraph.EdgeColoring.kempeSwap`: the Kempe swap at a vertex.
-* `SimpleGraph.EdgeColoring.extendOfMissing`: a colouring of `G` minus an edge extends to `G` when
-  one colour is missing at both ends of that edge, agreeing with it on the other edges
-  (`extendOfMissing_apply_of_ne`) and giving the edge that colour (`extendOfMissing_apply_self`).
+* `SimpleGraph.EdgeColoring.kempeGraph`: the Kempe graph of two colours, with
+  `encard_neighborSet_kempeGraph_le_two` and `encard_neighborSet_kempeGraph_le_one`.
+* `SimpleGraph.EdgeColoring.kempeSwap`: the Kempe swap at a vertex, with
+  `missingColors_kempeSwap_of_not_reachable` and `mem_missingColors_kempeSwap_self`.
 -/
 
 public section
@@ -48,65 +39,7 @@ namespace SimpleGraph
 
 namespace EdgeColoring
 
-variable {V : Type*} {G H : SimpleGraph V} {α : Type*}
-
-/-! ### Colours at a vertex -/
-
-/-- The colours of the edges at `v`. -/
-def incidentColors (c : G.EdgeColoring α) (v : V) : Set α :=
-  {a | ∃ e : G.edgeSet, v ∈ (e : Sym2 V) ∧ c e = a}
-
-theorem mem_incidentColors {c : G.EdgeColoring α} {v : V} {a : α} :
-    a ∈ incidentColors c v ↔ ∃ e : G.edgeSet, v ∈ (e : Sym2 V) ∧ c e = a :=
-  Iff.rfl
-
-/-- The colours missing at `v`: the colours of no edge at `v`. -/
-def missingColors (c : G.EdgeColoring α) (v : V) : Set α :=
-  (incidentColors c v)ᶜ
-
-theorem mem_missingColors {c : G.EdgeColoring α} {v : V} {a : α} :
-    a ∈ missingColors c v ↔ ∀ e : G.edgeSet, v ∈ (e : Sym2 V) → c e ≠ a := by
-  simp only [missingColors, incidentColors, Set.mem_compl_iff, Set.mem_ofPred_eq, not_exists,
-    not_and, ne_eq]
-
-/-- At most `G.degree v` colours occur at `v`. -/
-theorem ncard_incidentColors_le_degree (c : G.EdgeColoring α) (v : V)
-    [Fintype (G.neighborSet v)] : (incidentColors c v).ncard ≤ G.degree v := by
-  classical
-  have h : incidentColors c v =
-      Set.range fun e : G.incidenceSet v ↦ c ⟨e, G.incidenceSet_subset v e.property⟩ := by
-    ext a
-    constructor
-    · rintro ⟨e, hv, rfl⟩
-      exact ⟨⟨e, e.property, hv⟩, rfl⟩
-    · rintro ⟨⟨e, he, hv⟩, rfl⟩
-      exact ⟨⟨e, he⟩, hv, rfl⟩
-  rw [h, ← Set.image_univ]
-  refine (Set.ncard_image_le Set.finite_univ).trans ?_
-  rw [Set.ncard_univ, Nat.card_eq_fintype_card, card_incidenceSet_eq_degree]
-
-/-- With more colours than the degree of `v`, some colour is missing at `v`. -/
-theorem missingColors_nonempty_of_degree_lt [Fintype α] (c : G.EdgeColoring α) (v : V)
-    [Fintype (G.neighborSet v)] (h : G.degree v < Fintype.card α) :
-    (missingColors c v).Nonempty := by
-  rw [missingColors, Set.nonempty_compl]
-  intro huniv
-  have hle := ncard_incidentColors_le_degree c v
-  rw [huniv, Set.ncard_univ, Nat.card_eq_fintype_card] at hle
-  omega
-
-/-- At most one edge at `v` has a given colour, so at most one neighbour is joined to `v` by it. -/
-theorem subsingleton_setOf_color (c : G.EdgeColoring α) (v : V) (a : α) :
-    {w : V | ∃ e : G.edgeSet, (e : Sym2 V) = s(v, w) ∧ c e = a}.Subsingleton := by
-  rintro w₁ ⟨e₁, he₁, hc₁⟩ w₂ ⟨e₂, he₂, hc₂⟩
-  have he : e₁ = e₂ := by
-    by_contra hne
-    refine c.valid ⟨hne, v, ?_, ?_⟩ (hc₁.trans hc₂.symm)
-    · rw [he₁]
-      exact Sym2.mem_mk_left v w₁
-    · rw [he₂]
-      exact Sym2.mem_mk_left v w₂
-  exact Sym2.congr_right.1 (he₁.symm.trans ((congrArg Subtype.val he).trans he₂))
+variable {V : Type*} {G : SimpleGraph V} {α : Type*}
 
 /-! ### The Kempe graph of two colours -/
 
@@ -124,6 +57,19 @@ def kempeGraph (c : G.EdgeColoring α) (a b : α) : SimpleGraph V where
 theorem kempeGraph_adj {c : G.EdgeColoring α} {a b : α} {v w : V} :
     (kempeGraph c a b).Adj v w ↔ ∃ e : G.edgeSet, (e : Sym2 V) = s(v, w) ∧ (c e = a ∨ c e = b) :=
   Iff.rfl
+
+/-- An edge of the Kempe graph of `a` and `b` is an edge of `G` coloured `a` or `b`. -/
+@[simp]
+theorem mem_edgeSet_kempeGraph {c : G.EdgeColoring α} {a b : α} {e : Sym2 V} :
+    e ∈ (kempeGraph c a b).edgeSet ↔ ∃ h : e ∈ G.edgeSet, c ⟨e, h⟩ = a ∨ c ⟨e, h⟩ = b := by
+  induction e using Sym2.ind with
+  | _ v w =>
+    rw [mem_edgeSet, kempeGraph_adj]
+    constructor
+    · rintro ⟨⟨e, he⟩, rfl, hc⟩
+      exact ⟨he, hc⟩
+    · rintro ⟨he, hc⟩
+      exact ⟨⟨_, he⟩, rfl, hc⟩
 
 theorem kempeGraph_le (c : G.EdgeColoring α) (a b : α) : kempeGraph c a b ≤ G := by
   rintro v w ⟨e, he, -⟩
@@ -273,7 +219,8 @@ theorem mem_missingColors_kempeSwap_iff_of_ne [DecidableEq α] (c : G.EdgeColori
     d ∈ missingColors (kempeSwap c a b v) w ↔ d ∈ missingColors c w := by
   simp only [mem_missingColors, ne_eq, kempeSwap_apply_eq_iff_of_ne c v _ hda hdb]
 
-/-- The Kempe swap at `v` changes nothing at a vertex outside the component of `v`. -/
+/-- The Kempe swap at `v` keeps the set of missing colours at every vertex outside the component
+of `v`. -/
 theorem missingColors_kempeSwap_of_not_reachable [DecidableEq α] (c : G.EdgeColoring α)
     (a b : α) {v w : V} (h : ¬ (kempeGraph c a b).Reachable v w) :
     missingColors (kempeSwap c a b v) w = missingColors c w := by
@@ -281,82 +228,6 @@ theorem missingColors_kempeSwap_of_not_reachable [DecidableEq α] (c : G.EdgeCol
   simp only [mem_missingColors]
   refine forall_congr' fun e ↦ forall_congr' fun hw ↦ ?_
   rw [kempeSwap_apply_of_not_reachable c hw h]
-
-/-! ### Colouring one more edge -/
-
-/-- An edge `e` of `G` other than `f`, as an edge of `G` minus `f`. -/
-def edgeOfNe {f : Sym2 V} (e : G.edgeSet) (h : (e : Sym2 V) ≠ f) :
-    (G.deleteEdges {f}).edgeSet :=
-  ⟨e, by
-    rw [edgeSet_deleteEdges]
-    exact ⟨e.property, h⟩⟩
-
-@[simp]
-theorem coe_edgeOfNe {f : Sym2 V} (e : G.edgeSet) (h : (e : Sym2 V) ≠ f) :
-    (edgeOfNe e h : Sym2 V) = e :=
-  (rfl)
-
-/-- The colour function of `extendOfMissing`: `d` on `s(u, v)` and `c` on every other edge. -/
-private noncomputable def extendColor {u v : V} (c : (G.deleteEdges {s(u, v)}).EdgeColoring α)
-    (d : α) (e : G.edgeSet) : α :=
-  open Classical in if h : (e : Sym2 V) = s(u, v) then d else c (edgeOfNe e h)
-
-/-- If a colour `d` is missing at both ends `u` and `v` of an edge, in an edge-colouring `c` of
-`G` minus that edge, then `c` extends to an edge-colouring of `G` giving that edge colour `d`. -/
-noncomputable def extendOfMissing {u v : V} (c : (G.deleteEdges {s(u, v)}).EdgeColoring α)
-    {d : α} (hu : d ∈ missingColors c u) (hv : d ∈ missingColors c v) : G.EdgeColoring α :=
-  mk (extendColor c d) fun e₁ e₂ y hne hy₁ hy₂ ↦ by
-    classical
-    have hmiss : ∀ {x : V}, x ∈ s(u, v) → ∀ (e : G.edgeSet) (h : (e : Sym2 V) ≠ s(u, v)),
-        x ∈ (e : Sym2 V) → c (edgeOfNe e h) ≠ d := by
-      intro x hx e h hxe
-      rcases Sym2.mem_iff.1 hx with rfl | rfl
-      exacts [mem_missingColors.1 hu _ hxe, mem_missingColors.1 hv _ hxe]
-    by_cases h₁ : (e₁ : Sym2 V) = s(u, v) <;> by_cases h₂ : (e₂ : Sym2 V) = s(u, v)
-    · exact absurd (Subtype.ext (h₁.trans h₂.symm)) hne
-    · simpa [extendColor, h₁, h₂] using (hmiss (h₁ ▸ hy₁) e₂ h₂ hy₂).symm
-    · simpa [extendColor, h₁, h₂] using hmiss (h₂ ▸ hy₂) e₁ h₁ hy₁
-    · simp only [extendColor, h₁, h₂, dite_false]
-      refine ne_of_mem c (fun h ↦ hne (Subtype.ext ?_)) (x := y) hy₁ hy₂
-      exact congrArg (fun e : (G.deleteEdges {s(u, v)}).edgeSet ↦ (e : Sym2 V)) h
-
-/-- The extension agrees with `c` on every edge other than `s(u, v)`. -/
-theorem extendOfMissing_apply_of_ne {u v : V} (c : (G.deleteEdges {s(u, v)}).EdgeColoring α)
-    {d : α} (hu : d ∈ missingColors c u) (hv : d ∈ missingColors c v) (e : G.edgeSet)
-    (h : (e : Sym2 V) ≠ s(u, v)) : extendOfMissing c hu hv e = c (edgeOfNe e h) := by
-  simp [extendOfMissing, extendColor, h]
-
-/-- The extension gives the edge `s(u, v)` the colour `d`. -/
-@[simp]
-theorem extendOfMissing_apply_self {u v : V} (c : (G.deleteEdges {s(u, v)}).EdgeColoring α)
-    {d : α} (hu : d ∈ missingColors c u) (hv : d ∈ missingColors c v) (huv : G.Adj u v) :
-    extendOfMissing c hu hv ⟨s(u, v), huv⟩ = d := by
-  simp [extendOfMissing, extendColor]
-
-/-- If a colour `d` is missing at both ends `u` and `v` of an edge of `G`, in an edge-colouring of
-`G` minus that edge, then `G` is edge-colourable by the same colours. -/
-theorem edgeColorableWith_of_mem_missingColors {u v : V}
-    (c : (G.deleteEdges {s(u, v)}).EdgeColoring α) {d : α} (hu : d ∈ missingColors c u)
-    (hv : d ∈ missingColors c v) : G.EdgeColorableWith α :=
-  ⟨extendOfMissing c hu hv⟩
-
-/-! ### Missing colours under recolouring -/
-
-/-- A colour missing at `x` for `c` is missing at `x` for `c'` when every edge at `x` that `c'`
-gives this colour is matched by an edge at `x` that `c` gives this colour. -/
-theorem mem_missingColors_of_forall {c : G.EdgeColoring α} {c' : H.EdgeColoring α} {x : V}
-    {d : α} (h : ∀ e : H.edgeSet, x ∈ (e : Sym2 V) → c' e = d →
-      ∃ f : G.edgeSet, x ∈ (f : Sym2 V) ∧ c f = d)
-    (hd : d ∈ missingColors c x) : d ∈ missingColors c' x :=
-  mem_missingColors.2 fun e hx he ↦
-    let ⟨f, hf, hfd⟩ := h e hx he
-    mem_missingColors.1 hd f hf hfd
-
-/-- A colour missing at a vertex stays missing on a subgraph. -/
-theorem mem_missingColors_ofLE (hGH : G ≤ H) {c : H.EdgeColoring α} {x : V} {d : α}
-    (hd : d ∈ missingColors c x) : d ∈ missingColors (c.ofLE hGH) x :=
-  mem_missingColors_of_forall (c := c) (c' := c.ofLE hGH)
-    (fun e hx he ↦ ⟨_, hx, (ofLE_apply hGH c e).symm.trans he⟩) hd
 
 /-- If `a` is missing at `v`, then `b` is missing at `v` after the Kempe swap of `a` and `b` at
 `v`. -/
@@ -370,33 +241,6 @@ theorem mem_missingColors_kempeSwap_self [DecidableEq α] {c : G.EdgeColoring α
       ((Equiv.swap a b).injective (hb.trans (Equiv.swap_apply_left a b).symm))
   · rw [kempeSwapColor_of_notMem he] at hb
     exact he (mem_kempeEdges.2 ⟨Or.inr hb, v, hv, .refl v⟩)
-
-/-! ### Recolouring one edge -/
-
-/-- An edge `s(u, x)` can be recoloured by a colour `d` missing at both ends, keeping the colour
-of every other edge. -/
-theorem exists_recolor {c : G.EdgeColoring α} {u x : V} {d : α} (hu : d ∈ missingColors c u)
-    (hx : d ∈ missingColors c x) :
-    ∃ c' : G.EdgeColoring α, (∀ e : G.edgeSet, (e : Sym2 V) = s(u, x) → c' e = d) ∧
-      ∀ e : G.edgeSet, (e : Sym2 V) ≠ s(u, x) → c' e = c e := by
-  have hle := G.deleteEdges_le {s(u, x)}
-  refine ⟨extendOfMissing (c.ofLE hle) (mem_missingColors_ofLE hle hu)
-    (mem_missingColors_ofLE hle hx), fun e he ↦ ?_, fun e he ↦ ?_⟩
-  · obtain ⟨e, he'⟩ := e
-    subst he
-    exact extendOfMissing_apply_self _ _ _ he'
-  · rw [extendOfMissing_apply_of_ne _ _ _ _ he, ofLE_apply]
-    exact congrArg c (Subtype.ext (coe_edgeOfNe e he))
-
-/-- After recolouring one edge by `d`, every other colour missing at a vertex stays missing. -/
-theorem mem_missingColors_of_recolor {c c' : G.EdgeColoring α} {u x y : V} {d d' : α}
-    (hc'd : ∀ e : G.edgeSet, (e : Sym2 V) = s(u, x) → c' e = d)
-    (hc' : ∀ e : G.edgeSet, (e : Sym2 V) ≠ s(u, x) → c' e = c e) (hdd' : d' ≠ d)
-    (h : d' ∈ missingColors c y) : d' ∈ missingColors c' y := by
-  refine mem_missingColors_of_forall (fun e hy he ↦ ⟨e, hy, ?_⟩) h
-  by_cases hex : (e : Sym2 V) = s(u, x)
-  · exact absurd ((hc'd e hex).symm.trans he) hdd'.symm
-  · exact (hc' e hex).symm.trans he
 
 end EdgeColoring
 

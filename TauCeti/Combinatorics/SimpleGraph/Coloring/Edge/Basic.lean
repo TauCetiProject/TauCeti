@@ -18,6 +18,15 @@ edge-colourings.
 The `EdgeColoring`, `EdgeColorableWith`, `EdgeColorable`, and `chromaticIndex` interface is adapted
 from [Mathlib pull request #33313](https://github.com/leanprover-community/mathlib4/pull/33313) by
 Snir Broshi.
+
+It also records the colours present and missing at a vertex in an edge-colouring
+(`EdgeColoring.incidentColors`, `EdgeColoring.missingColors`): with more colours than the degree
+of `v`, some colour is missing at `v` (`EdgeColoring.missingColors_nonempty_of_degree_lt`), and at
+most one edge at `v` has a given colour (`EdgeColoring.subsingleton_setOf_color`). This part is
+adapted from the Vizing's-theorem stack of Mathlib pull requests
+[#43128](https://github.com/leanprover-community/mathlib4/pull/43128) and
+[#43130](https://github.com/leanprover-community/mathlib4/pull/43130) by Yiyang He and
+Daniel Raggi.
 -/
 
 public section
@@ -114,6 +123,82 @@ def ofLE (h : G ≤ H) (c : H.EdgeColoring C) : G.EdgeColoring C :=
 theorem ofLE_apply (h : G ≤ H) (c : H.EdgeColoring C) (e : G.edgeSet) :
     c.ofLE h e = c ⟨e, edgeSet_mono h e.property⟩ := by
   simp [ofLE, Copy.lineGraph, Copy.toLineGraphEmbedding]
+
+/-! ### Colours at a vertex -/
+
+/-- The colours of the edges at `v`. -/
+def incidentColors (c : G.EdgeColoring C) (v : V) : Set C :=
+  {a | ∃ e : G.edgeSet, v ∈ (e : Sym2 V) ∧ c e = a}
+
+theorem mem_incidentColors {c : G.EdgeColoring C} {v : V} {a : C} :
+    a ∈ incidentColors c v ↔ ∃ e : G.edgeSet, v ∈ (e : Sym2 V) ∧ c e = a :=
+  Iff.rfl
+
+/-- The colours missing at `v`: the colours of no edge at `v`. -/
+def missingColors (c : G.EdgeColoring C) (v : V) : Set C :=
+  (incidentColors c v)ᶜ
+
+theorem mem_missingColors {c : G.EdgeColoring C} {v : V} {a : C} :
+    a ∈ missingColors c v ↔ ∀ e : G.edgeSet, v ∈ (e : Sym2 V) → c e ≠ a := by
+  simp only [missingColors, incidentColors, Set.mem_compl_iff, Set.mem_ofPred_eq, not_exists,
+    not_and, ne_eq]
+
+/-- At most `G.degree v` colours occur at `v`. -/
+theorem ncard_incidentColors_le_degree (c : G.EdgeColoring C) (v : V)
+    [Fintype (G.neighborSet v)] : (incidentColors c v).ncard ≤ G.degree v := by
+  classical
+  have h : incidentColors c v =
+      Set.range fun e : G.incidenceSet v ↦ c ⟨e, G.incidenceSet_subset v e.property⟩ := by
+    ext a
+    constructor
+    · rintro ⟨e, hv, rfl⟩
+      exact ⟨⟨e, e.property, hv⟩, rfl⟩
+    · rintro ⟨⟨e, he, hv⟩, rfl⟩
+      exact ⟨⟨e, he⟩, hv, rfl⟩
+  rw [h, ← Set.image_univ]
+  refine (Set.ncard_image_le Set.finite_univ).trans ?_
+  rw [Set.ncard_univ, Nat.card_eq_fintype_card, card_incidenceSet_eq_degree]
+
+/-- With more colours than the degree of `v`, some colour is missing at `v`. -/
+theorem missingColors_nonempty_of_degree_lt [Fintype C] (c : G.EdgeColoring C) (v : V)
+    [Fintype (G.neighborSet v)] (h : G.degree v < Fintype.card C) :
+    (missingColors c v).Nonempty := by
+  rw [missingColors, Set.nonempty_compl]
+  intro huniv
+  have hle := ncard_incidentColors_le_degree c v
+  rw [huniv, Set.ncard_univ, Nat.card_eq_fintype_card] at hle
+  omega
+
+/-- At most one edge at `v` has a given colour, so at most one neighbour is joined to `v` by it. -/
+theorem subsingleton_setOf_color (c : G.EdgeColoring C) (v : V) (a : C) :
+    {w : V | ∃ e : G.edgeSet, (e : Sym2 V) = s(v, w) ∧ c e = a}.Subsingleton := by
+  rintro w₁ ⟨e₁, he₁, hc₁⟩ w₂ ⟨e₂, he₂, hc₂⟩
+  have he : e₁ = e₂ := by
+    by_contra hne
+    refine c.ne_of_mem hne (x := v) ?_ ?_ (hc₁.trans hc₂.symm)
+    · rw [he₁]
+      exact Sym2.mem_mk_left v w₁
+    · rw [he₂]
+      exact Sym2.mem_mk_left v w₂
+  exact Sym2.congr_right.1 (he₁.symm.trans ((congrArg Subtype.val he).trans he₂))
+
+/-! ### Missing colours on another colouring -/
+
+/-- A colour missing at `x` for `c` is missing at `x` for `c'` when every edge at `x` that `c'`
+gives this colour is matched by an edge at `x` that `c` gives this colour. -/
+theorem mem_missingColors_of_forall {c : G.EdgeColoring C} {c' : H.EdgeColoring C} {x : V}
+    {d : C} (h : ∀ e : H.edgeSet, x ∈ (e : Sym2 V) → c' e = d →
+      ∃ f : G.edgeSet, x ∈ (f : Sym2 V) ∧ c f = d)
+    (hd : d ∈ missingColors c x) : d ∈ missingColors c' x :=
+  mem_missingColors.2 fun e hx he ↦
+    let ⟨f, hf, hfd⟩ := h e hx he
+    mem_missingColors.1 hd f hf hfd
+
+/-- A colour missing at a vertex stays missing on a subgraph. -/
+theorem mem_missingColors_ofLE (hGH : G ≤ H) {c : H.EdgeColoring C} {x : V} {d : C}
+    (hd : d ∈ missingColors c x) : d ∈ missingColors (c.ofLE hGH) x :=
+  mem_missingColors_of_forall (c := c) (c' := c.ofLE hGH)
+    (fun e hx he ↦ ⟨_, hx, (ofLE_apply hGH c e).symm.trans he⟩) hd
 
 end EdgeColoring
 
