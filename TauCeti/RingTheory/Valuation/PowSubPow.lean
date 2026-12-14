@@ -70,25 +70,26 @@ theorem map_pow_sub_one_le (v : Valuation R Γ₀) {x : R} (hx : v x ≤ 1) (n :
     v (x ^ n - 1) ≤ v (x - 1) := by
   simpa only [one_pow, mul_one] using v.map_pow_sub_pow_le (y := 1) hx v.map_one.le n
 
+/-- If `v (1 + x) ≤ 1`, the geometric sum `∑ i < n, (1 + x) ^ i` is congruent to `n` modulo `x`. -/
+private theorem map_geom_sum_one_add_sub_natCast_le (v : Valuation R Γ₀) {x : R}
+    (ha : v (1 + x) ≤ 1) (n : ℕ) :
+    v ((∑ i ∈ Finset.range n, (1 + x) ^ i) - (n : R)) ≤ v x := by
+  have hcast : (∑ i ∈ Finset.range n, (1 + x) ^ i) - (n : R) =
+      ∑ i ∈ Finset.range n, ((1 + x) ^ i - 1) := by
+    simp [Finset.sum_sub_distrib]
+  rw [hcast]
+  exact v.map_sum_le fun i _ ↦ by simpa using v.map_pow_sub_one_le ha i
+
 /-- **The distance from one of a power of a principal unit.** If `v x < v n`, raising `1 + x` to
 the `n`-th power multiplies its distance from one by `v n`. -/
 theorem map_one_add_pow_sub_one_of_lt (v : Valuation R Γ₀) {x : R} {n : ℕ}
     (hx : v x < v (n : R)) : v ((1 + x) ^ n - 1) = v (n : R) * v x := by
   have ha : v (1 + x) = 1 := v.map_one_add_of_lt (hx.trans_le (v.map_natCast_le_one n))
-  -- `(1 + x) ^ i - 1 = (∑ j < i, (1 + x) ^ j) * x`, where each `(1 + x) ^ j` has valuation one.
-  have hgeom (i : ℕ) : (1 + x) ^ i - 1 = (∑ j ∈ Finset.range i, (1 + x) ^ j) * x := by
-    rw [← geom_sum_mul, add_sub_cancel_left]
-  have hsum : v ((∑ i ∈ Finset.range n, (1 + x) ^ i) - (n : R)) ≤ v x := by
-    have hcast : (∑ i ∈ Finset.range n, (1 + x) ^ i) - (n : R) =
-        ∑ i ∈ Finset.range n, ((1 + x) ^ i - 1) := by
-      simp [Finset.sum_sub_distrib]
-    rw [hcast]
-    refine v.map_sum_le fun i _ ↦ ?_
-    rw [hgeom, map_mul]
-    exact mul_le_of_le_one_left' (v.map_sum_le fun j _ ↦ by simp [ha])
   have hs : v (∑ i ∈ Finset.range n, (1 + x) ^ i) = v (n : R) := by
-    simpa using v.map_add_eq_of_lt_left (hsum.trans_lt hx)
-  rw [hgeom, map_mul, hs]
+    simpa using v.map_add_eq_of_lt_left
+      ((v.map_geom_sum_one_add_sub_natCast_le ha.le n).trans_lt hx)
+  -- `(1 + x) ^ n - 1 = (∑ i < n, (1 + x) ^ i) * x`.
+  rw [← geom_sum_mul, add_sub_cancel_left, map_mul, hs]
 
 /-- **A bound for the distance from one of a power of a principal unit.** If `v x ≤ v n`, raising
 `1 + x` to the `n`-th power multiplies its distance from one by at most `v n`. This is the
@@ -97,23 +98,12 @@ theorem map_one_add_pow_sub_one_le_of_le (v : Valuation R Γ₀) {x : R} {n : �
     (hx : v x ≤ v (n : R)) : v ((1 + x) ^ n - 1) ≤ v (n : R) * v x := by
   have ha : v (1 + x) ≤ 1 :=
     (v.map_add _ _).trans (max_le v.map_one.le (hx.trans (v.map_natCast_le_one n)))
-  -- `(1 + x) ^ i - 1 = (∑ j < i, (1 + x) ^ j) * x`, where each `(1 + x) ^ j` has valuation at most
-  -- one, so the geometric sum is congruent to `n` modulo `x`.
-  have hgeom (i : ℕ) : (1 + x) ^ i - 1 = (∑ j ∈ Finset.range i, (1 + x) ^ j) * x := by
-    rw [← geom_sum_mul, add_sub_cancel_left]
-  have hsum : v ((∑ i ∈ Finset.range n, (1 + x) ^ i) - (n : R)) ≤ v x := by
-    have hcast : (∑ i ∈ Finset.range n, (1 + x) ^ i) - (n : R) =
-        ∑ i ∈ Finset.range n, ((1 + x) ^ i - 1) := by
-      simp [Finset.sum_sub_distrib]
-    rw [hcast]
-    refine v.map_sum_le fun i _ ↦ ?_
-    rw [hgeom, map_mul]
-    exact mul_le_of_le_one_left' (v.map_sum_le fun j _ ↦ by rw [map_pow]; exact pow_le_one' ha j)
   have hs : v (∑ i ∈ Finset.range n, (1 + x) ^ i) ≤ v (n : R) := by
     have h := v.map_add ((∑ i ∈ Finset.range n, (1 + x) ^ i) - (n : R)) (n : R)
     rw [sub_add_cancel] at h
-    exact h.trans (max_le (hsum.trans hx) le_rfl)
-  rw [hgeom, map_mul]
+    exact h.trans (max_le ((v.map_geom_sum_one_add_sub_natCast_le ha n).trans hx) le_rfl)
+  -- `(1 + x) ^ n - 1 = (∑ i < n, (1 + x) ^ i) * x`.
+  rw [← geom_sum_mul, add_sub_cancel_left, map_mul]
   gcongr
 
 /-- Raising a principal unit to a natural power of valuation one preserves its distance

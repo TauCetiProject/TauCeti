@@ -141,9 +141,11 @@ theorem card_ker_classMap_rayTowerModulus_mul_relIndex {m n : ℕ} (hm : 1 ≤ m
       (unitsCongruenceSubgroup (rayTowerModulus p 𝔣 m)).index :=
     Nat.mul_pos Nat.card_pos (Nat.pos_of_ne_zero Subgroup.FiniteIndex.index_ne_zero)
   refine Nat.eq_of_mul_eq_mul_right hpos ?_
-  calc _ = _ := by ring
-    _ = _ := hcn
-    _ = _ := by rw [hcm]; ring
+  -- Regroup `hcn` as `#K_{n,m} · [Eₘ : Eₙ] · (#Cl_{pᵐ 𝔣} · [E : Eₘ]) = ...` and evaluate the last
+  -- factor by `hcm` on both sides.
+  rw [mul_mul_mul_comm, hcm] at hcn
+  rw [hcm, hcn]
+  ring
 
 /-- **The order of the kernel of a transition map deep in the tower.** If no unit `u ≠ 1` of `𝓞 K`
 is congruent to one modulo `pᵐ 𝔣`, then for `1 ≤ m ≤ n` the kernel of `Cl_{pⁿ 𝔣} → Cl_{pᵐ 𝔣}` has
@@ -166,13 +168,8 @@ private theorem isCongrOne_rayTowerModulus_succ_pow {k : ℕ} (hk : 1 ≤ k) {x 
   · rw [rayTowerModulus_infinitePart] at hw
     rw [Units.val_pow_eq_pow_val, map_pow]
     exact pow_pos (hx.pos (by rwa [rayTowerModulus_infinitePart])) p
-  have hvk : v.asIdeal ∣ (rayTowerModulus p 𝔣 k).finitePart := by
-    have hv' := (Modulus.mem_support_iff _ v).mpr hv
-    rw [Modulus.mem_support_iff_exponent_ne_zero, rayTowerModulus_exponent] at hv'
-    rw [← Modulus.mem_support_iff, Modulus.mem_support_iff_exponent_ne_zero,
-      rayTowerModulus_exponent]
-    simp only [ne_eq, Nat.add_eq_zero_iff, mul_eq_zero] at hv' ⊢
-    omega
+  have hvk := (mem_support_rayTowerModulus_iff p 𝔣 (by omega : 1 ≤ k + 1) hk v).mp
+    ((Modulus.mem_support_iff _ v).mpr hv)
   have hxv := hx.valuation_sub_one_le hvk
   rw [rayTowerModulus_exponent] at hxv ⊢
   rw [Units.val_pow_eq_pow_val]
@@ -292,15 +289,6 @@ private theorem classMap_eq_classMap_of_pow_eq_pow (hp : p.Prime) {m n : ℕ} (h
 
 variable {p 𝔣}
 
-/-- The projections `lim_n Cl_{pⁿ 𝔣} → Cl_{pᵐ 𝔣}` are surjective. -/
-theorem proj_rayTowerClassGroupTower_surjective (m : ℕ) :
-    Function.Surjective ((rayTowerClassGroupTower p 𝔣).proj m) := by
-  intro c
-  obtain ⟨σ, hσ⟩ := AlgHom.restrictNormalHom_surjective
-    (inclusion (rayClassField_le_rayTowerField p 𝔣 m)) (rayClassArtinEquiv _ c)
-  refine ⟨(rayTowerArtinEquiv p 𝔣).symm σ, ?_⟩
-  rw [GroupTower.proj_apply, rayTowerArtinEquiv_symm_apply, hσ, MulEquiv.symm_apply_apply]
-
 /-- The image of the kernel `Uₘ` of `lim_n Cl_{pⁿ 𝔣} → Cl_{pᵐ 𝔣}` in `Cl_{pⁿ 𝔣}` is the kernel of
 the transition map `Cl_{pⁿ 𝔣} → Cl_{pᵐ 𝔣}`. -/
 theorem map_proj_ker_proj_rayTowerClassGroupTower {m n : ℕ} (hmn : m ≤ n) :
@@ -402,15 +390,6 @@ theorem injOn_pow_ker_proj_rayTowerClassGroupTower {m : ℕ} (hm : 2 ≤ m)
   rw [mul_pow, inv_pow, hxy, mul_inv_cancel]
 
 /-! ### The filtration of `Gal(K(p^∞ 𝔣)/K)` -/
-
-/-- **The two filtrations correspond.** Under the Artin isomorphism, the kernel of the projection
-`lim_n Cl_{pⁿ 𝔣} → Cl_{pᵐ 𝔣}` is the kernel of restriction from `K(p^∞ 𝔣)` to `K(pᵐ 𝔣)`. -/
-theorem map_ker_proj_rayTowerArtinEquiv (m : ℕ) :
-    ((rayTowerClassGroupTower p 𝔣).proj m).ker.map (rayTowerArtinEquiv p 𝔣).toMonoidHom =
-      (inclusion (rayClassField_le_rayTowerField p 𝔣 m)).restrictNormalHom.ker := by
-  ext σ
-  rw [Subgroup.mem_map_equiv, MonoidHom.mem_ker, MonoidHom.mem_ker, GroupTower.proj_apply,
-    rayTowerArtinEquiv_symm_apply, MulEquiv.map_eq_one_iff]
 
 /-- **The indices of the filtration of `Gal(K(p^∞ 𝔣)/K)`.** If `1 ≤ m ≤ n` and no unit `u ≠ 1` of
 `𝓞 K` is congruent to one modulo `pᵐ 𝔣`, then the automorphisms of `K(p^∞ 𝔣)` trivial on `K(pⁿ 𝔣)`
