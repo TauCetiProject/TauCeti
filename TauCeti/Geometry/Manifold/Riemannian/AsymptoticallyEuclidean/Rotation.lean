@@ -224,7 +224,7 @@ private theorem exists_norm_iteratedFDeriv_comp_linearIsometryEquiv_le
         ((fun z ↦ (pullbackMetricCoeff I φ z - 1) k l) ∘ A) y := by
     filter_upwards [hopen.mem_nhds hx] with y hy
     rw [Matrix.sub_apply, h.pullbackMetricCoeff_comp_linearIsometryEquiv A hy, Matrix.one_apply,
-      ← A.sum_apply_single_mul_apply_single i j]
+      ← A.toLinearIsometry.sum_apply_single_mul_apply_single i j]
     simp only [Function.comp_apply, Matrix.sub_apply, Matrix.one_apply, smul_eq_mul, mul_sub,
       mul_ite, mul_one, mul_zero, Finset.sum_sub_distrib, Finset.sum_ite_eq, Finset.mem_univ,
       ite_true]
