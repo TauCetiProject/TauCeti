@@ -6,8 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.Matrix.MvPolynomial.Basic
-import TauCeti.Algebra.Polynomial.Roots
-import TauCeti.LinearAlgebra.Matrix.Determinant.PermutationProducts
+import TauCeti.LinearAlgebra.Matrix.Determinant.RatioCover
 
 /-!
 # Coordinate-ratio covers from collisions of determinant monomials
@@ -76,26 +75,9 @@ theorem exists_finset_coordinate_eq_mul_cover_of_det_support_collision [Fintype 
     ∃ C : Finset (ι × ι × K), #C ≤ (Fintype.card ι).factorial ^ 2 * q ∧
       (∀ c ∈ C, c.1 ≠ c.2.1) ∧
       ∀ x ∈ S, ∃ c ∈ C, (x c.1 : K) = c.2.2 * (x c.2.1 : K) := by
-  let power (x : ι → Kˣ) : ι → Kˣ := fun j ↦ x j ^ q
-  have hinj (y : ι → ι → Kˣ) (hy : ∀ i, y i ∈ power '' S) :
-      ¬ Function.Injective (fun σ : Equiv.Perm ι ↦ ∏ i, y i (σ i)) := by
-    choose x hx hxy using hy
-    obtain ⟨a, ha, b, hb, hab, hpow⟩ := h x hx
-    have hval : (fun σ : Equiv.Perm ι ↦ ∏ i, (x i (σ i) : K) ^ q) =
-        Units.val ∘ fun σ : Equiv.Perm ι ↦ ∏ i, y i (σ i) := by
-      funext σ
-      simp [← hxy, power]
-    intro hy
-    refine Matrix.not_injective_perm_prod_pow_of_det_support_collision
-      (fun i j ↦ (x i j : K)) ha hb hab hpow ?_
-    rw [hval]
-    exact Units.val_injective.comp hy
-  obtain ⟨B, hB, hne, hcov⟩ :=
-    (power '' S).exists_finset_div_eq_cover_of_not_injective_perm_prod hinj
-  obtain ⟨C, hC, hCne, hCcov⟩ := S.exists_finset_coordinate_eq_mul_cover_of_div_pow_eq_cover hq
-    B hne fun x hx ↦ by
-      obtain ⟨t, ht, hxt⟩ := hcov (power x) (mem_image_of_mem power hx)
-      exact ⟨t, ht, (div_pow _ _ _).trans hxt⟩
-  exact ⟨C, hC.trans (Nat.mul_le_mul_right q hB), hCne, hCcov⟩
+  refine S.exists_finset_coordinate_eq_mul_cover_of_not_injective_perm_prod_pow hq fun x hx ↦ ?_
+  obtain ⟨a, ha, b, hb, hab, hpow⟩ := h x hx
+  exact Matrix.not_injective_perm_prod_pow_of_det_support_collision
+    (fun i j ↦ (x i j : K)) ha hb hab hpow
 
 end Set

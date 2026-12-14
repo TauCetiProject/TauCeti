@@ -16,7 +16,7 @@ public import Mathlib.MeasureTheory.Integral.Lebesgue.Markov
 /-!
 # Mean hitting times of a Markov chain
 
-For a set `A` of states, let `τ_A ω = hittingAfter (fun n ω => ω n) A 0 ω` be the first entrance
+For a set `A` of states, let `τ_A ω = Function.hittingAfter ω A 0` be the first entrance
 time of `A` by a path `ω : ℕ → S`, counting time zero, with value `⊤` when the path never enters
 `A`. The *mean hitting time* `κ.meanHittingTime ν A`, written `E_ν τ_A`, is the lower integral of
 `τ_A`, read in `ℝ≥0∞` through `ENat.toENNReal`, against the path law `markovChainLaw ν κ` of the
@@ -94,10 +94,10 @@ entrance time of `A` after time one is the mean of `F (τ_A + 1)` for the chain 
 step, averaged over the first step. -/
 theorem lintegral_markovChainLaw_dirac_hittingAfter_one (hA : MeasurableSet A) (x : S)
     (F : WithTop ℕ → ℝ≥0∞) :
-    ∫⁻ ω, F (hittingAfter (fun n (ω : ℕ → S) => ω n) A 1 ω) ∂markovChainLaw (Measure.dirac x) κ =
-      ∫⁻ y, ∫⁻ ω, F (hittingAfter (fun n (ω : ℕ → S) => ω n) A 0 ω + 1)
+    ∫⁻ ω, F (Function.hittingAfter ω A 1) ∂markovChainLaw (Measure.dirac x) κ =
+      ∫⁻ y, ∫⁻ ω, F (Function.hittingAfter ω A 0 + 1)
         ∂markovChainLaw (Measure.dirac y) κ ∂κ x := by
-  have hF : Measurable fun ω : ℕ → S => F (hittingAfter (fun n ω => ω n) A 0 ω + 1) :=
+  have hF : Measurable fun ω : ℕ → S => F (Function.hittingAfter ω A 0 + 1) :=
     (measurable_of_countable fun t : WithTop ℕ => F (t + 1)).comp
       (measurable_hittingAfter_coord hA 0)
   simp_rw [hittingAfter_coord_succ A 0]
@@ -110,13 +110,13 @@ the first entrance time of `A` from `x` is the mean of `F (τ_A + 1)` for the ch
 first step, averaged over the first step. -/
 theorem lintegral_markovChainLaw_dirac_hittingAfter_of_notMem (hA : MeasurableSet A) {x : S}
     (hxA : x ∉ A) (F : WithTop ℕ → ℝ≥0∞) :
-    ∫⁻ ω, F (hittingAfter (fun n (ω : ℕ → S) => ω n) A 0 ω) ∂markovChainLaw (Measure.dirac x) κ =
-      ∫⁻ y, ∫⁻ ω, F (hittingAfter (fun n (ω : ℕ → S) => ω n) A 0 ω + 1)
+    ∫⁻ ω, F (Function.hittingAfter ω A 0) ∂markovChainLaw (Measure.dirac x) κ =
+      ∫⁻ y, ∫⁻ ω, F (Function.hittingAfter ω A 0 + 1)
         ∂markovChainLaw (Measure.dirac y) κ ∂κ x := by
   rw [← lintegral_markovChainLaw_dirac_hittingAfter_one hA x F]
   refine lintegral_congr_ae ?_
   filter_upwards [markovChainLaw_dirac_ae_apply_zero_mem_iff κ hA x] with ω hω
-  rw [hittingAfter_succ_of_notMem ((not_congr hω).2 hxA)]
+  rw [hittingAfter_succ_of_notMem (u := fun n (ω : ℕ → S) ↦ ω n) ((not_congr hω).2 hxA)]
 
 end TauCeti.Probability
 
@@ -126,15 +126,15 @@ variable {S : Type*} [MeasurableSpace S] (κ : Kernel S S) [IsMarkovKernel κ]
 
 /-- **The mean hitting time** `E_ν τ_A` of a set `A` of states, for the Markov chain with initial
 law `ν` and transition kernel `κ`: the lower integral, against the path law
-`markovChainLaw ν κ`, of the first entrance time `hittingAfter (fun n ω => ω n) A 0` of `A`,
+`markovChainLaw ν κ`, of the first entrance time `(fun ω ↦ Function.hittingAfter ω A 0)` of `A`,
 counting time zero and read in `ℝ≥0∞`. It is `⊤` when `A` is missed with positive probability. -/
 noncomputable def meanHittingTime (ν : Measure S) (A : Set S) : ℝ≥0∞ :=
-  ∫⁻ ω, ENat.toENNReal (hittingAfter (fun n (ω : ℕ → S) => ω n) A 0 ω) ∂markovChainLaw ν κ
+  ∫⁻ ω, ENat.toENNReal (Function.hittingAfter ω A 0) ∂markovChainLaw ν κ
 
 /-- The mean hitting time is the lower integral of the first entrance time. -/
 theorem meanHittingTime_def (ν : Measure S) (A : Set S) :
     κ.meanHittingTime ν A =
-      ∫⁻ ω, ENat.toENNReal (hittingAfter (fun n (ω : ℕ → S) => ω n) A 0 ω)
+      ∫⁻ ω, ENat.toENNReal (Function.hittingAfter ω A 0)
         ∂markovChainLaw ν κ :=
   (rfl)
 
@@ -142,7 +142,7 @@ variable {κ} {A : Set S}
 
 /-- The first entrance time of a measurable set, read in `ℝ≥0∞`, is measurable on path space. -/
 private theorem measurable_toENNReal_hittingAfter (hA : MeasurableSet A) :
-    Measurable fun ω : ℕ → S => ENat.toENNReal (hittingAfter (fun n (ω : ℕ → S) => ω n) A 0 ω) :=
+    Measurable fun ω : ℕ → S => ENat.toENNReal (Function.hittingAfter ω A 0) :=
   (measurable_of_countable fun t : WithTop ℕ => ENat.toENNReal t).comp
     (measurable_hittingAfter_coord hA 0)
 
@@ -178,11 +178,11 @@ theorem meanHittingTime_eq_sum [Fintype S] [MeasurableSingletonClass S] (ν : Me
 
 /-- A hitting time that is infinite with positive probability has infinite mean. -/
 theorem meanHittingTime_eq_top_of_measure_ne_zero {ν : Measure S} (hA : MeasurableSet A)
-    (h : markovChainLaw ν κ {ω | hittingAfter (fun n (ω : ℕ → S) => ω n) A 0 ω = ⊤} ≠ 0) :
+    (h : markovChainLaw ν κ {ω | Function.hittingAfter ω A 0 = ⊤} ≠ 0) :
     κ.meanHittingTime ν A = ⊤ := by
   rw [meanHittingTime_def]
-  have hset : {ω | ENat.toENNReal (hittingAfter (fun n (ω : ℕ → S) => ω n) A 0 ω) = ∞} =
-      {ω | hittingAfter (fun n (ω : ℕ → S) => ω n) A 0 ω = ⊤} :=
+  have hset : {ω | ENat.toENNReal (Function.hittingAfter ω A 0) = ∞} =
+      {ω | Function.hittingAfter ω A 0 = ⊤} :=
     Set.ext fun _ => ENat.toENNReal_eq_top
   exact lintegral_eq_top_of_measure_eq_top_ne_zero
     (measurable_toENNReal_hittingAfter hA).aemeasurable (hset ▸ h)
@@ -193,7 +193,7 @@ theorem meanHittingTime_eq_top_of_measure_ne_zero {ν : Measure S} (hA : Measura
 theorem meanHittingTime_empty {ν : Measure S} (hν : ν ≠ 0) :
     κ.meanHittingTime ν ∅ = ⊤ := by
   refine meanHittingTime_eq_top_of_measure_ne_zero MeasurableSet.empty ?_
-  simp only [hittingAfter_empty, Set.ofPred_true, ne_eq, Measure.measure_univ_eq_zero]
+  simp only [Function.hittingAfter_empty, Set.ofPred_true, ne_eq, Measure.measure_univ_eq_zero]
   intro h
   exact hν (by rw [← markovChainLaw_map_eval_zero ν κ, h, Measure.map_zero])
 
@@ -204,8 +204,8 @@ theorem meanHittingTime_dirac_of_mem (hA : MeasurableSet A) {x : S} (hx : x ∈ 
   rw [meanHittingTime_def]
   refine (lintegral_congr_ae ?_).trans lintegral_zero
   filter_upwards [markovChainLaw_dirac_ae_apply_zero_mem_iff κ hA x] with ω hω
-  have h0 : hittingAfter (fun n (ω : ℕ → S) => ω n) A 0 ω = 0 :=
-    nonpos_iff_eq_zero.1 (hittingAfter_le_of_mem le_rfl (hω.2 hx))
+  have h0 : Function.hittingAfter ω A 0 = 0 :=
+    nonpos_iff_eq_zero.1 (Function.hittingAfter_le_of_mem le_rfl (hω.2 hx))
   rw [h0]
   exact ENat.toENNReal_zero
 
@@ -218,7 +218,7 @@ private theorem toENNReal_add_one (t : WithTop ℕ) :
 /-- The mean of `τ_A + 1` from the first step, averaged over the first step, is one more than the
 average of the mean hitting times from the first step. -/
 private theorem lintegral_lintegral_toENNReal_hittingAfter_add_one (x : S) :
-    ∫⁻ y, ∫⁻ ω, ENat.toENNReal (hittingAfter (fun n (ω : ℕ → S) => ω n) A 0 ω + 1 : WithTop ℕ)
+    ∫⁻ y, ∫⁻ ω, ENat.toENNReal (Function.hittingAfter ω A 0 + 1 : WithTop ℕ)
         ∂markovChainLaw (Measure.dirac y) κ ∂κ x =
       1 + ∫⁻ y, κ.meanHittingTime (Measure.dirac y) A ∂κ x := by
   simp only [meanHittingTime_def, toENNReal_add_one, lintegral_add_right, measurable_const,
@@ -266,7 +266,7 @@ theorem meanReturnTime_eq_one_add_lintegral_meanHittingTime [MeasurableSingleton
 /-- The mean of the hitting time of `A` truncated at time `m`, from a state `x`. -/
 private noncomputable def truncatedMean (κ : Kernel S S) [IsMarkovKernel κ] (A : Set S) (m : ℕ)
     (x : S) : ℝ≥0∞ :=
-  ∫⁻ ω, min (ENat.toENNReal (hittingAfter (fun n (ω : ℕ → S) => ω n) A 0 ω)) m
+  ∫⁻ ω, min (ENat.toENNReal (Function.hittingAfter ω A 0)) m
     ∂markovChainLaw (Measure.dirac x) κ
 
 /-- First-step analysis of the truncated means. -/
@@ -308,11 +308,11 @@ theorem meanHittingTime_dirac_le (hA : MeasurableSet A) {h : S → ℝ≥0∞}
     rw [← inf_iSup_eq, ENNReal.iSup_natCast]
     exact min_top_right a
   have hmeas (m : ℕ) : Measurable fun ω : ℕ → S =>
-      min (ENat.toENNReal (hittingAfter (fun n ω => ω n) A 0 ω)) (m : ℝ≥0∞) :=
+      min (ENat.toENNReal (Function.hittingAfter ω A 0)) (m : ℝ≥0∞) :=
     (measurable_of_countable fun t : WithTop ℕ => min (ENat.toENNReal t) (m : ℝ≥0∞)).comp
       (measurable_hittingAfter_coord hA 0)
   have hmono : Monotone fun (m : ℕ) (ω : ℕ → S) =>
-      min (ENat.toENNReal (hittingAfter (fun n ω => ω n) A 0 ω)) (m : ℝ≥0∞) :=
+      min (ENat.toENNReal (Function.hittingAfter ω A 0)) (m : ℝ≥0∞) :=
     fun m k hmk ω => min_le_min_left _ (Nat.cast_le.2 hmk)
   rw [meanHittingTime_def, lintegral_congr fun ω => (hlim _).symm, lintegral_iSup hmeas hmono]
   exact iSup_le fun m => truncatedMean_le hA hh m x

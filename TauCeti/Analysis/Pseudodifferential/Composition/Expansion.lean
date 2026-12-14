@@ -49,7 +49,8 @@ and proves its order estimate.
   `TauCeti.Symbol.coefficient_frequencyDeriv_sharpRemainder`) and is bilinear
   (`TauCeti.Symbol.add_sharpRemainder`, `TauCeti.Symbol.sharpRemainder_add` and their
   companions). For a family of symbols `a i` with uniformly bounded seminorms the remainders are
-  bounded uniformly in `i` (`TauCeti.Symbol.bddAbove_seminorm_sharpRemainder`).
+  bounded uniformly in `i` (`TauCeti.Symbol.bddAbove_seminorm_sharpRemainder`). Its coefficients
+  only depend on those of the two symbols (`TauCeti.Symbol.coefficient_sharpRemainder_congr`).
 * `TauCeti.Symbol.sharp_eq_sum_sharpTerm_of_mixedDeriv_nil_eq_zero`: **exact composition**. If
   `a(x, ξ)` is a polynomial of degree less than `N` in `ξ`, in the sense that its frequency
   derivatives of order `N` vanish, as for the symbol of a differential operator, then
@@ -210,7 +211,7 @@ private theorem hasDerivAt_sharpIntegrand (hb : b.HasCompactSpatialSupport) (t :
   set c : CoordinateSpace n := (2 * π) • η
   set B := 𝓕 (fun y ↦ b.coefficient (y, ξ)) η
   set Φ : (W →L[ℂ] U) →L[ℝ] (V →L[ℂ] W) →L[ℝ] (V →L[ℂ] U) :=
-    (ContinuousLinearMap.compL ℂ V W U).bilinearRestrictScalars ℝ
+    (ContinuousLinearMap.compL ℂ V W U).bilinearRestrictScalars ℝ ℝ
   set g : CoordinateSpace n → W →L[ℂ] U := fun ζ ↦ a.coefficient (x, ζ)
   have hg : HasFDerivAt g (fderiv ℝ g (ξ + (t * (2 * π)) • η)) (ξ + (t * (2 * π)) • η) :=
     ((a.contDiff_coefficient.comp (contDiff_prodMk_right x)).differentiable (by simp)
@@ -224,13 +225,15 @@ private theorem hasDerivAt_sharpIntegrand (hb : b.HasCompactSpatialSupport) (t :
     rw [coefficient_frequencyDeriv, coordinateDeriv_cons, coordinateDeriv_nil]
   refine (h.congr_of_eventuallyEq (.of_forall fun s ↦ ?_)).congr_deriv ?_
   · simp only [sharpIntegrand_apply, Pi.smul_apply, Function.comp_apply,
-      ContinuousLinearMap.flip_apply, ContinuousLinearMap.bilinearRestrictScalars_apply_apply,
+      ContinuousLinearMap.flip_apply, ContinuousLinearMap.bilinearRestrictScalars_apply,
+      ContinuousLinearMap.coe_restrictScalars',
       ContinuousLinearMap.compL_apply, Φ, g, B]
   rw [ContinuousLinearMap.apply_eq_sum_single (fderiv ℝ g (ξ + (t * (2 * π)) • η)) c, map_sum,
     Finset.smul_sum]
   refine Finset.sum_congr rfl fun j _ ↦ ?_
   simp only [sharpIntegrand_apply, hb.fourier_spatialDeriv_slice, hgj, map_smul, Φ, c, B,
-    ContinuousLinearMap.flip_apply, ContinuousLinearMap.bilinearRestrictScalars_apply_apply,
+    ContinuousLinearMap.flip_apply, ContinuousLinearMap.bilinearRestrictScalars_apply,
+    ContinuousLinearMap.coe_restrictScalars',
     ContinuousLinearMap.comp_smul, PiLp.smul_apply, smul_smul, EuclideanSpace.inner_single_right,
     ← Complex.coe_smul]
   rw [smul_apply, ContinuousLinearMap.compL_apply, smul_smul]
@@ -556,6 +559,16 @@ theorem coefficient_sharpRemainder (hb : b.HasCompactSpatialSupport) (N : ℕ) :
     (a.sharpRemainder b hb N).coefficient =
       (a.sharp b hb).coefficient - ∑ k ∈ range N, (a.sharpTerm b k).coefficient := by
   simp [sharpRemainder, remainderSymbol]
+
+/-- Symbols with the same coefficient functions give remainders with the same coefficient
+functions, even when the symbols are assigned different orders. -/
+theorem coefficient_sharpRemainder_congr {μ μ' : ℝ} {a' : Symbol n W U μ'} {b' : Symbol n V W μ}
+    (hb : b.HasCompactSpatialSupport) (hb' : b'.HasCompactSpatialSupport)
+    (haa' : a.coefficient = a'.coefficient) (hbb' : b.coefficient = b'.coefficient) (N : ℕ) :
+    (a.sharpRemainder b hb N).coefficient = (a'.sharpRemainder b' hb' N).coefficient := by
+  funext ⟨x, ξ⟩
+  simp only [coefficient_sharpRemainder, Pi.sub_apply, Finset.sum_apply, coefficient_sharp,
+    coefficient_sharpTerm, haa', hbb']
 
 /-- The coefficient of the remainder symbol is that of the private auxiliary symbol
 `remainderSymbol`, of order `m' + m`, through which it is constructed. -/

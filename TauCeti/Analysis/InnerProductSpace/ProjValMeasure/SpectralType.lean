@@ -225,12 +225,16 @@ theorem exists_diag_absolutelyContinuous_sum_restrict_forall_diag_ne_zero
     intro B hB
     rw [ContinuousLinearMap.map_tsum _ hsum]
     simp
-  refine ⟨∑' i, c i • w i, AbsolutelyContinuous.mk fun B hB hB0 ↦ ?_, fun j ↦ ?_⟩
-  · have hzero : ∀ i, P.proj B hB (w i) = 0 := fun i ↦ by
-      rw [← P.diag_apply_eq_zero_iff hB, P.diag_proj]
-      exact Measure.sum_apply_eq_zero.1 hB0 i
-    rw [P.diag_apply_eq_zero_iff hB, hproj]
-    simp [hzero]
+  have hspan : (∑' i, c i • w i) ∈
+      (Submodule.span ℂ (Set.range w)).topologicalClosure := by
+    apply tsum_mem (Submodule.isClosed_topologicalClosure _)
+    intro i
+    exact Submodule.smul_mem _ _
+      (Submodule.le_topologicalClosure _ (Submodule.subset_span ⟨i, rfl⟩))
+  refine ⟨∑' i, c i • w i, ?_, fun j ↦ ?_⟩
+  · simpa only [w, P.diag_proj] using
+      P.absolutelyContinuous_diag_sum_of_mem_topologicalClosure_span w
+        (∑' i, c i • w i) hspan
   · rw [Ne, P.diag_apply_eq_zero_iff (hA j), hproj,
       tsum_eq_single j fun i hij ↦ by simp [hPw, hij], hPw]
     simp [c, hw j]
