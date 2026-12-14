@@ -1,0 +1,237 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.Algebra.Jordan.Basic
+public import Mathlib.Algebra.Ring.IsFormallyReal
+public import Mathlib.LinearAlgebra.BilinearForm.Properties
+public import Mathlib.RingTheory.Finiteness.Prod
+import Mathlib.Basic.Real.Basic
+import Mathlib.Tactic.Module
+
+/-!
+# Spin factors
+
+Let `b` be a bilinear form on a module `W` over a commutative ring `R`. The spin factor of `b`
+is `R × W` with the product `(t, u) * (s, v) = (t * s + b u v, t • v + s • u)` and the unit
+`(1, 0)`. It is a non-associative ring and an `R`-module for every `b`. It is commutative and
+satisfies the Jordan identity when `b` is symmetric, and it is formally real when `R` is a
+linearly ordered ring and `b u u > 0` for every `u ≠ 0`.
+
+## Main definitions
+
+* `TauCeti.Jordan.SpinFactor b`: the spin factor of the bilinear form `b`, a type synonym of
+  `R × W`, with the projections `SpinFactor.fst`, `SpinFactor.snd` and the constructor
+  `SpinFactor.mk`.
+
+## Main statements
+
+* `TauCeti.Jordan.SpinFactor.instNonAssocRing`: the spin factor of any `b` is a non-associative
+  ring, with the scalar classes `SMulCommClass R` and `IsScalarTower R`.
+* `TauCeti.Jordan.SpinFactor.instNonAssocCommRing`, `TauCeti.Jordan.SpinFactor.instIsCommJordan`:
+  for a symmetric form (given as `Fact b.IsSymm`) the spin factor is a commutative Jordan ring.
+* `TauCeti.Jordan.SpinFactor.isFormallyReal`: the spin factor of a positive definite form over a
+  linearly ordered ring is formally real.
+* `TauCeti.Jordan.SpinFactor.not_isFormallyReal_of_mul_self_add_eq_zero`: if `s * s + b u u = 0`
+  with `s * s ≠ 0`, the spin factor is not formally real.
+
+## References
+
+* J. Faraut and A. Korányi, *Analysis on Symmetric Cones*, Oxford University Press, 1994.
+-/
+
+@[expose] public section
+
+namespace TauCeti.Jordan
+
+variable {R W : Type*} [CommRing R] [AddCommGroup W] [Module R W]
+
+/-- The spin factor of a bilinear form `b` on `W`: the module `R × W` with the product
+`(t, u) * (s, v) = (t * s + b u v, t • v + s • u)` and the unit `(1, 0)`. -/
+def SpinFactor (_b : LinearMap.BilinForm R W) : Type _ := R × W
+
+namespace SpinFactor
+
+variable {b : LinearMap.BilinForm R W}
+
+instance : AddCommGroup (SpinFactor b) := inferInstanceAs (AddCommGroup (R × W))
+
+instance : Module R (SpinFactor b) := inferInstanceAs (Module R (R × W))
+
+instance [Module.Finite R W] : Module.Finite R (SpinFactor b) :=
+  inferInstanceAs (Module.Finite R (R × W))
+
+/-- The scalar component of an element of a spin factor. -/
+def fst (x : SpinFactor b) : R := Prod.fst (α := R) (β := W) x
+
+/-- The vector component of an element of a spin factor. -/
+def snd (x : SpinFactor b) : W := Prod.snd (α := R) (β := W) x
+
+variable (b) in
+/-- The element of the spin factor with scalar component `t` and vector component `u`. -/
+def mk (t : R) (u : W) : SpinFactor b := (t, u)
+
+@[simp] theorem fst_mk (t : R) (u : W) : (mk b t u).fst = t := rfl
+
+@[simp] theorem snd_mk (t : R) (u : W) : (mk b t u).snd = u := rfl
+
+@[simp] theorem mk_fst_snd (x : SpinFactor b) : mk b x.fst x.snd = x := rfl
+
+@[ext] theorem ext {x y : SpinFactor b} (h₁ : x.fst = y.fst) (h₂ : x.snd = y.snd) : x = y :=
+  Prod.ext (α := R) (β := W) h₁ h₂
+
+@[simp] theorem fst_zero : (0 : SpinFactor b).fst = 0 := rfl
+
+@[simp] theorem snd_zero : (0 : SpinFactor b).snd = 0 := rfl
+
+@[simp] theorem fst_add (x y : SpinFactor b) : (x + y).fst = x.fst + y.fst := rfl
+
+@[simp] theorem snd_add (x y : SpinFactor b) : (x + y).snd = x.snd + y.snd := rfl
+
+@[simp] theorem fst_neg (x : SpinFactor b) : (-x).fst = -x.fst := rfl
+
+@[simp] theorem snd_neg (x : SpinFactor b) : (-x).snd = -x.snd := rfl
+
+@[simp] theorem fst_sub (x y : SpinFactor b) : (x - y).fst = x.fst - y.fst := rfl
+
+@[simp] theorem snd_sub (x y : SpinFactor b) : (x - y).snd = x.snd - y.snd := rfl
+
+@[simp] theorem fst_smul (r : R) (x : SpinFactor b) : (r • x).fst = r * x.fst := rfl
+
+@[simp] theorem snd_smul (r : R) (x : SpinFactor b) : (r • x).snd = r • x.snd := rfl
+
+instance : One (SpinFactor b) where
+  one := mk b 1 0
+
+instance : Mul (SpinFactor b) where
+  mul x y := mk b (x.fst * y.fst + b x.snd y.snd) (x.fst • y.snd + y.fst • x.snd)
+
+@[simp] theorem fst_one : (1 : SpinFactor b).fst = 1 := rfl
+
+@[simp] theorem snd_one : (1 : SpinFactor b).snd = 0 := rfl
+
+@[simp] theorem fst_mul (x y : SpinFactor b) : (x * y).fst = x.fst * y.fst + b x.snd y.snd :=
+  rfl
+
+@[simp] theorem snd_mul (x y : SpinFactor b) : (x * y).snd = x.fst • y.snd + y.fst • x.snd :=
+  rfl
+
+instance instNonAssocRing : NonAssocRing (SpinFactor b) where
+  left_distrib x y z := by
+    ext
+    · simp only [fst_mul, snd_add, fst_add, map_add]
+      ring
+    · simp only [snd_mul, snd_add, fst_add, smul_add, add_smul]
+      abel
+  right_distrib x y z := by
+    ext
+    · simp only [fst_mul, snd_add, fst_add, map_add, LinearMap.add_apply]
+      ring
+    · simp only [snd_mul, snd_add, fst_add, smul_add, add_smul]
+      abel
+  zero_mul x := by ext <;> simp
+  mul_zero x := by ext <;> simp
+  one_mul x := by ext <;> simp
+  mul_one x := by ext <;> simp
+  natCast n := mk b n 0
+  natCast_zero := ext Nat.cast_zero rfl
+  natCast_succ n := ext (Nat.cast_succ n) (add_zero 0).symm
+  intCast z := mk b z 0
+  intCast_ofNat n := ext (Int.cast_natCast n) rfl
+  intCast_negSucc n := ext (Int.cast_negSucc n) neg_zero.symm
+
+@[simp] theorem fst_natCast (n : ℕ) : (n : SpinFactor b).fst = n := rfl
+
+@[simp] theorem snd_natCast (n : ℕ) : (n : SpinFactor b).snd = 0 := rfl
+
+@[simp] theorem fst_intCast (z : ℤ) : (z : SpinFactor b).fst = z := rfl
+
+@[simp] theorem snd_intCast (z : ℤ) : (z : SpinFactor b).snd = 0 := rfl
+
+instance : SMulCommClass R (SpinFactor b) (SpinFactor b) where
+  smul_comm r x y := by
+    ext
+    · simp only [smul_eq_mul, fst_mul, fst_smul, snd_smul, map_smul]
+      ring
+    · simp only [smul_eq_mul, snd_mul, fst_smul, snd_smul]
+      module
+
+instance : IsScalarTower R (SpinFactor b) (SpinFactor b) where
+  smul_assoc r x y := by
+    ext
+    · simp only [smul_eq_mul, fst_mul, fst_smul, snd_smul, map_smul, LinearMap.smul_apply]
+      ring
+    · simp only [smul_eq_mul, snd_mul, fst_smul, snd_smul]
+      module
+
+/-- The spin factor of a symmetric bilinear form is commutative. -/
+instance instNonAssocCommRing [Fact b.IsSymm] : NonAssocCommRing (SpinFactor b) where
+  mul_comm x y := by
+    ext
+    · rw [fst_mul, fst_mul, mul_comm, (Fact.out : b.IsSymm).eq]
+    · rw [snd_mul, snd_mul, add_comm]
+
+/-- The spin factor of a symmetric bilinear form satisfies the Jordan identity. -/
+instance instIsCommJordan [Fact b.IsSymm] : IsCommJordan (SpinFactor b) where
+  lmul_comm_rmul_rmul x y := by
+    ext
+    · simp only [fst_mul, snd_mul, LinearMap.BilinForm.add_left, LinearMap.BilinForm.add_right,
+        LinearMap.BilinForm.smul_left, LinearMap.BilinForm.smul_right]
+      ring
+    · simp only [fst_mul, snd_mul, LinearMap.BilinForm.add_right,
+        LinearMap.BilinForm.smul_right, (Fact.out : b.IsSymm).eq y.snd x.snd]
+      module
+
+/-- The scalar component of a sum of squares in the spin factor of a form that is nonnegative
+on the diagonal is nonnegative. -/
+theorem fst_nonneg_of_isSumSq [LinearOrder R] [IsOrderedRing R] (hb : ∀ u, 0 ≤ b u u)
+    {s : SpinFactor b} (hs : IsSumSq s) : 0 ≤ s.fst := by
+  induction hs with
+  | zero => exact le_rfl
+  | sq_add a _ ih =>
+    rw [fst_add, fst_mul]
+    exact add_nonneg (add_nonneg (mul_self_nonneg _) (hb _)) ih
+
+/-- The spin factor of a positive definite form over a linearly ordered ring is formally real. -/
+theorem isFormallyReal [LinearOrder R] [IsStrictOrderedRing R]
+    (hb : ∀ u, u ≠ 0 → 0 < b u u) : IsFormallyReal (SpinFactor b) := by
+  have hb' : ∀ u, 0 ≤ b u u := fun u ↦ by
+    rcases eq_or_ne u 0 with rfl | hu
+    · simp
+    · exact (hb u hu).le
+  refine IsFormallyReal.of_eq_zero_of_mul_self_add fun {s a} hs h ↦ ?_
+  have h₁ : a.fst * a.fst + b a.snd a.snd + s.fst = 0 := by
+    rw [← fst_mul, ← fst_add, h, fst_zero]
+  obtain ⟨h₂, -⟩ := (add_eq_zero_iff_of_nonneg
+    (add_nonneg (mul_self_nonneg _) (hb' _)) (fst_nonneg_of_isSumSq hb' hs)).mp h₁
+  obtain ⟨h₃, h₄⟩ := (add_eq_zero_iff_of_nonneg (mul_self_nonneg _) (hb' _)).mp h₂
+  ext
+  · exact mul_self_eq_zero.mp h₃
+  · by_contra hu
+    exact (hb _ hu).ne' h₄
+
+/-- If `s * s + b u u = 0` and `s * s ≠ 0`, the squares of `(s, 0)` and `(0, u)` are nonzero
+with sum zero, so the spin factor of `b` is not formally real. -/
+theorem not_isFormallyReal_of_mul_self_add_eq_zero {s : R} {u : W} (h : s * s + b u u = 0)
+    (hs : s * s ≠ 0) : ¬ IsFormallyReal (SpinFactor b) := by
+  intro hR
+  have hsum : mk b s 0 * mk b s 0 + mk b 0 u * mk b 0 u = 0 := by
+    ext <;> simp [h]
+  have h₀ := IsFormallyReal.eq_zero_of_add_right (.mul_self _) (.mul_self _) hsum
+  exact hs (by simpa using congrArg fst h₀)
+
+/-- The spin factor of the indefinite form `u 0 * v 0 - u 1 * v 1` on `Fin 2 → ℝ` is not
+formally real: the squares of `(1, 0)` and `(0, (0, 1))` are nonzero with sum zero. -/
+example :
+    ¬ IsFormallyReal (SpinFactor ((LinearMap.mul ℝ ℝ).compl₁₂ (LinearMap.proj 0)
+      (LinearMap.proj 0) - (LinearMap.mul ℝ ℝ).compl₁₂ (LinearMap.proj 1)
+        (LinearMap.proj 1) : LinearMap.BilinForm ℝ (Fin 2 → ℝ))) :=
+  not_isFormallyReal_of_mul_self_add_eq_zero (s := 1) (u := Pi.single 1 1) (by simp)
+    (by norm_num)
+
+end SpinFactor
+
+end TauCeti.Jordan
