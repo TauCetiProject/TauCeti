@@ -13,8 +13,9 @@ import Mathlib.Analysis.Complex.Convex
 import Mathlib.Analysis.SpecialFunctions.Gaussian.GaussianIntegral
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import Mathlib.MeasureTheory.Integral.IntegralEqImproper
-import TauCeti.Analysis.SpecialFunctions.Exp.Bounds
+import TauCeti.Analysis.SpecialFunctions.Beta.Basic
 import TauCeti.Analysis.SpecialFunctions.Gamma.MellinBarnes.Basic
+import TauCeti.Analysis.SpecialFunctions.Hypergeometric.Kummer.Contiguous.Basic
 import TauCeti.Analysis.SpecialFunctions.Hypergeometric.Kummer.SolutionSpace
 import TauCeti.Analysis.SpecialFunctions.Pow.Complex
 
@@ -63,44 +64,28 @@ public section
 noncomputable section
 
 open Filter MeasureTheory Set
-open scoped Nat Real Topology
+open scoped Real Topology
 
 namespace Complex
 
 /-! ### Bounds and integrability -/
 
-/-- The real majorant `t^{σ−1} (1 + t)^r e^{−ηt}` of the Laplace integrand is integrable on
-`(0, ∞)` for `0 < σ` and `0 < η`. -/
-private theorem integrableOn_rpow_mul_one_add_rpow_mul_exp {σ η : ℝ} (r : ℝ) (hσ : 0 < σ)
-    (hη : 0 < η) :
-    IntegrableOn (fun t : ℝ => t ^ (σ - 1) * (1 + t) ^ r * Real.exp (-(η * t))) (Ioi 0) := by
-  set N := ⌈r⌉₊
-  have hK := (integrableOn_rpow_mul_exp_neg_mul_rpow (s := σ - 1) (p := 1) (b := η / 2)
-    (by linarith) one_pos (half_pos hη)).const_mul ((N ! : ℝ) * Real.exp (η / 2) / (η / 2) ^ N)
-  refine hK.mono' (by fun_prop : Measurable fun t : ℝ =>
-    t ^ (σ - 1) * (1 + t) ^ r * Real.exp (-(η * t))).aestronglyMeasurable
-    ((ae_restrict_iff' measurableSet_Ioi).mpr (Eventually.of_forall fun t (ht : 0 < t) => ?_))
-  have h1t : 1 ≤ 1 + t := by linarith
-  have hr : (1 + t) ^ r ≤ (1 + t) ^ N :=
-    (Real.rpow_le_rpow_of_exponent_le h1t (Nat.le_ceil r)).trans_eq (Real.rpow_natCast _ _)
-  have hexp := TauCeti.one_add_pow_mul_exp_neg_add_mul_le (half_pos hη) (b := η / 2) (t := t)
-    (by linarith) N
-  rw [show -(η / 2 + η / 2) * t = -(η * t) by ring] at hexp
-  rw [Real.norm_of_nonneg (by positivity), Real.rpow_one]
-  calc t ^ (σ - 1) * (1 + t) ^ r * Real.exp (-(η * t))
-      ≤ t ^ (σ - 1) * ((1 + t) ^ N * Real.exp (-(η * t))) := by
-        rw [mul_assoc]
-        gcongr
-    _ ≤ t ^ (σ - 1) * ((N ! : ℝ) * Real.exp (η / 2) / (η / 2) ^ N *
-          Real.exp (-(η / 2) * t)) := by gcongr
-    _ = _ := by ring
+/-- The cast `1 + t` of a real number `t`. -/
+private theorem one_add_ofReal_eq (t : ℝ) : 1 + (t : ℂ) = ((1 + t : ℝ) : ℂ) := by
+  push_cast
+  ring
+
+/-- Points of the ball `B(z, r)` have real part within `r` of `Re z`. -/
+private theorem abs_re_sub_lt_of_mem_ball {w z : ℂ} {r : ℝ} (hw : w ∈ Metric.ball z r) :
+    |w.re - z.re| < r := by
+  rw [← sub_re]
+  exact (abs_re_le_norm (w - z)).trans_lt (by rwa [Metric.mem_ball, dist_eq_norm] at hw)
 
 /-- The norm of the Laplace integrand. -/
 private theorem norm_laplaceIntegrand (a c z : ℂ) {t : ℝ} (ht : 0 < t) :
     ‖cexp (-(z * t)) * (t : ℂ) ^ (a - 1) * (1 + (t : ℂ)) ^ c‖ =
       t ^ (a.re - 1) * (1 + t) ^ c.re * Real.exp (-(z.re * t)) := by
-  have h1t : (1 + (t : ℂ)) = ((1 + t : ℝ) : ℂ) := by push_cast; ring
-  rw [norm_mul, norm_mul, norm_exp, norm_cpow_eq_rpow_re_of_pos ht, h1t,
+  rw [norm_mul, norm_mul, norm_exp, norm_cpow_eq_rpow_re_of_pos ht, one_add_ofReal_eq,
     norm_cpow_eq_rpow_re_of_pos (by linarith)]
   simp only [neg_re, mul_re, ofReal_re, ofReal_im, mul_zero, sub_zero, sub_re, one_re]
   ring
@@ -111,7 +96,7 @@ theorem integrableOn_exp_neg_mul_mul_cpow_mul_one_add_cpow_Ioi {a z : ℂ} (c : 
     (ha : 0 < a.re) (hz : 0 < z.re) :
     IntegrableOn (fun t : ℝ => cexp (-(z * t)) * (t : ℂ) ^ (a - 1) * (1 + (t : ℂ)) ^ c)
       (Ioi 0) := by
-  refine (integrableOn_rpow_mul_one_add_rpow_mul_exp c.re ha hz).mono'
+  refine (TauCeti.integrableOn_rpow_mul_one_add_rpow_mul_exp c.re ha hz).mono'
     (by fun_prop : Measurable fun t : ℝ =>
       cexp (-(z * t)) * (t : ℂ) ^ (a - 1) * (1 + (t : ℂ)) ^ c).aestronglyMeasurable
     ((ae_restrict_iff' measurableSet_Ioi).mpr (Eventually.of_forall fun t (ht : 0 < t) => ?_))
@@ -129,10 +114,7 @@ private theorem hasDerivAt_laplaceU {a z : ℂ} (c : ℂ) (ha : 0 < a.re) (hz : 
   set δ := z.re / 2 with hδ
   have hδ0 : 0 < δ := half_pos hz
   have hball : ∀ w ∈ Metric.ball z δ, δ < w.re := fun w hw => by
-    rw [Metric.mem_ball, dist_eq_norm] at hw
-    have h := (abs_lt.mp ((abs_re_le_norm (w - z)).trans_lt hw)).1
-    rw [sub_re] at h
-    linarith
+    linarith [(abs_lt.mp (abs_re_sub_lt_of_mem_ball hw)).1]
   have key := hasDerivAt_integral_of_dominated_loc_of_deriv_le (μ := volume.restrict (Ioi 0))
     (F := fun w (t : ℝ) => cexp (-(w * t)) * (t : ℂ) ^ (a - 1) * (1 + (t : ℂ)) ^ c)
     (F' := fun w (t : ℝ) => -(cexp (-(w * t)) * (t : ℂ) ^ (a + 1 - 1) * (1 + (t : ℂ)) ^ c))
@@ -144,7 +126,7 @@ private theorem hasDerivAt_laplaceU {a z : ℂ} (c : ℂ) (ha : 0 < a.re) (hz : 
     (by fun_prop : Measurable fun t : ℝ =>
       -(cexp (-(z * t)) * (t : ℂ) ^ (a + 1 - 1) * (1 + (t : ℂ)) ^ c)).aestronglyMeasurable
     ((ae_restrict_iff' measurableSet_Ioi).mpr (Eventually.of_forall fun t (ht : 0 < t) w hw => ?_))
-    (integrableOn_rpow_mul_one_add_rpow_mul_exp c.re (by linarith) hδ0)
+    (TauCeti.integrableOn_rpow_mul_one_add_rpow_mul_exp c.re (by linarith) hδ0)
     ((ae_restrict_iff' measurableSet_Ioi).mpr (Eventually.of_forall fun t (ht : 0 < t) w _ => ?_))
   · have h := key.2
     rw [integral_neg] at h
@@ -182,7 +164,7 @@ private theorem hasDerivAt_laplaceBoundary (a c z : ℂ) {t : ℝ} (ht : 0 < t) 
         a * (cexp (-(z * t)) * (t : ℂ) ^ (a - 1) * (1 + (t : ℂ)) ^ c)) t := by
   have ht0 : (t : ℂ) ≠ 0 := ofReal_ne_zero.mpr ht.ne'
   have h1ts : (1 + (t : ℂ)) ∈ slitPlane := by
-    rw [show (1 + (t : ℂ)) = ((1 + t : ℝ) : ℂ) by push_cast; ring]
+    rw [one_add_ofReal_eq]
     exact ofReal_mem_slitPlane.mpr (by linarith)
   have hE : HasDerivAt (fun s : ℝ => cexp (-(z * s))) (cexp (-(z * t)) * -(z * 1)) t :=
     (((hasDerivAt_id (t : ℂ)).const_mul z).neg.cexp).comp_ofReal
@@ -233,20 +215,18 @@ private theorem tendsto_laplaceBoundary_atTop {a z : ℂ} (c : ℂ) (ha : 0 ≤ 
 `∫₀^∞ d/dt (e^{−zt} t^a (1 + t)^{c+1}) dt = 0`. -/
 private theorem laplaceU_recurrence {a z : ℂ} (c : ℂ) (ha : 0 < a.re) (hz : 0 < z.re) :
     z * laplaceU (a + 2) c z - (a + c + 1 - z) * laplaceU (a + 1) c z - a * laplaceU a c z = 0 := by
-  have ha0 : a ≠ 0 := fun h => by rw [h, zero_re] at ha; exact lt_irrefl 0 ha
   set K : ℂ → ℝ → ℂ := fun e t => cexp (-(z * t)) * (t : ℂ) ^ (e - 1) * (1 + (t : ℂ)) ^ c
   have hK : ∀ e : ℂ, 0 < e.re → IntegrableOn (K e) (Ioi 0) := fun e he =>
     integrableOn_exp_neg_mul_mul_cpow_mul_one_add_cpow_Ioi c he hz
   set g : ℝ → ℂ := fun t => cexp (-(z * t)) * (t : ℂ) ^ (a + 1 - 1) * (1 + (t : ℂ)) ^ (c + 1)
   -- `g` vanishes at `0` and is continuous there
   have hg0 : g 0 = 0 := by
-    simp only [g, ofReal_zero, add_sub_cancel_right, zero_cpow ha0, mul_zero, zero_mul]
+    simp only [g, ofReal_zero, add_sub_cancel_right, zero_cpow (ne_zero_of_re_pos ha), mul_zero,
+      zero_mul]
   have hcont : ContinuousWithinAt g (Ici 0) 0 := by
     have hP : ContinuousAt (fun t : ℝ => (t : ℂ) ^ (a + 1 - 1)) 0 := by
       rw [add_sub_cancel_right]
-      exact ContinuousAt.comp_of_eq (g := fun x : ℂ × ℂ => x.1 ^ x.2)
-        (f := fun t : ℝ => ((t : ℂ), a)) (continuousAt_cpow_zero_of_re_pos ha) (by fun_prop)
-        (by simp)
+      exact continuousAt_ofReal_cpow_const 0 a (Or.inl ha)
     have hQ : ContinuousAt (fun t : ℝ => (1 + (t : ℂ)) ^ (c + 1)) 0 :=
       ContinuousAt.cpow (by fun_prop) continuousAt_const (by simp)
     exact ((by fun_prop : Continuous fun t : ℝ => cexp (-(z * t))).continuousAt.mul hP
@@ -286,19 +266,14 @@ private theorem differentiable_laplaceU_middle {a z : ℂ} (ha : 0 < a.re) (hz :
       cexp (-(z * t)) * (t : ℂ) ^ (a - 1) * (1 + (t : ℂ)) ^ c₀ *
         log (1 + (t : ℂ))).aestronglyMeasurable)
     ((ae_restrict_iff' measurableSet_Ioi).mpr (Eventually.of_forall fun t (ht : 0 < t) c hc => ?_))
-    (integrableOn_rpow_mul_one_add_rpow_mul_exp (c₀.re + 1) (by linarith) hz)
+    (TauCeti.integrableOn_rpow_mul_one_add_rpow_mul_exp (c₀.re + 1) (by linarith) hz)
     ((ae_restrict_iff' measurableSet_Ioi).mpr (Eventually.of_forall fun t (ht : 0 < t) c _ => ?_))
   · exact key.2.differentiableAt
-  · have h1t : (1 + (t : ℂ)) = ((1 + t : ℝ) : ℂ) := by push_cast; ring
-    have hlog : ‖log (1 + (t : ℂ))‖ ≤ t := by
-      rw [h1t, ← ofReal_log (by linarith), norm_real, Real.norm_of_nonneg (Real.log_nonneg
-        (by linarith))]
+  · have hlog : ‖log (1 + (t : ℂ))‖ ≤ t := by
+      rw [one_add_ofReal_eq, ← ofReal_log (by linarith), norm_real,
+        Real.norm_of_nonneg (Real.log_nonneg (by linarith))]
       linarith [Real.log_le_sub_one_of_pos (show 0 < 1 + t by linarith)]
-    have hc : c.re ≤ c₀.re + 1 := by
-      rw [Metric.mem_ball, dist_eq_norm] at hc
-      have h := (abs_lt.mp ((abs_re_le_norm (c - c₀)).trans_lt hc)).2
-      rw [sub_re] at h
-      linarith
+    have hc : c.re ≤ c₀.re + 1 := by linarith [(abs_lt.mp (abs_re_sub_lt_of_mem_ball hc)).2]
     rw [norm_mul, norm_laplaceIntegrand _ _ _ ht, add_sub_cancel_right]
     have hpow : t ^ a.re = t ^ (a.re - 1) * t := by
       rw [← Real.rpow_add_one ht.ne', sub_add_cancel]
@@ -309,7 +284,7 @@ private theorem differentiable_laplaceU_middle {a z : ℂ} (ha : 0 < a.re) (hz :
         ≤ t ^ (a.re - 1) * (1 + t) ^ (c₀.re + 1) * Real.exp (-(z.re * t)) * t := by gcongr
       _ = _ := by ring
   · have h1t0 : (1 + (t : ℂ)) ≠ 0 := by
-      rw [show (1 + (t : ℂ)) = ((1 + t : ℝ) : ℂ) by push_cast; ring]
+      rw [one_add_ofReal_eq]
       exact ofReal_ne_zero.mpr (by linarith)
     have hQ := (hasDerivAt_id' c).const_cpow (c := 1 + (t : ℂ)) (Or.inl h1t0)
     convert hQ.const_mul (cexp (-(z * t)) * (t : ℂ) ^ (a - 1)) using 1
@@ -392,7 +367,7 @@ private theorem tendsto_integral_exp_neg_mul_cpow_mul_add_cpow {a c : ℂ} (ha :
     (Eventually.of_forall fun x => (by fun_prop : Measurable fun s : ℝ =>
       cexp (-(s : ℂ)) * (s : ℂ) ^ a * ((x + s : ℝ) : ℂ) ^ c).aestronglyMeasurable) ?_
     ((Real.GammaIntegral_convergent hb).add
-      (integrableOn_rpow_mul_one_add_rpow_mul_exp c.re (by linarith) one_pos)) ?_
+      (TauCeti.integrableOn_rpow_mul_one_add_rpow_mul_exp c.re (by linarith) one_pos)) ?_
   · filter_upwards [Ioo_mem_nhdsGT one_pos] with x ⟨hx0, hx1⟩
     refine (ae_restrict_iff' measurableSet_Ioi).mpr
       (Eventually.of_forall fun s (hs : 0 < s) => ?_)
@@ -426,15 +401,6 @@ private theorem tendsto_cpow_mul_laplaceU_nhdsGT_zero {a c : ℂ} (ha : 0 < a.re
   (tendsto_integral_exp_neg_mul_cpow_mul_add_cpow ha hb).congr'
     (eventually_nhdsWithin_of_forall fun _ hx => (cpow_mul_laplaceU_eq_integral a c hx).symm)
 
-/-- `x^s → 0` as `x ↓ 0` along the positive reals, for `0 < Re s`. -/
-private theorem tendsto_ofReal_cpow_nhdsGT_zero {s : ℂ} (hs : 0 < s.re) :
-    Tendsto (fun x : ℝ => (x : ℂ) ^ s) (𝓝[>] 0) (𝓝 0) := by
-  have h : ContinuousAt (fun x : ℝ => (x : ℂ) ^ s) 0 :=
-    ContinuousAt.comp_of_eq (g := fun p : ℂ × ℂ => p.1 ^ p.2) (f := fun x : ℝ => ((x : ℂ), s))
-      (continuousAt_cpow_zero_of_re_pos hs) (by fun_prop) (by simp)
-  have hs0 : s ≠ 0 := fun h => by rw [h, zero_re] at hs; exact lt_irrefl 0 hs
-  simpa [zero_cpow hs0] using tendsto_nhdsWithin_of_tendsto_nhds h.tendsto
-
 /-- An entire function of `z`, evaluated along the positive reals, tends to its value at `0`. -/
 private theorem tendsto_ofReal_nhdsGT_zero_of_analyticAt {f : ℂ → ℂ} (hf : AnalyticAt ℂ f 0) :
     Tendsto (fun x : ℝ => f x) (𝓝[>] 0) (𝓝 (f 0)) := by
@@ -453,8 +419,10 @@ private theorem tendsto_kummer_pair_nhdsGT_zero {a b : ℂ} (c₁ c₂ : ℂ) (h
     (analyticAt_regularizedHGFun_of_card_le (a := {a}) (b := {b}) (by simp) 0)
   have hN := tendsto_ofReal_nhdsGT_zero_of_analyticAt
     (analyticAt_regularizedHGFun_of_card_le (a := {a - b + 1}) (b := {2 - b}) (by simp) 0)
-  have hV := tendsto_ofReal_cpow_nhdsGT_zero (s := 1 - b) (by rw [sub_re, one_re]; linarith)
-  simpa [regularizedHGFunCoeff] using (hM.const_mul c₁).add ((hV.mul hN).const_mul c₂)
+  have hV := tendsto_nhdsWithin_of_tendsto_nhds (s := Ioi 0)
+    (tendsto_ofReal_cpow_nhds_zero (s := 1 - b) (by rw [sub_re, one_re]; linarith))
+  simpa [regularizedHGFun_zero, regularizedHGFunCoeff_singleton_zero] using
+    (hM.const_mul c₁).add ((hV.mul hN).const_mul c₂)
 
 /-- For `0 < Re b < 1`, `x^b ∂_x [c₁ 𝐌(a, b, x) + c₂ x^{1−b} 𝐌(a − b + 1, 2 − b, x)]` tends to
 `c₂ / Γ(1 − b)` as `x ↓ 0`. -/
@@ -485,21 +453,19 @@ private theorem tendsto_cpow_mul_deriv_kummer_pair_nhdsGT_zero {a b : ℂ} (c₁
       rw [← cpow_add _ _ hx0, add_sub_cancel, cpow_one]
     rw [hd.deriv]
     linear_combination (c₂ * (1 - b) * N x) * h1 + (c₂ * deriv N x) * h2
-  have hlim := ((tendsto_ofReal_cpow_nhdsGT_zero hb0).mul
+  have hlim := ((tendsto_nhdsWithin_of_tendsto_nhds (tendsto_ofReal_cpow_nhds_zero hb0)).mul
     (tendsto_ofReal_nhdsGT_zero_of_analyticAt (hMa 0).deriv)).const_mul c₁ |>.add
     ((((tendsto_ofReal_nhdsGT_zero_of_analyticAt (hNa 0)).const_mul (1 - b)).add
     (tendsto_nhdsWithin_of_tendsto_nhds (continuous_ofReal.tendsto' 0 0 ofReal_zero) |>.mul
     (tendsto_ofReal_nhdsGT_zero_of_analyticAt (hNa 0).deriv))).const_mul c₂)
-  have h1b : 1 - b ≠ 0 := fun h => by
-    rw [sub_eq_zero] at h
-    rw [← h, one_re] at hb1
-    exact lt_irrefl 1 hb1
+  have h1b : 1 - b ≠ 0 := ne_zero_of_re_pos (by rw [sub_re, one_re]; linarith)
   have hΓ : (1 - b) * (Gamma (2 - b))⁻¹ = (Gamma (1 - b))⁻¹ := by
     rw [show 2 - b = (1 - b) + 1 by ring, Gamma_add_one _ h1b, mul_inv, ← mul_assoc,
       mul_inv_cancel₀ h1b, one_mul]
   refine (hlim.congr' (eventually_nhdsWithin_of_forall fun x hx => (hpt x hx).symm)).trans ?_
-  simp only [zero_mul, zero_add, mul_zero, add_zero, regularizedHGFun_zero, N]
-  simp [regularizedHGFunCoeff, hΓ]
+  simp only [zero_mul, zero_add, mul_zero, add_zero, regularizedHGFun_zero,
+    regularizedHGFunCoeff_singleton_zero, N, hΓ]
+  exact le_rfl
 
 /-! ### The Laplace integral -/
 
@@ -546,7 +512,7 @@ private theorem laplaceU_eq_Gamma_mul_kummerU_of_re_mem_Ioo {a b z : ℂ} (ha : 
     rw [← (Filter.eventuallyEq_of_mem (hH.mem_nhds hx) hpair).deriv_eq,
       deriv_laplaceU _ ha hx, mul_neg, neg_neg]
   -- the coefficients are those of Tricomi's bracket
-  have hz0 : z ≠ 0 := slitPlane_ne_zero (mem_slitPlane_iff.mpr (Or.inl hz))
+  have hz0 : z ≠ 0 := ne_zero_of_re_pos hz
   have hΓa := Gamma_ne_zero_of_re_pos ha
   have hΓb := Gamma_ne_zero_of_re_pos hb0
   have hΓ1b : Gamma (1 - b) ≠ 0 := Gamma_ne_zero_of_re_pos (by rw [sub_re, one_re]; linarith)
