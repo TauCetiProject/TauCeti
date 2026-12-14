@@ -7,9 +7,6 @@ module
 
 public import TauCeti.AlgebraicTopology.SimplicialSet.Marked.MappingSpace.Basic
 import Mathlib.CategoryTheory.Functor.KanExtension.RestrictedYoneda
-import Mathlib.CategoryTheory.Monoidal.Closed.FunctorToTypes
-import Mathlib.CategoryTheory.Monoidal.Closed.Braided
-import Mathlib.CategoryTheory.Adjunction.Evaluation
 
 /-!
 # Tensor adjunctions for marked mapping simplicial sets

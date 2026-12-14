@@ -125,9 +125,7 @@ theorem mapFlat.range_toIhom :
     rw [ihomObjEquiv_map, NatTrans.comp_app_apply] at H
     have hv : (stdSimplex.map i).app _ (stdSimplex.objEquiv.symm (𝟙 ⦋0⦌)) = v := by
       rw [← stdSimplex.objEquiv_symm_comp, Category.id_comp, Equiv.symm_apply_apply]
-    -- On pairs of simplices, left whiskering acts on the second coordinate.
-    change (ihomObjEquiv _ _ a).app _ (e, (stdSimplex.map i).app _
-      (Δ[0].σ 0 (stdSimplex.objEquiv.symm (𝟙 ⦋0⦌)))) ∈ Y.marked at H
+    rw [Monoidal.whiskerLeft_app, SSet.whiskerLeft_app_apply] at H
     rwa [σ_naturality_apply, hv] at H
 
 /-- The flat mapping space is isomorphic to the full subcategory on marked maps. -/
@@ -170,13 +168,14 @@ track of that vertex. -/
 lemma mapFlat.evalAt_toIhom_app (φ : ((mapFlat X).obj Y) _⦋1⦌) (x : X.toSSet _⦋0⦌) :
     (evalAt x Y.toSSet).app _ ((toIhom X Y).app _ φ) =
       (objEquiv φ).hom.app _ (SSet.yonedaEquiv (𝟙 Δ[1]), X.toSSet.σ 0 x) := by
-  -- Evaluation is expressed on the underlying tensor, whose flat simplex
-  -- factor reduces to the standard simplex. Its braiding interchanges coordinates.
-  erw [← (ihomObjEquiv X.toSSet Y.toSSet).symm_apply_apply ((toIhom X Y).app _ φ),
-    ihomObjEquiv_toIhom_app, ihomObjEquiv_symm_apply, ← SSet.yonedaEquiv_comp,
-    curry_evalAt, SSet.yonedaEquiv_comp,
-    σ_zero_eq_yonedaEquiv_const]
-  rfl
+  let f : Δ[1] ⊗ X.toSSet ⟶ Y.toSSet := (objEquiv φ).hom
+  have hφ : (toIhom X Y).app _ φ = SSet.yonedaEquiv
+      (MonoidalClosed.curry ((β_ X.toSSet Δ[1]).hom ≫ f)) := by
+    rw [← ihomObjEquiv_symm_apply, Equiv.eq_symm_apply]
+    exact ihomObjEquiv_toIhom_app φ
+  rw [hφ, ← SSet.yonedaEquiv_comp, curry_evalAt, lift_braiding_hom_assoc,
+    SSet.yonedaEquiv_comp]
+  exact congrArg (f.app _) (Prod.ext rfl (σ_zero_eq_yonedaEquiv_const x).symm)
 
 /-- A simplex of the flat mapping space is in the core exactly when each edge of
 the parameter simplex gives an equivalence at every vertex of the source. -/
@@ -193,10 +192,14 @@ theorem mapFlat.mem_core_iff [Quasicategory Y.toSSet] {n : ℕ}
   apply Edge.isEquivalence_iff_of_edge_eq
   rw [Edge.map_edge, Edge.map_edge, Edge.mk'_edge, Edge.mk'_edge, evalAt_toIhom_app,
     objEquiv_map, hom_comp, whiskerRight_hom, flat_map_hom]
-  -- The right whiskering acts on the first coordinate of the pair.
-  change (objEquiv φ).hom.app _ ((stdSimplex.map f).app _
-    (stdSimplex.objEquiv.symm (𝟙 ⦋1⦌)), X.toSSet.σ 0 x) = _
-  rw [← stdSimplex.objEquiv_symm_comp, Category.id_comp]
+  -- Apply the whiskering formula before projecting the coordinates. The source of
+  -- the composite is still written as the underlying marked tensor.
+  refine congrArg ((objEquiv φ).hom.app _) ((SSet.whiskerRight_app_apply
+    (stdSimplex.map f) X.toSSet (SSet.yonedaEquiv (𝟙 Δ[1]), X.toSSet.σ 0 x)).trans ?_)
+  refine Prod.ext ?_ rfl
+  have hid : SSet.yonedaEquiv.{u} (𝟙 Δ[1]) = stdSimplex.objEquiv.symm (𝟙 ⦋1⦌) :=
+    stdSimplex.objEquiv.eq_symm_apply.mpr (stdSimplex.objEquiv_yonedaEquiv_id.{u} 1)
+  rw [hid, ← stdSimplex.objEquiv_symm_comp, Category.id_comp]
 
 /-- A flat simplex admits a sharp marking precisely when every pair of a parameter
 edge and a marked source edge has marked image. -/
@@ -220,6 +223,12 @@ theorem mem_range_mapSharpToMapFlat_iff {n : ℕ} (φ : ((mapFlat X).obj Y) _⦋
 /-- A marking consists precisely of the equivalences of the underlying simplicial set. -/
 def MarkedAtEquivalences (Y : MarkedSSet.{u}) : Prop :=
   ∀ ⦃y y' : Y.toSSet _⦋0⦌⦄ (e : Edge y y'), e.edge ∈ Y.marked ↔ e.IsEquivalence
+
+/-- The marking condition can be checked on the edge between any two vertices. -/
+lemma markedAtEquivalences_iff :
+    Y.MarkedAtEquivalences ↔
+      ∀ ⦃y y' : Y.toSSet _⦋0⦌⦄ (e : Edge y y'), e.edge ∈ Y.marked ↔ e.IsEquivalence :=
+  Iff.rfl
 
 private lemma mem_marked_diagonal [Quasicategory Y.toSSet] {n : ℕ}
     (hY : Y.MarkedAtEquivalences)
@@ -245,9 +254,9 @@ private lemma mem_marked_diagonal [Quasicategory Y.toSSet] {n : ℕ}
     rw [← Edge.isEquivalence_mk'_edge_iff, Edge.map_edge, hu]
     exact (mapFlat.mem_core_iff φ).1 hφ a _
   have h₂ : (v.map f.hom).IsEquivalence := by
-    apply (hY _).1
+    apply (markedAtEquivalences_iff.mp hY _).1
     exact map_mem_marked f (e := v.edge) (by rw [hv]; exact ⟨⟨_, rfl⟩, he⟩)
-  have H := (hY _).2 ((c.map f.hom).isEquivalence₀₂ h₁ h₂)
+  have H := (markedAtEquivalences_iff.mp hY _).2 ((c.map f.hom).isEquivalence₀₂ h₁ h₂)
   rw [Edge.map_edge, hw] at H
   exact H
 
@@ -260,7 +269,7 @@ theorem range_mapSharpToMapFlat [Quasicategory Y.toSSet]
   rw [mem_range_mapSharpToMapFlat_iff]
   refine ⟨fun h ↦ (mapFlat.mem_core_iff φ).2 (fun a x ↦ ?_), fun h a e he ↦
     mem_marked_diagonal hY φ h a e he⟩
-  exact (hY _).1 (h a _ (X.σ_mem_marked x))
+  exact (markedAtEquivalences_iff.mp hY _).1 (h a _ (X.σ_mem_marked x))
 
 /-- The sharp mapping space is canonically isomorphic to the core of the flat
 mapping space for a quasicategory marked at its equivalences. -/
