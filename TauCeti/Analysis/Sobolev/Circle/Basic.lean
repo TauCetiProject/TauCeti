@@ -1074,7 +1074,7 @@ theorem denseRange_toContinuousMap (hs : 1 / 2 < s) :
     calc dist ψ _
         ≤ ε / 2 := (ContinuousMap.dist_le (half_pos hε).le).2 fun x ↦ by
           rw [dist_comm]
-          simpa only [ContinuousMap.coe_sum, Finset.sum_apply, ContinuousMap.smul_apply',
+          simpa only [FunLike.coe_sum, Finset.sum_apply, ContinuousMap.smul_apply',
             ContinuousMap.coe_mk, ContinuousMap.const_apply, Complex.coe_smul,
             finsum_eq_sum_of_fintype] using hρ x
       _ < ε := half_lt_self hε

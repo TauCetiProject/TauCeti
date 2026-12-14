@@ -47,6 +47,7 @@ commutes with it; this is the reduction map used to define congruence level subg
 * `TauCeti.GSp.siegelCocharacter`: the cocharacter `c ↦ diag(1, c)`, a section of the multiplier;
   `TauCeti.GSp.siegelCocharacterFin` is the same cocharacter in `Fin (m + m)` coordinates, scaling
   `TauCeti.JFin` by `c` (`TauCeti.GSp.siegelCocharacterFin_mul_JFin_mul_transpose`).
+* `TauCeti.GSp.scalar`: the central scalar inclusion, with multiplier equal to the scalar squared.
 * `TauCeti.GSp.map`: the morphism induced by a ring morphism of value rings.
 * `TauCeti.GSp.ofSymplecticGroup`: Mathlib's symplectic group, read into the similitude group.
 
@@ -347,6 +348,44 @@ theorem det_eq_multiplier_pow (M : GSp l R) :
   rw [Subgroup.coe_mul, Units.val_mul, det_mul, hS, one_mul, det_siegelCocharacter]
 
 end SiegelCocharacter
+
+/-! ### Central scalar matrices -/
+
+section Scalar
+
+/-- A scalar matrix scales the standard alternating form by the square of its scalar. -/
+theorem scalar_mul_J_mul_transpose (θ : Rˣ) :
+    (GeneralLinearGroup.scalar (l ⊕ l) θ : Matrix (l ⊕ l) (l ⊕ l) R) * J l R *
+        (GeneralLinearGroup.scalar (l ⊕ l) θ : Matrix (l ⊕ l) (l ⊕ l) R)ᵀ =
+      ((θ ^ 2 : Rˣ) : R) • J l R := by
+  simp [GeneralLinearGroup.coe_scalar, Matrix.scalar_apply, ← Matrix.smul_one_eq_diagonal,
+    smul_smul, pow_two]
+
+/-- A scalar matrix is a symplectic similitude. -/
+theorem scalar_mem (θ : Rˣ) : GeneralLinearGroup.scalar (l ⊕ l) θ ∈ GSp l R :=
+  mem_iff.2 ⟨θ ^ 2, scalar_mul_J_mul_transpose θ⟩
+
+/-- The central scalar homomorphism into the symplectic similitude group. -/
+def scalar : Rˣ →* GSp l R :=
+  (GeneralLinearGroup.scalar (l ⊕ l)).codRestrict (GSp l R) scalar_mem
+
+/-- The scalar homomorphism has the usual scalar matrix as its underlying value. -/
+@[simp]
+theorem coe_scalar (θ : Rˣ) :
+    ((scalar θ : GSp l R) : GL (l ⊕ l) R) = GeneralLinearGroup.scalar (l ⊕ l) θ :=
+  (rfl)
+
+/-- Scalar similitudes are central. -/
+theorem scalar_commute (θ : Rˣ) (M : GSp l R) : scalar θ * M = M * scalar θ :=
+  Subtype.ext (GeneralLinearGroup.scalar_commute θ M.val)
+
+/-- The multiplier of a scalar matrix is its scalar squared. -/
+@[simp]
+theorem multiplier_scalar [Nonempty l] (θ : Rˣ) :
+    multiplier l R (scalar θ : GSp l R) = θ ^ 2 :=
+  multiplier_eq_iff.2 (scalar_mul_J_mul_transpose θ)
+
+end Scalar
 
 /-! ### Change of value ring -/
 

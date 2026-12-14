@@ -603,9 +603,8 @@ theorem lintegral_eq (hA : A.IsHermitian) (hA' : IsUnit A) (hσ : IsGramSection 
   refine lintegral_congr fun T ↦ ?_
   by_cases hT : T ∈ V
   · simp only [Set.indicator_of_mem hT]
-    exact (lintegral_cayleyMeasure _ hA (F := fun γ ↦
-      K (((γ : GL (Fin r) ℂ) : Matrix (Fin r) (Fin r) ℂ) * σ T))
-      (hK.comp (continuous_val.measurable.mul measurable_const))).symm
+    exact (lintegral_cayleyMeasure _ hA fun γ ↦
+      K (((γ : GL (Fin r) ℂ) : Matrix (Fin r) (Fin r) ℂ) * σ T)).symm
   · simp only [Set.indicator_of_notMem hT, lintegral_zero]
 
 /-- **The polar formula for a Hermitian involution** `J` (`J * J = 1`):

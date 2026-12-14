@@ -120,7 +120,8 @@ theorem _root_.IsSelfAdjoint.realSpectrum_subset_Ici [CompleteSpace E] (hA : IsS
     {γ : ℝ} (hγ : ∀ x : A.domain, γ * ‖(x : E)‖ ^ 2 ≤ RCLike.re ⟪A x, (x : E)⟫_𝕜) :
     realSpectrum A ⊆ Set.Ici γ := fun _ ht ↦
   not_lt.1 fun hlt ↦
-    (A.mem_spectrum_iff _).1 (mem_realSpectrum_iff.1 ht) (hA.ofReal_mem_resolventSet_of_lt hγ hlt)
+    (A.mem_spectrum_iff _).1 (mem_realSpectrum_iff.1 ht)
+      (hA.ofReal_mem_continuousResolventSet_of_lt hγ hlt)
 
 /-- A self-adjoint operator on the zero space has empty real spectrum. -/
 theorem _root_.IsSelfAdjoint.realSpectrum_eq_empty [CompleteSpace E] [Subsingleton E]
@@ -179,7 +180,8 @@ in `[γ, ∞)` exactly when `γ ‖x‖² ≤ re ⟪A x, x⟫` for every `x ∈ 
 theorem _root_.IsSelfAdjoint.realSpectrum_subset_Ici_iff (hA : IsSelfAdjoint A) (γ : ℝ) :
     realSpectrum A ⊆ Set.Ici γ ↔ ∀ x : A.domain, γ * ‖(x : H)‖ ^ 2 ≤ re ⟪A x, x⟫_ℂ := by
   refine ⟨fun h ↦ (hA.spectralPVM_proj_Iio_eq_zero_iff γ).1 ?_, hA.realSpectrum_subset_Ici⟩
-  refine hA.spectralPVM_proj_eq_zero_of_forall_mem_resolventSet measurableSet_Iio fun s hs ↦ ?_
+  refine hA.spectralPVM_proj_eq_zero_of_forall_mem_continuousResolventSet measurableSet_Iio
+    fun s hs ↦ ?_
   by_contra hres
   exact not_le.2 hs (h (mem_realSpectrum_iff.2 ((A.mem_spectrum_iff _).2 hres)))
 
@@ -201,7 +203,7 @@ point in its spectrum: otherwise its spectral measure would vanish on all of `�
 theorem _root_.IsSelfAdjoint.realSpectrum_nonempty [Nontrivial H] (hA : IsSelfAdjoint A) :
     (realSpectrum A).Nonempty := by
   by_contra h
-  have h0 := hA.spectralPVM_proj_eq_zero_of_forall_mem_resolventSet MeasurableSet.univ
+  have h0 := hA.spectralPVM_proj_eq_zero_of_forall_mem_continuousResolventSet MeasurableSet.univ
     fun s _ ↦ by
       by_contra hs
       exact h ⟨s, mem_realSpectrum_iff.2 ((A.mem_spectrum_iff _).2 hs)⟩
@@ -280,7 +282,7 @@ on a nonzero Hilbert space, `λ₀(A) = inf {re ⟪A x, x⟫ : x ∈ dom A, ‖x
 theorem _root_.IsSelfAdjoint.spectralBottom_eq_sInf [Nontrivial H] (hA : IsSelfAdjoint A)
     (hbdd : BddBelow (realSpectrum A)) :
     A.spectralBottom = sInf ((fun x : A.domain ↦ re ⟪A x, x⟫_ℂ) '' {x | ‖(x : H)‖ = 1}) :=
-  ((hA.isGLB_spectralBottom hbdd).csInf_eq (hA.isGLB_spectralBottom hbdd).nonempty).symm
+  (hA.isGLB_spectralBottom hbdd).sInf_eq.symm
 
 /-! ### Perturbations -/
 
@@ -359,6 +361,8 @@ theorem _root_.IsSelfAdjoint.spectralBottom_perturb_ofReal_smul_one [Nontrivial 
     IsSelfAdjoint.smul (by rw [isSelfAdjoint_iff, Complex.star_def, Complex.conj_ofReal])
       (IsSelfAdjoint.one _)
   have hre (x : H) : re ⟪((c : ℂ) • (1 : H →L[ℂ] H)) x, x⟫_ℂ = c * ‖x‖ ^ 2 := by
+    change re ⟪(c : ℂ) • x, x⟫_ℂ = _
+    rw [inner_smul_left]
     simp [inner_self_eq_norm_sq_to_K, ← Complex.ofReal_pow]
   exact le_antisymm (hA.spectralBottom_perturb_bounded_le hc hbdd fun x ↦ (hre x).le)
     (hA.spectralBottom_add_le_spectralBottom_perturb_bounded hc hbdd fun x ↦ (hre x).ge)
