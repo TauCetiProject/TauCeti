@@ -154,6 +154,7 @@ theorem gaugeFixedKerEquiv_apply (h : d₁ ∘ₗ d₀ = 0) (hP : Function.Bijec
 
 /-- The inverse of `LinearMap.gaugeFixedKerEquiv` sends the class of a cocycle `c` to the slice
 representative `c - d₀ g`, where `g` is the unique element with `P (d₀ g) = P c`. -/
+@[simp]
 theorem coe_gaugeFixedKerEquiv_symm_mk (h : d₁ ∘ₗ d₀ = 0) (hP : Function.Bijective (P ∘ₗ d₀))
     (c : ker d₁) :
     ((gaugeFixedKerEquiv h hP).symm (Submodule.Quotient.mk c) : B) =
