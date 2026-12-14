@@ -281,9 +281,10 @@ theorem weightedOrder_smul [Semiring R] (f : MvPowerSeries σ R) {m : ℕ} (hm :
   refine le_antisymm ((weightedOrder_le (m • w) hfd).trans_eq (by
       rw [hwt, Nat.cast_mul, ← nsmul_eq_mul, hd]))
     (le_weightedOrder (m • w) fun e he ↦ coeff_eq_zero_of_lt_weightedOrder w ?_)
-  rw [hwt, Nat.cast_mul, nsmul_eq_mul] at he; rw [← hf_fin, ENat.natCast_lt_natCast]
-  exact lt_of_mul_lt_mul_left (by
-    rw [← ENat.natCast_lt_natCast, Nat.cast_mul, Nat.cast_mul, hf_fin]; exact he) (Nat.zero_le m)
+  rw [← hf_fin] at he ⊢
+  rw [hwt, nsmul_eq_mul] at he
+  have hlt : m * Finsupp.weight w e < m * (f.weightedOrder w).toNat := by exact_mod_cast he
+  exact_mod_cast Nat.lt_of_mul_lt_mul_left hlt
 
 private theorem weightedOrder_rename_le [CommSemiring R] (e : σ ≃ τ) (w : τ → ℕ)
     (f : MvPowerSeries σ R) : f.weightedOrder (w ∘ e) ≤ (renameEquiv R e f).weightedOrder w := by

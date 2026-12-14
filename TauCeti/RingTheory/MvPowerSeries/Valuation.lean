@@ -13,10 +13,12 @@ public import TauCeti.RingTheory.MvPowerSeries.MonomialChart
 public import TauCeti.RingTheory.Valuation.Discrete.Normalize
 public import TauCeti.RingTheory.Valuation.ToAdditive
 
+import Mathlib.Data.ENat.Monoid
 import TauCeti.Algebra.BigOperators.Pi
 import TauCeti.Algebra.GCDMonoid.Finset
 import TauCeti.Data.ENat.Map
 import TauCeti.RingTheory.MvPowerSeries.Basic
+import TauCeti.RingTheory.MvPowerSeries.Order
 import TauCeti.RingTheory.Valuation.Surjective
 
 /-!
@@ -36,8 +38,9 @@ valuation on `MvPowerSeries σ R` (for an integral ring `R`) sending a nonzero p
 * `TauCeti.monomialValuationFrac`: extension to a fraction field `K`. For finite `σ`, the value
   group is `gcd(w) · ℤ`, rank-one discreteness holds iff `w ≠ 0`, and surjectivity holds iff
   `gcd(w) = 1`. The module also gives normalization and valuation-equivalence classification.
-* `TauCeti.monomialChartSubst`, `TauCeti.monomialChartSubstList`, and
-  `TauCeti.exists_monomialChartSubstList_comap_eq`: elementary monomial blow-up substitutions
+* `TauCeti.monomialChartSubst`, `TauCeti.monomialChartSubstList`,
+  `Valuation.comap_monomialChartSubstList_nil`, `Valuation.comap_monomialChartSubstList_cons`,
+  and `TauCeti.exists_monomialChartSubstList_comap_eq`: elementary monomial blow-up substitutions
   `X j ↦ X i * X j` (`i ≠ j`) shift weights by `w j ↦ w i + w j`. For finite `σ`, every primitive
   weight vector pulls back from a single-variable valuation via finitely many blow-ups.
 
@@ -64,17 +67,13 @@ section Ring
 
 variable [Ring R] [NoZeroDivisors R] [Nontrivial R]
 
-private theorem strictMono_enatMap_intCast :
-    StrictMono (ENat.map (Nat.cast : ℕ → ℤ)) :=
-  ENat.strictMono_map_iff.mpr Nat.strictMono_cast
-
 private noncomputable def monomialAddValuation (w : σ → ℕ) :
     AddValuation (MvPowerSeries σ R) (WithTop ℤ) :=
   AddValuation.of (fun f ↦ (f.weightedOrder w).map (Nat.cast : ℕ → ℤ))
     (by simp) (by simp [weightedOrder_one])
     (fun f g ↦ by
-      rw [← strictMono_enatMap_intCast.monotone.map_min]
-      exact strictMono_enatMap_intCast.monotone (min_weightedOrder_le_add w))
+      rw [← (ENat.map_natCast_strictMono (α := ℤ)).monotone.map_min]
+      exact (ENat.map_natCast_strictMono (α := ℤ)).monotone (min_weightedOrder_le_add w))
     (fun f g ↦ by rw [weightedOrder_mul, ENat.map_natCast_add])
 
 /-- The monomial valuation on `MvPowerSeries σ R` associated to a weight vector `w : σ → ℕ`,
@@ -140,7 +139,7 @@ theorem monomialValuation_lt_one_iff (w : σ → ℕ) (f : MvPowerSeries σ R) :
 theorem monomialValuation_le_monomialValuation_iff (w : σ → ℕ) (f g : MvPowerSeries σ R) :
     monomialValuation w f ≤ monomialValuation w g ↔ g.weightedOrder w ≤ f.weightedOrder w := by
   rw [monomialValuation, AddValuation.expNeg_le_expNeg_iff, monomialAddValuation,
-    AddValuation.of_apply, AddValuation.of_apply, strictMono_enatMap_intCast.le_iff_le]
+    AddValuation.of_apply, AddValuation.of_apply, ENat.map_natCast_strictMono.le_iff_le]
 
 /-- Every nonzero constant series has monomial valuation `1`. -/
 @[simp]
@@ -583,57 +582,13 @@ theorem normalization_monomialValuationFrac [Fintype σ] (w : σ → ℕ) :
     Int.mul_ediv_cancel_left _ (by exact_mod_cast h0),
     ← Valuation.valuation_eq_exp_neg_ord _ ((Valuation.ne_zero_iff _).mpr hx)]
 
-open scoped Classical in
 /-- For finite `σ`, two monomial valuations on `K` are equivalent if and only if the primitive
 parts of their weight vectors agree (`w i / gcd w = w' i / gcd w'`, with `0 / 0 = 0`). -/
 theorem isEquiv_monomialValuationFrac_iff [Fintype σ] (w w' : σ → ℕ) :
     (monomialValuationFrac (σ := σ) R K w).IsEquiv (monomialValuationFrac R K w') ↔
       (fun i ↦ w i / Finset.univ.gcd w) = (fun i ↦ w' i / Finset.univ.gcd w') := by
-  have hzero (u : σ → ℕ) (hu : u ≠ 0) :
-      ¬ (monomialValuationFrac (σ := σ) R K 0).IsEquiv (monomialValuationFrac R K u) := by
-    intro heq
-    obtain ⟨i, hi⟩ := Function.ne_iff.mp hu
-    simp only [Pi.zero_apply] at hi
-    have h0 := (heq.lt_one_iff_lt_one (x := algebraMap (MvPowerSeries σ R) K (X i))).mpr (by
-      rw [monomialValuationFrac_algebraMap, monomialValuation_X, ← WithZero.exp_zero,
-        WithZero.exp_lt_exp]; omega)
-    have hX : algebraMap (MvPowerSeries σ R) K (X i) ≠ 0 :=
-      IsFractionRing.to_map_eq_zero_iff.not.mpr (MvPowerSeries.X_ne_zero i)
-    simp [Valuation.one_apply_of_ne_zero hX] at h0
-  have hgcd_zero (u : σ → ℕ) (hu : u ≠ 0) :
-      (fun i : σ ↦ (0 : σ → ℕ) i / Finset.univ.gcd (0 : σ → ℕ)) ≠
-        (fun i ↦ u i / Finset.univ.gcd u) := by
-    intro heq
-    obtain ⟨i, hi⟩ := Function.ne_iff.mp hu
-    simp only [Pi.zero_apply] at hi
-    have h1 := Finset.gcd_div_eq_one (Finset.mem_univ i) hi
-    rw [← heq] at h1
-    have hgcd : Finset.univ.gcd (fun _ : σ ↦ (0 : ℕ)) = 0 :=
-      Finset.gcd_univ_eq_zero_iff.mpr rfl
-    simp [hgcd] at h1
-  rcases eq_or_ne w 0 with rfl | hw
-  · rcases eq_or_ne w' 0 with rfl | hw'
-    · simp [Valuation.IsEquiv.refl]
-    · exact ⟨fun h ↦ absurd h (hzero w' hw'), fun h ↦ absurd h (hgcd_zero w' hw')⟩
-  · rcases eq_or_ne w' 0 with rfl | hw'
-    · exact ⟨fun h ↦ absurd h.symm (hzero w hw), fun h ↦ absurd h.symm (hgcd_zero w hw)⟩
-    · obtain ⟨i, hi⟩ := Function.ne_iff.mp hw
-      obtain ⟨i', hi'⟩ := Function.ne_iff.mp hw'
-      simp only [Pi.zero_apply] at hi hi'
-      refine ⟨fun heq ↦ monomialValuationFrac_injective R K
-        (Valuation.eq_of_isEquiv_of_surjective
-          ((monomialValuationFrac_surjective_iff R K _).mpr
-            (Finset.gcd_div_eq_one (Finset.mem_univ i) hi))
-          ((monomialValuationFrac_surjective_iff R K _).mpr
-            (Finset.gcd_div_eq_one (Finset.mem_univ i') hi')) ?_), fun heq ↦ ?_⟩
-      · rw [← normalization_monomialValuationFrac, ← normalization_monomialValuationFrac]
-        exact ((Valuation.isEquiv_normalization _).trans heq).trans
-          (Valuation.isEquiv_normalization _).symm
-      · have hnorm : (monomialValuationFrac (σ := σ) R K w).normalization =
-            (monomialValuationFrac R K w').normalization := by
-          rw [normalization_monomialValuationFrac, normalization_monomialValuationFrac, heq]
-        exact (Valuation.isEquiv_normalization _).symm.trans
-          (hnorm ▸ Valuation.isEquiv_normalization _)
+  rw [Valuation.isEquiv_iff_normalization_eq, normalization_monomialValuationFrac,
+    normalization_monomialValuationFrac, (monomialValuationFrac_injective R K).eq_iff]
 
 end Fintype
 
@@ -652,6 +607,34 @@ theorem monomialValuationFrac_unit_one_eq_valuation {k : Type*} [Field k] (K : T
 
 end FractionField
 
+end TauCeti
+
+namespace Valuation
+
+open _root_.MvPowerSeries TauCeti
+
+/-- Pulling a valuation back along the empty list of chart substitutions leaves it unchanged. -/
+theorem comap_monomialChartSubstList_nil {σ R Γ₀ : Type*} [CommRing R]
+    [LinearOrderedCommMonoidWithZero Γ₀] [DecidableEq σ]
+    (v : Valuation (MvPowerSeries σ R) Γ₀) :
+    v.comap (monomialChartSubstList (σ := σ) (R := R) []).toRingHom = v := by
+  rw [monomialChartSubstList_nil, AlgHom.toRingHom_eq_coe, AlgHom.id_toRingHom,
+    Valuation.comap_id]
+
+/-- Pulling a valuation back along `p :: l` pulls it back along `l` first and then along `p`. -/
+theorem comap_monomialChartSubstList_cons {σ R Γ₀ : Type*} [CommRing R]
+    [LinearOrderedCommMonoidWithZero Γ₀] [DecidableEq σ]
+    (v : Valuation (MvPowerSeries σ R) Γ₀) (p : σ × σ) (l : List (σ × σ)) :
+    v.comap (monomialChartSubstList (p :: l)).toRingHom =
+      (v.comap (monomialChartSubstList l).toRingHom).comap
+        (monomialChartSubst p.1 p.2).toRingHom := by
+  rw [monomialChartSubstList_cons, AlgHom.toRingHom_eq_coe, AlgHom.comp_toRingHom]
+  exact v.comap_comp _ _
+
+end Valuation
+
+namespace TauCeti
+
 section ValuationAndDescent
 
 variable {σ R : Type*} [CommRing R] [IsDomain R]
@@ -666,15 +649,6 @@ theorem monomialValuation_comap_monomialChartSubst [DecidableEq σ] {i j : σ} (
   monomialValuation_comap_of_weightedOrder_eq (monomialChartSubst i j).toRingHom
     w _ (weightedOrder_monomialChartSubst hij w)
 
-omit [IsDomain R] in
-private theorem comap_monomialChartSubstList_cons [DecidableEq σ]
-    (v : Valuation (MvPowerSeries σ R) ℤᵐ⁰) (p : σ × σ) (l : List (σ × σ)) :
-    v.comap (monomialChartSubstList (p :: l)).toRingHom =
-      (v.comap (monomialChartSubstList l).toRingHom).comap
-        (monomialChartSubst p.1 p.2).toRingHom := by
-  rw [monomialChartSubstList_cons]
-  exact v.comap_comp _ _
-
 /-- For finite `σ`, the valuation of every primitive weight vector `w : σ → ℕ` (`gcd w = 1`) is
 the pullback of a single-variable monomial valuation `Pi.single i₀ 1` along a finite composition
 of elementary monomial blow-up substitutions `X j ↦ X i * X j` (`i ≠ j`). -/
@@ -683,6 +657,8 @@ theorem exists_monomialChartSubstList_comap_eq [Fintype σ] [DecidableEq σ] {w 
     ∃ (i₀ : σ) (l : List (σ × σ)), (∀ p ∈ l, p.1 ≠ p.2) ∧
       (monomialValuation (R := R) (Pi.single i₀ 1)).comap
         (monomialChartSubstList l).toRingHom = monomialValuation w := by
+  -- Strong induction on total weight `N = ∑ w`: subtract the smaller positive weight from the
+  -- larger at each step, preserving `gcd = 1`, until a single unit-weight coordinate remains.
   suffices h : ∀ N : ℕ, ∀ w : σ → ℕ, ∑ k : σ, w k = N → Finset.univ.gcd w = 1 →
       ∃ (i₀ : σ) (l : List (σ × σ)), (∀ p ∈ l, p.1 ≠ p.2) ∧
         (monomialValuation (R := R) (Pi.single i₀ 1)).comap
@@ -696,27 +672,26 @@ theorem exists_monomialChartSubstList_comap_eq [Fintype σ] [DecidableEq σ] {w 
         (Finset.single_le_sum (fun _ _ ↦ Nat.zero_le _) (Finset.mem_univ i)).trans_eq (by omega)
       exact zero_ne_one ((Finset.gcd_univ_eq_zero_iff.mpr hw0).symm.trans hgcd)
     by_cases h1 : N = 1
-    · obtain ⟨i₀, -, hi₀ne⟩ := Finset.exists_ne_zero_of_sum_ne_zero (s := Finset.univ)
+    · -- Base case: total weight `1` means `w = Pi.single i₀ 1`, realized by the empty list.
+      obtain ⟨i₀, -, hi₀ne⟩ := Finset.exists_ne_zero_of_sum_ne_zero (s := Finset.univ)
         (by rw [hN, h1]; exact one_ne_zero)
       have hsingle : w = Pi.single i₀ 1 := Pi.eq_single_of_apply_eq_sum (hN.trans h1) <| by
         have := Finset.single_le_sum (f := w) (fun _ _ ↦ Nat.zero_le _) (Finset.mem_univ i₀); omega
       exact ⟨i₀, [], by simp, by simp [hsingle]⟩
-    · obtain ⟨i, j, hij, hi, hj⟩ :=
+    · -- Descent step: two distinct positive entries give a strictly smaller primitive weight `w'`.
+      obtain ⟨i, j, hij, hi, hj⟩ :=
         Finset.exists_two_pos_of_gcd_eq_one_of_one_lt_sum hgcd (by omega)
       wlog hle : w i ≤ w j generalizing i j
       · exact this j i hij.symm hj hi (Nat.le_of_not_ge hle)
       let w' := Function.update w j (w j - w i)
-      have hsum_lt : ∑ k : σ, w' k < N := by
-        have hrest : (Finset.univ.erase j).sum w' = (Finset.univ.erase j).sum w :=
-          Finset.sum_congr rfl fun k hk ↦ Function.update_of_ne (Finset.mem_erase.mp hk).1 _ w
-        have hlt : w' j < w j := by simp only [w', Function.update_self]; omega
-        rw [← hN, ← Finset.add_sum_erase _ w' (Finset.mem_univ j),
-          ← Finset.add_sum_erase _ w (Finset.mem_univ j), hrest]
-        exact Nat.add_lt_add_right hlt _
+      have hsum_lt : ∑ k : σ, w' k < N := hN ▸ Finset.sum_lt_sum
+        (fun k _ ↦ by by_cases hkj : k = j <;> simp [w', hkj])
+        ⟨j, Finset.mem_univ j, by simp only [w', Function.update_self]; omega⟩
       obtain ⟨i₀, l, hl, hcomap⟩ := ih (∑ k : σ, w' k) hsum_lt w' rfl
         ((Finset.univ.gcd_update_sub w (Finset.mem_univ i) hij hle).trans hgcd)
       refine ⟨i₀, (i, j) :: l, fun p hp ↦ (List.mem_cons.mp hp).elim (· ▸ hij) (hl p), ?_⟩
-      rw [comap_monomialChartSubstList_cons, hcomap, monomialValuation_comap_monomialChartSubst hij]
+      rw [Valuation.comap_monomialChartSubstList_cons, hcomap,
+        monomialValuation_comap_monomialChartSubst hij]
       congr 1; ext k; by_cases hkj : k = j
       · subst hkj; simp [w', hij, Nat.add_sub_of_le hle]
       · simp [w', hkj]
@@ -747,10 +722,9 @@ example {k : Type*} [Field k] (K : Type*) [Field K]
   · have hweights : Function.update (![1, 0] : Fin 2 → ℕ) 1
         ((![1, 0] : Fin 2 → ℕ) 0 + (![1, 0] : Fin 2 → ℕ) 1) = ![1, 1] := by
       ext i; fin_cases i <;> simp
-    rw [comap_monomialChartSubstList_cons, comap_monomialChartSubstList_cons,
-      monomialChartSubstList_nil]
-    have hid : (AlgHom.id k (MvPowerSeries (Fin 2) k)).toRingHom = RingHom.id _ := rfl
-    rw [hid, Valuation.comap_id, monomialValuation_comap_monomialChartSubst (by decide), hweights,
+    rw [Valuation.comap_monomialChartSubstList_cons, Valuation.comap_monomialChartSubstList_cons,
+      Valuation.comap_monomialChartSubstList_nil,
+      monomialValuation_comap_monomialChartSubst (by decide), hweights,
       monomialValuation_comap_monomialChartSubst (by decide)]
     congr 1; ext i; fin_cases i <;> simp
   · rw [normalization_monomialValuationFrac, Finset.gcd_fin_two]

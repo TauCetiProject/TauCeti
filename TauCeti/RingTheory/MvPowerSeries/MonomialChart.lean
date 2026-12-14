@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RingTheory.MvPowerSeries.Order
 public import Mathlib.RingTheory.MvPowerSeries.Substitution
-public import TauCeti.RingTheory.MvPowerSeries.Order
 
 import TauCeti.Data.Finsupp.Single
 import TauCeti.Data.Finsupp.Weight
@@ -54,28 +54,24 @@ theorem monomialChartSubst_X_ne [DecidableEq σ] {i j k : σ} (hk : k ≠ j) :
     monomialChartSubst (R := R) i j (X k) = X k := by
   rw [monomialChartSubst, substAlgHom_X]; exact Function.update_of_ne hk _ _
 
-private theorem coeff_pow_update_X_mul_X [DecidableEq σ] {i j : σ} (hij : i ≠ j)
-    (d e : σ →₀ ℕ) :
-    coeff e (d.prod fun s m ↦ Function.update (X : σ → MvPowerSeries σ R) j (X i * X j) s ^ m) =
-      if e = d + Finsupp.single i (d j) then 1 else 0 := by
-  have hprod : (d.prod fun s m ↦
-      Function.update (X : σ → MvPowerSeries σ R) j (X i * X j) s ^ m) =
+private theorem prod_pow_update_X_mul_X [DecidableEq σ] (i j : σ) (d : σ →₀ ℕ) :
+    (d.prod fun s m ↦ Function.update (X : σ → MvPowerSeries σ R) j (X i * X j) s ^ m) =
       monomial (d + Finsupp.single i (d j)) (1 : R) := by
-    induction d using Finsupp.induction with
-    | zero => simp
-    | single_add a b f ha _ ih =>
-      rw [Finsupp.prod_add_index' (by simp) (by intros; simp [pow_add]),
-        Finsupp.prod_single_index (by simp), ih]
-      have hfa : f a = 0 := Finsupp.notMem_support_iff.mp ha
-      by_cases haj : a = j
-      · subst haj; rw [Function.update_self, mul_pow, X_pow_eq, X_pow_eq, monomial_mul_monomial,
-          mul_one, monomial_mul_monomial, mul_one]
-        congr 2; simp only [Finsupp.add_apply, Finsupp.single_apply, ite_true, hfa,
-          Finsupp.single_zero, add_zero]
-        rw [add_assoc, add_comm (Finsupp.single i b)]
-      · rw [Function.update_of_ne haj, X_pow_eq, monomial_mul_monomial, mul_one]
-        congr 2; simp [haj, add_assoc]
-  rw [hprod, coeff_monomial]
+  induction d using Finsupp.induction with
+  | zero => simp
+  | single_add a b f ha _ ih =>
+    rw [Finsupp.prod_add_index' (by simp) (by intros; simp [pow_add]),
+      Finsupp.prod_single_index (by simp), ih]
+    have hfa : f a = 0 := Finsupp.notMem_support_iff.mp ha
+    by_cases haj : a = j
+    · subst haj
+      simp only [Function.update_self, mul_pow, X_pow_eq, monomial_mul_monomial, mul_one]
+      congr 1
+      simp only [Finsupp.add_apply, Finsupp.single_eq_same, hfa, add_zero, Finsupp.single_zero]
+      abel_nf
+    · simp only [Function.update_of_ne haj, X_pow_eq, monomial_mul_monomial, mul_one]
+      congr 1
+      simp [haj, add_assoc]
 
 /-- For `i ≠ j`, the `e`-coefficient of `monomialChartSubst i j f` is `coeff (e - single i (e j)) f`
 when `e j ≤ e i`, and `0` otherwise. -/
@@ -84,7 +80,7 @@ theorem coeff_monomialChartSubst [DecidableEq σ] {i j : σ} (hij : i ≠ j)
     coeff e (monomialChartSubst i j f) =
       if e j ≤ e i then coeff (e - Finsupp.single i (e j)) f else 0 := by
   rw [monomialChartSubst, coe_substAlgHom, coeff_subst (hasSubst_update_X_mul_X i j)]
-  simp only [coeff_pow_update_X_mul_X hij, smul_eq_mul, mul_ite, mul_one, mul_zero]
+  simp only [prod_pow_update_X_mul_X, coeff_monomial, smul_eq_mul, mul_ite, mul_one, mul_zero]
   split_ifs with hji
   · let d₀ := e - Finsupp.single i (e j)
     have hd₀ : e = d₀ + Finsupp.single i (d₀ j) :=

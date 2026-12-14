@@ -17,7 +17,7 @@ import Mathlib.GroupTheory.OrderOfElement
 import Mathlib.RingTheory.PrincipalIdealDomain
 
 /-!
-# Bézout's identity for a finite family of natural numbers
+# Greatest common divisors and Bézout's identity for finite families of natural numbers
 
 Natural numbers `f i`, `i ∈ s`, have greatest common divisor `1` in `ℕ` if and only if some
 integer combination of them is `1`. Mathlib's `Finset.gcd_eq_sum_mul` gives the forward direction
@@ -28,6 +28,12 @@ An element of a monoid has power one for the greatest common divisor of `f i`, `
 when it has power one for every `f i` (`Finset.pow_gcd_eq_one`), the finite form of Mathlib's
 `pow_gcd_eq_one` for two exponents.
 
+The file also records elementary `Finset.gcd` utilities for natural-valued families: invariance
+when subtracting one entry from another (`Finset.gcd_update_sub`), vanishing over `Finset.univ`
+(`Finset.gcd_univ_eq_zero_iff`), existence of two distinct positive entries when `gcd = 1` and
+`1 < ∑ w` (`Finset.exists_two_pos_of_gcd_eq_one_of_one_lt_sum`), and evaluation on `Fin 2`
+(`Finset.gcd_fin_two`).
+
 ## Main results
 
 * `Finset.gcd_eq_one_iff_exists_sum_natCast_mul_eq_one`: `s.gcd f = 1` in `ℕ` if and only if
@@ -36,6 +42,10 @@ when it has power one for every `f i` (`Finset.pow_gcd_eq_one`), the finite form
 * `Finset.pow_gcd_eq_one`: `a ^ s.gcd f = 1` if and only if `a ^ f i = 1` for every `i ∈ s`.
 * `Finset.gcd_update_sub`: subtracting `f i` from `f j` (`i ∈ s`, `i ≠ j`, `f i ≤ f j`)
   leaves `s.gcd f` unchanged.
+* `Finset.gcd_univ_eq_zero_iff`: on a `Fintype`, `univ.gcd f = 0 ↔ f = 0`.
+* `Finset.exists_two_pos_of_gcd_eq_one_of_one_lt_sum`: a primitive family with sum `> 1` has two
+  distinct positive entries.
+* `Finset.gcd_fin_two`: `univ.gcd ![a, b] = Nat.gcd a b`.
 -/
 
 public section

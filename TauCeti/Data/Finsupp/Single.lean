@@ -9,7 +9,7 @@ public import Mathlib.Data.Finsupp.Order
 public import Mathlib.Data.Int.Cast.Basic
 
 /-!
-# Single coefficients: integer casts and finite sums
+# Single coefficients: integer casts, finite sums, and coordinate shifts
 
 The integer cast commutes with evaluating a finitely supported function with one-point support:
 the cast of `Finsupp.single a n b` is `Finsupp.single a (n : R) b` in any additive group with one.
@@ -21,6 +21,12 @@ the coefficients over it is summing or multiplying over the family
 (`Finsupp.sum_finsetSum_single_index`, `Finsupp.prod_finsetSum_single_index`). Over a finite
 index type, the sum `∑ i, Finsupp.single (f i) (a i)` is the image of `a` under
 `Finsupp.mapDomain f` (`Finsupp.mapDomain_equivFunOnFinite_symm`).
+
+For natural-valued exponents and distinct indices `i ≠ j`, adding `Finsupp.single i (d j)` makes
+the `i`-coordinate at least the `j`-coordinate (`Finsupp.apply_le_add_single_apply`), and
+subtracting `Finsupp.single i (e j)` on `{e | e j ≤ e i}` provides its inverse
+(`Finsupp.add_single_apply_tsub_single_apply`, `Finsupp.eq_tsub_single_apply_add_single_apply`),
+which the monomial chart substitution coefficient formula uses.
 -/
 
 public section
