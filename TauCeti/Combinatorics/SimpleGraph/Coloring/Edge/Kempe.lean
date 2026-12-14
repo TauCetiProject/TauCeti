@@ -66,7 +66,8 @@ theorem mem_edgeSet_kempeGraph {c : G.EdgeColoring α} {a b : α} {e : Sym2 V} :
   | _ v w =>
     rw [mem_edgeSet, kempeGraph_adj]
     constructor
-    · rintro ⟨⟨e, he⟩, rfl, hc⟩
+    · rintro ⟨⟨e, he⟩, h, hc⟩
+      obtain rfl : e = s(v, w) := h
       exact ⟨he, hc⟩
     · rintro ⟨he, hc⟩
       exact ⟨⟨_, he⟩, rfl, hc⟩
