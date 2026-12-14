@@ -49,6 +49,8 @@ centred semicircular variable of variance `v` has the law `π_{1, v}`.
 * `TauCeti.Probability.integral_pow_freePoisson`: the moments
   `∫ x ^ n dπ_{r, c} = c ^ n * ∑_{π ∈ NC(n)} r ^ |π|`.
 * `MeasureTheory.Measure.freeCumulant_freePoisson`: the free cumulants `κ_n(π_{r, c}) = r c ^ n`.
+* `MeasureTheory.Measure.eq_freePoisson_iff_freeCumulant`: a compactly supported probability
+  measure is `π_{r, c}` if and only if its free cumulants are `r c ^ n`.
 * `TauCeti.Probability.freePoisson_one_eq_withDensity`: the atom and the density of `π_{r, 1}`.
 * `TauCeti.Probability.support_freePoisson_one`: the support of `π_{r, 1}`.
 * `TauCeti.Probability.isCompact_support_freePoisson`: free Poisson laws are compactly supported.
@@ -204,15 +206,23 @@ theorem isCompact_support_freePoisson (r : ℝ≥0) (c : ℝ) : IsCompact (freeP
   isCompact_uIcc.of_isClosed_subset Measure.isClosed_support
     (support_freePoisson_subset_uIcc r c)
 
-/-- The edges of the free Poisson law: `r (1 ± √(1 / r)) ^ 2 = (1 ± √r) ^ 2` for `r > 0`, written
-with a sign `σ = ± 1`. -/
-private theorem mul_one_add_mul_sqrt_inv_sq {r : ℝ≥0} (hr : 0 < r) {σ : ℝ} (hσ : σ ^ 2 = 1) :
-    (r : ℝ) * (1 + σ * √((r⁻¹ : ℝ≥0) : ℝ)) ^ 2 = (1 + σ * √r) ^ 2 := by
+/-- The upper edge of the free Poisson law: `r (1 + √(1 / r)) ^ 2 = (1 + √r) ^ 2` for `r > 0`. -/
+private theorem mul_one_add_sqrt_inv_sq {r : ℝ≥0} (hr : 0 < r) :
+    (r : ℝ) * (1 + √((r⁻¹ : ℝ≥0) : ℝ)) ^ 2 = (1 + √r) ^ 2 := by
   have hs : √(r : ℝ) ≠ 0 := (Real.sqrt_pos.2 (by positivity)).ne'
   rw [NNReal.coe_inv, Real.sqrt_inv]
   nth_rewrite 1 [← Real.sq_sqrt r.coe_nonneg]
   field_simp [hs]
-  linear_combination (1 - √(r : ℝ) ^ 2) * hσ
+  ring
+
+/-- The lower edge of the free Poisson law: `r (1 - √(1 / r)) ^ 2 = (1 - √r) ^ 2` for `r > 0`. -/
+private theorem mul_one_sub_sqrt_inv_sq {r : ℝ≥0} (hr : 0 < r) :
+    (r : ℝ) * (1 - √((r⁻¹ : ℝ≥0) : ℝ)) ^ 2 = (1 - √r) ^ 2 := by
+  have hs : √(r : ℝ) ≠ 0 := (Real.sqrt_pos.2 (by positivity)).ne'
+  rw [NNReal.coe_inv, Real.sqrt_inv]
+  nth_rewrite 1 [← Real.sq_sqrt r.coe_nonneg]
+  field_simp [hs]
+  ring
 
 /-- **Density of the free Poisson law.** For `r > 0`, with `a = (1 - √r)²` and `b = (1 + √r)²`,
 the free Poisson law of rate `r` and jump size `1` has an atom of mass `(1 - r)₊` at `0` and the
@@ -223,9 +233,8 @@ theorem freePoisson_one_eq_withDensity {r : ℝ≥0} (hr : 0 < r) :
       volume.withDensity fun t ↦ ENNReal.ofReal
         (√(((1 + √r) ^ 2 - t) * (t - (1 - √r) ^ 2)) / (2 * Real.pi * t)) := by
   have hr' : (0 : ℝ) < r := hr
-  have hb := mul_one_add_mul_sqrt_inv_sq hr (σ := 1) (by norm_num)
-  have ha := mul_one_add_mul_sqrt_inv_sq hr (σ := -1) (by norm_num)
-  simp only [one_mul, neg_one_mul, ← sub_eq_add_neg] at hb ha
+  have hb := mul_one_add_sqrt_inv_sq hr
+  have ha := mul_one_sub_sqrt_inv_sq hr
   have hf : Differentiable ℝ fun x : ℝ ↦ (r : ℝ) * x := differentiable_id.const_mul _
   have hbij : Function.Bijective fun x : ℝ ↦ (r : ℝ) * x :=
     ⟨fun _ _ h ↦ mul_left_cancel₀ hr'.ne' h, fun y ↦ ⟨(r : ℝ)⁻¹ * y, by field_simp⟩⟩
@@ -261,9 +270,8 @@ theorem support_freePoisson_one {r : ℝ≥0} (hr : 0 < r) :
       if 1 ≤ r then Set.Icc ((1 - √r) ^ 2) ((1 + √r) ^ 2)
       else insert 0 (Set.Icc ((1 - √r) ^ 2) ((1 + √r) ^ 2)) := by
   have hr' : (0 : ℝ) < r := hr
-  have hb := mul_one_add_mul_sqrt_inv_sq hr (σ := 1) (by norm_num)
-  have ha := mul_one_add_mul_sqrt_inv_sq hr (σ := -1) (by norm_num)
-  simp only [one_mul, neg_one_mul, ← sub_eq_add_neg] at hb ha
+  have hb := mul_one_add_sqrt_inv_sq hr
+  have ha := mul_one_sub_sqrt_inv_sq hr
   -- The dilation `t ↦ r t` is a homeomorphism, so it carries the support of `MP_{1/r}`.
   have himage : ((r : ℝ) * ·) '' Set.Icc ((1 - √((r⁻¹ : ℝ≥0) : ℝ)) ^ 2)
       ((1 + √((r⁻¹ : ℝ≥0) : ℝ)) ^ 2) = Set.Icc ((1 - √r) ^ 2) ((1 + √r) ^ 2) := by
@@ -282,8 +290,7 @@ size `v`: both have the moments `v ^ n * catalan n`. -/
 theorem map_sq_semicircleReal_zero (v : ℝ≥0) :
     (semicircleReal 0 v).map (· ^ 2) = freePoisson 1 v := by
   have hv : (2 * √(v : ℝ)) ^ 2 = v * (1 + √((1 : ℝ≥0) : ℝ)) ^ 2 := by
-    rw [mul_pow, Real.sq_sqrt v.coe_nonneg]
-    norm_num
+    rw [mul_pow, Real.sq_sqrt v.coe_nonneg, NNReal.coe_one, Real.sqrt_one]
     ring
   -- Both laws are carried by `[0, 4 v]` and have the moments `v ^ n * catalan n`.
   have hsq : ∀ᵐ x ∂(semicircleReal 0 v).map (· ^ 2),
@@ -333,6 +340,16 @@ theorem freeCumulant_freePoisson (r : ℝ≥0) (c : ℝ) {n : ℕ} (hn : n ≠ 0
   intro t _ _
   simpa using integral_pow_card_freePoisson_eq_sum_prod r c t
 
+/-- **Free cumulants determine the free Poisson law.** A compactly supported probability measure
+is the free Poisson law of rate `r` and jump size `c` if and only if its free cumulants are
+`κ_n = r * c ^ n` for every `n ≥ 1`. -/
+theorem eq_freePoisson_iff_freeCumulant {μ : Measure ℝ} [IsProbabilityMeasure μ]
+    (hμ : IsCompact μ.support) (r : ℝ≥0) (c : ℝ) :
+    μ = freePoisson r c ↔ ∀ n, n ≠ 0 → μ.freeCumulant n = r * c ^ n := by
+  refine ⟨fun h n hn ↦ h ▸ freeCumulant_freePoisson r c hn, fun h ↦ ?_⟩
+  refine ext_of_forall_freeCumulant_eq hμ (isCompact_support_freePoisson r c) fun n hn ↦ ?_
+  rw [h n hn, freeCumulant_freePoisson r c hn]
+
 /-- **Free Poisson laws form a semigroup under free convolution.** For a common jump size `c`,
 `π_{r, c} ⊞ π_{r', c} = π_{r + r', c}`. -/
 @[simp]
@@ -341,10 +358,9 @@ theorem freePoisson_freeConv_freePoisson (r r' : ℝ≥0) (c : ℝ) :
   have hr := isCompact_support_freePoisson r c
   have hr' := isCompact_support_freePoisson r' c
   have := isProbabilityMeasure_freeConv hr hr'
-  refine ext_of_forall_freeCumulant_eq (isCompact_support_freeConv _ _)
-    (isCompact_support_freePoisson _ _) fun n hn ↦ ?_
+  refine (eq_freePoisson_iff_freeCumulant (isCompact_support_freeConv _ _) _ _).2 fun n hn ↦ ?_
   rw [freeCumulant_freeConv hr hr' hn, freeCumulant_freePoisson _ _ hn,
-    freeCumulant_freePoisson _ _ hn, freeCumulant_freePoisson _ _ hn]
+    freeCumulant_freePoisson _ _ hn]
   push_cast
   ring
 
@@ -355,10 +371,9 @@ theorem freeConvPow_freePoisson (r : ℝ≥0) (c : ℝ) (N : ℕ) :
     (freePoisson r c).freeConvPow N = freePoisson (N * r) c := by
   have hr := isCompact_support_freePoisson r c
   have := isProbabilityMeasure_freeConvPow hr N
-  refine ext_of_forall_freeCumulant_eq (isCompact_support_freeConvPow _ _)
-    (isCompact_support_freePoisson _ _) fun n hn ↦ ?_
-  rw [freeCumulant_freeConvPow hr hn, freeCumulant_freePoisson _ _ hn,
-    freeCumulant_freePoisson _ _ hn]
+  refine (eq_freePoisson_iff_freeCumulant (isCompact_support_freeConvPow _ _) _ _).2
+    fun n hn ↦ ?_
+  rw [freeCumulant_freeConvPow hr hn, freeCumulant_freePoisson _ _ hn]
   push_cast
   ring
 
