@@ -138,9 +138,8 @@ theorem isComplexConjugationPrime_iff :
       localModularCyclotomicCharacter ℚ ℓ σ = localModularCyclotomicCharacter ℚ ℓ c ↔
         (Ideal.absNorm v.asIdeal : ZMod ℓ) = -1 := by
     rw [hc.localModularCyclotomicCharacter_eq_neg_one ℓ, Units.ext_iff,
-      GaloisRep.localModularCyclotomicCharacter_eq_absNorm ℓ hσ
-        (Rat.HeightOneSpectrum.natCast_notMem_of_under_eq hQv fun h ↦ hv (h.mul_left N)),
-      hQv, Units.val_neg, Units.val_one]
+      GaloisRep.localModularCyclotomicCharacter_eq_absNorm_of_under_eq ℓ hQv
+        (fun h ↦ hv (h.mul_left N)) hσ, Units.val_neg, Units.val_one]
   refine ⟨fun ⟨hv, hρ, h⟩ ↦ ⟨hv, hρ, ?_, fun Q hQ hQv σ hσ ↦ ?_⟩,
     fun ⟨hv, hρ, hr, h⟩ ↦ ⟨hv, hρ, fun Q hQ hQv σ hσ ↦ ?_⟩⟩
   · obtain ⟨Q, _, hQv, σ, hσ⟩ := GaloisRep.exists_prime_and_isArithFrobAtIntegralPrime v.asIdeal
@@ -177,10 +176,8 @@ theorem isComplexConjugationPrime_iff_of_isArithFrobAtIntegralPrime
   · rw [hτ, map_mul, map_mul, hρc, ← map_mul, ← map_mul]
   · have hℓ : ¬Ideal.absNorm v.asIdeal ∣ ℓ := fun h ↦ hv (h.mul_left N)
     rw [map_mul, map_mul, map_inv, mul_inv_cancel_comm, ← hχc, Units.ext_iff,
-      GaloisRep.localModularCyclotomicCharacter_eq_absNorm ℓ hσ'
-        (Rat.HeightOneSpectrum.natCast_notMem_of_under_eq hQ'v hℓ),
-      GaloisRep.localModularCyclotomicCharacter_eq_absNorm ℓ hσ
-        (Rat.HeightOneSpectrum.natCast_notMem_of_under_eq hQv hℓ), hQ'v, hQv]
+      GaloisRep.localModularCyclotomicCharacter_eq_absNorm_of_under_eq ℓ hQ'v hℓ hσ',
+      GaloisRep.localModularCyclotomicCharacter_eq_absNorm_of_under_eq ℓ hQv hℓ hσ]
 
 /-- **Complex-conjugation primes depend only on the kernel.** If two representations of `G_ℚ`,
 possibly over different coefficients, have the same kernel, they have the same
@@ -298,9 +295,12 @@ theorem infinite_setOf_isComplexConjugationPrime
   have := hQ.isPrime
   have hQ0 : Q ≠ ⊥ := fun h ↦ v.ne_bot (by rw [← hQv, h, Ideal.under_bot])
   obtain ⟨σ, hσ⟩ := GaloisRep.exists_isArithFrobAtIntegralPrime_of_ne_bot Q hQ0
+  -- Split `φ σ = φ c` into its `ρ` and `χ_ℓ` coordinates.
   have hφσ : φ σ = φ c := hφQ σ hσ
-  refine (isComplexConjugationPrime_iff_of_isArithFrobAtIntegralPrime hQ hQv hσ).2
-    ⟨hvS.2, hvS.1, c, hc, congrArg (fun x : H ↦ (x.1 : M →ₗ[A] M)) hφσ, congrArg Prod.snd hφσ⟩
+  simp only [φ, H, MonoidHom.prod_apply, Prod.ext_iff, Units.ext_iff, MonoidHom.coe_toHomUnits,
+    coe_toRepresentation] at hφσ
+  exact (isComplexConjugationPrime_iff_of_isArithFrobAtIntegralPrime hQ hQv hσ).2
+    ⟨hvS.2, hvS.1, c, hc, hφσ.1, Units.ext hφσ.2⟩
 
 end Chebotarev
 
