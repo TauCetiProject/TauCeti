@@ -86,17 +86,6 @@ theorem uniformOn_univ_map_eq_latticeStepLaw (d : ℕ) :
       fun ε hε ↦ ((Int.units_eq_one_or ε).elim hε.1 hε.2).elim]
     simp [Pi.single_neg]
 
-/-- The map `(j, ε) ↦ ε eⱼ` from direction–sign pairs to the unit vectors of `ℤ^d` is
-injective. -/
-private theorem injective_single_units {d : ℕ} :
-    Function.Injective fun c : Fin d × ℤˣ ↦ (Pi.single c.1 (c.2 : ℤ) : Fin d → ℤ) := by
-  rintro ⟨j, ε⟩ ⟨k, δ⟩ h
-  have hj := congr_fun h j
-  obtain rfl : j = k := by
-    by_contra hjk
-    simp [hjk] at hj
-  simpa [Units.ext_iff] using hj
-
 /-- A point has mass `(2 d)⁻¹` under the lattice step law if it is one of the unit vectors
 `± eⱼ`, and mass zero otherwise. -/
 @[simp] theorem latticeStepLaw_singleton {d : ℕ} (x : Fin d → ℤ) :
@@ -112,7 +101,8 @@ private theorem injective_single_units {d : ℕ} :
     have hpre : (fun c : Fin d × ℤˣ ↦ (Pi.single c.1 (c.2 : ℤ) : Fin d → ℤ)) ⁻¹'
         {Pi.single c.1 (c.2 : ℤ)} = {c} := by
       ext c'
-      exact injective_single_units.eq_iff
+      simp only [Set.mem_preimage, Set.mem_singleton_iff, Pi.single_eq_single_iff, Units.ne_zero,
+        false_and, or_false, Prod.ext_iff, Units.ext_iff]
     rw [hpre, Measure.count_singleton]
     simp [mul_comm]
   · rw [Set.preimage_singleton_eq_empty.2 ?_, measure_empty, ENNReal.zero_div]
