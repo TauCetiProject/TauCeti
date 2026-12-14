@@ -46,8 +46,12 @@ of the point-spectral subspace of `Δ_F` selected by `Ω`
 for the adjoint complex
 (`LinearPMap.exists_mem_pointSpectralSubspace_hodgeLaplacian_mem_graph_adjoint_of_mem_ker`). For an
 eigenvector `u` of `Δ_G` with eigenvalue `μ ≠ 0`, the vector `v = μ⁻¹ d₁† u` is an eigenvector of
-`Δ_F` with `d₁ v = u - μ⁻¹ d₂† d₂ u`. For a sum `u` of such eigenvectors with `d₂ u = 0`, the sum
-of these corrections lies in `range d₂† ⊓ ker d₂ = 0` (`LinearPMap.disjoint_range_adjoint_ker`).
+`Δ_F` with `d₁ v = u - μ⁻¹ d₂† d₂ u`, so the point-spectral subspace of `Δ_G` lies in the image
+under `d₁` of that of `Δ_F` plus `range d₂†`
+(`LinearPMap.pointSpectralSubspace_hodgeLaplacian_le_map_sup_range_adjoint`, dually
+`LinearPMap.pointSpectralSubspace_hodgeLaplacian_le_map_adjoint_sup_range_adjoint_adjoint`). For
+`u` in it with `d₂ u = 0`, the correction lies in `range d₂† ⊓ ker d₂ = 0`
+(`LinearPMap.disjoint_range_adjoint_ker`).
 On the other hand the harmonic space, which represents the reduced cohomology
 (`LinearPMap.harmonicSpaceEquivReducedCohomology`), is the kernel of the Laplacian, so it lies in
 the spectral subcomplex whenever `0 ∈ Ω`
@@ -60,6 +64,9 @@ the spectral subcomplex whenever `0 ∈ Ω`
 * `LinearPMap.mem_pointSpectralSubspace_hodgeLaplacian_of_mem_graph`,
   `LinearPMap.mem_pointSpectralSubspace_hodgeLaplacian_of_mem_graph_adjoint`: `d₁` and `d₁†` map
   point-spectral subspaces of the Laplacians into each other.
+* `LinearPMap.pointSpectralSubspace_hodgeLaplacian_le_map_sup_range_adjoint`,
+  `LinearPMap.pointSpectralSubspace_hodgeLaplacian_le_map_adjoint_sup_range_adjoint_adjoint`:
+  away from the eigenvalue `0` the point-spectral subspaces split into an exact and a coexact part.
 * `LinearPMap.exists_mem_pointSpectralSubspace_hodgeLaplacian_mem_graph_of_mem_ker`,
   `LinearPMap.exists_mem_pointSpectralSubspace_hodgeLaplacian_mem_graph_adjoint_of_mem_ker`:
   away from the eigenvalue `0` the spectral subcomplex and its adjoint are acyclic.
@@ -193,6 +200,55 @@ theorem harmonicSpace_le_pointSpectralSubspace_hodgeLaplacian (hc₀ : d₀.IsCl
 
 /-! ### Acyclicity away from the eigenvalue `0` -/
 
+/-- **Spectral decomposition away from `0`.** Under the hypotheses of
+`LinearPMap.mem_graph_hodgeLaplacian_of_mem_graph_adjoint`, let `0 ∉ Ω`. Every vector of the
+point-spectral subspace of `Δ_G` selected by `Ω` is `d₁ v + g` with `v` in the point-spectral
+subspace of `Δ_F` selected by `Ω` and `g ∈ range d₂†`: for an eigenvector `u` with eigenvalue
+`μ ≠ 0`, the vector `v = μ⁻¹ d₁† u` has `d₁ v = μ⁻¹ d₁ d₁† u = u - μ⁻¹ d₂† d₂ u`. -/
+theorem pointSpectralSubspace_hodgeLaplacian_le_map_sup_range_adjoint
+    (hd₀ : Dense (d₀.domain : Set E)) (hc₁ : d₁.IsClosed) (hd₁ : Dense (d₁.domain : Set F))
+    (h₀₁ : LinearMap.range d₀.toFun ≤ d₁.ker) (h₁₂ : LinearMap.range d₁.toFun ≤ d₂.ker)
+    {Ω : Set ℝ} (hΩ : 0 ∉ Ω) :
+    (hodgeLaplacian d₁ d₂).pointSpectralSubspace Ω ≤
+      (d₁.graph ⊓ ((hodgeLaplacian d₀ d₁).pointSpectralSubspace Ω).comap
+        (LinearMap.fst 𝕜 F G)).map (LinearMap.snd 𝕜 F G) ⊔ LinearMap.range d₂†.toFun := by
+  refine pointSpectralSubspace_le_iff.2 fun μ hμ u hΔ ↦ ?_
+  have hμ0 : (μ : 𝕜) ≠ 0 := RCLike.ofReal_ne_zero.2 (ne_of_mem_of_not_mem hμ hΩ)
+  obtain ⟨a, b, v, c, hua, hab, -, hvc, hbc⟩ := mem_graph_hodgeLaplacian_iff.1 hΔ
+  rw [adjoint_adjoint hc₁ hd₁] at hab
+  have ha := mem_graph_hodgeLaplacian_smul_of_mem_graph_adjoint hd₀ hc₁ hd₁ h₀₁ h₁₂ hΔ hua
+  have hu : u = (μ : 𝕜)⁻¹ • b + (μ : 𝕜)⁻¹ • c := by
+    rw [← smul_add, hbc, inv_smul_smul₀ hμ0]
+  rw [hu]
+  refine Submodule.add_mem_sup ⟨((μ : 𝕜)⁻¹ • a, (μ : 𝕜)⁻¹ • b),
+    ⟨d₁.graph.smul_mem _ hab, mem_pointSpectralSubspace_of_mem_graph hμ ?_⟩, rfl⟩
+    (Submodule.smul_mem _ _ (mem_range_iff.2 ⟨v, hvc⟩))
+  simpa [smul_comm (μ : 𝕜)] using (hodgeLaplacian d₀ d₁).graph.smul_mem (μ : 𝕜)⁻¹ ha
+
+/-- **Adjoint spectral decomposition away from `0`.** Under the hypotheses of
+`LinearPMap.mem_graph_hodgeLaplacian_of_mem_graph`, let `0 ∉ Ω`. Every vector of the
+point-spectral subspace of `Δ_F` selected by `Ω` is `d₁† v + g` with `v` in the point-spectral
+subspace of `Δ_G` selected by `Ω` and `g ∈ range d₀††`: for an eigenvector `u` with eigenvalue
+`μ ≠ 0`, the vector `v = μ⁻¹ d₁ u` has `d₁† v = μ⁻¹ d₁† d₁ u = u - μ⁻¹ d₀†† d₀† u`. -/
+theorem pointSpectralSubspace_hodgeLaplacian_le_map_adjoint_sup_range_adjoint_adjoint
+    (hd₀ : Dense (d₀.domain : Set E)) (hc₁ : d₁.IsClosed) (hd₁ : Dense (d₁.domain : Set F))
+    (h₀₁ : LinearMap.range d₀.toFun ≤ d₁.ker) (h₁₂ : LinearMap.range d₁.toFun ≤ d₂.ker)
+    {Ω : Set ℝ} (hΩ : 0 ∉ Ω) :
+    (hodgeLaplacian d₀ d₁).pointSpectralSubspace Ω ≤
+      (d₁†.graph ⊓ ((hodgeLaplacian d₁ d₂).pointSpectralSubspace Ω).comap
+        (LinearMap.fst 𝕜 G F)).map (LinearMap.snd 𝕜 G F) ⊔ LinearMap.range d₀††.toFun := by
+  refine pointSpectralSubspace_le_iff.2 fun μ hμ u hΔ ↦ ?_
+  have hμ0 : (μ : 𝕜) ≠ 0 := RCLike.ofReal_ne_zero.2 (ne_of_mem_of_not_mem hμ hΩ)
+  obtain ⟨a, b, v, c, -, hab, huv, hvc, hbc⟩ := mem_graph_hodgeLaplacian_iff.1 hΔ
+  have hv := mem_graph_hodgeLaplacian_smul_of_mem_graph hd₀ hc₁ hd₁ h₀₁ h₁₂ hΔ huv
+  have hu : u = (μ : 𝕜)⁻¹ • c + (μ : 𝕜)⁻¹ • b := by
+    rw [← smul_add, add_comm, hbc, inv_smul_smul₀ hμ0]
+  rw [hu]
+  refine Submodule.add_mem_sup ⟨((μ : 𝕜)⁻¹ • v, (μ : 𝕜)⁻¹ • c),
+    ⟨d₁†.graph.smul_mem _ hvc, mem_pointSpectralSubspace_of_mem_graph hμ ?_⟩, rfl⟩
+    (Submodule.smul_mem _ _ (mem_range_iff.2 ⟨a, hab⟩))
+  simpa [smul_comm (μ : 𝕜)] using (hodgeLaplacian d₁ d₂).graph.smul_mem (μ : 𝕜)⁻¹ hv
+
 /-- **The spectral subcomplex is acyclic away from `0`.** Under the hypotheses of
 `LinearPMap.mem_graph_hodgeLaplacian_of_mem_graph_adjoint`, let `0 ∉ Ω`. Every vector `u` of the
 point-spectral subspace of `Δ_G` selected by `Ω` with `d₂ u = 0` is `d₁ v` for a vector `v` of the
@@ -203,25 +259,8 @@ theorem exists_mem_pointSpectralSubspace_hodgeLaplacian_mem_graph_of_mem_ker
     {Ω : Set ℝ} (hΩ : 0 ∉ Ω) {u : G} (hu : u ∈ (hodgeLaplacian d₁ d₂).pointSpectralSubspace Ω)
     (hu₂ : u ∈ d₂.ker) :
     ∃ v ∈ (hodgeLaplacian d₀ d₁).pointSpectralSubspace Ω, (v, u) ∈ d₁.graph := by
-  -- Every `u` in the point-spectral subspace is `d₁ v + g` with `v` in the point-spectral subspace
-  -- of `Δ_F` and `g ∈ range d₂†`: for an eigenvector `u` with eigenvalue `μ ≠ 0`, the vector
-  -- `v = μ⁻¹ d₁† u` has `d₁ v = μ⁻¹ d₁ d₁† u = u - μ⁻¹ d₂† d₂ u`.
-  have hV : (hodgeLaplacian d₁ d₂).pointSpectralSubspace Ω ≤
-      (d₁.graph ⊓ ((hodgeLaplacian d₀ d₁).pointSpectralSubspace Ω).comap
-        (LinearMap.fst 𝕜 F G)).map (LinearMap.snd 𝕜 F G) ⊔ LinearMap.range d₂†.toFun := by
-    refine pointSpectralSubspace_le_iff.2 fun μ hμ u hΔ ↦ ?_
-    have hμ0 : (μ : 𝕜) ≠ 0 := RCLike.ofReal_ne_zero.2 (ne_of_mem_of_not_mem hμ hΩ)
-    obtain ⟨a, b, v, c, hua, hab, -, hvc, hbc⟩ := mem_graph_hodgeLaplacian_iff.1 hΔ
-    rw [adjoint_adjoint hc₁ hd₁] at hab
-    have ha := mem_graph_hodgeLaplacian_smul_of_mem_graph_adjoint hd₀ hc₁ hd₁ h₀₁ h₁₂ hΔ hua
-    have hu : u = (μ : 𝕜)⁻¹ • b + (μ : 𝕜)⁻¹ • c := by
-      rw [← smul_add, hbc, inv_smul_smul₀ hμ0]
-    rw [hu]
-    refine Submodule.add_mem_sup ⟨((μ : 𝕜)⁻¹ • a, (μ : 𝕜)⁻¹ • b),
-      ⟨d₁.graph.smul_mem _ hab, mem_pointSpectralSubspace_of_mem_graph hμ ?_⟩, rfl⟩
-      (Submodule.smul_mem _ _ (mem_range_iff.2 ⟨v, hvc⟩))
-    simpa [smul_comm (μ : 𝕜)] using (hodgeLaplacian d₀ d₁).graph.smul_mem (μ : 𝕜)⁻¹ ha
-  obtain ⟨y, ⟨⟨v, y'⟩, ⟨hvy, hv⟩, rfl⟩, g, hg, rfl⟩ := Submodule.mem_sup.1 (hV hu)
+  obtain ⟨y, ⟨⟨v, y'⟩, ⟨hvy, hv⟩, rfl⟩, g, hg, rfl⟩ := Submodule.mem_sup.1
+    (pointSpectralSubspace_hodgeLaplacian_le_map_sup_range_adjoint hd₀ hc₁ hd₁ h₀₁ h₁₂ hΩ hu)
   -- The correction `g` lies in `range d₂† ⊓ ker d₂`, which is zero.
   have hgker : g ∈ d₂.ker := by
     simpa using d₂.ker.sub_mem hu₂ (h₁₂ (mem_range_iff.2 ⟨v, hvy⟩))
@@ -238,24 +277,9 @@ theorem exists_mem_pointSpectralSubspace_hodgeLaplacian_mem_graph_adjoint_of_mem
     {Ω : Set ℝ} (hΩ : 0 ∉ Ω) {u : F} (hu : u ∈ (hodgeLaplacian d₀ d₁).pointSpectralSubspace Ω)
     (hu₀ : u ∈ d₀†.ker) :
     ∃ v ∈ (hodgeLaplacian d₁ d₂).pointSpectralSubspace Ω, (v, u) ∈ d₁†.graph := by
-  -- Every `u` in the point-spectral subspace is `d₁† v + g` with `v` in the point-spectral
-  -- subspace of `Δ_G` and `g ∈ range d₀††`: for an eigenvector `u` with eigenvalue `μ ≠ 0`, the
-  -- vector `v = μ⁻¹ d₁ u` has `d₁† v = μ⁻¹ d₁† d₁ u = u - μ⁻¹ d₀†† d₀† u`.
-  have hV : (hodgeLaplacian d₀ d₁).pointSpectralSubspace Ω ≤
-      (d₁†.graph ⊓ ((hodgeLaplacian d₁ d₂).pointSpectralSubspace Ω).comap
-        (LinearMap.fst 𝕜 G F)).map (LinearMap.snd 𝕜 G F) ⊔ LinearMap.range d₀††.toFun := by
-    refine pointSpectralSubspace_le_iff.2 fun μ hμ u hΔ ↦ ?_
-    have hμ0 : (μ : 𝕜) ≠ 0 := RCLike.ofReal_ne_zero.2 (ne_of_mem_of_not_mem hμ hΩ)
-    obtain ⟨a, b, v, c, -, hab, huv, hvc, hbc⟩ := mem_graph_hodgeLaplacian_iff.1 hΔ
-    have hv := mem_graph_hodgeLaplacian_smul_of_mem_graph hd₀ hc₁ hd₁ h₀₁ h₁₂ hΔ huv
-    have hu : u = (μ : 𝕜)⁻¹ • c + (μ : 𝕜)⁻¹ • b := by
-      rw [← smul_add, add_comm, hbc, inv_smul_smul₀ hμ0]
-    rw [hu]
-    refine Submodule.add_mem_sup ⟨((μ : 𝕜)⁻¹ • v, (μ : 𝕜)⁻¹ • c),
-      ⟨d₁†.graph.smul_mem _ hvc, mem_pointSpectralSubspace_of_mem_graph hμ ?_⟩, rfl⟩
-      (Submodule.smul_mem _ _ (mem_range_iff.2 ⟨a, hab⟩))
-    simpa [smul_comm (μ : 𝕜)] using (hodgeLaplacian d₁ d₂).graph.smul_mem (μ : 𝕜)⁻¹ hv
-  obtain ⟨y, ⟨⟨v, y'⟩, ⟨hvy, hv⟩, rfl⟩, g, hg, rfl⟩ := Submodule.mem_sup.1 (hV hu)
+  obtain ⟨y, ⟨⟨v, y'⟩, ⟨hvy, hv⟩, rfl⟩, g, hg, rfl⟩ := Submodule.mem_sup.1
+    (pointSpectralSubspace_hodgeLaplacian_le_map_adjoint_sup_range_adjoint_adjoint hd₀ hc₁ hd₁
+      h₀₁ h₁₂ hΩ hu)
   -- The correction `g` lies in `range d₀†† ⊓ ker d₀†`, which is zero.
   have hgker : g ∈ d₀†.ker := by
     simpa using d₀†.ker.sub_mem hu₀
