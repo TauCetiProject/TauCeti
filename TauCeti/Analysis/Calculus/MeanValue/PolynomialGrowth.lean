@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Calculus.ContDiff.FTaylorSeries
+public import Mathlib.Analysis.Calculus.Deriv.Basic
 public import Mathlib.Analysis.Calculus.FDeriv.Basic
 public import Mathlib.Analysis.RCLike.Basic
 import Mathlib.Analysis.Calculus.MeanValue
@@ -77,6 +78,20 @@ theorem Differentiable.norm_fderiv_le_mul_one_add_norm_pow_succ {𝕜 E F : Type
   hf.norm_le_mul_one_add_norm_pow_succ (fun y ↦ by
     rw [← norm_iteratedFDeriv_one, norm_iteratedFDeriv_fderiv]
     exact h y) x
+
+/-- Composing a function whose derivative grows polynomially with a function of bounded
+derivative gives polynomial growth of degree at most one higher. -/
+theorem Differentiable.abs_comp_le_mul_one_add_norm_pow_succ {E : Type*}
+    [NormedAddCommGroup E] [NormedSpace ℝ E] {g : E → ℝ} {φ : ℝ → ℝ}
+    (hg : Differentiable ℝ g) (hφ : Differentiable ℝ φ) {C B : ℝ} {m : ℕ}
+    (hC : ∀ x, ‖fderiv ℝ g x‖ ≤ C * (1 + ‖x‖) ^ m) (hB : ∀ y, |deriv φ y| ≤ B) (x : E) :
+    |φ (g x)| ≤ (|φ (g 0)| + B * C) * (1 + ‖x‖) ^ (m + 1) := by
+  simp only [← Real.norm_eq_abs]
+  refine (hφ.comp hg).norm_le_mul_one_add_norm_pow_succ (fun y ↦ ?_) x
+  rw [fderiv_comp y (hφ _) (hg _), mul_assoc]
+  refine (ContinuousLinearMap.opNorm_comp_le _ _).trans ?_
+  rw [← norm_deriv_eq_norm_fderiv, Real.norm_eq_abs]
+  exact mul_le_mul (hB _) (hC _) (norm_nonneg _) ((abs_nonneg _).trans (hB 0))
 
 namespace TauCeti
 

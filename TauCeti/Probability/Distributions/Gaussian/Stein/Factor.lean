@@ -8,10 +8,11 @@ module
 public import Mathlib.Analysis.Calculus.Gradient.Basic
 public import Mathlib.Probability.Distributions.Gaussian.Multivariate
 import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
-import Mathlib.MeasureTheory.Function.JacobianOneDim
-import Mathlib.Probability.Distributions.Gaussian.Fernique
 import TauCeti.Analysis.Calculus.Gradient
 import TauCeti.Analysis.Calculus.IntervalIntegral.Rotation
+import TauCeti.Analysis.Calculus.MeanValue.PolynomialGrowth
+import TauCeti.Analysis.SpecialFunctions.Integrals.Trigonometric.Basic
+import TauCeti.Analysis.SpecialFunctions.Pow.Weight
 import TauCeti.Probability.Distributions.Gaussian.Integrable
 import TauCeti.Probability.Distributions.Gaussian.IntegrationByParts.Multivariate
 
@@ -37,12 +38,8 @@ inequalities.
 
 * `TauCeti.Probability.gaussianSteinFactor_inner`: for a linear function `⟪a, ·⟫` the Stein
   factor is the constant `‖a‖²`.
-* `TauCeti.Probability.integral_mul_comp_stdGaussian`: the covariance representation
+* `ContDiff.integral_mul_comp_stdGaussian`: the covariance representation
   `E[g(Z) φ(g(Z))] = E[φ'(g(Z)) T_g(Z)]`.
-* `TauCeti.Probability.integral_inner_mul_stdGaussian`: Gaussian integration by parts along a
-  direction, `E[⟪v, Z⟫ F(Z)] = E[F'(Z) v]`.
-* `TauCeti.integral_cos_mul_comp_sin_eq_integral_exp_neg_mul`: the change of variables
-  `∫_{(0, π/2]} cos θ k(sin θ) dθ = ∫_{(0, ∞)} e^{-t} k(e^{-t}) dt`.
 
 ## Implementation notes
 
@@ -96,88 +93,18 @@ theorem gaussianSteinFactor_def (g : E → ℝ) (x : E) :
 omit [BorelSpace E] in
 /-- For a linear function `⟪a, ·⟫` the Stein factor is the constant `‖a‖²`, its variance under
 the standard Gaussian law. -/
+@[simp]
 theorem gaussianSteinFactor_inner (a x : E) :
     gaussianSteinFactor (fun y ↦ ⟪a, y⟫) x = ‖a‖ ^ 2 := by
-  have hgrad (y : E) : gradient (fun y : E ↦ ⟪a, y⟫) y = a := by
-    have h : InnerProductSpace.toDual ℝ E a = innerSL ℝ a := by
-      ext z
-      simp [InnerProductSpace.toDual_apply_apply]
-    exact HasGradientAt.gradient (hasGradientAt_iff_hasFDerivAt.2 (h ▸ (innerSL ℝ a).hasFDerivAt))
-  simp only [gaussianSteinFactor_def, hgrad, real_inner_self_eq_norm_sq, integral_const,
-    probReal_univ, smul_eq_mul, one_mul]
+  simp only [gaussianSteinFactor_def, gradient_inner_const_left, real_inner_self_eq_norm_sq,
+    integral_const, probReal_univ, smul_eq_mul, one_mul]
   rw [integral_mul_const, integral_exp_neg_Ioi_zero, one_mul]
 
-/-- **Gaussian integration by parts along a direction.** For a standard Gaussian vector `X`, a
-vector `v` and a differentiable `F` such that both sides are integrable,
-`E[⟪v, X⟫ F(X)] = E[F'(X) v]`. -/
-theorem integral_inner_mul_stdGaussian (v : E) {F : E → ℝ} (hF : Differentiable ℝ F)
-    (h₁ : Integrable (fun x ↦ ⟪v, x⟫ * F x) (stdGaussian E))
-    (h₂ : Integrable (fun x ↦ fderiv ℝ F x v) (stdGaussian E)) :
-    ∫ x, ⟪v, x⟫ * F x ∂stdGaussian E = ∫ x, fderiv ℝ F x v ∂stdGaussian E := by
-  have h0 : ∫ x, innerSL ℝ v x ∂stdGaussian E = 0 := integral_strongDual_stdGaussian _
-  have hc (L : StrongDual ℝ E) : L v =
-      cov[fun x ↦ L (id x), fun x ↦ innerSL ℝ v (id x); stdGaussian E] := by
-    obtain ⟨u, rfl⟩ := (InnerProductSpace.toDual ℝ E).surjective L
-    simp [InnerProductSpace.toDual_apply_apply]
-  have h0' : ∫ x, ⟪v, x⟫ ∂stdGaussian E = 0 := by simpa using h0
-  have h := IsGaussian.hasGaussianLaw_id.integral_dual_sub_smul_eq_integral_fderiv
-    (innerSL ℝ v) hc F hF (by simpa [h0'] using h₁) h₂
-  simpa [h0'] using h
-
-omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
-/-- `1 + ‖a • x + b • y‖ ≤ (1 + ‖x‖) (1 + ‖y‖)` for coefficients of absolute value at most `1`. -/
-private lemma one_add_norm_smul_add_smul_le {a b : ℝ} (ha : |a| ≤ 1) (hb : |b| ≤ 1) (x y : E) :
-    1 + ‖a • x + b • y‖ ≤ (1 + ‖x‖) * (1 + ‖y‖) := by
-  have h : ‖a • x + b • y‖ ≤ ‖x‖ + ‖y‖ := by
-    calc ‖a • x + b • y‖ ≤ |a| * ‖x‖ + |b| * ‖y‖ := by
-          simpa only [norm_smul, Real.norm_eq_abs] using norm_add_le (a • x) (b • y)
-      _ ≤ ‖x‖ + ‖y‖ := by gcongr <;> nlinarith [norm_nonneg x, norm_nonneg y]
-  nlinarith [norm_nonneg x, norm_nonneg y, mul_nonneg (norm_nonneg x) (norm_nonneg y)]
-
-omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
-/-- Growth of `φ ∘ g` from the growth of the derivatives of `g` and `φ`. -/
-private lemma abs_comp_le {g : E → ℝ} {φ : ℝ → ℝ} (hg : Differentiable ℝ g)
-    (hφ : Differentiable ℝ φ) {C B : ℝ} {m : ℕ} (hC : ∀ x, ‖fderiv ℝ g x‖ ≤ C * (1 + ‖x‖) ^ m)
-    (hB : ∀ y, |deriv φ y| ≤ B) (x : E) :
-    |φ (g x)| ≤ (|φ (g 0)| + B * C) * (1 + ‖x‖) ^ (m + 1) := by
-  have hC0 : 0 ≤ C := by simpa using (norm_nonneg _).trans (hC 0)
-  have hB0 : 0 ≤ B := (abs_nonneg _).trans (hB 0)
-  have hx : 1 ≤ 1 + ‖x‖ := by simp
-  have hgx : ‖g x - g 0‖ ≤ C * (1 + ‖x‖) ^ m * ‖x - 0‖ :=
-    Convex.norm_image_sub_le_of_norm_fderiv_le (fun y _ ↦ hg y)
-      (fun y hy ↦ (hC y).trans (by gcongr; simpa using hy)) (convex_closedBall 0 ‖x‖)
-      (by simp) (by simp)
-  have hφx : ‖φ (g x) - φ (g 0)‖ ≤ B * ‖g x - g 0‖ :=
-    Convex.norm_image_sub_le_of_norm_deriv_le (fun y _ ↦ hφ y) (fun y _ ↦ hB y) convex_univ
-      trivial trivial
-  simp only [Real.norm_eq_abs, sub_zero] at hgx hφx
-  have h1 : (1 : ℝ) ≤ (1 + ‖x‖) ^ (m + 1) := one_le_pow₀ hx
-  have h2 : (1 + ‖x‖) ^ m * ‖x‖ ≤ (1 + ‖x‖) ^ (m + 1) := by
-    rw [pow_succ]; gcongr; linarith
-  calc |φ (g x)| ≤ |φ (g 0)| + B * (C * (1 + ‖x‖) ^ m * ‖x‖) := by
-        have := abs_sub_abs_le_abs_sub (φ (g x)) (φ (g 0))
-        nlinarith
-    _ ≤ |φ (g 0)| * (1 + ‖x‖) ^ (m + 1) + B * C * (1 + ‖x‖) ^ (m + 1) := by
-        rw [mul_assoc C, ← mul_assoc B]
-        gcongr
-        exact le_mul_of_one_le_right (abs_nonneg _) h1
-    _ = (|φ (g 0)| + B * C) * (1 + ‖x‖) ^ (m + 1) := by ring
-
-/-- The polynomial weights `(1 + ‖x‖) ^ k` are integrable for the standard Gaussian law. -/
-private lemma integrable_one_add_norm_pow_stdGaussian (k : ℕ) :
-    Integrable (fun x : E ↦ (1 + ‖x‖) ^ k) (stdGaussian E) :=
-  memLp_one_iff_integrable.1 (IsGaussian.hasGaussianLaw_id.memLp_comp_of_norm_le
-    (g := fun x : E ↦ (1 + ‖x‖) ^ k) (Continuous.aestronglyMeasurable (by fun_prop)) (C := 1)
-    (fun x ↦ by rw [Real.norm_of_nonneg (by positivity), one_mul]) ENNReal.one_ne_top)
-
-/-- A continuous function on `E × E` bounded by a multiple of `(1 + ‖x‖)ᴺ (1 + ‖y‖)ᴺ` is
-integrable for the product of two standard Gaussian laws. -/
-private lemma integrable_prod_of_abs_le {f : E × E → ℝ} (hf : Continuous f) {M : ℝ} {N : ℕ}
-    (h : ∀ q, |f q| ≤ M * ((1 + ‖q.1‖) ^ N * (1 + ‖q.2‖) ^ N)) :
-    Integrable f ((stdGaussian E).prod (stdGaussian E)) :=
-  (((integrable_one_add_norm_pow_stdGaussian N).mul_prod
-    (integrable_one_add_norm_pow_stdGaussian N)).const_mul M).mono' hf.aestronglyMeasurable
-    (.of_forall fun q ↦ by simpa only [Real.norm_eq_abs] using h q)
+private lemma weight_mul_weight_le {D : Type*} [SeminormedAddGroup D] {x y : D} {i j n : ℕ}
+    (hi : i ≤ n) (hj : j ≤ n) :
+    (1 + ‖x‖) ^ i * (1 + ‖y‖) ^ j ≤ (1 + ‖x‖) ^ n * (1 + ‖y‖) ^ n :=
+  mul_le_mul (pow_le_pow_right₀ (by simp) hi) (pow_le_pow_right₀ (by simp) hj)
+    (by positivity) (by positivity)
 
 omit [MeasurableSpace E] [BorelSpace E] in
 /-- The growth bound for the integrand `φ'(g(x)) ⟪∇g(x), ∇g(a x + b y)⟫` of the Stein factor. -/
@@ -190,11 +117,7 @@ private lemma abs_deriv_mul_inner_gradient_le {g : E → ℝ} {φ : ℝ → ℝ}
   have hB0 : 0 ≤ B := (abs_nonneg _).trans (hB 0)
   have hgr_le (x : E) : ‖gradient g x‖ ≤ C * (1 + ‖x‖) ^ m :=
     (norm_gradient_eq_norm_fderiv g x).trans_le (hC x)
-  have hz : (1 + ‖a • x + b • y‖) ^ m ≤ (1 + ‖x‖) ^ m * (1 + ‖y‖) ^ m := by
-    rw [← mul_pow]
-    exact pow_le_pow_left₀ (by positivity) (one_add_norm_smul_add_smul_le ha hb _ _) m
-  have hpw (z : E) (k : ℕ) (hk : k ≤ 2 * m + 2) : (1 + ‖z‖) ^ k ≤ (1 + ‖z‖) ^ (2 * m + 2) :=
-    pow_le_pow_right₀ (by simp) hk
+  have hz := one_add_norm_smul_add_smul_pow_le (a := a) (b := b) ha hb x y m
   calc |deriv φ (g x) * ⟪gradient g x, gradient g (a • x + b • y)⟫|
       ≤ B * (C * (1 + ‖x‖) ^ m * (C * (1 + ‖a • x + b • y‖) ^ m)) := by
         rw [abs_mul]
@@ -203,8 +126,8 @@ private lemma abs_deriv_mul_inner_gradient_le {g : E → ℝ} {φ : ℝ → ℝ}
     _ ≤ B * (C * (1 + ‖x‖) ^ m * (C * ((1 + ‖x‖) ^ m * (1 + ‖y‖) ^ m))) := by gcongr
     _ = B * C ^ 2 * ((1 + ‖x‖) ^ (m + m) * (1 + ‖y‖) ^ m) := by ring
     _ ≤ B * C ^ 2 * ((1 + ‖x‖) ^ (2 * m + 2) * (1 + ‖y‖) ^ (2 * m + 2)) :=
-        mul_le_mul_of_nonneg_left (mul_le_mul (hpw _ _ (by omega)) (hpw _ _ (by omega))
-          (by positivity) (by positivity)) (by positivity)
+        mul_le_mul_of_nonneg_left (weight_mul_weight_le (by omega) (by omega))
+          (by positivity)
 
 /-- Integrability of `⟪∇g(x), y⟫ φ(g(a x + b y))` for two independent standard Gaussian vectors
 `x` and `y`, `|a|, |b| ≤ 1`. -/
@@ -217,16 +140,14 @@ private lemma integrable_inner_mul_comp {g : E → ℝ} {φ : ℝ → ℝ} (hg :
   have hC0 : 0 ≤ C := by simpa using (norm_nonneg _).trans (hC 0)
   have hB0 : 0 ≤ B := (abs_nonneg _).trans (hB 0)
   set A := |φ (g 0)| + B * C
-  have hA := abs_comp_le (hg.differentiable one_ne_zero) (hφ.differentiable one_ne_zero) hC hB
-  have hpw (x : E) (k : ℕ) (hk : k ≤ 2 * m + 2) : (1 + ‖x‖) ^ k ≤ (1 + ‖x‖) ^ (2 * m + 2) :=
-    pow_le_pow_right₀ (by simp) hk
+  have hA := (hg.differentiable one_ne_zero).abs_comp_le_mul_one_add_norm_pow_succ
+    (hφ.differentiable one_ne_zero) hC hB
   have hc : Continuous fun q : E × E ↦ ⟪gradient g q.1, q.2⟫ * φ (g (a • q.1 + b • q.2)) := by
     have := hφ.continuous; have := hg.continuous; fun_prop
-  refine integrable_prod_of_abs_le hc (M := C * A) (N := 2 * m + 2) fun q ↦ ?_
-  have h1 : (1 + ‖a • q.1 + b • q.2‖) ^ (m + 1) ≤
-      (1 + ‖q.1‖) ^ (m + 1) * (1 + ‖q.2‖) ^ (m + 1) := by
-    rw [← mul_pow]
-    exact pow_le_pow_left₀ (by positivity) (one_add_norm_smul_add_smul_le ha hb _ _) _
+  refine hc.aestronglyMeasurable.integrable_prod_of_isGaussian_of_norm_le
+    (M := C * A) (m := 2 * m + 2) (n := 2 * m + 2) fun q ↦ ?_
+  rw [Real.norm_eq_abs]
+  have h1 := one_add_norm_smul_add_smul_pow_le (a := a) (b := b) ha hb q.1 q.2 (m + 1)
   have h2 : ‖q.2‖ ≤ 1 + ‖q.2‖ := by simp
   calc |⟪gradient g q.1, q.2⟫ * φ (g (a • q.1 + b • q.2))|
       ≤ C * (1 + ‖q.1‖) ^ m * (1 + ‖q.2‖) * (A * (1 + ‖a • q.1 + b • q.2‖) ^ (m + 1)) := by
@@ -239,8 +160,8 @@ private lemma integrable_inner_mul_comp {g : E → ℝ} {φ : ℝ → ℝ} (hg :
         (A * ((1 + ‖q.1‖) ^ (m + 1) * (1 + ‖q.2‖) ^ (m + 1))) := by gcongr
     _ = C * A * ((1 + ‖q.1‖) ^ (m + (m + 1)) * (1 + ‖q.2‖) ^ (m + 1 + 1)) := by ring
     _ ≤ C * A * ((1 + ‖q.1‖) ^ (2 * m + 2) * (1 + ‖q.2‖) ^ (2 * m + 2)) :=
-        mul_le_mul_of_nonneg_left (mul_le_mul (hpw _ _ (by omega)) (hpw _ _ (by omega))
-          (by positivity) (by positivity)) (by positivity)
+        mul_le_mul_of_nonneg_left (weight_mul_weight_le (by omega) (by omega))
+          (by positivity)
 
 omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
 /-- The fiberwise integration by parts: for fixed `w`,
@@ -267,7 +188,7 @@ private lemma integral_inner_mul_comp_eq [FiniteDimensional ℝ E] [MeasurableSp
     simp
   rw [← integral_const_mul]
   simp_rw [← hFJ]
-  exact integral_inner_mul_stdGaussian (gradient g w) (fun u ↦ (hF u).differentiableAt) h₁
+  exact integral_inner_smul_stdGaussian (gradient g w) (fun u ↦ (hF u).differentiableAt) h₁
     ((h₂.const_mul b).congr (.of_forall fun u ↦ (hFJ u).symm))
 
 /-- **Rotation and integration by parts.** For `θ`, with `s = sin θ` and `c = cos θ`,
@@ -298,22 +219,22 @@ private lemma integral_rotation_eq {g : E → ℝ} {φ : ℝ → ℝ} (hg : Cont
   have hKc : Continuous K := by
     have := hg.continuous; fun_prop
   have hKi : Integrable K μ :=
-    integrable_prod_of_abs_le hKc fun q ↦ abs_deriv_mul_inner_gradient_le hC hB hs hc q.1 q.2
+    hKc.aestronglyMeasurable.integrable_prod_of_isGaussian_of_norm_le
+      fun q ↦ abs_deriv_mul_inner_gradient_le hC hB hs hc q.1 q.2
   have hΦi : Integrable Φ μ := integrable_inner_mul_comp hg hφ hC hB hs hc
+  have e (q : E × E) : sin θ • (R q).1 + cos θ • (R q).2 = q.2 := by
+    simp only [R, ContinuousLinearMap.rotation_apply]
+    linear_combination (norm := module) (sin_sq_add_cos_sq θ) • q.2
   have hJK (q : E × E) : J q = K (R q.swap) := by
-    have e : sin θ • (cos θ • q.2 + sin θ • q.1) + cos θ • (-sin θ • q.2 + cos θ • q.1) = q.1 := by
-      linear_combination (norm := module) (sin_sq_add_cos_sq θ) • q.1
-    simp only [J, K, R, ContinuousLinearMap.rotation_apply, Prod.fst_swap, Prod.snd_swap]
-    rw [e, add_comm (cos θ • q.2)]
+    simp only [J, K, e, Prod.snd_swap]
+    simp only [R, ContinuousLinearMap.rotation_apply, Prod.fst_swap, Prod.snd_swap,
+      add_comm (cos θ • q.2)]
   have hRs : MeasurePreserving (R ∘ Prod.swap) μ μ := hR.comp Measure.measurePreserving_swap
   have hJi : Integrable J μ := by
     have := (hRs.integrable_comp hKc.aestronglyMeasurable).2 hKi
     exact this.congr (.of_forall fun q ↦ (hJK q).symm)
   have hHΦ (q : E × E) : φ (g q.2) * fderiv ℝ g (R q).1 (R q).2 = Φ (R q) := by
-    have e : sin θ • (cos θ • q.1 + sin θ • q.2) + cos θ • (-sin θ • q.1 + cos θ • q.2) = q.2 := by
-      linear_combination (norm := module) (sin_sq_add_cos_sq θ) • q.2
-    simp only [Φ, R, ContinuousLinearMap.rotation_apply, e, inner_gradient_left]
-    ring
+    simp only [Φ, e, inner_gradient_left, mul_comm]
   calc ∫ q, φ (g q.2) * fderiv ℝ g (R q).1 (R q).2 ∂μ = ∫ q, Φ (R q) ∂μ := by simp_rw [hHΦ]
     _ = ∫ q, Φ q ∂μ := by
       rw [← integral_map hR.measurable.aemeasurable (hR.map_eq ▸ hΦc.aestronglyMeasurable),
@@ -331,42 +252,6 @@ private lemma integral_rotation_eq {g : E → ℝ} {φ : ℝ → ℝ} (hg : Cont
       rw [hRs.map_eq] at this
       exact congrArg (cos θ * ·) this.symm
 
-/-- The substitutions `r = sin θ` and `r = e^{-t}`:
-`∫_{(0, π/2]} cos θ k(sin θ) dθ = ∫_{(0, ∞)} e^{-t} k(e^{-t}) dt`, both being `∫_{(0, 1)} k`. -/
-theorem _root_.TauCeti.integral_cos_mul_comp_sin_eq_integral_exp_neg_mul (k : ℝ → ℝ) :
-    ∫ θ in Ioc 0 (π / 2), cos θ * k (sin θ) = ∫ t in Ioi 0, exp (-t) * k (exp (-t)) := by
-  have h1 : ∫ θ in Ioo 0 (π / 2), cos θ * k (sin θ) = ∫ r in Ioo 0 1, k r := by
-    have himg : sin '' Ioo 0 (π / 2) = Ioo 0 1 := by
-      ext r
-      constructor
-      · rintro ⟨θ, hθ, rfl⟩
-        refine ⟨sin_pos_of_pos_of_lt_pi hθ.1 (by linarith [hθ.2, pi_pos]), ?_⟩
-        rw [← sin_pi_div_two]
-        exact strictMonoOn_sin ⟨by linarith [hθ.1, pi_pos], hθ.2.le⟩
-          ⟨by linarith [pi_pos], le_rfl⟩ hθ.2
-      · intro hr
-        exact ⟨arcsin r, ⟨arcsin_pos.2 hr.1, arcsin_lt_pi_div_two.2 hr.2⟩,
-          sin_arcsin (by linarith [hr.1]) hr.2.le⟩
-    rw [← himg, integral_image_eq_integral_abs_deriv_smul measurableSet_Ioo
-      (fun θ _ ↦ (hasDerivAt_sin θ).hasDerivWithinAt)
-      (injOn_sin.mono (Ioo_subset_Icc_self.trans (Icc_subset_Icc (by linarith [pi_pos]) le_rfl)))]
-    refine setIntegral_congr_fun measurableSet_Ioo fun θ hθ ↦ ?_
-    rw [abs_of_nonneg (cos_nonneg_of_mem_Icc ⟨by linarith [hθ.1, pi_pos], hθ.2.le⟩), smul_eq_mul]
-  have h2 : ∫ t in Ioi 0, exp (-t) * k (exp (-t)) = ∫ r in Ioo 0 1, k r := by
-    have himg : (fun t ↦ exp (-t)) '' Ioi 0 = Ioo 0 1 := by
-      ext r
-      constructor
-      · rintro ⟨t, ht, rfl⟩
-        exact ⟨exp_pos _, Real.exp_lt_one_iff.2 (neg_neg_of_pos ht)⟩
-      · intro hr
-        exact ⟨-log r, neg_pos.2 (log_neg hr.1 hr.2), by simp [exp_log hr.1]⟩
-    rw [← himg, integral_image_eq_integral_abs_deriv_smul measurableSet_Ioi
-      (fun t _ ↦ ((hasDerivAt_neg t).exp).hasDerivWithinAt)
-      (fun s _ t _ h ↦ neg_injective (exp_injective h))]
-    refine setIntegral_congr_fun measurableSet_Ioi fun t _ ↦ ?_
-    simp [abs_of_pos (exp_pos _)]
-  rw [integral_Ioc_eq_integral_Ioo, h1, h2]
-
 /-- Integrability of `φ(g(y)) g'(cos θ x + sin θ y)(-sin θ x + cos θ y)` for `θ ∈ (0, π/2]` and
 two independent standard Gaussian vectors `x` and `y`. -/
 private lemma integrable_rotation_fderiv {g : E → ℝ} {φ : ℝ → ℝ} (hg : ContDiff ℝ 1 g)
@@ -377,25 +262,23 @@ private lemma integrable_rotation_fderiv {g : E → ℝ} {φ : ℝ → ℝ} (hg 
       (((stdGaussian E).prod (stdGaussian E)).prod (volume.restrict (Ioc 0 (π / 2)))) := by
   have hC0 : 0 ≤ C := by simpa using (norm_nonneg _).trans (hC 0)
   have hB0 : 0 ≤ B := (abs_nonneg _).trans (hB 0)
-  have hA := abs_comp_le (hg.differentiable one_ne_zero) (hφ.differentiable one_ne_zero) hC hB
+  have hA := (hg.differentiable one_ne_zero).abs_comp_le_mul_one_add_norm_pow_succ
+    (hφ.differentiable one_ne_zero) hC hB
   set A := |φ (g 0)| + B * C
-  have hpw (z : E) (k : ℕ) (hk : k ≤ 2 * m + 2) : (1 + ‖z‖) ^ k ≤ (1 + ‖z‖) ^ (2 * m + 2) :=
-    pow_le_pow_right₀ (by simp) hk
   have hc : Continuous (Function.uncurry fun (q : E × E) (θ : ℝ) ↦ φ (g q.2) *
       fderiv ℝ g (ContinuousLinearMap.rotation θ q).1 (ContinuousLinearMap.rotation θ q).2) := by
     simp only [Function.uncurry_def, ContinuousLinearMap.rotation_apply]
     have := hφ.continuous; have := hg.continuous; fun_prop
-  refine ((((integrable_one_add_norm_pow_stdGaussian (2 * m + 2)).mul_prod
-    (integrable_one_add_norm_pow_stdGaussian (2 * m + 2))).const_mul (A * C)).mul_prod
+  refine ((((IsGaussian.integrable_one_add_norm_pow (2 * m + 2)).mul_prod
+    (IsGaussian.integrable_one_add_norm_pow (2 * m + 2))).const_mul (A * C)).mul_prod
     (integrable_const (1 : ℝ))).mono' hc.aestronglyMeasurable (.of_forall fun p ↦ ?_)
   obtain ⟨⟨x, y⟩, θ⟩ := p
-  have hz : (1 + ‖cos θ • x + sin θ • y‖) ^ m ≤ (1 + ‖x‖) ^ m * (1 + ‖y‖) ^ m := by
-    rw [← mul_pow]
-    exact pow_le_pow_left₀ (by positivity)
-      (one_add_norm_smul_add_smul_le (abs_cos_le_one θ) (abs_sin_le_one θ) _ _) m
-  have hv : ‖-sin θ • x + cos θ • y‖ ≤ (1 + ‖x‖) * (1 + ‖y‖) :=
-    (le_add_of_nonneg_left zero_le_one).trans (one_add_norm_smul_add_smul_le
-      (by rw [abs_neg]; exact abs_sin_le_one θ) (abs_cos_le_one θ) _ _)
+  have hz := one_add_norm_smul_add_smul_pow_le (a := cos θ) (b := sin θ)
+    (abs_cos_le_one θ) (abs_sin_le_one θ) x y m
+  have hv : ‖-sin θ • x + cos θ • y‖ ≤ (1 + ‖x‖) * (1 + ‖y‖) := by
+    refine (le_add_of_nonneg_left zero_le_one).trans ?_
+    simpa only [pow_one] using one_add_norm_smul_add_smul_pow_le (a := -sin θ) (b := cos θ)
+      (by simpa using abs_sin_le_one θ) (abs_cos_le_one θ) x y 1
   simp only [Function.uncurry_apply_pair, ContinuousLinearMap.rotation_apply, Real.norm_eq_abs,
     mul_one]
   calc |φ (g y) * fderiv ℝ g (cos θ • x + sin θ • y) (-sin θ • x + cos θ • y)|
@@ -409,8 +292,9 @@ private lemma integrable_rotation_fderiv {g : E → ℝ} {φ : ℝ → ℝ} (hg 
           ((1 + ‖x‖) * (1 + ‖y‖))) := by gcongr
     _ = A * C * ((1 + ‖x‖) ^ (m + 1) * (1 + ‖y‖) ^ (m + 1 + m + 1)) := by ring
     _ ≤ A * C * ((1 + ‖x‖) ^ (2 * m + 2) * (1 + ‖y‖) ^ (2 * m + 2)) :=
-        mul_le_mul_of_nonneg_left (mul_le_mul (hpw _ _ (by omega)) (hpw _ _ (by omega))
-          (by positivity) (by positivity)) (by positivity)
+        mul_le_mul_of_nonneg_left (weight_mul_weight_le (by omega) (by omega))
+          (by positivity)
+
 /-- **The interpolation step.** For a centred `C¹` function `g`, `E[g(Y) φ(g(Y))]` is the integral
 over `θ ∈ (0, π/2]` of `E[φ(g(Y)) g'(cos θ Z + sin θ Y)(-sin θ Z + cos θ Y)]`, `Z` and `Y`
 independent standard Gaussian vectors. -/
@@ -422,32 +306,21 @@ private lemma integral_mul_comp_eq_integral_rotation {g : E → ℝ} {φ : ℝ �
       fderiv ℝ g (ContinuousLinearMap.rotation θ q).1 (ContinuousLinearMap.rotation θ q).2
         ∂(stdGaussian E).prod (stdGaussian E) := by
   set μ := (stdGaussian E).prod (stdGaussian E)
-  have hC0 : 0 ≤ C := by simpa using (norm_nonneg _).trans (hC 0)
-  have hB0 : 0 ≤ B := (abs_nonneg _).trans (hB 0)
-  have hA := abs_comp_le (hg.differentiable one_ne_zero) (hφ.differentiable one_ne_zero) hC hB
-  have hD : ∀ x, |g x| ≤ (|g 0| + 1 * C) * (1 + ‖x‖) ^ (m + 1) :=
-    abs_comp_le (φ := id) (hg.differentiable one_ne_zero) differentiable_id hC (by simp)
-  set A := |φ (g 0)| + B * C
-  set D := |g 0| + 1 * C
-  have hpw (z : E) (k : ℕ) (hk : k ≤ 2 * m + 2) : (1 + ‖z‖) ^ k ≤ (1 + ‖z‖) ^ (2 * m + 2) :=
-    pow_le_pow_right₀ (by simp) hk
-  have h1 (z : E) : 1 ≤ (1 + ‖z‖) ^ (2 * m + 2) := one_le_pow₀ (by simp)
-  have hI1 : Integrable (fun q : E × E ↦ φ (g q.2) * g q.2) μ := by
-    refine integrable_prod_of_abs_le (by fun_prop) (M := A * D) (N := 2 * m + 2) fun q ↦ ?_
-    calc |φ (g q.2) * g q.2| ≤ A * (1 + ‖q.2‖) ^ (m + 1) * (D * (1 + ‖q.2‖) ^ (m + 1)) := by
-          rw [abs_mul]; exact mul_le_mul (hA _) (hD _) (abs_nonneg _) (by positivity)
-      _ = A * D * (1 * (1 + ‖q.2‖) ^ (m + 1 + (m + 1))) := by ring
-      _ ≤ A * D * ((1 + ‖q.1‖) ^ (2 * m + 2) * (1 + ‖q.2‖) ^ (2 * m + 2)) :=
-          mul_le_mul_of_nonneg_left (mul_le_mul (h1 _) (hpw _ _ (by omega)) (by positivity)
-            (by positivity)) (by positivity)
+  have hA := (hg.differentiable one_ne_zero).abs_comp_le_mul_one_add_norm_pow_succ
+    (hφ.differentiable one_ne_zero) hC hB
+  have hD := (hg.differentiable one_ne_zero).norm_le_mul_one_add_norm_pow_succ hC
+  have hφg : ∀ x, ‖φ (g x)‖ ≤ (|φ (g 0)| + B * C) * (1 + ‖x‖) ^ (m + 1) := by
+    simpa only [Real.norm_eq_abs] using hA
+  have hI1 : Integrable (fun q : E × E ↦ φ (g q.2) * g q.2) μ :=
+    (IsGaussian.integrable_of_norm_le_mul_one_add_norm_pow (μ := stdGaussian E)
+      ((hφ.continuous.comp hg.continuous).mul hg.continuous).aestronglyMeasurable
+      (norm_mul_le_mul_one_add_norm_pow_add hφg hD)).comp_snd (stdGaussian E)
   have hI2 : Integrable (fun q : E × E ↦ φ (g q.2) * g q.1) μ := by
-    refine integrable_prod_of_abs_le (by fun_prop) (M := A * D) (N := 2 * m + 2) fun q ↦ ?_
-    calc |φ (g q.2) * g q.1| ≤ A * (1 + ‖q.2‖) ^ (m + 1) * (D * (1 + ‖q.1‖) ^ (m + 1)) := by
-          rw [abs_mul]; exact mul_le_mul (hA _) (hD _) (abs_nonneg _) (by positivity)
-      _ = A * D * ((1 + ‖q.1‖) ^ (m + 1) * (1 + ‖q.2‖) ^ (m + 1)) := by ring
-      _ ≤ A * D * ((1 + ‖q.1‖) ^ (2 * m + 2) * (1 + ‖q.2‖) ^ (2 * m + 2)) :=
-          mul_le_mul_of_nonneg_left (mul_le_mul (hpw _ _ (by omega)) (hpw _ _ (by omega))
-            (by positivity) (by positivity)) (by positivity)
+    simp_rw [mul_comm (φ _)]
+    exact (IsGaussian.integrable_of_norm_le_mul_one_add_norm_pow hg.continuous.aestronglyMeasurable
+      hD).mul_prod
+      (IsGaussian.integrable_of_norm_le_mul_one_add_norm_pow
+        (hφ.continuous.comp hg.continuous).aestronglyMeasurable hφg)
   have hH := integrable_rotation_fderiv hg hφ hC hB
   have h0 : ∫ q, φ (g q.2) * g q.1 ∂μ = 0 := by
     simp_rw [mul_comm (φ _)]
@@ -491,8 +364,8 @@ private lemma integrable_exp_neg_mul_stein {g : E → ℝ} {φ : ℝ → ℝ} (h
     Measure.quasiMeasurePreserving_fst.ae
       (Measure.quasiMeasurePreserving_fst.ae (ae_restrict_mem measurableSet_Ioi))
   refine ((((integrableOn_exp_neg_Ioi 0).mul_prod
-    (integrable_one_add_norm_pow_stdGaussian (2 * m + 2))).mul_prod
-    (integrable_one_add_norm_pow_stdGaussian (2 * m + 2))).const_mul (B * C ^ 2)).mono'
+    (IsGaussian.integrable_one_add_norm_pow (2 * m + 2))).mul_prod
+    (IsGaussian.integrable_one_add_norm_pow (2 * m + 2))).const_mul (B * C ^ 2)).mono'
     hFc.aestronglyMeasurable ?_
   filter_upwards [hpos] with p hp
   rw [Real.norm_eq_abs, abs_mul, abs_of_pos (exp_pos _)]
@@ -525,7 +398,7 @@ private lemma integral_exp_neg_mul_eq {g : E → ℝ} {φ : ℝ → ℝ} (hg : C
       = ∫ t in Ioi 0, ∫ x, ∫ y, F ((t, x), y) ∂γ ∂γ := by
         refine setIntegral_congr_fun measurableSet_Ioi fun t ht ↦ ?_
         have hK : Integrable (fun q : E × E ↦ deriv φ (g q.1) * I t q.1 q.2) (γ.prod γ) :=
-          integrable_prod_of_abs_le (by fun_prop) fun q ↦
+          AEStronglyMeasurable.integrable_prod_of_isGaussian_of_norm_le (by fun_prop) fun q ↦
             abs_deriv_mul_inner_gradient_le hC hB (abs_exp_neg_le_one_and ht).1
               (abs_exp_neg_le_one_and ht).2 q.1 q.2
         rw [integral_prod _ hK, ← integral_const_mul]
@@ -547,7 +420,7 @@ private lemma integral_exp_neg_mul_eq {g : E → ℝ} {φ : ℝ → ℝ} (hg : C
 /-- **The Gaussian covariance representation** `E[g(Z) φ(g(Z))] = E[φ'(g(Z)) T_g(Z)]` for a
 centred `C¹` function `g` with polynomially growing gradient and a `C¹` function `φ` with bounded
 derivative, `Z` standard Gaussian and `T_g` the Stein factor `gaussianSteinFactor g`. -/
-theorem integral_mul_comp_stdGaussian {g : E → ℝ} (hg : ContDiff ℝ 1 g)
+theorem _root_.ContDiff.integral_mul_comp_stdGaussian {g : E → ℝ} (hg : ContDiff ℝ 1 g)
     (hg' : ∃ (C : ℝ) (m : ℕ), ∀ x, ‖fderiv ℝ g x‖ ≤ C * (1 + ‖x‖) ^ m)
     (hg0 : ∫ x, g x ∂stdGaussian E = 0) {φ : ℝ → ℝ} (hφ : ContDiff ℝ 1 φ)
     (hφ' : ∃ C, ∀ x, |deriv φ x| ≤ C) :
@@ -566,10 +439,10 @@ theorem integral_mul_comp_stdGaussian {g : E → ℝ} (hg : ContDiff ℝ 1 g)
         rw [integral_rotation_eq hg hφ hC hB θ,
           ← cos_eq_sqrt_one_sub_sin_sq (by linarith [hθ.1, pi_pos]) hθ.2]
     _ = ∫ t in Ioi 0, exp (-t) * k (exp (-t)) :=
-        integral_cos_mul_comp_sin_eq_integral_exp_neg_mul k
+        integral_cos_smul_comp_sin_eq_integral_exp_neg_smul k
     _ = _ := by
         refine setIntegral_congr_fun measurableSet_Ioi fun t _ ↦ ?_
         simp only [k]
-        rw [show exp (-t) ^ 2 = exp (-(2 * t)) by rw [sq, ← exp_add]; ring_nf]
+        rw [sq (exp (-t)), ← exp_add, ← two_mul, mul_neg]
 
 end TauCeti.Probability
