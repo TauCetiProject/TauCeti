@@ -45,8 +45,9 @@ transport along `ι` and the topology.
 
 ## Main results
 
-* `AlgEquiv.restrictScalarsAutCongr_apply_apply`, `AlgEquiv.restrictScalarsAutCongr_symm_apply`:
-  the model and its inverse are conjugation by `ι` and by `ι⁻¹`.
+* `AlgEquiv.restrictScalarsAutCongr_apply_apply`,
+  `AlgEquiv.restrictScalarsAutCongr_symm_apply_apply`: the model and its inverse are conjugation
+  by `ι` and by `ι⁻¹`.
 * `AlgEquiv.coe_restrictScalarsAutCongr_eq_conj`: the models for two isomorphisms `ι` and `ι'`
   are conjugate by `ι' ∘ ι⁻¹`.
 -/
@@ -115,7 +116,7 @@ theorem restrictScalarsAutCongr_apply_apply (ι : Ω ≃ₐ[F] Ω') (σ : Gal(Ω
 
 /-- The inverse of `ι.restrictScalarsAutCongr K` acts on `Ω` as `ι⁻¹ ∘ τ ∘ ι`. -/
 @[simp]
-theorem restrictScalarsAutCongr_symm_apply (ι : Ω ≃ₐ[F] Ω')
+theorem restrictScalarsAutCongr_symm_apply_apply (ι : Ω ≃ₐ[F] Ω')
     (τ : ((ι : Ω →ₐ[F] Ω').comp (IsScalarTower.toAlgHom F K Ω)).fieldRange.fixingSubgroup)
     (x : Ω) : (ι.restrictScalarsAutCongr K).symm τ x = ι.symm ((τ : Gal(Ω'/F)) (ι x)) :=
   (rfl)
