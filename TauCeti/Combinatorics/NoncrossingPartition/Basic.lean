@@ -60,8 +60,8 @@ only a meet, not a join, so the join in `NC(s)` is characterised by its universa
 * `Finpartition.IsNoncrossing.exists_part_eq_union` — merging the parts through two adjacent
   positions of a noncrossing partition gives a noncrossing partition.
 * `Finpartition.isNoncrossing_pairPartition`, `Finpartition.isNoncrossing_splitPartition` — the
-  partition with one pair part and singletons elsewhere is noncrossing, and so is splitting off a
-  part containing every position between two of its elements.
+  partition with one pair part and singletons elsewhere is noncrossing, and so is a cut along
+  `C` when `s ∩ C` is convex relative to `s`.
 * `TauCeti.NoncrossingPartition.instLattice` — the noncrossing partitions of `s` form a lattice,
   with meets computed in `Finpartition s`; it is bounded, and locally finite so that its
   incidence algebra is available.
@@ -78,8 +78,8 @@ only a meet, not a join, so the join in `NC(s)` is characterised by its universa
 * `TauCeti.NoncrossingPartition.part_union_eq_of_sup_pairPartition_eq_top` and
   `TauCeti.NoncrossingPartition.splitPartition_mem_erase_top_sup_pairPartition` — for the two first
   positions `m₁ < m₂` of `s`, the noncrossing partitions other than `1̂` joining with the pair part
-  `{m₁, m₂}` to `1̂` have distinct parts through `m₁` and `m₂` covering `s`, and splitting off a
-  convex set of positions containing `m₂` but not `m₁` gives such a partition.
+  `{m₁, m₂}` to `1̂` have distinct parts through `m₁` and `m₂` covering `s`. Any noncrossing split
+  separating these positions gives such a partition.
 * `TauCeti.NoncrossingPartition.sum_erase_top_eq_sum_splitPartition` — sum over these proper
   partitions by indexing the initial segments of `s.erase m₁` by their last positions.
 
@@ -430,20 +430,28 @@ theorem isNoncrossing_pairPartition {i j : α} (hij : {i, j} ⊆ s) :
     (eq_pair_of_mem_parts_pairPartition hB ha hc (hab.trans hbc).ne).trans
       (eq_pair_of_mem_parts_pairPartition hC hb hd (hbc.trans hcd).ne).symm
 
-/-- Splitting off a subset `C` that contains every position of `s` between two of its elements
-gives a noncrossing partition. -/
+/-- Cutting `s` along `C` gives a noncrossing partition if `s ∩ C` contains every position of `s`
+between two of its elements. Points of `C` outside `s` impose no condition. -/
 theorem isNoncrossing_splitPartition {C : Finset α}
-    (hconv : ∀ a ∈ C, ∀ c ∈ C, ∀ b ∈ s, a < b → b < c → b ∈ C) :
+    (hconv : ∀ a ∈ s ∩ C, ∀ c ∈ s ∩ C, ∀ b ∈ s, a < b → b < c → b ∈ C) :
     (splitPartition s C).IsNoncrossing := by
   refine isNoncrossing_iff_part.2 fun a ha b hb c hc d hd hab hbc hcd => ?_
   by_cases haC : a ∈ C <;> by_cases hbC : b ∈ C
   · rw [part_splitPartition_of_mem ha haC, part_splitPartition_of_mem hb hbC]
   · rw [part_splitPartition_of_mem ha haC] at hc
-    exact absurd (hconv a haC c (mem_inter.1 hc).2 b hb hab hbc) hbC
+    exact absurd (hconv a (mem_inter.2 ⟨ha, haC⟩) c hc b hb hab hbc) hbC
   · rw [part_splitPartition_of_mem hb hbC] at hd
     rw [part_splitPartition_of_notMem ha haC] at hc
-    exact absurd (hconv b hbC d (mem_inter.1 hd).2 c (mem_sdiff.1 hc).1 hbc hcd) (mem_sdiff.1 hc).2
+    obtain ⟨hcs, hcC⟩ := mem_sdiff.1 hc
+    exact absurd (hconv b (mem_inter.2 ⟨hb, hbC⟩) d hd c hcs hbc hcd) hcC
   · rw [part_splitPartition_of_notMem ha haC, part_splitPartition_of_notMem hb hbC]
+
+/-- If `m` is a lower bound of `s`, splitting off the positions of `s.erase m` up to `y` gives a
+noncrossing partition of `s`. -/
+theorem isNoncrossing_splitPartition_filter_erase_le {m : α} (hmin : ∀ z ∈ s, m ≤ z) (y : α) :
+    (splitPartition s {z ∈ s.erase m | z ≤ y}).IsNoncrossing :=
+  isNoncrossing_splitPartition fun a ha c hc =>
+    convex_filter_erase_le hmin y a (mem_inter.1 ha).2 c (mem_inter.1 hc).2
 
 end Finpartition
 
@@ -683,14 +691,11 @@ theorem part_union_eq_of_sup_pairPartition_eq_top {m₁ m₂ : α} (hpair : {m�
   rwa [hu] at hpart
 
 open Finpartition in
-/-- Splitting off a subset `T` that is convex relative to `s` (every position of `s` strictly
-between two elements of `T` lies in `T`), contains `m₂` and omits `m₁`, gives a noncrossing
-partition other than the coarsest partition `⊤`, whose join with the pair partition `{m₁, m₂}` is
-`⊤`. -/
+/-- If a noncrossing split of `s` separates `m₁` and `m₂`, it differs from `⊤` and its join
+with the pair partition `{m₁, m₂}` is `⊤`. -/
 theorem splitPartition_mem_erase_top_sup_pairPartition {m₁ m₂ : α} (hpair : {m₁, m₂} ⊆ s)
-    {T : Finset α} (hconv : ∀ a ∈ T, ∀ c ∈ T, ∀ b ∈ s, a < b → b < c → b ∈ T) (hm₂T : m₂ ∈ T)
-    (hm₁T : m₁ ∉ T) :
-    (⟨splitPartition s T, isNoncrossing_splitPartition hconv⟩ : NoncrossingPartition s) ∈
+    {T : Finset α} (hnc : (splitPartition s T).IsNoncrossing) (hm₂T : m₂ ∈ T) (hm₁T : m₁ ∉ T) :
+    (⟨splitPartition s T, hnc⟩ : NoncrossingPartition s) ∈
       ({x | x ⊔ ⟨pairPartition s m₁ m₂ hpair, isNoncrossing_pairPartition hpair⟩ = ⊤} :
         Finset (NoncrossingPartition s)).erase ⊤ := by
   have hm₁ : m₁ ∈ s := hpair (mem_insert_self _ _)
@@ -743,7 +748,7 @@ theorem sum_erase_top_eq_sum_splitPartition {M : Type*} [AddCommMonoid M] {m₁ 
     ∑ x ∈ ({x | x ⊔ ⟨pairPartition s m₁ m₂ hpair, isNoncrossing_pairPartition hpair⟩ = ⊤} :
         Finset (NoncrossingPartition s)).erase ⊤, g x =
     ∑ y ∈ s.erase m₁, g ⟨splitPartition s _,
-      isNoncrossing_splitPartition (Finset.convex_filter_erase_le hmin₁ y)⟩ := by
+      isNoncrossing_splitPartition_filter_erase_le hmin₁ y⟩ := by
   have hm₁ : m₁ ∈ s := hpair (mem_insert_self _ _)
   have hm₂s := mem_of_mem_erase hm₂
   have hle : m₁ ≤ m₂ := hmin₁ m₂ hm₂s
@@ -765,12 +770,12 @@ theorem sum_erase_top_eq_sum_splitPartition {M : Type*} [AddCommMonoid M] {m₁ 
   symm
   refine sum_bij'
     (fun y _ => ⟨splitPartition s _,
-      isNoncrossing_splitPartition (Finset.convex_filter_erase_le hmin₁ y)⟩)
+      isNoncrossing_splitPartition_filter_erase_le hmin₁ y⟩)
     (fun x _ => (x.val.part m₂).max' ⟨m₂, x.val.mem_part_self.2 hm₂s⟩)
     (fun y hy => ?_) (fun x hx => ?_) (fun y hy => ?_) (fun x hx => ?_) (fun _ _ => rfl)
   · -- The split partition joins with the atom to the top, and is not the top itself.
     exact splitPartition_mem_erase_top_sup_pairPartition hpair
-      (Finset.convex_filter_erase_le hmin₁ y) (hm₂C hy) (hm₁C y)
+      (isNoncrossing_splitPartition_filter_erase_le hmin₁ y) (hm₂C hy) (hm₁C y)
   · -- The last position of the part through `m₂` is not `m₁`.
     obtain ⟨_, hne⟩ := hX x hx
     have hmax := max'_mem (x.val.part m₂) ⟨m₂, x.val.mem_part_self.2 hm₂s⟩

@@ -113,12 +113,12 @@ theorem mu_bot_eq_prod_mu (π : NoncrossingPartition s) :
 
 end CommRing
 
-/-- The Möbius function at the partition of `s` cut along a subset `T ⊆ s` is the product of the
-values on the two lattices of noncrossing partitions on `T` and `s \ T`. -/
+/-- For a noncrossing split of `s` along `T ⊆ s`, the Möbius value from bottom to the split
+is the product of the bottom-to-top values on `T` and `s \ T`. In the recurrence below, `T` is
+convex relative to `s`, which ensures that the split is noncrossing. -/
 private theorem mu_bot_splitPartition {T : Finset α} (hTs : T ⊆ s)
-    (hconv : ∀ a ∈ T, ∀ c ∈ T, ∀ b ∈ s, a < b → b < c → b ∈ T) :
-    mu ℤ ⊥ (⟨splitPartition s T, isNoncrossing_splitPartition hconv⟩ :
-        NoncrossingPartition s) =
+    (hnc : (splitPartition s T).IsNoncrossing) :
+    mu ℤ ⊥ (⟨splitPartition s T, hnc⟩ : NoncrossingPartition s) =
       mu ℤ (⊥ : NoncrossingPartition T) ⊤ * mu ℤ (⊥ : NoncrossingPartition (s \ T)) ⊤ := by
   have hμ₀ : mu ℤ (⊥ : NoncrossingPartition (∅ : Finset α)) ⊤ = 1 := by
     rw [Subsingleton.elim (⊤ : NoncrossingPartition (∅ : Finset α)) ⊥, mu_self]
@@ -161,12 +161,12 @@ private theorem mu_bot_top_int (s : Finset α) :
   -- By induction, each summand is a product of signed Catalan numbers.
   have hterm (y : α) (hy : y ∈ s.erase m₁) :
       mu ℤ ⊥ (⟨splitPartition s _,
-        isNoncrossing_splitPartition (Finset.convex_filter_erase_le hmin₁ y)⟩ :
+        isNoncrossing_splitPartition_filter_erase_le hmin₁ y⟩ :
           NoncrossingPartition s) =
       (-1) ^ #{z ∈ s.erase m₁ | z < y} * catalan #{z ∈ s.erase m₁ | z < y} *
         ((-1) ^ #{z ∈ s.erase m₁ | y < z} * catalan #{z ∈ s.erase m₁ | y < z}) := by
     rw [mu_bot_splitPartition ((filter_subset _ _).trans (erase_subset _ _))
-      (Finset.convex_filter_erase_le hmin₁ y)]
+      (isNoncrossing_splitPartition_filter_erase_le hmin₁ y)]
     have hle : #{z ∈ s.erase m₁ | z ≤ y} = #{z ∈ s.erase m₁ | z < y} + 1 := by
       rw [← card_insert_of_notMem (by simp : y ∉ {z ∈ s.erase m₁ | z < y})]
       congr 1

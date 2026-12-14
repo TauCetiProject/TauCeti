@@ -169,7 +169,7 @@ theorem sup_filter_le_eq_of_le {P Q : Finpartition a} {b : α} [DecidablePred (�
     obtain ⟨d, hd, hcd⟩ := le_def.1 h c hcQ
     exact hcd.trans (Finset.le_sup (f := id) (Finset.mem_erase.2 ⟨fun h' => hcb (h' ▸ hcd), hd⟩))
   have hdisj : Disjoint b ({c ∈ Q.parts | ¬c ≤ b}.sup id) :=
-    (P.supIndep (Finset.erase_subset b P.parts) hb (Finset.notMem_erase b P.parts)).mono_right hT
+    (Finset.supIndep_iff_disjoint_erase.mp P.supIndep b hb).mono_right hT
   have hle : b ≤ {c ∈ Q.parts | c ≤ b}.sup id ⊔ {c ∈ Q.parts | ¬c ≤ b}.sup id := by
     rw [← Finset.sup_union, Finset.filter_union_filter_not_eq, Q.sup_parts]
     exact P.le hb
@@ -244,23 +244,8 @@ section DistribLattice
 
 variable {α : Type*} [DistribLattice α] [OrderBot α] {a : α}
 
-/-- If every part of a finite partition of `a` lies below `b` or is disjoint from it, and `b ≤ a`,
-then `b` is the supremum of the parts below it. -/
-theorem sup_filter_le_eq {b : α} (P : Finpartition a) [DecidablePred (· ≤ b)] (hb : b ≤ a)
-    (hP : ∀ p ∈ P.parts, p ≤ b ∨ Disjoint p b) : {p ∈ P.parts | p ≤ b}.sup id = b := by
-  refine le_antisymm (Finset.sup_le fun p hp => (Finset.mem_filter.1 hp).2) ?_
-  -- `b = b ⊓ a` distributes over the parts; the parts disjoint from `b` contribute `⊥`.
-  calc b = P.parts.sup fun p => b ⊓ id p := by
-        rw [← Finset.sup_inf_distrib_left, P.sup_parts, inf_eq_left.2 hb]
-    _ ≤ {p ∈ P.parts | p ≤ b}.sup id := Finset.sup_le fun p hp => by
-        rcases hP p hp with h | h
-        · exact inf_le_right.trans (Finset.le_sup (f := id) (Finset.mem_filter.2 ⟨hp, h⟩))
-        · simp [h.symm.eq_bot]
-
-variable [DecidableEq α]
-
 /-- The number of parts in a common refinement is at most the product of the two part counts. -/
-theorem card_parts_inf_le_mul (P Q : Finpartition a) :
+theorem card_parts_inf_le_mul [DecidableEq α] (P Q : Finpartition a) :
     (P ⊓ Q).parts.card ≤ P.parts.card * Q.parts.card := by
   rw [Finpartition.parts_inf]
   exact Finset.card_erase_le.trans
@@ -268,7 +253,7 @@ theorem card_parts_inf_le_mul (P Q : Finpartition a) :
 
 /-- If every part of `P` lies below `c` or is disjoint from `c`, then restricting `P` to `c` keeps
 exactly the parts below `c`. -/
-theorem parts_restrict_of_forall_le_or_disjoint {P : Finpartition a} {c : α}
+theorem parts_restrict_of_forall_le_or_disjoint [DecidableEq α] {P : Finpartition a} {c : α}
     [DecidablePred (· ≤ c)] (hc : c ≤ a) (hP : ∀ d ∈ P.parts, d ≤ c ∨ Disjoint d c) :
     (P.restrict hc).parts = {d ∈ P.parts | d ≤ c} := by
   ext x
@@ -282,6 +267,15 @@ theorem parts_restrict_of_forall_le_or_disjoint {P : Finpartition a} {c : α}
   · rintro ⟨hx, hxc⟩
     exact ⟨P.ne_bot hx, x, hx, inf_eq_left.2 hxc⟩
 
+/-- If every part of a finite partition of `a` lies below `b` or is disjoint from it, and `b ≤ a`,
+then `b` is the supremum of the parts below it. -/
+theorem sup_filter_le_eq {b : α} (P : Finpartition a) [DecidablePred (· ≤ b)] (hb : b ≤ a)
+    (hP : ∀ p ∈ P.parts, p ≤ b ∨ Disjoint p b) : {p ∈ P.parts | p ≤ b}.sup id = b := by
+  classical
+  rw [← parts_restrict_of_forall_le_or_disjoint hb hP, sup_parts]
+
+variable [DecidableEq α]
+
 /-- Restricting a finite partition to one of its parts gives the partition of that part into one
 part. -/
 @[simp]
@@ -292,16 +286,6 @@ theorem restrict_of_mem_parts {P : Finpartition a} {b : α} (hb : b ∈ P.parts)
   rw [parts_restrict_of_forall_le_or_disjoint (P.le hb) fun _ hd =>
     le_or_disjoint_of_le le_rfl hd hb]
   exact mem_filter.2 ⟨hb, le_rfl⟩
-
-/-- Restricting `P.extend`, the partition `P` of `a` with the extra part `b`, back to `a` recovers
-`P`. -/
-@[simp]
-theorem restrict_extend {b c : α} (P : Finpartition a) (hb : b ≠ ⊥) (hab : Disjoint a b)
-    (hc : a ⊔ b = c) : (P.extend hb hab hc).restrict (hc ▸ le_sup_left) = P := by
-  ext x
-  rw [parts_restrict, extend_parts, Finset.image_insert, inf_comm, hab.eq_bot,
-    Finset.image_congr (f := (· ⊓ a)) (g := id) fun y hy => inf_eq_left.2 (P.le hy),
-    Finset.image_id, Finset.erase_insert P.bot_notMem]
 
 /-- Restricting the juxtaposition `P.bind Q` to a part `b` of `P` recovers `Q b`. -/
 @[simp]
@@ -347,6 +331,18 @@ theorem parts_restrict_of_disjoint_sup {P : Finpartition a} {b c : α} (hb : b �
   refine and_congr_left fun hd =>
     ⟨fun hdc => (hbc.mono_right hdc).symm.ne (P.ne_bot hd), hle hd⟩
 
+/-- Restricting `P.extend`, the partition `P` of `a` with the extra part `b`, back to `a` recovers
+`P`. -/
+@[simp]
+theorem restrict_extend {b c : α} (P : Finpartition a) (hb : b ≠ ⊥) (hab : Disjoint a b)
+    (hc : a ⊔ b = c) : (P.extend hb hab hc).restrict (hc ▸ le_sup_left) = P := by
+  have hmem : b ∈ (P.extend hb hab hc).parts := by
+    rw [extend_parts]
+    exact mem_insert_self _ _
+  apply Finpartition.ext
+  rw [parts_restrict_of_disjoint_sup hmem hab.symm ((sup_comm b a).trans hc), extend_parts,
+    Finset.erase_insert (fun h => hb (hab.symm.eq_bot_of_le (P.le h)))]
+
 end DistribLattice
 
 section GeneralizedBooleanAlgebra
@@ -358,7 +354,7 @@ when it is `⊥`). -/
 def splitPartition [DecidableEq α] (a b : α) : Finpartition a :=
   ofErase {a ⊓ b, a \ b}
     (Set.PairwiseDisjoint.supIndep (by
-      simp [Set.pairwiseDisjoint_insert, disjoint_sdiff_self_right.mono_left inf_le_right]))
+      simp [Set.pairwiseDisjoint_insert, disjoint_inf_sdiff]))
     (by simp [sup_inf_sdiff])
 
 /-- The parts of `splitPartition a b` are `a ⊓ b` and `a \ b`, with `⊥` omitted. -/
@@ -378,7 +374,7 @@ theorem parts_splitPartition_of_le [DecidableEq α] {a b : α} (hba : b ≤ a) (
 theorem card_parts_splitPartition_le [DecidableEq α] (a b : α) :
     (splitPartition a b).parts.card ≤ 2 := by
   rw [parts_splitPartition]
-  exact Finset.card_erase_le.trans (Finset.card_insert_le _ _ |>.trans_eq (by simp))
+  exact Finset.card_erase_le.trans Finset.card_le_two
 
 /-- A non-bottom element below `a` is a part of `splitPartition a b`. -/
 theorem mem_parts_splitPartition_of_ne_bot [DecidableEq α] {a b : α} (hba : b ≤ a) (hb : b ≠ ⊥) :

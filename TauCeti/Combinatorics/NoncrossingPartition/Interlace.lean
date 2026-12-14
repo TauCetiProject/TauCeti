@@ -420,13 +420,14 @@ private theorem exists_forall_toLex_mem_part_iff (c c' : α) :
   set T : Finset (α ×ₗ Bool) := {p ∈ s.interlace | c < (ofLex p).1 ∧ (ofLex p).1 ≤ c'}
   have hT {x : α} (hx : x ∈ s) (b : Bool) : toLex (x, b) ∈ T ↔ c < x ∧ x ≤ c' := by
     simp [T, hx]
-  have hTconv : ∀ p ∈ T, ∀ r ∈ T, ∀ q ∈ s.interlace, p < q → q < r → q ∈ T :=
-    fun p hp r hr q hq hpq hqr => by
-      simp only [T, mem_filter] at hp hr ⊢
-      exact ⟨hq, hp.2.1.trans_le (Prod.Lex.monotone_fst_ofLex hpq.le),
-        (Prod.Lex.monotone_fst_ofLex hqr.le).trans hr.2.2⟩
-  refine ⟨⟨splitPartition _ T, isNoncrossing_splitPartition hTconv⟩,
-    fun x hx y hy b b' => ?_⟩
+  have hnc : (splitPartition s.interlace T).IsNoncrossing := by
+    apply isNoncrossing_splitPartition
+    rw [inter_eq_right.2 (filter_subset _ _)]
+    intro p hp r hr q hq hpq hqr
+    simp only [T, mem_filter] at hp hr ⊢
+    exact ⟨hq, hp.2.1.trans_le (Prod.Lex.monotone_fst_ofLex hpq.le),
+      (Prod.Lex.monotone_fst_ofLex hqr.le).trans hr.2.2⟩
+  refine ⟨⟨splitPartition _ T, hnc⟩, fun x hx y hy b b' => ?_⟩
   by_cases hxT : c < x ∧ x ≤ c'
   · rw [part_splitPartition_of_subset_of_mem (filter_subset _ _) ((hT hx b).2 hxT), hT hy]
     exact ⟨fun h => iff_of_true h hxT, fun h => h.2 hxT⟩
