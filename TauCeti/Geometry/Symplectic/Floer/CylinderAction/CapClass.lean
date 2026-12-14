@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Symplectic.Floer.Cap.Asymptotic.Cylinder.Area
 public import TauCeti.Geometry.Symplectic.Floer.CylinderAction
 import TauCeti.Geometry.Symplectic.Floer.Manifold.Integral
 import TauCeti.MeasureTheory.Integral.IntegralEqImproper
+import TauCeti.Topology.Constructions.SumProd
 import TauCeti.Topology.Homotopy.CylinderLoops.Integral
 
 /-!
@@ -93,7 +94,7 @@ variable {E G V₀ V₁ : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [Top
   {Ks Kt : ℝ × ℝ → M → ℝ} {H₀ H₁ : ℝ → M → ℝ} {c₀ : ℝ} {u : ℝ × ℝ → M}
   {Φ₀ : PartialDiffeomorph I 𝓘(ℝ, V₀) M V₀ ((⊤ : ℕ∞) : WithTop ℕ∞)} {ξ₀ : ℝ → V₀}
   {Φ₁ : PartialDiffeomorph I 𝓘(ℝ, V₁) M V₁ ((⊤ : ℕ∞) : WithTop ℕ∞)} {ξ₁ : ℝ → V₁}
-  {x₀ x₁ y : M} {γ₀ : Path x₀ x₀} {γ₁ : Path x₁ x₁} {γ : Path y y}
+  {x₀ x₁ : M} {γ₀ : Path x₀ x₀} {γ₁ : Path x₁ x₁}
 
 /-- **The energies over growing rectangles.** Under the hypotheses of
 `integral_floerEnergyDensity_eq_action_sub_action`, without integrability of the energy density,
@@ -118,12 +119,10 @@ private theorem tendsto_setIntegral_floerEnergyDensity_Icc_prod (hω : ω.IsNond
     (hξΦ₁ : ∀ t, ξ₁ t ∈ Φ₁.target) (hsrc₁ : ∀ᶠ s in atTop, ∀ t, u (s, t) ∈ Φ₁.source)
     (hconv₁ : ∀ ε > 0, ∀ᶠ s in atTop, ∀ t, ‖Φ₁ (u (s, t)) - ξ₁ t‖ +
       ‖fderiv ℝ (Φ₁ ∘ u) (s, t) - (ContinuousLinearMap.snd ℝ ℝ ℝ).smulRight (deriv ξ₁ t)‖ ≤ ε)
-    (hγ : ∀ t : unitInterval, γ t = u (0, t))
     (ha₀ : ∀ b, a (hurewiczIntHom M x₀ 1 b) = sphereIntegralHom x₀ hσ hdσ b)
     (ha₁ : ∀ b, a (hurewiczIntHom M x₁ 1 b) = sphereIntegralHom x₁ hσ hdσ b)
     (hc₀ : ∃ v, IsSmoothBasedCap I γ₀ v) (hc₁ : ∃ v, IsSmoothBasedCap I γ₁ v)
-    (hc : ∃ v, IsSmoothBasedCap I γ v) (κ₀ : SphericalCapClass a c γ₀)
-    (κ₁ : SphericalCapClass a c γ₁) :
+    (κ₀ : SphericalCapClass a c γ₀) (κ₁ : SphericalCapClass a c γ₁) :
     Tendsto (fun T ↦ ∫ z in Icc (-T) T ×ˢ Icc 0 1, ω.floerEnergyDensity Ks Kt u z) atTop
       (𝓝 (SphericalCapClass.action hσ hdσ ha₁ H₁ hc₁ κ₁ -
         SphericalCapClass.action hσ hdσ ha₀ H₀ hc₀ κ₀ +
@@ -132,12 +131,12 @@ private theorem tendsto_setIntegral_floerEnergyDensity_Icc_prod (hω : ω.IsNond
         ∫ z in univ ×ˢ Icc 0 1, ω.hamiltonianCurvature Ks Kt z (u z))) := by
   -- The end Hamiltonians are restrictions of `K_t`, hence continuous.
   have hH₀c : Continuous (uncurry H₀) :=
-    Floer.continuous_uncurry_of_eq hKt.continuous fun t ↦ hK₀ (-c₀, t) le_rfl
+    continuous_uncurry_of_eq hKt.continuous fun t ↦ hK₀ (-c₀, t) le_rfl
   have hH₁c : Continuous (uncurry H₁) :=
-    Floer.continuous_uncurry_of_eq hKt.continuous fun t ↦ hK₁ (c₀, t) le_rfl
+    continuous_uncurry_of_eq hKt.continuous fun t ↦ hK₁ (c₀, t) le_rfl
   -- The symplectic area over `[-T, T] × [0, 1]` converges to the change of area along `u`.
   have hA := SphericalCapClass.tendsto_rectangleIntegral_area_transportAlong_sub_area hu hup h₀ h₁
-    hξ₀ hξp₀ hξΦ₀ hsrc₀ hconv₀ hξ₁ hξp₁ hξΦ₁ hsrc₁ hconv₁ hγ ha₀ ha₁ hc₀ hc₁ hc κ₁
+    hξ₀ hξp₀ hξΦ₀ hsrc₀ hconv₀ hξ₁ hξp₁ hξΦ₁ hsrc₁ hconv₁ ha₀ ha₁ hc₀ hc₁ κ₁
   -- The Hamiltonian terms at the two ends converge to those of the asymptotic loops.
   have hh₁ := tendsto_intervalIntegral_of_tendsto_cylinderLoops hH₁c hu.continuous h₁
   have hh₀ := (tendsto_intervalIntegral_of_tendsto_cylinderLoops hH₀c hu.continuous h₀).comp
@@ -175,9 +174,8 @@ loops
 
 where `A_H` is the capped action `TauCeti.Floer.SphericalCapClass.action`, `κ₁ ⊔_u` the cap class
 of `γ₀` lifted from `κ₁` along `u`, and `a(κ₁ ⊔_u -ᵥ κ₀)` the area `TauCeti.Floer.PeriodGroup.area`
-of the class of `u` relative to the two cap classes. The smooth based cap `hc` of the loop `γ` of
-`u` at height `0` enters the lift, and `hc₀`, `hc₁` those of the asymptotic loops define their
-actions. -/
+of the class of `u` relative to the two cap classes. The smooth based caps `hc₀`, `hc₁` of the
+asymptotic loops define their actions. -/
 theorem integral_floerEnergyDensity_eq_action_sub_action (hω : ω.IsNondegenerate)
     (hKs : ContMDiff (𝓘(ℝ, ℝ × ℝ).prod I) 𝓘(ℝ) 1 (uncurry Ks))
     (hKt : ContMDiff (𝓘(ℝ, ℝ × ℝ).prod I) 𝓘(ℝ) 1 (uncurry Kt))
@@ -198,12 +196,10 @@ theorem integral_floerEnergyDensity_eq_action_sub_action (hω : ω.IsNondegenera
     (hξΦ₁ : ∀ t, ξ₁ t ∈ Φ₁.target) (hsrc₁ : ∀ᶠ s in atTop, ∀ t, u (s, t) ∈ Φ₁.source)
     (hconv₁ : ∀ ε > 0, ∀ᶠ s in atTop, ∀ t, ‖Φ₁ (u (s, t)) - ξ₁ t‖ +
       ‖fderiv ℝ (Φ₁ ∘ u) (s, t) - (ContinuousLinearMap.snd ℝ ℝ ℝ).smulRight (deriv ξ₁ t)‖ ≤ ε)
-    (hγ : ∀ t : unitInterval, γ t = u (0, t))
     (ha₀ : ∀ b, a (hurewiczIntHom M x₀ 1 b) = sphereIntegralHom x₀ hσ hdσ b)
     (ha₁ : ∀ b, a (hurewiczIntHom M x₁ 1 b) = sphereIntegralHom x₁ hσ hdσ b)
     (hc₀ : ∃ v, IsSmoothBasedCap I γ₀ v) (hc₁ : ∃ v, IsSmoothBasedCap I γ₁ v)
-    (hc : ∃ v, IsSmoothBasedCap I γ v) (κ₀ : SphericalCapClass a c γ₀)
-    (κ₁ : SphericalCapClass a c γ₁) :
+    (κ₀ : SphericalCapClass a c γ₀) (κ₁ : SphericalCapClass a c γ₁) :
     ∫ z in univ ×ˢ Icc 0 1, ω.floerEnergyDensity Ks Kt u z =
       SphericalCapClass.action hσ hdσ ha₁ H₁ hc₁ κ₁ -
         SphericalCapClass.action hσ hdσ ha₀ H₀ hc₀ κ₀ +
@@ -213,7 +209,7 @@ theorem integral_floerEnergyDensity_eq_action_sub_action (hω : ω.IsNondegenera
   tendsto_nhds_unique
     (tendsto_setIntegral_Icc_prod tendsto_neg_atTop_atBot tendsto_id measurableSet_Icc hE)
     (tendsto_setIntegral_floerEnergyDensity_Icc_prod hω hKs hKt hK₀ hK₁ hu hup hKsu hR h₀ h₁ hξ₀
-      hξp₀ hξΦ₀ hsrc₀ hconv₀ hξ₁ hξp₁ hξΦ₁ hsrc₁ hconv₁ hγ ha₀ ha₁ hc₀ hc₁ hc κ₀ κ₁)
+      hξp₀ hξΦ₀ hsrc₀ hconv₀ hξ₁ hξp₁ hξΦ₁ hsrc₁ hconv₁ ha₀ ha₁ hc₀ hc₁ κ₀ κ₁)
 
 /-- **The energy cutoff of a Floer cylinder at cap classes of its asymptotic loops.** Under the
 hypotheses of `integral_floerEnergyDensity_eq_action_sub_action`, without integrability of the
@@ -243,12 +239,10 @@ theorem integrableOn_floerEnergyDensity_and_setIntegral_le_action_sub_action_add
     (hξΦ₁ : ∀ t, ξ₁ t ∈ Φ₁.target) (hsrc₁ : ∀ᶠ s in atTop, ∀ t, u (s, t) ∈ Φ₁.source)
     (hconv₁ : ∀ ε > 0, ∀ᶠ s in atTop, ∀ t, ‖Φ₁ (u (s, t)) - ξ₁ t‖ +
       ‖fderiv ℝ (Φ₁ ∘ u) (s, t) - (ContinuousLinearMap.snd ℝ ℝ ℝ).smulRight (deriv ξ₁ t)‖ ≤ ε)
-    (hγ : ∀ t : unitInterval, γ t = u (0, t))
     (ha₀ : ∀ b, a (hurewiczIntHom M x₀ 1 b) = sphereIntegralHom x₀ hσ hdσ b)
     (ha₁ : ∀ b, a (hurewiczIntHom M x₁ 1 b) = sphereIntegralHom x₁ hσ hdσ b)
     (hc₀ : ∃ v, IsSmoothBasedCap I γ₀ v) (hc₁ : ∃ v, IsSmoothBasedCap I γ₁ v)
-    (hc : ∃ v, IsSmoothBasedCap I γ v) (κ₀ : SphericalCapClass a c γ₀)
-    (κ₁ : SphericalCapClass a c γ₁)
+    (κ₀ : SphericalCapClass a c γ₀) (κ₁ : SphericalCapClass a c γ₁)
     {C : ℝ} (hC : -C ≤ ∫ z in univ ×ˢ Icc 0 1, ω.hamiltonianCurvature Ks Kt z (u z))
     {J : ∀ z, AlmostComplexStructure (TangentSpace I (u z))}
     (hJ : ∀ z ∈ (univ : Set ℝ) ×ˢ Icc 0 1, (hω.symplecticFormAt (u z)).Tames (J z))
@@ -264,7 +258,7 @@ theorem integrableOn_floerEnergyDensity_and_setIntegral_le_action_sub_action_add
   have hnn : ∀ z ∈ (univ : Set ℝ) ×ˢ Icc 0 1, 0 ≤ ω.floerEnergyDensity Ks Kt u z :=
     fun z hz ↦ floerEnergyDensity_nonneg hω (hJ z hz) (hfloer z hz)
   have hlim := tendsto_setIntegral_floerEnergyDensity_Icc_prod hω hKs hKt hK₀ hK₁ hu hup hKsu hR h₀
-    h₁ hξ₀ hξp₀ hξΦ₀ hsrc₀ hconv₀ hξ₁ hξp₁ hξΦ₁ hsrc₁ hconv₁ hγ ha₀ ha₁ hc₀ hc₁ hc κ₀ κ₁
+    h₁ hξ₀ hξp₀ hξΦ₀ hsrc₀ hconv₀ hξ₁ hξp₁ hξΦ₁ hsrc₁ hconv₁ ha₀ ha₁ hc₀ hc₁ κ₀ κ₁
   -- The energies over `[-n, n] × [0, 1]` converge, so they are bounded, and the energy density is
   -- integrable.
   have hE : IntegrableOn (ω.floerEnergyDensity Ks Kt u) (univ ×ˢ Icc 0 1) :=
@@ -280,7 +274,7 @@ theorem integrableOn_floerEnergyDensity_and_setIntegral_le_action_sub_action_add
       ((ae_restrict_iff' (MeasurableSet.univ.prod measurableSet_Icc)).2 (ae_of_all _ hnn))
       (Eventually.of_forall hΩ)
   rw [integral_floerEnergyDensity_eq_action_sub_action hω hKs hKt hK₀ hK₁ hu hup hKsu hE hR h₀ h₁
-    hξ₀ hξp₀ hξΦ₀ hsrc₀ hconv₀ hξ₁ hξp₁ hξΦ₁ hsrc₁ hconv₁ hγ ha₀ ha₁ hc₀ hc₁ hc κ₀ κ₁] at hmono
+    hξ₀ hξp₀ hξΦ₀ hsrc₀ hconv₀ hξ₁ hξp₁ hξΦ₁ hsrc₁ hconv₁ ha₀ ha₁ hc₀ hc₁ κ₀ κ₁] at hmono
   linarith
 
 /-- **The capped actions of a Floer cylinder are bounded below.** Under the hypotheses of
@@ -311,12 +305,10 @@ theorem neg_le_action_sub_action_of_isComplexLinearMap (hω : ω.IsNondegenerate
     (hξΦ₁ : ∀ t, ξ₁ t ∈ Φ₁.target) (hsrc₁ : ∀ᶠ s in atTop, ∀ t, u (s, t) ∈ Φ₁.source)
     (hconv₁ : ∀ ε > 0, ∀ᶠ s in atTop, ∀ t, ‖Φ₁ (u (s, t)) - ξ₁ t‖ +
       ‖fderiv ℝ (Φ₁ ∘ u) (s, t) - (ContinuousLinearMap.snd ℝ ℝ ℝ).smulRight (deriv ξ₁ t)‖ ≤ ε)
-    (hγ : ∀ t : unitInterval, γ t = u (0, t))
     (ha₀ : ∀ b, a (hurewiczIntHom M x₀ 1 b) = sphereIntegralHom x₀ hσ hdσ b)
     (ha₁ : ∀ b, a (hurewiczIntHom M x₁ 1 b) = sphereIntegralHom x₁ hσ hdσ b)
     (hc₀ : ∃ v, IsSmoothBasedCap I γ₀ v) (hc₁ : ∃ v, IsSmoothBasedCap I γ₁ v)
-    (hc : ∃ v, IsSmoothBasedCap I γ v) (κ₀ : SphericalCapClass a c γ₀)
-    (κ₁ : SphericalCapClass a c γ₁)
+    (κ₀ : SphericalCapClass a c γ₀) (κ₁ : SphericalCapClass a c γ₁)
     {C : ℝ} (hC : -C ≤ ∫ z in univ ×ˢ Icc 0 1, ω.hamiltonianCurvature Ks Kt z (u z))
     {J : ∀ z, AlmostComplexStructure (TangentSpace I (u z))}
     (hJ : ∀ z ∈ (univ : Set ℝ) ×ˢ Icc 0 1, (hω.symplecticFormAt (u z)).Tames (J z))
@@ -327,8 +319,8 @@ theorem neg_le_action_sub_action_of_isComplexLinearMap (hω : ω.IsNondegenerate
         PeriodGroup.area _ _ (SphericalCapClass.transportAlong (cylinderLoopHomotopy hu.continuous
           (apply_mk_zero_eq_apply_mk_one hup) h₀ h₁) κ₁ -ᵥ κ₀) := by
   have h := (integrableOn_floerEnergyDensity_and_setIntegral_le_action_sub_action_add hω hKs hKt
-    hK₀ hK₁ hu hup hKsu hR h₀ h₁ hξ₀ hξp₀ hξΦ₀ hsrc₀ hconv₀ hξ₁ hξp₁ hξΦ₁ hsrc₁ hconv₁ hγ ha₀ ha₁
-    hc₀ hc₁ hc κ₀ κ₁ hC hJ hfloer (empty_subset _)).2
+    hK₀ hK₁ hu hup hKsu hR h₀ h₁ hξ₀ hξp₀ hξΦ₀ hsrc₀ hconv₀ hξ₁ hξp₁ hξΦ₁ hsrc₁ hconv₁ ha₀ ha₁
+    hc₀ hc₁ κ₀ κ₁ hC hJ hfloer (empty_subset _)).2
   rw [Measure.restrict_empty, integral_zero_measure] at h
   linarith
 

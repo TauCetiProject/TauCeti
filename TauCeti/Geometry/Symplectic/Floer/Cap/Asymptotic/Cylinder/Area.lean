@@ -97,11 +97,16 @@ private theorem tendsto_rectangleIntegral_area_transportAlong_transportAlong_sub
     (F₀ : ContinuousMap.HomotopyWith γ.toContinuousMap γ₀.toContinuousMap fun g ↦ g 0 = g 1)
     (hF₀ : ∀ r t : unitInterval, (r : ℝ) ∈ Ioo 0 1 →
       F₀ (r, t) = u (-max (Real.log (r / (1 - r))) 0, t))
-    (hc₀ : ∃ v, IsSmoothBasedCap I γ₀ v) (hc₁ : ∃ v, IsSmoothBasedCap I γ₁ v)
-    (hc : ∃ v, IsSmoothBasedCap I γ v) (D : RawCap γ₁) :
+    (hγ : ∀ t : unitInterval, γ t = u (0, t))
+    (hc₀ : ∃ v, IsSmoothBasedCap I γ₀ v) (hc₁ : ∃ v, IsSmoothBasedCap I γ₁ v) (D : RawCap γ₁) :
     Tendsto (fun T ↦ rectangleIntegral σ u (-T, 0) (T, 1)) atTop
       (𝓝 (RawCap.area σ hc₀ (RawCap.transportAlong F₀ (RawCap.transportAlong F₁ D)) -
         RawCap.area σ hc₁ D)) := by
+  -- The loop `γ` is smooth, and capped by `D` lifted along `F₁`, so it has a smooth based cap.
+  have hc : ∃ v, IsSmoothBasedCap I γ v :=
+    exists_isSmoothBasedCap_iff.2 ⟨RawCap.nonempty_iff.1 ⟨RawCap.transportAlong F₁ D⟩,
+      fun t ↦ u (0, t), hu.comp (contDiff_const.prodMk contDiff_id).contMDiff,
+      fun t ↦ hup (0, t), fun t ↦ (hγ t).symm⟩
   -- The upper half: lifting back along the reverse of `F₁` returns `D`.
   have h₁ := RawCap.tendsto_rectangleIntegral_area_sub_area_transportAlong hσ hdσ hu hup hξ₁ hξp₁
     hξΦ₁ hsrc₁ hconv₁ F₁.symm hF₁ hc hc₁ (RawCap.transportAlong F₁ D)
@@ -131,7 +136,7 @@ the plane of period one in its second coordinate into a compact manifold, whose 
 does the reflected cylinder `(s, t) ↦ Φ₀ (u(-s, t))` to that of `ξ₀`, as for a Floer cylinder at
 nondegenerate orbits. Let `σ` be a closed `C¹` two-form and `ω` a homomorphism on `H₂(M; ℤ)`
 which is the integral of `σ` on spherical classes based at the base points of `γ₀` and `γ₁`. If
-`γ₀`, `γ₁` and the loop `γ` of `u` at height `0` have smooth based caps, then for every cap class
+`γ₀` and `γ₁` have smooth based caps, then for every cap class
 `q` of `γ₁` the integrals of `σ` over `u` on `[-T, T] × [0, 1]` converge to the area of the cap
 class of `γ₀` lifted from `q` along `u` minus the area of `q`. -/
 theorem tendsto_rectangleIntegral_area_transportAlong_sub_area
@@ -148,21 +153,23 @@ theorem tendsto_rectangleIntegral_area_transportAlong_sub_area
     (hξΦ₁ : ∀ t, ξ₁ t ∈ Φ₁.target) (hsrc₁ : ∀ᶠ s in atTop, ∀ t, u (s, t) ∈ Φ₁.source)
     (hconv₁ : ∀ ε > 0, ∀ᶠ s in atTop, ∀ t, ‖Φ₁ (u (s, t)) - ξ₁ t‖ +
       ‖fderiv ℝ (Φ₁ ∘ u) (s, t) - (ContinuousLinearMap.snd ℝ ℝ ℝ).smulRight (deriv ξ₁ t)‖ ≤ ε)
-    (hγ : ∀ t : unitInterval, γ t = u (0, t))
     (hω₀ : ∀ a, ω (hurewiczIntHom M x₀ 1 a) = sphereIntegralHom x₀ hσ hdσ a)
     (hω₁ : ∀ a, ω (hurewiczIntHom M x₁ 1 a) = sphereIntegralHom x₁ hσ hdσ a)
     (hc₀ : ∃ v, IsSmoothBasedCap I γ₀ v) (hc₁ : ∃ v, IsSmoothBasedCap I γ₁ v)
-    (hc : ∃ v, IsSmoothBasedCap I γ v) (q : SphericalCapClass ω c γ₁) :
+    (q : SphericalCapClass ω c γ₁) :
     Tendsto (fun T ↦ rectangleIntegral σ u (-T, 0) (T, 1)) atTop
       (𝓝 (area hσ hdσ hω₀ hc₀ (transportAlong (cylinderLoopHomotopy hu.continuous
           (apply_mk_zero_eq_apply_mk_one hup) h₀ h₁) q) - area hσ hdσ hω₁ hc₁ q)) := by
   induction q using induction_on with | h D => ?_
-  -- Cut the cylinder at the height `0`.
+  -- Cut the cylinder at the height `0`, whose loop is `γ`.
+  obtain ⟨γ, hγ⟩ : ∃ γ : Path (u (0, 0)) (u (0, 0)), ∀ t : unitInterval, γ t = u (0, t) :=
+    ⟨⟨⟨fun t ↦ u (0, t), hu.continuous.comp (by fun_prop)⟩, by simp,
+      by simp [apply_mk_zero_eq_apply_mk_one hup]⟩, fun _ ↦ rfl⟩
   rw [← transportAlong_cylinderLoopHomotopy_min_transportAlong_max hu.continuous
       (apply_mk_zero_eq_apply_mk_one hup) h₀ h₁ 0 hγ,
     transportAlong_mk, transportAlong_mk, area_mk, area_mk]
   refine tendsto_rectangleIntegral_area_transportAlong_transportAlong_sub hσ hdσ hu hup hξ₀ hξp₀
-    hξΦ₀ hsrc₀ hconv₀ hξ₁ hξp₁ hξΦ₁ hsrc₁ hconv₁ _ (fun r t hr ↦ ?_) _ (fun r t hr ↦ ?_) hc₀ hc₁ hc
+    hξΦ₀ hsrc₀ hconv₀ hξ₁ hξp₁ hξΦ₁ hsrc₁ hconv₁ _ (fun r t hr ↦ ?_) _ (fun r t hr ↦ ?_) hγ hc₀ hc₁
     D
   · -- The reversed upper half is traced by `u` along `[0, ∞)`.
     rw [ContinuousMap.HomotopyWith.symm_apply]
@@ -195,11 +202,9 @@ theorem area_transportAlong_cylinderLoopHomotopy_eq_add_setIntegral
     (hξΦ₁ : ∀ t, ξ₁ t ∈ Φ₁.target) (hsrc₁ : ∀ᶠ s in atTop, ∀ t, u (s, t) ∈ Φ₁.source)
     (hconv₁ : ∀ ε > 0, ∀ᶠ s in atTop, ∀ t, ‖Φ₁ (u (s, t)) - ξ₁ t‖ +
       ‖fderiv ℝ (Φ₁ ∘ u) (s, t) - (ContinuousLinearMap.snd ℝ ℝ ℝ).smulRight (deriv ξ₁ t)‖ ≤ ε)
-    (hγ : ∀ t : unitInterval, γ t = u (0, t))
     (hω₀ : ∀ a, ω (hurewiczIntHom M x₀ 1 a) = sphereIntegralHom x₀ hσ hdσ a)
     (hω₁ : ∀ a, ω (hurewiczIntHom M x₁ 1 a) = sphereIntegralHom x₁ hσ hdσ a)
     (hc₀ : ∃ v, IsSmoothBasedCap I γ₀ v) (hc₁ : ∃ v, IsSmoothBasedCap I γ₁ v)
-    (hc : ∃ v, IsSmoothBasedCap I γ v)
     (hint : IntegrableOn (fun z ↦ σ (u z) ![mfderiv 𝓘(ℝ, ℝ × ℝ) I u z (1, 0),
       mfderiv 𝓘(ℝ, ℝ × ℝ) I u z (0, 1)]) (univ ×ˢ Icc 0 1))
     (q : SphericalCapClass ω c γ₁) :
@@ -210,7 +215,7 @@ theorem area_transportAlong_cylinderLoopHomotopy_eq_add_setIntegral
   have e := tendsto_nhds_unique ((tendsto_setIntegral_Icc_prod tendsto_neg_atTop_atBot tendsto_id
     measurableSet_Icc hint).congr' ?_)
     (tendsto_rectangleIntegral_area_transportAlong_sub_area hu hup h₀ h₁ hξ₀ hξp₀ hξΦ₀ hsrc₀
-      hconv₀ hξ₁ hξp₁ hξΦ₁ hsrc₁ hconv₁ hγ hω₀ hω₁ hc₀ hc₁ hc q)
+      hconv₀ hξ₁ hξp₁ hξΦ₁ hsrc₁ hconv₁ hω₀ hω₁ hc₀ hc₁ q)
   · rw [e]
     abel
   · filter_upwards [eventually_ge_atTop 0] with T hT

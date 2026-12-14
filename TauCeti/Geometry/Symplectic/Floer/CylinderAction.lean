@@ -18,6 +18,7 @@ import TauCeti.MeasureTheory.Integral.DominatedConvergence
 import TauCeti.MeasureTheory.Integral.IntegralEqImproper
 import TauCeti.MeasureTheory.Integral.Rectangle
 import TauCeti.Order.Monotone.Basic
+import TauCeti.Topology.Constructions.SumProd
 
 /-!
 # The energy of Floer cylinders in a manifold and the action of their loops
@@ -295,17 +296,6 @@ theorem contMDiff_uncurry_reparam {n : ℕ∞} {K : ℝ × ℝ → M → ℝ} {�
     ContMDiff (𝓘(ℝ, ℝ × ℝ).prod I) 𝓘(ℝ) n (uncurry fun w : ℝ × ℝ ↦ K (β w.1, w.2)) :=
   hK.comp ((((hβ.comp contDiff_fst).prodMk contDiff_snd).contMDiff.comp contMDiff_fst).prodMk
     contMDiff_snd)
-
-/-- **The slices of a continuous homotopy are continuous.** If `G` is jointly continuous and
-`G(c, ·) = H`, then `H` is jointly continuous; in particular so are the ends `H₀ = G(a, ·)` and
-`H₁ = G(b, ·)` of a homotopy constant outside `[a, b]`. -/
-theorem continuous_uncurry_of_eq {X : Type*} [TopologicalSpace X] {G : ℝ × ℝ → X → ℝ}
-    {H : ℝ → X → ℝ} {c : ℝ} (hG : Continuous (uncurry G)) (hc : ∀ t, G (c, t) = H t) :
-    Continuous (uncurry H) := by
-  have h : uncurry H = fun p : ℝ × X ↦ uncurry G ((c, p.1), p.2) :=
-    funext fun ⟨t, y⟩ ↦ by simp [hc]
-  rw [h]
-  exact hG.comp (by fun_prop)
 
 /-- **The integrated curvature of a homotopy along a map.** Let `G_z`, `z = (s, t)`, be a `C¹`
 family of Hamiltonians on a manifold and `u` a `C¹` map. If `-∂_s G(s, t, u(s, t)) ≤ c(s)` on
@@ -1236,9 +1226,9 @@ theorem IsNondegenerate.integral_floerEnergyDensity_univ_prod (hω : ω.IsNondeg
         ∫ z in univ ×ˢ Icc 0 1, ω.hamiltonianCurvature Ks Kt z (u z) := by
   -- The end Hamiltonians are restrictions of `K_t`, hence continuous.
   have hH₀c : Continuous (uncurry H₀) :=
-    Floer.continuous_uncurry_of_eq hKt.continuous fun t ↦ hK₀ (-c, t) le_rfl
+    continuous_uncurry_of_eq hKt.continuous fun t ↦ hK₀ (-c, t) le_rfl
   have hH₁c : Continuous (uncurry H₁) :=
-    Floer.continuous_uncurry_of_eq hKt.continuous fun t ↦ hK₁ (c, t) le_rfl
+    continuous_uncurry_of_eq hKt.continuous fun t ↦ hK₁ (c, t) le_rfl
   -- Along converging loops, the Hamiltonian terms converge by dominated convergence.
   have hloop {H : ℝ → M → ℝ} (hHc : Continuous (uncurry H)) {B : ℝ}
       (hB : ∀ t ∈ Icc (0 : ℝ) 1, ∀ x, |H t x| ≤ B)
