@@ -172,6 +172,7 @@ theorem weightJumps_induced {E₀ : Type*} [Field E₀] (Φ₀ : CMType E₀) (f
   simp [weightJumps, mem_induced, InfinitePlace.comap_mk]
 
 /-- The trivial weight `0` of rank `N` has jumps `{0, 1, …, N - 1}` at every embedding. -/
+@[simp]
 theorem weightJumps_zero (Φ : CMType E) (N : ℕ) (σ : E →+* ℂ) :
     Φ.weightJumps (0 : EmbeddingWeight (InfinitePlace E) N) σ =
       (Multiset.range N).map (Nat.cast : ℕ → ℤ) := by
