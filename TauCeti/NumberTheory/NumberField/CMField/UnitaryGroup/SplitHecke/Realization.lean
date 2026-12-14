@@ -63,7 +63,7 @@ theorem IsHeckeOperatorOf.splitHeckeOperator_mul
       (ψ * (funLeft (trivial A (finiteAdelicUnitaryGroup E (Fin n)) A)
         (finiteAdelicUnitaryGroup E (Fin n))).splitHeckeOperator w hw m φ) := by
   have hstep := hT.heckeOperator_mul_of_leftInvariant (a := ofSplitPlace E (Fin n) w hw)
-    (HeckeRing.GLn.finite_support_indicator_doubleCoset_integralGL w
+    (w.finite_support_indicator_doubleCoset_integralGL
       (HeckeRing.GLn.minusculeDiag π n m))
     (fun h hh x ↦ hψ h (Set.mem_of_indicator_ne_zero hh) x) (fun v hv ↦ by
       have hm := h_mem v hv
