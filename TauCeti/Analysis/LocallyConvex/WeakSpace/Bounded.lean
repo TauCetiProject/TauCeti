@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Analysis.LocallyConvex.Bounded
 public import TauCeti.Analysis.LocallyConvex.IsWeak
-public import TauCeti.Analysis.Normed.Module.Seminorm.Basic
 public import TauCeti.Analysis.Normed.Module.WeakSpace.Bounded
 
 /-!
@@ -45,37 +44,6 @@ space is given by its continuous seminorms (`PolynormableSpace.withSeminorms`).
 public section
 
 open Bornology Set Topology
-
-namespace Seminorm
-
-variable {𝕜 E : Type*} [RCLike 𝕜] [AddCommGroup E] [Module 𝕜 E]
-
-/-- A seminorm `p` is bounded above on a set `s` if and only if every linear functional `f` with
-`‖f x‖ ≤ C * p x` for some constant `C` is bounded on `s`. No topology on `E` is involved. -/
-theorem bddAbove_image_iff_forall_dual (p : Seminorm 𝕜 E) {s : Set E} :
-    BddAbove (p '' s) ↔ ∀ f : Module.Dual 𝕜 E, (∃ C, ∀ x, ‖f x‖ ≤ C * p x) →
-      BddAbove ((fun x ↦ ‖f x‖) '' s) := by
-  refine ⟨fun ⟨M, hM⟩ f ⟨C, hC⟩ ↦ ⟨max C 0 * M, forall_mem_image.2 fun x hx ↦ ?_⟩, fun h ↦ ?_⟩
-  · calc ‖f x‖ ≤ C * p x := hC x
-      _ ≤ max C 0 * p x := by gcongr; exact le_max_left C 0
-      _ ≤ max C 0 * M := by gcongr; exact hM (mem_image_of_mem p hx)
-  -- Equip `E` with the seminormed structure of `p` and apply the uniform boundedness principle.
-  let : SeminormedAddCommGroup E := p.toAddGroupSeminorm.toSeminormedAddCommGroup
-  let : NormedSpace 𝕜 E := ⟨fun c x ↦ by
-    rw [p.norm_toSeminormedAddCommGroup, p.norm_toSeminormedAddCommGroup]
-    exact (map_smul_eq_mul p c x).le⟩
-  have hs : Bornology.IsBounded s := by
-    refine (TauCeti.NormedSpace.isBounded_iff_forall_dual_isBounded 𝕜).2 fun f ↦ ?_
-    obtain ⟨M, hM⟩ := h f.toLinearMap ⟨‖f‖, fun x ↦ by
-      simpa only [ContinuousLinearMap.coe_coe, p.norm_toSeminormedAddCommGroup] using
-        f.le_opNorm x⟩
-    exact isBounded_iff_forall_norm_le.2 ⟨M, forall_mem_image.2 fun x hx ↦ by
-      simpa using hM (mem_image_of_mem _ hx)⟩
-  obtain ⟨M, hM⟩ := isBounded_iff_forall_norm_le.1 hs
-  refine ⟨M, forall_mem_image.2 fun x hx ↦ ?_⟩
-  simpa only [p.norm_toSeminormedAddCommGroup] using hM x hx
-
-end Seminorm
 
 namespace TauCeti
 

@@ -18,8 +18,9 @@ convex, and that its continuous linear functionals are exactly the `x ↦ B x y`
 description, a set is bounded for `σ(E, F)` exactly when each `x ↦ ‖B x y‖` is bounded above on
 it (`LinearMap.IsWeak.isVonNBounded_iff`).
 
-Mathlib proves both facts for the type synonym `WeakBilin B` (`LinearMap.weakBilin_withSeminorms`
-and `LinearMap.dualEmbedding_surjective`), and the proofs here follow theirs. Stating them under
+Mathlib proves the first two facts for the type synonym `WeakBilin B`
+(`LinearMap.weakBilin_withSeminorms` and `LinearMap.dualEmbedding_surjective`), and the proofs here
+follow theirs; the boundedness criterion has no Mathlib counterpart. Stating them under
 `LinearMap.IsWeak` makes them apply to every space whose topology is a weak topology, such as
 `WeakBilin B` with `WeakBilin.pairing B`, `WeakSpace 𝕜 E` and `WeakDual 𝕜 E`, without passing
 through the definitional equality between such a synonym and its underlying type.
