@@ -53,7 +53,10 @@ isomorphism of rings of sections. -/
 theorem restrict_app_apply (D : Y.VectorField k) (U : X.Opens) (a : Γ(X, U)) :
     (D.restrict f).app U a =
       (f.appIso U).hom (D.app (f ''ᵁ U) ((f.appIso U).inv a)) := by
-  simp only [app_apply]
+  -- Postcomposition evaluates the sheaf morphism on each open. The component of
+  -- `restrictUnitIso f` is definitionally `(f.appIso U).hom`, through the fully faithful
+  -- forgetful functor used to construct that isomorphism.
+  simp only [app_apply, restrict, PresheafOfModulesOfCommRing.Derivation.postcomp_d_apply]
   exact congrArg (fun b ↦ (f.appIso U).hom b)
     (TauCeti.AlgebraicGeometry.restrictDerivation_d k f D U a)
 
@@ -78,13 +81,7 @@ theorem restrict_smul (c : k) (D : Y.VectorField k) :
     (c • D).restrict f = c • D.restrict f := by
   ext U : 1
   ext a
-  simp only [app_smul, smul_apply, restrict_app_apply, Algebra.smul_def, map_mul]
-  congr 1
-  simp only [RingHom.algebraMap_toAlgebra,
-    Scheme.Hom.appIso_hom, CommRingCat.comp_apply]
-  rw [Scheme.Modules.app_baseRingToStructurePresheaf]
-  exact ((X.baseRingToStructurePresheaf k).naturality_apply
-    (eqToHom (f.preimage_image_eq U).symm).op c).symm
+  simp [restrict_app_apply, Algebra.smul_def]
 
 /-- Restriction preserves the commutator bracket of vector fields. -/
 @[simp]
@@ -99,11 +96,8 @@ theorem restrict_lie (D E : Y.VectorField k) :
 theorem restrict_id (D : X.VectorField k) : D.restrict (𝟙 X) = D := by
   ext U : 1
   ext a
-  simp only [restrict_app_apply, Scheme.Hom.id_appIso]
-  simp only [Functor.mapIso_hom, Functor.mapIso_inv, Iso.op_hom, Iso.op_inv,
-    eqToIso.hom, eqToIso.inv]
-  rw [← D.app_map]
-  simp [← Functor.map_comp_apply]
+  simp [Scheme.Hom.id_appIso, -eqToHom_op, -Functor.map_comp, app_map,
+    ← Functor.map_comp_apply, ← op_comp]
 
 /-- Restricting along two open immersions is restricting along their composite. -/
 @[simp]
@@ -112,11 +106,8 @@ theorem restrict_comp {Z : Scheme.{u}} [Z.Over (Spec (.of k))]
     D.restrict (f ≫ g) = (D.restrict g).restrict f := by
   ext U : 1
   ext a
-  simp only [restrict_app_apply, Scheme.Hom.comp_appIso, Iso.trans_hom, Iso.trans_inv,
-    CommRingCat.comp_apply, Functor.mapIso_hom, Functor.mapIso_inv, Iso.op_hom, Iso.op_inv,
-    eqToIso.hom, eqToIso.inv]
-  rw [← D.app_map]
-  simp [← Functor.map_comp_apply]
+  simp [Scheme.Hom.comp_appIso, -eqToHom_op, -Functor.map_comp, app_map,
+    ← Functor.map_comp_apply, ← op_comp]
 
 /-- Restriction of vector fields as a morphism of Lie algebras. -/
 def restrictLieHom : Y.VectorField k →ₗ⁅k⁆ X.VectorField k where
