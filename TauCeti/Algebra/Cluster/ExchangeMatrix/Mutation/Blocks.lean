@@ -208,12 +208,13 @@ theorem exists_equiv_matrixMutationWord_eq_of_forall_fiber (hB : ∀ i j, b i �
       B = (matrixMutationWord (Function.Embedding.refl K₂) B₂ w).submatrix e' e' := by
   obtain ⟨w, hw⟩ := exists_matrixMutationWord_forall_fiber hB₂ hb₂ σ.injective wC
   let e' : K ≃ K₂ := (Equiv.sigmaFiberEquiv b).symm.trans
-    ((Equiv.sigmaCongr σ e).trans (Equiv.sigmaFiberEquiv b₂))
+    ((Equiv.sigmaCongrRight e).trans ((Equiv.sigmaCongrLeft σ).trans (Equiv.sigmaFiberEquiv b₂)))
   -- `e'` sends `x` in the fibre `c` to the image of `x` under `e c`.
   have he' (x : K) {c : ι} (hx : b x = c) : e' x = (e c ⟨x, hx⟩ : K₂) := by
     have h : (Equiv.sigmaFiberEquiv b).symm x = ⟨c, ⟨x, hx⟩⟩ :=
       (Equiv.sigmaFiberEquiv b).symm_apply_eq.mpr (by simp)
-    simp [e', Equiv.sigmaCongr, h]
+    simp only [e', Equiv.trans_apply, h, Equiv.sigmaCongrRight_apply, Equiv.sigmaCongrLeft_apply,
+      Equiv.sigmaFiberEquiv_apply]
   have hb₂e' (x : K) : b₂ (e' x) = σ (b x) := by rw [he' x rfl]; exact (e _ _).property
   refine ⟨e', w, Matrix.ext fun x y ↦ ?_⟩
   rw [submatrix_apply]
