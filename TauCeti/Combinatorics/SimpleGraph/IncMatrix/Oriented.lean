@@ -12,6 +12,7 @@ public import TauCeti.Combinatorics.Graph.Serre.Cycle.Basis
 public import TauCeti.Combinatorics.SimpleGraph.Dart.Matrix
 public import TauCeti.RepresentationTheory.Quiver.Zigzag.Orientation
 import TauCeti.LinearAlgebra.Matrix.Determinant.TotallyUnimodular
+import TauCeti.LinearAlgebra.Matrix.Range
 import TauCeti.LinearAlgebra.Matrix.Rank
 
 /-!
@@ -36,7 +37,8 @@ Through this identification the cycle rank of Serre graphs computes the kernel o
 space: its dimension plus the number `n` of vertices is the number `m` of edges plus the number
 `c` of connected components. Over a field the rank of `B` is therefore `n - c`. Over a field the
 range of `Bᵀ`, the cut space, is the orthogonal complement of the cycle space for the dot product;
-this is `Matrix.mem_range_mulVecLin_transpose_iff` applied to `B`.
+this is `Matrix.mem_range_mulVecLin_transpose_iff` applied to `B`. The cut vectors `Bᵀ 𝟙_S` lie
+in the cut space, so they are orthogonal to the cycle space.
 
 ## Main definitions
 
@@ -58,12 +60,17 @@ this is `Matrix.mem_range_mulVecLin_transpose_iff` applied to `B`.
 * `SimpleGraph.finrank_ker_mulVecLin_orientedIncMatrix_add_card`: `dim ker B + n = m + c` over
   every nontrivial commutative ring.
 * `SimpleGraph.rank_orientedIncMatrix`: over a field, `B` has rank `n - c`.
+* `SimpleGraph.mem_range_transpose_orientedIncMatrix_iff`: over a field, the range of `Bᵀ` (the
+  cut space) consists of the vectors orthogonal to the kernel of `B` (the cycle space).
+* `Set.transpose_orientedIncMatrix_mulVec_indicator_mem_range`,
+  `Set.transpose_orientedIncMatrix_mulVec_indicator_dotProduct_eq_zero`: the cut vector `Bᵀ 𝟙_S`
+  lies in the range of `Bᵀ` and is orthogonal to the kernel of `B`.
 
 ## References
 
 * R. B. Bapat, *Graphs and Matrices*, 2nd ed., Springer, 2014: the introduction to Chapter 2
   (the incidence matrix), Theorem 2.3 (its rank) and the introduction to Chapter 4 (`L = QQᵀ`).
-* C. Godsil and G. Royle, *Algebraic Graph Theory*, Springer, 2001, §8.3 and Theorem 14.1.1.
+* C. Godsil and G. Royle, *Algebraic Graph Theory*, Springer, 2001, §8.3, Theorem 14.1.1 and §14.2.
 -/
 
 public section
@@ -314,5 +321,31 @@ theorem rank_orientedIncMatrix [Fintype V] (K : Type*) [Field K] :
   have hle := (G.orientedIncMatrix O K).rank_le_card_width
   rw [O.card_carrier] at hrank hle
   omega
+
+/-- **The cut space is the orthogonal complement of the cycle space.** Over a field, a function
+on the chosen darts lies in the range of `Bᵀ` exactly when its dot product with every vector of
+the kernel of `B` vanishes. -/
+theorem mem_range_transpose_orientedIncMatrix_iff [Fintype V] [Fintype O.carrier] {K : Type*}
+    [Field K] (f : O.carrier → K) :
+    f ∈ LinearMap.range (G.orientedIncMatrix O K)ᵀ.mulVecLin ↔
+      ∀ g ∈ LinearMap.ker (G.orientedIncMatrix O K).mulVecLin, f ⬝ᵥ g = 0 :=
+  mem_range_mulVecLin_transpose_iff _ f
+
+/-- The cut vector `Bᵀ 𝟙_S` of a vertex set `S` lies in the cut space, the range of `Bᵀ`. -/
+theorem _root_.Set.transpose_orientedIncMatrix_mulVec_indicator_mem_range [Fintype V]
+    {R : Type*} [CommRing R] (S : Set V) :
+    (G.orientedIncMatrix O R)ᵀ *ᵥ S.indicator 1 ∈
+      LinearMap.range (G.orientedIncMatrix O R)ᵀ.mulVecLin := by
+  rw [← mulVecLin_apply]
+  exact LinearMap.mem_range_self _ _
+
+/-- The cut vector `Bᵀ 𝟙_S` of a vertex set `S` is orthogonal to each vector of the cycle space,
+the kernel of `B`. -/
+theorem _root_.Set.transpose_orientedIncMatrix_mulVec_indicator_dotProduct_eq_zero [Fintype V]
+    [Fintype O.carrier] {R : Type*} [CommRing R] (S : Set V) {g : O.carrier → R}
+    (hg : g ∈ LinearMap.ker (G.orientedIncMatrix O R).mulVecLin) :
+    (G.orientedIncMatrix O R)ᵀ *ᵥ S.indicator 1 ⬝ᵥ g = 0 := by
+  rw [LinearMap.mem_ker, mulVecLin_apply] at hg
+  rw [dotProduct_comm, dotProduct_transpose_mulVec, hg, dotProduct_zero]
 
 end SimpleGraph
