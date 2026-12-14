@@ -8,8 +8,10 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.Connected.ComponentGroup.Galois
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Coinvariants.BaseChange
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Coinvariants.Components
+import TauCeti.Algebra.Algebra.Subalgebra.Basic
 import TauCeti.Algebra.AlgebraicGroup.Connected.Descent
 import TauCeti.Algebra.AlgebraicGroup.ConstantGroup.Points
+import TauCeti.RingTheory.TensorProduct.LiftEquiv
 import TauCeti.Topology.ConnectedComponents
 
 /-!
@@ -194,9 +196,7 @@ theorem rationalComponentMap_eq_iff_comp_val_coinvariants_eq
       g.ofConv.comp (HopfAlgebra.identityComponentHopfIdeal (k := k) (H := H)).coinvariants.val =
         g'.ofConv.comp
           (HopfAlgebra.identityComponentHopfIdeal (k := k) (H := H)).coinvariants.val := by
-  rw [coinvariants_identityComponentHopfIdeal_eq_range,
-    ← AlgHom.cancel_right (componentCoordinateMap H).rangeRestrict_surjective,
-    AlgHom.comp_assoc, AlgHom.comp_assoc, AlgHom.val_comp_rangeRestrict,
+  rw [coinvariants_identityComponentHopfIdeal_eq_range, AlgHom.comp_val_range_eq_iff,
     eval_componentCoordinateMap, eval_componentCoordinateMap]
   refine ⟨fun h ↦ by rw [h], fun h ↦ (ConstantGroup.pointsMulEquiv k _).injective ?_⟩
   rw [ConstantGroup.pointsMulEquiv_apply, ConstantGroup.pointsMulEquiv_apply, h]
@@ -241,18 +241,12 @@ theorem geometricComponentMap_eq_iff_comp_val_coinvariants_eq
       g.ofConv.comp (HopfAlgebra.identityComponentHopfIdeal (k := k) (H := H)).coinvariants.val =
         g'.ofConv.comp
           (HopfAlgebra.identityComponentHopfIdeal (k := k) (H := H)).coinvariants.val := by
-  have key (g : WithConv (H →ₐ[k] AlgebraicClosure k)) :
-      (AlgHom.baseChangePointsMulEquiv (K := AlgebraicClosure k) g).ofConv.comp
-          (Algebra.TensorProduct.map (AlgHom.id (AlgebraicClosure k) (AlgebraicClosure k))
-            (HopfAlgebra.identityComponentHopfIdeal (k := k) (H := H)).coinvariants.val) =
-        AlgHom.liftEquiv k (AlgebraicClosure k) _ (AlgebraicClosure k) (g.ofConv.comp
-          (HopfAlgebra.identityComponentHopfIdeal (k := k) (H := H)).coinvariants.val) :=
-    Algebra.TensorProduct.ext' fun a b ↦ by simp
   rw [geometricComponentMap_apply, geometricComponentMap_apply,
     rationalComponentMap_eq_iff_comp_val_coinvariants_eq,
     CommHopfAlgCat.coinvariants_identityComponentHopfIdeal_baseChange, Subalgebra.baseChange,
-    ← AlgHom.cancel_right (AlgHom.rangeRestrict_surjective _), AlgHom.comp_assoc,
-    AlgHom.comp_assoc, AlgHom.val_comp_rangeRestrict, key, key, Equiv.apply_eq_iff_eq]
+    AlgHom.comp_val_range_eq_iff]
+  simp only [AlgHom.baseChangePointsMulEquiv_apply_ofConv, AlgHom.liftEquiv_comp_map,
+    Equiv.apply_eq_iff_eq]
 
 /-- **Every geometric point of the component group comes from a geometric point of the group.**
 For an affine group `G` of finite type over a field `k`, every `k`-algebra homomorphism from
@@ -265,22 +259,22 @@ theorem exists_geometricPoint_comp_val_coinvariants_eq
         φ := by
   let K := AlgebraicClosure k
   let I := HopfAlgebra.identityComponentHopfIdeal (k := k) (H := H)
+  let e := CommHopfAlgCat.coinvariantsBaseChangeEquiv (S := K) I
   have key := exists_rationalPoint_comp_val_coinvariants_eq (baseChange (K := K) H)
   rw [← CommHopfAlgCat.baseChangeHopfIdeal_identityComponentHopfIdeal] at key
-  obtain ⟨g, hg⟩ := key ((AlgHom.liftEquiv k K _ K φ).comp
-    (CommHopfAlgCat.coinvariantsBaseChangeEquiv (S := K) I).symm.toAlgHom)
-  refine ⟨(AlgHom.baseChangePointsMulEquiv (K := K)).symm g, AlgHom.ext fun b ↦ ?_⟩
-  have hb : (1 : K) ⊗ₜ[k] (b : H) ∈ (CommHopfAlgCat.baseChangeHopfIdeal (K := K) I).coinvariants :=
-    CommHopfAlgCat.tmul_mem_coinvariants_baseChangeHopfIdeal I 1 b.property
-  have hsymm : (CommHopfAlgCat.coinvariantsBaseChangeEquiv (S := K) I).symm
-      ⟨(1 : K) ⊗ₜ[k] (b : H), hb⟩ = (1 : K) ⊗ₜ[k] b :=
-    (AlgEquiv.symm_apply_eq _).mpr (Subtype.ext (by
-      rw [CommHopfAlgCat.coe_coinvariantsBaseChangeEquiv, Algebra.TensorProduct.map_tmul]
-      rfl))
-  have h := AlgHom.congr_fun hg ⟨(1 : K) ⊗ₜ[k] (b : H), hb⟩
-  rw [AlgHom.comp_apply, Subalgebra.coe_val, AlgHom.comp_apply, AlgEquiv.toAlgHom_apply, hsymm,
-    AlgHom.liftEquiv_tmul, one_smul] at h
-  rw [AlgHom.comp_apply, AlgHom.baseChangePointsMulEquiv_symm_apply, Subalgebra.coe_val, h]
+  obtain ⟨g, hg⟩ := key ((AlgHom.liftEquiv k K _ K φ).comp e.symm.toAlgHom)
+  -- The inclusion of the invariant functions of `G_K` restricts along `e` to `K ⊗ O(G)^{G°}`.
+  have hval : Algebra.TensorProduct.map (AlgHom.id K K) I.coinvariants.val =
+      (CommHopfAlgCat.baseChangeHopfIdeal (K := K) I).coinvariants.val.comp e.toAlgHom :=
+    AlgHom.ext fun z ↦ (CommHopfAlgCat.coe_coinvariantsBaseChangeEquiv I z).symm
+  -- On `K ⊗ O(G)^{G°}` the point `g` is the scalar extension of `φ`.
+  have hφ : g.ofConv.comp (Algebra.TensorProduct.map (AlgHom.id K K) I.coinvariants.val) =
+      AlgHom.liftEquiv k K _ K φ := by
+    rw [hval, ← AlgHom.comp_assoc, hg, AlgHom.comp_assoc, AlgEquiv.symm_comp, AlgHom.comp_id]
+  refine ⟨(AlgHom.baseChangePointsMulEquiv (K := K)).symm g,
+    (AlgHom.liftEquiv k K _ K).injective ?_⟩
+  rw [← AlgHom.liftEquiv_comp_map, ← AlgHom.baseChangePointsMulEquiv_apply_ofConv,
+    MulEquiv.apply_symm_apply, hφ]
 
 end GeometricPoints
 

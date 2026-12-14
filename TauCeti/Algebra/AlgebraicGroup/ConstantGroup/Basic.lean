@@ -92,8 +92,8 @@ theorem functionAlgEquiv_apply (f : coordinateRing R G) (g : G) :
     functionAlgEquiv R G f g = f.ofConv (MonoidAlgebra.single g 1) := by
   simp [functionAlgEquiv, functionLinearEquiv_apply]
 
-/-- The coordinate ring of the constant group of a finite group `G` is free of rank the order
-of `G`. -/
+/-- The coordinate ring of the constant group of a finite group `G` has rank the order of `G`
+over `R`. -/
 @[simp]
 theorem finrank_coordinateRing [Nontrivial R] :
     Module.finrank R (coordinateRing R G) = Nat.card G := by
