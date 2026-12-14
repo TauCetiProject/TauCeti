@@ -54,9 +54,9 @@ is `0`, and in `Γ = ⟨2⟩ ≤ ℚˣ` the equation `x₁ - x₂ = 0` has the i
   nondegenerate solutions in `Γⁿ⁻¹` of `∑_{i ≠ i₀} (-aᵢ / a_{i₀}) zᵢ = 1`.
 * `TauCeti.encard_setOf_apply_eq_one_and_isNondegenerateHomogeneousSolution_le_one`: with at most
   two coordinates, there is at most one normalized nondegenerate solution.
-* `Subgroup.finite_image_div_of_finite_isNondegenerateSolution`: finiteness for the dehomogenized
-  equation implies that each coordinate ratio of the nondegenerate homogeneous solutions takes
-  finitely many values.
+* `Subgroup.finite_image_div_setOf_isNondegenerateHomogeneousSolution`: finiteness for the
+  dehomogenized equation implies that each coordinate ratio of the nondegenerate homogeneous
+  solutions takes finitely many values.
 * `TauCeti.exists_set_submodule_lt_ker_and_encard_le_and_forall_sum_mul_eq_zero_mem`:
   for `n ≥ 3`, all solutions `x ∈ Γⁿ` of `∑ aᵢxᵢ = 0` lie in proper subspaces of the hyperplane
   `∑ aᵢyᵢ = 0`, at most `2 ^ n` plus the number of nondegenerate solutions of that inhomogeneous
@@ -184,7 +184,7 @@ open scoped Classical in
 /-- If the nondegenerate solutions of the dehomogenized equation at `j` are finite in `Γ`, then
 the ratio `x i / x j` takes finitely many values among the nondegenerate solutions of the
 homogeneous equation in `Γ`. -/
-theorem _root_.Subgroup.finite_image_div_of_finite_isNondegenerateSolution
+theorem _root_.Subgroup.finite_image_div_setOf_isNondegenerateHomogeneousSolution
     (Γ : Subgroup Kˣ) (i j : ι)
     (hfin : {z : {k : ι // k ≠ j} → Γ | IsNondegenerateSolution
       (fun k : {k : ι // k ≠ j} ↦ -a k / a j) (fun k ↦ ((z k : Kˣ) : K))}.Finite) :
