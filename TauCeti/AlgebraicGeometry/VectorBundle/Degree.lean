@@ -917,17 +917,13 @@ theorem vectorBundleDegree_pullback {Y : Scheme.{u}} [Y.Over (Spec (.of k))] [X.
   have hg : g ≫ νY = νX ≫ f := by simp [g, νX, νY]
   have : g.IsOver (Spec (.of k)) := ⟨by
     rw [← comp_over νY (Spec (.of k)), reassoc_of% hg, comp_over f, comp_over νX]⟩
-  -- `g` is dominant: otherwise it is constant, and so is the surjection `νX ≫ f = g ≫ νY`.
+  -- `g` is dominant: precomposed with `Spec K(X) ⟶ X'` it is the dominant
+  -- `Spec K(X) ⟶ Spec K(Y) ⟶ Y'`.
   have : IsDominant g := by
-    by_contra h
-    have hc := g.apply_eq_of_not_isDominant
-      (Scheme.IsCurveOver.topologicalKrullDim_eq_one (X := ηY.normalization) k).le h
-    have := Scheme.IsCurveOver.nontrivial k Y
-    obtain ⟨a, b, hab⟩ := exists_pair_ne Y
-    obtain ⟨a, rfl⟩ := (νX ≫ f).surjective a
-    obtain ⟨b, rfl⟩ := (νX ≫ f).surjective b
-    rw [← hg] at hab
-    exact hab (congrArg νY ((hc a).trans (hc b).symm))
+    have : IsDominant (ηX.toNormalization ≫ g) := by
+      simpa [g] using
+        (inferInstance : IsDominant (Spec.map f.functionFieldMap ≫ ηY.toNormalization))
+    exact .of_comp ηX.toNormalization g
   have := g.isFinite_of_isDominant_of_isCurveOver (k := k)
   -- The modifications `νX` and `νY` have degree one, so `f` and `g` have the same degree.
   have hdeg : g.toRationalMap.topologicalDegree = f.toRationalMap.topologicalDegree := by
