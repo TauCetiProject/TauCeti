@@ -121,9 +121,9 @@ private theorem exists_differentiable_eqOn_of_add_one_eq_mul {g : ℂ → ℂ} {
           (continuous_id.add continuous_const : Continuous fun w : ℂ ↦ w + k).continuousAt
             |>.eventually_ne (h₂ k hk)
       filter_upwards [h₁', h₂'] with z hz₁ hz₂ using hV hz₁ hz₂
-    have hd : DifferentiableAt ℂ (fun z ↦ g (z + ⌈-z₀.re⌉₊) / ∏ k ∈ Finset.range ⌈-z₀.re⌉₊, (z + k))
-        z₀ :=
-      ((hg.differentiableAt (hopen.mem_nhds (by simpa using h₁))).comp z₀
+    have hd : DifferentiableAt ℂ (recExt g ⌈-z₀.re⌉₊) z₀ := by
+      unfold recExt
+      exact ((hg.differentiableAt (hopen.mem_nhds (by simpa using h₁))).comp z₀
         (differentiableAt_id.add_const _)).div
         (DifferentiableAt.fun_finsetProd fun k _ ↦ differentiableAt_id.add_const _)
         (Finset.prod_ne_zero_iff.2 h₂)
