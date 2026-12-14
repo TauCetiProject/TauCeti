@@ -65,9 +65,10 @@ linear image is the image of the intrinsic interior (`AffineMap.intrinsicInterio
 `LinearMap.intrinsicInterior_image`; Rockafellar, *Convex Analysis*, Theorem 6.6). Applied to
 `(a, b) ↦ a + b` and `(a, b) ↦ a - b` on a product, it gives the intrinsic interior of a sum and
 of a difference of two convex sets (`Convex.intrinsicInterior_add`, `Convex.intrinsicInterior_sub`;
-Rockafellar, Corollary 6.6.2). These describe the relative interior of the domain of a sum of
-convex functions, or of a value function `y ↦ ⨅ x, f x + g (A x + y)`, whose domain is a
-difference of domains.
+Rockafellar, Corollary 6.6.2). These describe the relative interior of the domain of an infimal
+convolution, `dom f + dom g`, or of the value function `y ↦ ⨅ x, f x + g (A x + y)`, whose domain
+`dom g - A '' dom f` is handled by combining `Convex.intrinsicInterior_sub` with
+`LinearMap.intrinsicInterior_image`.
 
 A closed bounded convex set `C` of a real normed space, with a point `c` of its intrinsic
 interior, is homeomorphic to the closed unit ball of the direction `V` of its affine span
@@ -720,7 +721,8 @@ theorem image_intrinsicInterior_subset (f : E →ᵃ[𝕜] F) (C : Set E) :
   have hfv : f.linear v = y - f x := by
     simpa [g] using congrArg Subtype.val hvy
   refine ⟨x + v, hv, ?_⟩
-  rw [add_comm, ← vadd_eq_add, f.map_vadd, vadd_eq_add, hfv, sub_add_cancel]
+  rw [add_comm, ← vadd_eq_add, f.map_vadd]
+  simp [hfv]
 
 end FiniteDimensionalDomain
 
