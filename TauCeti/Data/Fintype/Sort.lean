@@ -90,7 +90,8 @@ theorem exists_equiv_fin_antitone_comp_symm {α β : Type*} [Fintype α] [Linear
 type: there is `σ : α ≃ Fin (card α)` such that `w ∘ σ.symm` is monotone. -/
 theorem exists_equiv_fin_monotone_comp_symm {α β : Type*} [Fintype α] [LinearOrder β]
     (w : α → β) : ∃ σ : α ≃ Fin (card α), Monotone (w ∘ σ.symm) :=
-  exists_equiv_fin_antitone_comp_symm (OrderDual.toDual ∘ w)
+  (exists_equiv_fin_antitone_comp_symm (OrderDual.toDual ∘ w)).imp fun _ h ↦
+    antitone_toDual_comp_iff.1 (by rwa [Function.comp_assoc] at h)
 
 end Fintype
 
@@ -114,7 +115,8 @@ theorem exists_monotone_equiv_fin_monotone_comp_symm {P β : Type*} [PartialOrde
     simp only [mem_filter, mem_univ, true_and] at hz ⊢
     exact hz.trans hxy
   obtain ⟨e, he⟩ := Fintype.exists_equiv_fin_monotone_comp_symm k
-  refine ⟨e, fun x y hxy ↦ ?_, fun i j hij ↦ Prod.Lex.monotone_fst _ _ (he hij)⟩
+  refine ⟨e, fun x y hxy ↦ ?_, fun i j hij ↦ by
+    simpa [k] using Prod.Lex.monotone_fst _ _ (he hij)⟩
   rcases hxy.lt_or_eq with hxy | rfl
   · exact le_of_not_gt fun h ↦ (hk hxy).not_ge (by simpa using he h.le)
   · exact le_rfl

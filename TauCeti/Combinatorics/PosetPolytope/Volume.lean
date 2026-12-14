@@ -105,7 +105,9 @@ theorem aedisjoint_sortingCell [Fintype ι] {e e' : ι ≃ Fin n} (h : e ≠ e')
   -- listings are both the sorting permutation of `f ∘ e.symm`.
   have hg : Function.Injective (f ∘ e.symm) := hinj.comp e.symm.injective
   have h1 : Tuple.sort (f ∘ e.symm) = 1 :=
-    (Tuple.strictMono_comp_perm_iff_sort_eq hg 1).1 (hf.1.2.strictMono_of_injective hg)
+    (Tuple.strictMono_comp_perm_iff_sort_eq hg 1).1 <| by
+      rw [Equiv.Perm.coe_one, Function.comp_id]
+      exact hf.1.2.strictMono_of_injective hg
   have h2 : Tuple.sort (f ∘ e.symm) = e'.symm.trans e := by
     refine (Tuple.strictMono_comp_perm_iff_sort_eq hg _).1 ?_
     simpa [Function.comp_def] using
