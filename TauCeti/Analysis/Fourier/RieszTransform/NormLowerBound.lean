@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Fourier.RieszTransform.Regularized
-public import TauCeti.Analysis.Fourier.RieszTransform.Hilbert.Directional
+public import TauCeti.Analysis.Fourier.Multiplier.Prod
 public import TauCeti.Analysis.Fourier.Multiplier.AffineChangeOfVariables
 public import TauCeti.Analysis.Fourier.Multiplier.LowerSemicontinuity
 import Mathlib.LinearAlgebra.Transvection.Basic
@@ -152,7 +152,7 @@ theorem fourierMultiplierNorm_hilbert_le_riesz (hp : p ≠ 0) {v : V} (hv : ‖v
     fourierMultiplierNorm p
         (fun ξ : ℝ ↦ rieszSymbol (1 : ℝ) ξ • ContinuousLinearMap.id ℂ X) ≤
       fourierMultiplierNorm p (fun ξ : V ↦ rieszSymbol v ξ • ContinuousLinearMap.id ℂ X) := by
-  rw [← fourierMultiplierNorm_directionalHilbert hp hv]
+  rw [← fourierMultiplierNorm_comp_inner hp hv]
   exact fourierMultiplierNorm_directionalHilbert_le_riesz hp hv
 
 /-- Nonnegative regularization of a unit-direction Riesz symbol cannot lower its multiplier
