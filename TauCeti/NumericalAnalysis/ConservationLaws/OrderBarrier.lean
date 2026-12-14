@@ -320,10 +320,7 @@ theorem one_le_abs_sum_sq_mul (s : Finset ℤ) (γ : ℤ → R) {a : R} (ha : a 
     rw [← abs_of_nonneg (hsign k hk), abs_mul, abs_mul, abs_of_nonneg (sq_nonneg (k : R))]
   have hle : ∀ k ∈ s, |(k : R) * γ k| ≤ (k : R) ^ 2 * |γ k| := fun k _ ↦ by
     have hk2 : |(k : R)| ≤ (k : R) ^ 2 := by
-      rcases eq_or_ne k 0 with rfl | hk0
-      · simp
-      · have hk1 : (1 : R) ≤ |(k : R)| := by exact_mod_cast Int.one_le_abs hk0
-        nlinarith [sq_abs (k : R), abs_nonneg (k : R)]
+      exact_mod_cast (show |k| ≤ k ^ 2 by rw [Int.abs_eq_natAbs]; exact Int.natAbs_le_self_sq k)
     rw [abs_mul]
     exact mul_le_mul_of_nonneg_right hk2 (abs_nonneg _)
   calc (1 : R) = |∑ k ∈ s, (k : R) * γ k| := by rw [h1, abs_neg, abs_one]
