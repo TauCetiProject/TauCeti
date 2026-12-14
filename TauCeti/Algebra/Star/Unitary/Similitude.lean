@@ -26,7 +26,7 @@ units `f` with `star f * f = c` for a real `c > 0`, the multiplier of `f`. They 
 
 * `IsUnit.mul_star_eq_algebraMap_of_star_mul_eq`: if `star f * f` is a scalar `c` for a unit `f`,
   then so is `f * star f`.
-* `TauCeti.inv_sqrt_smul_mem_unitary`: a positive similitude with multiplier `c` is `√c` times a
+* `IsUnit.inv_sqrt_smul_mem_unitary`: a positive similitude with multiplier `c` is `√c` times a
   unitary element.
 * `TauCeti.toUnits_mem_positiveSimilitudes`, `TauCeti.range_map_algebraMap_le_positiveSimilitudes`:
   the unitary elements and the nonzero real scalars are positive similitudes.
@@ -49,8 +49,8 @@ variable {E : Type*} [Ring E] [Algebra ℝ E] [StarRing E]
 
 /-- A positive similitude is a positive real multiple of a unitary element: if `f` is a unit with
 `star f * f = c` for a real `c > 0`, then `(√c)⁻¹ • f` is unitary. -/
-theorem inv_sqrt_smul_mem_unitary [StarModule ℝ E] {f : E} (hf : IsUnit f) {c : ℝ} (hc : 0 < c)
-    (h : star f * f = algebraMap ℝ E c) : (√c)⁻¹ • f ∈ unitary E := by
+theorem _root_.IsUnit.inv_sqrt_smul_mem_unitary [StarModule ℝ E] {f : E} (hf : IsUnit f) {c : ℝ}
+    (hc : 0 < c) (h : star f * f = algebraMap ℝ E c) : (√c)⁻¹ • f ∈ unitary E := by
   have hsc : (√c)⁻¹ ≠ 0 := inv_ne_zero (Real.sqrt_pos.mpr hc).ne'
   have hu : IsUnit ((√c)⁻¹ • f) := by
     rw [Algebra.smul_def]

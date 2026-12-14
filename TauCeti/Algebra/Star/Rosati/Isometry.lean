@@ -171,7 +171,7 @@ theorem compactSpace_positiveSimilitudes_quotient (hpos : ∀ x : E, x ≠ 0 →
     have hfs : (f : E) = (√c)⁻¹ • (f : E) * algebraMap ℝ E √c := by
       rw [smul_mul_assoc, ← Algebra.commutes, ← Algebra.smul_def, smul_smul, inv_mul_cancel₀ hc',
         one_smul]
-    refine ⟨⟨_, inv_sqrt_smul_mem_unitary f.isUnit hc hf⟩, ?_⟩
+    refine ⟨⟨_, f.isUnit.inv_sqrt_smul_mem_unitary hc hf⟩, ?_⟩
     exact (QuotientGroup.mk_mul_of_mem _ hs).symm.trans
       (congrArg _ (Subtype.ext (Units.ext hfs.symm)))
   exact ⟨hsurj.range_eq ▸ isCompact_range (QuotientGroup.continuous_mk.comp hφ)⟩
