@@ -170,12 +170,12 @@ theorem relNorm_mk {K L : Type*} [Field K] [Algebra R K] [IsFractionRing R K] [F
     Units.ext <| by
       simp only [Units.val_mul, coe_toPrincipalIdeal, Units.coe_map, FractionalIdeal.coe_mk0,
         Ideal.coe_relNorm0, MonoidHom.coe_ofClass, Units.val_mk0]
-      rw [FractionalIdeal.relNorm_eq_div hd
-          (FractionalIdeal.den_mul_self_eq_num' S⁰ L I), Ideal.relNorm_singleton,
+      rw [FractionalIdeal.relNorm_apply, Ideal.relNorm_singleton,
         FractionalIdeal.coeIdeal_span_singleton, mul_div_cancel₀]
       rwa [Ne, FractionalIdeal.spanSingleton_eq_zero_iff]
   have hmk : ClassGroup.mk L I = ClassGroup.mk L (FractionalIdeal.mk0 L ⟨_, hn⟩) :=
-    (ClassGroup.mk_num I).symm.trans (congrArg _ (Units.ext rfl))
+    (ClassGroup.mk_num I).symm.trans
+      (congrArg _ (Units.ext (by rw [IsUnit.unit_spec, FractionalIdeal.coe_mk0])))
   rw [hmk, ClassGroup.mk_mk0, relNorm_mk0, ← ClassGroup.mk_mk0 K, ← hK, map_mul,
     ClassGroup.mk_toPrincipalIdeal, one_mul]
 

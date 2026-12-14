@@ -37,6 +37,7 @@ norm of `I.den`, and independence of the presentation is the analogue of
 
 ## Main results
 
+* `FractionalIdeal.relNorm_apply`: the defining formula `N(I) = N(I.num) / N((I.den))`.
 * `FractionalIdeal.relNorm_eq_div`: `N(I) = N(J) / N((a))` whenever `(a) I = J`.
 * `FractionalIdeal.relNorm_coeIdeal`: the relative norm extends `Ideal.relNorm`.
 * `FractionalIdeal.relNorm_spanSingleton`: `N((x)) = (N_{L/K} x)`.
@@ -109,13 +110,22 @@ def relNorm : FractionalIdeal B⁰ L →*₀ FractionalIdeal A⁰ K where
 
 variable {A K}
 
+/-- The defining formula of the relative norm of a fractional ideal: `N(I) = N(I.num) / N((I.den))`,
+from the presentation `(I.den) I = I.num`. -/
+theorem relNorm_apply (I : FractionalIdeal B⁰ L) :
+    relNorm A K I = (Ideal.relNorm A I.num : FractionalIdeal A⁰ K) /
+      (Ideal.relNorm A (Ideal.span {(I.den : B)})) := by
+  rfl
+
 /-- The relative norm of a fractional ideal from any presentation `(a) I = J` with `J` integral
 and `a ≠ 0`: it is `N(J) / N((a))`. -/
 theorem relNorm_eq_div {I : FractionalIdeal B⁰ L} {a : B} (ha : a ≠ 0) {J : Ideal B}
     (h : spanSingleton B⁰ (algebraMap B L a) * I = J) :
     relNorm A K I =
-      (Ideal.relNorm A J : FractionalIdeal A⁰ K) / (Ideal.relNorm A (Ideal.span {a})) :=
-  coeIdeal_relNorm_div_eq A K (nonZeroDivisors.coe_ne_zero _) ha (den_mul_self_eq_num' B⁰ L I) h
+      (Ideal.relNorm A J : FractionalIdeal A⁰ K) / (Ideal.relNorm A (Ideal.span {a})) := by
+  rw [relNorm_apply]
+  exact coeIdeal_relNorm_div_eq A K (nonZeroDivisors.coe_ne_zero _) ha
+    (den_mul_self_eq_num' B⁰ L I) h
 
 /-- The relative norm of a fractional ideal extends the relative norm of integral ideals. -/
 @[simp]
@@ -139,14 +149,12 @@ theorem relNorm_spanSingleton (x : L) :
   obtain ⟨b, a, ha₀, rfl⟩ := IsFractionRing.div_surjective (A := B) x
   have ha : a ≠ 0 := nonZeroDivisors.ne_zero ha₀
   have ha' : algebraMap B L a ≠ 0 := IsFractionRing.to_map_ne_zero_of_mem_nonZeroDivisors ha₀
-  have hnorm : Algebra.norm K (algebraMap B L b / algebraMap B L a) =
-      Algebra.norm K (algebraMap B L b) / Algebra.norm K (algebraMap B L a) := by
-    rw [eq_div_iff (Algebra.norm_ne_zero_iff.mpr ha'), ← map_mul, div_mul_cancel₀ _ ha']
   rw [relNorm_eq_div ha (J := Ideal.span {b}) (by
       rw [← map_mul, mul_div_cancel₀ _ ha', coeIdeal_span_singleton]),
     Ideal.relNorm_singleton, Ideal.relNorm_singleton, coeIdeal_span_singleton,
     coeIdeal_span_singleton, Algebra.algebraMap_intNorm (L := L),
-    Algebra.algebraMap_intNorm (L := L), hnorm, spanSingleton_div_spanSingleton K]
+    Algebra.algebraMap_intNorm (L := L), map_div' (Algebra.norm K) (Algebra.norm_inv (K := K)),
+    spanSingleton_div_spanSingleton K]
 
 end spanSingleton
 
@@ -158,10 +166,8 @@ theorem relNorm_relNorm {C M : Type*} [CommRing C] [IsDedekindDomain C] [Field M
     (I : FractionalIdeal C⁰ M) :
     relNorm A K (relNorm B L I) = relNorm A K I := by
   -- Both sides are `N(I.num) / N((I.den))`, by `Ideal.relNorm_relNorm` on the two integral ideals.
-  rw [relNorm_eq_div (A := B) (K := L) (nonZeroDivisors.coe_ne_zero I.den)
-      (den_mul_self_eq_num' C⁰ M I), map_div₀, relNorm_coeIdeal, relNorm_coeIdeal,
-    Ideal.relNorm_relNorm, Ideal.relNorm_relNorm,
-    relNorm_eq_div (nonZeroDivisors.coe_ne_zero I.den) (den_mul_self_eq_num' C⁰ M I)]
+  rw [relNorm_apply (A := B) (K := L), map_div₀, relNorm_coeIdeal, relNorm_coeIdeal,
+    Ideal.relNorm_relNorm, Ideal.relNorm_relNorm, relNorm_apply]
 
 /-- **The relative norm preserves the absolute norm** of a fractional ideal. -/
 theorem absNorm_relNorm [Module.Free ℤ A] [Module.Finite ℤ A] [Module.Free ℤ B]
@@ -174,8 +180,7 @@ theorem absNorm_relNorm [Module.Free ℤ A] [Module.Finite ℤ A] [Module.Free �
   -- Taking absolute norms in `(I.den) I = I.num` computes `absNorm I`.
   have hI := congrArg absNorm (den_mul_self_eq_num' B⁰ L I)
   rw [map_mul, ← coeIdeal_span_singleton, coeIdeal_absNorm, coeIdeal_absNorm] at hI
-  rw [relNorm_eq_div (nonZeroDivisors.coe_ne_zero I.den) (den_mul_self_eq_num' B⁰ L I), map_div₀,
-    coeIdeal_absNorm, coeIdeal_absNorm, Ideal.absNorm_relNorm, Ideal.absNorm_relNorm, ← hI,
-    mul_div_cancel_left₀ _ hden]
+  rw [relNorm_apply, map_div₀, coeIdeal_absNorm, coeIdeal_absNorm, Ideal.absNorm_relNorm,
+    Ideal.absNorm_relNorm, ← hI, mul_div_cancel_left₀ _ hden]
 
 end FractionalIdeal
