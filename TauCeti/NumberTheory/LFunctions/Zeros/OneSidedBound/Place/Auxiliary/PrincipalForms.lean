@@ -7,7 +7,6 @@ module
 
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Place.FreeLevel
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AlgebraicModularForm.ResidueLevel
-import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Place.Auxiliary.Cardinality
 import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Place.Auxiliary.ReductionOrder
 
 /-!
@@ -52,6 +51,8 @@ theorem finrank_algebraicModularFormsOfLevel_residueLevel_auxiliaryPrimePlaces
       (residueLevel E ι (fun w : D.auxiliaryPrimePlaces ↦ w.val) H) 1) : ℚ) =
       H.index * orbitMass (integralAdelicUnitaryGroup E ι)
         (finiteAdelicUnitaryGroup E ι ⧸ V.finiteRationalPoints) * finrank ℂ W := by
+  -- The additive group supplies the division-ring instance of Module.Free and
+  -- has the given AddCommMonoid as its underlying monoid by construction.
   let : AddCommGroup W := Module.addCommMonoidToAddCommGroup ℂ
   refine V.finrank_algebraicModularFormsOfLevel_residueLevel ρ
     (fun v : D.auxiliaryPrimePlaces ↦ v.val) H Subtype.val_injective ?_ ?_
@@ -73,11 +74,8 @@ theorem finrank_algebraicModularFormsOfLevel_residueLevel_auxiliaryPrimePlaces_b
         GL ι (ResidueField (w.val.adicCompletionIntegers E))) *
         orbitMass (integralAdelicUnitaryGroup E ι)
           (finiteAdelicUnitaryGroup E ι ⧸ V.finiteRationalPoints) * finrank ℂ W := by
-  classical
-  have hpos := Fintype.card_pos (α := NumberField.InfinitePlace E)
-  rw [← D.card_filter_auxiliaryPrimePlaces_liesOver (Or.inl rfl)] at hpos
-  obtain ⟨w, hw⟩ := Finset.card_pos.mp hpos
-  let i : D.auxiliaryPrimePlaces := ⟨w, (Finset.mem_filter.mp hw).1⟩
+  obtain ⟨w, hw⟩ := D.auxiliaryPrimePlaces_nonempty
+  let i : D.auxiliaryPrimePlaces := ⟨w, hw⟩
   simpa only [Subgroup.index_bot] using
     D.finrank_algebraicModularFormsOfLevel_residueLevel_auxiliaryPrimePlaces V ρ ⊥
       i (fun a ha ↦ congrFun (Subgroup.mem_bot.mp ha) i)
