@@ -140,19 +140,11 @@ def gradedConflationExactGradedFiniteProjectiveModulesInduction :
     exact ExactStructure.isConflationExact_split _
   commShift :=
     (gradedFiniteProjectiveModules ℬ).fullyFaithfulι.whiskeringRight _ |>.preimageIso <|
-      Functor.associator _ _ _ ≪≫
-      Functor.isoWhiskerLeft _ ((gradedFiniteProjectiveModules ℬ).liftCompιIso _ _) ≪≫
-      (Functor.associator _ _ _).symm ≪≫
-      Functor.isoWhiskerRight
-        (gradedFiniteProjectiveModulesExactStructureShiftFunctorCompιIso (𝒜 := 𝒜)) _ ≪≫
-      Functor.associator _ _ _ ≪≫
+      (CatCommSq.hComp' ⟨gradedFiniteProjectiveModulesExactStructureShiftFunctorCompιIso (𝒜 := 𝒜)⟩
+          ⟨(gradedFiniteProjectiveModules ℬ).liftCompιIso _ _⟩).iso ≪≫
       Functor.isoWhiskerLeft _ (he.gradedInductionShiftIso he₀ φ hφ 1) ≪≫
-      (Functor.associator _ _ _).symm ≪≫
-      Functor.isoWhiskerRight ((gradedFiniteProjectiveModules ℬ).liftCompιIso _ _).symm _ ≪≫
-      Functor.associator _ _ _ ≪≫
-      Functor.isoWhiskerLeft _
-        (gradedFiniteProjectiveModulesExactStructureShiftFunctorCompιIso (𝒜 := ℬ)).symm ≪≫
-      (Functor.associator _ _ _).symm
+      (CatCommSq.vComp' ⟨((gradedFiniteProjectiveModules ℬ).liftCompιIso _ _).symm⟩
+          ⟨(gradedFiniteProjectiveModulesExactStructureShiftFunctorCompιIso (𝒜 := ℬ)).symm⟩).iso
 
 /-- The shift comparison of restricted induction is the ambient induction comparison,
 transported along the restricted-shift comparisons. -/
