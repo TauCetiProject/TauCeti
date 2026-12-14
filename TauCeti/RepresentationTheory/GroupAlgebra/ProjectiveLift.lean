@@ -55,7 +55,7 @@ reduction `𝔽₂[C₂]`, the projective cover of the trivial module.
 * `TauCeti.baseChangeEquivOfReduction`: a lattice whose reduction map onto `T` is surjective
   with kernel `ϖ X` has base change `k ⊗_O X` equivalent to `T` as a representation, and
   `TauCeti.baseChangeEquivOfReduction_tmul`: the equivalence sends `a ⊗ x` to `a • f x`.
-  The underlying bijectivity is `TauCeti.bijective_liftBaseChange_reductionLinearMap`.
+  The underlying bijectivity is `TauCeti.liftBaseChange_reductionLinearMap_bijective`.
 
 ## References
 
@@ -186,7 +186,7 @@ include hf hfker in
 /-- The base-change map of the reduction map `f` is bijective: it is surjective because
 `f` is, and its kernel is zero because an element mapping to zero lies in `ϖ X`, whose
 image in the residue field vanishes. -/
-theorem bijective_liftBaseChange_reductionLinearMap [instM : Module O T]
+theorem liftBaseChange_reductionLinearMap_bijective [instM : Module O T]
     [instT : IsScalarTower O (IsLocalRing.ResidueField O) T]
     (hϖ : ϖ ∈ IsLocalRing.maximalIdeal O) :
     Function.Bijective ((reductionLinearMap f).liftBaseChange
@@ -220,7 +220,7 @@ noncomputable def baseChangeEquivOfReduction [instM : Module O T]
     fun g x ↦ LinearMap.map_single_one_smul f g x
   .mk (LinearEquiv.ofBijective ((reductionLinearMap (instM := instM) (instT := instT)
         f).liftBaseChange _)
-      (bijective_liftBaseChange_reductionLinearMap hf hfker hϖ))
+      (liftBaseChange_reductionLinearMap_bijective hf hfker hϖ))
     fun g ↦ LinearMap.ext (hfO.isIntertwining g)
 
 /-- The reduction equivalence `TauCeti.baseChangeEquivOfReduction` sends a pure tensor
