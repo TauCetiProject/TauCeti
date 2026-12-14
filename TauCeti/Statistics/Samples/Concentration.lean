@@ -6,6 +6,7 @@ Authors: Claude
 module
 
 public import TauCeti.Statistics.Samples.EmpiricalMean
+import TauCeti.MeasureTheory.Measure.Real
 import TauCeti.Probability.Concentration.SubgaussianTail
 import TauCeti.Statistics.PACBayes.Hoeffding
 
@@ -71,13 +72,8 @@ theorem measureReal_exists_abs_empiricalMean_sub_integral_ge_le [Fintype ι] {g 
         {z | ∃ j, ε ≤ |empiricalMean (g j) z - ∫ w, g j w ∂P|} ≤
       2 * Fintype.card ι * Real.exp (-(2 * n * ε ^ 2)) := by
   rw [ofPred_exists]
-  calc _ ≤ ∑ j, (Measure.pi fun _ : Fin n ↦ P).real
-          {z | ε ≤ |empiricalMean (g j) z - ∫ w, g j w ∂P|} :=
-        measureReal_iUnion_fintype_le _
-    _ ≤ ∑ _ : ι, 2 * Real.exp (-(2 * n * ε ^ 2)) := Finset.sum_le_sum fun j _ ↦
-        measureReal_abs_empiricalMean_sub_integral_ge_le (hgm j) (hg j) hε
-    _ = _ := by
-      rw [Finset.sum_const, Finset.card_univ, nsmul_eq_mul]
-      ring
+  refine ((Measure.pi fun _ : Fin n ↦ P).measureReal_iUnion_fintype_le_card_mul fun j ↦
+    measureReal_abs_empiricalMean_sub_integral_ge_le (hgm j) (hg j) hε).trans_eq ?_
+  ring
 
 end TauCeti
