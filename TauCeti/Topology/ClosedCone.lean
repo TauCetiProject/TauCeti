@@ -53,10 +53,10 @@ theorem eq_apex_or_exists_pos (x : ClosedCone X) :
     cases y with
     | inl u => exact Or.inl rfl
     | inr qr =>
-      rcases eq_zero_or_pos qr.2 with h0 | hpos
-      · rw [show qr = (qr.1, 0) from Prod.ext rfl h0]
-        exact Or.inl (mk_zero X qr.1)
-      · exact Or.inr ⟨qr.1, qr.2, hpos, rfl⟩
+      rcases qr with ⟨q, r⟩
+      rcases eq_zero_or_pos r with rfl | hpos
+      · exact Or.inl (mk_zero X q)
+      · exact Or.inr ⟨q, r, hpos, rfl⟩
 
 /-- Universal property of `ClosedCone X` on sets. -/
 def lift {Z : Sort*} (z₀ : Z) (g : X → NNReal → Z) (hg : ∀ q, g q 0 = z₀) :

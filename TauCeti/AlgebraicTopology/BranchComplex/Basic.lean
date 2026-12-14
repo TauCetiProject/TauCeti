@@ -98,10 +98,8 @@ variable {B : BranchComplex.{u}}
 @[simp]
 theorem restrict_equiv_symm_restrict_equiv {m n : ℕ} (e : Fin m ≃ Fin n) (c : B.cell n) :
     B.restrict e.symm.toEmbedding (B.restrict e.toEmbedding c) = c := by
-  rw [← B.restrict_comp]
-  have h : e.symm.toEmbedding.trans e.toEmbedding = Function.Embedding.refl (Fin n) := by
-    ext i; simp
-  rw [h, B.restrict_id]
+  rw [← B.restrict_comp, Function.Embedding.equiv_symm_toEmbedding_trans_toEmbedding,
+    B.restrict_id]
 
 /-- Restricting along an inverse equivalence and the equivalence recovers the original cell. -/
 @[simp]
@@ -114,12 +112,10 @@ instance (B : BranchComplex.{u}) (n : ℕ) : MulAction (Equiv.Perm (Fin n)) (B.c
   smul σ c := B.restrict (σ⁻¹).toEmbedding c
   one_smul c := B.restrict_id c
   mul_smul σ τ c := by
-    have h : ((σ * τ)⁻¹ : Equiv.Perm (Fin n)).toEmbedding =
-        (σ⁻¹).toEmbedding.trans (τ⁻¹).toEmbedding := by ext i; rfl
     -- Unfold the action being defined so the two restrictions can be compared using composition.
     change B.restrict ((σ * τ)⁻¹ : Equiv.Perm (Fin n)).toEmbedding c =
       B.restrict (σ⁻¹).toEmbedding (B.restrict (τ⁻¹).toEmbedding c)
-    rw [h, B.restrict_comp]
+    rw [mul_inv_rev, Equiv.Perm.mul_def, Equiv.trans_toEmbedding, B.restrict_comp]
 
 /-- A permutation acts on a cell by restriction along its inverse. -/
 @[simp]
@@ -135,14 +131,7 @@ def stabilizer (B : BranchComplex.{u}) {n : ℕ} (c : B.cell n) :
 @[simp]
 theorem mem_stabilizer_iff {n : ℕ} (c : B.cell n) (σ : Equiv.Perm (Fin n)) :
     σ ∈ B.stabilizer c ↔ B.restrict σ.toEmbedding c = c := by
-  rw [stabilizer, MulAction.mem_stabilizer_iff, smul_def, Equiv.Perm.inv_def]
-  constructor
-  · intro h
-    simpa only [restrict_equiv_restrict_equiv_symm] using
-      (congrArg (B.restrict σ.toEmbedding) h).symm
-  · intro h
-    simpa only [restrict_equiv_symm_restrict_equiv] using
-      (congrArg (B.restrict σ.symm.toEmbedding) h).symm
+  rw [stabilizer, ← inv_mem_iff, MulAction.mem_stabilizer_iff, smul_def, inv_inv]
 
 /-- A morphism of branch complexes is a natural family of cell maps, allowing the two complexes
 to have cells in different universes. -/

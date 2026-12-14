@@ -7,8 +7,6 @@ module
 
 public import Mathlib.Geometry.Convex.ConvexSpace.CompactSpaceStdSimplex
 public import TauCeti.Analysis.Convex.StdSimplex.Faces
-public import TauCeti.Geometry.Convex.ConvexSpace.Topology
-import Mathlib.Algebra.BigOperators.Field
 import Mathlib.Geometry.Convex.ConvexSpace.Barycenter
 import Mathlib.Topology.Algebra.Ring.Real
 import Mathlib.Topology.Order.Compact

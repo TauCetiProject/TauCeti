@@ -5,10 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Order.Pi
 public import Mathlib.Geometry.Convex.ConvexSpace.Defs
 public import TauCeti.Algebra.BigOperators.Finset.PartialSum
 import Mathlib.Algebra.BigOperators.Field
 import Mathlib.Data.Finset.Sort
+import TauCeti.Data.Finsupp.MapDomain
 import TauCeti.Data.Set.Function
 import TauCeti.Logic.Function.Extend
 
@@ -211,13 +213,8 @@ theorem weights_map_apply_of_injective {f : X → Y} (hf : f.Injective) (x : Std
 /-- Pushing a standard simplex forward along an injection extends its weights by zero. -/
 theorem weights_map_eq_extend {f : X → Y} (hf : f.Injective) (x : StdSimplex R X) (y : Y) :
     (x.map f).weights y = Function.extend f (fun a ↦ x.weights a) 0 y := by
-  classical
-  by_cases hy : ∃ a, f a = y
-  · obtain ⟨a, rfl⟩ := hy
-    rw [weights_map_apply_of_injective hf, hf.extend_apply]
-  · rw [Function.extend_apply' _ _ _ hy, weights_map,
-      Finsupp.mapDomain_of_notMem_range x.weights y hy]
-    rfl
+  rw [weights_map]
+  exact congrFun (Finsupp.coe_mapDomain_eq_extend hf x.weights) y
 
 /-- Along an equivalence of vertex types, `w₁.map e = w₂` iff `w₂` pulls back to `w₁`. -/
 theorem map_equiv_eq_iff (e : X ≃ Y) (w₁ : StdSimplex R X) (w₂ : StdSimplex R Y) :
@@ -702,15 +699,15 @@ theorem weights_normalize {ι : Type*} [Fintype ι] (w : ι → R) (hw : ∀ i, 
 
 /-- Normalization commutes with zero extension along an injection. -/
 theorem map_normalize_extend {ι κ : Type*} [Fintype ι] [Fintype κ] {f : ι → κ} (hf : f.Injective)
-    (w : ι → R) (hw : ∀ i, 0 ≤ w i) (hs₁ : ∑ i, w i ≠ 0)
-    (hw₂ : ∀ j, 0 ≤ Function.extend f w 0 j) (hs₂ : ∑ j, Function.extend f w 0 j ≠ 0) :
-    (normalize w hw hs₁).map f = normalize (Function.extend f w 0) hw₂ hs₂ := by
+    (w : ι → R) (hw : ∀ i, 0 ≤ w i) (hs : ∑ i, w i ≠ 0) :
+    (normalize w hw hs).map f =
+      normalize (Function.extend f w 0) (Function.extend_nonneg hw le_rfl)
+        (by rwa [Finset.sum_extend_zero_of_injective w hf fun _ ↦ Finset.mem_univ _]) := by
   have hsum : ∑ j, Function.extend f w 0 j = ∑ i, w i :=
     Finset.sum_extend_zero_of_injective w hf fun _ ↦ Finset.mem_univ _
   ext j
   rw [weights_map_eq_extend hf, weights_normalize, hsum]
-  rw [show (fun i ↦ (normalize w hw hs₁).weights i) = (fun i ↦ w i / ∑ k, w k) from
-    funext (weights_normalize w hw hs₁)]
+  simp_rw [weights_normalize]
   exact (congrFun (Function.comp_extend_zero (fun r ↦ r / ∑ i, w i) (zero_div _) f w) j).symm
 
 end Normalize

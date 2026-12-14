@@ -15,7 +15,7 @@ import TauCeti.AlgebraicTopology.SimplicialComplex.Realization.Skeleton
 import TauCeti.AlgebraicTopology.SimplicialComplex.Simplex.Realization
 import TauCeti.AlgebraicTopology.SimplicialComplex.Subdivision.Iterated.Neighborhood
 import TauCeti.Analysis.Convex.StdSimplex.Boundary
-import TauCeti.Analysis.Convex.StdSimplex.ProbabilitySimplex
+import TauCeti.Geometry.Convex.ConvexSpace.Topology
 import TauCeti.Probability.Distributions.LogisticNormal.Chart
 
 /-!

@@ -184,7 +184,7 @@ theorem map_mapCoeff {B₁ : BranchComplex.{u₁}} {B₂ : BranchComplex.{u₂}}
     (p : Coend B₁ W₁) :
     map φ (mapCoeff B₁ η hη p) = mapCoeff B₂ η hη (map φ p) := by
   obtain ⟨n, c, x, rfl⟩ := ι_jointly_surjective B₁ W₁ p
-  rfl
+  simp only [mapCoeff_ι, map_ι]
 
 variable (B W)
 
@@ -319,8 +319,7 @@ private def supportSetoid :
      by
       rintro x y z ⟨e₁, hc₁, hw₁⟩ ⟨e₂, hc₂, hw₂⟩
       refine ⟨e₁.trans e₂, ?_, ?_⟩
-      · have ht : (e₁.trans e₂).toEmbedding = e₁.toEmbedding.trans e₂.toEmbedding := by ext i; rfl
-        rw [ht, B.restrict_comp, hc₂, hc₁]
+      · rw [Equiv.trans_toEmbedding, B.restrict_comp, hc₂, hc₁]
       · ext i; simp [← hw₁, ← hw₂]⟩
 
 private noncomputable def supportFinset {n : ℕ} (w : Fin n → M) : Finset (Fin n) := by
@@ -418,24 +417,18 @@ theorem ι_eq_iff_of_ne_zero {n₁ n₂ : ℕ} {c₁ : B.cell n₁} {c₂ : B.ce
     exact Quotient.exact (s := supportSetoid B M) hq
   · rintro ⟨e, rfl, rfl⟩; rw [ι_map]; congr 1; ext j; simp
 
-section Positive
-
-variable [PartialOrder M]
-
 /-- Every point has a representative whose weights are all strictly positive. -/
-theorem exists_pos_rep [IsBotZeroClass M] (p : WeightedQuot B M) :
+theorem exists_pos_rep [PartialOrder M] [IsBotZeroClass M] (p : WeightedQuot B M) :
     ∃ n c w, (∀ i, 0 < w i) ∧ ι B M n c w = p := by
   simpa only [pos_iff_ne_zero] using exists_ne_zero_rep B M p
 
 /-- Two strictly positive representatives agree iff a coordinate bijection preserves the cell and
 weights. -/
-theorem ι_eq_iff_of_pos {n₁ n₂ : ℕ} {c₁ : B.cell n₁} {c₂ : B.cell n₂}
+theorem ι_eq_iff_of_pos [Preorder M] {n₁ n₂ : ℕ} {c₁ : B.cell n₁} {c₂ : B.cell n₂}
     {w₁ : Fin n₁ → M} {w₂ : Fin n₂ → M} (hw₁ : ∀ i, 0 < w₁ i) (hw₂ : ∀ j, 0 < w₂ j) :
     ι B M n₁ c₁ w₁ = ι B M n₂ c₂ w₂ ↔
       ∃ e : Fin n₁ ≃ Fin n₂, B.restrict e.toEmbedding c₂ = c₁ ∧ w₂ ∘ e = w₁ :=
   ι_eq_iff_of_ne_zero B M (fun i ↦ (hw₁ i).ne') (fun j ↦ (hw₂ j).ne')
-
-end Positive
 
 /-- A vertex is the chart representative at rank zero. -/
 theorem vertex_def (c : B.cell 0) : vertex B M c = ι B M 0 c Fin.elim0 := (rfl)
@@ -460,7 +453,7 @@ theorem vertex_inj {c₁ c₂ : B.cell 0} : vertex B M c₁ = vertex B M c₂ �
 theorem map_vertex {B₁ : BranchComplex.{u₁}} {B₂ : BranchComplex.{u₂}} (φ : Hom B₁ B₂)
     (c : B₁.cell 0) :
     Coend.map φ (vertex B₁ M c) = vertex B₂ M (φ.toFun c) := by
-  rfl
+  simp only [vertex_def, Coend.map_ι]
 
 /-- An `n`-cell with all weights zero represents the vertex of its restricted `0`-cell. -/
 @[simp]
@@ -538,7 +531,7 @@ theorem map_smul {B₁ : BranchComplex.{u₁}} {B₂ : BranchComplex.{u₂}} [SM
     (φ : Hom B₁ B₂) (r : R) (p : WeightedQuot B₁ M) :
     Coend.map φ (r • p) = r • Coend.map φ p := by
   obtain ⟨n, c, w, rfl⟩ := ι_jointly_surjective B₁ M p
-  rfl
+  simp only [smul_ι, Coend.map_ι]
 
 /-- Scaling a representative by `0` collapses it to the vertex of its restricted `0`-cell. -/
 theorem zero_smul_ι [Zero R] [SMulWithZero R M] (n : ℕ) (c : B.cell n) (w : Fin n → M) :

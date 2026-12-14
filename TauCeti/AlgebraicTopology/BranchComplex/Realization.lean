@@ -32,7 +32,8 @@ integral realizations of `B` as specializations of `TauCeti.BranchComplex.Coend`
 * `TauCeti.BranchComplex.DualComplex B`: the coend `∫^n B.cell n × Δ^{Fin n}` over standard
   simplices `Convexity.StdSimplex ℝ (Fin n)` (empty for `n = 0`), equipped with the quotient
   topology from the disjoint union of simplices indexed by all cells. It is compact whenever
-  `Σ n, B.cell n` is finite, embeds into `ConeComplex B` via `DualComplex.toConeComplex`, and
+  `Σ n, B.cell (n + 1)` is finite (and in particular whenever `Σ n, B.cell n` is finite), embeds
+  into `ConeComplex B` via `DualComplex.toConeComplex`, and
   satisfies the open-cone homeomorphism `ConeComplex.posHomeomorph`, the unit-weight link
   homeomorphism `ConeComplex.unitWeightHomeomorph`, and (when `B.cell 0` has a unique element)
   the full cone homeomorphism `ConeComplex.coneHomeomorph` from `ClosedCone (DualComplex B)`,
@@ -145,6 +146,12 @@ theorem toConeComplex_injective : Function.Injective (toConeComplex B) :=
   rw [WeightedQuot.smul_ι, toConeComplex_ι, toConeComplex_ι, WeightedQuot.smul_ι]
   simp [Nat.cast_mul]
 
+/-- `IntegralPoints.toConeComplex` is natural with respect to morphisms of branch complexes. -/
+@[simp] theorem map_toConeComplex {B₁ : BranchComplex.{u₁}} {B₂ : BranchComplex.{u₂}}
+    (φ : Hom B₁ B₂) (p : IntegralPoints B₁) :
+    Coend.map φ (toConeComplex B₁ p) = toConeComplex B₂ (Coend.map φ p) :=
+  WeightedQuot.map_mapCoeff φ Nat.cast Nat.cast_zero p
+
 end IntegralPoints
 
 /-- The covariant functor `Fin n ↦ StdSimplex ℝ (Fin n)` pushing simplices forward along
@@ -195,15 +202,26 @@ theorem isEmpty_iff : IsEmpty (DualComplex B) ↔ ∀ n, IsEmpty (B.cell (n + 1)
     | zero => exact (zero_ne_one : (0 : ℝ) ≠ 1) (by simpa using w.total_of_fintype)
     | succ k => exact (h k).false c
 
-/-- A dual complex with finitely many cells is compact. -/
-instance compactSpace [Finite (Σ n, B.cell n)] : CompactSpace (DualComplex B) := by
-  let π : (Σ p : (Σ n, B.cell n), StdSimplex ℝ (Fin p.1)) → DualComplex B :=
-    fun ⟨⟨n, c⟩, w⟩ ↦ ι B n c w
+/-- A dual complex with finitely many positive-rank cells is compact. -/
+instance compactSpace_of_finite_pos [Finite (Σ n, B.cell (n + 1))] :
+    CompactSpace (DualComplex B) := by
+  let π : (Σ p : (Σ n, B.cell (n + 1)), StdSimplex ℝ (Fin (p.1 + 1))) → DualComplex B :=
+    fun ⟨⟨n, c⟩, w⟩ ↦ ι B (n + 1) c w
   have hsurj : Function.Surjective π := fun q ↦ by
     obtain ⟨n, c, w, rfl⟩ := ι_jointly_surjective B q
-    exact ⟨⟨⟨n, c⟩, w⟩, rfl⟩
+    cases n with
+    | zero => exact absurd (by simpa using w.total_of_fintype) (zero_ne_one : (0 : ℝ) ≠ 1)
+    | succ k => exact ⟨⟨⟨k, c⟩, w⟩, rfl⟩
   rw [← isCompact_univ_iff, ← hsurj.range_eq]
-  exact isCompact_range (continuous_sigma fun ⟨n, c⟩ ↦ Coend.continuous_ι B simplexFunctor n c)
+  exact isCompact_range
+    (continuous_sigma fun ⟨n, c⟩ ↦ Coend.continuous_ι B simplexFunctor (n + 1) c)
+
+/-- A dual complex with finitely many cells is compact. -/
+instance compactSpace [Finite (Σ n, B.cell n)] : CompactSpace (DualComplex B) :=
+  haveI : Finite (Σ n, B.cell (n + 1)) :=
+    Finite.of_injective (fun x : Σ n, B.cell (n + 1) ↦ (⟨x.1 + 1, x.2⟩ : Σ n, B.cell n))
+      fun ⟨n₁, c₁⟩ ⟨n₂, c₂⟩ h ↦ by cases h; rfl
+  compactSpace_of_finite_pos B
 
 /-- Canonical continuous embedding of `𝒟(B)` into `Σ(B)` as the locus of total weight `1`. -/
 noncomputable def toConeComplex : C(DualComplex B, ConeComplex B) where
@@ -244,14 +262,6 @@ theorem exists_pos_rep (q : DualComplex B) :
   refine ⟨k + 1, B.restrict ⟨f, hf.injective⟩ c, w₀,
     fun j ↦ lt_of_le_of_ne (w₀.nonneg j) (hw₀ j).symm, ι_map B ⟨f, hf.injective⟩ c w₀⟩
 
-private theorem map_equiv_eq_iff_toNNReal_weights {m n : ℕ} (e : Fin m ≃ Fin n)
-    (w₁ : StdSimplex ℝ (Fin m)) (w₂ : StdSimplex ℝ (Fin n)) :
-    w₁.map e = w₂ ↔ (fun i ↦ Real.toNNReal (w₂.weights i)) ∘ e =
-      (fun i ↦ Real.toNNReal (w₁.weights i)) := by
-  rw [StdSimplex.map_equiv_eq_iff]
-  exact ⟨fun h ↦ funext fun i ↦ congrArg Real.toNNReal (h i), fun h i ↦
-    (Real.toNNReal_eq_toNNReal_iff (w₂.nonneg _) (w₁.nonneg _)).mp (congrFun h i)⟩
-
 /-- `DualComplex.toConeComplex` is injective. -/
 theorem toConeComplex_injective : Function.Injective (toConeComplex B) := by
   intro q₁ q₂ hq
@@ -260,7 +270,7 @@ theorem toConeComplex_injective : Function.Injective (toConeComplex B) := by
   simp only [toConeComplex_ι] at hq
   obtain ⟨e, hc, hw⟩ := (WeightedQuot.ι_eq_iff_of_pos B NNReal
     (fun i ↦ Real.toNNReal_pos.mpr (hw₁ i)) (fun j ↦ Real.toNNReal_pos.mpr (hw₂ j))).mp hq
-  rw [← (map_equiv_eq_iff_toNNReal_weights e w₁ w₂).mpr hw, ← hc]
+  rw [← (StdSimplex.map_equiv_eq_iff_toNNReal_weights e w₁ w₂).mpr hw, ← hc]
   exact ι_map B e.toEmbedding c₂ w₁
 
 /-- **Normal form theorem for `DualComplex`.** Two open-interior representatives define the same
@@ -274,7 +284,7 @@ theorem ι_eq_iff_of_pos {n₁ n₂ : ℕ} {c₁ : B.cell n₁} {c₂ : B.cell n
     WeightedQuot.ι_eq_iff_of_pos B NNReal (fun i ↦ Real.toNNReal_pos.mpr (hw₁ i))
       (fun j ↦ Real.toNNReal_pos.mpr (hw₂ j))]
   exact exists_congr fun e ↦ and_congr_right fun _ ↦
-    (map_equiv_eq_iff_toNNReal_weights e w₁ w₂).symm
+    (StdSimplex.map_equiv_eq_iff_toNNReal_weights e w₁ w₂).symm
 
 /-- On a fixed `n`-cell `c`, open-interior points are identified precisely by `B.stabilizer c`. -/
 theorem ι_eq_iff_exists_mem_stabilizer_of_pos {n : ℕ} (c : B.cell n)
@@ -449,6 +459,39 @@ noncomputable def posHomeomorphOfUniqueZero [Unique (B.cell 0)] :
       DualComplex B × {r : NNReal // 0 < r} :=
   ((Homeomorph.refl (ConeComplex B)).subtype (q := fun p ↦ totalWeight B p ≠ 0) fun p ↦
     (totalWeight_eq_zero_iff_eq_vertex B p).not.symm).trans (posHomeomorph B)
+
+/-- `posHomeomorphOfUniqueZero` agrees with `posHomeomorph` after converting the nonzero-weight
+condition. -/
+theorem posHomeomorphOfUniqueZero_apply [Unique (B.cell 0)]
+    (p : {p : ConeComplex B // p ≠ WeightedQuot.vertex B NNReal default}) :
+    posHomeomorphOfUniqueZero B p =
+      posHomeomorph B ⟨p.val, (totalWeight_eq_zero_iff_eq_vertex B p.val).not.mpr p.property⟩ := by
+  simp only [posHomeomorphOfUniqueZero, Homeomorph.trans_apply]
+  exact congrArg (posHomeomorph B) (Subtype.ext rfl)
+
+/-- Second coordinate of `posHomeomorphOfUniqueZero` is the total weight. -/
+@[simp] theorem posHomeomorphOfUniqueZero_apply_snd [Unique (B.cell 0)]
+    (p : {p : ConeComplex B // p ≠ WeightedQuot.vertex B NNReal default}) :
+    (posHomeomorphOfUniqueZero B p).2.val = totalWeight B p.val := by
+  rw [posHomeomorphOfUniqueZero_apply, posHomeomorph_apply_snd]
+
+/-- The inverse of `posHomeomorphOfUniqueZero` agrees with the inverse of `posHomeomorph` after
+converting the subtype condition. -/
+theorem posHomeomorphOfUniqueZero_symm_eq [Unique (B.cell 0)]
+    (qr : DualComplex B × {r : NNReal // 0 < r}) :
+    (posHomeomorphOfUniqueZero B).symm qr =
+      ⟨((posHomeomorph B).symm qr).val,
+        (totalWeight_eq_zero_iff_eq_vertex B _).not.mp ((posHomeomorph B).symm qr).property⟩ := by
+  simp only [posHomeomorphOfUniqueZero, Homeomorph.symm_trans_apply]
+  exact Subtype.ext rfl
+
+/-- Inverse of `posHomeomorphOfUniqueZero` scales the embedded dual complex by the positive radial
+height. -/
+@[simp] theorem posHomeomorphOfUniqueZero_symm_apply [Unique (B.cell 0)]
+    (qr : DualComplex B × {r : NNReal // 0 < r}) :
+    ((posHomeomorphOfUniqueZero B).symm qr).val =
+      qr.2.val • DualComplex.toConeComplex B qr.1 := by
+  rw [posHomeomorphOfUniqueZero_symm_eq, posHomeomorph_symm_apply]
 
 private noncomputable def coneInv (p : ConeComplex B) : ClosedCone (DualComplex B) :=
   if hp : totalWeight B p = 0 then ClosedCone.apex (DualComplex B)
