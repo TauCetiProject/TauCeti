@@ -125,11 +125,9 @@ theorem regluingPartialDiffeomorph_source :
   · rw [mem_preimage, PartialDiffeomorph.liftOpens_apply_coe,
       IsLocalDiffeomorphOn.partialDiffeomorphOfInjOn_source]
     exact (G.toPartialDiffeomorph q).property
-  · rw [mem_preimage, PartialDiffeomorph.coe_trans, comp_apply,
-      PartialDiffeomorph.liftOpens_apply_coe, IsLocalDiffeomorphOn.coe_partialDiffeomorphOfInjOn,
-      PartialDiffeomorph.symm_toPartialEquiv, PartialEquiv.symm_source,
-      PartialDiffeomorph.subtypeVal_target]
-    exact hUC _ (G.toPartialDiffeomorph q).property
+  · simpa [PartialDiffeomorph.liftOpens_apply_coe,
+      IsLocalDiffeomorphOn.coe_partialDiffeomorphOfInjOn, PartialDiffeomorph.subtypeVal_target]
+      using hUC _ (G.toPartialDiffeomorph q).property
 
 /-- The regluing map takes values exactly in `ι(U)`. -/
 @[simp]
