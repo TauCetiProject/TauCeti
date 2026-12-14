@@ -49,7 +49,8 @@ theorem tendsto_symmetricSquareCoeffOne_atImInfty {b₁ b₀ : ℍ → ℂ} {c�
     convert hlim using 1
     · funext τ
       simp only [serreDerivative_apply]
-    · ring
+    · norm_num [div_eq_mul_inv]
+      ring
   have hlim := hSerre.add ((hb₁.mul hb₁).const_mul 2) |>.add (hb₀.const_mul 4)
   convert hlim using 1
   · funext τ
@@ -71,7 +72,8 @@ theorem tendsto_symmetricSquareCoeffZero_atImInfty {b₁ b₀ : ℍ → ℂ} {c�
     convert hlim using 1
     · funext τ
       simp only [serreDerivative_apply]
-    · ring
+    · norm_num [div_eq_mul_inv]
+      ring
   have hlim := (hSerre.const_mul 2).add ((hb₁.mul hb₀).const_mul 4)
   convert hlim using 1
   · funext τ

@@ -319,6 +319,26 @@ theorem dist_asymptoticConeDilation_le (hcomparison : RayComparison p) (c d : �
     dist_triangle (asymptoticConeDilation hcomparison c a)
       (asymptoticConeDilation hcomparison c b) (asymptoticConeDilation hcomparison d b)
 
+/-- A weighted difference of squared distances to a point and its dilation gives the squared
+radius of the test point times `r - 1`, with a correction depending on the reference radius. -/
+theorem sub_one_mul_asymptoticConeRadius_sq (hcomparison : RayComparison p)
+    (z : AsymptoticCone p hcomparison) (r : ℝ≥0) (y : AsymptoticCone p hcomparison) :
+    ((r : ℝ) - 1) * (asymptoticConeRadius hcomparison y : ℝ) ^ 2 =
+      (r : ℝ) * dist y z ^ 2 -
+        dist y (asymptoticConeDilation hcomparison r z) ^ 2 +
+        (r : ℝ) * ((r : ℝ) - 1) * (asymptoticConeRadius hcomparison z : ℝ) ^ 2 := by
+  obtain ⟨⟨a, A⟩, rfl⟩ := surjective_asymptoticConeProjection hcomparison y
+  obtain ⟨⟨b, B⟩, rfl⟩ := surjective_asymptoticConeProjection hcomparison z
+  have hdist (s : ℝ≥0) :
+      dist (asymptoticConeProjection hcomparison (a, A))
+        (asymptoticConeProjection hcomparison (s, B)) ^ 2 =
+        ((a : ℝ) - s) ^ 2 + (a : ℝ) * s * dist A B ^ 2 := by
+    rw [dist_asymptoticConeProjection, Real.sq_sqrt (by positivity)]
+  rw [asymptoticConeDilation_projection, asymptoticConeRadius_projection,
+    asymptoticConeRadius_projection, hdist b, hdist (r * b)]
+  push_cast
+  ring
+
 /-- Rescaled distances between points on two rays converge to their projected cone distance. -/
 theorem tendsto_dist_asymptoticConeProjection (hcomparison : RayComparison p)
     (γ η : basedMinimizingRays p) (r s : ℝ≥0) :
