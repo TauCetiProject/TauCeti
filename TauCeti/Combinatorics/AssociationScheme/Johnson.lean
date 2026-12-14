@@ -151,27 +151,29 @@ section Finite
 
 variable [Fintype α]
 
+omit [DecidableEq α] in
+/-- Filtering the `k`-sets by a predicate on their underlying finsets counts the same sets as
+filtering `univ.powersetCard k`. -/
+private theorem card_filter_powersetCard_val (q : Finset α → Prop) [DecidablePred q] :
+    #{C : Set.powersetCard α k | q C.val} = #((univ.powersetCard k).filter q) := by
+  rw [← card_map (Function.Embedding.subtype _)]
+  congr 1
+  ext s
+  simp only [mem_map, mem_filter, mem_univ, true_and, Function.Embedding.coe_subtype,
+    Subtype.exists, exists_and_right, exists_eq_right, mem_powersetCard, subset_univ,
+    Set.powersetCard.mem_iff]
+  tauto
+
 /-- Every Johnson sphere has the usual product of binomial coefficients as its size. -/
 theorem card_filter_johnsonRel (A : Set.powersetCard α k) (i : Fin (k + 1)) :
     #{B : Set.powersetCard α k | johnsonRel A B = i} =
       k.choose i.val * (Fintype.card α - k).choose i.val := by
   have hcount : #{B : Set.powersetCard α k | johnsonRel A B = i} =
-      #((univ.powersetCard k).filter fun B ↦ #(B \ A.val) = i.val) := by
-    refine card_bij (fun B _ ↦ B.val) ?_ ?_ ?_
-    · intro B hB
-      rw [mem_filter, mem_powersetCard_univ]
-      refine ⟨B.property, ?_⟩
-      have h := congrArg Fin.val (mem_filter.mp hB).2
-      rwa [johnsonRel_comm, johnsonRel_val_eq_card_sdiff] at h
-    · intro B _ C _ h
-      exact Subtype.ext h
-    · intro B hB
-      obtain ⟨hBk, hBi⟩ := mem_filter.mp hB
-      let C : Set.powersetCard α k := ⟨B, mem_powersetCard_univ.mp hBk⟩
-      refine ⟨C, mem_filter.mpr ⟨mem_univ _, ?_⟩, rfl⟩
-      rw [johnsonRel_comm, Fin.ext_iff, johnsonRel_val_eq_card_sdiff]
-      exact hBi
-  rw [hcount, card_filter_powersetCard_card_sdiff_eq_choose_mul_choose
+      #{B : Set.powersetCard α k | #(B.val \ A.val) = i.val} := by
+    refine congrArg card (filter_congr fun B _ => ?_)
+    rw [johnsonRel_comm, Fin.ext_iff, johnsonRel_val_eq_card_sdiff]
+  rw [hcount, card_filter_powersetCard_val (fun B => #(B \ A.val) = i.val),
+    card_filter_powersetCard_card_sdiff_eq_choose_mul_choose
     (subset_univ _) A.property, card_univ]
 
 /-- If there is room for two disjoint `k`-sets, every class occurs in every row. -/
@@ -364,9 +366,9 @@ theorem eberlein_zero_right (n k i : ℕ) :
 /-- The Eberlein values of class `1`, the Johnson graph: `(k - j)(n - k - j) - j`. -/
 theorem eberlein_one_left (n k j : ℕ) :
     eberlein n k 1 j = (k - j : ℕ) * (n - k - j : ℕ) - j := by
-  simp only [eberlein_def, Nat.reduceAdd, Int.reduceNeg, Nat.cast_mul, sum_range_succ, range_one,
-    sum_singleton, pow_zero, Nat.choose_zero_right, Nat.cast_one, tsub_zero, Nat.choose_one_right,
-    one_mul, pow_one, tsub_self, mul_one, neg_mul]
+  rw [eberlein_def, sum_range_succ, sum_range_one]
+  simp only [Nat.choose_zero_right, Nat.choose_one_right, Nat.sub_zero, Nat.sub_self]
+  push_cast
   ring
 
 /-- The Eberlein values of class `k`, the Kneser graph: `(-1)^j C(n - k - j, k - j)`. -/
@@ -599,17 +601,7 @@ private theorem card_filter_inter_map_eq_transversal [Fintype α] [DecidableEq �
         q (C.val \ univ.map p)} =
       #(((univ.map p)ᶜ.powersetCard (k - Fintype.card ι)).filter q) := by
   have hXP := transversal_subset_map p t
-  have hconv : #{C : Set.powersetCard α k | C.val ∩ univ.map p = transversal p t ∧
-      q (C.val \ univ.map p)} = #((univ.powersetCard k).filter fun E =>
-        E ∩ univ.map p = transversal p t ∧ q (E \ univ.map p)) := by
-    rw [← card_map (Function.Embedding.subtype _)]
-    congr 1
-    ext s
-    simp only [mem_map, mem_filter, mem_univ, true_and, Function.Embedding.coe_subtype,
-      Subtype.exists, exists_and_right, exists_eq_right, mem_powersetCard, subset_univ,
-      Set.powersetCard.mem_iff]
-    tauto
-  rw [hconv]
+  rw [card_filter_powersetCard_val fun E => E ∩ univ.map p = transversal p t ∧ q (E \ univ.map p)]
   refine card_nbij' (· \ univ.map p) (· ∪ transversal p t) ?_ ?_ ?_ ?_
   · intro C hC
     simp only [coe_filter, mem_powersetCard, subset_univ, true_and, Set.mem_ofPred_eq] at hC ⊢
@@ -730,15 +722,16 @@ private theorem adjMat_johnsonRel_mulVec_pairVec [Fintype α] (i : Fin (k + 1)) 
       pairVec p k ⬝ᵥ u = 0 :=
     pairVec_dotProduct_eq_zero_of_mem_span p (by omega) hu
   -- `x = A_i w - c • w` lies in `U_j` and is orthogonal to `U_j`, so it vanishes.
-  have hxU := hc _ (pairVec_mem_span p hι)
-  generalize hx : adjMat johnsonRel i *ᵥ pairVec p k - c • pairVec p k = x at hxU
-  rw [← sub_eq_zero, hx]
-  refine dotProduct_self_eq_zero.mp ?_
-  nth_rw 2 [← hx]
-  rw [dotProduct_sub, dotProduct_smul, dotProduct_mulVec, ← mulVec_transpose,
-    transpose_adjMat_johnsonRel, dotProduct_comm,
-    hworth (adjMat_johnsonRel_mulVec_mem_span_containsVec i hxU), dotProduct_comm, hworth hxU,
-    smul_zero, sub_zero]
+  set x := adjMat johnsonRel i *ᵥ pairVec p k - c • pairVec p k
+  have hxU : x ∈ _ := hc _ (pairVec_mem_span p hι)
+  rw [← sub_eq_zero, ← dotProduct_self_eq_zero]
+  calc x ⬝ᵥ x = x ⬝ᵥ (adjMat johnsonRel i *ᵥ pairVec p k) - c • (x ⬝ᵥ pairVec p k) := by
+        rw [← dotProduct_smul, ← dotProduct_sub]
+    _ = pairVec p k ⬝ᵥ (adjMat johnsonRel i *ᵥ x) - c • (pairVec p k ⬝ᵥ x) := by
+        rw [IsSymm.dotProduct_mulVec_comm (transpose_adjMat_johnsonRel i), dotProduct_comm x]
+    _ = 0 := by
+        rw [hworth (adjMat_johnsonRel_mulVec_mem_span_containsVec i hxU), hworth hxU, smul_zero,
+          sub_zero]
 
 end PairVec
 
