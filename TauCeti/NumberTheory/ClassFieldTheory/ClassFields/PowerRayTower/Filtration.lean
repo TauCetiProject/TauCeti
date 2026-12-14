@@ -8,7 +8,7 @@ module
 public import TauCeti.NumberTheory.ClassFieldTheory.ClassFields.PowerRayTower.Torsion
 import TauCeti.NumberTheory.NumberField.Global.RayClass.ClassNumber
 import TauCeti.RingTheory.DedekindDomain.Totient
-import TauCeti.RingTheory.Valuation.PowSubPow
+import TauCeti.RingTheory.Valuation.GeomSum
 
 /-!
 # The congruence filtration of the Galois group of `K(p^∞ 𝔣)`
@@ -35,7 +35,8 @@ transition map `Cl_{pⁿ 𝔣} → Cl_{pᵐ 𝔣}`, for `m ≤ n`.
   one modulo `pᵏ 𝔣` (`TauCeti.ClassFieldTheory.card_ker_classMap_rayTowerModulus_mul_relIndex`).
 * *Powers.* For `k ≥ 1`, if `x` is congruent to one modulo `pᵏ 𝔣` then `x ^ p` is congruent to one
   modulo `pᵏ⁺¹ 𝔣`: at a prime `v ∣ p` the bound `v (x - 1) ≤ v p` gives
-  `v (x ^ p - 1) ≤ v p · v (x - 1)` (`Valuation.map_one_add_pow_sub_one_le_of_le`). Hence
+  `v (x ^ p - 1) ≤ v (x - 1) · max (v p) (v (x - 1)) = v (x - 1) · v p`
+  (`Valuation.map_one_add_pow_pow_sub_one_le`). Hence
   `c ↦ c ^ p` maps `K_{n,m}` into `K_{n,m+1}`, and `K_{n,m}` has exponent dividing `p ^ (n - m)`
   (`TauCeti.ClassFieldTheory.pow_pow_eq_one_of_classMap_eq_one`).
 
@@ -182,8 +183,10 @@ private theorem isCongrOne_rayTowerModulus_succ_pow {k : ℕ} (hk : 1 ≤ k) {x 
     refine hxv.trans ?_
     rw [hvp, WithZero.exp_le_exp, neg_le_neg_iff, Nat.cast_le]
     nlinarith
-  have hpow := (v.valuation K).map_one_add_pow_sub_one_le_of_le hle
-  rw [add_sub_cancel] at hpow
+  -- The case `n = 1` of `v ((1 + y) ^ p ^ n - 1) ≤ v y * max (v p) (v y) ^ n`, with `y = x - 1`.
+  have hpow := (v.valuation K).map_one_add_pow_pow_sub_one_le
+    (hle.trans ((v.valuation K).map_natCast_le_one p)) p 1
+  rw [add_sub_cancel, pow_one, pow_one, max_eq_left hle, mul_comm] at hpow
   refine hpow.trans ?_
   rw [hvp]
   calc WithZero.exp (-(E : ℤ)) * v.valuation K ((x : K) - 1)

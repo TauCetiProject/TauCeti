@@ -140,8 +140,7 @@ theorem exists_unitsCongruenceSubgroup_rayTowerModulus_eq_bot [Finite (𝓞 K)ˣ
     refine Filter.eventually_atTop.mpr ⟨k + 1, fun m hm hum ↦ absurd ?_ hk⟩
     have hspan : unitsCongruenceSubgroup (rayTowerModulus p 𝔣 m) ≤
         unitsCongruenceSubgroup (Modulus.spanNat K (p ^ m)) :=
-      fun u hu ↦ mem_unitsCongruenceSubgroup.mpr ((mem_unitsCongruenceSubgroup.mp hu).mono
-        (rayTowerModulus_def p 𝔣 m ▸ Modulus.dvd_mul_right _ _))
+      unitsCongruenceSubgroup_antitone (rayTowerModulus_def p 𝔣 m ▸ Modulus.dvd_mul_right _ _)
     have hdvd := mem_unitsCongruenceSubgroup_spanNat_iff.mp (hspan hum)
     rw [Nat.cast_pow] at hdvd
     exact (pow_dvd_pow _ hm).trans hdvd
