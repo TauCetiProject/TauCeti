@@ -129,11 +129,11 @@ theorem isCyclic_of_subsingleton_orderOf_eq_two (hα : IsPGroup 2 α)
         have := (Set.ncard_le_one_iff_subsingleton (s := {a : α | orderOf a = 2})).mpr h
         omega
 
+open scoped IsMulCommutative in
 /-- **In a group with at most one involution, every finite commutative `2`-subgroup is cyclic.** -/
 theorem isCyclic_subgroup_of_subsingleton_orderOf_eq_two {G : Type*} [Group G]
     {A : Subgroup G} [IsMulCommutative A] [Finite A] (hA : IsPGroup 2 A)
     (h : {g : G | orderOf g = 2}.Subsingleton) : IsCyclic A := by
-  let : CommGroup A := { A.toGroup with mul_comm := IsMulCommutative.is_comm.comm }
   refine hA.isCyclic_of_subsingleton_orderOf_eq_two fun a ha b hb ↦ Subtype.ext ?_
   exact h (show orderOf (a : G) = 2 by rwa [Subgroup.orderOf_coe])
     (show orderOf (b : G) = 2 by rwa [Subgroup.orderOf_coe])
