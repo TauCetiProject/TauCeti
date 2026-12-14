@@ -176,26 +176,17 @@ private theorem apply_dataWeilRep_schrodingerOp_eq_zero
   classical
   set k := adelicUnitaryGroup.onHom E s s' (g, h)
   set V := S.hom T
-  set z : p × q → n' × n → E := fun ij ↦ S.rankOneMap (d ij.1) (c ij.2) with hz_def
+  set z : p × q → n' × n → E := fun ij ↦ S.rankOneMap (d ij.1) (c ij.2)
   set Z : Submodule E (n' × n → E) := Submodule.span E (Set.range z)
   -- The coordinates `(x k)⁻¹ a` of the adelic points `a` of `Z`, as an `𝔸`-linear map.
-  let L : (n' × n → 𝔸[E]) →ₗ[𝔸[E]] (n' × n → 𝔸[E]) :=
-    { toFun w := adelicVectorEquiv (𝓞 E) E _ ((MulOpposite.op k • V).frameCoords.symm w)
-      map_add' w w' := by simp only [map_add]
-      map_smul' r w := by
-        funext i
-        refine Prod.ext ?_ ?_ <;>
-        · simp only [Pi.smul_apply, smul_eq_mul, RingHom.id_apply, AdeleRing.fst_mul,
-            AdeleRing.snd_mul, adelicVectorEquiv_apply, FramedHermitianSpace.frameCoords_symm_apply,
-            mulVec, dotProduct, Finset.mul_sum]
-          exact Finset.sum_congr rfl fun j _ ↦ mul_left_comm _ _ _ }
+  set L := (MulOpposite.op k • V).frameCoordsSymmLinearMap
   -- `A ∘ ω(k)` is invariant under the images under `L` of the adelic points of `Z`, and every
   -- point of the support of `Ψ` pairs nontrivially with one of them.
   refine W.map_schrodingerOp_eq_zero_of_support_not_orthogonal hc hΨ (Z.adelicPoints.map L)
     (A := (A ∘L W.dataWeilRep (pairSigns s' s) h₄ h₇ k).toLinearMap) ?_ ?_ _
   · rintro _ ⟨w, hw, rfl⟩ f
-    simp only [ContinuousLinearMap.coe_coe, ContinuousLinearMap.comp_apply, L, LinearMap.coe_mk,
-      AddHom.coe_mk, ContinuousAddEquiv.symm_apply_apply,
+    simp only [ContinuousLinearMap.coe_coe, ContinuousLinearMap.comp_apply, L,
+      FramedHermitianSpace.frameCoordsSymmLinearMap_apply, ContinuousAddEquiv.symm_apply_apply,
       FramedHermitianSpace.dataWeilRep_dataHeisenbergRep_frameCoords_smul_symm]
     exact hA w hw _
   · intro u hu
@@ -209,14 +200,15 @@ private theorem apply_dataWeilRep_schrodingerOp_eq_zero
         (algebraMap E 𝔸[E] ∘ z (i, j))).2 = fun p ↦
           ((MulOpposite.op h • T).rationalVectors (d i)).2 p.1 *
             star (((MulOpposite.op g • S).rationalVectors (c j)).2 p.2) := by
-      rw [← FramedHermitianSpace.rationalVectors_eq_frameCoords_symm, S.smul_onHom_hom T (g, h)]
-      simp only [hz_def]
-      rw [← FramedHermitianSpace.rankOneMap_smul,
+      -- `V · k` is `Hom(S · g, T · h)`, whose rank-one maps are those of `S`.
+      rw [← FramedHermitianSpace.rationalVectors_eq_frameCoords_symm, S.smul_onHom_hom T (g, h),
+        show z (i, j) = (MulOpposite.op g • S).rankOneMap (d i) (c j) from
+          (FramedHermitianSpace.rankOneMap_smul _ _ _ _).symm,
         FramedHermitianSpace.rationalVectors_hom_rankOneMap_snd]
     have h_L : (fun k ↦ (L (algebraMap E 𝔸[E] ∘ z (i, j)) k).2) =
         ((MulOpposite.op k • V).frameCoords.symm (algebraMap E 𝔸[E] ∘ z (i, j))).2 := by
       funext p
-      simp only [L, LinearMap.coe_mk, AddHom.coe_mk, adelicVectorEquiv_apply]
+      simp only [L, FramedHermitianSpace.frameCoordsSymmLinearMap_apply, adelicVectorEquiv_apply]
     have h_mem : algebraMap E 𝔸[E] ∘ z (i, j) ∈ Z.adelicPoints :=
       Submodule.algebraMap_comp_mem_adelicPoints (Submodule.subset_span ⟨(i, j), rfl⟩)
     refine ⟨L (algebraMap E 𝔸[E] ∘ z (i, j)), Submodule.mem_map_of_mem h_mem, ?_⟩
@@ -260,16 +252,17 @@ theorem exists_norm_apply_pairWeilRep_le_of_isShortPair
   -- lattice vectors of length at most `|t|` spanning an isotropic subspace `Z`.
   set k := adelicUnitaryGroup.onHom E s s' (g, h)
   set V := S.hom T
-  set z : p × q → n' × n → E := fun ij ↦ S.rankOneMap (d ij.1) (c ij.2) with hz_def
+  set z : p × q → n' × n → E := fun ij ↦ S.rankOneMap (d ij.1) (c ij.2)
   set Z : Submodule E (n' × n → E) := Submodule.span E (Set.range z)
+  -- `V · k` is `Hom(S · g, T · h)`, whose rank-one maps are those of `S`.
+  have hz (ij : p × q) : z ij = (MulOpposite.op g • S).rankOneMap (d ij.1) (c ij.2) :=
+    (FramedHermitianSpace.rankOneMap_smul _ _ _ _).symm
   have hz_mem (ij : p × q) : z ij ∈ (MulOpposite.op k • V).lattice := by
-    simp only [hz_def]
-    rw [S.smul_onHom_hom T (g, h), ← FramedHermitianSpace.rankOneMap_smul]
+    rw [S.smul_onHom_hom T (g, h), hz]
     exact FramedHermitianSpace.rankOneMap_mem_lattice _ _ (h_pair.mem_lattice_target ij.1)
       (h_pair.mem_lattice_source ij.2)
   have hz_len (ij : p × q) : (MulOpposite.op k • V).vectorLength (z ij) ≤ |t| := by
-    simp only [hz_def]
-    rw [S.smul_onHom_hom T (g, h), ← FramedHermitianSpace.rankOneMap_smul]
+    rw [S.smul_onHom_hom T (g, h), hz]
     refine (FramedHermitianSpace.vectorLength_hom_rankOneMap_le _ _ _ _).trans ?_
     refine (mul_le_mul (h_pair.vectorLength_target_le ij.1) (h_pair.vectorLength_source_le ij.2)
       (FramedHermitianSpace.vectorLength_nonneg _ _) ?_).trans (h_pair.mul_le.trans (le_abs_self t))
@@ -349,13 +342,7 @@ theorem exists_norm_apply_pairWeilRep_mul_pow_le
     L.opNorm_le_bound (by positivity) fun f ↦ by
       rw [ContinuousLinearMap.comp_apply, ContinuousRep.toContRepresentation_apply]
       exact (h_growth f).trans (by grw [le_abs_self Y, mul_right_comm])
-  -- `‖v‖ ≤ M_{N+A}(v)`, since `M_0(v) = ‖v‖`.
-  have h_norm : ‖v‖ ≤ m := by
-    rw [← toReal_eNorm, ← Fock.moment_zero]
-    refine ENNReal.toReal_mono hv ?_
-    simp only [Fock.moment_eq_lintegral_ofReal, pow_zero, one_mul]
-    exact lintegral_mono fun y ↦ ENNReal.ofReal_le_ofReal (le_mul_of_one_le_left (norm_nonneg _)
-      (one_le_pow₀ (le_add_of_nonneg_right (norm_nonneg y))))
+  have h_norm : ‖v‖ ≤ m := Fock.norm_le_toReal_moment hv
   have hLJ : L (J v) = ℓ (W.pairWeilRep s s' a b h₄ h₇ (g, h) (W.realIntegrated (pairSigns s' s) v
       (W.schrodingerOp (pairSigns s' s) hc ⟨Ψ, W.mem_range_schrodingerCombination hc hΨ⟩ f₀))) := by
     rw [ContinuousLinearMap.comp_apply, ContinuousRep.toContRepresentation_apply,
