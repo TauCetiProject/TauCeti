@@ -51,7 +51,8 @@ example (P : Type*) [CoefficientSemifield P] (y : Unit → P) :
 
 /-- Realizing the universal tropical coefficient of the zero rank-one exchange matrix by sending
 the tropical generator `y ()` to `-1` over `ℚ` gives an inadmissible seed: the ordinary rational
-sum `(φ (y ()) : ℚ) + 1` vanishes, so the realized exchange denominator is not a unit. -/
+sum `(φ (y ()) : ℚ) + 1` vanishes, so the realized exchange numerator at the zero column vanishes
+and the proposed mutated coordinate is zero, failing the unit condition. -/
 example :
     let B : ExchangeMatrix (Function.Embedding.refl Unit) :=
       ⟨0, fun _ ↦ 1, ⟨fun _ ↦ zero_lt_one, fun _ _ ↦ by simp⟩⟩

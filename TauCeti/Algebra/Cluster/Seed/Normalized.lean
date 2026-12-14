@@ -115,8 +115,8 @@ variable {P R K F : Type*} [CoefficientSemifield P] [CommSemiring R] [Fintype K]
 
 omit [Fintype K] in
 /-- Along a mutation word from a normalized binomial seed with arbitrary frozen rows, the reached
-state is the normalized binomial state of the mutated matrix, with the coefficients reached from
-the initial coefficients along the principal extension of the matrix. -/
+state is the normalized binomial state of the mutated matrix, with the coefficients evolving by
+Y-seed mutation using the mutable principal submatrix `B.principal`. -/
 theorem IsMutationWord.state_eq_ofNormalizedBinomials_principal {I : Type*} [Fintype I]
     [DecidableEq I] {row : K ↪ I} {u : Rˣ} [Semiring F] [Algebra R F]
     {s t : Seed (CoefficientSystem.ofCoefficientSemifield φ) row u F} {B : ExchangeMatrix row}

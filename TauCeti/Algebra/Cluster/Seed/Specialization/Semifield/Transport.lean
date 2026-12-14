@@ -16,8 +16,9 @@ Let `P` be a coefficient semifield and `sP` a normalized binomial seed over the 
 with initial data `(B, y)`; by `Seed.clusterAlgebra_le_chartAlgebra_of_commRing`,
 `sP.clusterAlgebra S` lies in `sP.chartAlgebra S`. For a ring homomorphism `ψ : ℤ[P] →+* C'`
 realizing a coefficient-semifield homomorphism `σ` through `φ' : Q' →* C'ˣ`, and a seed `sG` with
-normalized binomial state `(B, σ ∘ y)`, `Seed.specializeClusterAlgebraAmbient` sends every
-coordinate reached along a mutation word `w` to the coordinate of `sG` reached along `w`
+normalized binomial state `(B, σ ∘ y)`, whenever a mutation word `w` exists from both `sP` and
+`sG`, `Seed.specializeClusterAlgebraAmbient` sends each coordinate of `sP` reached along `w` to
+the corresponding coordinate of `sG` reached along `w`
 (`Seed.IsMutationWord.specializeClusterAlgebraAmbient_coordinate_ofNormalizedBinomials`).
 
 ## References

@@ -15,10 +15,13 @@ import TauCeti.Algebra.Cluster.Seed.Laurent.Word
 When a classical seed cluster algebra `s.clusterAlgebra S` lies in its initial chart algebra
 `s.chartAlgebra S`, a coefficient ring homomorphism `ψ : R →+* R'` into the base of another
 classical seed `t` induces `Seed.specializeClusterAlgebraAmbient`: expand in the chart of `s`,
-map coefficients along `ψ`, and evaluate in the chart of `t`. It maps scalars via `ψ`, inverted
-frozen coordinates to inverted frozen coordinates, and along matching mutation words maps each
-reached coordinate of `s` to the corresponding coordinate of `t`, compatibly with composition via
-`Seed.specializeChart_specializeClusterAlgebraAmbient`.
+map coefficients along `ψ`, and evaluate in the chart of `t`. It maps scalars via `ψ`, sends
+inverted frozen coordinates to inverted frozen coordinates, and is compatible with composition
+via `Seed.specializeChart_specializeClusterAlgebraAmbient`. When a coefficient-system map
+`μ : 𝕂 →*₀ 𝕂'` intertwines the scalar maps with `ψ` and carries the reached exchange states of
+`s` along matching mutation words to those of `t`, it maps each reached coordinate of `s` to the
+corresponding coordinate of `t`
+(`Seed.IsMutationWord.specializeClusterAlgebraAmbient_coordinate`).
 
 ## References
 
