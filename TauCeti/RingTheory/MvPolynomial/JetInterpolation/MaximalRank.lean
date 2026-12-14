@@ -25,9 +25,9 @@ The two halves behave oppositely when points are added or removed. A subfamily o
 points is well poised, so a well-poised witness for `q` points gives one for every smaller number
 of points (`TauCeti.exists_injective_wellPoised_of_card_le`). Conversely, a polynomial singular at
 a family of points is singular at each subfamily, so injectivity passes to larger families, and
-over an infinite field distinct points can always be added
-(`TauCeti.exists_injective_firstJetMap_injective_of_card_le`). Consequently maximal rank for
-every number of points follows from maximal rank at the two *critical counts*
+when `σ → k` is infinite (e.g. an infinite field `k` with `σ` nonempty) distinct points can always
+be added (`TauCeti.exists_injective_firstJetMap_injective_of_card_le`). Consequently maximal rank
+for every number of points follows from maximal rank at the two *critical counts*
 `⌊N / (r + 1)⌋` and `⌈N / (r + 1)⌉`, the numbers `q` with
 `N < (q + 1) (r + 1)` and `q (r + 1) < N + (r + 1)`
 (`TauCeti.exists_injective_rank_firstJetMatrix_eq_min_of_critical`). This is the last step of the
@@ -45,8 +45,8 @@ given rank attains it over every field of characteristic zero.
   first-jet map is surjective or injective.
 * `TauCeti.exists_injective_wellPoised_of_card_le`: distinct well-poised points give distinct
   well-poised points in every smaller number.
-* `TauCeti.exists_injective_firstJetMap_injective_of_card_le`: distinct points with injective
-  first-jet map give such points in every larger number.
+* `TauCeti.exists_injective_firstJetMap_injective_of_card_le`: when `σ → R` is infinite, points
+  with injective first-jet map give distinct such points in every larger number.
 * `TauCeti.exists_injective_rank_firstJetMatrix_eq_min`,
   `TauCeti.exists_injective_rank_firstJetMatrix_eq_min_of_critical`: when `σ → k` is infinite,
   maximal rank for every number of distinct points follows from a well-poised configuration and an
@@ -72,17 +72,17 @@ section CommSemiring
 variable [CommSemiring R] {P : ι → σ → R} {d : ℕ}
 
 /-- A family of distinct well-poised points gives a family of distinct well-poised points of
-every smaller size: take a subfamily. -/
+every smaller size. -/
 theorem exists_injective_wellPoised_of_card_le [Fintype ι] [Fintype κ]
     (hP : Function.Injective P) (hw : WellPoised P d) (h : Fintype.card κ ≤ Fintype.card ι) :
     ∃ Q : κ → σ → R, Function.Injective Q ∧ WellPoised Q d := by
+  -- Take a subfamily.
   obtain ⟨e⟩ := Function.Embedding.nonempty_of_card_le h
   exact ⟨P ∘ e, hP.comp e.injective, hw.comp_injective e.injective⟩
 
 /-- If the points are drawn from an infinite set `σ → R`, a family of points with injective
-first-jet map gives a family of distinct points with injective first-jet map of every larger size:
-add further distinct points to the set of points. A polynomial singular at all the points is
-singular at the original ones, hence zero. -/
+first-jet map gives a family of distinct points with injective first-jet map of every larger
+size. -/
 theorem exists_injective_firstJetMap_injective_of_card_le [Infinite (σ → R)] [Fintype ι]
     [Fintype κ] (hinj : Function.Injective (firstJetMap P d))
     (h : Fintype.card ι ≤ Fintype.card κ) :
@@ -92,7 +92,8 @@ theorem exists_injective_firstJetMap_injective_of_card_le [Infinite (σ → R)] 
   obtain ⟨t, hst, ht⟩ := Infinite.exists_superset_card_eq (Finset.univ.image P)
     (Fintype.card κ) (Finset.card_image_le.trans h)
   let e : κ ≃ t := Fintype.equivOfCardEq (by simp [ht])
-  -- `P` factors through the inclusion of `t`, so the first-jet map of `t` is injective.
+  -- `P` factors through the inclusion of `t`, so the first-jet map of `t` is injective: a
+  -- polynomial singular at all the points of `t` is singular at the points of `P`, hence zero.
   have hPt : ∀ i, P i ∈ t := fun i ↦ hst (Finset.mem_image_of_mem P (Finset.mem_univ i))
   have ht' : Function.Injective (firstJetMap ((↑) : t → σ → R) d) := by
     rw [← show ((↑) : t → σ → R) ∘ (fun i ↦ ⟨P i, hPt i⟩) = P from
@@ -135,8 +136,7 @@ theorem rank_firstJetMatrix_eq_min_iff [Fintype ι] [Fintype σ] :
 (e.g. an infinite field with `σ` nonempty), suppose there are well-poised points `P₀` and points
 `P₁` with injective first-jet map in degree `d`, and that `P₁` has at most one point more than
 `P₀`. Then for every number `card ι` of points there are distinct points of
-maximal rank `min ((d + card σ).choose (card σ)) (card ι * (card σ + 1))`: a subfamily of `P₀` if
-`card ι ≤ card ι₀`, and an enlargement of the set of points of `P₁` otherwise. -/
+maximal rank `min ((d + card σ).choose (card σ)) (card ι * (card σ + 1))`. -/
 theorem exists_injective_rank_firstJetMatrix_eq_min [Infinite (σ → k)] [Fintype σ]
     [Fintype ι₀] [Fintype ι₁] [Fintype ι] {P₀ : ι₀ → σ → k} {P₁ : ι₁ → σ → k}
     (hw : WellPoised P₀ d) (hinj : Function.Injective (firstJetMap P₁ d))
@@ -144,6 +144,8 @@ theorem exists_injective_rank_firstJetMatrix_eq_min [Infinite (σ → k)] [Finty
     ∃ P : ι → σ → k, Function.Injective P ∧
       (firstJetMatrix P d).rank = min ((d + Fintype.card σ).choose (Fintype.card σ))
         (Fintype.card ι * (Fintype.card σ + 1)) := by
+  -- Take a subfamily of `P₀` if `card ι ≤ card ι₀`, and enlarge the set of points of `P₁`
+  -- otherwise.
   rcases le_or_gt (Fintype.card ι) (Fintype.card ι₀) with hι | hι
   · obtain ⟨P, hP, hPw⟩ := exists_injective_wellPoised_of_card_le (κ := ι) hw.injective hw hι
     exact ⟨P, hP, rank_firstJetMatrix_eq_min_iff.2 (.inl hPw)⟩
