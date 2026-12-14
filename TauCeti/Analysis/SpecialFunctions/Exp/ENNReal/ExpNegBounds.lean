@@ -39,20 +39,19 @@ theorem one_sub_expNeg_le_min (x : ℝ≥0∞) : 1 - (expNeg x : ℝ≥0∞) ≤
   induction x using ENNReal.recTopCoe with
   | top => exact le_top
   | coe t =>
-    rw [coe_expNeg_coe_eq_ofReal, ← ofReal_coe_nnreal, ← ofReal_one,
-      ← ofReal_sub _ (Real.exp_nonneg _)]
-    exact ofReal_le_ofReal (by linarith [Real.one_sub_le_exp_neg (t : ℝ)])
+    rw [coe_expNeg_coe_eq_ofReal]
+    have h := ofReal_le_ofReal (show 1 - Real.exp (-t) ≤ t by
+      linarith [Real.one_sub_le_exp_neg (t : ℝ)])
+    simpa [ofReal_sub, Real.exp_nonneg] using h
 
 /-- The truncation `min x 1` is at most twice the gap `1 - expNeg x`, also at `x = ∞`. -/
 theorem min_le_two_mul_one_sub_expNeg (x : ℝ≥0∞) : min x 1 ≤ 2 * (1 - (expNeg x : ℝ≥0∞)) := by
   induction x using ENNReal.recTopCoe with
   | top => norm_num
   | coe t =>
-    have hgap := TauCeti.min_one_div_two_le_one_sub_exp_neg t.coe_nonneg
-    have hmin : min (t : ℝ≥0∞) 1 = ENNReal.ofReal (min 1 (t : ℝ)) := by
-      rw [ofReal_min, ofReal_one, ofReal_coe_nnreal, min_comm]
-    rw [hmin, coe_expNeg_coe_eq_ofReal, ← ofReal_one, ← ofReal_sub _ (Real.exp_nonneg _),
-      ← ofReal_ofNat 2, ← ofReal_mul zero_le_two]
-    exact ofReal_le_ofReal (by linarith)
+    rw [coe_expNeg_coe_eq_ofReal]
+    have h := ofReal_le_ofReal (show min 1 (t : ℝ) ≤ 2 * (1 - Real.exp (-t)) by
+      linarith [TauCeti.min_one_div_two_le_one_sub_exp_neg t.coe_nonneg])
+    simpa [ofReal_sub, ofReal_mul, ofReal_min, Real.exp_nonneg, min_comm] using h
 
 end ENNReal
