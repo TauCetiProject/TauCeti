@@ -51,6 +51,10 @@ requirement.
   acceptance set is the closure of `A`. It is convex when `A` is convex
   (`TauCeti.Finance.isConvexRiskMeasure_riskMeasureOf`) and coherent when `A` is moreover a cone
   (`TauCeti.Finance.isCoherentRiskMeasure_riskMeasureOf`).
+* `TauCeti.Finance.riskMeasureOf_Ici_zero` and
+  `TauCeti.Finance.isCoherentRiskMeasure_neg_iInf`: the worst-case risk measure
+  `X ↦ -⨅ ω, X ω` is the risk measure of the nonnegative positions, and on a finite nonempty type
+  it is coherent.
 
 Risk measures here are real valued, and monotonicity is for the pointwise order on all functions
 `Ω → ℝ`. On an empty type every function is `0 = X + m`, so no function is a monetary risk
@@ -398,5 +402,48 @@ theorem isCoherentRiskMeasure_riskMeasureOf [Finite Ω]
     (smul_closure_subset t A (smul_mem_smul_set hX))
 
 end riskMeasureOf
+
+/-! ### The worst-case risk measure -/
+
+/-- A constant `m` makes a position nonnegative exactly when `-m` is a lower bound of it. -/
+private theorem mem_setOf_add_const_mem_Ici_zero {m : ℝ} :
+    m ∈ {m : ℝ | X + Function.const Ω m ∈ Ici 0} ↔ ∀ ω, -m ≤ X ω := by
+  simp only [mem_ofPred_eq, mem_Ici, Pi.le_def, Pi.zero_apply, Pi.add_apply, Function.const_apply]
+  exact forall_congr' fun ω => by constructor <;> intro <;> linarith
+
+/-- For a position bounded below on a nonempty type, the constants that make it nonnegative are
+those at least `-⨅ ω, X ω`. -/
+private theorem setOf_add_const_mem_Ici_zero [Nonempty Ω] (hX : BddBelow (range X)) :
+    {m : ℝ | X + Function.const Ω m ∈ Ici 0} = Ici (-⨅ ω, X ω) := by
+  ext m
+  rw [mem_setOf_add_const_mem_Ici_zero, mem_Ici, neg_le, le_ciInf_iff hX]
+
+/-- The worst-case risk measure `X ↦ -⨅ ω, X ω` is the risk measure of the nonnegative
+positions. -/
+theorem riskMeasureOf_Ici_zero (X : Ω → ℝ) : riskMeasureOf (Ici 0) X = -⨅ ω, X ω := by
+  rw [riskMeasureOf_def]
+  rcases isEmpty_or_nonempty Ω with hΩ | hΩ
+  · -- On an empty type both sides are the junk value `0`.
+    have huniv : {m : ℝ | X + Function.const Ω m ∈ Ici 0} = univ :=
+      eq_univ_of_forall fun _ => by simp
+    rw [huniv, Real.sInf_univ, Real.iInf_of_isEmpty, neg_zero]
+  by_cases hX : BddBelow (range X)
+  · rw [setOf_add_const_mem_Ici_zero hX, csInf_Ici]
+  · -- A position unbounded below is made nonnegative by no constant; both sides are `0`.
+    have hempty : {m : ℝ | X + Function.const Ω m ∈ Ici 0} = ∅ :=
+      eq_empty_of_forall_notMem fun _ hm =>
+        hX ⟨_, forall_mem_range.2 (mem_setOf_add_const_mem_Ici_zero.1 hm)⟩
+    rw [hempty, Real.sInf_empty, Real.iInf_of_not_bddBelow hX, neg_zero]
+
+/-- On a finite nonempty type, the worst-case risk measure `X ↦ -⨅ ω, X ω` is coherent. -/
+theorem isCoherentRiskMeasure_neg_iInf [Finite Ω] [Nonempty Ω] :
+    IsCoherentRiskMeasure fun X : Ω → ℝ => -⨅ ω, X ω := by
+  have hbdd (X : Ω → ℝ) : BddBelow {m : ℝ | X + Function.const Ω m ∈ Ici 0} := by
+    rw [setOf_add_const_mem_Ici_zero (Set.finite_range X).bddBelow]
+    exact bddBelow_Ici
+  have h := isCoherentRiskMeasure_riskMeasureOf (A := Ici (0 : Ω → ℝ)) ⟨0, by simp⟩ hbdd
+    (fun _ hX _ hXY => le_trans hX hXY) (convex_Ici 0) fun _ ht _ hX =>
+      mem_Ici.2 (smul_nonneg ht hX)
+  simpa only [funext riskMeasureOf_Ici_zero] using h
 
 end TauCeti.Finance

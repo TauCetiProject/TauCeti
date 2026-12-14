@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.HopfAlgebra.HopfIdeal.Equalizer
+import TauCeti.RingTheory.Ideal.Maps
 
 /-!
 # The fixed-point Hopf ideal of a family of bialgebra endomorphisms
@@ -71,10 +72,7 @@ theorem fixedPoint_le_iff {f : ι → (H →ₐc[R] H)} {J : HopfIdeal R H} :
 /-- A ring homomorphism into a semiring kills `(fixedPoint f).toIdeal` iff it is `f`-invariant. -/
 theorem fixedPoint_le_ker_iff {A : Type*} [Semiring A] (f : ι → (H →ₐc[R] H)) (φ : H →+* A) :
     (fixedPoint f).toIdeal ≤ RingHom.ker φ ↔ ∀ (i : ι) (a : H), φ (f i a) = φ a := by
-  rw [fixedPoint_toIdeal_le_iff]
-  refine forall₂_congr fun i a ↦ ⟨fun h ↦ ?_, fun h ↦ ?_⟩
-  · rw [RingHom.mem_ker] at h; rw [← sub_add_cancel (f i a) a, map_add, h, zero_add]
-  · rw [RingHom.mem_ker, sub_eq_add_neg, map_add, h, ← map_add, add_neg_cancel, map_zero]
+  simp only [fixedPoint_toIdeal_le_iff, RingHom.sub_mem_ker_iff_eq]
 
 /-- `fixedPoint f` vanishes if and only if every `f i` is the identity bialgebra morphism. -/
 @[simp]

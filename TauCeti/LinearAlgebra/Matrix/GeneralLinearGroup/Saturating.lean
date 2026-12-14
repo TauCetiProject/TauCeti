@@ -30,7 +30,8 @@ whose columns span the same `S`-submodule differ by a matrix of `GL_n(S)` on the
 (`Matrix.GeneralLinearGroup.exists_eq_mul_map_of_span_col_eq`). So the class of `det u` modulo
 the units of `S` depends on `g` alone. Saturating matrices are compatible with the operations on
 `g` that this class sees: `g u` is saturating for `g⁻¹`, `k'⁻¹ u` for `k g k'` with `k`,
-`k' ∈ GL_n(S)`, and saturating matrices of two blocks, or of two matrices cut along
+`k' ∈ GL_n(S)`, reindexing `u` is saturating for the reindexed `g`, and saturating matrices of
+two blocks, or of two matrices cut along
 complementary idempotents of `S`, assemble to one of the assembled matrix.
 
 Over the finite adeles of a number field saturating matrices exist, and the class of `det u`
@@ -52,9 +53,10 @@ modulo the integral units is the multiplier of `g`
   `Sⁿ ∩ gᵀSⁿ` and `Sⁿ + gᵀSⁿ`
   (`TauCeti.exists_det_mul_det_eq_of_span_col_eq_inf_of_span_col_eq_sup`).
 * `Matrix.GeneralLinearGroup.IsSaturating.inv`, `IsSaturating.map_mul_mul_map`,
-  `IsSaturating.mul_map`, `IsSaturating.fromBlocksGL`, `IsSaturating.cutGL_mul_cutGL_one_sub`,
-  `IsSaturating.map`: the compatibilities with inverses, with `GL_n(S)` on both sides, with
-  block-diagonal matrices, with cutting along idempotents and with ring homomorphisms.
+  `IsSaturating.mul_map`, `IsSaturating.fromBlocksGL`, `IsSaturating.reindexGL`,
+  `IsSaturating.cutGL_mul_cutGL_one_sub`, `IsSaturating.map`: the compatibilities with inverses,
+  with `GL_n(S)` on both sides, with block-diagonal matrices, with reindexing, with cutting along
+  idempotents and with ring homomorphisms.
 
 ## References
 
@@ -280,6 +282,20 @@ theorem IsSaturating.fromBlocksGL {m : Type*} [Fintype m] [DecidableEq m] {g₁ 
   · rw [← map_inv, TauCeti.coe_fromBlocksGL, Prod.fst_inv, Prod.snd_inv, hlm₁, hlm₂,
       TauCeti.coe_fromBlocksGL, fromBlocks_multiply, fromBlocks_add]
     simp
+
+/-- A saturating matrix of `g` reindexed along `e` is saturating for `g` reindexed along `e`. -/
+theorem IsSaturating.reindexGL {m : Type*} [Fintype m] [DecidableEq m] (e : n ≃ m)
+    (h : IsSaturating S g u) : IsSaturating S (e.reindexGL A g) (e.reindexGL A u) := by
+  obtain ⟨l, hl, k, hk, hlk⟩ := h.exists_inv_eq
+  have h_mem {P : Matrix n n A} (hP : P ∈ S.matrix) : P.submatrix e.symm e.symm ∈ S.matrix :=
+    submatrix_mem_matrix (S := (S : Set A)) hP
+  refine ⟨?_, ?_, l.submatrix e.symm e.symm, h_mem hl, k.submatrix e.symm e.symm, h_mem hk, ?_⟩
+  · rw [Equiv.coe_reindexGL]
+    exact h_mem h.val_mem
+  · rw [Equiv.coe_reindexGL, Equiv.coe_reindexGL, submatrix_mul_equiv]
+    exact h_mem h.mul_val_mem
+  · rw [← map_inv, Equiv.coe_reindexGL, hlk, Equiv.coe_reindexGL, submatrix_mul_equiv]
+    exact congrFun₂ (submatrix_add l _) _ _
 
 /-- **Cutting along an idempotent.** Let `e ∈ S` be an idempotent. If `u₁` is saturating for
 `g₁` and `u₂` for `g₂`, then the matrix equal to `u₁` along `e` and to `u₂` along `1 - e` is
