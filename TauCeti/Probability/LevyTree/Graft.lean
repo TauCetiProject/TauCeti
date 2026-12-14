@@ -10,6 +10,7 @@ public import Mathlib.MeasureTheory.Group.LIntegral
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 public import Mathlib.Topology.ContinuousMap.Algebra
 import Mathlib.MeasureTheory.Measure.Haar.Unique
+import TauCeti.Basic.NNReal.ToNNReal
 
 /-!
 # Excursion grafts along an ancestral line
@@ -79,19 +80,18 @@ private lemma continuous_future (g : C(ℝ≥0, ℝ)) (s : ℝ≥0) :
     Continuous (fun r : ℝ≥0 ↦ g (s + r)) :=
   g.continuous.comp (continuous_const.add continuous_id)
 
-private lemma add_toNNReal_lt_iff {a b : ℝ≥0} {v : ℝ} (hv : 0 ≤ v) :
-    a + v.toNNReal < b ↔ (a : ℝ) + v < b := by
-  rw [← NNReal.coe_lt_coe, NNReal.coe_add, Real.coe_toNNReal v hv]
+private lemma isCompact_Iic_nnreal (t : ℝ≥0) : IsCompact (Iic t) := by
+  rw [← Icc_bot]
+  exact isCompact_Icc
 
-private lemma le_add_toNNReal_iff {a b : ℝ≥0} {v : ℝ} (hv : 0 ≤ v) :
-    b ≤ a + v.toNNReal ↔ (b : ℝ) ≤ a + v := by
-  rw [← NNReal.coe_le_coe, NNReal.coe_add, Real.coe_toNNReal v hv]
+private lemma bddBelow_range_Iic_of_continuous {k : ℝ≥0 → ℝ} (hk : Continuous k) (t : ℝ≥0) :
+    BddBelow (range fun r : Iic t ↦ k r.val) :=
+  image_eq_range k (Iic t) ▸ ((isCompact_Iic_nnreal t).image hk).bddBelow
 
 /-- `runMin k t ≤ k r` for every `r ≤ t` when `k` is continuous. -/
 theorem runMin_le {k : ℝ≥0 → ℝ} (hk : Continuous k) {r t : ℝ≥0} (hrt : r ≤ t) :
     runMin k t ≤ k r :=
-  ciInf_le (image_eq_range k (Iic t) ▸ ((Icc_bot (a := t) ▸ isCompact_Icc).image hk).bddBelow)
-    ⟨r, hrt⟩
+  ciInf_le (bddBelow_range_Iic_of_continuous hk t) ⟨r, hrt⟩
 
 /-- `runMin k t ≤ k t` for a continuous path `k`. -/
 theorem runMin_le_self {k : ℝ≥0 → ℝ} (hk : Continuous k) (t : ℝ≥0) :
@@ -111,7 +111,7 @@ private lemma eq_runMin_of_eq_zero {k : ℝ≥0 → ℝ} (hk : Continuous k) (hn
 theorem exists_eq_runMin {k : ℝ≥0 → ℝ} (hk : Continuous k) (t : ℝ≥0) :
     ∃ r ≤ t, k r = runMin k t := by
   obtain ⟨r, hr, hmin⟩ :=
-    (Icc_bot (a := t) ▸ isCompact_Icc).exists_isMinOn ⟨0, by simp⟩ hk.continuousOn
+    (isCompact_Iic_nnreal t).exists_isMinOn ⟨0, by simp⟩ hk.continuousOn
   refine ⟨r, hr, le_antisymm ?_ (runMin_le hk hr)⟩
   exact le_runMin fun x hx ↦ hmin hx
 
@@ -179,8 +179,7 @@ private lemma iInf_Icc_eq_runMin {g : C(ℝ≥0, ℝ)} {a b t : ℝ≥0} (hab : 
   have hb1 : BddBelow (range fun r : Icc a b ↦ g r.val) :=
     image_eq_range g (Icc a b) ▸ (isCompact_Icc.image g.continuous).bddBelow
   have hb2 : BddBelow (range fun r : Iic t ↦ g (φ r.val)) :=
-    image_eq_range (fun r ↦ g (φ r)) (Iic t) ▸
-      ((Icc_bot (a := t) ▸ isCompact_Icc).image (g.continuous.comp hφ_cont)).bddBelow
+    bddBelow_range_Iic_of_continuous (g.continuous.comp hφ_cont) t
   refine le_antisymm (le_ciInf fun r ↦ ciInf_le hb1 ⟨φ r.val, hφ r.val r.property⟩)
     (le_ciInf fun r ↦ ?_)
   obtain ⟨hmem, hinv⟩ := hψ r.val r.property
@@ -426,14 +425,14 @@ theorem IsExcursionInterval.setOf_excursionAbove_pos_eq_Ioo {k : ℝ≥0 → ℝ
     have hv_lt : v < (b : ℝ) - (a : ℝ) := by
       by_contra hge
       have hmin : min (a + v.toNNReal) b = b := min_eq_right <|
-        (le_add_toNNReal_iff hv0).mpr (by linarith)
+        (NNReal.le_add_toNNReal_iff hv0).mpr (by linarith)
       rw [hmin, h.apply_right hk] at hgt
       exact lt_irrefl _ hgt
     exact ⟨hv_pos, hv_lt⟩
   · rintro ⟨hv0, hvlt⟩
     refine ⟨le_of_lt hv0, ?_⟩
     have hav : a < a + v.toNNReal := lt_add_of_pos_right a (Real.toNNReal_pos.mpr hv0)
-    have havb : a + v.toNNReal < b := (add_toNNReal_lt_iff hv0.le).mpr (by linarith)
+    have havb : a + v.toNNReal < b := (NNReal.add_toNNReal_lt_iff hv0.le).mpr (by linarith)
     rw [min_eq_left (le_of_lt havb), ← h.runMin_eq hk (le_of_lt hav) (le_of_lt havb)]
     exact h.runMin_lt _ hav havb
 
@@ -505,10 +504,9 @@ theorem lintegral_graftPointMeasure_excursion {k : ℝ≥0 → ℝ} (hk : Contin
     refine lintegral_congr fun v ↦ ?_
     by_cases hv : v ∈ Ioo (0 : ℝ) ((b : ℝ) - (a : ℝ))
     · have hmem : (a : ℝ) + v ∈ Ioo (a : ℝ) (b : ℝ) := ⟨by linarith [hv.1], by linarith [hv.2]⟩
-      have hnn : ((a : ℝ) + v).toNNReal = a + v.toNNReal := by
-        rw [Real.toNNReal_add a.coe_nonneg hv.1.le, Real.toNNReal_coe]
+      have hnn : ((a : ℝ) + v).toNNReal = a + v.toNNReal := NNReal.toNNReal_coe_add a hv.1.le
       have hav : a < a + v.toNNReal := lt_add_of_pos_right a (Real.toNNReal_pos.mpr hv.1)
-      have havb : a + v.toNNReal < b := (add_toNNReal_lt_iff hv.1.le).mpr hmem.2
+      have havb : a + v.toNNReal < b := (NNReal.add_toNNReal_lt_iff hv.1.le).mpr hmem.2
       simp only [indicator_of_mem hv, indicator_of_mem hmem,
         excursionAbove_apply_of_continuous hk, min_eq_left (le_of_lt havb), hnn,
         hi.runMin_eq hk (le_of_lt hav) (le_of_lt havb)]
@@ -591,42 +589,40 @@ theorem lintegral_graftPointMeasure_future {g : C(ℝ≥0, ℝ)} {ζ s : ℝ≥0
       · exact (add_tsub_cancel_of_le hs) ▸ add_le_add_right hr s
       · exact hs.trans le_self_add)
   rw [lintegral_graftPointMeasure_excursion hkR hTR]
-  have hmeas1 : MeasurableSet
-      {r : ℝ | r ∈ Ioo 0 ((ζ - s : ℝ≥0) : ℝ) ∧ runMin kR r.toNNReal < kR r.toNNReal} :=
-    measurableSet_Ioo.inter (measurableSet_runMin_lt hkR)
-  have hmeas2 : MeasurableSet
-      {u : ℝ | u ∈ Ioo (s : ℝ) (ζ : ℝ) ∧ branchHeight g s u.toNNReal < g u.toNNReal} :=
-    measurableSet_Ioo.inter (measurableSet_branchHeight_lt g s)
+  let S₁ := {r : ℝ | r ∈ Ioo 0 ((ζ - s : ℝ≥0) : ℝ) ∧ runMin kR r.toNNReal < kR r.toNNReal}
+  let S₂ := {u : ℝ | u ∈ Ioo (s : ℝ) (ζ : ℝ) ∧ branchHeight g s u.toNNReal < g u.toNNReal}
+  have hmeas1 : MeasurableSet S₁ := measurableSet_Ioo.inter (measurableSet_runMin_lt hkR)
+  have hmeas2 : MeasurableSet S₂ := measurableSet_Ioo.inter (measurableSet_branchHeight_lt g s)
   rw [← lintegral_indicator hmeas1, ← lintegral_indicator hmeas2]
   conv_rhs => rw [← lintegral_add_left_eq_self _ (s : ℝ)]
   refine lintegral_congr fun r ↦ ?_
-  by_cases hr : r ∈ {r : ℝ | r ∈ Ioo 0 ((ζ - s : ℝ≥0) : ℝ) ∧ runMin kR r.toNNReal < kR r.toNNReal}
-  · have hsζ : s ≤ ζ := by
-      by_contra h
-      have : ((ζ - s : ℝ≥0) : ℝ) = 0 := by simp [tsub_eq_zero_of_le (le_of_lt (not_le.mp h))]
-      linarith [hr.1.1, hr.1.2]
-    have hsr : (s : ℝ) + r < (ζ : ℝ) := by
-      have : r < (ζ : ℝ) - (s : ℝ) := by simpa [NNReal.coe_sub hsζ] using hr.1.2
-      linarith
-    have hadd : ((s : ℝ) + r).toNNReal = s + r.toNNReal := by
-      rw [Real.toNNReal_add s.coe_nonneg hr.1.1.le, Real.toNNReal_coe]
-    have hmem : (s : ℝ) + r ∈ {u : ℝ | u ∈ Ioo (s : ℝ) (ζ : ℝ) ∧
-        branchHeight g s u.toNNReal < g u.toNNReal} := by
-      refine ⟨⟨by linarith [hr.1.1], hsr⟩, ?_⟩
+  have hIoo : r ∈ Ioo 0 ((ζ - s : ℝ≥0) : ℝ) ↔ (s : ℝ) + r ∈ Ioo (s : ℝ) (ζ : ℝ) := by
+    constructor
+    · rintro ⟨hr0, hrζ⟩
+      have hsζ : s ≤ ζ := by
+        by_contra h
+        have : ((ζ - s : ℝ≥0) : ℝ) = 0 := by simp [tsub_eq_zero_of_le (le_of_lt (not_le.mp h))]
+        linarith
+      rw [NNReal.coe_sub hsζ] at hrζ
+      exact ⟨by linarith, by linarith⟩
+    · rintro ⟨h1, h2⟩
+      have hsζ : s ≤ ζ := by exact_mod_cast (by linarith : (s : ℝ) ≤ (ζ : ℝ))
+      rw [NNReal.coe_sub hsζ]
+      exact ⟨by linarith, by linarith⟩
+  by_cases hr : r ∈ S₁
+  · have hadd : ((s : ℝ) + r).toNNReal = s + r.toNNReal := NNReal.toNNReal_coe_add s hr.1.1.le
+    have hmem : (s : ℝ) + r ∈ S₂ := by
+      refine ⟨hIoo.mp hr.1, ?_⟩
       rw [hadd, branchHeight_eq_runMin_add g le_self_add, add_tsub_cancel_left]
       exact hr.2
     simp only [indicator_of_mem hr, indicator_of_mem hmem, hadd,
       branchHeight_eq_runMin_add g le_self_add, add_tsub_cancel_left, kR]
-  · have hnot : (s : ℝ) + r ∉ {u : ℝ | u ∈ Ioo (s : ℝ) (ζ : ℝ) ∧
-        branchHeight g s u.toNNReal < g u.toNNReal} := by
-      rintro ⟨⟨h1, h2⟩, hlt⟩
-      have hr0 : 0 < r := by linarith
-      have hsζ : s ≤ ζ := by exact_mod_cast (by linarith : (s : ℝ) ≤ (ζ : ℝ))
-      have hrζ : r < ((ζ - s : ℝ≥0) : ℝ) := by rw [NNReal.coe_sub hsζ]; linarith
-      have hadd : ((s : ℝ) + r).toNNReal = s + r.toNNReal := by
-        rw [Real.toNNReal_add s.coe_nonneg hr0.le, Real.toNNReal_coe]
-      rw [hadd, branchHeight_eq_runMin_add g le_self_add, add_tsub_cancel_left] at hlt
-      exact hr ⟨⟨hr0, hrζ⟩, hlt⟩
+  · have hnot : (s : ℝ) + r ∉ S₂ := by
+      rintro ⟨h2, hlt⟩
+      have h1 := hIoo.mpr h2
+      rw [NNReal.toNNReal_coe_add s h1.1.le, branchHeight_eq_runMin_add g le_self_add,
+        add_tsub_cancel_left] at hlt
+      exact hr ⟨h1, hlt⟩
     rw [indicator_of_notMem hr, indicator_of_notMem hnot]
 
 /-- **Spine-plus-grafts decomposition of the Lebesgue integral** (Duquesne–Le Gall 2005, §4.2,
