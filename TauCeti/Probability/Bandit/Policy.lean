@@ -284,18 +284,6 @@ section Arm
 
 variable [DecidableEq ι] {a : ι}
 
-omit [DecidableEq ι] in
-/-- The fibre of `Prod.fst` over the arm `a` is measurable. -/
-private theorem measurableSet_fst_preimage_singleton {Z : Type*} [MeasurableSpace Z] (a : ι) :
-    MeasurableSet (Prod.fst ⁻¹' {a} : Set (ι × Z)) :=
-  measurable_fst (measurableSet_singleton a)
-
-omit [MeasurableSpace ι] [MeasurableSingletonClass ι] [DecidableEq ι] in
-/-- A function of the second coordinate, restricted to the fibre over `a`, is the function. -/
-private theorem comp_snd_comp_prodMk {Z : Type*} (f : ℝ → Z) (a : ι) :
-    (f ∘ Prod.snd) ∘ Prod.mk a = f :=
-  rfl
-
 omit [MeasurableSpace ι] [MeasurableSingletonClass ι] in
 /-- The value `f` of the reward of round `t` on the event that round `t` plays the arm `a` is the
 indicator of the fibre over `a`, evaluated at round `t`. -/
@@ -311,10 +299,11 @@ theorem integrable_ite_arm {f : ℝ → E} (hf : Integrable f (ρ t a)) :
     Integrable (fun ω ↦ if (ω t).1 = a then f (ω t).2 else 0) (envLaw ρ π) := by
   have h : Integrable ((Prod.fst ⁻¹' {a}).indicator (f ∘ Prod.snd))
       ((envLaw ρ π).map (fun ω ↦ ω t)) := by
-    rw [integrable_indicator_iff (measurableSet_fst_preimage_singleton a), IntegrableOn,
+    rw [integrable_indicator_iff (measurable_fst (measurableSet_singleton a)), IntegrableOn,
       restrict_map_eval_envLaw]
     refine Integrable.smul_measure ?_ (measure_ne_top _ _)
-    rwa [(measurableEmbedding_prodMk_left a).integrable_map_iff, comp_snd_comp_prodMk]
+    rwa [(measurableEmbedding_prodMk_left a).integrable_map_iff, Function.comp_assoc,
+      Prod.snd_comp_mk, Function.comp_id]
   rw [ite_arm_eq_indicator_comp]
   exact h.comp_measurable (measurable_pi_apply t)
 
@@ -323,12 +312,14 @@ is the probability of the event times the integral of `f` for the reward law `ρ
 theorem integral_ite_arm [NormedSpace ℝ E] {f : ℝ → E} (hf : AEStronglyMeasurable f (ρ t a)) :
     ∫ ω, (if (ω t).1 = a then f (ω t).2 else 0) ∂envLaw ρ π =
       (envLaw ρ π).real ((fun ω ↦ (ω t).1) ⁻¹' {a}) • ∫ x, f x ∂ρ t a := by
-  have hs := measurableSet_fst_preimage_singleton (Z := ℝ) a
+  have hs : MeasurableSet (Prod.fst ⁻¹' {a} : Set (ι × ℝ)) :=
+    measurable_fst (measurableSet_singleton a)
   have hm : AEStronglyMeasurable ((Prod.fst ⁻¹' {a}).indicator (f ∘ Prod.snd))
       ((envLaw ρ π).map (fun ω ↦ ω t)) := by
     rw [aestronglyMeasurable_indicator_iff hs, restrict_map_eval_envLaw]
     refine AEStronglyMeasurable.smul_measure ?_ _
-    rwa [(measurableEmbedding_prodMk_left a).aestronglyMeasurable_map_iff, comp_snd_comp_prodMk]
+    rwa [(measurableEmbedding_prodMk_left a).aestronglyMeasurable_map_iff, Function.comp_assoc,
+      Prod.snd_comp_mk, Function.comp_id]
   rw [ite_arm_eq_indicator_comp, Function.comp_def ((Prod.fst ⁻¹' {a}).indicator _),
     ← integral_map (measurable_pi_apply t).aemeasurable hm,
     integral_indicator hs, restrict_map_eval_envLaw, integral_smul_measure,
