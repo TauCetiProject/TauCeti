@@ -7,7 +7,8 @@ module
 
 public import TauCeti.Analysis.Convex.Muirhead
 
-import Mathlib.GroupTheory.Perm.Fin
+import TauCeti.Data.Fin.Basic
+import TauCeti.GroupTheory.Perm.Fin
 
 /-!
 # Checks for the Muirhead symmetric sum
@@ -34,8 +35,7 @@ namespace TauCeti.Examples.Muirhead
 /-- The Muirhead sum in two variables: `x₀ ^ α₀ x₁ ^ α₁ + x₁ ^ α₀ x₀ ^ α₁`. -/
 theorem muirheadSum_fin_two (α x : Fin 2 → ℝ) :
     muirheadSum α x = x 0 ^ α 0 * x 1 ^ α 1 + x 1 ^ α 0 * x 0 ^ α 1 := by
-  have huniv : (univ : Finset (Equiv.Perm (Fin 2))) = {1, Equiv.swap 0 1} := by decide
-  rw [muirheadSum_def, huniv, sum_pair (by decide)]
+  rw [muirheadSum_def, Equiv.Perm.univ_fin_two, sum_pair (by decide)]
   simp [Fin.prod_univ_two]
 
 /-- `muirheadSum (1, 1) (1, 2) = 4`. -/
@@ -60,10 +60,10 @@ theorem muirheadSum_one_one_one : muirheadSum ![1, 1, 1] (![1, 2, 3] : Fin 3 →
 
 /-- `muirheadSum (3, 0, 0) (1, 2, 3) = 2! * (1 + 8 + 27) = 72`. -/
 theorem muirheadSum_three_zero_zero : muirheadSum ![3, 0, 0] (![1, 2, 3] : Fin 3 → ℝ) = 72 := by
-  rw [muirheadSum_def, ← Equiv.sum_comp (Equiv.Perm.decomposeFin (n := 2)).symm,
-    Fintype.sum_prod_type]
-  norm_num [Fin.prod_univ_three, Fin.sum_univ_three, Equiv.Perm.decomposeFin_symm_apply_zero,
-    Fintype.card_perm, Nat.factorial]
+  simp only [muirheadSum_def, Fin.prod_univ_three]
+  rw [← Equiv.sum_comp (Equiv.inv _)]
+  norm_num [Equiv.Perm.sum_comp_symm_apply_zero fun i ↦ (![1, 2, 3] : Fin 3 → ℝ) i ^ 3,
+    Fin.sum_univ_succ, Nat.factorial]
 
 /-- The Muirhead sum with the zero exponent is `(card ι)!`. -/
 example {ι : Type*} [Fintype ι] [DecidableEq ι] (x : ι → ℝ) :

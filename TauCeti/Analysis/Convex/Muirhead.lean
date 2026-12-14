@@ -12,6 +12,8 @@ public import TauCeti.Algebra.Order.BigOperators.Majorization
 import Mathlib.Analysis.Convex.Jensen
 import Mathlib.Analysis.Convex.SpecificFunctions.Basic
 import Mathlib.LinearAlgebra.Finsupp.LinearCombination
+import Mathlib.LinearAlgebra.Matrix.Permanent
+import TauCeti.Analysis.Convex.Function.Topology
 import TauCeti.Analysis.Convex.HardyLittlewoodPolya
 import TauCeti.Analysis.SpecialFunctions.Pow.Asymptotics
 
@@ -64,7 +66,8 @@ namespace TauCeti
 variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 
 /-- The Muirhead symmetric sum `∑_σ ∏ᵢ x_{σ i} ^ αᵢ`. For a vector `x` with a coordinate `x i ≤ 0`
-the terms take the values of `Real.rpow`; the theorems below assume positive coordinates. -/
+the terms take the values of `Real.rpow`. The convexity and majorization theorems below assume
+positive coordinates; the zero-exponent and permutation identities hold for every `x`. -/
 noncomputable def muirheadSum (α x : ι → ℝ) : ℝ :=
   ∑ σ : Equiv.Perm ι, ∏ i, x (σ i) ^ α i
 
@@ -81,17 +84,14 @@ theorem muirheadSum_zero_left (x : ι → ℝ) : muirheadSum 0 x = (Fintype.card
 /-- The Muirhead sum is invariant under permutations of the exponent. -/
 @[simp]
 theorem muirheadSum_comp_perm_left (α x : ι → ℝ) (τ : Equiv.Perm ι) :
-    muirheadSum (α ∘ τ) x = muirheadSum α x := by
-  rw [muirheadSum_def, muirheadSum_def]
-  exact Fintype.sum_equiv (Equiv.mulRight τ⁻¹) _ _ fun σ ↦
-    Fintype.prod_equiv τ _ _ fun i ↦ by simp [Equiv.Perm.mul_apply]
+    muirheadSum (α ∘ τ) x = muirheadSum α x :=
+  Matrix.permanent_permute_rows τ (Matrix.of fun j i ↦ x j ^ α i)
 
 /-- The Muirhead sum is invariant under permutations of the variables. -/
 @[simp]
 theorem muirheadSum_comp_perm_right (α x : ι → ℝ) (τ : Equiv.Perm ι) :
-    muirheadSum α (x ∘ τ) = muirheadSum α x := by
-  rw [muirheadSum_def, muirheadSum_def]
-  exact Fintype.sum_equiv (Equiv.mulLeft τ) _ _ fun σ ↦ by simp [Equiv.Perm.mul_apply]
+    muirheadSum α (x ∘ τ) = muirheadSum α x :=
+  Matrix.permanent_permute_cols τ (Matrix.of fun j i ↦ x j ^ α i)
 
 /-- The Muirhead sum of a constant positive vector. -/
 theorem muirheadSum_const_right (α : ι → ℝ) {t : ℝ} (ht : 0 < t) :
@@ -105,10 +105,8 @@ theorem convexOn_muirheadSum {x : ι → ℝ} (hx : ∀ i, 0 < x i) :
     refine (convexOn_exp.comp_linearMap
       (Fintype.linearCombination ℝ fun i ↦ log (x (σ i)))).congr fun α _ ↦ ?_
     simp [Fintype.linearCombination_apply, exp_sum, rpow_def_of_pos (hx _), mul_comm]
-  have h := Finset.sum_induction (s := univ) (fun σ (α : ι → ℝ) ↦ ∏ i, x (σ i) ^ α i)
-    (ConvexOn ℝ Set.univ) (fun _ _ ↦ ConvexOn.add) (convexOn_const 0 convex_univ)
-    fun σ _ ↦ hterm σ
-  simpa only [Finset.sum_fn, ← muirheadSum_def] using h
+  simpa only [tsum_fintype, muirheadSum_def] using
+    convexOn_tsum convex_univ hterm fun _ _ ↦ Summable.of_finite
 
 /-- **Muirhead's inequality.** If `α ≺ β`, then `muirheadSum α x ≤ muirheadSum β x` for every
 vector `x` with positive coordinates. -/
