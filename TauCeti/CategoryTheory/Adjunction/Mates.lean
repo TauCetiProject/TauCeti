@@ -55,6 +55,9 @@ image functors, whose unit compatibility is `CategoryTheory.unit_mateEquiv_symm`
 * `CategoryTheory.mateEquiv_adjunction_id`;
 * `CategoryTheory.Adjunction.homEquiv_conjugateEquiv`;
 * `CategoryTheory.Adjunction.whiskerLeft_eq_whiskerRight_iff_mateEquiv`;
+* `CategoryTheory.Adjunction.mateEquiv_eq_iff_unit_compat` and
+  `CategoryTheory.Adjunction.mateEquiv_eq_iff_counit_compat`: characterizing when the mate of a
+  natural isomorphism equals a given square via unit or counit compatibility;
 * `CategoryTheory.Adjunction.app_comp_map_app_eq_app_of_mateEquiv`: compatibility with a
   comparison of the left adjoint with the identity functor;
 * `CategoryTheory.Adjunction.app_comp_map_app_eq_app_comp_map_app_comp_app_of_mateEquiv`:
@@ -126,6 +129,59 @@ theorem whiskerLeft_eq_whiskerRight_iff_mateEquiv {A : Type u₁} {B : Type u₂
       (mateEquiv adj₂ adj₃ c).whiskerTop (conjugateEquiv adj₁ adj₂ f) =
         (mateEquiv adj₁ adj₄ s).whiskerBottom (conjugateEquiv adj₄ adj₃ g) := by
   rw [← conjugateEquiv_mateEquiv_vcomp, ← mateEquiv_conjugateEquiv_vcomp, Equiv.apply_eq_iff_eq]
+
+/-- For a natural isomorphism `e : G ⋙ L₂ ≅ L₁ ⋙ H`, the mate of `e.hom` equals `ψ` if and
+only if the unit of `adj₂` factors through `G` applied to the unit of `adj₁`, `ψ`, and `R₂`
+applied to `e.inv`. -/
+theorem mateEquiv_eq_iff_unit_compat
+    {A : Type u₁} {B : Type u₂} {E : Type u₃} {F : Type u₄}
+    [Category.{v₁} A] [Category.{v₂} B] [Category.{v₃} E] [Category.{v₄} F]
+    {L₁ : A ⥤ B} {R₁ : B ⥤ A} (adj₁ : L₁ ⊣ R₁)
+    {L₂ : E ⥤ F} {R₂ : F ⥤ E} (adj₂ : L₂ ⊣ R₂)
+    {G : A ⥤ E} {H : B ⥤ F} (e : G ⋙ L₂ ≅ L₁ ⋙ H) (ψ : R₁ ⋙ G ⟶ H ⋙ R₂) :
+    mateEquiv adj₁ adj₂ e.hom = ψ ↔
+      ∀ a : A, adj₂.unit.app (G.obj a) =
+        G.map (adj₁.unit.app a) ≫ ψ.app (L₁.obj a) ≫ R₂.map (e.inv.app a) := by
+  constructor
+  · intro hm a
+    have h := unit_mateEquiv adj₁ adj₂ e.hom a
+    dsimp only [Functor.id_obj] at h
+    rw [hm] at h
+    have h' := congrArg (· ≫ R₂.map (e.inv.app a)) h.symm
+    rw [Category.assoc, Category.assoc, ← R₂.map_comp, Iso.hom_inv_id_app] at h'
+    simpa only [Functor.comp_obj, R₂.map_id, Category.comp_id] using h'
+  · intro hu
+    refine (mateEquiv adj₁ adj₂).eq_symm_apply.mp ?_
+    ext a
+    apply (adj₂.homEquiv _ _).injective
+    have hm := unit_mateEquiv_symm adj₁ adj₂ ψ a
+    dsimp only [Functor.id_obj] at hm
+    rw [Adjunction.homEquiv_unit, Adjunction.homEquiv_unit, ← hm, hu a, Category.assoc,
+      Category.assoc, ← R₂.map_comp, Iso.inv_hom_id_app]
+    simp only [Functor.comp_obj, R₂.map_id, Category.comp_id]
+
+/-- For a natural isomorphism `e : G ⋙ L₂ ≅ L₁ ⋙ H`, the mate of `e.hom` equals `ψ` if and
+only if the counit of `adj₂` precomposed with `e.inv` and `L₂.map ψ` equals `H` applied to
+the counit of `adj₁`. -/
+theorem mateEquiv_eq_iff_counit_compat
+    {A : Type u₁} {B : Type u₂} {E : Type u₃} {F : Type u₄}
+    [Category.{v₁} A] [Category.{v₂} B] [Category.{v₃} E] [Category.{v₄} F]
+    {L₁ : A ⥤ B} {R₁ : B ⥤ A} (adj₁ : L₁ ⊣ R₁)
+    {L₂ : E ⥤ F} {R₂ : F ⥤ E} (adj₂ : L₂ ⊣ R₂)
+    {G : A ⥤ E} {H : B ⥤ F} (e : G ⋙ L₂ ≅ L₁ ⋙ H) (ψ : R₁ ⋙ G ⟶ H ⋙ R₂) :
+    mateEquiv adj₁ adj₂ e.hom = ψ ↔
+      ∀ b : B, (e.inv.app (R₁.obj b) ≫ L₂.map (ψ.app b)) ≫ adj₂.counit.app (H.obj b) =
+        H.map (adj₁.counit.app b) := by
+  constructor
+  · intro hm b
+    have h := mateEquiv_counit adj₁ adj₂ e.hom b
+    rw [hm] at h
+    rw [Category.assoc, h, ← Category.assoc, Iso.inv_hom_id_app, Category.id_comp]
+  · intro hc
+    ext b
+    apply (adj₂.homEquiv _ _).symm.injective
+    rw [Adjunction.homEquiv_counit, mateEquiv_counit, Adjunction.homEquiv_counit, ← hc b,
+      ← Category.assoc, Iso.hom_inv_id_app_assoc]
 
 /-- Let `adj : P ⊣ Q` be an adjunction of endofunctors, `b : Q ≅ 𝟭 C` an isomorphism and
 `a : P ⟶ 𝟭 C` the transformation conjugate to `b.inv`. If the mate `q` of a square

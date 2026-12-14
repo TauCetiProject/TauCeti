@@ -137,8 +137,8 @@ lemma intertwines_on_actualValueSpan (hF : IsActualCovariantFamily rho factor F)
       obtain ⟨x, rfl⟩ := hv
       exact hF.intertwines_value hH P hPF g x
   | zero => simp
-  | add u v _ _ hu hv => simpa using congrArg₂ (.+.) hu hv
-  | smul c v _ hv => simpa using congrArg (c • .) hv
+  | add u v _ _ hu hv => simpa using congrArg₂ (· + ·) hu hv
+  | smul c v _ hv => simpa using congrArg (c • ·) hv
 
 /-- The comparison restricted to the observable value spans. -/
 def actualSpanMap (P : V →ₗ[K] W) (hPF : ∀ x, H x = P (F x)) :
@@ -147,7 +147,7 @@ def actualSpanMap (P : V →ₗ[K] W) (hPF : ∀ x, H x = P (F x)) :
     (actualValueSpan (K := K) H) <| by
     intro v
     rw [← map_actualValueSpan (K := K) P hPF]
-    exact ⟨v, v.2, rfl⟩
+    exact ⟨v, v.property, rfl⟩
 
 /-- The restricted comparison is an intertwining map. -/
 def actualSpanIntertwiningMap (hF : IsActualCovariantFamily rho factor F)
@@ -157,7 +157,7 @@ def actualSpanIntertwiningMap (hF : IsActualCovariantFamily rho factor F)
   (actualSpanMap P hPF).intertwiningMap_of_isIntertwiningMap _ _ <| by
     intro g v
     apply Subtype.ext
-    exact hF.intertwines_on_actualValueSpan hH P hPF g v v.2
+    exact hF.intertwines_on_actualValueSpan hH P hPF g v v.property
 
 /-- Every actual value of the target has a preimage in the source value span. -/
 lemma actualSpanMap_surjective (P : V →ₗ[K] W) (hPF : ∀ x, H x = P (F x)) :
@@ -165,7 +165,7 @@ lemma actualSpanMap_surjective (P : V →ₗ[K] W) (hPF : ∀ x, H x = P (F x)) 
   intro w
   have hw : (w : W) ∈ (actualValueSpan (K := K) F).map P := by
     rw [map_actualValueSpan (K := K) P hPF]
-    exact w.2
+    exact w.property
   obtain ⟨v, hv, hPv⟩ := hw
   exact ⟨⟨v, hv⟩, Subtype.ext hPv⟩
 
@@ -180,7 +180,7 @@ lemma actualSpan_ker_stable (hF : IsActualCovariantFamily rho factor F)
   rw [LinearMap.mem_ker] at hv
   apply Subtype.ext
   change P (rho g v) = 0
-  rw [hF.intertwines_on_actualValueSpan hH P hPF g v v.2]
+  rw [hF.intertwines_on_actualValueSpan hH P hPF g v v.property]
   have hv' : P v = 0 := congrArg Subtype.val hv
   simp [hv']
 
@@ -194,7 +194,7 @@ noncomputable def quotientActualSpanEquiv (hF : IsActualCovariantFamily rho fact
   .mk ((actualSpanMap P hPF).quotKerEquivOfSurjective
     (actualSpanMap_surjective P hPF)) fun g ↦ by
       ext v
-      exact hF.intertwines_on_actualValueSpan hH P hPF g v v.2
+      exact hF.intertwines_on_actualValueSpan hH P hPF g v v.property
 
 /-- If the comparison is injective on the observable value span, it identifies the two actual
 representations. -/
@@ -205,7 +205,7 @@ noncomputable def actualSpanEquivOfInjective (hF : IsActualCovariantFamily rho f
   .mk (LinearEquiv.ofBijective (actualSpanMap P hPF)
     ⟨hP, actualSpanMap_surjective P hPF⟩) fun g ↦ by
         ext v
-        exact hF.intertwines_on_actualValueSpan hH P hPF g v v.2
+        exact hF.intertwines_on_actualValueSpan hH P hPF g v v.property
 
 end IsActualCovariantFamily
 
@@ -256,6 +256,7 @@ variable {iota : Type*} [Fintype iota]
 /-- The scalar coordinate functions of an actual family. -/
 def coordinateFunction (F : X → iota → K) (i : iota) : X → K := fun x ↦ F x i
 
+omit [MulAction G X] in
 /-- The coordinate functions are linearly independent exactly when the actual values span the
 whole advertised coordinate space. -/
 theorem linearIndependent_coordinateFunction_iff (F : X → iota → K) :
@@ -360,10 +361,10 @@ lemma id_eq_swap_on_repeatedPairSpan (v : K × K)
   | zero => simp
   | add u v _ _ hu hv =>
       change u + v = u.swap + v.swap
-      exact congrArg₂ (.+.) (by simpa using hu) (by simpa using hv)
+      exact congrArg₂ (· + ·) (by simpa using hu) (by simpa using hv)
   | smul c v _ hv =>
       change c • v = c • v.swap
-      exact congrArg (c • .) (by simpa using hv)
+      exact congrArg (c • ·) (by simpa using hv)
 
 /-- Nevertheless identity and coordinate swap are different ambient operators. -/
 lemma id_ne_swap :

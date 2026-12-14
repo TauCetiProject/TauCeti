@@ -7,6 +7,7 @@ module
 
 public import Mathlib.MeasureTheory.Integral.CurveIntegral.Basic
 public import TauCeti.Geometry.Manifold.DifferentialForm.Integration.Path
+import Mathlib.Analysis.Calculus.Deriv.AffineMap
 import TauCeti.MeasureTheory.Integral.CurveIntegral.Reparam
 
 /-!
@@ -52,5 +53,26 @@ theorem pathIntegral_eq_curveIntegral {E F : Type*}
       rw [hmodel, hmodel, intervalIntegral.integral_oneForm_comp_lineMap]
     _ = pathIntegral φ p.extend 0 1 := pathIntegral_congr_of_eqOn_uIoo he.symm
     _ = curveIntegral ω p := by rw [hmodel, curveIntegral_eq_intervalIntegral_deriv]
+
+/-- The path integral along an affine segment agrees with its ordinary curve integral. -/
+theorem pathIntegral_lineMap_eq_curveIntegral
+    {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    [NormedAddCommGroup F] [NormedSpace ℝ F]
+    (φ : RoughForm 𝓘(ℝ, E) E F 1) (a b : E) :
+    pathIntegral φ (AffineMap.lineMap a b) 0 1 =
+      curveIntegral (fun x ↦ (ContinuousAlternatingMap.ofSubsingleton ℝ E F
+        (0 : Fin 1)).symm (φ x)) (Path.segment a b) := by
+  let γ : ℝ → E := AffineMap.lineMap a b
+  let p : Path (γ 0) (γ 1) := Path.ofLine (f := γ ∘ AffineMap.lineMap 0 1)
+    (by dsimp [γ]; fun_prop) (by simp) (by simp)
+  have ha : a = γ 0 := by simp [γ]
+  have hb : b = γ 1 := by simp [γ]
+  have hp : p.cast ha hb = Path.segment a b := by
+    apply Path.ext
+    funext t
+    rw [Path.cast_coe, Path.segment_apply]
+    simp [p, Path.ofLine, γ, AffineMap.lineMap_apply_ring']
+  rw [← hp, curveIntegral_cast]
+  exact pathIntegral_eq_curveIntegral φ (γ := γ) (by dsimp [γ]; fun_prop)
 
 end TauCeti
