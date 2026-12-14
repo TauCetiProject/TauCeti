@@ -8,7 +8,6 @@ module
 public import TauCeti.Analysis.HeisenbergModel.Fock.NegBlock
 public import TauCeti.LinearAlgebra.Matrix.PosSemidef.InvAdd
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.BaseAdapted
-public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Weil.Data.AdelicChar
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Weil.Multiplier
 
 /-!
