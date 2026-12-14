@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.Real.Pi.Bounds
 public import Mathlib.Analysis.SpecialFunctions.Complex.CircleAddChar
 public import Mathlib.Analysis.SpecialFunctions.Log.Basic
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
@@ -13,11 +12,10 @@ public import Mathlib.NumberTheory.ArithmeticFunction.Misc
 public import Mathlib.NumberTheory.DirichletCharacter.GaussSum
 public import Mathlib.RingTheory.Radical.NatInt
 public import TauCeti.NumberTheory.DirichletCharacter.IntervalSum
-import Mathlib.Analysis.Complex.Trigonometric
-import Mathlib.Data.Int.Interval
+import Mathlib.Analysis.Real.Pi.Bounds
+import TauCeti.Analysis.SpecialFunctions.Complex.CircleAddChar
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Cosecant.Basic
 import TauCeti.Data.ZMod.FinEquiv
-import TauCeti.NumberTheory.DirichletCharacter.Basic
 import TauCeti.NumberTheory.DirichletCharacter.Conductor
 import TauCeti.NumberTheory.DirichletCharacter.GaussSum
 import TauCeti.NumberTheory.DirichletCharacter.InducedSum
@@ -86,80 +84,6 @@ open scoped ArithmeticFunction.omega Real
 
 namespace DirichletCharacter
 
-/-- The norm of `ZMod.stdAddChar (b : ZMod q) ^ k - 1` is `2 |sin (π b k / q)|`. -/
-private lemma norm_stdAddChar_pow_sub_one {q : ℕ} [NeZero q] (b k : ℕ) :
-    ‖(ZMod.stdAddChar (b : ZMod q)) ^ k - 1‖ = 2 * |Real.sin (π * b * k / q)| := by
-  have hchar : (ZMod.stdAddChar (b : ZMod q)) ^ k =
-      Complex.exp (Complex.I * ((2 * (π * b * k / q) : ℝ) : ℂ)) := by
-    rw [show (b : ZMod q) = ((b : ℤ) : ZMod q) by simp, ZMod.stdAddChar_coe,
-      ← Complex.exp_natCast_mul]
-    congr 1
-    push_cast
-    ring
-  rw [hchar, Complex.norm_exp_I_mul_ofReal_sub_one, Real.norm_eq_abs,
-    mul_div_cancel_left₀ _ two_ne_zero, abs_mul, abs_of_nonneg (by norm_num : (0 : ℝ) ≤ 2)]
-
-/-- The exact sine-ratio modulus of an interval sum of the standard additive character at a
-nonzero frequency `0 < b < q`. -/
-private lemma norm_sum_Ioc_stdAddChar_eq {q : ℕ} [NeZero q] {b : ℕ} (hb0 : 0 < b) (hbq : b < q)
-    (M : ℤ) (N : ℕ) :
-    ‖∑ n ∈ Ioc M (M + N), ZMod.stdAddChar ((b : ZMod q) * (n : ZMod q))‖ =
-      |Real.sin (π * b * N / q)| / Real.sin (π * b / q) := by
-  have hbq_ne : (b : ZMod q) ≠ 0 := by
-    intro h
-    have hval := congrArg ZMod.val h
-    rw [ZMod.val_natCast, Nat.mod_eq_of_lt hbq, ZMod.val_zero] at hval
-    omega
-  have hz : ZMod.stdAddChar (b : ZMod q) ≠ 1 := by
-    intro h
-    exact hbq_ne (ZMod.injective_stdAddChar (by simpa only [AddChar.map_zero_eq_one] using h))
-  have hgeom : ∑ n ∈ Ioc M (M + N), ZMod.stdAddChar ((b : ZMod q) * (n : ZMod q)) =
-      ZMod.stdAddChar ((b : ZMod q) * ((M : ZMod q) + 1)) *
-        ∑ k ∈ range N, (ZMod.stdAddChar (b : ZMod q)) ^ k := by
-    rw [Int.Ioc_eq_finset_map, add_sub_cancel_left, Int.toNat_natCast, sum_map, mul_sum]
-    refine sum_congr rfl fun k _ ↦ ?_
-    simp only [Function.Embedding.trans_apply, Nat.castEmbedding_apply, addLeftEmbedding_apply,
-      Int.cast_add, Int.cast_one, Int.cast_natCast, mul_add, AddChar.map_add_eq_mul]
-    congr 1
-    simpa only [nsmul_eq_mul, mul_comm] using
-      (ZMod.stdAddChar (N := q)).map_nsmul_eq_pow k (b : ZMod q)
-  have hqpos : (0 : ℝ) < q := Nat.cast_pos.mpr (NeZero.pos q)
-  have hsin_pos : 0 < Real.sin (π * b / q) := by
-    refine Real.sin_pos_of_pos_of_lt_pi
-      (div_pos (mul_pos Real.pi_pos (Nat.cast_pos.mpr hb0)) hqpos) ?_
-    rw [div_lt_iff₀ hqpos]
-    exact mul_lt_mul_of_pos_left (Nat.cast_lt.mpr hbq) Real.pi_pos
-  rw [hgeom, norm_mul, ZMod.stdAddChar_apply, Circle.norm_coe, one_mul, geom_sum_eq hz, norm_div,
-    norm_stdAddChar_pow_sub_one b N]
-  have hden : ‖ZMod.stdAddChar (b : ZMod q) - 1‖ = 2 * Real.sin (π * b / q) := by
-    simpa only [pow_one, Nat.cast_one, mul_one, abs_of_pos hsin_pos] using
-      norm_stdAddChar_pow_sub_one (q := q) b 1
-  rw [hden, mul_div_mul_left _ _ two_ne_zero]
-
-/-- For a nonzero frequency `0 < b < q`, an interval sum of `ZMod.stdAddChar` of length `N` has
-modulus at most `min N (sin (π b / q))⁻¹`. -/
-private lemma norm_sum_Ioc_stdAddChar_le_min {q : ℕ} [NeZero q] {b : ℕ} (hb0 : 0 < b)
-    (hbq : b < q) (M : ℤ) (N : ℕ) :
-    ‖∑ n ∈ Ioc M (M + N), ZMod.stdAddChar ((b : ZMod q) * (n : ZMod q))‖ ≤
-      min (N : ℝ) (Real.sin (π * b / q))⁻¹ := by
-  refine le_min ?_ ?_
-  · refine (norm_sum_le _ _).trans_eq ?_
-    calc
-      ∑ n ∈ Ioc M (M + N), ‖ZMod.stdAddChar ((b : ZMod q) * (n : ZMod q))‖
-          = ∑ _n ∈ Ioc M (M + N), (1 : ℝ) := by
-        refine sum_congr rfl fun n _ ↦ ?_
-        rw [ZMod.stdAddChar_apply, Circle.norm_coe]
-      _ = (N : ℝ) := by
-        simp [Int.card_Ioc]
-  · rw [norm_sum_Ioc_stdAddChar_eq hb0 hbq M N, div_eq_mul_inv]
-    have hqpos : (0 : ℝ) < q := Nat.cast_pos.mpr (NeZero.pos q)
-    have hsin_pos : 0 < Real.sin (π * b / q) := by
-      refine Real.sin_pos_of_pos_of_lt_pi
-        (div_pos (mul_pos Real.pi_pos (Nat.cast_pos.mpr hb0)) hqpos) ?_
-      rw [div_lt_iff₀ hqpos]
-      exact mul_lt_mul_of_pos_left (Nat.cast_lt.mpr hbq) Real.pi_pos
-    exact mul_le_of_le_one_left (inv_nonneg.mpr hsin_pos.le) (Real.abs_sin_le_one _)
-
 /-- **Gauss-sum expansion of a character interval sum.** For a primitive complex Dirichlet
 character `χ` modulo `q ≥ 2` and any `M ∈ ℤ`, `N ∈ ℕ`,
 `S_χ(M, N) = τ(χ⁻¹)⁻¹ ∑_{b = 1}^{q - 1} χ⁻¹(b) ∑_{M < n ≤ M + N} e(b n / q)`. -/
@@ -210,7 +134,7 @@ theorem norm_intervalSum_le_inv_sqrt_mul_sum_min {q : ℕ} (χ : DirichletCharac
   obtain ⟨hb1, hbq⟩ := mem_Ico.mp hb
   rw [norm_mul]
   exact (mul_le_of_le_one_left (norm_nonneg _) (χ⁻¹.norm_le_one _)).trans
-    (norm_sum_Ioc_stdAddChar_le_min hb1 hbq M N)
+    (ZMod.norm_sum_Ioc_stdAddChar_le_min hb1 hbq M N)
 
 /-- **Classical explicit Pólya–Vinogradov inequality (sharp `log (4 q / π)` form, maximal
 interval sum).** For a primitive complex Dirichlet character `χ` modulo `q ≥ 2`,
@@ -249,16 +173,21 @@ theorem norm_intervalSum_lt_two_div_pi_mul_sqrt_mul_log {q : ℕ} (χ : Dirichle
   exact (norm_intervalSum_le_maxIntervalSum hne M N).trans_lt
     (χ.maxIntervalSum_lt_two_div_pi_mul_sqrt_mul_log hχ hq)
 
-/-- `log (4 q / π) < log q + log (4 / π) + π ^ 2 / (12 q ^ 2)` for `q > 0`. -/
-private lemma log_four_mul_div_pi_lt {q : ℕ} (hq : 0 < q) :
+/-- For nonzero `q`, `log (4 q / π) = log q + log (4 / π)`. -/
+private lemma log_four_mul_div_pi {q : ℕ} (hq : q ≠ 0) :
+    Real.log (4 * q / π) = Real.log q + Real.log (4 / π) := by
+  rw [mul_comm (4 : ℝ), mul_div_assoc,
+    Real.log_mul (Nat.cast_ne_zero.mpr hq) (div_ne_zero (by norm_num) Real.pi_ne_zero)]
+
+/-- `log (4 q / π) < log q + log (4 / π) + π ^ 2 / (12 q ^ 2)` for every `q : ℕ`. -/
+private lemma log_four_mul_div_pi_lt (q : ℕ) :
     Real.log (4 * q / π) < Real.log q + Real.log (4 / π) + π ^ 2 / (12 * (q : ℝ) ^ 2) := by
-  have hq0 : (q : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr hq.ne'
-  have h4pi : (4 : ℝ) / π ≠ 0 := div_ne_zero (by norm_num) Real.pi_ne_zero
-  have hlog : Real.log (4 * q / π) = Real.log q + Real.log (4 / π) := by
-    rw [show (4 : ℝ) * q / π = (q : ℝ) * (4 / π) by ring, Real.log_mul hq0 h4pi]
-  rw [hlog]
-  have hpos : 0 < π ^ 2 / (12 * (q : ℝ) ^ 2) := by positivity
-  linarith
+  rcases eq_or_ne q 0 with rfl | hq
+  · simp [Real.log_pos ((one_lt_div Real.pi_pos).mpr Real.pi_lt_four)]
+  · rw [log_four_mul_div_pi hq]
+    have : (0 : ℝ) < q := Nat.cast_pos.mpr (Nat.pos_of_ne_zero hq)
+    have hpos : 0 < π ^ 2 / (12 * (q : ℝ) ^ 2) := by positivity
+    linarith
 
 /-- **Classical explicit Pólya–Vinogradov inequality (maximal interval sum).** For a primitive
 complex Dirichlet character `χ` modulo `q ≥ 2`,
@@ -271,7 +200,7 @@ theorem maxIntervalSum_lt_classical {q : ℕ} [NeZero q] (χ : DirichletCharacte
     have : (0 : ℝ) < q := Nat.cast_pos.mpr (by omega)
     positivity
   exact (χ.maxIntervalSum_lt_two_div_pi_mul_sqrt_mul_log hχ hq).trans
-    (mul_lt_mul_of_pos_left (log_four_mul_div_pi_lt (by omega)) hcoeff)
+    (mul_lt_mul_of_pos_left (log_four_mul_div_pi_lt q) hcoeff)
 
 /-- **Classical explicit Pólya–Vinogradov inequality.** For a primitive complex Dirichlet character
 `χ` modulo `q ≥ 2` and all `M ∈ ℤ`, `N ∈ ℕ`,
@@ -286,15 +215,12 @@ theorem polya_vinogradov_classical {q : ℕ} (χ : DirichletCharacter ℂ q) (h�
     omega
   exact (norm_intervalSum_le_maxIntervalSum hne M N).trans_lt (χ.maxIntervalSum_lt_classical hχ hq)
 
-/-- `(2 / π) log (4 q / π) < log q` for every integer `q ≥ 3`. -/
-private lemma two_div_pi_mul_log_four_mul_div_pi_lt_log {q : ℕ} (hq : 3 ≤ q) :
+/-- `(2 / π) log (4 q / π) < log q` for every integer `q ≥ 2`. -/
+private lemma two_div_pi_mul_log_four_mul_div_pi_lt_log {q : ℕ} (hq : 2 ≤ q) :
     2 / π * Real.log (4 * q / π) < Real.log q := by
   have hpi3 : (3 : ℝ) < π := Real.pi_gt_three
-  have hq3 : (3 : ℝ) ≤ q := by exact_mod_cast hq
-  have hlog_eq : Real.log (4 * q / π) = Real.log q + Real.log (4 / π) := by
-    rw [show (4 : ℝ) * q / π = (q : ℝ) * (4 / π) by ring,
-      Real.log_mul (by linarith) (div_ne_zero (by norm_num) Real.pi_ne_zero)]
-  have h4pi : 2 * Real.log (4 / π) < Real.log 3 := by
+  have hq2 : (2 : ℝ) ≤ q := by exact_mod_cast hq
+  have h4pi : 2 * Real.log (4 / π) < Real.log 2 := by
     have hpow : 2 * Real.log (4 / π) = Real.log ((4 / π) ^ 2) := by
       rw [Real.log_pow]
       norm_num
@@ -304,9 +230,9 @@ private lemma two_div_pi_mul_log_four_mul_div_pi_lt_log {q : ℕ} (hq : 3 ≤ q)
     have hsq : ((4 : ℝ) / π) ^ 2 < (4 / 3 : ℝ) ^ 2 :=
       pow_lt_pow_left₀ hlt (by positivity) (by norm_num)
     linarith [hsq]
-  have hlogq : Real.log 3 ≤ Real.log q := Real.log_le_log (by norm_num) hq3
-  have hlogq_pos : 0 < Real.log q := (Real.log_pos (by norm_num : (1 : ℝ) < 3)).trans_le hlogq
-  rw [hlog_eq, div_mul_eq_mul_div, div_lt_iff₀ Real.pi_pos]
+  have hlogq : Real.log 2 ≤ Real.log q := Real.log_le_log (by norm_num) hq2
+  have hlogq_pos : 0 < Real.log q := (Real.log_pos one_lt_two).trans_le hlogq
+  rw [log_four_mul_div_pi (by omega), div_mul_eq_mul_div, div_lt_iff₀ Real.pi_pos]
   nlinarith
 
 /-- **Simplified classical Pólya–Vinogradov inequality (maximal interval sum).** For a primitive
@@ -315,17 +241,13 @@ every nonprincipal character modulo a prime `p`. -/
 theorem maxIntervalSum_lt_sqrt_mul_log {q : ℕ} [NeZero q] (χ : DirichletCharacter ℂ q)
     (hχ : χ.IsPrimitive) (hq : 2 ≤ q) :
     χ.maxIntervalSum < Real.sqrt q * Real.log q := by
-  have hne : χ ≠ 1 := by
-    rw [ne_eq, hχ.eq_one_iff]
-    omega
-  have hq3 : 3 ≤ q := three_le_level_of_ne_one hne
   have hsqrt : 0 < Real.sqrt q := Real.sqrt_pos.mpr (Nat.cast_pos.mpr (by omega))
   calc
     χ.maxIntervalSum < 2 / π * Real.sqrt q * Real.log (4 * q / π) :=
       χ.maxIntervalSum_lt_two_div_pi_mul_sqrt_mul_log hχ hq
     _ = Real.sqrt q * (2 / π * Real.log (4 * q / π)) := by ring
     _ < Real.sqrt q * Real.log q :=
-      mul_lt_mul_of_pos_left (two_div_pi_mul_log_four_mul_div_pi_lt_log hq3) hsqrt
+      mul_lt_mul_of_pos_left (two_div_pi_mul_log_four_mul_div_pi_lt_log hq) hsqrt
 
 /-- **Simplified classical Pólya–Vinogradov inequality.** For a primitive complex Dirichlet
 character `χ` modulo `q ≥ 2` and all `M ∈ ℤ`, `N ∈ ℕ`, `‖S_χ(M, N)‖ < √q log q`. -/

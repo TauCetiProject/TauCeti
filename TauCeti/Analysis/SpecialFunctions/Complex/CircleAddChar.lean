@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.SpecialFunctions.Complex.CircleAddChar
+public import Mathlib.Data.Int.Interval
 public import Mathlib.Data.ZMod.ValMinAbs
 public import Mathlib.NumberTheory.Harmonic.Defs
 public import Mathlib.RingTheory.RootsOfUnity.Complex
@@ -25,7 +26,10 @@ to `exp (πi) = -1`, giving conversions between products of `{±1}`-signs and `Z
 half-level shifts under `ZMod.stdAddChar`. The distance from `1` to a character value is bounded
 below using the distance of the corresponding residue to zero around the circle. The resulting
 reciprocal-chord and geometric-sum bounds give `N` times the harmonic number `H_{N-1}`, and hence a
-logarithmic estimate, after summing over nonzero frequencies.
+logarithmic estimate, after summing over nonzero frequencies. For explicit character-sum bounds we
+also record the exact chord length `2 |sin (π b k / N)|` of `stdAddChar (b : ZMod N) ^ k - 1`, the
+exact sine-ratio modulus `|sin (π b H / N)| / sin (π b / N)` of an interval sum at nonzero
+frequency `0 < b < N`, and the frequency bound `min(H, (sin (π b / N))⁻¹)`.
 
 ## Main results
 
@@ -52,11 +56,19 @@ logarithmic estimate, after summing over nonzero frequencies.
 * `ZMod.stdAddChar_compAddMonoidHom_chineseRemainder_symm`: the same statement for characters,
   along the inverse of `ZMod.chineseRemainder` and with `AddChar.coprodEquiv`.
 * `ZMod.two_div_norm_stdAddChar_sub_one_le`: an upper bound for the reciprocal chord length.
+* `ZMod.sum_range_stdAddChar_mul_add`: rewriting a sum over an arithmetic progression as a
+  geometric sum.
 * `ZMod.norm_sum_range_stdAddChar_mul_add_le`: a geometric-sum bound at nonzero frequency.
 * `ZMod.sum_norm_sum_range_stdAddChar_mul_add_le_harmonic`: the summed geometric-sum bound,
   in terms of the harmonic number `H_{N-1}`.
 * `ZMod.sum_norm_sum_range_stdAddChar_mul_add_le`: the summed geometric-sum bound, in terms of
   the logarithm of the modulus.
+* `ZMod.norm_stdAddChar_pow_sub_one`: the chord length `2 |sin (π b k / N)|` of
+  `stdAddChar (b : ZMod N) ^ k - 1`.
+* `ZMod.norm_sum_Ioc_stdAddChar_eq`: the exact sine-ratio modulus
+  `|sin (π b H / N)| / sin (π b / N)` of an interval sum at frequency `0 < b < N`.
+* `ZMod.norm_sum_Ioc_stdAddChar_le_min`: the frequency bound `min(H, (sin (π b / N))⁻¹)` for an
+  interval sum at frequency `0 < b < N`.
 -/
 
 public section
@@ -277,6 +289,18 @@ theorem two_div_norm_stdAddChar_sub_one_le (k : ZMod N) :
       · rw [min_eq_right h]
         exact le_add_of_nonneg_left (by positivity)
 
+/-- Rewriting a sum of the standard additive character over an arithmetic progression as a
+geometric sum. -/
+theorem sum_range_stdAddChar_mul_add (a k : ZMod N) (H : ℕ) :
+    ∑ j ∈ range H, stdAddChar (k * (a + (j : ZMod N))) =
+      stdAddChar (k * a) * ∑ j ∈ range H, (stdAddChar k) ^ j := by
+  rw [mul_sum]
+  refine sum_congr rfl fun j _ ↦ ?_
+  simp only [mul_add, AddChar.map_add_eq_mul]
+  congr 1
+  simpa only [nsmul_eq_mul, mul_comm] using
+    (stdAddChar (N := N)).map_nsmul_eq_pow j k
+
 /-- A geometric sum of standard additive-character values on an interval is bounded by
 the reciprocal chord length of its nonzero frequency. -/
 theorem norm_sum_range_stdAddChar_mul_add_le (a k : ZMod N) (H : ℕ)
@@ -284,21 +308,10 @@ theorem norm_sum_range_stdAddChar_mul_add_le (a k : ZMod N) (H : ℕ)
     ‖∑ j ∈ range H, stdAddChar (k * (a + (j : ZMod N)))‖ ≤
       2 / ‖stdAddChar k - 1‖ := by
   have hz : stdAddChar k ≠ 1 := by
-    intro h
-    apply hk
-    apply injective_stdAddChar
-    simpa only [AddChar.map_zero_eq_one] using h
-  have heq : ∑ j ∈ range H, stdAddChar (k * (a + (j : ZMod N))) =
-      stdAddChar (k * a) * ∑ j ∈ range H, (stdAddChar k) ^ j := by
-    rw [mul_sum]
-    apply sum_congr rfl
-    intro j _
-    simp only [mul_add, AddChar.map_add_eq_mul]
-    congr 1
-    simpa only [nsmul_eq_mul, mul_comm] using
-      (stdAddChar (N := N)).map_nsmul_eq_pow j k
-  rw [heq, norm_mul, ZMod.stdAddChar_apply, Circle.norm_coe, one_mul]
-  exact TauCeti.norm_geom_sum_le (by simp [ZMod.stdAddChar_apply]) hz H
+    rw [← AddChar.map_zero_eq_one (stdAddChar (N := N))]
+    exact injective_stdAddChar.ne hk
+  rw [sum_range_stdAddChar_mul_add, norm_mul, stdAddChar_apply, Circle.norm_coe, one_mul]
+  exact TauCeti.norm_geom_sum_le (by simp [stdAddChar_apply]) hz H
 
 /-- Summing the norms of interval sums of the standard additive character over nonzero
 frequencies is bounded by the modulus times the harmonic number `H_{N-1}`. -/
@@ -336,5 +349,59 @@ theorem sum_norm_sum_range_stdAddChar_mul_add_le (a : ZMod N) (H : ℕ) :
   rw [← sum_inv_val_eq_harmonic (n := N),
     ← sum_erase (f := fun k : ZMod N ↦ (k.val : ℝ)⁻¹) (a := 0) _ (by simp)]
   exact sum_inv_val_le_one_add_log
+
+/-- The norm of `stdAddChar (b : ZMod N) ^ k - 1` is `2 * |Real.sin (π * b * k / N)|`. -/
+theorem norm_stdAddChar_pow_sub_one (b k : ℕ) :
+    ‖(stdAddChar (b : ZMod N)) ^ k - 1‖ = 2 * |Real.sin (π * b * k / N)| := by
+  have hchar : (stdAddChar (b : ZMod N)) ^ k =
+      Complex.exp (Complex.I * ((2 * (π * b * k / N) : ℝ) : ℂ)) := by
+    rw [stdAddChar_apply, toCircle_natCast, ← Complex.exp_natCast_mul]
+    congr 1
+    push_cast
+    ring
+  rw [hchar, Complex.norm_exp_I_mul_ofReal_sub_one, Real.norm_eq_abs,
+    mul_div_cancel_left₀ _ two_ne_zero, abs_mul, abs_of_nonneg (by norm_num : (0 : ℝ) ≤ 2)]
+
+/-- The exact sine-ratio modulus of an interval sum of the standard additive character at a
+nonzero frequency `0 < b < N`. -/
+theorem norm_sum_Ioc_stdAddChar_eq {b : ℕ} (hb0 : 0 < b) (hbN : b < N) (M : ℤ) (H : ℕ) :
+    ‖∑ n ∈ Ioc M (M + H), stdAddChar ((b : ZMod N) * (n : ZMod N))‖ =
+      |Real.sin (π * b * H / N)| / Real.sin (π * b / N) := by
+  have hbN_ne : (b : ZMod N) ≠ 0 :=
+    (ZMod.natCast_eq_zero_iff b N).not.mpr (Nat.not_dvd_of_pos_of_lt hb0 hbN)
+  have hz : stdAddChar (b : ZMod N) ≠ 1 := by
+    rw [← AddChar.map_zero_eq_one (stdAddChar (N := N))]
+    exact injective_stdAddChar.ne hbN_ne
+  have hIoc : ∑ n ∈ Ioc M (M + H), stdAddChar ((b : ZMod N) * (n : ZMod N)) =
+      ∑ k ∈ range H, stdAddChar ((b : ZMod N) * (((M : ZMod N) + 1) + (k : ZMod N))) := by
+    rw [Int.Ioc_eq_finset_map, add_sub_cancel_left, Int.toNat_natCast, sum_map]
+    refine sum_congr rfl fun k _ ↦ ?_
+    simp only [Function.Embedding.trans_apply, Nat.castEmbedding_apply, addLeftEmbedding_apply,
+      Int.cast_add, Int.cast_one, Int.cast_natCast, add_assoc]
+  have hNpos : (0 : ℝ) < N := Nat.cast_pos.mpr (NeZero.pos N)
+  have hsin_pos : 0 < Real.sin (π * b / N) :=
+    Real.sin_pos_of_pos_of_lt_pi (div_pos (mul_pos Real.pi_pos (Nat.cast_pos.mpr hb0)) hNpos)
+      ((div_lt_iff₀ hNpos).mpr (mul_lt_mul_of_pos_left (Nat.cast_lt.mpr hbN) Real.pi_pos))
+  rw [hIoc, sum_range_stdAddChar_mul_add, norm_mul, stdAddChar_apply, Circle.norm_coe, one_mul,
+    geom_sum_eq hz, norm_div, norm_stdAddChar_pow_sub_one b H]
+  have hden : ‖stdAddChar (b : ZMod N) - 1‖ = 2 * Real.sin (π * b / N) := by
+    simpa only [pow_one, Nat.cast_one, mul_one, abs_of_pos hsin_pos] using
+      norm_stdAddChar_pow_sub_one (N := N) b 1
+  rw [hden, mul_div_mul_left _ _ two_ne_zero]
+
+/-- For a nonzero frequency `0 < b < N`, an interval sum of `stdAddChar` of length `H` has
+modulus at most `min H (Real.sin (π * b / N))⁻¹`. -/
+theorem norm_sum_Ioc_stdAddChar_le_min {b : ℕ} (hb0 : 0 < b) (hbN : b < N) (M : ℤ) (H : ℕ) :
+    ‖∑ n ∈ Ioc M (M + H), stdAddChar ((b : ZMod N) * (n : ZMod N))‖ ≤
+      min (H : ℝ) (Real.sin (π * b / N))⁻¹ := by
+  refine le_min ?_ ?_
+  · refine (norm_sum_le _ _).trans_eq ?_
+    simp [stdAddChar_apply, Int.card_Ioc]
+  · rw [norm_sum_Ioc_stdAddChar_eq hb0 hbN M H, div_eq_mul_inv]
+    have hNpos : (0 : ℝ) < N := Nat.cast_pos.mpr (NeZero.pos N)
+    have hsin_pos : 0 < Real.sin (π * b / N) :=
+      Real.sin_pos_of_pos_of_lt_pi (div_pos (mul_pos Real.pi_pos (Nat.cast_pos.mpr hb0)) hNpos)
+        ((div_lt_iff₀ hNpos).mpr (mul_lt_mul_of_pos_left (Nat.cast_lt.mpr hbN) Real.pi_pos))
+    exact mul_le_of_le_one_left (inv_nonneg.mpr hsin_pos.le) (Real.abs_sin_le_one _)
 
 end ZMod
