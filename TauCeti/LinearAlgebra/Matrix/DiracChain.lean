@@ -18,13 +18,13 @@ Proves the algebraic staggered-mass identity `(H + m • S)² = H² + m² • 1`
 
 ## Main results
 
-* `TauCeti.Matrix.staggeredHamiltonian`: staggered Hamiltonian `H + m • S`.
-* `TauCeti.Matrix.staggeredHamiltonian_sq`: `(H + m • S)² = H² + m² • 1` when `S² = 1` and
+* `Matrix.staggeredHamiltonian`: staggered Hamiltonian `H + m • S`.
+* `Matrix.staggeredHamiltonian_sq`: `(H + m • S)² = H² + m² • 1` when `S² = 1` and
   `H * S + S * H = 0`.
-* `TauCeti.Matrix.chiral_conj_eq_neg`: `S * H * S = -H`.
-* `TauCeti.Matrix.neg_eigenvalue_of_anticommute`:
+* `Matrix.chiral_conj_eq_neg`: `S * H * S = -H`.
+* `Matrix.neg_eigenvalue_of_anticommute`:
   `H *ᵥ v = μ • v → H *ᵥ (S *ᵥ v) = (-μ) • (S *ᵥ v)`.
-* `TauCeti.Matrix.chiral_pair_energy_balance`: chiral pair `(v, S *ᵥ v)` balances `μ + (-μ) = 0`
+* `Matrix.chiral_pair_energy_balance`: chiral pair `(v, S *ᵥ v)` balances `μ + (-μ) = 0`
   and `M + (-μ) = M - μ`.
 -/
 
@@ -32,7 +32,7 @@ Proves the algebraic staggered-mass identity `(H + m • S)² = H² + m² • 1`
 
 open Matrix
 
-namespace TauCeti.Matrix
+namespace Matrix
 
 variable {n : Type*} [Fintype n] [DecidableEq n] {R : Type*} [CommRing R]
 
@@ -94,4 +94,4 @@ lemma chiral_pair_energy_balance (H S : Matrix n n R) (v : n → R) (μ M : R)
   exact ⟨hv, neg_eigenvalue_of_anticommute H S v μ hanti hv, add_neg_cancel μ,
     (sub_eq_add_neg M μ).symm⟩
 
-end TauCeti.Matrix
+end Matrix
