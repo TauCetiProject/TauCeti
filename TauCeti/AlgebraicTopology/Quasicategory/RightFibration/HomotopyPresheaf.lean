@@ -257,44 +257,39 @@ lemma homotopy_transport_of_homMk_eq {e e' : Edge x y}
   exact SpacesΔ.homotopyClass_eq_iff.1 H
 
 /-- Transport along an equivalence is invertible in the homotopy category of spaces. -/
-lemma isIso_transportClass (e : Edge x y) [IsIso (HomotopyCategory.homMk e)] :
+instance isIso_transportClass (e : Edge x y) [IsIso (HomotopyCategory.homMk e)] :
     IsIso (transportClass p e) := by
   rw [← homotopyPresheaf_map_homMk]
   exact (homotopyPresheaf p).map_isIso _
 
 variable {p} [RightFibration q]
 
-/-- On each fibre a morphism over the base gives a morphism in the homotopy category
-of spaces. -/
-noncomputable def fiberMapClass (g : E ⟶ F) (hg : g ≫ q = p) (x : S _⦋0⦌) :
-    of (fiberSpace p x) ⟶ of (fiberSpace q x) :=
-  SpacesΔ.homotopyClass (fiber.map g hg x)
-
-/-- The map of fibres represents the induced morphism in the homotopy category. -/
-lemma fiberMapClass_eq_homotopyClass (g : E ⟶ F) (hg : g ≫ q = p) (x : S _⦋0⦌) :
-    fiberMapClass g hg x =
-      SpacesΔ.homotopyClass (A := fiberSpace p x) (B := fiberSpace q x) (fiber.map g hg x) :=
-  (rfl)
-
 /-- Transport is natural for maps of right fibrations. -/
 lemma transportClass_naturality (e : Edge x y) (g : E ⟶ F) (hg : g ≫ q = p) :
-    transportClass p e ≫ fiberMapClass g hg x = fiberMapClass g hg y ≫ transportClass q e := by
-  rw [transportClass, transportClass, fiberMapClass, fiberMapClass,
+    transportClass p e ≫
+      SpacesΔ.homotopyClass (A := fiberSpace p x) (B := fiberSpace q x) (fiber.map g hg x) =
+    SpacesΔ.homotopyClass (A := fiberSpace p y) (B := fiberSpace q y) (fiber.map g hg y) ≫
+      transportClass q e := by
+  rw [transportClass, transportClass,
     ← SpacesΔ.homotopyClass_comp, ← SpacesΔ.homotopyClass_comp]
   exact (SpacesΔ.homotopyClass_eq_iff.2 (homotopy_transport_map p e g hg)).symm
 
 open SimplexCategory.Truncated SimplicialObject.Truncated in
-private lemma fiberMapClass_naturality_op (g : E ⟶ F) (hg : g ≫ q = p)
+private lemma homotopyClass_map_naturality_op (g : E ⟶ F) (hg : g ≫ q = p)
     ⦃x y : ((truncation 2).obj S) _⦋0⦌₂⦄ (e : Truncated.Edge x y) :
     (homotopyPresheaf q).rightOp.map (Truncated.HomotopyCategory.homMk e) ≫
-      (fiberMapClass g hg y).op = (fiberMapClass g hg x).op ≫
+      (SpacesΔ.homotopyClass (A := fiberSpace p y) (B := fiberSpace q y)
+        (fiber.map g hg y)).op =
+    (SpacesΔ.homotopyClass (A := fiberSpace p x) (B := fiberSpace q x)
+        (fiber.map g hg x)).op ≫
       (homotopyPresheaf p).rightOp.map (Truncated.HomotopyCategory.homMk e) := by
   apply Quiver.Hom.unop_inj
   -- Reinterpret the truncated edge as an edge of S to apply the transport formula.
-  change fiberMapClass g hg y ≫
+  change SpacesΔ.homotopyClass (A := fiberSpace p y) (B := fiberSpace q y)
+      (fiber.map g hg y) ≫
       (homotopyPresheaf q).map (HomotopyCategory.homMk (Edge.ofTruncated (X := S) e)).op =
     (homotopyPresheaf p).map (HomotopyCategory.homMk (Edge.ofTruncated (X := S) e)).op ≫
-      fiberMapClass g hg x
+      SpacesΔ.homotopyClass (A := fiberSpace p x) (B := fiberSpace q x) (fiber.map g hg x)
   rw [homotopyPresheaf_map_homMk, homotopyPresheaf_map_homMk]
   exact (transportClass_naturality _ g hg).symm
 
@@ -304,15 +299,18 @@ noncomputable def homotopyPresheafMap (g : E ⟶ F) (hg : g ≫ q = p) :
     homotopyPresheaf p ⟶ homotopyPresheaf q :=
   NatTrans.leftOp (Truncated.HomotopyCategory.mkNatTrans (V := (truncation 2).obj S)
     (F := (homotopyPresheaf q).rightOp) (G := (homotopyPresheaf p).rightOp)
-    (fun x ↦ (fiberMapClass g hg x).op) (fiberMapClass_naturality_op g hg))
+    (fun x ↦ (SpacesΔ.homotopyClass (A := fiberSpace p x) (B := fiberSpace q x)
+      (fiber.map g hg x)).op) (homotopyClass_map_naturality_op g hg))
 
 @[simp]
 lemma homotopyPresheafMap_app_mk (g : E ⟶ F) (hg : g ≫ q = p) (x : S _⦋0⦌) :
-    (homotopyPresheafMap g hg).app (op (HomotopyCategory.mk x)) = fiberMapClass g hg x := by
+    (homotopyPresheafMap g hg).app (op (HomotopyCategory.mk x)) =
+      SpacesΔ.homotopyClass (A := fiberSpace p x) (B := fiberSpace q x)
+        (fiber.map g hg x) := by
   simp only [homotopyPresheafMap, HomotopyCategory.mk]
   -- Identify the values of the double opposite functors with the original fibres.
   erw [NatTrans.leftOp_app, Truncated.HomotopyCategory.mkNatTrans_app_mk
-    (hφ := fiberMapClass_naturality_op g hg), Quiver.Hom.unop_op]
+    (hφ := homotopyClass_map_naturality_op g hg), Quiver.Hom.unop_op]
 
 /-- The identity map of a right fibration induces the identity natural transformation. -/
 @[simp]
@@ -321,7 +319,7 @@ lemma homotopyPresheafMap_id (p : E ⟶ S) [RightFibration p] :
   ext ⟨x⟩
   cases x with
   | mk x =>
-    rw [homotopyPresheafMap_app_mk, fiberMapClass, fiber.map_id]
+    rw [homotopyPresheafMap_app_mk, fiber.map_id]
     exact SpacesΔ.homotopyClass_id _
 
 /-- A composite of maps of right fibrations induces the composite of the corresponding
@@ -334,7 +332,7 @@ lemma homotopyPresheafMap_comp {G : SSet.{u}} {r : G ⟶ S} [RightFibration r]
   cases x with
   | mk x =>
     rw [NatTrans.comp_app, homotopyPresheafMap_app_mk, homotopyPresheafMap_app_mk,
-      homotopyPresheafMap_app_mk, fiberMapClass, fiberMapClass, fiberMapClass,
+      homotopyPresheafMap_app_mk,
       fiber.map_comp g hg h hh]
     exact SpacesΔ.homotopyClass_comp (A := fiberSpace p x) (B := fiberSpace q x)
       (C := fiberSpace r x) (fiber.map g hg x) (fiber.map h hh x)

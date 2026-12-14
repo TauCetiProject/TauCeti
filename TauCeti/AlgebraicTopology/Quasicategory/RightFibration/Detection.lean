@@ -42,7 +42,7 @@ exactly when the map on that fibre is a weak homotopy equivalence. -/
 lemma isIso_homotopyPresheafMap_app_iff (x : S _⦋0⦌) :
     IsIso ((homotopyPresheafMap g hg).app (op (HomotopyCategory.mk x))) ↔
       IsWeakHomotopyEquivalence (fiber.map g hg x) := by
-  rw [homotopyPresheafMap_app_mk, fiberMapClass_eq_homotopyClass]
+  rw [homotopyPresheafMap_app_mk]
   exact SpacesΔ.isIso_homotopyClass_iff (A := fiberSpace p x) (B := fiberSpace q x) _
 
 /-- The map of homotopy presheaves detects weak homotopy equivalences on all fibres. -/
