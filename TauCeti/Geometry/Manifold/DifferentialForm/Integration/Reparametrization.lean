@@ -9,25 +9,17 @@ public import TauCeti.Geometry.Manifold.DifferentialForm.Integration.Homotopy
 import TauCeti.Geometry.Manifold.DifferentialForm.Pullback.Smooth
 
 /-!
-# Reparametrizing integrals over rectangles of maps defined near a rectangle
+# The area of half-cylinders of maps defined near a rectangle
 
-The integral `TauCeti.rectangleIntegral φ u a b` of a two-form over a map of the plane is
-invariant under a `C¹` change of parameter `σ` in the first coordinate, also for a map `u` that is
-only `C¹` on an open set `U` containing a rectangle `[[c, d]] × [[a.2, b.2]]` into whose first
-factor `σ` maps `[[a.1, b.1]]` (`TauCeti.rectangleIntegral_comp_prodMap_of_contMDiffOn`, in
-`Integration.Homotopy`). This file proves the additivity over two adjacent rectangles
-(`TauCeti.rectangleIntegral_add_adjacent_fst_of_contMDiffOn`) in the same setting. These are the
-forms needed for a map of a punctured surface read in a coordinate rectangle that does not reach the
-punctures, such as a cylindrical end reparametrized in its height, where the map is not defined on
-the whole plane.
+The ends of a punctured surface are read over the half-cylinder `[0, ∞) × [0, 1]`. This file
+computes areas over it for maps that are only `C¹` on an open set, as happens for a map of a
+punctured surface read in a coordinate rectangle that does not reach the punctures, using the
+invariance of `TauCeti.rectangleIntegral` under a `C¹` change of the first coordinate for such maps
+(`TauCeti.rectangleIntegral_comp_prodMap_of_contMDiffOn`, in `Integration.Homotopy`).
 
-Both rest on the continuity of the inner integral in the first coordinate over `[[c, d]]`
-(`TauCeti.continuousOn_integral_mpullback`, in `Integration.Homotopy`).
-
-Two consequences concern the half-cylinder `[0, ∞) × [0, 1]`, over which the ends of a punctured
-surface are read. If a map reparametrized in the height by a `C¹` function that is constant at
-large heights agrees there with a `C¹` map of the plane, its area density is integrable over the
-half-cylinder, with integral the integral over a rectangle
+If a map reparametrized in the height by a `C¹` function that is constant at large heights agrees
+there with a `C¹` map of the plane, its area density is integrable over the half-cylinder, with
+integral the integral over a rectangle
 (`TauCeti.integrableOn_Ici_prod_Icc_and_setIntegral_comp_prodMap`). Two maps with the same germs at
 the points of `(0, ∞) × (0, 1)` have the same area over the half-cylinder
 (`TauCeti.integrableOn_Ici_prod_Icc_iff_and_setIntegral_eq_of_eventuallyEq`).
@@ -43,22 +35,6 @@ namespace TauCeti
 variable {E H M F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace H]
   {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M]
   [NormedAddCommGroup F] [NormedSpace ℝ F] [IsManifold I 1 M]
-
-/-- **Additivity over adjacent rectangles, for a map `C¹` near the rectangle.** For a continuous
-form `φ` and a map `u` which is `C¹` on an open set containing `[[a.1, b.1]] × [[a.2, b.2]]`, the
-integrals over the two rectangles into which the line `s = c`, for `c ∈ [[a.1, b.1]]`, cuts the
-rectangle add up to the integral over the whole rectangle. -/
-theorem rectangleIntegral_add_adjacent_fst_of_contMDiffOn {φ : RoughForm I M F 2}
-    (hφ : IsSmoothForm I 0 φ) {u : ℝ × ℝ → M} {U : Set (ℝ × ℝ)} (hU : IsOpen U)
-    (hu : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 u U) {a b : ℝ × ℝ} (hab : [[a.1, b.1]] ×ˢ [[a.2, b.2]] ⊆ U)
-    {c : ℝ} (hc : c ∈ [[a.1, b.1]]) :
-    rectangleIntegral φ u a (c, b.2) + rectangleIntegral φ u (c, a.2) b =
-      rectangleIntegral φ u a b := by
-  have h := continuousOn_integral_mpullback hφ hU hu hab
-  simp only [rectangleIntegral_def]
-  exact intervalIntegral.integral_add_adjacent_intervals
-    ((h.mono (uIcc_subset_uIcc left_mem_uIcc hc)).intervalIntegrable)
-    ((h.mono (uIcc_subset_uIcc hc right_mem_uIcc)).intervalIntegrable)
 
 /-- **The area of a half-cylinder reparametrized in the height by a function constant at large
 heights.** Let `w` be `C¹` on an open set containing `[[c, d]] × ℝ`, and `g` a `C¹` function sending

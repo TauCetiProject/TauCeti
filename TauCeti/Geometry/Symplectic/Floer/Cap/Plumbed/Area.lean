@@ -9,7 +9,6 @@ public import TauCeti.Geometry.Symplectic.Floer.Cap.Asymptotic.PairOfPants
 public import TauCeti.Geometry.Symplectic.Floer.Cap.Plumbed.Sphere
 import TauCeti.Geometry.Manifold.DifferentialForm.Integration.Reparametrization
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Annulus
-import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Truncation
 
 /-!
 # The area of caps glued along the seamed four-holed sphere of a plumbed map
