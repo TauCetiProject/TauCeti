@@ -22,9 +22,9 @@ The moduli are summable when `E` contains roots of `X² + X + 1` and `X² + 1`, 
 `|c(r(q))| ≤ [L : L ∩ r(q)⁻¹L]^{-M/2}` on the representatives
 (`summable_norm_cosetRep_of_le_vacuumCoeffNorm`).
 
-When `c` is the vacuum coefficient `(b(det g)·Δ(g)^M)⁻¹`, whose modulus is
-`[L : L ∩ g⁻¹L]^{-M/2}`, this is the unramified part of the Rallis inner product formula in Weil's
-convergent range:
+With `c` the vacuum coefficient `(b(det g)·Δ(g)^M)⁻¹`, whose modulus is `[L : L ∩ g⁻¹L]^{-M/2}`,
+this is the series of translates used in the unramified part of the Rallis inner product formula
+in Weil's convergent range:
 S. Rallis, *Injectivity properties of liftings associated to Weil representations*, Compositio
 Math. 52 (1984); J.-S. Li, *Non-vanishing theorems for the cohomology of certain arithmetic
 quotients*, J. Reine Angew. Math. 428 (1992).
