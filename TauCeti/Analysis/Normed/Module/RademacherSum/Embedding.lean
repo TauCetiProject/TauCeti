@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Normed.Module.RademacherSum.Contraction
 public import Mathlib.MeasureTheory.Function.LpSpace.Basic
+public import TauCeti.MeasureTheory.Function.LpSeminorm.Rademacher
 public import Mathlib.Probability.UniformOn
 import Mathlib.Topology.Algebra.Module.FiniteDimension
 import TauCeti.Probability.Distributions.Uniform.Finite.Basic
@@ -167,5 +168,33 @@ theorem antilipschitzWith_rademacherSynthesis (hp : p ≠ ∞) (x : ι → E)
   have h := mul_norm_le_norm_rademacherSynthesis_apply hp x hx a
   simpa only [NNReal.coe_inv, div_eq_inv_mul] using (le_div_iff₀ (NNReal.coe_pos.mpr hθ)).2
     (by simpa only [mul_comm] using h)
+
+omit [MeasurableSpace (ι → ℤˣ)] [MeasurableSingletonClass (ι → ℤˣ)] [NormedSpace ℝ E] in
+/-- The moment of the Bochner classes of a finite family is its randomized seminorm.
+This identifies randomization of functions with synthesis in the Bochner space. -/
+theorem ofReal_rademacherMoment_toLp {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω}
+    (hp : p ≠ ∞) {d : ι → Ω → E} (hd : ∀ i, MemLp (d i) p μ) :
+    ENNReal.ofReal (rademacherMoment p.toReal (fun i ↦ (hd i).toLp (d i))) =
+      rademacherELpNorm d p μ := by
+  have hp0 : p ≠ 0 := (zero_lt_one.trans_le (Fact.out : 1 ≤ p)).ne'
+  rw [← norm_toLp_sum_units_smul hp0 hp, Lp.norm_toLp,
+    ENNReal.ofReal_toReal (MemLp.eLpNorm_ne_top MemLp.of_discrete), rademacherELpNorm_def]
+  refine eLpNorm_congr_eNorm_ae
+    (f := fun ε : ι → ℤˣ ↦ ∑ i, ε i • (hd i).toLp (d i))
+    (g := fun ε : ι → ℤˣ ↦ eLpNorm (fun ω ↦ ∑ i, ε i • d i ω) p μ)
+    .of_discrete .of_discrete ?_
+  apply Filter.Eventually.of_forall
+  intro ε
+  rw [Lp.eNorm_def, eNorm_eq_self]
+  apply eLpNorm_congr_ae
+  have he (i : ι) : ⇑(ε i • (hd i).toLp (d i)) =ᵐ[μ] fun ω ↦ ε i • d i ω := by
+    rcases Int.units_eq_one_or (ε i) with h | h <;>
+      simp only [h, Units.smul_def, Units.val_one, Units.val_neg, one_smul, neg_smul]
+    · exact (hd i).coeFn_toLp
+    · exact (Lp.coeFn_neg _).trans (Filter.EventuallyEq.neg (hd i).coeFn_toLp)
+  filter_upwards [Lp.coeFn_fun_finsetSum Finset.univ (fun i ↦ ε i • (hd i).toLp (d i)),
+    Filter.eventually_all.mpr he] with ω hs ht
+  rw [hs]
+  exact Finset.sum_congr rfl fun i _ ↦ ht i
 
 end TauCeti
