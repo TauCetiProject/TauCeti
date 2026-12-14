@@ -278,48 +278,19 @@ theorem expIntegralELog_add_two_pi_mul_I {p : ℂ} (hp : ∀ n : ℕ, p ≠ n + 
           (Complex.sin (m * p * π) / Complex.sin (p * π)) * cexp ((p - 1) * w) +
         expIntegralELog p w := by
   have ha (n : ℕ) : 1 - p ≠ -n := fun h => hp n (by linear_combination -h)
-  -- the jump `(e^{2πimp} − 1) Γ(1 − p)`; at the integers both sides vanish, the left because
-  -- `e^{2πimp} = 1` and the right because `sin(pπ) = 0`
-  have hjump : (cexp (2 * π * I * m * p) - 1) * Gamma (1 - p) =
-      2 * π * I * cexp (m * p * π * I) / Gamma p *
-        (Complex.sin (m * p * π) / Complex.sin (p * π)) := by
-    by_cases hs : Complex.sin (p * π) = 0
-    · obtain ⟨k, hk⟩ := Complex.sin_eq_zero_iff.1 hs
-      have hpk : p = k := mul_right_cancel₀ (ofReal_ne_zero.2 Real.pi_ne_zero) hk
-      have he : cexp (2 * π * I * m * p) = 1 := by
-        rw [hpk, show 2 * π * I * m * k = ((m * k : ℤ) : ℂ) * (2 * π * I) by push_cast; ring,
-          exp_int_mul_two_pi_mul_I]
-      rw [he, hs, div_zero, mul_zero, sub_self, zero_mul]
-    · -- the reflection formula `Γ(p) Γ(1 − p) = π / sin(πp)`, and `e^{2ix} − 1 = 2i sin x · e^{ix}`
-      have hΓ := Gamma_mul_Gamma_one_sub p
-      rw [mul_comm (π : ℂ) p] at hΓ
-      have hGp : Gamma p ≠ 0 := fun h => by
-        rw [h, zero_mul] at hΓ
-        exact div_ne_zero (ofReal_ne_zero.2 Real.pi_ne_zero) hs hΓ.symm
-      set u := cexp (m * p * π * I) with hu
-      have hu₀ : u ≠ 0 := Complex.exp_ne_zero _
-      have hsin : Complex.sin (m * p * π) * (2 * I * u) = u * u - 1 := by
-        rw [Complex.sin, neg_mul, Complex.exp_neg, ← hu]
-        field_simp
-        linear_combination (1 - u ^ 2) * I_sq
-      have h₂ : cexp (2 * π * I * m * p) = u * u := by
-        rw [hu, ← Complex.exp_add]
-        ring_nf
-      have h₃ : Gamma (1 - p) = π / Complex.sin (p * π) / Gamma p :=
-        eq_div_of_mul_eq hGp (by rw [mul_comm]; exact hΓ)
-      rw [h₂, h₃, ← hsin]
-      field_simp
   have h₁ : cexp ((p - 1) * (w + 2 * π * I * m)) * cexp (2 * π * I * m * (1 - p)) =
       cexp ((p - 1) * w) := by
     rw [← Complex.exp_add]
-    ring_nf
+    congr 1
+    ring
+  -- split off the period `m * (2πi)`
   have h₂ : cexp ((p - 1) * (w + 2 * π * I * m)) =
       cexp (2 * π * I * m * p) * cexp ((p - 1) * w) := by
-    rw [← Complex.exp_add, show (2 * π * I * m * p + (p - 1) * w) =
-        (m : ℂ) * (2 * π * I) + (p - 1) * (w + 2 * π * I * m) by ring,
-      Complex.exp_add, exp_int_mul_two_pi_mul_I, one_mul]
+    rw [← Complex.exp_add, show (p - 1) * (w + 2 * π * I * m) =
+        2 * π * I * m * p + (p - 1) * w - m * (2 * π * I) by ring]
+    exact (exp_periodic.int_mul m).sub_eq _
   rw [expIntegralELog_def, expIntegralELog_def, upperIncompleteGammaLog_add_two_pi_mul_I ha,
-    ← hjump]
+    ← exp_two_pi_mul_I_mul_sub_one_mul_Gamma_one_sub]
   linear_combination upperIncompleteGammaLog (1 - p) w * h₁ - Gamma (1 - p) * h₁ +
     Gamma (1 - p) * h₂
 
@@ -332,7 +303,8 @@ theorem expIntegralELog_natCast_add_one_add_two_pi_mul_I (n : ℕ) (w : ℂ) (m 
   have h := upperIncompleteGammaLog_neg_natCast_add_two_pi_mul_I n w m
   have he : cexp (n * (w + 2 * π * I * m)) = cexp (n * w) := by
     rw [show (n : ℂ) * (w + 2 * π * I * m) = n * w + ((n * m : ℤ) : ℂ) * (2 * π * I) by
-        push_cast; ring, Complex.exp_add, exp_int_mul_two_pi_mul_I, mul_one]
+        push_cast; ring]
+    exact (exp_periodic.int_mul _) _
   rw [expIntegralELog_def, expIntegralELog_def, add_sub_cancel_right,
     show (1 : ℂ) - (n + 1) = -n by ring, he, h]
   ring

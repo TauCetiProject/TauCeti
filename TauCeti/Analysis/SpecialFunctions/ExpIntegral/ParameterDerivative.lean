@@ -10,6 +10,7 @@ public import TauCeti.Analysis.SpecialFunctions.ExpIntegral.Series
 import Mathlib.Analysis.SpecialFunctions.Gamma.Beta
 import TauCeti.Analysis.Calculus.IteratedDeriv.Basic
 import TauCeti.Analysis.MellinTransform.UpperTail
+import TauCeti.Analysis.SpecialFunctions.Exp.Decay
 
 /-!
 # Derivatives of the exponential integrals in the order
@@ -49,26 +50,6 @@ open scoped Real Topology
 
 namespace TauCeti
 
-/-- The kernel `(ln t)ʲ e^{−zt}` decays faster than every power of `t` when `Re z > 0`. -/
-private theorem isBigO_log_pow_mul_exp_neg_mul (j : ℕ) {z : ℂ} (hz : 0 < z.re) (r : ℝ) :
-    (fun t : ℝ => (Real.log t : ℂ) ^ j * cexp (-(z * t))) =O[atTop] fun t => t ^ r := by
-  have hlog : (fun t : ℝ => (Real.log t : ℂ) ^ j) =O[atTop] fun t => t ^ (j : ℝ) := by
-    refine IsBigO.of_bound 1 ?_
-    filter_upwards [eventually_ge_atTop 1] with t ht
-    have hl : 0 ≤ Real.log t := Real.log_nonneg ht
-    rw [norm_pow, norm_real, Real.norm_of_nonneg hl, Real.rpow_natCast,
-      Real.norm_of_nonneg (pow_nonneg (by linarith) j), one_mul]
-    exact pow_le_pow_left₀ hl (Real.log_le_self (by linarith)) j
-  have hexp : (fun t : ℝ => cexp (-(z * t))) =O[atTop] fun t => t ^ (r - j) := by
-    have hn : (fun t : ℝ => ‖cexp (-(z * t))‖) = fun t => Real.exp (-z.re * t) := by
-      funext t
-      simp [Complex.norm_exp]
-    rw [← isBigO_norm_left, hn]
-    exact (isLittleO_exp_neg_mul_rpow_atTop hz (r - j)).isBigO
-  refine (hlog.mul hexp).congr' EventuallyEq.rfl ?_
-  filter_upwards [eventually_gt_atTop 0] with t ht
-  rw [← Real.rpow_add ht, add_sub_cancel]
-
 /-- Differentiation under the integral sign in DLMF 8.19.3: for `Re z > 0` the order derivative of
 `∫₁^∞ (ln t)ʲ e^{−zt} t^{−p} dt` is `−∫₁^∞ (ln t)^{j+1} e^{−zt} t^{−p} dt`. -/
 private theorem hasDerivAt_integral_log_pow_mul_exp_mul_cpow (j : ℕ) {z : ℂ} (hz : 0 < z.re)
@@ -82,7 +63,7 @@ private theorem hasDerivAt_integral_log_pow_mul_exp_mul_cpow (j : ℕ) {z : ℂ}
       (by fun_prop)
     exact fun t ht => (zero_lt_one.trans_le ht).ne'
   have h := (hasDerivAt_integral_mul_cpow_of_isBigO one_pos hg
-    (isBigO_log_pow_mul_exp_neg_mul j hz (p.re - 2)) (s := p - 1)
+    (log_pow_mul_cexp_neg_mul_isLittleO_rpow_atTop j hz (p.re - 2)).isBigO (s := p - 1)
     (by rw [sub_re, one_re]; linarith)).comp_sub_const p 1
   simp only [sub_add_cancel] at h
   refine h.congr_deriv ?_
@@ -142,7 +123,7 @@ theorem hasDerivAt_tricomiIncompleteGamma_left_zero {z : ℂ} (hz : z ∈ slitPl
     simp
   rw [hid]
   convert h₁.sub (h₂.hasDerivAt.mul h₃) using 1
-  simp
+  simp only [neg_zero, cpow_zero, sub_zero, zero_mul, zero_add, mul_one, one_mul]
   ring
 
 /-- **DLMF 8.8.14**: for `z ∈ slitPlane`, `∂γ*(a, z)/∂a = −E₁(z) − ln z` at `a = 0`. -/
