@@ -193,6 +193,33 @@ variable [CharP R 2] (h : IsNonUnitalDGAlgebra 𝒜 d) {G : InternalGrading R M 
   {G' : InternalGrading R N ℤ} {G'' : InternalGrading R P ℤ} (hG : Mm.IsIntGraded 𝒜 G.piece)
   (hG' : Mm'.IsIntGraded 𝒜 G'.piece) (hG'' : Mm''.IsIntGraded 𝒜 G''.piece)
 
+/-- The relation of length `n` of a family `F` of components between integer graded modules, with
+value `V`, written with the operations of the `ℤ`-graded modules and the flipped components. This
+is shared by morphisms, whose relations have value `0`, and homotopies, whose relations have value
+`f_{n+1} + g_{n+1}`. -/
+private theorem sum_evalNat_flipLinear_eq_of_relation
+    (F : (k : ℕ) → MultilinearMap (RingHom.id R) (fun _ : Fin k ↦ A) (M →ₗ[R] N)) (n : ℕ)
+    (x : M) (b : ℕ → A) {V : N}
+    (hF : ∑ k : Fin (n + 1), F (n - k) (fun l ↦ b (k + l)) (Mm.act k (fun l ↦ b l) x) +
+        ∑ k : Fin (n + 1), Mm'.act (n - k) (fun l ↦ b (k + l)) (F k (fun l ↦ b l) x) +
+        ungradedStasheffDiff F d n (fun i : Fin n ↦ b i) x +
+        ungradedStasheffMul F n (fun i : Fin n ↦ b i) x = V) :
+    ∑ k ∈ Finset.range (n + 1), evalNat ((F (n - k)).flipLinear
+        (evalNat ((Mm.toAInfinityRightModule h G hG).m (k + 1) x) b)) (fun j ↦ b (k + j)) +
+      ∑ k ∈ Finset.range (n + 1), evalNat ((Mm'.toAInfinityRightModule h G' hG').m (n - k + 1)
+        (evalNat ((F k).flipLinear x) b)) (fun j ↦ b (k + j)) +
+      ∑ p ∈ Finset.range n, ∑ s ∈ Finset.Icc 1 (n - p),
+        evalNat ((F (p + 1 + (n - p - s))).flipLinear x)
+          (replaceBlock b p s (evalNat (h.toAInfinityAlgebra.m s) fun j ↦ b (p + j))) = V := by
+  rw [h.sum_range_sum_Icc_evalNat_replaceBlock_m (fun k ↦ (F k).flipLinear x) n b, ← add_assoc]
+  have hrel := AInfinityRightModuleHom.ungradedRelation_eq_sum_evalNat
+    (MM := Mm.toAInfinityRightModule h G hG) (NN := Mm'.toAInfinityRightModule h G' hG') F
+    (fun k ↦ (F k).flipLinear)
+    (fun k a x ↦ (MultilinearMap.flipLinear_apply_apply (F k) x a).symm) n x b
+  rw [UngradedAInfinityRightModule.toUngradedAInfinityRightModule_toAInfinityRightModule,
+    UngradedAInfinityRightModule.toUngradedAInfinityRightModule_toAInfinityRightModule] at hrel
+  exact hrel.symm.trans hF
+
 /-- The relations of a morphism `f` of ungraded `A∞` modules are, in characteristic two, the
 unsuspended module-morphism equations of its components between the `ℤ`-graded modules, on all
 inputs. -/
@@ -212,24 +239,11 @@ private theorem componentEquation_flipLinear (f : UngradedAInfinityRightModuleHo
             evalNat ((f.map (p + 1 + (n - p - s))).flipLinear x)
               (replaceBlock b p s (evalNat (h.toAInfinityAlgebra.m s) fun j ↦ b (p + j))) := by
   simp only [negOnePowCast_smul_eq_self_of_charTwo]
-  rw [h.sum_range_sum_Icc_evalNat_replaceBlock_m (fun k ↦ (f.map k).flipLinear x) n b]
-  have hrel := AInfinityRightModuleHom.ungradedRelation_eq_sum_evalNat
-    (MM := Mm.toAInfinityRightModule h G hG) (NN := Mm'.toAInfinityRightModule h G' hG') f.map
-    (fun k ↦ (f.map k).flipLinear)
-    (fun k a x ↦ (MultilinearMap.flipLinear_apply_apply (f.map k) x a).symm) n x b
-  rw [UngradedAInfinityRightModule.toUngradedAInfinityRightModule_toAInfinityRightModule,
-    UngradedAInfinityRightModule.toUngradedAInfinityRightModule_toAInfinityRightModule] at hrel
-  -- The relation of length `n` says that the four families of terms sum to zero.
-  have h0 := hrel.symm.trans (f.stasheff n (fun i : Fin n ↦ b i) x)
-  set S := ∑ k ∈ Finset.range (n + 1), evalNat ((f.map (n - k)).flipLinear
-    (evalNat ((Mm.toAInfinityRightModule h G hG).m (k + 1) x) b)) fun j ↦ b (k + j)
-  set T := ∑ k ∈ Finset.range (n + 1), evalNat ((Mm'.toAInfinityRightModule h G' hG').m
-    (n - k + 1) (evalNat ((f.map k).flipLinear x) b)) fun j ↦ b (k + j)
-  set D := ungradedStasheffDiff (fun k ↦ (f.map k).flipLinear x) d n fun i : Fin n ↦ b i
-  set Mu := ungradedStasheffMul (fun k ↦ (f.map k).flipLinear x) n fun i : Fin n ↦ b i
-  calc T = T + (S + T + D + Mu) := by rw [h0, add_zero]
-    _ = S + (D + Mu) + (T + T) := by abel
-    _ = S + (D + Mu) := by rw [add_self_eq_zero_of_charTwo R, add_zero]
+  -- The relation of length `n` says that the three families of terms sum to zero.
+  have h0 := sum_evalNat_flipLinear_eq_of_relation h hG hG' f.map n x b
+    (f.stasheff n (fun i : Fin n ↦ b i) x)
+  rw [← sub_eq_zero, sub_eq_add_neg, neg_eq_self_of_charTwo R, ← h0]
+  abel
 
 /-- **An integer graded morphism of integer graded modules is a morphism of `ℤ`-graded modules, in
 characteristic two.** Over a ring of characteristic two, let `Mm` and `Mm'` be ungraded `A∞`
@@ -386,17 +400,11 @@ private theorem componentEquation_flipLinear (H : Homotopy f g) (n : ℕ) (x : M
               evalNat ((H.map (p + 1 + (n - p - s))).flipLinear x)
                 (replaceBlock b p s (evalNat (h.toAInfinityAlgebra.m s) fun j ↦ b (p + j)))) := by
   simp only [negOnePowCast_smul_eq_self_of_charTwo]
-  rw [h.sum_range_sum_Icc_evalNat_replaceBlock_m (fun k ↦ (H.map k).flipLinear x) n b,
-    MultilinearMap.evalNat_def, MultilinearMap.evalNat_def, component_toAInfinityRightModuleHom,
+  rw [MultilinearMap.evalNat_def, MultilinearMap.evalNat_def, component_toAInfinityRightModuleHom,
     component_toAInfinityRightModuleHom]
-  have hrel := AInfinityRightModuleHom.ungradedRelation_eq_sum_evalNat
-    (MM := Mm.toAInfinityRightModule h G hG) (NN := Mm'.toAInfinityRightModule h G' hG') H.map
-    (fun k ↦ (H.map k).flipLinear)
-    (fun k a x ↦ (MultilinearMap.flipLinear_apply_apply (H.map k) x a).symm) n x b
-  rw [UngradedAInfinityRightModule.toUngradedAInfinityRightModule_toAInfinityRightModule,
-    UngradedAInfinityRightModule.toUngradedAInfinityRightModule_toAInfinityRightModule] at hrel
-  -- The relation of length `n` says that the four families of terms sum to `f_{n+1} + g_{n+1}`.
-  have h0 := hrel.symm.trans (H.stasheff n (fun i : Fin n ↦ b i) x)
+  -- The relation of length `n` says that the three families of terms sum to `f_{n+1} + g_{n+1}`.
+  have h0 := sum_evalNat_flipLinear_eq_of_relation h hG hG' H.map n x b
+    (H.stasheff n (fun i : Fin n ↦ b i) x)
   rw [sub_eq_add_neg, neg_eq_self_of_charTwo R, ← h0]
   abel
 
@@ -451,9 +459,7 @@ theorem toGradedHomotopy_symm (H : Homotopy f g) (hH : H.IsIntGraded 𝒜 G.piec
       (H.toGradedHomotopy h hG hG' hf hg hH).symm := by
   refine AInfinityRightModuleHom.Homotopy.ext_component fun n ↦ ?_
   ext x a
-  rw [component_toGradedHomotopy, AInfinityRightModuleHom.Homotopy.component_symm,
-    LinearMap.neg_apply, _root_.neg_apply, component_toGradedHomotopy, symm_map,
-    neg_eq_self_of_charTwo R]
+  simp [symm_map, neg_eq_self_of_charTwo R]
 
 /-- **The construction preserves concatenation of homotopies.** -/
 @[simp]
@@ -464,9 +470,7 @@ theorem toGradedHomotopy_trans {k : UngradedAInfinityRightModuleHom Mm Mm'}
       (H.toGradedHomotopy h hG hG' hf hg hH).trans (H'.toGradedHomotopy h hG hG' hg hk hH') := by
   refine AInfinityRightModuleHom.Homotopy.ext_component fun n ↦ ?_
   ext x a
-  rw [component_toGradedHomotopy, AInfinityRightModuleHom.Homotopy.component_trans,
-    LinearMap.add_apply, _root_.add_apply, component_toGradedHomotopy, component_toGradedHomotopy,
-    trans_map, _root_.add_apply, LinearMap.add_apply]
+  simp [trans_map]
 
 end ToGradedHomotopy
 

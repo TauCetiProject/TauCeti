@@ -118,7 +118,9 @@ private theorem apply_mem_coarsenGrading {R A M M' : Type*} [CommRing R] [AddCom
     -- The lift of the degree `(g₁ ⋯ gₙ)⁻¹ · l^m · c⁻¹ · s` is `ψ(s) + φ(g₁) + ⋯ + φ(gₙ) - m`.
     have hdeg : ψ ((List.ofFn g).prod⁻¹ • l ^ m • c⁻¹ • s) = p + ∑ i, e i - m := by
       rw [hψ, hψ, hψ, ← hs, ← Finset.sum_congr rfl fun i _ ↦ hg i]
-      simp [hl, hc, map_list_prod, List.prod_ofFn, toAdd_prod]
+      simp only [map_inv, hc, inv_one, toAdd_one, sub_zero, map_zpow, hl, toAdd_zpow, toAdd_ofAdd,
+        Int.zsmul_eq_mul, mul_one, map_list_prod, List.map_ofFn, List.prod_ofFn,
+        Function.comp_apply, toAdd_inv, toAdd_prod, sub_neg_eq_add]
       ring
     exact hdeg ▸ le_coarsenGrading Mg' ψ _ (hF g b s y hbg hy)
   have hx' := hle hx
