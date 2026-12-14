@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.Floer.Cap.Action
-public import TauCeti.Geometry.Symplectic.Floer.Cap.Asymptotic.CylinderArea
+public import TauCeti.Geometry.Symplectic.Floer.Cap.Asymptotic.Cylinder.Area
 public import TauCeti.Geometry.Symplectic.Floer.CylinderAction
 import TauCeti.Geometry.Symplectic.Floer.Manifold.Integral
 import TauCeti.MeasureTheory.Integral.IntegralEqImproper
@@ -159,11 +159,9 @@ private theorem tendsto_setIntegral_floerEnergyDensity_Icc_prod (hω : ω.IsNond
         ∫ z in univ ×ˢ Icc 0 1, ω.hamiltonianCurvature Ks Kt z (u z))) := by
   -- The end Hamiltonians are restrictions of `K_t`, hence continuous.
   have hH₀c : Continuous (uncurry H₀) :=
-    (hKt.continuous.comp (by fun_prop : Continuous fun p : ℝ × M ↦ ((-c₀, p.1), p.2))).congr
-      fun p ↦ by simp [hK₀ (-c₀, p.1) le_rfl, uncurry_def]
+    Floer.continuous_uncurry_of_eq hKt.continuous fun t ↦ hK₀ (-c₀, t) le_rfl
   have hH₁c : Continuous (uncurry H₁) :=
-    (hKt.continuous.comp (by fun_prop : Continuous fun p : ℝ × M ↦ ((c₀, p.1), p.2))).congr
-      fun p ↦ by simp [hK₁ (c₀, p.1) le_rfl, uncurry_def]
+    Floer.continuous_uncurry_of_eq hKt.continuous fun t ↦ hK₁ (c₀, t) le_rfl
   -- The symplectic area over `[-T, T] × [0, 1]` converges to the change of area along `u`.
   have hA := SphericalCapClass.tendsto_rectangleIntegral_area_transportAlong_sub_area hu hup h₀ h₁
     hξ₀ hξp₀ hξΦ₀ hsrc₀ hconv₀ hξ₁ hξp₁ hξΦ₁ hsrc₁ hconv₁ hγ ha₀ ha₁ hc₀ hc₁ hc κ₁
