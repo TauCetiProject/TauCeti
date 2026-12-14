@@ -92,7 +92,8 @@ theorem intersectionForm_swap (x y : deRhamCohomology I M k) :
   obtain ⟨φ, rfl⟩ := mk_surjective I k x
   obtain ⟨ψ, rfl⟩ := mk_surjective I k y
   rw [intersectionForm_mk, intersectionForm_mk, ← SmoothForm.coe_wedge, ← SmoothForm.coe_wedge,
-    SmoothForm.wedge_comm_self ψ.val, Submodule.coe_smul, integralTopForm_smul]
+    SmoothForm.wedge_eq_neg_one_pow_smul_wedge_comm ψ.val, Submodule.coe_smul,
+    integralTopForm_smul]
 
 /-- **The intersection form is symmetric in even middle degree.** -/
 theorem isSymm_intersectionForm (hk : Even k) : (intersectionForm o).IsSymm :=

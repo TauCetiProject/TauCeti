@@ -228,6 +228,45 @@ theorem intersectionForm_eq_zero_of_mem_selfDualClasses_of_mem_antiSelfDualClass
   have hsymm := (isSymm_intersectionForm o hk).eq (mk I (k + 1) ψ) (mk I (k + 1) φ)
   linarith
 
+/-- `H⁺` has the same dimension as the space of self-dual harmonic forms. -/
+theorem finrank_selfDualClasses :
+    finrank ℝ (selfDualClasses o) =
+      finrank ℝ ((harmonicForms o rfl).comap (SmoothForm.selfDualForms o).subtype) := by
+  -- The de Rham class map on the self-dual harmonic forms is injective, with image `H⁺`: a closed
+  -- self-dual form is harmonic.
+  let g : (harmonicForms o rfl).comap (SmoothForm.selfDualForms o).subtype →ₗ[ℝ]
+      harmonicForms o rfl :=
+    LinearMap.codRestrict _ ((SmoothForm.selfDualForms o).subtype ∘ₗ Submodule.subtype _)
+      fun γ ↦ γ.property
+  let f := harmonicForms.toDeRhamCohomology o rfl ∘ₗ g
+  -- `g γ` is `γ` as a harmonic form (`LinearMap.codRestrict_apply`), so `f γ` is its class.
+  have hf_apply (γ) : f γ = mk I (k + 1)
+      ⟨γ.val.val, harmonicForms_le_closedForms o rfl γ.property⟩ :=
+    harmonicForms.toDeRhamCohomology_apply o rfl (g γ)
+  have hg : Function.Injective g := (LinearMap.injective_codRestrict_iff _).2 <|
+    (Submodule.injective_subtype _).comp (Submodule.injective_subtype _)
+  have hf : Function.Injective f := (harmonicForms.toDeRhamCohomology_injective o rfl).comp hg
+  have hrange : LinearMap.range f = selfDualClasses o := by
+    ext x
+    refine ⟨?_, fun hx ↦ ?_⟩
+    · rintro ⟨γ, rfl⟩
+      exact mem_selfDualClasses.2 ⟨⟨_, harmonicForms_le_closedForms o rfl γ.property⟩,
+        γ.val.property, (hf_apply γ).symm⟩
+    · obtain ⟨φ, hφ, rfl⟩ := mem_selfDualClasses.1 hx
+      have hφh : φ.val ∈ harmonicForms o rfl :=
+        (mem_harmonicForms_iff_mextDeriv_eq_zero_of_mem_selfDualForms o hφ).2
+          ((mem_closedForms_iff_mextDerivₗ_eq_zero _ _).1 φ.property)
+      exact ⟨⟨⟨φ.val, hφ⟩, hφh⟩, hf_apply _⟩
+  rw [← hrange, LinearMap.finrank_range_of_inj hf]
+
+/-- `H⁻` has the same dimension as the space of anti-self-dual harmonic forms. -/
+theorem finrank_antiSelfDualClasses :
+    finrank ℝ (antiSelfDualClasses o) =
+      finrank ℝ ((harmonicForms o rfl).comap (SmoothForm.antiSelfDualForms o).subtype) := by
+  have h := finrank_selfDualClasses (-o)
+  rwa [selfDualClasses_neg_orientation, SmoothForm.selfDualForms_neg_orientation,
+    harmonicForms_neg_orientation] at h
+
 end Definite
 
 end General
@@ -273,45 +312,6 @@ theorem isCompl_selfDualClasses_antiSelfDualClasses (hk : Even (k + 1)) :
   exact Submodule.add_mem_sup
     (mem_selfDualClasses.2 ⟨φ, SmoothForm.selfDualPart_mem_selfDualForms o hk _, rfl⟩)
     (mem_antiSelfDualClasses.2 ⟨ψ, SmoothForm.antiSelfDualPart_mem_antiSelfDualForms o hk _, rfl⟩)
-
-/-- `H⁺` has the same dimension as the space of self-dual harmonic forms. -/
-theorem finrank_selfDualClasses :
-    finrank ℝ (selfDualClasses o) =
-      finrank ℝ ((harmonicForms o rfl).comap (SmoothForm.selfDualForms o).subtype) := by
-  -- The de Rham class map on the self-dual harmonic forms is injective, with image `H⁺`: a closed
-  -- self-dual form is harmonic.
-  let g : (harmonicForms o rfl).comap (SmoothForm.selfDualForms o).subtype →ₗ[ℝ]
-      harmonicForms o rfl :=
-    LinearMap.codRestrict _ ((SmoothForm.selfDualForms o).subtype ∘ₗ Submodule.subtype _)
-      fun γ ↦ γ.property
-  let f := harmonicForms.toDeRhamCohomology o rfl ∘ₗ g
-  -- `g γ` is `γ` as a harmonic form (`LinearMap.codRestrict_apply`), so `f γ` is its class.
-  have hf_apply (γ) : f γ = mk 𝓘(ℝ, CoordinateSpace n) (k + 1)
-      ⟨γ.val.val, harmonicForms_le_closedForms o rfl γ.property⟩ :=
-    harmonicForms.toDeRhamCohomology_apply o rfl (g γ)
-  have hg : Function.Injective g := (LinearMap.injective_codRestrict_iff _).2 <|
-    (Submodule.injective_subtype _).comp (Submodule.injective_subtype _)
-  have hf : Function.Injective f := (harmonicForms.toDeRhamCohomology_injective o rfl).comp hg
-  have hrange : LinearMap.range f = selfDualClasses o := by
-    ext x
-    refine ⟨?_, fun hx ↦ ?_⟩
-    · rintro ⟨γ, rfl⟩
-      exact mem_selfDualClasses.2 ⟨⟨_, harmonicForms_le_closedForms o rfl γ.property⟩,
-        γ.val.property, (hf_apply γ).symm⟩
-    · obtain ⟨φ, hφ, rfl⟩ := mem_selfDualClasses.1 hx
-      have hφh : φ.val ∈ harmonicForms o rfl :=
-        (mem_harmonicForms_iff_mextDeriv_eq_zero_of_mem_selfDualForms o hφ).2
-          ((mem_closedForms_iff_mextDerivₗ_eq_zero _ _).1 φ.property)
-      exact ⟨⟨⟨φ.val, hφ⟩, hφh⟩, hf_apply _⟩
-  rw [← hrange, LinearMap.finrank_range_of_inj hf]
-
-/-- `H⁻` has the same dimension as the space of anti-self-dual harmonic forms. -/
-theorem finrank_antiSelfDualClasses :
-    finrank ℝ (antiSelfDualClasses o) =
-      finrank ℝ ((harmonicForms o rfl).comap (SmoothForm.antiSelfDualForms o).subtype) := by
-  have h := finrank_selfDualClasses (-o)
-  rwa [selfDualClasses_neg_orientation, SmoothForm.selfDualForms_neg_orientation,
-    harmonicForms_neg_orientation] at h
 
 /-- **`b₂⁺` is the positive index of inertia of the intersection form.** In even middle degree,
 the positive index of the intersection form on `H^p_dR(M)` is the dimension of the self-dual

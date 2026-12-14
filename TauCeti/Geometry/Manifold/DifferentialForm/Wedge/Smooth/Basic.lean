@@ -312,14 +312,14 @@ theorem wedge_eq_smul_cast_wedge_comm (φ : SmoothForm I M ℝ k) (ψ : SmoothFo
 
 /-- Graded commutativity of the smooth real-valued wedge of two forms of the same degree:
 `φ ∧ ψ = (-1) ^ (k * k) • ψ ∧ φ`. -/
-theorem wedge_comm_self (φ ψ : SmoothForm I M ℝ k) :
+theorem wedge_eq_neg_one_pow_smul_wedge_comm (φ ψ : SmoothForm I M ℝ k) :
     wedge φ ψ = (-1 : ℝ) ^ (k * k) • wedge ψ φ := by
   rw [wedge_eq_smul_cast_wedge_comm, LinearEquiv.cast_apply, cast_eq]
 
 /-- Real-valued smooth forms of the same even degree commute. -/
 theorem wedge_comm_of_even (hk : Even k) (φ ψ : SmoothForm I M ℝ k) :
     wedge φ ψ = wedge ψ φ := by
-  rw [wedge_comm_self, (hk.mul_right k).neg_one_pow, one_smul]
+  rw [wedge_eq_neg_one_pow_smul_wedge_comm, (hk.mul_right k).neg_one_pow, one_smul]
 
 /-- The paired wedge commutes with transport of its right factor across an equality of
 degrees. -/
