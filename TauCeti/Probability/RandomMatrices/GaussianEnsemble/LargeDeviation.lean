@@ -16,7 +16,8 @@ For `β = 1` (GOE) and `β = 2` (GUE), the empirical spectral measure of the mat
 `g` has the law of the empirical measure of the Gaussian beta gas of `N` particles with potential
 `x ² / 2`: its eigenvalues in uniformly random order form the Hermite beta ensemble
 (`TauCeti.Probability.map_spectralMeasure_gaussianEnsemble`), which is that gas
-(`TauCeti.Probability.betaGasMeasure_quadratic_eq_hermite`). The large deviation principle of the
+(`TauCeti.Probability.betaGasMeasure_quadratic_eq_hermite`); together these give
+`TauCeti.Probability.hasLaw_spectralMeasure_gaussianEnsemble`. The large deviation principle of the
 Gaussian beta gas (`TauCeti.Probability.hasLDP_betaGasMeasure_sq_div_two`) therefore transfers to
 the spectral measures: at speed `N²` they satisfy the large deviation principle with the good rate
 function `(β / 2) (E_V(μ) - 3 / 4)` for `V x = x ^ 2 / 2`, which vanishes only at the standard
@@ -30,15 +31,14 @@ different `n`.
 
 ## Main results
 
-* `TauCeti.Probability.hasLaw_spectralMeasure_gaussianEnsemble`: the spectral measure of the GOE or
-  GUE has the law of the Gaussian beta-gas empirical measure.
 * `TauCeti.Probability.hasLDP_map_spectralMeasure_gaussianEnsemble`: the large deviation principle
   for the laws of the GOE and GUE spectral measures.
 * `TauCeti.Probability.hasLDP_map_spectralMeasure_gaussianEnsemble_of_hasLaw`: the same principle
   for matrices built from arrays with independent standard Gaussian coordinates on any probability
   space.
 * `TauCeti.Probability.ae_tendsto_spectralMeasure_gaussianEnsemble_of_hasLaw`: the almost sure
-  semicircle law for such matrices on one probability space, for any coupling of the arrays.
+  semicircle law for such matrices on one probability space, for any coupling of the arrays and
+  every `β` (for `β ≠ 1`, `gaussianEnsemble β` is the GUE).
 
 ## References
 
@@ -55,28 +55,7 @@ open scoped ENNReal NNReal
 
 namespace TauCeti.Probability
 
-variable {β n : ℕ} {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω}
-
-/-- The empirical spectral measure of `TauCeti.Probability.gaussianEnsemble β n g` is a measurable
-function of the array `g`. -/
-@[fun_prop]
-theorem measurable_spectralMeasure_gaussianEnsemble [NeZero n] :
-    Measurable fun g : Fin n × Fin n → ℝ ↦
-      (gaussianEnsemble β n g).spectralMeasure (isHermitian_gaussianEnsemble β n g) :=
-  measurable_spectralMeasure.comp
-    (measurable_gaussianEnsemble.subtype_mk (h := isHermitian_gaussianEnsemble β n))
-
-/-- **Law of the GOE and GUE spectral measures.** For `β = 1` (GOE) and `β = 2` (GUE), if the array
-`G` has independent standard Gaussian coordinates, the empirical spectral measure of
-`TauCeti.Probability.gaussianEnsemble β n G` has the law of the empirical measure of the beta gas of
-`n` particles with potential `x ^ 2 / 2`. -/
-theorem hasLaw_spectralMeasure_gaussianEnsemble (hβ : β = 1 ∨ β = 2) [NeZero n]
-    {G : Ω → Fin n × Fin n → ℝ} (hG : HasLaw G (Measure.pi fun _ ↦ gaussianReal 0 1) P) :
-    HasLaw (fun ω ↦ (gaussianEnsemble β n (G ω)).spectralMeasure
-        (isHermitian_gaussianEnsemble β n (G ω)))
-      ((betaGasMeasure n β fun x ↦ x ^ 2 / 2).map empiricalMeasureOfFintype) P := by
-  rw [betaGasMeasure_quadratic_eq_hermite, ← map_spectralMeasure_gaussianEnsemble hβ]
-  exact (hasLaw_map measurable_spectralMeasure_gaussianEnsemble.aemeasurable).comp hG
+variable {β : ℕ} {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω}
 
 /-- **Large deviations of the GOE and GUE spectral measures** (Anderson–Guionnet–Zeitouni,
 Theorem 2.6.1). For `β = 1` (GOE) and `β = 2` (GUE), the laws of the empirical spectral measures of
@@ -112,21 +91,25 @@ theorem hasLDP_map_spectralMeasure_gaussianEnsemble_of_hasLaw (hβ : β = 1 ∨ 
     (hasLaw_spectralMeasure_gaussianEnsemble hβ HasLaw.id).map_eq.trans
       (hasLaw_spectralMeasure_gaussianEnsemble hβ (hG n)).map_eq.symm)
 
-/-- **Almost sure semicircle law for the GOE and GUE on one probability space.** For `β = 1` (GOE)
-and `β = 2` (GUE), if each array `G n` on one probability space has independent standard Gaussian
-coordinates, then almost surely the empirical spectral measures of
-`TauCeti.Probability.gaussianEnsemble β (n + 1) (G n)` converge weakly to the standard semicircle
-law. No relation between the arrays for different `n` is assumed: the large deviation bounds
-`exp (-c (n + 1)²)` are summable, so the Borel–Cantelli lemma applies whatever the coupling. -/
-theorem ae_tendsto_spectralMeasure_gaussianEnsemble_of_hasLaw (hβ : β = 1 ∨ β = 2)
+/-- **Almost sure semicircle law for the GOE and GUE on one probability space.** If each array
+`G n` on one probability space has independent standard Gaussian coordinates, then almost surely
+the empirical spectral measures of `TauCeti.Probability.gaussianEnsemble β (n + 1) (G n)` converge
+weakly to the standard semicircle law. This holds for every `β`, since `gaussianEnsemble β` is the
+GOE for `β = 1` and the GUE `gaussianEnsemble 2` otherwise. No relation between the arrays for
+different `n` is assumed: the large deviation bounds `exp (-c (n + 1)²)` are summable, so the
+Borel–Cantelli lemma applies whatever the coupling. -/
+theorem ae_tendsto_spectralMeasure_gaussianEnsemble_of_hasLaw
     {G : ∀ n : ℕ, Ω → Fin (n + 1) × Fin (n + 1) → ℝ}
     (hG : ∀ n, HasLaw (G n) (Measure.pi fun _ ↦ gaussianReal 0 1) P) :
     ∀ᵐ ω ∂P, Tendsto (fun n ↦ (gaussianEnsemble β (n + 1) (G n ω)).spectralMeasure
         (isHermitian_gaussianEnsemble β (n + 1) (G n ω))) atTop
-      (𝓝 (semicircleReal 0 1).toProbabilityMeasure) :=
-  ae_tendsto_of_hasLaw_map_empiricalMeasureOfFintype (by fun_prop)
+      (𝓝 (semicircleReal 0 1).toProbabilityMeasure) := by
+  -- For `β ≠ 1` the matrix `gaussianEnsemble β` is the GUE matrix `gaussianEnsemble 2`.
+  wlog hβ : β = 1 ∨ β = 2 generalizing β
+  · simpa only [gaussianEnsemble_eq_gaussianEnsemble_two_of_ne_one (not_or.1 hβ).1]
+      using this (.inr rfl)
+  exact ae_tendsto_of_hasLaw_map_empiricalMeasureOfFintype (by fun_prop)
     tendsto_logarithmicConfinement_sq_div_two
-    (integrable_exp_neg_mul_sq_div_two (by rcases hβ with rfl | rfl <;> norm_num))
     (fun _ h ↦ isMinOn_logarithmicEnergy_sq_div_two_iff.1 h) fun n ↦
       hasLaw_spectralMeasure_gaussianEnsemble hβ (hG n)
 

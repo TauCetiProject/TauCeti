@@ -155,19 +155,29 @@ theorem exists_eventually_betaGasMeasure_compl_le (hV : Continuous V)
   rw [div_inv_eq_mul, neg_mul]
 
 /-- **Almost sure convergence to the equilibrium measure.** Let `V` be a continuous potential whose
-confinement term tends to infinity, with `exp (-(β / 2) V)` integrable, and let `μV` be the only
-minimizer of the energy. If, on one probability space, the random probability measure `Y n` has the
-law of the empirical measure of the beta gas of `N = n + 1` particles, then almost surely `Y n`
-converges weakly to `μV`, whatever the joint law of the `Y n`. The probabilities of leaving a
-neighbourhood of `μV` are eventually at most `exp (-c N²)`, which is summable, so the Borel–Cantelli
-lemma applies along a countable neighbourhood basis (Anderson–Guionnet–Zeitouni, §2.6.1). -/
+confinement term tends to infinity, and let `μV` be the only minimizer of the energy. If, on one
+probability space, the random probability measure `Y n` has the law of the empirical measure of the
+beta gas of `N = n + 1` particles, then almost surely `Y n` converges weakly to `μV`, whatever the
+joint law of the `Y n`. The probabilities of leaving a neighbourhood of `μV` are eventually at most
+`exp (-c N²)`, which is summable, so the Borel–Cantelli lemma applies along a countable
+neighbourhood basis (Anderson–Guionnet–Zeitouni, §2.6.1). No integrability of `exp (-(β / 2) V)` is
+assumed: without it the one-particle gas law is zero, which forces `P = 0`. -/
 theorem ae_tendsto_of_hasLaw_map_empiricalMeasureOfFintype {Ω : Type*} [MeasurableSpace Ω]
     {P : Measure Ω} (hV : Continuous V)
-    (hconf : Tendsto (logarithmicConfinement V) (cocompact ℝ) atTop)
-    (hint : Integrable fun y ↦ exp (-(β / 2) * V y)) {μV : ProbabilityMeasure ℝ}
+    (hconf : Tendsto (logarithmicConfinement V) (cocompact ℝ) atTop) {μV : ProbabilityMeasure ℝ}
     (hmin : ∀ μ, IsMinOn (logarithmicEnergy V) univ μ → μ = μV) {Y : ℕ → Ω → ProbabilityMeasure ℝ}
     (hY : ∀ n, HasLaw (Y n) ((betaGasMeasure (n + 1) β V).map empiricalMeasureOfFintype) P) :
     ∀ᵐ ω ∂P, Tendsto (fun n ↦ Y n ω) atTop (𝓝 μV) := by
+  obtain rfl | hP := eq_or_ne P 0
+  · simp
+  -- As `P ≠ 0`, the one-particle gas law is not zero, so its weight is integrable.
+  have hint : Integrable fun y ↦ exp (-(β / 2) * V y) := by
+    by_contra hint
+    have h1 : betaGasMeasure 1 β V = 0 := by
+      rw [← Measure.map_eq_zero_iff (measurable_pi_apply 0).aemeasurable,
+        betaGasMeasure_one_size_map_eval_zero, integral_undef hint]
+      simp
+    exact hP ((Measure.map_eq_zero_iff (hY 0).aemeasurable).1 (by simp [(hY 0).map_eq, h1]))
   have hβ := pos_of_integrable_of_tendsto_logarithmicConfinement hconf hint
   refine (hasLDP_betaGasMeasure hV hconf hint).ae_tendsto_of_hasLaw
     (isGoodRateFunction_ofReal_mul_logarithmicEnergyRate hβ hV.lowerSemicontinuous hconf)
@@ -183,31 +193,30 @@ theorem ae_tendsto_of_hasLaw_map_empiricalMeasureOfFintype {Ω : Type*} [Measura
   nlinarith
 
 /-- **Almost sure convergence of beta-gas empirical measures.** Let `V` be a continuous potential
-whose confinement term tends to infinity, with `exp (-(β / 2) V)` integrable, and let `μV` be the
-only minimizer of the energy. If, on one probability space, `X n` is a configuration of `N = n + 1`
-particles with the law of the beta gas, then almost surely the empirical measures of the `X n`
-converge weakly to `μV`. -/
+whose confinement term tends to infinity, and let `μV` be the only minimizer of the energy. If, on
+one probability space, `X n` is a configuration of `N = n + 1` particles with the law of the beta
+gas, then almost surely the empirical measures of the `X n` converge weakly to `μV`. -/
 theorem ae_tendsto_empiricalMeasureOfFintype_of_hasLaw {Ω : Type*} [MeasurableSpace Ω]
     {P : Measure Ω} (hV : Continuous V)
-    (hconf : Tendsto (logarithmicConfinement V) (cocompact ℝ) atTop)
-    (hint : Integrable fun y ↦ exp (-(β / 2) * V y)) {μV : ProbabilityMeasure ℝ}
+    (hconf : Tendsto (logarithmicConfinement V) (cocompact ℝ) atTop) {μV : ProbabilityMeasure ℝ}
     (hmin : ∀ μ, IsMinOn (logarithmicEnergy V) univ μ → μ = μV)
     {X : ∀ n : ℕ, Ω → Fin (n + 1) → ℝ} (hX : ∀ n, HasLaw (X n) (betaGasMeasure (n + 1) β V) P) :
     ∀ᵐ ω ∂P, Tendsto (fun n ↦ empiricalMeasureOfFintype (X n ω)) atTop (𝓝 μV) :=
-  ae_tendsto_of_hasLaw_map_empiricalMeasureOfFintype hV hconf hint hmin fun n ↦
+  ae_tendsto_of_hasLaw_map_empiricalMeasureOfFintype hV hconf hmin fun n ↦
     (hasLaw_map measurable_empiricalMeasureOfFintype.aemeasurable).comp (hX n)
 
 /-- **Almost sure semicircle law for Gaussian beta gases.** For the quadratic potential
-`V x = x ^ 2 / 2` and `0 < β`, if, on one probability space, `X n` is a configuration of `n + 1`
-particles with the law of the Gaussian beta gas, then almost surely the empirical measures of the
-`X n` converge weakly to the standard semicircle law. -/
+`V x = x ^ 2 / 2`, if, on one probability space, `X n` is a configuration of `n + 1` particles with
+the law of the Gaussian beta gas, then almost surely the empirical measures of the `X n` converge
+weakly to the standard semicircle law. No sign condition on `β` is needed: for `β ≤ 0` the gas laws
+are zero, which forces `P = 0`. -/
 theorem ae_tendsto_empiricalMeasureOfFintype_of_hasLaw_sq_div_two {Ω : Type*} [MeasurableSpace Ω]
-    {P : Measure Ω} (hβ : 0 < β) {X : ∀ n : ℕ, Ω → Fin (n + 1) → ℝ}
+    {P : Measure Ω} {X : ∀ n : ℕ, Ω → Fin (n + 1) → ℝ}
     (hX : ∀ n, HasLaw (X n) (betaGasMeasure (n + 1) β fun x ↦ x ^ 2 / 2) P) :
     ∀ᵐ ω ∂P, Tendsto (fun n ↦ empiricalMeasureOfFintype (X n ω)) atTop
       (𝓝 (semicircleReal 0 1).toProbabilityMeasure) :=
   ae_tendsto_empiricalMeasureOfFintype_of_hasLaw (by fun_prop)
-    tendsto_logarithmicConfinement_sq_div_two (integrable_exp_neg_mul_sq_div_two hβ)
+    tendsto_logarithmicConfinement_sq_div_two
     (fun _ h ↦ isMinOn_logarithmicEnergy_sq_div_two_iff.1 h) hX
 
 end TauCeti.Probability
