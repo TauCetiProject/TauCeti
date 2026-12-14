@@ -390,6 +390,8 @@ theorem mvfderiv_normalIioOpens_injective {ε : ℝ} (t : normalIioOpens ε) :
     exact hab
   have hval := (isLocalDiffeomorph_subtype_val (I := 𝓡∂ 1) (n := 1)
     (U := normalIioOpens ε) t)
+  -- The model `𝓡∂ 1` is the inclusion of the half-space, and `EuclideanSpace.proj 0` evaluates
+  -- at `0`.
   have hfun : (fun s : normalIioOpens ε ↦ (s : EuclideanHalfSpace 1).val 0) =
       (L ∘ (𝓡∂ 1)) ∘ Subtype.val := rfl
   rw [hfun, mvfderiv_comp t ((L.contMDiff.comp (𝓡∂ 1).contMDiff).mdifferentiableAt one_ne_zero)

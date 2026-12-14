@@ -262,8 +262,9 @@ open ContinuousLinearMap in
 /-- **The neat map is an immersion near the boundary.** At `c (y, t)` with `t ≤ 1 / 8`, a tangent
 vector along which both the boundary part and the global depth have zero derivative vanishes: in
 collar coordinates these two maps are `(y, t) ↦ ψ y` and `(y, t) ↦ t`. -/
-theorem eq_zero_of_mvfderiv_neatBoundaryPart_eq_zero (hk : k ≤ ∞) (hk0 : k ≠ 0) {ψ : ↥B → V}
-    (hψ : ContMDiff (𝓡 n) 𝓘(ℝ, V) k ψ) (hψd : ∀ y, Injective (mfderiv (𝓡 n) 𝓘(ℝ, V) ψ y))
+theorem eq_zero_of_mvfderiv_neatBoundaryPart_eq_zero_of_mvfderiv_globalDepth_eq_zero
+    (hk : k ≤ ∞) (hk0 : k ≠ 0) {ψ : ↥B → V} (hψ : ContMDiff (𝓡 n) 𝓘(ℝ, V) k ψ)
+    (hψd : ∀ y, Injective (mfderiv (𝓡 n) 𝓘(ℝ, V) ψ y))
     {p : ↥B × normalIioOpens 1} (hp : (p.2 : EuclideanHalfSpace 1).val 0 ≤ 1 / 8)
     {v : TangentSpace (𝓡∂ (n + 1)) (c p)}
     (hAv : mvfderiv (𝓡∂ (n + 1)) (c.neatBoundaryPart ψ) (c p) v = 0)
@@ -308,10 +309,10 @@ theorem eq_zero_of_mvfderiv_neatBoundaryPart_eq_zero (hk : k ≤ ∞) (hk0 : k �
   simp only [(hτ.mdifferentiableAt (by simp)).mvfderiv_prod_eq_add_apply] at hτw
   -- The slices of `ψ ∘ fst` along `[0, 1)` and of `τ` along `∂M` are constant.
   simp only [τ, mvfderiv_const] at hAw hτw
-  -- `mvfderiv_const` gives `0` as a map out of the tangent space, which `zero_apply` (also under
-  -- `simp`) sees only after unfolding `TangentSpace`.
-  erw [zero_apply, add_zero] at hAw
-  erw [zero_apply, zero_add] at hτw
+  -- `mvfderiv_const` gives `0` as a map out of a tangent space, which `zero_apply` does not match
+  -- syntactically; state its value on the tangent spaces at hand.
+  rw [show (0 : TangentSpace (𝓡∂ 1) p.2 →L[ℝ] V) w.2 = 0 from zero_apply _, add_zero] at hAw
+  rw [show (0 : TangentSpace (𝓡 n) p.1 →L[ℝ] ℝ) w.1 = 0 from zero_apply _, zero_add] at hτw
   have hw1 := (injective_iff_map_eq_zero _).1 (hψd p.1) _
     ((congrArg (NormedSpace.fromTangentSpace (ψ p.1)).symm hAw).trans (map_zero _))
   have hw2 := (injective_iff_map_eq_zero _).1
@@ -359,7 +360,8 @@ theorem mfderiv_neatMap_injective (hk : k ≤ ∞) (hk0 : k ≠ 0) {ψ : ↥B �
   by_cases hb : neatCutoff (ρ x) = 1
   · -- In the collar at depth `t ≤ 1 / 8`.
     obtain ⟨p, rfl, hp⟩ := c.exists_apply_eq_of_neatCutoff_globalDepth_eq_one hb
-    exact c.eq_zero_of_mvfderiv_neatBoundaryPart_eq_zero hk hk0 hψ hψd hp hAv hρv
+    exact c.eq_zero_of_mvfderiv_neatBoundaryPart_eq_zero_of_mvfderiv_globalDepth_eq_zero
+      hk hk0 hψ hψd hp hAv hρv
   · -- Away from the collar core, `g` is an immersion and its coefficient `1 - β` is nonzero.
     rw [smul_eq_zero] at hGv
     refine (injective_iff_map_eq_zero _).1 (hgd x) _ ?_
