@@ -156,10 +156,7 @@ theorem cofreeCoact_lTensor_antipode [Semiring H] [HopfAlgebra R H]
     cofreeCoact R H M ((HopfAlgebra.antipode R (A := H)).lTensor M t) =
       ((HopfAlgebra.antipode R (A := H)).lTensor M).rTensor H (leftCofreeCoact R H M t) := by
   rw [cofreeCoact_def, leftCofreeCoact_def]
-  -- Expose the defining composite so tensor naturality applies to the two coactions.
-  change (TensorProduct.assoc R M H H).symm
-      ((Coalgebra.comul.lTensor M) ((HopfAlgebra.antipode R (A := H)).lTensor M t)) = _
-  rw [← LinearMap.lTensor_comp_apply,
+  rw [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, ← LinearMap.lTensor_comp_apply,
     show Coalgebra.comul ∘ₗ HopfAlgebra.antipode R =
       (HopfAlgebra.antipode R (A := H)).rTensor H ∘ₗ leftRegularCoact R H from
         LinearMap.ext comul_antipode_eq_rTensor_leftRegularCoact,
@@ -175,10 +172,7 @@ theorem leftCofreeCoact_lTensor_antipode [CommSemiring H] [HopfAlgebra R H]
     leftCofreeCoact R H M ((HopfAlgebra.antipode R (A := H)).lTensor M t) =
       ((HopfAlgebra.antipode R (A := H)).lTensor M).rTensor H (cofreeCoact R H M t) := by
   rw [leftCofreeCoact_def, cofreeCoact_def]
-  -- Expose the defining composite so tensor naturality applies to the two coactions.
-  change (TensorProduct.assoc R M H H).symm
-      (((leftRegularCoact R H).lTensor M) ((HopfAlgebra.antipode R (A := H)).lTensor M t)) = _
-  rw [← LinearMap.lTensor_comp_apply,
+  rw [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, ← LinearMap.lTensor_comp_apply,
     show leftRegularCoact R H ∘ₗ HopfAlgebra.antipode R =
       (HopfAlgebra.antipode R (A := H)).rTensor H ∘ₗ Coalgebra.comul from
         LinearMap.ext leftRegularCoact_antipode,

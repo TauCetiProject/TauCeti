@@ -345,6 +345,15 @@ private noncomputable def inversionEquiv : (M ⊗[R] K) ⊗[R] H ≃ₗ[R] (M �
     ((TensorProduct.rightComm R M K H).trans
       ((TauCeti.HopfAlgebra.antipodeAlgEquiv (R := R) (A := K)).toLinearEquiv.lTensor (M ⊗[R] H)))
 
+/-- `inversionEquiv` is the antipode on `H`, then `rightComm`, then the antipode on `K`. -/
+private theorem inversionEquiv_apply (x : (M ⊗[R] K) ⊗[R] H) :
+    inversionEquiv x = (HopfAlgebra.antipode R (A := K)).lTensor (M ⊗[R] H)
+      (TensorProduct.rightComm R M K H
+        ((HopfAlgebra.antipode R (A := H)).lTensor (M ⊗[R] K) x)) := by
+  simp only [inversionEquiv, LinearEquiv.trans_apply, ← LinearEquiv.coe_toLinearMap,
+    LinearEquiv.coe_lTensor, AlgEquiv.toLinearEquiv_toLinearMap, ← AlgEquiv.toAlgHom_toLinearMap,
+    antipodeAlgEquiv_toAlgHom, HopfAlgebra.toLinearMap_antipodeAlgHom]
+
 private theorem inversionEquiv_tmul (m : M) (k : K) (h : H) :
     inversionEquiv ((m ⊗ₜ[R] k) ⊗ₜ[R] h) =
       (m ⊗ₜ[R] HopfAlgebra.antipode R h) ⊗ₜ[R] HopfAlgebra.antipode R k := by
@@ -377,17 +386,7 @@ private theorem inversionEquiv_rTensor_coact_lTensor_antipode (t : M ⊗[R] H) :
         ((HopfAlgebra.antipode R (A := H)).lTensor M t)) =
       (HopfAlgebra.antipode R (A := K)).lTensor (M ⊗[R] H)
         (TensorProduct.rightComm R M K H ((coact (R := R) (C := K) (M := M)).rTensor H t)) := by
-  have hH : (antipodeAlgEquiv (R := R) (A := H)).toLinearEquiv.toLinearMap =
-      HopfAlgebra.antipode R := LinearMap.ext antipodeAlgEquiv_apply
-  have hK : (antipodeAlgEquiv (R := R) (A := K)).toLinearEquiv.toLinearMap =
-      HopfAlgebra.antipode R := LinearMap.ext antipodeAlgEquiv_apply
-  -- Expose the defining composite of the private equivalence before rewriting its linear maps.
-  change ((antipodeAlgEquiv (R := R) (A := K)).toLinearEquiv.toLinearMap.lTensor (M ⊗[R] H))
-      (TensorProduct.rightComm R M K H
-        (((antipodeAlgEquiv (R := R) (A := H)).toLinearEquiv.toLinearMap.lTensor (M ⊗[R] K))
-          ((coact (R := R) (C := K) (M := M)).rTensor H
-            ((HopfAlgebra.antipode R (A := H)).lTensor M t)))) = _
-  rw [hH, hK, ← LinearMap.lTensor_rTensor_comm, lTensor_antipode_lTensor_antipode]
+  rw [inversionEquiv_apply, ← LinearMap.lTensor_rTensor_comm, lTensor_antipode_lTensor_antipode]
 
 variable [Module.Flat R H]
 
