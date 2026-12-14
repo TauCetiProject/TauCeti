@@ -37,6 +37,9 @@ arcsine distribution.
 * `TauCeti.Probability.timePositive_eq_self_of_forall_pos`,
   `TauCeti.Probability.timePositive_eq_zero_of_forall_neg`: a walk that stays positive spends all
   of its time positive, and a walk that stays negative spends none.
+* `TauCeti.Probability.measurable_timePositive`, `TauCeti.Probability.aemeasurable_timePositive`,
+  `TauCeti.Probability.IsSimpleRandomWalk.aemeasurable_timePositive`: measurability of the time
+  spent positive.
 * `TauCeti.Probability.timePositive_add`: after a zero at time `a`, the time spent positive adds up
   over the walk before time `a` and the walk started afresh at time `a`.
 * `TauCeti.Probability.IsSimpleRandomWalk.measure_timePositive_eq`: the law of the time a simple
@@ -147,6 +150,36 @@ theorem timePositive_add (h : partialSum ξ a ω = 0) (m : ℕ) :
 
 end Defs
 
+/-! ### Measurability -/
+
+section Measurability
+
+variable {Ω β : Type*} [MeasurableSpace Ω] [AddCommMonoid β] [LT β] [DecidableLT β]
+  [MeasurableSpace β] [MeasurableAdd₂ β] {ξ : ℕ → Ω → β}
+
+/-- The time spent positive by a walk with measurable steps is measurable, provided the positive
+values form a measurable set. -/
+theorem measurable_timePositive (hξ : ∀ i, Measurable (ξ i))
+    (h0 : MeasurableSet {x : β | 0 < x}) (n : ℕ) : Measurable (timePositive ξ n) := by
+  have h : timePositive ξ n = fun ω ↦
+      ∑ k ∈ Icc 1 n, if 0 < partialSum ξ (k - 1) ω + partialSum ξ k ω then 1 else 0 :=
+    funext fun ω ↦ by rw [timePositive_def, card_filter]
+  rw [h]
+  exact Finset.measurable_sum _ fun k _ ↦ Measurable.ite
+    (((measurable_partialSum fun i _ ↦ hξ i).add (measurable_partialSum fun i _ ↦ hξ i)) h0)
+    measurable_const measurable_const
+
+/-- The time spent positive by a walk with almost everywhere measurable steps is almost
+everywhere measurable, provided the positive values form a measurable set. -/
+theorem aemeasurable_timePositive {P : Measure Ω} (hξ : ∀ i, AEMeasurable (ξ i) P)
+    (h0 : MeasurableSet {x : β | 0 < x}) (n : ℕ) : AEMeasurable (timePositive ξ n) P := by
+  refine ⟨timePositive (fun i ↦ (hξ i).mk) n,
+    measurable_timePositive (fun i ↦ (hξ i).measurable_mk) h0 n, ?_⟩
+  filter_upwards [ae_all_iff.2 fun i ↦ (hξ i).ae_eq_mk] with ω hω
+  exact timePositive_congr fun i _ ↦ hω i
+
+end Measurability
+
 /-! ### Paths that stay on one side -/
 
 section OneSided
@@ -180,6 +213,12 @@ namespace IsSimpleRandomWalk
 variable {Ω : Type*} {ξ : ℕ → Ω → ℤ}
 
 variable [MeasurableSpace Ω] {P : Measure Ω}
+
+/-- The time a simple random walk spends positive is almost everywhere measurable. -/
+theorem aemeasurable_timePositive (h : IsSimpleRandomWalk P ξ) (n : ℕ) :
+    AEMeasurable (timePositive ξ n) P :=
+  Probability.aemeasurable_timePositive (fun i ↦ (h.hasLaw i).aemeasurable)
+    (MeasurableSet.of_discrete (s := {x : ℤ | 0 < x})) n
 
 /-! ### The decomposition at the first return to zero -/
 
@@ -331,8 +370,7 @@ private theorem measure_timePositive_inter_forall_ne_zero (h : IsSimpleRandomWal
         if k = 0 then (n.centralBinom : ℝ≥0∞) / 4 ^ n / 2 else 0 := by
   have hu := h.measure_partialSum_two_mul_eq_zero_eq_centralBinom_div n
   have hpos := h.two_mul_measure_forall_pos_eq hn
-  have hneg := h.neg.two_mul_measure_forall_pos_eq hn
-  simp only [partialSum_neg, Pi.neg_apply, neg_pos, neg_eq_zero] at hneg
+  have hneg := h.two_mul_measure_forall_neg_eq hn
   rw [hu] at hpos hneg
   rw [h.measure_inter_forall_ne_zero _ (by omega)]
   congr 1

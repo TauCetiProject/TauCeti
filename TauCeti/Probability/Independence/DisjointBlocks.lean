@@ -213,17 +213,6 @@ theorem iIndepFun.indepFun_compl_singleton {Ω ι : Type*} [MeasurableSpace Ω]
   exact (hind.indepFun_set₀ hdisj hX).comp measurable_id
     (measurable_pi_apply ⟨i, Set.mem_singleton i⟩)
 
-/-- The completed prefix of an independent sequence is independent of its next coordinate. -/
-theorem iIndepFun.indepFun_prefix {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω}
-    {β : ℕ → Type*} [∀ i, MeasurableSpace (β i)] {X : ∀ i, Ω → β i}
-    (hindep : iIndepFun X μ) (hX : ∀ i, Measurable (X i)) (n : ℕ) :
-    IndepFun (fun ω (i : Fin n) ↦ X i ω) (X n) μ := by
-  have h := hindep.indepFun_set (Set.Iio n) {n}
-    (Set.disjoint_singleton_right.2 Set.self_notMem_Iio) hX
-  exact h.comp
-    (by fun_prop : Measurable (fun (z : ∀ i : Set.Iio n, β i) (i : Fin n) ↦ z ⟨i, i.isLt⟩))
-    (by fun_prop : Measurable (fun (z : ∀ i : ({n} : Set ℕ), β i) ↦ z ⟨n, by simp⟩))
-
 /-- The prefix `(X 0, ..., X (a - 1))` of an independent sequence is independent of the shifted
 sequence `(X a, X (a + 1), ...)`, even when the coordinates are only almost everywhere
 measurable. -/
@@ -237,6 +226,14 @@ theorem iIndepFun.indepFun_prefix_shift {Ω : Type*} [MeasurableSpace Ω] {μ : 
     (by fun_prop : Measurable (fun (z : ∀ i : Set.Iio a, β i) (i : Fin a) ↦ z ⟨i, i.isLt⟩))
     (by fun_prop : Measurable (fun (z : ∀ i : Set.Ici a, β i) (i : ℕ) ↦
       z ⟨a + i, Set.mem_Ici.2 (Nat.le_add_right a i)⟩))
+
+/-- The completed prefix of an independent sequence is independent of its next coordinate. -/
+theorem iIndepFun.indepFun_prefix {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω}
+    {β : ℕ → Type*} [∀ i, MeasurableSpace (β i)] {X : ∀ i, Ω → β i}
+    (hindep : iIndepFun X μ) (hX : ∀ i, Measurable (X i)) (n : ℕ) :
+    IndepFun (fun ω (i : Fin n) ↦ X i ω) (X n) μ :=
+  (hindep.indepFun_prefix_shift (fun i ↦ (hX i).aemeasurable) n).comp measurable_id
+    (measurable_pi_apply 0)
 
 /-- For an independent sequence with values in a countable space, an event determined by the
 first `a` coordinates and an event determined by the first `m` coordinates of the sequence

@@ -31,8 +31,10 @@ that avoids `0` keeps the sign of its first step, so with the negated walk this 
 
 * `TauCeti.Probability.IsSimpleRandomWalk.natCast_mul_measure_forall_pos_and_partialSum_eq`:
   the ballot theorem.
-* `TauCeti.Probability.IsSimpleRandomWalk.two_mul_measure_forall_pos_eq`: for `n ≥ 1`, the walk
-  is positive at times `1, ..., 2 * n` with half the probability that `S (2 * n) = 0`.
+* `TauCeti.Probability.IsSimpleRandomWalk.two_mul_measure_forall_pos_eq`,
+  `TauCeti.Probability.IsSimpleRandomWalk.two_mul_measure_forall_neg_eq`: for `n ≥ 1`, the walk
+  is positive at times `1, ..., 2 * n`, or negative at all of them, with half the probability that
+  `S (2 * n) = 0`.
 * `TauCeti.Probability.IsSimpleRandomWalk.setOf_forall_ne_zero_ae_eq_union`,
   `TauCeti.Probability.IsSimpleRandomWalk.measure_inter_forall_ne_zero`: almost surely, a walk
   that avoids `0` at times `1, ..., m` stays positive or stays negative.
@@ -191,6 +193,16 @@ theorem IsSimpleRandomWalk.two_mul_measure_forall_pos_eq (h : IsSimpleRandomWalk
           rw [hzero, Nat.cast_mul, mul_assoc]
   exact (ENNReal.mul_right_inj (Nat.cast_ne_zero.2 hn) (ENNReal.natCast_ne_top n)).1 hmain
 
+/-- For `n ≥ 1`, twice the probability that the walk is negative at times `1, ..., 2 * n` is the
+probability that it is at `0` at time `2 * n`. -/
+theorem IsSimpleRandomWalk.two_mul_measure_forall_neg_eq (h : IsSimpleRandomWalk P ξ) {n : ℕ}
+    (hn : n ≠ 0) :
+    2 * P {ω | ∀ j ∈ Icc 1 (2 * n), partialSum ξ j ω < 0} =
+      P {ω | partialSum ξ (2 * n) ω = 0} := by
+  -- The negated walk is positive exactly when the walk is negative.
+  simpa only [partialSum_neg, Pi.neg_apply, neg_pos, neg_eq_zero] using
+    h.neg.two_mul_measure_forall_pos_eq hn
+
 /-- Almost surely, a walk that avoids `0` at times `1, ..., m` is positive at all of these times
 or negative at all of them: its steps are `1` or `-1`, so it keeps the sign of its first step. -/
 theorem IsSimpleRandomWalk.setOf_forall_ne_zero_ae_eq_union (h : IsSimpleRandomWalk P ξ)
@@ -241,9 +253,7 @@ theorem IsSimpleRandomWalk.measure_forall_ne_zero_eq (h : IsSimpleRandomWalk P �
     ext ω
     simp
   have hpos := h.two_mul_measure_forall_pos_eq hn
-  -- The negated walk is positive exactly when the walk is negative.
-  have hneg := h.neg.two_mul_measure_forall_pos_eq hn
-  simp only [partialSum_neg, Pi.neg_apply, neg_pos, neg_eq_zero] at hneg
+  have hneg := h.two_mul_measure_forall_neg_eq hn
   -- A walk that avoids `0` stays positive or stays negative.
   have hsplit := h.measure_inter_forall_ne_zero Set.univ (m := 2 * n) (by omega)
   simp only [Set.univ_inter] at hsplit
