@@ -485,10 +485,7 @@ theorem _root_.IsBaseChange.bilinForm_baseChange (h : IsBaseChange A f)
     (B' : LinearMap.BilinForm R M) (B : LinearMap.BilinForm A N)
     (hB : ∀ x y : M, B (f x) (f y) = algebraMap R A (B' x y)) (x y : A ⊗[R] M) :
     B (h.equiv x) (h.equiv y) = B'.baseChange A x y := by
-  have hf : f.liftBaseChange A = h.equiv.toLinearMap := by
-    ext
-    simp [IsBaseChange.equiv_tmul]
-  simpa only [hf, LinearEquiv.coe_toLinearMap] using B'.liftBaseChange B hB x y
+  simpa only [← h.equiv_toLinearMap, LinearEquiv.coe_toLinearMap] using B'.liftBaseChange B hB x y
 
 /-- If `B` restricts along a base-change map `f` to `B'`, the base-change equivalence
 `A ⊗[R] M ≃ N` is an isometric equivalence from the canonical base change of `B'` to `B`. -/

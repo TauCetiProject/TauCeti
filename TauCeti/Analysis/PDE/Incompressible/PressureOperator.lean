@@ -165,7 +165,7 @@ private theorem exists_eLpNorm_pressureOperatorTwo_le (b : OrthonormalBasis ι �
       eLpNorm (pressureOperatorTwo b F) p volume ≤ C * eLpNorm F p volume := by
   rcases subsingleton_or_nontrivial E with hE | hE
   · refine ⟨0, fun F ↦ ?_⟩
-    have hF : F = 0 := ((subsingleton_Lp_iff two_ne_zero ENNReal.ofNat_ne_top).2
+    have hF : F = 0 := ((subsingleton_Lp_iff ENNReal.ofNat_ne_top).2
       (.inl inferInstance)).elim _ _
     rw [hF, map_zero, eLpNorm_congr_ae (Lp.coeFn_zero ℝ 2 volume), eLpNorm_zero]
     exact zero_le
@@ -309,9 +309,9 @@ theorem pressureOperator_ae_eq {q : ℝ≥0∞} [Fact (1 ≤ q)] (hp₁ : 1 < p)
     pressureOperator hp₁ hp F =ᵐ[volume] pressureOperator hq₁ hq G := by
   rcases subsingleton_or_nontrivial E with hE | hE
   · have hF : F = 0 :=
-      ((subsingleton_Lp_iff (zero_lt_one.trans hp₁).ne' hp).2 (.inl inferInstance)).elim _ _
+      ((subsingleton_Lp_iff hp).2 (.inl inferInstance)).elim _ _
     have hG : G = 0 :=
-      ((subsingleton_Lp_iff (zero_lt_one.trans hq₁).ne' hq).2 (.inl inferInstance)).elim _ _
+      ((subsingleton_Lp_iff hq).2 (.inl inferInstance)).elim _ _
     rw [hF, hG, map_zero, map_zero]
     exact (Lp.coeFn_zero _ _ _).trans (Lp.coeFn_zero _ _ _).symm
   refine (ae_eq_pressureOperator_iff hq₁ hq G Fact.out hp (Lp.memLp _)).2 fun φ ↦ ?_
@@ -364,7 +364,7 @@ theorem pressureOperator_translateLp (hp₁ : 1 < p) (hp : p ≠ ∞) (a : E)
       volume.translateLp p a (pressureOperator hp₁ hp F) := by
   rcases subsingleton_or_nontrivial E with hE | hE
   · have : Subsingleton (Lp (E →L[ℝ] E) p (volume : Measure E)) :=
-      (subsingleton_Lp_iff (zero_lt_one.trans hp₁).ne' hp).2 (.inl inferInstance)
+      (subsingleton_Lp_iff hp).2 (.inl inferInstance)
     rw [Subsingleton.elim F 0, map_zero, map_zero, map_zero]
   -- `(ΠF)(· + a)` solves the Poisson equation for `F (· + a)`: test the equation for `F` against
   -- the translate `φ (· - a)` and change variables.
@@ -416,7 +416,7 @@ private theorem pressureOperator_two_eq (b : OrthonormalBasis ι ℝ E) :
     pressureOperator ENNReal.one_lt_two ENNReal.ofNat_ne_top = pressureOperatorTwo b := by
   refine ContinuousLinearMap.ext fun F ↦ ?_
   rcases subsingleton_or_nontrivial E with hE | hE
-  · have hF : F = 0 := ((subsingleton_Lp_iff two_ne_zero ENNReal.ofNat_ne_top).2
+  · have hF : F = 0 := ((subsingleton_Lp_iff ENNReal.ofNat_ne_top).2
       (.inl inferInstance)).elim _ _
     rw [hF, map_zero, map_zero]
   refine (Lp.ext ((ae_eq_pressureOperator_iff ENNReal.one_lt_two ENNReal.ofNat_ne_top F one_le_two

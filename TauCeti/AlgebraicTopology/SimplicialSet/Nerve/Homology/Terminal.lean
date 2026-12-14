@@ -104,11 +104,6 @@ private def contractingHomotopyStep (M : C ⥤ A) {t : C} (ht : IsTerminal t) (n
     ιCategoryChainComplex M σ ≫ contractingHomotopyStep M ht n =
       (-1 : ℤ) ^ (n + 1) • ιPostcompTerminal M σ ht := ιCategoryChainComplex_desc M _ σ
 
-@[reassoc] private lemma ι₀_contractingHomotopyStep (M : C ⥤ A) {t : C} (ht : IsTerminal t)
-    (X : C) : ιCategoryChainComplex₀ M X ≫ contractingHomotopyStep M ht 0 =
-      -ιCategoryChainComplex₁ M (ht.from X) :=
-  (ι_contractingHomotopyStep M ht (.mk₀ X)).trans (by simp [ιPostcompTerminal_mk₀])
-
 private lemma ιCategoryChainComplex_d_contractingHomotopyStep (M : C ⥤ A) {t : C}
     (ht : IsTerminal t) {m : ℕ} (σ : ComposableArrows C (m + 1)) :
     ιCategoryChainComplex M σ ≫

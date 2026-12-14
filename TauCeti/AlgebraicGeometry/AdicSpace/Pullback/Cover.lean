@@ -188,7 +188,8 @@ private theorem t'_fst_fV (i k l : ι) :
 
 private instance (i : ι) : IsIso (fV f g j i i) := by
   rw [fV_eq]
-  exact pullback_snd_iso_of_left_factors_mono (pullback.fst (j i ≫ f) g).hom (j i).hom
+  exact CategoryTheory.Limits.pullback_fst_iso_of_left_factors_mono (pullback.fst (j i ≫ f) g).hom
+    (j i).hom
 
 /-- The glue data of the fibre products `U i ×_S Y` along the overlaps `V i k`. -/
 private noncomputable def glueData : PreAdicSpace.GlueData.{u} where
