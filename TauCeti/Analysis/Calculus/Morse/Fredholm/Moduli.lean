@@ -36,8 +36,8 @@ This file identifies the two sets, through the evaluation `ξ ↦ γ 0 + ξ 0` o
 trajectory from `p` to `q`, then `δ - γ` is the continuous representative of a unique element of
 `W^{1,2}(ℝ, E)` (`IsIntegralCurve.existsUnique_toZeroAtInfty_eq_sub`). Since the energy
 `f p - f q` of a trajectory is finite, `δ - γ` lies in `L²` (`IsIntegralCurve.memLp_two_sub`) and
-so does its derivative `∇f(γ) - ∇f(δ)` (`IsIntegralCurve.memLp_two_gradient`); both estimates
-are in `Morse.Energy`. No Lipschitz bound on the gradient is used.
+so does its derivative `∇f(γ) - ∇f(δ)` (`IsIntegralCurve.memLp_two_gradient_of_tendsto`); both
+estimates are in `Morse.Energy`. No Lipschitz bound on the gradient is used.
 
 **Evaluation is a bijection.** When the gradient is globally Lipschitz, so that the negative
 gradient flow `φ` exists, the evaluation at time `0` maps the set of `ξ ∈ W^{1,2}(ℝ, E)` for which
@@ -94,18 +94,16 @@ theorem existsUnique_toZeroAtInfty_eq_sub (hδ : IsIntegralCurve δ fun _ x ↦ 
     ∃! ξ : WeakDerivStep volume ⊤ 2
         (ContinuousLinearMap.id ℝ (Lp E 2 (volume.restrict ((⊤ : Opens ℝ) : Set ℝ)))),
       ⇑(toZeroAtInfty (F := E) ENNReal.ofNat_ne_top ξ) = δ - γ := by
-  have hgrad {η : ℝ → E} (h : IsIntegralCurve η fun _ x ↦ -∇ f x)
-      (hηf : ∀ t, DifferentiableAt ℝ f (η t)) (hp' : Tendsto η atBot (𝓝 p))
-      (hq' : Tendsto η atTop (𝓝 q)) : MemLp (fun t ↦ ∇ f (η t)) 2 :=
-    h.memLp_two_gradient hηf (hp.contDiffAt.continuousAt.tendsto.comp hp')
-      (hq.contDiffAt.continuousAt.tendsto.comp hq')
   -- `δ - γ` solves `v' = g` with `g = -∇f(δ) + ∇f(γ)`, which is the trajectory equation for
   -- the zero coefficient.
   obtain ⟨ξ, -, hξ⟩ := exists_trajectoryOperator_ae_eq_of_hasDerivAt (p := 2)
     (A := fun _ ↦ 0) (AL := 0) (Lp.coeFn_zero _ _ _)
     (g := fun t ↦ -∇ f (δ t) - -∇ f (γ t)) (fun s ↦ by simpa using (hδ s).sub (hγ s))
     (hδ.memLp_two_sub hγ hδf hγf hp hq hδp hδq hγp hγq)
-    ((hgrad hδ hδf hδp hδq).neg.sub (hgrad hγ hγf hγp hγq).neg)
+    ((hδ.memLp_two_gradient_of_tendsto hδf hp.contDiffAt.continuousAt hq.contDiffAt.continuousAt
+      hδp hδq).neg.sub
+      (hγ.memLp_two_gradient_of_tendsto hγf hp.contDiffAt.continuousAt hq.contDiffAt.continuousAt
+        hγp hγq).neg)
   have hξv : ⇑(toZeroAtInfty (F := E) ENNReal.ofNat_ne_top ξ) = δ - γ :=
     coe_toZeroAtInfty_eq_of_ae_eq _ (hδ.continuous.sub hγ.continuous) (by simpa using hξ)
   exact ⟨ξ, hξv, fun η hη ↦ toZeroAtInfty_injective ENNReal.ofNat_ne_top

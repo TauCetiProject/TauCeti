@@ -181,6 +181,16 @@ theorem memLp_two_gradient
     simp [(hγ t).deriv]
   exact (memLp_two_iff_integrable_sq_norm hmeas).2 (hγ.integrable_norm_gradient_sq hf hminus hplus)
 
+/-- A negative gradient trajectory from `p` at `-∞` to `q` at `+∞`, for a function continuous at
+`p` and `q`, has square integrable gradient: this is `IsIntegralCurve.memLp_two_gradient` with
+the limiting values `f p` and `f q`. -/
+theorem memLp_two_gradient_of_tendsto {p q : E}
+    (hγ : IsIntegralCurve γ (fun _ x ↦ -∇ f x)) (hf : ∀ t, DifferentiableAt ℝ f (γ t))
+    (hfp : ContinuousAt f p) (hfq : ContinuousAt f q)
+    (hγp : Tendsto γ atBot (𝓝 p)) (hγq : Tendsto γ atTop (𝓝 q)) :
+    MemLp (fun t ↦ ∇ f (γ t)) 2 :=
+  hγ.memLp_two_gradient hf (hfp.tendsto.comp hγp) (hfq.tendsto.comp hγq)
+
 /-- **Total energy identity.** The energy of a negative gradient trajectory with finite limiting
 values at both ends equals their difference. Integrability is proved from these limits. -/
 theorem integral_norm_gradient_sq_eq_sub_of_tendsto
@@ -200,14 +210,6 @@ section Nondegenerate
 open TauCeti
 
 variable {δ : ℝ → E} {p : E} {q : E}
-
-omit [CompleteSpace E] in
-/-- Along a curve tending to a nondegenerate critical point `r`, the values of `f` tend to
-`f r`. -/
-private theorem tendsto_comp_of_isNondegenerateCriticalPoint {l : Filter ℝ} {r : E}
-    (hr : IsNondegenerateCriticalPoint f r) (hγ : Tendsto γ l (𝓝 r)) :
-    Tendsto (f ∘ γ) l (𝓝 (f r)) :=
-  hr.contDiffAt.continuousAt.tendsto.comp hγ
 
 /-- Along two curves tending to a nondegenerate critical point, their distance is eventually
 bounded by a multiple of the sum of the norms of the gradient along them. -/
@@ -232,13 +234,11 @@ theorem memLp_two_sub (hδ : IsIntegralCurve δ fun _ x ↦ -∇ f x)
     (hδp : Tendsto δ atBot (𝓝 p)) (hδq : Tendsto δ atTop (𝓝 q))
     (hγp : Tendsto γ atBot (𝓝 p)) (hγq : Tendsto γ atTop (𝓝 q)) :
     MemLp (δ - γ) 2 := by
-  have henergy {η : ℝ → E} (h : IsIntegralCurve η fun _ x ↦ -∇ f x)
-      (hηf : ∀ t, DifferentiableAt ℝ f (η t)) (hp' : Tendsto η atBot (𝓝 p))
-      (hq' : Tendsto η atTop (𝓝 q)) : Integrable fun t ↦ ‖∇ f (η t)‖ ^ 2 :=
-    h.integrable_norm_gradient_sq hηf (tendsto_comp_of_isNondegenerateCriticalPoint hp hp')
-      (tendsto_comp_of_isNondegenerateCriticalPoint hq hq')
   have hg : Integrable fun t ↦ ‖∇ f (δ t)‖ ^ 2 + ‖∇ f (γ t)‖ ^ 2 :=
-    (henergy hδ hδf hδp hδq).add (henergy hγ hγf hγp hγq)
+    ((hδ.memLp_two_gradient_of_tendsto hδf hp.contDiffAt.continuousAt hq.contDiffAt.continuousAt
+      hδp hδq).integrable_norm_pow two_ne_zero).add
+      ((hγ.memLp_two_gradient_of_tendsto hγf hp.contDiffAt.continuousAt
+        hq.contDiffAt.continuousAt hγp hγq).integrable_norm_pow two_ne_zero)
   -- Near each end the squared distance is dominated by the energy densities.
   have hO {l : Filter ℝ} {r : E} (hr : IsNondegenerateCriticalPoint f r)
       (hδr : Tendsto δ l (𝓝 r)) (hγr : Tendsto γ l (𝓝 r)) :
@@ -246,10 +246,14 @@ theorem memLp_two_sub (hδ : IsIntegralCurve δ fun _ x ↦ -∇ f x)
     obtain ⟨c, hc, h⟩ := exists_pos_eventually_mul_norm_sub_le hr hδr hγr
     refine Asymptotics.IsBigO.of_bound (2 / c ^ 2) ?_
     filter_upwards [h] with t ht
-    rw [Real.norm_of_nonneg (sq_nonneg _), Real.norm_of_nonneg (by positivity), Pi.sub_apply,
-      div_mul_eq_mul_div, le_div_iff₀ (by positivity)]
-    nlinarith [mul_self_le_mul_self (by positivity) ht,
-      sq_nonneg (‖∇ f (δ t)‖ - ‖∇ f (γ t)‖)]
+    -- Square `c ‖δ - γ‖ ≤ a + b` and use `(a + b) ^ 2 ≤ 2 (a ^ 2 + b ^ 2)`.
+    have hsq : c ^ 2 * ‖δ t - γ t‖ ^ 2 ≤ 2 * (‖∇ f (δ t)‖ ^ 2 + ‖∇ f (γ t)‖ ^ 2) := by
+      nlinarith [mul_self_le_mul_self (by positivity) ht,
+        sq_nonneg (‖∇ f (δ t)‖ - ‖∇ f (γ t)‖)]
+    have hle : ‖δ t - γ t‖ ^ 2 ≤ 2 / c ^ 2 * (‖∇ f (δ t)‖ ^ 2 + ‖∇ f (γ t)‖ ^ 2) := by
+      field_simp
+      linarith
+    simpa [abs_of_nonneg (by positivity : (0 : ℝ) ≤ ‖∇ f (δ t)‖ ^ 2 + ‖∇ f (γ t)‖ ^ 2)] using hle
   have hcont : Continuous (δ - γ) := hδ.continuous.sub hγ.continuous
   rw [memLp_two_iff_integrable_sq_norm hcont.aestronglyMeasurable]
   have hloc : LocallyIntegrable (fun t ↦ ‖(δ - γ) t‖ ^ 2) volume :=
