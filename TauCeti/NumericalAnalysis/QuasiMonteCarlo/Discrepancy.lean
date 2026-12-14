@@ -10,6 +10,7 @@ public import Mathlib.Algebra.Order.Pi
 public import Mathlib.Algebra.Order.Floor.Semiring
 public import Mathlib.Basic.ENNReal.Real
 public import Mathlib.Data.Fintype.Card
+public import TauCeti.Probability.PointProcess.ParticleCount
 import Mathlib.Algebra.BigOperators.Fin
 import Mathlib.Algebra.Order.BigOperators.GroupWithZero.Finset
 import Mathlib.Data.Fintype.Fin
@@ -24,9 +25,8 @@ anchored box `Set.Icc 0 x` with its volume. The supremum of its absolute value o
 in the closed unit cube is `starDiscrepancy`. Since the count fraction and coordinate product
 both lie in the unit interval, `abs_localDiscrepancy_le_one` bounds the absolute local
 discrepancy and yields `starDiscrepancy_le_one`.
-The number `pointCount P S` of points of `P` in a set `S` is additive over disjoint finite
-unions (`pointCount_biUnion`), subadditive over finite covers (`pointCount_le_sum`), and gives
-`localDiscrepancy` through `localDiscrepancy_eq_pointCount_div_sub_prod`.
+In terms of the number `TauCeti.particleCount P S` of points of `P` in a set `S`, the local
+discrepancy is `localDiscrepancy_eq_particleCount_div_sub_prod`.
 In one dimension, `midpointRule` gives the sample points,
 `localDiscrepancy_midpointRule_eq` counts them using the natural floor,
 and `starDiscrepancy_midpointRule_eq` gives the exact discrepancy for a nonempty midpoint rule.
@@ -56,71 +56,13 @@ theorem localDiscrepancy_eq_card_div_sub_prod (P : Fin n → Fin s → ℝ) (x :
       ((Finset.univ.filter fun i ↦ P i ∈ Set.Icc 0 x).card : ℝ) / n - ∏ j, x j :=
   (rfl)
 
-/-! ### Point counts -/
-
-open Classical in
-/-- The number of indices `i` with `P i ∈ S`, counted with multiplicity. -/
-noncomputable def pointCount (P : Fin n → Fin s → ℝ) (S : Set (Fin s → ℝ)) : ℕ :=
-  (Finset.univ.filter fun i ↦ P i ∈ S).card
-
-/-- `pointCount P S` is the number of indices `i` with `P i ∈ S`, for any decidability
-instance. -/
-theorem pointCount_eq_card_filter (P : Fin n → Fin s → ℝ) (S : Set (Fin s → ℝ))
-    [DecidablePred fun i ↦ P i ∈ S] :
-    pointCount P S = (Finset.univ.filter fun i ↦ P i ∈ S).card := by
-  rw [pointCount]
-  congr 1
-  ext i
-  simp
-
 /-- The local discrepancy of `P` at `x` is the fraction of points of `P` in `Set.Icc 0 x`
 minus the coordinate product of `x`. -/
-theorem localDiscrepancy_eq_pointCount_div_sub_prod (P : Fin n → Fin s → ℝ) (x : Fin s → ℝ) :
-    localDiscrepancy P x = (pointCount P (Set.Icc 0 x) : ℝ) / n - ∏ j, x j := by
+theorem localDiscrepancy_eq_particleCount_div_sub_prod (P : Fin n → Fin s → ℝ)
+    (x : Fin s → ℝ) :
+    localDiscrepancy P x = (particleCount P (Set.Icc 0 x) : ℝ) / n - ∏ j, x j := by
   classical
-  rw [localDiscrepancy_eq_card_div_sub_prod, pointCount_eq_card_filter]
-
-/-- Sets that contain the same points of `P` have the same point count. -/
-theorem pointCount_congr (P : Fin n → Fin s → ℝ) {S T : Set (Fin s → ℝ)}
-    (h : ∀ i, P i ∈ S ↔ P i ∈ T) : pointCount P S = pointCount P T := by
-  classical
-  simp only [pointCount_eq_card_filter, h]
-
-/-- The point count is additive over a finite family of pairwise disjoint sets. -/
-theorem pointCount_biUnion (P : Fin n → Fin s → ℝ) {ι : Type*} {I : Finset ι}
-    {S : ι → Set (Fin s → ℝ)} (hS : (I : Set ι).PairwiseDisjoint S) :
-    pointCount P (⋃ p ∈ I, S p) = ∑ p ∈ I, pointCount P (S p) := by
-  classical
-  simp only [pointCount_eq_card_filter, Set.mem_iUnion, exists_prop]
-  rw [← Finset.card_biUnion]
-  · congr 1
-    ext i
-    simp
-  · intro p hp q hq hpq
-    simp only [Function.onFun]
-    rw [Finset.disjoint_filter]
-    exact fun i _ hip hiq ↦ Set.disjoint_left.1 (hS hp hq hpq) hip hiq
-
-/-- The point count of a set covered by a finite family is at most the sum of the point counts
-of the family. -/
-theorem pointCount_le_sum (P : Fin n → Fin s → ℝ) {ι : Type*} (I : Finset ι)
-    (S : ι → Set (Fin s → ℝ)) {R : Set (Fin s → ℝ)} (hR : R ⊆ ⋃ p ∈ I, S p) :
-    pointCount P R ≤ ∑ p ∈ I, pointCount P (S p) := by
-  classical
-  simp only [pointCount_eq_card_filter]
-  refine le_trans ?_ (Finset.card_biUnion_le (s := I)
-    (t := fun p ↦ Finset.univ.filter fun i ↦ P i ∈ S p))
-  refine Finset.card_le_card fun i hi ↦ ?_
-  obtain ⟨p, hp, hip⟩ := Set.mem_iUnion₂.1 (hR (Finset.mem_filter.1 hi).2)
-  exact Finset.mem_biUnion.2 ⟨p, hp, Finset.mem_filter.2 ⟨Finset.mem_univ _, hip⟩⟩
-
-/-- Splitting a set `U` along a set `A` splits its point count. -/
-theorem pointCount_inter_add_sdiff (P : Fin n → Fin s → ℝ) (U A : Set (Fin s → ℝ)) :
-    pointCount P (U ∩ A) + pointCount P (U \ A) = pointCount P U := by
-  classical
-  simp only [pointCount_eq_card_filter, Set.mem_inter_iff, Set.mem_sdiff]
-  rw [← Finset.card_filter_add_card_filter_not (s := Finset.univ.filter fun i ↦ P i ∈ U)
-    (fun i ↦ P i ∈ A), Finset.filter_filter, Finset.filter_filter]
+  rw [localDiscrepancy_eq_card_div_sub_prod, particleCount_def]
 
 /-- The absolute value of `localDiscrepancy P x` is at most `1` for every corner `x` in
  the closed unit cube, including for the empty sample. -/
