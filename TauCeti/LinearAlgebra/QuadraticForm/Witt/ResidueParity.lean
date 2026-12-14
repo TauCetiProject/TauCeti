@@ -7,7 +7,6 @@ module
 
 public import TauCeti.FieldTheory.SquareClassGroup.Height
 public import TauCeti.LinearAlgebra.QuadraticForm.Witt.Discriminant
-import TauCeti.FieldTheory.SquareClassGroup.Multiplicative
 import TauCeti.RingTheory.DedekindDomain.ValuationOfNeZero
 
 /-!
@@ -72,16 +71,6 @@ namespace TauCeti.WittRing
 variable {R : Type*} [CommRing R] [IsDedekindDomain R]
   {K : Type*} [Field K] [Algebra R K] [IsFractionRing R K] [Invertible (2 : K)]
 
-omit [Invertible (2 : K)] in
-/-- The `v`-adic valuation modulo two of a square class, read through Mathlib's
-`valuationOfNeZeroMod v 2` on `Kˣ ⧸ (Kˣ)²`, is the valuation of a representative modulo two. -/
-private theorem valuationOfNeZeroMod_two_squareClass (v : HeightOneSpectrum R) (u : Kˣ) :
-    v.valuationOfNeZeroMod 2
-        (quotientRangePowMonoidHomEquiv.symm (Multiplicative.ofAdd (squareClass u))) =
-      Multiplicative.ofAdd ((Multiplicative.toAdd (v.valuationOfNeZero u) : ℤ) : ZMod 2) := by
-  rw [(MulEquiv.symm_apply_eq _).mpr (quotientRangePowMonoidHomEquiv_mk u).symm,
-    HeightOneSpectrum.valuationOfNeZeroMod_mk]
-
 /-- **The rank parity of the second residue at `v`**: the `v`-adic valuation modulo two of the
 signed discriminant of a Witt class, that is, Mathlib's `valuationOfNeZeroMod v 2` applied to
 `d±(x)`. On a diagonal class `⟨a₁, …, aₙ⟩` it counts, modulo two, the coefficients of odd
@@ -98,7 +87,7 @@ noncomputable def residueParity (v : HeightOneSpectrum R) : WittRing K →+ ZMod
       obtain h | h : dimMod2 x * dimMod2 y = 0 ∨ dimMod2 x * dimMod2 y = 1 := by
         generalize dimMod2 x * dimMod2 y = z; revert z; decide
       · rw [h, zero_smul, ofAdd_zero, map_one, map_one]
-      · rw [h, one_smul, valuationOfNeZeroMod_two_squareClass,
+      · rw [h, one_smul, SquareClassGroup.valuationOfNeZeroMod_two_squareClass,
           (v.valuationOfNeZero_eq_one_iff _).mpr (by simp), toAdd_one, Int.cast_zero, ofAdd_zero]
     simp only [signedDiscr_add, ofAdd_add, map_mul, hdefect, one_mul, toAdd_mul]
 
@@ -109,7 +98,7 @@ private theorem residueParity_of_signedDiscr_eq {x : WittRing K} {u : Kˣ}
     (h : signedDiscr x = squareClass u) :
     residueParity v x = ((Multiplicative.toAdd (v.valuationOfNeZero u) : ℤ) : ZMod 2) := by
   simp only [residueParity, AddMonoidHom.coe_mk, ZeroHom.coe_mk]
-  rw [h, valuationOfNeZeroMod_two_squareClass, toAdd_ofAdd]
+  rw [h, SquareClassGroup.valuationOfNeZeroMod_two_squareClass, toAdd_ofAdd]
 
 /-- The residue parity of `x` is `1` exactly when `v` lies in the odd support of `d±(x)`. -/
 theorem residueParity_eq_one_iff (x : WittRing K) :
