@@ -355,35 +355,24 @@ private theorem exists_forall_norm_transferCoeff_translate_endCutoff_le {c : ℝ
   rw [endCenter_inf, sub_zero] at h₃
   set Z := Complex.equivRealProdCLM.symm (positiveEndChart inf ζ)
   -- The value term: `2π |Z| √ρ(φ(ζ) + (c, 0)) |β| ≤ 14π`, as `β` vanishes for `|Z| ≤ 2` and
-  -- `ρ(φ(ζ) + (c, 0)) ≤ 8 ρ(φ(ζ)) ≤ 40 / |Z|²` beyond.
+  -- `2π |Z| √ρ(φ(ζ) + (c, 0)) ≤ 13π` beyond.
   have hval : 2 * Real.pi * ‖Z‖ * (√(cylindricalWeight (positiveEndChart inf ζ + (c, 0))) *
       |endCutoff inf 2 (positiveEndChart inf ζ)|) ≤ 14 * Real.pi := by
     rcases le_or_gt ζ.1 1 with hζ | hζ
     · rw [endCutoff_positiveEndChart_eq_zero inf (by linarith), abs_zero, mul_zero, mul_zero]
       positivity
-    · have hZ : 4 ≤ ‖Z‖ := by
-        have hn : ‖Z‖ = 2 * Real.exp (2 * Real.pi * ζ.1) :=
-          norm_equivRealProdCLM_symm_positiveEndChart_inf ζ.1 ζ.2
-        have h2π : 2 * Real.pi ≤ 2 * Real.pi * ζ.1 :=
-          le_mul_of_one_le_right (by positivity) hζ.le
-        linarith [Real.add_one_le_exp (2 * Real.pi * ζ.1), Real.two_le_pi]
-      have h5 : ‖Z‖ ^ 2 * cylindricalWeight (positiveEndChart inf ζ) ≤ 5 := by
-        have h := norm_sub_endCenter_sq_mul_cylindricalWeight_le inf
-          (positiveEndChart_mem_thricePuncturedSphereReal (by linarith))
-          (by rw [fst_positiveEndCoord_positiveEndChart]; linarith)
-        rwa [endCenter_inf, sub_zero] at h
-      have h8 := mul_le_mul_of_nonneg_right (cylindricalWeight_add_le hc₀ hc₁ hZ)
-        (sq_nonneg ‖Z‖)
-      have hρ : √(cylindricalWeight (positiveEndChart inf ζ + (c, 0))) ≤ 7 / ‖Z‖ := by
-        rw [show 7 / ‖Z‖ = √((7 / ‖Z‖) ^ 2) from (Real.sqrt_sq (by positivity)).symm]
-        refine Real.sqrt_le_sqrt ?_
-        rw [div_pow, le_div_iff₀ (by positivity)]
-        linarith
+    · have h13 := positiveEndBandChart_translate_scale_mul_sqrt_cylindricalWeight_le_thirteen_mul_pi
+        hc₀ hc₁ (ζ := ζ) (by linarith)
+      rw [ConformalBandChart.translate_scale, positiveEndBandChart_scale,
+        positiveEndBandChart_translate_chart, positiveEndChartScale_apply, endCenter_inf,
+        sub_zero] at h13
       have hβ1 : |endCutoff inf 2 (positiveEndChart inf ζ)| ≤ 1 := by
         rw [abs_of_nonneg (endCutoff_nonneg _ _ _)]
         exact endCutoff_le_one _ _ _
-      calc _ ≤ 2 * Real.pi * ‖Z‖ * (7 / ‖Z‖ * 1) := by gcongr
-        _ = 14 * Real.pi := by field_simp; ring
+      calc _ = 2 * Real.pi * ‖Z‖ * √(cylindricalWeight (positiveEndChart inf ζ + (c, 0))) *
+            |endCutoff inf 2 (positiveEndChart inf ζ)| := by ring
+        _ ≤ 13 * Real.pi * 1 := mul_le_mul h13 hβ1 (abs_nonneg _) (by positivity)
+        _ ≤ 14 * Real.pi := by linarith [Real.pi_pos]
   have hder : 2 * Real.pi * ‖Z‖ * ‖fderiv ℝ (endCutoff inf 2) (positiveEndChart inf ζ)‖ ≤
       2 * Real.pi * B := by
     rw [mul_assoc]
@@ -422,25 +411,6 @@ private theorem exists_forall_one_le_translate_scale_mul_sqrt_cylindricalWeight 
   have hs := (positiveEndBandChart inf).scale_pos ζ
   nlinarith [Real.two_le_pi]
 
-/-- The output end chart recentred at `c` leaves every compact set of the plane. -/
-private theorem exists_forall_le_fst_translate_positiveEndBandChart_chart_notMem (c : ℝ)
-    {K : Set (ℝ × ℝ)} (hK : IsCompact K) :
-    ∃ N, ∀ ζ : ℝ × ℝ, N ≤ ζ.1 → ((positiveEndBandChart inf).translate (c, 0)).chart ζ ∉ K := by
-  obtain ⟨r, hr⟩ := hK.exists_bound_of_continuousOn
-    (Complex.equivRealProdCLM.symm.continuous.continuousOn (s := K))
-  set k := ‖Complex.equivRealProdCLM.symm ((c, 0) : ℝ × ℝ)‖
-  refine ⟨max (r + k + 1) 0, fun ζ hs hK ↦ ?_⟩
-  have h := hr _ hK
-  rw [ConformalBandChart.translate_chart, positiveEndBandChart_chart, map_add] at h
-  -- `‖φ'_∞(ζ)‖` is at least `r + k + 1` for `ζ.1 ≥ max (r + k + 1) 0`.
-  have hR := le_norm_equivRealProdCLM_symm_positiveEndChart_inf (R := r + k + 1) hs
-  have htri := norm_sub_le
-    (Complex.equivRealProdCLM.symm (positiveEndChart inf ζ) +
-      Complex.equivRealProdCLM.symm ((c, 0) : ℝ × ℝ))
-    (Complex.equivRealProdCLM.symm ((c, 0) : ℝ × ℝ))
-  rw [add_sub_cancel_right] at htri
-  linarith
-
 end Floer
 
 namespace SymplecticForm
@@ -478,7 +448,8 @@ private theorem exists_transferH1_translate_positiveEndBandChart_inf {c : ℝ} (
   have hβN : MemLp (Φc.transferCoeff (V := V) cylindricalWeight
       (fun z ↦ endCutoff inf 2 (z - (c, 0)))) ∞ StripSobolev.stripMeasure :=
     memLp_top_of_bound ((Φc.continuous_transferCoeff (hβ.of_le one_le_two)
-      (continuous_sqrt_cylindricalWeight_chart_mul Φc hβ.continuous hβS)).aestronglyMeasurable)
+      (Φc.continuous_sqrt_chart_mul isOpen_thricePuncturedSphereReal
+        isWeight_cylindricalWeight.continuousOn hβ.continuous hβS)).aestronglyMeasurable)
       τ (.of_forall hτ)
   have hβ1 (ζ : ℝ × ℝ) (hζ : 3 ≤ ζ.1) :
       Φc.transferCoeff (V := V) cylindricalWeight (fun z ↦ endCutoff inf 2 (z - (c, 0))) ζ =
@@ -492,13 +463,12 @@ private theorem exists_transferH1_translate_positiveEndBandChart_inf {c : ℝ} (
       exact fderiv_endCutoff_positiveEndChart_eq_zero inf (Or.inr (by linarith))
   have hψT (ξ : ℝ × ℝ → V) (hξ : ContDiff ℝ 2 ξ) (hξp : ∀ s t, ξ (s, t + 1) = ξ (s, t))
       (z : ℝ × ℝ) (hz : z ≠ Φc.center) : ContDiffAt ℝ 2 (ξ ∘ Φc.bandCoord) z := by
-    have hz' : Complex.equivRealProdCLM.symm (z - (c, 0)) ≠ inf.endCenter :=
-      ne_positiveEndBandChart_center_iff.1 fun h ↦ hz (by
-        rw [hΦc, ConformalBandChart.translate_center, ← h, sub_add_cancel])
-    refine ((contDiffAt_comp_endBandCoord inf hξ hξp hz').comp z
-      (contDiffAt_id.sub contDiffAt_const)).congr_of_eventuallyEq (.of_forall fun y ↦ ?_)
+    rw [hΦc, ConformalBandChart.translate_center, positiveEndBandChart_center, endCenter_inf,
+      map_zero, zero_add] at hz
+    refine (contDiffAt_comp_endBandCoord_inf_sub hξ hξp hz).congr_of_eventuallyEq
+      (.of_forall fun y ↦ ?_)
     simp only [hΦc, comp_apply, ConformalBandChart.translate_bandCoord,
-      positiveEndBandChart_bandCoord, id_eq]
+      positiveEndBandChart_bandCoord]
   exact ⟨_, τ, Φc.transferH1 hψT hβ hβS hβN, Φc.coe_transferH1 hψT hβ hβS hβN, hβN, hτ, hβ1⟩
 
 /-- **Comparing a map with its reading through `ψ`.** Let `z' = z - (c, 0)` be a point near which
@@ -1203,7 +1173,9 @@ theorem eventually_isFredholm_and_index_floerConformalSobolevOperator_preglueAff
     exact (contDiff_positiveEndBandChart_chart inf).add contDiff_const
   obtain ⟨δ, hδ, R₀, hglue⟩ := Φc.exists_forall_ge_isFredholm_and_index_jetOperator_endGluing_eq
     (Tr := Tr) (a := max 3 a) measurable_cylindricalWeight hφ
-    (fun _ _ hK ↦ exists_forall_le_fst_translate_positiveEndBandChart_chart_notMem c hK) hTr hβN
+    (fun _ _ hK ↦ by
+      simpa only [Φc, ConformalBandChart.translate_chart, positiveEndBandChart_chart] using
+        exists_forall_le_fst_positiveEndChart_inf_add_notMem (c, 0) hK) hTr hβN
     hτ (fun ζ hζ ↦ hβ1 ζ (le_of_max_le_left hζ)) (fun ζ hζ ↦ hρ ζ (le_of_max_le_right hζ)) hM
     hN hMGc hNG hDu hDv' B
   filter_upwards [hglued δ hδ, eventually_ge_atTop R₀] with R ⟨hM', hMB, hcore, hend⟩ hR

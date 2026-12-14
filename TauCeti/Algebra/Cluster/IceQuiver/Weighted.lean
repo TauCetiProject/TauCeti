@@ -444,6 +444,14 @@ noncomputable def mutation (k : K) : WeightedIceQuiver row :=
 theorem weight_mutation (k : K) : (q.mutation k).weight = q.weight :=
   weight_ofFullMatrix _ _ _
 
+/-- A sequence of mutations keeps all vertex weights. -/
+@[simp]
+theorem weight_foldl_mutation (ms : List K) :
+    (ms.foldl (fun Q k ↦ Q.mutation k) q).weight = q.weight := by
+  simpa only [List.foldl_fixed] using
+    (List.foldl_hom (fun Q : WeightedIceQuiver row ↦ Q.weight)
+      (g₂ := fun s _ ↦ s) (l := ms) (init := q) (fun Q k ↦ (Q.weight_mutation k).symm)).symm
+
 /-- The full matrix of a mutated weighted ice quiver is the mutation of the full matrix. -/
 @[simp]
 theorem fullMatrix_mutation (k : K) :
@@ -560,6 +568,15 @@ noncomputable def defrost (ι : K ↪ K') (row' : K' ↪ I) (hι : ∀ k, row' (
         exact q.isIntegralAt_row l
       · exact h k hk
     ⟨q.isSkewSymmetrizer_fullMatrix, fun k j ↦ (H k j).1, fun i k ↦ (H k i).2⟩
+
+/-- Equal weighted ice quivers have equal defrostings along the same embeddings. -/
+theorem defrost_congr {q₁ q₂ : WeightedIceQuiver row} (hq : q₁ = q₂)
+    (ι : K ↪ K') (row' : K' ↪ I) (hι : ∀ k, row' (ι k) = row k)
+    (h₁ : ∀ k, k ∉ Set.range ι → q₁.IsIntegralAt (row' k))
+    (h₂ : ∀ k, k ∉ Set.range ι → q₂.IsIntegralAt (row' k)) :
+    q₁.defrost ι row' hι h₁ = q₂.defrost ι row' hι h₂ := by
+  subst hq
+  rfl
 
 /-- Defrosting keeps all vertex weights. -/
 @[simp]
