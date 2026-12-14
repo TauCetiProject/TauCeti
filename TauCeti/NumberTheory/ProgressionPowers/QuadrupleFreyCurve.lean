@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.AlgebraicGeometry.EllipticCurve.Weierstrass
-public import TauCeti.NumberTheory.ProgressionPowers.SignedFactorization
+public import TauCeti.NumberTheory.ProgressionPowers.Basic
 import TauCeti.NumberTheory.Padics.PadicVal.Rat
 
 /-!
@@ -27,9 +27,7 @@ The Frey curve of the quadruple is `Y² = X (X² + 2 κ d X + κ A)` over `ℚ`.
 so it is elliptic when the four terms are nonzero and `κ ≠ 0`, in particular for an equal-sum
 quadruple of a nontrivial primitive solution of `∏ (n + i d) = y^ℓ`. For such a solution, at a
 prime `p` at least the length and not dividing `κ`, the exponent `ℓ` divides the valuation of `Δ`
-at `p`. For a signed factorization `t_r = A_r z_r^ℓ` the identity `A - B = κ d²` becomes the
-generalized Fermat equation
-`A_{j₁} A_{j₂} (z_{j₁} z_{j₂})^ℓ - A_{i₁} A_{i₂} (z_{i₁} z_{i₂})^ℓ = κ d²`.
+at `p`.
 
 ## Main definitions
 
@@ -37,8 +35,6 @@ generalized Fermat equation
 
 ## Main results
 
-* `IsSignedFactorization.coeff_mul_coeff_mul_pow_sub_coeff_mul_coeff_mul_pow`: the generalized
-  Fermat equation of an equal-sum quadruple.
 * `quadrupleFreyCurve_Δ`, `quadrupleFreyCurve_c₄`: the discriminant and `c₄`.
 * `PrimitiveSolution.isElliptic_quadrupleFreyCurve`: the Frey curve of an equal-sum quadruple of a
   primitive solution is elliptic.
@@ -130,18 +126,6 @@ theorem PrimitiveSolution.isElliptic_quadrupleFreyCurve (hS : PrimitiveSolution 
     (quadrupleKappa_ne_zero hm) (hS.progressionPairProduct_ne_zero hj₁ hj₂)
     (hS.progressionPairProduct_ne_zero hi₁ hi₂)
 
-/-- **The generalized Fermat equation of an equal-sum quadruple.** For a signed factorization
-`t_r = A_r z_r^ℓ` and index pairs with equal sums,
-`A_{j₁} A_{j₂} (z_{j₁} z_{j₂})^ℓ - A_{i₁} A_{i₂} (z_{i₁} z_{i₂})^ℓ = κ d²`. -/
-theorem IsSignedFactorization.coeff_mul_coeff_mul_pow_sub_coeff_mul_coeff_mul_pow
-    {A : Fin k → ℕ} {z : Fin k → ℤ} (h : IsSignedFactorization n d k ℓ A z)
-    {j₁ i₁ i₂ j₂ : Fin k} (hs : (i₁ : ℕ) + i₂ = j₁ + j₂) :
-    ((A j₁ : ℤ) * A j₂) * (z j₁ * z j₂) ^ ℓ - ((A i₁ : ℤ) * A i₂) * (z i₁ * z i₂) ^ ℓ =
-      quadrupleKappa j₁ i₁ i₂ j₂ * d ^ 2 := by
-  rw [← progressionPairProduct_sub_progressionPairProduct hs, progressionPairProduct_def,
-    progressionPairProduct_def, h.term_eq, h.term_eq, h.term_eq, h.term_eq]
-  ring
-
 /-! ### Valuations of the discriminant -/
 
 /-- At an odd prime, when the discriminant of the Frey curve of an equal-sum quadruple is nonzero,
@@ -160,24 +144,10 @@ theorem padicValRat_quadrupleFreyCurve_Δ (hs : i₁ + i₂ = j₁ + j₂) {p : 
   have ha : a ≠ 0 := by rintro rfl; simp at hΔ
   have hb : b ≠ 0 := by rintro rfl; simp at hΔ
   have h64 : padicValRat p 64 = 0 := by
-    rw [show (64 : ℚ) = 2 ^ 6 by norm_num, padicValRat.two_pow_eq_zero hp2]
+    rw [show (64 : ℚ) = 2 ^ 6 by norm_num]
+    exact_mod_cast padicValRat.prime_pow_eq_zero Nat.prime_two hp2 _
   push_cast
   simp [padicValRat.mul, h64, hκ, ha, hb]
-
-/-- At a prime at least the length, the exponent of a primitive progression power divides the
-valuation of the product of any two terms. -/
-private theorem dvd_padicValInt_progressionPairProduct (hgcd : n.gcd d = 1)
-    (hprod : ∏ r ∈ Finset.range k, n.progressionTerm d r = y ^ ℓ) {p : ℕ} [hp : Fact p.Prime]
-    (hk : k ≤ p) {r s : ℕ} (hr : r < k) (hs : s < k) :
-    ℓ ∣ padicValInt p (progressionPairProduct n d r s) := by
-  rw [progressionPairProduct_def]
-  rcases eq_or_ne (n.progressionTerm d r) 0 with h | h
-  · simp [h]
-  rcases eq_or_ne (n.progressionTerm d s) 0 with h' | h'
-  · simp [h']
-  rw [padicValInt.mul h h']
-  exact dvd_add (dvd_padicValInt_progressionTerm hgcd hprod hp.out hk hr)
-    (dvd_padicValInt_progressionTerm hgcd hprod hp.out hk hs)
 
 /-- **At a prime at least the length and prime to `κ`, the exponent of a primitive progression
 power divides the valuation of the discriminant of the Frey curve of each equal-sum
@@ -194,8 +164,8 @@ theorem dvd_padicValRat_quadrupleFreyCurve_Δ (hgcd : n.gcd d = 1)
   rw [padicValRat_quadrupleFreyCurve_Δ (add_eq_of_mem_equalSumQuadruples hm) (by omega) h0,
     padicValInt.eq_zero_of_not_dvd hκ, Nat.cast_zero, mul_zero, zero_add]
   exact dvd_add (dvd_mul_of_dvd_right (Int.natCast_dvd_natCast.mpr
-    (dvd_padicValInt_progressionPairProduct hgcd hprod hk hj₁ hj₂)) _)
+    (dvd_padicValInt_progressionPairProduct hgcd hprod hp hk hj₁ hj₂)) _)
     (Int.natCast_dvd_natCast.mpr
-      (dvd_padicValInt_progressionPairProduct hgcd hprod hk hi₁ hi₂))
+      (dvd_padicValInt_progressionPairProduct hgcd hprod hp hk hi₁ hi₂))
 
 end TauCeti.ProgressionPowers

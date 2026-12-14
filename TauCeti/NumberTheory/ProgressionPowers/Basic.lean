@@ -235,6 +235,22 @@ theorem PrimitiveSolution.progressionPairProduct_ne_zero (hS : PrimitiveSolution
   rw [progressionPairProduct_def]
   exact _root_.mul_ne_zero (hS.progressionTerm_ne_zero hr) (hS.progressionTerm_ne_zero hs)
 
+/-- At a prime at least the progression length, the exponent of a primitive progression power
+divides the valuation of the product of the terms at any two indices below the length. -/
+theorem dvd_padicValInt_progressionPairProduct (h : n.gcd d = 1)
+    (hprod : ∏ j ∈ Finset.range k, n.progressionTerm d j = y ^ ℓ) (hp : q.Prime) (hq : k ≤ q)
+    {r s : ℕ} (hr : r < k) (hs : s < k) :
+    ℓ ∣ padicValInt q (progressionPairProduct n d r s) := by
+  rw [progressionPairProduct_def]
+  rcases eq_or_ne (n.progressionTerm d r) 0 with h₀ | h₀
+  · simp [h₀]
+  rcases eq_or_ne (n.progressionTerm d s) 0 with h₁ | h₁
+  · simp [h₁]
+  have := Fact.mk hp
+  rw [padicValInt.mul h₀ h₁]
+  exact dvd_add (dvd_padicValInt_progressionTerm h hprod hp hq hr)
+    (dvd_padicValInt_progressionTerm h hprod hp hq hs)
+
 /-- The signed product difference of an equal-sum quadruple is negative. -/
 theorem quadrupleKappa_neg (hm : (j₁, i₁, i₂, j₂) ∈ equalSumQuadruples k) :
     quadrupleKappa j₁ i₁ i₂ j₂ < 0 := by

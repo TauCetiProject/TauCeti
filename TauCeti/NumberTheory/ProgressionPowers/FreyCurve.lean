@@ -306,7 +306,8 @@ theorem padicValRat_progressionFreyCurve_Δ (hs : i + h = 2 * j) {p : ℕ} [Fact
         padicValInt p (tripleCoeffC n d i j h)) := by
   obtain ⟨⟨ha, hb⟩, hc⟩ := (mul_ne_zero_iff.mp habc).imp_left mul_ne_zero_iff.mp
   have h16 : padicValRat p 16 = 0 := by
-    rw [show (16 : ℚ) = 2 ^ 4 by norm_num, padicValRat.two_pow_eq_zero hp2]
+    rw [show (16 : ℚ) = 2 ^ 4 by norm_num]
+    exact_mod_cast padicValRat.prime_pow_eq_zero Nat.prime_two hp2 _
   rw [progressionFreyCurve_Δ hs]
   simp [padicValRat.mul, padicValRat.pow, h16, ha, hb, hc]
 
