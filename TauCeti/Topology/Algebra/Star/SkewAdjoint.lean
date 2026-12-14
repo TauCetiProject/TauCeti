@@ -47,7 +47,8 @@ instance skewAdjoint.instLocallyCompactSpace [LocallyCompactSpace R] :
   TauCeti.isClosed_skewAdjoint.locallyCompactSpace
 
 /-- The skew-adjoint elements of a second countable topological star group form a second
-countable space. -/
+countable space. Mathlib's subtype instance is stated for sets, so typeclass search does not find
+it for the additive subgroup `skewAdjoint R` directly. -/
 instance skewAdjoint.instSecondCountableTopology {R : Type*} [AddCommGroup R] [StarAddMonoid R]
     [TopologicalSpace R] [SecondCountableTopology R] : SecondCountableTopology (skewAdjoint R) :=
-  inferInstanceAs (SecondCountableTopology (skewAdjoint R : Set R))
+  TopologicalSpace.Subtype.secondCountableTopology _

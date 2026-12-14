@@ -191,23 +191,16 @@ same form agree at every skew element. -/
 theorem IsDisintegration.unique [ContinuousStar A] [PolishSpace A] [BorelSpace A]
     {J : Matrix ι ι A} {μ : Measure (ι → A)} {l l' : skewAdjoint A → Measure (ι → A)}
     (hl : P.IsDisintegration J μ l) (hl' : P.IsDisintegration J μ l') : l = l' := by
-  classical
   have := hl.regular
   have := hl'.regular
-  -- The skew element `β` with `δ⁻¹β = c`, read off measurably from `c`.
-  set g : A → A := fun c ↦ if ↑P.δ * c ∈ skewAdjoint A then ↑P.δ * c else 0
-  have hg_mem (c : A) : g c ∈ skewAdjoint A := by
-    simp only [g]
-    split_ifs with h
-    exacts [h, zero_mem _]
-  set π : A → skewAdjoint A := fun c ↦ ⟨g c, hg_mem c⟩
-  have hg : Measurable g := Measurable.ite
-    (TauCeti.isClosed_skewAdjoint.measurableSet.preimage (measurable_const_mul _))
-    (measurable_const_mul _) measurable_const
-  have hπ : Measurable π := hg.subtype_mk
+  -- The skew element `β` with `δ⁻¹β = c`, read off measurably from `c` through a measurable
+  -- retraction `r` of `A` onto the skew elements.
+  obtain ⟨r, hr, hr_id⟩ := TauCeti.isClosed_skewAdjoint.measurableSet.exists_measurable_proj
+    ⟨0, zero_mem (skewAdjoint A)⟩
+  set π : A → skewAdjoint A := fun c ↦ r (↑P.δ * c)
+  have hπ : Measurable π := hr.comp (measurable_const_mul _)
   have hπδ (β : skewAdjoint A) : π (↑P.δ⁻¹ * β) = β := by
-    ext
-    simp [π, g, ← mul_assoc]
+    simpa only [π, Units.mul_inv_cancel_left] using hr_id β
   have key (m : skewAdjoint A → Measure (ι → A)) (hm : P.IsDisintegration J μ m)
       (F : skewAdjoint A × (ι → A) → ℝ≥0∞) (hF : Measurable F) :
       ∫⁻ x, F (π (star x ⬝ᵥ J *ᵥ x), x) ∂μ = ∫⁻ β, ∫⁻ x, F (β, x) ∂m β ∂P.ν := by

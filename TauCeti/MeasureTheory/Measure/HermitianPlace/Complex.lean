@@ -60,19 +60,18 @@ open scoped ENNReal NNReal Real
 
 namespace TauCeti.HermitianPlace
 
-/-- The additive character `x ↦ exp(x - conj x) = exp(2i Im x)` of `ℂ`. -/
-noncomputable def complexChar : AddChar ℂ Circle where
-  toFun x := Circle.exp (2 * x.im)
-  map_zero_eq_one' := by simp
-  map_add_eq_mul' x y := by simp [mul_add, Circle.exp_add]
+/-- The additive character `x ↦ exp(x - conj x) = exp(2i Im x)` of `ℂ`: the pullback of the
+character `Real.probChar` of `ℝ`, shifted by `2`, along the imaginary part. -/
+noncomputable def complexChar : AddChar ℂ Circle :=
+  (Real.probChar.mulShift 2).compAddMonoidHom imCLM.toLinearMap.toAddMonoidHom
 
 /-- `ψ(x) = exp(x - conj x)`. -/
 theorem complexChar_apply (x : ℂ) : (complexChar x : ℂ) = Complex.exp (x - conj x) := by
-  simp only [complexChar, AddChar.coe_mk, Circle.coe_exp, sub_conj]
+  simp [complexChar, Real.probChar_apply, sub_conj]
 
 /-- The character `x ↦ exp(x - conj x)` is continuous. -/
 theorem continuous_complexChar : Continuous complexChar :=
-  Circle.exp.continuous.comp (continuous_const.mul continuous_im)
+  Real.continuous_probChar.comp (continuous_const.mul continuous_im)
 
 /-- The imaginary axis `t ↦ it`, as an isomorphism of topological groups from `ℝ` onto the skew
 elements of `ℂ`. -/
