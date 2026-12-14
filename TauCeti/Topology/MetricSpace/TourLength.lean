@@ -108,8 +108,8 @@ theorem tourLength_reverse (l : List V) : l.reverse.tourLength = l.tourLength :=
     have hlen : (a :: t).length = (t ++ [a]).length := by simp
     rw [reverse_cons, (isRotated_append (l := t.reverse) (l' := [a])).tourLength_eq,
       singleton_append, tourLength_cons, tourLength_cons]
-    conv_rhs => rw [← sum_reverse, reverse_zipWith hlen, zipWith_comm]
-    simp [dist_comm]
+    conv_rhs => rw [← sum_reverse, reverse_zipWith hlen, zipWith_comm_of_comm dist_comm]
+    simp
 
 /-- Omitting interior points does not make a route from `s` to `e` longer: if `m'` is a sublist
 of `m`, the route `s :: (m' ++ [e])` is not longer than the route `s :: (m ++ [e])`. -/
@@ -130,7 +130,7 @@ theorem Sublist.sum_zipWith_dist_le {m' m : List V} (h : m' <+ m) (s e : V) :
     exact ih a
 
 /-- **Shortcutting.** A sublist of `l` has tour length at most that of `l`. -/
-theorem tourLength_le_of_sublist {l' l : List V} (h : l' <+ l) :
+theorem tourLength_le_of_sublist {l l' : List V} (h : l' <+ l) :
     l'.tourLength ≤ l.tourLength := by
   induction h with
   | slnil => exact le_rfl
