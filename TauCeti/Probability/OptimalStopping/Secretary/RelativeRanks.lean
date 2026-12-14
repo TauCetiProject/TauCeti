@@ -192,7 +192,7 @@ theorem measureReal_rank_ne_zero (hR : ∀ j, Measurable (R j)) (h : IsRelativeR
     (hi : i < n) : μ.real {ω | R i ω ≠ 0} = (i : ℝ) / (i + 1) := by
   have := h.isProbabilityMeasure
   have hm : MeasurableSet {ω | R i ω = 0} := hR i (measurableSet_singleton 0)
-  have hset : {ω | R i ω ≠ 0} = {ω | R i ω = 0}ᶜ := rfl
+  have hset : {ω | R i ω ≠ 0} = {ω | R i ω = 0}ᶜ := (Set.compl_ofPred _).symm
   rw [hset, probReal_compl_eq_one_sub hm,
     h.measureReal_rank_eq hi (Nat.zero_le i)]
   field_simp
@@ -206,11 +206,13 @@ theorem measureReal_forall_ne_zero (hR : ∀ j, Measurable (R j)) (h : IsRelativ
     simp
   rw [hset, measureReal_def,
     h.measure_inter_preimage_eq_mul (fun j hj ↦ (Finset.mem_Ioo.1 hj).2), ENNReal.toReal_prod]
-  have hfactor : ∀ j ∈ Finset.Ioo i n, (μ (R j ⁻¹' {0}ᶜ)).toReal = (j : ℝ) / (j + 1) :=
-    fun j hj ↦ h.measureReal_rank_ne_zero hR (Finset.mem_Ioo.1 hj).2
+  have hfactor : ∀ j ∈ Finset.Ioo i n, (μ (R j ⁻¹' {0}ᶜ)).toReal = (j : ℝ) / (j + 1) := by
+    intro j hj
+    simp only [← measureReal_def, Set.preimage, Set.mem_compl_singleton_iff]
+    exact h.measureReal_rank_ne_zero hR (Finset.mem_Ioo.1 hj).2
   -- The product telescopes.
   rw [Finset.prod_congr rfl hfactor, ← Finset.Ico_add_one_left_eq_Ioo,
-    Finset.prod_Ico_div_add_one (show i + 1 ≤ n from hi) (by omega), Nat.cast_add_one]
+    Finset.prod_Ico_div_add_one (by omega) (by omega), Nat.cast_add_one]
 
 end IsRelativeRanks
 

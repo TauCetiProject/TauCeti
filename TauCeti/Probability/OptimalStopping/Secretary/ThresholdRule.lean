@@ -125,8 +125,10 @@ private theorem measureReal_thresholdRule_eq_and_eq_zero (hR : ∀ j, Measurable
   · refine Finset.prod_congr rfl fun j hj ↦ ?_
     have hji := (Finset.mem_Ico.1 hj).2
     rw [ite_eq_left hji]
+    simp only [← measureReal_def, Set.preimage, Set.mem_compl_singleton_iff]
     exact h.measureReal_rank_ne_zero hR (hji.trans hin)
-  · exact h.measureReal_rank_eq hin (Nat.zero_le i)
+  · simp only [← measureReal_def, Set.preimage, Set.mem_singleton_iff]
+    exact h.measureReal_rank_eq hin (Nat.zero_le i)
 
 /-- The threshold rule with threshold `1` wins with probability `1 / n`. -/
 @[simp]
@@ -210,8 +212,8 @@ theorem integral_stoppedValue_thresholdRule (hR : ∀ i, Measurable (R i))
     thresholdRule_le, integral_stoppedValue_secretaryAdaptedReward_thresholdRule hR h hr hrn]
   rcases hr.eq_or_lt with rfl | hr
   · -- With threshold `1`, the rule stops at candidate `0`, who is always relatively best.
-    rw [thresholdWinProb_one, Finset.sum_eq_single_of_mem 0 (by simp; omega)
-      fun i _ hi ↦ Finset.prod_eq_zero (i := 0) (by simp; omega) (by simp)]
+    rw [thresholdWinProb_one, Finset.sum_eq_single_of_mem 0 (Finset.mem_Ico.2 (by omega))
+      fun i _ hi ↦ Finset.prod_eq_zero (i := 0) (Finset.mem_Ico.2 (by omega)) (by simp)]
     simp
   · -- With threshold `r ≥ 2`, the product telescopes to `(r - 1) / i`.
     have htele : ∀ i ∈ Finset.Ico (r - 1) n,
