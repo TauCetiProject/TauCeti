@@ -118,6 +118,14 @@ theorem leibniz_prod {ι : Type*} [DecidableEq ι] (s : Finset ι) (f : ι → A
     rw [Finset.erase_insert_of_ne (ne_of_mem_of_not_mem hj ha).symm,
       Finset.prod_insert fun h => ha (Finset.mem_of_mem_erase h), smul_smul]
 
+/-- A derivation that vanishes on each `f j` for `j ∈ s` vanishes on any product of powers
+of these elements. -/
+theorem apply_prod_pow_eq_zero {ι : Type*} {s : Finset ι} {f : ι → A} {e : ι → ℕ}
+    (h : ∀ j ∈ s, D (f j) = 0) : D (∏ j ∈ s, f j ^ e j) = 0 := by
+  classical
+  rw [leibniz_prod]
+  exact Finset.sum_eq_zero fun j hj ↦ by simp [leibniz_pow, h j hj]
+
 /-- A derivation dual to the `i`-th coordinate differentiates a monomial `∏ⱼ tⱼ ^ βⱼ` in the
 coordinates to `βᵢ ∏ⱼ tⱼ ^ (β - eᵢ)ⱼ`. -/
 theorem apply_prod_pow_of_apply_eq {ι : Type*} [Fintype ι] [DecidableEq ι]
@@ -125,8 +133,7 @@ theorem apply_prod_pow_of_apply_eq {ι : Type*} [Fintype ι] [DecidableEq ι]
     (β : ι → ℕ) :
     δ (∏ j, t j ^ β j) = β i • ∏ j, t j ^ (β - Pi.single i 1 : ι → ℕ) j := by
   have hrest : δ (∏ j ∈ Finset.univ.erase i, t j ^ β j) = 0 :=
-    Finset.prod_induction _ (fun a ↦ δ a = 0) (fun a b ha hb ↦ by simp [leibniz, ha, hb])
-      (by simp) fun j hj ↦ by simp [leibniz_pow, ht, Finset.ne_of_mem_erase hj]
+    δ.apply_prod_pow_eq_zero fun j hj ↦ by simp [ht, Finset.ne_of_mem_erase hj]
   have hcongr : ∏ j ∈ Finset.univ.erase i, t j ^ (β - Pi.single i 1 : ι → ℕ) j =
       ∏ j ∈ Finset.univ.erase i, t j ^ β j :=
     Finset.prod_congr rfl fun j hj ↦ by simp [Finset.ne_of_mem_erase hj]
