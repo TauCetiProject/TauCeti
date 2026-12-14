@@ -7,6 +7,8 @@ module
 
 public import Mathlib.Analysis.Fourier.AddCircle
 public import TauCeti.Analysis.InnerProductSpace.LinearIsometry.PurePoint
+public import TauCeti.Dynamics.Ergodic.Eigenfunction
+import TauCeti.Analysis.InnerProductSpace.LinearIsometry.Eigenbasis
 import TauCeti.Analysis.Fourier.AddCircle
 
 /-!
@@ -20,8 +22,14 @@ A measure-preserving map `T` of `(X, μ)` acts on `L²(μ; ℂ)` by its Koopman 
 every `f ∈ L²(μ; ℂ)` is carried by a countable subset of the circle
 (`TauCeti.hasDiscreteSpectrum_iff_forall_exists_countable_spectralMeasure_compl_eq_zero`).
 Discrete spectrum is the opposite extreme to weak mixing, for which the constants are the only
-eigenfunctions. By the Halmos–von Neumann theorem (not proved here), ergodic invertible maps with
-discrete spectrum are classified by their groups of eigenvalues.
+eigenfunctions.
+
+The eigenvalues of an ergodic map are simple (`Ergodic.finrank_eigenspace_eq_one`), so an ergodic
+map with discrete spectrum has a Hilbert basis of eigenfunctions indexed by its eigenvalues. This
+gives the spectral form of the **Halmos–von Neumann theorem**
+(`TauCeti.koopman_linearIsometryEquiv_iff_eigenvalues_eq`): two ergodic maps with discrete
+spectrum have unitarily equivalent Koopman isometries exactly when they have the same eigenvalues.
+Neither map needs to be invertible, nor the measures finite.
 
 Rotations of the circle are the basic examples. For the rotation `x ↦ x + a` of
 `AddCircle q` with its Haar probability measure, the Fourier mode `eₙ = fourierLp 2 n` is an
@@ -35,6 +43,8 @@ orthogonal, its eigenvalues are exactly the values `eₙ(a)` of the characters a
 
 * P. Walters, *An Introduction to Ergodic Theory*, Graduate Texts in Mathematics 79, Springer,
   1982, §3.3.
+* P. R. Halmos and J. von Neumann, *Operator methods in classical mechanics. II*, Ann. of Math.
+  (2) **43** (1942), 332–350.
 * O. Sarig, *Lecture notes on ergodic theory* (2023), §3.2.
 -/
 
@@ -76,6 +86,24 @@ theorem hasDiscreteSpectrum_iff_forall_exists_countable_spectralMeasure_compl_eq
       (Lp.compMeasurePreservingₗᵢ ℂ T hT : Lp ℂ 2 μ →ₗᵢ[ℂ] Lp ℂ 2 μ).spectralMeasure f Sᶜ = 0 := by
   simp_rw [← LinearIsometry.mem_purePointSubspace_iff, ← Submodule.eq_top_iff']
   exact ⟨fun h ↦ h.purePointSubspace_eq_top, fun h ↦ ⟨hT, h⟩⟩
+
+/-- **The Halmos–von Neumann theorem, spectral form.** Two ergodic measure-preserving maps with
+discrete spectrum have unitarily equivalent Koopman isometries on `L²(·; ℂ)`, through a linear
+isometric equivalence intertwining them, exactly when their Koopman isometries have the same
+eigenvalues. -/
+theorem koopman_linearIsometryEquiv_iff_eigenvalues_eq {Y : Type*} [MeasurableSpace Y]
+    {ν : Measure Y} {S : Y → Y} (hTe : Ergodic T μ) (hSe : Ergodic S ν)
+    (hTd : HasDiscreteSpectrum T μ) (hSd : HasDiscreteSpectrum S ν) :
+    (∃ V : Lp ℂ 2 μ ≃ₗᵢ[ℂ] Lp ℂ 2 ν, ∀ f,
+        V (Lp.compMeasurePreservingₗᵢ ℂ T hTe.toMeasurePreserving f) =
+          Lp.compMeasurePreservingₗᵢ ℂ S hSe.toMeasurePreserving (V f)) ↔
+      {c : ℂ | HasEigenvalue (Lp.compMeasurePreservingₗᵢ (E := ℂ) (p := 2) ℂ T
+          hTe.toMeasurePreserving).toLinearMap c} =
+        {c : ℂ | HasEigenvalue (Lp.compMeasurePreservingₗᵢ (E := ℂ) (p := 2) ℂ S
+          hSe.toMeasurePreserving).toLinearMap c} :=
+  LinearIsometry.exists_linearIsometryEquiv_iff_eigenvalues_eq _ _ hTd.purePointSubspace_eq_top
+    hSd.purePointSubspace_eq_top (fun _ ↦ hTe.finrank_eigenspace_eq_one)
+    (fun _ ↦ hSe.finrank_eigenspace_eq_one)
 
 end TauCeti
 

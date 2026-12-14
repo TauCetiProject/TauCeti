@@ -77,7 +77,8 @@ clears the entries of `g` above the diagonal by an upper-unitriangular matrix ac
   `TauCeti.isUnit_diag_of_mem_upperTriangularCongruenceSubgroup`,
   `TauCeti.inv_diagGL_mul_mem_upperUnitriangularCongruenceSubgroup_iff`: every diagonal matrix of
   units lies in `B(I)`, the diagonal entries of `g ∈ B(I)` are units when `I ≤ Ring.jacobson R`,
-  and `(diagGL d)⁻¹ * g ∈ U(I)` iff the diagonal of `g` is congruent to `d` modulo `I`.
+  and `(GeneralLinearGroup.diagonal d)⁻¹ * g ∈ U(I)` iff the diagonal of `g` is congruent to `d`
+  modulo `I`.
 
 ## References
 
@@ -441,7 +442,7 @@ theorem exists_mem_upperUnitriangularGroup_isLowerTriangular_inv_mul (hI : I ≤
 
 /-- Every diagonal matrix of units lies in the upper-triangular congruence subgroup modulo `I`. -/
 theorem diagGL_mem_upperTriangularCongruenceSubgroup (d : m → Rˣ) :
-    diagGL d ∈ upperTriangularCongruenceSubgroup m I :=
+    GeneralLinearGroup.diagonal d ∈ upperTriangularCongruenceSubgroup m I :=
   mem_upperTriangularCongruenceSubgroup_iff.mpr fun _ _ hji ↦ by simp [hji.ne']
 
 /-- If `I` lies in the Jacobson radical, every diagonal entry of an element of the
@@ -455,16 +456,18 @@ theorem isUnit_diag_of_mem_upperTriangularCongruenceSubgroup (hI : I ≤ Ring.ja
     exact Units.isUnit _
 
 /-- Dividing an element `g` of the upper-triangular congruence subgroup modulo `I` on the left by
-`diagGL d` lands in the upper-unitriangular congruence subgroup modulo `I` iff the diagonal of `g`
+`GeneralLinearGroup.diagonal d` lands in the upper-unitriangular congruence subgroup modulo `I` iff
+the diagonal of `g`
 is congruent to `d` modulo `I`. -/
 theorem inv_diagGL_mul_mem_upperUnitriangularCongruenceSubgroup_iff {g : GL m R}
     (hg : g ∈ upperTriangularCongruenceSubgroup m I) {d : m → Rˣ} :
-    (diagGL d)⁻¹ * g ∈ upperUnitriangularCongruenceSubgroup m I ↔
+    (GeneralLinearGroup.diagonal d)⁻¹ * g ∈ upperUnitriangularCongruenceSubgroup m I ↔
       ∀ i, (g : Matrix m m R) i i - (d i : R) ∈ I := by
   rw [mem_upperUnitriangularCongruenceSubgroup_iff]
-  have hlow : ∀ ⦃i j : m⦄, j < i → (((diagGL d)⁻¹ * g : GL m R) : Matrix m m R) i j ∈ I := by
+  have hlow : ∀ ⦃i j : m⦄, j < i → (((GeneralLinearGroup.diagonal d)⁻¹ *
+      g : GL m R) : Matrix m m R) i j ∈ I := by
     intro i j hji
-    rw [Units.val_mul, ← map_inv, diagGL_coe, Matrix.diagonal_mul]
+    rw [Units.val_mul, ← map_inv, GeneralLinearGroup.coe_diagonal_apply, Matrix.diagonal_mul]
     exact Ideal.mul_mem_left _ _ (mem_upperTriangularCongruenceSubgroup_iff.mp hg hji)
   refine ⟨fun ⟨_, hdiag⟩ i ↦ ?_, fun hd ↦ ⟨hlow, fun i ↦ ?_⟩⟩
   · have h := Ideal.mul_mem_left I (d i : R) (hdiag i)

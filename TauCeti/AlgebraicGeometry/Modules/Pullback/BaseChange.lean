@@ -521,9 +521,7 @@ private lemma isBaseChange_pullbackSectionsBaseLinear_of_cover [Module.Flat R S]
   have : ∀ p, IsScalarTower R Γ(X, W' p) Γ(M, W' p) := fun _ ↦ .of_algebraMap_smul fun _ _ ↦ rfl
   have : ∀ p, IsScalarTower S Γ(Y, g ⁻¹ᵁ W' p) Γ(N, g ⁻¹ᵁ W' p) :=
     fun _ ↦ .of_algebraMap_smul fun _ _ ↦ rfl
-  -- Sections over `U` are the kernel of the differences of restrictions to the `W' p`, before
-  -- and after base change. The comparison is a base change on the cover, and injective after
-  -- base change on the `W' p`.
+  -- Compare the two kernels of the differences of restrictions to the `W' p`.
   refine IsBaseChange.of_left_exact_of_injective S
     (h₃ := LinearMap.pi fun p ↦ g.pullbackSectionsBaseLinear M (W' p) H.toCommSq ∘ₗ
       LinearMap.proj p)
@@ -532,17 +530,14 @@ private lemma isBaseChange_pullbackSectionsBaseLinear_of_cover [Module.Flat R S]
     (g' := sectionsDiffPiBaseLinear S N (fun i ↦ g ⁻¹ᵁ V i) (fun p ↦ g ⁻¹ᵁ W' p) a b
       (fun p ↦ g.preimage_mono (ha p)) fun p ↦ g.preimage_mono (hb p)) ?_ ?_
     (isBaseChange_pi_pullbackSectionsBaseLinear g M H V hV)
-    (LinearMap.liftBaseChange_pi_injective S _ fun p ↦
+    ((LinearMap.liftBaseChange_pi_injective_iff S _).mpr fun p ↦
       liftBaseChange_pullbackSectionsBaseLinear_injective g M H (hW' p))
     (exact_sectionsRestrictPiBaseLinear R M V W' a b ha hb hVU hUV hab)
     (sectionsRestrictPiBaseLinear_injective R M V hVU hUV)
     (exact_sectionsRestrictPiBaseLinear S N _ _ a b _ _ _ hUV' hab')
     (sectionsRestrictPiBaseLinear_injective S N _ _ hUV')
   · ext x i
-    simp only [LinearMap.comp_apply, LinearMap.pi_apply, LinearMap.coe_proj, Function.eval,
-      LinearMap.restrictScalars_apply, sectionsRestrictPiBaseLinear_apply,
-      pullbackSectionsBaseLinear_apply]
-    exact (g.pullbackSections_restrict M U (homOfLE (hVU i)) x).symm
+    simpa using (g.pullbackSections_restrict M U (homOfLE (hVU i)) x).symm
   · ext x p
     simp only [LinearMap.comp_apply, LinearMap.pi_apply, LinearMap.coe_proj, Function.eval,
       LinearMap.restrictScalars_apply, sectionsDiffPiBaseLinear_apply,
@@ -927,8 +922,8 @@ theorem pullbackSectionsLE_injective_of_tensorProduct_mk_injective
       map_smul' r s := by
         rw [RingHom.id_apply, (g.pullbackSectionsLE M U V hVU).map_smulₛₗ, ← hA r,
           algebraMap_smul] }
-  exact (g.isBaseChange_pullbackSectionsLE M hU hV hVU hA φ (fun _ ↦ rfl))
-    |>.injective_of_tensorProduct_mk_injective hinj
+  have hφ := g.isBaseChange_pullbackSectionsLE M hU hV hVU hA φ (fun _ ↦ rfl)
+  exact (LinearMap.injective_iff_tensorProduct_mk_injective hφ.liftBaseChange_injective).mpr hinj
 
 -- Adapted from roed-math/TauCeti-w2-fresh, lookahead/StableReduction/relative-ampleness,
 -- commit efa6fc8f3735.
