@@ -127,6 +127,7 @@ theorem deriv_airyBi_eq_kummer (z : ℂ) :
   have hΓ1 : Gamma (1 / 3) ≠ 0 := Gamma_ne_zero_of_re_pos (by norm_num)
   have hΓ2 : Gamma (2 / 3) ≠ 0 := Gamma_ne_zero_of_re_pos (by norm_num)
   have hΓ7 : Gamma (7 / 3) ≠ 0 := Gamma_ne_zero_of_re_pos (by norm_num)
+  -- Write 2/3 as the successor of -1/3 so Gamma_add_one exposes the vanishing factor.
   have hΓm : Gamma (-(1 / 3)) ≠ 0 := fun h => hΓ2 (by
     rw [show (2 / 3 : ℂ) = -(1 / 3) + 1 by norm_num, Gamma_add_one _ (by norm_num), h, mul_zero])
   have hΓ5 : Gamma (5 / 3) = 2 / 3 * Gamma (2 / 3) := by

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.SpecialFunctions.Hypergeometric.Kummer.Contiguous.Basic
 import Mathlib.Analysis.Complex.TaylorSeries
+import TauCeti.Analysis.SpecialFunctions.Exp.Deriv
 import TauCeti.Analysis.SpecialFunctions.Hypergeometric.Kummer.LowerParameterPole
 
 /-!
@@ -86,7 +87,7 @@ theorem eq_zero_of_hasDerivAt_of_mul_add_mul_add_mul {w w' w'' : ℂ → ℂ} {b
         (Filter.Eventually.of_forall ih))
       have hn : (n : ℂ) * iteratedDeriv (n - 1 + 1) w z = n * iteratedDeriv n w z := by
         rcases n with _ | n <;> simp
-      rw [show n + 1 + 2 = n + 2 + 1 by omega, Nat.add_sub_cancel]
+      rw [Nat.add_sub_cancel]
       push_cast
       linear_combination h0 - c * hn
   have hzero (n : ℕ) : iteratedDeriv n w 0 = 0 ∧ iteratedDeriv (n + 1) w 0 = 0 := by
@@ -105,14 +106,6 @@ theorem eq_zero_of_hasDerivAt_of_mul_add_mul_add_mul {w w' w'' : ℂ → ℂ} {b
   rw [Pi.zero_apply, ← taylorSeries_eq_of_entire' 0 z hd]
   simp [fun n => (hzero n).1]
 
-/-- The chain rule for `x ↦ e^{−x} g(2x)`. -/
-private theorem hasDerivAt_exp_neg_mul_comp_two_mul {g g' : ℂ → ℂ}
-    (hg : ∀ y, HasDerivAt g (g' y) y) (x : ℂ) :
-    HasDerivAt (fun x => cexp (-x) * g (2 * x)) (cexp (-x) * (2 * g' (2 * x) - g (2 * x))) x := by
-  have h2 : HasDerivAt (fun x : ℂ => 2 * x) 2 x := by simpa using (hasDerivAt_id x).const_mul 2
-  exact ((hasDerivAt_neg x).cexp.mul ((hg (2 * x)).comp x h2)).congr_deriv
-    (by simp only [Function.comp_apply]; ring)
-
 /-- Kummer's equation in the variable `2x`: `x ↦ e^{−x} 𝐌(a, b, 2x)` satisfies
 `x f'' + b f' + (b − 2a − x) f = 0`, written with explicit derivatives. -/
 private theorem exp_neg_mul_kummer_two_mul_ode (a b : ℂ) :
@@ -128,8 +121,8 @@ private theorem exp_neg_mul_kummer_two_mul_ode (a b : ℂ) :
     exact ((hasDerivAt_regularizedHGFun_singleton _ _ y).const_mul a).differentiableAt.hasDerivAt
   have hG (y : ℂ) : HasDerivAt (fun u => 2 * deriv M u - M u)
       (2 * deriv (deriv M) y - deriv M y) y := ((hM' y).const_mul 2).sub (hM y)
-  refine ⟨_, _, hasDerivAt_exp_neg_mul_comp_two_mul hM, hasDerivAt_exp_neg_mul_comp_two_mul hG,
-    fun x => ?_⟩
+  refine ⟨_, _, fun x => (hM (2 * x)).cexp_neg_mul_comp_const_mul,
+    fun x => (hG (2 * x)).cexp_neg_mul_comp_const_mul, fun x => ?_⟩
   have hode := regularizedHGFun_singleton_ode a b (2 * x)
   rw [Function.iterate_succ_apply', Function.iterate_one] at hode
   linear_combination (2 * cexp (-x)) * hode

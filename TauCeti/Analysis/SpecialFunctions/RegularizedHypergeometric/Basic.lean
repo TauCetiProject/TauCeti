@@ -632,7 +632,7 @@ theorem regularizedHGFun_sq_div_four_ode (c x : ℂ) :
         (by simp only [id]; ring)
   rw [Function.iterate_succ_apply', Function.iterate_one, hd, h1.deriv]
   have h := regularizedHGFun_zero_singleton_eq_mul_add_mul c (4⁻¹ * x ^ 2)
-  rw [show c + 2 = c + 1 + 1 by ring] at h
+  rw [← (one_add_one_eq_two : (1 : ℂ) + 1 = 2), ← add_assoc] at h
   linear_combination (-x) * h
 
 /-- The coefficients of the Kummer function `𝐌(1, b, z) = ₁F₁(1; b; z) / Γ(b)` are
