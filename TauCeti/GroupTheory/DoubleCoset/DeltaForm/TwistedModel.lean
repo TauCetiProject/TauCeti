@@ -52,8 +52,6 @@ in the uniform closure of the linear span of `D`.
 
 * `MonoidHom.twistedModel_mul_left`: left `Γ`-invariance of `twistedModel` on `Γ`-equivariant
   inputs.
-* `MonoidHom.kronecker_mul_kronecker_one_mul_kronecker_eq_self`: verifies that `X ⊗ₖ 1` intertwines
-  `ρ₁ ⊗ₖ ρ₂` and `σ ⊗ₖ ρ₂` whenever `ρ₁ g = 1` and `σ g = 1`.
 * `Subgroup.transporterLinearMap_apply_eq_sum`: finite-sum evaluation of `transporterLinearMap`
   given a `Fintype` instance on `{γ : Γ // c⁻¹ * γ * g ∈ K}`.
 * `Subgroup.twistedModel_eq_finsum_transporterLinearMap`: expresses `ρ₁.twistedModel ρ₂ 1 f` as a
@@ -117,19 +115,6 @@ theorem twistedModel_mul_left [Fintype ι'] [DecidableEq ι'] (σ : G →* GL ι
   simp only [twistedModel_apply, hf, mulVec_mulVec, ← mul_kronecker_mul, ← Units.val_mul,
     ← map_mul, _root_.mul_inv_rev, inv_mul_cancel_right]
 
-/-- Whenever `ρ₁ g = 1` and `σ g = 1`,
-`((ρ₁ g).val ⊗ₖ (ρ₂ g).val) * (X ⊗ₖ 1) * ((σ g⁻¹).val ⊗ₖ (ρ₂ g⁻¹).val) = X ⊗ₖ 1` for any matrix
-`X : Matrix ι₁ ι' k`. This is the intertwining condition required by `hD` in
-`Subgroup.ofFun_twistedModel_mem_closure_span`. -/
-theorem kronecker_mul_kronecker_one_mul_kronecker_eq_self [Fintype ι₁] [DecidableEq ι₁]
-    [Fintype ι'] [DecidableEq ι'] (ρ₁ : G →* GL ι₁ k) (σ : G →* GL ι' k)
-    (ρ₂ : G →* GL ι₂ k) (X : Matrix ι₁ ι' k) {g : G} (h₁ : ρ₁ g = 1) (hσ : σ g = 1) :
-    ((ρ₁ g).val ⊗ₖ (ρ₂ g).val) * (X ⊗ₖ (1 : Matrix ι₂ ι₂ k)) *
-      ((σ g⁻¹).val ⊗ₖ (ρ₂ g⁻¹).val) =
-      X ⊗ₖ (1 : Matrix ι₂ ι₂ k) := by
-  rw [← mul_kronecker_mul, ← mul_kronecker_mul]
-  simp [h₁, hσ]
-
 end MonoidHom
 
 namespace Subgroup
@@ -185,8 +170,7 @@ theorem transporterLinearMap_apply_eq_sum [DecidableEq ι₁] (Γ : Subgroup G) 
 /-- **Transporter image of a matrix coefficient.** Applying `transporterLinearMap` to a matrix
 coefficient pulled back along `u ↦ (c * u)⁻¹` produces the twisted model of a `deltaForm` of
 level `(K, θ)` and weight `σ ⊗ₖ ρ₂` through the coordinate map
-`vecMulVec (Pi.single y.fst 1) β ⊗ₖ 1` (which intertwines on the common kernel by
-`MonoidHom.kronecker_mul_kronecker_one_mul_kronecker_eq_self`). -/
+`vecMulVec (Pi.single y.fst 1) β ⊗ₖ 1`. -/
 theorem twistedModel_deltaForm_eq_transporterLinearMap [DecidableEq ι₁] [Fintype ι']
     [DecidableEq ι'] (Γ : Subgroup G) {K : Subgroup G}
     (θ : K →* k) (σ : G →* GL ι' k) (ρ₂ : G →* GL ι₂ k)
@@ -367,9 +351,9 @@ theorem ofFun_twistedModel_mem_closure_span [Fintype ι₁] (Γ : Subgroup G)
   have := Matrix.GeneralLinearGroup.kroneckerDistribMulAction_smulCommClass ((σ a).comp Γ.subtype)
     (ρ₂.comp Γ.subtype)
   rw [← Γ.twistedModel_deltaForm_eq_transporterLinearMap θ (σ a) ρ₂ (c q) y β ξ]
-  refine hD a _ (fun γ g u ↦ ?_) _ (fun g h₁ hσ ↦
-    ρ₁.kronecker_mul_kronecker_one_mul_kronecker_eq_self (σ a) ρ₂
-      (vecMulVec (Pi.single y.fst 1) β) h₁ hσ)
+  refine hD a _ (fun γ g u ↦ ?_) _ (fun g h₁ hσ ↦ by
+    rw [← mul_kronecker_mul, ← mul_kronecker_mul]
+    simp [h₁, hσ])
   rw [deltaForm_mul_right (hk := fun _ ↦ Commute.all _ _), deltaForm_mul_left,
     Matrix.GeneralLinearGroup.kroneckerDistribMulAction_smul]
   simp
