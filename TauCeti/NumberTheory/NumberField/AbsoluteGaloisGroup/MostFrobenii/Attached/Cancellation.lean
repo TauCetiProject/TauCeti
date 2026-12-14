@@ -127,18 +127,11 @@ theorem tendsto_neg_nextCoeff [T1Space K]
     (hP_monic : ∀ᶠ y : FrobeniusDatum F in mostFrobeniiAt F (j x), (P y.place).Monic) :
     Tendsto (fun y : FrobeniusDatum F ↦ -(P y.place).nextCoeff) (mostFrobeniiAt F (j x))
       (𝓝 (LinearMap.trace K M (ρ x))) := by
-  have hdeg := hρ.eventually_natDegree_eq x hP_monic
-  rcases Nat.eq_zero_or_pos (Module.finrank K M) with hd0 | hd_pos
-  · have : Subsingleton M := (Module.finrank_eq_zero_iff_of_free K M).mp hd0
-    have htr : LinearMap.trace K M (ρ x) = 0 := by simp [Subsingleton.elim (ρ x) 0]
-    rw [htr]
-    exact tendsto_const_nhds.congr' (hdeg.mono fun _ hy ↦ by simp [Polynomial.nextCoeff, hy, hd0])
-  · have htr := ρ.tendsto_neg_coeff_trace_mostFrobeniiAt (j := j) (x := x)
-      (fun _ hs ↦ hρ.isOpenMap.image_mem_nhds hs) (P := fun y ↦ P y.place) hd_pos
-      (fun _ hU ↦ hρ.eventually_coeff_mem_mostFrobeniiAt (j x) _ hU)
-    exact htr.congr' (hdeg.mono fun _ hy ↦ by
-      dsimp only
-      rw [Polynomial.nextCoeff_of_natDegree_pos (hy.symm ▸ hd_pos), hy])
+  simpa using ρ.tendsto_neg_nextCoeff_mostFrobeniiAt_of_mul_prod (T := Empty)
+    (P := fun y ↦ P y.place) (c := fun l _ ↦ l.elim) (a := fun l ↦ l.elim)
+    (n := Module.finrank K M) (fun _ hs ↦ hρ.isOpenMap.image_mem_nhds hs) (by simp)
+    (hP_monic.and (hρ.eventually_natDegree_eq x hP_monic)) (fun l ↦ l.elim)
+    (fun _ hU ↦ by simpa using hρ.eventually_coeff_mem_mostFrobeniiAt (j x) _ hU)
 
 variable [T2Space K] [IsModuleTopology K N]
 
@@ -284,9 +277,10 @@ theorem exists_subrepresentation_isAttached_of_mul_prod {ι₀ ι₁ : Type*}
   have : ρ₀.toRepresentation.IsSemisimpleRepresentation := hρ₀.isSemisimple
   have hchar : ∀ g : Field.absoluteGaloisGroup F,
       ρ₀.toRepresentation.character g - ∑ l : ι₀, (ψ₀ l g : K) =
-        ρ₁.toRepresentation.character g - ∑ l : ι₁, (ψ₁ l g : K) := fun g ↦
-    trace_sub_sum_eq hρ₀ hρ₁ hψ₀ hψ₁ (x := g) (x' := g) rfl
-      (mostFrobeniiAt_le_mostFrobenii g hc₀) (mostFrobeniiAt_le_mostFrobenii g hc₁)
+        ρ₁.toRepresentation.character g - ∑ l : ι₁, (ψ₁ l g : K) := fun g ↦ by
+    simpa only [Representation.character, ContinuousRep.coe_toRepresentation, id_eq] using
+      trace_sub_sum_eq hρ₀ hρ₁ hψ₀ hψ₁ (x := g) (x' := g) rfl
+        (mostFrobeniiAt_le_mostFrobenii g hc₀) (mostFrobeniiAt_le_mostFrobenii g hc₁)
   obtain ⟨σ, hσ_ss, hσ_dim, hσ_char⟩ :=
     Representation.exists_subrepresentation_character_eq_sub_sum hne hchar
   obtain ⟨-, -, hρ₀_approx⟩ := isAttached_iff_supNorm_le.mp hρ₀
