@@ -99,6 +99,11 @@ the volumes `TauCeti.unitaryGroupVolume`. -/
 noncomputable def besselOpenCellConst (ϱ k : ℕ) : ℝ :=
   unitaryGroupVolume k / unitaryGroupVolume (k + (2 * ϱ + 1)) * (2 * (Real.pi ^ k / (k - 1)!))
 
+/-- The defining formula of `TauCeti.besselOpenCellConst`. -/
+theorem besselOpenCellConst_def (ϱ k : ℕ) : besselOpenCellConst ϱ k =
+    unitaryGroupVolume k / unitaryGroupVolume (k + (2 * ϱ + 1)) * (2 * (Real.pi ^ k / (k - 1)!)) :=
+  (rfl)
+
 /-- The constant `c_G` is positive. -/
 theorem besselOpenCellConst_pos (ϱ k : ℕ) : 0 < besselOpenCellConst ϱ k :=
   mul_pos (div_pos (unitaryGroupVolume_pos _) (unitaryGroupVolume_pos _)) (by positivity)
@@ -106,6 +111,11 @@ theorem besselOpenCellConst_pos (ϱ k : ℕ) : 0 < besselOpenCellConst ϱ k :=
 /-- The constant `Θ = π^{(2ϱ+1)k} vol U(k)/vol U(r)`, `r = k + 2 ϱ + 1`. -/
 noncomputable def besselVolumeRatio (ϱ k : ℕ) : ℝ :=
   unitaryGroupVolume k / unitaryGroupVolume (k + (2 * ϱ + 1)) * Real.pi ^ ((2 * ϱ + 1) * k)
+
+/-- The defining formula of `TauCeti.besselVolumeRatio`. -/
+theorem besselVolumeRatio_def (ϱ k : ℕ) : besselVolumeRatio ϱ k =
+    unitaryGroupVolume k / unitaryGroupVolume (k + (2 * ϱ + 1)) * Real.pi ^ ((2 * ϱ + 1) * k) :=
+  (rfl)
 
 /-- The constant `Θ` is positive. -/
 theorem besselVolumeRatio_pos (ϱ k : ℕ) : 0 < besselVolumeRatio ϱ k :=
@@ -121,6 +131,20 @@ noncomputable def besselHeadWeights (B : ℝ) (m i : ℕ) (p : ℕ → ℂˣ) : 
 
 /-- The function `ℓ_j(t) = t^j min(1, t)⁶`. -/
 noncomputable def besselDampedPower (j : ℕ) (t : ℝ) : ℝ := t ^ j * min 1 t ^ 6
+
+/-- The weight is `max(1, |δ|⁻¹)^m` where `|δ| ≤ B`. -/
+theorem besselHeadWeight_of_le {B : ℝ} {m : ℕ} {δ : ℂ} (h : ‖δ‖ ≤ B) :
+    besselHeadWeight B m δ = max 1 ‖δ‖⁻¹ ^ m := by
+  simp [besselHeadWeight, h]
+
+/-- The defining formula of `TauCeti.besselHeadWeights`. -/
+theorem besselHeadWeights_def (B : ℝ) (m i : ℕ) (p : ℕ → ℂˣ) : besselHeadWeights B m i p =
+    ∏ l ∈ range i, besselHeadWeight B m (∏ j ∈ range (l + 1), (p j : ℂ)) :=
+  (rfl)
+
+/-- The defining formula of `TauCeti.besselDampedPower`. -/
+theorem besselDampedPower_def (j : ℕ) (t : ℝ) : besselDampedPower j t = t ^ j * min 1 t ^ 6 :=
+  (rfl)
 
 /-- The weight `w` is nonnegative. -/
 theorem besselHeadWeight_nonneg (B : ℝ) (m : ℕ) (δ : ℂ) : 0 ≤ besselHeadWeight B m δ := by
@@ -160,6 +184,18 @@ noncomputable def normalizedOrbitalIntegral
       Fintype.card I *
       ∏ a ∈ range ϱ, ‖(p a : ℂ)‖ ^ (Fintype.card κ + 1 + 2 * (ϱ - (a + 1)))) •
     besselOrbitalIntegral μ W (splitWeylElement ϱ (fun a : Fin ϱ ↦ p a) (middleGram N) * σ)
+
+/-- The defining formula of `TauCeti.normalizedOrbitalIntegral`. -/
+theorem normalizedOrbitalIntegral_def
+    (μ : Measure (unitaryGroupOf (splitGram ϱ (middleGram (κ := κ) N))))
+    (W : unitaryGroupOf (splitGram ϱ (middleGram (κ := κ) N)) → EuclideanSpace ℂ I)
+    (σ : unitaryGroupOf (splitGram ϱ (middleGram (κ := κ) N))) (p : ℕ → ℂˣ) :
+    normalizedOrbitalIntegral ϱ N μ W σ p =
+      (√(besselOpenCellConst ϱ (Fintype.card κ)) * √(‖(p ϱ : ℂ)‖ ^ 2 - 1) ^ (Fintype.card κ - 1) /
+          Fintype.card I *
+          ∏ a ∈ range ϱ, ‖(p a : ℂ)‖ ^ (Fintype.card κ + 1 + 2 * (ϱ - (a + 1)))) •
+        besselOrbitalIntegral μ W (splitWeylElement ϱ (fun a : Fin ϱ ↦ p a) (middleGram N) * σ) :=
+  (rfl)
 
 variable (ϱ N) in
 /-- **Local bounds** of `W` with degree `deg`, for the forms `J i p q` on heads `p, q : ℕ → ℂˣ`.
