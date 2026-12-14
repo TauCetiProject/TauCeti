@@ -251,6 +251,7 @@ theorem lift_unique (g : C(I, ℝ)) {α : Type*} (f : I → α)
 
 /-- The projection `p_g` is continuous for the usual topology of `[0, 1]`: by uniform continuity
 of `g`, `d_g(s, t)` is small when `s` and `t` are close. -/
+@[fun_prop, continuity]
 theorem continuous_proj (g : C(I, ℝ)) : Continuous (proj g) := by
   refine (Metric.uniformContinuous_iff.2 fun ε hε ↦ ?_).continuous
   obtain ⟨δ, hδ, hg⟩ := Metric.uniformContinuous_iff.1
