@@ -58,6 +58,8 @@ maps produced by `ProbabilityTheory.HasLaw` are only almost-everywhere measurabl
   semicontinuous function, with values in a second-countable linear order, of a map that is
   continuous on measurable sets with arbitrarily small complement mass is almost-everywhere
   measurable.
+* `AEMeasurable.exists_isCompact_continuousOn` gives a compact set inside a prescribed
+  conull set, using inner regularity of the graph measure. The target can lack a countable basis.
 
 ## References
 
@@ -219,3 +221,60 @@ theorem _root_.LowerSemicontinuous.aemeasurable_comp_of_forall_exists_measurable
   exact aemeasurable_iUnion_iff.2 hmeas
 
 end TauCeti
+
+namespace MeasureTheory
+
+variable {X Y : Type*} [MeasurableSpace X] [MeasurableSpace Y]
+  [TopologicalSpace X] [T2Space X]
+  [TopologicalSpace Y] [T2Space Y] [MeasurableEq Y]
+  [OpensMeasurableSpace (X × Y)]
+
+/-- Lusin's theorem on a prescribed conull domain. We require inner regularity
+only for the measure on the graph. -/
+theorem _root_.AEMeasurable.exists_isCompact_continuousOn {μ : Measure X} [IsFiniteMeasure μ]
+    {f : X → Y} (hf : AEMeasurable f μ)
+    [(μ.map fun x ↦ (x, f x)).InnerRegularCompactLTTop]
+    {A : Set X} (hA : ∀ᵐ x ∂μ, x ∈ A)
+    {ε : ℝ≥0∞} (hε : ε ≠ 0) :
+    ∃ C ⊆ A, IsCompact C ∧ μ Cᶜ < ε ∧ ContinuousOn f C := by
+  let g : X → X × Y := fun x ↦ (x, f x)
+  have hg : AEMeasurable g μ := aemeasurable_id.prodMk hf
+  have h : ∀ᵐ z ∂μ.map g, z.1 ∈ A ∧ f z.1 = z.2 := by
+    obtain ⟨N, hn, hm, hz⟩ := exists_measurable_superset_of_null (ae_iff.mp (hA.and hf.ae_eq_mk))
+    have hs : ∀ᵐ z ∂μ.map g, z.1 ∈ Nᶜ ∧ hf.mk f z.1 = z.2 := by
+      apply (ae_map_iff (p := fun z ↦ z.1 ∈ Nᶜ ∧ hf.mk f z.1 = z.2) hg
+        ((hm.compl.preimage measurable_fst).inter
+        (measurableSet_eq_fun (hf.measurable_mk.comp measurable_fst) measurable_snd))).mpr
+      have hN : ∀ᵐ x ∂μ, x ∉ N := by simpa [ae_iff] using hz
+      filter_upwards [hN, hf.ae_eq_mk] with x hx he using ⟨hx, he.symm⟩
+    filter_upwards [hs] with z hz
+    have he : z.1 ∈ A ∧ f z.1 = hf.mk f z.1 := by_contra fun hx ↦ hz.1 (hn hx)
+    exact ⟨he.1, he.2.trans hz.2⟩
+  obtain ⟨B, hB, hm, hz⟩ := exists_measurable_superset_of_null (ae_iff.mp h)
+  have hb (z : X × Y) (hz : z ∈ Bᶜ) : z.1 ∈ A ∧ f z.1 = z.2 :=
+    by_contra fun he ↦ hz (hB he)
+  obtain ⟨K, hK, hc, hlt⟩ := hm.compl.exists_isCompact_sdiff_lt
+    (measure_ne_top (μ.map g) _) hε
+  refine ⟨Prod.fst '' K, ?_, hc.image continuous_fst, ?_, ?_⟩
+  · rintro _ ⟨z, h, rfl⟩
+    exact (hb z (hK h)).1
+  · have he : μ (Prod.fst '' K)ᶜ ≤ μ.map g Kᶜ := by
+      rw [Measure.map_apply_of_aemeasurable hg hc.measurableSet.compl]
+      exact measure_mono fun x hx h ↦ hx ⟨g x, h, rfl⟩
+    apply he.trans_lt
+    have hs : Kᶜ ⊆ (Bᶜ \ K) ∪ B := by grind
+    apply lt_of_le_of_lt ((measure_mono hs).trans (measure_union_le _ _))
+    simpa [hz] using hlt
+  · rw [continuousOn_iff_isClosed]
+    intro t ht
+    refine ⟨Prod.fst '' (K ∩ Prod.snd ⁻¹' t),
+      ((hc.inter_right (ht.preimage continuous_snd)).image continuous_fst).isClosed, ?_⟩
+    ext x
+    constructor
+    · rintro ⟨hx, ⟨z, hz, rfl⟩⟩
+      have hzt : z.2 ∈ t := (hb z (hK hz)).2 ▸ show f z.1 ∈ t from hx
+      exact ⟨⟨z, ⟨hz, hzt⟩, rfl⟩, z, hz, rfl⟩
+    · rintro ⟨⟨z, ⟨hz, ht⟩, rfl⟩, hx⟩
+      exact ⟨by simpa only [mem_preimage, (hb z (hK hz)).2] using ht, hx⟩
+
+end MeasureTheory
