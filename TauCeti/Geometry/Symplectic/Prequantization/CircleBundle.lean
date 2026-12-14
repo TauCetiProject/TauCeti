@@ -25,12 +25,12 @@ connection
 `a = dt - π^* θ / ℏ`
 
 (`TauCeti.exactPrequantumConnectionForm`). Here the Lie algebra of the circle is identified with
-`ℝ` through the generator `ξ = d(exp)₀(1)` of `t ↦ exp (i t)`, whose fundamental vector field is
-the vertical field `V` of the conventions; `dt` is the trivial connection `pr₂^* θ_MC`, the
-pullback of the Maurer–Cartan form along the fibre coordinate, and `π^* θ / ℏ` stands for the
-pullback of `(θ / ℏ) ξ`. Thus `a` is the trivial connection translated by a form from the base,
-and it is a connection form (`TauCeti.isConnectionForm_exactPrequantumConnectionForm`): `a(V) = 1`
-in this normalization.
+`ℝ` through the generator `ξ = d(exp)₀(1)` of `t ↦ exp (i t)`. Its fundamental vector field `V`
+for the right action of `U(1)` is the vertical generator of the bundle. Here `dt` is the trivial
+connection `pr₂^* θ_MC`, the pullback of the Maurer–Cartan form along the fibre coordinate, and
+`π^* θ / ℏ` stands for the pullback of `(θ / ℏ) ξ`. Thus `a` is the trivial connection translated
+by a form from the base, and it is a connection form
+(`TauCeti.isConnectionForm_exactPrequantumConnectionForm`): `a(V) = 1` in this normalization.
 
 * **Local potentials.** Along the section `x ↦ (x, g x)` of a smooth map `g : M → U(1)`, the
   connection pulls back to `(λ_g - θ / ℏ) ξ`, where `g⁻¹ dg = i λ_g`
@@ -141,13 +141,6 @@ theorem exactPrequantumConnectionForm_add (β : SmoothForm I M ℝ 1) :
   rw [exactPrequantumConnectionForm_def, exactPrequantumConnectionForm_def, smul_add, map_add,
     map_add, sub_add_eq_sub_sub]
 
-/-- The derivative of `Circle.exp` at `0` sends `t` to `t ξ`. -/
-private theorem mfderiv_circleExp_apply (t : ℝ) :
-    mfderiv 𝓘(ℝ) (𝓡 1) Circle.exp 0 t = ι₁ t :=
-  ((congrArg (mfderiv 𝓘(ℝ) (𝓡 1) Circle.exp 0) (mul_one t).symm).trans
-    ((mfderiv 𝓘(ℝ) (𝓡 1) Circle.exp 0).map_smul t (1 : ℝ))).trans
-    (ContinuousLinearMap.toSpanSingleton_apply ℝ (M₁ := 𝔲₁) _ t).symm
-
 variable {θ ℏ} in
 /-- **Local potentials.** Along the section `x ↦ (x, g x)` of a smooth map `g : M → U(1)`, the
 exact prequantum connection pulls back to `(λ_g - θ / ℏ) ξ`, where `λ_g` is the real logarithmic
@@ -161,9 +154,7 @@ theorem mpullback_graph_exactPrequantumConnectionForm (g : C^∞⟮I, M; 𝓡 1,
     funext fun x ↦ by simp only [Function.comp_apply, Diffeomorph.apply_symm_apply]
   have h₂ : ManifoldTotalSpace.proj Circle (Bundle.Trivial M Circle) ∘
       (fun x ↦ (D).symm (x, g x)) = id :=
-    funext fun x ↦ by
-      simp only [Function.comp_apply, ManifoldTotalSpace.diffeomorphProd_symm_apply,
-        ManifoldTotalSpace.proj_homeomorph, id]
+    funext fun x ↦ ManifoldTotalSpace.proj_diffeomorphProd_symm ∞ I (𝓡 1) (x, g x)
   rw [exactPrequantumConnectionForm_def, PrincipalBundle.trivialConnectionForm_def, map_sub,
     map_sub, SmoothForm.mpullback_mpullback, SmoothForm.mpullback_mpullback,
     SmoothForm.mpullback_congr _ g.contMDiff h₁, SmoothForm.mpullback_congr _ contMDiff_id h₂,
@@ -173,7 +164,8 @@ theorem mpullback_graph_exactPrequantumConnectionForm (g : C^∞⟮I, M; 𝓡 1,
   refine SmoothBundleForm.ext_eval₁ fun x v ↦ ?_
   simp only [SmoothForm.coe_mapCoeff, RoughForm.mapCoeff_apply]
   rw [SmoothForm.mpullback_apply_one, ContMDiffMap.leftMaurerCartanForm_apply_mfderiv_circle]
-  exact mfderiv_circleExp_apply _
+  exact (DFunLike.congr_fun (ContinuousLinearMap.toSpanSingleton_apply_map_one ℝ _ :
+    ι₁ = mfderiv 𝓘(ℝ) (𝓡 1) Circle.exp 0) _).symm
 
 variable {θ ℏ} in
 /-- **The principal potential.** Along the unit section `x ↦ (x, 1)`, the exact prequantum
@@ -252,9 +244,8 @@ private theorem mapCoeff_smul_apply_mfderiv {γ : ℝ → M} {u : ℝ} (v : Tang
     SmoothForm.degreeOneEquiv_apply_apply_vec]
   refine Eq.trans ?_ (ContinuousLinearMap.smulRight_apply (c := (1 : ℝ →L[ℝ] ℝ)) (x := v)).symm
   simp only [Submodule.coe_smul, Pi.smul_apply, smul_apply, smul_eq_mul]
-  -- `1 v` is `v`, and `ℝ` acts on itself by multiplication.
-  rw [div_eq_inv_mul]
-  rfl
+  rw [div_eq_inv_mul, ContinuousLinearMap.one_def, ContinuousLinearMap.coe_id']
+  exact smul_eq_mul _ _
 
 /-- The curve `t ↦ (γ t, z exp (i φ t))` with `φ' = θ(γ') / ℏ` is horizontal for the exact
 prequantum connection: the Maurer–Cartan term of its fibre coordinate cancels the term from the
@@ -271,9 +262,7 @@ private theorem isHorizontalMap_exactPrequantumConnectionForm {γ : ℝ → M} {
     funext fun t ↦ by simp only [Function.comp_apply, Diffeomorph.apply_symm_apply]
   have hproj : ManifoldTotalSpace.proj Circle (Bundle.Trivial M Circle) ∘
       (fun t ↦ (D).symm (γ t, z * Circle.exp (φ t))) = γ :=
-    funext fun t ↦ by
-      simp only [Function.comp_apply, ManifoldTotalSpace.diffeomorphProd_symm_apply,
-        ManifoldTotalSpace.proj_homeomorph]
+    funext fun t ↦ ManifoldTotalSpace.proj_diffeomorphProd_symm ∞ I (𝓡 1) _
   have hsndD : MDifferentiableAt (I.prod (𝓡 1)) (𝓡 1) (fun y ↦ (D y).2)
       ((D).symm (γ u, z * Circle.exp (φ u))) :=
     ((contMDiff_snd.comp (D).contMDiff) _).mdifferentiableAt (by simp)
@@ -291,7 +280,8 @@ private theorem isHorizontalMap_exactPrequantumConnectionForm {γ : ℝ → M} {
     subst hg hw
     rw [leftMaurerCartanForm_apply_mfderiv_mul_circleExp (hφ u).differentiableAt z v,
       (hφ u).hasFDerivAt.fderiv]
-    exact mfderiv_circleExp_apply _
+    exact (DFunLike.congr_fun (ContinuousLinearMap.toSpanSingleton_apply_map_one ℝ _ :
+      ι₁ = mfderiv 𝓘(ℝ) (𝓡 1) Circle.exp 0) _).symm
   exact (hMC _ _ (congrFun hsnd u) rfl).trans
     (mapCoeff_smul_apply_mfderiv θ ℏ v _ _ (congrFun hproj u) rfl).symm
 
@@ -317,8 +307,8 @@ theorem horizontalLift_exactPrequantumConnectionForm {γ : ℝ → M}
           (((contMDiff_circleExp (m := 1)).mdifferentiableAt one_ne_zero).comp u
             (hφ u).differentiableAt.mdifferentiableAt)))
   have hproj (u : ℝ) : ManifoldTotalSpace.proj Circle (Bundle.Trivial M Circle)
-      ((D).symm (γ u, z * Circle.exp (φ u))) = γ u := by
-    simp only [ManifoldTotalSpace.diffeomorphProd_symm_apply, ManifoldTotalSpace.proj_homeomorph]
+      ((D).symm (γ u, z * Circle.exp (φ u))) = γ u :=
+    ManifoldTotalSpace.proj_diffeomorphProd_symm ∞ I (𝓡 1) _
   have hlift := (isConnectionForm_exactPrequantumConnectionForm θ ℏ).eq_horizontalLift hγ hp
     (isHorizontalMap_exactPrequantumConnectionForm θ ℏ hφ z hp) hproj s
   have hs : z * Circle.exp (φ s) = z := by simp [φ]
