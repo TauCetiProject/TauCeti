@@ -191,19 +191,12 @@ theorem IsRepresentingChain.sub_cubicalChainDifferential_add {n : ℕ}
   obtain ⟨c, rfl, hc⟩ := ha
   obtain ⟨e, rfl⟩ := exists_cubicalChainLof_eq he (n + 1) (neg_neg _).symm
   obtain ⟨b, rfl⟩ := exists_cubicalChainLof_eq hb n (neg_neg _).symm
-  -- The boundary `∂ e` is a relative cycle representing the zero class.
-  have hdd : ((normalizedCubicalChainComplex k).obj (TopPair.ofSubset A).fst).d n (n - 1)
-      (((normalizedCubicalChainComplex k).obj (TopPair.ofSubset A).fst).d (n + 1) n e) = 0 :=
-    HomologicalComplex.d_comp_d_apply _ _ _ _ _
-  obtain ⟨ν, hν⟩ := TopPair.exists_isCubicalRepresentative_of_d_mem (P := TopPair.ofSubset A)
-    (((normalizedCubicalChainComplex k).obj (TopPair.ofSubset A).fst).d (n + 1) n e)
-    (by rw [hdd]; exact zero_mem _)
-  have hν₀ : ν = 0 := hν.eq_zero_iff.2 ⟨e, by rw [sub_self]; exact zero_mem _⟩
-  have hc' := hc.sub hν
+  -- The boundary `∂ e` represents the zero class.
+  have hc' := hc.sub (TopPair.isCubicalRepresentative_d (P := TopPair.ofSubset A) e)
   have hde : ((normalizedCubicalChainComplex k).obj (TopPair.ofSubset A).fst).d (n + 1) n e =
       boundary X k n e :=
     normalizedCubicalChainComplex_obj_d_apply _ n e
-  rw [hν₀, sub_zero, hde] at hc'
+  rw [sub_zero, hde] at hc'
   refine ⟨c - boundary X k n e + NormalizedCubicalChain.map k (ContinuousMap.subtypeVal A) n b,
     ?_, TopPair.IsCubicalRepresentative.of_sub_mem_range (c' := c - boundary X k n e) hc'
       ⟨b, (add_sub_cancel_left _ _).symm⟩⟩

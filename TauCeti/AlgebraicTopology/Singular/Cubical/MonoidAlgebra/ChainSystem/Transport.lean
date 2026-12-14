@@ -74,9 +74,10 @@ replaced chain.
 * `TauCeti.TwistingChainSystem.IsRepresenting.transport`,
   `TauCeti.TwistingChainSystem.IsRepresenting.transportSingle`: the transport of a representing
   chain system represents the same classes.
-* `TauCeti.TwistingChainSystem.transportSingle_chain_self`,
+* `TauCeti.TwistingChainSystem.transportSingle_chain`,
+  `TauCeti.TwistingChainSystem.transportSingle_chain_self`,
   `TauCeti.TwistingChainSystem.transportSingle_chain_of_lt`: replacing one chain by a homologous
-  one, and the pairs whose chains are unchanged.
+  one, its chain at `(x₀, y₀)`, and the pairs whose chains are unchanged.
 
 ## References
 
@@ -119,11 +120,8 @@ private def TwistingChainSystem.restrictLt (s : ∀ x y, normalizedCubicalChainA
   twisting z w := by
     rw [hst z.val z.property w.val, twistingChainSum_def, twistingChainSum_def]
     -- The generators `v` of index at least `t` contribute nothing, as `s z v` vanishes.
-    rw [← Finset.sum_subtype (Finset.univ.filter fun v ↦ ind v < t) (by simp)
-      fun v ↦ (ind z.val - ind v).negOnePow •
-        cubicalChainSumPairing R (ι z.val v w.val) (s z.val v) (s v w.val)]
-    refine (Finset.sum_filter_of_ne fun v _ hv' ↦ not_le.1 fun (hv : t ≤ ind v) ↦ hv' ?_).symm
-    rw [eq_zero_of_mem_cubicalChainGrading_of_pos _ _ (by omega) (hs z.val v), map_zero,
+    refine Finset.sum_congr_set {v | ind v < t} _ _ (fun _ _ ↦ rfl) fun v hv ↦ ?_
+    rw [eq_zero_of_mem_cubicalChainGrading_of_pos _ _ (by simp at hv; omega) (hs z.val v), map_zero,
       LinearMap.zero_apply, smul_zero]
 
 namespace TwistingChainSystem
@@ -192,17 +190,15 @@ private theorem transportChain_mem :
   (Finite.wellFounded_of_trans_of_irrefl (InvImage (· < ·) ind)).induction (C := fun x ↦
       ∀ y, transportChain S h x y ∈ cubicalChainGrading (M x y) R (ind y - ind x + 1))
     x fun x ih y ↦ by
-    rw [transportChain_eq_dite]
-    refine add_mem (add_mem (sub_mem (S.mem_graded x y) (cubicalChainDifferential_mem _ _ (hh x y)))
-      (Submodule.sum_mem _ fun z _ ↦ ?_)) (Submodule.sum_mem _ fun z _ ↦ ?_)
-    · have hdeg : ind z - ind x + 1 + (ind y - ind z) = ind y - ind x + 1 := by ring
-      exact hdeg ▸ cubicalChainSumPairing_mem _ (S.mem_graded x z) (hh z y)
-    · split_ifs with hz
-      · have hdeg : ind z - ind x + (ind y - ind z + 1) = ind y - ind x + 1 := by ring
-        rw [Units.smul_def]
-        exact zsmul_mem (hdeg ▸ cubicalChainSumPairing_mem _ (hh x z) (ih z hz y)) _
-      · rw [map_zero, smul_zero]
-        exact zero_mem _
+    -- The two sums are the continuation sum with the transport cut off at index `ind x`.
+    have hs (z w : P) : (if ind z < ind x then transportChain S h z w else 0) ∈
+        cubicalChainGrading (M z w) R (ind w - ind z + 1) := by
+      split_ifs with hz
+      exacts [ih z hz w, zero_mem _]
+    have hsum := continuationChainSum_mem (κ := ι) (κ' := ι) _ _ _ S.mem_graded hs hh x y
+    rw [continuationChainSum_def] at hsum
+    rw [transportChain_eq_dite, add_assoc]
+    exact add_mem (sub_mem (S.mem_graded x y) (cubicalChainDifferential_mem _ _ (hh x y))) hsum
 
 include hh hh₀ in
 /-- The continuation sum of `S`, a family `s'` and `h` at `(a, b)`, with the second sum restricted
@@ -214,11 +210,8 @@ private theorem continuationChainSum_subtype (s' : ∀ x y, normalizedCubicalCha
         a b =
       continuationChainSum ind ind ι ι R S.chain s' h a b.val := by
   rw [continuationChainSum_def, continuationChainSum_def]
-  rw [← Finset.sum_subtype (Finset.univ.filter fun z ↦ ind z < t) (by simp)
-    fun z ↦ (ind a - ind z - 1).negOnePow •
-      cubicalChainSumPairing R (ι a z b.val) (h a z) (s' z b.val)]
-  refine congrArg _ (Finset.sum_filter_of_ne fun z _ hz' ↦ not_le.1 fun (hz : t ≤ ind z) ↦ hz' ?_)
-  simp [eq_zero_of_le hh hh₀ (ha.trans hz)]
+  refine congrArg _ (Finset.sum_congr_set {z | ind z < t} _ _ (fun _ _ ↦ rfl) fun z hz ↦ ?_).symm
+  simp [eq_zero_of_le hh hh₀ (ha.trans (not_lt.1 hz))]
 
 include hh hh₀ in
 /-- **The transport satisfies the twisting equation**, by induction on the index of the source. On
@@ -257,13 +250,13 @@ private theorem cubicalChainDifferential_transportChain
         abel)
     dsimp only [restrictLt] at key
     rw [continuationChainSum_subtype S hh hh₀ _ le_rfl] at key
-    rw [← Finset.sum_subtype (Finset.univ.filter fun z ↦ ind z < ind x) (by simp)
-      fun z ↦ (ind x - ind z - 1).negOnePow •
-        cubicalChainSumPairing R (ι x z y) (S.chain x z - transportChain S h x z)
-          (transportChain S h z y),
-      Finset.sum_filter_of_ne fun z _ hz' ↦ not_le.1 fun (hz : ind x ≤ ind z) ↦ hz' (by
-        rw [S.chain_eq_zero_of_le hz, eq_zero_of_mem_cubicalChainGrading_of_pos _ _ (by omega)
-          (hmem x z), sub_zero, map_zero, LinearMap.zero_apply, smul_zero])] at key
+    replace key := key.trans (congrArg (_ + ·) (Finset.sum_congr_set {z | ind z < ind x}
+      (fun z ↦ (ind x - ind z - 1).negOnePow • cubicalChainSumPairing R (ι x z y)
+        (S.chain x z - transportChain S h x z) (transportChain S h z y)) _ (fun _ _ ↦ rfl)
+      fun z hz ↦ by
+        rw [S.chain_eq_zero_of_le (not_lt.1 hz), eq_zero_of_mem_cubicalChainGrading_of_pos _ _
+          (by simp at hz; omega) (hmem x z), sub_zero, map_zero, LinearMap.zero_apply,
+          smul_zero]).symm)
     -- The boundary of the continuation sum is the difference of the two twisting sums.
     have hσ (z : P) : (ind z - ind x + 1).negOnePow = -(ind x - ind z).negOnePow :=
       Int.negOnePow_eq_neg_of_odd_sub ⟨ind z - ind x, by ring⟩
@@ -395,6 +388,19 @@ theorem homotopyTransportSingle_chain :
     (S.homotopyTransportSingle c hc hxy₀ hι).chain =
       Pi.single (M := fun x ↦ ∀ y, normalizedCubicalChainAlgebra (M x y) R) x₀ (Pi.single y₀ c) :=
   (rfl)
+
+/-- The chains of the replacement: the defining equation of the transport
+(`TauCeti.TwistingChainSystem.transport_chain`) along the family supported at `(x₀, y₀)` with value
+`c`. -/
+theorem transportSingle_chain (x y : P) :
+    (S.transportSingle c hc hxy₀ hι).chain x y =
+      S.chain x y - cubicalChainDifferential (M x y) R
+          (Pi.single (M := fun x ↦ ∀ y, normalizedCubicalChainAlgebra (M x y) R) x₀
+            (Pi.single y₀ c) x y) +
+        continuationChainSum ind ind ι ι R S.chain (S.transportSingle c hc hxy₀ hι).chain
+          (Pi.single (M := fun x ↦ ∀ y, normalizedCubicalChainAlgebra (M x y) R) x₀
+            (Pi.single y₀ c)) x y :=
+  S.transport_chain _ _ _ hι x y
 
 /-- The chain of the replacement at `(x₀, y₀)` is `s x₀ y₀ - ∂ c`. -/
 @[simp]
