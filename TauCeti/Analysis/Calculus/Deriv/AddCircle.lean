@@ -13,10 +13,10 @@ public import Mathlib.Analysis.Normed.Group.AddCircle
 public import Mathlib.Topology.ContinuousMap.Defs
 
 import Mathlib.Analysis.Calculus.ContDiff.Comp
-import Mathlib.Analysis.Calculus.Deriv.Inverse
-import Mathlib.Analysis.Calculus.Deriv.MeanValue
 import Mathlib.Analysis.Calculus.MeanValue
 import Mathlib.Topology.Instances.Real.Lemmas
+import TauCeti.Analysis.Calculus.Deriv.Inverse
+import TauCeti.Analysis.Calculus.Deriv.MeanValue
 import TauCeti.Analysis.Calculus.IteratedFDeriv.Basic
 import TauCeti.Analysis.Calculus.PeriodicDeriv
 import TauCeti.Analysis.Normed.Group.AddCircle
@@ -147,25 +147,14 @@ theorem exists_pos_le_deriv_le_of_lift {a : ℝ} (hT : T ≠ 0)
   obtain ⟨M, hM⟩ := hK.isBounded.bddAbove
   exact ⟨F' x₀, M, hpos x₀, fun x ↦ hmin ⟨x, rfl⟩, fun x ↦ hM ⟨x, rfl⟩⟩
 
-/-- Rolle's theorem gives injectivity in either orientation. The inverse of a surjective
-lift then exchanges the source and target shifts. -/
+/-- The inverse of a surjective lift exchanges the source and target shifts. -/
 private theorem exists_lift_inverse_of_surjective {p q : ℝ} (hF : ∀ x, HasDerivAt F (F' x) x)
     (hper : ∀ x, F (x + p) = F x + q) (hne : ∀ x, F' x ≠ 0) (hs : Function.Surjective F) :
     ∃ G : ℝ → ℝ, Function.LeftInverse G F ∧ Function.RightInverse G F ∧
       (∀ y, G (y + q) = G y + p) ∧ ∀ y, HasDerivAt G (F' (G y))⁻¹ y := by
-  have hFc : Continuous F := continuous_iff_continuousAt.2 fun x ↦ (hF x).continuousAt
-  have hsep {x y : ℝ} (hlt : x < y) (hxy : F x = F y) : False := by
-    obtain ⟨z, -, hz⟩ := exists_hasDerivAt_eq_zero hlt hFc.continuousOn hxy (fun z _ ↦ hF z)
-    exact hne z hz
-  have hinj : Function.Injective F := fun _ _ hxy ↦
-    le_antisymm (le_of_not_gt fun h ↦ hsep h hxy.symm) (le_of_not_gt fun h ↦ hsep h hxy)
-  let e := Equiv.ofBijective F ⟨hinj, hs⟩
-  have hFG : Function.RightInverse e.symm F := e.rightInverse_symm
+  obtain ⟨G, hGF, hFG, hG⟩ := hs.exists_inverse_hasDerivAt hF hne
   have hshift : Function.Semiconj F (· + p) (· + q) := hper
-  refine ⟨e.symm, e.leftInverse_symm, hFG, hshift.inverse_left e.leftInverse_symm hFG, fun y ↦ ?_⟩
-  exact HasDerivAt.of_local_left_inverse
-    (Continuous.continuous_symm_of_orderTopology (e := e) hFc).continuousAt
-    (hF _) (hne _) (Filter.Eventually.of_forall hFG)
+  exact ⟨G, hGF, hFG, hshift.inverse_left hGF hFG, hG⟩
 
 /-- **The inverse of a lift.** If `F (x + p) = F x + q` with `q ≠ 0` and `F'` never vanishes,
 then `F` is a bijection of `ℝ`. Its inverse `G` satisfies `G (y + q) = G y + p` and has derivative
@@ -189,18 +178,9 @@ theorem exists_inverse_of_lift {p q : ℝ} {φ : AddCircle p → AddCircle q} {c
       (∀ y : ℝ, ψ y = G y) ∧ (∀ y, HasDerivAt G (F' (G y))⁻¹ y) ∧
       (∀ y, M⁻¹ ≤ (F' (G y))⁻¹) ∧ ∀ y, (F' (G y))⁻¹ ≤ c⁻¹ := by
   have hpos (x : ℝ) : 0 < F' x := hc.trans_le (hcF x)
-  have hd : Differentiable ℝ F := fun x ↦ (hF x).differentiableAt
-  have hs : Function.Surjective F := by
-    intro y
-    have hbound := mul_sub_le_image_sub_of_le_deriv hd (C := c)
-      (fun x ↦ by rw [(hF x).deriv]; exact hcF x)
-    let r := |y - F 0| / c
-    have hr : 0 ≤ r := by unfold r; positivity
-    have he : c * r = |y - F 0| := mul_div_cancel₀ _ hc.ne'
-    refine intermediate_value_univ (-r) r hd.continuous ?_
-    constructor
-    · linarith [hbound (neg_nonpos.2 hr), neg_abs_le (y - F 0)]
-    · linarith [hbound hr, le_abs_self (y - F 0)]
+  have hs : Function.Surjective F := TauCeti.surjective_of_le_abs_deriv hc fun x ↦ by
+    rw [(hF x).deriv]
+    exact (hcF x).trans (le_abs_self _)
   obtain ⟨G, hGF, hFG, hperG, hG⟩ :=
     exists_lift_inverse_of_surjective hF hper (fun x ↦ (hpos x).ne') hs
   have h : Function.Periodic (fun y ↦ (G y : AddCircle p)) q := by
@@ -221,6 +201,7 @@ theorem lipschitzWith_of_lift_of_nnNorm_deriv_le {p q : ℝ} {φ : AddCircle p �
   refine lipschitzWith_of_lift ?_ hφ
   exact lipschitzWith_of_nnNorm_deriv_le
     (fun x ↦ (hF x).differentiableAt) fun x ↦ (hF x).deriv ▸ hC x
+
 /-- A map between circles with a lift `F` satisfying `0 ≤ F' ≤ M` is `M`-Lipschitz for the
 quotient metrics. -/
 theorem lipschitzWith_toNNReal_of_lift {p q : ℝ} {φ : AddCircle p → AddCircle q} {M : ℝ}

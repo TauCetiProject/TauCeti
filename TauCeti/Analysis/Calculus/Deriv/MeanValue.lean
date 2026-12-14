@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Calculus.Deriv.MeanValue
 public import Mathlib.Analysis.Calculus.IteratedDeriv.Defs
 import Mathlib.Analysis.Calculus.Deriv.Shift
+import TauCeti.Analysis.Calculus.Deriv.LevelCrossing
 
 /-!
 # Mean value theorem and monotonicity
@@ -35,6 +36,8 @@ equating it with a derivative value, and covers `u = v`.
 
 ## Main results
 
+* `TauCeti.surjective_of_le_abs_deriv`: a real function whose absolute derivative is bounded
+  below by a positive constant is surjective.
 * `TauCeti.monotoneOn_of_hasDerivAt_nonneg`: monotonicity from a nonnegative derivative.
 * `TauCeti.strictMonoOn_of_hasDerivAt_pos`: strict monotonicity from a positive derivative.
 * `TauCeti.strictMonoOn_Icc_of_hasDerivAt_pos`: strict monotonicity on `[a, b]` from a positive
@@ -75,6 +78,18 @@ open Filter Set
 open scoped Topology
 
 namespace TauCeti
+
+/-- A function on the real line whose absolute derivative is bounded away from zero takes
+every real value. The lower bound already implies differentiability. -/
+theorem surjective_of_le_abs_deriv {f : ℝ → ℝ} {c : ℝ} (hc : 0 < c)
+    (hf : ∀ x, c ≤ |deriv f x|) : Function.Surjective f := by
+  intro y
+  let r := |f 0 - y| / c + 1
+  have hcenter : |f 0 - y| < c * min (0 - -r) (r - 0) := by
+    rw [zero_sub, neg_neg, sub_zero, min_self, mul_comm, ← div_lt_iff₀ hc]
+    exact lt_add_one _
+  obtain ⟨x, ⟨-, hx⟩, -⟩ := existsUnique_level_of_le_abs_deriv hc (fun t _ ↦ hf t) hcenter
+  exact ⟨x, hx⟩
 
 /-- A function with a derivative at every point of a convex set `D ⊆ ℝ`, nonnegative on the
 interior of `D`, is monotone on `D`. -/

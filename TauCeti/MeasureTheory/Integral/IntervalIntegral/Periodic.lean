@@ -13,6 +13,7 @@ import Mathlib.MeasureTheory.Function.Jacobian
 import Mathlib.MeasureTheory.Measure.Haar.Unique
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.IntegrationByParts
 import TauCeti.Algebra.Group.ZMultiples
+import TauCeti.Analysis.Calculus.DerivativeTest
 import TauCeti.MeasureTheory.Function.Jacobian
 import TauCeti.MeasureTheory.Integral.OddSymmetric
 import TauCeti.MeasureTheory.Measure.AddCircle
@@ -130,19 +131,6 @@ variable (hF : ∀ x, HasDerivAt F (F' x) x) (hper : ∀ x, F (x + p) = F x + q)
   (hφ : ∀ x : ℝ, φ x = F x)
 include hF hper hφ
 
-omit hF hper hq in
-/-- The pushforward of source volume is obtained by mapping Lebesgue measure on `(0, p]`
-along the lift `F` and then projecting to the target circle. -/
-private theorem map_volume_eq_of_lift (hFc : Continuous F) :
-    (volume : Measure (AddCircle p)).map φ =
-      ((volume.restrict (Ioc 0 p)).map F).map ((↑) : ℝ → AddCircle q) := by
-  rw [← (AddCircle.measurePreserving_mk p 0).map_eq, zero_add,
-    Measure.map_map (continuous_of_lift hFc hφ).measurable AddCircle.measurable_mk',
-    Measure.map_map AddCircle.measurable_mk' hFc.measurable]
-  congr 1
-  funext x
-  simp [hφ]
-
 /-- **Pushforward bound for a circle map with derivative bounded below.** If the lift `F` of `φ`
 satisfies `F (x + p) = F x + q` and `0 < c ≤ F'`, then `φ` pushes source volume forward to at
 most `c⁻¹` times target volume. -/
@@ -150,7 +138,8 @@ theorem map_volume_le_of_lift {c : ℝ} (hc : 0 < c) (hcF : ∀ x, c ≤ F' x) :
     (volume : Measure (AddCircle p)).map φ ≤ (ENNReal.ofReal c)⁻¹ • volume := by
   have hFc : Continuous F := continuous_iff_continuousAt.2 fun x ↦ (hF x).continuousAt
   have hmono : StrictMono F := strictMono_of_hasDerivAt_pos hF fun x ↦ hc.trans_le (hcF x)
-  rw [map_volume_eq_of_lift hφ hFc, ← (AddCircle.measurePreserving_mk q (F 0)).map_eq,
+  rw [map_volume_eq_of_lift hFc.measurable hφ 0, zero_add,
+    ← (AddCircle.measurePreserving_mk q (F 0)).map_eq,
     ← Measure.map_smul _ AddCircle.measurable_mk'.aemeasurable]
   refine Measure.map_mono ?_ AddCircle.measurable_mk'
   refine (map_restrict_le_smul_restrict_image volume measurableSet_Ioc.nullMeasurableSet
@@ -168,7 +157,8 @@ theorem volume_le_smul_map_volume_of_lift {M : ℝ} (hMF : ∀ x, F' x ≤ M) :
       ENNReal.ofReal M • (volume : Measure (AddCircle p)).map φ := by
   have hFc : Continuous F := continuous_iff_continuousAt.2 fun x ↦ (hF x).continuousAt
   have hFp : F p = F 0 + q := by simpa using hper 0
-  rw [map_volume_eq_of_lift hφ hFc, ← Measure.map_smul _ AddCircle.measurable_mk'.aemeasurable,
+  rw [map_volume_eq_of_lift hFc.measurable hφ 0, zero_add,
+    ← Measure.map_smul _ AddCircle.measurable_mk'.aemeasurable,
     ← (AddCircle.measurePreserving_mk q (F 0)).map_eq, ← hFp, ← restrict_Ioo_eq_restrict_Ioc]
   refine Measure.map_mono (Measure.le_iff.2 fun s hs ↦ ?_) AddCircle.measurable_mk'
   rw [Measure.restrict_apply hs, _root_.smul_apply, Measure.map_apply hFc.measurable hs,
@@ -178,7 +168,7 @@ theorem volume_le_smul_map_volume_of_lift {M : ℝ} (hMF : ∀ x, F' x ≤ M) :
   have hm : Measurable F' := hderiv ▸ measurable_deriv F
   have hA : MeasurableSet A := ((hFc.measurable hs).inter measurableSet_Ioc).inter
     (measurableSet_le measurable_const hm)
-  -- At the last crossing the right-hand slopes are nonnegative.
+  -- At the last crossing the lift has a local minimum on the right.
   have hsub : s ∩ Ioo (F 0) (F p) ⊆ F '' A := by
     rintro y ⟨hy, h₀, hp'⟩
     obtain ⟨x, hx, hxy, hlast⟩ :=
@@ -186,10 +176,11 @@ theorem volume_le_smul_map_volume_of_lift {M : ℝ} (hMF : ∀ x, F' x ≤ M) :
     have hx₀ := hx.1.lt_of_ne (by rintro rfl; exact h₀.ne hxy)
     have hxp := hx.2.lt_of_ne (by rintro rfl; exact hp'.ne hxy.symm)
     refine ⟨x, ⟨⟨by rwa [mem_preimage, hxy], hx₀, hx.2⟩, ?_⟩, hxy⟩
-    apply ge_of_tendsto (hasDerivAt_iff_tendsto_slope_left_right.mp (hF x)).2
-    filter_upwards [Ioc_mem_nhdsGT hxp] with z hz
-    rw [slope_nonneg_iff_of_le hz.1.le, hxy]
-    exact hlast z (Ioc_subset_Icc_self hz)
+    have hmin : IsLocalMinOn F (Ici x) x := by
+      filter_upwards [Icc_mem_nhdsGE hxp] with z hz
+      rw [hxy]
+      exact hlast z hz
+    exact hmin.hasDerivWithinAt_Ici_nonneg (hF x).hasDerivWithinAt
   calc
     _ ≤ volume (F '' A) := measure_mono hsub
     _ ≤ ∫⁻ x in A, ENNReal.ofReal |(ContinuousLinearMap.toSpanSingleton ℝ (F' x)).det| :=
