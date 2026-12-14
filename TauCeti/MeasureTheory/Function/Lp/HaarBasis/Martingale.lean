@@ -36,8 +36,8 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E
 omit [CompleteSpace E] in
 /-- Transforming the ordered Haar partial-sum path multiplies its individual
 coefficients, including the mean coefficient at index zero. -/
-theorem scalarTransform_sum_range_haarFun_smul {𝕜 : Type*} [NormedField 𝕜]
-    [NormedSpace 𝕜 E] [SMulCommClass 𝕜 ℝ E] (v : ℕ → E) (c : ℕ → 𝕜) (n : ℕ) :
+theorem scalarTransform_sum_range_haarFun_smul {𝕜 : Type*} [SMul 𝕜 E]
+    [SMulCommClass 𝕜 ℝ E] (v : ℕ → E) (c : ℕ → 𝕜) (n : ℕ) :
     scalarTransform (fun j _ ↦ c j)
       (fun j (x : I) ↦ ∑ k ∈ Finset.range (j + 1), haarFun k x • v k) n =
       fun x ↦ ∑ k ∈ Finset.range (n + 1), haarFun k x • c k • v k := by
