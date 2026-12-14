@@ -153,6 +153,13 @@ theorem isAnalyticFamilyAt (h : IsUniformization e) (z : V) :
     IsAnalyticFamilyAt (fun z ↦ mapAlgHom (IsScalarTower.toAlgHom k R ℂ) (e z).toMul) z :=
   (h.isAnalyticImmersionAt z).isAnalyticFamilyAt
 
+/-- A `ℤ`-submodule that is the kernel of a uniformisation is discrete. -/
+theorem discreteTopology (h : IsUniformization e) {L : Submodule ℤ V}
+    (hL : e.ker = L.toAddSubgroup) : DiscreteTopology L := by
+  have h' := h.discreteTopology_ker
+  rw [hL] at h'
+  exact inferInstanceAs (DiscreteTopology L.toAddSubgroup)
+
 /-- A discrete `ℤ`-submodule that is the kernel of a uniformisation is a full lattice. -/
 theorem isZLattice (h : IsUniformization e) {L : Submodule ℤ V} [DiscreteTopology L]
     (hL : e.ker = L.toAddSubgroup) : IsZLattice ℝ L :=
