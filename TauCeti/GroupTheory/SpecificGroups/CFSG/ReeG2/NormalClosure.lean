@@ -5,10 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.GroupTheory.Commutator.Basic
 public import TauCeti.GroupTheory.SpecificGroups.CFSG.ReeG2.Borel
 import Mathlib.NumberTheory.LegendreSymbol.QuadraticChar.Basic
 import TauCeti.FieldTheory.Finite.Nonsquare
+import TauCeti.FieldTheory.Finite.PowNeOne
+import all TauCeti.Algebra.Lie.G2.ShortRoot.IntegralToralClosure.LongestWeyl
 
 /-!
 # The normal closure of the unipotent subgroup of the Ree G₂ fixed-point group
@@ -108,9 +109,9 @@ private theorem commutatorElement_fixedTorus_neg_one_fixedUnipotent (x y z : d.v
   · linear_combination (x * x ^ 3 ^ (d.toSuzukiReeIndex.halfExponent + 1)) * h3
   · linear_combination (-z - x * y) * h3
 
-/-- Some nonzero element `t` of the fixed field has `t ^ s ≠ t`, with `s = 3^(m+1)`: the
-exponent `s - 1` is positive and less than the order `q - 1` of the cyclic group of nonzero
-elements, because `1 ≤ m`. -/
+/-- Some nonzero element `t` of the fixed field has `t ^ s ≠ t`, with `s = 3^(m+1)`: the field
+has `q = 3^(2m+1)` elements and `1 < s < q`, because `1 ≤ m`, so this is
+`TauCeti.FiniteField.exists_ne_zero_pow_ne_pow` with the exponents `1` and `s`. -/
 private theorem exists_pow_three_pow_ne :
     ∃ t : d.val.fixedFieldˣ, t ^ 3 ^ (d.toSuzukiReeIndex.halfExponent + 1) ≠ t := by
   have hm : d.toSuzukiReeIndex.halfExponent ≠ 0 := by
@@ -122,15 +123,14 @@ private theorem exists_pow_three_pow_ne :
     Nat.pow_lt_pow_right (by norm_num) (by lia)
   have hone : 1 < 3 ^ (d.toSuzukiReeIndex.halfExponent + 1) :=
     Nat.one_lt_pow (by lia) (by norm_num)
-  have hcard :
-      Nat.card d.val.fixedFieldˣ = 3 ^ (2 * d.toSuzukiReeIndex.halfExponent + 1) - 1 := by
-    rw [Nat.card_units, d.val.card_fixedField, d.fieldOrder_eq_three_pow,
+  have hcard : Nat.card d.val.fixedField = 3 ^ (2 * d.toSuzukiReeIndex.halfExponent + 1) := by
+    rw [d.val.card_fixedField, d.fieldOrder_eq_three_pow,
       d.toSuzukiReeIndex.fieldExponent_eq_two_mul_halfExponent_add_one]
-  obtain ⟨t, ht⟩ := exists_pow_ne_one_of_isCyclic (G := d.val.fixedFieldˣ)
-    (k := 3 ^ (d.toSuzukiReeIndex.halfExponent + 1) - 1) (by lia) (by lia)
-  refine ⟨t, fun h ↦ ht ?_⟩
-  rw [← Nat.sub_add_cancel hone.le, pow_succ] at h
-  exact mul_eq_right.mp h
+  obtain ⟨a, ha0, ha⟩ := FiniteField.exists_ne_zero_pow_ne_pow (F := d.val.fixedField) hone
+    (by lia)
+  refine ⟨Units.mk0 a ha0, fun h ↦ ha ?_⟩
+  rw [pow_one]
+  simpa using (congrArg Units.val h).symm
 
 /-- The elements `u(0, y, 0)` lie in the derived subgroup of the Borel subgroup: with `h(t)` a
 torus element such that `t ^ s ≠ t`, they are the commutators of `h(t)` with the elements
@@ -155,6 +155,7 @@ private theorem fixedUnipotent_zero_mem_commutator_fixedBorelSubgroup (y : d.val
 
 /-- **The derived subgroup of the Borel subgroup of the Ree fixed-point group is its unipotent
 subgroup.** -/
+@[simp]
 theorem commutator_fixedBorelSubgroup :
     ⁅d.fixedBorelSubgroup, d.fixedBorelSubgroup⁆ = d.fixedUnipotentSubgroup := by
   refine le_antisymm (Subgroup.commutator_le.mpr fun g hg g' hg' ↦ ?_) fun g hg ↦ ?_
@@ -188,10 +189,13 @@ theorem commutator_fixedBorelSubgroup :
 
 /-! ### Two relations between the Weyl representative and unipotent elements -/
 
-/-- The antidiagonal matrix over `ZMod 3` with entries `1, -1, 1, -1, 1, -1, 1`, whose image over
-an algebra is the matrix of the longest Weyl representative. -/
+/-- The reduction modulo three of the integral matrix of the longest Weyl representative: the
+antidiagonal matrix over `ZMod 3` with entries `1, -1, 1, -1, 1, -1, 1`, whose image over an
+algebra is the matrix of the longest Weyl representative. The two relations below are checked
+by evaluating it in the kernel, which is why this file imports the body of the integral matrix
+with `import all`. -/
 private def longestWeylMatrixModThree : Matrix (Fin 7) (Fin 7) (ZMod 3) :=
-  Matrix.of fun a b ↦ if b = a.rev then (-1) ^ (a : ℕ) else 0
+  IntegralToralClosure.longestWeylPointMatrix.map (Int.castRingHom (ZMod 3))
 
 /-- The matrix of the Weyl representative of the Ree fixed-point group has its entries in the
 prime field. -/
@@ -200,11 +204,9 @@ private theorem coe_fixedWeylRepresentative_eq_map :
       Matrix (Fin 7) (Fin 7) d.val.Closure) =
         longestWeylMatrixModThree.map (algebraMap (ZMod 3) d.val.Closure) := by
   rw [coe_fixedWeylRepresentative, PrimeField.coe_longestWeylPoint,
-    IntegralToralClosure.coe_longestWeylPoint]
+    IntegralToralClosure.coe_longestWeylPoint, longestWeylMatrixModThree]
   ext a b
-  rw [map_apply, map_apply, longestWeylMatrixModThree, of_apply,
-    IntegralToralClosure.longestWeylPointMatrix_apply]
-  split_ifs <;> simp
+  rw [map_apply, map_apply, map_apply, eq_intCast, eq_intCast, map_intCast]
 
 /-- The matrix of the torus element `h(-1)` of the Ree fixed-point group is diagonal with entries
 `-1, 1, -1, 1, -1, 1, -1`. -/
