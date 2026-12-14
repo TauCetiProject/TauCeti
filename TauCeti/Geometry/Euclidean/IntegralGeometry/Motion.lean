@@ -53,6 +53,14 @@ noncomputable section
 open MeasureTheory Metric Set Function
 open Matrix.UnitaryGroup (toLinearIsometryEquiv)
 
+/-- The image of a fixed vector under a unitary matrix depends continuously on the matrix. -/
+theorem Matrix.UnitaryGroup.continuous_toLinearIsometryEquiv_apply
+    {ι 𝕜 : Type*} [Fintype ι] [DecidableEq ι] [RCLike 𝕜] (x : EuclideanSpace 𝕜 ι) :
+    Continuous fun g : Matrix.unitaryGroup ι 𝕜 ↦ toLinearIsometryEquiv g x := by
+  simpa only [ContinuousLinearEquiv.coe_coe, LinearIsometryEquiv.coe_toContinuousLinearEquiv]
+    using (Matrix.UnitaryGroup.continuous_toLinearIsometryEquiv (ι := ι) (𝕜 := 𝕜)).clm_apply
+      (continuous_const (y := x))
+
 namespace TauCeti
 
 variable {d : ℕ}
@@ -190,13 +198,9 @@ equivalence: its second component is the image of `x` under the motion, and its 
 shear of `-x`. -/
 private def motionShear (x : EuclideanSpace ℝ (Fin d)) :
     Matrix.orthogonalGroup (Fin d) ℝ × EuclideanSpace ℝ (Fin d) ≃ᵐ
-      Matrix.orthogonalGroup (Fin d) ℝ × EuclideanSpace ℝ (Fin d) := by
-  have hc : Continuous fun g : Matrix.orthogonalGroup (Fin d) ℝ ↦
-      toLinearIsometryEquiv g x := by
-    simpa only [Function.comp_def, motion_zero] using
-      (continuous_motion (d := d)).comp (f := fun g ↦ (g, 0, x)) (continuous_id.prodMk
-        (continuous_const.prodMk continuous_const))
-  exact (prodVAddHomeomorph (fun g ↦ toLinearIsometryEquiv g x) hc).toMeasurableEquiv
+      Matrix.orthogonalGroup (Fin d) ℝ × EuclideanSpace ℝ (Fin d) :=
+  (prodVAddHomeomorph (fun g ↦ toLinearIsometryEquiv g x)
+    (Matrix.UnitaryGroup.continuous_toLinearIsometryEquiv_apply x)).toMeasurableEquiv
 
 private theorem motionShear_apply (x : EuclideanSpace ℝ (Fin d))
     (p : Matrix.orthogonalGroup (Fin d) ℝ × EuclideanSpace ℝ (Fin d)) :

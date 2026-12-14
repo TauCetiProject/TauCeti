@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Euclidean.IntegralGeometry.Motion
+import TauCeti.Analysis.InnerProductSpace.PiL2
 import TauCeti.Data.Fintype.Fin
 
 /-!
@@ -155,26 +156,25 @@ the Euclidean norm of `y` is at most `r`: the point of the flat nearest to `0` h
 coordinates of `y` for `i ≥ k` and `0` for `i < k`. -/
 theorem standardFlat_inter_closedBall_nonempty_iff (y : {i : Fin d // k ≤ i.val} → ℝ) (r : ℝ) :
     (standardFlat k y ∩ closedBall 0 r).Nonempty ↔ ‖WithLp.toLp 2 y‖ ≤ r := by
-  have hsplit := fun x : EuclideanSpace ℝ (Fin d) ↦
-    Fintype.sum_subtype_add_sum_subtype (fun i : Fin d ↦ k ≤ i.val) fun i ↦ x i ^ 2
+  let e := EuclideanSpace.sumComplEquivProd ℝ (fun i : Fin d ↦ k ≤ i.val)
+  have hmem (x : EuclideanSpace ℝ (Fin d)) :
+      x ∈ standardFlat k y ↔ (e x).1 = WithLp.toLp 2 y := by
+    rw [mem_standardFlat, PiLp.ext_iff]
+    exact forall_congr' fun i ↦ by rw [show (e x).1 i = x i.val from
+      EuclideanSpace.sumComplEquivProd_apply_fst x i, PiLp.toLp_apply]
+  have hsplit := EuclideanSpace.norm_fst_sumComplEquivProd_sq_add_norm_snd_sq
+    (𝕜 := ℝ) (p := fun i : Fin d ↦ k ≤ i.val)
   constructor
   · rintro ⟨x, hx, hxr⟩
-    rw [mem_closedBall_zero_iff] at hxr
-    refine le_trans ?_ hxr
-    rw [← sq_le_sq₀ (norm_nonneg _) (norm_nonneg _), EuclideanSpace.real_norm_sq_eq,
-      EuclideanSpace.real_norm_sq_eq, ← hsplit x]
-    simp only [← mem_standardFlat.1 hx]
-    exact le_add_of_nonneg_right (Finset.sum_nonneg fun i _ ↦ sq_nonneg _)
+    refine le_trans ?_ (mem_closedBall_zero_iff.1 hxr)
+    rw [← sq_le_sq₀ (norm_nonneg _) (norm_nonneg _), ← hsplit x, ← (hmem x).1 hx]
+    exact le_add_of_nonneg_right (sq_nonneg _)
   · intro hy
-    refine ⟨WithLp.toLp 2 fun j ↦ if hj : k ≤ j.val then y ⟨j, hj⟩ else 0,
-      mem_standardFlat.2 fun i ↦ by rw [WithLp.ofLp_toLp, dite_eq_left i.property],
-      mem_closedBall_zero_iff.2 (le_trans (le_of_eq ?_) hy)⟩
-    rw [← sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _), EuclideanSpace.real_norm_sq_eq,
-      EuclideanSpace.real_norm_sq_eq, ← hsplit]
-    refine (add_eq_left.2 (Finset.sum_eq_zero fun i _ ↦ ?_)).trans
-      (Finset.sum_congr rfl fun i _ ↦ ?_)
-    · rw [WithLp.ofLp_toLp, dite_eq_right i.property, sq, zero_mul]
-    · rw [WithLp.ofLp_toLp, WithLp.ofLp_toLp, dite_eq_left i.property]
+    refine ⟨e.symm (WithLp.toLp 2 y, 0), (hmem _).2 ?_, mem_closedBall_zero_iff.2 ?_⟩
+    · rw [e.apply_symm_apply]
+    · refine le_trans (le_of_eq ?_) hy
+      rw [← sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _), ← hsplit]
+      simp [e]
 
 /-- The affine flat `ϑ (L_k + y)` meets the closed ball of radius `r` about `0` if and only if the
 Euclidean norm of `y` is at most `r`. -/
@@ -217,13 +217,10 @@ theorem measurePreserving_flatMeasure_motion (h : Matrix.orthogonalGroup (Fin d)
       (flatMeasure d k) (flatMeasure d k) := by
   have hc : Continuous fun g : Matrix.orthogonalGroup (Fin d) ℝ ↦
       fun i : {i : Fin d // k ≤ i.val} ↦ ((toLinearIsometryEquiv (h * g)).symm s).ofLp i.val := by
-    have h1 := (Matrix.UnitaryGroup.continuous_toLinearIsometryEquiv (ι := Fin d)
-      (𝕜 := ℝ)).clm_apply (continuous_const (y := s))
-    simp only [ContinuousLinearEquiv.coe_coe, LinearIsometryEquiv.coe_toContinuousLinearEquiv]
-      at h1
-    have h2 := h1.comp (f := fun g ↦ (h * g)⁻¹) (continuous_const.mul continuous_id).inv
-    simp only [Function.comp_def, Matrix.UnitaryGroup.toLinearIsometryEquiv_inv_apply] at h2
-    exact continuous_pi fun i ↦ (PiLp.continuous_apply 2 _ i.val).comp h2
+    have hrot := (Matrix.UnitaryGroup.continuous_toLinearIsometryEquiv_apply s).comp
+      (f := fun g ↦ (h * g)⁻¹) (continuous_const.mul continuous_id).inv
+    simp only [Function.comp_def, Matrix.UnitaryGroup.toLinearIsometryEquiv_inv_apply] at hrot
+    exact continuous_pi fun i ↦ (PiLp.continuous_apply 2 _ i.val).comp hrot
   have hm : Measurable (uncurry fun (g : Matrix.orthogonalGroup (Fin d) ℝ)
       (y : {i : Fin d // k ≤ i.val} → ℝ) ↦
         y + fun i ↦ ((toLinearIsometryEquiv (h * g)).symm s).ofLp i.val) :=
