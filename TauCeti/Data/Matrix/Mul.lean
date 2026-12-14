@@ -26,9 +26,10 @@ zero. Two nonzero matrices `A` and `B` have a common vector `u` with `A *ᵥ u �
 `u ᵥ* B ≠ 0`: if `u₁` and `u₂` each work for one matrix only, then `u₁ + u₂` works for both.
 A submatrix of a product can be computed through part of the inner index, provided the
 relevant rows of the left factor, or the relevant columns of the right factor, vanish off that
-part. Products of matrices respect gradings of their indices: the identity matrix and a product of
-degree-preserving matrices are degree-preserving, and a product of matrices intertwining square
-matrices intertwines them.
+part. If no nonzero entry of a square matrix leaves a set of indices, the diagonal block on that
+set of each power is the power of the diagonal block. Products of matrices respect gradings of
+their indices: the identity matrix and a product of degree-preserving matrices are
+degree-preserving, and a product of matrices intertwining square matrices intertwines them.
 
 Submatrices of an outer product `vecMulVec u v` are outer products of the reindexed vectors.
 The outer product of two constant vectors is the constant matrix of their product.
@@ -79,6 +80,8 @@ symmetric `G` with `K * J = 1` and `G * F = c • 1` has cleared left inverse
   of the right factor.
 * `Matrix.submatrix_val_mul_of_forall`: the same through the inclusions of subtypes, when the
   relevant rows of the left factor vanish off the inner subtype.
+* `Matrix.submatrix_val_pow_of_forall`: the diagonal block of a power on a set of indices that no
+  nonzero entry leaves is the power of the diagonal block.
 * `Matrix.eq_of_mul_apply_ne_zero`: a product of degree-preserving matrices is degree-preserving.
 * `Matrix.eq_of_one_apply_ne_zero`: the identity matrix is degree-preserving.
 * `Matrix.mul_mul_eq_mul_mul_of_mul_eq_mul`: if `D₁ * X = X * D₂` and `D₂ * Y = Y * D₃`, then
@@ -288,6 +291,23 @@ theorem exists_dotProduct_mulVec_mul_vecMul_ne_zero [NoZeroDivisors R] [Fintype 
   exact ⟨u, Pi.single i 1, c, mul_ne_zero (by rwa [single_one_dotProduct]) hc⟩
 
 end NonAssocSemiring
+
+section Semiring
+
+variable {R : Type*} [Semiring R]
+
+/-- If no nonzero entry of a square matrix `M` leads from an index satisfying `p` to an index not
+satisfying `p`, then the diagonal block on `p` of `M ^ k` is the `k`-th power of the diagonal block
+of `M` on `p`. -/
+theorem submatrix_val_pow_of_forall {p : n → Prop} [Fintype {i // p i}] {M : Matrix n n R}
+    (hM : ∀ i j, p i → ¬p j → M i j = 0) (k : ℕ) :
+    (M ^ k).submatrix (Subtype.val : {i // p i} → n) (Subtype.val : {i // p i} → n) =
+      M.submatrix (Subtype.val : {i // p i} → n) (Subtype.val : {i // p i} → n) ^ k := by
+  induction k with
+  | zero => rw [pow_zero, pow_zero, submatrix_one _ Subtype.val_injective]
+  | succ k ih => rw [pow_succ', pow_succ', ← ih, submatrix_val_mul_of_forall M (M ^ k) _ hM]
+
+end Semiring
 
 section ZeroOne
 

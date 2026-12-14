@@ -116,6 +116,11 @@ theorem lipschitzWith_busemann (hγ : Isometry γ) : LipschitzWith 1 (busemann �
     (Eventually.of_forall fun t ↦ (lipschitzWith_busemannApprox γ t).dist_le_mul x y |>.trans_eq
       (by simp))
 
+/-- The increase of a ray's Busemann function between two points is at most their distance. -/
+theorem busemann_le_busemann_add_dist (hγ : Isometry γ) (x y : X) :
+    busemann γ x ≤ busemann γ y + dist x y := by
+  simpa only [NNReal.coe_one, one_mul] using (lipschitzWith_busemann hγ).le_add_mul x y
+
 /-- Distance approximants converge uniformly on any compact set. -/
 theorem tendstoUniformlyOn_busemannApprox (hγ : Isometry γ) {K : Set X}
     (hK : IsCompact K) :
@@ -182,11 +187,32 @@ theorem busemann_add_reverse_apply_line (hℓ : Isometry ℓ) (s : ℝ) :
 
 section Calibration
 
-variable [IsGeodesicSpace X] [ProperSpace X]
+variable [IsGeodesicSpace X]
+
+/-- On each positive-radius sphere there is a point whose increase in Busemann function is
+within any given positive error of the radius. -/
+theorem exists_dist_eq_and_lt_busemann (hγ : Isometry γ) (x : X) {r ε : ℝ}
+    (hr : 0 < r) (hε : 0 < ε) :
+    ∃ y : X, dist x y = r ∧ busemann γ x + r - ε < busemann γ y := by
+  have hnear := (tendsto_order.1 (tendsto_busemannApprox hγ x)).1
+    (busemann γ x - ε) (sub_lt_self _ hε)
+  let T : Ici (0 : ℝ) := ⟨r + dist (γ ⟨0, le_rfl⟩) x, add_nonneg hr.le dist_nonneg⟩
+  obtain ⟨t, htx, ht⟩ := (hnear.and (eventually_ge_atTop T)).exists
+  have hbound := busemannApprox_le_dist hγ t x
+  rw [busemannApprox_apply] at hbound
+  have ht' : r + dist (γ ⟨0, le_rfl⟩) x ≤ (t : ℝ) := Subtype.coe_le_coe.mp ht
+  have hd : r ≤ dist x (γ t) := by
+    rw [dist_comm]
+    linarith
+  obtain ⟨y, hxy, hyt⟩ := IsGeodesicSpace.exists_dist_eq_dist_sub hr.le hd
+  have hy := busemannApprox_le_busemann hγ t y
+  simp only [busemannApprox_apply] at htx hy
+  rw [dist_comm (γ t) y, hyt, dist_comm x (γ t)] at hy
+  exact ⟨y, hxy, by linarith⟩
 
 /-- The Busemann function of an isometric ray attains its full Lipschitz increment on
 every sphere in a proper geodesic space. -/
-theorem exists_dist_eq_and_busemann_eq_add (hγ : Isometry γ) (x : X) {r : ℝ}
+theorem exists_dist_eq_and_busemann_eq_add [ProperSpace X] (hγ : Isometry γ) (x : X) {r : ℝ}
     (hr : 0 < r) : ∃ y : X, dist x y = r ∧ busemann γ y = busemann γ x + r := by
   have hlip := lipschitzWith_busemann hγ
   obtain ⟨y, hy, hmax⟩ := (isCompact_closedBall x r).exists_isMaxOn
@@ -198,22 +224,9 @@ theorem exists_dist_eq_and_busemann_eq_add (hγ : Isometry γ) (x : X) {r : ℝ}
   have hlower : busemann γ x + r ≤ busemann γ y := by
     apply le_of_forall_pos_lt_add
     intro ε hε
-    have hnear := (tendsto_order.1 (tendsto_busemannApprox hγ x)).1
-      (busemann γ x - ε) (sub_lt_self _ hε)
-    let T : Ici (0 : ℝ) := ⟨r + dist (γ ⟨0, le_rfl⟩) x, add_nonneg hr.le dist_nonneg⟩
-    obtain ⟨t, htx, ht⟩ := (hnear.and (eventually_ge_atTop T)).exists
-    have hbound := busemannApprox_le_dist hγ t x
-    rw [busemannApprox_apply] at hbound
-    have ht' : r + dist (γ ⟨0, le_rfl⟩) x ≤ (t : ℝ) := Subtype.coe_le_coe.mp ht
-    have hd : r ≤ dist x (γ t) := by
-      rw [dist_comm]
-      linarith
-    obtain ⟨z, hzx, hzt⟩ := IsGeodesicSpace.exists_dist_eq_dist_sub hr.le hd
+    obtain ⟨z, hzx, hzlower⟩ := exists_dist_eq_and_lt_busemann hγ x hr hε
     have hz : z ∈ Metric.closedBall x r := Metric.mem_closedBall.mpr (by rw [dist_comm, hzx])
     have hzmax : busemann γ z ≤ busemann γ y := hmax hz
-    have hzprior := busemannApprox_le_busemann hγ t z
-    simp only [busemannApprox_apply] at htx hzprior
-    rw [dist_comm (γ t) z, hzt, dist_comm x (γ t)] at hzprior
     linarith
   have hy' := Metric.mem_closedBall.mp hy
   rw [dist_comm y x] at hy'

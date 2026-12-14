@@ -22,7 +22,9 @@ into complex coordinates `V.adeleCoords z`, one for each index and infinite plac
 Euclidean norm on all of them together. A rational vector `y` has the archimedean coordinates
 `V.archCoords y` of its diagonal image, and its length `V.vectorLength y` is their norm. The
 coordinates define a rational linear map with dense image and determine the rational vector, so
-the length is a norm on rational vectors and bounds the coordinates at each infinite place.
+the length is a norm on rational vectors and bounds the coordinates at each infinite place, and
+those of bounded combinations of short vectors
+(`TauCeti.FramedHermitianSpace.norm_inv_frame_mulVec_sum_apply_le`).
 When the archimedean frame is the identity, the coordinates of `y` are the images
 `w.embedding (y i)` (`TauCeti.FramedHermitianSpace.archCoords_apply_eq_embedding`).
 
@@ -305,6 +307,23 @@ theorem norm_inv_frame_mulVec_apply_le_vectorLength (y : ι → E) (i : ι) (w :
       (algebraMap E (InfiniteAdeleRing E) ∘ y)) i w)
   rw [← hnorm, vectorLength_def, ← archCoords_apply]
   exact PiLp.norm_apply_le (V.archCoords y) (i, w)
+
+/-- The local coordinates of `x_∞⁻¹ ∑ c i • z i` at an infinite place `w`, for vectors `z i`
+(`i ∈ κ`) of length at most `δ` and coefficients `c i ∈ E_∞` whose components at `w` have norm at
+most `R`, have norm at most `|κ| R δ`. -/
+theorem norm_inv_frame_mulVec_sum_apply_le {κ : Type*} [Fintype κ] {δ R : ℝ} (z : κ → ι → E)
+    (c : κ → InfiniteAdeleRing E) (hz : ∀ i, V.vectorLength (z i) ≤ δ) (k : ι)
+    (w : InfinitePlace E) (hc : ∀ i, ‖c i w‖ ≤ R) :
+    ‖((↑V.frame.1⁻¹ : Matrix ι ι (InfiniteAdeleRing E)) *ᵥ
+        ∑ i, c i • (algebraMap E (InfiniteAdeleRing E) ∘ z i)) k w‖ ≤
+      Fintype.card κ * R * δ := by
+  simp only [mulVec_sum, mulVec_smul, Finset.sum_apply, Pi.smul_apply, smul_eq_mul]
+  rw [Finset.sum_apply]
+  refine ((norm_sum_le _ _).trans (Finset.sum_le_sum fun i _ ↦ ?_)).trans_eq
+    (by rw [Finset.sum_const, Finset.card_univ, nsmul_eq_mul, mul_assoc])
+  rw [Pi.mul_apply, norm_mul]
+  exact mul_le_mul (hc i) ((V.norm_inv_frame_mulVec_apply_le_vectorLength _ k w).trans (hz i))
+    (norm_nonneg _) ((norm_nonneg _).trans (hc i))
 
 /-- The local Euclidean norm at a single infinite place is bounded by the total length. -/
 theorem norm_archCoordsAt_le_vectorLength (w : InfinitePlace E) (y : ι → E) :
