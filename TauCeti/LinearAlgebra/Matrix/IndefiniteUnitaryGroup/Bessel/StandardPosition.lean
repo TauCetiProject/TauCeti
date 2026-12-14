@@ -42,8 +42,7 @@ section InclusionMatrix
 
 variable {K : Type*} [Zero K] [One K] {ϱ : ℕ} {κ : Type*} [DecidableEq κ]
 
-/-- The matrix whose columns are the basis vectors `x_i` of `X₀`: the standard inclusion of
-`X₀ = K^κ` in the split space. -/
+/-- The standard inclusion of `X₀ = K^κ`: its column at `i` is the basis vector `x_i`. -/
 def besselInclusionMatrix : Matrix (BesselIndex ϱ κ) κ K :=
   (1 : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) K).submatrix (Equiv.refl _)
     fun i ↦ Sum.inr (Sum.inl (Sum.inl i))
@@ -55,15 +54,14 @@ def besselInclusionMatrix : Matrix (BesselIndex ϱ κ) κ K :=
 
 end InclusionMatrix
 
-variable {K : Type*} [Field K] [StarRing K] {ϱ : ℕ} {κ : Type*} [Fintype κ] [DecidableEq κ]
+/-- The inclusion places a vector of `K^κ` in the `x` coordinates and zeros elsewhere. -/
+@[simp] theorem besselInclusionMatrix_mulVec {K : Type*} [NonAssocSemiring K] {ϱ : ℕ}
+    {κ : Type*} [Fintype κ] [DecidableEq κ] (a : κ → K) :
+    besselInclusionMatrix *ᵥ a =
+      (Sum.elim 0 (Sum.elim (Sum.elim a 0) 0) : BesselIndex ϱ κ → K) := by
+  ext (i | (i | ⟨⟩) | i) <;> simp [mulVec, dotProduct, eq_comm]
 
-omit [StarRing K] [Fintype κ] in
-/-- `besselFrameMatrix` is the frame matrix `E` of `besselFrame_selfGram`. -/
-private theorem besselFrameMatrix_eq_submatrix :
-    (besselFrameMatrix : Matrix (BesselIndex ϱ κ) (Fin (ϱ + 1)) K) =
-      (1 : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) K).submatrix (Equiv.refl _) besselFrame := by
-  ext i j
-  simp [Matrix.one_apply]
+variable {K : Type*} [Field K] [StarRing K] {ϱ : ℕ} {κ : Type*} [Fintype κ] [DecidableEq κ]
 
 variable (K ϱ κ) in
 /-- The standard frame `e₀, …, e_{ϱ-1}, z` and the standard inclusion of `X₀` form a position of
@@ -79,9 +77,7 @@ theorem isUnitaryPosition_besselFrameMatrix :
   gram_eq_zero a b hab := by
     rw [besselFrameMatrix_eq_submatrix, besselFrame_selfGram, single_apply_of_ne]
     tauto
-  gram_last := Or.inr <| by
-    rw [besselFrameMatrix_eq_submatrix, besselFrame_selfGram]
-    simp
+  gram_last := Or.inr <| by rw [besselFrameMatrix_eq_submatrix, besselFrame_selfGram]; simp
   isometry := by
     simp only [besselInclusionMatrix, conjTranspose_submatrix, conjTranspose_one, Equiv.coe_refl,
       Matrix.submatrix_mul_mul_submatrix, Matrix.one_mul, Matrix.mul_one]
@@ -95,10 +91,8 @@ theorem isUnitaryPosition_besselFrameMatrix :
     induction a using Fin.lastCases <;> simp
 
 /-- **Carrying a position to the standard frame.** Over a field whose involution is not the
-identity, every position `(v, i₀)` of `U(κ)` in the unitary group of `splitGram ϱ (middleGram 1)`
-whose last vector has norm `-1` is carried by some `x` of that unitary group to the standard
-position: `x i₀` is the standard inclusion of `X₀` and `x v` is the standard frame
-`e₀, …, e_{ϱ-1}, z`. -/
+identity, every position `(v, i₀)` of `U(κ)` in `U(splitGram ϱ (middleGram 1))` whose last vector
+has norm `-1` is carried by some `x` of that group to the standard frame and inclusion. -/
 theorem IsUnitaryPosition.exists_mul_eq_besselFrameMatrix (hσ : ∃ z : K, star z ≠ z)
     {v : Matrix (BesselIndex ϱ κ) (Fin (ϱ + 1)) K} {i₀ : Matrix (BesselIndex ϱ κ) κ K}
     (hP : IsUnitaryPosition (splitGram ϱ (middleGram (κ := κ) (1 : K))) 1 ϱ v i₀)
