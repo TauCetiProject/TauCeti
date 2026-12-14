@@ -240,10 +240,8 @@ theorem closure_span_exp (hW : IsIsonormal W P) :
     refine Submodule.topologicalClosure_minimal _ (Submodule.span_le.2 ?_) hW.isClosed_gaussianL2
     rintro _ ⟨h, rfl⟩
     rw [SetLike.mem_coe, mem_gaussianL2_iff]
-    have hWh : Measurable[isonormalSigma W] (W h) := by
-      rw [isonormalSigma_def]
-      exact Probability.measurable_blockSigma_of_mem (Set.mem_univ h)
-    exact hWh.exp.aestronglyMeasurable.congr (MemLp.coeFn_toLp _).symm
+    exact (measurable_isonormalSigma_apply W h).exp.aestronglyMeasurable.congr
+      (MemLp.coeFn_toLp _).symm
   refine le_antisymm hK fun F hF ↦ ?_
   -- Split `F` along `K` and its orthogonal complement inside `gaussianL2 W P`.
   rw [← Submodule.sup_orthogonal_inf_of_hasOrthogonalProjection hK] at hF
