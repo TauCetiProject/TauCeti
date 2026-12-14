@@ -17,7 +17,7 @@ the formula fails over `ℤ`: `D_0 = 2`, while the sum is `dicksonCoeff 0 0 = 0`
 
 ## Main definitions
 
-* `TauCeti.dicksonCoeff n i`: the natural number `n * C(n - i, i) / (n - i)`.
+* `TauCeti.dicksonCoeff n i`: the natural number `(n * C(n - i, i)) / (n - i)`.
 
 ## Main statements
 
