@@ -19,12 +19,15 @@ measures equal `n`.
 * `sensitivity_eq_of_sensitivityAt_eq`, `blockSensitivity_eq_of_sensitivityAt_eq`,
   `certComplexity_eq_of_sensitivityAt_eq`, `decisionTreeDepth_eq_of_sensitivityAt_eq`: an input
   of sensitivity `n` forces `s(f) = bs(f) = C(f) = D(f) = n`.
-* `sensitivityAt_or_false`: the OR function on `n` variables has sensitivity `n` at the input
-  with all variables `false`; `sensitivity_or`, `blockSensitivity_or`, `certComplexity_or` and
-  `decisionTreeDepth_or` give the four measures of OR.
-* `sensitivityAt_and_true`: the AND function on `n` variables has sensitivity `n` at the input
-  with all variables `true`; `sensitivity_and`, `blockSensitivity_and`, `certComplexity_and` and
-  `decisionTreeDepth_and` give the four measures of AND.
+* `sensitivityAt_eq_iff_forall_bitFlip_ne`: the sensitivity at `x` is `n` if and only if each
+  bit flip at `x` changes the value of `f`.
+* `orFn` and `andFn`: the OR and the AND functions on `n` variables.
+* `sensitivityAt_orFn_false`: the OR function on `n` variables has sensitivity `n` at the input
+  with all variables `false`; `sensitivity_orFn`, `blockSensitivity_orFn`, `certComplexity_orFn`
+  and `decisionTreeDepth_orFn` give the four measures of OR.
+* `sensitivityAt_andFn_true`: the AND function on `n` variables has sensitivity `n` at the input
+  with all variables `true`; `sensitivity_andFn`, `blockSensitivity_andFn`,
+  `certComplexity_andFn` and `decisionTreeDepth_andFn` give the four measures of AND.
 
 ## References
 
@@ -63,60 +66,88 @@ theorem decisionTreeDepth_eq_of_sensitivityAt_eq (hx : sensitivityAt f x = n) :
   (decisionTreeDepth_le f).antisymm <|
     (certComplexity_eq_of_sensitivityAt_eq hx).ge.trans (certComplexity_le_decisionTreeDepth f)
 
+/-- The sensitivity of `f` at `x` is `n` if and only if each bit flip at `x` changes the value
+of `f`. -/
+theorem sensitivityAt_eq_iff_forall_bitFlip_ne :
+    sensitivityAt f x = n ↔ ∀ i, f (bitFlip i x) ≠ f x := by
+  simpa [sensitivityAt_eq_card] using
+    card_filter_eq_iff (s := univ) (p := fun i => f (flipBlock x {i}) ≠ f x)
+
+variable (n) in
+/-- The OR function on `n` variables: its value is `true` if and only if some variable is
+`true`. -/
+def orFn (x : Fin n → Bool) : Bool :=
+  decide (∃ i, x i = true)
+
+/-- The value of `orFn n` at `x` is `true` if and only if some variable is `true`. -/
+@[simp]
+theorem orFn_eq_true_iff : orFn n x = true ↔ ∃ i, x i = true :=
+  decide_eq_true_iff
+
+variable (n) in
+/-- The AND function on `n` variables: its value is `true` if and only if each variable is
+`true`. -/
+def andFn (x : Fin n → Bool) : Bool :=
+  decide (∀ i, x i = true)
+
+/-- The value of `andFn n` at `x` is `true` if and only if each variable is `true`. -/
+@[simp]
+theorem andFn_eq_true_iff : andFn n x = true ↔ ∀ i, x i = true :=
+  decide_eq_true_iff
+
 /-- The OR function on `n` variables has sensitivity `n` at the input with all variables
 `false`. -/
-theorem sensitivityAt_or_false :
-    sensitivityAt (fun x : Fin n → Bool => decide (∃ i, x i = true)) (fun _ => false) = n := by
-  rw [sensitivityAt_eq_card, filter_true_of_mem, card_univ, Fintype.card_fin]
-  intro i _
-  have hi : bitFlip i (fun _ : Fin n => false) i = true := by simp [bitFlip_apply_self]
-  simpa [flipBlock_singleton] using ⟨i, hi⟩
+theorem sensitivityAt_orFn_false : sensitivityAt (orFn n) (fun _ => false) = n :=
+  sensitivityAt_eq_iff_forall_bitFlip_ne.2 fun i h => by
+    have hi : orFn n (bitFlip i fun _ => false) = true :=
+      orFn_eq_true_iff.2 ⟨i, by simp [bitFlip_apply_self]⟩
+    simp [h] at hi
 
 /-- The OR function on `n` variables has sensitivity `n`. -/
-theorem sensitivity_or : sensitivity (fun x : Fin n → Bool => decide (∃ i, x i = true)) = n :=
-  sensitivity_eq_of_sensitivityAt_eq sensitivityAt_or_false
+@[simp]
+theorem sensitivity_orFn : sensitivity (orFn n) = n :=
+  sensitivity_eq_of_sensitivityAt_eq sensitivityAt_orFn_false
 
 /-- The OR function on `n` variables has block sensitivity `n`. -/
-theorem blockSensitivity_or :
-    blockSensitivity (fun x : Fin n → Bool => decide (∃ i, x i = true)) = n :=
-  blockSensitivity_eq_of_sensitivityAt_eq sensitivityAt_or_false
+@[simp]
+theorem blockSensitivity_orFn : blockSensitivity (orFn n) = n :=
+  blockSensitivity_eq_of_sensitivityAt_eq sensitivityAt_orFn_false
 
 /-- The OR function on `n` variables has certificate complexity `n`. -/
-theorem certComplexity_or :
-    certComplexity (fun x : Fin n → Bool => decide (∃ i, x i = true)) = n :=
-  certComplexity_eq_of_sensitivityAt_eq sensitivityAt_or_false
+@[simp]
+theorem certComplexity_orFn : certComplexity (orFn n) = n :=
+  certComplexity_eq_of_sensitivityAt_eq sensitivityAt_orFn_false
 
 /-- The OR function on `n` variables has decision tree depth `n`. -/
-theorem decisionTreeDepth_or :
-    decisionTreeDepth (fun x : Fin n → Bool => decide (∃ i, x i = true)) = n :=
-  decisionTreeDepth_eq_of_sensitivityAt_eq sensitivityAt_or_false
+@[simp]
+theorem decisionTreeDepth_orFn : decisionTreeDepth (orFn n) = n :=
+  decisionTreeDepth_eq_of_sensitivityAt_eq sensitivityAt_orFn_false
 
 /-- The AND function on `n` variables has sensitivity `n` at the input with all variables
 `true`. -/
-theorem sensitivityAt_and_true :
-    sensitivityAt (fun x : Fin n → Bool => decide (∀ i, x i = true)) (fun _ => true) = n := by
-  rw [sensitivityAt_eq_card, filter_true_of_mem, card_univ, Fintype.card_fin]
-  intro i _
-  have hi : bitFlip i (fun _ : Fin n => true) i = false := by simp [bitFlip_apply_self]
-  simpa [flipBlock_singleton] using ⟨i, hi⟩
+theorem sensitivityAt_andFn_true : sensitivityAt (andFn n) (fun _ => true) = n :=
+  sensitivityAt_eq_iff_forall_bitFlip_ne.2 fun i h => by
+    have hi : andFn n (bitFlip i fun _ => true) = true := by simp [h]
+    simpa [bitFlip_apply_self] using andFn_eq_true_iff.1 hi i
 
 /-- The AND function on `n` variables has sensitivity `n`. -/
-theorem sensitivity_and : sensitivity (fun x : Fin n → Bool => decide (∀ i, x i = true)) = n :=
-  sensitivity_eq_of_sensitivityAt_eq sensitivityAt_and_true
+@[simp]
+theorem sensitivity_andFn : sensitivity (andFn n) = n :=
+  sensitivity_eq_of_sensitivityAt_eq sensitivityAt_andFn_true
 
 /-- The AND function on `n` variables has block sensitivity `n`. -/
-theorem blockSensitivity_and :
-    blockSensitivity (fun x : Fin n → Bool => decide (∀ i, x i = true)) = n :=
-  blockSensitivity_eq_of_sensitivityAt_eq sensitivityAt_and_true
+@[simp]
+theorem blockSensitivity_andFn : blockSensitivity (andFn n) = n :=
+  blockSensitivity_eq_of_sensitivityAt_eq sensitivityAt_andFn_true
 
 /-- The AND function on `n` variables has certificate complexity `n`. -/
-theorem certComplexity_and :
-    certComplexity (fun x : Fin n → Bool => decide (∀ i, x i = true)) = n :=
-  certComplexity_eq_of_sensitivityAt_eq sensitivityAt_and_true
+@[simp]
+theorem certComplexity_andFn : certComplexity (andFn n) = n :=
+  certComplexity_eq_of_sensitivityAt_eq sensitivityAt_andFn_true
 
 /-- The AND function on `n` variables has decision tree depth `n`. -/
-theorem decisionTreeDepth_and :
-    decisionTreeDepth (fun x : Fin n → Bool => decide (∀ i, x i = true)) = n :=
-  decisionTreeDepth_eq_of_sensitivityAt_eq sensitivityAt_and_true
+@[simp]
+theorem decisionTreeDepth_andFn : decisionTreeDepth (andFn n) = n :=
+  decisionTreeDepth_eq_of_sensitivityAt_eq sensitivityAt_andFn_true
 
 end TauCeti
