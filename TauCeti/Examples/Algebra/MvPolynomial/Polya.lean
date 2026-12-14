@@ -30,8 +30,8 @@ The coefficient of `x^a y^b`, `a + b = N + 2`, in `(x + y)^N f_c` is, times `a! 
 `c = 2k / (k + 1)` this vanishes for `N = 2k`, where `(2 - c) (N + 2) = 4`: the bound is attained
 for every even `N` (`TauCeti.PolyaChecks.coeff_sum_X_pow_mul_quadratic_eq_zero`), so the
 Powers–Reznick bound cannot be improved in degree `2`. The cases `c = 1` (`N > 2`) and
-`c = 19/10` (`N > 38`) are worked out below. For `c = 2`, `f_2 = (x - y)²`
-vanishes on the simplex, and every `(x + y)^N (x - y)²` has a negative coefficient.
+`c = 19/10` (`N > 38`) are worked out below. For `c = 2`, `f_2 = (x - y)²` has the zero
+`(1/2, 1/2)` on the simplex, and every `(x + y)^N (x - y)²` has a negative coefficient.
 
 ## References
 
@@ -79,7 +79,7 @@ theorem quadratic_eq_monomial_add (c : ℝ) :
   ring
 
 /-- Its coefficients are `1`, `-c`, `1` at `x²`, `x y`, `y²`, and at most `L = 1` times the
-multinomial coefficients `2, 1, 1` when `|c| ≤ 2`. -/
+multinomial coefficients `1, 2, 1` when `|c| ≤ 2`. -/
 theorem abs_coeff_quadratic_le {c : ℝ} (hc : |c| ≤ 2) (α : Fin 2 →₀ ℕ) :
     |(quadratic c).coeff α| ≤ 1 * Nat.multinomial Finset.univ α := by
   classical
@@ -153,7 +153,7 @@ theorem coeff_sum_X_pow_mul_quadratic_mul_factorial (c : ℝ) {N a b : ℕ} (h :
   ring
 
 /-- **The Powers–Reznick bound is attained in degree `2`.** For `c = 2k / (k + 1)` the bound
-`4 < (2 - c) (N + 2)` fails exactly at `N = 2k`, where it is an equality, and there the
+`4 < (2 - c) (N + 2)` holds exactly when `N > 2k`; at `N = 2k` it is an equality, and there the
 coefficient of `x^(k+1) y^(k+1)` in `(x + y)^(2k) (x² - c x y + y²)` is `0`. -/
 theorem coeff_sum_X_pow_mul_quadratic_eq_zero (k : ℕ) :
     ((∑ i, X i) ^ (2 * k) * quadratic (2 * k / (k + 1))).coeff
