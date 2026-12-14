@@ -28,12 +28,13 @@ the connection form of a `G`-invariant metric for a locally free action
   `Bundle.Trivial X G`, it is a connection form
   (`TauCeti.isConnectionForm_mpullback_diffeomorphProd_sliceConnectionForm`), since `π` reverses
   the action (`TauCeti.PrincipalBundle.isConnectionForm_mpullback_of_apply_op_smul_eq_inv_smul`);
-* **invariant under the arrows**. A local bisection of the arrows near `x` is a pair of maps
+* **invariant under the arrows**. A local section of the arrows near `x` is a pair of maps
   `τ : X → X` and `b : X → G` with `b x' • σ x' = σ (τ x')` near `x`; it acts near `(x, t)` by
   `ψ(x', t') = (τ x', b x' t')`, with `π ∘ ψ = π`, so `π^* A` is invariant under `ψ`
   (`TauCeti.sliceConnectionForm_apply_mfderiv_of_eventually_smul_eq`). When the slice map
   `(h, y) ↦ h • σ y` is a local diffeomorphism, every arrow `h : x ⟶ y` lies on such a local
-  bisection (`exists_contMDiffAt_smul_eq_of_isLocalDiffeomorph_smul` in the namespace
+  section, with `τ` and `b` smooth at `x`
+  (`exists_contMDiffAt_smul_eq_of_isLocalDiffeomorph_smul` in the namespace
   `CategoryTheory.InducedCategory`), whose action sends `(x, t)` to the image `(y, h t)` of
   `(x, t)` under the arrow and preserves `π^* A` there
   (`TauCeti.exists_sliceConnectionForm_act_apply_mfderiv`). More generally `π^* A` is invariant
@@ -66,9 +67,9 @@ is trivial.
 * `TauCeti.sliceConnectionForm_apply_mfderiv_of_eventuallyEq`: `π^* A` is invariant under every
   map commuting with `π` near a point.
 * `TauCeti.sliceConnectionForm_apply_mfderiv_of_eventually_smul_eq`: `π^* A` is invariant under
-  the action of local bisections of the arrows.
+  the action of local sections of the arrows that are differentiable at a point.
 * `TauCeti.exists_sliceConnectionForm_act_apply_mfderiv`: when the slice map is a local
-  diffeomorphism, every arrow acts through a local bisection preserving `π^* A`.
+  diffeomorphism, every arrow acts through a local section of the arrows preserving `π^* A`.
 * `TauCeti.exists_isConnectionForm_mpullback_diffeomorphProd_sliceConnectionForm`: for a locally
   free action of a compact Lie group, the bundle of every family of slices carries a principal
   connection `π^* A`.
@@ -150,10 +151,10 @@ theorem sliceConnectionForm_apply_mfderiv_of_eventuallyEq {ψ : X × G → X × 
     (contMDiff_sliceBundleMap hσ) A hψ hψπ ![v], Matrix.vec_single_eq_const,
     Matrix.vec_single_eq_const]
 
-/-- **Invariance under local bisections.** Let `τ : X → X` and `b : X → G` be differentiable at
-`x` with `b x' • σ x' = σ (τ x')` near `x`, a local bisection of the arrows of the slice
-presentation. Its action `ψ(x', t') = (τ x', b x' t')` on `X × G` preserves the slice connection
-at `(x, t)`. -/
+/-- **Invariance under local sections of the arrows.** Let `τ : X → X` and `b : X → G` be
+differentiable at `x` with `b x' • σ x' = σ (τ x')` near `x`, so that the arrows of the slice
+presentation labelled `b x'` from `x'` to `τ x'` are defined near `x`. Their action
+`ψ(x', t') = (τ x', b x' t')` on `X × G` preserves the slice connection at `(x, t)`. -/
 theorem sliceConnectionForm_apply_mfderiv_of_eventually_smul_eq {τ : X → X} {b : X → G} {x : X}
     (hτ : MDifferentiableAt J J τ x) (hb : MDifferentiableAt J I b x)
     (hbσ : ∀ᶠ x' in 𝓝 x, b x' • σ x' = σ (τ x')) (t : G) (v : TangentSpace (J.prod I) (x, t)) :
@@ -171,8 +172,8 @@ theorem sliceConnectionForm_apply_mfderiv_of_eventually_smul_eq {τ : X → X} {
       mul_smul, inv_smul_smul]
 
 /-- **The arrows preserve the slice connection.** If the slice map `(h, y) ↦ h • σ y` is a smooth
-local diffeomorphism `G × X → M`, every arrow `a : x ⟶ y` lies on a local bisection, maps
-`τ : X → X` and `b : X → G` smooth at `x` with `b x' • σ x' = σ (τ x')` near `x`. Its action
+local diffeomorphism `G × X → M`, every arrow `a : x ⟶ y` extends to maps `τ : X → X` and
+`b : X → G` smooth at `x` with `b x' • σ x' = σ (τ x')` near `x`. Their action
 `ψ(x', t') = (τ x', b x' t')` sends each `(x, t)` to the image of `(x, t)` under `a`, and the slice
 connection at that image, evaluated on the image of `v` under `dψ`, is its value at `(x, t)` on
 `v`. -/

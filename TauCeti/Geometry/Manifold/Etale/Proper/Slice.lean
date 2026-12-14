@@ -70,7 +70,8 @@ freeness of the action, no effectiveness on slices and no compactness of `G` is 
 * `CategoryTheory.InducedCategory.isLocalDiffeomorph_target_of_isLocalDiffeomorph_smul`: it is a
   local diffeomorphism.
 * `CategoryTheory.InducedCategory.exists_contMDiffAt_smul_eq_of_isLocalDiffeomorph_smul`: every
-  arrow of the pullback along a slice lies on a smooth local bisection.
+  arrow of the pullback along a slice extends to maps smooth at its source that relate nearby
+  slices.
 * `CategoryTheory.InducedCategory.isProperEtaleGroupoid_of_isLocalDiffeomorph_smul`: for a proper
   action, the pullback along a slice is a proper étale Lie groupoid.
 
@@ -185,11 +186,12 @@ theorem isLocalDiffeomorph_target_of_isLocalDiffeomorph_smul [IsTopologicalGroup
   exact IsTopologicalGroupoid.isLocalDiffeomorph_target_of_contMDiff_target _
     (contMDiff_target_of_isLocalDiffeomorph_smul hΦ)
 
-/-- **Every arrow of the pullback along a slice lies on a local bisection.** If `G` is a `C^n` Lie
+/-- **Every arrow of the pullback along a slice extends to nearby arrows.** If `G` is a `C^n` Lie
 group and the slice map `(h, y) ↦ h • σ y` is a `C^n` local diffeomorphism `G × X → M`, then for
 every arrow `a` from `x` to `y`, labelled `g` (so `g • σ x = σ y`), there are maps `τ : X → X` and
 `b : X → G`, both `C^n` at `x`, with `b x' • σ x' = σ (τ x')` near `x`, `τ x = y` and `b x = g`:
-the arrows labelled `b x'` from `x'` to `τ x'` form a local bisection through `a`. -/
+the arrows labelled `b x'` from `x'` to `τ x'` form a local section of the arrows through `a`
+(the maps are only shown to be smooth at `x`). -/
 theorem exists_contMDiffAt_smul_eq_of_isLocalDiffeomorph_smul [LieGroup I n G]
     (hΦ : IsLocalDiffeomorph (I.prod J) I' n fun p : G × X ↦ p.1 • σ p.2)
     (a : Quiver.Total (InducedCategory (ActionCategory G M)
