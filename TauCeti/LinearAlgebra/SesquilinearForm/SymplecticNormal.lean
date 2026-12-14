@@ -11,6 +11,7 @@ import Mathlib.Tactic.LinearCombination
 import TauCeti.Algebra.Module.Submodule.Map
 import TauCeti.LinearAlgebra.BilinearForm.Orthogonal
 import TauCeti.LinearAlgebra.Dimension.Submodule
+import TauCeti.LinearAlgebra.SesquilinearForm.Orthogonal
 
 /-!
 # Symplectic normal spaces of forms with values in a module
