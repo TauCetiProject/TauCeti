@@ -18,6 +18,7 @@ import TauCeti.RingTheory.Ideal.GoingUp
 import TauCeti.RingTheory.IntegralClosure.ReducedArtinian
 import TauCeti.RingTheory.Localization.Normal
 import TauCeti.RingTheory.RamificationInertia.ResidueFieldIntegralClosure
+import TauCeti.RingTheory.TensorProduct.Maps
 
 /-!
 # Tame ramification along a divisor on the generic fibre

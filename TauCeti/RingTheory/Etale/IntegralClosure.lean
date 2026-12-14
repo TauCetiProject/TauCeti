@@ -16,6 +16,7 @@ import TauCeti.RingTheory.IntegralClosure.IsIntegral.Basic
 import TauCeti.RingTheory.IntegralClosure.ReducedArtinian
 import TauCeti.RingTheory.Localization.Integral
 import TauCeti.RingTheory.Smooth.IntegralClosure
+import TauCeti.RingTheory.TensorProduct.Maps
 import TauCeti.RingTheory.Unramified.Field
 
 /-!
@@ -195,17 +196,6 @@ theorem formallyEtale_localizationAway_integralClosure_of_surjective {R K : Type
     (Localization.Away (algebraMap R B x)) Bx).symm.restrictScalars R)
 
 end AwayEtale
-
-/-- An algebra map `χ` out of `K ⊗[R] S` sends `1 ⊗ₜ a`, for `a` coming from a ring `A` below `R`,
-to the image of `a` in `K`. -/
-theorem apply_one_tmul_algebraMap {A R K S L : Type*} [CommSemiring A] [CommSemiring R]
-    [Algebra A R] [CommSemiring K] [Algebra R K] [Algebra A K] [IsScalarTower A R K] [Semiring S]
-    [Algebra R S] [Algebra A S] [IsScalarTower A R S] [Semiring L] [Algebra K L]
-    (χ : K ⊗[R] S →ₐ[K] L) (a : A) :
-    χ (1 ⊗ₜ algebraMap A S a) = algebraMap K L (algebraMap A K a) := by
-  rw [IsScalarTower.algebraMap_apply A R S, ← Algebra.TensorProduct.algebraMap_apply',
-    IsScalarTower.algebraMap_apply R K (K ⊗[R] S), χ.commutes,
-    ← IsScalarTower.algebraMap_apply A R K]
 
 end AlgHom
 
