@@ -50,10 +50,10 @@ is strictly block triangular for the level `-grade`. -/
 private theorem strictBlockTriangular_of_mem_gradedUnipotent {μ : adelicUnitaryGroup E s}
     (hμ₁ : V.infiniteGradedCoords Y μ ∈ gradedUnipotent X m _)
     (hμ₂ : V.finiteGradedCoords Y μ ∈ gradedUnipotent X m _) :
-    (Matrix.of (fun i l ↦ (((V.frame.1 * (μ : GL ι (InfiniteAdeleRing E) × GL ι 𝔸ᶠ[E]).1 *
-      V.frame.1⁻¹ : GL ι (InfiniteAdeleRing E)) : Matrix ι ι (InfiniteAdeleRing E)) i l,
+    ((prodRingEquiv ι _ _).symm (((V.frame.1 * (μ : GL ι (InfiniteAdeleRing E) × GL ι 𝔸ᶠ[E]).1 *
+      V.frame.1⁻¹ : GL ι (InfiniteAdeleRing E)) : Matrix ι ι (InfiniteAdeleRing E)),
       ((V.frame.2 * (μ : GL ι (InfiniteAdeleRing E) × GL ι 𝔸ᶠ[E]).2 * V.frame.2⁻¹ :
-        GL ι 𝔸ᶠ[E]) : Matrix ι ι 𝔸ᶠ[E]) i l)) - 1).StrictBlockTriangular
+        GL ι 𝔸ᶠ[E]) : Matrix ι ι 𝔸ᶠ[E])) - 1).StrictBlockTriangular
       fun i ↦ -gradedGrade X m (Y.indexEquiv i) := fun i l h ↦ by
   have h' : gradedGrade X m (Y.indexEquiv i) ≤ gradedGrade X m (Y.indexEquiv l) := by
     beta_reduce at h; omega
@@ -61,7 +61,7 @@ private theorem strictBlockTriangular_of_mem_gradedUnipotent {μ : adelicUnitary
   have h₂ := mem_gradedUnipotent_iff.1 hμ₂ _ _ h'
   simp only [coe_infiniteGradedCoords, coe_finiteGradedCoords, submatrix_apply,
     Equiv.symm_apply_apply] at h₁ h₂
-  rw [Matrix.sub_apply, sub_eq_zero, Matrix.of_apply]
+  rw [Matrix.sub_apply, sub_eq_zero]
   rcases eq_or_ne i l with rfl | hil
   · exact Prod.ext (by simpa using h₁) (by simpa using h₂)
   · exact Prod.ext (by simpa [one_apply, hil] using h₁) (by simpa [one_apply, hil] using h₂)
@@ -96,16 +96,17 @@ theorem exists_isCompact_forall_exists_besselRationalPoints_mul_mem_of_mem_grade
   rw [← inv_mem_iff, ← map_inv] at hμ₁ hμ₂
   obtain ⟨r, hr, hrB⟩ := exists_mem_unitriangularSubgroup_mul_map_apply_mem f (map_zero f)
     (map_one f) hfq (V.strictBlockTriangular_of_mem_gradedUnipotent Y hμ₁ hμ₂)
-  have hAB (A : Matrix ι ι (InfiniteAdeleRing E)) (B : Matrix ι ι 𝔸ᶠ[E]) :
-      (of fun i l ↦ (A i l, B i l)).map Prod.fst = A ∧
-        (of fun i l ↦ (A i l, B i l)).map Prod.snd = B := ⟨rfl, rfl⟩
+  -- Multiplying a pair by a rational matrix multiplies each component (`map_mul`).
+  have hpr (A : Matrix ι ι (InfiniteAdeleRing E)) (B : Matrix ι ι 𝔸ᶠ[E]) (Q : Matrix ι ι E) :
+      ((prodRingEquiv ι _ _).symm (A, B) * Q.map f).map Prod.fst = A * Q.map (algebraMap E _) ∧
+        ((prodRingEquiv ι _ _).symm (A, B) * Q.map f).map Prod.snd =
+          B * Q.map (algebraMap E _) := by
+    have h := map_mul (prodRingEquiv ι _ _) ((prodRingEquiv ι _ _).symm (A, B)) (Q.map f)
+    rw [RingEquiv.apply_symm_apply] at h
+    exact Prod.ext_iff.1 h
   obtain ⟨β, hβH, hβK⟩ := hKmem μ r hr
-    ⟨_, fun i _ k _ ↦ hrB i k, by
-      beta_reduce; rw [← RingHom.coe_fst (R := InfiniteAdeleRing E) (S := 𝔸ᶠ[E]), Matrix.map_mul,
-        Matrix.map_map, ← RingHom.coe_comp, RingHom.fst_comp_prod]; simp [mul_assoc, hAB]⟩
-    ⟨_, fun i _ k _ ↦ hrB i k, by
-      beta_reduce; rw [← RingHom.coe_snd (R := InfiniteAdeleRing E) (S := 𝔸ᶠ[E]), Matrix.map_mul,
-        Matrix.map_map, ← RingHom.coe_comp, RingHom.snd_comp_prod]; simp [mul_assoc, hAB]⟩
+    ⟨_, fun i _ k _ ↦ hrB i k, by beta_reduce; rw [(hpr _ _ _).1]; simp [mul_assoc]⟩
+    ⟨_, fun i _ k _ ↦ hrB i k, by beta_reduce; rw [(hpr _ _ _).2]; simp [mul_assoc]⟩
   refine ⟨V.rationalEmbedding β, ?_, hβK⟩
   -- `β` is unitriangular, so it lies in the unipotent group and hence in `R(E)`.
   refine (V.mem_besselRationalPoints_iff Y).2 ⟨β, gradedUnipotent_le_gradedBesselGroup
@@ -131,17 +132,18 @@ theorem exists_isCompact_forall_exists_besselRationalPoints_mul_mem (hN : N ≠ 
   have hγ : γ ∈ V.besselRationalPoints Y :=
     V.besselLeviSection_mem_besselRationalPoints Y (inv_mem hδ)
   have hγg : γ * g ∈ V.besselGroup Y := mul_mem (V.besselRationalPoints_le_besselGroup Y hγ) hg
+  have hprod : (⟨γ * g, hγg⟩ : V.besselGroup Y) =
+      ⟨γ, V.besselLeviSection_mem_besselGroup Y _⟩ * ⟨g, hg⟩ := Subtype.ext rfl
   have hlevi : V.besselLevi Y ⟨γ * g, hγg⟩ = c := by
-    rw [show (⟨γ * g, hγg⟩ : V.besselGroup Y) =
-      ⟨γ, V.besselLeviSection_mem_besselGroup Y _⟩ * ⟨g, hg⟩ from Subtype.ext rfl, map_mul,
-      besselLevi_besselLeviSection, ← hδc, inv_mul_cancel_left]
+    rw [hprod, map_mul, besselLevi_besselLeviSection, ← hδc, inv_mul_cancel_left]
   -- The unipotent part `μ = γ g σ(c)⁻¹` is moved into `K` by some `β ∈ R(E)`.
   obtain ⟨hμ₁, hμ₂⟩ := V.mul_inv_besselLeviSection_besselLevi_mem_gradedUnipotent Y hN ⟨γ * g, hγg⟩
   rw [hlevi] at hμ₁ hμ₂
   obtain ⟨β, hβ, hβK⟩ := hKmem _ hμ₁ hμ₂
   refine ⟨β * γ, mul_mem hβ hγ, ?_⟩
-  rw [show β * γ * g = β * (γ * g * (V.besselLeviSection Y c)⁻¹) * V.besselLeviSection Y c by
-    group]
+  have hfac : β * γ * g = β * (γ * g * (V.besselLeviSection Y c)⁻¹) * V.besselLeviSection Y c := by
+    group
+  rw [hfac]
   exact Set.mul_mem_mul hβK ⟨c, hc, rfl⟩
 
 end TauCeti.FramedHermitianSpace

@@ -102,12 +102,11 @@ theorem coe_finiteGradedCoords (g : adelicUnitaryGroup E s) :
 theorem ext_gradedCoords {a b : adelicUnitaryGroup E s}
     (h₁ : V.infiniteGradedCoords Y a = V.infiniteGradedCoords Y b)
     (h₂ : V.finiteGradedCoords Y a = V.finiteGradedCoords Y b) : a = b := by
-  have h₁' := Units.ext_iff.1 (Subtype.ext_iff.1 h₁)
-  have h₂' := Units.ext_iff.1 (Subtype.ext_iff.1 h₂)
-  simp only [coe_infiniteGradedCoords, coe_finiteGradedCoords, ← reindex_apply] at h₁' h₂'
-  exact Subtype.ext (Prod.ext (mul_left_cancel (mul_right_cancel (Units.ext
-    ((reindex _ _).injective h₁')))) (mul_left_cancel (mul_right_cancel (Units.ext
-      ((reindex _ _).injective h₂')))))
+  -- The coordinates are the parts of `g`, transported by equivalences.
+  simp only [infiniteGradedCoords, finiteGradedCoords, MonoidHom.coe_comp, MulEquiv.coe_toMonoidHom,
+    Function.comp_apply, EmbeddingLike.apply_eq_iff_eq] at h₁ h₂
+  exact Subtype.ext (Prod.ext (by simpa using congrArg Subtype.val h₁)
+    (by simpa using congrArg Subtype.val h₂))
 
 /-- The infinite graded coordinates of `x⁻¹ γ x` are those of `γ` mapped to the adeles. -/
 theorem coe_infiniteGradedCoords_rationalEmbedding (γ : unitaryGroupOf V.gram) :
@@ -179,10 +178,9 @@ theorem rationalEmbedding_mem_besselGroup_iff (γ : unitaryGroupOf V.gram) :
       (1 : Matrix (X ⊕ Fin m) (X ⊕ Fin m) S) i j =
         algebraMap E S ((1 : Matrix (X ⊕ Fin m) (X ⊕ Fin m) E) i j) := by
     rw [← Matrix.map_apply (f := algebraMap E S), Matrix.map_one _ (map_zero _) (map_one _)]
-  simp only [mem_besselGroup_iff, mem_gradedBesselGroup_iff, coe_infiniteGradedCoords,
-    coe_finiteGradedCoords, Grading.coe_unitaryGroupEquiv, coe_rationalEmbedding,
-    submatrix_apply, mul_assoc, mul_inv_cancel, mul_one, mul_inv_cancel_left,
-    GeneralLinearGroup.map_apply, hone (S := InfiniteAdeleRing E), hone (S := 𝔸ᶠ[E]),
+  simp only [mem_besselGroup_iff, mem_gradedBesselGroup_iff,
+    coe_infiniteGradedCoords_rationalEmbedding, coe_finiteGradedCoords_rationalEmbedding, map_apply,
+    hone (S := InfiniteAdeleRing E), hone (S := 𝔸ᶠ[E]),
     (algebraMap E (InfiniteAdeleRing E)).injective.eq_iff]
   -- The infinite component decides; the finite component is then the image of `1`.
   exact ⟨And.left, fun h ↦ ⟨h, fun i b hb hib ↦ by rw [h i b hb hib]⟩⟩
