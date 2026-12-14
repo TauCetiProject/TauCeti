@@ -39,13 +39,14 @@ are:
   Hermitian part `B(v, w) = (F(v, J w) + F(w, J v)) / 2` of `F`
   (`TauCeti.AlmostComplexStructure.hermitianForm_apply_eq`). Under Taubes's bounds
   `|α|² + |β|² ≤ 1 + K / r` and `|β|² ≤ (K / r) w₊ + K / r²` it satisfies
-  `c = r w₊ / 8 + O(1)` (`abs_inner_div_two_sub_le`). Only `⟪ω, q(Ψ)⟫` involves the spinors:
-  for any self-dual `ω` with `‖ω‖² = 2` and any two-form `q`, the equation
-  `G + ⋆G = c ω - q - η` gives `⟪ω, G⟫ / 2 = c / 2 - ⟪ω, q⟫ / 4 - ⟪ω, η⟫ / 4`
+  `c = r w₊ / 8 + O(1)` (`abs_inner_div_two_sub_le`).
+* **The `ω`-component for any two-form `q`.** Only `⟪ω, q(Ψ)⟫` involves the spinors: for any
+  self-dual `ω` with `‖ω‖² = 2`, any real `κ` and any two-forms `G` and `q`, the equation
+  `G + ⋆G = κ ω - q - η` gives `⟪ω, G⟫ / 2 = κ / 2 - ⟪ω, q⟫ / 4 - ⟪ω, η⟫ / 4`
   (`inner_div_two_eq_of_add_hodgeStar_eq_smul_sub_sub`), so the projection of `2 G + η` onto
-  `ℝ ω` is `(c - ⟪ω, q⟫ / 2) ω`
+  `ℝ ω` is `(κ - ⟪ω, q⟫ / 2) ω`
   (`starProjection_two_smul_add_eq_of_add_hodgeStar_eq_smul_sub_sub`), and
-  `⟪ω, G⟫ / 2` is `c / 2 - ⟪ω, q⟫ / 4` up to `√2 ‖η‖ / 4`
+  `⟪ω, G⟫ / 2` is `κ / 2 - ⟪ω, q⟫ / 4` up to `√2 ‖η‖ / 4`
   (`abs_inner_div_two_sub_le_of_add_hodgeStar_eq_smul_sub_sub`).
 * **The self-dual part.** `‖2 F⁺ + η‖² ≤ (r² / 8) ((1 - |α|² + |β|²)² + 4 |α|² |β|²)`
   (`norm_add_hodgeStar_add_sq_le`), because the cross term `q'(α u₀, β)` of `q(Ψ)` is orthogonal

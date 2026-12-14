@@ -13,8 +13,8 @@ import TauCeti.Analysis.PDE.SeibergWitten.LargeParameter.Curvature
 
 On a symplectic four-manifold Taubes perturbs the curvature equation of the Seiberg–Witten
 equations by a large multiple `r` of the symplectic form. For `A = A₀ + 2 a`, with `a` a connection
-on the line `E` of the label, write `G = i F_a`, so that `2 G = i (F_A - F_{A₀})`. With a forcing
-`η` the curvature equation reads, on real two-forms,
+on the Hermitian line `L_ℂ = L ×_{U(1)} ℂ` of the label `L`, write `G = i F_a`, so that
+`2 G = i (F_A - F_{A₀})`. With a forcing `η` the curvature equation reads, on real two-forms,
 
 `G + ⋆G = (r / 4) ω - q(√r ψ) - η`,
 
@@ -50,8 +50,8 @@ assumption, with Taubes's splitting `ψ = α u₀ + β`, where `u₀` is the can
 
 (`TauCeti.OrthonormalFrameBundle.inner_kahlerForm_div_two_eq_of_add_hodgeStar_eq`,
 `TauCeti.OrthonormalFrameBundle.starProjection_two_smul_add_eq_of_add_hodgeStar_eq`). For the
-twisted structure `s_ω ⊗ E` of a Hermitian line `E`, a positive spinor is `ψ = u₀ ⊗ α + β` with
-`α ∈ E_x`, and the same identities hold with this `α`
+twisted structure `s_ω ⊗ L_ℂ` of a Hermitian line `L_ℂ = L ×_{U(1)} ℂ`, a positive spinor is
+`ψ = u₀ ⊗ α + β` with `α ∈ (L_ℂ)_x`, and the same identities hold with this `α`
 (`TauCeti.OrthonormalFrameBundle.inner_kahlerForm_div_two_eq_of_add_hodgeStar_eq_twist`,
 `TauCeti.OrthonormalFrameBundle.starProjection_two_smul_add_eq_of_add_hodgeStar_eq_twist`). The
 Hodge star there is the one of the orientation induced by `s_ω`, the orientation of the
@@ -252,16 +252,17 @@ variable {Jc : Bundle.ContinuousComplexStructure F E} (hJc : ∀ x v, Jc x v = J
   (L : X → Type) [TopologicalSpace (TotalSpace Circle L)] [∀ x, TopologicalSpace (L x)]
   [FiberBundle Circle L] [∀ x, MulAction Circleᵐᵒᵖ (L x)] [PrincipalBundle Circle L]
 
-/-- The twisted splitting `W⁺(s_ω ⊗ E)_x ≃ E_x × (K⁻¹_x ⊗ E_x)`, abbreviated in this file. -/
+/-- The twisted splitting `W⁺(s_ω ⊗ L_ℂ)_x ≃ (L_ℂ)_x × (K⁻¹_x ⊗ (L_ℂ)_x)`, abbreviated in this
+file. -/
 local notation "σ'" =>
   canonicalHalfSpinorTwistEquivProd (G := GK) hJ hJ₂ hJ₀ hF e h₀ h₂ hJc hrank' hω hu₀ L x
 
 include hJV hu hu₁ hωV hJx in
-/-- **The `ω`-component of the curvature for the label `E`**: if
+/-- **The `ω`-component of the curvature for the label `L`**: if
 `G + ⋆G = (r / 4) ω - q_x(√r ψ) - η` on the fibre of the twisted canonical `Spinᶜ` structure
-`s_ω ⊗ E`, for the Kähler two-vector `ω` of `J` and the Hodge star of the orientation induced by
-`s_ω`, then `⟪ω, G⟫ / 2 = (r / 8) (1 - ‖α‖² + ‖β‖²) - ⟪ω, η⟫ / 4`, where `ψ = u₀ ⊗ α + β`,
-`α ∈ E_x` is the `E`-component of `ψ` and `β = P_β ψ`. -/
+`s_ω ⊗ L_ℂ`, where `L_ℂ = L ×_{U(1)} ℂ`, for the Kähler two-vector `ω` of `J` and the Hodge star of
+the orientation induced by `s_ω`, then `⟪ω, G⟫ / 2 = (r / 8) (1 - ‖α‖² + ‖β‖²) - ⟪ω, η⟫ / 4`,
+where `ψ = u₀ ⊗ α + β`, `α ∈ (L_ℂ)_x` is the `L_ℂ`-component of `ψ` and `β = P_β ψ`. -/
 theorem inner_kahlerForm_div_two_eq_of_add_hodgeStar_eq_twist {r : ℝ} (hr : 0 ≤ r)
     {G η : ⋀[ℝ]^2 (E x)} {ψ : ((𝔰).twist L).halfSpinorBundle o hQ b ρ hρ 1 x}
     (hG : G + ⋆ₓ G = (r / 4) • Jx.kahlerForm -
@@ -275,11 +276,12 @@ theorem inner_kahlerForm_div_two_eq_of_add_hodgeStar_eq_twist {r : ℝ} (hr : 0 
     norm_cliffordProjection_twist_kahlerForm_apply (G := GK) hJc hrank' hω hu₀ L hJV hu hu₁ hωV hJx]
 
 include hJV hu hu₁ hωV hJx in
-/-- **Taubes's projected curvature equation for the label `E`**: if
+/-- **Taubes's projected curvature equation for the label `L`**: if
 `G + ⋆G = (r / 4) ω - q_x(√r ψ) - η` on the fibre of the twisted canonical `Spinᶜ` structure
-`s_ω ⊗ E`, for the Kähler two-vector `ω` of `J` and the Hodge star of the orientation induced by
-`s_ω`, the orthogonal projection of `2 G + η` onto `ℝ ω` is `(r / 4) (1 - ‖α‖² + ‖β‖²) ω`, where
-`ψ = u₀ ⊗ α + β`, `α ∈ E_x` is the `E`-component of `ψ` and `β = P_β ψ`. -/
+`s_ω ⊗ L_ℂ`, where `L_ℂ = L ×_{U(1)} ℂ`, for the Kähler two-vector `ω` of `J` and the Hodge star of
+the orientation induced by `s_ω`, the orthogonal projection of `2 G + η` onto `ℝ ω` is
+`(r / 4) (1 - ‖α‖² + ‖β‖²) ω`, where `ψ = u₀ ⊗ α + β`, `α ∈ (L_ℂ)_x` is the `L_ℂ`-component of
+`ψ` and `β = P_β ψ`. -/
 theorem starProjection_two_smul_add_eq_of_add_hodgeStar_eq_twist {r : ℝ} (hr : 0 ≤ r)
     {G η : ⋀[ℝ]^2 (E x)} {ψ : ((𝔰).twist L).halfSpinorBundle o hQ b ρ hρ 1 x}
     (hG : G + ⋆ₓ G = (r / 4) • Jx.kahlerForm -
