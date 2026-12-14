@@ -10,6 +10,7 @@ public import TauCeti.Dynamics.LocalProduct
 import Mathlib.Algebra.Order.Field.GeomSum
 import Mathlib.Topology.Sequences
 import Mathlib.Topology.UniformSpace.HeineCantor
+import TauCeti.Dynamics.PseudoOrbit
 import TauCeti.Topology.Homeomorph.Semiconj
 
 /-!
@@ -36,8 +37,6 @@ the pulled back points `f^(-j N) (y j)` converge geometrically.
 
 ## Main results
 
-* `UniformContinuous.exists_pos_forall_dist_iterate_lt`: along a fine enough pseudo-orbit of a
-  uniformly continuous map, the first `N` iterates of each point stay close to the pseudo-orbit.
 * `Homeomorph.HasHyperbolicLocalProductStructure.exists_forall_dist_iterate_le`: shadowing of
   finite pseudo-orbits, for a homeomorphism that is uniformly continuous.
 * `Homeomorph.HasHyperbolicLocalProductStructure.exists_forall_dist_zpow_le`: shadowing of
@@ -62,40 +61,6 @@ public section
 
 open Function Set Filter
 open scoped Topology
-
-namespace UniformContinuous
-
-variable {X : Type*} [PseudoMetricSpace X] {f : X → X}
-
-/-- Along an `α`-pseudo-orbit `x` of a uniformly continuous map `f`, with `α` small enough in terms
-of `N` and `γ > 0`, the first `N` iterates of each `x m` stay `γ`-close to the pseudo-orbit:
-`dist (f^[r] (x m)) (x (m + r)) < γ` for `r ≤ N`. -/
-theorem exists_pos_forall_dist_iterate_lt (hf : UniformContinuous f) (N : ℕ) {γ : ℝ}
-    (hγ : 0 < γ) :
-    ∃ α > 0, ∀ x : ℕ → X, (∀ n, dist (f (x n)) (x (n + 1)) < α) →
-      ∀ m, ∀ r ≤ N, dist (f^[r] (x m)) (x (m + r)) < γ := by
-  induction N generalizing γ with
-  | zero =>
-    refine ⟨1, one_pos, fun x _ m r hr ↦ ?_⟩
-    obtain rfl := Nat.le_zero.1 hr
-    simpa using hγ
-  | succ N ih =>
-    obtain ⟨η, hη, hηf⟩ := Metric.uniformContinuous_iff.1 hf (γ / 2) (half_pos hγ)
-    obtain ⟨α, hα, hαx⟩ := ih hη
-    refine ⟨min α (γ / 2), lt_min hα (half_pos hγ), fun x hx m r hr ↦ ?_⟩
-    cases r with
-    | zero => simpa using hγ
-    | succ r =>
-      have h₁ := hηf (hαx x (fun n ↦ (hx n).trans_le (min_le_left _ _)) m r (by omega))
-      have h₂ := (hx (m + r)).trans_le (min_le_right _ _)
-      calc dist (f^[r + 1] (x m)) (x (m + r + 1))
-          ≤ dist (f (f^[r] (x m))) (f (x (m + r))) + dist (f (x (m + r))) (x (m + r + 1)) := by
-            rw [iterate_succ_apply']
-            exact dist_triangle _ _ _
-        _ < γ / 2 + γ / 2 := add_lt_add h₁ h₂
-        _ = γ := add_halves γ
-
-end UniformContinuous
 
 namespace Homeomorph.HasHyperbolicLocalProductStructure
 
@@ -378,12 +343,11 @@ theorem exists_isPeriodicPt_forall_dist_iterate_le [CompactSpace X]
     have hfx : f (x n) = (f ^ (n % (m : ℤ) + 1)) y := by
       rw [hx, add_comm, zpow_add_apply, zpow_one]
     have hsucc : (n + 1) % (m : ℤ) = (n % (m : ℤ) + 1) % m := by
-      rw [Int.add_emod n 1, Int.add_emod (n % (m : ℤ)) 1, Int.emod_emod_of_dvd _ dvd_rfl]
+      simp [Int.add_emod]
+    rw [hfx, hx, hsucc]
     rcases (show n % (m : ℤ) + 1 < m ∨ n % (m : ℤ) + 1 = m by omega) with hlt | heq
-    · rw [hfx, hx, hsucc, Int.emod_eq_of_lt (by omega) hlt, dist_self]
-      exact hα
-    · rw [hfx, hx, hsucc, heq, Int.emod_self, zpow_zero, one_apply, zpow_natCast, coe_pow]
-      exact hy.trans_le (min_le_left _ _)
+    · simpa [Int.emod_eq_of_lt (by omega) hlt] using hα
+    · simpa [heq, coe_pow] using hy.trans_le (min_le_left _ _)
   obtain ⟨z, hz, huniq⟩ := hshadow x hpseudo
   -- `f^[m] z` shadows the same periodic pseudo-orbit, so it is `z`
   have hper : f^[m] z = z := by
