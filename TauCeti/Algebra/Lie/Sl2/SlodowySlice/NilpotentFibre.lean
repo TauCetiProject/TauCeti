@@ -108,8 +108,8 @@ lies on the zero fibre `𝒩` of the adjoint quotient, meaning that every invari
 vanishes at `e` (`TauCeti.basePointIdeal_isMaximal_iff`), and the unit ideal otherwise
 (`TauCeti.basePointIdeal_eq_top_iff`). -/
 noncomputable def basePointIdeal (e f : L) : Ideal (sliceConeRing K e f) :=
-  (RingHom.ker (algebraMapInv :
-    _root_.SymmetricAlgebra K (Dual K (LinearMap.ker (ad K L f))) →ₐ[K] K)).map
+  (RingHom.ker (RingHomClass.toRingHom (algebraMapInv :
+    _root_.SymmetricAlgebra K (Dual K (LinearMap.ker (ad K L f))) →ₐ[K] K))).map
     (Ideal.Quotient.mk _)
 
 variable {K}
@@ -129,7 +129,7 @@ theorem sliceConeIdeal_le_iff {e f : L}
     sliceConeIdeal K e f ≤ J ↔ ∀ p ∈ lieInvariants K L (Dual K L), algebraMapInv p = 0 →
       restrictAffine e (LinearMap.ker (ad K L f)) p ∈ J := by
   simp only [sliceConeIdeal_def, Ideal.map_le_iff_le_comap,
-    Subalgebra.symmetricAlgebraHilbertIdeal_le_iff, Ideal.mem_comap]
+    Subalgebra.symmetricAlgebraHilbertIdeal_le_iff, Ideal.mem_comap, RingHom.coe_coe]
 
 /-- The restriction to the slice of an invariant polynomial function of positive degree lies in
 the ideal of `S ∩ 𝒩`. -/
@@ -144,26 +144,26 @@ theorem restrictAffine_mem_sliceConeIdeal {e f : L} {p : _root_.SymmetricAlgebra
 scheme-theoretic intersection of `S` and `𝒩`. -/
 theorem sliceConeIdeal_le_ker_lift_iff {A : Type*} [CommSemiring A] [Algebra K A] {e f : L}
     (g : Dual K (LinearMap.ker (ad K L f)) →ₗ[K] A) :
-    sliceConeIdeal K e f ≤ RingHom.ker (lift g) ↔
+    sliceConeIdeal K e f ≤ RingHom.ker (RingHomClass.toRingHom (lift g)) ↔
       ∀ p ∈ lieInvariants K L (Dual K L), algebraMapInv p = 0 →
         lift (g ∘ₗ (LinearMap.ker (ad K L f)).dualRestrict +
           Algebra.linearMap K A ∘ₗ Dual.eval K L e) p = 0 := by
-  simp only [sliceConeIdeal_le_iff, RingHom.mem_ker, lift_restrictAffine]
+  simp only [sliceConeIdeal_le_iff, RingHom.mem_ker, RingHom.coe_coe, lift_restrictAffine]
 
 /-- **The rational points of `S ∩ 𝒩`**: `v ∈ ker (ad f)` is a point of `S ∩ 𝒩` exactly when every
 invariant polynomial function of positive degree vanishes at `e + v`. -/
 theorem sliceConeIdeal_le_ker_lift_eval_iff {e f : L} (v : LinearMap.ker (ad K L f)) :
-    sliceConeIdeal K e f ≤ RingHom.ker (lift (Dual.eval K _ v)) ↔
+    sliceConeIdeal K e f ≤ RingHom.ker (RingHomClass.toRingHom (lift (Dual.eval K _ v))) ↔
       ∀ p ∈ lieInvariants K L (Dual K L), algebraMapInv p = 0 →
         lift (Dual.eval K L (e + v)) p = 0 := by
-  simp only [sliceConeIdeal_le_iff, RingHom.mem_ker, lift_eval_restrictAffine]
+  simp only [sliceConeIdeal_le_iff, RingHom.mem_ker, RingHom.coe_coe, lift_eval_restrictAffine]
 
 /-- **The base point lies on `S ∩ 𝒩` exactly when `e` lies on the zero fibre `𝒩`**: the ideal of
 `S ∩ 𝒩` is contained in the ideal of the point `v = 0` exactly when every invariant polynomial
 function of positive degree vanishes at `e`. -/
 theorem sliceConeIdeal_le_ker_algebraMapInv_iff {e f : L} :
-    sliceConeIdeal K e f ≤ RingHom.ker (algebraMapInv :
-      _root_.SymmetricAlgebra K (Dual K (LinearMap.ker (ad K L f))) →ₐ[K] K) ↔
+    sliceConeIdeal K e f ≤ RingHom.ker (RingHomClass.toRingHom (algebraMapInv :
+      _root_.SymmetricAlgebra K (Dual K (LinearMap.ker (ad K L f))) →ₐ[K] K)) ↔
       ∀ p ∈ lieInvariants K L (Dual K L), algebraMapInv p = 0 → lift (Dual.eval K L e) p = 0 := by
   simp [sliceConeIdeal_le_iff]
 
@@ -171,8 +171,8 @@ theorem sliceConeIdeal_le_ker_algebraMapInv_iff {e f : L} :
 functions vanishing at `v = 0`, together with the ideal of `S ∩ 𝒩`. -/
 theorem comap_mk_basePointIdeal (e f : L) :
     (basePointIdeal K e f).comap (Ideal.Quotient.mk _) =
-      RingHom.ker (algebraMapInv :
-        _root_.SymmetricAlgebra K (Dual K (LinearMap.ker (ad K L f))) →ₐ[K] K) ⊔
+      RingHom.ker (RingHomClass.toRingHom (algebraMapInv :
+        _root_.SymmetricAlgebra K (Dual K (LinearMap.ker (ad K L f))) →ₐ[K] K)) ⊔
       sliceConeIdeal K e f := by
   rw [basePointIdeal, Ideal.comap_map_of_surjective' _ Ideal.Quotient.mk_surjective,
     Ideal.mk_ker]
@@ -188,7 +188,8 @@ with nondegenerate Killing form over a field of characteristic zero, `v ∈ ker 
 of `S ∩ 𝒩` exactly when `ad (e + v)` is nilpotent. -/
 theorem sliceConeIdeal_le_ker_lift_eval_iff_isNilpotent_ad [CharZero K] [IsKilling K L] {e f : L}
     (v : LinearMap.ker (ad K L f)) :
-    sliceConeIdeal K e f ≤ RingHom.ker (lift (Dual.eval K _ v)) ↔ IsNilpotent (ad K L (e + v)) := by
+    sliceConeIdeal K e f ≤ RingHom.ker (RingHomClass.toRingHom (lift (Dual.eval K _ v))) ↔
+      IsNilpotent (ad K L (e + v)) := by
   rw [sliceConeIdeal_le_ker_lift_eval_iff, isNilpotent_ad_iff_forall_lift_eval_eq_zero]
 
 /-- **The point `e` of `S ∩ 𝒩` is a closed point exactly when `e` is on the zero fibre `𝒩`.** The
@@ -198,16 +199,16 @@ theorem basePointIdeal_isMaximal_iff {e f : L} :
     (basePointIdeal K e f).IsMaximal ↔
       ∀ p ∈ lieInvariants K L (Dual K L), algebraMapInv p = 0 → lift (Dual.eval K L e) p = 0 := by
   -- The augmentation `algebraMapInv` is evaluation at the zero linear form.
-  have hmax : (RingHom.ker (algebraMapInv :
-      _root_.SymmetricAlgebra K (Dual K (LinearMap.ker (ad K L f))) →ₐ[K] K)).IsMaximal :=
+  have hmax : (RingHom.ker (RingHomClass.toRingHom (algebraMapInv :
+      _root_.SymmetricAlgebra K (Dual K (LinearMap.ker (ad K L f))) →ₐ[K] K))).IsMaximal :=
     isMaximal_ker_lift 0
   rw [← sliceConeIdeal_le_ker_algebraMapInv_iff]
   refine ⟨fun h ↦ ?_, fun h ↦ hmax.map_of_surjective_of_ker_le Ideal.Quotient.mk_surjective
     (by rwa [Ideal.mk_ker])⟩
   -- the preimage of the maximal ideal `basePointIdeal` is a proper ideal containing the maximal
   -- ideal of `v = 0`, so it is that ideal
-  have hne : RingHom.ker (algebraMapInv :
-      _root_.SymmetricAlgebra K (Dual K (LinearMap.ker (ad K L f))) →ₐ[K] K) ⊔
+  have hne : RingHom.ker (RingHomClass.toRingHom (algebraMapInv :
+      _root_.SymmetricAlgebra K (Dual K (LinearMap.ker (ad K L f))) →ₐ[K] K)) ⊔
       sliceConeIdeal K e f ≠ ⊤ := by
     rw [← comap_mk_basePointIdeal]
     exact Ideal.comap_ne_top _ h.ne_top

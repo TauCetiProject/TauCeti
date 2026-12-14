@@ -420,8 +420,7 @@ theorem toReal_transportCost_eq_sSup [IsProbabilityMeasure μ] [IsProbabilityMea
     (transportCost (fun z ↦ ENNReal.ofReal (c z)) μ ν).toReal
       = sSup {r : ℝ | ∃ φ ψ, Continuous φ ∧ Continuous ψ ∧ (∀ x y, φ x + ψ y ≤ c (x, y)) ∧
         kantorovichDualValue μ ν φ ψ = r} :=
-  ((isLUB_kantorovichDualValue_continuous hc hc0).csSup_eq
-    ⟨0, zero_mem_continuousDualValues hc0⟩).symm
+  (isLUB_kantorovichDualValue_continuous hc hc0).sSup_eq.symm
 
 /-- **Strong Kantorovich duality for probability measures**, read in `ℝ≥0∞`: the primal transport
 cost is the supremum of the dual values of the continuous feasible pairs. -/
