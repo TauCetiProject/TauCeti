@@ -9,8 +9,6 @@ public import TauCeti.Analysis.InnerProductSpace.MoorePenrose
 public import Mathlib.Analysis.Matrix.Normed
 public import TauCeti.Analysis.Matrix.EuclideanLin.Projection
 import TauCeti.Analysis.Matrix.Frobenius
-import TauCeti.LinearAlgebra.Matrix.Rank
-import TauCeti.LinearAlgebra.Matrix.StarProjection
 
 /-!
 # The Moore–Penrose inverse of a matrix
@@ -210,18 +208,6 @@ theorem moorePenroseInverse_eq_inv_mul_conjTranspose {A : Matrix m n 𝕜} (h : 
   · rw [hL]
     exact isHermitian_one
 
-/-- `A A⁺` is a star projection: it is Hermitian and idempotent. -/
-theorem isStarProjection_mul_moorePenroseInverse (A : Matrix m n 𝕜) :
-    IsStarProjection (A * A.moorePenroseInverse) :=
-  isStarProjection_mul_of_mul_mul_eq_self (mul_moorePenroseInverse_mul_self A)
-    (isHermitian_mul_moorePenroseInverse A).isSelfAdjoint
-
-/-- The projection `A A⁺` has the rank of `A`. -/
-@[simp]
-theorem rank_mul_moorePenroseInverse (A : Matrix m n 𝕜) :
-    (A * A.moorePenroseInverse).rank = A.rank :=
-  rank_mul_eq_left_of_mul_mul_eq_self (mul_moorePenroseInverse_mul_self A)
-
 /-- `A A⁺` is the orthogonal projector `rangeProj A` onto the column space of `A`. -/
 theorem mul_moorePenroseInverse_eq_rangeProj (A : Matrix m n 𝕜) :
     A * A.moorePenroseInverse = rangeProj A := by
@@ -236,6 +222,17 @@ theorem mul_moorePenroseInverse_eq_rangeProj (A : Matrix m n 𝕜) :
   rw [conjTranspose_mul, conjTranspose_rangeProj,
     (isHermitian_mul_moorePenroseInverse A).eq] at h
   rw [← hPQ, h]
+
+/-- `A A⁺` is a star projection: it is Hermitian and idempotent. -/
+theorem isStarProjection_mul_moorePenroseInverse (A : Matrix m n 𝕜) :
+    IsStarProjection (A * A.moorePenroseInverse) :=
+  mul_moorePenroseInverse_eq_rangeProj A ▸ isStarProjection_rangeProj A
+
+/-- The projection `A A⁺` has the rank of `A`. -/
+@[simp]
+theorem rank_mul_moorePenroseInverse (A : Matrix m n 𝕜) :
+    (A * A.moorePenroseInverse).rank = A.rank := by
+  rw [mul_moorePenroseInverse_eq_rangeProj, rank_rangeProj]
 
 open scoped Matrix.Norms.Frobenius in
 /-- When `A Aᴴ` is invertible, the squared Frobenius norm of the Moore–Penrose inverse of `A` is

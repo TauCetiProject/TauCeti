@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.CStarAlgebra.Matrix
 public import Mathlib.LinearAlgebra.Matrix.Rank
 import Mathlib.Analysis.Normed.Lp.Matrix
+import TauCeti.LinearAlgebra.Matrix.Rank
 
 /-!
 # The orthogonal projector onto the column space of a matrix
@@ -98,9 +99,8 @@ theorem exists_rangeProj_eq_mul (B : Matrix n m 𝕜) : ∃ M : Matrix m n 𝕜,
 @[simp]
 theorem rank_rangeProj (B : Matrix n m 𝕜) : (rangeProj B).rank = B.rank := by
   obtain ⟨M, hM⟩ := exists_rangeProj_eq_mul B
-  refine le_antisymm (hM ▸ rank_mul_le_left _ _) ?_
-  conv_lhs => rw [← rangeProj_mul_self B]
-  exact rank_mul_le_left _ _
+  rw [hM]
+  exact rank_mul_eq_left_of_mul_mul_eq_self (by rw [← hM, rangeProj_mul_self])
 
 /-- The column-space projector of `Bᴴ`, the projector onto the row space of `B`, fixes `B` from
 the right. -/

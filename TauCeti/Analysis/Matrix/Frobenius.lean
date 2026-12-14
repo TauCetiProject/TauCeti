@@ -995,19 +995,19 @@ theorem PosSemidef.frobenius_norm_sub_one_le_norm_mul_self_sub_one {n 𝕜 : Typ
 
 section MulCLM
 
-variable (𝕜 : Type*) {l m n : Type*} [NontriviallyNormedField 𝕜] [Fintype l] [Fintype m]
-  [Fintype n]
+variable (𝕜 : Type*) {R l m n : Type*} [NontriviallyNormedField 𝕜] [SeminormedRing R]
+  [NormedAlgebra 𝕜 R] [Fintype l] [Fintype m] [Fintype n]
 
 /-- Matrix multiplication as a continuous bilinear map under the Frobenius norm. -/
 @[expose]
-def frobeniusMulCLM : Matrix l m 𝕜 →L[𝕜] Matrix m n 𝕜 →L[𝕜] Matrix l n 𝕜 :=
+def frobeniusMulCLM : Matrix l m R →L[𝕜] Matrix m n R →L[𝕜] Matrix l n R :=
   (mulLinearMap 𝕜).mkContinuous₂ 1 fun A B ↦ by
     rw [one_mul]
     exact frobenius_norm_mul_le A B
 
 /-- The value of `Matrix.frobeniusMulCLM`. -/
 @[simp]
-theorem frobeniusMulCLM_apply (A : Matrix l m 𝕜) (B : Matrix m n 𝕜) :
+theorem frobeniusMulCLM_apply (A : Matrix l m R) (B : Matrix m n R) :
     frobeniusMulCLM 𝕜 A B = A * B :=
   (rfl)
 
