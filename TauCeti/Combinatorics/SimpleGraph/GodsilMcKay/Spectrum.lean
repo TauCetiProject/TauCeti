@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Combinatorics.SimpleGraph.GodsilMcKay
+public import TauCeti.Combinatorics.SimpleGraph.GodsilMcKay.Basic
 public import TauCeti.Combinatorics.SimpleGraph.Spectrum
 
 /-!
