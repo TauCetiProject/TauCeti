@@ -66,7 +66,7 @@ private theorem exists_prod_det_mul_eq_sum_unitary_fin.{u} {Φ : Type*} [Fintype
     Submonoid.prod_mem _ fun τ _ ↦ Submonoid.prod_mem _ fun j _ ↦ by
       have hminor : ((η₀ τ j).map C * Xmat τ).det =
           rename (Sigma.mk τ) (mvPolynomialMinor ℂ (r τ) (Fintype.equivFin (p τ))) := by
-        rw [det_map_C_mul_of_X_sigma (m := fun τ ↦ Fin (N τ))
+        rw [det_map_C_mul_of_eq_rename_mvPolynomialMulLeft (m := fun τ ↦ Fin (N τ))
             (n := fun τ ↦ Fin (Fintype.card (p τ))),
           mvPolynomialMulLeft_mvPolynomialMinor_id_eq_det, mvPolynomialMinor_eq_det_submatrix]
         congr 2; ext i l; simp [η₀, Matrix.mul_apply, Matrix.one_apply, mvPolynomialX_apply]
@@ -89,7 +89,8 @@ private theorem exists_prod_det_mul_eq_sum_unitary_fin.{u} {Φ : Type*} [Fintype
   have hsubst : prodMvPolynomialMulLeft (fun τ ↦ (u τ : Matrix _ _ ℂ)ᵀ) (P η₀) =
       P fun τ j ↦ η₀ τ j * (u τ : Matrix _ _ ℂ)ᵀ := by
     simp only [P, Xmat, map_prod,
-      det_map_C_mul_of_X_sigma (m := fun τ ↦ Fin (N τ)) (n := fun τ ↦ Fin (Fintype.card (p τ))),
+      det_map_C_mul_of_eq_rename_mvPolynomialMulLeft (m := fun τ ↦ Fin (N τ))
+        (n := fun τ ↦ Fin (Fintype.card (p τ))),
       prodMvPolynomialMulLeft_rename, mvPolynomialMulLeft_mul, AlgHom.comp_apply]
   rw [map_smul, hsubst, hφ]; simp [η₀, Finset.prod_const]
 

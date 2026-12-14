@@ -44,10 +44,10 @@ This is the action of matrices on the rows of the polynomial model of the dual W
 * `Matrix.mvPolynomialMulLeft_diagonal`: a diagonal matrix rescales the rows.
 * `Matrix.mvPolynomialMulLeft_mvPolynomialMinor`,
   `Matrix.mvPolynomialMulLeft_mvPolynomialMinor_id_eq_det`, and
-  `Matrix.det_map_C_mul_of_X_sigma`: a square `g` multiplies a maximal minor by `det g`, a
-  rectangular `g` sends the all-rows minor on columns `c` to the determinant of the square product
-  `g.map C * (mvPolynomialX m n R).submatrix id c`, and the same identity lifts to a single place of
-  a multi-place polynomial ring.
+  `Matrix.det_map_C_mul_of_eq_rename_mvPolynomialMulLeft`: a square `g` multiplies a maximal minor
+  by `det g`, a rectangular `g` sends the all-rows minor on columns `c` to the determinant of the
+  square product `g.map C * (mvPolynomialX m n R).submatrix id c`, and the same identity lifts to a
+  single place of a multi-place polynomial ring.
 * `Matrix.mvPolynomialMulLeft_mvPolynomialMinor_eq_sum`: by the Cauchy–Binet formula, a
   rectangular `g` sends a minor to a combination of minors, with the minors of `g` as coefficients.
 * `Matrix.prodMvPolynomialMulLeft_def`, `Matrix.prodMvPolynomialMulLeft_X`,
@@ -185,8 +185,8 @@ theorem mvPolynomialMulLeft_mvPolynomialMinor_id_eq_det {R : Type*} [CommRing R]
 /-- In a multi-place polynomial ring, the determinant of the square product
 `ξ.map C * Matrix.of (fun i l ↦ X ⟨τ, i, c l⟩)` equals the single-place image under
 `rename (Sigma.mk τ)` of `mvPolynomialMulLeft ξ (mvPolynomialMinor R id c)`. -/
-theorem det_map_C_mul_of_X_sigma {R Φ : Type*} [CommRing R] {m n : Φ → Type*} {k : Type*}
-    {τ : Φ} [Fintype (m τ)] [Fintype k] [DecidableEq k]
+theorem det_map_C_mul_of_eq_rename_mvPolynomialMulLeft {R Φ : Type*} [CommRing R]
+    {m n : Φ → Type*} {k : Type*} {τ : Φ} [Fintype (m τ)] [Fintype k] [DecidableEq k]
     (ξ : Matrix k (m τ) R) (c : k → n τ) :
     (ξ.map C * Matrix.of fun (i : m τ) (l : k) ↦
       (X ⟨τ, i, c l⟩ : MvPolynomial (Σ τ, m τ × n τ) R)).det =
