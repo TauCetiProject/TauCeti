@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.Riemannian.AlmostComplex
 public import TauCeti.Geometry.Symplectic.Manifold.Kahler
 import TauCeti.Analysis.InnerProductSpace.Complex.Basic
+import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.Metric
 
 /-!
 # Kähler metrics on complex manifolds
@@ -24,8 +25,8 @@ positive on complex lines, `ω(v, i v) = g(v, v)`. On a complex manifold the alm
 is integrable, so a Kähler metric makes its fundamental form a Kähler form on the real carrier
 (`TauCeti.SmoothTwoForm.IsKahler`). Conversely, a metric is Kähler as soon as `g(v, w) = ω(v, i w)`
 for some Kähler form `ω`, which is then its fundamental form
-(`TauCeti.isKahlerMetric_iff_exists_isKahler`). Flat `ℂⁿ`, with the metric `Re ⟪·, ·⟫`, is
-Kähler (`TauCeti.isKahlerMetric_of_inner_eq`).
+(`TauCeti.isKahlerMetric_iff_exists_isKahler`). A finite-dimensional complex inner product space,
+such as flat `ℂⁿ`, with the metric `Re ⟪·, ·⟫`, is Kähler (`TauCeti.isKahlerMetric_of_inner_eq`).
 
 ## Main definitions
 
@@ -44,7 +45,8 @@ Kähler (`TauCeti.isKahlerMetric_of_inner_eq`).
 * `TauCeti.IsKahlerMetric.isKahler_fundamentalForm` and
   `TauCeti.isKahlerMetric_iff_exists_isKahler`: comparison with the Kähler condition
   `TauCeti.SmoothTwoForm.IsKahler` on two-forms.
-* `TauCeti.isKahlerMetric_of_inner_eq`: the flat metric of `ℂⁿ` is Kähler.
+* `TauCeti.isKahlerMetric_of_inner_eq`: the flat metric of a complex inner product space, such
+  as `ℂⁿ`, is Kähler.
 
 ## References
 
@@ -121,18 +123,19 @@ theorem eval₂_fundamentalForm (x : M) (v w : TangentSpace 𝓘(ℝ, E) x) :
 /-- A Hermitian metric is recovered from its fundamental form as `g(v, w) = ω(v, J w)`. -/
 theorem inner_eq_eval₂_fundamentalForm (x : M) (v w : TangentSpace 𝓘(ℝ, E) x) :
     g.inner x v w = (g.fundamentalForm hg).eval₂ x v (ofComplexManifold E M x w) := by
-  rw [eval₂_fundamentalForm, inner_ofComplexManifold_apply g hg]
+  let : RiemannianBundle (fun x : M ↦ TangentSpace 𝓘(ℝ, E) x) := ⟨g.toRiemannianMetric⟩
+  have hJ := g.inner_ofComplexManifold_apply hg
+  rw [g.fundamentalForm_eq_kahlerTwoForm hg hJ]
+  exact inner_eq_eval₂_kahlerTwoForm hJ x v w
 
 /-- The fundamental form of a Hermitian metric is **compatible** with the complex structure: it is
 invariant under multiplication by `i`, and `ω(v, i v) = g(v, v)` is positive for `v ≠ 0`. -/
 theorem compatible_fundamentalForm :
-    (g.fundamentalForm hg).Compatible (ofComplexManifold E M) where
-  invariant := SmoothTwoForm.invariant_iff.2 fun x v w ↦ by
-    rw [eval₂_fundamentalForm, eval₂_fundamentalForm,
-      ← inner_ofComplexManifold_apply g hg x (ofComplexManifold E M x v) w]
-  tames := SmoothTwoForm.tames_iff.2 fun x v hv ↦ by
-    rw [eval₂_fundamentalForm, inner_ofComplexManifold_apply g hg]
-    exact g.pos x v hv
+    (g.fundamentalForm hg).Compatible (ofComplexManifold E M) := by
+  let : RiemannianBundle (fun x : M ↦ TangentSpace 𝓘(ℝ, E) x) := ⟨g.toRiemannianMetric⟩
+  have hJ := g.inner_ofComplexManifold_apply hg
+  rw [g.fundamentalForm_eq_kahlerTwoForm hg hJ]
+  exact compatible_kahlerTwoForm hJ
 
 end Bundle.ContMDiffRiemannianMetric
 
@@ -187,33 +190,33 @@ theorem isKahlerMetric_iff_exists_isKahler :
         g.inner x v w = σ.eval₂ x v (ofComplexManifold E M x w) := by
   refine ⟨fun hg ↦ ⟨_, hg.isKahler_fundamentalForm,
     g.inner_eq_eval₂_fundamentalForm hg.inner_I_smul⟩, fun ⟨σ, hσ, hgσ⟩ ↦ ?_⟩
-  have hinv := SmoothTwoForm.invariant_iff.1 hσ.compatible.invariant
-  -- The metric is invariant under `J`, since `σ` is.
+  let : RiemannianBundle (fun x : M ↦ TangentSpace 𝓘(ℝ, E) x) := ⟨g.toRiemannianMetric⟩
+  -- The metric is invariant under `J`, since `g(v, w) = σ(v, J w)`.
   have hJ (x : M) (v w : TangentSpace 𝓘(ℝ, E) x) :
-      g.inner x (ofComplexManifold E M x v) (ofComplexManifold E M x w) = g.inner x v w := by
-    rw [hgσ, hgσ, hinv]
+      g.inner x (ofComplexManifold E M x v) (ofComplexManifold E M x w) = g.inner x v w :=
+    inner_apply_apply_of_inner_eq (J := ofComplexManifold E M) hgσ x v w
   have hg (x : M) (v w : E) :
       g.inner x (Complex.I • v) (Complex.I • w) = g.inner x v w := by
     simpa only [ofComplexManifold_apply (E := E)] using hJ x v w
   -- The fundamental form of `g` is `σ`, hence closed.
-  have hσ' : g.fundamentalForm hg = σ := SmoothBundleForm.ext_eval₂ fun x v w ↦ by
-    rw [g.eval₂_fundamentalForm hg, hgσ, hinv]
+  have hσ' : g.fundamentalForm hg = σ :=
+    (g.fundamentalForm_eq_kahlerTwoForm hg hJ).trans (kahlerTwoForm_eq_of_inner_eq hgσ)
   exact ⟨hg, hσ' ▸ hσ.isClosed⟩
 
 section Flat
 
-variable {n : ℕ}
+variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℂ V] [FiniteDimensional ℂ V]
 
-/-- **Flat `ℂⁿ` is Kähler.** A smooth metric on `ℂⁿ` equal to the Euclidean inner product
-`Re ⟪u, w⟫` at every point is a Kähler metric. -/
+/-- **Flat complex inner product spaces are Kähler.** On a finite-dimensional complex inner
+product space `V`, such as `ℂⁿ`, a smooth metric equal to the real part `Re ⟪u, w⟫` of the inner
+product at every point is a Kähler metric. -/
 theorem isKahlerMetric_of_inner_eq
-    {g : ContMDiffRiemannianMetric 𝓘(ℝ, EuclideanSpace ℂ (Fin n)) ∞ (EuclideanSpace ℂ (Fin n))
-      (fun x : EuclideanSpace ℂ (Fin n) ↦ TangentSpace 𝓘(ℝ, EuclideanSpace ℂ (Fin n)) x)}
-    (hg : ∀ x (u w : EuclideanSpace ℂ (Fin n)), g.inner x u w = inner ℝ u w) :
+    {g : ContMDiffRiemannianMetric 𝓘(ℝ, V) ∞ V (fun x : V ↦ TangentSpace 𝓘(ℝ, V) x)}
+    (hg : ∀ x (u w : V), g.inner x u w = (inner ℂ u w).re) :
     IsKahlerMetric g := by
-  have hI (x) (u w : EuclideanSpace ℂ (Fin n)) :
+  have hI (x) (u w : V) :
       g.inner x (Complex.I • u) (Complex.I • w) = g.inner x u w := by
-    rw [hg, hg, real_inner_smul_smul_of_norm_eq_one (𝕜 := ℂ) Complex.norm_I]
+    rw [hg, hg, inner_smul_smul_of_norm_eq_one Complex.norm_I]
   refine ⟨hI, ?_⟩
   -- The fundamental form `ω(u, w) = ⟪i u, w⟫` is constant.
   have hconst : (g.fundamentalForm hI).val = fun _ ↦ (g.fundamentalForm hI).val 0 :=
@@ -222,7 +225,7 @@ theorem isKahlerMetric_of_inner_eq
         (Eq.trans ?_ (g.fundamentalForm_apply hI 0 v).symm)
       rw [ofComplexManifold_apply_tangentSpace]
       exact (hg x _ _).trans ((hg 0 _ _).symm.trans (congrArg (fun u ↦ g.inner 0 u (v 1))
-        (ofComplexManifold_apply (E := EuclideanSpace ℂ (Fin n)) 0 (v 0)).symm))
+        (ofComplexManifold_apply (E := V) 0 (v 0)).symm))
   rw [SmoothForm.isClosed_def, hconst]
   exact mextDeriv_const _
 

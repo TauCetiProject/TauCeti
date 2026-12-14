@@ -37,8 +37,9 @@ calibrated by `ω ^ r / r!` are complex: `J` preserves the image of each differe
 
 On a complex manifold with a Kähler metric `g` (`TauCeti.IsKahlerMetric`), these results apply to
 the fundamental form `ω(v, w) = g(i v, w)` and to holomorphic immersions of complex manifolds with
-their canonical orientation (`TauCeti.complexManifoldOrientation`). Hence compact complex
-submanifolds of Kähler manifolds minimize volume in their real homology class.
+their canonical orientation (`TauCeti.complexManifoldOrientation`). Hence holomorphic immersions
+minimize volume among compact competitors with the same periods; when the source is compact, this
+is volume minimization of compact complex submanifolds.
 
 ## Main results
 
@@ -61,9 +62,9 @@ submanifolds of Kähler manifolds minimize volume in their real homology class.
 * `TauCeti.ofComplexManifold_apply_mfderiv_mem_range_of_isCalibratedImmersion`: immersions
   calibrated by `ω ^ r / r!` have complex tangent planes.
 * `TauCeti.immersionVolume_le_of_isKahlerMetric` and
-  `TauCeti.immersionVolume_eq_iff_of_isKahlerMetric`: compact complex submanifolds of Kähler
-  manifolds minimize volume among competitors with the same periods, with equality exactly for the
-  competitors calibrated by `ω ^ r / r!`.
+  `TauCeti.immersionVolume_eq_iff_of_isKahlerMetric`: holomorphic immersions into Kähler
+  manifolds minimize volume among compact competitors with the same periods, with equality exactly
+  for the competitors calibrated by `ω ^ r / r!`.
 
 ## References
 
@@ -303,16 +304,6 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E] [FiniteDimension
   {M : Type*} [TopologicalSpace M] [ChartedSpace E M] [IsManifold 𝓘(ℂ, E) ∞ M]
   {g : ContMDiffRiemannianMetric 𝓘(ℝ, E) ∞ E (fun x : M ↦ TangentSpace 𝓘(ℝ, E) x)}
 
-omit [FiniteDimensional ℂ E] in
-/-- Installing `g` as the Riemannian bundle structure and packaging it back gives `g`. -/
-private theorem ofIsContMDiffRiemannianBundle_eq :
-    letI : RiemannianBundle (fun x : M ↦ TangentSpace 𝓘(ℝ, E) x) := ⟨g.toRiemannianMetric⟩
-    ContMDiffRiemannianMetric.ofIsContMDiffRiemannianBundle (IB := 𝓘(ℝ, E)) (n := ∞) (F := E) = g :=
-  ContMDiffRiemannianMetric.ext fun x v w ↦ by
-    let : RiemannianBundle (fun x : M ↦ TangentSpace 𝓘(ℝ, E) x) := ⟨g.toRiemannianMetric⟩
-    exact (ContMDiffRiemannianMetric.ofIsContMDiffRiemannianBundle_inner x v w).trans
-      (ContMDiffRiemannianMetric.inner_riemannianBundle g x v w)
-
 /-- **Kähler calibrations on complex manifolds.** For a Kähler metric with fundamental form `ω`,
 the normalized power `ω ^ r / r!` is a calibration. -/
 theorem IsKahlerMetric.isCalibration_volumeForm_fundamentalForm (hg : IsKahlerMetric g) (r : ℕ) :
@@ -321,13 +312,13 @@ theorem IsKahlerMetric.isCalibration_volumeForm_fundamentalForm (hg : IsKahlerMe
   have hJ := g.inner_ofComplexManifold_apply hg.inner_I_smul
   have h := isCalibration_volumeForm_kahlerTwoForm hJ
     (g.fundamentalForm_eq_kahlerTwoForm hg.inner_I_smul hJ ▸ hg.isClosed_fundamentalForm) r
-  rwa [ofIsContMDiffRiemannianBundle_eq, ← g.fundamentalForm_eq_kahlerTwoForm hg.inner_I_smul hJ]
+  rwa [g.ofIsContMDiffRiemannianBundle_eq, ← g.fundamentalForm_eq_kahlerTwoForm hg.inner_I_smul hJ]
     at h
 
-/-- **Calibrated submanifolds of Hermitian manifolds are complex.** For a Hermitian metric with
-fundamental form `ω`, if an immersion `f` of a manifold of dimension `2r` is calibrated by
-`ω ^ r / r!` for some orientation, then multiplication by `i` maps the image of each differential
-of `f` into itself. -/
+/-- **Calibrated immersions into Hermitian manifolds have complex tangent planes.** For a Hermitian
+metric with fundamental form `ω`, if an immersion `f` of a manifold of dimension `2r` is calibrated
+by `ω ^ r / r!` for some orientation, then multiplication by `i` maps the image of each
+differential of `f` into itself. -/
 theorem ofComplexManifold_apply_mfderiv_mem_range_of_isCalibratedImmersion
     {E' H' P : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E'] [FiniteDimensional ℝ E']
     [TopologicalSpace H'] {I' : ModelWithCorners ℝ E' H'} [TopologicalSpace P] [ChartedSpace H' P]
@@ -347,7 +338,7 @@ theorem ofComplexManifold_apply_mfderiv_mem_range_of_isCalibratedImmersion
     g.inner_ofComplexManifold_apply hg
   refine apply_mfderiv_mem_range_of_isCalibratedImmersion hJ hr (hf := hf) (hinj := hinj) (o := o)
     ?_ x v
-  rwa [ofIsContMDiffRiemannianBundle_eq, ← g.fundamentalForm_eq_kahlerTwoForm hg hJ]
+  rwa [g.ofIsContMDiffRiemannianBundle_eq, ← g.fundamentalForm_eq_kahlerTwoForm hg hJ]
 
 variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℂ F] [FiniteDimensional ℂ F]
   {N : Type*} [TopologicalSpace N] [ChartedSpace F N] [IsManifold 𝓘(ℂ, F) ∞ N]
@@ -365,17 +356,19 @@ theorem isCalibratedImmersion_volumeForm_fundamentalForm
   have hJ := g.inner_ofComplexManifold_apply hg
   have h := isCalibratedImmersion_volumeForm_kahlerTwoForm hJ (finrank_real_of_complex F) hf hinj
     (isPseudoholomorphic_ofComplexManifold_iff.2 hhol)
-  rwa [ofIsContMDiffRiemannianBundle_eq, orientation_ofComplexManifold,
+  rwa [g.ofIsContMDiffRiemannianBundle_eq, orientation_ofComplexManifold,
     ← g.fundamentalForm_eq_kahlerTwoForm hg hJ] at h
 
 variable {E'' H'' N' : Type*} [NormedAddCommGroup E''] [NormedSpace ℝ E''] [FiniteDimensional ℝ E'']
   [TopologicalSpace H''] {I'' : ModelWithCorners ℝ E'' H''} [TopologicalSpace N']
   [ChartedSpace H'' N'] [IsManifold I'' 1 N'] [CompactSpace N']
 
-/-- **Compact complex submanifolds of Kähler manifolds minimize volume.** For a Kähler metric `g`,
-a holomorphic immersion `f` of a complex manifold of complex dimension `r`, with its canonical
+/-- **Holomorphic immersions into Kähler manifolds minimize volume.** For a Kähler metric `g`, a
+holomorphic immersion `f` of a complex manifold of complex dimension `r`, with its canonical
 orientation, has volume at most that of every compact oriented competitor `f'` with the same
-integrals of every smooth closed `2r`-form. -/
+integrals of every smooth closed `2r`-form. When `N` is compact, the volume of `f` is the
+Riemannian total volume of `N` for the pulled-back metric
+(`TauCeti.immersionVolume_eq_riemannianTotalVolume`). -/
 theorem immersionVolume_le_of_isKahlerMetric (hg : IsKahlerMetric g) {f : N → M}
     (hhol : MDifferentiable 𝓘(ℂ, F) 𝓘(ℂ, E) f) (hf : ContMDiff 𝓘(ℝ, F) 𝓘(ℝ, E) ∞ f)
     (hinj : ∀ x, Function.Injective (mfderiv 𝓘(ℝ, F) 𝓘(ℝ, E) f x))
@@ -393,10 +386,11 @@ theorem immersionVolume_le_of_isKahlerMetric (hg : IsKahlerMetric g) {f : N → 
     (isCalibratedImmersion_volumeForm_fundamentalForm hg.inner_I_smul hhol hf hinj)
     f' hf' hinj' o' hhom
 
-/-- **Equality in the volume bound for complex submanifolds.** Under the hypotheses of
+/-- **Equality in the volume bound for holomorphic immersions.** Under the hypotheses of
 `TauCeti.immersionVolume_le_of_isKahlerMetric`, the competitor `f'` has the same volume as the
 holomorphic immersion `f` exactly when it is calibrated by `ω ^ r / r!` with its orientation `o'`,
-for the fundamental form `ω` of `g`. -/
+for the fundamental form `ω` of `g`. When `N` is compact, the volume of `f` is the Riemannian total
+volume of `N` for the pulled-back metric (`TauCeti.immersionVolume_eq_riemannianTotalVolume`). -/
 theorem immersionVolume_eq_iff_of_isKahlerMetric (hg : IsKahlerMetric g) {f : N → M}
     (hhol : MDifferentiable 𝓘(ℂ, F) 𝓘(ℂ, E) f) (hf : ContMDiff 𝓘(ℝ, F) 𝓘(ℝ, E) ∞ f)
     (hinj : ∀ x, Function.Injective (mfderiv 𝓘(ℝ, F) 𝓘(ℝ, E) f x))
