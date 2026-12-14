@@ -12,7 +12,7 @@ public import TauCeti.Statistics.PACBayes.Risk
 import Mathlib.Analysis.Convex.SpecificFunctions.Basic
 import TauCeti.Probability.Moments.Pi
 import TauCeti.Analysis.SpecialFunctions.Exp.Bounds
-import TauCeti.Probability.Concentration.PoissonMGF
+import TauCeti.Probability.Moments.Bounded
 
 /-!
 # Catoni's exponential moment bound for Bernoulli laws

@@ -8,7 +8,7 @@ module
 public import Mathlib.Probability.Moments.Basic
 import TauCeti.Analysis.SpecialFunctions.Exp.Chord
 import TauCeti.MeasureTheory.Function.L1Space.Integrable
-import TauCeti.Probability.Moments.Basic
+import TauCeti.Probability.Moments.Bounded
 
 /-!
 # Poisson moment bounds for sums of `[0, 1]`-valued variables
@@ -40,9 +40,6 @@ Under a finite measure, the two predicates give the hypotheses of the tail bound
 
 ## Main statements
 
-* `TauCeti.Probability.mgf_le_one_add_integral_mul_of_mem_Icc`: for `X` with values in `[0, 1]`
-  under a measure of total mass at most `1`, `E exp (t X) ≤ 1 + (E X) (e^t - 1)` for every real
-  `t`.
 * `ProbabilityTheory.iIndepFun.mgf_sum_le_prod_of_mem_Icc`: the bound for independent sums.
 * `TauCeti.Probability.mgf_sum_le_prod_of_cylinder`: the bound under the Panconesi-Srinivasan
   condition.
@@ -66,34 +63,6 @@ open MeasureTheory ProbabilityTheory Real
 variable {Ω : Type*} {mΩ : MeasurableSpace Ω} {μ : Measure Ω}
 
 namespace TauCeti.Probability
-
-/-- For a variable `X` with values in `[0, 1]` almost surely under a measure of total mass at
-most `1`, the moment generating function is at most that of a Bernoulli variable with the same
-mean: `E exp (t X) ≤ 1 + (E X) (e^t - 1)` for every real `t`. No measurability is assumed: if `X` is
-not almost everywhere measurable, then both `E X` and `E exp (t X)` for `t ≠ 0` are `0`. -/
-theorem mgf_le_one_add_integral_mul_of_mem_Icc (hμ : μ Set.univ ≤ 1)
-    {X : Ω → ℝ} (h01 : ∀ᵐ ω ∂μ, X ω ∈ Set.Icc (0 : ℝ) 1) (t : ℝ) :
-    mgf X μ t ≤ 1 + (∫ ω, X ω ∂μ) * (exp t - 1) := by
-  have : IsFiniteMeasure μ := ⟨hμ.trans_lt ENNReal.one_lt_top⟩
-  have hreal : μ.real Set.univ ≤ 1 := ENNReal.toReal_le_of_le_ofReal zero_le_one (by simpa)
-  by_cases hX : AEMeasurable X μ
-  swap
-  · rcases eq_or_ne t 0 with rfl | ht
-    · simpa [mgf_zero'] using hreal
-    rw [mgf_undef fun h ↦ hX (aemeasurable_of_aemeasurable_exp_mul ht h.aemeasurable),
-      integral_undef fun h ↦ hX h.aemeasurable]
-    simp
-  have hint : Integrable X μ := .of_mem_Icc 0 1 hX h01
-  have hint' : Integrable (fun ω ↦ 1 + X ω * (exp t - 1)) μ :=
-    (integrable_const 1).add (hint.mul_const _)
-  calc mgf X μ t ≤ ∫ ω, 1 + X ω * (exp t - 1) ∂μ := by
-        rw [mgf]
-        exact integral_mono_ae (integrable_exp_mul_of_mem_Icc hX h01) hint'
-          (h01.mono fun ω hω ↦ by linarith [exp_mul_le_one_sub_mul hω t])
-    _ ≤ 1 + (∫ ω, X ω ∂μ) * (exp t - 1) := by
-        rw [integral_add (integrable_const 1) (hint.mul_const _), integral_mul_const,
-          integral_const, smul_eq_mul, mul_one]
-        linarith
 
 /-- `S` has the upper Poisson moment bound with parameter `m` under `μ`: for every `t ≥ 0`,
 `exp (t S)` is integrable and `E exp (t S) ≤ exp (m (e^t - 1))`, the moment generating function
