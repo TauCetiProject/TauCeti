@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Manifold.SmoothEmbedding.NormalSpace.Map
 public import TauCeti.Geometry.Symplectic.JHolomorphic.Normal.Operator
 import TauCeti.Geometry.Manifold.MFDeriv.Basic
 import TauCeti.Geometry.Manifold.MFDeriv.Chart.Preferred
+import TauCeti.Geometry.Manifold.MFDeriv.IsInvertible
 import TauCeti.Geometry.Manifold.VectorBundle.ComplexStructure
 import TauCeti.Geometry.Symplectic.JHolomorphic.Naturality
 import TauCeti.Geometry.Symplectic.Manifold.CauchyRiemann
@@ -156,7 +157,7 @@ private theorem eventually_normalClass_trivializationAt_symm_normalChartLift_com
   -- The normal map at `y` is injective, as `dφ` is onto at `y`.
   have hinv : (mfderiv I' I' (_root_.id : X → X) (g y)).IsInvertible := by
     rw [mfderiv_id]
-    exact ⟨ContinuousLinearEquiv.refl ℝ _, rfl⟩
+    exact ContinuousLinearMap.isInvertible_id
   apply (g.normalSpaceEquiv f hn' hn hinv hzs (.of_eq h.symm)).injective
   rw [← ContinuousLinearEquiv.coe_coe (g.normalSpaceEquiv f hn' hn hinv hzs _),
     normalSpaceEquiv_toContinuousLinearMap, normalMap_normalClass, hzν, ← hlift, mfderiv_id]
@@ -262,9 +263,10 @@ theorem normalMap_normalClass_normalChartLinearization (hn : n ≠ 0) (hn' : n' 
     exact hfy.comp hy
   rw [← normalClass_cauchyRiemannLinearization_eq_of_lift h2' hdim' hg hν' hξψ
       (eventually_normalClass_trivializationAt_symm_normalChartLift_comp hn hn' h hφc
-        (hφ.mono fun y hy ↦ surjective_mfderiv_of_injective_mfderiv_comp
-          (f.contMDiff.mdifferentiableAt hn) hy.mdifferentiableAt
-          (by rw [h]; exact g.isImmersion.mfderiv_injective hn' y) hdimE)
+        (hφ.mono fun y hy ↦ ((isInvertible_mfderiv_iff_injective hdimE).2
+          (injective_mfderiv_of_injective_mfderiv_comp (f.contMDiff.mdifferentiableAt hn)
+            hy.mdifferentiableAt
+            (by rw [h]; exact g.isImmersion.mfderiv_injective hn' y))).surjective)
         ν hνν') w,
     cauchyRiemannLinearization_normalChartLift_comp hn h h2 hφx hξ w]
   refine (normalMap_normalClass g f (v := _root_.id) hn' hn (.of_eq h.symm) _).trans ?_

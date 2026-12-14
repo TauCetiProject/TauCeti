@@ -43,8 +43,6 @@ manifold-derivative API and the derivatives of extended charts.
   whose differential is injective at some point has a finite-dimensional source model.
 * `TauCeti.injective_mfderiv_of_injective_mfderiv_comp`: if `d(g ∘ f)_x` is injective and `f`, `g`
   are differentiable at `x`, `f x`, then `df_x` is injective.
-* `TauCeti.surjective_mfderiv_of_injective_mfderiv_comp`: if moreover the model spaces of the
-  source and target of `f` have the same finite dimension, then `df_x` is surjective.
 * `TauCeti.injective_mfderiv_comp`: if `df_x` and `dg_(f x)` are injective, so is `d(g ∘ f)_x`.
 * `TauCeti.range_mfderiv_comp`: the range of `d(g ∘ f)_x` is the image under `dg_(f x)` of the
   range of `df_x`.
@@ -261,20 +259,6 @@ theorem injective_mfderiv_of_injective_mfderiv_comp {f : M → N} {g : N → P}
     Function.Injective (mfderiv I J f x) := by
   rw [mfderiv_comp x hg hf, ContinuousLinearMap.coe_comp] at hinj
   exact hinj.of_comp
-
-/-- If `g ∘ f` has injective differential at `x`, where `f` is differentiable at `x` and `g` at
-`f x`, and the model spaces of `M` and `N` have the same finite dimension, then `f` has surjective
-differential at `x`: `df_x` is injective, by
-`TauCeti.injective_mfderiv_of_injective_mfderiv_comp`, between spaces of the same dimension. -/
-theorem surjective_mfderiv_of_injective_mfderiv_comp [FiniteDimensional 𝕜 E'] {f : M → N}
-    {g : N → P} (hg : MDifferentiableAt J K g (f x)) (hf : MDifferentiableAt I J f x)
-    (hinj : Function.Injective (mfderiv I K (g ∘ f) x))
-    (hdim : Module.finrank 𝕜 E = Module.finrank 𝕜 E') :
-    Function.Surjective (mfderiv I J f x) := by
-  have hf' := injective_mfderiv_of_injective_mfderiv_comp hg hf hinj
-  have : FiniteDimensional 𝕜 E := finiteDimensional_of_injective_mfderiv hf'
-  exact (LinearMap.injective_iff_surjective_of_finrank_eq_finrank
-    (f := (mfderiv I J f x : E →L[𝕜] E').toLinearMap) hdim).1 hf'
 
 /-- If `f` has injective differential at `x` and `g` has injective differential at `f x`, then
 `g ∘ f` has injective differential at `x`: both maps are then differentiable there, and by the
