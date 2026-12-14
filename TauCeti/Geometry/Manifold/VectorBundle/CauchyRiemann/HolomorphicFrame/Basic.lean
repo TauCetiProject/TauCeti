@@ -114,7 +114,7 @@ theorem IsNonvanishingHolomorphicOn.mdifferentiableAt {σ : Π x : M, V x} {U : 
 /-- A local kernel frame depends only on its values on an open set. The original real
 Cauchy–Riemann law supplies locality of the operator, so this does not hold for arbitrary
 nonlocal operators on global sections. -/
-theorem IsNonvanishingHolomorphicOn.congr [IsManifold I ∞ M] [VectorBundle ℝ F V]
+theorem IsNonvanishingHolomorphicOn.congr [IsManifold I ∞ M]
     [∀ x, Module ℂ (V x)] [∀ x, IsTopologicalAddGroup (V x)]
     [∀ x, ContinuousSMul ℝ (V x)]
     {j : SmoothAlmostComplexStructure I M} {σ τ : Π x : M, V x} {U : Set M}
@@ -142,7 +142,7 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
   [FiberBundle F V] [∀ x, AddCommGroup (V x)] [∀ x, Module ℂ (V x)]
   [∀ x, Module ℝ (V x)] [∀ x, IsTopologicalAddGroup (V x)] [∀ x, ContinuousSMul ℝ (V x)]
   [∀ x, IsScalarTower ℝ ℂ (V x)] [∀ x, ContinuousSMul ℂ (V x)]
-  [VectorBundle ℂ F V] [VectorBundle ℝ F V]
+  [VectorBundle ℂ F V]
   {D : (Π x : M, V x) → Π x : M, TangentSpace 𝓘(ℝ, E) x →L[ℝ] V x}
 
 namespace IsRealCauchyRiemannOperator
@@ -196,7 +196,7 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
   [FiberBundle ℂ V] [∀ x, AddCommGroup (V x)] [∀ x, Module ℂ (V x)]
   [∀ x, Module ℝ (V x)] [∀ x, IsTopologicalAddGroup (V x)] [∀ x, ContinuousSMul ℝ (V x)]
   [∀ x, IsScalarTower ℝ ℂ (V x)] [∀ x, ContinuousSMul ℂ (V x)]
-  [VectorBundle ℂ ℂ V] [VectorBundle ℝ ℂ V]
+  [VectorBundle ℂ ℂ V]
   {D : (Π x : M, V x) → Π x : M, TangentSpace 𝓘(ℝ, E) x →L[ℝ] V x}
 
 namespace IsRealCauchyRiemannOperator
@@ -381,7 +381,7 @@ variable (hD : IsRealCauchyRiemannOperator F (ofComplexManifold ℂ M) D)
   (hDℂ : IsComplexLinearOperator F D)
 include hD hDℂ
 
-omit [ContMDiffVectorBundle ∞ F V 𝓘(ℝ, ℂ)] in
+omit [ContMDiffVectorBundle ∞ F V 𝓘(ℝ, ℂ)] [VectorBundle ℝ F V] in
 private theorem apply_exp_smul_localFrame_one_eq_zero (x₀ : M) {G : ℂ → ℂ} {z : ℂ}
     (hz : z ∈ (extChartAt 𝓘(ℝ, ℂ) x₀).target)
     (hze : (extChartAt 𝓘(ℝ, ℂ) x₀).symm z ∈ (trivializationAt F V x₀).baseSet)
