@@ -66,6 +66,8 @@ steps form a path of length `n`.
 * `SimpleGraph.exists_isPath_length_eq_of_infinite_supp`: if the connected component of `x` is
   infinite and the ball of radius `n` around `x` is finite, then some path of length `n` starts
   at `x`.
+* `SimpleGraph.edist_le_half_length_of_mem_support`: every vertex visited by a closed walk `p` at
+  `v` lies at extended distance at most `p.length / 2` from `v`.
 
 The leaf-distance lemmas are adapted from the file
 `ASGT/SpanningTreesAndResistance/TreeDistance.lean`, and the distance-`0` and distance-`1`
@@ -171,6 +173,20 @@ theorem exists_isPath_length_eq_of_infinite_supp {x : V} {n : ℕ}
   rw [mem_ball, not_lt, edist_comm, ← hr.coe_dist_eq_edist] at hvb
   have hn : n ≤ G.dist x v := by exact_mod_cast hvb
   exact ⟨⟨_, p.take n⟩, hp.take n, by simp only [Walk.take_length]; omega⟩
+
+/-- Every vertex visited by a closed walk `p` at `v` lies at extended distance at most
+`p.length / 2` from `v`. -/
+theorem edist_le_half_length_of_mem_support {v w : V} {p : G.Walk v v} (hw : w ∈ p.support) :
+    G.edist v w ≤ ((p.length / 2 : ℕ) : ℕ∞) := by
+  classical
+  have hsum : (p.takeUntil w hw).length + (p.dropUntil w hw).length = p.length := by
+    simpa only [← Walk.length_append] using congrArg Walk.length (p.take_spec hw)
+  by_cases hle : (p.takeUntil w hw).length ≤ p.length / 2
+  · exact (G.edist_le (p.takeUntil w hw)).trans (Nat.cast_le.2 hle)
+  · have hle' : (p.dropUntil w hw).reverse.length ≤ p.length / 2 := by
+      rw [Walk.length_reverse]
+      omega
+    exact (G.edist_le (p.dropUntil w hw).reverse).trans (Nat.cast_le.2 hle')
 
 section Count
 
