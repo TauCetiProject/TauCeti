@@ -1016,8 +1016,10 @@ private theorem range_pi_restrict :
   ext y
   refine ⟨?_, fun hy ↦ ?_⟩
   · rintro ⟨s, rfl⟩ i k h
-    simp only [← ConcreteCategory.comp_apply, ← Functor.map_comp, ← op_comp, homOfLE_comp]
-    rfl
+    exact ((ConcreteCategory.comp_apply (X.presheaf.map (homOfLE i.property.2).op)
+      (X.presheaf.map (homOfLE h).op) s).symm.trans <| ConcreteCategory.congr_hom
+        (Functor.map_comp_map_eq X.presheaf (homOfLE i.property.2).op (homOfLE h).op
+          (homOfLE k.property.2).op) s).symm
   obtain ⟨s, hs, -⟩ := TopCat.Sheaf.existsUnique_gluing' X.sheaf
     (fun i : AffineOpensLE X W ↦ i.val) W
     (fun i ↦ homOfLE i.property.2) (le_iSup_isAffineOpen_le X W) y fun i j ↦ by
@@ -1057,7 +1059,11 @@ theorem openSectionsTopology_completeSpace [u : UniformSpace (X.presheaf.obj (op
   obtain ⟨⟨heq⟩, -⟩ := isEmbedding_pi_restrict_sections X W
   have hind : Topology.IsInducing Φ := ⟨hu.trans heq⟩
   refine (AddMonoidHom.isUniformInducing_of_isInducing hind).completeSpace (IsClosed.isComplete ?_)
-  rw [show Set.range Φ = _ from range_pi_restrict X W]
+  -- `Φ` is `AddMonoidHom.mk'` of the restriction map in `range_pi_restrict`, so its coercion is
+  -- that map by definition (`AddMonoidHom.mk'_apply`)
+  have hΦ : Set.range Φ = Set.range fun (s : X.presheaf.obj (op W)) (i : AffineOpensLE X W) ↦
+      (X.presheaf.map (homOfLE i.property.2).op s : i.property.1.Sections) := rfl
+  rw [hΦ, range_pi_restrict X W]
   simp only [Set.ofPred_forall]
   refine isClosed_iInter fun i ↦ isClosed_iInter fun k ↦ isClosed_iInter fun h ↦ ?_
   exact isClosed_eq (continuous_apply k)
