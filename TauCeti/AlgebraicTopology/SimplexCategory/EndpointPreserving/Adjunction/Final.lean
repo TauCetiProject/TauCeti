@@ -9,7 +9,6 @@ public import TauCeti.AlgebraicTopology.Quasicategory.Final.Nerve
 public import TauCeti.AlgebraicTopology.SimplexCategory.EndpointPreserving.Adjunction
 import Mathlib.CategoryTheory.Adjunction.Limits
 import Mathlib.CategoryTheory.Adjunction.Opposites
-import Mathlib.CategoryTheory.Adjunction.Restrict
 import Mathlib.CategoryTheory.Limits.Preserves.Shapes.Terminal
 
 /-!
@@ -33,13 +32,6 @@ open CategoryTheory Limits Simplicial SSet
 namespace TauCeti.AugmentedSimplexCategory
 
 open _root_.AugmentedSimplexCategory TauCeti.SimplexCategory
-
-/-- Adjoining a bottom element to a nonempty ordinal is left adjoint to forgetting
-bottom preservation. This is the restriction of the augmented adjunction. -/
-private noncomputable def adjoinBotInclusionAdjunction :
-    inclusion ⋙ adjoinBot ⊣ wideSubcategoryInclusion preservesBot :=
-  adjoinBotAdjunction.restrictFullyFaithful
-    (.ofFullyFaithful inclusion) (.ofFullyFaithful (𝟭 BotPreserving)) (Iso.refl _) (Iso.refl _)
 
 /-- The restriction map from simplicial indices to split augmented simplicial indices is
 final. Here the index in degree `n` is the ordinal `[n+1]` with its first vertex distinguished. -/

@@ -74,6 +74,8 @@ instance : Mono edgeInclusion.{u} := by
 /-- Contraction of the coherent isomorphism to its initial vertex, induced by the
 unique natural transformation from the constant functor to the identity. -/
 noncomputable def contraction : Homotopy (const x₀) (𝟙 coherentIso.{u}) :=
+  -- Both `x₀` and `nerveEquiv.symm WalkingIso.zero` reduce to
+  -- `ComposableArrows.mk₀ WalkingIso.zero`, so the contraction starts at `const x₀`.
   (IsInitial.ofUnique WalkingIso.zero).nerveContraction
 
 /-- On vertex lists the contraction replaces a vertex by the initial object when the
