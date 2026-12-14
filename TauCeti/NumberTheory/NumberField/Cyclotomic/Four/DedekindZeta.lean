@@ -50,15 +50,9 @@ theorem dedekindZeta_eq_riemannZeta_mul_LFunction_χ₄ {s : ℂ} (hs : 1 < s.re
     dedekindZeta K s =
       riemannZeta s * LFunction (ZMod.χ₄.ringHomComp (Int.castRingHom ℂ)) s := by
   have hprim : IsPrimitive (ZMod.χ₄.ringHomComp (Int.castRingHom ℂ)) := conductor_χ₄_ringHomComp
-  -- Every character modulo `4` has order dividing `φ(4) = 2`, so it is `1` or `χ₄`.
-  have h (χ : DirichletCharacter ℂ 4) (hχ : χ ≠ 1) :
-      χ = ZMod.χ₄.ringHomComp (Int.castRingHom ℂ) :=
-    (eq_one_or_eq_χ₄_of_isQuadratic (MulChar.isQuadratic_iff_sq_eq_one.mpr (by
-      simpa [ZMod.card_units_eq_totient, show Nat.totient 4 = 2 by decide] using
-        χ.pow_card_eq_one))).resolve_left hχ
   rw [dedekindZeta_eq_riemannZeta_mul_LFunction_primitiveCharacter
-      (hprim.eq_one_iff.not.mpr (by decide)) h hs,
-    hprim.LFunction_eq_primitiveCharacter_of_changeLevel_eq dvd_rfl (changeLevel_self _)]
+      (hprim.eq_one_iff.not.mpr (by decide)) (fun χ hχ ↦ (eq_one_or_eq_χ₄ χ).resolve_left hχ) hs,
+    hprim.LFunction_primitiveCharacter]
 
 /-- **`ζ_{ℚ(i)}(2) = ζ(2) G`.** For a fourth cyclotomic field `K` over `ℚ`, the value of the
 Dedekind zeta function at `2` is `ζ(2)` times Catalan's constant `G`. -/

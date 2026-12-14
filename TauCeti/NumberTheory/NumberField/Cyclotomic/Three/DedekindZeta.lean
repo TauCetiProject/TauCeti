@@ -8,6 +8,7 @@ module
 public import TauCeti.NumberTheory.DirichletCharacter.LFunction.CatalanConstant
 public import TauCeti.NumberTheory.NumberField.Cyclotomic.DedekindZeta
 import TauCeti.NumberTheory.DirichletCharacter.LFunction.Primitive
+import TauCeti.NumberTheory.DirichletCharacter.Quadratic
 import TauCeti.NumberTheory.LegendreSymbol.QuadraticChar.Basic
 
 /-!
@@ -53,16 +54,9 @@ theorem dedekindZeta_eq_riemannZeta_mul_LFunction_quadraticChar_zmod_three {s : 
       riemannZeta s * LFunction ((quadraticChar (ZMod 3)).ringHomComp (Int.castRingHom ℂ)) s := by
   have hne : (quadraticChar (ZMod 3)).ringHomComp (Int.castRingHom ℂ) ≠ 1 :=
     quadraticChar_ringHomComp_ne_one (by rw [ZMod.ringChar_zmod_n]; decide) (by simp)
-  have hprim := isPrimitive_of_ne_one_of_prime Nat.prime_three hne
-  -- Every character modulo `3` has order dividing `φ(3) = 2`, so it is `1` or `(· / 3)`.
-  have h (χ : DirichletCharacter ℂ 3) (hχ : χ ≠ 1) :
-      χ = (quadraticChar (ZMod 3)).ringHomComp (Int.castRingHom ℂ) :=
-    ((MulChar.isQuadratic_iff_eq_one_or_eq_quadraticChar χ).mp
-      (MulChar.isQuadratic_iff_sq_eq_one.mpr (by
-        simpa [ZMod.card_units_eq_totient, Nat.totient_prime Nat.prime_three] using
-          χ.pow_card_eq_one))).resolve_left hχ
-  rw [dedekindZeta_eq_riemannZeta_mul_LFunction_primitiveCharacter hne h hs,
-    hprim.LFunction_eq_primitiveCharacter_of_changeLevel_eq dvd_rfl (changeLevel_self _)]
+  rw [dedekindZeta_eq_riemannZeta_mul_LFunction_primitiveCharacter hne
+      (fun χ hχ ↦ (eq_one_or_eq_quadraticChar_zmod_three χ).resolve_left hχ) hs,
+    (isPrimitive_of_ne_one_of_prime Nat.prime_three hne).LFunction_primitiveCharacter]
 
 /-- **`ζ_{ℚ(√-3)}(2) = ζ(2) L(2, χ₋₃)`.** For a third cyclotomic field `K` over `ℚ`, the value of
 the Dedekind zeta function at `2` is `ζ(2)` times `L(2, χ₋₃)` (`TauCeti.lchi3`). -/
