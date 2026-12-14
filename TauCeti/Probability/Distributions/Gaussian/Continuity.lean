@@ -22,7 +22,8 @@ type. In particular, these results allow limits in which the covariance loses ra
 
 Consequently the heat flow `μ ∗ N(0, t • 1)` of a probability measure `μ` on a Euclidean space,
 the law of `X + √t Z` for `X ∼ μ` and an independent standard Gaussian `Z`, tends weakly to `μ`
-as `t → 0⁺` (`TauCeti.Probability.tendsto_conv_multivariateGaussian_smul_one_nhdsGE_zero`).
+as `t → 0⁺`
+(`MeasureTheory.ProbabilityMeasure.tendsto_conv_multivariateGaussian_smul_one_nhdsGE_zero`).
 
 The statements use `ProbabilityMeasure`, with its topology of weak convergence, and the
 inherited topology on the positive semidefinite cone. No continuity across Mathlib's invalid
@@ -99,7 +100,7 @@ theorem multivariateGaussian {ι : Type*} [Fintype ι] [DecidableEq ι]
 
 end Continuous
 
-namespace TauCeti.Probability
+namespace MeasureTheory.ProbabilityMeasure
 
 /-- **Weak continuity of the heat flow at time zero.** For a probability measure `μ` on a
 Euclidean space, `μ ∗ N(0, t • 1)`, the law of `X + √t Z` for `X ∼ μ` and an independent
@@ -117,7 +118,7 @@ theorem tendsto_conv_multivariateGaussian_smul_one_nhdsGE_zero {ι : Type*} [Fin
       (S := fun t : ℝ ↦ max t 0 • (1 : Matrix ι ι ℝ)) continuous_const
       ((continuous_id.max continuous_const).smul continuous_const)
       fun t ↦ PosSemidef.one.smul (le_max_right t 0)).tendsto 0
-    simpa [multivariateGaussian_zero_right] using h
+    simpa [TauCeti.Probability.multivariateGaussian_zero_right] using h
   -- Convolution with `μ` is the image of the product under addition, a continuous operation.
   have hc : Continuous fun ν : ProbabilityMeasure (EuclideanSpace ℝ ι) ↦
       (μ.prod ν).map (fun p ↦ p.1 + p.2) :=
@@ -135,4 +136,4 @@ theorem tendsto_conv_multivariateGaussian_smul_one_nhdsGE_zero {ι : Type*} [Fin
   apply ProbabilityMeasure.toMeasure_injective
   simp [Measure.conv, max_eq_left ht]
 
-end TauCeti.Probability
+end MeasureTheory.ProbabilityMeasure

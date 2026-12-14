@@ -38,10 +38,11 @@ For small times, `h(μ) ≤ h_t` because adding an independent summand does not 
 entropy (`TauCeti.differentialEntropy_le_conv_left`). Conversely, against the standard Gaussian law
 `γ = N(0, 1)`, `h(ρ) = (d log (2π) + ∫ ‖x‖² dρ) / 2 - klDiv ρ γ` for every `ρ` with a finite second
 moment (`TauCeti.klDiv_multivariateGaussian_zero_one`). Along the heat flow the second moment is
-`∫ ‖x‖² dμ + t d`, which tends to `∫ ‖x‖² dμ`, while `μ ∗ N(0, t • 1)` tends weakly to `μ`
-(`TauCeti.Probability.tendsto_conv_multivariateGaussian_smul_one_nhdsGE_zero`), so the lower
-semicontinuity of the divergence (`TauCeti.lowerSemicontinuous_klDiv_probabilityMeasure`) bounds
-the limit superior of `h_t` by `h(μ)`.
+`∫ ‖x‖² dμ + t d` (`TauCeti.Probability.integral_norm_sq_conv_multivariateGaussian_smul_one`),
+which tends to `∫ ‖x‖² dμ`, while `μ ∗ N(0, t • 1)` tends weakly to `μ`
+(`MeasureTheory.ProbabilityMeasure.tendsto_conv_multivariateGaussian_smul_one_nhdsGE_zero`), so
+the lower semicontinuity of the divergence (`TauCeti.lowerSemicontinuous_klDiv_probabilityMeasure`)
+bounds the limit superior of `h_t` by `h(μ)`.
 
 For large times, `(d / 2) log (2πe t) = h(N(0, t • 1)) ≤ h_t`, again because adding an independent
 summand does not decrease the entropy. In the other direction the maximum entropy bound under a
@@ -64,17 +65,6 @@ open Filter Matrix MeasureTheory ProbabilityTheory InformationTheory Real Topolo
 namespace TauCeti
 
 variable {ι : Type*} [Fintype ι] [DecidableEq ι] {μ : Measure (EuclideanSpace ℝ ι)}
-
-/-- Along the heat flow the second moment grows linearly: adding `√t Z` adds `t d`. -/
-private theorem integral_norm_sq_conv_multivariateGaussian [IsProbabilityMeasure μ]
-    (hμ : MemLp id 2 μ) {t : ℝ} (ht : 0 ≤ t) :
-    ∫ z, ‖z‖ ^ 2 ∂(μ ∗ multivariateGaussian 0 (t • (1 : Matrix ι ι ℝ))) =
-      ∫ x, ‖x‖ ^ 2 ∂μ + t * Fintype.card ι := by
-  have h := Probability.integral_norm_sub_sq_multivariateGaussian (PosSemidef.one.smul ht)
-    (0 : EuclideanSpace ℝ ι)
-  simp only [sub_zero, trace_smul, trace_one, smul_eq_mul] at h
-  rw [Measure.integral_norm_sq_conv hμ IsGaussian.memLp_two_id, integral_id_multivariateGaussian,
-    inner_zero_right, mul_zero, add_zero, h]
 
 /-- The differential entropy is the Gaussian bound minus the divergence from `N(0, 1)`. -/
 private theorem differentialEntropy_eq_sub_klDiv {ρ : Measure (EuclideanSpace ℝ ι)}
@@ -99,7 +89,7 @@ private theorem eventually_lt_klDiv_conv_multivariateGaussian [IsProbabilityMeas
     (lowerSemicontinuous_klDiv_probabilityMeasure (α := EuclideanSpace ℝ ι)
       (μ.toProbabilityMeasure, ν.toProbabilityMeasure))
     (fun _ _ h ↦ EReal.coe_ennreal_le_coe_ennreal_iff.2 h)
-  have hT := ((Probability.tendsto_conv_multivariateGaussian_smul_one_nhdsGE_zero
+  have hT := ((ProbabilityMeasure.tendsto_conv_multivariateGaussian_smul_one_nhdsGE_zero
     μ.toProbabilityMeasure).mono_left (nhdsWithin_mono _ Set.Ioi_subset_Ici_self)).prodMk_nhds
     (tendsto_const_nhds (x := ν.toProbabilityMeasure))
   simpa using hT.eventually (hl y (by simpa using hy))
@@ -119,7 +109,7 @@ theorem tendsto_differentialEntropy_conv_nhdsGT_zero [IsProbabilityMeasure μ]
       differentialEntropy (μ ∗ multivariateGaussian 0 (t • (1 : Matrix ι ι ℝ))) =
         (Q t : EReal) - klDiv (μ ∗ multivariateGaussian 0 (t • (1 : Matrix ι ι ℝ))) γ := by
     rw [differentialEntropy_eq_sub_klDiv (Measure.memLp_id_conv hμ IsGaussian.memLp_two_id),
-      integral_norm_sq_conv_multivariateGaussian hμ ht]
+      Probability.integral_norm_sq_conv_multivariateGaussian_smul_one hμ ht]
   refine tendsto_order.2 ⟨fun a ha ↦ ?_, fun b hb ↦ ?_⟩
   · -- Adding Gaussian noise does not decrease the entropy.
     exact .of_forall fun t ↦
@@ -199,7 +189,7 @@ theorem tendsto_differentialEntropy_conv_sub_atTop [IsProbabilityMeasure μ] (h�
     filter_upwards [eventually_ge_atTop 0] with t ht
     exact differentialEntropy_le_of_integral_norm_sq_le
       (Measure.memLp_id_conv hμ IsGaussian.memLp_two_id)
-      (integral_norm_sq_conv_multivariateGaussian hμ ht).le
+      (Probability.integral_norm_sq_conv_multivariateGaussian_smul_one hμ ht).le
   refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds
     (by simpa using (continuous_coe_real_ereal.tendsto 0).comp hg) ?_ ?_
   · filter_upwards [hlow] with t ht
