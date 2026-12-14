@@ -51,8 +51,8 @@ private theorem norm_qiuPerturbation_rpow (hp : p ≠ ∞) (hq : q ≠ ∞) {t :
     (ht : t ∈ Ioo (-1) 1) :
     ‖qiuPerturbation p q 𝕜 t‖ ^ p.toReal =
       ((1 + t) ^ q.toReal + 1) ^ (p.toReal / q.toReal) + (1 - t) ^ p.toReal := by
-  have hp0 : 0 < p.toReal := ENNReal.toReal_pos (ne_of_gt (zero_lt_one.trans_le Fact.out)) hp
-  have hq0 : 0 < q.toReal := ENNReal.toReal_pos (ne_of_gt (zero_lt_one.trans_le Fact.out)) hq
+  have hp0 : 0 < p.toReal := (ENNReal.toReal_pos_iff_ne_top p).2 hp
+  have hq0 : 0 < q.toReal := (ENNReal.toReal_pos_iff_ne_top q).2 hq
   have hplus : 0 < 1 + t := by linarith [ht.1]
   have hminus : 0 < 1 - t := by linarith [ht.2]
   rw [prod_norm_eq_add hp0, one_div, Real.rpow_inv_rpow (by positivity) hp0.ne']
@@ -65,8 +65,8 @@ private theorem norm_qiuPerturbation_rpow (hp : p ≠ ∞) (hq : q ≠ ∞) {t :
 
 private theorem eq_of_norm_qiuProjection_le_one_of_ne_top
     (hp : p ≠ ∞) (hq : q ≠ ∞) (h : ‖qiuProjection p q 𝕜‖ ≤ 1) : p = q := by
-  have hp0 : 0 < p.toReal := ENNReal.toReal_pos (ne_of_gt (zero_lt_one.trans_le Fact.out)) hp
-  have hq0 : 0 < q.toReal := ENNReal.toReal_pos (ne_of_gt (zero_lt_one.trans_le Fact.out)) hq
+  have hp0 : 0 < p.toReal := (ENNReal.toReal_pos_iff_ne_top p).2 hp
+  have hq0 : 0 < q.toReal := (ENNReal.toReal_pos_iff_ne_top q).2 hq
   let F : ℝ → ℝ := fun t ↦
     ((1 + t) ^ q.toReal + 1) ^ (p.toReal / q.toReal) + (1 - t) ^ p.toReal
   have hmin : IsLocalMin F 0 := by
@@ -80,17 +80,16 @@ private theorem eq_of_norm_qiuProjection_le_one_of_ne_top
       norm_qiuPerturbation_rpow hp hq (by norm_num : (0 : ℝ) ∈ Ioo (-1) 1),
       norm_qiuPerturbation_rpow hp hq ht] using Real.rpow_le_rpow (norm_nonneg _) hle hp0.le
   have hd : HasDerivAt F (p.toReal * (2 ^ (p.toReal / q.toReal - 1) - 1)) 0 := by
-    have h₁ := (((hasDerivAt_id (0 : ℝ)).const_add 1).rpow_const
+    have h₁ := (((hasDerivAt_id' (0 : ℝ)).const_add 1).rpow_const
       (p := q.toReal) (Or.inl (by norm_num))).add_const 1
     have h₂ := h₁.rpow_const (p := p.toReal / q.toReal) (Or.inl (by norm_num))
-    have h₃ := ((hasDerivAt_id (0 : ℝ)).const_sub 1).rpow_const
+    have h₃ := ((hasDerivAt_id' (0 : ℝ)).const_sub 1).rpow_const
       (p := p.toReal) (Or.inl (by norm_num))
-    convert h₂.add h₃ using 1
-    · rfl
-    · simp
-      field_simp [hq0.ne']
-      norm_num
-      ring
+    apply (h₂.add h₃).congr_deriv
+    simp only [add_zero, sub_zero, Real.one_rpow, one_mul, mul_one, neg_mul]
+    field_simp [hq0.ne']
+    norm_num
+    ring
   have heq : (2 : ℝ) ^ (p.toReal / q.toReal - 1) = 1 := by
     have := hmin.hasDerivAt_eq_zero hd
     exact sub_eq_zero.mp ((mul_eq_zero.mp this).resolve_left hp0.ne')
@@ -102,7 +101,7 @@ private theorem eq_of_norm_qiuProjection_le_one_of_ne_top
 
 private theorem one_lt_norm_qiuProjection_top_left (hq : q ≠ ∞) :
     1 < ‖qiuProjection ∞ q 𝕜‖ := by
-  have hq0 : 0 < q.toReal := ENNReal.toReal_pos (ne_of_gt (zero_lt_one.trans_le Fact.out)) hq
+  have hq0 : 0 < q.toReal := (ENNReal.toReal_pos_iff_ne_top q).2 hq
   let x : WithLp ∞ (WithLp q (𝕜 × 𝕜) × WithLp q (𝕜 × 𝕜)) :=
     toLp ∞ (toLp q (1, 0), toLp q (0, 1))
   have hx : ‖x‖ = 1 := by
@@ -119,7 +118,7 @@ private theorem one_lt_norm_qiuProjection_top_left (hq : q ≠ ∞) :
 
 private theorem one_lt_norm_qiuProjection_top_right (hp : p ≠ ∞) :
     1 < ‖qiuProjection p ∞ 𝕜‖ := by
-  have hp0 : 0 < p.toReal := ENNReal.toReal_pos (ne_of_gt (zero_lt_one.trans_le Fact.out)) hp
+  have hp0 : 0 < p.toReal := (ENNReal.toReal_pos_iff_ne_top p).2 hp
   let x : WithLp p (WithLp ∞ (𝕜 × 𝕜) × WithLp ∞ (𝕜 × 𝕜)) :=
     toLp p (toLp ∞ (1, 1), toLp ∞ (0, 0))
   have hx : ‖x‖ = 1 := by
