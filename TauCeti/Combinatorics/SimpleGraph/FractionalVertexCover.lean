@@ -9,8 +9,8 @@ public import Mathlib.Analysis.Convex.Extreme
 public import Mathlib.Combinatorics.SimpleGraph.VertexCover
 public import Mathlib.Topology.Instances.Real.Lemmas
 import Mathlib.Algebra.CharP.Invertible
-import Mathlib.Analysis.Convex.KreinMilman
 import Mathlib.Topology.Instances.Matrix
+import TauCeti.Analysis.Convex.KreinMilman
 
 /-!
 # Fractional vertex covers: half-integrality and persistency
@@ -111,7 +111,11 @@ theorem isClosed_fractionalVertexCovers : IsClosed G.fractionalVertexCovers := b
 
 /-- The indicator function of a set of vertices is a fractional vertex cover if and only if the
 set is a vertex cover. So a bound against all fractional vertex covers is a bound against all
-vertex covers. -/
+vertex covers.
+
+It has high priority so that `simp` uses it before unfolding membership with
+`mem_fractionalVertexCovers`. -/
+@[simp high]
 theorem indicator_one_mem_fractionalVertexCovers_iff {C : Set V} :
     C.indicator 1 ∈ G.fractionalVertexCovers ↔ G.IsVertexCover C := by
   classical
@@ -278,44 +282,30 @@ theorem exists_half_integral_minimizer [Finite V] {w : V → ℝ} (hw : ∀ v, 0
     ∃ x ∈ G.fractionalVertexCovers, (∀ v, x v = 0 ∨ x v = 1 / 2 ∨ x v = 1) ∧
       ∀ y ∈ G.fractionalVertexCovers, ∑ᶠ v, w v * x v ≤ ∑ᶠ v, w v * y v := by
   have := Fintype.ofFinite V
-  -- Write the weight as the continuous linear function `y ↦ w ⬝ᵥ y`.
   simp only [finsum_eq_sum_of_fintype, ← dotProduct.eq_1]
-  set W : (V → ℝ) → ℝ := (w ⬝ᵥ ·)
-  have hWc : Continuous W := continuous_const.dotProduct continuous_id
-  have hWadd (y z : V → ℝ) (s : ℝ) : W (y + s • z) = W y + s * W z := by
-    simp only [W, dotProduct_add, dotProduct_smul, smul_eq_mul]
-  -- Minimize over the compact set `K` of fractional vertex covers with values at most `1`.
+  -- The weight `y ↦ w ⬝ᵥ y` as a continuous linear functional.
+  let W : StrongDual ℝ (V → ℝ) := LinearMap.toContinuousLinearMap (dotProductBilin ℝ ℝ w)
+  have hW (y : V → ℝ) : W y = w ⬝ᵥ y := rfl
+  -- Minimize it at an extreme point `z` of the compact set `K` of fractional vertex covers with
+  -- values at most `1`.
   set K := G.fractionalVertexCovers ∩ Icc 0 1
   have hKc : IsCompact K := isCompact_Icc.inter_left (isClosed_fractionalVertexCovers G)
   have hone : (1 : V → ℝ) ∈ K :=
     ⟨⟨fun _ ↦ zero_le_one, fun _ _ _ ↦ by norm_num⟩, zero_le_one, le_rfl⟩
-  obtain ⟨z₀, hz₀, hmin⟩ := hKc.exists_isMinOn ⟨1, hone⟩ hWc.continuousOn
-  -- Take an extreme point `z` of the compact set `M` of minimizers over `K`.
-  set M := K ∩ {y | W y ≤ W z₀}
-  have hMc : IsCompact M := hKc.inter_right (isClosed_le hWc continuous_const)
-  obtain ⟨z, hz⟩ := hMc.extremePoints_nonempty ⟨z₀, hz₀, le_refl (W z₀)⟩
-  obtain ⟨⟨hzF, -, hz1⟩, hzW : W z ≤ W z₀⟩ := hz.1
+  obtain ⟨z, hz, hmin⟩ := hKc.exists_mem_extremePoints_isMinOn ⟨1, hone⟩ W
+  obtain ⟨hzF, -, hz1⟩ := hz.1
   have hK' {s : ℝ} (hs : |s| ≤ 1) : z + s • (shift ∘ z) ∈ K :=
     ⟨add_smul_shift_mem hzF hs, (add_smul_shift_mem hzF hs).1, add_smul_shift_le_one hz1 hs⟩
-  have hp := hK' (s := 1) (by simp)
-  have hm := hK' (s := -1) (by simp)
-  have hsum := congr_arg₂ (· + ·) (hWadd z (shift ∘ z) 1) (hWadd z (shift ∘ z) (-1))
-  have hp' : W z₀ ≤ W (z + (1 : ℝ) • (shift ∘ z)) := hmin hp
-  have hm' : W z₀ ≤ W (z + (-1 : ℝ) • (shift ∘ z)) := hmin hm
-  have hpM : z + (1 : ℝ) • (shift ∘ z) ∈ M :=
-    ⟨hp, (by linarith : W (z + (1 : ℝ) • (shift ∘ z)) ≤ W z₀)⟩
-  have hmM : z + (-1 : ℝ) • (shift ∘ z) ∈ M :=
-    ⟨hm, (by linarith : W (z + (-1 : ℝ) • (shift ∘ z)) ≤ W z₀)⟩
-  rw [one_smul] at hpM
-  rw [← sub_shift_eq] at hmM
-  have hhalf := eq_zero_or_half_or_one_of_add_sub_mem hz hpM hmM
+  have hhalf := eq_zero_or_half_or_one_of_add_sub_mem hz (by simpa using hK' (s := 1) (by simp))
+    (by simpa only [sub_shift_eq] using hK' (s := -1) (by simp))
   refine ⟨z, hzF, hhalf, fun y hy ↦ ?_⟩
   -- Lowering the values of `y` above `1` gives a point of `K` of no larger weight.
   have hyK : y ⊓ 1 ∈ K :=
     ⟨inf_one_mem_fractionalVertexCovers hy, fun v ↦ le_min (hy.1 v) zero_le_one,
       fun _ ↦ min_le_right _ _⟩
-  have hle : W (y ⊓ 1) ≤ W y := dotProduct_le_dotProduct_of_nonneg_left inf_le_left hw
-  exact hzW.trans ((hmin hyK).trans hle)
+  have hle : w ⬝ᵥ (y ⊓ 1) ≤ w ⬝ᵥ y := dotProduct_le_dotProduct_of_nonneg_left inf_le_left hw
+  have hzy : w ⬝ᵥ z ≤ w ⬝ᵥ (y ⊓ 1) := by simpa only [hW, mem_ofPred_eq] using hmin hyK
+  exact hzy.trans hle
 
 /-! ### Persistency -/
 
