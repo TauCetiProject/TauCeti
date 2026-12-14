@@ -9,8 +9,8 @@ public import Mathlib.Analysis.Complex.Basic
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
-import Mathlib.Analysis.SpecialFunctions.JapaneseBracket
 import Mathlib.MeasureTheory.Measure.Haar.NormedSpace
+import TauCeti.Analysis.SpecialFunctions.JapaneseBracket.Basic
 
 /-!
 # Integrals of powers of the norm along vertical lines
@@ -61,54 +61,26 @@ theorem norm_one_add_mul_I_rpow (a y : ℝ) :
     Real.norm_eq_abs, sq_abs, one_pow]
   ring_nf
 
-/-- For `a > 1` the function `y ↦ ‖1 + iy‖^{-a}` is integrable on `ℝ`. -/
-private theorem integrable_norm_one_add_mul_I_rpow_neg {a : ℝ} (ha : 1 < a) :
-    Integrable fun y : ℝ => ‖(1 : ℂ) + y * I‖ ^ (-a) := by
-  simp_rw [norm_one_add_mul_I_rpow]
-  exact integrable_rpow_neg_one_add_norm_sq (E := ℝ) (μ := volume) (by simpa using ha)
-
-/-- For `a ≤ 1` the function `y ↦ ‖σ + iy‖^{-a}` is not integrable on `(1, ∞)`: there it is at
-least `‖σ + iy‖⁻¹ ≥ ((|σ| + 1) y)⁻¹`. -/
-private theorem not_integrableOn_norm_add_mul_I_rpow_neg {a : ℝ} (ha : a ≤ 1) (σ : ℝ) :
-    ¬IntegrableOn (fun y : ℝ => ‖(σ : ℂ) + y * I‖ ^ (-a)) (Ioi 1) := by
-  intro h
-  refine not_integrableOn_Ioi_rpow_of_neg_one_le (a := 1) le_rfl ?_
-  refine (h.const_mul (|σ| + 1)).mono' (by fun_prop) ?_
-  refine (ae_restrict_iff' measurableSet_Ioi).mpr (.of_forall fun y (hy : 1 < y) => ?_)
-  have hy0 : 0 < y := zero_lt_one.trans hy
-  have h1 : 1 ≤ ‖(σ : ℂ) + y * I‖ := by
-    have := abs_im_le_norm ((σ : ℂ) + y * I)
-    simp only [add_im, ofReal_im, mul_im, ofReal_re, I_im, mul_one, I_re, mul_zero, zero_add,
-      add_zero, abs_of_pos hy0] at this
-    linarith
-  have hn : ‖(σ : ℂ) + y * I‖ ≤ (|σ| + 1) * y := by
-    refine (norm_add_le _ _).trans ?_
-    simp only [norm_mul, norm_real, norm_I, mul_one, Real.norm_eq_abs, abs_of_pos hy0]
-    nlinarith [abs_nonneg σ]
-  rw [Real.norm_of_nonneg (by positivity), Real.rpow_neg_one]
-  calc y⁻¹ = (|σ| + 1) * ((|σ| + 1) * y)⁻¹ := by field_simp
-    _ ≤ (|σ| + 1) * ‖(σ : ℂ) + y * I‖⁻¹ :=
-      mul_le_mul_of_nonneg_left (inv_anti₀ (zero_lt_one.trans_le h1) hn) (by positivity)
-    _ = (|σ| + 1) * ‖(σ : ℂ) + y * I‖ ^ (-1 : ℝ) := by rw [Real.rpow_neg_one]
-    _ ≤ (|σ| + 1) * ‖(σ : ℂ) + y * I‖ ^ (-a) :=
-      mul_le_mul_of_nonneg_left (Real.rpow_le_rpow_of_exponent_le h1 (by linarith))
-        (by positivity)
-
-/-- For `a > 1` and `σ ≠ 0`, the function `y ↦ ‖σ + iy‖^{-a}` is integrable on `ℝ`. -/
-theorem integrable_norm_add_mul_I_rpow_neg {a σ : ℝ} (ha : 1 < a) (hσ : σ ≠ 0) :
-    Integrable fun y : ℝ => ‖(σ : ℂ) + y * I‖ ^ (-a) := by
-  simpa only [norm_add_mul_I_abs σ, norm_add_mul_I_rpow_eq (abs_pos.mpr hσ)] using
-    ((integrable_norm_one_add_mul_I_rpow_neg ha).comp_div
-      (abs_pos.mpr hσ).ne').const_mul (|σ| ^ (-a))
-
 /-- The function `y ↦ ‖σ + iy‖^{-a}` is integrable on `ℝ` if and only if `a > 1` and `σ ≠ 0`. -/
 theorem integrable_norm_add_mul_I_rpow_neg_iff {a σ : ℝ} :
     (Integrable fun y : ℝ => ‖(σ : ℂ) + y * I‖ ^ (-a)) ↔ 1 < a ∧ σ ≠ 0 := by
-  refine ⟨fun h => ⟨lt_of_not_ge fun ha => not_integrableOn_norm_add_mul_I_rpow_neg ha σ
-    h.integrableOn, ?_⟩, fun h => integrable_norm_add_mul_I_rpow_neg h.1 h.2⟩
-  rintro rfl
-  exact not_integrableOn_Ioi_rpow (-a) <| h.integrableOn.congr_fun (fun y (hy : 0 < y) => by
-    simp [abs_of_pos hy]) measurableSet_Ioi
+  rcases eq_or_ne σ 0 with rfl | hσ
+  · simp only [ne_eq, not_true_eq_false, and_false, iff_false]
+    intro h
+    exact not_integrableOn_Ioi_rpow (-a) <| h.integrableOn.congr_fun (fun y (hy : 0 < y) => by
+      simp [abs_of_pos hy]) measurableSet_Ioi
+  have hp := abs_pos.mpr hσ
+  simp_rw [norm_add_mul_I_abs σ, norm_add_mul_I_rpow_eq hp]
+  rw [integrable_const_mul_iff (isUnit_iff_ne_zero.mpr (Real.rpow_pos_of_pos hp (-a)).ne') _,
+    integrable_comp_div_iff (fun y : ℝ => ‖(1 : ℂ) + y * I‖ ^ (-a)) hp.ne']
+  simp_rw [norm_one_add_mul_I_rpow]
+  rw [TauCeti.integrable_rpow_neg_one_add_norm_sq_iff]
+  simp [hσ]
+
+/-- For `a > 1` and `σ ≠ 0`, the function `y ↦ ‖σ + iy‖^{-a}` is integrable on `ℝ`. -/
+theorem integrable_norm_add_mul_I_rpow_neg {a σ : ℝ} (ha : 1 < a) (hσ : σ ≠ 0) :
+    Integrable fun y : ℝ => ‖(σ : ℂ) + y * I‖ ^ (-a) :=
+  integrable_norm_add_mul_I_rpow_neg_iff.mpr ⟨ha, hσ⟩
 
 /-- The scaling of `∫ ‖σ + iy‖^{-a} dy` for `σ > 0`. -/
 private theorem integral_norm_add_mul_I_rpow_neg_of_pos {a σ : ℝ} (hσ : 0 < σ) :

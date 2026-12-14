@@ -27,8 +27,8 @@ import TauCeti.MeasureTheory.Integral.Exp.Complex
 Let `q : ℝ → ℂ` have `t ↦ e^{-ct} q(t)` integrable on `(0, ∞)`, and let
 `Q(z) = ∫₀^∞ e^{-zt} q(t) dt` be its Laplace transform (DLMF 2.4.2; continuous on the closed
 half-plane `Re z ≥ c` and holomorphic on the open one by
-`TauCeti.continuousOn_setIntegral_cexp_neg_mul_mul` and
-`TauCeti.differentiableOn_setIntegral_cexp_neg_mul_mul`). Then at every `t > 0` where `q` is
+`TauCeti.continuousOn_setIntegral_cexp_neg_mul_smul` and
+`TauCeti.differentiableOn_setIntegral_cexp_neg_mul_smul`). Then at every `t > 0` where `q` is
 differentiable, for every `σ ≥ c`,
 
 `q(t) = lim_{η → ∞} (2πi)⁻¹ ∫_{σ-iη}^{σ+iη} e^{tz} Q(z) dz`   (DLMF 2.4.3).
@@ -418,10 +418,10 @@ private theorem exists_inverseLaplace_sub_sum {Q : ℂ → ℂ} {c : ℝ} {α a 
       (analyticAt_id.cpow analyticAt_const (hslit hz)).mul analyticAt_const
   have h1 : (fun w => Q w - ∑ s ∈ Finset.range N, w ^ (-α s) * (Gamma (α s) * a s))
       =O[Bornology.cobounded ℂ ⊓ 𝓟 {z | c ≤ z.re}] fun z => ‖z‖ ^ (-(α N).re) :=
-    isBigO_norm_rpow_neg_re hexp
+    hexp.norm_rpow_neg_re
   have h2 : deriv (fun w => Q w - ∑ s ∈ Finset.range N, w ^ (-α s) * (Gamma (α s) * a s))
       =O[Bornology.cobounded ℂ ⊓ 𝓟 {z | c ≤ z.re}] fun z => ‖z‖ ^ (-((α N).re + 1)) := by
-    refine (isBigO_norm_rpow_neg_re_add_one hexp').congr' ?_ EventuallyEq.rfl
+    refine (hexp'.norm_rpow_neg_re_add_one).congr' ?_ EventuallyEq.rfl
     filter_upwards [mem_inf_of_right (mem_principal_self _)] with z hz
     exact (hRd hz).symm
   obtain ⟨qN, h3, h4⟩ := exists_inverseLaplace_isBigO_of_deriv hαN hRa h1 h2
@@ -459,11 +459,11 @@ theorem exists_inverseLaplace_hasExpansion_of_re_pos {Q : ℂ → ℂ} {c : ℝ}
     fun z hz => hQU.analyticOnNhd hU z (hcU (hc'.trans hz))
   have h10 : Q =O[Bornology.cobounded ℂ ⊓ 𝓟 {z | c ≤ z.re}] fun z => ‖z‖ ^ (-(α 0).re) := by
     simpa only [Finset.range_zero, Finset.sum_empty, sub_zero] using
-      isBigO_norm_rpow_neg_re (hexp 0)
+      (hexp 0).norm_rpow_neg_re
   have h20 : deriv Q =O[Bornology.cobounded ℂ ⊓ 𝓟 {z | c ≤ z.re}]
       fun z => ‖z‖ ^ (-((α 0).re + 1)) := by
     simpa only [Finset.range_zero, Finset.sum_empty, sub_zero] using
-      isBigO_norm_rpow_neg_re_add_one (hexp' 0)
+      (hexp' 0).norm_rpow_neg_re_add_one
   obtain ⟨q, hq, -⟩ := exists_inverseLaplace_isBigO_of_deriv (hα 0) (hQa c le_rfl) h10 h20
   refine ⟨q, hq, fun N => ?_⟩
   -- the remainder after `N` terms is treated on the half-plane `c' ≤ Re z`, with `c' = max c 1`
