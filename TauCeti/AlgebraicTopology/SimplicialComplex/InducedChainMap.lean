@@ -212,10 +212,7 @@ theorem tupleChain_apply_eq_dite (g : Fin (n + 1) → ι) (c : RealizationCell K
     rw [hg, tupleChain_vertexEmbedding_comp, Finsupp.smul_apply, single_eq_same, Units.smul_def,
       zsmul_one]
   · by_contra hne
-    have hinj : Function.Injective g := by
-      by_contra hinj
-      exact hne (by rw [tupleChain_eq_zero_of_not_injective hinj, Finsupp.zero_apply])
-    exact hπ (RealizationCell.exists_perm_of_image_eq hinj
+    exact hπ (RealizationCell.exists_perm_of_image_eq
       (val_eq_image_of_mem_support_tupleChain (Finsupp.mem_support_iff.2 hne)).symm)
 
 /-- The integer matrix obtained by adjoining a column of ones to the incidence matrix of a

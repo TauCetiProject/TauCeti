@@ -109,6 +109,12 @@ theorem image_vertexEmbedding (c : RealizationCell K n) :
     Finset.univ.image c.vertexEmbedding = c.val.val :=
   Finset.image_orderEmbOfFin_univ c.val.val c.property
 
+/-- The increasing enumeration maps `Finset.univ` onto the cell's face. -/
+@[simp]
+theorem map_vertexEmbedding (c : RealizationCell K n) :
+    Finset.univ.map c.vertexEmbedding = c.val.val :=
+  Finset.map_orderEmbOfFin_univ c.val.val c.property
+
 /-- The last enumerated vertex of a cell is its largest vertex. -/
 theorem vertexEmbedding_last (c : RealizationCell K n) :
     c.vertexEmbedding (Fin.last n) = c.val.val.max' ⟨_, c.vertexEmbedding_mem 0⟩ :=
@@ -137,11 +143,14 @@ theorem exists_eq_vertexEmbedding_comp {g : Fin (n + 1) → ι} (hg : Function.I
   ext i
   simp
 
-/-- A tuple of distinct vertices whose image is the vertex set of a cell `c` permutes the increasing
-enumeration of `c`: `g i = c (π i)` for a permutation `π`. -/
-theorem exists_perm_of_image_eq {g : Fin (n + 1) → ι} (hg : Function.Injective g)
-    {c : RealizationCell K n} (hgc : Finset.univ.image g = c.val.val) :
+/-- A tuple whose image is the vertex set of a cell `c` permutes the increasing enumeration of `c`:
+`g i = c (π i)` for a permutation `π`. The tuple is injective, as its image has `n + 1` elements. -/
+theorem exists_perm_of_image_eq {g : Fin (n + 1) → ι} {c : RealizationCell K n}
+    (hgc : Finset.univ.image g = c.val.val) :
     ∃ π : Equiv.Perm (Fin (n + 1)), ∀ i, g i = c.vertexEmbedding (π i) := by
+  have hg : Function.Injective g := by
+    rw [← Set.injOn_univ, ← Finset.coe_univ, ← Finset.card_image_iff, hgc,
+      c.property, Finset.card_univ, Fintype.card_fin]
   obtain ⟨c', π, hc'⟩ := exists_eq_vertexEmbedding_comp hg (hgc ▸ c.val.property)
   obtain rfl : c' = c := ext <| by
     rw [← hgc, hc', ← Finset.image_image, Finset.image_univ_equiv, c'.image_vertexEmbedding]

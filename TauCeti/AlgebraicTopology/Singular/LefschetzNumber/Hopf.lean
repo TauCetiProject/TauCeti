@@ -228,9 +228,6 @@ private theorem sum_apply_vertexEmbedding {y : Realization K} (hy : y.val.suppor
   rw [← Realization.sum_eq_one_of_support_subset K y hy, ← c.image_vertexEmbedding,
     Finset.sum_image fun _ _ _ _ h ↦ c.vertexEmbedding.injective h]
 
-private theorem map_vertexEmbedding : Finset.univ.map c.vertexEmbedding = c.val.val := by
-  rw [Finset.map_eq_image, c.image_vertexEmbedding]
-
 variable {c} {d : RealizationCell L q}
   (hd : ∀ i, (h (vertex L (d.vertexEmbedding i))).val.support ⊆ c.val.val)
 
@@ -340,7 +337,7 @@ private theorem openSimplexChart_symm_chartBarycenter :
   let y : {x : Realization K | x.val.support.card ≤ q + 1} :=
     ⟨h (cellBarycenter d), by simp only [Set.mem_ofPred_eq, hsupp, c.property, le_rfl]⟩
   have hy : y ∈ (openSimplexChart hσ).source := by
-    rw [mem_openSimplexChart_source_iff_support_eq, map_vertexEmbedding]
+    rw [mem_openSimplexChart_source_iff_support_eq, c.map_vertexEmbedding]
     exact hsupp
   have hey : openSimplexChart hσ y = chartBarycenter h c d :=
     funext fun i ↦ openSimplexChart_apply hσ y i
@@ -355,7 +352,7 @@ private theorem eq_of_chartBarycenter_eq {d' : RealizationCell L q}
   have hsub (e : RealizationCell L q)
       (he : ∀ i, (h (vertex L (e.vertexEmbedding i))).val.support ⊆ c.val.val) :
       (h (cellBarycenter e)).val.support ⊆ Finset.univ.map c.vertexEmbedding := by
-    rw [map_vertexEmbedding]
+    rw [c.map_vertexEmbedding]
     exact support_apply_subset hh he (support_cellBarycenter e).subset
   have hbar := h.injective (Realization.eq_of_forall_apply_succ_eq (hsub d hd) (hsub d' hd')
     fun i ↦ congrFun heq i)
@@ -421,7 +418,7 @@ private theorem card_support_symm_and_image_eq (z : W) :
   obtain ⟨hzt, hpos⟩ := hW.subset z.property
   set x := h.symm ((openSimplexChart hσ).symm z)
   have hhx : (h x).val.support = c.val.val := by
-    rw [h.apply_symm_apply, support_openSimplexChart_symm hσ hzt, map_vertexEmbedding]
+    rw [h.apply_symm_apply, support_openSimplexChart_symm hσ hzt, c.map_vertexEmbedding]
   have hsub : c.val.val ⊆ x.val.support.image a := fun v hv ↦ by
     obtain ⟨j, -, rfl⟩ := Finset.mem_image.1 (c.image_vertexEmbedding ▸ hv)
     rw [← TauCeti.PreAbstractSimplicialComplex.SimplicialMap.support_realizationMap]
@@ -450,16 +447,12 @@ private theorem exists_eq_chartBarycenter (z : W) (hz : G z = fun _ ↦ ((q : �
   let d : RealizationCell L q := ⟨⟨x.val.support, support_mem L x⟩, hcard⟩
   have hd : ∀ i, (h (vertex L (d.vertexEmbedding i))).val.support ⊆ c.val.val := fun i ↦ by
     have := support_vertex_subset hh (d.vertexEmbedding_mem i)
-    rwa [h.apply_symm_apply, support_openSimplexChart_symm hσ hzt, map_vertexEmbedding] at this
+    rwa [h.apply_symm_apply, support_openSimplexChart_symm hσ hzt, c.map_vertexEmbedding] at this
   -- The vertices of `d` go to those of `c` by a permutation.
-  have hinj : Set.InjOn a ↑x.val.support :=
-    Finset.card_image_iff.1 ((congrArg Finset.card himg).trans (c.property.trans hcard.symm))
   have himg' : Finset.univ.image (a ∘ d.vertexEmbedding) = c.val.val := by
     rw [← Finset.image_image, d.image_vertexEmbedding]
     exact himg
-  obtain ⟨π, hπ⟩ := RealizationCell.exists_perm_of_image_eq (g := a ∘ d.vertexEmbedding)
-    (fun i k hik ↦ d.vertexEmbedding.injective
-      (hinj (d.vertexEmbedding_mem i) (d.vertexEmbedding_mem k) hik)) himg'
+  obtain ⟨π, hπ⟩ := RealizationCell.exists_perm_of_image_eq (g := a ∘ d.vertexEmbedding) himg'
   -- All coordinates of `|a| x` on the vertices of `c` are `(q + 1)⁻¹`, so `x` is the barycentre.
   have hax (j : Fin (q + 1)) : (a.realizationMap x).val (c.vertexEmbedding j) =
       ((q : ℝ) + 1)⁻¹ := by
@@ -470,7 +463,7 @@ private theorem exists_eq_chartBarycenter (z : W) (hz : G z = fun _ ↦ ((q : �
     | zero =>
       rw [Realization.apply_zero_eq_one_sub_sum (by
           rw [TauCeti.PreAbstractSimplicialComplex.SimplicialMap.support_realizationMap, himg,
-            map_vertexEmbedding]), Finset.sum_congr rfl fun k _ ↦ hsucc k, one_sub_sum_inv_succ]
+            c.map_vertexEmbedding]), Finset.sum_congr rfl fun k _ ↦ hsucc k, one_sub_sum_inv_succ]
     | succ k => exact hsucc k
   have hxd : x = cellBarycenter d := by
     refine Subtype.ext (Finsupp.ext fun v ↦ ?_)
@@ -674,7 +667,7 @@ theorem intCast_hopfSimplexIndex_realizationMap_comp_symm [Finite ι]
           (h (vertex L (d.vertexEmbedding i)) : ι →₀ ℝ) (c.vertexEmbedding j)).det : R) *
           TauCeti.OrderedSimplicialChain.map R a q (Finsupp.single d 1) c := by
   set p := c.vertexEmbedding
-  have hσ : Finset.univ.map p ∈ K := (map_vertexEmbedding c).symm ▸ c.val.property
+  have hσ : Finset.univ.map p ∈ K := c.map_vertexEmbedding.symm ▸ c.val.property
   obtain ⟨o⟩ := TauCeti.HomologicalOrientation.nonempty_of_simplyConnectedSpace
     (M := Fin q → ℝ) (E := Fin q → ℝ) (Module.finrank_fin_fun ℝ)
   set e := openSimplexChart hσ
@@ -693,7 +686,7 @@ theorem intCast_hopfSimplexIndex_realizationMap_comp_symm [Finite ι]
     continuous_pi fun i ↦ (continuous_apply _).comp ((continuous_realization_coe K).comp
       (g.continuous.comp (continuous_subtypeVal.comp (e.continuousOn_symm.comp_continuous
         continuous_subtypeVal fun z ↦ (hW.subset z.property).1))))⟩
-  conv_lhs => rw [← map_vertexEmbedding c]
+  conv_lhs => rw [← c.map_vertexEmbedding]
   rw [hopfSimplexIndex_eq_neg_one_pow_mul_localDegree hε₀ hε
       (card_support_realizationMap_symm_le hh a) hσ o hW (G := G) fun _ ↦ rfl,
     localDegree_chartReading hh a hσ hW (fun _ ↦ rfl) o]

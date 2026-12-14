@@ -9,6 +9,7 @@ public import Mathlib.LinearAlgebra.AffineSpace.Independent
 public import TauCeti.AlgebraicTopology.SimplicialComplex.Realization.Basic
 import Mathlib.LinearAlgebra.Dimension.Constructions
 import Mathlib.LinearAlgebra.Dimension.Finite
+import TauCeti.Analysis.Convex.Combination
 
 /-!
 # Linear extension of vertex data over a realization
@@ -23,9 +24,9 @@ This is the common construction behind secant maps of maps out of a realization,
 `p = f ∘ vertex K`, and behind the comparison map from the realization of the vertex scheme of a
 geometric complex to its ambient space, where `p` is the inclusion of the vertices.
 
-An injective linear extension is affinely independent on every face: a nontrivial affine relation
-among the values at the vertices of a face would move the barycenter of the face along a segment on
-which the extension is constant. When the values are points of another realization `|L|`, they are
+An injective linear extension is affinely independent on every face: it is injective on the
+closed simplex of the face, so it carries the affinely independent vertices of that simplex to
+affinely independent points. When the values are points of another realization `|L|`, they are
 then linearly independent, since they lie on the hyperplane of coordinate sum `1`, and the
 extension does not lower dimensions: its value at `x` has at least as many nonzero barycentric
 coordinates as `x`. This applies to homeomorphisms of realizations which are linear on simplices,
@@ -79,7 +80,7 @@ public section
 
 noncomputable section
 
-open Set Function Topology TauCeti.SetLike
+open Set Function TauCeti.SetLike
 
 namespace AbstractSimplicialComplex
 
@@ -245,76 +246,28 @@ theorem lineMap_secantMap_faceInclusion_eq_sum {E : Type*} [AddCommGroup E] [Mod
 
 section Injective
 
-/-- Moving the barycenter of a face `σ` of `K` by a small nonzero multiple of a vector supported on
-`σ` with coordinate sum `0` stays in `|K|`. -/
-private theorem exists_ne_zero_faceBarycenter_add_smul_mem {σ : Finset ι} (hσ : σ ∈ K)
-    {l : ι →₀ ℝ} (hl : l.support ⊆ σ) (hsum : ∑ v ∈ σ, l v = 0) :
-    ∃ t : ℝ, t ≠ 0 ∧ faceBarycenter K ⟨σ, hσ⟩ + t • l ∈ (standardGeometricComplex K).space := by
-  classical
-  obtain ⟨c, hc_eq⟩ : ∃ c : ℝ, c = (σ.card : ℝ)⁻¹ := ⟨_, rfl⟩
-  have hc : 0 < c :=
-    hc_eq ▸ inv_pos.2 (Nat.cast_pos.2 (K.isRelLowerSet_faces.prop_of_mem hσ).card_pos)
-  -- For small `t`, the coordinates `c + t l v` on `σ` stay positive.
-  have hev : ∀ᶠ t in 𝓝 (0 : ℝ), ∀ v ∈ σ, 0 < c + t * l v :=
-    (Filter.eventually_all_finset σ).2 fun v _ => ((continuous_const.add
-      (continuous_id.mul continuous_const)).tendsto' 0 c (by simp)).eventually (lt_mem_nhds hc)
-  obtain ⟨t, ht, ht₀⟩ := ((hev.filter_mono nhdsWithin_le_nhds).and
-    (self_mem_nhdsWithin (s := ({0}ᶜ : Set ℝ)))).exists
-  refine ⟨t, ht₀, mem_realization_iff.2 ⟨σ, hσ, ?_⟩⟩
-  have hx (v : ι) : (faceBarycenter K ⟨σ, hσ⟩ + t • l) v = if v ∈ σ then c + t * l v else 0 := by
-    split_ifs with hv
-    · simp [hc_eq, hv]
-    · simp [hv, Finsupp.notMem_support_iff.1 fun h => hv (hl h)]
-  have hsupp : (faceBarycenter K ⟨σ, hσ⟩ + t • l).support ⊆ σ := fun v hv => by
-    by_contra h
-    exact Finsupp.mem_support_iff.1 hv (by simp [hx, h])
-  rw [Finset.coe_image]
-  refine mem_standardSimplex_iff.2 ⟨fun v => ?_, ?_, hsupp⟩
-  · rw [hx]
-    split_ifs with hv
-    exacts [(ht v hv).le, le_rfl]
-  · rw [Finsupp.sum_of_support_subset _ hsupp _ fun _ _ => rfl]
-    simp only [Finsupp.coe_add, Finsupp.coe_smul, Pi.add_apply, Pi.smul_apply, smul_eq_mul,
-      Finset.sum_add_distrib, ← Finset.mul_sum, hsum, mul_zero, add_zero]
-    exact sum_faceBarycenter_eq_one_of_subset K ⟨σ, hσ⟩ subset_rfl
-
 /-- **An injective linear extension is affinely independent on faces.** If the linear extension
 of `p` over `|K|` is injective, the values of `p` at the vertices of each face of `K` are affinely
-independent: a nontrivial affine relation among them would move the barycenter of the face along a
-segment of `|K|` on which the extension is constant. -/
+independent: the linear combination of `p` is injective on the closed simplex of the face, so it
+carries the affinely independent coordinate vectors of the face to affinely independent points. -/
 theorem affineIndependent_of_injective_linearExtension {E : Type*} [AddCommGroup E] [Module ℝ E]
     {p : ι → E} (hp : Injective (K.linearExtension p)) {σ : Finset ι} (hσ : σ ∈ K) :
     AffineIndependent ℝ fun v : σ => p v := by
   classical
-  rw [affineIndependent_iff_of_fintype]
-  intro w hw hwp
-  rw [Finset.weightedVSub_eq_linear_combination _ hw] at hwp
-  -- The weights as a vector `l` of `ι →₀ ℝ` supported on `σ`, with coordinate sum `0`, killed by
-  -- the linear combination of `p`.
-  set l : ι →₀ ℝ :=
-    Finsupp.embDomain (Embedding.subtype (· ∈ σ)) (Finsupp.equivFunOnFinite.symm w) with hl_def
-  have hl (v : σ) : l v = w v := by
-    simpa using Finsupp.embDomain_apply_self (Embedding.subtype (· ∈ σ))
-      (Finsupp.equivFunOnFinite.symm w) v
-  have hlσ : l.support ⊆ σ := fun v hv => by
-    rw [hl_def, Finsupp.support_embDomain] at hv
-    obtain ⟨u, -, rfl⟩ := Finset.mem_map.1 hv
-    exact u.property
-  have hlp : Finsupp.linearCombination ℝ p l = 0 := by
-    rw [Finsupp.linearCombination_apply, hl_def, Finsupp.sum_embDomain]
-    simpa [Finsupp.sum_fintype] using hwp
-  have hlsum : ∑ v ∈ σ, l v = 0 := by
-    rw [← Finset.sum_coe_sort σ]
-    simpa [hl] using hw
-  -- The extension takes the same value at the barycenter of `σ` and at a point moved by `t • l`,
-  -- so `t • l = 0`, hence `l = 0`.
-  obtain ⟨t, ht₀, hmem⟩ := exists_ne_zero_faceBarycenter_add_smul_mem hσ hlσ hlsum
-  have heq := congrArg Subtype.val (hp (a₁ := ⟨_, hmem⟩)
-    (a₂ := ⟨_, mem_realization_iff.2 ⟨σ, hσ, faceBarycenter_mem K ⟨σ, hσ⟩⟩⟩) (by
-      simp only [linearExtension_apply, map_add, map_smul, hlp, smul_zero, add_zero]))
-  have hl0 : l = 0 := (smul_eq_zero.1 (add_eq_left.1 heq)).resolve_left ht₀
-  intro v
-  rw [← hl v, hl0, Finsupp.coe_zero, Pi.zero_apply]
+  have hind : AffineIndependent ℝ fun v : σ => Finsupp.single (v : ι) (1 : ℝ) :=
+    ((Finsupp.basisSingleOne (R := ℝ) (ι := ι)).linearIndependent.comp _
+      Subtype.val_injective).affineIndependent
+  have hsub : convexHull ℝ (Set.range fun v : σ => Finsupp.single (v : ι) (1 : ℝ)) ⊆
+      (standardGeometricComplex K).space := by
+    refine (convexHull_mono ?_).trans (Geometry.SimplicialComplex.convexHull_subset_space
+      (image_single_mem_standardGeometricComplex_faces hσ))
+    rintro _ ⟨v, rfl⟩
+    exact Finset.mem_coe.2 (Finset.mem_image_of_mem _ v.property)
+  have h := hind.map_of_injOn_convexHull (Finsupp.linearCombination ℝ p).toAffineMap
+    ((injOn_linearCombination_space hp).mono hsub)
+  convert h using 1
+  ext v
+  simp
 
 variable {κ : Type*} {L : AbstractSimplicialComplex κ}
 
