@@ -253,6 +253,17 @@ theorem forall_hasSectionChartFullSymbol_iff_sub_sectionPatchedQuantization_mem
   · rw [← neg_sub]
     exact neg_mem h
 
+/-- An operator `P : Γ(E) → Γ(F)` of order `m` with the full symbols `aᵢ` in every chart `eᵢ` and
+frames `tᵢ`, `t'ᵢ` differs from the patched quantization `∑ᵢ Op_{eᵢ}(aᵢ)` by an operator of order
+`-∞`. -/
+theorem sub_sectionPatchedQuantization_mem_of_forall_hasSectionChartFullSymbol
+    (hP : P ∈ sectionClassicalPseudodifferentialOperators m) {a : ι → ClassicalSymbol n V W m}
+    (ha : ∀ i, HasSectionChartFullSymbol P (he i) (t i) (hE i) (t' i) (hF i) (a i)) :
+    P - sectionPatchedQuantization he t t' hE hF φ ψ a hS ∈
+      sectionSmoothingPseudodifferentialOperators :=
+  (forall_hasSectionChartFullSymbol_iff_sub_sectionPatchedQuantization_mem he t t' hE hF hS hφ hψ hP
+    (mem_compatibleSectionChartSymbols_of_forall_hasSectionChartFullSymbol he t t' hE hF ha)).1 ha
+
 /-- **The kernel of the patched quantization.** For a compatible family `a`, the patched
 quantization `∑ᵢ Op_{eᵢ}(aᵢ)` has order `-∞` exactly when `a` is a smoothing family. -/
 theorem sectionPatchedQuantization_mem_sectionSmoothingPseudodifferentialOperators_iff
@@ -303,8 +314,8 @@ private theorem surjective_sectionPatchedQuantizationMkQ
   have hac := mem_compatibleSectionChartSymbols_of_forall_hasSectionChartFullSymbol he t t' hE hF ha
   refine ⟨⟨a, hac⟩, Subtype.ext ((Submodule.Quotient.eq _).2 ?_)⟩
   rw [← neg_mem_iff, neg_sub]
-  exact (forall_hasSectionChartFullSymbol_iff_sub_sectionPatchedQuantization_mem he t t' hE hF hS hφ
-    hψ hP hac).1 ha
+  exact sub_sectionPatchedQuantization_mem_of_forall_hasSectionChartFullSymbol he t t' hE hF hS hφ
+    hψ hP ha
 
 /-- **Operators between bundles modulo order `-∞` are compatible families of full symbols modulo
 smoothing families.** Let `eᵢ` be charts, whose sources lie in the base sets of trivializations
@@ -361,9 +372,8 @@ theorem sectionPatchedQuantizationQuotientEquiv_symm_mk
   rw [LinearEquiv.symm_apply_eq]
   refine Subtype.ext ?_
   rw [coe_sectionPatchedQuantizationQuotientEquiv_mk, Submodule.Quotient.eq]
-  exact (forall_hasSectionChartFullSymbol_iff_sub_sectionPatchedQuantization_mem he t t' hE hF hS hφ
-    hψ hP (mem_compatibleSectionChartSymbols_of_forall_hasSectionChartFullSymbol he t t' hE hF
-      ha)).1 ha
+  exact sub_sectionPatchedQuantization_mem_of_forall_hasSectionChartFullSymbol he t t' hE hF hS hφ
+    hψ hP ha
 
 end Families
 
@@ -536,12 +546,10 @@ theorem sub_sectionPatchedQuantization_mem_of_isFormalAdjoint
       (Symbol.inclusion (by simp) (c i).toSymbol)
       (Symbol.weightedAdjointTerm (a i).toSymbol (hg i) (hgi i) (hk i))) :
     Q - sectionPatchedQuantization he t' t hF hE φ ψ c hS ∈
-      sectionSmoothingPseudodifferentialOperators := by
-  have hQc := forall_hasSectionChartFullSymbol_of_isFormalAdjoint he t t' hE hF hμ hEI hFI hρ hρ0
-    hμe hg hgi hk hgρ hkρ ha hPQ hc
-  exact (forall_hasSectionChartFullSymbol_iff_sub_sectionPatchedQuantization_mem he t' t hF hE hS hφ
-    hψ hQ (mem_compatibleSectionChartSymbols_of_forall_hasSectionChartFullSymbol he t' t hF hE
-      hQc)).1 hQc
+      sectionSmoothingPseudodifferentialOperators :=
+  sub_sectionPatchedQuantization_mem_of_forall_hasSectionChartFullSymbol he t' t hF hE hS hφ hψ hQ
+    (forall_hasSectionChartFullSymbol_of_isFormalAdjoint he t t' hE hF hμ hEI hFI hρ hρ0 hμe hg hgi
+      hk hgρ hkρ ha hPQ hc)
 
 /-- On a σ-compact manifold of positive dimension, the patched quantization `Q(a)` of a compatible
 family between bundles has a formal adjoint `Q` of order `m` with the full symbols `cᵢ` in every
@@ -584,9 +592,8 @@ theorem exists_mem_sectionClassicalPseudodifferentialOperators_isFormalAdjoint_a
         sectionSmoothingPseudodifferentialOperators := by
   obtain ⟨Q, hQ, hPQ, hQc⟩ := exists_isFormalAdjoint_forall_hasSectionChartFullSymbol he t t' hE hF
     hS hφ hψ hμ hEI hFI hρ hρ0 hμe hg hgi hk hgρ hkρ ha hc
-  exact ⟨Q, hQ, hPQ, (forall_hasSectionChartFullSymbol_iff_sub_sectionPatchedQuantization_mem he t'
-    t hF hE hS hφ hψ hQ (mem_compatibleSectionChartSymbols_of_forall_hasSectionChartFullSymbol he t'
-      t hF hE hQc)).1 hQc⟩
+  exact ⟨Q, hQ, hPQ, sub_sectionPatchedQuantization_mem_of_forall_hasSectionChartFullSymbol he t' t
+    hF hE hS hφ hψ hQ hQc⟩
 
 include hS in
 /-- **The chartwise weighted adjoint of a compatible family between bundles is compatible.** On a

@@ -196,6 +196,16 @@ theorem
   rw [← neg_sub]
   exact neg_mem h
 
+/-- An operator `P` of order `m` with the full symbols `aᵢ` in every chart `eᵢ` differs from the
+patched quantization `∑ᵢ φᵢ Op_{eᵢ}(aᵢ) ψᵢ` by an operator of order `-∞`. -/
+theorem
+    sub_patchedQuantization_mem_smoothingPseudodifferentialOperators_of_forall_hasChartFullSymbol
+    (hP : P ∈ classicalPseudodifferentialOperators m) {a : ι → ClassicalSymbol n ℂ ℂ m}
+    (ha : ∀ i, HasChartFullSymbol P (he i) (a i)) :
+    P - patchedQuantization he φ ψ a hS ∈ smoothingPseudodifferentialOperators :=
+  (forall_hasChartFullSymbol_iff_sub_patchedQuantization_mem_smoothingPseudodifferentialOperators
+    he hS hφ hψ hP (mem_compatibleChartSymbols_of_forall_hasChartFullSymbol he ha)).1 ha
+
 /-- **The kernel of the patched quantization.** For a compatible family `a`, the patched
 quantization `∑ᵢ φᵢ Op_{eᵢ}(aᵢ) ψᵢ` has order `-∞` exactly when `a` is a smoothing family. -/
 theorem patchedQuantization_mem_smoothingPseudodifferentialOperators_iff
@@ -294,10 +304,9 @@ private theorem surjective_patchedQuantizationMkQ
   have hac := mem_compatibleChartSymbols_of_forall_hasChartFullSymbol he ha
   refine ⟨⟨a, hac⟩, Subtype.ext ((Submodule.Quotient.eq _).2 ?_)⟩
   rw [← neg_mem_iff, neg_sub]
-  refine Iff.mp ?_ ha
   exact
-    forall_hasChartFullSymbol_iff_sub_patchedQuantization_mem_smoothingPseudodifferentialOperators
-      he hS hφ hψ hP hac
+    sub_patchedQuantization_mem_smoothingPseudodifferentialOperators_of_forall_hasChartFullSymbol
+      he hS hφ hψ hP ha
 
 /-- **Operators modulo order `-∞` are compatible families of full symbols modulo smoothing
 families.** Let `eᵢ` be charts in which every classical pseudodifferential operator of order `m`
@@ -343,10 +352,9 @@ theorem patchedQuantizationQuotientEquiv_symm_mk (hP : P ∈ classicalPseudodiff
   rw [LinearEquiv.symm_apply_eq]
   refine Subtype.ext ?_
   rw [coe_patchedQuantizationQuotientEquiv_mk, Submodule.Quotient.eq]
-  refine Iff.mp ?_ ha
   exact
-    forall_hasChartFullSymbol_iff_sub_patchedQuantization_mem_smoothingPseudodifferentialOperators
-      he hS hφ hψ hP (mem_compatibleChartSymbols_of_forall_hasChartFullSymbol he ha)
+    sub_patchedQuantization_mem_smoothingPseudodifferentialOperators_of_forall_hasChartFullSymbol
+      he hS hφ hψ hP ha
 
 /-! ### Formal adjoints -/
 
@@ -395,12 +403,10 @@ theorem sub_patchedQuantization_mem_smoothingPseudodifferentialOperators_of_fora
     (hc : ∀ i, Symbol.IsAsymptoticSum (m := fun j : ℕ ↦ m - j)
       (Symbol.inclusion (by simp) (c i).toSymbol)
       (Symbol.weightedAdjointTerm (a i).toSymbol (hg i) (hgi i) (hg i))) :
-    Q - patchedQuantization he φ ψ c hS ∈ smoothingPseudodifferentialOperators := by
-  have hQc :=
-    forall_hasChartFullSymbol_of_forall_integral_inner_eq he hμ hρ0 hμe hg hgi hgρ ha hPQ hc
-  exact
-    (forall_hasChartFullSymbol_iff_sub_patchedQuantization_mem_smoothingPseudodifferentialOperators
-      he hS hφ hψ hQ (mem_compatibleChartSymbols_of_forall_hasChartFullSymbol he hQc)).1 hQc
+    Q - patchedQuantization he φ ψ c hS ∈ smoothingPseudodifferentialOperators :=
+  sub_patchedQuantization_mem_smoothingPseudodifferentialOperators_of_forall_hasChartFullSymbol
+    he hS hφ hψ hQ
+    (forall_hasChartFullSymbol_of_forall_integral_inner_eq he hμ hρ0 hμe hg hgi hgρ ha hPQ hc)
 
 /-- On a σ-compact manifold of positive dimension, the patched quantization `Q(a)` of a compatible
 family has a formal adjoint `Q` of order `m` with the full symbols `cᵢ` in every chart. -/
@@ -444,8 +450,8 @@ theorem exists_mem_classicalPseudodifferentialOperators_forall_integral_inner_eq
   obtain ⟨Q, hQ, hPQ, hQc⟩ :=
     exists_formalAdjoint_forall_hasChartFullSymbol he hS hφ hψ hμ hρ0 hμe hg hgi hgρ ha hc
   exact ⟨Q, hQ, hPQ,
-    (forall_hasChartFullSymbol_iff_sub_patchedQuantization_mem_smoothingPseudodifferentialOperators
-      he hS hφ hψ hQ (mem_compatibleChartSymbols_of_forall_hasChartFullSymbol he hQc)).1 hQc⟩
+    sub_patchedQuantization_mem_smoothingPseudodifferentialOperators_of_forall_hasChartFullSymbol
+      he hS hφ hψ hQ hQc⟩
 
 include hS in
 /-- **The chartwise weighted adjoint of a compatible family is compatible.** On a σ-compact
