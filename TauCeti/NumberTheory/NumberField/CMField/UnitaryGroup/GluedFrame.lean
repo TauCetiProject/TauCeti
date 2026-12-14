@@ -17,7 +17,7 @@ when `π π̄ = N`. Over the finite adeles of a CM field, for `N` integral, that
 of a hermitian matrix over the integral finite adeles `Ô` with unit determinant. So, when the
 field contains a primitive fourth and a primitive seventh root of unity, `x = B * k` satisfies
 `xᴴ * J * x = 1` for some `k ∈ GL_n(Ô)` trivial at the places of a family of finite places,
-pairwise distinct and pairwise non-conjugate. The columns of `x` span the same `Ô`-lattice as
+pairwise non-conjugate. The columns of `x` span the same `Ô`-lattice as
 those of `B`. This is the finite counterpart of the archimedean frames in
 `TauCeti.exists_star_mul_gradedGram_mul_eq_diagonal_sign`.
 
@@ -52,12 +52,12 @@ containing a primitive fourth and a primitive seventh root of unity, `N` an inte
 adele and `π` a finite idele with `π π̄ = N`. For the glued basis `B = gradedGluedBasis X s u a π`
 of the graded Gram matrix `J = gradedGram (X ⊕ Unit) s N` over the finite adeles, some
 `k ∈ GL_n(Ô)` whose reduction is `1` at every place of a family `w` of finite places, pairwise
-distinct and pairwise non-conjugate, satisfies `xᴴ * J * x = 1` for `x = B * k`. -/
+non-conjugate, satisfies `xᴴ * J * x = 1` for `x = B * k`. -/
 theorem exists_conjTranspose_mul_gradedGram_mul_eq_one_and_integralGLResiduePi_eq_one
     {N : integralAdeles (𝓞 E) E} {ζ₄ ζ₇ : E} (h₄ : IsPrimitiveRoot ζ₄ 4)
     (h₇ : IsPrimitiveRoot ζ₇ 7) {π : 𝔸ᶠ[E]ˣ} (hπ : (π : 𝔸ᶠ[E]) * star (π : 𝔸ᶠ[E]) = N)
     (u : unitary 𝔸ᶠ[E]) (a : 𝔸ᶠ[E]ˣ) {σ : Type*} {w : σ → HeightOneSpectrum (𝓞 E)}
-    (hw : Function.Injective w) (hconj : ∀ i j, (w i).conjPlace ≠ w j) :
+    (hconj : ∀ i j, (w i).conjPlace ≠ w j) :
     ∃ k : GL ((X ⊕ Unit) ⊕ Fin s) (integralAdeles (𝓞 E) E),
       (gradedGluedBasis X s u a π * (integralGL E _ k).val)ᴴ *
           gradedGram (X ⊕ Unit) s (N : 𝔸ᶠ[E]) *
@@ -69,7 +69,7 @@ theorem exists_conjTranspose_mul_gradedGram_mul_eq_one_and_integralGLResiduePi_e
   obtain ⟨k, hk, hred⟩ :=
     Matrix.IsHermitian.exists_conjTranspose_mul_mul_eq_one_and_integralGLResiduePi_eq_one
       (isHermitian_gradedGluedGram (X := X) (s := s) hN) h₄ h₇
-      (isUnit_det_gradedGluedGram (X := X) (s := s) N) hw hconj
+      (isUnit_det_gradedGluedGram (X := X) (s := s) N) hconj
   refine ⟨k, ?_, hred⟩
   let φ : integralAdeles (𝓞 E) E →+* 𝔸ᶠ[E] := (integralAdeles (𝓞 E) E).val.toRingHom
   have hφx (x : integralAdeles (𝓞 E) E) : φ x = (x : 𝔸ᶠ[E]) := by
