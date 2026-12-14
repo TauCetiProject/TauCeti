@@ -67,6 +67,11 @@ In the same algebra setting, the map `(y, w) ↦ (y, f y * w)`, which rescales t
 `f y`, has derivative `(u, n) ↦ (u, f z * n + w * D f(z) u)` at `(z, w)`
 (`TauCeti.hasFDerivAt_prodMk_fst_mul_snd`, `TauCeti.fderiv_prodMk_fst_mul_snd`).
 
+A function vanishing on the zero section `E × {0}` near `(x, 0)` and strictly differentiable there
+is its derivative applied to the normal coordinate, up to an error `o(‖w‖)` as `(z, w) → (x, 0)`
+(`HasStrictFDerivAt.isLittleO_sub_apply_inr`). This is how a function vanishing along a
+submanifold is compared with the normal coordinate of a chart flattening it.
+
 ## Main declarations
 
 * `HasFDerivAt.comp_fst_add_comp_snd`: the derivative of a separated sum is the coproduct of the
@@ -190,6 +195,8 @@ In the same algebra setting, the map `(y, w) ↦ (y, f y * w)`, which rescales t
   is `g x`.
 * `HasFDerivAt.clm_comp_fst_apply`, `HasStrictFDerivAt.clm_comp_fst_apply`: the derivative of
   `v ↦ π v.1 (S v)` for a family `π` of continuous linear maps depending on the first variable.
+* `HasStrictFDerivAt.isLittleO_sub_apply_inr`: a function vanishing on the zero section is, to
+  first order at a point of it, its normal derivative applied to the normal coordinate.
 -/
 
 public section
@@ -1092,5 +1099,32 @@ theorem DifferentiableAt.hasFDerivAt_slice_snd {g : E × H → G} {p : E × H}
     hg.hasFDerivAt.comp p.2 (hasFDerivAt_prodMk_right p.1 p.2)
 
 end Slice
+
+namespace HasStrictFDerivAt
+
+open Filter Topology
+
+variable {𝕜 E N G : Type*} [NontriviallyNormedField 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E]
+  [NormedAddCommGroup N] [NormedSpace 𝕜 N] [NormedAddCommGroup G] [NormedSpace 𝕜 G]
+
+/-- **Division by the normal coordinate to first order.** If `f` vanishes on the zero section near
+`(x, 0)` and has strict derivative `f'` at `(x, 0)`, then `f (z, w) = f' (0, w) + o(‖w‖)` as
+`(z, w) → (x, 0)`. -/
+theorem isLittleO_sub_apply_inr {f : E × N → G}
+    {f' : E × N →L[𝕜] G} {x : E} (hf : HasStrictFDerivAt f f' (x, 0))
+    (h₀ : ∀ᶠ z in 𝓝 x, f (z, 0) = 0) :
+    (fun p : E × N ↦ f p - f' (0, p.2)) =o[𝓝 (x, 0)] fun p ↦ p.2 := by
+  -- Compare `f p` with its value `0` at the foot `(p.1, 0)` of `p` on the zero section.
+  have hT : Tendsto (fun p : E × N ↦ (p, (p.1, (0 : N)))) (𝓝 (x, 0)) (𝓝 ((x, 0), (x, 0))) :=
+    tendsto_id.prodMk_nhds ((continuous_fst.prodMk continuous_const).tendsto' _ _ rfl)
+  have h := (hf.isLittleO.comp_tendsto hT).congr_right (g₂ := fun p : E × N ↦ ((0 : E), p.2))
+    fun p ↦ Prod.ext (by simp) (by simp)
+  refine (h.congr' ?_ (Eventually.of_forall fun _ ↦ rfl)).trans_isBigO ?_
+  · filter_upwards [(continuous_fst.tendsto (x, (0 : N))).eventually h₀] with p hp
+    have hsub : p - (p.1, 0) = (0, p.2) := Prod.ext (by simp) (by simp)
+    simp [hp, ← hsub]
+  · exact Asymptotics.isBigO_of_le _ fun p ↦ by simp
+
+end HasStrictFDerivAt
 
 end

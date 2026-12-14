@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Geometry.Symplectic.JHolomorphic.AdaptedChart
 public import TauCeti.Geometry.Symplectic.Manifold.ZeroCharge
-import TauCeti.Analysis.Calculus.FDeriv.NormalSegment
+import TauCeti.Analysis.Calculus.FDeriv.Prod
 import TauCeti.Analysis.Calculus.FDeriv.PullbackEnd
 import TauCeti.Analysis.Complex.CauchyRiemann.NearlyHolomorphic
 import TauCeti.Geometry.Symplectic.Complex.Module.Conjugacy
@@ -53,8 +53,9 @@ disc meets this piece.
   of `u₀`). In an adapted chart `e`, `ν ∘ e` vanishes on the zero section, so
   `ν ∘ u = L W b + o(‖b‖)` for the normal frame `W` of the chart
   (`HasStrictFDerivAt.isLittleO_sub_apply_inr`), and `L W` is a real-linear map of `ℂ` of
-  positive determinant (`LinearMap.im_conj_apply_mul_apply_I_mul`). So `ν ∘ u` has, at an
-  intersection point, the local index of `b`
+  positive determinant (`TauCeti.det_comp_pos_of_im_conj_mul_pos`, from the oriented-area identity
+  `LinearMap.im_conj_apply_mul_apply_I_mul`). So `ν ∘ u` has, at an intersection point, the local
+  index of `b`
   (`TauCeti.HomologicalOrientation.localIndex_eq_sign_det_mul_of_isLittleO`), which is positive
   unless `ν ∘ u` vanishes identically there
   (`TauCeti.HomologicalOrientation.localIndex_pos_of_isLittleO_of_norm_le`,
@@ -73,7 +74,8 @@ excluded. The second disc is only required to be of class `C¹`.
 * `TauCeti.zeroCharge_pos_of_cauchyRiemann`: positivity of the zero charge, for the normal
   coordinate of such a chart, of a `J`-holomorphic disc meeting the zero section.
 * `TauCeti.localIndex_pos_of_cauchyRiemann`: the local intersection number of two
-  `J`-holomorphic discs, measured by any oriented normal coordinate of the first, is positive.
+  `J`-holomorphic discs, measured by any oriented normal coordinate of the first, is positive
+  unless `ν ∘ u` vanishes identically near the intersection point.
 
 ## References
 
