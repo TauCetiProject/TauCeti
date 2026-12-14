@@ -118,9 +118,11 @@ noncomputable def cutoffCLM (hχ : ContDiff ℝ n χ) (hχU : tsupport χ ∩ Ω
             ext x : 1
             simp [ContDiffMapSupportedIn.structureMapCLM_apply, hf] }
       ofSupportedInCLM 𝕜 (hK'U K hKΩ) ∘L M)
-    (fun K hKΩ f ↦
-      (ofSupportedInCLM_of_support_subset 𝕜 (hK'U K hKΩ)
-        (product (ofSupportedIn hKΩ f)) (hsupp f)).symm)
+    (fun K hKΩ f ↦ by
+      ext x
+      simp only [ContinuousLinearMap.comp_apply, coe_ofSupportedInCLM, coe_ofSupportedIn,
+        ContinuousLinearMap.coe_mk', LinearMap.coe_mk, AddHom.coe_mk,
+        ContDiffMapSupportedIn.coe_of_support_subset, product, coe_mk, Pi.smul_apply'])
 
 @[simp]
 theorem cutoffCLM_apply (hχ : ContDiff ℝ n χ) (hχU : tsupport χ ∩ Ω ⊆ U) (φ : 𝓓^{n}(Ω, F))
@@ -214,8 +216,10 @@ theorem exists_cutoff_tsupport_subset {K W : Set E} (hK : IsCompact K) (hKW : W 
     ∃ χ : 𝓓^{n}(Ω, ℝ), (∀ x, χ x ∈ Icc 0 1) ∧ (∀ᶠ x in 𝓝ˢ K, χ x = 1) ∧ tsupport χ ⊆ W := by
   obtain ⟨χ, hχ, hχ01, hχ1, hχc, hχW⟩ := hK.exists_contDiff_cutoff (isOpen_interior.inter Ω.isOpen)
     (subset_inter (subset_interior_iff_mem_nhdsSet.2 hKW) hKΩ)
-  exact ⟨⟨χ, hχ.of_le (by simp), hχc, hχW.trans inter_subset_right⟩, fun x ↦ hχ01 ⟨x, rfl⟩,
-    subset_interior_iff_mem_nhdsSet.1 hχ1, hχW.trans (inter_subset_left.trans interior_subset)⟩
+  refine ⟨⟨χ, hχ.of_le (by simp), hχc, hχW.trans inter_subset_right⟩, ?_⟩
+  rw [coe_mk]
+  exact ⟨fun x ↦ hχ01 ⟨x, rfl⟩, subset_interior_iff_mem_nhdsSet.1 hχ1,
+    hχW.trans (inter_subset_left.trans interior_subset)⟩
 
 /-- A compact subset `K` of the domain has a test function valued in any normed real vector space
 with `1`, equal to one on a neighbourhood of `K`, whose topological support lies in a given

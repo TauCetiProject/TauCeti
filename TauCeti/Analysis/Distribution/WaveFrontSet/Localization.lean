@@ -364,7 +364,7 @@ theorem exists_forall_hasSum_localFourier_of_eq_mul [MeasurableSpace E] [BorelSp
       ∀ ⦃g : E → ℂ⦄, ContDiffOn ℝ ∞ g Ω → ∀ ⦃ψ : 𝓓(Ω, ℂ)⦄, (∀ x, ψ x = φ x * g x) → ∀ η,
         HasSum (fun m : L ↦ κ * 𝓕 (fun x ↦ (χ x : ℂ) * g x) m * T.localFourier φ (η - m))
           (T.localFourier ψ η) := by
-  -- Choose the inner test directly on `Ω`, then enclose its support in the fixed compact set.
+  -- Enclose the inner test’s support in `K` and choose a lattice with disjoint translates of `K`.
   obtain ⟨χ₁, -, hχ₁1, hχ₁U⟩ := φ.exists_cutoff_of_mem_nhdsSet_tsupport (n := ⊤)
     (hU.mem_nhdsSet.2 hφU)
   obtain ⟨K₂, hK₂, hχ₁K₂, hKΩ⟩ :=
@@ -373,7 +373,6 @@ theorem exists_forall_hasSum_localFourier_of_eq_mul [MeasurableSpace E] [BorelSp
   obtain ⟨χ, hχ⟩ := ContDiffMapSupportedIn.exists_eqOn_one_of_subset_interior
     (K := ⟨tsupport χ₁, χ₁.hasCompactSupport⟩) (K' := K) (n := ⊤) (F := ℂ) hχ₁K₂
   have hχ₁φ {x : E} (hx : φ x ≠ 0) : χ₁ x = 1 := hχ₁1.self_of_nhdsSet x (subset_tsupport _ hx)
-  -- A lattice none of whose nonzero translates of `K` meet `K`.
   obtain ⟨L, _, _, hL⟩ := ZLattice.exists_forall_add_mem_eq_zero_of_isBounded hK₂.isBounded
   refine ⟨ZLattice.dual L, (ZLattice.covolume L : ℂ)⁻¹, χ₁, inferInstance, χ₁.contDiff,
     χ₁.hasCompactSupport, subset_inter (subset_of_mem_nhdsSet hχ₁U) χ₁.tsupport_subset,
@@ -386,8 +385,10 @@ theorem exists_forall_hasSum_localFourier_of_eq_mul [MeasurableSpace E] [BorelSp
     fun _ hx ↦ subset_tsupport _ (by simpa using left_ne_zero_of_mul hx)
   let f : 𝓓_{K}(E, ℂ) := ContDiffMapSupportedIn.of_support_subset hχ₁g
     (hfχ.trans (hχ₁K₂.trans interior_subset))
+  have hf : ⇑f = fun x ↦ (χ₁ x : ℂ) * g x :=
+    funext <| ContDiffMapSupportedIn.coe_of_support_subset _ _
   have hexp := ContDiffMapSupportedIn.hasSum_fourier_smul_modulate L f χ
-    (fun x hx ℓ h ↦ Subtype.ext (hL x hx ℓ ℓ.property h)) (hχ.mono hfχ)
+    (fun x hx ℓ h ↦ Subtype.ext (hL x hx ℓ ℓ.property h)) (hχ.mono (by rw [hf]; exact hfχ))
   -- Pair the expansion with `T`, after modulating by `-η` and multiplying by `φ`.
   let Λ : 𝓓_{K}(E, ℂ) →L[ℂ] ℂ := T.complexPairing ∘L
     (TestFunction.bilinLeftCLM (ContinuousLinearMap.mul ℂ ℂ) φ.contDiff ∘L
@@ -401,7 +402,7 @@ theorem exists_forall_hasSum_localFourier_of_eq_mul [MeasurableSpace E] [BorelSp
     rw [hΛ, localFourier_eq_complexPairing_mul_modulate T hKΩ (φ := φ) (f := f) fun x ↦ ?_]
     by_cases hx : φ x = 0
     · simp [hψ, hx]
-    · simp [f, ContDiffMapSupportedIn.coe_of_support_subset, hψ, hχ₁φ hx]
+    · simp [hf, hψ, hχ₁φ hx]
   have h2 (m : ZLattice.dual L) (a : ℂ) :
       Λ (a • χ.modulate m) = a * T.localFourier φ (η - m) := by
     rw [map_smul, smul_eq_mul, hΛ, ContDiffMapSupportedIn.modulate_modulate,
@@ -411,7 +412,7 @@ theorem exists_forall_hasSum_localFourier_of_eq_mul [MeasurableSpace E] [BorelSp
     · simp [hx]
     · have hxχ : χ x = 1 := hχ (subset_tsupport χ₁ (by simp [hχ₁φ hx]))
       simp [hxχ]
-  rw [← h1]
+  rw [← h1, ← hf]
   exact (hexp.map Λ Λ.continuous).congr_fun fun m ↦ (h2 m _).symm
 
 /-- **The localized Fourier transform of a smooth multiple.** If the cutoff `ψ` is `φ g` with `g`

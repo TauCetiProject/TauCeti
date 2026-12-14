@@ -514,8 +514,10 @@ theorem exists_testFunction_apply_eq {c : OpenPartialHomeomorph X E}
     ⟨c.target.indicator (ψ ∘ c.symm), hd, hC.of_isClosed_subset (isClosed_tsupport _) hs,
       hs.trans ht⟩
   have hψ' : ⇑ψ' = c.target.indicator (ψ ∘ c.symm) := TestFunction.coe_mk
-  refine ⟨ψ', hs, fun x hx ↦ ?_⟩
-  rw [hψ', indicator_of_mem (c.map_source hx), Function.comp_apply, c.left_inv hx]
+  refine ⟨ψ', ?_⟩
+  rw [hψ']
+  refine ⟨hs, fun x hx ↦ ?_⟩
+  rw [indicator_of_mem (c.map_source hx), Function.comp_apply, c.left_inv hx]
 
 end OpenPartialHomeomorph
 
@@ -536,8 +538,10 @@ theorem exists_testFunction_eq_comp_symm (f : C^∞⟮I, X; J, Y⟯) {c : OpenPa
   obtain ⟨ψ, hs, hψ⟩ := c.exists_testFunction_apply_eq hcs hχ (hχc.trans inter_subset_left)
   have hsub : tsupport ψ ⊆ f.chartPreimage c c' := hs.trans <| image_subset_iff.2 fun _ hx ↦
     f.map_mem_chartPreimage (hχc hx).1 (hχc hx).2
-  refine ⟨⟨ψ, ψ.contDiff, ψ.hasCompactSupport, hsub⟩, fun z hz ↦ ?_, hs⟩
+  refine ⟨⟨ψ, ψ.contDiff, ψ.hasCompactSupport, hsub⟩, ?_⟩
+  rw [TestFunction.coe_mk]
+  refine ⟨fun z hz ↦ ?_, hs⟩
   have hzt := (f.mem_chartPreimage.1 hz).1
-  rw [TestFunction.coe_mk, ← hψ _ (c.map_target hzt), c.right_inv hzt]
+  rw [← hψ _ (c.map_target hzt), c.right_inv hzt]
 
 end ContMDiffMap
