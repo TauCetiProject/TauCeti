@@ -28,8 +28,8 @@ into `Lᵖ` bounds of `M` by `B`:
   assumed: it follows from the pointwise bound of `M` by a multiple of `B` on a finite window.
 * `TauCeti.MartingaleOnCover.eLpNorm_iSup_transform_le`: **the maximal transform estimate with a
   predictable majorant.** On a σ-finite filtration, if the transforms of finite tests `u` satisfy
-  the weak-type bound `‖∑_{a < j ≤ b} v j (u j - u (j - 1))‖_{q, ∞} ≤ K ‖u★‖_q` from `H^q` to
-  `L^{q, ∞}`, `0 < q < ∞`, then for `0 < p < ∞`
+  the weak-type bound `‖∑_{a' < j ≤ b'} v j (u j - u (j - 1))‖_{q, ∞} ≤ K ‖u★‖_q` from `H^q` to
+  `L^{q, ∞}` on every window `a' ≤ b'`, `0 < q < ∞`, then for `0 < p < ∞`
   `‖M‖_p ≤ 2 ^ (1 / p) (1 + p / q) (3 · 2 ^ (1 / q) e K + L) ‖B‖_p`.
 * `TauCeti.MartingaleOnCover.eLpNorm_iSup_transform_le_of_le`: when `L ≤ 2 ^ (1 / q) K`, the bound
   that `TauCeti.exists_normalized_coefficients` gives vector by vector for normalized coefficients,
@@ -194,52 +194,52 @@ private theorem exists_goodLambda_parameters {P Q : ℝ} (hP : 0 < P) (hQ : 0 < 
       ((K : ℝ≥0∞) / α) ^ Q * (θ : ℝ≥0∞) ^ P = 2⁻¹ ∧
       2 ^ P⁻¹ * ((θ : ℝ≥0∞) / δ) ≤
         ENNReal.ofReal (2 ^ P⁻¹ * (1 + P / Q) * (3 * 2 ^ Q⁻¹ * Real.exp 1 * K + L)) := by
-  have hK : (0 : ℝ) < K := NNReal.coe_pos.2 (pos_iff_ne_zero.2 hK₀)
-  set θ : ℝ := 1 + Q / P
+  have : 0 < K := pos_iff_ne_zero.2 hK₀
+  set θ : ℝ≥0 := 1 + Q.toNNReal / P.toNNReal
   have hθ : 0 < θ := by positivity
-  set α : ℝ := 2 ^ Q⁻¹ * K * θ ^ (P / Q)
+  set α : ℝ≥0 := 2 ^ Q⁻¹ * K * θ ^ (P / Q)
   have hα : 0 < α := by positivity
-  set δ : ℝ := Q / P / (3 * α + L)
-  have hδ : 0 < δ := by positivity
-  refine ⟨α.toNNReal, δ.toNNReal, θ.toNNReal, (Real.toNNReal_pos.2 hα).ne', ?_, ?_, ?_⟩
-  · rw [← NNReal.coe_le_coe]
-    push_cast
-    rw [Real.coe_toNNReal _ hα.le, Real.coe_toNNReal _ hδ.le, Real.coe_toNNReal _ hθ.le,
-      div_mul_cancel₀ _ (by positivity)]
-  · have hreal : (K / α) ^ Q * θ ^ P = 2⁻¹ := by
-      rw [Real.div_rpow hK.le hα.le, Real.mul_rpow (by positivity) (by positivity),
-        Real.mul_rpow (by positivity) hK.le, Real.rpow_inv_rpow zero_le_two hQ.ne',
-        ← Real.rpow_mul hθ.le, div_mul_cancel₀ P hQ.ne']
+  set δ : ℝ≥0 := Q.toNNReal / P.toNNReal / (3 * α + L)
+  have hδ : 0 < δ := by simp [δ, hP, hQ, hα]
+  refine ⟨α, δ, θ, hα.ne', ?_, ?_, ?_⟩
+  · rw [div_mul_cancel₀ _ (by positivity)]
+  · have h : (K / α) ^ Q * θ ^ P = 2⁻¹ := by
+      rw [NNReal.div_rpow, NNReal.mul_rpow, NNReal.mul_rpow, NNReal.rpow_inv_rpow hQ.ne',
+        ← NNReal.rpow_mul, div_mul_cancel₀ P hQ.ne']
       field_simp
-    rw [← ENNReal.ofReal_coe_nnreal (p := K), ENNReal.ofNNReal_toNNReal,
-      ENNReal.ofNNReal_toNNReal, ← ENNReal.ofReal_div_of_pos hα,
-      ENNReal.ofReal_rpow_of_nonneg (by positivity) hQ.le,
-      ENNReal.ofReal_rpow_of_nonneg hθ.le hP.le, ← ENNReal.ofReal_mul (by positivity), hreal,
-      ENNReal.ofReal_inv_of_pos two_pos, ENNReal.ofReal_ofNat]
+    simpa [ENNReal.coe_div hα.ne', ENNReal.coe_rpow_of_nonneg, hP.le, hQ.le] using
+      congrArg ((↑) : ℝ≥0 → ℝ≥0∞) h
   · -- `θ ^ (p / q) ≤ e`, because `1 + q / p ≤ exp (q / p)`.
-    have hexp : θ ^ (P / Q) ≤ Real.exp 1 := by
-      calc θ ^ (P / Q) ≤ Real.exp (Q / P) ^ (P / Q) :=
-            Real.rpow_le_rpow hθ.le (by linarith [Real.add_one_le_exp (Q / P)]) (by positivity)
+    have hθr : (θ : ℝ) = 1 + Q / P := by simp [θ, hP.le, hQ.le]
+    have hexp : (θ : ℝ) ^ (P / Q) ≤ Real.exp 1 := by
+      calc (θ : ℝ) ^ (P / Q) ≤ Real.exp (Q / P) ^ (P / Q) :=
+            Real.rpow_le_rpow θ.coe_nonneg (by linarith [Real.add_one_le_exp (Q / P)])
+              (by positivity)
         _ = Real.exp 1 := by rw [← Real.exp_mul, show Q / P * (P / Q) = 1 by field_simp]
-    have hαe : α ≤ 2 ^ Q⁻¹ * K * Real.exp 1 := by
-      simp only [α]
+    have hαe : (α : ℝ) ≤ 2 ^ Q⁻¹ * K * Real.exp 1 := by
+      simp only [α, NNReal.coe_mul, NNReal.coe_rpow, NNReal.coe_ofNat]
       gcongr
-    have hθδ : θ / δ = (1 + P / Q) * (3 * α + L) := by
-      simp only [θ, δ]
+    have hθδ : (θ : ℝ) / δ = (1 + P / Q) * (3 * α + L) := by
+      simp only [δ, NNReal.coe_div, hθr, Real.coe_toNNReal _ hP.le, Real.coe_toNNReal _ hQ.le]
+      push_cast
       field_simp
       ring
-    rw [ENNReal.ofNNReal_toNNReal, ENNReal.ofNNReal_toNNReal, ← ENNReal.ofReal_div_of_pos hδ,
-      ← ENNReal.ofReal_ofNat 2, ENNReal.ofReal_rpow_of_pos two_pos,
-      ← ENNReal.ofReal_mul (by positivity), hθδ, ← mul_assoc]
-    exact ENNReal.ofReal_le_ofReal (mul_le_mul_of_nonneg_left (by linarith) (by positivity))
+    calc 2 ^ P⁻¹ * ((θ : ℝ≥0∞) / δ) = ENNReal.ofReal ((2 ^ P⁻¹ * (θ / δ) : ℝ≥0) : ℝ) := by
+          rw [ENNReal.ofReal_coe_nnreal]
+          simp [ENNReal.coe_div hδ.ne', ENNReal.coe_rpow_of_nonneg _ (inv_nonneg.2 hP.le)]
+      _ ≤ _ := by
+        refine ENNReal.ofReal_le_ofReal ?_
+        push_cast [hθδ, ← mul_assoc]
+        exact mul_le_mul_of_nonneg_left (by linarith) (by positivity)
 
 /-- **The maximal transform estimate with a predictable majorant.** Let `ℱ` be σ-finite and
-`0 < q < ∞`, and suppose that the transforms `∑_{a < j ≤ b} v j (u j - u (j - 1))` of all
-martingales on a cover `u` that vanish up to time `a`, are constant from time `b` on and have
-`u b ∈ L^q` satisfy the weak-type bound `‖∑_{a < j ≤ b} v j (u j - u (j - 1))‖_{q, ∞} ≤ K ‖u★‖_q`
-from `H^q` to `L^{q, ∞}`, where `u★` is the running maximum up to time `b`. Let `f` be a martingale
-on a cover and let `g` be strongly adapted on `[a, b]` with increments
-`g j - g (j - 1) = v j (f j - f (j - 1))` for `a < j ≤ b`, where
+`0 < q < ∞`, and suppose that on every window `a' ≤ b'` the transforms
+`∑_{a' < j ≤ b'} v j (u j - u (j - 1))` of all martingales on a cover `u` that vanish up to time
+`a'`, are constant from time `b'` on and have `u b' ∈ L^q` satisfy the weak-type bound
+`‖∑_{a' < j ≤ b'} v j (u j - u (j - 1))‖_{q, ∞} ≤ K ‖u★‖_q` from `H^q` to `L^{q, ∞}`, where `u★`
+is the running maximum up to time `b'`. Let `f` be a martingale on a cover and let `g` be
+strongly adapted on `[a, b]` with increments `g j - g (j - 1) = v j (f j - f (j - 1))` for
+`a < j ≤ b`, where
 `‖v j (f j - f (j - 1))‖ ≤ L ‖f j - f (j - 1)‖` and `‖g a‖ ≤ L ‖f a‖`, and let `w j` be
 `ℱ (j - 1)`-measurable with `‖f j - f (j - 1)‖ ≤ w j`. Then for `0 < p < ∞` the maximal function
 `M = max_{a ≤ j ≤ b} ‖g j‖` and `B = max (max_{a ≤ j ≤ b} ‖f j‖) (max_{a < j ≤ b} w j)` satisfy
@@ -300,7 +300,8 @@ theorem MartingaleOnCover.eLpNorm_iSup_transform_le [CompleteSpace E]
   exact ge_of_tendsto hlim (eventually_nhdsWithin_of_forall hbound)
 
 /-- **The maximal transform estimate with normalized coefficients.** Under the hypotheses of
-`TauCeti.MartingaleOnCover.eLpNorm_iSup_transform_le`, if moreover the coefficient bound satisfies
+`TauCeti.MartingaleOnCover.eLpNorm_iSup_transform_le`, including its weak-type bound on every
+window `a' ≤ b'`, if moreover the coefficient bound satisfies
 `L ≤ 2 ^ (1 / q) K`, the bound that `TauCeti.exists_normalized_coefficients` gives vector by vector
 for normalized coefficients, then
 
