@@ -7,8 +7,8 @@ module
 
 public import Mathlib.Combinatorics.SimpleGraph.CompleteMultipartite
 public import TauCeti.Combinatorics.SimpleGraph.Spectrum
+public import TauCeti.LinearAlgebra.Matrix.Averaging
 import TauCeti.LinearAlgebra.Matrix.Kronecker.Idempotents
-import TauCeti.LinearAlgebra.Trace.Idempotent
 
 /-!
 # The adjacency spectra of complete, complete bipartite and complete equipartite graphs
@@ -23,7 +23,7 @@ record the multiplicities.
 Each comes from a spectral decomposition `A = ∑ θᵢ Eᵢ` into complete orthogonal idempotents,
 turned into a multiset by `SimpleGraph.adjSpectrum_eq_sum_replicate_rank`; the multiplicity of
 `θᵢ` is the rank of `Eᵢ`, which for an idempotent matrix is its trace. The idempotents are built
-from the projections `v vᵀ / (vᵀ v)` onto lines, of rank `1`:
+from the projectors `v vᵀ / (vᵀ v)` onto lines (`TauCeti.rankOneProjector`), of rank `1`:
 * on a type with `n` elements, the projection `P = J / n` onto the constant vectors, with `J` the
   all-ones matrix, gives `A(Kₙ) = J - I = (n - 1) P - (I - P)`;
 * for `K_{a,b}`, the projections onto `√b 𝟙_V ± √a 𝟙_W` carry the eigenvalues `±√(ab)`, and the
@@ -35,6 +35,8 @@ from the projections `v vᵀ / (vᵀ v)` onto lines, of rank `1`:
 
 ## Main results
 
+* `SimpleGraph.adjMatrix_top_eq_averaging`: the decomposition `A(Kₙ) = (n - 1) P - (I - P)` along
+  the averaging matrix `P = J / n` (`TauCeti.Matrix.averaging`).
 * `SimpleGraph.adjSpectrum_top`: for nonempty `V`, `Kₙ` has adjacency spectrum
   `n - 1, (-1)^{n-1}`.
 * `SimpleGraph.adjSpectrum_completeEquipartiteGraph`: for `r, t ≥ 1`, `K_{r × t}` has adjacency
@@ -52,83 +54,20 @@ from the projections `v vᵀ / (vᵀ v)` onto lines, of rank `1`:
 
 public section
 
-open Matrix
+open Matrix TauCeti TauCeti.Matrix
 open scoped Kronecker
 
 namespace SimpleGraph
 
-section LineProjection
-
-variable {ι : Type*} [Fintype ι]
-
-/-- The orthogonal projection `v vᵀ / (vᵀ v)` onto the line spanned by a real vector `v`. -/
-private noncomputable def lineProj (v : ι → ℝ) : Matrix ι ι ℝ :=
-  (v ⬝ᵥ v)⁻¹ • vecMulVec v v
-
-private theorem lineProj_mul_lineProj (v w : ι → ℝ) :
-    lineProj v * lineProj w = ((v ⬝ᵥ v)⁻¹ * (w ⬝ᵥ w)⁻¹ * (v ⬝ᵥ w)) • vecMulVec v w := by
-  rw [lineProj, lineProj, smul_mul_smul, vecMulVec_mul_vecMulVec, vecMulVec_smul, smul_smul]
-
-private theorem isIdempotentElem_lineProj {v : ι → ℝ} (hv : v ⬝ᵥ v ≠ 0) :
-    IsIdempotentElem (lineProj v) := by
-  rw [IsIdempotentElem, lineProj_mul_lineProj, inv_mul_cancel_right₀ hv, lineProj]
-
-private theorem lineProj_mul_lineProj_of_dotProduct_eq_zero {v w : ι → ℝ} (h : v ⬝ᵥ w = 0) :
-    lineProj v * lineProj w = 0 := by
-  rw [lineProj_mul_lineProj, h, mul_zero, zero_smul]
-
-/-- An idempotent real matrix of trace `k` has rank `k`. -/
-private theorem rank_eq_of_trace_eq {X : Matrix ι ι ℝ} (hX : IsIdempotentElem X) {k : ℕ}
-    (h : X.trace = k) : X.rank = k := by
-  exact_mod_cast hX.trace_eq_rank.symm.trans h
-
-private theorem trace_lineProj {v : ι → ℝ} (hv : v ⬝ᵥ v ≠ 0) : (lineProj v).trace = 1 := by
-  rw [lineProj, trace_smul, trace_vecMulVec, smul_eq_mul, inv_mul_cancel₀ hv]
-
-private theorem rank_lineProj {v : ι → ℝ} (hv : v ⬝ᵥ v ≠ 0) : (lineProj v).rank = 1 :=
-  rank_eq_of_trace_eq (isIdempotentElem_lineProj hv) (by rw [trace_lineProj hv, Nat.cast_one])
-
-/-- The rank of a Kronecker product of idempotent real matrices is the product of the ranks. -/
-private theorem rank_kronecker_of_isIdempotentElem {κ : Type*} [Fintype κ] {X : Matrix ι ι ℝ}
-    {Y : Matrix κ κ ℝ} (hX : IsIdempotentElem X) (hY : IsIdempotentElem Y) :
-    (X ⊗ₖ Y).rank = X.rank * Y.rank := by
-  classical
-  refine rank_eq_of_trace_eq ?_ ?_
-  · rw [IsIdempotentElem, ← mul_kronecker_mul, hX.eq, hY.eq]
-  · rw [trace_kronecker, hX.trace_eq_rank, hY.trace_eq_rank, Nat.cast_mul]
-
-/-- The averaging matrix `J / n`, the projection onto the constant vectors. -/
-private noncomputable abbrev averaging (ι : Type*) [Fintype ι] : Matrix ι ι ℝ :=
-  lineProj fun _ : ι ↦ 1
-
-private theorem one_dotProduct_one_ne_zero [Nonempty ι] :
-    (fun _ : ι ↦ (1 : ℝ)) ⬝ᵥ (fun _ ↦ 1) ≠ 0 := by
-  simp [dotProduct]
-
-private theorem averaging_apply (i j : ι) : averaging ι i j = (Fintype.card ι : ℝ)⁻¹ := by
-  simp [lineProj, dotProduct, vecMulVec_apply]
-
-private theorem rank_one_sub_averaging [DecidableEq ι] [Nonempty ι] :
-    (1 - averaging ι).rank = Fintype.card ι - 1 :=
-  rank_eq_of_trace_eq (isIdempotentElem_lineProj one_dotProduct_one_ne_zero).one_sub <| by
-    rw [trace_sub, trace_one, trace_lineProj one_dotProduct_one_ne_zero,
-      Nat.cast_sub Fintype.card_pos, Nat.cast_one]
-
-/-- The all-ones matrix is `n` times the averaging matrix. -/
-private theorem of_one_eq_smul_averaging [Nonempty ι] :
-    (of fun _ _ ↦ (1 : ℝ) : Matrix ι ι ℝ) = (Fintype.card ι : ℝ) • averaging ι := by
-  ext
-  simp [averaging_apply]
-
-/-- The adjacency matrix `J - I` of the complete graph is `(n - 1) P - (I - P)` for the averaging
-matrix `P`. -/
-private theorem adjMatrix_top_eq_averaging [DecidableEq ι] [Nonempty ι] :
-    (⊤ : SimpleGraph ι).adjMatrix ℝ =
-      ((Fintype.card ι : ℝ) - 1) • averaging ι + (-1 : ℝ) • (1 - averaging ι) := by
+/-- The adjacency matrix `J - I` of the complete graph on `n` vertices is `(n - 1) P - (I - P)`,
+for the averaging matrix `P = J / n`. -/
+theorem adjMatrix_top_eq_averaging {K ι : Type*} [Field K] [CharZero K] [Fintype ι]
+    [DecidableEq ι] [Nonempty ι] :
+    (⊤ : SimpleGraph ι).adjMatrix K =
+      ((Fintype.card ι : K) - 1) • averaging K ι + (-1 : K) • (1 - averaging K ι) := by
+  have hn : (Fintype.card ι : K) ≠ 0 := Nat.cast_ne_zero.2 Fintype.card_ne_zero
   ext i j
-  by_cases h : i = j <;> simp [h, sub_mul, averaging_apply]
-
-end LineProjection
+  by_cases h : i = j <;> simp [h, sub_mul, hn]
 
 variable {V : Type*} [Fintype V] [DecidableEq V]
 
@@ -137,12 +76,11 @@ has adjacency spectrum `n - 1` together with `-1` of multiplicity `n - 1`. -/
 theorem adjSpectrum_top [Nonempty V] :
     (⊤ : SimpleGraph V).adjSpectrum =
       ((Fintype.card V : ℝ) - 1) ::ₘ Multiset.replicate (Fintype.card V - 1) (-1) := by
-  have hE := CompleteOrthogonalIdempotents.of_isIdempotentElem
-    (isIdempotentElem_lineProj (one_dotProduct_one_ne_zero (ι := V)))
+  have hE := CompleteOrthogonalIdempotents.of_isIdempotentElem (isIdempotentElem_averaging ℝ V)
   rw [adjSpectrum_eq_sum_replicate_rank (θ := ![(Fintype.card V : ℝ) - 1, -1]) hE ?_,
     Fin.sum_univ_two]
-  · simp [rank_lineProj one_dotProduct_one_ne_zero, rank_one_sub_averaging, Multiset.singleton_add]
-  · simpa [Fin.sum_univ_two] using adjMatrix_top_eq_averaging
+  · simp [rank_averaging, rank_one_sub_averaging, Multiset.singleton_add]
+  · simpa [Fin.sum_univ_two] using adjMatrix_top_eq_averaging (K := ℝ) (ι := V)
 
 /-- The adjacency matrix of `K_{r × t}` is the Kronecker product of the adjacency matrix of `K_r`
 and the all-ones matrix of size `t`. -/
@@ -161,14 +99,14 @@ theorem adjSpectrum_completeEquipartiteGraph {r t : ℕ} (hr : 1 ≤ r) (ht : 1 
         Multiset.replicate (r - 1) (-(t : ℝ)) := by
   have : Nonempty (Fin r) := ⟨⟨0, hr⟩⟩
   have : Nonempty (Fin t) := ⟨⟨0, ht⟩⟩
-  have hPr := isIdempotentElem_lineProj (one_dotProduct_one_ne_zero (ι := Fin r))
-  have hPt := isIdempotentElem_lineProj (one_dotProduct_one_ne_zero (ι := Fin t))
+  have hPr := isIdempotentElem_averaging ℝ (Fin r)
+  have hPt := isIdempotentElem_averaging ℝ (Fin t)
   have hE := (CompleteOrthogonalIdempotents.of_isIdempotentElem hPr).kronecker
     (CompleteOrthogonalIdempotents.of_isIdempotentElem hPt)
   have hA : (completeEquipartiteGraph r t).adjMatrix ℝ =
       ∑ p : Fin 2 × Fin 2, (![(r : ℝ) - 1, -1] p.1 * ![(t : ℝ), 0] p.2) •
-        (![averaging (Fin r), 1 - averaging (Fin r)] p.1 ⊗ₖ
-          ![averaging (Fin t), 1 - averaging (Fin t)] p.2) := by
+        (![averaging ℝ (Fin r), 1 - averaging ℝ (Fin r)] p.1 ⊗ₖ
+          ![averaging ℝ (Fin t), 1 - averaging ℝ (Fin t)] p.2) := by
     rw [adjMatrix_completeEquipartiteGraph, adjMatrix_top_eq_averaging, of_one_eq_smul_averaging,
       Fintype.sum_prod_type]
     simp only [Fin.sum_univ_two, Matrix.cons_val_zero, Matrix.cons_val_one, Fintype.card_fin,
@@ -177,17 +115,15 @@ theorem adjSpectrum_completeEquipartiteGraph {r t : ℕ} (hr : 1 ≤ r) (ht : 1 
   rw [adjSpectrum_eq_sum_replicate_rank
       (θ := fun p ↦ ![(r : ℝ) - 1, -1] p.1 * ![(t : ℝ), 0] p.2) hE hA, Fintype.sum_prod_type]
   simp only [Fin.sum_univ_two, Matrix.cons_val_zero, Matrix.cons_val_one,
-    rank_kronecker_of_isIdempotentElem hPr hPt, rank_kronecker_of_isIdempotentElem hPr hPt.one_sub,
-    rank_kronecker_of_isIdempotentElem hPr.one_sub hPt,
-    rank_kronecker_of_isIdempotentElem hPr.one_sub hPt.one_sub,
-    rank_lineProj one_dotProduct_one_ne_zero, rank_one_sub_averaging, Fintype.card_fin]
+    hPr.rank_kronecker hPt, hPr.rank_kronecker hPt.one_sub, hPr.one_sub.rank_kronecker hPt,
+    hPr.one_sub.rank_kronecker hPt.one_sub, rank_averaging, rank_one_sub_averaging,
+    Fintype.card_fin]
+  -- Split the `r (t - 1)` zero eigenvalues as `(t - 1) + (r - 1)(t - 1)`, one block per factor.
   have hrt : r * (t - 1) = (t - 1) + (r - 1) * (t - 1) := by
-    obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le' hr
-    simp only [Nat.add_sub_cancel]
-    ring
-  rw [hrt, Multiset.replicate_add]
-  norm_num [Multiset.singleton_add, mul_comm]
-  abel
+    conv_lhs => rw [← Nat.add_sub_cancel' hr, add_mul, one_mul]
+  rw [hrt, Multiset.replicate_add, mul_comm (t : ℝ), ← Multiset.singleton_add]
+  simp only [one_mul, mul_one, mul_zero, neg_mul, Multiset.replicate_one]
+  ac_rfl
 
 variable {W : Type*} [Fintype W] [DecidableEq W]
 
@@ -217,29 +153,28 @@ theorem adjSpectrum_completeBipartiteGraph [DecidableRel (completeBipartiteGraph
     ring
   have hu0 : u ⬝ᵥ u ≠ 0 := by rw [huu]; positivity
   have hw0 : w ⬝ᵥ w ≠ 0 := by rw [hww]; positivity
-  have hPu := (isIdempotentElem_lineProj hu0).eq
-  have hPw := (isIdempotentElem_lineProj hw0).eq
-  have huw' := lineProj_mul_lineProj_of_dotProduct_eq_zero huw
-  have hwu' := lineProj_mul_lineProj_of_dotProduct_eq_zero (dotProduct_comm u w ▸ huw)
+  have hPu := (isIdempotentElem_rankOneProjector u).eq
+  have hPw := (isIdempotentElem_rankOneProjector w).eq
+  have huw' := rankOneProjector_mul_of_dotProduct_eq_zero huw
+  have hwu' := rankOneProjector_mul_of_dotProduct_eq_zero (dotProduct_comm u w ▸ huw)
   have hE : CompleteOrthogonalIdempotents
-      ![lineProj u, lineProj w, 1 - lineProj u - lineProj w] := by
+      ![rankOneProjector u, rankOneProjector w, 1 - rankOneProjector u - rankOneProjector w] := by
     refine CompleteOrthogonalIdempotents.iff_ortho_complete.2 ⟨fun i j hij ↦ ?_, ?_⟩
     · fin_cases i <;> fin_cases j <;> simp_all [mul_sub, sub_mul]
     · simp [Fin.sum_univ_three]
-  have hrank : (1 - lineProj u - lineProj w).rank = Fintype.card V + Fintype.card W - 2 :=
-    rank_eq_of_trace_eq (by simpa using hE.idem 2) <| by
-      rw [trace_sub, trace_sub, trace_one, trace_lineProj hu0, trace_lineProj hw0,
+  have hrank :
+      (1 - rankOneProjector u - rankOneProjector w).rank = Fintype.card V + Fintype.card W - 2 :=
+    Matrix.IsIdempotentElem.rank_eq_of_trace_eq (by simpa using hE.idem 2) <| by
+      rw [trace_sub, trace_sub, trace_one, trace_rankOneProjector hu0, trace_rankOneProjector hw0,
         Fintype.card_sum, Nat.cast_sub (by grind [Fintype.card_pos]), Nat.cast_two]
       ring
   rw [adjSpectrum_eq_sum_replicate_rank
     (θ := ![√(Fintype.card V * Fintype.card W : ℝ), -√(Fintype.card V * Fintype.card W : ℝ), 0])
     hE ?_, Fin.sum_univ_three]
-  · simp [rank_lineProj hu0, rank_lineProj hw0, hrank, Multiset.singleton_add]
+  · simp [rank_rankOneProjector hu0, rank_rankOneProjector hw0, hrank, Multiset.singleton_add]
   · rw [Real.sqrt_mul ha.le]
-    ext (x | y) (x' | y') <;>
-      simp [lineProj, vecMulVec_apply, huu, hww, u, w, Fin.sum_univ_three] <;>
-      field_simp <;>
-      rw [hsa, hsb] <;>
-      ring
+    -- The diagonal blocks vanish; each off-diagonal entry is `√a √b (√a √b) / (a b) = 1`.
+    ext (x | y) (x' | y') <;> simp [rankOneProjector_apply, huu, hww, u, w, Fin.sum_univ_three] <;>
+      field_simp <;> nlinarith [hsa, hsb]
 
 end SimpleGraph
