@@ -167,12 +167,33 @@ noncomputable def obstructionSumEquiv (B : Finset (A₁ ⊕ A₂)) :
   ContinuousLinearEquiv.piFinsetSum ℝ (Sum.elim E₁ E₂) B B.toLeft B.toRight
 
 /-- `TauCeti.ImplicitAtlas.obstructionSumEquiv` splits a family into its left and right parts. -/
+@[simp]
 theorem obstructionSumEquiv_apply (B : Finset (A₁ ⊕ A₂)) (x : (α : B) → Sum.elim E₁ E₂ α) :
     obstructionSumEquiv B x =
       (fun a : B.toLeft ↦ x ⟨.inl a.val, Finset.mem_toLeft.1 a.property⟩,
         fun b : B.toRight ↦ x ⟨.inr b.val, Finset.mem_toRight.1 b.property⟩) :=
   congrFun
     (ContinuousLinearEquiv.coe_piFinsetSum ℝ (Sum.elim E₁ E₂) B B.toLeft B.toRight _ _) x
+
+/-- The inverse of `TauCeti.ImplicitAtlas.obstructionSumEquiv` reads the left family at a
+left-tagged index. -/
+@[simp]
+theorem obstructionSumEquiv_symm_apply_inl (B : Finset (A₁ ⊕ A₂))
+    (p : ((a : B.toLeft) → E₁ a) × ((b : B.toRight) → E₂ b)) (a : A₁) (h : .inl a ∈ B) :
+    (obstructionSumEquiv B).symm p ⟨.inl a, h⟩ = p.1 ⟨a, Finset.mem_toLeft.2 h⟩ :=
+  (congrFun (congrFun (ContinuousLinearEquiv.coe_piFinsetSum_symm ℝ (Sum.elim E₁ E₂) B B.toLeft
+    B.toRight _ _) p) _).trans
+    (Equiv.piFinsetSum_symm_apply_inl (π := Sum.elim E₁ E₂) B B.toLeft B.toRight _ _ p a h)
+
+/-- The inverse of `TauCeti.ImplicitAtlas.obstructionSumEquiv` reads the right family at a
+right-tagged index. -/
+@[simp]
+theorem obstructionSumEquiv_symm_apply_inr (B : Finset (A₁ ⊕ A₂))
+    (p : ((a : B.toLeft) → E₁ a) × ((b : B.toRight) → E₂ b)) (b : A₂) (h : .inr b ∈ B) :
+    (obstructionSumEquiv B).symm p ⟨.inr b, h⟩ = p.2 ⟨b, Finset.mem_toRight.2 h⟩ :=
+  (congrFun (congrFun (ContinuousLinearEquiv.coe_piFinsetSum_symm ℝ (Sum.elim E₁ E₂) B B.toLeft
+    B.toRight _ _) p) _).trans
+    (Equiv.piFinsetSum_symm_apply_inr (π := Sum.elim E₁ E₂) B B.toLeft B.toRight _ _ p b h)
 
 end SumElim
 
