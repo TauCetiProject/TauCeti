@@ -5,7 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Field.Opposite
+public import Mathlib.LinearAlgebra.Basis.VectorSpace
 public import TauCeti.LinearAlgebra.Dual.Opposite.Finite
+import Mathlib.RingTheory.SimpleModule.Basic
 
 /-!
 # Duals of arrow bimodules over division rings
@@ -81,6 +84,8 @@ structure Iso (X Y : Arrow) where
   /-- Semilinearity for the right action. -/
   map_right (b : X.right) (x : X.carrier) : map (op b • x) = op (right b) • map x
 
+attribute [simp] Iso.map_left Iso.map_right
+
 namespace Iso
 
 variable {X Y Z : Arrow}
@@ -131,8 +136,8 @@ def symm (e : X.Iso Y) : Y.Iso X where
   left := e.left.symm
   right := e.right.symm
   map := e.map.symm
-  map_left a x := e.map.injective (by simp [e.map_left])
-  map_right b x := e.map.injective (by simp [e.map_right])
+  map_left a x := e.map.injective (by simp)
+  map_right b x := e.map.injective (by simp)
 
 @[simp]
 theorem symm_left (e : X.Iso Y) : e.symm.left = e.left.symm := (rfl)
@@ -160,8 +165,8 @@ def trans (e : X.Iso Y) (f : Y.Iso Z) : X.Iso Z where
   left := e.left.trans f.left
   right := e.right.trans f.right
   map := e.map.trans f.map
-  map_left a x := by simp [e.map_left, f.map_left]
-  map_right b x := by simp [e.map_right, f.map_right]
+  map_left a x := by simp
+  map_right b x := by simp
 
 @[simp]
 theorem trans_left (e : X.Iso Y) (f : Y.Iso Z) : (e.trans f).left = e.left.trans f.left := (rfl)
@@ -188,6 +193,19 @@ theorem refl_trans (e : X.Iso Y) : (refl X).trans e = e := by
 @[simp]
 theorem trans_refl (e : X.Iso Y) : e.trans (refl Y) = e := by
   ext <;> simp
+
+/-- Composing two changes of index transports along the composite equality. -/
+@[simp]
+theorem ofEq_trans_ofEq (h : X = Y) (h' : Y = Z) :
+    (ofEq h).trans (ofEq h') = ofEq (h.trans h') := by
+  cases h
+  simp
+
+/-- Inverting a change of index transports along the reverse equality. -/
+@[simp]
+theorem ofEq_symm (h : X = Y) : (ofEq h).symm = ofEq h.symm := by
+  cases h
+  simp
 
 @[simp]
 theorem self_trans_symm (e : X.Iso Y) : e.trans e.symm = refl X := by
@@ -235,12 +253,14 @@ theorem toRight_symm_apply (e : X.Iso Y) (y : Y.carrier) :
     e.toRight.symm y = e.map.symm y := (rfl)
 
 /-- Left finiteness is invariant under simultaneous change of endpoints. -/
-theorem finiteLeft_iff (e : X.Iso Y) : X.FiniteLeft ↔ Y.FiniteLeft :=
-  LinearMap.finite_iff_of_bijective e.toLeft.toLinearMap e.toLeft.bijective
+theorem finiteLeft_iff (e : X.Iso Y) : X.FiniteLeft ↔ Y.FiniteLeft := by
+  rw [finiteLeft_def, finiteLeft_def]
+  exact LinearMap.finite_iff_of_bijective e.toLeft.toLinearMap e.toLeft.bijective
 
 /-- Right finiteness is invariant under simultaneous change of endpoints. -/
-theorem finiteRight_iff (e : X.Iso Y) : X.FiniteRight ↔ Y.FiniteRight :=
-  LinearMap.finite_iff_of_bijective e.toRight.toLinearMap e.toRight.bijective
+theorem finiteRight_iff (e : X.Iso Y) : X.FiniteRight ↔ Y.FiniteRight := by
+  rw [finiteRight_def, finiteRight_def]
+  exact LinearMap.finite_iff_of_bijective e.toRight.toLinearMap e.toRight.bijective
 
 end Iso
 
@@ -367,20 +387,22 @@ variable (X : Arrow.{u})
 
 /-- The left dual is finite on the right exactly when the arrow is finite on the left. -/
 @[simp]
-theorem finiteRight_leftDual_iff : X.leftDual.FiniteRight ↔ X.FiniteLeft :=
-  finite_oppositeDual_iff X.left X.carrier
+theorem finiteRight_leftDual_iff : X.leftDual.FiniteRight ↔ X.FiniteLeft := by
+  rw [finiteRight_def, finiteLeft_def]
+  exact finite_oppositeDual_iff X.left X.carrier
 
 /-- The right dual is finite on the left exactly when the arrow is finite on the right. -/
 @[simp]
-theorem finiteLeft_rightDual_iff : X.rightDual.FiniteLeft ↔ X.FiniteRight :=
+theorem finiteLeft_rightDual_iff : X.rightDual.FiniteLeft ↔ X.FiniteRight := by
+  rw [finiteLeft_def, finiteRight_def]
   let e := opDualCodomainEquiv X.right X.carrier
-  (LinearMap.finite_iff_of_bijective e.toLinearMap e.bijective).trans
+  exact (LinearMap.finite_iff_of_bijective e.toLinearMap e.bijective).trans
     (finite_oppositeDual_iff X.rightᵐᵒᵖ X.carrier)
 
 /-- Evaluation into the right dual of the left dual is a bimodule
 isomorphism for a left-finite arrow. -/
 noncomputable def leftRightIso (h : X.FiniteLeft) : X.Iso X.leftDual.rightDual := by
-  letI : Module.Finite X.left X.carrier := h
+  letI : Module.Finite X.left X.carrier := (finiteLeft_def X).mp h
   exact
     { left := .refl _
       right := .refl _
@@ -396,7 +418,7 @@ noncomputable def leftRightIso (h : X.FiniteLeft) : X.Iso X.leftDual.rightDual :
 /-- Evaluation into the left dual of the right dual is a bimodule
 isomorphism for a right-finite arrow. -/
 noncomputable def rightLeftIso (h : X.FiniteRight) : X.Iso X.rightDual.leftDual := by
-  letI : Module.Finite X.rightᵐᵒᵖ X.carrier := h
+  letI : Module.Finite X.rightᵐᵒᵖ X.carrier := (finiteRight_def X).mp h
   exact
     { left := .refl _
       right := .refl _
@@ -455,7 +477,7 @@ theorem Iso.rightDual_map_symm_apply (e : X.Iso Y) (ψ : Y.carrier →ₗ[Y.righ
 theorem leftRightIso_map_apply (h : X.FiniteLeft) (x : X.carrier)
     (φ : Module.Dual X.left X.carrier) :
     (X.leftRightIso h).map x φ = φ x := by
-  have : Module.Finite X.left X.carrier := h
+  have : Module.Finite X.left X.carrier := (finiteLeft_def X).mp h
   exact opDualEvalEquiv_apply X.left X.carrier x φ
 
 /-- The image in the other mixed bidual evaluates right-linear forms. -/
@@ -463,7 +485,7 @@ theorem leftRightIso_map_apply (h : X.FiniteLeft) (x : X.carrier)
 theorem rightLeftIso_map_apply (h : X.FiniteRight) (x : X.carrier)
     (ψ : X.carrier →ₗ[X.rightᵐᵒᵖ] X.right) :
     (X.rightLeftIso h).map x ψ = ψ x := by
-  have : Module.Finite X.rightᵐᵒᵖ X.carrier := h
+  have : Module.Finite X.rightᵐᵒᵖ X.carrier := (finiteRight_def X).mp h
   exact unopDualEvalEquiv_apply X.right X.carrier x ψ
 
 /-- A left-linear form applied to an inverse evaluation recovers the given bidual value. -/

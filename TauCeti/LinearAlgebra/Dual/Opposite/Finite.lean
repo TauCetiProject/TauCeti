@@ -5,27 +5,28 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Field.Opposite
-public import Mathlib.LinearAlgebra.Basis.VectorSpace
 public import TauCeti.LinearAlgebra.Dual.Opposite.Basic
 import Mathlib.LinearAlgebra.Dual.Lemmas
 
 /-!
-# Finiteness of the dual over the opposite division ring
+# Finite generation of the opposite dual
 
-For a left vector space over a division ring, the dual is naturally a right
-vector space. Its finite dimension detects finite dimension of the original
-space, even before a bidual isomorphism is available.
+Over a left Noetherian ring, a projective left module is finitely generated
+if its dual is finitely generated as a right module. Evaluation embeds the
+module in its mixed bidual before we know that evaluation is surjective.
+In particular, a vector space over a division ring has finite dimension
+if its dual does.
 -/
 
 public section
 
 namespace TauCeti
 
-/-- A vector space over a division ring is finite-dimensional exactly when its
-dual is finite-dimensional over the opposite ring. -/
-theorem finite_oppositeDual_iff (A P : Type*) [DivisionRing A] [AddCommGroup P]
-    [Module A P] : Module.Finite Aᵐᵒᵖ (Module.Dual A P) ↔ Module.Finite A P := by
+/-- A projective left module over a left Noetherian ring is finitely generated
+exactly when its dual is finitely generated over the opposite ring. -/
+theorem finite_oppositeDual_iff (A P : Type*) [Ring A] [IsNoetherianRing A]
+    [AddCommGroup P] [Module A P] [Module.Projective A P] :
+    Module.Finite Aᵐᵒᵖ (Module.Dual A P) ↔ Module.Finite A P := by
   -- Separation by linear forms gives injectivity before we know that the module is finite.
   refine ⟨fun h ↦ ?_, fun _ ↦ inferInstance⟩
   apply Module.Finite.of_injective (opDualEval A P)
