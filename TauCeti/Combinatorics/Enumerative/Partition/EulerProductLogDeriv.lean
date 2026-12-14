@@ -17,13 +17,14 @@ import TauCeti.RingTheory.PowerSeries.Derivative
 
 Write `E = ∏_{k ≥ 1} (1 - Xᵏ)` for the Euler product, which is Mathlib's
 `PowerSeries.pentagonalSeries`, and `σ(k)` for the sum of the divisors of `k`. Over every
-commutative ring, `X E' = -E · ∑_{k ≥ 1} σ(k) Xᵏ` (DLMF 27.14.7). Coefficientwise, the
+commutative ring, `X E' = -E · ∑_{k ≥ 1} σ(k) Xᵏ`. Coefficientwise, the
 coefficients `e_k` of `E` satisfy `k e_k = -∑_{j=1}^{k} σ(j) e_{k-j}` for every `k`.
 
 The partition series `Π = ∑ p(n) Xⁿ` is `Nat.Partition.partCountGenFun 1`. It satisfies
 `Π E = 1`, and the divisor-sum recurrence for all partitions gives `X Π' = Π · ∑ σ(k) Xᵏ`.
 Applying the derivation `d⁄dX` to `Π E = 1` gives `Π' E + Π E' = 0`, and multiplying by `X E`
-gives the identity for `E`.
+gives the identity for `E`. The coefficient form of the identity for `Π` is the recurrence
+`n p(n) = ∑_{k=1}^{n} σ(k) p(n - k)` for the partition numbers, which is DLMF 27.14.7.
 
 ## Main results
 
@@ -35,7 +36,8 @@ gives the identity for `E`.
 ## References
 
 * F. W. J. Olver, D. W. Lozier, R. F. Boisvert and C. W. Clark (eds.), *NIST Handbook of
-  Mathematical Functions*, Cambridge University Press, 2010, 27.14.7, p. 646.
+  Mathematical Functions*, Cambridge University Press, 2010, 27.14.7, p. 646 (the recurrence
+  for the partition numbers).
 -/
 
 public section
@@ -61,8 +63,8 @@ end Nat.Partition
 
 namespace PowerSeries
 
-/-- **The logarithmic derivative of the Euler product** (DLMF 27.14.7). Over every commutative
-ring, the Euler product `E = ∏_{k ≥ 1} (1 - Xᵏ)` satisfies `X E' = -E · ∑_{k ≥ 1} σ(k) Xᵏ`. -/
+/-- **The logarithmic derivative of the Euler product.** Over every commutative ring, the Euler
+product `E = ∏_{k ≥ 1} (1 - Xᵏ)` satisfies `X E' = -E · ∑_{k ≥ 1} σ(k) Xᵏ`. -/
 theorem X_mul_derivative_pentagonalSeries (R : Type*) [CommRing R] :
     X * d⁄dX (pentagonalSeries R) =
       -(pentagonalSeries R * PowerSeries.mk fun k => (ArithmeticFunction.sigma 1 k : R)) := by
