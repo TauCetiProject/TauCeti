@@ -510,9 +510,12 @@ theorem condCorr_gaussianLaw_coord (μ : ι → ℝ) (hQ : Q.PosDef) {i j : ι} 
   have hab : a ≠ b := fun h ↦ hij (congrArg Subtype.val h)
   obtain ⟨hNaa, hNab, -, hNbb⟩ :=
     Matrix.inv_apply_mul_eq_of_eq_or_eq hM.det_pos.ne'.isUnit hab eq_or_eq_of_mem_pair
+  -- The entries of the block `M` at `a` and `b` are the entries of `Q` at `i` and `j`.
+  have hMe (c d : A) : M c d = Q c d := Matrix.submatrix_apply ..
+  simp only [hMe, show (a : ι) = i from rfl, show (b : ι) = j from rfl] at hNaa hNab hNbb
   have hQi : 0 < Q i i := hQ.diag_pos
   -- The determinant `D` of the block is positive, since `(Q_{AA}⁻¹)_{bb} D = Q_{ii} > 0`.
-  generalize M a a * M b b - M a b * M b a = D at hNaa hNab hNbb
+  generalize Q i i * Q j j - Q i j * Q j i = D at hNaa hNab hNbb
   have hDpos : 0 < D := pos_of_mul_pos_right (hNbb.symm ▸ hQi) (hM.inv.diag_pos (i := b)).le
   have hNaa' : M⁻¹ a a = Q j j / D := eq_div_of_mul_eq hDpos.ne' hNaa
   have hNab' : M⁻¹ a b = -Q i j / D := eq_div_of_mul_eq hDpos.ne' hNab
