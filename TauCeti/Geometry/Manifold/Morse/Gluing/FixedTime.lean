@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.Morse.Gluing.Broken
-import TauCeti.Algebra.Order.Ring.Basic
+import TauCeti.Algebra.Order.Field.Basic
 import TauCeti.Analysis.Calculus.Morse.Gluing.FixedTime
 
 /-!
@@ -263,13 +263,6 @@ private theorem splitCoord_eq_splitQuadraticFlow_of_flow_eq (hX : IsAdaptedPseud
   obtain ⟨h₁, h₂⟩ := hbox T right_mem_uIcc
   exact φ.splitCoord_coord_toChart_toChart_symm_coord_symm_splitCoord_symm
     (MorseChart.coord_symm_splitCoord_symm_mem_target_of_norm_le hε₁ h₁ h₂)
-
-/-- In dimension `n`, there is a radius `0 < r ≤ ε` with `n r² < ε²`. -/
-private theorem exists_pos_le_mul_sq_lt {ε : ℝ} (hε : 0 < ε) (n : ℕ) :
-    ∃ r > 0, r ≤ ε ∧ (n : ℝ) * r ^ 2 < ε ^ 2 :=
-  ⟨ε / (n + 1), by positivity, div_le_self hε.le (le_add_of_nonneg_left (Nat.cast_nonneg n)),
-    mul_sq_lt_sq_of_mul_add_one_le (Nat.cast_nonneg n) (by positivity) hε
-      (div_mul_cancel₀ ε (by positivity)).le⟩
 
 /-- **The glued orbits are unique.** In the setting of
 `exists_tendsto_eventually_flow_mem_of_isSliceChart`, suppose also that `A` and `Z` have the

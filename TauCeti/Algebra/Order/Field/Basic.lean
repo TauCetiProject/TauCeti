@@ -12,6 +12,7 @@ import Mathlib.Tactic.Field
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Positivity
 import Mathlib.Tactic.Ring
+import TauCeti.Algebra.Order.Ring.Basic
 
 /-!
 # Inequalities in ordered fields
@@ -83,6 +84,10 @@ estimate.
 It also records the quadratic absorption bound `S ≤ ((M + B) / q + 1) * P` from
 `q * S ^ 2 ≤ B * P ^ 2 + M * S * P` for positive `q` and nonnegative `B`, `M`, `P`.
 
+For `0 < ε` and a natural number `n` there is a radius `0 < r ≤ ε` with `n r² < ε²`, namely
+`r = ε / (n + 1)`; with `n` the dimension, this picks a cube of side `2 r` inside a ball of
+radius `ε`.
+
 ## Main results
 
 * `TauCeti.mul_le_iff_bounds`: characterize `a * t ≤ b` by the lower or upper bound on `t`
@@ -152,6 +157,8 @@ It also records the quadratic absorption bound `S ≤ ((M + B) / q + 1) * P` fro
 * `TauCeti.le_div_of_mul_sq_le`: `N ≤ Q * D / c` from `c G² ≤ D N` and `N² ≤ Q G²` for `0 < c` and
   `0 ≤ Q, D, N`, the arithmetic of a Lipschitz estimate.
 * `TauCeti.strictMonoOn_add_inv`: the sum of an element and its inverse increases on `Set.Ici 1`.
+* `TauCeti.exists_pos_le_mul_sq_lt`: a radius `0 < r ≤ ε` with `n r² < ε²`, for `0 < ε` and a
+  natural number `n`.
 -/
 
 public section
@@ -719,6 +726,14 @@ theorem abs_div_le_of_abs_le {α : Type*} [Field α] [LinearOrder α] [IsStrictO
     {p q c : α} (hq : 0 < q) (h : |p| ≤ c * q) : |p / q| ≤ c := by
   rw [abs_div, abs_of_pos hq, div_le_iff₀ hq]
   exact h
+
+/-- For `0 < ε` and a natural number `n` there is a radius `0 < r ≤ ε` with `n r² < ε²`, namely
+`r = ε / (n + 1)`. -/
+theorem exists_pos_le_mul_sq_lt {α : Type*} [Field α] [LinearOrder α] [IsStrictOrderedRing α]
+    {ε : α} (hε : 0 < ε) (n : ℕ) : ∃ r > 0, r ≤ ε ∧ (n : α) * r ^ 2 < ε ^ 2 :=
+  ⟨ε / (n + 1), by positivity, div_le_self hε.le (le_add_of_nonneg_left (Nat.cast_nonneg n)),
+    mul_sq_lt_sq_of_mul_add_one_le (Nat.cast_nonneg n) (by positivity) hε
+      (div_mul_cancel₀ ε (by positivity)).le⟩
 
 end TauCeti
 

@@ -11,6 +11,7 @@ import Mathlib.Analysis.Calculus.FDeriv.Add
 import Mathlib.Analysis.Calculus.FDeriv.Comp
 import Mathlib.Analysis.Calculus.FDeriv.OfCompLeft
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
+import TauCeti.Analysis.Normed.Operator.LowerBound
 
 /-!
 # Transverse discs in a flattened set
@@ -132,36 +133,6 @@ private theorem exists_forall_norm_le_mul_norm [FiniteDimensional 𝕜 L]
   have h' := (Q.symm : G →L[𝕜] L).le_opNorm (Q u)
   rwa [ContinuousLinearEquiv.coe_coe, ContinuousLinearEquiv.symm_apply_apply] at h'
 
-omit [CompleteSpace 𝕜] [FiniteDimensional 𝕜 G] in
-/-- The estimate behind `exists_forall_norm_sub_le_mul_norm_sub`: if `x - x'` is `B v` up to an
-error `c ‖v‖`, and `π` bounds `v` from below through `B`, `‖v‖ ≤ m ‖π (B v)‖`, with
-`m ‖π‖ c ≤ 1 / 2`, then `π` bounds `x - x'` from below. -/
-private theorem norm_sub_le_of_norm_sub_sub_le {B : F →L[𝕜] E} {π : E →L[𝕜] G} {c m : ℝ}
-    (hc : 0 ≤ c) (hm0 : 0 ≤ m) (hmc : m * ‖π‖ * c ≤ 1 / 2) {x x' : E} {v : F}
-    (hr : ‖x - x' - B v‖ ≤ c * ‖v‖) (hv : ‖v‖ ≤ m * ‖π (B v)‖) :
-    ‖x - x'‖ ≤ (‖B‖ + c) * (2 * m) * ‖π x - π x'‖ := by
-  -- The component of `v` seen by `π` controls it, up to the error.
-  have hπr : ‖π (B v)‖ ≤ ‖π x - π x'‖ + ‖π‖ * (c * ‖v‖) := by
-    have h₁ : π (B v) = (π x - π x') - π (x - x' - B v) := by
-      simp only [map_sub]; abel
-    rw [h₁]
-    refine (norm_sub_le _ _).trans ?_
-    gcongr
-    exact (π.le_opNorm _).trans (mul_le_mul_of_nonneg_left hr (norm_nonneg _))
-  have hv' : ‖v‖ ≤ 2 * m * ‖π x - π x'‖ := by
-    have h₂ : ‖v‖ ≤ m * ‖π x - π x'‖ + m * ‖π‖ * c * ‖v‖ := by
-      calc ‖v‖ ≤ m * (‖π x - π x'‖ + ‖π‖ * (c * ‖v‖)) :=
-            hv.trans (mul_le_mul_of_nonneg_left hπr hm0)
-        _ = m * ‖π x - π x'‖ + m * ‖π‖ * c * ‖v‖ := by ring
-    nlinarith [norm_nonneg v, mul_le_mul_of_nonneg_right hmc (norm_nonneg v)]
-  calc ‖x - x'‖ ≤ ‖B v‖ + c * ‖v‖ := by
-        have := norm_le_insert' (x - x') (B v)
-        linarith
-    _ ≤ ‖B‖ * ‖v‖ + c * ‖v‖ := by gcongr; exact B.le_opNorm _
-    _ = (‖B‖ + c) * ‖v‖ := by ring
-    _ ≤ (‖B‖ + c) * (2 * m * ‖π x - π x'‖) := by gcongr
-    _ = (‖B‖ + c) * (2 * m) * ‖π x - π x'‖ := by ring
-
 /-- **A flattened set of complementary dimension is locally a Lipschitz graph.** Let the chart
 `e`, strictly differentiable at `y` with invertible derivative `A`, flatten `S` onto a closed
 finite-dimensional subspace `L` near the point `y` of `S`, and let the tangent space of
@@ -204,7 +175,8 @@ theorem exists_forall_norm_sub_le_mul_norm_sub [FiniteDimensional 𝕜 L]
   have hr : ‖x - x' - (A.symm : F →L[𝕜] E) (ℓ - ℓ')‖ ≤ c * ‖ℓ - ℓ'‖ := by
     have := hV (mk_mem_prod hxV.1.1 hx'V.1.2)
     simpa only [mem_ofPred_eq, e.left_inv hxs, e.left_inv hx's] using this
-  exact norm_sub_le_of_norm_sub_sub_le hc.le hm0 hmc hr (hm ⟨ℓ - ℓ', hℓ⟩)
+  rw [← map_sub]
+  exact norm_le_mul_norm_apply_of_norm_sub_le hc.le hm0 hmc hr (hm ⟨ℓ - ℓ', hℓ⟩)
 
 end IsSliceChart
 
