@@ -12,6 +12,7 @@ public import Mathlib.CategoryTheory.Groupoid.VertexGroup
 public import Mathlib.CategoryTheory.IsomorphismClasses
 public import Mathlib.Combinatorics.Quiver.Subquiver
 public import Mathlib.GroupTheory.GroupAction.Basic
+import TauCeti.Combinatorics.Quiver.Prefunctor
 import TauCeti.GroupTheory.SemidirectProduct
 
 /-!
@@ -323,16 +324,15 @@ theorem finsum_mem_preimage_left_singleton_eq_finsum_of_fullyFaithful {C : Type*
     {R : Type*} [AddCommMonoid R] {φ : C → R} (hφ : ∀ y ∉ Set.range F.obj, φ y = 0) (x : X) :
     ∑ᶠ a ∈ Quiver.Total.left ⁻¹' {F.obj (objEquiv G X x)}, φ a.right =
       ∑ᶠ g : G, φ (F.obj (objEquiv G X (g • x))) := by
-  -- `F` on arrows; it is injective, since `F` is faithful and injective on objects.
-  let Ftot (a : Quiver.Total (ActionCategory G X)) : Quiver.Total C := ⟨_, _, F.map a.hom⟩
-  have hFtot : Function.Injective Ftot := by
+  -- `F` on arrows is injective, since `F` is faithful and injective on objects.
+  have hFtot : Function.Injective F.toPrefunctor.mapTotal := by
     rintro ⟨a, b, q⟩ ⟨a', b', q'⟩ h
     obtain ⟨ha, hb, hq⟩ := Quiver.Total.mk.inj h
     obtain rfl := hF ha
     obtain rfl := hF hb
     exact congrArg (Quiver.Total.mk a b) (F.map_injective (eq_of_heq hq))
   -- The image under `F` of the arrow labelled `g` out of `x`.
-  let ψ (g : G) : Quiver.Total C := Ftot ((totalEquiv G X).symm (g, x))
+  let ψ (g : G) : Quiver.Total C := F.toPrefunctor.mapTotal ((totalEquiv G X).symm (g, x))
   have hbij : Set.BijOn ψ Set.univ (Quiver.Total.left ⁻¹' {F.obj (objEquiv G X x)} ∩
       Quiver.Total.right ⁻¹' Set.range F.obj) := by
     refine ⟨fun g _ ↦ ⟨rfl, _, rfl⟩,
@@ -340,8 +340,9 @@ theorem finsum_mem_preimage_left_singleton_eq_finsum_of_fullyFaithful {C : Type*
     -- An arrow between images is the image of its preimage under `F`.
     rintro ⟨l, r, u⟩ ⟨hl, b, rfl⟩
     obtain rfl : l = F.obj (objEquiv G X x) := hl
-    exact ⟨_, trivial, (congrArg Ftot
-      ((totalEquiv G X).symm_apply_apply ⟨_, b, F.preimage u⟩)).trans (by simp [Ftot])⟩
+    exact ⟨_, trivial, (congrArg F.toPrefunctor.mapTotal
+      ((totalEquiv G X).symm_apply_apply ⟨_, b, F.preimage u⟩)).trans
+        (by simp [Prefunctor.mapTotal_mk])⟩
   rw [← finsum_mem_univ (fun g : G ↦ φ (F.obj (objEquiv G X (g • x)))),
     finsum_mem_eq_of_bijOn ψ hbij (f := fun g : G ↦ φ (F.obj (objEquiv G X (g • x))))
       (g := fun a ↦ φ a.right) fun _ _ ↦ rfl]
