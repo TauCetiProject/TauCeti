@@ -106,7 +106,8 @@ theorem IsHead.mem_stableProducts_of_isFloorNear (hT : IsUnit T)
     (hq.lengthLeAt_eStar_of_isFloorNear hT hK hxy hxyq ha) hcC
   · rw [star_splitFrameVec_dotProduct_splitGram_mulVec (hb.trans a.is_lt)]
     simp [Fin.ext_iff, hb.ne]
-  · simp
+  · rw [star_splitFrameVec_dotProduct_splitGram_mulVec a.is_lt]
+    simp
 
 /-- **Heads keep the first frame vectors shallow.** Let `T` be invertible, let the elements of
 `K` have size `1`, let `p`, `q` be heads of length `j`, and let `x`, `x y`, `w_p⁻¹ x` and
