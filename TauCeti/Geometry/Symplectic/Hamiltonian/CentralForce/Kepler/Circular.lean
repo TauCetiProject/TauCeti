@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Geometry.Symplectic.Hamiltonian.CentralForce.GaussForce
 public import TauCeti.Geometry.Symplectic.Hamiltonian.CentralForce.Kepler.Basic
 public import TauCeti.Geometry.Symplectic.Hamiltonian.CentralForce.Kepler.Frequency
 public import TauCeti.Geometry.Symplectic.Hamiltonian.CentralForce.Stability
@@ -83,13 +84,16 @@ theorem eventually_forall_mem_kepler_circular (hm : 0 < m) (hκ : 0 < κ) (hℓ 
       (∀ t ∈ T, HasDerivAt γ ((stdSymplecticForm (V := ℝ)).hamiltonianVectorField
         (centralForceHamiltonian m (effectivePotential m ℓ fun r ↦ -κ / r)) (γ t)) t) →
       (∀ t ∈ T, 0 < (γ t).1) → ∀ t₀ ∈ T, γ t₀ = y → ∀ t ∈ T, γ t ∈ W := by
-  have hr₀ : 0 < ℓ ^ 2 / (m * κ) := by positivity
-  filter_upwards [eventually_forall_mem_of_deriv_effectivePotential_eq_zero_of_pos hm hr₀
-    (eventually_differentiableAt_kepler_potential κ hr₀.ne')
-    ((deriv_effectivePotential_kepler_eq_zero_iff hκ.ne' hr₀.ne').2 rfl)
-    (hasDerivAt_deriv_effectivePotential_kepler_circular hm.ne' hκ.ne' hℓ) (by positivity) hW]
-    with y hy γ T hT hT' hγ hpos
-  exact hy γ T hT hT' hγ hpos fun t ht ↦ differentiableAt_kepler_potential κ (hpos t ht).ne'
+  -- `d = 3` corollary of the Gauss force law at the circular radius `r₀ = ℓ² / (m κ)`.
+  have hr₀ : 0 < ℓ ^ 2 / (m * κ) := div_pos (sq_pos_of_ne_zero hℓ) (mul_pos hm hκ)
+  have hmk : m * κ ≠ 0 := mul_ne_zero hm.ne' hκ.ne'
+  have hcirc : ℓ ^ 2 = m * κ * (ℓ ^ 2 / (m * κ)) ^ (4 - ((3 : ℕ) : ℤ)) := by
+    have h1 : (4 - ((3 : ℕ) : ℤ)) = (1 : ℤ) := by norm_num
+    rw [h1, zpow_one]
+    field_simp [hmk]
+  rw [← gaussForcePotential_three_fun κ]
+  exact eventually_forall_mem_gaussForcePotential (d := 3) (r := ℓ ^ 2 / (m * κ))
+    hm hκ (by decide) hr₀ hcirc hW
 
 /-! ### The linearization at the circular orbit -/
 
@@ -123,17 +127,30 @@ theorem not_hasEigenvalue_fderiv_hamiltonianVectorField_kepler_circular (hmκ : 
     ¬ Module.End.HasEigenvalue (fderiv ℝ ((stdSymplecticForm (V := ℝ)).hamiltonianVectorField
         (centralForceHamiltonian m (effectivePotential m ℓ fun r ↦ -κ / r)))
           (ℓ ^ 2 / (m * κ), p_r) : Module.End ℝ (ℝ × ℝ)) μ := by
-  have hm : m ≠ 0 := left_ne_zero_of_mul hmκ.ne'
-  have hκ : κ ≠ 0 := right_ne_zero_of_mul hmκ.ne'
-  have hr₀ : 0 < ℓ ^ 2 / (m * κ) := div_pos (by positivity) hmκ
-  refine not_hasEigenvalue_fderiv_hamiltonianVectorField_centralForceHamiltonian_effectivePotential
-    hr₀ (eventually_differentiableAt_kepler_potential κ hr₀.ne')
-    (hasDerivAt_deriv_effectivePotential_kepler_circular hm hκ hℓ) ?_ p_r μ
-  -- `m³ κ⁴ / ℓ⁶ / m = (m κ²)² / ℓ⁶` is positive since `m κ ≠ 0`.
-  have : m ^ 3 * κ ^ 4 / ℓ ^ 6 / m = (m * κ ^ 2) ^ 2 / ℓ ^ 6 := by
-    field_simp
-  rw [this]
-  positivity
+  rcases mul_pos_iff.mp hmκ with ⟨hm, hκ⟩ | _
+  · -- Attractive case: `d = 3` corollary of the Gauss force law.
+    have hr₀ : 0 < ℓ ^ 2 / (m * κ) := div_pos (sq_pos_of_ne_zero hℓ) (mul_pos hm hκ)
+    have hmk : m * κ ≠ 0 := mul_ne_zero hm.ne' hκ.ne'
+    have hcirc : ℓ ^ 2 = m * κ * (ℓ ^ 2 / (m * κ)) ^ (4 - ((3 : ℕ) : ℤ)) := by
+      have h1 : (4 - ((3 : ℕ) : ℤ)) = (1 : ℤ) := by norm_num
+      rw [h1, zpow_one]
+      field_simp [hmk]
+    rw [← gaussForcePotential_three_fun κ]
+    exact not_hasEigenvalue_fderiv_hamiltonianVectorField_gaussForcePotential
+      (d := 3) (r := ℓ ^ 2 / (m * κ)) hm hκ (by decide) hr₀ hcirc p_r μ
+  · -- Repulsive-mass case: the Gauss law needs `m, k > 0`, so prove it directly.
+    have hm0 : m ≠ 0 := left_ne_zero_of_mul hmκ.ne'
+    have hκ0 : κ ≠ 0 := right_ne_zero_of_mul hmκ.ne'
+    have hr₀ : 0 < ℓ ^ 2 / (m * κ) := div_pos (by positivity) hmκ
+    -- `m³ κ⁴ / ℓ⁶ / m = (m κ²)² / ℓ⁶` is positive since `m κ ≠ 0`.
+    have hpos : 0 < m ^ 3 * κ ^ 4 / ℓ ^ 6 / m := by
+      have heq : m ^ 3 * κ ^ 4 / ℓ ^ 6 / m = (m * κ ^ 2) ^ 2 / ℓ ^ 6 := by
+        field_simp
+      rw [heq]
+      positivity
+    exact not_hasEigenvalue_fderiv_hamiltonianVectorField_centralForceHamiltonian_effectivePotential
+      hr₀ (eventually_differentiableAt_kepler_potential κ hr₀.ne')
+      (hasDerivAt_deriv_effectivePotential_kepler_circular hm0 hκ0 hℓ) hpos p_r μ
 
 /-! ### Comparison with the action–angle frequency -/
 

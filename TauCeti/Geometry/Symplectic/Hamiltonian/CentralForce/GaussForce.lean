@@ -75,6 +75,12 @@ theorem gaussForcePotential_three (k r : ℝ) :
   rw [gaussForcePotential_of_ne_two (by decide)]
   norm_num [div_eq_mul_inv]
 
+/-- In three dimensions, `gaussForcePotential` is the Kepler potential as functions, so the
+Kepler circular stability and ellipticity in `Kepler/Circular.lean` are `d = 3` corollaries. -/
+theorem gaussForcePotential_three_fun (k : ℝ) :
+    gaussForcePotential k 3 = fun r ↦ -k / r :=
+  funext (gaussForcePotential_three k)
+
 /-- On `r > 0`, the derivative of `gaussForcePotential k d` is uniformly `k * r^(1 - d)` for every
 dimension `d : ℕ`, including the logarithmic case `d = 2`. -/
 theorem hasDerivAt_gaussForcePotential (hr : 0 < r) :
