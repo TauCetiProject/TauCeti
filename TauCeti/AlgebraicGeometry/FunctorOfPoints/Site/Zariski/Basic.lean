@@ -8,6 +8,7 @@ module
 public import Mathlib.CategoryTheory.Sites.Coverage
 public import Mathlib.CategoryTheory.Sites.PrecoverageToGrothendieck
 public import TauCeti.Algebra.Category.CommAlgCat.Away.Basic
+import Mathlib.Data.Set.Finite.Lemmas
 import Mathlib.RingTheory.Localization.Away.Lemmas
 import TauCeti.RingTheory.Ideal.Maps
 
@@ -31,7 +32,9 @@ principal localizations `A → A[1/fᵢ]` whose denominators generate the unit i
   family again is refined by a single family.
 * `TauCeti.CommAlgCat.mem_zariskiTopology_iff`: a sieve covers iff it contains a
   principal-localization family (`TauCeti.CommAlgCat.generate_away_mem_zariskiTopology`,
-  `TauCeti.CommAlgCat.exists_away_of_mem_zariskiTopology`).
+  `TauCeti.CommAlgCat.exists_away_of_mem_zariskiTopology`), equivalently iff every maximal ideal
+  misses the denominator of one of its principal localizations
+  (`TauCeti.CommAlgCat.mem_zariskiTopology_iff_forall_isMaximal`).
 * `TauCeti.CommAlgCat.bot_mem_zariskiTopology`: the empty family covers the zero algebra.
 * `TauCeti.CommAlgCat.isSheaf_zariskiTopology_iff`: the Zariski sheaf condition is the equalizer
   condition `F(A) → ∏ F(A[1/fᵢ]) ⇉ ∏ F(A[1/(fᵢ fⱼ)])` for every generating family, including the
@@ -236,6 +239,31 @@ theorem exists_away_of_mem_zariskiTopology {A : CommAlgCat.{u} R} {S : Sieve (op
     ∃ (n : ℕ) (f : Fin n → A), Ideal.span (Set.range f) = ⊤ ∧
       ∀ i, S (principalLocalizationMap A (f i)).op :=
   mem_zariskiTopology_iff.1 hS
+
+/-- A sieve is a Zariski covering sieve iff every maximal ideal `m` of `A` misses some `a` whose
+principal localization `A ⟶ A[1/a]` lies in the sieve. -/
+theorem mem_zariskiTopology_iff_forall_isMaximal {A : CommAlgCat.{u} R} {S : Sieve (op A)} :
+    S ∈ zariskiTopology R (op A) ↔
+      ∀ m : Ideal A, m.IsMaximal → ∃ a ∉ m, S (principalLocalizationMap A a).op := by
+  refine ⟨fun h m hm ↦ ?_, fun h ↦ ?_⟩
+  · obtain ⟨n, f, hf, hS⟩ := mem_zariskiTopology_iff.1 h
+    obtain ⟨k, hk⟩ : ∃ k, f k ∉ m := by
+      by_contra! H
+      refine hm.ne_top (top_le_iff.1 ?_)
+      rw [← hf, Ideal.span_le]
+      exact Set.range_subset_iff.2 H
+    exact ⟨f k, hk, hS k⟩
+  · -- The denominators of the localizations in `S` generate the unit ideal; take finitely many.
+    have hT : Ideal.span {a : A | S (principalLocalizationMap A a).op} = ⊤ := by
+      by_contra hne
+      obtain ⟨m, hm, hle⟩ := Ideal.exists_le_maximal _ hne
+      obtain ⟨a, ham, ha⟩ := h m hm
+      exact ham (hle (Ideal.subset_span ha))
+    obtain ⟨s, hsT, hs⟩ := (Ideal.span_eq_top_iff_finite _).1 hT
+    obtain ⟨n, f, hf⟩ := (Set.toFinite (s : Set A)).fin_embedding
+    refine mem_zariskiTopology_of_away_mem f (by rw [hf, hs]) fun k ↦ hsT ?_
+    rw [← hf]
+    exact Set.mem_range_self k
 
 /-- The empty sieve covers `A` for the Zariski topology iff `A` is the zero algebra. -/
 theorem bot_mem_zariskiTopology_iff {A : CommAlgCat.{u} R} :

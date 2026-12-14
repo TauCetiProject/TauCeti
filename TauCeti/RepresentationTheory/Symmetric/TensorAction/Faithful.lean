@@ -5,6 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.RepresentationTheory.SubgroupCharSum
+public import TauCeti.RepresentationTheory.Symmetric.SignCharacter
 public import TauCeti.RepresentationTheory.Symmetric.TensorAction.Basic
 
 /-!
@@ -18,7 +20,9 @@ Above the threshold the tensor power is too small to separate permutations linea
 every monomial basis vector of `(Rⁿ)^{⊗d}` repeats one of its factors, so the full antisymmetrizer
 `∑_σ sgn(σ) σ` acts as `0` over every commutative ring, and is nonzero when the ring is nontrivial.
 This is why Schur--Weyl duality is stated for the *image* of `R[S_d]` in
-`End((Rⁿ)^{⊗d})` rather than for `R[S_d]` itself.
+`End((Rⁿ)^{⊗d})` rather than for `R[S_d]` itself.  More generally, the signed sum over any
+subgroup containing all transpositions of more than `n` tensor places acts as `0`, which puts the
+signed Murphy elements whose first row is longer than `n` in the kernel.
 
 Over a nontrivial commutative semiring, the group-level question has a different, coarser answer,
 recorded here as well: the permutation representation itself is faithful as soon as `Rⁿ` has two
@@ -32,6 +36,9 @@ functions `Fin d → Fin n`, on which a permutation acts by precomposition with 
 
 * `TauCeti.permTensorAction_tensorPowerBasis`: a permutation acts on the monomial basis by
   precomposition with its inverse.
+* `TauCeti.permTensorActionAlgHom_subgroupCharSum_sign_eq_zero`: the signed sum over a subgroup
+  containing every transposition of more than `n` tensor places acts by zero, over every
+  commutative ring.
 * `TauCeti.permTensorActionAlgHom_injective_iff`: the algebra map `R[S_d] → End((Rⁿ)^{⊗d})` is
   injective if and only if `d ≤ n`.
 * `TauCeti.permTensorAction_injective_iff`: the permutation representation itself is faithful if
@@ -62,7 +69,7 @@ private theorem comp_perm_symm_injective {ι κ : Type*} {f : ι → κ} (hf : F
 
 /-- An injective index function makes the monomial basis read the coefficients of a group-algebra
 element off the image of its basis vector: this is the mechanism behind faithfulness. -/
-private theorem repr_permTensorActionAlgHom_apply_tensorPowerBasis
+theorem repr_permTensorActionAlgHom_apply_tensorPowerBasis
     (a : MonoidAlgebra R (Equiv.Perm (Fin d))) {f : Fin d → Fin n} (hf : Function.Injective f)
     (ρ : Equiv.Perm (Fin d)) :
     (tensorPowerBasis R n d).repr
@@ -101,6 +108,24 @@ variable (R : Type u) (n d : ℕ) [CommRing R]
 
 variable {R n d}
 
+/-- **Signed sums over many transpositions die below the threshold.**  Let `H` be a subgroup of
+`S_d` containing every transposition of a set `X` of more than `n` tensor places.  Then the signed
+sum `∑_{σ ∈ H} sgn(σ) σ` annihilates `(Rⁿ)^{⊗d}` over every commutative ring. -/
+theorem permTensorActionAlgHom_subgroupCharSum_sign_eq_zero {H : Subgroup (Equiv.Perm (Fin d))}
+    [Fintype H] {X : Finset (Fin d)} (hX : n < X.card)
+    (hH : ∀ i ∈ X, ∀ j ∈ X, Equiv.swap i j ∈ H) :
+    permTensorActionAlgHom R n d
+        (subgroupCharSum ((Units.coeHom R).comp (signLinearCharacter R (Fin d))) H) = 0 := by
+  classical
+  refine (tensorPowerBasis R n d).ext fun f => ?_
+  obtain ⟨i, hi, j, hj, hij, hfij⟩ := Finset.exists_ne_map_eq_of_card_lt_of_maps_to
+    (t := Finset.univ) (by simpa using hX) (f := f) fun _ _ => Finset.mem_coe.2 (Finset.mem_univ _)
+  rw [LinearMap.zero_apply, permTensorActionAlgHom_def]
+  refine asAlgebraHom_subgroupCharSum_apply_eq_zero_of_orderOf_eq_two _ _ _ (hH i hi j hj)
+    (Equiv.Perm.IsSwap.orderOf ⟨i, j, hij, rfl⟩) (by simp [signLinearCharacter_swap hij]) ?_
+  rw [permTensorAction_tensorPowerBasis, Equiv.symm_swap]
+  exact congrArg _ (funext (Equiv.apply_swap_eq_self hfij))
+
 /-- **The antisymmetrizer dies below the threshold.**  If the dimension is smaller than the tensor
 degree, then every monomial basis vector of `(Rⁿ)^{⊗d}` repeats a factor, and the full
 antisymmetrizer `∑_σ sgn(σ) σ` annihilates the whole tensor power. -/
@@ -108,38 +133,14 @@ theorem permTensorActionAlgHom_sum_sign_eq_zero (h : n < d) :
     permTensorActionAlgHom R n d
         (∑ σ : Equiv.Perm (Fin d), MonoidAlgebra.single σ ((Equiv.Perm.sign σ : ℤ) : R)) = 0 := by
   classical
-  refine (tensorPowerBasis R n d).ext fun f => ?_
-  obtain ⟨i, j, hij, hfij⟩ := Fintype.exists_ne_map_eq_of_card_lt f (by simpa using h)
-  set τ : Equiv.Perm (Fin d) := Equiv.swap i j with hτ
-  have hsign : Equiv.Perm.sign τ = -1 := by rw [hτ, Equiv.Perm.sign_swap hij]
-  have hτ_ne_one : τ ≠ 1 := by
-    intro hc
-    rw [hc, map_one] at hsign
-    exact absurd hsign (by decide)
-  have hτ_sq : τ * τ = 1 := by rw [hτ, Equiv.swap_mul_self]
-  have hfτ : ∀ x, f (τ x) = f x := by
-    intro x
-    rcases eq_or_ne x i with rfl | hxi
-    · rw [hτ, Equiv.swap_apply_left, hfij]
-    rcases eq_or_ne x j with rfl | hxj
-    · rw [hτ, Equiv.swap_apply_right, hfij]
-    · rw [hτ, Equiv.swap_apply_of_ne_of_ne hxi hxj]
-  rw [map_sum, LinearMap.sum_apply, LinearMap.zero_apply]
-  refine Finset.sum_ninvolution (fun σ => σ * τ) (fun σ => ?_) (fun σ _ hc => ?_)
-    (fun _ => Finset.mem_univ _) (fun σ => by rw [mul_assoc, hτ_sq, mul_one])
-  · have hcomp : (fun x => f ((σ * τ).symm x)) = fun x => f (σ.symm x) := by
-      funext x
-      have hmul : (σ * τ).symm x = τ.symm (σ.symm x) := by
-        simpa only [Equiv.Perm.coe_inv, Equiv.Perm.mul_apply] using
-          congrArg (fun ρ : Equiv.Perm (Fin d) => ρ x) (mul_inv_rev σ τ)
-      rw [hmul, hτ, Equiv.symm_swap, ← hτ, hfτ]
-    have hscalar : (((Equiv.Perm.sign (σ * τ) : ℤ)) : R) = -(((Equiv.Perm.sign σ : ℤ)) : R) := by
-      rw [Equiv.Perm.sign_mul, hsign]
-      simp
-    rw [permTensorActionAlgHom_single_tensorPowerBasis,
-      permTensorActionAlgHom_single_tensorPowerBasis, hcomp, hscalar, ← add_smul, add_neg_cancel,
-      zero_smul]
-  · exact hτ_ne_one (mul_eq_left.mp hc)
+  have htop := subgroupCharSum_eq_sum_of_eq_top
+    ((Units.coeHom R).comp (signLinearCharacter R (Fin d))) (⊤ : Subgroup (Equiv.Perm (Fin d))) rfl
+  simp only [MonoidHom.coe_comp, Function.comp_apply, Units.coeHom_apply,
+    coe_signLinearCharacter_apply, MonoidAlgebra.of_apply, MonoidAlgebra.smul_single,
+    smul_eq_mul, mul_one] at htop
+  rw [← htop]
+  exact permTensorActionAlgHom_subgroupCharSum_sign_eq_zero (X := Finset.univ) (by simpa using h)
+    fun _ _ _ _ => Subgroup.mem_top _
 
 /-- **Non-faithfulness above the threshold.**  If the dimension is smaller than the tensor degree,
 the algebra map `R[S_d] → End((Rⁿ)^{⊗d})` has a nonzero kernel, so the symmetric-group image is a

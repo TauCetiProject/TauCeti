@@ -98,8 +98,9 @@ theorem memLp_drift_apply
     funext x
     simp [U, V, energyIntegrand_apply, EuclideanSpace.inner_single_right]
   rw [← hUV]
-  exact memLp_iff.2 (h₂.trans_lt (ENNReal.mul_lt_top ENNReal.coe_lt_top
-    (h₁.trans_lt (ENNReal.mul_lt_top ENNReal.coe_lt_top hcoeff))))
+  exact (memLp_iff_eLpNorm_of_ne_zero ENNReal.top_ne_zero).2
+    (h₂.trans_lt (ENNReal.mul_lt_top ENNReal.coe_lt_top
+      (h₁.trans_lt (ENNReal.mul_lt_top ENNReal.coe_lt_top hcoeff.eLpNorm_lt_top))))
 
 omit [mu.IsAddHaarMeasure] in
 /-- The drift of an essentially bounded field of pointwise energy forms is essentially bounded. -/

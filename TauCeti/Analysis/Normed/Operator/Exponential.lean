@@ -52,6 +52,8 @@ space. The norm bounds for exponentials in a general normed algebra live in
   `exp (t • B) x - x = ∫₀ᵗ exp (u • B) (B x) du` for the orbits of a real bounded operator.
 * `ContinuousLinearMap.eq_exp_smul_apply_of_hasDerivWithinAt`: a continuous function on `[0, ∞)`
   with right derivative `A (z t)` is the linear flow `t ↦ exp (t • A) (z 0)` of its initial value.
+* `ContinuousLinearMap.eq_exp_smul_apply_of_hasDerivWithinAt_Iic`: the same for a continuous
+  function on `(-∞, 0]` with left derivative `A (z t)`.
 -/
 
 public section
@@ -287,6 +289,22 @@ theorem eq_exp_smul_apply_of_hasDerivWithinAt {A : X →L[ℝ] X}
     (fun t _ ↦ ((hasDerivAt_exp_smul_const' A t).clm_apply
       (hasDerivAt_const t (z 0))).hasDerivWithinAt.congr_deriv (by simp [mul_apply_eq_comp]))
     (fun _ _ ↦ Set.mem_univ _) (by simp) ⟨ht, le_rfl⟩
+
+/-- A continuous function on `(-∞, 0]` with left derivative `A (z t)` at every `t ≤ 0` is the linear
+flow `t ↦ exp (t • A) (z 0)` of its value at `0`: reversing time turns it into a forward solution
+for `-A`. -/
+theorem eq_exp_smul_apply_of_hasDerivWithinAt_Iic {A : X →L[ℝ] X}
+    {z : ℝ → X} (hz_cont : ContinuousOn z (Set.Iic 0))
+    (hz : ∀ t ∈ Set.Iic (0 : ℝ), HasDerivWithinAt z (A (z t)) (Set.Iic t) t)
+    {t : ℝ} (ht : t ≤ 0) :
+    z t = exp (t • A) (z 0) := by
+  have h := eq_exp_smul_apply_of_hasDerivWithinAt (A := -A) (z := fun s ↦ z (-s))
+    (hz_cont.comp continuous_neg.continuousOn fun _ hs ↦ neg_nonpos.2 hs)
+    (fun s hs ↦ by
+      simpa [Function.comp_def] using (hz (-s) (neg_nonpos.2 hs)).scomp s
+        (hasDerivWithinAt_neg s (Set.Ici s)) fun _ hu ↦ neg_le_neg hu)
+    (neg_nonneg.2 ht)
+  simpa using h
 
 end Real
 

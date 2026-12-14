@@ -16,7 +16,8 @@ For a section of an affine scheme over `R`, given by an algebra homomorphism
 identity is the fibre of its relative differentials there.
 
 Finite presentation of relative differentials therefore implies finite presentation of
-the conormal module, without a noetherian hypothesis on the base.
+the conormal module, without a noetherian hypothesis on the base. For a formally unramified
+algebra, such as an étale one, the conormal module at every section vanishes.
 -/
 
 public section
@@ -63,5 +64,12 @@ instance instFinitePresentationKerCotangent [Module.FinitePresentation A Ω[A⁄
     Module.FinitePresentation R (RingHom.ker (s : A →+* R)).Cotangent := by
   let := s.toAlgebra
   exact .of_equiv s.kerCotangentEquivTensorKaehler.symm
+
+/-- The conormal module at a section of a formally unramified algebra is zero: it is the
+pullback of the relative differentials, which vanish. -/
+instance instSubsingletonKerCotangent [Algebra.FormallyUnramified R A] :
+    Subsingleton (RingHom.ker (s : A →+* R)).Cotangent := by
+  let := s.toAlgebra
+  exact s.kerCotangentEquivTensorKaehler.toEquiv.subsingleton
 
 end AlgHom

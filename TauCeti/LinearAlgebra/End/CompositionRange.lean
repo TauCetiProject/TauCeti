@@ -12,8 +12,9 @@ import TauCeti.LinearAlgebra.Exact
 # Ranges and kernel dimensions of products of endomorphisms
 
 A commuting factor whose kernel complements its range contributes an intersection to the
-range of a product. Independently of commutativity or splitting, the kernel dimension of
-a product is bounded by the sum of the kernel dimensions of its factors.
+range of a product, and a commuting idempotent factor splits the kernel of a product.
+Independently of commutativity or splitting, the kernel dimension of a product is bounded by
+the sum of the kernel dimensions of its factors.
 -/
 
 public section
@@ -45,6 +46,24 @@ theorem range_mul_eq_inf_of_isCompl_ker_range {R M : Type*} [Semiring R]
         rw [map_sub, hw, hcomm v, map_add, add_sub_cancel_right]⟩
     have hzero : g k = 0 := hf.disjoint.le_bot ⟨hgk, hgkr⟩
     exact mem_range.mpr ⟨v, by rw [mul_apply_eq_comp, map_add, hzero, zero_add]; exact hcomm v⟩
+
+/-- If `p` is idempotent and commutes with `g`, the kernel of `p * g` is the sum of the kernel of
+`p` and the vectors of the range of `p` killed by `g`. No assumption on `g` beyond commuting with
+`p` is needed. -/
+theorem ker_mul_eq_sup_inf_of_isIdempotentElem {R M : Type*} [Semiring R] [AddCommGroup M]
+    [Module R M] {p g : End R M} (hpg : Commute p g) (hp : IsIdempotentElem p) :
+    ker (p * g) = ker p ⊔ (range p ⊓ ker g) := by
+  have hcomm (z : M) : p (g z) = g (p z) := LinearMap.congr_fun hpg.eq z
+  have hpp (z : M) : p (p z) = p z := LinearMap.congr_fun hp.eq z
+  refine le_antisymm (fun x hx ↦ ?_) (sup_le (fun x hx ↦ ?_) fun x hx ↦ ?_)
+  · -- Split `x = (x - p x) + p x`; the first summand is killed by `p`, the second by `g`.
+    rw [mem_ker, mul_apply_eq_comp] at hx
+    refine Submodule.mem_sup.mpr ⟨x - p x, ?_, p x, ⟨mem_range_self p x, ?_⟩, sub_add_cancel x _⟩
+    · rw [mem_ker, map_sub, hpp, sub_self]
+    · exact mem_ker.mpr (by rw [← hcomm, hx])
+  · rw [mem_ker, mul_apply_eq_comp, hcomm, mem_ker.mp hx, map_zero]
+  · obtain ⟨⟨y, rfl⟩, hy⟩ := Submodule.mem_inf.mp hx
+    rw [mem_ker, mul_apply_eq_comp, hcomm, hpp, mem_ker.mp hy]
 
 end Module.End
 

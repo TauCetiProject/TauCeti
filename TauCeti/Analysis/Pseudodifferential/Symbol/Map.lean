@@ -23,7 +23,9 @@ operator `T`, so do the values of its derivatives
 `TauCeti.Symbol.commute_coefficient_frequencyDeriv`). The entry map is the restriction of scalars
 of a complex-linear map (`TauCeti.Symbol.entryMapL`,
 `TauCeti.Symbol.entryMap_eq_restrictScalars`). The scalar entry `ℓ ∘ T ∘ e` of an operator
-`T` has norm at most `‖ℓ‖ ‖e‖ ‖T‖` (`TauCeti.Symbol.norm_entryMap_apply_le`).
+`T` has norm at most `‖ℓ‖ ‖e‖ ‖T‖` (`TauCeti.Symbol.norm_entryMap_apply_le`). The entries along a
+basis of a matrix symbol conjugated by the coordinates in that basis are its matrix entries
+(`TauCeti.Symbol.map_arrowCongr_map_entryMap_basis`).
 
 The image of a symbol with estimates uniform in the position, or with compact spatial support, has
 the same property (`TauCeti.Symbol.IsUniform.map`, `TauCeti.Symbol.HasCompactSpatialSupport.map`),
@@ -157,6 +159,22 @@ theorem norm_entryMap_apply_le (ℓ : W →L[ℂ] ℂ) (e : V) (T : V →L[ℂ] 
   gcongr
   refine (ContinuousLinearMap.opNorm_comp_le _ _).trans_eq ?_
   rw [ContinuousLinearMap.norm_toSpanSingleton]
+
+/-- The entries along a basis `f` of `V` of a matrix symbol `a`, conjugated by the coordinates in
+`f`, are the matrix entries of `a`. -/
+theorem map_arrowCongr_map_entryMap_basis {ι : Type*} [Fintype ι] [FiniteDimensional ℂ V]
+    (f : Module.Basis ι ℂ V) (a : Symbol n (ι → ℂ) (ι → ℂ) m) (l k : ι) :
+    (a.map ((f.equivFunL.symm.arrowCongr f.equivFunL.symm).toContinuousLinearMap.restrictScalars
+        ℝ)).map (entryMap (f.coord l).toContinuousLinearMap (f k)) =
+      a.map (entryMap ((Pi.basisFun ℂ ι).coord l).toContinuousLinearMap (Pi.basisFun ℂ ι k)) := by
+  classical
+  have hc (v : ι → ℂ) (k : ι) : f.repr (f.equivFunL.symm v) k = v k :=
+    congrFun (f.equivFunL.apply_symm_apply v) k
+  have hk : f.equivFunL (f k) = Pi.single k 1 := by
+    ext j
+    simp [Finsupp.single_apply, Pi.single_apply, eq_comm]
+  refine Symbol.ext (funext fun p ↦ ContinuousLinearMap.ext fun c ↦ ?_)
+  simp [hc, hk]
 
 /-- The map `T ↦ w ∘ T ∘ K` of coefficients, placing a scalar entry `T : ℂ →L[ℂ] ℂ` into
 `V →L[ℂ] W` along a functional `K` on `V` and a vector `w ∈ W`; in the opposite direction to

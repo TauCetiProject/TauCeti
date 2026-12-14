@@ -30,6 +30,10 @@ neighbour closer to `x` copies one of the `i` coordinates where they differ.
   distance-transitive and distance-regular.
 * `SimpleGraph.intersection_hammingGraph`: for `q ≥ 2`, the diameter is `d`, and
   `b_i = (d - i)(q - 1)`, `c_i = i` for `i ≤ d`.
+* `SimpleGraph.hammingGraph_isVertexTransitive`, `SimpleGraph.hammingGraph_isArcTransitive`:
+  `H(d, q)` is vertex- and arc-transitive for every alphabet.
+* `TauCeti.exists_equiv_hammingDist_eq`: for words indexed by any finite type, two pairs at the
+  same Hamming distance are related by a bijection preserving Hamming distances.
 
 ## References
 
@@ -107,4 +111,66 @@ theorem intersection_hammingGraph [Fintype Q] [Nontrivial Q] :
   rw [hc, hxy] at hC
   exact ⟨hB.symm, hC.symm⟩
 
+variable (d Q) in
+/-- **Hamming graphs are vertex-transitive**: `H(d, q)` is vertex-transitive for every alphabet
+`Q`, including the empty one. -/
+theorem hammingGraph_isVertexTransitive : (hammingGraph d Q).IsVertexTransitive := by
+  -- A nonempty alphabet follows from distance-transitivity; for the empty one, `H(d, 0)` has at
+  -- most one vertex.
+  cases isEmpty_or_nonempty Q
+  · exact isVertexTransitive_iff.2 fun x y => ⟨Iso.refl, Subsingleton.elim x y⟩
+  · exact hammingGraph_isDistanceTransitive_of_nonempty.isVertexTransitive
+
+variable (d Q) in
+/-- **Hamming graphs are arc-transitive**: `H(d, q)` is arc-transitive for every alphabet `Q`,
+including the empty one. -/
+theorem hammingGraph_isArcTransitive : (hammingGraph d Q).IsArcTransitive := by
+  -- A nonempty alphabet follows from distance-transitivity; for the empty one, `H(d, 0)` has no
+  -- edge.
+  cases isEmpty_or_nonempty Q
+  · exact isArcTransitive_iff.2 fun x y _ _ h => (h.ne (Subsingleton.elim x y)).elim
+  · exact hammingGraph_isDistanceTransitive_of_nonempty.isArcTransitive
+
 end SimpleGraph
+
+namespace TauCeti
+
+variable {ι α : Type*} [Fintype ι] [DecidableEq α]
+
+/-- **Hamming space is two-point homogeneous.** Two pairs of words at the same Hamming distance are
+related by a bijection of the words that preserves Hamming distances. The coordinates may be
+indexed by any finite type, and the alphabet may be infinite. -/
+theorem exists_equiv_hammingDist_eq {x y x' y' : ι → α}
+    (h : hammingDist x y = hammingDist x' y') :
+    ∃ ψ : (ι → α) ≃ (ι → α),
+      (∀ u v, hammingDist (ψ u) (ψ v) = hammingDist u v) ∧ ψ x = x' ∧ ψ y = y' := by
+  rcases isEmpty_or_nonempty α with hα | hα
+  · -- Without letters there is at most one word, of length `0`.
+    have : IsEmpty ι := isEmpty_or_nonempty ι |>.resolve_right fun ⟨i⟩ ↦ hα.false (x i)
+    exact ⟨Equiv.refl _, fun _ _ ↦ rfl, Subsingleton.elim _ _, Subsingleton.elim _ _⟩
+  -- Relabel the coordinates by `Fin n` and use an automorphism of the Hamming graph.
+  let e : (ι → α) ≃ (Fin (Fintype.card ι) → α) :=
+    (Fintype.equivFin ι).arrowCongr (Equiv.refl α)
+  have he_apply (w : ι → α) : e w = w ∘ (Fintype.equivFin ι).symm :=
+    funext fun _ ↦ by simp only [e, Equiv.arrowCongr_apply, Equiv.refl_apply, Function.comp_apply]
+  have he (u v : ι → α) : hammingDist (e u) (e v) = hammingDist u v := by
+    rw [he_apply, he_apply]
+    exact Equiv.hammingDist_comp (Fintype.equivFin ι).symm u v
+  have hdist : (SimpleGraph.hammingGraph _ α).dist (e x) (e y) =
+      (SimpleGraph.hammingGraph _ α).dist (e x') (e y') := by
+    rw [SimpleGraph.hammingGraph_dist, SimpleGraph.hammingGraph_dist, he, he, h]
+  obtain ⟨φ, hx, hy⟩ :=
+    SimpleGraph.hammingGraph_isDistanceTransitive_of_nonempty.exists_iso_of_dist_eq hdist
+  refine ⟨e.trans (φ.toEquiv.trans e.symm), fun u v ↦ ?_, ?_, ?_⟩
+  · have hφ := φ.dist_eq (e u) (e v)
+    rw [SimpleGraph.hammingGraph_dist, SimpleGraph.hammingGraph_dist, he] at hφ
+    simp only [Equiv.trans_apply, RelIso.coe_fn_toEquiv]
+    -- `e` preserves Hamming distances, so conjugating `φ` by `e` does too.
+    calc hammingDist (e.symm (φ (e u))) (e.symm (φ (e v)))
+        _ = hammingDist (e (e.symm (φ (e u)))) (e (e.symm (φ (e v)))) := (he _ _).symm
+        _ = hammingDist (φ (e u)) (φ (e v)) := by simp only [Equiv.apply_symm_apply]
+        _ = hammingDist u v := hφ
+  · simp [hx]
+  · simp [hy]
+
+end TauCeti

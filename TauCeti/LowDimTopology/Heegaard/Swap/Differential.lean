@@ -6,9 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.Finsupp.Transpose
+public import TauCeti.LowDimTopology.Heegaard.Flavor.GradedLongExactSequence
 public import TauCeti.LowDimTopology.Heegaard.Grading
 public import TauCeti.LowDimTopology.Heegaard.StableInvariant
 public import TauCeti.LowDimTopology.Heegaard.Swap.Basic
+import TauCeti.Algebra.Module.GradedModule.Transpose
 
 /-!
 # The chain complexes of the diagram of `-Y`
@@ -38,8 +40,13 @@ and `TauCeti.LowDimTopology.Heegaard.MinusDifferential`:
   (`TauCeti.HeegaardRegionSystem.hatStableClass_swap`).
 * The Maslov gradings of the exchanged diagram are the negatives of those of the original one
   (`TauCeti.HeegaardRegionSystem.isMaslovGrading_swap_iff`), matching the duality between the
-  degree `q` part of the homology of `-Y` and the degree `-q` part of the cohomology of `Y`. The
-  graded form of that duality is not proved here.
+  degree `q` part of the homology of `-Y` and the degree `-q` part of the cohomology of `Y`.
+  Degree by degree, the hat homology of the diagram of `-Y` in degree `q` has the dimension of the
+  hat homology of the diagram of `Y` in degree `-q`
+  (`TauCeti.HeegaardRegionSystem.IsMaslovGrading.finrank_hatHomologyGrading_swap_piece`): the block
+  of the hat differential of one diagram between two degrees is the transpose of the block of the
+  other between the negated degrees
+  (`TauCeti.InternalGrading.finrank_homology_finsupp_piece_neg_eq_of_transpose`).
 
 As throughout these files, the differentials count domains, and `∂ ∘ ∂ = 0` is a hypothesis
 wherever a homology is formed.
@@ -62,6 +69,9 @@ wherever a homology is formed.
   invariant.
 * `TauCeti.HeegaardRegionSystem.isMaslovGrading_swap_iff`: the Maslov gradings of the exchanged
   diagram are the negated Maslov gradings of the original one.
+* `TauCeti.HeegaardRegionSystem.IsMaslovGrading.finrank_hatHomologyGrading_swap_piece`: the hat
+  homology of the exchanged diagram in degree `q` has the dimension of the hat homology of the
+  original diagram in degree `-q`.
 
 ## References
 
@@ -233,6 +243,23 @@ theorem isMaslovGrading_swap_iff {χ : Region → ℤ} {gr : H.Generator → ℚ
     simp only [Equiv.symm_apply_apply, maslovIndex_swap, swap_basepoint]
     rw [H.maslovIndex_comm χ y x] at this
     linarith
+
+/-- **The graded hat homology of the diagram of `-Y`.** For a Maslov grading `gr` of the diagram
+of `Y` whose hat differential squares to zero, grade the diagram of `-Y` by the negated grading
+(`TauCeti.HeegaardRegionSystem.isMaslovGrading_swap_iff`). Its hat homology in degree `q` has the
+dimension over `𝔽₂` of the hat homology of the diagram of `Y` in degree `-q`: the hat differential
+of the diagram of `-Y` is the transpose of that of `Y`, and the block of one between two degrees is
+the transpose of the block of the other between the negated degrees. -/
+theorem IsMaslovGrading.finrank_hatHomologyGrading_swap_piece {χ : Region → ℤ}
+    {gr : H.Generator → ℚ} (h : H.IsMaslovGrading χ gr)
+    (hd : H.hatDifferential χ ∘ₗ H.hatDifferential χ = 0) (q : ℚ) :
+    finrank (ZMod 2) (((isMaslovGrading_swap_iff.mpr h).hatHomologyGrading
+        ((hatDifferential_swap_comp_self_eq_zero_iff χ).mpr hd)).piece q) =
+      finrank (ZMod 2) ((h.hatHomologyGrading hd).piece (-q)) := by
+  rw [hatHomologyGrading_def, hatHomologyGrading_def]
+  exact InternalGrading.finrank_homology_finsupp_piece_neg_eq_of_transpose
+    H.swapGeneratorEquiv.symm h.isHomogeneous_hatDifferential hd (fun x' y' => by
+      rw [hatDifferential_single_apply, hatDifferential_single_apply, hatCoefficient_swap_eq]) _ q
 
 end Grading
 

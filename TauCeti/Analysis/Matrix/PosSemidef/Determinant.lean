@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.Matrix.Spectrum
 public import TauCeti.Analysis.Matrix.Sqrt
-public import TauCeti.LinearAlgebra.Matrix.SchurComplement
+public import TauCeti.LinearAlgebra.Matrix.SchurComplement.Basic
 public import TauCeti.LinearAlgebra.Matrix.PosSemidef
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import Mathlib.Analysis.InnerProductSpace.Positive
@@ -37,6 +37,9 @@ The overlapping-block version is the local Gram determinant inequality used
 when comparing the Euclidean volumes of an intersection and a sum of subspaces.
 The monotonicity and block statements include singular matrices and empty blocks,
 over either real or complex scalars.
+
+For a positive-semidefinite `B` with eigenvalues `λ j` and a real `c`, `c * re (tr B) ≤ 1` gives
+`1 - c * re (tr B) ≤ ∏ j, (1 - c * λ j)` (`Matrix.PosSemidef.one_sub_mul_re_trace_le_prod`).
 
 For positive-semidefinite `n × n` matrices `A` and `B` over `ℝ` or `ℂ`, the inequality of
 arithmetic and geometric means for the eigenvalues (`Real.geom_mean_le_arith_mean_weighted`)
@@ -99,6 +102,19 @@ theorem PosSemidef.one_add_re_trace_le_re_det_one_add (hB : B.PosSemidef) :
     simp [RCLike.ofReal_add]
   rw [hprod, RCLike.ofReal_re]
   exact Finset.one_add_sum_le_prod Finset.univ _ fun i _ ↦ hB.eigenvalues_nonneg i
+
+/-- For a positive-semidefinite matrix `B` with eigenvalues `λ j` and a real `c` with
+`c * re (tr B) ≤ 1`, the product of the `1 - c * λ j` is at least `1 - c * re (tr B)`. -/
+theorem PosSemidef.one_sub_mul_re_trace_le_prod (hB : B.PosSemidef) {c : ℝ}
+    (hc : c * RCLike.re B.trace ≤ 1) :
+    1 - c * RCLike.re B.trace ≤ ∏ j, (1 - c * hB.isHermitian.eigenvalues j) := by
+  rw [hB.isHermitian.re_trace_eq_sum_eigenvalues, Finset.mul_sum]
+  rcases le_or_gt 0 c with hc₀ | hc₀
+  · exact Finset.one_sub_sum_le_prod _ _ (fun j _ ↦ mul_nonneg hc₀ (hB.eigenvalues_nonneg j))
+      fun j _ ↦ (mul_le_mul_of_nonneg_left (hB.eigenvalues_le_re_trace j) hc₀).trans hc
+  · simpa only [Finset.sum_neg_distrib, ← sub_eq_add_neg] using
+      Finset.one_add_sum_le_prod Finset.univ (fun j ↦ -(c * hB.isHermitian.eigenvalues j))
+        fun j _ ↦ neg_nonneg.2 (mul_nonpos_of_nonpos_of_nonneg hc₀.le (hB.eigenvalues_nonneg j))
 
 /-- Adding a positive-semidefinite matrix to the identity cannot decrease its determinant. -/
 theorem PosSemidef.one_le_det_one_add (hB : B.PosSemidef) : 1 ≤ (1 + B).det := by

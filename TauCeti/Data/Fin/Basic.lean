@@ -59,6 +59,8 @@ range, so the value is a `dite` rather than a plain application.
 * `Fin.coe_finRotate_pow`: a power of the rotation `finRotate n` adds its exponent modulo `n`;
   `Fin.coe_finRotate_of_add_one_lt` is the step away from the last index, where no wrapping occurs.
 * `Fin.finRotate_pow_apply_zero`: the `k`-th power of `finRotate (n + 1)` sends `0` to `k`.
+* `Fin.coe_finRotate_pow_rev_lt_iff`: reversal followed by rotation by `n` keeps the first `n`
+  indices of `Fin (n + m)` among themselves.
 * `Fin.coe_finRotate_eq_ite`: the value of `finRotate n` on any `Fin n`, with wrap-around
   determined by whether the index plus one equals `n`.
 * `Fin.finCongr_finRotate`: transport along an equality of lengths commutes with rotation.
@@ -68,6 +70,8 @@ range, so the value is a `dite` rather than a plain application.
 * `Finset.sum_range_const_sub_succ`: the sum of a reversed initial segment of natural numbers.
 * `Fin.sum_val_eq_choose_two`: the sum of the values of `Fin n` is `n.choose 2`.
 * `Fin.sum_rev_castLE`: the sum of the values of a reversed embedded finite ordinal.
+* `Fin.succ_eq_one_iff`, `Fin.succ_eq_last_iff_add_one_eq_zero`,
+  `Fin.succ_add_one_of_add_one_ne_zero`: cyclic successor endpoint identities on `Fin n`.
 * `Fin.castLE_last`: the last index of an initial segment embeds as the specified endpoint.
 * `Fin.castAdd_ne_natAdd`, `Fin.natAdd_ne_castAdd`: the first `m` and the last `n` indices of
   `Fin (m + n)` are distinct.
@@ -78,12 +82,15 @@ range, so the value is a `dite` rather than a plain application.
 * `Fin.forall_eq_prod_Iio_iff`, `Fin.forall_eq_sum_Iio_iff`: a family on `Fin k` is the family of
   partial products (sums) over `Finset.Iio` of `f` exactly when it starts at `1` (`0`) and each
   step multiplies by (adds) the corresponding value of `f`.
+* `Fin.partialProd_one`, `Fin.partialSum_one`: the first partial product (sum) of a tuple in a
+  monoid is its first entry.
 * `Fin.partialProd_last_eq_mul_tail`, `Fin.partialProd_last_eq_init_mul`: the final partial
   product of a tuple in a monoid, split at its first or its last entry.
 * `Fin.castSucc_add_one_of_ne_last`, `Fin.castSucc_sub_one_of_ne_zero`: how `Fin.castSucc`
   interacts with the cyclic successor and predecessor.
 * `Fin.castSucc_last_add_one`: adding one to the penultimate index gives the last index.
-* `Fin.zero_sub_one_eq_last`: subtracting one from `0` gives the last index.
+* `Fin.zero_sub_one_eq_last`, `Fin.neg_one_eq_last`: subtracting one from `0`, or negating one,
+  gives the last index.
 * `Fin.succ_sub_one_eq_castSucc`: subtracting one from `i.succ` gives `i.castSucc`.
 * `Fin.eq_castSucc_last_or_eq_last`: an index `≥ n` of `Fin (n + 2)` is the penultimate or the
   last one.
@@ -244,6 +251,23 @@ theorem add_one_eq_zero_iff {n : ℕ} [NeZero n] (i : Fin n) :
   · rw [Nat.add_mod_mod, show (i : ℕ) + 1 = n from h, Nat.mod_self]
     simp
 
+/-- In `Fin (n + 1)` with `NeZero n`, `a.succ = 1` if and only if `a = 0`. -/
+theorem succ_eq_one_iff {n : ℕ} [NeZero n] {a : Fin n} : a.succ = 1 ↔ a = 0 := by
+  rw [← Fin.succ_zero_eq_one', Fin.succ_inj]
+
+/-- In `Fin (n + 1)` with `NeZero n`, `a.succ = Fin.last n` if and only if `a + 1 = 0`. -/
+theorem succ_eq_last_iff_add_one_eq_zero {n : ℕ} [NeZero n] {a : Fin n} :
+    a.succ = Fin.last n ↔ a + 1 = 0 := by
+  rw [Fin.ext_iff, Fin.val_succ, Fin.val_last, Fin.add_one_eq_zero_iff]
+
+/-- Away from the last index (`a + 1 ≠ 0`), `Fin.succ` commutes with adding `1`. -/
+theorem succ_add_one_of_add_one_ne_zero {n : ℕ} [NeZero n] {a : Fin n} (ha : a + 1 ≠ 0) :
+    (a + 1).succ = a.succ + 1 := by
+  obtain ⟨m, rfl⟩ := Nat.exists_eq_succ_of_ne_zero (NeZero.ne n)
+  have hne : a ≠ Fin.last m := fun h ↦ ha (h ▸ Fin.last_add_one m)
+  have hne' : a.succ ≠ Fin.last (m + 1) := by rwa [← Fin.succ_last, ne_eq, Fin.succ_inj]
+  simp [Fin.ext_iff, Fin.val_add_one, hne, hne']
+
 /-- The last index of the initial segment ending at `i` embeds as `i`. -/
 theorem castLE_last {n : ℕ} (i : Fin (n + 1)) :
     castLE (Nat.succ_le_iff.mpr i.isLt) (last i.val) = i := by
@@ -340,6 +364,13 @@ theorem prod_contractNth_castSucc {M : Type*} [CommMonoid M] {n : ℕ} (j : Fin 
     succAbove_of_le_castSucc _ _ (by simp [le_def]; omega)
   rw [← partialProd_last, ← partialProd_last, partialProd_contractNth, Function.comp_apply,
     hlast]
+
+/-- The first partial product of a tuple is its first entry. -/
+@[to_additive (attr := simp) partialSum_one
+  /-- The first partial sum of a tuple is its first entry. -/]
+theorem partialProd_one {M : Type*} [Monoid M] {n : ℕ} (g : Fin (n + 1) → M) :
+    partialProd g 1 = g 0 := by
+  simpa using partialProd_succ g 0
 
 /-- The final partial product of a tuple is its first entry times the final partial product of
 its tail. -/
@@ -483,6 +514,18 @@ theorem finRotate_pow_apply_zero {n : ℕ} (k : Fin (n + 1)) :
     (finRotate (n + 1) ^ (k : ℕ)) 0 = k := by
   ext
   rw [coe_finRotate_pow, val_zero, zero_add, Nat.mod_eq_of_lt k.isLt]
+
+/-- Reversing `Fin (n + m)` and then rotating by `n` sends `a` to `n - 1 - a` modulo `n + m`.
+This keeps the two blocks `0, …, n - 1` and `n, …, n + m - 1` in place. -/
+theorem coe_finRotate_pow_rev_lt_iff {n m : ℕ} (a : Fin (n + m)) :
+    ((finRotate (n + m) ^ n) a.rev : ℕ) < n ↔ (a : ℕ) < n := by
+  rw [coe_finRotate_pow, val_rev]
+  have := a.isLt
+  by_cases ha : (a : ℕ) < n
+  · rw [Nat.mod_eq_sub_mod (by omega), Nat.mod_eq_of_lt (by omega)]
+    omega
+  · rw [Nat.mod_eq_of_lt (by omega)]
+    omega
 
 /-- Away from the last index, the cyclic permutation `finRotate n` adds one without wrapping
 around. -/
@@ -703,6 +746,11 @@ theorem castSucc_sub_one_of_ne_zero {n : ℕ} {i : Fin (n + 1)} (hi : i ≠ 0) :
 /-- Subtracting one from `0` gives the last index. -/
 theorem zero_sub_one_eq_last {n : ℕ} : (0 : Fin (n + 1)) - 1 = last n :=
   (eq_sub_of_add_eq (last_add_one n)).symm
+
+/-- In `Fin (n + 1)`, `-1` is the last index. It is not a simp lemma: rewriting `-1` in every
+`Fin (n + 1)` would change the simp normal form of existing proofs. -/
+theorem neg_one_eq_last {n : ℕ} : (-1 : Fin (n + 1)) = last n :=
+  (neg_eq_iff_eq_neg.1 (neg_last n)).symm
 
 /-- Subtracting one from a successor gives the corresponding `Fin.castSucc`. -/
 @[simp]

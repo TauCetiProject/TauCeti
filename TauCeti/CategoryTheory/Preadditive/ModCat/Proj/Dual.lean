@@ -10,6 +10,7 @@ public import TauCeti.CategoryTheory.Preadditive.ModCat.Tensor.Basic
 import Mathlib.Algebra.Group.Shrink
 import Mathlib.CategoryTheory.Limits.Shapes.Opposites.Products
 import Mathlib.CategoryTheory.MorphismProperty.Retract
+import TauCeti.CategoryTheory.Limits.Preserves.NatTrans
 import TauCeti.CategoryTheory.Preadditive.Opposite
 
 /-!
@@ -385,6 +386,20 @@ theorem projDualValueEquiv_map_app {P Q : (proj C).FullSubcategory} (f : P ⟶ Q
       f.hom ≫ projDualValueEquiv Q X a := by
   rw [projDualValueEquiv_map_app_apply, (yoneda C).map_id, Category.comp_id]
 
+/-- Postcomposition with Yoneda corresponds, on the dual, to the right module action. -/
+theorem projDualValueEquiv_symm_comp_yoneda_map (P : (proj C).FullSubcategory) {X Y : C}
+    (g : X ⟶ Y) (x : P.obj ⟶ (yoneda C).obj X) :
+    (projDualValueEquiv P Y).symm (x ≫ (yoneda C).map g) =
+      ((projDualFunctor C).obj (op P)).obj.obj.map g.op.op ((projDualValueEquiv P X).symm x) := by
+  rw [AddEquiv.symm_apply_eq, projDualValueEquiv_obj_map, AddEquiv.apply_symm_apply]
+
+/-- Precomposition with a morphism between projectives corresponds to its dual. -/
+theorem projDualValueEquiv_symm_comp {P Q : (proj C).FullSubcategory} (f : P ⟶ Q) (X : C)
+    (x : Q.obj ⟶ (yoneda C).obj X) :
+    (projDualValueEquiv P X).symm (f.hom ≫ x) =
+      ((projDualFunctor C).map f.op).hom.hom.app (op (op X)) ((projDualValueEquiv Q X).symm x) := by
+  rw [AddEquiv.symm_apply_eq, projDualValueEquiv_map_app, AddEquiv.apply_symm_apply]
+
 -- The component is `dualYonedaValueEquiv` by definition: `rfl` unfolds `projDualYonedaIso`
 -- (`NatIso.ofComponents` of `ObjectProperty.isoMk`), then `dualYonedaObjIso` (a `preimageIso`
 -- along the fully faithful inclusion `fullyFaithfulι`, of `NatIso.ofComponents`), and finally
@@ -519,12 +534,8 @@ private theorem isIso_tensorEvaluation (P : (proj C).FullSubcategory) (M : ModCa
   let α := tensorEvaluationNatTrans M
   obtain ⟨n, X, ⟨r⟩⟩ := exists_retract_biproduct_projYoneda_op (op P)
   let Y := (projYoneda C).op.obj ∘ X
-  let K := Discrete.functor Y
-  let : ∀ j, IsIso ((Functor.whiskerLeft K α).app j) :=
-    fun j ↦ isIso_tensorEvaluation_projYoneda (X j.as).unop M
-  let : IsIso (Functor.whiskerLeft K α) := NatIso.isIso_of_isIso_app _
-  let h : IsIso (α.app (⨁ Y)) :=
-    isIso_app_coconePt_of_preservesColimit K α _ (biproduct.isColimit Y)
+  let h : IsIso (α.app (⨁ Y)) := isIso_app_coconePt_of_forall_isIso_app α
+    (biproduct.isColimit Y) fun j ↦ isIso_tensorEvaluation_projYoneda (X j.as).unop M
   exact MorphismProperty.of_retract (P := MorphismProperty.isomorphisms _)
     (α.retractArrowApp r) h
 

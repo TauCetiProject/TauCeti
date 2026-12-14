@@ -8,6 +8,7 @@ module
 public import Mathlib.RingTheory.Flat.Basic
 public import TauCeti.RepresentationTheory.Coboundary
 public import TauCeti.RepresentationTheory.PeriodRing.Admissible
+import TauCeti.LinearAlgebra.TensorProduct.Submodule
 import TauCeti.RepresentationTheory.PeriodRing.Restrict
 
 /-!
@@ -228,7 +229,8 @@ theorem periodComparison_surjective_cocycleExtension {E : Type*} [CommSemiring E
         (ρ.cocycleExtension a).mem_periodInvariants_iff.mpr fun g ↦ by
           rw [hi, ρ.mem_periodInvariants_iff.mp d.property g]
       exact ⟨b ⊗ₜ ⟨i d.val, hd⟩, by simp only [periodComparison_tmul, map_smul]⟩
-  refine (ρ.cocycleExtension a).periodComparison_surjective_of_one_tmul_mem_range fun x ↦ ?_
+  refine LinearMap.surjective_of_one_tmul_mem_range
+    ((ρ.cocycleExtension a).periodComparison B E) fun x ↦ ?_
   obtain ⟨y, hy⟩ := (a x.snd).property
   have hfix : (1 : B) ⊗ₜ[F] ((0 : V), x.snd) - i y ∈
       (ρ.cocycleExtension a).periodInvariants B E :=

@@ -8,6 +8,8 @@ module
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Hom
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.RoughLaplacian
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Metric.Affine
+public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Metric.Pairing
+import TauCeti.Analysis.InnerProductSpace.Symmetric.Projection
 import TauCeti.Geometry.Manifold.VectorBundle.Bilinear.Section
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Metric.Hom
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Regularity
@@ -38,6 +40,10 @@ induced on `End(V)`. When `P` is a field of projections, `P² = P`, it splits `V
   the kernel of `P` is the corresponding statement on the image of `1 - P`.
 * if `∇` is metric and `P` is self-adjoint, so is the orthogonal splitting, and `∇ᴾ` is metric
   (`CovariantDerivative.IsMetricCompatible.projected`).
+* if `P` is an orthogonal projection, `∇ᴾ` and `∇` differ by at most `3 |∇P|`
+  (`CovariantDerivative.norm_hom_apply_sub_two_smul_le`), so
+  `‖∇_v s‖ ≤ (|∇ᴾs| + 3 |∇P| ‖s‖) ‖v‖`
+  (`CovariantDerivative.norm_apply_le_sqrt_innerCovariantDerivative_projected_add`).
 
 The difference `∇ᴾ - ∇` is of order zero but not zero: when the splitting is not parallel, the
 second fundamental forms `P (∇P) (1 - P)` and `(1 - P) (∇P) P` of the two summands couple them.
@@ -80,6 +86,9 @@ Ginzburg–Landau type.
 * `CovariantDerivative.roughLaplacian_projected_of_apply_eq_self`,
   `CovariantDerivative.roughLaplacian_projected_of_apply_eq_zero`: the rough Laplacian of `∇ᴾ` on
   the two summands.
+* `CovariantDerivative.norm_hom_apply_sub_two_smul_le`,
+  `CovariantDerivative.norm_apply_le_sqrt_innerCovariantDerivative_projected_add`: for a field of
+  orthogonal projections, `∇ᴾ` and `∇` differ by at most `3 |∇P|`.
 
 ## References
 
@@ -210,6 +219,31 @@ theorem apply_hom_apply_eq_self_of_apply_eq_zero (hPP : ∀ y a, P y (P y a) = P
   rw [ha, map_zero] at h
   exact (sub_eq_zero.1 h.symm).symm
 
+/-- For a field of projections, `(∇_u P)(∇_v P)` maps the image of `P` into itself: `∇_v P` maps
+the image into the kernel, and `∇_u P` maps the kernel into the image. -/
+theorem apply_hom_apply_hom_apply_eq_self_of_apply_eq_self (hPP : ∀ y a, P y (P y a) = P y a)
+    {x : M}
+    (hP : MDiffAt
+      (fun y ↦ TotalSpace.mk' (F →L[ℝ] F) (E := fun z ↦ V z →L[ℝ] V z) y (P y)) x)
+    (u v : TangentSpace I x) {a : V x} (ha : P x a = a) :
+    P x (cov.hom cov P x u (cov.hom cov P x v a)) = cov.hom cov P x u (cov.hom cov P x v a) := by
+  refine cov.apply_hom_apply_eq_self_of_apply_eq_zero hPP hP u ?_
+  have h := cov.hom_apply_apply_eq_sub hPP hP v a
+  rw [ha] at h
+  rw [← sub_eq_self, ← h]
+
+/-- For a field of projections, `(∇_u P)(∇_v P)` commutes with `P`: it preserves both the image
+and the kernel of `P`. -/
+theorem hom_apply_hom_apply_apply_eq_apply_hom_apply_hom_apply
+    (hPP : ∀ y a, P y (P y a) = P y a) {x : M}
+    (hP : MDiffAt
+      (fun y ↦ TotalSpace.mk' (F →L[ℝ] F) (E := fun z ↦ V z →L[ℝ] V z) y (P y)) x)
+    (u v : TangentSpace I x) (a : V x) :
+    cov.hom cov P x u (cov.hom cov P x v (P x a)) =
+      P x (cov.hom cov P x u (cov.hom cov P x v a)) := by
+  rw [cov.hom_apply_apply_eq_sub hPP hP v a, map_sub,
+    cov.hom_apply_apply_eq_sub hPP hP u (cov.hom cov P x v a), sub_sub_cancel]
+
 /-- **The second fundamental form of the image of `P`.** If `P σ = σ` at `x`, then
 `∇ σ = ∇ᴾ σ + (∇P) σ` at `x`. -/
 theorem projected_apply_add_hom_apply_of_apply_eq_self {σ : Π x : M, V x} {x : M}
@@ -275,6 +309,33 @@ variable [FiniteDimensional ℝ E] [T2Space M] [ContMDiffCovariantDerivative cov
   (hPP : ∀ y a, P y (P y a) = P y a)
 include hP hPP
 
+omit [FiniteDimensional ℝ E] [T2Space M] in
+/-- **Two projected derivatives on the image of `P`.** For a smooth field of projections `P`, a
+smooth section `σ` with `P σ = σ` and a smooth vector field `Y`,
+`∇ᴾ_u (∇ᴾ_Y σ) = P (∇_u (∇_Y σ) + (∇_u P)(∇_{Y x} P) σ)`. -/
+theorem projected_apply_projected_apply_of_apply_eq_self {σ : Π x : M, V x}
+    (hσ : CMDiff ∞ (T% σ)) (hPσ : ∀ y, P y (σ y) = σ y) {Y : Π x : M, TangentSpace I x}
+    (hY : CMDiff ∞ (T% Y)) (x : M) (u : TangentSpace I x) :
+    cov.projected P (fun y ↦ cov.projected P σ y (Y y)) x u =
+      P x (cov (fun y ↦ cov σ y (Y y)) x u + cov.hom cov P x u (cov.hom cov P x (Y x) (σ x))) := by
+  have hPd (y : M) := hP.mdifferentiable (by simp) y
+  -- The derivative `∇_Y σ` and its projection `∇ᴾ_Y σ = P (∇_Y σ)` are smooth.
+  have hτ : CMDiff ∞ (T% fun y ↦ cov σ y (Y y)) := cov.contMDiff_apply hY (by simpa using hσ)
+  have hψ : (fun y ↦ cov.projected P σ y (Y y)) = fun y ↦ P y (cov σ y (Y y)) :=
+    funext fun y ↦ cov.projected_apply_of_apply_eq_self hPσ (hPd y)
+      (hσ.mdifferentiable (by simp) y) (Y y)
+  have hPτ : CMDiff ∞ (T% fun y ↦ P y (cov σ y (Y y))) := hP.clm_bundle_apply hτ
+  rw [hψ, cov.projected_apply_of_apply_eq_self (fun y ↦ hPP y _) (hPd x)
+      (hPτ.mdifferentiable (by simp) x),
+    covariantDerivative_clm_apply cov cov (hPd x) (hτ.mdifferentiable (by simp) x)]
+  -- `∇_v σ = (∇_v P) σ + P (∇_v σ)`, and `P (∇_u P) P = 0`.
+  have hσv := covariantDerivative_clm_apply cov cov (hPd x) (hσ.mdifferentiable (by simp) x) (Y x)
+  rw [show (fun y ↦ P y (σ y)) = σ from funext hPσ] at hσv
+  have h0 := cov.apply_hom_apply_apply_eq_zero hPP (hPd x) u (cov σ x (Y x))
+  conv_lhs => rw [hσv]
+  simp only [map_add, hPP, h0]
+  abel
+
 /-- **The second covariant derivative of the projected connection on the image of `P`.** For a
 smooth field of projections `P` and a smooth section `σ` with `P σ = σ`,
 `∇ᴾ²σ(u, v) = P (∇²σ(u, v) + (∇_u P)(∇_v P) σ)`. -/
@@ -286,25 +347,12 @@ theorem secondCovariantDerivative_projected_of_apply_eq_self {σ : Π x : M, V x
         cov.hom cov P x u (cov.hom cov P x v (σ x))) := by
   have := ContMDiffCovariantDerivative.projected cov hP
   obtain ⟨Y, hY, rfl⟩ := exists_contMDiff_section_eq I E ∞ v
-  have hPd (y : M) := hP.mdifferentiable (by simp) y
-  -- The derivative `∇_Y σ` and its projection `∇ᴾ_Y σ = P (∇_Y σ)` are smooth.
-  have hτ : CMDiff ∞ (T% fun y ↦ cov σ y (Y y)) := cov.contMDiff_apply hY (by simpa using hσ)
-  have hψ : (fun y ↦ cov.projected P σ y (Y y)) = fun y ↦ P y (cov σ y (Y y)) :=
-    funext fun y ↦ cov.projected_apply_of_apply_eq_self hPσ (hPd y)
-      (hσ.mdifferentiable (by simp) y) (Y y)
-  have hPτ : CMDiff ∞ (T% fun y ↦ P y (cov σ y (Y y))) := hP.clm_bundle_apply hτ
-  rw [secondCovariantDerivative_apply _ covT hσ x hY u, hψ,
-    cov.projected_apply_of_apply_eq_self (fun y ↦ hPP y _) (hPd x)
-      (hPτ.mdifferentiable (by simp) x),
-    cov.projected_apply_of_apply_eq_self hPσ (hPd x) (hσ.mdifferentiable (by simp) x),
-    covariantDerivative_clm_apply cov cov (hPd x) (hτ.mdifferentiable (by simp) x),
+  rw [secondCovariantDerivative_apply _ covT hσ x hY u,
+    cov.projected_apply_projected_apply_of_apply_eq_self hP hPP hσ hPσ hY,
+    cov.projected_apply_of_apply_eq_self hPσ (hP.mdifferentiable (by simp) x)
+      (hσ.mdifferentiable (by simp) x),
     secondCovariantDerivative_apply cov covT hσ x hY u]
-  -- `∇_v σ = (∇_v P) σ + P (∇_v σ)`, and `P (∇_u P) P = 0`.
-  have hσv := covariantDerivative_clm_apply cov cov (hPd x) (hσ.mdifferentiable (by simp) x) (Y x)
-  rw [show (fun y ↦ P y (σ y)) = σ from funext hPσ] at hσv
-  have h0 := cov.apply_hom_apply_apply_eq_zero hPP (hPd x) u (cov σ x (Y x))
-  conv_lhs => rw [hσv]
-  simp only [map_add, map_sub, hPP, h0]
+  simp only [map_add, map_sub]
   abel
 
 /-- **The second covariant derivative of the projected connection on the kernel of `P`.** For a
@@ -394,5 +442,56 @@ theorem IsMetricCompatible.projected (hcov : cov.IsMetricCompatible)
   ring
 
 end Metric
+
+section Norm
+
+variable [IsManifold I 1 M] [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
+  {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
+  {V : M → Type*} [TopologicalSpace (TotalSpace F V)]
+  [∀ x, NormedAddCommGroup (V x)] [∀ x, InnerProductSpace ℝ (V x)]
+  [FiberBundle F V] [VectorBundle ℝ F V] [ContMDiffVectorBundle 1 F V I]
+  (cov : _root_.CovariantDerivative I F V) {P : Π x : M, V x →L[ℝ] V x} {x : M}
+
+/-- **`∇ᴾ` and `∇` differ by at most `3 |∇P|`.** If `P` is an orthogonal projection at `x`, the
+difference `(∇_v P)(w - 2 P w)` between the projected connection and `∇` has norm at most
+`3 ‖∇P‖ ‖v‖ ‖w‖`. -/
+theorem norm_hom_apply_sub_two_smul_le (hPP : ∀ u, P x (P x u) = P x u)
+    (hPadj : ∀ u w : V x, inner ℝ (P x u) w = inner ℝ u (P x w)) (v : TangentSpace I x)
+    (w : V x) :
+    ‖cov.hom cov P x v w - (2 : ℝ) • cov.hom cov P x v (P x w)‖ ≤
+      3 * ‖cov.hom cov P x‖ * ‖v‖ * ‖w‖ := by
+  have hp := ContinuousLinearMap.isSymmetricProjection_of_apply hPP hPadj
+  have hv := (cov.hom cov P x).le_opNorm v
+  calc _ ≤ ‖cov.hom cov P x v w‖ + ‖(2 : ℝ) • cov.hom cov P x v (P x w)‖ := norm_sub_le _ _
+    _ ≤ ‖cov.hom cov P x‖ * ‖v‖ * ‖w‖ + 2 * (‖cov.hom cov P x‖ * ‖v‖ * ‖w‖) := by
+        rw [norm_smul, Real.norm_two]
+        gcongr
+        · exact ((cov.hom cov P x v).le_opNorm w).trans (by gcongr)
+        · exact ((cov.hom cov P x v).le_opNorm _).trans
+            (mul_le_mul hv (hp.norm_apply_le w) (norm_nonneg _) (by positivity))
+    _ = _ := by ring
+
+/-- **The covariant derivative is controlled by the projected one.** If `P` is an orthogonal
+projection at `x`, then `‖∇_v s‖ ≤ (|∇ᴾs| + 3 ‖∇P‖ ‖s‖) ‖v‖`, where `|∇ᴾs|` is the
+Hilbert–Schmidt norm of the covariant derivative of `s` for the projected connection. -/
+theorem norm_apply_le_sqrt_innerCovariantDerivative_projected_add [FiniteDimensional ℝ E]
+    (hPP : ∀ u, P x (P x u) = P x u)
+    (hPadj : ∀ u w : V x, inner ℝ (P x u) w = inner ℝ u (P x w)) (s : Π y : M, V y)
+    (v : TangentSpace I x) :
+    ‖cov s x v‖ ≤ (√((cov.projected P).innerCovariantDerivative s s x) +
+      3 * ‖cov.hom cov P x‖ * ‖s x‖) * ‖v‖ := by
+  have heq : cov s x v = cov.projected P s x v -
+      (cov.hom cov P x v (s x) - (2 : ℝ) • cov.hom cov P x v (P x (s x))) := by
+    rw [cov.projected_apply]
+    abel
+  rw [heq]
+  calc _ ≤ _ := norm_sub_le _ _
+    _ ≤ √((cov.projected P).innerCovariantDerivative s s x) * ‖v‖ +
+        3 * ‖cov.hom cov P x‖ * ‖v‖ * ‖s x‖ :=
+      add_le_add ((cov.projected P).norm_apply_le_sqrt_innerCovariantDerivative s x v)
+        (cov.norm_hom_apply_sub_two_smul_le hPP hPadj v (s x))
+    _ = _ := by ring
+
+end Norm
 
 end CovariantDerivative

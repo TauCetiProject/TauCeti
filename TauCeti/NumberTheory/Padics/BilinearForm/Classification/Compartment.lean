@@ -422,7 +422,7 @@ private theorem isValidOdd_constituent_and_exists_mem (h : B.IsJordanSplitting 2
         PadicInt.toZModPow 2 a = if isThree then 3 else 1 := by
   have := h.free k; have := h.finite k
   let C := h.constituentForm k
-  have hC := h.two_pow_smul_constituentForm k
+  have hC := h.pow_smul_constituentForm k
   have h2k := mem_nonZeroDivisors_of_ne_zero (pow_ne_zero k (two_ne_zero (α := ℤ_[2])))
   let d := Module.finBasis ℤ_[2] (N k)
   have hCodd : ∃ x : N k, IsUnit (C x x) := by
