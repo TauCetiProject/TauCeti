@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.SpecialFunctions.JacobiElliptic.Neville
-import TauCeti.Analysis.Complex.Periodic
+import TauCeti.Analysis.Complex.Periodic.Basic
 import TauCeti.Analysis.SpecialFunctions.JacobiTheta.Product
 
 /-!
