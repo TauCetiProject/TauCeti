@@ -87,12 +87,8 @@ theorem norm_apply_eq_of_henselianLocalRing [Algebra.IsAlgebraic K M] (f g : M �
     simpa [B, ← NNReal.coe_le_coe] using congrArg (y ∈ ·) hfg
   -- So the absolute values `‖f ·‖` and `‖g ·‖` on `M` are equivalent, and they agree on `K`.
   let v (φ : M →ₐ[K] L) : AbsoluteValue M ℝ :=
-    { toFun y := ‖φ y‖
-      map_mul' := by simp
-      nonneg' _ := norm_nonneg _
-      eq_zero' := by simp
-      add_le' y z := by simpa using norm_add_le (φ y) (φ z) }
-  have hv (φ : M →ₐ[K] L) (y : M) : v φ y = ‖φ y‖ := rfl
+    (NormedField.toAbsoluteValue L).comp (RingHom.injective (φ : M →+* L))
+  have hv (φ : M →ₐ[K] L) (y : M) : v φ y = ‖φ y‖ := by simp [v]
   have hequiv : (v f).IsEquiv (v g) := by
     refine AbsoluteValue.isEquiv_iff_lt_one_iff.2 fun y ↦ ?_
     rcases eq_or_ne y 0 with rfl | hy
