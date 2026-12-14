@@ -245,6 +245,61 @@ theorem multTheta_ne_zero [CompleteSpace 𝕜] {q z : 𝕜} (hq : ‖q‖ < 1)
   · simp
   exact fun h0 ↦ absurd ((multTheta_eq_zero_iff hq hz).mp h0) (not_exists.mpr h)
 
+/-- For `‖q‖ < 1` in a complete normed field of characteristic not `2`, `Θ_q(1) ≠ 0`. -/
+theorem multTheta_one_ne_zero [CompleteSpace 𝕜] [NeZero (2 : 𝕜)] {q : 𝕜} (hq : ‖q‖ < 1) :
+    multTheta q 1 ≠ 0 := by
+  refine multTheta_ne_zero hq fun k hk ↦ ?_
+  have hnorm : ‖q‖ ^ k = 1 := by
+    rw [← norm_zpow, ← norm_neg, ← hk, norm_one]
+  obtain rfl := (zpow_eq_one_iff_right₀ (norm_nonneg q) hq.ne).mp hnorm
+  rw [zpow_zero] at hk
+  exact NeZero.ne (2 : 𝕜) (by rw [← one_add_one_eq_two, eq_neg_iff_add_eq_zero.mp hk])
+
+/-- For `‖q‖ < 1` and `z ≠ 0` in a complete normed field, `Θ_q` is nonzero on a punctured
+neighbourhood of `z`. -/
+theorem eventually_multTheta_ne_zero [CompleteSpace 𝕜] {q z : 𝕜} (hq : ‖q‖ < 1) (hz : z ≠ 0) :
+    ∀ᶠ w in 𝓝[≠] z, multTheta q w ≠ 0 := by
+  rcases eq_or_ne q 0 with rfl | hq₀
+  · have hmem : ({(-1 : 𝕜)}ᶜ : Set 𝕜) ∈ 𝓝[≠] z := by
+      rcases eq_or_ne z (-1) with rfl | hz1
+      · exact self_mem_nhdsWithin
+      · exact nhdsWithin_le_nhds (isOpen_compl_singleton.mem_nhds hz1)
+    filter_upwards [hmem] with w hw
+    rw [multTheta_zero_left]
+    exact fun h ↦ hw (eq_neg_of_add_eq_zero_right h)
+  have hqpos : 0 < ‖q‖ := norm_pos_iff.mpr hq₀
+  let s : ℝ := Real.sqrt ‖q‖
+  have hs0 : 0 < s := Real.sqrt_pos.mpr hqpos
+  have hsq : s ^ 2 = ‖q‖ := Real.sq_sqrt hqpos.le
+  have hs1 : s < 1 := by nlinarith
+  let U : Set 𝕜 := norm ⁻¹' Ioo (s * ‖z‖) (s⁻¹ * ‖z‖)
+  have hU : U ∈ 𝓝 z := (isOpen_Ioo.preimage continuous_norm).mem_nhds
+    ⟨mul_lt_of_lt_one_left (norm_pos_iff.mpr hz) hs1,
+      lt_mul_of_one_lt_left (norm_pos_iff.mpr hz) ((one_lt_inv₀ hs0).mpr hs1)⟩
+  have hsub : (U ∩ {w | multTheta q w = 0}).Subsingleton := by
+    rintro w₁ ⟨hw₁U, hw₁⟩ w₂ ⟨hw₂U, hw₂⟩
+    obtain ⟨k₁, rfl⟩ := (multTheta_eq_zero_iff hq (ne_zero_of_multTheta_eq_zero hw₁)).mp hw₁
+    obtain ⟨k₂, rfl⟩ := (multTheta_eq_zero_iff hq (ne_zero_of_multTheta_eq_zero hw₂)).mp hw₂
+    have hle : ∀ a b : ℤ, s * ‖z‖ < ‖-(q ^ a)‖ → ‖-(q ^ b)‖ < s⁻¹ * ‖z‖ → a ≤ b := by
+      intro a b ha hb
+      rw [norm_neg, norm_zpow] at ha hb
+      have hdiv : ‖q‖ ^ (b - a) < ‖q‖ ^ (-1 : ℤ) := by
+        rw [zpow_sub₀ hqpos.ne', zpow_neg_one, div_lt_iff₀ (zpow_pos hqpos a)]
+        calc ‖q‖ ^ b < s⁻¹ * ‖z‖ := hb
+          _ = ‖q‖⁻¹ * (s * ‖z‖) := by rw [← hsq]; field_simp
+          _ < ‖q‖⁻¹ * ‖q‖ ^ a := mul_lt_mul_of_pos_left ha (inv_pos.mpr hqpos)
+      have hab : (-1 : ℤ) < b - a := (zpow_right_strictAnti₀ hqpos hq).lt_iff_gt.mp hdiv
+      omega
+    rw [le_antisymm (hle k₂ k₁ hw₂U.1 hw₁U.2) (hle k₁ k₂ hw₁U.1 hw₂U.2)]
+  by_cases hne : ((U ∩ {w | multTheta q w = 0}) \ {z}).Nonempty
+  · obtain ⟨w₀, hw₀, hw₀z⟩ := hne
+    filter_upwards
+      [nhdsWithin_le_nhds (inter_mem hU (isOpen_compl_singleton.mem_nhds (Ne.symm hw₀z)))]
+      with w ⟨hwU, hww₀⟩ hw0
+    exact hww₀ (hsub ⟨hwU, hw0⟩ hw₀)
+  · filter_upwards [nhdsWithin_le_nhds hU, self_mem_nhdsWithin] with w hwU hwz hw0
+    exact hne ⟨w, ⟨hwU, hw0⟩, hwz⟩
+
 /-- The multiplicative theta series converges uniformly on any set on which norms lie between
 two positive real radii. -/
 theorem hasSumUniformlyOn_multTheta [CompleteSpace 𝕜] {q : 𝕜} (hq : ‖q‖ < 1) {K : Set 𝕜}

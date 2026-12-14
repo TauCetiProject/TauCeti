@@ -62,34 +62,15 @@ theorem finitePart_multThetaFun (z : ℂˣ) :
 
 /-- The multiplicative theta function is nonzero in `MeromorphicFunction ℂˣ`. -/
 theorem multThetaFun_ne_zero : multThetaFun q hq ≠ 0 := by
-  have h1 : ∀ k : ℤ, (1 : ℂ) ≠ -((q : ℂ) ^ k) := by
-    intro k hk
-    have hnorm : ‖(q : ℂ) ^ k‖ = 1 := by rw [← norm_neg ((q : ℂ) ^ k), ← hk, norm_one]
-    rcases k with (_ | m) | m
-    · norm_num at hk
-    · have hpow : ‖(q : ℂ) ^ ((m + 1 : ℕ) : ℤ)‖ = 1 := hnorm
-      rw [zpow_natCast, norm_pow] at hpow
-      exact (pow_lt_one₀ (norm_nonneg _) hq m.succ_ne_zero).ne hpow
-    · rw [Int.negSucc_eq, ← Nat.cast_succ, zpow_neg, zpow_natCast, norm_inv, norm_pow,
-        inv_eq_one] at hnorm
-      exact (pow_lt_one₀ (norm_nonneg _) hq m.succ_ne_zero).ne hnorm
-  have hval : multTheta (q : ℂ) 1 ≠ 0 := multTheta_ne_zero hq h1
   intro hz
   have h' := congrArg (fun f : MeromorphicFunction ℂˣ ↦ f (1 : ℂˣ)) hz
   rw [multThetaFun_apply] at h'
-  simp only [coe_zero, OnePoint.coe_eq_coe] at h'
-  exact hval h'
-
-include hq in
-/-- On a punctured neighbourhood of any `z : ℂˣ`, `multTheta q` is nonzero. -/
-theorem eventually_multTheta_ne_zero (z : ℂˣ) :
-    ∀ᶠ w : ℂˣ in 𝓝[≠] z, multTheta (q : ℂ) w ≠ 0 := by
-  filter_upwards [(multThetaFun q hq).eventually_finitePart_ne_zero (multThetaFun_ne_zero q hq) z]
-    with w hw
-  simpa [finitePart_multThetaFun] using hw
+  simp only [coe_zero, OnePoint.coe_eq_coe, Units.val_one] at h'
+  exact multTheta_one_ne_zero hq h'
 
 /-- Shift equation for the multiplicative theta function:
 `rescale q (multThetaFun q hq) = (restrictRatFunc RatFunc.X)⁻¹ * multThetaFun q hq`. -/
+@[simp]
 theorem rescale_multThetaFun :
     rescale q (multThetaFun q hq) = (restrictRatFunc RatFunc.X)⁻¹ * multThetaFun q hq := by
   refine eq_of_eventuallyEq_finitePart fun z ↦ ?_
@@ -146,20 +127,14 @@ theorem qCharFun_apply_of_ne_zero (c : ℂˣ) {z : ℂˣ} (hcz : multTheta (q : 
 
 /-- Shift equation for `qCharFun`:
 `rescale q (qCharFun q hq c) = algebraMap ℂ _ c * qCharFun q hq c`. -/
+@[simp]
 theorem rescale_qCharFun (c : ℂˣ) :
     rescale q (qCharFun q hq c) =
       algebraMap ℂ (MeromorphicFunction ℂˣ) (c : ℂ) * qCharFun q hq c := by
-  have hcomm : rescale q (rescale c (multThetaFun q hq)) =
-      rescale c (rescale q (multThetaFun q hq)) := by
-    rw [← AlgEquiv.mul_apply, ← map_mul, mul_comm q c, map_mul, AlgEquiv.mul_apply]
-  have hθ : multThetaFun q hq ≠ 0 := multThetaFun_ne_zero q hq
-  have hX : restrictRatFunc RatFunc.X ≠ 0 :=
-    (map_ne_zero restrictRatFunc).mpr RatFunc.X_ne_zero
-  have hθc : rescale c (multThetaFun q hq) ≠ 0 :=
-    (map_ne_zero (rescale c)).mpr hθ
-  rw [qCharFun_def, map_div₀, hcomm, rescale_multThetaFun, map_mul, map_inv₀,
+  rw [qCharFun_def, map_div₀, rescale_comm q c, rescale_multThetaFun, map_mul, map_inv₀,
     rescale_restrictRatFunc_X]
-  field_simp
+  field_simp [multThetaFun_ne_zero q hq, restrictRatFunc_X_ne_zero]
+  exact div_self restrictRatFunc_X_ne_zero
 
 /-- Parameter-shift equation for `qCharFun`:
 `qCharFun q hq (q * c) = algebraMap ℂ _ c * restrictRatFunc RatFunc.X * qCharFun q hq c`. -/
@@ -167,17 +142,9 @@ theorem qCharFun_mul_param_left (c : ℂˣ) :
     qCharFun q hq (q * c) =
       algebraMap ℂ (MeromorphicFunction ℂˣ) (c : ℂ) * restrictRatFunc RatFunc.X *
         qCharFun q hq c := by
-  have hcomp : rescale (q * c) (multThetaFun q hq) =
-      rescale c (rescale q (multThetaFun q hq)) := by
-    rw [mul_comm q c, map_mul, AlgEquiv.mul_apply]
-  have hθ : multThetaFun q hq ≠ 0 := multThetaFun_ne_zero q hq
-  have hX : restrictRatFunc RatFunc.X ≠ 0 :=
-    (map_ne_zero restrictRatFunc).mpr RatFunc.X_ne_zero
-  have hθc : rescale c (multThetaFun q hq) ≠ 0 :=
-    (map_ne_zero (rescale c)).mpr hθ
-  rw [qCharFun_def, hcomp, rescale_multThetaFun, map_mul, map_inv₀, rescale_restrictRatFunc_X,
-    qCharFun_def]
-  field_simp
+  rw [qCharFun_def, mul_comm q c, ← rescale_rescale, rescale_multThetaFun, map_mul, map_inv₀,
+    rescale_restrictRatFunc_X, qCharFun_def]
+  field_simp [multThetaFun_ne_zero q hq, restrictRatFunc_X_ne_zero]
 
 /-! ### The elliptic comparison factor `e_c e_d / e_{c d}` -/
 
@@ -237,6 +204,7 @@ theorem qCharEllipticFactorFun_eq_ofMeromorphicOnUnits (c d : ℂˣ) :
     simp [qCharEllipticFactor_def, div_eq_mul_inv]
 
 /-- The elliptic comparison factor is invariant under `rescale q`. -/
+@[simp]
 theorem rescale_qCharEllipticFactorFun (c d : ℂˣ) :
     rescale q (qCharEllipticFactorFun q hq c d) = qCharEllipticFactorFun q hq c d := by
   rw [qCharEllipticFactorFun_def, map_div₀, map_mul, rescale_qCharFun, rescale_qCharFun,
@@ -270,6 +238,7 @@ theorem qLogFun_apply_of_ne_zero {z : ℂˣ} (hθ : multTheta (q : ℂ) z ≠ 0)
   ofMeromorphicOnUnits_apply_of_continuousAt _ (analyticAt_qLog hq z.ne_zero hθ).continuousAt
 
 /-- Shift equation for the `q`-logarithm: `rescale q (qLogFun q hq) = qLogFun q hq + 1`. -/
+@[simp]
 theorem rescale_qLogFun :
     rescale q (qLogFun q hq) = qLogFun q hq + 1 := by
   let h₂ : ℂ → ℂ := fun w ↦ qLog q w + 1
@@ -277,7 +246,11 @@ theorem rescale_qLogFun :
     fun z hz ↦ (meromorphicOn_qLog hq z hz).add (_root_.MeromorphicAt.const 1 z)
   have hres : rescale q (qLogFun q hq) = ofMeromorphicOnUnits hh₂ := by
     refine rescale_ofMeromorphicOnUnits q (fun z hz ↦ meromorphicOn_qLog hq z hz) hh₂ fun z ↦ ?_
-    filter_upwards [eventually_multTheta_ne_zero q hq z] with w hw
+    have ht : Tendsto (Units.val : ℂˣ → ℂ) (𝓝[≠] z) (𝓝[≠] (z : ℂ)) :=
+      tendsto_nhdsWithin_iff.2
+        ⟨Units.continuous_val.continuousAt.mono_left nhdsWithin_le_nhds,
+          eventually_nhdsWithin_of_forall fun _ hw ↦ Units.val_injective.ne hw⟩
+    filter_upwards [ht.eventually (eventually_multTheta_ne_zero hq z.ne_zero)] with w hw
     exact qLog_mul_left hq q.ne_zero w.ne_zero hw
   rw [hres, qLogFun_eq_ofMeromorphicOnUnits]
   simp only [ofMeromorphicOnUnits_def, ← map_one (algebraMap ℂ (MeromorphicFunction ℂˣ)),

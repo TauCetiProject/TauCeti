@@ -69,6 +69,18 @@ theorem rescale_symm_apply (q : ℂˣ) (f : MeromorphicFunction ℂˣ) (z : ℂ�
     (rescale q).symm f z = f (q⁻¹ * z) := by
   rw [rescale_symm, rescale_apply]
 
+/-- Composing two rescalings rescales by the product of the parameters. -/
+-- Not `@[simp]`: `map_mul` and `AlgEquiv.mul_apply` rewrite `rescale (c * d) f` back to
+-- `rescale c (rescale d f)`.
+theorem rescale_rescale (c d : ℂˣ) (f : MeromorphicFunction ℂˣ) :
+    rescale c (rescale d f) = rescale (c * d) f := by
+  rw [← AlgEquiv.mul_apply, ← map_mul]
+
+/-- Any two rescaling automorphisms commute. -/
+theorem rescale_comm (c d : ℂˣ) (f : MeromorphicFunction ℂˣ) :
+    rescale c (rescale d f) = rescale d (rescale c f) := by
+  rw [rescale_rescale, mul_comm, ← rescale_rescale]
+
 /-- A function is fixed by rescaling exactly when it is constant along each orbit of the shift. -/
 theorem rescale_eq_self_iff_forall_zpow (q : ℂˣ) (f : MeromorphicFunction ℂˣ) :
     rescale q f = f ↔ ∀ (n : ℤ) (z : ℂˣ), f (q ^ n * z) = f z := by
@@ -125,6 +137,10 @@ theorem rescale_restrictRatFunc_X (c : ℂˣ) :
       algebraMap ℂ (MeromorphicFunction ℂˣ) (c : ℂ) * restrictRatFunc RatFunc.X := by
   rw [rescale_restrictRatFunc, RatFunc.rescale_X, map_mul, ← _root_.RatFunc.algebraMap_eq_C,
     AlgHom.commutes]
+
+/-- The punctured-plane coordinate `restrictRatFunc RatFunc.X` is nonzero. -/
+theorem restrictRatFunc_X_ne_zero : restrictRatFunc RatFunc.X ≠ 0 :=
+  (map_ne_zero restrictRatFunc).mpr RatFunc.X_ne_zero
 
 /-- The action of nonzero complex scalars on the meromorphic function field is faithful. -/
 theorem rescale_injective : Function.Injective rescale := by
