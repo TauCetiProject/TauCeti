@@ -11,6 +11,7 @@ import TauCeti.Algebra.Module.Torsion.Free.Basic
 import TauCeti.NumberTheory.ArithmeticDirichletSeries.Convergence
 import TauCeti.NumberTheory.NumberField.Global.InfinityType.Units
 import TauCeti.NumberTheory.NumberField.Units.Basic
+import TauCeti.RingTheory.Localization.Integer
 import TauCeti.Topology.Algebra.InfiniteSum.SubgroupOrbit
 
 /-!
@@ -159,25 +160,24 @@ theorem unitOrbitTerm_smul (μ : AlgebraicInfinityType K) (s : ℂ) (u : (𝓞 K
         unitOrbitTerm μ s x := by
   have hux : u • x = Units.map (algebraMap (𝓞 K) K).toMonoidHom u * x :=
     Units.ext (by simp [Units.smul_def, Algebra.smul_def])
-  have hN : |(Algebra.norm ℚ ((u • x : Kˣ) : K) : ℝ)| = |(Algebra.norm ℚ (x : K) : ℝ)| := by
-    rw [Units.val_smul]
-    exact_mod_cast Units.abs_norm_smul u (x : K)
-  rw [unitOrbitTerm, unitOrbitTerm, hN, hux, map_mul, Units.val_mul, mul_assoc]
+  rw [unitOrbitTerm, unitOrbitTerm, Units.abs_norm_val_smul, hux, map_mul, Units.val_mul,
+    mul_assoc]
 
 /-- If `μ` is trivial on `Γ`, the summand is constant on `Γ`-orbits. -/
 theorem unitOrbitTerm_smul_of_le_ker {μ : AlgebraicInfinityType K} {Γ : Subgroup (𝓞 K)ˣ}
     (hμ : Γ ≤ (μ.embeddingCharacter.comp (Units.map (algebraMap (𝓞 K) K).toMonoidHom)).ker)
     (s : ℂ) {γ : (𝓞 K)ˣ} (hγ : γ ∈ Γ) (x : Kˣ) :
     unitOrbitTerm μ s (γ • x) = unitOrbitTerm μ s x := by
-  rw [unitOrbitTerm_smul, show μ.embeddingCharacter _ = 1 from hμ hγ, Units.val_one, one_mul]
+  have h1 : μ.embeddingCharacter (Units.map (algebraMap (𝓞 K) K).toMonoidHom γ) = 1 :=
+    (MonoidHom.comp_apply _ _ γ).symm.trans (MonoidHom.mem_ker.mp (hμ hγ))
+  rw [unitOrbitTerm_smul, h1, Units.val_one, one_mul]
 
 /-- **The absolute value of the summand.** If `μ` has constant conjugate sum `w`, the summand at
 `λ` has absolute value `|N(λ)| ^ (w / 2 - Re s)`. -/
 theorem norm_unitOrbitTerm {μ : AlgebraicInfinityType K} {w : ℤ}
     (hw : ∀ σ : K →+* ℂ, μ σ + μ (conjugate σ) = w) (s : ℂ) (x : Kˣ) :
     ‖unitOrbitTerm μ s x‖ = |(Algebra.norm ℚ (x : K) : ℝ)| ^ ((w : ℝ) / 2 - s.re) := by
-  have hN : 0 < |(Algebra.norm ℚ (x : K) : ℝ)| :=
-    abs_pos.mpr (Rat.cast_ne_zero.mpr (Algebra.norm_ne_zero_iff.mpr x.ne_zero))
+  have hN : 0 < |(Algebra.norm ℚ (x : K) : ℝ)| := abs_pos.mpr (by simp)
   rw [unitOrbitTerm, norm_mul,
     AlgebraicInfinityType.norm_embeddingCharacter_of_forall_add_apply_conjugate_eq μ hw,
     Complex.norm_cpow_eq_rpow_re_of_pos hN, Complex.neg_re, ← Real.rpow_add hN, sub_eq_add_neg]
@@ -188,11 +188,9 @@ theorem indicator_unitOrbitTerm_smul {μ : AlgebraicInfinityType K}
     (s : ℂ) {γ : (𝓞 K)ˣ} (hγ : γ ∈ Γ) (x : Kˣ) :
     (unitOrbitSupport Γ Λ t).indicator (unitOrbitTerm μ s) (γ • x) =
       (unitOrbitSupport Γ Λ t).indicator (unitOrbitTerm μ s) x := by
-  by_cases hx : x ∈ unitOrbitSupport Γ Λ t
-  · rw [Set.indicator_of_mem hx, Set.indicator_of_mem ((smul_mem_unitOrbitSupport_iff hγ).mpr hx),
-      unitOrbitTerm_smul_of_le_ker hμ s hγ]
-  · rw [Set.indicator_of_notMem hx,
-      Set.indicator_of_notMem (fun h ↦ hx ((smul_mem_unitOrbitSupport_iff hγ).mp h))]
+  classical
+  simp only [Set.indicator_apply, smul_mem_unitOrbitSupport_iff hγ,
+    unitOrbitTerm_smul_of_le_ker hμ s hγ]
 
 /-! ### The series -/
 
@@ -273,21 +271,10 @@ theorem summable_norm_indicator_unitOrbitTerm [Γ.FiniteIndex] (hΛ : IsFraction
   -- `g` is invariant under all units, since `B` is and `|N(u)| = 1`.
   have hg (u : (𝓞 K)ˣ) (x : Kˣ) : g (u • x) = g x := by
     have hB : u • x ∈ B ↔ x ∈ B := by
-      have hu1 :
-          algebraMap (𝓞 K) K ((u⁻¹ : (𝓞 K)ˣ) : 𝓞 K) * algebraMap (𝓞 K) K (u : 𝓞 K) = 1 := by
-        rw [← map_mul, Units.inv_mul, map_one]
-      refine ⟨fun ⟨z, hz⟩ ↦ ⟨(u⁻¹ : (𝓞 K)ˣ) * z, ?_⟩, fun ⟨z, hz⟩ ↦ ⟨u * z, ?_⟩⟩
-      · rw [Units.val_smul, Units.smul_def, Algebra.smul_def] at hz
-        rw [map_mul, hz]
-        linear_combination ((d : K) * x) * hu1
-      · rw [map_mul, hz, Units.val_smul, Units.smul_def, Algebra.smul_def, mul_left_comm]
-    have hN : |(Algebra.norm ℚ ((u • x : Kˣ) : K) : ℝ)| = |(Algebra.norm ℚ (x : K) : ℝ)| := by
-      rw [Units.val_smul]
-      exact_mod_cast Units.abs_norm_smul u (x : K)
-    simp only [g]
-    by_cases hx : x ∈ B
-    · rw [Set.indicator_of_mem hx, Set.indicator_of_mem (hB.mpr hx), hN]
-    · rw [Set.indicator_of_notMem hx, Set.indicator_of_notMem (mt hB.mp hx)]
+      simp only [B, Set.mem_ofPred_eq, Units.val_smul, mul_smul_comm,
+        IsLocalization.isInteger_units_smul_iff]
+    classical
+    simp only [g, Set.indicator_apply, hB, Units.abs_norm_val_smul]
   have : Γ.IsFiniteRelIndex ⊤ :=
     ⟨by rw [Subgroup.relIndex_top_right]; exact Subgroup.index_ne_zero⟩
   have hgΓ : Summable fun q : MulAction.orbitRel.Quotient Γ Kˣ ↦ g q.out :=
@@ -298,7 +285,7 @@ theorem summable_norm_indicator_unitOrbitTerm [Γ.FiniteIndex] (hΛ : IsFraction
   simp only [g]
   by_cases hq : q.out ∈ unitOrbitSupport Γ Λ t
   · rw [Set.indicator_of_mem hq, norm_unitOrbitTerm hw,
-      Set.indicator_of_mem (show q.out ∈ B from hdS _ hq)]
+      Set.indicator_of_mem (by simpa [B] using hdS _ hq)]
     simp only [σ, neg_sub]
     exact le_rfl
   · rw [Set.indicator_of_notMem hq, norm_zero]

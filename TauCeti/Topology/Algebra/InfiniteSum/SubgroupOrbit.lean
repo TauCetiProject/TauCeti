@@ -76,7 +76,8 @@ theorem hasSum_orbitRelQuotient_of_le (hHK : H ≤ K) [H.IsFiniteRelIndex K] {f 
       nsmul_eq_mul]
   have hF : HasSum (fun ω ↦ H.relIndex K • F ω) (∑' q, (F ∘ π) q) := by
     simpa only [hcard] using hsum.hasSum.nsmul_natCard_fiber hfin
-  rw [show (fun q ↦ f q.out) = F ∘ π from funext hfπ]
+  have hfF : (fun q ↦ f q.out) = F ∘ π := funext hfπ
+  rw [hfF]
   convert hsum.hasSum using 1
   exact (hF.unique (HasSum.const_smul (H.relIndex K) (Summable.of_norm hs).hasSum)).symm
 

@@ -139,8 +139,7 @@ theorem summable_indicator_isInteger_abs_norm_rpow_of_one_lt {d : 𝓞 K} (hd : 
   have hval (ω : T) : |(Algebra.norm ℚ (ω.val.out : K) : ℝ)| ^ (-σ) =
       |(Algebra.norm ℚ (d : K) : ℝ)| ^ σ *
         (Ideal.absNorm ((I ω : Ideal (𝓞 K))) : ℝ) ^ (-σ) := by
-    have hd' : 0 < |(Algebra.norm ℚ (d : K) : ℝ)| :=
-      abs_pos.mpr (Rat.cast_ne_zero.mpr (Algebra.norm_ne_zero_iff.mpr (by simpa using hd)))
+    have hd' : 0 < |(Algebra.norm ℚ (d : K) : ℝ)| := abs_pos.mpr (by simpa using hd)
     have hN : (Ideal.absNorm ((I ω : Ideal (𝓞 K))) : ℝ) =
         |(Algebra.norm ℚ (d : K) : ℝ)| * |(Algebra.norm ℚ (ω.val.out : K) : ℝ)| := by
       rw [Ideal.absNorm_span_singleton, ← abs_mul, ← Rat.cast_mul, ← map_mul, ← hy,
