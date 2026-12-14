@@ -22,8 +22,9 @@ with prescribed source (compare Kerodon Example 4.4.1.11).
 * `SSet.Edge.exists_compStruct_of_hasLiftingProperty_horn₂₂`,
   `SSet.Edge.exists_edge_of_hasLiftingProperty_horn₁₁`: lifting against `Λ[2, 2] ⟶ Δ[2]` and
   `Λ[1, 1] ⟶ Δ[1]`, in terms of edges and `2`-simplices.
-* `SSet.Edge.isEquivalence_map_iff_of_rightFibration`: a right fibration from a quasicategory
-  reflects equivalences.
+* `SSet.Edge.isEquivalence_map_iff_of_rightFibration` and
+  `SSet.Edge.isEquivalence_map_iff_of_leftFibration`: both right and left fibrations from
+  quasicategories reflect equivalences.
 * `SSet.RightFibration.hasLift_of_isEquivalence`: a right fibration lifts equivalences with
   prescribed source.
 
@@ -150,6 +151,13 @@ theorem isEquivalence_map_iff_of_rightFibration [Quasicategory X] (q : X ⟶ Y)
     rw [← Category.comp_id (homMk w.toTruncated), ← h₁, ← Category.assoc, h₂, Category.id_comp]
   rw [isEquivalence_iff_isIso]
   exact ⟨homMk v.toTruncated, by rw [← hwe, h₂], h₁⟩
+
+/-- Left fibrations out of quasicategories reflect equivalences. -/
+theorem isEquivalence_map_iff_of_leftFibration [Quasicategory X] (q : X ⟶ Y)
+    [LeftFibration q] {x y : X _⦋0⦌} (e : Edge x y) :
+    (e.map q).IsEquivalence ↔ e.IsEquivalence := by
+  rw [← isEquivalence_opEquiv_iff (e.map q), isEquivalence_iff_of_edge_eq (opEquiv_map_edge e q),
+    isEquivalence_map_iff_of_rightFibration, isEquivalence_opEquiv_iff]
 
 end Edge
 
