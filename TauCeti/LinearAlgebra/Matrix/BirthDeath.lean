@@ -7,6 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.Matrix.Communication
 public import TauCeti.LinearAlgebra.Matrix.DetailedBalance
+public import TauCeti.LinearAlgebra.Matrix.TwoStateGenerator
 
 import TauCeti.Data.Fin.Basic
 
@@ -57,6 +58,8 @@ rate vanishes and the generator is not irreducible.
   total mass `1` is `TauCeti.birthDeathLaw`, whatever the signs of the rates.
 * `TauCeti.stationary_iff_eq_birthDeathLaw`: with nonnegative birth rates and positive death
   rates, `TauCeti.birthDeathLaw` is the unique stationary probability vector.
+* `TauCeti.twoStateGenerator_eq_birthDeathGenerator`: the two-state generator is the
+  birth-death generator on `Fin (1 + 1)` with constant rates.
 
 ## References
 
@@ -130,6 +133,13 @@ theorem birthDeathGenerator_apply_self (i : Fin (N + 1)) :
 theorem birthDeathGenerator_apply_of_ne {i j : Fin (N + 1)} (hij : i ≠ j)
     (hb : (j : ℕ) ≠ i + 1) (hd : (i : ℕ) ≠ j + 1) : birthDeathGenerator N b d i j = 0 := by
   simp [birthDeathGenerator_apply, hij, hb, hd]
+
+/-- The two-state generator is the birth-death generator on `Fin (1 + 1)` with the constant birth
+rate `a` and the constant death rate `b`. -/
+theorem twoStateGenerator_eq_birthDeathGenerator (a b : R) :
+    twoStateGenerator a b = birthDeathGenerator 1 (fun _ ↦ a) (fun _ ↦ b) := by
+  ext i j
+  fin_cases i <;> fin_cases j <;> simp [birthDeathGenerator_apply]
 
 end Generator
 

@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Complex.Exponential
 public import Mathlib.Analysis.Normed.Algebra.MatrixExponential
 public import TauCeti.LinearAlgebra.Matrix.TwoStateGenerator
 
+import Mathlib.Analysis.Matrix.Normed
 import TauCeti.Analysis.Normed.Algebra.Exponential
 import TauCeti.Analysis.Normed.Algebra.NilpotentExponential
 
@@ -37,6 +38,8 @@ algebraic formulas hold for every real `t`.
   `TauCeti.exp_smul_twoStateGenerator_apply_zero_one`,
   `TauCeti.exp_smul_twoStateGenerator_apply_one_zero`,
   `TauCeti.exp_smul_twoStateGenerator_apply_one_one`: the entries of `exp (t • Q)`.
+* `TauCeti.exp_smul_twoStateGenerator_apply`: the entry `(i, j)` of `exp (t • Q)` when
+  `a + b ≠ 0`, for variable indices.
 
 ## References
 
@@ -59,18 +62,20 @@ theorem exp_smul_twoStateGenerator (a b t : ℝ) (hab : a + b ≠ 0) :
       1 + ((1 - Real.exp (-((a + b) * t))) / (a + b)) • twoStateGenerator a b := by
   refine (exp_smul_of_mul_self_eq_smul (neg_ne_zero.mpr hab) (twoStateGenerator_mul_self a b)
     t).trans ?_
-  rw [← Real.exp_eq_exp_ℝ, neg_mul, div_neg, ← neg_div, neg_sub]
+  rw [← Real.exp_eq_exp_ℝ, neg_mul]
+  congr 2
+  field
 
 /-- For real `a`, `b` with `a + b = 0` and every real `t`, `exp (t • Q) = 1 + t • Q` with
 `Q = twoStateGenerator a b`. -/
 theorem exp_smul_twoStateGenerator_of_add_eq_zero {a b : ℝ} (hab : a + b = 0) (t : ℝ) :
     exp (t • twoStateGenerator a b) = 1 + t • twoStateGenerator a b := by
   refine exp_eq_one_add_of_sq_eq_zero ℝ ?_
-  rw [smul_pow, sq (twoStateGenerator a b), twoStateGenerator_mul_self, hab, neg_zero, zero_smul,
-    smul_zero]
+  rw [smul_pow, sq (twoStateGenerator a b), twoStateGenerator_mul_self]
+  simp [hab]
 
 /-- The entry `(i, j)` of `exp (t • twoStateGenerator a b)` when `a + b ≠ 0`. -/
-private theorem exp_smul_twoStateGenerator_apply {a b : ℝ} (hab : a + b ≠ 0) (t : ℝ)
+theorem exp_smul_twoStateGenerator_apply {a b : ℝ} (hab : a + b ≠ 0) (t : ℝ)
     (i j : Fin 2) :
     exp (t • twoStateGenerator a b) i j = (1 : Matrix (Fin 2) (Fin 2) ℝ) i j +
       (1 - Real.exp (-((a + b) * t))) / (a + b) * twoStateGenerator a b i j := by
