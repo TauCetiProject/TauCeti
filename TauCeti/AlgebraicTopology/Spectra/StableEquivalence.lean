@@ -8,7 +8,7 @@ module
 public import TauCeti.AlgebraicTopology.Spectra.OmegaSpectrum
 public import TauCeti.AlgebraicTopology.Spectra.PullbackHom
 import TauCeti.AlgebraicTopology.SimplicialSet.AnodyneExtensions.Cylinder
-import TauCeti.AlgebraicTopology.SimplicialSet.Pointed.Tensor
+import TauCeti.AlgebraicTopology.SimplicialSet.Pointed.AddBasepoint
 
 /-!
 # Stable equivalences of symmetric spectra

@@ -7,7 +7,7 @@ module
 
 public import Mathlib.CategoryTheory.Limits.Shapes.Pullback.IsPullback.Basic
 public import Mathlib.CategoryTheory.MorphismProperty.Limits
-public import TauCeti.AlgebraicTopology.SimplicialSet.Pointed.Basic
+public import TauCeti.AlgebraicTopology.SimplicialSet.Pointed.Smash.Basic
 
 import Mathlib.AlgebraicTopology.SimplicialSet.Monomorphisms
 -- The degreewise formulas below compute through the native undercategory presentation.
@@ -30,6 +30,7 @@ stable under cobase change, such as monomorphisms and anodyne extensions.
 * `PointedSSet.addBasepoint`: adjoin a disjoint basepoint to a simplicial set.
 * `PointedSSet.addBasepointHomEquiv`: based maps from `K₊` are unpointed maps from `K`.
 * `PointedSSet.addBasepointForgetAdjunction`: the adjunction `(-)₊ ⊣ forget`.
+* `PointedSSet.addBasepointZeroIso`: adjoining a basepoint to `Δ[0]` gives the smash unit.
 -/
 
 public section
@@ -228,5 +229,35 @@ lemma addBasepoint_map_right_mem (W : MorphismProperty SSet.{u})
 instance mono_addBasepoint_map_right {K L : SSet.{u}} (f : K ⟶ L) [Mono f] :
     Mono (addBasepoint.map f).right :=
   addBasepoint_map_right_mem (MorphismProperty.monomorphisms SSet.{u}) (.infer_property f)
+
+open MonoidalCategory
+open scoped Simplicial
+
+/-- Adjoining a disjoint basepoint to the zero-simplex gives the unit of the smash product. -/
+noncomputable def addBasepointZeroIso :
+    addBasepoint.obj (Δ[0] : SSet.{u}) ≅ 𝟙_ PointedSSet.{u} := by
+  let f : addBasepoint.obj (Δ[0] : SSet.{u}) ⟶ 𝟙_ PointedSSet.{u} :=
+    (addBasepointHomEquiv _ _).symm
+      { app := fun n ↦ ↾fun _ ↦ tensorUnitSimplex n
+        naturality := fun _ _ g ↦ by ext _; exact (map_tensorUnitSimplex g).symm }
+  have (n : SimplexCategoryᵒᵖ) : IsIso (f.right.app n) := by
+    rw [isIso_iff_bijective]
+    constructor
+    · intro a b h
+      cases a <;> cases b
+      · rfl
+      · have h' := h.symm
+        simp [f] at h'
+      · simp [f] at h
+      · congr 1
+        exact SSet.stdSimplex.objEquiv.injective (Subsingleton.elim _ _)
+    · intro y
+      rcases eq_point_or_eq_tensorUnitSimplex y with rfl | rfl
+      · exact ⟨none, by simp [f]⟩
+      · exact ⟨some (SSet.stdSimplex.const 0 0 n), by simp [f]⟩
+  -- Forgetting the basepoint sends an under-category morphism to its right component.
+  have : IsIso f := (isIso_iff_of_reflects_iso _ (Under.forget _)).1
+    (show IsIso f.right from NatIso.isIso_of_isIso_app _)
+  exact asIso f
 
 end TauCeti.PointedSSet

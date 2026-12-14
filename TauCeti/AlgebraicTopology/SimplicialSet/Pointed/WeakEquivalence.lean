@@ -1,0 +1,56 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.AlgebraicTopology.SimplicialSet.Pointed.Smash.Basic
+public import TauCeti.AlgebraicTopology.SimplicialSet.WeakEquivalence
+import TauCeti.AlgebraicTopology.SimplicialSet.Realization.PiZero
+
+/-!
+# Weak equivalences of pointed simplicial sets
+
+The two vertices of the smash unit lie in distinct connected components. Hence a map to
+the smash unit from the initial pointed simplicial set cannot induce a weak equivalence
+on underlying simplicial sets.
+-/
+
+public section
+
+open CategoryTheory Limits MonoidalCategory HomotopicalAlgebra
+open SSet.modelCategoryQuillen
+
+namespace TauCeti.PointedSSet
+
+/-- No map from the point to the pointed zero-sphere is a weak equivalence, since it misses
+the non-basepoint component. -/
+lemma not_weakEquivalence_of_isInitial {K : PointedSSet.{0}} (hK : IsInitial K)
+    (f : K ⟶ 𝟙_ PointedSSet.{0}) : ¬WeakEquivalence f.right := by
+  intro hf
+  let T := 𝟙_ PointedSSet.{0}
+  let n := Opposite.op (SimplexCategory.mk 0)
+  obtain ⟨c, hc⟩ := (SSet.bijective_mapπ₀_of_weakEquivalence f.right).surjective
+    (SSet.π₀.mk (tensorUnitSimplex n))
+  obtain ⟨x, rfl⟩ := SSet.π₀.mk_surjective c
+  rw [SSet.mapπ₀_mk] at hc
+  have he : f = Under.homMk (SSet.stdSimplex.isTerminalObj₀.from K.right ≫ T.hom)
+      (by rw [← Category.assoc, SSet.stdSimplex.isTerminalObj₀.hom_ext
+        (K.hom ≫ SSet.stdSimplex.isTerminalObj₀.from K.right) (𝟙 _)]; simp) :=
+    hK.hom_ext _ _
+  have hpt : f.right.app n x = T.point n := by
+    rw [he]
+    exact hom_app T _ _
+  rw [hpt] at hc
+  classical
+  let discr : T.right ⟶ (Functor.const SimplexCategoryᵒᵖ).obj Bool :=
+    { app := fun m ↦ ↾fun y ↦ decide (y = tensorUnitSimplex m)
+      naturality := fun m l g ↦ by
+        ext y
+        rcases eq_point_or_eq_tensorUnitSimplex y with rfl | rfl <;> simp [T, eq_comm] }
+  have hd := congrArg (SSet.homConstEquiv _ _ discr) hc
+  rw [SSet.homConstEquiv_apply_mk, SSet.homConstEquiv_apply_mk] at hd
+  simp [discr, T, n, eq_comm] at hd
+
+end TauCeti.PointedSSet

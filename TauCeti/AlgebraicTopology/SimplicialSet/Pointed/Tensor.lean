@@ -203,33 +203,4 @@ noncomputable def simplicialTensorCotensorAdjunction (K : SSet.{u}) :
     simplicialTensor.obj K ⊣ simplicialCotensor.obj (Opposite.op K) :=
   ihom.adjunction (addBasepoint.obj K)
 
-open scoped Simplicial
-
-/-- Adjoining a disjoint basepoint to the zero-simplex gives the unit of the smash product. -/
-noncomputable def addBasepointZeroIso :
-    addBasepoint.obj (Δ[0] : SSet.{u}) ≅ 𝟙_ PointedSSet.{u} := by
-  let f : addBasepoint.obj (Δ[0] : SSet.{u}) ⟶ 𝟙_ PointedSSet.{u} :=
-    (addBasepointHomEquiv _ _).symm
-      { app := fun n ↦ ↾fun _ ↦ tensorUnitSimplex n
-        naturality := fun _ _ g ↦ by ext _; exact (map_tensorUnitSimplex g).symm }
-  have (n : SimplexCategoryᵒᵖ) : IsIso (f.right.app n) := by
-    rw [isIso_iff_bijective]
-    constructor
-    · intro a b h
-      cases a <;> cases b
-      · rfl
-      · have h' := h.symm
-        simp [f] at h'
-      · simp [f] at h
-      · congr 1
-        exact SSet.stdSimplex.objEquiv.injective (Subsingleton.elim _ _)
-    · intro y
-      rcases eq_point_or_eq_tensorUnitSimplex y with rfl | rfl
-      · exact ⟨none, by simp [f]⟩
-      · exact ⟨some (SSet.stdSimplex.const 0 0 n), by simp [f]⟩
-  -- Forgetting the basepoint sends an under-category morphism to its right component.
-  have : IsIso f := (isIso_iff_of_reflects_iso _ (Under.forget _)).1
-    (show IsIso f.right from NatIso.isIso_of_isIso_app _)
-  exact asIso f
-
 end TauCeti.PointedSSet
