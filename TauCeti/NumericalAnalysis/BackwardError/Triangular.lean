@@ -8,8 +8,7 @@ module
 public import TauCeti.NumericalAnalysis.BackwardError.Residual
 public import TauCeti.Analysis.Matrix.SkeelCondition
 public import Mathlib.LinearAlgebra.Matrix.Block
-import Mathlib.Order.Interval.Finset.Fin
-import TauCeti.Algebra.BigOperators.Fin
+import TauCeti.Data.Fin.Basic
 
 /-!
 # Backward error of triangular solves
@@ -123,11 +122,7 @@ private theorem exists_add_mulVec_eq_of_rows {T : Matrix (Fin n) (Fin n) ℝ} {b
     have hrow : ((T + Matrix.of fun i j ↦ T i j * φ i j) *ᵥ x) i = ∑ j, f j := by
       simp only [mulVec, dotProduct, f]
       exact Finset.sum_congr rfl fun j _ ↦ by rw [Matrix.add_apply, of_apply]; ring
-    have hzero : ∀ j ∈ Finset.univ, j ∉ Finset.Iic i → f j = 0 := fun j _ hj ↦ by
-      simp [f, hT (lt_of_not_ge (by simpa using hj))]
-    -- split off the diagonal term; the terms below it are the sum over `Fin i`
-    rw [hrow, ← Finset.sum_subset (Finset.subset_univ _) hzero, ← Finset.insert_Iio,
-      Finset.sum_insert Finset.notMem_Iio_self, ← Fin.sum_castLE_eq_sum_Iio]
+    rw [hrow, Fin.sum_univ_eq_sum_castLE_add i f (fun j hj ↦ by simp [f, hT hj])]
     simp only [f, φ, Fin.val_castLE, Fin.is_lt, lt_irrefl, dite_true, dite_false]
     rw [heq i]
     ring
