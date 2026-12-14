@@ -214,6 +214,7 @@ theorem hasDerivAt_cpow_mul_regularizedGeneralizedHypergeometric {γ : ℂ} {a b
   rw [thetaShift_apply] at hθ
   rw [hF.deriv] at hθ
   have hq : z ^ (γ - 1) = z ^ (γ - 1 - 1) * z := by
+    -- Write the exponent as a sum `(γ - 1 - 1) + 1`, so that `cpow_add` splits off `z ^ 1`.
     conv_lhs => rw [show γ - 1 = γ - 1 - 1 + 1 by ring]
     rw [cpow_add _ _ (slitPlane_ne_zero hz), cpow_one]
   refine (((hasDerivAt_id z).cpow_const hz).mul hF).congr_deriv ?_
@@ -234,6 +235,8 @@ theorem iteratedDeriv_cpow_mul_16_3_4 {γ : ℂ} {a b : Multiset ℂ} (h : a.car
       refine (hasDerivAt_cpow_mul_regularizedGeneralizedHypergeometric h hw.1 ?_).congr_deriv ?_
       · rw [hgDomain_congr_card (b' := (γ - k) ::ₘ b) (a := a) (b := γ ::ₘ b) rfl (by simp)]
         exact hw.2
+      -- The derivative of the `k`-th member has exponent `γ - k - 1`; the tower states it with
+      -- the cast index `γ - ↑(k + 1)` of the `(k + 1)`-st member, so align the two.
       rw [show γ - k - 1 = γ - ((k + 1 : ℕ) : ℂ) by push_cast; ring]
   simpa using htower ⟨hz, hz'⟩
 

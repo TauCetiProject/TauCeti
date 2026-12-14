@@ -50,6 +50,8 @@ with no condition on the lower parameters.
 * `Complex.add_one_mul_prod_map_add_mul_regularizedHGFunCoeff_add_one`,
   `Complex.add_one_mul_prod_mul_regularizedHGFunCoeff_add_one` — the coefficient recurrence
   `(n + 1) ∏ (bⱼ + n) cₙ₊₁ = ∏ (aᵢ + n) cₙ`, valid for all parameters.
+* `Complex.mul_regularizedHGFunCoeff_cons_left` — the coefficient relation
+  `(n + a₀) cₙ(a₀, 𝐚; 𝐛) = a₀ cₙ(a₀ + 1, 𝐚; 𝐛)` for an upper parameter, for all parameters.
 * `Complex.regularizedHGFunCoeff_shift_bottom`, `Complex.regularizedHGFunCoeff_succ_shift_top`,
   `Complex.hasSum_regularizedHGFunCoeff_shift_bottom`,
   `Complex.hasSum_regularizedHGFunCoeff_shift_top` — the two shift relations of the regularized
@@ -269,6 +271,20 @@ theorem regularizedHGFunCoeff_cons_cons (a₀ b₀ : ℂ) (a b : Multiset ℂ) (
       regularizedHGFunCoeff a b n * (ascPochhammer ℂ n).eval a₀ / Gamma (b₀ + n) := by
   simp only [regularizedHGFunCoeff, Multiset.map_cons, Multiset.prod_cons]
   ring
+
+/-- The coefficient relation for an upper parameter `a₀` of the regularized hypergeometric series:
+`(n + a₀) cₙ(a₀, 𝐚; 𝐛) = a₀ cₙ(a₀ + 1, 𝐚; 𝐛)`, both sides containing the Pochhammer symbol
+`(a₀)ₙ₊₁`. -/
+theorem mul_regularizedHGFunCoeff_cons_left (a₀ : ℂ) (a b : Multiset ℂ) (n : ℕ) :
+    (n + a₀) * regularizedHGFunCoeff (a₀ ::ₘ a) b n =
+      a₀ * regularizedHGFunCoeff ((a₀ + 1) ::ₘ a) b n := by
+  -- `(n + a₀) (a₀)ₙ = a₀ (a₀ + 1)ₙ`, both being `(a₀)ₙ₊₁`.
+  have hpoch : (n + a₀) * (ascPochhammer ℂ n).eval a₀ = a₀ * (ascPochhammer ℂ n).eval (a₀ + 1) := by
+    simpa only [mul_comm, add_comm] using (ascPochhammer_eval_succ n a₀).symm
+  simp only [regularizedHGFunCoeff, Multiset.map_cons, Multiset.prod_cons]
+  rw [mul_div_assoc', mul_div_assoc']
+  congr 1
+  linear_combination (a.map (ascPochhammer ℂ n).eval).prod * hpoch
 
 /-- The shift relation raising a lower parameter, for the coefficients of the regularized
 hypergeometric series and all parameters: the `n`-th coefficient of `𝐅(a₁, 𝐚; b₀, 𝐛; ·)` is
