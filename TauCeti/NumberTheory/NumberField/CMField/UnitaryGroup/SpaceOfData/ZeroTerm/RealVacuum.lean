@@ -7,7 +7,6 @@ module
 
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.ZeroTerm.Adapted
 import TauCeti.Analysis.HeisenbergModel.Fock.GaussianGrowth
-import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.FiniteRestriction
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.RealCoordinates.Matrix
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.ProductsAndTransport
 
@@ -78,9 +77,10 @@ theorem IsAdapted.map_projReal_eq_integral (hg : D.IsAdapted g t)
         ∂Fock.measure (InfinitePlace E × p) := by
   classical
   set F := D.adelicFramesAt g t
-  have hF : F.1ᴴ * F.1 = 1 := (isAdapted_iff.1 hg).conjTranspose_mul_self
-  have h_card : Fintype.card n = Fintype.card ((p ⊕ p) ⊕ n₀) := by
-    rw [Fintype.card_sum, Fintype.card_sum, D.card_eq]
+  have hF := Φ.conjTranspose_realMatrix_mul_self (isAdapted_iff.1 hg).conjTranspose_mul_self
+  have h_card : Fintype.card (InfinitePlace E × n) =
+      Fintype.card (InfinitePlace E × ((p ⊕ p) ⊕ n₀)) := by
+    rw [Fintype.card_prod, Fintype.card_prod, Fintype.card_sum, Fintype.card_sum, D.card_eq]
     ring
   set G : (InfinitePlace E × ((p ⊕ p) ⊕ n₀) → ℂ) → Y :=
     fun y ↦ S (W.dataHeisenbergRep s (F.adelicMulVec (W.realVec y)) f)
@@ -96,17 +96,17 @@ theorem IsAdapted.map_projReal_eq_integral (hg : D.IsAdapted g t)
     rw [← adelicSplitEquiv_realVec, ← adelicSplitEquiv_realVec, adelicSplitEquiv_apply,
       adelicSplitEquiv_apply]
     ext ((i | i) | i) : 2 <;> simp
-  have hmp := Φ.measurePreserving_realMatrix_mulVec hF h_card
-  rw [projReal_apply, map_realIntegrated_eq_integral_realVec]
-  simp_rw [ReproducingModel.vacuum_apply]
-  rw [← hmp.map_eq, integral_map hmp.aemeasurable (by fun_prop)]
-  simp_rw [Φ.gaussian_realMatrix_mulVec hF, realVec_realMatrix_mulVec]
-  rw [Fock.integral_gaussian_smul_eq_integral_integral e₁ hG hC]
+  have hmp := Fock.measurePreserving_mulVec_of_conjTranspose_mul_self hF h_card
+  rw [map_projReal_eq_integral_realVec, ← hmp.map_eq, integral_map hmp.aemeasurable (by fun_prop)]
+  simp_rw [Fock.gaussian_mulVec_of_conjTranspose_mul_self hF, realVec_realMatrix_mulVec]
+  rw [Fock.integral_gaussian_smul_eq_integral_integral e₁
+    (Fock.integrable_gaussian.smul_bdd _ hG.aestronglyMeasurable (.of_forall hC))]
   refine integral_congr_ae (.of_forall fun c ↦ ?_)
   simp_rw [mul_comm (Fock.gaussian _ c), mul_smul]
-  rw [Fock.integral_gaussian_smul_eq_integral_integral e₂ (by fun_prop)
-    (C := ‖Fock.gaussian _ c‖ * (‖S‖ * ‖f‖)) fun y ↦ (norm_smul_le _ _).trans
-      (mul_le_mul_of_nonneg_left (hC _) (norm_nonneg _))]
+  rw [Fock.integral_gaussian_smul_eq_integral_integral e₂
+    (Fock.integrable_gaussian.smul_bdd (‖Fock.gaussian _ c‖ * (‖S‖ * ‖f‖))
+      (by fun_prop : Continuous _).aestronglyMeasurable (.of_forall fun y ↦ (norm_smul_le _ _).trans
+        (mul_le_mul_of_nonneg_left (hC _) (norm_nonneg _))))]
   refine integral_congr_ae (.of_forall fun b ↦ integral_congr_ae (.of_forall fun w ↦ ?_))
   simp only [G, h_split, smul_smul]
   congr 1
@@ -132,11 +132,6 @@ theorem IsAdapted.map_apply_dataWeilRep_projReal_eq_integral (hT : D.IsMixedLaw 
               (W.dataWeilRep s h₄ h₇ g f))) ∂Fock.measure (InfinitePlace E × p) := by
   classical
   set tInv := ((↑t.1⁻¹ : Matrix p p (InfiniteAdeleRing E))ᴴ, (↑t.2⁻¹ : Matrix p p 𝔸ᶠ[E])ᴴ)
-  have h_proj (u : W.spaceOfData s₀) :
-      ∫ w, Fock.gaussian _ w • M (W.dataHeisenbergRep s₀ (W.realVec w) u)
-        ∂Fock.measure (InfinitePlace E × n₀) = M (W.projReal s₀ u) := by
-    rw [projReal_apply, map_realIntegrated_eq_integral_realVec]
-    simp_rw [ReproducingModel.vacuum_apply]
   have h_inner (c b : InfinitePlace E × p → ℂ) :
       ∫ w, (Fock.gaussian _ c * Fock.gaussian _ b * Fock.gaussian _ w) •
         M (T (tInv.adelicMulVec (W.realVec x)) (W.dataWeilRep s h₄ h₇ g
@@ -147,7 +142,7 @@ theorem IsAdapted.map_apply_dataWeilRep_projReal_eq_integral (hT : D.IsMixedLaw 
         (Fock.heisenbergDatum 1 (x + (x + c)) b * (Fock.gaussian _ c * Fock.gaussian _ b)) •
           M (W.projReal s₀ (T (tInv.adelicMulVec (W.realVec (x + c)))
             (W.dataWeilRep s h₄ h₇ g f))) := by
-    rw [← h_proj, ← integral_smul]
+    rw [map_projReal_eq_integral_realVec, ← integral_smul]
     refine integral_congr_ae (.of_forall fun w ↦ ?_)
     dsimp only
     rw [hT.apply_dataWeilRep_dataHeisenbergRep_adelicFramesAt, ← W.realVec_add, ← W.realVec_add,
@@ -190,12 +185,8 @@ theorem IsAdapted.apply_dataWeilRep_projReal_of_isMixedLaw (hT : D.IsMixedLaw W 
         (W.realVec a)) (W.dataWeilRep s h₄ h₇ g (W.projReal s f)) =
       Fock.gaussian _ a ^ 2 • W.projReal s₀ (T 0 (W.dataWeilRep s h₄ h₇ g (W.projReal s f))) := by
   have h_zero := hg.map_apply_dataWeilRep_projReal_eq_integral W h₄ h₇ hT 0 (W.projReal s₀) f
-  -- The Gaussian is the vacuum of the Fock model, so it is `1` at `0`.
-  have h_gauss : Fock.gaussian (InfinitePlace E × p) 0 = 1 := by
-    classical
-    exact (Fock.isVacuum_gaussian (ε := 1)).apply_zero
   simp only [realVec_zero, Prod.adelicMulVec_apply, Prod.fst_zero, Prod.snd_zero, mulVec_zero,
-    Prod.mk_zero_zero, projReal_projReal, h_gauss, one_pow, one_smul] at h_zero
+    Prod.mk_zero_zero, projReal_projReal, Fock.gaussian_zero, one_pow, one_smul] at h_zero
   rw [h_zero]
   simpa only [ContinuousLinearMap.id_apply, Prod.adelicMulVec_apply] using
     hg.map_apply_dataWeilRep_projReal_eq_integral W h₄ h₇ hT a (.id ℂ _) f

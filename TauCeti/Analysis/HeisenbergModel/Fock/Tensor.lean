@@ -181,12 +181,11 @@ theorem boxProd_polyVector (P : MvPolynomial ι₁ ℂ) (Q : MvPolynomial ι₂ 
 
 omit [DecidableEq ι] [DecidableEq ι₁] [DecidableEq ι₂] in
 variable (e) in
-/-- A Gaussian integral of a bounded continuous function splits along a splitting
-`e : ι₁ ⊕ ι₂ ≃ ι` of the coordinates into iterated Gaussian integrals:
-`∫ e(y) G(y) dμ(y) = ∫ ∫ e(y₁) e(y₂) G(y₁, y₂) dμ(y₂) dμ(y₁)`. Here `G` is continuous and
-bounded by `C`. -/
+/-- A Gaussian integral splits along a splitting `e : ι₁ ⊕ ι₂ ≃ ι` of the coordinates into
+iterated Gaussian integrals: `∫ e(y) G(y) dμ(y) = ∫ ∫ e(y₁) e(y₂) G(y₁, y₂) dμ(y₂) dμ(y₁)`, when
+`e · G` is integrable. -/
 theorem integral_gaussian_smul_eq_integral_integral {Y : Type*} [NormedAddCommGroup Y]
-    [NormedSpace ℂ Y] {G : (ι → ℂ) → Y} (hG : Continuous G) {C : ℝ} (hC : ∀ y, ‖G y‖ ≤ C) :
+    [NormedSpace ℂ Y] {G : (ι → ℂ) → Y} (hG : Integrable (fun y ↦ gaussian ι y • G y) (measure ι)) :
     ∫ y, gaussian ι y • G y ∂measure ι =
       ∫ y₁, ∫ y₂, (gaussian ι₁ y₁ * gaussian ι₂ y₂) • G (coordSumEquiv ι₁ ι₂ e (y₁, y₂))
         ∂measure ι₂ ∂measure ι₁ := by
@@ -196,12 +195,9 @@ theorem integral_gaussian_smul_eq_integral_integral {Y : Type*} [NormedAddCommGr
   rw [(coordSum he).integral_eq_integral_prod (μ₁ := measure ι₁) (μ₂ := measure ι₂),
     integral_prod]
   · simp only [coordSum_equiv, gaussian_coordSumEquiv]
-  · have h_int : Integrable (fun x : (ι₁ → ℂ) × (ι₂ → ℂ) ↦ gaussian ι₁ x.1 * gaussian ι₂ x.2)
-        ((measure ι₁).prod (measure ι₂)) :=
-      integrable_gaussian.mul_prod integrable_gaussian
-    refine (h_int.smul_bdd C (hG.comp (coordSum he).equiv.continuous).aestronglyMeasurable
-      (.of_forall fun x ↦ hC _)).congr (.of_forall fun x ↦ ?_)
-    simp [Pi.smul_apply', gaussian_coordSumEquiv]
+  · exact ((coordSum he).measurePreserving_equiv (μ := measure ι) (μ₁ := measure ι₁)
+      (μ₂ := measure ι₂)).integrable_comp_emb
+        (coordSum he).equiv.toMeasurableEquiv.measurableEmbedding |>.2 hG
 
 end Splitting
 

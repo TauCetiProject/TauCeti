@@ -6,8 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.RealCoordinates
-import TauCeti.Analysis.HeisenbergModel.Transport
-import TauCeti.LinearAlgebra.Matrix.DotProduct
 
 /-!
 # The real matrix of a matrix over the infinite adeles
@@ -15,9 +13,9 @@ import TauCeti.LinearAlgebra.Matrix.DotProduct
 Let `E` be a CM field with a CM type `Φ`. A matrix `M` over `E_∞` acts on the real coordinates
 `ℂ^{Φ × m}` through its **real matrix**, the block diagonal complex matrix whose block at the
 infinite place `w` is `Φ_w(M_w)`. The real coordinates `κ` of Weil data carry the real matrix to
-`M`, and a real matrix with orthonormal columns keeps the Gaussian of the Fock model; when it is
-square it preserves the Fock measure. These are the changes of variables that move integrals over
-the real coordinates to the coordinates of a unitary frame.
+`M`, and the real matrix is multiplicative and commutes with the conjugate transpose, so a matrix
+`M` with `Mᴴ M = 1` has a real matrix with orthonormal columns. These are the changes of variables
+that move integrals over the real coordinates to the coordinates of a unitary frame.
 
 ## Main definitions
 
@@ -25,9 +23,12 @@ the real coordinates to the coordinates of a unitary frame.
 
 ## Main results
 
-* `TauCeti.CMType.conjTranspose_realMatrix_mul_realMatrix`: `Φ(M)ᴴ Φ(N) = Φ(Mᴴ N)`.
-* `TauCeti.CMType.gaussian_realMatrix_mulVec`, `TauCeti.CMType.measurePreserving_realMatrix_mulVec`:
-  for `Mᴴ M = 1` the real matrix keeps the Gaussian and, for square `M`, the Fock measure.
+* `TauCeti.CMType.realMatrix_mul`, `TauCeti.CMType.conjTranspose_realMatrix`,
+  `TauCeti.CMType.realMatrix_one`: `Φ(M N) = Φ(M) Φ(N)`, `Φ(M)ᴴ = Φ(Mᴴ)` and `Φ(1) = 1`.
+* `TauCeti.CMType.conjTranspose_realMatrix_mul_self`: for `Mᴴ M = 1`, the real matrix has
+  orthonormal columns, so it keeps the Gaussian and, for square `M`, the Fock measure
+  (`TauCeti.Fock.gaussian_mulVec_of_conjTranspose_mul_self`,
+  `TauCeti.Fock.measurePreserving_mulVec_of_conjTranspose_mul_self`).
 * `TauCeti.WeilData.realCoord_realMatrix_mulVec`, `TauCeti.WeilData.realVec_realMatrix_mulVec`:
   `κ(Φ(M) y) = M κ(y)`, and the same for real vectors.
 
@@ -36,14 +37,13 @@ the real coordinates to the coordinates of a unitary frame.
 Ported from `New.Space.Splitting.realMatrix`, `New.Space.Splitting.realMatrix_mulVec_apply` and
 `New.Space.Splitting.realVec_realMatrix_mulVec` in `src/Lib/Weil/MixedModel/RealTheta.lean` of
 https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6` (Apache 2.0,
-descended from https://github.com/lsernau/grh-lean). The source builds the real matrix from
-Mathlib's `Matrix.blockDiagonal`; here it is defined entrywise.
+descended from https://github.com/lsernau/grh-lean).
 -/
 
 public section
 noncomputable section
 
-open Matrix NumberField MeasureTheory
+open Matrix NumberField
 open scoped NumberField.AdeleRing ComplexConjugate
 
 namespace TauCeti
@@ -51,91 +51,65 @@ namespace TauCeti
 namespace CMType
 
 variable {E : Type*} [Field E] [NumberField E] [IsCMField E] (Φ : CMType E)
-  [DecidableEq (InfinitePlace E)] {n m : Type*} [Fintype m]
+  [DecidableEq (InfinitePlace E)] {n m : Type*}
 
-/-- The **real matrix** of an adelic matrix `M` over `E_∞`: the block diagonal complex matrix on
-`ℂ^{Φ × m} → ℂ^{Φ × n}` whose block at the infinite place `w` is `Φ_w(M_w)`. -/
+/-- The **real matrix** of a matrix `M` over `E_∞`: the block diagonal complex matrix on
+`ℂ^{Φ × m} → ℂ^{Φ × n}` whose block at the infinite place `w` is `Φ_w(M_w)`. It is Mathlib's
+`Matrix.blockDiagonal` of the blocks `Φ_w(M_w)`, with rows and columns reindexed from `n × Φ` to
+`Φ × n`. -/
 def realMatrix (M : Matrix n m (InfiniteAdeleRing E)) :
     Matrix (InfinitePlace E × n) (InfinitePlace E × m) ℂ :=
-  fun x y ↦ if x.1 = y.1 then Φ.infiniteAdeleToComplex x.1 (M x.2 y.2) else 0
+  reindex (Equiv.prodComm n _) (Equiv.prodComm m _)
+    (blockDiagonal fun w ↦ M.map (Φ.infiniteAdeleToComplex w))
 
-omit [NumberField E] [IsCMField E] [Fintype m] in
+omit [NumberField E] [IsCMField E] in
 theorem realMatrix_apply (M : Matrix n m (InfiniteAdeleRing E)) (x : InfinitePlace E × n)
     (y : InfinitePlace E × m) :
-    Φ.realMatrix M x y = if x.1 = y.1 then Φ.infiniteAdeleToComplex x.1 (M x.2 y.2) else 0 :=
-  (rfl)
+    Φ.realMatrix M x y = if x.1 = y.1 then Φ.infiniteAdeleToComplex x.1 (M x.2 y.2) else 0 := by
+  obtain ⟨w, i⟩ := x
+  obtain ⟨v, j⟩ := y
+  simp [realMatrix, blockDiagonal_apply]
 
 omit [IsCMField E] in
 /-- The real matrix of `M` acts at the place `w` as `Φ_w(M_w)`. -/
-theorem realMatrix_mulVec_apply (M : Matrix n m (InfiniteAdeleRing E))
+theorem realMatrix_mulVec_apply [Fintype m] (M : Matrix n m (InfiniteAdeleRing E))
     (y : InfinitePlace E × m → ℂ) (w : InfinitePlace E) (i : n) :
     (Φ.realMatrix M *ᵥ y) (w, i) = ∑ j, Φ.infiniteAdeleToComplex w (M i j) * y (w, j) := by
   simp only [mulVec, dotProduct, realMatrix_apply, Fintype.sum_prod_type, ite_mul, zero_mul]
   rw [Finset.sum_eq_single w (fun v _ hv ↦ by simp [Ne.symm hv]) (by simp)]
   simp
 
-omit [Fintype m] in
-/-- The real matrix of `Mᴴ N` is `realMatrix(M)ᴴ realMatrix(N)`. -/
-theorem conjTranspose_realMatrix_mul_realMatrix [Fintype n] {k : Type*}
-    (M : Matrix n m (InfiniteAdeleRing E)) (N : Matrix n k (InfiniteAdeleRing E)) :
-    (Φ.realMatrix M)ᴴ * Φ.realMatrix N = Φ.realMatrix (Mᴴ * N) := by
-  ext ⟨w, i⟩ ⟨w', j⟩
-  simp only [Matrix.mul_apply, conjTranspose_apply, realMatrix_apply, Fintype.sum_prod_type]
-  rw [Finset.sum_eq_single w (fun v _ hv ↦ by simp [hv]) (by simp)]
-  by_cases hw : w = w'
-  · subst hw
-    simp [map_sum, CMType.infiniteAdeleToComplex_star, -CMType.infiniteAdeleToComplex_apply]
-  · simp [hw]
+omit [IsCMField E] in
+/-- The real matrix is multiplicative: `Φ(M N) = Φ(M) Φ(N)`. -/
+@[simp]
+theorem realMatrix_mul [Fintype m] {k : Type*} (M : Matrix n m (InfiniteAdeleRing E))
+    (N : Matrix m k (InfiniteAdeleRing E)) :
+    Φ.realMatrix (M * N) = Φ.realMatrix M * Φ.realMatrix N := by
+  simp only [realMatrix, reindex_apply, submatrix_mul_equiv, ← blockDiagonal_mul, Matrix.map_mul]
 
-omit [NumberField E] [IsCMField E] [Fintype m] in
+/-- The real matrix commutes with the conjugate transpose: `Φ(M)ᴴ = Φ(Mᴴ)`. -/
+@[simp]
+theorem conjTranspose_realMatrix (M : Matrix n m (InfiniteAdeleRing E)) :
+    (Φ.realMatrix M)ᴴ = Φ.realMatrix Mᴴ := by
+  have h (w : InfinitePlace E) : (M.map (Φ.infiniteAdeleToComplex w))ᴴ =
+      Mᴴ.map (Φ.infiniteAdeleToComplex w) :=
+    (conjTranspose_map _ (Φ.infiniteAdeleToComplex_star w)).symm
+  simp only [realMatrix, conjTranspose_reindex, blockDiagonal_conjTranspose, h]
+
+omit [NumberField E] [IsCMField E] in
 /-- The real matrix of the identity is the identity. -/
 @[simp]
 theorem realMatrix_one [DecidableEq n] :
     Φ.realMatrix (1 : Matrix n n (InfiniteAdeleRing E)) = 1 := by
-  ext ⟨w, i⟩ ⟨w', j⟩
-  rw [realMatrix_apply, Matrix.one_apply, Matrix.one_apply]
-  by_cases hw : w = w' <;> by_cases hij : i = j <;>
-    simp [hw, hij, -CMType.infiniteAdeleToComplex_apply]
+  simp only [realMatrix, Matrix.map_one _ (map_zero _) (map_one _), reindex_apply]
+  rw [← Pi.one_def, blockDiagonal_one, submatrix_one_equiv]
 
-variable [Fintype n] [DecidableEq m]
-
-/-- For a matrix `M` over `E_∞` with `Mᴴ M = 1`, the real matrix of `M` keeps the Gaussian of the
-Fock model. -/
-theorem gaussian_realMatrix_mulVec {M : Matrix n m (InfiniteAdeleRing E)} (hM : Mᴴ * M = 1)
-    (y : InfinitePlace E × m → ℂ) :
-    Fock.gaussian (InfinitePlace E × n) (Φ.realMatrix M *ᵥ y) =
-      Fock.gaussian (InfinitePlace E × m) y := by
-  have h_sq (x : InfinitePlace E × n → ℂ) : ∑ i, (‖x i‖ : ℂ) ^ 2 = star x ⬝ᵥ x := by
-    simp [dotProduct, RCLike.conj_mul]
-  have h_sq' (x : InfinitePlace E × m → ℂ) : ∑ i, (‖x i‖ : ℂ) ^ 2 = star x ⬝ᵥ x := by
-    simp [dotProduct, RCLike.conj_mul]
-  rw [Fock.gaussian_apply, Fock.gaussian_apply, h_sq, h_sq',
-    ← star_dotProduct_conjTranspose_mul_mulVec, conjTranspose_realMatrix_mul_realMatrix, hM,
-    realMatrix_one, one_mulVec]
-
-/-- For a matrix `M` over `E_∞` with `Mᴴ M = 1` between index sets of the same size, the real
-matrix of `M` carries the Fock measure to the Fock measure. -/
-theorem measurePreserving_realMatrix_mulVec {M : Matrix n m (InfiniteAdeleRing E)}
-    (hM : Mᴴ * M = 1) (h_card : Fintype.card n = Fintype.card m) :
-    MeasurePreserving (Φ.realMatrix M *ᵥ ·) (Fock.measure (InfinitePlace E × m))
-      (Fock.measure (InfinitePlace E × n)) := by
-  classical
-  have h_left : (Φ.realMatrix M)ᴴ * Φ.realMatrix M = 1 := by
-    rw [conjTranspose_realMatrix_mul_realMatrix, hM, realMatrix_one]
-  have h_right : Φ.realMatrix M * (Φ.realMatrix M)ᴴ = 1 :=
-    (mul_eq_one_comm_of_card_eq _ _ _ (by simp [h_card])).1 h_left
-  let φ : (InfinitePlace E × m → ℂ) ≃ₜ+ (InfinitePlace E × n → ℂ) :=
-    { toFun := (Φ.realMatrix M *ᵥ ·)
-      invFun := ((Φ.realMatrix M)ᴴ *ᵥ ·)
-      left_inv y := by simp only [mulVec_mulVec, h_left, one_mulVec]
-      right_inv y := by simp only [mulVec_mulVec, h_right, one_mulVec]
-      map_add' := mulVec_add _
-      continuous_toFun := continuous_const.matrix_mulVec continuous_id
-      continuous_invFun := continuous_const.matrix_mulVec continuous_id }
-  exact ReproducingModel.measurePreserving_of_vacuum (φ := φ)
-    (β := Fock.heisenbergDatum (1 : InfinitePlace E × n → ℤˣ))
-    (β' := Fock.heisenbergDatum (1 : InfinitePlace E × m → ℤˣ)) _ _
-    (gaussian_realMatrix_mulVec Φ hM)
+/-- For a matrix `M` over `E_∞` with `Mᴴ M = 1`, the real matrix of `M` has orthonormal columns:
+`Φ(M)ᴴ Φ(M) = 1`. -/
+theorem conjTranspose_realMatrix_mul_self [Fintype n] [DecidableEq m]
+    {M : Matrix n m (InfiniteAdeleRing E)} (hM : Mᴴ * M = 1) :
+    (Φ.realMatrix M)ᴴ * Φ.realMatrix M = 1 := by
+  rw [conjTranspose_realMatrix, ← realMatrix_mul, hM, realMatrix_one]
 
 end CMType
 
