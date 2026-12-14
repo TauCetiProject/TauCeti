@@ -17,6 +17,7 @@ import Mathlib.Algebra.BigOperators.Ring.Finset
 import Mathlib.LinearAlgebra.Matrix.Dual
 import Mathlib.Tactic.Ring
 import TauCeti.Algebra.BigOperators.Finprod
+import TauCeti.GroupTheory.Coset.Basic
 
 /-!
 # Stabiliser-weighted pairings, level traces and Hecke adjoints on orbit spaces
@@ -328,33 +329,19 @@ theorem levelTrace_comp_map_of_subset_mul {H H' V U : Subgroup G} (hH' : H' ≤ 
     (h : orbitRel.Quotient H α → M) :
     levelTrace H U h ∘ Setoid.map_of_le (MulAction.orbitRel_le_of_subgroup_le hVU) =
       levelTrace H' V (h ∘ Setoid.map_of_le (MulAction.orbitRel_le_of_subgroup_le hH')) := by
-  -- the map on cosets induced by the inclusion `V ≤ U`
-  let φ : V ⧸ H'.subgroupOf V → U ⧸ H.subgroupOf U :=
-    Quotient.map' (Subgroup.inclusion hVU) fun a b hab ↦ by
-      rw [QuotientGroup.leftRel_apply, Subgroup.mem_subgroupOf] at hab ⊢
-      exact hH' hab
-  have hφ (v : V) : φ ⟦v⟧ = ⟦Subgroup.inclusion hVU v⟧ := (rfl)
-  have hbij : Function.Bijective φ := by
-    refine ⟨fun c d hcd ↦ ?_, fun c ↦ ?_⟩
-    · induction c using QuotientGroup.induction_on with | H a => ?_
-      induction d using QuotientGroup.induction_on with | H b => ?_
-      rw [hφ, hφ, QuotientGroup.eq, Subgroup.mem_subgroupOf] at hcd
-      rw [QuotientGroup.eq, Subgroup.mem_subgroupOf]
-      exact hinf ⟨by simp [mul_mem], by simpa using hcd⟩
-    · induction c using QuotientGroup.induction_on with | H u => ?_
-      obtain ⟨v, hv, k, hk, hvk⟩ := hcover u.property
-      refine ⟨⟦⟨v, hv⟩⟧, ?_⟩
-      rw [hφ, QuotientGroup.eq, Subgroup.mem_subgroupOf]
-      simpa [← hvk] using hk
   funext p
   induction p using Quotient.inductionOn with
   | h x =>
     rw [Function.comp_apply, TauCeti.Setoid.map_of_le_mk, levelTrace_mk, levelTrace_mk,
-      ← finsum_comp_equiv (Equiv.ofBijective φ hbij)]
+      ← finsum_comp_equiv (Equiv.ofBijective _
+        (Subgroup.quotientSubgroupOfEmbeddingOfLE_comp_quotientSubgroupOfMapOfLE_bijective hH' hVU
+          hinf hcover))]
     refine finsum_congr fun c ↦ ?_
     induction c using QuotientGroup.induction_on with
     | H v =>
-      simp only [Equiv.ofBijective_apply, hφ, orbitOfCosetTranslate_mk, Function.comp_apply,
+      simp only [Equiv.ofBijective_apply, Function.comp_apply,
+        Subgroup.quotientSubgroupOfMapOfLE_apply_mk,
+        Subgroup.quotientSubgroupOfEmbeddingOfLE_apply_mk, orbitOfCosetTranslate_mk,
         TauCeti.Setoid.map_of_le_mk, Subgroup.coe_inclusion]
 
 /-- **The level trace is equivariant under translation.** If conjugation by `g` carries `V` to
@@ -597,15 +584,10 @@ theorem heckeOperator_comp_map_of_le {V U : Subgroup G} (hle : V ≤ U) {g : G}
     (f : orbitRel.Quotient U α → M) :
     heckeOperator V g (f ∘ Setoid.map_of_le (MulAction.orbitRel_le_of_subgroup_le hle)) =
       heckeOperator U g f ∘ Setoid.map_of_le (MulAction.orbitRel_le_of_subgroup_le hle) := by
-  have hcover' : (U : Set G) ⊆ (V : Set G) * (U ⊓ ConjAct.toConjAct g • U : Subgroup G) :=
-    fun u hu ↦ by
-      obtain ⟨v, hv, k, hk, rfl⟩ := hcover hu
-      -- `k = v⁻¹ (v k)` lies in `U` as well
-      have hkU : k ∈ U := by simpa using mul_mem (inv_mem (hle hv)) hu
-      exact ⟨v, hv, k, ⟨hkU, hk⟩, rfl⟩
   rw [heckeOperator, heckeOperator, levelTrace_comp_map_of_subset_mul
     (inf_le_inf hle (Subgroup.pointwise_smul_le_pointwise_smul_iff.mpr hle)) hle
-    (le_inf inf_le_left ((inf_le_inf_left V inf_le_right).trans hinf)) hcover']
+    (le_inf inf_le_left ((inf_le_inf_left V inf_le_right).trans hinf))
+    (Subgroup.subset_mul_inf_of_subset_mul hle hcover)]
   congr 1
   funext q
   induction q using Quotient.inductionOn with
@@ -634,33 +616,18 @@ theorem levelTrace_heckeOperator {V U : Subgroup G} (hle : V ≤ U) {g : G}
     Subgroup.isFiniteRelIndex_of_le_right _ inf_le_left
   have : (U ⊓ ConjAct.toConjAct g • U).IsFiniteRelIndex U :=
     Subgroup.isFiniteRelIndex_of_le_left U hVgU
-  -- the conjugates by `g⁻¹` of `U ∩ gUg⁻¹` and `V ∩ gVg⁻¹`
-  have hK : ConjAct.toConjAct g⁻¹ • (U ⊓ ConjAct.toConjAct g • U) =
-      ConjAct.toConjAct g⁻¹ • U ⊓ U := by
-    rw [Subgroup.smul_inf, smul_smul, ← map_mul, inv_mul_cancel, map_one, one_smul]
-  have hK' : ConjAct.toConjAct g⁻¹ • (V ⊓ ConjAct.toConjAct g • V) =
-      ConjAct.toConjAct g⁻¹ • V ⊓ V := by
-    rw [Subgroup.smul_inf, smul_smul, ← map_mul, inv_mul_cancel, map_one, one_smul]
   -- the hypotheses of the base change from `U` to `g⁻¹ U g ∩ U` of the trace from `V`
   have hinf' : ConjAct.toConjAct g⁻¹ • (U ⊓ ConjAct.toConjAct g • U) ⊓ V ≤
       ConjAct.toConjAct g⁻¹ • (V ⊓ ConjAct.toConjAct g • V) := by
-    rw [hK, hK']
+    rw [conjAct_inv_smul_inf_conjAct_smul, conjAct_inv_smul_inf_conjAct_smul]
     exact le_inf (le_trans (by rw [inf_comm, ← inf_assoc]; exact inf_le_left) hinf)
       inf_le_right
+  -- `U ⊆ V (U ∩ g⁻¹Ug)`, inverted
   have hcover' : (U : Set G) ⊆
-      (ConjAct.toConjAct g⁻¹ • (U ⊓ ConjAct.toConjAct g • U) : Subgroup G) * (V : Set G) :=
-    fun u hu ↦ by
-      obtain ⟨v, hv, k, hk, hvk⟩ := hcover (inv_mem hu)
-      beta_reduce at hvk
-      -- `u = k⁻¹ v⁻¹`, and `k⁻¹ = u v` lies in `U` as well
-      have hkU : k⁻¹ ∈ U := by
-        rw [eq_inv_mul_of_mul_eq hvk, mul_inv_rev, inv_inv, inv_inv]
-        exact mul_mem hu (hle hv)
-      refine ⟨k⁻¹, ?_, v⁻¹, inv_mem hv, ?_⟩
-      · rw [SetLike.mem_coe, hK]
-        exact Subgroup.mem_inf.mpr ⟨inv_mem (SetLike.mem_coe.mp hk), hkU⟩
-      · beta_reduce
-        rw [← mul_inv_rev, hvk, inv_inv]
+      (ConjAct.toConjAct g⁻¹ • (U ⊓ ConjAct.toConjAct g • U) : Subgroup G) * (V : Set G) := by
+    rw [conjAct_inv_smul_inf_conjAct_smul, inf_comm, ← Set.inv_subset_inv, mul_inv_rev,
+      inv_coe_set, inv_coe_set, inv_coe_set]
+    exact Subgroup.subset_mul_inf_of_subset_mul hle hcover
   -- both sides are traces from `V ∩ gVg⁻¹` to `U`, by base change, translation and transitivity
   rw [heckeOperator, levelTrace_levelTrace inf_le_left hle, heckeOperator]
   conv_rhs => rw [← Function.comp_assoc,

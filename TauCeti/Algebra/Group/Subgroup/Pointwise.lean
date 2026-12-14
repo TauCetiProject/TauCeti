@@ -36,8 +36,9 @@ form of that computation: every element of `H ⊔ K` is a product `x * t` with `
 * `TauCeti.map_conj_eq_conj_smul`: the image of `H` under the inner automorphism of `s` is
   `MulAut.conj s • H`, which converts Mathlib's statements phrased with `Subgroup.map`, such as
   `MulAction.stabilizer_smul_eq_stabilizer_map_conj` and `Ideal.inertia_smul`, to this convention.
-* `TauCeti.conjAct_inv_smul_inf_conjAct_smul_le`: the intersection `U ∩ gUg⁻¹`, conjugated back
-  by `g⁻¹`, lies in `U`.
+* `TauCeti.conjAct_inv_smul_inf_conjAct_smul`, `TauCeti.conjAct_inv_smul_inf_conjAct_smul_le`: the
+  intersection `U ∩ gUg⁻¹`, conjugated back by `g⁻¹`, is `g⁻¹Ug ∩ U`, so it lies in `U`.
+* `Subgroup.subset_mul_inf_of_subset_mul`: if `V ≤ U` and `U ⊆ V K`, then `U ⊆ V (U ∩ K)`.
 * `Subgroup.mem_sup_of_right_le_normalizer_left`: if `K` normalizes `H`, an element of `H ⊔ K` is
   a product of an element of `H` followed by an element of `K`.
 * `Subgroup.conj_smul_eq_of_conj_smul_subgroupOf_eq`: subgroups of `L` that are conjugate inside
@@ -88,11 +89,16 @@ instance {α : Type*} [Group α] [MulDistribMulAction α G] (a : α) (H : Subgro
     Finite (a • H : Subgroup G) :=
   Finite.of_equiv _ (Subgroup.equivSMul a H).toEquiv
 
+/-- The intersection of `U` with its conjugate `gUg⁻¹`, translated back by `g⁻¹`, is
+`g⁻¹Ug ∩ U`. -/
+theorem conjAct_inv_smul_inf_conjAct_smul (U : Subgroup G) (g : G) :
+    ConjAct.toConjAct g⁻¹ • (U ⊓ ConjAct.toConjAct g • U) = ConjAct.toConjAct g⁻¹ • U ⊓ U := by
+  rw [Subgroup.smul_inf, map_inv, inv_smul_smul]
+
 /-- The intersection of `U` with its conjugate `gUg⁻¹`, translated back by `g⁻¹`, lies in `U`. -/
 theorem conjAct_inv_smul_inf_conjAct_smul_le (U : Subgroup G) (g : G) :
-    ConjAct.toConjAct g⁻¹ • (U ⊓ ConjAct.toConjAct g • U) ≤ U := by
-  rw [Subgroup.smul_inf, map_inv, inv_smul_smul]
-  exact inf_le_right
+    ConjAct.toConjAct g⁻¹ • (U ⊓ ConjAct.toConjAct g • U) ≤ U :=
+  (conjAct_inv_smul_inf_conjAct_smul U g).trans_le inf_le_right
 
 /-- Two elements of the same left coset `g • (H : Set G)` satisfy `x⁻¹ * y ∈ H`. -/
 @[to_additive /-- Two elements of the same left additive coset `g +ᵥ (H : Set G)` satisfy
@@ -127,6 +133,14 @@ theorem mem_sup_of_right_le_normalizer_left (hLE : K ≤ normalizer (H : Set G))
     g ∈ H ⊔ K ↔ ∃ x ∈ H, ∃ t ∈ K, x * t = g := by
   rw [← SetLike.mem_coe, coe_mul_of_right_le_normalizer_left H K hLE, Set.mem_mul]
   simp only [SetLike.mem_coe]
+
+/-- If `V ≤ U` and `U` is covered by the products `V K`, then it is covered by the products
+`V (U ∩ K)`: in `u = v k` with `v ∈ V`, also `k = v⁻¹ u` lies in `U`. -/
+theorem subset_mul_inf_of_subset_mul {U V : Subgroup G} (hle : V ≤ U)
+    (h : (U : Set G) ⊆ V * K) : (U : Set G) ⊆ V * (U ⊓ K : Subgroup G) := by
+  intro u hu
+  obtain ⟨v, hv, k, hk, rfl⟩ := h hu
+  exact ⟨v, hv, k, ⟨by simpa using mul_mem (inv_mem (hle hv)) hu, hk⟩, rfl⟩
 
 /-- A point lies in the translate `H • t` of a set `t` by a subgroup `H` exactly when some element
 of `H` moves it into `t`. -/
