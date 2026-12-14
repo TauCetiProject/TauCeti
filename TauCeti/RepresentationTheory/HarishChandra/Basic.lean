@@ -43,6 +43,12 @@ the second adjunction applies whenever `p` is invertible in `k`.
 * `Rep.harishChandraResIndAdjunction k P π hπ`: `*R^G_{L⊂P} ⊣ R^G_{L⊂P}`, for `P` of finite index
   and `ker π` finite of invertible order.
 
+## Main statements
+
+* `Rep.isLeftAdjoint_harishChandraRes`, `Rep.isRightAdjoint_harishChandraInd`: for `P` of finite
+  index and `ker π` finite of order a unit in `k`, Harish-Chandra restriction is a left adjoint
+  and Harish-Chandra induction is a right adjoint.
+
 ## References
 
 * O. Dudas and J. Michel, *Lectures on finite reductive groups and their representations*
@@ -248,5 +254,38 @@ theorem harishChandraResIndAdjunction_counit_app_hom_apply (M : Rep.{max w u v} 
       (coe_kerInvariantsFunctor_map_hom_apply π hπ _ v))
 
 end Finite
+
+section IsUnit
+
+variable [P.FiniteIndex] [Finite π.ker]
+
+/-- **Harish-Chandra restriction is a left adjoint** when `P` has finite index in `G` and the
+kernel of `π` is finite of order a unit in `k`. Its right adjoint is Harish-Chandra induction, by
+`Rep.harishChandraResIndAdjunction`; this form asks for no `Fintype`, `DecidableRel` or
+`Invertible` data. For a finite `p`-group kernel and `p` a unit in `k`, the hypothesis is
+`IsPGroup.isUnit_natCard`. -/
+theorem isLeftAdjoint_harishChandraRes (h : IsUnit (Nat.card π.ker : k)) :
+    (harishChandraRes.{w} k P π hπ).IsLeftAdjoint := by
+  classical
+  let _ : Fintype π.ker := Fintype.ofFinite _
+  let _ : Invertible (Fintype.card π.ker : k) :=
+    (Nat.card_eq_fintype_card (α := π.ker) ▸ h).invertible
+  exact (harishChandraResIndAdjunction.{w} k P π hπ).isLeftAdjoint
+
+include hπ in
+/-- **Harish-Chandra induction is a right adjoint** when `P` has finite index in `G` and the
+surjection `π` has finite kernel of order a unit in `k`. Its left adjoint is Harish-Chandra
+restriction, by `Rep.harishChandraResIndAdjunction`; this form asks for no `Fintype`,
+`DecidableRel` or `Invertible` data. Harish-Chandra induction is a left adjoint with no hypothesis
+on `P` or `k`, by `Rep.harishChandraIndResAdjunction`. -/
+theorem isRightAdjoint_harishChandraInd (h : IsUnit (Nat.card π.ker : k)) :
+    (harishChandraInd.{w} k P π).IsRightAdjoint := by
+  classical
+  let _ : Fintype π.ker := Fintype.ofFinite _
+  let _ : Invertible (Fintype.card π.ker : k) :=
+    (Nat.card_eq_fintype_card (α := π.ker) ▸ h).invertible
+  exact (harishChandraResIndAdjunction.{w} k P π hπ).isRightAdjoint
+
+end IsUnit
 
 end Rep
