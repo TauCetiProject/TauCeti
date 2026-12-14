@@ -742,12 +742,6 @@ theorem
   gcongr
   exact le_self_add
 
-/-- A bound `x ≤ P λ` on a quantity of the coefficients is the bound `P` for the same quantity of
-the coefficients divided by `λ > 0`. -/
-private theorem inv_mul_le_of_le_mul_of_pos {x P lam : ℝ} (hlam : 0 < lam) (h : x ≤ P * lam) :
-    lam⁻¹ * x ≤ P :=
-  (inv_mul_le_iff₀ hlam).2 (h.trans_eq (mul_comm _ _))
-
 /-- **The global Schauder estimate for a nonpositive potential, normalized by the ellipticity
 constant.** Let `0 < α < 1` and let `Ω ⊆ ℝ^{n+1}` be a bounded set with `C^{2,α}` boundary
 (`Set.HasC2HolderBoundary`). Let `ratio`, `L`, `M` and `B` be given. Then there is a constant `C`,
@@ -816,24 +810,25 @@ exists_abs_le_and_holderOnWith_iteratedFDeriv_two_closure_of_add_fderiv_add_mul_
       exact (le_inv_mul_iff₀ hlamR).2 (hEll z hz ξ))
     (fun z hz ξ => by
       simp only [Pi.smul_apply, Matrix.toQuadraticForm'_smul, _root_.smul_apply, smul_eq_mul]
-      exact inv_mul_le_of_le_mul_of_pos hlamR ((hEll' z hz ξ).trans_eq (by ring)))
+      exact (inv_mul_le_iff₀' hlamR).2 ((hEll' z hz ξ).trans_eq (by ring)))
     (fun i j => ((hL i j).smul t).mono_const (hcancel L).le)
     (fun z hz i j => by
       simp only [Pi.smul_apply, Matrix.smul_apply, smul_eq_mul, abs_mul, abs_of_pos ht]
-      exact inv_mul_le_of_le_mul_of_pos hlamR (hM z hz i j))
+      exact (inv_mul_le_iff₀' hlamR).2 (hM z hz i j))
     ((hHb.smul t).mono_const (hcancel B).le)
     (fun z hz => by
       simp only [Pi.smul_apply, norm_smul, Real.norm_of_nonneg ht.le]
-      exact inv_mul_le_of_le_mul_of_pos hlamR (hb z hz))
+      exact (inv_mul_le_iff₀' hlamR).2 (hb z hz))
     ((hHc.smul t).mono_const (hcancel B).le)
     (fun z hz => by
       simp only [Pi.smul_apply, smul_eq_mul, abs_mul, abs_of_pos ht]
-      exact inv_mul_le_of_le_mul_of_pos hlamR (hc z hz))
+      exact (inv_mul_le_iff₀' hlamR).2 (hc z hz))
     (fun z hz => mul_nonpos_of_nonneg_of_nonpos ht.le (hc0 z hz)) hU hΩU hu hu0 hV hK₁
     (fun z hz => by
-      rw [congrFun (sum_smul_fderiv_fderiv_add_fderiv_add_mul_smul_coefficients t a b c u) z,
-        Pi.smul_apply, smul_eq_mul, abs_mul, abs_of_pos ht, hdiv, div_eq_inv_mul]
-      exact mul_le_mul_of_nonneg_left (hF z hz) ht.le)
+      rw [congrFun (sum_smul_fderiv_fderiv_add_fderiv_add_mul_smul_coefficients t a b c u) z]
+      simp only [Pi.smul_apply, smul_eq_mul, abs_mul, abs_of_pos ht, hdiv, div_eq_inv_mul]
+      gcongr
+      exact hF z hz)
   refine ⟨fun z hz => (h0 z hz).trans_eq ?_, h2.mono_const (le_of_eq ?_),
     fun z hz => (h1 z hz).trans_eq ?_, fun z hz => (h2' z hz).trans_eq ?_⟩
   · rw [hdiv, mul_div_assoc]

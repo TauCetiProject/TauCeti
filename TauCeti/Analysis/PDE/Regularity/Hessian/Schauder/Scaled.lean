@@ -640,14 +640,6 @@ ellipticity constants `λ`, `Λ` into `1`, `Λ / λ`. The scaled estimate theref
 constant depending on `λ` and `Λ` only through the ratio `Λ / λ`, once the Hölder constant of `L u`
 and the dimensionless coefficient quantities are measured relative to `λ`. -/
 
-/-- A bound `X s ≤ M λ` on a quantity `X s` of the coefficients is the bound `M` for the same
-quantity of the coefficients divided by `λ`. -/
-private theorem coe_mul_nnNorm_inv_mul_le {X M : ℝ≥0} {s lam : ℝ} (hlam : 0 < lam)
-    (h : (X : ℝ) * s ≤ M * lam) : ((X * ‖lam⁻¹‖₊ : ℝ≥0) : ℝ) * s ≤ M := by
-  rw [NNReal.coe_mul, coe_nnNorm, Real.norm_of_nonneg (inv_nonneg.2 hlam.le), mul_right_comm,
-    ← div_eq_mul_inv, div_le_iff₀ hlam]
-  exact h
-
 /-- **The interior Schauder estimate in scaled form, normalized by the ellipticity constant.** Let
 `0 < α < 1`. For every bound `ratio` of the ellipticity ratio `Λ / λ` and every bound `M` there is a
 constant `C`, depending only on `n`, `α`, `ratio` and `M`, with the following property. Let `r > 0`,
@@ -695,16 +687,20 @@ theorem exists_holderOnWith_iteratedFDeriv_two_closedBall_of_add_fderiv_add_mul_
   have hK' := hK.smul lam⁻¹
   rw [← sum_smul_fderiv_fderiv_add_fderiv_add_mul_smul_coefficients] at hK'
   have h := hmain hr (hA.inv_smul_of_le_mul hratio) (fun i j => (hKa i j).smul lam⁻¹)
-    (coe_mul_nnNorm_inv_mul_le hlam hKaM) (hKb.smul lam⁻¹)
+    (coe_mul_nnnorm_inv_mul_le_of_le_mul hlam hKaM) (hKb.smul lam⁻¹)
     (fun x hx => by
-      rw [Pi.smul_apply, norm_smul, NNReal.coe_mul, coe_nnNorm, mul_comm]
-      exact mul_le_mul_of_nonneg_right (hMb x hx) (norm_nonneg _))
-    (coe_mul_nnNorm_inv_mul_le hlam hMbr) (coe_mul_nnNorm_inv_mul_le hlam hKbr) (hKc.smul lam⁻¹)
+      simp only [Pi.smul_apply, norm_smul, NNReal.coe_mul, coe_nnNorm, mul_comm ‖lam⁻¹‖]
+      gcongr
+      exact hMb x hx)
+    (coe_mul_nnnorm_inv_mul_le_of_le_mul hlam hMbr) (coe_mul_nnnorm_inv_mul_le_of_le_mul hlam hKbr)
+    (hKc.smul lam⁻¹)
     (fun x hx => by
-      rw [← Real.norm_eq_abs, Pi.smul_apply, norm_smul, NNReal.coe_mul, coe_nnNorm, mul_comm,
-        Real.norm_eq_abs]
-      exact mul_le_mul_of_nonneg_right (hMc x hx) (norm_nonneg _))
-    (coe_mul_nnNorm_inv_mul_le hlam hMcr) (coe_mul_nnNorm_inv_mul_le hlam hKcr) hu hMu hK'
-  rwa [NNReal.coe_mul, coe_nnNorm, hnorm, ← div_eq_mul_inv] at h
+      simp only [Pi.smul_apply, smul_eq_mul, abs_mul, NNReal.coe_mul, coe_nnNorm, Real.norm_eq_abs,
+        mul_comm |lam⁻¹|]
+      gcongr
+      exact hMc x hx)
+    (coe_mul_nnnorm_inv_mul_le_of_le_mul hlam hMcr) (coe_mul_nnnorm_inv_mul_le_of_le_mul hlam hKcr)
+    hu hMu hK'
+  simpa only [NNReal.coe_mul, coe_nnNorm, hnorm, div_eq_mul_inv] using h
 
 end TauCeti.PDE

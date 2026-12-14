@@ -868,8 +868,7 @@ private theorem normalized_hypotheses {α : ℝ≥0} {q : ℝ≥0∞} {ratio M :
       _ = ((Ka * ‖lam⁻¹‖₊ : ℝ≥0) : ℝ) * dist x y ^ (α : ℝ) := by
           rw [NNReal.coe_mul, coe_nnNorm]
           ring
-  · rw [NNReal.coe_mul, coe_nnNorm, hnorm, mul_right_comm, ← div_eq_mul_inv, div_le_iff₀ hlam]
-    exact hM
+  · exact coe_mul_nnnorm_inv_mul_le_of_le_mul hlam hM
   · have hscale :=
       energyFormH1_smul_coefficients a 0 0 lam⁻¹ u (W1p.ofTestFunctionₗ volume Omega 2 φ)
     rw [smul_zero, smul_zero] at hscale
