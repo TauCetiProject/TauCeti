@@ -151,8 +151,8 @@ variable {R A S : Type*} [CommRing R] [CommRing A] [CommRing S] [Algebra R A] [A
 /-- The cotangent space of the kernel of a surjection onto a module-finite algebra is finite over
 the base when the kernel is finitely generated. -/
 theorem finite_cotangent_ker_of_fg (f : A →ₐ[R] S) (hf : Function.Surjective f)
-    (h : (RingHom.ker f).FG) :
-    Module.Finite R (RingHom.ker f).Cotangent := by
+    (h : (RingHom.ker (f : A →+* S)).FG) :
+    Module.Finite R (RingHom.ker (f : A →+* S)).Cotangent := by
   -- The extension `P` has ring `A` and structure map `f`, so `P.ker` is `RingHom.ker f` by
   -- definition of `Algebra.Extension.ofSurjective`.
   let P : Algebra.Extension R S := .ofSurjective f hf
@@ -163,8 +163,8 @@ theorem finite_cotangent_ker_of_fg (f : A →ₐ[R] S) (hf : Function.Surjective
 /-- The cotangent space of the kernel of a surjection from a noetherian algebra onto a
 module-finite algebra is finite over the base. -/
 theorem finite_cotangent_ker [IsNoetherianRing A] (f : A →ₐ[R] S) (hf : Function.Surjective f) :
-    Module.Finite R (RingHom.ker f).Cotangent :=
-  finite_cotangent_ker_of_fg f hf (RingHom.ker f).fg_of_isNoetherianRing
+    Module.Finite R (RingHom.ker (f : A →+* S)).Cotangent :=
+  finite_cotangent_ker_of_fg f hf (RingHom.ker (f : A →+* S)).fg_of_isNoetherianRing
 
 end
 
@@ -174,13 +174,14 @@ variable {R A : Type*} [CommRing R] [CommRing A] [Algebra R A] (s : A →ₐ[R] 
 
 /-- On the cotangent space of the kernel of an augmentation `s : A →ₐ[R] R`, an element `a` of
 `A` acts as the scalar `s a` of `R`. -/
-theorem smul_cotangent_ker (a : A) (x : (RingHom.ker s).Cotangent) : a • x = s a • x := by
+theorem smul_cotangent_ker (a : A) (x : (RingHom.ker (s : A →+* R)).Cotangent) :
+    a • x = s a • x := by
   rw [← algebraMap_smul A (s a) x, ← sub_eq_zero, ← sub_smul]
   exact Ideal.Cotangent.smul_eq_zero_of_mem (by simp [RingHom.mem_ker]) x
 
 /-- The cotangent space of a finitely generated augmentation ideal is finite over the base. -/
-instance finite_cotangent_ker_of_finite [Module.Finite A (RingHom.ker s)] :
-    Module.Finite R (RingHom.ker s).Cotangent :=
+instance finite_cotangent_ker_of_finite [Module.Finite A (RingHom.ker (s : A →+* R))] :
+    Module.Finite R (RingHom.ker (s : A →+* R)).Cotangent :=
   finite_cotangent_ker_of_fg s s.augmentation_surjective
     (Module.Finite.iff_fg.1 inferInstance)
 
@@ -230,25 +231,27 @@ end Mul
 
 /-- If `ker θ = (ξ)`, then `θ` annihilates every multiple `ξ * τ`. -/
 theorem map_mul_eq_zero_of_ker_eq_span {θ : R →ₐ[A] B} {ξ : R}
-    (hker : RingHom.ker θ = Ideal.span {ξ}) (τ : R) : θ (ξ * τ) = 0 := by
-  rw [map_mul, RingHom.mem_ker.mp (hker.symm ▸ Ideal.mem_span_singleton_self ξ), zero_mul]
+    (hker : RingHom.ker (θ : R →+* B) = Ideal.span {ξ}) (τ : R) : θ (ξ * τ) = 0 := by
+  rw [map_mul, ← RingHom.coe_coe θ,
+    RingHom.mem_ker.mp (hker.symm ▸ Ideal.mem_span_singleton_self ξ), zero_mul]
 
 /-- When `ker θ = (ξ)` with `ξ` regular, `ξ * x` and `ξ * y` have the same image in
 `R ⧸ (ker θ)²` if and only if `θ x = θ y`. -/
 theorem mk_mul_eq_mk_mul_iff {θ : R →ₐ[A] B} {ξ : R}
-    (hker : RingHom.ker θ = Ideal.span {ξ}) (hξ : IsRegular ξ) (x y : R) :
+    (hker : RingHom.ker (θ : R →+* B) = Ideal.span {ξ}) (hξ : IsRegular ξ) (x y : R) :
     Ideal.Quotient.mk (RingHom.ker (θ : R →+* B) ^ 2) (ξ * x) =
       Ideal.Quotient.mk _ (ξ * y) ↔ θ x = θ y := by
   have hsub : Ideal.Quotient.mk (RingHom.ker (θ : R →+* B) ^ 2) (ξ * x) =
       Ideal.Quotient.mk _ (ξ * y) ↔ ξ ∣ x - y := by
-    rw [Ideal.Quotient.eq, RingHom.ker_coe_toRingHom, hker, Ideal.span_singleton_pow,
+    rw [Ideal.Quotient.eq, hker, Ideal.span_singleton_pow,
       Ideal.mem_span_singleton, pow_two, ← mul_sub, hξ.left.dvd_cancel_left]
-  rw [hsub, ← Ideal.mem_span_singleton, ← hker, RingHom.mem_ker, map_sub, sub_eq_zero]
+  rw [hsub, ← Ideal.mem_span_singleton, ← hker, RingHom.mem_ker, map_sub, sub_eq_zero,
+    RingHom.coe_coe]
 
 /-- When `ker θ = (ξ)` with `ξ` regular, `kerSquareMul` for `ξ * τ` sends `a` to the class of
 `ξ * y` if and only if `θ τ * a = θ y`. -/
 theorem kerSquareMul_eq_mk_mul_iff {θ : R →ₐ[A] B} (hθ : Function.Surjective θ) {ξ τ : R}
-    (hker : RingHom.ker θ = Ideal.span {ξ}) (hξ : IsRegular ξ) (y : R) (a : B) :
+    (hker : RingHom.ker (θ : R →+* B) = Ideal.span {ξ}) (hξ : IsRegular ξ) (y : R) (a : B) :
     θ.kerSquareMul hθ (ξ * τ) (θ.map_mul_eq_zero_of_ker_eq_span hker τ) a =
       Ideal.Quotient.mk _ (ξ * y) ↔ θ τ * a = θ y := by
   obtain ⟨x, rfl⟩ := hθ a

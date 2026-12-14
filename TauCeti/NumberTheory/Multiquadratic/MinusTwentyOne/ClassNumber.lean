@@ -215,7 +215,7 @@ theorem classNumber_eq_four_of_minpoly_eq_X_sq_add_twenty_one
     calc
       4 = 2 ^ 2 := by norm_num
       _ ≤ 2 ^ ClassGroup.twoRank (𝓞 K) :=
-        pow_le_pow_right' (by norm_num) hrank
+        _root_.pow_le_pow_right (by norm_num) hrank
       _ ≤ NumberField.classNumber K :=
         NumberField.two_pow_classGroupTwoRank_le_classNumber K
   -- The only multiple of `4` between `4` and `5` is `4`.

@@ -40,6 +40,9 @@ every value and demand function has a closed form. At prices `p` with positive c
   `slutskyMatrix_cobbDouglasDemand_mulVec_self` shows that it sends `p` to `0`. For two goods with
   exponents `1/3, 2/3`, at `p = (2, 3)` and `m = 5`, it is `[[-5/18, 5/27], [5/27, -10/81]]`
   (`slutskyMatrix_cobbDouglasDemand_two_goods`).
+* `hasFDerivAt_cobbDouglasDemand_expenditure`: the Slutsky equation, the Hicksian demand function
+  `q ↦ cobbDouglasDemand α q (e(q, ū))` has at `p` the derivative given by the Slutsky matrix at
+  `(p, e(p, ū))`, for every level `ū`.
 
 The demand is computed with the weighted AM–GM inequality and its equality case
 (`Real.geom_mean_le_arith_mean_weighted`, `Real.geom_mean_eq_arith_mean_weighted_iff_of_pos'`).
@@ -337,6 +340,23 @@ theorem hasFDerivAt_expenditure_cobbDouglas (hα : ∀ i, 0 < α i) (hα₁ : �
   hasFDerivAt_expenditure
     ((continuous_cobbDouglas fun i => (hα i).le).upperSemicontinuous.upperSemicontinuousOn _) hp
     (hicksianDemand_cobbDouglas hα hα₁ hp hū)
+
+/-- **The Slutsky equation for Cobb–Douglas utility.** With positive exponents summing to `1`, at
+prices with positive coordinates and every level `ū`, the Hicksian demand function
+`q ↦ cobbDouglasDemand α q (e(q, ū))` has at `p` the derivative given by the Slutsky matrix of
+`cobbDouglasDemand α` at `(p, e(p, ū))`, whose entries are
+`slutskyMatrix_cobbDouglasDemand_apply`. -/
+theorem hasFDerivAt_cobbDouglasDemand_expenditure [DecidableEq ι] (hα : ∀ i, 0 < α i)
+    (hα₁ : ∑ i, α i = 1) (hp : ∀ i, 0 < p i) (ū : ℝ) :
+    HasFDerivAt (fun q => cobbDouglasDemand α q (expenditure (cobbDouglas α) q ū))
+      (LinearMap.toContinuousLinearMap
+        (slutskyMatrix (cobbDouglasDemand α) p (expenditure (cobbDouglas α) p ū)).mulVecLin) p := by
+  -- Every level is reached, by a bundle reaching the level `max ū 0`.
+  obtain ⟨y, hy, hyu⟩ := exists_le_cobbDouglas (fun i => (hα i).le) hα₁ (le_max_right ū 0)
+  exact hasFDerivAt_hicksian_slutskyMatrix (continuous_cobbDouglas fun i => (hα i).le).continuousOn
+    (fun _ _ hq hm => marshallianDemand_cobbDouglas hα hα₁ hq hm) hp
+    ⟨y, hy, (le_max_left ū 0).trans hyu⟩
+    (hasFDerivAt_cobbDouglasDemand (fun i => (hp i).ne') _).differentiableAt
 
 /-! ### The kernel of the Slutsky matrix and the derivative of the indirect utility -/
 
