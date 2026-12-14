@@ -5,16 +5,15 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.FieldTheory.Perfect
+public import TauCeti.Algebra.AlgebraicGroup.GeometricallyReduced.PerfectField
 public import TauCeti.Algebra.AlgebraicGroup.Smooth.GeometricallyReduced
-import TauCeti.RingTheory.TensorProduct.Reduced
 
 /-!
 # Smooth affine groups over perfect fields
 
-Over a perfect field, a reduced algebra stays reduced after every field extension. For a
-commutative Hopf algebra this makes ordinary and geometric reducedness agree, and for a
-finite-type one it gives the coordinate criterion
+Over a perfect field, ordinary and geometric reducedness of a commutative Hopf algebra agree
+(`TauCeti.geometricallyReducedCommHopfAlgProperty_iff_isReduced_of_perfectField`). For a
+finite-type one this gives the coordinate criterion
 
 ```text
 smooth over a perfect field ↔ reduced coordinate ring.
@@ -28,8 +27,6 @@ which acquires the nilpotent `x - b * y` once a `p`-th root `b` of `a` is adjoin
 
 ## Main declarations
 
-* `TauCeti.geometricallyReducedCommHopfAlgProperty_iff_isReduced_of_perfectField`: over a
-  perfect field, ordinary and geometric reducedness agree for commutative Hopf algebras.
 * `TauCeti.smoothCommHopfAlgProperty_of_perfectField_of_isReduced`: a reduced finite-type
   commutative Hopf algebra over a perfect field is smooth.
 * `TauCeti.smoothCommHopfAlgProperty_iff_isReduced_of_perfectField`: the coordinate smoothness
@@ -48,16 +45,6 @@ open scoped TensorProduct
 namespace TauCeti
 
 universe u v
-
-/-- Over a perfect field, a commutative Hopf algebra is geometrically reduced exactly when its
-coordinate ring is reduced. No finiteness hypothesis is needed. -/
-theorem geometricallyReducedCommHopfAlgProperty_iff_isReduced_of_perfectField
-    (k : Type u) [Field k] [PerfectField k] (H : CommHopfAlgCat.{v} k) :
-    geometricallyReducedCommHopfAlgProperty k H ↔ IsReduced H := by
-  refine ⟨fun hH ↦ hH.isReduced, fun _ ↦ ?_⟩
-  rw [geometricallyReducedCommHopfAlgProperty_iff]
-  intro K _ _
-  infer_instance
 
 /-- **A reduced finite-type commutative Hopf algebra over a perfect field is smooth.** -/
 theorem smoothCommHopfAlgProperty_of_perfectField_of_isReduced

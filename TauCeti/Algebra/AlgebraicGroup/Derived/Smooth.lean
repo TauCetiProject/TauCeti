@@ -6,7 +6,7 @@ Authors: Codex
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.Derived.Basic
-public import TauCeti.Algebra.AlgebraicGroup.Smooth.AlgebraicallyClosed
+public import TauCeti.Algebra.AlgebraicGroup.Smooth.PerfectField
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Comap
 import TauCeti.Algebra.HopfAlgebra.HopfIdeal.Reduction
 import TauCeti.RingTheory.TensorProduct.Reduced
@@ -88,6 +88,6 @@ closed field is smooth. -/
 theorem smoothCommHopfAlgProperty_quotient_derivedDefiningIdeal :
     smoothCommHopfAlgProperty k (quotient H (derivedDefiningIdeal H)) := by
   let _ := isReduced_quotient_derivedDefiningIdeal H
-  exact smoothCommHopfAlgProperty_of_isAlgClosed_of_isReduced k _
+  exact smoothCommHopfAlgProperty_of_perfectField_of_isReduced k _
 
 end TauCeti.CommHopfAlgCat
