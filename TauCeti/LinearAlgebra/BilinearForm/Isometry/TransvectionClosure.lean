@@ -1,0 +1,166 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Topology.Algebra.MvPolynomial.Zariski.AffineMap
+public import TauCeti.LinearAlgebra.BilinearForm.Isometry.Transvection
+import TauCeti.LinearAlgebra.SymmetricAlgebra.Translation
+import TauCeti.LinearAlgebra.SymmetricAlgebra.Functoriality
+public import TauCeti.LinearAlgebra.SymmetricAlgebra.RankOne
+import Mathlib.LinearAlgebra.Dual.Lemmas
+import Mathlib.Tactic.Module
+
+/-!
+# Zariski closure of powers of a symplectic transvection
+
+For an alternating form `ω`, the symplectic transvections `T_v(r)` along one vector
+are affine in the parameter `r` as endomorphisms. Off the radical the parameter can be
+recovered by a linear functional, giving a closed embedding for the polynomial Zariski
+topologies. The induced map on polynomial functions is surjective, the coordinate-ring
+criterion for a closed immersion in finite dimension. In characteristic zero the powers
+of any `T_v(r)` with `r ≠ 0` have closure the whole one-parameter subgroup. This closure
+equality also holds on the radical, where the subgroup is trivial.
+
+We use the polynomial Zariski topology on endomorphisms and its pullback to the
+isometry group. No choice of coordinates or finite-dimensionality is needed.
+-/
+
+public section
+
+open Module Topology TauCeti
+
+namespace LinearMap.BilinForm.IsAlt
+
+section CommRing
+
+variable {R M : Type*} [CommRing R] [AddCommGroup M] [Module R M]
+  {ω : LinearMap.BilinForm R M} (hω : ω.IsAlt)
+
+/-- The affine line of transvections in the space of endomorphisms. -/
+def symplecticTransvectionAffineMap (v : M) : R →ᵃ[R] Module.End R M where
+  toFun r := (hω.symplecticTransvection v r : M ≃ₗ[R] M).toLinearMap
+  linear := (LinearMap.id : R →ₗ[R] R).smulRight ((ω v).smulRight v)
+  map_vadd' p r := by
+    ext x
+    simp only [vadd_eq_add, LinearEquiv.coe_toLinearMap, symplecticTransvection_apply,
+      LinearMap.add_apply, smulRight_apply, id_apply, LinearMap.smul_apply]
+    module
+
+/-- At parameter `r` the affine map gives the underlying linear map of `T_v(r)`. -/
+@[simp]
+theorem symplecticTransvectionAffineMap_apply (v : M) (r : R) :
+    hω.symplecticTransvectionAffineMap v r =
+      (hω.symplecticTransvection v r : M ≃ₗ[R] M).toLinearMap := (rfl)
+
+/-- An integral power multiplies the parameter by the exponent. -/
+theorem symplecticTransvection_zpow (v : M) (r : R) (n : ℤ) :
+    hω.symplecticTransvection v r ^ n = hω.symplecticTransvection v ((n : R) * r) := by
+  have h := map_zpow (hω.symplecticTransvectionHom v) (Multiplicative.ofAdd r) n
+  simpa only [symplecticTransvectionHom_apply, toAdd_zpow, toAdd_ofAdd, zsmul_eq_mul] using h.symm
+
+/-- Pullback of polynomial functions on endomorphisms along the transvection line.
+Translation accounts for the constant term, the identity endomorphism. -/
+noncomputable def symplecticTransvectionComap (v : M) :
+    SymmetricAlgebra R (Module.Dual R (Module.End R M)) →ₐ[R] Polynomial R :=
+  let f := hω.symplecticTransvectionAffineMap v
+  (SymmetricAlgebra.equivPolynomial.toAlgHom.comp
+    (SymmetricAlgebra.map R (Module.Dual.eval R (Module.End R M) (f.linear 1)))).comp
+      (SymmetricAlgebra.translation (Module.Dual.eval R (Module.End R M) (f 0))).toAlgHom
+
+/-- On a linear functional the constant coefficient is its value at the identity,
+and the linear coefficient is its value at the transvection generator. -/
+@[simp]
+theorem symplecticTransvectionComap_ι (v : M) (ℓ : Module.Dual R (Module.End R M)) :
+    hω.symplecticTransvectionComap v (SymmetricAlgebra.ι R _ ℓ) =
+      Polynomial.C (ℓ ((ω v).smulRight v)) * Polynomial.X + Polynomial.C (ℓ 1) := by
+  have he (r : R) : SymmetricAlgebra.equivPolynomial (SymmetricAlgebra.ι R R r) =
+      Polynomial.C r * Polynomial.X := by
+    nth_rw 1 [← mul_one r, ← smul_eq_mul]
+    rw [map_smul, map_smul, SymmetricAlgebra.equivPolynomial_ι_one, Polynomial.smul_eq_C_mul]
+  simp [symplecticTransvectionComap, he, symplecticTransvectionAffineMap,
+    Algebra.algebraMap_eq_smul_one, Polynomial.smul_eq_C_mul]
+  rfl
+
+/-- Pullback followed by specialization at `r` evaluates at the actual transvection. -/
+theorem aeval_comp_symplecticTransvectionComap (v : M) (r : R) :
+    (Polynomial.aeval r).comp (hω.symplecticTransvectionComap v) =
+      SymmetricAlgebra.lift (Module.Dual.eval R (Module.End R M)
+        (hω.symplecticTransvectionAffineMap v r)) := by
+  have he : hω.symplecticTransvectionAffineMap v r =
+      r • (ω v).smulRight v + (1 : Module.End R M) := by
+    ext x
+    simp [smul_smul, add_comm]
+  refine SymmetricAlgebra.algHom_ext (LinearMap.ext fun ℓ ↦ ?_)
+  change Polynomial.aeval r (hω.symplecticTransvectionComap v (SymmetricAlgebra.ι R _ ℓ)) =
+    SymmetricAlgebra.lift (Module.Dual.eval R (Module.End R M)
+      (hω.symplecticTransvectionAffineMap v r)) (SymmetricAlgebra.ι R _ ℓ)
+  rw [symplecticTransvectionComap_ι, map_add, map_mul, Polynomial.aeval_X,
+    Polynomial.aeval_C, Polynomial.aeval_C, SymmetricAlgebra.lift_ι_apply,
+    Module.Dual.eval_apply, he, map_add, map_smul, smul_eq_mul, mul_comm]
+  rfl
+
+end CommRing
+
+variable {K V : Type*} [Field K] [AddCommGroup V] [Module K V]
+  {ω : LinearMap.BilinForm K V} (hω : ω.IsAlt)
+
+/-- Off the radical a single matrix coefficient recovers the parameter. For
+`ω(v,u) = 1`, take `A ↦ -ω(u, Au)`. -/
+theorem exists_dual_symplecticTransvectionAffineMap {v : V} (hv : ω v ≠ 0) :
+    ∃ ℓ : Module.Dual K (Module.End K V), Function.LeftInverse ℓ
+      (hω.symplecticTransvectionAffineMap v) := by
+  obtain ⟨u, hu⟩ := LinearMap.range_eq_top.mp (Module.Dual.range_eq_top_of_ne_zero hv) 1
+  refine ⟨-((ω u).comp (LinearMap.applyₗ u)), fun r ↦ ?_⟩
+  change -ω u ((hω.symplecticTransvection v r : V ≃ₗ[K] V) u) = r
+  rw [symplecticTransvection_apply, hu, mul_one, map_add, hω.self_eq_zero, zero_add,
+    map_smul, ← hω.neg_eq v u, hu, smul_eq_mul, mul_neg_one, neg_neg]
+
+/-- Transvections along a vector outside the radical form a Zariski closed embedded
+affine line in the endomorphism space. -/
+theorem isClosedEmbedding_symplecticTransvectionAffineMap {v : V} (hv : ω v ≠ 0) :
+    @IsClosedEmbedding K (Module.End K V) (modulePolynomialTopology K K)
+      (modulePolynomialTopology K (Module.End K V)) (hω.symplecticTransvectionAffineMap v) := by
+  obtain ⟨_, h⟩ := hω.exists_dual_symplecticTransvectionAffineMap hv
+  exact AffineMap.isClosedEmbedding_modulePolynomialTopology h.injective
+
+/-- Away from the radical the pullback on coordinate rings is surjective. Thus every
+polynomial in the parameter comes from a polynomial in the matrix coefficients. -/
+theorem symplecticTransvectionComap_surjective {v : V} (hv : ω v ≠ 0) :
+    Function.Surjective (hω.symplecticTransvectionComap v) := by
+  obtain ⟨ℓ, hℓ⟩ := hω.exists_dual_symplecticTransvectionAffineMap hv
+  let f := hω.symplecticTransvectionAffineMap v
+  have he : ℓ (f.linear 1) = 1 := by
+    rw [f.decomp', Pi.sub_apply, map_sub, hℓ 1, hℓ 0, sub_zero]
+  have hs : Function.Surjective (Module.Dual.eval K (Module.End K V) (f.linear 1)) := by
+    intro r
+    exact ⟨r • ℓ, by simp [he]⟩
+  exact SymmetricAlgebra.equivPolynomial.surjective.comp
+    ((SymmetricAlgebra.map_surjective K _ hs).comp (SymmetricAlgebra.translation
+      (Module.Dual.eval K (Module.End K V) (f 0))).surjective)
+
+/-- The cyclic subgroup generated by a transvection with a nonzero parameter is Zariski
+dense in the full one-parameter subgroup along the same vector, in characteristic zero. -/
+theorem closure_zpowers_symplecticTransvection [CharZero K] (v : V) {r : K} (hr : r ≠ 0) :
+    closure[TopologicalSpace.induced (fun g : ω.isometryGroup ↦ (g : V ≃ₗ[K] V).toLinearMap)
+      (modulePolynomialTopology K (Module.End K V))]
+      (Subgroup.zpowers (hω.symplecticTransvection v r) : Set ω.isometryGroup) =
+        Set.range (hω.symplecticTransvection v) := by
+  let t := fun n : ℤ ↦ (n : K) * r
+  have hi : (Set.range t).Infinite :=
+    Set.infinite_range_of_injective fun _ _ h ↦ Int.cast_injective (mul_right_cancel₀ hr h)
+  let F := fun g : ω.isometryGroup ↦ (g : V ≃ₗ[K] V).toLinearMap
+  have hinj : Function.Injective F := fun _ _ h ↦
+    Subtype.ext (LinearEquiv.ext fun x ↦ LinearMap.congr_fun h x)
+  have he : F '' (Subgroup.zpowers (hω.symplecticTransvection v r) : Set ω.isometryGroup) =
+      hω.symplecticTransvectionAffineMap v '' Set.range t := by
+    rw [Subgroup.coe_zpowers, ← Set.range_comp, ← Set.range_comp]
+    exact congrArg Set.range (funext fun n ↦ congrArg F (hω.symplecticTransvection_zpow v r n))
+  let := modulePolynomialTopology K (Module.End K V)
+  ext g
+  rw [closure_induced, he, AffineMap.closure_image_modulePolynomialTopology_of_infinite _ hi]
+  exact ⟨fun ⟨s, hs⟩ ↦ ⟨s, hinj hs⟩, fun ⟨s, hs⟩ ↦ ⟨s, congrArg F hs⟩⟩
+
+end LinearMap.BilinForm.IsAlt
