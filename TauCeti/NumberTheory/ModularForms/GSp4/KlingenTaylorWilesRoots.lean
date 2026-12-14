@@ -32,15 +32,15 @@ additionally require `α β ≠ γ δ`, so that the two complementary isotropic 
 We record a labelling as a vector `r : Fin 4 → R`, the symplectic pairing being `i ↔ Fin.rev i`
 (so `r 0 * r 3 = r 1 * r 2 = ν`), and define
 
-* `TauCeti.IsSymplecticRootLabelling r ν`: the four labels are distinct and
+* `TauCeti.IsSymplecticRootLabeling r ν`: the four labels are distinct and
   `r i * r (Fin.rev i) = ν` for every `i`;
 * `TauCeti.IsKlingenTaylorWilesRoots r ν`: in addition `r 0 * r 1 ≠ r 2 * r 3`.
 
 ## Main results
 
-* `TauCeti.IsSymplecticRootLabelling.mul_eq_mul_iff`: over a commutative ring without zero
+* `TauCeti.IsSymplecticRootLabeling.mul_eq_mul_iff`: over a commutative ring without zero
   divisors, the product separation fails exactly when `γ = -α` and `δ = -β`.
-* `TauCeti.IsSymplecticRootLabelling.isKlingenTaylorWilesRoots_or_comp_swap`: the product
+* `TauCeti.IsSymplecticRootLabeling.isKlingenTaylorWilesRoots_or_comp_swap`: the product
   separation holds either for `(α, β, γ, δ)` or for `(α, γ, β, δ)`, obtained by exchanging `β`
   and `γ`.
 * `TauCeti.exists_isKlingenTaylorWilesRoots_iff`: for `ν ≠ 0`, a finite set of roots admits a
@@ -50,7 +50,9 @@ We record a labelling as a vector `r : Fin 4 → R`, the symplectic pairing bein
   instance residue field extensions, preserve and reflect the conditions.
 
 Relabellings that commute with `Fin.rev` preserve symplectic labellings
-(`TauCeti.IsSymplecticRootLabelling.comp_perm`), but not necessarily the product separation:
+(`TauCeti.IsSymplecticRootLabeling.comp_perm`), and those that also keep the two isotropic
+planes apart preserve the product separation (`TauCeti.IsKlingenTaylorWilesRoots.comp_perm`).
+Other relabellings need not preserve it:
 the examples at the end of the file show that `(2, 4, 11, 9)` in `𝔽₁₃` is a symplectic labelling
 with `ν = 5` failing the separation, while `(2, 11, 4, 9)` satisfies it.
 
@@ -70,7 +72,7 @@ variable {R : Type*}
 /-- A symplectic labelling `r = (α, β, γ, δ)` of four Frobenius roots with multiplier `ν`:
 the roots are distinct and the roots paired by `Fin.rev` multiply to `ν`, that is,
 `α δ = β γ = ν`. -/
-structure IsSymplecticRootLabelling [Mul R] (r : Fin 4 → R) (ν : R) : Prop where
+structure IsSymplecticRootLabeling [Mul R] (r : Fin 4 → R) (ν : R) : Prop where
   /-- The four labelled roots are distinct. -/
   injective : Function.Injective r
   /-- Roots paired by the symplectic form multiply to the multiplier. -/
@@ -80,20 +82,20 @@ structure IsSymplecticRootLabelling [Mul R] (r : Fin 4 → R) (ν : R) : Prop wh
 labelling `(α, β, γ, δ)` with multiplier `ν` which also satisfies the product separation
 `α β ≠ γ δ`. -/
 structure IsKlingenTaylorWilesRoots [Mul R] (r : Fin 4 → R) (ν : R) : Prop
-    extends IsSymplecticRootLabelling r ν where
+    extends IsSymplecticRootLabeling r ν where
   /-- The products `α β` and `γ δ` differ. -/
   mul_ne_mul : r 0 * r 1 ≠ r 2 * r 3
 
 theorem isKlingenTaylorWilesRoots_iff [Mul R] {r : Fin 4 → R} {ν : R} :
     IsKlingenTaylorWilesRoots r ν ↔
-      IsSymplecticRootLabelling r ν ∧ r 0 * r 1 ≠ r 2 * r 3 :=
-  ⟨fun h ↦ ⟨h.toIsSymplecticRootLabelling, h.mul_ne_mul⟩, fun h ↦ ⟨h.1, h.2⟩⟩
+      IsSymplecticRootLabeling r ν ∧ r 0 * r 1 ≠ r 2 * r 3 :=
+  ⟨fun h ↦ ⟨h.toIsSymplecticRootLabeling, h.mul_ne_mul⟩, fun h ↦ ⟨h.1, h.2⟩⟩
 
 /-- For an explicit vector `(α, β, γ, δ)`, a symplectic labelling means four distinct roots
 with `α δ = ν` and `β γ = ν`. -/
 @[simp]
-theorem isSymplecticRootLabelling_vecCons_iff [CommMagma R] {α β γ δ ν : R} :
-    IsSymplecticRootLabelling ![α, β, γ, δ] ν ↔
+theorem isSymplecticRootLabeling_vecCons_iff [CommMagma R] {α β γ δ ν : R} :
+    IsSymplecticRootLabeling ![α, β, γ, δ] ν ↔
       (α ≠ β ∧ α ≠ γ ∧ α ≠ δ ∧ β ≠ γ ∧ β ≠ δ ∧ γ ≠ δ) ∧ α * δ = ν ∧ β * γ = ν := by
   constructor
   · intro ⟨hinj, hmul⟩
@@ -102,9 +104,8 @@ theorem isSymplecticRootLabelling_vecCons_iff [CommMagma R] {α β γ δ ν : R}
       hinj.ne (by decide : (1 : Fin 4) ≠ 3), hinj.ne (by decide : (2 : Fin 4) ≠ 3)⟩,
       hmul 0, hmul 1⟩
   · rintro ⟨⟨hαβ, hαγ, hαδ, hβγ, hβδ, hγδ⟩, hαδν, hβγν⟩
-    refine ⟨fun i j hij ↦ ?_, fun i ↦ ?_⟩
-    · fin_cases i <;> fin_cases j <;> simp only [Fin.zero_eta, Fin.mk_one, Fin.reduceFinMk,
-        Matrix.cons_val] at hij <;> first | rfl | exact absurd hij ‹_› | exact absurd hij.symm ‹_›
+    refine ⟨?_, fun i ↦ ?_⟩
+    · simp [Function.Injective, Fin.forall_fin_succ, eq_comm, *]
     · fin_cases i
       · exact hαδν
       · exact hβγν
@@ -118,47 +119,47 @@ theorem isKlingenTaylorWilesRoots_vecCons_iff [CommMagma R] {α β γ δ ν : R}
     IsKlingenTaylorWilesRoots ![α, β, γ, δ] ν ↔
       (α ≠ β ∧ α ≠ γ ∧ α ≠ δ ∧ β ≠ γ ∧ β ≠ δ ∧ γ ≠ δ) ∧ α * δ = ν ∧ β * γ = ν ∧
         α * β ≠ γ * δ := by
-  rw [isKlingenTaylorWilesRoots_iff, isSymplecticRootLabelling_vecCons_iff]
+  rw [isKlingenTaylorWilesRoots_iff, isSymplecticRootLabeling_vecCons_iff]
   exact ⟨fun ⟨⟨h₁, h₂, h₃⟩, h₄⟩ ↦ ⟨h₁, h₂, h₃, h₄⟩, fun ⟨h₁, h₂, h₃, h₄⟩ ↦ ⟨⟨h₁, h₂, h₃⟩, h₄⟩⟩
 
-namespace IsSymplecticRootLabelling
+namespace IsSymplecticRootLabeling
 
 variable {r : Fin 4 → R} {ν : R}
 
 /-- Relabelling by a permutation of the four indices that respects the symplectic pairing
 `i ↔ Fin.rev i` gives another symplectic labelling. -/
-theorem comp_perm [Mul R] (h : IsSymplecticRootLabelling r ν) {σ : Equiv.Perm (Fin 4)}
-    (hσ : ∀ i, σ i.rev = (σ i).rev) : IsSymplecticRootLabelling (r ∘ σ) ν where
+theorem comp_perm [Mul R] (h : IsSymplecticRootLabeling r ν) {σ : Equiv.Perm (Fin 4)}
+    (hσ : ∀ i, σ i.rev = (σ i).rev) : IsSymplecticRootLabeling (r ∘ σ) ν where
   injective := h.injective.comp σ.injective
   mul_rev i := by simpa only [Function.comp_apply, hσ] using h.mul_rev (σ i)
 
 /-- Exchanging `β` and `γ` gives another symplectic labelling `(α, γ, β, δ)`. -/
-theorem comp_swap [Mul R] (h : IsSymplecticRootLabelling r ν) :
-    IsSymplecticRootLabelling (r ∘ Equiv.swap 1 2) ν :=
+theorem comp_swap [Mul R] (h : IsSymplecticRootLabeling r ν) :
+    IsSymplecticRootLabeling (r ∘ Equiv.swap 1 2) ν :=
   h.comp_perm (by decide)
 
 /-- Over a ring without zero divisors, the multiplier of a symplectic labelling is nonzero:
 otherwise two of the four distinct roots would vanish. -/
 theorem multiplier_ne_zero [MulZeroClass R] [NoZeroDivisors R]
-    (h : IsSymplecticRootLabelling r ν) : ν ≠ 0 := by
+    (h : IsSymplecticRootLabeling r ν) : ν ≠ 0 := by
   intro hν
-  have h03 := h.mul_rev 0
-  have h12 := h.mul_rev 1
-  simp only [hν, mul_eq_zero, Fin.rev] at h03 h12
+  have h03 : r 0 * r 3 = ν := h.mul_rev 0
+  have h12 : r 1 * r 2 = ν := h.mul_rev 1
+  rw [hν, mul_eq_zero] at h03 h12
   rcases h03 with h0 | h3 <;> rcases h12 with h1 | h2
-  · exact absurd (h.injective (h0.trans h1.symm)) (by decide)
-  · exact absurd (h.injective (h0.trans h2.symm)) (by decide)
-  · exact absurd (h.injective (h3.trans h1.symm)) (by decide)
-  · exact absurd (h.injective (h3.trans h2.symm)) (by decide)
+  · exact h.injective.ne (by decide : (0 : Fin 4) ≠ 1) (h0.trans h1.symm)
+  · exact h.injective.ne (by decide : (0 : Fin 4) ≠ 2) (h0.trans h2.symm)
+  · exact h.injective.ne (by decide : (3 : Fin 4) ≠ 1) (h3.trans h1.symm)
+  · exact h.injective.ne (by decide : (3 : Fin 4) ≠ 2) (h3.trans h2.symm)
 
 /-- Over a ring without zero divisors, every root of a symplectic labelling is nonzero. -/
 theorem apply_ne_zero [MulZeroClass R] [NoZeroDivisors R]
-    (h : IsSymplecticRootLabelling r ν) (i : Fin 4) : r i ≠ 0 :=
+    (h : IsSymplecticRootLabeling r ν) (i : Fin 4) : r i ≠ 0 :=
   left_ne_zero_of_mul ((h.mul_rev i).symm ▸ h.multiplier_ne_zero)
 
 /-- Over a commutative ring without zero divisors, a symplectic labelling `(α, β, γ, δ)` has
 `α β = γ δ` exactly when `γ = -α` and `δ = -β`. -/
-theorem mul_eq_mul_iff [CommRing R] [NoZeroDivisors R] (h : IsSymplecticRootLabelling r ν) :
+theorem mul_eq_mul_iff [CommRing R] [NoZeroDivisors R] (h : IsSymplecticRootLabeling r ν) :
     r 0 * r 1 = r 2 * r 3 ↔ r 2 = -r 0 ∧ r 3 = -r 1 := by
   constructor
   · intro hmul
@@ -179,7 +180,7 @@ theorem mul_eq_mul_iff [CommRing R] [NoZeroDivisors R] (h : IsSymplecticRootLabe
 Klingen Taylor–Wiles product separation exactly when it does not have the form
 `(α, β, -α, -β)`. -/
 theorem isKlingenTaylorWilesRoots_iff [CommRing R] [NoZeroDivisors R]
-    (h : IsSymplecticRootLabelling r ν) :
+    (h : IsSymplecticRootLabeling r ν) :
     IsKlingenTaylorWilesRoots r ν ↔ ¬(r 2 = -r 0 ∧ r 3 = -r 1) := by
   rw [TauCeti.isKlingenTaylorWilesRoots_iff, ← h.mul_eq_mul_iff, and_iff_right h]
 
@@ -187,7 +188,7 @@ theorem isKlingenTaylorWilesRoots_iff [CommRing R] [NoZeroDivisors R]
 satisfies the product separation, or else `(α, γ, β, δ)`, obtained by exchanging `β` and `γ`,
 does. -/
 theorem isKlingenTaylorWilesRoots_or_comp_swap [CommRing R] [NoZeroDivisors R]
-    (h : IsSymplecticRootLabelling r ν) :
+    (h : IsSymplecticRootLabeling r ν) :
     IsKlingenTaylorWilesRoots r ν ∨ IsKlingenTaylorWilesRoots (r ∘ Equiv.swap 1 2) ν := by
   rw [h.isKlingenTaylorWilesRoots_iff, h.comp_swap.isKlingenTaylorWilesRoots_iff, ← not_and_or]
   rintro ⟨⟨h2, -⟩, h1, -⟩
@@ -198,27 +199,51 @@ theorem isKlingenTaylorWilesRoots_or_comp_swap [CommRing R] [NoZeroDivisors R]
 variable [DecidableEq R]
 
 /-- The four roots of a symplectic labelling form a set of four elements. -/
-theorem card_image_univ [Mul R] (h : IsSymplecticRootLabelling r ν) :
+theorem card_image_univ [Mul R] (h : IsSymplecticRootLabeling r ν) :
     (Finset.univ.image r).card = 4 := by
   rw [Finset.card_image_of_injective _ h.injective, Finset.card_univ, Fintype.card_fin]
 
 /-- Every root of a symplectic labelling has a different partner among the four roots, with
 product the multiplier. -/
-theorem exists_ne_mul_eq [Mul R] (h : IsSymplecticRootLabelling r ν) {s : R}
+theorem exists_ne_mul_eq [Mul R] (h : IsSymplecticRootLabeling r ν) {s : R}
     (hs : s ∈ Finset.univ.image r) : ∃ t ∈ Finset.univ.image r, t ≠ s ∧ s * t = ν := by
   obtain ⟨i, -, rfl⟩ := Finset.mem_image.1 hs
   exact ⟨r i.rev, Finset.mem_image_of_mem _ (Finset.mem_univ _),
     fun h' ↦ absurd (h.injective h') (by fin_cases i <;> decide), h.mul_rev i⟩
 
-end IsSymplecticRootLabelling
+end IsSymplecticRootLabeling
+
+/-- A symplectic relabelling that sends the labels `0, 1` of `α, β` to the labels of one of the
+two isotropic planes, `{0, 1}` or `{2, 3}`, preserves the Klingen Taylor–Wiles root conditions.
+These relabellings form the Klein four-group generated by `Fin.rev` and `(0 1)(2 3)`. -/
+theorem IsKlingenTaylorWilesRoots.comp_perm [CommMagma R] {r : Fin 4 → R} {ν : R}
+    (h : IsKlingenTaylorWilesRoots r ν) {σ : Equiv.Perm (Fin 4)}
+    (hσ : ∀ i, σ i.rev = (σ i).rev) (hblock : (σ 0 : ℕ) / 2 = (σ 1 : ℕ) / 2) :
+    IsKlingenTaylorWilesRoots (r ∘ σ) ν where
+  toIsSymplecticRootLabeling := h.toIsSymplecticRootLabeling.comp_perm hσ
+  mul_ne_mul := by
+    have h2 : σ 2 = (σ 1).rev := hσ 1
+    have h3 : σ 3 = (σ 0).rev := hσ 0
+    have hne : σ 0 ≠ σ 1 := σ.injective.ne (by decide)
+    simp only [Function.comp_apply, h2, h3]
+    obtain ⟨h0, h1⟩ | ⟨h0, h1⟩ | ⟨h0, h1⟩ | ⟨h0, h1⟩ : (σ 0 = 0 ∧ σ 1 = 1) ∨
+        (σ 0 = 1 ∧ σ 1 = 0) ∨ (σ 0 = 2 ∧ σ 1 = 3) ∨ (σ 0 = 3 ∧ σ 1 = 2) := by
+      generalize σ 0 = a, σ 1 = b at hne hblock
+      revert a b
+      decide
+    all_goals rw [h0, h1]
+    · exact h.mul_ne_mul
+    · exact fun e ↦ h.mul_ne_mul ((mul_comm _ _).trans (e.trans (mul_comm _ _)))
+    · exact h.mul_ne_mul.symm
+    · exact fun e ↦ h.mul_ne_mul.symm ((mul_comm _ _).trans (e.trans (mul_comm _ _)))
 
 /-- In a cancellative commutative monoid with zero, and for `ν ≠ 0`, a four-element set of
 roots in which every root has a different partner with product `ν` admits a symplectic
 labelling. The partner of a root is unique, so the roots split into two pairs. -/
-theorem exists_isSymplecticRootLabelling [CommMonoidWithZero R] [IsCancelMulZero R]
+theorem exists_isSymplecticRootLabeling [CommMonoidWithZero R] [IsCancelMulZero R]
     [DecidableEq R] {ν : R} (hν : ν ≠ 0) {S : Finset R} (hS : S.card = 4)
     (hpair : ∀ s ∈ S, ∃ t ∈ S, t ≠ s ∧ s * t = ν) :
-    ∃ r : Fin 4 → R, Finset.univ.image r = S ∧ IsSymplecticRootLabelling r ν := by
+    ∃ r : Fin 4 → R, Finset.univ.image r = S ∧ IsSymplecticRootLabeling r ν := by
   obtain ⟨a, ha⟩ : S.Nonempty := Finset.card_pos.1 (by omega)
   obtain ⟨a', ha', ha'a, haa'⟩ := hpair a ha
   obtain ⟨b, hb⟩ : ((S.erase a).erase a').Nonempty := by
@@ -236,8 +261,8 @@ theorem exists_isSymplecticRootLabelling [CommMonoidWithZero R] [IsCancelMulZero
   have hb'a' : b' ≠ a' := by
     rintro rfl
     exact hba (mul_right_cancel₀ ha'0 (by rw [hbb', haa']))
-  have hlab : IsSymplecticRootLabelling ![a, b, b', a'] ν :=
-    isSymplecticRootLabelling_vecCons_iff.2
+  have hlab : IsSymplecticRootLabeling ![a, b, b', a'] ν :=
+    isSymplecticRootLabeling_vecCons_iff.2
       ⟨⟨hba.symm, hb'a.symm, ha'a.symm, hb'b.symm, hba', hb'a'⟩, haa', hbb'⟩
   refine ⟨_, Finset.eq_of_subset_of_card_le ?_ (hS.trans hlab.card_image_univ.symm).le, hlab⟩
   intro s hs
@@ -256,7 +281,7 @@ theorem exists_isKlingenTaylorWilesRoots_iff [CommRing R] [NoZeroDivisors R] [De
   · rintro ⟨r, rfl, h⟩
     exact ⟨h.card_image_univ, fun _ hs ↦ h.exists_ne_mul_eq hs⟩
   · rintro ⟨hS, hpair⟩
-    obtain ⟨r, rfl, h⟩ := exists_isSymplecticRootLabelling hν hS hpair
+    obtain ⟨r, rfl, h⟩ := exists_isSymplecticRootLabeling hν hS hpair
     rcases h.isKlingenTaylorWilesRoots_or_comp_swap with h' | h'
     · exact ⟨r, rfl, h'⟩
     · refine ⟨_, ?_, h'⟩
@@ -268,8 +293,8 @@ variable {S F : Type*} [Mul R] [Mul S] [FunLike F R S] [MulHomClass F R S]
   {f : F} {r : Fin 4 → R} {ν : R}
 
 /-- An injective multiplicative map preserves and reflects symplectic labellings. -/
-theorem isSymplecticRootLabelling_comp_iff_of_injective (hf : Function.Injective f) :
-    IsSymplecticRootLabelling (f ∘ r) (f ν) ↔ IsSymplecticRootLabelling r ν := by
+theorem isSymplecticRootLabeling_comp_iff_of_injective (hf : Function.Injective f) :
+    IsSymplecticRootLabeling (f ∘ r) (f ν) ↔ IsSymplecticRootLabeling r ν := by
   refine ⟨fun h ↦ ⟨?_, fun i ↦ hf ?_⟩, fun h ↦ ⟨hf.comp h.injective, fun i ↦ ?_⟩⟩
   · exact (hf.of_comp_iff r).1 h.injective
   · simpa only [Function.comp_apply, map_mul] using h.mul_rev i
@@ -279,7 +304,7 @@ theorem isSymplecticRootLabelling_comp_iff_of_injective (hf : Function.Injective
 conditions; for instance, they are insensitive to extending the residue field. -/
 theorem isKlingenTaylorWilesRoots_comp_iff_of_injective (hf : Function.Injective f) :
     IsKlingenTaylorWilesRoots (f ∘ r) (f ν) ↔ IsKlingenTaylorWilesRoots r ν := by
-  simp only [isKlingenTaylorWilesRoots_iff, isSymplecticRootLabelling_comp_iff_of_injective hf,
+  simp only [isKlingenTaylorWilesRoots_iff, isSymplecticRootLabeling_comp_iff_of_injective hf,
     Function.comp_apply, ← map_mul, hf.ne_iff]
 
 end Map
@@ -288,9 +313,9 @@ end Map
 
 /-- The roots `(2, 4, 11, 9)` are distinct with paired products `2 · 9 = 4 · 11 = 5`, but
 `2 · 4 = 11 · 9`, so this ordering fails the product separation. -/
-example : IsSymplecticRootLabelling ![2, 4, 11, 9] (5 : ZMod 13) ∧
+example : IsSymplecticRootLabeling ![2, 4, 11, 9] (5 : ZMod 13) ∧
     ¬IsKlingenTaylorWilesRoots ![2, 4, 11, 9] (5 : ZMod 13) := by
-  rw [isSymplecticRootLabelling_vecCons_iff, isKlingenTaylorWilesRoots_vecCons_iff]
+  rw [isSymplecticRootLabeling_vecCons_iff, isKlingenTaylorWilesRoots_vecCons_iff]
   decide
 
 /-- Exchanging `β` and `γ` in `(2, 4, 11, 9)` gives `(2, 11, 4, 9)`, which keeps the paired
