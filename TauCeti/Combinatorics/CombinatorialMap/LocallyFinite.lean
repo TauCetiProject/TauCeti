@@ -275,7 +275,6 @@ theorem ballDarts_mono (ρ : D) {r₁ r₂ : ℕ} (h : r₁ ≤ r₂) :
   · exact Or.inl (lt_of_lt_of_le hd h')
   · exact Or.inr (lt_of_lt_of_le hd h')
 
-@[simp]
 theorem α_mem_ballDarts_iff {ρ d : D} {r : ℕ} :
     M.α d ∈ M.ballDarts ρ r ↔ d ∈ M.ballDarts ρ r := by
   simp [or_comm]
