@@ -191,11 +191,6 @@ abbrev toSectionChartSobolevSpace (s : ℝ) :
     Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ] sectionChartSobolevSpace he ψ t ρ hρ b s :=
   (sectionChartReading he ψ t ρ hρ b s).toRangeClosure
 
-/-- The norm of a smooth section `u` in `H^s(M; E)` is the norm of its chart readings. -/
-theorem norm_toSectionChartSobolevSpace (s : ℝ) (u : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯) :
-    ‖toSectionChartSobolevSpace he ψ t ρ hρ b s u‖ = ‖sectionChartReading he ψ t ρ hρ b s u‖ :=
-  (sectionChartReading he ψ t ρ hρ b s).norm_toRangeClosure u
-
 /-- **Smooth sections are dense in `H^s(M; E)`.** -/
 theorem denseRange_toSectionChartSobolevSpace (s : ℝ) :
     DenseRange (toSectionChartSobolevSpace he ψ t ρ hρ b s) :=
