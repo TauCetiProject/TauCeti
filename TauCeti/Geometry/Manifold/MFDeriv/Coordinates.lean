@@ -148,10 +148,8 @@ theorem MDifferentiableAt.fderiv_writtenInExtChartAt_trivializationAt_snd [IsMan
   -- The tangent trivialization at `x₀` reads `w` as the derivative of the chart at `x₀`.
   have hT : (trivializationAt E (TangentSpace I) x₀ ⟨x, w⟩).2 =
       mfderiv I 𝓘(𝕜, E) (extChartAt I x₀) x w := by
-    rw [TangentBundle.trivializationAt_apply, ← extChartAt, ← extChartAt, ← tangentCoordChange_def,
-      ← mfderiv_chartAt_eq_tangentCoordChange hx', ← (hasMFDerivAt_extChartAt hx').mfderiv]
-    -- Both sides agree once the projections of the pair `⟨x, w⟩` are reduced.
-    rfl
+    rw [← Trivialization.continuousLinearMapAt_apply_of_mem (R := 𝕜) _ (by simpa using hx') w]
+    exact congrArg (· w) (TangentBundle.continuousLinearMapAt_trivializationAt hx')
   rw [hT, hf.trivializationAt_mfderiv_apply hx hfx hd]
 
 section Chart

@@ -28,7 +28,7 @@ point identified by the commuting square.
 
 When the ambient map `v : N → N'` carries an embedding `f : M → N` to an embedding `g : M → N'` of
 the same manifold, the normal maps carry normal sections of `f` differentiable at a point to normal
-sections of `g` differentiable there, as soon as `v` is `C²`
+sections of `g` differentiable there when `f`, `g` and `v` are `C²`
 (`TauCeti.SmoothEmbedding.mdifferentiableAt_section_normalMap`). With invertible differential along
 `f`, the normal maps are equivalences
 (`TauCeti.SmoothEmbedding.normalSpaceEquivOfComp`) and form a diffeomorphism of normal bundles over
@@ -214,8 +214,19 @@ theorem normalBundleMap_surjective :
     rw [normalBundleMap_apply, ← normalSpaceEquivOfComp_apply f g hn hn' h (hvi q.proj),
       ContinuousLinearEquiv.apply_symm_apply]⟩
 
+omit [CompleteSpace 𝕜] [FiniteDimensional 𝕜 E] [FiniteDimensional 𝕜 V] [NormedAddCommGroup P]
+  [NormedSpace 𝕜 P] [FiniteDimensional 𝕜 P] [FiniteDimensional 𝕜 V'] [NormedAddCommGroup P']
+  [NormedSpace 𝕜 P'] [FiniteDimensional 𝕜 P'] in
+/-- The normal map of a square `v ∘ f = g` over the identity sends the normal class of `w` to the
+normal class of `dv w`, read in the tangent space at `g x = v (f x)`. -/
+theorem normalMap_normalClass_of_comp {x : M} (w : TangentSpace J (f x)) :
+    f.normalMap g (u := fun y ↦ y) hn hn' (.of_eq h) (f.isImmersion.normalClass x hn w) =
+      g.isImmersion.normalClass x hn' (mfderiv J J' v (f x) w) := by
+  rw [normalMap_normalClass]
+  exact congrArg _ (eq_of_heq (heq_tangentSpaceCast (congrFun h x) _))
+
 /-- **The normal maps of a square over the identity preserve differentiable sections.** Let
-`v ∘ f = g` for embeddings `f` and `g` of the same manifold and a `C²` map `v`. The normal maps
+`v ∘ f = g` for `C²` embeddings `f` and `g` of the same manifold and a `C²` map `v`. The normal maps
 induced by `dv` (`normalMap`) carry a normal section of `f` that is differentiable at `x` to a
 normal section of `g` that is differentiable at `x`. -/
 theorem mdifferentiableAt_section_normalMap [IsManifold I 2 M] [IsManifold J 2 N]

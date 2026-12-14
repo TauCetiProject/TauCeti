@@ -51,7 +51,6 @@ ambient manifold.
 
 ## Main results
 
-* `TauCeti.SmoothEmbedding.normalMap_normalComplexStructureAt`: the normal maps are complex linear.
 * `TauCeti.SmoothEmbedding.normalClass_normalChartLinearization_normalMap`: naturality of the chart
   linearizations.
 * `TauCeti.SmoothEmbedding.fiberEquiv_normalCauchyRiemannOperator_normalMap`: naturality of the
@@ -86,26 +85,6 @@ variable {E V V' P H H' H'' M X X' : Type*}
   {n n' : ℕ∞ω} {f : SmoothEmbedding I I' n M X} {g : SmoothEmbedding I I'' n' M X'} {v : X → X'}
   {j : SmoothAlmostComplexStructure I M} {J : SmoothAlmostComplexStructure I' X}
   {K : SmoothAlmostComplexStructure I'' X'}
-
-omit [IsManifold I ∞ M] in
-/-- **The normal maps are complex linear.** If `v ∘ f = g` and `v` is pseudoholomorphic at `f x`,
-the normal map induced by `dv` at `x` intertwines the normal complex structures `J_N [w] = [J w]`
-of `f` and `K_N [w] = [K w]` of `g`. -/
-theorem normalMap_normalComplexStructureAt (hn : n ≠ 0) (hn' : n' ≠ 0) (h : v ∘ f = g) {x : M}
-    (hvx : IsPseudoholomorphicAt J K v (f x))
-    (hJ : MapsTo (J (f x)) (f.isImmersion.tangentRange x hn) (f.isImmersion.tangentRange x hn))
-    (hK : MapsTo (K (g x)) (g.isImmersion.tangentRange x hn') (g.isImmersion.tangentRange x hn'))
-    (a : f.isImmersion.NormalSpace x hn) :
-    f.normalMap g (u := fun y ↦ y) hn hn' (.of_eq h) (f.normalComplexStructureAt hn J x hJ a) =
-      g.normalComplexStructureAt hn' K x hK
-        (f.normalMap g (u := fun y ↦ y) hn hn' (.of_eq h) a) := by
-  obtain ⟨w, rfl⟩ := f.isImmersion.normalClass_surjective x hn a
-  rw [normalComplexStructureAt_normalClass, normalMap_normalClass, normalMap_normalClass,
-    normalComplexStructureAt_normalClass, hvx.mfderiv_apply_commute w]
-  -- Both sides are normal classes of `K (v (f x)) (dv w)`, once `g x` is read as `v (f x)`.
-  congr 1
-  rw [← h, Function.comp_apply]
-  rfl
 
 variable [NormedAddCommGroup P] [NormedSpace ℝ P] [FiniteDimensional ℝ P]
   [FiniteDimensional ℝ E] [FiniteDimensional ℝ V] [FiniteDimensional ℝ V']
@@ -158,9 +137,9 @@ private theorem eventually_normalClass_trivializationAt_symm_fderiv_normalChartL
   rw [normalChartLift_apply, huz,
     hvy.fderiv_writtenInExtChartAt_trivializationAt_snd hzf hzv (huz ▸ hzd),
     hgv x, hgv y, Trivialization.symm_apply_apply_mk _ hb]
-  conv_rhs => rw [← f.normalClass_normalRepresentative y hn (ν y), normalMap_normalClass]
-  -- The two sides differ only by the identification `tangentSpaceCast` of `T_{v (f y)} X'` with
-  -- `T_{g y} X'`, which is the identity.
+  conv_rhs => rw [← f.normalClass_normalRepresentative y hn (ν y),
+    normalMap_normalClass_of_comp f g hn hn' h]
+  -- `normalChartLift_apply` writes the point `y` out as `(extChartAt I x).symm z`.
   rfl
 
 omit [IsManifold I ∞ M] [IsManifold I' ∞ X] [FiniteDimensional ℝ E] [FiniteDimensional ℝ V]
@@ -286,9 +265,7 @@ theorem normalClass_normalChartLinearization_normalMap (hn : n ≠ 0) (hn' : n' 
       (mdifferentiableAt_section_normalMap f g hn hn' h h2 h2' hdim hdim' hv hν) hξ'
       (eventually_normalClass_trivializationAt_symm_fderiv_normalChartLift hn hn' h hv ν x) w,
     cauchyRiemannLinearization_fderiv_normalChartLift hn h h2 hv hf hvJ hξ w,
-    normalMap_normalClass]
-  -- `tangentSpaceCast` identifies `T_{v (f x)} X'` with `T_{g x} X'` as the identity.
-  rfl
+    normalMap_normalClass_of_comp f g hn hn' h]
 
 variable {P' G G' : Type*} [NormedAddCommGroup P'] [NormedSpace ℝ P'] [FiniteDimensional ℝ P']
   [NormedAddCommGroup G] [NormedSpace ℂ G] [FiniteDimensional ℂ G]
