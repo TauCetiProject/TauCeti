@@ -12,8 +12,6 @@ public import TauCeti.RepresentationTheory.FDRep.Prod
 public import TauCeti.RepresentationTheory.Subrepresentation
 public import Mathlib.RepresentationTheory.FinGroupCharZero
 
-import Mathlib.RingTheory.Flat.Equalizer
-
 /-!
 # The decomposition map
 

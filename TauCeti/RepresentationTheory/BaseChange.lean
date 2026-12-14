@@ -687,11 +687,11 @@ namespace Representation.IntertwiningMap
 
 /-- **Base change of an exact pair of intertwining maps is injective on the first
 map**: if `φ` is injective, the pair `φ, ψ` is exact, `ψ` is surjective and the
-target of `ψ` is free, then `A ⊗ φ` is injective. This is
+target of `ψ` is flat, then `A ⊗ φ` is injective. This is
 `LinearMap.lTensor_injective_of_exact_of_flat` read on the base-changed intertwining
 maps themselves. -/
 theorem baseChange_injective_of_exact {V₁ V₂ V₃ : Type*} [AddCommGroup V₁] [Module R V₁]
-    [AddCommGroup V₂] [Module R V₂] [AddCommGroup V₃] [Module R V₃] [Module.Free R V₃]
+    [AddCommGroup V₂] [Module R V₂] [AddCommGroup V₃] [Module R V₃] [Module.Flat R V₃]
     {ρ₁ : Representation R G V₁} {ρ₂ : Representation R G V₂} {ρ₃ : Representation R G V₃}
     {φ : IntertwiningMap ρ₁ ρ₂} {ψ : IntertwiningMap ρ₂ ρ₃}
     (hφ : Function.Injective φ) (hφψ : Function.Exact φ ψ) (hψ : Function.Surjective ψ)
