@@ -25,7 +25,7 @@ either side with PL homeomorphisms, so the PL homeomorphisms PL isotopic to the 
 normal subgroup `TauCeti.PLStructure.plIsotopicToIdSubgroup s`. The quotient is the **PL mapping
 class group** `TauCeti.MappingClassGroupPL s`. A PL isotopy is an isotopy, so the inclusion of
 the PL homeomorphisms descends to the forgetful homomorphism
-`TauCeti.MappingClassGroupPL.toTop s` into the topological mapping class group
+`TauCeti.MappingClassGroupPL.toMappingClassGroupFull s` into the topological mapping class group
 `TauCeti.MappingClassGroupFull M`.
 
 For surfaces the forgetful homomorphism is an isomorphism: surjective because every homeomorphism
@@ -40,7 +40,9 @@ is isotopic to a PL homeomorphism, injective because isotopic PL homeomorphisms 
   isotopic to the identity.
 * `TauCeti.MappingClassGroupPL s`: the PL mapping class group, with its quotient map
   `TauCeti.MappingClassGroupPL.mk s`.
-* `TauCeti.MappingClassGroupPL.toTop s`: the forgetful homomorphism to
+* `TauCeti.MappingClassGroupPL.lift`: a homomorphism out of the PL homeomorphisms trivial on
+  those PL isotopic to the identity, descended to the PL mapping class group.
+* `TauCeti.MappingClassGroupPL.toMappingClassGroupFull s`: the forgetful homomorphism to
   `TauCeti.MappingClassGroupFull M`.
 
 ## Main results
@@ -53,8 +55,10 @@ is isotopic to a PL homeomorphism, injective because isotopic PL homeomorphisms 
 * `TauCeti.PLStructure.IsPLIsotopic.isotopic`: a PL isotopy is an isotopy.
 * `TauCeti.MappingClassGroupPL.mk_eq_mk_iff`: two PL homeomorphisms have the same PL mapping
   class exactly when they are PL isotopic.
-* `TauCeti.MappingClassGroupPL.toTop_mk`: the forgetful homomorphism sends the PL class of `f` to
-  its topological class.
+* `TauCeti.MappingClassGroupPL.lift_mk`, `TauCeti.MappingClassGroupPL.hom_ext`: the universal
+  property of the quotient.
+* `TauCeti.MappingClassGroupPL.toMappingClassGroupFull_mk`: the forgetful homomorphism sends the
+  PL class of `f` to its topological class.
 
 ## References
 
@@ -112,6 +116,17 @@ def IsPLIsotopic (f g : M ≃ₜ M) : Prop :=
             G ((t : ℝ), (y.val : s.ι → ℝ)) = ((s.e.symm (F (t, s.e y))).val : s.ι → ℝ)
 
 variable {s}
+
+/-- Unfolding `TauCeti.PLStructure.IsPLIsotopic`: an isotopy through homeomorphisms whose
+level-preserving map is piecewise linear in barycentric coordinates. -/
+theorem isPLIsotopic_iff {f g : M ≃ₜ M} :
+    s.IsPLIsotopic f g ↔ ∃ F : Isotopy f.toContinuousMap g.toContinuousMap,
+      (∀ t, Surjective fun x => F (t, x)) ∧
+        ∃ G : ℝ × (s.ι → ℝ) → (s.ι → ℝ),
+          IsPLOn G (Icc 0 1 ×ˢ range fun y : Realization s.K => (y.val : s.ι → ℝ)) ∧
+            ∀ (t : I) (y : Realization s.K),
+              G ((t : ℝ), (y.val : s.ι → ℝ)) = ((s.e.symm (F (t, s.e y))).val : s.ι → ℝ) :=
+  Iff.rfl
 
 namespace IsPLIsotopic
 
@@ -275,21 +290,54 @@ theorem mk_eq_mk_iff {f g : s.plHomeomorphSubgroup} : mk s f = mk s g ↔ s.IsPL
   · simpa using h.mul_right g.property
   · simpa using h.mul_right (g⁻¹).property
 
+section Lift
+
+variable {G : Type*} [Group G]
+
+/-- A homomorphism out of the PL homeomorphisms that is trivial on every PL homeomorphism PL
+isotopic to the identity descends to the PL mapping class group. -/
+def lift (φ : s.plHomeomorphSubgroup →* G)
+    (hφ : ∀ f : s.plHomeomorphSubgroup, s.IsPLIsotopic f 1 → φ f = 1) :
+    MappingClassGroupPL s →* G :=
+  QuotientGroup.lift _ φ hφ
+
+/-- The descended homomorphism sends the class of `f` to `φ f`. -/
+@[simp]
+theorem lift_mk (φ : s.plHomeomorphSubgroup →* G)
+    (hφ : ∀ f : s.plHomeomorphSubgroup, s.IsPLIsotopic f 1 → φ f = 1)
+    (f : s.plHomeomorphSubgroup) :
+    lift φ hφ (mk s f) = φ f :=
+  QuotientGroup.lift_mk' _ _ f
+
+/-- The descended homomorphism composed with `mk` is `φ`. -/
+@[simp]
+theorem lift_comp_mk (φ : s.plHomeomorphSubgroup →* G)
+    (hφ : ∀ f : s.plHomeomorphSubgroup, s.IsPLIsotopic f 1 → φ f = 1) :
+    (lift φ hφ).comp (mk s) = φ :=
+  MonoidHom.ext (lift_mk φ hφ)
+
+/-- Two homomorphisms out of the PL mapping class group agreeing on every class `mk s f` are
+equal. -/
+@[ext]
+theorem hom_ext {ψ ψ' : MappingClassGroupPL s →* G} (h : ψ.comp (mk s) = ψ'.comp (mk s)) :
+    ψ = ψ' :=
+  QuotientGroup.monoidHom_ext _ h
+
+end Lift
+
 variable (s) in
 /-- The **forgetful homomorphism** from the PL to the topological mapping class group, induced
 by the inclusion of the PL homeomorphisms. It is well defined because a PL isotopy is an
 isotopy. -/
-def toTop : MappingClassGroupPL s →* MappingClassGroupFull M :=
-  QuotientGroup.lift _ ((MappingClassGroupFull.mk M).comp s.plHomeomorphSubgroup.subtype)
-    fun f hf => by
-      rw [MonoidHom.mem_ker, MonoidHom.comp_apply, MappingClassGroupFull.mk_eq_one_iff]
-      exact (PLStructure.mem_plIsotopicToIdSubgroup.1 hf).isotopic
+def toMappingClassGroupFull : MappingClassGroupPL s →* MappingClassGroupFull M :=
+  lift ((MappingClassGroupFull.mk M).comp s.plHomeomorphSubgroup.subtype) fun _ hf =>
+    MappingClassGroupFull.mk_eq_one_iff.2 hf.isotopic
 
 /-- The forgetful homomorphism sends the PL class of `f` to its topological class. -/
 @[simp]
-theorem toTop_mk (f : s.plHomeomorphSubgroup) :
-    toTop s (mk s f) = MappingClassGroupFull.mk M f :=
-  QuotientGroup.lift_mk' _ _ _
+theorem toMappingClassGroupFull_mk (f : s.plHomeomorphSubgroup) :
+    toMappingClassGroupFull s (mk s f) = MappingClassGroupFull.mk M f :=
+  lift_mk _ _ f
 
 end MappingClassGroupPL
 

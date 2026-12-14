@@ -140,16 +140,10 @@ theorem IsPLOn.concat {f g : ℝ × E → F} {R : Set E} (hf : IsPLOn f (Icc 0 1
     IsPLOn (fun p : ℝ × E => if p.1 ≤ 1 / 2 then f (2 * p.1, p.2) else g (2 * p.1 - 1, p.2))
       (Icc 0 1 ×ˢ R) := by
   -- The two halves are cut out by the half-spaces `t ≤ 1/2` and `1/2 ≤ t`.
-  have hP : IsConvexPolyhedron {p : ℝ × E | p.1 ≤ 1 / 2} := by
-    convert isConvexPolyhedron_setOf_le ((ContinuousLinearMap.fst ℝ ℝ E).toContinuousAffineMap -
-      ContinuousAffineMap.const ℝ (ℝ × E) (1 / 2 : ℝ)) using 1
-    ext p
-    simp [ContinuousAffineMap.sub_apply, ContinuousAffineMap.coe_const]
-  have hQ : IsConvexPolyhedron {p : ℝ × E | 1 / 2 ≤ p.1} := by
-    convert isConvexPolyhedron_setOf_le (ContinuousAffineMap.const ℝ (ℝ × E) (1 / 2 : ℝ) -
-      (ContinuousLinearMap.fst ℝ ℝ E).toContinuousAffineMap) using 1
-    ext p
-    simp [ContinuousAffineMap.sub_apply, ContinuousAffineMap.coe_const]
+  let t : ℝ × E →ᴬ[ℝ] ℝ := (ContinuousLinearMap.fst ℝ ℝ E).toContinuousAffineMap
+  let c : ℝ × E →ᴬ[ℝ] ℝ := ContinuousAffineMap.const ℝ (ℝ × E) (1 / 2 : ℝ)
+  have hP : IsConvexPolyhedron {p : ℝ × E | p.1 ≤ 1 / 2} := isConvexPolyhedron_le t c
+  have hQ : IsConvexPolyhedron {p : ℝ × E | 1 / 2 ≤ p.1} := isConvexPolyhedron_le c t
   refine isPLOn_of_inter_of_inter hP hQ (fun p _ => le_total p.1 (1 / 2)) ?_ ?_
   · refine (hf.comp_affine_fst (s := Icc 0 1 ×ˢ R ∩ {p | p.1 ≤ 1 / 2}) 2 0
       fun p hp => ⟨⟨?_, ?_⟩, hp.1.2⟩).congr fun p hp => ?_
