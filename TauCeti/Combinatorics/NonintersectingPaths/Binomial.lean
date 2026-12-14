@@ -86,9 +86,8 @@ theorem det_choose_eq_disjointWeight {n : ℕ} {r c : Fin n → ℕ} (hr : Monot
     (by simpa using hr hσ'.le) (by simpa using hc hik.le) (by simpa using hc hik.le)
   exact (isVertexDisjoint_iff P).1 hP hik.ne hw hw'
 
-/-- If `r i < c i` for some `i`, there is no lattice path from `(0, -r i)` to `(c i, -c i)`, so no
-family of paths from the sources `(0, -r i)` to the sinks `(c i, -c i)`, and the binomial
-determinant `det (C(r i, c j))` vanishes. -/
+/-- For weakly increasing `r` and `c`, the binomial determinant `det (C(r i, c j))` vanishes as
+soon as `r i < c i` for some `i`. -/
 theorem det_choose_eq_zero_of_lt {n : ℕ} {r c : Fin n → ℕ} (hr : Monotone r) (hc : Monotone c)
     {i : Fin n} (hi : r i < c i) :
     (Matrix.of fun i j ↦ ((r i).choose (c j) : ℤ)).det = 0 := by
@@ -96,37 +95,6 @@ theorem det_choose_eq_zero_of_lt {n : ℕ} {r c : Fin n → ℕ} (hr : Monotone 
   have : IsEmpty {P : ∀ k, Path (⟨0, -r k⟩ : LatticeQuiver) ⟨c k, -c k⟩ // IsVertexDisjoint P} :=
     ⟨fun P ↦ isEmptyElim (P.val i)⟩
   rw [det_choose_eq_disjointWeight hr hc, disjointWeight_def, finsum_of_isEmpty]
-
-/-- The hook from `u` to a point `v` weakly north-east of it: a path running east along the row of
-`u` and then north along the column of `v`. Each of its vertices lies weakly west of `v`, between
-the rows of `u` and `v`, and on the row of `u` or on the column of `v`. -/
-private theorem exists_path_hook {u v : LatticeQuiver} (hx : u.x ≤ v.x) (hy : u.y ≤ v.y) :
-    ∃ p : Path u v, ∀ w ∈ p.vertices,
-      w.x ≤ v.x ∧ u.y ≤ w.y ∧ w.y ≤ v.y ∧ (w.x = v.x ∨ w.y = u.y) := by
-  obtain ⟨n, hn⟩ : ∃ n : ℕ, (n : ℤ) = v.x - u.x + (v.y - u.y) := ⟨_, Int.toNat_of_nonneg (by omega)⟩
-  induction n generalizing v with
-  | zero =>
-    obtain rfl : v = u := LatticeQuiver.ext (by omega) (by omega)
-    exact ⟨.nil, by simp⟩
-  | succ n ih =>
-    -- The last step is north while the column of `v` is still above the row of `u`, and east
-    -- once it has reached that row.
-    rcases hy.lt_or_eq with hy' | hy'
-    · obtain ⟨p, hp⟩ := ih (v := ⟨v.x, v.y - 1⟩) hx (by dsimp only; omega) (by dsimp only; omega)
-      refine ⟨p.cons ⟨by dsimp only; omega⟩, fun w hw ↦ ?_⟩
-      rcases (Path.mem_vertices_cons _ _).1 hw with hw | rfl
-      · have := hp w hw
-        dsimp only at this
-        omega
-      · omega
-    · obtain ⟨p, hp⟩ := ih (v := ⟨v.x - 1, v.y⟩) (by dsimp only; omega) (by dsimp only; omega)
-        (by dsimp only; omega)
-      refine ⟨p.cons ⟨by dsimp only; omega⟩, fun w hw ↦ ?_⟩
-      rcases (Path.mem_vertices_cons _ _).1 hw with hw | rfl
-      · have := hp w hw
-        dsimp only at this
-        omega
-      · omega
 
 /-- **Positive binomial determinants** (Gessel–Viennot). For strictly increasing `r` and `c`, the
 binomial determinant `det (C(r i, c j))` is positive exactly when `c i ≤ r i` for every `i`. -/
@@ -137,7 +105,7 @@ theorem det_choose_pos_iff {n : ℕ} {r c : Fin n → ℕ} (hr : StrictMono r) (
     exact h.ne' (det_choose_eq_zero_of_lt hr.monotone hc.monotone hi)
   -- The hooks from `(0, -r i)` east to `(c i, -r i)` and north to `(c i, -c i)` are disjoint: for
   -- `i < k` the row of the `k`-th hook lies below the `i`-th hook and its column to the right.
-  choose P hP using fun i ↦ exists_path_hook (u := ⟨0, -r i⟩) (v := ⟨c i, -c i⟩)
+  choose P hP using fun i ↦ LatticeQuiver.exists_path_hook (u := ⟨0, -r i⟩) (v := ⟨c i, -c i⟩)
     (by simp) (by simpa using h i)
   have hd : IsVertexDisjoint P := (isVertexDisjoint_iff P).2 fun i k hik w hwi hwk ↦ by
     have := hP i w hwi
