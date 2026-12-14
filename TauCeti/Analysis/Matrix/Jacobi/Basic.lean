@@ -15,6 +15,7 @@ import TauCeti.Analysis.Matrix.Eigenvalues.Continuous
 import TauCeti.Analysis.Matrix.Eigenvalues.Jacobi
 import TauCeti.Analysis.Matrix.SpectralMeasure.Vector
 import TauCeti.LinearAlgebra.Matrix.MulVec.Basic
+import TauCeti.Algebra.BigOperators.Fin
 public import TauCeti.RingTheory.Polynomial.ThreeTermRecurrence
 
 /-!
@@ -359,28 +360,7 @@ theorem det_jacobiKrylovMatrix [CommRing R] (a : Fin (n + 1) → R) (b : Fin n �
     (jacobiKrylovMatrix a b).det = ∏ j : Fin n, b j ^ (n - j.val) := by
   rw [Matrix.det_of_isUpperTriangular (isUpperTriangular_jacobiKrylovMatrix a b)]
   simp only [jacobiKrylovMatrix, of_apply, symmJacobi_pow_apply_zero_self]
-  calc
-    ∏ i : Fin (n + 1), ∏ j ∈ Finset.univ.filter (fun j : Fin n => j.val < i.val), b j
-        = ∏ i : Fin (n + 1), ∏ j : Fin n, if j.val < i.val then b j else 1 := by
-          refine Finset.prod_congr rfl fun i _ => ?_
-          rw [Finset.prod_filter]
-    _ = ∏ j : Fin n, ∏ i : Fin (n + 1), if j.val < i.val then b j else 1 := Finset.prod_comm
-    _ = ∏ j : Fin n, b j ^ (n - j.val) := by
-          refine Finset.prod_congr rfl fun j _ => ?_
-          rw [← Finset.prod_filter, Finset.prod_const]
-          congr 1
-          have hcard : (Finset.univ.filter (fun i : Fin (n + 1) => j.val < i.val)).card =
-              (Finset.Ioo j.val (n + 1)).card := by
-            refine Finset.card_bij (fun i _ => i.val) ?_ ?_ ?_
-            · intro i hi
-              simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hi
-              exact Finset.mem_Ioo.mpr ⟨hi, i.isLt⟩
-            · intro _ _ _ _ h; exact Fin.ext h
-            · intro m hm
-              rw [Finset.mem_Ioo] at hm
-              exact ⟨⟨m, hm.2⟩, by simp [hm.1], rfl⟩
-          rw [hcard, Nat.card_Ioo]
-          omega
+  simpa using Fin.prod_prefix_pow_succ b 1
 
 end Krylov
 
