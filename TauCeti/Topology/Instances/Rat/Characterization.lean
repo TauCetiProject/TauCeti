@@ -16,9 +16,10 @@ import Mathlib.Topology.Algebra.Group.Basic
 import Mathlib.Topology.Algebra.Module.PerfectSpace
 import Mathlib.Topology.Order.MonotoneContinuity
 import Mathlib.Topology.Separation.CompletelyRegular
+import TauCeti.Data.Pi.Countable
 import TauCeti.Topology.Embedding.Cantor
 import TauCeti.Topology.Instances.CantorSpace.Characterization
-import TauCeti.Topology.Instances.CantorSpace.Lex
+import TauCeti.Topology.MetricSpace.PiNat
 import TauCeti.Topology.Perfect
 
 /-!
@@ -99,22 +100,6 @@ theorem exists_isEmbedding_denseRange_nat_bool [Nonempty X] [T0Space X]
   exact ⟨e ∘ codRestrict f K hfK, e.isEmbedding.comp (hf.codRestrict K hfK),
     e.surjective.denseRange.comp hd e.continuous⟩
 
-/-- The sequences in `ℕ → Bool` that are eventually equal to `b` form a countable set. -/
-private theorem countable_setOf_eventually_eq (b : Bool) :
-    {s : ℕ → Bool | ∀ᶠ n in atTop, s n = b}.Countable := by
-  refine (countable_range fun F : Finset ℕ => fun n => if n ∈ F then !b else b).mono ?_
-  rintro s hs
-  obtain ⟨N, hN⟩ := eventually_atTop.1 hs
-  refine ⟨(Finset.range N).filter fun n => s n ≠ b, funext fun n => ?_⟩
-  by_cases hn : n < N <;> cases b <;> cases h : s n <;> simp_all
-
-/-- Cantor space `ℕ → Bool` is uncountable. -/
-private theorem not_countable_nat_bool : ¬ (univ : Set (ℕ → Bool)).Countable := fun h => by
-  have := countable_univ_iff.1 h
-  obtain ⟨u, hu⟩ := exists_surjective_nat (ℕ → Bool)
-  obtain ⟨b, hb⟩ := exists_fixed_point_of_surjective u hu not
-  exact Bool.not_ne_self b hb
-
 /-- A nonempty countable second countable T0 zero-dimensional space without isolated points embeds
 in Cantor space `ℕ → Bool` with dense range, so that every point of the image takes each value
 `true` and `false` infinitely often. -/
@@ -128,7 +113,7 @@ theorem exists_isEmbedding_denseRange_nat_bool_frequently [Nonempty X] [Countabl
   have hT : T.Countable :=
     countable_iUnion fun x => countable_iUnion fun b => (countable_setOf_eventually_eq b).image _
   obtain ⟨t, -, ht⟩ := exists_of_ssubset
-    (ssubset_univ_iff.2 fun h => not_countable_nat_bool (h ▸ hT))
+    (ssubset_univ_iff.2 fun h => not_countable_univ (α := ℕ → Bool) (h ▸ hT))
   refine ⟨Homeomorph.addLeft t ∘ g, (Homeomorph.addLeft t).isEmbedding.comp hg,
     (Homeomorph.addLeft t).surjective.denseRange.comp hd (Homeomorph.addLeft t).continuous,
     fun x b => ?_⟩
