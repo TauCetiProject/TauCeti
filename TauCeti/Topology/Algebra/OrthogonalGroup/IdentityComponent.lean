@@ -31,8 +31,6 @@ Mathlib's `Matrix.orthogonalGroup n ℝ` (`TauCeti.unitarySubgroupUnitsContinuou
   the identity component of `O(n)` exactly when its determinant is `1`.
 * `Matrix.GeneralLinearGroup.mem_connectedComponent_one_unitarySubgroup_iff`: the same for the
   unitary subgroup of `GL n ℝ`.
-* `Matrix.GeneralLinearGroup.det_eq_one_or_neg_one_of_mem_unitarySubgroup`: an element of `O(n)`
-  has determinant `1` or `-1`.
 * `Matrix.GeneralLinearGroup.eq_top_or_forall_mem_iff_det_eq_one`: a subgroup of `O(n)` containing
   the identity component is `SO(n)` or `O(n)`.
 * `Matrix.GeneralLinearGroup.mem_centralizer_connectedComponent_one_unitarySubgroup_fin_two_iff`,
@@ -92,14 +90,6 @@ theorem mem_connectedComponent_one_unitarySubgroup_iff {g : unitarySubgroup (GL 
         (he ▸ hg)
     simpa using e.symm.continuous.image_connectedComponent_subset 1
       (Set.mem_image_of_mem e.symm h)
-
-/-- **An element of `O(n)` has determinant `±1`**, for `O(n)` read as the unitary subgroup of
-`GL n ℝ`. -/
-theorem det_eq_one_or_neg_one_of_mem_unitarySubgroup {g : GL ι ℝ}
-    (hg : g ∈ unitarySubgroup (GL ι ℝ)) :
-    (g : Matrix ι ι ℝ).det = 1 ∨ (g : Matrix ι ι ℝ).det = -1 :=
-  TauCeti.det_eq_one_or_neg_one_of_mem_orthogonalGroup
-    (mem_unitarySubgroup_iff_mem_orthogonalGroup.1 hg)
 
 /-- **A subgroup of `O(n)` containing the identity component is `SO(n)` or `O(n)`**: if it contains
 an element `g` of determinant `-1`, it contains every element `h`, as `h = g (g⁻¹ h)` and one of
