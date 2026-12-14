@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Normed.Interpolation.ComplexMethod.Complexification
 public import TauCeti.Analysis.Normed.Interpolation.ComplexMethod.ToLp
+public import TauCeti.MeasureTheory.Function.Lp.RCLike
 import TauCeti.Data.ENNReal.InterpolatedExponent
 import TauCeti.MeasureTheory.Function.SimpleFunc.Dense
 
@@ -62,44 +63,15 @@ namespace TauCeti.CompatibleCouple
 variable {α : Type*} {mα : MeasurableSpace α} {μ : Measure α} {p₀ p₁ p : ℝ≥0∞}
   [Fact (1 ≤ p₀)] [Fact (1 ≤ p₁)]
 
-section Inclusion
-
-/-- The inclusion `L^p(μ; ℝ) → L^p(μ; ℂ)` that views a real function as a complex one, as a
-continuous real-linear isometry (`norm_lpOfRealCLM`). The real structure on `L^p(μ; ℂ)` is that of
-the complex normed space regarded as a real one (`NormedSpace.complexToReal`), under which
-`ComplexMethodSpace.realInterClosure` forms complex interpolation spaces of real couples. Instance
-search finds instead the structure of `L^p` of the real normed space `ℂ`, which is equal to it but
-not reducibly so; the type names the structure so that lemmas about `realInterClosure` apply to
-this map by rewriting. -/
-def lpOfRealCLM (p : ℝ≥0∞) [Fact (1 ≤ p)] (μ : Measure α) :
-    letI : Module ℝ (Lp ℂ p μ) := NormedSpace.complexToReal.toModule
-    Lp ℝ p μ →L[ℝ] Lp ℂ p μ :=
-  Complex.ofRealCLM.compLpL p μ
-
-theorem lpOfRealCLM_apply [Fact (1 ≤ p)] (f : Lp ℝ p μ) :
-    lpOfRealCLM p μ f = Complex.ofRealCLM.compLp f :=
-  (rfl)
-
-theorem coeFn_lpOfRealCLM [Fact (1 ≤ p)] (f : Lp ℝ p μ) :
-    ⇑(lpOfRealCLM p μ f) =ᵐ[μ] fun s ↦ (f s : ℂ) :=
-  Complex.ofRealCLM.coeFn_compLp f
-
-@[simp]
-theorem norm_lpOfRealCLM [Fact (1 ≤ p)] (f : Lp ℝ p μ) : ‖lpOfRealCLM p μ f‖ = ‖f‖ := by
-  rw [lpOfRealCLM_apply]
-  exact ContinuousLinearMap.norm_compLp_of_isometry (L := Complex.ofRealCLM)
-    Complex.isometry_ofReal f
-
-end Inclusion
-
 /-- The inclusions `L^{p₀}(μ; ℝ) → L^{p₀}(μ; ℂ)` and `L^{p₁}(μ; ℝ) → L^{p₁}(μ; ℂ)` agree on
 `L^{p₀}(μ; ℝ) ∩ L^{p₁}(μ; ℝ)`. -/
-theorem lebesgue_embed₀_lpOfRealCLM_interFst (x : (lebesgue ℝ ℝ μ p₀ p₁).inter) :
-    (lebesgue ℂ ℂ μ p₀ p₁).embed₀ (lpOfRealCLM p₀ μ ((lebesgue ℝ ℝ μ p₀ p₁).interFst x)) =
-      (lebesgue ℂ ℂ μ p₀ p₁).embed₁ (lpOfRealCLM p₁ μ ((lebesgue ℝ ℝ μ p₀ p₁).interSnd x)) := by
-  rw [lebesgue_embed₀, lebesgue_embed₁, L1AddLinfty.ofLp_eq_ofLp_iff]
-  filter_upwards [coeFn_lpOfRealCLM ((lebesgue ℝ ℝ μ p₀ p₁).interFst x),
-    coeFn_lpOfRealCLM ((lebesgue ℝ ℝ μ p₀ p₁).interSnd x),
+theorem lebesgue_embed₀_ofRealCLM_interFst (x : (lebesgue ℝ ℝ μ p₀ p₁).inter) :
+    (lebesgue ℂ ℂ μ p₀ p₁).embed₀ (Lp.ofRealCLM p₀ μ ((lebesgue ℝ ℝ μ p₀ p₁).interFst x)) =
+      (lebesgue ℂ ℂ μ p₀ p₁).embed₁ (Lp.ofRealCLM p₁ μ ((lebesgue ℝ ℝ μ p₀ p₁).interSnd x)) := by
+  rw [lebesgue_embed₀, lebesgue_embed₁, L1AddLinfty.ofLp_eq_ofLp_iff, Lp.ofRealCLM_apply,
+    Lp.ofRealCLM_apply]
+  filter_upwards [Lp.coeFn_ofRealLI (𝕜 := ℂ) ((lebesgue ℝ ℝ μ p₀ p₁).interFst x),
+    Lp.coeFn_ofRealLI (𝕜 := ℂ) ((lebesgue ℝ ℝ μ p₀ p₁).interSnd x),
     mem_lebesgue_inter_iff.1 x.property] with s h₀ h₁ hx
   rw [h₀, h₁, interFst_apply, interSnd_apply, hx]
 
@@ -109,8 +81,8 @@ the closure of `L^{p₀}(μ; ℝ) ∩ L^{p₁}(μ; ℝ)` in the complex interpol
 `[L^{p₀}(μ; ℂ), L^{p₁}(μ; ℂ)]_θ` of the complex Lebesgue couple, with the inherited norm. -/
 abbrev realLebesgueComplexMethod (θ : ℝ) :
     Submodule ℝ ((lebesgue ℂ ℂ μ p₀ p₁).ComplexMethodSpace θ) :=
-  ComplexMethodSpace.realInterClosure θ (lpOfRealCLM p₀ μ) (lpOfRealCLM p₁ μ)
-    lebesgue_embed₀_lpOfRealCLM_interFst
+  ComplexMethodSpace.realInterClosure θ (Lp.ofRealCLM p₀ μ) (Lp.ofRealCLM p₁ μ)
+    lebesgue_embed₀_ofRealCLM_interFst
 
 variable [SigmaFinite μ] [Fact (1 ≤ p)] {θ : ℝ} (hθ : θ ∈ Ioo 0 1)
   (hp : p⁻¹ = ENNReal.ofReal (1 - θ) * p₀⁻¹ + ENNReal.ofReal θ * p₁⁻¹)
@@ -119,14 +91,14 @@ variable [SigmaFinite μ] [Fact (1 ≤ p)] {θ : ℝ} (hθ : θ ∈ Ioo 0 1)
 Calderón's identification. -/
 private def lpToComplexMethod :
     Lp ℝ p μ →ₗᵢ[ℝ] (lebesgue ℂ ℂ μ p₀ p₁).ComplexMethodSpace θ :=
-  -- the real structure of `L^p(μ; ℂ)` in which `lpOfRealCLM` is real-linear
+  -- the real structure of `L^p(μ; ℂ)` in which `Lp.ofRealCLM` is real-linear
   letI : Module ℝ (Lp ℂ p μ) := NormedSpace.complexToReal.toModule
   { toLinearMap := ((lebesgueComplexMethodEquiv hθ hp).symm.toLinearEquiv.toLinearMap
-      |>.restrictScalars ℝ).comp (lpOfRealCLM p μ).toLinearMap
+      |>.restrictScalars ℝ).comp (Lp.ofRealCLM p μ).toLinearMap
     norm_map' f := by simp }
 
 private theorem lebesgueComplexMethodEquiv_lpToComplexMethod (f : Lp ℝ p μ) :
-    lebesgueComplexMethodEquiv hθ hp (lpToComplexMethod hθ hp f) = lpOfRealCLM p μ f := by
+    lebesgueComplexMethodEquiv hθ hp (lpToComplexMethod hθ hp f) = Lp.ofRealLI ℂ p μ f := by
   simp [lpToComplexMethod]
 
 /-- The elements of `[L^{p₀}(μ; ℂ), L^{p₁}(μ; ℂ)]_θ` that are real functions are those of
@@ -138,43 +110,44 @@ private theorem mem_range_lpToComplexMethod_iff
   constructor
   · rintro ⟨f, rfl⟩
     rw [LinearIsometry.coe_toLinearMap, lebesgueComplexMethodEquiv_lpToComplexMethod]
-    filter_upwards [coeFn_lpOfRealCLM f] with s hs
-    rw [hs, Complex.ofReal_im]
+    filter_upwards [Lp.coeFn_ofRealLI (𝕜 := ℂ) f] with s hs
+    rw [hs, ← RCLike.im_to_complex, RCLike.ofReal_im]
   · intro hu
-    refine ⟨Complex.reCLM.compLp (lebesgueComplexMethodEquiv hθ hp u), ?_⟩
+    refine ⟨Lp.reCLM ℂ p μ (lebesgueComplexMethodEquiv hθ hp u), ?_⟩
     rw [LinearIsometry.coe_toLinearMap, ← (lebesgueComplexMethodEquiv hθ hp).injective.eq_iff,
       lebesgueComplexMethodEquiv_lpToComplexMethod]
     refine Lp.ext ?_
-    filter_upwards [coeFn_lpOfRealCLM (Complex.reCLM.compLp (lebesgueComplexMethodEquiv hθ hp u)),
-      Complex.reCLM.coeFn_compLp (lebesgueComplexMethodEquiv hθ hp u), hu] with s h₁ h₂ hs
-    rw [h₁, h₂, Complex.reCLM_apply]
-    exact Complex.ext (Complex.ofReal_re _) (by rw [Complex.ofReal_im, hs])
+    filter_upwards
+      [Lp.coeFn_ofRealLI (𝕜 := ℂ) (Lp.reCLM ℂ p μ (lebesgueComplexMethodEquiv hθ hp u)),
+      Lp.coeFn_reCLM (lebesgueComplexMethodEquiv hθ hp u), hu] with s h₁ h₂ hs
+    rw [h₁, h₂]
+    exact RCLike.ext (RCLike.ofReal_re _) (by rw [RCLike.ofReal_im, RCLike.im_to_complex, hs])
 
 /-- Under Calderón's identification, an element of the real intersection is the same function,
 viewed as a complex one. -/
 private theorem coeFn_lebesgueComplexMethodEquiv_ofInter (x : (lebesgue ℝ ℝ μ p₀ p₁).inter) :
     ⇑(lebesgueComplexMethodEquiv hθ hp (ComplexMethodSpace.ofInter θ
-        (interOfReal _ _ lebesgue_embed₀_lpOfRealCLM_interFst x))) =ᵐ[μ]
+        (interOfReal _ _ lebesgue_embed₀_ofRealCLM_interFst x))) =ᵐ[μ]
       fun s ↦ (((lebesgue ℝ ℝ μ p₀ p₁).interFst x s : ℝ) : ℂ) := by
   have h : (L1AddLinfty.ofLp (lebesgueComplexMethodEquiv hθ hp (ComplexMethodSpace.ofInter θ
-        (interOfReal _ _ lebesgue_embed₀_lpOfRealCLM_interFst x))) : L1AddLinfty ℂ ℂ μ) =
-      L1AddLinfty.ofLp (lpOfRealCLM p₀ μ ((lebesgue ℝ ℝ μ p₀ p₁).interFst x)) := by
+        (interOfReal _ _ lebesgue_embed₀_ofRealCLM_interFst x))) : L1AddLinfty ℂ ℂ μ) =
+      L1AddLinfty.ofLp (Lp.ofRealLI ℂ p₀ μ ((lebesgue ℝ ℝ μ p₀ p₁).interFst x)) := by
     rw [lebesgueComplexMethodEquiv_apply, ComplexMethodSpace.ofLp_lebesgueToLp,
       ComplexMethodSpace.toSum_ofInter (Ioo_subset_Icc_self hθ), sumSpaceEmbed_fstToSum,
-      interFst_interOfReal, lebesgue_embed₀]
-  exact (L1AddLinfty.ofLp_eq_ofLp_iff.1 h).trans (coeFn_lpOfRealCLM _)
+      interFst_interOfReal, lebesgue_embed₀, Lp.ofRealCLM_apply]
+  exact (L1AddLinfty.ofLp_eq_ofLp_iff.1 h).trans (Lp.coeFn_ofRealLI (𝕜 := ℂ) _)
 
 /-- A real function that agrees with an element of the real intersection is that element. -/
 private theorem lpToComplexMethod_eq_ofInter {f : Lp ℝ p μ} {x : (lebesgue ℝ ℝ μ p₀ p₁).inter}
     (hfx : ⇑f =ᵐ[μ] (lebesgue ℝ ℝ μ p₀ p₁).interFst x) :
     lpToComplexMethod hθ hp f = ComplexMethodSpace.ofInter θ
-      (interOfReal _ _ lebesgue_embed₀_lpOfRealCLM_interFst x) := by
+      (interOfReal _ _ lebesgue_embed₀_ofRealCLM_interFst x) := by
   rw [← (lebesgueComplexMethodEquiv hθ hp).injective.eq_iff,
     lebesgueComplexMethodEquiv_lpToComplexMethod]
   refine Lp.ext ?_
-  filter_upwards [coeFn_lpOfRealCLM f, coeFn_lebesgueComplexMethodEquiv_ofInter hθ hp x, hfx]
-    with s h₁ h₂ hs
-  rw [h₁, h₂, hs]
+  filter_upwards [Lp.coeFn_ofRealLI (𝕜 := ℂ) f, coeFn_lebesgueComplexMethodEquiv_ofInter hθ hp x,
+    hfx] with s h₁ h₂ hs
+  rw [h₁, h₂, hs, RCLike.ofReal_eq_complex_ofReal]
 
 omit [SigmaFinite μ] in
 include hθ hp in
@@ -220,7 +193,7 @@ include hθ hp in
 `1 ≤ p₀, p₁ ≤ ∞`, `0 < θ < 1` and `1 / p = (1 - θ) / p₀ + θ / p₁`, the complex interpolation
 space `[L^{p₀}(μ; ℝ), L^{p₁}(μ; ℝ)]_θ`, taken inside `[L^{p₀}(μ; ℂ), L^{p₁}(μ; ℂ)]_θ`, is
 `L^p(μ; ℝ)` with equal norms. An element is sent to the real function that Calderón's
-identification `lebesgueComplexMethodEquiv` gives (`lpOfRealCLM_realLebesgueComplexMethodEquiv`). -/
+identification `lebesgueComplexMethodEquiv` gives (`ofRealLI_realLebesgueComplexMethodEquiv`). -/
 def realLebesgueComplexMethodEquiv : realLebesgueComplexMethod μ p₀ p₁ θ ≃ₗᵢ[ℝ] Lp ℝ p μ :=
   (LinearIsometryEquiv.ofEq _ _ (realLebesgueComplexMethod_eq_range hθ hp)).trans
     (lpToComplexMethod hθ hp).equivRange.symm
@@ -236,8 +209,8 @@ private theorem lpToComplexMethod_realLebesgueComplexMethodEquiv
 identification of `[L^{p₀}(μ; ℂ), L^{p₁}(μ; ℂ)]_θ` with `L^p(μ; ℂ)`: the real function an element
 is sent to, viewed as a complex one, is the function Calderón's identification gives. -/
 @[simp]
-theorem lpOfRealCLM_realLebesgueComplexMethodEquiv (u : realLebesgueComplexMethod μ p₀ p₁ θ) :
-    lpOfRealCLM p μ (realLebesgueComplexMethodEquiv hθ hp u) =
+theorem ofRealLI_realLebesgueComplexMethodEquiv (u : realLebesgueComplexMethod μ p₀ p₁ θ) :
+    Lp.ofRealLI ℂ p μ (realLebesgueComplexMethodEquiv hθ hp u) =
       lebesgueComplexMethodEquiv hθ hp u := by
   rw [← lebesgueComplexMethodEquiv_lpToComplexMethod hθ hp,
     lpToComplexMethod_realLebesgueComplexMethodEquiv]
@@ -248,8 +221,8 @@ applies the inverse of Calderón's identification. -/
 theorem coe_realLebesgueComplexMethodEquiv_symm_apply (f : Lp ℝ p μ) :
     ((realLebesgueComplexMethodEquiv hθ hp).symm f :
         (lebesgue ℂ ℂ μ p₀ p₁).ComplexMethodSpace θ) =
-      (lebesgueComplexMethodEquiv hθ hp).symm (lpOfRealCLM p μ f) := by
-  rw [LinearIsometryEquiv.eq_symm_apply, ← lpOfRealCLM_realLebesgueComplexMethodEquiv,
+      (lebesgueComplexMethodEquiv hθ hp).symm (Lp.ofRealLI ℂ p μ f) := by
+  rw [LinearIsometryEquiv.eq_symm_apply, ← ofRealLI_realLebesgueComplexMethodEquiv,
     LinearIsometryEquiv.apply_symm_apply]
 
 /-- **Elements of the complex interpolation space of the real Lebesgue couple.** An element of
@@ -268,10 +241,10 @@ theorem coeFn_realLebesgueComplexMethodEquiv_interToRealInterClosure
         (ComplexMethodSpace.interToRealInterClosure θ _ _ _ x)) =ᵐ[μ]
       (lebesgue ℝ ℝ μ p₀ p₁).interFst x := by
   have h := coeFn_lebesgueComplexMethodEquiv_ofInter hθ hp x
-  rw [← ComplexMethodSpace.coe_interToRealInterClosure θ _ _ lebesgue_embed₀_lpOfRealCLM_interFst,
-    ← lpOfRealCLM_realLebesgueComplexMethodEquiv] at h
-  filter_upwards [coeFn_lpOfRealCLM (realLebesgueComplexMethodEquiv hθ hp
+  rw [← ComplexMethodSpace.coe_interToRealInterClosure θ _ _ lebesgue_embed₀_ofRealCLM_interFst,
+    ← ofRealLI_realLebesgueComplexMethodEquiv] at h
+  filter_upwards [Lp.coeFn_ofRealLI (𝕜 := ℂ) (realLebesgueComplexMethodEquiv hθ hp
     (ComplexMethodSpace.interToRealInterClosure θ _ _ _ x)), h] with s h₁ h₂
-  exact_mod_cast h₁.symm.trans h₂
+  exact (RCLike.ofReal_inj (K := ℂ)).1 (h₁.symm.trans h₂)
 
 end TauCeti.CompatibleCouple
