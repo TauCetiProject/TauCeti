@@ -74,7 +74,7 @@ private theorem natCast_residueCard_mem_nonunits : (residueCard K A : Ω) ∈ A.
   have h := (ValuationSubring.coe_mem_nonunits_iff (a := (residueCard K A :
     A.comap (algebraMap K Ω)))).2 (by
       rw [← residue_eq_zero_iff, map_natCast, residueCard_def, Nat.card_eq_fintype_card]
-      exact FiniteField.cast_card_eq_zero _)
+      exact Nat.cast_card_eq_zero _)
   simpa using h
 
 variable (Γ K) in
