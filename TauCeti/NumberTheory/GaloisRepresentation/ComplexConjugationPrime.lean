@@ -54,7 +54,7 @@ complex-conjugation primes (`TauCeti.ContinuousRep.infinite_setOf_isComplexConju
 * `TauCeti.ContinuousRep.isComplexConjugationPrime_iff_of_isArithFrobAtIntegralPrime`: the
   condition can be tested on a single Frobenius.
 * `TauCeti.ContinuousRep.IsComplexConjugationPrime.natCast_absNorm_eq_neg_one`: `r ≡ -1 (mod ℓ)`.
-* `TauCeti.ContinuousRep.IsComplexConjugationPrime.linearMap_det_eq_neg_one`,
+* `TauCeti.ContinuousRep.IsComplexConjugationPrime.det_eq_neg_one`,
   `TauCeti.ContinuousRep.IsComplexConjugationPrime.trace_eq_zero`: for odd `ρ`, the Frobenius has
   determinant `-1`, and in rank two trace `0`.
 * `TauCeti.ContinuousRep.isComplexConjugationPrime_iff_of_ker_eq`,
@@ -119,6 +119,18 @@ theorem IsComplexConjugationPrime.not_dvd (h : ρ.IsComplexConjugationPrime ℓ 
 theorem IsComplexConjugationPrime.isUnramifiedAt (h : ρ.IsComplexConjugationPrime ℓ N v) :
     ρ.IsUnramifiedAt v :=
   h.2.1
+
+/-- At a complex-conjugation prime, every arithmetic Frobenius `σ` at a maximal ideal of `ℚ^alg`
+above `v` has the same image as some complex conjugation `c` under both `ρ` and the cyclotomic
+character mod `ℓ`. -/
+theorem IsComplexConjugationPrime.exists_isComplexConjugation
+    (h : ρ.IsComplexConjugationPrime ℓ N v)
+    {Q : Ideal (integralClosure (𝓞 ℚ) (AlgebraicClosure ℚ))} (hQ : Q.IsMaximal)
+    (hQv : Q.under (𝓞 ℚ) = v.asIdeal) {σ : Field.absoluteGaloisGroup ℚ}
+    (hσ : IsArithFrobAtIntegralPrime σ Q) :
+    ∃ c, IsComplexConjugation Rat.infinitePlace c ∧ ρ σ = ρ c ∧
+      localModularCyclotomicCharacter ℚ ℓ σ = localModularCyclotomicCharacter ℚ ℓ c :=
+  h.2.2 Q hQ hQv σ hσ
 
 /-- **The cyclotomic coordinate is the congruence `r ≡ -1 (mod ℓ)`.** A finite place `v` of `ℚ`
 of norm `r` is a complex-conjugation prime exactly when `r ∤ N ℓ`, `ρ` is unramified at `v`,
@@ -214,7 +226,7 @@ variable {A M : Type*} [CommSemiring A] [TopologicalSpace A] [AddCommMonoid M] [
 theorem IsComplexConjugationPrime.baseChange (h : ρ.IsComplexConjugationPrime ℓ N v) :
     (ρ.baseChange B).IsComplexConjugationPrime ℓ N v := by
   refine ⟨h.not_dvd, h.isUnramifiedAt.baseChange B, fun Q hQ hQv σ hσ ↦ ?_⟩
-  obtain ⟨c, hc, hρc, hχc⟩ := h.2.2 Q hQ hQv σ hσ
+  obtain ⟨c, hc, hρc, hχc⟩ := h.exists_isComplexConjugation hQ hQv hσ
   exact ⟨c, hc, by rw [baseChange_apply, baseChange_apply, hρc], hχc⟩
 
 /-- **Faithful extension of scalars preserves and reflects complex-conjugation primes**: for a flat
@@ -231,26 +243,35 @@ end BaseChange
 section Odd
 
 variable {A M : Type*} [CommRing A] [AddCommGroup M] [Module A M] [TopologicalSpace M]
-  [Module.Finite A M] [Module.Free A M] {ρ : ContinuousRep (Field.absoluteGaloisGroup ℚ) A M}
+  [Module.Finite A M] [Module.Projective A M] {ρ : ContinuousRep (Field.absoluteGaloisGroup ℚ) A M}
   {ℓ N : ℕ} [NeZero ℓ] {v : HeightOneSpectrum (𝓞 ℚ)}
   {Q : Ideal (integralClosure (𝓞 ℚ) (AlgebraicClosure ℚ))} {σ : Field.absoluteGaloisGroup ℚ}
 
 /-- **Frobenius at a complex-conjugation prime of an odd representation has determinant `-1`.** -/
-theorem IsComplexConjugationPrime.linearMap_det_eq_neg_one
+theorem IsComplexConjugationPrime.det_eq_neg_one
+    (h : ρ.IsComplexConjugationPrime ℓ N v) (hρ : ρ.IsOddAt Rat.infinitePlace) (hQ : Q.IsMaximal)
+    (hQv : Q.under (𝓞 ℚ) = v.asIdeal) (hσ : IsArithFrobAtIntegralPrime σ Q) :
+    ρ.det σ = -1 := by
+  obtain ⟨c, hc, hρc, -⟩ := h.exists_isComplexConjugation hQ hQv hσ
+  rw [← Units.val_inj, coe_det_apply, hρc, ← coe_det_apply, (isOddAt_iff_det_eq_neg_one hc).1 hρ]
+
+/-- **Frobenius at a complex-conjugation prime of an odd representation on a free module has
+linear determinant `-1`.** -/
+theorem IsComplexConjugationPrime.linearMap_det_eq_neg_one [Module.Free A M]
     (h : ρ.IsComplexConjugationPrime ℓ N v) (hρ : ρ.IsOddAt Rat.infinitePlace) (hQ : Q.IsMaximal)
     (hQv : Q.under (𝓞 ℚ) = v.asIdeal) (hσ : IsArithFrobAtIntegralPrime σ Q) :
     LinearMap.det (ρ σ) = -1 := by
-  obtain ⟨c, hc, hρc, -⟩ := h.2.2 Q hQ hQv σ hσ
-  rw [hρc]
-  exact (isOddAt_iff_linearMap_det_eq_neg_one hc).1 hρ
+  rw [← coe_det_apply_eq_linearMap_det, h.det_eq_neg_one hρ hQ hQv hσ, Units.val_neg,
+    Units.val_one]
 
 /-- **Frobenius at a complex-conjugation prime of an odd representation of rank two is
 traceless.** -/
-theorem IsComplexConjugationPrime.trace_eq_zero [Nontrivial A] (hdim : Module.finrank A M = 2)
+theorem IsComplexConjugationPrime.trace_eq_zero [Nontrivial A] [Module.Free A M]
+    (hdim : Module.finrank A M = 2)
     (h : ρ.IsComplexConjugationPrime ℓ N v) (hρ : ρ.IsOddAt Rat.infinitePlace) (hQ : Q.IsMaximal)
     (hQv : Q.under (𝓞 ℚ) = v.asIdeal) (hσ : IsArithFrobAtIntegralPrime σ Q) :
     LinearMap.trace A M (ρ σ) = 0 := by
-  obtain ⟨c, hc, hρc, -⟩ := h.2.2 Q hQ hQv σ hσ
+  obtain ⟨c, hc, hρc, -⟩ := h.exists_isComplexConjugation hQ hQv hσ
   rw [hρc]
   exact (isOddAt_iff_trace_eq_zero hdim).1 hρ c hc
 
