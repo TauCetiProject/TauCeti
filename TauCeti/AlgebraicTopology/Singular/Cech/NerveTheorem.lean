@@ -147,7 +147,7 @@ theorem openCoverNerveAugmentation_f (p : ℕ) :
 /-- The augmentation of the row `0` vanishes on singular boundaries: the two vertices of a
 singular `1`-simplex of a term of the Čech nerve have the same tuple, since a simplex is
 connected. -/
-theorem openCoverNerveAugmentationX_d (p : ℕ) :
+theorem chainComplex_d_comp_openCoverNerveAugmentationX (p : ℕ) :
     ((TopCat.toSSet.obj ((openCoverArrow U).cechNerve _⦋p⦌)).chainComplex R).d 1 0 ≫
       openCoverNerveAugmentationX U R p = 0 := by
   apply SSet.chainComplex_hom_ext
@@ -163,7 +163,7 @@ theorem openCoverNerveAugmentationX_d (p : ℕ) :
 theorem openCoverSingularBicomplex_flip_d_comp_openCoverNerveAugmentation :
     (openCoverSingularBicomplex U R).flip.d 1 0 ≫ openCoverNerveAugmentation U R = 0 := by
   ext p : 1
-  exact openCoverNerveAugmentationX_d U R p
+  exact chainComplex_d_comp_openCoverNerveAugmentationX U R p
 
 end Augmentation
 
@@ -226,7 +226,8 @@ private def tuplePointsContraction (p : ℕ) :
 nonempty tuples. -/
 private lemma toSingle₀Equiv_symm_openCoverNerveAugmentationX (p : ℕ) :
     (ChainComplex.toSingle₀Equiv _ _).symm
-        ⟨openCoverNerveAugmentationX U R p, openCoverNerveAugmentationX_d U R p⟩ =
+        ⟨openCoverNerveAugmentationX U R p,
+          chainComplex_d_comp_openCoverNerveAugmentationX U R p⟩ =
       columnToTuplePoints U R p ≫ tuplePointsContraction U R p := by
   let F := (singularChainComplexFunctor C).obj R
   apply HomologicalComplex.to_single_hom_ext
@@ -243,7 +244,7 @@ private lemma toSingle₀Equiv_symm_openCoverNerveAugmentationX (p : ℕ) :
   have hσ : openCoverNerveTuple U (TopCat.toSSetObj₀Equiv
       ((TopCat.toSSet.map (openCoverCechTupleInclusion U a)).app (op ⦋0⦌) τ)) =
       tuplePointEquiv U p ⟨a, toTuplePoint U a (TopCat.toSSetObj₀Equiv τ)⟩ :=
-    openCoverNerveTuple_openCoverTupleInclusion U a _
+    openCoverNerveTuple_openCoverCechTupleInclusion U a _
   let φ := columnToTuplePoints U R p
   let ψ := tuplePointsContraction U R p
   refine (ιChainComplex_openCoverNerveAugmentationX U R p _).trans ?_
@@ -305,7 +306,8 @@ theorem quasiIso_openCoverNerveAugmentationX (p : ℕ)
     (hU : ∀ a : Fin (p + 1) → ι, (openCoverTupleIntersection U a).Nonempty →
       ContractibleSpace (openCoverTupleIntersection U a)) :
     QuasiIso ((ChainComplex.toSingle₀Equiv _ _).symm
-      ⟨openCoverNerveAugmentationX U R p, openCoverNerveAugmentationX_d U R p⟩) := by
+      ⟨openCoverNerveAugmentationX U R p,
+        chainComplex_d_comp_openCoverNerveAugmentationX U R p⟩) := by
   let F := (singularChainComplexFunctor C).obj R
   let α : Discrete.functor (fun a : Fin (p + 1) → ι ↦
         F.obj (TopCat.of (openCoverTupleIntersection U a))) ⟶

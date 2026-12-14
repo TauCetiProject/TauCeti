@@ -87,7 +87,7 @@ theorem openCoverNerveTuple_map {m n : ℕ} (g : ⦋m⦌ ⟶ ⦋n⦌)
 /-- A point of a tuple intersection has that tuple in the Čech nerve. -/
 -- Not a simp lemma: `Arrow.cechNerve_obj` rewrites the type of the point on the left first, so the
 -- left-hand side is not in simp normal form.
-theorem openCoverNerveTuple_openCoverTupleInclusion {p : ℕ} (a : Fin (p + 1) → ι)
+theorem openCoverNerveTuple_openCoverCechTupleInclusion {p : ℕ} (a : Fin (p + 1) → ι)
     (y : openCoverTupleIntersection U a) :
     openCoverNerveTuple U (openCoverCechTupleInclusion U a y) = ⟨a, y.val, y.property⟩ := by
   apply Subtype.ext
