@@ -85,9 +85,21 @@ private theorem monotone_add_val {x : ℕ → ℝ} (hx : Monotone x) (i m : ℕ)
     Monotone fun j : Fin (m + 1) ↦ x (i + j) :=
   fun _ _ hab ↦ hx (by simpa using hab)
 
-private theorem dd_of_forall_eq {x : ℕ → ℝ} {i m : ℕ} {c : ℝ} (h : ∀ j ≤ m, x (i + j) = c) :
-    dd f x i m = iteratedDeriv m f c / m.factorial :=
-  dividedDifference_eq_iteratedDeriv_of_forall_eq f fun j ↦ h j (Nat.lt_succ_iff.1 j.isLt)
+/-- On a nondecreasing sequence with `x a = x l`, the nodes `x i, …, x (i + m)` lying between
+`a` and `l` all equal `x a`, so their divided difference is a derivative at `x a`. -/
+private theorem dd_of_eq {x : ℕ → ℝ} (hx : Monotone x) {a l : ℕ} (h : x a = x l) (i m : ℕ)
+    (ha : a ≤ i) (hl : i + m ≤ l) : dd f x i m = iteratedDeriv m f (x a) / m.factorial :=
+  dividedDifference_eq_iteratedDeriv_of_forall_eq f fun j ↦
+    hx.eq_of_ge_of_le h (by omega) (by have := j.isLt; omega)
+
+private theorem dd_add {g : ℝ → ℝ} (x : ℕ → ℝ) (i m : ℕ) (hf : ∀ j, ContDiffAt ℝ m f (x j))
+    (hg : ∀ j, ContDiffAt ℝ m g (x j)) :
+    dd (fun y ↦ f y + g y) x i m = dd f x i m + dd g x i m :=
+  dividedDifference_add f (fun _ ↦ hf _) fun _ ↦ hg _
+
+private theorem dd_const (c : ℝ) (x : ℕ → ℝ) (i m : ℕ) :
+    dd (fun _ ↦ c) x i m = if m = 0 then c else 0 :=
+  dividedDifference_const c m _
 
 private theorem sub_mul_dd_succ {x : ℕ → ℝ} (hx : Monotone x) (i m : ℕ) :
     (x (i + m + 1) - x i) * dd f x i (m + 1) = dd f x (i + 1) m - dd f x i m := by
@@ -123,14 +135,12 @@ private theorem dd_mul {g : ℝ → ℝ} {x : ℕ → ℝ} (hx : Monotone x) (n 
     have ih' := ih (fun j ↦ (hf j).of_le hle) (fun j ↦ (hg j).of_le hle)
     by_cases h : x i = x (i + n + 1)
     · -- All the nodes are equal: Leibniz's rule for iterated derivatives.
-      have hc : ∀ j ≤ n + 1, x (i + j) = x i := fun j hj ↦
-        hx.eq_of_ge_of_le h (by omega) (by omega)
-      rw [dd_of_forall_eq _ hc, iteratedDeriv_fun_mul (hf i) (hg i), sum_div]
+      rw [dd_of_eq _ hx h i (n + 1) le_rfl (by omega), iteratedDeriv_fun_mul (hf i) (hg i),
+        sum_div]
       refine sum_congr rfl fun k hk ↦ ?_
       have hk : k ≤ n + 1 := Nat.lt_succ_iff.1 (mem_range.1 hk)
-      rw [dd_of_forall_eq f fun j hj ↦ hc j (by omega),
-        dd_of_forall_eq g fun j hj ↦ by rw [add_assoc]; exact hc _ (by omega),
-        Nat.cast_choose ℝ hk]
+      rw [dd_of_eq f hx h i k le_rfl (by omega),
+        dd_of_eq g hx h (i + k) (n + 1 - k) (by omega) (by omega), Nat.cast_choose ℝ hk]
       field_simp
     · -- Split `x (i + n + 1) - x i` at the node `x (i + k)` in the `k`-th term and telescope.
       rw [← mul_right_inj' (sub_ne_zero.2 (Ne.symm h)), sub_mul_dd_succ _ hx, ih', ih', mul_sum]
@@ -160,7 +170,7 @@ private theorem dd_mul {g : ℝ → ℝ} {x : ℕ → ℝ} (hx : Monotone x) (n 
 private theorem dd_id_one {x : ℕ → ℝ} (hx : Monotone x) (i : ℕ) :
     dd (fun y ↦ y) x i 1 = 1 := by
   by_cases h : x i = x (i + 0 + 1)
-  · rw [dd_of_forall_eq _ fun j hj ↦ hx.eq_of_ge_of_le h (by omega) (by omega)]
+  · rw [dd_of_eq _ hx h i 1 le_rfl (by omega)]
     simp
   · rw [dd_succ_of_ne _ hx h, dd_zero, dd_zero, div_self (sub_ne_zero.2 (Ne.symm h))]
 
@@ -169,12 +179,12 @@ private theorem dd_id_add_two {x : ℕ → ℝ} (hx : Monotone x) (k i : ℕ) :
   induction k generalizing i with
   | zero =>
     by_cases h : x i = x (i + 1 + 1)
-    · rw [dd_of_forall_eq _ fun j hj ↦ hx.eq_of_ge_of_le h (by omega) (by omega)]
+    · rw [dd_of_eq _ hx h i 2 le_rfl (by omega)]
       simp [iteratedDeriv_fun_id]
     · rw [dd_succ_of_ne _ hx h, dd_id_one hx, dd_id_one hx, sub_self, zero_div]
   | succ k ih =>
     by_cases h : x i = x (i + (k + 2) + 1)
-    · rw [dd_of_forall_eq _ fun j hj ↦ hx.eq_of_ge_of_le h (by omega) (by omega)]
+    · rw [dd_of_eq _ hx h i (k + 1 + 2) le_rfl (by omega)]
       simp [iteratedDeriv_fun_id]
     · rw [dd_succ_of_ne _ hx h, ih, ih, sub_self, zero_div]
 
@@ -187,7 +197,7 @@ private theorem dd_eval {x : ℕ → ℝ} (hx : Monotone x) (d : ℕ) :
   | zero =>
     intro p hp n _ i
     rw [eq_C_of_natDegree_le_zero hp]
-    simp [dd, coeff_C]
+    simp [dd_const, coeff_C]
   | succ d ih =>
     intro p hp n hn i
     obtain ⟨m, rfl⟩ : ∃ m, n = m + 1 := ⟨n - 1, by omega⟩
@@ -200,12 +210,9 @@ private theorem dd_eval {x : ℕ → ℝ} (hx : Monotone x) (d : ℕ) :
       rw [eval_add, eval_mul, eval_X, eval_C, mul_comm]
     have hqd : ContDiff ℝ (m + 1 : ℕ) fun y ↦ p.divX.eval y := by
       simpa using contDiff_aeval (𝕜 := ℝ) p.divX (m + 1 : ℕ)
-    rw [hfun]
-    unfold dd
-    rw [dividedDifference_add _ (fun j ↦ contDiffAt_fun_id.mul hqd.contDiffAt)
-      fun j ↦ contDiffAt_const, dividedDifference_const]
+    rw [hfun, dd_add _ x i (m + 1) (fun j ↦ contDiffAt_fun_id.mul hqd.contDiffAt)
+      fun j ↦ contDiffAt_const, dd_const]
     simp only [Nat.add_one_ne_zero, ↓reduceIte, add_zero]
-    change dd (fun y ↦ y * p.divX.eval y) x i (m + 1) = _
     rw [dd_mul _ hx _ (fun j ↦ contDiffAt_fun_id) (fun j ↦ hqd.contDiffAt),
       sum_range_succ', sum_range_succ']
     simp only [dd_id_add_two hx, zero_mul, sum_const_zero, zero_add, dd_id_one hx, one_mul,
