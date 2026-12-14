@@ -40,7 +40,6 @@ integers.
   `TauCeti.ModularForm.ClassicalWeightVector.ofOddOrthogonal`,
   `TauCeti.ModularForm.ClassicalWeightVector.ofEvenOrthogonal`: the map `λ ↦ w(λ)` for
   `Sp_{2n}`, `SO_{2n+1}` and `SO_{2n}`.
-* `TauCeti.ModularForm.ClassicalWeightVector.IsIntegral`: all weights are integers.
 * `TauCeti.ModularForm.ClassicalWeightVector.symplecticEquiv`,
   `TauCeti.ModularForm.ClassicalWeightVector.oddOrthogonalEquiv`,
   `TauCeti.ModularForm.ClassicalWeightVector.evenOrthogonalEquiv`: the three maps as bijections
@@ -48,9 +47,6 @@ integers.
 
 ## Main results
 
-* `TauCeti.ModularForm.ClassicalWeightVector.isRegular_iff_lt_of_two_mul_add_one_lt`: a weight
-  vector is regular exactly when its coordinates before the middle strictly decrease and, unless
-  `4 ∣ m`, are positive.
 * `TauCeti.ModularForm.ClassicalWeightVector.isRegular_ofSymplectic`,
   `TauCeti.ModularForm.ClassicalWeightVector.isRegular_ofOddOrthogonal`,
   `TauCeti.ModularForm.ClassicalWeightVector.isRegular_ofEvenOrthogonal_iff`: regularity of
@@ -71,83 +67,6 @@ namespace TauCeti.ModularForm
 namespace ClassicalWeightVector
 
 variable {m n : ℕ}
-
-/-! ### The coordinates before the middle -/
-
-/-- The middle coordinate of a weight vector of odd length is zero. -/
-theorem doubledCoords_eq_zero_of_two_mul_add_one_eq (w : ClassicalWeightVector m) {k : Fin m}
-    (hk : 2 * (k : ℕ) + 1 = m) : w.doubledCoords k = 0 := by
-  have h : k.rev = k := Fin.ext (by rw [Fin.val_rev]; omega)
-  have := w.doubledCoords_rev k
-  rw [h] at this
-  omega
-
-/-- The coordinates before the middle of a weight vector are nonnegative. -/
-theorem zero_le_doubledCoords_of_two_mul_add_one_lt (w : ClassicalWeightVector m) {k : Fin m}
-    (hk : 2 * (k : ℕ) + 1 < m) : 0 ≤ w.doubledCoords k := by
-  have hle : k ≤ k.rev := Fin.le_def.2 (by rw [Fin.val_rev]; omega)
-  have := w.toDominantWeight.antitone hle
-  rw [← doubledCoords_apply, ← doubledCoords_apply, doubledCoords_rev] at this
-  omega
-
-/-- A weight vector is determined by its coordinates before the middle. -/
-theorem ext_of_two_mul_add_one_lt {v w : ClassicalWeightVector m}
-    (h : ∀ k : Fin m, 2 * (k : ℕ) + 1 < m → v.doubledCoords k = w.doubledCoords k) : v = w := by
-  refine doubledCoords_injective (funext fun k => ?_)
-  rcases lt_trichotomy (2 * (k : ℕ) + 1) m with hk | hk | hk
-  · exact h k hk
-  · rw [v.doubledCoords_eq_zero_of_two_mul_add_one_eq hk,
-      w.doubledCoords_eq_zero_of_two_mul_add_one_eq hk]
-  · have := h k.rev (by rw [Fin.val_rev]; omega)
-    rw [v.doubledCoords_rev, w.doubledCoords_rev] at this
-    exact neg_injective this
-
-/-- A weight vector is regular exactly when its coordinates before the middle strictly
-decrease and, unless `4 ∣ m`, are positive. -/
-theorem isRegular_iff_lt_of_two_mul_add_one_lt (w : ClassicalWeightVector m) :
-    w.IsRegular ↔
-      (∀ ⦃i j : Fin m⦄, i < j → 2 * (j : ℕ) + 1 < m → w.doubledCoords j < w.doubledCoords i) ∧
-        (¬ 4 ∣ m → ∀ k : Fin m, 2 * (k : ℕ) + 1 < m → 0 < w.doubledCoords k) := by
-  constructor
-  · intro h
-    rw [isRegular_iff_no_repeated_coordinates_except_central_zero] at h
-    refine ⟨fun i j hij hj => ?_, fun h4 k hk => ?_⟩
-    · refine lt_of_le_of_ne (w.toDominantWeight.antitone hij.le) fun heq => ?_
-      have := (h hij heq.symm).2.2.1
-      omega
-    · have hlt : k < k.rev := Fin.lt_def.2 (by rw [Fin.val_rev]; omega)
-      have hanti := w.toDominantWeight.antitone hlt.le
-      rw [← doubledCoords_apply, ← doubledCoords_apply, doubledCoords_rev] at hanti
-      have hnonneg := w.zero_le_doubledCoords_of_two_mul_add_one_lt hk
-      refine lt_of_le_of_ne hnonneg fun h0 => h4 (h hlt ?_).1
-      rw [doubledCoords_rev]
-      omega
-  · rintro ⟨hstrict, hpos⟩
-    rw [isRegular_def]
-    intro i j hij hnot
-    rcases lt_or_ge (2 * (j : ℕ) + 1) m with hj | hj
-    · exact hstrict (Fin.lt_def.2 (by omega)) hj
-    rcases lt_or_ge m (2 * (i : ℕ) + 1) with hi | hi
-    · -- Both indices lie after the middle: reflect them before it.
-      have := hstrict (i := j.rev) (j := i.rev) (Fin.lt_def.2 (by simp only [Fin.val_rev]; omega))
-        (by rw [Fin.val_rev]; omega)
-      rw [doubledCoords_rev, doubledCoords_rev] at this
-      omega
-    rcases eq_or_lt_of_le hi with hi | hi
-    · -- `i` is the middle of an odd-length vector.
-      rw [w.doubledCoords_eq_zero_of_two_mul_add_one_eq hi, ← neg_neg (w.doubledCoords j),
-        ← doubledCoords_rev, neg_lt_zero]
-      exact hpos (by omega) _ (by rw [Fin.val_rev]; omega)
-    rcases eq_or_lt_of_le hj with hj | hj
-    · -- `j` is the middle of an odd-length vector.
-      rw [w.doubledCoords_eq_zero_of_two_mul_add_one_eq hj.symm]
-      exact hpos (by omega) i (by omega)
-    · -- `i` and `j` are the two central indices of an even-length vector.
-      have hrev : j.rev = i := Fin.ext (by rw [Fin.val_rev]; omega)
-      have hi4 : ¬ 4 ∣ m := fun h4 => hnot ⟨h4, by omega⟩
-      rw [← neg_neg (w.doubledCoords j), ← doubledCoords_rev, hrev]
-      have := hpos hi4 i (by omega)
-      omega
 
 /-! ### Weight vectors with prescribed coordinates before the middle -/
 
@@ -208,6 +127,12 @@ private theorem doubledCoords_ofHalf_of_lt {a : Fin n → ℤ} {hm : m / 2 = n} 
     (ofHalf a hm ha h0 c hp hc).doubledCoords k = a ⟨k, by omega⟩ := by
   rw [ofHalf, doubledCoords_ofDoubledCoords, halfExt_of_lt a hm hk]
 
+private theorem doubledCoords_ofHalf_modEq {a : Fin n → ℤ} {hm : m / 2 = n} {ha : Antitone a}
+    {h0 : ∀ i, 0 ≤ a i} {c : ℤ} {hp : ∀ i, a i ≡ c [ZMOD 2]} {hc : Odd m → c ≡ 0 [ZMOD 2]}
+    (k : Fin m) : (ofHalf a hm ha h0 c hp hc).doubledCoords k ≡ c [ZMOD 2] := by
+  rw [ofHalf, doubledCoords_ofDoubledCoords]
+  exact halfExt_modEq hm hp hc k
+
 private theorem isRegular_ofHalf_iff {a : Fin n → ℤ} {hm : m / 2 = n} {ha : Antitone a}
     {h0 : ∀ i, 0 ≤ a i} {c : ℤ} {hp : ∀ i, a i ≡ c [ZMOD 2]} {hc : Odd m → c ≡ 0 [ZMOD 2]} :
     (ofHalf a hm ha h0 c hp hc).IsRegular ↔ StrictAnti a ∧ (¬ 4 ∣ m → ∀ i, 0 < a i) := by
@@ -249,8 +174,8 @@ private theorem strictAnti_add_div_two_sub {w : ClassicalWeightVector m} (hw : w
     StrictAnti fun i : Fin n => (w.doubledCoords (Fin.castLE (by omega) i) + e) / 2 - n := by
   intro i j hij
   have := strictAnti_of_isRegular hw hm hij
-  have hp := w.modEq_two (Fin.castLE (by omega) i) (Fin.castLE (by omega) j)
-  simp only [Int.ModEq, ← doubledCoords_apply] at hp this ⊢
+  have := w.doubledCoords_emod_two (Fin.castLE (by omega) i) (Fin.castLE (by omega) j)
+  dsimp only at *
   omega
 
 /-- The weight `λᵢ = (wᵢ + e) / 2 - n + i` (zero-based `i`) read off from the coordinates before
@@ -280,38 +205,47 @@ private theorem isPolynomial_weightOfRegular (w : ClassicalWeightVector m) (hw :
   simp only at hanti this
   omega
 
-/-! ### Integral weight vectors -/
+/-! ### The shifted coordinates `2 aᵢ + 2 (n - i) - e` -/
 
-/-- A weight vector is integral when all its weights are integers, that is, when all its doubled
-coordinates are even. Since the doubled coordinates share one parity, a nonempty weight vector
-that is not integral has all its doubled coordinates odd (`not_isIntegral_iff`). -/
-def IsIntegral (w : ClassicalWeightVector m) : Prop :=
-  ∀ k, Even (w.doubledCoords k)
-
-/-- A weight vector is integral exactly when all its doubled coordinates are even. -/
-theorem isIntegral_iff (w : ClassicalWeightVector m) :
-    w.IsIntegral ↔ ∀ k, Even (w.doubledCoords k) :=
-  Iff.rfl
-
-/-- A weight vector of odd length is integral: its middle weight is zero. -/
-theorem isIntegral_of_odd (hm : Odd m) (w : ClassicalWeightVector m) : w.IsIntegral := by
-  obtain ⟨r, hr⟩ := hm
-  intro k
-  have h := w.modEq_two k ⟨r, by omega⟩
-  rw [← doubledCoords_apply, ← doubledCoords_apply,
-    w.doubledCoords_eq_zero_of_two_mul_add_one_eq (k := ⟨r, by omega⟩) (by simp only; omega)] at h
-  simp only [Int.ModEq] at h
-  exact Int.even_iff.2 (by omega)
-
-/-- A nonempty weight vector is not integral exactly when all its doubled coordinates are odd. -/
-theorem not_isIntegral_iff (hm : 0 < m) (w : ClassicalWeightVector m) :
-    ¬ w.IsIntegral ↔ ∀ k, Odd (w.doubledCoords k) := by
-  simp only [IsIntegral, not_forall, Int.not_even_iff_odd]
-  refine ⟨fun ⟨k, hk⟩ k' => ?_, fun h => ⟨⟨0, hm⟩, h _⟩⟩
-  have := w.modEq_two k k'
-  rw [Int.odd_iff] at hk ⊢
-  simp only [Int.ModEq, ← doubledCoords_apply] at this
+/-- For antitone `a`, the vector `2 aᵢ + 2 (n - i) - e` (zero-based `i`) strictly decreases, as
+it is `2 (aᵢ - i) + 2 n - e` with `aᵢ - i` the strictly decreasing `ρ`-shift of `a`. -/
+private theorem strictAnti_two_mul_add_sub {a : Fin n → ℤ} (ha : Antitone a) (e : ℤ) :
+    StrictAnti fun i : Fin n => 2 * a i + 2 * ((n : ℤ) - i) - e := fun i j hij => by
+  have := DominantWeight.rhoShift_strictAnti ⟨a, ha⟩ hij
+  simp only [DominantWeight.rhoShift_apply] at this
+  dsimp only
   omega
+
+/-- The weight vector of length `m` whose doubled coordinates before the middle are
+`2 aᵢ + 2 (n - i) - e` (zero-based `i`), for antitone nonnegative `a` and `e ≤ 2`, with `e` even
+when `m` is odd. It is `w(λ)` for `a = λ` and `e = 0` or `1`, and for `a = |λ|` and `e = 2`. -/
+private def ofShift (a : Fin n → ℤ) (ha : Antitone a) (h0 : ∀ i, 0 ≤ a i) (hm : m / 2 = n)
+    (e : ℤ) (he : e ≤ 2) (hc : Odd m → e ≡ 0 [ZMOD 2]) : ClassicalWeightVector m :=
+  ofHalf (fun i => 2 * a i + 2 * ((n : ℤ) - i) - e) hm (strictAnti_two_mul_add_sub ha e).antitone
+    (fun i => by have := h0 i; have := i.isLt; omega) e
+    (fun i => by simp only [Int.ModEq]; omega) hc
+
+private theorem doubledCoords_ofShift {a : Fin n → ℤ} {ha : Antitone a} {h0 : ∀ i, 0 ≤ a i}
+    {hm : m / 2 = n} {e : ℤ} {he : e ≤ 2} {hc : Odd m → e ≡ 0 [ZMOD 2]} (i : Fin n) :
+    (ofShift a ha h0 hm e he hc).doubledCoords (Fin.castLE (by omega) i) =
+      2 * a i + 2 * ((n : ℤ) - i) - e :=
+  doubledCoords_ofHalf_of_lt (by simp only [Fin.val_castLE]; omega)
+
+private theorem doubledCoords_ofShift_modEq {a : Fin n → ℤ} {ha : Antitone a}
+    {h0 : ∀ i, 0 ≤ a i} {hm : m / 2 = n} {e : ℤ} {he : e ≤ 2} {hc : Odd m → e ≡ 0 [ZMOD 2]}
+    (k : Fin m) : (ofShift a ha h0 hm e he hc).doubledCoords k ≡ e [ZMOD 2] :=
+  doubledCoords_ofHalf_modEq k
+
+private theorem isRegular_ofShift_iff {a : Fin n → ℤ} {ha : Antitone a} {h0 : ∀ i, 0 ≤ a i}
+    {hm : m / 2 = n} {e : ℤ} {he : e ≤ 2} {hc : Odd m → e ≡ 0 [ZMOD 2]} :
+    (ofShift a ha h0 hm e he hc).IsRegular ↔
+      (¬ 4 ∣ m → ∀ i : Fin n, 0 < 2 * a i + 2 * ((n : ℤ) - i) - e) :=
+  isRegular_ofHalf_iff.trans (and_iff_right (strictAnti_two_mul_add_sub ha e))
+
+private theorem isRegular_ofShift {a : Fin n → ℤ} {ha : Antitone a} {h0 : ∀ i, 0 ≤ a i}
+    {hm : m / 2 = n} {e : ℤ} {he : e ≤ 2} {hc : Odd m → e ≡ 0 [ZMOD 2]} (he1 : e ≤ 1) :
+    (ofShift a ha h0 hm e he hc).IsRegular :=
+  isRegular_ofShift_iff.2 fun _ i => by have := h0 i; have := i.isLt; omega
 
 /-! ### The symplectic groups -/
 
@@ -319,32 +253,19 @@ theorem not_isIntegral_iff (hm : 0 < m) (w : ClassicalWeightVector m) :
 its coordinates are `λᵢ + n + 1 - i` (one-based `i`), a middle `0`, and the negatives. -/
 def ofSymplectic (l : DominantWeight n) (hl : l.IsPolynomial) :
     ClassicalWeightVector (2 * n + 1) :=
-  ofHalf (fun i => 2 * l.val i + 2 * ((n : ℤ) - i)) (by omega)
-    (by
-      intro i j hij
-      have := l.antitone hij
-      have : (i : ℤ) ≤ j := by exact_mod_cast hij
-      dsimp only
-      omega)
-    (fun i => by have := l.isPolynomial_def.1 hl i; have := i.isLt; omega) 0
-    (fun i => by simp only [Int.ModEq]; omega) fun _ => rfl
+  ofShift l.val l.antitone (l.isPolynomial_def.1 hl) (by omega) 0 (by decide) fun _ => rfl
 
 /-- The coordinates of `w(λ)` for `Sp_{2n}` before the middle, doubled and with zero-based `i`. -/
 @[simp]
 theorem doubledCoords_ofSymplectic (l : DominantWeight n) (hl : l.IsPolynomial) (i : Fin n) :
     (ofSymplectic l hl).doubledCoords (Fin.castLE (by omega) i) =
       2 * l.val i + 2 * ((n : ℤ) - i) :=
-  doubledCoords_ofHalf_of_lt (by simp only [Fin.val_castLE]; omega)
+  (doubledCoords_ofShift i).trans (sub_zero _)
 
 /-- `w(λ)` is regular for `Sp_{2n}`. -/
 theorem isRegular_ofSymplectic (l : DominantWeight n) (hl : l.IsPolynomial) :
     (ofSymplectic l hl).IsRegular :=
-  isRegular_ofHalf_iff.2 ⟨fun i j hij => by
-      have := l.antitone hij.le
-      have : (i : ℤ) < j := by exact_mod_cast hij
-      dsimp only
-      omega,
-    fun _ i => by have := l.isPolynomial_def.1 hl i; have := i.isLt; omega⟩
+  isRegular_ofShift (by decide)
 
 /-- The map `λ ↦ w(λ)` for `Sp_{2n}` is a bijection from the dominant weights `λ₁ ≥ ⋯ ≥ λₙ ≥ 0`
 onto the regular weight vectors of length `2n + 1`, all of which are integral
@@ -357,7 +278,7 @@ def symplecticEquiv (n : ℕ) :
     isPolynomial_weightOfRegular _ _ _ _ fun i hi => by
       have := ((isRegular_iff_lt_of_two_mul_add_one_lt w.val).1 w.property).2 (by omega)
         (Fin.castLE (by omega) i : Fin (2 * n + 1)) (by simp only [Fin.val_castLE]; omega)
-      have := Int.even_iff.1 (isIntegral_of_odd (odd_two_mul_add_one n) w.val
+      have := Int.even_iff.1 ((isIntegral_def _).1 (isIntegral_of_odd (odd_two_mul_add_one n) w.val)
         (Fin.castLE (by omega) i : Fin (2 * n + 1)))
       omega⟩
   left_inv l := by
@@ -367,7 +288,7 @@ def symplecticEquiv (n : ℕ) :
   right_inv w := by
     obtain ⟨w, hw⟩ := w
     refine Subtype.ext (ext_of_castLE (n := n) (by omega) fun i => ?_)
-    have := Int.even_iff.1 (isIntegral_of_odd (odd_two_mul_add_one n) w
+    have := Int.even_iff.1 ((isIntegral_def _).1 (isIntegral_of_odd (odd_two_mul_add_one n) w)
       (Fin.castLE (by omega) i))
     simp only [doubledCoords_ofSymplectic, val_weightOfRegular]
     omega
@@ -378,47 +299,40 @@ theorem coe_symplecticEquiv_apply (l : {l : DominantWeight n // l.IsPolynomial})
     (symplecticEquiv n l : ClassicalWeightVector (2 * n + 1)) = ofSymplectic l.val l.property :=
   (rfl)
 
+/-- The inverse of `symplecticEquiv` reads off `λᵢ = wᵢ / 2 - n + i` (zero-based `i`) from the
+doubled coordinates `wᵢ` of `w` before the middle. -/
+@[simp]
+theorem symplecticEquiv_symm_apply (w : {w : ClassicalWeightVector (2 * n + 1) // w.IsRegular})
+    (i : Fin n) :
+    ((symplecticEquiv n).symm w).val.val i =
+      w.val.doubledCoords (Fin.castLE (by omega) i) / 2 - n + i :=
+  (val_weightOfRegular w.val w.property (by omega) 0 i).trans (by rw [add_zero])
+
 /-! ### The odd special orthogonal groups -/
 
 /-- The weight vector `w(λ) ∈ W_{2n}` of a dominant weight `λ₁ ≥ ⋯ ≥ λₙ ≥ 0` of `SO_{2n+1}`:
 its coordinates are `λᵢ + n + 1/2 - i` (one-based `i`) and their negatives. -/
 def ofOddOrthogonal (l : DominantWeight n) (hl : l.IsPolynomial) :
     ClassicalWeightVector (2 * n) :=
-  ofHalf (fun i => 2 * l.val i + 2 * ((n : ℤ) - i) - 1) (by omega)
-    (by
-      intro i j hij
-      have := l.antitone hij
-      have : (i : ℤ) ≤ j := by exact_mod_cast hij
-      dsimp only
-      omega)
-    (fun i => by have := l.isPolynomial_def.1 hl i; have := i.isLt; omega) 1
-    (fun i => by simp only [Int.ModEq]; omega) fun h => absurd h (by simp)
+  ofShift l.val l.antitone (l.isPolynomial_def.1 hl) (by omega) 1 (by decide)
+    fun h => absurd h (by simp)
 
 /-- The doubled coordinates of `w(λ)` for `SO_{2n+1}` before the middle, with zero-based `i`. -/
 @[simp]
 theorem doubledCoords_ofOddOrthogonal (l : DominantWeight n) (hl : l.IsPolynomial) (i : Fin n) :
     (ofOddOrthogonal l hl).doubledCoords (Fin.castLE (by omega) i) =
       2 * l.val i + 2 * ((n : ℤ) - i) - 1 :=
-  doubledCoords_ofHalf_of_lt (by simp only [Fin.val_castLE]; omega)
+  doubledCoords_ofShift i
 
 /-- The weights of `w(λ)` for `SO_{2n+1}` are not integers: its doubled coordinates are odd. -/
 theorem odd_doubledCoords_ofOddOrthogonal (l : DominantWeight n) (hl : l.IsPolynomial)
-    (k : Fin (2 * n)) : Odd ((ofOddOrthogonal l hl).doubledCoords k) := by
-  have hn : 0 < n := by have := k.isLt; omega
-  have h := (ofOddOrthogonal l hl).modEq_two k (Fin.castLE (by omega) (⟨0, hn⟩ : Fin n))
-  rw [← doubledCoords_apply, ← doubledCoords_apply, doubledCoords_ofOddOrthogonal] at h
-  simp only [Int.ModEq] at h
-  exact Int.odd_iff.2 (by omega)
+    (k : Fin (2 * n)) : Odd ((ofOddOrthogonal l hl).doubledCoords k) :=
+  Int.odd_iff.2 (doubledCoords_ofShift_modEq k)
 
 /-- `w(λ)` is regular for `SO_{2n+1}`. -/
 theorem isRegular_ofOddOrthogonal (l : DominantWeight n) (hl : l.IsPolynomial) :
     (ofOddOrthogonal l hl).IsRegular :=
-  isRegular_ofHalf_iff.2 ⟨fun i j hij => by
-      have := l.antitone hij.le
-      have : (i : ℤ) < j := by exact_mod_cast hij
-      dsimp only
-      omega,
-    fun _ i => by have := l.isPolynomial_def.1 hl i; have := i.isLt; omega⟩
+  isRegular_ofShift le_rfl
 
 /-- The map `λ ↦ w(λ)` for `SO_{2n+1}` is a bijection from the dominant weights
 `λ₁ ≥ ⋯ ≥ λₙ ≥ 0` onto the regular weight vectors of length `2n` whose doubled coordinates are
@@ -430,7 +344,7 @@ def oddOrthogonalEquiv (n : ℕ) :
     odd_doubledCoords_ofOddOrthogonal l.val l.property⟩
   invFun w := ⟨weightOfRegular w.val w.property.left (by omega) 1,
     isPolynomial_weightOfRegular _ _ _ _ fun i hi => by
-      have := w.val.zero_le_doubledCoords_of_two_mul_add_one_lt
+      have := w.val.doubledCoords_nonneg_of_two_mul_add_one_lt
         (k := (Fin.castLE (by omega) i : Fin (2 * n))) (by simp only [Fin.val_castLE]; omega)
       have := Int.odd_iff.1 (w.property.right (Fin.castLE (by omega) i))
       omega⟩
@@ -452,25 +366,32 @@ theorem coe_oddOrthogonalEquiv_apply (l : {l : DominantWeight n // l.IsPolynomia
       ofOddOrthogonal l.val l.property :=
   (rfl)
 
+/-- The inverse of `oddOrthogonalEquiv` reads off `λᵢ = (wᵢ + 1) / 2 - n + i` (zero-based `i`)
+from the doubled coordinates `wᵢ` of `w` before the middle. -/
+@[simp]
+theorem oddOrthogonalEquiv_symm_apply
+    (w : {w : ClassicalWeightVector (2 * n) // w.IsRegular ∧ ∀ k, Odd (w.doubledCoords k)})
+    (i : Fin n) :
+    ((oddOrthogonalEquiv n).symm w).val.val i =
+      (w.val.doubledCoords (Fin.castLE (by omega) i) + 1) / 2 - n + i :=
+  val_weightOfRegular w.val w.property.left (by omega) 1 i
+
 /-! ### The even special orthogonal groups -/
+
+/-- For a dominant weight `λ` of `SO_{2n}`, the absolute values `|λᵢ|` decrease. -/
+private theorem antitone_abs_of_abs_le {l : Fin n → ℤ} (hl : ∀ ⦃i j⦄, i < j → |l j| ≤ l i) :
+    Antitone fun i => |l i| := fun i j hij => by
+  rcases eq_or_lt_of_le hij with rfl | hij
+  · exact le_rfl
+  · exact (hl hij).trans (le_abs_self _)
 
 /-- The weight vector `w(λ) ∈ W_{2n}` of a dominant weight of `SO_{2n}`, that is of
 `λ : Fin n → ℤ` with `|λⱼ| ≤ λᵢ` for `i < j` (for `n ≥ 2`, `λ₁ ≥ ⋯ ≥ λ_{n-1} ≥ |λₙ|`): its
 coordinates are `|λᵢ| + n - i` (one-based `i`) and their negatives. -/
 def ofEvenOrthogonal (l : Fin n → ℤ) (hl : ∀ ⦃i j⦄, i < j → |l j| ≤ l i) :
     ClassicalWeightVector (2 * n) :=
-  ofHalf (fun i => 2 * |l i| + 2 * ((n : ℤ) - i) - 2) (by omega)
-    (by
-      intro i j hij
-      rcases eq_or_lt_of_le hij with rfl | hij
-      · exact le_rfl
-      have := hl hij
-      have := le_abs_self (l i)
-      have : (i : ℤ) < j := by exact_mod_cast hij
-      dsimp only
-      omega)
-    (fun i => by have := abs_nonneg (l i); have := i.isLt; omega) 0
-    (fun i => by simp only [Int.ModEq]; omega) fun _ => rfl
+  ofShift (fun i => |l i|) (antitone_abs_of_abs_le hl) (fun i => abs_nonneg (l i)) (by omega) 2
+    le_rfl fun _ => by decide
 
 /-- The doubled coordinates of `w(λ)` for `SO_{2n}` before the middle, with zero-based `i`. -/
 @[simp]
@@ -478,18 +399,12 @@ theorem doubledCoords_ofEvenOrthogonal (l : Fin n → ℤ) (hl : ∀ ⦃i j⦄, 
     (i : Fin n) :
     (ofEvenOrthogonal l hl).doubledCoords (Fin.castLE (by omega) i) =
       2 * |l i| + 2 * ((n : ℤ) - i) - 2 :=
-  doubledCoords_ofHalf_of_lt (by simp only [Fin.val_castLE]; omega)
+  doubledCoords_ofShift i
 
 /-- The weights of `w(λ)` for `SO_{2n}` are integers. -/
 theorem isIntegral_ofEvenOrthogonal (l : Fin n → ℤ) (hl : ∀ ⦃i j⦄, i < j → |l j| ≤ l i) :
-    (ofEvenOrthogonal l hl).IsIntegral := by
-  intro k
-  rcases Nat.eq_zero_or_pos n with rfl | hn
-  · exact k.elim0
-  have h := (ofEvenOrthogonal l hl).modEq_two k (Fin.castLE (by omega) ⟨0, hn⟩)
-  rw [← doubledCoords_apply, ← doubledCoords_apply, doubledCoords_ofEvenOrthogonal] at h
-  simp only [Int.ModEq] at h
-  exact Int.even_iff.2 (by omega)
+    (ofEvenOrthogonal l hl).IsIntegral :=
+  (isIntegral_def _).2 fun k => Int.even_iff.2 (doubledCoords_ofShift_modEq k)
 
 /-- Two dominant weights of `SO_{2n}` have the same weight vector exactly when their coordinates
 agree up to sign. As all coordinates but the last are nonnegative, this means that they agree up
@@ -507,17 +422,10 @@ theorem ofEvenOrthogonal_eq_ofEvenOrthogonal_iff {l l' : Fin n → ℤ}
 discrete series, or no coordinate of `λ` vanishes, equivalently `λₙ ≠ 0`. -/
 theorem isRegular_ofEvenOrthogonal_iff (l : Fin n → ℤ) (hl : ∀ ⦃i j⦄, i < j → |l j| ≤ l i) :
     (ofEvenOrthogonal l hl).IsRegular ↔ Even n ∨ ∀ i, l i ≠ 0 := by
-  have hstrict : StrictAnti fun i : Fin n => 2 * |l i| + 2 * ((n : ℤ) - i) - 2 := fun i j hij => by
-    have := hl hij
-    have := le_abs_self (l i)
-    have : (i : ℤ) < j := by exact_mod_cast hij
-    dsimp only
-    omega
-  have hreg : (ofEvenOrthogonal l hl).IsRegular ↔ StrictAnti (fun i : Fin n =>
-      2 * |l i| + 2 * ((n : ℤ) - i) - 2) ∧
-        (¬ 4 ∣ 2 * n → ∀ i : Fin n, 0 < 2 * |l i| + 2 * ((n : ℤ) - i) - 2) :=
-    isRegular_ofHalf_iff
-  rw [hreg, Nat.even_iff, and_iff_right hstrict]
+  have hreg : (ofEvenOrthogonal l hl).IsRegular ↔
+      (¬ 4 ∣ 2 * n → ∀ i : Fin n, 0 < 2 * |l i| + 2 * ((n : ℤ) - i) - 2) :=
+    isRegular_ofShift_iff
+  rw [hreg, Nat.even_iff]
   constructor
   · intro h
     by_cases hn : n % 2 = 0
@@ -555,7 +463,7 @@ private theorem abs_le_of_isPolynomial (l : DominantWeight n) (hl : l.IsPolynomi
 private theorem isPolynomial_weightOfRegular_two (w : ClassicalWeightVector (2 * n))
     (hw : w.IsRegular) : (weightOfRegular w hw (n := n) (by omega) 2).IsPolynomial :=
   isPolynomial_weightOfRegular _ _ _ _ fun i hi => by
-    have := w.zero_le_doubledCoords_of_two_mul_add_one_lt
+    have := w.doubledCoords_nonneg_of_two_mul_add_one_lt
       (k := (Fin.castLE (by omega) i : Fin (2 * n))) (by simp only [Fin.val_castLE]; omega)
     omega
 
@@ -580,7 +488,7 @@ def evenOrthogonalEquiv (hn : Even n) :
   right_inv w := by
     obtain ⟨w, hw, hint⟩ := w
     refine Subtype.ext (ext_of_castLE (n := n) (by omega) fun i => ?_)
-    have := Int.even_iff.1 (hint (Fin.castLE (by omega) i))
+    have := Int.even_iff.1 ((isIntegral_def _).1 hint (Fin.castLE (by omega) i))
     have hnonneg := (DominantWeight.isPolynomial_def _).1 (isPolynomial_weightOfRegular_two w hw) i
     rw [val_weightOfRegular] at hnonneg
     simp only [doubledCoords_ofEvenOrthogonal, val_weightOfRegular]
@@ -594,6 +502,15 @@ theorem coe_evenOrthogonalEquiv_apply (hn : Even n)
     (evenOrthogonalEquiv hn l : ClassicalWeightVector (2 * n)) =
       ofEvenOrthogonal l.val l.property.left :=
   (rfl)
+
+/-- The inverse of `evenOrthogonalEquiv` reads off `λᵢ = (wᵢ + 2) / 2 - n + i` (zero-based `i`)
+from the doubled coordinates `wᵢ` of `w` before the middle. -/
+@[simp]
+theorem evenOrthogonalEquiv_symm_apply (hn : Even n)
+    (w : {w : ClassicalWeightVector (2 * n) // w.IsRegular ∧ w.IsIntegral}) (i : Fin n) :
+    ((evenOrthogonalEquiv hn).symm w).val i =
+      (w.val.doubledCoords (Fin.castLE (by omega) i) + 2) / 2 - n + i :=
+  val_weightOfRegular w.val w.property.left (by omega) 2 i
 
 end ClassicalWeightVector
 
