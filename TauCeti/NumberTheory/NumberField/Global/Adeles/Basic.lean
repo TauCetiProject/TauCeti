@@ -10,6 +10,7 @@ public import Mathlib.Topology.Algebra.IsOpenUnits
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.InfinitePlace
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Basic
 public import TauCeti.Topology.Homeomorph.Pi
+import TauCeti.Analysis.Real.Sqrt
 
 /-!
 # Topology of the adele ring of a number field
@@ -467,12 +468,12 @@ theorem invSqrtTwo_eq_infiniteAdeleOfReal : invSqrtTwo E = infiniteAdeleOfReal E
 @[simp]
 theorem extensionEmbedding_invSqrtTwo (w : InfinitePlace E) :
     InfinitePlace.Completion.extensionEmbedding w (invSqrtTwo E w) = ((√2)⁻¹ : ℝ) := by
-  rw [invSqrtTwo_eq_infiniteAdeleOfReal, infiniteAdeleOfReal_apply,
-    InfinitePlace.Completion.extensionEmbedding_ofReal]
+  rw [← infiniteAdeleToComplex_apply, invSqrtTwo_eq_infiniteAdeleOfReal,
+    infiniteAdeleToComplex_infiniteAdeleOfReal]
 
 /-- **`2 · r · r = 1`** for the infinite adele `r = 1/√2`. -/
 theorem two_mul_invSqrtTwo_mul_self : 2 * (invSqrtTwo E * invSqrtTwo E) = 1 := by
-  have h := infiniteAdeleOfReal_inv_sqrt_sq_mul (K := E) (zero_lt_two' ℝ)
+  have h := Real.map_inv_sqrt_sq_mul (infiniteAdeleOfReal E) (zero_lt_two' ℝ)
   rwa [map_ofNat, sq, mul_comm, ← invSqrtTwo_eq_infiniteAdeleOfReal] at h
 
 end InvSqrtTwo

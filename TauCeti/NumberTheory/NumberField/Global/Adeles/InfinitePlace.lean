@@ -9,7 +9,6 @@ public import Mathlib.Data.Matrix.Basic
 public import Mathlib.NumberTheory.NumberField.InfiniteAdeleRing
 public import Mathlib.NumberTheory.NumberField.InfinitePlace.TotallyRealComplex
 public import TauCeti.NumberTheory.NumberField.InfinitePlace.Completion.Real
-import TauCeti.Analysis.Real.Sqrt
 
 /-!
 # The infinite adeles read in `ℂ` at an infinite place
@@ -108,27 +107,26 @@ theorem infiniteAdeleOfReal_apply (a : ℝ) (w : InfinitePlace K) :
   -- `RingHom.pi` evaluates componentwise.
   (rfl)
 
+/-- Read in `ℂ` at any infinite place, the real infinite adele of `a` is `a`. Not a simp lemma:
+`simp` already proves it from `infiniteAdeleToComplex_apply` and `infiniteAdeleOfReal_apply`. -/
+theorem infiniteAdeleToComplex_infiniteAdeleOfReal (w : InfinitePlace K) (a : ℝ) :
+    infiniteAdeleToComplex K w (infiniteAdeleOfReal K a) = a := by
+  rw [infiniteAdeleToComplex_apply, infiniteAdeleOfReal_apply,
+    InfinitePlace.Completion.extensionEmbedding_ofReal]
+
 /-- **An infinite adele is the real infinite adele of `a`** exactly when each of its components,
 read in `ℂ`, is `a`. -/
 theorem eq_infiniteAdeleOfReal_iff {z : InfiniteAdeleRing K} {a : ℝ} :
     z = infiniteAdeleOfReal K a ↔ ∀ w, infiniteAdeleToComplex K w z = a := by
-  refine ⟨fun h w ↦ by simp only [h, infiniteAdeleToComplex_apply, infiniteAdeleOfReal_apply,
-    InfinitePlace.Completion.extensionEmbedding_ofReal], fun h ↦ funext fun w ↦ ?_⟩
-  apply (InfinitePlace.Completion.isometry_extensionEmbedding w).injective
-  rw [← infiniteAdeleToComplex_apply, h, infiniteAdeleOfReal_apply,
-    InfinitePlace.Completion.extensionEmbedding_ofReal]
+  refine ⟨fun h w ↦ by rw [h, infiniteAdeleToComplex_infiniteAdeleOfReal],
+    fun h ↦ funext fun w ↦ ?_⟩
+  rw [infiniteAdeleOfReal_apply, InfinitePlace.Completion.eq_ofReal_iff,
+    ← infiniteAdeleToComplex_apply, h]
 
 /-- The real infinite adeles depend continuously on the real number. -/
 @[continuity, fun_prop]
 theorem continuous_infiniteAdeleOfReal : Continuous (infiniteAdeleOfReal K) :=
   continuous_pi fun w ↦ InfinitePlace.Completion.continuous_ofReal w
-
-/-- For a positive real `a`, the real infinite adele `1/√a` satisfies `(1/√a)² · a = 1`. -/
-theorem infiniteAdeleOfReal_inv_sqrt_sq_mul {a : ℝ} (ha : 0 < a) :
-    infiniteAdeleOfReal K (√a)⁻¹ ^ 2 * infiniteAdeleOfReal K a = 1 := by
-  have h := Real.inv_sqrt_pow_mul_pow ha (n := 2) (p := 1) le_rfl
-  rw [pow_one, Nat.sub_self, pow_zero] at h
-  rw [← map_pow, ← map_mul, h, map_one]
 
 end OfReal
 

@@ -388,9 +388,7 @@ theorem exists_conjTranspose_mul_gradedGram_mul_eq_diagonal_sign
   let t : 𝕜 := ((Real.sqrt 2)⁻¹ : ℝ)
   let r : 𝕜 := ((Real.sqrt N)⁻¹ : ℝ)
   have hsq_ofReal {x : ℝ} (hx : 0 < x) : (((Real.sqrt x)⁻¹ : ℝ) : 𝕜) ^ 2 * (x : 𝕜) = 1 := by
-    have h := Real.inv_sqrt_pow_mul_pow hx (n := 2) (p := 1) le_rfl
-    rw [pow_one, Nat.sub_self, pow_zero] at h
-    exact_mod_cast h
+    simpa only [RCLike.algebraMap_eq_ofReal] using Real.map_inv_sqrt_sq_mul (algebraMap ℝ 𝕜) hx
   have ht : 2 * t ^ 2 = 1 := by
     have h := hsq_ofReal (by norm_num : (0 : ℝ) < 2)
     rw [RCLike.ofReal_ofNat, mul_comm] at h
