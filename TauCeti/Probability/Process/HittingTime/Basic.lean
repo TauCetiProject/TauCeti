@@ -23,9 +23,10 @@ state space preserves the hitting time of a singleton. In discrete time, a proce
 target at time `m` hits it after time `m` exactly when it hits it after time `m + 1`
 (`MeasureTheory.hittingAfter_succ_of_notMem`), and likewise for hitting times before a horizon
 (`MeasureTheory.hittingBtwn_succ_of_notMem`). The event `MeasureTheory.firstCrossingSet` that a
-process indexed by `ℕ` first reaches a height at a given time is measurable at that time for an
-adapted process, and these events are pairwise disjoint and cover the event that the height is
-reached by a given time (`MeasureTheory.biUnion_firstCrossingSet`). The hitting time
+process first reaches a height at a given time is measurable at that time for an adapted process
+with countable time, and on linearly ordered time these events are pairwise disjoint. On `ℕ` they
+cover the event that the height is reached by a given time
+(`MeasureTheory.biUnion_firstCrossingSet`). The hitting time
 `Function.hittingBtwn` of a set between two times depends only on the path at the times in
 between (`MeasureTheory.hittingBtwn_congr`). Stopping a process at its hitting time after time
 `n` of the set where its extended norm exceeds a level `a` (the infimum of the crossing times, which
@@ -150,19 +151,20 @@ end DiscreteTime
 
 section FirstCrossingSet
 
-variable {Ω β : Type*} {mΩ : MeasurableSpace Ω}
+variable {Ω ι β : Type*} {mΩ : MeasurableSpace Ω}
 
 /-- The event that the process `X` reaches the height `ε` for the first time at time `j`. -/
-def firstCrossingSet [Preorder β] (X : ℕ → Ω → β) (ε : β) (j : ℕ) : Set Ω :=
+def firstCrossingSet [Preorder ι] [Preorder β] (X : ι → Ω → β) (ε : β) (j : ι) : Set Ω :=
   {ω | ε ≤ X j ω ∧ ∀ i < j, X i ω < ε}
 
 @[simp]
-theorem mem_firstCrossingSet [Preorder β] {X : ℕ → Ω → β} {ε : β} {j : ℕ} {ω : Ω} :
+theorem mem_firstCrossingSet [Preorder ι] [Preorder β] {X : ι → Ω → β} {ε : β} {j : ι} {ω : Ω} :
     ω ∈ firstCrossingSet X ε j ↔ ε ≤ X j ω ∧ ∀ i < j, X i ω < ε :=
   Iff.rfl
 
 /-- The first-crossing events at different times are disjoint. -/
-theorem pairwise_disjoint_firstCrossingSet [Preorder β] (X : ℕ → Ω → β) (ε : β) :
+theorem pairwise_disjoint_firstCrossingSet [LinearOrder ι] [Preorder β] (X : ι → Ω → β)
+    (ε : β) :
     Pairwise (Function.onFun Disjoint (firstCrossingSet X ε)) := by
   intro i j hij
   refine Set.disjoint_left.2 fun ω hi hj ↦ ?_
@@ -186,11 +188,11 @@ theorem biUnion_firstCrossingSet [LinearOrder β] (X : ℕ → Ω → β) (ε : 
     exact ⟨Nat.find hex, Nat.lt_succ_of_le ((Nat.find_min' hex h).trans hi), Nat.find_spec hex,
       fun i' hi' ↦ not_le.1 (Nat.find_min hex hi')⟩
 
-/-- For an adapted process, the event that it first reaches `ε` at time `j` is
-`ℱ j`-measurable. -/
-theorem Adapted.measurableSet_firstCrossingSet [LinearOrder β] [TopologicalSpace β]
-    [OrderClosedTopology β] [MeasurableSpace β] [OpensMeasurableSpace β]
-    {ℱ : Filtration ℕ mΩ} {X : ℕ → Ω → β} (hX : Adapted ℱ X) (ε : β) (j : ℕ) :
+/-- For an adapted process with countable time, the event that it first reaches `ε` at time `j`
+is `ℱ j`-measurable. -/
+theorem Adapted.measurableSet_firstCrossingSet [Preorder ι] [Countable ι] [LinearOrder β]
+    [TopologicalSpace β] [ClosedIciTopology β] [MeasurableSpace β] [OpensMeasurableSpace β]
+    {ℱ : Filtration ι mΩ} {X : ι → Ω → β} (hX : Adapted ℱ X) (ε : β) (j : ι) :
     MeasurableSet[ℱ j] (firstCrossingSet X ε j) := by
   simp only [firstCrossingSet, Set.ofPred_and, Set.ofPred_forall]
   exact (hX j measurableSet_Ici).inter <| MeasurableSet.iInter fun i ↦

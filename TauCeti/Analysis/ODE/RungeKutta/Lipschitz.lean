@@ -46,6 +46,8 @@ so the vector `w = (∑ m < s, (|h| L |A|)^m) 𝟙 · L ‖y - y'‖` satisfies
 * `TauCeti.ButcherTableau.norm_sub_oneStepSeq_increment_le_of_isExplicit`: the convergence
   theorem for an explicit Runge–Kutta method, with Lipschitz constant
   `T.explicitLipschitzConst L hmax`.
+* `TauCeti.ButcherTableau.explicitLipschitzConst_eq_of_two_stages`: the constant of a two-stage
+  tableau in terms of the entries of `b` and `A`.
 * `TauCeti.ButcherTableau.explicitLipschitzConst_explicitEuler` and
   `TauCeti.ButcherTableau.explicitLipschitzConst_heun`: the constant is `L` for the explicit Euler
   method and `L (1 + h L / 2)` for Heun's method.
@@ -127,14 +129,20 @@ theorem explicitLipschitzConst_explicitEuler (L h : ℝ) :
     explicitEuler.explicitLipschitzConst L h = L := by
   simp [explicitLipschitzConst_eq_sum]
 
+/-- The constant `T.explicitLipschitzConst L h` of a two-stage tableau, written out in the
+entries of `b` and `A`. -/
+theorem explicitLipschitzConst_eq_of_two_stages (T : ButcherTableau 2) (L h : ℝ) :
+    T.explicitLipschitzConst L h =
+      L * (|T.b 0| * (1 + h * L * (|T.A 0 0| + |T.A 0 1|)) +
+        |T.b 1| * (1 + h * L * (|T.A 1 0| + |T.A 1 1|))) := by
+  simp [explicitLipschitzConst_eq_sum, sum_range_succ, Fin.sum_univ_two, Matrix.mulVec,
+    dotProduct]
+
 /-- Heun's method has Lipschitz constant `L (1 + h L / 2)`. -/
 theorem explicitLipschitzConst_heun (L h : ℝ) :
     heun.explicitLipschitzConst L h = L * (1 + h * L / 2) := by
-  rw [explicitLipschitzConst_eq_sum]
+  rw [explicitLipschitzConst_eq_of_two_stages]
   congr 1
-  simp only [sum_range_succ, sum_range_zero, Fin.sum_univ_two, heun_A, heun_b, Matrix.mulVec,
-    dotProduct, pow_zero, pow_one, Matrix.one_apply, Matrix.map_apply, Matrix.of_apply,
-    Pi.one_apply]
   norm_num
   ring
 

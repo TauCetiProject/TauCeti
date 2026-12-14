@@ -5,19 +5,27 @@ Authors: Joseph Tooby-Smith
 -/
 module
 
-public import Mathlib.NumberTheory.ModularForms.EisensteinSeries.E2.Summable
-public import Mathlib.RingTheory.PowerSeries.Derivative
+public import TauCeti.NumberTheory.ModularForms.QExpansion.Eisenstein
+public import TauCeti.RingTheory.PowerSeries.CoeffProd
+public import TauCeti.RingTheory.PowerSeries.Derivative
 
 import Mathlib.Tactic
 
 /-!
 # Formal indicial recurrences for modular differential operators
 
-This file isolates the triangular coefficient calculation for iterated Serre operators.  It is
-purely formal: no convergence or automorphy conclusion is drawn from the recurrence.
+This file isolates the triangular coefficient calculation for iterated Serre operators. Solutions
+are sought in Frobenius form `q^α · f`, with `f ∈ ℂ⟦X⟧`; consequently, `serreStep` and `operator`
+are the `q^α`-conjugated operators acting on `f`. The intended Serre series is `E₂`, although the
+formal recurrence is stated for any series with constant coefficient one.
+
+The main results decompose every operator coefficient into its indicial diagonal term and an
+explicit lower-coefficient residual, characterize resonant coefficient equations, and construct
+the unique normalized formal solution in the nonresonant case. No convergence or automorphy
+conclusion is drawn from the recurrence.
 -/
 
-@[expose] public noncomputable section
+public noncomputable section
 
 open scoped ArithmeticFunction.sigma BigOperators
 
@@ -27,77 +35,37 @@ namespace MLDE
 open PowerSeries
 
 /-- The weight used by the `j`th Serre step, viewed as a complex scalar and divided by `12`. -/
-def weightFactor (k : ℤ) (j : ℕ) : ℂ := ((k + 2 * (j : ℤ) : ℤ) : ℂ) / 12
+def serreWeight (k : ℤ) (j : ℕ) : ℂ := ((k + 2 * (j : ℤ) : ℤ) : ℂ) / 12
+
+@[simp]
+theorem serreWeight_eq (k : ℤ) (j : ℕ) :
+    serreWeight k j = ((k + 2 * (j : ℤ) : ℤ) : ℂ) / 12 := by
+  rw [serreWeight]
 
 /-- The diagonal coefficient of the `j`th Serre step at coefficient number `n`. -/
-def diagonal (k : ℤ) (α : ℂ) (j n : ℕ) : ℂ := α + n - weightFactor k j
+def serreDiagonal (k : ℤ) (α : ℂ) (j n : ℕ) : ℂ := α + n - serreWeight k j
 
-/-- The finite part of the Cauchy product whose second coefficient has index strictly below `n`. -/
-def lowerConvolution (a : ℂ⟦X⟧) (c : ℕ → ℂ) (n : ℕ) : ℂ :=
-  ∑ p ∈ (Finset.antidiagonal n).filter (fun p ↦ p.2 < n), coeff p.1 a * c p.2
-
-/-- The lower convolution depends only on entries of the coefficient sequence below `n`. -/
-theorem lowerConvolution_congr {a : ℂ⟦X⟧} {c d : ℕ → ℂ} {n : ℕ}
-    (h : ∀ m < n, c m = d m) : lowerConvolution a c n = lowerConvolution a d n := by
-  apply Finset.sum_congr rfl
-  intro p hp
-  rw [Finset.mem_filter] at hp
-  rw [h p.2 hp.2]
-
-/-- The lower convolution at index zero is empty. -/
 @[simp]
-theorem lowerConvolution_zero (a : ℂ⟦X⟧) (c : ℕ → ℂ) : lowerConvolution a c 0 = 0 := by
-  simp [lowerConvolution]
+theorem serreDiagonal_eq (k : ℤ) (α : ℂ) (j n : ℕ) :
+    serreDiagonal k α j n = α + n - serreWeight k j := by
+  rw [serreDiagonal]
 
-/-- Split a Cauchy-product coefficient into its term containing `coeff n f` and lower terms. -/
-theorem coeff_mul_eq_constant_mul_add_lowerConvolution (a f : ℂ⟦X⟧) (n : ℕ) :
-    coeff n (a * f) = coeff 0 a * coeff n f + lowerConvolution a (fun m ↦ coeff m f) n := by
-  rw [coeff_mul]
-  let s := Finset.antidiagonal n
-  have hsingle : s.filter (fun p ↦ ¬p.2 < n) = {(0, n)} := by
-    ext p
-    constructor
-    · intro hp
-      rw [Finset.mem_filter] at hp
-      have hadd := Finset.mem_antidiagonal.mp hp.1
-      simp only [Finset.mem_singleton]
-      apply Prod.ext <;> omega
-    · intro hp
-      simp only [Finset.mem_singleton] at hp
-      subst p
-      simp [s]
-  calc
-    (∑ p ∈ s, coeff p.1 a * coeff p.2 f) =
-        (∑ p ∈ s.filter (fun p ↦ p.2 < n), coeff p.1 a * coeff p.2 f) +
-          ∑ p ∈ s.filter (fun p ↦ ¬p.2 < n), coeff p.1 a * coeff p.2 f := by
-            symm
-            exact Finset.sum_filter_add_sum_filter_not s (fun p ↦ p.2 < n)
-              (fun p ↦ coeff p.1 a * coeff p.2 f)
-    _ = coeff 0 a * coeff n f + lowerConvolution a (fun m ↦ coeff m f) n := by
-      rw [hsingle]
-      simp [lowerConvolution, s, add_comm]
-
-/-- The formal operator `α + q d/dq - (w/12)e` at weight `w`. -/
+/-- The `q^α`-conjugated formal operator `α + q d/dq - (w/12)e` at weight `w`. -/
 noncomputable def serreStep (w : ℤ) (α : ℂ) (e f : ℂ⟦X⟧) : ℂ⟦X⟧ :=
   C α * f + X * PowerSeries.derivative f - C ((w : ℂ) / 12) * (e * f)
-
-/-- Multiplication by `X` after formal differentiation acts diagonally on coefficients. -/
-theorem coeff_X_mul_derivative (f : ℂ⟦X⟧) (n : ℕ) :
-    coeff n (X * PowerSeries.derivative f) = n * coeff n f := by
-  cases n with
-  | zero => simp
-  | succ n =>
-      rw [coeff_succ_X_mul, coeff_derivative]
-      norm_num
-      ring
 
 /-- Coefficient formula for one formal Serre step. -/
 theorem coeff_serreStep (w : ℤ) (α : ℂ) (e f : ℂ⟦X⟧) (he : coeff 0 e = 1) (n : ℕ) :
     coeff n (serreStep w α e f) =
       (α + n - (w : ℂ) / 12) * coeff n f -
         (w : ℂ) / 12 * lowerConvolution e (fun m ↦ coeff m f) n := by
+  have hmul : coeff n (e * f) =
+      coeff 0 e * coeff n f + lowerConvolution e (fun m ↦ coeff m f) n := by
+    cases n with
+    | zero => simp [lowerConvolution_eq_sum]
+    | succ n => simpa [lowerConvolution_eq_sum] using coeff_succ_mul_eq_add_sum e f n
   rw [serreStep, map_sub, map_add, coeff_C_mul, coeff_C_mul, coeff_X_mul_derivative,
-    coeff_mul_eq_constant_mul_add_lowerConvolution, he]
+    hmul, he]
   simp only [one_mul]
   ring
 
@@ -106,18 +74,51 @@ noncomputable def serreIterate (k : ℤ) (α : ℂ) (e : ℂ⟦X⟧) : ℕ → �
   | 0, f => f
   | j + 1, f => serreStep (k + 2 * (j : ℤ)) α e (serreIterate k α e j f)
 
+@[simp]
+theorem serreIterate_zero (k : ℤ) (α : ℂ) (e f : ℂ⟦X⟧) : serreIterate k α e 0 f = f := by
+  rw [serreIterate]
+
+@[simp]
+theorem serreIterate_succ (k : ℤ) (α : ℂ) (e f : ℂ⟦X⟧) (j : ℕ) :
+    serreIterate k α e (j + 1) f =
+      serreStep (k + 2 * (j : ℤ)) α e (serreIterate k α e j f) := by
+  rw [serreIterate]
+
 /-- The product of the diagonal factors in the first `j` Serre steps. -/
 def indicialFactor (k : ℤ) : ℕ → ℂ → ℂ
   | 0, _ => 1
-  | j + 1, z => (z - weightFactor k j) * indicialFactor k j z
+  | j + 1, z => (z - serreWeight k j) * indicialFactor k j z
+
+@[simp]
+theorem indicialFactor_zero (k : ℤ) (z : ℂ) : indicialFactor k 0 z = 1 := by
+  rw [indicialFactor]
+
+@[simp]
+theorem indicialFactor_succ (k : ℤ) (j : ℕ) (z : ℂ) :
+    indicialFactor k (j + 1) z = (z - serreWeight k j) * indicialFactor k j z := by
+  rw [indicialFactor]
 
 /-- The explicit finite-convolution residual for the `j`fold iterated Serre operator. -/
 def iterateResidual (k : ℤ) (α : ℂ) (e : ℂ⟦X⟧) : ℕ → ℕ → (ℕ → ℂ) → ℂ
   | 0, _, _ => 0
   | j + 1, n, c =>
-      diagonal k α j n * iterateResidual k α e j n c - weightFactor k j *
+      serreDiagonal k α j n * iterateResidual k α e j n c - serreWeight k j *
         lowerConvolution e (fun m ↦
           indicialFactor k j (α + m) * c m + iterateResidual k α e j m c) n
+
+@[simp]
+theorem iterateResidual_order_zero (k : ℤ) (α : ℂ) (e : ℂ⟦X⟧) (n : ℕ) (c : ℕ → ℂ) :
+    iterateResidual k α e 0 n c = 0 := by
+  rw [iterateResidual]
+
+@[simp]
+theorem iterateResidual_order_succ (k : ℤ) (α : ℂ) (e : ℂ⟦X⟧) (j n : ℕ)
+    (c : ℕ → ℂ) :
+    iterateResidual k α e (j + 1) n c =
+      serreDiagonal k α j n * iterateResidual k α e j n c - serreWeight k j *
+        lowerConvolution e (fun m ↦
+          indicialFactor k j (α + m) * c m + iterateResidual k α e j m c) n := by
+  rw [iterateResidual]
 
 /-- An iterate residual depends only on coefficients below its current index. -/
 theorem iterateResidual_congr {k : ℤ} {α : ℂ} {e : ℂ⟦X⟧} {j n : ℕ} {c d : ℕ → ℂ}
@@ -151,27 +152,32 @@ theorem coeff_serreIterate (k : ℤ) (α : ℂ) (e f : ℂ⟦X⟧) (he : coeff 0
     coeff n (serreIterate k α e j f) =
       indicialFactor k j (α + n) * coeff n f +
         iterateResidual k α e j n (fun m ↦ coeff m f) := by
-  induction j with
+  induction j generalizing n with
   | zero => simp [serreIterate, indicialFactor, iterateResidual]
   | succ j ih =>
-      rw [serreIterate, coeff_serreStep _ _ _ _ he, ih]
+      rw [serreIterate, coeff_serreStep _ _ _ _ he, ih n]
       have hconv := lowerConvolution_congr (a := e) (n := n)
         (c := fun m ↦ coeff m (serreIterate k α e j f))
         (d := fun m ↦ indicialFactor k j (α + m) * coeff m f +
           iterateResidual k α e j m (fun r ↦ coeff r f))
-        (fun m _ ↦ coeff_serreIterate k α e f he j m)
+        (fun m _ ↦ ih m)
       rw [hconv, iterateResidual, indicialFactor]
-      simp only [diagonal, weightFactor]
+      simp only [serreDiagonal, serreWeight]
       ring
 
-/-- A monic formal modular differential operator of order `s`. -/
+/-- The `q^α`-conjugate of a monic formal modular differential operator of order `s`. -/
 noncomputable def operator (k : ℤ) (α : ℂ) (e : ℂ⟦X⟧) (s : ℕ)
     (b : Fin s → ℂ⟦X⟧) (f : ℂ⟦X⟧) : ℂ⟦X⟧ :=
   serreIterate k α e s f + ∑ j : Fin s, b j * serreIterate k α e j f
 
 /-- The indicial polynomial, evaluated at `z`. -/
-def indicialPolynomial (k : ℤ) (s : ℕ) (b : Fin s → ℂ⟦X⟧) (z : ℂ) : ℂ :=
+def indicialPolynomialEval (k : ℤ) (s : ℕ) (b : Fin s → ℂ⟦X⟧) (z : ℂ) : ℂ :=
   indicialFactor k s z + ∑ j : Fin s, coeff 0 (b j) * indicialFactor k j z
+
+theorem indicialPolynomialEval_eq (k : ℤ) (s : ℕ) (b : Fin s → ℂ⟦X⟧) (z : ℂ) :
+    indicialPolynomialEval k s b z =
+      indicialFactor k s z + ∑ j : Fin s, coeff 0 (b j) * indicialFactor k j z := by
+  rw [indicialPolynomialEval]
 
 /-- The explicit residual of the full operator. Every convolution is finite. -/
 def operatorResidual (k : ℤ) (α : ℂ) (e : ℂ⟦X⟧) (s : ℕ)
@@ -180,6 +186,15 @@ def operatorResidual (k : ℤ) (α : ℂ) (e : ℂ⟦X⟧) (s : ℕ)
     (coeff 0 (b j) * iterateResidual k α e j n c +
       lowerConvolution (b j) (fun m ↦
         indicialFactor k j (α + m) * c m + iterateResidual k α e j m c) n)
+
+theorem operatorResidual_eq (k : ℤ) (α : ℂ) (e : ℂ⟦X⟧) (s : ℕ)
+    (b : Fin s → ℂ⟦X⟧) (n : ℕ) (c : ℕ → ℂ) :
+    operatorResidual k α e s b n c =
+      iterateResidual k α e s n c + ∑ j : Fin s,
+        (coeff 0 (b j) * iterateResidual k α e j n c +
+          lowerConvolution (b j) (fun m ↦
+            indicialFactor k j (α + m) * c m + iterateResidual k α e j m c) n) := by
+  rw [operatorResidual]
 
 /-- The full operator residual depends only on coefficients below its current index. -/
 theorem operatorResidual_congr {k : ℤ} {α : ℂ} {e : ℂ⟦X⟧} {s : ℕ}
@@ -211,11 +226,17 @@ theorem operatorResidual_zero (k : ℤ) (α : ℂ) (e : ℂ⟦X⟧) (s : ℕ)
 theorem coeff_operator (k : ℤ) (α : ℂ) (e f : ℂ⟦X⟧) (he : coeff 0 e = 1)
     (s : ℕ) (b : Fin s → ℂ⟦X⟧) (n : ℕ) :
     coeff n (operator k α e s b f) =
-      indicialPolynomial k s b (α + n) * coeff n f +
+      indicialPolynomialEval k s b (α + n) * coeff n f +
         operatorResidual k α e s b n (fun m ↦ coeff m f) := by
+  have hmul (j : Fin s) : coeff n (b j * serreIterate k α e j f) =
+      coeff 0 (b j) * coeff n (serreIterate k α e j f) +
+        lowerConvolution (b j) (fun m ↦ coeff m (serreIterate k α e j f)) n := by
+    cases n with
+    | zero => simp [lowerConvolution_eq_sum]
+    | succ n => simpa [lowerConvolution_eq_sum] using
+        coeff_succ_mul_eq_add_sum (b j) (serreIterate k α e j f) n
   rw [operator, map_add, map_sum, coeff_serreIterate k α e f he s n]
-  simp_rw [coeff_mul_eq_constant_mul_add_lowerConvolution,
-    coeff_serreIterate k α e f he]
+  simp_rw [hmul, coeff_serreIterate k α e f he]
   have hsum : (∑ j : Fin s,
       (coeff 0 (b j) *
           (indicialFactor k j (α + n) * coeff n f +
@@ -233,38 +254,40 @@ theorem coeff_operator (k : ℤ) (α : ℂ) (e f : ℂ⟦X⟧) (he : coeff 0 e =
     intro j _
     ring
   rw [hsum]
-  simp only [indicialPolynomial, operatorResidual]
+  simp only [indicialPolynomialEval, operatorResidual]
   rw [add_mul, Finset.sum_mul]
   ring
 
 /-- At index zero only the indicial diagonal term remains. -/
 theorem coeff_zero_operator (k : ℤ) (α : ℂ) (e f : ℂ⟦X⟧) (he : coeff 0 e = 1)
     (s : ℕ) (b : Fin s → ℂ⟦X⟧) :
-    coeff 0 (operator k α e s b f) = indicialPolynomial k s b α * coeff 0 f := by
+    coeff 0 (operator k α e s b f) = indicialPolynomialEval k s b α * coeff 0 f := by
   simpa using coeff_operator k α e f he s b 0
 
 /-- A formal solution with nonzero constant coefficient has an indicial root at `α`. -/
-theorem indicialPolynomial_eq_zero_of_solution (k : ℤ) (α : ℂ) (e f : ℂ⟦X⟧)
+theorem indicialPolynomialEval_eq_zero_of_solution (k : ℤ) (α : ℂ) (e f : ℂ⟦X⟧)
     (he : coeff 0 e = 1) (s : ℕ) (b : Fin s → ℂ⟦X⟧)
     (hf : operator k α e s b f = 0) (hc : coeff 0 f ≠ 0) :
-    indicialPolynomial k s b α = 0 := by
+    indicialPolynomialEval k s b α = 0 := by
   have h := congrArg (coeff 0) hf
   rw [coeff_zero_operator k α e f he s b] at h
   simp only [map_zero] at h
   exact (mul_eq_zero.mp h).resolve_right hc
 
 /-- At a resonant index, the coefficient equation is exactly residual vanishing. -/
-theorem resonant_coefficient_iff (k : ℤ) (α : ℂ) (e f : ℂ⟦X⟧)
+theorem coeff_operator_eq_zero_iff_of_indicialPolynomialEval_eq_zero
+    (k : ℤ) (α : ℂ) (e f : ℂ⟦X⟧)
     (he : coeff 0 e = 1) (s : ℕ) (b : Fin s → ℂ⟦X⟧) (n : ℕ)
-    (hres : indicialPolynomial k s b (α + n) = 0) :
+    (hres : indicialPolynomialEval k s b (α + n) = 0) :
     coeff n (operator k α e s b f) = 0 ↔
       operatorResidual k α e s b n (fun m ↦ coeff m f) = 0 := by
   rw [coeff_operator k α e f he s b n, hres, zero_mul, zero_add]
 
 /-- At a resonant index, the current equation is independent of the current and higher inputs. -/
-theorem resonant_coefficient_free (k : ℤ) (α : ℂ) (e f g : ℂ⟦X⟧)
+theorem coeff_operator_congr_of_indicialPolynomialEval_eq_zero
+    (k : ℤ) (α : ℂ) (e f g : ℂ⟦X⟧)
     (he : coeff 0 e = 1) (s : ℕ) (b : Fin s → ℂ⟦X⟧) (n : ℕ)
-    (hres : indicialPolynomial k s b (α + n) = 0)
+    (hres : indicialPolynomialEval k s b (α + n) = 0)
     (hfg : ∀ m < n, coeff m f = coeff m g) :
     coeff n (operator k α e s b f) = coeff n (operator k α e s b g) := by
   rw [coeff_operator k α e f he s b n, coeff_operator k α e g he s b n,
@@ -278,9 +301,26 @@ noncomputable def solutionCoeff (k : ℤ) (α : ℂ) (e : ℂ⟦X⟧) (s : ℕ)
   | n + 1 =>
       -operatorResidual k α e s b (n + 1) (fun m ↦
           if _h : m < n + 1 then solutionCoeff k α e s b c₀ m else 0) /
-        indicialPolynomial k s b (α + (n + 1 : ℕ))
+        indicialPolynomialEval k s b (α + (n + 1 : ℕ))
 termination_by n => n
 decreasing_by omega
+
+@[simp]
+theorem solutionCoeff_zero (k : ℤ) (α : ℂ) (e : ℂ⟦X⟧) (s : ℕ)
+    (b : Fin s → ℂ⟦X⟧) (c₀ : ℂ) : solutionCoeff k α e s b c₀ 0 = c₀ := by
+  rw [solutionCoeff]
+
+/-- The positive-index recurrence, with no implementation-level truncation in its statement. -/
+theorem solutionCoeff_succ (k : ℤ) (α : ℂ) (e : ℂ⟦X⟧) (s : ℕ)
+    (b : Fin s → ℂ⟦X⟧) (c₀ : ℂ) (n : ℕ) :
+    solutionCoeff k α e s b c₀ (n + 1) =
+      -operatorResidual k α e s b (n + 1) (solutionCoeff k α e s b c₀) /
+        indicialPolynomialEval k s b (α + (n + 1 : ℕ)) := by
+  rw [solutionCoeff]
+  congr 2
+  apply operatorResidual_congr
+  intro m hm
+  simp [hm]
 
 /-- The formal power series assembled from `solutionCoeff`. -/
 noncomputable def formalSolution (k : ℤ) (α : ℂ) (e : ℂ⟦X⟧) (s : ℕ)
@@ -297,14 +337,15 @@ theorem coeff_formalSolution (k : ℤ) (α : ℂ) (e : ℂ⟦X⟧) (s : ℕ)
 /-- The normalized formal solution has its prescribed constant coefficient. -/
 theorem coeff_zero_formalSolution (k : ℤ) (α : ℂ) (e : ℂ⟦X⟧) (s : ℕ)
     (b : Fin s → ℂ⟦X⟧) (c₀ : ℂ) : coeff 0 (formalSolution k α e s b c₀) = c₀ := by
-  simp [formalSolution, solutionCoeff]
+  simp only [coeff_formalSolution, solutionCoeff_zero]
 
 /-- At every positive index, the recursively constructed coefficient satisfies its triangular
 coefficient equation. -/
-theorem solutionCoeff_succ_equation (k : ℤ) (α : ℂ) (e : ℂ⟦X⟧) (s : ℕ)
+theorem indicialPolynomialEval_mul_solutionCoeff_add_operatorResidual_eq_zero
+    (k : ℤ) (α : ℂ) (e : ℂ⟦X⟧) (s : ℕ)
     (b : Fin s → ℂ⟦X⟧) (c₀ : ℂ) (n : ℕ)
-    (hn : indicialPolynomial k s b (α + (n + 1 : ℕ)) ≠ 0) :
-    indicialPolynomial k s b (α + (n + 1 : ℕ)) *
+    (hn : indicialPolynomialEval k s b (α + (n + 1 : ℕ)) ≠ 0) :
+    indicialPolynomialEval k s b (α + (n + 1 : ℕ)) *
         solutionCoeff k α e s b c₀ (n + 1) +
       operatorResidual k α e s b (n + 1) (solutionCoeff k α e s b c₀) = 0 := by
   let truncated : ℕ → ℂ := fun m ↦
@@ -321,8 +362,8 @@ theorem solutionCoeff_succ_equation (k : ℤ) (α : ℂ) (e : ℂ⟦X⟧) (s : �
 /-- The recursively constructed series solves the formal equation under nonresonance. -/
 theorem operator_formalSolution_eq_zero (k : ℤ) (α : ℂ) (e : ℂ⟦X⟧)
     (he : coeff 0 e = 1) (s : ℕ) (b : Fin s → ℂ⟦X⟧) (c₀ : ℂ)
-    (h₀ : indicialPolynomial k s b α * c₀ = 0)
-    (hn : ∀ n : ℕ, 0 < n → indicialPolynomial k s b (α + n) ≠ 0) :
+    (h₀ : indicialPolynomialEval k s b α * c₀ = 0)
+    (hn : ∀ n : ℕ, 0 < n → indicialPolynomialEval k s b (α + n) ≠ 0) :
     operator k α e s b (formalSolution k α e s b c₀) = 0 := by
   apply PowerSeries.ext
   intro n
@@ -332,13 +373,14 @@ theorem operator_formalSolution_eq_zero (k : ℤ) (α : ℂ) (e : ℂ⟦X⟧)
   cases n with
   | zero => simpa [solutionCoeff] using h₀
   | succ n =>
-      exact solutionCoeff_succ_equation k α e s b c₀ n (hn (n + 1) (by omega))
+      exact indicialPolynomialEval_mul_solutionCoeff_add_operatorResidual_eq_zero
+        k α e s b c₀ n (hn (n + 1) (by omega))
 
 /-- A formal solution with the prescribed constant coefficient is the recursively
 constructed one. -/
 theorem formalSolution_unique (k : ℤ) (α : ℂ) (e : ℂ⟦X⟧)
     (he : coeff 0 e = 1) (s : ℕ) (b : Fin s → ℂ⟦X⟧) (c₀ : ℂ)
-    (hn : ∀ n : ℕ, 0 < n → indicialPolynomial k s b (α + n) ≠ 0)
+    (hn : ∀ n : ℕ, 0 < n → indicialPolynomialEval k s b (α + n) ≠ 0)
     {f : ℂ⟦X⟧} (hf₀ : coeff 0 f = c₀) (hf : operator k α e s b f = 0) :
     f = formalSolution k α e s b c₀ := by
   apply PowerSeries.ext
@@ -358,7 +400,8 @@ theorem formalSolution_unique (k : ℤ) (α : ℂ) (e : ℂ⟦X⟧)
               exact ih m hm)
           rw [hres] at hfcoeff
           have hI := hn (n + 1) (by omega)
-          have hscoeff := solutionCoeff_succ_equation k α e s b c₀ n hI
+          have hscoeff := indicialPolynomialEval_mul_solutionCoeff_add_operatorResidual_eq_zero
+            k α e s b c₀ n hI
           rw [coeff_formalSolution]
           apply (mul_left_cancel₀ hI)
           linear_combination hfcoeff - hscoeff
@@ -367,8 +410,8 @@ theorem formalSolution_unique (k : ℤ) (α : ℂ) (e : ℂ⟦X⟧)
 nonresonant. -/
 theorem existsUnique_formalSolution (k : ℤ) (α : ℂ) (e : ℂ⟦X⟧)
     (he : coeff 0 e = 1) (s : ℕ) (b : Fin s → ℂ⟦X⟧) (c₀ : ℂ)
-    (h₀ : indicialPolynomial k s b α * c₀ = 0)
-    (hn : ∀ n : ℕ, 0 < n → indicialPolynomial k s b (α + n) ≠ 0) :
+    (h₀ : indicialPolynomialEval k s b α * c₀ = 0)
+    (hn : ∀ n : ℕ, 0 < n → indicialPolynomialEval k s b (α + n) ≠ 0) :
     ∃! f : ℂ⟦X⟧, coeff 0 f = c₀ ∧ operator k α e s b f = 0 := by
   refine ⟨formalSolution k α e s b c₀, ?_, ?_⟩
   · exact ⟨coeff_zero_formalSolution k α e s b c₀,
@@ -376,33 +419,10 @@ theorem existsUnique_formalSolution (k : ℤ) (α : ℂ) (e : ℂ⟦X⟧)
   · intro f hf
     exact formalSolution_unique k α e he s b c₀ hn hf.1 hf.2
 
-/-- The formal `E₂` series `1 - 24 ∑ σ₁(n)Xⁿ`. -/
-noncomputable def formalE2 : ℂ⟦X⟧ :=
-  PowerSeries.mk fun n ↦ if n = 0 then 1 else -24 * (σ 1 n : ℂ)
-
-/-- The constant coefficient of the formal `E₂` series is one. -/
-@[simp]
-theorem coeff_zero_formalE2 : coeff 0 formalE2 = 1 := by
-  simp [formalE2]
-
-/-- The formal series `formalE2` is the coefficient series of Mathlib's analytic `E2`. -/
-theorem hasSum_formalE2 (z : UpperHalfPlane) :
-    HasSum (fun n : ℕ ↦ coeff n formalE2 •
-      Complex.exp (2 * (Real.pi : ℂ) * Complex.I * (z : ℂ)) ^ n) (EisensteinSeries.E2 z) := by
-  simpa [formalE2] using EisensteinSeries.hasSum_qExpansion_E2 (z := z)
-
 /-- With order one and zero lower term, the indicial polynomial is `z - k / 12`. -/
-theorem orderOne_indicialPolynomial (k : ℤ) (z : ℂ) :
-    indicialPolynomial k 1 (fun _ ↦ 0) z = z - (k : ℂ) / 12 := by
-  simp [indicialPolynomial, indicialFactor, weightFactor]
-
-/-- Coefficient recurrence for the order-one operator built from the formal `E₂` series. -/
-theorem orderOne_E2_coefficient (k : ℤ) (α : ℂ) (f : ℂ⟦X⟧) (n : ℕ) :
-    coeff n (operator k α formalE2 1 (fun _ ↦ 0) f) =
-      (α + n - (k : ℂ) / 12) * coeff n f +
-        operatorResidual k α formalE2 1 (fun _ ↦ 0) n (fun m ↦ coeff m f) := by
-  simpa [orderOne_indicialPolynomial] using
-    coeff_operator k α formalE2 f coeff_zero_formalE2 1 (fun _ ↦ 0) n
+theorem indicialPolynomialEval_one_zero (k : ℤ) (z : ℂ) :
+    indicialPolynomialEval k 1 (fun _ ↦ 0) z = z - (k : ℂ) / 12 := by
+  simp [indicialPolynomialEval, indicialFactor, serreWeight]
 
 /-- At the indicial root `k / 12`, the order-one formal `E₂` equation has one normalized
 solution for every prescribed constant term. -/
@@ -411,40 +431,12 @@ theorem existsUnique_orderOne_indicialRoot (k : ℤ) (c₀ : ℂ) :
       operator k ((k : ℂ) / 12) formalE2 1 (fun _ ↦ 0) f = 0 := by
   apply existsUnique_formalSolution k ((k : ℂ) / 12) formalE2 coeff_zero_formalE2
     1 (fun _ ↦ 0) c₀
-  · simp [orderOne_indicialPolynomial]
+  · simp [indicialPolynomialEval_one_zero]
   · intro n hn
-    rw [orderOne_indicialPolynomial]
+    rw [indicialPolynomialEval_one_zero]
     have hnℂ : (n : ℂ) ≠ 0 := by
       exact_mod_cast Nat.ne_of_gt hn
     simpa only [add_sub_cancel_left] using hnℂ
-
-/-- At weight zero the order-one equation has one normalized formal solution for every constant
-term. This is a concrete nonresonant instance of `existsUnique_formalSolution`. -/
-theorem existsUnique_orderOne_zeroWeight (c₀ : ℂ) :
-    ∃! f : ℂ⟦X⟧, coeff 0 f = c₀ ∧ operator 0 0 formalE2 1 (fun _ ↦ 0) f = 0 := by
-  simpa using existsUnique_orderOne_indicialRoot 0 c₀
-
-/-- A two-term coefficient series exhibiting a failed resonant extension. -/
-noncomputable def resonantSeries : ℂ⟦X⟧ := 1 + X
-
-/-- The two-term resonant test series has constant coefficient one. -/
-@[simp]
-theorem coeff_zero_resonantSeries : coeff 0 resonantSeries = 1 := by
-  simp [resonantSeries]
-
-/-- At weight twelve and index one, resonance can have a nonzero residual and reject extension. -/
-theorem resonant_residual_counterexample :
-    indicialPolynomial 12 1 (fun _ ↦ 0) 1 = 0 ∧
-      operatorResidual 12 0 resonantSeries 1 (fun _ ↦ 0) 1
-        (fun n ↦ coeff n (1 : ℂ⟦X⟧)) = -1 := by
-  have hroot : indicialPolynomial 12 1 (fun _ ↦ 0) (0 + (1 : ℕ)) = 0 := by
-    norm_num [orderOne_indicialPolynomial]
-  have hop : coeff 1 (operator 12 0 resonantSeries 1 (fun _ ↦ 0) (1 : ℂ⟦X⟧)) = -1 := by
-    norm_num [operator, serreIterate, serreStep, resonantSeries, PowerSeries.derivative_one]
-  have hcoeff := coeff_operator 12 0 resonantSeries (1 : ℂ⟦X⟧)
-    coeff_zero_resonantSeries 1 (fun _ ↦ 0) 1
-  rw [hroot, zero_mul, zero_add] at hcoeff
-  exact ⟨by simpa using hroot, hcoeff ▸ hop⟩
 
 end MLDE
 end TauCeti

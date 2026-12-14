@@ -114,9 +114,10 @@ theorem memBesov_cutoffTempered_quantizeDistribution (ha : a.HasNearDiagonalKern
     {ψ : 𝓓((⊤ : Opens (CoordinateSpace n)), ℂ)} {s : ℝ}
     (h : ∀ y ∈ Metric.cthickening R (tsupport ψ), T.IsLocallyMemBesovAt φ (s + m) p q y) :
     ((quantizeDistribution ha T).cutoffTempered ψ).MemBesov φ s p q := by
-  obtain ⟨χ, hχ1, hχU⟩ := TestFunction.exists_complex_cutoff_tsupport_subset (n := ⊤) (Ω := ⊤)
-    (ψ.hasCompactSupport.isCompact.cthickening (r := R))
-    (isOpen_setOf_isLocallyMemBesovAt φ _ p q T) h (by simp)
+  obtain ⟨χ, hχ1, hχU⟩ :=
+    TestFunction.exists_eventually_eq_one_tsupport_subset (n := ⊤) (𝕜 := ℂ) (Ω := ⊤)
+      (ψ.hasCompactSupport.isCompact.cthickening (r := R))
+      ((isOpen_setOf_isLocallyMemBesovAt φ _ p q T).mem_nhdsSet.2 h) (by simp)
   have hc := hasCompactSpatialSupport_smulLeft ψ.contDiff ψ.hasCompactSupport a
   have hca (x ξ : CoordinateSpace n) := coefficient_smulLeft ψ.contDiff a (x, ξ)
   rw [← quantizeTempered_cutoffTempered ha hc.isUniform hca

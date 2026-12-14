@@ -7,7 +7,10 @@ module
 
 public import TauCeti.LinearAlgebra.TensorAlgebra.Projection
 public import TauCeti.RingTheory.PolynomialLaw.Power
+public import TauCeti.RingTheory.PolynomialLaw.TensorProduct
 public import TauCeti.RingTheory.TensorProduct.Basic
+import Mathlib.LinearAlgebra.TensorProduct.Finiteness
+import TauCeti.Data.Fin.Tuple.Basic
 
 /-!
 # The diagonal tensor polynomial law
@@ -93,6 +96,29 @@ theorem diagonalLaw_toFun_sum_tmul (d : ℕ) (S : Type*) [CommSemiring S] [Algeb
       List.prod_ofFn, TensorAlgebra.tprod_apply]
   simp only [diagonalLaw_toFun, map_sum, LinearMap.baseChange_tmul, hpow,
     TensorAlgebra.tensorPowerProjection_tprod_self]
+
+-- The word-sum argument is adapted from https://github.com/TauCetiProject/TauCeti/pull/58802.
+/-- Concatenating the pointwise tensor product of two diagonal laws gives the diagonal law
+in the sum of the degrees. -/
+theorem _root_.TauCeti.TensorPower.toPolynomialLaw_mulEquiv_comp_tmul_diagonalLaw (a b : ℕ) :
+    (TensorPower.mulEquiv (R := R) (M := M) (n := a) (m := b)).toLinearMap.toPolynomialLaw.comp
+        ((diagonalLaw R M a).tmul (diagonalLaw R M b)) = diagonalLaw R M (a + b) := by
+  classical
+  ext S _ _ x
+  obtain ⟨n, s, m, rfl⟩ := TensorProduct.exists_sum_tmul_eq x
+  simp only [PolynomialLaw.toFun'_eq_toFun, PolynomialLaw.toFun_comp_apply,
+    LinearMap.toPolynomialLaw_toFun, PolynomialLaw.tmul_toFun, diagonalLaw_toFun_sum_tmul,
+    Fintype.piFinset_univ, sum_tmul, tmul_sum, map_sum,
+    AlgebraTensorModule.distribBaseChange_symm_tmul, LinearMap.baseChange_tmul,
+    LinearEquiv.coe_toLinearMap]
+  rw [Finset.sum_comm]
+  rw [← Fintype.sum_prod_type']
+  refine Fintype.sum_equiv (Fin.appendEquiv a b) _ _ fun ⟨v, w⟩ ↦ ?_
+  have happ : Fin.append (fun i ↦ m (v i)) (fun i ↦ m (w i)) =
+      fun i ↦ m (Fin.append v w i) :=
+    (Fin.comp_append m v w).symm
+  simp only [Fin.appendEquiv_apply, Fin.prod_univ_add, Fin.append_left, Fin.append_right,
+    ← TensorPower.gMul_def, TensorPower.tprod_mul_tprod, happ]
 
 /-- The diagonal law is natural under linear maps, as a law on all scalar extensions. -/
 theorem diagonalLaw_comp_toPolynomialLaw (d : ℕ) (f : M →ₗ[R] N) :
