@@ -134,8 +134,12 @@ noncomputable def coeff (d : ℕ) : TowerPlus R →ₗ[R] R :=
 `T (-d)`. -/
 @[simp]
 theorem coeff_mk (d : ℕ) (f : R[T;T⁻¹]) :
-    coeff d (Submodule.Quotient.mk f : TowerPlus R) = f.coeff (-(d : ℤ)) :=
-  (rfl)
+    coeff d (Submodule.Quotient.mk f : TowerPlus R) = f.coeff (-(d : ℤ)) := by
+  simp only [coeff, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
+    Submodule.Quotient.restrictScalarsEquiv_symm_mk]
+  -- `simp` cannot use `Submodule.liftQ_apply` here: the class `mk f` is stated in the quotient by
+  -- the `R[X]`-submodule, which only unifies with the restricted-scalars quotient up to defeq.
+  exact Submodule.liftQ_apply _ _ f
 
 /-- **Elements of the tower are determined by their coefficients.** -/
 @[ext]
@@ -309,9 +313,8 @@ noncomputable def principalPartsEquiv :
 theorem principalPartsEquiv_mk (f : R[T;T⁻¹]) :
     principalPartsEquiv (Submodule.Quotient.mk f : TowerPlus R) =
       Submodule.Quotient.mk (T (-1) * f) := by
-  -- By definition, the equivalence multiplies representatives by `(genericUnit R)⁻¹`.
-  rw [← genericUnit_inv]
-  rfl
+  simp only [principalPartsEquiv, Submodule.Quotient.equiv_apply, Submodule.mapQ_apply,
+    LinearEquiv.coe_toLinearMap, Units.mulLeftLinearEquiv_apply, genericUnit_inv]
 
 /-- The inverse of the identification with the principal parts multiplies representatives by
 `T 1`. -/
