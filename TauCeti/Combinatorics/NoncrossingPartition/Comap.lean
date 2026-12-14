@@ -37,6 +37,8 @@ letters.
   that is monotone on `s` is noncrossing exactly when the partition is.
 * `TauCeti.NoncrossingPartition.exists_comap_eq_iff` — a noncrossing partition of `s` is a
   pullback exactly when it is coarser than the partition `σ_f` of `s` into the fibres of `f`.
+* `TauCeti.NoncrossingPartition.comap_bot_eq_bot_iff` — the fibre partition `σ_f` is discrete
+  exactly when `f` is injective on `s`.
 * `TauCeti.NoncrossingPartition.eq_top_or_part_union_eq_of_sup_comap_bot_eq_top` — if only
   `i` and `j` can have the same image under `f`, and `π ⊔ σ_f = 1`, then either `π = 1` or the
   parts of `π` through `i` and `j` cover `s`.
@@ -115,8 +117,16 @@ theorem coe_comap (hf : MonotoneOn f s) (ρ : NoncrossingPartition (s.image f)) 
   (rfl)
 
 @[simp]
-theorem comap_top (hf : MonotoneOn f s) : comap hf ⊤ = ⊤ :=
-  Subtype.ext Finpartition.comap_top
+theorem comap_top (hf : MonotoneOn f s) : comap hf ⊤ = ⊤ := by
+  apply Subtype.ext
+  simp only [coe_comap, coe_top, Finpartition.comap_top]
+
+/-- Pullback along a monotone map preserves the discrete noncrossing partition exactly when
+the map is injective on the support. -/
+@[simp]
+theorem comap_bot_eq_bot_iff (hf : MonotoneOn f s) :
+    comap hf ⊥ = ⊥ ↔ Set.InjOn f s := by
+  simp only [Subtype.ext_iff, coe_comap, coe_bot, Finpartition.comap_bot_eq_bot_iff]
 
 /-- A noncrossing partition of `s` is the pullback of a noncrossing partition of `f '' s` along a
 map `f` that is monotone on `s` exactly when it is coarser than the partition of `s` into the
@@ -135,8 +145,7 @@ the finest one, so every noncrossing partition of `s` is a pullback. -/
 noncomputable def comapOrderIso (hf : StrictMonoOn f s) :
     NoncrossingPartition (s.image f) ≃o NoncrossingPartition s :=
   OrderIso.ofSurjective (comap hf.monotoneOn) fun _ => exists_comap_eq_iff.2 <|
-    (Subtype.ext ((Finpartition.comap_bot_eq_bot_iff.2 hf.injOn).trans coe_bot.symm) :
-      comap hf.monotoneOn ⊥ = ⊥).le.trans bot_le
+    ((comap_bot_eq_bot_iff hf.monotoneOn).2 hf.injOn).trans_le bot_le
 
 @[simp]
 theorem comapOrderIso_apply (hf : StrictMonoOn f s) (ρ : NoncrossingPartition (s.image f)) :
@@ -158,9 +167,7 @@ theorem eq_top_or_part_union_eq_of_sup_comap_bot_eq_top (hf : MonotoneOn f s) {i
     {π : NoncrossingPartition s} (hπ : π ⊔ comap hf ⊥ = ⊤) :
     π = ⊤ ∨ π.val.part i ∪ π.val.part j = s := by
   by_cases hinj : Set.InjOn f s
-  · have hbot : comap hf ⊥ = ⊥ :=
-      Subtype.ext ((Finpartition.comap_bot_eq_bot_iff.2 hinj).trans coe_bot.symm)
-    rw [hbot, sup_bot_eq] at hπ
+  · rw [(comap_bot_eq_bot_iff hf).2 hinj, sup_bot_eq] at hπ
     exact Or.inl hπ
   right
   -- A nontrivial fibre consists of two adjacent positions, in either order.
