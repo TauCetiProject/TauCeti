@@ -29,10 +29,11 @@ martingales on a cover by `TauCeti.MartingaleOnCover.sub`; the increments of the
 are those of `f` on `{τ ≤ i}` (`MeasureTheory.sub_stoppedProcess_succ_sub_sub_stoppedProcess`).
 In particular, `f` started at time `k` on an `ℱ k`-measurable set `A` and stopped at time `b ≥ k`,
 `1_A (f (min n b) - f (min n k))`, is a martingale on a cover
-(`TauCeti.MartingaleOnCover.indicator_sub_min`). Shifted by a function `c` that is measurable for
-`⨅ i, ℱ i`, the process `c + (f (min n b) - f (min n a))` started at `a` and stopped at `b` is a
-martingale on a cover (`TauCeti.MartingaleOnCover.add_sub_min`) that equals `c` up to time `a` and
-`c + (f b - f a)` from time `b` on. On `ℤ`, a martingale on a cover with `f b ∈ L¹`,
+(`TauCeti.MartingaleOnCover.indicator_sub_min`). Shifted by a function `c` that is strongly
+measurable for `⨅ i, ℱ i` and σ-integrable at every level, the process
+`c + (f (min n b) - f (min n a))` started at `a` and stopped at `b` is a martingale on a cover
+(`TauCeti.MartingaleOnCover.add_sub_min`) that equals `c` up to time `a` and `c + (f b - f a)`
+from time `b` on. On `ℤ`, a martingale on a cover with `f b ∈ L¹`,
 stopped at time `b` and shifted to start at time `a`, is a martingale for the shifted filtration
 `k ↦ ℱ (a + k)` indexed by `ℕ` (`TauCeti.MartingaleOnCover.martingale_min_add_natCast`).
 
