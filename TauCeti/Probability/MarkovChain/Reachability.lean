@@ -17,9 +17,10 @@ positive-mass transitions. Consequently every later state is reachable from ever
 state, simultaneously for all pairs of times. This connects the kernel's reachability
 relation to pathwise arguments about closed sets and communicating classes.
 
-In particular a path that has reached an absorbing state stays there, so the probabilities of
-being at that state at time `n` increase to the probability of ever reaching it, and a path
-reaches it exactly when the path seen from any later time does.
+In particular almost every path that has reached an absorbing state stays there, so the measures
+of the events of being at that state at time `n` converge to the measure of the event of ever
+reaching it, and almost every path reaches it exactly when the path seen from any later time
+does.
 
 The initial measure can be arbitrary. The assertion also transfers to any realization
 with the same path law.
@@ -86,8 +87,8 @@ theorem setOf_exists_eq_ae_eq_preimage_shift_iterate {κ : Kernel S S} [IsMarkov
   simp only [preimage_ofPred_eq, shift_iterate_apply]
   exact ⟨fun ⟨m, hm⟩ => ⟨m, hw m (m + n) (by omega) hm⟩, fun ⟨m, hm⟩ => ⟨m + n, hm⟩⟩
 
-/-- If one step of `κ` keeps the state `a` fixed, the probabilities of being at `a` at time `n`
-increase to the probability of ever reaching `a`. -/
+/-- If one step of `κ` keeps the state `a` fixed, the measures of the events of being at `a` at
+time `n` converge to the measure of the event of ever reaching `a`, for every initial measure. -/
 theorem tendsto_markovChainLaw_setOf_eq_of_absorbing {κ : Kernel S S} [IsMarkovKernel κ] {a : S}
     (ha : κ a = Measure.dirac a) (ν : Measure S) :
     Tendsto (fun n => markovChainLaw ν κ {w | w n = a}) atTop

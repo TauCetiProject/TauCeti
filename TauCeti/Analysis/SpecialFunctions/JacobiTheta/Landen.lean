@@ -7,7 +7,7 @@ module
 
 public import Mathlib.NumberTheory.ModularForms.DedekindEta
 public import TauCeti.Analysis.SpecialFunctions.JacobiTheta.Basic
-import TauCeti.Analysis.Complex.Periodic
+import TauCeti.Analysis.Complex.Periodic.Basic
 import TauCeti.Analysis.SpecialFunctions.JacobiTheta.Periodicity
 import TauCeti.Analysis.SpecialFunctions.JacobiTheta.Product
 import TauCeti.Analysis.SpecialFunctions.JacobiTheta.Watson
