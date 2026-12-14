@@ -14,6 +14,7 @@ public import Mathlib.RingTheory.GradedAlgebra.Basic
 public import Mathlib.RingTheory.MvPolynomial.Basic
 public import Mathlib.RingTheory.MvPolynomial.WeightedHomogeneous
 public import TauCeti.Data.Finsupp.Multiset
+public import TauCeti.Data.List.Sort
 public import TauCeti.Data.Multiset.Sort
 public import Mathlib.Algebra.TrivSqZeroExt.Basic
 public import TauCeti.Algebra.Algebra.Subalgebra.Adjoin
@@ -234,6 +235,15 @@ theorem standardMonomial_mem {x : ι → R} {M σ : Type*} [AddCommMonoid M] [Se
   exact SetLike.list_prod_map_mem_graded _ deg x fun i _ => hx i
 
 end Monoid
+
+/-- A standard monomial vanishes if a generator with square zero occurs at least twice.
+This only uses the adjacent repeated factors in the sorted monomial; no commutation relation is
+needed. -/
+theorem standardMonomial_eq_zero_of_two_le [MonoidWithZero R] (x : ι → R) {i : ι}
+    (hi : x i * x i = 0) {f : ι →₀ ℕ} (hf : 2 ≤ f i) : standardMonomial x f = 0 := by
+  rw [standardMonomial_def]
+  apply List.Pairwise.prod_map_eq_zero_of_two_le_count (Multiset.pairwise_sort _ _) x hi
+  simpa only [← Multiset.coe_count, Multiset.sort_eq, Finsupp.count_toMultiset] using hf
 
 /-- In a commutative monoid a standard monomial is the product of the powers `x i ^ f i`. -/
 theorem standardMonomial_eq_prod [CommMonoid R] (x : ι → R) (f : ι →₀ ℕ) :
