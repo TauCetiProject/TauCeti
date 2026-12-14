@@ -10,6 +10,7 @@ public import TauCeti.Analysis.CStarAlgebra.Trace.LowerSemicontinuous
 import Mathlib.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Isometric
 import Mathlib.Analysis.LocallyConvex.Separation
 import Mathlib.Analysis.RCLike.Extend
+import TauCeti.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Cutdown
 
 /-!
 # Combes's theorem for traces
@@ -87,7 +88,8 @@ private theorem cutoff_spec {ε : ℝ} (hε : 0 < ε) {t : ℝ} (ht : 0 ≤ t) :
     have hk : cutoff ε t = 0 := by
       simp [cutoff, max_eq_right (sub_nonpos.2 htε)]
     simp only [hk]
-    refine ⟨le_rfl, zero_le_one, by simp, by simp; linarith, by simpa using ht⟩
+    refine ⟨le_rfl, zero_le_one, by simp, by rw [zero_pow two_ne_zero, zero_mul]; linarith,
+      by simpa using ht⟩
   · refine ⟨h0, h1, mul_nonneg (sq_nonneg _) (sub_nonneg.2 htε), ?_, ?_⟩
     · rcases le_total t (2 * ε) with ht2 | ht2
       · nlinarith [sq_nonneg (cutoff ε t)]
@@ -111,9 +113,8 @@ private theorem cfcₙ_cutoff_spec {x : B} (hx : 0 ≤ x) {ε : ℝ} (hε : 0 < 
   have hk : Continuous k := continuous_cutoff ε
   have hk0 : k 0 = 0 := by simp [k, cutoff, hε.le]
   have hσ : ∀ t ∈ quasispectrum ℝ x, 0 ≤ t := quasispectrum_nonneg_of_nonneg x hx
-  have hkx : cfcₙ (fun t ↦ k t * t * k t) x = cfcₙ k x * x * cfcₙ k x := by
-    rw [cfcₙ_mul (fun t ↦ k t * t) k x (hk.mul continuous_id).continuousOn (by simp [hk0])
-      hk.continuousOn hk0, cfcₙ_mul k (fun t ↦ t) x hk.continuousOn hk0, cfcₙ_id' ℝ x]
+  have hkx : cfcₙ (fun t ↦ k t * t * k t) x = cfcₙ k x * x * cfcₙ k x :=
+    cfcₙ_mul_id_mul k x hk.continuousOn hk0
   have hkk : cfcₙ (fun t ↦ k t * k t) x = cfcₙ k x * cfcₙ k x :=
     cfcₙ_mul k k x hk.continuousOn hk0 hk.continuousOn hk0
   have hcont : Continuous fun t ↦ k t ^ 2 * (t - ε) := (hk.pow 2).mul (continuous_sub_right ε)
@@ -224,9 +225,9 @@ private theorem ofReal_div_mul_le (hτ : IsTrace τ) {f : StrongDual ℝ B} {r :
     rw [← ENNReal.ofReal_toReal htop, ← ENNReal.ofReal_coe_nnreal]
     exact ENNReal.ofReal_le_ofReal hs.le
   have hlt := hf (((r / s : ℝ≥0) : ℝ) • p) ⟨_, smul_nonneg (r / s).property hp, ?_, le_rfl⟩
-  · rw [map_smul, smul_eq_mul, NNReal.coe_div, div_mul_eq_mul_div,
-      div_lt_iff₀ (NNReal.coe_pos.2 hs₀)] at hlt
-    rw [div_mul_eq_mul_div, div_lt_iff₀ hu]
+  · rw [map_smul, smul_eq_mul] at hlt
+    push_cast at hlt
+    field_simp at hlt ⊢
     linarith
   calc τ (((r / s : ℝ≥0) : ℝ) • p) = ((r / s : ℝ≥0) : ℝ≥0∞) * τ p :=
         hτ.map_nnreal_smul_of_nonneg _ hp
@@ -273,7 +274,8 @@ private theorem exists_positiveFunctional_lt (hτ : IsTrace τ)
     ((1 / 2 : ℝ) • (f + f.comp (starL' ℝ : B ≃L[ℝ] B).toContinuousLinearMap))
   have hg : ∀ p : B, IsSelfAdjoint p → g p = r / u * f p := by
     intro p hp
-    simp [g, hp.star_eq]
+    simp only [g, one_div, smul_add, add_apply, smul_apply, smul_eq_mul,
+      ContinuousLinearMap.comp_apply, ContinuousLinearEquiv.coe_coe, starL'_apply, hp.star_eq]
     ring
   have hgI : ∀ p : B, IsSelfAdjoint p → g ((RCLike.I : ℂ) • p) = 0 := by
     intro p hp
