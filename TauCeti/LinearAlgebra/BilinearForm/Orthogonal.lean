@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.DirectSum.Decomposition
 public import Mathlib.Algebra.DirectSum.Module
 public import Mathlib.LinearAlgebra.BilinearForm.IsometryEquiv
 public import Mathlib.LinearAlgebra.BilinearForm.Orthogonal
@@ -12,6 +13,8 @@ public import Mathlib.LinearAlgebra.PerfectPairing.Restrict
 public import Mathlib.LinearAlgebra.QuadraticForm.Basic
 import Mathlib.LinearAlgebra.Matrix.BilinearForm
 import Mathlib.Tactic.LinearCombination
+import TauCeti.Algebra.DirectSum.Component
+import TauCeti.Algebra.DirectSum.HomogeneousExtend
 import TauCeti.LinearAlgebra.BilinearForm.LinearIndependent
 import TauCeti.LinearAlgebra.Dual.Lemmas
 import TauCeti.LinearAlgebra.SesquilinearForm.Isotropic
@@ -50,11 +53,18 @@ structural step used when a Cartan--Dieudonne argument enlarges a fixed subspace
   a linearly independent family are realized, and vectors expand in a pair of dual families.
 * `LinearMap.BilinForm.apply_eq_zero_of_mem_biSup`: in a pairwise orthogonal family, the sums over
   disjoint sets of indices are orthogonal.
+* `LinearMap.BilinForm.apply_decompose_left_eq_apply_decompose_right`: the projections of a
+  pairwise orthogonal decomposition are self-adjoint for the form.
+* `LinearMap.BilinForm.Nondegenerate.restrict_of_orthogonal`: a nondegenerate form restricts to a
+  nondegenerate form on each summand of a pairwise orthogonal decomposition.
 * `LinearMap.BilinForm.iIsOrtho.apply_sum_sum`: the self-pairing of the sum of a finite
   orthogonal family is the sum of the self-pairings.
 * `LinearMap.BilinForm.iIsOrtho.isSymm`: a form with an orthogonal basis is symmetric.
 * `LinearMap.BilinForm.iIsOrtho.apply_eq_zero_of_mem_span_image_fiber`: the spans of the members
   of an orthogonal family in distinct fibers of a map are orthogonal.
+* `LinearMap.BilinForm.exists_linearEquiv_of_mulVec_injective`: in a module with cancellative
+  addition, pairings that recover the coefficients of a finite family split its span off from
+  a submodule they annihilate.
 * `LinearMap.BilinForm.equivalent_of_isInternal`: orthogonal internal direct sums of isometric
   forms are isometric.
 * `LinearMap.BilinForm.exists_forall_restrict_eq_of_isInternal`: forms on the summands of an
@@ -217,6 +227,45 @@ theorem apply_eq_zero_of_mem_biSup (B : LinearMap.BilinForm K V) {ι : Type*}
       simpa only [Submodule.mem_iInf, LinearMap.mem_ker, flip_apply] using fun y hy ↦ hker hy
   simpa using (Submodule.mem_iInf _).mp ((Submodule.mem_iInf _).mp (hle hx) y) hy
 
+/-- In a pairwise orthogonal decomposition, projecting either argument to the same summand gives
+the same pairing. -/
+theorem apply_decompose_left_eq_apply_decompose_right (B : LinearMap.BilinForm K V) {ι : Type*}
+    [DecidableEq ι] (N : ι → Submodule K V) [DirectSum.Decomposition N]
+    (hO : ∀ i j, i ≠ j → ∀ x ∈ N i, ∀ y ∈ N j, B x y = 0) (i : ι) (x y : V) :
+    B (DirectSum.decompose N x i) y = B x (DirectSum.decompose N y i) := by
+  have h : B.compLeft (TauCeti.homogeneousComponent N i) =
+      B.compRight (TauCeti.homogeneousComponent N i) := by
+    apply DirectSum.decompose_lhom_ext₂ N N
+    intro j k a ha b hb
+    have component {l : ι} {z : V} (hz : z ∈ N l) :
+        TauCeti.homogeneousComponent N i z = if l = i then z else 0 := by
+      simpa only [TauCeti.homogeneousComponent_apply, TauCeti.homogeneousProj_apply] using
+        TauCeti.coe_homogeneousProj_apply_of_mem (η := i) N hz
+    rw [compLeft_apply, compRight_apply, component ha, component hb]
+    split_ifs with hj hk hk
+    · rfl
+    · simp [hO j k (fun h => hk (h.symm.trans hj)) a ha b hb]
+    · simp [hO j k (fun h => hj (h.trans hk)) a ha b hb]
+    · simp
+  simpa only [compLeft_apply, compRight_apply, TauCeti.homogeneousComponent_apply] using
+    congrArg (fun C : LinearMap.BilinForm K V => C x y) h
+
+/-- A nondegenerate bilinear form remains nondegenerate on each summand of a pairwise orthogonal
+decomposition. -/
+theorem Nondegenerate.restrict_of_orthogonal {B : LinearMap.BilinForm K V} (hB : B.Nondegenerate)
+    {ι : Type*} [DecidableEq ι] (N : ι → Submodule K V) [DirectSum.Decomposition N]
+    (hO : ∀ i j, i ≠ j → ∀ x ∈ N i, ∀ y ∈ N j, B x y = 0) (i : ι) :
+    (B.restrict (N i)).Nondegenerate := by
+  constructor <;> intro x hx <;> apply Subtype.ext
+  · refine hB.1 x fun y ↦ ?_
+    have h := B.apply_decompose_left_eq_apply_decompose_right N hO i x y
+    rw [DirectSum.decompose_of_mem_same N x.property] at h
+    exact h.trans (hx (DirectSum.decompose N y i))
+  · refine hB.2 x fun y ↦ ?_
+    have h := B.apply_decompose_left_eq_apply_decompose_right N hO i y x
+    rw [DirectSum.decompose_of_mem_same N x.property] at h
+    exact h.symm.trans (hx (DirectSum.decompose N y i))
+
 /-- Adjoining a submodule `S` to one member `N k` of a pairwise orthogonal family of submodules of
 the orthogonal complement of `S` keeps the family pairwise orthogonal. -/
 theorem apply_eq_zero_update_sup {B : LinearMap.BilinForm K V} (hB : B.IsRefl) {ι : Type*}
@@ -268,6 +317,37 @@ theorem iIsOrtho.apply_eq_zero_of_mem_span_image_fiber {B : LinearMap.BilinForm 
   apply_eq_zero_of_mem_span (s := v '' {i | w i = c}) (t := v '' {i | w i = c'}) (by
     rintro _ ⟨i, hi, rfl⟩ _ ⟨j, hj, rfl⟩
     exact hv fun hij ↦ hc (hi.symm.trans (hij ▸ hj))) hx hy
+
+/-- Suppose addition in `V` is cancellative. Let the pairings of a finite family `v` with test
+vectors `u` give a matrix `G` whose multiplication on column vectors is injective. If each
+`B (u i)` vanishes on `T`, every element of `span (range v) ⊔ T` has unique coordinates along
+`v` and a unique remainder in `T`.
+
+In particular, one can take `u = v` over a commutative ring when the Gram determinant is a
+non-zero-divisor. The submodule `T` need not be free or finitely generated. -/
+theorem exists_linearEquiv_of_mulVec_injective [IsLeftCancelAdd V] (B : LinearMap.BilinForm K V)
+    {ι κ : Type*} [Fintype ι] {u : κ → V} {v : ι → V} {G : Matrix κ ι K}
+    (hG : ∀ i j, B (u i) (v j) = G i j) (hinjG : Function.Injective G.mulVec)
+    {T P : Submodule K V} (hut : ∀ i, ∀ x ∈ T, B (u i) x = 0)
+    (hP : P = Submodule.span K (Set.range v) ⊔ T) :
+    ∃ e : ((ι → K) × ↥T) ≃ₗ[K] ↥P,
+      ∀ z, (e z).val = Fintype.linearCombination K v z.1 + z.2.val := by
+  let f := Fintype.linearCombination K v
+  have hf : LinearMap.range f = Submodule.span K (Set.range v) := Fintype.range_linearCombination ..
+  have hinj : Function.Injective (f.coprod T.subtype) := by
+    rintro ⟨x, t⟩ ⟨y, s⟩ he
+    simp only [LinearMap.coprod_apply, Submodule.subtype_apply] at he
+    have hpair (i : κ) (w : ι → K) : B (u i) (f w) = G.mulVec w i := by
+      simp [f, Fintype.linearCombination_apply, hG, Matrix.mulVec_apply_eq_sum, mul_comm]
+    have hxy : x = y := hinjG <| funext fun i ↦ by
+      simpa [map_add, hut i _ t.property, hut i _ s.property, hpair] using congrArg (B (u i)) he
+    subst y
+    exact Prod.ext rfl (Subtype.ext (add_left_cancel he))
+  have hrange : LinearMap.range (f.coprod T.subtype) = P := by
+    rw [LinearMap.range_coprod, Submodule.range_subtype, hf, hP]
+  refine ⟨(LinearEquiv.ofInjective _ hinj).trans (LinearEquiv.ofEq _ _ hrange), fun z ↦ ?_⟩
+  simp only [LinearEquiv.trans_apply, LinearEquiv.coe_ofEq_apply, LinearEquiv.ofInjective_apply,
+    LinearMap.coprod_apply, Submodule.subtype_apply, f]
 
 /-- **Orthogonal sums of isometric forms are isometric.** If two modules are internal direct sums
 of pairwise orthogonal families of submodules indexed by the same type, and the restrictions of the

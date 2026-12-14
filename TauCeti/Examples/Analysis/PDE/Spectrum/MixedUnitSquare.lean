@@ -12,7 +12,7 @@ import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
 import TauCeti.Analysis.Calculus.FDeriv.WithLp
 import TauCeti.Analysis.Fourier.SineCosineSeries
 import TauCeti.Analysis.PDE.Spectrum.CompleteFamily
-import TauCeti.Analysis.Sobolev.W1p.Lipschitz
+import TauCeti.Analysis.Sobolev.W1p.Lipschitz.Basic
 import TauCeti.Analysis.Sobolev.W1p.VanishingBoundary
 import TauCeti.MeasureTheory.Integral.DivergenceTheorem.Rectangle
 import TauCeti.MeasureTheory.Integral.Prod.Basic

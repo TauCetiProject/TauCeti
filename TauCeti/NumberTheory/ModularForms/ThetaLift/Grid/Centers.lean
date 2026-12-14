@@ -18,6 +18,9 @@ The two grids of discrete-series parameters use positive and negative lift weigh
 The ordinary grid uses blocks of length `t`. The enlarged grid raises the doubled stem entries
 by one, adds a stem entry, and uses lengths `t + 1` and `t - 1` at the positive and negative
 centers, respectively. Both systems satisfy the separation criterion for block insertion.
+An up center reverses no stem entry (`thetaGridCenterSystem_not_flips_inl`), and the down center
+of index `l` reverses the stem entry of number `n` exactly when `l < n + 1 - k`
+(`thetaGridCenterSystem_flips_inr_iff`).
 
 The center and stem formulas are from `New.Data.gridCentres` in
 `grh/src/New/UpperBound/Objects/Parameters.lean` of lsernau/grh-lean
@@ -204,5 +207,50 @@ theorem isSeparated_thetaGridCenterSystem (ht : Odd t) (htg : t < 2 * g)
     have := hlen c
     have := hlen c'
     omega
+
+/-- An up centre `κ_{l+1}` reverses no base entry: no base entry lies above `2 κ_1`. -/
+theorem thetaGridCenterSystem_not_flips_inl (hg : 0 < g) (hk : k ≤ k / 2 + κ + 2 * g)
+    (l : Fin m) (n : Fin (k - 1 + m + enlarged.toNat)) :
+    ¬(thetaGridCenterSystem k κ g m t enlarged).Flips (.inl l)
+      (2 * targetParameter k κ g n + enlarged.toNat) := by
+  rw [CenterSystem.flips_iff_of_kind_eq_up _ (thetaGridCenterSystem_kind_inl l),
+    thetaGridCenterSystem_center_inl, not_lt]
+  have he := Bool.toNat_le enlarged
+  have hl : (3 : ℤ) * g ≤ (2 * (l : ℤ) + 3) * g := by nlinarith
+  by_cases hn : (n : ℕ) + 1 < k
+  · -- on the initial row the entry is at most `2 κ + 4 g`
+    have h := abs_two_mul_targetParameter_add_one_le_of_succ_lt hk hn
+    nlinarith [le_abs_self (2 * targetParameter k κ g n)]
+  · rw [targetParameter_of_le_succ _ _ (by omega)]
+    nlinarith
+
+/-- A down centre `-κ_{l+1}` reverses the base entry with number `n` exactly when
+`l < n + 1 - k`. -/
+theorem thetaGridCenterSystem_flips_inr_iff (hg : 0 < g) (hk : k ≤ k / 2 + κ + 2 * g)
+    (l : Fin m) (n : Fin (k - 1 + m + enlarged.toNat)) :
+    (thetaGridCenterSystem k κ g m t enlarged).Flips (.inr l)
+        (2 * targetParameter k κ g n + enlarged.toNat) ↔
+      (l : ℕ) < (n : ℕ) + 1 - k := by
+  rw [CenterSystem.flips_iff_of_kind_eq_down _ (thetaGridCenterSystem_kind_inr l),
+    thetaGridCenterSystem_center_inr]
+  have he := Bool.toNat_le enlarged
+  have hl : (3 : ℤ) * g ≤ (2 * (l : ℤ) + 3) * g := by nlinarith
+  by_cases hn : (n : ℕ) + 1 < k
+  · have h0 : (n : ℕ) + 1 - k = 0 := by omega
+    rw [h0]
+    simp only [Nat.not_lt_zero, iff_false, not_lt]
+    -- on the initial row the entry is at least `-(2 κ + 4 g)`
+    have h := abs_two_mul_targetParameter_add_one_le_of_succ_lt hk hn
+    nlinarith [neg_abs_le (2 * targetParameter k κ g n)]
+  · rw [targetParameter_of_le_succ _ _ (by omega)]
+    have ha : (((n : ℕ) + 1 - k : ℕ) : ℤ) = (n : ℤ) + 1 - k := by omega
+    constructor
+    · intro h
+      by_contra hla
+      have hla' : (((n : ℕ) + 1 - k : ℕ) : ℤ) ≤ l := by exact_mod_cast not_lt.1 hla
+      nlinarith [hla']
+    · intro hla
+      have hla' : (l : ℤ) + 1 ≤ (((n : ℕ) + 1 - k : ℕ) : ℤ) := by exact_mod_cast hla
+      nlinarith [hla']
 
 end TauCeti.OneSidedBound

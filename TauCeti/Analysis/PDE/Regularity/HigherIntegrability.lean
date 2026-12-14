@@ -469,7 +469,8 @@ theorem exists_memLp_gradient_ball_divergence [Nonempty ι] :
     Measure.restrict_mono ((ball_subset_ball (by linarith)).trans hball) le_rfl
   have hm : AEStronglyMeasurable (W1p.gradient u) (mu.restrict (ball x₀ (R / 2))) :=
     (Lp.aestronglyMeasurable _).mono_measure hsub
-  rw [memLp_iff, eLpNorm_lt_top_iff_lintegral_rpow_eNorm_lt_top hp0 ENNReal.ofReal_ne_top hm, hpR,
+  rw [memLp_iff_eLpNorm_of_ne_zero hp0,
+    eLpNorm_lt_top_iff_lintegral_rpow_eNorm_lt_top hp0 ENNReal.ofReal_ne_top hm, hpR,
     ← measure_mul_setLAverage _ measure_ball_lt_top.ne]
   refine ENNReal.mul_lt_top measure_ball_lt_top ((hC h hK ha hF hu hball).trans_lt ?_)
   refine ENNReal.mul_lt_top ENNReal.coe_lt_top (ENNReal.add_lt_top.2 ⟨?_, ?_⟩)
@@ -945,7 +946,8 @@ theorem exists_memLp_gradient_divergence [Nonempty ι] :
   obtain ⟨t, -, ht, hcover⟩ := finite_cover_balls_of_compact hΩb.isCompact_closure
     (by positivity : 0 < r₀ / 2)
   have : Fintype t := ht.fintype
-  rw [memLp_iff, eLpNorm_lt_top_iff_lintegral_rpow_eNorm_lt_top hp0 ENNReal.ofReal_ne_top
+  rw [memLp_iff_eLpNorm_of_ne_zero hp0,
+    eLpNorm_lt_top_iff_lintegral_rpow_eNorm_lt_top hp0 ENNReal.ofReal_ne_top
     (Lp.aestronglyMeasurable _), hpR]
   calc ∫⁻ x in Omega, ‖W1p.gradient (u : W1p mu Omega 2) x‖ₑ ^ (2 + ε) ∂mu
       = ∫⁻ x in Omega, ‖(Omega : Set (EuclideanSpace ℝ ι)).indicator
