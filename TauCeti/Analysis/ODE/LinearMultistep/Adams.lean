@@ -9,7 +9,7 @@ public import Mathlib.LinearAlgebra.Lagrange
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 public import TauCeti.Analysis.ODE.LinearMultistep.Order
 import TauCeti.Analysis.Polynomial.Integral
-import TauCeti.Analysis.Polynomial.QuadratureError
+import TauCeti.LinearAlgebra.Lagrange
 
 /-!
 # Adams methods
@@ -111,36 +111,67 @@ theorem sum_adamsBashforth_β_mul (k : ℕ) (f : ℝ → ℝ) :
   refine sum_congr rfl fun j _ ↦ ?_
   rw [adamsBashforth_β, Fin.val_castSucc, ite_eq_left j.isLt, mul_comm]
 
+/-- The node polynomial `∏ i < k, (X - i)` of the nodes `0, ..., k - 1` is nonnegative at each
+`x ≥ k - 1`. -/
+private theorem eval_nodal_range_nonneg {k : ℕ} {x : ℝ} (hx : (k : ℝ) - 1 ≤ x) :
+    0 ≤ (Lagrange.nodal (range k) (fun i : ℕ ↦ (i : ℝ))).eval x :=
+  Lagrange.eval_nodal_nonneg_of_forall_le fun i hi ↦ by
+    have hi' : (i : ℝ) + 1 ≤ k := by exact_mod_cast mem_range.1 hi
+    linarith
+
+/-- The interpolatory rule of the nodes `0, ..., m - 1` over `[k - 1, k]` is exact on the
+derivative of a real polynomial `P` of degree at most `m`. -/
+private theorem sum_eval_derivative_mul_integral_basis_range {k m : ℕ} {P : ℝ[X]}
+    (hP : P.natDegree ≤ m) :
+    ∑ i ∈ range m, (derivative P).eval (i : ℝ) * ∫ t in ((k : ℝ) - 1)..(k : ℝ),
+      (Lagrange.basis (range m) (fun i : ℕ ↦ (i : ℝ)) i).eval t =
+        P.eval (k : ℝ) - P.eval ((k : ℝ) - 1) := by
+  have hdeg : (derivative P).degree < #(range m) := by
+    rw [card_range]
+    rcases eq_or_ne P 0 with rfl | hP0
+    · simp
+    · exact (degree_derivative_lt hP0).trans_le (degree_le_of_natDegree_le hP)
+  exact Lagrange.sum_eval_derivative_mul_integral_basis Nat.cast_injective.injOn hdeg _ _
+
+/-- A method whose state coefficients take the difference of the last two values and whose field
+coefficients are the interpolatory rule of the nodes `0, ..., m - 1` over `[k - 1, k]` does not
+satisfy the order condition for `m + 1` when the node polynomial has a nonzero integral over
+`[k - 1, k]`. -/
+private theorem not_orderConditions_succ_of_integral_nodal_ne_zero {k m : ℕ}
+    {M : LinearMultistepMethod k}
+    (hα : ∀ f : ℝ → ℝ, ∑ j : Fin (k + 1), M.α j * f ((j : ℕ) : ℝ) = f k - f (k - 1))
+    (hβ : ∀ f : ℝ → ℝ, ∑ j : Fin (k + 1), M.β j * f ((j : ℕ) : ℝ) =
+      ∑ i ∈ range m, f i * ∫ t in ((k : ℝ) - 1)..(k : ℝ),
+        (Lagrange.basis (range m) (fun i : ℕ ↦ (i : ℝ)) i).eval t)
+    (hω : ∫ t in ((k : ℝ) - 1)..(k : ℝ),
+      (Lagrange.nodal (range m) (fun i : ℕ ↦ (i : ℝ))).eval t ≠ 0) :
+    ¬ M.OrderConditions (m + 1) := by
+  intro h
+  have hq := (LinearMultistepMethod.orderConditions_iff _).1 h (m + 1) le_rfl
+  have hsum := Lagrange.sum_pow_card_mul_integral_basis
+    (s := range m) (v := fun i : ℕ ↦ (i : ℝ)) Nat.cast_injective.injOn ((k : ℝ) - 1) k
+  simp only [card_range] at hsum
+  rw [Nat.add_sub_cancel, hα (· ^ (m + 1)), hβ (· ^ m), hsum, integral_pow] at hq
+  have hm : (m : ℝ) + 1 ≠ 0 := by positivity
+  push_cast at hq
+  field_simp at hq
+  exact hω (mul_left_cancel₀ hm (by linarith))
+
 /-- The Adams-Bashforth method satisfies the order conditions up to `k`. -/
 private theorem adamsBashforth_orderConditions_self {k : ℕ} (hk : 0 < k) :
     (adamsBashforth k).OrderConditions k := by
   refine (LinearMultistepMethod.orderConditions_iff_forall_natDegree_le _).2 fun P hP ↦ ?_
-  have hlt : (derivative P).natDegree < k := by
-    have := natDegree_derivative_le P
-    omega
-  have hdeg : (derivative P).degree < #(range k) := by
-    rw [card_range]
-    exact degree_le_natDegree.trans_lt (by exact_mod_cast hlt)
   rw [sum_adamsBashforth_α_mul hk (P.eval ·), sum_adamsBashforth_β_mul k ((derivative P).eval ·),
-    Lagrange.sum_eval_derivative_mul_integral_basis Nat.cast_injective.injOn hdeg]
+    sum_eval_derivative_mul_integral_basis_range hP]
 
 /-- The Adams-Bashforth method does not satisfy the order condition for `k + 1`. -/
 private theorem not_adamsBashforth_orderConditions_succ {k : ℕ} (hk : 0 < k) :
     ¬ (adamsBashforth k).OrderConditions (k + 1) := by
-  intro h
-  have hq := (LinearMultistepMethod.orderConditions_iff _).1 h (k + 1) le_rfl
-  have hsum := Lagrange.sum_pow_card_mul_integral_basis
-    (s := range k) (v := fun i : ℕ ↦ (i : ℝ)) Nat.cast_injective.injOn ((k : ℝ) - 1) k
-  simp only [card_range] at hsum
-  rw [Nat.add_sub_cancel, sum_adamsBashforth_α_mul hk (· ^ (k + 1)),
-    sum_adamsBashforth_β_mul k (· ^ k), hsum, integral_pow] at hq
   -- the node polynomial is nonnegative on `[k - 1, k]`, so its integral is positive
   have hpos := Polynomial.integral_eval_pos Lagrange.nodal_ne_zero (by linarith : (k : ℝ) - 1 < k)
-    fun x hx ↦ Lagrange.eval_nodal_range_nonneg (k := k) hx.1
-  push_cast at hq
-  rw [mul_sub, mul_div_cancel₀ _ (by positivity)] at hq
-  have := mul_pos (by positivity : (0 : ℝ) < k + 1) hpos
-  linarith
+    fun x hx ↦ eval_nodal_range_nonneg (k := k) hx.1
+  exact not_orderConditions_succ_of_integral_nodal_ne_zero (sum_adamsBashforth_α_mul hk)
+    (sum_adamsBashforth_β_mul k) hpos.ne'
 
 /-- **The order of the Adams-Bashforth method.** For `0 < k`, the `k`-step Adams-Bashforth method
 satisfies the order conditions up to `k` and not up to `k + 1`: its order is exactly `k`. -/
@@ -159,7 +190,7 @@ theorem adamsBashforth_one : adamsBashforth 1 = ⟨![-1, 1], ![1, 0]⟩ := by
 coefficients are `0`, and `β j = ∫_(k-1)^k ℓ_j` for `j ≤ k`, where `ℓ_j` is the Lagrange basis
 polynomial of the nodes `0, ..., k`. It is used for `0 < k`. -/
 noncomputable def adamsMoulton (k : ℕ) : LinearMultistepMethod k where
-  α j := if (j : ℕ) = k then 1 else if (j : ℕ) + 1 = k then -1 else 0
+  α := (adamsBashforth k).α
   β j := ∫ t in ((k : ℝ) - 1)..(k : ℝ),
     (Lagrange.basis (range (k + 1)) (fun i : ℕ ↦ (i : ℝ)) (j : ℕ)).eval t
 
@@ -186,38 +217,23 @@ theorem sum_adamsMoulton_β_mul (k : ℕ) (f : ℝ → ℝ) :
 private theorem adamsMoulton_orderConditions_succ {k : ℕ} (hk : 0 < k) :
     (adamsMoulton k).OrderConditions (k + 1) := by
   refine (LinearMultistepMethod.orderConditions_iff_forall_natDegree_le _).2 fun P hP ↦ ?_
-  have hlt : (derivative P).natDegree < k + 1 := by
-    have := natDegree_derivative_le P
-    omega
-  have hdeg : (derivative P).degree < #(range (k + 1)) := by
-    rw [card_range]
-    exact degree_le_natDegree.trans_lt (by exact_mod_cast hlt)
   rw [adamsMoulton_α, sum_adamsBashforth_α_mul hk (P.eval ·),
     sum_adamsMoulton_β_mul k ((derivative P).eval ·),
-    Lagrange.sum_eval_derivative_mul_integral_basis Nat.cast_injective.injOn hdeg]
+    sum_eval_derivative_mul_integral_basis_range hP]
 
 /-- The Adams-Moulton method does not satisfy the order condition for `k + 2`. -/
 private theorem not_adamsMoulton_orderConditions_add_two {k : ℕ} (hk : 0 < k) :
     ¬ (adamsMoulton k).OrderConditions (k + 2) := by
-  intro h
-  have hq := (LinearMultistepMethod.orderConditions_iff _).1 h (k + 2) le_rfl
-  have hsum := Lagrange.sum_pow_card_mul_integral_basis
-    (s := range (k + 1)) (v := fun i : ℕ ↦ (i : ℝ)) Nat.cast_injective.injOn ((k : ℝ) - 1) k
-  simp only [card_range] at hsum
-  rw [show k + 2 - 1 = k + 1 by omega, adamsMoulton_α, sum_adamsBashforth_α_mul hk (· ^ (k + 2)),
-    sum_adamsMoulton_β_mul k (· ^ (k + 1)), hsum, integral_pow] at hq
   -- on `[k - 1, k]` the node polynomial is `∏ i < k, (x - i)`, which is nonnegative, times
   -- `x - k`, which is nonpositive, so the integral of its negative is positive
   have hneg := Polynomial.integral_eval_pos (neg_ne_zero.2 Lagrange.nodal_ne_zero)
     (by linarith : (k : ℝ) - 1 < k) fun x hx ↦ by
       rw [eval_neg, neg_nonneg, Lagrange.eval_nodal, prod_range_succ, ← Lagrange.eval_nodal]
-      exact mul_nonpos_of_nonneg_of_nonpos (Lagrange.eval_nodal_range_nonneg hx.1)
-        (sub_nonpos.2 hx.2)
+      exact mul_nonpos_of_nonneg_of_nonpos (eval_nodal_range_nonneg hx.1) (sub_nonpos.2 hx.2)
   simp only [eval_neg, intervalIntegral.integral_neg] at hneg
-  push_cast [add_assoc, one_add_one_eq_two] at hq
-  rw [mul_sub, mul_div_cancel₀ _ (by positivity)] at hq
-  have := mul_pos (by positivity : (0 : ℝ) < k + 2) hneg
-  linarith
+  exact not_orderConditions_succ_of_integral_nodal_ne_zero
+    (fun f ↦ by rw [adamsMoulton_α]; exact sum_adamsBashforth_α_mul hk f)
+    (sum_adamsMoulton_β_mul k) (neg_pos.1 hneg).ne
 
 /-- **The order of the Adams-Moulton method.** For `0 < k`, the `k`-step Adams-Moulton method
 satisfies the order conditions up to `k + 1` and not up to `k + 2`: its order is exactly
