@@ -10,7 +10,6 @@ import TauCeti.Algebra.MvPolynomial.Equiv
 import TauCeti.Data.Finsupp.Weight
 import TauCeti.RingTheory.MvPolynomial.WeightedHomogeneous
 import TauCeti.Algebra.Polynomial.Map.Basic
-import TauCeti.LinearAlgebra.Matrix.MvPolynomial.Basic
 
 /-!
 # Multi-place dual Weyl modules and the product bideterminant basis
@@ -812,18 +811,8 @@ theorem prod_det_mul_X_mem_multiDualWeylModule {R Φ : Type*} [CommRing R] [Fint
         (X ⟨τ, i, e τ l⟩ :
           MvPolynomial (Σ τ, Fin (N τ) × Fin (k τ)) R)).det) ∈
       multiDualWeylModule R N (fun τ (_ : Fin (k τ)) ↦ Fintype.card (Ω τ)) := by
-  have hP_eq : (∏ τ : Φ, ∏ j : Ω τ, ((ξ τ j).map C * Matrix.of fun (i : Fin (N τ)) (l : p τ) ↦
-        (X ⟨τ, i, e τ l⟩ :
-          MvPolynomial (Σ τ, Fin (N τ) × Fin (k τ)) R)).det) =
-      ∏ τ : Φ, rename (Sigma.mk τ)
-        (∏ j : Ω τ, ((ξ τ j).map C * Matrix.of fun (i : Fin (N τ)) (l : p τ) ↦
-          (X (i, e τ l) :
-            MvPolynomial (Fin (N τ) × Fin (k τ)) R)).det) := by
-    refine Finset.prod_congr rfl fun τ _ ↦ ?_
-    simp only [map_prod, AlgHom.map_det_map_C_mul, algebraMap_eq]
-    refine Finset.prod_congr rfl fun j _ ↦ ?_
-    congr 2; ext i l; simp
-  rw [hP_eq]
+  simp_rw [Matrix.det_map_C_mul_of_X_sigma (m := fun τ ↦ Fin (N τ)) (n := fun τ ↦ Fin (k τ)),
+    ← map_prod]
   refine prod_rename_mem_multiDualWeylModule fun τ ↦ ?_
   have hdeg : (∑ _ : Ω τ, initialColumns (k τ) (k τ)) =
       fun (_ : Fin (k τ)) ↦ Fintype.card (Ω τ) := by
@@ -831,18 +820,12 @@ theorem prod_det_mul_X_mem_multiDualWeylModule {R Φ : Type*} [CommRing R] [Fint
   rw [← hdeg]
   refine SetLike.prod_mem_graded (A := dualWeylModule R (N τ))
     (fun _ : Ω τ ↦ initialColumns (k τ) (k τ)) _ fun j _ ↦ ?_
-  have hdet : ((ξ τ j).map C * Matrix.of fun (i : Fin (N τ)) (l : p τ) ↦
-        (X (i, e τ l) : MvPolynomial (Fin (N τ) × Fin (k τ)) R)).det =
-      (((ξ τ j).submatrix (e τ).symm id).map C *
-        (Matrix.mvPolynomialX (Fin (N τ)) (Fin (k τ)) R).submatrix id
-          (Fin.castLE le_rfl)).det := by
-    rw [← Matrix.det_submatrix_equiv_self (e τ).symm,
-      Matrix.submatrix_mul _ _ _ id _ Function.bijective_id, Matrix.submatrix_map]
-    congr 2
-    ext i l
-    simp [Matrix.mvPolynomialX_apply]
-  rw [hdet]
-  exact det_map_mul_mvPolynomialX_mem_dualWeylModule le_rfl ((ξ τ j).submatrix (e τ).symm id)
+  rw [Matrix.mvPolynomialMulLeft_mvPolynomialMinor_id_eq_det,
+    ← Matrix.det_submatrix_equiv_self (e τ).symm,
+    Matrix.submatrix_mul _ _ _ id _ Function.bijective_id, Matrix.submatrix_map,
+    Matrix.submatrix_submatrix, Function.id_comp, Equiv.self_comp_symm]
+  simpa [Fin.castLE_rfl] using
+    det_map_mul_mvPolynomialX_mem_dualWeylModule le_rfl ((ξ τ j).submatrix (e τ).symm id)
 
 end Basis
 

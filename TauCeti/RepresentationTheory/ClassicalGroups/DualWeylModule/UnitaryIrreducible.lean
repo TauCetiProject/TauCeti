@@ -309,9 +309,8 @@ theorem span_range_prodMvPolynomialMulLeft_unitary {Φ : Type*} [Finite Φ] [Dec
     rw [Finset.sum_comm]
     refine Finset.sum_congr rfl fun V _ ↦ ?_
     rw [← Finset.sum_smul, mulVec_mulVec, prodGramMatrix_mul_kroneckerPi_schurMatrix,
-      ← mulVec_mulVec]
-    congr 1; simp only [mulVec, dotProduct, transpose_apply, prodSchurMatrix_def]
-    exact Finset.sum_congr rfl fun _ _ ↦ mul_comm _ _
+      ← mulVec_mulVec, mulVec_transpose]
+    congr 1; simp only [vecMul, dotProduct, prodSchurMatrix_def]
   obtain ⟨v, rfl⟩ := hmem f hf
   refine le_antisymm (Submodule.span_le.mpr ?_) fun g hg ↦ ?_
   · rintro _ ⟨u, rfl⟩; dsimp only; rw [hcomm]; exact (B.equivFun.symm _).property
