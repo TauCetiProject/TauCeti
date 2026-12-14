@@ -252,6 +252,15 @@ theorem coordLineNormalEquiv_normalClass (x : ℙ 𝕜 (Fin 2 → 𝕜))
       coordLineNormalMap x v :=
   Manifold.IsImmersion.normalSpaceEquivOfKer_normalClass ..
 
+/-- The inverse of `Projectivization.coordLineNormalEquiv` takes the normal coordinates of a
+tangent vector of `ℙᵐ⁺¹` at `ℓ x` to its normal class. -/
+@[simp]
+theorem coordLineNormalEquiv_symm_apply (x : ℙ 𝕜 (Fin 2 → 𝕜))
+    (v : TangentSpace 𝓘(𝕜, Fin (m + 1) → 𝕜) (coordLineSmoothEmbedding 𝕜 m x)) :
+    (coordLineNormalEquiv x).symm (coordLineNormalMap x v) =
+      (coordLineSmoothEmbedding 𝕜 m).isImmersion.normalClass x WithTop.top_ne_zero v :=
+  Manifold.IsImmersion.normalSpaceEquivOfKer_symm_apply ..
+
 variable (𝕜 m) in
 /-- **The normal bundle of the coordinate line of `ℙᵐ⁺¹` is `𝒪(1)ᵐ`.** The fibrewise isomorphisms
 `Projectivization.coordLineNormalEquiv` form a `C^r` diffeomorphism, for every `r` and hence
@@ -321,9 +330,23 @@ theorem coordLineOneNormalBundleDiffeomorph_apply (r : ℕ∞ω)
   let := (coordLineSmoothEmbedding 𝕜 1).normalSpaceFiberBundle (P := Fin 1 → 𝕜)
     WithTop.top_ne_zero (by simp)
   rw [coordLineOneNormalBundleDiffeomorph, Diffeomorph.coe_trans, Function.comp_apply,
-    coordLineNormalBundleDiffeomorph_apply, twistSumCoreUniqueDiffeomorph_apply]
-  -- The only element of `Fin 1` is `0`.
-  rfl
+    coordLineNormalBundleDiffeomorph_apply, twistSumCoreUniqueDiffeomorph_apply,
+    Fin.default_eq_zero]
+
+/-- The inverse isomorphism of `𝒪(1)` with the normal bundle of the line of `ℙ²` applies the
+inverse of `Projectivization.coordLineNormalEquiv` to the constant family on each fibre. -/
+@[simp]
+theorem coordLineOneNormalBundleDiffeomorph_symm_apply (r : ℕ∞ω)
+    (q : TotalSpace 𝕜 (twistCore (𝕜 := 𝕜) (n := 1) 1).Fiber) :
+    letI := (coordLineSmoothEmbedding 𝕜 1).normalSpaceFiberBundle (P := Fin 1 → 𝕜)
+      WithTop.top_ne_zero (by simp)
+    (coordLineOneNormalBundleDiffeomorph 𝕜 r).symm q =
+      ⟨q.proj, (coordLineNormalEquiv q.proj).symm fun _ ↦ q.snd⟩ := by
+  let := (coordLineSmoothEmbedding 𝕜 1).normalSpaceFiberBundle (P := Fin 1 → 𝕜)
+    WithTop.top_ne_zero (by simp)
+  rw [coordLineOneNormalBundleDiffeomorph, Diffeomorph.symm_trans', Diffeomorph.coe_trans,
+    Function.comp_apply, twistSumCoreUniqueDiffeomorph_symm_apply,
+    coordLineNormalBundleDiffeomorph_symm_apply]
 
 /-! ### Every line -/
 
@@ -372,7 +395,7 @@ theorem exists_normalBundleDiffeomorph_twistSumCore_of_map
     Θ.symm.trans (coordLineNormalBundleDiffeomorph 𝕜 m r), fun p ↦ ?_⟩
   have hΘ : Θ.symm p = ⟨p.proj, (e p.proj).symm p.snd⟩ :=
     TauCeti.SmoothEmbedding.normalBundleDiffeomorphOfComp_symm_apply (P := Fin m → 𝕜)
-      (P' := Fin m → 𝕜) _ _ _ _ _ _ _ _ _ _ _ p
+      (P' := Fin m → 𝕜) (p := p) ..
   rw [Diffeomorph.coe_trans, Function.comp_apply, hΘ, coordLineNormalBundleDiffeomorph_apply,
     ContinuousLinearEquiv.trans_apply]
 

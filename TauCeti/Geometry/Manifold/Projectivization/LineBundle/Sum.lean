@@ -222,19 +222,13 @@ theorem contMDiff_twistSumCore_comp {κ' : Type*} [Fintype κ'] (e : κ' → κ)
       (fun p : TotalSpace (κ → 𝕜) (twistSumCore (𝕜 := 𝕜) (n := n) k).Fiber ↦
         TotalSpace.mk' (κ' → 𝕜) (E := (twistSumCore k').Fiber) p.proj fun l' ↦ p.snd (e l')) := by
   subst hk
-  refine ContMDiff.of_le (fun p ↦ ?_) le_top
-  have hid := (Bundle.contMDiffAt_totalSpace_iff (n := ω) (IB := 𝓘(𝕜, Fin n → 𝕜))
-    (IM := 𝓘(𝕜, Fin n → 𝕜).prod 𝓘(𝕜, κ → 𝕜))
-    (f := fun q : TotalSpace (κ → 𝕜) (twistSumCore (𝕜 := 𝕜) (n := n) k).Fiber ↦ q)
-    (x₀ := p)).1 contMDiffAt_id
-  refine Bundle.contMDiffAt_totalSpace_iff.2 ⟨hid.1, ?_⟩
-  -- In the frames of the preferred chart at `p.proj`, the map is the precomposition with `e`.
-  refine (((ContinuousLinearMap.pi fun l' ↦
-    ContinuousLinearMap.proj (R := 𝕜) (φ := fun _ : κ ↦ 𝕜) (e l')).contMDiff.contMDiffAt).comp p
-    hid.2).congr_of_eventuallyEq (Filter.Eventually.of_forall fun ⟨x, v⟩ ↦ ?_)
-  -- Both sides multiply `v (e l')` by the transition of `𝒪(k (e l'))` between the preferred charts.
-  ext l'
-  exact (twistSumCore_trivializationAt_apply_snd k p.proj x v (e l')).symm
+  -- In the frames of the preferred chart at any point, both sides multiply `v (e l')` by the
+  -- transition of `𝒪(k (e l'))`, so the map is the precomposition with `e`.
+  exact TauCeti.contMDiff_bundleMap_of_constant_coordinates (E₁ := (twistSumCore k).Fiber)
+    (E₂ := (twistSumCore (k ∘ e)).Fiber) (fun _ c l' ↦ c (e l'))
+    (ContinuousLinearMap.pi fun l' ↦ ContinuousLinearMap.proj (R := 𝕜) (φ := fun _ : κ ↦ 𝕜) (e l'))
+    fun a x _ v ↦ funext fun l' ↦ (twistSumCore_trivializationAt_apply_snd (k ∘ e) a x _ l').trans
+      (twistSumCore_trivializationAt_apply_snd k a x v (e l')).symm
 
 section Unique
 
