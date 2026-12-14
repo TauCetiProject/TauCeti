@@ -13,6 +13,7 @@ public import TauCeti.Geometry.Symplectic.JHolomorphic.RealChart
 public import Mathlib.Analysis.SpecialFunctions.SmoothTransition
 import TauCeti.Analysis.Complex.EquivRealProd
 import TauCeti.Analysis.SpecialFunctions.SmoothTransition
+import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Affine
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Chart.Integral
 
 /-!
@@ -139,10 +140,8 @@ end chart of the pair of pants at `0`. -/
 theorem realChart_sub_div_movingEndChart_some {i : ι} (ha : a i ≠ 0) (ζ : ℝ × ℝ) :
     realChart (fun w ↦ (w - c i) / a i) (movingEndChart c a (some i) ζ) =
       positiveEndChart zero ζ := by
-  rw [movingEndChart_some, positiveEndChart_apply, endSign_zero, one_smul, endChart_apply]
-  apply Complex.equivRealProdCLM.symm.injective
-  rw [equivRealProdCLM_symm_realChart, equivRealProdCLM_symm_realChart,
-    ContinuousLinearEquiv.symm_apply_apply, add_sub_cancel_left, mul_div_cancel_left₀ _ ha]
+  rw [movingEndChart_some, ← realChart_add_mul_positiveEndChart_zero]
+  exact TauCeti.Complex.realChart_sub_div_realChart_add_mul ha _
 
 /-- The longitudinal coordinate recovers the first coordinate of a point of the end chart. -/
 theorem movingEndCoord_movingEndChart {e : Option ι} (ha : ∀ i, e = some i → a i ≠ 0) (ζ : ℝ × ℝ) :

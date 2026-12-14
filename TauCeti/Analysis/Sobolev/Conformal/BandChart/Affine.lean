@@ -62,11 +62,15 @@ def affine (c : ℂ) {a : ℂ} (ha : a ≠ 0) : ConformalBandChart U where
     rw [fderiv_realChart_add_mul_comp_apply (Φ.differentiable_chart ζ),
       fderiv_realChart_add_mul_comp_apply (Φ.differentiable_chart ζ),
       Φ.fderiv_chart_zero_one ζ]
-    refine Prod.ext ?_ ?_ <;> simp <;> ring
+    refine Prod.ext ?_ ?_ <;>
+      simp only [Complex.equivRealProdCLM_apply, Complex.mul_re, Complex.mul_im,
+        Complex.equivRealProdCLM_symm_apply_re, Complex.equivRealProdCLM_symm_apply_im] <;>
+      ring
   sq_scale ζ := by
     rw [fderiv_realChart_add_mul_comp_apply (Φ.differentiable_chart ζ), mul_pow, Φ.sq_scale ζ,
       Complex.sq_norm, Complex.normSq_apply]
-    simp
+    simp only [Complex.equivRealProdCLM_apply, Complex.mul_re, Complex.mul_im,
+      Complex.equivRealProdCLM_symm_apply_re, Complex.equivRealProdCLM_symm_apply_im]
     ring
   chart_ne_center ζ :=
     (TauCeti.Complex.realChart_add_mul_injective ha).ne (Φ.chart_ne_center ζ)

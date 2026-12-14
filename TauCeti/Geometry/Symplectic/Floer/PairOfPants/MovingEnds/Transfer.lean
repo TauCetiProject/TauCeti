@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Sobolev.Conformal.BandChart.Affine
 public import TauCeti.Analysis.Sobolev.Conformal.BandChart.Domain
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.MovingEnds.Sobolev
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Sobolev.Transfer
+import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Affine
 
 /-!
 # Transfer between the cylinder and the ends of a sphere with moving input ends
@@ -44,11 +45,13 @@ supplies these transfers, at the output end and at every input end.
 * **The jet coefficients.** On the support of the output cutoff `ρ |z|² ≤ 4 |ι| + 1`, and on the
   support of the cutoff of the input end `i`, `ρ |z - c i|² ≤ ∑ j (|a i| / |a j|)² + |a i|² / 4`
   (`TauCeti.Floer.movingEndsWeight_mul_norm_sq_le`,
-  `TauCeti.Floer.movingEndsWeight_mul_norm_sub_sq_le`). With the bounds on `|β|` and on the
-  distance to the center times `‖dβ‖` of the end cutoffs of the pair of pants
+  `TauCeti.Floer.movingEndsWeight_mul_norm_sub_sq_le`), so the weighted cutoffs are bounded
+  (`TauCeti.Floer.norm_sub_mul_sqrt_mul_le`, which holds for every weight). With the bounds on
+  `|β|` and on the distance to the center times `‖dβ‖` of the end cutoffs of the pair of pants
   (`TauCeti.Floer.exists_endCutoff_bound`), which do not involve the weight and which the affine
-  change of variables preserves up to a constant, the jet coefficients of the transfers are bounded
-  uniformly in the height
+  change of variables preserves up to a constant
+  (`exists_forall_movingEndsInputBandChart_scale_mul_norm_fderiv_movingEndsInputCutoff_le`),
+  the jet coefficients of the transfers are bounded uniformly in the height
   (`TauCeti.Floer.exists_forall_norm_transferCoeff_movingEndsOutputBandChart_endCutoff_le`,
   `exists_forall_norm_transferCoeff_movingEndsInputBandChart_movingEndsInputCutoff_le`),
   and beyond the height `T + 1` they are that of the cutoff `1`
@@ -184,15 +187,13 @@ theorem forall_ne_of_mem_tsupport_endCutoff_inf (hc : ∀ i, ‖c i‖ ≤ 2 * e
   rw [h] at h2 hz0
   exact hz0 (norm_le_zero_iff.1 (by linarith [norm_nonneg (c i)]))
 
-/-- **A weighted cutoff is bounded by the weighted distance on its support.** If `|β| ≤ 1`
-everywhere and `ρ |z - p|² ≤ K` at every point `z ≠ p` where `β` does not vanish, for the
-cylindrical weight `ρ` of the sphere with moving input ends, then `|z - p| √ρ |β| ≤ √K`
-everywhere. -/
-theorem norm_sub_mul_sqrt_movingEndsWeight_mul_le {β : ℝ × ℝ → ℝ} {p : ℂ} {K : ℝ}
-    (hβ : ∀ z, |β z| ≤ 1)
+/-- **A weighted cutoff is bounded by the weighted distance on its support.** For any weight `ρ`,
+if `|β| ≤ 1` everywhere and `ρ |z - p|² ≤ K` at every point `z ≠ p` where `β` does not vanish,
+then `|z - p| √ρ |β| ≤ √K` everywhere. -/
+theorem norm_sub_mul_sqrt_mul_le {ρ β : ℝ × ℝ → ℝ} {p : ℂ} {K : ℝ} (hβ : ∀ z, |β z| ≤ 1)
     (hK : ∀ z ∈ support β, Complex.equivRealProdCLM.symm z ≠ p →
-      movingEndsWeight c z * ‖Complex.equivRealProdCLM.symm z - p‖ ^ 2 ≤ K) (z : ℝ × ℝ) :
-    ‖Complex.equivRealProdCLM.symm z - p‖ * (√(movingEndsWeight c z) * |β z|) ≤ √K := by
+      ρ z * ‖Complex.equivRealProdCLM.symm z - p‖ ^ 2 ≤ K) (z : ℝ × ℝ) :
+    ‖Complex.equivRealProdCLM.symm z - p‖ * (√(ρ z) * |β z|) ≤ √K := by
   set w := Complex.equivRealProdCLM.symm z
   rcases eq_or_ne w p with hwp | hwp
   · rw [hwp, sub_self, norm_zero, zero_mul]
@@ -200,11 +201,11 @@ theorem norm_sub_mul_sqrt_movingEndsWeight_mul_le {β : ℝ × ℝ → ℝ} {p :
   by_cases hβ0 : β z = 0
   · rw [hβ0, abs_zero, mul_zero, mul_zero]
     positivity
-  have hs : ‖w - p‖ * √(movingEndsWeight c z) ≤ √K := by
+  have hs : ‖w - p‖ * √(ρ z) ≤ √K := by
     rw [← sqrt_sq (norm_nonneg (w - p)), ← sqrt_mul (sq_nonneg _)]
     exact sqrt_le_sqrt (by linarith [hK z hβ0 hwp])
-  calc ‖w - p‖ * (√(movingEndsWeight c z) * |β z|)
-      = ‖w - p‖ * √(movingEndsWeight c z) * |β z| := by ring
+  calc ‖w - p‖ * (√(ρ z) * |β z|)
+      = ‖w - p‖ * √(ρ z) * |β z| := by ring
     _ ≤ √K * 1 := mul_le_mul hs (hβ z) (abs_nonneg _) (sqrt_nonneg _)
     _ = √K := mul_one _
 
@@ -217,7 +218,7 @@ theorem norm_mul_sqrt_movingEndsWeight_mul_endCutoff_inf_le (hc : ∀ i, ‖c i�
     ‖Complex.equivRealProdCLM.symm z‖ * (√(movingEndsWeight c z) * |endCutoff inf T z|) ≤
       √(4 * Fintype.card ι + 1) := by
   -- On the support of the cutoff, `ρ |z|² ≤ 4 |ι| + 1`.
-  simpa using norm_sub_mul_sqrt_movingEndsWeight_mul_le (p := 0)
+  simpa using norm_sub_mul_sqrt_mul_le (ρ := movingEndsWeight c) (p := 0)
     (fun y ↦ by rw [abs_of_nonneg (endCutoff_nonneg inf T y)]; exact endCutoff_le_one inf T y)
     (fun y hy hy0 ↦ by
       simpa using movingEndsWeight_mul_norm_sq_le (c := c)
@@ -331,10 +332,9 @@ def movingEndsInputBandChart (c a : ι → ℂ) (i : ι) (ha : a i ≠ 0) :
 theorem movingEndsInputBandChart_chart (ha : a i ≠ 0) :
     (movingEndsInputBandChart c a i ha).chart = movingEndChart c a (some i) := by
   funext ζ
-  rw [movingEndsInputBandChart, ConformalBandChart.ofAEMem_chart,
-    ConformalBandChart.affine_chart, positiveEndBandChart_chart, movingEndChart_some,
-    realChart_apply, realChart_apply, positiveEndChart_apply, endSign_zero, one_smul,
-    endChart_apply, ContinuousLinearEquiv.symm_apply_apply]
+  rw [movingEndsInputBandChart, ConformalBandChart.ofAEMem_chart, ConformalBandChart.affine_chart,
+    positiveEndBandChart_chart, movingEndChart_some]
+  exact realChart_add_mul_positiveEndChart_zero (c i) (a i) ζ
 
 @[simp]
 theorem movingEndsInputBandChart_scale (ha : a i ≠ 0) (ζ : ℝ × ℝ) :
@@ -352,9 +352,7 @@ theorem movingEndsInputBandChart_bandCoord (ha : a i ≠ 0) (z : ℝ × ℝ) :
 @[simp]
 theorem movingEndsInputBandChart_center (ha : a i ≠ 0) :
     (movingEndsInputBandChart c a i ha).center = Complex.equivRealProdCLM (c i) := by
-  rw [movingEndsInputBandChart, ConformalBandChart.ofAEMem_center,
-    ConformalBandChart.affine_center, positiveEndBandChart_center, realChart_apply,
-    ContinuousLinearEquiv.symm_apply_apply, endCenter_zero, mul_zero, add_zero]
+  simp [movingEndsInputBandChart, realChart_apply]
 
 /-- A point of the plane is not the center of the band chart of the input end `i` exactly when,
 read in `ℂ`, it is not the center `c i`. -/
@@ -367,11 +365,11 @@ theorem ne_movingEndsInputBandChart_center_iff (ha : a i ≠ 0) {z : ℝ × ℝ}
 theorem movingEndsInputBandChart_scale_eq (ha : a i ≠ 0) (ζ : ℝ × ℝ) :
     (movingEndsInputBandChart c a i ha).scale ζ =
       2 * π * ‖Complex.equivRealProdCLM.symm (movingEndChart c a (some i) ζ) - c i‖ := by
+  have ha' : ‖a i‖ ≠ 0 := norm_ne_zero_iff.2 ha
   rw [movingEndsInputBandChart_scale, positiveEndChartScale_apply, endCenter_zero, sub_zero,
-    movingEndChart_some, TauCeti.Complex.equivRealProdCLM_symm_realChart, add_sub_cancel_left,
-    norm_mul, positiveEndChart_apply, endSign_zero, one_smul, endChart_apply,
-    ContinuousLinearEquiv.symm_apply_apply]
-  ring
+    ← realChart_sub_div_movingEndChart_some ha, TauCeti.Complex.equivRealProdCLM_symm_realChart,
+    norm_div]
+  field_simp
 
 /-! ### The end cutoffs of the input ends -/
 
@@ -492,10 +490,42 @@ theorem norm_sub_mul_sqrt_movingEndsWeight_mul_movingEndsInputCutoff_le (ha : �
         (√(movingEndsWeight c z) * |movingEndsInputCutoff c a i T z|) ≤
       √((∑ j, (‖a i‖ / ‖a j‖) ^ 2) + ‖a i‖ ^ 2 / 4) :=
   -- On the support of the cutoff, `ρ |z - c i|² ≤ K`.
-  norm_sub_mul_sqrt_movingEndsWeight_mul_le (abs_movingEndsInputCutoff_le_one c a i T)
+  norm_sub_mul_sqrt_mul_le (abs_movingEndsInputCutoff_le_one c a i T)
     (fun _ hy hyc ↦ movingEndsWeight_mul_norm_sub_sq_le ha hsep hyc
       (norm_sub_lt_of_mem_tsupport_movingEndsInputCutoff (ha i) hT (subset_tsupport _ hy) hyc).le)
     z
+
+/-- **The derivatives of the input end cutoffs are bounded on the scale of the chart.** The
+conformal scale of the chart of the input end `i` times the norm of the derivative of its cutoff,
+read along the chart, is bounded uniformly in the height `T ≥ 1`: the change of variables
+`w ↦ (w - c i) / a i` multiplies the conformal scale by `|a i|⁻¹` and the derivative norm by at most
+`|a i|⁻¹` times a constant, so the bound of the end cutoff of the pair of pants at `0`
+(`TauCeti.Floer.exists_endCutoff_bound`) carries over. -/
+theorem exists_forall_movingEndsInputBandChart_scale_mul_norm_fderiv_movingEndsInputCutoff_le
+    (ha : a i ≠ 0) :
+    ∃ D : ℝ, 0 ≤ D ∧ ∀ T, 1 ≤ T → ∀ ζ, (movingEndsInputBandChart c a i ha).scale ζ *
+      ‖fderiv ℝ (movingEndsInputCutoff c a i T) (movingEndChart c a (some i) ζ)‖ ≤ D := by
+  obtain ⟨B, hB0, hB⟩ := exists_endCutoff_bound zero
+  set K₀ := ‖(Complex.equivRealProdCLM : ℂ →L[ℝ] ℝ × ℝ)‖ *
+    ‖(Complex.equivRealProdCLM.symm : ℝ × ℝ →L[ℝ] ℂ)‖
+  refine ⟨2 * π * B * K₀, by positivity, fun T hT ζ ↦ ?_⟩
+  obtain ⟨-, -, h₃⟩ := hB T hT _ (equivRealProdCLM_symm_positiveEndChart_ne_endCenter zero ζ)
+  rw [endCenter_zero, sub_zero] at h₃
+  rw [movingEndsInputBandChart_scale, positiveEndChartScale_apply, endCenter_zero, sub_zero,
+    fderiv_movingEndsInputCutoff_movingEndChart ha]
+  have hc := (ContinuousLinearMap.opNorm_comp_le _ _).trans (mul_le_mul_of_nonneg_left
+    (TauCeti.Complex.norm_fderiv_realChart_sub_div_le (c i) (a i) (movingEndChart c a (some i) ζ))
+    (norm_nonneg (fderiv ℝ (endCutoff zero T) (positiveEndChart zero ζ))))
+  calc ‖a i‖ * (2 * π * ‖Complex.equivRealProdCLM.symm (positiveEndChart zero ζ)‖) *
+        ‖(fderiv ℝ (endCutoff zero T) (positiveEndChart zero ζ)).comp
+          (fderiv ℝ (realChart fun w ↦ (w - c i) / a i) (movingEndChart c a (some i) ζ))‖
+      ≤ ‖a i‖ * (2 * π * ‖Complex.equivRealProdCLM.symm (positiveEndChart zero ζ)‖) *
+        (‖fderiv ℝ (endCutoff zero T) (positiveEndChart zero ζ)‖ * (‖a i‖⁻¹ * K₀)) := by
+        gcongr
+    _ = 2 * π * (‖Complex.equivRealProdCLM.symm (positiveEndChart zero ζ)‖ *
+        ‖fderiv ℝ (endCutoff zero T) (positiveEndChart zero ζ)‖) * K₀ := by
+        field_simp [norm_ne_zero_iff.2 ha]
+    _ ≤ 2 * π * B * K₀ := by gcongr
 
 /-! ### Transfer along the input ends -/
 
@@ -514,44 +544,17 @@ theorem exists_forall_norm_transferCoeff_movingEndsInputBandChart_movingEndsInpu
     ∃ τ : ℝ, 0 ≤ τ ∧ ∀ T, 1 ≤ T → ∀ ζ,
       ‖(movingEndsInputBandChart c a i (ha i)).transferCoeff (V := V) (movingEndsWeight c)
         (movingEndsInputCutoff c a i T) ζ‖ ≤ τ := by
-  obtain ⟨B, hB0, hB⟩ := exists_endCutoff_bound zero
-  set K₀ := ‖(Complex.equivRealProdCLM : ℂ →L[ℝ] ℝ × ℝ)‖ *
-    ‖(Complex.equivRealProdCLM.symm : ℝ × ℝ →L[ℝ] ℂ)‖
-  refine ⟨2 * π * √((∑ j, (‖a i‖ / ‖a j‖) ^ 2) + ‖a i‖ ^ 2 / 4) + 2 * π * (B * K₀) + 2 * 1,
-    by positivity, fun T hT ζ ↦
-      ((movingEndsInputBandChart c a i (ha i)).norm_transferCoeff_le _ _ ζ).trans ?_⟩
-  have hapos : 0 < ‖a i‖ := norm_pos_iff.2 (ha i)
-  have hne := equivRealProdCLM_symm_positiveEndChart_ne_endCenter zero ζ
-  obtain ⟨-, -, h₃⟩ := hB T hT _ hne
-  rw [endCenter_zero, sub_zero] at h₃
-  have h₂ := norm_sub_mul_sqrt_movingEndsWeight_mul_movingEndsInputCutoff_le (i := i) ha hsep hT
-    (movingEndChart c a (some i) ζ)
-  have h₁ := abs_movingEndsInputCutoff_le_one c a i T (movingEndChart c a (some i) ζ)
-  -- The derivative of the cutoff of the input end, scaled by the conformal scale.
-  have hd : (movingEndsInputBandChart c a i (ha i)).scale ζ *
-      ‖fderiv ℝ (movingEndsInputCutoff c a i T) (movingEndChart c a (some i) ζ)‖ ≤
-        2 * π * (B * K₀) := by
-    rw [movingEndsInputBandChart_scale, positiveEndChartScale_apply, endCenter_zero, sub_zero,
-      fderiv_movingEndsInputCutoff_movingEndChart (ha i)]
-    have hc := (ContinuousLinearMap.opNorm_comp_le _ _).trans (mul_le_mul_of_nonneg_left
-      (TauCeti.Complex.norm_fderiv_realChart_sub_div_le (c i) (a i)
-        (movingEndChart c a (some i) ζ))
-      (norm_nonneg (fderiv ℝ (endCutoff zero T) (positiveEndChart zero ζ))))
-    calc ‖a i‖ * (2 * π * ‖Complex.equivRealProdCLM.symm (positiveEndChart zero ζ)‖) *
-          ‖(fderiv ℝ (endCutoff zero T) (positiveEndChart zero ζ)).comp
-            (fderiv ℝ (realChart fun w ↦ (w - c i) / a i) (movingEndChart c a (some i) ζ))‖
-        ≤ ‖a i‖ * (2 * π * ‖Complex.equivRealProdCLM.symm (positiveEndChart zero ζ)‖) *
-          (‖fderiv ℝ (endCutoff zero T) (positiveEndChart zero ζ)‖ * (‖a i‖⁻¹ * K₀)) := by
-          gcongr
-      _ = 2 * π * (‖Complex.equivRealProdCLM.symm (positiveEndChart zero ζ)‖ *
-          ‖fderiv ℝ (endCutoff zero T) (positiveEndChart zero ζ)‖) * K₀ := by
-          field_simp
-      _ ≤ 2 * π * B * K₀ := by gcongr
-      _ = 2 * π * (B * K₀) := by ring
-  rw [movingEndsInputBandChart_chart, movingEndsInputBandChart_scale_eq]
-  rw [movingEndsInputBandChart_scale_eq] at hd
-  have hπ : 0 ≤ 2 * π := by positivity
-  nlinarith [mul_le_mul_of_nonneg_left h₂ hπ]
+  obtain ⟨D, hD0, hD⟩ :=
+    exists_forall_movingEndsInputBandChart_scale_mul_norm_fderiv_movingEndsInputCutoff_le (c := c)
+      (ha i)
+  refine ⟨2 * π * √((∑ j, (‖a i‖ / ‖a j‖) ^ 2) + ‖a i‖ ^ 2 / 4) + D + 2 * 1, by positivity,
+    fun T hT ζ ↦ ((movingEndsInputBandChart c a i (ha i)).norm_transferCoeff_le _ _ ζ).trans ?_⟩
+  rw [movingEndsInputBandChart_chart]
+  refine add_le_add (add_le_add ?_ (hD T hT ζ)) (mul_le_mul_of_nonneg_left
+    (abs_movingEndsInputCutoff_le_one c a i T _) zero_le_two)
+  rw [movingEndsInputBandChart_scale_eq, mul_assoc]
+  exact mul_le_mul_of_nonneg_left
+    (norm_sub_mul_sqrt_movingEndsWeight_mul_movingEndsInputCutoff_le ha hsep hT _) (by positivity)
 
 /-- Beyond the height `T + 1` of the input end `i`, where its cutoff at the height `T` is `1` to
 first order, the transfer with it has the jet coefficient of the transfer with the cutoff `1`, for
