@@ -107,15 +107,13 @@ theorem _root_.Commute.phi_right {X Y : A} (h : Commute X Y) (k : ℕ) :
   | zero => simpa only [phi_zero] using h.exp_right
   | succ k =>
     by_cases hA : CompleteSpace A
-    · have hi : IntervalIntegrable
-          (fun θ : ℝ ↦ (θ ^ k / (k.factorial : ℝ)) • exp ((1 - θ) • Y)) volume 0 1 :=
-        Continuous.intervalIntegrable (by fun_prop) _ _
-      have hl := (ContinuousLinearMap.mul ℝ A X).intervalIntegral_comp_comm hi
-      have hr := ((ContinuousLinearMap.mul ℝ A).flip X).intervalIntegral_comp_comm hi
-      simp only [ContinuousLinearMap.mul_apply', ContinuousLinearMap.flip_apply] at hl hr
-      rw [Commute, SemiconjBy, phi_succ, ← hl, ← hr]
-      exact intervalIntegral.integral_congr fun θ _ ↦
-        ((h.smul_right (1 - θ)).exp_right.smul_right _).eq
+    · have hi : IntegrableOn
+          (fun θ : ℝ ↦ (θ ^ k / (k.factorial : ℝ)) • exp ((1 - θ) • Y)) (Set.Ioc 0 1) :=
+        (Continuous.intervalIntegrable (by fun_prop) 0 1).1
+      rw [commute_iff_eq, phi_succ, intervalIntegral.integral_of_le zero_le_one,
+        ← integral_const_mul_of_integrable hi, ← integral_mul_const_of_integrable hi]
+      exact integral_congr_ae (.of_forall fun θ ↦
+        ((h.smul_right (1 - θ)).exp_right.smul_right _).eq)
     · rw [phi_succ, intervalIntegral, integral_of_not_completeSpace hA,
         integral_of_not_completeSpace hA, sub_zero]
       exact Commute.zero_right X
@@ -163,7 +161,7 @@ theorem norm_phi_succ_le_exp (k : ℕ) (X : A) {M ω : ℝ}
 section Real
 
 /-- On `ℝ`, `phi (k + 1) x` is the integral of `θ ^ k / k! * exp ((1 - θ) * x)` over `[0, 1]`. -/
-theorem phi_succ_real (k : ℕ) (x : ℝ) :
+theorem phi_succ_eq_integral_mul_exp (k : ℕ) (x : ℝ) :
     phi (k + 1) x = ∫ θ in (0 : ℝ)..1, θ ^ k / (k.factorial : ℝ) * Real.exp ((1 - θ) * x) := by
   simp only [phi_succ, smul_eq_mul, ← Real.exp_eq_exp_ℝ]
 
@@ -172,7 +170,7 @@ theorem phi_pos (k : ℕ) (x : ℝ) : 0 < phi k x := by
   cases k with
   | zero => simpa only [phi_zero, ← Real.exp_eq_exp_ℝ] using Real.exp_pos x
   | succ k =>
-    rw [phi_succ_real]
+    rw [phi_succ_eq_integral_mul_exp]
     exact intervalIntegral.intervalIntegral_pos_of_pos_on
       (Continuous.intervalIntegrable (by fun_prop) _ _)
       (fun θ hθ ↦ mul_pos (div_pos (pow_pos hθ.1 k) (Nat.cast_pos.2 k.factorial_pos))
@@ -184,7 +182,7 @@ theorem monotone_phi (k : ℕ) : Monotone (phi k : ℝ → ℝ) := by
   cases k with
   | zero => simpa only [phi_zero, ← Real.exp_eq_exp_ℝ] using Real.exp_monotone hxy
   | succ k =>
-    rw [phi_succ_real, phi_succ_real]
+    rw [phi_succ_eq_integral_mul_exp, phi_succ_eq_integral_mul_exp]
     refine intervalIntegral.integral_mono_on zero_le_one
       (Continuous.intervalIntegrable (by fun_prop) _ _)
       (Continuous.intervalIntegrable (by fun_prop) _ _) fun θ hθ ↦ ?_
