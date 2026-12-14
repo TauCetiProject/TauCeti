@@ -31,7 +31,7 @@ express the order of `H¹(G_K, M)` through invariants:
 ```
 
 For `M = L/ℓ^m L` with `L` free of rank `d` over `ℤ_ℓ` and `ℓ = p` the residue characteristic
-of `K` (the module `V̄` of roadmap §5.2, where `K` is finite over `ℚ_ℓ`), the last factor is
+of `K` (the module `Vbar` of roadmap §5.2, where `K` is finite over `ℚ_ℓ`), the last factor is
 `p^{m d [K : ℚ_p]}`. For a prime `ℓ ≠ p`, `#M` is prime to `p` and the last factor is `1`.
 
 The two statements that do not mention the Euler characteristic,
