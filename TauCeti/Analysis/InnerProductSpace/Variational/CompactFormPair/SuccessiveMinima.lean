@@ -23,8 +23,9 @@ says that every `uₙ` is such a minimizer.
 
 * Each step is possible (`TauCeti.CompactFormPair.exists_isSuccessiveMinima`): when `H` is
   infinite dimensional, the orthogonal complement of finitely many vectors meets the range of `j`
-  outside `0` (`TauCeti.CompactFormPair.unitConstraint_orthogonal_nonempty`), so the constrained
-  minimum of `TauCeti.CompactFormPair.exists_isMinOn_energy_unitConstraint` exists.
+  outside `0`
+  (`TauCeti.CompactFormPair.unitConstraint_orthogonal_nonempty_of_finiteDimensional`), so the
+  constrained minimum of `TauCeti.CompactFormPair.exists_isMinOn_energy_unitConstraint` exists.
 * The images `j uₙ` are orthonormal and the eigenvalues `λₙ = q(uₙ)` are nondecreasing, since the
   spheres shrink.
 * Every `uₙ` satisfies the **full** weak eigen-equation `a(uₙ, v) = λₙ ⟪j uₙ, j v⟫` for every
@@ -71,8 +72,8 @@ variable {𝕜 V H : Type*} [RCLike 𝕜] [NormedAddCommGroup V] [InnerProductSp
 
 /-- If `H` is infinite dimensional, the constrained sphere of the orthogonal complement of a
 finite-dimensional submodule `K` of `H` is nonempty: some `u : V` has `j u ⊥ K` and `‖j u‖ = 1`. -/
-theorem unitConstraint_orthogonal_nonempty (hH : ¬ FiniteDimensional 𝕜 H) (K : Submodule 𝕜 H)
-    [FiniteDimensional 𝕜 K] : (P.unitConstraint Kᗮ).Nonempty := by
+theorem unitConstraint_orthogonal_nonempty_of_finiteDimensional (hH : ¬ FiniteDimensional 𝕜 H)
+    (K : Submodule 𝕜 H) [FiniteDimensional 𝕜 K] : (P.unitConstraint Kᗮ).Nonempty := by
   refine unitConstraint_nonempty_iff.2 ?_
   by_contra! h
   -- Otherwise `u ↦ P_K (j u)` is injective, so `V` and the dense range of `j` are finite
@@ -153,7 +154,7 @@ theorem exists_isSuccessiveMinima [CompleteSpace V] (hH : ¬ FiniteDimensional �
     have : FiniteDimensional 𝕜 (span 𝕜 (P.inclusion '' t)) :=
       FiniteDimensional.span_of_finite 𝕜 (ht.image _)
     P.exists_isMinOn_energy_unitConstraint _ (isClosed_orthogonal _)
-      (P.unitConstraint_orthogonal_nonempty hH _)
+      (P.unitConstraint_orthogonal_nonempty_of_finiteDimensional hH _)
   exact ⟨u, isSuccessiveMinima_iff.2 fun n ↦ by simpa only [successiveConstraint_def] using hu n⟩
 
 namespace IsSuccessiveMinima
