@@ -130,11 +130,6 @@ theorem jsWhite_induction_on {P : PlaneTree α → Prop} (t : PlaneTree α)
       exact (List.map_congr_left hw).trans (List.map_id _)
     rw [jsWhite_node_cons, jsExpand_node_append_singleton, hb, label_node, children_node, hs]
 
-/-- Reassembling a chain recovers the white parent with its original black children. -/
-@[simp] theorem jsExpand_jsChain (bs : PlaneForest α) (a : α) :
-    (PlaneForest.jsChain bs a).jsExpand = node a bs := by
-  rw [← jsWhite_node, jsExpand_jsWhite]
-
 /-- Applying the Janson–Stefánsson transformation after expansion recovers the starting tree. -/
 @[simp] theorem jsWhite_jsExpand (t : PlaneTree α) : t.jsExpand.jsWhite = t := by
   induction t with
