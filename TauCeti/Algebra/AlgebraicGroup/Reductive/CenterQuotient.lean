@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.Reductive.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Center.Quotient
 public import TauCeti.Algebra.AlgebraicGroup.Fppf.Quotient.Coinvariants
+public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Coinvariants.ShortExact
 public import TauCeti.RingTheory.Smooth.GeometricallyReduced
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Kernel.Preimage
 
@@ -26,10 +27,10 @@ with kernel exactly the center identifies its target with the represented quotie
 The functor of points of the represented quotient is identified with the fppf center quotient,
 compatibly with the quotient projections.
 
-The quotient object, its projection, faithful flatness of the projection and the universal
-factorization exist for every finite-type affine group over a field, so they are stated for
-`TauCeti.FiniteTypeCommHopfAlgCat`. Identifying the kernel with the center, the central-isogeny
-criterion, recognition of the quotient and the fppf comparison use smoothness of the reductive
+The quotient object, its projection, faithful flatness of the projection, the universal
+factorization and the fppf comparison exist for every finite-type affine group over a field, so
+they are stated for `TauCeti.FiniteTypeCommHopfAlgCat`. Identifying the kernel with the center,
+the central-isogeny criterion and recognition of the quotient use smoothness of the reductive
 group. No semisimplicity or characteristic assumption is needed.
 
 ## Main declarations
@@ -40,11 +41,10 @@ group. No semisimplicity or characteristic assumption is needed.
   the center-quotient projection.
 * `TauCeti.FiniteTypeCommHopfAlgCat.liftCenterQuotient`: the universal factorization through
   the represented center quotient.
+* `TauCeti.FiniteTypeCommHopfAlgCat.centerQuotientFppfIso`: representability of the fppf
+  center quotient by `centerQuotient`.
 * `TauCeti.reductiveCommHopfAlgProperty.isIso_liftCenterQuotient_of_faithfullyFlat`: recognition
   of the quotient by its kernel and faithful flatness.
-
-* `TauCeti.reductiveCommHopfAlgProperty.centerQuotientFppfIso`: representability of the fppf
-  center quotient by `centerQuotient`.
 
 ## References
 
@@ -82,6 +82,25 @@ theorem faithfullyFlat_centerQuotientι :
     H.centerQuotientι.hom.toAlgHom.toRingHom.FaithfullyFlat :=
   CommHopfAlgCat.faithfullyFlat_coinvariantsι
     (CommHopfAlgCat.isCentral_centerDefiningIdeal H.obj).isNormal
+
+/-- The fppf quotient of a finite-type affine group over a field by its center is represented by
+`centerQuotient`. The group need not be reduced. -/
+noncomputable def centerQuotientFppfIso :
+    CommHopfAlgCat.centerQuotientFppfSheaf H.obj ≅
+      CommHopfAlgCat.pointsFppfGroupObject H.centerQuotient.obj :=
+  CommHopfAlgCat.coinvariantsFppfQuotientIso
+    (CommHopfAlgCat.isCentral_centerDefiningIdeal H.obj).isNormal
+
+/-- Under representability, the fppf center-quotient projection is the affine group morphism
+induced by the inclusion of center-coinvariant functions. -/
+@[reassoc (attr := simp), simp]
+theorem centerQuotientFppfProjection_comp_centerQuotientFppfIso_hom :
+    CommHopfAlgCat.centerQuotientFppfProjection H.obj ≫ H.centerQuotientFppfIso.hom =
+      CommHopfAlgCat.pointsFppfGroupObjectMap H.centerQuotientι := by
+  simpa only [CommHopfAlgCat.centerQuotientFppfProjection_def, centerQuotientFppfIso,
+    FiniteTypeCommHopfAlgCat.centerQuotientι, FiniteTypeCommHopfAlgCat.centerQuotient] using
+      (CommHopfAlgCat.fppfQuotientProjection_comp_coinvariantsFppfQuotientIso_hom
+        (CommHopfAlgCat.isCentral_centerDefiningIdeal H.obj).isNormal)
 
 variable {H}
 
@@ -165,28 +184,6 @@ theorem isIso_liftCenterQuotient_of_faithfullyFlat
   have hbij := CommHopfAlgCat.bijective_liftCoinvariants_of_faithfullyFlat
     (CommHopfAlgCat.isCentral_centerDefiningIdeal H.obj).isNormal f hf hker
   exact (CommHopfAlgCat.isIsogeny_of_bijective _ hbij).isIso_iff_surjective.mpr hbij.2
-
-/-- The fppf quotient of a reductive affine group by its center is represented by
-`centerQuotient`. -/
-noncomputable def centerQuotientFppfIso (hH : reductiveCommHopfAlgProperty k H) :
-    CommHopfAlgCat.centerQuotientFppfSheaf H.obj ≅
-      CommHopfAlgCat.pointsFppfGroupObject H.centerQuotient.obj := by
-  let _ : Algebra.Smooth k H := hH.smooth
-  exact CommHopfAlgCat.coinvariantsFppfQuotientIso
-    (CommHopfAlgCat.isCentral_centerDefiningIdeal H.obj).isNormal
-
-/-- Under representability, the fppf center-quotient projection is the affine group morphism
-induced by the inclusion of center-coinvariant functions. -/
-@[reassoc (attr := simp), simp]
-theorem centerQuotientFppfProjection_comp_centerQuotientFppfIso_hom
-    (hH : reductiveCommHopfAlgProperty k H) :
-    CommHopfAlgCat.centerQuotientFppfProjection H.obj ≫ (hH.centerQuotientFppfIso).hom =
-      CommHopfAlgCat.pointsFppfGroupObjectMap H.centerQuotientι := by
-  let _ : Algebra.Smooth k H := hH.smooth
-  simpa only [CommHopfAlgCat.centerQuotientFppfProjection_def, centerQuotientFppfIso,
-    FiniteTypeCommHopfAlgCat.centerQuotientι, FiniteTypeCommHopfAlgCat.centerQuotient] using
-      (CommHopfAlgCat.fppfQuotientProjection_comp_coinvariantsFppfQuotientIso_hom
-        (CommHopfAlgCat.isCentral_centerDefiningIdeal H.obj).isNormal)
 
 end reductiveCommHopfAlgProperty
 
