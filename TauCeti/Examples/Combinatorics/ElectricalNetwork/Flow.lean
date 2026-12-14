@@ -190,22 +190,6 @@ theorem isLeast_dirichletEnergy_unitEdgeAndPoint :
 
 /-! ### Cutsets and the Nash-Williams inequality -/
 
-/-- A walk from `a` to `z ≠ a` crosses every set of pairs that contains each edge of positive
-conductance at `a`. -/
-private theorem exists_mem_edges_of_cond_pos_start {V : Type*}
-    {N : ElectricalNetwork V} {a z : V} (h : a ≠ z) {S : Finset (Sym2 V)}
-    (hS : ∀ y, 0 < N.cond a y → s(a, y) ∈ S) (p : N.graph.Walk a z) : ∃ e ∈ p.edges, e ∈ S :=
-  have hp := p.not_nil_of_ne h
-  ⟨_, p.mk_start_snd_mem_edges hp, hS _ (N.cond_pos_of_adj (p.adj_snd hp))⟩
-
-/-- A walk from `a` to `z ≠ a` crosses every set of pairs that contains each edge of positive
-conductance at `z`. -/
-private theorem exists_mem_edges_of_cond_pos_end {V : Type*}
-    {N : ElectricalNetwork V} {a z : V} (h : a ≠ z) {S : Finset (Sym2 V)}
-    (hS : ∀ y, 0 < N.cond y z → s(y, z) ∈ S) (p : N.graph.Walk a z) : ∃ e ∈ p.edges, e ∈ S :=
-  have hp := p.not_nil_of_ne h
-  ⟨_, p.mk_penultimate_end_mem_edges hp, hS _ (N.cond_pos_of_adj (p.adj_penultimate hp))⟩
-
 /-- The two single edges of the unit path. -/
 def unitPathCuts : Fin 2 → Finset (Sym2 (Fin 3)) :=
   ![{s(0, 1)}, {s(1, 2)}]
