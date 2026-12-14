@@ -611,7 +611,7 @@ theorem isGδ_setOf_forall_ne_zero_not_hasEigenvalue_returnDerivative_param [Sig
   have : LocallyCompactSpace H := I.locallyCompactSpace
   have : LocallyCompactSpace M := ChartedSpace.locallyCompactSpace H M
   -- The nonzero tangent vectors are σ-compact, and `M` has a compact exhaustion.
-  obtain ⟨L, hLc, hL⟩ := TangentBundle.exists_isCompact_ne_zero_iff_exists_mem (I := I) (M := M)
+  obtain ⟨L, hLc, hL⟩ := exists_isCompact_tangentBundle_ne_zero_iff_exists_mem (I := I) (M := M)
   let K := CompactExhaustion.choice M
   have hset : {a | ∀ x, v a x ≠ 0 → ∀ t > 0, (t, x) ∈ flowDomain (v a) →
       flowOf (v a) t x = x → ∃ g : M → ℝ, ContMDiffAt I 𝓘(ℝ) 1 g x ∧

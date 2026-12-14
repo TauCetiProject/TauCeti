@@ -259,7 +259,7 @@ private theorem exists_isCompact_setOf_forall_ne_zero_eq_iInter :
             ContMDiffAt I 𝓘(ℝ) 1 g x ∧ mvfderiv I g x (X x) ≠ 0 ∧
               ¬(returnDerivative X g t x).HasEigenvalue 1} := by
   -- The nonzero tangent vectors are σ-compact.
-  obtain ⟨L, hLc, hL⟩ := TangentBundle.exists_isCompact_ne_zero_iff_exists_mem (I := I) (M := M)
+  obtain ⟨L, hLc, hL⟩ := exists_isCompact_tangentBundle_ne_zero_iff_exists_mem (I := I) (M := M)
   refine ⟨L, hLc, fun n w hw ↦ (mem_zeroSectionCompl (F := E) (E := TangentSpace (M := M) I)).2
     ((hL w.proj w.snd).2 ⟨n, hw⟩), ?_⟩
   ext X
