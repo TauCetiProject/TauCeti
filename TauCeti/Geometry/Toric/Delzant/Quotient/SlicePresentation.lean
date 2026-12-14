@@ -39,7 +39,7 @@ slices, so the isotropy groups are the full stabilizers in `N_Δ`.
 * **The coarse space is `M_Δ`.** For slices meeting every orbit, the map sending the isomorphism
   class of `x` to the class of `s x` in `M_Δ` is a homeomorphism from the coarse space of the
   pullback groupoid onto the Delzant quotient
-  (`TauCeti.Toric.exists_homeomorph_isomorphismClasses_mk_eq_mk`).
+  (`TauCeti.Toric.exists_homeomorph_isomorphismClasses_delzantQuotient`).
 * **The symplectic form.** The restriction `ω_Z` of `ω` to `Z` is invariant under `N_Δ` and its
   null directions are the orbit directions. So for every slice family `s`, the form `s^* ω_Z` is an
   invariant form of the pullback groupoid
@@ -58,8 +58,8 @@ present Lerman–Tolman's symplectic toric orbifold with all of its finite isotr
 
 * `TauCeti.Toric.exists_isLocalDiffeomorph_smul_sigma_delzantLevel`: countably many slices sweep
   out the level.
-* `TauCeti.Toric.exists_homeomorph_isomorphismClasses_mk_eq_mk`: the coarse space of the slice
-  presentation is the Delzant quotient.
+* `TauCeti.Toric.exists_homeomorph_isomorphismClasses_delzantQuotient`: the coarse space of the
+  slice presentation is the Delzant quotient.
 * `TauCeti.Toric.mpullback_mem_invariantForms_of_isLocalDiffeomorph_smul`,
   `TauCeti.Toric.isSymplectic_mpullback_of_isLocalDiffeomorph_smul`: the restricted form is an
   invariant symplectic form on the slice presentation.
@@ -100,7 +100,7 @@ map into the level whose slice map `(g, x) ↦ g • s x` is a local homeomorphi
 whose image meets every orbit of the kernel torus. Then the coarse space of the pullback of the
 action groupoid `N_Δ ⋉ Z` along `s`, its space of isomorphism classes, is homeomorphic to the
 Delzant quotient, by the homeomorphism sending the class of `x` to the class of `s x`. -/
-theorem exists_homeomorph_isomorphismClasses_mk_eq_mk {X : Type u} [TopologicalSpace X]
+theorem exists_homeomorph_isomorphismClasses_delzantQuotient {X : Type u} [TopologicalSpace X]
     {s : X → delzantLevel i u c}
     (hs : IsLocalHomeomorph fun p : kernelTorus i u × X ↦ p.1 • s p.2)
     (hsurj : ∀ y, ∃ g : kernelTorus i u, ∃ x, g • s x = y) :
@@ -335,7 +335,7 @@ theorem exists_isProperEtaleGroupoid_slice :
   obtain ⟨S, hS, U, s, hs, hsurj⟩ := exists_isLocalDiffeomorph_smul_sigma_delzantLevel hΔ hβ hi
   have := hS.to_subtype
   exact ⟨S, hS, U, s, hs, InducedCategory.isProperEtaleGroupoid_of_isLocalDiffeomorph_smul hs,
-    exists_homeomorph_isomorphismClasses_mk_eq_mk hs.isLocalHomeomorph hsurj,
+    exists_homeomorph_isomorphismClasses_delzantQuotient hs.isLocalHomeomorph hsurj,
     mpullback_mem_invariantForms_of_isLocalDiffeomorph_smul hΔ hβ hi hs,
     isSymplectic_mpullback_of_isLocalDiffeomorph_smul hΔ hβ hi hs⟩
 
