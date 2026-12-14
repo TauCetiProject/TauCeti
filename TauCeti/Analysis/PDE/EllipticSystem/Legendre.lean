@@ -39,9 +39,9 @@ The **symbol** of `A` at `η` is the `N × N` matrix
   coincide for one unknown (`TauCeti.PDE.legendre_iff_legendreHadamard_of_subsingleton_left`) and
   for one variable (`TauCeti.PDE.legendre_iff_legendreHadamard_of_subsingleton_right`).
 * `TauCeti.PDE.legendreHadamard_iff_systemSymbol`: the Legendre–Hadamard condition says that
-  `ζ ⬝ᵥ A(η) ζ ≥ λ |ζ|² |η|²`. For real `A`, the symbol then satisfies the Legendre condition on
-  `ℝ^N` with constant `λ |η|²` (`TauCeti.PDE.le_dotProduct_systemSymbol_mulVec`); for `λ > 0` it is
-  invertible at `η ≠ 0` (`TauCeti.PDE.isUnit_det_systemSymbol`), and
+  `ζ ⬝ᵥ A(η) ζ ≥ λ |ζ|² |η|²`, so the symbol satisfies the Legendre condition on `R^N` with
+  constant `λ |η|²` (`TauCeti.PDE.le_dotProduct_systemSymbol_mulVec`). For real `A` and
+  `λ > 0` it is invertible at `η ≠ 0` (`TauCeti.PDE.isUnit_det_systemSymbol`), and
   `‖A(η)⁻¹‖ ≤ (λ |η|²)⁻¹` in the Euclidean operator norm
   (`TauCeti.PDE.l2_opNorm_inv_systemSymbol_le`), for every `η`.
 * `TauCeti.PDE.legendre_iff_of_coefficientSymmetricPart_eq` and
@@ -239,6 +239,16 @@ theorem legendreHadamard_iff_systemSymbol {A : Matrix (κ × ι) (κ × ι) R} {
         lam * (∑ i, ζ i ^ 2) * (∑ α, η α ^ 2) ≤ ζ ⬝ᵥ (systemSymbol A η *ᵥ ζ) := by
   simp only [dotProduct_systemSymbol_mulVec]
 
+/-- Under the Legendre–Hadamard condition with constant `λ`, the symbol at `η` satisfies the
+Legendre condition on `R^N` with constant `λ |η|²`. -/
+theorem le_dotProduct_systemSymbol_mulVec {A : Matrix (κ × ι) (κ × ι) R} {lam : R}
+    (hA : ∀ (ζ : κ → R) (η : ι → R), lam * (∑ i, ζ i ^ 2) * (∑ α, η α ^ 2) ≤
+      (fun q : κ × ι => ζ q.1 * η q.2) ⬝ᵥ (A *ᵥ fun q : κ × ι => ζ q.1 * η q.2))
+    (η : ι → R) (ζ : κ → R) :
+    lam * (∑ α, η α ^ 2) * (ζ ⬝ᵥ ζ) ≤ ζ ⬝ᵥ (systemSymbol A η *ᵥ ζ) := by
+  rw [dotProduct_self_eq_sum_sq, mul_right_comm]
+  exact legendreHadamard_iff_systemSymbol.1 hA ζ η
+
 end Conditions
 
 /-! ### Invertibility of the symbol -/
@@ -246,16 +256,6 @@ end Conditions
 section Invertibility
 
 variable [Fintype κ] {A : Matrix (κ × ι) (κ × ι) ℝ} {lam : ℝ}
-
-/-- Under the Legendre–Hadamard condition with constant `λ`, the symbol at `η` satisfies the
-Legendre condition on `ℝ^N` with constant `λ |η|²`. -/
-theorem le_dotProduct_systemSymbol_mulVec
-    (hA : ∀ (ζ : κ → ℝ) (η : ι → ℝ), lam * (∑ i, ζ i ^ 2) * (∑ α, η α ^ 2) ≤
-      (fun q : κ × ι => ζ q.1 * η q.2) ⬝ᵥ (A *ᵥ fun q : κ × ι => ζ q.1 * η q.2))
-    (η : ι → ℝ) (ζ : κ → ℝ) :
-    lam * (∑ α, η α ^ 2) * (ζ ⬝ᵥ ζ) ≤ ζ ⬝ᵥ (systemSymbol A η *ᵥ ζ) := by
-  rw [dotProduct_self_eq_sum_sq, mul_right_comm]
-  exact legendreHadamard_iff_systemSymbol.1 hA ζ η
 
 /-- Under the Legendre–Hadamard condition with constant `λ > 0`, the symbol `A(η)` is invertible
 at every `η ≠ 0`. -/
@@ -348,8 +348,7 @@ omit [Fintype ι] in
 @[simp]
 theorem isotropicTensor_transpose (lam mu : R) :
     (isotropicTensor lam mu : Matrix (ι × ι) (ι × ι) R)ᵀ = isotropicTensor lam mu := by
-  rw [isotropicTensor, transpose_add, transpose_smul, transpose_smul, transpose_vecMulVec,
-    transpose_add, transpose_one, transpose_permMatrix, Equiv.Perm.inv_def, Equiv.prodComm_symm]
+  simp [isotropicTensor, transpose_permMatrix, Equiv.Perm.inv_def, Equiv.prodComm_symm]
 
 /-- The action `C ξ = λ (tr ξ) I + μ (ξ + ξᵀ)` of the isotropic tensor. -/
 theorem isotropicTensor_mulVec (lam mu : R) (ξ : ι × ι → R) :
