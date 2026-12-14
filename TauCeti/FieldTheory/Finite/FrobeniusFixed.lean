@@ -59,6 +59,8 @@ conjugacy classes of `GL₂(𝔽_q)` are read off from.
   coefficient is nonzero, the root is a `(q ^ r! - 1)`-th root of unity. So the roots of such a
   polynomial in an algebraic closure of `K` lie in the field with `q ^ r!` elements, and those of
   a polynomial with nonzero constant term in its multiplicative group.
+* `TauCeti.FiniteField.exists_ne_zero_forall_pow_natCard_pow_eq_self`: finitely many algebraic
+  elements of a reduced `K`-algebra are all fixed by one positive iterate of the `q`-power map.
 * `TauCeti.FiniteField.pow_natCard_pow_natCard`: its case `n = 2`, that in a reduced `K`-algebra
   of dimension at most two, such as a quadratic extension, the `q`-power map is an involution.
   `TauCeti.FiniteField.pow_natCard_ne` and
@@ -311,6 +313,17 @@ theorem pow_natCard_pow_factorial_sub_one_eq_one {p : K[X]} (hp0 : p.coeff 0 ≠
   refine hu.mul_right_cancel ?_
   rw [one_mul, ← pow_succ, Nat.sub_add_cancel (Nat.one_le_pow _ _ Nat.card_pos)]
   exact pow_natCard_pow_factorial_eq_self hp ha hr
+
+/-- **Finitely many algebraic elements of a reduced algebra over a field with `q` elements are
+all fixed by one positive iterate of the `q`-power map**: for some `n ≠ 0` each of them satisfies
+`a ^ q ^ n = a`. So a finite subset of an algebraic closure of `K` lies in one of its finite
+subfields. -/
+theorem exists_ne_zero_forall_pow_natCard_pow_eq_self {s : Finset L}
+    (hs : ∀ a ∈ s, IsAlgebraic K a) : ∃ n ≠ 0, ∀ a ∈ s, a ^ Nat.card K ^ n = a := by
+  choose! p hp0 hp using hs
+  exact ⟨(s.sup fun a ↦ (p a).natDegree).factorial, Nat.factorial_ne_zero _, fun a ha ↦
+    pow_natCard_pow_factorial_eq_self (hp0 a ha) (hp a ha)
+      (Finset.le_sup (f := fun a ↦ (p a).natDegree) ha)⟩
 
 end Ring
 
