@@ -108,10 +108,8 @@ theorem diagBasis_glue_comp_linearize_map (t : HalfDiagram n k) (s : HalfDiagram
     diagBasis (of n) (of m) (t.glue s) ≫
         (linearize R δ).map (TLDiagCat.Hom.mk D : TLDiagCat.of m ⟶ .of p) =
       δ ^ e • diagBasis (of n) (of p) (t.glue u) := by
-  have h₀ := TLDiagram.mk_glue_id_comp_mk_id_glue t s 0 0
-  rw [zero_add] at h₀
-  rw [diagBasis_glue_comp_linearize_map_eq, ← h₀, TLDiagram.comp_assoc, h,
-    TLDiagram.mk_glue_id_comp_mk_id_glue, zero_add, linearize_map_mk]
+  rw [diagBasis_glue_comp_linearize_map_eq, ← TLDiagram.mk_glue_id_comp_mk_id_glue_zero t s,
+    TLDiagram.comp_assoc, h, TLDiagram.mk_glue_id_comp_mk_id_glue, zero_add, linearize_map_mk]
 
 /-- **Stacking on a glued diagram lowers the through strands.** Let `t` and `s` be half-diagrams
 with `k` defects. If the reflection `s† : k → m` of `s` followed by the diagram `D : m → p` has
@@ -123,18 +121,33 @@ theorem diagBasis_glue_comp_linearize_map_mem_span (t : HalfDiagram n k) (s : Ha
     diagBasis (of n) (of m) (t.glue s) ≫
         (linearize R δ).map (TLDiagCat.Hom.mk D : TLDiagCat.of m ⟶ .of p) ∈
       Submodule.span R (diagBasis (of n) (of p) '' {x | (TLDiagram.mk x 0).through < k}) := by
-  have h₀ := TLDiagram.mk_glue_id_comp_mk_id_glue t s 0 0
-  rw [zero_add] at h₀
   rw [diagBasis_glue_comp_linearize_map_eq, linearize_map]
   refine Submodule.smul_mem _ _ (Submodule.subset_span ⟨_, ?_, rfl⟩)
   -- The stack has at most as many through strands as its upper part `s† ≫ D`.
   have hle := TLDiagram.through_comp_le_right (⟨t.glue (HalfDiagram.id k), 0⟩ : TLDiagram n k)
     ((⟨(HalfDiagram.id k).glue s, 0⟩ : TLDiagram k m).comp D)
-  rw [← TLDiagram.comp_assoc, h₀] at hle
+  rw [← TLDiagram.comp_assoc, TLDiagram.mk_glue_id_comp_mk_id_glue_zero] at hle
   rw [Set.mem_ofPred_eq]
   -- Stored circles do not affect the through strands.
   refine (TLDiagram.through_eq_of_matching_eq ?_).trans_lt (hle.trans_lt h)
   rfl
+
+/-- The basis morphism glued from half-diagrams `B` below and `T` above is the string-surjective
+basis morphism with bottom half `B` followed by the string-injective one with top half `T`. -/
+theorem diagBasis_glue_id_comp_diagBasis_id_glue (B : HalfDiagram n k) (T : HalfDiagram m k) :
+    diagBasis (of n : TLCat R δ) (of k) (B.glue (HalfDiagram.id k)) ≫
+        diagBasis (of k) (of m) ((HalfDiagram.id k).glue T) =
+      diagBasis (of n) (of m) (B.glue T) := by
+  rw [diagBasis_eq_linearize_map (X := of k), diagBasis_glue_comp_linearize_map_eq,
+    TLDiagram.mk_glue_id_comp_mk_id_glue_zero, ← diagBasis_eq_linearize_map]
+
+/-- Turning the diagram glued from half-diagrams `t` below and `s` above upside down gives the
+diagram glued from `s` below and `t` above. -/
+theorem dagger_diagBasis_glue (t : HalfDiagram n k) (s : HalfDiagram m k) :
+    dagger (diagBasis (of n : TLCat R δ) (of m) (t.glue s)) =
+      diagBasis (of m) (of n) (s.glue t) := by
+  rw [dagger_eq_verticalReflectHom, diagBasis_eq_linearize_map, verticalReflectHom_linearize_map,
+    TLDiagram.verticalReflect_mk_glue, ← diagBasis_eq_linearize_map]
 
 end TLCat
 
@@ -233,6 +246,15 @@ private theorem exists_diagBasis_mul_diagCellBasis (x : PlanarMatching (n + n)) 
     exact mem_span_image_of_mem_span R δ n
       (TLCat.diagBasis_glue_comp_linearize_map_mem_span t s hlt)
 
+variable {R δ n} in
+/-- The star of the diagram glued from half-diagrams `t` below and `s` above is the diagram glued
+from `s` below and `t` above. -/
+@[simp]
+theorem star_of_diagBasis_glue {k : ℕ} (t s : HalfDiagram n k) :
+    star (End.of (TLCat.diagBasis (TLCat.of n) (TLCat.of n) (t.glue s)) : TLAlg R δ n) =
+      End.of (TLCat.diagBasis (TLCat.of n) (TLCat.of n) (s.glue t)) := by
+  rw [← End.of_dagger, TLCat.dagger_diagBasis_glue]
+
 /-- Turning diagrams upside down, as an algebra isomorphism with the opposite algebra. -/
 private noncomputable def starOpAlgEquiv : TLAlg R δ n ≃ₐ[R] (TLAlg R δ n)ᵐᵒᵖ :=
   AlgEquiv.ofCommutes starRingEquiv fun r => by
@@ -248,11 +270,9 @@ noncomputable def cellularBasis :
   basis := diagCellBasis R δ n
   antiInvolution := starOpAlgEquiv R δ n
   unop_antiInvolution_basis k s t := by
-    rw [starOpAlgEquiv, AlgEquiv.ofCommutes_apply, starRingEquiv_apply, MulOpposite.unop_op,
-      diagCellBasis_apply, diagCellBasis_apply, cellIndexEquiv_apply, cellIndexEquiv_apply,
-      ← CategoryTheory.End.of_dagger, TLCat.dagger_eq_verticalReflectHom,
-      TLCat.diagBasis_eq_linearize_map, TLCat.verticalReflectHom_linearize_map,
-      TLDiagram.verticalReflect_mk_glue, TLCat.linearize_map_mk, pow_zero, one_smul]
+    simp only [starOpAlgEquiv, AlgEquiv.ofCommutes_apply, starRingEquiv_apply, MulOpposite.unop_op,
+      diagCellBasis_apply, cellIndexEquiv_apply]
+    exact star_of_diagBasis_glue t s
   exists_mul_basis a k s := by
     obtain ⟨a⟩ := a
     induction a using TLCat.hom_induction with
@@ -289,14 +309,8 @@ theorem cellularBasis_basis_eq_comp (k : Fin (n + 1)) (s t : HalfDiagram n k) :
     (cellularBasis R δ n).basis ⟨k, s, t⟩ =
       End.of (TLCat.diagBasis (TLCat.of n) (TLCat.of k) (t.glue (HalfDiagram.id k)) ≫
         dagger (TLCat.diagBasis (TLCat.of n) (TLCat.of k) (s.glue (HalfDiagram.id k)))) := by
-  rw [cellularBasis_basis, TLCat.dagger_eq_verticalReflectHom,
-    TLCat.diagBasis_eq_linearize_map (X := TLCat.of n) (Y := TLCat.of n),
-    TLCat.diagBasis_eq_linearize_map (X := TLCat.of n) (Y := TLCat.of k),
-    TLCat.diagBasis_eq_linearize_map (X := TLCat.of n) (Y := TLCat.of k),
-    TLCat.verticalReflectHom_linearize_map, ← Functor.map_comp]
-  congr 2
-  ext1
-  simp [TLDiagram.mk_glue_id_comp_mk_id_glue]
+  rw [cellularBasis_basis, TLCat.dagger_diagBasis_glue,
+    TLCat.diagBasis_glue_id_comp_diagBasis_id_glue]
 
 /-- The anti-involution of the cellular basis is the star of the diagram algebra, turning
 diagrams upside down. -/
@@ -398,9 +412,8 @@ theorem linearize_map_smul_cellBasis_of_comp_eq {k : Fin (n + 1)} {s u : HalfDia
   apply ((cellularBasis R δ n).cellModuleEquiv k).injective
   ext v
   rw [CellularBasis.cellModuleEquiv_smul, CellularBasis.cellModuleEquiv_cellBasis,
-    Matrix.mulVec_single_one, map_smul, CellularBasis.cellModuleEquiv_cellBasis, Pi.smul_apply,
-    Matrix.col_apply, cellRep_cellularBasis_of_comp_eq h, Pi.single_apply, smul_eq_mul,
-    mul_ite, mul_one, mul_zero]
+    Matrix.mulVec_single_one, map_smul, CellularBasis.cellModuleEquiv_cellBasis]
+  simp [cellRep_cellularBasis_of_comp_eq h, Pi.single_apply]
 
 /-- **The action on the cell module, cutting through strands.** A diagram `D` kills the standard
 basis vector of the half-diagram `s` in the cell module of `k` when `s†` followed by `D` has fewer
@@ -442,9 +455,7 @@ theorem gramMatrix_cellularBasis (k : Fin (n + 1)) (t u : HalfDiagram n k) :
   -- The reflection of `u` followed by the glued diagram of `t` factors through the closure `M`.
   have hfac : (⟨(HalfDiagram.id k).glue u, 0⟩ : TLDiagram k n).comp ⟨t.glue t, 0⟩ =
       M.comp ⟨(HalfDiagram.id k).glue t, 0⟩ := by
-    have h₀ := TLDiagram.mk_glue_id_comp_mk_id_glue t t 0 0
-    rw [zero_add] at h₀
-    rw [← h₀, TLDiagram.comp_assoc]
+    rw [← TLDiagram.mk_glue_id_comp_mk_id_glue_zero t t, TLDiagram.comp_assoc]
   split_ifs with h
   · -- All through strands survive: `M` is `δ ^ e` times the identity.
     have hM : M = ⟨(HalfDiagram.id k).glue (HalfDiagram.id k), M.circles⟩ := by

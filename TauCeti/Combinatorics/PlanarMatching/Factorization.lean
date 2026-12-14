@@ -459,6 +459,14 @@ theorem mk_glue_id_comp_mk_id_glue (B : HalfDiagram n k) (T : HalfDiagram m k) (
       HalfDiagram.topHalf_glue_val, HalfDiagram.topHalf_glue_val]
   · exact circles_comp_of_through_eq_left (HalfDiagram.through_glue _ _) _
 
+/-- The circle-free case of `TauCeti.TLDiagram.mk_glue_id_comp_mk_id_glue`: the diagram glued
+from half-diagrams `B` and `T` with `k` defects is the string-surjective diagram with bottom half
+`B` followed by the string-injective diagram with top half `T`. -/
+theorem mk_glue_id_comp_mk_id_glue_zero (B : HalfDiagram n k) (T : HalfDiagram m k) :
+    (⟨B.glue (HalfDiagram.id k), 0⟩ : TLDiagram n k).comp ⟨(HalfDiagram.id k).glue T, 0⟩ =
+      ⟨B.glue T, 0⟩ :=
+  mk_glue_id_comp_mk_id_glue B T 0 0
+
 /-- A diagram `k → m` all of whose `k` bottom points lie on through strands is the
 string-injective diagram glued from the identity and its top half-diagram. -/
 theorem exists_eq_mk_id_glue_of_through_eq {g : TLDiagram k m} (h : g.through = k) :
