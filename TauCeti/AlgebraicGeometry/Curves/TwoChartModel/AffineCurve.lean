@@ -9,7 +9,6 @@ public import TauCeti.AlgebraicGeometry.Curves.Basic
 public import TauCeti.AlgebraicGeometry.Curves.TwoChartModel.Proper
 public import TauCeti.FieldTheory.FunctionField.AffineModel.IntegrallyClosed
 import TauCeti.AlgebraicGeometry.Birational.RationalMap.IsoOfOpenImmersion
-import TauCeti.AlgebraicGeometry.Scheme.CodimensionOnePoint
 import TauCeti.RingTheory.NoetherNormalization.DimensionOne
 
 /-!
@@ -26,9 +25,8 @@ By Noether normalization, `A` is integral over `k[x]` for some `x ∈ A` transce
 it is then the integral closure of `k[x]` in `F`, which is the ring of the finite chart of the
 two-chart model built from `x` (`TauCeti.algEquivHolomorphyRing`). So `Spec A` is the finite chart
 `Spec 𝒪_x` of `X_F`, and the open immersion `C ⟶ X_F` is the inclusion of that chart. The complement
-of the finite chart is finite: it consists of codimension-one points, which lie outside a nonempty
-open subset of the irreducible Noetherian scheme `X_F` and so are finite in number. These are the
-boundary points of `C`, the poles of `x`.
+of the finite chart, which consists of the boundary points of `C`, the poles of `x`, is finite
+(`TauCeti.AlgebraicGeometry.twoChartModel.finite_compl_range_ιFinite`).
 
 The embedding is unique: any open immersion over `k` of `C` into a regular proper curve `Y` over
 `k` is identified with `C ⟶ X_F` by exactly one isomorphism `Y ≅ X_F` over `k`
@@ -41,8 +39,8 @@ The embedding is unique: any open immersion over `k` of `C` into a regular prope
 
 ## Main results
 
-* `TauCeti.AlgebraicGeometry.twoChartModel.finite_compl_range_ιFinite`: the finite chart of the
-  two-chart model has finite complement.
+* `TauCeti.AlgebraicGeometry.twoChartModel.ιSpec_eq`: `ιSpec` is `Spec` of the identification of
+  `A` with `𝒪_x` followed by the finite chart.
 * `TauCeti.AlgebraicGeometry.twoChartModel.range_ιSpec`: `Spec A` has the image of the finite
   chart.
 * `TauCeti.AlgebraicGeometry.twoChartModel.finite_compl_range_ιSpec`: `Spec A` has finite
@@ -67,38 +65,13 @@ The embedding is unique: any open immersion over `k` of `C` into a regular prope
 
 public section
 
-open CategoryTheory _root_.AlgebraicGeometry Order
+open CategoryTheory _root_.AlgebraicGeometry
 
 namespace TauCeti.AlgebraicGeometry.twoChartModel
 
 universe u
 
 variable {k F A : Type u} [Field k] [Field F] [Algebra k F]
-
-/-- **The finite chart of the two-chart model has finite complement**: only finitely many points
-of `twoChartModel hF hx` lie off the chart `Spec 𝒪_x`. They are codimension-one points, and a
-nonempty open subset of the irreducible Noetherian scheme `twoChartModel hF hx` misses only
-finitely many of those. -/
-theorem finite_compl_range_ιFinite (hF : IsFunctionField k F) {x : F} (hx : x ≠ 0) :
-    (Set.range (ιFinite hF hx))ᶜ.Finite := by
-  let X := twoChartModel hF hx
-  let U := (ιFinite hF hx).opensRange
-  have : Nonempty U := by
-    obtain ⟨q⟩ : Nonempty (Spec (.of (holomorphyRing {P : Place k F | x ∈ P.integers}))) :=
-      inferInstanceAs (Nonempty (PrimeSpectrum _))
-    exact ⟨⟨ιFinite hF hx q, q, rfl⟩⟩
-  have hη : genericPoint X ∈ U :=
-    ((genericPoint_spec X).mem_open_set_iff U.isOpen).mpr
-      (by obtain ⟨⟨y, hy⟩⟩ := ‹Nonempty U›; exact ⟨y, trivial, hy⟩)
-  refine ((CodimensionOnePoint.finite_setOfPred_notMem U).image Subtype.val).subset
-    fun p (hp : p ∉ U) ↦ ⟨⟨p, le_antisymm (coheight_le_one p) ?_⟩, hp, rfl⟩
-  -- A point off `U` is a proper specialization of the generic point, so its coheight is positive.
-  have hlt : p < genericPoint X :=
-    lt_of_le_not_ge (Scheme.le_iff_specializes.mpr (genericPoint_specializes p)) fun h ↦
-      hp (by
-        rw [((Scheme.le_iff_specializes.mp h).antisymm (genericPoint_specializes p)).eq]
-        exact hη)
-  exact Order.one_le_iff_pos.mpr (coheight_pos.mpr (not_isMax_of_lt hlt))
 
 variable [CommRing A] [Algebra k A] [Algebra A F] [IsScalarTower k A F] [IsFractionRing A F]
   [IsIntegrallyClosed A] (hF : IsFunctionField k F) (x : A)
@@ -108,9 +81,16 @@ variable [CommRing A] [Algebra k A] [Algebra A F] [IsScalarTower k A F] [IsFract
 integrally closed domain `A` with fraction field `F`, integral over `k[x]` for some `x ∈ A`, the
 open immersion of `Spec A` onto the finite chart `Spec 𝒪_x` of the two-chart model of `F` built
 from `x`. It is `Spec` of the identification of `A` with `𝒪_x`
-(`TauCeti.algEquivHolomorphyRing`) followed by the chart inclusion. -/
+(`TauCeti.algEquivHolomorphyRing`) followed by the chart inclusion (`ιSpec_eq`). -/
 noncomputable def ιSpec : Spec (.of A) ⟶ twoChartModel hF hx :=
   Spec.map (algEquivHolomorphyRing hF x).symm.toRingEquiv.toCommRingCatIso.hom ≫ ιFinite hF hx
+
+/-- **`ιSpec` through the finite chart**: the open immersion `Spec A ⟶ X_F` is `Spec` of the
+identification of `A` with `𝒪_x` (`TauCeti.algEquivHolomorphyRing`) followed by the finite chart
+`ιFinite`. -/
+theorem ιSpec_eq : ιSpec hF x hx =
+    Spec.map (CommRingCat.ofHom (algEquivHolomorphyRing hF x).symm.toRingHom) ≫ ιFinite hF hx := by
+  rw [ιSpec, RingEquiv.toCommRingCatIso_hom, RingEquiv.toRingHom_eq_coe]
 
 instance : IsOpenImmersion (ιSpec hF x hx) := by
   rw [ιSpec]
@@ -126,14 +106,14 @@ theorem range_ιSpec : Set.range (ιSpec hF x hx) = Set.range (ιFinite hF hx) :
 two-chart model, the poles of `x`, lie outside the image of `Spec A`. -/
 theorem finite_compl_range_ιSpec : (Set.range (ιSpec hF x hx))ᶜ.Finite := by
   rw [range_ιSpec]
-  exact finite_compl_range_ιFinite hF hx
+  exact finite_compl_range_ιFinite
 
 /-- **The open immersion `Spec A ⟶ X_F` is a morphism over `k`**: followed by the structure
 morphism of the two-chart model, it is `Spec` of the structure map `k → A`. -/
 @[reassoc (attr := simp)]
 theorem ιSpec_over : ιSpec hF x hx ≫ (twoChartModel hF hx ↘ Spec (.of k)) =
     Spec.map (CommRingCat.ofHom (algebraMap k A)) := by
-  rw [ιSpec, Category.assoc, ιFinite_over, ← Spec.map_comp]
+  rw [ιSpec_eq, Category.assoc, ιFinite_over, ← Spec.map_comp]
   congr 1
   ext a
   exact (algEquivHolomorphyRing hF x).symm.commutes a

@@ -54,14 +54,14 @@ theorem range_toAlgHom_eq_holomorphyRing (hF : IsFunctionField k F) (x : A)
   have hR : R.map f = Algebra.adjoin k {algebraMap A F x} := AlgHom.map_adjoin_singleton f x
   ext z
   -- Integrality over `k[x] ⊆ A` and over its image `k[x] ⊆ F` agree, and the elements of `F`
-  -- integral over `k[x]` are exactly those of `A`.
+  -- integral over `k[x]` are exactly those of `A`. The two algebra maps from `k[x]` to `F` agree
+  -- since `Subalgebra.equivMapOfInjective` and `Subalgebra.equivOfEq` act as `f` on elements.
   rw [AlgHom.mem_range, ← restrictScalars_integralClosure_adjoin_eq_holomorphyRing hF,
     Subalgebra.mem_restrictScalars, mem_integralClosure_iff,
     ← RingEquiv.isIntegral_iff ((Subalgebra.equivMapOfInjective R f
       (IsFractionRing.injective A F)).trans (Subalgebra.equivOfEq _ _ hR)).toRingEquiv
       (by ext; rfl) z,
-    IsIntegralClosure.isIntegral_iff (A := A)]
-  rfl
+    IsIntegralClosure.isIntegral_iff (A := A), IsScalarTower.coe_toAlgHom']
 
 /-- **An integrally closed model integral over `k[x]` is isomorphic to `R_x`**: the isomorphism of
 `A` with the holomorphy ring of the places at which `x` is regular, given by the inclusion of `A`

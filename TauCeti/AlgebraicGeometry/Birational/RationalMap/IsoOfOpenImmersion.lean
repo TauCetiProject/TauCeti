@@ -51,8 +51,7 @@ variable {S U Y Z : Scheme.{u}} [U.Over S] [Y.Over S] [Z.Over S] [Nonempty U]
 omit [IsIntegral Z] [IsProper (Y ↘ S)] in
 /-- **A morphism on a dense open extends**: if `j : U ⟶ Y` is an open immersion over `S` of a
 nonempty scheme into an integral scheme whose local rings are valuation rings, every `S`-morphism
-`i : U ⟶ Z` into a proper `S`-scheme extends along `j` to an `S`-morphism `Y ⟶ Z`. The extension
-is that of the morphism `Spec K(Y) ⟶ U ⟶ Z` through the generic point of `Y`. -/
+`i : U ⟶ Z` into a proper `S`-scheme extends along `j` to an `S`-morphism `Y ⟶ Z`. -/
 theorem exists_isOver_and_comp_eq_of_isOpenImmersion
     (hY : ∀ y : Y, ValuationRing (Y.presheaf.stalk y)) (j : U ⟶ Y) (i : U ⟶ Z)
     [IsOpenImmersion j] [j.IsOver S] [i.IsOver S] :

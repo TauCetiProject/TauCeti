@@ -38,6 +38,8 @@ field. The common definition and facts in this file are independent of either th
 * `TauCeti.AlgebraicGeometry.CodimensionOnePoint.finite_setOfPred_notMem`: a nonempty open of an
   irreducible scheme with Noetherian underlying space misses only finitely many codimension-one
   points.
+* `TauCeti.AlgebraicGeometry.CodimensionOnePoint.finite_compl_of_forall_coheight_le_one`: if
+  moreover every point has coheight at most one, a nonempty open has finite complement.
 * `TauCeti.AlgebraicGeometry.CodimensionOnePoint.exists_mem_finite_notMem`: every point of a
   locally Noetherian irreducible scheme has an open neighbourhood containing only finitely many
   codimension-one points outside a given nonempty open.
@@ -107,6 +109,24 @@ lemma finite_setOfPred_notMem {X : Scheme.{u}} [IrreducibleSpace X]
     Subtype.val_injective.injOn).subset fun x hx ↦ ⟨hx, x.property⟩
   rw [hU.closure_eq]
   exact fun h ↦ (Set.nonempty_coe_sort.mp ‹Nonempty U›).ne_empty (compl_eq_top.mp h)
+
+/-- On an irreducible scheme with Noetherian underlying space all of whose points have coheight at
+most one, such as a curve, a nonempty open subset has finite complement. -/
+theorem finite_compl_of_forall_coheight_le_one {X : Scheme.{u}} [IrreducibleSpace X]
+    [NoetherianSpace X] (hX : ∀ p : X, coheight p ≤ 1) (U : X.Opens) [Nonempty U] :
+    (U : Set X)ᶜ.Finite := by
+  have hη : genericPoint X ∈ U :=
+    ((genericPoint_spec X).mem_open_set_iff U.isOpen).mpr
+      (by obtain ⟨⟨y, hy⟩⟩ := ‹Nonempty U›; exact ⟨y, trivial, hy⟩)
+  refine ((finite_setOfPred_notMem U).image Subtype.val).subset
+    fun p (hp : p ∉ U) ↦ ⟨⟨p, le_antisymm (hX p) ?_⟩, hp, rfl⟩
+  -- A point off `U` is a proper specialization of the generic point, so its coheight is positive.
+  have hlt : p < genericPoint X :=
+    lt_of_le_not_ge (Scheme.le_iff_specializes.mpr (genericPoint_specializes p)) fun h ↦
+      hp (by
+        rw [((Scheme.le_iff_specializes.mp h).antisymm (genericPoint_specializes p)).eq]
+        exact hη)
+  exact Order.one_le_iff_pos.mpr (coheight_pos.mpr (not_isMax_of_lt hlt))
 
 /-- Pushforward of a codimension-one point along an open immersion. -/
 def mapOfIsOpenImmersion {U X : Scheme.{u}} (j : U ⟶ X) [IsOpenImmersion j]

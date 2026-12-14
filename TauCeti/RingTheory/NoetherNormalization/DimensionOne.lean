@@ -63,11 +63,10 @@ theorem exists_transcendental_and_isIntegral_adjoin_singleton (A : Type*) [CommR
   · -- The image of `g` is `k[g X₀]`, over which `A` is integral.
     have hrange : g.range = Algebra.adjoin k {g (MvPolynomial.X 0)} := by
       rw [← Algebra.map_top, ← MvPolynomial.adjoin_range_X, AlgHom.map_adjoin,
-        ← Set.range_comp, Set.range_unique]
-      rfl
+        ← Set.range_comp, Set.range_unique, Function.comp_apply, Fin.default_eq_zero]
     have hint' :=
       RingHom.IsIntegral.tower_top g.rangeRestrict.toRingHom (algebraMap g.range A) hint
     exact ⟨fun a ↦ (RingEquiv.isIntegral_iff (Subalgebra.equivOfEq _ _ hrange).toRingEquiv
-      (by ext; rfl) a).mp (hint' a)⟩
+      (by ext; simp) a).mp (hint' a)⟩
 
 end TauCeti
