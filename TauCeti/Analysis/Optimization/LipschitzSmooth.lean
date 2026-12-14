@@ -11,6 +11,7 @@ import Mathlib.Algebra.QuadraticDiscriminant
 import Mathlib.Analysis.Calculus.FDeriv.Add
 import Mathlib.Analysis.Calculus.FDeriv.Affine
 import Mathlib.Analysis.Calculus.FDeriv.Const
+import Mathlib.Analysis.Normed.Module.HahnBanach
 import TauCeti.Analysis.Calculus.MeanValue
 
 /-!
@@ -123,18 +124,26 @@ end NormedSpace
 
 section RealNormedSpace
 
-variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+variable {E G : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [NormedAddCommGroup G]
+  [NormedSpace ℝ G]
 
-/-- A differentiable real function whose derivative is `K`-Lipschitz is `K`-smooth. -/
-theorem LipschitzSmoothWith.of_lipschitzWith_fderiv {K : ℝ≥0} {f : E → ℝ}
+/-- A differentiable function whose derivative is `K`-Lipschitz is `K`-smooth. -/
+theorem LipschitzSmoothWith.of_lipschitzWith_fderiv {K : ℝ≥0} {f : E → G}
     (hd : Differentiable ℝ f) (hL : LipschitzWith K (fderiv ℝ f)) : LipschitzSmoothWith ℝ K f where
   differentiable := hd
   fderiv_norm_le x y := by
-    have h := abs_sub_sub_apply_le_of_norm_sub_le (x := x) (h := y - x) (L := K)
-      (D := fderiv ℝ f) (fun z _ ↦ (hd z).hasFDerivAt.hasFDerivWithinAt) fun z _ ↦ by
+    -- Apply the real-valued bound to `g ∘ f` for a norming functional `g` of the remainder.
+    obtain ⟨g, hg, hgv⟩ := exists_dual_vector'' ℝ (f y - f x - fderiv ℝ f x (y - x))
+    have h := abs_sub_sub_apply_le_of_norm_sub_le (f := g ∘ f) (x := x) (h := y - x) (L := K)
+      (D := fun z ↦ g.comp (fderiv ℝ f z))
+      (fun z _ ↦ (g.hasFDerivAt.comp z (hd z).hasFDerivAt).hasFDerivWithinAt) fun z _ ↦ by
+        rw [← ContinuousLinearMap.comp_sub]
+        refine (g.opNorm_comp_le _).trans ?_
         rw [← dist_eq_norm_sub, ← dist_eq_norm_sub]
-        exact hL.dist_le_mul z x
-    rwa [add_sub_cancel, ← Real.norm_eq_abs, ← dist_eq_norm_sub' x y] at h
+        exact (mul_le_of_le_one_left dist_nonneg hg).trans (hL.dist_le_mul z x)
+    rw [add_sub_cancel, ← dist_eq_norm_sub' x y] at h
+    simpa only [Function.comp_apply, ContinuousLinearMap.comp_apply, ← map_sub, hgv,
+      RCLike.ofReal_real_eq_id, id_eq, abs_norm] using h
 
 end RealNormedSpace
 
