@@ -30,7 +30,8 @@ in row `r`*, which replaces `λ r` by `λ r + 1`, gives a partition in `L(m, n)`
 *removable* when `λ r > 0` and every later row is strictly shorter; then *removing a box from row
 `r`* replaces `λ r` by `λ r - 1`. The covering relation of `L(m, n)` is exactly "add one box",
 equivalently "remove one box", so `L(m, n)` is graded by its number of boxes, and its total rank is
-`m * n`.
+`m * n`. (A box here is a single cell of the Young diagram, hence the names `addCell` and
+`removeCell`, as for `YoungDiagram.addCell`.)
 
 These are the combinatorial facts about `L(m, n)` that the linear-algebraic proof of the
 unimodality of the Gaussian coefficients works with: explicit raising and lowering operators on
@@ -40,14 +41,14 @@ unimodality of the Gaussian coefficients works with: explicit raising and loweri
 
 * `TauCeti.YoungBox m n`: Young's lattice `L(m, n)`, with its `Fintype`, `DistribLattice`,
   `BoundedOrder` and `GradeMinOrder ℕ` instances; the grade is the number of boxes.
-* `TauCeti.YoungBox.IsAddable`, `TauCeti.YoungBox.addBox`: addable rows, and adding a box.
-* `TauCeti.YoungBox.IsRemovable`, `TauCeti.YoungBox.removeBox`: removable rows, and removing a
+* `TauCeti.YoungBox.IsAddable`, `TauCeti.YoungBox.addCell`: addable rows, and adding a box.
+* `TauCeti.YoungBox.IsRemovable`, `TauCeti.YoungBox.removeCell`: removable rows, and removing a
   box.
 
 ## Main results
 
-* `TauCeti.YoungBox.covBy_iff_exists_addBox`: `λ ⋖ μ` exactly when `μ` is `λ` with one box added.
-* `TauCeti.YoungBox.covBy_iff_exists_removeBox`: `λ ⋖ μ` exactly when `λ` is `μ` with one box
+* `TauCeti.YoungBox.covBy_iff_exists_addCell`: `λ ⋖ μ` exactly when `μ` is `λ` with one box added.
+* `TauCeti.YoungBox.covBy_iff_exists_removeCell`: `λ ⋖ μ` exactly when `λ` is `μ` with one box
   removed.
 * `TauCeti.YoungBox.coe_covBy_coe`: covers in `L(m, n)` are covers of the underlying sequences.
 * `TauCeti.YoungBox.grade_eq_sum`, `TauCeti.YoungBox.grade_le`, `TauCeti.YoungBox.grade_top`: the
@@ -116,123 +117,117 @@ theorem isRemovable_iff {l : YoungBox m n} {r : Fin m} :
 instance (l : YoungBox m n) (r : Fin m) : Decidable (l.IsRemovable r) :=
   decidable_of_iff' _ isRemovable_iff
 
+/-- Changing one value of an antitone function to a value between its neighbours keeps it
+antitone. -/
+private theorem antitone_update {ι α : Type*} [PartialOrder ι] [DecidableEq ι] [Preorder α]
+    {f : ι → α} (hf : Antitone f) {r : ι} {v : α} (hlt : ∀ s < r, v ≤ f s)
+    (hgt : ∀ t, r < t → f t ≤ v) : Antitone (update f r v) := by
+  intro s t hst
+  by_cases hs : s = r <;> by_cases ht : t = r
+  · subst hs ht
+    exact le_rfl
+  · subst hs
+    simpa [update_of_ne ht] using hgt t (lt_of_le_of_ne hst (Ne.symm ht))
+  · subst ht
+    simpa [update_of_ne hs] using hlt s (lt_of_le_of_ne hst hs)
+  · simpa only [update_of_ne hs, update_of_ne ht] using hf hst
+
 /-- Add a box to the addable row `r` of `l`: the part `l r` becomes `l r + 1`. -/
-def addBox (l : YoungBox m n) (r : Fin m) (h : l.IsAddable r) : YoungBox m n :=
-  ⟨update l.val r ⟨l.val r + 1, Nat.succ_lt_succ h.1⟩, by
-    intro s t hst
-    have hl := Fin.le_def.1 (l.property hst)
-    by_cases hs : s = r <;> by_cases ht : t = r
-    · subst hs ht
-      exact le_rfl
-    · subst hs
-      simp only [update_self, update_of_ne ht, Fin.le_def]
-      omega
-    · subst ht
-      have := Fin.lt_def.1 (h.2 s (lt_of_le_of_ne hst hs))
-      simp only [update_self, update_of_ne hs, Fin.le_def]
-      omega
-    · simpa only [update_of_ne hs, update_of_ne ht] using l.property hst⟩
+def addCell (l : YoungBox m n) (r : Fin m) (h : l.IsAddable r) : YoungBox m n :=
+  ⟨update l.val r ⟨l.val r + 1, Nat.succ_lt_succ h.1⟩, antitone_update l.property
+    (fun s hs ↦ Fin.le_def.2 (h.2 s hs)) fun _ ht ↦ Fin.le_def.2
+      (Nat.le_succ_of_le (Fin.le_def.1 (l.property ht.le)))⟩
 
 /-- Remove a box from the removable row `r` of `l`: the part `l r` becomes `l r - 1`. -/
-def removeBox (l : YoungBox m n) (r : Fin m) (h : l.IsRemovable r) : YoungBox m n :=
-  ⟨update l.val r ⟨l.val r - 1, by omega⟩, by
-    intro s t hst
-    have hl := Fin.le_def.1 (l.property hst)
-    by_cases hs : s = r <;> by_cases ht : t = r
-    · subst hs ht
-      exact le_rfl
-    · subst hs
-      have := Fin.lt_def.1 (h.2 t (lt_of_le_of_ne hst (Ne.symm ht)))
-      simp only [update_self, update_of_ne ht, Fin.le_def]
-      omega
-    · subst ht
-      simp only [update_self, update_of_ne hs, Fin.le_def]
-      omega
-    · simpa only [update_of_ne hs, update_of_ne ht] using l.property hst⟩
+def removeCell (l : YoungBox m n) (r : Fin m) (h : l.IsRemovable r) : YoungBox m n :=
+  ⟨update l.val r ⟨l.val r - 1, by omega⟩, antitone_update l.property
+    (fun s hs ↦ Fin.le_def.2 ((Nat.sub_le _ 1).trans (Fin.le_def.1 (l.property hs.le))))
+    fun t ht ↦ Fin.le_def.2 (Nat.le_sub_one_of_lt (h.2 t ht))⟩
 
 variable {l μ : YoungBox m n} {r s : Fin m}
 
 @[simp]
-theorem addBox_apply_self (h : l.IsAddable r) : ((l.addBox r h).val r : ℕ) = l.val r + 1 := by
-  simp [addBox]
+theorem addCell_apply_self (h : l.IsAddable r) : ((l.addCell r h).val r : ℕ) = l.val r + 1 := by
+  simp [addCell]
 
 @[simp]
-theorem addBox_apply_of_ne (h : l.IsAddable r) (hs : s ≠ r) : (l.addBox r h).val s = l.val s := by
-  simp [addBox, hs]
+theorem addCell_apply_of_ne (h : l.IsAddable r) (hs : s ≠ r) :
+    (l.addCell r h).val s = l.val s := by
+  simp [addCell, hs]
 
 @[simp]
-theorem removeBox_apply_self (h : l.IsRemovable r) :
-    ((l.removeBox r h).val r : ℕ) = l.val r - 1 := by
-  simp [removeBox]
+theorem removeCell_apply_self (h : l.IsRemovable r) :
+    ((l.removeCell r h).val r : ℕ) = l.val r - 1 := by
+  simp [removeCell]
 
 @[simp]
-theorem removeBox_apply_of_ne (h : l.IsRemovable r) (hs : s ≠ r) :
-    (l.removeBox r h).val s = l.val s := by
-  simp [removeBox, hs]
+theorem removeCell_apply_of_ne (h : l.IsRemovable r) (hs : s ≠ r) :
+    (l.removeCell r h).val s = l.val s := by
+  simp [removeCell, hs]
 
 /-- After adding a box to row `r`, that box can be removed again. -/
-theorem isRemovable_addBox (h : l.IsAddable r) : (l.addBox r h).IsRemovable r := by
+theorem isRemovable_addCell (h : l.IsAddable r) : (l.addCell r h).IsRemovable r := by
   refine ⟨by simp, fun s hs ↦ ?_⟩
-  rw [addBox_apply_of_ne h hs.ne', Fin.lt_def, addBox_apply_self]
+  rw [addCell_apply_of_ne h hs.ne', Fin.lt_def, addCell_apply_self]
   exact Nat.lt_succ_of_le (l.property hs.le)
 
 /-- After removing a box from row `r`, that box can be added again. -/
-theorem isAddable_removeBox (h : l.IsRemovable r) : (l.removeBox r h).IsAddable r := by
+theorem isAddable_removeCell (h : l.IsRemovable r) : (l.removeCell r h).IsAddable r := by
   refine ⟨?_, fun s hs ↦ ?_⟩
-  · rw [removeBox_apply_self]
+  · rw [removeCell_apply_self]
     have := (l.val r).isLt
     have := h.1
     omega
-  rw [removeBox_apply_of_ne h hs.ne, Fin.lt_def, removeBox_apply_self]
+  rw [removeCell_apply_of_ne h hs.ne, Fin.lt_def, removeCell_apply_self]
   have := Fin.le_def.1 (l.property hs.le)
   have := h.1
   omega
 
 @[simp]
-theorem removeBox_addBox (h : l.IsAddable r) :
-    (l.addBox r h).removeBox r (isRemovable_addBox h) = l := by
+theorem removeCell_addCell (h : l.IsAddable r) :
+    (l.addCell r h).removeCell r (isRemovable_addCell h) = l := by
   refine Subtype.ext (funext fun s ↦ Fin.ext ?_)
   rcases eq_or_ne s r with rfl | hs
   · simp
   · simp [hs]
 
 @[simp]
-theorem addBox_removeBox (h : l.IsRemovable r) :
-    (l.removeBox r h).addBox r (isAddable_removeBox h) = l := by
+theorem addCell_removeCell (h : l.IsRemovable r) :
+    (l.removeCell r h).addCell r (isAddable_removeCell h) = l := by
   refine Subtype.ext (funext fun s ↦ Fin.ext ?_)
   rcases eq_or_ne s r with rfl | hs
-  · simp only [addBox_apply_self, removeBox_apply_self]
+  · simp only [addCell_apply_self, removeCell_apply_self]
     have := h.1
     omega
   · simp [hs]
 
 /-- Adding a box to two different rows gives two different partitions. -/
-theorem addBox_inj {h : l.IsAddable r} {h' : l.IsAddable s} :
-    l.addBox r h = l.addBox s h' ↔ r = s := by
+theorem addCell_inj {h : l.IsAddable r} {h' : l.IsAddable s} :
+    l.addCell r h = l.addCell s h' ↔ r = s := by
   refine ⟨fun he ↦ by_contra fun hrs ↦ ?_, fun hrs ↦ by subst hrs; rfl⟩
   have := congrArg (fun l : YoungBox m n ↦ (l.val r : ℕ)) he
-  simp [addBox_apply_of_ne h' hrs] at this
+  simp [addCell_apply_of_ne h' hrs] at this
 
 /-- Removing a box from two different rows gives two different partitions. -/
-theorem removeBox_inj {h : l.IsRemovable r} {h' : l.IsRemovable s} :
-    l.removeBox r h = l.removeBox s h' ↔ r = s := by
+theorem removeCell_inj {h : l.IsRemovable r} {h' : l.IsRemovable s} :
+    l.removeCell r h = l.removeCell s h' ↔ r = s := by
   refine ⟨fun he ↦ by_contra fun hrs ↦ ?_, fun hrs ↦ by subst hrs; rfl⟩
   have := congrArg (fun l : YoungBox m n ↦ (l.val r : ℕ)) he
-  simp only [removeBox_apply_self, removeBox_apply_of_ne h' hrs] at this
+  simp only [removeCell_apply_self, removeCell_apply_of_ne h' hrs] at this
   have := h.1
   omega
 
 /-! ### Covers -/
 
 /-- Adding a box gives a cover of the underlying sequences of parts. -/
-theorem coe_covBy_coe_addBox (h : l.IsAddable r) : l.val ⋖ (l.addBox r h).val := by
-  refine Pi.covBy_iff.2 ⟨r, ?_, fun s hs ↦ (addBox_apply_of_ne h hs).symm⟩
-  rw [Fin.covBy_iff, addBox_apply_self]
+theorem coe_covBy_coe_addCell (h : l.IsAddable r) : l.val ⋖ (l.addCell r h).val := by
+  refine Pi.covBy_iff.2 ⟨r, ?_, fun s hs ↦ (addCell_apply_of_ne h hs).symm⟩
+  rw [Fin.covBy_iff, addCell_apply_self]
   exact Order.covBy_add_one _
 
 /-- Below any strictly larger partition there is a box that can be added: add it to the first row
 in which the two partitions differ. -/
-theorem exists_addBox_le_of_lt (hlμ : l < μ) : ∃ r h, l.addBox r h ≤ μ := by
+theorem exists_addCell_le_of_lt (hlμ : l < μ) : ∃ r h, l.addCell r h ≤ μ := by
   classical
   have hne : ∃ r, l.val r < μ.val r := (Pi.lt_def.1 (Subtype.coe_lt_coe.2 hlμ)).2
   let r := Finset.min' {r | l.val r < μ.val r} (by simpa [Finset.Nonempty] using hne)
@@ -248,14 +243,14 @@ theorem exists_addBox_le_of_lt (hlμ : l < μ) : ∃ r h, l.addBox r h ≤ μ :=
       exact hr.trans_le (μ.property hs.le)
   refine ⟨r, hadd, fun s ↦ ?_⟩
   rcases eq_or_ne s r with rfl | hs
-  · rw [Fin.le_def, addBox_apply_self]
+  · rw [Fin.le_def, addCell_apply_self]
     exact hr
-  · rw [addBox_apply_of_ne hadd hs]
+  · rw [addCell_apply_of_ne hadd hs]
     exact hlμ.le s
 
 /-- Above any strictly smaller partition there is a box that can be removed: remove it from the
 last row in which the two partitions differ. -/
-theorem exists_le_removeBox_of_lt (hlμ : l < μ) : ∃ r h, l ≤ μ.removeBox r h := by
+theorem exists_le_removeCell_of_lt (hlμ : l < μ) : ∃ r h, l ≤ μ.removeCell r h := by
   classical
   have hne : ∃ r, l.val r < μ.val r := (Pi.lt_def.1 (Subtype.coe_lt_coe.2 hlμ)).2
   let r := Finset.max' {r | l.val r < μ.val r} (by simpa [Finset.Nonempty] using hne)
@@ -270,44 +265,44 @@ theorem exists_le_removeBox_of_lt (hlμ : l < μ) : ∃ r h, l ≤ μ.removeBox 
       exact (l.property hs.le).trans_lt hr
   refine ⟨r, hrem, fun s ↦ ?_⟩
   rcases eq_or_ne s r with rfl | hs
-  · rw [Fin.le_def, removeBox_apply_self]
+  · rw [Fin.le_def, removeCell_apply_self]
     rw [Fin.lt_def] at hr
     omega
-  · rw [removeBox_apply_of_ne hrem hs]
+  · rw [removeCell_apply_of_ne hrem hs]
     exact hlμ.le s
 
 /-- Adding a box gives a cover. -/
-theorem covBy_addBox (h : l.IsAddable r) : l ⋖ l.addBox r h :=
-  CovBy.of_image (OrderEmbedding.subtype _) (coe_covBy_coe_addBox h)
+theorem covBy_addCell (h : l.IsAddable r) : l ⋖ l.addCell r h :=
+  CovBy.of_image (OrderEmbedding.subtype _) (coe_covBy_coe_addCell h)
 
 /-- Removing a box gives a partition covered by the original one. -/
-theorem removeBox_covBy (h : l.IsRemovable r) : l.removeBox r h ⋖ l := by
-  simpa using covBy_addBox (isAddable_removeBox h)
+theorem removeCell_covBy (h : l.IsRemovable r) : l.removeCell r h ⋖ l := by
+  simpa using covBy_addCell (isAddable_removeCell h)
 
 /-- **The covers of Young's lattice**: `μ` covers `λ` exactly when `μ` is `λ` with one box
 added. -/
-theorem covBy_iff_exists_addBox : l ⋖ μ ↔ ∃ r h, l.addBox r h = μ := by
-  refine ⟨fun h ↦ ?_, fun ⟨r, hr, he⟩ ↦ he ▸ covBy_addBox hr⟩
-  obtain ⟨r, hr, hle⟩ := exists_addBox_le_of_lt h.lt
-  obtain he | he := h.eq_or_eq (covBy_addBox hr).le hle
-  · exact absurd he (covBy_addBox hr).lt.ne'
+theorem covBy_iff_exists_addCell : l ⋖ μ ↔ ∃ r h, l.addCell r h = μ := by
+  refine ⟨fun h ↦ ?_, fun ⟨r, hr, he⟩ ↦ he ▸ covBy_addCell hr⟩
+  obtain ⟨r, hr, hle⟩ := exists_addCell_le_of_lt h.lt
+  obtain he | he := h.eq_or_eq (covBy_addCell hr).le hle
+  · exact absurd he (covBy_addCell hr).lt.ne'
   · exact ⟨r, hr, he⟩
 
 /-- **The covers of Young's lattice, from above**: `μ` covers `λ` exactly when `λ` is `μ` with one
 box removed. -/
-theorem covBy_iff_exists_removeBox : l ⋖ μ ↔ ∃ r h, μ.removeBox r h = l := by
-  refine ⟨fun h ↦ ?_, fun ⟨r, hr, he⟩ ↦ he ▸ removeBox_covBy hr⟩
-  obtain ⟨r, hr, hle⟩ := exists_le_removeBox_of_lt h.lt
-  obtain he | he := h.eq_or_eq hle (removeBox_covBy hr).le
+theorem covBy_iff_exists_removeCell : l ⋖ μ ↔ ∃ r h, μ.removeCell r h = l := by
+  refine ⟨fun h ↦ ?_, fun ⟨r, hr, he⟩ ↦ he ▸ removeCell_covBy hr⟩
+  obtain ⟨r, hr, hle⟩ := exists_le_removeCell_of_lt h.lt
+  obtain he | he := h.eq_or_eq hle (removeCell_covBy hr).le
   · exact ⟨r, hr, he⟩
-  · exact absurd he (removeBox_covBy hr).lt.ne
+  · exact absurd he (removeCell_covBy hr).lt.ne
 
 /-- Covers in `L(m, n)` are exactly covers of the underlying sequences of parts. -/
 @[simp]
 theorem coe_covBy_coe : l.val ⋖ μ.val ↔ l ⋖ μ := by
   refine ⟨fun h ↦ CovBy.of_image (OrderEmbedding.subtype _) h, fun h ↦ ?_⟩
-  obtain ⟨r, hr, rfl⟩ := covBy_iff_exists_addBox.1 h
-  exact coe_covBy_coe_addBox hr
+  obtain ⟨r, hr, rfl⟩ := covBy_iff_exists_addCell.1 h
+  exact coe_covBy_coe_addCell hr
 
 /-! ### The grading -/
 
@@ -321,18 +316,22 @@ instance : GradeMinOrder ℕ (YoungBox m n) where
     rw [hl.eq_bot]
     exact isMin_iff_eq_bot.2 (by simp)
 
+/-- The grade of a partition in `L(m, n)` is the grade of its sequence of parts in the pointwise
+order. -/
+theorem grade_val (l : YoungBox m n) : grade ℕ l = grade ℕ l.val := rfl
+
 /-- The grade of a partition in `L(m, n)` is its number of boxes, the sum of its parts. -/
 @[simp]
-theorem grade_eq_sum (l : YoungBox m n) : grade ℕ l = ∑ r, (l.val r : ℕ) :=
-  TauCeti.grade_piFin l.val
+theorem grade_eq_sum (l : YoungBox m n) : grade ℕ l = ∑ r, (l.val r : ℕ) := by
+  rw [grade_val, TauCeti.grade_piFin]
 
 /-- Adding a box raises the grade by one. -/
-theorem grade_addBox (h : l.IsAddable r) : grade ℕ (l.addBox r h) = grade ℕ l + 1 :=
-  (covBy_addBox h).grade_eq_add_one
+theorem grade_addCell (h : l.IsAddable r) : grade ℕ (l.addCell r h) = grade ℕ l + 1 :=
+  (covBy_addCell h).grade_eq_add_one
 
 /-- Removing a box lowers the grade by one. -/
-theorem grade_removeBox (h : l.IsRemovable r) : grade ℕ (l.removeBox r h) + 1 = grade ℕ l :=
-  (removeBox_covBy h).grade_eq_add_one.symm
+theorem grade_removeCell (h : l.IsRemovable r) : grade ℕ (l.removeCell r h) + 1 = grade ℕ l :=
+  (removeCell_covBy h).grade_eq_add_one.symm
 
 /-- Every partition in `L(m, n)` has at most `m * n` boxes. -/
 theorem grade_le (l : YoungBox m n) : grade ℕ l ≤ m * n := by
@@ -393,6 +392,8 @@ private def column (k : Fin (m + 1)) : YoungBox m 1 :=
 private def boxCount (l : YoungBox m 1) : Fin (m + 1) :=
   ⟨grade ℕ l, Nat.lt_succ_of_le (by simpa using grade_le l)⟩
 
+private theorem val_boxCount (l : YoungBox m 1) : (boxCount l : ℕ) = grade ℕ l := rfl
+
 private theorem grade_column (k : Fin (m + 1)) : grade ℕ (column k) = k := by
   simp only [grade_eq_sum, column, apply_ite Fin.val, Fin.val_one, Fin.val_zero,
     Finset.sum_boole, Nat.cast_id, Fin.card_filter_val_lt]
@@ -410,16 +411,21 @@ def oneColumnOrderIso (m : ℕ) : YoungBox m 1 ≃o Fin (m + 1) where
     · exact eq_of_le_of_not_lt h fun hlt ↦ (grade_strictMono hlt).ne hg
   right_inv k := Fin.ext (grade_column k)
   map_rel_iff' {l μ} := by
-    refine ⟨fun h ↦ ?_, fun h ↦ Fin.mk_le_mk.2 (grade_mono h)⟩
+    simp only [Equiv.coe_fn_mk, Fin.le_def, val_boxCount]
+    refine ⟨fun h ↦ ?_, fun h ↦ grade_mono h⟩
     rcases le_total_one l μ with h' | h'
     · exact h'
     · rcases h'.lt_or_eq with h' | rfl
-      · exact absurd (grade_strictMono h') (not_lt.2 (Fin.mk_le_mk.1 h))
+      · exact absurd (grade_strictMono h') (not_lt.2 h)
       · exact le_rfl
 
 @[simp]
 theorem oneColumnOrderIso_apply_val (l : YoungBox m 1) :
     (oneColumnOrderIso m l : ℕ) = grade ℕ l := (rfl)
+
+@[simp]
+theorem oneColumnOrderIso_symm_apply_apply (k : Fin (m + 1)) (r : Fin m) :
+    ((oneColumnOrderIso m).symm k).val r = if (r : ℕ) < k then 1 else 0 := (rfl)
 
 end YoungBox
 
