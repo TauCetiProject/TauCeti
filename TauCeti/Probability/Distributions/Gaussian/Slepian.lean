@@ -84,7 +84,7 @@ theorem sum_sum_mul_iteratedFDeriv_two_prod_smoothTransition_nonneg [DecidableEq
   rcases eq_or_ne i j with rfl | hij
   · simp [hdiag]
   refine mul_nonneg (by linarith [hinc i j, hdiag i, hdiag j]) ?_
-  rw [EuclideanSpace.iteratedFDeriv_two_comp_ofLp_apply (fun z : ι → ℝ ↦ ∏ k, φ k (z k)),
+  rw [iteratedFDeriv_two_comp_ofLp_apply (fun z : ι → ℝ ↦ ∏ k, φ k (z k)),
     PiLp.ofLp_single, PiLp.ofLp_single, fderiv_fderiv_prod_comp_eval_apply_single_single hφ i j,
     Function.update_of_ne hij]
   set g : ι → ℝ := fun k ↦

@@ -26,7 +26,7 @@ up to the squared norm of the full derivative, as required in product energy est
 
 On Euclidean space, the second derivative of a function read through the coordinates
 `WithLp.ofLp`, along two directions, is the second derivative of the function on `ι → ℝ` along
-the coordinates of these directions (`EuclideanSpace.iteratedFDeriv_two_comp_ofLp_apply`).
+the coordinates of these directions (`TauCeti.iteratedFDeriv_two_comp_ofLp_apply`).
 -/
 
 public section
@@ -102,7 +102,7 @@ theorem norm_fderiv_update (f : PiLp 2 E → ℝ) (x : ∀ i, E i) (i : ι) (y :
 
 end PiLp
 
-namespace EuclideanSpace
+namespace TauCeti
 
 variable {ι F : Type*} [Fintype ι] [NormedAddCommGroup F] [NormedSpace ℝ F]
 
@@ -118,4 +118,4 @@ theorem iteratedFDeriv_two_comp_ofLp_apply (f : (ι → ℝ) → F) (x v w : Euc
   rw [h, ContinuousMultilinearMap.compContinuousLinearMap_apply, iteratedFDeriv_two_apply]
   simp [PiLp.coe_continuousLinearEquiv]
 
-end EuclideanSpace
+end TauCeti
