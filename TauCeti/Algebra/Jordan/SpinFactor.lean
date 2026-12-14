@@ -12,6 +12,7 @@ public import Mathlib.LinearAlgebra.Matrix.ToLin
 public import Mathlib.LinearAlgebra.QuadraticForm.Basic
 public import Mathlib.RingTheory.Finiteness.Prod
 public import Mathlib.Basic.Real.Basic
+import Mathlib.LinearAlgebra.Matrix.BilinearForm
 import Mathlib.Tactic.Module
 
 /-!
@@ -40,7 +41,7 @@ linearly ordered ring and `b u u > 0` for every `u ≠ 0`.
 * `TauCeti.Jordan.SpinFactor.isFormallyReal`: the spin factor of a form `b` over a linearly
   ordered ring is formally real when `b u u > 0` for every `u ≠ 0`.
 * `TauCeti.Jordan.SpinFactor.not_isFormallyReal_of_mul_self_add_eq_zero`: if `s * s + b u u = 0`
-  with `s * s ≠ 0`, the spin factor is not formally real. An example applies this to the form
+  with `s * s ≠ 0`, the spin factor is not formally real. Two examples apply this to the form
   `u 0 * v 0 - u 1 * v 1` on `Fin 2 → ℝ`, whose spin factor is a commutative Jordan ring.
 * `TauCeti.Jordan.isSpinFactor_of_linearEquiv`: the spin factor of a symmetric real form that a
   linear equivalence `W ≃ₗ[ℝ] (Fin n → ℝ)` carries to the dot product satisfies `IsSpinFactor`.
@@ -215,22 +216,14 @@ theorem fst_nonneg_of_isSumSq [LinearOrder R] [IsOrderedRing R] (hb : b.IsNonneg
 /-- The spin factor of a positive definite form over a linearly ordered ring is formally real. -/
 theorem isFormallyReal [LinearOrder R] [IsStrictOrderedRing R]
     (hb : (LinearMap.BilinMap.toQuadraticMap b).PosDef) : IsFormallyReal (SpinFactor b) := by
-  have hpos : ∀ u, u ≠ 0 → 0 < b u u := fun u hu ↦ by
-    simpa only [LinearMap.BilinMap.toQuadraticMap_apply] using hb u hu
-  have hb' : ∀ u, 0 ≤ b u u := fun u ↦ by
-    rcases eq_or_ne u 0 with rfl | hu
-    · simp
-    · exact (hpos u hu).le
+  have hb' : b.IsNonneg := ⟨hb.nonneg⟩
   refine IsFormallyReal.of_eq_zero_of_mul_self_add fun {s a} hs h ↦ ?_
   have h₁ : a.fst * a.fst + b a.snd a.snd + s.fst = 0 := by
     rw [← fst_mul, ← fst_add, h, fst_zero]
   obtain ⟨h₂, -⟩ := (add_eq_zero_iff_of_nonneg
-    (add_nonneg (mul_self_nonneg _) (hb' _)) (fst_nonneg_of_isSumSq ⟨hb'⟩ hs)).mp h₁
-  obtain ⟨h₃, h₄⟩ := (add_eq_zero_iff_of_nonneg (mul_self_nonneg _) (hb' _)).mp h₂
-  ext
-  · exact mul_self_eq_zero.mp h₃
-  · by_contra hu
-    exact (hpos _ hu).ne' h₄
+    (add_nonneg (mul_self_nonneg _) (hb'.nonneg _)) (fst_nonneg_of_isSumSq hb' hs)).mp h₁
+  obtain ⟨h₃, h₄⟩ := (add_eq_zero_iff_of_nonneg (mul_self_nonneg _) (hb'.nonneg _)).mp h₂
+  exact ext (mul_self_eq_zero.mp h₃) (hb.anisotropic _ h₄)
 
 /-- If `s * s + b u u = 0` and `s * s ≠ 0`, the squares of `(s, 0)` and `(0, u)` are nonzero
 with sum zero, so the spin factor of `b` is not formally real. -/
@@ -243,13 +236,18 @@ theorem not_isFormallyReal_of_mul_self_add_eq_zero {s : R} {u : W} (h : s * s + 
   exact hs (by simpa using congrArg fst h₀)
 
 /-- The spin factor of the indefinite form `b u v = u 0 * v 0 - u 1 * v 1` on `Fin 2 → ℝ` is a
-commutative Jordan ring and is not formally real: the squares of `(1, 0)` and `(0, (0, 1))` are
-nonzero with sum zero. -/
-example (b : LinearMap.BilinForm ℝ (Fin 2 → ℝ)) (hb : ∀ u v, b u v = u 0 * v 0 - u 1 * v 1) :
-    (∃ _ : Fact b.IsSymm, IsCommJordan (SpinFactor b)) ∧ ¬ IsFormallyReal (SpinFactor b) :=
-  ⟨⟨⟨⟨fun u v ↦ by rw [hb, hb]; ring⟩⟩, inferInstance⟩,
-    not_isFormallyReal_of_mul_self_add_eq_zero (s := 1) (u := Pi.single 1 1) (by simp [hb])
-      (by norm_num)⟩
+commutative Jordan ring. -/
+example :
+    letI : Fact (Matrix.diagonal ![(1 : ℝ), -1]).toBilin'.IsSymm :=
+      ⟨Matrix.isSymm_toBilin'_iff_isSymm.mpr (Matrix.isSymm_diagonal _)⟩
+    IsCommJordan (SpinFactor (Matrix.diagonal ![(1 : ℝ), -1]).toBilin') :=
+  inferInstance
+
+/-- The spin factor of the indefinite form `b u v = u 0 * v 0 - u 1 * v 1` on `Fin 2 → ℝ` is not
+formally real: the squares of `(1, 0)` and `(0, (0, 1))` are nonzero with sum zero. -/
+example : ¬ IsFormallyReal (SpinFactor (Matrix.diagonal ![(1 : ℝ), -1]).toBilin') :=
+  not_isFormallyReal_of_mul_self_add_eq_zero (s := 1) (u := Pi.single 1 1)
+    (by simp [Matrix.toBilin'_apply']) (by norm_num)
 
 /-- The dot product on `m → R` is a symmetric bilinear form. -/
 instance fact_isSymm_dotProductBilin {m : Type*} [Fintype m] :
