@@ -158,7 +158,9 @@ private theorem kernelProduct_basis_one_pow_apply_basis_zero {k : ℕ} (hk : k �
       kernelProduct_basis_basis q hq p bV bW e Ω hL hcL hdeg hpt rM hFM Mc hnM hMc]
     refine (coordinates hFM rM).injective (funext fun d => ?_)
     rw [LinearEquiv.apply_symm_apply, coordinates_basis, h1, Pi.single_apply]
-    split_ifs <;> simp_all [Fin.ext_iff] <;> omega
+    simp only [Fin.ext_iff]
+    have hd := d.isLt
+    split_ifs <;> first | omega | simp
 
 include hL hcL hdeg hpt hMc in
 /-- The `(n+1)`-st left power of `x = x^1` under the Morse product of the structure constants of
