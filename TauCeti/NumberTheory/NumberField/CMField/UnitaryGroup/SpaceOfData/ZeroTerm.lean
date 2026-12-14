@@ -11,6 +11,7 @@ public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AdelicAction
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.IsotropicSplitting.AdelicVectors
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.ThetaFunctional
 import Mathlib.Algebra.Module.LinearMap.DivisionRing
+import TauCeti.Analysis.HeisenbergModel.ThetaFunctional.OrthogonalSum
 import TauCeti.NumberTheory.NumberField.CMField.IntegralAdeleNorm
 
 /-!
@@ -18,11 +19,17 @@ import TauCeti.NumberTheory.NumberField.CMField.IntegralAdeleNorm
 
 Let `D` be an isotropic splitting of a framed hermitian space `V` of signs `s` over a framed
 hermitian space `V₀` of signs `s₀`, with isotropic frames `k, l` of rank `p` and core `ι`. Let `θ`
-be a bounded form on the space of data `𝒮(V)` invariant under the rational vectors of `V`, and
-`θ₀` a theta functional of `V₀`. The **zero term** `ev_D : 𝒮(V) → 𝒮(V₀)` is the bounded map
-determined by its theta values `θ₀(ϱ(y) ev_D f) = ∫ θ(ϱ(x⁻¹ ι x₀ y + x⁻¹ k b) f) dμ(b)`, the
-integral running over `b ∈ 𝔸^p / E^p`. Its translates `f[ξ] = ev_D(ϱ(x⁻¹ l ξ) f)`, `ξ ∈ 𝔸^p`,
-along the frame `l` are the **slices** of `f`.
+be a bounded form on the space of data `𝒮(V)` invariant under the rational vectors of `V`, `μ` a
+measure on `𝔸^p / E^p`, and `θ₀` a theta functional of `V₀` for a measure `ν₀` on the core
+quotient `𝔸^{n₀} / E^{n₀}`. The **zero term** `ev_D : 𝒮(V) → 𝒮(V₀)` is the bounded map determined
+by its theta values `θ₀(ϱ(y) ev_D f) = ∫ θ(ϱ(x⁻¹ ι x₀ y + x⁻¹ k b) f) dμ(b)`, the integral running
+over `b ∈ 𝔸^p / E^p`. Its translates `f[ξ] = ev_D(ϱ(x⁻¹ l ξ) f)`, `ξ ∈ 𝔸^p`, along the frame `l`
+are the **slices** of `f`.
+
+The zero term exists when `μ` is finite, `ν₀` is a right-invariant probability measure and `E`
+contains primitive fourth and seventh roots of unity. Its uniqueness, its equivariance along the
+core and, for a right-invariant `μ`, its invariance along `k` hold whenever `ν₀` is finite and
+right-invariant, without the roots of unity and without `μ` finite.
 
 The adelic vectors `x⁻¹ l a`, `x⁻¹ k b` and `x⁻¹ ι x₀ w` of the splitting
 (`TauCeti.IsotropicSplitting.lVec`, `TauCeti.IsotropicSplitting.kVec`,
@@ -41,13 +48,14 @@ The adelic vectors `x⁻¹ l a`, `x⁻¹ k b` and `x⁻¹ ι x₀ w` of the spli
 
 * `TauCeti.IsotropicSplitting.exists_zeroTerm`,
   `TauCeti.IsotropicSplitting.apply_dataHeisenbergRep_zeroTerm`,
-  `TauCeti.IsotropicSplitting.existsUnique_zeroTerm`: the zero term exists, is unique, and has
-  the stated theta values.
+  `TauCeti.IsotropicSplitting.existsUnique_zeroTerm`: for a finite `μ` and a right-invariant
+  probability measure `ν₀`, the zero term exists, is unique, and has the stated theta values.
 * `TauCeti.IsotropicSplitting.zeroTerm_dataHeisenbergRep_coreVec`,
-  `TauCeti.IsotropicSplitting.zeroTerm_dataHeisenbergRep_kVec`: `ev_D` is equivariant along the
-  core and, for a right-invariant `μ`, invariant along `k`.
-* `TauCeti.IsotropicSplitting.isMixedLaw_slice`: for a right-invariant `μ`, the slices satisfy
-  the mixed law.
+  `TauCeti.IsotropicSplitting.zeroTerm_dataHeisenbergRep_kVec`: for a finite right-invariant
+  `ν₀`, `ev_D` is equivariant along the core and, for a right-invariant `μ` and lattice invariant
+  `θ`, invariant along `k`.
+* `TauCeti.IsotropicSplitting.isMixedLaw_slice`: for a right-invariant `μ` and a finite
+  right-invariant `ν₀`, the slices satisfy the mixed law.
 
 ## References
 
@@ -56,7 +64,7 @@ Ported from `src/Lib/Weil/MixedModel/ZeroTerm.lean` (the zero term and the slice
 https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6` (Apache 2.0,
 descended from https://github.com/lsernau/grh-lean). The source fixes `θ` to be the theta
 functional of `V` and the measure to be the Haar probability measure; here `θ` is any lattice
-invariant form and `μ` any finite measure, right-invariant where needed.
+invariant form and `μ` any measure, finite or right-invariant where needed.
 -/
 
 public section
@@ -99,15 +107,38 @@ open scoped Classical in
 on `𝒮(V₀)` and a measure `μ` on `𝔸^p / E^p`: the bounded map whose theta values
 `θ₀(ϱ(y) ev_D f)` are the means `∫ θ(ϱ(x⁻¹ ι x₀ y + x⁻¹ k b) f) dμ(b)` of the theta values of `f`
 along the frame `k`. It is a map with these theta values if one exists, and `0` otherwise. Such a
-map exists and is unique for `E` containing primitive fourth and seventh roots of unity, `θ`
-invariant under the rational vectors of `V`, `θ₀` a theta functional of `V₀` and `μ` finite
-(`TauCeti.IsotropicSplitting.existsUnique_zeroTerm`). -/
+map exists and is unique when `E` contains primitive fourth and seventh roots of unity, `θ` is
+invariant under the rational vectors of `V`, `μ` is finite, and `θ₀` is a theta functional of `V₀`
+for a right-invariant probability measure `ν₀` on the core quotient `𝔸^{n₀} / E^{n₀}`
+(`TauCeti.IsotropicSplitting.existsUnique_zeroTerm`). Uniqueness alone needs only `ν₀` finite and
+right-invariant (`TauCeti.IsotropicSplitting.eq_zeroTerm`). -/
 def zeroTerm : W.spaceOfData s →L[ℂ] W.spaceOfData s₀ :=
   if h : ∃ L : W.spaceOfData s →L[ℂ] W.spaceOfData s₀, ∀ f y,
       θ₀ (W.dataHeisenbergRep s₀ y (L f)) =
         ∫ q, θ (W.dataHeisenbergRep s (D.coreVec y + D.kVec (Quotient.out q)) f) ∂μ then
     h.choose
   else 0
+
+/-- If some bounded map has the theta values of the zero term, so does the zero term. -/
+private theorem apply_dataHeisenbergRep_zeroTerm_of_exists
+    (h : ∃ L : W.spaceOfData s →L[ℂ] W.spaceOfData s₀, ∀ f y,
+      θ₀ (W.dataHeisenbergRep s₀ y (L f)) =
+        ∫ q, θ (W.dataHeisenbergRep s (D.coreVec y + D.kVec (Quotient.out q)) f) ∂μ)
+    (f : W.spaceOfData s) (y : (n₀ → InfiniteAdeleRing E) × (n₀ → 𝔸ᶠ[E])) :
+    θ₀ (W.dataHeisenbergRep s₀ y (D.zeroTerm W μ θ θ₀ f)) =
+      ∫ q, θ (W.dataHeisenbergRep s (D.coreVec y + D.kVec (Quotient.out q)) f) ∂μ := by
+  simp only [zeroTerm, h, ↓reduceDIte]
+  exact h.choose_spec f y
+
+/-- The core and the frame `k` are orthogonal, so their operators compose without a phase:
+`ϱ(x⁻¹ ι x₀ y + x⁻¹ k b) = ϱ(x⁻¹ k b) ϱ(x⁻¹ ι x₀ y)`. -/
+private theorem dataHeisenbergRep_coreVec_add_kVec
+    (y : (n₀ → InfiniteAdeleRing E) × (n₀ → 𝔸ᶠ[E])) (b : (p → InfiniteAdeleRing E) × (p → 𝔸ᶠ[E]))
+    (f : W.spaceOfData s) :
+    W.dataHeisenbergRep s (D.coreVec y + D.kVec b) f =
+      W.dataHeisenbergRep s (D.kVec b) (W.dataHeisenbergRep s (D.coreVec y) f) := by
+  rw [add_comm, HeisenbergDatum.Representation.apply_add_of_apply_eq_one _
+    (D.adelicHeisenbergDatum_kVec_coreVec _ _ b y)]
 
 /-! ### Slices and the mixed law -/
 
@@ -171,10 +202,7 @@ theorem integral_apply_dataHeisenbergRep_coreVec_add_kVec (f : W.spaceOfData s)
     (y : (n₀ → InfiniteAdeleRing E) × (n₀ → 𝔸ᶠ[E])) :
     ∫ q, θ (W.dataHeisenbergRep s (D.coreVec y + D.kVec (Quotient.out q)) f) ∂μ =
       D.kMean W μ hθ (W.dataHeisenbergRep s (D.coreVec y) f) := by
-  rw [kMean_apply]
-  refine integral_congr_ae (.of_forall fun q ↦ ?_)
-  simp only [HeisenbergDatum.Representation.apply_apply, adelicHeisenbergDatum_kVec_coreVec,
-    one_smul, add_comm]
+  simp only [kMean_apply, dataHeisenbergRep_coreVec_add_kVec]
 
 /-- The mean along the frame `k` is invariant under the rational vectors of the core:
 `ℓ_D(ϱ(x⁻¹ ι γ) f) = ℓ_D(f)` for `γ ∈ E^{n₀}`. -/
@@ -195,7 +223,7 @@ theorem kMean_dataHeisenbergRep_kVec [μ.IsAddRightInvariant]
     D.kMean W μ hθ (W.dataHeisenbergRep s (D.kVec b) f) = D.kMean W μ hθ f :=
   HeisenbergDatum.Representation.isotropicMean_apply_map _ _ _ _ b f
 
-/-! ### Uniqueness and existence of the zero term -/
+/-! ### Uniqueness of the zero term and its transformation laws -/
 
 variable {ν₀ : Measure (((n₀ → InfiniteAdeleRing E) × (n₀ → 𝔸ᶠ[E])) ⧸ V₀.rationalVectors.range)}
   [ν₀.IsAddRightInvariant] {ζ₄ ζ₇ : E} (h₄ : IsPrimitiveRoot ζ₄ 4) (h₇ : IsPrimitiveRoot ζ₇ 7)
@@ -203,28 +231,113 @@ variable {ν₀ : Measure (((n₀ → InfiniteAdeleRing E) × (n₀ → 𝔸ᶠ[
 
 omit [IsFiniteMeasure μ] in
 include hθ₀ in
-/-- **The zero term is unique**: a bounded map whose theta values `θ₀(ϱ(y) L f)` are the means
+/-- **The zero term is unique**: for `θ₀` a theta functional of `V₀` for a finite right-invariant
+measure `ν₀` on the core quotient, a bounded map whose theta values `θ₀(ϱ(y) L f)` are the means
 `∫ θ(ϱ(x⁻¹ ι x₀ y + x⁻¹ k b) f) dμ(b)` is the zero term. -/
 theorem eq_zeroTerm [IsFiniteMeasure ν₀] {L : W.spaceOfData s →L[ℂ] W.spaceOfData s₀}
     (hL : ∀ f y, θ₀ (W.dataHeisenbergRep s₀ y (L f)) =
       ∫ q, θ (W.dataHeisenbergRep s (D.coreVec y + D.kVec (Quotient.out q)) f) ∂μ) :
     L = D.zeroTerm W μ θ θ₀ := by
-  have h : ∃ L : W.spaceOfData s →L[ℂ] W.spaceOfData s₀, ∀ f y,
-      θ₀ (W.dataHeisenbergRep s₀ y (L f)) =
-        ∫ q, θ (W.dataHeisenbergRep s (D.coreVec y + D.kVec (Quotient.out q)) f) ∂μ := ⟨L, hL⟩
-  simp only [zeroTerm, h, ↓reduceDIte]
   ext1 f
   refine hθ₀.injective_apply_heisenbergRep (funext fun y ↦ ?_)
   rw [← dataHeisenbergRep_eq]
-  exact (hL f y).trans (h.choose_spec f y).symm
+  exact (hL f y).trans (D.apply_dataHeisenbergRep_zeroTerm_of_exists W μ ⟨L, hL⟩ f y).symm
+
+omit [IsFiniteMeasure μ] in
+include hθ₀ in
+/-- The zero term is equivariant along the core: `ev_D(ϱ(x⁻¹ ι x₀ w) f) = ϱ(w) ev_D f`, for `θ₀`
+a theta functional of `V₀` for a finite right-invariant measure `ν₀` on the core quotient. -/
+theorem zeroTerm_dataHeisenbergRep_coreVec [IsFiniteMeasure ν₀]
+    (w : (n₀ → InfiniteAdeleRing E) × (n₀ → 𝔸ᶠ[E])) (f : W.spaceOfData s) :
+    D.zeroTerm W μ θ θ₀ (W.dataHeisenbergRep s (D.coreVec w) f) =
+      W.dataHeisenbergRep s₀ w (D.zeroTerm W μ θ θ₀ f) := by
+  by_cases h : ∃ L : W.spaceOfData s →L[ℂ] W.spaceOfData s₀, ∀ f y,
+      θ₀ (W.dataHeisenbergRep s₀ y (L f)) =
+        ∫ q, θ (W.dataHeisenbergRep s (D.coreVec y + D.kVec (Quotient.out q)) f) ∂μ
+  · refine hθ₀.injective_apply_heisenbergRep (funext fun y ↦ ?_)
+    beta_reduce
+    rw [← dataHeisenbergRep_eq, HeisenbergDatum.Representation.apply_apply, map_smul,
+      D.apply_dataHeisenbergRep_zeroTerm_of_exists W μ h,
+      D.apply_dataHeisenbergRep_zeroTerm_of_exists W μ h, smul_eq_mul, ← integral_const_mul]
+    refine integral_congr_ae (.of_forall fun q ↦ ?_)
+    beta_reduce
+    -- `ϱ(ι y + k b) ϱ(ι w) = β₀(y, w) ϱ(ι (y + w) + k b)`, as `k` is orthogonal to the core.
+    rw [HeisenbergDatum.Representation.apply_apply, map_smul, HeisenbergDatum.map_add_left,
+      adelicHeisenbergDatum_coreVec_coreVec, adelicHeisenbergDatum_kVec_coreVec, mul_one,
+      smul_eq_mul, map_add, add_right_comm]
+  · rw [zeroTerm, dite_eq_right h]
+    simp
+
+omit [IsFiniteMeasure μ] in
+include hθ hθ₀ in
+/-- The zero term is invariant along the frame `k`: `ev_D(ϱ(x⁻¹ k b) f) = ev_D f`, for a
+right-invariant measure `μ` and `θ₀` a theta functional of `V₀` for a finite right-invariant
+measure `ν₀` on the core quotient. -/
+theorem zeroTerm_dataHeisenbergRep_kVec [μ.IsAddRightInvariant] [IsFiniteMeasure ν₀]
+    (b : (p → InfiniteAdeleRing E) × (p → 𝔸ᶠ[E])) (f : W.spaceOfData s) :
+    D.zeroTerm W μ θ θ₀ (W.dataHeisenbergRep s (D.kVec b) f) = D.zeroTerm W μ θ θ₀ f := by
+  by_cases h : ∃ L : W.spaceOfData s →L[ℂ] W.spaceOfData s₀, ∀ f y,
+      θ₀ (W.dataHeisenbergRep s₀ y (L f)) =
+        ∫ q, θ (W.dataHeisenbergRep s (D.coreVec y + D.kVec (Quotient.out q)) f) ∂μ
+  · refine hθ₀.injective_apply_heisenbergRep (funext fun y ↦ ?_)
+    beta_reduce
+    rw [← dataHeisenbergRep_eq, D.apply_dataHeisenbergRep_zeroTerm_of_exists W μ h,
+      D.apply_dataHeisenbergRep_zeroTerm_of_exists W μ h]
+    simp only [D.dataHeisenbergRep_coreVec_add_kVec W]
+    rw [HeisenbergDatum.Representation.apply_apply_comm, adelicHeisenbergDatum_coreVec_kVec,
+      one_pow, one_smul]
+    exact (W.dataHeisenbergRep s).integral_apply_map_out_apply_map μ
+      (D.adelicHeisenbergDatum_kVec_kVec _ _) (D.apply_dataHeisenbergRep_kVec_of_mem W hθ) b _
+  · rw [zeroTerm, dite_eq_right h]
+    simp
+
+omit [IsFiniteMeasure μ] in
+include hθ hθ₀ in
+/-- **The slices have the mixed law**: for a right-invariant measure `μ` and `θ₀` a theta
+functional of `V₀` for a finite right-invariant measure `ν₀` on the core quotient,
+`(ϱ(x⁻¹(l a + ι x₀ w + k b)) f)[ξ] = ψ(½ j · b*(2ξ + a)) · ϱ(w) f[ξ + a]`. -/
+theorem isMixedLaw_slice [μ.IsAddRightInvariant] [IsFiniteMeasure ν₀] :
+    D.IsMixedLaw W (D.slice W μ θ θ₀) := by
+  intro ξ a w b f
+  set ϱ := W.dataHeisenbergRep s
+  set β := adelicHeisenbergDatum n (W.j / 2) W.half_j_mem_skewAdjoint s
+  set β₁ := adelicHeisenbergDatum p (W.j / 2) W.half_j_mem_skewAdjoint (1 : p → ℤˣ)
+  have h_phase : β (D.lVec ξ) (D.lVec a + D.coreVec w + D.kVec b) = β₁ ξ b := by
+    simp only [β, β₁, HeisenbergDatum.map_add_right, adelicHeisenbergDatum_lVec_lVec,
+      adelicHeisenbergDatum_lVec_coreVec, adelicHeisenbergDatum_lVec_kVec, one_mul]
+  have h_swap : β₁ (ξ + a) b * β (D.kVec b) (D.lVec (ξ + a)) = 1 := by
+    rw [← D.adelicHeisenbergDatum_lVec_kVec (W.j / 2) W.half_j_mem_skewAdjoint (ξ + a) b,
+      HeisenbergDatum.apply_mul_apply_swap]
+  have h_vec : D.kVec b + (D.coreVec w + D.lVec (ξ + a)) =
+      D.lVec ξ + (D.lVec a + D.coreVec w + D.kVec b) := by
+    rw [map_add]
+    abel
+  -- `ϱ(l ξ + (l a + ι w + k b)) = β₁(ξ + a, b) ϱ(k b) ϱ(ι w) ϱ(l (ξ + a))`.
+  have h_op : β₁ (ξ + a) b • ϱ (D.kVec b) (ϱ (D.coreVec w) (ϱ (D.lVec (ξ + a)) f)) =
+      ϱ (D.lVec ξ + (D.lVec a + D.coreVec w + D.kVec b)) f :=
+    calc β₁ (ξ + a) b • ϱ (D.kVec b) (ϱ (D.coreVec w) (ϱ (D.lVec (ξ + a)) f))
+        = β₁ (ξ + a) b • ϱ (D.kVec b) (ϱ (D.coreVec w + D.lVec (ξ + a)) f) := by
+          rw [ϱ.apply_add_of_apply_eq_one (adelicHeisenbergDatum_coreVec_lVec ..)]
+      _ = (β₁ (ξ + a) b * β (D.kVec b) (D.lVec (ξ + a))) •
+            ϱ (D.kVec b + (D.coreVec w + D.lVec (ξ + a))) f := by
+          rw [ϱ.apply_apply, HeisenbergDatum.map_add_right, adelicHeisenbergDatum_kVec_coreVec,
+            one_mul, smul_smul]
+      _ = ϱ (D.lVec ξ + (D.lVec a + D.coreVec w + D.kVec b)) f := by
+          rw [h_swap, one_smul, h_vec]
+  rw [slice_apply, slice_apply, HeisenbergDatum.Representation.apply_apply, h_phase, ← h_op,
+    map_smul, map_smul, D.zeroTerm_dataHeisenbergRep_kVec W μ hθ hθ₀,
+    D.zeroTerm_dataHeisenbergRep_coreVec W μ hθ₀, smul_smul, ← HeisenbergDatum.map_add_left]
+
+/-! ### Existence of the zero term -/
 
 variable [IsProbabilityMeasure ν₀]
 
 include hθ₀ in
-/-- **The mean along `k` factors over products.** Let `e : n₁ ⊕ n₀ ≃ n` split the signs `s` into
-`s₁` and `s₀`, and let `g ∈ G(s)` carry the core coordinates `(0, y)` of `e` to `x⁻¹ ι x₀ y`, that
-is `g • (0, y) = x⁻¹ ι x₀ y`. Then there is a bounded form `c` on the space of data of `s₁` with
-`ℓ_D(ω(g)(w ⊠ v)) = c(w) · θ₀(v)` for `w ∈ 𝒮(s₁)` and `v ∈ 𝒮(V₀)`. -/
+/-- **The mean along `k` factors over products.** Let `θ₀` be a theta functional of `V₀` for a
+right-invariant probability measure `ν₀` on the core quotient, let `e : n₁ ⊕ n₀ ≃ n` split the
+signs `s` into `s₁` and `s₀`, and let `g ∈ G(s)` carry the core coordinates `(0, y)` of `e` to
+`x⁻¹ ι x₀ y`, that is `g • (0, y) = x⁻¹ ι x₀ y`. Then there is a bounded form `c` on the space of
+data of `s₁` with `ℓ_D(ω(g)(w ⊠ v)) = c(w) · θ₀(v)` for `w ∈ 𝒮(s₁)` and `v ∈ 𝒮(V₀)`. -/
 theorem exists_kMean_dataWeilRep_boxProd_eq_mul {n₁ : Type*} [Fintype n₁] [DecidableEq n₁]
     {s₁ : n₁ → ℤˣ} {e : n₁ ⊕ n₀ ≃ n} (hs : s ∘ e = Sum.elim s₁ s₀) {g : adelicUnitaryGroup E s}
     (hg : ∀ y, g • adelicSplitEquiv E e (0, y) = D.coreVec y) :
@@ -232,18 +345,21 @@ theorem exists_kMean_dataWeilRep_boxProd_eq_mul {n₁ : Type*} [Fintype n₁] [D
       D.kMean W μ hθ (W.dataWeilRep s h₄ h₇ g (W.boxProd hs w v)) = c w * θ₀ v := by
   set ℓ := D.kMean W μ hθ
   set ω := W.dataWeilRep s h₄ h₇
-  have h_prod (y : (n₀ → InfiniteAdeleRing E) × (n₀ → 𝔸ᶠ[E])) (w v) :
-      ℓ (W.dataHeisenbergRep s (D.coreVec y) (ω g (W.boxProd hs w v))) =
-        ℓ (ω g (W.boxProd hs w (W.dataHeisenbergRep s₀ y v))) := by
-    rw [← hg, ← dataWeilRep_dataHeisenbergRep, ← boxProd_dataHeisenbergRep,
-      HeisenbergDatum.Representation.zero_apply]
+  -- `ℓ ∘ ω(g)` is invariant under the core lattice, embedded as `(0, γ)`.
+  have hφ (γ : n₀ → E) : ((W.splitOrthogonalSum hs).equiv.toAddEquiv.toAddMonoidHom.comp
+      ((AddMonoidHom.inr _ _).comp V₀.rationalVectors)) γ =
+        adelicSplitEquiv E e (0, V₀.rationalVectors γ) := by
+    rw [← W.splitOrthogonalSum_equiv hs]
+    rfl
+  have h_core : IsLatticeInvariant ((W.splitOrthogonalSum hs).equiv.toAddEquiv.toAddMonoidHom.comp
+      ((AddMonoidHom.inr _ _).comp V₀.rationalVectors)) (ℓ ∘L ω g) := by
+    refine isLatticeInvariant_iff.2 fun γ v ↦ ?_
+    rw [hφ, ContinuousLinearMap.comp_apply, ContinuousLinearMap.comp_apply, ← dataHeisenbergRep_eq,
+      dataWeilRep_dataHeisenbergRep, hg, kMean_dataHeisenbergRep_coreVec_rationalVectors]
   -- For fixed `w`, `v ↦ ℓ (ω(g) (w ⊠ v))` is invariant, so it is a multiple of `θ₀`.
   have h_inv (w) : IsLatticeInvariant V₀.rationalVectors (ℓ ∘L ω g ∘L W.boxProd hs w) := by
-    rw [isLatticeInvariant_iff]
-    intro γ v
-    have := h_prod (V₀.rationalVectors γ) w v
-    rw [D.kMean_dataHeisenbergRep_coreVec_rationalVectors W μ hθ] at this
-    simpa only [ContinuousLinearMap.comp_apply, dataHeisenbergRep_eq] using this.symm
+    rw [boxProd_eq]
+    exact h_core.comp_tmul (W.splitOrthogonalSum hs) (fun γ ↦ ⟨γ, rfl⟩) w
   obtain ⟨v₀, hv₀⟩ := (LinearMap.surjective_iff_ne_zero (f := θ₀.toLinearMap)).mpr
     (fun h ↦ hθ₀.ne_zero (ContinuousLinearMap.coe_injective h)) 1
   rw [ContinuousLinearMap.coe_coe] at hv₀
@@ -256,9 +372,25 @@ theorem exists_kMean_dataWeilRep_boxProd_eq_mul {n₁ : Type*} [Fintype n₁] [D
   simp only [ContinuousLinearMap.comp_apply, ContinuousLinearMap.flip_apply]
   rw [h₁, h₂]
 
+/-- A translate of the vacuum along a splitting `e : n₁ ⊕ n₀ ≃ n` of the signs is the product of
+the translates of the vacua of the two factors: `ϱ(z) vac = ϱ(z₁) vac ⊠ ϱ(z₂) vac`. -/
+private theorem dataHeisenbergRep_adelicSplitEquiv_dataVacuum {n₁ : Type*} [Fintype n₁]
+    [DecidableEq n₁] {s₁ : n₁ → ℤˣ} {e : n₁ ⊕ n₀ ≃ n} (hs : s ∘ e = Sum.elim s₁ s₀)
+    (z₁ : (n₁ → InfiniteAdeleRing E) × (n₁ → 𝔸ᶠ[E]))
+    (z₂ : (n₀ → InfiniteAdeleRing E) × (n₀ → 𝔸ᶠ[E])) :
+    W.dataHeisenbergRep s (adelicSplitEquiv E e (z₁, z₂)) (W.dataVacuum s) =
+      W.boxProd hs (W.dataHeisenbergRep s₁ z₁ (W.dataVacuum s₁))
+        (W.dataHeisenbergRep s₀ z₂ (W.dataVacuum s₀)) := by
+  rw [boxProd_eq, ← W.splitOrthogonalSum_equiv hs, dataHeisenbergRep_eq, dataHeisenbergRep_eq,
+    dataHeisenbergRep_eq, dataVacuum_eq, dataVacuum_eq, dataVacuum_eq]
+  exact (W.splitOrthogonalSum hs).heisenbergRep_equiv_vacuum (μ := W.vacuumMeasure n)
+    (μ₁ := W.vacuumMeasure n₁) (μ₂ := W.vacuumMeasure n₀) z₁ z₂
+
 include h₄ h₇ hθ hθ₀ in
-/-- The zero term exists: there is a bounded map `L : 𝒮(V) → 𝒮(V₀)` whose theta values
-`θ₀(ϱ(y) L f)` are the means `∫ θ(ϱ(x⁻¹ ι x₀ y + x⁻¹ k b) f) dμ(b)`. -/
+/-- The zero term exists: for a finite `μ` and `θ₀` a theta functional of `V₀` for a
+right-invariant probability measure `ν₀` on the core quotient, there is a bounded map
+`L : 𝒮(V) → 𝒮(V₀)` whose theta values `θ₀(ϱ(y) L f)` are the means
+`∫ θ(ϱ(x⁻¹ ι x₀ y + x⁻¹ k b) f) dμ(b)`. -/
 theorem exists_zeroTerm :
     ∃ L : W.spaceOfData s →L[ℂ] W.spaceOfData s₀, ∀ f y,
       θ₀ (W.dataHeisenbergRep s₀ y (L f)) =
@@ -304,24 +436,23 @@ theorem exists_zeroTerm :
   rw [← dataHeisenbergRep_eq, ← dataVacuum_eq]
   simp only [ContinuousLinearMap.comp_apply, K, ContinuousAddEquiv.symm_apply_apply, map_smul,
     smul_eq_mul]
-  rw [← hg, ← dataWeilRep_dataHeisenbergRep, ← W.boxProd_dataVacuum hs,
-    ← boxProd_dataHeisenbergRep, ← boxProd_dataHeisenbergRep,
-    HeisenbergDatum.Representation.zero_apply, hc]
+  rw [dataHeisenbergRep_adelicSplitEquiv_dataVacuum W hs, ← hg, ← dataWeilRep_dataHeisenbergRep,
+    ← boxProd_dataHeisenbergRep, HeisenbergDatum.Representation.zero_apply, hc]
 
 include h₄ h₇ hθ hθ₀
 
 /-- The theta values of the zero term are the means of the theta values along the frame `k`:
-`θ₀(ϱ(y) ev_D f) = ∫ θ(ϱ(x⁻¹ ι x₀ y + x⁻¹ k b) f) dμ(b)`. -/
+`θ₀(ϱ(y) ev_D f) = ∫ θ(ϱ(x⁻¹ ι x₀ y + x⁻¹ k b) f) dμ(b)`, for a finite `μ` and `θ₀` a theta
+functional of `V₀` for a right-invariant probability measure `ν₀` on the core quotient. -/
 theorem apply_dataHeisenbergRep_zeroTerm (f : W.spaceOfData s)
     (y : (n₀ → InfiniteAdeleRing E) × (n₀ → 𝔸ᶠ[E])) :
     θ₀ (W.dataHeisenbergRep s₀ y (D.zeroTerm W μ θ θ₀ f)) =
-      ∫ q, θ (W.dataHeisenbergRep s (D.coreVec y + D.kVec (Quotient.out q)) f) ∂μ := by
-  have h := D.exists_zeroTerm W μ hθ h₄ h₇ hθ₀
-  simp only [zeroTerm, h, ↓reduceDIte]
-  exact h.choose_spec f y
+      ∫ q, θ (W.dataHeisenbergRep s (D.coreVec y + D.kVec (Quotient.out q)) f) ∂μ :=
+  D.apply_dataHeisenbergRep_zeroTerm_of_exists W μ (D.exists_zeroTerm W μ hθ h₄ h₇ hθ₀) f y
 
-/-- **Existence and uniqueness of the zero term**: there is exactly one bounded linear map
-`ev_D : 𝒮(V) → 𝒮(V₀)` whose theta values `θ₀(ϱ(y) ev_D f)` are the means
+/-- **Existence and uniqueness of the zero term**: for a finite `μ` and `θ₀` a theta functional
+of `V₀` for a right-invariant probability measure `ν₀` on the core quotient, there is exactly one
+bounded linear map `ev_D : 𝒮(V) → 𝒮(V₀)` whose theta values `θ₀(ϱ(y) ev_D f)` are the means
 `∫ θ(ϱ(x⁻¹ ι x₀ y + x⁻¹ k b) f) dμ(b)` over `b ∈ 𝔸^p / E^p`. -/
 theorem existsUnique_zeroTerm :
     ∃! L : W.spaceOfData s →L[ℂ] W.spaceOfData s₀, ∀ f y,
@@ -331,66 +462,14 @@ theorem existsUnique_zeroTerm :
     fun _ hL ↦ D.eq_zeroTerm W μ hθ₀ hL⟩
 
 /-- The theta values of the zero term are the mean `ℓ_D` of `θ` along the frame `k` at
-`ϱ(x⁻¹ ι x₀ y) f`. -/
+`ϱ(x⁻¹ ι x₀ y) f`, for a finite `μ` and `θ₀` a theta functional of `V₀` for a right-invariant
+probability measure `ν₀` on the core quotient. -/
 theorem apply_dataHeisenbergRep_zeroTerm_eq_kMean (f : W.spaceOfData s)
     (y : (n₀ → InfiniteAdeleRing E) × (n₀ → 𝔸ᶠ[E])) :
     θ₀ (W.dataHeisenbergRep s₀ y (D.zeroTerm W μ θ θ₀ f)) =
       D.kMean W μ hθ (W.dataHeisenbergRep s (D.coreVec y) f) := by
   rw [D.apply_dataHeisenbergRep_zeroTerm W μ hθ h₄ h₇ hθ₀,
     D.integral_apply_dataHeisenbergRep_coreVec_add_kVec W μ hθ]
-
-/-- The zero term is equivariant along the core: `ev_D(ϱ(x⁻¹ ι x₀ w) f) = ϱ(w) ev_D f`. -/
-theorem zeroTerm_dataHeisenbergRep_coreVec (w : (n₀ → InfiniteAdeleRing E) × (n₀ → 𝔸ᶠ[E]))
-    (f : W.spaceOfData s) :
-    D.zeroTerm W μ θ θ₀ (W.dataHeisenbergRep s (D.coreVec w) f) =
-      W.dataHeisenbergRep s₀ w (D.zeroTerm W μ θ θ₀ f) := by
-  refine hθ₀.injective_apply_heisenbergRep (funext fun y ↦ ?_)
-  beta_reduce
-  rw [← dataHeisenbergRep_eq, HeisenbergDatum.Representation.apply_apply, map_smul,
-    D.apply_dataHeisenbergRep_zeroTerm_eq_kMean W μ hθ h₄ h₇ hθ₀,
-    D.apply_dataHeisenbergRep_zeroTerm_eq_kMean W μ hθ h₄ h₇ hθ₀,
-    HeisenbergDatum.Representation.apply_apply, map_smul, map_add,
-    adelicHeisenbergDatum_coreVec_coreVec]
-
-/-- The zero term is invariant along the frame `k`: `ev_D(ϱ(x⁻¹ k b) f) = ev_D f`, for a
-right-invariant measure `μ`. -/
-theorem zeroTerm_dataHeisenbergRep_kVec [μ.IsAddRightInvariant]
-    (b : (p → InfiniteAdeleRing E) × (p → 𝔸ᶠ[E])) (f : W.spaceOfData s) :
-    D.zeroTerm W μ θ θ₀ (W.dataHeisenbergRep s (D.kVec b) f) = D.zeroTerm W μ θ θ₀ f := by
-  refine hθ₀.injective_apply_heisenbergRep (funext fun y ↦ ?_)
-  beta_reduce
-  rw [← dataHeisenbergRep_eq, D.apply_dataHeisenbergRep_zeroTerm_eq_kMean W μ hθ h₄ h₇ hθ₀,
-    D.apply_dataHeisenbergRep_zeroTerm_eq_kMean W μ hθ h₄ h₇ hθ₀,
-    HeisenbergDatum.Representation.apply_apply_comm, adelicHeisenbergDatum_coreVec_kVec, one_pow,
-    one_smul, kMean_dataHeisenbergRep_kVec]
-
-include h₄ h₇ hθ hθ₀ in
-/-- **The slices have the mixed law**: for a right-invariant measure `μ`,
-`(ϱ(x⁻¹(l a + ι x₀ w + k b)) f)[ξ] = ψ(½ j · b*(2ξ + a)) · ϱ(w) f[ξ + a]`. -/
-theorem isMixedLaw_slice [μ.IsAddRightInvariant] :
-    D.IsMixedLaw W (D.slice W μ θ θ₀) := by
-  intro ξ a w b f
-  set ϱ := W.dataHeisenbergRep s
-  set β := adelicHeisenbergDatum n (W.j / 2) W.half_j_mem_skewAdjoint s
-  set β₁ := adelicHeisenbergDatum p (W.j / 2) W.half_j_mem_skewAdjoint (1 : p → ℤˣ)
-  -- `ϱ(l ξ) ϱ(l a + ι w + k b) = β₁(ξ, b) β₁(ξ + a, b) ϱ(k b) ϱ(ι w) ϱ(l (ξ + a))`.
-  have h_phase : β (D.lVec ξ) (D.lVec a + D.coreVec w + D.kVec b) = β₁ ξ b := by
-    simp only [β, β₁, HeisenbergDatum.map_add_right, adelicHeisenbergDatum_lVec_lVec,
-      adelicHeisenbergDatum_lVec_coreVec, adelicHeisenbergDatum_lVec_kVec, one_mul]
-  have h_swap : β (D.kVec b) (D.lVec (ξ + a)) * β₁ (ξ + a) b = 1 := by
-    rw [← D.adelicHeisenbergDatum_lVec_kVec (W.j / 2) W.half_j_mem_skewAdjoint (ξ + a) b,
-      HeisenbergDatum.apply_mul_apply_swap]
-  have h_op : ϱ (D.lVec ξ + (D.lVec a + D.coreVec w + D.kVec b)) f =
-      β₁ (ξ + a) b • ϱ (D.kVec b) (ϱ (D.coreVec w) (ϱ (D.lVec (ξ + a)) f)) := by
-    rw [ϱ.apply_apply (D.coreVec w) (D.lVec (ξ + a)), adelicHeisenbergDatum_coreVec_lVec, one_smul,
-      ϱ.apply_apply (D.kVec b), HeisenbergDatum.map_add_right,
-      adelicHeisenbergDatum_kVec_coreVec, one_mul, smul_smul, mul_comm, h_swap, one_smul, map_add]
-    congr 2
-    abel
-  rw [slice_apply, slice_apply, HeisenbergDatum.Representation.apply_apply, h_phase, h_op,
-    map_smul, map_smul, D.zeroTerm_dataHeisenbergRep_kVec W μ hθ h₄ h₇ hθ₀,
-    D.zeroTerm_dataHeisenbergRep_coreVec W μ hθ h₄ h₇ hθ₀, smul_smul,
-    ← HeisenbergDatum.map_add_left]
 
 end IsotropicSplitting
 

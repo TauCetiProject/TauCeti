@@ -9,6 +9,7 @@ public import TauCeti.Analysis.HeisenbergModel.SkewHermitian
 public import TauCeti.NumberTheory.NumberField.CMField.AddChar
 public import TauCeti.Algebra.Star.SelfAdjoint
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.MulVec
+import TauCeti.LinearAlgebra.Matrix.DotProduct
 
 /-!
 # The adelic Heisenberg datum of a CM field
@@ -252,11 +253,20 @@ section MulVec
 
 variable {m n : Type*} [Fintype m] [Fintype n] [DecidableEq n]
 
-/-- Moving `N` across the hermitian dot product: `(N v)* (M u) = v* (Nᴴ M) u`. -/
-private theorem star_mulVec_dotProduct_mulVec {R k l l' : Type*} [Semiring R] [StarRing R]
-    [Fintype k] [Fintype l] [Fintype l'] (N : Matrix k l' R) (M : Matrix k l R) (v : l' → R)
-    (u : l → R) : star (N *ᵥ v) ⬝ᵥ M *ᵥ u = star v ⬝ᵥ (Nᴴ * M) *ᵥ u := by
-  rw [star_mulVec, ← dotProduct_mulVec, mulVec_mulVec]
+/-- The datum `β_s(M u, N v)` through the matrices `N_∞* diag(s) M_∞` and `N_f* M_f`:
+it is `ψ_∞(t · v_∞* (N_∞* diag(s) M_∞) u_∞) · ψ_f(t · v_f* (N_f* M_f) u_f)`. -/
+private theorem adelicHeisenbergDatum_adelicMulVec_apply {m' : Type*} [Fintype m'] (t : E)
+    (ht : t ∈ skewAdjoint E) (s : n → ℤˣ)
+    (M : Matrix n m (InfiniteAdeleRing E) × Matrix n m 𝔸ᶠ[E])
+    (N : Matrix n m' (InfiniteAdeleRing E) × Matrix n m' 𝔸ᶠ[E])
+    (u : (m → InfiniteAdeleRing E) × (m → 𝔸ᶠ[E]))
+    (v : (m' → InfiniteAdeleRing E) × (m' → 𝔸ᶠ[E])) :
+    adelicHeisenbergDatum n t ht s (M.adelicMulVec u) (N.adelicMulVec v) =
+      infiniteAdeleAddChar E (algebraMap E _ t *
+        (star v.1 ⬝ᵥ (N.1ᴴ * diagonal (fun i ↦ ((s i : ℤ) : InfiniteAdeleRing E)) * M.1) *ᵥ u.1)) *
+      finiteAdeleAddChar E (algebraMap E _ t * (star v.2 ⬝ᵥ (N.2ᴴ * M.2) *ᵥ u.2)) := by
+  rw [adelicHeisenbergDatum_apply, Prod.adelicMulVec_apply, Prod.adelicMulVec_apply,
+    star_dotProduct_conjTranspose_mul_mul_mulVec, star_dotProduct_conjTranspose_mul_mulVec]
 
 /-- **Orthogonal adelic matrices**: if `N_∞* diag(s) M_∞ = 0` and `N_f* M_f = 0`, then
 `β_s(M u, N v) = 1`. -/
@@ -267,8 +277,7 @@ theorem adelicHeisenbergDatum_adelicMulVec_eq_one {m' : Type*} [Fintype m'] (t :
     (h₂ : N.2ᴴ * M.2 = 0) (u : (m → InfiniteAdeleRing E) × (m → 𝔸ᶠ[E]))
     (v : (m' → InfiniteAdeleRing E) × (m' → 𝔸ᶠ[E])) :
     adelicHeisenbergDatum n t ht s (M.adelicMulVec u) (N.adelicMulVec v) = 1 := by
-  rw [adelicHeisenbergDatum_apply, Prod.adelicMulVec_apply, Prod.adelicMulVec_apply, mulVec_mulVec,
-    star_mulVec_dotProduct_mulVec, star_mulVec_dotProduct_mulVec, ← Matrix.mul_assoc, h₁, h₂]
+  rw [adelicHeisenbergDatum_adelicMulVec_apply, h₁, h₂]
   simp
 
 variable [DecidableEq m]
@@ -282,9 +291,7 @@ theorem adelicHeisenbergDatum_adelicMulVec (t : E) (ht : t ∈ skewAdjoint E) {s
     (h₂ : N.2ᴴ * M.2 = 1) (u v : (m → InfiniteAdeleRing E) × (m → 𝔸ᶠ[E])) :
     adelicHeisenbergDatum n t ht s (M.adelicMulVec u) (N.adelicMulVec v) =
       adelicHeisenbergDatum m t ht σ u v := by
-  rw [adelicHeisenbergDatum_apply, adelicHeisenbergDatum_apply, Prod.adelicMulVec_apply,
-    Prod.adelicMulVec_apply, mulVec_mulVec, star_mulVec_dotProduct_mulVec,
-    star_mulVec_dotProduct_mulVec, ← Matrix.mul_assoc, h₁, h₂, one_mulVec]
+  rw [adelicHeisenbergDatum_adelicMulVec_apply, h₁, h₂, one_mulVec, adelicHeisenbergDatum_apply]
 
 end MulVec
 

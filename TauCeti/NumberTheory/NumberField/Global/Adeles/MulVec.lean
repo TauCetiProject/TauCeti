@@ -22,6 +22,10 @@ and `M_f`.
 ## Main definitions
 
 * `Prod.adelicMulVec`: the continuous additive map `u ↦ M u` of a pair of adelic matrices.
+
+## Main results
+
+* `Prod.adelicMulVec_apply`: `M u = (M_∞ *ᵥ u_∞, M_f *ᵥ u_f)`.
 -/
 
 public section
@@ -40,6 +44,8 @@ def adelicMulVec (M : Matrix n m (InfiniteAdeleRing E) × Matrix n m 𝔸ᶠ[E])
     ((m → InfiniteAdeleRing E) × (m → 𝔸ᶠ[E])) →ₜ+ ((n → InfiniteAdeleRing E) × (n → 𝔸ᶠ[E])) :=
   (M.1.smulVecHom (InfiniteAdeleRing E)).prodMap (M.2.smulVecHom 𝔸ᶠ[E])
 
+/-- Applying the adelic matrix action is ordinary matrix-vector multiplication in each component:
+`M u = (M_∞ *ᵥ u_∞, M_f *ᵥ u_f)`. -/
 @[simp]
 theorem adelicMulVec_apply (M : Matrix n m (InfiniteAdeleRing E) × Matrix n m 𝔸ᶠ[E])
     (u : (m → InfiniteAdeleRing E) × (m → 𝔸ᶠ[E])) :
