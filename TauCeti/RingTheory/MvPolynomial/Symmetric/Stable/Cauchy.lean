@@ -241,9 +241,12 @@ theorem map_omega_map_lof_stableCauchy :
   -- `C′ₙ = (id ⊗ ωₙ)(Cₙ)` in degree `n`, and `lof ∘ ωₙ = ω ∘ lof` moves `ω` past the inclusion.
   rw [← lTensor_stableOmega_stableCauchy, ← LinearMap.comp_apply, LinearMap.map_comp_lTensor,
     ← SymmetricFunction.omega_comp_lof, ← LinearMap.lTensor_comp_map, LinearMap.comp_apply]
-  -- `toLinearMap_map` identifies the algebra map `id ⊗ ω` with `AlgebraTensorModule.map id ω`,
-  -- which is `LinearMap.lTensor _ ω` by definition (`TensorProduct.AlgebraTensorModule.map_eq`).
-  exact LinearMap.congr_fun (Algebra.TensorProduct.toLinearMap_map _ _) _
+  -- The algebra map `id ⊗ ω` and `LinearMap.lTensor _ ω` agree on pure tensors, hence everywhere.
+  induction TensorProduct.map (DirectSum.lof R ℕ (fun i => stableSymmetricSubmodule R i) n)
+      (DirectSum.lof R ℕ (fun i => stableSymmetricSubmodule R i) n) (stableCauchy R n)
+      using TensorProduct.inductionOn with
+  | tmul a b => simp
+  | add x y hx hy => simp [hx, hy]
 
 /-- **The `h ⊗ m` form of the Cauchy element**: `Cₙ = ∑_{λ ⊢ n} h_λ ⊗ m_λ`, since the complete
 homogeneous products `h_λ` and the monomial symmetric functions `m_λ` are dual for the Hall inner
