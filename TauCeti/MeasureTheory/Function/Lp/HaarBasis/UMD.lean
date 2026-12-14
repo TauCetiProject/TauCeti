@@ -126,9 +126,8 @@ private theorem sum_range_haarFun_indicator (s : Finset ℕ) (hs : 0 ∉ s)
       ∑ k ∈ s, haarFun k x • v k := by
   classical
   have hsub : s ⊆ Finset.Ico 1 (s.sup id + 1) := by
-    intro k hk
-    exact Finset.mem_Ico.mpr ⟨by have := ne_of_mem_of_not_mem hk hs; omega,
-      Nat.lt_succ_of_le (Finset.le_sup (f := id) hk)⟩
+    simpa [Nat.Ico_succ_left_eq_erase_Ico, Finset.subset_erase] using
+      And.intro (Finset.subset_range_sup_succ s) hs
   have h := Finset.sum_subset hsub (f := fun k ↦
     if k ∈ s then haarFun k x • v k else 0) (by intro k _ hk; simp [hk])
   calc
@@ -172,7 +171,7 @@ theorem _root_.TauCeti.UMD.CubeBound.eLpNorm_sum_haarFun_smul_le
 /-- Finite contractive multipliers of the Haar coefficients of a mean-zero Bochner
 function have norm at most its UMD cube bound times the input norm. No common
 phase or common cutoff is required within a generation. -/
-theorem _root_.TauCeti.UMD.CubeBound.eLpNorm_sum_haarCoeff_le
+theorem _root_.TauCeti.UMD.CubeBound.eLpNorm_sum_haarFun_smul_smul_haarCoeff_le
     (hC : UMD.CubeBound 𝕜 E p C) (hp1 : 1 ≤ p) (hp : p ≠ ∞)
     {f : I → E} (hf : MemLp f p) (hmean : ∫ x, f x = 0)
     (s : Finset ℕ) (hs : 0 ∉ s) (a : ℕ → 𝕜) (ha : ∀ k ∈ s, ‖a k‖ ≤ 1) :
@@ -181,9 +180,8 @@ theorem _root_.TauCeti.UMD.CubeBound.eLpNorm_sum_haarCoeff_le
   classical
   let t := Finset.Ico 1 (s.sup id + 1)
   have hsub : s ⊆ t := by
-    intro k hk
-    exact Finset.mem_Ico.mpr ⟨by have := ne_of_mem_of_not_mem hk hs; omega,
-      Nat.lt_succ_of_le (Finset.le_sup (f := id) hk)⟩
+    simpa [t, Nat.Ico_succ_left_eq_erase_Ico, Finset.subset_erase] using
+      And.intro (Finset.subset_range_sup_succ s) hs
   have h := hC.eLpNorm_sum_haarFun_smul_le hp1 hp t (by simp [t])
     (haarCoeff f) (fun k ↦ if k ∈ s then a k else 0)
     (by intro k _; split_ifs with hk <;> simp [ha, hk])
