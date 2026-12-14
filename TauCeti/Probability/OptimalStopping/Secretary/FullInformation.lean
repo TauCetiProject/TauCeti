@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Probability.Independence.Basic
 public import Mathlib.Probability.Process.HittingTime
-import TauCeti.Analysis.MeanInequalities
+import TauCeti.Analysis.MeanInequalities.ProdOneAdd
 import TauCeti.Probability.Cdf
 import TauCeti.Probability.Process.StoppedValue
 
@@ -20,14 +20,14 @@ largest of all `n + 1`. The laws of the observations are known and may differ fr
 
 For independent observations whose laws, except possibly that of `X 0`, have no atoms, some
 stopping time of the natural filtration wins with probability at least `(n / (n + 1)) ^ n`. The
-stopping time is a single-level rule: for a well-chosen level `z`, stop at the first observation
-above `z`, or at the last one if there is none. Such a rule wins whenever exactly one observation
+proof uses a single-level rule: for a well-chosen level `z`, stop at the first observation above
+`z`, or at the last one if there is none. Such a rule wins whenever exactly one observation
 exceeds `z`. With `F i z = P(X i ≤ z)`, the level is chosen so that the
 odds `(1 - F i z) / F i z` of the observations `X 1, …, X n` sum to one. The probability that
 exactly one of them exceeds `z` then equals the probability `A = ∏ F i z` that none of them does,
 so whatever `X 0` does, exactly one observation of all `n + 1` exceeds `z` with probability `A`.
-Since the odds sum to one, the inequality of arithmetic and geometric means gives
-`A ≥ (n / (n + 1)) ^ n`.
+Since the odds sum to one, the inequality of arithmetic and geometric means
+(`Real.prod_one_add_le_one_add_div_card_pow`) gives `A ≥ (n / (n + 1)) ^ n`.
 
 ## Main results
 
@@ -51,6 +51,14 @@ open Filter MeasureTheory ProbabilityTheory Set Topology
 
 namespace TauCeti
 
+/-- The `k`-th factor of `∏ j, (if j = k then a j else b j)` is `a k`, and every other one is
+`b j`. -/
+private lemma prod_ite_eq_mul_prod_erase {ι : Type*} [Fintype ι] [DecidableEq ι] {M : Type*}
+    [CommMonoid M] (a b : ι → M) (k : ι) :
+    ∏ j, (if j = k then a j else b j) = a k * ∏ j ∈ Finset.univ.erase k, b j := by
+  rw [← Finset.mul_prod_erase _ _ (Finset.mem_univ k), ite_eq_left rfl,
+    Finset.prod_congr rfl fun j hj ↦ ite_eq_right (Finset.ne_of_mem_erase hj)]
+
 /-- When `G i ≤ 1 / 2` for one index `i`, the probability that exactly one of independent events
 of probabilities `1 - G j` occurs is at least the probability that none occurs. -/
 private lemma prod_le_sum_prod_ite {ι : Type*} [Fintype ι] [DecidableEq ι] {G : ι → ℝ}
@@ -59,9 +67,7 @@ private lemma prod_le_sum_prod_ite {ι : Type*} [Fintype ι] [DecidableEq ι] {G
   have hnonneg (k : ι) : 0 ≤ ∏ j, (if j = k then 1 - G j else G j) :=
     Finset.prod_nonneg fun j _ ↦ by split_ifs <;> linarith [h0 j, h1 j]
   refine le_trans ?_ (Finset.single_le_sum (fun k _ ↦ hnonneg k) (Finset.mem_univ i))
-  rw [← Finset.mul_prod_erase _ _ (Finset.mem_univ i), ← Finset.mul_prod_erase _ _
-    (Finset.mem_univ i), ite_eq_left rfl, Finset.prod_congr rfl fun j hj ↦
-      ite_eq_right (Finset.ne_of_mem_erase hj)]
+  rw [prod_ite_eq_mul_prod_erase, ← Finset.mul_prod_erase _ _ (Finset.mem_univ i)]
   exact mul_le_mul_of_nonneg_right (by linarith) (Finset.prod_nonneg fun j _ ↦ h0 j)
 
 /-- **The level.** For continuous functions `G i` with values in `[0, 1]`, all tending to `1` at
@@ -126,23 +132,23 @@ private lemma pow_le_prod_of_sum_prod_ite_eq {ι : Type*} [Fintype ι] [Decidabl
   have hP : 0 < ∏ j, g j := Finset.prod_pos fun j _ ↦ hg j
   -- Each term of the sum is the odds of `k` times the product.
   have hterm (k : ι) : ∏ j, (if j = k then 1 - g j else g j) = (1 / g k - 1) * ∏ j, g j := by
-    rw [← Finset.mul_prod_erase _ _ (Finset.mem_univ k), ← Finset.mul_prod_erase _ g
-      (Finset.mem_univ k), ite_eq_left rfl, Finset.prod_congr rfl fun j hj ↦
-        ite_eq_right (Finset.ne_of_mem_erase hj), ← mul_assoc]
+    rw [prod_ite_eq_mul_prod_erase, ← Finset.mul_prod_erase _ g (Finset.mem_univ k), ← mul_assoc]
     congr 1
     field_simp [(hg k).ne']
   simp_rw [hterm, ← Finset.sum_mul] at h
-  have hsum : ∑ k, 1 / g k = Fintype.card ι + 1 := by
-    have := mul_right_cancel₀ hP.ne' (h.trans (one_mul _).symm)
-    rw [Finset.sum_sub_distrib] at this
-    simp only [Finset.sum_const, Finset.card_univ, nsmul_eq_mul, mul_one] at this
-    linarith
-  have hamgm := Real.prod_le_sum_div_card_pow Finset.univ (fun k ↦ 1 / g k)
-    fun k _ ↦ (one_div_pos.2 (hg k)).le
-  rw [hsum, Finset.card_univ, Finset.prod_div_distrib, Finset.prod_const_one] at hamgm
+  -- The odds `1 / g k - 1` sum to one.
+  have hamgm := Real.prod_one_add_le_one_add_div_card_pow (s := Finset.univ)
+    (fun k _ ↦ by linarith [one_div_pos.2 (hg k)])
+    (mul_right_cancel₀ hP.ne' (h.trans (one_mul _).symm)).le
+  simp only [add_sub_cancel, Finset.card_univ, Finset.prod_div_distrib,
+    Finset.prod_const_one] at hamgm
   calc ((Fintype.card ι : ℝ) / (Fintype.card ι + 1)) ^ Fintype.card ι
-      = ((((Fintype.card ι : ℝ) + 1) / Fintype.card ι) ^ Fintype.card ι)⁻¹ := by
-        rw [← inv_pow, inv_div]
+      = ((1 + 1 / (Fintype.card ι : ℝ)) ^ Fintype.card ι)⁻¹ := by
+        rcases eq_or_ne (Fintype.card ι) 0 with h0 | h0
+        · simp [h0]
+        · rw [← inv_pow]
+          congr 1
+          field_simp
     _ ≤ (1 / ∏ j, g j)⁻¹ := inv_anti₀ (by positivity) hamgm
     _ = ∏ j, g j := by rw [one_div, inv_inv]
 
@@ -212,7 +218,8 @@ Theorem 1.1). Let `X 0, …, X n` be independent strongly measurable real random
 `X 1, …, X n` have no atoms. Then some stopping time `τ ≤ n` of the natural filtration of `X`
 selects the largest of `X 0, …, X n` with probability at least `(n / (n + 1)) ^ n`.
 
-The stopping time stops at the first observation above a level `z`, or at `n`. -/
+The proof takes the rule that stops at the first observation above a suitable level `z`, or at
+`n`. -/
 theorem exists_stoppingTime_pow_le_bestChoice {Ω : Type*} {m0 : MeasurableSpace Ω}
     {μ : Measure Ω} {n : ℕ} {X : ℕ → Ω → ℝ} (hX : ∀ i, StronglyMeasurable (X i))
     (hindep : iIndepFun (fun i : Fin (n + 1) ↦ X i) μ)
