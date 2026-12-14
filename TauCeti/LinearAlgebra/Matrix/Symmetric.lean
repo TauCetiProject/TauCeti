@@ -19,6 +19,7 @@ import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.Ring
 import TauCeti.Algebra.BigOperators.Finset.OffDiagonal
+import TauCeti.Data.Matrix.DotProduct
 
 /-!
 # Quadratic forms, idempotents, and the number of symmetric matrices
@@ -69,6 +70,7 @@ preserves the star-bilinear pairing: `(J *ᵥ v) ⬝ᵥ G *ᵥ star (J *ᵥ v) =
 
 * `Matrix.isSymm_vecMulVec_self`: the outer product `v vᵀ` of a vector with itself is symmetric.
 * `Matrix.IsSymm.mul_mul_transpose`: a congruence `P A Pᵀ` of a symmetric matrix is symmetric.
+* `Matrix.IsSymm.inv_transpose_mul_mul`: if `A` is symmetric, then so is `(Fᵀ A F)⁻¹`.
 * `Matrix.isSymm_mul_nonsing_inv_of_transpose_mul_eq`: `N M⁻¹` is symmetric when `Mᵀ N` is.
 * `Matrix.IsSymm.add_dotProduct_mulVec_add` and `Matrix.IsSymm.sub_dotProduct_mulVec_sub`: the
   polarization identities for a symmetric matrix.
@@ -119,6 +121,12 @@ theorem IsSymm.mul_mul_transpose {m n R : Type*} [Fintype n] [NonUnitalCommSemir
     {A : Matrix n n R} (hA : A.IsSymm) (P : Matrix m n R) : (P * A * Pᵀ).IsSymm := by
   rw [IsSymm, transpose_mul, transpose_mul, transpose_transpose, hA.eq, Matrix.mul_assoc]
 
+/-- If `A` is symmetric, then so is `(Fᵀ A F)⁻¹`. -/
+theorem IsSymm.inv_transpose_mul_mul {m n R : Type*} [Fintype n] [Fintype m] [DecidableEq m]
+    [CommRing R] {A : Matrix n n R} (hA : A.IsSymm) (F : Matrix n m R) :
+    ((Fᵀ * A * F)⁻¹).IsSymm := by
+  simpa only [transpose_transpose] using (hA.mul_mul_transpose Fᵀ).inv
+
 /-- If `Mᵀ N` is symmetric, then so is `N M⁻¹`. For a frame `M + i N` of a Lagrangian subspace
 of `ℂⁿ` with invertible `M`, this is the symmetric matrix whose graph is the Lagrangian. When `M`
 is singular, `M⁻¹ = 0`. -/
@@ -139,7 +147,7 @@ theorem isSymm_mul_nonsing_inv_of_transpose_mul_eq {n R : Type*} [Fintype n] [De
 theorem IsSymm.add_dotProduct_mulVec_add {ι R : Type*} [Fintype ι] [CommSemiring R]
     {A : Matrix ι ι R} (hA : A.IsSymm) (x y : ι → R) :
     (x + y) ⬝ᵥ A *ᵥ (x + y) = x ⬝ᵥ A *ᵥ x + y ⬝ᵥ A *ᵥ y + 2 * (x ⬝ᵥ A *ᵥ y) := by
-  rw [mulVec_add, add_dotProduct, dotProduct_add, dotProduct_add,
+  rw [Matrix.add_dotProduct_mulVec_add, hA.eq, add_mulVec, dotProduct_add,
     hA.dotProduct_mulVec_comm (x := y) (y := x)]
   ring
 

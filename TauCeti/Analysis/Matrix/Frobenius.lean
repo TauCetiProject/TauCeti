@@ -562,19 +562,20 @@ theorem frobenius_norm_sq_eq_sum_normSq (A : Matrix m n ℂ) :
     ‖A‖ ^ 2 = ∑ i, ∑ j, Complex.normSq (A i j) := by
   simpa only [Complex.normSq_eq_norm_sq] using A.frobenius_norm_sq_eq_sum_norm_sq
 
+/-- Conjugation `A ↦ Uᴴ * A * U` by a unitary matrix `U` preserves the Frobenius norm. -/
+@[simp↓]
+theorem frobenius_norm_conj_unitary {ι : Type*} [Fintype ι] [DecidableEq ι]
+    (U A : Matrix ι ι 𝕜) (hU : U ∈ Matrix.unitaryGroup ι 𝕜) :
+    ‖Uᴴ * A * U‖ = ‖A‖ := by
+  simpa only [UnitaryGroup.inv_val, Subtype.coe_mk, star_eq_conjTranspose,
+    conjTranspose_conjTranspose] using
+    UnitaryGroup.frobenius_norm_conj (⟨U, hU⟩ : Matrix.unitaryGroup ι 𝕜)⁻¹ A
+
 /-- Unitary conjugation preserves the squared Frobenius norm. -/
 theorem frobenius_norm_sq_conj_unitary {ι : Type*} [Fintype ι] [DecidableEq ι]
     (U A : Matrix ι ι 𝕜) (hU : U ∈ Matrix.unitaryGroup ι 𝕜) :
     ‖Uᴴ * A * U‖ ^ 2 = ‖A‖ ^ 2 := by
-  simpa only [UnitaryGroup.inv_val, Subtype.coe_mk, star_eq_conjTranspose,
-    conjTranspose_conjTranspose, real_inner_self_eq_norm_sq] using
-    UnitaryGroup.frobenius_real_inner_conj (⟨U, hU⟩ : Matrix.unitaryGroup ι 𝕜)⁻¹ A A
-
-/-- Conjugation `A ↦ Uᴴ * A * U` by a unitary matrix `U` preserves the Frobenius norm. -/
-@[simp↓]
-theorem frobenius_norm_conj_unitary {ι : Type*} [Fintype ι] [DecidableEq ι]
-    (U A : Matrix ι ι 𝕜) (hU : U ∈ Matrix.unitaryGroup ι 𝕜) : ‖Uᴴ * A * U‖ = ‖A‖ :=
-  (sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _)).1 (frobenius_norm_sq_conj_unitary U A hU)
+  rw [frobenius_norm_conj_unitary U A hU]
 
 /-- A unitary matrix has squared Frobenius norm `card ι`. -/
 theorem frobenius_norm_sq_of_mem_unitaryGroup {ι : Type*} [Fintype ι] [DecidableEq ι]
@@ -593,7 +594,7 @@ theorem frobenius_norm_of_mem_unitaryGroup {ι : Type*} [Fintype ι] [DecidableE
 
 /-- The squared Frobenius norm of the commutator of a diagonal matrix `diagonal d` with `A` is
 the sum of the squared norms of its entries `d i * A i j - A i j * d j`. -/
-theorem frobenius_norm_lie_diagonal_sq_eq_sum_norm_sq {K : Type*} [SeminormedRing K]
+theorem frobenius_norm_lie_diagonal_sq_eq_sum_norm_sq {K : Type*} [NonUnitalSeminormedRing K]
     [DecidableEq n] (d : n → K) (A : Matrix n n K) :
     ‖⁅diagonal d, A⁆‖ ^ 2 = ∑ i, ∑ j, ‖d i * A i j - A i j * d j‖ ^ 2 := by
   simp only [frobenius_norm_sq_eq_sum_norm_sq, Ring.lie_def, Matrix.sub_apply, diagonal_mul,
@@ -601,8 +602,8 @@ theorem frobenius_norm_lie_diagonal_sq_eq_sum_norm_sq {K : Type*} [SeminormedRin
 
 /-- The squared Frobenius norm of the commutator of a diagonal matrix `diagonal d` with `A` is
 the sum of `‖d i - d j‖ ^ 2 * ‖A i j‖ ^ 2`. -/
-theorem frobenius_norm_lie_diagonal_sq {K : Type*} [SeminormedCommRing K] [NormMulClass K]
-    [DecidableEq n] (d : n → K) (A : Matrix n n K) :
+theorem frobenius_norm_lie_diagonal_sq {K : Type*} [NonUnitalSeminormedCommRing K]
+    [NormMulClass K] [DecidableEq n] (d : n → K) (A : Matrix n n K) :
     ‖⁅diagonal d, A⁆‖ ^ 2 = ∑ i, ∑ j, ‖d i - d j‖ ^ 2 * ‖A i j‖ ^ 2 := by
   simp only [frobenius_norm_lie_diagonal_sq_eq_sum_norm_sq, mul_comm (A _ _), ← sub_mul,
     norm_mul, mul_pow]
