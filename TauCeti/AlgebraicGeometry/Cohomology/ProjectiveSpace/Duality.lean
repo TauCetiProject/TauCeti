@@ -521,14 +521,9 @@ theorem bijective_cohomologyMul_flip {j : ℕ} (hn : Fintype.card κ = n + 2) {m
     Function.Bijective (cohomologyMul (R := R) (M := M) m j (n + 1)).flip := by
   let e := Fintype.equivFinOfCardEq hn
   let tr := b.cohomologyTopTrace e (by omega : m + j = -Fintype.card κ)
-  have h : (cohomologyMul (R := R) (M := M) m j (n + 1)).flip =
-      ((b.cohomologyTopLinearEquivDual e hj).trans (LinearEquiv.congrRight tr).symm).toLinearMap :=
-    LinearMap.ext fun x ↦ LinearMap.ext fun r ↦ by
-      rw [LinearMap.flip_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.trans_apply,
-        LinearEquiv.congrRight_symm_apply_apply, cohomologyTopLinearEquivDual_apply_apply,
-        LinearEquiv.symm_apply_apply]
-  rw [h]
-  exact LinearEquiv.bijective _
+  simpa only [← LinearMap.compr₂_comp, tr, LinearEquiv.symm_comp, LinearMap.compr₂_id] using
+    LinearMap.bijective_compr₂_of_equiv _ tr.symm
+      (b.bijective_cohomologyMul_flip_compr₂_cohomologyTopTrace e hj)
 
 include b in
 /-- **Duality for the top cohomology of projective space**, as an `R`-linear isomorphism
