@@ -5,10 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Order.Archimedean.Defs
 public import Mathlib.Algebra.Ring.Periodic
 public import Mathlib.Topology.Order.IntermediateValue
+import Mathlib.Algebra.AddConstMap.Basic
 import Mathlib.Topology.Order.Compact
 import Mathlib.Topology.Order.MonotoneConvergence
+import TauCeti.Algebra.Order.Archimedean.Basic
 import TauCeti.Topology.Order.ProjIcc
 import TauCeti.Topology.Separation.InvFunOn
 
@@ -37,6 +40,10 @@ uniform order statements:
   space with empty interior has at most one point.
 * `IsPreconnected.subsingleton_image_of_interior_eq_empty`: a continuous function on `s` with values
   in a set with empty interior, for instance a null set of `ℝ`, is constant on `s`.
+* `TauCeti.isTotallyDisconnected_of_interior_eq_empty`: a subset of a linearly ordered space with
+  empty interior is totally disconnected; `TauCeti.isTotallyDisconnected_iff_interior_eq_empty`:
+  in a nontrivial densely ordered conditionally complete linear order, such as `ℝ`, the converse
+  holds as well.
 
 A continuous function on `Ioo a b` which lies above `c` just to the right of `a` and is at most
 `c` somewhere in `Ioo a b` has a least such point, `ContinuousOn.exists_mem_Ioo_le_and_forall_gt`;
@@ -44,7 +51,10 @@ over a densely ordered domain it takes the value `c` there,
 `ContinuousOn.exists_mem_Ioo_eq_and_forall_gt`.
 
 A continuous function on `[a, b]` which starts at or below a level and finishes above it has
-a last crossing, `ContinuousOn.exists_last_eq_of_le_of_lt`.
+a last crossing, `ContinuousOn.exists_last_eq_of_le_of_lt`. A continuous function, antitone on
+`(a, ∞)`, tending to `∞` at `a⁺` and to `b` at `∞`, attains an antitone family of values above
+`b` along a monotone family of points of `(a, ∞)`,
+`ContinuousOn.exists_monotone_eq_of_antitoneOn`.
 
 If `[a, b]` is covered by `P ∪ N`, `a` is adherent to `P` and `b` is not, then some point of
 `[a, b)` adherent to both `P` and `N` is followed by a segment contained in `N`,
@@ -60,6 +70,12 @@ A continuous strictly monotone function on a preconnected linearly ordered space
 points, with limits `a` and `b` at its two ends, has range the open interval between them,
 `StrictMono.range_eq_Ioo_of_tendsto` and `StrictAnti.range_eq_Ioo_of_tendsto`.
 
+The inverse of a continuous bijection from a conditionally complete densely ordered linear order
+to a linearly ordered space with closed order relation is continuous,
+`Continuous.continuous_symm_of_orderTopology`. For a family of strictly increasing surjections,
+continuity in the parameter at each fixed input gives joint continuity of the inverses,
+`TauCeti.continuous_parametric_invFun_of_strictMono`.
+
 A function continuous and strictly monotone on a neighbourhood `s` of `x` maps it onto a
 neighbourhood of `f x`, `StrictMonoOn.image_mem_nhds`. On `[a, b]`, the inverse
 `invFunOn f (Icc a b)` of a continuous, strictly increasing `f` is continuous on `[f a, f b]`,
@@ -73,6 +89,10 @@ A continuous antiperiodic function, `f (x + c) = -f x`, vanishes somewhere on `[
 every `a`, `Function.Antiperiodic.exists_mem_uIcc_eq_zero`. A continuous function on the subtype
 `[a, b]` whose values at `p ≤ q` have a nonpositive product vanishes somewhere in `[p, q]`,
 `Continuous.exists_mem_Icc_eq_zero_of_mul_nonpos`.
+
+A continuous map from a preconnected additive group to an Archimedean linearly ordered additive
+group that shifts by a nonzero constant over a fixed step is surjective,
+`Continuous.surjective_of_forall_add_eq_add`.
 -/
 
 public section
@@ -108,6 +128,29 @@ theorem ContinuousOn.exists_last_eq_of_le_of_lt {α β : Type*}
   have hst : s = t := le_antisymm (hmax ⟨hsub hs, hsc.le⟩) hs.1
   rw [hst, htc] at hsc
   exact lt_irrefl _ hsc
+
+/-- **Level points.** Let `F` be continuous and antitone on `(a, ∞)`, tending to `∞` at `a⁺`
+and to `b` at `∞`. Then every antitone family `y` of values above `b` is attained along a monotone
+family of points of `(a, ∞)`: `F (t i) = y i` with `a < t i` and `t` monotone. -/
+theorem ContinuousOn.exists_monotone_eq_of_antitoneOn {α β ι : Type*}
+    [ConditionallyCompleteLinearOrder α] [TopologicalSpace α] [OrderTopology α] [DenselyOrdered α]
+    [NoMaxOrder α] [LinearOrder β] [TopologicalSpace β] [OrderClosedTopology β] [Preorder ι]
+    {F : α → β} {a : α} {b : β} (hcont : ContinuousOn F (Ioi a)) (hanti : AntitoneOn F (Ioi a))
+    (h0 : Tendsto F (𝓝[>] a) atTop) (hinf : Tendsto F atTop (𝓝 b)) {y : ι → β}
+    (hy : ∀ i, b < y i) (hyanti : Antitone y) :
+    ∃ t : ι → α, (∀ i, a < t i) ∧ (∀ i, F (t i) = y i) ∧ Monotone t := by
+  have : Nonempty α := ⟨a⟩
+  -- by the intermediate value theorem every value above `b` is attained on `(a, ∞)`; take one
+  -- preimage per value
+  have himg : Ioi b ⊆ F '' Ioi a := isPreconnected_Ioi.intermediate_value_Ioi (l₂ := 𝓝[>] a)
+    (le_principal_iff.2 (Ioi_mem_atTop a)) inf_le_right hcont hinf h0
+  have ht (i : ι) := Function.invFunOn_pos (himg (hy i))
+  refine ⟨fun i ↦ Function.invFunOn F (Ioi a) (y i), fun i ↦ (ht i).1, fun i ↦ (ht i).2,
+    fun i j hij ↦ le_of_not_gt fun h ↦ h.ne ?_⟩
+  -- `F` is antitone, so the values at the two points agree, and so do the chosen preimages
+  have hle := hanti (ht j).1 (ht i).1 h.le
+  rw [(ht i).2, (ht j).2] at hle
+  exact congrArg (Function.invFunOn F (Ioi a)) (le_antisymm (hyanti hij) hle)
 
 variable {X α : Type*} [TopologicalSpace X] [LinearOrder α] [TopologicalSpace α]
   [OrderClosedTopology α] {s : Set X}
@@ -247,6 +290,30 @@ theorem IsPreconnected.subsingleton_image_of_interior_eq_empty (hs : IsPreconnec
   (hs.image f hf).subsingleton_of_interior_eq_empty
     (subset_empty_iff.1 (ht ▸ interior_mono (image_subset_iff.2 hft)))
 
+namespace TauCeti
+
+/-- A subset with empty interior of a linearly ordered space is totally disconnected. -/
+theorem isTotallyDisconnected_of_interior_eq_empty {t : Set α} (ht : interior t = ∅) :
+    IsTotallyDisconnected t := fun _u hut hu ↦
+  hu.subsingleton_of_interior_eq_empty (subset_empty_iff.1 (ht ▸ interior_mono hut))
+
+/-- In a nontrivial densely ordered conditionally complete linear order, such as `ℝ`, a set is
+totally disconnected if and only if its interior is empty, that is, if and only if it contains no
+nonempty open interval. -/
+theorem isTotallyDisconnected_iff_interior_eq_empty {β : Type*}
+    [ConditionallyCompleteLinearOrder β] [TopologicalSpace β] [OrderTopology β] [DenselyOrdered β]
+    [Nontrivial β] {t : Set β} : IsTotallyDisconnected t ↔ interior t = ∅ := by
+  refine ⟨fun ht ↦ ?_, isTotallyDisconnected_of_interior_eq_empty⟩
+  by_contra hne
+  -- The interior contains a nonempty open interval, which is preconnected with two points.
+  obtain ⟨a, b, hab, hsub⟩ := isOpen_interior.exists_Ioo_subset (ne_empty_iff_nonempty.1 hne)
+  obtain ⟨c, hac, hcb⟩ := exists_between hab
+  obtain ⟨d, hcd, hdb⟩ := exists_between hcb
+  exact hcd.ne (ht _ (hsub.trans interior_subset) isPreconnected_Ioo ⟨hac, hcb⟩
+    ⟨hac.trans hcd, hdb⟩)
+
+end TauCeti
+
 /-- A function continuous on `Ioo a b`, eventually above `c` to the right of `a` and at most `c`
 somewhere in `Ioo a b`, has a least such point `t₁ ∈ Ioo a b`: `f t₁ ≤ c` and `c < f` on
 `Ioo a t₁`. -/
@@ -377,6 +444,21 @@ theorem Continuous.exists_mem_Icc_eq_zero_of_mul_nonpos [ConditionallyCompleteLi
   rw [Function.comp_apply, projIcc_of_mem hab htab] at ht0
   exact ⟨⟨t, htab⟩, ht, ht0⟩
 
+/-- A continuous function from a preconnected additive group to an Archimedean linearly ordered
+additive group satisfying `f (x + T) = f x + a` with `a ≠ 0` is surjective. -/
+theorem Continuous.surjective_of_forall_add_eq_add [AddGroup X] [PreconnectedSpace X]
+    [AddCommGroup α] [IsOrderedAddMonoid α] [Archimedean α] {f : X → α} {T : X} {a : α}
+    (hf : Continuous f) (ha : a ≠ 0) (hper : ∀ x, f (x + T) = f x + a) :
+    Function.Surjective f := fun y ↦ by
+  have hshift (k : ℤ) : f (k • T) = f 0 + k • a := by
+    simpa only [AddConstMap.coe_mk] using
+      AddConstMapClass.map_zsmul_const (⟨f, hper⟩ : AddConstMap X α T a) k
+  obtain ⟨k, hk⟩ := TauCeti.exists_lt_zsmul ha |y - f 0|
+  refine intermediate_value_univ ((-k) • T) (k • T) hf ?_
+  rw [hshift, hshift, neg_zsmul, ← sub_eq_add_neg]
+  exact ⟨sub_le_comm.1 ((le_abs_self (f 0 - y)).trans (by rw [abs_sub_comm]; exact hk.le)),
+    sub_le_iff_le_add'.1 ((le_abs_self (y - f 0)).trans hk.le)⟩
+
 namespace TauCeti
 
 /-- If `[a, b]` is covered by `P ∪ N`, `a` is adherent to `P` and `b` is not, then some point
@@ -412,6 +494,48 @@ theorem exists_mem_closure_inter_closure_Ico_subset [ConditionallyCompleteLinear
     (b := OrderDual.toDual a) hab hb ha (by rw [Icc_toDual]; exact preimage_mono hcover)
   refine ⟨OrderDual.ofDual c, ⟨hc.2, hc.1⟩, hcPN, fun t ht ↦ ?_⟩
   exact hN (a := OrderDual.toDual t) ⟨ht.2, ht.1⟩
+
+end TauCeti
+
+/-- The inverse of a continuous bijection from a conditionally complete densely ordered linear
+order to a linearly ordered space with closed order relation is continuous. -/
+theorem Continuous.continuous_symm_of_orderTopology.{u, v} {α : Type u} {β : Type v}
+    [ConditionallyCompleteLinearOrder α] [DenselyOrdered α] [TopologicalSpace α] [OrderTopology α]
+    [LinearOrder β] [TopologicalSpace β] [OrderClosedTopology β] {e : α ≃ β} (he : Continuous e) :
+    Continuous e.symm := by
+  have hopen {s : Set α} {t : Set β} (ht : IsOpen t) (hst : e ⁻¹' t = s) :
+      IsOpen (e.symm ⁻¹' s) := by
+    rw [← hst, e.symm_preimage_preimage]
+    exact ht
+  refine OrderTopology.continuous_iff.2 fun a ↦ ?_
+  rcases he.strictMono_of_inj e.injective with hm | ha
+  · refine ⟨hopen (isOpen_Ioi (a := e a)) ?_, hopen (isOpen_Iio (a := e a)) ?_⟩ <;>
+      ext x <;> simp only [mem_preimage, mem_Ioi, mem_Iio, hm.lt_iff_lt]
+  · refine ⟨hopen (isOpen_Iio (a := e a)) ?_, hopen (isOpen_Ioi (a := e a)) ?_⟩ <;>
+      ext x <;> simp only [mem_preimage, mem_Ioi, mem_Iio, ha.lt_iff_gt]
+
+namespace TauCeti
+
+/-- The inverses of a family of strictly increasing surjections are jointly continuous in
+the parameter and the target value. For each fixed input `x`, only continuity of
+`s ↦ f s x` is required. -/
+theorem continuous_parametric_invFun_of_strictMono {P α β : Type*} [TopologicalSpace P]
+    [LinearOrder α] [TopologicalSpace α] [OrderTopology α] [Nonempty α]
+    [LinearOrder β] [TopologicalSpace β] [OrderClosedTopology β] {f : P → α → β}
+    (hc : ∀ x, Continuous fun s ↦ f s x) (hm : ∀ s, StrictMono (f s))
+    (hs : ∀ s, Function.Surjective (f s)) :
+    Continuous fun p : P × β ↦ Function.invFun (f p.1) p.2 := by
+  refine OrderTopology.continuous_iff.2 fun a ↦ ?_
+  have ha : Continuous fun p : P × β ↦ f p.1 a := (hc a).comp continuous_fst
+  constructor
+  · convert isOpen_lt ha continuous_snd using 1
+    ext p
+    simp only [mem_preimage, mem_Ioi, mem_ofPred_eq]
+    rw [← (hm p.1).lt_iff_lt, Function.rightInverse_invFun (hs p.1) p.2]
+  · convert isOpen_lt continuous_snd ha using 1
+    ext p
+    simp only [mem_preimage, mem_Iio, mem_ofPred_eq]
+    rw [← (hm p.1).lt_iff_lt, Function.rightInverse_invFun (hs p.1) p.2]
 
 end TauCeti
 

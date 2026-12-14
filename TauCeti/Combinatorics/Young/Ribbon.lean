@@ -337,7 +337,8 @@ private theorem ribbonEntry_of_notMem (w : Fin n → Fin N) {r j : ℕ}
 private theorem ribbonEntry_lt_succ {w : Fin n → Fin N} (hw : c.IsDescentComposition w)
     {r j : ℕ} (h₁ : (r, j) ∉ c.ribbonInner) (h₂ : (r + 1, j) ∈ c.ribbonOuter) :
     ribbonEntry c w r j < ribbonEntry c w (r + 1) j := by
-  obtain ⟨hm₁, hm₂⟩ := YoungDiagram.mem_cells_sdiff_of_le (Nat.le_succ r) le_rfl h₁ h₂
+  obtain ⟨hm₁, hm₂⟩ := YoungDiagram.mem_cells_sdiff_of_le
+    (Prod.mk_le_mk.mpr ⟨Nat.le_succ r, le_rfl⟩) h₁ h₂
   rw [ribbonEntry_of_mem c w hm₁, ribbonEntry_of_mem c w hm₂, ← Fin.lt_def]
   have hi₁ := val_index_of_mem_ribbon hm₁
   have hi₂ := val_index_of_mem_ribbon hm₂
@@ -352,7 +353,7 @@ private theorem ribbonEntry_lt {w : Fin n → Fin N} (hw : c.IsDescentCompositio
     ∀ d, (r + d + 1, j) ∈ c.ribbonOuter → ribbonEntry c w r j < ribbonEntry c w (r + d + 1) j
   | 0, h₂ => ribbonEntry_lt_succ c hw h₁ h₂
   | d + 1, h₂ => by
-    have hm := (YoungDiagram.mem_cells_sdiff_of_le (by omega) le_rfl h₁
+    have hm := (YoungDiagram.mem_cells_sdiff_of_le (Prod.mk_le_mk.mpr ⟨by omega, le_rfl⟩) h₁
       (c.ribbonOuter.up_left_mem (Nat.le_succ _) le_rfl h₂)).2
     rw [Finset.mem_sdiff, YoungDiagram.mem_cells, YoungDiagram.mem_cells] at hm
     exact (ribbonEntry_lt hw h₁ d hm.1).trans (ribbonEntry_lt_succ c hw hm.2 h₂)
@@ -363,7 +364,8 @@ private def ribbonSkewTableau (w : Fin n → Fin N) (hw : c.IsDescentComposition
     { entry := ribbonEntry c w
       le := c.ribbonInner_le_ribbonOuter
       row_weak' := fun {r j₁ j₂} hj h₁ h₂ => by
-        obtain ⟨hm₁, hm₂⟩ := YoungDiagram.mem_cells_sdiff_of_le le_rfl hj.le h₁ h₂
+        obtain ⟨hm₁, hm₂⟩ := YoungDiagram.mem_cells_sdiff_of_le
+          (Prod.mk_le_mk.mpr ⟨le_rfl, hj.le⟩) h₁ h₂
         rw [ribbonEntry_of_mem c w hm₁, ribbonEntry_of_mem c w hm₂, ← Fin.le_def]
         refine hw.le_of_index_eq (by rw [Fin.le_def]; dsimp only; omega) (Fin.ext ?_)
         rw [val_index_of_mem_ribbon hm₁, val_index_of_mem_ribbon hm₂]

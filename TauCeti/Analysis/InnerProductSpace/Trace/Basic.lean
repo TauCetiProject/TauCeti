@@ -11,6 +11,7 @@ public import Mathlib.LinearAlgebra.Matrix.BilinearForm
 public import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 public import TauCeti.Analysis.InnerProductSpace.Nondegenerate
 import TauCeti.LinearAlgebra.BilinearForm.Dual.Basis
+import Mathlib.Algebra.Order.Chebyshev
 import Mathlib.Analysis.InnerProductSpace.Dual
 
 /-!
@@ -113,6 +114,32 @@ theorem norm_metricTrace_le {G : Type*} [SeminormedAddCommGroup G] [NormedSpace 
     (hB : ∀ i, ‖B (b i) (b i)‖ ≤ C) : ‖metricTrace B‖ ≤ Module.finrank ℝ W * C := by
   rw [metricTrace_eq_sum B b, Module.finrank_eq_card_basis b.toBasis]
   simpa using norm_sum_le_of_le Finset.univ fun i _ ↦ hB i
+
+/-- The squared metric trace is bounded by the dimension times the sum of the squared
+coefficients in an orthonormal basis. -/
+theorem metricTrace_sq_le_finrank_mul_sum_sq {ι : Type*} [Fintype ι] (B : BilinMap ℝ W ℝ)
+    (b : OrthonormalBasis ι ℝ W) :
+    metricTrace B ^ 2 ≤ (Module.finrank ℝ W : ℝ) * ∑ i, ∑ j, B (b i) (b j) ^ 2 := by
+  classical
+  have hdiag : (∑ i, B (b i) (b i) ^ 2) ≤ ∑ i, ∑ j, B (b i) (b j) ^ 2 :=
+    Finset.sum_le_sum fun i _ ↦ Finset.single_le_sum
+      (fun j _ ↦ sq_nonneg (B (b i) (b j))) (Finset.mem_univ i)
+  have h := sq_sum_le_card_mul_sum_sq (s := Finset.univ) (f := fun i ↦ B (b i) (b i))
+  rw [← metricTrace_eq_sum B b, Finset.card_univ, ← Module.finrank_eq_card_basis b.toBasis] at h
+  exact h.trans (mul_le_mul_of_nonneg_left hdiag (Nat.cast_nonneg _))
+
+/-- Twice the sum of squared coefficients bounds the squared metric trace times twice the
+reciprocal dimension, including in dimension zero. -/
+theorem two_div_finrank_mul_metricTrace_sq_le {ι : Type*} [Fintype ι] (B : BilinMap ℝ W ℝ)
+    (b : OrthonormalBasis ι ℝ W) :
+    (2 / Module.finrank ℝ W) * metricTrace B ^ 2 ≤ 2 * ∑ i, ∑ j, B (b i) (b j) ^ 2 := by
+  rcases eq_or_ne (Module.finrank ℝ W) 0 with hn | hn
+  · simp only [hn, Nat.cast_zero, div_zero, zero_mul]
+    exact mul_nonneg zero_le_two (Finset.sum_nonneg fun _ _ ↦
+      Finset.sum_nonneg fun _ _ ↦ sq_nonneg _)
+  · rw [div_mul_eq_mul_div]
+    apply (div_le_iff₀ (Nat.cast_pos.mpr (Nat.pos_of_ne_zero hn))).mpr
+    linarith only [B.metricTrace_sq_le_finrank_mul_sum_sq b]
 
 /-- On a real inner product line, the metric trace is the value on any unit vector
 in both slots. -/
