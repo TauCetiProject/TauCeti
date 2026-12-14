@@ -14,7 +14,7 @@ import TauCeti.MeasureTheory.Function.AEEqOfIntegral.Fourier
 # Plane waves in `L²` of a finite measure
 
 For a finite measure `F` on a real inner product space `E` and `t : E`, the plane wave
-`ω ↦ exp(i⟪ω, t⟫)` has modulus one, so it lies in `L²(F)`;
+`ω ↦ exp(i⟪ω, t⟫)` has modulus one, so it lies in every `Lᵖ(F)`, in particular in `L²(F)`;
 `MeasureTheory.Measure.expLp F t` is this element.
 The inner products of plane waves are values of the characteristic function,
 `⟪expLp F s, expLp F t⟫ = charFun F (t - s)` (`MeasureTheory.Measure.inner_expLp_expLp`).
@@ -46,7 +46,7 @@ public section
 noncomputable section
 
 open MeasureTheory Complex
-open scoped ComplexConjugate RealInnerProductSpace InnerProductSpace
+open scoped ComplexConjugate ENNReal RealInnerProductSpace InnerProductSpace
 
 namespace MeasureTheory.Measure
 
@@ -55,10 +55,10 @@ section
 variable {E : Type*} [SeminormedAddCommGroup E] [InnerProductSpace ℝ E] [MeasurableSpace E]
   [OpensMeasurableSpace E]
 
-/-- The plane wave `ω ↦ exp(i⟪ω, t⟫)` is square integrable for a finite measure: it has
+/-- The plane wave `ω ↦ exp(i⟪ω, t⟫)` lies in every `Lᵖ` of a finite measure: it has
 modulus `1`. -/
-theorem memLp_exp_inner_mul_I (F : Measure E) [IsFiniteMeasure F] (t : E) :
-    MemLp (fun ω : E ↦ exp ((⟪ω, t⟫ : ℂ) * I)) 2 F := by
+theorem memLp_exp_inner_mul_I {p : ℝ≥0∞} (F : Measure E) [IsFiniteMeasure F] (t : E) :
+    MemLp (fun ω : E ↦ exp ((⟪ω, t⟫ : ℂ) * I)) p F := by
   refine MemLp.of_bound (by fun_prop) 1 (ae_of_all _ fun ω ↦ ?_)
   rw [norm_exp_ofReal_mul_I]
 
