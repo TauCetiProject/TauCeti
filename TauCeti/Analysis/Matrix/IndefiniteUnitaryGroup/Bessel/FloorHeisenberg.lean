@@ -88,16 +88,6 @@ private lemma extend_floor_apply_eStar (a : Fin ϱ)
   rw [Function.extend_val_apply' (p := fun i : SplitIndex ϱ μ ↦ a + 1 ≤ splitFloor i) (by simp),
     Pi.zero_apply]
 
-private lemma continuous_extend_floor (a : Fin ϱ) :
-    Continuous (fun v : {i : SplitIndex ϱ μ // a + 1 ≤ splitFloor i} → ℂ ↦
-      Function.extend Subtype.val v 0) := by
-  refine continuous_pi fun i ↦ ?_
-  by_cases hi : a + 1 ≤ splitFloor i
-  · simpa only [Function.extend_val_apply (p := fun i : SplitIndex ϱ μ ↦ a + 1 ≤ splitFloor i) hi]
-      using (continuous_apply (⟨i, hi⟩ : {i : SplitIndex ϱ μ // a + 1 ≤ splitFloor i}))
-  · simpa only [Function.extend_val_apply' (p := fun i : SplitIndex ϱ μ ↦ a + 1 ≤ splitFloor i) hi,
-      Pi.zero_apply] using continuous_const
-
 variable [Fintype μ] [DecidableEq μ] {T : Matrix μ μ ℂ}
 
 /-- Parametrization `(v, r) ↦ ν_a(v, r i)` of the floor Heisenberg group on floor `a : Fin ϱ`
@@ -201,7 +191,11 @@ theorem floorHeisenbergParam_inj (hT : T.IsHermitian) (a : Fin ϱ)
 @[fun_prop]
 theorem continuous_floorHeisenbergParam (hT : T.IsHermitian) (a : Fin ϱ) :
     Continuous (floorHeisenbergParam hT a) := by
-  have h_ext := continuous_extend_floor (μ := μ) a
+  have h_ext : Continuous (fun v : {i : SplitIndex ϱ μ // a + 1 ≤ splitFloor i} → ℂ ↦
+      Function.extend Subtype.val v 0) :=
+    (Function.ExtendByZero.linearMap ℂ ℂ
+      (Subtype.val : {i : SplitIndex ϱ μ // a + 1 ≤ splitFloor i} → _))
+      |>.continuous_of_finiteDimensional
   have h_mat : Continuous fun p : ({i : SplitIndex ϱ μ // a + 1 ≤ splitFloor i} → ℂ) × ℝ ↦
       ((floorHeisenbergParam hT a p : GL (SplitIndex ϱ μ) ℂ) :
         Matrix (SplitIndex ϱ μ) (SplitIndex ϱ μ) ℂ) := by
