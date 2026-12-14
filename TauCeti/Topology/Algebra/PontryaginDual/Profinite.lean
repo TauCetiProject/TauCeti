@@ -6,24 +6,25 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.GroupTheory.Torsion
+public import Mathlib.Topology.AlexandrovDiscrete
 public import TauCeti.Topology.Algebra.PontryaginDual.Exact
 import Mathlib.Analysis.SpecialFunctions.Complex.CircleAddChar
 import Mathlib.GroupTheory.FiniteAbelian.Duality
+import Mathlib.GroupTheory.SpecificGroups.Cyclic
 import TauCeti.Analysis.Complex.Circle.Torsion
 import TauCeti.Topology.Algebra.Group.LocallyConstant
 
 /-!
 # Pontryagin biduality for profinite abelian groups and discrete torsion groups
 
-Evaluation into the Pontryagin bidual is natural in the group. For a profinite abelian group,
-every finite family of characters factors through a common finite quotient. Finite biduality
-realizes a bidual character as evaluation on each such family. Compactness gives a point
-that works for all characters at once, and finite quotient characters separate points.
+For a profinite abelian group, every finite family of characters factors through a common finite
+quotient. Finite biduality realizes a bidual character as evaluation on each such family.
+Compactness gives a point that works for all characters at once, and characters separate points.
 
 The dual of a discrete torsion group is profinite, since evaluation at each element takes
 values in a finite group of roots of unity. Biduality on that compact dual then gives
-biduality on the discrete torsion group, using separation by characters on its discrete
-torsion quotients.
+biduality on the discrete torsion group, using separation by characters on discrete
+abelian groups.
 
 The dual of a torsion-free profinite abelian group is divisible. For every positive power,
 the power map on the original group is a closed embedding, and dual restriction along it
@@ -32,11 +33,10 @@ dual statement for discrete torsion groups.
 
 ## Main definitions and results
 
-* `PontryaginDual.eval` and `PontryaginDual.map_map_comp_eval` — evaluation and its naturality.
 * `PontryaginDual.evalEquivOfProfinite` and `PontryaginDual.evalEquivOfDiscreteTorsion` —
   evaluation as an isomorphism of topological groups.
-* `PontryaginDual.isMulTorsion_of_compactSpace` — the dual of a compact nonarchimedean group
-  is torsion.
+* `PontryaginDual.isMulTorsion_of_compactSpace_of_nonarchimedean` — the dual of a compact
+  nonarchimedean group is torsion.
 * `PontryaginDual.totallyDisconnectedSpace_of_isMulTorsion` — a discrete torsion group
   has a totally disconnected dual.
 * `PontryaginDual.rootableByOfProfiniteTorsionFree` — the dual of a torsion-free profinite
@@ -60,7 +60,7 @@ section Finite
 variable {F : Type*} [CommGroup F] [TopologicalSpace F] [DiscreteTopology F] [Finite F]
 
 /-- Continuous characters of a finite discrete abelian group separate points. -/
-private theorem exists_apply_ne_one_of_finite {x : F} (hx : x ≠ 1) :
+theorem exists_apply_ne_one_of_finite {x : F} (hx : x ≠ 1) :
     ∃ χ : PontryaginDual F, χ x ≠ 1 := by
   obtain ⟨ψ, hψ⟩ := CommGroup.exists_apply_ne_one_of_hasEnoughRootsOfUnity F Circle hx
   exact ⟨⟨(Units.coeHom Circle).comp ψ, continuous_of_discreteTopology⟩,
@@ -88,13 +88,75 @@ theorem eval_bijective_of_finite : Bijective (eval (G := F)) := by
 
 end Finite
 
+/-- Circle-valued characters of a discrete abelian group separate points. -/
+theorem exists_apply_ne_one_of_discrete {D : Type*} [CommGroup D] [TopologicalSpace D]
+    [DiscreteTopology D] {x : D} (hx : x ≠ 1) : ∃ χ : PontryaginDual D, χ x ≠ 1 := by
+  let S := Subgroup.zpowers x
+  let y : S := ⟨x, Subgroup.mem_zpowers x⟩
+  have hy : y ≠ 1 := fun h ↦ hx (congrArg Subtype.val h)
+  have hsep : ∃ χ : PontryaginDual S, χ y ≠ 1 := by
+    by_cases hfin : IsOfFinOrder x
+    · have : Finite S := Finite.of_equiv _ (finEquivZPowers hfin)
+      exact exists_apply_ne_one_of_finite hy
+    · have : Infinite S := infinite_zpowers.mpr hfin
+      have hgen : Subgroup.zpowers y = ⊤ := by
+        rw [eq_top_iff]
+        intro z _
+        obtain ⟨n, hn⟩ := Subgroup.mem_zpowers_iff.mp z.property
+        exact Subgroup.mem_zpowers_iff.mpr ⟨n, Subtype.ext hn⟩
+      let e := intEquivOfZPowersEqTop y hgen
+      let χ := TauCeti.circleEquivPontryaginDualInt (-(1 : Circle))
+      let ψ : PontryaginDual S :=
+        ⟨χ.toMonoidHom.comp e.symm.toMonoidHom, continuous_of_discreteTopology⟩
+      refine ⟨ψ, ?_⟩
+      change χ (e.symm y) ≠ 1
+      rw [intEquivOfZPowersEqTop_symm_self]
+      simpa [χ] using Circle.neg_ne_self (1 : Circle)
+  obtain ⟨χ, hχ⟩ := hsep
+  let i := TauCeti.ContinuousMonoidHom.subgroupSubtype S
+  obtain ⟨ψ, hψ⟩ := surjective_map_of_isInducing (f := i) IsInducing.subtypeVal χ
+  have heq := DFunLike.congr_fun hψ y
+  rw [map_apply, TauCeti.ContinuousMonoidHom.subgroupSubtype_apply] at heq
+  exact ⟨ψ, heq ▸ hχ⟩
+
+/-- Bidual evaluation on a discrete abelian group is injective. -/
+theorem eval_injective_of_discrete {D : Type*} [CommGroup D] [TopologicalSpace D]
+    [DiscreteTopology D] : Injective (eval (G := D)) := by
+  refine (injective_iff_map_eq_one eval).2 fun x hx ↦ ?_
+  by_contra hne
+  obtain ⟨χ, hχ⟩ := exists_apply_ne_one_of_discrete hne
+  exact hχ (by simpa using DFunLike.congr_fun hx χ)
+
+/-- A nonidentity element of a Hausdorff nonarchimedean abelian group is detected by a
+continuous character. -/
+theorem exists_apply_ne_one_of_nonarchimedean {G : Type*} [CommGroup G] [TopologicalSpace G]
+    [T1Space G] [NonarchimedeanGroup G] {x : G} (hx : x ≠ 1) :
+    ∃ χ : PontryaginDual G, χ x ≠ 1 := by
+  obtain ⟨N, hN⟩ := NonarchimedeanGroup.is_nonarchimedean ({x}ᶜ : Set G)
+    (isOpen_compl_singleton.mem_nhds (Ne.symm hx))
+  let q := N.toSubgroup.quotientMkContinuousMonoidHom
+  have hxN : (x : G ⧸ N.toSubgroup) ≠ 1 :=
+    fun h ↦ hN ((QuotientGroup.eq_one_iff x).1 h) rfl
+  obtain ⟨χ, hχ⟩ := exists_apply_ne_one_of_discrete hxN
+  exact ⟨map q χ, by simpa [q] using hχ⟩
+
+/-- Bidual evaluation on a weakly locally compact Hausdorff nonarchimedean abelian group
+is injective. -/
+theorem eval_injective_of_nonarchimedean {G : Type*} [CommGroup G] [TopologicalSpace G]
+    [T1Space G] [NonarchimedeanGroup G] [WeaklyLocallyCompactSpace G] :
+    Injective (eval (G := G)) := by
+  refine (injective_iff_map_eq_one eval).2 fun x hx ↦ ?_
+  by_contra hne
+  obtain ⟨χ, hχ⟩ := exists_apply_ne_one_of_nonarchimedean hne
+  exact hχ (by simpa using DFunLike.congr_fun hx χ)
+
 section Compact
 
 variable {K : Type*} [CommGroup K] [TopologicalSpace K]
   [CompactSpace K] [NonarchimedeanGroup K]
 
 /-- The Pontryagin dual of a compact nonarchimedean abelian group is a torsion group. -/
-theorem isMulTorsion_of_compactSpace : IsMulTorsion (PontryaginDual K) :=
+theorem isMulTorsion_of_compactSpace_of_nonarchimedean : IsMulTorsion (PontryaginDual K) :=
   fun χ ↦ by
     obtain ⟨n, hn, hχ⟩ := isOfFinOrder_iff_pow_eq_one.mp
       (χ.toMonoidHom.isOfFinOrder_of_isOpen_ker χ.isOpen_ker_of_nonarchimedean)
@@ -142,35 +204,52 @@ theorem eval_surjective_of_compactSpace : Surjective (eval (G := K)) := by
     exact ⟨x, mem_iInter₂.2 hx⟩
   exact ⟨x, PontryaginDual.ext (mem_iInter.mp hx)⟩
 
-/-- Characters of a compact Hausdorff nonarchimedean abelian group separate points. -/
-theorem eval_injective_of_compactSpace [T1Space K] : Injective (eval (G := K)) := by
-  refine (injective_iff_map_eq_one eval).2 fun x hx ↦ ?_
-  by_contra hne
-  obtain ⟨N, hN⟩ := NonarchimedeanGroup.is_nonarchimedean ({x}ᶜ : Set K)
-    (isOpen_compl_singleton.mem_nhds (Ne.symm hne))
-  let q := N.toSubgroup.quotientMkContinuousMonoidHom
-  have : Finite (K ⧸ N.toSubgroup) := N.toSubgroup.quotient_finite_of_isOpen N.isOpen
-  have hxN : (x : K ⧸ N.toSubgroup) ≠ 1 :=
-    fun h ↦ hN ((QuotientGroup.eq_one_iff x).1 h) rfl
-  obtain ⟨χ, hχ⟩ := exists_apply_ne_one_of_finite hxN
-  apply hχ
-  simpa [q] using DFunLike.congr_fun hx (map q χ)
-
 /-- Evaluation is an isomorphism of topological groups for a profinite abelian group. -/
 noncomputable def evalEquivOfProfinite [T1Space K] :
     K ≃ₜ* PontryaginDual (PontryaginDual K) :=
   let e := MulEquiv.ofBijective eval
-    ⟨eval_injective_of_compactSpace, eval_surjective_of_compactSpace⟩
+    ⟨eval_injective_of_nonarchimedean, eval_surjective_of_compactSpace⟩
   { e with
     continuous_toFun := eval.continuous
     continuous_invFun := (e.toEquiv.toHomeomorphOfContinuousClosed eval.continuous
       eval.continuous.isClosedMap).symm.continuous }
 
-/-- The profinite biduality isomorphism sends an element to evaluation at that element. -/
+/-- The forward map of the profinite biduality isomorphism is evaluation. -/
 @[simp]
+theorem coe_evalEquivOfProfinite [T1Space K] :
+    ⇑(evalEquivOfProfinite : K ≃ₜ* _) = ⇑(eval (G := K)) := by
+  -- The equivalence is built from the bijective evaluation map.
+  rfl
+
+/-- The biduality isomorphism sends an element to evaluation at that element. -/
 theorem evalEquivOfProfinite_apply [T1Space K] (x : K) (χ : PontryaginDual K) :
     evalEquivOfProfinite x χ = χ x := by
-  exact eval_apply x χ
+  simp
+
+/-- Evaluating a character at the inverse image of a bidual character recovers its value. -/
+@[simp]
+theorem apply_evalEquivOfProfinite_symm [T1Space K]
+    (φ : PontryaginDual (PontryaginDual K)) (χ : PontryaginDual K) :
+    χ ((evalEquivOfProfinite : K ≃ₜ* _).symm φ) = φ χ := by
+  rw [← eval_apply ((evalEquivOfProfinite).symm φ) χ,
+    ← coe_evalEquivOfProfinite, ContinuousMulEquiv.apply_symm_apply]
+
+/-- Inverse biduality sends evaluation at an element back to that element. -/
+@[simp]
+theorem evalEquivOfProfinite_symm_eval [T1Space K] (x : K) :
+    (evalEquivOfProfinite).symm (eval x) = x := by
+  rw [← coe_evalEquivOfProfinite]
+  exact (evalEquivOfProfinite).symm_apply_apply x
+
+/-- Restriction along evaluation is injective when the original dual is compact and
+nonarchimedean. -/
+theorem map_eval_injective_of_compactSpace {G : Type*} [Monoid G] [TopologicalSpace G]
+    [WeaklyLocallyCompactSpace G] [CompactSpace (PontryaginDual G)]
+    [NonarchimedeanGroup (PontryaginDual G)] : Injective (map (eval (G := G))) := by
+  intro a b hab
+  obtain ⟨χ, rfl⟩ := eval_surjective_of_compactSpace a
+  obtain ⟨ψ, rfl⟩ := eval_surjective_of_compactSpace b
+  exact congrArg (eval (G := PontryaginDual G)) (by simpa only [map_eval_eval] using hab)
 
 end Compact
 
@@ -178,8 +257,7 @@ section Discrete
 
 variable {D : Type*} [CommGroup D] [TopologicalSpace D]
 
-/-- The dual of a torsion abelian group is totally disconnected. Each evaluation on a
-preconnected set of characters is constant because it takes values in a finite set of roots. -/
+/-- The dual of a torsion abelian group is totally disconnected. -/
 theorem totallyDisconnectedSpace_of_isMulTorsion (hD : IsMulTorsion D) :
     TotallyDisconnectedSpace (PontryaginDual D) := by
   refine ⟨fun s _ hs χ hχ ψ hψ ↦ PontryaginDual.ext fun x ↦ ?_⟩
@@ -191,41 +269,16 @@ theorem totallyDisconnectedSpace_of_isMulTorsion (hD : IsMulTorsion D) :
 
 variable [DiscreteTopology D]
 
-/-- Characters of a discrete abelian torsion group separate points. -/
-theorem eval_injective_of_discreteTorsion (hD : IsMulTorsion D) :
-    Injective (eval (G := D)) := by
-  refine (injective_iff_map_eq_one eval).2 fun x hx ↦ ?_
-  by_contra hne
-  let S := Subgroup.zpowers x
-  let y : S := ⟨x, Subgroup.mem_zpowers x⟩
-  have : Finite S := Finite.of_equiv _ (finEquivZPowers (hD x))
-  obtain ⟨χ, hχ⟩ := exists_apply_ne_one_of_finite (x := y) (fun h ↦ hne (congrArg Subtype.val h))
-  let i := TauCeti.ContinuousMonoidHom.subgroupSubtype S
-  have hi : IsInducing i := IsInducing.subtypeVal
-  obtain ⟨ψ, hψ⟩ := surjective_map_of_isInducing hi χ
-  apply hχ
-  have hy : map i ψ y = χ y := DFunLike.congr_fun hψ y
-  rw [map_apply, TauCeti.ContinuousMonoidHom.subgroupSubtype_apply] at hy
-  have hψx : ψ x = 1 := by simpa only [eval_apply, one_apply] using DFunLike.congr_fun hx ψ
-  exact hy.symm.trans hψx
-
 /-- Every character of the compact dual of a discrete abelian torsion group is evaluation. -/
 theorem eval_surjective_of_discreteTorsion (hD : IsMulTorsion D) :
     Surjective (eval (G := D)) := by
   have : TotallyDisconnectedSpace (PontryaginDual D) :=
     totallyDisconnectedSpace_of_isMulTorsion hD
-  have hinj : Injective (map (eval (G := D))) := by
-    intro a b hab
-    obtain ⟨χ, rfl⟩ := eval_surjective_of_compactSpace a
-    obtain ⟨ψ, rfl⟩ := eval_surjective_of_compactSpace b
-    exact congrArg (eval (G := PontryaginDual D)) (by simpa only [map_eval_eval] using hab)
   let S := (eval (G := D)).toMonoidHom.range
   let q := S.quotientMkContinuousMonoidHom
   have : DiscreteTopology (_ ⧸ S) := QuotientGroup.discreteTopology (isOpen_discrete _)
-  have ht : IsMulTorsion (PontryaginDual (PontryaginDual D)) :=
-    isMulTorsion_of_compactSpace
-  have hquot : IsMulTorsion (_ ⧸ S) :=
-    ht.of_surjective (f := QuotientGroup.mk' S) QuotientGroup.mk_surjective
+  -- A quotient character pulls back to a character killed by restriction along evaluation.
+  -- That restriction is injective, so characters cannot distinguish any coset from the identity.
   intro x
   have hx : eval (q x) = 1 := by
     apply PontryaginDual.ext
@@ -237,8 +290,8 @@ theorem eval_surjective_of_discreteTorsion (hD : IsMulTorsion D) :
         simp only [q, Subgroup.quotientMkContinuousMonoidHom_apply, QuotientGroup.eq_one_iff]
         exact ⟨d, rfl⟩
       simp [hd]
-    simpa using DFunLike.congr_fun (hinj h) x
-  have hxq := (injective_iff_map_eq_one eval).1 (eval_injective_of_discreteTorsion hquot) (q x) hx
+    simpa using DFunLike.congr_fun (map_eval_injective_of_compactSpace h) x
+  have hxq := (injective_iff_map_eq_one eval).1 eval_injective_of_discrete (q x) hx
   simp only [q, Subgroup.quotientMkContinuousMonoidHom_apply, QuotientGroup.eq_one_iff] at hxq
   exact hxq
 
@@ -246,15 +299,37 @@ theorem eval_surjective_of_discreteTorsion (hD : IsMulTorsion D) :
 noncomputable def evalEquivOfDiscreteTorsion (hD : IsMulTorsion D) :
     D ≃ₜ* PontryaginDual (PontryaginDual D) :=
   { MulEquiv.ofBijective eval
-      ⟨eval_injective_of_discreteTorsion hD, eval_surjective_of_discreteTorsion hD⟩ with
+      ⟨eval_injective_of_discrete, eval_surjective_of_discreteTorsion hD⟩ with
     continuous_toFun := continuous_of_discreteTopology
     continuous_invFun := continuous_of_discreteTopology }
 
-/-- The discrete biduality isomorphism sends an element to evaluation at that element. -/
+/-- The forward map of the discrete torsion biduality isomorphism is evaluation. -/
 @[simp]
+theorem coe_evalEquivOfDiscreteTorsion (hD : IsMulTorsion D) :
+    ⇑(evalEquivOfDiscreteTorsion hD : D ≃ₜ* _) = ⇑(eval (G := D)) := by
+  -- The equivalence is built from the bijective evaluation map.
+  rfl
+
+/-- The biduality isomorphism sends an element to evaluation at that element. -/
 theorem evalEquivOfDiscreteTorsion_apply (hD : IsMulTorsion D) (x : D) (χ : PontryaginDual D) :
     evalEquivOfDiscreteTorsion hD x χ = χ x := by
-  exact eval_apply x χ
+  simp
+
+/-- Evaluating a character at the inverse image of a bidual character recovers its value. -/
+@[simp]
+theorem apply_evalEquivOfDiscreteTorsion_symm (hD : IsMulTorsion D)
+    (φ : PontryaginDual (PontryaginDual D)) (χ : PontryaginDual D) :
+    χ ((evalEquivOfDiscreteTorsion hD : D ≃ₜ* _).symm φ) = φ χ := by
+  rw [← eval_apply ((evalEquivOfDiscreteTorsion hD).symm φ) χ,
+    ← coe_evalEquivOfDiscreteTorsion hD, ContinuousMulEquiv.apply_symm_apply]
+
+/-- Inverse biduality sends evaluation at an element back to that element. -/
+@[simp]
+theorem evalEquivOfDiscreteTorsion_symm_eval (hD : IsMulTorsion D) (x : D) :
+    (evalEquivOfDiscreteTorsion hD).symm (eval x) = x := by
+  rw [← coe_evalEquivOfDiscreteTorsion hD]
+  exact (evalEquivOfDiscreteTorsion hD).symm_apply_apply x
+
 
 end Discrete
 
@@ -297,7 +372,7 @@ theorem nonempty_rootableBy_dual_iff_of_profinite :
   constructor
   · rintro ⟨h⟩
     let : IsMulTorsionFree (PontryaginDual (PontryaginDual K)) := isMulTorsionFree_of_rootableBy
-    exact eval_injective_of_compactSpace.isMulTorsionFree (eval (G := K)).toMonoidHom
+    exact eval_injective_of_nonarchimedean.isMulTorsionFree (eval (G := K)).toMonoidHom
   · intro h
     exact ⟨rootableByOfProfiniteTorsionFree⟩
 

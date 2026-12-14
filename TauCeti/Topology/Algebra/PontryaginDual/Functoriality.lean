@@ -35,6 +35,18 @@ noncomputable def pontryaginDual (e : M ≃ₜ* N) : PontryaginDual N ≃ₜ* Po
   continuous_toFun := (PontryaginDual.map e.toContinuousMonoidHom).continuous
   continuous_invFun := (PontryaginDual.map e.symm.toContinuousMonoidHom).continuous
 
+/-- The dual isomorphism has precomposition as its underlying continuous homomorphism. -/
+@[simp]
+theorem toContinuousMonoidHom_pontryaginDual (e : M ≃ₜ* N) :
+    e.pontryaginDual.toContinuousMonoidHom = PontryaginDual.map e.toContinuousMonoidHom := by
+  rfl
+
+/-- Inverting the dual isomorphism is the same as dualizing the inverse. -/
+theorem pontryaginDual_symm (e : M ≃ₜ* N) :
+    e.pontryaginDual.symm = e.symm.pontryaginDual := by
+  ext χ x
+  rfl
+
 /-- Dualizing an isomorphism precomposes characters with that isomorphism. -/
 @[simp]
 theorem pontryaginDual_apply (e : M ≃ₜ* N) (χ : PontryaginDual N) (x : M) :

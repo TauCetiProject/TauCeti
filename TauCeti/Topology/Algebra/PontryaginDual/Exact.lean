@@ -5,15 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Topology.AlexandrovDiscrete
 public import Mathlib.Topology.Algebra.Group.Extension
 public import TauCeti.Topology.Algebra.Group.OpenSubgroup.Compact
 public import TauCeti.Topology.Algebra.PontryaginDual.Functoriality
 import TauCeti.Analysis.Complex.Circle.Basic
 import TauCeti.GroupTheory.Divisible.Extension
+import TauCeti.Topology.Algebra.ContinuousMonoidHom.Descent
 import TauCeti.Topology.Algebra.ContinuousMonoidHom.QuotientKerEquiv
 import TauCeti.Topology.Algebra.Group.ClosedSubgroup
-import TauCeti.Topology.Circle.Arc
 import TauCeti.Topology.Compactness.LocallyCompact
 
 /-!
@@ -53,21 +52,6 @@ namespace PontryaginDual
 
 variable {A B C : Type*} [Group A] [CommGroup B] [Group C]
   [TopologicalSpace A] [TopologicalSpace B] [TopologicalSpace C]
-
-/-- A circle-valued character is trivial on every subgroup contained in a suitable
-neighbourhood of the identity. -/
-theorem exists_mem_nhds_one_forall_le_ker (χ : PontryaginDual A) :
-    ∃ U ∈ 𝓝 (1 : A), ∀ S : Subgroup A, (S : Set A) ⊆ U → S ≤ χ.ker := by
-  let V := Circle.centeredArc (Real.pi / 2)
-  have hV : (1 : A) ∈ χ ⁻¹' V := by
-    rw [mem_preimage, _root_.map_one]
-    exact Circle.one_mem_centeredArc (by positivity)
-  refine ⟨χ ⁻¹' V, ((Circle.isOpen_centeredArc _).preimage χ.continuous).mem_nhds hV,
-    fun S hS ↦ ?_⟩
-  have hχ : χ ∈ (S.pontryaginAnnihilator : Set (PontryaginDual A)) := by
-    rw [Subgroup.coe_pontryaginAnnihilator_eq_setOf_mapsTo]
-    exact hS
-  exact Subgroup.mem_pontryaginAnnihilator_iff_le_ker.mp hχ
 
 /-- Continuous characters of a nonarchimedean group have open kernel. -/
 theorem isOpen_ker_of_nonarchimedean [NonarchimedeanGroup A]
@@ -117,8 +101,7 @@ theorem surjective_map_of_isInducing [NonarchimedeanGroup B] (hf : IsInducing f)
 
 end Extension
 
-/-- The dual of an open surjection from a weakly locally compact group is a closed embedding.
-Compact subsets of the target are covered by images of compact sets from the source. -/
+/-- The dual of an open surjection from a weakly locally compact group is a closed embedding. -/
 theorem isClosedEmbedding_map_of_isOpenQuotientMap {G H : Type*} [Group G] [Group H]
     [TopologicalSpace G] [TopologicalSpace H] [SeparatelyContinuousMul G]
     [WeaklyLocallyCompactSpace G] {g : G →ₜ* H} (hg : IsOpenQuotientMap g) :
@@ -126,12 +109,17 @@ theorem isClosedEmbedding_map_of_isOpenQuotientMap {G H : Type*} [Group G] [Grou
   let e := ContinuousMulEquiv.quotientKerEquivOfSurjective g.toMonoidHom
     (hg.isQuotientMap.isStrictMap) hg.surjective
   let q := g.ker.quotientMkContinuousMonoidHom
+  have hg' : e.toContinuousMonoidHom.comp q = g := by
+    ext x
+    simp [q, e]
   have heq :
       (map g : PontryaginDual H → PontryaginDual G) = map q ∘ e.pontryaginDual := by
-    funext χ
-    apply PontryaginDual.ext
-    intro x
-    simp [q, e]
+    calc
+      ⇑(map g) = ⇑(map (e.toContinuousMonoidHom.comp q)) :=
+        congrArg (fun f : G →ₜ* H ↦ ⇑(map f)) hg'.symm
+      _ = map q ∘ e.pontryaginDual := by
+        rw [map_comp, ← e.toContinuousMonoidHom_pontryaginDual]
+        rfl
   rw [heq]
   refine (g.ker.isClosedEmbedding_pontryaginDualMap_quotientMk ?_).comp
     e.pontryaginDual.toHomeomorph.isClosedEmbedding
@@ -156,14 +144,6 @@ private theorem image_pontryaginAnnihilator (N : OpenSubgroup B) :
   · intro hχ
     obtain ⟨ψ, hψ, hN⟩ := exists_map_eq_of_comap_le_ker N χ hχ
     exact ⟨ψ, hN, hψ⟩
-
-/-- The annihilator of an open subgroup is compact. -/
-theorem _root_.Subgroup.isCompact_pontryaginAnnihilator_of_isOpen
-    {N : Subgroup B} (hN : IsOpen (N : Set B)) :
-    IsCompact (N.pontryaginAnnihilator : Set (PontryaginDual B)) := by
-  have : DiscreteTopology (B ⧸ N) := QuotientGroup.discreteTopology hN
-  rw [← N.range_pontryaginDualMap_quotientMk]
-  exact isCompact_range (map N.quotientMkContinuousMonoidHom).continuous
 
 omit [SeparatelyContinuousMul B] in
 /-- The dual of a closed embedding into a weakly locally compact nonarchimedean abelian group is
@@ -215,7 +195,7 @@ end OpenRestriction
 
 /-- The dual of a closed subgroup of a weakly locally compact nonarchimedean abelian group
 is canonically the quotient of the ambient dual by the annihilator. -/
-noncomputable def _root_.Subgroup.pontryaginDualQuotientByAnnihilatorEquiv
+noncomputable def _root_.Subgroup.pontryaginDualQuotientAnnihilatorEquivPontryaginDual
     [WeaklyLocallyCompactSpace B] [NonarchimedeanGroup B]
     (N : Subgroup B) (hN : IsClosed (N : Set B)) :
     PontryaginDual B ⧸ N.pontryaginAnnihilator ≃ₜ* PontryaginDual N :=
@@ -232,17 +212,24 @@ noncomputable def _root_.Subgroup.pontryaginDualQuotientByAnnihilatorEquiv
 
 /-- The isomorphism from the quotient dual evaluates a representative by restriction. -/
 @[simp]
-theorem _root_.Subgroup.pontryaginDualQuotientByAnnihilatorEquiv_apply_mk
+theorem _root_.Subgroup.pontryaginDualQuotientAnnihilatorEquivPontryaginDual_apply_mk
     [WeaklyLocallyCompactSpace B] [NonarchimedeanGroup B]
     (N : Subgroup B) (hN : IsClosed (N : Set B)) (χ : PontryaginDual B) (x : N) :
-    N.pontryaginDualQuotientByAnnihilatorEquiv hN (χ : PontryaginDual B ⧸ N.pontryaginAnnihilator) x
-      = χ x := by
-  simp only [Subgroup.pontryaginDualQuotientByAnnihilatorEquiv, ContinuousMulEquiv.trans_apply,
-    ContinuousMulEquiv.quotientCongr_mk, ContinuousMulEquiv.refl_apply,
-    ContinuousMulEquiv.quotientKerEquivOfSurjective_apply_mk,
-    _root_.ContinuousMonoidHom.coe_toMonoidHom]
-  exact (map_apply (TauCeti.ContinuousMonoidHom.subgroupSubtype N) χ x).trans
-    (congrArg χ (TauCeti.ContinuousMonoidHom.subgroupSubtype_apply N x))
+    N.pontryaginDualQuotientAnnihilatorEquivPontryaginDual hN
+      (χ : PontryaginDual B ⧸ N.pontryaginAnnihilator) x = χ x := by
+  simp [Subgroup.pontryaginDualQuotientAnnihilatorEquivPontryaginDual,
+    ContinuousMulEquiv.quotientCongr_mk, TauCeti.ContinuousMonoidHom.subgroupSubtype_apply]
+
+/-- The inverse restriction isomorphism returns the coset of any character extending the
+given subgroup character. -/
+theorem _root_.Subgroup.pontryaginDualQuotientAnnihilatorEquivPontryaginDual_symm_apply_eq_mk_iff
+    [WeaklyLocallyCompactSpace B] [NonarchimedeanGroup B]
+    (N : Subgroup B) (hN : IsClosed (N : Set B)) (ψ : PontryaginDual N) (χ : PontryaginDual B) :
+    (N.pontryaginDualQuotientAnnihilatorEquivPontryaginDual hN).symm ψ =
+        (χ : PontryaginDual B ⧸ N.pontryaginAnnihilator) ↔ ∀ x : N, χ x = ψ x := by
+  rw [ContinuousMulEquiv.symm_apply_eq]
+  exact ⟨fun h x ↦ by simpa using (DFunLike.congr_fun h x).symm,
+    fun h ↦ PontryaginDual.ext fun x ↦ by simpa using (h x).symm⟩
 
 /-- Exactness at the middle term dualizes whenever the second homomorphism is a quotient map. -/
 theorem mulExact_map {G H J : Type*} [Group G] [Group H] [Group J]
@@ -252,21 +239,14 @@ theorem mulExact_map {G H J : Type*} [Group G] [Group H] [Group J]
   intro χ
   constructor
   · intro hχ
-    let e := ContinuousMulEquiv.quotientKerEquivOfSurjective g.toMonoidHom
-      hg.isStrictMap hg.surjective
     have hker : g.ker ≤ χ.ker := by
       intro b hb
       obtain ⟨a, rfl⟩ := (h b).1 (MonoidHom.mem_ker.mp hb)
       exact DFunLike.congr_fun hχ a
-    let ψ : PontryaginDual J := (χ.quotientLift g.ker hker).comp e.symm.toContinuousMonoidHom
-    refine ⟨ψ, PontryaginDual.ext fun b ↦ ?_⟩
-    have hb : e.symm (g b) = (b : H ⧸ g.ker) :=
-      ContinuousMulEquiv.quotientKerEquivOfSurjective_symm_apply _ _ _ b
-    calc
-      map g ψ b = ψ (g b) := map_apply g ψ b
-      _ = χ.quotientLift g.ker hker (e.symm (g b)) := rfl
-      _ = χ b := (congrArg (χ.quotientLift g.ker hker) hb).trans
-        (ContinuousMonoidHom.quotientLift_mk (χ : H →ₜ* Circle) g.ker hker b)
+    let ψ := _root_.ContinuousMonoidHom.liftOfIsQuotientMap g hg χ hker
+    exact ⟨ψ, PontryaginDual.ext fun b ↦
+      (map_apply g ψ b).trans
+        (_root_.ContinuousMonoidHom.liftOfIsQuotientMap_comp_apply g hg χ hker b)⟩
   · rintro ⟨ψ, rfl⟩
     exact PontryaginDual.ext fun a ↦ by
       have ha : g (f a) = 1 := (h (f a)).2 (Set.mem_range_self a)

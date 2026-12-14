@@ -181,6 +181,22 @@ theorem coe_pontryaginAnnihilator_eq_setOf_mapsTo (H : Subgroup G) :
     rw [← map_pow]
     exact h (H.pow_mem hx n)
 
+open Set Topology in
+/-- A circle-valued character is trivial on every subgroup contained in a suitable
+neighbourhood of the identity. -/
+theorem _root_.PontryaginDual.exists_mem_nhds_one_forall_le_ker (χ : PontryaginDual G) :
+    ∃ U ∈ 𝓝 (1 : G), ∀ S : Subgroup G, (S : Set G) ⊆ U → S ≤ χ.ker := by
+  let V := Circle.centeredArc (Real.pi / 2)
+  have hV : (1 : G) ∈ χ ⁻¹' V := by
+    rw [mem_preimage, _root_.map_one]
+    exact Circle.one_mem_centeredArc (by positivity)
+  refine ⟨χ ⁻¹' V, ((Circle.isOpen_centeredArc _).preimage χ.continuous).mem_nhds hV,
+    fun S hS ↦ ?_⟩
+  have hχ : χ ∈ (S.pontryaginAnnihilator : Set (PontryaginDual G)) := by
+    rw [Subgroup.coe_pontryaginAnnihilator_eq_setOf_mapsTo]
+    exact Set.mem_ofPred_eq.mpr (Set.mapsTo_iff_subset_preimage.mpr hS)
+  exact Subgroup.mem_pontryaginAnnihilator_iff_le_ker.mp hχ
+
 /-- The annihilator of a compact subgroup is open in the Pontryagin dual. -/
 theorem isOpen_pontryaginAnnihilator {H : Subgroup G} (hH : IsCompact (H : Set G)) :
     IsOpen (H.pontryaginAnnihilator : Set (PontryaginDual G)) := by
@@ -341,6 +357,14 @@ theorem range_pontryaginDualMap_quotientMk :
   · intro h
     exact ⟨(quotientCharacterEquiv H).symm ⟨χ, h⟩, by
       rw [← quotientCharacterEquiv_coe, Equiv.apply_symm_apply]⟩
+
+/-- The annihilator of an open subgroup is compact. -/
+theorem isCompact_pontryaginAnnihilator_of_isOpen
+    [SeparatelyContinuousMul G] {N : Subgroup G} [N.Normal] (hN : IsOpen (N : Set G)) :
+    IsCompact (N.pontryaginAnnihilator : Set (PontryaginDual G)) := by
+  have : DiscreteTopology (G ⧸ N) := QuotientGroup.discreteTopology hN
+  rw [← N.range_pontryaginDualMap_quotientMk]
+  exact isCompact_range (PontryaginDual.map N.quotientMkContinuousMonoidHom).continuous
 
 /-- Quotient precomposition is a closed embedding when each compact subset of the quotient
 is contained in the image of a compact subset of the source. -/
