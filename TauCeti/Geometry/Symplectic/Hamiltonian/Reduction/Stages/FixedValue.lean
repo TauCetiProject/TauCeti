@@ -31,8 +31,11 @@ Write `c = -ν` with `ν` coadjoint-fixed. Then `μ + ν` is again a coadjoint-e
 `μ_N + ν|_𝔫`, so that the first stage is the level `μ_N⁻¹(c|_𝔫)`. Since `c` is fixed by every
 `g ∈ G`, its coadjoint stabilizer is all of `G`, as is that of `0`.
 
-**Reduction in stages at a coadjoint-fixed value** says that there is a diffeomorphism
-`Φ : Q → Q₂` with `Φ [z] = [[z]]` and `Φ^* η₂ = η`
+**Reduction in stages at a coadjoint-fixed value** compares the direct reduction
+`Q = μ⁻¹(c) / G_c` (with reduced form `η` satisfying `π^* η = i^* σ`) and the two-stage reduction
+`Q₂ = μ₁⁻¹(0) / (G ⧸ N)` of the shifted map `μ + ν` (with `π₁^* η₁ = i₁^* σ` on the first stage
+`Q₁ = (μ_N + ν|_𝔫)⁻¹(0) / N` and `π₂^* η₂ = i₂^* η₁` on the second stage). It provides a
+diffeomorphism `Φ : Q → Q₂` with `Φ [z] = [[z]]` and `Φ^* η₂ = η`
 (`NormalSecondStageData.exists_diffeomorph_quotientMk_eq_and_mpullback_eq_subtypeLevel_add_const`).
 The proof composes reduction in stages at zero for `μ + ν` with the diffeomorphism
 `(μ + ν)⁻¹(0) / G_0 ≃ μ⁻¹(c) / G_c` induced by the identity of `M`
@@ -77,24 +80,24 @@ variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensi
 
 /-- **Reduction in stages at a coadjoint-fixed value.** Let `ν ∈ 𝔤*` be coadjoint-fixed with
 `c + ν = 0`, let `S₁` and `S₂` package the two-stage reduction of the shifted moment map `μ + ν`
-at `0`, and let `D` package the direct reduction of `μ` at `c`. Then there is a diffeomorphism
-`Φ : D.Quot → S₂.Quot` with `Φ [z] = [[z]]` and `Φ^* η₂ = η`. -/
+at `0` (with first-stage form `S₂.η₁` satisfying `π₁^* S₂.η₁ = i₁^* σ`), and let `D` package the
+direct reduction of `μ` at `c`. Given forms `η₂` on `S₂.ReducedSpace` with `π₂^* η₂ = i₂^* S₂.η₁`
+and `η` on `D.ReducedSpace` with `π^* η = i^* σ`, there is a diffeomorphism
+`Φ : D.ReducedSpace → S₂.ReducedSpace` with `Φ [z] = [[z]]` and `Φ^* η₂ = η`. -/
 theorem
     NormalSecondStageData.exists_diffeomorph_quotientMk_eq_and_mpullback_eq_subtypeLevel_add_const
     {S₁ : NormalFirstStageData I I' σ (fun x ↦ μ x + ν) N n₁}
     (S₂ : NormalSecondStageData S₁ n₂ F₂)
     (D : DirectReductionData I I' σ μ c n F)
     (hν : ∀ g : G, Lie.coadjointRepresentation ℝ I G g ν = ν) (hc : c + ν = 0)
-    {η₂ : SmoothTwoForm 𝓘(ℝ, ProperSMul.QuotientModelSpace F₂ (Fin n₂ → ℝ)) S₂.Quot}
-    {η : SmoothTwoForm 𝓘(ℝ, ProperSMul.QuotientModelSpace F (Fin n → ℝ)) D.Quot}
-    (hη₁ : SmoothForm.mpullback S₁.proj S₁.isSubmersion_proj.contMDiff S₂.η₁ =
-      SmoothForm.mpullback S₁.incl S₁.isSmoothEmbedding_incl.contMDiff σ)
+    {η₂ : SmoothTwoForm 𝓘(ℝ, ProperSMul.QuotientModelSpace F₂ (Fin n₂ → ℝ)) S₂.ReducedSpace}
+    {η : SmoothTwoForm 𝓘(ℝ, ProperSMul.QuotientModelSpace F (Fin n → ℝ)) D.ReducedSpace}
     (hη₂ : SmoothForm.mpullback S₂.proj S₂.isSubmersion_proj.contMDiff η₂ =
       SmoothForm.mpullback S₂.incl S₂.isSmoothEmbedding_incl.contMDiff S₂.η₁)
     (hη : SmoothForm.mpullback D.proj D.isSubmersion_proj.contMDiff η =
       SmoothForm.mpullback D.incl D.isSmoothEmbedding_incl.contMDiff σ) :
-    ∃ Φ : D.Quot ≃ₘ⟮𝓘(ℝ, ProperSMul.QuotientModelSpace F (Fin n → ℝ)),
-            𝓘(ℝ, ProperSMul.QuotientModelSpace F₂ (Fin n₂ → ℝ))⟯ S₂.Quot,
+    ∃ Φ : D.ReducedSpace ≃ₘ⟮𝓘(ℝ, ProperSMul.QuotientModelSpace F (Fin n → ℝ)),
+            𝓘(ℝ, ProperSMul.QuotientModelSpace F₂ (Fin n₂ → ℝ))⟯ S₂.ReducedSpace,
       (∀ (z : D.Level) (z₁ : S₁.Level) (y : S₂.Level),
         S₁.incl z₁ = D.incl z → S₂.incl y = S₁.proj z₁ → Φ (D.proj z) = S₂.proj y) ∧
       SmoothForm.mpullback Φ Φ.contMDiff η₂ = η := by
@@ -113,27 +116,27 @@ theorem
       d := d₀ }
   have := D.hμ.isCancelSMul_levelSubMulAction D.hfree
   have := D₀.hμ.isCancelSMul_levelSubMulAction D₀.hfree
-  let Φ₁ : D₀.Quot ≃ₘ⟮𝓘(ℝ, ProperSMul.QuotientModelSpace F (Fin n → ℝ)),
-      𝓘(ℝ, ProperSMul.QuotientModelSpace F (Fin n → ℝ))⟯ D.Quot :=
-    D.hμ.addConstOrbitRelQuotientDiffeomorph hν hc D.hreg D₀.hreg D.hn D.d d₀
+  let Φ₁ : D₀.ReducedSpace ≃ₘ⟮𝓘(ℝ, ProperSMul.QuotientModelSpace F (Fin n → ℝ)),
+      𝓘(ℝ, ProperSMul.QuotientModelSpace F (Fin n → ℝ))⟯ D.ReducedSpace :=
+    D.hμ.addConstOrbitRelQuotientDiffeomorph hν hc D.forall_differential_surjective
+      D₀.forall_differential_surjective D.hn D.d d₀
   have hη₀ : SmoothForm.mpullback D₀.proj D₀.isSubmersion_proj.contMDiff
       (SmoothForm.mpullback Φ₁ Φ₁.contMDiff η) =
       SmoothForm.mpullback D₀.incl D₀.isSmoothEmbedding_incl.contMDiff σ :=
-    D.hμ.mpullback_quotientMk_mpullback_addConstOrbitRelQuotientDiffeomorph hν hc D.hreg D₀.hreg
-      D.hn D.d d₀ η hη
+    D.hμ.mpullback_quotientMk_mpullback_addConstOrbitRelQuotientDiffeomorph hν hc
+      D.forall_differential_surjective D₀.forall_differential_surjective D.hn D.d d₀ η hη
   obtain ⟨Φ₂, hΦ₂, hΦ₂η⟩ :=
-    S₂.exists_diffeomorph_quotientMk_eq_and_mpullback_eq_subtypeLevel D₀ hη₁ hη₂ hη₀
+    S₂.exists_diffeomorph_quotientMk_eq_and_mpullback_eq_subtypeLevel D₀ hη₂ hη₀
   refine ⟨Φ₁.symm.trans Φ₂, fun z z₁ y hz₁ hy ↦ ?_,
     (SmoothForm.mpullback_trans Φ₁.symm Φ₂ η₂).trans
       ((congrArg (SmoothForm.mpullback Φ₁.symm Φ₁.symm.contMDiff) hΦ₂η).trans
         (SmoothForm.mpullback_symm_mpullback Φ₁ η))⟩
-  let w : D₀.Level :=
-    ⟨D.incl z, D₀.hμ.mem_levelSubMulAction.2
-      ((congrArg (· + ν) (D.hμ.mem_levelSubMulAction.1 z.property)).trans hc)⟩
+  let w : D₀.Level := D₀.mkLevel (D.incl z) ((congrArg (· + ν) (D.incl_mem z)).trans hc)
   have hw : Φ₁ (D₀.proj w) = D.proj z :=
-    D.hμ.addConstOrbitRelQuotientDiffeomorph_mk hν hc D.hreg D₀.hreg D.hn D.d d₀ w z rfl
+    D.hμ.addConstOrbitRelQuotientDiffeomorph_mk hν hc D.forall_differential_surjective
+      D₀.forall_differential_surjective D.hn D.d d₀ w z (D₀.incl_mkLevel _ _)
   rw [Diffeomorph.coe_trans, Function.comp_apply, ← hw, Diffeomorph.symm_apply_apply]
-  exact hΦ₂ w z₁ y hz₁ hy
+  exact hΦ₂ w z₁ y (hz₁.trans (D₀.incl_mkLevel _ _).symm) hy
 
 end FixedValue
 
