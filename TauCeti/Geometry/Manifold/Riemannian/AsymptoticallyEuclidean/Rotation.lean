@@ -9,7 +9,9 @@ public import TauCeti.Geometry.Manifold.Riemannian.AsymptoticallyEuclidean.Basic
 public import TauCeti.Geometry.Manifold.Riemannian.AsymptoticallyEuclidean.Flux
 import Mathlib.Geometry.Euclidean.Volume.Measure
 import TauCeti.Analysis.Calculus.CoordinateDeriv
+import TauCeti.Analysis.InnerProductSpace.Euclidean.LinearIsometryEquiv
 import TauCeti.Analysis.InnerProductSpace.PiL2
+import TauCeti.Analysis.Normed.Module.Ball.LinearIsometry
 
 /-!
 # Rotating the coordinates of an asymptotically Euclidean end
@@ -60,35 +62,6 @@ namespace TauCeti
 
 variable {n : ℕ}
 
-/-! ### The matrix of a linear isometry -/
-
-/-- The matrix `aₖᵢ = (A eᵢ)ₖ` of a linear isometry `A` of `ℝⁿ` has transpose the matrix of
-`A⁻¹`: `aₖᵢ = ⟪A eᵢ, eₖ⟫ = ⟪eᵢ, A⁻¹ eₖ⟫`. -/
-private theorem linearIsometryEquiv_apply_single_eq_symm
-    (A : EuclideanSpace ℝ (Fin n) ≃ₗᵢ[ℝ] EuclideanSpace ℝ (Fin n)) (i k : Fin n) :
-    A (EuclideanSpace.single i 1) k = A.symm (EuclideanSpace.single k 1) i := by
-  have h := A.inner_map_eq_flip (EuclideanSpace.single i 1) (EuclideanSpace.single k 1)
-  simpa only [EuclideanSpace.inner_single_left, EuclideanSpace.inner_single_right, map_one,
-    one_mul, conj_trivial] using h
-
-/-- The columns of the matrix `aₖᵢ = (A eᵢ)ₖ` of a linear isometry `A` of `ℝⁿ` are orthonormal:
-`Σₖ aₖᵢ aₖⱼ = ⟪A eᵢ, A eⱼ⟫ = δᵢⱼ`. -/
-private theorem sum_linearIsometryEquiv_apply_single_mul
-    (A : EuclideanSpace ℝ (Fin n) ≃ₗᵢ[ℝ] EuclideanSpace ℝ (Fin n)) (i j : Fin n) :
-    ∑ k, A (EuclideanSpace.single i 1) k * A (EuclideanSpace.single j 1) k =
-      if i = j then 1 else 0 := by
-  have h := A.inner_map_map (EuclideanSpace.single i 1) (EuclideanSpace.single j 1)
-  rw [PiLp.inner_apply, EuclideanSpace.inner_single_left, PiLp.single_apply] at h
-  simp only [RCLike.inner_apply, conj_trivial, map_one, one_mul] at h
-  rw [← h]
-  exact Finset.sum_congr rfl fun k _ ↦ mul_comm _ _
-
-/-- A linear isometry of `ℝⁿ` maps the exterior of a ball about the origin into itself. -/
-private theorem mapsTo_linearIsometryEquiv_compl_closedBall
-    (A : EuclideanSpace ℝ (Fin n) ≃ₗᵢ[ℝ] EuclideanSpace ℝ (Fin n)) (R : ℝ) :
-    MapsTo A (closedBall 0 R)ᶜ (closedBall 0 R)ᶜ := fun x hx ↦ by
-  rwa [mem_compl_iff, mem_closedBall_zero_iff, A.norm_map, ← mem_closedBall_zero_iff]
-
 /-! ### The flux in rotated coordinates -/
 
 /-- The vector field `Vⱼ = Σᵢ (∂ᵢ g'ᵢⱼ - ∂ⱼ g'ᵢᵢ)` of the rotated coefficients
@@ -130,13 +103,7 @@ private theorem sum_fderiv_sub_fderiv_comp_linearIsometryEquiv
     simp only [ContinuousLinearMap.coe_comp, Function.comp_apply, ContinuousLinearEquiv.coe_coe,
       LinearIsometryEquiv.coe_toContinuousLinearEquiv, LinearIsometryEquiv.apply_symm_apply] at h
     refine (Finset.sum_congr rfl fun i _ ↦ ?_).trans h.symm
-    rw [linearIsometryEquiv_apply_single_eq_symm, smul_eq_mul]
-  -- The rows of `a` are orthonormal: `Σᵢ aₖᵢ aₗᵢ = δₖₗ`.
-  have hrows (k l : Fin n) : ∑ i, A (EuclideanSpace.single i 1) k *
-      A (EuclideanSpace.single i 1) l = if k = l then 1 else 0 := by
-    simp only [linearIsometryEquiv_apply_single_eq_symm A _ k,
-      linearIsometryEquiv_apply_single_eq_symm A _ l]
-    exact sum_linearIsometryEquiv_apply_single_mul A.symm k l
+    rw [A.apply_single_apply_eq_symm_apply_single, smul_eq_mul]
   simp only [hd, Finset.sum_sub_distrib]
   congr 1
   · rw [Finset.sum_comm]
@@ -148,8 +115,8 @@ private theorem sum_fderiv_sub_fderiv_comp_linearIsometryEquiv
   · rw [Finset.sum_comm]
     refine Finset.sum_congr rfl fun k _ ↦ ?_
     rw [Finset.sum_comm]
-    simp only [← Finset.sum_mul, hrows, ite_mul, one_mul, zero_mul, Finset.sum_ite_eq,
-      Finset.mem_univ, ite_true]
+    simp only [← Finset.sum_mul, A.sum_apply_single_mul_apply_single_transpose, ite_mul, one_mul,
+      zero_mul, Finset.sum_ite_eq, Finset.mem_univ, ite_true]
 
 /-- **The flux density in rotated coordinates.** For a linear isometry `A` of `ℝⁿ` with matrix
 `aₖᵢ = (A eᵢ)ₖ`, the flux density of the coefficients `Σₖₗ aₖᵢ gₖₗ(A x) aₗⱼ` at `x` is the flux
@@ -219,38 +186,6 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   {M : Type*} [TopologicalSpace M] [ChartedSpace H M]
   [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
 
-/-- **Pulled-back coefficients in linearly changed coordinates.** For a continuous linear map `L`
-of `ℝⁿ` with matrix `aₖᵢ = (L eᵢ)ₖ`, the metric coefficients pulled back along `φ ∘ L` at `x` are
-`g'ᵢⱼ = Σₖₗ aₖᵢ gₖₗ(L x) aₗⱼ`, where `g` are those pulled back along `φ`, when `φ` is
-differentiable at `L x`. -/
-theorem pullbackMetricCoeff_comp_continuousLinearMap
-    (L : EuclideanSpace ℝ (Fin n) →L[ℝ] EuclideanSpace ℝ (Fin n))
-    {φ : EuclideanSpace ℝ (Fin n) → M} {x : EuclideanSpace ℝ (Fin n)}
-    (hφ : MDifferentiableAt 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) I φ (L x)) (i j : Fin n) :
-    pullbackMetricCoeff I (φ ∘ L) x i j = ∑ k, ∑ l,
-      L (EuclideanSpace.single i 1) k * pullbackMetricCoeff I φ (L x) k l *
-        L (EuclideanSpace.single j 1) l := by
-  have hv (v : EuclideanSpace ℝ (Fin n)) : mfderiv 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) I (φ ∘ L) x v =
-      mfderiv 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) I φ (L x) (L v) := by
-    rw [(hφ.hasMFDerivAt.comp x L.hasMFDerivAt).mfderiv]
-    -- The derivative of `φ ∘ L` is `dφ ∘ L`, with `L` read as a map of tangent spaces. The tangent
-    -- spaces of `ℝⁿ` are `ℝⁿ` only after unfolding `TangentSpace`, which `comp_apply` cannot do, so
-    -- `rfl` evaluates the composite, as in Mathlib's `mfderiv_comp_apply`.
-    rfl
-  -- Expand `dφ (L v)` in the partial derivatives `dφ eₖ`, as a vector of the tangent space. The
-  -- tangent space `TangentSpace I (φ (L x))` is the model space `E` by definition, and naming `E`
-  -- lets `apply_eq_sum_single` find its module structure.
-  have hL (v : EuclideanSpace ℝ (Fin n)) : mfderiv 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) I φ (L x) (L v) =
-      ∑ k, (L v k • mfderiv 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) I φ (L x) (EuclideanSpace.single k 1) :
-        TangentSpace I (φ (L x))) :=
-    ContinuousLinearMap.apply_eq_sum_single (A := E) _ (L v)
-  rw [pullbackMetricCoeff_apply, EuclideanSpace.basisFun_apply, EuclideanSpace.basisFun_apply, hv,
-    hv, hL, hL]
-  simp only [sum_inner, inner_sum, real_inner_smul_left, real_inner_smul_right,
-    pullbackMetricCoeff_apply, EuclideanSpace.basisFun_apply]
-  rw [Finset.sum_comm]
-  exact Finset.sum_congr rfl fun k _ ↦ Finset.sum_congr rfl fun l _ ↦ by ring
-
 namespace IsAsymptoticallyEuclideanEnd
 
 variable {t R : ℝ} {φ : EuclideanSpace ℝ (Fin n) → M}
@@ -267,7 +202,7 @@ private theorem pullbackMetricCoeff_comp_linearIsometryEquiv
   have hL := pullbackMetricCoeff_comp_continuousLinearMap (I := I)
     (A.toContinuousLinearEquiv : EuclideanSpace ℝ (Fin n) →L[ℝ] _) (φ := φ) (x := x)
   simp only [ContinuousLinearEquiv.coe_coe, LinearIsometryEquiv.coe_toContinuousLinearEquiv] at hL
-  exact hL (h.mdifferentiableAt (mapsTo_linearIsometryEquiv_compl_closedBall A R hx)) i j
+  exact hL (h.mdifferentiableAt (A.toLinearIsometry.mapsTo_compl_closedBall_zero R hx)) i j
 
 /-- The derivatives of order `m ≤ 2` of the coefficients `g'ᵢⱼ - δᵢⱼ` of an end precomposed with
 a linear isometry `A` decay like `‖x‖^(-t-m)`: on the exterior they are
@@ -278,7 +213,8 @@ private theorem exists_norm_iteratedFDeriv_comp_linearIsometryEquiv_le
     ∃ C : ℝ, ∀ m ≤ 2, ∀ (i j : Fin n),
       ∀ x ∈ (closedBall (0 : EuclideanSpace ℝ (Fin n)) R)ᶜ, ‖iteratedFDeriv ℝ m
         (fun y ↦ (pullbackMetricCoeff I (φ ∘ A) y - 1) i j) x‖ ≤ C * ‖x‖ ^ (-t - m) := by
-  have hmaps := mapsTo_linearIsometryEquiv_compl_closedBall A R
+  have hmaps : MapsTo A (closedBall 0 R)ᶜ (closedBall 0 R)ᶜ :=
+    A.toLinearIsometry.mapsTo_compl_closedBall_zero R
   have hopen : IsOpen ((closedBall (0 : EuclideanSpace ℝ (Fin n)) R)ᶜ) :=
     isClosed_closedBall.isOpen_compl
   obtain ⟨C, hC⟩ := h.exists_norm_iteratedFDeriv_le
@@ -288,7 +224,7 @@ private theorem exists_norm_iteratedFDeriv_comp_linearIsometryEquiv_le
         ((fun z ↦ (pullbackMetricCoeff I φ z - 1) k l) ∘ A) y := by
     filter_upwards [hopen.mem_nhds hx] with y hy
     rw [Matrix.sub_apply, h.pullbackMetricCoeff_comp_linearIsometryEquiv A hy, Matrix.one_apply,
-      ← sum_linearIsometryEquiv_apply_single_mul A i j]
+      ← A.sum_apply_single_mul_apply_single i j]
     simp only [Function.comp_apply, Matrix.sub_apply, Matrix.one_apply, smul_eq_mul, mul_sub,
       mul_ite, mul_one, mul_zero, Finset.sum_sub_distrib, Finset.sum_ite_eq, Finset.mem_univ,
       ite_true]
@@ -327,7 +263,8 @@ isometry `A` of `ℝⁿ` gives an end of order `t` on the exterior of the same b
 theorem comp_linearIsometryEquiv (h : IsAsymptoticallyEuclideanEnd I t R φ)
     (A : EuclideanSpace ℝ (Fin n) ≃ₗᵢ[ℝ] EuclideanSpace ℝ (Fin n)) :
     IsAsymptoticallyEuclideanEnd I t R (φ ∘ A) := by
-  have hmaps := mapsTo_linearIsometryEquiv_compl_closedBall A R
+  have hmaps : MapsTo A (closedBall 0 R)ᶜ (closedBall 0 R)ᶜ :=
+    A.toLinearIsometry.mapsTo_compl_closedBall_zero R
   refine
     { radius_pos := h.radius_pos
       dim_pos := h.dim_pos
