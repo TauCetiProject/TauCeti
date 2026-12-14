@@ -9,6 +9,7 @@ public import Mathlib.Order.Hom.CompleteLattice
 public import TauCeti.Order.Heyting.Regular
 public import TauCeti.Order.Monotone.Basic
 public import TauCeti.Order.UpperLower
+public import TauCeti.SetTheory.Forcing.SeparativeQuotient
 
 /-!
 # The regular-open Boolean completion of a preorder of conditions
@@ -126,8 +127,8 @@ theorem regularCondition_ne_bot (p : P) : regularCondition p ≠ ⊥ := by
 /-- The canonical map reflects exactly the separative preorder: the image of `p` is below the
 image of `q` if and only if every strengthening of `p` is compatible with `q`. -/
 theorem regularCondition_le_regularCondition_iff :
-    regularCondition p ≤ regularCondition q ↔ ∀ r ≤ p, ∃ s, s ≤ r ∧ s ≤ q := by
-  rw [regularCondition_le_iff, mem_regularCondition_iff]
+    regularCondition p ≤ regularCondition q ↔ SepLE p q := by
+  rw [regularCondition_le_iff, mem_regularCondition_iff, sepLE_iff]
 
 /-- The image of the canonical map is dense: every nonzero element of `RO(P)` lies above the image
 of some condition. -/
@@ -188,7 +189,7 @@ compatible with `q`, the canonical map `P → RO(P)` is an order embedding. -/
 def regularConditionEmbedding (hsep : ∀ p q : P, (∀ r ≤ p, ∃ s, s ≤ r ∧ s ≤ q) → p ≤ q) :
     P ↪o RegularCompletion P :=
   OrderEmbedding.ofMapLEIff regularCondition fun _ _ ↦
-    regularCondition_le_regularCondition_iff.trans ⟨hsep _ _, fun h r hr ↦ ⟨r, le_rfl, hr.trans h⟩⟩
+    regularCondition_le_regularCondition_iff.trans ⟨fun h ↦ hsep _ _ (sepLE_iff.1 h), sepLE_of_le⟩
 
 @[simp]
 theorem regularConditionEmbedding_apply
@@ -292,7 +293,8 @@ theorem le_of_forall_le_exists_le (h : ∀ r ≤ p, ∃ s, s ≤ r ∧ e s ≤ b
 
 /-- A completion map reflects exactly the separative preorder: the image of `p` lies below the
 image of `q` if and only if every strengthening of `p` is compatible with `q`. -/
-theorem le_iff : e p ≤ e q ↔ ∀ r ≤ p, ∃ s, s ≤ r ∧ s ≤ q := by
+theorem le_iff : e p ≤ e q ↔ SepLE p q := by
+  rw [sepLE_iff]
   refine ⟨fun h r hr ↦ e.inf_ne_bot_iff.1 (e.inf_ne_bot_of_le ((OrderHomClass.mono e hr).trans h)),
     fun h ↦ e.le_of_forall_le_exists_le fun r hr ↦
       (h r hr).imp fun s hs ↦ ⟨hs.1, OrderHomClass.mono e hs.2⟩⟩
@@ -301,12 +303,12 @@ theorem le_iff : e p ≤ e q ↔ ∀ r ≤ p, ∃ s, s ≤ r ∧ s ≤ q := by
 the image of `q` if and only if `p ≤ q`. -/
 theorem apply_le_apply_iff_of_separative
     (hsep : ∀ p q : P, (∀ r ≤ p, ∃ s, s ≤ r ∧ s ≤ q) → p ≤ q) : e p ≤ e q ↔ p ≤ q :=
-  ⟨fun h ↦ hsep p q (e.le_iff.1 h), fun h ↦ OrderHomClass.mono e h⟩
+  ⟨fun h ↦ hsep p q (sepLE_iff.1 (e.le_iff.1 h)), fun h ↦ OrderHomClass.mono e h⟩
 
 /-- If the image of `p` meets `b`, some strengthening of `p` has its image below `b`. -/
 theorem exists_le_apply_le_of_inf_ne_bot (h : e p ⊓ b ≠ ⊥) : ∃ q ≤ p, e q ≤ b := by
   obtain ⟨r, hr⟩ := e.exists_le h
-  obtain ⟨q, hqr, hqp⟩ := e.le_iff.1 (hr.trans inf_le_left) r le_rfl
+  obtain ⟨q, hqr, hqp⟩ := sepLE_iff.1 (e.le_iff.1 (hr.trans inf_le_left)) r le_rfl
   exact ⟨q, hqp, (OrderHomClass.mono e hqr).trans (hr.trans inf_le_right)⟩
 
 /-- A nonzero element below the image of `p` lies above the image of a strengthening of `p`. -/
@@ -320,7 +322,7 @@ theorem apply_le_himp_iff : e p ≤ b ⇨ c ↔ ∀ q ≤ p, e q ≤ b → e q �
     fun h ↦ le_himp_iff.2 <| e.le_of_forall_le_imp_le fun r hr ↦
       e.le_of_forall_le_exists_le fun s hs ↦ ?_⟩
   -- A strengthening `s` of `r` is compatible with `p`, as the image of `r` lies below that of `p`.
-  obtain ⟨t, hts, htp⟩ := e.le_iff.1 (hr.trans inf_le_left) s hs
+  obtain ⟨t, hts, htp⟩ := sepLE_iff.1 (e.le_iff.1 (hr.trans inf_le_left)) s hs
   exact ⟨t, hts, h t htp (((OrderHomClass.mono e (hts.trans hs)).trans hr).trans inf_le_right)⟩
 
 /-- The image of `p` lies below `e q ⇨ b` if and only if every common strengthening of `p` and `q`
@@ -329,7 +331,7 @@ theorem apply_le_apply_himp_iff : e p ≤ e q ⇨ b ↔ ∀ r ≤ p, r ≤ q →
   rw [apply_le_himp_iff]
   refine ⟨fun h r hrp hrq ↦ h r hrp (OrderHomClass.mono e hrq),
     fun h r hrp hrq ↦ e.le_of_forall_le_exists_le fun s hs ↦ ?_⟩
-  obtain ⟨t, hts, htq⟩ := e.le_iff.1 hrq s hs
+  obtain ⟨t, hts, htq⟩ := sepLE_iff.1 (e.le_iff.1 hrq) s hs
   exact ⟨t, hts, h t ((hts.trans hs).trans hrp) htq⟩
 
 /-- The regular lower set of conditions whose image lies below `b`. -/
@@ -351,7 +353,7 @@ theorem regularLowerSet_mono : Monotone e.regularLowerSet := fun _ _ h ↦
 theorem regularLowerSet_eq_regularCondition (p : P) :
     e.regularLowerSet (e p) = regularCondition p :=
   Regular.coe_injective <| SetLike.ext fun r ↦ by
-    rw [mem_regularLowerSet, mem_regularCondition_iff, e.le_iff]
+    rw [mem_regularLowerSet, mem_regularCondition_iff, e.le_iff, sepLE_iff]
 
 end BooleanAlgebra
 
@@ -376,7 +378,7 @@ theorem apply_le_iSup_apply_inf_iff {ι : Sort*} {t : ι → P} {c : ι → B} :
       exact e.inf_ne_bot_of_le ((OrderHomClass.mono e hr).trans h)
         (by rw [inf_iSup_eq, iSup_eq_bot]; exact hk)
     obtain ⟨q, hqr, hq⟩ := e.exists_le_apply_le_of_inf_ne_bot hk
-    obtain ⟨q', hq'q, hq't⟩ := e.le_iff.1 (hq.trans inf_le_left) q le_rfl
+    obtain ⟨q', hq'q, hq't⟩ := sepLE_iff.1 (e.le_iff.1 (hq.trans inf_le_left)) q le_rfl
     exact ⟨q', hq'q.trans hqr, k, hq't, (OrderHomClass.mono e hq'q).trans (hq.trans inf_le_right)⟩
   · obtain ⟨q, hqr, k, hqt, hqc⟩ := h r hr
     exact ⟨q, hqr, le_iSup_of_le k (le_inf (OrderHomClass.mono e hqt) hqc)⟩
