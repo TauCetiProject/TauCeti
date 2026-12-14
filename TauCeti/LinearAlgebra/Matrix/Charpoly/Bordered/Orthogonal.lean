@@ -8,6 +8,7 @@ module
 public import TauCeti.LinearAlgebra.Matrix.Charpoly.Bordered.Basic
 public import TauCeti.LinearAlgebra.Matrix.Charpoly.SkewSymmetric
 import TauCeti.Data.Matrix.Block
+import TauCeti.Data.Matrix.DotProduct
 
 /-!
 # Common eigenvalues of a skew-symmetric bordered matrix and its leading block
@@ -55,7 +56,7 @@ stabilizer [NV21, Theorem 14.2]; that equivalence is not proved here.
   roots of the spectral polynomials of `x` and `x_H` are eigenvalues of isotropic eigenvectors in
   `V_H`, up to sign. Its two cases are
   `Matrix.isRoot_ggpSpectralPolynomial_and_isRoot_ggpSpectralPolynomial_toBlocks₁₁_iff_of_ne_zero`,
-  which holds over every field in which `2 ≠ 0`, and
+  which holds over every domain in which `2 ≠ 0`, and
   `Matrix.isRoot_ggpSpectralPolynomial_and_isRoot_ggpSpectralPolynomial_toBlocks₁₁_zero_iff`.
 * `Matrix.isCoprime_ggpSpectralPolynomial_toBlocks₁₁_iff`: coprimality of the two spectral
   polynomials.
@@ -86,11 +87,13 @@ noncomputable def ggpSpectralPolynomial (x : Matrix n n R) : R[X] :=
   if Even (Fintype.card n) then x.charpoly else x.charpoly /ₘ X
 
 /-- In even size the spectral polynomial is the characteristic polynomial. -/
+@[simp]
 theorem ggpSpectralPolynomial_of_even (h : Even (Fintype.card n)) :
     x.ggpSpectralPolynomial = x.charpoly := by
   simp [ggpSpectralPolynomial, h]
 
 /-- In odd size the spectral polynomial is the characteristic polynomial divided by `X`. -/
+@[simp]
 theorem ggpSpectralPolynomial_of_odd (h : Odd (Fintype.card n)) :
     x.ggpSpectralPolynomial = x.charpoly /ₘ X := by
   simp [ggpSpectralPolynomial, Nat.not_even_iff_odd.2 h]
@@ -104,6 +107,8 @@ theorem X_mul_ggpSpectralPolynomial (hx : xᵀ = -x) (h : Odd (Fintype.card n)) 
   have hk := (even_rootMultiplicity_zero_charpoly_iff_of_transpose_eq_neg hx).not.2
     (Nat.not_even_iff_odd.2 h)
   rw [Nat.not_even_iff_odd] at hk
+  -- `mul_divByMonic_eq_iff_isRoot` is stated for the root factor `X - C a`, so write `X` as
+  -- `X - C 0`.
   rw [ggpSpectralPolynomial_of_odd h, show (X : R[X]) = X - C 0 by simp,
     mul_divByMonic_eq_iff_isRoot, ← rootMultiplicity_pos (charpoly_monic x).ne_zero]
   exact hk.pos
@@ -124,11 +129,13 @@ theorem isRoot_ggpSpectralPolynomial_zero_iff_X_sq_dvd_charpoly (hx : xᵀ = -x)
   rcases Nat.even_or_odd (Fintype.card n) with h | h
   · have hev := (even_rootMultiplicity_zero_charpoly_iff_of_transpose_eq_neg hx).2 h
     have hp := (charpoly_monic x).ne_zero
+    -- `le_rootMultiplicity_iff` is stated for the root factor `X - C a`, so write `X` as `X - C 0`.
     rw [ggpSpectralPolynomial_of_even h, ← rootMultiplicity_pos hp,
       show (X : R[X]) = X - C 0 by simp, ← le_rootMultiplicity_iff hp]
     obtain ⟨k, hk⟩ := hev
     omega
-  · rw [← X_mul_ggpSpectralPolynomial hx h, pow_two, mul_dvd_mul_iff_left X_ne_zero,
+  · -- `dvd_iff_isRoot` is stated for the root factor `X - C a`, so write `X` as `X - C 0`.
+    rw [← X_mul_ggpSpectralPolynomial hx h, pow_two, mul_dvd_mul_iff_left X_ne_zero,
       show (X : R[X]) = X - C 0 by simp, dvd_iff_isRoot]
 
 end CommRing
@@ -149,22 +156,25 @@ end Field
 
 section Bordered
 
-variable [Field K] [NeZero (2 : K)] [Fintype ι] [DecidableEq ι]
-  {x : Matrix (ι ⊕ Unit) (ι ⊕ Unit) K}
+variable [Fintype ι] [DecidableEq ι]
 
-/-- Nelson–Venkatesh, Lemma 14.4, orthogonal case, for a nonzero eigenvalue: over any field in
+section CommRing
+
+variable [CommRing R] [IsDomain R] [NeZero (2 : R)] {x : Matrix (ι ⊕ Unit) (ι ⊕ Unit) R}
+
+/-- Nelson–Venkatesh, Lemma 14.4, orthogonal case, for a nonzero eigenvalue: over any domain in
 which `2 ≠ 0`, a nonzero `c` is a root of the spectral polynomials of both a skew-symmetric `x` and
 its leading block if and only if `x` has an eigenvector with eigenvalue `c` or `-c` that vanishes
 on the last coordinate and is isotropic for the dot product. -/
 theorem isRoot_ggpSpectralPolynomial_and_isRoot_ggpSpectralPolynomial_toBlocks₁₁_iff_of_ne_zero
-    (hx : xᵀ = -x) {c : K} (hc : c ≠ 0) :
+    (hx : xᵀ = -x) {c : R} (hc : c ≠ 0) :
     x.ggpSpectralPolynomial.IsRoot c ∧ x.toBlocks₁₁.ggpSpectralPolynomial.IsRoot c ↔
       ∃ v, v ≠ 0 ∧ v (Sum.inr ()) = 0 ∧ v ⬝ᵥ v = 0 ∧ (x *ᵥ v = c • v ∨ x *ᵥ v = -c • v) := by
   rw [isRoot_ggpSpectralPolynomial_iff_of_ne_zero hx hc,
     isRoot_ggpSpectralPolynomial_iff_of_ne_zero (transpose_toBlocks₁₁_of_transpose_eq_neg hx) hc,
     isRoot_charpoly_and_isRoot_charpoly_toBlocks₁₁_iff]
   -- A left eigenvector of the skew-symmetric `x` for `c` is an eigenvector for `-c`.
-  have hvec (w : ι ⊕ Unit → K) : w ᵥ* x = c • w ↔ x *ᵥ w = -c • w := by
+  have hvec (w : ι ⊕ Unit → R) : w ᵥ* x = c • w ↔ x *ᵥ w = -c • w := by
     rw [← mulVec_transpose, hx, neg_mulVec, neg_smul, neg_eq_iff_eq_neg]
   constructor
   · rintro (⟨v, hv₀, hve, hv⟩ | ⟨w, hw₀, hwe, hw⟩)
@@ -175,6 +185,12 @@ theorem isRoot_ggpSpectralPolynomial_and_isRoot_ggpSpectralPolynomial_toBlocks�
   · rintro ⟨v, hv₀, hve, -, hv | hv⟩
     · exact Or.inl ⟨v, hv₀, hve, hv⟩
     · exact Or.inr ⟨v, hv₀, hve, (hvec v).2 hv⟩
+
+end CommRing
+
+section Field
+
+variable [Field K] [NeZero (2 : K)] {x : Matrix (ι ⊕ Unit) (ι ⊕ Unit) K}
 
 /-- Nelson–Venkatesh, Lemma 14.4, orthogonal case, for the eigenvalue `0`: over an algebraically
 closed field in which `2 ≠ 0`, `0` is a root of the spectral polynomials of both a skew-symmetric
@@ -254,6 +270,8 @@ theorem isCoprime_ggpSpectralPolynomial_toBlocks₁₁_iff [IsAlgClosed K] (hx :
   · rintro h c ⟨v, hv₀, hve, hvv, hv | hv⟩
     · exact hv₀ (h c v hv hve hvv)
     · exact hv₀ (h (-c) v hv hve hvv)
+
+end Field
 
 end Bordered
 

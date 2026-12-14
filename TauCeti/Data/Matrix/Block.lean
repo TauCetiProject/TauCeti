@@ -95,6 +95,8 @@ them.
   for the other three blocks: taking a block is linear.
 * `Matrix.toBlocks₁₁_one`, `Matrix.toBlocks₁₁_map` and their companions: the blocks of the
   identity matrix and of an entrywise image.
+* `Matrix.transpose_toBlocks₁₁_of_transpose_eq_neg`: the leading block of a skew-symmetric block
+  matrix is skew-symmetric.
 * `Matrix.fromBlocks_zero₂₁_pow`: the power formula for an upper two-block matrix.
 * `Matrix.isLeft_eq_iff_even_of_fromBlocks_zero₁₁_zero₂₂_ne_zero`: a walk whose steps all have
   nonzero weight in `fromBlocks 0 B C 0` is in the block of its starting point exactly at even
@@ -409,6 +411,12 @@ public theorem toBlocks₂₂_map : (M.map f).toBlocks₂₂ = M.toBlocks₂₂.
   (rfl)
 
 end ToBlocksMap
+
+/-- The leading block of a skew-symmetric block matrix is skew-symmetric. -/
+public theorem transpose_toBlocks₁₁_of_transpose_eq_neg {ι κ R : Type*} [Neg R]
+    {x : Matrix (ι ⊕ κ) (ι ⊕ κ) R} (hx : xᵀ = -x) : x.toBlocks₁₁ᵀ = -x.toBlocks₁₁ := by
+  ext i j
+  simpa [toBlocks₁₁] using congrFun (congrFun hx (Sum.inl i)) (Sum.inl j)
 
 /-- The power of an upper two-block matrix, with its off-diagonal block given by the finite
 convolution of the two diagonal-block powers. -/

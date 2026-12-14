@@ -10,6 +10,7 @@ public import Mathlib.LinearAlgebra.Matrix.Trace
 import Mathlib.Algebra.Order.BigOperators.Ring.Finset
 import Mathlib.Algebra.Polynomial.OfFn
 import Mathlib.Algebra.Polynomial.Roots
+import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.Ring
 import TauCeti.Algebra.BigOperators.Finset.OffDiagonal
 import TauCeti.Algebra.BigOperators.Finset.WeightedVariance
@@ -39,6 +40,9 @@ preserves the pairing `(u, v) ↦ u ⬝ᵥ M *ᵥ v`, the bilinear pairing of `P
 pulls back to `N` at `(P *ᵥ x, Q *ᵥ y)`, and pairing a finite sum `∑ j ∈ s, A j *ᵥ w j` with `u`
 adjoins to `∑ j ∈ s, w j ⬝ᵥ (A j)ᵀ *ᵥ u`. Over a non-unital ring, the bilinear form of a matrix
 with its diagonal removed is its sum over ordered off-diagonal pairs.
+
+Over a domain in which `2 ≠ 0`, a skew-symmetric matrix `x` satisfies `v ⬝ᵥ x v = 0`, so its
+eigenvectors for nonzero eigenvalues are isotropic for the dot product.
 
 Over a linearly ordered semiring satisfying `ExistsAddOfLE`, `v ⬝ᵥ v` is nonnegative; when the
 semiring is also commutative, the dot product satisfies the Cauchy–Schwarz inequality and the
@@ -80,6 +84,10 @@ linearly ordered commutative ring yields the entrywise bound
   is the cardinality of the intersection of their finsets.
 * `Matrix.mul_dotProduct_mul`: the dot product of two product vectors on `m × n` factors as the
   product of the dot products on `m` and `n`.
+* `Matrix.dotProduct_mulVec_self_eq_zero_of_transpose_eq_neg`: a skew-symmetric matrix `x`
+  satisfies `v ⬝ᵥ x v = 0` when `2 ≠ 0` in the domain of coefficients.
+* `Matrix.dotProduct_self_eq_zero_of_mulVec_eq_smul`: an eigenvector of a skew-symmetric matrix for
+  a nonzero eigenvalue is isotropic.
 * `TauCeti.dotProduct_pos`: the dot product of a strictly positive vector with a nonzero
   nonnegative vector is strictly positive.
 * `TauCeti.dotProduct_eq_zero_iff_of_pos`: a nonnegative vector is zero if and only if its pairing
@@ -317,6 +325,24 @@ theorem dotProduct_self_mulVec_le_of_abs_le {R : Type*} [CommRing R] [LinearOrde
         rw [← sq, ← sq_abs]
         exact pow_le_pow_left₀ (abs_nonneg _) (hB p q) 2
     _ = Fintype.card m * Fintype.card n * M ^ 2 := by simp [mul_assoc]
+
+/-- A skew-symmetric matrix `x` over a domain in which `2 ≠ 0` satisfies `v ⬝ᵥ x v = 0`. -/
+theorem dotProduct_mulVec_self_eq_zero_of_transpose_eq_neg {R : Type*} [CommRing R] [IsDomain R]
+    [NeZero (2 : R)] {x : Matrix n n R} (hx : xᵀ = -x) (v : n → R) : v ⬝ᵥ (x *ᵥ v) = 0 := by
+  have h : v ⬝ᵥ (x *ᵥ v) = -(v ⬝ᵥ (x *ᵥ v)) := by
+    conv_lhs =>
+      rw [dotProduct_mulVec, ← mulVec_transpose, hx, neg_mulVec, neg_dotProduct, dotProduct_comm]
+  have h2 : (2 : R) * (v ⬝ᵥ (x *ᵥ v)) = 0 := by linear_combination h
+  exact (mul_eq_zero.1 h2).resolve_left two_ne_zero
+
+/-- An eigenvector of a skew-symmetric matrix for a nonzero eigenvalue is isotropic for the dot
+product, over a domain in which `2 ≠ 0`. -/
+theorem dotProduct_self_eq_zero_of_mulVec_eq_smul {R : Type*} [CommRing R] [IsDomain R]
+    [NeZero (2 : R)] {x : Matrix n n R} (hx : xᵀ = -x) {c : R} (hc : c ≠ 0) {v : n → R}
+    (hv : x *ᵥ v = c • v) : v ⬝ᵥ v = 0 := by
+  have h := dotProduct_mulVec_self_eq_zero_of_transpose_eq_neg hx v
+  rw [hv, dotProduct_smul, smul_eq_mul] at h
+  exact (mul_eq_zero.1 h).resolve_left hc
 
 end Matrix
 
