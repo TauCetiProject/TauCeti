@@ -28,12 +28,12 @@ Hodge–Tate jumps `PadicComplex.hodgeTateJump j ρ|_{D_A} γ u` at each coeffic
 `TauCeti.PadicAlgCl.decompositionSubgroupEquiv_mem_inertiaGroup_iff`).
 
 Fix `ι : ℂ ≃+* ℚ_ℓᵃˡᵍ` and multisets `J σ` of integers, one for each `σ : K →+* ℂ`. For a relation
-`R` on multiplicities, `TauCeti.GaloisRep.JumpsRelAt ρ A ι R J` asks that for every local datum
+`R` on multiplicities, `TauCeti.GaloisRep.JumpsRelAt K ρ A ι R J` asks that for every local datum
 `e`, every `g ∈ Gal(ℚ_ℓᵃˡᵍ/ℚ_ℓ)` and every `u`, the multiplicity of `u` in `J (ι⁻¹ ∘ g⁻¹ ∘ e|_K)`
 is related by `R` to the jump of `ρ|_{D_A}` in weight `u` at the coefficient embedding `g`.
 For `R = Eq` the jumps are exactly `J` (`TauCeti.GaloisRep.HasJumpsAt`); for
 `R = TauCeti.GaloisRep.OccursIn` every member of `J` occurs among the jumps. Both hold vacuously
-when there is no local datum, that is when `A` does not lie above `ℓ`.
+when there is no local datum, for instance when `A` does not lie above `ℓ`.
 
 ## Main definitions
 
@@ -46,6 +46,8 @@ when there is no local datum, that is when `A` does not lie above `ℓ`.
 
 * `TauCeti.GaloisRep.PadicPlaceEmbedding.nonempty_of_liesOver`: every place of the algebraic
   closure of a number field above `ℓ` has a local datum.
+* `TauCeti.GaloisRep.PadicPlaceEmbedding.toGal_apply`: `j` is `decompositionSubgroupEquiv K e`,
+  so the Frobenius and inertia results above apply to it.
 * `TauCeti.GaloisRep.PadicPlaceEmbedding.toGal_apply_apply`: `j(g)(e x) = e(g x)`.
 * `TauCeti.GaloisRep.PadicPlaceEmbedding.isOpenEmbedding_toGal`: for a number field, `j` is an
   open embedding.
@@ -139,19 +141,37 @@ noncomputable def toGal (L : PadicPlaceEmbedding ℓ A) :
     (MulEquiv.subgroupCongr (congrArg (ValuationSubring.decompositionSubgroup K)
       L.comap_eq.symm)).toMonoidHom
 
+/-- The map `j` of a local datum is `TauCeti.PadicAlgCl.decompositionSubgroupEquiv K L.e`, with
+`g ∈ D_A` viewed in the decomposition group of the place induced by `L.e`. Through it the
+Frobenius and inertia results on `decompositionSubgroupEquiv` apply to `j`. -/
+theorem toGal_apply (L : PadicPlaceEmbedding ℓ A) (g : A.decompositionSubgroup K) :
+    L.toGal K g = decompositionSubgroupEquiv K L.e ⟨g, by rw [L.comap_eq]; exact g.property⟩ :=
+  -- `MulEquiv.subgroupCongr` keeps the underlying automorphism, by construction
+  (rfl)
+
+/-- The map `j` of a local datum is injective. -/
+theorem toGal_injective (L : PadicPlaceEmbedding ℓ A) : Function.Injective (L.toGal K) :=
+  fun g h hgh ↦ by
+    rw [toGal_apply, toGal_apply, SetLike.coe_eq_coe, EmbeddingLike.apply_eq_iff_eq,
+      Subtype.mk.injEq] at hgh
+    exact Subtype.ext hgh
+
 /-- The map `j` of a local datum is intertwined with the action on `Ω` by `e`:
 `j(g)(e x) = e(g x)`. -/
 @[simp]
 theorem toGal_apply_apply (L : PadicPlaceEmbedding ℓ A) (g : A.decompositionSubgroup K) (x : Ω) :
-    L.toGal K g (L.e x) = L.e ((g : Ω ≃ₐ[K] Ω) x) :=
-  decompositionSubgroupEquiv_apply_apply K L.e _ x
+    L.toGal K g (L.e x) = L.e ((g : Ω ≃ₐ[K] Ω) x) := by
+  rw [toGal_apply, decompositionSubgroupEquiv_apply_apply]
 
 /-- For a number field `K`, the map `j` of a local datum is an open embedding of `D_A` in
 `Gal(ℚ_ℓᵃˡᵍ/ℚ_ℓ)`. -/
 theorem isOpenEmbedding_toGal [NumberField K] (L : PadicPlaceEmbedding ℓ A) :
     Topology.IsOpenEmbedding (L.toGal K) := by
   obtain ⟨e, rfl⟩ := L
-  exact isOpenEmbedding_decompositionSubgroupEquiv K e
+  -- with `A` the place induced by `e`, `j` is `decompositionSubgroupEquiv K e` by `toGal_apply`
+  -- and subtype eta
+  convert isOpenEmbedding_decompositionSubgroupEquiv K e using 1
+  exact funext fun g ↦ toGal_apply K _ g
 
 /-- The map `j` of a local datum preserves the `ℓ`-adic cyclotomic character: that of `j g` on
 `ℚ_ℓᵃˡᵍ` equals that of `g` on `Ω`. -/
@@ -191,6 +211,17 @@ abbrev OccursIn (m n : ℕ) : Prop := m ≠ 0 → n ≠ 0
 
 variable {K ρ} {ι : ℂ ≃+* PadicAlgCl ℓ} {J : (K →+* ℂ) → Multiset ℤ}
 
+/-- Unfolding of `TauCeti.GaloisRep.JumpsRelAt`: for every local datum `L`, every `g` and every
+`u`, `R` relates the multiplicity of `u` in `J (ι⁻¹ ∘ g⁻¹ ∘ e|_K)` to the jump of `ρ|_{D_A}` in
+weight `u` at `g`. -/
+theorem jumpsRelAt_iff {R : ℕ → ℕ → Prop} :
+    JumpsRelAt K ρ A ι R J ↔ ∀ (L : PadicPlaceEmbedding ℓ A)
+      (g : PadicAlgCl ℓ ≃ₐ[ℚ_[ℓ]] PadicAlgCl ℓ) (u : ℤ),
+      R ((J (L.complexEmbedding K ι g)).count u)
+        (PadicComplex.hodgeTateJump (L.toGal K) (decompRep K ρ A)
+          ((algebraMap (PadicAlgCl ℓ) ℂ_[ℓ]).comp g) u) :=
+  .rfl
+
 /-- **Exact jumps are Hodge–Tate jumps.** `ρ` has the jumps `J` at `A` exactly when, for every
 local datum `L` and every `g`, `J (ι⁻¹ ∘ g⁻¹ ∘ e|_K)` is the multiset of Hodge–Tate jumps of
 `ρ|_{D_A}` at the coefficient embedding `g : ℚ_ℓᵃˡᵍ → ℂ_ℓ`. -/
@@ -199,12 +230,12 @@ theorem hasJumpsAt_iff :
       (g : PadicAlgCl ℓ ≃ₐ[ℚ_[ℓ]] PadicAlgCl ℓ),
       PadicComplex.HasHodgeTateJumps (L.toGal K) (decompRep K ρ A)
         ((algebraMap (PadicAlgCl ℓ) ℂ_[ℓ]).comp g) (J (L.complexEmbedding K ι g)) := by
-  simp only [HasJumpsAt, JumpsRelAt, PadicComplex.hasHodgeTateJumps_iff, eq_comm]
+  simp only [HasJumpsAt, jumpsRelAt_iff, PadicComplex.hasHodgeTateJumps_iff, eq_comm]
 
 /-- A comparison of jumps by `R` gives one by any weaker relation `R'`. -/
 theorem JumpsRelAt.mono {R R' : ℕ → ℕ → Prop} (h : JumpsRelAt K ρ A ι R J)
     (hR : ∀ m n, R m n → R' m n) : JumpsRelAt K ρ A ι R' J :=
-  fun L g u ↦ hR _ _ (h L g u)
+  jumpsRelAt_iff.2 fun L g u ↦ hR _ _ (jumpsRelAt_iff.1 h L g u)
 
 /-- If the jumps of `ρ` at `A` are exactly `J`, then every member of `J` occurs among them. -/
 theorem HasJumpsAt.occursIn (h : HasJumpsAt K ρ A ι J) : JumpsRelAt K ρ A ι OccursIn J :=
@@ -214,15 +245,16 @@ theorem HasJumpsAt.occursIn (h : HasJumpsAt K ρ A ι J) : JumpsRelAt K ρ A ι 
 jumps holds. -/
 theorem jumpsRelAt_of_isEmpty [IsEmpty (PadicPlaceEmbedding ℓ A)] {R : ℕ → ℕ → Prop} :
     JumpsRelAt K ρ A ι R J :=
-  fun L ↦ isEmptyElim L
+  jumpsRelAt_iff.2 fun L ↦ isEmptyElim L
 
 /-- **The trivial representation has the jump `0`.** For a number field `K`, the trivial
 representation of `Gal(Ω/K)` on a finite-dimensional space `V` over `ℚ_ℓᵃˡᵍ` has, at every place
 `A`, the jumps `J σ = {0, …, 0}`, with `0` of multiplicity the dimension of `V`, for every `σ`. -/
-theorem hasJumpsAt_trivial [NumberField K] [Module.Free (PadicAlgCl ℓ) V]
-    [Module.Finite (PadicAlgCl ℓ) V] :
+theorem hasJumpsAt_trivial [NumberField K] [Module.Finite (PadicAlgCl ℓ) V] :
     HasJumpsAt K (Representation.trivial (PadicAlgCl ℓ) (Ω ≃ₐ[K] Ω) V) A ι
       fun _ ↦ Multiset.replicate (Module.finrank (PadicAlgCl ℓ) V) 0 :=
+  -- a module over a field is an additive group, hence free (`Module.Free.of_divisionRing`)
+  letI := Module.addCommMonoidToAddCommGroup (PadicAlgCl ℓ) (M := V)
   hasJumpsAt_iff.2 fun L g ↦ PadicComplex.hasHodgeTateJumps_trivial
     ((L.isOpenEmbedding_toGal K).isOpen_range.mem_nhds ⟨1, map_one _⟩)
     fun r ↦ (PadicComplex.mem_range_coe_iff_eventually_smul_eq.1 ⟨g r, rfl⟩).comap _
