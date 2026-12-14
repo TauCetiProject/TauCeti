@@ -177,6 +177,30 @@ theorem rademacherELpNorm_units_smul (δ : ι → ℤˣ) :
           eLpNorm (fun ω ↦ ∑ i, ε i • d i ω) p μ) (uniformOn Set.univ))
       ((Equiv.mulRight δ).measurePreserving_uniformOn_univ .of_discrete) (p := p))
 
+/-- Changing each summand's sign separately at almost every spatial point preserves the
+randomized seminorm. The sign choices need not be independent of the spatial variable. -/
+theorem rademacherELpNorm_eq_of_ae_eq_or_eq_neg [SFinite μ] {d' : ι → Ω → E}
+    (hd : ∀ i, AEStronglyMeasurable (d i) μ)
+    (hd' : ∀ i, AEStronglyMeasurable (d' i) μ)
+    (h : ∀ᵐ ω ∂μ, ∀ i, d' i ω = d i ω ∨ d' i ω = -d i ω) :
+    rademacherELpNorm d' p μ = rademacherELpNorm d p μ := by
+  classical
+  rw [rademacherELpNorm_eq_eLpNorm_prod _ _ _ hd',
+    rademacherELpNorm_eq_eLpNorm_prod _ _ _ hd,
+    eLpNorm_prod_eq_eLpNorm_eLpNorm_left (aestronglyMeasurable_sum_units_smul_prod d' μ hd'),
+    eLpNorm_prod_eq_eLpNorm_eLpNorm_left (aestronglyMeasurable_sum_units_smul_prod d μ hd)]
+  apply eLpNorm_congr_ae
+  filter_upwards [h] with ω hω
+  let δ : ι → ℤˣ := fun i ↦ if d' i ω = d i ω then 1 else -1
+  have he (i : ι) : d' i ω = δ i • d i ω := by
+    rcases hω i with hi | hi <;> simp [δ, hi]
+  simp_rw [he]
+  simpa only [Function.comp_def, Equiv.coe_mulRight, Pi.mul_apply, mul_smul] using
+    (eLpNorm_comp_measurePreserving
+      (.of_discrete : AEStronglyMeasurable
+        (fun ε : ι → ℤˣ ↦ ∑ i, ε i • d i ω) (uniformOn Set.univ))
+      ((Equiv.mulRight δ).measurePreserving_uniformOn_univ .of_discrete) (p := p))
+
 /-- Extending a finite family by zero along a coordinate embedding preserves its randomized
 seminorm, at every extended exponent. -/
 @[simp]
