@@ -37,7 +37,7 @@ pseudofunctor of `G_T`-torsors on `Sch/S` it gives a pseudofunctor on all scheme
   `C/S` regarded as fibred categories over `C`.
 -/
 
-@[expose] public noncomputable section
+public noncomputable section
 
 universe v' u' v u
 
@@ -97,7 +97,7 @@ lemma Hom.ext' {T : C} {X Y : Obj F T} {φ ψ : Hom X Y} (h : φ.fiber = ψ.fibe
   cases φ; cases ψ; cases h; rfl
 
 variable (F) in
-/-- The comparison `F(χ) ≅ F(φ) ⋙ F(ψ)`, pulled back first along `ψ`, for a factorization
+/-- The comparison `F(χ) ≅ F(ψ) ⋙ F(φ)`, pulled back first along `ψ`, for a factorization
 `φ ≫ ψ = χ` in `Over S`. -/
 def pullComp {X Y Z : Over S} (φ : X ⟶ Y) (ψ : Y ⟶ Z) (χ : X ⟶ Z) (h : φ ≫ ψ = χ)
     (z : F.obj (.mk (op Z))) : (pull F χ).obj z ≅ (pull F φ).obj ((pull F ψ).obj z) :=
@@ -284,7 +284,7 @@ lemma hom_ext {X Y : Obj F T} {φ ψ : X ⟶ Y} (h : Hom.fiber φ = Hom.fiber ψ
 variable (F) in
 /-- The inclusion of the fibre of `F` over `a : T ⟶ S` into the fibre of `sigmaOver F` over
 `T`. -/
-@[simps]
+@[simps, expose]
 def ι (a : T ⟶ S) : F.obj (.mk (op (Over.mk a))) ⥤ Obj F T where
   obj x := ⟨a, x⟩
   map φ := ⟨rfl, φ ≫ (pullId F _ (vert_rfl a) _).inv⟩
@@ -297,6 +297,8 @@ variable (F) in
 /-- The inclusion `ι F a` is fully faithful. -/
 def fullyFaithfulι (a : T ⟶ S) : (ι F a).FullyFaithful where
   preimage {x y} φ :=
+    -- The inclusion keeps the fibre objects and both base maps are `a`, so proof
+    -- irrelevance identifies the base equality of `φ` with `rfl`.
     (show x ⟶ (pull F (vert (rfl : a = a))).obj y from Hom.fiber φ) ≫
       (pullId F _ (vert_rfl a) _).hom
   map_preimage φ := by
@@ -329,7 +331,38 @@ def isoMk {X Y : Obj F T} (h : X.base = Y.base) (e : X.fiber ≅ (pull F (vert h
 
 @[simp]
 lemma isoMk_hom {X Y : Obj F T} (h : X.base = Y.base)
-    (e : X.fiber ≅ (pull F (vert h)).obj Y.fiber) : (isoMk h e).hom = ⟨h, e.hom⟩ := rfl
+    (e : X.fiber ≅ (pull F (vert h)).obj Y.fiber) : (isoMk h e).hom = ⟨h, e.hom⟩ := (rfl)
+
+/-- The forward fibre component of `isoMk`, with the transport fixed by `h`. -/
+@[simp]
+lemma isoMk_hom_fiber {X Y : Obj F T} (h : X.base = Y.base)
+    (e : X.fiber ≅ (pull F (vert h)).obj Y.fiber) : Hom.fiber (isoMk h e).hom = e.hom := (rfl)
+
+/-- The inverse uses the comparison for the two vertical maps before pulling back `e.inv`. -/
+@[simp]
+lemma isoMk_inv {X Y : Obj F T} (h : X.base = Y.base)
+    (e : X.fiber ≅ (pull F (vert h)).obj Y.fiber) :
+    (isoMk h e).inv = ⟨h.symm, (pullId F _ (vert_rfl Y.base) Y.fiber).inv ≫
+      (pullComp F (vert h.symm) (vert h) (vert rfl) (by simp) Y.fiber).hom ≫
+      (pull F (vert h.symm)).map e.inv⟩ := by
+  obtain ⟨a, x⟩ := X
+  obtain ⟨b, y⟩ := Y
+  dsimp only at h
+  subst h
+  apply Iso.inv_ext
+  apply hom_ext
+  simp only [comp_fiber, id_fiber, isoMk_hom_fiber, pullComp_vert_rfl_left, Iso.symm_inv,
+    Iso.symm_hom, pullId_hom_naturality, Iso.hom_inv_id_assoc, pullId_inv_naturality]
+
+/-- The inverse fibre component of `isoMk`, with the transport fixed by `h.symm`. -/
+@[simp]
+lemma isoMk_inv_fiber {X Y : Obj F T} (h : X.base = Y.base)
+    (e : X.fiber ≅ (pull F (vert h)).obj Y.fiber) :
+    Hom.fiber (isoMk h e).inv = (pullId F _ (vert_rfl Y.base) Y.fiber).inv ≫
+      (pullComp F (vert h.symm) (vert h) (vert rfl) (by simp) Y.fiber).hom ≫
+      (pull F (vert h.symm)).map e.inv := by
+  let fiber (φ : Y ⟶ X) : Y.fiber ⟶ (pull F (vert h.symm)).obj X.fiber := Hom.fiber φ
+  exact congrArg fiber (isoMk_inv h e)
 
 /-- If the fibres of `F` are groupoids, so are the fibres of `sigmaOver F`. -/
 instance [∀ X, IsGroupoid (F.obj X)] : IsGroupoid (Obj F T) where
@@ -341,7 +374,7 @@ abbrev lift {T' : C} (g : T' ⟶ T) (a : T ⟶ S) : Over.mk (g ≫ a) ⟶ Over.m
 
 variable (F) in
 /-- The pullback functor of `sigmaOver F` along `g : T' ⟶ T`. -/
-@[simps, reducible]
+@[simps, reducible, expose]
 def map {T' : C} (g : T' ⟶ T) : Obj F T ⥤ Obj F T' where
   obj X := ⟨g ≫ X.base, (pull F (lift g X.base)).obj X.fiber⟩
   map {X Y} φ := ⟨congrArg (g ≫ ·) (Hom.base_eq φ), (pull F (lift g X.base)).map (Hom.fiber φ) ≫
@@ -381,8 +414,8 @@ def mapId (T : C) : map F (𝟙 T) ≅ 𝟭 (Obj F T) :=
     dsimp only at h φ
     subst h
     ext
-    dsimp only [comp_fiber, map_obj_base, map_obj_fiber, isoMk_hom, Iso.refl_hom,
-      NatTrans.id_app, Functor.id_obj, Functor.id_map, map_map_fiber]
+    dsimp only [comp_fiber, map_obj_base, map_obj_fiber, NatTrans.id_app, Functor.id_obj,
+      Functor.id_map, map_map_fiber]
     simp)
 
 variable (F) in
@@ -402,7 +435,19 @@ def mapComp {T T' T'' : C} (f : T' ⟶ T) (g : T'' ⟶ T') (fg : T'' ⟶ T) (h :
 
 @[simp]
 lemma mapId_hom_app_fiber (T : C) (X : Obj F T) :
-    Hom.fiber ((mapId F T).hom.app X) = 𝟙 ((pull F (lift (𝟙 T) X.base)).obj X.fiber) := rfl
+    Hom.fiber ((mapId F T).hom.app X) = 𝟙 ((pull F (lift (𝟙 T) X.base)).obj X.fiber) := (rfl)
+
+/-- The inverse unit uses the inverse unit of `F` followed by the comparison for the two
+vertical maps. -/
+@[simp]
+lemma mapId_inv_app_fiber (T : C) (X : Obj F T) :
+    Hom.fiber ((mapId F T).inv.app X) =
+      (pullId F _ (vert_rfl X.base) X.fiber).inv ≫
+        (pullComp F (vert (Category.id_comp X.base).symm) (vert (Category.id_comp X.base))
+          (vert rfl) (by simp) X.fiber).hom := by
+  dsimp only [mapId, NatIso.ofComponents]
+  simp only [isoMk_inv_fiber, Iso.refl_inv, Functor.id_obj]
+  rw [Functor.map_id, Category.comp_id]
 
 @[simp]
 lemma mapComp_hom_app_fiber {T T' T'' : C} (f : T' ⟶ T) (g : T'' ⟶ T') (fg : T'' ⟶ T)
@@ -410,7 +455,23 @@ lemma mapComp_hom_app_fiber {T T' T'' : C} (f : T' ⟶ T) (g : T'' ⟶ T') (fg :
     Hom.fiber ((mapComp F f g fg h).hom.app X) =
       (pullComp F (vert (by simp [← h]) ≫ lift g (f ≫ X.base)) (lift f X.base) (lift fg X.base)
         (by ext; simp [← h]) X.fiber).hom ≫
-      (pullComp F (vert (by simp [← h])) (lift g (f ≫ X.base)) _ rfl _).hom := rfl
+      (pullComp F (vert (by simp [← h])) (lift g (f ≫ X.base)) _ rfl _).hom := (rfl)
+
+/-- The inverse composition comparison pulls back the two inverse fibre comparisons. -/
+@[simp]
+lemma mapComp_inv_app_fiber {T T' T'' : C} (f : T' ⟶ T) (g : T'' ⟶ T') (fg : T'' ⟶ T)
+    (h : g ≫ f = fg) (X : Obj F T) :
+    let hX : fg ≫ X.base = g ≫ f ≫ X.base := by simp [← h]
+    Hom.fiber ((mapComp F f g fg h).inv.app X) =
+      (pullId F _ (vert_rfl _) _).inv ≫
+      (pullComp F (vert hX.symm) (vert hX) (vert rfl) (by simp) _).hom ≫
+      (pull F (vert hX.symm)).map
+        ((pullComp F (vert hX) (lift g (f ≫ X.base)) _ rfl _).inv ≫
+          (pullComp F (vert hX ≫ lift g (f ≫ X.base)) (lift f X.base) (lift fg X.base)
+            (by ext; simp [← h]) X.fiber).inv) := by
+  dsimp only [mapComp, NatIso.ofComponents]
+  simp only [isoMk_inv_fiber, Iso.trans_inv]
+  rfl
 
 variable (F) in
 lemma pullComp_congr {X Y Z : Over S} (φ : X ⟶ Y) (ψ : Y ⟶ Z) (χ χ' : X ⟶ Z) (h : φ ≫ ψ = χ)
@@ -439,18 +500,15 @@ lemma mapComp_hom_app_comp_map_mapComp_hom_app {T₀ T₁ T₂ T₃ : C} (f : T�
   ext
   simp only [Functor.comp_obj, mapComp_hom_app_fiber, comp_fiber, Functor.map_comp,
     Category.assoc]
-  conv_lhs =>
-    rw [← pullComp_hom_naturality_assoc, ← pullComp_hom_naturality_assoc,
-      pullComp_hom_comp_map_pullComp_hom'_assoc, pullComp_hom_comp_map_pullComp_hom'_assoc,
-      pullComp_hom_comp_pullComp_hom_comp_map_pullComp_inv_assoc,
-      pullComp_hom_comp_map_pullComp_hom_comp_pullComp_inv,
-      pullComp_hom_comp_pullComp_hom_assoc, pullComp_hom_naturality,
-      pullComp_hom_comp_pullComp_hom_assoc]
-  conv_rhs =>
-    rw [pullComp_hom_comp_map_pullComp_hom'_assoc,
-      pullComp_hom_comp_map_pullComp_hom_comp_pullComp_inv,
-      pullComp_hom_comp_pullComp_hom_assoc, pullComp_hom_naturality,
-      pullComp_hom_comp_pullComp_hom_assoc]
+  -- Move the mapped comparison through the two comparisons on the left.
+  conv_lhs => rw [← pullComp_hom_naturality_assoc, ← pullComp_hom_naturality_assoc]
+  -- Rebracket at the inverse factors so the cancellation lemmas apply on both sides.
+  conv_lhs => rw [pullComp_hom_comp_map_pullComp_hom'_assoc,
+    pullComp_hom_comp_map_pullComp_hom'_assoc,
+    pullComp_hom_comp_pullComp_hom_comp_map_pullComp_inv_assoc]
+  conv_rhs => rw [pullComp_hom_comp_map_pullComp_hom'_assoc]
+  simp only [pullComp_hom_comp_map_pullComp_hom_comp_pullComp_inv]
+  simp only [pullComp_hom_comp_pullComp_hom_assoc, pullComp_hom_naturality]
 
 variable (F) in
 /-- Left unitality of the composition isomorphisms of `sigmaOver F`. -/
@@ -463,12 +521,11 @@ lemma mapComp_hom_app_comp_map_mapId_hom_app {T₀ T₁ : C} (f : T₁ ⟶ T₀)
     mapComp_hom_app_fiber, Functor.map_id, Category.id_comp, Functor.map_comp, Category.assoc,
     id_fiber]
   let m : Over.mk (f ≫ 𝟙 _ ≫ a) ⟶ Over.mk a := Over.homMk f (by simp)
-  rw [← pullComp_hom_comp_map_pullComp_hom_assoc F _ _ _ _ m _ _ (by ext; simp [m]) _
-    (by ext; simp [m]), Iso.hom_inv_id_map_assoc,
-    pullComp_hom_comp_map_pullComp_hom_assoc F _ _ _ (vert (rfl : f ≫ a = f ≫ a))
-      m _ (by ext; simp) (by ext; simp [m]) (by ext; simp) (by ext; simp [m]),
-    Iso.hom_inv_id, Category.comp_id, pullComp_vert_rfl_left]
-  rfl
+  rw [pullComp_hom_comp_pullComp_hom_comp_map_pullComp_inv_assoc F _ _ _ _ m _ _
+      (by ext; simp [m]) _,
+    pullComp_hom_comp_map_pullComp_hom_comp_pullComp_inv F _ _ _ (vert (rfl : f ≫ a = f ≫ a))
+      m _ (by ext; simp) (by ext; simp [m]) (by ext; simp [m])]
+  simp
 
 variable (F) in
 /-- Right unitality of the composition isomorphisms of `sigmaOver F`. -/
@@ -487,9 +544,11 @@ lemma mapComp_hom_app_comp_mapId_hom_app {T₀ T₁ : C} (f : T₁ ⟶ T₀) (hf
 
 end sigmaOver
 
+-- Component lemmas use the identification of the object type with `sigmaOver.Obj F T`.
 open sigmaOver in
 /-- The extension of a pseudofunctor `F` on `Over S` to `C`: its fibre over `T` consists of a
 morphism `a : T ⟶ S` and an object of the fibre of `F` over `Over.mk a`. -/
+@[expose]
 def sigmaOver : LocallyDiscrete Cᵒᵖ ⥤ᵖ Cat.{v', max v u'} :=
   LocallyDiscrete.mkCatPseudofunctor (obj := fun T ↦ Cat.of (Obj F T.unop))
     (fun f ↦ sigmaOver.map F f.unop) (fun T ↦ sigmaOver.mapId F T.unop)
