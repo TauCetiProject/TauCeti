@@ -206,24 +206,15 @@ def relativePicardFppfSheafObjMulEquivOfSection :
       LineBundleClass (pullback g f) :=
   have : Subsingleton (LineBundleClass (op (Over.mk g)).unop.left) :=
     inferInstanceAs (Subsingleton (LineBundleClass (Spec (.of k))))
-  have hb := relativePicardToFppfSheaf_app_bijective_of_section f g σ hσ
-  (MulEquiv.ofBijective
-    ({ toFun a := Multiplicative.ofAdd ((relativePicardToFppfSheaf f).app (op (Over.mk g))
-          (relativePicardAddPresheafMk f (op (Over.mk g)) a))
-       map_one' := by rw [relativePicardAddPresheafMk_one, map_zero, ofAdd_zero]
-       map_mul' a b := by rw [relativePicardAddPresheafMk_mul, map_add, ofAdd_add] } :
-      LineBundleClass (pullback g f) →*
-        Multiplicative ((relativePicardFppfSheaf f).obj.obj (op (Over.mk g))))
-    ⟨fun a b h ↦ by
-      -- Every line bundle on `Spec k` is trivial, so `Pic(X_k) / Pic(Spec k) = Pic(X_k)`.
-      have h := hb.1 (Multiplicative.ofAdd.injective h)
-      rw [relativePicardAddPresheafMk_eq_iff, QuotientGroup.eq_iff_div_mem] at h
-      obtain ⟨c, hc⟩ := h
-      rw [Subsingleton.elim c 1, map_one] at hc
-      exact div_eq_one.mp hc.symm, fun c ↦ by
-      obtain ⟨d, hd⟩ := hb.2 c.toAdd
-      obtain ⟨a, rfl⟩ := relativePicardAddPresheafMk_surjective f _ d
-      exact ⟨a, congrArg Multiplicative.ofAdd hd⟩⟩).symm
+  -- The sheafification map at `g`, read on `Pic(X_k) / Pic(Spec k)` written additively, is
+  -- bijective; invert it and identify `Pic(X_k) / Pic(Spec k)` with `Pic(X_k)`.
+  let e : Additive ((relativePicardPresheaf f).obj (op (Over.mk g))) ≃+
+      (relativePicardFppfSheaf f).obj.obj (op (Over.mk g)) :=
+    ((eqToIso (relativePicardAddPresheaf_eq f).symm).app _).addCommGroupIsoToAddEquiv.trans
+      (AddEquiv.ofBijective ((relativePicardToFppfSheaf f).app (op (Over.mk g))).hom
+        (relativePicardToFppfSheaf_app_bijective_of_section f g σ hσ))
+  e.toMultiplicative.symm.trans ((MulEquiv.multiplicativeAdditive _).trans
+    (relativePicardPresheafObjMulEquiv f (op (Over.mk g))))
 
 /-- The inverse of `relativePicardFppfSheafObjMulEquivOfSection` sends a line-bundle class on
 `X_k` to the image of the section it represents under the canonical map to the sheafification. -/
@@ -231,8 +222,14 @@ def relativePicardFppfSheafObjMulEquivOfSection :
 lemma relativePicardFppfSheafObjMulEquivOfSection_symm_apply (a : LineBundleClass (pullback g f)) :
     (relativePicardFppfSheafObjMulEquivOfSection f g σ hσ).symm a =
       Multiplicative.ofAdd ((relativePicardToFppfSheaf f).app (op (Over.mk g))
-        (relativePicardAddPresheafMk f (op (Over.mk g)) a)) :=
-  (rfl)
+        (relativePicardAddPresheafMk f (op (Over.mk g)) a)) := by
+  have : Subsingleton (LineBundleClass (op (Over.mk g)).unop.left) :=
+    inferInstanceAs (Subsingleton (LineBundleClass (Spec (.of k))))
+  rw [relativePicardAddPresheafMk_eq]
+  simp only [relativePicardFppfSheafObjMulEquivOfSection, MulEquiv.symm_trans_apply]
+  rw [relativePicardPresheafObjMulEquiv_symm_apply]
+  -- Both sides apply the same additive maps to the class of `a`.
+  rfl
 
 end RationalPoint
 

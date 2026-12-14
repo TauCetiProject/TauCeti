@@ -126,6 +126,7 @@ def picardComponentZeroTorsionMulEquivOfSection {n : ℤ} (hn : n ≠ 0) :
 
 /-- `picardComponentZeroTorsionMulEquivOfSection` sends a torsion point of `Pic⁰_{X/S}` to a
 line-bundle class on `X_k` whose section of the Picard sheaf is the one the point represents. -/
+@[simp]
 lemma relativePicardToFppfSheaf_app_mk_picardComponentZeroTorsionMulEquivOfSection {n : ℤ}
     (hn : n ≠ 0) (φ : (zpowGroupHom n : (Over.mk g ⟶ picardComponent f 0) →* _).ker) :
     (relativePicardToFppfSheaf f).app (op (Over.mk g)) (relativePicardAddPresheafMk f
@@ -138,6 +139,10 @@ lemma relativePicardToFppfSheaf_app_mk_picardComponentZeroTorsionMulEquivOfSecti
   -- The equivalence is defined as this composite on underlying points.
   rfl
 
+-- Not `@[simp]`, like the other `(picardComponentRepresentableBy f d).homEquiv` lemmas in
+-- `ComponentTorsor/Basic.lean`: `simp` rewrites the type of the sections of `Pic⁰_{X/S}` by
+-- `Subfunctor.toFunctor_obj` and `Functor.comp_obj`, after which the left-hand side no longer
+-- matches (the `simpNF` linter rejects the attribute).
 /-- The torsion point of `Pic⁰_{X/S}` corresponding to an `n`-torsion line bundle on `X_k` under
 `picardComponentZeroTorsionMulEquivOfSection` represents its class in the Picard sheaf. -/
 lemma picardComponentRepresentableBy_homEquiv_picardComponentZeroTorsionMulEquivOfSection_symm_val
