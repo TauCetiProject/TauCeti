@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.Morse.Stable.Broken.Representing
 public import TauCeti.Geometry.Manifold.Morse.Stable.LatourCell.Face
+import TauCeti.AlgebraicTopology.Singular.Cubical.MonoidAlgebra.Relative.TotallyDisconnected
 import TauCeti.Geometry.Manifold.Morse.Stable.LatourCell.Collar
 
 /-!
@@ -160,11 +161,7 @@ theorem isUnit_augment_of_isFundamentalClassRel_morseLatourCell {k : Type} [Comm
   have hub : (⟨_, hu⟩ : hX.morseLatourCell c x) ∉ hX.morseLatourCellBoundary c x := by
     rw [h.morseLatourCellBoundary_eq_empty_of_manifoldMorseIndex_eq_zero hc hf hx]
     exact notMem_empty _
-  rw [isRepresentingChain_iff] at ha
-  obtain ⟨a, rfl, ha⟩ := ha
-  rw [cubicalChainLof, DirectSum.lof_eq_of, DirectSum.of_eq_same]
-  exact TopPair.isUnit_augment_of_span_singularHomologyMap_eq_top hub ha
-    ((isFundamentalClassRel_iff μ).1 hμ _ hub)
+  exact ha.isUnit_augment_of_isFundamentalClassRel hμ hub
 
 variable (hdense : ∀ x y : criticalPoints 𝓘(ℝ, E) f, Ioo (f y) (f x) ⊆ closure (range c))
 

@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.Morse.Boundary.Basic
-import TauCeti.Geometry.Manifold.Morse.CriticalPoints.Count
 import TauCeti.Geometry.Manifold.Morse.Stable.Embedding
 import TauCeti.Geometry.Manifold.Morse.Stable.LevelSlice
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
@@ -44,9 +43,6 @@ are the two trajectories, and each crosses an intermediate level exactly once
 
 ## Main results
 
-* `TauCeti.manifoldMorseIndex_eq_zero_of_unique_index_zero`: the only critical point of index `0`
-  has index `0`, since a point of minimum is a critical point of index `0`.
-
 In the namespace `TauCeti.IsAdaptedPseudoGradient`:
 
 * `ncard_unstableSet_inter_stableSet_inter_level_eq_two`: if the stable manifold of a critical
@@ -80,20 +76,6 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   {M : Type*} [TopologicalSpace M] [ChartedSpace E M] [IsManifold 𝓘(ℝ, E) ∞ M]
   [CompactSpace M] [T2Space M]
   {f : M → ℝ} {X : (x : M) → TangentSpace 𝓘(ℝ, E) x}
-
-omit [FiniteDimensional ℝ E] [IsManifold 𝓘(ℝ, E) ∞ M] [T2Space M] in
-/-- **The only critical point of index zero has index zero.** A `C²` function on a compact
-boundaryless manifold has a critical point of index `0`, at a point of minimum. So if every
-critical point of index `0` is `m`, then `m` is a critical point of index `0`. -/
-theorem manifoldMorseIndex_eq_zero_of_unique_index_zero (hf : ContMDiff 𝓘(ℝ, E) 𝓘(ℝ) 2 f)
-    {m : M}
-    (huniq : ∀ y, mfderiv 𝓘(ℝ, E) 𝓘(ℝ) f y = 0 → manifoldMorseIndex 𝓘(ℝ, E) f y = 0 → y = m) :
-    manifoldMorseIndex 𝓘(ℝ, E) f m = 0 := by
-  have : Nonempty M := ⟨m⟩
-  have h0 := criticalCount_zero_ne_zero (I := 𝓘(ℝ, E)) hf
-  rw [criticalCount_def] at h0
-  obtain ⟨x, hxc, hx0⟩ := nonempty_of_encard_ne_zero h0
-  rwa [← huniq x (mem_criticalPoints_iff_mfderiv_eq_zero.1 hxc) hx0]
 
 namespace IsAdaptedPseudoGradient
 
