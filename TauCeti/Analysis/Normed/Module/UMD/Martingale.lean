@@ -48,12 +48,13 @@ variable {𝕜 E Ω : Type*} [NormedField 𝕜] [NormedAddCommGroup E]
   {p : ℝ≥0∞} {C : ℝ≥0}
 
 /-- A cube bound controls a simple predictable phase transform of any finite-range
-martingale on a sigma-finite filtration. Only the levels through the terminal time need
-have finite range. The initial phase is simple at time zero; each subsequent phase is
-simple at the preceding time. All phases through the horizon have a.e. unit norm. -/
-theorem CubeBound.eLpNorm_scalarTransform_le_of_simple [SigmaFiniteFiltration μ F]
+martingale on a cover, with sigma-finiteness only at time zero. Only the levels through
+the terminal time need have finite range. The initial phase is simple at time zero; each
+subsequent phase is simple at the preceding time. All phases through the horizon have
+a.e. unit norm. -/
+theorem CubeBound.eLpNorm_scalarTransform_le_of_simple [SigmaFinite (μ.trim (F.le 0))]
     (hC : CubeBound 𝕜 E p C) (hp' : p ≠ ∞)
-    {f : ℕ → Ω → E} (hf : Martingale f F μ)
+    {f : ℕ → Ω → E} (hf : MartingaleOnCover f F μ)
     (n : ℕ) (hfin : ∀ j ≤ n, (range (f j)).Finite)
     (a₀ : @SimpleFunc Ω (F 0) 𝕜) (a : (j : ℕ) → @SimpleFunc Ω (F j) 𝕜)
     (ha₀ : ∀ᵐ ω ∂μ, ‖a₀ ω‖ = 1) (ha : ∀ j < n, ∀ᵐ ω ∂μ, ‖a j ω‖ = 1) :
@@ -88,11 +89,18 @@ theorem CubeBound.eLpNorm_scalarTransform_le_of_simple [SigmaFiniteFiltration μ
   have hU := hCp.zigzagConcave_burkholderEnvelope hp0
   have hbound := hU.eLpNorm_simple_martingale_transform_le hp' C
     (hCp.le_burkholderEnvelope hp0) (a := 0) (b := n) (Nat.zero_le n)
-    (f := φ) (g := ψ) (c := a) (fun j _ hj A hA _ ↦ by
+    (f := φ) (g := ψ) (c := a) (fun j _ hj A hA hμA ↦ by
       simp only [φ, StronglyMeasurable.coe_toSimpleFunc, min_eq_left (Nat.succ_le_of_lt hj),
         min_eq_left (Nat.le_of_lt hj)]
-      rw [integral_sub (hf.integrable (j + 1)).integrableOn (hf.integrable j).integrableOn,
-        hf.setIntegral_eq j.le_succ hA, sub_self])
+      have : IsFiniteMeasure (μ.restrict A) := ⟨by simpa using hμA⟩
+      have hi (k : ℕ) (hk : k ≤ n) : IntegrableOn (f k) A μ := by
+        simpa only [IntegrableOn, φ, SimpleFunc.coe_toLargerSpace_eq,
+          StronglyMeasurable.coe_toSimpleFunc,
+          min_eq_left hk] using
+          ((φ k).toLargerSpace (F.le k)).integrable_of_isFiniteMeasure (μ := μ.restrict A)
+      simpa only [Pi.sub_def, Pi.zero_apply, integral_zero] using
+        ((hf.isRelativeCondExp_sub j.le_succ).setIntegral_eq_of_integrableOn hA
+          ((hi _ (by omega)).sub (hi _ (by omega)))).symm)
     (fun j _ hj ↦ ha j hj)
     (fun j _ _ ↦ .of_forall fun ω ↦ SimpleFunc.predictableTransform_succ_apply _ φ a j ω)
     (ha₀.mono fun ω hω ↦ by simpa [ψ, φ, StronglyMeasurable.coe_toSimpleFunc] using
@@ -119,11 +127,13 @@ theorem CubeBound.eLpNorm_scalarTransform_le
   have hnorm (u : Ω → E) (hu : ∀ ω ∉ s, u ω = 0) :
       eLpNorm u p μ = eLpNorm u p (μ.restrict s) := by
     exact (eLpNorm_restrict_eq_of_ae_compl_eq_zero (.of_forall hu)).symm
-  have htest := hC.eLpNorm_scalarTransform_le_of_simple hp' hg n (fun j _ ↦ (hfin j).1)
+  have htest := hC.eLpNorm_scalarTransform_le_of_simple hp' hg.martingaleOnCover n
+    (fun j _ ↦ (hfin j).1)
     (@SimpleFunc.const Ω 𝕜 (G 0) (c 0))
     (fun j ↦ @SimpleFunc.const Ω 𝕜 (G j) (c (j + 1)))
-    (.of_forall fun _ ↦ hc 0 (Nat.zero_le n))
-    (fun j hj ↦ .of_forall fun _ ↦ hc (j + 1) (Nat.succ_le_of_lt hj))
+    (.of_forall fun _ ↦ by simpa only [SimpleFunc.const_apply] using hc 0 (Nat.zero_le n))
+    (fun j hj ↦ .of_forall fun _ ↦ by
+      simpa only [SimpleFunc.const_apply] using hc (j + 1) (Nat.succ_le_of_lt hj))
   have hcoeff : (fun j ↦ Nat.casesOn j
       (⇑(@SimpleFunc.const Ω 𝕜 (G 0) (c 0)))
       (fun k ↦ ⇑(@SimpleFunc.const Ω 𝕜 (G k) (c (k + 1))))) = (fun j _ ↦ c j) := by
@@ -215,7 +225,8 @@ theorem CubeBound.eLpNorm_scalarTransform_le_of_norm_le_one
     (fun a ha ↦ by
       rw [hsum]
       exact hC.eLpNorm_scalarTransform_le hp hp' hf hL a (fun j _ ↦ ha j))
-    (t := 1) (a := c) (fun j hj ↦ hc j (by simpa using hj))
+    (t := 1) (a := c) (fun j hj ↦ by
+      simpa only [NNReal.coe_one] using hc j (by simpa using hj))
   simpa only [ENNReal.coe_one, one_mul, hsum] using htest
 
 end TauCeti.UMD

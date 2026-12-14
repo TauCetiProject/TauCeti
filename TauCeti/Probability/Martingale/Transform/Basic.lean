@@ -286,13 +286,13 @@ theorem eLpNorm_scalarTransform_sub_le_of_norm_le_one {f g : ℕ → Ω → E} (
         v (j + 1) • (g (j + 1) - g j)) p μ ≤ δ + δ := by
     have hjn := Finset.mem_range.mp hj
     have heq : v (j + 1) • (f (j + 1) - f j) - v (j + 1) • (g (j + 1) - g j) =
-        v (j + 1) • ((f (j + 1) - g (j + 1)) - (f j - g j)) := by
+        v (j + 1) • (jumpDiff f (j + 1) - jumpDiff g (j + 1)) := by
       ext ω
-      simp only [Pi.sub_apply, Pi.smul_apply', smul_sub]
-      abel
+      simp only [Pi.sub_apply, Pi.smul_apply', smul_sub, jumpDiff_succ]
     rw [heq]
     exact (hnorm (j + 1) (by omega) _).trans
-      ((eLpNorm_sub_le hp).trans (add_le_add (herr _ (by omega)) (herr _ (by omega))))
+      ((eLpNorm_jumpDiff_sub_jumpDiff_le hp (j + 1)).trans
+        (add_le_add (herr _ (by omega)) (herr _ (by omega))))
   calc
     _ ≤ δ + ∑ _j ∈ Finset.range n, (δ + δ) :=
       (eLpNorm_scalarTransform_sub_le hp _ _ f g n).trans

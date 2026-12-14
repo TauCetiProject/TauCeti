@@ -61,6 +61,27 @@ theorem memLp_jumpDiff {E : Type*} [NormedAddCommGroup E] {m : MeasurableSpace �
     rw [hs]
     exact (hf (j + 1) hj).sub (hf j ((Nat.le_succ j).trans hj))
 
+/-- The error of an initial-inclusive difference is at most the sum of the errors
+at its current and preceding levels. At time zero this bound repeats the initial error. -/
+theorem eLpNorm_jumpDiff_sub_jumpDiff_le {E : Type*} [NormedAddCommGroup E]
+    {m : MeasurableSpace Ω} {μ : MeasureTheory.Measure Ω} {p : ℝ≥0∞}
+    {f g : ℕ → Ω → E} (hp : 1 ≤ p) (j : ℕ) :
+    MeasureTheory.eLpNorm (jumpDiff f j - jumpDiff g j) p μ ≤
+      MeasureTheory.eLpNorm (f j - g j) p μ +
+        MeasureTheory.eLpNorm (f (j - 1) - g (j - 1)) p μ := by
+  cases j with
+  | zero =>
+    simpa only [Pi.sub_def, jumpDiff_zero] using
+      (le_self_add : MeasureTheory.eLpNorm (f 0 - g 0) p μ ≤ _)
+  | succ j =>
+    have heq : jumpDiff f (j + 1) - jumpDiff g (j + 1) =
+        (f (j + 1) - g (j + 1)) - (f j - g j) := by
+      ext ω
+      simp only [Pi.sub_apply, jumpDiff_succ]
+      abel
+    rw [heq, Nat.add_sub_cancel]
+    exact MeasureTheory.eLpNorm_sub_le hp
+
 /-- The differences of a sequence up to time `n` add up to its value at time `n`. -/
 theorem sum_jumpDiff {G : Type*} [AddCommGroup G] (f : ℕ → Ω → G) (n : ℕ) (ω : Ω) :
     ∑ j : Fin (n + 1), jumpDiff f j ω = f n ω := by
