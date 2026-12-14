@@ -33,6 +33,11 @@ system works with probability `reliability W p`.
 
 ## Main statements
 
+* `TauCeti.Reliability.IsCoherent.exists_notMem_insert_mem`,
+  `TauCeti.Reliability.IsMonotoneSystem.isUpperSet`,
+  `TauCeti.Reliability.IsMonotoneSystem.empty_notMem`,
+  `TauCeti.Reliability.IsMonotoneSystem.univ_mem`: the parts of the definitions of a coherent
+  system and of a monotone system.
 * `TauCeti.Reliability.reliability_eq_mul_update_one_add_mul_update_zero`: the pivotal
   decomposition `h p = p i * h (update p i 1) + (1 - p i) * h (update p i 0)`, for every real `p`.
 * `TauCeti.Reliability.reliability_nonneg`, `TauCeti.Reliability.reliability_le_one`: the
