@@ -20,6 +20,9 @@ In a complete real normed algebra, the functions `phi` satisfy the recurrence
 `phi k X = (1 / k!) • 1 + X * phi (k + 1) X`, which is used in exponential-integrator method steps.
 The integral defining `phi` at successor indices also transfers an exponential growth bound
 to a scalar `phi` bound and hence to a factorial bound.
+Each `phi k Y` commutes with every element that commutes with `Y`. On `ℝ`, each `phi k` is
+positive and monotone, `phi 1 x = (exp x - 1) / x` and `phi 2 x = (exp x - 1 - x) / x ^ 2` for
+`x ≠ 0`, and `phi (k + 1) x ≤ exp (max x 0) / (k + 1)!`.
 
 See Hochbruck and Ostermann, *Exponential integrators* (2010), equations (2.10) and (2.11).
 -/
@@ -97,6 +100,26 @@ theorem phi_eq_inv_factorial_smul_one_add_mul [CompleteSpace A] (k : ℕ) (X : A
     phi k (0 : A) = ((k.factorial : ℝ)⁻¹) • (1 : A) := by
   simpa only [zero_mul, add_zero] using phi_eq_inv_factorial_smul_one_add_mul k (0 : A)
 
+/-- If `X` commutes with `Y`, then `X` commutes with each `phi k Y`. -/
+theorem _root_.Commute.phi_right {X Y : A} (h : Commute X Y) (k : ℕ) :
+    Commute X (phi k Y) := by
+  cases k with
+  | zero => simpa only [phi_zero] using h.exp_right
+  | succ k =>
+    by_cases hA : CompleteSpace A
+    · have hi : IntervalIntegrable
+          (fun θ : ℝ ↦ (θ ^ k / (k.factorial : ℝ)) • exp ((1 - θ) • Y)) volume 0 1 :=
+        Continuous.intervalIntegrable (by fun_prop) _ _
+      have hl := (ContinuousLinearMap.mul ℝ A X).intervalIntegral_comp_comm hi
+      have hr := ((ContinuousLinearMap.mul ℝ A).flip X).intervalIntegral_comp_comm hi
+      simp only [ContinuousLinearMap.mul_apply', ContinuousLinearMap.flip_apply] at hl hr
+      rw [Commute, SemiconjBy, phi_succ, ← hl, ← hr]
+      exact intervalIntegral.integral_congr fun θ _ ↦
+        ((h.smul_right (1 - θ)).exp_right.smul_right _).eq
+    · rw [phi_succ, intervalIntegral, integral_of_not_completeSpace hA,
+        integral_of_not_completeSpace hA, sub_zero]
+      exact Commute.zero_right X
+
 /-- An exponential bound along the segment from zero to `X` bounds `phi (k + 1) X`
 by the corresponding scalar `phi` at the growth rate. See Hochbruck and Ostermann,
 *Exponential integrators* (2010), Lemma 2.4, for boundedness under a growth estimate. -/
@@ -134,5 +157,66 @@ theorem norm_phi_succ_le_exp (k : ℕ) (X : A) {M ω : ℝ}
       (h s hs).trans (mul_le_mul_of_nonneg_left (Real.exp_le_exp.mpr hrate) hM)
   simpa only [phi_apply_zero, smul_eq_mul, mul_one, div_eq_mul_inv] using
     norm_phi_succ_le k X hconst
+
+/-! ### Real arguments -/
+
+section Real
+
+/-- On `ℝ`, `phi (k + 1) x` is the integral of `θ ^ k / k! * exp ((1 - θ) * x)` over `[0, 1]`. -/
+theorem phi_succ_real (k : ℕ) (x : ℝ) :
+    phi (k + 1) x = ∫ θ in (0 : ℝ)..1, θ ^ k / (k.factorial : ℝ) * Real.exp ((1 - θ) * x) := by
+  simp only [phi_succ, smul_eq_mul, ← Real.exp_eq_exp_ℝ]
+
+/-- Each `phi k` is positive on `ℝ`. -/
+theorem phi_pos (k : ℕ) (x : ℝ) : 0 < phi k x := by
+  cases k with
+  | zero => simpa only [phi_zero, ← Real.exp_eq_exp_ℝ] using Real.exp_pos x
+  | succ k =>
+    rw [phi_succ_real]
+    exact intervalIntegral.intervalIntegral_pos_of_pos_on
+      (Continuous.intervalIntegrable (by fun_prop) _ _)
+      (fun θ hθ ↦ mul_pos (div_pos (pow_pos hθ.1 k) (Nat.cast_pos.2 k.factorial_pos))
+        (Real.exp_pos _)) zero_lt_one
+
+/-- Each `phi k` is monotone on `ℝ`. -/
+theorem monotone_phi (k : ℕ) : Monotone (phi k : ℝ → ℝ) := by
+  intro x y hxy
+  cases k with
+  | zero => simpa only [phi_zero, ← Real.exp_eq_exp_ℝ] using Real.exp_monotone hxy
+  | succ k =>
+    rw [phi_succ_real, phi_succ_real]
+    refine intervalIntegral.integral_mono_on zero_le_one
+      (Continuous.intervalIntegrable (by fun_prop) _ _)
+      (Continuous.intervalIntegrable (by fun_prop) _ _) fun θ hθ ↦ ?_
+    have h₀ : 0 ≤ θ := hθ.1
+    have h₁ : 0 ≤ 1 - θ := sub_nonneg.2 hθ.2
+    gcongr
+
+/-- On `ℝ`, `phi 1 x = (exp x - 1) / x` for `x ≠ 0`. -/
+theorem phi_one_eq_div {x : ℝ} (hx : x ≠ 0) : phi 1 x = (Real.exp x - 1) / x := by
+  have h := phi_eq_inv_factorial_smul_one_add_mul 0 x
+  simp only [phi_zero, ← Real.exp_eq_exp_ℝ, Nat.factorial_zero, Nat.cast_one, inv_one,
+    smul_eq_mul, mul_one, zero_add] at h
+  rw [eq_div_iff hx]
+  linear_combination -h
+
+/-- On `ℝ`, `phi 2 x = (exp x - 1 - x) / x ^ 2` for `x ≠ 0`. -/
+theorem phi_two_eq_div {x : ℝ} (hx : x ≠ 0) :
+    phi 2 x = (Real.exp x - 1 - x) / x ^ 2 := by
+  have h₀ : phi 1 x * x = Real.exp x - 1 := by rw [phi_one_eq_div hx, div_mul_cancel₀ _ hx]
+  have h₁ := phi_eq_inv_factorial_smul_one_add_mul 1 x
+  simp only [Nat.factorial_one, Nat.cast_one, inv_one, smul_eq_mul, mul_one] at h₁
+  rw [eq_div_iff (pow_ne_zero 2 hx)]
+  linear_combination h₀ - x * h₁
+
+/-- On `ℝ`, `phi (k + 1) x ≤ exp (max x 0) / (k + 1)!`. -/
+theorem phi_succ_le_exp_max_div (k : ℕ) (x : ℝ) :
+    phi (k + 1) x ≤ Real.exp (max x 0) / ((k + 1).factorial : ℝ) := by
+  have h := norm_phi_succ_le_exp k x (M := 1) (ω := x) fun s _ ↦ by
+    simp only [smul_eq_mul, ← Real.exp_eq_exp_ℝ, Real.norm_of_nonneg (Real.exp_pos _).le,
+      one_mul, mul_comm s x, le_refl]
+  simpa only [Real.norm_of_nonneg (phi_pos _ _).le, one_mul] using h
+
+end Real
 
 end TauCeti.ExponentialIntegrators
