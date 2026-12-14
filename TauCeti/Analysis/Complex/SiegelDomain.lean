@@ -17,6 +17,7 @@ import Mathlib.Analysis.SpecialFunctions.Log.Deriv
 import TauCeti.Analysis.Complex.NegLogOneSubNormSq
 import TauCeti.Analysis.Complex.QuadraticLeviForm
 import TauCeti.Analysis.Complex.UpperHalfPlane.Cayley
+import TauCeti.Analysis.SpecialFunctions.Log.Deriv
 import TauCeti.Topology.Compactification.OnePoint.Nhds
 
 /-!
@@ -118,6 +119,9 @@ def siegelHeight (p : E × ℂ) : ℝ := p.2.im - ‖p.1‖ ^ 2
 theorem siegelHeight_mk (u : E) (v : ℂ) : siegelHeight (u, v) = v.im - ‖u‖ ^ 2 := (rfl)
 
 theorem siegelHeight_def (p : E × ℂ) : siegelHeight p = p.2.im - ‖p.1‖ ^ 2 := (rfl)
+
+/-- The height function as a function: `ρ = fun (u, v) ↦ Im v - ‖u‖²`. -/
+theorem siegelHeight_eq : (siegelHeight : E × ℂ → ℝ) = fun p ↦ p.2.im - ‖p.1‖ ^ 2 := (rfl)
 
 @[fun_prop]
 theorem continuous_siegelHeight : Continuous (siegelHeight : E × ℂ → ℝ) :=
@@ -589,7 +593,7 @@ variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℂ F]
 
 /-- The height function is smooth when `F` is a complex inner product space. -/
 theorem contDiff_siegelHeight {n : WithTop ℕ∞} : ContDiff ℝ n (siegelHeight : F × ℂ → ℝ) := by
-  rw [show (siegelHeight : F × ℂ → ℝ) = fun p ↦ p.2.im - ‖p.1‖ ^ 2 from funext siegelHeight_def]
+  rw [siegelHeight_eq]
   exact (imCLM.contDiff.comp contDiff_snd).sub ((contDiff_norm_sq ℂ).comp contDiff_fst)
 
 /-- The complex-linear extension of the real differential of `ρ` at `(u, v)`, twice its
@@ -597,18 +601,22 @@ theorem contDiff_siegelHeight {n : WithTop ℕ∞} : ContDiff ℝ n (siegelHeigh
 private theorem extendRCLike_fderiv_siegelHeight (p x : F × ℂ) :
     StrongDual.extendRCLike (𝕜 := ℂ) (fderiv ℝ siegelHeight p) x =
       -(I * x.2 + 2 * inner ℂ p.1 x.1) := by
-  -- The real inner product of the underlying real inner product space is `Re ⟪v, w⟫_ℂ`.
-  let := InnerProductSpace.complexToReal (G := F)
   have h : HasFDerivAt (siegelHeight : F × ℂ → ℝ)
       (imCLM.comp (ContinuousLinearMap.snd ℝ F ℂ) -
-        (2 • innerSL ℝ p.1).comp (ContinuousLinearMap.fst ℝ F ℂ)) p := by
-    rw [show (siegelHeight : F × ℂ → ℝ) = fun p ↦ p.2.im - ‖p.1‖ ^ 2 from
-      funext siegelHeight_def]
+        (fderiv ℝ (fun z : F ↦ ‖z‖ ^ 2) p.1).comp (ContinuousLinearMap.fst ℝ F ℂ)) p := by
+    rw [siegelHeight_eq]
     exact (imCLM.hasFDerivAt.comp p hasFDerivAt_snd).sub
-      ((hasStrictFDerivAt_norm_sq p.1).hasFDerivAt.comp p hasFDerivAt_fst)
-  rw [StrongDual.extendRCLike_apply, h.fderiv]
-  apply Complex.ext <;> simp [real_inner_eq_re_inner, inner_smul_right]
-  ring
+      (((contDiff_norm_sq ℂ (n := 1)).differentiable one_ne_zero p.1).hasFDerivAt.comp p
+        hasFDerivAt_fst)
+  -- Split off the complex-linear extension of the differential of `‖·‖²` at `u`.
+  have hn := extendRCLike_fderiv_norm_sq p.1 x.1
+  rw [StrongDual.extendRCLike_apply, RCLike.I_to_complex] at hn ⊢
+  rw [h.fderiv]
+  simp only [sub_apply, ContinuousLinearMap.comp_apply,
+    ContinuousLinearMap.coe_snd', ContinuousLinearMap.coe_fst', Prod.smul_snd, Prod.smul_fst,
+    imCLM_apply, smul_eq_mul, mul_im, I_re, I_im, ← hn]
+  push_cast
+  linear_combination (-I) * re_add_im x.2 + (x.2.im : ℂ) * I_sq
 
 /-- **The Levi form of the height function** is minus the inner product of the `F`-components:
 `Im v` is pluriharmonic and the Levi form of `‖u‖²` is the inner product. -/
@@ -625,9 +633,7 @@ theorem leviForm_siegelHeight_apply (p x y : F × ℂ) :
     ext p
     simp [siegelHeight_def, sub_eq_add_neg]
   have hfst : leviForm (fun p : F × ℂ ↦ ‖p.1‖ ^ 2) p x y = inner ℂ x.1 y.1 := by
-    have := leviForm_comp_apply (f := fun z : F ↦ ‖z‖ ^ 2) (g := Prod.fst) (b := p)
-      (contDiff_norm_sq ℂ).contDiffAt contDiffAt_fst x y
-    simpa [Function.comp_def, fderiv_fst, leviForm_norm_sq, innerₛₗ_apply_apply] using this
+    simpa using leviForm_norm_sq_comp_apply (ContinuousLinearMap.fst ℂ F ℂ) p x y
   rw [hsplit, leviForm_add hre' hnorm, leviForm_re_eq_zero hre, leviForm_neg]
   simp [hfst]
 
@@ -645,11 +651,7 @@ theorem leviForm_neg_log_siegelHeight_apply {p : F × ℂ} (hp : 0 < siegelHeigh
   set ρ := siegelHeight p
   have hφ : HasDerivAt (fun t : ℝ ↦ -Real.log t) (-ρ⁻¹) ρ := (Real.hasDerivAt_log hp.ne').neg
   have hφ₂ : iteratedDeriv 2 (fun t : ℝ ↦ -Real.log t) ρ = (ρ ^ 2)⁻¹ := by
-    have heq : deriv (fun t : ℝ ↦ -Real.log t) =ᶠ[𝓝 ρ] fun t ↦ -t⁻¹ :=
-      (eventually_gt_nhds hp).mono fun t ht ↦ ((Real.hasDerivAt_log ht.ne').neg).deriv
-    rw [iteratedDeriv_succ, iteratedDeriv_one]
-    refine HasDerivAt.deriv (HasDerivAt.congr_of_eventuallyEq ?_ heq)
-    simpa [Pi.neg_def] using (hasDerivAt_inv hp.ne').neg
+    simpa using Real.iteratedDeriv_neg_log one_le_two ρ
   have h := leviForm_scalar_comp_apply (f := siegelHeight) (x := p)
     (Real.contDiffAt_log.2 hp.ne').neg contDiff_siegelHeight.contDiffAt x y
   simp only [Function.comp_def] at h
@@ -679,8 +681,6 @@ theorem leviForm_neg_log_siegelHeight_siegelCayley {w : WithLp 2 (F × ℂ)} (hw
     contDiffAt_const.sub (sndL 2 ℂ F ℂ).contDiff.contDiffAt
   have hpot : ContDiffAt ℝ 2 (fun z : WithLp 2 (F × ℂ) ↦ -Real.log (1 - ‖z‖ ^ 2)) w :=
     contDiffAt_neg_log_one_sub_norm_sq ℂ contDiffAt_id hw
-  have hlog : ContDiffAt ℝ 2 (fun z : WithLp 2 (F × ℂ) ↦ Real.log (‖1 - z.snd‖ ^ 2)) w :=
-    ((hsnd.restrict_scalars ℝ).norm_sq ℂ).log (by positivity)
   -- On the ball, the pulled-back potential is the potential plus `log ‖1 - zₙ‖²`.
   have heq : (fun p ↦ -Real.log (siegelHeight p)) ∘ siegelCayley =ᶠ[𝓝 w]
       (fun z : WithLp 2 (F × ℂ) ↦ -Real.log (1 - ‖z‖ ^ 2)) +
@@ -699,10 +699,8 @@ theorem leviForm_neg_log_siegelHeight_siegelCayley {w : WithLp 2 (F × ℂ)} (hw
       ((1 - z.snd)⁻¹ • z.fst, I * (1 + z.snd) / (1 - z.snd)) from funext siegelCayley_apply]
     exact (((contDiffAt_const.sub hs).inv hn).smul (fstL 2 ℂ F ℂ).contDiff.contDiffAt).prodMk
       ((contDiffAt_const.mul (contDiffAt_const.add hs)).div (contDiffAt_const.sub hs) hn)
-  rw [← leviForm_comp_apply ((contDiff_siegelHeight.contDiffAt).log hρ.ne').neg hC,
-    leviForm_congr_of_eventuallyEq heq,
-    leviForm_add hpot hlog,
-    leviForm_log_norm_sq_eq_zero hsnd hn, add_zero]
+  exact leviForm_comp_apply_of_eventuallyEq_add_log_norm_sq
+    ((contDiff_siegelHeight.contDiffAt).log hρ.ne').neg hC hpot hsnd hn heq v v'
 
 end InnerProductSpace
 

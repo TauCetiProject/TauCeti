@@ -9,6 +9,7 @@ public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import Mathlib.LinearAlgebra.Matrix.SesquilinearForm
 public import TauCeti.Analysis.InnerProductSpace.SquaredDistance
 import Mathlib.Analysis.SpecialFunctions.Log.Deriv
+import TauCeti.Analysis.SpecialFunctions.Log.Deriv
 import Mathlib.LinearAlgebra.Matrix.SchurComplement
 import TauCeti.Analysis.Complex.QuadraticLeviForm
 
@@ -49,6 +50,8 @@ whose determinant in an orthonormal basis of `ℂⁿ` is `(1 - ‖x‖²)^(-(n +
 
 public section
 
+open scoped Nat
+
 namespace TauCeti
 
 /-- `y ↦ -log (1 - ‖g y‖²)` is as smooth as the map `g` into a real or complex inner product space
@@ -59,28 +62,6 @@ theorem contDiffAt_neg_log_one_sub_norm_sq (𝕜 : Type*) {G F : Type*} [RCLike 
     (hx : ‖g x‖ < 1) : ContDiffAt ℝ n (fun y ↦ -Real.log (1 - ‖g y‖ ^ 2)) x := by
   have hpos : 0 < 1 - ‖g x‖ ^ 2 := by nlinarith [norm_nonneg (g x)]
   exact ((contDiffAt_const.sub (hg.norm_sq 𝕜)).log hpos.ne').neg
-
-/-- `t ↦ -log (1 - t)` is smooth on `t < 1`. -/
-private theorem contDiffAt_neg_log_one_sub {t : ℝ} (ht : t < 1) :
-    ContDiffAt ℝ 2 (fun t ↦ -Real.log (1 - t)) t :=
-  ((contDiffAt_const.sub contDiffAt_id).log (sub_pos.2 ht).ne').neg
-
-private theorem hasDerivAt_neg_log_one_sub {t : ℝ} (ht : t < 1) :
-    HasDerivAt (fun t ↦ -Real.log (1 - t)) (1 - t)⁻¹ t := by
-  simpa [Pi.neg_def, div_eq_inv_mul] using
-    (((hasDerivAt_id t).const_sub 1).log (sub_pos.2 ht).ne').neg
-
-private theorem deriv_neg_log_one_sub {t : ℝ} (ht : t < 1) :
-    deriv (fun t ↦ -Real.log (1 - t)) t = (1 - t)⁻¹ :=
-  (hasDerivAt_neg_log_one_sub ht).deriv
-
-private theorem iteratedDeriv_two_neg_log_one_sub {t : ℝ} (ht : t < 1) :
-    iteratedDeriv 2 (fun t ↦ -Real.log (1 - t)) t = ((1 - t) ^ 2)⁻¹ := by
-  have heq : deriv (fun t ↦ -Real.log (1 - t)) =ᶠ[nhds t] fun u ↦ (1 - u)⁻¹ :=
-    (eventually_lt_nhds ht).mono fun u hu ↦ deriv_neg_log_one_sub hu
-  rw [iteratedDeriv_succ, iteratedDeriv_one]
-  refine HasDerivAt.deriv (HasDerivAt.congr_of_eventuallyEq ?_ heq)
-  simpa [Pi.inv_def] using ((hasDerivAt_id t).const_sub 1).inv (sub_pos.2 ht).ne'
 
 variable {V E : Type*} [NormedAddCommGroup V] [NormedSpace ℂ V]
   [NormedAddCommGroup E] [InnerProductSpace ℂ E] {g : V → E} {x : V}
@@ -96,27 +77,19 @@ theorem norm_fderiv_apply_sq_le_re_leviForm_neg_log_one_sub_norm_sq (hg : ContDi
   have ht : t < 1 := by nlinarith [norm_nonneg (g x)]
   have hf : ContDiffAt ℝ 2 (fun y ↦ ‖g y‖ ^ 2) x := (hg.restrict_scalars ℝ).norm_sq ℂ
   have hh₂ : 0 ≤ iteratedDeriv 2 (fun t ↦ -Real.log (1 - t)) t := by
-    rw [iteratedDeriv_two_neg_log_one_sub ht]
+    rw [Real.iteratedDeriv_neg_log_one_sub one_le_two]
     positivity
   -- Write the function as `h ∘ f` with `f = ‖g‖²` and `h t = -log (1 - t)`.
   have key := le_re_leviForm_scalar_comp_apply_self (f := fun y ↦ ‖g y‖ ^ 2)
-    (contDiffAt_neg_log_one_sub ht) hf hh₂ v
+    (Real.contDiffAt_neg_log_one_sub ht.ne) hf hh₂ v
   have hLf : (leviForm (fun y ↦ ‖g y‖ ^ 2) x v v).re = ‖fderiv ℂ g x v‖ ^ 2 := by
     simpa using re_leviForm_norm_sq_sub_comp_apply_self (a := 0) hg v
-  rw [deriv_neg_log_one_sub ht, hLf] at key
+  rw [Real.deriv_neg_log_one_sub, hLf] at key
   refine le_trans ?_ key
   rw [← div_eq_inv_mul]
   exact le_div_self (sq_nonneg _) (sub_pos.2 ht) (by linarith [sq_nonneg ‖g x‖])
 
 section InnerProductSpace
-
-/-- The complex-linear extension of the real differential of `‖·‖²` at `x` is `2 ⟪x, ·⟫`. -/
-private theorem extendRCLike_fderiv_norm_sq (x w : E) :
-    StrongDual.extendRCLike (𝕜 := ℂ) (fderiv ℝ (fun z : E ↦ ‖z‖ ^ 2) x) w = 2 * inner ℂ x w := by
-  -- The real inner product of the underlying real inner product space is `Re ⟪v, w⟫_ℂ`.
-  let := InnerProductSpace.complexToReal (G := E)
-  rw [StrongDual.extendRCLike_apply, (hasStrictFDerivAt_norm_sq x).hasFDerivAt.fderiv]
-  apply Complex.ext <;> simp [real_inner_eq_re_inner, inner_smul_right]
 
 variable {x : E}
 
@@ -128,9 +101,10 @@ theorem leviForm_neg_log_one_sub_norm_sq_apply (hx : ‖x‖ < 1) (v w : E) :
       inner ℂ v w / (1 - ‖x‖ ^ 2 : ℂ) + inner ℂ v x * inner ℂ x w / (1 - ‖x‖ ^ 2 : ℂ) ^ 2 := by
   have ht : ‖x‖ ^ 2 < 1 := by nlinarith [norm_nonneg x]
   have h := leviForm_scalar_comp_apply (f := fun z : E ↦ ‖z‖ ^ 2) (x := x)
-    (contDiffAt_neg_log_one_sub ht) (contDiff_norm_sq ℂ).contDiffAt v w
+    (Real.contDiffAt_neg_log_one_sub ht.ne) (contDiff_norm_sq ℂ).contDiffAt v w
   simp only [Function.comp_def] at h
-  rw [h, deriv_neg_log_one_sub ht, iteratedDeriv_two_neg_log_one_sub ht, leviForm_norm_sq,
+  rw [h, Real.deriv_neg_log_one_sub, Real.iteratedDeriv_neg_log_one_sub one_le_two,
+    show (2 - 1)! = 1 from rfl, Nat.cast_one, one_div, leviForm_norm_sq,
     innerₛₗ_apply_apply, extendRCLike_fderiv_norm_sq, extendRCLike_fderiv_norm_sq, map_mul,
     map_ofNat, inner_conj_symm]
   push_cast

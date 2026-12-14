@@ -13,7 +13,7 @@ import TauCeti.Analysis.Complex.NegLogOneSubNormSq
 import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Biholomorphism
 
 /-!
-# The Kähler potential of the ball is invariant under `U(1, n)`
+# The Kähler metric of the ball is invariant under `U(1, n)`
 
 The invariant Kähler form of complex hyperbolic space on the open unit ball `B` of `ℂⁿ` is
 `ω = -i ∂\bar∂ log (1 - ‖w‖²)`: its Hermitian metric is the Levi form of the potential
@@ -72,9 +72,6 @@ theorem leviForm_neg_log_one_sub_norm_sq_ballMap (hg : g ∈ indefiniteUnitaryGr
   have hpot {z : EuclideanSpace ℂ q} (hz : ‖z‖ < 1) :
       ContDiffAt ℝ 2 (fun z : EuclideanSpace ℂ q ↦ -Real.log (1 - ‖z‖ ^ 2)) z :=
     contDiffAt_neg_log_one_sub_norm_sq ℂ contDiffAt_id hz
-  have hlog : ContDiffAt ℝ 2 (fun z ↦ Real.log (‖ballMapDenom g z‖ ^ 2)) w :=
-    ((((contDiff_ballMapDenom g).contDiffAt.restrict_scalars ℝ).norm_sq ℂ).log
-      (by positivity))
   -- On the ball, the pulled-back potential is the potential plus `log ‖a + bᵀ z‖²`.
   have heq : (fun z ↦ -Real.log (1 - ‖z‖ ^ 2)) ∘ ballMap g =ᶠ[𝓝 w]
       (fun z ↦ -Real.log (1 - ‖z‖ ^ 2)) + fun z ↦ Real.log (‖ballMapDenom g z‖ ^ 2) := by
@@ -82,9 +79,8 @@ theorem leviForm_neg_log_one_sub_norm_sq_ballMap (hg : g ∈ indefiniteUnitaryGr
     simp only [Function.comp_apply, Pi.add_apply,
       log_one_sub_norm_ballMap_sq hg (mem_ball_zero_iff.1 hz)]
     ring
-  rw [← leviForm_comp_apply
-      (hpot ((norm_ballMap_lt_one_iff hg hd).2 hw)) (contDiffAt_ballMap hd),
-    leviForm_congr_of_eventuallyEq heq, leviForm_add (hpot hw) hlog,
-    leviForm_log_norm_sq_eq_zero (contDiff_ballMapDenom g).contDiffAt hd, add_zero]
+  exact leviForm_comp_apply_of_eventuallyEq_add_log_norm_sq
+    (hpot ((norm_ballMap_lt_one_iff hg hd).2 hw)) (contDiffAt_ballMap hd) (hpot hw)
+    (contDiff_ballMapDenom g).contDiffAt hd heq v v'
 
 end Matrix.GeneralLinearGroup
