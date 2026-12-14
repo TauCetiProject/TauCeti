@@ -780,8 +780,7 @@ private theorem testBit_foldr_nbr (p : ℕ) (S : List ℕ) (m : ℕ) :
 images of `x` under the powers `a ^ s` with `s` in `S` have a common neighbour. -/
 private theorem joined_iff (x : Fin 3510) (S : List ℕ) :
     joined (lab x) S = true ↔ ∃ w : Fin 3510, ∀ s ∈ S, adj ((a ^ s) x) w = true := by
-  rw [joined, Bool.not_eq_true', ← Bool.not_eq_true, Nat.beq_eq, ← ne_eq,
-    Nat.ne_zero_iff_exists_testBit]
+  rw [joined, Nat.not_beq_zero_eq_true_iff_exists_testBit]
   simp only [testBit_foldr_nbr, testBit_posMask]
   constructor
   · rintro ⟨m, ⟨hm, hm'⟩, h⟩
@@ -876,10 +875,9 @@ the orbit of `z` contains a point adjacent to `y` and a point not adjacent to `y
 private theorem linked_of_mixed {y z : Fin 3510} {m n : ℕ} (hm : (y : ℕ) = m) (hn : (z : ℕ) = n)
     (h : mixed (lab n) (lab m / 13) = true) : Linked y z := by
   subst hm hn
-  rw [mixed, Nat.force_eq, Bool.and_eq_true, Bool.not_eq_true', Bool.not_eq_true',
-    ← Bool.not_eq_true, ← Bool.not_eq_true, Nat.beq_eq, Nat.beq_eq, Nat.readField_eq_bitField,
-    Nat.readField_eq_bitField, ← ne_eq, ← ne_eq, Nat.ne_zero_iff_exists_testBit,
-    Nat.ne_zero_iff_exists_testBit] at h
+  rw [mixed, Nat.force_eq, Bool.and_eq_true, Nat.not_beq_zero_eq_true_iff_exists_testBit,
+    Nat.not_beq_zero_eq_true_iff_exists_testBit, Nat.readField_eq_bitField,
+    Nat.readField_eq_bitField] at h
   obtain ⟨⟨j, hj⟩, j', hj'⟩ := h
   rw [Nat.testBit_bitField, Bool.and_eq_true, decide_eq_true_eq] at hj hj'
   constructor
