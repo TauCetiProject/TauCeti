@@ -64,15 +64,15 @@ theorem shiftedGauge_smul (w : ℝ) (r : I → ℂ) (c : ℂ) (F : ℍ → I →
 structure FiniteCoefficientFamily (w : ℝ) (r : I → ℂ)
     (E : Submodule ℂ (ℍ → I → ℂ)) : Prop where
   width_pos : 0 < w
-  holomorphic : ∀ F : E, ∀ i, MDiff fun τ ↦ F.1 τ i
-  periodic : ∀ F : E, ∀ i, Periodic (shiftedGauge w r F.1 i ∘ ofComplex) w
-  meromorphic : ∀ F : E, ∀ i, MeromorphicAt (cuspFunction w (shiftedGauge w r F.1 i)) 0
+  holomorphic : ∀ F : E, ∀ i, MDiff fun τ ↦ F.val τ i
+  periodic : ∀ F : E, ∀ i, Periodic (shiftedGauge w r F.val i ∘ ofComplex) w
+  meromorphic : ∀ F : E, ∀ i, MeromorphicAt (cuspFunction w (shiftedGauge w r F.val i)) 0
 
 variable {w : ℝ} {r : I → ℂ} {E : Submodule ℂ (ℍ → I → ℂ)}
 
 /-- The Laurent coefficient at coordinate `i` and exponent `n`. -/
 def familyCoefficient (w : ℝ) (r : I → ℂ) (F : E) (i : I) (n : ℤ) : ℂ :=
-  (laurentQExpansion w (shiftedGauge w r F.1 i)).coeff n
+  (laurentQExpansion w (shiftedGauge w r F.val i)).coeff n
 
 /-- Coefficient extraction is complex-linear on the actual family. -/
 def familyCoefficientLinearMap (H : FiniteCoefficientFamily w r E) (i : I) (n : ℤ) :
@@ -105,7 +105,7 @@ theorem allFamilyCoefficients_apply (H : FiniteCoefficientFamily w r E)
   simp [allFamilyCoefficients]
 
 private theorem mdifferentiable_shiftedGauge (H : FiniteCoefficientFamily w r E)
-    (F : E) (i : I) : MDiff (shiftedGauge w r F.1 i) := by
+    (F : E) (i : I) : MDiff (shiftedGauge w r F.val i) := by
   have hlin : Differentiable ℂ
       (fun z : ℂ ↦ (-2 * (Real.pi : ℂ) * Complex.I * r i / (w : ℂ)) * z) :=
     differentiable_id.const_mul _
@@ -113,15 +113,16 @@ private theorem mdifferentiable_shiftedGauge (H : FiniteCoefficientFamily w r E)
 
 private theorem shiftedGauge_eq_zero_of_laurentQExpansion_eq_zero
     (H : FiniteCoefficientFamily w r E) (F : E) (i : I)
-    (hzero : laurentQExpansion w (shiftedGauge w r F.1 i) = 0) :
-    shiftedGauge w r F.1 i = 0 := by
-  have htail : shiftedGauge w r F.1 i =ᶠ[atImInfty] (0 : ℍ → ℂ) :=
+    (hzero : laurentQExpansion w (shiftedGauge w r F.val i) = 0) :
+    shiftedGauge w r F.val i = 0 := by
+  have htail : shiftedGauge w r F.val i =ᶠ[atImInfty] (0 : ℍ → ℂ) :=
     (laurentQExpansion_eq_laurentQExpansion_iff H.width_pos (H.periodic F i)
       (by intro z; rfl) (H.meromorphic F i)
       (meromorphicAt_cuspFunction_const (h := w) 0)).mp (by simpa using hzero)
-  change {z | shiftedGauge w r F.1 i z = 0} ∈ atImInfty at htail
+  change {z | shiftedGauge w r F.val i z = 0} ∈ atImInfty at htail
   rcases (atImInfty_mem _).mp htail with ⟨A, hA⟩
-  let τ : ℍ := ⟨(max A 0 + 1) * Complex.I, by simp; positivity⟩
+  let τ : ℍ := ⟨(max A 0 + 1) * Complex.I, by
+    simpa using add_pos_of_nonneg_of_pos (le_max_right A 0) zero_lt_one⟩
   have hτ : A < τ.im := by
     simp [τ]
     linarith [le_max_left A 0]
@@ -129,7 +130,7 @@ private theorem shiftedGauge_eq_zero_of_laurentQExpansion_eq_zero
     Filter.Eventually.mono
       ((isOpen_lt continuous_const UpperHalfPlane.continuous_im).mem_nhds hτ)
       fun _ hz ↦ hz.le
-  have hpunctured : ∀ᶠ (z : ℍ) in 𝓝[≠] τ, shiftedGauge w r F.1 i z = 0 := by
+  have hpunctured : ∀ᶠ (z : ℍ) in 𝓝[≠] τ, shiftedGauge w r F.val i z = 0 := by
     filter_upwards [hlocal.filter_mono inf_le_left] with z hz
     exact hA z hz
   exact UpperHalfPlane.eq_zero_of_frequently (mdifferentiable_shiftedGauge H F i)
@@ -142,7 +143,7 @@ theorem eq_zero_of_forall_familyCoefficient_eq_zero
     (hF : ∀ i n, familyCoefficient w r F i n = 0) : F = 0 := by
   apply Subtype.ext
   funext τ i
-  have hseries : laurentQExpansion w (shiftedGauge w r F.1 i) = 0 := by
+  have hseries : laurentQExpansion w (shiftedGauge w r F.val i) = 0 := by
     ext n
     simpa [familyCoefficient] using hF i n
   have hg := shiftedGauge_eq_zero_of_laurentQExpansion_eq_zero H F i hseries
