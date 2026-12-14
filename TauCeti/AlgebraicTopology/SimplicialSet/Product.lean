@@ -46,8 +46,8 @@ lemma exists_simplex_iff_of_isLimit_fan (hF : IsLimit F) {n : ℕ} (P : ∀ i, X
     rw [← yonedaEquiv_comp, Fan.IsLimit.fac, Equiv.apply_symm_apply]
     exact hy i
 
-/-- Boundary extension at a prescribed vertex can be tested in each factor. To lift a
-boundary in just one factor we use constant boundaries at the other components. -/
+/-- Every boundary sending `v` to `x` extends to a simplex if and only if, in each factor,
+every boundary sending `v` to the corresponding projection of `x` extends to a simplex. -/
 lemma extends_boundary_iff_of_isLimit_fan (hF : IsLimit F) (x : F.pt _⦋0⦌)
     {n : ℕ} (v : (∂Δ[n + 1] : SSet.{u}) _⦋0⦌) :
     (∀ σ₀ : (∂Δ[n + 1] : SSet) ⟶ F.pt, σ₀.app _ v = x →
