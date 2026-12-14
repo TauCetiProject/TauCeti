@@ -8,6 +8,9 @@ module
 public import Mathlib.Probability.Moments.ComplexMGF
 public import Mathlib.Analysis.SpecialFunctions.Complex.Analytic
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
+public import Mathlib.Probability.Independence.Basic
+import Mathlib.Probability.Independence.Integration
+import Mathlib.MeasureTheory.Function.SpecialFunctions.Basic
 import Mathlib.Analysis.Analytic.IsolatedZeros
 
 /-!
@@ -40,6 +43,11 @@ chi-squared variables with weights `lam j`.  On the imaginary axis the answer mu
 an exponential of a *sum* of principal logarithms rather than as a single complex power of the
 product: multiplying the factors before taking the logarithm can cross the branch cut.
 
+Two general facts complete the file. The complex moment-generating function of a sum of
+independent random variables factors, at every point and with no integrability assumption. And a
+random variable whose complex moment-generating function is nonzero at a point off the imaginary
+axis is a.e.-measurable, so such a nonvanishing hypothesis supplies measurability for free.
+
 ## Main results
 
 * `TauCeti.eqOn_complexMGF_of_eqOn_mgf`: an analytic function agreeing with `mgf X μ` on an open
@@ -52,6 +60,11 @@ product: multiplying the factors before taking the logarithm can cross the branc
 * `MeasureTheory.charFun_eq_complexMGF_inner`: for a real-valued pairing `⟪·, ·⟫`, the
   characteristic function at `t` is the value at `Complex.I` of the complex moment-generating
   function of the statistic `x ↦ ⟪x, t⟫`.
+* `TauCeti.aemeasurable_of_complexMGF_ne_zero`: a random variable whose complex
+  moment-generating function does not vanish at a point off the imaginary axis is
+  a.e.-measurable.
+* `ProbabilityTheory.IndepFun.complexMGF_add`: the complex moment-generating function of a sum of
+  independent random variables is the product of theirs.
 
 ## References
 
@@ -82,6 +95,17 @@ theorem continuousOn_complexMGF_of_nonneg {Ω : Type*} [MeasurableSpace Ω] {μ 
   simpa [Complex.norm_exp] using mul_nonpos_of_nonpos_of_nonneg hz hω
 
 variable {Ω : Type*} {mΩ : MeasurableSpace Ω} {μ : Measure Ω} {X : Ω → ℝ}
+
+/-- A real random variable whose complex moment-generating function does not vanish at a point
+off the imaginary axis is a.e.-measurable: there `exp (Re z * X)` is the norm of an integrable
+function, and `X` is recovered from it. -/
+theorem aemeasurable_of_complexMGF_ne_zero {z : ℂ} (hz : z.re ≠ 0) (h : complexMGF X μ z ≠ 0) :
+    AEMeasurable X μ := by
+  have hint : Integrable (fun ω ↦ cexp (z * X ω)) μ := by
+    by_contra hni
+    exact h (integral_undef hni)
+  refine Real.aemeasurable_of_aemeasurable_exp_mul hz ?_
+  simpa [Complex.norm_exp] using hint.aestronglyMeasurable.norm.aemeasurable
 
 /-! ### Continuation from a real interval to a vertical strip -/
 
@@ -195,3 +219,18 @@ theorem charFun_eq_complexMGF_inner {E : Type*} [Inner ℝ E] [MeasurableSpace E
   simp only [charFun_apply, complexMGF, mul_comm]
 
 end MeasureTheory
+
+namespace ProbabilityTheory.IndepFun
+
+variable {Ω : Type*} {mΩ : MeasurableSpace Ω} {μ : Measure Ω} {X Y : Ω → ℝ}
+
+/-- The complex moment-generating function of a sum of independent real random variables is the
+product of their complex moment-generating functions, at every point and with no integrability
+assumption: where one factor is not integrable its value is `0` on both sides. -/
+theorem complexMGF_add (h : X ⟂ᵢ[μ] Y) (hX : AEMeasurable X μ) (hY : AEMeasurable Y μ)
+    (z : ℂ) : complexMGF (X + Y) μ z = complexMGF X μ z * complexMGF Y μ z := by
+  simp only [complexMGF, Pi.add_apply, ofReal_add, mul_add, Complex.exp_add]
+  exact (h.comp (φ := fun x : ℝ ↦ cexp (z * x)) (ψ := fun x : ℝ ↦ cexp (z * x)) (by fun_prop)
+    (by fun_prop)).integral_fun_mul_eq_mul_integral (by fun_prop) (by fun_prop)
+
+end ProbabilityTheory.IndepFun

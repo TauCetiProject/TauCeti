@@ -7,10 +7,10 @@ module
 
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import Mathlib.Probability.HasLaw
+public import Mathlib.Probability.Moments.Basic
 public import Mathlib.Probability.Moments.IntegrableExpMul
 
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Series
-import Mathlib.Probability.Moments.Basic
 import TauCeti.Analysis.SpecialFunctions.Hyperbolic
 import TauCeti.MeasureTheory.Integral.Bochner.Basic
 
@@ -43,6 +43,9 @@ moments are dominated by those of a measure for which it is finite.
   moments at every rate;
 * `TauCeti.isFiniteMeasure_of_integrable_exp_mul` — a statistic bounded below with an integrable
   exponential at a nonnegative rate lives on a finite measure;
+* `TauCeti.integrableExpSet_eq_univ_of_integrable_exp_mul_sq` and
+  `TauCeti.mgf_le_exp_mul_integral_exp_mul_sq` — a square-exponential moment `∫ e^{a X²}`,
+  `a > 0`, gives exponential moments at every rate, with `mgf X μ t ≤ e^{t² / (4a)} ∫ e^{a X²}`;
 * `TauCeti.not_integrable_exp_mul_of_not_integrable_rpow` and
   `TauCeti.not_integrable_exp_mul_of_not_integrable_pow` — no positive rate is integrable once a
   real, respectively natural, moment of `X` fails to exist;
@@ -105,6 +108,32 @@ theorem isFiniteMeasure_of_integrable_exp_mul {b t : ℝ} (hb : ∀ᵐ ω ∂μ,
       rw [Real.norm_of_nonneg (Real.exp_pos _).le]
       exact Real.exp_le_exp.mpr (by gcongr))
   exact (integrable_const_iff_isFiniteMeasure (Real.exp_pos _).ne').mp hc
+
+/-- Completing the square: `t x ≤ a x² + t² / (4 a)` for `a > 0`. -/
+private theorem mul_le_mul_sq_add_sq_div {a : ℝ} (ha : 0 < a) (t x : ℝ) :
+    t * x ≤ a * x ^ 2 + t ^ 2 / (4 * a) := by
+  rw [← sub_le_iff_le_add', le_div_iff₀ (by positivity)]
+  nlinarith [sq_nonneg (2 * a * x - t)]
+
+/-- **A square-exponential moment gives exponential moments at every rate.** If
+`exp (a * X ^ 2)` is integrable for some `a > 0`, then so is `exp (t * X)` for every real `t`,
+since `t X ≤ a X² + t² / (4 a)`. -/
+theorem integrableExpSet_eq_univ_of_integrable_exp_mul_sq {a : ℝ} (ha : 0 < a)
+    (hX : AEMeasurable X μ) (h : Integrable (fun ω ↦ Real.exp (a * X ω ^ 2)) μ) :
+    integrableExpSet X μ = Set.univ :=
+  Set.eq_univ_of_forall fun t ↦ integrable_exp_of_ae_le_add (by fun_prop) h _
+    (.of_forall fun ω ↦ mul_le_mul_sq_add_sq_div ha t (X ω))
+
+/-- A square-exponential moment bounds the moment-generating function by a Gaussian one:
+`mgf X μ t ≤ exp (t² / (4 a)) * ∫ exp (a X²)` for `a > 0`. -/
+theorem mgf_le_exp_mul_integral_exp_mul_sq {a : ℝ} (ha : 0 < a)
+    (h : Integrable (fun ω ↦ Real.exp (a * X ω ^ 2)) μ) (t : ℝ) :
+    mgf X μ t ≤ Real.exp (t ^ 2 / (4 * a)) * ∫ ω, Real.exp (a * X ω ^ 2) ∂μ := by
+  rw [mgf, ← integral_const_mul]
+  refine integral_mono_of_nonneg (.of_forall fun _ ↦ (Real.exp_pos _).le) (h.const_mul _)
+    (.of_forall fun ω ↦ ?_)
+  simp only [← Real.exp_add, add_comm (t ^ 2 / (4 * a))]
+  exact Real.exp_le_exp.mpr (mul_le_mul_sq_add_sq_div ha t (X ω))
 
 /-- **A statistic bounded below whose moment of order `q` is infinite has no positive exponential
 moment.** The nonpositive rates cost nothing here, so a positive rate would give exponential
