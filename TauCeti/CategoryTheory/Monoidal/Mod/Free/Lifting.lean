@@ -8,7 +8,7 @@ module
 public import Mathlib.CategoryTheory.Monoidal.Cartesian.Mod
 public import Mathlib.CategoryTheory.MorphismProperty.LiftingProperty
 public import TauCeti.CategoryTheory.Monoidal.Mod.Free.Basic
-import Mathlib.CategoryTheory.LiftingProperties.Adjunction
+import TauCeti.CategoryTheory.MorphismProperty.LiftingProperty
 
 /-!
 # Lifting properties of free module maps
@@ -37,7 +37,8 @@ theorem llp_freeMod_map_iff (T : MorphismProperty C) {A B : C} (i : A ⟶ B) :
     let W : Mod C G := { X := Y, mod := ModObj.trivialAction G Y }
     let f : V ⟶ W := Mod.Hom.mk' p (whiskerLeft_snd G p).symm
     exact ((freeModAdjunction G).hasLiftingProperty_iff i f).mp (h f hp)
-  · intro h E Y p hp
-    exact ((freeModAdjunction G).hasLiftingProperty_iff i p).mpr (h p.hom hp)
+  · intro h
+    exact (freeModAdjunction G).strictMap_llp_le_llp (P := T)
+      (W := T.inverseImage (Mod.forget G)) le_rfl _ ⟨h⟩
 
 end TauCeti

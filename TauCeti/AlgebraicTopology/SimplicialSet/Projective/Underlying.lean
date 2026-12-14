@@ -9,10 +9,15 @@ public import Mathlib.AlgebraicTopology.SimplicialSet.AnodyneExtensions.PushoutP
 public import TauCeti.CategoryTheory.Monoidal.Mod.Cofree
 public import TauCeti.AlgebraicTopology.SimplicialSet.Factorization
 public import TauCeti.CategoryTheory.Monoidal.Mod.Free.Lifting
-import Mathlib.CategoryTheory.LiftingProperties.Adjunction
+import TauCeti.CategoryTheory.MorphismProperty.LiftingProperty
 
 /-!
 # Underlying maps of projective simplicial actions
+
+A projective cofibration lifts on the left against every module map whose
+underlying map is a trivial fibration, i.e. has the right lifting property
+against all monomorphisms. A projective trivial cofibration lifts on the left
+against every module map whose underlying map is a Kan fibration.
 
 The free and cofree module adjunctions relate lifting in simplicial actions to
 lifting in simplicial sets. Projective cofibrations have monic underlying maps,
@@ -39,18 +44,18 @@ theorem mono_hom (q : Q ⟶ X)
     rw [rlp_monomorphisms, modelCategoryQuillen.llp_rlp_I] at this
     exact this
   intro E B p hp
-  apply llp_hom G q _ hq p
-  intro A B' i hi
+  apply llp_hom_of_cofreeMod G q _ hq p
+  rw [← (ihom.adjunction G).rlp_strictMap]
+  rintro _ _ _ ⟨hi⟩
   rw [monomorphisms.iff] at hi
-  exact ((ihom.adjunction G).hasLiftingProperty_iff i p).mp
-    (hp ((tensorLeft G).map i) (monomorphisms.infer_property _))
+  exact hp _ (monomorphisms.infer_property _)
 
 /-- The underlying map of a projective trivial cofibration is an anodyne extension. -/
 theorem anodyneExtensions_hom (q : Q ⟶ X)
     (hq : ((fibrations SSet).inverseImage (Mod.forget G)).llp q) :
     anodyneExtensions q.hom := by
   intro E B p hp
-  apply llp_hom G q _ hq p
+  apply llp_hom_of_cofreeMod G q _ hq p
   rw [inverseImage_iff]
   rw [← fibration_iff] at hp ⊢
   infer_instance

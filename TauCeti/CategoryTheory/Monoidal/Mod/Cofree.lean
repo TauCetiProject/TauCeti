@@ -7,7 +7,7 @@ module
 
 public import Mathlib.CategoryTheory.Monoidal.Closed.Basic
 public import Mathlib.CategoryTheory.MorphismProperty.LiftingProperty
-import Mathlib.CategoryTheory.LiftingProperties.Adjunction
+import TauCeti.CategoryTheory.MorphismProperty.LiftingProperty
 public import TauCeti.CategoryTheory.Monoidal.Mod.Free.Basic
 
 /-!
@@ -35,17 +35,11 @@ variable {C : Type u} [Category.{v} C] [MonoidalCategory C] (A : C) [MonObj A] [
 def cofreeModAction (Y : C) : A ⊗ (A ⟶[C] Y) ⟶ (A ⟶[C] Y) :=
   curry (((freeMod A).obj (A ⟶[C] Y)).mod.smul ≫ (ihom.ev A).app Y)
 
-omit [Closed A] in
-private lemma freeMod_map_smul {X Y : C} (f : X ⟶ Y) :
-    ((freeMod A).obj X).mod.smul ≫ A ◁ f =
-      A ◁ A ◁ f ≫ ((freeMod A).obj Y).mod.smul :=
-  ((freeMod A).map f).isModHom.smul_hom
-
 /-- After uncurrying, the cofree action is multiplication on a free module. -/
 theorem uncurry_cofreeModAction {X Y : C} (f : X ⟶ A ⟶[C] Y) :
     uncurry (A ◁ f ≫ cofreeModAction A Y) = ((freeMod A).obj X).mod.smul ≫ uncurry f := by
   rw [cofreeModAction, uncurry_natural_left, uncurry_curry, uncurry_eq]
-  rw [← Category.assoc, ← freeMod_map_smul, Category.assoc]
+  rw [← freeMod_map_smul_assoc]
 
 /-- Precomposition by right multiplication defines a left module structure. -/
 @[instance_reducible]
@@ -62,8 +56,8 @@ def cofreeModObj (Y : C) : ModObj A (A ⟶[C] Y) where
     simp only [selfLeftAction_actionHomLeft, selfLeftAction_actionHomRight,
       selfLeftAction_actionAssocIso]
     apply uncurry_injective
-    rw [uncurry_natural_left, uncurry_natural_left, uncurry_cofreeModAction,
-      cofreeModAction, uncurry_curry]
+    rw [uncurry_natural_left, uncurry_natural_left, uncurry_cofreeModAction]
+    simp only [cofreeModAction, uncurry_curry]
     -- Use the free action on the tensor product in the module associativity law.
     let := freeModObj A (A ⟶[C] Y)
     simp only [freeMod_smul A (A ⊗ (A ⟶[C] Y)), Category.assoc,
@@ -76,8 +70,8 @@ abbrev cofreeMod : C ⥤ Mod C A where
   map {Y Z} f := Mod.Hom.mk' ((ihom A).map f) (by
     dsimp only [ModObj.smul, cofreeModObj, selfLeftAction_actionHomRight]
     apply uncurry_injective
-    rw [uncurry_cofreeModAction, uncurry_natural_right, uncurry_ihom_map, cofreeModAction,
-      uncurry_curry, Category.assoc])
+    rw [uncurry_cofreeModAction, uncurry_natural_right]
+    simp [uncurry_ihom_map, cofreeModAction])
   map_id Y := Mod.hom_ext _ _ ((ihom A).map_id Y)
   map_comp f g := Mod.hom_ext _ _ ((ihom A).map_comp f g)
 
@@ -102,7 +96,7 @@ def cofreeModπ (Y : C) : (A ⟶[C] Y) ⟶ Y :=
 lemma comp_cofreeModπ {X Y : C} (f : X ⟶ A ⟶[C] Y) :
     f ≫ cofreeModπ A Y = freeModι A X ≫ uncurry f := by
   rw [cofreeModπ, freeModι_naturality_assoc, uncurry_eq]
-  rfl
+  simp only [Mod.Hom.mk'_hom]
 
 /-- Evaluation at the unit is natural in the target. -/
 @[reassoc (attr := simp)]
@@ -124,8 +118,8 @@ def cofreeModLift (M : Mod C A) {Y : C} (f : M.X ⟶ Y) : M ⟶ (cofreeMod A).ob
   Mod.Hom.mk' (curry (M.mod.smul ≫ f)) (by
     rw [selfLeftAction_actionHomRight, cofreeMod_smul]
     apply uncurry_injective
-    rw [uncurry_natural_left, uncurry_curry, uncurry_cofreeModAction, uncurry_curry,
-      freeMod_smul, Category.assoc, ModObj.mul_smul_self_assoc, Iso.inv_hom_id_assoc])
+    rw [uncurry_cofreeModAction]
+    simp [uncurry_natural_left])
 
 /-- The lift has the prescribed transpose. -/
 @[simp]
@@ -144,8 +138,8 @@ lemma cofreeModLift_π (M : Mod C A) {Y : C} (f : M.X ⟶ Y) :
 lemma cofreeModLift_eval (M : Mod C A) {Y : C} (f : M ⟶ (cofreeMod A).obj Y) :
     cofreeModLift A M (f.hom ≫ cofreeModπ A Y) = f := by
   apply Mod.hom_ext
-  rw [cofreeModLift_hom, curry_eq_iff, ← Category.assoc, f.isModHom.smul_hom, Category.assoc]
-  rw [selfLeftAction_actionHomRight, cofreeMod_smul, cofreeModAction_π, uncurry_eq]
+  rw [cofreeModLift_hom, curry_eq_iff, ← Category.assoc, f.isModHom.smul_hom]
+  simp [uncurry_eq]
 
 /-- The universal property of a cofree left module. -/
 def cofreeModHomEquiv (M : Mod C A) (Y : C) :
@@ -171,13 +165,20 @@ lemma cofreeMod_hom_ext {M : Mod C A} {Y : C} {f g : M ⟶ (cofreeMod A).obj Y}
     (h : f.hom ≫ cofreeModπ A Y = g.hom ≫ cofreeModπ A Y) : f = g :=
   (cofreeModHomEquiv A M Y).symm.injective h
 
+/-- Precomposing a lift by a module map precomposes its evaluation by the underlying map. -/
+@[reassoc (attr := simp)]
+lemma comp_cofreeModLift {M N : Mod C A} {Y : C} (g : M ⟶ N) (f : N.X ⟶ Y) :
+    g ≫ cofreeModLift A N f = cofreeModLift A M (g.hom ≫ f) := by
+  apply cofreeMod_hom_ext
+  rw [Mod.comp_hom', Category.assoc, cofreeModLift_π, cofreeModLift_π]
+
 /-- Postcomposition of a cofree lift is induced by postcomposition on its underlying map. -/
 @[reassoc (attr := simp)]
 lemma cofreeModLift_comp (M : Mod C A) {Y Z : C} (f : M.X ⟶ Y) (g : Y ⟶ Z) :
     cofreeModLift A M f ≫ (cofreeMod A).map g = cofreeModLift A M (f ≫ g) := by
-  apply Mod.hom_ext
-  rw [Mod.comp_hom', cofreeModLift_hom, cofreeModLift_hom, cofreeMod_map_hom,
-    ← Category.assoc, ← curry_natural_right]
+  apply cofreeMod_hom_ext
+  simp only [Mod.comp_hom', Mod.Hom.mk'_hom, Category.assoc, cofreeModπ_naturality,
+    cofreeModLift_π, cofreeModLift_π_assoc]
 
 /-- The cofree module construction is right adjoint to the forgetful functor. -/
 def cofreeModAdjunction : Mod.forget (D := C) A ⊣ cofreeMod A :=
@@ -185,8 +186,8 @@ def cofreeModAdjunction : Mod.forget (D := C) A ⊣ cofreeMod A :=
     { homEquiv := cofreeModHomEquiv A
       homEquiv_naturality_left_symm := by
         intro M N Y f g
-        dsimp +instances only [Mod.forget] at *
-        simp only [cofreeModHomEquiv_symm_apply, Mod.comp_hom', Category.assoc]
+        -- In the inverse bijection we compose the underlying map with evaluation.
+        exact Category.assoc f.hom g.hom (cofreeModπ A Y)
       homEquiv_naturality_right := by
         intro M Y Z f g
         exact (cofreeModLift_comp A M f g).symm }
@@ -209,13 +210,13 @@ lemma cofreeModAdjunction_unit_app (M : Mod C A) :
 lemma cofreeModAdjunction_counit_app (Y : C) :
     dsimp% (cofreeModAdjunction A).counit.app Y = cofreeModπ A Y := by
   rw [← Adjunction.homEquiv_symm_id, cofreeModAdjunction_homEquiv]
-  dsimp +instances only [Mod.forget]
-  rw [cofreeModHomEquiv_symm_apply, Mod.id_hom', Category.id_comp]
+  -- Evaluating the underlying identity of the cofree module gives its projection.
+  exact Category.id_comp (cofreeModπ A Y)
 
 /-- Forgetting modules preserves left lifting against maps whose cofree maps lie over `T`. -/
-theorem llp_hom {Q X : Mod C A} (q : Q ⟶ X) (T : MorphismProperty C)
+theorem llp_hom_of_cofreeMod {Q X : Mod C A} (q : Q ⟶ X) (T : MorphismProperty C)
     (hq : (T.inverseImage (Mod.forget A)).llp q) : (T.inverseImage (ihom A)).llp q.hom :=
-  fun _ _ f hf ↦ ((cofreeModAdjunction A).hasLiftingProperty_iff q f).mpr
-    (hq ((cofreeMod A).map f) hf)
+  (cofreeModAdjunction A).strictMap_llp_le_llp (P := T.inverseImage (Mod.forget A))
+    (W := T.inverseImage (ihom A)) (fun _ _ _ hf ↦ hf) _ ⟨hq⟩
 
 end TauCeti
