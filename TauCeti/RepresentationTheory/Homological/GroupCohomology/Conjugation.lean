@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.Homological.GroupCohomology.Functoriality
-public import Mathlib.Algebra.Group.Subgroup.Pointwise
+public import TauCeti.Algebra.Group.Subgroup.Pointwise
 
 /-!
 # Conjugation on group cohomology
@@ -39,12 +39,6 @@ variable {k G : Type u} [CommRing k] [Group G]
 namespace Subgroup
 
 variable (H : Subgroup G) (A : Rep k G)
-
-/-- Pulling an element of `gHg⁻¹` back to `H` along `equivSMul (MulAut.conj g) H` is conjugation
-by `g⁻¹`. -/
-public theorem equivSMul_conj_symm_apply_coe (g : G) (x : ↥(MulAut.conj g • H)) :
-    ((equivSMul (MulAut.conj g) H).symm x : G) = g⁻¹ * x * g :=
-  (equivSMul_symm_apply_coe _ _ _).trans (MulAut.conj_inv_apply g x)
 
 /-- The coefficient morphism for conjugation by `g` acts by `A.ρ g`, from the restriction to
 `H` pulled back along inverse conjugation to the restriction to `gHg⁻¹`. -/

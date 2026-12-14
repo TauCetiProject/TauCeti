@@ -38,6 +38,8 @@ form of that computation: every element of `H ⊔ K` is a product `x * t` with `
   `MulAction.stabilizer_smul_eq_stabilizer_map_conj` and `Ideal.inertia_smul`, to this convention.
 * `TauCeti.conjAct_inv_smul_inf_conjAct_smul_le`: the intersection `U ∩ gUg⁻¹`, conjugated back
   by `g⁻¹`, lies in `U`.
+* `Subgroup.equivSMul_conj_symm_apply_coe`: pulling an element of `sHs⁻¹` back to `H` along
+  `Subgroup.equivSMul (MulAut.conj s) H` is conjugation by `s⁻¹`.
 * `Subgroup.mem_sup_of_right_le_normalizer_left`: if `K` normalizes `H`, an element of `H ⊔ K` is
   a product of an element of `H` followed by an element of `K`.
 * `Subgroup.conj_smul_eq_of_conj_smul_subgroupOf_eq`: subgroups of `L` that are conjugate inside
@@ -116,6 +118,13 @@ theorem div_mem_of_mem_smul_set {G S : Type*} [CommGroup G] [SetLike S G] [Subgr
 end TauCeti
 
 namespace Subgroup
+
+/-- Pulling an element of `gHg⁻¹` back to `H` along `equivSMul (MulAut.conj g) H` is conjugation
+by `g⁻¹`. -/
+theorem equivSMul_conj_symm_apply_coe {G : Type*} [Group G] (H : Subgroup G) (g : G)
+    (x : ↥(MulAut.conj g • H)) :
+    ((equivSMul (MulAut.conj g) H).symm x : G) = g⁻¹ * x * g :=
+  (equivSMul_symm_apply_coe _ _ _).trans (MulAut.conj_inv_apply g x)
 
 variable {G : Type*} [Group G] {H K : Subgroup G}
 
