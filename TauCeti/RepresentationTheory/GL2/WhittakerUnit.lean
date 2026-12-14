@@ -46,7 +46,8 @@ characteristic zero.
 
 * `TauCeti.coe_whittakerCharacter_upperRightHom`: `θ(!![1, b; 0, 1]) = e(b)`.
 * `TauCeti.isSmoothCharacter_whittakerCharacter`: `θ` is smooth.
-* `TauCeti.whittakerUnitEquiv_mk_apply`: the isomorphism sends `f` to its Whittaker function.
+* `TauCeti.whittakerUnitEquiv_mk`, `TauCeti.whittakerUnitEquiv_mk_apply`: the isomorphism sends
+  `f` to its Whittaker function.
 
 ## References
 
@@ -124,6 +125,16 @@ def whittakerUnitEquiv (he : Continuous e)
     (isSmoothCharacter_whittakerCharacter e he) μ
     (fun _ hU ↦ have := isCompact_iff_compactSpace.mp hU; hasUnitProOrder_of_algebra ℂ) hμ
 
+/-- The class of a test function `f` is sent to its twisted integral over `U`. -/
+@[simp]
+theorem whittakerUnitEquiv_mk (he : Continuous e)
+    (μ : HaarMeasureWithValues ℂ (upperUnitriangularGroup (Fin 2) K)) (hμ : μ ≠ 0)
+    (f : compactlySupported ℂ (GL (Fin 2) K) ℂ) :
+    whittakerUnitEquiv e he μ hμ (Submodule.Quotient.mk f) =
+      twistedIntegral (whittakerCharacter e) (isClosed_upperUnitriangularGroup (Fin 2) K)
+        (isSmoothCharacter_whittakerCharacter e he) μ f :=
+  twistedCoinvariantsEquiv_mk ..
+
 /-- The class of a test function `f` is sent to its Whittaker function
 `g ↦ ∫_U θ(u)⁻¹ f(u g) dμ(u)`. -/
 theorem whittakerUnitEquiv_mk_apply (he : Continuous e)
@@ -135,7 +146,7 @@ theorem whittakerUnitEquiv_mk_apply (he : Continuous e)
       μ.integral (twistedIntegrand (whittakerCharacter e)
         (isClosed_upperUnitriangularGroup (Fin 2) K)
         (isSmoothCharacter_whittakerCharacter e he) f g) := by
-  rw [whittakerUnitEquiv, twistedCoinvariantsEquiv_mk, twistedIntegral_apply]
+  rw [whittakerUnitEquiv_mk, twistedIntegral_apply]
 
 end Whittaker
 

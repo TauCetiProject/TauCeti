@@ -106,8 +106,7 @@ private theorem charTwist_compactlySupportedRep_sub_eq_smul (h : H)
     (f : compactlySupported k G k) :
     charTwist θ ((compactlySupportedRep k G G k).comp H.subtype) h f - f =
       (θ h : k) • (compactlySupportedRep k G G k (h : G) f - (θ h : k)⁻¹ • f) := by
-  rw [charTwist_apply_apply, MonoidHom.comp_apply, Subgroup.subtype_apply, smul_sub, smul_smul,
-    mul_inv_cancel₀ (θ h).ne_zero, one_smul]
+  simp [smul_sub, smul_smul, (θ h).ne_zero]
 
 /-- Translating on the left by `h ∈ H` multiplies by `θ(h)⁻¹` modulo
 `TauCeti.twistedCoinvariantsKer θ`: `f(h⁻¹ x) - θ(h)⁻¹ f(x)` lies in it. -/
@@ -257,9 +256,8 @@ private theorem cosetFun_single_mem_of_ne_one {x : G} {v : H} (hv : v ∈ cosetS
   replace h : (1 - (θ v : k)⁻¹) • cosetFun K hK (Finsupp.single (x : G ⧸ (K : Subgroup G)) 1) ∈
       (twistedCoinvariantsKer θ).toSubmodule := by
     rwa [sub_smul (M := compactlySupported k G k), one_smul]
-  have hne : (1 - (θ v : k)⁻¹) ≠ 0 := by
-    rw [sub_ne_zero, ne_comm, inv_ne_one, Ne, ← Units.val_one, Units.val_inj]
-    exact hθv
+  have hne : (1 - (θ v : k)⁻¹) ≠ 0 :=
+    sub_ne_zero.2 fun h ↦ hθv (Units.val_eq_one.1 (inv_eq_one.1 h.symm))
   simpa [smul_smul, inv_mul_cancel₀ hne] using
     Submodule.smul_mem _ (1 - (θ v : k)⁻¹)⁻¹ h
 
@@ -673,7 +671,10 @@ integral. -/
 theorem twistedCoinvariantsEquiv_mk (hμ : μ ≠ 0) (f : compactlySupported k G k) :
     twistedCoinvariantsEquiv θ hH hθ μ hk hμ (Submodule.Quotient.mk f) =
       twistedIntegral θ hH hθ μ f :=
-  (rfl)
+  (LinearEquiv.ofBijective_apply (twistedCoinvariantsLift θ hH hθ μ)
+    (hf := ⟨twistedCoinvariantsLift_injective θ hH hθ μ hk hμ,
+      twistedCoinvariantsLift_surjective θ hH hθ μ hk hμ⟩) (Submodule.Quotient.mk f)).trans
+    (twistedCoinvariantsLift_mk θ hH hθ μ f)
 
 end Equiv
 

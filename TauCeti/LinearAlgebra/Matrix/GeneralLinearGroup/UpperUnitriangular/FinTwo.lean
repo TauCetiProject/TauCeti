@@ -32,6 +32,9 @@ the Whittaker characters of `GL₂` are built.
   lies in `U₂(R)`.
 * `TauCeti.UpperUnitriangularGroup.finTwoCoord_upperRightHom`: the coordinate of
   `!![1, b; 0, 1]` is `b`.
+* `TauCeti.UpperUnitriangularGroup.upperRightHom_toAdd_finTwoCoord`: every element of `U₂(R)` is
+  `!![1, b; 0, 1]` for its coordinate `b`.
+* `TauCeti.UpperUnitriangularGroup.finTwoCoord_surjective`: the coordinate is surjective.
 * `TauCeti.UpperUnitriangularGroup.instIsMulCommutativeFinTwo`: `U₂(R)` is commutative.
 -/
 
@@ -84,6 +87,18 @@ theorem finTwoCoord_upperRightHom (b : R) :
     finTwoCoord ⟨GeneralLinearGroup.upperRightHom b, upperRightHom_mem_upperUnitriangularGroup b⟩ =
       Multiplicative.ofAdd b := by
   simp
+
+/-- Every element of the upper-unitriangular subgroup of `GL₂` is `!![1, b; 0, 1]` for its
+coordinate `b`. -/
+theorem upperRightHom_toAdd_finTwoCoord (u : upperUnitriangularGroup (Fin 2) R) :
+    GeneralLinearGroup.upperRightHom (finTwoCoord u).toAdd = u :=
+  congrArg Subtype.val <| finTwoCoord_injective (a₂ := u)
+    (finTwoCoord_upperRightHom (finTwoCoord u).toAdd)
+
+/-- Every element of `R` is the coordinate of an element of the upper-unitriangular subgroup of
+`GL₂`. -/
+theorem finTwoCoord_surjective : Function.Surjective (finTwoCoord (R := R)) := fun b ↦
+  ⟨⟨_, upperRightHom_mem_upperUnitriangularGroup b.toAdd⟩, finTwoCoord_upperRightHom _⟩
 
 end UpperUnitriangularGroup
 
