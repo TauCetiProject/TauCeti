@@ -231,7 +231,7 @@ theorem hasInvariantLattice_toFrobeniusModule_iff (A : MatrixDifferenceSystem (�
     have hGauge : (GeneralLinearGroup.map (τ : K →+* K) G * A.matrix * G⁻¹).val =
         (b.toMatrix b₀).map (τ : K →+* K) * A.matrix.val * b₀.toMatrix b := by
       simp only [Units.val_mul, hG, G, Units.inv_mk]
-    rw [gauge_matrix, hGauge]
+    rw [gauge_matrix, ← GeneralLinearGroup.map, hGauge]
     exact hg
   · rintro ⟨G, B, hB⟩
     have h : (A.gauge G).toFrobeniusModule.HasInvariantLattice R :=

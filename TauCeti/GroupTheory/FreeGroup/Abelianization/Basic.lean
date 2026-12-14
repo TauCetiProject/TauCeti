@@ -8,6 +8,7 @@ module
 public import Mathlib.GroupTheory.FreeGroup.IsFreeGroup
 public import Mathlib.LinearAlgebra.FreeModule.Basic
 public import TauCeti.Algebra.FreeAbelianGroup.Basic
+import Mathlib.GroupTheory.Subgroup.Centralizer
 import TauCeti.GroupTheory.FreeGroup.GeneratorEquiv
 
 /-!
@@ -101,6 +102,20 @@ end TauCeti
 /-! ### Exponent sums -/
 
 namespace FreeGroup
+
+/-- If a homomorphism out of `FreeGroup ι` sends generators to pairwise commuting elements, then
+its kernel contains the commutator subgroup. -/
+theorem commutator_le_ker_of_commute {ι K : Type*} [Group K] (φ : FreeGroup ι →* K)
+    (hφ : ∀ i j, Commute (φ (FreeGroup.of i)) (φ (FreeGroup.of j))) :
+    commutator (FreeGroup ι) ≤ φ.ker := by
+  have hrange : φ.range = Subgroup.closure (φ '' Set.range FreeGroup.of) := by
+    rw [← MonoidHom.map_closure, FreeGroup.closure_range_of, MonoidHom.range_eq_map]
+  have : IsMulCommutative φ.range :=
+    hrange ▸ Subgroup.isMulCommutative_closure (by
+      rintro _ ⟨_, ⟨i, rfl⟩, rfl⟩ _ ⟨_, ⟨j, rfl⟩, rfl⟩ _
+      exact hφ i j)
+  exact (MonoidHom.ker_rangeRestrict φ).symm ▸
+    Group.Abelianization.commutator_le_ker φ.rangeRestrict
 
 variable {ι : Type*} [DecidableEq ι]
 
