@@ -36,6 +36,11 @@ points, and the section of size `n` has rank `min n |supp μ|`. For the atomic m
 `∑_{z ∈ s} w z δ_z` with weights positive on `s`, whose moments are `k ↦ ∑_{z ∈ s} w z zᵏ`, the
 section of size `n` therefore has rank `min n |s|`.
 
+The kernel, support-rank and atomic-rank results follow the formal organization of their Hankel
+analogues `TauCeti.RepresentsUpTo.hankelMatrix_mulVec_eq_zero_iff`,
+`TauCeti.RepresentsUpTo.rank_hankelMatrix_eq_min` and `TauCeti.rank_hankelMatrix_sum_mul_pow`
+for moment sequences on the real line.
+
 ## Main results
 
 * `MeasureTheory.Measure.star_dotProduct_toeplitzSection_circleMoment_mulVec`: the quadratic form
