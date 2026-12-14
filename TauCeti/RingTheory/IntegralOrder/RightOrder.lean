@@ -32,8 +32,9 @@ order `O` are the lattices with `O ⊆ O_r(I)`.
 * `Submodule.le_rightOrder_iff`: `O_r(M)` is the largest subalgebra `Λ` with `M * Λ ≤ M`.
 * `Subalgebra.rightOrder_toSubmodule`: the right order of a subalgebra, and in particular of an
   order, is itself.
-* `Submodule.rightOrder_span_singleton_mul` and `Submodule.mem_rightOrder_mul_span_singleton_iff`:
-  `O_r(u M) = O_r(M)` and `O_r(M u) = u⁻¹ O_r(M) u` for a unit `u`.
+* `Submodule.rightOrder_span_singleton_mul` and `Submodule.rightOrder_mul_span_singleton`:
+  `O_r(u M) = O_r(M)` and `O_r(M u) = u⁻¹ O_r(M) u` for a unit `u`, the latter also in membership
+  form `Submodule.mem_rightOrder_mul_span_singleton_iff`.
 * `Submodule.toSubring_rightOrder`: over a ring, the right order has the same underlying subring
   as the multiplier ring of `M` for the right action of `E`.
 * `Submodule.rightOrder_map`: an isomorphism of algebras carries right orders to right orders.
@@ -132,6 +133,17 @@ theorem mem_rightOrder_mul_span_singleton_iff (M : Submodule R E) (u : Eˣ) {x :
     rw [← Units.eq_mul_inv_iff_mul_eq] at hzu
     simpa [hzu, mul_assoc] using hz
   · simp [mul_assoc]
+
+/-- **Right orders under right multiplication by a unit, as an equation.**
+`O_r(M u) = u⁻¹ O_r(M) u` is the image of `O_r(M)` under conjugation by `u⁻¹`. -/
+theorem rightOrder_mul_span_singleton (M : Submodule R E) (u : Eˣ) :
+    (M * span R {(u : E)}).rightOrder =
+      M.rightOrder.map (MulSemiringAction.toAlgHom R E (ConjAct.toConjAct u⁻¹)) := by
+  ext x
+  simp only [mem_rightOrder_mul_span_singleton_iff, Subalgebra.mem_map,
+    MulSemiringAction.toAlgHom_apply, ConjAct.units_smul_def, ConjAct.ofConjAct_toConjAct,
+    inv_inv]
+  exact ⟨fun h => ⟨_, h, by simp [mul_assoc]⟩, fun ⟨y, hy, hyx⟩ => by simpa [← hyx, mul_assoc]⟩
 
 /-- **Passing to the opposite algebra exchanges multiplier orders.** The left order of the image
 of `M` in `Eᵐᵒᵖ` is the opposite of the right order of `M`. -/

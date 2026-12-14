@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Algebra.Opposite
 public import Mathlib.Algebra.Algebra.Subalgebra.Pointwise
 public import TauCeti.Algebra.Module.Lattice
 public import TauCeti.RingTheory.IntegralOrder.RightOrder
+import TauCeti.Algebra.Algebra.Operations
 
 /-!
 # Products of lattices, and principal and invertible lattices
@@ -37,8 +38,6 @@ right fractional `O`-ideals are the lattices `I` with `O ≤ O_r(I)`, and the in
 
 ## Main results
 
-* `Submodule.span_singleton_mul_span_singleton_inv` and
-  `Submodule.span_singleton_inv_mul_span_singleton`: `u u⁻¹ = u⁻¹ u = 1` for spans of a unit.
 * `Submodule.eq_span_singleton_mul_rightOrder`: if `I = O_l(I) u` then `I = u O_r(I)`, and
   `Submodule.isPrincipalLattice_iff_right` is the resulting right-handed characterisation.
 * `Subalgebra.isPrincipalLattice_toSubmodule`: an order is a principal lattice.
@@ -66,16 +65,6 @@ namespace Submodule
 section Principal
 
 variable {R E : Type*} [CommSemiring R] [Semiring E] [Algebra R E]
-
-/-- The spans of a unit and of its inverse multiply to `1`. -/
-theorem span_singleton_mul_span_singleton_inv (u : Eˣ) :
-    span R {(u : E)} * span R {((u⁻¹ : Eˣ) : E)} = 1 := by
-  rw [span_mul_span, Set.singleton_mul_singleton, Units.mul_inv, one_eq_span]
-
-/-- The spans of the inverse of a unit and of the unit multiply to `1`. -/
-theorem span_singleton_inv_mul_span_singleton (u : Eˣ) :
-    span R {((u⁻¹ : Eˣ) : E)} * span R {(u : E)} = 1 := by
-  rw [span_mul_span, Set.singleton_mul_singleton, Units.inv_mul, one_eq_span]
 
 /-- If `I = O_l(I) u` for a unit `u`, then `I = u O_r(I)`: indeed `O_r(O u) = u⁻¹ O u` for a
 subalgebra `O`. -/

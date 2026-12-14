@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Ring.Action.ConjAct
 public import TauCeti.Algebra.Module.LocalizedModule.Submodule
 public import TauCeti.Algebra.Ring.Subgroup
 public import TauCeti.RingTheory.IntegralOrder.Basic
@@ -36,8 +37,9 @@ The lattice statement rests on clearing denominators, `Submodule.FG.exists_smul_
 * `Submodule.leftOrder_smul`: rescaling `M` by a central left-regular element, for instance a
   nonzero element of a field, does not change its left order.
 * `Submodule.leftOrder_le_leftOrder_mul`: `O_l(M) ⊆ O_l(M N)`.
-* `Submodule.leftOrder_mul_span_singleton` and `Submodule.mem_leftOrder_span_singleton_mul_iff`:
-  `O_l(M u) = O_l(M)` and `O_l(u M) = u O_l(M) u⁻¹` for a unit `u`.
+* `Submodule.leftOrder_mul_span_singleton` and `Submodule.leftOrder_span_singleton_mul`:
+  `O_l(M u) = O_l(M)` and `O_l(u M) = u O_l(M) u⁻¹` for a unit `u`, the latter also in membership
+  form `Submodule.mem_leftOrder_span_singleton_mul_iff`.
 * `Submodule.leftOrder_map`: an isomorphism of algebras carries left orders to left orders.
 * `Submodule.toSubring_leftOrder`: over a ring, the left order has the same underlying subring as
   the multiplier ring `AddSubgroup.multiplierRing` of `M`, so results about either apply to both.
@@ -153,6 +155,16 @@ theorem mem_leftOrder_span_singleton_mul_iff (M : Submodule R E) (u : Eˣ) {x : 
     rw [← Units.eq_inv_mul_iff_mul_eq, ← mul_assoc, ← mul_assoc] at hzu
     exact hzu ▸ hz
   · simp [mul_assoc]
+
+/-- **Left orders under left multiplication by a unit, as an equation.** `O_l(u M) = u O_l(M) u⁻¹`
+is the image of `O_l(M)` under conjugation by `u`. -/
+theorem leftOrder_span_singleton_mul (M : Submodule R E) (u : Eˣ) :
+    (span R {(u : E)} * M).leftOrder =
+      M.leftOrder.map (MulSemiringAction.toAlgHom R E (ConjAct.toConjAct u)) := by
+  ext x
+  simp only [mem_leftOrder_span_singleton_mul_iff, Subalgebra.mem_map,
+    MulSemiringAction.toAlgHom_apply, ConjAct.units_smul_def, ConjAct.ofConjAct_toConjAct]
+  exact ⟨fun h => ⟨_, h, by simp [mul_assoc]⟩, fun ⟨y, hy, hyx⟩ => by simpa [← hyx, mul_assoc]⟩
 
 end Basic
 
