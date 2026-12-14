@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Algebra.Defs
 public import Mathlib.Data.List.FinRange
 import Mathlib.Algebra.BigOperators.Group.List.Lemmas
 import Mathlib.Tactic.Group
+import TauCeti.Algebra.BigOperators.Group.List
 import TauCeti.Algebra.Group.TypeABraid
 
 /-!
@@ -147,7 +148,7 @@ private theorem semiconjBy_Tn {j : ℕ} (h : j + 1 < n) :
 private theorem semiconjBy_Tn_zero (h : 0 < n) :
     SemiconjBy (d.π⁻¹ ^ 2) (d.Tn 0) (d.Tn (n - 1)) := by
   rw [SemiconjBy, d.Tn_of_lt h, d.Tn_of_lt (by omega : n - 1 < n),
-    ← d.wrap_t ⟨n - 1, by omega⟩ (by simp only; omega)]
+    ← d.wrap_t ⟨n - 1, by omega⟩ (Nat.sub_add_cancel h)]
   group
 
 /-! ### Ascending and descending products -/
@@ -158,20 +159,21 @@ private def asc (a l : ℕ) : Aˣ := ((List.range' a l).map d.Tn).prod
 /-- The descending product `T (a + l - 1) * ⋯ * T a`. -/
 private def desc (a l : ℕ) : Aˣ := ((List.range' a l).map d.Tn).reverse.prod
 
-private theorem asc_succ (a l : ℕ) : d.asc a (l + 1) = d.Tn a * d.asc (a + 1) l := by
-  rw [asc, asc, List.range'_succ, List.map_cons, List.prod_cons]
+private theorem asc_eq_Tn_mul_asc {i : ℕ} (h : i < n) :
+    d.asc i (n - i) = d.Tn i * d.asc (i + 1) (n - (i + 1)) := by
+  rw [show n - i = n - (i + 1) + 1 by omega, asc, List.range'_succ, List.map_cons,
+    List.prod_cons, asc]
 
-private theorem asc_succ' (a l : ℕ) : d.asc a (l + 1) = d.asc a l * d.Tn (a + l) := by
-  rw [asc, asc, List.range'_concat, List.map_append, List.prod_append, List.map_singleton,
-    List.prod_singleton, Nat.one_mul]
+private theorem asc_eq_asc_mul_Tn {i : ℕ} (h : i < n) :
+    d.asc i (n - i) = d.asc i (n - (i + 1)) * d.Tn (n - 1) := by
+  rw [show n - i = n - (i + 1) + 1 by omega]
+  simp [asc, List.range'_concat, show i + (n - (i + 1)) = n - 1 by omega]
 
 private theorem desc_succ (a l : ℕ) : d.desc a (l + 1) = d.desc (a + 1) l * d.Tn a := by
-  rw [desc, desc, List.range'_succ, List.map_cons, List.reverse_cons, List.prod_append,
-    List.prod_singleton]
+  simp [desc, List.range'_succ]
 
 private theorem desc_succ' (a l : ℕ) : d.desc a (l + 1) = d.Tn (a + l) * d.desc a l := by
-  rw [desc, desc, List.range'_concat, List.map_append, List.reverse_append, List.prod_append,
-    List.map_singleton, List.reverse_singleton, List.prod_singleton, Nat.one_mul]
+  simp [desc, List.range'_concat]
 
 /-- The ascending product `T a ⋯ T (a + l - 1)` shifts `T j` to `T (j + 1)`. -/
 private theorem semiconjBy_asc {a l j : ℕ} (hj : a ≤ j) (hjk : j + 1 < a + l) (hk : a + l ≤ n) :
@@ -234,7 +236,7 @@ private def Yu (i : ℕ) : Aˣ := d.asc i (n - i) * d.π⁻¹ * (d.desc 0 i)⁻�
 private def Z (i : ℕ) : Aˣ := d.asc (i + 1) (n - (i + 1)) * d.π⁻¹ * (d.desc 0 i)⁻¹
 
 private theorem Yu_eq {i : ℕ} (h : i < n) : d.Yu i = d.Tn i * d.Z i := by
-  rw [Yu, Z, show n - i = n - (i + 1) + 1 by omega, asc_succ]
+  rw [Yu, Z, d.asc_eq_Tn_mul_asc h]
   group
 
 private theorem Yu_succ_eq (i : ℕ) : d.Yu (i + 1) = d.Z i * (d.Tn i)⁻¹ := by
@@ -255,11 +257,8 @@ private theorem semiconjBy_asc_mul_asc {i : ℕ} (h : i < n) :
     rw [map_Tn_range'_succ]
     exact SemiconjBy.list_prod_map fun m hm => d.semiconjBy_asc (by
       rw [List.mem_range'_1] at hm; omega) (by rw [List.mem_range'_1] at hm; omega) (by omega)
-  have h1 : d.asc i (n - (i + 1)) * d.Tn (n - 1) = d.asc i (n - i) := by
-    rw [show n - i = n - (i + 1) + 1 by omega, asc_succ', show i + (n - (i + 1)) = n - 1 by omega]
-  have h2 : d.Tn i * d.asc (i + 1) (n - (i + 1)) = d.asc i (n - i) := by
-    rw [show n - i = n - (i + 1) + 1 by omega, asc_succ]
-  rw [SemiconjBy, mul_assoc, h1, ← hg.eq, ← mul_assoc, h2]
+  rw [SemiconjBy, mul_assoc, ← d.asc_eq_asc_mul_Tn h, ← hg.eq, ← mul_assoc,
+    ← d.asc_eq_Tn_mul_asc h]
 
 /-- The relation `(T (i - 1) ⋯ T 0) (T i ⋯ T 1) T 0 = T i (T (i - 1) ⋯ T 0) (T i ⋯ T 1)`. -/
 private theorem semiconjBy_desc_mul_desc {i : ℕ} (h : i < n) :
@@ -300,9 +299,7 @@ private theorem commute_Tn_Z_mul_Z {i : ℕ} (h : i < n) :
     calc d.Z i * d.Z i
         = d.asc (i + 1) (n - (i + 1)) * (d.π⁻¹ * d.asc (i + 1) (n - (i + 1))) *
             ((d.desc 0 i)⁻¹ * d.π⁻¹) * (d.desc 0 i)⁻¹ := by
-          simp only [Z, mul_assoc]
-          rw [← mul_assoc (d.desc 0 i)⁻¹ (d.asc (i + 1) (n - (i + 1))), ← hPD.eq]
-          simp only [mul_assoc]
+          simp only [Z, mul_assoc, hPD.symm.left_comm]
       _ = _ := by
           rw [h1, h2']
           group
@@ -354,12 +351,33 @@ private theorem commute_Yu {i j : ℕ} (hi : i ≤ n) (hj : j ≤ n) : Commute (
 
 /-! ### From the foldl expressions to the units -/
 
+private theorem foldl_mul_val_eq_prod {ι : Type*} (l : List ι) (f : ι → Aˣ) :
+    l.foldl (fun a j => a * (f j : A)) 1 = ((l.map f).prod : Aˣ) := by
+  rw [← Units.coeHom_apply, map_list_prod, List.map_map, List.prod_eq_foldl, List.foldl_map]
+  simp only [Function.comp_apply, Units.coeHom_apply]
+
+/-- Express `Y i` using ordered products of units on either side of `π⁻¹`. -/
+theorem Y_eq_prod (i : Fin (n + 1)) :
+    d.Y i = algebraMap k A (↑(t ^ ((i.val : ℤ) - n)) : k) *
+      (↑(((List.finRange n).filter fun j => i.val ≤ j.val).map d.T).prod : A) *
+      ((d.π⁻¹ : Aˣ) : A) *
+      (↑(((List.finRange n).filter fun j => j.val < i.val).map fun j => (d.T j)⁻¹).prod : A) := by
+  rw [Y, foldl_mul_val_eq_prod, foldl_mul_val_eq_prod]
+
+private theorem filter_range_split {i : ℕ} (hi : i ≤ n) :
+    (List.range n).filter (fun m => decide (i ≤ m)) = List.range' i (n - i) ∧
+    (List.range n).filter (fun m => decide (m < i)) = List.range' 0 i := by
+  have hs := List.range'_append (s := 0) (m := i) (n := n - i) (step := 1)
+  rw [Nat.one_mul, Nat.zero_add, Nat.add_sub_cancel' hi] at hs
+  rw [List.range_eq_range', ← hs, List.filter_append, List.filter_append]
+  constructor
+  · rw [List.filter_eq_nil_iff.mpr ?_, List.filter_eq_self.mpr ?_, List.nil_append]
+    all_goals simp only [List.mem_range'_1, decide_eq_true_eq]; omega
+  · rw [List.filter_eq_self.mpr ?_, List.filter_eq_nil_iff.mpr ?_, List.append_nil]
+    all_goals simp only [List.mem_range'_1, decide_eq_true_eq]; omega
+
 private theorem Y_eq (i : Fin (n + 1)) :
     d.Y i = algebraMap k A (↑(t ^ ((i.val : ℤ) - n)) : k) * (d.Yu i : A) := by
-  have hfold (l : List (Fin n)) (f : Fin n → Aˣ) :
-      l.foldl (fun a j => a * (f j : A)) 1 = ((l.map f).prod : Aˣ) := by
-    rw [← Units.coeHom_apply, map_list_prod, List.map_map, List.prod_eq_foldl, List.foldl_map]
-    simp only [Function.comp_apply, Units.coeHom_apply]
   have hT (p : ℕ → Bool) (f : Aˣ → Aˣ) :
       ((List.finRange n).filter fun j => p j.val).map (fun j => f (d.T j)) =
         ((List.range n).filter p).map fun m => f (d.Tn m) := by
@@ -367,29 +385,20 @@ private theorem Y_eq (i : Fin (n + 1)) :
     simp only [Function.comp_def]
     refine List.map_congr_left fun j _ => ?_
     rw [d.Tn_of_lt j.isLt]
-  have hsplit : List.range n = List.range' 0 i ++ List.range' i (n - i) := by
-    have h := List.range'_append (s := 0) (m := i) (n := n - i) (step := 1)
-    rw [Nat.one_mul, Nat.zero_add, Nat.add_sub_cancel' (Nat.lt_succ_iff.1 i.isLt)] at h
-    rw [List.range_eq_range', h]
-  have hle : (List.range n).filter (fun m => decide (i.val ≤ m)) = List.range' i (n - i) := by
-    rw [hsplit, List.filter_append, List.filter_eq_nil_iff.2 fun m hm => by
-      rw [List.mem_range'_1] at hm; simp only [decide_eq_true_eq]; omega,
-      List.filter_eq_self.2 fun m hm => by rw [List.mem_range'_1] at hm; simpa using hm.1,
-      List.nil_append]
-  have hlt : (List.range n).filter (fun m => decide (m < i.val)) = List.range' 0 i := by
-    rw [hsplit, List.filter_append, List.filter_eq_self.2 fun m hm => by
-      rw [List.mem_range'_1] at hm; simpa using hm.2,
-      List.filter_eq_nil_iff.2 fun m hm => by
-        rw [List.mem_range'_1] at hm; simp only [decide_eq_true_eq]; omega,
-      List.append_nil]
+  obtain ⟨hle, hlt⟩ := filter_range_split (Nat.lt_succ_iff.mp i.isLt)
   have h1 := hT (fun m => decide (i.val ≤ m)) id
   simp only [id] at h1
-  rw [Y, hfold, hfold, h1, hT (fun m => decide (m < i.val)) Inv.inv,
+  rw [Y_eq_prod, h1, hT (fun m => decide (m < i.val)) Inv.inv,
     hle, hlt, Yu, asc, desc, List.prod_inv_reverse, List.map_reverse, List.reverse_reverse,
     List.map_map]
   simp only [Units.val_mul, mul_assoc, Function.comp_def]
 
 /-! ### Main results -/
+
+/-- Every normalized `Y`-element is invertible. -/
+theorem isUnit_Y (i : Fin (n + 1)) : IsUnit (d.Y i) := by
+  rw [Y_eq]
+  exact ((Units.isUnit _).map (algebraMap k A)).mul (d.Yu i).isUnit
 
 /-- **The cross relation for the normalized `Y`-elements.** For `i < n`,
 `(T i)⁻¹ Y i (T i)⁻¹ = t⁻¹ Y (i + 1)`. -/
@@ -402,10 +411,11 @@ theorem Y_cross (i : Fin n) :
     congr 3
     push_cast
     ring
-  rw [Y_eq, Y_eq, Fin.val_succ, Fin.val_castSucc, d.Yu_succ i.isLt, d.Tn_of_lt i.isLt, Fin.eta,
-    ← mul_assoc (algebraMap k A (↑(t⁻¹) : k)), hc, ← mul_assoc _ (algebraMap k A _),
-    ← Algebra.commutes]
-  simp only [Units.val_mul, mul_assoc]
+  have hscalar (x : A) := (Algebra.commute_algebraMap_right
+    (↑(t ^ ((i : ℤ) - n)) : k) x).left_comm
+  rw [Y_eq, Y_eq, Fin.val_succ, Fin.val_castSucc, d.Yu_succ i.isLt, d.Tn_of_lt i.isLt,
+    Fin.eta, ← mul_assoc (algebraMap k A (↑(t⁻¹) : k)), hc]
+  simp only [Units.val_mul, mul_assoc, hscalar]
 
 /-- **Distant commutation.** `T j` commutes with `Y i` unless `j + 1 = i` or `j = i`. -/
 theorem commute_T_Y {i : Fin (n + 1)} {j : Fin n} (h1 : j.castSucc ≠ i) (h2 : j.succ ≠ i) :

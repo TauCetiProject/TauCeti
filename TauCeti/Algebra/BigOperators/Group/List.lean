@@ -104,6 +104,18 @@ Original copyright (c) 2026 Mei contributors. Original author: Codex.
 
 public section
 
+/-- If `a` semiconjugates `f i` to `g i` for every entry `i` of a list, then `a` semiconjugates
+the product of the `f i` along the list to the product of the `g i`. -/
+theorem SemiconjBy.list_prod_map {ι M : Type*} [Monoid M]
+    {a : M} {f g : ι → M} {l : List ι}
+    (h : ∀ i ∈ l, SemiconjBy a (f i) (g i)) :
+    SemiconjBy a (l.map f).prod (l.map g).prod := by
+  induction l with
+  | nil => exact SemiconjBy.one_right a
+  | cons i l ih =>
+    simp only [List.map_cons, List.prod_cons]
+    exact (h i List.mem_cons_self).mul_right (ih fun j hj => h j (List.mem_cons_of_mem i hj))
+
 namespace List
 
 section IsChain

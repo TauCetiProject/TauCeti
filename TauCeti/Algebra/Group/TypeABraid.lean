@@ -11,9 +11,6 @@ import Mathlib.Algebra.BigOperators.Group.List.Lemmas
 /-!
 # Products of elements satisfying the type-A braid relations
 
-If an element `a` of a monoid semiconjugates `f i` to `g i` for every entry `i` of a list, then it
-semiconjugates the ordered product of the `f i` to the ordered product of the `g i`.
-
 Let `f : ℕ → M` satisfy, on the indices `a, …, a + k - 1`, the braid relations
 `f m * f (m + 1) * f m = f (m + 1) * f m * f (m + 1)` and the distant commutations
 `f m * f m' = f m' * f m` for `m + 1 < m'`, as the standard generators of a braid group or of a
@@ -23,25 +20,13 @@ conjugates `f j` to `f (j + 1)`, and the descending product `f (a + k - 1) * ⋯
 
 ## Main results
 
-* `SemiconjBy.list_prod_map`: termwise semiconjugation gives semiconjugation of the products.
 * `List.semiconjBy_prod_map_range'_of_braid`: the ascending product shifts the indices up.
 * `List.semiconjBy_prod_reverse_map_range'_of_braid`: the descending product shifts them down.
 -/
 
 public section
 
-variable {ι M : Type*} [Monoid M]
-
-/-- If `a` semiconjugates `f i` to `g i` for every entry `i` of a list, then `a` semiconjugates
-the product of the `f i` along the list to the product of the `g i`. -/
-theorem SemiconjBy.list_prod_map {a : M} {f g : ι → M} {l : List ι}
-    (h : ∀ i ∈ l, SemiconjBy a (f i) (g i)) :
-    SemiconjBy a (l.map f).prod (l.map g).prod := by
-  induction l with
-  | nil => exact SemiconjBy.one_right a
-  | cons i l ih =>
-    simp only [List.map_cons, List.prod_cons]
-    exact (h i List.mem_cons_self).mul_right (ih fun j hj => h j (List.mem_cons_of_mem i hj))
+variable {M : Type*} [Monoid M]
 
 namespace List
 

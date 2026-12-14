@@ -7,6 +7,7 @@ module
 
 public import TauCeti.GroupTheory.SpecificGroups.Braid.Basic
 public import Mathlib.GroupTheory.Subgroup.Centralizer
+import TauCeti.Algebra.Group.TypeABraid
 
 /-!
 # Braids on the upper strands and ascending products of elementary braids
@@ -177,18 +178,25 @@ to its left raises the index by one: `(σ a ⋯ σ (b - 1)) σ c = σ (c + 1) (�
 theorem prodSigmaIco_mul_sigma {a b : ℕ} {c d : Fin (n - 1)} (hcd : (c : ℕ) + 1 = d)
     (hac : a ≤ (c : ℕ)) (hcb : (c : ℕ) + 2 ≤ b) (hb : b ≤ n - 1) :
     prodSigmaIco a b * sigma c = sigma d * prodSigmaIco a b := by
-  induction b, hcb using Nat.le_induction with
-  | base =>
-    -- `σ a ⋯ σ (c + 1) = (σ a ⋯ σ (c - 1)) σ c σ (c + 1)`; apply the braid relation at `c`.
-    have hc : c = ⟨c, by omega⟩ := rfl
-    have hd : d = ⟨c + 1, by omega⟩ := Fin.ext hcd.symm
-    rw [prodSigmaIco_succ (by omega) (by omega), prodSigmaIco_succ hac c.isLt, ← hc, ← hd,
-      mul_assoc, mul_assoc, ← mul_assoc (sigma c), sigma_braid (Or.inl hcd)]
-    simp only [← mul_assoc]
-    rw [(commute_sigma_prodSigmaIco (j := d) (Or.inr (by omega))).eq]
-  | succ b hb' ih =>
-    rw [prodSigmaIco_succ (by omega) (by omega), mul_assoc,
-      sigma_mul_sigma_comm (j := c) (by simp; omega), ← mul_assoc, ih (by omega), mul_assoc]
+  let f (j : ℕ) : BraidGroup n := if h : j < n - 1 then sigma ⟨j, h⟩ else 1
+  have hf {j : ℕ} (hj : j < n - 1) : f j = sigma ⟨j, hj⟩ := dite_eq_left hj
+  have prod (l : ℕ) (hl : a + l ≤ n - 1) :
+      prodSigmaIco (n := n) a (a + l) = ((List.range' a l).map f).prod := by
+    induction l with
+    | zero => simp
+    | succ l ih =>
+      rw [← Nat.add_assoc, prodSigmaIco_succ (by omega) (by omega), ih (by omega)]
+      simp [List.range'_concat, hf (show a + l < n - 1 by omega)]
+  have hs := List.semiconjBy_prod_map_range'_of_braid f (a := a) (k := b - a) (j := c)
+    (fun m _ hm => by
+      rw [hf (by omega : m < n - 1), hf (by omega : m + 1 < n - 1)]
+      exact sigma_braid (Or.inl rfl))
+    (fun m m' _ hmm' hm' => by
+      rw [hf (by omega : m < n - 1), hf (by omega : m' < n - 1)]
+      exact sigma_mul_sigma_comm (Or.inl hmm')) hac (by omega)
+  rw [← prod _ (by omega), Nat.add_sub_cancel' (by omega : a ≤ b), hcd, hf c.isLt,
+    hf d.isLt] at hs
+  exact hs
 
 /-- Two ascending products commute up to a shift of the second: if `a ≤ c` and `d < b ≤ n - 1`,
 then `(σ a ⋯ σ (b - 1)) (σ c ⋯ σ (d - 1)) = (σ (c + 1) ⋯ σ d) (σ a ⋯ σ (b - 1))`. -/
