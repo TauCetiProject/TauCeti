@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AlgebraicModularForm
-public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SplitHecke.Polynomial
+public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SplitHecke.Polynomial.Basic
 import TauCeti.LinearAlgebra.Eigenspace.JointEigenvector.Exists
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Unique
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AlgebraicModularForm.Centralizer
@@ -30,16 +30,16 @@ For every split finite place `w` of `E` there is an algebraic modular form of co
 `w`, with the Hecke polynomial of its system at `w`. It is moreover spherical off a single finite
 place (`Representation.IsSphericalOff`).
 
-The proof uses that `U(1)(𝔸_f) ⊆ GL_1(𝔸_f)` is commutative. Choose a finite place `v ∉ {w, w̄}`
-with `N(v) > 2^{[E:ℚ]}` and put `K = K(v)` (`TauCeti.principalUnitaryLevel`). The forms of level
-`(K, 1)` form a nonzero finite-dimensional space, since the class set is finite and every class
-stabiliser is trivial. All of `U(1)(𝔸_f)` centralises `K`, so acts on this space by commuting
-operators, and over `ℂ` these have a common eigenvector `f`, with a character `χ` of
-`U(1)(𝔸_f)`. At a split place `u` with `u, ū ≠ v`, the subgroup `K_u` lies in `K`, so `f` is
-spherical at `u`, and `ι_u(g) f = χ(ι_u(det g)) f` because `g` is the scalar `det g` in rank one;
-this gives a Hecke polynomial at `u`
-(`Representation.hasSplitHeckePolynomialAt_of_det_character`). Hence `f` is spherical off `{v}`,
-and so a split Hecke eigenform (`Representation.IsSphericalOff.isSplitHeckeEigenform`).
+The proof uses that `U(1)(𝔸_f) ⊆ GL_1(𝔸_f)` is commutative. Choose a finite place
+`v ∉ {w, w.conjPlace}` with `N(v) > 2^{[E:ℚ]}` and put `K = K(v)` (`TauCeti.principalUnitaryLevel`).
+The forms of level `(K, 1)` form a nonzero finite-dimensional space, since the class set is finite
+and every class stabiliser is trivial. All of `U(1)(𝔸_f)` centralises `K`, so acts on this space by
+commuting operators, and over `ℂ` these have a common eigenvector `f`, with a character `χ` of
+`U(1)(𝔸_f)`. At a split place `u` with `u ≠ v` and `u.conjPlace ≠ v`, the subgroup `K_u` lies in
+`K`, so `f` is spherical at `u`, and `ι_u(g) f = χ(ι_u(det g)) f` because `g` is the scalar `det g`
+in rank one; this gives a Hecke polynomial at `u`
+(`Representation.hasSplitHeckePolynomialAt_of_det_character`). Hence `f` is spherical off `{v}`, and
+so a split Hecke eigenform (`Representation.IsSphericalOff.isSplitHeckeEigenform`).
 
 ## Main results
 
@@ -74,7 +74,8 @@ private theorem commute_fin_one (g h : finiteAdelicUnitaryGroup E (Fin 1)) : Com
   rw [← Matrix.GeneralLinearGroup.eq_scalar_det, ← Matrix.GeneralLinearGroup.eq_scalar_det] at h'
   exact Subtype.ext h'
 
-/-- There is a finite place outside `{w, w̄}` of absolute norm larger than any given bound. -/
+/-- There is a finite place outside `{w, w.conjPlace}` of absolute norm larger than any given
+bound. -/
 private theorem exists_auxiliaryPlace (w : HeightOneSpectrum (𝓞 E)) (N : ℕ) :
     ∃ v : HeightOneSpectrum (𝓞 E), v ≠ w ∧ v ≠ w.conjPlace ∧ N < Ideal.absNorm v.asIdeal := by
   have hfin : ({w, w.conjPlace} ∪
@@ -188,7 +189,8 @@ theorem exists_isSplitHeckeEigenform_rank_one [FiniteDimensional ℂ W] [Nontriv
   have hfK := (Submodule.mem_inf.1 ((V.algebraicModularFormsOfLevel_def ρ).le hfM)).2
   have hfix : ∀ k ∈ principalUnitaryLevel E (Fin 1) v.asIdeal, τ k f = f := fun k hk ↦ by
     simpa using (mem_weightSpace.1 hfK) ⟨k, hk⟩
-  -- At a split place `u` with `u, ū ≠ v` there is a Hecke polynomial; elsewhere `P u` is junk.
+  -- At a split place `u` with `u ≠ v` and `u.conjPlace ≠ v` there is a Hecke polynomial;
+  -- elsewhere `P u` is junk.
   have hex (u : HeightOneSpectrum (𝓞 E)) : ∃ Q : ℂ[X], ∀ hu : u.conjPlace ≠ u, u ≠ v →
       u.conjPlace ≠ v → τ.HasSplitHeckePolynomialAt u hu f Q := by
     by_cases h : u.conjPlace ≠ u ∧ u ≠ v ∧ u.conjPlace ≠ v
