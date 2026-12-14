@@ -567,12 +567,11 @@ theorem PosSemidef.rank_le_iff_eigenvalues₀_eq_zero (hA : A.PosSemidef)
   classical
   refine ⟨fun h i hi ↦ hA.eigenvalues₀_eq_zero_of_rank_le h i hi, fun h ↦ ?_⟩
   rw [hA.isHermitian.rank_eq_card_non_zero_eigenvalues₀]
-  let f : {i : Fin (Fintype.card ι) // hA.isHermitian.eigenvalues₀ i ≠ 0} → Fin d :=
-    fun i ↦ ⟨i.val.val, lt_of_not_ge fun hi ↦ i.property (h i.val hi)⟩
-  have hf : Function.Injective f := by
-    intro i j hij
-    exact Subtype.ext (Fin.ext (congrArg (fun x : Fin d ↦ x.val) hij))
-  simpa only [Fintype.card_fin] using Fintype.card_le_of_injective f hf
+  rw [Fintype.card_subtype]
+  refine (Finset.card_le_card_of_injOn Fin.val ?_ Fin.val_injective.injOn).trans_eq
+    (Nat.card_Iio d)
+  intro i hi
+  exact Finset.mem_Iio.mpr (lt_of_not_ge fun hi' ↦ (Finset.mem_filter.mp hi).2 (h i hi'))
 
 /-- A Hermitian matrix is positive definite exactly when all its sorted eigenvalues are
 positive. -/

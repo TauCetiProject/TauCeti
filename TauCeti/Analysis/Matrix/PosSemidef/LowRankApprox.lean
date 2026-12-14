@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Matrix.Normed
 public import Mathlib.Analysis.Matrix.PosDef
 import TauCeti.Analysis.Matrix.HoffmanWielandt
 
@@ -18,8 +19,11 @@ squared Frobenius distance `‖B - C‖_F² = ∑ᵢⱼ |Bᵢⱼ - Cᵢⱼ|²` i
 `∑_{j < k} min(λⱼ, 0)² + ∑_{j ≥ k} λⱼ²`,
 
 attained by keeping the positive parts of the `k` largest eigenvalues in the spectral
-decomposition of `B` and replacing the others by `0`. This is the optimality of classical
-(Torgerson) scaling among `k`-dimensional configurations for the criterion `tr (B - B̂)²`.
+decomposition of `B` and replacing the others by `0`.
+
+For a real symmetric dissimilarity matrix, let `B` be the result of double centering the
+entrywise squared dissimilarities and multiplying by `-1/2`. Classical (Torgerson) scaling
+then minimizes `‖B - B̂‖_F²` over Gram matrices `B̂` of configurations in `ℝ^k`.
 
 The lower bound is the Hoffman–Wielandt inequality
 `Matrix.IsHermitian.sum_sq_eigenvalues₀_sub_le_frobenius_norm_sub_sq`: the sorted eigenvalues
@@ -29,6 +33,8 @@ positive semidefinite matrices.
 
 ## Main results
 
+* `Matrix.IsHermitian.posSemidefTruncation_spec` certifies that the spectral truncation
+  is positive semidefinite, has rank at most `k` and attains the stated error.
 * `Matrix.IsHermitian.isLeast_posSemidef_rank_le`: the least value of `∑ᵢⱼ ‖Bᵢⱼ - Cᵢⱼ‖²` over the
   positive semidefinite `C` of rank at most `k` is `∑_{j < k} min(λⱼ, 0)² + ∑_{j ≥ k} λⱼ²`.
 
@@ -58,55 +64,62 @@ private theorem sum_ite_le_frobenius_norm_sub_sq {B C : Matrix n n 𝕜} (hB : B
   split_ifs with hj
   · -- `min(λ, 0)² ≤ (λ - γ)²` for `γ ≥ 0`.
     have hγ := hC.eigenvalues₀_nonneg j
-    rcases le_total (hB.eigenvalues₀ j) 0 with h | h
-    · rw [min_eq_left h]
-      nlinarith
-    · rw [min_eq_right h]
-      exact (zero_pow two_ne_zero).trans_le (sq_nonneg _)
+    rw [sq_le_sq]
+    simpa only [min_eq_right hγ, sub_zero, abs_zero, max_eq_left (abs_nonneg (_ : ℝ))] using
+      abs_min_sub_min_le_max (hB.eigenvalues₀ j) 0 (hC.isHermitian.eigenvalues₀ j) 0
   · rw [hC.eigenvalues₀_eq_zero_of_rank_le hrank j (not_lt.1 hj), sub_zero]
 
-/-- The attainer: the spectral decomposition of `B` with the eigenvalues `λⱼ` replaced by
-`max(λⱼ, 0)` for `j < k` and by `0` for `j ≥ k`. -/
-private theorem exists_posSemidef_rank_le_frobenius_norm_sub_sq_eq {B : Matrix n n 𝕜}
+/-- Keep the positive parts of the first `k` sorted eigenvalues of `B` in its chosen
+eigenbasis and set the remaining eigenvalues to zero. -/
+@[expose] noncomputable def IsHermitian.posSemidefTruncation {B : Matrix n n 𝕜}
+    (hB : B.IsHermitian) (k : ℕ) : Matrix n n 𝕜 :=
+  let e := Fintype.equivOfCardEq (Fintype.card_fin (Fintype.card n))
+  let d := fun j : Fin (Fintype.card n) ↦ if (j : ℕ) < k then max (hB.eigenvalues₀ j) 0 else 0
+  Unitary.conjStarAlgAut 𝕜 _ hB.eigenvectorUnitary (diagonal fun i ↦ (d (e.symm i) : 𝕜))
+
+/-- The spectral truncation is feasible and attains the optimal squared Frobenius error. -/
+theorem IsHermitian.posSemidefTruncation_spec {B : Matrix n n 𝕜}
     (hB : B.IsHermitian) (k : ℕ) :
-    ∃ C : Matrix n n 𝕜, C.PosSemidef ∧ C.rank ≤ k ∧ ‖B - C‖ ^ 2 =
-      ∑ j : Fin (Fintype.card n),
-        if (j : ℕ) < k then min (hB.eigenvalues₀ j) 0 ^ 2 else hB.eigenvalues₀ j ^ 2 := by
+    (hB.posSemidefTruncation k).PosSemidef ∧ (hB.posSemidefTruncation k).rank ≤ k ∧
+      ‖B - hB.posSemidefTruncation k‖ ^ 2 =
+        ∑ j : Fin (Fintype.card n),
+          if (j : ℕ) < k then min (hB.eigenvalues₀ j) 0 ^ 2 else hB.eigenvalues₀ j ^ 2 := by
+  unfold posSemidefTruncation
+  dsimp only
   set e := Fintype.equivOfCardEq (Fintype.card_fin (Fintype.card n)) with he
   set d : Fin (Fintype.card n) → ℝ := fun j ↦ if (j : ℕ) < k then max (hB.eigenvalues₀ j) 0 else 0
-  set U := hB.eigenvectorUnitary
   set D : Matrix n n 𝕜 := diagonal fun i ↦ (d (e.symm i) : 𝕜) with hD
   have hd (j) : 0 ≤ d j := by
     simp only [d]
     split_ifs <;> simp
-  refine ⟨(U : Matrix n n 𝕜) * D * (U : Matrix n n 𝕜)ᴴ, ?_, ?_, ?_⟩
+  refine ⟨?_, ?_, ?_⟩
   · exact (posSemidef_diagonal_iff.2 fun i ↦
       RCLike.ofReal_nonneg.2 (hd _)).mul_mul_conjTranspose_same _
   · classical
     refine (rank_mul_le_left _ _).trans ((rank_mul_le_right _ _).trans ?_)
-    rw [rank_diagonal]
-    -- The nonzero diagonal entries sit at indices `e j` with `j < k`.
-    refine (Fintype.card_le_of_injective (fun i ↦ (⟨e.symm i.val, ?_⟩ : Fin k)) ?_).trans_eq
-      (Fintype.card_fin k)
-    · by_contra h
-      exact i.property (by simp [d, h])
-    · intro i i' h
-      exact Subtype.ext (e.symm.injective (Fin.ext (Fin.mk.inj_iff.1 h)))
-  · have hBU : (U : Matrix n n 𝕜) * diagonal (RCLike.ofReal ∘ hB.eigenvalues) *
-        (U : Matrix n n 𝕜)ᴴ = B := by
-      simpa only [Unitary.conjStarAlgAut_apply, Unitary.coe_star, star_eq_conjTranspose] using
-        hB.spectral_theorem.symm
-    have hBC : B - (U : Matrix n n 𝕜) * D * (U : Matrix n n 𝕜)ᴴ =
-        (U : Matrix n n 𝕜) * (diagonal (RCLike.ofReal ∘ hB.eigenvalues) - D) *
-          (U : Matrix n n 𝕜)ᴴ := by
-      rw [Matrix.mul_sub, Matrix.sub_mul, hBU]
-    rw [hBC, UnitaryGroup.frobenius_norm_conj, hD, diagonal_sub, frobenius_norm_diagonal,
-      EuclideanSpace.norm_sq_eq, ← e.sum_comp]
+    rw [hD, rank_diagonal, Fintype.card_subtype]
+    refine (Finset.card_le_card_of_injOn (Fin.val ∘ e.symm) ?_
+      (Fin.val_injective.comp e.symm.injective).injOn).trans_eq (Nat.card_Iio k)
+    intro i hi
+    apply Finset.mem_Iio.mpr
+    change (e.symm i : ℕ) < k
+    by_contra h
+    exact (Finset.mem_filter.mp hi).2 (by simp [d, h])
+  · conv_lhs =>
+      lhs
+      arg 1
+      lhs
+      rw [hB.spectral_theorem]
+    rw [← map_sub, Unitary.conjStarAlgAut_apply, star_eq_conjTranspose,
+      UnitaryGroup.frobenius_norm_conj]
+    rw [hD, diagonal_sub, frobenius_norm_diagonal, EuclideanSpace.norm_sq_eq]
+    rw [← e.sum_comp]
     refine Finset.sum_congr rfl fun j _ ↦ ?_
+    rw [PiLp.toLp_apply]
     simp only [Function.comp_apply, Equiv.symm_apply_apply, he, hB.eigenvalues_apply_equivOfCardEq,
       ← RCLike.ofReal_sub, RCLike.norm_ofReal, sq_abs, d]
     split_ifs
-    · rcases le_total (hB.eigenvalues₀ j) 0 with h | h <;> simp [h]
+    · rw [← min_sub_sub_left, sub_self, sub_zero, min_comm]
     · rw [sub_zero]
 
 /-- **Best positive semidefinite approximation of rank at most `k`** in the Frobenius norm: for a
@@ -123,8 +136,8 @@ theorem IsHermitian.isLeast_posSemidef_rank_le {B : Matrix n n 𝕜} (hB : B.IsH
     (frobenius_norm_sq_eq_sum_norm_sq _).trans <| Finset.sum_congr rfl fun i _ ↦
       Finset.sum_congr rfl fun j _ ↦ by rw [Matrix.sub_apply]
   refine ⟨?_, ?_⟩
-  · obtain ⟨C, hC, hrank, h⟩ := exists_posSemidef_rank_le_frobenius_norm_sub_sq_eq hB k
-    exact ⟨C, hC, hrank, h.symm.trans (hF C)⟩
+  · obtain ⟨hC, hrank, h⟩ := hB.posSemidefTruncation_spec k
+    exact ⟨_, hC, hrank, h.symm.trans (hF _)⟩
   · rintro t ⟨C, hC, hrank, rfl⟩
     exact hF C ▸ sum_ite_le_frobenius_norm_sub_sq hB hC hrank
 
