@@ -5,10 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.LinearAlgebra.ExteriorAlgebra.Coordinates
 public import TauCeti.LinearAlgebra.ExteriorPower.Basic
 public import TauCeti.RingTheory.KoszulComplex.Commuting
-
-import TauCeti.Algebra.BigOperators.Finset.Erase
 
 /-!
 # Koszul cochains as elements of an exterior algebra
@@ -74,16 +73,17 @@ theorem sum_koszulCochainDifferential_smul_exteriorAlgebra {R : Type*} [Semiring
     ∑ J, TauCeti.koszulCochainDifferential D ω J • b.ExteriorAlgebra J =
       ∑ J, ExteriorAlgebra.ι A (∑ i, D i (ω J) • b i) * b.ExteriorAlgebra J := by
   classical
-  -- Both sides are sums over pairs `(J, j)` with `j ∈ J`, respectively `(J, i)` with `i ∉ J`.
-  simp only [TauCeti.koszulCochainDifferential_apply, Finset.sum_smul, map_sum, map_smul,
-    Finset.sum_mul, smul_mul_assoc, TauCeti.ExteriorAlgebra.ι_mul_basis, smul_ite, smul_zero]
-  rw [Finset.sum_comm' (t' := univ) (s' := fun j ↦ univ.filter (j ∈ ·)) (by simp),
-    Finset.sum_comm]
+  -- In coordinates, the Koszul differential is `∑ j, ε_j (D_j ∘ ω)` for the creations `ε_j`.
+  have h : TauCeti.koszulCochainDifferential D ω = ∑ j, b.exteriorCreation j (D j ∘ ω) := by
+    ext J
+    simp [TauCeti.koszulCochainDifferential_apply, Finset.sum_ite_mem]
+  have hr : ∑ J, ExteriorAlgebra.ι A (∑ i, D i (ω J) • b i) * b.ExteriorAlgebra J =
+      ∑ j, ExteriorAlgebra.ι A (b j) * b.ExteriorAlgebra.equivFun.symm (D j ∘ ω) := by
+    simp only [map_sum, map_smul, Finset.sum_mul, smul_mul_assoc, Basis.equivFun_symm_apply,
+      Function.comp_apply, Finset.mul_sum, mul_smul_comm]
+    exact Finset.sum_comm
+  rw [hr, ← b.ExteriorAlgebra.equivFun_symm_apply, h, map_sum]
   refine Finset.sum_congr rfl fun j _ ↦ ?_
-  rw [Finset.sum_ite, Finset.sum_const_zero, zero_add,
-    Finset.sum_filter_mem_erase_eq_sum_filter_notMem_insert j fun J J' ↦
-      (TauCeti.ExteriorAlgebra.basisEraseSign j J' • D j (ω J)) • b.ExteriorAlgebra J']
-  refine Finset.sum_congr rfl fun J _ ↦ ?_
-  rw [Units.smul_def, Units.smul_def, smul_assoc, smul_comm]
+  rw [LinearEquiv.symm_apply_eq, ← exteriorCreation_equivFun, LinearEquiv.apply_symm_apply]
 
 end Module.Basis
