@@ -84,9 +84,9 @@ theorem apply_mem_of_orbitRelQuotient_mk {E E' : Type*} [AddGroup E] [AddGroup E
     (hφ : ∀ v, φ (_root_.Quotient.mk _ v) = _root_.Quotient.mk (AddAction.orbitRel L' E') (f v))
     {l : E} (hl : l ∈ L) : f l ∈ L' := by
   have h : _root_.Quotient.mk (AddAction.orbitRel L E) l = _root_.Quotient.mk _ 0 :=
-    Quotient.sound ⟨⟨l, hl⟩, add_zero l⟩
-  obtain ⟨g, hg : g +ᵥ f 0 = f l⟩ :=
-    Quotient.exact ((hφ l).symm.trans ((congrArg φ h).trans (hφ 0)))
+    Quotient.sound (AddAction.orbitRel_apply.mpr (AddAction.mem_orbit_iff.mpr ⟨⟨l, hl⟩, by simp⟩))
+  obtain ⟨g, hg⟩ := AddAction.mem_orbit_iff.mp (AddAction.orbitRel_apply.mp
+    (Quotient.exact ((hφ l).symm.trans ((congrArg φ h).trans (hφ 0)))))
   rw [← hg, map_zero, AddSubgroup.vadd_def, vadd_eq_add, add_zero]
   exact g.property
 
