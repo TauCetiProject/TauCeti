@@ -18,8 +18,6 @@ This file supplies:
 
 * `ClassGroup.extendedHom_mk_of_isFractionRing`: evaluation of `ClassGroup.extendedHom` on a
   fractional ideal over arbitrary fraction fields;
-* `ClassGroup.mulEquiv_refl`, `ClassGroup.mulEquiv_trans`: functoriality of `ClassGroup.mulEquiv`
-  for ring isomorphisms;
 * `ClassGroup.map_comp_extendedHom`: factorization of
   `ClassGroup.extendedHom` along an injective algebra homomorphism without an `IsScalarTower`
   assumption;
@@ -47,21 +45,6 @@ theorem map_congr {A B : Type*} [CommRing A] [IsDomain A] [CommRing B] [IsDomain
     map f hf = map g hg := by
   subst hfg
   rfl
-
-/-- The identity ring isomorphism induces the identity on class groups. -/
-@[simp]
-theorem mulEquiv_refl (A : Type*) [CommRing A] [IsDomain A] :
-    mulEquiv (RingEquiv.refl A) = MulEquiv.refl (ClassGroup A) :=
-  MulEquiv.ext fun x ↦ (DFunLike.congr_fun (map_congr (RingEquiv.toRingHom_refl) _
-    Function.injective_id) x).trans (map_id x)
-
-/-- `ClassGroup.mulEquiv` is functorial: a composite of ring isomorphisms induces the composite of
-the induced isomorphisms of class groups. -/
-theorem mulEquiv_trans {A B C : Type*} [CommRing A] [IsDomain A] [CommRing B] [IsDomain B]
-    [CommRing C] [IsDomain C] (g : A ≃+* B) (h : B ≃+* C) :
-    mulEquiv (g.trans h) = (mulEquiv g).trans (mulEquiv h) :=
-  MulEquiv.ext fun x ↦ ((DFunLike.congr_fun (map_congr (RingEquiv.toRingHom_trans g h) _
-    (h.injective.comp g.injective)) x).trans (map_map _ _ _ _ x).symm)
 
 /-- `ClassGroup.extendedHom R B` is `ClassGroup.map` applied to `algebraMap R B`. -/
 theorem extendedHom_eq_map (R B : Type*) [CommRing R] [IsDomain R]

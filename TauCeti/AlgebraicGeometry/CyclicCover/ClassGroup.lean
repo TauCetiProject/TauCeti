@@ -6,10 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.CyclicCover.CoordinateRing
-public import TauCeti.RingTheory.ClassGroup.Extension
 public import Mathlib.RingTheory.ClassGroup.ExtendedHom
 public import Mathlib.Algebra.Group.Hom.End
 public import Mathlib.RingTheory.RootsOfUnity.PrimitiveRoots
+import TauCeti.NumberTheory.ClassGroup.Equiv
 import TauCeti.RingTheory.AdjoinRoot.StandardTameCover.Norm
 
 /-!
@@ -58,19 +58,14 @@ private theorem pow_apply_ofMul [IsDedekindDomain (CoordinateRing K n f)]
     (c : ClassGroup (CoordinateRing K n f)) :
     ((ClassGroup.mulEquiv σ.toRingEquiv).toAdditive.toIntLinearEquiv.toLinearMap ^ i)
       (Additive.ofMul c) = Additive.ofMul (ClassGroup.mulEquiv (σ ^ i).toRingEquiv c) := by
-  induction i with
-  | zero =>
-    have h1 : (1 : CoordinateRing K n f ≃ₐ[K[X]] _).toRingEquiv = RingEquiv.refl _ :=
-      RingEquiv.ext fun x ↦ by simp
-    rw [pow_zero, pow_zero, one_apply_eq_self, h1, ClassGroup.mulEquiv_refl,
-      MulEquiv.refl_apply]
-  | succ i ih =>
-    have h1 : (σ ^ (i + 1)).toRingEquiv = (σ ^ i).toRingEquiv.trans σ.toRingEquiv :=
-      RingEquiv.ext fun x ↦ by simp [pow_succ', AlgEquiv.mul_apply]
-    rw [pow_succ', mul_apply_eq_comp, ih, h1, ClassGroup.mulEquiv_trans,
-      MulEquiv.trans_apply]
-    simp only [LinearEquiv.coe_toLinearMap, AddEquiv.coe_toIntLinearEquiv,
-      MulEquiv.toAdditive_apply_apply, toMul_ofMul]
+  have h : (σ ^ i).toRingEquiv = σ.toRingEquiv ^ i :=
+    RingEquiv.ext fun x ↦ by simp [RingAut.coe_pow]
+  rw [h, ← ClassGroup.mulEquivHom_apply (σ.toRingEquiv ^ i), map_pow, pow_apply_eq_iterate]
+  change _ = Additive.ofMul (MulAut.toPerm _ (ClassGroup.mulEquivHom σ.toRingEquiv ^ i) c)
+  rw [map_pow, Equiv.Perm.coe_pow]
+  refine (Function.Semiconj.iterate_right (fun _ ↦ ?_) i c).symm
+  rw [ClassGroup.mulEquivHom_apply]
+  rfl
 
 /-- **`1 + σ + ⋯ + σ ^ (n - 1) = 0` on the class group of the cyclic cover `y ^ n = f(x)`.** If `ζ`
 is a primitive `n`-th root of unity in `K`, `f ≠ 0`, the affine ring `R` of `y ^ n = f(x)` is a
