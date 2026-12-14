@@ -336,6 +336,7 @@ theorem abs_sub_le_gronwallBound_of_hasDerivWithinAt_div_mul_one_sub_sq
   have hK' (t : ℝ) (ht : t ∈ Ico a b) : LipschitzOnWith ⟨K / m₀, div_nonneg K.property hm₀.le⟩
       (fun θ ↦ w₂ (θ - r t) / (t * (1 - t ^ 2))) univ := by
     refine LipschitzOnWith.of_dist_le_mul fun x _ y _ ↦ ?_
+    -- Unfold the coercion of the `ℝ≥0` Lipschitz constant.
     change _ ≤ K / m₀ * dist x y
     have h := hK.dist_le_mul (x - r t) (y - r t)
     rw [dist_sub_right] at h
@@ -379,6 +380,7 @@ theorem abs_sub_le_gronwallBound_of_hasDerivWithinAt_circleContinuationSlope
   -- The slope is `w (θ - r t) / (t (1 - t²))` for `w ψ = 2 δ sin (2 ψ)`.
   have hK : LipschitzWith ⟨4 * |δ₂|, by positivity⟩ fun ψ ↦ 2 * δ₂ * sin (2 * ψ) :=
     LipschitzWith.of_dist_le_mul fun ψ ψ' ↦ by
+      -- Unfold the coercion of the `ℝ≥0` Lipschitz constant.
       change _ ≤ 4 * |δ₂| * dist ψ ψ'
       have hs := abs_sin_sub_sin_le (2 * ψ) (2 * ψ')
       rw [← mul_sub, abs_mul, abs_two] at hs
