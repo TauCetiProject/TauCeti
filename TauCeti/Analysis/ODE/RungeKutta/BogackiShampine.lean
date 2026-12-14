@@ -58,6 +58,11 @@ theorem bogackiShampine_b : bogackiShampine.b = ![2 / 9, 1 / 3, 4 / 9, 0] := (rf
 @[simp]
 theorem bogackiShampine_c : bogackiShampine.c = ![0, 1 / 2, 3 / 4, 1] := (rfl)
 
+/-- The last row of the stage matrix of the `bogackiShampine` tableau is its weight vector. -/
+theorem bogackiShampine_A_three : bogackiShampine.A 3 = bogackiShampine.b := by
+  funext j
+  fin_cases j <;> simp
+
 /-- The `bogackiShampine` tableau is explicit. -/
 theorem bogackiShampine_isExplicit : bogackiShampine.IsExplicit :=
   isExplicit_iff.mpr (by simp [Fin.forall_fin_succ])
@@ -103,11 +108,9 @@ and at the higher output. -/
 theorem bogackiShampinePair_stages_three (f : ℝ → E → E) (t : ℝ) (u : E) (h : ℝ) :
     bogackiShampinePair.supplier.stages f t u h 3 =
       f (t + h) (bogackiShampinePair.highOutput f t u h) := by
-  have hrow : bogackiShampinePair.supplier.A 3 = bogackiShampinePair.supplier.b := by
-    funext j
-    fin_cases j <;> rfl
   rw [ButcherTableau.stages_apply_of_isExplicit bogackiShampinePair.isExplicit,
-    ← bogackiShampinePair.isExplicit.sum_eq_sum_Iio, hrow, EmbeddedPair.highOutput_eq,
+    ← bogackiShampinePair.isExplicit.sum_eq_sum_Iio, bogackiShampinePair_supplier,
+    ButcherTableau.bogackiShampine_A_three, EmbeddedPair.highOutput_eq,
     ButcherTableau.increment_def]
   congr 1
   simp
