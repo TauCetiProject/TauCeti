@@ -9,9 +9,7 @@ public import Mathlib.Data.Fintype.Order
 public import Mathlib.RingTheory.LaurentSeries
 public import TauCeti.Algebra.MvPolynomial.Rename
 public import Mathlib.Topology.Algebra.Algebra
-public import Mathlib.Topology.Algebra.Group.Neighborhood
-public import Mathlib.Topology.UniformSpace.Pi
-public import TauCeti.RingTheory.TowerLimit
+public import TauCeti.RingTheory.TowerLimit.Topology
 
 /-!
 # The coordinate algebra of tuples of Laurent series
@@ -32,9 +30,11 @@ The coordinate algebra of the ind-affine space is the inverse limit
 
 of these restrictions (`TauCeti.LaurentCoordinateAlgebra`), the algebra of compatible sequences
 of polynomials, with the projections `proj N` to the stages. It is the limit of a tower of rings
-in the sense of `TauCeti.IsRingTowerLimit`, every projection is surjective, and its topology is
-the inverse-limit topology for discrete stages: the kernels of the projections form a basis of
-neighbourhoods of zero, and it is a complete Hausdorff topological ring.
+in the sense of `TauCeti.IsRingTowerLimit`, every projection is surjective, so each stage is the
+quotient of the limit by the kernel of its projection, and its topology is the inverse-limit
+topology for discrete stages: the kernels of the projections form a basis of neighbourhoods of
+zero, and it is a complete Hausdorff topological ring. These topological facts are instances of the
+general results for limits of towers of discrete rings in `TauCeti.RingTheory.TowerLimit.Topology`.
 
 Each coordinate `q_(i,j)`, for every integer `j`, is an element of the limit
 (`TauCeti.LaurentCoordinateAlgebra.coord`), whose image in the stage `N` is the variable
@@ -52,8 +52,9 @@ projection to every admissible stage, and is natural in `R`
 (`TauCeti.LaurentCoordinateAlgebra.eval_map`). A finite tuple always has a common pole bound
 (`TauCeti.LaurentCoordinateAlgebra.exists_isPoleBound`).
 
-**Continuous characters.** For a discrete `k`-algebra `R`, a character of the coordinate algebra
-is continuous exactly when it kills the kernel of some projection
+**Continuous characters.** An additive map from the coordinate algebra to a discrete group, for
+instance a character with values in a discrete `k`-algebra `R`, is continuous exactly when it kills
+the kernel of some projection
 (`TauCeti.LaurentCoordinateAlgebra.continuous_iff_exists_proj_eq_zero`). For finite `ι` the
 evaluations are then exactly the continuous characters: `q ↦ eval_q` is a bijection from the
 `ι`-tuples of Laurent series over `R` onto the continuous `k`-algebra maps to `R`
@@ -74,6 +75,8 @@ the character of this algebra attached to that oper.
   and its inverse-limit uniform structure.
 * `TauCeti.LaurentCoordinateAlgebra.stageLift`: the polynomial section `A_N → lim_N A_N` of the
   projection.
+* `TauCeti.LaurentCoordinateAlgebra.quotientKerProjEquiv`: the isomorphism
+  `lim_N A_N ⧸ ker(proj N) ≃ A_N`.
 * `TauCeti.LaurentCoordinateAlgebra.eval`: evaluation at a tuple of Laurent series with bounded
   poles.
 * `TauCeti.LaurentCoordinateAlgebra.continuousCharacterEquiv`: tuples of Laurent series are the
@@ -89,8 +92,9 @@ the character of this algebra attached to that oper.
 * `TauCeti.LaurentCoordinateAlgebra.eval_eq_comp`, `TauCeti.LaurentCoordinateAlgebra.eval_coord`,
   `TauCeti.LaurentCoordinateAlgebra.eval_map`: evaluation is independent of the admissible stage,
   is the coefficient on coordinates and is natural in the coefficients.
-* `TauCeti.LaurentCoordinateAlgebra.continuous_iff_exists_proj_eq_zero`: a character with discrete
-  values is continuous exactly when it kills the kernel of some projection.
+* `TauCeti.LaurentCoordinateAlgebra.continuous_iff_exists_proj_eq_zero`: an additive map with
+  discrete values, for instance a character, is continuous exactly when it kills the kernel of some
+  projection.
 
 ## References
 
@@ -196,16 +200,15 @@ theorem stageRestrict_surjective {N M : ℕ} (h : N ≤ M) :
 
 variable (ι k) in
 /-- The compatible sequences of polynomials `x_N ∈ A_N`, those with `x_N` the restriction of
-`x_(N+1)` for every `N`, as a subalgebra of `∀ N, A_N`. -/
-def compatibleSubalgebra : Subalgebra k (∀ N : ℕ, Stage ι k N) where
-  carrier := {x | ∀ N, stageRestrict N.le_succ (x (N + 1)) = x N}
-  mul_mem' hx hy N := by simp [hx N, hy N]
-  add_mem' hx hy N := by simp [hx N, hy N]
-  algebraMap_mem' r N := by simp
+`x_(N+1)` for every `N`, as a subalgebra of `∀ N, A_N`: the subring
+`TauCeti.ringTowerLimit` of the tower of restrictions, which contains the constants. -/
+def compatibleSubalgebra : Subalgebra k (∀ N : ℕ, Stage ι k N) :=
+  { (ringTowerLimit fun N ↦ (stageRestrict (ι := ι) (k := k) N.le_succ).toRingHom) with
+    algebraMap_mem' r := mem_ringTowerLimit.2 fun N ↦ by simp }
 
 theorem mem_compatibleSubalgebra {x : ∀ N : ℕ, Stage ι k N} :
     x ∈ compatibleSubalgebra ι k ↔ ∀ N, stageRestrict N.le_succ (x (N + 1)) = x N :=
-  Iff.rfl
+  mem_ringTowerLimit
 
 end LaurentCoordinateAlgebra
 
@@ -235,15 +238,20 @@ theorem proj_apply (N : ℕ) (x : LaurentCoordinateAlgebra ι k) :
 theorem ext {x y : LaurentCoordinateAlgebra ι k} (h : ∀ N, proj N x = proj N y) : x = y :=
   Subtype.ext (funext h)
 
+/-- The projections to adjacent stages are compatible with the restriction between them: this is
+the defining property of a compatible sequence. -/
+@[simp]
+theorem stageRestrict_succ_proj (M : ℕ) (x : LaurentCoordinateAlgebra ι k) :
+    stageRestrict M.le_succ (proj (M + 1) x) = proj M x :=
+  mem_compatibleSubalgebra.1 x.property M
+
 /-- The projections are compatible with the restrictions between stages. -/
 @[simp]
 theorem stageRestrict_proj {N M : ℕ} (h : N ≤ M) (x : LaurentCoordinateAlgebra ι k) :
     stageRestrict h (proj M x) = proj N x := by
   induction M, h using Nat.le_induction with
   | base => simp
-  | succ M hNM ih =>
-    rw [← stageRestrict_stageRestrict hNM M.le_succ, proj_apply, proj_apply,
-      mem_compatibleSubalgebra.1 x.property M, ← proj_apply, ih, proj_apply]
+  | succ M hNM ih => rw [← stageRestrict_stageRestrict hNM M.le_succ, stageRestrict_succ_proj, ih]
 
 variable (ι k) in
 /-- The coordinate algebra, with its projections, is the limit of the tower of stages along the
@@ -251,15 +259,15 @@ restrictions. -/
 theorem isRingTowerLimit_proj :
     IsRingTowerLimit (fun N ↦ (stageRestrict (ι := ι) (k := k) N.le_succ).toRingHom)
       fun N ↦ (proj N).toRingHom where
-  comp_eq N := RingHom.ext fun x ↦ stageRestrict_proj N.le_succ x
+  comp_eq N := RingHom.ext (stageRestrict_succ_proj N)
   existsUnique x hx := ⟨⟨x, mem_compatibleSubalgebra.2 hx⟩, fun _ ↦ rfl,
     fun _ hy ↦ ext fun N ↦ hy N⟩
 
 /-- An element killed by the projection to the stage `M` is killed by the projection to every stage
 `N ≤ M`. -/
 theorem proj_eq_zero_of_le {N M : ℕ} (h : N ≤ M) {x : LaurentCoordinateAlgebra ι k}
-    (hx : proj M x = 0) : proj N x = 0 := by
-  rw [← stageRestrict_proj h, hx, map_zero]
+    (hx : proj M x = 0) : proj N x = 0 :=
+  (isRingTowerLimit_proj ι k).π_eq_zero_of_le h hx
 
 /-- The coordinate `q_(i,j)`, for any integer `j`: its image in the stage `N` is the variable
 `q_(i,j)` when `j ≥ -N`, and zero otherwise. -/
@@ -303,8 +311,22 @@ theorem proj_stageLift (N : ℕ) (x : Stage ι k N) : proj N (stageLift N x) = x
     algHom_ext fun p ↦ by simp [proj_coord_of_le _ p.property]
   exact AlgHom.congr_fun this x
 
+/-- The projection `lim_N A_N → A_N` to every stage is surjective, with section `stageLift N`. -/
 theorem proj_surjective (N : ℕ) : Function.Surjective (proj (ι := ι) (k := k) N) :=
   fun x ↦ ⟨stageLift N x, proj_stageLift N x⟩
+
+/-- The stage `A_N` is the quotient of the coordinate algebra by the kernel of the projection to
+it. -/
+def quotientKerProjEquiv (N : ℕ) :
+    (LaurentCoordinateAlgebra ι k ⧸
+      RingHom.ker (proj (ι := ι) (k := k) N : LaurentCoordinateAlgebra ι k →+* Stage ι k N)) ≃ₐ[k]
+        Stage ι k N :=
+  Ideal.quotientKerAlgEquivOfSurjective (proj_surjective N)
+
+@[simp]
+theorem quotientKerProjEquiv_mk (N : ℕ) (x : LaurentCoordinateAlgebra ι k) :
+    quotientKerProjEquiv (ι := ι) (k := k) N (Ideal.Quotient.mk _ x) = proj N x :=
+  Ideal.quotientKerAlgEquivOfSurjective_mk (proj_surjective N) x
 
 /-- Two algebra maps out of the coordinate algebra which kill the kernel of the same projection
 agree as soon as they agree on the coordinates. -/
@@ -333,20 +355,25 @@ of order below `-N` vanishes. -/
 def IsPoleBound (q : ι → LaurentSeries R) (N : ℕ) : Prop :=
   ∀ i, ∀ j < -(N : ℤ), (q i).coeff j = 0
 
+theorem isPoleBound_iff {q : ι → LaurentSeries R} {N : ℕ} :
+    IsPoleBound q N ↔ ∀ i, ∀ j < -(N : ℤ), (q i).coeff j = 0 :=
+  Iff.rfl
+
 theorem IsPoleBound.mono {q : ι → LaurentSeries R} {N M : ℕ} (hN : IsPoleBound q N)
     (h : N ≤ M) : IsPoleBound q M :=
-  fun i j hj ↦ hN i j (by omega)
+  isPoleBound_iff.2 fun i j hj ↦ isPoleBound_iff.1 hN i j (by omega)
 
 /-- A finite tuple of Laurent series has a common pole bound. -/
 theorem exists_isPoleBound [Finite ι] (q : ι → LaurentSeries R) : ∃ N, IsPoleBound q N := by
   obtain ⟨N, hN⟩ := Finite.exists_le fun i ↦ (-(q i).order).toNat
-  exact ⟨N, fun i j hj ↦ HahnSeries.coeff_eq_zero_of_lt_order (by have := hN i; omega)⟩
+  exact ⟨N, isPoleBound_iff.2 fun i j hj ↦
+    HahnSeries.coeff_eq_zero_of_lt_order (by have := hN i; omega)⟩
 
 /-- Applying a zero-preserving map to the coefficients preserves pole bounds. -/
 theorem IsPoleBound.map {S F : Type*} [Zero S] [FunLike F R S] [ZeroHomClass F R S]
     {q : ι → LaurentSeries R} {N : ℕ} (hN : IsPoleBound q N) (f : F) :
     IsPoleBound (fun i ↦ (q i).map f) N :=
-  fun i j hj ↦ by simp [hN i j hj]
+  isPoleBound_iff.2 fun i j hj ↦ by simp [isPoleBound_iff.1 hN i j hj]
 
 end PoleBound
 
@@ -371,7 +398,8 @@ theorem stageEval_comp_stageRestrict {q : ι → LaurentSeries R} {N M : ℕ} (h
   refine algHom_ext fun p ↦ ?_
   by_cases hp : -(N : ℤ) ≤ p.val.2
   · simp [stageRestrict_X_of_le _ _ hp]
-  · simp [stageRestrict_X_of_lt _ _ (not_le.1 hp), hN p.val.1 p.val.2 (not_le.1 hp)]
+  · simp [stageRestrict_X_of_lt _ _ (not_le.1 hp),
+      isPoleBound_iff.1 hN p.val.1 p.val.2 (not_le.1 hp)]
 
 /-- If `N` and `M` both bound the poles of `q`, evaluating at `q` after the projection to the stage
 `N` or to the stage `M` gives the same character. -/
@@ -404,7 +432,7 @@ theorem eval_coord {q : ι → LaurentSeries R} (hq : ∃ N, IsPoleBound q N) (i
   rw [eval_eq_comp _ hN, AlgHom.comp_apply]
   by_cases h : -(N : ℤ) ≤ j
   · simp [proj_coord_of_le i h]
-  · simp [proj_coord_of_lt i (not_le.1 h), hN i j (not_le.1 h)]
+  · simp [proj_coord_of_lt i (not_le.1 h), isPoleBound_iff.1 hN i j (not_le.1 h)]
 
 /-- Evaluation at `q` kills the kernel of the projection to every stage bounding the poles of
 `q`. -/
@@ -444,48 +472,35 @@ instance : IsTopologicalRing (LaurentCoordinateAlgebra ι k) :=
 instance : T2Space (LaurentCoordinateAlgebra ι k) :=
   inferInstanceAs (T2Space (compatibleSubalgebra ι k))
 
-private theorem isClosed_compatibleSubalgebra :
-    IsClosed ((compatibleSubalgebra ι k : Set (∀ N : ℕ, Stage ι k N))) := by
-  have : (compatibleSubalgebra ι k : Set (∀ N : ℕ, Stage ι k N)) =
-      ⋂ N : ℕ, {x | stageRestrict N.le_succ (x (N + 1)) = x N} := by
-    ext x
-    simp [mem_compatibleSubalgebra]
+/-- The coordinate algebra carries the uniform structure induced by its projections to the
+discrete stages. -/
+private theorem isUniformInducing_proj :
+    IsUniformInducing fun (x : LaurentCoordinateAlgebra ι k) N ↦ proj N x := by
+  have : (fun (x : LaurentCoordinateAlgebra ι k) N ↦ proj N x) = Subtype.val :=
+    funext fun x ↦ funext fun N ↦ proj_apply N x
   rw [this]
-  exact isClosed_iInter fun N ↦ isClosed_eq
-    ((continuous_of_discreteTopology).comp (continuous_apply _)) (continuous_apply _)
+  exact isUniformInducing_val _
 
 instance : CompleteSpace (LaurentCoordinateAlgebra ι k) :=
-  have := isClosed_compatibleSubalgebra (ι := ι) (k := k)
-  inferInstanceAs (CompleteSpace (compatibleSubalgebra ι k : Set (∀ N : ℕ, Stage ι k N)))
+  (isRingTowerLimit_proj ι k).completeSpace isUniformInducing_proj
 
 /-- The kernels of the projections form a basis of neighbourhoods of zero in the coordinate
 algebra. -/
 theorem hasBasis_nhds_zero :
     (𝓝 (0 : LaurentCoordinateAlgebra ι k)).HasBasis (fun _ ↦ True)
-      fun N ↦ {x | proj N x = 0} := by
-  have h : 𝓝 (0 : LaurentCoordinateAlgebra ι k) = ⨅ N, 𝓟 {x | proj N x = 0} := by
-    rw [nhds_subtype, nhds_pi, Filter.pi, Filter.comap_iInf]
-    refine iInf_congr fun N ↦ ?_
-    rw [Filter.comap_comap, nhds_discrete, ← Filter.principal_singleton, Filter.comap_principal]
-    rfl
-  rw [h]
-  exact Filter.hasBasis_iInf_principal
-    (Antitone.directed_ge fun _ _ hNM _ hx ↦ proj_eq_zero_of_le hNM hx)
+      fun N ↦ {x | proj N x = 0} :=
+  (isRingTowerLimit_proj ι k).hasBasis_nhds_zero isUniformInducing_proj.isInducing
+
+/-- An additive map from the coordinate algebra to a discrete group, for instance a character with
+values in a discrete algebra, is continuous exactly when it kills the kernel of the projection to
+some stage. -/
+theorem continuous_iff_exists_proj_eq_zero {G F : Type*} [AddGroup G] [TopologicalSpace G]
+    [DiscreteTopology G] [FunLike F (LaurentCoordinateAlgebra ι k) G]
+    [AddMonoidHomClass F (LaurentCoordinateAlgebra ι k) G] (χ : F) :
+    Continuous χ ↔ ∃ N, ∀ x, proj N x = 0 → χ x = 0 :=
+  (isRingTowerLimit_proj ι k).continuous_iff_exists_π_eq_zero isUniformInducing_proj.isInducing χ
 
 end Topology
-
-/-- A character of the coordinate algebra with values in a discrete algebra is continuous exactly
-when it kills the kernel of the projection to some stage. -/
-theorem continuous_iff_exists_proj_eq_zero {R : Type*} [CommRing R] [Algebra k R]
-    [TopologicalSpace R] [DiscreteTopology R] (χ : LaurentCoordinateAlgebra ι k →ₐ[k] R) :
-    Continuous χ ↔ ∃ N, ∀ x, proj N x = 0 → χ x = 0 := by
-  refine ⟨fun hχ ↦ ?_, fun ⟨N, hN⟩ ↦ continuous_of_continuousAt_zero χ ?_⟩
-  · have : (χ : LaurentCoordinateAlgebra ι k → R) ⁻¹' {0} ∈ 𝓝 0 :=
-      hχ.continuousAt.preimage_mem_nhds (by simp)
-    obtain ⟨N, -, hN⟩ := hasBasis_nhds_zero.mem_iff.1 this
-    exact ⟨N, fun x hx ↦ hN hx⟩
-  · rw [ContinuousAt, map_zero, nhds_discrete R, tendsto_pure]
-    exact hasBasis_nhds_zero.eventually_iff.2 ⟨N, trivial, fun x hx ↦ hN x hx⟩
 
 /-- Evaluation at a tuple of Laurent series with bounded poles is continuous, for a discrete
 coefficient algebra. -/
@@ -506,11 +521,14 @@ def continuousCharacterEquiv [Finite ι] (R : Type*) [CommRing R] [Algebra k R]
     obtain ⟨N, hN⟩ := (continuous_iff_exists_proj_eq_zero χ.val).1 χ.property
     refine ⟨-(N : ℤ), fun j hj ↦ not_lt.1 fun h ↦ hj ?_⟩
     exact hN _ (proj_coord_of_lt i h)
-  left_inv q := funext fun i ↦ HahnSeries.ext (funext fun j ↦ eval_coord _ i j)
+  left_inv q := funext fun i ↦ HahnSeries.ext <| by
+    rw [HahnSeries.coeff_ofSuppBddBelow]
+    exact funext fun j ↦ eval_coord _ i j
   right_inv χ := by
     obtain ⟨N, hN⟩ := (continuous_iff_exists_proj_eq_zero χ.val).1 χ.property
     exact Subtype.ext (algHom_ext_of_proj_eq_zero (N := N)
-      (fun _ ↦ eval_eq_zero_of_proj_eq_zero _ fun i j hj ↦ hN _ (proj_coord_of_lt i hj)) hN
+      (fun _ ↦ eval_eq_zero_of_proj_eq_zero _
+        (isPoleBound_iff.2 fun i j hj ↦ hN _ (proj_coord_of_lt i hj))) hN
       fun i j ↦ eval_coord _ i j)
 
 @[simp]
@@ -524,8 +542,8 @@ theorem continuousCharacterEquiv_apply_coe [Finite ι] {R : Type*} [CommRing R] 
 theorem coeff_continuousCharacterEquiv_symm_apply [Finite ι] {R : Type*} [CommRing R]
     [Algebra k R] [TopologicalSpace R] [DiscreteTopology R]
     (χ : {χ : LaurentCoordinateAlgebra ι k →ₐ[k] R // Continuous χ}) (i : ι) (j : ℤ) :
-    ((continuousCharacterEquiv R).symm χ i).coeff j = χ.val (coord i j) :=
-  (rfl)
+    ((continuousCharacterEquiv R).symm χ i).coeff j = χ.val (coord i j) := by
+  simp [continuousCharacterEquiv]
 
 end LaurentCoordinateAlgebra
 
