@@ -34,8 +34,6 @@ components of the class group are cut out: there `I_m` acts by zero through
 
 ## Main results
 
-* `TauCeti.lift_cyclotomicClassAction_tmul`: `x = ∑_a n_a [a]` sends `r ⊗ c` to
-  `r ⊗ ∏_a (σ_a c) ^ n_a`.
 * `TauCeti.lift_cyclotomicClassAction_eq_zero`: every element of `I_m` acts by zero on
   `R ⊗[ℤ] Additive (ClassGroup (𝓞 K))`.
 * `TauCeti.stickelbergerIdeal_annihilates`: **Stickelberger's theorem**. For `x = ∑_a n_a [a]` in
@@ -56,19 +54,6 @@ namespace TauCeti
 
 variable {R : Type*} [Ring R] {m : ℕ} [NeZero m] {K : Type*} [Field K] [NumberField K]
   [IsCyclotomicExtension {m} ℚ K]
-
-/-- **The group-ring action on pure tensors.** The element `x = ∑_a n_a [a]` of `ℤ[(ZMod m)ˣ]`
-acts on `R ⊗[ℤ] Additive (ClassGroup (𝓞 K))` through the cyclotomic class action by sending
-`r ⊗ c` to `r ⊗ ∏_a (σ_a c) ^ n_a`. -/
-@[simp]
-theorem lift_cyclotomicClassAction_tmul (x : MonoidAlgebra ℤ (ZMod m)ˣ) (r : R)
-    (c : ClassGroup (𝓞 K)) :
-    lift ℤ _ (ZMod m)ˣ (cyclotomicClassAction R m K) x (r ⊗ₜ Additive.ofMul c) =
-      r ⊗ₜ Additive.ofMul (∏ a : (ZMod m)ˣ, cyclotomicClassGroupAction m K a c ^ x.coeff a) := by
-  rw [lift_apply, Finsupp.sum_fintype _ _ (by simp), LinearMap.sum_apply,
-    ofMul_prod, TensorProduct.tmul_sum]
-  refine Finset.sum_congr rfl fun a _ ↦ ?_
-  rw [LinearMap.smul_apply, cyclotomicClassAction_tmul, ofMul_zpow, TensorProduct.tmul_smul]
 
 /-- A positive smoothing `s_{m,b}`, `b` prime to `m`, annihilates the class group: this is
 `Ideal.isPrincipal_prod_inv_smul_pow_mul_div`, reindexed from `Gal(K/ℚ)` to `(ZMod m)ˣ` and read

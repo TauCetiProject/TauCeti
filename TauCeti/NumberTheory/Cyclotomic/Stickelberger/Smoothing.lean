@@ -149,36 +149,24 @@ denominator ideal onto `I_m`, and it sends each generator `[b] - b` of the denom
 theorem stickelbergerIdeal_eq_span :
     stickelbergerIdeal m = Ideal.span (Set.range fun b : {b : ℕ // b.Coprime m} ↦
       smoothedStickelberger m b) := by
-  refine le_antisymm (fun y hy ↦ ?_) (Ideal.span_le.2 ?_)
-  · -- Every multiple `x θ_m` with `x ∈ J_m` is the image of an element of the span of smoothings.
-    have key : ∀ x ∈ stickelbergerDenominatorIdeal m, ∃ z ∈ Ideal.span (Set.range
-        fun b : {b : ℕ // b.Coprime m} ↦ smoothedStickelberger m b),
-          mapRingHom _ (Int.castRingHom ℚ) z =
-            mapRingHom _ (Int.castRingHom ℚ) x * stickelberger m := by
-      intro x hx
-      rw [stickelbergerDenominatorIdeal_eq_span] at hx
-      induction hx using Submodule.span_induction with
-      | mem _ h =>
-        obtain ⟨b, rfl⟩ := h
-        refine ⟨-smoothedStickelberger m b, neg_mem (Ideal.subset_span ⟨b, rfl⟩), ?_⟩
-        rw [map_neg, mapRingHom_smoothedStickelberger b.property, ← neg_mul, neg_sub]
-        simp
-      | zero => exact ⟨0, zero_mem _, by simp⟩
-      | add _ _ _ _ h₁ h₂ =>
-        obtain ⟨z₁, hz₁, h₁⟩ := h₁
-        obtain ⟨z₂, hz₂, h₂⟩ := h₂
-        exact ⟨z₁ + z₂, add_mem hz₁ hz₂, by rw [map_add, map_add, h₁, h₂, add_mul]⟩
-      | smul r _ _ h =>
-        obtain ⟨z, hz, h⟩ := h
-        exact ⟨r * z, Ideal.mul_mem_left _ r hz,
-          by rw [smul_eq_mul, map_mul, map_mul, h, mul_assoc]⟩
-    obtain ⟨x, hxJ, hx⟩ := exists_mem_stickelbergerDenominatorIdeal_of_mem_stickelbergerIdeal hy
-    obtain ⟨z, hz, hzx⟩ := key x hxJ
-    have hyz : y = z := map_injective (Int.castRingHom ℚ : ℤ →+ ℚ) Int.cast_injective <| by
-      rw [← coe_mapRingHom, hx, hzx]
-    exact hyz ▸ hz
-  · rintro _ ⟨b, rfl⟩
-    exact smoothedStickelberger_mem_stickelbergerIdeal b.property
+  -- The generators `[b] - b` span `J_m` as a module over itself.
+  have hJ := (Submodule.span_range_subtype_eq_top_iff _ fun b : {b : ℕ // b.Coprime m} ↦
+    single_unitOfCoprime_sub_mem_stickelbergerDenominatorIdeal b.property).2
+      stickelbergerDenominatorIdeal_eq_span.symm
+  -- Their images under the surjection `J_m → I_m`, `x ↦ x θ_m`, span `I_m`.
+  have h := congrArg (Submodule.map ((stickelbergerIdeal m).subtype ∘ₗ stickelbergerMul m)) hJ
+  rw [Submodule.map_span, Submodule.map_top, LinearMap.range_comp_of_range_eq_top _
+    (LinearMap.range_eq_top.2 stickelbergerMul_surjective), Submodule.range_subtype,
+    ← Set.range_comp] at h
+  rw [← h, ← Ideal.submodule_span_eq, ← Submodule.span_neg (Set.range _), Set.neg_range]
+  congr 2
+  funext b
+  -- The image of `[b] - b` is `-s_{m,b}`.
+  refine map_injective (Int.castRingHom ℚ : ℤ →+ ℚ) Int.cast_injective ?_
+  rw [← coe_mapRingHom, Function.comp_apply, LinearMap.comp_apply, Submodule.subtype_apply,
+    map_neg, mapRingHom_stickelbergerMul, mapRingHom_smoothedStickelberger b.property,
+    ← neg_mul, ← map_neg]
+  simp
 
 /-- **Character value of the positive smoothing.** Let `χ` be a nontrivial Dirichlet character
 modulo `m` with values in a domain `R` that is a `ℚ`-algebra, and let `b` be prime to `m`.
