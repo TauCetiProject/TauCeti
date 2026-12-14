@@ -78,6 +78,8 @@ open set.
   `TauCeti.innerSL_toDual_symm_comp_inverse_mvfderiv`: a covector `ξ ∈ T*ₓM` is `⟪η, ·⟫ ∘ de_x`
   for the frequency `η` dual to `ξ ∘ (de_x)⁻¹`, which is nonzero when `ξ` is
   (`TauCeti.toDual_symm_comp_inverse_mvfderiv_ne_zero`).
+* `TauCeti.innerSL_adjoint_ringInverse_comp_mvfderiv`: the same transformation law for the
+  covector `⟪η, ·⟫ ∘ de` itself, which is `⟪(dτ⁻¹)† η, ·⟫ ∘ de'` for the transition `τ = e' ∘ e⁻¹`.
 * `TauCeti.toDual_symm_mvfderiv_comp_inverse_eq_gradient`: the frequency dual to the differential
   `df_x` read in a chart `e` is the gradient of `f ∘ e⁻¹` at `e x`.
 * `TauCeti.adjoint_ringInverse_fderiv_comp_symm_eq_one`: the inverse adjoint of the derivative of
@@ -390,8 +392,10 @@ theorem contDiffAt_ringInverse_fderiv_symm_trans [CompleteSpace E] {m : WithTop 
     rintro rfl
     simp at hmn
   obtain ⟨A, hA⟩ := exists_hasFDerivAt_symm_trans hn hq hq' hz
+  -- The coercion of the unit `unitsEquiv.symm A` back to `E →L[𝕜] E` is `A` by definition.
+  have hAu : IsUnit (A : E →L[𝕜] E) := ((ContinuousLinearEquiv.unitsEquiv 𝕜 E).symm A).isUnit
   exact ((contDiffAt_symm_trans_of_mem_maximalAtlas hq hq' hz).fderiv_right hmn).inverse
-    (hA.fderiv ▸ ((ContinuousLinearEquiv.unitsEquiv 𝕜 E).symm A).isUnit)
+    (hA.fderiv ▸ hAu)
 
 /-- The derivative of the transition map `q.symm.trans q'` between two charts of the `C^n` maximal
 atlas, `n ≠ 0`, has nonzero determinant at each point of its source. -/
@@ -571,6 +575,20 @@ theorem toDual_symm_innerSL_comp_mvfderiv_comp_inverse {e : OpenPartialHomeomorp
   rw [ContinuousLinearMap.comp_assoc, (isInvertible_mvfderiv_chart he hx).self_comp_inverse,
     ContinuousLinearMap.comp_id]
   exact (InnerProductSpace.toDual ℝ E).symm_apply_apply η
+
+/-- **The transformation law of covectors read in two charts.** For charts `e`, `e'` of the `C¹`
+maximal atlas and `z` in the source of the transition `τ = e' ∘ e⁻¹`, the covector `⟪η, ·⟫ ∘ de` at
+`e⁻¹ z` is `⟪(dτ_z⁻¹)† η, ·⟫ ∘ de'`. -/
+theorem innerSL_adjoint_ringInverse_comp_mvfderiv {e e' : OpenPartialHomeomorph M E}
+    (he : e ∈ IsManifold.maximalAtlas 𝓘(ℝ, E) 1 M) (he' : e' ∈ IsManifold.maximalAtlas 𝓘(ℝ, E) 1 M)
+    {z : E} (hz : z ∈ (e.symm.trans e').source) (η : E) :
+    (innerSL ℝ (ContinuousLinearMap.adjoint (Ring.inverse (fderiv ℝ (e.symm.trans e') z)) η)).comp
+        (mvfderiv 𝓘(ℝ, E) e' (e.symm z)) =
+      (innerSL ℝ η).comp (mvfderiv 𝓘(ℝ, E) e (e.symm z)) := by
+  have hx : e.symm z ∈ e'.source := hz.2
+  have key := toDual_symm_comp_inverse_mvfderiv he he' (e.map_target hz.1) hx η
+  rw [e.right_inv hz.1] at key
+  rw [← key, innerSL_toDual_symm_comp_inverse_mvfderiv he' hx]
 
 /-- The frequency `η` dual to `ξ ∘ (de_x)⁻¹` of a nonzero covector `ξ ∈ T*ₓM` is nonzero. -/
 theorem toDual_symm_comp_inverse_mvfderiv_ne_zero {e : OpenPartialHomeomorph M E}

@@ -436,23 +436,6 @@ theorem mul_mem_homogeneousCotangentSymbols {m' : ℝ}
   ring
 
 omit [T2Space M] in
-/-- **The transformation law of covectors read in two charts.** For charts `e`, `e'` of the `C¹`
-maximal atlas and `z` in the source of the transition `τ = e' ∘ e⁻¹`, the covector `⟪η, ·⟫ ∘ de` at
-`e⁻¹ z` is `⟪(dτ_z⁻¹)† η, ·⟫ ∘ de'`. -/
-theorem innerSL_adjoint_ringInverse_comp_mvfderiv
-    {e e' : OpenPartialHomeomorph M (CoordinateSpace n)}
-    (he : e ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) 1 M)
-    (he' : e' ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) 1 M)
-    {z : CoordinateSpace n} (hz : z ∈ (e.symm.trans e').source) (η : CoordinateSpace n) :
-    (innerSL ℝ (ContinuousLinearMap.adjoint (Ring.inverse (fderiv ℝ (e.symm.trans e') z)) η)).comp
-        (mvfderiv 𝓘(ℝ, CoordinateSpace n) e' (e.symm z)) =
-      (innerSL ℝ η).comp (mvfderiv 𝓘(ℝ, CoordinateSpace n) e (e.symm z)) := by
-  have hx : e.symm z ∈ e'.source := hz.2
-  have key := toDual_symm_comp_inverse_mvfderiv he he' (e.map_target hz.1) hx η
-  rw [e.right_inv hz.1] at key
-  rw [← key, innerSL_toDual_symm_comp_inverse_mvfderiv he' hx]
-
-omit [T2Space M] in
 /-- **Changing the chart in which a function on the cotangent bundle is read.** For charts `e`,
 `e'` of the `C¹` maximal atlas and `z` in the source of the transition `τ = e' ∘ e⁻¹`, the reading
 of `s` in `e` at `(z, η)` is its reading in `e'` at `(τ z, (dτ_z⁻¹)† η)`. -/
