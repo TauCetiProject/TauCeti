@@ -5,7 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.SpecialFunctions.Log.Basic
 public import Mathlib.NumberTheory.NumberField.Discriminant.Basic
+import Mathlib.Analysis.Complex.ExponentialBounds
 import Mathlib.Analysis.Real.Pi.Bounds
 import TauCeti.Algebra.Order.Field.OneAddInvPow
 
@@ -40,6 +42,10 @@ The trivial lower bound `1 ≤ rd(K)` (`TauCeti.NumberField.one_le_rootDiscr`) h
 `d_K` is a nonzero integer. The upper bound `rd(K) ≤ √|d_K|`
 (`TauCeti.NumberField.rootDiscr_le_sqrt_abs_discr`) also holds in degree one, when `d_K = 1`,
 and is an equality in degree two (`TauCeti.NumberField.rootDiscr_eq_sqrt_natAbs_discr`).
+Combining `two_lt_rootDiscr` (for `n ≥ 3`) and `minkowskiDiscrBound_le_abs_discr` (for `n = 2`)
+with `2 / 3 < log 2` yields Minkowski's logarithmic discriminant lower bound
+`2 (n - 1) / 3 ≤ log |d_K|` (`two_mul_finrank_sub_one_div_three_le_log_abs_discr`, strict for
+`n ≥ 2` in `two_mul_finrank_sub_one_div_three_lt_log_abs_discr`).
 
 ## References
 
@@ -235,5 +241,47 @@ theorem finrank_le_eleven_of_rootDiscr_le_four {K : Type*} [Field K] [NumberFiel
     (h : rootDiscr K ≤ 4) : finrank ℚ K ≤ 11 := by
   by_contra! hK
   exact (four_lt_rootDiscr hK).not_ge h
+
+/-- **Minkowski's logarithmic discriminant lower bound (strict, `n ≥ 2`).** For every number field
+`K` of degree `n = [K : ℚ] ≥ 2`, `2 (n - 1) / 3 < log |discr K|`. -/
+theorem two_mul_finrank_sub_one_div_three_lt_log_abs_discr (K : Type*) [Field K] [NumberField K]
+    (hn : 2 ≤ finrank ℚ K) :
+    2 * ((finrank ℚ K : ℝ) - 1) / 3 < Real.log |(discr K : ℝ)| := by
+  have hlog2 : (2 : ℝ) / 3 < Real.log 2 := by linarith [Real.log_two_gt_d9]
+  have hdiscr_pos : (0 : ℝ) < |(discr K : ℝ)| :=
+    abs_pos.mpr (Int.cast_ne_zero.mpr (discr_ne_zero K))
+  by_cases hn3 : 3 ≤ finrank ℚ K
+  · have hlog : Real.log 2 < Real.log (rootDiscr K) :=
+      Real.log_lt_log two_pos (two_lt_rootDiscr hn3)
+    rw [rootDiscr_def, Real.log_rpow (by simpa only [Int.cast_abs] using hdiscr_pos),
+      Int.cast_abs] at hlog
+    have hn_pos : (0 : ℝ) < finrank ℚ K := Nat.cast_pos.mpr finrank_pos
+    have hmul : (finrank ℚ K : ℝ) * Real.log 2 < Real.log |(discr K : ℝ)| := by
+      rwa [inv_mul_eq_div, lt_div_iff₀' hn_pos] at hlog
+    nlinarith
+  · have h2 : finrank ℚ K = 2 := by omega
+    have hB2 : (2 : ℝ) < |(discr K : ℝ)| := by
+      have hle := minkowskiDiscrBound_le_abs_discr K
+      rw [h2, minkowskiDiscrBound_def, Int.cast_abs] at hle
+      norm_num [Nat.factorial] at hle
+      nlinarith [pi_gt_three]
+    have hlog : Real.log 2 < Real.log |(discr K : ℝ)| := Real.log_lt_log two_pos hB2
+    rw [h2, Nat.cast_ofNat]
+    linarith
+
+/-- **Minkowski's logarithmic discriminant lower bound.** For every number field `K` of degree
+`n = [K : ℚ]`, `2 (n - 1) / 3 ≤ log |discr K|`. At `n = 1` both sides vanish (`0 ≤ 0`). -/
+theorem two_mul_finrank_sub_one_div_three_le_log_abs_discr (K : Type*) [Field K]
+    [NumberField K] :
+    2 * ((finrank ℚ K : ℝ) - 1) / 3 ≤ Real.log |(discr K : ℝ)| := by
+  by_cases hn : 2 ≤ finrank ℚ K
+  · exact (two_mul_finrank_sub_one_div_three_lt_log_abs_discr K hn).le
+  · have h1 : finrank ℚ K = 1 := by
+      have := finrank_pos (R := ℚ) (M := K)
+      omega
+    have hdiscr : (1 : ℝ) ≤ |(discr K : ℝ)| := by
+      exact_mod_cast Int.one_le_abs (discr_ne_zero K)
+    rw [h1, Nat.cast_one, sub_self, mul_zero, zero_div]
+    exact Real.log_nonneg hdiscr
 
 end TauCeti.NumberField

@@ -16,8 +16,12 @@ The Minkowski constant `minkowskiConstant` is positive and at most one. The real
 cutoff `minkowskiClassBound` lies between one and the square root of the absolute discriminant
 (`one_le_minkowskiClassBound` and `minkowskiClassBound_le_sqrt_abs_discr`).
 
-Every ideal class of a number field contains a nonzero integral ideal of norm at most the
-Minkowski bound, so the class number is at most the number of such ideals
+Every real cutoff `b` for which every ideal class contains a nonzero integral ideal of norm at
+most `b` satisfies `1 ≤ b` (`TauCeti.NumberField.one_le_of_forall_exists_ideal_absNorm_le`) and
+bounds the class number by the number of nonzero integral ideals of norm at most `b`
+(`TauCeti.NumberField.classNumber_le_card_idealsLE_of_forall_exists`). In particular, every ideal
+class of a number field contains a nonzero integral ideal of norm at most the Minkowski bound, so
+the class number is at most the number of such ideals
 (`TauCeti.NumberField.classNumber_le_card_idealsLE`).
 
 The classes of prime ideals of norm at most the Minkowski bound generate the class group of
@@ -124,12 +128,35 @@ theorem _root_.ClassGroup.exists_ideal_of_absNorm_le_minkowskiClassBound {K : Ty
     NumberField.minkowskiNormBound] using
     NumberField.exists_ideal_in_class_of_norm_le C
 
+/-- Any real cutoff `b` such that every ideal class of `K` contains a nonzero integral ideal of
+norm at most `b` satisfies `1 ≤ b`. -/
+theorem one_le_of_forall_exists_ideal_absNorm_le {b : ℝ}
+    (hb : ∀ C : ClassGroup (𝓞 K),
+      ∃ I : (Ideal (𝓞 K))⁰, ClassGroup.mk0 I = C ∧ (Ideal.absNorm (I : Ideal (𝓞 K)) : ℝ) ≤ b) :
+    1 ≤ b := by
+  obtain ⟨I, -, hI⟩ := hb 1
+  exact (Nat.one_le_cast.mpr (Ideal.absNorm_pos_of_nonZeroDivisors I)).trans hI
+
 /-- The real Minkowski bound is at least one. -/
-theorem one_le_minkowskiClassBound : 1 ≤ minkowskiClassBound K := by
-  obtain ⟨I, -, hI⟩ := (1 : ClassGroup (𝓞 K)).exists_ideal_of_absNorm_le_minkowskiClassBound
-  have hnorm : 1 ≤ Ideal.absNorm (I : Ideal (𝓞 K)) :=
-    Ideal.absNorm_pos_of_nonZeroDivisors I
-  exact (Nat.one_le_cast.mpr hnorm).trans hI
+theorem one_le_minkowskiClassBound : 1 ≤ minkowskiClassBound K :=
+  one_le_of_forall_exists_ideal_absNorm_le K fun C ↦
+    C.exists_ideal_of_absNorm_le_minkowskiClassBound
+
+/-- **The class-number ideal-count lemma for an arbitrary admissible bound.** If every ideal class
+of `K` contains a nonzero integral ideal of norm at most `b`, then `classNumber K` is at most the
+number of nonzero integral ideals of norm at most `b`. -/
+theorem classNumber_le_card_idealsLE_of_forall_exists {b : ℝ}
+    (hb : ∀ C : ClassGroup (𝓞 K),
+      ∃ I : (Ideal (𝓞 K))⁰, ClassGroup.mk0 I = C ∧ (Ideal.absNorm (I : Ideal (𝓞 K)) : ℝ) ≤ b) :
+    NumberField.classNumber K ≤ (TauCeti.idealsLE K b).card := by
+  classical
+  have hM : Set.SurjOn ClassGroup.mk0 (TauCeti.idealsLE K b : Set (Ideal (𝓞 K))⁰)
+      (Finset.univ : Finset (ClassGroup (𝓞 K))) := by
+    intro C _
+    obtain ⟨I, hI, hle⟩ := hb C
+    exact ⟨I, (TauCeti.mem_normLE _).mpr hle, hI⟩
+  have hcard := Finset.card_le_card_of_surjOn _ hM
+  rwa [Finset.card_univ, ← NumberField.classNumber] at hcard
 
 /-- **Minkowski's bound as an ideal count.** The class number of `K` is at most the number of
 nonzero integral ideals of `𝓞 K` of norm at most `x`, whenever `x` is at least the Minkowski
@@ -138,16 +165,10 @@ bound.
 In particular, the exact Minkowski bound can be used by taking `hx := le_rfl`. -/
 theorem classNumber_le_card_idealsLE {x : ℝ}
     (hx : minkowskiClassBound K ≤ x) :
-    NumberField.classNumber K ≤ (TauCeti.idealsLE K x).card := by
-  classical
-  -- Each ideal class is the class of a nonzero integral ideal of norm at most `x`.
-  have hM : Set.SurjOn ClassGroup.mk0 (TauCeti.idealsLE K x : Set (Ideal (𝓞 K))⁰)
-      (Finset.univ : Finset (ClassGroup (𝓞 K))) := by
-    intro C _
+    NumberField.classNumber K ≤ (TauCeti.idealsLE K x).card :=
+  classNumber_le_card_idealsLE_of_forall_exists K fun C ↦ by
     obtain ⟨I, hI, hle⟩ := C.exists_ideal_of_absNorm_le_minkowskiClassBound
-    exact ⟨I, (TauCeti.mem_normLE _).mpr (hle.trans hx), hI⟩
-  have hcard := Finset.card_le_card_of_surjOn _ hM
-  rwa [Finset.card_univ, ← NumberField.classNumber] at hcard
+    exact ⟨I, hI, hle.trans hx⟩
 
 /-- **Minkowski's class-group generation bound.** The classes of nonzero prime ideals of norm
 at most `B` generate the class group whenever `B` is at least the Minkowski bound.
