@@ -152,6 +152,9 @@ private theorem convexHull_range_sub_eq (x : ι → E) (y : ι → ℝ) :
     convexHull ℝ (range fun k : {i // y i = 1} × {j // y j = -1} => x k.1 - x k.2) =
       convexHull ℝ (x '' {i | y i = 1}) - convexHull ℝ (x '' {i | y i = -1}) := by
   rw [← convexHull_sub, ← image2_sub, image2_image_left, image2_image_right, image2_eq_range]
+  -- The two sides differ only in the index type: `image2_eq_range` indexes by
+  -- `↥{i | y i = 1} × ↥{j | y j = -1}`, which is `{i // y i = 1} × {j // y j = -1}` by
+  -- definition (`Set.coe_ofPred`). `rw` cannot change it, since the family depends on it.
   rfl
 
 /-- Twice the affine margin of `(w, b)` is at most the margin of `w` on the differences
