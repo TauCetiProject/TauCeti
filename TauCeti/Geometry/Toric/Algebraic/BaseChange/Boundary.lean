@@ -23,12 +23,14 @@ of a regular fan over any field is a strict normal crossings divisor:
 
 * `TauCeti.Toric.Fan.rayIdealSheaf`: the global ideal sheaf of a ray `ρ : Φ.Ray`, glued from its
   local ray ideals on cones containing `ρ` and `⊤` elsewhere.
-* `TauCeti.Toric.Fan.boundarySNCData`, `TauCeti.Toric.Fan.boundaryIdealSheaf`, and
-  `TauCeti.Toric.Fan.boundaryStratum`: the boundary SNC datum, boundary divisor ideal sheaf, and
-  boundary strata `D_J = ⨆ ρ ∈ J, D_ρ`, stable under arbitrary ring base change.
-* `TauCeti.Toric.Fan.IsRegular.isTransverse_boundarySNCData` and
-  `TauCeti.Toric.Fan.IsRegular.isStrictNormalCrossings_boundaryIdealSheaf`: over any field, the
-  toric boundary of a regular fan is a strict normal crossings divisor.
+* `TauCeti.Toric.Fan.boundaryIdealSheaf`, `TauCeti.Toric.Fan.boundarySNCData`, and
+  `TauCeti.Toric.Fan.boundaryStratum`: the toric boundary ideal sheaf `⨅ ρ, D_ρ`, the boundary SNC
+  datum, and boundary strata `D_J = ⨆ ρ ∈ J, D_ρ`, all stable under arbitrary ring base change.
+* `TauCeti.Toric.Fan.IsRegular.boundaryIdealSheaf_eq_prod`,
+  `TauCeti.Toric.Fan.IsRegular.isTransverse_boundarySNCData`, and
+  `TauCeti.Toric.Fan.IsRegular.isStrictNormalCrossings_boundaryIdealSheaf`: for a regular fan, the
+  boundary ideal sheaf equals the product of the ray ideal sheaves, and over any field the toric
+  boundary is a strict normal crossings divisor.
 
 ## References
 
@@ -267,23 +269,25 @@ theorem Fan.boundarySNCData_stratum (K : Finset (Φ.boundarySNCData R).ι) :
   exact (Finset.sup_map K (Φ.rayCardEquiv.toEmbedding : (Φ.boundarySNCData R).ι ↪ Φ.Ray)
     (Φ.rayIdealSheaf R)).symm
 
-/-- The toric boundary divisor ideal sheaf on `Φ.finiteFanScheme R`, equal to the product of the
-global ray ideal sheaves. -/
-noncomputable def Fan.boundaryIdealSheaf : (Φ.finiteFanScheme R).IdealSheafData :=
-  (Φ.boundarySNCData R).divisor
-
-/-- Definitional expansion of `Fan.boundaryIdealSheaf` as the divisor of `Fan.boundarySNCData`. -/
-theorem Fan.boundaryIdealSheaf_def :
-    Φ.boundaryIdealSheaf R = (Φ.boundarySNCData R).divisor :=
-  (rfl)
-
-/-- The toric boundary divisor ideal sheaf is the product of all global ray ideal sheaves. -/
-theorem Fan.boundaryIdealSheaf_eq_prod [Fintype Φ.Ray] :
-    Φ.boundaryIdealSheaf R = ∏ ρ : Φ.Ray, Φ.rayIdealSheaf R ρ := by
-  rw [Fan.boundaryIdealSheaf_def, Scheme.SNCData.divisor_def]
+/-- The divisor of `Fan.boundarySNCData` is the product of all global ray ideal sheaves. -/
+theorem Fan.boundarySNCData_divisor [Fintype Φ.Ray] :
+    (Φ.boundarySNCData R).divisor = ∏ ρ : Φ.Ray, Φ.rayIdealSheaf R ρ := by
+  rw [Scheme.SNCData.divisor_def]
   exact Fintype.prod_equiv Φ.rayCardEquiv
     (fun j ↦ (Φ.boundarySNCData R).comp j) (fun ρ ↦ Φ.rayIdealSheaf R ρ)
     fun j ↦ Φ.boundarySNCData_comp R j
+
+/-- The toric boundary ideal sheaf on `Φ.finiteFanScheme R`, defined as the intersection of all
+global ray ideal sheaves. On a regular fan this agrees with the product of the ray ideal sheaves
+(`Fan.IsRegular.boundaryIdealSheaf_eq_prod`). -/
+noncomputable def Fan.boundaryIdealSheaf : (Φ.finiteFanScheme R).IdealSheafData :=
+  ⨅ ρ : Φ.Ray, Φ.rayIdealSheaf R ρ
+
+/-- Definitional expansion of `Fan.boundaryIdealSheaf` as the intersection of all global ray ideal
+sheaves. -/
+theorem Fan.boundaryIdealSheaf_def :
+    Φ.boundaryIdealSheaf R = ⨅ ρ : Φ.Ray, Φ.rayIdealSheaf R ρ :=
+  (rfl)
 
 /-- The rays of a cone `σ` belonging to a subset `J : Finset Φ.Ray`. -/
 noncomputable def Fan.raySlice (J : Finset Φ.Ray) (σ : Φ.cones) [Fintype (ToricRay σ.val)] :
@@ -343,33 +347,53 @@ theorem Fan.comap_affineChartι_boundaryStratum_of_exists_not_le (J : Finset Φ.
     Scheme.IdealSheafData.comap_mono (Φ.affineChartι R σ) (Φ.rayIdealSheaf_le_boundaryStratum R hρ)
   rwa [Φ.comap_affineChartι_rayIdealSheaf_of_not_le R ρ σ hnot, top_le_iff] at hcomap
 
-/-- On any affine chart, the boundary divisor ideal sheaf restricts to the product of the chart's
-ray ideals. -/
-theorem Fan.comap_affineChartι_boundaryIdealSheaf (σ : Φ.cones) [Fintype (ToricRay σ.val)] :
+/-- On any affine chart, the toric boundary ideal sheaf restricts to the intersection of the
+chart's ray ideals. -/
+theorem Fan.comap_affineChartι_boundaryIdealSheaf (σ : Φ.cones) :
     (Φ.boundaryIdealSheaf R).comap (Φ.affineChartι R σ) =
       Scheme.IdealSheafData.ofIdealTop
-        ((∏ ρ : ToricRay σ.val,
+        ((⨅ ρ : ToricRay σ.val,
           rayChartIdeal Φ.lattice (Φ.isToricCone σ.property) R ρ).map
             (Scheme.ΓSpecIso (.of _)).inv.hom) := by
   classical
-  let _ := Fintype.ofFinite Φ.Ray
-  rw [Φ.boundaryIdealSheaf_eq_prod R, Scheme.IdealSheafData.comap_prod,
-    ← Finset.prod_filter_mul_prod_filter_not Finset.univ (fun ρ : Φ.Ray ↦ ρ.toCone ≤ σ)]
-  have hother : ∏ ρ ∈ Finset.univ.filter (fun ρ : Φ.Ray ↦ ¬ ρ.toCone ≤ σ),
-      (Φ.rayIdealSheaf R ρ).comap (Φ.affineChartι R σ) = ⊤ :=
-    Finset.prod_eq_one fun ρ hρ ↦
-      Φ.comap_affineChartι_rayIdealSheaf_of_not_le R ρ σ (Finset.mem_filter.mp hρ).2
-  rw [hother, ← Scheme.IdealSheafData.one_eq_top, mul_one]
-  have hsub : ∏ ρ ∈ Finset.univ.filter (fun ρ : Φ.Ray ↦ ρ.toCone ≤ σ),
-      (Φ.rayIdealSheaf R ρ).comap (Φ.affineChartι R σ) =
-      ∏ τ : ToricRay σ.val, Scheme.IdealSheafData.ofIdealTop
+  have hcomap_iInf : (Φ.boundaryIdealSheaf R).comap (Φ.affineChartι R σ) =
+      ⨅ ρ : Φ.Ray, (Φ.rayIdealSheaf R ρ).comap (Φ.affineChartι R σ) := by
+    ext U : 2
+    simp only [Fan.boundaryIdealSheaf_def, Scheme.IdealSheafData.ideal_comap_of_isOpenImmersion,
+      Scheme.IdealSheafData.ideal_iInf, iInf_apply, Ideal.comap_iInf]
+  let e :=
+    (Scheme.ΓSpecIso (.of (affineChartRing R Φ.lattice σ.val))).symm.commRingCatIsoToRingEquiv
+  let φ : Ideal (affineChartRing R Φ.lattice σ.val) ≃o
+      (affineChart R Φ.lattice σ.val).IdealSheafData :=
+    e.idealComapOrderIso.symm.trans
+      (Scheme.IdealSheafData.equivOfIsAffine (X := affineChart R Φ.lattice σ.val)).toOrderIso.symm
+  have hφ (I : Ideal (affineChartRing R Φ.lattice σ.val)) :
+      φ I = Scheme.IdealSheafData.ofIdealTop (I.map (Scheme.ΓSpecIso (.of _)).inv.hom) := by
+    simp only [φ, e, OrderIso.trans_apply, RingEquiv.idealComapOrderIso_symm_apply]
+    change Scheme.IdealSheafData.equivOfIsAffine.symm _ = _
+    rw [Scheme.IdealSheafData.equivOfIsAffine_symm_apply]
+    rfl
+  have hrhs : Scheme.IdealSheafData.ofIdealTop
+        ((⨅ ρ : ToricRay σ.val,
+          rayChartIdeal Φ.lattice (Φ.isToricCone σ.property) R ρ).map
+            (Scheme.ΓSpecIso (.of _)).inv.hom) =
+      ⨅ τ : ToricRay σ.val, Scheme.IdealSheafData.ofIdealTop
         ((rayChartIdeal Φ.lattice (Φ.isToricCone σ.property) R τ).map
           (Scheme.ΓSpecIso (.of _)).inv.hom) := by
-    rw [Finset.prod_subtype (Finset.univ.filter (fun ρ : Φ.Ray ↦ ρ.toCone ≤ σ))
-      (p := fun ρ : Φ.Ray ↦ ρ.toCone ≤ σ) (fun _ ↦ by simp)]
-    exact Fintype.prod_equiv (Φ.rayEquiv σ) _ _ fun ρ ↦ by
-      simpa [Fan.rayEquiv_apply] using Φ.comap_affineChartι_rayIdealSheaf_of_le R ρ.val σ ρ.property
-  rw [hsub, Ideal.map_finset_prod, Scheme.IdealSheafData.ofIdealTop_prod]
+    rw [← hφ, OrderIso.map_iInf]
+    simp_rw [hφ]
+  rw [hcomap_iInf, hrhs]
+  refine le_antisymm (le_iInf fun τ ↦ ?_) (le_iInf fun ρ ↦ ?_)
+  · have hle : (Fan.Ray.ofToricRay Φ σ τ).toCone ≤ σ := Fan.Ray.toCone_ofToricRay_le Φ σ τ
+    have hinv : (Fan.Ray.ofToricRay Φ σ τ).toToricRay Φ σ hle = τ := by
+      simpa [Fan.rayEquiv_apply, Fan.rayEquiv_symm_apply] using (Φ.rayEquiv σ).apply_symm_apply τ
+    exact (iInf_le _ (Fan.Ray.ofToricRay Φ σ τ)).trans_eq
+      (by rw [Φ.comap_affineChartι_rayIdealSheaf_of_le R _ σ hle, hinv])
+  · by_cases h : ρ.toCone ≤ σ
+    · rw [Φ.comap_affineChartι_rayIdealSheaf_of_le R ρ σ h]
+      exact iInf_le _ (ρ.toToricRay Φ σ h)
+    · rw [Φ.comap_affineChartι_rayIdealSheaf_of_not_le R ρ σ h]
+      exact le_top
 
 /-- Pulling back `boundaryStratum R J` along a ring base change `R →+* S` yields
 `boundaryStratum S J`. -/
@@ -390,13 +414,24 @@ theorem Fan.comap_finiteFanSchemeMap_boundarySNCData (S : Type u) [CommRing S] [
   funext j
   exact Φ.comap_finiteFanSchemeMap_rayIdealSheaf R S (Φ.rayCardEquiv j)
 
-/-- Pulling back the toric boundary divisor along a ring base change yields the boundary divisor
-over `S`. -/
+/-- Pulling back the toric boundary ideal sheaf along a ring base change yields the boundary ideal
+sheaf over `S`. -/
 @[simp]
 theorem Fan.comap_finiteFanSchemeMap_boundaryIdealSheaf (S : Type u) [CommRing S] [Algebra R S] :
     (Φ.boundaryIdealSheaf R).comap (Φ.finiteFanSchemeMap R S) = Φ.boundaryIdealSheaf S := by
-  rw [Fan.boundaryIdealSheaf_def, Fan.boundaryIdealSheaf_def, ← Scheme.SNCData.divisor_comap,
-    Φ.comap_finiteFanSchemeMap_boundarySNCData]
+  have hchart (σ : Φ.cones) :
+      ((Φ.boundaryIdealSheaf R).comap (Φ.finiteFanSchemeMap R S)).comap (Φ.affineChartι S σ) =
+        (Φ.boundaryIdealSheaf S).comap (Φ.affineChartι S σ) := by
+    rw [← Scheme.IdealSheafData.comap_comp,
+      Φ.affineChartι_finiteFanSchemeMap R S σ, Scheme.IdealSheafData.comap_comp,
+      Φ.comap_affineChartι_boundaryIdealSheaf R σ, Φ.comap_affineChartι_boundaryIdealSheaf S σ,
+      Spec.algebraMap, Scheme.IdealSheafData.comap_ofIdealTop_map_ΓSpecIso_inv,
+      CommRingCat.hom_ofHom, AddMonoidAlgebra.algebraMap_def,
+      map_mapRingHom_iInf_rayChartIdeal Φ.lattice (Φ.isToricCone σ.property) R (algebraMap R S)]
+  refine Scheme.IdealSheafData.ext_of_comap_openCover (Φ.affineChartOpenCover S)
+    fun (σ : Φ.cones) ↦ ?_
+  rw [Φ.affineChartOpenCover_f S σ]
+  exact hchart σ
 
 end StrataDivisor
 
@@ -404,6 +439,59 @@ section RegularMain
 
 variable {N : Type u} {V : Type*} [AddCommGroup N] [AddCommGroup V] [Module ℝ V]
   {i : N →+ V} {Φ : Fan i}
+
+/-- On any affine chart of a regular fan, the boundary ideal sheaf restricts to the product of the
+chart's ray ideals. -/
+theorem Fan.IsRegular.comap_affineChartι_boundaryIdealSheaf (hΦ : Φ.IsRegular) (R : Type u)
+    [CommRing R] (σ : Φ.cones) [Fintype (ToricRay σ.val)] :
+    (Φ.boundaryIdealSheaf R).comap (Φ.affineChartι R σ) =
+      Scheme.IdealSheafData.ofIdealTop
+        ((∏ ρ : ToricRay σ.val,
+          rayChartIdeal Φ.lattice (Φ.isToricCone σ.property) R ρ).map
+            (Scheme.ΓSpecIso (.of _)).inv.hom) := by
+  rw [Φ.comap_affineChartι_boundaryIdealSheaf R σ,
+    (Fan.isRegular_iff.mp hΦ σ.val σ.property).iInf_rayChartIdeal_eq_prod R Φ.lattice]
+
+/-- On a regular fan, the toric boundary ideal sheaf equals the product of all global ray ideal
+sheaves. -/
+theorem Fan.IsRegular.boundaryIdealSheaf_eq_prod (hΦ : Φ.IsRegular) (R : Type u) [CommRing R]
+    [Fintype Φ.Ray] :
+    Φ.boundaryIdealSheaf R = ∏ ρ : Φ.Ray, Φ.rayIdealSheaf R ρ := by
+  classical
+  have hchart (σ : Φ.cones) :
+      (Φ.boundaryIdealSheaf R).comap (Φ.affineChartι R σ) =
+        (∏ ρ : Φ.Ray, Φ.rayIdealSheaf R ρ).comap (Φ.affineChartι R σ) := by
+    let _ := ToricRay.finite_of_fg (Φ.isToricCone σ.property).fg
+    let _ := Fintype.ofFinite (ToricRay σ.val)
+    rw [hΦ.comap_affineChartι_boundaryIdealSheaf R σ, Scheme.IdealSheafData.comap_prod,
+      ← Finset.prod_filter_mul_prod_filter_not Finset.univ (fun ρ : Φ.Ray ↦ ρ.toCone ≤ σ)]
+    have hother : ∏ ρ ∈ Finset.univ.filter (fun ρ : Φ.Ray ↦ ¬ ρ.toCone ≤ σ),
+        (Φ.rayIdealSheaf R ρ).comap (Φ.affineChartι R σ) = ⊤ :=
+      Finset.prod_eq_one fun ρ hρ ↦
+        Φ.comap_affineChartι_rayIdealSheaf_of_not_le R ρ σ (Finset.mem_filter.mp hρ).2
+    rw [hother, ← Scheme.IdealSheafData.one_eq_top, mul_one]
+    have hsub : ∏ ρ ∈ Finset.univ.filter (fun ρ : Φ.Ray ↦ ρ.toCone ≤ σ),
+        (Φ.rayIdealSheaf R ρ).comap (Φ.affineChartι R σ) =
+        ∏ τ : ToricRay σ.val, Scheme.IdealSheafData.ofIdealTop
+          ((rayChartIdeal Φ.lattice (Φ.isToricCone σ.property) R τ).map
+            (Scheme.ΓSpecIso (.of _)).inv.hom) := by
+      rw [Finset.prod_subtype (Finset.univ.filter (fun ρ : Φ.Ray ↦ ρ.toCone ≤ σ))
+        (p := fun ρ : Φ.Ray ↦ ρ.toCone ≤ σ) (fun _ ↦ by simp)]
+      exact Fintype.prod_equiv (Φ.rayEquiv σ) _ _ fun ρ ↦ by
+        simpa [Fan.rayEquiv_apply] using
+          Φ.comap_affineChartι_rayIdealSheaf_of_le R ρ.val σ ρ.property
+    rw [hsub, Ideal.map_finset_prod, Scheme.IdealSheafData.ofIdealTop_prod]
+  refine Scheme.IdealSheafData.ext_of_comap_openCover (Φ.affineChartOpenCover R)
+    fun (σ : Φ.cones) ↦ ?_
+  rw [Φ.affineChartOpenCover_f R σ]
+  exact hchart σ
+
+/-- On a regular fan, the toric boundary ideal sheaf equals the divisor of `Fan.boundarySNCData`. -/
+theorem Fan.IsRegular.boundaryIdealSheaf_eq_boundarySNCData_divisor (hΦ : Φ.IsRegular)
+    (R : Type u) [CommRing R] :
+    Φ.boundaryIdealSheaf R = (Φ.boundarySNCData R).divisor := by
+  let _ := Fintype.ofFinite Φ.Ray
+  rw [hΦ.boundaryIdealSheaf_eq_prod R, Φ.boundarySNCData_divisor R]
 
 private lemma exists_sncData_stratum_comap (k : Type u) [Field k]
     (K : Finset (Φ.boundarySNCData k).ι) (hK : K.Nonempty) (σ : Φ.cones)
@@ -498,7 +586,7 @@ theorem Fan.IsRegular.isStrictNormalCrossings_boundaryIdealSheaf (hΦ : Φ.IsReg
     (k : Type u) [Field k] :
     (Φ.boundaryIdealSheaf k).IsStrictNormalCrossings :=
   Scheme.IdealSheafData.isStrictNormalCrossings_iff.mpr
-    ⟨Φ.boundarySNCData k, Fan.boundaryIdealSheaf_def Φ k,
+    ⟨Φ.boundarySNCData k, hΦ.boundaryIdealSheaf_eq_boundarySNCData_divisor k,
       fun x _ ↦ (Fan.IsRegular.isRegular_finiteFanScheme k hΦ).isRegularLocalRing_stalk x,
       hΦ.isTransverse_boundarySNCData k⟩
 

@@ -46,6 +46,9 @@ codimension-one point of the affine chart: the generic point of the boundary div
 * `TauCeti.Toric.comap_faceAffineChartRingMap_rayChartIdeal`: compatibility with face maps.
 * `TauCeti.Toric.map_mapRingHom_rayChartIdeal`: compatibility with base change of the coefficient
   semiring.
+* `TauCeti.Toric.iInf_rayChartIdeal_eq_span_of'_image` and
+  `TauCeti.Toric.map_mapRingHom_iInf_rayChartIdeal`: monomial description and base change of the
+  intersection of all ray ideals on a cone.
 * `TauCeti.Toric.exists_rayChartIdeal_le_of_single_mem`: a prime containing a monomial contains
   the ideal of some ray; this holds for singular cones too.
 * `TauCeti.Toric.rayChartIdeal_eq_span_singleton`: on the cone of the ray itself, the ray ideal is
@@ -183,6 +186,34 @@ ideal over `S`. -/
 theorem map_mapRingHom_rayChartIdeal {S : Type*} [CommSemiring S] (φ : R →+* S) (ρ : ToricRay σ) :
     (rayChartIdeal hi hσ R ρ).map (mapRingHom (dualSemigroup hi σ) φ) = rayChartIdeal hi hσ S ρ :=
   (rayCharacterFace hi hσ ρ).faceIdeal_map φ
+
+/-- The intersection of all ray ideals on a toric affine chart is spanned by the monomials whose
+characters are positive at every ray of the cone. -/
+theorem iInf_rayChartIdeal_eq_span_of'_image :
+    ⨅ ρ : ToricRay σ, rayChartIdeal hi hσ R ρ =
+      Ideal.span (of' R (dualSemigroup hi σ) ''
+        {m : dualSemigroup hi σ |
+          ∀ ρ : ToricRay σ, 0 < m.val (primitiveGenerator hi hσ ρ)}) := by
+  have hD : ∀ (d m : dualSemigroup hi σ),
+      m ∈ {m : dualSemigroup hi σ | ∀ ρ : ToricRay σ, 0 < m.val (primitiveGenerator hi hσ ρ)} →
+      d + m ∈ {m : dualSemigroup hi σ |
+        ∀ ρ : ToricRay σ, 0 < m.val (primitiveGenerator hi hσ ρ)} := by
+    intro d m hm ρ
+    simpa using add_pos_of_nonneg_of_pos (apply_primitiveGenerator_nonneg hi hσ ρ d) (hm ρ)
+  ext f
+  rw [Ideal.mem_iInf, AddMonoidAlgebra.mem_ideal_span_of'_image_iff hD]
+  simp only [mem_rayChartIdeal_iff, Set.mem_ofPred_eq, not_forall, not_lt]
+  refine ⟨fun h m ⟨ρ, hρ⟩ ↦ h ρ m ?_, fun h ρ m hm ↦ h m ⟨ρ, hm.le⟩⟩
+  exact le_antisymm hρ (apply_primitiveGenerator_nonneg hi hσ ρ m)
+
+/-- Changing coefficients along `φ : R →+* S` extends the intersection of all ray ideals over `R`
+to the intersection of all ray ideals over `S`. -/
+@[simp]
+theorem map_mapRingHom_iInf_rayChartIdeal {S : Type*} [CommSemiring S] (φ : R →+* S) :
+    (⨅ ρ : ToricRay σ, rayChartIdeal hi hσ R ρ).map (mapRingHom (dualSemigroup hi σ) φ) =
+      ⨅ ρ : ToricRay σ, rayChartIdeal hi hσ S ρ := by
+  rw [iInf_rayChartIdeal_eq_span_of'_image, AddMonoidAlgebra.map_mapRingHom_ideal_span_of'_image,
+    ← iInf_rayChartIdeal_eq_span_of'_image]
 
 /-- A prime of the chart ring of a toric cone that contains a monomial contains the ideal of some
 ray of the cone. The cone need not be regular. -/
