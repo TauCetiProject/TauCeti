@@ -121,8 +121,9 @@ private theorem regularLetterLift_tensor_eq_smul (φ : D₁) (v : G.piece 1) (a 
   rw [regularLetterLift]
   exact G.extendFirstLetterHom_tensor (coefficient G φ) (coefficient_mem G φ) v a
 
+-- Simplify these three evaluations before the shift functor rewrites their target modules.
 /-- Evaluation of the regular lift remembers the coefficient before multiplying by the suffix. -/
-theorem regularLetterLift_tensor (φ : D₁) (v : G.piece 1) (a : A) :
+@[simp↓] theorem regularLetterLift_tensor (φ : D₁) (v : G.piece 1) (a : A) :
     ((G.regularLetterLift φ).hom (G.firstLetterTensor v a)).val.unop = (φ v).val * a := by
   rw [regularLetterLift_tensor_eq_smul]
   simp only [shiftedRegular_val_op_smul G, unop_mul, coefficient, LinearMap.coe_mk,
@@ -186,7 +187,7 @@ def letterLiftDiagram (φ : D₁) : U ⟶ T₁ := by
     (G.letterLiftDiagram hn φ).τ₃ = G.letterRepresentative hn φ := (rfl)
 
 /-- On quadratic cycles the syzygy lift is precisely the contracted letter in the positive ideal. -/
-theorem letterLiftDiagram_τ₁_quadraticSyzygy (φ : D₁)
+@[simp↓] theorem letterLiftDiagram_τ₁_quadraticSyzygy (φ : D₁)
     (r : LinearMap.ker (G.firstLetterMul 1)) :
     ((G.letterLiftDiagram hn φ).τ₁).hom (G.quadraticSyzygy r) =
       G.firstPresentationMap.hom (G.firstLetterAtUnit (G.contractFirst φ r.val)) := by
@@ -208,7 +209,7 @@ def pairRepresentative (φ ψ : D₁) :
   (G.letterLiftDiagram hn φ).τ₁ ≫ (F).map (G.letterRepresentative hn ψ)
 
 /-- On every quadratic relation the representative evaluates the reversed pair of right duals. -/
-theorem pairRepresentative_quadraticSyzygy (φ ψ : D₁)
+@[simp↓] theorem pairRepresentative_quadraticSyzygy (φ ψ : D₁)
     (r : LinearMap.ker (G.firstLetterMul 1)) :
     (G.pairRepresentative hn φ ψ).hom (G.quadraticSyzygy r) =
       G.rightHeadCoordinate hn (ψ (G.contractFirst φ r.val)) := by

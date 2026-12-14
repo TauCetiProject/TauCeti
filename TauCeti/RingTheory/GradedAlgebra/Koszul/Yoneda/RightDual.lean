@@ -122,17 +122,16 @@ def firstLetterHomEquivRightDual : (G.firstLetterModule ⟶ Y₁) ≃ₗ[k] D₁
           LinearEquiv.apply_symm_apply, FirstLetter.rightBaseModule_smul] }
   invFun φ := G.extendFirstLetterHom (letterValues G hn φ) (letterValues_mem G hn φ)
   left_inv g := by
-    apply G.firstLetterModule_hom_ext
-    intro v a
-    rw [G.extendFirstLetterHom_tensor, ← G.smul_firstLetterAtUnit, g.hom.map_smul]
-    exact congrArg (op a • ·) (((G.rightHeadCoordinate hn).apply_symm_apply _).trans
-      (G.firstLetterEvalAtUnit_apply g v))
+    apply G.firstLetterEvalAtUnit_injective
+    rw [G.firstLetterEvalAtUnit_extendFirstLetterHom]
+    apply LinearMap.ext
+    intro v
+    exact (G.rightHeadCoordinate hn).apply_symm_apply _
   right_inv φ := by
     apply LinearMap.ext
     intro v
-    simp only [LinearMap.coe_mk, AddHom.coe_mk, G.firstLetterEvalAtUnit_apply,
-      G.firstLetterAtUnit_apply, G.extendFirstLetterHom_tensor, op_one, one_smul, letterValues,
-      LinearEquiv.symm_apply_apply]
+    simp only [LinearMap.coe_mk, AddHom.coe_mk, G.firstLetterEvalAtUnit_extendFirstLetterHom,
+      letterValues, LinearEquiv.symm_apply_apply]
   map_add' f g := by
     apply LinearMap.ext
     intro v
