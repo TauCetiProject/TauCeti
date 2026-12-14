@@ -143,12 +143,6 @@ private theorem exists_polar_ne_zero_of_mem_eigenspace
   rw [LinearMap.mem_ker, QuadraticMap.polarBilin_apply_apply] at hy
   rw [associated_normQuadraticForm_apply, trace_mul_conj, hy, mul_zero]
 
-/-- The imaginary part `x - ½ trace x • 1` of an octonion is imaginary: it is the second
-component of the splitting `TauCeti.Octonion.linearEquivProdImaginary`. -/
-private theorem sub_smul_one_mem_imaginary' (x : Octonion K) :
-    x - (⅟2 * trace x) • (1 : Octonion K) ∈ imaginary K :=
-  coe_linearEquivProdImaginary_apply_snd x ▸ (linearEquivProdImaginary x).2.property
-
 /-- An automorphism fixing `x` fixes its imaginary part. -/
 private theorem map_sub_smul_one_eq_self {x : Octonion K}
     (hx : (g : Octonion K ≃ₗ[K] Octonion K) x = x) :
@@ -175,15 +169,15 @@ private theorem eq_smul_one_of_map_eq_self
   -- The pairing with `y` is the pairing with its imaginary part, since `polar u 1 = trace u = 0`.
   have h1 : QuadraticMap.polar (normQuadraticForm K) (x - (⅟2 * trace x) • 1) 1 = 0 := by
     rw [← trace_mul_conj, conj_one, mul_one]
-    exact mem_imaginary.1 (sub_smul_one_mem_imaginary' x)
+    exact mem_imaginary.1 (sub_smul_one_mem_imaginary x)
   rw [← sub_add_cancel y ((⅟2 * trace y) • 1), QuadraticMap.polar_add_right,
     QuadraticMap.polar_smul_right, h1, smul_zero, add_zero]
   -- Both imaginary parts and their sum are fixed, hence isotropic.
-  have hsum := hiso _ (add_mem (sub_smul_one_mem_imaginary' x) (sub_smul_one_mem_imaginary' y))
+  have hsum := hiso _ (add_mem (sub_smul_one_mem_imaginary x) (sub_smul_one_mem_imaginary y))
     (by rw [_root_.map_add, map_sub_smul_one_eq_self hx, map_sub_smul_one_eq_self hy])
   simp only [QuadraticMap.polar, normQuadraticForm_apply]
-  rw [hsum, hiso _ (sub_smul_one_mem_imaginary' x) (map_sub_smul_one_eq_self hx),
-    hiso _ (sub_smul_one_mem_imaginary' y) (map_sub_smul_one_eq_self hy), sub_zero, sub_zero]
+  rw [hsum, hiso _ (sub_smul_one_mem_imaginary x) (map_sub_smul_one_eq_self hx),
+    hiso _ (sub_smul_one_mem_imaginary y) (map_sub_smul_one_eq_self hy), sub_zero, sub_zero]
 
 /-- If a diagonalizable automorphism fixes only isotropic imaginary octonions, then all of its
 eigenvalues square to one. -/

@@ -10,23 +10,23 @@ public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
 public import Mathlib.LinearAlgebra.Matrix.SpecialLinearGroup
 import Mathlib.LinearAlgebra.Determinant
 import Mathlib.LinearAlgebra.StdBasis
+import TauCeti.LinearAlgebra.Eigenspace.Split
 
 /-!
-# Eigenbases of diagonalizable endomorphisms
+# Diagonalizable matrices are conjugate to diagonal ones in the special linear group
 
 An endomorphism `f` of a finite-dimensional vector space is diagonalizable when its eigenspaces
 span the space, `⨆ μ, f.eigenspace μ = ⊤`; over an algebraically closed field this is the case
 exactly when `f` is semisimple (`Module.End.IsSemisimple.iSup_eigenspace_eq_top` and
-`TauCeti.isSemisimple_of_iSup_eigenspace_eq_top`). This file produces the diagonalizing data:
-a basis of eigenvectors, and for a square matrix `A` a matrix `P` of determinant one with
-`A * P = P * diagonal d`. So a diagonalizable matrix is conjugate to a diagonal matrix inside the
-special linear group, not merely inside the general linear group: a column of `P` may be rescaled
-by the inverse of the determinant without changing the eigenvector it holds.
+`TauCeti.isSemisimple_of_iSup_eigenspace_eq_top`), and it then has a basis of eigenvectors
+(`Module.End.exists_basis_apply_eq_smul`). This file turns that basis, for a square matrix `A`,
+into a matrix `P` of determinant one with `A * P = P * diagonal d`. So a diagonalizable matrix is
+conjugate to a diagonal matrix inside the special linear group, not merely inside the general
+linear group: a column of `P` may be rescaled by the inverse of the determinant without changing
+the eigenvector it holds.
 
 ## Main results
 
-* `Module.End.exists_basis_apply_eq_smul_of_iSup_eigenspace_eq_top`: a diagonalizable
-  endomorphism has a basis of eigenvectors.
 * `Matrix.exists_mul_eq_mul_diagonal_of_iSup_eigenspace_eq_top`: a diagonalizable square matrix is
   conjugate to a diagonal matrix by an element of the special linear group.
 -/
@@ -35,32 +35,7 @@ public section
 
 open Module
 
-variable {K V : Type*} [Field K]
-
-namespace Module.End
-
-variable [AddCommGroup V] [Module K V] [FiniteDimensional K V]
-
-/-- **A diagonalizable endomorphism has a basis of eigenvectors**: if the eigenspaces of `f` span
-the space, some basis `b` satisfies `f (b i) = d i • b i`. -/
-theorem exists_basis_apply_eq_smul_of_iSup_eigenspace_eq_top {f : Module.End K V}
-    (hf : ⨆ μ : K, f.eigenspace μ = ⊤) :
-    ∃ (b : Basis (Fin (finrank K V)) K V) (d : Fin (finrank K V) → K),
-      ∀ i, f (b i) = d i • b i := by
-  -- A linearly independent family of eigenvectors spanning the span of all eigenvectors.
-  obtain ⟨t, hts, hspan, hli⟩ := exists_linearIndependent K (⋃ μ : K, (f.eigenspace μ : Set V))
-  have htop : ⊤ ≤ Submodule.span K (Set.range ((↑) : t → V)) := by
-    rw [Subtype.range_coe, hspan, ← hf]
-    exact iSup_le fun μ x hx => Submodule.subset_span (Set.mem_iUnion.2 ⟨μ, hx⟩)
-  let b₀ := Basis.mk hli htop
-  let b := b₀.reindex (b₀.indexEquiv (Module.finBasis K V))
-  have hmem (i) : ∃ μ, b i ∈ f.eigenspace μ := by
-    have : (b i : V) ∈ t := by simp [b, b₀]
-    simpa using hts this
-  choose d hd using hmem
-  exact ⟨b, d, fun i => mem_eigenspace_iff.1 (hd i)⟩
-
-end Module.End
+variable {K : Type*} [Field K]
 
 namespace Matrix
 
@@ -73,7 +48,7 @@ The index type must be nonempty, to have a column to rescale. -/
 theorem exists_mul_eq_mul_diagonal_of_iSup_eigenspace_eq_top [Nonempty n] {A : Matrix n n K}
     (hA : ⨆ μ : K, Module.End.eigenspace A.mulVecLin μ = ⊤) :
     ∃ (P : SpecialLinearGroup n K) (d : n → K), A * P = P * diagonal d := by
-  obtain ⟨b, d, hbd⟩ := Module.End.exists_basis_apply_eq_smul_of_iSup_eigenspace_eq_top hA
+  obtain ⟨b, d, hbd⟩ := Module.End.exists_basis_apply_eq_smul hA
   let e := b.indexEquiv (Pi.basisFun K n)
   -- The matrix whose columns are the eigenvectors `b (e.symm j)`.
   let Q : Matrix n n K := (Pi.basisFun K n).toMatrix (b.reindex e)
