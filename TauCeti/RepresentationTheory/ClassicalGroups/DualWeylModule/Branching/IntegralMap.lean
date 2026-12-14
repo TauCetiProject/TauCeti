@@ -199,11 +199,8 @@ private theorem pow_mul_eval_bideterminant_dropRows_highestWeight {S : Type*} [C
   have hcol : γ.colLen j = (γ.dropRows 1).colLen j + 1 := by
     rw [YoungDiagram.colLen_dropRows]; omega
   have hh' : (γ.dropRows 1).colLen j < N := by have := γ.colLen_anti 0 j (Nat.zero_le j); omega
-  have hperm : (1 : Matrix (Fin (N + 1)) (Fin (N + 1)) S).submatrix (finRotate (N + 1)).symm id =
-      Equiv.Perm.permMatrix S (finRotate (N + 1)).symm := by
-    rw [Equiv.Perm.permMatrix, ← Matrix.mul_one ((finRotate (N + 1)).symm.toPEquiv.toMatrix),
-      PEquiv.toMatrix_toPEquiv_mul]
-  rw [hperm, eval_columnMinor_highestWeight, eval_columnMinor_highestWeight,
+  rw [← PEquiv.toMatrix_toPEquiv_eq (finRotate (N + 1)).symm, ← Equiv.Perm.permMatrix,
+    eval_columnMinor_highestWeight, eval_columnMinor_highestWeight,
     ← Matrix.det_reindex_self (finCongr hcol)]
   symm
   refine (det_submatrix_permMatrix_finRotate_symm_mul_blockSucc_mul hNn hn hh' x y hy).trans ?_
@@ -238,10 +235,7 @@ private theorem eval_gramPoly_smul_schurMatrix_mulVec_eq_mul_branchKernel {S : T
     have h := congrArg (MvPolynomial.map (Int.castRingHom S)) hη
     rw [map_gramPoly, map_zsmul, map_mul, map_mvPolynomialMulLeft, transpose_map,
       map_bideterminant, map_bideterminant, ← Int.cast_smul_eq_zsmul S] at h
-    have hpm : (Equiv.Perm.permMatrix ℤ (finRotate N).symm).map (Int.castRingHom S) =
-        Equiv.Perm.permMatrix S (finRotate N).symm := by
-      ext i j; simp [Equiv.Perm.permMatrix, PEquiv.toMatrix_apply]
-    rwa [hpm] at h
+    rwa [Equiv.Perm.permMatrix, PEquiv.map_toMatrix, ← Equiv.Perm.permMatrix] at h
   rw [map_smul, gramPoly_schurMatrix_mulVec, hηS, smul_eval, map_smul, smul_eval,
     eval_mvPolynomialMulLeft, map_mul, eval_mvPolynomialMulLeft, branchKernel_def,
     eval_mvPolynomialMulLeft, branchVector_def, map_mul, eval_mvPolynomialMulLeft, mul_left_comm]
@@ -263,6 +257,21 @@ private theorem map_mvPolynomialMulLeft_blockSucc_branchVector {R S : Type*} [Co
         (branchVector S (hγ.trans (Nat.le_succ N)) hκ (hγ.trans hNn) (hκ.trans hNn)) := by
   rw [map_mvPolynomialMulLeft, map_branchVector, map_blockSucc, transpose_map]
 
+/-- Left multiplication of `branchVector` by `blockSucc xᵀ` lies in `dualWeylModule` of shape `ν`
+whenever `ν.rowLen i = γ.rowLen i + κ.rowLen i`. -/
+private theorem mvPolynomialMulLeft_blockSucc_branchVector_mem_dualWeylModule {R : Type*}
+    [CommRing R] {N n : ℕ} (hNn : N ≤ n) {γ κ ν : YoungDiagram}
+    (hν : ∀ i, ν.rowLen i = γ.rowLen i + κ.rowLen i)
+    (hγ : γ.colLen 0 ≤ N) (hκ : κ.colLen 0 ≤ N) (x : Matrix (Fin N) (Fin N) R) :
+    mvPolynomialMulLeft (blockSucc xᵀ)
+        (branchVector R (hγ.trans (Nat.le_succ N)) hκ (hγ.trans hNn) (hκ.trans hNn)) ∈
+      dualWeylModule R (N + 1) (fun s : Fin n ↦ ν.rowLen s) := by
+  have hdeg : (fun s : Fin n ↦ γ.rowLen s + κ.rowLen s) = fun s : Fin n ↦ ν.rowLen s :=
+    funext fun s ↦ (hν s).symm
+  exact mvPolynomialMulLeft_mem_dualWeylModule _
+    (hdeg ▸ branchVector_mem_dualWeylModule (R := R) (hγ.trans (Nat.le_succ N)) hκ
+      (hγ.trans hNn) (hκ.trans hNn))
+
 /-- Extracting the shifted monomial coefficient of `c * branchKernel` on the cleared variable
 matrix recovers `eval x (fPoly.coeff δ)`. -/
 private theorem coeff_branchKernel_ite_mul_sub_mul_eq {N n : ℕ} (hNn : N ≤ n) (hn : 0 < n)
@@ -282,14 +291,8 @@ private theorem coeff_branchKernel_ite_mul_sub_mul_eq {N n : ℕ} (hNn : N ≤ n
           (hγ.trans hNn) (hκ.trans hNn))).coeff δ) := by
   set S := MvPolynomial (Fin (N + 1) × Fin n) ℤ
   let Xm : Matrix (Fin N) (Fin N) ℤ := Matrix.of (Function.curry x)
-  have hdeg : (fun s : Fin n ↦ γ.rowLen s + κ.rowLen s) = fun s : Fin n ↦ ν.rowLen s :=
-    funext fun s ↦ (hν s).symm
   have hclear := aeval_ite_mul_sub_mul_eq_pow_mul_aeval_of_mem_dualWeylModule hn (R := ℤ) (S := S)
-    (f := mvPolynomialMulLeft (blockSucc Xmᵀ)
-      (branchVector ℤ (hγ.trans (Nat.le_succ N)) hκ (hγ.trans hNn) (hκ.trans hNn)))
-    (mvPolynomialMulLeft_mem_dualWeylModule _
-      (hdeg ▸ branchVector_mem_dualWeylModule (R := ℤ) (hγ.trans (Nat.le_succ N)) hκ
-        (hγ.trans hNn) (hκ.trans hNn))) X
+    (mvPolynomialMulLeft_blockSucc_branchVector_mem_dualWeylModule hNn hν hγ hκ Xm) X
   rw [aeval_def, aeval_def, RingHom.ext_int (algebraMap ℤ S) (Int.castRingHom S),
     eval₂_eq_eval_map, eval₂_eq_eval_map,
     map_mvPolynomialMulLeft_blockSucc_branchVector (Int.castRingHom S) hNn hγ hκ Xm] at hclear
@@ -344,18 +347,15 @@ private theorem coeff_smul_mvPolynomialMulLeft_branchVector_mem_range_gramPoly {
   rcases Nat.eq_zero_or_pos n with rfl | hn
   · have hN0 : N = 0 := by omega
     subst hN0
-    have hbid_one : ∀ {R : Type} [CommRing R] {m k : ℕ} {μ : YoungDiagram},
-        μ.colLen 0 ≤ 0 → ∀ (h1 : μ.colLen 0 ≤ m) (h2 : μ.colLen 0 ≤ k),
-        bideterminant R μ h2 (ssytFilling (BoundedSSYT.highestWeight μ h1)) = 1 := by
-      intro R _ m k μ h0 h1 h2
-      rw [bideterminant_eq_prod_range R μ h2 _ (hK := le_rfl)]
-      simp [YoungDiagram.rowLen_eq_zero_iff.mpr h0]
     refine ⟨η, ?_⟩
     have hδ : δ = 0 := Subsingleton.elim _ _
     subst hδ
     rw [hη, branchVector_def,
-      hbid_one (μ := γ.dropRows 1) (YoungDiagram.colLen_dropRows_le (n := 0) (by omega)),
-      hbid_one (μ := γ) hγ, hbid_one (μ := κ) hκ, hbid_one (μ := κ) hκ]
+      bideterminant_eq_one_of_colLen_eq_zero _ _ _ _
+        (Nat.le_zero.mp (YoungDiagram.colLen_dropRows_le (n := 0) (by omega))),
+      bideterminant_eq_one_of_colLen_eq_zero _ _ _ _ (Nat.le_zero.mp hγ),
+      bideterminant_eq_one_of_colLen_eq_zero _ _ _ _ (Nat.le_zero.mp hκ),
+      bideterminant_eq_one_of_colLen_eq_zero _ _ _ _ (Nat.le_zero.mp hκ)]
     simp only [map_one, mul_one]
     have h1 : (c • 1 : MvPolynomial (Fin 1 × Fin 0) (MvPolynomial (Fin 0 × Fin 0) ℤ)) =
         C (c • 1) := by simp
@@ -407,12 +407,9 @@ theorem exists_int_branchingMatrix_poly {N n : ℕ} (hNn : N ≤ n)
   let fPoly : MvPolynomial (Fin (N + 1) × Fin n) R :=
     c • mvPolynomialMulLeft (blockSucc (mvPolynomialX (Fin N) (Fin N) ℤ)ᵀ)
       (branchVector R (hγ.trans (Nat.le_succ N)) hκ (hγ.trans hNn) (hκ.trans hNn))
-  have hdeg : (fun s : Fin n ↦ γ.rowLen s + κ.rowLen s) = fun s : Fin n ↦ ν.rowLen s :=
-    funext fun s ↦ (hν s).symm
   have hfPoly_mem : fPoly ∈ dualWeylModule R (N + 1) (fun s : Fin n ↦ ν.rowLen s) :=
-    Submodule.smul_of_tower_mem _ c (mvPolynomialMulLeft_mem_dualWeylModule _
-      (hdeg ▸ branchVector_mem_dualWeylModule (R := R) (hγ.trans (Nat.le_succ N)) hκ
-        (hγ.trans hNn) (hκ.trans hNn)))
+    Submodule.smul_of_tower_mem _ c
+      (mvPolynomialMulLeft_blockSucc_branchVector_mem_dualWeylModule hNn hν hγ hκ _)
   let coords : BoundedSSYT (N + 1) ν → R :=
     fun U ↦ (standardBasis R (N + 1) hνn).repr ⟨fPoly, hfPoly_mem⟩ U
   have hcoords_sum :
@@ -446,11 +443,6 @@ theorem eval_gramPoly_mulVec_evalVector_of_poly {T : Type*} [CommRing T] {N n : 
   let φ : MvPolynomial (Fin N × Fin N) ℤ →+* T :=
     eval₂Hom (Int.castRingHom T) (fun p ↦ x p.fst p.snd)
   have hev := congrArg (eval₂ φ (fun p ↦ y p.fst p.snd)) hB
-  let e : BoundedSSYT N κ₀ → T := evalVector κ₀ hκ₀N x
-  have hgram_eval (v : BoundedSSYT N κ₀ → T) :
-      eval (fun p ↦ x p.fst p.snd) (gramPoly T N κ₀ hκ₀N v) = e ⬝ᵥ (gramMatrix T N κ₀ *ᵥ v) := by
-    rw [gramPoly_apply, map_sum]
-    simp only [smul_eval, dotProduct, e, evalVector_apply, mul_comm]
   have hL : eval₂ φ (fun p ↦ y p.fst p.snd)
       (∑ U : BoundedSSYT (N + 1) ν,
         gramPoly ℤ N κ₀ hκ₀N (fun i ↦ B i U) •
@@ -464,11 +456,10 @@ theorem eval_gramPoly_mulVec_evalVector_of_poly {T : Type*} [CommRing T] {N n : 
       rw [← eval_map, map_bideterminant, evalVector_apply]
     have hφ (U : BoundedSSYT (N + 1) ν) :
         φ (gramPoly ℤ N κ₀ hκ₀N (fun i ↦ B i U)) =
-        ((e ᵥ* gramMatrix T N κ₀) ᵥ* B.map (Int.castRingHom T)) U := by
-      rw [eval₂Hom_intCast_gramPoly hκ₀N (fun p ↦ x p.fst p.snd) (fun i ↦ B i U), hgram_eval,
-        Matrix.dotProduct_mulVec]
-      rfl
-    rw [eval₂_sum, hgram_eval, Matrix.dotProduct_mulVec, Matrix.dotProduct_mulVec]
+        ((evalVector κ₀ hκ₀N x ᵥ* gramMatrix T N κ₀) ᵥ* B.map (Int.castRingHom T)) U := by
+      rw [coe_eval₂Hom, eval₂_eq_eval_map, map_gramPoly, eval_gramPoly, Matrix.dotProduct_mulVec]
+      simp only [vecMul, dotProduct, Matrix.map_apply, Function.comp_apply]
+    rw [eval₂_sum, eval_gramPoly, Matrix.dotProduct_mulVec, Matrix.dotProduct_mulVec]
     simp only [smul_eq_C_mul, eval₂_mul, eval₂_C, hbid, hφ, dotProduct]
   have hR : eval₂ φ (fun p ↦ y p.fst p.snd)
       (c • mvPolynomialMulLeft (blockSucc (mvPolynomialX (Fin N) (Fin N) ℤ)ᵀ)
@@ -511,17 +502,9 @@ theorem sum_smul_bideterminant_eq_smul_branchVector_of_poly {T : Type*} [CommRin
     refine Finset.sum_congr rfl fun U _ ↦ ?_
     rw [smul_eq_C_mul, map_mul, map_C, map_bideterminant, ← smul_eq_C_mul]
     congr 1
-    rw [eval₂Hom_intCast_gramPoly hκ₀N (fun p ↦ (1 : Matrix (Fin N) (Fin N) T) p.fst p.snd)
-      (fun i ↦ B i U), gramPoly_apply, map_sum]
-    have hdot : ∑ i, eval (fun p ↦ (1 : Matrix (Fin N) (Fin N) T) p.fst p.snd)
-        ((gramMatrix T N κ₀ *ᵥ (Int.castRingHom T ∘ fun i ↦ B i U)) i •
-          bideterminant T κ₀ hκ₀N (ssytFilling i)) =
-        evalVector κ₀ hκ₀N (1 : Matrix (Fin N) (Fin N) T) ⬝ᵥ
-          (gramMatrix T N κ₀ *ᵥ (Int.castRingHom T ∘ fun i ↦ B i U)) := by
-      simp only [smul_eval, dotProduct, evalVector_apply, mul_comm]
-    rw [hdot, Matrix.dotProduct_mulVec, ← Matrix.mulVec_transpose,
-      transpose_gramMatrix (R := T) (N := N) (μ := κ₀)]
-    rfl
+    rw [coe_eval₂Hom, eval₂_eq_eval_map, map_gramPoly, eval_gramPoly, Matrix.dotProduct_mulVec,
+      ← Matrix.mulVec_transpose, transpose_gramMatrix (R := T) (N := N) (μ := κ₀)]
+    simp only [vecMul, dotProduct, Matrix.map_apply, Function.comp_apply]
   rw [hL] at h1
   simpa only [smul_eq_C_mul, map_intCast] using h1
 

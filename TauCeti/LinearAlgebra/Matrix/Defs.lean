@@ -56,7 +56,6 @@ theorem ext_fin_succ {m n : ℕ} {M N : Matrix (Fin (m + 1)) (Fin (n + 1)) α}
 
 /-- Composing an entrywise integer cast with any ring homomorphism yields the integer cast into
 the target ring. -/
-@[simp]
 theorem map_map_intCastRingHom {R S : Type*} [NonAssocRing R] [NonAssocRing S] (φ : R →+* S)
     (B : Matrix m n ℤ) :
     (B.map (Int.castRingHom R)).map φ = B.map (Int.castRingHom S) := by

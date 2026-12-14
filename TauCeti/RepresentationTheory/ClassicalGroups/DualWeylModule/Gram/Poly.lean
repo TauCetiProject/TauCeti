@@ -99,13 +99,20 @@ theorem map_gramPoly {S : Type*} [CommRing S] (φ : R →+* S) (hμ : μ.colLen 
   refine Finset.sum_congr rfl fun T _ ↦ ?_
   rw [← gramMatrix_map φ, ← RingHom.map_mulVec]
 
+/-- Evaluating `gramPoly R N μ hμ v` at a matrix `x` equals the dot product of
+`evalVector μ hμ x` with `gramMatrix R N μ *ᵥ v`. -/
+theorem eval_gramPoly (hμ : μ.colLen 0 ≤ n) (x : Matrix (Fin N) (Fin n) R)
+    (v : BoundedSSYT N μ → R) :
+    eval (fun p ↦ x p.fst p.snd) (gramPoly R N μ hμ v) =
+      evalVector μ hμ x ⬝ᵥ (gramMatrix R N μ *ᵥ v) := by
+  simp only [gramPoly_apply, map_sum, smul_eval, dotProduct, evalVector_apply]
+  exact Finset.sum_congr rfl fun T _ ↦ mul_comm _ _
+
 /-- Evaluating `gramPoly` at an evaluation vector `evalVector μ hμ y` produces the Weyl kernel
 `weylKernel μ hμ x y` at every matrix `x`. -/
 theorem eval_gramPoly_evalVector (hμ : μ.colLen 0 ≤ n) (x y : Matrix (Fin N) (Fin n) R) :
     eval (fun p ↦ x p.fst p.snd) (gramPoly R N μ hμ (evalVector μ hμ y)) = weylKernel μ hμ x y := by
-  simp only [gramPoly_apply, map_sum, smul_eval, ← evalVector_apply μ hμ x]
-  rw [weylKernel_eq_dotProduct_gramMatrix_mulVec, dotProduct]
-  exact Finset.sum_congr rfl fun T _ ↦ mul_comm _ _
+  rw [eval_gramPoly, weylKernel_eq_dotProduct_gramMatrix_mulVec]
 
 /-- **Equivariance of `gramPoly`.** For every rectangular matrix `z : Matrix (Fin N') (Fin N) R`,
 `gramPoly` intertwines the Schur action `schurMatrix μ z` with left multiplication by `zᵀ` on the
@@ -191,40 +198,25 @@ theorem gramPoly_single_highestWeight [DecidableEq (BoundedSSYT N μ)] (hN : μ.
   rw [gramPoly_apply, hcol]
   simp [Pi.single_apply]
 
-/-- Evaluating `gramPoly ℤ N μ hμ v` along `Int.castRingHom T` and `x` agrees with evaluating
-`gramPoly T N μ hμ (Int.castRingHom T ∘ v)` at `x`. -/
-theorem eval₂Hom_intCast_gramPoly {T : Type*} [CommRing T] (hμ : μ.colLen 0 ≤ n)
-    (x : Fin N × Fin n → T) (v : BoundedSSYT N μ → ℤ) :
-    eval₂Hom (Int.castRingHom T) x (gramPoly ℤ N μ hμ v) =
-      eval x (gramPoly T N μ hμ (Int.castRingHom T ∘ v)) := by
-  rw [← map_gramPoly (Int.castRingHom T), coe_eval₂Hom, eval₂_eq_eval_map]
-
 /-- Extracting a monomial coefficient `m` from `eval (C ∘ x) (gramPoly (MvPolynomial σ R) N μ hμ θ)`
 equals evaluating `gramPoly R N μ hμ (fun i ↦ (θ i).coeff m)` at `x`. -/
 theorem coeff_eval_gramPoly_C {σ : Type*} (hμ : μ.colLen 0 ≤ n)
     (θ : BoundedSSYT N μ → MvPolynomial σ R) (x : Fin N × Fin n → R) (m : σ →₀ ℕ) :
     (eval (C ∘ x) (gramPoly (MvPolynomial σ R) N μ hμ θ)).coeff m =
       eval x (gramPoly R N μ hμ fun i ↦ (θ i).coeff m) := by
-  let e : BoundedSSYT N μ → R := fun U ↦ eval x (bideterminant R μ hμ (ssytFilling U))
-  have hevB (U : BoundedSSYT N μ) :
-      eval (C ∘ x) (bideterminant (MvPolynomial σ R) μ hμ (ssytFilling U)) = C (e U) := by
-    rw [← map_bideterminant R (C : R →+* MvPolynomial σ R) μ hμ, ← MvPolynomial.map_eval]
-  have hL : eval (C ∘ x) (gramPoly (MvPolynomial σ R) N μ hμ θ) =
-      ((C : R →+* MvPolynomial σ R) ∘ (e ᵥ* gramMatrix R N μ)) ⬝ᵥ θ := by
-    rw [gramPoly_apply, map_sum]
-    calc ∑ T, eval (C ∘ x) ((gramMatrix (MvPolynomial σ R) N μ *ᵥ θ) T •
-            bideterminant (MvPolynomial σ R) μ hμ (ssytFilling T))
-        = (fun T ↦ C (e T)) ⬝ᵥ (gramMatrix (MvPolynomial σ R) N μ *ᵥ θ) := by
-          simp only [smul_eval, hevB, dotProduct, mul_comm]
-      _ = ((fun T ↦ C (e T)) ᵥ* (gramMatrix R N μ).map C) ⬝ᵥ θ := by
-          rw [← gramMatrix_map (C : R →+* MvPolynomial σ R), Matrix.dotProduct_mulVec]
-      _ = ((C : R →+* MvPolynomial σ R) ∘ (e ᵥ* gramMatrix R N μ)) ⬝ᵥ θ := by
-          congr 1; funext i; exact (RingHom.map_vecMul C (gramMatrix R N μ) e i).symm
-  rw [hL, dotProduct, coeff_sum]
+  let xm : Matrix (Fin N) (Fin n) R := Matrix.of (Function.curry x)
+  have hxm : x = fun p ↦ xm p.fst p.snd := funext fun ⟨i, j⟩ ↦ by simp [xm]
+  have hCxm : C ∘ x = fun p ↦ (xm.map (C : R →+* MvPolynomial σ R)) p.fst p.snd :=
+    funext fun ⟨i, j⟩ ↦ by simp [xm]
+  rw [hCxm, eval_gramPoly, hxm, eval_gramPoly, evalVector_map μ hμ C xm,
+    ← gramMatrix_map (C : R →+* MvPolynomial σ R), Matrix.dotProduct_mulVec]
+  have hvec : (C ∘ evalVector μ hμ xm) ᵥ* (gramMatrix R N μ).map C =
+      C ∘ (evalVector μ hμ xm ᵥ* gramMatrix R N μ) :=
+    funext fun i ↦ (RingHom.map_vecMul (C : R →+* MvPolynomial σ R) (gramMatrix R N μ)
+      (evalVector μ hμ xm) i).symm
+  rw [hvec, dotProduct, coeff_sum]
   simp only [Function.comp_apply, coeff_C_mul]
-  rw [← dotProduct]
-  rw [← Matrix.dotProduct_mulVec, gramPoly_apply, map_sum]
-  simp only [smul_eval, dotProduct, e, mul_comm]
+  rw [← dotProduct, ← Matrix.dotProduct_mulVec]
 
 end DualWeylModule
 
