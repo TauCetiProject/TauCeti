@@ -60,7 +60,8 @@ restricted action, `E₀₀ - E₁₁` acts by `h` (`IsSl2TripleOrZero.toEnd_com
 * `TauCeti.IsSl2TripleOrZero.lie_e_pow_succ_toEnd_f`: the string formula
   `e f^(n+1) m = (n + 1)(μ - n) f^n m` for an `h`-eigenvector `m` killed by `e`, and
   `TauCeti.IsSl2TripleOrZero.exists_natCast_eq_of_pow_toEnd_f_eq_zero`: if moreover `m ≠ 0` and a
-  power of `f` kills `m`, then `μ` is a natural number.
+  power of `f` kills `m`, then `μ` is a natural number, over a characteristic-zero domain
+  with a torsion-free module.
 * `TauCeti.IsSl2TripleOrZero.toLieHom_eq_zero_iff`: the homomorphism of a triple vanishes exactly
   for the zero triple; `TauCeti.IsSl2TripleOrZero.toLieHom_map` is its naturality.
 * `LieHom.eq_toLieHom_map`: every homomorphism `φ` out of `sl (Fin 2) K` is the homomorphism of the
