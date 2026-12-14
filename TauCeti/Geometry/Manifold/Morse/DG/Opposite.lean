@@ -340,11 +340,14 @@ theorem twistedCochainComplexXEquiv_dgMorseComplexNegIso_inv_f_apply
       ((Module.finrank ℝ E : ℤ) * k).negOnePow •
         (twistedCochainComplexXEquiv _ _ 𝓕.isDGRightModule (k + Module.finrank ℝ E) g :
           criticalPoints 𝓘(ℝ, E) (-f) → 𝓕) := by
-  have h := hX.twistedCochainComplexXEquiv_dgMorseComplexNegIso_hom_f_apply hf hdense hθ hc S 𝓕 k
-    (((hX.dgMorseComplexNegIso hf hdense hθ hc S 𝓕).inv.f k).hom g)
-  rw [← LinearMap.comp_apply, ← ModuleCat.hom_comp, ← HomologicalComplex.comp_f, Iso.inv_hom_id,
-    HomologicalComplex.id_f, ModuleCat.hom_id, LinearMap.id_apply] at h
-  rw [h, smul_smul, Int.units_mul_self, one_smul]
+  simp only [dgMorseComplexNegIso, Iso.trans_inv, HomologicalComplex.comp_f, ModuleCat.hom_comp,
+    LinearMap.comp_apply]
+  -- The second factor is the cast back along the equality of the two cocycles.
+  exact (TwistingCocycle.twistedCochainComplexXEquiv_eqToHom_f 𝓕.differential
+    (hX.barraudCorneaCocycle_negMorseTwistingChainSystem hf hdense hθ hc S).symm
+    𝓕.isDGRightModule k _).trans
+    (TwistingCocycle.twistedCochainComplexXEquiv_twistedCochainComplexRegradeIso_inv_f_apply
+      _ 𝓕 _ _ k g)
 
 end MorseIndex
 

@@ -427,10 +427,12 @@ theorem twistedCochainComplexXEquiv_twistedCochainComplexRegradeIso_inv_f_apply 
           P → M) =
       (c * k).negOnePow • (twistedCochainComplexXEquiv m.mem_graded m.twisting M.isDGRightModule
         (k + c) g : P → M) := by
-  have h := m.twistedCochainComplexXEquiv_twistedCochainComplexRegradeIso_hom_f_apply M c hc k
-    (((m.twistedCochainComplexRegradeIso M c hc).inv.f k).hom g)
-  rw [← LinearMap.comp_apply, ← ModuleCat.hom_comp, ← HomologicalComplex.comp_f, Iso.inv_hom_id,
-    HomologicalComplex.id_f, ModuleCat.hom_id, LinearMap.id_apply] at h
+  -- The inverse is the inverse of the degreewise equivalence, which undoes the sign.
+  have h := m.twistedCochainComplexXEquiv_twistedCochainComplexRegradeXEquiv M c hc k
+    ((m.twistedCochainComplexRegradeXEquiv M c hc k).symm g)
+  rw [LinearEquiv.apply_symm_apply] at h
+  simp only [twistedCochainComplexRegradeIso, HomologicalComplex.Hom.isoOfComponents_inv_f,
+    LinearEquiv.toModuleIso_inv, ModuleCat.hom_ofHom, LinearEquiv.coe_toLinearMap]
   rw [h, smul_smul, Int.units_mul_self, one_smul]
 
 end Regrade
