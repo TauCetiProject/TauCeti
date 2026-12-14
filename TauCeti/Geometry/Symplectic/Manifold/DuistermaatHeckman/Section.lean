@@ -481,19 +481,6 @@ namespace SmoothTwoForm.HamiltonianTorusData
 
 variable {σ : SmoothTwoForm 𝓘(ℝ, E') M} {μ : M → Module.Dual ℝ (GroupLieAlgebra I G)}
 
-omit [I.Boundaryless] [T2Space G] in
-/-- **The group acts by symplectic linear maps on tangent spaces**: `σ_{g • y}` pulled back along
-`d(g •)_y` is `σ_y`. -/
-private theorem compContinuousLinearMap_mfderiv_smul (h : σ.HamiltonianTorusData μ) (g : G)
-    (y : M) :
-    (σ.val (g • y)).compContinuousLinearMap (mfderiv 𝓘(ℝ, E') 𝓘(ℝ, E') (fun x : M ↦ g • x) y) =
-      σ.val y := by
-  ext v
-  have hg := congrArg (fun φ : SmoothForm 𝓘(ℝ, E') M ℝ 2 ↦ φ.val y v) (h.mpullback_smul g)
-  simp only [SmoothForm.mpullback_apply] at hg
-  rw [ContinuousAlternatingMap.compContinuousLinearMap_apply]
-  exact hg
-
 omit [I.Boundaryless] [T2Space G] [FiniteDimensional ℝ E] [CommGroup G] [LieGroup I ∞ G]
   [IsManifold 𝓘(ℝ, E') ∞ M] [MulAction G M] [ContMDiffSMul I 𝓘(ℝ, E') ∞ G M] in
 /-- A linear map applied to the coordinate frame lists the images of the pairs of the standard
@@ -507,20 +494,6 @@ private theorem apply_frameBasis {V : Type*} [AddCommGroup V] [Module ℝ V]
   funext t
   rw [frameBasis_apply]
   exact congrFun (Fin.comp_append_comp_cast L _ _ (by omega)) t
-
-omit [I.Boundaryless] [T2Space G] in
-/-- **The group preserves the symplectic volume of tangent vectors**: the `r`-th wedge power of
-`σ` at `g • y` on the images of vectors under `d(g •)_y` is its value at `y` on the vectors. -/
-private theorem wedgePow_mfderiv_smul (h : σ.HamiltonianTorusData μ) (g : G) (y : M)
-    (v : Fin (2 * r) → TangentSpace 𝓘(ℝ, E') y) :
-    (σ.val (g • y)).wedgePow r
-        (fun l ↦ mfderiv 𝓘(ℝ, E') 𝓘(ℝ, E') (fun x : M ↦ g • x) y (v l)) =
-      (σ.val y).wedgePow r v := by
-  rw [← compContinuousLinearMap_mfderiv_smul h g y,
-    ← ContinuousAlternatingMap.wedgePow_compContinuousLinearMap,
-    ContinuousAlternatingMap.compContinuousLinearMap_apply]
-  -- Both sides evaluate `σ_y ^ r` on the tuple `l ↦ d(g •)_y (v l)`, once written as a composite.
-  rfl
 
 omit [FiniteDimensional ℝ E'] [IsManifold 𝓘(ℝ, E') ∞ M] in
 /-- The angle direction `(i, 0)` of the coordinate frame is sent to the fundamental vector field
@@ -617,10 +590,13 @@ private theorem volumeForm_sectionAngleMap (h : σ.HamiltonianTorusData μ) (hU 
     exact (hpair _ _).trans (zero_apply _)
   rw [volumeForm_apply, smul_apply, hframe, smul_eq_mul,
     ContinuousAlternatingMap.inv_factorial_mul_wedgePow_add_apply_append _ B K h₀₀ h₀₁ hk,
-    fiberVolumeDensity_apply, volumeForm_apply, smul_apply, smul_eq_mul]
-  congr 1
-  -- The fibre volume is moved back to the section by the invariance of `σ`.
-  exact (congrArg _ (funext hK)).trans (wedgePow_mfderiv_smul h g (s p) _)
+    ← smul_eq_mul, ← smul_apply, ← volumeForm_apply, fiberVolumeDensity_apply]
+  -- The fibre volume is moved back to the section by the invariance of `σ` under `g`.
+  have hinv := congrFun (SmoothTwoForm.mpullback_volumeForm (n := r)
+    ((SmoothForm.coe_mpullback _ _ σ).symm.trans (congrArg Subtype.val (h.mpullback_smul g))))
+    (s p)
+  rw [← hinv, TauCeti.mpullback_apply]
+  exact congrArg _ (funext hK)
 
 /-! ### The Liouville measure in angle coordinates -/
 
