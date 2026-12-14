@@ -31,7 +31,8 @@ with `g b ∈ Lᵠ`, then it satisfies the weak-type `(1, 1)` bound
 
 `‖T f‖_{1, ∞} ≤ 34 K ‖f b‖₁`
 
-for every martingale on a cover `f` that is constant up to time `a` and has `f b ∈ L¹`. This is the
+for every martingale on a cover `f` that is almost everywhere constant up to time `a` and has
+`f b ∈ L¹`. This is the
 weak `(1, 1)` estimate for the terminal transform that Hytönen, van Neerven, Veraar and Weis
 deduce from Gundy's decomposition. No bound on the coefficients is assumed, and no separability of
 `E`: the coefficients enter through the transform alone.
@@ -48,8 +49,10 @@ bounds the normalized field by `‖v' j x‖ ≤ 2 ^ (1 / q) K ‖x‖` almost e
 The window is then shifted to the filtration `k ↦ ℱ (a + k)` indexed by `ℕ`, and the transform
 is bounded by the `ℕ`-indexed estimate `MeasureTheory.Martingale.eLorentzNorm_transform_le`, with
 constant `18 K + 8 · 2 ^ (1 / q) K ≤ 34 K`. That estimate applies its weak `(q, q)` hypothesis
-to the good part of the Gundy decomposition of `f`, whose initial value `1_{‖f a‖ < t} f a` is
-measurable for the tail σ-algebra `⨅ j, ℱ j` because `f` is constant before `a`. A martingale
+to the good part of the Gundy decomposition of `f`, whose initial value `1_{‖f a‖ < t} f a` must
+be measurable for the tail σ-algebra `⨅ j, ℱ j`. As `f` is almost everywhere constant before `a`,
+the backward limit `limUnder atBot (f · ω)`, which is tail-measurable, is a version of `f a`;
+replacing `f` up to time `a` by it changes neither the transform nor `‖f b‖₁`. A martingale
 indexed by `ℕ` with tail-measurable initial value extends, constant before `a` and after `b`, to a
 finite test on `ℤ`, so the hypothesis on finite tests suffices.
 
@@ -96,6 +99,34 @@ private theorem transform_ae_eq {z : Ω → E →L[ℝ] Y} {v v' : ℤ → Ω �
       fun ω ↦ z ω (F a ω) + ∑ j ∈ Ioc a b, v j ω (F j ω - F (j - 1) ω) := by
   filter_upwards [(eventually_all_finset (Ioc a b)).2 fun j _ ↦ hvv' F hF j] with ω hω
   exact congrArg _ (sum_congr rfl hω)
+
+/-- A martingale on a cover that is almost everywhere constant up to time `a` has a version that
+is a martingale on a cover and whose value at time `a` is measurable for the tail σ-algebra: replace
+it up to time `a` by its backward limit `limUnder atBot (f · ω)`. -/
+private theorem exists_version_stronglyMeasurable_iInf {f : ℤ → Ω → E}
+    (hf : MartingaleOnCover f ℱ μ) {a : ℤ} (hfa : ∀ j ≤ a, f j =ᵐ[μ] f a) :
+    ∃ g : ℤ → Ω → E, MartingaleOnCover g ℱ μ ∧ (∀ j, f j =ᵐ[μ] g j) ∧
+      StronglyMeasurable[⨅ j, ℱ j] (g a) := by
+  set u : Ω → E := fun ω ↦ limUnder atBot (f · ω)
+  have hu : StronglyMeasurable[⨅ j, ℱ j] u :=
+    hf.stronglyAdapted.stronglyMeasurable_iInf_limUnder_atBot
+  have hflat : ∀ᵐ ω ∂μ, ∀ j : ℤ, j ≤ a → f j ω = f a ω := by
+    refine ae_all_iff.2 fun j ↦ ?_
+    by_cases hj : j ≤ a
+    · filter_upwards [hfa j hj] with ω hω using fun _ ↦ hω
+    · exact .of_forall fun _ h ↦ absurd h hj
+  set g : ℤ → Ω → E := fun j ↦ if j ≤ a then u else f j
+  have hfg (j : ℤ) : f j =ᵐ[μ] g j := by
+    by_cases hj : j ≤ a
+    · filter_upwards [hflat] with ω hω
+      simp only [g, hj, ↓reduceIte, u, hω j hj]
+      exact (tendsto_const_nhds.congr' ((eventually_le_atBot a).mono fun i hi ↦
+        by rw [hω i hi])).limUnder_eq.symm
+    · simp only [g, hj, ↓reduceIte, EventuallyEq.rfl]
+  refine ⟨g, hf.congr (fun j ↦ ?_) hfg, hfg, by simpa only [g, le_refl, ↓reduceIte] using hu⟩
+  by_cases hj : j ≤ a
+  · simpa only [g, hj, ↓reduceIte] using hu.mono (iInf_le _ j)
+  · simpa only [g, hj, ↓reduceIte] using hf.stronglyAdapted j
 
 variable [SigmaFiniteFiltration μ ℱ]
 
@@ -182,11 +213,12 @@ test `g` on a window `[a', b']`, a martingale on a cover constant up to time `a'
 
 `‖z (g a') + ∑_{a' < j ≤ b'} v j (g j - g (j - 1))‖_{q, ∞} ≤ K ‖g b'‖_q`.
 
-Then every martingale on a cover `f` constant up to time `a ≤ b`, with `f b ∈ L¹`, satisfies
+Then every martingale on a cover `f` almost everywhere constant up to time `a ≤ b`, with
+`f b ∈ L¹`, satisfies
 
 `‖z (f a) + ∑_{a < j ≤ b} v j (f j - f (j - 1))‖_{1, ∞} ≤ 34 K ‖f b‖₁`. -/
 theorem eLorentzNorm_transform_le {f : ℤ → Ω → E} (hf : MartingaleOnCover f ℱ μ) {a b : ℤ}
-    (hab : a ≤ b) (hfa : ∀ j ≤ a, f j = f a) (hfb : Integrable (f b) μ)
+    (hab : a ≤ b) (hfa : ∀ j ≤ a, f j =ᵐ[μ] f a) (hfb : Integrable (f b) μ)
     {z : Ω → E →L[ℝ] Y} (hz : ∀ x, AEStronglyMeasurable (fun ω ↦ z ω x) μ)
     {v : ℤ → Ω → E →L[ℝ] Y} (hv : ∀ j x, StronglyMeasurable[ℱ (j - 1)] fun ω ↦ v j ω x)
     {q : ℝ} (hq : 1 ≤ q) {K : ℝ≥0}
@@ -206,23 +238,21 @@ theorem eLorentzNorm_transform_le {f : ℤ → Ω → E} (hf : MartingaleOnCover
       simp [hLdef, ENNReal.toReal_ofReal hq0.le, ENNReal.coe_rpow_of_nonneg _ (inv_nonneg.2 hq0.le)]
     exact hLp ▸ hv'w j x _ K (ENNReal.ofReal_pos.2 hq0).ne' ENNReal.ofReal_ne_top
       fun d hd hd1 hdi hd0 ↦ eLorentzNorm_apply_smul_le hq hK hd hd1 hdi hd0 x
-  -- Shift the window to the filtration `k ↦ ℱ (a + k)` indexed by `ℕ`, on which `f` stopped at `b`
-  -- is a martingale whose initial value `f a` is tail-measurable, as `f` is constant before `a`.
+  -- Replace `f` by a version `g` whose value `g a` is tail-measurable.
+  obtain ⟨g, hg, hfg, hga⟩ := exists_version_stronglyMeasurable_iInf hf hfa
+  -- Shift the window to the filtration `k ↦ ℱ (a + k)` indexed by `ℕ`, on which `g` stopped at `b`
+  -- is a martingale with tail-measurable initial value `g a`.
   set n := (b - a).toNat
   have hn : a + n = b := by omega
-  set f' : ℕ → Ω → E := fun k ↦ f (min (a + k) b)
-  have hf'f : ∀ k ≤ n, f' k = f (a + k) := fun k hk ↦ by
+  set f' : ℕ → Ω → E := fun k ↦ g (min (a + k) b)
+  have hf'f : ∀ k ≤ n, f' k = g (a + k) := fun k hk ↦ by
     have hkb : a + (k : ℤ) ≤ b := by omega
     simp only [f', min_eq_left hkb]
   have hf'₀ : StronglyMeasurable[⨅ j, ℱ j] (f' 0) := by
-    have hlim (ω : Ω) : limUnder atBot (fun j ↦ f j ω) = f' 0 ω := by
-      simp only [f', Nat.cast_zero, add_zero, min_eq_left hab]
-      exact (tendsto_const_nhds.congr' ((eventually_le_atBot a).mono fun j hj ↦
-        by rw [hfa j hj])).limUnder_eq
-    simpa only [hlim] using hf.stronglyAdapted.stronglyMeasurable_iInf_limUnder_atBot
+    simpa only [f', Nat.cast_zero, add_zero, min_eq_left hab] using hga
   -- The `ℕ`-indexed estimate, with the normalized coefficients bounded by `L`.
   have h := Martingale.eLorentzNorm_transform_le (n := n) (v := fun k ↦ v' (a + k))
-    (martingale_min_add_natCast hf hfb a) hf'₀ hz
+    (martingale_min_add_natCast hg (hfb.congr (hfg b)) a) hf'₀ hz
     (fun k _ x ↦ ((hv'm (a + ((k + 1 : ℕ) : ℤ)) x).mono (ℱ.le _)).aestronglyMeasurable)
     (fun k _ x ↦ hL _ x) hq
     fun g hg hg₀ hgn ↦ eLorentzNorm_shift_transform_le hv'v hK hab hg hg₀ hgn
@@ -232,15 +262,18 @@ theorem eLorentzNorm_transform_le {f : ℤ → Ω → E} (hf : MartingaleOnCover
     gcongr
     simpa using NNReal.rpow_le_rpow_of_exponent_le one_le_two (inv_le_one_of_one_le₀ hq)
   calc eLorentzNorm (fun ω ↦ z ω (f a ω) + ∑ j ∈ Ioc a b, v j ω (f j ω - f (j - 1) ω)) 1 ∞ μ
-      = eLorentzNorm (fun ω ↦ z ω (f a ω) + ∑ j ∈ Ioc a b, v' j ω (f j ω - f (j - 1) ω)) 1 ∞ μ :=
-        (eLorentzNorm_congr_ae (transform_ae_eq hv'v hf a b)).symm
+      = eLorentzNorm (fun ω ↦ z ω (g a ω) + ∑ j ∈ Ioc a b, v' j ω (g j ω - g (j - 1) ω)) 1 ∞ μ := by
+        refine eLorentzNorm_congr_ae ?_
+        filter_upwards [ae_all_iff.2 hfg, transform_ae_eq hv'v hg a b] with ω hω hω'
+        simp only [hω]
+        exact hω'.symm
     _ = eLorentzNorm (fun ω ↦ z ω (f' 0 ω) + ∑ k ∈ range n,
           v' (a + ((k + 1 : ℕ) : ℤ)) ω (f' (k + 1) ω - f' k ω)) 1 ∞ μ := by
         rw [← hn]
         exact (congrArg (eLorentzNorm · 1 ∞ μ) (funext (transform_shift_eq z v' hf'f))).symm
-    _ ≤ (18 * K + 8 * L) * eLpNorm (f (min (a + n) b)) 1 μ := h
+    _ ≤ (18 * K + 8 * L) * eLpNorm (g (min (a + n) b)) 1 μ := h
     _ ≤ (18 * K + 8 * (2 * K)) * eLpNorm (f b) 1 μ := by
-        rw [hn, min_self]
+        rw [hn, min_self, eLpNorm_congr_ae (hfg b).symm]
         gcongr
         exact_mod_cast hL2
     _ = 34 * K * eLpNorm (f b) 1 μ := by ring

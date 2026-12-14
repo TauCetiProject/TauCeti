@@ -43,8 +43,8 @@ the whole filtration.
 
 * `MeasureTheory.Martingale.eLorentzNorm_transform_le`: the weak `L¹` bound.
 
-The form for windows of a filtration indexed by `ℤ`, with normalized coefficients and constant
-`34 K`, is `TauCeti.MartingaleOnCover.eLorentzNorm_transform_le` in
+The form for windows of a filtration indexed by `ℤ`, for arbitrary predictable coefficients and
+with constant `34 K`, is `TauCeti.MartingaleOnCover.eLorentzNorm_transform_le` in
 `TauCeti.Probability.Martingale.Transform.WeakOne.TwoSided`.
 
 ## Implementation notes
