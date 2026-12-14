@@ -31,8 +31,9 @@ Taking `z` to be the supremum of all finite central projections of `M` gives the
 **finite/properly infinite decomposition**
 (`VonNeumannAlgebra.existsUnique_isCentralProjection_isFiniteProjection`): there is a unique
 central projection `z` such that `z` is finite, so that the summand `zM` is a finite von Neumann
-algebra, and `1 - z` is properly infinite, meaning that no nonzero central cut-down
-`w (1 - z)` of it is finite. No countability assumption is made.
+algebra, and `1 - z` is properly infinite (`VonNeumannAlgebra.IsProperlyInfiniteProjection`),
+meaning that no nonzero central cut-down `w (1 - z)` of it is finite. No countability assumption is
+made.
 
 ## Main declarations
 
@@ -45,7 +46,10 @@ algebra, and `1 - z` is properly infinite, meaning that no nonzero central cut-d
 * `VonNeumannAlgebra.IsFiniteProjection.of_le`,
   `VonNeumannAlgebra.IsFiniteProjection.of_projectionEquivalent`,
   `VonNeumannAlgebra.IsFiniteProjection.of_projectionSubequivalent`: permanence properties.
+* `VonNeumannAlgebra.IsFiniteProjection.mul_left`, `VonNeumannAlgebra.IsFiniteProjection.mul_right`:
+  central cut-downs of finite projections.
 * `VonNeumannAlgebra.isFiniteProjection_iSup`: suprema of finite central projections.
+* `VonNeumannAlgebra.IsProperlyInfiniteProjection`: properly infinite projections of `M`.
 * `VonNeumannAlgebra.existsUnique_isCentralProjection_isFiniteProjection`: the finite/properly
   infinite decomposition.
 
@@ -182,6 +186,13 @@ theorem mul_left (hp : M.IsFiniteProjection p) {z : H →L[ℂ] H} (hz : M.IsCen
     (hzp.le_iff_mul_eq_left hp.isStarProjection).2 <| by
       rw [mul_assoc, hp.isStarProjection.isIdempotentElem.eq]
 
+/-- Cutting a finite projection down by a central projection, on the right, gives a finite
+projection. -/
+theorem mul_right (hp : M.IsFiniteProjection p) {z : H →L[ℂ] H} (hz : M.IsCentralProjection z) :
+    M.IsFiniteProjection (p * z) := by
+  rw [← (hz.commute hp.mem).eq]
+  exact hp.mul_left hz
+
 end IsFiniteProjection
 
 /-- Every projection of a finite von Neumann algebra is finite. -/
@@ -215,13 +226,45 @@ theorem isFiniteProjection_iSup {ι : Sort*} (z : ι → M.Projection)
     exact heq
   exact le_antisymm hle (Projection.coe_le_coe.2 (iSup_le hzf))
 
+/-- A projection `p` of `M` is **properly infinite** (in the sense of Murray and von Neumann) if
+none of its nonzero central cut-downs is finite: every central projection `z` of `M` with `z * p`
+finite has `z * p = 0`. This is the central notion of Kadison–Ringrose, distinct as a
+definition from the C⋆-algebraic `TauCeti.IsProperlyInfiniteProjection`, which asks for two
+orthogonal subprojections equivalent to `p`. -/
+def IsProperlyInfiniteProjection (M : VonNeumannAlgebra H) (p : H →L[ℂ] H) : Prop :=
+  IsStarProjection p ∧ p ∈ M ∧
+    ∀ z, M.IsCentralProjection z → M.IsFiniteProjection (z * p) → z * p = 0
+
+/-- Unfold the definition of a properly infinite projection. -/
+theorem isProperlyInfiniteProjection_iff :
+    M.IsProperlyInfiniteProjection p ↔ IsStarProjection p ∧ p ∈ M ∧
+      ∀ z, M.IsCentralProjection z → M.IsFiniteProjection (z * p) → z * p = 0 :=
+  Iff.rfl
+
+namespace IsProperlyInfiniteProjection
+
+/-- A properly infinite projection is a star projection. -/
+theorem isStarProjection (hp : M.IsProperlyInfiniteProjection p) : IsStarProjection p :=
+  hp.1
+
+/-- A properly infinite projection of `M` belongs to `M`. -/
+theorem mem (hp : M.IsProperlyInfiniteProjection p) : p ∈ M :=
+  hp.2.1
+
+/-- A finite central cut-down of a properly infinite projection is zero. -/
+theorem mul_left_eq_zero (hp : M.IsProperlyInfiniteProjection p) {z : H →L[ℂ] H}
+    (hz : M.IsCentralProjection z) (hzp : M.IsFiniteProjection (z * p)) : z * p = 0 :=
+  hp.2.2 z hz hzp
+
+end IsProperlyInfiniteProjection
+
 /-- **The finite/properly infinite decomposition.** A von Neumann algebra `M` has a unique central
 projection `z` such that `z` is a finite projection and `1 - z` is properly infinite: every central
 cut-down `w * (1 - z)` that is finite is zero. In other words, the central summand `zM` is finite
 and `(1 - z)M` has no nonzero finite central summand. -/
 theorem existsUnique_isCentralProjection_isFiniteProjection (M : VonNeumannAlgebra H) :
     ∃! z, M.IsCentralProjection z ∧ M.IsFiniteProjection z ∧
-      ∀ w, M.IsCentralProjection w → M.IsFiniteProjection (w * (1 - z)) → w * (1 - z) = 0 := by
+      M.IsProperlyInfiniteProjection (1 - z) := by
   have hle : M ⊓ M.commutant ≤ M := inf_le_left
   -- `z` is the supremum, in the projection lattice of the center, of the finite central
   -- projections.
@@ -235,8 +278,8 @@ theorem existsUnique_isCentralProjection_isFiniteProjection (M : VonNeumannAlgeb
         w.val.isCentralProjection)
       fun w ↦ by simpa only [Projection.coe_inclusion] using w.property
     rwa [← Projection.inclusion_iSup, Projection.coe_inclusion] at this
-  have hzinf (w : H →L[ℂ] H) (hw : M.IsCentralProjection w)
-      (hwf : M.IsFiniteProjection (w * (1 - z))) : w * (1 - z) = 0 := by
+  have hzinf : M.IsProperlyInfiniteProjection (1 - z) := by
+    refine ⟨hzc.one_sub.isStarProjection, hzc.one_sub.mem, fun w hw hwf ↦ ?_⟩
     have hwz := hw.mul hzc.one_sub
     obtain ⟨c, hc⟩ := isCentralProjection_iff_exists_projection.1 hwz
     have hcz : c ≤ z :=
@@ -248,14 +291,9 @@ theorem existsUnique_isCentralProjection_isFiniteProjection (M : VonNeumannAlgeb
   refine ⟨z, ⟨hzc, hzf, hzinf⟩, fun z' ⟨hz'c, hz'f, hz'inf⟩ ↦ ?_⟩
   -- Each of `z (1 - z')` and `z' (1 - z)` is a finite central cut-down of a properly infinite
   -- projection, hence zero.
-  have h₁ : (z : H →L[ℂ] H) * (1 - z') = 0 := by
-    refine hz'inf z hzc ?_
-    rw [← (hz'c.one_sub.commute hzc.mem).eq]
-    exact hzf.mul_left hz'c.one_sub
-  have h₂ : z' * (1 - z) = 0 := by
-    refine hzinf z' hz'c ?_
-    rw [← (hzc.one_sub.commute hz'c.mem).eq]
-    exact hz'f.mul_left hzc.one_sub
+  have h₁ : (z : H →L[ℂ] H) * (1 - z') = 0 :=
+    hz'inf.mul_left_eq_zero hzc (hzf.mul_right hz'c.one_sub)
+  have h₂ : z' * (1 - z) = 0 := hzinf.mul_left_eq_zero hz'c (hz'f.mul_right hzc.one_sub)
   rw [mul_sub, mul_one, sub_eq_zero] at h₁ h₂
   rw [h₂, ← (hzc.commute hz'c.mem).eq, ← h₁]
 
