@@ -179,10 +179,7 @@ theorem ae_tendsto_spectralMeasure_sampleCovariance_iff_tendsto_expected
       (Matrix.isHermitian_sampleCovariance _)) atTop (𝓝 μ)) ↔
       Tendsto (fun m ↦ expectedCovarianceSpectralMeasure (hX m)) atTop (𝓝 μ) := by
   refine ⟨tendsto_expectedCovarianceSpectralMeasure_of_ae_tendsto hX, fun hμ ↦ ?_⟩
-  let C : Set ℝ := {x | ContinuousAt (cdf (μ : Measure ℝ)) x}
-  have hC : Dense C := by
-    simpa only [C, Set.compl_ofPred, not_not] using
-      ((cdf (μ : Measure ℝ)).mono.countable_not_continuousAt).dense_compl ℝ
+  obtain ⟨C, hC, hlim⟩ := ProbabilityMeasure.exists_dense_tendsto_cdf_of_tendsto hμ
   obtain ⟨D, hDC, hDcount, hCD⟩ :=
     (TopologicalSpace.IsSeparable.of_separableSpace C).exists_countable_dense_subset
   have hD : Dense D := fun x ↦ closure_minimal hCD isClosed_closure (hC x)
@@ -190,8 +187,7 @@ theorem ae_tendsto_spectralMeasure_sampleCovariance_iff_tendsto_expected
     ae_tendsto_cdf_sampleCovariance_sub_expected hX hind hdim x)] with ω hω
   apply ProbabilityMeasure.tendsto_of_tendsto_cdf_of_dense hD
   intro x hx
-  have hmean := ProbabilityMeasure.tendsto_cdf_of_tendsto_of_continuousAt hμ (hDC hx)
-  simpa only [sub_add_cancel, zero_add] using (hω x hx).add hmean
+  simpa only [sub_add_cancel, zero_add] using (hω x hx).add (hlim x (hDC hx))
 
 end Sequence
 

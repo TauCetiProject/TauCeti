@@ -1153,11 +1153,9 @@ theorem quantile_map_volume_Ioo_ae {f : ℝ → ℝ} (hf : MonotoneOn f (Ioo 0 1
   have hcdf (x : ℝ) : ENNReal.ofReal (cdf ν x) = volume (f ⁻¹' Iic x ∩ Ioo 0 1) := by
     rw [ofReal_cdf, map_apply_of_aemeasurable hfm measurableSet_Iic,
       restrict_apply' measurableSet_Ioo]
-  refine (ae_restrict_iff' measurableSet_Ioo).2 ?_
-  filter_upwards [hf.countable_not_continuousWithinAt.ae_notMem volume] with t hct ht
-  have hc : ContinuousAt f t := by
-    by_contra h
-    exact hct ⟨ht, fun h' ↦ h (h'.continuousAt (Ioo_mem_nhds ht.1 ht.2))⟩
+  filter_upwards [ae_restrict_mem measurableSet_Ioo,
+    hf.ae_continuousWithinAt measurableSet_Ioo volume] with t ht hcont
+  have hc : ContinuousAt f t := hcont.continuousAt (Ioo_mem_nhds ht.1 ht.2)
   refine le_antisymm ((quantile_le_iff ν ht.1 ht.2).2 ?_) (le_of_forall_lt fun x hx ↦ ?_)
   · -- Every level in `(0, t]` is sent at most to `f t`.
     rw [← ENNReal.ofReal_le_ofReal_iff (cdf_nonneg ν _), hcdf]

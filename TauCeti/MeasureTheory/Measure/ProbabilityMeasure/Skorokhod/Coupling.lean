@@ -96,36 +96,30 @@ theorem exists_jointLaw_tendsto_ae_of_tendsto
   obtain ⟨D, hD, hcdf⟩ := exists_dense_tendsto_cdf_of_tendsto hlim
   let μ : Measure ℝ := volume.restrict (Ioo 0 1)
   have : IsProbabilityMeasure μ := ⟨by simp [μ]⟩
-  let U : ℕ → ℝ → ℝ := fun n => ((P n).map g : Measure ℝ).quantile
-  let V : ℝ → ℝ := (Q.map g : Measure ℝ).quantile
-  let Φ : ℝ → S × (ℕ → S) := fun u => (hg.invFun (V u), fun n => hg.invFun (U n u))
-  have hΦ : Measurable Φ := by
-    apply Measurable.prodMk (hg.measurable_invFun.comp (Measure.measurable_quantile _))
-    apply Measurable.of_eval
-    intro n
-    exact hg.measurable_invFun.comp (Measure.measurable_quantile _)
+  let X (ν : ProbabilityMeasure S) : ℝ → S := hg.invFun ∘ (ν.map g : Measure ℝ).quantile
+  have hX (ν : ProbabilityMeasure S) : MeasurePreserving (X ν) μ (ν : Measure S) := by
+    have hmap : (ν : Measure S).map g = (ν.map g : Measure ℝ) := by
+      simp only [ProbabilityMeasure.toMeasure_map]
+    simpa only [X, μ, MeasurableEmbedding.mod0MeasureIso_invFun] using
+      (hg.mod0MeasureIso hmap).measurePreserving_invFun.comp
+        (Measure.measurePreserving_quantile (ν.map g : Measure ℝ))
+  let Φ : ℝ → S × (ℕ → S) := fun u ↦ (X Q u, fun n ↦ X (P n) u)
+  have hΦ : Measurable Φ :=
+    (hX Q).measurable.prodMk (Measurable.of_eval fun n ↦ (hX (P n)).measurable)
   let γ := μ.toProbabilityMeasure.map Φ
-  have hUlaw (n : ℕ) : μ.map (U n) = Measure.map g (P n : Measure S) := by
-    simpa only [U, μ, ProbabilityMeasure.toMeasure_map] using
-      (Measure.map_quantile_volume_Ioo ((P n).map g : Measure ℝ))
-  have hVlaw : μ.map V = Measure.map g (Q : Measure S) := by
-    simpa only [V, μ, ProbabilityMeasure.toMeasure_map] using
-      (Measure.map_quantile_volume_Ioo (Q.map g : Measure ℝ))
-  have hconv : ∀ᵐ u ∂μ, Tendsto (fun n => hg.invFun (U n u)) atTop
-      (𝓝 (hg.invFun (V u))) := by
-    simpa only [U, V, μ] using ae_tendsto_invFun_quantile g hg hreflect P Q hD hcdf
+  have hconv : ∀ᵐ u ∂μ, Tendsto (fun n => X (P n) u) atTop (𝓝 (X Q u)) := by
+    simpa only [X, Function.comp_apply, μ] using
+      ae_tendsto_invFun_quantile g hg hreflect P Q hD hcdf
   have hγ : (γ : Measure (S × (ℕ → S))) = μ.map Φ := by
     simp only [γ, ProbabilityMeasure.toMeasure_map, Measure.coe_toProbabilityMeasure]
   refine ⟨γ, ?_, ?_, ?_⟩
   · rw [hγ, Measure.map_map measurable_fst hΦ]
-    exact MeasurableEmbedding.map_invFun_of_map_eq hg μ Q
-      (Measure.measurable_quantile _).aemeasurable hVlaw
+    simpa only [Φ, Function.comp_def] using (hX Q).map_eq
   · intro n
     have hn : Measurable (fun p : S × (ℕ → S) => p.2 n) :=
       (measurable_pi_apply n).comp measurable_snd
     rw [hγ, Measure.map_map hn hΦ]
-    exact MeasurableEmbedding.map_invFun_of_map_eq hg μ (P n)
-      (Measure.measurable_quantile _).aemeasurable (hUlaw n)
+    simpa only [Φ, Function.comp_def] using (hX (P n)).map_eq
   · have hmeas : MeasurableSet {p : S × (ℕ → S) | Tendsto p.2 atTop (𝓝 p.1)} :=
       measurableSet_tendsto_fun
         (fun n => (measurable_pi_apply n).comp measurable_snd) measurable_fst
