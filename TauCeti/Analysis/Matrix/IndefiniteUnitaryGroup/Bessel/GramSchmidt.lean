@@ -153,17 +153,15 @@ private theorem inner_gramSchmidt_last_eq_zero_of_star_ne {ϱ : ℕ} (hNs : star
       simp only [gradedBesselFrameVector_apply, gradedBesselFrameIndex_apply, Fin.castLE_mk,
         ← Subgroup.coe_inv]
       rw [h0, zero_mul]
-  suffices ∀ i : Fin ((2 * ϱ + 1 + 1) / 2), (i : ℕ) < ϱ →
-      ⟪gramSchmidt 𝕜 (gradedBesselFrameVector y) i,
-        gradedBesselFrameVector y ⟨ϱ, by omega⟩⟫_𝕜 = 0 from this ⟨a, by omega⟩ a.isLt
-  intro i
-  induction i using WellFoundedLT.induction with
-  | ind i ih =>
-    intro hi
-    have hgs := eq_sub_of_add_eq (gramSchmidt_def'' 𝕜 (gradedBesselFrameVector y) i).symm
-    rw [hgs, inner_sub_left, hv i hi, zero_sub, neg_eq_zero, sum_inner]
-    refine Finset.sum_eq_zero fun j hj ↦ ?_
-    rw [inner_smul_left, ih j (mem_Iio.mp hj) ((Fin.lt_def.mp (mem_Iio.mp hj)).trans hi), mul_zero]
+  have hle : Submodule.span 𝕜
+      (gradedBesselFrameVector y '' Set.Iic (⟨a, by omega⟩ : Fin ((2 * ϱ + 1 + 1) / 2))) ≤
+      (𝕜 ∙ gradedBesselFrameVector y ⟨ϱ, by omega⟩)ᗮ := by
+    refine Submodule.span_le.mpr ?_
+    rintro _ ⟨j, hj, rfl⟩
+    exact Submodule.mem_orthogonal_singleton_iff_inner_left.mpr
+      (hv j (lt_of_le_of_lt (Fin.le_def.mp hj) a.isLt))
+  exact Submodule.mem_orthogonal_singleton_iff_inner_left.mp
+    (hle (gramSchmidt_mem_span 𝕜 (gradedBesselFrameVector y) le_rfl))
 
 /-- For an odd string of length `2 * ϱ + 1` with `N ≠ 0`, some element of the unipotent Bessel
 group carries the Bessel frame of `y` to its unnormalized Gram–Schmidt residuals. -/
