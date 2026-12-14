@@ -23,7 +23,8 @@ The bound is attained by the equations `x i = s` with `s ∈ S i` different from
 The proof is the polynomial method. If there were fewer equations, the polynomial
 `Q(u) * ∏ j, (a j ⬝ᵥ X - b j) - L(u) * ∏ i, ∏ s ∈ S i \ {u i}, (X i - s)`, where `L(u)` and
 `Q(u)` are the (nonzero) values of the two products at `u`, so that it vanishes at `u`, would
-have total degree `∑ i, (#(S i) - 1)` and a nonzero
+have total degree `∑ i, (#(S i) - 1)` and the nonzero coefficient `-L(u)` at
+`∏ i, X i ^ (#(S i) - 1)`, coming from the second product only. The
 Combinatorial Nullstellensatz then gives a point of the grid where it does not vanish; that point
 is not `u`, so it satisfies some equation and differs from `u` in some coordinate, and both
 products vanish there.
@@ -46,9 +47,7 @@ open Finset MvPolynomial
 
 namespace TauCeti
 
-variable {σ : Type*} [Fintype σ]
-
-variable {F : Type*} [CommRing F] [IsDomain F] {ι : Type*} [Fintype ι] [DecidableEq σ]
+variable {σ : Type*} [Fintype σ] {F : Type*} [CommRing F] [IsDomain F] {ι : Type*} [Fintype ι] [DecidableEq σ]
 
 /-- **The theorem of Alon and Füredi**: if the solution sets of the affine equations
 `a j ⬝ᵥ x = b j`, `j : ι`, cover every point of the grid `∏ S i` except the point `u` of the grid,
@@ -79,11 +78,11 @@ theorem sum_card_sub_one_le_card_of_covers (S : σ → Finset F) (u : σ → F)
     simp only [hdegT, T, card_erase_of_mem (hu _)]
   have hLdeg : L.totalDegree < t.degree := by
     refine hdegt ▸ ((totalDegree_finsetProd _ _).trans ?_).trans_lt hlt
-    exact (sum_le_sum fun j _ ↦ totalDegree_sum_C_mul_X_sub_C_le _ _).trans (by simp)
-  have hQdeg : Q.totalDegree ≤ t.degree := hdegT ▸ totalDegree_prod_prod_X_sub_C_le T
+    exact (sum_le_sum fun j _ ↦ totalDegree_sum_C_mul_X_sub_C_le _ _ _).trans (by simp)
+  have hQdeg : Q.totalDegree ≤ t.degree := hdegT ▸ totalDegree_prod_prod_X_sub_C_le univ T
   set P : MvPolynomial σ F := C (eval u Q) * L - C (eval u L) * Q
   have hcoeff : P.coeff t ≠ 0 := by
-    have hcQ : Q.coeff t = 1 := coeff_prod_prod_X_sub_C T
+    have hcQ : Q.coeff t = 1 := coeff_prod_prod_X_sub_C univ T
     simpa [P, coeff_C_mul, coeff_eq_zero_of_totalDegree_lt hLdeg, hcQ] using hLu
   have hdeg : P.totalDegree = t.degree := by
     refine le_antisymm ((totalDegree_sub _ _).trans (max_le ?_ ?_)) ?_
