@@ -6,9 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Normed.Affine.Convex
-public import Mathlib.LinearAlgebra.AffineSpace.FiniteDimensional
-
-import TauCeti.LinearAlgebra.AffineSpace.Independent
+public import TauCeti.LinearAlgebra.AffineSpace.FiniteDimensional
 
 /-!
 # Simplex neighbourhoods in a closed half-space
@@ -78,8 +76,8 @@ private theorem convexHull_insert_mem_nhdsWithin {ℓ : E →L[ℝ] ℝ} {v : E}
     have h1t : (1 - t) * (1 - t)⁻¹ = 1 := mul_inv_cancel₀ (by linarith)
     have htδ : t * δ = ℓ y - c := div_mul_cancel₀ _ hδ.ne'
     have hFy : (F y : E) = (1 - t)⁻¹ • ((y - x) - (ℓ y - c) • v) := by
-      rw [show y - x - (ℓ y - c) • v = y - ℓ y • v - (x - c • v) by module]
       simp [F, P, ContinuousLinearMap.coe_codRestrict_apply, hx, ← ht]
+      module
     rw [hFy, smul_add (1 - t), smul_smul, h1t, one_smul, smul_add t, smul_smul, htδ]
     module
   have hmem := convex_convexHull ℝ (insert (x + δ • v)
@@ -87,43 +85,6 @@ private theorem convexHull_insert_mem_nhdsWithin {ℓ : E →L[ℝ] ℝ} {v : E}
     (subset_convexHull ℝ _ (mem_insert_of_mem _ (mem_image_of_mem _ hyF)))
     (subset_convexHull ℝ _ (mem_insert _ _)) (a := 1 - t) (b := t) (by linarith) ht0 (by ring)
   rwa [← hy] at hmem
-
-/-- The cone on a translate `x + b₀` of an affine basis `b₀` of the hyperplane direction `ker ℓ`,
-with apex `x + δ • v` off the hyperplane, is spanned by an affine basis of `E`. -/
-private theorem exists_affineBasis_range_eq_insert {ℓ : E →L[ℝ] ℝ} {v : E} (hv : ℓ v = 1)
-    (x : E) {δ : ℝ} (hδ : δ ≠ 0)
-    (b₀ : AffineBasis (Fin (finrank ℝ (LinearMap.ker (ℓ : E →ₗ[ℝ] ℝ)) + 1)) ℝ
-      (LinearMap.ker (ℓ : E →ₗ[ℝ] ℝ))) :
-    ∃ b : AffineBasis (Fin (finrank ℝ E + 1)) ℝ E, range b =
-      insert (x + δ • v) ((fun w : LinearMap.ker (ℓ : E →ₗ[ℝ] ℝ) => x + (w : E)) '' range b₀) := by
-  have hdim : finrank ℝ (LinearMap.ker (ℓ : E →ₗ[ℝ] ℝ)) + 1 + 1 = finrank ℝ E + 1 := by
-    have h := LinearMap.finrank_range_add_finrank_ker (ℓ : E →ₗ[ℝ] ℝ)
-    rw [LinearMap.range_eq_top.2 fun t => ⟨t • v, by simp [hv]⟩, finrank_top,
-      finrank_self] at h
-    omega
-  let W : Submodule ℝ E := LinearMap.ker (ℓ : E →ₗ[ℝ] ℝ)
-  -- The translation `w ↦ x + w` of the hyperplane direction onto the hyperplane through `x`.
-  let f : W →ᵃ[ℝ] E := AffineMap.const ℝ W x + W.subtype.toAffineMap
-  have hf (w : W) : f w = x + w := rfl
-  set q : Fin (finrank ℝ W + 1 + 1) → E := Fin.cons (x + δ • v) (f ∘ b₀) with hq
-  have hind : AffineIndependent ℝ q := by
-    refine affineIndependent_fin_cons.2 ⟨?_, fun hspan => ?_⟩
-    · exact b₀.ind.map' f fun w w' h => Subtype.ext (by simpa [hf] using h)
-    · -- The base lies in the affine hyperplane `x + W`, while the apex does not.
-      have hle : affineSpan ℝ (range (f ∘ b₀)) ≤ AffineSubspace.mk' x W := by
-        rw [affineSpan_le]
-        rintro _ ⟨i, rfl⟩
-        simp [AffineSubspace.mem_mk', hf]
-      have := hle hspan
-      simp [AffineSubspace.mem_mk', W, hv, hδ] at this
-  have htot : affineSpan ℝ (range q) = ⊤ :=
-    hind.affineSpan_eq_top_iff_card_eq_finrank_add_one.2 (by simpa using hdim)
-  -- Mathlib has no `AffineBasis.coe_mk`; the coercion of the structure literal is `q`.
-  let b : AffineBasis (Fin (finrank ℝ W + 1 + 1)) ℝ E := ⟨q, hind, htot⟩
-  have hbq : ⇑b = q := rfl
-  refine ⟨b.reindex (finCongr hdim), ?_⟩
-  rw [AffineBasis.coe_reindex, EquivLike.range_comp, hbq, hq, Fin.range_cons, range_comp]
-  rfl
 
 /-- The boundary case of `TauCeti.exists_convexHull_affineBasis_mem_nhdsWithin_setOf_le`: at a
 point of the hyperplane `ℓ = c`, the simplex is the cone on a small simplex of the hyperplane

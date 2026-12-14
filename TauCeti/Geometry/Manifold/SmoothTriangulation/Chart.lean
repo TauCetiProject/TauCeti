@@ -8,8 +8,6 @@ module
 public import TauCeti.Geometry.Manifold.SmoothTriangulation.Secant
 public import TauCeti.Analysis.Normed.Affine.HalfSpace
 
-import Mathlib.Analysis.Normed.Affine.Convex
-
 /-!
 # Immersed simplices in charts
 
