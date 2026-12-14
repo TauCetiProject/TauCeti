@@ -296,7 +296,7 @@ theorem implicitEuler_defect_le [CompleteSpace E] {y : ℝ → E} {a b t h : ℝ
         gcongr
       _ = M₂ * h ^ 2 / 2 + h * L * ‖D‖ := by ring
   refine (le_div_of_le_add_mul hL hle).trans_eq ?_
-  rw [div_div, mul_comm]
+  rw [div_div]
 
 /-- **The global error of the implicit Euler method.** On a complete space, let `y` solve
 `y' = f (t, y)` on `[a, b]`, let `f` be `L`-Lipschitz in the state and let `y'` be `M₂`-Lipschitz
@@ -317,9 +317,8 @@ theorem implicitEuler_error_le [CompleteSpace E] {y : ℝ → E} {a b : ℝ} {M�
     (fun t s ht hs hsh hts ↦ by
       have hsL : s * L ≤ hmax * L := by gcongr
       refine (implicitEuler_defect_le hy hf hM₂ ht hs hts (hsL.trans_lt hsmall)).trans ?_
-      rw [div_mul_eq_mul_div, mul_comm (M₂ : ℝ), div_le_div_iff₀ (by nlinarith) (by positivity)]
-      have : 0 ≤ M₂ * s ^ 2 := by positivity
-      nlinarith) hn
+      rw [div_mul_eq_mul_div, mul_comm (M₂ : ℝ)]
+      gcongr) hn
   convert herr using 2
   · simp only [Fin.sum_univ_one, implicitEuler_b, Matrix.cons_val_fin_one, abs_one, mul_one]
   · ring
