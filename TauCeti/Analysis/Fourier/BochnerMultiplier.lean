@@ -11,10 +11,9 @@ import Mathlib.MeasureTheory.Function.LpSpace.Basic
 import Mathlib.MeasureTheory.Group.Integral
 import Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar
 import TauCeti.Analysis.Fourier.Continuous
-import TauCeti.Analysis.InnerProductSpace.Adjoint
-import TauCeti.MeasureTheory.Function.Lp.Dilation
 import TauCeti.MeasureTheory.Function.Lp.Translation
 import TauCeti.MeasureTheory.Function.StronglyMeasurable.Caratheodory
+import TauCeti.MeasureTheory.Integral.Bochner.Affine
 
 /-!
 # Fourier multipliers on Bochner spaces
@@ -29,8 +28,8 @@ estimate `‖𝓕⁻ (ξ ↦ m ξ (a ξ))‖_p ≤ C ‖𝓕⁻ a‖_p` on every
 
 The symbol is only asked to be essentially bounded in operator norm and almost everywhere strongly
 measurable on each vector, which is weaker than strong measurability in operator norm when `X` is
-not separable. Because of this, the product `ξ ↦ m ξ (a ξ)` with integrable data is also asked to
-be integrable as part of the bound.
+not separable. The bound also records, as a field, that the product `ξ ↦ m ξ (a ξ)` with
+integrable data is integrable.
 
 ## Main declarations
 
@@ -55,7 +54,8 @@ be integrable as part of the bound.
   norm. On the physical side these are a modulation, a translation, and a linear change of
   variables.
 
-The three invariances rest on how these operations act on the inverse Fourier transform in `Lᵖ`:
+The three invariances rest on how these operations act on the inverse Fourier transform in `Lᵖ`,
+proved in `TauCeti.Analysis.Fourier.ChangeOfVariables`:
 translating `f` multiplies `𝓕⁻ f` by a character and so preserves its `Lᵖ` seminorm
 (`TauCeti.eLpNorm_fourierInv_comp_sub_const`), multiplying `f` by `𝐞 ⟪·, c⟫` translates `𝓕⁻ f`
 (`TauCeti.fourierInv_fourierChar_smul`), and precomposing `f` with a linear automorphism `A`
@@ -79,92 +79,6 @@ variable {V X Y Z : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [Fin
   [MeasurableSpace V] [BorelSpace V]
   [NormedAddCommGroup X] [NormedSpace ℂ X] [NormedAddCommGroup Y] [NormedSpace ℂ Y]
   [NormedAddCommGroup Z] [NormedSpace ℂ Z]
-
-/-! ### Translations and linear changes of variables of inverse Fourier transforms in `Lᵖ` -/
-
-section FourierInv
-
-/-- Translating a function does not change whether its inverse Fourier transform is almost
-everywhere strongly measurable: the transform is only multiplied by the character `𝐞 ⟪a, ·⟫`. -/
-private theorem aestronglyMeasurable_fourierInv_comp_sub_const_iff {f : V → X} (a : V) :
-    AEStronglyMeasurable (𝓕⁻ fun ξ ↦ f (ξ - a)) volume ↔ AEStronglyMeasurable (𝓕⁻ f) volume := by
-  have key (g : V → X) (b : V) (hg : AEStronglyMeasurable (𝓕⁻ g) volume) :
-      AEStronglyMeasurable (𝓕⁻ fun ξ ↦ g (ξ - b)) volume := by
-    have h : (𝓕⁻ fun ξ ↦ g (ξ - b)) = fun x ↦ 𝐞 ⟪b, x⟫ • 𝓕⁻ g x :=
-      funext (fourierInv_comp_sub_const g b)
-    rw [h]
-    exact (Real.continuous_fourierChar.comp (continuous_const.inner continuous_id)
-      ).aestronglyMeasurable.smul hg
-  refine ⟨fun h ↦ ?_, key f a⟩
-  simpa using key _ (-a) h
-
-/-- Translating a function does not change the `Lᵖ` seminorm of its inverse Fourier transform:
-`‖𝓕⁻ (f (· - a))‖_p = ‖𝓕⁻ f‖_p`. -/
-theorem eLpNorm_fourierInv_comp_sub_const (f : V → X) (a : V) (p : ℝ≥0∞) :
-    eLpNorm (𝓕⁻ fun ξ ↦ f (ξ - a)) p volume = eLpNorm (𝓕⁻ f) p volume := by
-  by_cases hf : AEStronglyMeasurable (𝓕⁻ f) volume
-  · exact eLpNorm_congr_norm_ae ((aestronglyMeasurable_fourierInv_comp_sub_const_iff a).2 hf) hf
-      (.of_forall fun x ↦ by rw [fourierInv_comp_sub_const, Circle.norm_smul])
-  · rw [eLpNorm_of_not_aestronglyMeasurable hf, eLpNorm_of_not_aestronglyMeasurable
-      (mt (aestronglyMeasurable_fourierInv_comp_sub_const_iff a).1 hf)]
-
-/-- Translating a function preserves membership of its inverse Fourier transform in `Lᵖ`. -/
-theorem memLp_fourierInv_comp_sub_const_iff {f : V → X} (a : V) {p : ℝ≥0∞} :
-    MemLp (𝓕⁻ fun ξ ↦ f (ξ - a)) p volume ↔ MemLp (𝓕⁻ f) p volume := by
-  by_cases hf : AEStronglyMeasurable (𝓕⁻ f) volume
-  · exact memLp_congr_norm ((aestronglyMeasurable_fourierInv_comp_sub_const_iff a).2 hf) hf
-      (.of_forall fun x ↦ by rw [fourierInv_comp_sub_const, Circle.norm_smul])
-  · exact iff_of_false
-      (fun h ↦ hf ((aestronglyMeasurable_fourierInv_comp_sub_const_iff a).1 h.aestronglyMeasurable))
-      (fun h ↦ hf h.aestronglyMeasurable)
-
-/-- **Modulation and the inverse transform**: multiplying a function by the character `𝐞 ⟪·, c⟫`
-translates its inverse Fourier transform by `-c`, `𝓕⁻ (𝐞 ⟪·, c⟫ • f) x = 𝓕⁻ f (x + c)`. -/
-theorem fourierInv_fourierChar_smul (f : V → X) (c x : V) :
-    𝓕⁻ (fun ξ ↦ 𝐞 ⟪ξ, c⟫ • f ξ) x = 𝓕⁻ f (x + c) := by
-  rw [Real.fourierInv_eq_fourier_neg, fourier_fourierChar_smul, Real.fourierInv_eq_fourier_neg,
-    neg_add']
-
-/-- **Linear change of variables in the `Lᵖ` seminorm of the inverse Fourier transform:**
-precomposing a function with a linear automorphism `A` multiplies the `Lᵖ` seminorm of its inverse
-Fourier transform by `|det A| ^ (1 / p - 1)`. The exponent `1 / p` is `(1 / p).toReal`, which is
-`0` at `p = 0` and `p = ∞`. -/
-theorem eLpNorm_fourierInv_comp_continuousLinearEquiv (A : V ≃L[ℝ] V) (f : V → X) (p : ℝ≥0∞) :
-    eLpNorm (𝓕⁻ (f ∘ A)) p volume =
-      ENNReal.ofReal (|LinearMap.det (A : V →ₗ[ℝ] V)| ^ ((1 / p).toReal - 1)) *
-        eLpNorm (𝓕⁻ f) p volume := by
-  set d := LinearMap.det (A : V →ₗ[ℝ] V)
-  have hd : 0 < |d| := abs_pos.2 (LinearEquiv.isUnit_det' (A : V ≃ₗ[ℝ] V)).ne_zero
-  -- The frequency map `(A⁻¹)†` has determinant `d⁻¹`.
-  have hdet : LinearMap.det (A.symm.adjointEquiv : V →ₗ[ℝ] V) = d⁻¹ := by
-    rw [ContinuousLinearEquiv.det_adjointEquiv, star_trivial]
-    exact LinearEquiv.det_coe_symm (A : V ≃ₗ[ℝ] V)
-  have h : 𝓕⁻ (f ∘ A) = |d|⁻¹ • (𝓕⁻ f ∘ A.symm.adjointEquiv) := by
-    ext y
-    simp [A.fourierInv_comp, d]
-  rw [h, eLpNorm_const_smul, Measure.eLpNorm_comp_continuousLinearEquiv, hdet, inv_inv,
-    ← mul_assoc, Real.eNorm_of_nonneg (inv_nonneg.2 hd.le), ENNReal.ofReal_rpow_of_nonneg hd.le
-      ENNReal.toReal_nonneg, ← ENNReal.ofReal_mul (inv_nonneg.2 hd.le),
-    Real.rpow_sub hd, Real.rpow_one, inv_mul_eq_div]
-
-/-- Precomposing a function with a linear automorphism preserves membership of its inverse Fourier
-transform in `Lᵖ`. -/
-theorem memLp_fourierInv_comp_continuousLinearEquiv_iff (A : V ≃L[ℝ] V) {f : V → X}
-    {p : ℝ≥0∞} : MemLp (𝓕⁻ (f ∘ A)) p volume ↔ MemLp (𝓕⁻ f) p volume := by
-  -- Precomposition with a linear automorphism `B` multiplies `𝓕⁻ g` by a constant and
-  -- precomposes it with `(B⁻¹)†`.
-  have key (B : V ≃L[ℝ] V) (g : V → X) (hg : MemLp (𝓕⁻ g) p volume) :
-      MemLp (𝓕⁻ (g ∘ B)) p volume := by
-    have h : 𝓕⁻ (g ∘ B) =
-        |LinearMap.det (B : V →ₗ[ℝ] V)|⁻¹ • fun y ↦ 𝓕⁻ g (B.symm.adjointEquiv y) := by
-      ext y
-      simp [B.fourierInv_comp]
-    rw [h]
-    exact (hg.comp_continuousLinearEquiv _).const_smul _
-  refine ⟨fun h ↦ ?_, key A f⟩
-  simpa [Function.comp_def] using key A.symm _ h
-
-end FourierInv
 
 /-! ### Symbols -/
 
@@ -263,8 +177,7 @@ theorem mono {m : V → X →L[ℂ] Y} {C D : ℝ≥0} (h : FourierMultiplierBou
   eLpNorm_fourierInv_le ha hpa := (h.eLpNorm_fourierInv_le ha hpa).trans <|
     mul_le_mul_left (by exact_mod_cast hCD) _
 
-/-- A constant operator `T` is a Fourier multiplier on `Lᵖ` with bound `‖T‖`: it acts on every
-function by applying `T` to its values. -/
+/-- A constant operator `T` is a Fourier multiplier on `Lᵖ` with bound `‖T‖`. -/
 theorem const [CompleteSpace X] (T : X →L[ℂ] Y) :
     FourierMultiplierBound p (fun _ : V ↦ T) ‖T‖₊ := by
   by_cases hY : CompleteSpace Y
@@ -296,8 +209,10 @@ protected theorem add (hp : 1 ≤ p) {m n : V → X →L[ℂ] Y} {C D : ℝ≥0}
   have hsum {a : V → X} (ha : Integrable a) (hpa : MemLp (𝓕⁻ a) p) :
       (𝓕⁻ fun ξ ↦ (m + n) ξ (a ξ)) =
         (𝓕⁻ fun ξ ↦ m ξ (a ξ)) + 𝓕⁻ fun ξ ↦ n ξ (a ξ) := by
-    rw [← (hm.integrable_apply ha hpa).fourierInv_add (hn.integrable_apply ha hpa)]
-    rfl
+    have hfun : (fun ξ ↦ (m + n) ξ (a ξ)) = (fun ξ ↦ m ξ (a ξ)) + fun ξ ↦ n ξ (a ξ) := by
+      ext ξ
+      simp only [Pi.add_apply, add_apply]
+    rw [hfun, (hm.integrable_apply ha hpa).fourierInv_add (hn.integrable_apply ha hpa)]
   refine ⟨hm.isFourierSymbol.add hn.isFourierSymbol, fun {a} ha hpa ↦ ?_, fun {a} ha hpa ↦ ?_,
     fun {a} ha hpa ↦ ?_⟩
   · exact (hm.integrable_apply ha hpa).add (hn.integrable_apply ha hpa)
@@ -372,8 +287,8 @@ theorem comp_continuousLinearEquiv {m : V → X →L[ℂ] Y} {C : ℝ≥0}
   -- Test the bound for `m` on the data `a ∘ A⁻¹`.
   have htest {a : V → X} (ha : Integrable a) (hpa : MemLp (𝓕⁻ a) p) :
       Integrable (a ∘ A.symm) ∧ MemLp (𝓕⁻ (a ∘ A.symm)) p :=
-    ⟨memLp_one_iff_integrable.1 ((memLp_one_iff_integrable.2 ha).comp_continuousLinearEquiv
-      (μ := volume) A.symm), (memLp_fourierInv_comp_continuousLinearEquiv_iff A.symm).2 hpa⟩
+    ⟨ha.comp_linearEquiv (A.symm : V ≃ₗ[ℝ] V),
+      (memLp_fourierInv_comp_continuousLinearEquiv_iff A.symm).2 hpa⟩
   have hcomp (a : V → X) :
       (fun ξ ↦ (m ∘ A) ξ (a ξ)) = (fun η ↦ m η ((a ∘ A.symm) η)) ∘ A := by
     ext ξ
@@ -384,8 +299,8 @@ theorem comp_continuousLinearEquiv {m : V → X →L[ℂ] Y} {C : ℝ≥0}
     (Measure.LinearMap.quasiMeasurePreserving volume (A : V →ₗ[ℝ] V) hdet), fun {a} ha hpa ↦ ?_,
     fun {a} ha hpa ↦ ?_, fun {a} ha hpa ↦ ?_⟩
   · rw [hcomp]
-    exact memLp_one_iff_integrable.1 ((memLp_one_iff_integrable.2
-      (h.integrable_apply (htest ha hpa).1 (htest ha hpa).2)).comp_continuousLinearEquiv A)
+    exact (h.integrable_apply (htest ha hpa).1 (htest ha hpa).2).comp_linearEquiv
+      (A : V ≃ₗ[ℝ] V)
   · rw [hcomp, memLp_fourierInv_comp_continuousLinearEquiv_iff]
     exact h.memLp_fourierInv (htest ha hpa).1 (htest ha hpa).2
   · have hra : eLpNorm (𝓕⁻ a) p volume = ENNReal.ofReal
@@ -500,8 +415,7 @@ theorem fourierMultiplierNorm_fourierChar_smul (m : V → X →L[ℂ] Y) (c : V)
   refine le_antisymm (fourierMultiplierNorm_le_of_forall fun C hC ↦ hC.fourierChar_smul c)
     (fourierMultiplierNorm_le_of_forall fun C hC ↦ ?_)
   convert hC.fourierChar_smul (-c) using 2 with ξ
-  rw [smul_smul, ← Circle.coe_mul, ← AddChar.map_add_eq_mul, inner_neg_right, neg_add_cancel,
-    AddChar.map_zero_eq_one, Circle.coe_one, one_smul]
+  simp [smul_smul, ← Circle.coe_mul, ← AddChar.map_add_eq_mul]
 
 /-- **Invariance under linear changes of variables**: precomposing the symbol with a linear
 automorphism does not change the multiplier norm. -/
