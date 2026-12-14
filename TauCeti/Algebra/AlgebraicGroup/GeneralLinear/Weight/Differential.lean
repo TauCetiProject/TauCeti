@@ -72,6 +72,7 @@ theorem weightCocharacter_apply_X (w : Fin N → ℤ) (a b : Fin N) :
 /-- **The cocharacters of the diagonal torus of `GL_N` are the weight cocharacters**: the
 cocharacter `ψ` of the diagonal torus, followed by the inclusion into `GL_N`, is
 `t ↦ diag(t ^ w a)`, where `w a` is the pairing of `ψ` with the `a`-th coordinate character. -/
+@[simp]
 theorem cocharacter_diagonalTorusCoordinateMap
     (ψ : Multiplicative (ULift.{u} (Fin N) →₀ ℤ) →* Multiplicative ℤ) :
     (diagonalTorusCoordinateMap (R := R) (N := N)).hom.cocharacter ψ =

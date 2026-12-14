@@ -19,9 +19,9 @@ import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Cocharacter
 
 Let `k` be a field, `T` the diagonal torus of `GLₙ` and `U⁺` the group of upper unitriangular
 matrices. A **highest weight vector** of weight `x` of a representation `V` of `GLₙ`, a comodule
-over the coordinate Hopf algebra, is a vector of weight `x` for `T` fixed by `U⁺`: its coaction
-`∑ v₀ ⊗ v₁` restricts to `v ⊗ x` on `T` and to `v ⊗ 1` on `U⁺`. No dominance or finiteness
-hypothesis is made, and `V` may be infinite-dimensional.
+over the coordinate Hopf algebra, is a nonzero vector `v` of weight `x` for `T` fixed by `U⁺`: its
+coaction `∑ v₀ ⊗ v₁` restricts to `v ⊗ x` on `T` and to `v ⊗ 1` on `U⁺`. No dominance or
+finiteness hypothesis is made, and `V` may be infinite-dimensional.
 
 This file proves the uniqueness half of the classification of the simple representations of `GLₙ`
 by their highest weights, over an arbitrary field:
@@ -33,7 +33,9 @@ by their highest weights, over an arbitrary field:
   (`TauCeti.GeneralLinear.weightSpace_diagonalTorus_eq_span_singleton`), so that `V` has a
   greatest proper subrepresentation and a simple head, by
   `TauCeti.DiagonalizableGroup.isGreatest_maxWeightFreeSubcomodule` and
-  `TauCeti.DiagonalizableGroup.isSimpleOrder_quotient_maxWeightFreeSubcomodule`;
+  `TauCeti.DiagonalizableGroup.isSimpleOrder_quotient_maxWeightFreeSubcomodule`, which use that
+  `v` is nonzero. The two theorems of this file named above also hold for `v = 0`, and do not
+  assume `v ≠ 0`;
 * the endomorphisms of a simple representation with a highest weight vector are the scalars
   (`TauCeti.GeneralLinear.exists_eq_smul_id_of_mem_weightSpace_diagonalTorus`), with no
   hypothesis that `k` is algebraically closed;
