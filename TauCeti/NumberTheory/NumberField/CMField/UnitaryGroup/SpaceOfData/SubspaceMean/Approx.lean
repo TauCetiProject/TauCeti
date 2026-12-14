@@ -67,9 +67,9 @@ bounded representatives of `New.exists_toAdele_add_eq_nsmul` are
 `TauCeti.GlobalNumberFields.exists_forall_exists_norm_fst_sub_algebraMap_le` in
 `Global/Adeles/FundamentalDomain.lean`, the moved frame coordinates of `New.Space.rho_omega` are
 `TauCeti.FramedHermitianSpace.frameCoords_smul_symm_apply` in `AdelicFrame/MovedSpace.lean`, the
-action on `v ⊗ f` is `dataHeisenbergRep_realIntegrated_of_dataHeisenbergRep_snd_eq_self` in
-`SpaceOfData.lean`, the coordinate bounds are `norm_inv_frame_mulVec_sum_apply_le` in
-`ArchimedeanCoordinates.lean` and `norm_realCoord_symm_le` in `RealCoordinates.lean`,
+action on `v ⊗ f` is `dataHeisenbergRep_realIntegrated` in `SpaceOfData.lean`, the coordinate
+bounds are `norm_inv_frame_mulVec_sum_apply_le` in `ArchimedeanCoordinates.lean` and
+`norm_realCoord_symm_le` in `RealCoordinates.lean`,
 `New.Space.exists_rho_nsmul_eq_self` is `exists_ne_zero_forall_dataHeisenbergRep_smul_eq_self` in
 `SpaceOfData/FinImageApprox.lean`, and the mean of differences is `norm_sub_subspaceMean_apply_le`
 in `SpaceOfData/SubspaceMean/Basic.lean`, the case of the adelic points of `Z` of
@@ -164,7 +164,8 @@ theorem exists_dataHeisenbergRep_frameCoords_symm_realIntegrated_eq {f₀ : W.sp
       simp [hc, Finset.sum_add_distrib, add_mul, mul_assoc, AdeleRing.algebraMap_fst_def,
         AdeleRing.algebraMap_snd_def]
   rw [h_vec]
-  refine ⟨_, ?_, W.dataHeisenbergRep_realIntegrated_of_dataHeisenbergRep_snd_eq_self s ?_⟩
+  refine ⟨_, ?_, fun v ↦ (W.dataHeisenbergRep_realIntegrated s _ v f₀).trans
+    (congrArg (W.realIntegrated s _) ?_)⟩
   · -- Its real coordinates have size `O(δ)`.
     have h_nonneg : 0 ≤ Fintype.card κ * (M * R) * δ := by
       rcases isEmpty_or_nonempty κ with hκ | ⟨⟨i⟩⟩

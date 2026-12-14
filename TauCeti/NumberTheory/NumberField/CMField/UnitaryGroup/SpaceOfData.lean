@@ -61,8 +61,8 @@ finite vacuum.
   `TauCeti.WeilData.projReal_eq_self_of_mem_finitePart`: `𝒮_f(V)` is stable under every `ϱ_f(z)`,
   and `pr_∞ f = f` for `f ∈ 𝒮_f(V)`.
 * `TauCeti.WeilData.projReal_apply_coordEquiv`: `(pr_∞ f)(κ y, α z) = e_∞(y) · f(0, α z)`.
-* `TauCeti.WeilData.dataHeisenbergRep_realIntegrated_of_dataHeisenbergRep_snd_eq_self`: if
-  `ϱ(0, x_f)` fixes `f`, then `ϱ(x) (v ⊗ f) = ϱ(κ⁻¹ x_∞) v ⊗ f`.
+* `TauCeti.WeilData.dataHeisenbergRep_realIntegrated`:
+  `ϱ(x) (v ⊗ f) = ϱ(κ⁻¹ x_∞) v ⊗ ϱ(0, x_f) f`.
 
 ## Attribution
 
@@ -602,19 +602,21 @@ theorem realIntegrated_heisenbergRep (s : n → ℤˣ) [DecidableEq (InfinitePla
     HeisenbergDatum.Representation.integrated_heisenbergRep,
     W.heisenbergRep_restrictLeft_adelicOrthogonalSum_apply]
 
-/-- If `ϱ(0, x_f)` fixes `f`, then `ϱ(x)` acts on `v ⊗ f` as the Fock translation of `v` by the
-real coordinates `κ⁻¹ x_∞` of `x`: `ϱ(x) (v ⊗ f) = ϱ(κ⁻¹ x_∞) v ⊗ f`. -/
-theorem dataHeisenbergRep_realIntegrated_of_dataHeisenbergRep_snd_eq_self (s : n → ℤˣ)
-    [DecidableEq (InfinitePlace E)] {x : (n → InfiniteAdeleRing E) × (n → 𝔸ᶠ[E])}
-    {f : W.spaceOfData s} (hf : W.dataHeisenbergRep s (0, x.2) f = f)
+/-- `ϱ(x)` acts on `v ⊗ f` as the Fock translation of `v` by the real coordinates `κ⁻¹ x_∞` of
+`x`, tensored with the finite translation of `f` by `x_f`:
+`ϱ(x) (v ⊗ f) = ϱ(κ⁻¹ x_∞) v ⊗ ϱ(0, x_f) f`. -/
+theorem dataHeisenbergRep_realIntegrated (s : n → ℤˣ) [DecidableEq (InfinitePlace E)]
+    (x : (n → InfiniteAdeleRing E) × (n → 𝔸ᶠ[E]))
     (v : ReproducingModel (Fock.heisenbergDatum (Fock.blockSign (InfinitePlace E) s))
-      (Fock.measure (InfinitePlace E × n)) (Fock.gaussian (InfinitePlace E × n))) :
+      (Fock.measure (InfinitePlace E × n)) (Fock.gaussian (InfinitePlace E × n)))
+    (f : W.spaceOfData s) :
     W.dataHeisenbergRep s x (W.realIntegrated s v f) =
-      W.realIntegrated s (ReproducingModel.heisenbergRep (W.realCoord.symm x.1) v) f := by
+      W.realIntegrated s (ReproducingModel.heisenbergRep (W.realCoord.symm x.1) v)
+        (W.dataHeisenbergRep s (0, x.2) f) := by
   conv_lhs => rw [← W.coordEquiv.apply_symm_apply x, coordEquiv_symm_apply]
   rw [dataHeisenbergRep_coordEquiv, ← realIntegrated_finHeisenbergOp, ← map_smul, ← map_smul,
     ← dataHeisenbergRep_finVec_eq_inv_smul_finHeisenbergOp, finVec_apply, finCoord_symm_apply,
-    smul_inv_smul, hf, realIntegrated_heisenbergRep]
+    smul_inv_smul, realIntegrated_heisenbergRep]
 
 /-- **The values of the real projection**: `(pr_∞ f)(κ y, α z) = e_∞(y) · f(0, α z)`, for the
 Gaussian `e_∞` of the Fock model of the real coordinates. -/
