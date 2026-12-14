@@ -10,6 +10,7 @@ public import Mathlib.Combinatorics.SimpleGraph.VertexCover
 public import Mathlib.Topology.Instances.Real.Lemmas
 import Mathlib.Algebra.CharP.Invertible
 import TauCeti.Analysis.Convex.KreinMilman
+import TauCeti.Data.Matrix.DotProduct
 import TauCeti.Topology.Algebra.Module.Matrix
 
 /-!
@@ -410,9 +411,7 @@ theorem exists_isVertexCover_between [Finite V] (w : V → ℝ)
   have := Fintype.ofFinite V
   -- Weights of sets of vertices are weights of their indicator functions.
   have hS (S : Set V) : ∑ᶠ v ∈ S, w v = w ⬝ᵥ S.indicator 1 := by
-    rw [finsum_mem_def, finsum_eq_sum_of_fintype, dotProduct]
-    refine Finset.sum_congr rfl fun v _ ↦ ?_
-    by_cases hv : v ∈ S <;> simp [hv]
+    rw [← Set.coe_toFinset S, finsum_mem_coe_finset, Matrix.dotProduct_indicator_one]
   simp only [hS, finsum_eq_sum_of_fintype, ← dotProduct.eq_1] at hopt ⊢
   -- Start from a vertex cover `D` of least weight.
   obtain ⟨D, hD, hDmin⟩ := Set.exists_min_image {D : Set V | G.IsVertexCover D}
