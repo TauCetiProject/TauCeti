@@ -6,10 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Normed.Algebra.MatrixExponential
+public import Mathlib.Analysis.Normed.Algebra.Spectrum
 public import Mathlib.Analysis.SpecialFunctions.Exp
 public import TauCeti.Analysis.Matrix.PositivelyStable
-import Mathlib.Analysis.Matrix.Normed
+import Mathlib.Analysis.CStarAlgebra.Matrix
 import TauCeti.Analysis.Matrix.Exponential.Spectrum
+import TauCeti.Analysis.Matrix.L2OpNorm
 import TauCeti.Analysis.Normed.Algebra.Exponential.Spectrum
 
 /-!
@@ -25,15 +27,17 @@ eigenvalue, but its complex eigenvalues `± i` lie on the imaginary axis; it is 
 `exp (t • A)` is a rotation, which does not tend to `0`.
 
 The main result is that `A` is Hurwitz if and only if `exp (t • A) → 0` as `t → ∞`
-(`Matrix.isHurwitz_iff_tendsto_exp`). One direction is the exponential decay of the entries of
-`exp (t • A)` for a Hurwitz matrix (`Matrix.IsHurwitz.exists_abs_exp_smul_apply_le`), the
-complex-matrix case of the exponential decay of a stable element of a complex Banach algebra,
-`TauCeti.exists_norm_exp_smul_le_of_re_neg`. Conversely, an eigenvalue `μ` of `A` gives the
-eigenvalue `exp (t μ)` of `exp (t • A)` (`Matrix.spectrum_exp`), and the eigenvalues of a matrix
-are bounded by its norm, so `‖exp (t μ)‖ = exp (t re μ)` tends to `0` with `exp (t • A)`.
+(`Matrix.isHurwitz_iff_tendsto_exp`). Viewed as a complex matrix, `exp (t • A)` is the
+exponential of `t` times the complex form of `A` (`Matrix.exp_ofReal_smul_map_algebraMap`), so
+this is the complex-matrix case of the corresponding fact in a complex Banach algebra,
+`TauCeti.tendsto_exp_smul_nhds_zero_iff`, with the `ℓ²` operator norm. The quantitative form of
+one direction is the exponential decay of the entries of `exp (t • A)` for a Hurwitz matrix
+(`Matrix.IsHurwitz.exists_abs_exp_smul_apply_le`), from the exponential decay of a stable element,
+`TauCeti.exists_norm_exp_smul_le_of_re_neg`.
 
-The same spectral mapping shows that `A` is Hurwitz exactly when `exp A` is Schur stable
-(`Matrix.isHurwitz_iff_isSchurStable_exp`).
+The spectral mapping theorem for the matrix exponential (`Matrix.spectrum_exp`) shows that `A` is
+Hurwitz exactly when `exp A` is Schur stable (`Matrix.isHurwitz_iff_isSchurStable_exp`). Schur
+stability is a bound on the spectral radius (`Matrix.isSchurStable_iff_spectralRadius_lt_one`).
 
 ## Main definitions
 
@@ -43,6 +47,8 @@ The same spectral mapping shows that `A` is Hurwitz exactly when `exp A` is Schu
 ## Main results
 
 * `Matrix.isHurwitz_neg_iff`: `-A` is Hurwitz exactly when `A` is positively stable.
+* `Matrix.isSchurStable_iff_spectralRadius_lt_one`: `A` is Schur stable if and only if the spectral
+  radius of `A`, viewed as a complex matrix, is less than one.
 * `Matrix.IsHurwitz.exists_abs_exp_smul_apply_le`: the entries of `exp (t • A)` for a Hurwitz
   matrix `A` decay exponentially.
 * `Matrix.isHurwitz_iff_tendsto_exp`: `A` is Hurwitz if and only if `exp (t • A) → 0`.
@@ -111,65 +117,61 @@ theorem isHurwitz_neg_iff : (-A).IsHurwitz ↔ A.IsPositivelyStable := by
   · simpa using h (-μ) (Set.neg_mem_neg.2 hμ)
   · simpa using h (-μ) (Set.mem_neg.1 hμ)
 
+section L2Operator
+
+-- Any complete algebra norm on the complex matrices will do; the `ℓ²` operator norm makes them a
+-- C⋆-algebra, so they are complete, and it bounds the entries.
+open scoped Matrix.Norms.L2Operator
+
+/-- A real square matrix is Schur stable exactly when the spectral radius of `A`, viewed as a
+complex matrix, is less than one. -/
+theorem isSchurStable_iff_spectralRadius_lt_one :
+    A.IsSchurStable ↔ spectralRadius ℂ (A.map ((↑) : ℝ → ℂ)) < 1 := by
+  rw [isSchurStable_iff, Complex.coe_algebraMap]
+  refine ⟨fun h ↦ spectralRadius_lt_of_forall_lt fun k hk ↦ ?_, fun h μ hμ ↦ ?_⟩
+  · rw [quasispectrum_eq_spectrum_union_zero, Set.mem_union, Set.mem_singleton_iff] at hk
+    rcases hk with hk | rfl
+    · simpa [eNorm_eq_nnNorm, ← NNReal.coe_lt_coe] using h k hk
+    · simp
+  · rw [spectralRadius_eq_of_unital] at h
+    simpa [eNorm_eq_nnNorm, ← NNReal.coe_lt_coe] using
+      (le_iSup₂ (f := fun k _ ↦ ‖k‖ₑ) μ hμ).trans_lt h
+
 /-- **Exponential decay for a Hurwitz matrix.** The entries of `exp (t • A)` for a Hurwitz
 matrix `A` satisfy `|exp (t • A) i j| ≤ K * exp (-α t)` for all `t ≥ 0`, with constants
 `K, α > 0`. -/
 theorem IsHurwitz.exists_abs_exp_smul_apply_le (hA : A.IsHurwitz) :
     ∃ K α : ℝ, 0 < K ∧ 0 < α ∧
       ∀ t : ℝ, 0 ≤ t → ∀ i j, |exp (t • A) i j| ≤ K * Real.exp (-α * t) := by
-  -- Any algebra norm on the complex matrices will do; the `ℓ∞` operator norm bounds the entries.
-  let := Matrix.linftyOpNormedRing (n := n) (α := ℂ)
-  let := Matrix.linftyOpNormedAlgebra (R := ℂ) (n := n) (α := ℂ)
-  have : CompleteSpace (Matrix n n ℂ) := FiniteDimensional.completeSpace ℂ _
   obtain ⟨K, α, hK, hα, h⟩ :=
     TauCeti.exists_norm_exp_smul_le_of_re_neg (A.map (algebraMap ℝ ℂ)) (isHurwitz_iff.1 hA)
   refine ⟨K, α, hK, hα, fun t ht i j ↦ ?_⟩
   calc |exp (t • A) i j| = ‖exp ((t : ℂ) • A.map (algebraMap ℝ ℂ)) i j‖ := by
-        rw [Complex.coe_algebraMap, ← map_smul' _ _ _ Complex.ofReal_mul, exp_map_ofReal,
-          map_apply, Complex.norm_real, Real.norm_eq_abs]
-    _ ≤ ‖exp ((t : ℂ) • A.map (algebraMap ℝ ℂ))‖ := norm_apply_le_linfty_opNorm _ _ _
+        rw [exp_ofReal_smul_map_algebraMap, map_apply, Complex.coe_algebraMap, Complex.norm_real,
+          Real.norm_eq_abs]
+    _ ≤ ‖exp ((t : ℂ) • A.map (algebraMap ℝ ℂ))‖ := norm_apply_le_l2_opNorm _ _ _
     _ ≤ K * Real.exp (-α * t) := h t ht
-
-/-- The exponential `exp (t • A)` of a Hurwitz matrix `A` tends to `0` as `t → ∞`. -/
-theorem IsHurwitz.tendsto_exp (hA : A.IsHurwitz) :
-    Tendsto (fun t : ℝ ↦ exp (t • A)) atTop (𝓝 0) := by
-  obtain ⟨K, α, -, hα, h⟩ := hA.exists_abs_exp_smul_apply_le
-  have hlim : Tendsto (fun t : ℝ ↦ K * Real.exp (-α * t)) atTop (𝓝 0) := by
-    simpa using (Real.tendsto_exp_atBot.comp
-      (tendsto_id.const_mul_atTop_of_neg (neg_neg_of_pos hα))).const_mul K
-  refine tendsto_pi_nhds.2 fun i ↦ tendsto_pi_nhds.2 fun j ↦ ?_
-  refine squeeze_zero_norm' ?_ hlim
-  filter_upwards [eventually_ge_atTop 0] with t ht
-  rw [Real.norm_eq_abs]
-  exact h t ht i j
 
 /-- **Hurwitz matrices and the matrix exponential.** A real square matrix `A` is Hurwitz if and
 only if `exp (t • A)` tends to `0` as `t → ∞`. -/
 theorem isHurwitz_iff_tendsto_exp :
     A.IsHurwitz ↔ Tendsto (fun t : ℝ ↦ exp (t • A)) atTop (𝓝 0) := by
-  refine ⟨IsHurwitz.tendsto_exp, fun h ↦ isHurwitz_iff.2 fun μ hμ ↦ ?_⟩
-  -- Any algebra norm on the complex matrices will do; the `ℓ∞` operator norm bounds the entries.
-  let := Matrix.linftyOpNormedRing (n := n) (α := ℂ)
-  let := Matrix.linftyOpNormedAlgebra (R := ℂ) (n := n) (α := ℂ)
-  have : CompleteSpace (Matrix n n ℂ) := FiniteDimensional.completeSpace ℂ _
-  -- Viewed as complex matrices, `exp (t • A)` still tends to `0`.
-  have hC : Tendsto (fun t : ℝ ↦ exp ((t : ℂ) • A.map (algebraMap ℝ ℂ))) atTop (𝓝 0) := by
-    simp_rw [Complex.coe_algebraMap, ← map_smul' _ _ _ Complex.ofReal_mul, exp_map_ofReal]
+  -- View `A` as a complex matrix, where the spectral criterion applies.
+  rw [isHurwitz_iff, ← TauCeti.tendsto_exp_smul_nhds_zero_iff]
+  refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
+  · simp_rw [exp_ofReal_smul_map_algebraMap] at h
+    simpa [Function.comp_def] using
+      ((continuous_id.matrix_map Complex.continuous_re).tendsto 0).comp h
+  · simp_rw [exp_ofReal_smul_map_algebraMap]
     simpa [Function.comp_def] using
       ((continuous_id.matrix_map Complex.continuous_ofReal).tendsto 0).comp h
-  -- So its norm is below `1` at some time `t ≥ 1`.
-  obtain ⟨t, hnorm, ht⟩ := ((NormedAddGroup.tendsto_nhds_zero.1 hC 1 one_pos).and
-    (eventually_ge_atTop 1)).exists
-  -- `exp (t μ)` is an eigenvalue of `exp (t • A)`, so its norm `exp (t re μ)` is below `1`.
-  have ht0 : (t : ℂ) ≠ 0 := Complex.ofReal_ne_zero.2 (by positivity)
-  have hmem : Complex.exp ((t : ℂ) * μ) ∈ spectrum ℂ (exp ((t : ℂ) • A.map (algebraMap ℝ ℂ))) := by
-    rw [spectrum_exp]
-    refine ⟨(t : ℂ) * μ, ?_, by rw [Complex.exp_eq_exp_ℂ]⟩
-    have := (spectrum.smul_mem_smul_iff (r := Units.mk0 (t : ℂ) ht0)).2 hμ
-    simpa [Units.smul_def] using this
-  have hlt := (spectrum.norm_le_norm_of_mem hmem).trans_lt hnorm
-  rw [Complex.norm_exp, Complex.re_ofReal_mul, Real.exp_lt_one_iff] at hlt
-  exact neg_of_mul_neg_right hlt (by positivity)
+
+end L2Operator
+
+/-- The exponential `exp (t • A)` of a Hurwitz matrix `A` tends to `0` as `t → ∞`. -/
+theorem IsHurwitz.tendsto_exp (hA : A.IsHurwitz) :
+    Tendsto (fun t : ℝ ↦ exp (t • A)) atTop (𝓝 0) :=
+  isHurwitz_iff_tendsto_exp.1 hA
 
 /-- **Hurwitz and Schur stability.** A real square matrix `A` is Hurwitz if and only if its
 exponential `exp A` is Schur stable. -/

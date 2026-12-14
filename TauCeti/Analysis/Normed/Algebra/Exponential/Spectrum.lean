@@ -30,6 +30,12 @@ unit disc, Gelfand's formula bounds its powers, and `exp (t a) = exp (-β t) exp
 The norm of the unit is normalized by passing to the left regular renorming
 `TauCeti.LeftRegularNorm`.
 
+Conversely, if `exp (t a) → 0` as `t → ∞`, then every point `μ` of the spectrum of `a` has
+negative real part (`TauCeti.re_neg_of_tendsto_exp_smul`): `exp (t μ)` lies in the spectrum of
+`exp (t a)`, so its norm `exp (t re μ)` is at most `‖exp (t a)‖`. Together, `exp (t a) → 0` exactly
+when the spectrum of `a` lies in the open left half-plane
+(`TauCeti.tendsto_exp_smul_nhds_zero_iff`).
+
 ## Main results
 
 * `spectrum.map_exp`: `spectrum ℂ (exp a) = exp '' spectrum ℂ a`.
@@ -38,6 +44,8 @@ The norm of the unit is normalized by passing to the left regular renorming
   `‖exp (t a)‖ ≤ K * exp (-α t)` for `t ≥ 0`, with `K, α > 0`.
 * `TauCeti.exists_norm_exp_smul_le_of_re_lt`: if `re μ < c` on the spectrum of `a`, then
   `‖exp (t a)‖ ≤ K * exp ((c - α) t)` for `t ≥ 0`, with `K, α > 0`.
+* `TauCeti.tendsto_exp_smul_nhds_zero_iff`: `exp (t a) → 0` as `t → ∞` if and only if `re μ < 0`
+  on the spectrum of `a`.
 
 ## References
 
@@ -52,7 +60,7 @@ algebras.
 
 public section
 
-open NormedSpace Set
+open Filter NormedSpace Set Topology
 
 variable {𝔸 : Type*} [NormedRing 𝔸] [NormedAlgebra ℂ 𝔸] [CompleteSpace 𝔸]
 
@@ -163,5 +171,36 @@ theorem exists_norm_exp_smul_le_of_re_lt (a : 𝔸) {c : ℝ} (ha : ∀ μ ∈ s
   calc _ ≤ Real.exp (t * c) * (K * Real.exp (-α * t)) := by gcongr; exact h t ht
     _ = K * Real.exp (t * c + -α * t) := by rw [Real.exp_add]; ring
     _ = K * Real.exp ((c - α) * t) := by ring_nf
+
+/-- **Stability from decay.** If `exp (t a)` tends to `0` as `t → ∞`, then every point of the
+spectrum of `a` has negative real part. -/
+theorem re_neg_of_tendsto_exp_smul (a : 𝔸)
+    (h : Tendsto (fun t : ℝ ↦ exp ((t : ℂ) • a)) atTop (𝓝 0)) :
+    ∀ μ ∈ spectrum ℂ a, μ.re < 0 := by
+  intro μ hμ
+  -- The norm of `exp (t a)` is below `1` at some time `t ≥ 1`.
+  obtain ⟨t, hnorm, ht⟩ := ((NormedAddGroup.tendsto_nhds_zero.1 h 1 one_pos).and
+    (eventually_ge_atTop 1)).exists
+  -- `exp (t μ)` is in the spectrum of `exp (t a)`, so its norm `exp (t re μ)` is below `1`.
+  have ht0 : (t : ℂ) ≠ 0 := Complex.ofReal_ne_zero.2 (by positivity)
+  have hmem : Complex.exp ((t : ℂ) * μ) ∈ spectrum ℂ (exp ((t : ℂ) • a)) := by
+    rw [spectrum.map_exp]
+    refine ⟨(t : ℂ) * μ, ?_, by rw [Complex.exp_eq_exp_ℂ]⟩
+    simpa [Units.smul_def] using (spectrum.smul_mem_smul_iff (r := Units.mk0 (t : ℂ) ht0)).2 hμ
+  have hlt := (spectrum.norm_le_norm_of_mem hmem).trans_lt hnorm
+  rw [Complex.norm_exp, Complex.re_ofReal_mul, Real.exp_lt_one_iff] at hlt
+  exact neg_of_mul_neg_right hlt (by positivity)
+
+/-- **Stability and decay.** In a complex Banach algebra, `exp (t a)` tends to `0` as `t → ∞` if
+and only if every point of the spectrum of `a` has negative real part. -/
+theorem tendsto_exp_smul_nhds_zero_iff (a : 𝔸) :
+    Tendsto (fun t : ℝ ↦ exp ((t : ℂ) • a)) atTop (𝓝 0) ↔ ∀ μ ∈ spectrum ℂ a, μ.re < 0 := by
+  refine ⟨re_neg_of_tendsto_exp_smul a, fun ha ↦ ?_⟩
+  obtain ⟨K, α, -, hα, h⟩ := exists_norm_exp_smul_le_of_re_neg a ha
+  have hlim : Tendsto (fun t : ℝ ↦ K * Real.exp (-α * t)) atTop (𝓝 0) := by
+    simpa using (Real.tendsto_exp_atBot.comp
+      (tendsto_id.const_mul_atTop_of_neg (neg_neg_of_pos hα))).const_mul K
+  refine squeeze_zero_norm' ?_ hlim
+  filter_upwards [eventually_ge_atTop 0] with t ht using h t ht
 
 end TauCeti
