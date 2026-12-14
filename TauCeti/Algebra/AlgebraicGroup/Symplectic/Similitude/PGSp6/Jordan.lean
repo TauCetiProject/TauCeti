@@ -168,20 +168,6 @@ theorem jordanRep_apply (p : GL (Fin 6) R × Rˣ) (x : Matrix (Fin 6) (Fin 6) R)
       ((p.2⁻¹ : Rˣ) : R) • ((p.1 : Matrix (Fin 6) (Fin 6) R) * x * (p.1 : Matrix _ _ R)ᵀ) :=
   (rfl)
 
-/-- The twisted action preserves the matrices equal to the negative of their transpose. -/
-theorem transpose_jordanRep (p : GL (Fin 6) R × Rˣ) {x : Matrix (Fin 6) (Fin 6) R}
-    (hx : xᵀ = -x) : (jordanRep p x)ᵀ = -jordanRep p x := by
-  simp [jordanRep_apply, transpose_mul, hx, Matrix.mul_assoc]
-
-/-- The twisted action preserves alternating matrices: their images have zero diagonal. -/
-theorem jordanRep_apply_self (p : GL (Fin 6) R × Rˣ) {x : Matrix (Fin 6) (Fin 6) R}
-    (hx : xᵀ = -x) (hx₀ : ∀ i, x i i = 0) (i : Fin 6) : jordanRep p x i i = 0 := by
-  have hx' : IsAltMod ⊥ x := isAltMod_iff.mpr ⟨fun i ↦ by simp [hx₀], fun i j ↦ by
-    simpa [Ideal.mem_bot, add_eq_zero_iff_eq_neg] using congrFun (congrFun hx j) i⟩
-  have h := (hx'.transpose_mul_mul (p.1 : Matrix (Fin 6) (Fin 6) R)ᵀ).diag_mem i
-  rw [transpose_transpose, Ideal.mem_bot] at h
-  simp [jordanRep_apply, h]
-
 /-- **The Jordan model** `∧²F⁶ ⊗ ν⁻¹`: the alternating matrices (`xᵀ = -x` with zero diagonal),
 as a subrepresentation of the twisted action `TauCeti.PGSp6.jordanRep`. -/
 def jordanSubrep : Subrepresentation (jordanRep (R := R)) where
@@ -191,7 +177,10 @@ def jordanSubrep : Subrepresentation (jordanRep (R := R)) where
         ⟨by rw [transpose_add, hx.1, hy.1, neg_add], fun i ↦ by simp [hx.2, hy.2]⟩
       zero_mem' := ⟨by rw [transpose_zero, neg_zero], fun _ ↦ rfl⟩
       smul_mem' c x hx := ⟨by rw [transpose_smul, hx.1, smul_neg], fun i ↦ by simp [hx.2]⟩ }
-  apply_mem_toSubmodule p _ hx := ⟨transpose_jordanRep p hx.1, jordanRep_apply_self p hx.1 hx.2⟩
+  apply_mem_toSubmodule p x hx :=
+    ⟨by rw [jordanRep_apply, transpose_smul, transpose_mul_mul_transpose_eq_neg _ hx.1, smul_neg],
+      fun i ↦ by rw [jordanRep_apply, Matrix.smul_apply, mul_mul_transpose_apply_self _ hx.1 hx.2,
+        smul_zero]⟩
 
 @[simp]
 theorem mem_jordanSubrep_iff {x : Matrix (Fin 6) (Fin 6) R} :
@@ -287,11 +276,10 @@ theorem pointsSubgroup_le_jordanStructureGroup :
 `ν⁻¹ = z⁻²` cancels, so the action of the similitude group factors through `PGSp₆`. -/
 @[simp]
 theorem jordanRep_scalar (z : Rˣ) : jordanRep (GeneralLinearGroup.scalar (Fin 6) z, z ^ 2) = 1 := by
+  have hz : ((z⁻¹ : Rˣ) : R) ^ 2 * ((z : R) * z) = 1 := by
+    rw [← sq, ← mul_pow, ← Units.val_mul, inv_mul_cancel, Units.val_one, one_pow]
   ext x : 1
-  simp only [jordanRep_apply, GeneralLinearGroup.coe_scalar, scalar_apply,
-    ← smul_one_eq_diagonal, Matrix.smul_mul, Matrix.mul_smul, Matrix.one_mul, Matrix.mul_one,
-    transpose_smul, transpose_one, smul_smul, one_apply_eq_self]
-  rw [← Units.val_mul, ← Units.val_mul, ← sq, inv_mul_cancel, Units.val_one, one_smul]
+  simp [← smul_one_eq_diagonal, smul_smul, hz]
 
 /-- The central pair `(z, z²)` is a similitude of `e`. -/
 theorem mk_scalar_mem_pointsSubgroup (z : Rˣ) :

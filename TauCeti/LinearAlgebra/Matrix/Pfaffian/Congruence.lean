@@ -74,30 +74,36 @@ theorem sum_lt_mul_mul_transpose_apply_smul_mul [Fintype α] [LinearOrder α] {A
   -- `M = U - Uᵀ` for its strictly upper triangular part `U`.
   set U : Matrix α α R := of fun k l ↦ if k < l then M k l else 0
   have hU : B * M * Bᵀ = B * U * Bᵀ - (B * U * Bᵀ)ᵀ := by
-    have : M = U - Uᵀ := by
-      ext k l
-      rcases lt_trichotomy k l with h | rfl | h
-      · simp [U, h, h.not_gt, Function.swap]
-      · simp [U, hM₀, Function.swap]
-      · simpa [U, h, h.not_gt, Function.swap] using congrFun (congrFun hM l) k
+    have : M = U - Uᵀ := ext_of_lt_of_transpose_eq_neg hM
+      (by rw [transpose_sub, transpose_transpose, neg_sub]) hM₀ (fun i ↦ by simp [U])
+      fun k l h ↦ by simp [U, h, h.not_gt, Function.swap]
     rw [this, transpose_mul, transpose_mul, transpose_transpose, Matrix.mul_sub, Matrix.sub_mul,
       Matrix.mul_assoc, Matrix.mul_assoc]
+  -- the entries of `B * U * Bᵀ`, as a sum over pairs of indices
+  have hBUB (i j : α) :
+      (B * U * Bᵀ) i j = ∑ kl : α × α, B i kl.1 * U kl.1 kl.2 * B j kl.2 := by
+    simp_rw [Fintype.sum_prod_type, Matrix.mul_apply, transpose_apply, sum_mul]
+    exact sum_comm
   symm
-  calc _ = ∑ k, ∑ l, U k l • ((∑ i, B i k • ν i) * ∑ i, B i l • ν i) := by
-        rw [Finset.sum_filter, Fintype.sum_prod_type]
+  calc _ = ∑ kl : α × α, U kl.1 kl.2 • ((∑ i, B i kl.1 • ν i) * ∑ i, B i kl.2 • ν i) := by
+        rw [Finset.sum_filter, Fintype.sum_prod_type, Fintype.sum_prod_type]
         simp [U, ite_smul]
-    _ = ∑ i, ∑ j, (B * U * Bᵀ) i j • (ν i * ν j) := by
-        simp_rw [Finset.sum_mul_sum, smul_mul_smul, Finset.smul_sum, smul_smul, Matrix.mul_apply,
-          transpose_apply, Finset.sum_mul, Finset.sum_smul]
-        -- reorder the summation from `k, l, i, j` to `i, j, l, k`
-        refine ((sum_congr rfl fun k _ ↦ sum_comm).trans (sum_comm.trans (sum_congr rfl
-          fun i _ ↦ (sum_congr rfl fun k _ ↦ sum_comm).trans (sum_comm.trans (sum_congr rfl
-            fun j _ ↦ sum_comm))))).trans (sum_congr rfl fun i _ ↦ sum_congr rfl fun j _ ↦
-              sum_congr rfl fun l _ ↦ sum_congr rfl fun k _ ↦ ?_)
-        ring_nf
+    _ = ∑ kl : α × α, ∑ ij : α × α,
+          (B ij.1 kl.1 * U kl.1 kl.2 * B ij.2 kl.2) • (ν ij.1 * ν ij.2) := by
+        refine sum_congr rfl fun kl _ ↦ ?_
+        rw [Fintype.sum_prod_type, sum_mul_sum, smul_sum]
+        refine sum_congr rfl fun i _ ↦ ?_
+        rw [smul_sum]
+        refine sum_congr rfl fun j _ ↦ ?_
+        rw [smul_mul_smul, smul_smul]
+        congr 1
+        ring
+    -- exchange the pairs `(k, l)` and `(i, j)`
+    _ = ∑ ij : α × α, (B * U * Bᵀ) ij.1 ij.2 • (ν ij.1 * ν ij.2) := by
+        rw [sum_comm]
+        simp_rw [hBUB, sum_smul]
     _ = _ := by
-        rw [← Fintype.sum_prod_type' (f := fun i j ↦ (B * U * Bᵀ) i j • (ν i * ν j)),
-          TauCeti.sum_univ_prod_eq_sum_lt_add_swap _ fun i ↦ by simp [hν₀]]
+        rw [TauCeti.sum_univ_prod_eq_sum_lt_add_swap _ fun i ↦ by simp [hν₀]]
         refine sum_congr rfl fun p _ ↦ ?_
         rw [Prod.fst_swap, Prod.snd_swap, eq_neg_of_add_eq_zero_left (hν p.2 p.1), smul_neg,
           ← sub_eq_add_neg, ← sub_smul, hU, Matrix.sub_apply, Matrix.transpose_apply]
@@ -149,17 +155,14 @@ private theorem pfaffian_mul_mul_transpose_fin {n : ℕ}
   let φ : MvPolynomial σ ℤ →+* R := MvPolynomial.eval₂Hom (Int.castRingHom R)
     (Sum.elim (fun p ↦ B p.1 p.2) fun p ↦ A p.val.1 p.val.2)
   have hB : B'.map φ = B := by ext; simp [B', φ]
-  have hA' : A'.map φ = A := by
-    ext i j
-    rcases lt_trichotomy i j with h | rfl | h
-    · simp [A', φ, ofStrictUpper_apply, h]
-    · simp [A', hA₀]
-    · simp only [map_apply, A', ofStrictUpper_apply, h, h.not_gt, ↓reduceDIte, map_neg]
-      simpa [φ] using (congrFun (congrFun hA j) i).symm
-  have h := congrArg φ (pfaffian_mul_mul_transpose_of_hasUniqueDiv B' A'
-    (transpose_ofStrictUpper _) (ofStrictUpper_apply_diag _))
-  rwa [← pfaffian_map, map_mul, ← pfaffian_map, RingHom.map_det, Matrix.map_mul, Matrix.map_mul,
-    transpose_map, hB, hA', RingHom.mapMatrix_apply, hB] at h
+  have hA' : A'.map φ = A := ext_of_lt_of_transpose_eq_neg
+    (transpose_map_of_transpose_eq_neg φ (transpose_ofStrictUpper _)) hA (fun i ↦ by simp [A'])
+    hA₀ fun i j h ↦ by simp [A', φ, ofStrictUpper_apply, h]
+  -- transport the identity for the generic matrices along `φ`
+  rw [← hB, ← hA', ← transpose_map, ← Matrix.map_mul, ← Matrix.map_mul, pfaffian_map,
+    pfaffian_map, ← RingHom.mapMatrix_apply, ← RingHom.map_det, ← map_mul,
+    pfaffian_mul_mul_transpose_of_hasUniqueDiv B' A' (transpose_ofStrictUpper _)
+      (ofStrictUpper_apply_diag _)]
 
 /-- **The Pfaffian under congruence**: for an alternating matrix `A` (with `Aᵀ = -A` and zero
 diagonal) and any square matrix `B`, `Pf (B * A * Bᵀ) = det B * Pf A`. -/
