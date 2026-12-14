@@ -29,9 +29,10 @@ either composite of the two is the full transform `𝓕 f`
 on `α` and the volume of `D`, the partial transform of an almost everywhere strongly measurable
 function is almost everywhere strongly measurable
 (`MeasureTheory.AEStronglyMeasurable.fourier_prod_right`), and likewise on `D × α` for the
-transform in the first variable (`MeasureTheory.AEStronglyMeasurable.fourier_prod_left`), whose
-values at a fixed point are almost everywhere strongly measurable for any s-finite measure
-(`MeasureTheory.AEStronglyMeasurable.fourierInv_prod_left_apply`, for the inverse transform). On
+transform in the first variable (`MeasureTheory.AEStronglyMeasurable.fourier_prod_left`). The
+inverse transform in the first variable, taken at a fixed point, is almost everywhere strongly
+measurable in the remaining variable for any s-finite measure
+(`MeasureTheory.AEStronglyMeasurable.fourierInv_prod_left_apply`). On
 `WithLp 2 (E × D)` itself both named partial transforms of an almost everywhere strongly
 measurable function are almost everywhere strongly measurable
 (`MeasureTheory.AEStronglyMeasurable.partialFourierSnd`,

@@ -12,6 +12,7 @@ import Mathlib.Analysis.Fourier.RiemannLebesgueLemma
 import TauCeti.Analysis.Fourier.Continuous
 import TauCeti.Analysis.Fourier.Prod
 import TauCeti.Analysis.SpecialFunctions.Beta.Basic
+import TauCeti.Analysis.SpecialFunctions.JapaneseBracket.Lp
 
 /-!
 # Continuity in time of Fourier restriction spaces
@@ -43,7 +44,8 @@ and the first factor is `C_b²` for every `ξ`, by translation invariance. Integ
 `|u(t)(ξ)| ≤ ∫ ‖F(τ, ξ)‖ dτ`, and continuity and the limit at infinity follow from dominated
 convergence, using the continuity of the Fourier transform of an integrable function and the
 Riemann–Lebesgue lemma for each slice. Moving the weight into the frequency measure
-(`TauCeti.fourierRestrictionMeasure_eq_withDensity_one`) lets all of this be done for `w = 1`.
+(`TauCeti.fourierRestrictionMeasure_eq_fourierRestrictionMeasure_withDensity`) lets all of this
+be done for `w = 1`.
 
 ## Main definitions
 
@@ -56,6 +58,8 @@ Riemann–Lebesgue lemma for each slice. Moving the weight into the frequency me
 
 * `TauCeti.lintegral_lintegral_enorm_sq_le_eLpNorm_fourierRestrictionMeasure`: the bound
   `‖w F‖²_{L²_ξ L¹_τ} ≤ C_b² ‖F‖²_{X^{w,b}_h}`, for every real `b`.
+* `TauCeti.lintegral_lintegral_enorm_sq_lt_top_of_memLp_fourierRestrictionMeasure`: for `b > 1/2`
+  and `F ∈ X^{w,b}_h`, the mixed norm `‖w F‖_{L²_ξ L¹_τ}` is finite.
 * `TauCeti.ae_integrable_of_memLp_fourierRestrictionMeasure`: for `b > 1/2` and
   `F ∈ X^{w,b}_h`, the slice `F(·, ξ)` is integrable for almost every `ξ` with respect to `w² m`.
 * `TauCeti.FourierRestrictionSpace.coeFn_timeTrace`: `u(t)(ξ) = 𝓕⁻ (F(·, ξ)) t` for almost
@@ -91,39 +95,6 @@ variable {Ξ : Type*} [MeasurableSpace Ξ] {E : Type*} [NormedAddCommGroup E] {m
 
 /-! ### The mixed norm `L²_ξ L¹_τ` -/
 
-omit [SFinite m] in
-/-- The Cauchy–Schwarz inequality for one slice:
-`(∫ ‖g‖)² ≤ (∫ ⟨σ⟩^{-2b} dσ) (∫ ⟨τ - c⟩^{2b} ‖g(τ)‖² dτ)`. -/
-private theorem lintegral_enorm_sq_le {g : ℝ → E} (hg : AEStronglyMeasurable g) (c b : ℝ) :
-  (∫⁻ τ, ‖g τ‖ₑ) ^ 2 ≤ (∫⁻ σ, ENNReal.ofReal ((1 + σ ^ 2) ^ (-b))) *
-      ∫⁻ τ, ENNReal.ofReal ((1 + (τ - c) ^ 2) ^ b) * ‖g τ‖ₑ ^ 2 := by
-  -- Hölder's inequality with exponents `1/2, 1/2` for `⟨τ - c⟩^{-2b}` and `⟨τ - c⟩^{2b} ‖g‖²`,
-  -- whose geometric mean is `‖g‖`.
-  have key := ENNReal.lintegral_mul_norm_pow_le (μ := volume)
-    (f := fun τ => ENNReal.ofReal ((1 + (τ - c) ^ 2) ^ (-b)))
-    (g := fun τ => ENNReal.ofReal ((1 + (τ - c) ^ 2) ^ b) * ‖g τ‖ₑ ^ 2) (by fun_prop)
-    ((by fun_prop : AEMeasurable (fun τ : ℝ => ENNReal.ofReal ((1 + (τ - c) ^ 2) ^ b))).mul
-      (hg.eNorm.pow_const 2)) (p := 1 / 2) (q := 1 / 2) (by norm_num) (by norm_num) (by norm_num)
-  have hpt (τ : ℝ) : ENNReal.ofReal ((1 + (τ - c) ^ 2) ^ (-b)) ^ (1 / 2 : ℝ) *
-      (ENNReal.ofReal ((1 + (τ - c) ^ 2) ^ b) * ‖g τ‖ₑ ^ 2) ^ (1 / 2 : ℝ) = ‖g τ‖ₑ := by
-    have h1 : ENNReal.ofReal ((1 + (τ - c) ^ 2) ^ (-b)) *
-        ENNReal.ofReal ((1 + (τ - c) ^ 2) ^ b) = 1 := by
-      rw [← ENNReal.ofReal_mul (by positivity), Real.rpow_neg (by positivity),
-        inv_mul_cancel₀ (by positivity), ENNReal.ofReal_one]
-    rw [← ENNReal.mul_rpow_of_nonneg _ _ (by norm_num), ← mul_assoc, h1, one_mul,
-      ← ENNReal.rpow_natCast, ← ENNReal.rpow_mul]
-    norm_num
-  simp_rw [hpt] at key
-  rw [lintegral_sub_right_eq_self (fun σ => ENNReal.ofReal ((1 + σ ^ 2) ^ (-b))) c] at key
-  calc (∫⁻ τ, ‖g τ‖ₑ) ^ 2
-      ≤ ((∫⁻ σ, ENNReal.ofReal ((1 + σ ^ 2) ^ (-b))) ^ (1 / 2 : ℝ) *
-          (∫⁻ τ, ENNReal.ofReal ((1 + (τ - c) ^ 2) ^ b) * ‖g τ‖ₑ ^ 2) ^ (1 / 2 : ℝ)) ^ 2 := by
-        gcongr
-    _ = _ := by
-        rw [← ENNReal.mul_rpow_of_nonneg _ _ (by norm_num), ← ENNReal.rpow_natCast,
-          ← ENNReal.rpow_mul]
-        norm_num
-
 /-- **The mixed norm `L²_ξ L¹_τ`.** For every real `b`,
 `∫ (∫ ‖F(τ, ξ)‖ dτ)² w(ξ)² dm(ξ) ≤ (∫ ⟨σ⟩^{-2b} dσ) ‖F‖²_{X^{w,b}_h}`. The constant is finite
 exactly when `b > 1/2`. -/
@@ -135,7 +106,7 @@ theorem lintegral_lintegral_enorm_sq_le_eLpNorm_fourierRestrictionMeasure (hh : 
         eLpNorm F 2 (fourierRestrictionMeasure m h w b) ^ 2 := by
   have hF' := hF.mono_ac
     (volume_prod_withDensity_absolutelyContinuous_fourierRestrictionMeasure hh hw b)
-  rw [fourierRestrictionMeasure_eq_withDensity_one hh hw] at hF ⊢
+  rw [fourierRestrictionMeasure_eq_fourierRestrictionMeasure_withDensity hh hw] at hF ⊢
   set ν := m.withDensity fun ξ => ENNReal.ofReal (w ξ ^ 2)
   have hmeas : AEMeasurable (fun p => ENNReal.ofReal (fourierRestrictionWeight h 1 b p) *
       ‖F p‖ₑ ^ 2) (volume.prod ν) :=
@@ -145,13 +116,16 @@ theorem lintegral_lintegral_enorm_sq_le_eLpNorm_fourierRestrictionMeasure (hh : 
     ← lintegral_const_mul'' _ hmeas.lintegral_prod_left']
   refine lintegral_mono_ae ?_
   filter_upwards [hF'.prod_swap.prodMk_left] with ξ hξ
-  simpa using lintegral_enorm_sq_le hξ (h ξ) b
+  simpa using sq_lintegral_enorm_le_lintegral_one_add_sq_rpow_neg_mul_lintegral hξ (h ξ) b
 
-/-- For `b > 1/2` the constant `∫ ⟨σ⟩^{-2b} dσ` is a finite real number. -/
-private theorem lintegral_one_add_sq_rpow_neg_eq (hb : 1 / 2 < b) :
-    ∫⁻ σ, ENNReal.ofReal ((1 + σ ^ 2) ^ (-b)) = ENNReal.ofReal (∫ σ, (1 + σ ^ 2) ^ (-b)) :=
-  (ofReal_integral_eq_lintegral_ofReal (integrable_one_add_sq_rpow hb)
-    (.of_forall fun _ => by positivity)).symm
+/-- For `b > 1/2` and `F ∈ X^{w,b}_h`, the mixed norm `‖w F‖_{L²_ξ L¹_τ}` is finite. -/
+theorem lintegral_lintegral_enorm_sq_lt_top_of_memLp_fourierRestrictionMeasure
+    (hh : Measurable h) (hw : Measurable w) (hb : 1 / 2 < b) {F : ℝ × Ξ → E}
+    (hF : MemLp F 2 (fourierRestrictionMeasure m h w b)) :
+    ∫⁻ ξ, (∫⁻ τ, ‖F (τ, ξ)‖ₑ) ^ 2 ∂(m.withDensity fun ξ => ENNReal.ofReal (w ξ ^ 2)) < ⊤ :=
+  (lintegral_lintegral_enorm_sq_le_eLpNorm_fourierRestrictionMeasure hh hw b
+    hF.aestronglyMeasurable).trans_lt (ENNReal.mul_lt_top
+      (lintegral_ofReal_one_add_sq_rpow_lt_top hb) (ENNReal.pow_lt_top hF.eLpNorm_lt_top))
 
 /-- For `b > 1/2` and `F ∈ X^{w,b}_h`, the slice `τ ↦ F(τ, ξ)` is integrable for almost every
 frequency `ξ` with respect to `w² m`. -/
@@ -160,9 +134,7 @@ theorem ae_integrable_of_memLp_fourierRestrictionMeasure (hh : Measurable h) (hw
     ∀ᵐ ξ ∂(m.withDensity fun ξ => ENNReal.ofReal (w ξ ^ 2)), Integrable fun τ => F (τ, ξ) := by
   have hF' := hF.aestronglyMeasurable.mono_ac
     (volume_prod_withDensity_absolutelyContinuous_fourierRestrictionMeasure hh hw b)
-  have hfin := (lintegral_lintegral_enorm_sq_le_eLpNorm_fourierRestrictionMeasure hh hw b
-    hF.aestronglyMeasurable).trans_lt (ENNReal.mul_lt_top
-      (by simp [lintegral_one_add_sq_rpow_neg_eq hb]) (ENNReal.pow_lt_top hF.eLpNorm_lt_top))
+  have hfin := lintegral_lintegral_enorm_sq_lt_top_of_memLp_fourierRestrictionMeasure hh hw hb hF
   filter_upwards [ae_lt_top' (hF'.eNorm.lintegral_prod_left'.pow_const 2) hfin.ne,
     hF'.prod_swap.prodMk_left] with ξ hξ hm
   exact ⟨hm, hasFiniteIntegral_iff_eNorm.2 (by simpa [ENNReal.pow_lt_top_iff] using hξ)⟩
@@ -183,13 +155,6 @@ section Fourier
 
 variable [NormedSpace ℂ E]
 
-omit [SFinite m] in
-/-- `‖𝓕⁻ g t‖ ≤ ∫ ‖g‖`, as a lower integral, which needs no measurability of `g`. -/
-private theorem enorm_fourierInv_le (g : ℝ → E) (t : ℝ) : ‖𝓕⁻ g t‖ₑ ≤ ∫⁻ τ, ‖g τ‖ₑ := by
-  rw [Real.fourierInv_eq]
-  refine (eNorm_integral_le_lintegral_eNorm _).trans_eq (lintegral_congr fun τ => ?_)
-  simp only [Circle.eNorm_smul]
-
 /-- For every real `b`, the inverse transforms in `τ` of the slices of `F`, at a time `t`, have
 `L²(w² m)` norm at most `(∫ ⟨σ⟩^{-2b} dσ)^{1/2} ‖F‖_{X^{w,b}_h}`. -/
 theorem eLpNorm_fourierInv_le_eLpNorm_fourierRestrictionMeasure (hh : Measurable h)
@@ -205,12 +170,11 @@ theorem eLpNorm_fourierInv_le_eLpNorm_fourierRestrictionMeasure (hh : Measurable
     (hF'.fourierInv_prod_left_apply t)
   simp only [NNReal.coe_ofNat, ENNReal.coe_ofNat, ENNReal.rpow_two] at hu
   rw [← ENNReal.pow_le_pow_left_iff two_ne_zero, hu, mul_pow, ← ENNReal.rpow_natCast,
-    ← ENNReal.rpow_mul]
-  norm_num
+    ← ENNReal.rpow_mul, show (1 / 2 : ℝ) * (2 : ℕ) = 1 by norm_num, ENNReal.rpow_one]
   refine (lintegral_mono fun ξ => ?_).trans
     (lintegral_lintegral_enorm_sq_le_eLpNorm_fourierRestrictionMeasure hh hw b hF)
   gcongr
-  exact enorm_fourierInv_le _ t
+  exact Real.enorm_fourierInv_le_lintegral_enorm _ t
 
 /-- For `b > 1/2` and `F ∈ X^{w,b}_h`, the inverse transforms in `τ` of the slices of `F`, at a
 time `t`, form a function in `L²(w² m)`. -/
@@ -221,7 +185,7 @@ theorem memLp_fourierInv_of_memLp_fourierRestrictionMeasure (hh : Measurable h)
       (m.withDensity fun ξ => ENNReal.ofReal (w ξ ^ 2)) :=
   memLp_iff.2 <| (eLpNorm_fourierInv_le_eLpNorm_fourierRestrictionMeasure hh hw b
     hF.aestronglyMeasurable t).trans_lt (ENNReal.mul_lt_top (ENNReal.rpow_lt_top_of_nonneg
-      (by norm_num) (by simp [lintegral_one_add_sq_rpow_neg_eq hb])) hF.eLpNorm_lt_top)
+      (by norm_num) (lintegral_ofReal_one_add_sq_rpow_lt_top hb).ne) hF.eLpNorm_lt_top)
 
 end Fourier
 
@@ -240,7 +204,7 @@ private theorem fourierInv_add_ae_eq (hh : Measurable h) (hw : Measurable w) (hb
     ae_integrable_of_memLp_fourierRestrictionMeasure hh hw hb (Lp.memLp G)] with ξ hξ hF hG
   rw [Real.fourierInv_congr_ae hξ t, Pi.add_apply, ← Pi.add_apply (𝓕⁻ _),
     ← hF.fourierInv_add hG]
-  rfl
+  simp only [Pi.add_def]
 
 /-- The inverse transforms of the slices of `c • F` are `c` times those of `F`, almost
 everywhere. -/
@@ -251,7 +215,7 @@ private theorem fourierInv_smul_ae_eq (hh : Measurable h) (hw : Measurable w) (c
   filter_upwards [ae_ae_eq_of_ae_eq hh hw b (Lp.coeFn_smul c F)] with ξ hξ
   rw [Real.fourierInv_congr_ae hξ t, Pi.smul_apply, ← Pi.smul_apply c (𝓕⁻ _),
     ← Real.fourierInv_const_smul]
-  rfl
+  simp only [Pi.smul_def]
 
 /-- The bound `‖u(t)‖_{L²(w² m)} ≤ C_b ‖F‖_{X^{w,b}_h}` with `C_b = (∫ ⟨σ⟩^{-2b} dσ)^{1/2}`. -/
 private theorem norm_toLp_fourierInv_le (hh : Measurable h) (hw : Measurable w) (hb : 1 / 2 < b)
@@ -263,7 +227,7 @@ private theorem norm_toLp_fourierInv_le (hh : Measurable h) (hw : Measurable w) 
   refine ENNReal.toReal_mono (ENNReal.mul_ne_top ENNReal.ofReal_ne_top (Lp.eLpNorm_ne_top F))
     ((eLpNorm_fourierInv_le_eLpNorm_fourierRestrictionMeasure hh hw b (Lp.aestronglyMeasurable F)
       t).trans_eq ?_)
-  rw [lintegral_one_add_sq_rpow_neg_eq hb, ENNReal.ofReal_rpow_of_nonneg
+  rw [lintegral_ofReal_one_add_sq_rpow hb, ENNReal.ofReal_rpow_of_nonneg
     (integral_nonneg fun _ => by positivity) (by norm_num), Real.sqrt_eq_rpow]
 
 /-- **The value at time `t`** of an element of `X^{w,b}_h`, for `b > 1/2`: the bounded operator
@@ -326,10 +290,8 @@ private theorem tendsto_eLpNorm_fourierInv_sub (hh : Measurable h) (hw : Measura
     simp_rw [mul_pow]
     rw [lintegral_const_mul' _ _ (by simp)]
     exact ENNReal.mul_ne_top (by simp)
-      ((lintegral_lintegral_enorm_sq_le_eLpNorm_fourierRestrictionMeasure hh hw b
-        (Lp.aestronglyMeasurable F)).trans_lt (ENNReal.mul_lt_top
-          (by simp [lintegral_one_add_sq_rpow_neg_eq hb])
-          (ENNReal.pow_lt_top (Lp.eLpNorm_lt_top F)))).ne
+      (lintegral_lintegral_enorm_sq_lt_top_of_memLp_fourierRestrictionMeasure hh hw hb
+        (Lp.memLp F)).ne
   -- So the squared `L²` distances tend to `0` by dominated convergence.
   have hsq : Tendsto (fun s => ∫⁻ ξ, ‖𝓕⁻ (fun τ => F (τ, ξ)) s - g ξ‖ₑ ^ 2 ∂ν) l (𝓝 0) := by
     have := tendsto_lintegral_filter_of_dominated_convergence' (μ := ν) (l := l)
@@ -339,8 +301,8 @@ private theorem tendsto_eLpNorm_fourierInv_sub (hh : Measurable h) (hw : Measura
     · refine .of_forall fun s => ?_
       filter_upwards [hgle] with ξ hξ
       gcongr
-      exact eNorm_sub_le.trans ((add_le_add (enorm_fourierInv_le _ s) hξ).trans_eq
-        (two_mul _).symm)
+      exact eNorm_sub_le.trans ((add_le_add (Real.enorm_fourierInv_le_lintegral_enorm _ s)
+        hξ).trans_eq (two_mul _).symm)
     · filter_upwards [hlim] with ξ hξ
       have h0 := (continuous_eNorm.tendsto 0).comp (sub_self (g ξ) ▸ hξ.sub_const (g ξ))
       simpa using ENNReal.Tendsto.pow (n := 2) h0
@@ -363,7 +325,7 @@ theorem continuous_timeTrace (hh : Measurable h) (hw : Measurable w) (hb : 1 / 2
     (Lp.aestronglyMeasurable (timeTrace hh hw hb t F)) ?_ ?_).congr fun s => eLpNorm_congr_ae ?_
   · filter_upwards [coeFn_timeTrace hh hw hb t F] with ξ hξ
     rw [hξ]
-    exact enorm_fourierInv_le _ t
+    exact Real.enorm_fourierInv_le_lintegral_enorm _ t
   · filter_upwards [ae_integrable_of_memLp_fourierRestrictionMeasure hh hw hb (Lp.memLp F),
       coeFn_timeTrace hh hw hb t F] with ξ hξ ht
     rw [ht]
