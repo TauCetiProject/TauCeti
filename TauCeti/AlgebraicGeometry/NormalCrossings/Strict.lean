@@ -10,9 +10,7 @@ public import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Basic
 public import TauCeti.AlgebraicGeometry.IdealSheaf.Stalk
 public import TauCeti.AlgebraicGeometry.Scheme.Regular.Scheme
 import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Stalk
-import TauCeti.AlgebraicGeometry.IdealSheaf.Comap
 import TauCeti.AlgebraicGeometry.IdealSheaf.Extension
-import TauCeti.AlgebraicGeometry.IdealSheaf.Product
 import TauCeti.AlgebraicGeometry.IdealSheaf.SubschemeMap
 import TauCeti.AlgebraicGeometry.Limits.Coproduct.Basic
 import TauCeti.AlgebraicGeometry.Morphisms.Smooth.Basic
@@ -48,8 +46,9 @@ empty (`SNCData.IsTransverse.support_eq_bot_of_comp_eq`).
 * `AlgebraicGeometry.Scheme.SNCData.isTransverse_iff_stalkIdeal`: on a locally Noetherian scheme,
   transversality can be checked on the local rings `𝒪_{X,x}` modulo the stalks of the strata.
 * `AlgebraicGeometry.Scheme.SNCData.IsTransverse.isEffectiveCartier_comp`: each component is an
-  effective Cartier divisor, and `IdealSheafData.IsStrictNormalCrossings.isEffectiveCartier`: so
-  is a strict normal crossings divisor.
+  effective Cartier divisor, and `IdealSheafData.IsStrictNormalCrossings.isEffectiveCartier`: a
+  strict normal crossings divisor with a finitely generated ideal sheaf is an effective Cartier
+  divisor.
 * `AlgebraicGeometry.Scheme.SNCData.IsTransverse.isStrictNormalCrossings_prod`: the product of any
   subfamily of a transverse datum is a strict normal crossings divisor whenever `X` is regular
   along it.
@@ -550,14 +549,16 @@ theorem IsStrictNormalCrossings.exists_stalkIdeal_eq_span_singleton {D : X.Ideal
     have : IsDomain (X.presheaf.stalk x) := TauCeti.IsRegularLocalRing.isDomain
     obtain ⟨n, f, hf, hspan⟩ := hD.exists_stalkIdeal_eq_span_prod x
     refine ⟨_, IsSMulRegular.of_ne_zero (Finset.prod_ne_zero_iff.mpr fun i _ hi ↦ ?_), hspan⟩
-    exact hf.ne_zero i (by rw [show f i = 0 from Subtype.ext hi, map_zero])
+    exact hf.ne_zero i (by rw [Submodule.coe_eq_zero.mp hi, map_zero])
   · exact ⟨1, .one _, by rw [Ideal.span_singleton_one, D.stalkIdeal_eq_top_of_notMem_support hx]⟩
 
-/-- **A strict normal crossings divisor is an effective Cartier divisor.** -/
-theorem IsStrictNormalCrossings.isEffectiveCartier [IsLocallyNoetherian X]
-    {D : X.IdealSheafData} (hD : D.IsStrictNormalCrossings) : D.IsEffectiveCartier := by
-  obtain ⟨C, rfl, -, hC⟩ := hD.exists_isEffectiveCartier_comp
-  exact TauCeti.isEffectiveCartier_prod fun i _ ↦ (hC i).1
+/-- **A strict normal crossings divisor with a finitely generated ideal sheaf is an effective
+Cartier divisor.** Finite generation is expressed by the local finite presentation of its closed
+immersion. -/
+theorem IsStrictNormalCrossings.isEffectiveCartier {D : X.IdealSheafData}
+    [LocallyOfFinitePresentation D.subschemeι] (hD : D.IsStrictNormalCrossings) :
+    D.IsEffectiveCartier :=
+  isEffectiveCartier_of_exists_stalkIdeal_eq_span_singleton hD.exists_stalkIdeal_eq_span_singleton
 
 section comap
 

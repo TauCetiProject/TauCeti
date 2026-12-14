@@ -11,7 +11,6 @@ public import Mathlib.RingTheory.QuasiFinite.Basic
 import Mathlib.RingTheory.Artinian.Algebra
 import Mathlib.RingTheory.KrullDimension.Field
 import Mathlib.RingTheory.Ideal.Quotient.Noetherian
-import Mathlib.RingTheory.Nakayama
 import TauCeti.RingTheory.Ideal.GoingDown
 import TauCeti.RingTheory.Ideal.LiesOver
 import TauCeti.RingTheory.KrullDimension.Quotient
@@ -451,7 +450,7 @@ theorem ringKrullDim_eq_ringKrullDim_quotient_map_add_of_hasGoingDown
   have : IsLocalRing (R ⧸ K) := TauCeti.isLocalRing_quotient hK
   have : IsLocalRing (S ⧸ K.map (algebraMap R S)) :=
     TauCeti.isLocalRing_quotient (ne_top_of_le_ne_top (maximalIdeal.isMaximal S).ne_top hKS)
-  have := Algebra.HasGoingDown.quotient (S := S) K
+  have := K.hasGoingDown_quotient (S := S)
   have hR := ringKrullDim_eq_ringKrullDim_add_ringKrullDim_quotient_map_maximalIdeal R (S := S)
   have hRK := ringKrullDim_eq_ringKrullDim_add_ringKrullDim_quotient_map_maximalIdeal
     (R ⧸ K) (S := S ⧸ K.map (algebraMap R S))

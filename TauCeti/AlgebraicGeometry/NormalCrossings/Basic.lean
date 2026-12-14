@@ -9,10 +9,9 @@ public import TauCeti.AlgebraicGeometry.NormalCrossings.Strict
 import Mathlib.AlgebraicGeometry.Morphisms.UniversallyOpen
 import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Stalk
 import TauCeti.AlgebraicGeometry.IdealSheaf.Comap
+import TauCeti.AlgebraicGeometry.Morphisms.ClosedImmersion.FinitePresentation
 import TauCeti.AlgebraicGeometry.Morphisms.Etale.Stalk
-import TauCeti.AlgebraicGeometry.Morphisms.Flat.Basic
 import TauCeti.AlgebraicGeometry.Scheme.Regular.Descent
-import TauCeti.RingTheory.Flat.FaithfullyFlat.Algebra
 
 /-!
 # Normal crossings divisors
@@ -121,15 +120,7 @@ theorem IsNormalCrossings.isEffectiveCartier {D : X.IdealSheafData}
     [LocallyOfFinitePresentation D.subschemeι]
     (hD : D.IsNormalCrossings) : D.IsEffectiveCartier := by
   obtain ⟨X', f, _, _, hSNC⟩ := hD
-  refine isEffectiveCartier_of_exists_stalkIdeal_eq_span_singleton fun x ↦ ?_
-  obtain ⟨y, rfl⟩ := f.surjective x
-  let _ := (f.stalkMap y).hom.toAlgebra
-  have : Module.FaithfullyFlat (X.presheaf.stalk (f y)) (X'.presheaf.stalk y) :=
-    f.faithfullyFlat_stalkMap y (Flat.stalkMap f y)
-  refine (Module.FaithfullyFlat.exists_isSMulRegular_and_eq_span_singleton_iff
-    (B := X'.presheaf.stalk y)).mpr ?_
-  rw [RingHom.algebraMap_toAlgebra, ← stalkIdeal_comap]
-  exact hSNC.exists_stalkIdeal_eq_span_singleton y
+  exact .of_comap f hSNC.isEffectiveCartier
 
 /-- **Normal crossings divisors pull back along smooth morphisms.** -/
 theorem IsNormalCrossings.comap {D : Y.IdealSheafData} (hD : D.IsNormalCrossings)
