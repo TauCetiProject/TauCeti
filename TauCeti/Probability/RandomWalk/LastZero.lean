@@ -142,7 +142,7 @@ end Measurability
 section Independent
 
 variable {Ω β : Type*} [MeasurableSpace Ω] [AddCommMonoid β] [DecidableEq β] [MeasurableSpace β]
-  [MeasurableSingletonClass β] [Countable β] {P : Measure Ω} {ξ : ℕ → Ω → β}
+  [MeasurableSingletonClass β] [MeasurableAdd₂ β] {P : Measure Ω} {ξ : ℕ → Ω → β}
 
 /-- For a walk with independent steps, the last zero up to time `a + m` is `a` with the probability
 that the walk is at `0` at time `a` times the probability that the walk with the steps from time
@@ -159,6 +159,10 @@ theorem measure_lastZero_add_eq_mul (hind : iIndepFun ξ P) (hξ : ∀ i, AEMeas
   -- A vector of the steps at times `a, ..., a + m - 1`, padded by `0` to a sequence.
   let pad : (Ico a (a + m) → β) → ℕ → β := fun w i ↦
     if hi : i ∈ Ico a (a + m) then w ⟨i, hi⟩ else 0
+  have hpad (i : ℕ) : Measurable fun w ↦ pad w i := by
+    by_cases hi : i ∈ Ico a (a + m)
+    · simpa only [pad, hi, ↓reduceDIte] using measurable_pi_apply (⟨i, hi⟩ : Ico a (a + m))
+    · simpa only [pad, hi, ↓reduceDIte] using measurable_const
   have hA : (fun ω (i : range a) ↦ ξ i ω) ⁻¹' {v | ∑ i, v i = 0} =
       {ω | partialSum ξ a ω = 0} := by
     ext ω
@@ -179,8 +183,11 @@ theorem measure_lastZero_add_eq_mul (hind : iIndepFun ξ P) (hξ : ∀ i, AEMeas
     ext ω
     exact lastZero_add_eq_iff
   rw [hE, ← hA, ← hB]
-  exact hI.measure_inter_preimage_eq_mul _ _ (Set.to_countable _).measurableSet
-    (Set.to_countable _).measurableSet
+  refine hI.measure_inter_preimage_eq_mul _ _
+    ((Finset.measurable_sum _ fun i _ ↦ measurable_pi_apply i) (measurableSet_singleton 0)) ?_
+  simp only [Set.ofPred_forall]
+  exact .iInter fun j ↦ .iInter fun _ ↦
+    ((Finset.measurable_sum _ fun i _ ↦ hpad (a + i)) (measurableSet_singleton 0)).compl
 
 end Independent
 
