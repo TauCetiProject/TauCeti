@@ -43,6 +43,8 @@ of `TauCeti.MorphismIdeal.Quotient`, which `TauCeti.MonoidalQuotient` abbreviate
 * `TauCeti.MonoidalIdeal C`: a tensor ideal of the monoidal preadditive category `C`.
 * `TauCeti.MonoidalQuotient I` and `TauCeti.toMonoidalQuotient I`: the quotient category `C/I`
   and the quotient functor `C ⥤ C/I`.
+* `CategoryTheory.Functor.kerMonoidalIdeal F`: the kernel of an additive strong monoidal functor
+  `F`, as a tensor ideal.
 
 ## Main results
 
@@ -196,3 +198,38 @@ instance (S : Type*) [Semiring S] [Linear S C] [MonoidalLinear S C] :
 end MonoidalQuotient
 
 end TauCeti
+
+namespace CategoryTheory.Functor
+
+open MonoidalCategory TauCeti
+
+variable {C : Type u} [Category.{v} C] [Preadditive C] [MonoidalCategory C]
+  [MonoidalPreadditive C] {D : Type u'} [Category.{v'} D] [Preadditive D] [MonoidalCategory D]
+
+/-- The **kernel** of an additive strong monoidal functor `F`, as a tensor ideal: the morphisms
+that `F` sends to zero. -/
+def kerMonoidalIdeal (F : C ⥤ D) [F.Additive] [F.Monoidal] : MonoidalIdeal C where
+  toMorphismIdeal := F.kerIdeal
+  whiskerLeft_mem W {_ _} {f} hf := by
+    rw [mem_kerIdeal_hom] at hf ⊢
+    calc F.map (W ◁ f) = F.map (W ◁ 0) := by
+          rw [Monoidal.map_whiskerLeft, Monoidal.map_whiskerLeft, hf, F.map_zero]
+      _ = 0 := by rw [MonoidalPreadditive.whiskerLeft_zero, F.map_zero]
+  whiskerRight_mem {X Y} {f} W hf := by
+    rw [mem_kerIdeal_hom] at hf ⊢
+    calc F.map (f ▷ W) = F.map ((0 : X ⟶ Y) ▷ W) := by
+          rw [Monoidal.map_whiskerRight, Monoidal.map_whiskerRight, hf, F.map_zero]
+      _ = 0 := by rw [MonoidalPreadditive.zero_whiskerRight, F.map_zero]
+
+/-- The underlying morphism ideal of `F.kerMonoidalIdeal` is `F.kerIdeal`. -/
+@[simp]
+theorem kerMonoidalIdeal_toMorphismIdeal (F : C ⥤ D) [F.Additive] [F.Monoidal] :
+    F.kerMonoidalIdeal.toMorphismIdeal = F.kerIdeal :=
+  (rfl)
+
+/-- A morphism lies in `F.kerMonoidalIdeal` exactly when `F` sends it to zero. -/
+theorem mem_kerMonoidalIdeal_hom (F : C ⥤ D) [F.Additive] [F.Monoidal] {X Y : C} {f : X ⟶ Y} :
+    f ∈ F.kerMonoidalIdeal.hom X Y ↔ F.map f = 0 := by
+  rw [← F.mem_kerIdeal_hom, ← kerMonoidalIdeal_toMorphismIdeal]
+
+end CategoryTheory.Functor
