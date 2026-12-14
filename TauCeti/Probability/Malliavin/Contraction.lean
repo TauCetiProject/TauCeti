@@ -8,9 +8,8 @@ module
 public import Mathlib.MeasureTheory.Function.L2Space
 public import TauCeti.Probability.Malliavin.Kernel
 import Mathlib.MeasureTheory.Integral.Prod
-import TauCeti.Data.Fin.Cast
-import TauCeti.MeasureTheory.Function.Lp.Iterated
-import TauCeti.MeasureTheory.Function.Lp.Operator.Integral.L2
+import TauCeti.Data.Fin.Tuple.Basic
+import TauCeti.MeasureTheory.Function.Lp.Operator.Integral.HilbertSchmidt
 
 /-!
 # Contractions of kernels of multiple Wiener–Itô integrals
@@ -33,8 +32,10 @@ The contraction of two square-integrable kernels is square integrable, with
 `T^{p−r} × T^r` and `T^q` into `T^{q−r} × T^r` by concatenation of tuples
 (`TauCeti.measurePreserving_append_kernelMeasure`) turns the contraction into the composition of
 the kernels `(s, u) ↦ f(s, u)` and `(u, t) ↦ g(t, u)`, which is bounded by
-`TauCeti.eLpNorm_integral_mul_kernel_le`. In particular the contraction is a continuous bilinear
-map of norm at most `1`.
+`TauCeti.eLpNorm_integral_mul_kernel_le`. On `L²` classes it is the composed kernel
+`TauCeti.compKernel`, whose bilinearity (`TauCeti.compKernel_add_left` and its companions) gives
+that of the contraction. In particular the contraction is a continuous bilinear map of norm at
+most `1`.
 
 ## Main definitions
 
@@ -115,7 +116,7 @@ theorem contractionArgLeft_append {p q r : ℕ} (hr : r ≤ min p q) (s : Fin (p
     contractionArgLeft p q r (Fin.append s t ∘ Fin.cast (by omega)) u =
       Fin.append s u ∘ Fin.cast (by omega) := by
   funext i
-  simp only [contractionArgLeft, Fin.append_comp_cast_apply]
+  simp only [contractionArgLeft, Function.comp_apply, Fin.append_apply_cast]
   split_ifs <;> first | rfl | omega
 
 omit [MeasurableSpace T] in
@@ -126,7 +127,7 @@ theorem contractionArgRight_append {p q r : ℕ} (hr : r ≤ min p q) (s : Fin (
     contractionArgRight p q r (Fin.append s t ∘ Fin.cast (by omega)) u =
       Fin.append t u ∘ Fin.cast (by omega) := by
   funext i
-  simp only [contractionArgRight, Fin.append_comp_cast_apply]
+  simp only [contractionArgRight, Function.comp_apply, Fin.append_apply_cast]
   split_ifs <;> first | rfl | omega | (congr 2; omega)
 
 /-- The `L²` bound behind the contraction: for measurable `F` and `G` on `T^p` and `T^q`, the
@@ -155,114 +156,6 @@ theorem eLpNorm_integral_contraction_le [SigmaFinite μ] {p q r : ℕ} (hr : r �
     eLpNorm_integral_mul_kernel_le (μ := kernelMeasure μ (p - r)) (ν := kernelMeasure μ r)
       (ρ := kernelMeasure μ (q - r)) (hF.comp eP.measurable).aestronglyMeasurable
       (hG.comp eQ.measurable).aestronglyMeasurable
-
-/-- The function `x ↦ ∫ F(s, u) G(t, u) dμ^r(u)` whose class is the contraction. -/
-private def contractionIntegral (r : ℕ) {p q : ℕ} (F : (Fin p → T) → ℝ) (G : (Fin q → T) → ℝ)
-    (x : Fin (p + q - 2 * r) → T) : ℝ :=
-  ∫ u, F (contractionArgLeft p q r x u) * G (contractionArgRight p q r x u) ∂kernelMeasure μ r
-
-/-- For square-integrable `F` and `G`, the integrand of the contraction is integrable at almost
-every point. -/
-private theorem ae_integrable_contraction [SigmaFinite μ] {p q r : ℕ} (hr : r ≤ min p q)
-    {F : (Fin p → T) → ℝ} {G : (Fin q → T) → ℝ} (hF : Measurable F) (hG : Measurable G)
-    (hF2 : eLpNorm F 2 (kernelMeasure μ p) ≠ ∞) (hG2 : eLpNorm G 2 (kernelMeasure μ q) ≠ ∞) :
-    ∀ᵐ x ∂kernelMeasure μ (p + q - 2 * r), Integrable
-      (fun u ↦ F (contractionArgLeft p q r x u) * G (contractionArgRight p q r x u))
-      (kernelMeasure μ r) := by
-  have eN := measurePreserving_append_kernelMeasure μ
-    (by omega : p + q - 2 * r = (p - r) + (q - r))
-  have eP := measurePreserving_append_kernelMeasure μ (by omega : p = (p - r) + r)
-  have eQ := measurePreserving_append_kernelMeasure μ (by omega : q = (q - r) + r)
-  have hmeas : Measurable fun z : (Fin (p + q - 2 * r) → T) × (Fin r → T) ↦
-      F (contractionArgLeft p q r z.1 z.2) * G (contractionArgRight p q r z.1 z.2) :=
-    (hF.comp (measurable_contractionArgLeft p q r)).mul
-      (hG.comp (measurable_contractionArgRight p q r))
-  -- Integrability reduces to the finiteness of a measurable function of `x`, which can be pulled
-  -- back along the splitting of `T^{p+q−2r}`; there it follows from the square integrability of
-  -- almost every section of `F` and of `G`.
-  have hset : MeasurableSet {x | ∫⁻ u, ‖F (contractionArgLeft p q r x u) *
-      G (contractionArgRight p q r x u)‖ₑ ∂kernelMeasure μ r < ∞} :=
-    measurableSet_lt hmeas.eNorm.lintegral_prod_right' measurable_const
-  have hF' : MemLp F 2 (kernelMeasure μ p) := hF2.lt_top
-  have hG' : MemLp G 2 (kernelMeasure μ q) := hG2.lt_top
-  have hfin := (ae_map_iff eN.measurable.aemeasurable hset).2 <| by
-    filter_upwards [Measure.quasiMeasurePreserving_fst.tendsto_ae.eventually
-        (hF'.comp_measurePreserving eP).ae_memLp_prod_right,
-      Measure.quasiMeasurePreserving_snd.tendsto_ae.eventually
-        (hG'.comp_measurePreserving eQ).ae_memLp_prod_right] with z h₁ h₂
-    simp only [contractionArgLeft_append hr, contractionArgRight_append hr]
-    simpa only [HasFiniteIntegral, Function.comp_def, Pi.mul_apply] using
-      (h₁.integrable_mul h₂).2
-  rw [eN.map_eq] at hfin
-  filter_upwards [hfin] with x hx
-  exact ⟨(hmeas.comp measurable_prodMk_left).aestronglyMeasurable, hx⟩
-
-/-- The contraction integral vanishes almost everywhere when one of its factors vanishes almost
-everywhere. -/
-private theorem contractionIntegral_ae_eq_zero [SigmaFinite μ] {p q r : ℕ} (hr : r ≤ min p q)
-    {F : (Fin p → T) → ℝ} {G : (Fin q → T) → ℝ} (hF : Measurable F) (hG : Measurable G)
-    (h0 : eLpNorm F 2 (kernelMeasure μ p) * eLpNorm G 2 (kernelMeasure μ q) = 0) :
-    contractionIntegral μ r F G =ᵐ[kernelMeasure μ (p + q - 2 * r)] 0 := by
-  have h := eLpNorm_integral_contraction_le μ hr hF hG
-  rwa [h0, nonpos_iff_eq_zero, eLpNorm_eq_zero_iff two_ne_zero] at h
-
-/-- The contraction integral is linear in its left factor, up to null sets. -/
-private theorem contractionIntegral_ae_eq_left [SigmaFinite μ] {p q r : ℕ} (hr : r ≤ min p q)
-    {F F₁ F₂ : (Fin p → T) → ℝ} {G : (Fin q → T) → ℝ} (hF : Measurable F) (hF₁ : Measurable F₁)
-    (hF₂ : Measurable F₂) (hG : Measurable G) (hF₁2 : eLpNorm F₁ 2 (kernelMeasure μ p) ≠ ∞)
-    (hF₂2 : eLpNorm F₂ 2 (kernelMeasure μ p) ≠ ∞) (hG2 : eLpNorm G 2 (kernelMeasure μ q) ≠ ∞)
-    (a : ℝ) (hFF : F =ᵐ[kernelMeasure μ p] a • F₁ + F₂) :
-    contractionIntegral μ r F G =ᵐ[kernelMeasure μ (p + q - 2 * r)]
-      a • contractionIntegral μ r F₁ G + contractionIntegral μ r F₂ G := by
-  set H := F - (a • F₁ + F₂) with hH
-  have hHm : Measurable H := hF.sub ((hF₁.const_smul a).add hF₂)
-  have hH0 : H =ᵐ[kernelMeasure μ p] 0 := hFF.mono fun y hy ↦ by simp [hH, hy]
-  have hH2 : eLpNorm H 2 (kernelMeasure μ p) ≠ ∞ := by
-    rw [eLpNorm_congr_ae hH0, eLpNorm_zero]; exact ENNReal.zero_ne_top
-  filter_upwards [ae_integrable_contraction μ hr hF₁ hG hF₁2 hG2,
-    ae_integrable_contraction μ hr hF₂ hG hF₂2 hG2, ae_integrable_contraction μ hr hHm hG hH2 hG2,
-    contractionIntegral_ae_eq_zero μ hr hHm hG
-      (by rw [eLpNorm_congr_ae hH0, eLpNorm_zero, zero_mul])]
-    with x h₁ h₂ hH' hx
-  have hsplit : (fun u ↦ F (contractionArgLeft p q r x u) * G (contractionArgRight p q r x u)) =
-      fun u ↦ H (contractionArgLeft p q r x u) * G (contractionArgRight p q r x u) +
-        (a * (F₁ (contractionArgLeft p q r x u) * G (contractionArgRight p q r x u)) +
-          F₂ (contractionArgLeft p q r x u) * G (contractionArgRight p q r x u)) := by
-    funext u
-    simp only [hH, Pi.sub_apply, Pi.add_apply, Pi.smul_apply, smul_eq_mul]
-    ring
-  simp only [contractionIntegral, Pi.add_apply, Pi.smul_apply, smul_eq_mul, Pi.zero_apply] at hx ⊢
-  rw [hsplit, integral_add hH' (by exact (h₁.const_mul a).add h₂), integral_add (h₁.const_mul a) h₂,
-    integral_const_mul, hx, zero_add]
-
-/-- The contraction integral is linear in its right factor, up to null sets. -/
-private theorem contractionIntegral_ae_eq_right [SigmaFinite μ] {p q r : ℕ} (hr : r ≤ min p q)
-    {F : (Fin p → T) → ℝ} {G G₁ G₂ : (Fin q → T) → ℝ} (hF : Measurable F) (hG : Measurable G)
-    (hG₁ : Measurable G₁) (hG₂ : Measurable G₂) (hF2 : eLpNorm F 2 (kernelMeasure μ p) ≠ ∞)
-    (hG₁2 : eLpNorm G₁ 2 (kernelMeasure μ q) ≠ ∞) (hG₂2 : eLpNorm G₂ 2 (kernelMeasure μ q) ≠ ∞)
-    (a : ℝ) (hGG : G =ᵐ[kernelMeasure μ q] a • G₁ + G₂) :
-    contractionIntegral μ r F G =ᵐ[kernelMeasure μ (p + q - 2 * r)]
-      a • contractionIntegral μ r F G₁ + contractionIntegral μ r F G₂ := by
-  set H := G - (a • G₁ + G₂) with hH
-  have hHm : Measurable H := hG.sub ((hG₁.const_smul a).add hG₂)
-  have hH0 : H =ᵐ[kernelMeasure μ q] 0 := hGG.mono fun y hy ↦ by simp [hH, hy]
-  have hH2 : eLpNorm H 2 (kernelMeasure μ q) ≠ ∞ := by
-    rw [eLpNorm_congr_ae hH0, eLpNorm_zero]; exact ENNReal.zero_ne_top
-  filter_upwards [ae_integrable_contraction μ hr hF hG₁ hF2 hG₁2,
-    ae_integrable_contraction μ hr hF hG₂ hF2 hG₂2, ae_integrable_contraction μ hr hF hHm hF2 hH2,
-    contractionIntegral_ae_eq_zero μ hr hF hHm
-      (by rw [eLpNorm_congr_ae hH0, eLpNorm_zero, mul_zero])]
-    with x h₁ h₂ hH' hx
-  have hsplit : (fun u ↦ F (contractionArgLeft p q r x u) * G (contractionArgRight p q r x u)) =
-      fun u ↦ F (contractionArgLeft p q r x u) * H (contractionArgRight p q r x u) +
-        (a * (F (contractionArgLeft p q r x u) * G₁ (contractionArgRight p q r x u)) +
-          F (contractionArgLeft p q r x u) * G₂ (contractionArgRight p q r x u)) := by
-    funext u
-    simp only [hH, Pi.sub_apply, Pi.add_apply, Pi.smul_apply, smul_eq_mul]
-    ring
-  simp only [contractionIntegral, Pi.add_apply, Pi.smul_apply, smul_eq_mul, Pi.zero_apply] at hx ⊢
-  rw [hsplit, integral_add hH' (by exact (h₁.const_mul a).add h₂), integral_add (h₁.const_mul a) h₂,
-    integral_const_mul, hx, zero_add]
 
 /-- The contraction `f ⊗ᵣ g` of `r` variables of kernels `f` of order `p` and `g` of order `q`,
 `(f ⊗ᵣ g)(s, t) = ∫ f(s, u) g(t, u) dμ^r(u)` for `s ∈ T^{p−r}`, `t ∈ T^{q−r}`. It is used for
@@ -304,64 +197,91 @@ theorem norm_contraction_le [SigmaFinite μ] {p q r : ℕ} (hr : r ≤ min p q)
     (eLpNorm_integral_contraction_le μ hr (Lp.stronglyMeasurable f).measurable
       (Lp.stronglyMeasurable g).measurable)
 
+/-- After splitting `T^{p+q−2r}`, `T^p` and `T^q` by concatenation of tuples, the contraction is
+the composed kernel of `(s, u) ↦ f(s, u)` and `(u, t) ↦ g(t, u)`. -/
+private theorem compMeasurePreserving_contraction [SigmaFinite μ] {p q r : ℕ} (hr : r ≤ min p q)
+    (f : Lp ℝ 2 (kernelMeasure μ p)) (g : Lp ℝ 2 (kernelMeasure μ q)) :
+    Lp.compMeasurePreserving _ (measurePreserving_append_kernelMeasure μ
+        (by omega : p + q - 2 * r = (p - r) + (q - r))) (contraction μ r f g) =
+      compKernel
+        (Lp.compMeasurePreserving _ (measurePreserving_append_kernelMeasure μ
+          (by omega : p = (p - r) + r)) f)
+        (Lp.compMeasurePreserving _ ((measurePreserving_append_kernelMeasure μ
+          (by omega : q = (q - r) + r)).comp Measure.measurePreserving_swap) g) := by
+  have eN := measurePreserving_append_kernelMeasure μ
+    (by omega : p + q - 2 * r = (p - r) + (q - r))
+  have eP := measurePreserving_append_kernelMeasure μ (by omega : p = (p - r) + r)
+  have eQ := (measurePreserving_append_kernelMeasure μ (by omega : q = (q - r) + r)).comp
+    (Measure.measurePreserving_swap (μ := kernelMeasure μ r) (ν := kernelMeasure μ (q - r)))
+  -- `z = (s, t)`; for almost every `z`, almost every section of either kernel is the pulled-back
+  -- representative of `f` or `g`.
+  have hfst := Measure.quasiMeasurePreserving_fst (μ := kernelMeasure μ (p - r))
+    (ν := kernelMeasure μ (q - r))
+  have hsnd := Measure.quasiMeasurePreserving_snd (μ := kernelMeasure μ (p - r))
+    (ν := kernelMeasure μ (q - r))
+  refine Lp.ext ?_
+  filter_upwards [Lp.coeFn_compMeasurePreserving (contraction μ r f g) eN,
+    eN.quasiMeasurePreserving.ae_eq_comp (coeFn_contraction hr f g),
+    coeFn_compKernel (Lp.compMeasurePreserving _ eP f) (Lp.compMeasurePreserving _ eQ g),
+    hfst.ae (Measure.ae_ae_of_ae_prod (Lp.coeFn_compMeasurePreserving f eP)),
+    hsnd.ae (Measure.ae_ae_of_ae_prod
+      (Measure.measurePreserving_swap.quasiMeasurePreserving.ae_eq_comp
+        (Lp.coeFn_compMeasurePreserving g eQ)))]
+    with z h₁ h₂ h₃ h₄ h₅
+  rw [h₁, h₂, h₃]
+  simp only [Function.comp_apply, contractionArgLeft_append hr, contractionArgRight_append hr]
+  refine integral_congr_ae ?_
+  filter_upwards [h₄, h₅] with u hu hu'
+  exact (congrArg₂ (· * ·) hu hu').symm
+
 /-- The contraction is additive in its left argument. -/
 theorem contraction_add_left [SigmaFinite μ] {p q r : ℕ} (hr : r ≤ min p q)
     (f₁ f₂ : Lp ℝ 2 (kernelMeasure μ p)) (g : Lp ℝ 2 (kernelMeasure μ q)) :
     contraction μ r (f₁ + f₂) g = contraction μ r f₁ g + contraction μ r f₂ g := by
-  refine Lp.ext ?_
-  filter_upwards [coeFn_contraction hr (f₁ + f₂) g, coeFn_contraction hr f₁ g,
-    coeFn_contraction hr f₂ g, Lp.coeFn_add (contraction μ r f₁ g) (contraction μ r f₂ g),
-    contractionIntegral_ae_eq_left μ hr (Lp.stronglyMeasurable (f₁ + f₂)).measurable
-      (Lp.stronglyMeasurable f₁).measurable (Lp.stronglyMeasurable f₂).measurable
-      (Lp.stronglyMeasurable g).measurable (Lp.eLpNorm_ne_top f₁) (Lp.eLpNorm_ne_top f₂)
-      (Lp.eLpNorm_ne_top g) 1 (by simpa using Lp.coeFn_add f₁ f₂)] with x h h₁ h₂ hadd hx
-  simp only [contractionIntegral, Pi.add_apply, one_smul] at hx
-  rw [h, hadd, Pi.add_apply, h₁, h₂, hx]
+  refine (Lp.isometry_compMeasurePreserving (measurePreserving_append_kernelMeasure μ
+    (by omega : p + q - 2 * r = (p - r) + (q - r)))).injective ?_
+  simp only [map_add, compMeasurePreserving_contraction hr, compKernel_add_left]
 
 /-- The contraction is homogeneous in its left argument. -/
 theorem contraction_smul_left [SigmaFinite μ] {p q r : ℕ} (hr : r ≤ min p q) (a : ℝ)
     (f : Lp ℝ 2 (kernelMeasure μ p)) (g : Lp ℝ 2 (kernelMeasure μ q)) :
     contraction μ r (a • f) g = a • contraction μ r f g := by
-  refine Lp.ext ?_
-  filter_upwards [coeFn_contraction hr (a • f) g, coeFn_contraction hr f g,
-    Lp.coeFn_smul a (contraction μ r f g),
-    contractionIntegral_ae_eq_left μ hr (Lp.stronglyMeasurable (a • f)).measurable
-      (Lp.stronglyMeasurable f).measurable (measurable_const (a := (0 : ℝ)))
-      (Lp.stronglyMeasurable g).measurable (Lp.eLpNorm_ne_top f) (by simp)
-      (Lp.eLpNorm_ne_top g) a ((Lp.coeFn_smul a f).mono fun y hy ↦ by simp [hy])]
-    with x h h₁ hsmul hx
-  simp only [contractionIntegral, Pi.add_apply, Pi.smul_apply, smul_eq_mul, zero_mul,
-    integral_zero, add_zero] at hx
-  rw [h, hsmul, Pi.smul_apply, h₁, hx, smul_eq_mul]
+  have eN := measurePreserving_append_kernelMeasure μ
+    (by omega : p + q - 2 * r = (p - r) + (q - r))
+  have eP := measurePreserving_append_kernelMeasure μ (by omega : p = (p - r) + r)
+  have hN : Lp.compMeasurePreserving _ eN (a • contraction μ r f g) =
+      a • Lp.compMeasurePreserving _ eN (contraction μ r f g) :=
+    map_smul (Lp.compMeasurePreservingₗ ℝ _ eN) a _
+  have hP : Lp.compMeasurePreserving _ eP (a • f) = a • Lp.compMeasurePreserving _ eP f :=
+    map_smul (Lp.compMeasurePreservingₗ ℝ _ eP) a f
+  refine (Lp.isometry_compMeasurePreserving eN).injective ?_
+  rw [hN, compMeasurePreserving_contraction hr, compMeasurePreserving_contraction hr, hP,
+    compKernel_smul_left]
 
 /-- The contraction is additive in its right argument. -/
 theorem contraction_add_right [SigmaFinite μ] {p q r : ℕ} (hr : r ≤ min p q)
     (f : Lp ℝ 2 (kernelMeasure μ p)) (g₁ g₂ : Lp ℝ 2 (kernelMeasure μ q)) :
     contraction μ r f (g₁ + g₂) = contraction μ r f g₁ + contraction μ r f g₂ := by
-  refine Lp.ext ?_
-  filter_upwards [coeFn_contraction hr f (g₁ + g₂), coeFn_contraction hr f g₁,
-    coeFn_contraction hr f g₂, Lp.coeFn_add (contraction μ r f g₁) (contraction μ r f g₂),
-    contractionIntegral_ae_eq_right μ hr (Lp.stronglyMeasurable f).measurable
-      (Lp.stronglyMeasurable (g₁ + g₂)).measurable (Lp.stronglyMeasurable g₁).measurable
-      (Lp.stronglyMeasurable g₂).measurable (Lp.eLpNorm_ne_top f) (Lp.eLpNorm_ne_top g₁)
-      (Lp.eLpNorm_ne_top g₂) 1 (by simpa using Lp.coeFn_add g₁ g₂)] with x h h₁ h₂ hadd hx
-  simp only [contractionIntegral, Pi.add_apply, one_smul] at hx
-  rw [h, hadd, Pi.add_apply, h₁, h₂, hx]
+  refine (Lp.isometry_compMeasurePreserving (measurePreserving_append_kernelMeasure μ
+    (by omega : p + q - 2 * r = (p - r) + (q - r)))).injective ?_
+  simp only [map_add, compMeasurePreserving_contraction hr, compKernel_add_right]
 
 /-- The contraction is homogeneous in its right argument. -/
 theorem contraction_smul_right [SigmaFinite μ] {p q r : ℕ} (hr : r ≤ min p q) (a : ℝ)
     (f : Lp ℝ 2 (kernelMeasure μ p)) (g : Lp ℝ 2 (kernelMeasure μ q)) :
     contraction μ r f (a • g) = a • contraction μ r f g := by
-  refine Lp.ext ?_
-  filter_upwards [coeFn_contraction hr f (a • g), coeFn_contraction hr f g,
-    Lp.coeFn_smul a (contraction μ r f g),
-    contractionIntegral_ae_eq_right μ hr (Lp.stronglyMeasurable f).measurable
-      (Lp.stronglyMeasurable (a • g)).measurable (Lp.stronglyMeasurable g).measurable
-      (measurable_const (a := (0 : ℝ))) (Lp.eLpNorm_ne_top f) (Lp.eLpNorm_ne_top g) (by simp)
-      a ((Lp.coeFn_smul a g).mono fun y hy ↦ by simp [hy])] with x h h₁ hsmul hx
-  simp only [contractionIntegral, Pi.add_apply, Pi.smul_apply, smul_eq_mul, mul_zero,
-    integral_zero, add_zero] at hx
-  rw [h, hsmul, Pi.smul_apply, h₁, hx, smul_eq_mul]
+  have eN := measurePreserving_append_kernelMeasure μ
+    (by omega : p + q - 2 * r = (p - r) + (q - r))
+  have eQ := (measurePreserving_append_kernelMeasure μ (by omega : q = (q - r) + r)).comp
+    (Measure.measurePreserving_swap (μ := kernelMeasure μ r) (ν := kernelMeasure μ (q - r)))
+  have hN : Lp.compMeasurePreserving _ eN (a • contraction μ r f g) =
+      a • Lp.compMeasurePreserving _ eN (contraction μ r f g) :=
+    map_smul (Lp.compMeasurePreservingₗ ℝ _ eN) a _
+  have hQ : Lp.compMeasurePreserving _ eQ (a • g) = a • Lp.compMeasurePreserving _ eQ g :=
+    map_smul (Lp.compMeasurePreservingₗ ℝ _ eQ) a g
+  refine (Lp.isometry_compMeasurePreserving eN).injective ?_
+  rw [hN, compMeasurePreserving_contraction hr, compMeasurePreserving_contraction hr, hQ,
+    compKernel_smul_right]
 
 variable (μ) in
 /-- For `r ≤ min p q`, the contraction `(f, g) ↦ f ⊗ᵣ g` as a continuous bilinear map, of norm at
