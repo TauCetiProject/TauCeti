@@ -246,18 +246,17 @@ private theorem surjective_decomp [Fintype k] [Finite k'] {P : k[X]}
     intro i j hij
     refine (Ideal.isCoprime_span_singleton_iff _ _).mpr
       ((minpoly.irreducible (hintE i)).coprime_iff_not_dvd.mpr fun hdvd ↦ hij ?_)
-    exact injective_minpoly_decomp hP hL φ hα (eq_of_monic_of_associated (minpoly.monic (hintE i))
-      (minpoly.monic (hintE j)) ((minpoly.irreducible (hintE i)).associated_of_dvd
-        (minpoly.irreducible (hintE j)) hdvd))
+    exact injective_minpoly_decomp hP hL φ hα (((minpoly.eq_iff_aeval_minpoly_eq_zero (hintE j)).mpr
+      (minpoly.dvd_iff.mp hdvd)).symm)
   intro w
   -- Each target coordinate is a polynomial in the corresponding component.
   choose g hg using fun i ↦ (adjoin.powerBasis hint).exists_eq_aeval (w i)
   obtain ⟨f, hf⟩ := Ideal.exists_forall_sub_mem_ideal hcop
     fun i ↦ (g i).comp (X ^ Fintype.card k ^ (i : ℕ))
   refine ⟨aeval (1 ⊗ₜ α) f, funext fun i ↦ ?_⟩
-  obtain ⟨c, hc⟩ := Ideal.mem_span_singleton'.mp (hf i)
-  rw [he, ← sub_add_cancel f ((g i).comp (X ^ Fintype.card k ^ (i : ℕ))), ← hc, map_add, map_mul,
-    minpoly.aeval, mul_zero, zero_add, aeval_comp, map_pow, aeval_X, hy_pow,
+  have hi := hf i
+  rw [Ideal.mem_span_singleton, minpoly.dvd_iff, map_sub, sub_eq_zero] at hi
+  rw [he, hi, aeval_comp, map_pow, aeval_X, hy_pow,
     ← adjoin.powerBasis_gen hint, ← (hg i).2]
 
 /-- The map `decomp` is an isomorphism: it is onto (`surjective_decomp`), and both sides
