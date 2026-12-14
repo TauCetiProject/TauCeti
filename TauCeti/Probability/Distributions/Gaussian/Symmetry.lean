@@ -118,24 +118,9 @@ instance isNegInvariant_gaussianReal_zero (v : ℝ≥0) : (gaussianReal 0 v).IsN
 /-- Sending `[0, ∞)` to `1` and `(-∞, 0)` to `-1` pushes a nondegenerate centred Gaussian law
 onto the Rademacher law, since each half-line has mass `1/2`. -/
 theorem gaussianReal_map_ite_nonneg {v : ℝ≥0} (hv : v ≠ 0) :
-    (gaussianReal 0 v).map (fun y => if 0 ≤ y then (1 : ℝ) else -1) = rademacherMeasure := by
-  have hT : Measurable fun y : ℝ => if 0 ≤ y then (1 : ℝ) else -1 :=
-    Measurable.ite measurableSet_Ici measurable_const measurable_const
-  ext s hs
-  rw [Measure.map_apply hT hs, rademacherMeasure_apply]
-  by_cases hp : (1 : ℝ) ∈ s <;> by_cases hn : (-1 : ℝ) ∈ s
-  · have : (fun y : ℝ => if 0 ≤ y then (1 : ℝ) else -1) ⁻¹' s = univ :=
-      eq_univ_of_forall fun y => by by_cases hy : 0 ≤ y <;> simp [hy, hp, hn]
-    simp [this, hp, hn, ENNReal.inv_two_add_inv_two]
-  · have : (fun y : ℝ => if 0 ≤ y then (1 : ℝ) else -1) ⁻¹' s = Ici 0 :=
-      Set.ext fun y => by by_cases hy : 0 ≤ y <;> simp [hy, hp, hn]
-    simp [this, hp, hn, hv]
-  · have : (fun y : ℝ => if 0 ≤ y then (1 : ℝ) else -1) ⁻¹' s = Iio 0 :=
-      Set.ext fun y => by by_cases hy : 0 ≤ y <;> simp [hy, hp, hn, lt_iff_not_ge]
-    simp [this, hp, hn, hv]
-  · have : (fun y : ℝ => if 0 ≤ y then (1 : ℝ) else -1) ⁻¹' s = ∅ :=
-      eq_empty_of_forall_notMem fun y => by by_cases hy : 0 ≤ y <;> simp [hy, hp, hn]
-    simp [this, hp, hn]
+    (gaussianReal 0 v).map (fun y => if 0 ≤ y then (1 : ℝ) else -1) = rademacherMeasure :=
+  have := nullSingletonClass_gaussianReal (μ := 0) hv
+  map_ite_nonneg_eq_rademacherMeasure (measure_singleton 0)
 
 /-- The standard Gaussian product law is invariant under reflection across a line. -/
 theorem measurePreserving_reflection_gaussianReal (θ : ℝ) :

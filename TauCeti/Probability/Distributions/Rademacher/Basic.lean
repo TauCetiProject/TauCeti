@@ -11,6 +11,7 @@ public import TauCeti.Probability.Distributions.Bernoulli.Basic
 public import TauCeti.Probability.Moments.Basic
 public import TauCeti.Probability.Quantile
 import Mathlib.Probability.Independence.Integration
+import TauCeti.MeasureTheory.Measure.Interval
 import TauCeti.Probability.Distributions.Bernoulli.Cdf
 import TauCeti.Probability.Moments.IntegrableExpMul
 
@@ -21,7 +22,9 @@ The Rademacher law is the probability measure on `ℝ` assigning equal mass to `
 This file gives its masses and support, cumulative distribution and quantile, natural moments,
 and moment- and characteristic-function formulas, and shows that a variable with this law is
 almost surely `±1`, so it agrees with an independent almost surely `±1` variable with
-probability `1/2`. The corresponding results in `ProbabilityTheory.HasLaw` transfer the
+probability `1/2`. The sign of a variable whose law is negation-invariant with no atom at `0` has
+the Rademacher law (`TauCeti.Probability.map_ite_nonneg_eq_rademacherMeasure`). The corresponding
+results in `ProbabilityTheory.HasLaw` transfer the
 integrability and expectation of arbitrary observables, raw moments, mean, variance, MGF, CGF,
 and characteristic function to random variables with this law, and record that such a variable
 takes each value `±1` with probability `1 / 2`.
@@ -81,6 +84,29 @@ theorem rademacherMeasure_map_neg :
 /-- The Rademacher law is invariant under negation. -/
 instance : rademacherMeasure.IsNegInvariant :=
   ⟨by simpa [Measure.neg_def] using rademacherMeasure_map_neg⟩
+
+/-- Sending `[0, ∞)` to `1` and `(-∞, 0)` to `-1` pushes a negation-invariant probability law on
+`ℝ` with no atom at `0` onto the Rademacher law, since each half-line has mass `1/2`. -/
+theorem map_ite_nonneg_eq_rademacherMeasure {μ : Measure ℝ} [IsProbabilityMeasure μ]
+    [μ.IsNegInvariant] (h0 : μ {0} = 0) :
+    μ.map (fun y => if 0 ≤ y then (1 : ℝ) else -1) = rademacherMeasure := by
+  have hT : Measurable fun y : ℝ => if 0 ≤ y then (1 : ℝ) else -1 :=
+    Measurable.ite measurableSet_Ici measurable_const measurable_const
+  ext s hs
+  rw [Measure.map_apply hT hs, rademacherMeasure_apply]
+  by_cases hp : (1 : ℝ) ∈ s <;> by_cases hn : (-1 : ℝ) ∈ s
+  · have : (fun y : ℝ => if 0 ≤ y then (1 : ℝ) else -1) ⁻¹' s = univ :=
+      eq_univ_of_forall fun y => by by_cases hy : 0 ≤ y <;> simp [hy, hp, hn]
+    simp [this, hp, hn, ENNReal.inv_two_add_inv_two]
+  · have : (fun y : ℝ => if 0 ≤ y then (1 : ℝ) else -1) ⁻¹' s = Ici 0 :=
+      Set.ext fun y => by by_cases hy : 0 ≤ y <;> simp [hy, hp, hn]
+    simp [this, hp, hn, μ.measure_Ici_zero_eq_inv_two h0]
+  · have : (fun y : ℝ => if 0 ≤ y then (1 : ℝ) else -1) ⁻¹' s = Iio 0 :=
+      Set.ext fun y => by by_cases hy : 0 ≤ y <;> simp [hy, hp, hn, lt_iff_not_ge]
+    simp [this, hp, hn, μ.measure_Iio_zero_eq_inv_two h0]
+  · have : (fun y : ℝ => if 0 ≤ y then (1 : ℝ) else -1) ⁻¹' s = ∅ :=
+      eq_empty_of_forall_notMem fun y => by by_cases hy : 0 ≤ y <;> simp [hy, hp, hn]
+    simp [this, hp, hn]
 
 /-- Integration against the Rademacher law is the average of evaluation at `-1` and `1`. -/
 theorem integral_rademacherMeasure {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
