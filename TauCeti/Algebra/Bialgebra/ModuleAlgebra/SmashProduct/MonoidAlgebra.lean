@@ -5,8 +5,11 @@ Authors: Bastiaan J Braams
 -/
 module
 
+public import TauCeti.Algebra.Bialgebra.ModuleAlgebra.MonoidAlgebra
 public import TauCeti.Algebra.Bialgebra.ModuleAlgebra.SmashProduct
 public import Mathlib.RingTheory.HopfAlgebra.MonoidAlgebra
+import TauCeti.Algebra.MonoidAlgebra.Basic
+import TauCeti.Algebra.TensorProduct.MapLinear
 
 /-!
 # Smash products with monoid algebras
@@ -29,10 +32,6 @@ axioms are checked on the two inclusions. The antipode is the linear map
 
 ## Main definitions
 
-* `TauCeti.LeftModuleAlgebra.ofMonoidHom φ`: the `R[M]`-module algebra structure of an action by
-  algebra endomorphisms.
-* `TauCeti.LeftModuleAlgebra.ofBialgMonoidHom φ`: the same for an action by bialgebra
-  endomorphisms.
 * `TauCeti.LeftModuleAlgebra.SmashProduct.comulAlgHom φ`,
   `TauCeti.LeftModuleAlgebra.SmashProduct.counitAlgHom φ`: the comultiplication and the counit of
   `H # R[M]`.
@@ -68,62 +67,18 @@ namespace LeftModuleAlgebra
 
 variable {R M A : Type*} [CommSemiring R] [Monoid M] [Semiring A] [Algebra R A]
 
-/-- The monoid of algebra endomorphisms acting on `A` by `R`-linear maps. -/
-private def toEnd (φ : M →* (A →ₐ[R] A)) : M →* Module.End R A where
-  toFun m := (φ m).toLinearMap
-  map_one' := by ext; simp
-  map_mul' _ _ := by ext; simp
+namespace SmashProduct
 
-/-- The module algebra structure of `A` over the monoid algebra `R[M]` defined by an action of
-`M` on `A` by algebra endomorphisms: `single m r` acts as `r • φ m`. -/
-noncomputable def ofMonoidHom (φ : M →* (A →ₐ[R] A)) : LeftModuleAlgebra R R[M] A where
-  action := MonoidAlgebra.lift R (Module.End R A) M (toEnd φ)
-  action_one x := by
-    induction x using MonoidAlgebra.induction_linear with
-    | zero => simp
-    | add x y hx hy => simp [hx, hy, add_smul]
-    | single m r => simp [toEnd]
-  action_mul x a b := by
-    induction x using MonoidAlgebra.induction_linear with
-    | zero => simp
-    | add x y hx hy => simp [hx, hy, map_add]
-    | single m r => simp [toEnd, Module.endTensorEndAlgHom_apply]
-
-/-- The element `single m r` of `R[M]` acts as `r • φ m`. -/
-@[simp]
-theorem ofMonoidHom_action_single (φ : M →* (A →ₐ[R] A)) (m : M) (r : R) (a : A) :
-    (ofMonoidHom φ).action (single m r) a = r • φ m a := by
-  simp [ofMonoidHom, toEnd]
-
-/-- The comultiplication of `single m 1` in `R[M]`, as a representation `single m 1 ⊗ single m 1`
-indexed by `Unit`. -/
-noncomputable def reprSingle (m : M) : Repr R (single m (1 : R)) Unit where
-  index := {()}
-  left _ := single m 1
-  right _ := single m 1
-  eq := by simp
-
-/-- For the action of a monoid by algebra endomorphisms, smash compatibility of a pair of algebra
-maps is the relation `fH(m) fA(a) = fA(φ m a) fH(m)` on the elements of `M`. -/
-theorem smashCompatible_ofMonoidHom_iff {C : Type*} [Semiring C] [Algebra R C]
-    {φ : M →* (A →ₐ[R] A)} {fA : A →ₐ[R] C} {fH : R[M] →ₐ[R] C} :
-    (ofMonoidHom φ).SmashCompatible fA fH ↔
-      ∀ m a, fH (single m 1) * fA a = fA (φ m a) * fH (single m 1) := by
-  refine ⟨fun hc m a => by simpa [reprSingle] using hc.mul_eq_sum (reprSingle m) a,
-    fun h => (smashCompatible_iff (ℛ R)).mpr fun x a => ?_⟩
-  suffices key : fH x * fA a = LinearMap.mul' R C (TensorProduct.map
-      (fA.toLinearMap ∘ₗ LinearMap.applyₗ a ∘ₗ (ofMonoidHom φ).action.toLinearMap)
-      fH.toLinearMap (comul x)) by
-    simpa [← (ℛ R x).eq, map_sum] using key
+/-- Two linear maps out of `A # R[M]` agree when they agree on the elements `a # g`. -/
+theorem lhom_ext_single {N : Type*} [AddCommMonoid N] [Module R N]
+    {μ : LeftModuleAlgebra R R[M] A} {f f' : SmashProduct μ →ₗ[R] N}
+    (h : ∀ a g, f (pure a (single g 1)) = f' (pure a (single g 1))) : f = f' := by
+  refine lhom_ext fun a x => ?_
   induction x using MonoidAlgebra.induction_linear with
   | zero => simp
-  | add x y hx hy => simp [hx, hy, add_mul, map_add]
-  | single m r =>
-    have e : single m r = r • single m (1 : R) := by simp
-    simp only [e, map_smul]
-    simp [h m a]
-
-namespace SmashProduct
+  | add x y hx hy => simp only [pure_add_right, map_add, hx, hy]
+  | single g r =>
+    rw [← MonoidAlgebra.smul_single_one g r, pure_smul_right, map_smul, map_smul, h]
 
 variable {φ : M →* (A →ₐ[R] A)}
 
@@ -132,41 +87,19 @@ endomorphisms. -/
 theorem includeH_single_mul_includeA (m : M) (a : A) :
     includeH (μ := ofMonoidHom φ) (single m 1) * includeA a =
       includeA (φ m a) * includeH (single m 1) := by
-  simp [includeH_mul_includeA (reprSingle (R := R) m), reprSingle]
+  simp [includeH_mul_includeA (reprSingle (R := R) m)]
 
 /-- The product formula `(a # m)(b # x) = a φ_m(b) # m x` for a monoid acting by algebra
 endomorphisms. -/
 theorem pure_single_mul_pure (a b : A) (m : M) (x : R[M]) :
     pure (μ := ofMonoidHom φ) a (single m 1) * pure b x = pure (a * φ m b) (single m 1 * x) := by
-  simp [pure_mul_pure (reprSingle (R := R) m), reprSingle]
+  simp [pure_mul_pure (reprSingle (R := R) m)]
 
 end SmashProduct
 
 section Bialgebra
 
 variable {H : Type*} [Semiring H] [Bialgebra R H]
-
-/-- The module algebra structure of a bialgebra `H` over `R[M]` defined by an action of `M` on `H`
-by bialgebra endomorphisms. -/
-noncomputable def ofBialgMonoidHom (φ : M →* (H →ₐc[R] H)) : LeftModuleAlgebra R R[M] H :=
-  ofMonoidHom
-    { toFun m := (φ m : H →ₐ[R] H)
-      map_one' := by ext; simp
-      map_mul' _ _ := by ext; simp }
-
-/-- The element `single m r` of `R[M]` acts as `r • φ m`. -/
-@[simp]
-theorem ofBialgMonoidHom_action_single (φ : M →* (H →ₐc[R] H)) (m : M) (r : R) (h : H) :
-    (ofBialgMonoidHom φ).action (single m r) h = r • φ m h := by
-  simp [ofBialgMonoidHom]
-
-/-- For the action of a monoid by bialgebra endomorphisms, smash compatibility of a pair of
-algebra maps is the relation `fH(m) fA(a) = fA(φ m a) fH(m)` on the elements of `M`. -/
-theorem smashCompatible_ofBialgMonoidHom_iff {C : Type*} [Semiring C] [Algebra R C]
-    {φ : M →* (H →ₐc[R] H)} {fA : H →ₐ[R] C} {fH : R[M] →ₐ[R] C} :
-    (ofBialgMonoidHom φ).SmashCompatible fA fH ↔
-      ∀ m a, fH (single m 1) * fA a = fA (φ m a) * fH (single m 1) :=
-  smashCompatible_ofMonoidHom_iff
 
 namespace SmashProduct
 
@@ -176,8 +109,9 @@ variable (φ : M →* (H →ₐc[R] H))
 endomorphisms. -/
 theorem pure_single_mul_pure_ofBialgMonoidHom (a b : H) (m : M) (x : R[M]) :
     pure (μ := ofBialgMonoidHom φ) a (single m 1) * pure b x =
-      pure (a * φ m b) (single m 1 * x) :=
-  pure_single_mul_pure a b m x
+      pure (a * φ m b) (single m 1 * x) := by
+  rw [ofBialgMonoidHom_def, pure_single_mul_pure]
+  simp
 
 /-- The comultiplication of `H # R[M]` as an algebra map: `Δ(h # m) = Σ (h₁ # m) ⊗ (h₂ # m)`. -/
 noncomputable def comulAlgHom : SmashProduct (ofBialgMonoidHom φ) →ₐ[R]
@@ -186,8 +120,9 @@ noncomputable def comulAlgHom : SmashProduct (ofBialgMonoidHom φ) →ₐ[R]
     ((Algebra.TensorProduct.map includeH includeH).comp (Bialgebra.comulAlgHom R R[M])) <|
     smashCompatible_ofBialgMonoidHom_iff.mpr fun m a => by
       have hc (c : H) : includeH (μ := ofBialgMonoidHom φ) (single m (1 : R)) * includeA c =
-          includeA (φ m c) * includeH (single m 1) :=
-        includeH_single_mul_includeA m c
+          includeA (φ m c) * includeH (single m 1) := by
+        rw [ofBialgMonoidHom_def, includeH_single_mul_includeA]
+        simp
       have key (t : H ⊗[R] H) :
           (includeH (μ := ofBialgMonoidHom φ) (single m (1 : R)) ⊗ₜ[R]
             includeH (μ := ofBialgMonoidHom φ) (single m (1 : R))) *
@@ -198,32 +133,21 @@ noncomputable def comulAlgHom : SmashProduct (ofBialgMonoidHom φ) →ₐ[R]
             includeH (μ := ofBialgMonoidHom φ) (single m (1 : R))) := by
         induction t using TensorProduct.inductionOn with
         | tmul a b =>
-          rw [Algebra.TensorProduct.map_tmul, TensorProduct.map_tmul,
-            Algebra.TensorProduct.map_tmul, Algebra.TensorProduct.tmul_mul_tmul,
-            Algebra.TensorProduct.tmul_mul_tmul, hc, hc]
-          rfl
-        | add s t hs ht => rw [map_add, map_add, map_add, mul_add, add_mul, hs, ht]
-      have e : comul (R := R) (φ m a) = TensorProduct.map (φ m).toLinearMap (φ m).toLinearMap
-          (comul a) := by simp
-      change _ * _ = Algebra.TensorProduct.map includeA includeA (comul (φ m a)) * _
-      rw [AlgHom.comp_apply, AlgHom.comp_apply, Bialgebra.comulAlgHom_apply,
-        Bialgebra.comulAlgHom_apply, MonoidAlgebra.comul_single, CommSemiring.comul_apply,
-        TensorProduct.map_tmul, Algebra.TensorProduct.map_tmul, e]
-      exact key _
+          simp [Algebra.TensorProduct.tmul_mul_tmul, hc]
+        | add s t hs ht => simp only [map_add, mul_add, add_mul, hs, ht]
+      simpa using key (comul a)
 
 /-- The comultiplication of `h # 1` is `Σ (h₁ # 1) ⊗ (h₂ # 1)`. -/
 @[simp]
 theorem comulAlgHom_includeA (a : H) :
     comulAlgHom φ (includeA a) = Algebra.TensorProduct.map includeA includeA (comul a) := by
-  rw [comulAlgHom, lift_includeA]
-  rfl
+  simp [comulAlgHom]
 
 /-- The comultiplication of `1 # x` is `Σ (1 # x₁) ⊗ (1 # x₂)`. -/
 @[simp]
 theorem comulAlgHom_includeH (x : R[M]) :
     comulAlgHom φ (includeH x) = Algebra.TensorProduct.map includeH includeH (comul x) := by
-  rw [comulAlgHom, lift_includeH]
-  rfl
+  simp [comulAlgHom]
 
 /-- The counit of `H # R[M]` as an algebra map: `ε(h # m) = ε(h)`. -/
 noncomputable def counitAlgHom : SmashProduct (ofBialgMonoidHom φ) →ₐ[R] R :=
@@ -234,20 +158,17 @@ noncomputable def counitAlgHom : SmashProduct (ofBialgMonoidHom φ) →ₐ[R] R 
 @[simp]
 theorem counitAlgHom_pure (a : H) (x : R[M]) :
     counitAlgHom φ (pure a x) = counit a * counit x := by
-  rw [counitAlgHom, lift_pure]
-  rfl
+  simp [counitAlgHom]
 
 /-- The counit of `h # 1` is `ε(h)`. -/
 @[simp]
 theorem counitAlgHom_includeA (a : H) : counitAlgHom φ (includeA a) = counit a := by
-  rw [counitAlgHom, lift_includeA]
-  rfl
+  simp [counitAlgHom]
 
 /-- The counit of `1 # x` is `ε(x)`. -/
 @[simp]
 theorem counitAlgHom_includeH (x : R[M]) : counitAlgHom φ (includeH x) = counit x := by
-  rw [counitAlgHom, lift_includeH]
-  rfl
+  simp [counitAlgHom]
 
 variable {φ}
 
@@ -259,24 +180,20 @@ private theorem coassoc_comp {C : Type*} [Semiring C] [Bialgebra R C]
     ((Algebra.TensorProduct.assoc R R R _ _ _).toAlgHom.comp
       ((Algebra.TensorProduct.map (comulAlgHom φ) (.id R _)).comp (comulAlgHom φ))).comp f =
       ((Algebra.TensorProduct.map (.id R _) (comulAlgHom φ)).comp (comulAlgHom φ)).comp f := by
-  have hm (t : C ⊗[R] C) : Algebra.TensorProduct.map f f t =
-      TensorProduct.map f.toLinearMap f.toLinearMap t := rfl
   have h₁ (t : C ⊗[R] C) : Algebra.TensorProduct.map (comulAlgHom φ) (.id R _)
       (Algebra.TensorProduct.map f f t) = TensorProduct.map
         (TensorProduct.map f.toLinearMap f.toLinearMap) f.toLinearMap (comul.rTensor C t) := by
     induction t using TensorProduct.inductionOn with
-    | tmul a b => simp [hf, hm]
+    | tmul a b => simp [hf, Algebra.TensorProduct.map_apply_eq_map f f]
     | add s t hs ht => simp only [map_add, hs, ht]
   have h₂ (t : C ⊗[R] C) : Algebra.TensorProduct.map (.id R _) (comulAlgHom φ)
       (Algebra.TensorProduct.map f f t) = TensorProduct.map f.toLinearMap
         (TensorProduct.map f.toLinearMap f.toLinearMap) (comul.lTensor C t) := by
     induction t using TensorProduct.inductionOn with
-    | tmul a b => simp [hf, hm]
+    | tmul a b => simp [hf, Algebra.TensorProduct.map_apply_eq_map f f]
     | add s t hs ht => simp only [map_add, hs, ht]
   refine AlgHom.ext fun c => ?_
-  change Algebra.TensorProduct.assoc R R R _ _ _ (Algebra.TensorProduct.map (comulAlgHom φ)
-    (.id R _) (comulAlgHom φ (f c))) = Algebra.TensorProduct.map (.id R _) (comulAlgHom φ)
-    (comulAlgHom φ (f c))
+  simp only [AlgHom.comp_apply, AlgEquiv.toAlgHom_apply]
   rw [hf, h₁, h₂, ← coassoc_apply]
   exact congr($(TensorProduct.map_map_comp_assoc_eq f.toLinearMap f.toLinearMap f.toLinearMap)
     (comul.rTensor C (comul c))).symm
@@ -295,9 +212,7 @@ private theorem rTensor_counit_comp {C : Type*} [Semiring C] [Bialgebra R C]
     | tmul a b => simp [hε]
     | add s t hs ht => simp only [map_add, hs, ht]
   refine AlgHom.ext fun c => ?_
-  change Algebra.TensorProduct.map (counitAlgHom φ) (.id R _) (comulAlgHom φ (f c)) = 1 ⊗ₜ f c
-  rw [hf, h, rTensor_counit_comul, LinearMap.lTensor_tmul]
-  rfl
+  simp [hf, h, rTensor_counit_comul]
 
 /-- The right counit law of `comulAlgHom φ` along an algebra map out of a bialgebra that
 intertwines the comultiplications and the counits. -/
@@ -313,9 +228,7 @@ private theorem lTensor_counit_comp {C : Type*} [Semiring C] [Bialgebra R C]
     | tmul a b => simp [hε]
     | add s t hs ht => simp only [map_add, hs, ht]
   refine AlgHom.ext fun c => ?_
-  change Algebra.TensorProduct.map (.id R _) (counitAlgHom φ) (comulAlgHom φ (f c)) = f c ⊗ₜ 1
-  rw [hf, h, lTensor_counit_comul, LinearMap.rTensor_tmul]
-  rfl
+  simp [hf, h, lTensor_counit_comul]
 
 variable (φ) in
 /-- Coassociativity of the comultiplication of `H # R[M]`. -/
@@ -327,7 +240,7 @@ theorem coassoc_comulAlgHom :
 
 variable (φ) in
 /-- The left counit law of `H # R[M]`. -/
-theorem map_counitAlgHom_comp_comulAlgHom :
+theorem map_counitAlgHom_id_comp_comulAlgHom :
     (Algebra.TensorProduct.map (counitAlgHom φ) (.id R _)).comp (comulAlgHom φ) =
       (Algebra.TensorProduct.lid R (SmashProduct (ofBialgMonoidHom φ))).symm.toAlgHom :=
   algHom_ext (rTensor_counit_comp _ (comulAlgHom_includeA φ) (counitAlgHom_includeA φ))
@@ -346,7 +259,7 @@ variable (φ) in
 bialgebra endomorphisms: `Δ(h # m) = Σ (h₁ # m) ⊗ (h₂ # m)` and `ε(h # m) = ε(h)`. -/
 noncomputable instance instBialgebra : Bialgebra R (SmashProduct (ofBialgMonoidHom φ)) :=
   Bialgebra.ofAlgHom (comulAlgHom φ) (counitAlgHom φ) (coassoc_comulAlgHom φ)
-    (map_counitAlgHom_comp_comulAlgHom φ) (map_id_counitAlgHom_comp_comulAlgHom φ)
+    (map_counitAlgHom_id_comp_comulAlgHom φ) (map_id_counitAlgHom_comp_comulAlgHom φ)
 
 /-- The comultiplication of `H # R[M]` is `comulAlgHom φ`. -/
 @[simp]
@@ -365,26 +278,13 @@ of `Δ h`. -/
 theorem comul_pure_single {a : H} {ι : Type*} (r : Repr R a ι) (m : M) :
     comul (R := R) (pure (μ := ofBialgMonoidHom φ) a (single m 1)) =
       ∑ i ∈ r.index, pure (r.left i) (single m 1) ⊗ₜ[R] pure (r.right i) (single m 1) := by
-  rw [comul_eq_comulAlgHom, ← includeA_mul_includeH, map_mul, comulAlgHom_includeA,
-    comulAlgHom_includeH, ← r.eq, MonoidAlgebra.comul_single, CommSemiring.comul_apply,
-    TensorProduct.map_tmul, map_sum, Finset.sum_mul]
-  simp [Algebra.TensorProduct.tmul_mul_tmul]
+  rw [comul_eq_comulAlgHom, ← includeA_mul_includeH, map_mul]
+  simp [← r.eq, map_sum, Finset.sum_mul, Algebra.TensorProduct.tmul_mul_tmul]
 
 /-- The counit `ε(h # x) = ε(h) ε(x)` of `H # R[M]`. -/
 theorem counit_pure (a : H) (x : R[M]) :
     counit (R := R) (pure (μ := ofBialgMonoidHom φ) a x) = counit a * counit x :=
   counitAlgHom_pure φ a x
-
-/-- Two linear maps out of `H # R[M]` agree when they agree on the elements `h # g`. -/
-theorem lhom_ext_single {N : Type*} [AddCommMonoid N] [Module R N]
-    {f f' : SmashProduct (ofBialgMonoidHom φ) →ₗ[R] N}
-    (h : ∀ a g, f (pure a (single g 1)) = f' (pure a (single g 1))) : f = f' := by
-  refine lhom_ext fun a x => ?_
-  induction x using MonoidAlgebra.induction_linear with
-  | zero => simp
-  | add x y hx hy => simp only [pure_add_right, map_add, hx, hy]
-  | single g r =>
-    rw [show single g r = r • single g (1 : R) by simp, pure_smul_right, map_smul, map_smul, h]
 
 variable (φ) in
 /-- The inclusion `h ↦ h # 1` as a bialgebra map. -/
@@ -460,10 +360,7 @@ theorem mul_antipode_rTensor_comul :
   simp only [LinearMap.comp_apply, comul_pure_single (ℛ R a), map_sum, LinearMap.rTensor_tmul,
     LinearMap.mul'_apply, antipode_pure_single]
   rw [Finset.sum_congr rfl fun i _ => pure_single_mul_pure_ofBialgMonoidHom φ _ _ _ _]
-  have hs (f : H × H → H) (x : R[G]) : ∑ i ∈ (ℛ R a).index, pure (μ := ofBialgMonoidHom φ) (f i) x =
-      pure (∑ i ∈ (ℛ R a).index, f i) x := by
-    simp only [← linearEquivTensor_symm_tmul, ← map_sum, ← TensorProduct.sum_tmul]
-  simp only [← map_mul, hs, ← map_sum, HopfAlgebra.sum_antipode_mul_eq_smul, map_smul,
+  simp only [← map_mul, pure_sum_left, ← map_sum, HopfAlgebra.sum_antipode_mul_eq_smul, map_smul,
     map_one, single_mul_single, inv_mul_cancel, mul_one, pure_smul_left, ← MonoidAlgebra.one_def,
     pure_one_one]
   simp [Algebra.algebraMap_eq_smul_one]
@@ -475,12 +372,9 @@ theorem mul_antipode_lTensor_comul :
   refine lhom_ext_single fun a g => ?_
   have hg (c : H) : φ g (φ g⁻¹ c) = c := by
     rw [← BialgHom.mul_apply, ← map_mul, mul_inv_cancel, map_one, BialgHom.one_apply]
-  have hs (f : H × H → H) (x : R[G]) : ∑ i ∈ (ℛ R a).index, pure (μ := ofBialgMonoidHom φ) (f i) x =
-      pure (∑ i ∈ (ℛ R a).index, f i) x := by
-    simp only [← linearEquivTensor_symm_tmul, ← map_sum, ← TensorProduct.sum_tmul]
   simp only [LinearMap.comp_apply, comul_pure_single (ℛ R a), map_sum, LinearMap.lTensor_tmul,
     LinearMap.mul'_apply, antipode_pure_single, pure_single_mul_pure_ofBialgMonoidHom, hg,
-    hs, HopfAlgebra.sum_mul_antipode_eq_smul]
+    pure_sum_left, HopfAlgebra.sum_mul_antipode_eq_smul]
   simp [Algebra.algebraMap_eq_smul_one, ← MonoidAlgebra.one_def]
 
 /-- The Hopf algebra structure of the smash product `H # R[G]` for an action of a group `G` on a
@@ -512,7 +406,7 @@ theorem antipode_includeH (x : R[G]) :
   | zero => simp
   | add x y hx hy => simp only [map_add, hx, hy]
   | single g r =>
-    rw [show single g r = r • single g (1 : R) by simp, map_smul, map_smul, map_smul, map_smul,
+    rw [← MonoidAlgebra.smul_single_one g r, map_smul, map_smul, map_smul, map_smul,
       includeH_eq_pure, antipode_pure_single, MonoidAlgebra.antipode_single, includeH_eq_pure]
     simp
 
