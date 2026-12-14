@@ -71,7 +71,7 @@ representation, and its irreducibility is what the Mackey criterion decides.
   vector of the line, so its invariants are the whole line
   (`Representation.invariants_ofLinearCharacter_comp_subtype_eq_top`); over a domain any other
   subgroup has no nonzero invariant vector
-  (`Representation.invariants_ofLinearCharacter_comp_subtype_eq_bot_iff`); over a field their
+  (`Representation.invariants_ofLinearCharacter_comp_subtype_eq_bot_iff`), and their
   dimension is one or zero accordingly
   (`Representation.finrank_invariants_ofLinearCharacter_comp_subtype`).
 * `FDRep.ofLinearCharacter_def`: the bundled representation is the unbundled one, bundled.
@@ -299,10 +299,10 @@ theorem invariants_ofLinearCharacter_comp_subtype_eq_bot_iff {k : Type u} [CommR
     have hzero : ((χ g : k) - 1) * x = 0 := by rw [sub_mul, hfix, one_mul, sub_self]
     exact (Submodule.mem_bot k).2 ((mul_eq_zero.mp hzero).resolve_left hχ')
 
-/-- Over a field, the invariants of a subgroup on the line of a linear character `χ` have
+/-- Over a domain, the invariants of a subgroup on the line of a linear character `χ` have
 dimension one if the subgroup lies in the kernel of `χ`, and zero otherwise. -/
-theorem finrank_invariants_ofLinearCharacter_comp_subtype {k : Type u} [Field k] (χ : G →* kˣ)
-    (U : Subgroup G) [Decidable (U ≤ χ.ker)] :
+theorem finrank_invariants_ofLinearCharacter_comp_subtype {k : Type u} [CommRing k] [IsDomain k]
+    (χ : G →* kˣ) (U : Subgroup G) [Decidable (U ≤ χ.ker)] :
     Module.finrank k (invariants ((ofLinearCharacter χ).comp U.subtype)) =
       if U ≤ χ.ker then 1 else 0 := by
   split_ifs with hU

@@ -71,7 +71,11 @@ namespace Representation
 
 section RankOneImage
 
-variable {O G T : Type*} [CommRing O] [Group G] [AddCommGroup T] [Module O T]
+variable {O G T : Type*} [Group G] [AddCommGroup T]
+
+section Ring
+
+variable [Ring O] [Module O T]
 
 /-- A representation `ρ` of `G` on an `O`-module `T` satisfies the **image condition** on a
 subgroup `H` if some `σ ∈ H` acts with free rank-one coinvariants, `T ⧸ (ρ σ - 1) T ≃ O`. This
@@ -92,7 +96,7 @@ theorem HasRankOneImage.mono {ρ : Representation O G T} {H K : Subgroup G}
 
 /-- A subgroup acting trivially on a module whose rank is not one does not satisfy the image
 condition, since the coinvariants of the identity are the whole module. -/
-theorem not_hasRankOneImage_of_le_ker [Nontrivial O] (ρ : Representation O G T)
+theorem not_hasRankOneImage_of_le_ker [StrongRankCondition O] (ρ : Representation O G T)
     {H : Subgroup G} (hH : H ≤ ρ.ker) (hrank : finrank O T ≠ 1) : ¬ ρ.HasRankOneImage H := by
   rintro ⟨σ, hσ, h⟩
   rw [MonoidHom.mem_ker.mp (hH hσ)] at h
@@ -100,15 +104,20 @@ theorem not_hasRankOneImage_of_le_ker [Nontrivial O] (ρ : Representation O G T)
 
 /-- The identity subgroup never satisfies the image condition on a module whose rank is not
 one. -/
-theorem not_hasRankOneImage_bot [Nontrivial O] (ρ : Representation O G T)
+theorem not_hasRankOneImage_bot [StrongRankCondition O] (ρ : Representation O G T)
     (hrank : finrank O T ≠ 1) : ¬ ρ.HasRankOneImage ⊥ :=
   ρ.not_hasRankOneImage_of_le_ker bot_le hrank
 
 /-- The trivial representation on a module whose rank is not one satisfies the image condition
 on no subgroup. -/
-theorem not_hasRankOneImage_trivial [Nontrivial O] (H : Subgroup G) (hrank : finrank O T ≠ 1) :
+theorem not_hasRankOneImage_trivial [StrongRankCondition O] (H : Subgroup G)
+    (hrank : finrank O T ≠ 1) :
     ¬ (trivial O G T).HasRankOneImage H :=
   (trivial O G T).not_hasRankOneImage_of_le_ker (by rw [ker_trivial]; exact le_top) hrank
+
+end Ring
+
+variable [CommRing O] [Module O T]
 
 /-- **The full automorphism group satisfies the image condition.** On a free module `T` of rank
 two over a commutative ring, the natural representation of the unit group of `End O T` satisfies
@@ -177,15 +186,25 @@ theorem not_fwAuxiliaryCondition_bot (ρ : Representation k G V) (D : Subgroup G
     (hrank : finrank k V ≠ 1) : ¬ ρ.FWAuxiliaryCondition D ⊥ :=
   fun h ↦ h.not_le_ker hrank bot_le
 
-/-- **The auxiliary condition on a sum of two characters.** Over a field, the direct sum of the
+/-- **The auxiliary condition on a sum of two characters.** Over a domain, the direct sum of the
 lines of two linear characters `χ₁` and `χ₂` satisfies the auxiliary condition of Fouquet–Wan on
 `D` and `I` exactly when exactly one of the characters is trivial on `I` and neither is trivial
 on `D`. -/
-theorem fwAuxiliaryCondition_prod_ofLinearCharacter_iff {k : Type*} [Field k]
+theorem fwAuxiliaryCondition_prod_ofLinearCharacter_iff [IsDomain k]
     (χ₁ χ₂ : G →* kˣ) (D I : Subgroup G) :
     ((ofLinearCharacter χ₁).prod (ofLinearCharacter χ₂)).FWAuxiliaryCondition D I ↔
       Xor (I ≤ χ₁.ker) (I ≤ χ₂.ker) ∧ ¬ D ≤ χ₁.ker ∧ ¬ D ≤ χ₂.ker := by
   classical
+  -- Each invariant line is the whole line or zero, so it is free and finite.
+  have hfree (χ : G →* kˣ) : Module.Free k (invariants ((ofLinearCharacter χ).comp I.subtype)) ∧
+      Module.Finite k (invariants ((ofLinearCharacter χ).comp I.subtype)) := by
+    by_cases h : I ≤ χ.ker
+    · rw [invariants_ofLinearCharacter_comp_subtype_eq_top χ h]
+      exact ⟨.of_equiv Submodule.topEquiv.symm, inferInstance⟩
+    · rw [(invariants_ofLinearCharacter_comp_subtype_eq_bot_iff χ).2 h]
+      exact ⟨inferInstance, inferInstance⟩
+  obtain ⟨_, _⟩ := hfree χ₁
+  obtain ⟨_, _⟩ := hfree χ₂
   -- The dimension of the `I`-invariants of the sum is the sum of the dimensions; this is a
   -- rewrite inside the type argument of `finrank`, which `simp` does not reach.
   have hI : finrank k (invariants (((ofLinearCharacter χ₁).prod (ofLinearCharacter χ₂)).comp
@@ -201,7 +220,7 @@ theorem fwAuxiliaryCondition_prod_ofLinearCharacter_iff {k : Type*} [Field k]
 coordinate characters, and let `I` be the kernel of the first one. If `k` has a unit other than
 `1` (for instance `k = 𝔽₇`), the `I`-invariants are the first coordinate line and there are no
 nonzero invariants of the whole group. -/
-theorem fwAuxiliaryCondition_fst_snd {k : Type*} [Field k] [Nontrivial kˣ] :
+theorem fwAuxiliaryCondition_fst_snd [IsDomain k] [Nontrivial kˣ] :
     ((ofLinearCharacter (MonoidHom.fst kˣ kˣ)).prod
       (ofLinearCharacter (MonoidHom.snd kˣ kˣ))).FWAuxiliaryCondition ⊤
       (MonoidHom.fst kˣ kˣ).ker := by
