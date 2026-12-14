@@ -278,22 +278,18 @@ kernel `κ` and a measure `π` on a finite state space. Its diagonal is the Diri
 def dirichletBilinForm (κ : Kernel S S) (π : Measure S) : LinearMap.BilinForm ℝ (S → ℝ) :=
   LinearMap.mk₂ ℝ
     (fun f g => (∑ x, ∑ y, (f x - f y) * (g x - g y) * π.real {x} * (κ x).real {y}) / 2)
-    (fun f₁ f₂ g => by
-      simp only [Pi.add_apply, ← add_div, ← Finset.sum_add_distrib]
-      congr 1
-      exact Finset.sum_congr rfl fun x _ => Finset.sum_congr rfl fun y _ => by ring)
-    (fun c f g => by
-      simp only [Pi.smul_apply, smul_eq_mul, Finset.mul_sum, mul_div_assoc']
-      congr 1
-      exact Finset.sum_congr rfl fun x _ => Finset.sum_congr rfl fun y _ => by ring)
-    (fun f g₁ g₂ => by
-      simp only [Pi.add_apply, ← add_div, ← Finset.sum_add_distrib]
-      congr 1
-      exact Finset.sum_congr rfl fun x _ => Finset.sum_congr rfl fun y _ => by ring)
-    (fun c f g => by
-      simp only [Pi.smul_apply, smul_eq_mul, Finset.mul_sum, mul_div_assoc']
-      congr 1
-      exact Finset.sum_congr rfl fun x _ => Finset.sum_congr rfl fun y _ => by ring)
+    (fun _ _ _ => by
+      simp only [Pi.add_apply, Finset.sum_div, ← Finset.sum_add_distrib]
+      exact Finset.sum_congr rfl fun _ _ => Finset.sum_congr rfl fun _ _ => by ring)
+    (fun _ _ _ => by
+      simp only [Pi.smul_apply, smul_eq_mul, Finset.sum_div, Finset.mul_sum]
+      exact Finset.sum_congr rfl fun _ _ => Finset.sum_congr rfl fun _ _ => by ring)
+    (fun _ _ _ => by
+      simp only [Pi.add_apply, Finset.sum_div, ← Finset.sum_add_distrib]
+      exact Finset.sum_congr rfl fun _ _ => Finset.sum_congr rfl fun _ _ => by ring)
+    (fun _ _ _ => by
+      simp only [Pi.smul_apply, smul_eq_mul, Finset.sum_div, Finset.mul_sum]
+      exact Finset.sum_congr rfl fun _ _ => Finset.sum_congr rfl fun _ _ => by ring)
 
 variable (κ : Kernel S S) (π : Measure S) (f g : S → ℝ)
 
@@ -348,9 +344,7 @@ theorem mul_dirichletForm_rpow_div_two_le_dirichletBilinForm {g : S → ℝ} (hg
       κ.dirichletBilinForm π g (fun x => g x ^ (q - 1)) := by
   rw [dirichletForm_def, dirichletBilinForm_apply, mul_div_assoc']
   simp only [Finset.mul_sum, ← mul_assoc]
-  refine div_le_div_of_nonneg_right (Finset.sum_le_sum fun x _ => Finset.sum_le_sum fun y _ =>
-    mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_right ?_ measureReal_nonneg)
-      measureReal_nonneg) zero_le_two
+  gcongr (∑ x, ∑ y, ?_ * _ * _) / _ with x _ y _
   rw [mul_comm (g x - g y)]
   exact Real.mul_sq_rpow_div_two_sub_rpow_div_two_le (hg y) (hg x) hq
 
@@ -448,7 +442,7 @@ theorem Invariant.dirichletForm_le_two_mul_variance (hπ : κ.Invariant π) (f :
   -- Bound `(f x - f y) ^ 2 ≤ 2 g x + 2 g y` and sum using the row sums and invariance of `π`.
   calc (∑ x, ∑ y, (f x - f y) ^ 2 * π.real {x} * (κ x).real {y}) / 2
       ≤ (∑ x, ∑ y, (2 * g x + 2 * g y) * π.real {x} * (κ x).real {y}) / 2 := by
-        gcongr with x _ y _
+        gcongr (∑ x, ∑ y, ?_ * _ * _) / _ with x _ y _
         nlinarith [sq_nonneg (f x - m + (f y - m))]
     _ = ∑ x, ∑ y, g x * π.real {x} * (κ x).real {y} +
           ∑ x, ∑ y, g y * π.real {x} * (κ x).real {y} := by

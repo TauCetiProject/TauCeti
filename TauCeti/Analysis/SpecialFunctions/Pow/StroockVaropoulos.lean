@@ -73,9 +73,9 @@ private theorem mul_sq_rpow_div_two_sub_rpow_div_two_le_of_lt {a b q : ℝ} (ha 
         D ^ 2 * (b - a) := by
     have h₁ := (intervalIntegrable_rpow' (a := a) (b := b) hr').const_mul (c ^ 2)
     have h₂ := (intervalIntegrable_rpow' (a := a) (b := b) hr).const_mul (2 * c * D)
-    rw [integral_congr hexp, integral_add (h₁.sub h₂) intervalIntegrable_const, integral_sub h₁ h₂,
-      integral_const_mul, integral_const_mul, hI₁, hI₂, integral_const, smul_eq_mul,
-      mul_comm (b - a)]
+    rw [integral_congr hexp, integral_add (h₁.sub h₂) intervalIntegrable_const, integral_sub h₁ h₂]
+    simp only [integral_const_mul, integral_const, smul_eq_mul, hI₁, hI₂]
+    ring
   have hnonneg : 0 ≤ ∫ s in a..b, (c * s ^ (q / 2 - 1) - D) ^ 2 :=
     integral_nonneg hab.le fun s _ => sq_nonneg _
   have hq₁ : 0 < 4 * (q - 1) := by linarith
