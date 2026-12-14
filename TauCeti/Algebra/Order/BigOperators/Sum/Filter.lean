@@ -6,6 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Order.BigOperators.Group.Finset
+public import Mathlib.Algebra.Order.Ring.Defs
+import Mathlib.Data.Finset.Max
+import Mathlib.Tactic.Linarith
 import TauCeti.Algebra.BigOperators.Finset.Filter
 
 /-!
@@ -17,6 +20,12 @@ terms have been passed.
 
 It also gives positivity of the sum of a positive family over all indices except one, when the
 index type has at least two elements.
+
+`Finset.exists_two_mul_sum_filter_le` gives a weighted median of a finite family: the total
+weight strictly above, and strictly below, a suitable level is at most half the total weight.
+Its proof is adapted from B. Braams, `lean-ASGT` (<https://github.com/bjbraams/lean-ASGT>),
+`ASGT/StandIns/KernelsAndSpectralMethods/Cheeger.lean` (`exists_weighted_median`),
+with AI assistance (Claude).
 -/
 
 public section
@@ -34,6 +43,44 @@ theorem sum_filter_ne_pos {ι M : Type*} [Fintype ι] [DecidableEq ι] [Nontrivi
   induction ht using Finset.Nonempty.cons_induction with
   | singleton k => simpa using ha k
   | cons k t hk _ ih => rw [sum_cons]; exact (ha k).trans (lt_add_of_pos_right _ ih)
+
+/-- **A weighted median.** For nonnegative weights on a finite set, every function into a
+nonempty linear order has a level such that the weight strictly above it, and the weight strictly
+below it, are each at most half the total weight. The weights may all vanish. -/
+theorem exists_two_mul_sum_filter_le {ι α R : Type*} [LinearOrder α] [Nonempty α]
+    [CommRing R] [LinearOrder R] [IsStrictOrderedRing R] (s : Finset ι) {w : ι → R}
+    (hw : ∀ i ∈ s, 0 ≤ w i) (f : ι → α) :
+    ∃ c : α, 2 * ∑ i ∈ s with c < f i, w i ≤ ∑ i ∈ s, w i ∧
+      2 * ∑ i ∈ s with f i < c, w i ≤ ∑ i ∈ s, w i := by
+  classical
+  rcases s.eq_empty_or_nonempty with rfl | hs
+  · exact ⟨Classical.arbitrary α, by simp, by simp⟩
+  have hsplit (c : α) : (∑ i ∈ s with c < f i, w i) =
+      ∑ i ∈ s, w i - ∑ i ∈ s with f i ≤ c, w i := by
+    have h := sum_filter_add_sum_filter_not s (fun i ↦ f i ≤ c) w
+    simp only [not_le] at h
+    linarith
+  -- Choose the least value whose sublevel set has at least half the total weight.
+  set T := {k ∈ s | ∑ i ∈ s, w i ≤ 2 * ∑ i ∈ s with f i ≤ f k, w i}
+  have hT : T.Nonempty := by
+    obtain ⟨k, hks, hk⟩ := s.exists_max_image f hs
+    refine ⟨k, mem_filter.2 ⟨hks, ?_⟩⟩
+    rw [filter_true_of_mem fun i hi ↦ hk i hi]
+    linarith [sum_nonneg hw]
+  obtain ⟨k, hkT, hk⟩ := T.exists_min_image f hT
+  refine ⟨f k, by rw [hsplit]; linarith [(mem_filter.1 hkT).2], ?_⟩
+  rcases (s.filter fun i ↦ f i < f k).eq_empty_or_nonempty with he | hne
+  · rw [he, sum_empty, mul_zero]
+    exact sum_nonneg hw
+  -- The largest value below `f k` has a sublevel set of less than half the total weight.
+  obtain ⟨j, hj, hjmax⟩ := (s.filter fun i ↦ f i < f k).exists_max_image f hne
+  have hjT : ¬ ∑ i ∈ s, w i ≤ 2 * ∑ i ∈ s with f i ≤ f j, w i := fun h ↦
+    absurd (hk j (mem_filter.2 ⟨(mem_filter.1 hj).1, h⟩)) (not_le.2 (mem_filter.1 hj).2)
+  have hmono : (∑ i ∈ s with f i < f k, w i) ≤ ∑ i ∈ s with f i ≤ f j, w i :=
+    sum_le_sum_of_subset_of_nonneg
+      (fun i hi ↦ mem_filter.2 ⟨(mem_filter.1 hi).1, hjmax i hi⟩)
+      (fun i hi _ ↦ hw i (mem_filter.1 hi).1)
+  linarith
 
 variable {ι α M : Type*} [DecidableEq α] [AddCommMonoid M] {a : ι → α} {e : ι → M} {p q : α}
 

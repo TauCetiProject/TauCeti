@@ -84,9 +84,12 @@ carries PEL data, and the prime factors of `r ^ i #T` divide `r N(κ)`.
 * `TauCeti.eventually_hasPadding`: every large enough natural number is a padded norm of `c`.
 * `TauCeti.PELData.one_lt_paddedNorm`, `TauCeti.PELData.paddedNorm_ne_zero`: `1 < r` and `r ≠ 0`.
 * `TauCeti.PELData.lagrangian_le_dualTorsion`: `Λ ⊆ T`.
+* `TauCeti.PELData.smul_mem_dualTorsion`: `T` is stable under `𝓞_E`, so it is an `𝓞_E`-module.
 * `TauCeti.PELData.dualTorsion_le_levelTorsion`: `𝔑` kills `T`.
 * `TauCeti.PELData.rTorsion_le_lagrangian`: `T[r] ⊆ Λ`.
 * `TauCeti.PELData.conj_rescaledBeta`: `conj β₁ = 1 - β₁`.
+* `TauCeti.PELData.star_xi`, `TauCeti.PELData.algebraMap_xi_mem_skewAdjoint`: `ξ` is purely
+  imaginary, `conj ξ = -ξ`, so its image in the finite adeles is skew-adjoint.
 * `TauCeti.PELData.IsGoodAt.level_notMem`: the level does not lie in an ideal at which `D` is
   good.
 * `TauCeti.PELData.IsGoodOver.isUnit_of_forall_notMem`: if `D` is good over `R`, an element of
@@ -105,8 +108,9 @@ carries PEL data, and the prime factors of `r ^ i #T` divide `r N(κ)`.
   `New.PEL.dualTorsion_le_levelTorsion`, `New.PEL.rescaledBeta`),
   `Lib/Shimura/ThetaModuli/FlatClosure.lean`
   (`New.Variety.ThetaNull.thetaRanks`), `Lib/Shimura/ThetaModuli/UniversalFamily.lean`
-  (`New.Variety.ThetaNull.IsGoodOver`) and `Lib/Shimura/IntegralModel/PELDataExistence.lean`
-  (`New.Variety.eventually_hasPadding`); Apache 2.0, Copyright 2026 Anthropic, PBC. The
+  (`New.Variety.ThetaNull.IsGoodOver`), `Lib/Shimura/IntegralModel/PELDataExistence.lean`
+  (`New.Variety.eventually_hasPadding`) and `Lib/Shimura/ThetaNormality/RiemannRelation.lean`
+  (the instance `Module (𝓞 E) D.dualTorsion`); Apache 2.0, Copyright 2026 Anthropic, PBC. The
   definitions follow those declarations, with the rank given by a finite index type, the CM type
   as a set of embeddings with a base embedding, and goodness over a subring read through its
   `𝓞_E`-algebra structure. The construction of
@@ -313,6 +317,36 @@ theorem lagrangian_le_dualTorsion : D.lagrangian ≤ D.dualTorsion := by
     funext fun k ↦ (Submodule.Quotient.mk_eq_zero _).2 (hz k)
   exact hz0 ▸ D.lagrangian.zero_mem
 
+/-- **`T` is stable under `𝓞_E`.** -/
+theorem smul_mem_dualTorsion (c : 𝓞 E) {s : n → AdeleQuotient (𝓞 E) E} (hs : s ∈ D.dualTorsion) :
+    c • s ∈ D.dualTorsion := by
+  -- `ψ_f(ξ zᴴ (c y)) = ψ_f(ξ (conj c z)ᴴ y)`, and `conj c z` is integral with `z`
+  obtain ⟨y, rfl⟩ := (Submodule.Quotient.mk_surjective _).comp_left s
+  have hc : c • (Submodule.Quotient.mk ∘ y : n → AdeleQuotient (𝓞 E) E) =
+      Submodule.Quotient.mk ∘ (c • y) :=
+    funext fun k ↦ by
+      have hk := (integralAdeles (𝓞 E) E).toSubmodule.mkQ.map_smul c (y k)
+      simp only [Submodule.mkQ_apply] at hk
+      simp only [Pi.smul_apply, Function.comp_apply]
+      exact hk.symm
+  refine hc ▸ (D.mem_dualTorsion_iff (c • y)).2 fun z hz ↦ ?_
+  have h := (D.mem_dualTorsion_iff y).1 hs (star (algebraMap (𝓞 E) E c) • z) fun k ↦ by
+    rw [Pi.smul_apply, ← star_mem_integralAdeles_iff, star_smul, star_star, algebraMap_smul E]
+    exact Subalgebra.smul_mem _ (star_mem_integralAdeles_iff.2 (hz k)) c
+  simpa only [star_smul, star_star, smul_dotProduct, dotProduct_smul, algebraMap_smul E] using h
+
+instance instSMulDualTorsion : SMul (𝓞 E) D.dualTorsion :=
+  ⟨fun c s ↦ ⟨c • (s : n → AdeleQuotient (𝓞 E) E), D.smul_mem_dualTorsion c s.property⟩⟩
+
+@[simp, norm_cast]
+theorem coe_smul_dualTorsion (c : 𝓞 E) (s : D.dualTorsion) :
+    ((c • s : D.dualTorsion) : n → AdeleQuotient (𝓞 E) E) = c • (s : n → AdeleQuotient (𝓞 E) E) :=
+  (rfl)
+
+/-- `T` is an `𝓞_E`-module. -/
+instance instModuleDualTorsion : Module (𝓞 E) D.dualTorsion :=
+  D.dualTorsion.subtype_injective.module (𝓞 E) D.dualTorsion.subtype D.coe_smul_dualTorsion
+
 instance : Finite D.dualTorsion :=
   Nat.finite_of_card_ne_zero D.odd_natCard_dualTorsion.pos.ne'
 
@@ -367,6 +401,18 @@ theorem conj_rescaledBeta : ringOfIntegersComplexConj E D.rescaledBeta = 1 - D.r
   simp only [map_natCast, nsmul_eq_mul]
   push_cast
   ring
+
+/-- The element `ξ` of PEL data is purely imaginary: `conj ξ = -ξ`, as `φ₀(ξ)` has real part
+`0`. -/
+theorem star_xi : star D.xi = -D.xi := by
+  refine (φ₀ : E →+* ℂ).injective ?_
+  rw [star_eq_complexConj, complexEmbedding_complexConj, map_neg]
+  exact Complex.ext (by simp [D.re_xi φ₀]) (by simp)
+
+/-- The image of `ξ` in the finite adeles is skew-adjoint, so the pairing `ψ_f(ξ zᴴ y)` of PEL
+data is alternating. -/
+theorem algebraMap_xi_mem_skewAdjoint : algebraMap E 𝔸ᶠ[E] D.xi ∈ skewAdjoint 𝔸ᶠ[E] := by
+  rw [skewAdjoint.mem_iff, ← algebraMap_star_comm, D.star_xi, map_neg]
 
 /-! ### Good ideals -/
 

@@ -29,6 +29,8 @@ import Mathlib.Data.Rat.Cast.Order
   `TauCeti.two_mul_card_filter_eq_true`: a permutation exchanging the two values of a `Bool`-valued
   function, such as a colour-exchanging graph automorphism, matches its two fibres, so the number of
   elements is even.
+* `Finset.exists_mem_notMem_ne_of_card_add_one_lt_card`: a finset with at least two more elements
+  than `s` has two distinct elements outside `s`.
 * `Finset.card_sdiff_insert_add_one`: adding an element `a ∈ T \ S` to `S` lowers the number of
   elements of `T` outside `S` by one.
 * `Finset.card_insert_erase`: exchanging an element of `s` for one outside `s` keeps `#s`.
@@ -100,6 +102,18 @@ theorem card_filter_ne_eq_card_filter_lt_add_card_filter_lt {α β : Type*} [Lin
   classical
   rw [← card_union_of_disjoint (disjoint_filter.2 fun _ _ h ↦ (lt_asymm h).elim), ← filter_or]
   exact congrArg card (filter_congr fun _ _ ↦ ne_iff_gt_or_lt)
+
+/-- A finset with at least two more elements than `s` has two distinct elements outside `s`.
+Mathlib's `Finset.exists_mem_notMem_of_card_lt_card` gives one such element when `#s < #t`. -/
+theorem exists_mem_notMem_ne_of_card_add_one_lt_card {α : Type*} {s t : Finset α}
+    (h : #s + 1 < #t) : ∃ a ∈ t, ∃ b ∈ t, a ∉ s ∧ b ∉ s ∧ a ≠ b := by
+  classical
+  have hcard : 1 < #(t \ s) := by
+    have := le_card_sdiff s t
+    omega
+  obtain ⟨a, ha, b, hb, hab⟩ := one_lt_card.mp hcard
+  exact ⟨a, (mem_sdiff.mp ha).1, b, (mem_sdiff.mp hb).1, (mem_sdiff.mp ha).2,
+    (mem_sdiff.mp hb).2, hab⟩
 
 variable {ι : Type*} [DecidableEq ι]
 

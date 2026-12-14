@@ -213,6 +213,18 @@ theorem quotientSpanAlgEquivAdjoinRoot_mk {R σ : Type*} [CommRing R] [Unique σ
   change _ = Ideal.Quotient.mk _ (uniqueAlgEquiv R σ g)
   exact Ideal.quotientEquivAlg_mk ..
 
+/-- In one variable, the class of the variable maps to the adjoined root. -/
+theorem quotientSpanAlgEquivAdjoinRoot_mk_X {R σ : Type*} [CommRing R] [Unique σ]
+    (f : MvPolynomial σ R) :
+    quotientSpanAlgEquivAdjoinRoot f (Ideal.Quotient.mk _ (X default)) = AdjoinRoot.root _ := by
+  simp [AdjoinRoot.mk_X]
+
+/-- In one variable, the linear factor `X i - C b` maps to the univariate `X - C b`. -/
+theorem uniqueAlgEquiv_X_sub_C {R σ : Type*} [CommRing R] [Unique σ] (i : σ) (b : R) :
+    uniqueAlgEquiv R σ (X i - C b) = Polynomial.X - Polynomial.C b := by
+  rw [map_sub]
+  simp
+
 section Map
 
 variable {S : Type*} [CommSemiring S]
@@ -364,6 +376,15 @@ theorem optionEquivRight_optionEquivLeft_symm_C {σ : Type*} (g : MvPolynomial �
   | mul_X p i hp =>
     simp only [map_mul, optionEquivLeft_symm_C_X,
       optionEquivRight_X_some, hp, map_X]
+
+/-- Read a polynomial over `R[σ]` as a polynomial in the variables `τ ≃ Option σ`, the polynomial
+variable becoming the variable `e.symm none`, then rename back and move that variable into the
+coefficients: the result is the coefficient swap of the two `Option` equivalences. -/
+theorem optionEquivRight_rename_rename_symm {σ τ : Type*} (e : τ ≃ Option σ)
+    (f : Polynomial (MvPolynomial σ R)) :
+    optionEquivRight R σ (rename e (rename e.symm ((optionEquivLeft R σ).symm f))) =
+      ((optionEquivLeft R σ).symm.trans (optionEquivRight R σ)) f := by
+  rw [rename_rename, Equiv.self_comp_symm, rename_id_apply, AlgEquiv.trans_apply]
 
 /-- Moving the univariate variable into the coefficient ring commutes with specializing the
 multivariate variables, while retaining the univariate variable as a polynomial variable. -/

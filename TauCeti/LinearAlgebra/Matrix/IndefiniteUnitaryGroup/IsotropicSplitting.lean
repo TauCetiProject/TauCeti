@@ -372,6 +372,18 @@ theorem k_mul_kCoord_mul_add_ι_mul_ιCoord_mul_add_l_mul_lCoord_mul {m : Type*}
   simp only [← Matrix.mul_assoc, ← Matrix.add_mul, k_mul_kCoord_add_ι_mul_ιCoord_add_l_mul_lCoord,
     Matrix.one_mul]
 
+omit [DecidableEq n] in
+/-- If a second splitting `D'` of `A` over `A₀` along `q` has the same core embedding `ι` as `D`
+and a frame `k'` orthogonal to `k` (`kᴴ A k' = 0`), then `k'` lies in the span of `k`:
+`k' = k (kCoord k')`. -/
+theorem k_mul_kCoord_mul_eq_of_ι_eq {q : Type*} [Fintype q] [DecidableEq q]
+    {D' : IsotropicSplitting A A₀ q} (hι : D'.ι = D.ι) (hk : D.kᴴ * A * D'.k = 0) :
+    D.k * (D.kCoord * D'.k) = D'.k := by
+  have hι_k : D.ιCoord * D'.k = 0 := by
+    rw [ιCoord_mul, ← hι, D'.gram_ιk, Matrix.mul_zero]
+  have hl_k : D.lCoord * D'.k = 0 := by rw [lCoord_def, hk]
+  simpa [hι_k, hl_k] using D.k_mul_kCoord_mul_add_ι_mul_ιCoord_mul_add_l_mul_lCoord_mul D'.k
+
 /-- **The frames span when the core is trivial**: for an empty `n₀`, `k kCoord + l lCoord = 1`,
 that is every vector is `y = l a + k b` with `a = lCoord y` and `b = kCoord y`. -/
 theorem k_mul_kCoord_add_l_mul_lCoord [IsEmpty n₀] : D.k * D.kCoord + D.l * D.lCoord = 1 := by
