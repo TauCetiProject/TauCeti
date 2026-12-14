@@ -12,6 +12,7 @@ import Mathlib.Data.Nat.Choose.Sum
 import Mathlib.LinearAlgebra.Matrix.DotProduct
 import Mathlib.LinearAlgebra.Matrix.ToLin
 import TauCeti.Combinatorics.SetFamily.ConstantWeight
+import TauCeti.Data.Finset.Card
 import TauCeti.Data.Finset.Equiv
 import TauCeti.Data.Set.PowersetCard
 
@@ -151,19 +152,6 @@ section Finite
 
 variable [Fintype α]
 
-omit [DecidableEq α] in
-/-- Filtering the `k`-sets by a predicate on their underlying finsets counts the same sets as
-filtering `univ.powersetCard k`. -/
-private theorem card_filter_powersetCard_val (q : Finset α → Prop) [DecidablePred q] :
-    #{C : Set.powersetCard α k | q C.val} = #((univ.powersetCard k).filter q) := by
-  rw [← card_map (Function.Embedding.subtype _)]
-  congr 1
-  ext s
-  simp only [mem_map, mem_filter, mem_univ, true_and, Function.Embedding.coe_subtype,
-    Subtype.exists, exists_and_right, exists_eq_right, mem_powersetCard, subset_univ,
-    Set.powersetCard.mem_iff]
-  tauto
-
 /-- Every Johnson sphere has the usual product of binomial coefficients as its size. -/
 theorem card_filter_johnsonRel (A : Set.powersetCard α k) (i : Fin (k + 1)) :
     #{B : Set.powersetCard α k | johnsonRel A B = i} =
@@ -172,7 +160,7 @@ theorem card_filter_johnsonRel (A : Set.powersetCard α k) (i : Fin (k + 1)) :
       #{B : Set.powersetCard α k | #(B.val \ A.val) = i.val} := by
     refine congrArg card (filter_congr fun B _ => ?_)
     rw [johnsonRel_comm, Fin.ext_iff, johnsonRel_val_eq_card_sdiff]
-  rw [hcount, card_filter_powersetCard_val (fun B => #(B \ A.val) = i.val),
+  rw [hcount, Set.powersetCard.card_filter_val k (fun B => #(B \ A.val) = i.val),
     card_filter_powersetCard_card_sdiff_eq_choose_mul_choose
     (subset_univ _) A.property, card_univ]
 
@@ -443,25 +431,6 @@ private theorem pairVec_mem_span (p : ι ⊕ ι ↪ α) {m : ℕ} (hm : Fintype.
   exact Submodule.sum_mem _ fun t _ => Submodule.smul_mem _ _ (Submodule.subset_span
     ⟨Set.powersetCard.ofCard ((card_transversal p t).trans hm), rfl⟩)
 
-omit [DecidableEq α] in
-/-- A set with fewer points than there are pairs avoids both points of some pair. -/
-private theorem exists_notMem_of_card_lt (p : ι ⊕ ι ↪ α) {T : Finset α}
-    (hT : #T < Fintype.card ι) : ∃ r, p (.inl r) ∉ T ∧ p (.inr r) ∉ T := by
-  classical
-  by_contra! h
-  have : #(univ : Finset ι) ≤ #T := by
-    refine card_le_card_of_injOn
-      (fun r => if p (.inl r) ∈ T then p (.inl r) else p (.inr r)) ?_ ?_
-    · intro r _
-      dsimp only
-      split_ifs with h'
-      exacts [h', h r h']
-    · intro r _ s _ hrs
-      dsimp only at hrs
-      split_ifs at hrs <;> simpa using p.injective hrs
-  rw [card_univ] at this
-  omega
-
 /-- Exchanging the two points of a pair changes the sign of `w`. -/
 private theorem pairVec_map_swap (p : ι ⊕ ι ↪ α) (r : ι) (C : Set.powersetCard α k) :
     pairVec p k (Set.powersetCard.map k (Equiv.swap (p (.inl r)) (p (.inr r))).toEmbedding C) =
@@ -482,7 +451,7 @@ private theorem pairVec_map_swap (p : ι ⊕ ι ↪ α) (r : ι) (C : Set.powers
 there are pairs. -/
 private theorem pairVec_dotProduct_containsVec (p : ι ⊕ ι ↪ α) [Fintype α] {T : Finset α}
     (hT : #T < Fintype.card ι) : pairVec p k ⬝ᵥ T.containsVec k = 0 := by
-  obtain ⟨r, ha, hb⟩ := exists_notMem_of_card_lt p hT
+  obtain ⟨r, ha, hb⟩ := exists_inl_notMem_and_inr_notMem_of_card_lt p hT
   have hT' (C : Set.powersetCard α k) : T.containsVec k
       (Set.powersetCard.map k (Equiv.swap (p (.inl r)) (p (.inr r))).toEmbedding C) =
         T.containsVec k C := by
@@ -601,7 +570,8 @@ private theorem card_filter_inter_map_eq_transversal [Fintype α] [DecidableEq �
         q (C.val \ univ.map p)} =
       #(((univ.map p)ᶜ.powersetCard (k - Fintype.card ι)).filter q) := by
   have hXP := transversal_subset_map p t
-  rw [card_filter_powersetCard_val fun E => E ∩ univ.map p = transversal p t ∧ q (E \ univ.map p)]
+  rw [Set.powersetCard.card_filter_val k fun E =>
+    E ∩ univ.map p = transversal p t ∧ q (E \ univ.map p)]
   refine card_nbij' (· \ univ.map p) (· ∪ transversal p t) ?_ ?_ ?_ ?_
   · intro C hC
     simp only [coe_filter, mem_powersetCard, subset_univ, true_and, Set.mem_ofPred_eq] at hC ⊢
@@ -735,25 +705,6 @@ private theorem adjMat_johnsonRel_mulVec_pairVec [Fintype α] (i : Fin (k + 1)) 
 
 end PairVec
 
-omit [DecidableEq α] in
-/-- There are `j` pairs of distinct points and a `k`-set containing the first point of every
-pair and the second point of none, as soon as `j ≤ k` and `j + k ≤ n`. -/
-private theorem exists_embedding_sum_powersetCard [Fintype α] {j : ℕ} (hjk : j ≤ k)
-    (hn : j + k ≤ Fintype.card α) :
-    ∃ (p : Fin j ⊕ Fin j ↪ α) (B : Set.powersetCard α k),
-      (∀ r, p (.inl r) ∈ B.val) ∧ ∀ r, p (.inr r) ∉ B.val := by
-  classical
-  obtain ⟨B, -, hB⟩ := exists_subset_card_eq (s := (univ : Finset α)) (n := k) (by
-    rw [card_univ]
-    omega)
-  obtain ⟨e₁⟩ := Function.Embedding.nonempty_of_card_le
-    (α := Fin j) (β := {x // x ∈ B}) (by simp [hB, hjk])
-  obtain ⟨e₂⟩ := Function.Embedding.nonempty_of_card_le (α := Fin j) (β := {x // x ∉ B}) (by
-    rw [Fintype.card_fin, Fintype.card_subtype_compl, Fintype.card_coe, hB]
-    omega)
-  exact ⟨(e₁.sumMap e₂).trans (Equiv.sumCompl fun x => x ∈ B).toEmbedding,
-    Set.powersetCard.ofCard hB, fun r => by simp, fun r => by simpa using (e₂ r).property⟩
-
 /-- **The Johnson matrices act on the layers of the filtration by the Eberlein values.** The
 adjacency matrix `A_i` of the Johnson relations on the `k`-subsets of an `n`-set satisfies
 `A_i v - eberlein n k i (j + 1) • v ∈ U_j` for every `v ∈ U_(j + 1)`, where `U_j` is the span of
@@ -779,7 +730,8 @@ theorem adjMat_johnsonRel_mulVec_sub_eberlein_smul_mem_span_containsVec [Fintype
   · -- `U_j` is everything once `n ≤ j + k`.
     rw [span_range_containsVec_eq_top (by omega) (by omega)]
     exact Submodule.mem_top
-  obtain ⟨p, B, ha, hb⟩ := exists_embedding_sum_powersetCard hjk hn
+  obtain ⟨p, B, ha, hb⟩ := Set.powersetCard.exists_embedding_sum_inl_mem_inr_notMem
+    (ι := Fin (j + 1)) (by simpa using hjk) (by simpa using hn)
   have hB := congrFun (adjMat_johnsonRel_mulVec_pairVec i hc p (Fintype.card_fin _)) B
   rw [adjMat_johnsonRel_mulVec_pairVec_apply p ha hb, Pi.smul_apply,
     pairVec_apply_eq_one p ha hb, smul_eq_mul, mul_one, Fintype.card_fin] at hB
