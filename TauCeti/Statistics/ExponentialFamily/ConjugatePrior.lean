@@ -92,10 +92,12 @@ theorem conjugateDensity_def (ν : Measure E) (n₀ : ℝ) (x₀ : E) :
       ENNReal.ofReal (exp (n₀ * ⟪x₀, θ⟫ - n₀ * logPartition ν id θ)) :=
   (rfl)
 
+@[simp]
 theorem conjugateDensity_of_mem (hθ : θ ∈ naturalParameterSpace ν id) :
     conjugateDensity ν n₀ x₀ θ = ENNReal.ofReal (exp (n₀ * ⟪x₀, θ⟫ - n₀ * logPartition ν id θ)) :=
   indicator_of_mem hθ _
 
+@[simp]
 theorem conjugateDensity_of_notMem (hθ : θ ∉ naturalParameterSpace ν id) :
     conjugateDensity ν n₀ x₀ θ = 0 :=
   indicator_of_notMem hθ _
@@ -112,6 +114,7 @@ theorem conjugatePriorMeasure_def (ν : Measure E) (n₀ : ℝ) (x₀ : E) :
   (rfl)
 
 /-- The conjugate mass of a measurable set is the integral of the conjugate density over it. -/
+@[simp]
 theorem conjugatePriorMeasure_apply (ν : Measure E) (n₀ : ℝ) (x₀ : E) {s : Set E}
     (hs : MeasurableSet s) :
     conjugatePriorMeasure ν n₀ x₀ s = ∫⁻ θ in s, conjugateDensity ν n₀ x₀ θ := by
@@ -125,7 +128,7 @@ private theorem exists_ne_zero_conjugateDensity_le_add_smul [FiniteDimensional �
     ∃ u : E, u ≠ 0 ∧ ∀ θ ∈ naturalParameterSpace ν id, ∀ t : ℝ, 0 ≤ t →
       conjugateDensity ν n₀ x₀ θ ≤ conjugateDensity ν n₀ x₀ (θ + t • u) := by
   have : NeZero ν := ⟨hν⟩
-  obtain ⟨u, hu0, hle⟩ := exists_ne_zero_ae_inner_le_of_notMem_interior_convexHull_support hν hx₀
+  obtain ⟨u, hu0, hle⟩ := ν.exists_ne_zero_ae_inner_le_of_notMem_interior_convexHull_support hν hx₀
   refine ⟨u, hu0, fun θ hθ t ht ↦ ?_⟩
   have hv : ∀ᵐ x ∂ν, ⟪t • u, id x⟫ ≤ t * ⟪u, x₀⟫ := by
     filter_upwards [hle] with x hx
