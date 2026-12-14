@@ -67,7 +67,8 @@ The bound `B` is tied to `u` only through the boundary points `f₁ (c₁ s)`. A
 independent of `u`, such as `B t = sup_y F (f₁ y, t)` over the Lagrangian when it is finite, makes
 the energy bound depend on `u` only through its chords, which is the uniform bound that the
 compactness of the moduli spaces of these strips needs. It needs no compactness of `M`: it is
-enough that `F` is bounded above at each time along the Lagrangian, as holds when the Hamiltonian
+enough that `B t = sup_y F (f₁ y, t)` is finite and integrable on `[0, 1]`. This holds, for
+example, when `F` is bounded above along the Lagrangian uniformly in `t`, as when the Hamiltonian
 is constant outside a compact set. On a compact manifold a coarser such choice is
 `B t = max_x F (x, t)`, over all of `M`, and the bound becomes the positive part
 `E⁺ = ∫₀¹ max_x F (x, t) dt` of the Hofer norm of the isotopy (`TauCeti.hoferPlus`).
