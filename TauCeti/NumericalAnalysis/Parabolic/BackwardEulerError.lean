@@ -32,9 +32,6 @@ discretization error:
 
 ## Main results
 
-* `TauCeti.IsThetaSchemeSolution.norm_succ_le`, `TauCeti.IsThetaSchemeSolution.norm_le_add_sum`:
-  stability of the backward Euler method for a form that is nonnegative on the trial space,
-  `‖ι (U n)‖ ≤ ‖ι (U 0)‖ + k ∑_{j < n} ‖F j‖`.
 * `TauCeti.PDE.IsStrongSolution.isThetaSchemeSolution_of_isRitzProjection`: the Ritz projections
   of a strong solution at the time steps solve the backward Euler method with a defect forcing.
 * `TauCeti.backwardEuler_error_le`: the error bound.
@@ -45,8 +42,9 @@ The error is split as `U n - u (n k) = θ n + (Ru (n k) - u (n k))` with `θ n =
 By Galerkin orthogonality and the equation of `u` at `(n + 1) k`, `θ` solves the backward Euler
 method with forcing `-k⁻¹ D n`, where
 `D n = ι (Ru ((n + 1) k) - Ru (n k)) - k ι u'((n + 1) k)`, and stability bounds `‖ι (θ n)‖` by
-`‖ι (θ 0)‖ + ∑_{j < n} ‖D j‖`. Each `D j` is the increment of the Ritz defect `ι (Ru - u)` over
-`[j k, (j + 1) k]`, at most `∫ ‖ι (Rdu - u')‖` there
+`‖ι (θ 0)‖ + ∑_{j < n} ‖D j‖` (`TauCeti.IsThetaSchemeSolution.norm_le_add_sum`). Each `D j`
+is the increment of the Ritz defect `ι (Ru - u)` over `[j k, (j + 1) k]`, at most
+`∫ ‖ι (Rdu - u')‖` there
 (`TauCeti.eNorm_sub_le_lintegral_eNorm_deriv_right`), plus the Taylor remainder of `ι ∘ u` at the
 right end point, at most `k ∫ ‖u2‖` there (`TauCeti.eNorm_sub_sub_smul_le_mul_lintegral`).
 
@@ -68,41 +66,7 @@ namespace TauCeti
 
 variable {V H : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
   [NormedAddCommGroup H] [InnerProductSpace ℝ H]
-  {ι : V →L[ℝ] H} {a : V →L[ℝ] V →L[ℝ] ℝ} {S : Submodule ℝ V} {k : ℝ} {F : ℕ → H}
-  {U : ℕ → V}
-
-/-! ### Stability -/
-
-/-- **Stability of one backward Euler step.** If the form `a` is nonnegative on the trial space
-and `0 ≤ k`, a step of the backward Euler method increases the pivot norm by at most `k ‖F n‖`:
-`‖ι (U (n + 1))‖ ≤ ‖ι (U n)‖ + k ‖F n‖`. -/
-theorem IsThetaSchemeSolution.norm_succ_le (h : IsThetaSchemeSolution ι a S 1 k F U)
-    (hnn : ∀ χ ∈ S, 0 ≤ a χ χ) (hk : 0 ≤ k) (n : ℕ) :
-    ‖ι (U (n + 1))‖ ≤ ‖ι (U n)‖ + k * ‖F n‖ := by
-  -- Test the step with `χ = U (n + 1)` and drop the nonnegative term `k a(U (n + 1), U (n + 1))`.
-  have h1 := h.inner_add_eq n (h.mem (n + 1))
-  rw [real_inner_self_eq_norm_sq] at h1
-  have h2 := mul_nonneg hk (hnn _ (h.mem (n + 1)))
-  have h3 := real_inner_le_norm (ι (U n)) (ι (U (n + 1)))
-  have h4 := mul_le_mul_of_nonneg_left (real_inner_le_norm (F n) (ι (U (n + 1)))) hk
-  have hsq : ‖ι (U (n + 1))‖ * ‖ι (U (n + 1))‖ ≤
-      (‖ι (U n)‖ + k * ‖F n‖) * ‖ι (U (n + 1))‖ := by
-    nlinarith
-  rcases (norm_nonneg (ι (U (n + 1)))).eq_or_lt with h0 | h0
-  · rw [← h0]
-    positivity
-  · exact le_of_mul_le_mul_right hsq h0
-
-/-- **Stability of the backward Euler method.** If the form `a` is nonnegative on the trial space
-and `0 ≤ k`, then `‖ι (U n)‖ ≤ ‖ι (U 0)‖ + k ∑_{j < n} ‖F j‖`. -/
-theorem IsThetaSchemeSolution.norm_le_add_sum (h : IsThetaSchemeSolution ι a S 1 k F U)
-    (hnn : ∀ χ ∈ S, 0 ≤ a χ χ) (hk : 0 ≤ k) (n : ℕ) :
-    ‖ι (U n)‖ ≤ ‖ι (U 0)‖ + k * ∑ j ∈ Finset.range n, ‖F j‖ := by
-  induction n with
-  | zero => simp
-  | succ n ih =>
-    rw [Finset.sum_range_succ, mul_add]
-    linarith [h.norm_succ_le hnn hk n]
+  {ι : V →L[ℝ] H} {a : V →L[ℝ] V →L[ℝ] ℝ} {S : Submodule ℝ V} {k : ℝ} {U : ℕ → V}
 
 /-! ### The Ritz projections of a strong solution -/
 
