@@ -8,7 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.Measure
 public import TauCeti.Geometry.Manifold.Morse.Stable.Continuation.Manifold
 import TauCeti.Geometry.Manifold.Morse.Stable.Tangent
-import TauCeti.Geometry.Manifold.Sard.Transversality
+import TauCeti.Geometry.Manifold.Sard.Transversality.Basic
 
 /-!
 # Almost every map in a submersive family is Morse–Smale

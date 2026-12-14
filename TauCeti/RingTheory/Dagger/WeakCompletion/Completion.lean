@@ -39,7 +39,7 @@ private noncomputable def adicCompletionEquivAux :
     piAdicCompletion π (weakCompletion π S) ≃ₐ[O] piAdicCompletion π S :=
   let h : Ideal.span {algebraMap O S π} ≤
       (Ideal.span {algebraMap O (weakCompletion π S) π}).comap (of π S) := by
-    rw [Ideal.span_singleton_le_iff_mem, Ideal.mem_comap, AlgHom.commutes]
+    rw [Ideal.span_singleton_le_iff_mem, Ideal.mem_comap, RingHom.coe_coe, AlgHom.commutes]
     exact Ideal.subset_span rfl
   (AlgEquiv.ofBijective (AdicCompletion.mapₐ (of π S) h)
     (AdicCompletion.mapₐ_bijective (of π S) h fun n ↦ by

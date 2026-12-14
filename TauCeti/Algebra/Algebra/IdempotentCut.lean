@@ -24,6 +24,8 @@ and `1` on the others.
 * `IsIdempotentElem.cut`: the monoid endomorphism `g ↦ e • g + (1 - e) • 1` of `A`.
 * `IsIdempotentElem.cut_apply`: the cut of `g` is `e • g + (1 - e) • 1`.
 * `IsIdempotentElem.cut_eq_one_iff`: the cut of `g` is `1` exactly when `e • g = e • 1`.
+* `IsIdempotentElem.map_cut`: a ring homomorphism semilinear over `φ` carries the cut along `e` to
+  the cut along `φ e`.
 -/
 
 public section
@@ -51,5 +53,12 @@ theorem cut_eq_one_iff (he : IsIdempotentElem e) {g : A} : he.cut g = 1 ↔ e �
     rw [sub_smul, one_smul]
     abel
   rw [he.cut_apply, ← sub_eq_zero, h, sub_eq_zero]
+
+/-- A ring homomorphism `f : A →+* B` that is semilinear over `φ : R →+* S` carries the cut along
+`e` to the cut along an idempotent `e'` with `φ e = e'`. -/
+theorem map_cut {S B : Type*} [CommRing S] [Ring B] [Algebra S B] (he : IsIdempotentElem e)
+    {φ : R →+* S} {e' : S} (he' : IsIdempotentElem e') (hφ : φ e = e') (f : A →+* B)
+    (hf : ∀ (r : R) (x : A), f (r • x) = φ r • f x) (x : A) : f (he.cut x) = he'.cut (f x) := by
+  simp [hf, ← hφ]
 
 end IsIdempotentElem

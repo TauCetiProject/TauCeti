@@ -63,18 +63,18 @@ include hw hw0 hxs hf hf0
 /-- The inner product of `f(s) • x` with `x` is `(w f)(s)`. -/
 private lemma inner_cfcₙ_smul_left :
     inner A (cfcₙ f s • x) x = cfcₙ (fun u ↦ w u * f u) s := by
-  rw [inner_op_smul_left, (IsSelfAdjoint.cfcₙ (f := f)).star_eq, cfcₙ_mul w f s, hxs]
+  rw [CStarModule.inner_smul_left, (IsSelfAdjoint.cfcₙ (f := f)).star_eq, cfcₙ_mul w f s, hxs]
 
 /-- The inner product of `x` with `f(s) • x` is `(f w)(s)`. -/
 private lemma inner_smul_cfcₙ_smul :
     inner A x (cfcₙ f s • x) = cfcₙ (fun u ↦ f u * w u) s := by
-  rw [inner_op_smul_right, cfcₙ_mul f w s, hxs]
+  rw [CStarModule.inner_smul_right, cfcₙ_mul f w s, hxs]
 
 include hg hg0 in
 /-- The inner product of `f(s) • x` with `g(s) • x` is `(g w f)(s)`. -/
 private lemma inner_cfcₙ_smul_cfcₙ_smul :
     inner A (cfcₙ f s • x) (cfcₙ g s • x) = cfcₙ (fun u ↦ g u * w u * f u) s := by
-  rw [inner_op_smul_left, inner_smul_cfcₙ_smul hw hw0 hxs hg hg0,
+  rw [CStarModule.inner_smul_left, inner_smul_cfcₙ_smul hw hw0 hxs hg hg0,
     (IsSelfAdjoint.cfcₙ (f := f)).star_eq, cfcₙ_mul (fun u ↦ g u * w u) f s]
 
 /-- The defect `f(s) • x - x` has inner square the functional calculus of `w(u) (f u - 1)²`,
@@ -98,7 +98,8 @@ variable [StarOrderedRing A]
 theorem inner_self_eq_nnrpow_of_inner_self_smul_eq {x y : E} (h : inner A y y • y = x) :
     inner A y y = inner A x x ^ (3⁻¹ : ℝ≥0) := by
   have hx : inner A x x = inner A y y * inner A y y * inner A y y := by
-    rw [← h, inner_op_smul_left, inner_op_smul_right, isSelfAdjoint_inner_self.star_eq]
+    rw [← h, CStarModule.inner_smul_left, CStarModule.inner_smul_right,
+        isSelfAdjoint_inner_self.star_eq]
   rw [hx, ← CFC.nnrpow_three _ inner_self_nonneg,
     CFC.nnrpow_nnrpow_inv _ three_ne_zero inner_self_nonneg]
 
