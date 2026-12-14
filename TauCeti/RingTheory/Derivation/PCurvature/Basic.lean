@@ -22,6 +22,12 @@ connection (`pCurvature_smul`): Hochschild's formula `Derivation.pPow_smul` for 
 and Deligne's identity `Derivation.smul_pow_char_of_leibniz` for the `p`-th power of the
 covariant derivative `a • ∇_D` contribute the same correction term, which cancels.
 
+The `p`-curvature is functorial for horizontal maps: a horizontal linear map intertwines the
+`p`-curvatures along every derivation (`IsHorizontal.pCurvature`). Since the `p`-curvature is
+linear over the algebra and kills horizontal sections, it vanishes as soon as the horizontal
+sections span the module, for instance when the module has a basis of horizontal sections
+(`pCurvature_eq_zero_of_span_eq_top`).
+
 * N. M. Katz, *Nilpotent connections and the monodromy theorem*, (5.0.4)–(5.0.9) and
   Proposition 5.2.
   <https://www.numdam.org/item/PMIHES_1970__39__175_0/>
@@ -118,5 +124,24 @@ theorem pCurvature_apply_eq_zero_of_apply_eq_zero (D : Derivation R A A) {m : M}
   rw [pCurvature_apply, c.evalDerivation_apply_eq_zero_of_apply_eq_zero (D.pPow p) hm, sub_zero]
   exact Module.End.pow_map_zero_of_le (Nat.one_le_iff_ne_zero.mpr (expChar_ne_zero A p))
     (c.evalDerivation_apply_eq_zero_of_apply_eq_zero D hm)
+
+/-- If the horizontal sections span the module over the algebra, for instance if they contain a
+basis, the `p`-curvature vanishes along every derivation. -/
+theorem pCurvature_eq_zero_of_span_eq_top (D : Derivation R A A)
+    (h : Submodule.span A {m : M | c m = 0} = ⊤) : c.pCurvature p D = 0 :=
+  LinearMap.ext_on h fun _ hm ↦ c.pCurvature_apply_eq_zero_of_apply_eq_zero p D hm
+
+variable {N : Type*} [AddCommGroup N] [Module A N] [Module R N] [IsScalarTower R A N]
+
+variable {c} in
+/-- A horizontal linear map intertwines the `p`-curvatures along each derivation. -/
+theorem IsHorizontal.pCurvature {c' : ModuleConnection (KaehlerDifferential.D R A) N}
+    {f : M →ₗ[A] N} (hf : c.IsHorizontal c' f) (D : Derivation R A A) (m : M) :
+    c'.pCurvature p D (f m) = f (c.pCurvature p D m) := by
+  have hpow : (c'.evalDerivation D ^ p).comp (f.restrictScalars R) =
+      (f.restrictScalars R).comp (c.evalDerivation D ^ p) :=
+    Module.End.commute_pow_left_of_commute (LinearMap.ext (hf.evalDerivation D)) p
+  rw [pCurvature_apply, pCurvature_apply, map_sub, hf.evalDerivation]
+  exact congrArg (· - _) (LinearMap.congr_fun hpow m)
 
 end TauCeti.ModuleConnection
