@@ -104,9 +104,10 @@ theorem pairWeilRep_apply (p : adelicUnitaryGroup E s × adelicUnitaryGroup E s'
     (f : W.spaceOfData (pairSigns s' s)) :
     W.pairWeilRep s s' a b h₄ h₇ p f = (pairCharacter s s' a b p : ℂ) •
       W.dataWeilRep (pairSigns s' s) h₄ h₇ (adelicUnitaryGroup.onHom E s s' p) f := by
-  rw [pairWeilRep, ContinuousRep.twist_apply, ContinuousRep.res_apply,
-    ContinuousRep.ofContRepresentation_apply]
-  rfl
+  -- Unfold the twisted restriction; `← toMonoidHom_apply` exposes the homomorphism `ω` stored in
+  -- `ContRepresentation.ofMonoidHom ω`.
+  simp [pairWeilRep, ContinuousRep.ofContRepresentation_apply,
+    ← ContRepresentation.toMonoidHom_apply]
 
 /-- **`ω_{a,b}` preserves the inner product**: `⟨ω_{a,b}(p) f, ω_{a,b}(p) f'⟩ = ⟨f, f'⟩`. -/
 @[simp]
@@ -116,10 +117,9 @@ theorem innerSL_pairWeilRep (p : adelicUnitaryGroup E s × adelicUnitaryGroup E 
       innerSL f f' := by
   -- `ω` preserves `⟨·, ·⟩`, and the scalar `a(det h) b(det g)⁻¹` has modulus one.
   have hc : (pairCharacter s s' a b p : ℂ) * starRingEnd ℂ (pairCharacter s s' a b p : ℂ) = 1 := by
-    rw [RCLike.mul_conj, pairCharacter_apply, Units.val_mul, norm_mul,
-      Units.val_inv_eq_inv_val, norm_inv, norm_val_apply_normOneAutomorphicCharacters,
-      norm_val_apply_normOneAutomorphicCharacters]
-    norm_num
+    -- `c · conj c = ‖c‖²`, and `a`, `b` take values of norm one.
+    rw [RCLike.mul_conj]
+    simp [pairCharacter_apply, norm_val_apply_normOneAutomorphicCharacters]
   simp only [pairWeilRep_apply, map_smulₛₗ, _root_.smul_apply, W.innerSL_dataWeilRep,
     smul_smul, RingHom.id_apply, hc, one_smul]
 

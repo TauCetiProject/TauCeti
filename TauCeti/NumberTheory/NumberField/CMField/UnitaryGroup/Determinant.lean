@@ -173,9 +173,10 @@ theorem coe_det (g : adelicUnitaryGroup E s) :
           (GeneralLinearGroup.det (g : GL n (InfiniteAdeleRing E) × GL n 𝔸ᶠ[E]).1) *
         IdeleGroup.ofFiniteIdele (𝓞 E) E
           (GeneralLinearGroup.det (g : GL n (InfiniteAdeleRing E) × GL n 𝔸ᶠ[E]).2) := by
-  -- The finite factor is `detNormOne` of the finite component.
+  -- The finite factor is `detNormOne` of the finite component; unfolding `det` then leaves the
+  -- product of its two factors.
   rw [← coe_finitePart, ← finiteAdelicUnitaryGroup.coe_detNormOne]
-  rfl
+  simp [det]
 
 /-- The infinite component of `det g` is `det g_∞`. -/
 @[simp]
