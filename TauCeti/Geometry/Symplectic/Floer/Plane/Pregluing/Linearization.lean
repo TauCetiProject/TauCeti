@@ -416,21 +416,20 @@ private theorem eventually_forall_norm_floerConformalJetCoeff_preglueEnd_comp_su
     linarith
 
 /-- **The rotated cylinder field is essentially bounded.** Along a `C¹` map `v` of the cylinder
-along which the coefficient field `D_v` on jets of the end datum `H(t) dt` is bounded, the rotation
-of `J_e(t, v)`, its inverse, the rotation of `-J_e(t, v)`, and the coefficient field of `D_v` are
-essentially bounded on the cylinder. -/
-theorem memLp_endRotation_and_floerJetCoeff (ω : SymplecticForm V) {H : ℝ → V → ℝ}
-    (hHs : ContDiff ℝ 2 (uncurry H)) {Je : ℝ → V → AlmostComplexStructure V}
+along which the coefficient field `D_v` on jets of a jointly `C²` Hamiltonian field `H_v(s, t)` is
+bounded, the rotation of `J_e(t, v)`, its inverse, the rotation of `-J_e(t, v)`, and the
+coefficient field of `D_v` are essentially bounded on the cylinder. -/
+theorem memLp_endRotation_and_floerJetCoeff (ω : SymplecticForm V) {Hv : ℝ × ℝ → V → ℝ}
+    (hHv : ContDiff ℝ 2 (uncurry Hv)) {Je : ℝ → V → AlmostComplexStructure V}
     (hJe : ContDiff ℝ 1 fun p : ℝ × V ↦ (Je p.1 p.2).toLinearMap.toContinuousLinearMap)
     {v : ℝ × ℝ → V} (hv : ContDiff ℝ 1 v)
     {Bv : ℝ} (hvB : ∀ ζ, ‖ω.floerJetCoeff (fun p y ↦ (Je p.2 y).toLinearMap.toContinuousLinearMap)
-      (fun _ _ ↦ 0) (fun p ↦ H p.2) v ζ‖ ≤ Bv) :
+      (fun _ _ ↦ 0) Hv v ζ‖ ≤ Bv) :
     MemLp (fun ζ ↦ endRotation (Je ζ.2 (v ζ)) ζ.2) ∞ stripMeasure ∧
       MemLp (fun ζ ↦ endRotation (-Je ζ.2 (v ζ)) ζ.2) ∞ stripMeasure ∧
       MemLp (ω.floerJetCoeff (fun p y ↦ (Je p.2 y).toLinearMap.toContinuousLinearMap)
-        (fun _ _ ↦ 0) (fun p ↦ H p.2) v) ∞ stripMeasure := by
-  simpa only [endRotation_def] using memLp_rotation_and_floerJetCoeff ω (Hv := fun p ↦ H p.2)
-    (hHs.comp (contDiff_fst.snd.prodMk contDiff_snd)) hJe hv
+        (fun _ _ ↦ 0) Hv v) ∞ stripMeasure := by
+  simpa only [endRotation_def] using memLp_rotation_and_floerJetCoeff ω hHv hJe hv
     (c := fun ζ ↦ (Real.cos (2 * π * ζ.2), Real.sin (2 * π * ζ.2))) (by fun_prop)
     (fun _ ↦ Real.cos_sq_add_sin_sq _) hvB
 
@@ -696,7 +695,8 @@ theorem exists_forall_pos_eventually_floerConformalJetCoeff_preglueEnd_glued
   -- Far out on the end, `D_u` read in the end lift is the rotated operator of the end datum.
   have hMG := tendstoUniformlyOn_floerConformalJetCoeff_comp_transferCoeff ω hH hHs hJe hJep hT₀
     hJeq hx1.continuous hxp hu hF hUx hdUx
-  obtain ⟨hRot, -, hFv⟩ := memLp_endRotation_and_floerJetCoeff ω hHs hJe hv hvB
+  obtain ⟨hRot, -, hFv⟩ := memLp_endRotation_and_floerJetCoeff ω (Hv := fun p ↦ H p.2)
+    (hHs.comp (contDiff_fst.snd.prodMk contDiff_snd)) hJe hv hvB
   have hMae := ae_le_lpNorm_exponent_top hM
   generalize lpNorm (_ : ℝ × ℝ → V × V × V →L[ℝ] V) ∞ _ = BM at hMae
   refine ⟨hRot.clm_comp ∞ hFv, hMG, tendstoUniformlyOn_endRotation_comp_floerJetCoeff ω hH hHs hJe
@@ -803,7 +803,8 @@ theorem exists_eventually_exists_rightInverse_floerConformalSobolevOperator_preg
   obtain ⟨hN, hMG, hNG, B, hglued⟩ :=
     exists_forall_pos_eventually_floerConformalJetCoeff_preglueEnd_glued ω hH hHs hJe hJ hT₀ hJeq
       hx hxp hu hF hv hvp hvF hvB hκ hux' hdux' hvx' hdvx' hM
-  obtain ⟨hRot, hRot', hFv⟩ := memLp_endRotation_and_floerJetCoeff ω hHs hJe hv hvB
+  obtain ⟨hRot, hRot', hFv⟩ := memLp_endRotation_and_floerJetCoeff ω (Hv := fun p ↦ H p.2)
+    (hHs.comp (contDiff_fst.snd.prodMk contDiff_snd)) hJe hv hvB
   -- The linear gluing estimate, with the right inverse of `D_v` after the inverse rotation.
   obtain ⟨δ, hδ, R₀, Cg, hglue⟩ := exists_forall_ge_exists_rightInverse_jetOperator_endGluing
     hM hN hMG hNG (Q₁ := Qu) (by rwa [floerConformalSobolevOperator_def] at hQu)

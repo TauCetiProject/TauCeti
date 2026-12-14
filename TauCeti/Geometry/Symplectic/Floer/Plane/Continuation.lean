@@ -10,7 +10,7 @@ public import TauCeti.Geometry.Symplectic.Floer.Plane.Pregluing
 public import TauCeti.Geometry.Symplectic.Floer.Plane.Sobolev.EndLift
 public import TauCeti.Geometry.Symplectic.Floer.Plane.Sobolev.Gluing.Index
 import TauCeti.Analysis.Sobolev.Conformal.BandChart.Restriction
-import TauCeti.Geometry.Symplectic.Floer.Pregluing.Linearization
+import TauCeti.Geometry.Symplectic.Floer.Plane.Pregluing.Linearization
 import TauCeti.Geometry.Symplectic.Floer.Sobolev.Conformal
 import TauCeti.MeasureTheory.Function.Holder
 import TauCeti.Topology.UniformSpace.UniformConvergence.Translate
@@ -386,49 +386,31 @@ theorem floerConformalJetCoeff_continuationPerturbation_preglueEnd_comp_transfer
   -- The frozen Hamiltonian is the continuation homotopy at `ζ`.
   exact congrArg _ (ω.floerLinearizationCoeff_congr_data _ rfl rfl rfl)
 
-/-- **The rotated continuation cylinder.** Along a `C¹` map `v` of the cylinder along which the
-coefficient field on jets of the continuation cylinder from `G` to `H`, with the structures
-`J_e(t)`, is bounded by `B_v`, the rotation `cos (2π t) + sin (2π t) J_e(t)` of the end lift, its
-inverse, the rotation of `-J_e(t)`, and that coefficient field are essentially bounded on the
-cylinder. -/
-private theorem memLp_endRotation_and_floerJetCoeff_continuationHomotopy (ω : SymplecticForm V)
-    (hGs : ContDiff ℝ 2 (uncurry G)) (hHs : ContDiff ℝ 2 (uncurry H))
-    (hJe : ContDiff ℝ 1 fun t ↦ (Je t).toLinearMap.toContinuousLinearMap) (hv : ContDiff ℝ 1 v)
-    {Bv : ℝ} (hvB : ∀ ζ, ‖ω.floerJetCoeff (fun p _ ↦ (Je p.2).toLinearMap.toContinuousLinearMap)
-      (fun _ _ ↦ 0) (continuationHomotopy G H) v ζ‖ ≤ Bv) :
-    MemLp (fun ζ : ℝ × ℝ ↦ endRotation (Je ζ.2) ζ.2) ∞ stripMeasure ∧
-      MemLp (fun ζ : ℝ × ℝ ↦ endRotation (-Je ζ.2) ζ.2) ∞ stripMeasure ∧
-      MemLp (ω.floerJetCoeff (fun p _ ↦ (Je p.2).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0)
-        (continuationHomotopy G H) v) ∞ stripMeasure := by
-  simpa only [endRotation_def] using memLp_rotation_and_floerJetCoeff ω
-    (contDiff_uncurry_continuationHomotopy hGs hHs) (Jq := fun t _ ↦ Je t) (hJe.comp contDiff_fst)
-    hv (c := fun ζ ↦ (Real.cos (2 * π * ζ.2), Real.sin (2 * π * ζ.2))) (by fun_prop)
-    (fun _ ↦ Real.cos_sq_add_sin_sq _) hvB
-
-/-- **The rotated continuation cylinder is Fredholm of the same index.** The rotation of the end
-lift is invertible, with inverse the rotation of `-J_e(t)`, so composing the coefficient field of
-the continuation cylinder with it changes neither the Fredholm property nor the index. -/
+/-- **The rotated continuation cylinder is Fredholm of the same index.** For a field `L` of almost
+complex structures on the cylinder, the rotation `cos (2π t) + sin (2π t) L(s, t)` of the end lift
+is invertible, with inverse the rotation of `-L(s, t)`, so composing an essentially bounded
+coefficient field with it changes neither the Fredholm property nor the index. -/
 theorem isFredholm_and_index_jetOperator_endRotation_comp
-    {N : ℝ × ℝ → V × V × V →L[ℝ] V}
-    (hR : MemLp (fun ζ : ℝ × ℝ ↦ endRotation (Je ζ.2) ζ.2) ∞ stripMeasure)
-    (hR' : MemLp (fun ζ : ℝ × ℝ ↦ endRotation (-Je ζ.2) ζ.2) ∞ stripMeasure)
+    {L : ℝ × ℝ → AlmostComplexStructure V} {N : ℝ × ℝ → V × V × V →L[ℝ] V}
+    (hR : MemLp (fun ζ : ℝ × ℝ ↦ endRotation (L ζ) ζ.2) ∞ stripMeasure)
+    (hR' : MemLp (fun ζ : ℝ × ℝ ↦ endRotation (-L ζ) ζ.2) ∞ stripMeasure)
     (hN : MemLp N ∞ stripMeasure)
     (h : ((jetOperator 2 stripMeasure N).comp (CylinderSobolev.H1 V).subtypeL).IsFredholm) :
-    ((jetOperator 2 stripMeasure fun ζ ↦ (endRotation (Je ζ.2) ζ.2).comp (N ζ)).comp
+    ((jetOperator 2 stripMeasure fun ζ ↦ (endRotation (L ζ) ζ.2).comp (N ζ)).comp
         (CylinderSobolev.H1 V).subtypeL).IsFredholm ∧
-      ((jetOperator 2 stripMeasure fun ζ ↦ (endRotation (Je ζ.2) ζ.2).comp (N ζ)).comp
+      ((jetOperator 2 stripMeasure fun ζ ↦ (endRotation (L ζ) ζ.2).comp (N ζ)).comp
         (CylinderSobolev.H1 V).subtypeL).index =
         ((jetOperator 2 stripMeasure N).comp (CylinderSobolev.H1 V).subtypeL).index := by
-  have h₁ : ∀ᵐ ζ ∂stripMeasure, (endRotation (Je ζ.2) ζ.2).comp (endRotation (-Je ζ.2) ζ.2) =
+  have h₁ : ∀ᵐ ζ ∂stripMeasure, (endRotation (L ζ) ζ.2).comp (endRotation (-L ζ) ζ.2) =
       ContinuousLinearMap.id ℝ V :=
     .of_forall fun ζ ↦ by
       simp only [endRotation_def]
-      exact (Je ζ.2).rotation_comp_rotation_neg (Real.cos_sq_add_sin_sq _)
-  have h₂ : ∀ᵐ ζ ∂stripMeasure, (endRotation (-Je ζ.2) ζ.2).comp (endRotation (Je ζ.2) ζ.2) =
+      exact (L ζ).rotation_comp_rotation_neg (Real.cos_sq_add_sin_sq _)
+  have h₂ : ∀ᵐ ζ ∂stripMeasure, (endRotation (-L ζ) ζ.2).comp (endRotation (L ζ) ζ.2) =
       ContinuousLinearMap.id ℝ V :=
     .of_forall fun ζ ↦ by
       simp only [endRotation_def]
-      exact (Je ζ.2).rotation_neg_comp_rotation (Real.cos_sq_add_sin_sq _)
+      exact (L ζ).rotation_neg_comp_rotation (Real.cos_sq_add_sin_sq _)
   exact ⟨isFredholm_jetOperator_comp_comp hR hR' hN h₁ h₂ h,
     index_jetOperator_comp_comp hR hR' hN h₁ h₂ _⟩
 
@@ -596,8 +578,8 @@ theorem exists_eventually_floerConformalJetCoeff_preglueEnd_continuation_glued
   have hw (R : ℝ) (hR : T₀ + 1 ≤ R) : ContDiff ℝ 1 (preglueEnd x u v R) :=
     contDiff_preglueEnd (hxv ▸ hv.comp (contDiff_prodMk_right 0)) (hxv ▸ hvp 0) hu hv hvp
       (by linarith)
-  obtain ⟨hRot, -, hFv⟩ :=
-    memLp_endRotation_and_floerJetCoeff_continuationHomotopy ω hGs hHs hJe hv hvB
+  obtain ⟨hRot, -, hFv⟩ := memLp_endRotation_and_floerJetCoeff ω (Je := fun t _ ↦ Je t)
+    (contDiff_uncurry_continuationHomotopy hGs hHs) (hJe.comp contDiff_fst) hv hvB
   have hchart (R : ℝ) (hR : T₀ + 1 ≤ R) (ζ : ℝ × ℝ) (hζ : T₀ < ζ.1) :=
     floerConformalJetCoeff_continuationPerturbation_preglueEnd_comp_transferCoeff ω hG hH hGs hHs
       hT₀ hJeq hvp hux hvx hR hζ ((hw R hR).differentiable one_ne_zero _)
@@ -704,8 +686,8 @@ theorem eventually_isFredholm_and_index_floerConformalSobolevOperator_preglueEnd
   obtain ⟨hN, hMG, hNG, B, hglued⟩ :=
     exists_eventually_floerConformalJetCoeff_preglueEnd_continuation_glued ω hG hH hGs hHs hJ hJe
       hT₀ hJeq hu hux hv hvp hvx hvB hM
-  obtain ⟨hRot, hRot', hFv⟩ :=
-    memLp_endRotation_and_floerJetCoeff_continuationHomotopy ω hGs hHs hJe hv hvB
+  obtain ⟨hRot, hRot', hFv⟩ := memLp_endRotation_and_floerJetCoeff ω (Je := fun t _ ↦ Je t)
+    (contDiff_uncurry_continuationHomotopy hGs hHs) (hJe.comp contDiff_fst) hv hvB
   rw [floerConformalSobolevOperator_def] at hDu
   rw [floerSobolevOperator_def] at hDv
   -- The rotation of the end lift is invertible, so rotating `D_v` keeps it Fredholm of the same
