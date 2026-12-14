@@ -47,8 +47,10 @@ ideal, this is the statement that `φ` is surjective exactly when the relative c
 
 * [Stacks Project, Lemma 10.20.1 (00DV)](https://stacks.math.columbia.edu/tag/00DV), Nakayama's
   lemma.
-* The Stacks Project, chapter *Formal Deformation Theory*, Lemma 4.6 (in the chapter's own
-  numbering): the relative cotangent space of a map of complete local rings and surjectivity.
+* [Stacks Project, Lemma 90.4.2 (06GZ)](https://stacks.math.columbia.edu/tag/06GZ):
+  surjectivity of a map of complete local rings is detected on relative cotangent spaces.
+* [Stacks Project, Lemma 90.4.6 (06SD)](https://stacks.math.columbia.edu/tag/06SD), whose proof
+  uses the nonvanishing of the relative cotangent space of a map that is not surjective.
 -/
 
 public section

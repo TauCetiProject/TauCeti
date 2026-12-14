@@ -170,8 +170,7 @@ theorem radical_map_maximalIdeal_iff_of_isScalarTower {A'' : Type*} [CommRing A'
 end TauCeti.IsLocalRing
 
 /-- A ring homomorphism between local rings is local as soon as every element of the target is
-congruent modulo the maximal ideal to an element of the image: the composite with the residue map
-is then a surjection onto a field, so its kernel is the maximal ideal of the source. -/
+congruent modulo the maximal ideal to an element of the image. -/
 theorem IsLocalHom.of_forall_exists_sub_mem_maximalIdeal {R S : Type*} [CommRing R]
     [IsLocalRing R] [CommRing S] [IsLocalRing S] {f : R →+* S}
     (h : ∀ s, ∃ r, s - f r ∈ IsLocalRing.maximalIdeal S) : IsLocalHom f := by
