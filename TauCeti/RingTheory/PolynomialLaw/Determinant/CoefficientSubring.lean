@@ -10,6 +10,7 @@ public import Mathlib.Algebra.MonoidAlgebra.Lift
 public import Mathlib.Algebra.MvPolynomial.Basic
 import Mathlib.Algebra.MonoidAlgebra.Support
 import Mathlib.LinearAlgebra.Finsupp.LinearCombination
+import TauCeti.Algebra.MonoidAlgebra.SumTmul
 import TauCeti.LinearAlgebra.TensorProduct.Tower
 import TauCeti.RingTheory.Nilpotent.Span
 import TauCeti.RingTheory.Polynomial.TensorProduct
@@ -76,56 +77,20 @@ section Private
 
 variable {S T : Type*} [CommRing S] [CommRing T] [Algebra B T]
 
-variable (B) in
-/-- The ring map `S[M] → T ⊗[B] R` sending `single g s` to `σ s ⊗ₜ m g`. -/
-private noncomputable def sumTmul (σ : S →+* T) : MonoidAlgebra S M →+* T ⊗[B] R :=
-  MonoidAlgebra.liftNCRingHom (Algebra.TensorProduct.includeLeftRingHom.comp σ)
-    ((Algebra.TensorProduct.includeRight : R →ₐ[B] T ⊗[B] R).toMonoidHom.comp m)
-    fun s g ↦ by
-      simp [Commute, SemiconjBy, Algebra.TensorProduct.tmul_mul_tmul]
-
-private theorem sumTmul_single (σ : S →+* T) (g : M) (s : S) :
-    sumTmul B m σ (MonoidAlgebra.single g s) = σ s ⊗ₜ m g := by
-  simp [sumTmul, Algebra.TensorProduct.tmul_mul_tmul]
-
-private theorem sumTmul_ofCoeff (σ : S →+* T) (f : M →₀ S) :
-    sumTmul B m σ (MonoidAlgebra.ofCoeff f) = f.sum fun g s ↦ σ s ⊗ₜ m g := by
-  induction f using Finsupp.induction_linear with
-  | zero => simp
-  | add f₁ f₂ h₁ h₂ =>
-    rw [MonoidAlgebra.ofCoeff_add, map_add, h₁, h₂,
-      Finsupp.sum_add_index' (by simp) (by simp [add_tmul])]
-  | single g s => simp [MonoidAlgebra.ofCoeff_single, sumTmul_single]
-
-private theorem sumTmul_smul (σ : S →+* T) (s : S) (x : MonoidAlgebra S M) :
-    sumTmul B m σ (s • x) = σ s • sumTmul B m σ x := by
-  rw [Algebra.smul_def, _root_.map_mul, Algebra.smul_def]
-  congr 1
-  simp [MonoidAlgebra.coe_algebraMap, sumTmul_single, Algebra.TensorProduct.algebraMap_apply]
-
-/-- Naturality of `sumTmul` in the coefficient rings. -/
-private theorem sumTmul_mapRingHom {S' T' : Type*} [CommRing S'] [CommRing T'] [Algebra B T']
-    (σ : S →+* T) (σ' : S' →+* T') (φ : S →+* S') (ψ : T →ₐ[B] T')
-    (h : ∀ s, σ' (φ s) = ψ (σ s)) (x : MonoidAlgebra S M) :
-    sumTmul B m σ' (MonoidAlgebra.mapRingHom M φ x) =
-      ψ.toLinearMap.rTensor R (sumTmul B m σ x) := by
-  induction x using MonoidAlgebra.induction_linear with
-  | zero => simp
-  | add x y hx hy => simp only [map_add, hx, hy]
-  | single g s => simp [sumTmul_single, h]
-
 /-- At a nilpotent scalar `t`, the value of `D` at the image of `1 + t • x` lies in the range of
 `σ`, provided the range contains the images of all characteristic coefficients `Λᵢ(m g)`. -/
 private theorem rid_toFun_sumTmul_one_add_smul_mem_range (σ : S →+* T)
     (h : ∀ g i, algebraMap B T (D.charCoeff i (m g)) ∈ σ.range) {t : S} (ht : IsNilpotent t)
     (x : MonoidAlgebra S M) :
-    Algebra.TensorProduct.rid B B T (D.toLaw.toFun T (sumTmul B m σ (1 + t • x))) ∈ σ.range := by
+    Algebra.TensorProduct.rid B B T (D.toLaw.toFun T (MonoidAlgebra.sumTmul B m σ (1 + t • x))) ∈
+      σ.range := by
   let F : T ⊗[B] R →* T :=
     ((Algebra.TensorProduct.rid B B T).toAlgHom : T ⊗[B] B →* T).comp (D.toFunMonoidHom T)
   have hF (y : T ⊗[B] R) : F y = Algebra.TensorProduct.rid B B T (D.toLaw.toFun T y) := by
     simp [F]
   let N : Submonoid (MonoidAlgebra S M) :=
-    σ.range.toSubmonoid.comap (F.comp (sumTmul B m σ : MonoidAlgebra S M →* T ⊗[B] R))
+    σ.range.toSubmonoid.comap
+      (F.comp (MonoidAlgebra.sumTmul B m σ : MonoidAlgebra S M →* T ⊗[B] R))
   rw [← hF]
   refine N.one_add_smul_mem_of_isNilpotent_of_span_eq_top ht
     (s := Set.range (MonoidAlgebra.of S M)) ?_ ?_ x
@@ -133,9 +98,9 @@ private theorem rid_toFun_sumTmul_one_add_smul_mem_range (σ : S →+* T)
       Submodule.span_mono (Set.image_subset_range _ _) y.mem_span_support_coeff
   · rintro _ ⟨g, rfl⟩ c
     -- `D` takes the value `∑ᵢ Λᵢ(m g) σ(t c)ⁱ` at the elementary factor `1 + σ(t c) ⊗ m g`.
-    have hfactor : sumTmul B m σ (1 + (t * c) • MonoidAlgebra.of S M g) =
+    have hfactor : MonoidAlgebra.sumTmul B m σ (1 + (t * c) • MonoidAlgebra.of S M g) =
         σ (t * c) ⊗ₜ m g + 1 := by
-      simp [sumTmul_single, add_comm]
+      simp [add_comm]
     simp only [N, Submonoid.mem_comap, MonoidHom.comp_apply, MonoidHom.coe_ofClass, hF, hfactor,
       D.rid_toFun_tmul_add_one, Subring.mem_toSubmonoid]
     exact sum_mem fun i _ ↦ mul_mem (h g i) (pow_mem (σ.mem_range_self _) _)
@@ -148,7 +113,7 @@ private theorem coeff_rid_toFun_line_mem_range (σ : S →+* T)
     (Algebra.TensorProduct.rid B B T[X] (D.toLaw.toFun T[X]
       ((IsScalarTower.toAlgHom B T T[X]).toLinearMap.rTensor R 1 +
         (X : T[X]) • (IsScalarTower.toAlgHom B T T[X]).toLinearMap.rTensor R
-          (sumTmul B m σ x)))).coeff k ∈ σ.range := by
+          (MonoidAlgebra.sumTmul B m σ x)))).coeff k ∈ σ.range := by
   let c : T →ₐ[B] T[X] := IsScalarTower.toAlgHom B T T[X]
   let qT : T[X] →ₐ[B] AdjoinRoot (X ^ (k + 1) : T[X]) :=
     (AdjoinRoot.mkₐ (X ^ (k + 1) : T[X])).restrictScalars B
@@ -172,14 +137,16 @@ private theorem coeff_rid_toFun_line_mem_range (σ : S →+* T)
   have hX : qT X = σk (AdjoinRoot.root _) := by simp [σk, qT]
   -- Modulo `X^(k+1)`, the value of `D` on the line is its value at `1 + X • x` there.
   have hval : qT (Algebra.TensorProduct.rid B B T[X] (D.toLaw.toFun T[X]
-      (c.toLinearMap.rTensor R 1 + (X : T[X]) • c.toLinearMap.rTensor R (sumTmul B m σ x)))) =
-      Algebra.TensorProduct.rid B B _ (D.toLaw.toFun _ (sumTmul B m σk
+      (c.toLinearMap.rTensor R 1 +
+        (X : T[X]) • c.toLinearMap.rTensor R (MonoidAlgebra.sumTmul B m σ x)))) =
+      Algebra.TensorProduct.rid B B _ (D.toLaw.toFun _ (MonoidAlgebra.sumTmul B m σk
         (1 + AdjoinRoot.root (X ^ (k + 1) : S[X]) •
           MonoidAlgebra.mapRingHom M (AdjoinRoot.of (X ^ (k + 1) : S[X])) x))) := by
     rw [D.toLaw.apply_rid_toFun_rTensor_C_add_X_smul, h1, hX, map_add, _root_.map_one,
-      sumTmul_smul, sumTmul_mapRingHom m σ σk _ (qT.comp c) hof]
+      MonoidAlgebra.sumTmul_smul, MonoidAlgebra.sumTmul_mapRingHom m σ σk _ (qT.comp c) hof]
   have hline : qT (Algebra.TensorProduct.rid B B T[X] (D.toLaw.toFun T[X]
-      (c.toLinearMap.rTensor R 1 + (X : T[X]) • c.toLinearMap.rTensor R (sumTmul B m σ x)))) ∈
+      (c.toLinearMap.rTensor R 1 +
+        (X : T[X]) • c.toLinearMap.rTensor R (MonoidAlgebra.sumTmul B m σ x)))) ∈
       σk.range := by
     rw [hval]
     exact D.rid_toFun_sumTmul_one_add_smul_mem_range m σk hk
@@ -200,10 +167,11 @@ theorem rid_toFun_sum_tmul_mem_range {S T : Type*} [CommRing S] [CommRing T] [Al
     (σ : S →+* T) (h : ∀ g i, algebraMap B T (D.charCoeff i (m g)) ∈ σ.range) (f : M →₀ S) :
     Algebra.TensorProduct.rid B B T (D.toLaw.toFun T (f.sum fun g s ↦ σ s ⊗ₜ[B] m g)) ∈
       σ.range := by
-  let y := sumTmul B m σ (MonoidAlgebra.ofCoeff f - 1)
+  let y := MonoidAlgebra.sumTmul B m σ (MonoidAlgebra.ofCoeff f - 1)
   -- Join `1` to the given element by the line `1 + X • y` and evaluate at `X = 1`.
   have hy : (f.sum fun g s ↦ σ s ⊗ₜ[B] m g) = 1 + y := by
-    rw [← sumTmul_ofCoeff, ← _root_.map_one (sumTmul B m σ), ← map_add, add_sub_cancel]
+    rw [← MonoidAlgebra.sumTmul_ofCoeff, ← _root_.map_one (MonoidAlgebra.sumTmul B m σ), ← map_add,
+      add_sub_cancel]
   have hval : Algebra.TensorProduct.rid B B T (D.toLaw.toFun T (1 + y)) =
       ((aeval (R := T) (1 : T)).restrictScalars B) (Algebra.TensorProduct.rid B B T[X]
         (D.toLaw.toFun T[X] ((IsScalarTower.toAlgHom B T T[X]).toLinearMap.rTensor R 1 +
