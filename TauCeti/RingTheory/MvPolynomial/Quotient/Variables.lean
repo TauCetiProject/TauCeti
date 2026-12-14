@@ -10,7 +10,6 @@ public import Mathlib.RingTheory.Finiteness.Defs
 public import Mathlib.RingTheory.MvPolynomial.Ideal
 import Mathlib.LinearAlgebra.Dimension.Finite
 import Mathlib.LinearAlgebra.FreeModule.StrongRankCondition
-import TauCeti.RingTheory.MvPolynomial.Ideal
 
 /-!
 # The classes of the variables in a polynomial quotient
