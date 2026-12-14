@@ -59,6 +59,15 @@ version of `Matrix.GeneralLinearGroup.transposeMulEquiv`.
 * `Matrix.GeneralLinearGroup.eventually_eq_one_of_retract`: a matrix representation that is a
   retract of one that is eventually trivial on a neighborhood of `1` in `H'` is eventually trivial
   on a neighborhood of `1` in `H`.
+
+## Provenance
+
+`Matrix.GeneralLinearGroup.eventually_eq_one_of_retract` is adapted and generalized from the
+away-from-`ℓ` clause of `New.GaloisRep.isFiniteTypeAt_of_retract` in
+`src/Lib/GaloisRep/Main/LocalConditions.lean` of `grh-lean`
+(https://github.com/lsernau/grh-lean at commit `72fead102f663d5c7a407964a13dc0cf9d977207`,
+Apache 2.0, Copyright 2026 Anthropic, PBC), stated over any `[Semiring R]`, `[MulOne G]`,
+`[MulOne G']`, and arbitrary sets `H`, `H'`.
 -/
 
 public section

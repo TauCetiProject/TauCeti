@@ -48,6 +48,14 @@ pass to matrix retracts (`Matrix.aeval_eq_zero_of_retract`). A polynomial in a d
 matrix is the diagonal matrix of its values (`Matrix.aeval_diagonal`). Natural matrix identities
 valid at unit parameters extend to all parameters by polynomial specialization
 (`Matrix.identity_of_units`).
+
+## Provenance
+
+`Matrix.aeval_eq_zero_of_retract` is adapted and generalized from
+`New.GaloisRep.polyKillsAt_of_retract` in `src/Lib/GaloisRep/Main/LocalConditions.lean` of
+`grh-lean` (https://github.com/lsernau/grh-lean at commit
+`72fead102f663d5c7a407964a13dc0cf9d977207`, Apache 2.0, Copyright 2026 Anthropic, PBC), stated
+over any `[CommSemiring R]`.
 -/
 
 public section
