@@ -25,7 +25,9 @@ to it directly.
 
 It carries the inverse-limit topology of that limit, for which it is complete and Hausdorff and the
 action of `R[q]^S` is continuous. The submodules `f M[q]^S` form a neighborhood basis of `0`, and
-the image of `M[q]` is dense.
+the image of `M[q]` is dense. A family in `M[q]^S` is summable exactly when, for every index `f`,
+all but finitely many of its members vanish modulo `f`
+(`TauCeti.PolyFamilyLimitModule.summable_iff_forall_eventually_proj_eq_zero`).
 
 The main result is the completed kernel theorem `TauCeti.CycloCompletionModule.ker_proj`: the
 kernel of the projection `M[q]^S → M[q]/f M[q]` is `f M[q]^S`. It holds for every `R`-module `M`,

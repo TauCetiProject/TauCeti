@@ -5,10 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Topology.Algebra.InfiniteSum.Defs
 public import Mathlib.Topology.Algebra.LinearTopology
 public import Mathlib.Topology.Algebra.Nonarchimedean.Basic
 public import TauCeti.RingTheory.AdjoinRoot.Module
 public import TauCeti.RingTheory.Polynomial.FamilyLimit.Basic
+-- Proof-only: summability in a complete nonarchimedean group.
+import Mathlib.Topology.Algebra.InfiniteSum.Nonarchimedean
 import Mathlib.Topology.Algebra.IsUniformGroup.Constructions
 import TauCeti.RingTheory.Ideal.Operations
 import TauCeti.Topology.Algebra.Nonarchimedean.LinearTopology
@@ -38,8 +41,10 @@ The limit carries the inverse-limit topology, induced from the product of the di
 locally constant, and the action of the limit ring is continuous. The finite intersections of the
 kernels of the projections form a basis of neighborhoods of `0`. As these kernels are submodules
 over `R[X]` and over the limit ring, the topology is linear over both, and the limit is a
-nonarchimedean group. When the family is directed for divisibility, the kernels of the single
-projections already form such a basis, and the image of `N` is dense.
+nonarchimedean group. So a family in the limit is summable exactly when, for every index `i`, all
+but finitely many of its members vanish modulo `g i`. When the family is directed for
+divisibility, the kernels of the single projections already form such a basis, and the image of
+`N` is dense.
 
 ## Main definitions
 
@@ -73,6 +78,8 @@ projections already form such a basis, and the image of `N` is dense.
   into the limit is continuous exactly when its coordinates are locally constant.
 * `TauCeti.PolyFamilyLimitModule.hasBasis_nhds_zero_iInf_ker`: the finite intersections of the
   kernels of the projections form a basis of neighborhoods of `0`.
+* `TauCeti.PolyFamilyLimitModule.summable_iff_forall_eventually_proj_eq_zero`: a family is summable
+  exactly when, for every index `i`, all but finitely many of its members vanish modulo `g i`.
 * `TauCeti.PolyFamilyLimitModule.hasBasis_nhds`, `TauCeti.PolyFamilyLimitModule.hasBasis_nhds_zero`:
   for a directed family, the elements that agree with `x` at one index form a basis of
   neighborhoods of `x`.
@@ -353,6 +360,15 @@ instance : IsLinearTopology R[X] (PolyFamilyLimitModule g N) :=
 /-- `PolyFamilyLimitModule g N` is a nonarchimedean additive group. -/
 instance : NonarchimedeanAddGroup (PolyFamilyLimitModule g N) :=
   IsLinearTopology.nonarchimedeanAddGroup R[X]
+
+/-- **Summability in the limit.** A family in `lim_i N/(g i)N` is summable exactly when, for every
+index `i`, all but finitely many of its members vanish modulo `g i`. -/
+theorem summable_iff_forall_eventually_proj_eq_zero {α : Type*}
+    {x : α → PolyFamilyLimitModule g N} :
+    Summable x ↔ ∀ i, ∀ᶠ a in cofinite, proj i (x a) = 0 := by
+  refine (NonarchimedeanAddGroup.summable_iff_tendsto_cofinite_zero x).trans ?_
+  rw [nhds_eq_iInf, tendsto_iInf]
+  simp only [tendsto_principal, Set.mem_ofPred_eq, map_zero]
 
 /-- For a directed family, the elements with the same coordinate as `x` at one index form a
 neighborhood basis of `x`. -/

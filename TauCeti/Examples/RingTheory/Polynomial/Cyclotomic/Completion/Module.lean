@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-import Mathlib.Topology.Algebra.InfiniteSum.Nonarchimedean
 import TauCeti.RingTheory.Polynomial.Cyclotomic.Completion.Module
 import TauCeti.RingTheory.Ideal.Operations
 
@@ -16,7 +15,7 @@ The completion of the zero module is zero, and so is every completion without po
 
 The completion of the module `ℤ[q]` at the single order `1` is not discrete, as every neighborhood
 `f ℤ[q]^{1}` of zero contains the nonzero vector `f`. The geometric series `∑ (q - 1) ^ n` of
-vectors converges in it, as it is complete and its terms tend to zero.
+vectors converges in it, as all but finitely many of its terms vanish modulo each index.
 
 Over `ℤ`, for the module `ℤ` and the single order `1`, the cyclotomic index consists of the powers
 of `Φ₁ = q - 1`, so the completion `ℤ[q]^{1}` is the limit of the quotients of `ℤ[q]` by the powers
@@ -48,14 +47,12 @@ example (R : Type*) [CommRing R] (M : Type*) [AddCommGroup M] [Module R M] :
     Subsingleton (CycloCompletionModule R {0} M) :=
   inferInstance
 
-/-- The geometric series `∑ (q - 1) ^ n` of vectors converges in `ℤ[q]^{1}`: every index divides
-`(q - 1) ^ n` for large `n`, so the terms tend to zero, and the completion is complete. -/
+/-- The geometric series `∑ (q - 1) ^ n` of vectors converges in `ℤ[q]^{1}`: every index `f`
+divides `(q - 1) ^ n` for large `n`, so all but finitely many terms vanish modulo `f`. -/
 example : Summable fun n : ℕ ↦ (X - 1 : ℤ[X]) ^ n •
     (PolyFamilyLimitModule.of _ _ (single ℤ 0 1) : CycloCompletionModule ℤ {1} ℤ) := by
-  refine NonarchimedeanAddGroup.summable_of_tendsto_cofinite_zero
-    (G := CycloCompletionModule ℤ {1} ℤ) ?_
+  refine summable_iff_forall_eventually_proj_eq_zero.2 fun f ↦ ?_
   rw [Nat.cofinite_eq_atTop]
-  refine CycloCompletionModule.hasBasis_nhds_zero_span_smul_top.tendsto_right_iff.2 fun f _ ↦ ?_
   obtain ⟨N, hN⟩ := exists_dvd_cycloChain f.property
   have hc : cycloChain ℤ {1} N ∣ (X - 1 : ℤ[X]) ^ N := by
     classical
@@ -64,8 +61,7 @@ example : Summable fun n : ℕ ↦ (X - 1 : ℤ[X]) ^ n •
       Finset.mem_singleton.2 (Finset.mem_filter.1 hm).2
   filter_upwards [Filter.eventually_ge_atTop N] with n hn
   obtain ⟨h, hh⟩ := (hN.trans hc).trans (pow_dvd_pow _ hn)
-  rw [SetLike.mem_coe, hh, mul_smul]
-  exact Submodule.smul_mem_smul (Ideal.mem_span_singleton_self _) Submodule.mem_top
+  exact (CycloCompletionModule.proj_eq_zero_iff f _).2 ⟨h • _, by rw [hh, mul_smul]⟩
 
 /-- The topology of `ℤ[q]^{1}` is not discrete: each basic neighborhood `f ℤ[q]^{1}` of zero
 contains the vector `f`, which is not zero, since `f (q - 1)` does not divide it. -/
