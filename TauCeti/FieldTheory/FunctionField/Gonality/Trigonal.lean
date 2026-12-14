@@ -26,13 +26,7 @@ variable {k F : Type*} [Field k] [Field F] [Algebra k F]
 theorem adjoin_eq_adjoin_of_finrank_adjoin_eq_three
     (hg : 5 ≤ genus k F) {x z : F}
     (hx : Module.finrank k⟮x⟯ F = 3) (hz : Module.finrank k⟮z⟯ F = 3) :
-    k⟮z⟯ = k⟮x⟯ := by
-  have : FiniteDimensional k⟮z⟯ F := Module.finite_of_finrank_pos (by norm_num [hz])
-  by_contra hne
-  have hp : (Module.finrank k⟮x⟯ F).Prime := hx ▸ Nat.prime_three
-  have h := genus_le_of_finrank_prime_of_not_le hp
-    (fun hle ↦ hne (IntermediateField.eq_of_le_of_finrank_eq' hle (hz.trans hx.symm)))
-  rw [hx, hz] at h
-  omega
+    k⟮z⟯ = k⟮x⟯ :=
+  adjoin_eq_adjoin_of_finrank_adjoin_eq_prime Nat.prime_three hg hx hz
 
 end TauCeti

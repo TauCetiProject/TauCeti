@@ -44,6 +44,8 @@ defects avoids the large-degree equality. When `m` is prime, any `z` outside `k(
 * `TauCeti.genus_le_finrank_sub_one_mul_finrank_sub_one`: **Riemann's inequality**
   `g ≤ ([F : k(x)] - 1) ([F : k(y)] - 1)` for `F = k(x, y)` finite over `k(x)`.
 * `TauCeti.genus_le_of_finrank_prime_of_not_le`: the prime-index case for `k(y) ⊈ k(x)`.
+* `TauCeti.adjoin_eq_adjoin_of_finrank_adjoin_eq_prime`: a rational subfield of prime
+  index `p` is unique when `g > (p - 1)²`.
 
 ## References
 
@@ -180,5 +182,19 @@ theorem genus_le_of_finrank_prime_of_not_le {x z : F} (hp : (Module.finrank k⟮
     IntermediateField.adjoin_adjoin_right] at htop
   apply genus_le_finrank_sub_one_mul_finrank_sub_one
   rw [← IntermediateField.adjoin_simple_adjoin_simple, htop, IntermediateField.restrictScalars_top]
+
+/-- Two rational subfields of the same prime index `p` coincide if the genus exceeds
+`(p - 1)²`. -/
+theorem adjoin_eq_adjoin_of_finrank_adjoin_eq_prime {p : ℕ} (hp : p.Prime)
+    (hg : (p - 1) * (p - 1) < genus k F) {x z : F}
+    (hx : Module.finrank k⟮x⟯ F = p) (hz : Module.finrank k⟮z⟯ F = p) :
+    k⟮z⟯ = k⟮x⟯ := by
+  have : FiniteDimensional k⟮z⟯ F := Module.finite_of_finrank_pos (by rw [hz]; exact hp.pos)
+  refine IntermediateField.eq_of_le_of_finrank_eq' ?_ (hz.trans hx.symm)
+  by_contra h
+  have hprime : (Module.finrank k⟮x⟯ F).Prime := hx ▸ hp
+  have hbound := genus_le_of_finrank_prime_of_not_le hprime h
+  rw [hx, hz] at hbound
+  exact hg.not_ge hbound
 
 end TauCeti
