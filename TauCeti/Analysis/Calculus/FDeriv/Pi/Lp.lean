@@ -10,6 +10,7 @@ public import TauCeti.Analysis.Calculus.Gradient
 import Mathlib.Analysis.Calculus.Deriv.Comp
 import Mathlib.Analysis.Calculus.FDeriv.Pi
 import Mathlib.Analysis.Calculus.FDeriv.WithLp
+import TauCeti.Analysis.Calculus.IteratedFDeriv.CompContinuousLinearEquiv
 
 /-!
 # Derivatives of coordinates on finite `L^p` products
@@ -32,6 +33,10 @@ differentiable at `x i`, neither is `f ∘ PiLp.proj p E i` at `x`, since `f` is
 the affine coordinate slice through `x` obtained by varying the `i`-th coordinate, and both
 derivatives are zero. This lifts the derivative energy of a test function on a factor to the
 product unchanged.
+
+On Euclidean space, the second derivative of a function read through the coordinates
+`WithLp.ofLp`, along two directions, is the second derivative of the function on `ι → ℝ` along
+the coordinates of these directions (`TauCeti.iteratedFDeriv_two_comp_ofLp_apply`).
 -/
 
 public section
@@ -148,3 +153,21 @@ theorem norm_fderiv_update (f : PiLp 2 E → ℝ) (x : ∀ i, E i) (i : ι) (y :
   rw [heq, LinearIsometryEquiv.norm_map]
 
 end PiLp
+
+namespace TauCeti
+
+variable {ι F : Type*} [Fintype ι] [NormedAddCommGroup F] [NormedSpace ℝ F]
+
+/-- The second derivative of a function on Euclidean space, read through the coordinates
+`WithLp.ofLp`, along two directions `v` and `w` is the second derivative of the function on
+`ι → ℝ` along `v.ofLp` and `w.ofLp`. No differentiability is needed. -/
+theorem iteratedFDeriv_two_comp_ofLp_apply (f : (ι → ℝ) → F) (x v w : EuclideanSpace ℝ ι) :
+    iteratedFDeriv ℝ 2 (fun x : EuclideanSpace ℝ ι ↦ f x.ofLp) x ![v, w] =
+      fderiv ℝ (fderiv ℝ f) x.ofLp v.ofLp w.ofLp := by
+  have h := ContinuousLinearEquiv.iteratedFDeriv_comp_right
+    (PiLp.continuousLinearEquiv 2 ℝ (fun _ : ι ↦ ℝ)) f x 2
+  rw [PiLp.coe_continuousLinearEquiv, Function.comp_def] at h
+  rw [h, ContinuousMultilinearMap.compContinuousLinearMap_apply, iteratedFDeriv_two_apply]
+  simp [PiLp.coe_continuousLinearEquiv]
+
+end TauCeti
