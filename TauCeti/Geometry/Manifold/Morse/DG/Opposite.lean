@@ -11,7 +11,6 @@ public import TauCeti.AlgebraicTopology.Singular.Cubical.MonoidAlgebra.Represent
 public import TauCeti.AlgebraicTopology.Singular.LocalHomology.Cubical
 public import TauCeti.Geometry.Manifold.Morse.DG.BarraudCornea
 public import TauCeti.Geometry.Manifold.Morse.Stable.Broken.Opposite
-import TauCeti.AlgebraicTopology.Singular.LocalHomology.IsFundamentalClass
 
 /-!
 # The Barraud–Cornea cocycle of `-f`
