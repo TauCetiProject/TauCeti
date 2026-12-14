@@ -149,6 +149,18 @@ theorem charTwist_charTwist (χ ψ : G →* kˣ) (ρ : Representation k G V) :
   MonoidHom.ext fun g => LinearMap.ext fun v => by
     simp [mul_smul]
 
+/-- Twisting by `χ⁻¹` and then by `χ` gives back the representation. -/
+@[simp]
+theorem charTwist_charTwist_inv (χ : G →* kˣ) (ρ : Representation k G V) :
+    charTwist χ (charTwist χ⁻¹ ρ) = ρ := by
+  rw [charTwist_charTwist, (mul_inv_cancel χ : χ * χ⁻¹ = 1), charTwist_one]
+
+/-- Twisting by `χ` and then by `χ⁻¹` gives back the representation. -/
+@[simp]
+theorem charTwist_inv_charTwist (χ : G →* kˣ) (ρ : Representation k G V) :
+    charTwist χ⁻¹ (charTwist χ ρ) = ρ := by
+  rw [charTwist_charTwist, (inv_mul_cancel χ : χ⁻¹ * χ = 1), charTwist_one]
+
 /-- Restricting a twist along a monoid homomorphism `f` gives the twist of the restriction by
 `χ.comp f`. -/
 theorem charTwist_comp {H : Type*} [Monoid H] (χ : G →* kˣ) (ρ : Representation k G V)
@@ -506,12 +518,9 @@ theorem HasFiniteMultiplicities.charTwist (hρ : ρ.HasFiniteMultiplicities) :
   have : (Representation.charTwist χ⁻¹ U.toRepresentation).IsIrreducible :=
     (isIrreducible_charTwist_iff _ _).2 hU
   have := hρ.finiteDimensional (Representation.charTwist χ⁻¹ U.toRepresentation)
-  have h : Representation.charTwist χ (Representation.charTwist χ⁻¹ U.toRepresentation) =
-      U.toRepresentation := by
-    rw [charTwist_charTwist, show χ * χ⁻¹ = 1 from MonoidHom.ext fun _ ↦ by simp, charTwist_one]
   have := (IntertwiningMap.charTwistLinearEquiv χ
     (ρ := Representation.charTwist χ⁻¹ U.toRepresentation) (σ := ρ)).finiteDimensional
-  rwa [h] at this
+  rwa [charTwist_charTwist_inv] at this
 
 /-- **A twist has finite multiplicities exactly when the representation does.** -/
 @[simp]
@@ -519,8 +528,7 @@ theorem hasFiniteMultiplicities_charTwist_iff :
     (charTwist χ ρ).HasFiniteMultiplicities ↔ ρ.HasFiniteMultiplicities := by
   refine ⟨fun h ↦ ?_, HasFiniteMultiplicities.charTwist⟩
   have := h.charTwist (χ := χ⁻¹)
-  rwa [charTwist_charTwist, show χ⁻¹ * χ = 1 from MonoidHom.ext fun _ ↦ by simp,
-    charTwist_one] at this
+  rwa [charTwist_inv_charTwist] at this
 
 /-- **The character of a twist is the pointwise product** of the twisting character with the
 character of the representation. -/
