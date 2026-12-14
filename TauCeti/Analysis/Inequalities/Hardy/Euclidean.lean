@@ -11,6 +11,7 @@ import TauCeti.Analysis.Calculus.SegmentIncrement
 import TauCeti.Analysis.SpecialFunctions.Pow.NNReal
 import TauCeti.MeasureTheory.Constructions.HaarToSphere
 import TauCeti.MeasureTheory.Integral.Hardy
+import TauCeti.MeasureTheory.Integral.NormRpow
 
 /-!
 # Hardy's inequality with power weights in a finite-dimensional space
@@ -22,13 +23,16 @@ either has compact support, when `p < n + s`, or vanishes at the origin, when `p
 `∫ ‖u(x)‖^p ‖x‖^(s - p) dx ≤ (p / |n + s - p|)^p ∫ ‖Du(x)‖^p ‖x‖^s dx`,
 
 as extended integrals. For `s = 0` and `1 < p < n` this is the classical Hardy inequality
-`∫ ‖u‖^p / ‖x‖^p ≤ (p / (n - p))^p ∫ ‖Du‖^p`.
+`∫ ‖u‖^p / ‖x‖^p ≤ (p / (n - p))^p ∫ ‖Du‖^p`. For `p = 2` and `n ≥ 3`, we also give the
+real-valued inequality with the constant on the left. In dimension at most two the inverse-square
+integral diverges whenever the function is continuous and nonzero at the origin.
 
 ## Main results
 
 * `TauCeti.hardy_fderiv_rpow_weight_le`: Hardy's inequality with power weights.
-* `TauCeti.enorm_apply_smul_le_lintegral_Ici`, `TauCeti.enorm_apply_smul_le_lintegral_Ioc`: the
-  bounds of a `C¹` function along a ray by the integral of the norm of its derivative.
+* `TauCeti.ofReal_mul_lintegral_inv_enorm_sq_mul_sq_le`: Hardy's inequality in dimension `n ≥ 3`.
+* `TauCeti.lintegral_inv_enorm_sq_mul_sq_eq_top`: `∫ |x|⁻² ζ² = ∞` in dimension at most two
+  when `ζ(0) ≠ 0`.
 
 ## Method
 
@@ -46,6 +50,7 @@ inequalities with `ε = (n - 1 + s)/p` (`TauCeti.hardy_tail_rpow_weight_le` and
   arXiv:1007.2005v1, 2010, Theorems 2.1 and 2.2 and Lemma 3.1.
 * G. H. Hardy, J. E. Littlewood and G. Pólya, *Inequalities*, Cambridge University Press, 1934,
   Theorem 330.
+* O. Chodosh, *Introduction to minimal surfaces*, Proposition 26.1.
 -/
 
 public section
@@ -53,34 +58,14 @@ public section
 noncomputable section
 
 open MeasureTheory Set Metric Module
-open scoped ENNReal
+open scoped ENNReal Topology
 
 namespace TauCeti
 
+section PowerWeights
+
 variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [NormedAddCommGroup F]
-  [NormedSpace ℝ F] {u : E → F} {ω : E}
-
-/-- Along a unit vector, a compactly supported `C¹` function is bounded by the tail integral of
-the norm of its derivative. -/
-theorem enorm_apply_smul_le_lintegral_Ici (hu : ContDiff ℝ 1 u) (hc : HasCompactSupport u)
-    (hω : ‖ω‖ = 1) (r : ℝ) : ‖u (r • ω)‖ₑ ≤ ∫⁻ t in Ici r, ‖fderiv ℝ u (t • ω)‖ₑ := by
-  obtain ⟨R, hR⟩ := hc.isCompact.isBounded.subset_closedBall 0
-  have hb : u (max r (R + 1) • ω) = 0 := image_eq_zero_of_notMem_tsupport fun hm ↦ by
-    have h := mem_closedBall_zero_iff.1 (hR hm)
-    rw [norm_smul, hω, mul_one, Real.norm_eq_abs] at h
-    linarith [le_abs_self (max r (R + 1)), le_max_right r (R + 1)]
-  calc ‖u (r • ω)‖ₑ = ‖u (max r (R + 1) • ω) - u (r • ω)‖ₑ := by rw [hb, zero_sub, eNorm_neg]
-    _ ≤ ∫⁻ t in Ioc r (max r (R + 1)), ‖fderiv ℝ u (t • ω)‖ₑ :=
-        enorm_sub_le_lintegral_fderiv_smul hu hω (le_max_left _ _)
-    _ ≤ _ := lintegral_mono_set (Ioc_subset_Ioi_self.trans Ioi_subset_Ici_self)
-
-/-- Along a unit vector, a `C¹` function vanishing at the origin is bounded by the integral of
-the norm of its derivative from the origin. -/
-theorem enorm_apply_smul_le_lintegral_Ioc (hu : ContDiff ℝ 1 u) (h0 : u 0 = 0)
-    (hω : ‖ω‖ = 1) {r : ℝ} (hr : 0 ≤ r) :
-    ‖u (r • ω)‖ₑ ≤ ∫⁻ t in Ioc 0 r, ‖fderiv ℝ u (t • ω)‖ₑ := by
-  calc ‖u (r • ω)‖ₑ = ‖u (r • ω) - u ((0 : ℝ) • ω)‖ₑ := by rw [zero_smul, h0, sub_zero]
-    _ ≤ _ := enorm_sub_le_lintegral_fderiv_smul hu hω hr
+  [NormedSpace ℝ F] {u : E → F}
 
 variable [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] {μ : Measure E}
   [μ.IsAddHaarMeasure]
@@ -110,10 +95,10 @@ private theorem hardy_of_forall_ray [Nontrivial E] {p s C : ℝ} (hu : ContDiff 
   refine le_of_eq_of_le (setLIntegral_congr_fun measurableSet_Ioi fun r (hr : 0 < r) ↦ ?_)
     ((hray ω hω).trans_eq (congrArg _ (setLIntegral_congr_fun measurableSet_Ioi
       fun r (hr : 0 < r) ↦ ?_)))
-  · rw [norm_smul, hω, mul_one, Real.norm_of_nonneg hr.le, mul_left_comm, ← Real.rpow_natCast,
-      ← ENNReal.ofReal_rpow_add hr, hcast, ← add_sub_assoc]
-  · rw [norm_smul, hω, mul_one, Real.norm_of_nonneg hr.le, mul_left_comm, ← Real.rpow_natCast,
+  all_goals
+    rw [norm_smul, hω, mul_one, Real.norm_of_nonneg hr.le, mul_left_comm, ← Real.rpow_natCast,
       ← ENNReal.ofReal_rpow_add hr, hcast]
+  rw [← add_sub_assoc]
 
 /-- **Hardy's inequality with power weights.** Let `E` be a finite-dimensional real normed space
 of dimension `n` with an additive Haar measure, `p ≥ 1` and `s` real. For a `C¹` function `u`,
@@ -169,5 +154,97 @@ theorem hardy_fderiv_rpow_weight_le {p s : ℝ} (hp : 1 ≤ p) (hu : ContDiff �
     refine (setLIntegral_mono' measurableSet_Ioi hg).trans
       ((hardy_rpow_weight_le hp hpos (hfm ω)).trans_eq ?_)
     rw [hε, Real.rpow_neg_eq_inv_rpow, inv_div]
+
+end PowerWeights
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+  [MeasurableSpace E] [BorelSpace E] [Nontrivial E]
+
+omit [FiniteDimensional ℝ E] [Nontrivial E] in
+/-- **Hardy's inequality in `ℝⁿ`, `n ≥ 3`.** For a compactly supported `C¹` function `ζ` on a
+finite-dimensional real normed space of dimension `n ≥ 3` and an additive Haar measure,
+`((n - 2) / 2)² ∫ |x|⁻² ζ² ≤ ∫ |Dζ|²`, as extended integrals. -/
+theorem ofReal_mul_lintegral_inv_enorm_sq_mul_sq_le (μ : Measure E) [μ.IsAddHaarMeasure]
+    (hn : 3 ≤ finrank ℝ E) {ζ : E → ℝ} (hζ : ContDiff ℝ 1 ζ) (hc : HasCompactSupport ζ) :
+    ENNReal.ofReal ((((finrank ℝ E : ℝ) - 2) / 2) ^ 2) *
+        ∫⁻ x, ‖x‖ₑ⁻¹ ^ 2 * ENNReal.ofReal (ζ x ^ 2) ∂μ ≤
+      ∫⁻ x, ENNReal.ofReal (‖fderiv ℝ ζ x‖ ^ 2) ∂μ := by
+  have hd : 0 < finrank ℝ E := by omega
+  have : FiniteDimensional ℝ E := .of_finrank_pos hd
+  have : Nontrivial E := Module.nontrivial_of_finrank_pos hd
+  have hn' : (3 : ℝ) ≤ finrank ℝ E := by exact_mod_cast hn
+  have h := hardy_fderiv_rpow_weight_le (μ := μ) (p := 2) (s := 0) one_le_two hζ
+    (.inl ⟨by linarith, hc⟩)
+  have hL : ∫⁻ x, ‖x‖ₑ⁻¹ ^ 2 * ENNReal.ofReal (ζ x ^ 2) ∂μ =
+      ∫⁻ x, ‖ζ x‖ₑ ^ (2 : ℝ) * ENNReal.ofReal (‖x‖ ^ ((0 : ℝ) - 2)) ∂μ := by
+    refine lintegral_congr_ae ?_
+    filter_upwards [μ.ae_ne 0] with x hx
+    have hweight : ENNReal.ofReal (‖x‖ ^ (-2 : ℝ)) = ‖x‖ₑ⁻¹ ^ 2 := by
+      rw [← ENNReal.ofReal_rpow_of_pos (norm_pos_iff.2 hx), ofReal_norm, ENNReal.rpow_neg,
+        ENNReal.rpow_two, ENNReal.inv_pow]
+    have hsquare : ‖ζ x‖ₑ ^ (2 : ℝ) = ENNReal.ofReal (ζ x ^ 2) := by
+      rw [ENNReal.rpow_two, ← ofReal_norm, ← ENNReal.ofReal_pow (norm_nonneg _),
+        Real.norm_eq_abs, sq_abs]
+    rw [zero_sub, hweight, hsquare, mul_comm]
+  have hR : ∫⁻ x, ‖fderiv ℝ ζ x‖ₑ ^ (2 : ℝ) * ENNReal.ofReal (‖x‖ ^ (0 : ℝ)) ∂μ =
+      ∫⁻ x, ENNReal.ofReal (‖fderiv ℝ ζ x‖ ^ 2) ∂μ := by
+    refine lintegral_congr fun x ↦ ?_
+    rw [Real.rpow_zero, ENNReal.ofReal_one, mul_one, ENNReal.rpow_two, ← ofReal_norm,
+      ENNReal.ofReal_pow (norm_nonneg _)]
+  have hC : (((finrank ℝ E : ℝ) - 2) / 2) ^ 2 * (2 / |(finrank ℝ E : ℝ) + 0 - 2|) ^ (2 : ℝ) =
+      1 := by
+    have h2 : (0 : ℝ) < finrank ℝ E - 2 := by linarith
+    rw [add_zero, abs_of_pos h2, Real.rpow_two]
+    field_simp
+  rw [hL, ← hR]
+  calc _ ≤ ENNReal.ofReal ((((finrank ℝ E : ℝ) - 2) / 2) ^ 2) *
+        (ENNReal.ofReal ((2 / |(finrank ℝ E : ℝ) + 0 - 2|) ^ (2 : ℝ)) *
+          ∫⁻ x, ‖fderiv ℝ ζ x‖ₑ ^ (2 : ℝ) * ENNReal.ofReal (‖x‖ ^ (0 : ℝ)) ∂μ) := by gcongr
+    _ = _ := by rw [← mul_assoc, ← ENNReal.ofReal_mul (by positivity), hC, ENNReal.ofReal_one,
+      one_mul]
+
+private theorem lintegral_inv_enorm_sq_mul_sq_eq_top_of_nontrivial
+    (μ : Measure E) [μ.IsAddHaarMeasure]
+    (hn : finrank ℝ E ≤ 2) {ζ : E → ℝ} (hζ : ContinuousAt ζ 0) (h0 : ζ 0 ≠ 0) :
+    ∫⁻ x, ‖x‖ₑ⁻¹ ^ 2 * ENNReal.ofReal (ζ x ^ 2) ∂μ = ∞ := by
+  set c : ℝ := ζ 0 ^ 2 / 4 with hc_def
+  have hc : 0 < c := by positivity
+  obtain ⟨δ, hδ, hball⟩ : ∃ δ > 0, ∀ x ∈ ball (0 : E) δ, c ≤ ζ x ^ 2 := by
+    have hlim : Filter.Tendsto (fun x ↦ ζ x ^ 2) (𝓝 0) (𝓝 (ζ 0 ^ 2)) := (hζ.pow 2).tendsto
+    have hlt : c < ζ 0 ^ 2 := by rw [hc_def]; linarith [pow_pos (abs_pos.2 h0) 2, sq_abs (ζ 0)]
+    obtain ⟨δ, hδ, h⟩ := Metric.eventually_nhds_iff_ball.1 (hlim.eventually (lt_mem_nhds hlt))
+    exact ⟨δ, hδ, fun x hx ↦ (h x hx).le⟩
+  have hkernel : ∫⁻ x in ball (0 : E) δ, ‖x‖ₑ⁻¹ ^ 2 ∂μ = ∞ := by
+    have hs : (-2 : ℝ) ≤ -(finrank ℝ E : ℝ) := by
+      have : (finrank ℝ E : ℝ) ≤ 2 := by exact_mod_cast hn
+      linarith
+    have h := setLIntegral_enorm_sub_rpow_eq_top_of_mem_interior (mu := μ)
+      (Ω := ball (0 : E) δ) (x := 0) hs (by rw [isOpen_ball.interior_eq]; exact mem_ball_self hδ)
+    simpa only [zero_sub, eNorm_neg, ENNReal.rpow_neg, ENNReal.rpow_two, ENNReal.inv_pow] using h
+  have htop : ∫⁻ x in ball (0 : E) δ, ‖x‖ₑ⁻¹ ^ 2 * ENNReal.ofReal c ∂μ = ∞ := by
+    rw [lintegral_mul_const' _ _ ENNReal.ofReal_ne_top, hkernel,
+      ENNReal.top_mul (ENNReal.ofReal_pos.mpr hc).ne']
+  refine eq_top_mono ?_ htop
+  exact (setLIntegral_mono' measurableSet_ball fun x hx ↦
+    mul_le_mul' le_rfl (ENNReal.ofReal_le_ofReal (hball x hx))).trans
+      (setLIntegral_le_lintegral _ _)
+
+omit [Nontrivial E] in
+/-- **Divergence of the inverse-square integral in dimension at most two.** If `ζ` is
+continuous at the origin with `ζ 0 ≠ 0`, then `∫ |x|⁻² ζ² = ∞` in a space of dimension
+at most two. -/
+theorem lintegral_inv_enorm_sq_mul_sq_eq_top (μ : Measure E) [μ.IsAddHaarMeasure]
+    (hn : finrank ℝ E ≤ 2) {ζ : E → ℝ} (hζ : ContinuousAt ζ 0) (h0 : ζ 0 ≠ 0) :
+    ∫⁻ x, ‖x‖ₑ⁻¹ ^ 2 * ENNReal.ofReal (ζ x ^ 2) ∂μ = ∞ := by
+  by_cases hE : Nontrivial E
+  · exact lintegral_inv_enorm_sq_mul_sq_eq_top_of_nontrivial μ hn hζ h0
+  · have : Subsingleton E := not_nontrivial_iff_subsingleton.mp hE
+    have hpos : 0 < ENNReal.ofReal (ζ 0 ^ 2) := ENNReal.ofReal_pos.mpr (sq_pos_of_ne_zero h0)
+    have heq : ∀ x : E, ‖x‖ₑ⁻¹ ^ 2 * ENNReal.ofReal (ζ x ^ 2) = ∞ := by
+      intro x
+      rw [Subsingleton.elim x 0]
+      simp [hpos.ne']
+    simpa only [heq, lintegral_const] using
+      ENNReal.top_mul (Measure.measure_univ_ne_zero.mpr (NeZero.ne μ))
 
 end TauCeti
