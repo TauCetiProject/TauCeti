@@ -27,9 +27,10 @@ the loop, they send a triple `(a, b, c)` to
 
 Conjugation by `triality` permutes the three families `tripleX`, `tripleY` and `tripleZ`
 cyclically, which is the triality symmetry of Conway's construction; `triality` has order three,
-and `tripleSwap` has order two and inverts it. The loop is not associative, so
-`d ↦ tripleX d` is not a homomorphism: writing `A(d, e)` for the associator form of the codewords
-below `d` and `e`, and `ν` for `tripleAut` of a diagonal automorphism,
+and `tripleSwap` has order two and inverts it. The loop is in general not associative, so
+`d ↦ tripleX d` is a homomorphism only up to a diagonal automorphism: writing `A(d, e)` for the
+associator form of the codewords below `d` and `e`, and `ν` for `tripleAut` of a diagonal
+automorphism,
 
 * `tripleX d * tripleX e = tripleX (d * e) * ν_{A(d, e)}`,
 * `tripleAut f * tripleX d = tripleX (f d) * tripleAut f`,
@@ -103,8 +104,9 @@ variable {θ : LoopFactorSet C}
 /-! ### The permutations of the triples -/
 
 /-- The permutation `x_d` of the triples of elements of a code loop, for `d` in the loop: it
-sends `(a, b, c)` to `(d * a * d⁻¹, d * b, c * d⁻¹)`. The map `d ↦ x_d` is not multiplicative:
-`x_d * x_e` is `x_{d * e}` times a diagonal automorphism. -/
+sends `(a, b, c)` to `(d * a * d⁻¹, d * b, c * d⁻¹)`. The map `d ↦ x_d` is multiplicative only up
+to a diagonal automorphism: `x_d * x_e` is `x_{d * e}` times the diagonal automorphism of the
+associator form. -/
 def tripleX (d : CodeLoop θ) : Equiv.Perm (CodeLoop θ × CodeLoop θ × CodeLoop θ) where
   toFun t := (d * t.1 * d⁻¹, d * t.2.1, t.2.2 * d⁻¹)
   invFun t := (d⁻¹ * t.1 * d, d⁻¹ * t.2.1, t.2.2 * d)
