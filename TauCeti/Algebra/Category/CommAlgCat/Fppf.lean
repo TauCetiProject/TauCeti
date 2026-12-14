@@ -17,6 +17,7 @@ public import Mathlib.RingTheory.RingHom.FaithfullyFlat
 public import Mathlib.RingTheory.RingHom.FinitePresentation
 import Mathlib.RingTheory.FiniteStability
 import TauCeti.AlgebraicGeometry.Sites.Fpqc
+import TauCeti.CategoryTheory.Sites.Canonical
 
 /-!
 # The affine fppf site
@@ -57,6 +58,8 @@ surjective map of sheaves of points: it is a single-morphism fppf cover.
   the sheaf of points of `Spec B`.
 * `TauCeti.CommAlgCat.surjective_of_isLocallySurjective_pointsSheafFunctor_map`: a morphism
   inducing a locally surjective map of fppf sheaves of points is surjective.
+* `TauCeti.CommAlgCat.isLocallySurjective_pointsSheafFunctor_map_of_flat`: a flat, surjective
+  morphism locally of finite presentation induces a locally surjective map of sheaves of points.
 * `TauCeti.CommAlgCat.generate_singleton_op_mem_fppfTopology`: a faithfully flat, finitely
   presented algebra map is an affine fppf cover.
 * `AlgebraicGeometry.algSpec_obj_left`,
@@ -427,22 +430,15 @@ instance isLocallySurjective_pointsSheafFunctor_map_of_flat
     Sheaf.IsLocallySurjective ((pointsSheafFunctor R).map f) := by
   -- The single arrow `f` is an fppf cover of `Y`, so the induced map of represented sheaves on
   -- all schemes over `Spec R` is locally surjective; restrict it to affine schemes.
-  have hmem : Sieve.ofArrows (fun _ : PUnit.{u + 2} ↦ X) (fun _ ↦ f) ∈
+  have hmem : Sieve.generate (Presieve.singleton f) ∈
       Scheme.fppfTopology.over (Spec (CommRingCat.of R)) Y := by
-    rw [GrothendieckTopology.mem_over_iff, Sieve.overEquiv_ofArrows]
+    rw [← Presieve.ofArrows_pUnit.{u + 1}, GrothendieckTopology.mem_over_iff,
+      ← Sieve.ofArrows, Sieve.overEquiv_ofArrows]
     refine Precoverage.generate_mem_toGrothendieck ?_
     rw [Presieve.ofArrows_pUnit]
     exact f.left.singleton_mem_fppfPrecoverage
-  rw [GrothendieckTopology.ofArrows_mem_iff_isLocallySurjective_sigmaDesc_uliftYoneda_map.{u + 1}]
-    at hmem
-  have hfac : (Limits.Sigma.desc fun _ : PUnit.{u + 2} ↦ 𝟙 (uliftYoneda.{u + 1}.obj X)) ≫
-      uliftYoneda.{u + 1}.map f = Limits.Sigma.desc fun _ ↦ uliftYoneda.{u + 1}.map f :=
-    Limits.Sigma.hom_ext _ _ fun _ ↦ by simp
-  have := Presheaf.isLocallySurjective_of_isLocallySurjective_fac
-    (Scheme.fppfTopology.over (Spec (CommRingCat.of R))) hfac
-  have : Presheaf.IsLocallySurjective (Scheme.fppfTopology.over (Spec (CommRingCat.of R)))
-      ((sheafToPresheaf _ _).map ((GrothendieckTopology.uliftYoneda.{u + 1}
-        (Scheme.fppfTopology.over (Spec (CommRingCat.of R)))).map f)) := this
+  have := (Sheaf.isLocallySurjective_sheafToPresheaf_map_iff _).2
+    (Sheaf.isLocallySurjective_uliftYoneda_map_of_mem.{u + 1} hmem)
   exact Presheaf.isLocallySurjective_whisker (fppfTopology R)
     (Scheme.fppfTopology.over (Spec (CommRingCat.of R))) (algSpec (CommRingCat.of R)) _
 

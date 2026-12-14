@@ -40,6 +40,8 @@ Smoothness of `X`, as for a homogeneous variety, in particular supplies its redu
 * `TauCeti.SchemeAction.isLocallySurjective_pointsSheafFunctor_map_orbitMap`: a transitive orbit
   map onto a reduced finite-type scheme is locally surjective on fppf sheaves of points.
 * `TauCeti.SchemeAction.fppfHomogeneousQuotientStabilizerIso`: **`X` represents `G/N`**.
+* `TauCeti.SchemeAction.fppfHomogeneousQuotientStabilizerIso_hom`: it is the recognition
+  isomorphism for the orbit map.
 * `TauCeti.SchemeAction.representedQuotientProjection_fppfHomogeneousQuotientStabilizerIso`: the
   quotient projection `G ⟶ X` is the orbit map.
 * `TauCeti.SchemeAction.modObj_eq_representedQuotientModObj`: the action of `G` on `X` is the
@@ -107,6 +109,19 @@ noncomputable def fppfHomogeneousQuotientStabilizerIso :
     (mapMulEquiv_mul_comp_orbitMap H x)
     (isLocallySurjective_pointsSheafFunctor_map_orbitMap H x htrans)
     fun A g g' h ↦ (inv_mul_mem_quotientPointsSubgroup_stabilizerHopfIdeal_iff H x A g g').mpr h
+
+/-- The forward map of `fppfHomogeneousQuotientStabilizerIso` is that of the recognition
+isomorphism `CommHopfAlgCat.fppfHomogeneousQuotientIsoPointsSheaf` for the orbit map of `x`. -/
+@[simp]
+theorem fppfHomogeneousQuotientStabilizerIso_hom :
+    (fppfHomogeneousQuotientStabilizerIso H x htrans).hom =
+      (@_root_.CommHopfAlgCat.fppfHomogeneousQuotientIsoPointsSheaf _ _ H _ _
+        (orbitMap ((Spec (CommRingCat.of H)).asOver (Spec (CommRingCat.of k))) x)
+        (mapMulEquiv_mul_comp_orbitMap H x)
+        (isLocallySurjective_pointsSheafFunctor_map_orbitMap H x htrans)
+        fun A g g' h ↦
+          (inv_mul_mem_quotientPointsSubgroup_stabilizerHopfIdeal_iff H x A g g').mpr h).hom :=
+  (rfl)
 
 /-- Under `fppfHomogeneousQuotientStabilizerIso`, the projection from `G` onto the quotient is
 the orbit map of `x`. -/

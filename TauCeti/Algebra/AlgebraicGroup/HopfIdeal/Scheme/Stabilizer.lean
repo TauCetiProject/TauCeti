@@ -138,26 +138,21 @@ theorem mem_quotientPointsSubgroup_stabilizerHopfIdeal_iff (A : CommAlgCat.{u} R
     rw [← quotientClosedSubgroup_coe, quotientClosedSubgroup_stabilizerHopfIdeal]
     exact ClosedSubgroupScheme.coe_mk _
   let e := Subobject.isoOfMkEqMk _ _ hmk
-  have he : e.hom.hom.hom ≫ stabilizer.incl _ x =
-      (quotientSpecι H (stabilizerHopfIdeal H x)).hom.hom :=
-    congrArg (fun f ↦ f.hom.hom)
-      ((congrArg (· ≫ _) (Subobject.isoOfMkEqMk_hom _ _ hmk)).trans (Subobject.ofMkLEMk_comp _))
-  have he' : e.inv.hom.hom ≫ (quotientSpecι H (stabilizerHopfIdeal H x)).hom.hom =
-      stabilizer.incl _ x := by
-    refine (congrArg (e.inv.hom.hom ≫ ·) he.symm).trans ((Category.assoc _ _ _).symm.trans ?_)
-    exact (congrArg (·.hom.hom ≫ _) e.inv_hom_id).trans (Category.id_comp _)
+  have he : e.hom ≫ stabilizerGrpHom H x = quotientSpecι H (stabilizerHopfIdeal H x) := by
+    rw [Subobject.isoOfMkEqMk_hom, Subobject.ofMkLEMk_comp]
+  have he' : e.inv ≫ quotientSpecι H (stabilizerHopfIdeal H x) = stabilizerGrpHom H x := by
+    rw [← he, Iso.inv_hom_id_assoc]
   rw [← stabilizer.exists_lift_iff]
   constructor
   · rintro ⟨g', rfl⟩
-    exact ⟨Spec.mapMulEquiv g' ≫ e.hom.hom.hom, (Category.assoc _ _ _).trans
-      ((congrArg (Spec.mapMulEquiv g' ≫ ·) he).trans (mapMulEquiv_comp_quotientSpecι H _ A g'))⟩
+    refine ⟨Spec.mapMulEquiv g' ≫ e.hom.hom.hom, ?_⟩
+    rw [← mapMulEquiv_comp_quotientSpecι, ← he, Grp.comp_hom_hom, stabilizerGrpHom_hom_hom]
+    exact Category.assoc _ _ _
   · rintro ⟨s, hs⟩
-    let g' := (Spec.mapMulEquiv (R := R) (S := H.quotient (stabilizerHopfIdeal H x))
-      (T := A)).symm (s ≫ e.inv.hom.hom)
-    refine ⟨g', Spec.mapMulEquiv.injective ?_⟩
-    refine (mapMulEquiv_comp_quotientSpecι H _ A g').symm.trans ?_
-    exact (congrArg (· ≫ _) (MulEquiv.apply_symm_apply _ _)).trans
-      ((Category.assoc _ _ _).trans ((congrArg (s ≫ ·) he').trans hs))
+    refine ⟨Spec.mapMulEquiv.symm (s ≫ e.inv.hom.hom), Spec.mapMulEquiv.injective ?_⟩
+    rw [← mapMulEquiv_comp_quotientSpecι, MulEquiv.apply_symm_apply, ← hs,
+      ← stabilizerGrpHom_hom_hom, ← he', Grp.comp_hom_hom]
+    exact Category.assoc _ _ _
 
 /-- **Fibres of the orbit map are cosets of the stabilizer.** Two `A`-points of `Spec H` have the
 same image under the orbit map `g ↦ g • x` exactly when they differ on the right by an `A`-point

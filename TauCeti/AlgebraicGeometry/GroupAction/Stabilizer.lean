@@ -17,10 +17,9 @@ For a monoid scheme acting on a scheme, the fibre of an orbit map over a closed
 section is a closed subscheme of the monoid. If the monoid is affine and of
 finite type, so is this fibre. In particular the scheme-theoretic stabilizer of
 a rational point of an affine finite-type group scheme is an affine finite-type
-group scheme; over a field every section is a closed immersion
-(`TauCeti.SchemeAction.isClosedImmersion_left_of_field`). Stabilizers commute with arbitrary
-base change, with a cartesian square of the actual subgroup inclusions. In characteristic zero
-Cartier's theorem makes it smooth, without assuming it reduced or connected.
+group scheme. Stabilizers commute with arbitrary base change, with a cartesian
+square of the actual subgroup inclusions. In characteristic zero Cartier's theorem makes it smooth,
+without assuming it reduced or connected.
 
 The stabilizer and its group structure are `TauCeti.stabilizer`, constructed from
 the native action on all test-scheme points. Its closed immersion follows from
@@ -44,12 +43,6 @@ namespace TauCeti.SchemeAction
 universe u
 
 section Fibers
-
-/-- Over a field, every section of a scheme is a closed immersion, since `Spec k` is a single
-point. In particular orbit fibres over rational points are closed subschemes. -/
-instance isClosedImmersion_left_of_field {k : Type u} [Field k] {X : Over (Spec (.of k))}
-    (x : 𝟙_ (Over (Spec (.of k))) ⟶ X) : IsClosedImmersion x.left :=
-  isClosedImmersion_of_comp_eq_id X.hom x.left (by simp)
 
 variable {S : Scheme.{u}} (G : Over S) {X : Over S} [MonObj G] [ModObj G X]
     (x y : 𝟙_ (Over S) ⟶ X) [IsClosedImmersion y.left]
