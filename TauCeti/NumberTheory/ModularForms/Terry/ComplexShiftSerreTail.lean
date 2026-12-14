@@ -414,7 +414,7 @@ theorem norm_complexCuspShift_le (h y₀ y₁ : ℝ) (r : ℂ) (τ : ℍ)
           (-2 * Real.pi * r.re * y₁ / h) +
         max 0 (-2 * Real.pi * r.im) := by
       field_simp [hh.ne']
-      ring
+      ring_nf
 
 /-- The cusp parameter is bounded by its value at the bottom of the strip. -/
 theorem norm_qParam_le (h y₀ : ℝ) (τ : ℍ) (hh : 0 < h)
