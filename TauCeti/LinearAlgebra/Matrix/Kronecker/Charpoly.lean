@@ -134,12 +134,8 @@ private theorem charpoly_kronecker_eq_companion_of_isDomain [IsDomain R] (A : Ma
     (B : Matrix n n R) :
     (A ⊗ₖ B).charpoly = (A.charpoly.companion ⊗ₖ B.charpoly.companion).charpoly := by
   let φ := algebraMap R (AlgebraicClosure (FractionRing R))
-  have hφ : Function.Injective φ := by
-    rw [show φ = (algebraMap (FractionRing R) _).comp (algebraMap R (FractionRing R)) from
-      IsScalarTower.algebraMap_eq _ _ _]
-    exact (algebraMap (FractionRing R) (AlgebraicClosure (FractionRing R))).injective.comp
-      (IsFractionRing.injective R _)
-  refine Polynomial.map_injective φ hφ ?_
+  have := FaithfulSMul.trans R (FractionRing R) (AlgebraicClosure (FractionRing R))
+  refine Polynomial.map_injective φ (FaithfulSMul.algebraMap_injective R _) ?_
   rw [map_charpoly_kronecker φ (IsAlgClosed.splits _) (IsAlgClosed.splits _),
     map_charpoly_kronecker φ (IsAlgClosed.splits _) (IsAlgClosed.splits _),
     charpoly_companion A.charpoly_monic, charpoly_companion B.charpoly_monic]

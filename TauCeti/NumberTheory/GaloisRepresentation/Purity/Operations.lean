@@ -173,7 +173,7 @@ theorem IsUnramifiedOutside.exteriorPower {R G V κ : Type*} [CommRing R] [Group
     [AddCommGroup V] [Module R V] {ρ : Representation R G V} {I : κ → Subgroup G} {T : Set κ}
     (h : ρ.IsUnramifiedOutside I T) (d : ℕ) : (ρ.exteriorPower d).IsUnramifiedOutside I T :=
   isUnramifiedOutside_iff.mpr fun v hv g hg ↦ by
-    rw [exteriorPower_apply, h.apply_eq_one hv hg, ← ρ.map_one, ← exteriorPower_apply, map_one]
+    simp [exteriorPower_apply, h.apply_eq_one hv hg, Module.End.one_eq_id]
 
 variable {E G V V₁ V₂ κ : Type*} [Field E] [Group G] [AddCommGroup V] [Module E V]
   [FiniteDimensional E V] [AddCommGroup V₁] [Module E V₁] [FiniteDimensional E V₁]

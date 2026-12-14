@@ -13,7 +13,9 @@ public import TauCeti.LinearAlgebra.Matrix.Charpoly.Companion
 public import TauCeti.LinearAlgebra.Matrix.Compound
 import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
 import Mathlib.LinearAlgebra.Charpoly.ToMatrix
+import Mathlib.LinearAlgebra.Matrix.MvPolynomial
 import TauCeti.Combinatorics.Colex
+import TauCeti.Data.Set.PowersetCard
 import TauCeti.LinearAlgebra.Eigenspace.Triangularization
 import TauCeti.LinearAlgebra.Matrix.Triangular
 
@@ -34,7 +36,9 @@ So the characteristic polynomial of `A.compound r` is determined by that of `A`,
 commutative ring: it is that of the compound matrix of the companion matrix of the characteristic
 polynomial of `A`. Over a domain this follows by mapping to an algebraic closure of its fraction
 field; in general, by specializing the identity for the generic matrix, whose entries are
-independent variables over `ℤ`.
+independent variables over `ℤ`. This argument follows that of
+`Matrix.charpoly_kronecker_eq_companion` for Kronecker products, in
+`TauCeti.LinearAlgebra.Matrix.Kronecker.Charpoly`.
 
 ## Main results
 
@@ -117,18 +121,6 @@ theorem charpoly_compound_of_isUpperTriangular (hA : A.IsUpperTriangular) (r : �
     fun S T h ↦ Subtype.ext (toColex.injective h)]
   simp only [charmatrix_apply_eq, hA.compound_apply_self]
 
-omit [LinearOrder ι] in
-/-- The product over the `r`-element subsets `S` of a finite type of `f (∏_{i ∈ S} d i)` is the
-product of `f` over the products of the `r`-element sub-multisets of the values of `d`. -/
-private theorem prod_powersetCard_eq_multiset {M : Type*} [CommMonoid M] {K : Type*}
-    [CommMonoid K] (d : ι → K) (f : K → M) (r : ℕ) :
-    ∏ S : Set.powersetCard ι r, f (∏ i ∈ (S : Finset ι), d i) =
-      (((univ.val.map d).powersetCard r).map fun s ↦ f s.prod).prod := by
-  rw [Multiset.powersetCard_map, Multiset.map_map, ← map_val_val_powersetCard,
-    Multiset.map_map, ← Finset.prod_eq_multiset_prod]
-  exact (Finset.prod_subtype (univ.powersetCard r)
-    (fun _ ↦ mem_powersetCard_univ.trans mem_iff.symm) fun S ↦ f (∏ i ∈ S, d i)).symm
-
 /-- Over a field where the characteristic polynomial of `A` splits, that of `A.compound r` is the
 product of the `X - C S.prod` over the `r`-element sub-multisets `S` of its roots, counted with
 multiplicity. -/
@@ -144,7 +136,7 @@ theorem charpoly_compound_of_splits {K : Type*} [Field K] {A : Matrix ι ι K}
   rw [← LinearMap.charpoly_toMatrix _ (b'.exteriorPower r),
     b'.toMatrix_exteriorPower_map_eq_compound b', charpoly_compound_of_isUpperTriangular hbtri,
     ← hα, Multiset.map_map]
-  exact prod_powersetCard_eq_multiset _ (fun x ↦ X - C x) r
+  exact prod_eq_multiset_prod_powersetCard _ (fun x ↦ X - C x) r
 
 /-- The image under a ring homomorphism `φ` into a field of the characteristic polynomial of
 `A.compound r`, when the image of that of `A` splits, is the product of the `X - C S.prod` over the
@@ -185,12 +177,8 @@ its fraction field. -/
 private theorem charpoly_compound_eq_companion_of_isDomain [IsDomain R] (A : Matrix ι ι R)
     (r : ℕ) : (A.compound r).charpoly = (A.charpoly.companion.compound r).charpoly := by
   let φ := algebraMap R (AlgebraicClosure (FractionRing R))
-  have hφ : Function.Injective φ := by
-    rw [show φ = (algebraMap (FractionRing R) _).comp (algebraMap R (FractionRing R)) from
-      IsScalarTower.algebraMap_eq _ _ _]
-    exact (algebraMap (FractionRing R) (AlgebraicClosure (FractionRing R))).injective.comp
-      (IsFractionRing.injective R _)
-  refine Polynomial.map_injective φ hφ ?_
+  have := FaithfulSMul.trans R (FractionRing R) (AlgebraicClosure (FractionRing R))
+  refine Polynomial.map_injective φ (FaithfulSMul.algebraMap_injective R _) ?_
   rw [map_charpoly_compound φ (IsAlgClosed.splits _),
     map_charpoly_compound φ (IsAlgClosed.splits _), charpoly_companion A.charpoly_monic]
 
@@ -200,11 +188,10 @@ theorem charpoly_compound_eq_companion (A : Matrix ι ι R) (r : ℕ) :
     (A.compound r).charpoly = (A.charpoly.companion.compound r).charpoly := by
   nontriviality R
   -- Specialize the identity for the generic matrix over the domain `ℤ[xᵢⱼ]`.
-  let Ag : Matrix ι ι (MvPolynomial (ι × ι) ℤ) := of fun i j ↦ .X (i, j)
   let φ := MvPolynomial.eval₂Hom (Int.castRingHom R) fun x : ι × ι ↦ A x.1 x.2
-  have hA : Ag.map φ = A := by ext; simp [Ag, φ]
-  rw [← hA, compound_map, charpoly_map, charpoly_map,
-    ← map_charpoly_compound_companion φ Ag.charpoly_monic,
+  rw [← mvPolynomialX_map_eval₂ (Int.castRingHom R) A, ← MvPolynomial.coe_eval₂Hom,
+    compound_map, charpoly_map, charpoly_map,
+    ← map_charpoly_compound_companion φ (mvPolynomialX ι ι ℤ).charpoly_monic,
     ← charpoly_compound_eq_companion_of_isDomain]
 
 /-- If the characteristic polynomial of `A` is the image under `φ : S →+* R` of a monic polynomial

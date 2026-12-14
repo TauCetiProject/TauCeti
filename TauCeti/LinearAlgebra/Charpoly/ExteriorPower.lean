@@ -31,7 +31,9 @@ Since the characteristic polynomial of `⋀ʳ f` is determined by that of `f`
 (`Matrix.charpoly_compound_eq_companion`), integrality of characteristic polynomials passes to
 exterior powers: if that of `f` is the image of a polynomial over a ring `S` with an algebra map
 `S → R`, so is that of `⋀ʳ f`. Indeed it is the image of the characteristic polynomial of the
-compound matrix of the companion matrix of that polynomial over `S`.
+compound matrix of the companion matrix of that polynomial over `S`. This follows
+`LinearMap.charpoly_tensorProduct_mem_lifts` for tensor products, in
+`TauCeti.LinearAlgebra.Charpoly.TensorProduct`.
 
 ## Main results
 
