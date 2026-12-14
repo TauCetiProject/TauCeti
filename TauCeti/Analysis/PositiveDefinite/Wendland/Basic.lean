@@ -42,7 +42,7 @@ The integral `radialIntegral φ r` is a Bochner integral over `(r, ∞)`, so it 
   `I (1 - r)₊^ℓ = (1 - r)₊^{ℓ+1} ((ℓ + 1) r + 1) / ((ℓ + 1)(ℓ + 2))` for every real `r`.
 * `TauCeti.wendland_eq_polynomial`: on `[0, 1]` the function `φ_{d,k}` agrees with a polynomial
   of degree `⌊d/2⌋ + 3k + 1`, and it vanishes on `[1, ∞)` (Wendland, Theorems 9.12-9.13).
-* `TauCeti.wendland_one`: the closed form of `φ_{d,1}` on `[0, ∞)` (Wendland, Corollary 9.14).
+* `TauCeti.wendland_one`: closed form of `φ_{d,1}` for every real `r` (Wendland, Corollary 9.14).
 
 ## References
 
@@ -83,6 +83,7 @@ theorem wendlandTruncatedPower_of_one_le {ℓ : ℕ} (hℓ : ℓ ≠ 0) {r : ℝ
   rw [wendlandTruncatedPower_def, max_eq_right (sub_nonpos.2 hr), zero_pow hℓ]
 
 /-- The truncated power is continuous. -/
+@[fun_prop]
 theorem continuous_wendlandTruncatedPower (ℓ : ℕ) : Continuous (wendlandTruncatedPower ℓ) := by
   simp_rw [funext (wendlandTruncatedPower_def ℓ)]
   fun_prop
@@ -160,8 +161,8 @@ theorem exists_eqOn_iterate_radialIntegral_wendlandTruncatedPower {ℓ : ℕ} (h
   induction k with
   | zero =>
     refine ⟨⟨(1 - X) ^ ℓ, ?_, fun r hr ↦ ?_⟩, fun r hr ↦ wendlandTruncatedPower_of_one_le hℓ hr⟩
-    · rw [natDegree_pow, ← neg_sub, natDegree_neg, ← C_1, natDegree_X_sub_C, mul_one, mul_zero,
-        add_zero]
+    · have h : (1 : ℝ[X]).natDegree < (X : ℝ[X]).natDegree := by simp
+      simp [natDegree_pow, natDegree_sub_eq_right_of_natDegree_lt h]
     · simp [wendlandTruncatedPower_of_le_one ℓ hr.2]
   | succ k ih =>
     obtain ⟨⟨q, hq, hqφ⟩, h1⟩ := ih
@@ -179,10 +180,10 @@ theorem exists_eqOn_iterate_radialIntegral_wendlandTruncatedPower {ℓ : ℕ} (h
 the constant `1` and `radialIntegral` is the junk value `0`. -/
 theorem radialIntegral_wendlandTruncatedPower {ℓ : ℕ} (hℓ : ℓ ≠ 0) (r : ℝ) :
     radialIntegral (wendlandTruncatedPower ℓ) r =
-      max (1 - r) 0 ^ (ℓ + 1) * ((ℓ + 1) * r + 1) / ((ℓ + 1) * (ℓ + 2)) := by
+      wendlandTruncatedPower (ℓ + 1) r * ((ℓ + 1) * r + 1) / ((ℓ + 1) * (ℓ + 2)) := by
   rcases le_total 1 r with hr | hr
   · rw [radialIntegral_eq_zero fun t ht ↦ wendlandTruncatedPower_of_one_le hℓ (hr.trans ht.le),
-      max_eq_right (sub_nonpos.2 hr), zero_pow (Nat.succ_ne_zero ℓ), zero_mul, zero_div]
+      wendlandTruncatedPower_of_one_le (Nat.succ_ne_zero ℓ) hr, zero_mul, zero_div]
   have hℓ₁ : (ℓ : ℝ) + 1 ≠ 0 := by positivity
   have hℓ₂ : (ℓ : ℝ) + 2 ≠ 0 := by positivity
   let F : ℝ → ℝ := fun t ↦ -((1 - t) ^ (ℓ + 1) * ((ℓ + 1) * t + 1) / ((ℓ + 1) * (ℓ + 2)))
@@ -201,8 +202,7 @@ theorem radialIntegral_wendlandTruncatedPower {ℓ : ℕ} (hℓ : ℓ ≠ 0) (r 
       ring
   rw [radialIntegral_eq_sub_of_hasDerivAt hr
     (fun t ht ↦ wendlandTruncatedPower_of_one_le hℓ ht.le) hF
-    ((continuous_id.mul (continuous_wendlandTruncatedPower ℓ)).intervalIntegrable r 1),
-    max_eq_left (sub_nonneg.2 hr)]
+    (by apply Continuous.intervalIntegrable; fun_prop), wendlandTruncatedPower_of_le_one _ hr]
   simp [F]
 
 /-! ### Wendland's functions -/
@@ -239,7 +239,8 @@ theorem wendland_one (d : ℕ) (r : ℝ) :
     wendland d 1 r = max (1 - r) 0 ^ (d / 2 + 3) * ((d / 2 + 3 : ℕ) * r + 1) /
       (((d / 2 + 3 : ℕ) : ℝ) * ((d / 2 + 4 : ℕ) : ℝ)) := by
   rw [wendland_def, Function.iterate_one,
-    radialIntegral_wendlandTruncatedPower (ℓ := d / 2 + 1 + 1) (by omega)]
+    radialIntegral_wendlandTruncatedPower (ℓ := d / 2 + 1 + 1) (by omega),
+    wendlandTruncatedPower_def]
   push_cast
   ring
 
