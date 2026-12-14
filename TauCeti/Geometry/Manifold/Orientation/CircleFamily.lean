@@ -138,15 +138,8 @@ orientation of `ℝ` in which `1` is positive. -/
 @[simp]
 theorem orientationAt_periodOrientation (p : PositivePeriod) :
     periodOrientation.orientationAt p = (Module.Basis.singleton (Fin 1) ℝ).orientation := by
-  have h := Manifold.Orientation.map_orientationAt_restrict Manifold.Orientation.real _ p
-  rw [Manifold.Orientation.orientationAt_real] at h
-  -- The tangent lines of `ℝ_{>0}` and of `ℝ` are identified by the identity of `ℝ`.
-  have hrefl :
-      (Manifold.tangentSpaceOpenEquiv (I := 𝓘(ℝ)) p).toLinearEquiv = LinearEquiv.refl ℝ ℝ :=
-    LinearEquiv.ext (Manifold.tangentSpaceOpenEquiv_apply p)
-  rw [hrefl] at h
-  exact (Equiv.ext_iff.mp (_root_.Orientation.map_refl (R := ℝ) (M := ℝ) (Fin 1)) _).symm.trans
-    h
+  rw [periodOrientation, Manifold.Orientation.orientationAt_restrict,
+    Manifold.Orientation.orientationAt_real]
 
 /-- At every point of `ℝ_{>0} × AddCircle 1`, whose tangent spaces are read as `ℝ × ℝ`, the product
 of the standard orientation of `ℝ_{>0}` and the positive orientation of the unit-period circle is
