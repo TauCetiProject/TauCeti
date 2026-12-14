@@ -31,6 +31,7 @@ matrices `A ⊗ₖ 1` and `1 ⊗ₖ B` commute.
   weighted by `A ⊗ₖ Bᵀ`.
 * `Matrix.dotProduct_one_kronecker_mulVec`: the pairing for `1 ⊗ₖ A` is the sum of the
   pairings for `A` on its blocks.
+* `Matrix.one_kronecker_mulVec_apply`: entrywise evaluation of `(1 ⊗ₖ A) *ᵥ w`.
 * `Matrix.kronecker_mulVec_mul`: `A ⊗ₖ B` acts on a product vector componentwise.
 * `Matrix.sum_sum_kronecker`: the entry sum of `A ⊗ₖ B` is the product of the entry sums.
 * `Matrix.single_one_kronecker_mul_single_one_kronecker`: two block matrices multiply blockwise.
@@ -85,6 +86,15 @@ theorem dotProduct_one_kronecker_mulVec {R m n n' : Type*} [NonAssocSemiring R]
     x ⬝ᵥ (((1 : Matrix m m R) ⊗ₖ A) *ᵥ y) =
       ∑ i, (fun j ↦ x (i, j)) ⬝ᵥ (A *ᵥ fun j ↦ y (i, j)) := by
   simp [dotProduct, mulVec, Fintype.sum_prod_type, Matrix.one_apply, ite_mul, Finset.sum_ite_eq]
+
+/-- Entrywise evaluation of `(1 ⊗ₖ A) *ᵥ w`: the `(i₁, i₂)` entry applies `A` to the slice
+`w (i₁, ·)`. -/
+theorem one_kronecker_mulVec_apply {R m n n' : Type*} [NonAssocSemiring R]
+    [Fintype m] [DecidableEq m] [Fintype n'] (A : Matrix n n' R)
+    (w : m × n' → R) (i : m × n) :
+    (((1 : Matrix m m R) ⊗ₖ A) *ᵥ w) i = ∑ y₂ : n', A i.snd y₂ * w (i.fst, y₂) := by
+  rw [mulVec, dotProduct, Fintype.sum_prod_type]
+  simp [kroneckerMap_apply, Matrix.one_apply]
 
 /-- A Kronecker product acts on a product vector componentwise:
 `((A ⊗ₖ B) *ᵥ (fun p ↦ x p.1 * y p.2)) (i, j) = (A *ᵥ x) i * (B *ᵥ y) j`. -/
