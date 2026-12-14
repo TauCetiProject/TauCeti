@@ -158,9 +158,8 @@ theorem HasSmoothPositiveDensity.prod (hμ : HasSmoothPositiveDensity (Euclidean
     ext z
     simp [e₁, e₂, Φ]
   have hcoe : ⇑(chartAt (EuclideanSpace ℝ (Fin (n + m))) x) = Φ.symm ∘ Prod.map e₁ e₂ := by
-    rw [prodEuclideanChartedSpace_chartAt, OpenPartialHomeomorph.coe_trans,
-      OpenPartialHomeomorph.prod_apply, Homeomorph.toOpenPartialHomeomorph_apply,
-      ContinuousLinearEquiv.coe_toHomeomorph, Prod.map_def]
+    funext z
+    simp [Prod.map_def, e₁, e₂, Φ]
   rw [hsrc, htgt, hcoe]
   refine ⟨fun z ↦ w₁ (Φ z).1 * w₂ (Φ z).2,
     (hw₁.comp (s := Φ ⁻¹' (e₁.target ×ˢ e₂.target)) Φ.contDiff.fst.contDiffOn
