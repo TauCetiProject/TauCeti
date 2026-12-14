@@ -10,7 +10,7 @@ public import TauCeti.AlgebraicGeometry.AbelianVariety.Isogeny.Ample
 public import TauCeti.AlgebraicGeometry.GroupScheme.Torsion.Basic
 import TauCeti.AlgebraicGeometry.AbelianVariety.FaithfullyFlat
 import TauCeti.AlgebraicGeometry.Curves.Degree.Ample
-import TauCeti.AlgebraicGeometry.Curves.Degree.Pullback
+import TauCeti.AlgebraicGeometry.Curves.Degree.Pullback.Basic
 import TauCeti.AlgebraicGeometry.Curves.Normalization
 import TauCeti.AlgebraicGeometry.LineBundle.BaseChange
 import TauCeti.AlgebraicGeometry.LineBundle.LocalRing

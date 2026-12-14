@@ -10,6 +10,7 @@ public import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.DiagramA
 public import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.WeightDegree
 import TauCeti.GroupTheory.Perm.Basic
 import TauCeti.LinearAlgebra.RootSystem.DiagramPermutations.NonSimplyLaced
+import TauCeti.LinearAlgebra.RootSystem.DiagramPermutations.SimplyLaced
 import TauCeti.LinearAlgebra.RootSystem.OrbitSum.RootString
 import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.Reduced
 
@@ -36,6 +37,12 @@ pairwise orthogonal, by Stembridge's Claim 4 applied to the rational root system
 two roots of one orbit is a root. In the excluded case `²A₂ₙ` the orbits `{α, ρ α}` with
 `α + ρ α` a root are exactly those with `⟨α, (ρ α)^∨⟩ ≠ 0`.
 
+The last section treats an orbit containing two roots `α` and `β` whose sum is a root. Then the
+type is `A₂ₙ`, which is simply laced, and `σ` is its chain reversal, an involution; and the sum of
+two roots exchanged by `ρ` is fixed by `ρ`
+(`TauCeti.DynkinType.diagramRootPerm_eq_self_of_root_eq_add`). These are the classes
+`{α, ρ α, α + ρ α}` of type `A₂` of the twisted root system of type `²A₂ₙ`.
+
 ## Main results
 
 * `TauCeti.DynkinType.diagramRootPerm_mem_support`: the root permutation preserves the simple
@@ -56,6 +63,12 @@ two roots of one orbit is a root. In the excluded case `²A₂ₙ` the orbits `{
   `TauCeti.DynkinType.root_add_root_notMem_range_root_of_sameCycle`: when the node cycles of `σ`
   are pairwise non-adjacent, the roots of one orbit are pairwise orthogonal and no sum of two of
   them is a root.
+* `TauCeti.DynkinType.isSimplyLaced_of_sameCycle_of_ne`: a diagram symmetry with a nontrivial
+  orbit of roots belongs to a simply laced type.
+* `TauCeti.DynkinType.exists_eq_A_even_of_sameCycle_of_pairing_ne_zero`,
+  `TauCeti.DynkinType.sq_eq_one_of_sameCycle_of_root_add_root_mem_range_root`: a diagram
+  symmetry with two non-orthogonal roots in one orbit is the chain reversal of type `A₂ₙ`, an
+  involution.
 
 ## References
 
@@ -170,6 +183,16 @@ theorem pairing_rationalRootSystem_eq_zero_of_mem_orbitIndices (hσ : σ ∈ t.d
   rw [pairing_rationalRootSystem, pairing_simpleIndex,
     horth a ((σ ^ k) a) ⟨k, rfl⟩ fun hak => hij (congrArg (t.simpleIndex ht) hak), Int.cast_zero]
 
+/-- **A diagram symmetry with a nontrivial orbit of roots belongs to a simply laced type**: in the
+other types the only diagram symmetry is the identity. -/
+theorem isSimplyLaced_of_sameCycle_of_ne (hσ : σ ∈ t.diagramSymmetry) {α β : Fin t.numRoots}
+    (h : (diagramRootPerm ht hσ).SameCycle α β) (hne : α ≠ β) : t.IsSimplyLaced := by
+  by_contra hsl
+  obtain rfl : σ = 1 := by
+    simpa only [diagramSymmetry_eq_bot_of_not_isSimplyLaced hsl, Subgroup.mem_bot] using hσ
+  rw [diagramRootPerm_one, Equiv.Perm.sameCycle_one] at h
+  exact hne h
+
 /-- **Distinct roots of one orbit of a diagram symmetry are orthogonal** when the nodes of each
 cycle of the symmetry are pairwise non-adjacent. This is Stembridge's Claim 4 for the rational
 root system of the pinned datum; outside the simply laced types the symmetry is the identity and
@@ -178,12 +201,7 @@ theorem pairing_eq_zero_of_sameCycle (hσ : σ ∈ t.diagramSymmetry)
     (horth : ∀ i j, σ.SameCycle i j → i ≠ j → t.cartanMatrix i j = 0) {α β : Fin t.numRoots}
     (h : (diagramRootPerm ht hσ).SameCycle α β) (hne : α ≠ β) :
     (t.simplyConnectedRootDatum ht).pairing α β = 0 := by
-  by_cases hsl : t.IsSimplyLaced
-  swap
-  · obtain rfl : σ = 1 := by
-      simpa only [diagramSymmetry_eq_bot_of_not_isSimplyLaced hsl, Subgroup.mem_bot] using hσ
-    rw [diagramRootPerm_one, Equiv.Perm.sameCycle_one] at h
-    exact absurd h hne
+  have hsl := isSimplyLaced_of_sameCycle_of_ne ht hσ h hne
   have hpair := (t.rationalRootSystem ht).pairing_eq_zero_of_mem_orbitIndices (t.rationalBase ht)
     (rationalDiagramAut ht hσ)
     (((hasCartanType_rationalRootSystem t ht).isSimplyLaced_iff_of_valid ht).mpr hsl)
@@ -206,5 +224,30 @@ theorem root_add_root_notMem_range_root_of_sameCycle (hσ : σ ∈ t.diagramSymm
   RootPairing.root_add_root_notMem_range_root_of_sameCycle
     (diagramAut_indexEquiv_mem_support ht hσ) (by rwa [diagramAut_indexEquiv])
     (pairing_eq_zero_of_sameCycle ht hσ horth h)
+
+/-! ## Orbits containing two roots whose sum is a root -/
+
+/-- **A diagram symmetry with two non-orthogonal roots in one orbit is the chain reversal of type
+`A₂ₙ`.** -/
+theorem exists_eq_A_even_of_sameCycle_of_pairing_ne_zero (hσ : σ ∈ t.diagramSymmetry)
+    {α β : Fin t.numRoots} (h : (diagramRootPerm ht hσ).SameCycle α β) (hne : α ≠ β)
+    (hpair : (t.simplyConnectedRootDatum ht).pairing α β ≠ 0) :
+    ∃ n : ℕ, 1 ≤ n ∧ t = A (2 * n) ∧ ∀ i : Fin t.rank, σ i = i.rev :=
+  (cartanMatrix_eq_zero_of_sameCycle_or_eq_A_even ht
+    (isSimplyLaced_of_sameCycle_of_ne ht hσ h hne) hσ).resolve_left fun horth =>
+      hpair (pairing_eq_zero_of_sameCycle ht hσ horth h hne)
+
+/-- **A diagram symmetry with two roots in one orbit whose sum is a root is an involution.** -/
+theorem sq_eq_one_of_sameCycle_of_root_add_root_mem_range_root (hσ : σ ∈ t.diagramSymmetry)
+    {α β : Fin t.numRoots} (h : (diagramRootPerm ht hσ).SameCycle α β)
+    (hmem : (t.simplyConnectedRootDatum ht).root α + (t.simplyConnectedRootDatum ht).root β ∈
+      Set.range (t.simplyConnectedRootDatum ht).root) : σ ^ 2 = 1 := by
+  have := isReduced_simplyConnectedRootDatum t ht
+  have hne : α ≠ β := ((RootPairing.IsReduced.linearIndependent_iff _).mp
+    ((t.simplyConnectedRootDatum ht).linearIndependent_of_add_mem_range_root' hmem)).1
+  obtain ⟨n, -, rfl, hrev⟩ := exists_eq_A_even_of_sameCycle_of_pairing_ne_zero ht hσ h hne
+    ((root_add_root_mem_range_root_iff_of_sameCycle ht hσ h hne).mp hmem)
+  refine Equiv.Perm.ext fun i => ?_
+  rw [pow_two, Equiv.Perm.mul_apply, hrev, hrev, Fin.rev_rev, Equiv.Perm.one_apply]
 
 end TauCeti.DynkinType
