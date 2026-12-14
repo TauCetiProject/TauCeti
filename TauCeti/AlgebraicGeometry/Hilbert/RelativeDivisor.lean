@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Degree.Universal
 public import TauCeti.AlgebraicGeometry.Hilbert.Basic
+public import TauCeti.AlgebraicGeometry.Hilbert.Curve
 public import TauCeti.AlgebraicGeometry.Morphisms.Smooth.RelativeDimension
 import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.QuasiFiniteSubscheme
 
@@ -17,7 +18,9 @@ For a proper smooth relative curve, the Hilbert functor of points identifies nat
 the degree subfunctor of relative effective Cartier divisors. This identification keeps the
 closed subscheme, including its scheme structure, on every test scheme. A representation
 of the Hilbert functor therefore supplies the universal effective Cartier divisor on its
-representing object.
+representing object. Over a field, the Hilbert functor of a proper smooth curve is representable
+in every degree, so the degree-`d` relative effective Cartier divisors form a representable functor
+(`TauCeti.AlgebraicGeometry.isRepresentable_relativeEffectiveCartierDegreeSubfunctor`).
 
 ## References
 
@@ -97,5 +100,20 @@ theorem
   rw [Functor.RepresentableBy.effectiveCartierUniversalIdeal_def]
   exact hilbertFunctorIsoRelativeEffectiveCartierDegreeSubfunctor_hom_app_val f d
     (e.homEquiv (𝟙 H))
+
+section Field
+
+variable {k : Type u} [Field k] {C : Scheme.{u}} (g : C ⟶ Spec (.of k))
+  [SmoothOfRelativeDimension 1 g] [IsProper g]
+
+/-- **The Hilbert scheme of points of a curve.** For a proper curve smooth of relative dimension
+one over a field, the relative effective Cartier divisors of degree `d` form a representable functor
+on all test schemes, in every degree. -/
+instance isRepresentable_relativeEffectiveCartierDegreeSubfunctor (d : ℕ) :
+    (relativeEffectiveCartierDegreeSubfunctor g d).toFunctor.IsRepresentable :=
+  have := Hilbert.isRepresentable_hilbertFunctor_of_smoothOfRelativeDimension_one_of_isProper g d
+  isRepresentable_of_natIso _ (hilbertFunctorIsoRelativeEffectiveCartierDegreeSubfunctor g d)
+
+end Field
 
 end TauCeti.AlgebraicGeometry
