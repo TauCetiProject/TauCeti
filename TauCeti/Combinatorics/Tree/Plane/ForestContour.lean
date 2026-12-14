@@ -11,7 +11,7 @@ public import TauCeti.Analysis.Convex.Sequence.Interpolation
 public import Mathlib.Order.Interval.Finset.Nat
 public import Mathlib.Data.Nat.Find
 import Mathlib.Data.List.GetD
-import Mathlib.Analysis.Normed.Module.Convex
+import Mathlib.Order.Filter.AtTopBot.Archimedean
 import Mathlib.Tactic.Linarith
 
 /-!
@@ -310,6 +310,10 @@ private theorem forestContourSeq_last_tick {x : ℕ → ℕ} {i : ℕ} {t : Plan
 private def contourAtDepth (f : PlaneForest α) (d : ℕ) : List ℕ :=
   f.flatMap fun t ↦ t.contour.map (d + ·) ++ [d - 1]
 
+private theorem contourAtDepth_zero (f : PlaneForest α) :
+    contourAtDepth f 0 = paddedForestContour f := by
+  simp [contourAtDepth, paddedForestContour_def]
+
 private theorem contourAtDepth_node_cons (a : α) (ts f : PlaneForest α) (d : ℕ) :
     contourAtDepth (.node a ts :: f) d =
       (d :: contourAtDepth ts (d + 1)) ++ [d - 1] ++ contourAtDepth f d := by
@@ -380,8 +384,8 @@ theorem forestContourSeq_eq_paddedForestContour (f : PlaneForest α) (x : ℕ �
     (hx : ∀ i < f.size, x i = f.degrees.getD i 0) {u : ℕ} (hu : u < 2 * f.size) :
     forestContourSeq x u = (paddedForestContour f).getD u 0 := by
   have h := forestContourSeq_eq_contourAtDepth x f 0 0 u (by simpa using hx)
-    (by simp [ancestorsBefore]) hu
-  simpa [contourAtDepth, paddedForestContour_def] using h
+    (by simp [eq_empty_iff_forall_notMem, mem_ancestorsBefore]) hu
+  simpa [contourAtDepth_zero] using h
 
 /-- Immediately after the last vertex of a forest prefix the height is zero. -/
 theorem forestHeight_size (f : PlaneForest α) (x : ℕ → ℕ)
@@ -468,19 +472,11 @@ theorem abs_forestContour_sub_forestHeight_le {x : ℕ → ℕ} {k : ℕ} {u : �
     (h : (firstVisit x k : ℝ) ≤ u) (h' : u ≤ firstVisit x (k + 1)) :
     |forestContour x u - forestHeight x k| ≤
       |(forestHeight x (k + 1) : ℝ) - forestHeight x k| + 1 := by
-  rcases h'.lt_or_eq with hu | rfl
-  · have hu₀ := (Nat.cast_nonneg _).trans h
-    have hl := Nat.le_floor h
-    have hr := (Nat.floor_lt hu₀).mpr hu
-    have ht : u - ⌊u⌋₊ ∈ Set.Icc (0 : ℝ) 1 :=
-      ⟨sub_nonneg.mpr (Nat.floor_le hu₀), by linarith [Nat.lt_floor_add_one u]⟩
-    rw [forestContour_def, linearInterpolate_def, ← smul_eq_mul, ← Real.dist_eq,
-      ← Metric.mem_closedBall]
-    apply (convex_closedBall _ _).add_smul_sub_mem _ _ ht
-    · rw [Metric.mem_closedBall, Real.dist_eq]
-      exact abs_forestContourSeq_sub_forestHeight_le hl hr.le
-    · rw [Metric.mem_closedBall, Real.dist_eq]
-      exact abs_forestContourSeq_sub_forestHeight_le (by omega) hr
-  · simp
+  have hl := Nat.le_floor h
+  have hr := Nat.ceil_le.mpr h'
+  rw [forestContour_def]
+  apply abs_linearInterpolate_sub_le ((Nat.cast_nonneg _).trans h)
+  · exact abs_forestContourSeq_sub_forestHeight_le hl ((Nat.floor_le_ceil u).trans hr)
+  · exact abs_forestContourSeq_sub_forestHeight_le (hl.trans (Nat.floor_le_ceil u)) hr
 
 end TauCeti
