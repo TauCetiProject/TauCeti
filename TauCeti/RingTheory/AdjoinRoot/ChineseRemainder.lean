@@ -57,9 +57,8 @@ noncomputable def equivPiOfPairwiseIsUnitSub {R ι : Type*} [CommRing R] [Fintyp
 of `q` at the roots. -/
 @[simp] theorem equivPiOfPairwiseIsUnitSub_mk {R ι : Type*} [CommRing R] [Fintype ι]
     {r : ι → R} {g : R[X]} (h : Pairwise fun i j ↦ IsUnit (r i - r j))
-    (hg : Associated g (∏ i, (X - C (r i)))) (q : R[X]) :
-    equivPiOfPairwiseIsUnitSub h hg (mk g q) = fun i ↦ q.eval (r i) := by
-  funext i
+    (hg : Associated g (∏ i, (X - C (r i)))) (q : R[X]) (i : ι) :
+    equivPiOfPairwiseIsUnitSub h hg (mk g q) i = q.eval (r i) := by
   simp only [equivPiOfPairwiseIsUnitSub, AlgEquiv.trans_apply]
   exact (congrArg (quotientSpanXSubCAlgEquiv (r i)) (equivPiOfPairwiseCoprime_mk _ hg q i)).trans
     (quotientSpanXSubCAlgEquiv_adjoinRoot_mk (r i) q)
@@ -69,7 +68,7 @@ of `q` at the roots. -/
     {r : ι → R} {g : R[X]} (h : Pairwise fun i j ↦ IsUnit (r i - r j))
     (hg : Associated g (∏ i, (X - C (r i)))) :
     equivPiOfPairwiseIsUnitSub h hg (root g) = r := by
-  rw [← mk_X, equivPiOfPairwiseIsUnitSub_mk]
-  exact funext fun i ↦ eval_X
+  funext i
+  rw [← mk_X, equivPiOfPairwiseIsUnitSub_mk, eval_X]
 
 end AdjoinRoot
