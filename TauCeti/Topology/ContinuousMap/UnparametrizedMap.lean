@@ -334,14 +334,26 @@ theorem map_smul [ContinuousConstSMul G Y] (g : G) (u : NonconstantMap Y X) :
     map φ hφ (g • u) = g • map φ hφ u :=
   ext fun _ ↦ rfl
 
+/-- Change of target along `φ.symm` undoes change of target along a homeomorphism `φ`. -/
+@[simp]
+theorem map_symm_map (φ : X ≃ₜ X') (u : NonconstantMap Y X) :
+    map φ.symm.toContinuousMap φ.symm.injective (map φ.toContinuousMap φ.injective u) = u :=
+  ext fun z ↦ φ.symm_apply_apply (u z)
+
+/-- Change of target along a homeomorphism `φ` undoes change of target along `φ.symm`. -/
+@[simp]
+theorem map_map_symm (φ : X ≃ₜ X') (u : NonconstantMap Y X') :
+    map φ.toContinuousMap φ.injective (map φ.symm.toContinuousMap φ.symm.injective u) = u :=
+  ext fun z ↦ φ.apply_symm_apply (u z)
+
 variable (Y) in
 /-- A homeomorphism of targets `X ≃ₜ X'` induces a homeomorphism of nonconstant maps,
 `u ↦ φ ∘ u`. -/
 def mapHomeomorph (φ : X ≃ₜ X') : NonconstantMap Y X ≃ₜ NonconstantMap Y X' where
   toFun := map φ.toContinuousMap φ.injective
   invFun := map φ.symm.toContinuousMap φ.symm.injective
-  left_inv u := ext fun z ↦ φ.symm_apply_apply (u z)
-  right_inv u := ext fun z ↦ φ.apply_symm_apply (u z)
+  left_inv := map_symm_map φ
+  right_inv := map_map_symm φ
   continuous_toFun := continuous_map _ _
   continuous_invFun := continuous_map _ _
 
@@ -429,13 +441,11 @@ def mapHomeomorph (φ : X ≃ₜ X') : UnparametrizedMap G Y X ≃ₜ Unparametr
   left_inv x := by
     induction x using Quotient.inductionOn with | h u =>
     rw [map_mk φ.toContinuousMap φ.injective, map_mk φ.symm.toContinuousMap φ.symm.injective,
-      ← NonconstantMap.coe_mapHomeomorph, ← NonconstantMap.coe_mapHomeomorph,
-      ← NonconstantMap.mapHomeomorph_symm, Homeomorph.symm_apply_apply]
+      NonconstantMap.map_symm_map]
   right_inv x := by
     induction x using Quotient.inductionOn with | h u =>
     rw [map_mk φ.symm.toContinuousMap φ.symm.injective, map_mk φ.toContinuousMap φ.injective,
-      ← NonconstantMap.coe_mapHomeomorph, ← NonconstantMap.coe_mapHomeomorph,
-      ← NonconstantMap.mapHomeomorph_symm, Homeomorph.apply_symm_apply]
+      NonconstantMap.map_map_symm]
   continuous_toFun := continuous_map _ _
   continuous_invFun := continuous_map _ _
 
@@ -577,14 +587,12 @@ def mapHomeomorph (φ : X ≃ₜ X') :
     induction x using Quotient.inductionOn with | h p =>
     obtain ⟨u, z⟩ := p
     rw [map_mk φ.toContinuousMap φ.injective, map_mk φ.symm.toContinuousMap φ.symm.injective,
-      ← NonconstantMap.coe_mapHomeomorph, ← NonconstantMap.coe_mapHomeomorph,
-      ← NonconstantMap.mapHomeomorph_symm, Homeomorph.symm_apply_apply]
+      NonconstantMap.map_symm_map]
   right_inv x := by
     induction x using Quotient.inductionOn with | h p =>
     obtain ⟨u, z⟩ := p
     rw [map_mk φ.symm.toContinuousMap φ.symm.injective, map_mk φ.toContinuousMap φ.injective,
-      ← NonconstantMap.coe_mapHomeomorph, ← NonconstantMap.coe_mapHomeomorph,
-      ← NonconstantMap.mapHomeomorph_symm, Homeomorph.apply_symm_apply]
+      NonconstantMap.map_map_symm]
   continuous_toFun := continuous_map _ _
   continuous_invFun := continuous_map _ _
 
