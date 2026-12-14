@@ -34,6 +34,8 @@ and `l` and `k` are dual, `β_s(x⁻¹ l a, x⁻¹ k b) = β_1(a, b)`.
   Heisenberg datum of `V` on the vectors of the splitting.
 * `TauCeti.IsotropicSplitting.swap_kVec`, `TauCeti.IsotropicSplitting.swap_lVec`: exchanging the
   frames exchanges the vectors `x⁻¹ k a` and `x⁻¹ l a`.
+* `TauCeti.IsotropicSplitting.exists_lVec_add_coreVec_add_kVec`: every adelic vector of `V` is
+  `x⁻¹(l a + ι x₀ w + k b)`.
 * `TauCeti.IsotropicSplitting.lVec_rationalVectors`: the frame `l` is the frame `k` of the swapped
   splitting, so it carries rational vectors to rational vectors.
 * `TauCeti.IsotropicSplitting.kVec_rationalVectors`,
@@ -109,6 +111,24 @@ the splitting. -/
 @[simp]
 theorem swap_lVec : D.swap.lVec = D.kVec := by
   ext a <;> simp [kVec_apply, lVec_apply]
+
+/-- Every adelic vector of `V` is `x⁻¹(l a + ι x₀ w + k b)` for some `a`, `w` and `b`. -/
+theorem exists_lVec_add_coreVec_add_kVec (y : (n → InfiniteAdeleRing E) × (n → 𝔸ᶠ[E])) :
+    ∃ a w b, D.lVec a + D.coreVec w + D.kVec b = y := by
+  refine ⟨(D.infiniteSplitting.lCoord *ᵥ y.1, D.finiteSplitting.lCoord *ᵥ y.2),
+    (D.infiniteSplitting.ιCoord *ᵥ y.1, D.finiteSplitting.ιCoord *ᵥ y.2),
+    (D.infiniteSplitting.kCoord *ᵥ y.1, D.finiteSplitting.kCoord *ᵥ y.2), ?_⟩
+  rw [lVec_apply, coreVec_apply, kVec_apply]
+  -- At each component, `k kCoord + ι ιCoord + l lCoord = 1`.
+  refine Prod.ext ?_ ?_
+  · conv_rhs => rw [← one_mulVec y.1,
+      ← D.infiniteSplitting.k_mul_kCoord_add_ι_mul_ιCoord_add_l_mul_lCoord]
+    simp only [Prod.fst_add, add_mulVec, mulVec_mulVec]
+    abel
+  · conv_rhs => rw [← one_mulVec y.2,
+      ← D.finiteSplitting.k_mul_kCoord_add_ι_mul_ιCoord_add_l_mul_lCoord]
+    simp only [Prod.snd_add, add_mulVec, mulVec_mulVec]
+    abel
 
 variable (t : E) (ht : t ∈ skewAdjoint E)
 
