@@ -41,6 +41,8 @@ correction factor is what makes the definition work for every equation.
 ## Main results
 
 * `WeierstrassCurve.globalPeriod_pos`: the global period is positive.
+* `WeierstrassCurve.abs_norm_Δ_variableChange_rpow`: a change of variables `C = (u, r, s, t)`
+  multiplies `|N_{K/ℚ}(Δ)|^{1/12}` by `|N_{K/ℚ}(u)|⁻¹`.
 * `WeierstrassCurve.globalPeriod_variableChange`: the global period is invariant under a change of
   variables.
 * `WeierstrassCurve.globalPeriod_eq_prod_of_isGlobalMinimal`: for a globally minimal equation, the
@@ -78,20 +80,27 @@ theorem globalPeriod_def :
         (1 / 12 : ℝ) * ∏ v, W.localPeriod v := by
   rw [globalPeriod]
 
-/-- The norm of the minimal discriminant ideal is positive. -/
-private theorem absNorm_minimalDiscriminantIdeal_pos :
-    (0 : ℝ) < Ideal.absNorm (minimalDiscriminantIdeal (𝓞 K) W) := by
-  exact_mod_cast Nat.pos_of_ne_zero (Ideal.absNorm_eq_zero_iff.not.mpr
-    (minimalDiscriminantIdeal_ne_bot (𝓞 K) W))
-
 /-- **The global period is positive.** -/
 theorem globalPeriod_pos : 0 < W.globalPeriod := by
   have hΔ : (Algebra.norm ℚ W.Δ : ℝ) ≠ 0 := by
     exact_mod_cast Algebra.norm_ne_zero_iff.mpr W.isUnit_Δ.ne_zero
   rw [globalPeriod_def]
   exact mul_pos (Real.rpow_pos_of_pos (div_pos (abs_pos.mpr hΔ)
-    (W.absNorm_minimalDiscriminantIdeal_pos)) _)
+    (Nat.cast_pos.mpr (absNorm_minimalDiscriminantIdeal_pos (𝓞 K) W))) _)
     (Finset.prod_pos fun v _ ↦ localPeriod_pos)
+
+omit [W.IsElliptic] in
+/-- **The twelfth root of the norm of the discriminant under a change of variables**: since
+`Δ(C • W) = u⁻¹² Δ(W)`, a change of variables `C = (u, r, s, t)` multiplies `|N_{K/ℚ}(Δ)|^{1/12}`
+by `|N_{K/ℚ}(u)|⁻¹`. -/
+theorem abs_norm_Δ_variableChange_rpow (C : VariableChange K) :
+    |(Algebra.norm ℚ (C • W).Δ : ℝ)| ^ (1 / 12 : ℝ) =
+      |(Algebra.norm ℚ (C.u : K) : ℝ)|⁻¹ * |(Algebra.norm ℚ W.Δ : ℝ)| ^ (1 / 12 : ℝ) := by
+  have hΔ : |(Algebra.norm ℚ (C • W).Δ : ℝ)| =
+      |(Algebra.norm ℚ (C.u : K) : ℝ)|⁻¹ ^ 12 * |(Algebra.norm ℚ W.Δ : ℝ)| := by
+    simp [variableChange_Δ, Algebra.norm_inv, abs_mul, abs_pow, abs_inv]
+  rw [hΔ, Real.mul_rpow (by positivity) (abs_nonneg _), one_div,
+    ← Nat.cast_ofNat (R := ℝ) (n := 12), Real.pow_rpow_inv_natCast (by positivity) (by norm_num)]
 
 /-- **The global period is an invariant of the curve**: it is unchanged by a change of variables
 `C = (u, r, s, t)`. The factor `|N_{K/ℚ}(u)|` by which the product of the local periods changes is
@@ -99,19 +108,8 @@ cancelled by the change `|N_{K/ℚ}(u)|⁻¹` of `|N_{K/ℚ}(Δ)|^{1/12}`. -/
 @[simp]
 theorem globalPeriod_variableChange (C : VariableChange K) :
     (C • W).globalPeriod = W.globalPeriod := by
-  set a : ℝ := |(Algebra.norm ℚ (C.u : K) : ℝ)| with ha_def
-  have ha : 0 < a :=
-    abs_pos.mpr (by exact_mod_cast Algebra.norm_ne_zero_iff.mpr C.u.ne_zero)
-  -- `|N(Δ(C • W))| = a⁻¹ ^ 12 |N(Δ(W))|`, whose twelfth root carries the factor `a⁻¹`.
-  have hΔ : |(Algebra.norm ℚ (C • W).Δ : ℝ)| = a⁻¹ ^ 12 * |(Algebra.norm ℚ W.Δ : ℝ)| := by
-    simp [a, variableChange_Δ, Algebra.norm_inv, abs_mul, abs_pow, abs_inv]
-  have hroot : (a⁻¹ ^ 12) ^ (1 / 12 : ℝ) = a⁻¹ := by
-    rw [one_div, show (12 : ℝ) = ((12 : ℕ) : ℝ) by norm_num,
-      Real.pow_rpow_inv_natCast (inv_nonneg.mpr ha.le) (by norm_num)]
-  rw [globalPeriod_def, globalPeriod_def, prod_localPeriod_variableChange,
-    minimalDiscriminantIdeal_smul, hΔ, mul_div_assoc,
-    Real.mul_rpow (pow_nonneg (inv_nonneg.mpr ha.le) _)
-      (div_nonneg (abs_nonneg _) (Nat.cast_nonneg _)), hroot, ← ha_def]
+  simp only [globalPeriod_def, prod_localPeriod_variableChange, minimalDiscriminantIdeal_smul,
+    Real.div_rpow (abs_nonneg _) (Nat.cast_nonneg _), abs_norm_Δ_variableChange_rpow]
   field_simp
 
 /-- **The global period of a globally minimal equation is the product of its local periods**: the
@@ -124,8 +122,10 @@ theorem globalPeriod_eq_prod_of_isGlobalMinimal (h : IsGlobalMinimal (𝓞 K) W)
   -- `|N_{K/ℚ}(Δ)| = |N_{𝓞 K/ℤ}(d)|`, which is the norm of the ideal `(d) = 𝔇_{E/K}`.
   have hnorm : |(Algebra.norm ℚ W.Δ : ℝ)| = Ideal.absNorm (minimalDiscriminantIdeal (𝓞 K) W) := by
     rw [minimalDiscriminantIdeal_eq_span_of_isGlobalMinimal h hd, Ideal.absNorm_span_singleton,
-      ← hd, ← Algebra.coe_norm_int, Nat.cast_natAbs, Rat.cast_intCast, Int.cast_abs]
-  rw [globalPeriod_def, hnorm, div_self (W.absNorm_minimalDiscriminantIdeal_pos).ne',
+      ← hd, ← Algebra.coe_norm_int]
+    simp [Nat.cast_natAbs]
+  rw [globalPeriod_def, hnorm,
+    div_self (Nat.cast_pos.mpr (absNorm_minimalDiscriminantIdeal_pos (𝓞 K) W)).ne',
     Real.one_rpow, one_mul]
 
 end WeierstrassCurve

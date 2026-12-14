@@ -176,6 +176,23 @@ theorem localPeriod_eq_realPeriod_baseChange {W : WeierstrassCurve ℚ} [W.IsEll
 
 /-! ### Changes of variables -/
 
+/-- **The scaling law at a real place**: a change of variables `C = (u, r, s, t)` multiplies the
+local period at a real place `v` by `|σ_v(u)|`. -/
+theorem localPeriod_variableChange_of_isReal (hv : v.IsReal) (C : VariableChange K) :
+    (C • W).localPeriod v = |v.embedding_of_isReal hv C.u| * W.localPeriod v := by
+  rw [localPeriod_eq_realPeriod hv, localPeriod_eq_realPeriod hv, ← map_variableChange,
+    realPeriod_variableChange]
+  simp
+
+/-- **The scaling law at a complex place**: a change of variables `C = (u, r, s, t)` multiplies
+the local period at a complex place `v` by `‖σ_v(u)‖²`. -/
+theorem localPeriod_variableChange_of_isComplex (hv : v.IsComplex) (C : VariableChange K) :
+    (C • W).localPeriod v = ‖v.embedding C.u‖ ^ 2 * W.localPeriod v := by
+  have h := covolume_variableChange_periodLattice (E := W.map v.embedding) (C.map v.embedding)
+  simp only [map_variableChange, VariableChange.map_u, Units.coe_map, MonoidHom.coe_ofClass] at h
+  rw [localPeriod_of_isComplex hv, localPeriod_of_isComplex hv, h]
+  ring
+
 /-- **The scaling law of the local period**: a change of variables `C = (u, r, s, t)` multiplies
 the local period at `v` by `v(u)` at a real place and by `v(u)²` at a complex place, that is, by
 `v(u) ^ mult(v)`. -/
@@ -183,28 +200,9 @@ the local period at `v` by `v(u)` at a real place and by `v(u)²` at a complex p
 theorem localPeriod_variableChange (C : VariableChange K) :
     (C • W).localPeriod v = v C.u ^ v.mult * W.localPeriod v := by
   rcases v.isReal_or_isComplex with hv | hv
-  · rw [localPeriod_eq_realPeriod hv, localPeriod_eq_realPeriod hv, hv.mult_eq_one, pow_one,
-      ← map_variableChange, realPeriod_variableChange, VariableChange.map_u, Units.coe_map,
-      MonoidHom.coe_ofClass, ← Real.norm_eq_abs, norm_embedding_of_isReal]
-  · have h := covolume_variableChange_periodLattice (E := W.map v.embedding)
-      (C.map v.embedding)
-    simp only [map_variableChange, VariableChange.map_u, Units.coe_map, MonoidHom.coe_ofClass,
-      norm_embedding_eq] at h
-    rw [localPeriod_of_isComplex hv, localPeriod_of_isComplex hv, hv.mult_eq_two, h]
-    ring
-
-/-- **The scaling law at a real place**: a change of variables `C = (u, r, s, t)` multiplies the
-local period at a real place `v` by `|σ_v(u)|`. -/
-theorem localPeriod_variableChange_of_isReal (hv : v.IsReal) (C : VariableChange K) :
-    (C • W).localPeriod v = |v.embedding_of_isReal hv C.u| * W.localPeriod v := by
-  rw [localPeriod_variableChange, hv.mult_eq_one, pow_one, ← Real.norm_eq_abs,
-    norm_embedding_of_isReal]
-
-/-- **The scaling law at a complex place**: a change of variables `C = (u, r, s, t)` multiplies
-the local period at a complex place `v` by `‖σ_v(u)‖²`. -/
-theorem localPeriod_variableChange_of_isComplex (hv : v.IsComplex) (C : VariableChange K) :
-    (C • W).localPeriod v = ‖v.embedding C.u‖ ^ 2 * W.localPeriod v := by
-  rw [localPeriod_variableChange, hv.mult_eq_two, norm_embedding_eq]
+  · rw [localPeriod_variableChange_of_isReal hv, hv.mult_eq_one, pow_one, ← Real.norm_eq_abs,
+      norm_embedding_of_isReal]
+  · rw [localPeriod_variableChange_of_isComplex hv, hv.mult_eq_two, norm_embedding_eq]
 
 variable (W) in
 /-- **The product of the local periods under a change of variables**: over a number field, a
