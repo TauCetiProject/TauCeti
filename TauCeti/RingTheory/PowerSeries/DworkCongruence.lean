@@ -208,6 +208,12 @@ private lemma IsDworkCongruent.dvd_of_ne_one {p : ℕ} {ε : R} {α : ℕ → R}
     (p : R) ^ (t + 1) ∣ α (ν + j * p ^ t) - α ν := by
   simpa [ht] using hα t ν j
 
+/-- For `t = 1` the congruence carries the sign `ε ^ j`. -/
+private lemma IsDworkCongruent.dvd_one {p : ℕ} {ε : R} {α : ℕ → R}
+    (hα : IsDworkCongruent p ε α) (ν j : ℕ) :
+    (p : R) ^ 2 ∣ α (ν + j * p) - ε ^ j * α ν := by
+  simpa using hα 1 ν j
+
 private lemma isDworkCongruent_one (p : ℕ) : IsDworkCongruent p (1 : R) (fun _ ↦ 1) := by
   intro t ν j
   simp
@@ -241,8 +247,7 @@ private lemma IsDworkCongruent.section {p : ℕ} {ε : R} {α : ℕ → R}
   simp only [one_pow, ite_self, one_mul]
   rw [show p * (ν + j * p ^ t) + a = p * ν + a + j * p ^ (t + 1) by ring]
   rcases Nat.eq_zero_or_pos t with rfl | ht
-  · have h : (p : R) ^ 2 ∣ α (p * ν + a + j * p) - ε ^ j * α (p * ν + a) := by
-      simpa using hα 1 (p * ν + a) j
+  · have h := hα.dvd_one (p * ν + a) j
     rw [zero_add, pow_one, pow_one, show α (p * ν + a + j * p) - α (p * ν + a) =
       (α (p * ν + a + j * p) - ε ^ j * α (p * ν + a)) + (ε ^ j - 1) * α (p * ν + a) by ring]
     exact dvd_add ((dvd_pow_self _ two_ne_zero).trans h)
@@ -257,7 +262,7 @@ private lemma IsDworkCongruent.exists_section_sub {p : ℕ} (hpR : IsLeftRegular
     ∃ Z : ℕ → R, IsDworkCongruent p 1 Z ∧ ∀ n, α (p * n + a) - α 0 * ε ^ n = p * Z n := by
   have hdvd : ∀ n, (p : R) ∣ α (p * n + a) - α 0 * ε ^ n := by
     intro n
-    have h₁ : (p : R) ^ 2 ∣ α (a + n * p) - ε ^ n * α a := by simpa using hα 1 a n
+    have h₁ := hα.dvd_one a n
     rw [show α (p * n + a) - α 0 * ε ^ n =
       (α (a + n * p) - ε ^ n * α a) + ε ^ n * (α a - α 0) by
         rw [show p * n + a = a + n * p by ring]; ring]
@@ -279,8 +284,7 @@ private lemma IsDworkCongruent.exists_section_sub {p : ℕ} (hpR : IsLeftRegular
     ring
   rw [hmul]
   rcases Nat.eq_zero_or_pos t with rfl | ht
-  · have h₁ : (p : R) ^ 2 ∣ α (p * ν + a + j * p) - ε ^ j * α (p * ν + a) := by
-      simpa using hα 1 (p * ν + a) j
+  · have h₁ := hα.dvd_one (p * ν + a) j
     rw [zero_add, pow_one, pow_zero, mul_one, show α (p * ν + a + j * p) - α (p * ν + a) -
         α 0 * (ε ^ (ν + j) - ε ^ ν) = (α (p * ν + a + j * p) - ε ^ j * α (p * ν + a)) +
         (ε ^ j - 1) * (α (p * ν + a) - α 0 * ε ^ ν) by ring, hZ ν]
@@ -712,8 +716,7 @@ private lemma units_eq_pow (h2 : ¬IsUnit (2 : R)) (h2R : IsLeftRegular (2 : R))
     simp only [zero_mul, add_zero] at h
     rw [show ρ 0 - ((u 0 : ℤ) : R) * ρ 0 = -((((u 0 : ℤ) : R) - ((1 : ℤˣ) : ℤ)) * ρ 0) by
       push_cast; ring, dvd_neg, hρ.dvd_mul_right] at h
-    rw [pow_zero]
-    simpa [← neg_sub (((u 0 : ℤ) : R))] using h
+    rwa [pow_zero]
   | succ m ih =>
     refine units_eq_of_four_dvd h2 h2R ?_
     have h₁ := hc (m * 2) 1
