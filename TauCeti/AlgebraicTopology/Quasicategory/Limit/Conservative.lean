@@ -7,7 +7,6 @@ module
 
 public import TauCeti.AlgebraicTopology.Quasicategory.HomotopyCategory
 public import TauCeti.AlgebraicTopology.Quasicategory.Limit.Basic
-import TauCeti.AlgebraicTopology.Quasicategory.Slice
 
 /-!
 # Reflecting colimits along conservative functors
@@ -35,15 +34,6 @@ variable {X Y K : SSet.{u}}
 namespace coslice
 
 variable {p : K ⟶ X} {c d : (coslice p) _⦋0⦌}
-
-/-- A cocone receiving a comparison from a colimit is itself a colimit if and only if the
-map on cone points is an equivalence. -/
-theorem IsColimit.isColimit_iff_isEquivalence_map_π [Quasicategory X]
-    (hc : IsColimit p c) (e : Edge c d) :
-    IsColimit p d ↔ (e.map (π p)).IsEquivalence := by
-  rw [Edge.isEquivalence_map_iff_of_leftFibration]
-  exact ⟨fun hd ↦ hc.isEquivalence hd e,
-    fun he ↦ (isColimit_iff _).2 (he.isInitialVertex_iff.1 ((isColimit_iff _).1 hc))⟩
 
 /-- **Reflection of colimits by conservative functors.** Suppose a colimit cocone remains
 a colimit after applying a conservative functor and restricting along a map of diagram shapes.
