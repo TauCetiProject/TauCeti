@@ -12,7 +12,7 @@ public import TauCeti.Analysis.Matrix.TridiagonalToeplitz
 /-!
 # The finite modular data of type `A₁` at level `k`
 
-At level `k` put `ℓ = k + 2`. The `k + 1` labels `a = 0, …, k` carry the normalized sine matrix
+At level `k` put `ℓ = k + 2`. The `k + 1` labels `a = 0, ..., k` carry the normalized sine matrix
 `S a b = √(2 / ℓ) sin ((a + 1) (b + 1) π / ℓ)` and the ribbon twist
 `θ a = exp (π i a (a + 2) / (2 ℓ))`. The `T`-matrix of the inverse-twist convention has the
 diagonal entries `θ a⁻¹`.
@@ -33,7 +33,7 @@ diagonal entries `θ a⁻¹`.
 * `TauCeti.QuantumGroupModularData.normalizedS_square`: `S * S = 1`. All labels are self-dual,
   so the charge conjugation matrix is the identity. The proof reduces the statement to the
   orthogonality of the sine vectors, `TauCeti.sineVector_dotProduct`.
-* `TauCeti.QuantumGroupModularData.zero_lt_normalizedS_zero`: the entries of the unit row are
+* `TauCeti.QuantumGroupModularData.normalizedS_zero_pos`: the entries of the unit row are
   positive real numbers (`ComplexOrder`), so in particular nonzero.
 * `TauCeti.QuantumGroupModularData.twist_pow_eq_one`,
   `TauCeti.QuantumGroupModularData.inverseTwist_order`: `θ a ^ (4 ℓ) = 1` and
@@ -133,7 +133,7 @@ theorem normalizedS_square (k : ℕ) :
 open scoped ComplexOrder in
 /-- Every entry of the unit row of the normalized sine matrix is a positive real number, for the
 order `ComplexOrder` on `ℂ`. In particular the unit row has no zero entry. -/
-theorem zero_lt_normalizedS_zero (k : ℕ) (b : Labels k) : 0 < normalizedS k 0 b := by
+theorem normalizedS_zero_pos (k : ℕ) (b : Labels k) : 0 < normalizedS k 0 b := by
   have hb := pi_mul_succ_div_succ_mem_Ioo b
   have hs : 0 < sineVector (k + 1) 0 b := by
     rw [sineVector_apply, Fin.val_zero, Nat.cast_zero, zero_add, mul_one]
