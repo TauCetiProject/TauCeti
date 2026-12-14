@@ -111,6 +111,15 @@ theorem standardFormValueOneHom_apply
     I.standardFormValueOneHom κ hrel hconj g = I.standardFormValue κ g :=
   (rfl)
 
+/-- The value function on `GL_{n+1}(A, I)` is the restriction of the value function on
+`GL_{n+1}(A)` to the subgroup. -/
+theorem standardFormValueOneHom_eq_comp :
+    I.standardFormValueOneHom κ hrel hconj =
+      (⟨I.standardFormValue κ, standardFormValue_one κ hrel hconj⟩ :
+          OneHom (GL (Fin (n + 1)) A) C).comp
+        (GeneralLinearGroup.map (n := Fin (n + 1)) (Ideal.Quotient.mk I)).ker.subtype.toOneHom :=
+  OneHom.ext fun _ ↦ (rfl)
+
 variable {I κ}
 
 /-! ### Matrices preserving the values -/
@@ -418,8 +427,9 @@ theorem mul_mul_inv_mem_leftMultipliers {g : GL (Fin (n + 1)) A}
     {h : (GeneralLinearGroup.map (n := Fin (n + 1)) (Ideal.Quotient.mk I)).ker}
     (hh : h ∈ (I.standardFormValueOneHom κ hrel hconj).leftMultipliers) :
     ⟨g * h * g⁻¹, (MonoidHom.normal_ker _).conj_mem _ h.property g⟩ ∈
-      (I.standardFormValueOneHom κ hrel hconj).leftMultipliers :=
-  OneHom.mul_mul_inv_mem_leftMultipliers_comp_subtype
+      (I.standardFormValueOneHom κ hrel hconj).leftMultipliers := by
+  rw [standardFormValueOneHom_eq_comp] at hh ⊢
+  exact OneHom.mul_mul_inv_mem_leftMultipliers_comp_subtype
     ⟨I.standardFormValue κ, standardFormValue_one κ hrel hconj⟩
     (Subgroup.le_normalizer_of_normal (Subgroup.mem_top g)) hg hh
 

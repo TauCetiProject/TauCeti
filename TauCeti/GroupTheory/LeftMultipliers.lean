@@ -189,6 +189,12 @@ theorem mul_mul_inv_mem_leftMultipliers_comp_subtype (f : OneHom G C) {K : Subgr
     _ = f h * f x := by rw [hg, key, hginv]
     _ = f (g * h * g⁻¹) * f x := by rw [hg]
 
+/-- An element of the top subgroup is a left multiplier of the restriction of `f` to `⊤` exactly
+when it is a left multiplier of `f`. -/
+theorem mem_leftMultipliers_comp_subtype_top_iff (f : OneHom G C) {h : (⊤ : Subgroup G)} :
+    h ∈ (f.comp (⊤ : Subgroup G).subtype.toOneHom).leftMultipliers ↔ (h : G) ∈ f.leftMultipliers :=
+  ⟨fun hh x ↦ hh ⟨x, Subgroup.mem_top x⟩, fun hh x ↦ hh x⟩
+
 /-- The conjugation stabilizer of a map preserving `1` normalizes its left multipliers. -/
 theorem conjStabilizer_le_normalizer_leftMultipliers (f : OneHom G C) :
     conjStabilizer f ≤ Subgroup.normalizer (f.leftMultipliers : Set G) := by
@@ -196,10 +202,11 @@ theorem conjStabilizer_le_normalizer_leftMultipliers (f : OneHom G C) :
   -- `OneHom.mul_mul_inv_mem_leftMultipliers_comp_subtype`; the converse direction is the same
   -- statement for `g⁻¹`.
   have key {g h : G} (hg : g ∈ conjStabilizer f) (hh : h ∈ f.leftMultipliers) :
-      g * h * g⁻¹ ∈ f.leftMultipliers := fun x ↦
-    mul_mul_inv_mem_leftMultipliers_comp_subtype f (K := ⊤)
-      (Subgroup.le_normalizer_of_normal (Subgroup.mem_top g)) hg (h := ⟨h, Subgroup.mem_top h⟩)
-      (fun y ↦ hh y) ⟨x, Subgroup.mem_top x⟩
+      g * h * g⁻¹ ∈ f.leftMultipliers :=
+    (mem_leftMultipliers_comp_subtype_top_iff f (h := ⟨g * h * g⁻¹, Subgroup.mem_top _⟩)).1
+      (mul_mul_inv_mem_leftMultipliers_comp_subtype f (K := ⊤)
+        (Subgroup.le_normalizer_of_normal (Subgroup.mem_top g)) hg (h := ⟨h, Subgroup.mem_top h⟩)
+        ((mem_leftMultipliers_comp_subtype_top_iff f).2 hh))
   intro g hg h
   simp only [SetLike.mem_coe]
   refine ⟨key hg, fun hh ↦ ?_⟩
