@@ -69,6 +69,20 @@ theorem IsVertexCover.subset {C D : Set V(G)} (hC : G.IsVertexCover C) (hCD : C 
     G.IsVertexCover D :=
   fun _ _ _ he ↦ (hC he).imp (@hCD _) (@hCD _)
 
+/-- After deleting a vertex the set fails to cover exactly when some edge has no end
+on the remaining set. This includes a loop at the deleted vertex. -/
+theorem not_isVertexCover_sdiff_singleton_iff {C : Set V(G)}
+    (x : V(G)) :
+    ¬G.IsVertexCover (C \ {x}) ↔ ∃ e : E(G), ∀ y ∈ C, G.Inc e y → y = x := by
+  rw [isVertexCover_iff_forall_exists_inc, not_forall]
+  refine exists_congr fun e ↦ ?_
+  constructor
+  · intro h y hy he
+    by_contra hne
+    exact h ⟨y, ⟨hy, hne⟩, he⟩
+  · rintro h ⟨y, ⟨hy, hne⟩, he⟩
+    exact hne (h y hy he)
+
 /-- The set of all actual vertices is a vertex cover. -/
 @[simp]
 theorem isVertexCover_univ : G.IsVertexCover Set.univ :=
