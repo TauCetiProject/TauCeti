@@ -102,8 +102,8 @@ theorem map_cfcₙ_star_mul_self (hτ : ∀ x : B, τ (star x * x) = τ (x * sta
   rw [← h₁, ← hy₁, hτ, hy₂, h₂]
 
 /-- The trace of a power of the absolute value is unchanged by taking adjoints.
-This gives adjoint invariance of the gauge and its finite locus. After rewriting with
-`CFC.abs_nnrpow`, we apply `IsTrace.map_cfcₙ_star_mul_self` to `f(t) = t^(p/2)`. -/
+This consequence of `IsTrace.map_cfcₙ_star_mul_self` gives adjoint invariance of the gauge
+and its finite locus. -/
 theorem map_abs_nnrpow_star (hτ : ∀ x : B, τ (star x * x) = τ (x * star x))
     (p : ℝ≥0) (b : B) :
     τ (CFC.abs (star b) ^ p) = τ (CFC.abs b ^ p) := by

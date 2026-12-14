@@ -8,6 +8,8 @@ module
 public import Mathlib.Analysis.MeanInequalities
 public import TauCeti.Analysis.CStarAlgebra.Trace.Invariance
 public import TauCeti.Analysis.CStarAlgebra.Trace.LowerSemicontinuous
+public import TauCeti.Analysis.SpecialFunctions.ContinuousFunctionalCalculus.Rpow.Basic
+public import TauCeti.Analysis.SpecialFunctions.ContinuousFunctionalCalculus.Rpow.Isometric
 
 /-!
 # Trace gauges on C⋆-algebras
@@ -108,40 +110,10 @@ theorem traceGauge_eq_zero_iff (h₀ : τ 0 = 0) (hf : IsFaithful τ) (hp : 0 < 
 theorem zero_mem_traceIdeal (h₀ : τ 0 = 0) : (0 : B) ∈ traceIdeal τ p := by
   simp [mem_traceIdeal, CFC.zero_nnrpow, h₀]
 
-/-- Negation preserves the finite locus. -/
+/-- Negation preserves the gauge at every exponent. -/
 @[simp high]
-theorem neg_mem_traceIdeal_iff {b : B} : -b ∈ traceIdeal τ p ↔ b ∈ traceIdeal τ p := by
-  simp [mem_traceIdeal]
-
-end IsTrace
-
-/-- Nonnegative scalar multiplication commutes with positive powers on the positive cone. -/
-theorem _root_.CFC.smul_nnrpow (c : ℝ≥0) {x : B} (hx : 0 ≤ x) (hp : 0 < p) :
-    (c • x) ^ p = (c ^ (p : ℝ)) • x ^ p := by
-  have h0 : NNReal.nnrpow 0 p = 0 := NNReal.zero_rpow (by positivity : (p : ℝ) ≠ 0)
-  rw [CFC.nnrpow_def, CFC.nnrpow_def,
-    ← cfcₙ_comp_const_mul _ _ _ (NNReal.continuous_nnrpow_const p).continuousOn h0 hx,
-    ← cfcₙ_const_mul _ _ _ (NNReal.continuous_nnrpow_const p).continuousOn h0]
-  exact cfcₙ_congr fun t _ ↦ NNReal.mul_rpow
-
-/-- Higher powers of a positive element are bounded by lower powers scaled by its norm. -/
-theorem _root_.CFC.nnrpow_le_nnNorm_rpow_smul {x : B} (hx : 0 ≤ x)
-    (hp : 0 < p) (hpq : p ≤ q) :
-    x ^ q ≤ (‖x‖₊ ^ ((q : ℝ) - p)) • x ^ p := by
-  rcases hpq.eq_or_lt with rfl | h
-  · simp
-  have hd := tsub_pos_of_lt h
-  have hh := half_pos hp
-  have he : p / 2 + (q - p) + p / 2 = q := by
-    rw [add_right_comm, add_halves, add_tsub_cancel_of_le hpq]
-  have hb := CStarAlgebra.star_left_conjugate_le_norm_smul (x ^ (p / 2)) (x ^ (q - p))
-  rw [(CFC.nnrpow_nonneg (a := x) (x := p / 2)).isSelfAdjoint.star_eq,
-    ← CFC.nnrpow_add hh hd, ← CFC.nnrpow_add (add_pos hh hd) hh, he,
-    ← CFC.nnrpow_add hh hh, add_halves, ← coe_nnNorm, CFC.nnNorm_nnrPow x hd hx,
-    NNReal.coe_sub hpq] at hb
-  exact hb
-
-namespace IsTrace
+theorem traceGauge_neg (b : B) : traceGauge τ p (-b) = traceGauge τ p b := by
+  simp [traceGauge_def]
 
 variable (hsmul : ∀ c : ℝ≥0, ∀ ⦃x : B⦄, 0 ≤ x → τ ((c : ℝ) • x) = c * τ x)
 
@@ -151,13 +123,15 @@ include hsmul
 theorem traceGauge_smul (hp : 0 < p) (c : ℂ) (b : B) :
     traceGauge τ p (c • b) = ‖c‖ₑ * traceGauge τ p b := by
   rw [traceGauge_def, traceGauge_def, CFC.abs_smul, ← coe_nnNorm, ← NNReal.smul_def,
-    CFC.smul_nnrpow _ (CFC.abs_nonneg b) hp, NNReal.smul_def, hsmul _ CFC.nnrpow_nonneg,
+    CFC.smul_nnrpow _ (CFC.abs_nonneg b), NNReal.smul_def, hsmul _ CFC.nnrpow_nonneg,
     ENNReal.coe_rpow_of_nonneg _ (by positivity), ENNReal.mul_rpow_of_nonneg _ _ (by positivity),
     ENNReal.rpow_rpow_inv (by positivity), eNorm_eq_nnNorm]
 
 /-- The finite locus is closed under complex scalar multiplication. -/
-theorem smul_mem_traceIdeal (hp : 0 < p) (c : ℂ) {b : B} (hb : b ∈ traceIdeal τ p) :
+theorem smul_mem_traceIdeal (c : ℂ) {b : B} (hb : b ∈ traceIdeal τ p) :
     c • b ∈ traceIdeal τ p := by
+  rcases eq_zero_or_pos p with rfl | hp
+  · simpa using hb
   rw [← traceGauge_lt_top_iff hp, traceGauge_smul hsmul hp]
   exact ENNReal.mul_lt_top (by finiteness) ((traceGauge_lt_top_iff hp).mpr hb)
 
@@ -170,7 +144,7 @@ theorem map_abs_nnrpow_le (hp : 0 < p) (hpq : p ≤ q) (b : B) :
     τ (CFC.abs b ^ q) ≤ (‖b‖₊ : ℝ≥0∞) ^ ((q : ℝ) - p) * τ (CFC.abs b ^ p) := by
   have hn : ‖CFC.abs b‖₊ = ‖b‖₊ := NNReal.eq (by rw [coe_nnNorm, coe_nnNorm, CFC.norm_abs])
   rw [← ENNReal.coe_rpow_of_nonneg _ (sub_nonneg.mpr hpq : 0 ≤ (q : ℝ) - p),
-    ← hsmul _ CFC.nnrpow_nonneg, ← hn]
+    ← hsmul _ CFC.nnrpow_nonneg, ← NNReal.smul_def, ← hn]
   exact hmono CFC.nnrpow_nonneg (CFC.nnrpow_le_nnNorm_rpow_smul (CFC.abs_nonneg b) hp hpq)
 
 /-- Trace ideals increase with the positive exponent. -/

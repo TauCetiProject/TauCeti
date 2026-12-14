@@ -36,6 +36,21 @@ end TauCeti
 
 namespace CFC
 
+variable {B : Type*} [PartialOrder B] [NonUnitalRing B] [TopologicalSpace B] [StarRing B]
+  [Module ℝ B] [SMulCommClass ℝ B B] [IsScalarTower ℝ B B] [StarOrderedRing B]
+  [NonUnitalContinuousFunctionalCalculus ℝ B IsSelfAdjoint] [IsSemitopologicalRing B] [T2Space B]
+
+/-- Taking the `p`-th power of a nonnegative multiple raises the scalar to the `p`-th power. -/
+theorem smul_nnrpow {p : ℝ≥0} (c : ℝ≥0) {x : B} (hx : 0 ≤ x) :
+    (c • x) ^ p = (c ^ (p : ℝ)) • x ^ p := by
+  rcases eq_zero_or_pos p with rfl | hp
+  · simp
+  have h0 : NNReal.nnrpow 0 p = 0 := NNReal.zero_rpow (by positivity : (p : ℝ) ≠ 0)
+  rw [CFC.nnrpow_def, CFC.nnrpow_def,
+    ← cfcₙ_comp_const_mul _ _ _ (NNReal.continuous_nnrpow_const p).continuousOn h0 hx,
+    ← cfcₙ_const_mul _ _ _ (NNReal.continuous_nnrpow_const p).continuousOn h0]
+  exact cfcₙ_congr fun t _ ↦ NNReal.mul_rpow
+
 variable {A : Type*} [PartialOrder A] [Ring A] [StarRing A] [TopologicalSpace A]
   [StarOrderedRing A] [Algebra ℝ A] [ContinuousFunctionalCalculus ℝ A IsSelfAdjoint]
 
