@@ -411,6 +411,21 @@ theorem exists_forall_one_le_translate_scale_mul_sqrt_cylindricalWeight (c : ℝ
   have hs := (positiveEndBandChart inf).scale_pos ζ
   nlinarith [Real.two_le_pi]
 
+/-- The chart `ζ ↦ φ'_q(ζ) + v` of the translate by `v` of the band chart of the end `q` is
+smooth. -/
+theorem contDiff_positiveEndBandChart_translate_chart (q : Puncture) (v : ℝ × ℝ)
+    {n : WithTop ℕ∞} : ContDiff ℝ n ((positiveEndBandChart q).translate v).chart := by
+  rw [positiveEndBandChart_translate_chart]
+  exact (contDiff_positiveEndChart q n).add contDiff_const
+
+/-- **The translate by `v` of the output end band chart leaves every compact set** of the plane as
+`s → +∞`, since its chart is `ζ ↦ φ'_∞(ζ) + v`. -/
+theorem exists_forall_le_fst_positiveEndBandChart_inf_translate_chart_notMem (v : ℝ × ℝ)
+    {K : Set (ℝ × ℝ)} (hK : IsCompact K) :
+    ∃ N, ∀ ζ : ℝ × ℝ, N ≤ ζ.1 → ((positiveEndBandChart inf).translate v).chart ζ ∉ K := by
+  simpa only [positiveEndBandChart_translate_chart] using
+    exists_forall_le_fst_positiveEndChart_inf_add_notMem v hK
+
 end Floer
 
 namespace SymplecticForm
@@ -1167,15 +1182,10 @@ theorem eventually_isFredholm_and_index_floerConformalSobolevOperator_preglueAff
     isFredholm_and_index_jetOperator_endModelRotation_comp inf hRot hRot' hFv hDv
   -- The index additivity of the linear gluing along the recentred chart, whose chart is `C²`.
   set Φc := (positiveEndBandChart inf).translate (c, 0)
-  have hφ : ContDiff ℝ 2 Φc.chart := by
-    rw [show Φc.chart = fun ζ ↦ (positiveEndBandChart inf).chart ζ + (c, 0) from
-      funext (ConformalBandChart.translate_chart _ _)]
-    exact (contDiff_positiveEndBandChart_chart inf).add contDiff_const
   obtain ⟨δ, hδ, R₀, hglue⟩ := Φc.exists_forall_ge_isFredholm_and_index_jetOperator_endGluing_eq
-    (Tr := Tr) (a := max 3 a) measurable_cylindricalWeight hφ
-    (fun _ _ hK ↦ by
-      simpa only [Φc, ConformalBandChart.translate_chart, positiveEndBandChart_chart] using
-        exists_forall_le_fst_positiveEndChart_inf_add_notMem (c, 0) hK) hTr hβN
+    (Tr := Tr) (a := max 3 a) measurable_cylindricalWeight
+    (contDiff_positiveEndBandChart_translate_chart inf (c, 0))
+    (fun _ _ ↦ exists_forall_le_fst_positiveEndBandChart_inf_translate_chart_notMem (c, 0)) hTr hβN
     hτ (fun ζ hζ ↦ hβ1 ζ (le_of_max_le_left hζ)) (fun ζ hζ ↦ hρ ζ (le_of_max_le_right hζ)) hM
     hN hMGc hNG hDu hDv' B
   filter_upwards [hglued δ hδ, eventually_ge_atTop R₀] with R ⟨hM', hMB, hcore, hend⟩ hR

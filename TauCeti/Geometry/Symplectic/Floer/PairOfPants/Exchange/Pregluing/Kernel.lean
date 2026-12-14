@@ -190,15 +190,10 @@ theorem eventually_forall_projKerOfRightInverse_endPreglue_bijective_preglueAffi
   -- The gluing isomorphism of the kernels along the recentred chart, whose chart is `C²`, for the
   -- coefficient fields of `D_u`, of the cylinder piece and of `D_{w_R}`.
   set Φc := (positiveEndBandChart inf).translate (c, 0)
-  have hφ : ContDiff ℝ 2 Φc.chart := by
-    rw [show Φc.chart = fun ζ ↦ (positiveEndBandChart inf).chart ζ + (c, 0) from
-      funext (ConformalBandChart.translate_chart _ _)]
-    exact (contDiff_positiveEndBandChart_chart inf).add contDiff_const
   obtain ⟨δ, hδ, R₀, hbij⟩ := Φc.exists_forall_ge_forall_projKerOfRightInverse_endPreglue_bijective
-    (a := max a a') measurable_cylindricalWeight hφ
-    (fun _ _ hK ↦ by
-      simpa only [Φc, ConformalBandChart.translate_chart, positiveEndBandChart_chart] using
-        exists_forall_le_fst_positiveEndChart_inf_add_notMem (c, 0) hK) hTr hβN
+    (a := max a a') measurable_cylindricalWeight
+    (contDiff_positiveEndBandChart_translate_chart inf (c, 0))
+    (fun _ _ ↦ exists_forall_le_fst_positiveEndBandChart_inf_translate_chart_notMem (c, 0)) hTr hβN
     hτ (fun ζ hζ ↦ hβ1 ζ (le_of_max_le_left hζ)) (fun ζ hζ ↦ hρ ζ (le_of_max_le_right hζ)) hM hN
     hMG hNG hQu (jetOperator_comp_comp_operatorMultiplication_eq_id hRot hRot' hFv
       (.of_forall fun ζ ↦ endModelRotation_comp_endModelRotation_neg inf _ ζ) hQv) B C₁
