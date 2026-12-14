@@ -11,8 +11,8 @@ public import Mathlib.RingTheory.Polynomial.Dickson
 # The explicit formula for Dickson polynomials of the first kind
 
 The Dickson polynomial of the first kind `D_n(x, a) = dickson 1 a n` has the explicit expansion
-`D_n(x, a) = ∑_{i ≤ n / 2} n / (n - i) * C(n - i, i) * (-a) ^ i * x ^ (n - 2 i)` for `n ≠ 0`.
-The coefficient `n / (n - i) * C(n - i, i)` is a natural number, `dicksonCoeff n i`. At `n = 0`
+`D_n(x, a) = ∑_{i ≤ n / 2} (n * C(n - i, i)) / (n - i) * (-a) ^ i * x ^ (n - 2 i)` for `n ≠ 0`.
+The coefficient `(n * C(n - i, i)) / (n - i)` is a natural number, `dicksonCoeff n i`. At `n = 0`
 the formula fails over `ℤ`: `D_0 = 2`, while the sum is `dicksonCoeff 0 0 = 0`.
 
 ## Main definitions
@@ -48,7 +48,7 @@ namespace TauCeti
 
 /-! ### The coefficients -/
 
-/-- The coefficient `n / (n - i) * C(n - i, i)` of `(-a) ^ i * X ^ (n - 2 * i)` in the Dickson
+/-- The coefficient `(n * C(n - i, i)) / (n - i)` of `(-a) ^ i * X ^ (n - 2 * i)` in the Dickson
 polynomial `dickson 1 a n`, as a quotient of natural numbers. The quotient is exact
 (`sub_mul_dicksonCoeff`). -/
 def dicksonCoeff (n i : ℕ) : ℕ :=
@@ -70,11 +70,13 @@ theorem dicksonCoeff_zero_right {n : ℕ} (hn : n ≠ 0) : dicksonCoeff n 0 = 1 
     Nat.div_self (Nat.pos_of_ne_zero hn)]
 
 /-- `dicksonCoeff n i` vanishes for `n < 2 * i`, where `C(n - i, i) = 0`. -/
+@[simp]
 theorem dicksonCoeff_eq_zero_of_lt {n i : ℕ} (h : n < 2 * i) : dicksonCoeff n i = 0 := by
   rw [dicksonCoeff_def, Nat.choose_eq_zero_of_lt (by omega), mul_zero, Nat.zero_div]
 
 /-- The closed form of `dicksonCoeff n (i + 1)` with two binomial coefficients, for
-`n = m + i + 2`: `n / (n - i - 1) * C(n - i - 1, i + 1) = C(n - i - 1, i + 1) + C(n - i - 2, i)`. -/
+`n = m + i + 2`:
+`(n * C(n - i - 1, i + 1)) / (n - i - 1) = C(n - i - 1, i + 1) + C(n - i - 2, i)`. -/
 theorem dicksonCoeff_eq_choose_add_choose (m i : ℕ) :
     dicksonCoeff (m + i + 2) (i + 1) = (m + 1).choose (i + 1) + m.choose i := by
   have hsub : m + i + 2 - (i + 1) = m + 1 := by omega
