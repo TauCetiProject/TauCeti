@@ -13,6 +13,7 @@ public import Mathlib.Topology.Algebra.Module.ContinuousLinearMap.Invertible
 
 The Newton map `TauCeti.newtonMap` uses `fderiv` and `ContinuousLinearMap.inverse`
 to correct a point. It fixes zeros of the function and points with noninvertible derivative.
+The correction it subtracts is the Newton direction `TauCeti.newtonDir`.
 The sequence `TauCeti.newtonSeq` iterates this map from a specified starting point.
 -/
 
@@ -33,6 +34,41 @@ noncomputable def newtonMap (f : E → F) (x : E) : E :=
 /-- The formula for one Newton step at `x` in terms of the inverse derivative. -/
 theorem newtonMap_def (f : E → F) (x : E) : newtonMap f x = x - (fderiv ℝ f x).inverse (f x) :=
   newtonMap.eq_def f x
+
+/-- The Newton direction `d = Df(x)⁻¹ f(x)`; it is `0` where `Df(x)` is not invertible. -/
+noncomputable def newtonDir (f : E → F) (x : E) : E :=
+  (fderiv ℝ f x).inverse (f x)
+
+/-- The Newton direction in terms of the inverse derivative. -/
+theorem newtonDir_def (f : E → F) (x : E) : newtonDir f x = (fderiv ℝ f x).inverse (f x) :=
+  newtonDir.eq_def f x
+
+/-- The undamped Newton step is the step along the Newton direction. -/
+theorem newtonMap_eq_sub_newtonDir (f : E → F) (x : E) : newtonMap f x = x - newtonDir f x := by
+  rw [newtonMap_def, newtonDir_def]
+
+/-- The Newton direction is `0` where `fderiv ℝ f x` is not invertible. -/
+@[simp] theorem newtonDir_of_not_isInvertible {f : E → F} {x : E}
+    (h : ¬ (fderiv ℝ f x).IsInvertible) : newtonDir f x = 0 := by
+  rw [newtonDir_def, ContinuousLinearMap.inverse_of_not_isInvertible h, zero_apply]
+
+/-- The Newton direction is `0` at a zero of `f`. -/
+@[simp] theorem newtonDir_of_eq_zero {f : E → F} {x : E} (h : f x = 0) : newtonDir f x = 0 := by
+  rw [newtonDir_def, h, map_zero]
+
+/-- Where `fderiv ℝ f x` is invertible, it maps the Newton direction to `f x`. -/
+theorem fderiv_apply_newtonDir {f : E → F} {x : E} (h : (fderiv ℝ f x).IsInvertible) :
+    fderiv ℝ f x (newtonDir f x) = f x := by
+  rw [newtonDir_def, h.self_apply_inverse]
+
+/-- A nonzero Newton direction forces `fderiv ℝ f x` to be invertible. -/
+theorem isInvertible_of_newtonDir_ne_zero {f : E → F} {x : E} (h : newtonDir f x ≠ 0) :
+    (fderiv ℝ f x).IsInvertible :=
+  not_not.1 (mt newtonDir_of_not_isInvertible h)
+
+/-- A nonzero Newton direction forces `f x ≠ 0`. -/
+theorem ne_zero_of_newtonDir_ne_zero {f : E → F} {x : E} (h : newtonDir f x ≠ 0) : f x ≠ 0 :=
+  mt newtonDir_of_eq_zero h
 
 /-- The Newton sequence from `x₀` evaluates the `n`-th iterate of `newtonMap f` at `x₀`. -/
 noncomputable def newtonSeq (f : E → F) (x₀ : E) (n : ℕ) : E :=
