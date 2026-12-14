@@ -51,14 +51,6 @@ open Filter MeasureTheory ProbabilityTheory Set Topology
 
 namespace TauCeti
 
-/-- The `k`-th factor of `∏ j, (if j = k then a j else b j)` is `a k`, and every other one is
-`b j`. -/
-private lemma prod_ite_eq_mul_prod_erase {ι : Type*} [Fintype ι] [DecidableEq ι] {M : Type*}
-    [CommMonoid M] (a b : ι → M) (k : ι) :
-    ∏ j, (if j = k then a j else b j) = a k * ∏ j ∈ Finset.univ.erase k, b j := by
-  rw [← Finset.mul_prod_erase _ _ (Finset.mem_univ k), ite_eq_left rfl,
-    Finset.prod_congr rfl fun j hj ↦ ite_eq_right (Finset.ne_of_mem_erase hj)]
-
 /-- When `G i ≤ 1 / 2` for one index `i`, the probability that exactly one of independent events
 of probabilities `1 - G j` occurs is at least the probability that none occurs. -/
 private lemma prod_le_sum_prod_ite {ι : Type*} [Fintype ι] [DecidableEq ι] {G : ι → ℝ}
@@ -67,7 +59,8 @@ private lemma prod_le_sum_prod_ite {ι : Type*} [Fintype ι] [DecidableEq ι] {G
   have hnonneg (k : ι) : 0 ≤ ∏ j, (if j = k then 1 - G j else G j) :=
     Finset.prod_nonneg fun j _ ↦ by split_ifs <;> linarith [h0 j, h1 j]
   refine le_trans ?_ (Finset.single_le_sum (fun k _ ↦ hnonneg k) (Finset.mem_univ i))
-  rw [prod_ite_eq_mul_prod_erase, ← Finset.mul_prod_erase _ _ (Finset.mem_univ i)]
+  rw [Finset.prod_ite, Finset.filter_eq', Finset.filter_ne', ite_eq_left (Finset.mem_univ i),
+    Finset.prod_singleton, ← Finset.mul_prod_erase _ _ (Finset.mem_univ i)]
   exact mul_le_mul_of_nonneg_right (by linarith) (Finset.prod_nonneg fun j _ ↦ h0 j)
 
 /-- **The level.** For continuous functions `G i` with values in `[0, 1]`, all tending to `1` at
@@ -91,14 +84,15 @@ private lemma exists_level {ι : Type*} [Fintype ι] [DecidableEq ι]
   -- `h` is nonnegative wherever some `G i` is at most `1 / 2`.
   have hpos (z : ℝ) (i : ι) (hi : G i z ≤ 1 / 2) : 0 ≤ h z :=
     sub_nonneg.2 (prod_le_sum_prod_ite (h0 · z) (h1 · z) hi)
+  -- Each factor of each term of the sum tends to its value at `G j = 1`.
+  have hfac (k j : ι) : Tendsto (fun z ↦ if j = k then 1 - G j z else G j z) atTop
+      (𝓝 (if j = k then 1 - 1 else 1)) := by
+    split_ifs
+    exacts [tendsto_const_nhds.sub (htop j), htop j]
   -- `h` tends to `-1` at `+∞`.
   have hlim : Tendsto h atTop (𝓝 (-1)) := by
     have := (tendsto_finsetSum Finset.univ fun k _ ↦ tendsto_finsetProd Finset.univ
-      fun j _ ↦ (show Tendsto (fun z ↦ if j = k then 1 - G j z else G j z) atTop
-        (𝓝 (if j = k then 1 - 1 else 1)) by
-          split_ifs
-          exacts [tendsto_const_nhds.sub (htop j), htop j])).sub
-      (tendsto_finsetProd Finset.univ fun j _ ↦ htop j)
+      fun j _ ↦ hfac k j).sub (tendsto_finsetProd Finset.univ fun j _ ↦ htop j)
     simpa using this
   set S := {z | 0 ≤ h z}
   obtain ⟨z₀, hz₀⟩ :=
@@ -132,7 +126,8 @@ private lemma pow_le_prod_of_sum_prod_ite_eq {ι : Type*} [Fintype ι] [Decidabl
   have hP : 0 < ∏ j, g j := Finset.prod_pos fun j _ ↦ hg j
   -- Each term of the sum is the odds of `k` times the product.
   have hterm (k : ι) : ∏ j, (if j = k then 1 - g j else g j) = (1 / g k - 1) * ∏ j, g j := by
-    rw [prod_ite_eq_mul_prod_erase, ← Finset.mul_prod_erase _ g (Finset.mem_univ k), ← mul_assoc]
+    rw [Finset.prod_ite, Finset.filter_eq', Finset.filter_ne', ite_eq_left (Finset.mem_univ k),
+      Finset.prod_singleton, ← Finset.mul_prod_erase _ g (Finset.mem_univ k), ← mul_assoc]
     congr 1
     field_simp [(hg k).ne']
   simp_rw [hterm, ← Finset.sum_mul] at h
