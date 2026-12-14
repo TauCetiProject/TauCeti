@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Distribution.TestFunction
 public import TauCeti.Analysis.Distribution.TestFunction.Basic
 import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
 import TauCeti.Analysis.Calculus.ContDiff.Cutoff
+import TauCeti.Analysis.Distribution.TestFunction.Postcomp
 
 /-!
 # Finite localization of test functions
@@ -24,8 +25,8 @@ map on test functions that vanishes locally vanishes globally, even without cont
 
 Given a neighbourhood `W` of the support of a test `φ`, one can choose a cutoff equal to one
 near its support whose own support still has `W` as a neighbourhood
-(`TestFunction.exists_cutoff_of_mem_nhdsSet_tsupport`). Two tests on `Ω` have a common cutoff
-equal to one near the union of their supports
+(`TestFunction.exists_cutoff_of_mem_nhdsSet_tsupport`). Two tests on `Ω` of possibly different
+orders have a common cutoff of any order equal to one near the union of their supports
 (`TestFunction.exists_eventually_eq_one_nhdsSet_tsupport_union`). A family of tests on different
 open sets admits a family of cutoffs equal to one on the respective supports
 (`TestFunction.exists_forall_eq_one_of_mem_tsupport`). These results hold in infinite dimension
@@ -46,9 +47,9 @@ constructions give tests on `Ω` supported in `W`, even when `W` extends outside
 If a `C^n` function `φ` is nonzero throughout the closed support of a test function `ψ`, then
 `ψ / φ` is itself a test function, even if `φ` has noncompact support
 (`TestFunction.exists_eq_mul_of_tsupport_subset_support`). The quotient vanishes near each zero
-of `φ`, so it is `C^n` even there (`ContDiff.mul_inv_of_forall_notMem_tsupport`). Applying this
-to a cutoff supported where `φ` is nonzero gives a test-function multiple of `φ` equal to one
-near any prescribed point where `φ` does not vanish
+of `φ`, so it is `C^n` even there (`ContDiff.mul_inv_of_forall_notMem_tsupport`). If `φ` is
+itself a test function and `φ x ≠ 0`, applying this to a cutoff supported where `φ` is nonzero
+gives a test-function multiple of `φ` equal to one near `x`
 (`TestFunction.exists_eventually_eq_one_and_mul_eq`).
 
 Multiplication by a `C^n` scalar function `χ : E → 𝕜` whose closed support meets `Ω` only inside
@@ -86,18 +87,22 @@ noncomputable def cutoffCLM (hχ : ContDiff ℝ n χ) (hχU : tsupport χ ∩ Ω
   -- The norm is nontrivial because the real scalars embed isometrically.
   letI : NontriviallyNormedField 𝕜 :=
     { non_trivial := ⟨algebraMap ℝ 𝕜 2, by rw [norm_algebraMap]; norm_num⟩ }
-  TestFunction.limitCLM 𝕜
-    (fun φ ↦ ⟨fun x ↦ χ x • φ x, hχ.smul φ.contDiff, φ.hasCompactSupport.smul_left,
+  letI product (φ : 𝓓^{n}(Ω, F)) : 𝓓^{n}(U, F) :=
+    ⟨fun x ↦ χ x • φ x, hχ.smul φ.contDiff, φ.hasCompactSupport.smul_left,
       (subset_inter (tsupport_smul_subset_left _ _) (tsupport_smul_subset_right _ _)).trans <|
-        (inter_subset_inter_right _ φ.tsupport_subset).trans hχU⟩)
+        (inter_subset_inter_right _ φ.tsupport_subset).trans hχU⟩
+  -- On tests supported in `K`, the product is supported in `K ∩ tsupport χ`, which lies in `U`.
+  letI K' (K : Compacts E) : Compacts E :=
+    ⟨K ∩ tsupport χ, K.isCompact.inter_right (isClosed_tsupport χ)⟩
+  haveI hK'U (K : Compacts E) (hKΩ : (K : Set E) ⊆ Ω) : (K' K : Set E) ⊆ U :=
+    fun _ hx ↦ hχU ⟨hx.2, hKΩ hx.1⟩
+  haveI hsupp {K : Compacts E} (f : 𝓓^{n}_{K}(E, F)) :
+      Function.support (fun x ↦ χ x • f x) ⊆ (K' K : Set E) :=
+    fun _ hx ↦ ⟨f.support_subset (Function.support_smul_subset_right _ _ hx),
+      subset_tsupport _ (Function.support_smul_subset_left _ _ hx)⟩
+  TestFunction.limitCLM 𝕜 product
     (fun K hKΩ ↦
-      -- On tests supported in `K`, the product is supported in the compact set `K ∩ tsupport χ`,
-      -- which lies in `U`. Its structure maps are those of the product in `𝓓^{n}_{K}(E, F)`.
-      letI K' : Compacts E := ⟨K ∩ tsupport χ, K.isCompact.inter_right (isClosed_tsupport χ)⟩
-      haveI hsupp (f : 𝓓^{n}_{K}(E, F)) : Function.support (fun x ↦ χ x • f x) ⊆ (K' : Set E) :=
-        fun _ hx ↦ ⟨f.support_subset (Function.support_smul_subset_right _ _ hx),
-          subset_tsupport _ (Function.support_smul_subset_left _ _ hx)⟩
-      letI M : 𝓓^{n}_{K}(E, F) →L[𝕜] 𝓓^{n}_{K'}(E, F) :=
+      letI M : 𝓓^{n}_{K}(E, F) →L[𝕜] 𝓓^{n}_{K' K}(E, F) :=
         { toFun f := .of_support_subset (hχ.smul f.contDiff) (hsupp f)
           map_add' f g := by ext; simp [ContDiffMapSupportedIn.coe_of_support_subset, smul_add]
           map_smul' c f := by
@@ -112,20 +117,15 @@ noncomputable def cutoffCLM (hχ : ContDiff ℝ n χ) (hχU : tsupport χ ∩ Ω
               funext <| ContDiffMapSupportedIn.coe_of_support_subset _ _
             ext x : 1
             simp [ContDiffMapSupportedIn.structureMapCLM_apply, hf] }
-      ofSupportedInCLM 𝕜 (K := K') (fun _ hx ↦ hχU ⟨hx.2, hKΩ hx.1⟩) ∘L M)
-    (fun _ _ _ ↦ by
-      ext x
-      simp only [coe_ofSupportedIn, coe_mk, ContinuousLinearMap.comp_apply,
-        ContinuousLinearMap.coe_mk', LinearMap.coe_mk, AddHom.coe_mk]
-      -- Evaluate the inclusion from `K ∩ tsupport χ` and the product on that compact set.
-      symm
-      erw [coe_ofSupportedInCLM, coe_ofSupportedIn, ContDiffMapSupportedIn.coe_of_support_subset,
-        Pi.smul_apply])
+      ofSupportedInCLM 𝕜 (hK'U K hKΩ) ∘L M)
+    (fun K hKΩ f ↦
+      (ofSupportedInCLM_of_support_subset 𝕜 (hK'U K hKΩ)
+        (product (ofSupportedIn hKΩ f)) (hsupp f)).symm)
 
 @[simp]
 theorem cutoffCLM_apply (hχ : ContDiff ℝ n χ) (hχU : tsupport χ ∩ Ω ⊆ U) (φ : 𝓓^{n}(Ω, F))
     (x : E) : cutoffCLM hχ hχU φ x = χ x • φ x := by
-  rw [cutoffCLM, limitCLM_apply, coe_mk]
+  erw [cutoffCLM, limitCLM_apply, coe_mk]
 
 /-- Multiplying by a cutoff does not enlarge the support of a test function. -/
 theorem tsupport_cutoffCLM_subset (hχ : ContDiff ℝ n χ) (hχU : tsupport χ ∩ Ω ⊆ U)
@@ -220,9 +220,9 @@ theorem exists_eventually_eq_one_tsupport_subset {𝕜 : Type*} [NormedAddCommGr
     [NormedSpace ℝ 𝕜] [One 𝕜] {K W : Set E} (hK : IsCompact K) (hKW : W ∈ 𝓝ˢ K) (hKΩ : K ⊆ Ω) :
     ∃ χ : 𝓓^{n}(Ω, 𝕜), (∀ᶠ x in 𝓝ˢ K, χ x = 1) ∧ tsupport χ ⊆ W := by
   obtain ⟨χ, -, hχ1, hχW⟩ := exists_cutoff_tsupport_subset (n := n) hK hKW hKΩ
-  have hs : tsupport (fun y ↦ χ y • (1 : 𝕜)) ⊆ tsupport χ := tsupport_smul_subset_left χ _
-  exact ⟨⟨fun y ↦ χ y • (1 : 𝕜), χ.contDiff.smul contDiff_const, χ.hasCompactSupport.smul_right,
-    hs.trans χ.tsupport_subset⟩, hχ1.mono fun x hx ↦ by simp [hx], hs.trans hχW⟩
+  let L := ContinuousLinearMap.toSpanSingleton ℝ (1 : 𝕜)
+  exact ⟨postcompCLM L χ, hχ1.mono fun x hx ↦ by simp [L, hx],
+    (tsupport_postcompCLM_subset L χ).trans hχW⟩
 
 /-- Every compact subset of the domain has a test function with values in `[0, 1]` that is equal
 to one on a neighbourhood of it. -/
@@ -249,11 +249,11 @@ theorem exists_opens_le_forall_eq_one {x : E} (hx : x ∈ Ω) :
 in a given neighbourhood of it. -/
 theorem exists_tsupport_subset_apply_eq {x : E} {s : Set E} (hs : s ∈ 𝓝 x) (hx : x ∈ Ω)
     (v : F) : ∃ φ : 𝓓^{n}(Ω, F), tsupport φ ⊆ s ∧ φ x = v := by
-  obtain ⟨u, hus, hu, hud, -, hux⟩ :=
-    exists_contDiff_tsupport_subset (n := n) (inter_mem hs (Ω.isOpen.mem_nhds hx))
-  have hsupp : tsupport (fun y ↦ u y • v) ⊆ s ∩ Ω := (tsupport_smul_subset_left _ _).trans hus
-  exact ⟨⟨fun y ↦ u y • v, hud.smul contDiff_const, hu.smul_right, hsupp.trans inter_subset_right⟩,
-    hsupp.trans inter_subset_left, by simp [hux]⟩
+  obtain ⟨χ, -, hχ, hχs⟩ := exists_cutoff_tsupport_subset (n := n) (isCompact_singleton (x := x))
+    (by rwa [nhdsSet_singleton]) (singleton_subset_iff.2 hx)
+  let L := ContinuousLinearMap.toSpanSingleton ℝ v
+  exact ⟨postcompCLM L χ, (tsupport_postcompCLM_subset L χ).trans hχs,
+    by simp [L, hχ.self_of_nhdsSet x rfl]⟩
 
 /-- Every point `x` of the domain has a test function equal to one on an open neighbourhood of `x`
 and supported in a given neighbourhood of `x`. -/
@@ -321,10 +321,10 @@ theorem exists_cutoff_of_mem_nhdsSet_tsupport {m : ℕ∞} (φ : 𝓓^{m}(Ω, F)
     exact ⟨χ, hχ01, hχ1, subset_interior_iff_mem_nhdsSet.1 hχW⟩
   · exact ⟨0, by simp [eq_zero_of_not_finiteDimensional φ hE]⟩
 
-/-- Two test functions on `Ω` have a common cutoff test function on `Ω` equal to one on a
-neighbourhood of the union of their supports. -/
+/-- Two test functions of arbitrary orders on `Ω` have a common cutoff of any order equal to one
+on a neighbourhood of the union of their supports. -/
 theorem exists_eventually_eq_one_nhdsSet_tsupport_union {G : Type*} [NormedAddCommGroup G]
-    [NormedSpace ℝ G] (φ : 𝓓^{n}(Ω, F)) (ψ : 𝓓^{n}(Ω, G)) :
+    [NormedSpace ℝ G] {m₁ m₂ : ℕ∞} (φ : 𝓓^{m₁}(Ω, F)) (ψ : 𝓓^{m₂}(Ω, G)) :
     ∃ χ : 𝓓^{n}(Ω, ℝ), ∀ᶠ x in 𝓝ˢ (tsupport φ ∪ tsupport ψ), χ x = 1 := by
   by_cases hE : FiniteDimensional ℝ E
   · exact (exists_eventually_eq_one (φ.hasCompactSupport.isCompact.union
@@ -350,9 +350,9 @@ theorem exists_eq_mul_of_tsupport_subset_support {𝕜 : Type*} [NormedField �
   have hzero (y : E) (hy : φ y = 0) : y ∉ tsupport ψ := fun hψ ↦ h hψ hy
   refine ⟨⟨fun y ↦ ψ y * (φ y)⁻¹, ψ.contDiff.mul_inv_of_forall_notMem_tsupport hφ hzero,
     ψ.hasCompactSupport.mul_right, tsupport_mul_subset_left.trans ψ.tsupport_subset⟩, fun y ↦ ?_⟩
-  by_cases hy : φ y = 0
-  · simp [hy, image_eq_zero_of_notMem_tsupport (hzero y hy)]
-  · simp [mul_left_comm (φ y), hy]
+  simpa only [coe_mk, div_eq_mul_inv] using
+    (mul_div_cancel_of_imp' (a := ψ y) (b := φ y) fun hy ↦
+      image_eq_zero_of_notMem_tsupport (hzero y hy)).symm
 
 /-- A test function `χ` nonzero at `x` has a test-function multiple equal to one near `x`. -/
 theorem exists_eventually_eq_one_and_mul_eq {𝕜 : Type*} [NormedField 𝕜] [NormedAlgebra ℝ 𝕜]

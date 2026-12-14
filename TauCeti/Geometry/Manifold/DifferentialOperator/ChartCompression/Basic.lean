@@ -212,7 +212,8 @@ theorem exists_tsupport_subset_source_and_eq_one
     (φ ψ : 𝓓(⟨e.target, e.open_target⟩, ℝ)) :
     ∃ ρ : C^∞⟮𝓘(ℝ, E), M; ℝ⟯, tsupport ρ ⊆ e.source ∧
       ∀ y ∈ tsupport φ ∪ tsupport ψ, ρ (e.symm y) = 1 := by
-  obtain ⟨χ, hχ⟩ := TestFunction.exists_eventually_eq_one_nhdsSet_tsupport_union φ ψ
+  obtain ⟨χ, hχ⟩ :=
+    TestFunction.exists_eventually_eq_one_nhdsSet_tsupport_union (n := ⊤) φ ψ
   refine ⟨e.cutoffPullback he χ 1, ?_, fun y hy ↦ ?_⟩
   · rw [tsupport_cutoffPullback_one]
     rintro _ ⟨y, hy, rfl⟩
@@ -444,7 +445,8 @@ theorem chartCompression_mem_differentialOperators
       C^∞⟮𝓘(ℝ, E), M; ℝ⟯ m) :
     e.chartCompression he φ ψ D ∈ differentialOperators ℝ C^∞⟮𝓘(ℝ, E), E; ℝ⟯
       C^∞⟮𝓘(ℝ, E), E; ℝ⟯ C^∞⟮𝓘(ℝ, E), E; ℝ⟯ m := by
-  obtain ⟨χ, hχ⟩ := TestFunction.exists_eventually_eq_one_nhdsSet_tsupport_union φ ψ
+  obtain ⟨χ, hχ⟩ :=
+    TestFunction.exists_eventually_eq_one_nhdsSet_tsupport_union (n := ⊤) φ ψ
   exact comp_comp_mem_differentialOperators
     (fun g ↦ ⟨_, smul_intertwining he hχ.self_of_nhdsSet g⟩) hD
 
@@ -506,7 +508,8 @@ theorem smoothPrincipalSymbol_chartCompressionDifferentialOperators
         (e.chartCompressionDifferentialOperators he φ ψ m D) η =
       φ x * ψ x * smoothPrincipalSymbol 𝓘(ℝ, E) (x := e.symm x)
         BoundarylessManifold.isInteriorPoint D (η.comp (mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) e (e.symm x))) := by
-  obtain ⟨χ, hχ⟩ := TestFunction.exists_eventually_eq_one_nhdsSet_tsupport_union φ ψ
+  obtain ⟨χ, hχ⟩ :=
+    TestFunction.exists_eventually_eq_one_nhdsSet_tsupport_union (n := ⊤) φ ψ
   obtain ⟨g, -, rfl⟩ := exists_contMDiffMap_mvfderiv_eq (I := 𝓘(ℝ, E)) x (0 : ℝ) η
   -- The `m`-fold commutator of the compression with `g` is the compression of the `m`-fold
   -- commutator `Q` of `D` with the pullback of `g`, an operator of order zero.

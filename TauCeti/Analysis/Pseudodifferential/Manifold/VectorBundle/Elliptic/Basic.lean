@@ -157,7 +157,8 @@ theorem coefficient_principal_apply_eq_sectionClassicalPrincipalSymbol
           ((innerSL ℝ η).comp (mvfderiv 𝓘(ℝ, CoordinateSpace n) e x)) (t.symm x v)) := by
   -- A function `ρ` on `M`, supported in the chart source, equal to `1` over the supports of `φ`
   -- and `ψ`, cuts off the frames of `E` and `F`.
-  obtain ⟨χ, hχ⟩ := TestFunction.exists_eventually_eq_one_nhdsSet_tsupport_union φ ψ
+  obtain ⟨χ, hχ⟩ :=
+    TestFunction.exists_eventually_eq_one_nhdsSet_tsupport_union (n := ⊤) φ ψ
   obtain ⟨ρ, hρs, hρχ⟩ := e.exists_tsupport_subset_eq_one he χ e.open_source
     (image_subset_iff.2 fun y hy ↦ e.map_target (χ.tsupport_subset hy))
   have hρ (y : CoordinateSpace n) (hy : y ∈ tsupport φ ∪ tsupport ψ) : ρ (e.symm y) = 1 :=
