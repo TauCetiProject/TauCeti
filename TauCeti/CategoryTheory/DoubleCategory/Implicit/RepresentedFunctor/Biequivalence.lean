@@ -8,7 +8,6 @@ module
 public import TauCeti.CategoryTheory.DoubleCategory.Implicit.RepresentedFunctor.Bicategory
 public import TauCeti.CategoryTheory.DoubleCategory.Representation.Path.Comparison
 public import TauCeti.CategoryTheory.Bicategory.FunctorBicategory.Postcomposition
-import TauCeti.CategoryTheory.DoubleCategory.Implicit.RepresentedFunctor.Singleton
 import TauCeti.CategoryTheory.DoubleCategory.Implicit.RepresentedFunctor.Reduction
 
 /-!
