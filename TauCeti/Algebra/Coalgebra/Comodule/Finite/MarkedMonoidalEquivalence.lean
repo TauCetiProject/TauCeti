@@ -34,11 +34,11 @@ matrix coefficients of the fibre tensor; this specializes
 projective fibres and this identity, an essentially surjective marked functor receives
 `Functor.markedMonoidalOfCoefficientMul`, and `Functor.markedBraidedOfCoefficientMul` for a
 commutative bialgebra and a braided fibre functor. For an equivalence
-`E : C ≌ FGComoduleCat k B` under the same projectivity and coefficient hypotheses, the inverse
-receives `Equivalence.markedInverseMonoidal`, making `E` a monoidal equivalence, and
-`Equivalence.markedInverseBraided`. The tensor and unit maps keep the formulas prescribed by the
-marking, and `Functor.monoidal_ext_of_isMonoidal` shows that no two monoidal structures make the
-marking monoidal.
+`E : C ≌ FGComoduleCat k B`, tensor colinearity gives `Equivalence.markedInverseMonoidal`, and for
+a commutative bialgebra and a braided fibre functor it gives `Equivalence.markedInverseBraided`.
+The tensor and unit maps keep the formulas prescribed by the marking. The theorem
+`Functor.markedMonoidal_ext` shows that any two monoidal structures on `E.functor` making the
+marking monoidal coincide.
 -/
 
 public section
@@ -535,7 +535,7 @@ theorem markedTensorColinear_of_isMonoidal [E.Monoidal] [θ.hom.IsMonoidal] :
 omit [E.EssSurj] in
 /-- Two monoidal structures on `E` for which the marking `θ` is a monoidal natural
 transformation coincide. No essential surjectivity or colinearity hypothesis is needed. -/
-theorem monoidal_ext_of_isMonoidal (inst₁ inst₂ : E.Monoidal)
+theorem markedMonoidal_ext (inst₁ inst₂ : E.Monoidal)
     (h₁ : letI := inst₁; θ.hom.IsMonoidal) (h₂ : letI := inst₂; θ.hom.IsMonoidal) :
     inst₁ = inst₂ := by
   apply Functor.Monoidal.toLaxMonoidal_injective
@@ -552,7 +552,7 @@ theorem monoidal_ext_of_isMonoidal (inst₁ inst₂ : E.Monoidal)
 `θ` is a monoidal natural transformation. -/
 theorem markedMonoidal_unique [inst : E.Monoidal] [θ.hom.IsMonoidal] :
     inst = markedMonoidal E ω θ h :=
-  monoidal_ext_of_isMonoidal E ω θ _ _ inferInstance (markedMonoidal_isMonoidal E ω θ h)
+  markedMonoidal_ext E ω θ _ _ inferInstance (markedMonoidal_isMonoidal E ω θ h)
 
 /-- The marked monoidal structure on an essentially surjective functor with projective fibres
 whose marked fibre tensor multiplies pure matrix coefficients. Projectivity makes the
@@ -718,15 +718,13 @@ variable {C : Type w} [Category.{w'} C] [MonoidalCategory C]
 variable (E : C ≌ FGComoduleCat.{u, v, u} k B)
 variable (ω : C ⥤ SemimoduleCat.{u} k) [ω.Monoidal]
 variable (θ : E.functor ⋙ forget₂ (FGComoduleCat.{u, v, u} k B) (SemimoduleCat.{u} k) ≅ ω)
-variable [∀ X : C, Module.Projective k (E.functor.obj X)]
-variable (hc : E.functor.MarkedTensorCoefficientMul ω θ)
+variable (h : E.functor.MarkedTensorColinear ω θ)
 
-/-- The strong monoidal structure on the inverse of `E`, inverse to the coefficient-based marked
-structure `Functor.markedMonoidalOfCoefficientMul` on `E.functor`; it needs the same projectivity
-and coefficient hypotheses. -/
+/-- The strong monoidal structure on the inverse of `E` corresponding to
+`Functor.markedMonoidal` on `E.functor` for the colinear marking. -/
 @[instance_reducible]
 noncomputable def markedInverseMonoidal : E.inverse.Monoidal :=
-  letI := E.functor.markedMonoidalOfCoefficientMul ω θ hc
+  letI := E.functor.markedMonoidal ω θ h
   E.inverseMonoidal
 
 /-- The tensorator of the inverse of `E`, followed by `E`, sends the transported identification
@@ -734,15 +732,15 @@ of `M ⊗ N` (the inverse counits followed by the fibre identification) to the i
 of `M ⊗ N`. -/
 @[simp]
 theorem markedInverseMonoidal_map_μ_comp (M N : FGComoduleCat.{u, v, u} k B) :
-    letI := E.functor.markedMonoidalOfCoefficientMul ω θ hc
-    letI := E.markedInverseMonoidal ω θ hc
+    letI := E.functor.markedMonoidal ω θ h
+    letI := E.markedInverseMonoidal ω θ h
     (E.functor.map (μ E.inverse M N)).hom.toLinearMap ∘ₗ
         (E.functor.fiberTensorEquiv ω θ (E.inverse.obj M) (E.inverse.obj N)).toLinearMap ∘ₗ
           TensorProduct.map (E.counitInv.app M).hom.toLinearMap
             (E.counitInv.app N).hom.toLinearMap =
       (E.counitInv.app (M ⊗ N)).hom.toLinearMap := by
-  let := E.functor.markedMonoidalOfCoefficientMul ω θ hc
-  let := E.markedInverseMonoidal ω θ hc
+  let := E.functor.markedMonoidal ω θ h
+  let := E.markedInverseMonoidal ω θ h
   have key := congrArg (fun f => f.hom.toLinearMap)
     (NatTrans.IsMonoidal.tensor (τ := E.counitIso.inv) M N).symm
   simp only [Functor.LaxMonoidal.comp_μ, Functor.LaxMonoidal.id_μ, Category.id_comp,
@@ -754,12 +752,12 @@ theorem markedInverseMonoidal_map_μ_comp (M N : FGComoduleCat.{u, v, u} k B) :
 inverse counit of the unit. -/
 @[simp]
 theorem markedInverseMonoidal_map_ε_comp :
-    letI := E.functor.markedMonoidalOfCoefficientMul ω θ hc
-    letI := E.markedInverseMonoidal ω θ hc
+    letI := E.functor.markedMonoidal ω θ h
+    letI := E.markedInverseMonoidal ω θ h
     (E.functor.map (ε E.inverse)).hom.toLinearMap ∘ₗ (E.functor.markedUnitIso ω θ).hom.hom =
       (E.counitInv.app (𝟙_ _)).hom.toLinearMap := by
-  let := E.functor.markedMonoidalOfCoefficientMul ω θ hc
-  let := E.markedInverseMonoidal ω θ hc
+  let := E.functor.markedMonoidal ω θ h
+  let := E.markedInverseMonoidal ω θ h
   have key := congrArg (fun f => f.hom.toLinearMap)
     (NatTrans.IsMonoidal.unit (τ := E.counitIso.inv)).symm
   simp only [Functor.LaxMonoidal.comp_ε, Functor.LaxMonoidal.id_ε, Category.id_comp,
@@ -775,24 +773,23 @@ variable {C : Type w} [Category.{w'} C] [MonoidalCategory C] [BraidedCategory C]
 variable (E : C ≌ FGComoduleCat.{u, v, u} k B)
 variable (ω : C ⥤ SemimoduleCat.{u} k) [ω.Braided]
 variable (θ : E.functor ⋙ forget₂ (FGComoduleCat.{u, v, u} k B) (SemimoduleCat.{u} k) ≅ ω)
-variable [∀ X : C, Module.Projective k (E.functor.obj X)]
-variable (hc : E.functor.MarkedTensorCoefficientMul ω θ)
+variable (h : E.functor.MarkedTensorColinear ω θ)
 
-/-- For a commutative bialgebra, a braided fibre functor, projective fibres and the coefficient
-identity, the inverse of `E` is braided for `markedInverseMonoidal`. The braiding is the one
-that `Adjunction.rightAdjointLaxBraided` gives the right adjoint in the adjunction of `E`. -/
+/-- For a commutative bialgebra, a braided fibre functor and a colinear marking, the inverse
+of `E` is braided for `markedInverseMonoidal`. The braiding is the one that
+`Adjunction.rightAdjointLaxBraided` gives the right adjoint in the adjunction of `E`. -/
 @[instance_reducible]
 noncomputable def markedInverseBraided : E.inverse.Braided :=
-  letI := E.functor.markedBraidedOfCoefficientMul ω θ hc
-  letI := E.markedInverseMonoidal ω θ hc
-  { E.markedInverseMonoidal ω θ hc with
+  letI := E.functor.markedBraided ω θ h
+  letI := E.markedInverseMonoidal ω θ h
+  { E.markedInverseMonoidal ω θ h with
     braided := E.toAdjunction.rightAdjointLaxBraided.braided }
 
 /-- The braided structure `markedInverseBraided` has the monoidal structure
 `markedInverseMonoidal`. -/
 @[simp]
 theorem markedInverseBraided_toMonoidal :
-    (E.markedInverseBraided ω θ hc).toMonoidal = E.markedInverseMonoidal ω θ hc :=
+    (E.markedInverseBraided ω θ h).toMonoidal = E.markedInverseMonoidal ω θ h :=
   (rfl)
 
 end Braided
