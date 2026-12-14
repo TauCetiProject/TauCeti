@@ -111,9 +111,10 @@ instance CartesianFibration.categoricalFibration [CartesianFibration p] :
     refine ⟨_, g, (Edge.isEquivalence_opEquiv_iff g).1 ?_, ?_⟩
     · refine (Edge.isEquivalence_iff_of_edge_eq (e' := f) ?_).2 hf
       rw [Edge.opEquiv_edge]
-      exact (Equiv.symm_apply_eq _).2 (Edge.opEquiv_symm_edge_of_op f)
-    · refine (congrArg (p.app _) (Edge.opEquiv_symm_edge_of_op f)).trans ?_
-      exact congrArg S.opObjEquiv (h.trans (Edge.opEquiv_edge e))
+      exact Edge.opObjEquiv_symm_opEquiv_symm_edge f
+    · refine (congrArg (p.app _) (Edge.opEquiv_symm_edge f)).trans ?_
+      rw [opFunctor_map] at h
+      exact S.opObjEquiv.symm.injective (h.trans (Edge.opEquiv_edge e))
 
 end
 

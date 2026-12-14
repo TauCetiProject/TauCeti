@@ -86,22 +86,15 @@ lemma isCoCartesian_iff_isCartesian_opEquiv (f : Edge x y) (p : X ⟶ S) :
 /-- An edge is Cartesian exactly when its reversal is coCartesian over the opposite base. -/
 lemma isCartesian_iff_isCoCartesian_opEquiv (f : Edge x y) (p : X ⟶ S) :
     f.IsCartesian p ↔ (opEquiv f).IsCoCartesian (opFunctor.map p) := by
-  rw [isCoCartesian_iff_isCartesian_opEquiv]
-  constructor
-  · intro hf
-    have sq : IsPullback (opFunctorCompOpFunctorIso.hom.app X)
-        (opFunctor.map (opFunctor.map p)) p (opFunctorCompOpFunctorIso.hom.app S) :=
-      IsPullback.of_horiz_isIso ⟨(opFunctorCompOpFunctorIso.hom.naturality p).symm⟩
-    exact IsCartesian.of_isPullback sq (f := opEquiv (opEquiv f)) (hf.of_edge_eq (by
-      rw [map_edge, opEquiv_edge, opEquiv_edge]
-      erw [opFunctorCompOpFunctorIso_hom_app_app_hom_apply, Equiv.apply_symm_apply,
-        Equiv.apply_symm_apply]))
-  · intro hf
-    have sq : IsPullback (opFunctorCompOpFunctorIso.inv.app X) p
-        (opFunctor.map (opFunctor.map p)) (opFunctorCompOpFunctorIso.inv.app S) :=
-      IsPullback.of_horiz_isIso ⟨(opFunctorCompOpFunctorIso.inv.naturality p).symm⟩
-    exact IsCartesian.of_isPullback sq (f := f) (hf.of_edge_eq (by
-      simp only [map_edge, opEquiv_edge, opFunctorCompOpFunctorIso_inv_app_app_hom_apply]))
+  let i : X ≅ X.op.op := opFunctorCompOpFunctorIso.symm.app X
+  let j : S ≅ S.op.op := opFunctorCompOpFunctorIso.symm.app S
+  have sq : CommSq i.hom p (opFunctor.map (opFunctor.map p)) j.hom :=
+    ⟨(opFunctorCompOpFunctorIso.inv.naturality p).symm⟩
+  have he : (opEquiv (opEquiv f)).edge = (f.map i.hom).edge := by
+    rw [map_edge, opEquiv_edge, opEquiv_edge]
+    exact (opFunctorCompOpFunctorIso_inv_app_app_hom_apply X _ f.edge).symm
+  rw [isCoCartesian_iff_isCartesian_opEquiv, ← isCartesian_map_iff_of_iso sq f]
+  exact ⟨fun h ↦ h.of_edge_eq he.symm, fun h ↦ h.of_edge_eq he⟩
 
 /-- Being `p`-coCartesian only depends on the underlying `1`-simplex of an edge. -/
 lemma IsCoCartesian.of_edge_eq {x' y' : X _⦋0⦌} {f : Edge x y} {f' : Edge x' y'} {p : X ⟶ S}
@@ -204,7 +197,7 @@ lemma CartesianFibration.op {X S : SSet.{u}} (p : X ⟶ S) [CartesianFibration p
     refine ⟨_, Edge.opEquiv f, (Edge.isCartesian_iff_isCoCartesian_opEquiv f p).1 hf, ?_⟩
     refine (Edge.opEquiv_map_edge f p).symm.trans ?_
     rw [Edge.opEquiv_edge, h]
-    exact (Equiv.symm_apply_eq _).2 (Edge.opEquiv_symm_edge_of_op e)
+    exact Edge.opObjEquiv_symm_opEquiv_symm_edge e
 
 /-- A coCartesian transport of the fibers of `p : X ⟶ S` along an edge `e : s ⟶ t` of `S`: a
 map of fibers `X_s ⟶ X_t` together with a homotopy `X_s × Δ[1] ⟶ X` lying over `e`, from the
