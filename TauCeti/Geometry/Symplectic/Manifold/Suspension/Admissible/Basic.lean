@@ -1061,6 +1061,18 @@ private def verticalBlockSection
       (suspensionVerticalSubspace φ q).subtypeL)
     (contMDiff_totalSpace_verticalBlock.of_le (WithTop.coe_le_coe.2 le_top)) B
 
+/-- The vertical block of `B` at a vertical vector is the vertical projection of its image. -/
+private theorem verticalBlockSection_apply_coe
+    (B : Cₛ^n⟮𝓘(ℝ).prod (𝓘(ℝ).prod I); (ℝ × (ℝ × E)) →L[ℝ] (ℝ × (ℝ × E)),
+      fun q : UnitAddCircle × SmoothMappingTorus φ ↦
+        TangentSpace (𝓘(ℝ).prod (𝓘(ℝ).prod I)) q →L[ℝ]
+          TangentSpace (𝓘(ℝ).prod (𝓘(ℝ).prod I)) q⟯)
+    (q : UnitAddCircle × SmoothMappingTorus φ) (v : suspensionVerticalSubspace φ q) :
+    (verticalBlockSection φ B q v : TangentSpace (𝓘(ℝ).prod (𝓘(ℝ).prod I)) q) =
+      verticalProj φ q (B q v) := by
+  simp only [verticalBlockSection, ContMDiffSection.map_apply, ContinuousLinearMap.comp_apply,
+    ContinuousLinearMap.coe_codRestrict_apply, Submodule.subtypeL_apply]
+
 /-- The vertical block of the block section of `S` is `S`. -/
 private theorem verticalBlockSection_blockSection
     (S : Cₛ^n⟮𝓘(ℝ).prod (𝓘(ℝ).prod I); (Fin (finrank ℝ E) → ℝ) →L[ℝ] (Fin (finrank ℝ E) → ℝ),
@@ -1068,9 +1080,7 @@ private theorem verticalBlockSection_blockSection
         suspensionVerticalSubspace φ q →L[ℝ] suspensionVerticalSubspace φ q⟯) :
     verticalBlockSection φ (blockSection φ S) = S :=
   ContMDiffSection.ext fun q ↦ ContinuousLinearMap.ext fun v ↦ Subtype.ext <| by
-    simp only [verticalBlockSection, ContMDiffSection.map_apply, ContinuousLinearMap.comp_apply,
-      ContinuousLinearMap.coe_codRestrict_apply, Submodule.subtypeL_apply,
-      blockSection_apply_of_mem S q v.property]
+    rw [verticalBlockSection_apply_coe, blockSection_apply_of_mem S q v.property]
     exact verticalProj_of_mem (S q v).property
 
 /-- **The block sections are the sections of block form.** A `C^n` section `B` of the tangent
@@ -1098,8 +1108,7 @@ theorem exists_eq_blockSection_iff
     exact ⟨hs, hT, fun q _ hξ ↦ blockSection_apply_mem S q hξ⟩
   · -- The vertical block of `B` at a vertical vector is the vertical projection of its image,
     -- which is that image since `B` preserves `V`.
-    simp only [verticalBlockSection, ContMDiffSection.map_apply, ContinuousLinearMap.comp_apply,
-      ContinuousLinearMap.coe_codRestrict_apply, Submodule.subtypeL_apply]
+    rw [verticalBlockSection_apply_coe]
     exact (verticalProj_of_mem (hV q ξ hξ)).symm
 
 variable {ι κ : Type*}

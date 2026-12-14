@@ -220,34 +220,28 @@ theorem toContMDiff_mem_compatibleBlockStructures (hσn : σ.IsNondegenerate)
     (hV : ∀ q ξ, ξ ∈ suspensionVerticalSubspace φ q → J q ξ ∈ suspensionVerticalSubspace φ q)
     (hc : (suspensionForm φ σ hσ).Compatible J) :
     J.toContMDiff n ∈ compatibleBlockStructures (hσ := hσ) φ n hσn := by
-  obtain ⟨S, hS⟩ := (exists_eq_blockSection_iff (J.toContMDiff n).toEndomorphism).2 <| by
-    simp only [SmoothAlmostComplexStructure.toContMDiff_toEndomorphism_apply]
-    exact ⟨hs, fun q ↦ apply_symm_zero_timeVectorField (hs q), hV⟩
+  have hT q := apply_symm_zero_timeVectorField (J := J) (hs q)
+  obtain ⟨S, hS⟩ := (exists_eq_blockSection_iff J.toEndomorphism).2 ⟨hs, hT, hV⟩
   -- The vertical part `S` acts as `J` on vertical vectors.
   have hSJ (q : UnitAddCircle × SmoothMappingTorus φ) (v : suspensionVerticalSubspace φ q) :
       (S q v : TangentSpace (𝓘(ℝ).prod (𝓘(ℝ).prod I)) q) = J q v := by
     rw [← blockSection_apply_of_mem S q v.property, ← hS]
-    exact J.toContMDiff_apply n q v
   let K : Bundle.ContinuousComplexStructure (Fin (finrank ℝ E) → ℝ)
       (fun q : UnitAddCircle × SmoothMappingTorus φ ↦ suspensionVerticalSubspace φ q) :=
     { toFun := fun q ↦ S q
       comp_self := fun q ↦ ContinuousLinearMap.ext fun v ↦ Subtype.ext <| by
-        rw [ContinuousLinearMap.comp_apply, hSJ, hSJ, SmoothAlmostComplexStructure.apply_apply]
-        rfl
+        rw [ContinuousLinearMap.comp_apply, hSJ, hSJ, SmoothAlmostComplexStructure.apply_apply,
+          neg_apply, ContinuousLinearMap.id_apply, Submodule.coe_neg]
       continuous := S.contMDiff.continuous }
-  refine ⟨S, Bundle.mem_compatibleComplexStructures (J := K) (fun _ ↦ rfl) fun q ↦ ?_, hS⟩
-  -- On vertical vectors `Ω` is `ω_v`, so the compatibility of `J` with `Ω` restricts to `V`.
-  simp only [SymplecticForm.compatible_iff, SymplecticForm.invariant_iff, SymplecticForm.Tames,
-    SmoothTwoForm.restrictSymplecticForm_apply,
-    Bundle.ContinuousComplexStructure.almostComplexStructureAt_apply]
-  refine ⟨fun v w ↦ ?_, fun v hv ↦ ?_⟩
-  · have h := SmoothTwoForm.invariant_iff.1 hc.invariant q v w
-    rwa [← hSJ q v, ← hSJ q w,
-      eval₂_suspensionForm_of_mem_suspensionVerticalSubspace (S q v).property (S q w).property,
-      eval₂_suspensionForm_of_mem_suspensionVerticalSubspace v.property w.property] at h
-  · have h := SmoothTwoForm.tames_iff.1 hc.tames q v (by simpa using hv)
-    rwa [← hSJ q v,
-      eval₂_suspensionForm_of_mem_suspensionVerticalSubspace v.property (S q v).property] at h
+  -- `J` is the block structure of `K`, so its compatibility with `Ω` restricts to `V`.
+  have hJK : J = blockAlmostComplexStructure φ K S.contMDiff :=
+    (eq_blockAlmostComplexStructure_iff K S.contMDiff J).2 ⟨hs, fun q ξ hξ ↦ (hSJ q ⟨ξ, hξ⟩).symm⟩
+  refine ⟨⟨fun q ↦ S q, S.contMDiff.of_le (WithTop.coe_le_coe.2 le_top)⟩,
+    Bundle.mem_compatibleComplexStructures (J := K) (fun _ ↦ rfl)
+      ((compatible_suspensionForm_blockAlmostComplexStructure_iff K S.contMDiff hσn).1
+        (hJK ▸ hc)), (eq_blockSection_iff _ _).2 ?_⟩
+  simp only [SmoothAlmostComplexStructure.toContMDiff_toEndomorphism_apply]
+  exact ⟨hs, hT, fun q ξ hξ ↦ (hSJ q ⟨ξ, hξ⟩).symm⟩
 
 variable (φ) in
 /-- The block `C^n` almost complex structure of an `ω_v`-compatible `C^n` complex structure on the
