@@ -55,4 +55,22 @@ theorem eLpNorm_lp_rpow_eq_tsum (hp : p ≠ ∞) (f : α → lp E p) :
   simpa only [tsum_fintype] using
     (tsum_comm (f := fun a i ↦ ‖f a i‖ₑ ^ p.toReal * μ {a}))
 
+/-- A common coordinatewise comparison of two finite families in an arbitrary ℓᵖ direct sum
+gives the same comparison of their Lᵖ seminorms, at the matching finite exponent. The families
+may be measured on different finite discrete spaces, with arbitrary measures. -/
+theorem eLpNorm_lp_le_mul_of_forall_coordinate
+    {β : Type*} [MeasurableSpace β] [Finite β] [MeasurableSingletonClass β]
+    {ν : Measure β} (f : α → lp E p) (g : β → lp E p) (hp : p ≠ ∞)
+    {C : ℝ≥0∞}
+    (h : ∀ i, eLpNorm (fun a ↦ f a i) p μ ≤ C * eLpNorm (fun b ↦ g b i) p ν) :
+    eLpNorm f p μ ≤ C * eLpNorm g p ν := by
+  have hr : 0 < p.toReal := ENNReal.toReal_pos
+    (zero_lt_one.trans_le (Fact.out : 1 ≤ p)).ne' hp
+  rw [← ENNReal.rpow_le_rpow_iff hr, ENNReal.mul_rpow_of_nonneg _ _ hr.le,
+    eLpNorm_lp_rpow_eq_tsum hp, eLpNorm_lp_rpow_eq_tsum hp,
+    ← ENNReal.tsum_mul_left]
+  exact tsum_le_tsum fun i ↦ by
+    simpa only [ENNReal.mul_rpow_of_nonneg _ _ hr.le] using
+      ENNReal.rpow_le_rpow (h i) hr.le
+
 end MeasureTheory
