@@ -156,7 +156,7 @@ theorem isPermutationPolynomial_iff_natDegree_pow_modByMonic {f : K[X]} :
   rw [isPermutationPolynomial_iff, ← Finite.injective_iff_bijective,
     TauCeti.FiniteField.injective_iff_sum_pow]
   exact ⟨fun ⟨h0, h1⟩ ↦ ⟨h1, fun t _ ht _ ↦ h0 t (by omega)⟩,
-    fun ⟨h1, h0⟩ ↦ ⟨ExpChar.sum_pow_eq_zero_of_not_dvd (ringChar K) h0, h1⟩⟩
+    fun ⟨h1, h0⟩ ↦ ⟨TauCeti.sum_pow_eq_zero_of_not_dvd (ringChar K) h0, h1⟩⟩
 
 /-- **Hermite's criterion**: over a finite field `K` with `q` elements and characteristic `p`,
 `f` is a permutation polynomial exactly when `f` has exactly one root in `K`, and for

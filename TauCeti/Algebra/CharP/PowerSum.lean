@@ -21,7 +21,7 @@ power sums, so it is enough to check the vanishing of the power sums with `p ∤
 
 ## Main statements
 
-* `ExpChar.sum_pow_eq_zero_of_not_dvd`: if `∑ c, a c ^ t = 0` for `1 ≤ t ≤ q - 2` with `p ∤ t`,
+* `TauCeti.sum_pow_eq_zero_of_not_dvd`: if `∑ c, a c ^ t = 0` for `1 ≤ t ≤ q - 2` with `p ∤ t`,
   then `∑ c, a c ^ t = 0` for `t < q - 1`.
 -/
 
@@ -29,7 +29,7 @@ public section
 
 open Finset
 
-namespace ExpChar
+namespace TauCeti
 
 /-- Let `R` be a finite commutative ring with `q` elements and exponential characteristic `p`,
 and let `a : R → R` be a map with `∑ c, a c ^ t = 0` for `1 ≤ t ≤ q - 2` with `p ∤ t`. Then
@@ -55,4 +55,4 @@ theorem sum_pow_eq_zero_of_not_dvd {R : Type*} [CommRing R] [Fintype R] (p : ℕ
       rw [← sum_pow_char, ih s hs (by omega), zero_pow hp.ne_zero]
     · exact h t ht0 (by omega) hdvd
 
-end ExpChar
+end TauCeti
