@@ -33,13 +33,8 @@ Theorem A of Barraud, Damian, Humilière and Oancea asks for a domain of `T*Q` c
 image of a map `φ : S → T*Q` whose projection `π ∘ φ` has nonzero degree. For the round `S³`, and
 more generally every odd sphere, the shell `U = {a < ‖p‖ < b}` with `a < 1 < b` contains the graph
 `φ` of a smooth one-form of length one, with `π ∘ φ = id`, a map of degree `1`
-(`TauCeti.CotangentBundle.exists_sphere_graph_mem_shell`). Yet when `0 < a < 1 < b` the radial
-Liouville field `Z = p ∂_p` points into `U` along its inner boundary component `{‖p‖ = a}`
-(for `a ≤ 0` there is no such component): the flow-out of `∂U` is not
-injective (`TauCeti.CotangentBundle.not_injOn_flowOf_frontier_shell`), and `Ū` is not a Liouville
-domain for `-λ` (`TauCeti.CotangentBundle.not_isLiouvilleDomain_of_forall_snd_ne_zero`). So the
-outward direction of `Z` along `∂U`, which the graph construction behind their Corollary E uses,
-is an additional hypothesis when `∂U` is disconnected.
+(`TauCeti.CotangentBundle.exists_sphere_graph_mem_shell`). The Liouville geometry of these
+shells is treated in `TauCeti.Geometry.Symplectic.Cotangent.Bundle.Shell`.
 
 ## Main results
 
@@ -174,7 +169,7 @@ bundle of the round sphere `S²ᵏ⁺¹`, for `a < 1 < b` the graph `φ` of some
 the shell `{a < ‖p‖ < b}`, and `π ∘ φ` is the identity of the sphere, a map of degree `1`. The
 theorem proves only `π ∘ φ = id`. Taking for `S` the sphere itself, with the same orientation as
 `Q`, the degree hypothesis of Theorem A of Barraud, Damian, Humilière and Oancea for the domain
-`{a < ‖p‖ < b}`, in the form the DGFloer roadmap states it, follows from this by rewriting. -/
+`{a < ‖p‖ < b}` follows from this by rewriting. -/
 theorem exists_sphere_graph_mem_shell (hn : Odd n) {a b : ℝ} (ha : a < 1) (hb : 1 < b) :
     ∃ φ : C(sphere (0 : E) 1, CotangentBundle (𝓡 n) (sphere (0 : E) 1)),
       ContMDiff (𝓡 n) ((𝓡 n).prod 𝓘(ℝ, EuclideanSpace ℝ (Fin n) →L[ℝ] ℝ)) ∞ φ ∧
