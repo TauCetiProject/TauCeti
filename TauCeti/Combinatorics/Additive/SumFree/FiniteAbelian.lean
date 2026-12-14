@@ -18,7 +18,8 @@ Every finite abelian group `G` with at least two elements has a sum-free subset 
 the bound holds trivially, as `Nat.card G = 0`.)
 
 The route follows Green–Ruzsa. For a prime `p` dividing `Nat.card G`, `G` maps onto `ZMod p`,
-as every finite commutative group is nilpotent (`exists_surjective_hom_zmod_of_prime_dvd_card`). In `ZMod p` the residues of a suitable interval `a, …, b` form a sum-free set with at least
+as every finite commutative group is nilpotent (`exists_surjective_hom_zmod_of_prime_dvd_card`).
+In `ZMod p` the residues of a suitable interval `a, …, b` form a sum-free set with at least
 `2p/7` elements, and its preimage is sum-free (`Set.IsSumFree.preimage`) with `Nat.card G / p`
 times as many elements (`AddMonoidHom.card_filter_mem_mul_card_eq_of_surjective`).
 
@@ -73,6 +74,7 @@ theorem exists_isSumFree_two_mul_card_le {G : Type*} [AddCommGroup G] [Nontrivia
   -- In `ZMod p` the residues of a suitable interval form a sum-free set `S` with `2p ≤ 7 #S`.
   obtain ⟨a, b, hba, hb, hcard⟩ := exists_Icc_of_prime hp
   have hSp : 2 * p ≤ 7 * #((Icc a b).image ((↑) : ℕ → ZMod p)) := by
+    have := hp.two_le
     rwa [card_image_natCast_Icc (by omega)]
   set S := (Icc a b).image ((↑) : ℕ → ZMod p)
   have hAc := AddMonoidHom.card_filter_mem_mul_card_eq_of_surjective hf S
