@@ -107,7 +107,7 @@ theorem hitCount_le {N : ℕ} (σ : ℝ) (C : E → ι) (x : E) (A : ι) (ω : F
   exact (Finset.card_filter_le _ _).trans_eq (Finset.card_fin N)
 
 /-- The class that the base classifier returns on the sample `ω i` has at least one hit. -/
-theorem hitCount_pos {N : ℕ} (σ : ℝ) (C : E → ι) (x : E) (ω : Fin N → E) (i : Fin N) :
+theorem hitCount_self_pos {N : ℕ} (σ : ℝ) (C : E → ι) (x : E) (ω : Fin N → E) (i : Fin N) :
     0 < hitCount σ C x (C (x + σ • ω i)) ω := by
   classical
   rw [hitCount_def]
@@ -349,7 +349,7 @@ theorem mem_certifyFailure_self (hσ : 0 < σ) (hα : α ∈ Ioo (1 / 2) 1)
     (hC : ∀ c, ∃ d ≠ c, classProb σ C c x ≤ classProb σ C d x) (ω : Fin 1 → E) :
     ω ∈ certifyFailure σ C x (C (x + σ • ω 0)) α 1 := by
   have hq : cpLower α 1 (hitCount σ C x (C (x + σ • ω 0)) ω) = α := by
-    rw [le_antisymm (hitCount_le ..) (hitCount_pos σ C x ω 0),
+    rw [le_antisymm (hitCount_le ..) (hitCount_self_pos σ C x ω 0),
       cpLower_self (by linarith [hα.1]) hα.2.le le_rfl]
     simp
   rw [mem_certifyFailure_iff, hq]
