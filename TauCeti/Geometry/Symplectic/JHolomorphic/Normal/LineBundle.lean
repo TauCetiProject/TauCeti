@@ -53,7 +53,7 @@ structure** `TauCeti.IsNormalModelAtlas.normalModelStructure` on `N`:
 
 The trivial line `ℂ × ℂ` with the single chart `id` is such an atlas for any smooth coefficients
 (`TauCeti.isNormalModelAtlas_id`), and its normal model structure is `J_N(ν, μ)` itself
-(`TauCeti.normalModelStructure_isNormalModelAtlas_id`). For `ν = μ = 0` in every chart the
+(`TauCeti.IsNormalModelAtlas.normalModelStructure_id`). For `ν = μ = 0` in every chart the
 transformation law says that `g` is holomorphic: the charts are those of a holomorphic line
 bundle. The identification of the normal bundle of an embedded curve with a manifold carrying such
 charts, and of `ν i`, `μ i` with the coefficients of its normal operator, is not treated here.
@@ -74,7 +74,7 @@ charts, and of `ν i`, `μ i` with the coefficients of its normal operator, is n
 * `TauCeti.IsNormalModelAtlas.isPseudoholomorphicAt_comp_iff`: curves through a chart.
 * `TauCeti.IsNormalModelAtlas.isPseudoholomorphicAt_graph_iff`: holomorphic graphs are the
   solutions of the normal operator, read in a chart.
-* `TauCeti.isNormalModelAtlas_id`, `TauCeti.normalModelStructure_isNormalModelAtlas_id`: the
+* `TauCeti.isNormalModelAtlas_id`, `TauCeti.IsNormalModelAtlas.normalModelStructure_id`: the
   trivial line.
 
 ## References
@@ -251,7 +251,7 @@ theorem isNormalModelAtlas_id :
     · simp
 
 /-- On the trivial line the normal model structure is `J_N(ν, μ)`. -/
-theorem normalModelStructure_isNormalModelAtlas_id :
+theorem IsNormalModelAtlas.normalModelStructure_id :
     (isNormalModelAtlas_id hν hμ).normalModelStructure = smoothNormalModelStructure hν hμ :=
   (((isNormalModelAtlas_id hν hμ).eq_normalModelStructure_iff _).2 fun _ p _ ↦
     isPseudoholomorphicAt_id _ p).symm
