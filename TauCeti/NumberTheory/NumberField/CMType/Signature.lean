@@ -44,10 +44,22 @@ variable {E : Type*} [CommRing E] [Finite (E →+* ℂ)] (Φ : CMType E) (p : (E
 noncomputable def signatureDim : ℕ :=
   ∑ τ ∈ (Set.toFinite (Φ : Set (E →+* ℂ))).toFinset, p τ * p (star τ)
 
+/-- Expand the dimension as a sum over the finite set of chosen embeddings. -/
+theorem signatureDim_def :
+    Φ.signatureDim p =
+      ∑ τ ∈ (Set.toFinite (Φ : Set (E →+* ℂ))).toFinset, p τ * p (star τ) := (rfl)
+
+/-- Swapping the two signature entries preserves the dimension. -/
+@[simp]
+theorem signatureDim_comp_star : Φ.signatureDim (p ∘ star) = Φ.signatureDim p := by
+  rw [signatureDim_def, signatureDim_def]
+  exact Finset.sum_congr rfl fun τ _ ↦ by
+    rw [Function.comp_apply, Function.comp_apply, star_star, mul_comm]
+
 /-- Compute the dimension as a `finsum` over the embeddings of the type. -/
 theorem signatureDim_eq_finsum :
     Φ.signatureDim p = ∑ᶠ τ ∈ (Φ : Set (E →+* ℂ)), p τ * p (star τ) := by
-  rw [signatureDim, finsum_mem_eq_finite_toFinset_sum _ (Set.toFinite _)]
+  rw [signatureDim_def, finsum_mem_eq_finite_toFinset_sum _ (Set.toFinite _)]
 
 /-- Conjugating the CM type does not change the signature dimension. -/
 @[simp]
@@ -84,7 +96,7 @@ the entire dimension, even when computed with a different CM type. -/
 theorem signatureDim_eq_of_single (Ψ : CMType E) {τ : E →+* ℂ} (hτ : τ ∈ Ψ)
     (h : ∀ υ ∈ Ψ, υ ≠ τ → p υ = 0 ∨ p (star υ) = 0) :
     Φ.signatureDim p = p τ * p (star τ) := by
-  rw [Φ.signatureDim_eq p Ψ, signatureDim]
+  rw [Φ.signatureDim_eq p Ψ, signatureDim_def]
   exact Finset.sum_eq_single_of_mem τ ((Set.Finite.mem_toFinset _).mpr hτ)
     fun υ hυ hne ↦ mul_eq_zero.mpr (h υ ((Set.Finite.mem_toFinset _).mp hυ) hne)
 
@@ -127,11 +139,8 @@ theorem sum_twoRhoPairing_expect_dominantInv :
     simp only [Function.comp_apply]
     split <;> simp
   simp_rw [he, twoRhoPairing_add_const]
-  rw [Φ.sum_twoRhoPairing_hodge (p ∘ star) (fun τ ↦ by simpa [add_comm] using hrank τ)]
-  congr 1
-  rw [signatureDim, signatureDim]
-  exact Finset.sum_congr rfl fun τ _ ↦ by
-    rw [Function.comp_apply, Function.comp_apply, star_star, mul_comm]
+  rw [Φ.sum_twoRhoPairing_hodge (p ∘ star) (fun τ ↦ by simpa [add_comm] using hrank τ),
+    signatureDim_comp_star]
 
 include hrank in
 /-- The averaged Hodge bound gives the signature dimension as an upper bound
