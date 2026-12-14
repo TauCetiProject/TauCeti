@@ -110,13 +110,16 @@ def meanZeroPrimitive : exactForms I M 1 →ₗ[ℝ] C^∞⟮I, M; ℝ⟯ :=
 /-- **On a compact manifold the compactly supported primitive is the mean-zero primitive.** -/
 theorem compactlySupportedPrimitive_eq_meanZeroPrimitive (α : exactCompactlySupportedForms I M 1) :
     compactlySupportedPrimitive I μ α =
-      meanZeroPrimitive I μ ⟨α, exactCompactlySupportedForms_le_exactForms I 1 α.property⟩ :=
-  (rfl)
+      meanZeroPrimitive I μ ⟨α, exactCompactlySupportedForms_le_exactForms I 1 α.property⟩ := by
+  rw [meanZeroPrimitive, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap]
+  exact congrArg (compactlySupportedPrimitive I μ) <|
+    Subtype.ext (by rw [LinearEquiv.coe_ofEq_apply])
 
 private theorem meanZeroPrimitive_eq_compactlySupportedPrimitive (α : exactForms I M 1) :
     meanZeroPrimitive I μ α = compactlySupportedPrimitive I μ
-      ⟨α, (exactCompactlySupportedForms_eq_exactForms I 1).ge α.property⟩ :=
-  (rfl)
+      ⟨α, (exactCompactlySupportedForms_eq_exactForms I 1).ge α.property⟩ := by
+  rw [meanZeroPrimitive, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap]
+  exact congrArg (compactlySupportedPrimitive I μ) <| Subtype.ext (LinearEquiv.coe_ofEq_apply _ _)
 
 /-- The mean-zero primitive of `α` is a primitive of `α`: `d (S α) = α`. -/
 @[simp]
