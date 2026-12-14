@@ -7,7 +7,9 @@ module
 
 public import Mathlib.Algebra.Order.BigOperators.Ring.Finset
 import Mathlib.Algebra.Order.BigOperators.GroupWithZero.Finset
+import Mathlib.Tactic.GCongr
 import Mathlib.Tactic.Linarith
+import Mathlib.Tactic.Ring
 
 /-!
 # Bounding the loss in a finite product
@@ -44,19 +46,29 @@ theorem prod_le_prod_add_sum_mul_prod_erase {R : Type*} [CommSemiring R] [Partia
       (fun i hi ↦ ha i (hsub hi)) (fun i hi ↦ hx i (hsub hi))
     rw [prod_insert hb, prod_insert hb, sum_insert hb, erase_insert hb]
     calc
-      _ ≤ (y b + a b) * ∏ i ∈ s, x i :=
-        mul_le_mul_of_nonneg_right (hx b hm) (prod_nonneg hx₀)
+      x b * ∏ i ∈ s, x i
+        ≤ (y b + a b) * ∏ i ∈ s, x i := by
+          gcongr
+          · exact prod_nonneg hx₀
+          · exact hx b hm
+      _ = y b * ∏ i ∈ s, x i + a b * ∏ i ∈ s, x i := add_mul ..
       _ ≤ y b * ((∏ i ∈ s, y i) + ∑ i ∈ s, a i * ∏ j ∈ s.erase i, x j) +
           a b * ∏ i ∈ s, x i := by
-        rw [add_mul]
-        exact add_le_add_left (mul_le_mul_of_nonneg_left ih' (hy b hm)) _
-      _ ≤ _ := by
-        rw [mul_add, add_assoc, add_comm _ (a b * _), mul_sum]
-        refine add_le_add_right (add_le_add_right (sum_le_sum fun i hi ↦ ?_) _) _
-        rw [erase_insert_of_ne (ne_of_mem_of_not_mem hi hb).symm,
-          prod_insert (fun h ↦ hb (mem_of_mem_erase h)), mul_left_comm (a i)]
-        exact mul_le_mul_of_nonneg_right (hyx b hm) (mul_nonneg (ha i (hsub hi))
-          (prod_nonneg fun j hj ↦ hx₀ j (mem_of_mem_erase hj)))
+          gcongr
+          exact hy b hm
+      _ = y b * ∏ i ∈ s, y i +
+          (a b * ∏ i ∈ s, x i + ∑ i ∈ s, a i * (y b * ∏ j ∈ s.erase i, x j)) := by
+          simp only [mul_add, mul_sum, mul_left_comm (y b)]
+          ring
+      _ ≤ y b * ∏ i ∈ s, y i +
+          (a b * ∏ i ∈ s, x i + ∑ i ∈ s, a i * ∏ j ∈ (insert b s).erase i, x j) := by
+          gcongr with i hi
+          · exact ha i (hsub hi)
+          · rw [erase_insert_of_ne (ne_of_mem_of_not_mem hi hb).symm,
+              prod_insert fun h ↦ hb (mem_of_mem_erase h)]
+            gcongr
+            · exact prod_nonneg fun j hj ↦ hx₀ j (mem_of_mem_erase hj)
+            · exact hyx b hm
 
 /-- For natural factors, the loss in the squared product under truncated subtraction
 is at most twice the original product times the sum of the individual losses weighted

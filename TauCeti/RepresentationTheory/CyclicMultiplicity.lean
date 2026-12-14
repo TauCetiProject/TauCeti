@@ -9,6 +9,7 @@ public import TauCeti.Algebra.Order.BigOperators.ProperFace
 public import TauCeti.LinearAlgebra.Dimension.LinearMap
 public import TauCeti.LinearAlgebra.Quotient.SpanSingleton
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
+import Mathlib.Tactic.Linarith
 import TauCeti.Algebra.Order.BigOperators.ProductLoss
 
 /-!
@@ -53,15 +54,14 @@ theorem finrank_linearMap_quotSpanSingleton_le (V : Type*) [AddCommGroup V] [Mod
     by_cases hα : α ≤ k
     · exact (hrank hα).trans_eq (f.finrank_range_lcomp V)
     · obtain ⟨i, hi⟩ := not_forall.mp (mt Pi.le_def.mpr hα)
-      rw [prod_eq_zero (mem_univ i) (by omega), zero_pow (by decide : 2 ≠ 0)]
-      exact Nat.zero_le _
+      rw [prod_eq_zero (mem_univ i) (by omega)]
+      simp
+  -- Multiply rank-nullity by `finrank K V` and compare with the product-loss bound.
+  have hrn := f.finrank_range_add_finrank_ker
+  have hloss := univ.prod_sq_le_prod_tsub_sq_add (fun i ↦ k i + 1) α
+  rw [← hdim] at hloss
   rw [(Submodule.quotSpanSingletonLinearMapEquivKer K V δ).finrank_eq]
-  apply Nat.le_of_mul_le_mul_right _ hpos
-  apply Nat.le_of_add_le_add_left (a := finrank K (range f) * finrank K V)
-  rw [← add_mul, f.finrank_range_add_finrank_ker, ← sq, hdim]
-  rw [hdim] at h
-  exact (univ.prod_sq_le_prod_tsub_sq_add (fun i ↦ k i + 1) α).trans
-    (Nat.add_le_add_right h _)
+  nlinarith
 
 /-- Rank estimates for every weight `k ≥ α` control the entire family of
 cyclic multiplicities by the proper-face coefficients `2 α i` at the facets
