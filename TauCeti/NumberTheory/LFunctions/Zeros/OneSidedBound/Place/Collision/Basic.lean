@@ -29,6 +29,8 @@ cost `Parameters.longRowCollisionCost` of `LongRowReturns`.
 * `TauCeti.OneSidedBound.AdmissibleData.collisionSum_eq_zero_of_legendreSym_ne_neg_one` and
   `TauCeti.OneSidedBound.AdmissibleData.collisionSum_eq_zero_of_aPlaces_subset`: ramified and
   split primes, and sets containing all long-row places, have no collisions.
+* `TauCeti.OneSidedBound.AdmissibleData.IsCollision.legendreSym_eq_neg_one`: a prime with a
+  collision is inert in the quadratic base.
 
 ## References
 
@@ -90,6 +92,12 @@ theorem not_isCollision_of_legendreSym_ne_neg_one (hp : legendreSym P.d p ≠ -1
     rwa [P.longRowReturnExponents_eq_empty_of_legendreSym_ne_neg_one hp] at he
   · have he := h.1
     rwa [positivePartnerExponents_of_ne_of_legendreSym_ne_neg_one hd hp] at he
+
+/-- A prime with a collision is inert in the quadratic base. -/
+theorem IsCollision.legendreSym_eq_neg_one (h : D.IsCollision p S τ e) :
+    legendreSym P.d p = -1 := by
+  by_contra hp
+  exact not_isCollision_of_legendreSym_ne_neg_one hp h
 
 /-- The exponent of a collision is odd. -/
 theorem IsCollision.odd (h : D.IsCollision p S τ e) : Odd e := by
