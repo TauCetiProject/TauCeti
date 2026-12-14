@@ -165,19 +165,26 @@ theorem compl (hs : NullMeasurableSet s μ)
 
 /-- **Densities of almost disjoint sets add.** If `s` and `t` have densities `a` and `b` at `x`,
 are almost disjoint and `t` is null-measurable, then `s ∪ t` has density `a + b` at `x`. -/
-theorem union [OpensMeasurableSpace α] {a b : ℝ≥0∞} (hs : HasDensityAt μ s x a)
+theorem union {a b : ℝ≥0∞} (hs : HasDensityAt μ s x a)
     (ht : HasDensityAt μ t x b) (hst : AEDisjoint μ s t) (htm : NullMeasurableSet t μ) :
     HasDensityAt μ (s ∪ t) x (a + b) := by
   have hm (r : ℝ) : μ ((s ∪ t) ∩ closedBall x r) =
       μ (s ∩ closedBall x r) + μ (t ∩ closedBall x r) := by
-    rw [union_inter_distrib_right]
-    exact measure_union₀ (htm.inter measurableSet_closedBall.nullMeasurableSet)
-      (hst.mono inter_subset_left inter_subset_left)
+    have h₁ : (s ∪ t) ∩ closedBall x r ∩ t = t ∩ closedBall x r := by
+      ext y
+      simp only [mem_inter_iff, mem_union]
+      tauto
+    have h₂ : ((s ∪ t) ∩ closedBall x r) \ t = (s ∩ closedBall x r) \ t := by
+      ext y
+      simp only [Set.mem_sdiff, mem_inter_iff, mem_union]
+      tauto
+    rw [← measure_inter_add_sdiff₀ ((s ∪ t) ∩ closedBall x r) htm, h₁, h₂, add_comm,
+      measure_sdiff_null' (measure_mono_null (inter_subset_inter_left t inter_subset_left) hst)]
   simpa only [hasDensityAt_iff, hm, ENNReal.add_div] using
     (hasDensityAt_iff.1 hs).add (hasDensityAt_iff.1 ht)
 
 /-- **Densities of finitely many almost disjoint sets add.** -/
-theorem biUnion_finset [OpensMeasurableSpace α] {ι : Type*} {s : ι → Set α} {d : ι → ℝ≥0∞}
+theorem biUnion_finset {ι : Type*} {s : ι → Set α} {d : ι → ℝ≥0∞}
     {S : Finset ι} (hs : ∀ i ∈ S, HasDensityAt μ (s i) x (d i))
     (hd : ∀ i ∈ S, ∀ j ∈ S, i ≠ j → AEDisjoint μ (s i) (s j))
     (hm : ∀ i ∈ S, NullMeasurableSet (s i) μ) :
@@ -522,7 +529,7 @@ theorem essentialExterior_subset_compl_interior : essentialExterior μ s ⊆ (in
 /-- **The densities of the cells of a partition add up to `1`.** If finitely many pairwise almost
 disjoint null-measurable sets cover the space up to a null set and have densities `d i` at `x`,
 then `∑ i, d i = 1`. -/
-theorem sum_eq_one_of_hasDensityAt [OpensMeasurableSpace α] {ι : Type*} [Fintype ι]
+theorem sum_eq_one_of_hasDensityAt {ι : Type*} [Fintype ι]
     {s : ι → Set α} {d : ι → ℝ≥0∞} (hm : ∀ i, NullMeasurableSet (s i) μ)
     (hd : ∀ i j, i ≠ j → AEDisjoint μ (s i) (s j)) (hcov : μ (⋃ i, s i)ᶜ = 0)
     (hdens : ∀ i, HasDensityAt μ (s i) x (d i)) : ∑ i, d i = 1 :=

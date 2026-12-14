@@ -8,6 +8,7 @@ module
 public import Mathlib.GroupTheory.Finiteness
 public import Mathlib.RingTheory.Flat.Basic
 public import TauCeti.LinearAlgebra.TensorProduct.Basis
+public import Mathlib.LinearAlgebra.TensorProduct.Prod
 public import TauCeti.LinearAlgebra.TensorProduct.Hom
 public import TauCeti.RepresentationTheory.CharacterTable.ClassFunction.Basic
 public import TauCeti.RepresentationTheory.PermutationModule
@@ -19,10 +20,13 @@ public import TauCeti.RepresentationTheory.RestrictScalars
 import Mathlib.RingTheory.Flat.Equalizer
 import TauCeti.GroupTheory.GroupAction.Closure
 -- Non-public: the finite-product tensor criterion is used only in the fixed-vector proof.
-import TauCeti.LinearAlgebra.TensorProduct.Pi
+import TauCeti.LinearAlgebra.TensorProduct.Pi.Basic
 -- Non-public: bijectivity of the base-changed quotient map (`QuotSMulTop.baseChange_mkQ_bijective`)
 -- is used only to construct `Representation.baseChangeQuotSMulTopEquiv`.
 import TauCeti.LinearAlgebra.TensorProduct.Quotient
+-- Non-public: the torsion criterion `TauCeti.one_tmul_eq_zero_iff_isOfFinAddOrder` is used only
+-- in the proof of `Representation.one_tmul_mem_invariants_baseChange_iff`.
+import TauCeti.LinearAlgebra.TensorProduct.Torsion
 -- Non-public: the `FGModuleCat`-level projection lemmas `FGModuleCat.hom_hom_ofHom` and
 -- `FGModuleCat.hom_hom_add` are used only inside the proofs of the `FDRep` base-change API.
 import TauCeti.Algebra.Category.FGModuleCat.Basic
@@ -85,6 +89,9 @@ to torsion modules and do not require the coefficient algebra to be flat.
   (`Representation.invariantsBaseChangeMap_injective`).
 * `Representation.averageMap_baseChange`: the averaging projection commutes with scalar
   extension.
+* `Representation.one_tmul_mem_invariants_baseChange_iff`: over a field of characteristic zero,
+  `1 ⊗ v` is invariant under the base change of a `ℤ`-representation exactly when `v` is fixed up
+  to torsion.
 * `Representation.equivFinsuppOfBasisLeft_apply_fixed_of_baseChange`: the coordinates of a fixed
   vector of a free scalar extension are fixed.
 * `Representation.exists_common_fixed_vector_of_baseChange`: descent of a nonzero common
@@ -105,6 +112,8 @@ to torsion modules and do not require the coefficient algebra to be flat.
 * `Representation.IntertwiningMap.coe_equivLinearMapAsModule_baseChange`: the module map of a
   base-changed intertwining map `f` is `A ⊗ f`.
 * `Representation.Equiv.baseChange`: base change transports an equivalence of representations.
+* `Representation.baseChangeSelfEquiv`: extension of scalars to the coefficient ring itself is
+  equivalent to the original representation.
 * `LinearMap.isIntertwiningMap_liftBaseChange_iff`: the `A`-linear extension of an `R`-linear map
   intertwines the base-changed representation exactly when the map intertwines on `V`.
 * `Representation.baseChangeQuotSMulTopEquiv`: if `r` maps to `0` in `A`, the base change of `ρ`
@@ -130,7 +139,7 @@ section RepresentationBaseChange
 
 open TensorProduct
 
-universe u v w x
+universe u v w x y
 
 namespace Representation
 
@@ -184,7 +193,56 @@ theorem ker_baseChange {G : Type*} [Group G] (A : Type v) [Semiring A] [Algebra 
   exact Module.Flat.tensorProduct_mk_injective R V A
     (by simpa using LinearMap.congr_fun hg (1 ⊗ₜ v))
 
+/-- **Extension of scalars to the coefficient ring itself is trivial**: `R ⊗[R] V ≃ V`,
+`r ⊗ v ↦ r • v` (Mathlib's `TensorProduct.lid`), is an equivalence of representations. -/
+def baseChangeSelfEquiv (ρ : Representation R G V) : (baseChange R ρ).Equiv ρ :=
+  .mk (_root_.TensorProduct.lid R V) fun g ↦ by ext; simp
+
+/-- The identification `R ⊗[R] V ≃ V` is the scalar multiplication on pure tensors. -/
+@[simp]
+theorem baseChangeSelfEquiv_tmul (ρ : Representation R G V) (r : R) (v : V) :
+    ρ.baseChangeSelfEquiv (r ⊗ₜ v) = r • v :=
+  _root_.TensorProduct.lid_tmul v r
+
+/-- The inverse of the identification `R ⊗[R] V ≃ V` sends `v` to `1 ⊗ v`. -/
+@[simp]
+theorem baseChangeSelfEquiv_symm_apply (ρ : Representation R G V) (v : V) :
+    ρ.baseChangeSelfEquiv.symm v = 1 ⊗ₜ v :=
+  _root_.TensorProduct.lid_symm_apply v
+
 end BaseChange
+
+section BaseChangeProd
+
+variable {R : Type u} {A : Type v} [CommSemiring R] [Semiring A] [Algebra R A]
+variable {W : Type x} [AddCommMonoid W] [Module R W] {X : Type y} [AddCommMonoid X] [Module R X]
+
+/-- The base change of a product representation is the product of the base changes, as
+representations: the underlying linear equivalence is `TensorProduct.prodRight`. -/
+noncomputable def baseChangeProdEquiv
+    (ρ : Representation R G W) (σ : Representation R G X) :
+    Representation.Equiv ((ρ.prod σ).baseChange A)
+      ((ρ.baseChange A).prod (σ.baseChange A)) where
+  toLinearEquiv := TensorProduct.prodRight R A A W X
+  isIntertwining' g := by
+    refine LinearMap.ext fun z ↦ ?_
+    induction z using TensorProduct.inductionOn with
+    | tmul a w =>
+      simp [TensorProduct.prodRight_tmul, Representation.baseChange_apply,
+        LinearMap.baseChange_tmul]
+    | add x y hx hy =>
+      simp only [map_add]
+      rw [hx, hy]
+
+/-- The base change of a product representation sends a pure tensor `a ⊗ (w, x)` to the pair
+of pure tensors `(a ⊗ w, a ⊗ x)`. -/
+@[simp]
+theorem baseChangeProdEquiv_tmul (ρ : Representation R G W) (σ : Representation R G X)
+    (a : A) (w : W) (x : X) :
+    baseChangeProdEquiv ρ σ (a ⊗ₜ[R] (w, x)) = (a ⊗ₜ[R] w, a ⊗ₜ[R] x) :=
+  TensorProduct.prodRight_tmul R A A W X a (w, x)
+
+end BaseChangeProd
 
 section AsAlgebraHom
 
@@ -355,6 +413,22 @@ theorem averageMap_baseChange (ρ : Representation R G V) :
   exact congrArg _ (map_sum (LinearMap.baseChangeHom R A V V) _ _).symm
 
 end Average
+
+section Torsion
+
+variable {G : Type w} [Group G] {A : Type v} [Field A] [CharZero A]
+variable [AddCommGroup V] [Module ℤ V]
+
+/-- **Vectors fixed up to torsion**: for a representation `ρ` over `ℤ` and a field `A` of
+characteristic zero, `1 ⊗ v` is invariant under the scalar extension of `ρ` to `A` exactly when
+every `ρ g v - v` has finite additive order, since `1 ⊗ m` vanishes in `A ⊗[ℤ] V` exactly when
+`m` is torsion. -/
+theorem one_tmul_mem_invariants_baseChange_iff (ρ : Representation ℤ G V) (v : V) :
+    (1 : A) ⊗ₜ[ℤ] v ∈ (baseChange A ρ).invariants ↔ ∀ g, IsOfFinAddOrder (ρ g v - v) := by
+  simp only [mem_invariants, baseChange_apply, LinearMap.baseChange_tmul,
+    ← TauCeti.one_tmul_eq_zero_iff_isOfFinAddOrder (A := A), TensorProduct.tmul_sub, sub_eq_zero]
+
+end Torsion
 
 variable {R : Type u} {A : Type v} [CommSemiring R] [Semiring A] [Algebra R A]
 variable [Module.Free R A] [AddCommMonoid V] [Module R V]

@@ -40,7 +40,9 @@ augmentation conditions below, so the fibration theorem holds there for such `θ
   coefficients in its loop chains
   (`TauCeti.IsAdaptedPseudoGradient.exists_twistedDifferential_eq_circleCos_of_homotopicRel`),
   and the cycle `1 ⊗ π` corrects the augmentation
-  (`exists_rowFiniteTwistedDifferential_eq_and_linearCombination_add_eq_circleCos`).
+  (`exists_rowFiniteTwistedDifferential_eq_and_linearCombination_add_eq_circleCos`). This is the
+  reduction to a critical point of minimal index
+  (`exists_rowFiniteTwistedDifferential_eq_and_linearCombination_add_eq_of_augmentation`).
 * **The fibration theorem.** Under the same conditions on `θ`, `S`, `Γ` and `ind`, for every map
   `p : Z → S¹` the Morse fibration comparison
   `C_*(F'_0) ⊗ ⟨Crit cos⟩ → C_*(Z')`, from the DG Morse complex with coefficients in the chains on
@@ -55,7 +57,7 @@ augmentation conditions below, so the fibration theorem holds there for such `θ
   theorem (`TauCeti.BrownModel.exists_coefficientDifferential_eq_and_fibrationComparison_add_eq`),
   the base is given a CW structure.
 
-The two lemmas named without namespace above are in the namespace
+The lemmas named without namespace above are in the namespace
 `TauCeti.IsAdaptedPseudoGradient`.
 
 ## Main results
@@ -77,7 +79,7 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
 
 public section
 
-open Set Finsupp Topology Topology.RelCWComplex
+open Set Topology Topology.RelCWComplex
 open scoped Manifold Real
 
 namespace TauCeti
@@ -103,53 +105,6 @@ variable {X : (x : AddCircle (2 * π)) → TangentSpace 𝓘(ℝ) x}
     (hX.circleCosTrajectory c (-1)) = -r)
   (hind : ind circleCosMinCrit < ind circleCosMaxCrit) (hr : IsUnit r)
   (hΓ : IsUnit (NormalizedCubicalChain.augment _ R (Γ.chain circleCosMinCrit 0)))
-
-include hind hΓ in
-/-- The augmentation of the evaluated Latour cell of the maximum vanishes: it is a chain of
-dimension `ind max > ind min`, and `ind min = 0` unless the ring is trivial. -/
-private theorem cubicalChainModuleAugmentation_evaluatedChain_circleCosMaxCrit :
-    cubicalChainModuleAugmentation (MoorePathFrom (AddCircle (2 * π)) 0) K R
-        (Γ.evaluatedChain (hX.morseCellEvaluation
-          (hX.isMorseSmale_of_finrank_eq_one isMorse_circleCos (Module.finrank_self ℝ))
-          isMorse_circleCos hc hdense hθ) K circleCosMaxCrit) = 0 := by
-  have hmem (x : criticalPoints 𝓘(ℝ) circleCos) :=
-    (mem_trivialGrading_iff R R).1 (cubicalChainModuleAugmentation_mem (Γ.evaluatedChain_mem
-      (e := hX.morseCellEvaluation
-        (hX.isMorseSmale_of_finrank_eq_one isMorse_circleCos (Module.finrank_self ℝ))
-        isMorse_circleCos hc hdense hθ) (K := K) x))
-  rcases hmem circleCosMaxCrit with hmax | hmax
-  · -- If `ind max = 0`, then `ind min < 0`, the augmentation at the minimum vanishes, and the ring
-    -- is trivial since it is a unit.
-    have hmin := (hmem circleCosMinCrit).resolve_left (by omega)
-    rw [CellChainSystem.cubicalChainModuleAugmentation_evaluatedChain] at hmin
-    rw [hmin, isUnit_zero_iff] at hΓ
-    have : Subsingleton R := subsingleton_of_zero_eq_one hΓ
-    exact Subsingleton.elim _ _
-  · exact hmax
-
-include hind hΓ in
-/-- The augmentation of the image of `v` in the chains on the based path space only sees the
-coefficient of `v` at the minimum, since the evaluated cell of the maximum has augmentation zero. -/
-private theorem bimoduleOf_symm_linearCombination_circleCos
-    (v : criticalPoints 𝓘(ℝ) circleCos →₀ loopChainAlgebra (AddCircle (2 * π)) 0 R) :
-    (Bimodule.of (loopChainAugmentation (AddCircle (2 * π)) 0 R).toGradedAlgHom.toAlgHom).symm
-        (Finsupp.linearCombination (loopChainAlgebra (AddCircle (2 * π)) 0 R)
-          (pathFromChainAugmentationHom (AddCircle (2 * π)) 0 K R ∘
-            Γ.evaluatedChain (hX.morseCellEvaluation
-              (hX.isMorseSmale_of_finrank_eq_one isMorse_circleCos (Module.finrank_self ℝ))
-              isMorse_circleCos hc hdense hθ) K) v) =
-      loopChainAugmentation _ 0 R (v circleCosMinCrit) *
-        NormalizedCubicalChain.augment _ R (Γ.chain circleCosMinCrit 0) := by
-  classical
-  rw [← Finsupp.apply_linearCombination, bimoduleOf_symm_pathFromChainAugmentationHom,
-    Finsupp.linearCombination_apply, Finsupp.sum_fintype _ _ (by simp), map_sum,
-    Finset.sum_eq_single circleCosMinCrit (fun x _ hx ↦ ?_) (by simp)]
-  · rw [cubicalChainModuleAugmentation_smul,
-      CellChainSystem.cubicalChainModuleAugmentation_evaluatedChain, loopChainAugmentation_def]
-  · rw [(eq_circleCosMaxCrit_or_eq_circleCosMinCrit x).resolve_right hx,
-      cubicalChainModuleAugmentation_smul,
-      hX.cubicalChainModuleAugmentation_evaluatedChain_circleCosMaxCrit hdense hθ hc K Γ hind hΓ,
-      mul_zero]
 
 include hθ' hS₁ hS₂ hind hr hΓ in
 /-- **The path-loop hypothesis of the Morse Brown model holds for the circle.** Let `θ` be
@@ -182,56 +137,19 @@ theorem exists_rowFiniteTwistedDifferential_eq_and_linearCombination_add_eq_circ
             Γ.evaluatedChain (hX.morseCellEvaluation
               (hX.isMorseSmale_of_finrank_eq_one isMorse_circleCos (Module.finrank_self ℝ))
               isMorse_circleCos hc hdense hθ) K) u' +
-        (loopChainAugmentation (AddCircle (2 * π)) 0 R).bimoduleDifferential w' = w := by
-  set A := loopChainAlgebra (AddCircle (2 * π)) 0 R
-  set m := hX.barraudCorneaCocycle isMorse_circleCos hdense hθ hc S
-  set e := Γ.evaluatedChain (hX.morseCellEvaluation
+        (loopChainAugmentation (AddCircle (2 * π)) 0 R).bimoduleDifferential w' = w :=
+  hX.exists_rowFiniteTwistedDifferential_eq_and_linearCombination_add_eq_of_augmentation
     (hX.isMorseSmale_of_finrank_eq_one isMorse_circleCos (Module.finrank_self ℝ))
-    isMorse_circleCos hc hdense hθ) K
-  set D := rowFiniteTwistedDifferential (R := R) (A := A)
-    (𝒜 := cubicalChainGrading (MooreLoopSpace (AddCircle (2 * π)) 0) R)
-    (d := cubicalChainDifferential (MooreLoopSpace (AddCircle (2 * π)) 0) R) m.toRowFinite.m
-  set f :=
-    (Finsupp.linearCombination A (pathFromChainAugmentationHom _ 0 K R ∘ e)).restrictScalars R
-  set εe :=
-    (Bimodule.of (loopChainAugmentation (AddCircle (2 * π)) 0 R).toGradedAlgHom.toAlgHom).symm
-  set a := NormalizedCubicalChain.augment _ R (Γ.chain circleCosMinCrit 0)
-  have hd := (loopChainAugmentation (AddCircle (2 * π)) 0 R).bimoduleDifferential_eq_zero rfl
-  -- On functions, `D` is the twisted differential of the circle.
-  have hcoe (g : criticalPoints 𝓘(ℝ) circleCos →₀ A) : linearEquivFunOnFinite R A _ g = ⇑g :=
-    funext (linearEquivFunOnFinite_apply R A _ g)
-  have hD v := linearEquivFunOnFinite_rowFiniteTwistedDifferential (R := R) (A := A)
-    (𝒜 := cubicalChainGrading (MooreLoopSpace (AddCircle (2 * π)) 0) R)
-    (d := cubicalChainDifferential (MooreLoopSpace (AddCircle (2 * π)) 0) R) m.toRowFinite.m v
-  simp only [TwistingCocycle.toRowFinite_m, hcoe] at hD
-  -- The augmentation of the image of `v` only sees its coefficient at the minimum.
-  have hεf (v : criticalPoints 𝓘(ℝ) circleCos →₀ A) :
-      εe (f v) = loopChainAugmentation _ 0 R (v circleCosMinCrit) * a :=
-    hX.bimoduleOf_symm_linearCombination_circleCos hdense hθ hc K Γ hind hΓ v
-  have hs : D (Finsupp.single circleCosMinCrit 1) = 0 := DFunLike.coe_injective <| by
-    rw [hD, Finsupp.single_eq_pi_single,
-      hX.twistedDifferential_single_circleCosMinCrit_one hdense hθ hc S hind, Finsupp.coe_zero]
-  refine exists_differential_eq_and_add_eq_of_augmentation (dM := D)
-    (dN := (loopChainAugmentation (AddCircle (2 * π)) 0 R).bimoduleDifferential) (f := f)
-    (εM := εe.toLinearMap ∘ₗ f) (εN := εe.toLinearMap) (fun v ↦ ?_) (fun _ ↦ rfl)
-    (fun _ ↦ by simp [hd])
-    (s := (↑hΓ.unit⁻¹ : R) • Finsupp.single circleCosMinCrit 1) (by rw [map_smul, hs, smul_zero])
-    ?_ (fun {v} hv hεv ↦ ?_) (fun {v} _ hεv ↦ ⟨0, ?_⟩) hu hw
-  · -- `f` sends twisted boundaries to zero, since their augmentation vanishes at the minimum.
-    rw [hd, LinearMap.zero_apply]
-    refine εe.injective ?_
-    rw [hεf, map_zero, congrFun (hD v) circleCosMinCrit,
-      hX.loopChainAugmentation_twistedDifferential_circleCos hdense hθ hc S hS₁ hS₂, zero_mul]
-  · rw [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, map_smul, map_smul, hεf,
-      Finsupp.single_eq_same, map_one, one_mul, smul_eq_mul, IsUnit.val_inv_mul]
-  · -- A cycle whose augmentation vanishes at the minimum is a boundary.
-    rw [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, hεf, hΓ.mul_left_eq_zero] at hεv
-    obtain ⟨v', hv'⟩ := hX.exists_twistedDifferential_eq_circleCos_of_homotopicRel hdense hθ hc S
-      hθ' hS₁ hS₂ hind hr (by rw [← hD, hv, Finsupp.coe_zero]) hεv
-    refine ⟨(Finsupp.linearEquivFunOnFinite R A _).symm v', DFunLike.coe_injective ?_⟩
-    rw [hD, linearEquivFunOnFinite_symm_apply, hv']
-  · rw [hd, LinearMap.zero_apply]
-    exact (εe.injective (by rw [← LinearEquiv.coe_toLinearMap, hεv, map_zero])).symm
+    isMorse_circleCos hc hdense hθ K Γ
+    (fun x hx ↦ by rwa [(eq_circleCosMaxCrit_or_eq_circleCosMinCrit x).resolve_right hx])
+    (fun x ↦ by
+      rcases eq_circleCosMaxCrit_or_eq_circleCosMinCrit x with rfl | rfl
+      · exact hX.loopChainAugmentation_barraudCorneaCocycle_m_circleCos hdense hθ hc S hS₁ hS₂
+      · rw [TwistingCocycle.m_self, map_zero])
+    hΓ
+    (fun _ hu hε ↦ hX.exists_twistedDifferential_eq_circleCos_of_homotopicRel hdense hθ hc S hθ'
+      hS₁ hS₂ hind hr hu hε)
+    u w hu hw
 
 include hθ' hS₁ hS₂ hind hr hΓ in
 /-- **The fibration theorem for the height function of the circle** (Barraud, Damian, Humilière

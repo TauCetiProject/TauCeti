@@ -194,19 +194,9 @@ contribute nothing, their monomial symmetric polynomial vanishing there. -/
 theorem psumPart_eq_sum_card_fixedPoints_smul_msymm {ρ : n.Partition} {π : Perm (Fin n)}
     (hπ : ConjClasses.mk π = partitionEquivConjClasses n ρ) :
     psumPart σ R ρ = ∑ ν : n.Partition,
-      (Nat.card {q : Perm (Fin n) ⧸ youngSubgroup ν // π • q = q} : R) • msymm σ R ν := by
-  ext d
-  rw [coeff_sum]
-  simp only [AddMonoidAlgebra.coeff_smul_apply, smul_eq_mul]
-  by_cases hd : d.degree = n
-  · rw [coeff_psumPart_eq_card_fixedPoints R hπ hd, Finset.sum_eq_single (weightPartition d hd)]
-    · rw [coeff_msymm R _ hd, ite_eq_left rfl, mul_one]
-    · exact fun ν _ hne => by
-        rw [coeff_msymm R ν hd, ite_eq_right fun hw => hne hw.symm, mul_zero]
-    · exact fun hmem => absurd (Finset.mem_univ _) hmem
-  · rw [(isHomogeneous_psumPart R ρ).coeff_eq_zero hd]
-    exact (Finset.sum_eq_zero fun ν _ => by
-      rw [coeff_msymm_eq_zero_of_degree_ne R ν hd, mul_zero]).symm
+      (Nat.card {q : Perm (Fin n) ⧸ youngSubgroup ν // π • q = q} : R) • msymm σ R ν :=
+  eq_sum_smul_msymm_of_coeff (isHomogeneous_psumPart R ρ) _ fun _ hd =>
+    coeff_psumPart_eq_card_fixedPoints R hπ hd
 
 /-- **The monomial expansion of a power-sum product in terms of permutation characters**:
 `p_ρ = ∑_{ν ⊢ n} ψ^ν(π) m_ν` over `ℚ`, where `ψ^ν` is the character of the Young permutation

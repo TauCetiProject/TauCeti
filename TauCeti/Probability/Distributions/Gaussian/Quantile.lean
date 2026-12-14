@@ -40,15 +40,29 @@ to `⊥` at level zero and to `⊤` at level one, while the zero-variance law ha
 * `TauCeti.Probability.quantile_gaussianReal` — the quantile of `gaussianReal m v`;
 * `TauCeti.Probability.quantile_gaussianReal_zero_one` — the standard Gaussian quantile;
 * `TauCeti.Probability.quantile_gaussianReal_eq_add_mul` — the affine form `m + √v * z(u)`;
+* `TauCeti.Probability.quantile_gaussianReal_one_sub` — the reflection `q(1 - u) = 2 m - q(u)`;
 * `TauCeti.Probability.cdf_quantile_gaussianReal`,
   `TauCeti.Probability.quantile_cdf_gaussianReal` — the two inverse laws;
 * `TauCeti.Probability.hasDerivAt_quantile_gaussianReal`,
   `TauCeti.Probability.contDiffOn_quantile_gaussianReal` — the derivative and smoothness of the
   quantile on `(0, 1)`;
+* `TauCeti.Probability.quantile_gaussianReal_le_of_le_cdf_add_sum`,
+  `TauCeti.Probability.lt_quantile_gaussianReal_of_cdf_add_sum_lt` — bounds on the quantile from
+  lower and upper Riemann sums of the density over a grid to the right of the mean, and their
+  forms `TauCeti.Probability.quantile_gaussianReal_le_of_le_half_add_sum`,
+  `TauCeti.Probability.lt_quantile_gaussianReal_of_half_add_sum_lt` for a grid starting at the
+  mean, where the cdf is `1/2`;
 * `EuclideanSpace.quantile_map_inner_multivariateGaussian` — the quantile of a real linear
   projection of a multivariate Gaussian;
 * `TauCeti.Probability.tendsto_quantile_gaussianReal_nhdsGT_zero` and
   `TauCeti.Probability.tendsto_quantile_gaussianReal_nhdsLT_one` — the one-sided endpoint limits.
+
+## References
+
+* A lower bound on the standard Gaussian quantile from a grid of upper Riemann sums of the density
+  also appears in lean4-mlir (https://github.com/brettkoonce/lean4-mlir,
+  `LeanMlir/Proofs/Certificates/Smoothing/PhiBounds.lean`, `le_stdNormalQuantile_of_grid`,
+  BSD-3 licensed).
 -/
 
 public section
@@ -88,6 +102,15 @@ quantile `z(u)`, including at the Dirac boundary `v = 0`. -/
 theorem quantile_gaussianReal_eq_add_mul (m : ℝ) (v : ℝ≥0) (hu : u ∈ Ioo 0 1) :
     (gaussianReal m v).quantile u = m + √(v : ℝ) * (gaussianReal 0 1).quantile u := by
   rw [quantile_gaussianReal m v hu, quantile_gaussianReal_zero_one hu, Real.sqrt_mul zero_le_two]
+  ring
+
+/-- Gaussian quantiles at complementary levels are reflections of each other through the mean,
+including at the Dirac boundary `v = 0`. -/
+theorem quantile_gaussianReal_one_sub (m : ℝ) (v : ℝ≥0) (hu : u ∈ Ioo 0 1) :
+    (gaussianReal m v).quantile (1 - u) = 2 * m - (gaussianReal m v).quantile u := by
+  rw [quantile_gaussianReal m v hu,
+    quantile_gaussianReal m v ⟨by linarith [hu.2], by linarith [hu.1]⟩,
+    show 2 * (1 - u) - 1 = -(2 * u - 1) by ring, Real.erfInv_neg]
   ring
 
 /-- The lower endpoint limit of a Gaussian quantile is minus infinity at positive variance and
@@ -190,6 +213,64 @@ theorem contDiffOn_quantile_gaussianReal (v : ℝ≥0) {n : ℕ∞} :
       (gaussianPDFReal_pos _ _ _ hv).ne'
 
 end Inverse
+
+section GridBounds
+
+/-! ### Bounds on the quantile from Riemann sums of the density
+
+The mean-value bounds `TauCeti.Probability.sum_sub_mul_gaussianPDFReal_le_cdf_gaussianReal_sub`
+and `TauCeti.Probability.cdf_gaussianReal_sub_le_sum_sub_mul_gaussianPDFReal` bound the cdf at the
+end `a n` of a grid `m ≤ a 0 ≤ ⋯ ≤ a n` from both sides. Comparing a level `p` with these bounds
+places the quantile at `p` on one side of `a n`. -/
+
+variable (m : ℝ) {a : ℕ → ℝ} {n : ℕ} {p : ℝ}
+
+/-- If a level `p > 0` is at most the lower Riemann bound
+`Φ_{m,v}(a 0) + ∑ (a (i + 1) - a i) φ_{m,v}(a (i + 1))` for the cdf at the end of a grid
+`m ≤ a 0 ≤ ⋯ ≤ a n`, then the quantile at `p` is at most `a n`. -/
+theorem quantile_gaussianReal_le_of_le_cdf_add_sum (v : ℝ≥0) (h0 : m ≤ a 0)
+    (ha : MonotoneOn a (Iic n)) (hp : 0 < p)
+    (h : p ≤ cdf (gaussianReal m v) (a 0) +
+      ∑ i ∈ Finset.range n, (a (i + 1) - a i) * gaussianPDFReal m v (a (i + 1))) :
+    (gaussianReal m v).quantile p ≤ a n := by
+  have hp' : p ≤ cdf (gaussianReal m v) (a n) := by
+    linarith [sum_sub_mul_gaussianPDFReal_le_cdf_gaussianReal_sub m v h0 ha]
+  exact (Measure.quantile_le_iff_of_nonempty _ hp ⟨a n, hp'⟩).2 hp'
+
+/-- If a level `p < 1` exceeds the upper Riemann bound
+`Φ_{m,v}(a 0) + ∑ (a (i + 1) - a i) φ_{m,v}(a i)` for the cdf at the end of a grid
+`m ≤ a 0 ≤ ⋯ ≤ a n`, then `a n` lies strictly below the quantile at `p`. -/
+theorem lt_quantile_gaussianReal_of_cdf_add_sum_lt (v : ℝ≥0) (h0 : m ≤ a 0)
+    (ha : MonotoneOn a (Iic n)) (hp : p < 1)
+    (h : cdf (gaussianReal m v) (a 0) +
+      ∑ i ∈ Finset.range n, (a (i + 1) - a i) * gaussianPDFReal m v (a i) < p) :
+    a n < (gaussianReal m v).quantile p := by
+  have hp' : cdf (gaussianReal m v) (a n) < p := by
+    linarith [cdf_gaussianReal_sub_le_sum_sub_mul_gaussianPDFReal m v h0 ha]
+  exact (Measure.lt_quantile_iff _ ((cdf_nonneg _ _).trans_lt hp') hp).2 hp'
+
+/-- For a grid `m = a 0 ≤ a 1 ≤ ⋯ ≤ a n` starting at the mean, if a level `p > 0` satisfies
+`p ≤ 1/2 + ∑ (a (i + 1) - a i) φ_{m,v}(a (i + 1))`, then the quantile at `p` is at most `a n`. -/
+theorem quantile_gaussianReal_le_of_le_half_add_sum (v : ℝ≥0) (h0 : a 0 = m)
+    (ha : MonotoneOn a (Iic n)) (hp : 0 < p)
+    (h : p ≤ 1 / 2 + ∑ i ∈ Finset.range n, (a (i + 1) - a i) * gaussianPDFReal m v (a (i + 1))) :
+    (gaussianReal m v).quantile p ≤ a n := by
+  refine quantile_gaussianReal_le_of_le_cdf_add_sum m v h0.ge ha hp (h.trans ?_)
+  rcases eq_or_ne v 0 with rfl | hv
+  · norm_num [h0]
+  · simp [h0, cdf_gaussianReal_self m hv]
+
+/-- For a grid `m = a 0 ≤ a 1 ≤ ⋯ ≤ a n` starting at the mean of a Gaussian law of nonzero
+variance, if a level `p < 1` satisfies `1/2 + ∑ (a (i + 1) - a i) φ_{m,v}(a i) < p`, then `a n`
+lies strictly below the quantile at `p`. -/
+theorem lt_quantile_gaussianReal_of_half_add_sum_lt {v : ℝ≥0} (hv : v ≠ 0) (h0 : a 0 = m)
+    (ha : MonotoneOn a (Iic n)) (hp : p < 1)
+    (h : 1 / 2 + ∑ i ∈ Finset.range n, (a (i + 1) - a i) * gaussianPDFReal m v (a i) < p) :
+    a n < (gaussianReal m v).quantile p :=
+  lt_quantile_gaussianReal_of_cdf_add_sum_lt m v h0.ge ha hp
+    (by rwa [h0, cdf_gaussianReal_self m hv])
+
+end GridBounds
 
 end TauCeti.Probability
 

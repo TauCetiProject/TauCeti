@@ -8,6 +8,8 @@ module
 public import TauCeti.Algebra.Homology.Contraction.Linear.Pi
 public import TauCeti.Algebra.Homology.Contraction.Perturbation.Triangular
 public import TauCeti.Algebra.Homology.Hypercube.Hom
+import Mathlib.Data.Finset.Grade
+import TauCeti.Algebra.Module.LinearMap.BigOperators
 
 /-!
 # Transferring a hypercube of chain complexes along contractions of its vertices
@@ -27,10 +29,21 @@ components `X_{S,T}` (`TauCeti.ChainHypercube.transferSeries`), determined by th
 
 `X_{S,T} = D_{S,T} - ∑_{S ⊂ U ⊂ T} D_{U,T} h_U X_{S,U}` for `S ≠ T`
 
-(`TauCeti.ChainHypercube.transferSeries_eq_sub_sum`), with `X_{S,T} = 0` unless `S ⊂ T`. Unrolled,
-`X_{S,T}` is the sum over the strictly increasing chains `S = U₀ ⊂ U₁ ⊂ ⋯ ⊂ U_m = T` of
-`(-1)^(m-1) D_{U_{m-1},U_m} h ⋯ h D_{U₀,U₁}`. Along an edge `S ⋖ T` there is no intermediate
-vertex and `X_{S,T} = D_{S,T}` (`TauCeti.ChainHypercube.transferSeries_of_covBy`).
+(`TauCeti.ChainHypercube.transferSeries_eq_sub_sum`), with `X_{S,T} = 0` unless `S ⊂ T`, and by
+its mirror image `X_{S,T} = D_{S,T} - ∑_{S ⊂ U ⊂ T} X_{U,T} h_U D_{S,U}`
+(`TauCeti.ChainHypercube.transferSeries_eq_sub_sum_comp`). Unrolled, `X_{S,T}` is the sum over the
+strictly increasing paths `S = U₀ ⊂ U₁ ⊂ ⋯ ⊂ U_m = T` of the signed composites
+`(-1)^(m-1) D_{U_{m-1},U_m} h ⋯ h D_{U₀,U₁}` (`TauCeti.ChainHypercube.chainComp`,
+`TauCeti.ChainHypercube.transferSeries_eq_sum_chainComp`). Along an edge `S ⋖ T` there is no
+intermediate vertex and `X_{S,T} = D_{S,T}` (`TauCeti.ChainHypercube.transferSeries_of_covBy`); on a
+square face it is `D_{S,T} - ∑_U D_{U,T} h_U D_{S,U}`
+(`TauCeti.ChainHypercube.transferSeries_of_card_sdiff_eq_two`).
+
+The paths of length at least two are the higher terms of the transferred arrows. They all vanish,
+leaving `p_T D_{S,T} i_S` as along an edge, as soon as `p_T D_{U,T} h_U = 0` for every intermediate
+vertex `U` (`TauCeti.ChainHypercube.arrow_transfer_eq_of_proj_comp_arrow_comp_homotopy_eq_zero`), or
+`h_U D_{S,U} i_S = 0` for every intermediate vertex `U`
+(`TauCeti.ChainHypercube.arrow_transfer_eq_of_homotopy_comp_arrow_comp_incl_eq_zero`).
 
 The transferred hypercube `TauCeti.ChainHypercube.transfer` has the vertex complexes `(N S, dN S)`
 and the arrows `p_T X_{S,T} i_S` between distinct vertices
@@ -52,6 +65,8 @@ The contracting equation is oriented as in `TauCeti.LinearSpecialContraction`, w
 
 * `TauCeti.ChainHypercube.transferSeries`: the components `X_{S,T}` of the perturbation operator
   of the arrows between distinct vertices.
+* `TauCeti.ChainHypercube.chainComp`: the signed composite of the arrows and homotopies along a
+  strictly increasing path.
 * `TauCeti.ChainHypercube.transfer`: the hypercube transferred to the contracted vertices.
 * `TauCeti.ChainHypercube.transferContraction`: the special contraction of the total complex of
   `H` onto that of the transferred hypercube.
@@ -61,8 +76,14 @@ The contracting equation is oriented as in `TauCeti.LinearSpecialContraction`, w
 
 ## Main results
 
-* `TauCeti.ChainHypercube.transferSeries_eq_sub_sum`: the recursion along strictly increasing
-  paths.
+* `TauCeti.ChainHypercube.transferSeries_eq_sub_sum`,
+  `TauCeti.ChainHypercube.transferSeries_eq_sub_sum_comp`: the recursions along strictly
+  increasing paths.
+* `TauCeti.ChainHypercube.transferSeries_eq_sum_chainComp`: the components `X_{S,T}` as finite
+  sums over the strictly increasing paths from `S` to `T`.
+* `TauCeti.ChainHypercube.arrow_transfer_eq_of_proj_comp_arrow_comp_homotopy_eq_zero`,
+  `TauCeti.ChainHypercube.arrow_transfer_eq_of_homotopy_comp_arrow_comp_incl_eq_zero`: criteria
+  for the higher terms of a transferred arrow to vanish.
 * `TauCeti.ChainHypercube.arrow_transfer_self`, `TauCeti.ChainHypercube.arrow_transfer_of_ne`,
   `TauCeti.ChainHypercube.arrow_transfer_of_covBy`: the arrows of the transferred hypercube.
 * `TauCeti.ChainHypercube.transferProj_comp_transferIncl`: the projection after the inclusion is
@@ -122,8 +143,8 @@ private theorem isUnit_one_add_mul_pi_homotopy :
 /-- The component `X_{S,T} : C S → C T` of the perturbation operator `X = (1 + δ h)⁻¹ δ`, where `δ`
 is the sum of the arrows of `H` between distinct vertices and `h` is the direct sum of the
 homotopies of the vertex contractions. It is the sum over the strictly increasing chains
-`S = U₀ ⊂ ⋯ ⊂ U_m = T` of `(-1)^(m-1) D_{U_{m-1},U_m} h ⋯ h D_{U₀,U₁}`, as the recursion
-`TauCeti.ChainHypercube.transferSeries_eq_sub_sum` says. -/
+`S = U₀ ⊂ ⋯ ⊂ U_m = T` of `(-1)^(m-1) D_{U_{m-1},U_m} h ⋯ h D_{U₀,U₁}`
+(`TauCeti.ChainHypercube.transferSeries_eq_sum_chainComp`). -/
 noncomputable def transferSeries (S T : Finset ι) : C S →ₗ[R] C T :=
   LinearMap.proj T ∘ₗ (LinearSpecialContraction.pi c).perturbationSeries
     (H.total - H.vertexDifferential) ∘ₗ LinearMap.single R C S
@@ -148,41 +169,208 @@ theorem transferSeries_eq_zero_of_not_ssubset {S T : Finset ι} (h : ¬S ⊂ T) 
 theorem transferSeries_self (S : Finset ι) : H.transferSeries c S S = 0 :=
   H.transferSeries_eq_zero_of_not_ssubset c (ssubset_irrefl S)
 
+/-- A recursion in the ring of endomorphisms of `Π U, C U`, read off at the coordinates. If the
+component from `S` to `T` of `Y` is that of `δ` minus a sum of products `A_{T,U} h_U B_{U,S}` of
+components, then the component `C S → C T` of `Y` is `D_{S,T}` minus the sum of the composites of
+the components of `A` and `B` through `h_U`. -/
+private theorem proj_comp_comp_single_eq_sub_sum {S T : Finset ι} (h : S ≠ T)
+    (s : Finset (Finset ι)) (Y : Module.End R ((U : Finset ι) → C U))
+    (A B : Finset ι → Module.End R ((U : Finset ι) → C U))
+    (hY : (LinearMap.single R C T ∘ₗ LinearMap.proj T) * Y *
+        (LinearMap.single R C S ∘ₗ LinearMap.proj S) =
+      (LinearMap.single R C T ∘ₗ LinearMap.proj T) * (H.total - H.vertexDifferential) *
+          (LinearMap.single R C S ∘ₗ LinearMap.proj S) -
+        ∑ U ∈ s, (LinearMap.single R C T ∘ₗ LinearMap.proj T) * A U *
+          (LinearMap.single R C U ∘ₗ LinearMap.proj U) * (LinearSpecialContraction.pi c).homotopy *
+            ((LinearMap.single R C U ∘ₗ LinearMap.proj U) * B U *
+              (LinearMap.single R C S ∘ₗ LinearMap.proj S))) :
+    LinearMap.proj T ∘ₗ Y ∘ₗ LinearMap.single R C S =
+      H.arrow S T - ∑ U ∈ s, (LinearMap.proj T ∘ₗ A U ∘ₗ LinearMap.single R C U) ∘ₗ
+        (c U).homotopy ∘ₗ LinearMap.proj U ∘ₗ B U ∘ₗ LinearMap.single R C S := by
+  have key := congr(LinearMap.proj T ∘ₗ $hY ∘ₗ LinearMap.single R C S)
+  have hps (U : Finset ι) (g : C S →ₗ[R] C U) :
+      LinearMap.proj U ∘ₗ LinearMap.single R C U ∘ₗ g = g := by
+    rw [← LinearMap.comp_assoc, LinearMap.proj_comp_single_same, LinearMap.id_comp]
+  rw [LinearMap.sub_comp, LinearMap.comp_sub, LinearMap.finsetSum_comp,
+    LinearMap.comp_finsetSum] at key
+  simp only [Module.End.mul_eq_comp, LinearMap.comp_assoc, hps, LinearMap.proj_comp_single_same,
+    LinearMap.comp_id] at key
+  rw [key, H.proj_comp_total_sub_vertexDifferential_comp_single_of_ne h]
+  refine congrArg _ (sum_congr rfl fun U _ ↦ ?_)
+  rw [← LinearMap.proj_comp_piMap_comp_single_same (fun U ↦ (c U).homotopy) U,
+    ← LinearSpecialContraction.pi_homotopy]
+  simp only [LinearMap.comp_assoc]
+
 /-- **The transfer recursion along strictly increasing paths.** Between distinct vertices,
 `X_{S,T} = D_{S,T} - ∑_{S ⊂ U ⊂ T} D_{U,T} h_U X_{S,U}`. -/
 theorem transferSeries_eq_sub_sum {S T : Finset ι} (h : S ≠ T) :
     H.transferSeries c S T =
       H.arrow S T - ∑ U ∈ Ioo S T, H.arrow U T ∘ₗ (c U).homotopy ∘ₗ H.transferSeries c S U := by
   -- The recursion for strictly triangular perturbations, read off at the coordinates.
-  have key := congr(LinearMap.proj T ∘ₗ
-    $((LinearSpecialContraction.pi c).mul_perturbationSeries_mul_eq_sub_sum
+  rw [transferSeries_def, H.proj_comp_comp_single_eq_sub_sum c h _ _ _ _
+    ((LinearSpecialContraction.pi c).mul_perturbationSeries_mul_eq_sub_sum
       (H.total - H.vertexDifferential)
       (LinearMap.completeOrthogonalIdempotents_single_comp_proj R C)
       (LinearSpecialContraction.commute_single_comp_proj_pi_homotopy c)
-      H.isStrictlyTriangular_total_sub_vertexDifferential S T) ∘ₗ LinearMap.single R C S)
-  have hps (U : Finset ι) (g : C S →ₗ[R] C U) :
-      LinearMap.proj U ∘ₗ LinearMap.single R C U ∘ₗ g = g := by
-    rw [← LinearMap.comp_assoc, LinearMap.proj_comp_single_same, LinearMap.id_comp]
-  have hsum (F : Finset ι → Module.End R ((U : Finset ι) → C U)) :
-      LinearMap.proj T ∘ₗ (∑ U ∈ Ioo S T, F U) ∘ₗ LinearMap.single R C S =
-        ∑ U ∈ Ioo S T, LinearMap.proj T ∘ₗ F U ∘ₗ LinearMap.single R C S := by
-    ext x
-    simp [LinearMap.sum_apply]
-  rw [LinearMap.sub_comp, LinearMap.comp_sub, hsum] at key
-  simp only [Module.End.mul_eq_comp, LinearMap.comp_assoc, hps, LinearMap.proj_comp_single_same,
-    LinearMap.comp_id] at key
-  rw [transferSeries_def, key, H.proj_comp_total_sub_vertexDifferential_comp_single_of_ne h]
+      H.isStrictlyTriangular_total_sub_vertexDifferential S T)]
   refine congrArg _ (sum_congr rfl fun U hU ↦ ?_)
-  rw [← H.proj_comp_total_sub_vertexDifferential_comp_single_of_ne (mem_Ioo.1 hU).2.ne,
-    ← LinearMap.proj_comp_piMap_comp_single_same (fun U ↦ (c U).homotopy) U,
-    ← LinearSpecialContraction.pi_homotopy, transferSeries_def]
-  simp only [LinearMap.comp_assoc]
+  rw [H.proj_comp_total_sub_vertexDifferential_comp_single_of_ne (mem_Ioo.1 hU).2.ne,
+    transferSeries_def]
 
 /-- Along an edge `S ⋖ T` of the cube there is no intermediate vertex, and `X_{S,T} = D_{S,T}`. -/
 theorem transferSeries_of_covBy {S T : Finset ι} (h : S ⋖ T) :
     H.transferSeries c S T = H.arrow S T := by
   rw [H.transferSeries_eq_sub_sum c h.ne,
     sum_eq_zero fun U hU ↦ (h.2 (mem_Ioo.1 hU).1 (mem_Ioo.1 hU).2).elim, sub_zero]
+
+/-- **The transfer recursion along strictly increasing paths, from the source.** Between distinct
+vertices, `X_{S,T} = D_{S,T} - ∑_{S ⊂ U ⊂ T} X_{U,T} h_U D_{S,U}`. -/
+theorem transferSeries_eq_sub_sum_comp {S T : Finset ι} (h : S ≠ T) :
+    H.transferSeries c S T =
+      H.arrow S T - ∑ U ∈ Ioo S T, H.transferSeries c U T ∘ₗ (c U).homotopy ∘ₗ H.arrow S U := by
+  -- The mirrored recursion for strictly triangular perturbations, read off at the coordinates.
+  rw [transferSeries_def, H.proj_comp_comp_single_eq_sub_sum c h _ _ _ _
+    ((LinearSpecialContraction.pi c).mul_perturbationSeries_mul_eq_sub_sum_mul
+      (H.total - H.vertexDifferential)
+      (LinearMap.completeOrthogonalIdempotents_single_comp_proj R C)
+      (LinearSpecialContraction.commute_single_comp_proj_pi_homotopy c)
+      H.isStrictlyTriangular_total_sub_vertexDifferential S T)]
+  refine congrArg _ (sum_congr rfl fun U hU ↦ ?_)
+  rw [H.proj_comp_total_sub_vertexDifferential_comp_single_of_ne (mem_Ioo.1 hU).1.ne,
+    transferSeries_def]
+
+/-- On a square face of the cube, where `T` has exactly two more elements than `S`, the component
+`X_{S,T}` is `D_{S,T} - ∑ D_{U,T} h_U D_{S,U}`, the sum running over the two intermediate vertices
+`U`: the paths through the face have length at most two. -/
+theorem transferSeries_of_card_sdiff_eq_two {S T : Finset ι} (hST : S ⊆ T) (h2 : #(T \ S) = 2) :
+    H.transferSeries c S T =
+      H.arrow S T - ∑ U ∈ Ioo S T, H.arrow U T ∘ₗ (c U).homotopy ∘ₗ H.arrow S U := by
+  have hne : S ≠ T := by
+    rintro rfl
+    simp at h2
+  rw [H.transferSeries_eq_sub_sum c hne]
+  refine congrArg _ (sum_congr rfl fun U hU ↦ ?_)
+  obtain ⟨hSU, hUT⟩ := mem_Ioo.1 hU
+  have hcov : S ⋖ U := by
+    refine Finset.covBy_iff_card_sdiff_eq_one.2 ⟨hSU.subset, ?_⟩
+    have h₁ := card_lt_card hSU
+    have h₂ := card_lt_card hUT
+    rw [card_sdiff_of_subset hST] at h2
+    rw [card_sdiff_of_subset hSU.subset]
+    omega
+  rw [H.transferSeries_of_covBy c hcov]
+
+/-! ### The transfer as a sum over strictly increasing paths -/
+
+/-- The **signed composite along a path of the cube.** For the list `[U₁, …, U_{m-1}]` of the
+intermediate vertices of a path `S = U₀ ⊂ U₁ ⊂ ⋯ ⊂ U_m = T`, this is
+
+`(-1)^(m-1) D_{U_{m-1},T} h_{U_{m-1}} ⋯ h_{U₂} D_{U₁,U₂} h_{U₁} D_{S,U₁} : C S → C T`.
+
+With no intermediate vertex it is the arrow `D_{S,T}`. These are the terms of the component
+`X_{S,T}` (`TauCeti.ChainHypercube.transferSeries_eq_sum_chainComp`). -/
+def chainComp : List (Finset ι) → (S T : Finset ι) → C S →ₗ[R] C T
+  | [], S, T => H.arrow S T
+  | U :: l, S, T => -(chainComp l U T ∘ₗ (c U).homotopy ∘ₗ H.arrow S U)
+
+omit [DecidableEq ι] in
+/-- Along a path with no intermediate vertex, the composite is the arrow `D_{S,T}`. -/
+@[simp]
+theorem chainComp_nil (S T : Finset ι) : H.chainComp c [] S T = H.arrow S T := by
+  simp [chainComp]
+
+omit [DecidableEq ι] in
+/-- A path through the intermediate vertices `U, …` is its first step `D_{S,U}` followed, through
+`h_U` and with a change of sign, by the rest of the path. -/
+@[simp]
+theorem chainComp_cons (U : Finset ι) (l : List (Finset ι)) (S T : Finset ι) :
+    H.chainComp c (U :: l) S T = -(H.chainComp c l U T ∘ₗ (c U).homotopy ∘ₗ H.arrow S U) := by
+  simp [chainComp]
+
+/-- The component from `S` to `T` of the signed product of the perturbation along a path from `S`
+to `T` is the signed composite of the arrows and homotopies along it. -/
+private theorem proj_comp_chainProduct_comp_single :
+    ∀ (l : List (Finset ι)) {S T : Finset ι}, l.IsChain (· < ·) → l.head? = some S →
+      l.getLast? = some T → 2 ≤ l.length →
+      LinearMap.proj T ∘ₗ chainProduct (fun U ↦ LinearMap.single R C U ∘ₗ LinearMap.proj U)
+          (H.total - H.vertexDifferential) (LinearSpecialContraction.pi c).homotopy l ∘ₗ
+            LinearMap.single R C S =
+        H.chainComp c l.tail.dropLast S T
+  | [], _, _, _, _, _, hl => by simp at hl
+  | [_], _, _, _, _, _, hl => by simp at hl
+  | [U, V], S, T, hl, hS, hT, _ => by
+    simp only [List.head?_cons, Option.some.injEq, List.getLast?_cons_cons,
+      List.getLast?_singleton] at hS hT
+    subst hS hT
+    have hUV : U ≠ V := (List.isChain_cons_cons.1 hl).1.ne
+    simp only [chainProduct_pair, List.tail_cons, List.dropLast_singleton, chainComp_nil,
+      Module.End.mul_eq_comp, LinearMap.comp_assoc, LinearMap.proj_comp_single_same,
+      LinearMap.comp_id]
+    rw [← LinearMap.comp_assoc, LinearMap.proj_comp_single_same, LinearMap.id_comp,
+      H.proj_comp_total_sub_vertexDifferential_comp_single_of_ne hUV]
+  | W :: U :: V :: l, S, T, hl, hS, hT, _ => by
+    simp only [List.head?_cons, Option.some.injEq] at hS
+    subst hS
+    obtain ⟨hWU, hl'⟩ := List.isChain_cons_cons.1 hl
+    have ih := proj_comp_chainProduct_comp_single (U :: V :: l) hl' rfl
+      (by simpa only [List.getLast?_cons_cons] using hT) (by simp)
+    have hhU (g : C W →ₗ[R] C U) :
+        (LinearSpecialContraction.pi c).homotopy ∘ₗ LinearMap.single R C U ∘ₗ g =
+          LinearMap.single R C U ∘ₗ (c U).homotopy ∘ₗ g := by
+      rw [← LinearMap.comp_assoc, LinearSpecialContraction.pi_homotopy,
+        LinearMap.piMap_comp_single, LinearMap.comp_assoc]
+    simp only [List.tail_cons] at ih
+    simp only [chainProduct_cons_cons_cons, List.tail_cons, List.dropLast_cons_cons, chainComp_cons,
+      Module.End.mul_eq_comp, LinearMap.neg_comp, LinearMap.comp_neg, LinearMap.comp_assoc,
+      LinearMap.proj_comp_single_same, LinearMap.comp_id, hhU]
+    rw [← H.proj_comp_total_sub_vertexDifferential_comp_single_of_ne hWU.ne, ← ih]
+    simp only [LinearMap.comp_assoc]
+
+/-- **The transfer as a sum over strictly increasing paths.** The component `X_{S,T}` of the
+perturbation operator is the sum, over the strictly increasing paths `S = U₀ ⊂ U₁ ⊂ ⋯ ⊂ U_m = T`
+of the cube with at least one step, of the signed composites
+
+`(-1)^(m-1) D_{U_{m-1},T} h_{U_{m-1}} ⋯ h_{U₁} D_{S,U₁}`
+
+(`TauCeti.ChainHypercube.chainComp`), whose intermediate vertices `U₁, …, U_{m-1}` are the entries
+of the series `p` other than its first and last. So the arrows `p_T X_{S,T} i_S` of the transferred
+hypercube (`TauCeti.ChainHypercube.arrow_transfer_of_ne`) are finite sums over the strictly
+increasing paths from `S` to `T`. -/
+theorem transferSeries_eq_sum_chainComp (S T : Finset ι) :
+    H.transferSeries c S T =
+      ∑ p : LTSeries (Finset ι) with p.head = S ∧ p.last = T ∧ p.length ≠ 0,
+        H.chainComp c p.toList.tail.dropLast S T := by
+  set e : Finset ι → Module.End R ((U : Finset ι) → C U) :=
+    fun U ↦ LinearMap.single R C U ∘ₗ LinearMap.proj U
+  have hX : H.transferSeries c S T = LinearMap.proj T ∘ₗ
+      (e T * (LinearSpecialContraction.pi c).perturbationSeries (H.total - H.vertexDifferential) *
+        e S) ∘ₗ LinearMap.single R C S := by
+    simp only [e, transferSeries_def, Module.End.mul_eq_comp, LinearMap.comp_assoc,
+      LinearMap.proj_comp_single_same, LinearMap.comp_id]
+    simp only [← LinearMap.comp_assoc, LinearMap.proj_comp_single_same, LinearMap.id_comp]
+  rw [hX, (LinearSpecialContraction.pi c).mul_perturbationSeries_mul_eq_sum_chainProduct
+    (H.total - H.vertexDifferential)
+    (LinearMap.completeOrthogonalIdempotents_single_comp_proj R C)
+    (LinearSpecialContraction.commute_single_comp_proj_pi_homotopy c)
+    H.isStrictlyTriangular_total_sub_vertexDifferential S T]
+  -- The series of length zero contribute nothing.
+  have h0 (p : LTSeries (Finset ι)) (h0 : p.length = 0) :
+      LinearMap.proj T ∘ₗ chainProduct (fun U ↦ LinearMap.single R C U ∘ₗ LinearMap.proj U)
+        (H.total - H.vertexDifferential) (LinearSpecialContraction.pi c).homotopy p.toList ∘ₗ
+          LinearMap.single R C S = 0 := by
+    rw [RelSeries.eq_singleton_last p h0, RelSeries.toList_singleton, chainProduct_singleton,
+      LinearMap.zero_comp, LinearMap.comp_zero]
+  rw [LinearMap.finsetSum_comp, LinearMap.comp_finsetSum,
+    ← sum_filter_of_ne (p := fun p : LTSeries (Finset ι) ↦ p.length ≠ 0)
+      fun p _ hp hp0 ↦ hp (h0 p hp0), filter_filter]
+  simp only [and_assoc]
+  refine sum_congr rfl fun p hp ↦ ?_
+  obtain ⟨hS, hT, h0⟩ := (mem_filter.1 hp).2
+  refine H.proj_comp_chainProduct_comp_single c p.toList p.isChain_toList ?_ ?_ ?_
+  · rw [List.head?_eq_some_head p.toList_ne_nil, RelSeries.head_toList, hS]
+  · rw [List.getLast?_eq_some_getLast p.toList_ne_nil, RelSeries.getLast_toList, hT]
+  · rw [RelSeries.length_toList]
+    omega
 
 /-! ### Components of coordinatewise maps around the perturbation operator -/
 
@@ -294,6 +482,40 @@ theorem arrow_transfer_of_ne {S T : Finset ι} (h : S ≠ T) :
 theorem arrow_transfer_of_covBy {S T : Finset ι} (h : S ⋖ T) :
     (H.transfer c).arrow S T = (c T).proj ∘ₗ H.arrow S T ∘ₗ (c S).incl := by
   rw [H.arrow_transfer_of_ne c h.ne, H.transferSeries_of_covBy c h]
+
+/-- If `X_{S,T}` is `D_{S,T}` minus a sum over the vertices strictly between `S` and `T` of maps
+that vanish after `p_T` and before `i_S`, then the transferred arrow from `S` to `T` is
+`p_T D_{S,T} i_S`. -/
+private theorem arrow_transfer_eq_of_transferSeries_eq_sub_sum {S T : Finset ι} (h : S ≠ T)
+    (F : Finset ι → (C S →ₗ[R] C T))
+    (hX : H.transferSeries c S T = H.arrow S T - ∑ U ∈ Ioo S T, F U)
+    (hF : ∀ U ∈ Ioo S T, (c T).proj ∘ₗ F U ∘ₗ (c S).incl = 0) :
+    (H.transfer c).arrow S T = (c T).proj ∘ₗ H.arrow S T ∘ₗ (c S).incl := by
+  rw [H.arrow_transfer_of_ne c h, hX, LinearMap.sub_comp, LinearMap.comp_sub, sub_eq_self,
+    LinearMap.finsetSum_comp, LinearMap.comp_finsetSum]
+  exact sum_eq_zero hF
+
+/-- **Vanishing of the higher terms of a transferred arrow, at the target.** If `p_T D_{U,T} h_U`
+vanishes for every vertex `U` strictly between `S` and `T`, then every path of length at least two
+contributes nothing, and the transferred arrow from `S` to `T` is `p_T D_{S,T} i_S`, as along an
+edge. -/
+theorem arrow_transfer_eq_of_proj_comp_arrow_comp_homotopy_eq_zero {S T : Finset ι} (h : S ≠ T)
+    (hv : ∀ U ∈ Ioo S T, (c T).proj ∘ₗ H.arrow U T ∘ₗ (c U).homotopy = 0) :
+    (H.transfer c).arrow S T = (c T).proj ∘ₗ H.arrow S T ∘ₗ (c S).incl := by
+  simp only [← LinearMap.comp_assoc] at hv
+  refine H.arrow_transfer_eq_of_transferSeries_eq_sub_sum c h _ (H.transferSeries_eq_sub_sum c h)
+    fun U hU ↦ ?_
+  simp only [← LinearMap.comp_assoc, hv U hU, LinearMap.zero_comp]
+
+/-- **Vanishing of the higher terms of a transferred arrow, at the source.** If `h_U D_{S,U} i_S`
+vanishes for every vertex `U` strictly between `S` and `T`, then every path of length at least two
+contributes nothing, and the transferred arrow from `S` to `T` is `p_T D_{S,T} i_S`, as along an
+edge. -/
+theorem arrow_transfer_eq_of_homotopy_comp_arrow_comp_incl_eq_zero {S T : Finset ι} (h : S ≠ T)
+    (hv : ∀ U ∈ Ioo S T, (c U).homotopy ∘ₗ H.arrow S U ∘ₗ (c S).incl = 0) :
+    (H.transfer c).arrow S T = (c T).proj ∘ₗ H.arrow S T ∘ₗ (c S).incl :=
+  H.arrow_transfer_eq_of_transferSeries_eq_sub_sum c h _ (H.transferSeries_eq_sub_sum_comp c h)
+    fun U hU ↦ by simp only [LinearMap.comp_assoc, hv U hU, LinearMap.comp_zero]
 
 /-! ### The contraction onto the transferred hypercube -/
 

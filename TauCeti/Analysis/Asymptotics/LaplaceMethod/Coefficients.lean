@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.PowerSeries.ComplexPower
+import TauCeti.RingTheory.PowerSeries.LagrangeBurmann
 
 /-!
 # The coefficients of Laplace's method
@@ -18,8 +19,13 @@ asymptotic expansion has the coefficients (DLMF 2.3.15–2.3.17)
 
 `bₛ = μ⁻¹ * [Xˢ] (Q * P ^ (-(λ + s) / μ))`.
 
-This file only defines and computes these formal coefficients from `μ`, `λ`, `P` and `Q`; it does
-not state the analytic expansion. The definition is total: it is a formal expression for every
+This file defines and computes these formal coefficients from `μ`, `λ`, `P` and `Q`; it does not
+state the analytic expansion. It also identifies them with the coefficients of the composite
+series that the analytic expansion produces (DLMF 2.3.16): with `w = v ^ (1/μ)`, where
+`v = p(t) - p(a)`, the variable `t - a` is a power series `U` in `w` with
+`U = w P(U) ^ (-1/μ)`, and `q / p′ = v ^ ((λ - μ)/μ) K(U)` with
+`K = P ^ (-(λ - μ)/μ) Q (μ P + X P′)⁻¹`. By the Lagrange–Bürmann formula the coefficients of
+`K(U)` are exactly the `bₛ`. The definition is total: it is a formal expression for every
 real `μ` (for `μ = 0` it is the junk value `0`) and every pair of series.
 
 The power of `P` is the formal complex power `PowerSeries.formalCpow` on the branch fixed by a
@@ -39,6 +45,8 @@ data.
   the explicit `b₀`, `b₁`, `b₂` of DLMF 2.3.17.
 * `Asymptotics.laplaceCoeff_add`, `Asymptotics.laplaceCoeff_smul`,
   `Asymptotics.laplaceCoeff_amplitude_zero`: `bₛ` is linear in the amplitude `Q`.
+* `Asymptotics.coeff_subst_eq_laplaceCoeff`: `bₛ` is the coefficient of `Xˢ` in `K(U)`, where
+  `U = X P(U) ^ (-1/μ)` and `K = P ^ (-(λ - μ)/μ) Q (μ P + X P′)⁻¹`.
 * `Asymptotics.laplaceCoeff_C_cexp`, `Asymptotics.laplaceCoeff_phase_one`,
   `Asymptotics.laplaceCoeff_phase_one_amplitude_one`: the case of a constant phase series `P`;
   for `P = 1` and `ℓ = 0`, `bₛ = μ⁻¹ qₛ`, and for `P = Q = 1` and `ℓ = 0`, `b₀ = μ⁻¹` and all
@@ -56,6 +64,11 @@ its linear and quadratic values `β p₁/p₀` and `β p₂/p₀ + β (β - 1)/2
 values are `PowerSeries.coeff_one_formalCpow` and `PowerSeries.coeff_two_formalCpow`, which also
 carry the factor `p₀ ^ β`; the quadratic one rests on `PowerSeries.coeff_two_binomialPow`, the
 quadratic coefficient of a binomial power of a series with constant coefficient `1`.
+
+The identification with `K(U)` follows the residue computation of Olver, Chapter 3, §8: the
+`Xˢ`-coefficient of `K(U)` is `μ⁻¹ [Xˢ] G(U) U′` for `G = Q P ^ ((1 - λ)/μ)`, which the
+Lagrange–Bürmann formula `PowerSeries.coeff_subst_mul_derivative_of_eq_X_mul_subst` turns into
+`μ⁻¹ [Xˢ] G P ^ (-(s + 1)/μ)`.
 
 ## References
 
@@ -187,5 +200,80 @@ theorem laplaceCoeff_two {μ : ℝ} {lam ℓ : ℂ} {P : ℂ⟦X⟧} (hP : const
     coeff_two_formalCpow hP, hP, h1, h2]
   field_simp
   ring
+
+/-! ### The coefficients as those of a composite series -/
+
+/-- If `U = X P(U) ^ (-1/μ)`, then `D(U) U′ = μ P(U) P(U) ^ (-1/μ)` for `D = μ P + X P′`: the formal
+counterpart of `dv/dt = p′(t)` in the variable `w = v ^ (1/μ)`. -/
+private lemma subst_mul_derivative_of_eq_X_mul_subst_formalCpow {μ : ℝ} (hμ : μ ≠ 0) {ℓ : ℂ}
+    {P U : ℂ⟦X⟧} (hP : constantCoeff P = Complex.exp ℓ)
+    (hU : U = X * (P.formalCpow ℓ (-1 / μ)).subst U) :
+    (C (μ : ℂ) * P + X * d⁄dX P).subst U * d⁄dX U =
+      C (μ : ℂ) * P.subst U * (P.formalCpow ℓ (-1 / μ)).subst U := by
+  set Φ := P.formalCpow ℓ (-1 / μ)
+  have hS := hasSubst_of_eq_X_mul_subst hU
+  have hμc : (μ : ℂ) ≠ 0 := Complex.ofReal_ne_zero.2 hμ
+  -- `μ P Φ′ = -Φ P′`, hence `D Φ = μ P (Φ - X Φ′)`.
+  have hPΦ : P * d⁄dX Φ = (-1 / μ : ℂ) • (Φ * d⁄dX P) := mul_derivative_formalCpow hP _
+  have hDΦ : (C (μ : ℂ) * P + X * d⁄dX P) * Φ = C (μ : ℂ) * P * (Φ - X * d⁄dX Φ) := by
+    rw [smul_eq_C_mul] at hPΦ
+    have hc : C (μ : ℂ) * C (-1 / μ : ℂ) = -1 := by simp [← map_mul, mul_div_assoc', hμc]
+    linear_combination (C (μ : ℂ) * X) * hPΦ + X * Φ * d⁄dX P * hc
+  -- Differentiating `U = X Φ(U)` gives `U′ = Φ(U) + X Φ′(U) U′`.
+  have hU' : d⁄dX U = Φ.subst U + X * ((d⁄dX Φ).subst U * d⁄dX U) :=
+    derivative_eq_of_eq_X_mul_subst hU
+  have hsub := congrArg (fun F => F.subst U) hDΦ
+  simp only [← smul_eq_C_mul, smul_mul_assoc, subst_smul hS, subst_mul hS, subst_add hS,
+    subst_sub hS, subst_X hS] at hsub ⊢
+  have hΦ0 : Φ.subst U ≠ 0 :=
+    subst_ne_zero_of_constantCoeff_eq_zero (constantCoeff_eq_zero_of_eq_X_mul_subst hU)
+      (by simp [Φ, constantCoeff_formalCpow hP, Complex.exp_ne_zero])
+  refine mul_right_cancel₀ hΦ0 ?_
+  simp only [smul_eq_C_mul] at hsub ⊢
+  linear_combination d⁄dX U * hsub + C (μ : ℂ) * P.subst U * Φ.subst U * hU' -
+    C (μ : ℂ) * P.subst U * (d⁄dX Φ).subst U * d⁄dX U * hU
+
+/-- **The Laplace coefficients as coefficients of a composite series** (DLMF 2.3.15–2.3.16). Let
+`U` solve `U = X P(U) ^ (-1/μ)`, the formal inverse of `t ↦ t P(t) ^ (1/μ)`. Then `bₛ` is the
+coefficient of `Xˢ` in `K(U)`, where `K = P ^ (-(λ - μ)/μ) Q (μ P + X P′)⁻¹`. -/
+theorem coeff_subst_eq_laplaceCoeff {μ : ℝ} (hμ : μ ≠ 0) {lam ℓ : ℂ} {P Q U : ℂ⟦X⟧}
+    (hP : constantCoeff P = Complex.exp ℓ) (hU : U = X * (P.formalCpow ℓ (-1 / μ)).subst U)
+    (s : ℕ) :
+    coeff s ((P.formalCpow ℓ (-(lam - μ) / μ) * Q * (C (μ : ℂ) * P + X * d⁄dX P)⁻¹).subst U) =
+      laplaceCoeff μ lam ℓ P Q s := by
+  set Φ := P.formalCpow ℓ (-1 / μ)
+  set D := C (μ : ℂ) * P + X * d⁄dX P
+  set G := Q * P.formalCpow ℓ ((1 - lam) / μ)
+  have hS := hasSubst_of_eq_X_mul_subst hU
+  have hμc : (μ : ℂ) ≠ 0 := Complex.ofReal_ne_zero.2 hμ
+  have hD0 : constantCoeff D ≠ 0 := by
+    simpa [D, hP] using hμc
+  have hDU0 : D.subst U ≠ 0 :=
+    subst_ne_zero_of_constantCoeff_eq_zero (constantCoeff_eq_zero_of_eq_X_mul_subst hU) hD0
+  -- The exponents: `P ^ (-(λ - μ)/μ) = P ^ ((1 - λ)/μ) P Φ` and
+  -- `G Φ ^ (s + 1) = Q P ^ (-(λ + s)/μ)`.
+  have hA : P.formalCpow ℓ (-(lam - μ) / μ) = P.formalCpow ℓ ((1 - lam) / μ) * P * Φ := by
+    rw [show -(lam - μ) / μ = (1 - lam) / μ + 1 + -1 / μ by field_simp; ring,
+      formalCpow_add hP, formalCpow_add hP, formalCpow_one hP]
+  have hG : G * Φ ^ (s + 1) = Q * P.formalCpow ℓ (-(lam + s) / μ) := by
+    rw [formalCpow_pow hP, mul_assoc, ← formalCpow_add hP]
+    congr 2
+    push_cast
+    field_simp
+    ring
+  -- `μ K(U) = G(U) U′`, checked after multiplication by `D(U)`.
+  have hK : C (μ : ℂ) * (P.formalCpow ℓ (-(lam - μ) / μ) * Q * D⁻¹).subst U =
+      G.subst U * d⁄dX U := by
+    refine mul_right_cancel₀ hDU0 ?_
+    have hDD : D⁻¹.subst U * D.subst U = 1 := by
+      rw [← subst_mul hS, PowerSeries.inv_mul_cancel _ hD0, subst_one]
+    rw [mul_assoc (G.subst U), mul_comm (d⁄dX U),
+      subst_mul_derivative_of_eq_X_mul_subst_formalCpow hμ hP hU]
+    simp only [G, subst_mul hS, hA]
+    linear_combination C (μ : ℂ) * (P.formalCpow ℓ ((1 - lam) / μ)).subst U * P.subst U *
+      Φ.subst U * Q.subst U * hDD
+  have hc := congrArg (coeff s) hK
+  rw [coeff_C_mul, coeff_subst_mul_derivative_of_eq_X_mul_subst hU, hG] at hc
+  rw [laplaceCoeff_def, ← hc, inv_mul_cancel_left₀ hμc]
 
 end Asymptotics

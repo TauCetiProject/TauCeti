@@ -43,7 +43,7 @@ The Hoffman–Singleton graph is given by Robertson's construction [BH, §9.1.7 
 ## Implementation notes
 
 The degrees of `C₅` and of the Petersen graph come from Mathlib's `cycleGraph_degree_three_le`
-and from `TauCeti.isRegularOfDegree_kneserGraph`. The remaining conditions, and all of them for the
+and from `TauCeti.petersenGraph_card`. The remaining conditions, and all of them for the
 Hoffman–Singleton graph, are checked by evaluating degrees and counts of common neighbours over
 all pairs of vertices; on the `50` vertices of the Hoffman–Singleton graph this evaluation runs in
 the kernel (`decide +kernel`). The `DecidableRel` instance of
@@ -131,8 +131,8 @@ theorem cycleGraph_five_isSRGWith : (cycleGraph 5).IsSRGWith 5 2 0 1 where
 
 /-- **The Petersen graph** is strongly regular with parameters `(10, 3, 0, 1)`. -/
 theorem petersenGraph_isSRGWith : petersenGraph.IsSRGWith 10 3 0 1 where
-  card := by decide
-  regular := by simpa using isRegularOfDegree_kneserGraph (α := Fin 5) two_pos
+  card := petersenGraph_card.1
+  regular := petersenGraph_card.2.1
   of_adj := by decide
   of_not_adj := by unfold Pairwise; decide
 

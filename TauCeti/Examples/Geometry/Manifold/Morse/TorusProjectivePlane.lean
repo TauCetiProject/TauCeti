@@ -77,8 +77,7 @@ example (k : Type) [Field k] (j : ℕ) :
 example (k : Type) [Field k] {Q : ℕ[X]} :
     (∀ j : ℕ, criticalCount (ModelWithCorners.pi fun _ : Fin 2 ↦ 𝓘(ℝ)) (torusCos p) j =
       ((bettiNumber k (∀ i, AddCircle (p i)) j + ((1 + X) * Q).coeff j : ℕ) : ℕ∞)) ↔ Q = 0 :=
-  forall_criticalCount_eq_bettiNumber_add_coeff_iff fun j ↦ by
-    simp [(isPerfectMorse_torusCos p k).criticalCount_eq j, bettiNumber_def]
+  (isPerfectMorse_torusCos p k).forall_criticalCount_eq_bettiNumber_add_coeff_iff_eq_zero
 
 end Torus
 
@@ -152,9 +151,8 @@ example (hf : IsMorse 𝓘(ℝ, Fin 2 → ℝ) f)
     (hc : ∀ j ≤ 2, criticalCount 𝓘(ℝ, Fin 2 → ℝ) f j = 1) {Q : ℕ[X]} :
     (∀ j : ℕ, criticalCount 𝓘(ℝ, Fin 2 → ℝ) f j =
       ((bettiNumber (ZMod 2) (ℙ ℝ (Fin 3 → ℝ)) j + ((1 + X) * Q).coeff j : ℕ) : ℕ∞)) ↔ Q = 0 :=
-  have hperf := hf.isPerfectMorse_projectivization_real hc (by decide : (2 : ZMod 2) = 0)
-  forall_criticalCount_eq_bettiNumber_add_coeff_iff fun j ↦ by
-    simp [hperf.criticalCount_eq j, bettiNumber_def]
+  (hf.isPerfectMorse_projectivization_real hc
+    (by decide : (2 : ZMod 2) = 0)).forall_criticalCount_eq_bettiNumber_add_coeff_iff_eq_zero
 
 -- Over `ℚ` no Morse function on `ℝP²` is perfect.
 example : ¬IsPerfectMorse 𝓘(ℝ, Fin 2 → ℝ) ℚ f :=

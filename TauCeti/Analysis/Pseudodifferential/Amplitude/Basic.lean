@@ -193,6 +193,16 @@ theorem quantizeAmplitudeValue_eq_quantizeSchwartzValue [CompleteSpace V]
     Real.fourier_eq]
   simp only [Circle.smul_def]
 
+/-- **Comparison of quantizations by their integrands.** If two amplitudes satisfy
+`c'(x, y, ξ) (u y) = r • c(x, y, ξ) (w y)` at the output position `x` for all `y` and `ξ`, then
+their quantizations satisfy `Op(c') u (x) = r • Op(c) w (x)`. -/
+theorem quantizeAmplitudeValue_eq_smul_of_forall_apply_eq {V' : Type*} [NormedAddCommGroup V']
+    [NormedSpace ℂ V'] {c : E × E × E → V →L[ℂ] W} {c' : E × E × E → V' →L[ℂ] W} {u : 𝓢(E, V')}
+    {w : 𝓢(E, V)} {x : E} (r : ℝ) (h : ∀ y ξ, c' (x, y, ξ) (u y) = r • c (x, y, ξ) (w y)) :
+    quantizeAmplitudeValue c' u x = r • quantizeAmplitudeValue c w x := by
+  simp only [quantizeAmplitudeValue_def, h, Real.fourier_eq, Circle.smul_def, smul_comm _ r,
+    integral_smul]
+
 /-- **The quantization of an amplitude as an oscillatory integral.** The quantization of an
 amplitude `a` on a Schwartz function `u` at `x` is `(2π)⁻ⁿ` times the oscillatory integral of
 `b(y, ξ) = exp(i ⟪x, ξ⟫) a(x, y, ξ) u(y)`, with `n = finrank ℝ E`: the textbook formula
@@ -740,11 +750,11 @@ function, are smooth. -/
 theorem contDiff_coefficient_slice_apply (a : Amplitude n V W m) (x ξ : CoordinateSpace n)
     (u : 𝓢(CoordinateSpace n, V)) : ContDiff ℝ ∞ fun y ↦ a.coefficient (x, y, ξ) (u y) := by
   have h := ((ContinuousLinearMap.id ℂ (V →L[ℂ] W)).bilinearRestrictScalars
-    ℝ).isBoundedBilinearMap.contDiff.comp
+    ℝ ℝ).isBoundedBilinearMap.contDiff.comp
       ((a.contDiff_coefficient.comp (by fun_prop : ContDiff ℝ ∞
         fun y : CoordinateSpace n ↦ (x, y, ξ))).prodMk (u.smooth ⊤))
-  simpa only [Function.comp_def, ContinuousLinearMap.bilinearRestrictScalars_apply_apply,
-    ContinuousLinearMap.id_apply] using h
+  simpa only [Function.comp_def, ContinuousLinearMap.bilinearRestrictScalars_apply,
+      ContinuousLinearMap.coe_restrictScalars', ContinuousLinearMap.id_apply] using h
 
 /-- The `k`-th derivative of an input-position slice `y ↦ a(x, y, ξ)` at `y` is bounded by
 `(∑_r C_r) ⟨ξ⟩ ^ m` if each mixed derivative `∂_y^r a(x, y, ξ)` of order `k` is bounded by
@@ -776,7 +786,7 @@ theorem exists_norm_iteratedFDeriv_slice_apply_le (u : 𝓢(CoordinateSpace n, V
       ‖iteratedFDeriv ℝ k (fun y ↦ a.coefficient (x, y, ξ) (u y)) y‖ ≤
         G * (1 + ‖ξ‖ ^ 2) ^ (m / 2) := by
   set P : (V →L[ℂ] W) →L[ℝ] V →L[ℝ] W :=
-    (ContinuousLinearMap.id ℂ (V →L[ℂ] W)).bilinearRestrictScalars ℝ
+    (ContinuousLinearMap.id ℂ (V →L[ℂ] W)).bilinearRestrictScalars ℝ ℝ
   set S : ℕ → ℝ := fun j ↦ SchwartzMap.seminorm ℝ 0 j u
   refine ⟨‖P‖ * ∑ l ∈ Finset.range (k + 1), (k.choose l : ℝ) * D l * S (k - l),
     mul_nonneg P.opNorm_nonneg (Finset.sum_nonneg fun l _ ↦
@@ -786,8 +796,8 @@ theorem exists_norm_iteratedFDeriv_slice_apply_le (u : 𝓢(CoordinateSpace n, V
     a.contDiff_coefficient.comp (by fun_prop)
   have hP : (fun y ↦ a.coefficient (x, y, ξ) (u y)) =
       fun y ↦ P (a.coefficient (x, y, ξ)) (u y) := funext fun y ↦ by
-    simp only [P, ContinuousLinearMap.bilinearRestrictScalars_apply_apply,
-      ContinuousLinearMap.id_apply]
+    simp only [P, ContinuousLinearMap.bilinearRestrictScalars_apply,
+      ContinuousLinearMap.coe_restrictScalars', ContinuousLinearMap.id_apply]
   rw [hP]
   refine (P.norm_iteratedFDeriv_le_of_bilinear hcs u.smooth' y (n := k) (by simp)).trans ?_
   have hterm : ∀ l ∈ Finset.range (k + 1), (k.choose l : ℝ) *

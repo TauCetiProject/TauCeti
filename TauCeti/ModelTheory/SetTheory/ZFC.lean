@@ -61,6 +61,7 @@ instances with parameters indexed by any finite type
 * `FirstOrder.Language.set.realize_separation_of_model_zf`,
   `FirstOrder.Language.set.realize_replacement_of_model_zf`: a model of ZF satisfies the schema
   instances for formulas with parameters indexed by any finite type.
+* `FirstOrder.Language.set.realize_powerSet_of_model_zf`: a model of ZF satisfies Power Set.
 * `FirstOrder.Language.set.realize_foundation_of_wellFounded`: a structure whose membership is
   well-founded satisfies Foundation.
 
@@ -322,6 +323,10 @@ instance [h : M ⊨ Theory.zfc] : M ⊨ Theory.zf :=
 namespace set
 
 variable {α : Type*}
+
+/-- A model of ZF satisfies Power Set. -/
+theorem realize_powerSet_of_model_zf [M ⊨ Theory.zf] : M ⊨ powerSet :=
+  Theory.realize_sentence_of_mem Theory.zf (by simp [Theory.zf])
 
 /-- A model of ZF satisfies the instance of the Separation schema for a formula whose parameters
 are indexed by any finite type, not only by `Fin n`: relabel the parameters along an equivalence

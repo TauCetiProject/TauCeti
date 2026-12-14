@@ -14,6 +14,7 @@ import Mathlib.MeasureTheory.Function.L2Space
 import Mathlib.MeasureTheory.Integral.Bochner.Set
 import TauCeti.Analysis.Real.Sqrt
 import TauCeti.MeasureTheory.Function.Lp.Norm
+import TauCeti.MeasureTheory.Function.LpSeminorm.TriangleInequality
 
 /-!
 # Lower semicontinuity of convex integral functionals on Lp
@@ -35,7 +36,9 @@ lower semicontinuous on `Lp`, with the value `∞` allowed (`TauCeti.lowerSemico
 Consequently, for an almost everywhere strongly measurable family `G` of `Lp` functions and
 `ν ≪ μ`, `b ↦ eLpNorm (G b) q ν` is almost everywhere measurable
 (`MeasureTheory.AEStronglyMeasurable.aemeasurable_eLpNorm_Lp`), which is what makes mixed norms
-such as `L^p_t L^q_x` of an `L²`-valued function of time meaningful.
+such as `L^p_t L^q_x` of an `L²`-valued function of time meaningful. The same holds for the
+distances `b ↦ eLpNorm (U b - G b) q μ` to an almost everywhere limit `U` of `G` along a sequence
+(`TauCeti.aemeasurable_eLpNorm_sub_of_ae_tendsto`), even though `U b` need not lie in `Lp`.
 
 On `L²`, the integral of the modular `√(1 + v²) - 1` over any set is moreover norm continuous
 (`TauCeti.continuous_setIntegral_sqrt_one_add_sq_sub_one`). The modular is at most `v² / 2`, and
@@ -177,7 +180,8 @@ theorem continuous_setIntegral_sqrt_one_add_sq_sub_one (t : Set α) :
           · filter_upwards [ae_restrict_of_ae (Lp.coeFn_sub b a)] with x hx
             rw [hx, Pi.sub_apply, Real.norm_eq_abs, Real.norm_eq_abs, Real.norm_eq_abs,
               sub_sub_sub_cancel_right, ← mul_add]
-            exact Real.abs_sqrt_one_add_sq_sub_sqrt_one_add_sq_le _ _
+            exact (Real.abs_sqrt_one_add_sq_sub_sqrt_one_add_sq_le _ _).trans
+              (half_le_self (by positivity))
       _ ≤ ∫ x, (‖(b - a) x‖ * ‖b x‖ + ‖(b - a) x‖ * ‖a x‖) ∂ν :=
           setIntegral_le_integral (hi1.add hi2) (ae_of_all _ fun x ↦ by positivity)
       _ ≤ ‖b - a‖ * ‖b‖ + ‖b - a‖ * ‖a‖ := by
@@ -210,3 +214,23 @@ theorem aemeasurable_eLpNorm_Lp {G : β → Lp F p μ} (hG : AEStronglyMeasurabl
     hG.aemeasurable
 
 end MeasureTheory.AEStronglyMeasurable
+
+namespace TauCeti
+
+variable {α β F ι : Type*} [MeasurableSpace α] [MeasurableSpace β] [NormedAddCommGroup F]
+  {μ : Measure α} {ρ : Measure β} {p : ℝ≥0∞} [Fact (1 ≤ p)]
+
+/-- The `Lʳ` distances from `U b` to the members `A i b` of almost everywhere strongly measurable
+`Lp`-valued functions are almost everywhere measurable in `b` when `A (ns k) b → U b` in `Lʳ` at
+almost every `b` along some sequence `ns k`. -/
+theorem aemeasurable_eLpNorm_sub_of_ae_tendsto {A : ι → β → Lp F p μ}
+    (hA : ∀ i, AEStronglyMeasurable (A i) ρ) {r : ℝ≥0∞} {U : β → α → F} {ns : ℕ → ι}
+    (hae : ∀ᵐ b ∂ρ, Tendsto (fun k ↦ eLpNorm (U b - ⇑(A (ns k) b)) r μ) atTop (𝓝 0))
+    (i : ι) : AEMeasurable (fun b ↦ eLpNorm (U b - ⇑(A i b)) r μ) ρ := by
+  refine ENNReal.aemeasurable_of_tendsto
+    (f := fun k b ↦ eLpNorm (⇑(A (ns k) b) - ⇑(A i b)) r μ) (fun k ↦ ?_)
+    (by filter_upwards [hae] with b hb using tendsto_eLpNorm_sub_of_tendsto_eLpNorm_sub hb)
+  exact (((hA _).sub (hA i)).aemeasurable_eLpNorm_Lp .rfl r).congr
+    (.of_forall fun b ↦ eLpNorm_congr_ae (Lp.coeFn_sub _ _))
+
+end TauCeti

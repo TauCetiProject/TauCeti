@@ -321,6 +321,12 @@ lemma preimage_image {S : Subobject A} (h₁ : P.B ≤ S) (h₂ : S ≤ P.Z) :
   rw [kernelSubobject_π]
   exact (Subobject.pullback _).monotone h₁
 
+/-- The image is strictly monotone on the interval `[B, Z]`. -/
+lemma image_lt_image {K L : Subobject A} (hBK : P.B ≤ K) (hLZ : L ≤ P.Z) (h : K < L) :
+    P.image K < P.image L :=
+  (P.image_monotone h.le).lt_of_ne fun e ↦ h.ne (by
+    rw [← P.preimage_image hBK (h.le.trans hLZ), e, P.preimage_image (hBK.trans h.le) hLZ])
+
 lemma preimage_injective : Function.Injective P.preimage :=
   Function.LeftInverse.injective P.image_preimage
 

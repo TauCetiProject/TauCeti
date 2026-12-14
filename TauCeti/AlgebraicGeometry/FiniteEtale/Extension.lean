@@ -52,8 +52,6 @@ sections are finite étale over `A`. Applied to the restriction of `Spec B` for 
   `A`-algebra with no prime over the maximal ideal is finite étale; in particular
   (`TauCeti.IsLocalRing.finiteEtale_tensorProduct_sections`) their base change to `A_𝔭` is finite
   étale for every prime `𝔭` other than the maximal ideal.
-* `TauCeti.IsLocalRing.formallyEtale_localization_away_sections`: their localization away from an
-  element of the maximal ideal is formally étale over `A`.
 * `TauCeti.IsLocalRing.finite_sections`: over a Noetherian local domain of depth at least two,
   they are a finite `A`-module.
 
@@ -245,32 +243,6 @@ theorem finiteEtale_tensorProduct_sections (hdepth : 2 ≤ depth (ModuleCat.of A
     ((maximalIdeal.isMaximal A).eq_of_le ‹p.IsPrime›.ne_top (hqm ▸ (Ideal.comap_mono
       (IsLocalRing.le_maximalIdeal hq.ne_top)).trans
         Localization.AtPrime.under_maximalIdeal.le)).symm
-
-/-- Let `A` be a Noetherian local ring of depth at least two and `V` a finite étale cover of its
-punctured spectrum. For `a` in the maximal ideal, the localization of the sections of `V` away
-from `a` is formally étale over `A`: it is the ring of sections of `V` over the basic open `D(a)`,
-which lies in the punctured spectrum. -/
-theorem formallyEtale_localization_away_sections (hdepth : 2 ≤ depth (ModuleCat.of A A))
-    (V : FiniteEtaleScheme (puncturedSpectrum A).toScheme) {a : A} (ha : a ∈ maximalIdeal A) :
-    letI := (((Scheme.ΓSpecIso (.of A)).inv ≫
-      (V.obj.hom ≫ (puncturedSpectrum A).ι).appTop).hom).toAlgebra
-    Algebra.FormallyEtale A (Localization.Away (algebraMap A Γ(V.obj.left, ⊤) a)) := by
-  let C := Γ(V.obj.left, ⊤)
-  let := (((Scheme.ΓSpecIso (.of A)).inv ≫
-    (V.obj.hom ≫ (puncturedSpectrum A).ι).appTop).hom).toAlgebra
-  let Aa := Localization.Away a
-  -- No prime of `A_a` lies over the maximal ideal, which contains `a`.
-  obtain ⟨-, het⟩ := finiteEtale_tensorProduct_sections_of_comap_ne A hdepth V Aa fun q hq hqm ↦
-    hq.ne_top <| Ideal.eq_top_of_isUnit_mem _ (Ideal.mem_comap.mp (hqm ▸ ha))
-      (IsLocalization.Away.algebraMap_isUnit a)
-  have : Algebra.FormallyEtale A (Aa ⊗[A] C) := Algebra.FormallyEtale.comp A Aa _
-  have : Algebra.FormallyEtale A (C ⊗[A] Aa) := .of_equiv (Algebra.TensorProduct.comm A Aa C)
-  -- `C ⊗[A] A_a` is the localization of `C` away from the image of `a`.
-  have : IsLocalization (Submonoid.powers (algebraMap A C a)) (C ⊗[A] Aa) := by
-    rw [← Submonoid.map_powers]
-    exact IsLocalization.tensor Aa (Submonoid.powers a)
-  exact .of_equiv ((IsLocalization.algEquiv (Submonoid.powers (algebraMap A C a))
-    (C ⊗[A] Aa) (Localization.Away (algebraMap A C a))).restrictScalars A)
 
 /-- Let `A` be a Noetherian local domain of depth at least two. The sections of a finite étale
 cover of the punctured spectrum of `A` form a finite `A`-module. The algebra structure is induced

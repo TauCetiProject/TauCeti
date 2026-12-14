@@ -519,9 +519,11 @@ theorem
   -- cylindrical on its ends, so it breaks off an orbit at each end.
   · exact fun r ↦
       exists_mem_periodicSolutions_tendstoUniformly_endChart_of_floer_pairOfPantsPerturbation hω r
-        (hHb r) ((hHbs r).of_le (by norm_num)) (hJe r) he he_inj hde hJc hv hvfl hint
+        (hHb r) ((hHbs r).of_le (by norm_num)) (hJe r) he he_inj hde hJc (Z := ∅)
+        (by simpa using hv) (by simpa using hvfl) (by simpa using hint)
   · exact fun r ↦
       exists_mem_periodicSolutions_tendstoUniformly_endChart_of_floer_pairOfPantsPerturbation hω r
-        (hHa r) ((hHas r).of_le (by norm_num)) (hJ'e r) he he_inj hde hJ'c hv' hvfl' hint'
+        (hHa r) ((hHas r).of_le (by norm_num)) (hJ'e r) he he_inj hde hJ'c (Z := ∅)
+        (by simpa using hv') (by simpa using hvfl') (by simpa using hint')
 
 end TauCeti.SmoothTwoForm.IsNondegenerate

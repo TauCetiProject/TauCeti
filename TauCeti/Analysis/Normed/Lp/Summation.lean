@@ -10,7 +10,7 @@ public import TauCeti.Analysis.Normed.Module.Quotient
 import TauCeti.Analysis.Normed.Lp.MapCLM
 
 /-!
-# Summation operators out of scalar `ℓ¹` and `ℓ²` spaces
+# Summation operators out of scalar `ℓ¹` and `ℓ^q` spaces
 
 Given a complete normed space `E` and any family `v : ι → E` whose norms are bounded above,
 `TauCeti.lpOneSummation 𝕜 v hv : lp (fun _ : ι ↦ 𝕜) 1 →L[𝕜] E` sums `α ↦ ∑' i, α i • v i`
@@ -28,12 +28,13 @@ characterized by its values on unit coordinate vectors
 bounded additive homomorphism is a normed quotient map
 (`TauCeti.isQuotient_toNormedAddGroupHom_unitBallSummation`).
 
-On scalar `ℓ²`, summation is isometric for families that behave like orthonormal families
-without any inner product: if every finite combination `∑ i ∈ s, a i • v i` in a complete normed
-space has norm `√(∑ i ∈ s, ‖a i‖ ^ 2)`, then `TauCeti.lpTwoSummation 𝕜 v hv` is a linear isometry
-`ℓ²(ι, 𝕜) →ₗᵢ[𝕜] E` sending `α` to `∑' i, α i • v i`, and over a complete scalar field its range
-is the closed linear span of `v` (`TauCeti.range_lpTwoSummation`). Independent standard Gaussians
-in an `Lᵖ` space form such a family after normalization.
+On scalar `ℓ^q`, `1 ≤ q < ∞`, summation is isometric for families that behave like the unit
+vector basis of `ℓ^q`: if every finite combination `∑ i ∈ s, a i • v i` in a complete normed
+space has norm `(∑ i ∈ s, ‖a i‖ ^ q) ^ (1 / q)`, then `TauCeti.lpSummation 𝕜 q v hv` is a linear
+isometry `ℓ^q(ι, 𝕜) →ₗᵢ[𝕜] E` sending `α` to `∑' i, α i • v i`, and over a complete scalar field
+its range is the closed linear span of `v` (`TauCeti.range_lpSummation`). After normalization,
+independent standard Gaussians in an `Lᵖ` space form such a family for `q = 2`, and, for
+`1 ≤ p < q < 2`, independent symmetric `q`-stable variables form one in `Lᵖ`.
 
 ## Main definitions and results
 
@@ -44,11 +45,11 @@ in an `Lᵖ` space form such a family after normalization.
   summation map from `ℓ¹` on the closed unit ball of `E` and its universal property.
 * `TauCeti.isQuotient_toNormedAddGroupHom_unitBallSummation`: `TauCeti.unitBallSummation 𝕜 E` is a
   normed quotient map (`NormedAddGroupHom.IsQuotient`) over any densely normed field `𝕜`.
-* `TauCeti.lpTwoSummation`, `LinearIsometry.eq_lpTwoSummation_iff` and
-  `TauCeti.range_lpTwoSummation`: isometric summation on scalar `ℓ²`, its universal property and
-  its range, with `TauCeti.lpTwoSummation_inj` and `LinearIsometry.comp_lpTwoSummation`;
-  `TauCeti.exists_linearIsometry_lpTwo_of_norm_sum_smul` normalizes a family whose finite
-  combinations have norm `c * √(∑ i ∈ s, ‖a i‖ ^ 2)`.
+* `TauCeti.lpSummation`, `LinearIsometry.eq_lpSummation_iff` and
+  `TauCeti.range_lpSummation`: isometric summation on scalar `ℓ^q`, its universal property and
+  its range, with `TauCeti.lpSummation_inj` and `LinearIsometry.comp_lpSummation`;
+  `TauCeti.exists_linearIsometry_lp_of_norm_sum_smul` normalizes a family whose finite
+  combinations have norm `c * (∑ i ∈ s, ‖a i‖ ^ q) ^ (1 / q)`.
 
 ## References
 
@@ -162,37 +163,51 @@ theorem norm_lpOneSummation_le (v : ι → E) (hv : BddAbove (Set.range fun i �
 
 end LpOneSummation
 
-section LpTwoSummation
+section LpSummation
 
 variable {𝕜 ι E : Type*} [NormedField 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E]
-  [CompleteSpace E]
+  [CompleteSpace E] {q : ℝ≥0∞}
 
-/-- If every finite combination `∑ i ∈ s, a i • v i` has norm `√(∑ i ∈ s, ‖a i‖ ^ 2)`, then
-`i ↦ α i • v i` is summable for every square-summable scalar family `α`. -/
-theorem summable_smul_of_norm_sum_smul_eq (v : ι → E)
-    (hv : ∀ (s : Finset ι) (a : ι → 𝕜), ‖∑ i ∈ s, a i • v i‖ = √(∑ i ∈ s, ‖a i‖ ^ 2))
-    (α : lp (fun _ : ι ↦ 𝕜) 2) : Summable fun i ↦ α i • v i := by
+omit [CompleteSpace E] in
+/-- The hypothesis of `TauCeti.lpSummation` forces a finite exponent: for `q = ∞` it would give
+the empty combination norm `0 ^ 0 = 1`. -/
+private theorem toReal_pos_of_norm_sum_smul_eq [Fact (1 ≤ q)] (v : ι → E)
+    (hv : ∀ (s : Finset ι) (a : ι → 𝕜),
+      ‖∑ i ∈ s, a i • v i‖ = (∑ i ∈ s, ‖a i‖ ^ q.toReal) ^ (1 / q.toReal)) :
+    0 < q.toReal := by
+  refine ENNReal.toReal_pos (zero_lt_one.trans_le Fact.out).ne' fun hq ↦ ?_
+  simpa [hq] using hv ∅ 0
+
+/-- If every finite combination `∑ i ∈ s, a i • v i` has norm `(∑ i ∈ s, ‖a i‖ ^ q) ^ (1 / q)`,
+then `i ↦ α i • v i` is summable for every `α : ℓ^q(ι, 𝕜)`. -/
+theorem summable_smul_of_norm_sum_smul_eq [Fact (1 ≤ q)] (v : ι → E)
+    (hv : ∀ (s : Finset ι) (a : ι → 𝕜),
+      ‖∑ i ∈ s, a i • v i‖ = (∑ i ∈ s, ‖a i‖ ^ q.toReal) ^ (1 / q.toReal))
+    (α : lp (fun _ : ι ↦ 𝕜) q) : Summable fun i ↦ α i • v i := by
+  have hq := toReal_pos_of_norm_sum_smul_eq v hv
   rw [summable_iff_vanishing_norm]
   intro ε hε
-  have hα : Summable fun i ↦ ‖α i‖ ^ 2 := by
-    simpa only [ENNReal.toReal_ofNat, Real.rpow_two] using
-      (lp.memℓp α).summable (p := 2) (by norm_num)
-  obtain ⟨s, hs⟩ := summable_iff_vanishing_norm.1 hα (ε ^ 2) (by positivity)
+  obtain ⟨s, hs⟩ := summable_iff_vanishing_norm.1 ((lp.memℓp α).summable hq) (ε ^ q.toReal)
+    (by positivity)
   refine ⟨s, fun t ht ↦ ?_⟩
   have h := hs t ht
-  rw [Real.norm_of_nonneg (Finset.sum_nonneg fun _ _ ↦ by positivity)] at h
-  rw [hv t α]
-  exact (Real.sqrt_lt' hε).2 h
+  have h0 : 0 ≤ ∑ i ∈ t, ‖α i‖ ^ q.toReal := Finset.sum_nonneg fun _ _ ↦ by positivity
+  rw [Real.norm_of_nonneg h0] at h
+  rw [hv t α, ← Real.rpow_rpow_inv hε.le hq.ne', one_div]
+  exact Real.rpow_lt_rpow h0 h (inv_pos.2 hq)
 
-/-- **Isometric summation on scalar `ℓ²`.** If every finite combination `∑ i ∈ s, a i • v i`
-of a family `v` in a complete normed space has norm `√(∑ i ∈ s, ‖a i‖ ^ 2)`, then
-`α ↦ ∑' i, α i • v i` is a linear isometry from `ℓ²(ι, 𝕜)` into `E`. The family `v` need not
-lie in an inner product space: in the main application it consists of independent Gaussians in
-an `Lᵖ` space. -/
-noncomputable def lpTwoSummation (𝕜 : Type*) {ι E : Type*} [NormedField 𝕜]
-    [NormedAddCommGroup E] [NormedSpace 𝕜 E] [CompleteSpace E] (v : ι → E)
-    (hv : ∀ (s : Finset ι) (a : ι → 𝕜), ‖∑ i ∈ s, a i • v i‖ = √(∑ i ∈ s, ‖a i‖ ^ 2)) :
-    lp (fun _ : ι ↦ 𝕜) 2 →ₗᵢ[𝕜] E where
+/-- **Isometric summation on scalar `ℓ^q`.** If every finite combination `∑ i ∈ s, a i • v i`
+of a family `v` in a complete normed space has norm `(∑ i ∈ s, ‖a i‖ ^ q) ^ (1 / q)`, then
+`α ↦ ∑' i, α i • v i` is a linear isometry from `ℓ^q(ι, 𝕜)` into `E`. The hypothesis forces
+`q < ∞`. The family `v` need not be the unit vector basis of a sequence space: for `q = 2` it
+can consist of normalized independent standard Gaussians in an `Lᵖ` space, and, for
+`1 ≤ p < q < 2`, of normalized independent symmetric `q`-stable variables in `Lᵖ`. -/
+noncomputable def lpSummation (𝕜 : Type*) {ι E : Type*} [NormedField 𝕜]
+    [NormedAddCommGroup E] [NormedSpace 𝕜 E] [CompleteSpace E] (q : ℝ≥0∞) [Fact (1 ≤ q)]
+    (v : ι → E)
+    (hv : ∀ (s : Finset ι) (a : ι → 𝕜),
+      ‖∑ i ∈ s, a i • v i‖ = (∑ i ∈ s, ‖a i‖ ^ q.toReal) ^ (1 / q.toReal)) :
+    lp (fun _ : ι ↦ 𝕜) q →ₗᵢ[𝕜] E where
   toFun α := ∑' i, α i • v i
   map_add' α β := by
     simp only [lp.coeFn_add, Pi.add_apply, add_smul]
@@ -202,118 +217,131 @@ noncomputable def lpTwoSummation (𝕜 : Type*) {ι E : Type*} [NormedField 𝕜
     simp only [lp.coeFn_smul, Pi.smul_apply, smul_eq_mul, mul_smul, RingHom.id_apply]
     exact (summable_smul_of_norm_sum_smul_eq v hv α).tsum_const_smul c
   norm_map' α := by
+    have hq := toReal_pos_of_norm_sum_smul_eq v hv
     -- The norms of the partial sums converge both to `‖∑' i, α i • v i‖` and to `‖α‖`.
     have h₁ := ((summable_smul_of_norm_sum_smul_eq v hv α).hasSum).norm
-    have h₂ : HasSum (fun i ↦ ‖α i‖ ^ 2) (‖α‖ ^ 2) := by
-      simpa only [ENNReal.toReal_ofNat, Real.rpow_two] using lp.hasSum_norm (p := 2) (by norm_num) α
-    replace h₂ := h₂.sqrt
-    simp only [hv, Real.sqrt_sq (norm_nonneg α)] at h₁ h₂
+    have h₂ := (lp.hasSum_norm hq α).rpow_const (Or.inr (one_div_nonneg.2 hq.le))
+    rw [one_div, Real.rpow_rpow_inv (norm_nonneg α) hq.ne', ← one_div] at h₂
+    simp only [hv] at h₁
     exact tendsto_nhds_unique h₁ h₂
 
-/-- For every `α : ℓ²(ι, 𝕜)`, the family `i ↦ α i • v i` sums unconditionally to
-`lpTwoSummation 𝕜 v hv α`. -/
-theorem hasSum_lpTwoSummation (v : ι → E)
-    (hv : ∀ (s : Finset ι) (a : ι → 𝕜), ‖∑ i ∈ s, a i • v i‖ = √(∑ i ∈ s, ‖a i‖ ^ 2))
-    (α : lp (fun _ : ι ↦ 𝕜) 2) :
-    HasSum (fun i ↦ α i • v i) (lpTwoSummation 𝕜 v hv α) :=
+variable [Fact (1 ≤ q)]
+
+/-- For every `α : ℓ^q(ι, 𝕜)`, the family `i ↦ α i • v i` sums unconditionally to
+`lpSummation 𝕜 q v hv α`. -/
+theorem hasSum_lpSummation (v : ι → E)
+    (hv : ∀ (s : Finset ι) (a : ι → 𝕜),
+      ‖∑ i ∈ s, a i • v i‖ = (∑ i ∈ s, ‖a i‖ ^ q.toReal) ^ (1 / q.toReal))
+    (α : lp (fun _ : ι ↦ 𝕜) q) :
+    HasSum (fun i ↦ α i • v i) (lpSummation 𝕜 q v hv α) :=
   (summable_smul_of_norm_sum_smul_eq v hv α).hasSum
 
-/-- Evaluating `lpTwoSummation 𝕜 v hv` at `α` computes the series `∑' i, α i • v i`. -/
+/-- Evaluating `lpSummation 𝕜 q v hv` at `α` computes the series `∑' i, α i • v i`. -/
 @[simp]
-theorem lpTwoSummation_apply (v : ι → E)
-    (hv : ∀ (s : Finset ι) (a : ι → 𝕜), ‖∑ i ∈ s, a i • v i‖ = √(∑ i ∈ s, ‖a i‖ ^ 2))
-    (α : lp (fun _ : ι ↦ 𝕜) 2) :
-    lpTwoSummation 𝕜 v hv α = ∑' i, α i • v i :=
+theorem lpSummation_apply (v : ι → E)
+    (hv : ∀ (s : Finset ι) (a : ι → 𝕜),
+      ‖∑ i ∈ s, a i • v i‖ = (∑ i ∈ s, ‖a i‖ ^ q.toReal) ^ (1 / q.toReal))
+    (α : lp (fun _ : ι ↦ 𝕜) q) :
+    lpSummation 𝕜 q v hv α = ∑' i, α i • v i :=
   (rfl)
 
-/-- On a coordinate vector `lp.single 2 i c`, `lpTwoSummation 𝕜 v hv` evaluates to `c • v i`. -/
-@[simp high] -- Apply before `lpTwoSummation_apply` expands the evaluation into a `tsum`.
-theorem lpTwoSummation_single [DecidableEq ι] (v : ι → E)
-    (hv : ∀ (s : Finset ι) (a : ι → 𝕜), ‖∑ i ∈ s, a i • v i‖ = √(∑ i ∈ s, ‖a i‖ ^ 2))
+/-- On a coordinate vector `lp.single q i c`, `lpSummation 𝕜 q v hv` evaluates to `c • v i`. -/
+@[simp high] -- Apply before `lpSummation_apply` expands the evaluation into a `tsum`.
+theorem lpSummation_single [DecidableEq ι] (v : ι → E)
+    (hv : ∀ (s : Finset ι) (a : ι → 𝕜),
+      ‖∑ i ∈ s, a i • v i‖ = (∑ i ∈ s, ‖a i‖ ^ q.toReal) ^ (1 / q.toReal))
     (i : ι) (c : 𝕜) :
-    lpTwoSummation 𝕜 v hv (lp.single 2 i c) = c • v i := by
-  rw [lpTwoSummation_apply, tsum_eq_single i]
+    lpSummation 𝕜 q v hv (lp.single q i c) = c • v i := by
+  rw [lpSummation_apply, tsum_eq_single i]
   · simp
   · intro j hj
     simp [hj]
 
-/-- **Universal property of `TauCeti.lpTwoSummation`.** A linear isometry out of scalar `ℓ²`
-equals `TauCeti.lpTwoSummation 𝕜 v hv` if and only if it maps each unit coordinate vector
-`lp.single 2 i 1` to `v i`. -/
-theorem _root_.LinearIsometry.eq_lpTwoSummation_iff [DecidableEq ι]
-    (U : lp (fun _ : ι ↦ 𝕜) 2 →ₗᵢ[𝕜] E) (v : ι → E)
-    (hv : ∀ (s : Finset ι) (a : ι → 𝕜), ‖∑ i ∈ s, a i • v i‖ = √(∑ i ∈ s, ‖a i‖ ^ 2)) :
-    U = lpTwoSummation 𝕜 v hv ↔ ∀ i : ι, U (lp.single 2 i 1) = v i := by
+/-- **Universal property of `TauCeti.lpSummation`.** A linear isometry out of scalar `ℓ^q`
+equals `TauCeti.lpSummation 𝕜 q v hv` if and only if it maps each unit coordinate vector
+`lp.single q i 1` to `v i`. -/
+theorem _root_.LinearIsometry.eq_lpSummation_iff [DecidableEq ι]
+    (U : lp (fun _ : ι ↦ 𝕜) q →ₗᵢ[𝕜] E) (v : ι → E)
+    (hv : ∀ (s : Finset ι) (a : ι → 𝕜),
+      ‖∑ i ∈ s, a i • v i‖ = (∑ i ∈ s, ‖a i‖ ^ q.toReal) ^ (1 / q.toReal)) :
+    U = lpSummation 𝕜 q v hv ↔ ∀ i : ι, U (lp.single q i 1) = v i := by
   refine ⟨fun h i ↦ by simp [h], fun h ↦ LinearIsometry.toContinuousLinearMap_injective ?_⟩
-  exact ContinuousLinearMap.ext_lp_of_ne_top ENNReal.ofNat_ne_top fun i ↦ by simp [h i]
+  have hq := (ENNReal.toReal_pos_iff.1 (toReal_pos_of_norm_sum_smul_eq v hv)).2.ne
+  exact ContinuousLinearMap.ext_lp_of_ne_top hq fun i ↦ by simp [h i]
 
-/-- `TauCeti.lpTwoSummation` determines its family: two summation maps agree if and only if
+/-- `TauCeti.lpSummation` determines its family: two summation maps agree if and only if
 their families agree. -/
-theorem lpTwoSummation_inj {v w : ι → E}
-    (hv : ∀ (s : Finset ι) (a : ι → 𝕜), ‖∑ i ∈ s, a i • v i‖ = √(∑ i ∈ s, ‖a i‖ ^ 2))
-    (hw : ∀ (s : Finset ι) (a : ι → 𝕜), ‖∑ i ∈ s, a i • w i‖ = √(∑ i ∈ s, ‖a i‖ ^ 2)) :
-    lpTwoSummation 𝕜 v hv = lpTwoSummation 𝕜 w hw ↔ v = w := by
+theorem lpSummation_inj {v w : ι → E}
+    (hv : ∀ (s : Finset ι) (a : ι → 𝕜),
+      ‖∑ i ∈ s, a i • v i‖ = (∑ i ∈ s, ‖a i‖ ^ q.toReal) ^ (1 / q.toReal))
+    (hw : ∀ (s : Finset ι) (a : ι → 𝕜),
+      ‖∑ i ∈ s, a i • w i‖ = (∑ i ∈ s, ‖a i‖ ^ q.toReal) ^ (1 / q.toReal)) :
+    lpSummation 𝕜 q v hv = lpSummation 𝕜 q w hw ↔ v = w := by
   classical
-  rw [(lpTwoSummation 𝕜 v hv).eq_lpTwoSummation_iff, funext_iff]
+  rw [(lpSummation 𝕜 q v hv).eq_lpSummation_iff, funext_iff]
   simp
 
-/-- Postcomposing `TauCeti.lpTwoSummation 𝕜 v hv` with a linear isometry `T` into a complete
-normed space gives `TauCeti.lpTwoSummation 𝕜 (fun i ↦ T (v i)) _`; the hypothesis on finite
+/-- Postcomposing `TauCeti.lpSummation 𝕜 q v hv` with a linear isometry `T` into a complete
+normed space gives `TauCeti.lpSummation 𝕜 q (fun i ↦ T (v i)) _`; the hypothesis on finite
 combinations transports along `T` because `T` preserves norms. -/
-theorem _root_.LinearIsometry.comp_lpTwoSummation {F : Type*} [NormedAddCommGroup F]
+theorem _root_.LinearIsometry.comp_lpSummation {F : Type*} [NormedAddCommGroup F]
     [NormedSpace 𝕜 F] [CompleteSpace F] (T : E →ₗᵢ[𝕜] F) (v : ι → E)
-    (hv : ∀ (s : Finset ι) (a : ι → 𝕜), ‖∑ i ∈ s, a i • v i‖ = √(∑ i ∈ s, ‖a i‖ ^ 2)) :
-    T.comp (lpTwoSummation 𝕜 v hv) = lpTwoSummation 𝕜 (fun i ↦ T (v i)) fun s a ↦ by
+    (hv : ∀ (s : Finset ι) (a : ι → 𝕜),
+      ‖∑ i ∈ s, a i • v i‖ = (∑ i ∈ s, ‖a i‖ ^ q.toReal) ^ (1 / q.toReal)) :
+    T.comp (lpSummation 𝕜 q v hv) = lpSummation 𝕜 q (fun i ↦ T (v i)) fun s a ↦ by
       rw [← hv s a, ← T.norm_map (∑ i ∈ s, a i • v i), map_sum]
       simp only [map_smul] := by
   classical
-  rw [(T.comp (lpTwoSummation 𝕜 v hv)).eq_lpTwoSummation_iff]
+  rw [(T.comp (lpSummation 𝕜 q v hv)).eq_lpSummation_iff]
   intro i
   simp
 
-/-- Over a complete scalar field, the range of `lpTwoSummation 𝕜 v hv` is the closed linear span
+/-- Over a complete scalar field, the range of `lpSummation 𝕜 q v hv` is the closed linear span
 of `v`. -/
-theorem range_lpTwoSummation [CompleteSpace 𝕜] (v : ι → E)
-    (hv : ∀ (s : Finset ι) (a : ι → 𝕜), ‖∑ i ∈ s, a i • v i‖ = √(∑ i ∈ s, ‖a i‖ ^ 2)) :
-    Set.range (lpTwoSummation 𝕜 v hv) = closure (Submodule.span 𝕜 (Set.range v)) := by
+theorem range_lpSummation [CompleteSpace 𝕜] (v : ι → E)
+    (hv : ∀ (s : Finset ι) (a : ι → 𝕜),
+      ‖∑ i ∈ s, a i • v i‖ = (∑ i ∈ s, ‖a i‖ ^ q.toReal) ^ (1 / q.toReal)) :
+    Set.range (lpSummation 𝕜 q v hv) = closure (Submodule.span 𝕜 (Set.range v)) := by
   classical
   apply le_antisymm
   · rintro _ ⟨α, rfl⟩
-    refine mem_closure_of_tendsto (hasSum_lpTwoSummation v hv α) (Filter.Eventually.of_forall
+    refine mem_closure_of_tendsto (hasSum_lpSummation v hv α) (Filter.Eventually.of_forall
       fun s ↦ Submodule.sum_mem _ fun i _ ↦ Submodule.smul_mem _ _ ?_)
     exact Submodule.subset_span (Set.mem_range_self i)
-  · refine closure_minimal ?_ (lpTwoSummation 𝕜 v hv).isometry.isClosedEmbedding.isClosed_range
+  · refine closure_minimal ?_ (lpSummation 𝕜 q v hv).isometry.isClosedEmbedding.isClosed_range
     intro x hx
-    have hrange : x ∈ LinearMap.range (lpTwoSummation 𝕜 v hv).toLinearMap := by
+    have hrange : x ∈ LinearMap.range (lpSummation 𝕜 q v hv).toLinearMap := by
       refine Submodule.span_le.2 ?_ hx
       rintro _ ⟨i, rfl⟩
-      exact LinearMap.mem_range.2 ⟨lp.single 2 i 1, by simp⟩
+      exact LinearMap.mem_range.2 ⟨lp.single q i 1, by simp⟩
     obtain ⟨α, rfl⟩ := LinearMap.mem_range.1 hrange
     exact ⟨α, rfl⟩
 
-end LpTwoSummation
+end LpSummation
 
 section RCLike
 
 variable {𝕜 ι E : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E] [CompleteSpace E]
+  {q : ℝ≥0∞} [Fact (1 ≤ q)]
 
-/-- **Scaled Pythagorean families span `ℓ²`.** Over `ℝ` or `ℂ`, if every finite combination
-`∑ i ∈ s, a i • v i` has norm `c * √(∑ i ∈ s, ‖a i‖ ^ 2)` with `0 < c`, then sending the unit
-vector `lp.single 2 i 1` to `c⁻¹ • v i` extends to a linear isometry from `ℓ²(ι, 𝕜)` onto the
-closed linear span of `v`. The isometry is `lpTwoSummation` applied to `c⁻¹ • v`. -/
-theorem exists_linearIsometry_lpTwo_of_norm_sum_smul [DecidableEq ι] (v : ι → E) {c : ℝ}
+/-- **Scaled `ℓ^q` families span `ℓ^q`.** Over `ℝ` or `ℂ`, if every finite combination
+`∑ i ∈ s, a i • v i` has norm `c * (∑ i ∈ s, ‖a i‖ ^ q) ^ (1 / q)` with `0 < c`, then sending the
+unit vector `lp.single q i 1` to `c⁻¹ • v i` extends to a linear isometry from `ℓ^q(ι, 𝕜)` onto
+the closed linear span of `v`. The isometry is `lpSummation` applied to `c⁻¹ • v`. -/
+theorem exists_linearIsometry_lp_of_norm_sum_smul [DecidableEq ι] (v : ι → E) {c : ℝ}
     (hc : 0 < c)
-    (hv : ∀ (s : Finset ι) (a : ι → 𝕜), ‖∑ i ∈ s, a i • v i‖ = c * √(∑ i ∈ s, ‖a i‖ ^ 2)) :
-    ∃ J : lp (fun _ : ι ↦ 𝕜) 2 →ₗᵢ[𝕜] E,
-      (∀ i, J (lp.single 2 i 1) = (c⁻¹ : 𝕜) • v i) ∧
+    (hv : ∀ (s : Finset ι) (a : ι → 𝕜),
+      ‖∑ i ∈ s, a i • v i‖ = c * (∑ i ∈ s, ‖a i‖ ^ q.toReal) ^ (1 / q.toReal)) :
+    ∃ J : lp (fun _ : ι ↦ 𝕜) q →ₗᵢ[𝕜] E,
+      (∀ i, J (lp.single q i 1) = (c⁻¹ : 𝕜) • v i) ∧
         Set.range J = closure (Submodule.span 𝕜 (Set.range v)) := by
   have hc' : (c⁻¹ : 𝕜) ≠ 0 := by simpa using hc.ne'
-  have hw (s : Finset ι) (a : ι → 𝕜) :
-      ‖∑ i ∈ s, a i • (c⁻¹ : 𝕜) • v i‖ = √(∑ i ∈ s, ‖a i‖ ^ 2) := by
+  have hw (s : Finset ι) (a : ι → 𝕜) : ‖∑ i ∈ s, a i • (c⁻¹ : 𝕜) • v i‖ =
+      (∑ i ∈ s, ‖a i‖ ^ q.toReal) ^ (1 / q.toReal) := by
     simp_rw [smul_comm _ (c⁻¹ : 𝕜), ← Finset.smul_sum, norm_smul, hv, norm_inv, RCLike.norm_ofReal,
       abs_of_pos hc, inv_mul_cancel_left₀ hc.ne']
-  refine ⟨lpTwoSummation 𝕜 _ hw, fun i ↦ by simp, ?_⟩
-  rw [range_lpTwoSummation, ← Set.smul_set_range, Submodule.span_smul_eq_of_isUnit _ _
+  refine ⟨lpSummation 𝕜 q _ hw, fun i ↦ by simp, ?_⟩
+  rw [range_lpSummation, ← Set.smul_set_range, Submodule.span_smul_eq_of_isUnit _ _
     hc'.isUnit]
 
 end RCLike

@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.Padics.Distribution.Derivative
+public import TauCeti.NumberTheory.Padics.Distribution.LocallyAnalytic.Residue
+public import TauCeti.NumberTheory.Padics.Distribution.Topology
 public import TauCeti.NumberTheory.Padics.Measure.Weight
 
 /-!
@@ -21,7 +23,9 @@ linear endomorphism of the analytic stage `LA_h(E)` which does not increase norm
 (`norm_mulCoord_le`). It evaluates to `x ↦ x • f(x)` (`eval_mulCoord`) and commutes with
 re-expansion to the smaller discs (`transition_mulCoord`): on the disc of `a' = a + pʰ b` the
 coordinate is `x = a' + p^(h+1) v`, and Pascal's rule matches the two re-expansions. Both
-identities are proved on coefficients, so no torsion-freeness of `E` is needed.
+identities are proved on coefficients, so no torsion-freeness of `E` is needed. Since it acts disc
+by disc, it commutes with the projection onto the discs of any set of classes
+(`mulCoord_indicatorCLM`).
 
 The stage operators therefore induce `TauCeti.LocallyAnalytic.mulCoord` on the algebraic direct
 limit `LA(ℤ_p, E)`.
@@ -51,8 +55,12 @@ The Mahler recurrence for multiplication by the coordinate and the Amice transfo
 * `TauCeti.AnalyticStage.eval_mulCoord`, `TauCeti.LocallyAnalytic.eval_mulCoord`: multiplication
   by `x` evaluates to `x ↦ x • f(x)`.
 * `TauCeti.AnalyticStage.transition_mulCoord`: multiplication by `x` commutes with re-expansion.
+* `TauCeti.AnalyticStage.mulCoord_indicatorCLM`, `TauCeti.LocallyAnalytic.mulCoord_restrictResidue`:
+  multiplication by `x` commutes with restriction to residue classes.
 * `TauCeti.LocallyAnalyticDistribution.stageSeminorm_mulCoord_le`: multiplication by `x` does not
   increase the stage seminorms.
+* `TauCeti.LocallyAnalyticDistribution.continuous_mulCoord`: multiplication by `x` is continuous
+  for the projective-limit topology.
 * `TauCeti.LocallyAnalyticDistribution.mulCoord_ofMeasure`: on measures, multiplication by `x`
   is the weighted measure.
 * `TauCeti.AnalyticStage.derivative_mulCoord`, `TauCeti.LocallyAnalytic.derivative_mulCoord`: the
@@ -160,6 +168,13 @@ theorem opNorm_mulCoord_le_one {𝕜 : Type*} [NontriviallyNormedField 𝕜] [No
     [SMulCommClass ℤ_[p] 𝕜 E] : ‖mulCoord (p := p) (h := h) (E := E) 𝕜‖ ≤ 1 :=
   ContinuousLinearMap.opNorm_le_bound _ zero_le_one fun c ↦ by
     simpa using norm_mulCoord_le 𝕜 c
+
+/-- Multiplication by the coordinate acts disc by disc, so it commutes with the projection onto
+the discs of any set of classes modulo `pʰ`. -/
+theorem mulCoord_indicatorCLM (s : Set (ZMod (p ^ h))) (c : AnalyticStage p h E) :
+    mulCoord S (ZeroAtInftyContinuousMap.indicatorCLM S (Prod.fst ⁻¹' s) c) =
+      ZeroAtInftyContinuousMap.indicatorCLM S (Prod.fst ⁻¹' s) (mulCoord S c) := by
+  ext ⟨a, _ | n⟩ <;> by_cases ha : a ∈ s <;> simp [ha]
 
 variable [CompleteSpace E]
 
@@ -290,6 +305,13 @@ theorem derivative_mulCoord (𝕜 : Type*) [Field 𝕜] [NeZero (p : 𝕜)] [Mod
   obtain ⟨h, c, rfl⟩ := exists_ofStage 𝕜 f
   simp [AnalyticStage.derivative_mulCoord]
 
+/-- Multiplication by the coordinate commutes with restriction to a residue class. -/
+theorem mulCoord_restrictResidue (n : ℕ) (a : ZMod (p ^ n)) (f : LocallyAnalytic p S E) :
+    mulCoord S (restrictResidue S n a f) = restrictResidue S n a (mulCoord S f) := by
+  obtain ⟨h, hnh, c, rfl⟩ := exists_ofStage_ge S n f
+  rw [restrictResidue_ofStage_of_le S n a hnh, mulCoord_ofStage, mulCoord_ofStage,
+    restrictResidue_ofStage_of_le S n a hnh, AnalyticStage.mulCoord_indicatorCLM]
+
 end LocallyAnalytic
 
 namespace LocallyAnalyticDistribution
@@ -324,6 +346,11 @@ theorem stageSeminorm_mulCoord_le (h : ℕ) (μ : LocallyAnalyticDistribution p 
     stageSeminorm h (mulCoord μ) ≤ stageSeminorm h μ :=
   (stageSeminorm_dualMap_le h μ).trans
     (mul_le_of_le_one_left (apply_nonneg _ _) opNorm_mulCoord_le_one)
+
+/-- Multiplication by the coordinate is continuous for the projective-limit topology. -/
+@[fun_prop]
+theorem continuous_mulCoord : Continuous (mulCoord (p := p) (K := K)) :=
+  continuous_dualMap
 
 /-- On the distribution of a measure, multiplication by the coordinate is the measure weighted by
 the coordinate function. -/

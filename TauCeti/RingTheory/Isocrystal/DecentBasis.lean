@@ -54,6 +54,12 @@ discrete valuation:
 * `LinearMap.HasNewtonSlopes.of_linearEquiv`: Newton slopes are invariant under isomorphisms of
   semilinear maps, such as `σ`-conjugation of the matrix of `Φ`.
 * `LinearMap.HasNewtonSlopes.comp_equiv`: Newton slopes can be reindexed, for instance sorted.
+* `LinearMap.HasNewtonSlopes.exists_basis_iterate_mul`: if `σ` fixes `π`, the period of a decent
+  basis may be replaced by any multiple.
+* `LinearMap.repr_iterate`, `LinearMap.repr_eq_zero_of_iterate_eq`: if `Φ ^ r` is diagonal on a
+  basis `e` with entries `π ^ a i`, it acts on the coordinates by `σ ^ r` followed by
+  multiplication by `π ^ a i`, and a vector with `Φ ^ r x = π ^ c • x` has no coordinate at the
+  `e i` with `a i ≠ c`.
 
 The denominator bound works with the matrix `e.toMatrix (Φ ∘ e)` of `Φ`, whose `r`-fold Frobenius
 norm is diagonal in a decent basis (`LinearMap.twistedNorm_toMatrix_eq_diagonal`, in
@@ -126,7 +132,7 @@ variable {Φ : V →ₛₗ[σ] V} {π : L} {e : Basis ι L V} {r : ℕ} {a : ι 
 
 /-- If `Φ ^ r` is diagonal on `e` with entries `π ^ a i`, then it acts on coordinates by `σ ^ r`
 followed by multiplication by `π ^ a i`. -/
-private theorem repr_iterate [Finite ι] (he : ∀ i, Φ^[r] (e i) = π ^ a i • e i) (x : V) (i : ι) :
+theorem repr_iterate [Finite ι] (he : ∀ i, Φ^[r] (e i) = π ^ a i • e i) (x : V) (i : ι) :
     e.repr (Φ^[r] x) i = σ^[r] (e.repr x i) * π ^ a i := by
   have := Fintype.ofFinite ι
   conv_lhs => rw [← e.sum_repr x]
@@ -141,7 +147,7 @@ variable {Γ₀ : Type*} [LinearOrderedCommGroupWithZero Γ₀] {v : Valuation L
 /-- A vector with `Φ ^ r x = π ^ c • x` has no coordinate at a basis vector `e i` on which
 `Φ ^ r` acts by a different power `π ^ a i`: in coordinates, `σ ^ r (xᵢ) π ^ a i = π ^ c xᵢ`,
 and the valuations of the two sides differ unless `xᵢ = 0`. -/
-private theorem repr_eq_zero_of_iterate_eq [Finite ι] (hv : ∀ x, v (σ x) = v x) (hπ : π ≠ 0)
+theorem repr_eq_zero_of_iterate_eq [Finite ι] (hv : ∀ x, v (σ x) = v x) (hπ : π ≠ 0)
     (hvπ : v π ≠ 1) (he : ∀ i, Φ^[r] (e i) = π ^ a i • e i) {c : ℤ} {x : V}
     (hx : Φ^[r] x = π ^ c • x) {i : ι} (hi : a i ≠ c) : e.repr x i = 0 := by
   have h := repr_iterate he x i
@@ -179,18 +185,21 @@ private theorem finrank_span_setOf_iterate_eq [Fintype ι] (hv : ∀ x, v (σ x)
 
 /-- If `σ` fixes `π`, a basis on which `Φ ^ r` is diagonal with entries `π ^ a i` is one on which
 `Φ ^ (r * m)` is diagonal with entries `π ^ (a i * m)`. -/
-private theorem iterate_mul_basis (hπ : π ≠ 0) (hσπ : σ π = π)
+private theorem iterate_mul_basis (hσπ : σ π = π)
     (he : ∀ i, Φ^[r] (e i) = π ^ a i • e i) (m : ℕ) (i : ι) :
     Φ^[r * m] (e i) = π ^ (a i * m) • e i := by
-  induction m with
-  | zero => simp
-  | succ m ih =>
-    have hσa : σ (π ^ a i) = π ^ a i := by rw [map_zpow₀, hσπ]
-    rw [Nat.mul_succ, iterate_add_apply, he, TauCeti.iterate_map_smulₛₗ, iterate_fixed hσa, ih,
-      smul_smul, ← zpow_add₀ hπ]
-    congr 2
-    push_cast
-    ring
+  rw [TauCeti.iterate_mul_apply_eq_pow_smul Φ (by rw [map_zpow₀, hσπ]) (he i) m, ← zpow_natCast,
+    ← zpow_mul]
+
+/-- **Multiples of a decent period.** If `σ` fixes `π`, Newton slopes `s` of `Φ` are computed
+by a basis `f` and a period `n` that may be replaced by any multiple: with `b i = n * s i`, the
+iterate `Φ ^ (n * m)` acts on `f` by `π ^ (b i * m)` for every `m`. -/
+theorem HasNewtonSlopes.exists_basis_iterate_mul (hσπ : σ π = π) {s : ι → ℚ}
+    (h : Φ.HasNewtonSlopes π s) :
+    ∃ (f : Basis ι L V) (n : ℕ) (b : ι → ℤ), 0 < n ∧ (∀ i, (b i : ℚ) = n * s i) ∧
+      ∀ m i, Φ^[n * m] (f i) = π ^ (b i * m) • f i := by
+  obtain ⟨f, n, b, hn, hb, hf⟩ := h
+  exact ⟨f, n, b, hn, hb, iterate_mul_basis hσπ hf⟩
 
 end Coordinates
 
@@ -222,8 +231,8 @@ theorem HasNewtonSlopes.card_filter_eq (hv : ∀ x, v (σ x) = v x) (hπ : π �
   obtain ⟨e, r, a, hr, ha, he⟩ := hs
   obtain ⟨f, r', a', hr', ha', hf⟩ := ht
   -- Pass to the common period `r * r'`, where both bases diagonalize the same iterate of `Φ`.
-  have he' := iterate_mul_basis hπ hσπ he r'
-  have hf' := iterate_mul_basis hπ hσπ hf r
+  have he' := iterate_mul_basis hσπ he r'
+  have hf' := iterate_mul_basis hσπ hf r
   rw [mul_comm r' r] at hf'
   have key (c : ℤ) : #{i | a i * r' = c} = #{j | a' j * r = c} := by
     rw [← finrank_span_setOf_iterate_eq hv hπ hvπ he' c,

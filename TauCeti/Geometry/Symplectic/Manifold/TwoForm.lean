@@ -141,6 +141,12 @@ lemma isNondegenerate_iff_forall_ker_bilinFormAt_eq_bot :
   simp only [isNondegenerate_iff_separatingLeft, LinearMap.ker_eq_bot', LinearMap.ext_iff,
     SmoothForm.bilinFormAt_apply, LinearMap.zero_apply]
 
+/-- On a manifold whose model space is a subsingleton, such as the point, every smooth two-form is
+fiberwise nondegenerate, since its tangent spaces are zero. -/
+theorem isNondegenerate_of_subsingleton [Subsingleton E] (form : SmoothTwoForm I M) :
+    form.IsNondegenerate :=
+  isNondegenerate_iff_separatingLeft.2 fun _ v _ ↦ Subsingleton.elim (α := E) v 0
+
 /-- On a manifold of positive dimension, a fiberwise nondegenerate smooth two-form vanishes
 nowhere. -/
 theorem IsNondegenerate.apply_ne_zero [Nontrivial E] (h : form.IsNondegenerate) (x : M) :
@@ -571,8 +577,8 @@ theorem eval₂_constSmooth_mfderiv_eq (omegaForm : SymplecticForm V) (f : M →
     (v w : TangentSpace I x) :
     omegaForm.constSmooth.eval₂ (f x) (mfderiv I 𝓘(ℝ, V) f x v) (mfderiv I 𝓘(ℝ, V) f x w) =
       omegaForm (mvfderiv I f x v) (mvfderiv I f x w) := by
-  rw [fromTangentSpace_constSmooth_apply, mvfderiv_apply_eq_mfderiv_apply,
-    mvfderiv_apply_eq_mfderiv_apply, NormedSpace.fromTangentSpace_apply,
+  rw [fromTangentSpace_constSmooth_apply, mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply,
+    mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply, NormedSpace.fromTangentSpace_apply,
     NormedSpace.fromTangentSpace_apply]
 
 /-- Evaluating the constant smooth two-form `omegaForm.constSmooth` on `mfderiv` of a continuous

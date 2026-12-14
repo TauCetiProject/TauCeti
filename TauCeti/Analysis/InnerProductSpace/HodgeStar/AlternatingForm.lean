@@ -68,6 +68,8 @@ metric this expresses the star through the inverse metric and the volume of the 
   product is `ι_u = (-1) ^ (n k) ⋆ ε_u ⋆` on `(k + 1)`-forms, and
   `Orientation.neg_one_pow_smul_formHodgeStar_wedgeCovector_formHodgeStar` absorbs the sign of
   the codifferential, `(-1) ^ (n (k + 2) + 1) ⋆ ε_u ⋆ = -ι_u`.
+* `Orientation.wedgeCovector_formHodgeStar`: conversely `ε_u ⋆α = (-1) ^ k ⋆(ι_u α)` on
+  `(k + 1)`-forms.
 * `Orientation.contDiffAt_formHodgeStar_comp`, `Orientation.contDiff_formHodgeStar_comp`,
   `Orientation.differentiableAt_formHodgeStar_comp`: applying the star pointwise preserves the
   regularity of differential forms.
@@ -140,6 +142,14 @@ theorem formHodgeStar_apply {k l : ℕ} (hkl : k + l = finrank ℝ V) (α : V [�
   obtain ⟨a, rfl⟩ := (alternatingFormEquiv V k).surjective α
   rw [formHodgeStar_alternatingFormEquiv, alternatingFormEquiv_apply, inner_hodgeStar_apply,
     LinearEquiv.symm_apply_apply]
+
+/-- The Hodge star does not depend on how its target degree is written: for `l = l'`, the star
+into `l`-forms is the star into `l'`-forms with its arguments reindexed by `Fin.cast`. -/
+theorem formHodgeStar_apply_comp_cast {k l l' : ℕ} (h : l = l') (hkl : k + l = finrank ℝ V)
+    (hkl' : k + l' = finrank ℝ V) (α : V [⋀^Fin k]→L[ℝ] ℝ) (v : Fin l' → V) :
+    o.formHodgeStar hkl α (v ∘ Fin.cast h) = o.formHodgeStar hkl' α v := by
+  subst h
+  rfl
 
 /-- A top-degree inner product with a wedge of vectors, read in any degree `d = finrank ℝ V`: it
 is the volume of the element times the volume form of the vectors. -/
@@ -411,6 +421,23 @@ theorem neg_one_pow_smul_formHodgeStar_wedgeCovector_formHodgeStar (u : V) {k l 
   congr 1
   rw [pow_succ, mul_neg_one, show n * (k + 2) = n * k + 2 * n by ring, pow_add,
     Even.neg_one_pow ⟨n, two_mul n⟩, mul_one]
+
+/-- **Exterior multiplication of a star is the star of an interior product**:
+`ε_u ⋆α = (-1) ^ k ⋆(ι_u α)` on `(k + 1)`-forms, where `ι_u` is the interior product
+`ContinuousAlternatingMap.curryLeftFlipL u` and `ε_u` is `TauCeti.wedgeCovector u`. -/
+theorem wedgeCovector_formHodgeStar (u : V) {k l : ℕ} (hkl : k + 1 + l = finrank ℝ V)
+    (hkl' : k + (l + 1) = finrank ℝ V) (α : V [⋀^Fin (k + 1)]→L[ℝ] ℝ) :
+    wedgeCovector u l (o.formHodgeStar hkl α) =
+      (-1 : ℝ) ^ k • o.formHodgeStar hkl' (curryLeftFlipL (n := k) u α) := by
+  have hlk : l + 1 + k = finrank ℝ V := by omega
+  rw [o.curryLeftFlipL_eq_smul_formHodgeStar_wedgeCovector_formHodgeStar u hkl hlk, map_smul,
+    o.formHodgeStar_formHodgeStar hlk hkl', smul_smul, smul_smul, ← pow_add, ← pow_add]
+  -- The total sign is `(-1) ^ (k + n k + (l + 1) k)` with `n = k + 1 + l`, an even power.
+  have hn : n = k + 1 + l := by rw [← _i.out]; omega
+  have heven : Even (k + n * k + (l + 1) * k) := by
+    rw [hn, show k + (k + 1 + l) * k + (l + 1) * k = k * (k + 1) + 2 * (k + l * k) by ring]
+    exact (Nat.even_mul_succ_self k).add (even_two_mul _)
+  rw [heven.neg_one_pow, one_smul]
 
 end CurryLeftFlipL
 

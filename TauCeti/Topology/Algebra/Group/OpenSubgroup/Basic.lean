@@ -55,6 +55,8 @@ A compact set meets only finitely many left cosets of an open subgroup
   `QuotientAddGroup.countable_of_isOpen_of_lindelofSpace` the same for a Lindelöf (for instance
   σ-compact) group.
 * `Subgroup.isOpen_conjAct_smul_subgroupOf`: for `K` open, `H ∩ aKa⁻¹` is open in `H`.
+* `Subgroup.isClosed_of_isOpen_subgroupOf`, `AddSubgroup.isClosed_of_isOpen_addSubgroupOf`: a
+  subgroup open in a closed subgroup is closed.
 -/
 
 public section
@@ -251,5 +253,16 @@ theorem isOpen_conjAct_smul_subgroupOf {G : Type*} [Group G] [TopologicalSpace G
     [SeparatelyContinuousMul G] (H : Subgroup G) {K : Subgroup G} (hK : IsOpen (K : Set G))
     (a : G) : IsOpen ((ConjAct.toConjAct a • K).subgroupOf H : Set H) :=
   H.subgroupOf_isOpen _ (by rw [coe_pointwise_smul]; exact hK.smul _)
+
+/-- A subgroup open in a closed subgroup is closed. -/
+@[to_additive /-- An additive subgroup open in a closed additive subgroup is closed. -/]
+theorem isClosed_of_isOpen_subgroupOf {G : Type*} [Group G] [TopologicalSpace G]
+    [IsTopologicalGroup G] {H K : Subgroup G} (h : H ≤ K) (hK : IsClosed (K : Set G))
+    (hH : IsOpen (H.subgroupOf K : Set K)) : IsClosed (H : Set G) := by
+  have hc : IsClosed (H.subgroupOf K : Set K) := (H.subgroupOf K).isClosed_of_isOpen hH
+  convert hK.isClosedEmbedding_subtypeVal.isClosedMap _ hc using 1
+  ext g
+  exact ⟨fun hg ↦ ⟨⟨g, h hg⟩, Subgroup.mem_subgroupOf.mpr hg, rfl⟩,
+    fun ⟨k, hk, hkg⟩ ↦ hkg ▸ Subgroup.mem_subgroupOf.mp hk⟩
 
 end Subgroup

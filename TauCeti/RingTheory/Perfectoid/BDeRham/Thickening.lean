@@ -27,13 +27,16 @@ infinitesimal Fontaine thickening `TauCeti.fontaineThickening R p n := W(R♭)[1
 * `TauCeti.fontaineThickening_ringHom_ext`: extensionality for ring homomorphisms out of
   `fontaineThickening R p n` on Witt vector generators.
 * `TauCeti.fontaineThetaInvertP_algebraMap`, `TauCeti.fontaineThickeningProj_mk`,
-  `TauCeti.fontaineThickeningProj_surjective`, `TauCeti.ker_fontaineThickeningProj_pow_eq_bot`,
+  `TauCeti.fontaineThickeningProj_algebraMap`, `TauCeti.fontaineThickeningProj_surjective`,
+  `TauCeti.ker_fontaineThickeningProj_pow_eq_bot`,
   `TauCeti.mul_eq_zero_of_mem_ker_fontaineThickeningProj`: evaluation, surjectivity, kernel
   nilpotency, and square-zero multiplication (`n = 2`).
 * `TauCeti.fontaineThetaInvertP_natural_comp`, `TauCeti.ker_fontaineThetaInvertP_le_comap`,
-  `TauCeti.fontaineThickeningMap_mk`, `TauCeti.fontaineThickeningMap_id`,
-  `TauCeti.fontaineThickeningMap_comp`, `TauCeti.fontaineThickeningProj_comp_fontaineThickeningMap`:
-  naturality and functoriality on Fontaine thickenings.
+  `TauCeti.fontaineThickeningMap_mk`, `TauCeti.fontaineThickeningMap_algebraMap`,
+  `TauCeti.fontaineThickeningMap_id`, `TauCeti.fontaineThickeningMap_comp`,
+  `TauCeti.fontaineThickeningProj_comp_fontaineThickeningMap`,
+  `TauCeti.fontaineThickeningProj_fontaineThickeningMap`: naturality and functoriality on
+  Fontaine thickenings.
 * `TauCeti.existsUnique_lift_fontaineThickening`,
   `TauCeti.fontaineThickeningMap_apply_eq_of_formallyUnramified`: unique lifting from formally
   étale `A`-algebras and compatibility of maps from formally unramified `A`-algebras with
@@ -94,6 +97,13 @@ theorem fontaineThickeningProj_mk (n : ℕ) (hn : n ≠ 0)
     (x : Localization.Away (p : WittVector p (PreTilt R p))) :
     fontaineThickeningProj R p n hn (Ideal.Quotient.mk _ x) = fontaineThetaInvertP R p x :=
   Ideal.Quotient.lift_mk _ _ _
+
+@[simp]
+theorem fontaineThickeningProj_algebraMap (n : ℕ) (hn : n ≠ 0)
+    (w : WittVector p (PreTilt R p)) :
+    fontaineThickeningProj R p n hn (algebraMap _ _ w) =
+      algebraMap R _ (fontaineTheta R p w) := by
+  rw [← Ideal.Quotient.mk_algebraMap, fontaineThickeningProj_mk, fontaineThetaInvertP_algebraMap]
 
 /-- If `θ[1/p] : W(R♭)[1/p] →+* R[1/p]` is surjective, then `fontaineThickeningProj R p n hn` is
 surjective. -/
@@ -158,6 +168,14 @@ theorem fontaineThickeningMap_mk (n : ℕ) (f : R →+* S)
   Ideal.quotientMap_mk
 
 @[simp]
+theorem fontaineThickeningMap_algebraMap (n : ℕ) (f : R →+* S)
+    (w : WittVector p (PreTilt R p)) :
+    fontaineThickeningMap p n f (algebraMap _ _ w) =
+      algebraMap _ _ (WittVector.map (PreTilt.map p f) w) := by
+  rw [← Ideal.Quotient.mk_algebraMap, fontaineThickeningMap_mk,
+    Localization.awayNatCastMap_algebraMap, Ideal.Quotient.mk_algebraMap]
+
+@[simp]
 theorem fontaineThickeningMap_id (n : ℕ) :
     fontaineThickeningMap p n (RingHom.id R) = RingHom.id (fontaineThickening R p n) := by
   ext w
@@ -182,6 +200,13 @@ theorem fontaineThickeningProj_comp_fontaineThickeningMap (n : ℕ) (hn : n ≠ 
   Ideal.Quotient.ringHom_ext (RingHom.ext fun x ↦ by
     simpa only [RingHom.comp_apply, fontaineThickeningMap_mk, fontaineThickeningProj_mk] using
       RingHom.congr_fun (fontaineThetaInvertP_natural_comp p f) x)
+
+@[simp]
+theorem fontaineThickeningProj_fontaineThickeningMap (n : ℕ) (hn : n ≠ 0) (f : R →+* S)
+    (x : fontaineThickening R p n) :
+    fontaineThickeningProj S p n hn (fontaineThickeningMap p n f x) =
+      Localization.awayNatCastMap p f (fontaineThickeningProj R p n hn x) :=
+  RingHom.congr_fun (fontaineThickeningProj_comp_fontaineThickeningMap p n hn f) x
 
 /-- The `0`-th Fontaine thickening is a subsingleton (quotient by the unit ideal). -/
 instance subsingleton_fontaineThickening_zero : Subsingleton (fontaineThickening R p 0) := by

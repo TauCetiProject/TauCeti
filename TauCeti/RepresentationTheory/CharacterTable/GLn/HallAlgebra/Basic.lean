@@ -14,7 +14,9 @@ public import TauCeti.RepresentationTheory.CharacterTable.ClassFunction.Basic
 import Mathlib.Algebra.Ring.GeomSum
 import Mathlib.FieldTheory.Finite.Basic
 import Mathlib.LinearAlgebra.Dual.Lemmas
+import Mathlib.Tactic.LinearCombination
 import TauCeti.LinearAlgebra.Charpoly.Degree
+import TauCeti.LinearAlgebra.Charpoly.Inverse
 import TauCeti.LinearAlgebra.Charpoly.Quotient
 
 /-!
@@ -57,11 +59,18 @@ subgroups is not proved here.
   classes of size less than `m`, so the geometric series in `1 - 𝟙` is finite on each class.
 * `Module.End.sum_moebius_ofEnd_invtRestrict`: `μ ∗ 𝟙 = 1` at the class of `g` on a
   `g`-invariant subspace `W`, as `∑_{U ≤ W} μ(g|_U) = [W = 0]` over the `g`-invariant `U`.
+* `TauCeti.HallAlgebra.exists_mem_add_apply_eq_zero_of_dim_lt`,
+  `TauCeti.HallAlgebra.toClassFunction_eq_neg_of_add_apply_eq_zero`: in a Möbius-closed subring
+  containing `𝟙`, some `J` makes `F + J` vanish below any given dimension, so `F` agrees with `-J`
+  on each `GL_m(k)`.
 * `TauCeti.HallAlgebra.greenCuspidal_ofEnd`: `C_η` at the class of `g` is the sum of `β_η · μ` at
   the classes of `g` on the `g`-invariant subspaces.
 * `TauCeti.HallAlgebra.eigenvalueSum_ofEnd_eq_add`,
-  `TauCeti.HallAlgebra.eigenvalueSum_ofEnd_prodMap`: `β_η` is additive along an invariant subspace
-  and its quotient, and on block diagonal maps.
+  `TauCeti.HallAlgebra.eigenvalueSum_ofEnd_prodMap`,
+  `TauCeti.HallAlgebra.eigenvalueSum_ofEnd_congr_of_isUnit`,
+  `TauCeti.HallAlgebra.toClassFunction_eigenvalueSum_congr`: `β_η` is additive along an invariant
+  subspace and its quotient, additive on block diagonal maps, and on invertible endomorphisms (and
+  `GL n k`) depends only on the values of `η` on nonzero elements of `K`.
 * `TauCeti.HallAlgebra.eigenvalueSum_comp_algHom`, `TauCeti.HallAlgebra.greenCuspidal_comp_algHom`,
   `TauCeti.HallAlgebra.eigenvalueSum_comp_pow_card_pow`,
   `TauCeti.HallAlgebra.greenCuspidal_comp_pow_card_pow`: precomposing `η` with any `k`-algebra
@@ -83,6 +92,15 @@ subgroups is not proved here.
   `Algebra ℂ` instances, `New.Hall.one_sub_constOne_pow_apply_eq_zero` and
   `New.Hall.isUnit_constOne`. The inverse of `𝟙` is built here from truncated geometric series
   rather than from a topology.
+* `Module.End.sum_moebius_invtRestrict_eq_one_apply` and `moebius_eq_one_of_dim_eq_zero` are
+  adapted from
+  `src/Lib/LocalGL/Green/CuspidalFunctions.lean` in grh-lean
+  (https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic PBC):
+  `New.Hall.sum_moebius_simClassOf_endOnSub` and `New.Hall.moebius_eq_one_of_dim_eq_zero`.
+* `TauCeti.HallAlgebra.exists_mem_add_apply_eq_zero_of_dim_lt` is adapted from
+  `New.exists_lift_greenCuspidal_add_eq_zero` in `src/Lib/LocalGL/Shintani/CosetDescent.lean` of
+  grh-lean (https://github.com/lsernau/grh-lean at commit
+  `72fead102f663d5c7a407964a13dc0cf9d977207`, Apache 2.0, Copyright 2026 Anthropic PBC).
 -/
 
 public section
@@ -283,6 +301,16 @@ theorem toClassFunction_neg (F : HallAlgebra k) (n : Type*) [Fintype n] [Decidab
     (-F).toClassFunction n = -(F.toClassFunction n) := by
   ext g
   simp [toClassFunction_apply]
+
+/-- If `F + J` vanishes on all similarity classes of dimension `< m + 1`, then `F` and `-J`
+induce the same class function on `GL (Fin m) k`. -/
+theorem toClassFunction_eq_neg_of_add_apply_eq_zero {F J : HallAlgebra k} {m : ℕ}
+    (h : ∀ c : SimilarityClass k, c.dim < m + 1 → (F + J : HallAlgebra k) c = 0) :
+    F.toClassFunction (Fin m) = (-J).toClassFunction (Fin m) := by
+  refine Subtype.ext (funext fun g ↦ ?_)
+  have h0 := h (ofEnd (Matrix.toLin' (g : Matrix (Fin m) (Fin m) k))) (by simp)
+  simp only [toClassFunction_apply, HallAlgebra.add_apply, HallAlgebra.neg_apply] at h0 ⊢
+  linear_combination h0
 
 /-- `toClassFunction` distributes over finite sums. -/
 @[simp]
@@ -843,6 +871,64 @@ theorem _root_.Module.End.sum_moebius_ofEnd_invtRestrict (g : Module.End k V)
   rw [ofEnd_invtRestrict_comap _ (g.coe_invtRestrict_apply W.prop) W.val.injective_subtype
     U.prop (by simpa using (Finset.mem_filter.1 hU).2)]
 
+/-- At the class of `g`, the sum of `μ` at the classes of `g` on the `g`-invariant subspaces is the
+value of the unit `1`. -/
+theorem _root_.Module.End.sum_moebius_invtRestrict_eq_one_apply {V : Type*} [AddCommGroup V]
+    [Module k V] [Module.Finite k V] (g : Module.End k V) [Fintype g.invtSubmodule] :
+    ∑ U : g.invtSubmodule, moebius (ofEnd (g.invtRestrict U.prop)) =
+      (1 : HallAlgebra k) (ofEnd g) := by
+  rw [← moebius_mul_constOne, mul_ofEnd_eq_sum]
+  simp
+
+/-- `μ` is `1` on the class of size `0`. -/
+@[simp]
+theorem moebius_eq_one_of_dim_eq_zero {o : SimilarityClass k} (h : o.dim = 0) : moebius o = 1 := by
+  have := Fintype.ofFinite o.rep.invtSubmodule
+  have : Subsingleton (Fin o.dim → k) := by rw [h]; infer_instance
+  have key := o.rep.sum_moebius_invtRestrict_eq_one_apply
+  simp only [ofEnd_rep, one_apply, h, ↓reduceIte] at key
+  -- The only invariant subspace of the zero space is `⊥`, and its class is `o`.
+  rwa [Fintype.sum_subsingleton _ ⊥,
+    eq_of_dim_eq_zero (c := ofEnd (o.rep.invtRestrict (⊥ : o.rep.invtSubmodule).prop)) (by simp)
+      h] at key
+
+/-- The rank-`0` component of `moebius` is `1`. -/
+@[simp]
+theorem rankPart_zero_moebius : rankPart 0 (moebius : HallAlgebra k) = 1 := by
+  ext c
+  simp only [rankPart_apply, one_apply]
+  split_ifs with hc
+  · exact moebius_eq_one_of_dim_eq_zero hc
+  · rfl
+
+/-- **Rank-induction approximation in a Möbius-closed subring of `HallAlgebra k`.** Given a subring
+`S ≤ HallAlgebra k` containing `constOne` and closed under pointwise multiplication by `moebius`,
+and elements `F, B, E : HallAlgebra k` satisfying `F * constOne = -B`, `E c = B c * moebius c`,
+`F = E * constOne`, and `(c ↦ F c * moebius c) ∈ S`, for every `N : ℕ` there exists `J ∈ S`
+such that `F + J` vanishes on all similarity classes of dimension `< N`. -/
+theorem exists_mem_add_apply_eq_zero_of_dim_lt (S : Subring (HallAlgebra k))
+    (h1 : constOne ∈ S)
+    (hμ : ∀ G ∈ S, (fun c ↦ G c * moebius c : HallAlgebra k) ∈ S)
+    {F B E : HallAlgebra k} (hFB : F * constOne = -B) (hE : ∀ c, E c = B c * moebius c)
+    (hF : F = E * constOne) (hI : (fun c ↦ F c * moebius c : HallAlgebra k) ∈ S) (N : ℕ) :
+    ∃ J ∈ S, ∀ c : SimilarityClass k, c.dim < N → (F + J : HallAlgebra k) c = 0 := by
+  induction N with
+  | zero => exact ⟨constOne, h1, nofun⟩
+  | succ N ih =>
+    obtain ⟨J, hJ, hJ_vanish⟩ := ih
+    let A : HallAlgebra k := fun c ↦ F c * moebius c
+    let D : HallAlgebra k := fun c ↦ (J * constOne - J : HallAlgebra k) c * moebius c
+    refine ⟨(A - D) * constOne,
+      mul_mem (sub_mem hI (hμ _ (sub_mem (mul_mem hJ h1) hJ))) h1, fun c hc ↦ ?_⟩
+    have h_add : F + (A - D) * constOne = (E + (A - D)) * constOne := by rw [add_mul, ← hF]
+    rw [h_add]
+    refine mul_apply_eq_zero_of_dim_lt (m := N + 1) (n := 0) (fun a ha ↦ ?_) nofun c hc
+    have h0 : ((F + J) * (1 - constOne) ^ 1 : HallAlgebra k) a = 0 :=
+      mul_apply_eq_zero_of_dim_lt hJ_vanish (one_sub_constOne_pow_apply_eq_zero 1) a ha
+    rw [pow_one, mul_sub, mul_one, add_mul, hFB] at h0
+    simp only [sub_eq_add_neg, HallAlgebra.add_apply, HallAlgebra.neg_apply, hE, A, D] at h0 ⊢
+    linear_combination moebius a * h0
+
 end Ring
 
 /-! ### Green's cuspidal functions -/
@@ -905,6 +991,25 @@ theorem eigenvalueSum_ofEnd_congr {V : Type*} [AddCommGroup V] [Module k V] [Mod
     (eigenvalueSum K η₁ : HallAlgebra k) (ofEnd g) = eigenvalueSum K η₂ (ofEnd g) := by
   rw [eigenvalueSum_ofEnd, eigenvalueSum_ofEnd]
   exact congrArg Multiset.sum (Multiset.map_congr rfl h)
+
+/-- On an invertible endomorphism `g`, the eigenvalue sum `eigenvalueSum K η (ofEnd g)` depends
+only on the values of `η` on nonzero elements of `K`. -/
+theorem eigenvalueSum_ofEnd_congr_of_isUnit {V : Type*} [AddCommGroup V] [Module k V]
+    [Module.Finite k V] {g : Module.End k V} (hg : IsUnit g) {η₁ η₂ : K → ℂ}
+    (hη : ∀ x : K, x ≠ 0 → η₁ x = η₂ x) :
+    (eigenvalueSum K η₁ : HallAlgebra k) (ofEnd g) = eigenvalueSum K η₂ (ofEnd g) := by
+  have h0 := LinearMap.zero_notMem_aroots_charpoly hg K
+  exact eigenvalueSum_ofEnd_congr K fun α hα ↦ hη α fun h ↦ h0 (h ▸ hα)
+
+/-- On invertible matrices `GL n k`, the eigenvalue sum `eigenvalueSum K η` depends only on the
+values of `η` on nonzero elements of `K`. -/
+theorem toClassFunction_eigenvalueSum_congr {η₁ η₂ : K → ℂ} (hη : ∀ x : K, x ≠ 0 → η₁ x = η₂ x)
+    (n : Type*) [Fintype n] [DecidableEq n] :
+    (eigenvalueSum (k := k) K η₁).toClassFunction n =
+      (eigenvalueSum (k := k) K η₂).toClassFunction n := by
+  refine Subtype.ext (funext fun g ↦ ?_)
+  rw [toClassFunction_apply, toClassFunction_apply]
+  exact eigenvalueSum_ofEnd_congr_of_isUnit K (Matrix.isUnit_mulVecLin_iff.mpr g.isUnit) hη
 
 variable {V V' W : Type*} [AddCommGroup V] [Module k V] [Module.Finite k V] [AddCommGroup V']
   [Module k V'] [Module.Finite k V'] [AddCommGroup W] [Module k W] [Module.Finite k W]

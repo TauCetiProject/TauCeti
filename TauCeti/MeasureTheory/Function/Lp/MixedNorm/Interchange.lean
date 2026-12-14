@@ -22,16 +22,18 @@ import TauCeti.MeasureTheory.Integral.MinkowskiIntegral
 /-!
 # Minkowski's inequality for mixed norms and the interchange of Bochner spaces
 
-For a function `F` of two variables and exponents `p ≤ q < ∞`, **Minkowski's inequality for mixed
+For a function `F` of two variables and exponents `p ≤ q`, **Minkowski's inequality for mixed
 norms** says that taking the `Lᵖ` norm in the first variable before the `L^q` norm in the second
 gives at most the norm taken in the opposite order:
 
 `‖t ↦ ‖F (·, t)‖_{Lᵖ(μ)}‖_{L^q(ν)} ≤ ‖s ↦ ‖F (s, ·)‖_{L^q(ν)}‖_{Lᵖ(μ)}`.
 
-For s-finite measures this is `TauCeti.eLpNorm_eLpNorm_swap_le`, a consequence of Minkowski's
-integral inequality `TauCeti.lintegral_Lp_lintegral_le` applied to `‖F‖ ^ p` with exponent `q / p`.
-For arbitrary measures it holds for strongly measurable functions supported in a product of two
-sets on which the measures are s-finite (`TauCeti.eLpNorm_eLpNorm_swap_le_of_support_subset`).
+For s-finite measures this is `TauCeti.eLpNorm_eLpNorm_swap_le`. For `q < ∞` it is a consequence of
+Minkowski's integral inequality `TauCeti.lintegral_Lp_lintegral_le` applied to `‖F‖ ^ p` with
+exponent `q / p`; for `q = ∞` every section `F (x, ·)` is bounded almost everywhere by its essential
+supremum. For arbitrary measures and `q < ∞` it holds for strongly measurable functions supported
+in a product of two sets on which the measures are s-finite
+(`TauCeti.eLpNorm_eLpNorm_swap_le_of_support_subset`).
 
 Applied to finite sums of rectangle tensors, this inequality gives, for `1 ≤ p ≤ q < ∞`, arbitrary
 measure spaces `(S, μ)`, `(T, ν)` and a Banach space `X`, the continuous linear contraction
@@ -140,12 +142,38 @@ private theorem eLpNorm_eLpNorm_swap_le_of_stronglyMeasurable [ContinuousENorm �
   rw [e₄]
   exact ENNReal.rpow_le_rpow key (by positivity)
 
-/-- **Minkowski's inequality for mixed norms.** For `p ≤ q < ∞` and an almost everywhere
+/-- Minkowski's inequality for mixed norms of a strongly measurable function, with outer exponent
+`∞`: each section `F (x, ·)` is bounded almost everywhere by its essential supremum `g x`, so for
+almost every `y` the section `F (·, y)` is dominated by `g`. -/
+private theorem eLpNorm_eLpNorm_top_swap_le_of_stronglyMeasurable [ContinuousENorm ε] [SFinite μ]
+    [SFinite ν] {F : α × β → ε} (hF : StronglyMeasurable F) :
+    eLpNorm (fun y ↦ eLpNorm (fun x ↦ F (x, y)) p μ) ∞ ν ≤
+      eLpNorm (fun x ↦ eLpNorm (fun y ↦ F (x, y)) ∞ ν) p μ := by
+  set g : α → ℝ≥0∞ := fun x ↦ eLpNorm (fun y ↦ ‖F (x, y)‖ₑ) ∞ ν
+  have hg : Measurable g := hF.eNorm.eLpNorm_prod_right
+  have hgF (x : α) : eLpNorm (fun y ↦ F (x, y)) ∞ ν = g x :=
+    (eLpNorm_eNorm _ (hF.comp_measurable measurable_prodMk_left).aestronglyMeasurable).symm
+  have hbound : ∀ᵐ y ∂ν, ∀ᵐ x ∂μ, ‖F (x, y)‖ₑ ≤ g x := by
+    refine (Measure.ae_ae_comm (measurableSet_le (f := fun z : α × β ↦ ‖F z‖ₑ)
+      (g := fun z ↦ g z.1) hF.eNorm (hg.comp measurable_fst))).1 (.of_forall fun x ↦ ?_)
+    rw [← hgF, eLpNorm_exponent_top (f := fun y ↦ F (x, y))
+      (hF.comp_measurable measurable_prodMk_left).aestronglyMeasurable]
+    exact ae_le_eLpNormEssSup
+  have hlm : AEStronglyMeasurable (fun y ↦ eLpNorm (fun x ↦ F (x, y)) p μ) ν :=
+    hF.prod_swap.aestronglyMeasurable.eLpNorm_prod_right (μ := ν) (ν := μ)
+  rw [eLpNorm_exponent_top hlm]
+  refine eLpNormEssSup_le_of_ae_eNorm_bound ?_
+  filter_upwards [hbound] with y hy
+  rw [eNorm_eq_self, funext hgF]
+  exact eLpNorm_mono_eNorm_ae (hF.comp_measurable measurable_prodMk_right).aestronglyMeasurable
+    (hy.mono fun x hx ↦ hx.trans_eq (eNorm_eq_self _).symm)
+
+/-- **Minkowski's inequality for mixed norms.** For `p ≤ q ≤ ∞` and an almost everywhere
 strongly measurable function `F` on a product of s-finite measure spaces, the `L^q(ν)` norm of the
 `Lᵖ(μ)` norms of the sections `F (·, y)` is at most the `Lᵖ(μ)` norm of the `L^q(ν)` norms of the
 sections `F (x, ·)`. -/
 theorem eLpNorm_eLpNorm_swap_le [ContinuousENorm ε] [SFinite μ] [SFinite ν] {F : α × β → ε}
-    (hF : AEStronglyMeasurable F (μ.prod ν)) (hpq : p ≤ q) (hq : q ≠ ∞) :
+    (hF : AEStronglyMeasurable F (μ.prod ν)) (hpq : p ≤ q) :
     eLpNorm (fun y ↦ eLpNorm (fun x ↦ F (x, y)) p μ) q ν ≤
       eLpNorm (fun x ↦ eLpNorm (fun y ↦ F (x, y)) q ν) p μ := by
   set G := hF.mk F
@@ -161,7 +189,8 @@ theorem eLpNorm_eLpNorm_swap_le [ContinuousENorm ε] [SFinite μ] [SFinite ν] {
       = eLpNorm (fun y ↦ eLpNorm (fun x ↦ G (x, y)) p μ) q ν :=
         eLpNorm_congr_ae (hy.mono fun y hy ↦ eLpNorm_congr_ae hy)
     _ ≤ eLpNorm (fun x ↦ eLpNorm (fun y ↦ G (x, y)) q ν) p μ :=
-        eLpNorm_eLpNorm_swap_le_of_stronglyMeasurable hG hpq hq
+        (eq_or_ne q ∞).elim (fun hq ↦ hq ▸ eLpNorm_eLpNorm_top_swap_le_of_stronglyMeasurable hG)
+          (eLpNorm_eLpNorm_swap_le_of_stronglyMeasurable hG hpq)
     _ = eLpNorm (fun x ↦ eLpNorm (fun y ↦ F (x, y)) q ν) p μ :=
         eLpNorm_congr_ae (hx.mono fun x hx ↦ (eLpNorm_congr_ae hx).symm)
 
@@ -565,18 +594,16 @@ theorem minkowskiContraction_injective [NormedAlgebra ℝ 𝕜] (hpq : p ≤ q) 
     Function.Injective (minkowskiContraction 𝕜 X μ ν p q) := by
   let : NormedSpace ℝ X := NormedSpace.restrictScalars ℝ 𝕜 X
   have hp : p ≠ ∞ := ne_top_of_le_ne_top hq hpq
-  have hp0 : p ≠ 0 := (zero_lt_one.trans_le Fact.out).ne'
-  have hq0 : q ≠ 0 := (zero_lt_one.trans_le Fact.out).ne'
   refine (injective_iff_map_eq_zero (minkowskiContraction 𝕜 X μ ν p q)).2 fun Φ hΦ ↦ ?_
   -- For each finite-measure `A`, the integral of `Φ` over `A` has vanishing set integrals, so it
   -- vanishes; then `Φ` itself has vanishing set integrals.
   have hA (A : Set S) (hA : MeasurableSet A) (hμA : μ A < ∞) : ∫ s in A, Φ s ∂μ = 0 := by
-    refine (Lp.eq_zero_iff_ae_eq_zero).2 <| Lp.ae_eq_zero_of_forall_setIntegral_eq_zero _ hq0 hq
+    refine (Lp.eq_zero_iff_ae_eq_zero).2 <| Lp.ae_eq_zero_of_forall_setIntegral_eq_zero _ hq
       (fun _ _ hνB ↦ integrableOn_Lp_of_measure_ne_top _ Fact.out hνB.ne) fun B hB hνB ↦ ?_
     rw [← setIntegral_setIntegral_minkowskiContraction (𝕜 := 𝕜) hpq hq Φ hA hB hμA.ne hνB.ne, hΦ,
       ← setIntegralLp_apply (𝕜 := ℝ) B hνB, map_zero, ← setIntegralLp_apply (𝕜 := ℝ) A hμA,
       map_zero]
-  exact (Lp.eq_zero_iff_ae_eq_zero).2 <| Lp.ae_eq_zero_of_forall_setIntegral_eq_zero _ hp0 hp
+  exact (Lp.eq_zero_iff_ae_eq_zero).2 <| Lp.ae_eq_zero_of_forall_setIntegral_eq_zero _ hp
     (fun _ _ hμA ↦ integrableOn_Lp_of_measure_ne_top _ Fact.out hμA.ne) hA
 
 variable (𝕜 X μ ν p) in

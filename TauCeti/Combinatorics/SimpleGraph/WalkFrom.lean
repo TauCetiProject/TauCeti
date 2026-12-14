@@ -7,6 +7,8 @@ module
 
 public import Mathlib.Combinatorics.SimpleGraph.AdjMatrix
 public import Mathlib.Data.Fin.Tuple.Take
+import Mathlib.Combinatorics.SimpleGraph.Walk.Operations
+import Mathlib.Data.List.ChainOfFn
 
 /-!
 # Walks recorded as vertex sequences
@@ -26,6 +28,8 @@ decidable subset of a finite function type.
 * `SimpleGraph.isWalkFrom_snoc`: a walk extended by one vertex is a walk exactly when the new
   vertex is adjacent to the old endpoint.
 * `SimpleGraph.IsWalkFrom.take`: any prefix of a walk from `v₀` is a walk from `v₀`.
+* `SimpleGraph.IsWalkFrom.exists_walk`: a vertex sequence that is a walk from `v₀` is the vertex
+  sequence of a walk `G.Walk` of the same length.
 * `SimpleGraph.IsWalkFrom.update`: moving an interior vertex of a walk whose neighbouring positions
   carry the same vertex to another neighbour of that vertex gives a walk.
 * `SimpleGraph.IsWalkFrom.le_add_nsmul_of_adj_le_add`: if each step increases a function with
@@ -137,6 +141,18 @@ theorem IsWalkFrom.le_add_nsmul_of_adj_le_add {A : Type*} [AddCommMonoid A] [Pre
     calc f (s j.succ) ≤ f (s j.castSucc) + d := hf (hs.2 j)
       _ ≤ f v₀ + j.castSucc.val • d + d := by gcongr
       _ = f v₀ + j.succ.val • d := by rw [Fin.val_castSucc, Fin.val_succ, succ_nsmul, add_assoc]
+
+/-- A vertex sequence that is a walk from `v₀` with `m` steps is the vertex sequence of a walk
+`G.Walk v₀ (s (Fin.last m))` of length `m`. -/
+theorem IsWalkFrom.exists_walk {m : ℕ} {s : Fin (m + 1) → V} (hs : IsWalkFrom G v₀ s) :
+    ∃ p : G.Walk v₀ (s (Fin.last m)), p.length = m ∧ ∀ i : Fin (m + 1), p.getVert i = s i := by
+  -- the walk through the list of the vertices of `s`
+  let p := Walk.ofSupport (List.ofFn s) (by simp)
+    (List.isChain_ofFn.2 fun i hi => hs.2 ⟨i, by omega⟩)
+  have hl : p.length = m := by simp [p, Walk.length_ofSupport]
+  refine ⟨p.copy (by simp [hs.1]) (by rw [List.getLast_ofFn]; congr 1), by simp [hl], fun i => ?_⟩
+  rw [Walk.getVert_copy, Walk.getVert_eq_support_getElem _ (by omega)]
+  simp only [p, Walk.support_ofSupport, List.getElem_ofFn]
 
 /-- **Counting walks by powers of the adjacency matrix.** The number of walks in `G` from `v₀`
 with `n` steps that end at `v` is the entry at `v₀` and `v` of the `n`-th power of the adjacency
