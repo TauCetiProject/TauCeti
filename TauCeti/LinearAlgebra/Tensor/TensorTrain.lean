@@ -78,6 +78,7 @@ def cutUnfold (T : (∀ i, Fin (n i)) → F) (k : ℕ) :
   of fun a b ↦ T fun j ↦ if hj : j.val < k then a ⟨j, hj⟩ else b ⟨j, Nat.le_of_not_gt hj⟩
 
 /-- The entries of the unfolding at the cut `k`. -/
+@[simp]
 theorem cutUnfold_apply (T : (∀ i, Fin (n i)) → F) (k : ℕ)
     (a : ∀ j : {j : Fin d // j.val < k}, Fin (n j.val))
     (b : ∀ j : {j : Fin d // k ≤ j.val}, Fin (n j.val)) :
@@ -113,7 +114,6 @@ private theorem cutMerge_self (k : ℕ) (x : ∀ i, Fin (n i)) :
 
 /-- The entry of the unfolding at the cut `k` at the row and the column given by the
 coordinates of `x` is `T x`. -/
-@[simp]
 theorem cutUnfold_apply_self (T : (∀ i, Fin (n i)) → F) (k : ℕ) (x : ∀ i, Fin (n i)) :
     cutUnfold T k (fun j ↦ x j) (fun j ↦ x j) = T x := by
   rw [cutUnfold_eq_cutMerge, cutMerge_self]
@@ -235,7 +235,10 @@ private theorem trainLeft_castSucc {n : Fin (d + 1) → ℕ} {r : Fin (d + 2) �
     ∀ (m : ℕ) (hm : m ≤ d),
       trainLeft (n := n ∘ Fin.castSucc) (r := r ∘ Fin.castSucc) (fun j ↦ G j.castSucc)
         (Fin.init x) m hm = trainLeft G x m (hm.trans (Nat.le_succ d))
-  | 0, _ => by simp only [trainLeft_zero]; rfl
+  | 0, _ => by
+    simp only [trainLeft_zero]
+    -- both sides are `fun _ ↦ 1` on `Fin (r (Fin.castSucc ⟨0, _⟩))`, which is `Fin (r ⟨0, _⟩)`
+    rfl
   | m + 1, hm => by
     funext γ
     rw [trainLeft_succ, trainLeft_succ, trainLeft_castSucc G x m]
@@ -252,6 +255,7 @@ private theorem sum_mul_prod_eq_sum_mul_trainLeft :
         ∑ γ : Fin (r (Fin.last d)), w γ * trainLeft G x d le_rfl γ
   | 0, n, r, G, x, w => by
     simp only [Fin.prod_univ_zero, mul_one, trainLeft_zero]
+    -- `Equiv.piUnique` evaluates at `default : Fin 1`, which is `Fin.last 0`
     exact Fintype.sum_equiv (Equiv.piUnique fun j : Fin 1 ↦ Fin (r j)) _ _ fun _ ↦ rfl
   | d + 1, n, r, G, x, w => by
     have key := sum_mul_prod_eq_sum_mul_trainLeft (n := n ∘ Fin.castSucc)
@@ -286,6 +290,14 @@ private theorem sum_mul_prod_eq_sum_mul_trainLeft :
           -- `Fin.last d` is `⟨d, _⟩`, the core used by `trainLeft` at `d + 1`
           rfl
 
+/-- The sum over all bond indices of a tensor train is the sum of the products of all cores. -/
+private theorem sum_prod_eq_sum_trainLeft
+    (G : ∀ j : Fin d, Fin (r j.castSucc) → Fin (r j.succ) → Fin (n j) → F)
+    (x : ∀ i, Fin (n i)) :
+    ∑ b : (∀ j, Fin (r j)), ∏ j, G j (b j.castSucc) (b j.succ) (x j) =
+      ∑ γ : Fin (r (Fin.last d)), trainLeft G x d le_rfl γ := by
+  simpa only [Pi.one_apply, one_mul] using sum_mul_prod_eq_sum_mul_trainLeft G x 1
+
 /-- Summing a tensor train over all bonds but the bond at `k` factors its unfolding at the cut
 `k` through `Fin (r k)`. -/
 private theorem exists_cutUnfold_eq_mul {T : (∀ i, Fin (n i)) → F}
@@ -303,9 +315,7 @@ private theorem exists_cutUnfold_eq_mul {T : (∀ i, Fin (n i)) → F}
   refine ⟨of fun a β ↦ trainLeft G (cutMerge k a fun j ↦ x₀ j) k hk β,
     of fun β c ↦ ∑ γ, trainProp G (cutMerge k (fun j ↦ x₀ j) c) k t le_rfl β γ, ?_⟩
   ext a c
-  have hsum := sum_mul_prod_eq_sum_mul_trainLeft G (cutMerge k a c) 1
-  simp only [Pi.one_apply, one_mul] at hsum
-  rw [cutUnfold_eq_cutMerge, hT, hsum, trainLeft_add G _ k t le_rfl]
+  rw [cutUnfold_eq_cutMerge, hT, sum_prod_eq_sum_trainLeft, trainLeft_add G _ k t le_rfl]
   simp only [Matrix.mul_apply, of_apply, vecMul, dotProduct, mul_sum]
   rw [sum_comm]
   refine sum_congr rfl fun β _ ↦ sum_congr rfl fun γ _ ↦ ?_
@@ -446,9 +456,7 @@ private theorem hasTensorTrain_of_rank_cutUnfold_le {T : (∀ i, Fin (n i)) → 
   refine ⟨frameCore x₀ V Z, fun x ↦ ?_⟩
   rw [← cutUnfold_apply_self T d x,
     cutUnfold_eq_sum_trainLeft_frameCore x₀ V Z (h0 ⟨0, Nat.zero_lt_succ d⟩ rfl) hVZ x d le_rfl]
-  have hsum := sum_mul_prod_eq_sum_mul_trainLeft (frameCore x₀ V Z) x 1
-  simp only [Pi.one_apply, one_mul] at hsum
-  rw [hsum]
+  rw [sum_prod_eq_sum_trainLeft]
   have hZ : ∀ α c, Z ⟨d, Nat.lt_succ_self d⟩ α c = 1 := hlast (Fin.last d) rfl
   exact sum_congr rfl fun α _ ↦ by rw [hZ, mul_one]
 
