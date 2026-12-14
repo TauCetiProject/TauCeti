@@ -87,7 +87,7 @@ private lemma isZero_leraySpectralSequence_page_two_X (F : Sheaf K AddCommGrpCat
       ((n : ℤ) - s, s)) := by
   obtain ⟨q, rfl⟩ : ∃ q : ℕ, s = q := ⟨s.toNat, by lia⟩
   rw [Int.toNat_natCast] at h
-  rw [show ((n : ℤ) - q, (q : ℤ)) = (((n - q : ℕ) : ℤ), (q : ℤ)) by ext <;> simp; lia]
+  rw [← Int.natCast_sub (by lia : q ≤ n)]
   exact (AddCommGrpCat.isZero_of_subsingleton
     (AddCommGrpCat.of (H ((pf.rightDerived q).obj F) (n - q)))).of_iso
     (pf.leraySpectralSequenceSecondPageXIso F (n - q) q)
@@ -105,6 +105,16 @@ noncomputable def lerayColumnEdge (F : Sheaf K AddCommGrpCat.{v}) (n : ℕ) :
       (isZero_leraySpectralObject_H F (by lia)) (isZero_leraySpectralObject_H F le_rfl) ≫
     (pf.leraySpectralSequenceSecondPageXIso F 0 n).hom
 
+/-- The Leray column edge map is the generic edge map, transported through the abutment and
+second-page identifications. -/
+lemma lerayColumnEdge_def (F : Sheaf K AddCommGrpCat.{v}) (n : ℕ) :
+    lerayColumnEdge adj c F n =
+      (pf.leraySpectralObjectCohomologyAbutmentIso adj c F n).inv ≫
+        (pf.leraySpectralObject F).abutmentToFirstPageX (((0 : ℕ) : ℤ), ((n : ℕ) : ℤ)) n (by simp)
+          (isZero₂_of_isFirstQuadrant _ _ _ _ _ (WithBotTop.coe_lt_coe.2 (by lia)))
+          (isZero₂_of_isFirstQuadrant _ _ _ _ _ (WithBotTop.coe_lt_coe.2 (by lia))) ≫
+        (pf.leraySpectralSequenceSecondPageXIso F 0 n).hom := (rfl)
+
 /-- **Naturality of the edge map onto the column `p = 0`** in the coefficient sheaf. -/
 @[reassoc]
 lemma lerayColumnEdge_naturality {F G : Sheaf K AddCommGrpCat.{v}} (φ : F ⟶ G) (n : ℕ) :
@@ -117,7 +127,7 @@ lemma lerayColumnEdge_naturality {F G : Sheaf K AddCommGrpCat.{v}} (φ : F ⟶ G
           (mk₁ (homOfLE (bot_le : (⊥ : EInt) ≤ ⊤))) := by
     rw [Iso.comp_inv_eq, Category.assoc,
       leraySpectralObjectCohomologyAbutmentIso_hom_naturality, Iso.inv_hom_id_assoc]
-  rw [lerayColumnEdge, lerayColumnEdge, ← Category.assoc ((Sheaf.functorH K n).map φ), hab,
+  rw [lerayColumnEdge_def, lerayColumnEdge_def, ← Category.assoc ((Sheaf.functorH K n).map φ), hab,
     Category.assoc, abutmentToFirstPageX_naturality_assoc,
     leraySpectralSequenceSecondPageXIso_hom_naturality]
   · simp only [Category.assoc]
@@ -163,7 +173,7 @@ theorem exact_lerayEdge_lerayColumnEdge [pb.Additive] [PreservesFiniteColimits p
   have hB : AddCommGrpCat.ofHom (lerayEdge adj c.hom F n) = B :=
     (ofHom_lerayEdge adj c F n).trans (by simp only [B, τ₁, Category.assoc]; rfl)
   have hz : B ≫ lerayColumnEdge adj c F n = 0 := by
-    simp only [B, lerayColumnEdge, Category.assoc, Iso.hom_inv_id_assoc,
+    simp only [B, lerayColumnEdge_def, Category.assoc, Iso.hom_inv_id_assoc,
       EInftyToAbutment_abutmentToFirstPageX_assoc _ (((0 : ℕ) : ℤ), ((n : ℕ) : ℤ)) _ _ _ _ _ _
         hn', zero_comp, comp_zero]
   -- the sequence `Hⁿ(C, f_* F) ⟶ Hⁿ(D, F) ⟶ H⁰(C, Rⁿ f_* F)` maps to the generic sequence
@@ -175,7 +185,7 @@ theorem exact_lerayEdge_lerayColumnEdge [pb.Additive] [PreservesFiniteColimits p
     ShortComplex.homMk τ₁ (pf.leraySpectralObjectCohomologyAbutmentIso adj c F n).inv
       (pf.leraySpectralSequenceSecondPageXIso F 0 n).inv
       (by simp only [B, Category.assoc, Iso.hom_inv_id, Category.comp_id])
-      (by simp only [lerayColumnEdge, Category.assoc, Iso.hom_inv_id, Category.comp_id])
+      (by simp only [lerayColumnEdge_def, Category.assoc, Iso.hom_inv_id, Category.comp_id])
   have : Epi ψ.τ₁ := by simp only [ψ, τ₁, ShortComplex.homMk_τ₁]; infer_instance
   have : IsIso ψ.τ₂ := inferInstanceAs (IsIso (Iso.inv _))
   have : Mono ψ.τ₃ := inferInstanceAs (Mono (Iso.inv _))

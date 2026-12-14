@@ -29,7 +29,7 @@ the identification of `H^n(q ≤ q + 1)` with the first page. On the classes com
 It factors as the projection `X.abutmentToEInfty q n` of the abutment onto the graded piece
 `E_∞ = F_{q+1} H^n / F_q H^n`, followed by a monomorphism `X.EInftyToFirstPageX pq n` from `E_∞`
 to the first page (`abutmentToEInfty_EInftyToFirstPageX`): this is the classical description
-`H^n ↠ E_∞^{p,q} ↪ E₂^{p,q}` of the edge map onto a column from which no differential starts.
+`H^n ↠ E_∞^{p,q} ↪ E₂^{p,q}` of the edge map onto a column which no differential reaches.
 
 This is the edge map dual to the edge map `X.EInftyToAbutment` from the bottom row into the
 abutment, of `TauCeti.Algebra.Homology.SpectralObject.Edge`.
@@ -137,25 +137,18 @@ exact. -/
 theorem abutmentToFirstPageX_exact :
     (ShortComplex.mk _ _ (X.abutmentFiltrationι_abutmentToFirstPageX pq n hn h₀ h₁)).Exact := by
   have := X.isIso_H_map_twoδ₂Toδ₁_of_isZero pq n h₀ h₁
-  -- Up to the isomorphism `H^n(q ≤ ⊤) ≅ E₂^{p,q}`, it is the exact sequence
-  -- `H^n(⊥ ≤ q) ⟶ H^n(⊥ ≤ ⊤) ⟶ H^n(q ≤ ⊤)`, whose first map factors through the epimorphism
-  -- `H^n(⊥ ≤ q) ⟶ F_q H^n`.
-  have hS := X.exact₂ (homOfLE (bot_le : (⊥ : EInt) ≤ pq.2)) (homOfLE (le_top : (pq.2 : EInt) ≤ ⊤))
-    (homOfLE bot_le) (Subsingleton.elim _ _) n
-  let ψ : X.sc₂ (homOfLE (bot_le : (⊥ : EInt) ≤ pq.2)) (homOfLE (le_top : (pq.2 : EInt) ≤ ⊤))
-      (homOfLE bot_le) (Subsingleton.elim _ _) n ⟶
-      ShortComplex.mk _ _ (X.abutmentFiltrationι_abutmentToFirstPageX pq n hn h₀ h₁) :=
-    ShortComplex.homMk
-      (X.pOpcycles (homOfLE (bot_le : (⊥ : EInt) ≤ pq.2)) (homOfLE (le_top : (pq.2 : EInt) ≤ ⊤)) n)
-      (𝟙 _) (CategoryTheory.inv ((X.H n).map (twoδ₂Toδ₁ (homOfLE (coe_le_coe_add_one pq.2))
+  exact ShortComplex.exact_of_iso
+    (S₁ := X.kernelSequenceOpcycles (homOfLE (bot_le : (⊥ : EInt) ≤ pq.2))
+      (homOfLE (le_top : (pq.2 : EInt) ≤ ⊤)) (homOfLE bot_le) (Subsingleton.elim _ _) n)
+    (ShortComplex.isoMk (Iso.refl _) (Iso.refl _)
+      ((asIso ((X.H n).map (twoδ₂Toδ₁ (homOfLE (coe_le_coe_add_one pq.2))
         (homOfLE (le_top : ((pq.2 + 1 : ℤ) : EInt) ≤ ⊤)) (homOfLE le_top)
-        (Subsingleton.elim _ _))) ≫
+        (Subsingleton.elim _ _)))).symm ≪≫
         (X.spectralSequenceFirstPageXIso coreE₂Cohomological pq pq.2 ((pq.2 + 1 : ℤ) : EInt)
-          rfl rfl n hn).inv) (by simp [sc₂]) (by simp [sc₂, abutmentToFirstPageX])
-  have : Epi ψ.τ₁ := inferInstanceAs (Epi (cokernel.π _))
-  have : IsIso ψ.τ₂ := inferInstanceAs (IsIso (𝟙 _))
-  have : Mono ψ.τ₃ := inferInstanceAs (Mono (CategoryTheory.inv _ ≫ _))
-  exact (ShortComplex.exact_iff_of_epi_of_isIso_of_mono ψ).1 hS
+          rfl rfl n hn).symm)
+      (by simp [abutmentFiltrationι_eq]) (by simp [abutmentToFirstPageX]))
+    (X.kernelSequenceOpcycles_exact (homOfLE (bot_le : (⊥ : EInt) ≤ pq.2))
+      (homOfLE (le_top : (pq.2 : EInt) ≤ ⊤)) (homOfLE bot_le) (Subsingleton.elim _ _) n)
 
 variable {Y : SpectralObject C EInt} (φ : X ⟶ Y)
   (h₀' : IsZero ((Y.H (n - 1)).obj (mk₁ (homOfLE (le_top : ((pq.2 + 1 : ℤ) : EInt) ≤ ⊤)))))
@@ -188,14 +181,22 @@ variable (pq : ℤ × ℤ) (n : ℤ) (hn : n = pq.1 + pq.2)
   (h₁ : IsZero ((X.H n).obj (mk₁ (homOfLE (le_top : ((pq.2 + 1 : ℤ) : EInt) ≤ ⊤)))))
 
 /-- The monomorphism `E_∞^{p,q} ⟶ E₂^{p,q}` from the graded piece `F_{q+1} H^n / F_q H^n` of the
-abutment to the first page, when no differential reaches `(p, q)`: the map induced by the edge
-map `X.abutmentToFirstPageX` on the cokernel of `F_q H^n ⟶ F_{q+1} H^n`. -/
+abutment to the first page, when `H^{n-1}(q + 1 ≤ ⊤)` vanishes: invert the top-index comparison,
+then apply the bottom-index monomorphism. -/
 noncomputable def EInftyToFirstPageX :
     X.EInfty pq.2 n ⟶ ((X.spectralSequence coreE₂Cohomological).page 2).X pq :=
-  (X.EInftyIsoCokernel pq.2 n).hom ≫
-    cokernel.desc (X.abutmentFiltrationMap pq.2 n)
-      (X.abutmentFiltrationι (pq.2 + 1) n ≫ X.abutmentToFirstPageX pq n hn h₀ h₁)
-      (by simp)
+  (X.isoMapFourδ₄Toδ₃' ⊥ pq.2 ((pq.2 + 1 : ℤ) : EInt) ((pq.2 + 1 : ℤ) : EInt) ⊤
+    bot_le (coe_le_coe_add_one pq.2) le_rfl le_top (n - 1) n (n + 1) h₀).inv ≫
+    X.mapFourδ₁Toδ₀' ⊥ pq.2 pq.2 ((pq.2 + 1 : ℤ) : EInt) ((pq.2 + 1 : ℤ) : EInt)
+      bot_le le_rfl (coe_le_coe_add_one pq.2) le_rfl (n - 1) n (n + 1) ≫
+    (X.spectralSequencePageXIso coreE₂Cohomological 2 le_rfl pq pq.2 pq.2
+      ((pq.2 + 1 : ℤ) : EInt) ((pq.2 + 1 : ℤ) : EInt) (congrArg _ (by omega)) rfl rfl
+      (congrArg _ (by omega)) (n - 1) n (n + 1) hn).inv
+
+/-- The map `X.EInftyToFirstPageX` from `E_∞^{p,q}` to the first page is a monomorphism. -/
+instance mono_EInftyToFirstPageX : Mono (X.EInftyToFirstPageX pq n hn h₀) := by
+  dsimp [EInftyToFirstPageX]
+  infer_instance
 
 /-- **The edge map factors through `E_∞`.** The edge map `X.abutmentToFirstPageX` is the
 projection `X.abutmentToEInfty q n` of the abutment onto `E_∞^{p,q}`, followed by the
@@ -203,36 +204,31 @@ monomorphism `X.EInftyToFirstPageX` into the first page. -/
 @[reassoc]
 lemma abutmentToEInfty_EInftyToFirstPageX :
     have := X.isIso_abutmentFiltrationι h₁
-    X.abutmentToEInfty pq.2 n ≫ X.EInftyToFirstPageX pq n hn h₀ h₁ =
+    X.abutmentToEInfty pq.2 n ≫ X.EInftyToFirstPageX pq n hn h₀ =
       X.abutmentToFirstPageX pq n hn h₀ h₁ := by
   have := X.isIso_abutmentFiltrationι h₁
-  simp [abutmentToEInfty_def, EInftyToFirstPageX]
-
-/-- The map `X.EInftyToFirstPageX` from `E_∞^{p,q}` to the first page is a monomorphism. -/
-instance mono_EInftyToFirstPageX : Mono (X.EInftyToFirstPageX pq n hn h₀ h₁) := by
-  have := X.isIso_abutmentFiltrationι h₁
-  -- `F_q H^n ⟶ F_{q+1} H^n ⟶ E₂^{p,q}` is exact, being isomorphic to the exact sequence
-  -- `F_q H^n ⟶ H^n(⊥ ≤ ⊤) ⟶ E₂^{p,q}` through the embedding of `F_{q+1} H^n`.
-  have hS : (ShortComplex.mk (X.abutmentFiltrationMap pq.2 n)
-      (X.abutmentFiltrationι (pq.2 + 1) n ≫ X.abutmentToFirstPageX pq n hn h₀ h₁)
-      (by simp)).Exact :=
-    ShortComplex.exact_of_iso (S₁ := ShortComplex.mk _ _
-        (X.abutmentFiltrationι_abutmentToFirstPageX pq n hn h₀ h₁))
-      (ShortComplex.isoMk (Iso.refl _) (asIso (X.abutmentFiltrationι (pq.2 + 1) n)).symm
-        (Iso.refl _) (by simp) (by simp))
-      (X.abutmentToFirstPageX_exact pq n hn h₀ h₁)
-  have := (ShortComplex.exact_iff_mono_cokernel_desc _).1 hS
-  rw [EInftyToFirstPageX]
-  infer_instance
-
-include hn in
-/-- The limit object `E_∞^{p,q}` vanishes when the object at `pq = (p, q)` on the first page
-does, being a subquotient of it. -/
-lemma isZero_EInfty_of_isZero_page_two
-    (h : IsZero (((X.spectralSequence coreE₂Cohomological).page 2).X pq)) :
-    IsZero (X.EInfty pq.2 n) :=
-  X.isZero_E_of_isZero_H _ _ _ _ _ _ (h.of_iso (X.spectralSequenceFirstPageXIso
-    coreE₂Cohomological pq pq.2 ((pq.2 + 1 : ℤ) : EInt) rfl rfl n hn).symm)
+  have := X.epi_H_map_twoδ₂Toδ₁ n
+    (homOfLE (bot_le : (⊥ : EInt) ≤ ((pq.2 + 1 : ℤ) : EInt)))
+    (homOfLE (le_top : ((pq.2 + 1 : ℤ) : EInt) ≤ ⊤)) (homOfLE bot_le)
+    (Subsingleton.elim _ _) h₁
+  -- Test on classes from `H^n(⊥ ≤ q + 1)`, which surject onto the abutment.
+  rw [← cancel_epi ((X.H n).map (twoδ₂Toδ₁
+    (homOfLE (bot_le : (⊥ : EInt) ≤ ((pq.2 + 1 : ℤ) : EInt)))
+    (homOfLE (le_top : ((pq.2 + 1 : ℤ) : EInt) ≤ ⊤)) (homOfLE bot_le)
+    (Subsingleton.elim _ _)))]
+  rw [H_map_comp_abutmentToFirstPageX, ← pOpcycles_abutmentFiltrationι, Category.assoc,
+    abutmentFiltrationι_abutmentToEInfty_assoc, ← opcyclesToE_EInftyIsoCokernel_hom,
+    Category.assoc, Iso.hom_inv_id_assoc]
+  -- The projection to the graded piece is induced by the top-index comparison on cycles.
+  rw [X.p_opcyclesToE_assoc (n₀ := n - 1) (n₁ := n) (n₂ := n + 1), EInftyToFirstPageX]
+  have hmap := X.πE_map _ _ _ _ _ _
+    (fourδ₄Toδ₃' (⊥ : EInt) pq.2 ((pq.2 + 1 : ℤ) : EInt) ((pq.2 + 1 : ℤ) : EInt) ⊤
+      bot_le (coe_le_coe_add_one pq.2) le_rfl le_top) (𝟙 _) (n - 1) n (n + 1)
+  simp only [cyclesMap_id, Category.id_comp] at hmap
+  rw [← reassoc_of% hmap]
+  simp only [isoMapFourδ₄Toδ₄'_hom_inv_id_assoc]
+  -- The remaining bottom-index comparison is the first-page map on these classes.
+  exact (X.H_map_comp_spectralSequenceFirstPageXIso_inv pq n hn).symm
 
 /-- The edge map from `E_∞^{n-a,a}` into the abutment, for `a < q` with `F_a H^n = 0`, followed by
 the edge map `X.abutmentToFirstPageX` to `E₂^{p,q}`, vanishes. -/
@@ -240,10 +236,10 @@ the edge map `X.abutmentToFirstPageX` to `E₂^{p,q}`, vanishes. -/
 lemma EInftyToAbutment_abutmentToFirstPageX (a : ℤ) (h : IsZero (X.abutmentFiltration a n))
     (ha : a < pq.2) :
     X.EInftyToAbutment a n h ≫ X.abutmentToFirstPageX pq n hn h₀ h₁ = 0 := by
-  rw [EInftyToAbutment_def, Category.assoc, ← cancel_epi (X.EInftyIsoCokernel a n).inv,
-    Iso.inv_hom_id_assoc, ← cancel_epi (cokernel.π _), cokernel.π_desc_assoc,
-    ← X.abutmentFiltrationMapOfLE_ι (a + 1) pq.2 n (by omega), Category.assoc,
-    abutmentFiltrationι_abutmentToFirstPageX, comp_zero, comp_zero, comp_zero]
+  have := X.isIso_cokernel_π_abutmentFiltrationMap_of_isZero h
+  rw [EInftyToAbutment_eq, Category.assoc, Category.assoc,
+    ← X.abutmentFiltrationMapOfLE_ι (a + 1) pq.2 n (by omega)]
+  simp only [Category.assoc, abutmentFiltrationι_abutmentToFirstPageX, comp_zero]
 
 /-- **Exactness at the abutment of the two edge maps.** Let `a < q` be such that the piece
 `F_a H^n` of the filtration vanishes, and the objects `E₂^{n-s,s}` of the first page vanish for
