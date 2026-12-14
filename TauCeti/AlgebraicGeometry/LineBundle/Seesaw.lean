@@ -75,11 +75,10 @@ rigidified class is trivial
 (`TauCeti.AlgebraicGeometry.RigidifiedLineBundleClass.eq_one_of_geometrically_fiberwise_trivial`).
 
 Over a field `K`, the projection `S ×_K X ⟶ S` is such a family whenever `X` is proper and
-geometrically integral with a rational point `x₀` and `S` is reduced and locally Noetherian, with
-section `s ↦ (s, x₀)`, so the seesaw principle over a field (the form used to prove the theorem of
-the cube over a field) is the case
-`eq_pullback_of_geometrically_fiberwise_trivial (Limits.pullback.fst (S ↘ Spec K) (X ↘ Spec K))
-(Limits.pullback.lift_fst _ _ _) c hC`.
+geometrically integral with a rational point and `S` is reduced and locally Noetherian, so the
+seesaw holds for it
+(`TauCeti.AlgebraicGeometry.LineBundleClass.eq_pullback_fst_of_geometrically_fiberwise_trivial`).
+This is the seesaw principle used to prove the theorem of the cube over a field.
 
 ## References
 
@@ -537,6 +536,24 @@ theorem eq_of_geometrically_fiberwise_eq [IsReduced S] [IsLocallyNoetherian S]
     rw [LineBundleClass.pullback_div, hC K s, div_self']
   rwa [LineBundleClass.pullback_div, hec, div_self', LineBundleClass.pullback_one,
     div_eq_one] at h
+
+variable {K : Type u} [Field K] [X.Over (Spec (.of K))] [S.Over (Spec (.of K))]
+
+/-- **The seesaw principle over a field.** Let `X` be a proper geometrically integral scheme over
+a field `K` with a rational point `x₀`, and `S` a reduced locally Noetherian scheme over `K`. A
+line-bundle class on `S ×_K X` trivial on all geometric fibres of the projection to `S` is pulled
+back from `S`, namely from its restriction along the section `s ↦ (s, x₀)`. -/
+theorem eq_pullback_fst_of_geometrically_fiberwise_trivial [IsReduced S] [IsLocallyNoetherian S]
+    [IsProper (X ↘ Spec (.of K))] [GeometricallyIntegral (X ↘ Spec (.of K))]
+    {x₀ : Spec (.of K) ⟶ X} (hx₀ : x₀ ≫ (X ↘ Spec (.of K)) = 𝟙 _)
+    (c : LineBundleClass (Limits.pullback (S ↘ Spec (.of K)) (X ↘ Spec (.of K))))
+    (hC : ∀ (L : Type u) [Field L] [IsAlgClosed L] (s : Spec (.of L) ⟶ S),
+      LineBundleClass.pullback (Limits.pullback.fst
+        (Limits.pullback.fst (S ↘ Spec (.of K)) (X ↘ Spec (.of K))) s) c = 1) :
+    c = LineBundleClass.pullback (Limits.pullback.fst (S ↘ Spec (.of K)) (X ↘ Spec (.of K)))
+      (LineBundleClass.pullback (Limits.pullback.lift (𝟙 S) ((S ↘ Spec (.of K)) ≫ x₀)
+        (by rw [Category.assoc, hx₀, Category.comp_id, Category.id_comp])) c) :=
+  eq_pullback_of_geometrically_fiberwise_trivial _ (Limits.pullback.lift_fst _ _ _) c hC
 
 end Global
 
