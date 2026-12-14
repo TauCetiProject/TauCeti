@@ -40,7 +40,9 @@ This file constructs the floor Heisenberg parametrization and measure over `ℂ`
 * `TauCeti.continuous_extendAboveFloor`: continuity of `TauCeti.extendAboveFloor`.
 * `TauCeti.floorHeisenbergParam_def`, `TauCeti.floorHeisenbergParam_zero`,
   `TauCeti.floorHeisenbergParam_inv`, `TauCeti.floorHeisenbergParam_mulVec_single_eStar`,
-  `TauCeti.continuous_floorHeisenbergParam`: basic algebraic and topological API for
+  `TauCeti.floorHeisenbergParam_mem_floorUnipotent`,
+  `TauCeti.mem_floorUnipotent_iff_exists_eq_floorHeisenbergParam`,
+  `TauCeti.continuous_floorHeisenbergParam`: basic algebraic, membership, and topological API for
   `TauCeti.floorHeisenbergParam`.
 * `TauCeti.floorHeisenbergMeasure_def`, `TauCeti.isInvInvariant_floorHeisenbergMeasure`:
   unfolding and inversion invariance of `TauCeti.floorHeisenbergMeasure`.
@@ -166,20 +168,61 @@ instance isInvInvariant_floorHeisenbergMeasure (hT : T.IsHermitian) (a : Fin ϱ)
     have h_neg : Measure.map
         (Neg.neg : (({i : SplitIndex ϱ μ // a + 1 ≤ splitFloor i} → ℂ) × ℝ) → _)
         volume = volume := by
-      have hS : MeasurePreserving
-          (Neg.neg : ({i : SplitIndex ϱ μ // a + 1 ≤ splitFloor i} → ℂ) → _) volume volume :=
-        MeasureTheory.volume_preserving_pi
-          (fun _ : {i : SplitIndex ϱ μ // a + 1 ≤ splitFloor i} ↦
-            (⟨measurable_neg, Measure.map_neg_eq_self volume⟩ :
-              MeasurePreserving (Neg.neg : ℂ → ℂ) volume volume))
-      have hR : MeasurePreserving (Neg.neg : ℝ → ℝ) volume volume :=
-        ⟨measurable_neg, Measure.map_neg_eq_self volume⟩
       rw [Measure.volume_eq_prod]
-      exact (hS.prod hR).map_eq
+      exact (Measure.IsAddHaarMeasure.isNegInvariant_of_regular _).neg_eq_self
     rw [floorHeisenbergMeasure, Measure.inv,
       Measure.map_map measurable_inv (continuous_floorHeisenbergParam hT a).measurable, h_comm,
       ← Measure.map_map (continuous_floorHeisenbergParam hT a).measurable measurable_neg, h_neg]
 
 end FloorHeisenberg
+
+section FloorUnipotent
+
+variable {ϱ : ℕ} {κ : Type*} [Fintype κ] [DecidableEq κ] {T : Matrix (κ ⊕ Unit) (κ ⊕ Unit) ℂ}
+
+/-- Every element in the image of `TauCeti.floorHeisenbergParam` lies in the floor unipotent
+group `TauCeti.floorUnipotent ϱ T a`. -/
+theorem floorHeisenbergParam_mem_floorUnipotent (hT : T.IsHermitian) (a : Fin ϱ)
+    (p : ({i : BesselIndex ϱ κ // a + 1 ≤ splitFloor i} → ℂ) × ℝ) :
+    floorHeisenbergParam hT a p ∈ floorUnipotent ϱ T a := by
+  refine floorHeisenbergElement_mem_floorUnipotent hT
+    (by norm_num : (2 : ℂ)⁻¹ + star (2 : ℂ)⁻¹ = 1) a
+    (v := extendAboveFloor a p.1) (extendAboveFloor_apply_of_lt a p.1 (by simp)) ?_ (by simp)
+  intro i hi
+  exact extendAboveFloor_apply_of_lt a p.1
+    ((splitFloor_lt_iff_besselFloor_lt (Nat.succ_le_of_lt a.isLt) i).mpr (Nat.lt_succ_of_lt hi))
+
+/-- Over `ℂ`, the floor unipotent group `TauCeti.floorUnipotent ϱ T a` is precisely the image
+of `TauCeti.floorHeisenbergParam hT a`. -/
+theorem mem_floorUnipotent_iff_exists_eq_floorHeisenbergParam (hT : T.IsHermitian) (a : Fin ϱ)
+    {u : unitaryGroupOf (splitGram ϱ T)} :
+    u ∈ floorUnipotent ϱ T a ↔ ∃ p, u = floorHeisenbergParam hT a p := by
+  constructor
+  · intro hu
+    obtain ⟨v, hv, β, hβ, rfl⟩ :=
+      (mem_floorUnipotent_iff_exists_eq_floorHeisenbergElement (a := a) hT
+        (by norm_num : (2 : ℂ)⁻¹ + star (2 : ℂ)⁻¹ = 1)).mp hu
+    have hre : β.re = 0 := by
+      have h := congrArg Complex.re hβ
+      simp only [Complex.star_def, Complex.conj_re, Complex.neg_re] at h
+      linarith
+    have hv_eq : v = extendAboveFloor a (fun i ↦ v i.val) := by
+      ext i
+      by_cases hi : a + 1 ≤ splitFloor i
+      · simp [hi]
+      · rw [extendAboveFloor_apply_of_lt a _ (not_le.mp hi)]
+        have hbf : besselFloor i ≤ a := Nat.lt_succ_iff.mp <|
+          (splitFloor_lt_iff_besselFloor_lt (Nat.succ_le_of_lt a.isLt) i).mp (not_le.mp hi)
+        exact hv i hbf
+    have hβ_eq : β = (β.im : ℂ) * Complex.I := by
+      apply Complex.ext <;> simp [hre]
+    refine ⟨(fun i ↦ v i.val, β.im), ?_⟩
+    ext i j
+    simp only [floorHeisenbergParam, floorHeisenbergElement_apply]
+    simp only [← hv_eq, ← hβ_eq]
+  · rintro ⟨p, rfl⟩
+    exact floorHeisenbergParam_mem_floorUnipotent hT a p
+
+end FloorUnipotent
 
 end TauCeti

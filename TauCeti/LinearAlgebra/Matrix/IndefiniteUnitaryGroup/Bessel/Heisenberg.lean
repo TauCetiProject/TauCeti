@@ -49,9 +49,6 @@ the unitary group and the invariant measures on `U` are built; that `S` normalis
 ## Main definitions
 
 * `TauCeti.floorHeisenbergElement`: the Heisenberg element `ν_a(v, β)`.
-* `TauCeti.splitFloor`: the floor of a `SplitIndex ϱ μ` index (`a` for `e_a` and `e*_a`, `ϱ` on
-  the middle block).
-* `TauCeti.extendAboveFloor`: zero-extension of a vector supported on floors `≥ a + 1`.
 
 ## Main results
 
@@ -773,67 +770,5 @@ theorem mem_besselS_iff_exists_mul {s : unitaryGroupOf (splitGram ϱ T)} :
     exact mul_mem (besselU_le_partialUnitriangularSubgroup _ hu) (besselH_le_besselS hh)
 
 end Factorisation
-
-/-! ### Floors and zero-extension on `SplitIndex` -/
-
-section SplitFloor
-
-variable {ϱ : ℕ} {μ : Type*}
-
-/-- The floor of a `SplitIndex ϱ μ` index: `a` for `e_a` and `e*_a`, and `ϱ` on the middle block. -/
-def splitFloor : SplitIndex ϱ μ → ℕ :=
-  Sum.elim (fun a ↦ a) (Sum.elim (fun _ ↦ ϱ) fun a ↦ a)
-
-@[simp] theorem splitFloor_inl (a : Fin ϱ) : splitFloor (μ := μ) (.inl a) = a := (rfl)
-@[simp] theorem splitFloor_middle (i : μ) : splitFloor (ϱ := ϱ) (.inr (.inl i)) = ϱ := (rfl)
-@[simp] theorem splitFloor_eStar (a : Fin ϱ) : splitFloor (μ := μ) (.inr (.inr a)) = a := (rfl)
-
-/-- Extend a vector indexed by floors `≥ a + 1` by zero to all of `SplitIndex ϱ μ`. -/
-def extendAboveFloor {R : Type*} [Zero R] (a : Fin ϱ)
-    (v : {i : SplitIndex ϱ μ // a + 1 ≤ splitFloor i} → R) : SplitIndex ϱ μ → R :=
-  fun i ↦ if hi : a + 1 ≤ splitFloor i then v ⟨i, hi⟩ else 0
-
-@[simp]
-theorem extendAboveFloor_apply_of_le {R : Type*} [Zero R] (a : Fin ϱ)
-    (v : {i : SplitIndex ϱ μ // a + 1 ≤ splitFloor i} → R)
-    {i : SplitIndex ϱ μ} (hi : a + 1 ≤ splitFloor i) :
-    extendAboveFloor a v i = v ⟨i, hi⟩ :=
-  dite_eq_left hi
-
-@[simp]
-theorem extendAboveFloor_apply_of_lt {R : Type*} [Zero R] (a : Fin ϱ)
-    (v : {i : SplitIndex ϱ μ // a + 1 ≤ splitFloor i} → R)
-    {i : SplitIndex ϱ μ} (hi : splitFloor i < a + 1) :
-    extendAboveFloor a v i = 0 :=
-  dite_eq_right (not_le.mpr hi)
-
-@[simp]
-theorem extendAboveFloor_zero {R : Type*} [Zero R] (a : Fin ϱ) :
-    extendAboveFloor (ϱ := ϱ) (μ := μ) (R := R) a 0 = 0 := by
-  ext i; by_cases hi : a + 1 ≤ splitFloor i <;> simp [extendAboveFloor, hi]
-
-@[simp]
-theorem extendAboveFloor_neg {R : Type*} [NegZeroClass R] (a : Fin ϱ)
-    (v : {i : SplitIndex ϱ μ // a + 1 ≤ splitFloor i} → R) :
-    extendAboveFloor a (-v) = -extendAboveFloor a v := by
-  ext i; by_cases hi : a + 1 ≤ splitFloor i <;> simp [extendAboveFloor, hi]
-
-end SplitFloor
-
-/-- On `BesselIndex ϱ κ`, `n ≤ splitFloor i` agrees with `n ≤ besselFloor i` for every `n ≤ ϱ`. -/
-theorem le_splitFloor_iff_le_besselFloor {ϱ n : ℕ} {κ : Type*} (hn : n ≤ ϱ)
-    (i : BesselIndex ϱ κ) :
-    n ≤ splitFloor i ↔ n ≤ besselFloor i := by
-  rcases i with b | (k | ⟨⟩) | b
-  · simp
-  · simp only [splitFloor_middle, besselFloor_x]; omega
-  · simp
-  · simp
-
-/-- On `BesselIndex ϱ κ`, `splitFloor i < n` agrees with `besselFloor i < n` for every `n ≤ ϱ`. -/
-theorem splitFloor_lt_iff_besselFloor_lt {ϱ n : ℕ} {κ : Type*} (hn : n ≤ ϱ)
-    (i : BesselIndex ϱ κ) :
-    splitFloor i < n ↔ besselFloor i < n := by
-  rw [← not_le, ← not_le, le_splitFloor_iff_le_besselFloor hn]
 
 end TauCeti
