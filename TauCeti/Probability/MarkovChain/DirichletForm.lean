@@ -339,6 +339,45 @@ theorem Invariant.dirichletForm_le_two_mul_variance (hπ : κ.Invariant π) (f :
 
 end Invariant
 
+section Poisson
+
+open Finset
+
+variable [MeasurableSingletonClass S] {κ : Kernel S S} [IsMarkovKernel κ] {π : Measure S}
+  [IsProbabilityMeasure π]
+
+/-- For a stationary probability `π` of a Markov kernel and a solution `g` of the Poisson equation
+`g - P g = f - E_π f`, the Dirichlet form of `g` is the covariance
+`Σ_x π {x} (g x - E_π g) (f x - E_π f)` of `g` and `f` under `π`. -/
+theorem Invariant.dirichletForm_eq_sum_of_poisson (hπ : κ.Invariant π) {f g : S → ℝ}
+    (hg : ∀ x, g x - (κ.transitionMatrix *ᵥ g) x = f x - ∫ y, f y ∂π) :
+    κ.dirichletForm π g =
+      ∑ x, π.real {x} * (g x - ∫ y, g y ∂π) * (f x - ∫ y, f y ∂π) := by
+  have h0 := TauCeti.sum_measureReal_mul_sub_integral (ν := π) f
+  rw [hπ.dirichletForm_eq_sum_sub_sum_mulVec, ← sum_sub_distrib]
+  calc ∑ x, (g x * g x * π.real {x} - g x * (κ.transitionMatrix *ᵥ g) x * π.real {x})
+      = ∑ x, π.real {x} * g x * (f x - ∫ y, f y ∂π) := by
+        refine sum_congr rfl fun x _ ↦ ?_
+        rw [← hg x]
+        ring
+    _ = ∑ x, π.real {x} * (g x - ∫ y, g y ∂π) * (f x - ∫ y, f y ∂π) +
+          (∫ y, g y ∂π) * ∑ x, π.real {x} * (f x - ∫ y, f y ∂π) := by
+        rw [mul_sum, ← sum_add_distrib]
+        exact sum_congr rfl fun x _ ↦ by ring
+    _ = _ := by rw [h0, mul_zero, add_zero]
+
+/-- Cauchy–Schwarz bounds the squared Dirichlet form of a Poisson solution by the product
+of the variances of the solution and the observable. -/
+theorem Invariant.dirichletForm_sq_le_variance_mul_variance_of_poisson (hπ : κ.Invariant π)
+    {f g : S → ℝ} (hg : ∀ x, g x - (κ.transitionMatrix *ᵥ g) x = f x - ∫ y, f y ∂π) :
+    κ.dirichletForm π g ^ 2 ≤ Var[g; π] * Var[f; π] := by
+  rw [hπ.dirichletForm_eq_sum_of_poisson hg, TauCeti.variance_fintype,
+    TauCeti.variance_fintype]
+  exact sum_sq_le_sum_mul_sum_of_sq_le_mul _ (fun x _ ↦ by positivity)
+    (fun x _ ↦ by positivity) fun x _ ↦ le_of_eq (by ring)
+
+end Poisson
+
 section Const
 
 variable [MeasurableSingletonClass S] (π : Measure S) [IsProbabilityMeasure π]

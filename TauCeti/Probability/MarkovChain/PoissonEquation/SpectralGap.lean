@@ -23,15 +23,13 @@ by `√(Var_π g · Var_π f)`, and compares with the Poincaré inequality `γ V
 
 ## Main results
 
-* `ProbabilityTheory.Kernel.Invariant.dirichletForm_eq_sum_of_poisson`: the Dirichlet form of a
-  solution `g` of the Poisson equation is `Σ_x π {x} (g x - E_π g) (f x - E_π f)`.
 * `ProbabilityTheory.Kernel.Invariant.variance_le_of_poisson`: `γ² Var_π g ≤ Var_π f`, and the
   pointwise form `π {x} (g x - E_π g)² γ² ≤ Var_π f`.
 
 ## References
 
 * D. A. Levin, Y. Peres, *Markov Chains and Mixing Times*, 2nd ed., American Mathematical Society,
-  2017, §13.1 (the Dirichlet form and the spectral gap).
+  2017, §13.2 (Lemma 13.6), for background on the Dirichlet form and the variational spectral gap.
 -/
 
 public section
@@ -44,26 +42,6 @@ namespace ProbabilityTheory.Kernel
 variable {S : Type*} [Fintype S] [MeasurableSpace S] [MeasurableSingletonClass S]
   {κ : Kernel S S} [IsMarkovKernel κ] {π : Measure S} [IsProbabilityMeasure π]
 
-/-- For a stationary probability `π` of a Markov kernel and a solution `g` of the Poisson equation
-`g - P g = f - E_π f`, the Dirichlet form of `g` is the covariance
-`Σ_x π {x} (g x - E_π g) (f x - E_π f)` of `g` and `f` under `π`. -/
-theorem Invariant.dirichletForm_eq_sum_of_poisson (hπ : κ.Invariant π) {f g : S → ℝ}
-    (hg : ∀ x, g x - (κ.transitionMatrix *ᵥ g) x = f x - ∫ y, f y ∂π) :
-    κ.dirichletForm π g =
-      ∑ x, π.real {x} * (g x - ∫ y, g y ∂π) * (f x - ∫ y, f y ∂π) := by
-  have h0 := TauCeti.sum_measureReal_mul_sub_integral (ν := π) f
-  rw [hπ.dirichletForm_eq_sum_sub_sum_mulVec, ← sum_sub_distrib]
-  calc ∑ x, (g x * g x * π.real {x} - g x * (κ.transitionMatrix *ᵥ g) x * π.real {x})
-      = ∑ x, π.real {x} * g x * (f x - ∫ y, f y ∂π) := by
-        refine sum_congr rfl fun x _ ↦ ?_
-        rw [← hg x]
-        ring
-    _ = ∑ x, π.real {x} * (g x - ∫ y, g y ∂π) * (f x - ∫ y, f y ∂π) +
-          (∫ y, g y ∂π) * ∑ x, π.real {x} * (f x - ∫ y, f y ∂π) := by
-        rw [mul_sum, ← sum_add_distrib]
-        exact sum_congr rfl fun x _ ↦ by ring
-    _ = _ := by rw [h0, mul_zero, add_zero]
-
 /-- **The Poisson solution and the spectral gap.** Let `π` be a stationary probability of a Markov
 kernel on a finite state space, with spectral gap `γ`, and let `g` solve the Poisson equation
 `g - P g = f - E_π f`. Then `γ² Var_π g ≤ Var_π f`, and `π {x} (g x - E_π g)² γ² ≤ Var_π f` for
@@ -72,12 +50,7 @@ theorem Invariant.variance_le_of_poisson (hπ : κ.Invariant π) (f g : S → �
     (hg : ∀ x, g x - (κ.transitionMatrix *ᵥ g) x = f x - ∫ y, f y ∂π) :
     κ.spectralGap π ^ 2 * Var[g; π] ≤ Var[f; π] ∧
       ∀ x, π.real {x} * (g x - ∫ y, g y ∂π) ^ 2 * κ.spectralGap π ^ 2 ≤ Var[f; π] := by
-  -- Cauchy–Schwarz: `E(g) ^ 2 ≤ Var_π g · Var_π f`.
-  have hCS : κ.dirichletForm π g ^ 2 ≤ Var[g; π] * Var[f; π] := by
-    rw [hπ.dirichletForm_eq_sum_of_poisson hg, TauCeti.variance_fintype,
-      TauCeti.variance_fintype]
-    exact sum_sq_le_sum_mul_sum_of_sq_le_mul _ (fun x _ ↦ by positivity)
-      (fun x _ ↦ by positivity) fun x _ ↦ le_of_eq (by ring)
+  have hCS := hπ.dirichletForm_sq_le_variance_mul_variance_of_poisson hg
   have hP := spectralGap_mul_variance_le_dirichletForm (κ := κ) (π := π) g
   have hγ : 0 ≤ κ.spectralGap π := spectralGap_nonneg
   have hVg := variance_nonneg g π
