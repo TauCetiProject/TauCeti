@@ -72,14 +72,14 @@ theorem deriv_sinShiftLift_pos {ε : ℝ} (hε : |ε| < 1) (x : ℝ) : 0 < deriv
 /-- For `|ε| < 1`, the smooth diffeomorphism of the circle with lift
 `x ↦ x + ε sin (2 π x) / (2 π)`. -/
 def sinShift {ε : ℝ} (hε : |ε| < 1) : Diff 𝓘(ℝ) (AddCircle (1 : ℝ)) ∞ :=
-  (AddCircle.diffeotopyOfLift (contDiff_sinShiftLift ε) (by simp) (sinShiftLift_add_one ε)
+  (AddCircle.diffeotopyOfLift (contDiff_sinShiftLift ε) (sinShiftLift_add_one ε)
     (deriv_sinShiftLift_pos hε)).final
 
 /-- The diffeomorphism `sinShift` acts on a point of the circle through its lift. -/
 @[simp]
 theorem sinShift_apply_coe {ε : ℝ} (hε : |ε| < 1) (x : ℝ) :
     sinShift hε x = (sinShiftLift ε x : AddCircle (1 : ℝ)) :=
-  AddCircle.diffeotopyOfLift_final_apply_coe _ _ _ _ x
+  AddCircle.diffeotopyOfLift_final_apply_coe _ _ _ x
 
 /-- **The circle diffeomorphism lies in every Hölder diffeomorphism group**: as a `C^k`
 diffeomorphism it lies in `HolderDiff 𝓘(ℝ) (AddCircle 1) k α` for every `k` and `α ≤ 1`. -/

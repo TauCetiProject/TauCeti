@@ -521,9 +521,7 @@ private lemma isBaseChange_pullbackSectionsBaseLinear_of_cover [Module.Flat R S]
   have : ∀ p, IsScalarTower R Γ(X, W' p) Γ(M, W' p) := fun _ ↦ .of_algebraMap_smul fun _ _ ↦ rfl
   have : ∀ p, IsScalarTower S Γ(Y, g ⁻¹ᵁ W' p) Γ(N, g ⁻¹ᵁ W' p) :=
     fun _ ↦ .of_algebraMap_smul fun _ _ ↦ rfl
-  -- Sections over `U` are the kernel of the differences of restrictions to the `W' p`, before
-  -- and after base change. The comparison is a base change on the cover, and injective after
-  -- base change on the `W' p`.
+  -- Compare the two kernels of the differences of restrictions to the `W' p`.
   refine IsBaseChange.of_left_exact_of_injective S
     (h₃ := LinearMap.pi fun p ↦ g.pullbackSectionsBaseLinear M (W' p) H.toCommSq ∘ₗ
       LinearMap.proj p)
@@ -532,17 +530,14 @@ private lemma isBaseChange_pullbackSectionsBaseLinear_of_cover [Module.Flat R S]
     (g' := sectionsDiffPiBaseLinear S N (fun i ↦ g ⁻¹ᵁ V i) (fun p ↦ g ⁻¹ᵁ W' p) a b
       (fun p ↦ g.preimage_mono (ha p)) fun p ↦ g.preimage_mono (hb p)) ?_ ?_
     (isBaseChange_pi_pullbackSectionsBaseLinear g M H V hV)
-    (LinearMap.liftBaseChange_pi_injective S _ fun p ↦
+    ((LinearMap.liftBaseChange_pi_injective_iff S _).mpr fun p ↦
       liftBaseChange_pullbackSectionsBaseLinear_injective g M H (hW' p))
     (exact_sectionsRestrictPiBaseLinear R M V W' a b ha hb hVU hUV hab)
     (sectionsRestrictPiBaseLinear_injective R M V hVU hUV)
     (exact_sectionsRestrictPiBaseLinear S N _ _ a b _ _ _ hUV' hab')
     (sectionsRestrictPiBaseLinear_injective S N _ _ hUV')
   · ext x i
-    simp only [LinearMap.comp_apply, LinearMap.pi_apply, LinearMap.coe_proj, Function.eval,
-      LinearMap.restrictScalars_apply, sectionsRestrictPiBaseLinear_apply,
-      pullbackSectionsBaseLinear_apply]
-    exact (g.pullbackSections_restrict M U (homOfLE (hVU i)) x).symm
+    simpa using (g.pullbackSections_restrict M U (homOfLE (hVU i)) x).symm
   · ext x p
     simp only [LinearMap.comp_apply, LinearMap.pi_apply, LinearMap.coe_proj, Function.eval,
       LinearMap.restrictScalars_apply, sectionsDiffPiBaseLinear_apply,
@@ -928,9 +923,10 @@ theorem pullbackSectionsLE_injective {U : X.Opens} (hU : IsAffineOpen U) {V : Y.
     { toFun := g.pullbackSectionsLE M U V hVU
       map_add' := map_add _
       map_smul' := fun r s ↦ (g.pullbackSectionsLE M U V hVU).map_smulₛₗ r s }
-  exact (g.isBaseChange_pullbackSectionsLE M hU hV hVU (fun _ ↦ rfl) φ (fun _ ↦ rfl))
-    |>.injective_of_tensorProduct_mk_injective
-      (Module.FaithfullyFlat.tensorProduct_mk_injective Γ(M, U))
+  exact (LinearMap.injective_iff_tensorProduct_mk_injective
+    (g.isBaseChange_pullbackSectionsLE M hU hV hVU (fun _ ↦ rfl) φ
+      (fun _ ↦ rfl)).liftBaseChange_injective).mpr
+    (Module.FaithfullyFlat.tensorProduct_mk_injective Γ(M, U))
 
 /-- Over affine opens with faithfully flat coordinate-ring map, pulling back sections of a
 quasi-coherent module is injective. -/
