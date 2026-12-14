@@ -56,8 +56,9 @@ measurability of `R_n` uses either cancellation or countability of `G`.
 * `TauCeti.ae_notMem_noReturn_iff_tendsto_rangeCard_div`: for i.i.d. increments, the walk
   returns almost surely exactly when `R_n / n → 0` almost surely.
 
-The proof is Durrett's: a site `S_j` with `1 ≤ j ≤ n` is counted once at its last visit before
-time `n`, so `∑_{1 ≤ j ≤ n} 1_{noReturn} ∘ shift^j ≤ R_n ≤ (k + 1) + ∑_{j < n} 1_{A_k} ∘ shift^j`
+The proof is Durrett's: a site `S_j` with `1 ≤ j ≤ n` is counted once at its last visit at
+or before time `n`, so
+`∑_{1 ≤ j ≤ n} 1_{noReturn} ∘ shift^j ≤ R_n ≤ (k + 1) + ∑_{j < n} 1_{A_k} ∘ shift^j`
 with `A_k = noReturnWithin G k`. Birkhoff's theorem applies to both sides, and the conditional
 probabilities of `A_k` decrease to that of `noReturn G`.
 
@@ -106,7 +107,7 @@ theorem rangeCard_succ [DecidableEq G] (ω : ℕ → G) (n : ℕ) :
     (Finset.insert_Icc_right_eq_Icc_succ (a := 1) (b := n) (Nat.succ_pos n)).symm
   simp only [rangeCard_def, hI, Finset.image_insert, Finset.card_insert_eq_ite]
 
-/-- At most one new site is visited at each step. -/
+/-- At most `n` distinct sites are visited in the first `n` steps. -/
 theorem rangeCard_le (ω : ℕ → G) (n : ℕ) : rangeCard ω n ≤ n := by
   classical
   rw [rangeCard_def]
@@ -316,7 +317,7 @@ theorem measurableSet_noReturnWithin (k : ℕ) : MeasurableSet (noReturnWithin G
 theorem measurableSet_noReturn : MeasurableSet (noReturn G) :=
   iInter_noReturnWithin (G := G) ▸ MeasurableSet.iInter measurableSet_noReturnWithin
 
-/-- The probability of not returning within `k` steps decreases to that of never returning. -/
+/-- The measure of not returning within `k` steps decreases to that of never returning. -/
 theorem tendsto_measureReal_noReturnWithin (m : Measure (ℕ → G)) [IsFiniteMeasure m] :
     Tendsto (fun k ↦ m.real (noReturnWithin G k)) atTop (𝓝 (m.real (noReturn G))) := by
   have h := tendsto_measure_iInter_atTop (μ := m)
