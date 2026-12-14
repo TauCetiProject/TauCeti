@@ -28,8 +28,8 @@ just has compact image, then `entryField K ρ` is finite over `K`.
 The finite intermediate fields `E` give closed subgroups `H_E` of the `g` for which `ρ g` lies in
 the units of `E.matrix`, and they form a countable closed cover of `Γ`. By Baire category one
 `H_{E₀}` has nonempty interior, so it is open, hence of finite index as `Γ` is compact.
-Adjoining to `E₀` the finitely many entries of `ρ` at coset representatives gives a finite field
-containing all entries.
+Adjoining to `E₀` the finitely many entries of `ρ` at coset representatives gives a finite
+extension of `K` containing all entries.
 
 ## Main results
 
@@ -77,7 +77,9 @@ theorem finiteDimensional_entryField_of_countable [TopologicalSpace Γ] [Compact
         coe_units_inv, forall_and]
   have hHclosed (E : S) : IsClosed (H E : Set Γ) := by
     have hE := hclosed E.val E.property
-    rw [show (H E : Set Γ) = {g | ∀ i j, _} from Set.ext fun _ ↦ hmem]
+    have hset : (H E : Set Γ) = {g | ∀ i j, (ρ g : Matrix ι ι L) i j ∈ E.val ∧
+        (((ρ g)⁻¹ : GL ι L) : Matrix ι ι L) i j ∈ E.val} := Set.ext fun _ ↦ hmem
+    rw [hset]
     simp only [Set.ofPred_forall, Set.ofPred_and]
     exact isClosed_iInter fun i ↦ isClosed_iInter fun j ↦
       (hE.preimage ((Units.continuous_val.comp hρ).matrix_elem i j)).inter
