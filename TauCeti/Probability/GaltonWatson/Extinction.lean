@@ -62,7 +62,7 @@ public section
 noncomputable section
 
 open Filter Set ProbabilityTheory TauCeti.Probability
-open scoped ENNReal Topology
+open scoped Topology
 
 namespace MeasureTheory.Measure
 
