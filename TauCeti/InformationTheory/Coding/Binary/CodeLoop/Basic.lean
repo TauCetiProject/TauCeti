@@ -150,9 +150,8 @@ instance instInvolutiveInv : InvolutiveInv (CodeLoop θ) where
   inv_inv x := by ext : 1 <;> simp [add_assoc, CharTwo.add_self_eq_zero]
 
 /-- The identity of a code loop is its own inverse. -/
-@[simp]
-protected theorem inv_one : (1 : CodeLoop θ)⁻¹ = 1 := by
-  ext : 1 <;> simp
+instance instInvOneClass : InvOneClass (CodeLoop θ) where
+  inv_one := by ext : 1 <;> simp
 
 /-- An element of a code loop times its inverse is the identity. -/
 @[simp]
@@ -408,6 +407,7 @@ theorem moufang_middle : z * x * (y * z) = z * (x * y) * z := by
 /-! ### Homomorphisms -/
 
 /-- A homomorphism of code loops that preserves the identity preserves inverses. -/
+@[simp]
 protected theorem map_inv {D : LinearCode (ZMod 2) ι} {θ' : LoopFactorSet D} {F : Type*}
     [FunLike F (CodeLoop θ) (CodeLoop θ')] [MonoidHomClass F (CodeLoop θ) (CodeLoop θ')] (f : F)
     (x : CodeLoop θ) : f x⁻¹ = (f x)⁻¹ :=

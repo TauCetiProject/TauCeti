@@ -192,6 +192,12 @@ theorem tripleSwap_mul_tripleSwap :
   ext ⟨a, b, c⟩ : 1
   simp
 
+/-- The permutation `x_τ` of the triples is its own inverse. -/
+@[simp]
+theorem tripleSwap_inv :
+    (tripleSwap : Equiv.Perm (CodeLoop θ × CodeLoop θ × CodeLoop θ))⁻¹ = tripleSwap :=
+  inv_eq_of_mul_eq_one_right tripleSwap_mul_tripleSwap
+
 /-- The permutation `x_τ` is not the identity: it moves the triple `(1, -1, 1)`. -/
 theorem tripleSwap_ne_one :
     (tripleSwap : Equiv.Perm (CodeLoop θ × CodeLoop θ × CodeLoop θ)) ≠ 1 :=
@@ -216,7 +222,7 @@ theorem commute_tripleAut_triality (f : MulAut (CodeLoop θ)) : Commute (tripleA
 /-- The automorphisms of a code loop commute with the permutation `x_τ` of the triples. -/
 theorem commute_tripleAut_tripleSwap (f : MulAut (CodeLoop θ)) :
     Commute (tripleAut f) tripleSwap :=
-  Equiv.ext fun ⟨a, b, c⟩ ↦ by simp [CodeLoop.map_inv]
+  Equiv.ext fun ⟨a, b, c⟩ ↦ by simp
 
 /-- **Triality**, the relation `x_d * τ = τ * y_d`. -/
 theorem tripleX_mul_triality (d : CodeLoop θ) : tripleX d * triality = triality * tripleY d :=
@@ -302,7 +308,7 @@ automorphism `f` of the loop. -/
 theorem tripleAut_mul_tripleX (f : MulAut (CodeLoop θ)) (d : CodeLoop θ) :
     tripleAut f * tripleX d = tripleX (f d) * tripleAut f := by
   ext ⟨a, b, c⟩ : 1
-  simp [CodeLoop.map_inv]
+  simp
 
 @[simp]
 theorem tripleX_one : tripleX (1 : CodeLoop θ) = 1 := by
