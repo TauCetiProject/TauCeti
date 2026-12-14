@@ -100,17 +100,17 @@ theorem isBipartite_iff_rootMultiplicity_neg :
   exact charpoly_neg_eq_iff_rootMultiplicity_neg _
     (isHermitian_iff_isSymm.mpr (G.isSymm_adjMatrix (α := ℝ))).splits_charpoly
 
-/-- For a bipartite graph the adjacency spectrum is symmetric: if `μ` is an eigenvalue
-then so is `-μ`. -/
-theorem IsBipartite.neg_mem_spectrum (h : G.IsBipartite) {μ : ℝ}
-    (hμ : μ ∈ spectrum ℝ (G.adjMatrix ℝ)) : -μ ∈ spectrum ℝ (G.adjMatrix ℝ) := by
-  have hμ0 : (G.adjMatrix ℝ).charpoly.eval μ = 0 :=
+/-- For a bipartite graph the adjacency spectrum over any field is symmetric: if `μ` is an
+eigenvalue then so is `-μ`. -/
+theorem IsBipartite.neg_mem_spectrum (h : G.IsBipartite) {K : Type*} [Field K] {μ : K}
+    (hμ : μ ∈ spectrum K (G.adjMatrix K)) : -μ ∈ spectrum K (G.adjMatrix K) := by
+  have hμ0 : (G.adjMatrix K).charpoly.eval μ = 0 :=
     Matrix.mem_spectrum_iff_isRoot_charpoly.1 hμ
-  have h1 : (-(G.adjMatrix ℝ)).charpoly.eval (-μ) = 0 := by
+  have h1 : (-(G.adjMatrix K)).charpoly.eval (-μ) = 0 := by
     rw [Matrix.charpoly_neg]
     simp only [eval_mul, eval_pow, eval_neg, eval_one, eval_comp, eval_X, neg_neg, hμ0,
       mul_zero]
-  rw [h.charpoly_neg_adjMatrix ℝ] at h1
+  rw [h.charpoly_neg_adjMatrix K] at h1
   exact Matrix.mem_spectrum_iff_isRoot_charpoly.2 h1
 
 omit [DecidableEq V] in
@@ -206,15 +206,8 @@ private lemma sign_opposite_of_adj {r : ℝ} {z : V → ℝ}
     · intro _
       exact lt_of_le_of_ne (h w hw_mem) (hz0' w)
     · intro hwneg
-      have hsum_le : ∑ u ∈ G.neighborFinset v, z u ≤ z w := by
-        have hle2 := Finset.sum_le_sum_of_subset_of_nonneg (s := {w})
-          (t := G.neighborFinset v) (f := fun u ↦ -z u)
-          (Finset.singleton_subset_iff.2 hw_mem)
-          (fun u hu _ ↦ neg_nonneg.2 (h u hu))
-        simp only [Finset.sum_singleton, Finset.sum_neg_distrib] at hle2
-        linarith
       have hsum_neg : ∑ u ∈ G.neighborFinset v, z u < 0 :=
-        lt_of_le_of_lt hsum_le hwneg
+        Finset.sum_neg' h ⟨w, hw_mem, hwneg⟩
       rw [hzrow] at hsum_neg
       by_contra hv
       push Not at hv
@@ -231,7 +224,7 @@ theorem isBipartite_iff_neg_mem_spectrum (hG : G.Connected) {r : ℝ} {x : V →
   constructor
   · intro hb
     have hx0 : x ≠ 0 := fun h ↦ (hx (Classical.arbitrary V)).ne' (congrFun h _)
-    exact hb.neg_mem_spectrum (mem_spectrum_iff_exists_mulVec_eq_smul.2 ⟨x, hx0, hAx⟩)
+    exact hb.neg_mem_spectrum (K := ℝ) (mem_spectrum_iff_exists_mulVec_eq_smul.2 ⟨x, hx0, hAx⟩)
   · intro hspec
     rcases subsingleton_or_nontrivial V with hV | hV
     · exact ⟨Coloring.mk (fun _ ↦ 0) fun {v w} hvw ↦ absurd (Subsingleton.elim v w) hvw.ne⟩
