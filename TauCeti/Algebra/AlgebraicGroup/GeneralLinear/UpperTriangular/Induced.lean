@@ -127,22 +127,16 @@ theorem coordinateRingMap_mem_rightWeightSubcomodule {e : Fin n → ℕ}
       (Algebra.TensorProduct.includeRight (R := R))
   have hB : B.IsUpperTriangular :=
     (isUpperTriangular_map_coordinateMap_genericMatrix R n).map _
-  have hcomp : ((Algebra.TensorProduct.map (AlgHom.id R (GeneralLinear.coordinateHopfAlgebra R n))
-      ((coordinateMap R n).hom : GeneralLinear.coordinateHopfAlgebra R n →ₐ[R]
-        coordinateHopfAlgebra R n)).comp
-      (Bialgebra.comulAlgHom R (GeneralLinear.coordinateHopfAlgebra R n))).comp
-        ((coordinateHopfAlgebraAlgEquiv R n).toAlgHom.comp (coordinateRingMap R n)) =
-      MvPolynomial.aeval fun ij : Fin n × Fin n ↦ (Y * B) ij.1 ij.2 :=
-    MvPolynomial.algHom_ext fun ij ↦ by
-      rw [AlgHom.comp_apply, AlgHom.comp_apply, AlgHom.comp_apply, AlgEquiv.toAlgHom_apply,
-        Bialgebra.comulAlgHom_apply, coordinateHopfAlgebra_comul_X, map_sum]
-      simp [Y, B, Matrix.mul_apply]
+  have hcomp := map_comul_coordinateRingMap R n (AlgHom.id R _)
+    ((coordinateMap R n).hom : GeneralLinear.coordinateHopfAlgebra R n →ₐ[R]
+      coordinateHopfAlgebra R n) p
+  rw [AlgHom.coe_id, Matrix.map_id] at hcomp
   have hY : MvPolynomial.aeval (fun ij : Fin n × Fin n ↦ Y ij.1 ij.2) =
       (Algebra.TensorProduct.includeLeft (R := R) (S := R)).comp
         ((coordinateHopfAlgebraAlgEquiv R n).toAlgHom.comp (coordinateRingMap R n)) :=
     MvPolynomial.algHom_ext fun ij ↦ by simp [Y]
   rw [GroupLike.mem_rightWeightSubcomodule_iff_map_comul]
-  refine (congr($hcomp p)).trans ?_
+  refine hcomp.trans (?_ : MvPolynomial.aeval (fun ij : Fin n × Fin n ↦ (Y * B) ij.1 ij.2) p = _)
   have hdiag : ∏ i, B i i ^ e i = Algebra.TensorProduct.includeRight (R := R)
       (weightGroupLike R n (fun i ↦ (e i : ℤ)) : coordinateHopfAlgebra R n) := by
     rw [val_weightGroupLike_natCast, map_prod]

@@ -9,9 +9,8 @@ public import TauCeti.Algebra.AlgebraicGroup.CharacterValue
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Determinant
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.SmoothConnected
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.UpperTriangular.Basic
+public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Weight.Parabolic.Character
 public import TauCeti.Algebra.Coalgebra.Comodule.Induced.LeftRegular
-import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.StandardComodule
-import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Triangular
 
 /-!
 # The diagonal characters of the upper-triangular subgroup of `GLₙ`
@@ -60,8 +59,6 @@ universe u w
 
 variable (R : Type u) [CommRing R] (n : ℕ)
 
-attribute [local instance] GeneralLinear.standardComodule
-
 /-- Restricted to the upper-triangular subgroup of `GLₙ`, the generic matrix is upper
 triangular. -/
 theorem isUpperTriangular_map_coordinateMap_genericMatrix :
@@ -71,27 +68,18 @@ theorem isUpperTriangular_map_coordinateMap_genericMatrix :
 
 /-- The `i`-th diagonal character of the upper-triangular subgroup of `GLₙ`: the image of the
 generic diagonal entry `xᵢᵢ` in the coordinate Hopf algebra of the subgroup, where it is
-group-like. On points it sends an upper-triangular matrix to its `i`-th diagonal entry. -/
-noncomputable def diagonalGroupLike (i : Fin n) : GroupLike R (coordinateHopfAlgebra R n) where
-  val := (coordinateMap R n).hom (genericMatrix R n i i)
-  isGroupLikeElem_val := by
-    -- Restricted to the subgroup, the standard comodule has an upper-triangular coefficient
-    -- matrix, whose diagonal entries are these elements.
-    let _ : Comodule R (coordinateHopfAlgebra R n) (Fin n → R) :=
-      Comodule.Corestrict (coordinateMap R n).hom.toCoalgHom
-    have h := (Pi.basisFun R (Fin n)).isGroupLikeElem_coefficientMatrix_diag_of_isUpperTriangular
-      (C := coordinateHopfAlgebra R n) (by
-        rw [Comodule.coefficientMatrix_corestrict, GeneralLinear.coefficientMatrix_basisFun]
-        exact isUpperTriangular_map_coordinateMap_genericMatrix R n) i
-    rw [Comodule.coefficientMatrix_corestrict, GeneralLinear.coefficientMatrix_basisFun] at h
-    exact h
+group-like. On points it sends an upper-triangular matrix to its `i`-th diagonal entry. It is
+the diagonal character `TauCeti.GeneralLinear.weightParabolicDiagonalGroupLike` of the weight
+parabolic of the strictly decreasing ranking. -/
+noncomputable def diagonalGroupLike (i : Fin n) : GroupLike R (coordinateHopfAlgebra R n) :=
+  weightParabolicDiagonalGroupLike R (weights_injective n) i
 
 /-- The `i`-th diagonal character is the image of the generic diagonal entry `xᵢᵢ`. -/
 @[simp]
 theorem val_diagonalGroupLike (i : Fin n) :
     (diagonalGroupLike R n i : coordinateHopfAlgebra R n) =
       (coordinateMap R n).hom (genericMatrix R n i i) :=
-  (rfl)
+  val_weightParabolicDiagonalGroupLike R (weights_injective n) i
 
 /-- **The diagonal characters on points.** The value of the `i`-th diagonal character at a point
 of the upper-triangular subgroup of `GLₙ` is the `i`-th diagonal entry of the matrix of the
@@ -111,13 +99,13 @@ theorem characterValue_diagonalGroupLike {A : Type w} [CommRing A] [Algebra R A]
 /-- The character `b ↦ ∏ᵢ bᵢᵢ ^ dᵢ` of the upper-triangular subgroup of `GLₙ` attached to an
 integer vector `d`: the product of the powers `χᵢ ^ dᵢ` of the diagonal characters. -/
 noncomputable def weightGroupLike (d : Fin n → ℤ) : GroupLike R (coordinateHopfAlgebra R n) :=
-  ∏ i, diagonalGroupLike R n i ^ d i
+  weightParabolicWeightGroupLike R (weights_injective n) d
 
 /-- The character of an integer vector `d` is the product of the powers `χᵢ ^ dᵢ` of the diagonal
 characters. -/
 theorem weightGroupLike_def (d : Fin n → ℤ) :
     weightGroupLike R n d = ∏ i, diagonalGroupLike R n i ^ d i :=
-  (rfl)
+  weightParabolicWeightGroupLike_def R (weights_injective n) d
 
 /-- The character of the zero vector is trivial. -/
 @[simp]
@@ -190,18 +178,8 @@ theorem val_characterValue_weightGroupLike_natCast {A : Type w} [CommRing A] [Al
 upper-triangular subgroup of `GLₙ` the determinant is the character `b ↦ ∏ᵢ bᵢᵢ` of the constant
 vector `1`. -/
 theorem mapGroupLike_determinantGroupLike :
-    (coordinateMap R n).hom.mapGroupLike (determinantGroupLike R n) = weightGroupLike R n 1 := by
-  refine GroupLike.val_injective ?_
-  have hdet : ((coordinateMap R n).hom : GeneralLinear.coordinateHopfAlgebra R n →ₐ[R]
-      coordinateHopfAlgebra R n) (genericMatrix R n).det =
-      ((genericMatrix R n).map (coordinateMap R n).hom).det := by
-    rw [AlgHom.map_det]
-    rfl
-  rw [BialgHom.val_mapGroupLike, ← det_genericMatrix]
-  refine hdet.trans ?_
-  rw [Matrix.det_of_isUpperTriangular (isUpperTriangular_map_coordinateMap_genericMatrix R n),
-    weightGroupLike_def, ← GroupLike.valMonoidHom_apply, map_prod]
-  exact Finset.prod_congr rfl fun i _ ↦ by simp
+    (coordinateMap R n).hom.mapGroupLike (determinantGroupLike R n) = weightGroupLike R n 1 :=
+  mapGroupLike_weightParabolicCoordinateMap_determinantGroupLike R (weights_injective n)
 
 variable {R n} in
 /-- **Twisting by the determinant.** Multiplying a function on `GLₙ` by the power `det ^ m` of
@@ -214,10 +192,8 @@ theorem mul_determinantGroupLike_zpow_mem_rightWeightSubcomodule_iff (d : Fin n 
         (weightGroupLike R n fun i ↦ d i + m).rightWeightSubcomodule (coordinateMap R n).hom ↔
       f ∈ (weightGroupLike R n d).rightWeightSubcomodule (coordinateMap R n).hom := by
   have h : weightGroupLike R n (fun i ↦ d i + m) = weightGroupLike R n d *
-      (coordinateMap R n).hom.mapGroupLike (determinantGroupLike R n ^ m) := by
-    rw [map_zpow, mapGroupLike_determinantGroupLike, ← weightGroupLike_zsmul,
-      ← weightGroupLike_add]
-    exact congrArg _ (funext fun i ↦ by simp)
+      (coordinateMap R n).hom.mapGroupLike (determinantGroupLike R n ^ m) :=
+    weightParabolicWeightGroupLike_add_const R (weights_injective n) d m
   rw [h]
   exact GroupLike.mul_val_mem_rightWeightSubcomodule_iff _
 

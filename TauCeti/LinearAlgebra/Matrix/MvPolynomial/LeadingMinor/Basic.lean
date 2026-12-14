@@ -76,6 +76,10 @@ multiplies a leading minor by the diagonal entries of `A` and `B` on that segmen
   `TauCeti.mvPolynomialMatrixRep_leadingMinorProd_of_unitriangular` (both unipotent
   radicals fix `Δ_λ`) and `TauCeti.mvPolynomialMatrixRep_diagGL_leadingMinorProd` (the torus acts
   through the weight `(-c, c)`) are the two halves of this statement.
+* `TauCeti.aeval_leadingMinorProd_mul_mul`: the same weight property for the values of `Δ_λ`
+  at matrices with entries in a commutative `R`-algebra.
+* `TauCeti.exists_leadingMinorWeight_add_eq`: every antitone integer vector is such a weight,
+  shifted by a constant.
 * `TauCeti.isHomogeneous_leadingMinorProd`: `Δ_λ` is homogeneous of degree `∑ⱼ cⱼ`.
 * `TauCeti.monic_rename_toLex_leadingMinorProd` and
   `TauCeti.degree_rename_toLex_leadingMinorProd`: for the row-major lexicographic order, `Δ_λ` is
@@ -263,6 +267,21 @@ theorem leadingMinorWeight_injective :
     Function.Injective (leadingMinorWeight : (ι → ℕ) → ι → ℕ) :=
   Function.LeftInverse.injective leadingMinorExponent_leadingMinorWeight
 
+/-- Every weakly decreasing integer vector is the weight of a product of leading principal
+minors, shifted by a constant: the constant is the smallest entry of the vector. -/
+theorem exists_leadingMinorWeight_add_eq {d : ι → ℤ} (hd : Antitone d) :
+    ∃ (m : ι → ℕ) (e : ℤ), ∀ i, (leadingMinorWeight m i : ℤ) + e = d i := by
+  cases isEmpty_or_nonempty ι with
+  | inl h => exact ⟨0, 0, fun i ↦ isEmptyElim i⟩
+  | inr h =>
+    obtain ⟨i₀, hi₀⟩ : ∃ i₀ : ι, ∀ i, i ≤ i₀ := Finite.exists_max id
+    have hc : Antitone fun i ↦ (d i - d i₀).toNat := fun i j hij ↦
+      Int.toNat_le_toNat (sub_le_sub_right (hd hij) _)
+    refine ⟨leadingMinorExponent fun i ↦ (d i - d i₀).toNat, d i₀, fun i ↦ ?_⟩
+    rw [leadingMinorWeight_leadingMinorExponent hc]
+    exact (congrArg (· + d i₀) (Int.toNat_of_nonneg (sub_nonneg.mpr (hd (hi₀ i))))).trans
+      (sub_add_cancel _ _)
+
 /-- The zero partition has zero exponents. -/
 @[simp]
 theorem leadingMinorExponent_zero : leadingMinorExponent (0 : ι → ℕ) = 0 := by
@@ -319,6 +338,22 @@ theorem mvPolynomialSubst_leadingMinorProd {A B : Matrix ι ι R} (hA : A.IsLowe
   refine prod_congr rfl fun a _ ↦ ?_
   rw [map_pow, mvPolynomialSubst_mvPolynomialMinor_of_isLowerTriangular_of_isUpperTriangular hA hB
     fun _ _ hji hi ↦ hji.trans hi, smul_eq_C_mul, mul_pow, map_pow]
+
+/-- **Products of leading principal minors at a product of matrices.** For a lower triangular
+`L` and an upper triangular `U` with entries in a commutative `R`-algebra, the value of `Δ_λ` at
+`L * Z * U` is `∏ⱼ (L j j * U j j) ^ cⱼ` times its value at `Z`. -/
+theorem aeval_leadingMinorProd_mul_mul {S : Type*} [CommRing S] [Algebra R S]
+    {L U : Matrix ι ι S} (hL : L.IsLowerTriangular) (hU : U.IsUpperTriangular) (Z : Matrix ι ι S)
+    (m : ι → ℕ) :
+    aeval (fun ij : ι × ι ↦ (L * Z * U) ij.1 ij.2) (leadingMinorProd R m) =
+      (∏ j, (L j j * U j j) ^ leadingMinorWeight m j) *
+        aeval (fun ij : ι × ι ↦ Z ij.1 ij.2) (leadingMinorProd R m) := by
+  -- Evaluate the substitution identity over `S` at `Z`; `Δ_λ` has integer coefficients.
+  have h := congr(aeval (fun ij : ι × ι ↦ Z ij.1 ij.2)
+    $(mvPolynomialSubst_leadingMinorProd hL hU m))
+  rw [aeval_mvPolynomialSubst, map_smul, smul_eq_mul, ← map_leadingMinorProd (algebraMap R S)] at h
+  simpa only [aeval_def, eval₂_map, Algebra.algebraMap_self, RingHom.id_comp, RingHom.coe_id,
+    Matrix.map_id] using h
 
 /-- **The highest weight vectors `Δ_λ`.** For `g₁` lower triangular and `g₂` upper triangular,
 `(g₁, g₂) • Δ_λ = ∏ⱼ ((g₁⁻¹) j j * g₂ j j) ^ cⱼ • Δ_λ`. -/

@@ -27,6 +27,8 @@ scheme interface, scheme-valued points are stated in the same universe as the ba
 
 * `TauCeti.UpperUnitriangular.coordinateMap`: the coordinate morphism
   `O(GL_n) ⟶ O(U_n)`.
+* `TauCeti.UpperUnitriangular.isUpperUnitriangular_map_coordinateMap_genericMatrix`: the image
+  of the generic matrix of `GL_n` under the coordinate morphism is upper unitriangular.
 * `TauCeti.UpperUnitriangular.groupScheme`: the finite-type affine upper-unitriangular group
   scheme on a finite linearly ordered index type.
 * `TauCeti.UpperUnitriangular.inclusion`: the closed immersion `U_n ⟶ GL_n`.
@@ -178,6 +180,17 @@ theorem coordinateMap_genericMatrix_apply (i j : Fin n) :
       rw [pointToGeneralLinear_inclusionPoints]
     _ = coordinateHopfAlgebraAlgEquiv R (Fin n) (genericMatrix R (Fin n) i j) := by
       exact pointsMulEquiv_id_apply R n i j
+
+/-- Restricted to the upper-unitriangular subgroup of `GLₙ`, the generic matrix is upper
+unitriangular. -/
+theorem isUpperUnitriangular_map_coordinateMap_genericMatrix :
+    ((GeneralLinear.genericMatrix R n).map (coordinateMap R n).hom).IsUpperUnitriangular := by
+  have h : (GeneralLinear.genericMatrix R n).map (coordinateMap R n).hom =
+      (genericMatrix R (Fin n)).map (coordinateHopfAlgebraAlgEquiv R (Fin n)) := by
+    ext i j
+    simp
+  rw [h]
+  exact (isUpperUnitriangular_genericMatrix R (Fin n)).map _
 
 /-- Precomposition by `coordinateMap` sends the point of an upper-unitriangular matrix to the
 general-linear point of the same matrix. Unlike `mapPointsFunctor_coordinateMap_app`, this holds
