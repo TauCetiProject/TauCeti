@@ -5,7 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.ModularForms.Terry.ParabolicFourierODE.FourierRecovery
+public import TauCeti.NumberTheory.ModularForms.ParabolicFourierODE.FourierRecovery
+import TauCeti.Analysis.Fourier.Monomial
 import Mathlib.Analysis.PSeries
 import TauCeti.Analysis.Fourier.FourierCoeffOn
 import TauCeti.Analysis.Matrix.Exponential.ContDiff
@@ -51,10 +52,10 @@ theorem modeVelocity_modeMatrix_mulVec (w : ℝ) (A : Matrix ι ι ℂ) (n : ℤ
   have hB : c • modeMatrix w A n =
       (2 * (Real.pi : ℂ) * I * (n : ℂ) / (w : ℂ)) • 1 +
         c • modeMatrix w A 0 := by
-    dsimp [c, modeMatrix]
-    push_cast
+    simp only [modeMatrix_def, Int.cast_zero, zero_smul, zero_add]
+    dsimp only [c]
     module
-  simp only [modeVelocity]
+  simp only [modeVelocity_def]
   rw [modeKernel_modeMatrix_eq w A n x]
   rw [← Matrix.mul_smul, show (2 * (Real.pi : ℂ) * I) = c by rfl, hB]
   rw [AddCircle.fourier_coe_apply]
@@ -84,13 +85,13 @@ theorem modeAcceleration_modeMatrix_mulVec (w : ℝ) (A : Matrix ι ι ℂ) (n :
   let d : ℂ := 2 * (Real.pi : ℂ) * I * (n : ℂ) / (w : ℂ)
   let B0 := modeMatrix w A 0
   have hB : c • modeMatrix w A n = d • 1 + c • B0 := by
-    dsimp [c, d, B0, modeMatrix]
-    push_cast
+    simp only [B0, modeMatrix_def, Int.cast_zero, zero_smul, zero_add]
+    dsimp only [c, d]
     module
   have hBsq : c ^ 2 • (modeMatrix w A n) ^ 2 =
       (d • 1 + c • B0) * (d • 1 + c • B0) := by
     rw [pow_two, pow_two, ← smul_mul_smul_comm, hB]
-  simp only [modeAcceleration]
+  simp only [modeAcceleration_def]
   rw [modeKernel_modeMatrix_eq w A n x]
   rw [show (2 * (Real.pi : ℂ) * I) = c by rfl, ← Matrix.mul_smul, hBsq]
   rw [AddCircle.fourier_coe_apply]
@@ -133,7 +134,8 @@ theorem IsRealAnalytic.hasSum_modeAcceleration_mulVec_modeCoeff_of_mem_Icc
             simp only [L, M, M2, Matrix.mulVecCLM_apply, Matrix.smul_mulVec]
       _ = modeKernel B0 x *ᵥ
           (gaugeKernel B0 x *ᵥ horizontalSecondDerivative F y x) := by
-            simp only [gaugeHorizontalSecondDerivative, gaugeHorizontalDerivative, gaugeIntegrand]
+            simp only [gaugeHorizontalSecondDerivative_def, gaugeHorizontalDerivative_def,
+              gaugeIntegrand_def]
             simp_rw [gaugeVelocity_mulVec, gaugeAcceleration_mulVec]
             have hcneg : (-2 * (Real.pi : ℂ) * I) = -c := by
               dsimp [c]
@@ -176,7 +178,7 @@ theorem IsRealAnalytic.hasSum_modeVelocity_mulVec_modeCoeff_of_mem_Icc
               simp only [L, M, Matrix.mulVecCLM_apply, Matrix.smul_mulVec]
       _ = modeKernel B0 x *ᵥ
           (gaugeKernel B0 x *ᵥ horizontalDerivative F y x) := by
-            rw [gaugeHorizontalDerivative, gaugeVelocity_mulVec, gaugeIntegrand]
+            rw [gaugeHorizontalDerivative_def, gaugeVelocity_mulVec, gaugeIntegrand_def]
             have hcneg : (-2 * (Real.pi : ℂ) * I) = -c := by
               dsimp [c]
               ring
@@ -190,16 +192,6 @@ theorem IsRealAnalytic.hasSum_modeVelocity_mulVec_modeCoeff_of_mem_Icc
     Matrix.mulVec_smul, Matrix.smul_mulVec]
   exact modeVelocity_modeMatrix_mulVec w A n x _
 
-omit [DecidableEq ι] in
-/-- A coordinatewise fourth-order decay estimate controls the norm of the coefficient vector. -/
-private theorem norm_le_div_abs_pow_four_of_forall {u : ι → ℂ} {C : ℝ} {n : ℤ}
-    (hC0 : 0 ≤ C) (hn : n ≠ 0)
-    (hC : ∀ i, |(n : ℝ)| ^ 4 * ‖u i‖ ≤ C) :
-    ‖u‖ ≤ C / |(n : ℝ)| ^ 4 := by
-  have hn4 : 0 < |(n : ℝ)| ^ 4 := by positivity
-  refine (pi_norm_le_iff_of_nonneg (div_nonneg hC0 hn4.le)).2 fun i ↦ ?_
-  exact (le_div_iff₀ hn4).2 (by simpa [mul_comm] using hC i)
-
 /-- The zero-mode kernel has a uniform operator-norm bound on one closed period. -/
 private theorem exists_modeKernel_mulVecCLM_norm_bound (B : Matrix ι ι ℂ)
     {w : ℝ} (hw : 0 < w) :
@@ -209,12 +201,6 @@ private theorem exists_modeKernel_mulVecCLM_norm_bound (B : Matrix ι ι ℂ)
   obtain ⟨K, hK⟩ := isCompact_Icc.exists_bound_of_continuousOn hL.continuousOn
   exact ⟨K, (norm_nonneg ((modeKernel B 0).mulVecCLM)).trans
     (hK 0 ⟨le_rfl, hw.le⟩), hK⟩
-
-/-- The scalar Fourier frequency has size `(2π / w) |n|` for positive width. -/
-private theorem norm_fourierFrequency {w : ℝ} (hw : 0 < w) (n : ℤ) :
-    ‖(2 * Real.pi * I * n / w : ℂ)‖ = (2 * Real.pi / w) * |(n : ℝ)| := by
-  simp [abs_of_pos hw]
-  ring
 
 /-- The actual termwise first horizontal derivatives converge uniformly on every closed
 positive-height strip over one width interval. -/
@@ -246,15 +232,16 @@ theorem IsRealAnalytic.hasSumUniformlyOn_modeVelocity_mulVec_modeCoeff_of_Icc
   · filter_upwards [Filter.eventually_cofinite_ne 0] with n hn
     intro p hp
     have hn2 : 0 < (n : ℝ) ^ 2 := by positivity
+    have hn4 : 0 < |(n : ℝ)| ^ 4 := by positivity
     have hn1 : (1 : ℝ) ≤ |(n : ℝ)| := by exact_mod_cast Int.one_le_abs hn
     have hcoeff : ‖modeCoeff w (modeMatrix w A n) F p.2‖ ≤ C / |(n : ℝ)| ^ 4 :=
-      norm_le_div_abs_pow_four_of_forall hC0 hn (hC p.2 hp.2 n)
+      TauCeti.pi_norm_le_div_of_forall_mul_norm_le hC0 hn4 (hC p.2 hp.2 n)
     let u := modeCoeff w (modeMatrix w A n) F p.2
     let e := AddCircle.fourier n (p.1 : AddCircle (w - 0))
     have he : ‖e‖ = 1 := by
       simp only [e, AddCircle.fourier_apply, Circle.norm_coe]
     have hfreq : ‖(2 * Real.pi * I * n / w : ℂ)‖ = R * |(n : ℝ)| := by
-      simpa only [R] using norm_fourierFrequency hw n
+      simpa only [R] using TauCeti.norm_two_pi_I_mul_intCast_div hw n
     have hM : ‖M (e • u)‖ ≤ D * ‖u‖ := by
       calc
         _ ≤ ‖M‖ * ‖e • u‖ := M.le_opNorm (e • u)
@@ -333,15 +320,16 @@ theorem IsRealAnalytic.hasSumUniformlyOn_modeAcceleration_mulVec_modeCoeff_of_Ic
   · filter_upwards [Filter.eventually_cofinite_ne 0] with n hn
     intro p hp
     have hn2 : 0 < (n : ℝ) ^ 2 := by positivity
+    have hn4 : 0 < |(n : ℝ)| ^ 4 := by positivity
     have hn1 : (1 : ℝ) ≤ |(n : ℝ)| := by exact_mod_cast Int.one_le_abs hn
     have hcoeff : ‖modeCoeff w (modeMatrix w A n) F p.2‖ ≤ C / |(n : ℝ)| ^ 4 :=
-      norm_le_div_abs_pow_four_of_forall hC0 hn (hC p.2 hp.2 n)
+      TauCeti.pi_norm_le_div_of_forall_mul_norm_le hC0 hn4 (hC p.2 hp.2 n)
     let u := modeCoeff w (modeMatrix w A n) F p.2
     let e := AddCircle.fourier n (p.1 : AddCircle (w - 0))
     let d : ℂ := 2 * Real.pi * I * n / w
     have he : ‖e‖ = 1 := by simp only [e, AddCircle.fourier_apply, Circle.norm_coe]
     have hd : ‖d‖ = R * |(n : ℝ)| := by
-      simpa only [d, R] using norm_fourierFrequency hw n
+      simpa only [d, R] using TauCeti.norm_two_pi_I_mul_intCast_div hw n
     have hM (v : ι → ℂ) : ‖M v‖ ≤ D * ‖v‖ := M.le_opNorm v
     have hM2 (v : ι → ℂ) : ‖M2 v‖ ≤ E * ‖v‖ := M2.le_opNorm v
     -- Estimate the scalar square, two mixed operator terms, and fixed square operator.
@@ -409,13 +397,27 @@ theorem IsRealAnalytic.hasSumUniformlyOn_modeAcceleration_mulVec_modeCoeff_of_Ic
       (ha.trans_le hp.2.1) hp.1).tsum_eq
 
 /-- The integral formula for the first vertical derivative of a mode coefficient. -/
-@[expose] public def modeCoeffVertical (w : ℝ) (B : Matrix ι ι ℂ) (F : ℍ → ι → ℂ) (y : ℝ) : ι → ℂ :=
+public def modeCoeffVertical (w : ℝ) (B : Matrix ι ι ℂ) (F : ℍ → ι → ℂ) (y : ℝ) : ι → ℂ :=
   ((w : ℂ)⁻¹) • ∫ x in (0 : ℝ)..w, gaugeVerticalDerivative B F y x
 
+/-- Equation for the first vertical derivative of a mode coefficient. -/
+theorem modeCoeffVertical_def
+    (w : ℝ) (B : Matrix ι ι ℂ) (F : ℍ → ι → ℂ) (y : ℝ) :
+    modeCoeffVertical w B F y =
+      ((w : ℂ)⁻¹) • ∫ x in (0 : ℝ)..w, gaugeVerticalDerivative B F y x :=
+  modeCoeffVertical.eq_def w B F y
+
 /-- The integral formula for the second vertical derivative of a mode coefficient. -/
-@[expose] public def modeCoeffVerticalSecond
+public def modeCoeffVerticalSecond
     (w : ℝ) (B : Matrix ι ι ℂ) (F : ℍ → ι → ℂ) (y : ℝ) : ι → ℂ :=
   ((w : ℂ)⁻¹) • ∫ x in (0 : ℝ)..w, gaugeVerticalSecondDerivative B F y x
+
+/-- Equation for the second vertical derivative of a mode coefficient. -/
+theorem modeCoeffVerticalSecond_def
+    (w : ℝ) (B : Matrix ι ι ℂ) (F : ℍ → ι → ℂ) (y : ℝ) :
+    modeCoeffVerticalSecond w B F y =
+      ((w : ℂ)⁻¹) • ∫ x in (0 : ℝ)..w, gaugeVerticalSecondDerivative B F y x :=
+  modeCoeffVerticalSecond.eq_def w B F y
 
 /-- Joint smoothness of the gauged integrand gives smoothness of every coefficient function on
 the positive-height half-line.  This is the precise compact-interval parametric-integration step
@@ -429,7 +431,8 @@ theorem modeCoeff_contDiffOn (w : ℝ) (B : Matrix ι ι ℂ) (F : ℍ → ι �
     h.parametric_intervalIntegral isOpen_Ioi
   have hCoeff : modeCoeff w B F =
       fun y ↦ ((w : ℂ)⁻¹) • ∫ x in (0 : ℝ)..w, gaugeIntegrand B F y x := by
-    rfl
+    funext y
+    rw [modeCoeff_def]
   rw [hCoeff]
   exact hIntegral.const_smul ((w : ℂ)⁻¹)
 
@@ -458,9 +461,10 @@ theorem IsRealAnalytic.hasDerivAt_modeCoeff {F : ℍ → ι → ℂ} (hF : IsRea
   have hIntegral := hasDerivAt_intervalIntegral_of_contDiffAt hG hd
   convert hIntegral.const_smul ((w : ℂ)⁻¹) using 4
   · ext t i
-    rfl
+    simp only [modeCoeff_def, Pi.smul_apply]
   · ext i
-    rfl
+    rw [modeCoeffVertical_def]
+    simp only [gaugeVerticalDerivative_def]
 
 /-- Differentiation under the period integral a second time. -/
 theorem IsRealAnalytic.hasDerivAt_modeCoeffVertical {F : ℍ → ι → ℂ}
@@ -477,9 +481,9 @@ theorem IsRealAnalytic.hasDerivAt_modeCoeffVertical {F : ℍ → ι → ℂ}
   have hIntegral := hasDerivAt_intervalIntegral_of_contDiffAt hG hd
   convert hIntegral.const_smul ((w : ℂ)⁻¹) using 4
   · ext t i
-    rfl
+    simp only [modeCoeffVertical_def, Pi.smul_apply]
   · ext i
-    rfl
+    rw [modeCoeffVerticalSecond_def]
 
 /-- The ordinary first derivative of a mode coefficient is its differentiated integral. -/
 theorem IsRealAnalytic.deriv_modeCoeff {F : ℍ → ι → ℂ} (hF : IsRealAnalytic F)

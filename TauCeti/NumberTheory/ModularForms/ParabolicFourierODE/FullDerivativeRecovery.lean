@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.ModularForms.Terry.ParabolicFourierODE.ModeRecovery
+public import TauCeti.NumberTheory.ModularForms.ParabolicFourierODE.ModeRecovery
 import TauCeti.Analysis.Calculus.Deriv.Matrix
 
 /-!
@@ -29,15 +29,21 @@ variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 
 /-- The vertical directional derivative, regarded again as an actual function on the upper
 half-plane. -/
-@[expose] public def verticalField (F : ℍ → ι → ℂ) (τ : ℍ) : ι → ℂ :=
+public def verticalField (F : ℍ → ι → ℂ) (τ : ℍ) : ι → ℂ :=
   fderiv ℝ (F ∘ UpperHalfPlane.ofComplex) (τ : ℂ) I
+
+omit [Fintype ι] [DecidableEq ι] in
+/-- Equation for the vertical directional derivative field. -/
+theorem verticalField_def (F : ℍ → ι → ℂ) (τ : ℍ) :
+    verticalField F τ = fderiv ℝ (F ∘ UpperHalfPlane.ofComplex) (τ : ℂ) I :=
+  verticalField.eq_def F τ
 
 omit [Fintype ι] [DecidableEq ι] in
 /-- On an actual point of positive height, `verticalField` is the native vertical derivative. -/
 theorem verticalField_ofComplex {F : ℍ → ι → ℂ} (x : ℝ) {y : ℝ} (hy : 0 < y) :
     verticalField F (UpperHalfPlane.ofComplex ((x : ℂ) + (y : ℂ) * I)) =
       verticalDerivative F x y := by
-  rw [verticalField, verticalDerivative,
+  rw [verticalField_def, verticalDerivative_def,
     UpperHalfPlane.ofComplex_apply_of_im_pos (by simpa using hy)]
 
 omit [DecidableEq ι] in
@@ -54,7 +60,7 @@ theorem IsRealAnalytic.verticalField_isRealAnalytic {F : ℍ → ι → ℂ}
   intro z hz
   apply (hambient z hz).congr
   filter_upwards [UpperHalfPlane.isOpen_upperHalfPlaneSet.mem_nhds hz] with u hu
-  rw [Function.comp_apply, TauCeti.ParabolicFourierODE.verticalField,
+  rw [Function.comp_apply, TauCeti.ParabolicFourierODE.verticalField_def,
     UpperHalfPlane.ofComplex_apply_of_im_pos]
   simpa [UpperHalfPlane.upperHalfPlaneSet] using hu
 
@@ -99,17 +105,24 @@ theorem verticalField_verticalField_ofComplex {F : ℍ → ι → ℂ} (hF : IsR
     heq.symm).unique (hF.hasDerivAt_verticalDerivative x hy)
 
 /-- The mixed horizontal-vertical derivative used in full second-order recovery. -/
-@[expose] public def mixedDerivative (F : ℍ → ι → ℂ) (y x : ℝ) : ι → ℂ :=
+public def mixedDerivative (F : ℍ → ι → ℂ) (y x : ℝ) : ι → ℂ :=
   horizontalDerivative (verticalField F) y x
+
+omit [Fintype ι] [DecidableEq ι] in
+/-- Equation for the mixed horizontal-vertical derivative. -/
+theorem mixedDerivative_def (F : ℍ → ι → ℂ) (y x : ℝ) :
+    mixedDerivative F y x = horizontalDerivative (verticalField F) y x :=
+  mixedDerivative.eq_def F y x
 
 /-- Coefficients of the vertical field are the differentiated coefficient integrals. -/
 theorem modeCoeff_verticalField {F : ℍ → ι → ℂ} (w : ℝ) (B : Matrix ι ι ℂ)
     {y : ℝ} (hy : 0 < y) :
     modeCoeff w B (verticalField F) y = modeCoeffVertical w B F y := by
+  rw [modeCoeff_def, modeCoeffVertical_def]
   apply congrArg (fun u : ι → ℂ ↦ ((w : ℂ)⁻¹) • u)
   apply intervalIntegral.integral_congr
   intro x _hx
-  rw [gaugeIntegrand, gaugeVerticalDerivative, verticalField_ofComplex x hy]
+  rw [gaugeIntegrand_def, gaugeVerticalDerivative_def, verticalField_ofComplex x hy]
 
 /-- Coefficients of the twice-vertical field are the twice-differentiated coefficient
 integrals. -/
@@ -117,10 +130,11 @@ theorem modeCoeff_verticalField_verticalField {F : ℍ → ι → ℂ} (hF : IsR
     (w : ℝ) (B : Matrix ι ι ℂ) {y : ℝ} (hy : 0 < y) :
     modeCoeff w B (verticalField (verticalField F)) y =
       modeCoeffVerticalSecond w B F y := by
+  rw [modeCoeff_def, modeCoeffVerticalSecond_def]
   apply congrArg (fun u : ι → ℂ ↦ ((w : ℂ)⁻¹) • u)
   apply intervalIntegral.integral_congr
   intro x _hx
-  rw [gaugeIntegrand, gaugeVerticalSecondDerivative,
+  rw [gaugeIntegrand_def, gaugeVerticalSecondDerivative_def,
     verticalField_verticalField_ofComplex hF x hy]
 
 /-- The termwise first vertical derivatives recover the actual vertical derivative uniformly on

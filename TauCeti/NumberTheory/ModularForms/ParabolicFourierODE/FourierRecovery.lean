@@ -5,9 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.ModularForms.Terry.ParabolicFourierODE.Analytic
+public import TauCeti.NumberTheory.ModularForms.ParabolicFourierODE.Analytic
+public import Mathlib.Analysis.Fourier.AddCircle
+public import Mathlib.Topology.Algebra.InfiniteSum.TsumUniformlyOn
 import Mathlib.Analysis.PSeries
+import TauCeti.Analysis.Fourier.Decay
 import TauCeti.Analysis.Fourier.FourierCoeffOn
+import TauCeti.Analysis.Fourier.Monomial
 import TauCeti.Analysis.Matrix.Exponential.ContDiff
 import TauCeti.Analysis.Matrix.ContDiff
 import TauCeti.Analysis.Normed.Algebra.MatrixExponential
@@ -43,8 +47,14 @@ theorem IsRealAnalytic.gaugeIntegrand_contDiffOn {F : ℍ → ι → ℂ} (hF : 
   (hF.gaugeIntegrand_contDiffOn_global B).mono fun p hp ↦ ⟨hp.1, Set.mem_univ p.2⟩
 
 /-- The width-normalized coefficient obtained by integrating one gauged period. -/
-@[expose] public def modeCoeff (w : ℝ) (B : Matrix ι ι ℂ) (F : ℍ → ι → ℂ) (y : ℝ) : ι → ℂ :=
+public def modeCoeff (w : ℝ) (B : Matrix ι ι ℂ) (F : ℍ → ι → ℂ) (y : ℝ) : ι → ℂ :=
   ((w : ℂ)⁻¹) • ∫ x in (0 : ℝ)..w, gaugeIntegrand B F y x
+
+/-- Equation for the width-normalized mode coefficient. -/
+theorem modeCoeff_def (w : ℝ) (B : Matrix ι ι ℂ) (F : ℍ → ι → ℂ) (y : ℝ) :
+    modeCoeff w B F y =
+      ((w : ℂ)⁻¹) • ∫ x in (0 : ℝ)..w, gaugeIntegrand B F y x :=
+  modeCoeff.eq_def w B F y
 
 /-- A shifted matrix-mode coefficient is the ordinary scalar Fourier coefficient of each
 coordinate of the common zero-mode gauge. -/
@@ -54,7 +64,7 @@ theorem IsRealAnalytic.modeCoeff_apply_eq_fourierCoeffOn {F : ℍ → ι → ℂ
     modeCoeff w (modeMatrix w A n) F y i =
       AddCircle.fourierCoeffOn hw
         (fun x : ℝ ↦ gaugeIntegrand (modeMatrix w A 0) F y x i) n := by
-  rw [modeCoeff, AddCircle.fourierCoeffOn_eq_integral]
+  rw [modeCoeff_def, AddCircle.fourierCoeffOn_eq_integral]
   simp only [Pi.smul_apply, smul_eq_mul]
   congr 1
   · norm_num
@@ -67,7 +77,7 @@ theorem IsRealAnalytic.modeCoeff_apply_eq_fourierCoeffOn {F : ℍ → ι → ℂ
   apply intervalIntegral.integral_congr
   intro x _hx
   simp only
-  rw [gaugeIntegrand, gaugeIntegrand, gaugeKernel_modeMatrix_eq, Matrix.smul_mulVec]
+  rw [gaugeIntegrand_def, gaugeIntegrand_def, gaugeKernel_modeMatrix_eq, Matrix.smul_mulVec]
   simp only [Pi.smul_apply, smul_eq_mul, AddCircle.fourier_coe_apply, Int.cast_neg]
   congr 1
   push_cast
@@ -93,6 +103,7 @@ theorem IsRealAnalytic.fourierCoeffOn_gaugeHorizontalDerivative_apply
     simp only [iteratedDeriv_one]
     have hi := (hasFDerivAt_apply (𝕜 := ℝ) i _).comp_hasDerivAt x
       (hF.hasDerivAt_gaugeIntegrand_horizontal (modeMatrix w A 0) hy x)
+    -- Project the vector-valued derivative to coordinate `i` before taking `deriv`.
     change HasDerivAt (fun t : ℝ ↦ gaugeIntegrand (modeMatrix w A 0) F y t i)
       (gaugeHorizontalDerivative (modeMatrix w A 0) F y x i) x at hi
     simpa only [p] using hi.deriv
@@ -121,6 +132,7 @@ theorem IsRealAnalytic.fourierCoeffOn_gaugeHorizontalSecondDerivative_apply
     funext x
     have hi := (hasFDerivAt_apply (𝕜 := ℝ) i _).comp_hasDerivAt x
       (hF.hasDerivAt_gaugeIntegrand_horizontal (modeMatrix w A 0) hy x)
+    -- Project the vector-valued derivative to coordinate `i` before differentiating again.
     change HasDerivAt (fun t : ℝ ↦ gaugeIntegrand (modeMatrix w A 0) F y t i)
       (gaugeHorizontalDerivative (modeMatrix w A 0) F y x i) x at hi
     simpa only [p] using hi.deriv
@@ -331,7 +343,8 @@ theorem IsRealAnalytic.exists_abs_pow_four_mul_norm_modeCoeff_apply_le
   rw [hrel, norm_mul, norm_pow] at hfourier
   have hnorm : ‖(2 * Real.pi * I * n / w : ℂ)‖ =
       2 * Real.pi * |(n : ℝ)| / w := by
-    simp [abs_of_pos hw]
+    rw [TauCeti.norm_two_pi_I_mul_intCast_div hw n]
+    ring
   rw [hnorm, div_pow, mul_pow] at hfourier
   have hw4 : 0 < w ^ 4 := pow_pos hw 4
   have hcoeff : AddCircle.fourierCoeffOn hw p n =
@@ -375,8 +388,7 @@ theorem IsRealAnalytic.hasSumUniformlyOn_fourier_smul_modeCoeff_of_Icc
     have hn4 : 0 < |(n : ℝ)| ^ 4 := by positivity
     calc
       ‖modeCoeff w (modeMatrix w A n) F p.2‖ ≤ C / |(n : ℝ)| ^ 4 := by
-        refine (pi_norm_le_iff_of_nonneg (div_nonneg hC0 hn4.le)).2 fun i ↦ ?_
-        exact (le_div_iff₀ hn4).2 (by simpa [mul_comm] using hC p.2 hp.2 n i)
+        exact TauCeti.pi_norm_le_div_of_forall_mul_norm_le hC0 hn4 (hC p.2 hp.2 n)
       _ = q n := by
         simp only [q, pow_abs]
         rw [abs_of_pos (by positivity : 0 < (n : ℝ) ^ 4)]
@@ -410,12 +422,9 @@ theorem IsRealAnalytic.hasSumUniformlyOn_fourier_smul_frequency_modeCoeff_of_Icc
     have hn2 : 0 < (n : ℝ) ^ 2 := by positivity
     have hn1 : (1 : ℝ) ≤ |(n : ℝ)| := by exact_mod_cast Int.one_le_abs hn
     have hcoeff : ‖modeCoeff w (modeMatrix w A n) F p.2‖ ≤ C / |(n : ℝ)| ^ 4 := by
-      refine (pi_norm_le_iff_of_nonneg (div_nonneg hC0 hn4.le)).2 fun i ↦ ?_
-      exact (le_div_iff₀ hn4).2 (by simpa [mul_comm] using hC p.2 hp.2 n i)
+      exact TauCeti.pi_norm_le_div_of_forall_mul_norm_le hC0 hn4 (hC p.2 hp.2 n)
     have hfreq : ‖(2 * Real.pi * I * n / w : ℂ)‖ = R * |(n : ℝ)| := by
-      simp only [R]
-      simp [abs_of_pos hw]
-      ring_nf
+      simpa only [R] using TauCeti.norm_two_pi_I_mul_intCast_div hw n
     rw [norm_smul, norm_smul, hfreq]
     simp only [AddCircle.fourier_apply, Circle.norm_coe, one_mul]
     calc
@@ -463,12 +472,9 @@ theorem IsRealAnalytic.hasSumUniformlyOn_fourier_smul_frequency_sq_modeCoeff_of_
     have hn4 : 0 < |(n : ℝ)| ^ 4 := by positivity
     have hn2 : 0 < (n : ℝ) ^ 2 := by positivity
     have hcoeff : ‖modeCoeff w (modeMatrix w A n) F p.2‖ ≤ C / |(n : ℝ)| ^ 4 := by
-      refine (pi_norm_le_iff_of_nonneg (div_nonneg hC0 hn4.le)).2 fun i ↦ ?_
-      exact (le_div_iff₀ hn4).2 (by simpa [mul_comm] using hC p.2 hp.2 n i)
+      exact TauCeti.pi_norm_le_div_of_forall_mul_norm_le hC0 hn4 (hC p.2 hp.2 n)
     have hfreq : ‖(2 * Real.pi * I * n / w : ℂ)‖ = R * |(n : ℝ)| := by
-      simp only [R]
-      simp [abs_of_pos hw]
-      ring
+      simpa only [R] using TauCeti.norm_two_pi_I_mul_intCast_div hw n
     rw [norm_smul, norm_smul, norm_pow, hfreq]
     simp only [AddCircle.fourier_apply, Circle.norm_coe, one_mul]
     calc
@@ -510,8 +516,7 @@ theorem IsRealAnalytic.hasSumUniformlyOn_modeKernel_mulVec_modeCoeff_of_Icc
     intro p hp
     have hn4 : 0 < |(n : ℝ)| ^ 4 := by positivity
     have hcoeff : ‖modeCoeff w (modeMatrix w A n) F p.2‖ ≤ C / |(n : ℝ)| ^ 4 := by
-      refine (pi_norm_le_iff_of_nonneg (div_nonneg hC0 hn4.le)).2 fun i ↦ ?_
-      exact (le_div_iff₀ hn4).2 (by simpa [mul_comm] using hC p.2 hp.2 n i)
+      exact TauCeti.pi_norm_le_div_of_forall_mul_norm_le hC0 hn4 (hC p.2 hp.2 n)
     rw [modeKernel_modeMatrix_eq w A n p.1, Matrix.smul_mulVec, norm_smul]
     let z : ℂ := 2 * (Real.pi : ℂ) * I * (n : ℂ) * (p.1 : ℂ) / (w : ℂ)
     have hz : z.re = 0 := by
@@ -539,8 +544,9 @@ theorem IsRealAnalytic.hasSumUniformlyOn_modeKernel_mulVec_modeCoeff_of_Icc
     have hmap := hseries.mapL L
     have hresult : L (gaugeIntegrand (modeMatrix w A 0) F p.2 p.1) =
         F (UpperHalfPlane.ofComplex ((p.1 : ℂ) + (p.2 : ℂ) * I)) := by
-      simp only [L, LinearMap.coe_toContinuousLinearMap', Matrix.mulVecLin_apply, gaugeIntegrand,
-        Matrix.mulVec_mulVec, modeKernel_mul_gaugeKernel, Matrix.one_mulVec]
+      simp only [L, LinearMap.coe_toContinuousLinearMap', Matrix.mulVecLin_apply,
+        gaugeIntegrand_def, Matrix.mulVec_mulVec, modeKernel_mul_gaugeKernel,
+        Matrix.one_mulVec]
     rw [hresult] at hmap
     have hactual : HasSum
         (fun n : ℤ ↦ modeKernel (modeMatrix w A n) p.1 *ᵥ
@@ -571,7 +577,7 @@ theorem IsRealAnalytic.hasSum_modeKernel_mulVec_modeCoeff_of_mem_Icc {F : ℍ �
   have hmap := hseries.mapL L
   have hresult : L (gaugeIntegrand (modeMatrix w A 0) F y x) =
       F (UpperHalfPlane.ofComplex ((x : ℂ) + (y : ℂ) * I)) := by
-    simp only [L, LinearMap.coe_toContinuousLinearMap', Matrix.mulVecLin_apply, gaugeIntegrand,
+    simp only [L, LinearMap.coe_toContinuousLinearMap', Matrix.mulVecLin_apply, gaugeIntegrand_def,
       Matrix.mulVec_mulVec, modeKernel_mul_gaugeKernel, Matrix.one_mulVec]
   rw [hresult] at hmap
   refine hmap.congr_fun fun n ↦ ?_

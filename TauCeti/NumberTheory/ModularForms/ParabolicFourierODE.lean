@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.ModularForms.Terry.ParabolicFourierODE.FullDerivativeRecovery
+public import TauCeti.NumberTheory.ModularForms.ParabolicFourierODE.FullDerivativeRecovery
 
 /-!
 # Parabolic Fourier coefficients and their matrix differential equation
@@ -69,6 +69,8 @@ theorem IsRealAnalytic.modeCoeff_isModeSolution {F : ℍ → ι → ℂ}
   let G2 : ι → ℂ := ∫ x in (0 : ℝ)..w, gaugeVerticalSecondDerivative B F y x
   have hraw : G2 + ((k / y : ℝ) : ℂ) • G1 + M *ᵥ G0 = 0 := by
     exact hF.integral_coordinate_eq hw hcov hH n hy
+  -- Rewrite the three local integrals in their width-normalized coefficient form.
+  rw [modeCoeffVerticalSecond_def, modeCoeffVertical_def, modeCoeff_def]
   change ((w : ℂ)⁻¹ • G2) + ((k / y : ℝ) : ℂ) • ((w : ℂ)⁻¹ • G1) +
       M *ᵥ ((w : ℂ)⁻¹ • G0) = 0
   rw [Matrix.mulVec_smul]

@@ -565,20 +565,16 @@ variable {m : Type*} [Fintype m] [DecidableEq m]
 /-- Exponentiating a complex scalar matrix gives the scalar exponential times the identity. -/
 theorem exp_smul_one (c : ℂ) :
     NormedSpace.exp (c • (1 : Matrix m m ℂ)) = (Complex.exp c) • 1 := by
-  have hdiag : c • (1 : Matrix m m ℂ) = diagonal (fun _ : m ↦ c) := by
-    ext i j
-    by_cases hij : i = j
-    · subst j
-      simp
-    · simp [hij]
-  rw [hdiag, exp_diagonal]
-  ext i j
-  by_cases hij : i = j
-  · subst j
-    simp only [diagonal_apply_eq, Pi.coe_exp]
-    rw [← Complex.exp_eq_exp_ℂ]
-    simp
-  · simp [hij]
+  calc
+    NormedSpace.exp (c • (1 : Matrix m m ℂ)) =
+        NormedSpace.exp (algebraMap ℂ (Matrix m m ℂ) c) := by
+      rw [Algebra.algebraMap_eq_smul_one]
+    _ = algebraMap ℂ (Matrix m m ℂ) (NormedSpace.exp c) :=
+      (NormedSpace.algebraMap_exp_comm (𝔸 := Matrix m m ℂ) c).symm
+    _ = algebraMap ℂ (Matrix m m ℂ) (Complex.exp c) := by
+      rw [Complex.exp_eq_exp_ℂ]
+    _ = (Complex.exp c) • 1 := by
+      rw [Algebra.algebraMap_eq_smul_one]
 
 /-- An integral scalar turn has trivial complex matrix exponential. -/
 theorem exp_int_two_pi_I_smul_one (n : ℤ) :
