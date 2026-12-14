@@ -13,7 +13,9 @@ public import TauCeti.Probability.Distributions.Chi.Basic
 Real powers of a positive-degree chi variable have finite expectation exactly above minus its
 degrees of freedom. In particular, all natural moments exist. This file computes these moments,
 the mean and variance, establishes the two-sided mean bounds
-`s * k / √(k + 1) ≤ ∫ x, x ∂chiMeasure k s ≤ s * √k`, and proves finiteness of every exponential
+`s * k / √(k + 1) ≤ ∫ x, x ∂chiMeasure k s ≤ s * √k`, the strict bounds
+`s * √(k - 1) < ∫ x, x ∂chiMeasure k s < s * √k` at positive degrees (the upper one because the
+chi variance is positive, the chi law having a density), and proves finiteness of every exponential
 moment, without asserting a closed form for the moment-generating function. Degree zero is handled
 by its Dirac law.
 
@@ -126,6 +128,28 @@ theorem variance_id_chiMeasure (hk : 0 ≤ k) (hs : 0 < s) :
   rw [div_pow, mul_pow, mul_pow, sq_sqrt (by norm_num : (0 : ℝ) ≤ 2)]
   ring
 
+/-- At positive degrees and positive scale, the chi variance is strictly positive: the chi law
+has a density, so it is not a point mass at its mean. -/
+theorem variance_id_chiMeasure_pos (hk : 0 < k) (hs : 0 < s) :
+    0 < variance id (chiMeasure k s) := by
+  let _ := isProbabilityMeasure_chiMeasure hk.le hs
+  have hLp : MemLp id 2 (chiMeasure k s) :=
+    (memLp_two_iff_integrable_sq aestronglyMeasurable_id).2 (integrable_pow_chiMeasure k s 2)
+  set m := ∫ x, x ∂chiMeasure k s
+  have hnull : chiMeasure k s {m} = 0 := by
+    rw [chiMeasure_eq_withDensity hk]
+    exact withDensity_absolutelyContinuous _ _ Real.volume_singleton
+  rw [variance_eq_integral aemeasurable_id]
+  refine (integral_pos_iff_support_of_nonneg (fun x ↦ sq_nonneg _) ?_).2 ?_
+  · exact (hLp.sub (memLp_const _)).integrable_sq
+  · have hsupp : Function.support (fun x : ℝ ↦ (id x - ∫ y, id y ∂chiMeasure k s) ^ 2) =
+        {m}ᶜ := by
+      ext x
+      simp [sub_eq_zero, m]
+    rw [hsupp, measure_compl (measurableSet_singleton m) (measure_ne_top _ _), hnull,
+      measure_univ]
+    simp
+
 /-- At positive degrees and positive scale, the chi mean is strictly positive. -/
 theorem integral_id_chiMeasure_pos (hk : 0 < k) (hs : 0 < s) :
     0 < ∫ x, x ∂chiMeasure k s := by
@@ -165,6 +189,20 @@ theorem integral_id_chiMeasure_le {k s : ℝ} (hs : 0 ≤ s) :
     _ = √((∫ x, x ∂chiMeasure k s) ^ 2) := (sqrt_sq_eq_abs _).symm
     _ ≤ √((s * √k) ^ 2) := sqrt_le_sqrt hsq
     _ = s * √k := sqrt_sq (by positivity)
+
+/-- At positive degrees and positive scale, the chi mean is strictly below `s * √k`, by positivity
+of the chi variance. -/
+theorem integral_id_chiMeasure_lt (hk : 0 < k) (hs : 0 < s) :
+    ∫ x, x ∂chiMeasure k s < s * √k := by
+  let _ := isProbabilityMeasure_chiMeasure hk.le hs
+  have hLp : MemLp id 2 (chiMeasure k s) :=
+    (memLp_two_iff_integrable_sq aestronglyMeasurable_id).2 (integrable_pow_chiMeasure k s 2)
+  have hvar := variance_id_chiMeasure_pos hk hs
+  rw [variance_eq_sub hLp] at hvar
+  simp only [Pi.pow_apply, id_eq, integral_sq_chiMeasure hk.le hs] at hvar
+  refine lt_of_pow_lt_pow_left₀ 2 (by positivity) ?_
+  rw [mul_pow, sq_sqrt hk.le]
+  linarith
 
 /-- The chi mean is bounded below by `s * k / √(k + 1)` for nonnegative degrees and scale. -/
 theorem mul_div_sqrt_add_one_le_integral_id_chiMeasure (hk : 0 ≤ k) (hs : 0 ≤ s) :
@@ -215,6 +253,21 @@ theorem mul_div_sqrt_add_one_le_integral_id_chiMeasure (hk : 0 ≤ k) (hs : 0 �
       _ = √(k + 1) * m := sqrt_sq (by positivity)
   rw [div_le_iff₀ (by positivity)]
   linarith
+
+/-- At positive degrees and positive scale, the chi mean is strictly above `s * √(k - 1)`. For
+`k ≥ 1` this is the bound `s * k / √(k + 1) ≤ ∫ x, x ∂chiMeasure k s` together with
+`(k - 1) (k + 1) < k ^ 2`. -/
+theorem mul_sqrt_sub_one_lt_integral_id_chiMeasure (hk : 0 < k) (hs : 0 < s) :
+    s * √(k - 1) < ∫ x, x ∂chiMeasure k s := by
+  rcases lt_or_ge k 1 with hk1 | hk1
+  · rw [sqrt_eq_zero_of_nonpos (by linarith), mul_zero]
+    exact integral_id_chiMeasure_pos hk hs
+  refine lt_of_lt_of_le ?_ (mul_div_sqrt_add_one_le_integral_id_chiMeasure hk.le hs.le)
+  rw [mul_div_assoc]
+  gcongr
+  rw [lt_div_iff₀ (by positivity), ← sqrt_mul (by linarith)]
+  calc √((k - 1) * (k + 1)) < √(k ^ 2) := sqrt_lt_sqrt (by nlinarith) (by nlinarith)
+    _ = k := sqrt_sq hk.le
 
 /-- For degrees `k ≥ 1` and nonnegative scale `s`, the chi mean is at least `s * √(k / 2)`. -/
 theorem mul_sqrt_div_two_le_integral_id_chiMeasure (hk : 1 ≤ k) (hs : 0 ≤ s) :

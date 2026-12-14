@@ -11,12 +11,14 @@ public import Mathlib.Analysis.InnerProductSpace.Projection.Basic
 # Dual norm of a restricted inner product
 
 A uniform bound on the inner product with vectors in a subspace is equivalent to the
-same bound on the norm of the orthogonal projection onto that subspace.
+same bound on the norm of the orthogonal projection onto that subspace. Over `ℝ`, the supremum of
+`⟪g, u⟫` over the unit sphere of a subspace `L` is the norm of the orthogonal projection of `g`
+onto `L` (`Submodule.iSup_inner_inter_sphere`).
 -/
 
 public section
 
-open scoped InnerProductSpace
+open scoped InnerProductSpace RealInnerProductSpace
 
 namespace Submodule
 
@@ -49,5 +51,45 @@ theorem forall_norm_inner_starProjection_sub_le_iff (S : Submodule 𝕜 E) {L : 
     (Submodule.starProjection_comp_starProjection_of_le hSL)
   simp only [ContinuousLinearMap.comp_apply] at h
   rw [h]
+
+section Real
+
+variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℝ F]
+
+/-- On the unit sphere of a subspace `L`, the supremum of `⟪g, u⟫` is the length of the
+orthogonal projection of `g` onto `L`. It is attained at `P_L g / ‖P_L g‖`, or at any unit vector
+of `L` when `P_L g = 0`. For `L = ⊥` both sides are `0`. -/
+theorem iSup_inner_inter_sphere (L : Submodule ℝ F) [L.HasOrthogonalProjection] (g : F) :
+    ⨆ u : ((L : Set F) ∩ Metric.sphere 0 1 : Set F), ⟪g, (u : F)⟫ =
+      ‖L.orthogonalProjectionOnto g‖ := by
+  rcases eq_or_ne L ⊥ with rfl | hL
+  · have : IsEmpty (((⊥ : Submodule ℝ F) : Set F) ∩ Metric.sphere 0 1 : Set F) :=
+      ⟨fun ⟨u, hu, hs⟩ ↦ by simp_all⟩
+    simp
+  set p := L.orthogonalProjectionOnto g
+  have hinner : ∀ u ∈ L, ⟪g, u⟫ = ⟪(p : F), u⟫ := fun u hu ↦
+    (inner_orthogonalProjectionOnto_eq_of_mem_right ⟨u, hu⟩ g).symm
+  -- A unit vector of `L` where the supremum is attained.
+  obtain ⟨u₀, hu₀L, hu₀⟩ : ∃ u₀ ∈ L, ‖u₀‖ = 1 ∧ ⟪g, u₀⟫ = ‖p‖ := by
+    by_cases hp : p = 0
+    · obtain ⟨v, hvL, hv⟩ := exists_mem_ne_zero_of_ne_bot hL
+      refine ⟨‖v‖⁻¹ • v, L.smul_mem _ hvL, norm_smul_inv_norm hv, ?_⟩
+      rw [hinner _ (L.smul_mem _ hvL), hp]
+      simp
+    · have hp' : (p : F) ≠ 0 := by simpa using hp
+      refine ⟨‖(p : F)‖⁻¹ • (p : F), L.smul_mem _ p.property, norm_smul_inv_norm hp', ?_⟩
+      rw [hinner _ (L.smul_mem _ p.property), inner_smul_right, real_inner_self_eq_norm_sq,
+        norm_coe]
+      field_simp
+  have : Nonempty ((L : Set F) ∩ Metric.sphere 0 1 : Set F) :=
+    ⟨⟨u₀, hu₀L, by simpa using hu₀.1⟩⟩
+  refine ciSup_eq_of_forall_le_of_forall_lt_exists_gt (fun u ↦ ?_) fun w hw ↦
+    ⟨⟨u₀, hu₀L, by simpa using hu₀.1⟩, hu₀.2 ▸ hw⟩
+  obtain ⟨u, huL, hu⟩ := u
+  rw [hinner u huL]
+  calc ⟪(p : F), u⟫ ≤ ‖(p : F)‖ * ‖u‖ := real_inner_le_norm _ _
+    _ = ‖p‖ := by rw [mem_sphere_zero_iff_norm.1 hu, mul_one, norm_coe]
+
+end Real
 
 end Submodule

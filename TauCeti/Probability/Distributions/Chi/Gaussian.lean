@@ -9,6 +9,7 @@ public import TauCeti.Probability.Distributions.Chi.Basic
 public import TauCeti.Probability.Distributions.Gaussian.ChiSquared
 public import Mathlib.Probability.Distributions.Gaussian.Multivariate
 public import Mathlib.Probability.CDF
+import TauCeti.Probability.Distributions.Chi.Moments
 import TauCeti.Probability.Distributions.Gaussian.Cdf
 import TauCeti.Probability.Distributions.Tilted
 
@@ -21,7 +22,9 @@ scale gives the corresponding scaled chi law. Dimension zero is included and giv
 at zero.
 
 The squared radius has the corresponding chi-squared law, also in dimension zero, so the second
-moment of a standard Gaussian vector is the dimension.
+moment of a standard Gaussian vector is the dimension. Its mean norm is the chi mean, which in
+dimension `k ≥ 1` lies strictly between `√(k - 1)` and `√k`
+(`TauCeti.Probability.integral_norm_stdGaussian_mem_Ioo`).
 
 For independent centered real Gaussians with common positive variance, the Euclidean norm has
 scale equal to the square root of that variance. Dimensions one, two, and three give the
@@ -39,6 +42,8 @@ The proofs reuse `map_sum_sq_pi_gaussianReal` and Mathlib's orthonormal-basis re
 
 * N. L. Johnson, S. Kotz, N. Balakrishnan, *Continuous Univariate Distributions*, vol. 1,
   second edition, Wiley, 1994, chapter 18.
+* S. Foucart and H. Rauhut, *A Mathematical Introduction to Compressive Sensing*, Birkhäuser,
+  2013, Proposition 8.1, (8.1) and (8.2), p. 202 (the strict bounds on the mean norm).
 -/
 
 public section
@@ -100,6 +105,25 @@ theorem integral_norm_sq_stdGaussian (E : Type*) [NormedAddCommGroup E] [InnerPr
     ∫ x, ‖x‖ ^ 2 ∂stdGaussian E = Module.finrank ℝ E := by
   rw [← integral_id_chiSquaredMeasure (Nat.cast_nonneg _), ← stdGaussian_map_norm_sq,
     integral_map (by fun_prop) (f := fun x ↦ x) aestronglyMeasurable_id]
+
+/-- The mean norm of a standard Gaussian vector is the mean of the chi law with `dim E` degrees
+of freedom. -/
+theorem integral_norm_stdGaussian (E : Type*) [NormedAddCommGroup E] [InnerProductSpace ℝ E]
+    [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] :
+    ∫ x, ‖x‖ ∂stdGaussian E = ∫ x, x ∂chiMeasure (Module.finrank ℝ E) 1 := by
+  rw [← stdGaussian_map_norm E, integral_map (by fun_prop) (by fun_prop)]
+
+/-- **Chi means.** The mean norm `a(k)` of a standard Gaussian vector in dimension `k ≥ 1` lies
+strictly between `√(k - 1)` and `√k`. -/
+theorem integral_norm_stdGaussian_mem_Ioo {E : Type*} [NormedAddCommGroup E]
+    [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E]
+    (hE : 1 ≤ Module.finrank ℝ E) :
+    √((Module.finrank ℝ E : ℝ) - 1) < ∫ x, ‖x‖ ∂stdGaussian E ∧
+      ∫ x, ‖x‖ ∂stdGaussian E < √(Module.finrank ℝ E : ℝ) := by
+  have hk : (0 : ℝ) < Module.finrank ℝ E := by exact_mod_cast hE
+  rw [integral_norm_stdGaussian]
+  simpa using And.intro (mul_sqrt_sub_one_lt_integral_id_chiMeasure hk one_pos)
+    (integral_id_chiMeasure_lt hk one_pos)
 
 variable {ι : Type*} [Fintype ι] {v : ℝ≥0}
 
