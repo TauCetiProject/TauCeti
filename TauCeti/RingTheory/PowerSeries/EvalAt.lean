@@ -600,16 +600,6 @@ theorem IsRestricted.summable_smul_pow {R A : Type*} [NormedRing R] [SeminormedR
     Summable fun n ↦ coeff n f • b ^ n :=
   NonarchimedeanAddGroup.summable_of_tendsto_cofinite_zero (hf.tendsto_smul_pow hb)
 
-/-- **Evaluation of restricted series.** In a complete ultrametric seminormed algebra, for a series
-`f = ∑ aₙ Xⁿ` restricted at the radius `c` and a point `b` with `‖b‖ ≤ c`, the series
-`∑ aₙ • bⁿ` converges to `f(b)`. -/
-theorem IsRestricted.hasSum_evalAt {R A : Type*} [NormedCommRing R] [SeminormedRing A]
-    [Algebra R A] [IsBoundedSMul R A] [IsUltrametricDist A] [CompleteSpace A] {c : ℝ} {f : R⟦X⟧}
-    {b : A} (hf : f.IsRestricted c) (hb : ‖b‖ ≤ c) :
-    HasSum (fun n ↦ coeff n f • b ^ n) (f.evalAt b) := by
-  rw [evalAt_def]
-  exact (hf.summable_smul_pow hb).hasSum
-
 section BoundedAlgebraMap
 
 variable {R A : Type*} [NormedCommRing R] {c C : ℝ} {f g : R⟦X⟧} {b : A}
@@ -645,6 +635,14 @@ theorem IsRestricted.hasSum_evalAt_of_norm_algebraMap_le [IsUltrametricDist A] [
   rw [evalAt_def]
   exact (NonarchimedeanAddGroup.summable_of_tendsto_cofinite_zero
     (hf.tendsto_smul_pow_of_norm_algebraMap_le hφ hb)).hasSum
+
+/-- **Evaluation of restricted series.** In a complete ultrametric seminormed algebra, for a series
+`f = ∑ aₙ Xⁿ` restricted at the radius `c` and a point `b` with `‖b‖ ≤ c`, the series
+`∑ aₙ • bⁿ` converges to `f(b)`. -/
+theorem IsRestricted.hasSum_evalAt [IsBoundedSMul R A] [IsUltrametricDist A] [CompleteSpace A]
+    (hf : f.IsRestricted c) (hb : ‖b‖ ≤ c) :
+    HasSum (fun n ↦ coeff n f • b ^ n) (f.evalAt b) :=
+  hf.hasSum_evalAt_of_norm_algebraMap_le TauCeti.norm_algebraMap_le_norm_one_mul hb
 
 end Seminormed
 
@@ -711,7 +709,7 @@ variable [IsUltrametricDist A] [CompleteSpace A]
 /-- Evaluation at a point of norm at most `c` is additive on series restricted at `c`. -/
 theorem IsRestricted.evalAt_add (hf : f.IsRestricted c) (hg : g.IsRestricted c) (hb : ‖b‖ ≤ c) :
     (f + g).evalAt b = f.evalAt b + g.evalAt b :=
-  evalAt_add_of_summable (hf.summable_smul_pow hb) (hg.summable_smul_pow hb)
+  hf.evalAt_add_of_norm_algebraMap_le hg TauCeti.norm_algebraMap_le_norm_one_mul hb
 
 /-- Evaluation at a point of norm at most `c` commutes with scalar multiplication of a series
 restricted at `c`. -/
