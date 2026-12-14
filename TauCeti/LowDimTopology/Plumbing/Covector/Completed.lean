@@ -163,6 +163,13 @@ noncomputable def completedCovectorDifferential :
   completedLinearCombination P.covectorDifferentialOnGenerator
     P.finite_setOf_covectorDifferentialOnGenerator_apply_ne_zero
 
+/-- The completed differential is the completion of the differentials of the generators. -/
+theorem completedCovectorDifferential_eq_completedLinearCombination :
+    P.completedCovectorDifferential =
+      completedLinearCombination P.covectorDifferentialOnGenerator
+        P.finite_setOf_covectorDifferentialOnGenerator_apply_ne_zero := by
+  rw [completedCovectorDifferential]
+
 /-- **The components of the completed differential.** The component at `D` is the sum, over all
 generators `C`, of the coefficient of `D` in the differential of `C` times the component of the
 chain at `C`; only finitely many terms are nonzero

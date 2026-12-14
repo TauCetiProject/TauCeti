@@ -173,6 +173,13 @@ noncomputable def completedSignedWeightedBoundary (w : PlumbingCube V → ℤ) :
   completedLinearCombination (signedWeightedBoundaryOnGenerator R w)
     (finite_setOf_signedWeightedBoundaryOnGenerator_apply_ne_zero R w)
 
+/-- The completed boundary is the completion of the boundaries of the cubes. -/
+theorem completedSignedWeightedBoundary_eq_completedLinearCombination (w : PlumbingCube V → ℤ) :
+    completedSignedWeightedBoundary R w =
+      completedLinearCombination (signedWeightedBoundaryOnGenerator R w)
+        (finite_setOf_signedWeightedBoundaryOnGenerator_apply_ne_zero R w) := by
+  rw [completedSignedWeightedBoundary]
+
 variable {R}
 
 /-- **The components of the completed boundary.** The component at `D` is the sum, over all cubes
@@ -228,6 +235,7 @@ variable {S : Type*} [CommRing S] (f : R →+* S)
 
 /-- **Naturality of the completed boundary in the coefficient ring**: applying a ring
 homomorphism to all coefficients intertwines the completed boundaries over the two rings. -/
+@[simp]
 theorem completedSignedWeightedBoundary_completedChainMap (w : PlumbingCube V → ℤ)
     (c : PlumbingCube V → PowerSeries R) :
     completedSignedWeightedBoundary S w (completedChainMap (PlumbingCube V) f c) =
@@ -259,6 +267,14 @@ noncomputable def completedSignedLatticeDifferential (P : PlumbingGraph V)
     (PlumbingCube V → PowerSeries R) →ₗ[PowerSeries R] PlumbingCube V → PowerSeries R :=
   PlumbingCube.completedSignedWeightedBoundary R (PlumbingCube.characteristicWeight P k)
 
+/-- The completed oriented lattice differential is the completed oriented weighted boundary for
+the characteristic cube weight. -/
+theorem completedSignedLatticeDifferential_eq_completedSignedWeightedBoundary
+    (P : PlumbingGraph V) (k : P.characteristicVectors) :
+    P.completedSignedLatticeDifferential R k =
+      PlumbingCube.completedSignedWeightedBoundary R (PlumbingCube.characteristicWeight P k) := by
+  rw [completedSignedLatticeDifferential]
+
 /-- The components of the completed oriented lattice differential: the component at `D` is the
 sum, over all cubes `C`, of the coefficient of `D` in the oriented lattice differential of `C`
 times the component of the chain at `C`. -/
@@ -270,12 +286,31 @@ theorem completedSignedLatticeDifferential_apply (P : PlumbingGraph V)
     PlumbingCube.completedSignedWeightedBoundary_apply,
     signedLatticeDifferentialOnGenerator_eq_signedWeightedBoundaryOnGenerator]
 
+/-- The completed oriented lattice differential of the completed chain supported at a single cube
+`C` with value `φ` is `φ` times the oriented lattice differential of `C`, read as power series. -/
+@[simp]
+theorem completedSignedLatticeDifferential_single [DecidableEq (PlumbingCube V)]
+    (P : PlumbingGraph V) (k : P.characteristicVectors) (C : PlumbingCube V) (φ : PowerSeries R) :
+    P.completedSignedLatticeDifferential R k (Pi.single C φ) =
+      fun D => φ * (P.signedLatticeDifferentialOnGenerator R k C D : PowerSeries R) := by
+  rw [completedSignedLatticeDifferential_eq_completedSignedWeightedBoundary,
+    PlumbingCube.completedSignedWeightedBoundary_single,
+    signedLatticeDifferentialOnGenerator_eq_signedWeightedBoundaryOnGenerator]
+
 /-- **The completed oriented lattice differential squares to zero.** -/
 theorem completedSignedLatticeDifferential_comp_self (P : PlumbingGraph V)
     (k : P.characteristicVectors) :
     P.completedSignedLatticeDifferential R k ∘ₗ P.completedSignedLatticeDifferential R k = 0 :=
   PlumbingCube.completedSignedWeightedBoundary_comp_self
     (P.isFaceMonotone_plumbingCube_characteristicWeight k)
+
+/-- The completed oriented lattice differential of the completed oriented lattice differential of
+any completed chain vanishes. -/
+@[simp]
+theorem completedSignedLatticeDifferential_completedSignedLatticeDifferential
+    (P : PlumbingGraph V) (k : P.characteristicVectors) (c : PlumbingCube V → PowerSeries R) :
+    P.completedSignedLatticeDifferential R k (P.completedSignedLatticeDifferential R k c) = 0 :=
+  LinearMap.congr_fun (P.completedSignedLatticeDifferential_comp_self R k) c
 
 /-- **The completed oriented lattice differential extends the oriented lattice differential**:
 reading the coefficients of a finitely supported chain as power series is a chain map. -/
@@ -285,6 +320,17 @@ theorem completedSignedLatticeDifferential_coe (P : PlumbingGraph V)
       fun D => (P.signedLatticeDifferential R k x D : PowerSeries R) := by
   rw [completedSignedLatticeDifferential, PlumbingCube.completedSignedWeightedBoundary_coe,
     signedLatticeDifferential_eq_signedWeightedBoundary]
+
+variable {R} in
+/-- Applying a ring homomorphism to all coefficients of a completed chain intertwines the completed
+oriented lattice differentials over the two coefficient rings. -/
+@[simp]
+theorem completedSignedLatticeDifferential_completedChainMap {S : Type*} [CommRing S]
+    (f : R →+* S) (P : PlumbingGraph V) (k : P.characteristicVectors)
+    (c : PlumbingCube V → PowerSeries R) :
+    P.completedSignedLatticeDifferential S k (completedChainMap (PlumbingCube V) f c) =
+      completedChainMap (PlumbingCube V) f (P.completedSignedLatticeDifferential R k c) :=
+  PlumbingCube.completedSignedWeightedBoundary_completedChainMap f _ c
 
 variable {R} in
 /-- Applying a ring homomorphism to all coefficients intertwines the completed oriented lattice
