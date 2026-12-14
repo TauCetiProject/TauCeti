@@ -253,6 +253,7 @@ theorem laurentSeries_coordinate : laurentSeries a (coordinate a) = single 1 1 :
     ofPowerSeries_X]
 
 /-- The Laurent expansion of an integer power of the coordinate is a single monomial. -/
+@[simp↓]
 theorem laurentSeries_coordinate_zpow (d : ℤ) :
     laurentSeries a (coordinate a ^ d) = single d 1 := by
   rw [map_zpow₀, laurentSeries_coordinate, ← RatFunc.single_zpow]

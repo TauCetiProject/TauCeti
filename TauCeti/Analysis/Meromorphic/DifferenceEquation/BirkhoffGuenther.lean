@@ -381,6 +381,33 @@ private theorem blockTriangular_scaleRowsBySlope_of_mem_leviSubgroup {μ : ι �
   blockTriangular_scaleRowsBySlope μ
     (mem_blockTriangularGroup_iff.mp (leviSubgroup_le_blockTriangularGroup hC))
 
+private theorem blockTriangular_scaleRowsBySlope_add {μ : ι → ℤ} {C : GL ι 𝕜}
+    (hC : C ∈ leviSubgroup μ 𝕜) {U : Matrix ι ι K} (hU : U.StrictBlockTriangular μ) :
+    (scaleRowsBySlope μ C.val + U).BlockTriangular μ ∧
+      ∀ i j, μ i = μ j →
+        (scaleRowsBySlope μ C.val + U) i j = scaleRowsBySlope μ C.val i j :=
+  ⟨(blockTriangular_scaleRowsBySlope_of_mem_leviSubgroup hC).add hU.blockTriangular,
+    fun _ _ h ↦ by rw [Matrix.add_apply, hU h.ge, add_zero]⟩
+
+omit [Fintype ι] [DecidableEq ι] in
+private theorem raisesDegree_of_support {μ : ι → ℤ} {d : ℤ} {M : Matrix ι ι K}
+    (hM : ∀ a b, μ b - μ a < d → M a b = 0) :
+    RaisesDegree (fun a ↦ -μ a) d M := by
+  rw [raisesDegree_iff]
+  exact fun a b hab ↦ le_of_not_gt fun h ↦ hab (hM a b (by omega))
+
+omit [DecidableEq ι] in
+private theorem toBlock_map_rescale_mul_of_left_support (q : 𝕜ˣ) {μ : ι → ℤ}
+    {M A : Matrix ι ι K} (hA : A.BlockTriangular μ) (m n : ℤ)
+    (hM : ∀ a b, μ b - μ a < n - m → M a b = 0) :
+    (M.map (rescale q) * A).toBlock (fun a ↦ μ a = m) (fun b ↦ μ b = n) =
+      (M.toBlock (fun a ↦ μ a = m) (fun b ↦ μ b = n)).map (rescale q) *
+        A.toSquareBlock μ n := by
+  have hMmap (a b : ι) (h : μ b - μ a < n - m) : (M.map (rescale q)) a b = 0 := by
+    rw [Matrix.map_apply, hM a b h, map_zero]
+  rw [hA.toBlock_mul_of_left_support m n hMmap]
+  exact congrArg (· * _) (Matrix.submatrix_map _ _ _ _)
+
 omit [DecidableEq ι] in
 private theorem bg_step_expand (q : 𝕜ˣ) (A₀ A G U ΔG ΔU : Matrix ι ι K) (i j : ι) :
     ((G + ΔG).map (rescale q) * A) i j - ((A₀ + (U + ΔU)) * (G + ΔG)) i j =
@@ -420,21 +447,15 @@ private theorem bg_step_le_eq (q : 𝕜ˣ) {μ : ι → ℤ} {C : GL ι 𝕜} (h
     (h_eq : (G.map (rescale q) * A) i j = ((scaleRowsBySlope μ C.val + U) * G) i j) :
     ((G + ΔG).map (rescale q) * A) i j =
       ((scaleRowsBySlope μ C.val + (U + ΔU)) * (G + ΔG)) i j := by
-  have hA0_tri : (scaleRowsBySlope μ C.val + U).BlockTriangular μ :=
-    (blockTriangular_scaleRowsBySlope_of_mem_leviSubgroup hC).add hU_tri.blockTriangular
-  have hdeg {M : Matrix ι ι K} (hM : ∀ a b, μ b - μ a ≠ (N + 1 : ℤ) → M a b = 0) :
-      RaisesDegree (fun a ↦ -μ a) (N + 1) M := by
-    rw [raisesDegree_iff]
-    exact fun a b hab ↦ le_of_not_gt fun h ↦ hab (hM a b (by omega))
+  have hA0_tri := (blockTriangular_scaleRowsBySlope_add hC hU_tri).1
   have htri {M : Matrix ι ι K} (hM : M.BlockTriangular μ) :
-      RaisesDegree (fun a ↦ -μ a) 0 M := by
-    rw [raisesDegree_zero_iff_blockTriangular]
-    exact fun _ _ hab ↦ hM (neg_lt_neg_iff.mp (OrderDual.toDual_lt_toDual.mp hab))
-  have hG' := hdeg hΔG_supp
-  have hU' := hdeg hΔU_supp
-  have hMap : RaisesDegree (fun a ↦ -μ a) (N + 1) (ΔG.map (rescale q)) := by
-    rw [raisesDegree_iff] at hG' ⊢
-    exact fun a b hab ↦ hG' a b fun h ↦ hab (by simp [h])
+      RaisesDegree (fun a ↦ -μ a) 0 M :=
+    raisesDegree_of_support fun a b h ↦ hM (by omega)
+  have hG' := raisesDegree_of_support (d := N + 1) fun a b h ↦ hΔG_supp a b h.ne
+  have hU' := raisesDegree_of_support (d := N + 1) fun a b h ↦ hΔU_supp a b h.ne
+  have hMap : RaisesDegree (fun a ↦ -μ a) (N + 1) (ΔG.map (rescale q)) :=
+    raisesDegree_of_support fun a b h ↦ by
+      rw [Matrix.map_apply, hΔG_supp a b h.ne, map_zero]
   have hΔGA := (hMap.mul (htri hA_tri)).apply_eq_zero (r := i) (s := j) (by omega)
   have hA0ΔG := ((htri hA0_tri).mul hG').apply_eq_zero (r := i) (s := j) (by omega)
   have hΔUG := (hU'.mul (htri hG_uni.blockTriangular)).apply_eq_zero (r := i) (s := j) (by omega)
@@ -455,42 +476,32 @@ private theorem bg_step_gap_eq [CompleteSpace 𝕜] (q : 𝕜ˣ) (hq : ‖(q : �
       (leviDiagBlock hC m) (leviDiagBlock hC (m + (N + 1 : ℤ))) (sol m) =
       ((scaleRowsBySlope μ C.val + U) * G - G.map (rescale q) * A).toBlock
         (fun i ↦ μ i = m) (fun j ↦ μ j = m + (N + 1 : ℤ)))
+    (ΔG ΔU : Matrix ι ι K)
+    (hΔG : ΔG = ofGradeBlocks μ μ (N + 1) (fun m ↦ (sol m).1))
+    (hΔU : ΔU = ofGradeBlocks μ μ (N + 1)
+      (fun m ↦ blockLaurentPolyToGerm m (m + (N + 1 : ℤ)) (sol m).2))
     {i j : ι} (heq : μ j - μ i = (N + 1 : ℤ)) :
-    let ΔG := ofGradeBlocks μ μ (N + 1) (fun m ↦ (sol m).1)
-    let ΔU := ofGradeBlocks μ μ (N + 1)
-      (fun m ↦ blockLaurentPolyToGerm m (m + (N + 1 : ℤ)) (sol m).2)
     ((G + ΔG).map (rescale q) * A) i j =
       ((scaleRowsBySlope μ C.val + (U + ΔU)) * (G + ΔG)) i j := by
-  intro ΔG ΔU
   let m := μ i
   let n := m + (N + 1 : ℤ)
   have hj : μ j = n := by dsimp [n, m]; omega
   have hgap : n - m = (N + 1 : ℤ) := by simp [n]
-  have hA₀ : (scaleRowsBySlope μ C.val + U).BlockTriangular μ :=
-    (blockTriangular_scaleRowsBySlope_of_mem_leviSubgroup hC).add hU_tri.blockTriangular
-  have hA₀diag : ∀ a b, μ a = μ b →
-      (scaleRowsBySlope μ C.val + U) a b = scaleRowsBySlope μ C.val a b :=
-    fun a b h ↦ by rw [Matrix.add_apply, hU_tri h.ge, add_zero]
+  obtain ⟨hA₀, hA₀diag⟩ := blockTriangular_scaleRowsBySlope_add hC hU_tri
   have hg (a b : ι) (h : μ b - μ a < n - m) : ΔG a b = 0 :=
-    ofGradeBlocks_apply_of_ne μ μ _ _ (ne_of_lt (hgap ▸ h))
+    hΔG ▸ ofGradeBlocks_apply_of_ne μ μ _ _ (ne_of_lt (hgap ▸ h))
   have hu (a b : ι) (h : μ b - μ a < n - m) : ΔU a b = 0 :=
-    ofGradeBlocks_apply_of_ne μ μ _ _ (ne_of_lt (hgap ▸ h))
-  have hgmap (a b : ι) (h : μ b - μ a < n - m) : (ΔG.map (rescale q)) a b = 0 := by
-    rw [Matrix.map_apply, hg a b h, map_zero]
-  have left := hA_tri.toBlock_mul_of_left_support m n hgmap
-  have hmap : (ΔG.map (rescale q)).toBlock (fun a ↦ μ a = m) (fun b ↦ μ b = n) =
-      (ΔG.toBlock (fun a ↦ μ a = m) (fun b ↦ μ b = n)).map (rescale q) :=
-    Matrix.submatrix_map _ _ _ _
-  rw [toSquareBlock_scaleRowsBySlope hC n hA_diag, hmap, ofGradeBlocks_toBlock] at left
+    hΔU ▸ ofGradeBlocks_apply_of_ne μ μ _ _ (ne_of_lt (hgap ▸ h))
+  have hΔG_block : ΔG.toBlock (fun a ↦ μ a = m) (fun b ↦ μ b = n) = (sol m).1 := by
+    rw [hΔG, ofGradeBlocks_toBlock]
+  have left := toBlock_map_rescale_mul_of_left_support q hA_tri m n hg
+  rw [toSquareBlock_scaleRowsBySlope hC n hA_diag, hΔG_block] at left
   have right := hA₀.toBlock_mul_of_right_support m n hg
-  rw [toSquareBlock_scaleRowsBySlope hC m hA₀diag, ofGradeBlocks_toBlock] at right
+  rw [toSquareBlock_scaleRowsBySlope hC m hA₀diag, hΔG_block] at right
   have unit := hG_uni.blockTriangular.toBlock_mul_of_left_support m n hu
   rw [hG_uni.toSquareBlock_eq_one, Matrix.mul_one] at unit
-  have hdeg {M : Matrix ι ι K} (hM : ∀ a b, μ b - μ a < n - m → M a b = 0) :
-      RaisesDegree (fun a ↦ -μ a) (n - m) M := by
-    rw [raisesDegree_iff]
-    exact fun a b hab ↦ le_of_not_gt fun h ↦ hab (hM a b (by omega))
-  have hΔUΔG := ((hdeg hu).mul (hdeg hg)).apply_eq_zero (r := i) (s := j) (by rw [hgap]; omega)
+  have hΔUΔG := ((raisesDegree_of_support hu).mul (raisesDegree_of_support hg)).apply_eq_zero
+    (r := i) (s := j) (by rw [hgap]; omega)
   have hblock := congrArg (fun M ↦ M ⟨i, rfl⟩ ⟨j, by omega⟩) (hsol (μ i))
   rw [blockBirkhoffGuentherSplitting_apply] at hblock
   simp only [blockDiffOp_apply, Matrix.sub_apply, Matrix.toBlock_apply] at hblock
@@ -500,7 +511,7 @@ private theorem bg_step_gap_eq [CompleteSpace 𝕜] (q : 𝕜ˣ) (hq : ‖(q : �
   have hu' := congrFun (congrFun unit ⟨i, rfl⟩) ⟨j, hj⟩
   simp only [Matrix.toBlock_apply] at hl hr hu'
   have hentry : ΔU i j = blockLaurentPolyToGerm m n (sol m).2 ⟨i, rfl⟩ ⟨j, hj⟩ :=
-    ofGradeBlocks_apply_of_eq μ μ (N + 1) _ heq
+    hΔU ▸ ofGradeBlocks_apply_of_eq μ μ (N + 1) _ heq
   rw [hl, hr, hu', hΔUΔG, hentry] at hexp
   dsimp only [m, n] at hexp
   exact sub_eq_zero.mp (by rw [hexp]; linear_combination hblock)
@@ -551,7 +562,7 @@ private theorem step_birkhoffGuenther_upto [CompleteSpace 𝕜] (q : 𝕜ˣ) (hq
         (fun a b h ↦ ofGradeBlocks_apply_of_ne μ μ (N + 1) _ h)
         (fun a b h ↦ ofGradeBlocks_apply_of_ne μ μ (N + 1) _ h) hle (h_eq i j hle)
     · exact bg_step_gap_eq q hq hC hA_tri hA_diag hG_uni hU_tri N sol
-        (fun m ↦ LinearEquiv.apply_symm_apply _ _) heq
+        (fun m ↦ LinearEquiv.apply_symm_apply _ _) ΔG ΔU rfl rfl heq
 
 private theorem exists_birkhoffGuenther_upto [CompleteSpace 𝕜] (q : 𝕜ˣ) (hq : ‖(q : 𝕜)‖ < 1)
     {μ : ι → ℤ} {C : GL ι 𝕜} (hC : C ∈ leviSubgroup μ 𝕜) {A : Matrix ι ι K}
@@ -594,8 +605,6 @@ private theorem bg_diff_block_eq (q : 𝕜ˣ) {μ : ι → ℤ} {C : GL ι 𝕜}
   have hg (a b : ι) (h : μ b - μ a < n - m) : (G₁ - G₂) a b = 0 := by
     rw [hgap] at h
     rw [Matrix.sub_apply, (ih a b (by omega)).1, sub_self]
-  have hgmap (a b : ι) (h : μ b - μ a < n - m) : ((G₁ - G₂).map (rescale q)) a b = 0 := by
-    rw [Matrix.map_apply, hg a b h, map_zero]
   have ha (a b : ι) (h : μ b - μ a < n - m) : (A₁ - A₂) a b = 0 := by
     rw [hgap] at h
     rw [Matrix.sub_apply, (ih a b (by omega)).2, sub_self]
@@ -609,13 +618,10 @@ private theorem bg_diff_block_eq (q : 𝕜ˣ) {μ : ι → ℤ} {C : GL ι 𝕜}
         (A₁ * (G₁ - G₂)).toBlock (fun i ↦ μ i = m) (fun j ↦ μ j = n) +
           ((A₁ - A₂) * G₂).toBlock (fun i ↦ μ i = m) (fun j ↦ μ j = n) :=
     congrFun (congrFun (Matrix.submatrix_add _ _) Subtype.val) Subtype.val
-  have hmap : ((G₁ - G₂).map (rescale q)).toBlock (fun a ↦ μ a = m) (fun b ↦ μ b = n) =
-      ((G₁ - G₂).toBlock (fun a ↦ μ a = m) (fun b ↦ μ b = n)).map (rescale q) :=
-    Matrix.submatrix_map _ _ _ _
-  have hl := hA_tri.toBlock_mul_of_left_support m n hgmap
+  have hl := toBlock_map_rescale_mul_of_left_support q hA_tri m n hg
   have hr := hA₁_tri.toBlock_mul_of_right_support m n hg
   have hu := hG₂.blockTriangular.toBlock_mul_of_left_support m n ha
-  rw [hadd, hl, hr, hu, toSquareBlock_scaleRowsBySlope hC n hA_diag, hmap,
+  rw [hadd, hl, hr, hu, toSquareBlock_scaleRowsBySlope hC n hA_diag,
     toSquareBlock_scaleRowsBySlope hC m hA₁_diag, hG₂.toSquareBlock_eq_one,
     Matrix.mul_one] at hblock
   dsimp only [n] at hblock
@@ -698,11 +704,7 @@ theorem existsUnique_birkhoffGuenther [CompleteSpace 𝕜] (q : 𝕜ˣ) (hq : �
   obtain ⟨N, hN⟩ := exists_gap_bound μ
   obtain ⟨G, U, hG_uni, hU_tri, hU_bg, h_eq⟩ :=
     exists_birkhoffGuenther_upto q hq hC hA_tri hA_diag N
-  have hAU_tri : (scaleRowsBySlope μ C.val + U).BlockTriangular μ :=
-    (blockTriangular_scaleRowsBySlope_of_mem_leviSubgroup hC).add hU_tri.blockTriangular
-  have hAU_diag : ∀ i j, μ i = μ j →
-      (scaleRowsBySlope μ C.val + U) i j = scaleRowsBySlope μ C.val i j :=
-    fun i j hij ↦ by rw [Matrix.add_apply, hU_tri hij.ge, add_zero]
+  obtain ⟨hAU_tri, hAU_diag⟩ := blockTriangular_scaleRowsBySlope_add hC hU_tri
   have hAU_bg : IsBirkhoffGuenther μ C.val (scaleRowsBySlope μ C.val + U) := by
     refine ⟨hAU_tri, hAU_diag, fun i j hij ℓ hℓ ↦ ?_⟩
     rw [Matrix.add_apply, map_add, HahnSeries.coeff_add, hU_bg i j hij ℓ hℓ, add_zero,
