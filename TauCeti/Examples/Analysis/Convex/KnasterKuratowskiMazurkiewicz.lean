@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Analysis.Convex.KnasterKuratowskiMazurkiewicz
 import Mathlib.Algebra.Order.Archimedean.Real.Basic
-import Mathlib.Analysis.Convex.Quasiconvex
 import Mathlib.Data.Fin.VecNotation
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.FinCases
