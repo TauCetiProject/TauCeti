@@ -9,9 +9,7 @@ public import Mathlib.Analysis.Complex.Exponential
 public import Mathlib.Analysis.Normed.Algebra.MatrixExponential
 public import TauCeti.LinearAlgebra.Matrix.TwoStateGenerator
 
-import Mathlib.Analysis.SpecialFunctions.Exponential
-import Mathlib.Tactic.Field
-import TauCeti.Analysis.Normed.Algebra.Exponential.ScaledIdempotent
+import TauCeti.Analysis.Normed.Algebra.Exponential
 import TauCeti.Analysis.Normed.Algebra.NilpotentExponential
 
 /-!

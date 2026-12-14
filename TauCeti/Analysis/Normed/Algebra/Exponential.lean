@@ -39,6 +39,8 @@ Baker--Campbell--Hausdorff expansion.
   `exp (P * a) = P * exp a + 1 - P`.
 * `IsIdempotentElem.exp_smul`: for an idempotent `e`, `exp (z • e) = exp z • e + (1 - e)`; in
   particular `exp (2πi • e) = 1` (`IsIdempotentElem.exp_two_pi_I_smul`).
+* `NormedSpace.exp_smul_of_mul_self_eq_smul`: if `x * x = c • x` with `c ≠ 0`, then
+  `exp (z • x) = 1 + ((exp (c * z) - 1) / c) • x`.
 * `NormedSpace.exp_real_smul_one`: the exponential of a real scalar multiple of the unit.
 * `NormedSpace.contDiff_exp`: the exponential is smooth of every order, including analytic.
 * `NormedSpace.tendsto_exp_nhds_zero_nhds_one`: the exponential tends to `1` at the origin.
@@ -228,15 +230,34 @@ theorem _root_.IsIdempotentElem.exp_mul [NormedAlgebra ℚ 𝔸] [CompleteSpace 
 
 /-- The exponential of a scalar multiple of an idempotent `e` is the scalar exponential on the
 range of `e` and the identity on the range of `1 - e`: `exp (z • e) = exp z • e + (1 - e)`. -/
-theorem _root_.IsIdempotentElem.exp_smul {𝕂 : Type*} [RCLike 𝕂] [NormedAlgebra 𝕂 𝔸]
-    [CompleteSpace 𝔸] {e : 𝔸} (he : IsIdempotentElem e) (z : 𝕂) :
-    exp (z • e) = exp z • e + (1 - e) := by
-  let +nondep : NormedAlgebra ℚ 𝔸 := .restrictScalars ℚ 𝕂 𝔸
-  calc exp (z • e) = exp (e * algebraMap 𝕂 𝔸 z) := by rw [Algebra.smul_def, Algebra.commutes]
-    _ = e * exp (algebraMap 𝕂 𝔸 z) + 1 - e := he.exp_mul (Algebra.commutes z e).symm
-    _ = exp z • e + (1 - e) := by
-      rw [← algebraMap_exp_comm, Algebra.smul_def, Algebra.commutes]
-      abel
+theorem _root_.IsIdempotentElem.exp_smul {𝕂 : Type*} [NontriviallyNormedField 𝕂] [CharZero 𝕂]
+    [ContinuousSMul ℚ 𝕂] [CompleteSpace 𝕂] [NormedAlgebra 𝕂 𝔸] {e : 𝔸}
+    (he : IsIdempotentElem e) (z : 𝕂) : exp (z • e) = exp z • e + (1 - e) := by
+  have hf : (fun n : ℕ ↦ (n !⁻¹ : 𝕂) • (z • e) ^ n) = fun n ↦
+      ((n !⁻¹ : 𝕂) • z ^ n) • e + if n = 0 then 1 - e else 0 := by
+    funext n
+    rcases n with _ | n
+    · simp
+    · rw [smul_pow, he.pow_succ_eq, ite_eq_right n.succ_ne_zero, add_zero, smul_assoc]
+  rw [congrFun (exp_eq_tsum 𝕂) (z • e), hf,
+    (((exp_series_hasSum_exp' (𝕂 := 𝕂) z).smul_const e).add (hasSum_ite_eq 0 (1 - e))).tsum_eq]
+
+/-- If `x * x = c • x` for a nonzero scalar `c`, then
+`exp (z • x) = 1 + ((exp (c * z) - 1) / c) • x` for every scalar `z`. The element `c⁻¹ • x` is
+idempotent, so this is `IsIdempotentElem.exp_smul` at `c⁻¹ • x`, whose series argument follows
+`IsIdempotentElem.exp_mul`. -/
+theorem _root_.NormedSpace.exp_smul_of_mul_self_eq_smul {𝕂 : Type*} [NontriviallyNormedField 𝕂]
+    [CharZero 𝕂] [ContinuousSMul ℚ 𝕂] [CompleteSpace 𝕂] [NormedAlgebra 𝕂 𝔸] {x : 𝔸} {c : 𝕂}
+    (hc : c ≠ 0) (hx : x * x = c • x) (z : 𝕂) :
+    exp (z • x) = 1 + ((exp (c * z) - 1) / c) • x := by
+  have he : IsIdempotentElem (c⁻¹ • x) := by
+    rw [IsIdempotentElem, smul_mul_smul_comm, hx, smul_smul, inv_mul_cancel_right₀ hc]
+  have hzx : z • x = (c * z) • (c⁻¹ • x) := by
+    rw [smul_smul, mul_comm c z, mul_inv_cancel_right₀ hc]
+  have hcoef : ((exp (c * z) - 1) / c) • x = exp (c * z) • (c⁻¹ • x) - c⁻¹ • x := by
+    rw [div_eq_mul_inv, sub_mul, one_mul, sub_smul, smul_smul]
+  rw [hzx, he.exp_smul, hcoef]
+  abel
 
 /-- The exponential of `2πi` times an idempotent is `1`. -/
 theorem _root_.IsIdempotentElem.exp_two_pi_I_smul [NormedAlgebra ℂ 𝔸] [CompleteSpace 𝔸] {e : 𝔸}
