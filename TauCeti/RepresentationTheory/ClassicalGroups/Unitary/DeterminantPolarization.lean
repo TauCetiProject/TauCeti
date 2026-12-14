@@ -19,8 +19,9 @@ import TauCeti.RingTheory.MvPolynomial.RegularSequence
 
 Products of determinants of rectangular pairings with place-dependent row and column index types
 `n τ` and `p τ` are finite linear combinations of products of powers of determinants obtained from
-unitary frames (`TauCeti.exists_prod_det_mul_eq_sum_unitary`). The coefficients work after
-evaluation in any commutative complex algebra, so arbitrary rectangular test matrices may be
+unitary frames (`TauCeti.exists_prod_det_mul_eq_sum_unitary`). For each fixed universe, the same
+coefficients work after evaluation in every commutative complex algebra in that universe, so
+arbitrary rectangular test matrices may be
 replaced by unitary translates of a single coordinate frame.
 
 The proof deduces the identity from the polynomial-module unitary irreducibility of multi-place
@@ -97,8 +98,8 @@ public section
 /-- **Unitary polarization of determinant products.** Fix place-dependent embeddings
 `r τ : p τ ↪ n τ` of the column indices into the row indices. A product of determinants
 `det (A τ j * Y τ)` is a finite linear combination of products of powers of
-`det (((u τ).submatrix id (r τ))ᵀ * Y τ)`, with `u τ` unitary. The same coefficients work over
-every commutative complex algebra in any universe. -/
+`det (((u τ).submatrix id (r τ))ᵀ * Y τ)`, with `u τ` unitary. For each fixed universe, the same
+coefficients work over every commutative complex algebra in that universe. -/
 theorem exists_prod_det_mul_eq_sum_unitary.{u} {Φ : Type*} [Fintype Φ]
     {n p : Φ → Type*} [∀ τ, Fintype (n τ)] [∀ τ, DecidableEq (n τ)]
     [∀ τ, Fintype (p τ)] [∀ τ, DecidableEq (p τ)]
