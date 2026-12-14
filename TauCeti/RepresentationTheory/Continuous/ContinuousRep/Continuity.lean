@@ -301,8 +301,8 @@ end OpenSubgroup
 section OpenSubgroupModuleTopology
 
 variable {Γ A U : Type*} [Group Γ] [TopologicalSpace Γ] [IsTopologicalGroup Γ]
-  [Ring A] [TopologicalSpace A]
-  [AddCommGroup U] [Module A U] [TopologicalSpace U] [IsModuleTopology A U]
+  [Semiring A] [TopologicalSpace A]
+  [AddCommMonoid U] [Module A U] [TopologicalSpace U] [IsModuleTopology A U]
 
 /-- Constructs a `ContinuousRep` from an algebraic representation `ρ` on a module carrying its
 `A`-module topology (`IsModuleTopology A U`) whose restriction to an open subgroup `H` agrees with
