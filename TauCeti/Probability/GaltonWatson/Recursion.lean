@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.GaltonWatson.Immigration
-public import Mathlib.Probability.Independence.InfinitePi
 import TauCeti.Probability.Independence.Basic
 import TauCeti.Probability.Independence.DisjointBlocks
 import TauCeti.Probability.Independence.Prod
@@ -51,14 +50,14 @@ recursion realizes the Galton–Watson process itself.
 * `TauCeti.Probability.le_gwRecursion_succ`: generation `n + 1` contains the `y n` immigrants.
 * `TauCeti.Probability.gwRecursion_const`: with `c` children per individual and `b` immigrants
   per generation, generation `n` has `a c ^ n + b (1 + c + ⋯ + c ^ (n - 1))` individuals.
-* `TauCeti.Probability.hasLaw_gwRecursion`: for independent counts with laws `ν` and `ρ`, the
-  path of the recursion has the law of the chain with kernel `ν.immigrationKernel ρ` started at
-  `a`.
-* `TauCeti.Probability.isGaltonWatsonImmigration_gwRecursion`,
-  `TauCeti.Probability.isGaltonWatson_gwRecursion`: started from no individuals the recursion is a
-  Galton–Watson process with immigration, and without immigration, started from one individual, it
-  is a Galton–Watson process.
-* `TauCeti.Probability.hasLaw_gwRecursion_prod_infinitePi`: the realization on the product of the
+* `ProbabilityTheory.iIndepFun.hasLaw_gwRecursion`: for independent counts with laws `ν` and
+  `ρ`, the path of the recursion has the law of the chain with kernel `ν.immigrationKernel ρ`
+  started at `a`.
+* `ProbabilityTheory.iIndepFun.isGaltonWatsonImmigration_gwRecursion`,
+  `ProbabilityTheory.iIndepFun.isGaltonWatson_gwRecursion`: started from no individuals the
+  recursion is a Galton–Watson process with immigration, and without immigration, started from
+  one individual, it is a Galton–Watson process.
+* `MeasureTheory.Measure.hasLaw_gwRecursion_prod_infinitePi`: the realization on the product of the
   space of offspring arrays and the space of immigration sequences.
 
 ## Implementation notes
@@ -194,12 +193,7 @@ private theorem hasLaw_gwRecursion_of_iIndepFun_prodMk {V : ℕ → Ω → (ℕ 
   have hseq' : HasLaw (fun ω n => V (n + 1) ω) (Measure.infinitePi fun _ : ℕ => β) μ :=
     (hindep.precomp Nat.succ_injective).hasLaw_infinitePi (fun n => hlaw (n + 1))
       (measurable_pi_iff.2 fun n => hV (n + 1)).aemeasurable
-  have hΨlaw : HasLaw Ψ ((Measure.infinitePi fun _ : ℕ => β).map Ψ)
-      (Measure.infinitePi fun _ : ℕ => β) := hasLaw_map hΨ.aemeasurable
-  have hmap : markovChainLaw (Measure.dirac a) (ν.immigrationKernel ρ) =
-      (Measure.infinitePi fun _ : ℕ => β).map Ψ :=
-    hshift.map_eq.symm.trans (hΨlaw.comp hseq').map_eq
-  exact hmap ▸ hΨlaw.comp hseq
+  exact HasLaw.comp_of_hasLaw_comp hΨ.aemeasurable hseq' hseq hshift
 
 /-- The path law of the recursion driven by measurable independent counts. -/
 private theorem hasLaw_gwRecursion_of_measurable {L : ℕ → ℕ → Ω → ℕ} {Y : ℕ → Ω → ℕ}
@@ -242,20 +236,22 @@ and the immigration counts `Y n` be random variables that are all mutually indep
 offspring counts with law `ν` and the immigration counts with law `ρ`. Then the path of the
 recursion started from `a` individuals has the law of the Markov chain with kernel
 `ν.immigrationKernel ρ` started at `a`. -/
-theorem hasLaw_gwRecursion {L : ℕ → ℕ → Ω → ℕ} {Y : ℕ → Ω → ℕ}
+theorem _root_.ProbabilityTheory.iIndepFun.hasLaw_gwRecursion
+    {L : ℕ → ℕ → Ω → ℕ} {Y : ℕ → Ω → ℕ}
     (hindep : iIndepFun (Sum.elim (fun p : ℕ × ℕ => L p.1 p.2) Y) μ)
     (hL : ∀ n i, HasLaw (L n i) ν μ) (hY : ∀ n, HasLaw (Y n) ρ μ) (a : ℕ) :
     HasLaw (fun ω => gwRecursion (fun n i => L n i ω) (fun n => Y n ω) a)
       (markovChainLaw (Measure.dirac a) (ν.immigrationKernel ρ)) μ := by
   -- Replace the counts by measurable versions; almost surely none of them changes.
-  let L' (n i : ℕ) : Ω → ℕ := (hL n i).aemeasurable.mk (L n i)
-  let Y' (n : ℕ) : Ω → ℕ := (hY n).aemeasurable.mk (Y n)
-  have hLL' (n i : ℕ) : L n i =ᵐ[μ] L' n i := (hL n i).aemeasurable.ae_eq_mk
-  have hYY' (n : ℕ) : Y n =ᵐ[μ] Y' n := (hY n).aemeasurable.ae_eq_mk
-  have hindep' : iIndepFun (Sum.elim (fun p : ℕ × ℕ => L' p.1 p.2) Y') μ :=
-    hindep.congr (Sum.rec (fun p => hLL' p.1 p.2) hYY')
-  refine (hasLaw_gwRecursion_of_measurable (fun n i => (hL n i).aemeasurable.measurable_mk)
-    (fun n => (hY n).aemeasurable.measurable_mk) hindep'
+  obtain ⟨Z, hZm, hZ, -, hindep'⟩ := hindep.exists_measurable_ae_eq (s := Set.univ)
+    (by rintro (p | n) -; exacts [(hL p.1 p.2).aemeasurable, (hY n).aemeasurable]) 0
+  have hLL' (n i : ℕ) : L n i =ᵐ[μ] Z (.inl (n, i)) := hZ (.inl (n, i)) trivial
+  have hYY' (n : ℕ) : Y n =ᵐ[μ] Z (.inr n) := hZ (.inr n) trivial
+  have hel : Sum.elim (fun p : ℕ × ℕ => Z (.inl p)) (fun n => Z (.inr n)) = Z := by
+    funext s
+    rcases s with p | n <;> rfl
+  refine (hasLaw_gwRecursion_of_measurable (L := fun n i => Z (.inl (n, i)))
+    (Y := fun n => Z (.inr n)) (fun n i => hZm _) (fun n => hZm _) (hel ▸ hindep')
     (fun n i => (hL n i).congr (hLL' n i).symm) (fun n => (hY n).congr (hYY' n).symm) a).congr ?_
   filter_upwards [ae_all_iff.2 fun n => ae_all_iff.2 (hLL' n), ae_all_iff.2 hYY'] with ω hLω hYω
   exact congrArg₂ (gwRecursion · · a) (funext₂ hLω) (funext hYω)
@@ -263,16 +259,17 @@ theorem hasLaw_gwRecursion {L : ℕ → ℕ → Ω → ℕ} {Y : ℕ → Ω → 
 /-- The recursion started from no individuals, driven by independent offspring counts with law
 `ν` and independent immigration counts with law `ρ`, is a Galton–Watson process with
 immigration. -/
-theorem isGaltonWatsonImmigration_gwRecursion {L : ℕ → ℕ → Ω → ℕ} {Y : ℕ → Ω → ℕ}
+theorem _root_.ProbabilityTheory.iIndepFun.isGaltonWatsonImmigration_gwRecursion
+    {L : ℕ → ℕ → Ω → ℕ} {Y : ℕ → Ω → ℕ}
     (hindep : iIndepFun (Sum.elim (fun p : ℕ × ℕ => L p.1 p.2) Y) μ)
     (hL : ∀ n i, HasLaw (L n i) ν μ) (hY : ∀ n, HasLaw (Y n) ρ μ) :
     ν.IsGaltonWatsonImmigration ρ
       (fun n ω => gwRecursion (fun k i => L k i ω) (fun k => Y k ω) 0 n) μ :=
-  Measure.isGaltonWatsonImmigration_iff.2 (hasLaw_gwRecursion hindep hL hY 0)
+  Measure.isGaltonWatsonImmigration_iff.2 (hindep.hasLaw_gwRecursion hL hY 0)
 
 /-- The recursion without immigration started from one individual, driven by independent
 offspring counts with law `ν`, is a Galton–Watson process. -/
-theorem isGaltonWatson_gwRecursion {L : ℕ → ℕ → Ω → ℕ}
+theorem _root_.ProbabilityTheory.iIndepFun.isGaltonWatson_gwRecursion {L : ℕ → ℕ → Ω → ℕ}
     (hindep : iIndepFun (fun p : ℕ × ℕ => L p.1 p.2) μ) (hL : ∀ n i, HasLaw (L n i) ν μ) :
     ν.IsGaltonWatson (fun n ω => gwRecursion (fun k i => L k i ω) 0 1 n) μ := by
   have := hindep.isProbabilityMeasure
@@ -284,7 +281,7 @@ theorem isGaltonWatson_gwRecursion {L : ℕ → ℕ → Ω → ℕ}
     · rintro (p | n) hs
       · exact absurd ⟨p, rfl⟩ hs
       · exact ⟨0, .rfl⟩
-  have h := hasLaw_gwRecursion (ρ := Measure.dirac 0) hindep' hL
+  have h := hindep'.hasLaw_gwRecursion (ρ := Measure.dirac 0) hL
     (fun _ => hasLaw_dirac_of_ae_eq .rfl) 1
   simp only [Measure.immigrationKernel_dirac_zero] at h
   exact Measure.isGaltonWatson_iff.2 h
@@ -293,15 +290,15 @@ theorem isGaltonWatson_gwRecursion {L : ℕ → ℕ → Ω → ℕ}
 the product law of `ν`, and the space of immigration sequences, with the product law of `ρ`, the
 path of the recursion started from `a` individuals has the law of the Markov chain with kernel
 `ν.immigrationKernel ρ` started at `a`. -/
-theorem hasLaw_gwRecursion_prod_infinitePi (ν ρ : Measure ℕ) [IsProbabilityMeasure ν]
-    [IsProbabilityMeasure ρ] (a : ℕ) :
+theorem _root_.MeasureTheory.Measure.hasLaw_gwRecursion_prod_infinitePi (ν ρ : Measure ℕ)
+    [IsProbabilityMeasure ν] [IsProbabilityMeasure ρ] (a : ℕ) :
     HasLaw (fun p : (ℕ → ℕ → ℕ) × (ℕ → ℕ) => gwRecursion p.1 p.2 a)
       (markovChainLaw (Measure.dirac a) (ν.immigrationKernel ρ))
       ((Measure.infinitePi fun _ : ℕ => Measure.infinitePi fun _ : ℕ => ν).prod
         (Measure.infinitePi fun _ : ℕ => ρ)) := by
-  refine hasLaw_gwRecursion (L := fun n i (p : (ℕ → ℕ → ℕ) × (ℕ → ℕ)) => p.1 n i)
+  refine iIndepFun.hasLaw_gwRecursion (L := fun n i (p : (ℕ → ℕ → ℕ) × (ℕ → ℕ)) => p.1 n i)
     (Y := fun n p => p.2 n) ?_ ?_ ?_ a
-  · exact iIndepFun_sumElim_prod
+  · exact iIndepFun.sumElim_prod
       (iIndepFun_uncurry_infinitePi' (X := fun _ _ => (id : ℕ → ℕ)) (fun _ _ : ℕ => ν)
         fun _ _ => measurable_id)
       (iIndepFun_infinitePi (P := fun _ : ℕ => ρ) (X := fun _ => (id : ℕ → ℕ))

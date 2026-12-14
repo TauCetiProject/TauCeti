@@ -22,7 +22,7 @@ probability space, is seen to be driven by one independent family on the product
 
 ## Main results
 
-* `TauCeti.Probability.iIndepFun_sumElim_prod`: the family `Sum.elim` of an independent family on
+* `ProbabilityTheory.iIndepFun.sumElim_prod`: the family `Sum.elim` of an independent family on
   the first factor and an independent family on the second factor is independent for the product
   measure.
 -/
@@ -31,7 +31,7 @@ public section
 
 open MeasureTheory ProbabilityTheory
 
-namespace TauCeti.Probability
+namespace ProbabilityTheory.iIndepFun
 
 variable {Ω Ω' ι κ E : Type*} {mΩ : MeasurableSpace Ω} {mΩ' : MeasurableSpace Ω'}
   {mE : MeasurableSpace E} {P : Measure Ω} {P' : Measure Ω'} {X : ι → Ω → E} {Y : κ → Ω' → E}
@@ -40,7 +40,7 @@ variable {Ω Ω' ι κ E : Type*} {mΩ : MeasurableSpace Ω} {mΩ' : MeasurableS
 probability space `Ω'` give one independent family on `Ω × Ω'` with the product measure, indexed
 by the disjoint union of the two index types: the member at `Sum.inl i` is `X i` of the first
 coordinate, and the member at `Sum.inr j` is `Y j` of the second coordinate. -/
-theorem iIndepFun_sumElim_prod (hX : iIndepFun X P) (hY : iIndepFun Y P') :
+theorem sumElim_prod (hX : iIndepFun X P) (hY : iIndepFun Y P') :
     iIndepFun (Sum.elim (fun i (ω : Ω × Ω') => X i ω.1) (fun j ω => Y j ω.2)) (P.prod P') := by
   have := hX.isProbabilityMeasure
   have := hY.isProbabilityMeasure
@@ -52,18 +52,13 @@ theorem iIndepFun_sumElim_prod (hX : iIndepFun X P) (hY : iIndepFun Y P') :
       (⋂ i ∈ S.toLeft, X i ⁻¹' A (.inl i)) ×ˢ (⋂ j ∈ S.toRight, Y j ⁻¹' A (.inr j)) := by
     ext ω
     simp only [Set.mem_iInter, Set.mem_preimage, Set.mem_prod, Finset.mem_toLeft,
-      Finset.mem_toRight]
-    refine ⟨fun h => ⟨fun i hi => h (.inl i) hi, fun j hj => h (.inr j) hj⟩, ?_⟩
-    rintro ⟨h₁, h₂⟩ (i | j) hs
-    exacts [h₁ i hs, h₂ j hs]
+      Finset.mem_toRight, Sum.forall, Sum.elim_inl, Sum.elim_inr]
   have hleft (i : ι) : (fun ω : Ω × Ω' => X i ω.1) ⁻¹' A (.inl i) =
-      (X i ⁻¹' A (.inl i)) ×ˢ Set.univ := by
-    ext ω
-    simp
+      (X i ⁻¹' A (.inl i)) ×ˢ Set.univ :=
+    (Set.prod_univ (s := X i ⁻¹' A (.inl i))).symm
   have hright (j : κ) : (fun ω : Ω × Ω' => Y j ω.2) ⁻¹' A (.inr j) =
-      Set.univ ×ˢ (Y j ⁻¹' A (.inr j)) := by
-    ext ω
-    simp
+      Set.univ ×ˢ (Y j ⁻¹' A (.inr j)) :=
+    (Set.univ_prod (t := Y j ⁻¹' A (.inr j))).symm
   rw [hrect, Measure.prod_prod,
     hX.measure_inter_preimage_eq_mul S.toLeft fun i hi => hA _ (Finset.mem_toLeft.1 hi),
     hY.measure_inter_preimage_eq_mul S.toRight fun j hj => hA _ (Finset.mem_toRight.1 hj),
@@ -71,4 +66,4 @@ theorem iIndepFun_sumElim_prod (hX : iIndepFun X P) (hY : iIndepFun Y P') :
   simp only [Sum.elim_inl, Sum.elim_inr, hleft, hright, Measure.prod_prod, measure_univ, mul_one,
     one_mul]
 
-end TauCeti.Probability
+end ProbabilityTheory.iIndepFun
