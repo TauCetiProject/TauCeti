@@ -169,18 +169,18 @@ theorem abs_sum_add_sub_le {ι : Type*} [Fintype ι] {a b θ : ι → ℝ} {c y 
     (hθ₀ : |θ₀| ≤ g) (hθ : ∀ p, |θ p| ≤ g)
     (heq : y * (1 + θ₀) = c - ∑ p, a p * b p * (1 + θ p)) :
     |∑ p, a p * b p + y - c| ≤ g * (∑ p, |a p| * |b p| + |y|) := by
-  have hc : ∑ p, a p * b p + y - c = -(y * θ₀) - ∑ p, a p * b p * θ p := by
-    have : ∑ p, a p * b p * (1 + θ p) = ∑ p, a p * b p + ∑ p, a p * b p * θ p := by
-      rw [← Finset.sum_add_distrib]
-      exact Finset.sum_congr rfl fun p _ ↦ by ring
+  have hc : ∑ p, a p * b p + y - c =
+      (∑ p, a p * b p - ∑ p, (1 + θ p) * (a p * b p)) - y * θ₀ := by
+    have : ∑ p, (1 + θ p) * (a p * b p) = ∑ p, a p * b p * (1 + θ p) :=
+      Finset.sum_congr rfl fun p _ ↦ by ring
     linarith
-  rw [hc, mul_add, Finset.mul_sum]
-  refine (abs_sub _ _).trans ?_
-  rw [abs_neg, abs_mul, add_comm]
-  refine add_le_add ((Finset.abs_sum_le_sum_abs _ _).trans (Finset.sum_le_sum fun p _ ↦ ?_))
-    (by rw [mul_comm]; exact mul_le_mul_of_nonneg_right hθ₀ (abs_nonneg _))
-  rw [abs_mul, abs_mul, mul_comm g]
-  exact mul_le_mul_of_nonneg_left (hθ p) (by positivity)
+  have hsum := abs_sum_sub_sum_one_add_mul_le (f := fun p ↦ a p * b p) Finset.univ
+    fun p _ ↦ hθ p
+  simp only [abs_mul] at hsum
+  rw [hc, mul_add]
+  refine (abs_sub _ _).trans (add_le_add hsum ?_)
+  rw [abs_mul, mul_comm]
+  exact mul_le_mul_of_nonneg_right hθ₀ (abs_nonneg _)
 
 /-- If the products `aₚ bₚ` vanish for `p > k` and
 `aₖ bₖ (1 + θ₀) = c - ∑_{p<k} aₚ bₚ (1 + θₚ)` with all `|θ| ≤ g`, then
