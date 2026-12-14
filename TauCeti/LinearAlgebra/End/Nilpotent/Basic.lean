@@ -66,9 +66,8 @@ theorem pow_eq_zero_of_ker_pow_succ_le {f : End R M} (hf : IsNilpotent f) {ℓ :
     | succ j ih =>
       intro x hx
       have := @h ((f ^ j) x) (by
-        rwa [LinearMap.mem_ker, ← mul_apply_eq_comp, ← pow_add, add_right_comm, add_assoc])
-      rw [LinearMap.mem_ker, ← mul_apply_eq_comp, ← pow_add] at this
-      exact ih this
+        simpa [← mul_apply_eq_comp, ← pow_add, add_assoc, add_comm, add_left_comm] using hx)
+      exact ih (by simpa [← mul_apply_eq_comp, ← pow_add, add_comm] using this)
   ext x
   exact hle k (by simp [pow_add, hk])
 

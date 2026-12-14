@@ -249,7 +249,8 @@ private theorem exists_injective_of_leftInverse [Finite m]
   -- The projection `1 - u L` onto `ker L`.
   let p : (Fin (ℓ + 1) × m → K) →ₗ[K] LinearMap.ker L :=
     (LinearMap.id - u ∘ₗ L).codRestrict _ fun x ↦ by simp [hLu]
-  have hp (x : Fin (ℓ + 1) × m → K) : (p x : Fin (ℓ + 1) × m → K) = x - u (L x) := rfl
+  have hp (x : Fin (ℓ + 1) × m → K) : (p x : Fin (ℓ + 1) × m → K) = x - u (L x) := by
+    simp [p, LinearMap.codRestrict_apply]
   let Φ := s ∘ₗ L + (LinearMap.ker π).subtype ∘ₗ σ.toLinearMap ∘ₗ p
   have hπΦ (x : Fin (ℓ + 1) × m → K) : π (Φ x) = L x := by
     have := (σ (p x)).property
@@ -278,7 +279,7 @@ private theorem isOneFull_of_forall_mulVec_eq_zero
       (Submodule.mem_dualAnnihilator _).mpr fun v hv ↦ h v hv a
     rw [← LinearMap.range_dualMap_eq_dualAnnihilator_ker] at hmem
     obtain ⟨φ, hφ⟩ := hmem
-    exact ⟨φ, hφ⟩
+    exact ⟨φ, by rwa [LinearMap.dualMap_apply'] at hφ⟩
   choose φ hφ using hφ
   let L : (Fin (ℓ + 1) × m → K) →ₗ[K] m → K := LinearMap.pi φ
   have hLM (v : Fin (ℓ + 1) × m → K) (a : m) : L (M *ᵥ v) a = v (0, a) :=
