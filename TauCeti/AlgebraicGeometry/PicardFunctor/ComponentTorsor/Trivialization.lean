@@ -15,7 +15,8 @@ Let `f : X ⟶ S` be a smooth proper geometrically connected family of curves, f
 projective geometrically connected curve over a field `k` with `S = Spec k`, possibly without a
 rational point, and suppose that the degree-`d` component `Picᵈ_{X/S}` and the degree-zero component
 `Pic⁰_{X/S}` of its relative Picard fppf sheaf are representable. Then `Picᵈ_{X/S}` is a
-`Pic⁰_{X/S}`-torsor (`isTorsor_picardComponent`). This file makes two consequences explicit.
+`Pic⁰_{X/S}`-torsor (`isTorsor_picardComponent`). This file constructs the trivialisation by a
+section.
 
 * **A section trivialises `Picᵈ_{X/S}`.** A section `x` of `Picᵈ_{X/S}` over `S`, an `S`-rational
   divisor class of degree `d`, gives the isomorphism `a ↦ a + x` from `Pic⁰_{X/S}` onto
@@ -25,23 +26,13 @@ rational point, and suppose that the degree-`d` component `Picᵈ_{X/S}` and the
   when the period of `f` divides `d` (`exists_isModHom_iso_picardComponent_iff`); this is the
   geometric counterpart of the vanishing of its class in `Sheaf.NonabelianH1`
   (`mk_toTorsor_picardComponent_eq_one_iff`).
-* **`Picᵈ_{X/S}` looks like `Pic⁰_{X/S}` fppf-locally on `S`.** Over an fppf covering of `S` on
-  which `Picᵈ_{X/S}` has a section, it is isomorphic to `Pic⁰_{X/S}`, so every property of
-  morphisms that is stable under base change and descends along fppf coverings passes from the
-  structure morphism of `Pic⁰_{X/S}` to that of `Picᵈ_{X/S}` (`MorphismProperty.of_isTorsor`).
-  In particular `Picᵈ_{X/S}` is proper over `S` when `Pic⁰_{X/S}` is
-  (`isProper_picardComponent`), and smooth over `S` when `Pic⁰_{X/S}` is
-  (`smooth_picardComponent`), with no section of `f` and no section of `Picᵈ_{X/S}`.
 
 ## Main declarations
 
 * `TauCeti.AlgebraicGeometry.picardComponentTrivialization`: the isomorphism
   `Pic⁰_{X/S} ≅ Picᵈ_{X/S}`, `a ↦ a + x`, of a section `x` of `Picᵈ_{X/S}`;
 * `TauCeti.AlgebraicGeometry.exists_isModHom_iso_picardComponent_iff`: `Picᵈ_{X/S}` is
-  isomorphic to `Pic⁰_{X/S}` as a `Pic⁰_{X/S}`-torsor exactly when the period divides `d`;
-* `TauCeti.AlgebraicGeometry.isProper_picardComponent`,
-  `TauCeti.AlgebraicGeometry.smooth_picardComponent`: `Picᵈ_{X/S}` is proper, respectively smooth,
-  over `S` when `Pic⁰_{X/S}` is.
+  isomorphic to `Pic⁰_{X/S}` as a `Pic⁰_{X/S}`-torsor exactly when the period divides `d`.
 
 ## References
 
@@ -107,9 +98,10 @@ to `x`. Not `@[simp]`: `simp` unfolds the unit section `η` of `Pic⁰_{X/S}` th
 representation, after which the left-hand side no longer matches. -/
 theorem one_comp_picardComponentTrivialization_hom :
     η[picardComponent f 0] ≫ (picardComponentTrivialization x).hom = x := by
-  rw [picardComponentTrivialization_hom, comp_orbitMap, toUnit_unique (toUnit _) (𝟙 _),
-    Category.id_comp, ← Category.id_comp η[picardComponent f 0],
-    ← toUnit_unique (toUnit _) (𝟙 _), ← Hom.one_def, one_smul]
+  have hunit : η[picardComponent f 0] = (1 : 𝟙_ (Over S) ⟶ picardComponent f 0) := by
+    simp only [Hom.one_def, toUnit_unit, Category.id_comp]
+  simp only [picardComponentTrivialization_hom, comp_orbitMap, hunit, toUnit_unit,
+    Category.id_comp, one_smul]
 
 end Trivialization
 
@@ -121,27 +113,13 @@ unit section to a section. -/
 theorem exists_isModHom_iso_picardComponent_iff :
     (∃ e : picardComponent f 0 ≅ picardComponent f d, IsModHom (picardComponent f 0) e.hom) ↔
       (curvePeriod f : ℤ) ∣ d := by
-  rw [← exists_section_picardComponent_iff]
-  constructor
-  · rintro ⟨e, -⟩
-    exact ⟨(η[picardComponent f 0] ≫ e.hom).left, Over.w (η[picardComponent f 0] ≫ e.hom)⟩
-  · rintro ⟨s, hs⟩
-    let x : 𝟙_ (Over S) ⟶ picardComponent f d := Over.homMk s hs
-    exact ⟨picardComponentTrivialization x, inferInstance⟩
-
-/-! ### Properties inherited from `Pic⁰` -/
-
-/-- **`Picᵈ_{X/S}` is proper when `Pic⁰_{X/S}` is**, as every torsor under a proper group scheme
-is. No section of `f` and no section of `Picᵈ_{X/S}` is needed. -/
-theorem isProper_picardComponent [IsProper (picardComponent f 0).hom] :
-    IsProper (picardComponent f d).hom :=
-  GroupScheme.isProper_of_isTorsor (isTorsor_picardComponent f d)
-
-/-- **`Picᵈ_{X/S}` is smooth when `Pic⁰_{X/S}` is**, as every torsor under a smooth group scheme
-is. No section of `f` and no section of `Picᵈ_{X/S}` is needed. -/
-theorem smooth_picardComponent [Smooth (picardComponent f 0).hom] :
-    Smooth (picardComponent f d).hom :=
-  GroupScheme.smooth_of_isTorsor (isTorsor_picardComponent f d)
+  have hregular : (inferInstance : ModObj (picardComponent f 0) (picardComponent f 0)) =
+      ModObj.regular (picardComponent f 0) :=
+    ModObj.ext _ _ (picardComponentSMul_zero f)
+  have h := (isTorsor_picardComponent f d).exists_iso_isModHom_iff
+  rw [← hregular] at h
+  rw [h, ← exists_section_picardComponent_iff]
+  exact ⟨fun ⟨x⟩ ↦ ⟨x.left, Over.w x⟩, fun ⟨s, hs⟩ ↦ ⟨Over.homMk s hs⟩⟩
 
 end
 
