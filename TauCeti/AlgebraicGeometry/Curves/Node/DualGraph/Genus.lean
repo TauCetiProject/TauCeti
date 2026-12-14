@@ -25,10 +25,6 @@ dimension `δ = dim_K Γ(X, Q)` of its global sections is the total `δ`-invaria
 
 This file proves:
 
-* `AlgebraicGeometry.Scheme.finiteDimensional_cohomology_trivial_of_prestableFamily`: the
-  cohomology `Hⁿ(X, 𝒪_X)` of a prestable curve over any field is finite-dimensional, so that the
-  genus `X.genus K = dim_K H¹(X, 𝒪_X)` of a possibly reducible prestable curve is defined. This
-  is finiteness of coherent cohomology on the proper scheme `X`.
 * `AlgebraicGeometry.Scheme.genus_add_card_vertex_dualGraph`: over an algebraically closed
   field, the **genus formula with `δ`-invariant**
 
@@ -70,14 +66,6 @@ variable (K) in
 through the blowup morphism. -/
 private abbrev blowupOver : (X.singularLocus K).blowup.Over (Spec (.of K)) :=
   ⟨(X.singularLocus K).blowupToBase ≫ X ↘ Spec (.of K)⟩
-
-/-- **The cohomology of the structure sheaf of a prestable curve is finite-dimensional**, over any
-field and whether or not the curve is irreducible, so that its arithmetic genus
-`X.genus K = dim_K H¹(X, 𝒪_X)` is defined. A prestable curve is proper, so this is finiteness of
-coherent cohomology on proper schemes. -/
-instance finiteDimensional_cohomology_trivial_of_prestableFamily (n : ℕ) :
-    FiniteDimensional K (Cohomology (InvertibleSheaf.trivial X).obj n) :=
-  Modules.finite_cohomology_of_isProper K (InvertibleSheaf.trivial X).obj n
 
 variable {ι : Type v} (p : ι → (X ↘ Spec (.of K)).smoothLocus)
 
