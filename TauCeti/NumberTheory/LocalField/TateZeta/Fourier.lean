@@ -152,7 +152,10 @@ theorem dualMap_fourierCompactlySupported_normalizedZetaFunctional_mem_eigendist
   have h := (dualMap_fourierCompactlySupported_mem_eigendistributions_iff hψ h1).2
     (normalizedZetaFunctional_mem_eigendistributions ν (1 - s) ω⁻¹)
   -- `ω₁ = ω_{1 - s} ω_s`, so `(ω⁻¹ ω_{1 - s})⁻¹ ω₁ = ω ω_s`.
-  rw [← sub_add_cancel 1 s, normalizedAbsCpowCharacter_add, add_sub_cancel_right] at h
+  have hω₁ : normalizedAbsCpowCharacter K 1 =
+      normalizedAbsCpowCharacter K (1 - s) * normalizedAbsCpowCharacter K s := by
+    rw [← normalizedAbsCpowCharacter_add, sub_add_cancel]
+  rw [hω₁] at h
   convert h using 2
   ext x
   simp only [MonoidHom.coe_ofClass, MonoidHom.mul_apply, MonoidHom.inv_apply, mul_apply,
