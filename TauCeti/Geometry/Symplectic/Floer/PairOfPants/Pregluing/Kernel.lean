@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Pregluing.Linearization
+import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Chart.FloerOperator
 import TauCeti.Geometry.Symplectic.Floer.Translation.Sobolev
 import TauCeti.MeasureTheory.Function.Holder
 
@@ -318,7 +319,7 @@ theorem eventually_forall_projKerOfRightInverse_endPreglue_bijective_preglueEnd
       hT₀ hJeq hKs hKt hK hx hxp hu hF hv hvp hvF hvB hκ hux' hdux' hvx' hdvx' hM
   exact eventually_forall_projKerOfRightInverse_endPreglue_bijective_of_glued ω q hJq
     (Hv := fun p ↦ positiveEndHamiltonian H q p.2)
-    ((contDiff_uncurry_positiveEndHamiltonian hHs).comp ((contDiff_fst.snd).prodMk contDiff_snd))
+    (contDiff_uncurry_positiveEndHamiltonian_snd hHs)
     hv hvB hM hMG hNG (Ks' := fun _ ↦ Ks) (Kt' := fun _ ↦ Kt) (w := preglueEnd q x u v) hglued
     hQu hQv C₁
 

@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Chart.FloerOperator
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Pregluing.DetLine
 import TauCeti.Analysis.Normed.Operator.Prod
 import TauCeti.Analysis.Sobolev.Conformal.BandChart.Gluing
@@ -294,7 +295,7 @@ theorem eventually_forall_endGluingKerMap_bijective_preglueEnd
       hT₀ hJeq hKs hKt hK hx hxp hu hF hv hvp hvF hvB hκ hux' hdux' hvx' hdvx' hM
   exact eventually_forall_endGluingKerMap_bijective_of_glued ω q hJq
     (Hv := fun p ↦ positiveEndHamiltonian H q p.2)
-    ((contDiff_uncurry_positiveEndHamiltonian hHs).comp ((contDiff_fst.snd).prodMk contDiff_snd))
+    (contDiff_uncurry_positiveEndHamiltonian_snd hHs)
     hv hvB hM hMG hNG (Ks' := fun _ ↦ Ks) (Kt' := fun _ ↦ Kt) (w := preglueEnd q x u v) hglued
     hι₁ hι₂ hQ₁ hQ₂ C₁
 
@@ -631,18 +632,16 @@ theorem eventually_exists_pos_floerCylinderEndGluingDetLineEquiv_preglueEnd_appl
             (fun _ _ ↦ 0) (fun p ↦ positiveEndHamiltonian H q p.2) v ζ)).comp
           (CylinderSobolev.H1 V).subtypeL).coprod ι₂')) t,
             ω.floerCylinderEndGluingDetLineEquiv q (Hv := fun p ↦ positiveEndHamiltonian H q p.2)
-                ((contDiff_uncurry_positiveEndHamiltonian hHs).comp
-                  ((contDiff_fst.snd).prodMk contDiff_snd)) hJq hv hvB hQ' hA₁' hA₂' h' t =
+                (contDiff_uncurry_positiveEndHamiltonian_snd hHs) hJq hv hvB hQ' hA₁' hA₂' h' t =
               c • ω.floerCylinderEndGluingDetLineEquiv q
                 (Hv := fun p ↦ positiveEndHamiltonian H q p.2)
-                ((contDiff_uncurry_positiveEndHamiltonian hHs).comp
-                  ((contDiff_fst.snd).prodMk contDiff_snd)) hJq hv hvB hQ hA₁ hA₂ h t := by
+                (contDiff_uncurry_positiveEndHamiltonian_snd hHs) hJq hv hvB hQ hA₁ hA₂ h t := by
   obtain ⟨-, hMG, hNG, hglued⟩ :=
     exists_forall_pos_eventually_floerConformalJetCoeff_preglueEnd_glued ω hH q hHs hJq hJqp hJ
       hT₀ hJeq hKs hKt hK hx hxp hu hF hv hvp hvF hvB hκ hux' hdux' hvx' hdvx' hM
   exact eventually_exists_pos_floerCylinderEndGluingDetLineEquiv_apply_eq_smul_of_glued ω q hJq
     (Hv := fun p ↦ positiveEndHamiltonian H q p.2)
-    ((contDiff_uncurry_positiveEndHamiltonian hHs).comp ((contDiff_fst.snd).prodMk contDiff_snd))
+    (contDiff_uncurry_positiveEndHamiltonian_snd hHs)
     hv hvB hM hMG hNG (Ks' := fun _ ↦ Ks) (Kt' := fun _ ↦ Kt) (w := preglueEnd q x u v) hglued
     hι₁ hι₂ hQ₁ hQ₂ hι₁' hι₂' hQ₁' hQ₂' C₁
 
@@ -855,13 +854,11 @@ theorem eventually_forall_exists_pos_preglueEndDetLineEquiv_apply_eq_smul
         ∀ h h',
           ∃ c : ℝ, 0 < c ∧ ∀ t,
             preglueEndDetLineEquiv ω q (Hv := fun p ↦ positiveEndHamiltonian H q p.2)
-                ((contDiff_uncurry_positiveEndHamiltonian hHs).comp
-                  ((contDiff_fst.snd).prodMk contDiff_snd)) hJq (J := J) (Ks := Ks)
+                (contDiff_uncurry_positiveEndHamiltonian_snd hHs) hJq (J := J) (Ks := Ks)
                 (Kt := Kt) (u := u) hv hvB (rightInverse_of_comp hQu).surjective
                 (rightInverse_of_comp hQv).surjective R hQ' h' t =
               c • preglueEndDetLineEquiv ω q (Hv := fun p ↦ positiveEndHamiltonian H q p.2)
-                ((contDiff_uncurry_positiveEndHamiltonian hHs).comp
-                  ((contDiff_fst.snd).prodMk contDiff_snd)) hJq (J := J) (Ks := Ks)
+                (contDiff_uncurry_positiveEndHamiltonian_snd hHs) hJq (J := J) (Ks := Ks)
                 (Kt := Kt) (u := u) hv hvB (rightInverse_of_comp hQu).surjective
                 (rightInverse_of_comp hQv).surjective R hQ h t := by
   obtain ⟨-, hMG, hNG, hglued⟩ :=
@@ -869,7 +866,7 @@ theorem eventually_forall_exists_pos_preglueEndDetLineEquiv_apply_eq_smul
       hT₀ hJeq hKs hKt hK hx hxp hu hF hv hvp hvF hvB hκ hux' hdux' hvx' hdvx' hM
   exact eventually_forall_exists_pos_preglueEndDetLineEquiv_apply_eq_smul_of_glued ω q hJq
     (Hv := fun p ↦ positiveEndHamiltonian H q p.2)
-    ((contDiff_uncurry_positiveEndHamiltonian hHs).comp ((contDiff_fst.snd).prodMk contDiff_snd))
+    (contDiff_uncurry_positiveEndHamiltonian_snd hHs)
     hv hvB hM hMG hNG (Ks' := fun _ ↦ Ks) (Kt' := fun _ ↦ Kt) (w := preglueEnd q x u v) hglued
     hQu hQv C₁
 
