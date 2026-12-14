@@ -88,10 +88,11 @@ theorem blockRowChange_det_ne_zero {β : Type*} [Fintype β] [DecidableEq β]
   exact (Matrix.isUnit_iff_isUnit_det _).mp hblock |>.ne_zero
 
 /-- Reindexing the assembled row change preserves its nonzero determinant. -/
-theorem reindexBlockRowChange_det_ne_zero {β : Type*} [Fintype β] [DecidableEq β]
+theorem reindexBlockRowChange_det_ne_zero {β : Type*} [Finite β] [DecidableEq β]
     {m : β → ℕ} {n : ℕ} (e : Fin n ≃ (Σ b, Fin (m b)))
     (U : ∀ b, Matrix (Fin (m b)) (Fin (m b)) ℂ)
     (hU : ∀ b, (U b).det ≠ 0) : (reindexBlockRowChange e U).det ≠ 0 := by
+  letI : Fintype β := Fintype.ofFinite β
   rw [reindexBlockRowChange, Matrix.det_reindex_self]
   exact blockRowChange_det_ne_zero m U hU
 
@@ -144,11 +145,11 @@ theorem shiftedOrder_injective_of_strictMono {n : ℕ} (nu : Fin n → ℤ)
       shift i - shift j ∉ Set.range (fun z : ℤ ↦ (z : ℂ))) :
     Function.Injective (fun i ↦ (nu i : ℂ) + shift i) := by
   apply shiftedOrder_injective nu shift
-  intro i j hs hn
-  rcases lt_trichotomy i j with hij | hij | hij
-  · exact (hn.not_lt (hnu i j hs hij)).elim
-  · exact hij
-  · exact (hn.symm.not_lt (hnu j i hs.symm hij)).elim
+  · intro i j hs hn
+    rcases lt_trichotomy i j with hij | hij | hij
+    · exact (hn.not_lt (hnu i j hs hij)).elim
+    · exact hij
+    · exact (hn.symm.not_lt (hnu j i hs.symm hij)).elim
   · exact hdiff
 
 /-- The complete block-assembly step.  Echelon data obtained independently in every equal-shift
@@ -241,7 +242,7 @@ theorem exists_equalShift_echelon_blocks {β : Type*} [Fintype β] [DecidableEq 
 
 /-- Original-`Fin n` form of the full equal-shift block construction.  The resulting matrix,
 pivots and leading scalars act directly on the originally supplied ordering. -/
-theorem exists_reindexed_equalShift_echelon {β : Type*} [Fintype β] [DecidableEq β]
+theorem exists_reindexed_equalShift_echelon {β : Type*} [Finite β]
     {m : β → ℕ} {n : ℕ} (e : Fin n ≃ (Σ b, Fin (m b)))
     (a : Fin n → ℤ → ℂ) (shift : β → ℂ) (lower upper : β → ℤ)
     (hbelow : ∀ i k, k < lower (e i).1 → a i k = 0)
@@ -258,6 +259,7 @@ theorem exists_reindexed_equalShift_echelon {β : Type*} [Fintype β] [Decidable
       (∀ i j, (e i).1 ≠ (e j).1 → U i j = 0) ∧
       Function.Injective (fun i => (p i : ℂ) + shift (e i).1) := by
   classical
+  letI : Fintype β := Fintype.ofFinite β
   let aσ : (Σ b, Fin (m b)) → ℤ → ℂ := fun x => a (e.symm x)
   have hbelowσ : ∀ b i k, k < lower b → aσ ⟨b, i⟩ k = 0 := by
     intro b i k hk
@@ -299,7 +301,7 @@ theorem exists_reindexed_equalShift_echelon {β : Type*} [Fintype β] [Decidable
 no a priori universal coefficient bound is required.  The resulting echelon data acts on the
 original `Fin n` ordering. -/
 theorem exists_reindexed_equalShift_echelon_of_unique {β : Type*}
-    [Fintype β] [DecidableEq β] {m : β → ℕ} {n : ℕ}
+    [Finite β] {m : β → ℕ} {n : ℕ}
     (e : Fin n ≃ (Σ b, Fin (m b))) (a : Fin n → ℤ → ℂ)
     (shift : β → ℂ) (lower : β → ℤ)
     (hbelow : ∀ i k, k < lower (e i).1 → a i k = 0)
@@ -316,6 +318,7 @@ theorem exists_reindexed_equalShift_echelon_of_unique {β : Type*}
       (∀ i j, (e i).1 ≠ (e j).1 → U i j = 0) ∧
       Function.Injective (fun i ↦ (p i : ℂ) + shift (e i).1) := by
   classical
+  letI : Fintype β := Fintype.ofFinite β
   have hwindow : ∀ b, ∃ N : ℤ, lower b ≤ N ∧
       ∀ x : Fin (m b) → ℂ, (∀ k, lower b ≤ k → k ≤ N →
         coefficientEval (fun i t ↦ a (e.symm ⟨b, i⟩) t) k x = 0) → x = 0 := by

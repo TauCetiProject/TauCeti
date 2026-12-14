@@ -39,7 +39,7 @@ lemma prod_Ioi_const (n : ℕ) (z : ℂ) :
     (∏ i : Fin n, ∏ _j ∈ Ioi i, z) =
         ∏ i : Fin n, ∏ j : Fin n, if i < j then z else 1 := by
       apply Finset.prod_congr rfl
-      intro i hi
+      intro i _hi
       rw [← Finset.prod_filter]
       congr 1
       ext j
@@ -47,7 +47,7 @@ lemma prod_Ioi_const (n : ℕ) (z : ℂ) :
     _ = ∏ p ∈ (univ : Finset (Fin n)) ×ˢ (univ : Finset (Fin n)),
         if p.1 < p.2 then z else 1 :=
       (Finset.prod_product' _ _ _).symm
-    _ = ∏ p ∈ pairs, z := by
+    _ = ∏ _p ∈ pairs, z := by
       rw [Finset.prod_filter]
     _ = z ^ pairs.card := by simp
     _ = z ^ n.choose 2 := by
@@ -65,14 +65,14 @@ public def serreLeadingPolynomial (weight : ℂ) (j : ℕ) : ℂ[X] :=
 lemma serreLeadingPolynomial_monic (weight : ℂ) (j : ℕ) :
     (serreLeadingPolynomial weight j).Monic := by
   apply Polynomial.monic_prod_of_monic
-  intro m hm
+  intro m _hm
   exact Polynomial.monic_X_sub_C _
 
 lemma natDegree_serreLeadingPolynomial (weight : ℂ) (j : ℕ) :
     (serreLeadingPolynomial weight j).natDegree = j := by
   rw [serreLeadingPolynomial, Polynomial.natDegree_prod_of_monic]
   · simp
-  · intro m hm
+  · intro m _hm
     exact Polynomial.monic_X_sub_C _
 
 /-- The leading matrix for changing-weight Serre derivatives. -/
