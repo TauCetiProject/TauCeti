@@ -122,6 +122,13 @@ def sphereMetric (ρ : ℝ) (hρ0 : ρ ≠ 0) (hρ : ∀ u : sphere (0 : V) 1, �
   h.pullback (sphereSMulOpens U ρ hρ) (contMDiff_sphereSMulOpens hρ)
     (injective_mfderiv_sphereSMulOpens hρ0 hρ)
 
+/-- The sphere metric of radius `ρ` is the pullback of `h` along `u ↦ ρ • u`. -/
+theorem sphereMetric_def (hρ0 : ρ ≠ 0) (hρ : ∀ u : sphere (0 : V) 1, ρ • (u : V) ∈ U) :
+    h.sphereMetric (n := n) ρ hρ0 hρ =
+      h.pullback (sphereSMulOpens U ρ hρ) (contMDiff_sphereSMulOpens hρ)
+        (injective_mfderiv_sphereSMulOpens hρ0 hρ) :=
+  (rfl)
+
 /-- The sphere metric of radius `ρ` pairs two tangent vectors of the unit sphere at `u` as
 `ρ² h(ρ • u)` pairs their images in `V`. -/
 @[simp]
@@ -134,7 +141,7 @@ theorem sphereMetric_inner (hρ0 : ρ ≠ 0) (hρ : ∀ u : sphere (0 : V) 1, ρ
   have hs (B : V →L[ℝ] V →L[ℝ] ℝ) (a b : V) : B (ρ • a) (ρ • b) = ρ ^ 2 * B a b := by
     simp only [map_smul, smul_apply, smul_eq_mul]
     ring
-  rw [sphereMetric, pullback_inner, mfderiv_sphereSMulOpens_apply,
+  rw [sphereMetric_def, pullback_inner, mfderiv_sphereSMulOpens_apply,
     mfderiv_sphereSMulOpens_apply]
   -- `hs` is stated in `V`; the metric pairs the tangent space `TangentSpace 𝓘(ℝ, V) _ = V`.
   exact hs _ _ _
@@ -179,6 +186,7 @@ theorem continuous_sphereMetric_blowUp_chartCk (hU : StarConvex ℝ 0 (U : Set V
   have : FiniteDimensional ℝ V := .of_fact_finrank_eq_succ n
   let _ := chartCkTopology (I := 𝓘(ℝ, V)) (M := U) k
   let _ := chartCkTopology (I := 𝓡 n) (M := sphere (0 : V) 1) k
+  simp only [sphereMetric_def]
   exact (continuous_pullback_chartCk k (contMDiff_sphereSMulOpens hr)
     (injective_mfderiv_sphereSMulOpens hr0 hr)).comp (h.continuous_blowUp_chartCk hU k)
 
