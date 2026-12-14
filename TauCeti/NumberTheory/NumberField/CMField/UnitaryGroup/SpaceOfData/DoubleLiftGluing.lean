@@ -83,6 +83,7 @@ theorem indicatorOne_mul_residueOverN (y : P → ZMod N) :
   rw [Set.inter_eq_right.2 (Set.singleton_subset_iff.2 w.property)]
 
 /-- `y / N` vanishes at every place outside `P`. -/
+@[simp]
 theorem residueOverN_apply_of_notMem (y : P → ZMod N) {v : HeightOneSpectrum (𝓞 E)} (hv : v ∉ P) :
     residueOverN P N y v = 0 := by
   rw [← indicatorOne_mul_residueOverN, FiniteAdeleRing.mul_apply,
@@ -109,6 +110,7 @@ theorem residueOverN_apply_of_mem (y : P → ZMod N) (w : P) :
 variable [IsCMField E]
 
 /-- The conjugate of `y / N` vanishes at every place whose conjugate is not in `P`. -/
+@[simp]
 theorem star_residueOverN_apply_of_notMem (y : P → ZMod N) {v : HeightOneSpectrum (𝓞 E)}
     (hv : HeightOneSpectrum.conjPlace v ∉ P) : star (residueOverN P N y) v = 0 := by
   rw [← indicatorOne_mul_residueOverN, star_mul, star_indicatorOne, FiniteAdeleRing.mul_apply,
@@ -141,6 +143,7 @@ theorem poleRow_apply [DecidableEq c] (k₀ : c) (y : b → P → ZMod N) (p : c
 
 omit [IsCMField E] in
 /-- The entries of `P_y` vanish at every place outside `P`. -/
+@[simp]
 theorem poleColumn_apply_of_notMem [DecidableEq a] (i₀ : a) (y : b → P → ZMod N) (p : b × a)
     {v : HeightOneSpectrum (𝓞 E)} (hv : v ∉ P) : poleColumn P N i₀ y p v = 0 := by
   rw [poleColumn_apply]
@@ -149,6 +152,7 @@ theorem poleColumn_apply_of_notMem [DecidableEq a] (i₀ : a) (y : b → P → Z
   · exact FiniteAdeleRing.zero_apply v
 
 /-- The entries of `R_y` vanish at every place whose conjugate is not in `P`. -/
+@[simp]
 theorem poleRow_apply_of_notMem [DecidableEq c] (k₀ : c) (y : b → P → ZMod N) (p : c × b)
     {v : HeightOneSpectrum (𝓞 E)} (hv : HeightOneSpectrum.conjPlace v ∉ P) :
     poleRow P N k₀ y p v = 0 := by
