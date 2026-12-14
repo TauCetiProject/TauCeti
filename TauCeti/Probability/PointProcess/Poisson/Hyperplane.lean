@@ -27,8 +27,8 @@ probability `exp (-γ ∫ w_K dφ)`, the void probability of a Poisson random me
 ## Main definitions
 
 * `TauCeti.hyperplane`: the hyperplane `{x | ⟪x, u⟫ = τ}` with parameters `(u, τ)`.
-* `TauCeti.IsDirectionalLaw`, `TauCeti.IsNondegenerate`: a probability carried by the unit
-  sphere, and one not concentrated on a great subsphere.
+* `TauCeti.IsDirectionalLaw`: a probability carried by the unit sphere.
+* `TauCeti.IsDirectionalLaw.IsNondegenerate`: no great subsphere has full probability.
 * `TauCeti.hyperplaneIntensity`: the intensity measure `γ (φ ⊗ λ)` on the parameters.
 * `TauCeti.zonoidSupport`: the support function `(γ / 2) ∫ |⟪u, v⟫| φ(dv)` of the associated
   zonoid.
@@ -130,7 +130,7 @@ def IsDirectionalLaw (φ : Measure E) : Prop :=
   IsProbabilityMeasure φ ∧ ∀ᵐ v ∂φ, ‖v‖ = 1
 
 /-- A directional law is **nondegenerate** when it is not concentrated on a great subsphere. -/
-def IsNondegenerate (φ : Measure E) : Prop :=
+def IsDirectionalLaw.IsNondegenerate (φ : Measure E) : Prop :=
   ∀ v : E, v ≠ 0 → φ {u | ⟪u, v⟫ = 0} < 1
 
 /-- The support function `h_Π(u) = (γ / 2) ∫ |⟪u, v⟫| φ(dv)` of the associated zonoid of a
