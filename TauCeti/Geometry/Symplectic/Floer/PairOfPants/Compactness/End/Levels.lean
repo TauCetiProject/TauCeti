@@ -34,7 +34,9 @@ along a subsequence, the ends converge to such a chain, with sphere bubbles allo
   the end converge to an orbit `x`, then `γ 0 = x`.
 
 With no heights, `γ 0 = x₁`, so a limit on `S` whose loops along the end converge to an orbit
-converges to the same orbit `x₁` as the solutions.
+converges to the same orbit `x₁` as the solutions. The chain is found along a subsequence `φ` and
+persists along `φ ∘ ψ` for every further subsequence `ψ`, at the heights `σ i (ψ n)`, so that the
+chains along several ends can be extracted one after the other.
 
 The same holds along ends which move with the solutions, read through affine maps
 `Aₖ(w) = cₖ + aₖ w` as the input ends of the associativity family and the recentred output end of
@@ -90,8 +92,9 @@ positive end chart `φ'_q` nondegenerate, and let `J_q(t)` be structures on the 
 Let `uₖ` be smooth solutions on `S` of the Floer equation of perturbations `Kₖ` for structures
 `Jₖ`, which beyond the height `T₀` of the end `q` are `H_q(t) dt` and `J_q(t)` in `φ'_q`, with
 energy over `S` at most `E₀ ≥ 0`, and let every `e(uₖ(φ'_q(s, 0)))` converge to `e(x₁(0))` as
-`s → ∞`, for a one-periodic orbit `x₁` of `H'_q`. Write `T₁ = max T₀ 2 + 1`. Then along a
-subsequence `φ` there are heights `σ i n`, `i < m`, such that:
+`s → ∞`, for a one-periodic orbit `x₁` of `H'_q`. Write `T₁ = max T₀ 2 + 1`. Then there is a
+subsequence `φ` such that along `φ ∘ ψ`, for every further subsequence `ψ` (written `φ` below),
+there are heights `σ i n`, `i < m`, such that:
 
 * the heights drift apart, `σ j n - σ i n → ∞` for `i < j`, and escape along the end, `σ i n → ∞`,
   all of them above `T₁`;
@@ -143,16 +146,18 @@ theorem exists_pos_forall_exists_strictMono_levels_positiveEndChart (hω : ω.Is
       ∀ ⦃x₁ : ℝ → M⦄,
       x₁ ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (positiveEndHamiltonian H q t)) 1 →
       (∀ k, Tendsto (fun s ↦ e (u k (positiveEndChart q (s, 0)))) atTop (𝓝 (e (x₁ 0)))) →
-      ∃ φ : ℕ → ℕ, StrictMono φ ∧ ∃ m : ℕ, ∃ σ : Fin m → ℕ → ℝ,
+      ∃ φ : ℕ → ℕ, StrictMono φ ∧ ∀ ⦃ψ : ℕ → ℕ⦄, StrictMono ψ →
+        ∃ m : ℕ, ∃ σ : Fin m → ℕ → ℝ,
         (∀ i j, i < j → Tendsto (fun n ↦ σ j n - σ i n) atTop atTop) ∧
         (∀ i, Tendsto (σ i) atTop atTop) ∧ (∀ i n, max T₀ 2 + 1 < σ i n) ∧
         (∀ i n, ENNReal.ofReal δ ≤ ∫⁻ z in Ioo (σ i n) (σ i n + ℓ) ×ˢ Icc 0 1,
           ENNReal.ofReal (ω.floerEnergyDensity (fun _ _ ↦ 0)
-            (fun w ↦ positiveEndHamiltonian H q w.2) (u (φ n) ∘ positiveEndChart q) z)) ∧
+            (fun w ↦ positiveEndHamiltonian H q w.2)
+            (u (φ (ψ n)) ∘ positiveEndChart q) z)) ∧
         (∃ D : ℝ, ∀ n s, max T₀ 2 + 1 + D ≤ s → (∀ i, D < |s - σ i n|) →
           ∫⁻ z in Ioo s (s + ℓ) ×ˢ Icc 0 1,
             ENNReal.ofReal (ω.floerEnergyDensity (fun _ _ ↦ 0)
-              (fun w ↦ positiveEndHamiltonian H q w.2) (u (φ n) ∘ positiveEndChart q) z) <
+              (fun w ↦ positiveEndHamiltonian H q w.2) (u (φ (ψ n)) ∘ positiveEndChart q) z) <
             ENNReal.ofReal δ) ∧
         ∃ (γ : Fin (m + 1) → ℝ → M) (Z : Fin m → Finset (ℝ × ℝ)) (v : Fin m → ℝ × ℝ → M),
           γ (Fin.last m) = x₁ ∧
@@ -162,8 +167,8 @@ theorem exists_pos_forall_exists_strictMono_levels_positiveEndChart (hω : ω.Is
             ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 (v i) {y : ℝ × ℝ | (y.1, Int.fract y.2) ∉ Z i} ∧
             (∀ s t, v i (s, t + 1) = v i (s, t)) ∧
             TendstoLocallyUniformlyOn
-              (fun n ↦ e ∘ fun z ↦ u (φ n) (positiveEndChart q (z + (σ i n, 0)))) (e ∘ v i)
-              atTop {y : ℝ × ℝ | (y.1, Int.fract y.2) ∉ Z i} ∧
+              (fun n ↦ e ∘ fun z ↦ u (φ (ψ n)) (positiveEndChart q (z + (σ i n, 0))))
+              (e ∘ v i) atTop {y : ℝ × ℝ | (y.1, Int.fract y.2) ∉ Z i} ∧
             (∀ y ∈ {y : ℝ × ℝ | (y.1, Int.fract y.2) ∉ Z i},
               IsComplexLinearMap (AlmostComplexStructure.product ℝ) (Jq y.2 (v i y))
                 (ω.perturbedMFDeriv (fun _ _ ↦ 0) (fun w ↦ positiveEndHamiltonian H q w.2)
@@ -177,8 +182,8 @@ theorem exists_pos_forall_exists_strictMono_levels_positiveEndChart (hω : ω.Is
             TendstoUniformly (fun s t ↦ e (v i (s, t))) (e ∘ γ i.succ) atTop ∧
             ∀ t, Tendsto (fun s ↦ v i (s, t)) atTop (𝓝 (γ i.succ t))) ∧
           ∀ ⦃χ : ℕ → ℕ⦄, StrictMono χ → ∀ ⦃v : ℝ × ℝ → M⦄,
-            (∀ᶠ s in atTop, Tendsto (fun n ↦ e (u (φ (χ n)) (positiveEndChart q (s, 0)))) atTop
-              (𝓝 (e (v (positiveEndChart q (s, 0)))))) →
+            (∀ᶠ s in atTop, Tendsto (fun n ↦ e (u (φ (ψ (χ n))) (positiveEndChart q (s, 0))))
+              atTop (𝓝 (e (v (positiveEndChart q (s, 0)))))) →
             ∀ ⦃x : ℝ → M⦄, x ∈ periodicSolutions
               (fun t ↦ ω.hamiltonianVectorField (positiveEndHamiltonian H q t)) 1 →
             Tendsto (fun s ↦ e (v (positiveEndChart q (s, 0)))) atTop (𝓝 (e (x 0))) →
@@ -192,12 +197,14 @@ theorem exists_pos_forall_exists_strictMono_levels_positiveEndChart (hω : ω.Is
   -- `s > 0`, with energy at most `E₀` there.
   have hk (k : ℕ) := contMDiffOn_and_floer_and_setIntegral_le_comp_positiveEndChart hω (hKH k) hH
     (hHs.of_le (by norm_num)) hJqt (hJe k) (hu k) (hfl k) hE0 (hE k)
-  obtain ⟨φ, hφ, m, σ, hσ, htop, hb, hheavy, hlight, γ, Z, v, hγm, hγ, hlev, hbase⟩ :=
+  obtain ⟨φ, hφ, hchain⟩ :=
     hlevels (u := fun k ↦ u k ∘ positiveEndChart q) (by positivity) (fun k ↦ (hk k).1)
       (fun k ↦ (hk k).2.1) (fun k ↦ (hk k).2.2.1) (fun k ↦ (hk k).2.2.2.1)
       (fun k ↦ (hk k).2.2.2.2) hx₁ hux₁
+  refine ⟨φ, hφ, fun ψ hψ ↦ ?_⟩
+  obtain ⟨m, σ, hσ, htop, hb, hheavy, hlight, γ, Z, v, hγm, hγ, hlev, hbase⟩ := hchain hψ
   -- The limit `v` on `S`, read in the end chart, is a limit on the half-cylinder.
-  exact ⟨φ, hφ, m, σ, hσ, htop, hb, hheavy, hlight, γ, Z, v, hγm, hγ, hlev,
+  exact ⟨m, σ, hσ, htop, hb, hheavy, hlight, γ, Z, v, hγm, hγ, hlev,
     fun χ hχ v' hv' x hx hv'x ↦ hbase hχ (g := v' ∘ positiveEndChart q) hv' hx hv'x⟩
 
 end TauCeti.SmoothTwoForm.IsNondegenerate
@@ -229,11 +236,12 @@ data, there are `δ > 0`, `ℓ > 0` and `κ > 0` with the following property. Le
 `uₖ` be smooth maps on `Uₖ` solving the Floer equation of `Kₖ` there for structures `Jₖ`, which
 beyond `T` are the end structures `J_q(t)` in the chart `Aₖ ∘ φ'_q`, with energy over `Uₖ` at most
 `E₀ ≥ 0`. Let every `e(uₖ(Aₖ(φ'_q(s, 0))))` converge to `e(x₁(0))` as `s → ∞`, for a one-periodic
-orbit `x₁` of `H'_q`. Then along a subsequence `φ` there are heights `σ i n`, `i < m`, all above
-`T + 1`, escaping along the end and drifting apart, such that every window `(σ i n, σ i n + ℓ)` of
-the readings `u_(φ n) ∘ A_(φ n) ∘ φ'_q` carries energy at least `δ` for the datum `H'_q(t) dt` and,
-for some `D`, every window `(s, s + ℓ)` with `s ≥ T + 1 + D` and `s` more than `D` from every
-height carries energy less than `δ`. There are moreover one-periodic orbits
+orbit `x₁` of `H'_q`. Then there is a subsequence `φ` such that along `φ ∘ ψ`, for every further
+subsequence `ψ` (written `φ` below), there are heights `σ i n`, `i < m`, all above `T + 1`,
+escaping along the end and drifting apart, such that every window `(σ i n, σ i n + ℓ)` of the
+readings `u_(φ n) ∘ A_(φ n) ∘ φ'_q` carries energy at least `δ` for the datum `H'_q(t) dt` and, for
+some `D`, every window `(s, s + ℓ)` with `s ≥ T + 1 + D` and `s` more than `D` from every height
+carries energy less than `δ`. There are moreover one-periodic orbits
 `γ 0, γ 1, …, γ m = x₁` of `H'_q`, finite sets `Z i` of the strip with `#(Z i) * κ ≤ E₀`, and levels
 `v i`, `C¹` Floer cylinders of `H'_q(t) dt` and `J_q(t)` off the translates of `Z i` of energy at
 most `E₀`, running from `γ i` to `γ (i + 1)`, to which the translated readings
@@ -276,18 +284,21 @@ theorem exists_pos_forall_exists_strictMono_levels_realChart_add_mul_positiveEnd
       x₁ ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (positiveEndHamiltonian H q t)) 1 →
       (∀ k, Tendsto (fun s ↦ e (u k (realChart (fun w ↦ c k + a k * w)
         (positiveEndChart q (s, 0))))) atTop (𝓝 (e (x₁ 0)))) →
-      ∃ φ : ℕ → ℕ, StrictMono φ ∧ ∃ m : ℕ, ∃ σ : Fin m → ℕ → ℝ,
+      ∃ φ : ℕ → ℕ, StrictMono φ ∧ ∀ ⦃ψ : ℕ → ℕ⦄, StrictMono ψ →
+        ∃ m : ℕ, ∃ σ : Fin m → ℕ → ℝ,
         (∀ i j, i < j → Tendsto (fun n ↦ σ j n - σ i n) atTop atTop) ∧
         (∀ i, Tendsto (σ i) atTop atTop) ∧ (∀ i n, T + 1 < σ i n) ∧
         (∀ i n, ENNReal.ofReal δ ≤ ∫⁻ z in Ioo (σ i n) (σ i n + ℓ) ×ˢ Icc 0 1,
           ENNReal.ofReal (ω.floerEnergyDensity (fun _ _ ↦ 0)
             (fun w ↦ positiveEndHamiltonian H q w.2)
-            ((u (φ n) ∘ realChart fun w ↦ c (φ n) + a (φ n) * w) ∘ positiveEndChart q) z)) ∧
+            ((u (φ (ψ n)) ∘ realChart fun w ↦ c (φ (ψ n)) + a (φ (ψ n)) * w) ∘
+              positiveEndChart q) z)) ∧
         (∃ D : ℝ, ∀ n s, T + 1 + D ≤ s → (∀ i, D < |s - σ i n|) →
           ∫⁻ z in Ioo s (s + ℓ) ×ˢ Icc 0 1,
             ENNReal.ofReal (ω.floerEnergyDensity (fun _ _ ↦ 0)
               (fun w ↦ positiveEndHamiltonian H q w.2)
-              ((u (φ n) ∘ realChart fun w ↦ c (φ n) + a (φ n) * w) ∘ positiveEndChart q) z) <
+              ((u (φ (ψ n)) ∘ realChart fun w ↦ c (φ (ψ n)) + a (φ (ψ n)) * w) ∘
+                positiveEndChart q) z) <
             ENNReal.ofReal δ) ∧
         ∃ (γ : Fin (m + 1) → ℝ → M) (Z : Fin m → Finset (ℝ × ℝ)) (v : Fin m → ℝ × ℝ → M),
           γ (Fin.last m) = x₁ ∧
@@ -297,8 +308,9 @@ theorem exists_pos_forall_exists_strictMono_levels_realChart_add_mul_positiveEnd
             ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 (v i) {y : ℝ × ℝ | (y.1, Int.fract y.2) ∉ Z i} ∧
             (∀ s t, v i (s, t + 1) = v i (s, t)) ∧
             TendstoLocallyUniformlyOn
-              (fun n ↦ e ∘ fun z ↦ u (φ n) (realChart (fun w ↦ c (φ n) + a (φ n) * w)
-                (positiveEndChart q (z + (σ i n, 0))))) (e ∘ v i)
+              (fun n ↦ e ∘ fun z ↦ u (φ (ψ n))
+                (realChart (fun w ↦ c (φ (ψ n)) + a (φ (ψ n)) * w)
+                  (positiveEndChart q (z + (σ i n, 0))))) (e ∘ v i)
               atTop {y : ℝ × ℝ | (y.1, Int.fract y.2) ∉ Z i} ∧
             (∀ y ∈ {y : ℝ × ℝ | (y.1, Int.fract y.2) ∉ Z i},
               IsComplexLinearMap (AlmostComplexStructure.product ℝ) (Jq y.2 (v i y))
@@ -313,8 +325,9 @@ theorem exists_pos_forall_exists_strictMono_levels_realChart_add_mul_positiveEnd
             TendstoUniformly (fun s t ↦ e (v i (s, t))) (e ∘ γ i.succ) atTop ∧
             ∀ t, Tendsto (fun s ↦ v i (s, t)) atTop (𝓝 (γ i.succ t))) ∧
           ∀ ⦃χ : ℕ → ℕ⦄, StrictMono χ → ∀ ⦃g : ℝ × ℝ → M⦄,
-            (∀ᶠ s in atTop, Tendsto (fun n ↦ e (u (φ (χ n))
-              (realChart (fun w ↦ c (φ (χ n)) + a (φ (χ n)) * w) (positiveEndChart q (s, 0)))))
+            (∀ᶠ s in atTop, Tendsto (fun n ↦ e (u (φ (ψ (χ n)))
+              (realChart (fun w ↦ c (φ (ψ (χ n))) + a (φ (ψ (χ n))) * w)
+                (positiveEndChart q (s, 0)))))
               atTop (𝓝 (e (g (s, 0))))) →
             ∀ ⦃x : ℝ → M⦄, x ∈ periodicSolutions
               (fun t ↦ ω.hamiltonianVectorField (positiveEndHamiltonian H q t)) 1 →

@@ -9,7 +9,6 @@ public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.End.Leve
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.Exchange.OutputBreaking
 import TauCeti.Algebra.Ring.Periodic
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Chart.Output
-import TauCeti.Topology.UniformSpace.LocallyUniformConvergence
 
 /-!
 # The chains of levels breaking off along the ends of the input-exchange family
@@ -230,15 +229,7 @@ theorem exists_pos_forall_exists_strictMono_forall_levels_endChart_inf_exchange
     (by simpa only [realChart_ofReal_add_one_mul_positiveEndChart_inf] using hux₁)
   simp only [Function.comp_def, realChart_ofReal_add_one_mul_positiveEndChart_inf,
     positiveEndHamiltonian_of_endSign_eq_neg_one H endSign_inf] at h'
-  obtain ⟨φ, hφ, m, σ, hσ, htop, hb, hheavy, hlight, γ, Z, v, hγm, hγ, hlev, hbase⟩ := h'
-  -- The chain persists along every further subsequence `ψ`, at the heights `σ i (ψ n)`.
-  refine ⟨φ, hφ, fun ψ hψ ↦ ⟨m, fun i n ↦ σ i (ψ n),
-    fun i j hij ↦ (hσ i j hij).comp hψ.tendsto_atTop, fun i ↦ (htop i).comp hψ.tendsto_atTop,
-    fun i n ↦ hb i (ψ n), fun i n ↦ hheavy i (ψ n), hlight.imp fun D hD n s ↦ hD (ψ n) s,
-    γ, Z, v, hγm, hγ, fun i ↦ ?_, fun χ hχ g hg x hx hgx ↦ hbase (hψ.comp hχ) hg hx hgx⟩⟩
-  obtain ⟨hZ, hcard, hv, hper, hconv, hfloer, hint, hle, hbot, hbot', htop, htop'⟩ := hlev i
-  exact ⟨hZ, hcard, hv, hper, hconv.comp_tendsto hψ.tendsto_atTop, hfloer, hint, hle, hbot, hbot',
-    htop, htop'⟩
+  exact h'
 
 end Output
 
@@ -263,11 +254,17 @@ injective `C¹` map with injective differential into a finite-dimensional normed
 `uₖ` be smooth solutions on `S` of the Floer equation of `K_{cₖ}` for structures `Jₖ` equal to
 `J_q(t)` beyond the height `T₀` of `φ_q`, with energy over `S` at most `E₀ ≥ 0`, whose loops at
 `t = 0` converge along the end, after applying `e`, to a one-periodic orbit `x₁` of `H_q`. Then
-along a subsequence the ends `uₖ ∘ φ_q` converge to a chain of levels: Floer cylinders of
-`H_q(t) dt` and `J_q(t)`, at heights above `max T₀ 2 + 1` drifting apart and escaping along the
-end, between orbits `γ 0, …, γ m = x₁` of `H_q`, with no energy lost between the heights, the chain
-starting at the end orbit of every limit `v` of the solutions along the end. The chain is found
-along a subsequence `φ` and persists along `φ ∘ ψ` for every further subsequence `ψ`. -/
+along a subsequence the ends `uₖ ∘ φ_q`, translated to heights `σ i n` above `max T₀ 2 + 1`
+drifting apart and escaping along the end, converge to a chain of levels `v i` between orbits
+`γ 0, …, γ m = x₁` of `H_q`. Every window `(σ i n, σ i n + ℓ)` carries energy at least `δ` for
+the datum `H_q(t) dt`, and, for some `D`, every window `(s, s + ℓ)` far out along the end and more
+than `D` from every height carries energy less than `δ`, so no energy is lost between the heights.
+There are finite bubbling sets `Z i` of the strip `ℝ × [0, 1)` with `#(Z i) * κ ≤ E₀`; off the
+translates `Z i + (0, n)`, the level `v i` is `C¹` and solves the Floer equation of `H_q(t) dt`
+and `J_q(t)`, and the translated ends converge to it locally uniformly after applying `e`. Each
+level has energy at most `E₀` and runs from `γ i` to `γ (i + 1)`, and the chain starts at the end
+orbit of every limit `v` of the solutions along the end. The chain is found along a subsequence
+`φ` and persists along `φ ∘ ψ` for every further subsequence `ψ`. -/
 theorem exists_pos_forall_exists_strictMono_forall_levels_endChart_exchange
     (hω : ω.IsNondegenerate) (hq : q ≠ inf) (hH : Periodic (H q) 1)
     (hHs : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 4 (uncurry (H q)))
@@ -350,15 +347,7 @@ theorem exists_pos_forall_exists_strictMono_forall_levels_endChart_exchange
   -- On the input end `q`, the positive end chart and Hamiltonian are `φ_q` and `H_q`.
   simp only [positiveEndChart_of_endSign_eq_one hpos,
     positiveEndHamiltonian_of_endSign_eq_one H hpos, max_assoc, max_self] at h'
-  obtain ⟨φ, hφ, m, σ, hσ, htop, hb, hheavy, hlight, γ, Z, v, hγm, hγ, hlev, hbase⟩ := h'
-  -- The chain persists along every further subsequence `ψ`, at the heights `σ i (ψ n)`.
-  refine ⟨φ, hφ, fun ψ hψ ↦ ⟨m, fun i n ↦ σ i (ψ n),
-    fun i j hij ↦ (hσ i j hij).comp hψ.tendsto_atTop, fun i ↦ (htop i).comp hψ.tendsto_atTop,
-    fun i n ↦ hb i (ψ n), fun i n ↦ hheavy i (ψ n), hlight.imp fun D hD n s ↦ hD (ψ n) s,
-    γ, Z, v, hγm, hγ, fun i ↦ ?_, fun χ hχ v hv x hx hvx ↦ hbase (hψ.comp hχ) hv hx hvx⟩⟩
-  obtain ⟨hZ, hcard, hv, hper, hconv, hfloer, hint, hle, hbot, hbot', htop, htop'⟩ := hlev i
-  exact ⟨hZ, hcard, hv, hper, hconv.comp_tendsto hψ.tendsto_atTop, hfloer, hint, hle, hbot, hbot',
-    htop, htop'⟩
+  exact h'
 
 end Input
 
@@ -391,10 +380,11 @@ recentred output end. Then there is one subsequence `φ` such that along `φ ∘
 subsequence `ψ`, the conclusions of
 `exists_pos_forall_exists_strictMono_forall_levels_endChart_exchange` at the two input ends and of
 `exists_pos_forall_exists_strictMono_forall_levels_endChart_inf_exchange` at the output end hold
-with the constants of each end: along each end the solutions break into a chain of levels, Floer
-cylinders of the end data between one-periodic orbits ending at `x_q`, at heights above
-`max T₀ 2 + 1` drifting apart and escaping along the end, with no energy lost between the heights,
-each chain starting at the end orbit of any limit along that end. -/
+with the constants of each end: along each end the solutions break into a chain of levels, which
+off finitely many bubbling points (at most `E₀ / κ_q` per level) are `C¹` solutions of the Floer
+equation of the end data and limits of the translated ends, between one-periodic orbits ending at
+`x_q`, at heights above `max T₀ 2 + 1` drifting apart and escaping along the end, with no energy
+lost between the heights, each chain starting at the end orbit of any limit along that end. -/
 theorem exists_pos_forall_exists_strictMono_forall_levels_exchange (hω : ω.IsNondegenerate)
     (hH : ∀ q, Periodic (H q) 1) (hHs : ∀ q, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 4 (uncurry (H q)))
     (hJq : ∀ q α, ContDiffOn ℝ 3 (almostComplexInChartAt I α (Jq q))

@@ -75,7 +75,10 @@ end, and the translates at each height converge to a level by the breaking of Fl
 `exists_pos_forall_exists_mem_periodicSolutions_subseq_comp_add_off_translates_Ici`. The chain of
 orbits `γ_0, …, γ_m = x₁` ends at `x₁`, and starts at the end orbit of the limit on the
 half-cylinder: whenever the `u_k` converge at `t = 0` far out along the end, along a further
-subsequence, to a map `g` whose loops at `t = 0` converge to an orbit `x`, then `γ_0 = x`.
+subsequence, to a map `g` whose loops at `t = 0` converge to an orbit `x`, then `γ_0 = x`. The
+chain is found along a subsequence `φ` and persists along `φ ∘ ψ` for every further subsequence
+`ψ`, at the heights `σ_i(ψ(n))`, so that chains along several ends can be extracted one after the
+other.
 
 ## References
 
@@ -586,8 +589,8 @@ following property. Let `u_k` be maps of period one in `t`, smooth on an open ha
 which solve the Floer equation on the half-cylinder `s ≥ b`, `b > a`, with energy density integrable
 over the half-strip `[b, ∞) × [0, 1)` and energy at most `E₀` there, and which converge at `t = 0`
 to a `1`-periodic orbit `x₁` as `s → ∞`, measured through `e`; these are the ends of punctured Floer
-domains read in end coordinates. Then along a subsequence `φ` there are heights `σ i n`, `i < m`,
-such that:
+domains read in end coordinates. Then there is a subsequence `φ` such that along `φ ∘ ψ`, for every
+further subsequence `ψ` (written `φ` below), there are heights `σ i n`, `i < m`, such that:
 
 * the heights drift apart, `σ j n - σ i n → ∞` for `i < j`, and escape along the end, `σ i n → ∞`,
   all of them above `b`;
@@ -635,14 +638,15 @@ theorem exists_pos_forall_exists_strictMono_levels_of_floer_Ioi (hω : ω.IsNond
         ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2) (u k) z ≤ E₀) →
       ∀ ⦃x₁ : ℝ → M⦄, x₁ ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1 →
       (∀ k, Tendsto (fun s ↦ e (u k (s, 0))) atTop (𝓝 (e (x₁ 0)))) →
-      ∃ φ : ℕ → ℕ, StrictMono φ ∧ ∃ m : ℕ, ∃ σ : Fin m → ℕ → ℝ,
+      ∃ φ : ℕ → ℕ, StrictMono φ ∧ ∀ ⦃ψ : ℕ → ℕ⦄, StrictMono ψ →
+        ∃ m : ℕ, ∃ σ : Fin m → ℕ → ℝ,
         (∀ i j, i < j → Tendsto (fun n ↦ σ j n - σ i n) atTop atTop) ∧
         (∀ i, Tendsto (σ i) atTop atTop) ∧ (∀ i n, b < σ i n) ∧
         (∀ i n, ENNReal.ofReal δ ≤ ∫⁻ z in Ioo (σ i n) (σ i n + ℓ) ×ˢ Icc 0 1,
-          ENNReal.ofReal (ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2) (u (φ n)) z)) ∧
+          ENNReal.ofReal (ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2) (u (φ (ψ n))) z)) ∧
         (∃ D : ℝ, ∀ n s, b + D ≤ s → (∀ i, D < |s - σ i n|) →
           ∫⁻ z in Ioo s (s + ℓ) ×ˢ Icc 0 1,
-            ENNReal.ofReal (ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2) (u (φ n)) z) <
+            ENNReal.ofReal (ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2) (u (φ (ψ n))) z) <
               ENNReal.ofReal δ) ∧
         ∃ (γ : Fin (m + 1) → ℝ → M) (Z : Fin m → Finset (ℝ × ℝ)) (v : Fin m → ℝ × ℝ → M),
           γ (Fin.last m) = x₁ ∧
@@ -650,8 +654,8 @@ theorem exists_pos_forall_exists_strictMono_levels_of_floer_Ioi (hω : ω.IsNond
           (∀ i, (Z i : Set (ℝ × ℝ)) ⊆ univ ×ˢ Ico 0 1 ∧ (Z i).card * κ ≤ E₀ ∧
             ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 (v i) {y : ℝ × ℝ | (y.1, Int.fract y.2) ∉ Z i} ∧
             (∀ s t, v i (s, t + 1) = v i (s, t)) ∧
-            TendstoLocallyUniformlyOn (fun n ↦ e ∘ fun z ↦ u (φ n) (z + (σ i n, 0))) (e ∘ v i)
-              atTop {y : ℝ × ℝ | (y.1, Int.fract y.2) ∉ Z i} ∧
+            TendstoLocallyUniformlyOn (fun n ↦ e ∘ fun z ↦ u (φ (ψ n)) (z + (σ i n, 0)))
+              (e ∘ v i) atTop {y : ℝ × ℝ | (y.1, Int.fract y.2) ∉ Z i} ∧
             (∀ y ∈ {y : ℝ × ℝ | (y.1, Int.fract y.2) ∉ Z i},
               IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J y.2 (v i y))
                 (ω.perturbedMFDeriv (fun _ _ ↦ 0) (fun w ↦ H w.2) (v i) y).toLinearMap) ∧
@@ -664,7 +668,8 @@ theorem exists_pos_forall_exists_strictMono_levels_of_floer_Ioi (hω : ω.IsNond
             TendstoUniformly (fun s t ↦ e (v i (s, t))) (e ∘ γ i.succ) atTop ∧
             ∀ t, Tendsto (fun s ↦ v i (s, t)) atTop (𝓝 (γ i.succ t))) ∧
           ∀ ⦃χ : ℕ → ℕ⦄, StrictMono χ → ∀ ⦃g : ℝ × ℝ → M⦄,
-            (∀ᶠ s in atTop, Tendsto (fun n ↦ e (u (φ (χ n)) (s, 0))) atTop (𝓝 (e (g (s, 0))))) →
+            (∀ᶠ s in atTop, Tendsto (fun n ↦ e (u (φ (ψ (χ n))) (s, 0))) atTop
+              (𝓝 (e (g (s, 0))))) →
             ∀ ⦃x : ℝ → M⦄, x ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1 →
             Tendsto (fun s ↦ e (g (s, 0))) atTop (𝓝 (e (x 0))) → γ 0 = x := by
   -- The heights: nondegenerate orbits are finite in number and isolated, and the structures `J_t`
@@ -705,13 +710,17 @@ theorem exists_pos_forall_exists_strictMono_levels_of_floer_Ioi (hω : ω.IsNond
   obtain ⟨γ, hγm, hγ, hγ0⟩ := exists_chain_of_isLevelLimit (u := fun n ↦ u (φ (ψ n)))
     (σ := fun i n ↦ σ i (ψ n)) hv hnext hlast
   obtain ⟨hγper, hlev⟩ := forall_mem_periodicSolutions_and_levels_of_isLevelLimit hv hx₁ hγm hγ
-  refine ⟨φ ∘ ψ, hφ.comp hψ, m, fun i n ↦ σ i (ψ n),
-    fun i j hij ↦ (hσ i j hij j.isLt).comp hψ.tendsto_atTop,
-    fun i ↦ (htop i i.isLt).comp hψ.tendsto_atTop, fun i n ↦ hb i i.isLt (ψ n),
-    fun i n ↦ hheavy i i.isLt (ψ n), ⟨D, fun n s hs hs' ↦ hlight (ψ n) s hs fun i hi ↦ hs' ⟨i, hi⟩⟩,
-    γ, Z, v, hγm, hγper, hlev, fun χ hχ g hg x hx hgx ↦ ?_⟩
-  -- The base limit `g` along `χ` ends where the lowest level starts.
-  obtain ⟨h0, hpos⟩ := (hmatch (hψ.comp hχ)).2.1 hg hx hgx
-  exact hγ0 hχ h0 hpos
+  -- The chain persists along every further subsequence `ψ'`, at the heights `σ i (ψ (ψ' n))`.
+  refine ⟨φ ∘ ψ, hφ.comp hψ, fun ψ' hψ' ↦ ⟨m, fun i n ↦ σ i (ψ (ψ' n)),
+    fun i j hij ↦ (hσ i j hij j.isLt).comp (hψ.comp hψ').tendsto_atTop,
+    fun i ↦ (htop i i.isLt).comp (hψ.comp hψ').tendsto_atTop, fun i n ↦ hb i i.isLt (ψ (ψ' n)),
+    fun i n ↦ hheavy i i.isLt (ψ (ψ' n)),
+    ⟨D, fun n s hs hs' ↦ hlight (ψ (ψ' n)) s hs fun i hi ↦ hs' ⟨i, hi⟩⟩,
+    γ, Z, v, hγm, hγper, fun i ↦ ?_, fun χ hχ g hg x hx hgx ↦ ?_⟩⟩
+  · obtain ⟨hZ, hcard, hv, hper, hconv, hrest⟩ := hlev i
+    exact ⟨hZ, hcard, hv, hper, hconv.comp_tendsto hψ'.tendsto_atTop, hrest⟩
+  -- The base limit `g` along `ψ' ∘ χ` ends where the lowest level starts.
+  obtain ⟨h0, hpos⟩ := (hmatch (hψ.comp (hψ'.comp hχ))).2.1 hg hx hgx
+  exact hγ0 (hψ'.comp hχ) h0 hpos
 
 end TauCeti.SmoothTwoForm.IsNondegenerate
