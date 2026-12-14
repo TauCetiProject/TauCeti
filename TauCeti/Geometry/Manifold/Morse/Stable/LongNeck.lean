@@ -6,8 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.Morse.Stable.Breaking
-import Mathlib.Geometry.Manifold.Metrizable
-import TauCeti.Dynamics.Flow.Breaking
 
 /-!
 # Limits of long orbit segments of an adapted pseudo-gradient
@@ -45,9 +43,6 @@ below `a`.
 
 In the namespace `TauCeti.IsAdaptedPseudoGradient`:
 
-* `frequently_mem_or_exists_tendsto_mem_unstableSet`: orbit segments of lengths tending to `+∞`,
-  starting near a point of `W^s(x)`, either frequently end near `x`, or leave a neighbourhood of `x`
-  before their ends at points converging to a point of `W^u(x)` other than `x`.
 * `reflTransGen_of_tendsto_flow`: the limits of the starting points and of the endpoints of such
   segments are joined, through their forward and backward limits, by a chain of trajectories.
 * `IsMorseSmale.manifoldMorseIndex_le_of_tendsto_flow`: under the Morse–Smale condition the Morse
@@ -74,44 +69,10 @@ namespace TauCeti
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   {M : Type*} [TopologicalSpace M] [ChartedSpace E M] [IsManifold 𝓘(ℝ, E) ∞ M]
   [CompactSpace M] [T2Space M]
-  {f : M → ℝ} {X : (x : M) → TangentSpace 𝓘(ℝ, E) x} {x : M}
+  {f : M → ℝ} {X : (x : M) → TangentSpace 𝓘(ℝ, E) x}
 
 namespace IsAdaptedPseudoGradient
 
-variable (hX : IsAdaptedPseudoGradient f X)
-include hX
-
-/-- **Long orbit segments break at their initial critical point.** Let `u n` converge to a point
-`y` of the stable manifold `W^s(x)`, and let times `T n` tend to `+∞`. For every neighbourhood `U`
-of `x`, either the endpoints `flow (T n) (u n)` frequently lie in `U`, or the segments leave `U`
-before their ends: along indices `n k → ∞` and times `t k → +∞` with `t k ≤ T (n k)`, the points
-`flow (t k) (u (n k))` converge to a point of the unstable manifold `W^u(x)` other than `x`. -/
-theorem frequently_mem_or_exists_tendsto_mem_unstableSet (hf : IsMorse 𝓘(ℝ, E) f) {y : M}
-    (hy : y ∈ hX.flow.stableSet x) {u : ℕ → M} (hu : Tendsto u atTop (𝓝 y)) {T : ℕ → ℝ}
-    (hT : Tendsto T atTop atTop) {U : Set M} (hU : U ∈ 𝓝 x) :
-    (∃ᶠ n in atTop, hX.flow (T n) (u n) ∈ U) ∨
-      ∃ z ∈ hX.flow.unstableSet x, z ≠ x ∧ ∃ (n : ℕ → ℕ) (t : ℕ → ℝ),
-        Tendsto n atTop atTop ∧ Tendsto t atTop atTop ∧ (∀ k, t k ≤ T (n k)) ∧
-          Tendsto (fun k ↦ hX.flow (t k) (u (n k))) atTop (𝓝 z) := by
-  have := Manifold.metrizableSpace 𝓘(ℝ, E) M
-  let _ : MetricSpace M := TopologicalSpace.metrizableSpaceMetric M
-  -- A radius `ε / 2` whose closed ball lies in `U` and contains no other critical point.
-  obtain ⟨ε, hε, hball⟩ :=
-    Metric.mem_nhds_iff.1 (inter_mem hU (hf.eventually_eq_of_mem_criticalPoints x))
-  have hsub : Metric.closedBall x (ε / 2) ⊆ U ∩ _ :=
-    (Metric.closedBall_subset_ball (half_lt_self hε)).trans hball
-  have hK : ∀ z ∈ Metric.closedBall x (ε / 2), mfderiv 𝓘(ℝ, E) 𝓘(ℝ) f z = 0 → z = x :=
-    fun z hz hz0 ↦ (hsub hz).2 (mem_criticalPoints_iff_mfderiv_eq_zero.2 hz0)
-  refine (Flow.frequently_dist_le_or_exists_tendsto_mem_unstableSet (half_pos hε)
-    Metric.isClosed_sphere.isCompact
-    (fun w ↦ hX.mem_unstableSet_of_forall_mem Metric.isClosed_closedBall hK) hy hu hT).imp
-    (fun h ↦ h.mono fun n hn ↦ (hsub (Metric.mem_closedBall.2 hn)).1) ?_
-  rintro ⟨z, hz, hzr, n, t, hn, ht, htT, hlim⟩
-  refine ⟨z, hz, fun h ↦ ?_, n, t, hn, ht, htT, hlim⟩
-  rw [h, dist_self] at hzr
-  exact (half_pos hε).ne hzr
-
-omit hX in
 /-- **Long orbit segments join their limits by a chain of trajectories.** Let `y n` converge to a
 point `y₀` of the stable manifold `W^s(a)`, let times `T n` tend to `+∞`, and let the endpoints
 `flow (T n) (y n)` converge to a point `z₀` of the unstable manifold `W^u(b)`. Then a chain of
@@ -168,7 +129,6 @@ theorem reflTransGen_of_tendsto_flow {hX : IsAdaptedPseudoGradient f X}
           fun hc' ↦ lt_irrefl _ hc'.2⟩
     exact .head (flowsTo_iff.2 ⟨w, hwa, hwc⟩) (ih _ hlt hwc hw hd hzk rfl)
 
-omit hX in
 /-- **The Morse index does not increase along long orbit segments.** Under the Morse–Smale
 condition, let `y n` converge to a point of `W^s(a)`, let `T n → +∞`, and let `flow (T n) (y n)`
 converge to a point of `W^u(b)`. Then `ind b ≤ ind a`. -/
@@ -183,7 +143,6 @@ theorem IsMorseSmale.manifoldMorseIndex_le_of_tendsto_flow {hX : IsAdaptedPseudo
   · exact (h.manifoldMorseIndex_lt_of_reflTransGen hf
       (reflTransGen_of_tendsto_flow hf hy₀ hz₀ hy hT hz) hba).le
 
-omit hX in
 /-- **The limit critical points coincide when the index does not drop.** Under the
 Morse–Smale condition, let `y n` converge to a point of `W^s(a)`, let `T n → +∞`, and let
 `flow (T n) (y n)` converge to a point of `W^u(b)`. If `ind a ≤ ind b`, then `a = b`, so the limit
