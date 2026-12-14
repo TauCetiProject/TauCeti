@@ -34,8 +34,8 @@ diagonal entries `θ a⁻¹`.
   so the charge conjugation matrix is the identity. The proof reduces the statement to the
   orthogonality of the sine vectors, `TauCeti.sineVector_dotProduct`.
 * `TauCeti.QuantumGroupModularData.zero_lt_normalizedS_zero`: the entries of the unit row are
-  real and positive, so in particular nonzero.
-* `TauCeti.QuantumGroupModularData.twist_order`,
+  positive real numbers (`ComplexOrder`), so in particular nonzero.
+* `TauCeti.QuantumGroupModularData.twist_pow_eq_one`,
   `TauCeti.QuantumGroupModularData.inverseTwist_order`: `θ a ^ (4 ℓ) = 1` and
   `(θ a)⁻¹ ^ (4 ℓ) = 1` for every label `a`, also for `k = 0`.
 
@@ -131,8 +131,8 @@ theorem normalizedS_square (k : ℕ) :
   · rw [mul_zero, Complex.ofReal_zero]
 
 open scoped ComplexOrder in
-/-- The unit row of the normalized sine matrix has real positive entries
-`√(2 / (k + 2)) sin ((b + 1) π / (k + 2))`. In particular it has no zero entry. -/
+/-- Every entry of the unit row of the normalized sine matrix is a positive real number, for the
+order `ComplexOrder` on `ℂ`. In particular the unit row has no zero entry. -/
 theorem zero_lt_normalizedS_zero (k : ℕ) (b : Labels k) : 0 < normalizedS k 0 b := by
   have hb := pi_mul_succ_div_succ_mem_Ioo b
   have hs : 0 < sineVector (k + 1) 0 b := by
@@ -141,8 +141,8 @@ theorem zero_lt_normalizedS_zero (k : ℕ) (b : Labels k) : 0 < normalizedS k 0 
   rw [normalizedS_apply_eq_sineVector, Complex.zero_lt_real]
   exact mul_pos (sqrt_pos.2 (by positivity)) hs
 
-/-- The ribbon twist of type A1 at level `k` has order dividing `4 (k + 2)`. -/
-theorem twist_order (k : ℕ) (a : Labels k) : twist k a ^ (4 * (k + 2)) = 1 := by
+/-- The `4 (k + 2)`-th power of every ribbon twist of type A1 at level `k` is `1`. -/
+theorem twist_pow_eq_one (k : ℕ) (a : Labels k) : twist k a ^ (4 * (k + 2)) = 1 := by
   have hk : (k : ℂ) + 2 ≠ 0 := by exact_mod_cast (k + 1).succ_ne_zero
   have h : ((4 * (k + 2) : ℕ) : ℂ) * (Complex.I * (π : ℂ) * (a.val : ℂ) *
       ((a.val : ℂ) + 2) / (2 * ((k : ℂ) + 2))) = ((a.val * (a.val + 2) : ℕ) : ℂ) *
@@ -155,6 +155,6 @@ theorem twist_order (k : ℕ) (a : Labels k) : twist k a ^ (4 * (k + 2)) = 1 := 
 /-- A sufficient finite order for every inverse-twist entry, including k = 0. -/
 theorem inverseTwist_order (k : ℕ) (a : Labels k) :
     inverseTwist k a ^ (4 * (k + 2)) = 1 := by
-  rw [inverseTwist_def, inv_pow, twist_order, inv_one]
+  rw [inverseTwist_def, inv_pow, twist_pow_eq_one, inv_one]
 
 end TauCeti.QuantumGroupModularData
