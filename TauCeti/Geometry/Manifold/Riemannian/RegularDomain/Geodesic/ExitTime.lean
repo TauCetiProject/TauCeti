@@ -94,7 +94,8 @@ theorem exists_isGeodesicCurveOnFrom_scalarRegularSublevel_Icc_iff {p : {x | f x
 Hausdorff boundaryless Riemannian manifold `N`, with the pulled-back metric, the exit time of
 `(p, v)` is the supremum of the `T` such that `[0, T]` lies in the maximal interval of the geodesic
 of `N` with initial data `(j p, dj v)` and that geodesic maps `[0, T]` into `D`, where `j : D → N`
-is the inclusion. In particular it only depends on `D` through the geodesics of `N`. -/
+is the inclusion. In particular `τ` is computed from the geodesic flow of `N`: it is the time at
+which the ambient geodesic leaves `D`, or reaches the end of its maximal interval. -/
 theorem exitTime_scalarRegularSublevel_eq_iSup {p : {x | f x ≤ a}}
     (v : letI := scalarRegularSublevelChartedSpace (hf.of_le ENat.LEInfty.out) hreg hn
       TangentSpace (𝓡∂ (n + 1)) p) :
