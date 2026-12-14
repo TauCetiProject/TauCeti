@@ -164,6 +164,14 @@ theorem floerConformalZerothOrder_one (ω : SymplecticForm V) (J : ℝ × ℝ �
   ext z y
   rw [floerConformalZerothOrder_def, Real.sqrt_one, inv_one, one_smul]
 
+omit [NormedSpace ℝ V] [FiniteDimensional ℝ V] in
+/-- `ρ^(-1/2)` is continuous on `U × V` if `ρ` is continuous and positive on `U`. -/
+private theorem continuousOn_inv_sqrt_fst {U : Set (ℝ × ℝ)} {ρ : ℝ × ℝ → ℝ}
+    (hρc : ContinuousOn ρ U) (hρ : ∀ z ∈ U, 0 < ρ z) :
+    ContinuousOn (fun q : (ℝ × ℝ) × V ↦ (√(ρ q.1))⁻¹) (U ×ˢ Set.univ) :=
+  (hρc.comp continuousOn_fst fun _ (hq : _ ∈ U ×ˢ Set.univ) ↦ hq.1).sqrt.inv₀
+    fun _ hq ↦ (Real.sqrt_pos.2 (hρ _ hq.1)).ne'
+
 /-- If the weight `ρ` is continuous and positive on `U`, as a conformal weight on `U` is, the
 zeroth-order term `ρ^(-1/2) G` in the orthonormal frame is continuous in `(z, y)` on `U × V`
 whenever `G = -X_{K_s} - J X_{K_t}` is. -/
@@ -172,10 +180,8 @@ theorem continuousOn_floerConformalZerothOrder (ω : SymplecticForm V) {U : Set 
     {J : ℝ × ℝ → V → V →L[ℝ] V} {Ks Kt : ℝ × ℝ → V → ℝ}
     (hG : ContinuousOn (uncurry (ω.floerZerothOrder J Ks Kt)) (U ×ˢ Set.univ)) :
     ContinuousOn (uncurry (ω.floerConformalZerothOrder ρ J Ks Kt)) (U ×ˢ Set.univ) := by
-  have hρ' : ContinuousOn (fun q : (ℝ × ℝ) × V ↦ (√(ρ q.1))⁻¹) (U ×ˢ Set.univ) :=
-    (hρc.comp continuousOn_fst fun _ (hq : _ ∈ U ×ˢ Set.univ) ↦ hq.1).sqrt.inv₀
-      fun _ hq ↦ (Real.sqrt_pos.2 (hρ _ hq.1)).ne'
-  exact (hρ'.smul hG).congr fun q _ ↦ ω.floerConformalZerothOrder_def ρ J Ks Kt q.1 q.2
+  exact ((continuousOn_inv_sqrt_fst hρc hρ).smul hG).congr fun q _ ↦
+    ω.floerConformalZerothOrder_def ρ J Ks Kt q.1 q.2
 
 /-- Adding a variation `δK` to `K_s` changes the zeroth-order term `ρ^(-1/2) G` of the Floer
 operator in the orthonormal frame by `-ρ^(-1/2) X_{δK}`. -/
@@ -211,13 +217,6 @@ section Variation
 variable {ω : SymplecticForm V} {U : Set (ℝ × ℝ)} {ρ : ℝ × ℝ → ℝ} {J : ℝ × ℝ → V → V →L[ℝ] V}
   {Ks Kt δK : ℝ × ℝ → V → ℝ}
 
-omit [NormedSpace ℝ V] [FiniteDimensional ℝ V] in
-/-- `ρ^(-1/2)` is continuous on `U × V`, for a conformal weight `ρ` on `U`. -/
-private theorem continuousOn_inv_sqrt_fst (hρ : IsWeight U ρ) :
-    ContinuousOn (fun q : (ℝ × ℝ) × V ↦ (√(ρ q.1))⁻¹) (U ×ˢ Set.univ) :=
-  (hρ.continuousOn.comp continuousOn_fst fun _ (hq : _ ∈ U ×ˢ Set.univ) ↦ hq.1).sqrt.inv₀
-    fun _ hq ↦ (Real.sqrt_pos.2 (hρ.pos _ hq.1)).ne'
-
 /-- **The zeroth-order term of a variation in the orthonormal frame is continuous.** For a
 conformal weight `ρ` on `U`, if the zeroth-order term `ρ^(-1/2) G` of `(J, K_s, K_t)` in the
 orthonormal frame is continuous on `U × V` and `K_s(z)` is differentiable, then so is the
@@ -230,7 +229,8 @@ theorem continuousOn_floerConformalZerothOrder_add (hρ : IsWeight U ρ)
       (U ×ˢ Set.univ) := by
   have hX : Continuous fun q : (ℝ × ℝ) × V ↦ ω.hamiltonianVectorField (δK q.1) q.2 :=
     (ω.contDiff_hamiltonianVectorField_uncurry (n := 0) (by simpa using hδK)).continuous
-  refine (hGc.sub ((continuousOn_inv_sqrt_fst hρ).smul hX.continuousOn)).congr fun q _ ↦ ?_
+  refine (hGc.sub ((continuousOn_inv_sqrt_fst hρ.continuousOn hρ.pos).smul
+    hX.continuousOn)).congr fun q _ ↦ ?_
   exact ω.floerConformalZerothOrder_add_apply ρ J Kt (hKs q.1 q.2)
     (((hδK.comp (contDiff_const.prodMk contDiff_id)).differentiable one_ne_zero) q.2)
 
@@ -276,8 +276,9 @@ theorem continuous_inv_sqrt_smul_fderiv_hamiltonianVectorField (ω : SymplecticF
     Set.Subset.trans (tsupport_smul_subset_right _ _) (Set.Subset.trans
       (tsupport_fderiv_slice_right_subset (𝕜 := ℝ) fun a ↦ ω.hamiltonianVectorField (δK a))
       (Set.Subset.trans hX hδKU))
-  exact ContinuousOn.continuous_of_tsupport_subset ((continuousOn_inv_sqrt_fst hρ).smul
-    (ω.continuous_fderiv_hamiltonianVectorField_uncurry hδK).continuousOn)
+  exact ContinuousOn.continuous_of_tsupport_subset
+    ((continuousOn_inv_sqrt_fst hρ.continuousOn hρ.pos).smul
+      (ω.continuous_fderiv_hamiltonianVectorField_uncurry hδK).continuousOn)
     (hρ.isOpen.prod isOpen_univ) hsub
 
 /-- For a jointly `C²` family `δK` of Hamiltonians with compact support in `(z, y)`, the target
