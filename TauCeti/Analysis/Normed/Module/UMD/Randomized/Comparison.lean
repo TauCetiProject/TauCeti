@@ -97,7 +97,9 @@ theorem CubeBound.randomBound {𝕜 : Type*} [NormedField 𝕜] [NormedSpace �
           rcases Int.units_eq_one_or (ε i) with hi | hi <;> simp [hi])
   have hb := rademacherELpNorm_bounds_of_sign_bound d p μ
     (zero_lt_one.trans_le hp).ne'
-    (S := {f | LpDifferences μ F p f}) (fun _ hf ε ↦ hf.units_smul ε) hsign hd
+    (S := {f | LpDifferences μ F p f}) (fun _ hf ε ↦ by
+      simpa only [Set.mem_ofPred_eq, Int.cast_smul_eq_zsmul, ← Units.smul_def] using
+        hf.smul (fun i ↦ ((ε i : ℤ) : ℝ))) hsign hd
   cases upper
   · exact hb.2
   · exact hb.1
