@@ -241,10 +241,10 @@ theorem isPseudoLimit_geom_sum {t : K} (ht₀ : t ≠ 0) (ht : v t < 1) :
   -- The distance from the `n`-th partial sum to `(1 - t)⁻¹` is `v t ^ n`.
   have hd : ∀ n, v ((1 - t)⁻¹ - ∑ m ∈ range n, t ^ m) = v t ^ n := by
     intro n
-    have hs : ∑ m ∈ range n, t ^ m = (1 - t ^ n) * (1 - t)⁻¹ := by
-      rw [← mul_neg_geom_sum, mul_comm (1 - t), mul_assoc, mul_inv_cancel₀ h1t, mul_one]
-    rw [hs, show (1 - t)⁻¹ - (1 - t ^ n) * (1 - t)⁻¹ = t ^ n * (1 - t)⁻¹ by ring, map_mul,
-      map_inv₀, h1, inv_one, mul_one, map_pow]
+    have hs : ∑ m ∈ range n, t ^ m = (1 - t ^ n) * (1 - t)⁻¹ :=
+      (eq_mul_inv_iff_mul_eq₀ h1t).2 ((mul_comm _ _).trans (mul_neg_geom_sum t n))
+    rw [hs, show (1 - t)⁻¹ - (1 - t ^ n) * (1 - t)⁻¹ = t ^ n * (1 - t)⁻¹ by ring]
+    simp [h1]
   refine isPseudoLimit_def.mpr ⟨0, fun i j _ hij ↦ ?_⟩
   rw [hd, hd]
   exact pow_lt_pow_right_of_lt_one₀ (v.pos_iff.2 ht₀) ht hij
@@ -368,8 +368,8 @@ theorem IsPseudoLimit.polynomial_eval [NoMaxOrder ι] (hx : v.IsPseudoLimit a x)
   obtain ⟨i₁, hx⟩ := isPseudoLimit_def.mp hx
   refine isPseudoLimit_def.mpr ⟨max i₀ i₁, fun i j hi hij ↦ ?_⟩
   rw [max_le_iff] at hi
-  rw [v.map_sub_swap, v.map_sub_swap (f.eval x), h i hi.1, h j (hi.1.trans hij.le),
-    v.map_sub_swap (a i), v.map_sub_swap (a j)]
+  rw [v.map_sub_swap (f.eval x) (f.eval (a j)), v.map_sub_swap (f.eval x) (f.eval (a i)),
+    h i hi.1, h j (hi.1.trans hij.le), v.map_sub_swap (a i) x, v.map_sub_swap (a j) x]
   exact mul_lt_mul_of_pos_left (pow_lt_pow_left₀ (hx i j hi.2 hij) zero_le hk.ne')
     (v.pos_iff.2 hc)
 
