@@ -166,20 +166,20 @@ private theorem isPure_gradedPiece_map_prodMap_iff {n : ℤ} (h₁ : ∀ a, F₁
   refine isPure_iff_of_exact (i := GradedPiece.map _ hinl a) (π := GradedPiece.map _ hsnd a)
     ((injective_iff_map_eq_zero _).2 fun z hz ↦ ?_) (fun z ↦ ?_) (fun z ↦ ?_) ?_ ?_
   · induction z using Submodule.Quotient.induction_on with | _ x
-    rw [GradedPiece.map_mk, GradedPiece.mk_eq_zero_iff (F := fun a ↦ (F₁ a).prod (F₂ a))] at hz
-    exact (GradedPiece.mk_eq_zero_iff x).2 (Submodule.mem_prod.1 hz).1
+    rw [GradedPiece.map_mk, Submodule.Subquotient.mk_eq_zero_iff] at hz
+    exact (Submodule.Subquotient.mk_eq_zero_iff x).2 (Submodule.mem_prod.1 hz).1
   · induction z using Submodule.Quotient.induction_on with | _ y
     exact ⟨Submodule.Quotient.mk ⟨(0, y), Submodule.mem_prod.2 ⟨zero_mem _, y.property⟩⟩, by
       rw [GradedPiece.map_mk]; simp⟩
   · refine ⟨fun hz ↦ ?_, ?_⟩
     · induction z using Submodule.Quotient.induction_on with | _ x
-      rw [GradedPiece.map_mk, GradedPiece.mk_eq_zero_iff] at hz
+      rw [GradedPiece.map_mk, Submodule.Subquotient.mk_eq_zero_iff] at hz
       refine ⟨Submodule.Quotient.mk ⟨(x : V₁ × V₂).1, (Submodule.mem_prod.1 x.property).1⟩, ?_⟩
-      rw [GradedPiece.map_mk, GradedPiece.mk_eq_mk_iff (F := fun a ↦ (F₁ a).prod (F₂ a))]
+      rw [GradedPiece.map_mk, Submodule.Subquotient.mk_eq_mk_iff]
       exact Submodule.mem_prod.2 ⟨by simp, by simpa using neg_mem hz⟩
     · rintro ⟨y, rfl⟩
       induction y using Submodule.Quotient.induction_on with | _ y
-      rw [GradedPiece.map_mk, GradedPiece.map_mk, GradedPiece.mk_eq_zero_iff]
+      rw [GradedPiece.map_mk, GradedPiece.map_mk, Submodule.Subquotient.mk_eq_zero_iff]
       exact zero_mem _
   all_goals
     refine LinearMap.ext fun z ↦ ?_

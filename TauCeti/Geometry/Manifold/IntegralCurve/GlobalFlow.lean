@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Manifold.Flow.Complete
 public import Mathlib.Dynamics.Flow
 public import Mathlib.Geometry.Manifold.Diffeomorph
 public import TauCeti.Geometry.Diffeomorphism.Group
+import TauCeti.Geometry.Manifold.IntegralCurve.Interval
 import TauCeti.Geometry.Manifold.MFDeriv.Curve
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 
@@ -36,7 +37,9 @@ use is a compact invariant region of a field that blows up elsewhere, such as th
   speed along the flow while the flow stays in the band;
   `TauCeti.apply_globalFlow_eq_sub_of_forall_mem`: the same forward or backward up to a time `s`,
   along a flow line staying where `df(v) = -1` between `0` and `s`.
-* `TauCeti.globalFlow_eq_of_isMIntegralCurve`: every integral curve is an orbit.
+* `TauCeti.globalFlow_eq_of_isMIntegralCurve`: every integral curve is an orbit;
+  `TauCeti.eqOn_globalFlow_of_isMIntegralCurveOn`: an integral curve on a preconnected set of
+  times containing `0` agrees there with the orbit through its value at `0`.
 * `TauCeti.forall_globalFlow_eq_self_iff`, `TauCeti.exists_globalFlow_ne_self`: a point is fixed at
   all times exactly when the field vanishes there.
 * `TauCeti.contMDiff_globalFlow_uncurry`: for a complete `C^n` field, the flow is jointly `C^n` in
@@ -179,6 +182,14 @@ theorem globalFlow_eq_of_isMIntegralCurve {γ : ℝ → M} (hγ : IsMIntegralCur
     globalFlow v hv hcomplete t (γ 0) = γ t := by
   rw [← flowOf_eq_globalFlow hv hcomplete]
   exact flowOf_eq_of_isMIntegralCurve hv hγ t
+
+/-- An integral curve of the field on a preconnected set `s` of times containing `0` agrees on `s`
+with the orbit of the flow through its value at `0`. -/
+theorem eqOn_globalFlow_of_isMIntegralCurveOn {γ : ℝ → M} {s : Set ℝ}
+    (hγ : IsMIntegralCurveOn γ v s) (hs : IsPreconnected s) (h0 : 0 ∈ s) :
+    EqOn γ (fun t ↦ globalFlow v hv hcomplete t (γ 0)) s :=
+  hγ.eqOn_of_isPreconnected ((isMIntegralCurve_globalFlow hv hcomplete (γ 0)).isMIntegralCurveOn s)
+    hs h0 (fun t _ ↦ hv (γ t)) (Flow.map_zero_apply _ _).symm
 
 /-- A point is stationary under the complete flow exactly when the vector field vanishes there.
 
