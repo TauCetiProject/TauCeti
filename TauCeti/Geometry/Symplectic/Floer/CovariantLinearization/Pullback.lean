@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Symplectic.Floer.CovariantLinearization
 public import TauCeti.Geometry.Symplectic.Floer.Manifold.Pullback
+import TauCeti.Analysis.Calculus.FDeriv.Basic
 
 /-!
 # The intrinsic Floer operator under holomorphic changes of domain coordinates
@@ -131,26 +132,10 @@ theorem floerOperator_perturbationPullback_eq_zero_iff (ω : SmoothTwoForm I M) 
         (perturbationPullback ψ Ks Kt stdComplexLineImag) (u ∘ ψ) w = 0 ↔
       ω.floerOperator (fun z x ↦ (J z x).toLinearMap.toContinuousLinearMap) Ks Kt u (ψ w) =
         0 := by
-  have hψ : DifferentiableAt ℝ ψ w := by
-    by_contra h
-    exact hψ₀ (fderiv_zero_of_not_differentiableAt h)
-  rw [ω.floerOperator_perturbationPullback hψ hψJ hu hKs hKt]
-  set a := (fderiv ℝ ψ w stdComplexLineReal).1
-  set b := (fderiv ℝ ψ w stdComplexLineReal).2
-  set F := ω.floerOperator (fun z x ↦ (J z x).toLinearMap.toContinuousLinearMap) Ks Kt u (ψ w)
-  refine ⟨fun h ↦ ?_, fun h ↦ by simp [h]⟩
-  -- A complex-linear map of the plane vanishes when its value at `1` does.
-  have hab : a ^ 2 + b ^ 2 ≠ 0 := by
-    intro h₀
-    have h0 : ((fderiv ℝ ψ w : ℝ × ℝ →L[ℝ] ℝ × ℝ) : ℝ × ℝ →ₗ[ℝ] ℝ × ℝ) = 0 := by
-      rw [hψJ.eq_zero_iff_apply_stdComplexLineReal, ContinuousLinearMap.coe_coe]
-      exact Prod.ext (pow_eq_zero_iff two_ne_zero |>.1 (by nlinarith : a ^ 2 = 0))
-        (pow_eq_zero_iff two_ne_zero |>.1 (by nlinarith : b ^ 2 = 0))
-    exact hψ₀ (ContinuousLinearMap.coe_injective
-      (h0.trans ContinuousLinearMap.toLinearMap_zero.symm))
-  have hF := (J (ψ w) (u (ψ w))).smul_add_smul_apply_smul_sub_smul a b F
-  rw [h, AlmostComplexStructure.apply_zero, smul_zero, smul_zero, add_zero] at hF
-  exact (smul_eq_zero.1 hF.symm).resolve_left hab
+  rw [ω.floerOperator_perturbationPullback (differentiableAt_of_fderiv_ne_zero hψ₀) hψJ hu hKs
+    hKt]
+  exact (J (ψ w) (u (ψ w))).smul_sub_smul_apply_eq_zero_iff
+    (hψJ.sq_add_sq_ne_zero (ContinuousLinearMap.coe_injective.ne hψ₀))
 
 /-- At a zero of a field `F` along a curve, the covariant derivative of `a F - b A F`, for a
 differentiable family of endomorphisms `A` along the curve, is `a D F - b A (D F)`: the derivative

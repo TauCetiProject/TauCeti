@@ -145,7 +145,7 @@ theorem mdifferentiableAt_hamiltonianVectorField_perturbationPullback (ω : Smoo
     (hXt.const_smul_section (fderiv ℝ φ w v).2)).congr_of_eventuallyEq ?_
   filter_upwards [hKs, hKt] with y hys hyt
   rw [ω.hamiltonianVectorField_perturbationPullback hys hyt v]
-  rfl
+  simp only [Pi.add_apply, Pi.smul_apply]
 
 /-- **Naturality of the perturbed derivative.** The perturbed derivative of the reparametrized
 map `u ∘ φ` for the pulled-back datum `φ^*K` is `(du - X_K) ∘ dφ`, in the tangent space

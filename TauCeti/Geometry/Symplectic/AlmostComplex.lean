@@ -226,6 +226,15 @@ lemma smul_add_smul_apply_smul_sub_smul (J : AlmostComplexStructure V) (a b : �
   rw [apply_sub, apply_smul, apply_smul, apply_apply]
   module
 
+/-- `a - b J` is injective when `a² + b² ≠ 0`: `a v - b J v = 0` only for `v = 0`, since
+`(a + b J) (a - b J) = a² + b²`. -/
+lemma smul_sub_smul_apply_eq_zero_iff (J : AlmostComplexStructure V) {a b : ℝ}
+    (hab : a ^ 2 + b ^ 2 ≠ 0) {v : V} : a • v - b • J v = 0 ↔ v = 0 := by
+  refine ⟨fun h ↦ ?_, fun h ↦ by simp [h]⟩
+  have hv := J.smul_add_smul_apply_smul_sub_smul a b v
+  rw [h, apply_zero, smul_zero, smul_zero, add_zero] at hv
+  exact (smul_eq_zero.1 hv.symm).resolve_left hab
+
 /-- The underlying linear map of an almost complex structure is injective. -/
 lemma injective (J : AlmostComplexStructure V) : Function.Injective J := by
   intro v w h
