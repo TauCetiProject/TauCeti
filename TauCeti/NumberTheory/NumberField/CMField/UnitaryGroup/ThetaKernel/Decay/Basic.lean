@@ -20,10 +20,12 @@ Let `E` be a CM field with a CM type `Φ` and Weil data `W`, containing a primit
 primitive seventh root of unity, `S`, `T` hermitian spaces with adelic frames of signs `s` on `n`
 and `s′` on `n′`, `a`, `b` automorphic characters of `U(1)`, `ω_{a,b}` the Weil representation of
 `G(s) × G(s′)` on the space of data of `Hom(S, T)` and `θ_{a,b}(f; g, h) = θ(ω_{a,b}(g, h) f)` its
-theta kernel (`TauCeti.WeilData.pairTheta`). The form `θ` is a parameter; the results assume that
-it is invariant under the rational Heisenberg operators of `Hom(S, T)` and that the kernel is
-invariant under the rational points of `G(s) × G(s′)`, which a theta functional of `Hom(S, T)`
-satisfies.
+theta kernel (`TauCeti.WeilData.pairTheta`). As in the moderate growth of theta kernels
+(`TauCeti.FramedHermitianSpace.ThetaKernel.exists_norm_theta_omega_le`), the results are stated
+for a theta kernel `Θ` of `S` and `T` (`TauCeti.FramedHermitianSpace.ThetaKernel`), which carries
+the invariance under the rational points of `G(s) × G(s′)`, whose representation is `ω_{a,b}`
+and whose form `θ` is invariant under the rational Heisenberg operators of `Hom(S, T)`. The theta
+functional of `Hom(S, T)` gives such a kernel.
 
 Let `φ : 𝔸_f → R` be a ring homomorphism to a nonzero commutative ring, `P` a set of finite places
 disjoint from its conjugate and `Ψ` Schwartz–Bruhat above `P` on finite adelic `n′ × n` maps. If
@@ -56,8 +58,8 @@ and `New.Space.mul_coordMatrix_ne_zero` of `src/Lib/Weil/DualPair/ShortIsotropic
 the community Riemann Hypothesis repository
 (https://github.com/leanprover-community/riemann-hypothesis, commit `bc0e48a9c6`, Apache 2.0; it
 descends from https://github.com/lsernau/grh-lean). There `θ` is the theta functional of
-`Hom(S, T)`, whose invariance under rational points is proved; here `θ` is a parameter and the two
-invariances are hypotheses.
+`Hom(S, T)`, whose invariance under rational points is proved; here the results hold for every theta
+kernel with the representation `ω_{a,b}` and a lattice-invariant form.
 -/
 
 public section
@@ -84,52 +86,39 @@ variable [DecidableEq (InfinitePlace E)] {ζ₄ ζ₇ : E} (h₄ : IsPrimitiveRo
   (h₇ : IsPrimitiveRoot ζ₇ 7) (a b : normOneAutomorphicCharacters E)
   {P : Set (HeightOneSpectrum (𝓞 E))}
 
-/-- The theta kernel of the pair as a theta kernel for `S` and `T`
-(`TauCeti.FramedHermitianSpace.ThetaKernel`), for a form `θ` whose kernel is invariant under the
-rational points of `G(s) × G(s′)`. -/
-def pairThetaKernel (S : FramedHermitianSpace E s) (T : FramedHermitianSpace E s')
-    (θ : W.spaceOfData (pairSigns s' s) →L[ℂ] ℂ)
-    (hθ : ∀ γ ∈ S.rationalPoints, ∀ γ' ∈ T.rationalPoints, ∀ g h f,
-      W.pairTheta a b h₄ h₇ θ f (γ * g, γ' * h) = W.pairTheta a b h₄ h₇ θ f (g, h)) :
-    FramedHermitianSpace.ThetaKernel S T (W.spaceOfData (pairSigns s' s)) where
-  ω := W.pairWeilRep s s' a b h₄ h₇
-  θ := θ
-  theta_rationalPoints_mul γ hγ γ' hγ' g h f := by
-    rw [← pairTheta_apply, ← pairTheta_apply, hθ γ hγ γ' hγ' g h f]
+variable {S : FramedHermitianSpace E s} {T : FramedHermitianSpace E s'}
+  (Θ : FramedHermitianSpace.ThetaKernel S T (W.spaceOfData (pairSigns s' s)))
 
-variable (S : FramedHermitianSpace E s) (T : FramedHermitianSpace E s')
-  (θ : W.spaceOfData (pairSigns s' s) →L[ℂ] ℂ)
-
-/-- **Rapid decay in `h` for data on maps onto after `φ`.** Let `θ` be invariant under the
-rational Heisenberg operators of `Hom(S, T)` with kernel `θ_{a,b}` invariant under the rational
-points of `G(s) × G(s′)`, `φ : 𝔸_f → R` a ring homomorphism to a nonzero commutative ring, `P`
+/-- **Rapid decay in `h` for data on maps onto after `φ`.** Let `Θ` be a theta kernel of `S`
+and `T` with representation `ω_{a,b}` and form `θ` invariant under the rational Heisenberg
+operators of `Hom(S, T)`, `φ : 𝔸_f → R` a ring homomorphism to a nonzero commutative ring, `P`
 disjoint from its conjugate and `Ψ` Schwartz–Bruhat above `P` on finite adelic `n′ × n` maps such
 that `φ(y)ᵀ` has a left inverse whenever `Ψ(y) ≠ 0`. For every `N` there are `B`, `M`, `C` with
 `|θ_{a,b}(v ⊗ Ψ·vac; g, h)| ht_T(h)^N ≤ C M_M(v) ht_S(g)^B` for all `g`, `h` and all Fock vectors
 `v` of finite moment `M_M(v)`. -/
 theorem exists_norm_pairTheta_mul_height_pow_le_of_onto
-    (hθ : ReproducingModel.IsLatticeInvariant (S.hom T).rationalVectors θ)
-    (hθ' : ∀ γ ∈ S.rationalPoints, ∀ γ' ∈ T.rationalPoints, ∀ g h f,
-      W.pairTheta a b h₄ h₇ θ f (γ * g, γ' * h) = W.pairTheta a b h₄ h₇ θ f (g, h))
+    (hω : Θ.ω = W.pairWeilRep s s' a b h₄ h₇)
+    (hθ : ReproducingModel.IsLatticeInvariant (S.hom T).rationalVectors Θ.θ)
     (φ : 𝔸ᶠ[E] →+* R) (hc : indicatorOne (K := E) P * star (indicatorOne (K := E) P) = 0)
     {Ψ : (n' × n → 𝔸ᶠ[E]) → ℂ} (hΨ : IsSchwartzBruhatAbove P Ψ)
     (h_onto : ∀ y, Ψ y ≠ 0 → ∃ L : Matrix n' n R, L * ((of (Function.curry y)).map φ)ᵀ = 1)
     (N : ℕ) :
     ∃ (B M : ℕ) (C : ℝ), ∀ (v : Fock.FockSpace (Fock.blockSign (InfinitePlace E) (pairSigns s' s)))
       (g : adelicUnitaryGroup E s) (h : adelicUnitaryGroup E s'), Fock.moment M v ≠ ⊤ →
-      ‖W.pairTheta a b h₄ h₇ θ (W.realIntegrated (pairSigns s' s) v
+      ‖W.pairTheta a b h₄ h₇ Θ.θ (W.realIntegrated (pairSigns s' s) v
           (W.schrodingerOp (pairSigns s' s) hc ⟨Ψ, W.mem_range_schrodingerCombination hc hΨ⟩
             (W.dataVacuum (pairSigns s' s)))) (g, h)‖ * T.height h ^ N ≤
         C * (Fock.moment M v).toReal * S.height g ^ B := by
   -- The abstract estimate for `ℓ = θ`, `ρ = ht(g)`, `H = ht(h)`, with a short isotropic vector of
   -- `T · h` and a short basis of `S · g`.
-  obtain ⟨Y, A, h_growth⟩ := (W.pairThetaKernel h₄ h₇ a b S T θ hθ').exists_norm_theta_omega_le
+  obtain ⟨Y, A, h_growth⟩ := Θ.exists_norm_theta_omega_le
+  rw [hω] at h_growth
   obtain ⟨K, -, h_basis⟩ := S.exists_basis_mem_lattice_vectorLength_le_mul_height
   obtain ⟨C, h_decay⟩ := W.exists_norm_apply_pairWeilRep_mul_pow_le h₄ h₇ a b hc hΨ
     (W.dataVacuum_mem_finitePart _) N A Y K Unit n
   refine ⟨N + 2 * A, N + A, C, fun v g h hv ↦ ?_⟩
   rw [pairTheta_apply]
-  refine h_decay S T v g h θ (S.height g) (T.height h) hv (S.one_le_height g) (T.height_pos h)
+  refine h_decay S T v g h Θ.θ (S.height g) (T.height h) hv (S.one_le_height g) (T.height_pos h)
     (h_growth g h) fun hH ↦ ?_
   obtain ⟨d, hd_mem, hd_ne, hd_iso, hd_len⟩ :=
     T.exists_isotropic_vectorLength_eq_inv_height (one_lt_two.trans hH)
@@ -163,40 +152,38 @@ theorem exists_norm_pairTheta_mul_height_pow_le_of_onto
         Units.val_mul, IsUnit.unit_spec, Matrix.mul_apply, mulVec, dotProduct, map_apply,
         Basis.toMatrix_apply, Pi.basisFun_repr, Function.comp_apply]
 
-/-- **Rapid decay in `g` for data on maps injective after `φ`.** Let `θ` be invariant under the
-rational Heisenberg operators of `Hom(S, T)` with kernel `θ_{a,b}` invariant under the rational
-points of `G(s) × G(s′)`, `φ : 𝔸_f → R` a ring homomorphism to a nonzero commutative ring, `P`
+/-- **Rapid decay in `g` for data on maps injective after `φ`.** Let `Θ` be a theta kernel of `S`
+and `T` with representation `ω_{a,b}` and form `θ` invariant under the rational Heisenberg
+operators of `Hom(S, T)`, `φ : 𝔸_f → R` a ring homomorphism to a nonzero commutative ring, `P`
 disjoint from its conjugate and `Ψ` Schwartz–Bruhat above `P` on finite adelic `n′ × n` maps such
 that `φ(y)` has a left inverse whenever `Ψ(y) ≠ 0`. For every `N` there are `B`, `M`, `C` with
 `|θ_{a,b}(v ⊗ Ψ·vac; g, h)| ht_S(g)^N ≤ C M_M(v) ht_T(h)^B` for all `g`, `h` and all Fock vectors
 `v` of finite moment `M_M(v)`. -/
 theorem exists_norm_pairTheta_mul_height_pow_le_of_injective
-    (hθ : ReproducingModel.IsLatticeInvariant (S.hom T).rationalVectors θ)
-    (hθ' : ∀ γ ∈ S.rationalPoints, ∀ γ' ∈ T.rationalPoints, ∀ g h f,
-      W.pairTheta a b h₄ h₇ θ f (γ * g, γ' * h) = W.pairTheta a b h₄ h₇ θ f (g, h))
+    (hω : Θ.ω = W.pairWeilRep s s' a b h₄ h₇)
+    (hθ : ReproducingModel.IsLatticeInvariant (S.hom T).rationalVectors Θ.θ)
     (φ : 𝔸ᶠ[E] →+* R) (hc : indicatorOne (K := E) P * star (indicatorOne (K := E) P) = 0)
     {Ψ : (n' × n → 𝔸ᶠ[E]) → ℂ} (hΨ : IsSchwartzBruhatAbove P Ψ)
     (h_inj : ∀ y, Ψ y ≠ 0 → ∃ L : Matrix n n' R, L * (of (Function.curry y)).map φ = 1)
     (N : ℕ) :
     ∃ (B M : ℕ) (C : ℝ), ∀ (v : Fock.FockSpace (Fock.blockSign (InfinitePlace E) (pairSigns s' s)))
       (g : adelicUnitaryGroup E s) (h : adelicUnitaryGroup E s'), Fock.moment M v ≠ ⊤ →
-      ‖W.pairTheta a b h₄ h₇ θ (W.realIntegrated (pairSigns s' s) v
+      ‖W.pairTheta a b h₄ h₇ Θ.θ (W.realIntegrated (pairSigns s' s) v
           (W.schrodingerOp (pairSigns s' s) hc ⟨Ψ, W.mem_range_schrodingerCombination hc hΨ⟩
             (W.dataVacuum (pairSigns s' s)))) (g, h)‖ * S.height g ^ N ≤
         C * (Fock.moment M v).toReal * T.height h ^ B := by
   -- The abstract estimate for `ℓ = θ`, `ρ = ht(h)`, `H = ht(g)`, with a short basis of `T · h`
   -- and a short isotropic vector of `S · g`.
-  obtain ⟨Y, A, h_growth⟩ :=
-    (W.pairThetaKernel h₄ h₇ a b S T θ hθ').swap.exists_norm_theta_omega_le
+  obtain ⟨Y, A, h_growth⟩ := Θ.swap.exists_norm_theta_omega_le
   obtain ⟨K, -, h_basis⟩ := T.exists_basis_mem_lattice_vectorLength_le_mul_height
   obtain ⟨C, h_decay⟩ := W.exists_norm_apply_pairWeilRep_mul_pow_le h₄ h₇ a b hc hΨ
     (W.dataVacuum_mem_finitePart _) N A Y K n' Unit
   refine ⟨N + 2 * A, N + A, C, fun v g h hv ↦ ?_⟩
   rw [pairTheta_apply]
-  refine h_decay S T v g h θ (T.height h) (S.height g) hv (T.one_le_height h) (S.height_pos g)
+  refine h_decay S T v g h Θ.θ (T.height h) (S.height g) hv (T.one_le_height h) (S.height_pos g)
     (fun f ↦ ?_) fun hH ↦ ?_
   · simpa [FramedHermitianSpace.ThetaKernel.swap_omega_apply,
-      FramedHermitianSpace.ThetaKernel.swap_theta, pairThetaKernel] using h_growth h g f
+      FramedHermitianSpace.ThetaKernel.swap_theta, hω] using h_growth h g f
   obtain ⟨d, hd_short⟩ := h_basis h
   obtain ⟨c, hc_mem, hc_ne, hc_iso, hc_len⟩ :=
     S.exists_isotropic_vectorLength_eq_inv_height (one_lt_two.trans hH)
