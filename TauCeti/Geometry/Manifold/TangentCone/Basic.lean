@@ -51,8 +51,12 @@ surjective, when the tangent space of `s` and the kernel of that differential sp
 flattened onto the intersection of the tangent space of `s` with the kernel. All complement
 hypotheses are automatic in finite dimensions.
 
-Transversality can be read in any chart of the maximal atlas. When `s₂` is, in such a chart `p`, the
-kernel of a continuous linear surjection `π` onto a finite-dimensional space, a flattened set `s₁`
+Transversality can be read in any chart of the maximal atlas
+(`TauCeti.span_tangentConeAt_sup_eq_top_of_span_mtangentConeAt_sup_eq_top`); when `s₂` is, near
+`y`, the kernel of `π ∘ p` for a chart `p` and a continuous linear map `π`, this says that the
+tangent space of the image of `s₁` and the kernel of `π` span the model space
+(`TauCeti.span_tangentConeAt_sup_ker_eq_top_of_span_mtangentConeAt_sup_eq_top`). When moreover
+`π` is a surjection onto a finite-dimensional space, a flattened set `s₁`
 transverse to `s₂` contains a disc through `y` on which `π ∘ p` restricts to a chart: its
 derivative at the centre is a section of `π`. When the dimensions are complementary, `s₁` is near
 `y` a Lipschitz graph over the target of `π`: its points are determined by their images under
@@ -831,7 +835,7 @@ omit [FiniteDimensional 𝕜 G] in
 /-- Transversality of `s₁` to a set `s₂` which is, near `y`, the kernel of `π ∘ p` for a chart `p`
 of the maximal atlas, read in `p`: the tangent space of the image of `s₁` and the kernel of `π`
 span the model space. -/
-private theorem span_tangentConeAt_sup_ker_eq_top (hn : n ≠ 0)
+theorem span_tangentConeAt_sup_ker_eq_top_of_span_mtangentConeAt_sup_eq_top (hn : n ≠ 0)
     (hp : p ∈ IsManifold.maximalAtlas 𝓘(𝕜, E) n M) (hyp : y ∈ p.source) {π : E →L[𝕜] G}
     (hs₂ : ∀ᶠ z in 𝓝 y, z ∈ s₂ ↔ π (p z) = 0) (hys₂ : y ∈ s₂)
     (htr : Submodule.span 𝕜 (mtangentConeAt 𝓘(𝕜, E) s₁ y) ⊔
@@ -869,7 +873,8 @@ theorem exists_hasStrictFDerivAt_comp_eq_id_of_span_mtangentConeAt_sup_eq_top (h
       π ∘L ψ' = ContinuousLinearMap.id 𝕜 G ∧ ψ 0 = p y ∧
       ∀ᶠ z in 𝓝 0, ψ z ∈ p.target ∧ p.symm (ψ z) ∈ s₁ := by
   have hyt : p y ∈ p.target := p.map_source hyp
-  have htr' := span_tangentConeAt_sup_ker_eq_top hn hp hyp hs₂ hys₂ htr
+  have htr' := span_tangentConeAt_sup_ker_eq_top_of_span_mtangentConeAt_sup_eq_top hn hp hyp hs₂
+    hys₂ htr
   -- Read in `p`, the set `s₁` is flattened by the transition map to `q`.
   obtain ⟨hy', -, -, he⟩ := isSliceChart_symm_trans hp hq hs₁ hyp hyq
   obtain ⟨A, hA⟩ := exists_hasStrictFDerivAt_symm_trans hn hp hq hy'
@@ -897,7 +902,8 @@ theorem exists_forall_norm_sub_le_mul_norm_sub_of_span_mtangentConeAt_sup_eq_top
     (hdim : Module.finrank 𝕜 L ≤ Module.finrank 𝕜 G) :
     ∃ K : ℝ, ∃ U ∈ 𝓝 y, ∀ w ∈ s₁ ∩ U, ∀ w' ∈ s₁ ∩ U,
       ‖p w - p w'‖ ≤ K * ‖π (p w) - π (p w')‖ := by
-  have htr' := span_tangentConeAt_sup_ker_eq_top hn hp hyp hs₂ hys₂ htr
+  have htr' := span_tangentConeAt_sup_ker_eq_top_of_span_mtangentConeAt_sup_eq_top hn hp hyp hs₂
+    hys₂ htr
   -- Read in `p`, the set `s₁` is flattened by the transition map to `q`.
   obtain ⟨hy', -, -, he⟩ := isSliceChart_symm_trans hp hq hs₁ hyp hyq
   obtain ⟨A, hA⟩ := exists_hasStrictFDerivAt_symm_trans hn hp hq hy'

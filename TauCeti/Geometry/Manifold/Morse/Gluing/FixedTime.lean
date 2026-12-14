@@ -228,42 +228,6 @@ theorem exists_tendsto_eventually_flow_mem_of_isSliceChart (hX : IsAdaptedPseudo
     rw [Flow.map_neg_apply_map] at h
     exact h.congr' ((eventually_ge_atTop T₀).mono fun T hT ↦ (hev T hT).2.1.symm)
 
-/-- **A glued orbit read in the Morse box.** Let `X` be linear in the Morse chart `φ` at `q`, whose
-coordinate cube of radius `ε` lies in the chart, and let `r ≤ ε` with `n r² < ε²`, `n = dim E`.
-If the flow carries a point `P` of the cube of radius `r` in a time `T ≥ 0` to a point `Q` of that
-cube, then in the split coordinates `Φ` the orbit is that of the split hyperbolic flow:
-`Φ Q = φ_T (Φ P)`. -/
-private theorem splitCoord_eq_splitQuadraticFlow_of_flow_eq (hX : IsAdaptedPseudoGradient f X)
-    {q : M} (φ : MorseChart E f q)
-    (hφ : ∀ y ∈ φ.toChart.source, φ.coord (mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) φ.toChart y (X y)) =
-      fun i ↦ -(φ.weight i * φ.coord (φ.toChart y) i))
-    {ε r : ℝ} (hε : 0 < ε) (hε₁ : ∀ z, ‖z‖ ≤ ε → φ.coord.symm z ∈ φ.toChart.target)
-    (hrε : r ≤ ε) (hnr : (Module.finrank ℝ E : ℝ) * r ^ 2 < ε ^ 2) {P Q : M} {T : ℝ}
-    (hT : 0 ≤ T) (hPφ : P ∈ φ.toChart.source) (hPr : ‖φ.coord (φ.toChart P)‖ < r)
-    (hQφ : Q ∈ φ.toChart.source) (hQr : ‖φ.coord (φ.toChart Q)‖ < r) (hPQ : hX.flow T P = Q) :
-    φ.splitCoord (φ.coord (φ.toChart Q)) =
-      splitQuadraticFlow T (φ.splitCoord (φ.coord (φ.toChart P))) := by
-  have hΨP := φ.toChart_symm_coord_symm_splitCoord_symm_splitCoord_coord_toChart hPφ
-  have hΨQ := φ.toChart_symm_coord_symm_splitCoord_symm_splitCoord_coord_toChart hQφ
-  have hPmax := φ.max_norm_fst_norm_snd_splitCoord (φ.coord (φ.toChart P))
-  have hQmax := φ.max_norm_fst_norm_snd_splitCoord (φ.coord (φ.toChart Q))
-  have hzf := (le_max_left _ _).trans_lt (hPmax.trans_lt hPr)
-  have hzs := (le_max_right _ _).trans_lt (hPmax.trans_lt hPr)
-  have hef := (le_max_left _ _).trans_lt (hQmax.trans_lt hQr)
-  have hes := (le_max_right _ _).trans_lt (hQmax.trans_lt hQr)
-  have hsq (x : ℝ) (hx₀ : 0 ≤ x) (hx : x < r) : (Module.finrank ℝ E : ℝ) * x ^ 2 < ε ^ 2 :=
-    (mul_le_mul_of_nonneg_left (pow_le_pow_left₀ hx₀ hx.le 2) (Nat.cast_nonneg _)).trans_lt hnr
-  -- The model orbit stays in the box, where it is the flow.
-  have hbox := hX.forall_norm_splitQuadraticFlow_le_of_flow_eq φ hφ hε hε₁
-    (hzf.trans_le hrε) (hzs.le.trans hrε) (hsq _ (norm_nonneg _) hzf) (hef.le.trans hrε)
-    (hes.le.trans hrε) (hsq _ (norm_nonneg _) hes) hT (by rw [hΨP, hΨQ]; exact hPQ)
-  have hflow := hX.flow_toChart_symm_splitCoord_symm φ hφ hε₁ hbox
-  rw [hΨP, hPQ] at hflow
-  rw [hflow]
-  obtain ⟨h₁, h₂⟩ := hbox T right_mem_uIcc
-  exact φ.splitCoord_coord_toChart_toChart_symm_coord_symm_splitCoord_symm
-    (MorseChart.coord_symm_splitCoord_symm_mem_target_of_norm_le hε₁ h₁ h₂)
-
 /-- **The glued orbits are unique.** In the setting of
 `exists_tendsto_eventually_flow_mem_of_isSliceChart`, suppose also that `A` and `Z` have the
 dimensions for which the glued orbits are isolated: `dim A ≤ ind q`, the dimension of `W^u(q)`, and
@@ -325,7 +289,7 @@ theorem eventually_eq_of_flow_mem_of_isSliceChart (hX : IsAdaptedPseudoGradient 
   rintro w ⟨hwA, hwU, hwC⟩ w' ⟨hw'A, hw'U, hw'C⟩ ⟨hwZ, hwV, hwD⟩ ⟨hw'Z, hw'V, hw'D⟩
   -- Both glued orbits read in the box as orbits of the split hyperbolic flow.
   have he (v : M) (hvC : hX.flow t₁ v ∈ C) (hvD : hX.flow s₂ (hX.flow T v) ∈ C) :=
-    splitCoord_eq_splitQuadraticFlow_of_flow_eq hX φ hφ (half_pos hρ) hε₁ hrε hnr hT₀ hvC.1 hvC.2
+    hX.splitCoord_eq_splitQuadraticFlow_of_flow_eq φ hφ (half_pos hρ) hε₁ hrε hnr hT₀ hvC.1 hvC.2
       hvD.1 hvD.2 (by simp only [← Flow.map_add]; congr 1; ring)
   have hz := eq_of_norm_sub_le_of_norm_splitQuadraticFlow_sub_le
     (hKA _ ⟨by simpa [Flow.map_neg_apply_map] using hwA, hwU⟩ _
