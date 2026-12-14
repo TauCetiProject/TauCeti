@@ -7,6 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 public import TauCeti.Geometry.Neuromanifold.LinearAutoencoder.Basic
+import TauCeti.LinearAlgebra.Matrix.MulVec.Basic
 import TauCeti.LinearAlgebra.Matrix.Rank.Factorization
 
 /-!
@@ -93,12 +94,7 @@ theorem mulVec_fst_eq_zero_iff_of_glSetoid
     (x : Fin n → K) : q'.1 *ᵥ x = 0 ↔ q.1 *ᵥ x = 0 := by
   obtain ⟨C, rfl⟩ := glSetoid_iff.1 h
   dsimp only
-  refine ⟨fun hx ↦ ?_, fun hx ↦ ?_⟩
-  · have hq : q.1 = ((C⁻¹ : GL (Fin p) K) : Matrix (Fin p) (Fin p) K) *
-        ((C : Matrix (Fin p) (Fin p) K) * q.1) := by
-      rw [← Matrix.mul_assoc, Units.inv_mul, Matrix.one_mul]
-    rw [hq, ← mulVec_mulVec, hx, mulVec_zero]
-  · rw [← mulVec_mulVec, hx, mulVec_zero]
+  rw [← mulVec_mulVec, (mulVec_injective_of_isUnit C.isUnit).eq_iff' (mulVec_zero _)]
 
 end Semiring
 
@@ -128,8 +124,7 @@ private theorem exists_mulVec_ne_of_rank_lt {M : Matrix (Fin n) (Fin n) K}
     exact hLR.symm
   -- Reindexing the rows of `fromRows R V` by `e.symm` reindexes its products with vectors.
   have hAx (V) (i : Fin p) : (A V *ᵥ x) i = (fromRows R V *ᵥ x) (e.symm i) := by
-    simpa only [A, Equiv.refl_symm, Equiv.coe_refl, Function.comp_id, Function.comp_apply] using
-      congrFun (submatrix_mulVec_equiv (fromRows R V) x e.symm (Equiv.refl _)) i
+    rw [submatrix_mulVec_apply, submatrix_id_id]
   refine ⟨(fromCols L 0).submatrix id e.symm, A 0, A V, x, hBA 0, hBA V, funext fun i ↦ ?_,
     fun h ↦ hj ?_⟩
   · simp [hAx, fromRows_mulVec, hRx]

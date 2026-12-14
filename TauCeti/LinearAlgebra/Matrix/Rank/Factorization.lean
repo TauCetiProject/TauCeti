@@ -116,7 +116,7 @@ private theorem exists_unit_of_full_rank_factorization {n : Type*} [Fintype n] [
   have hW : IsUnit ((fromCols R N).submatrix id e.symm) := by
     have hleft : V.submatrix e.symm id * (fromCols R N).submatrix id e.symm = 1 := by
       rw [← submatrix_mul _ _ _ _ _ Function.bijective_id, hV, submatrix_one_equiv]
-    exact ⟨⟨_, _, mul_eq_one_comm.mp hleft, hleft⟩, rfl⟩
+    exact IsUnit.of_mul_eq_one_right _ hleft
   refine ⟨hW.unit, ?_, ?_⟩
   · rw [IsUnit.unit_spec, submatrix_mul_equiv, fromCols_mul_fromRows, Matrix.mul_one,
       Matrix.mul_zero, add_zero, submatrix_id_id]
