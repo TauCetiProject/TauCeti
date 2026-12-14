@@ -99,7 +99,8 @@ theorem realMatrix_one [DecidableEq n] :
 
 variable [Fintype n] [DecidableEq m]
 
-/-- A real matrix with orthonormal columns keeps the Gaussian of the Fock model. -/
+/-- For a matrix `M` over `E_∞` with `Mᴴ M = 1`, the real matrix of `M` keeps the Gaussian of the
+Fock model. -/
 theorem gaussian_realMatrix_mulVec {M : Matrix n m (InfiniteAdeleRing E)} (hM : Mᴴ * M = 1)
     (y : InfinitePlace E × m → ℂ) :
     Fock.gaussian (InfinitePlace E × n) (Φ.realMatrix M *ᵥ y) =
@@ -112,8 +113,8 @@ theorem gaussian_realMatrix_mulVec {M : Matrix n m (InfiniteAdeleRing E)} (hM : 
     ← star_dotProduct_conjTranspose_mul_mulVec, conjTranspose_realMatrix_mul_realMatrix, hM,
     realMatrix_one, one_mulVec]
 
-/-- A real matrix with orthonormal columns between index sets of the same size carries the Fock
-measure to the Fock measure. -/
+/-- For a matrix `M` over `E_∞` with `Mᴴ M = 1` between index sets of the same size, the real
+matrix of `M` carries the Fock measure to the Fock measure. -/
 theorem measurePreserving_realMatrix_mulVec {M : Matrix n m (InfiniteAdeleRing E)}
     (hM : Mᴴ * M = 1) (h_card : Fintype.card n = Fintype.card m) :
     MeasurePreserving (Φ.realMatrix M *ᵥ ·) (Fock.measure (InfinitePlace E × m))

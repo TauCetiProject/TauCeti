@@ -63,8 +63,8 @@ variable {E : Type} [Field E] [NumberField E] [IsCMField E] {n n₀ p : Type*} [
   {Y : Type*} [NormedAddCommGroup Y] [NormedSpace ℂ Y] [CompleteSpace Y]
 
 /-- **The real projection in the adapted frames.** Let `g` be adapted to `t` and `F` the frames
-of `D` seen from `g` and scaled by `t`. For a bounded map `S` on the space of data,
-`S(pr_∞ f) = ∫∫∫ e(c) e(b) e(w) S(ϱ(F(realVec c, realVec b, realVec w)) f) dw db dc`, for the
+of `D` seen from `g` and scaled by `t`. For a bounded map `S` from the space of data to a Banach
+space, `S(pr_∞ f) = ∫∫∫ e(c) e(b) e(w) S(ϱ(F(realVec c, realVec b, realVec w)) f) dw db dc`, for the
 Gaussian `e` and the measures of the Fock models of the real coordinates. -/
 theorem IsAdapted.map_projReal_eq_integral (hg : D.IsAdapted g t)
     (S : W.spaceOfData s →L[ℂ] Y) (f : W.spaceOfData s) :
@@ -115,8 +115,9 @@ theorem IsAdapted.map_projReal_eq_integral (hg : D.IsAdapted g t)
 variable {ζ₄ ζ₇ : E} (h₄ : IsPrimitiveRoot ζ₄ 4) (h₇ : IsPrimitiveRoot ζ₇ 7)
   {T : ((p → InfiniteAdeleRing E) × (p → 𝔸ᶠ[E])) → W.spaceOfData s →L[ℂ] W.spaceOfData s₀}
 
-/-- **The real projection under a mixed law.** Let `T` obey the law of a mixed model for `D`,
-let `g` be adapted to `t`, and let `M` be a bounded map on the space of data of `V₀`. Then
+/-- **The real projection under a mixed law.** Let `E` contain primitive fourth and seventh roots
+of unity, let `T` obey the law of a mixed model for `D`, let `g` be adapted to `t`, and let `M` be
+a bounded map from the space of data of `V₀` to a Banach space. Then
 `M(T_{t⁻* x}(ω(g) pr_∞ f)) = e(x)² ∫ 2^N e(c)² M(pr_∞ T_{t⁻* c}(ω(g) f)) dc` for real vectors
 `x` and `c`, the Gaussian `e` and `N` the number of real coordinates of `c`. -/
 theorem IsAdapted.map_apply_dataWeilRep_projReal_eq_integral (hT : D.IsMixedLaw W T)
@@ -179,9 +180,10 @@ theorem IsAdapted.map_apply_dataWeilRep_projReal_eq_integral (hT : D.IsMixedLaw 
     (2 ^ Fintype.card (InfinitePlace E × p) * Fock.gaussian _ c ^ 2) •
       M (W.projReal s₀ (T (tInv.adelicMulVec (W.realVec c)) (W.dataWeilRep s h₄ h₇ g f)))) x)
 
-/-- **The real vacuum is Gaussian in a mixed model.** Let `T` obey the law of a mixed model for
-`D` and let `g` be adapted to `t`. Then `T_{t⁻* a}(ω(g) pr_∞ f) = e(a)² pr_∞(T_0(ω(g) pr_∞ f))`
-for real vectors `a` and the Gaussian `e`. -/
+/-- **The real vacuum is Gaussian in a mixed model.** Let `E` contain primitive fourth and seventh
+roots of unity, let `T` obey the law of a mixed model for `D` and let `g` be adapted to `t`. Then
+`T_{t⁻* a}(ω(g) pr_∞ f) = e(a)² pr_∞(T_0(ω(g) pr_∞ f))` for real vectors `a` and the Gaussian
+`e`. -/
 theorem IsAdapted.apply_dataWeilRep_projReal_of_isMixedLaw (hT : D.IsMixedLaw W T)
     (hg : D.IsAdapted g t) (a : InfinitePlace E × p → ℂ) (f : W.spaceOfData s) :
     T (((↑t.1⁻¹ : Matrix p p (InfiniteAdeleRing E))ᴴ, (↑t.2⁻¹ : Matrix p p 𝔸ᶠ[E])ᴴ).adelicMulVec
