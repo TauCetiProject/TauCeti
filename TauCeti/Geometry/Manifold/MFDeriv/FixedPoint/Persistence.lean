@@ -16,13 +16,14 @@ import TauCeti.Geometry.Manifold.LocalDiffeomorph.MFDeriv
 /-!
 # Persistence of nondegenerate periodic points under perturbations in a chart
 
-Let `g : M → M` be a `C¹` map of a boundaryless manifold modelled on a finite-dimensional real
-space, `K ⊆ M` compact and `k` a period, and suppose that every point `x ∈ K` with `g^[k] x = x`
-is a nondegenerate fixed point of `g^[k]` (`TauCeti.IsNondegenerateFixedPt`). Perturb `g` to
-`g ∘ Φ`, where `Φ : M → M` is continuous, equal to the identity outside a closed subset `L` of the
-source of a partial diffeomorphism `κ : M → V` into a normed space, such as a Darboux chart, and is
-read through `κ` as a map `ψ` of `V`: `Φ = κ⁻¹ ∘ ψ ∘ κ` on the source of `κ`. This file shows that
-if `ψ` is close enough to the identity in value and derivative,
+Let `g : M → M` be a `C¹` map of a Hausdorff boundaryless manifold modelled on a
+finite-dimensional real space, `K ⊆ M` compact and `k` a period, and suppose that every point
+`x ∈ K` with `g^[k] x = x` is a nondegenerate fixed point of `g^[k]`
+(`TauCeti.IsNondegenerateFixedPt`). Perturb `g` to `g ∘ Φ`, where `Φ : M → M` is continuous,
+equal to the identity outside a closed subset `L` of the source of a partial diffeomorphism
+`κ : M → V` into a normed space, such as a Darboux chart, and is read through `κ` as a map `ψ` of
+`V`: `Φ = κ⁻¹ ∘ ψ ∘ κ` on the source of `κ`. This file shows that if `ψ` is close enough to the
+identity in value and derivative,
 
 `‖ψ z - z‖ ≤ ε`  and  `‖Dψ(z) - 1‖ ≤ ε`  for all `z`,
 
@@ -409,14 +410,14 @@ private theorem eventually_forall_of_isChartPerturbationSeq {K : Set M} (hK : Is
 variable [IsManifold I n M] [BoundarylessManifold I M]
 
 /-- **Nondegenerate periodic points persist under perturbations in a chart.** Let `g` be a `C¹`
-map of a boundaryless manifold `M` modelled on a finite-dimensional real space, `K ⊆ M` compact
-and `k` a period such that every point `x ∈ K` with `g^[k] x = x` is a nondegenerate fixed point of
-`g^[k]`. Let `κ` be a partial diffeomorphism from `M` to a normed space `V`, such as a Darboux
-chart, and `L` a closed subset of its source. For all small enough `ε > 0`, every continuous
-`Φ : M → M` equal to the identity outside `L` and read through `κ` as a map `ψ` of `V` with
-`‖ψ z - z‖ ≤ ε` and `‖Dψ(z) - 1‖ ≤ ε` for all `z` keeps the points of `K` of period `k`
-nondegenerate: every `x ∈ K` with `(g ∘ Φ)^[k] x = x` is a nondegenerate fixed point of
-`(g ∘ Φ)^[k]`. -/
+map of a Hausdorff boundaryless manifold `M` modelled on a finite-dimensional real space,
+`K ⊆ M` compact and `k` a period such that every point `x ∈ K` with `g^[k] x = x` is a
+nondegenerate fixed point of `g^[k]`. Let `κ` be a partial diffeomorphism from `M` to a normed
+space `V`, such as a Darboux chart, and `L` a closed subset of its source. For all small enough
+`ε > 0`, every continuous `Φ : M → M` equal to the identity outside `L` and read through `κ` as a
+map `ψ` of `V` with `‖ψ z - z‖ ≤ ε` and `‖Dψ(z) - 1‖ ≤ ε` for all `z` keeps the points of `K` of
+period `k` nondegenerate: every `x ∈ K` with `(g ∘ Φ)^[k] x = x` is a nondegenerate fixed point
+of `(g ∘ Φ)^[k]`. -/
 theorem _root_.IsCompact.eventually_forall_isNondegenerateFixedPt_iterate_comp
     [FiniteDimensional ℝ E] [T2Space M] {K : Set M} (hK : IsCompact K) {g : M → M}
     (hg : ContMDiff I I 1 g) {k : ℕ}
