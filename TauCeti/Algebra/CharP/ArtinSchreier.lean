@@ -16,7 +16,9 @@ import Mathlib.Tactic.Abel
 
 In characteristic `p`, a root `y` of `X ^ p - X - u` translated by an element `w` of the base
 field is a root of `X ^ p - X - (u - (w ^ p - w))`. Thus `u` and `u - (w ^ p - w)` define the
-same Artin–Schreier extension.
+same Artin–Schreier extension. The underlying fact is that the Artin–Schreier map
+`w ↦ w ^ p - w` is additive in characteristic exponent `p`
+(`TauCeti.pow_sub_self_add_pow_sub_self`).
 
 ## References
 
@@ -35,6 +37,12 @@ theorem sub_algebraMap_pow_sub_self_eq {F F' : Type*} [CommRing F] [Ring F']
     (y - algebraMap F F' w) ^ p - (y - algebraMap F F' w) =
       (y ^ p - y) - algebraMap F F' (w ^ p - w) := by
   rw [sub_pow_expChar_of_commute p (Algebra.commute_algebraMap_right w y), map_sub, map_pow]
+  abel
+
+/-- In characteristic exponent `p`, the Artin–Schreier map `w ↦ w ^ p - w` is additive. -/
+theorem pow_sub_self_add_pow_sub_self {R : Type*} [CommRing R] (p : ℕ) [ExpChar R p]
+    (w w' : R) : (w ^ p - w) + (w' ^ p - w') = (w + w') ^ p - (w + w') := by
+  rw [add_pow_expChar]
   abel
 
 end TauCeti
