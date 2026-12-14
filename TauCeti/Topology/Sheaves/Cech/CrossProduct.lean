@@ -17,7 +17,8 @@ of locally constant `R`-valued functions (`TauCeti.Topology.constCechCohomology`
 `f : X ⟶ Y` pulls classes back, `f^* : H^n(Y; R) ⟶ H^n(X; R)`, through the morphism `R_Y ⟶ f_* R_X`
 that composes a locally constant function with `f` (`TopCat.Hom.constCechPullback`). Pullback is
 contravariantly functorial, `(𝟙 X)^* = 𝟙` and `(f ≫ g)^* = g^* ≫ f^*`
-(`TopCat.Hom.constCechPullback_id`, `TopCat.Hom.constCechPullback_comp`), and a homomorphism of
+(`TopCat.Hom.constCechPullback_id`, `TopCat.Hom.constCechPullback_comp`,
+`TopCat.Hom.constCechPullback_comp_apply`), and a homomorphism of
 graded algebras for the cup product (`TopCat.Hom.constCechPullback_cechCohomologyCup`,
 `TopCat.Hom.constCechPullback_cechCohomologyOne`).
 
@@ -112,9 +113,15 @@ theorem constCechPullback_comp (g : Y ⟶ Z) (n : ℕ) :
     constCechPullback (f ≫ g) R n = g.constCechPullback R n ≫ f.constCechPullback R n := by
   rw [constCechPullback_eq, constCechPullback_eq, constCechPullback_eq,
     ← cechCohomologyPullback_comp, locallyConstantAlgCatComap_comp]
-  -- whiskering by `forget₂` commutes with composition and with pushforward componentwise by
-  -- definition, and the identification `(f ≫ g)_* ≅ g_* f_*` is the identity
-  rfl
+  refine congrArg (cechCohomologyPullback (f ≫ g) n) (NatTrans.ext (funext fun U ↦ ?_))
+  simp
+
+/-- **Pullback along a composite**, on elements: `(f ≫ g)^* x = f^* (g^* x)`. -/
+@[simp]
+theorem constCechPullback_comp_apply (g : Y ⟶ Z) (n : ℕ) (x : constCechCohomology Z R n) :
+    (constCechPullback (f ≫ g) R n).hom x =
+      (f.constCechPullback R n).hom ((g.constCechPullback R n).hom x) := by
+  rw [constCechPullback_comp, ModuleCat.comp_apply]
 
 /-- Pullback with constant coefficients preserves cup products: `f^* (x ⌣ y) = f^* x ⌣ f^* y`. -/
 @[simp]
@@ -178,9 +185,8 @@ theorem constCechPullback_prodMap_cechCohomologyCross (f₁ : Z₁ ⟶ X₁) (f�
   have h₁ : TopCat.ofHom (f₁.hom.prodMap f₂.hom) ≫ TopCat.prodFst = TopCat.prodFst ≫ f₁ := rfl
   have h₂ : TopCat.ofHom (f₁.hom.prodMap f₂.hom) ≫ TopCat.prodSnd = TopCat.prodSnd ≫ f₂ := rfl
   rw [cechCohomologyCross_apply, cechCohomologyCross_apply, constCechPullback_cechCohomologyCup,
-    ← ModuleCat.comp_apply, ← ModuleCat.comp_apply, ← constCechPullback_comp,
-    ← constCechPullback_comp, h₁, h₂, constCechPullback_comp, constCechPullback_comp,
-    ModuleCat.comp_apply, ModuleCat.comp_apply]
+    ← constCechPullback_comp_apply, ← constCechPullback_comp_apply, h₁, h₂,
+    constCechPullback_comp_apply, constCechPullback_comp_apply]
 
 /-- **The cup product is the diagonal pullback of the cross product.** For classes `a` and `b` on
 one space `X` and the diagonal `Δ : X ⟶ X × X`, `Δ^* (a × b) = a ⌣ b`. -/
@@ -194,9 +200,9 @@ theorem constCechPullback_diag_cechCohomologyCross {X : TopCat.{u}} {p q n : ℕ
       𝟙 X := rfl
   have h₂ : TopCat.ofHom ((ContinuousMap.id X).prodMk (ContinuousMap.id X)) ≫ TopCat.prodSnd =
       𝟙 X := rfl
-  rw [cechCohomologyCross_apply, constCechPullback_cechCohomologyCup, ← ModuleCat.comp_apply,
-    ← ModuleCat.comp_apply, ← constCechPullback_comp, ← constCechPullback_comp, h₁, h₂,
-    constCechPullback_id, constCechPullback_id, ModuleCat.id_apply, ModuleCat.id_apply]
+  rw [cechCohomologyCross_apply, constCechPullback_cechCohomologyCup,
+    ← constCechPullback_comp_apply, ← constCechPullback_comp_apply, h₁, h₂, constCechPullback_id,
+    constCechPullback_id, ModuleCat.id_apply, ModuleCat.id_apply]
 
 /-- **The unit is a right unit for the cross product.** `a × 1 = pr₁^* a`. -/
 @[simp]
@@ -263,8 +269,7 @@ theorem constCechPullback_prodSwap_cechCohomologyCross {p q n : ℕ} (h : p + q 
   have h₂ : (TopCat.ofHom ContinuousMap.prodSwap : TopCat.of (X₁ × X₂) ⟶ TopCat.of (X₂ × X₁)) ≫
       TopCat.prodSnd = TopCat.prodFst := rfl
   rw [cechCohomologyCross_apply, cechCohomologyCross_apply, constCechPullback_cechCohomologyCup,
-    ← ModuleCat.comp_apply, ← ModuleCat.comp_apply, ← constCechPullback_comp,
-    ← constCechPullback_comp, h₁, h₂]
+    ← constCechPullback_comp_apply, ← constCechPullback_comp_apply, h₁, h₂]
   exact cechCohomologyCup_locallyConstantAlgCatPresheaf_comm _ R h h' _ _
 
 end TauCeti.Topology

@@ -253,10 +253,11 @@ theorem cechComplexPullback_id (U : ι → Opens X) (P : X.Presheaf A) :
   refine (cechComplexPullback_f_π (𝟙 X) U _ n a).trans ?_
   -- the comparison map is an endomorphism in the thin category of opens
   have h : inv (piComparison (Opens.map (𝟙 X)) fun j ↦ U (a j)) = 𝟙 _ := Subsingleton.elim _ _
+  simp only [TopCat.Presheaf.Pushforward.id_inv_app, h, HomologicalComplex.id_f]
   -- the inverse image of an open under `𝟙 X` is the open itself only up to unfolding, so the
-  -- two sides are matched with `erw`
-  erw [h, op_id, P.map_id, Category.comp_id, Category.comp_id, Category.id_comp]
-  rfl
+  -- identity laws are composed as terms
+  exact (_ ≫= ((Category.id_comp _).trans ((congrArg P.map op_id).trans (P.map_id _)))).trans
+    ((Category.comp_id _).trans (Category.id_comp _).symm)
 
 /-- **Pullback along a composite.** For continuous maps `f : X ⟶ Y` and `g : Y ⟶ Z` and coefficient
 morphisms `β : T ⟶ g_* P` and `α : P ⟶ f_* Q`, pulling back along `f ≫ g` with the composite
@@ -277,19 +278,19 @@ theorem cechComplexPullback_comp {Z : TopCat.{u}} (g : Y ⟶ Z) (V : ι → Open
     (α.app (op (∏ᶜ fun j ↦ (Opens.map g).obj (V (a j)))) ≫
       Q.map (inv (piComparison (Opens.map f) fun j ↦ (Opens.map g).obj (V (a j)))).op)
   -- The tuple projections of the three complexes agree only up to unfolding the Čech term
-  -- wrappers, so the factor equations are composed with `erw` and as terms.
-  erw [HomologicalComplex.comp_f, Category.assoc (f := (cechComplexPullback g V β).f n), hf]
+  -- wrappers, so the factor equations are composed as terms.
+  refine Eq.trans ?_ ((HomologicalComplex.comp_f _ _ n =≫ _).trans ((Category.assoc _ _ _).trans
+    ((cechComplexPullback g V β).f n ≫= hf))).symm
   refine Eq.trans ?_ ((Category.assoc _ _ _).symm.trans hg).symm
   refine Eq.trans ?_ (Category.assoc _ _ _).symm
   refine Pi.π _ a ≫= ?_
-  -- `g_* f_* Q` and `(f ≫ g)_* Q` agree only up to unfolding
-  erw [NatTrans.comp_app]
+  simp only [TopCat.Presheaf.comp_app, TopCat.Presheaf.Pushforward.comp_inv_app,
+    TopCat.Presheaf.pushforward_map_app']
   refine (Category.assoc _ _ _).trans (Eq.trans ?_ (Category.assoc _ _ _).symm)
   refine β.app _ ≫= ?_
-  erw [NatTrans.comp_app, TopCat.Presheaf.Pushforward.comp_inv_app, Category.comp_id,
-    α.naturality_assoc]
   -- the remaining restriction maps are parallel morphisms in the thin category of opens
-  exact α.app _ ≫= ((congrArg Q.map (Subsingleton.elim _ _)).trans (Q.map_comp _ _))
+  exact ((Category.comp_id _ =≫ _).trans (α.app _ ≫= ((congrArg Q.map (Subsingleton.elim _ _)).trans
+    (Q.map_comp _ _)))).trans (α.naturality_assoc _ _).symm
 
 end TopCat.Hom
 
