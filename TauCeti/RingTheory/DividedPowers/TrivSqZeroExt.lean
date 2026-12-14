@@ -7,8 +7,8 @@ module
 
 public import Mathlib.RingTheory.DividedPowers.DPMorphism
 public import TauCeti.RingTheory.Derivation.TrivSqZeroExt
+import TauCeti.Algebra.TrivSqZeroExt.Basic
 import TauCeti.RingTheory.DividedPowers.Basic
-import TauCeti.RingTheory.TrivSqZeroExt
 
 /-!
 # Divided powers on a trivial square-zero extension
