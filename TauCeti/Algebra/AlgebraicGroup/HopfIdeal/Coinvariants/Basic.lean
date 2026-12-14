@@ -161,8 +161,10 @@ theorem map_mem_coinvariants {K : Type w} [CommRing K] [HopfAlgebra R K] {J : Ho
       (Algebra.TensorProduct.map (f : H →ₐ[R] K) φ).comp
         ((Algebra.TensorProduct.map (AlgHom.id R H) (Ideal.Quotient.mkₐ R I.toIdeal)).comp
           (Bialgebra.comulAlgHom R H)) := by
-    rw [← BialgHom.map_comp_comulAlgHom, ← AlgHom.comp_assoc, ← AlgHom.comp_assoc,
-      ← Algebra.TensorProduct.map_comp, ← Algebra.TensorProduct.map_comp, AlgHom.id_comp,
+    -- Naturality of comultiplication is a simp lemma in the other direction, so it is rewritten
+    -- by hand; what remains is functoriality of the tensor product of algebra maps.
+    rw [← BialgHom.map_comp_comulAlgHom]
+    simp only [← AlgHom.comp_assoc, ← Algebra.TensorProduct.map_comp, AlgHom.id_comp,
       AlgHom.comp_id, hφ]
   have happly := AlgHom.congr_fun hcomp h
   simp only [AlgHom.comp_apply, Bialgebra.comulAlgHom_apply] at happly
