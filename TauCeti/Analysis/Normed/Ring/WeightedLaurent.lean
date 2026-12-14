@@ -62,9 +62,11 @@ has supremum norm `1` while its square `1 + 4T + 4T²` has supremum norm `2`.
 * `TauCeti.WeightedLaurentSeries.lift_C`, `TauCeti.WeightedLaurentSeries.lift_T`,
   `TauCeti.WeightedLaurentSeries.norm_lift_le` and `TauCeti.WeightedLaurentSeries.eq_lift`: the
   universal property.
-* `TauCeti.WeightedLaurentSeries.norm_apply_T_le` and
-  `TauCeti.WeightedLaurentSeries.norm_apply_T_inv_le`: conversely, if `‖1‖ ≤ 1` in `A`, a
-  contractive ring map sends `T` to a unit with `‖u‖ ≤ r` and `‖u⁻¹‖ ≤ r⁻¹`.
+* `TauCeti.WeightedLaurentSeries.norm_apply_T_le`,
+  `TauCeti.WeightedLaurentSeries.norm_apply_T_inv_le` and
+  `TauCeti.WeightedLaurentSeries.norm_apply_T_zpow_le`: conversely, if `‖1‖ ≤ 1` in `A`, a
+  contractive ring map sends `T` to a unit `u` with `‖u‖ ≤ r` and `‖u⁻¹‖ ≤ r⁻¹`, and more generally
+  `Tⁿ` to an element of norm at most `rⁿ`.
 * `TauCeti.WeightedLaurentSeries.map_id`, `TauCeti.WeightedLaurentSeries.map_comp` and
   `TauCeti.WeightedLaurentSeries.map_eq_lift`: functoriality, and its description through the
   universal property.
@@ -560,21 +562,25 @@ theorem eq_lift {φ : WeightedLaurentSeries A r →+* B} (hφ : Continuous φ)
 
 end Lift
 
+/-- **Bounds on the images of the powers of `T`.** If `‖1‖ ≤ 1` in `A`, every contractive ring
+map out of `A((T))_r` sends `Tⁿ` to an element of norm at most `rⁿ`. -/
+theorem norm_apply_T_zpow_le {B : Type*} [SeminormedRing B] (φ : WeightedLaurentSeries A r →+* B)
+    (hφ : ∀ x, ‖φ x‖ ≤ ‖x‖) (h1 : ‖(1 : A)‖ ≤ 1) (n : ℤ) :
+    ‖φ ((T A r ^ n : (WeightedLaurentSeries A r)ˣ) : WeightedLaurentSeries A r)‖ ≤ r ^ n :=
+  (hφ _).trans ((norm_T_zpow n).trans_le
+    (mul_le_of_le_one_left (zpow_pos (Fact.out : 0 < r) n).le h1))
+
 /-- **Bounds on the image of `T`.** If `‖1‖ ≤ 1` in `A`, every contractive ring map out of
 `A((T))_r` sends `T` to an element of norm at most `r`. -/
 theorem norm_apply_T_le {B : Type*} [SeminormedRing B] (φ : WeightedLaurentSeries A r →+* B)
     (hφ : ∀ x, ‖φ x‖ ≤ ‖x‖) (h1 : ‖(1 : A)‖ ≤ 1) : ‖φ (T A r)‖ ≤ r := by
-  have h := norm_T_zpow (A := A) (r := r) 1
-  rw [zpow_one, zpow_one] at h
-  exact (hφ _).trans (h.trans_le (mul_le_of_le_one_left (Fact.out : 0 < r).le h1))
+  simpa using norm_apply_T_zpow_le φ hφ h1 1
 
 /-- **Bounds on the image of `T⁻¹`.** If `‖1‖ ≤ 1` in `A`, every contractive ring map out of
 `A((T))_r` sends `T⁻¹` to an element of norm at most `r⁻¹`. -/
 theorem norm_apply_T_inv_le {B : Type*} [SeminormedRing B] (φ : WeightedLaurentSeries A r →+* B)
     (hφ : ∀ x, ‖φ x‖ ≤ ‖x‖) (h1 : ‖(1 : A)‖ ≤ 1) : ‖φ ↑(T A r)⁻¹‖ ≤ r⁻¹ := by
-  have h := norm_T_zpow (A := A) (r := r) (-1)
-  rw [zpow_neg_one, zpow_neg_one] at h
-  exact (hφ _).trans (h.trans_le (mul_le_of_le_one_left (inv_pos.2 (Fact.out : 0 < r)).le h1))
+  simpa using norm_apply_T_zpow_le φ hφ h1 (-1)
 
 section Map
 

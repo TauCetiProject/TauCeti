@@ -22,8 +22,8 @@ public section
 theorem Units.norm_zpow_le {B : Type*} [SeminormedRing B] {u : Bˣ} {r : ℝ} (hu : ‖(u : B)‖ ≤ r)
     (hu' : ‖((u⁻¹ : Bˣ) : B)‖ ≤ r⁻¹) {n : ℤ} (hn : n ≠ 0) : ‖((u ^ n : Bˣ) : B)‖ ≤ r ^ n := by
   rcases n with k | k
-  · have hk : 0 < k := Nat.pos_of_ne_zero (by rintro rfl; exact hn rfl)
-    rw [Int.ofNat_eq_natCast, zpow_natCast, zpow_natCast, Units.val_pow_eq_pow_val]
+  · have hk : 0 < k := by rw [Int.ofNat_eq_natCast] at hn; omega
+    simp only [Int.ofNat_eq_natCast, zpow_natCast, Units.val_pow_eq_pow_val]
     exact (norm_pow_le' _ hk).trans (pow_le_pow_left₀ (norm_nonneg _) hu k)
-  · rw [zpow_negSucc, zpow_negSucc, ← inv_pow, ← inv_pow, Units.val_pow_eq_pow_val]
+  · simp only [zpow_negSucc, ← inv_pow, Units.val_pow_eq_pow_val]
     exact (norm_pow_le' _ k.succ_pos).trans (pow_le_pow_left₀ (norm_nonneg _) hu' _)
