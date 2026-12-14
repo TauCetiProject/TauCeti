@@ -46,16 +46,6 @@ namespace SSet
 
 variable {X : SSet.{u}}
 
-/-- Evaluating a postcomposed simplex on a face gives the image of that face.
-Simplify before `NatTrans.comp_app` separates the composite. -/
-@[simp↓]
-lemma yonedaEquiv_symm_comp_app_δ {Y : SSet.{u}} {n : ℕ} (σ : X _⦋n + 1⦌)
-    (f : X ⟶ Y) (k : Fin (n + 2)) :
-    (yonedaEquiv.symm σ ≫ f).app _ (yonedaEquiv (stdSimplex.δ k)) =
-      f.app _ (X.δ k σ) := by
-  rw [NatTrans.comp_app_apply, ← yonedaEquiv_comp (stdSimplex.δ k)
-    (yonedaEquiv.symm σ), stdSimplex.δ_comp_yonedaEquiv_symm, Equiv.apply_symm_apply]
-
 /-- Pulling back a totally degenerate simplex along a simplicial operator gives the totally
 degenerate simplex at the same vertex. -/
 @[simp]
@@ -92,6 +82,16 @@ lemma monotone_map_const {P : Type*} [Preorder P] (g : X _⦋0⦌ → P)
     ext a
     fin_cases a
     rfl
+
+/-- Evaluating a postcomposed simplex on a face gives the image of that face.
+Simplify before `NatTrans.comp_app` separates the composite. -/
+@[simp↓]
+lemma yonedaEquiv_symm_comp_app_δ {Y : SSet.{u}} {n : ℕ} (σ : X _⦋n + 1⦌)
+    (f : X ⟶ Y) (k : Fin (n + 2)) :
+    (yonedaEquiv.symm σ ≫ f).app _ (yonedaEquiv (stdSimplex.δ k)) =
+      f.app _ (X.δ k σ) := by
+  rw [NatTrans.comp_app_apply, ← yonedaEquiv_comp (stdSimplex.δ k)
+    (yonedaEquiv.symm σ), stdSimplex.δ_comp_yonedaEquiv_symm, Equiv.apply_symm_apply]
 
 /-- If the face of an `(n + 1)`-simplex `σ` opposite to its last vertex is the constant simplex
 at a vertex `x`, then the vertex `j.castSucc` of `σ` is `x`, since it is the vertex `j` of that
