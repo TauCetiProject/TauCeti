@@ -77,22 +77,10 @@ private lemma sum_linearIsometryEquiv_single_mul
     (A : EuclideanSpace ℝ (Fin n) ≃ₗᵢ[ℝ] EuclideanSpace ℝ (Fin n)) (k q : Fin n) :
     ∑ i, A (EuclideanSpace.single i 1) k * A (EuclideanSpace.single i 1) q =
       if k = q then 1 else 0 := by
-  have hcoeff (m i : Fin n) :
-      A (EuclideanSpace.single i 1) m = A.symm (EuclideanSpace.single m 1) i := by
-    have h1 : ⟪A (EuclideanSpace.single i 1), EuclideanSpace.single m 1⟫_ℝ =
-        A (EuclideanSpace.single i 1) m := by simp [EuclideanSpace.inner_single_right]
-    have h2 : ⟪EuclideanSpace.single i 1, A.symm (EuclideanSpace.single m 1)⟫_ℝ =
-        A.symm (EuclideanSpace.single m 1) i := by simp [EuclideanSpace.inner_single_left]
-    rw [← h1, ← h2, ← A.symm.inner_map_map, A.symm_apply_apply]
-  simp_rw [hcoeff]
-  have h3 : ∑ i, A.symm (EuclideanSpace.single k 1) i * A.symm (EuclideanSpace.single q 1) i =
-      ⟪A.symm (EuclideanSpace.single q 1), A.symm (EuclideanSpace.single k 1)⟫_ℝ := by
-    rw [PiLp.inner_apply]
-    exact Finset.sum_congr rfl fun i _ ↦ by rw [real_inner_eq_re_inner]; simp
-  rw [h3, A.symm.inner_map_map, EuclideanSpace.inner_single_right]
-  by_cases hkq : k = q
-  · subst hkq; simp [EuclideanSpace.single]
-  · simp [EuclideanSpace.single, hkq]
+  have h := ((EuclideanSpace.basisFun (Fin n) ℝ).map A).sum_inner_mul_inner
+    (EuclideanSpace.single k 1) (EuclideanSpace.single q 1)
+  simpa [EuclideanSpace.inner_single_left, EuclideanSpace.inner_single_right,
+    EuclideanSpace.single, eq_comm] using h
 
 /-- Matrix-vector evaluation of a linear isometric equivalence on `EuclideanSpace`. -/
 private lemma sum_linearIsometryEquiv_single_mul_apply
@@ -235,30 +223,13 @@ private lemma tendsto_setIntegral_compl_closedBall_zero
     (hf : IntegrableOn f (closedBall (0 : EuclideanSpace ℝ (Fin n)) R₀)ᶜ) :
     Tendsto (fun s : ℝ ↦ ∫ x in (closedBall (0 : EuclideanSpace ℝ (Fin n)) s)ᶜ, f x)
       atTop (𝓝 0) := by
-  have hU : (⋃ s : ℝ, closedBall (0 : EuclideanSpace ℝ (Fin n)) s \ closedBall 0 R₀) =
-      (closedBall 0 R₀)ᶜ := by
+  have hI : (⋂ s : ℝ, (closedBall (0 : EuclideanSpace ℝ (Fin n)) s)ᶜ) = ∅ := by
     ext x
-    simp only [mem_iUnion, Set.mem_sdiff, mem_closedBall_zero_iff, mem_compl_iff]
-    exact ⟨fun ⟨_, _, h⟩ ↦ h, fun h ↦ ⟨‖x‖, le_rfl, h⟩⟩
-  have hlim := tendsto_setIntegral_of_monotone
-    (fun s ↦ measurableSet_closedBall.diff measurableSet_closedBall)
-    (fun _ _ h ↦ sdiff_subset_sdiff_left (closedBall_subset_closedBall h)) (hU ▸ hf)
-  rw [hU] at hlim
-  have hsub := (tendsto_const_nhds (x :=
-    ∫ x in (closedBall (0 : EuclideanSpace ℝ (Fin n)) R₀)ᶜ, f x)).sub hlim
-  rw [sub_self] at hsub
-  refine hsub.congr' ((eventually_gt_atTop R₀).mono fun s hs ↦ ?_)
-  have hcb : (closedBall (0 : EuclideanSpace ℝ (Fin n)) s)ᶜ ⊆ (closedBall 0 R₀)ᶜ :=
-    compl_subset_compl.2 (closedBall_subset_closedBall hs.le)
-  have hunion : (closedBall (0 : EuclideanSpace ℝ (Fin n)) s \ closedBall 0 R₀) ∪
-      (closedBall 0 s)ᶜ = (closedBall 0 R₀)ᶜ := by
-    ext x
-    simp only [mem_union, Set.mem_sdiff, mem_compl_iff, mem_closedBall_zero_iff]
-    by_cases hx : ‖x‖ ≤ s <;> [simp [hx]; (simp [hx]; linarith)]
-  have hsplit := setIntegral_union (disjoint_compl_right.mono_left sdiff_subset)
-    measurableSet_closedBall.compl (hf.mono_set fun _ hx ↦ hx.2) (hf.mono_set hcb)
-  rw [hunion] at hsplit
-  dsimp only; linarith
+    simp only [mem_iInter, mem_compl_iff, mem_closedBall_zero_iff, mem_empty_iff_false, iff_false,
+      not_forall, not_not]
+    exact ⟨‖x‖, le_rfl⟩
+  simpa [hI] using tendsto_setIntegral_of_antitone (fun _ ↦ measurableSet_closedBall.compl)
+    (fun _ _ h ↦ compl_subset_compl.2 (closedBall_subset_closedBall h)) ⟨R₀, hf⟩
 
 /-- **Translation invariance of the ADM flux difference.** If metric coefficients `g` are `C²` near
 infinity and their linearized scalar curvature is integrable at infinity, then for any translation
@@ -320,44 +291,12 @@ theorem tendsto_normalizedCoordinateFlux_comp_add_iff
     (hL : IntegrableAtFilter (linearizedScalarCurvature g) (cobounded _)) :
     Tendsto (normalizedCoordinateFlux fun x ↦ g (x + c)) atTop (𝓝 m) ↔
       Tendsto (normalizedCoordinateFlux g) atTop (𝓝 m) := by
-  have hfw : ∀ {g' : EuclideanSpace ℝ (Fin n) → Fin n → Fin n → ℝ}
-      (c' : EuclideanSpace ℝ (Fin n)),
-      (∀ᶠ x in cobounded _, ∀ i j, ContDiffAt ℝ 2 (fun y ↦ g' y i j) x) →
-      IntegrableAtFilter (linearizedScalarCurvature g') (cobounded _) →
-      Tendsto (normalizedCoordinateFlux g') atTop (𝓝 m) →
-      Tendsto (normalizedCoordinateFlux fun x ↦ g' (x + c')) atTop (𝓝 m) := by
-    intro g' c' hg' hL' hm
-    have h1 := (tendsto_normalizedCoordinateFlux_comp_add_sub c' hg' hL').add
-      (hm.comp (tendsto_atTop_add_const_right atTop ‖c'‖ tendsto_id))
-    simpa using h1
-  refine ⟨fun h ↦ ?_, hfw c hg hL⟩
-  have hlim : Tendsto (fun x : EuclideanSpace ℝ (Fin n) ↦ x + c) (cobounded _) (cobounded _) := by
-    refine tendsto_norm_atTop_iff_cobounded.1 ?_
-    refine tendsto_atTop_mono (fun x ↦ ?_)
-      (tendsto_atTop_add_const_right (cobounded _) (-‖c‖) tendsto_norm_cobounded_atTop)
-    simpa [sub_neg_eq_add, norm_neg, sub_eq_add_neg] using norm_sub_norm_le x (-c)
-  have hgc : ∀ᶠ x in cobounded _, ∀ i j, ContDiffAt ℝ 2 (fun y ↦ g (y + c) i j) x :=
-    (hlim.eventually hg).mono fun x hx i j ↦ (hx i j).comp x (contDiffAt_id.add contDiffAt_const)
-  have hLc : IntegrableAtFilter (linearizedScalarCurvature fun x ↦ g (x + c)) (cobounded _) := by
-    obtain ⟨s, hs, hLs⟩ := hL
-    refine ⟨(· + c) ⁻¹' s, hlim hs, ?_⟩
-    have hmp := measurePreserving_add_right (volume : Measure (EuclideanSpace ℝ (Fin n))) c
-    have heq : linearizedScalarCurvature (fun y ↦ g (y + c)) =
-        fun x ↦ linearizedScalarCurvature g (x + c) := funext fun x ↦ by
-      have hd (i j k : Fin n) :
-          fderiv ℝ (fun y ↦ fderiv ℝ (fun z ↦ g (z + c) i j) y (EuclideanSpace.single k 1)) x =
-            fderiv ℝ (fun y ↦ fderiv ℝ (fun z ↦ g z i j) y (EuclideanSpace.single k 1))
-              (x + c) := by
-        have hinner : (fun y ↦ fderiv ℝ (fun z ↦ g (z + c) i j) y (EuclideanSpace.single k 1)) =
-            fun y ↦ fderiv ℝ (fun z ↦ g z i j) (y + c) (EuclideanSpace.single k 1) :=
-          funext fun y ↦ by rw [fderiv_comp_add_right (f := fun z ↦ g z i j) c]
-        rw [hinner]
-        exact fderiv_comp_add_right
-          (f := fun y ↦ fderiv ℝ (fun z ↦ g z i j) y (EuclideanSpace.single k 1)) c
-      simp only [linearizedScalarCurvature_def, hd]
-    rw [heq]
-    exact (hmp.integrableOn_comp_preimage (measurableEmbedding_addRight c)).2 hLs
-  simpa using hfw (-c) hgc hLc h
+  have hdist : Tendsto (fun r ↦ dist (normalizedCoordinateFlux (fun x ↦ g (x + c)) r)
+      (normalizedCoordinateFlux g (r + ‖c‖))) atTop (𝓝 0) := by
+    simpa [dist_eq_norm] using (tendsto_normalizedCoordinateFlux_comp_add_sub c hg hL).norm
+  rw [tendsto_iff_of_dist hdist]
+  change Tendsto (normalizedCoordinateFlux g ∘ (· + ‖c‖)) atTop (𝓝 m) ↔ _
+  rw [← tendsto_map'_iff, Filter.map_add_atTop_eq]
 
 /-! ### Coordinate invariance of the ADM mass -/
 
@@ -393,14 +332,10 @@ private lemma isSymbolAtInfinity_pullback_linearIsometryEquiv_sub_one {t : ℝ}
         A (EuclideanSpace.single j 1) l) - (1 : Matrix (Fin n) (Fin n) ℝ) i j := by
   have hcol : ∑ k, A (EuclideanSpace.single i 1) k * A (EuclideanSpace.single j 1) k =
       (1 : Matrix (Fin n) (Fin n) ℝ) i j := by
-    have h1 : ∑ k, A (EuclideanSpace.single i 1) k * A (EuclideanSpace.single j 1) k =
-        ⟪A (EuclideanSpace.single j 1), A (EuclideanSpace.single i 1)⟫_ℝ := by
-      rw [PiLp.inner_apply]
-      exact Finset.sum_congr rfl fun k _ ↦ by rw [real_inner_eq_re_inner]; simp
-    rw [h1, A.inner_map_map, EuclideanSpace.inner_single_right, Matrix.one_apply]
-    by_cases hij : i = j
-    · subst hij; simp [EuclideanSpace.single]
-    · simp [EuclideanSpace.single, hij]
+    have h := (EuclideanSpace.basisFun (Fin n) ℝ).sum_inner_mul_inner
+      (A (EuclideanSpace.single i 1)) (A (EuclideanSpace.single j 1))
+    simpa [A.inner_map_map, EuclideanSpace.inner_single_left, EuclideanSpace.inner_single_right,
+      EuclideanSpace.single, Matrix.one_apply, eq_comm] using h
   have hsum : IsSymbolAtInfinity 2 (-t) fun x ↦
       ∑ k, ∑ l, (g (A x) k l - (1 : Matrix (Fin n) (Fin n) ℝ) k l) *
         A (EuclideanSpace.single i 1) k * A (EuclideanSpace.single j 1) l :=
@@ -630,6 +565,20 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   {M : Type*} [MetricSpace M] [ChartedSpace H M] [IsManifold I ∞ M]
   [RiemannianBundle (fun x : M ↦ TangentSpace I x)] [IsRiemannianManifold I M]
 
+omit [FiniteDimensional ℝ E] [IsRiemannianManifold I M] in
+/-- Near infinity, the transition map `ψ = φ₂⁻¹ ∘ φ₁` lands in `(closedBall 0 R₂)ᶜ` and satisfies
+`φ₂ (ψ x) = φ₁ x`. -/
+private lemma eventually_transition_mem {t R₂ : ℝ} {φ₁ φ₂ : EuclideanSpace ℝ (Fin n) → M}
+    (h₂ : IsAsymptoticallyEuclideanEnd I t R₂ φ₂)
+    (hsub : ∀ᶠ x in cobounded _, φ₁ x ∈ φ₂ '' (closedBall (0 : EuclideanSpace ℝ (Fin n)) R₂)ᶜ) :
+    ∀ᶠ x in cobounded _,
+      (h₂.toPartialDiffeomorph.symm ∘ φ₁) x ∈ (closedBall (0 : EuclideanSpace ℝ (Fin n)) R₂)ᶜ ∧
+      φ₂ ((h₂.toPartialDiffeomorph.symm ∘ φ₁) x) = φ₁ x :=
+  hsub.mono fun x hx ↦ by
+    have hmem' : φ₁ x ∈ h₂.toPartialDiffeomorph.target := by simpa using hx
+    exact ⟨by simpa using h₂.toPartialDiffeomorph.map_target hmem',
+      by simpa using h₂.toPartialDiffeomorph.right_inv hmem'⟩
+
 omit [FiniteDimensional ℝ E] in
 /-- The transition map `ψ = φ₂⁻¹ ∘ φ₁` between two asymptotically Euclidean ends of order `t > 0`
 with `φ₁ x ∈ φ₂ '' (closedBall 0 R₂)ᶜ` near infinity is `C²` near infinity and satisfies
@@ -643,10 +592,7 @@ private lemma transition_contDiffAt_and_isBigO {t R₁ R₂ : ℝ}
     (∀ᶠ x in cobounded _, ContDiffAt ℝ 2 ψ x) ∧ ((fun x ↦ x) =O[cobounded _] ψ) := by
   intro ψ
   have hmem : ∀ᶠ x in cobounded _, ψ x ∈ (closedBall (0 : EuclideanSpace ℝ (Fin n)) R₂)ᶜ ∧
-      φ₂ (ψ x) = φ₁ x := hsub.mono fun x hx ↦ by
-    have hmem' : φ₁ x ∈ h₂.toPartialDiffeomorph.target := by simpa using hx
-    exact ⟨by simpa [ψ] using h₂.toPartialDiffeomorph.map_target hmem',
-      by simpa [ψ] using h₂.toPartialDiffeomorph.right_inv hmem'⟩
+      φ₂ (ψ x) = φ₁ x := eventually_transition_mem h₂ hsub
   have hψlim : Tendsto ψ (cobounded _) (cobounded _) := by
     refine tendsto_norm_atTop_iff_cobounded.1 (tendsto_atTop.2 fun b ↦ ?_)
     have hb := h₂.isBounded_image_inter_closedBall b
@@ -699,48 +645,37 @@ private lemma transition_pullbackMetricCoeff {t R₁ R₂ : ℝ}
         fderiv ℝ ψ x (EuclideanSpace.single j 1) l := by
   intro ψ
   have hmem : ∀ᶠ x in cobounded _, ψ x ∈ (closedBall (0 : EuclideanSpace ℝ (Fin n)) R₂)ᶜ ∧
-      φ₂ (ψ x) = φ₁ x := hsub.mono fun x hx ↦ by
-    have hmem' : φ₁ x ∈ h₂.toPartialDiffeomorph.target := by simpa using hx
-    exact ⟨by simpa [ψ] using h₂.toPartialDiffeomorph.map_target hmem',
-      by simpa [ψ] using h₂.toPartialDiffeomorph.right_inv hmem'⟩
+      φ₂ (ψ x) = φ₁ x := eventually_transition_mem h₂ hsub
   obtain ⟨hψsmooth, _⟩ := transition_contDiffAt_and_isBigO h₁ h₂ ht hsub
   filter_upwards [Metric.eventually_cobounded_eventually_nhds.2 hmem, hψsmooth] with x hnhds hψ2 i j
   have hcomp : φ₂ ∘ ψ =ᶠ[𝓝 x] φ₁ := hnhds.mono fun y hy ↦ hy.2
   have hxR₂ : ψ x ∈ (closedBall (0 : EuclideanSpace ℝ (Fin n)) R₂)ᶜ := hnhds.self_of_nhds.1
-  have hfx : φ₂ (ψ x) = φ₁ x := hnhds.self_of_nhds.2
-  have hmd : ∀ v : EuclideanSpace ℝ (Fin n),
-      mfderiv 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) I φ₁ x v =
-        tangentSpaceCast I (φ₂ (ψ x)) (φ₁ x)
-          (mfderiv 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) I φ₂ (ψ x) (fderiv ℝ ψ x v)) := fun v ↦ by
-    have h1 := mfderiv_comp x (h₂.mdifferentiableAt hxR₂)
-      (hψ2.differentiableAt two_ne_zero).mdifferentiableAt
-    have h2 := hcomp.symm.mfderiv_eq (I := 𝓘(ℝ, EuclideanSpace ℝ (Fin n))) (I' := I)
-    rw [h2, h1, mfderiv_eq_fderiv]
+  have hmd (v : EuclideanSpace ℝ (Fin n)) :
+      mfderiv 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) I (φ₂ ∘ ψ) x v =
+        mfderiv 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) I φ₂ (ψ x) (fderiv ℝ ψ x v) := by
+    rw [mfderiv_comp x (h₂.mdifferentiableAt hxR₂)
+      (hψ2.differentiableAt two_ne_zero).mdifferentiableAt, mfderiv_eq_fderiv]
     rfl
   have hvec (p : Fin n) :
-      mfderiv 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) I φ₁ x (EuclideanSpace.basisFun (Fin n) ℝ p) =
+      mfderiv 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) I (φ₂ ∘ ψ) x (EuclideanSpace.basisFun (Fin n) ℝ p) =
         ∑ k, (fderiv ℝ ψ x (EuclideanSpace.single p 1) k) •
-          tangentSpaceCast I (φ₂ (ψ x)) (φ₁ x)
-            (mfderiv 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) I φ₂ (ψ x)
-              (EuclideanSpace.basisFun (Fin n) ℝ k)) := by
+          mfderiv 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) I φ₂ (ψ x)
+            (EuclideanSpace.basisFun (Fin n) ℝ k) := by
     have hrepr : fderiv ℝ ψ x (EuclideanSpace.single p 1) =
         ∑ k, fderiv ℝ ψ x (EuclideanSpace.single p 1) k • EuclideanSpace.basisFun (Fin n) ℝ k :=
       ((EuclideanSpace.basisFun (Fin n) ℝ).sum_repr _).symm
-    let L : EuclideanSpace ℝ (Fin n) →L[ℝ] TangentSpace I (φ₁ x) :=
-      (tangentSpaceCast I (φ₂ (ψ x)) (φ₁ x) : _ →L[ℝ] _) ∘L
-        mfderiv 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) I φ₂ (ψ x)
+    let L : EuclideanSpace ℝ (Fin n) →L[ℝ] TangentSpace I (φ₂ (ψ x)) :=
+      mfderiv 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) I φ₂ (ψ x)
     rw [hmd, EuclideanSpace.basisFun_apply]
     change L (fderiv ℝ ψ x (EuclideanSpace.single p 1)) = _
     conv_lhs => rw [hrepr, _root_.map_sum]
-    exact Finset.sum_congr rfl fun k _ ↦ by rw [map_smul]; rfl
-  have hcast : ∀ {y₁ y₂ : M} (_ : y₁ = y₂) (u v : TangentSpace I y₁),
-      inner ℝ (tangentSpaceCast I y₁ y₂ u) (tangentSpaceCast I y₁ y₂ v) = inner ℝ u v := by
-    rintro y _ rfl u v; rfl
-  rw [pullbackMetricCoeff_apply, hvec i, hvec j, sum_inner]
+    exact Finset.sum_congr rfl fun k _ ↦ map_smul L _ _
+  rw [← pullbackMetricCoeff_congr_of_eventuallyEq hcomp, pullbackMetricCoeff_apply,
+    hvec i, hvec j, sum_inner]
   refine Finset.sum_congr rfl fun k _ ↦ ?_
   rw [inner_sum]
   refine Finset.sum_congr rfl fun l _ ↦ ?_
-  rw [real_inner_smul_left, real_inner_smul_right, hcast hfx, ← pullbackMetricCoeff_apply]
+  rw [real_inner_smul_left, real_inner_smul_right, ← pullbackMetricCoeff_apply]
   ring
 
 omit [FiniteDimensional ℝ E] in

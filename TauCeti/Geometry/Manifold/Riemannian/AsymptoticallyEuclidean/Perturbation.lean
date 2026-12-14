@@ -17,6 +17,7 @@ import TauCeti.Analysis.InnerProductSpace.PiL2
 import TauCeti.Analysis.SpecialFunctions.Pow.Asymptotics
 import TauCeti.Geometry.Euclidean.Volume.Divergence
 import TauCeti.Geometry.Manifold.Riemannian.AsymptoticallyEuclidean.Decay
+import TauCeti.MeasureTheory.Constructions.HaarToSphere
 import TauCeti.Topology.MetricSpace.Bounded
 
 /-!
@@ -234,33 +235,11 @@ private lemma continuousOn_mul_setIntegral_sphere (hn : n ≠ 0) {φ : Euclidean
       (Icc (r - δ) (r + δ)) := by
   have : Nontrivial (EuclideanSpace ℝ (Fin n)) :=
     Module.nontrivial_of_finrank_pos (R := ℝ) (by rw [finrank_euclideanSpace_fin]; omega)
-  have hK : IsCompact
-      (Icc (r - δ) (r + δ) ×ˢ (univ : Set (sphere (0 : EuclideanSpace ℝ (Fin n)) 1))) :=
-    isCompact_Icc.prod isCompact_univ
-  have hmap : ContinuousOn (fun p : ℝ × sphere (0 : EuclideanSpace ℝ (Fin n)) 1 ↦
-      φ (p.1 • (p.2 : EuclideanSpace ℝ (Fin n)))) (Icc (r - δ) (r + δ) ×ˢ univ) := by
-    refine hφ.comp (continuousOn_fst.smul (continuous_subtypeVal.comp continuous_snd).continuousOn)
-      ?_
-    rintro ⟨s, θ⟩ ⟨hs, -⟩
-    have hs0 : 0 ≤ s := by linarith [hs.1]
-    refine ⟨mem_closedBall_zero_iff.2 ?_, ?_⟩
-    · rw [norm_smul, Real.norm_of_nonneg hs0, norm_eq_of_mem_sphere θ, mul_one]; exact hs.2
-    · rw [mem_ball_zero_iff, norm_smul, Real.norm_of_nonneg hs0, norm_eq_of_mem_sphere θ,
-        mul_one, not_lt]; exact hs.1
-  obtain ⟨M, hM⟩ := hK.exists_bound_of_continuousOn hmap
-  have : IsFiniteMeasure (volume : Measure (EuclideanSpace ℝ (Fin n))).toSphere :=
-    ⟨by rw [toSphere_volume_apply_univ]; exact ENNReal.ofReal_lt_top⟩
   have hI : ContinuousOn (fun s : ℝ ↦ ∫ θ : sphere (0 : EuclideanSpace ℝ (Fin n)) 1,
       φ (s • (θ : EuclideanSpace ℝ (Fin n)))
-      ∂(volume : Measure (EuclideanSpace ℝ (Fin n))).toSphere) (Icc (r - δ) (r + δ)) := by
-    refine continuousOn_of_dominated (bound := fun _ ↦ M) ?_ ?_ (integrable_const M) ?_
-    · intro s hs
-      exact (continuousOn_univ.1 (hmap.comp (continuous_const.prodMk continuous_id).continuousOn
-        fun θ _ ↦ ⟨hs, trivial⟩)).aestronglyMeasurable
-    · intro s hs
-      exact ae_of_all _ fun θ ↦ hM (s, θ) ⟨hs, trivial⟩
-    · exact ae_of_all _ fun θ ↦ hmap.comp (continuous_id.prodMk continuous_const).continuousOn
-        fun s hs ↦ ⟨hs, trivial⟩
+      ∂(volume : Measure (EuclideanSpace ℝ (Fin n))).toSphere) (Icc (r - δ) (r + δ)) :=
+    ContinuousOn.integral_toSphere_smul_uncurry hrδ.le (g := fun x _ ↦ φ x)
+      (hφ.comp continuousOn_fst fun _ hp ↦ hp.1)
   refine ((continuousOn_id.pow n).mul hI).congr fun s hs ↦ ?_
   have hs0 : 0 < s := by linarith [hs.1]
   have hsp := setIntegral_sphere_eq_smul_integral_toSphere (0 : EuclideanSpace ℝ (Fin n)) hs0 φ
@@ -278,32 +257,14 @@ private lemma setIntegral_shell_norm_mul_eq_integral_Ioo (hn : n ≠ 0)
       ∫ s in Ioo r₁ r₂, s * ∫ y in sphere (0 : EuclideanSpace ℝ (Fin n)) s, φ y ∂μHE[n - 1] := by
   have : Nontrivial (EuclideanSpace ℝ (Fin n)) :=
     Module.nontrivial_of_finrank_pos (R := ℝ) (by rw [finrank_euclideanSpace_fin]; omega)
-  let s₀ : Set (EuclideanSpace ℝ (Fin n)) := ball 0 r₂ \ closedBall 0 r₁
-  have hs₀ : MeasurableSet s₀ := measurableSet_ball.diff measurableSet_closedBall
-  let f : EuclideanSpace ℝ (Fin n) → ℝ := s₀.indicator fun x ↦ ‖x‖ * φ x
-  have hfint : IntegrableOn f (ball (0 : EuclideanSpace ℝ (Fin n)) r₂) :=
-    (integrableOn_indicator_iff hs₀.nullMeasurableSet).2 (hφ.mono_set inter_subset_left)
-  have hpol := setIntegral_ball_eq_integral_Ioo_setIntegral_sphere (0 : EuclideanSpace ℝ (Fin n))
-    r₂ hfint
-  simp only [finrank_euclideanSpace_fin] at hpol
-  rw [setIntegral_indicator hs₀, inter_eq_right.2 sdiff_subset] at hpol
-  have hsub : Ioo r₁ r₂ ⊆ Ioo 0 r₂ := Ioo_subset_Ioo_left hr₁.le
-  rw [hpol, ← inter_eq_right.2 hsub, ← setIntegral_indicator measurableSet_Ioo]
-  refine setIntegral_congr_fun measurableSet_Ioo fun s _ ↦ ?_
-  by_cases hsr : s ∈ Ioo r₁ r₂
-  · rw [indicator_of_mem hsr]
-    have hsp : EqOn f (fun y ↦ s * φ y) (sphere (0 : EuclideanSpace ℝ (Fin n)) s) := fun y hy ↦ by
-      have hyn : ‖y‖ = s := mem_sphere_zero_iff_norm.1 hy
-      have hyin : y ∈ s₀ := ⟨mem_ball_zero_iff.2 (hyn.symm ▸ hsr.2), by
-        rw [mem_closedBall_zero_iff, hyn, not_le]; exact hsr.1⟩
-      simp [f, indicator_of_mem hyin, hyn]
-    rw [setIntegral_congr_fun isClosed_sphere.measurableSet hsp, integral_const_mul]
-  · rw [indicator_of_notMem hsr]
-    refine setIntegral_eq_zero_of_forall_eq_zero fun y hy ↦ ?_
-    have hyn : ‖y‖ = s := mem_sphere_zero_iff_norm.1 hy
-    have hyout : y ∉ s₀ := by
-      rintro ⟨h1, h2⟩; exact hsr ⟨by simpa [hyn] using h2, by simpa [hyn] using h1⟩
-    simp [f, indicator_of_notMem hyout]
+  rw [setIntegral_ball_sdiff_closedBall_zero_eq_integral_Ioo hr₁.le hφ]
+  refine setIntegral_congr_fun measurableSet_Ioo fun s hs ↦ ?_
+  have hs0 : 0 < s := hr₁.trans hs.1
+  have hsp := setIntegral_sphere_eq_smul_integral_toSphere (0 : EuclideanSpace ℝ (Fin n)) hs0 φ
+  simp only [finrank_euclideanSpace_fin, zero_add, smul_eq_mul, norm_smul,
+    Real.norm_of_nonneg hs0.le, norm_eq_of_mem_sphere, mul_one, integral_const_mul] at hsp ⊢
+  rw [hsp]
+  ring
 
 /-- A function that is `C²` at every point of `sphere 0 r` (`r > 0`) is `C²` on a closed spherical
 shell `r - δ ≤ ‖x‖ ≤ r + δ` with `0 < δ ≤ r / 2`. -/
@@ -408,14 +369,8 @@ private lemma eventually_id_add_bounds {σ : ℝ}
         fun x ↦ Real.rpow_one ‖x‖).of_norm_right)
   have hhalf : ∀ᶠ x in cobounded _, ‖e x‖ ≤ ‖x‖ / 2 := by
     simpa [div_eq_inv_mul] using he_o.def (c := (2 : ℝ)⁻¹) (by positivity)
-  have hΘ : (fun x ↦ ‖x + e x‖) =Θ[cobounded _] fun x ↦ ‖x‖ := by
-    refine ⟨IsBigO.of_bound 2 (hhalf.mono fun x hx ↦ ?_),
-      IsBigO.of_bound 2 (hhalf.mono fun x hx ↦ ?_)⟩
-    · rw [norm_norm, norm_norm]; linarith [norm_add_le x (e x), norm_nonneg x]
-    · rw [norm_norm, norm_norm]
-      have hsub : ‖x‖ - ‖e x‖ ≤ ‖x + e x‖ := by
-        simpa [sub_neg_eq_add, norm_neg] using norm_sub_norm_le x (-e x)
-      linarith
+  have hΘ : (fun x ↦ ‖x + e x‖) =Θ[cobounded _] fun x ↦ ‖x‖ :=
+    he_o.right_isTheta_add'.symm.norm_left.norm_right
   exact ⟨hhalf, hΘ, tendsto_cobounded_of_isBigO_id hΘ.2.of_norm_left.of_norm_right⟩
 
 /-- If `‖v‖ ≤ ‖x‖ / 2`, every point `y` on the segment between `x` and `x + v` satisfies

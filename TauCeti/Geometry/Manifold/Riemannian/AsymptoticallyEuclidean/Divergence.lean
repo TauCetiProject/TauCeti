@@ -274,26 +274,20 @@ theorem normalizedCoordinateFlux_sub_comp_add_eq_setIntegral_linearizedScalarCur
   have htrans : ∫ x in sphere c r₁, ⟪coordinateFluxField g x, x - c⟫_ℝ / ‖x - c‖ ∂μHE[n - 1] =
       ∫ x in sphere (0 : EuclideanSpace ℝ (Fin n)) r₁,
         coordinateFluxIntegrand (fun y ↦ g (y + c)) x ∂μHE[n - 1] := by
-    rcases hr₁.eq_or_lt with rfl | hr₁pos
-    · simp only [sphere_zero]
-      rw [setIntegral_eq_zero_of_forall_eq_zero fun x hx ↦ by simp [mem_singleton_iff.1 hx],
-        setIntegral_eq_zero_of_forall_eq_zero fun x hx ↦ by simp [mem_singleton_iff.1 hx]]
-    · have h1 := setIntegral_sphere_eq_smul_integral_toSphere c hr₁pos
-        (fun x ↦ ⟪coordinateFluxField g x, x - c⟫_ℝ / ‖x - c‖)
-      have h2 := setIntegral_sphere_eq_smul_integral_toSphere (0 : EuclideanSpace ℝ (Fin n)) hr₁pos
-        (coordinateFluxIntegrand fun y ↦ g (y + c))
-      simp only [finrank_euclideanSpace_fin, zero_add] at h1 h2
-      rw [h1, h2]
-      congr 1
-      refine integral_congr_ae (ae_of_all _ fun θ ↦ ?_)
-      simp only [coordinateFluxIntegrand_eq_inner_div_norm, add_comm c, add_sub_cancel_right]
-      congr 2
-      ext j
-      have hd (i k : Fin n) :
-          fderiv ℝ (fun y ↦ g (y + c) i k) (r₁ • (θ : EuclideanSpace ℝ (Fin n))) =
-            fderiv ℝ (fun y ↦ g y i k) (r₁ • (θ : EuclideanSpace ℝ (Fin n)) + c) :=
-        fderiv_comp_add_right (f := fun y ↦ g y i k) c
-      simp only [coordinateFluxField_apply, hd]
+    have hmp := (IsometryEquiv.addRight c).measurePreserving_euclideanHausdorffMeasure (n - 1)
+    have hpre : (IsometryEquiv.addRight c : _ → _) ⁻¹' sphere c r₁ = sphere 0 r₁ := by
+      simp
+    rw [← hmp.setIntegral_preimage_emb (IsometryEquiv.addRight c).toHomeomorph.measurableEmbedding,
+      hpre]
+    refine setIntegral_congr_fun isClosed_sphere.measurableSet fun x _ ↦ ?_
+    simp only [IsometryEquiv.addRight_apply, add_sub_cancel_right,
+      coordinateFluxIntegrand_eq_inner_div_norm]
+    congr 2
+    ext j
+    have hd (i k : Fin n) :
+        fderiv ℝ (fun y ↦ g (y + c) i k) x = fderiv ℝ (fun y ↦ g y i k) (x + c) :=
+      fderiv_comp_add_right (f := fun y ↦ g y i k) c
+    simp only [coordinateFluxField_apply, hd]
   rw [normalizedCoordinateFlux_def, normalizedCoordinateFlux_def, ← sub_div,
     ← setIntegral_congr_fun (measurableSet_ball.diff measurableSet_closedBall) fun x hx ↦
       trace_fderiv_coordinateFluxField

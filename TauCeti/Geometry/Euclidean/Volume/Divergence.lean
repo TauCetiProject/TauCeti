@@ -94,23 +94,6 @@ theorem integral_divergence_ball_sdiff_closedBall {V : E → E} (hr₁ : 0 ≤ r
   rw [setIntegral_ball_sdiff_closedBall_trace_fderiv c hr₁ hr hV,
     setIntegral_sphere_inner_div_norm (hr₁.trans hr), setIntegral_sphere_inner_div_norm hr₁]
 
-/-- **The divergence theorem on a ball.** For a vector field `V` of class `C¹` near `closedBall c r`
-with `0 ≤ r`, the integral of `div V` over `ball c r` is its flux through `sphere c r`. -/
-private lemma integral_divergence_ball [Nontrivial E] {c : E} {r : ℝ} {V : E → E} (hr : 0 ≤ r)
-    (hV : ∀ x ∈ closedBall c r, ContDiffAt ℝ 1 V x) :
-    ∫ x in ball c r, LinearMap.trace ℝ E (fderiv ℝ V x : E →ₗ[ℝ] E) =
-      ∫ x in sphere c r, ⟪V x, x - c⟫_ℝ / ‖x - c‖ ∂μHE[finrank ℝ E - 1] := by
-  have h := integral_divergence_ball_sdiff_closedBall (c := c) (r₁ := 0) (r₂ := r) le_rfl hr
-    fun x hx ↦ hV x hx.1
-  have hzero : ∫ x in sphere c 0, ⟪V x, x - c⟫_ℝ / ‖x - c‖ ∂μHE[finrank ℝ E - 1] = 0 := by
-    rw [sphere_zero]
-    exact setIntegral_eq_zero_of_forall_eq_zero fun x hx ↦ by simp [mem_singleton_iff.1 hx]
-  have hae : (ball c r \ closedBall c 0 : Set E) =ᵐ[volume] ball c r := by
-    rw [closedBall_zero]
-    exact sdiff_ae_eq_self.2 (measure_mono_null inter_subset_right (measure_singleton c))
-  rw [setIntegral_congr_set hae, hzero, sub_zero] at h
-  exact h
-
 omit [MeasurableSpace E] [BorelSpace E] in
 /-- Extend a vector field `V` of class `C¹` on the closed shell `closedBall c₂ r₂ \ ball c₁ r₁`
 (with `0 < r₁` and `r₁ + dist c₁ c₂ ≤ r₂`) to a vector field `W` of class `C¹` on `closedBall c₂ r₂`
@@ -162,21 +145,6 @@ private lemma exists_contDiffAt_closedBall_of_sdiff {c₁ c₂ : E} {r₁ r₂ :
     have hb0 : b y = 0 := b.zero_of_le_dist (le_of_lt hy)
     simp [hb0]
 
-/-- Removing a closed ball or the corresponding open ball from a ball yields a.e. equal sets,
-since spheres have Lebesgue measure zero. -/
-private lemma ball_sdiff_closedBall_ae_eq_sdiff_ball [Nontrivial E] (c₁ c₂ : E) (r₁ r₂ : ℝ) :
-    (ball c₂ r₂ \ closedBall c₁ r₁ : Set E) =ᵐ[volume] ball c₂ r₂ \ ball c₁ r₁ := by
-  have hsub : ball c₂ r₂ \ closedBall c₁ r₁ ⊆ ball c₂ r₂ \ ball c₁ r₁ :=
-    sdiff_subset_sdiff_right ball_subset_closedBall
-  have hsd : (ball c₂ r₂ \ ball c₁ r₁) \ (ball c₂ r₂ \ closedBall c₁ r₁) ⊆ sphere c₁ r₁ := by
-    intro x ⟨⟨hx₂, hnb⟩, hnc⟩
-    rw [mem_sphere]
-    refine le_antisymm ?_ (not_lt.1 (mt mem_ball.2 hnb))
-    by_contra hlt
-    exact hnc ⟨hx₂, mt mem_closedBall.1 hlt⟩
-  exact ae_eq_set.2 ⟨measure_mono_null (sdiff_eq_empty.2 hsub ▸ subset_rfl) measure_empty,
-    measure_mono_null hsd (Measure.addHaar_sphere volume c₁ r₁)⟩
-
 /-- **The divergence theorem on a non-concentric spherical shell.** Let `c₁, c₂ : E` and
 `0 ≤ r₁` satisfy `r₁ + dist c₁ c₂ ≤ r₂`, so that `closedBall c₁ r₁ ⊆ closedBall c₂ r₂`. For a
 vector field `V` of class `C¹` near the closed shell `closedBall c₂ r₂ \ ball c₁ r₁`, the integral
@@ -201,34 +169,30 @@ theorem integral_divergence_ball_sdiff_closedBall_of_add_dist_le {c₁ c₂ : E}
   · have hzero : ∫ x in sphere c₁ 0, ⟪V x, x - c₁⟫_ℝ / ‖x - c₁‖ ∂μHE[finrank ℝ E - 1] = 0 := by
       rw [sphere_zero]
       exact setIntegral_eq_zero_of_forall_eq_zero fun x hx ↦ by simp [mem_singleton_iff.1 hx]
-    have hae : (ball c₂ r₂ \ closedBall c₁ 0 : Set E) =ᵐ[volume] ball c₂ r₂ := by
-      rw [closedBall_zero]
-      exact sdiff_ae_eq_self.2 (measure_mono_null inter_subset_right (measure_singleton c₁))
-    rw [setIntegral_congr_set hae, hzero, sub_zero]
-    exact integral_divergence_ball hr₂ fun x hx ↦ hV x ⟨hx, by simp⟩
+    rw [closedBall_zero, setIntegral_congr_set (sdiff_null_ae_eq_self (measure_singleton c₁)),
+      hzero, sub_zero, setIntegral_ball_trace_fderiv c₂ hr₂ fun x hx ↦ hV x ⟨hx, by simp⟩,
+      setIntegral_sphere_inner_div_norm hr₂]
   obtain ⟨W, hW, hWV⟩ := exists_contDiffAt_closedBall_of_sdiff hr₁pos hsub hV
-  have hball : ball c₁ r₁ ⊆ ball c₂ r₂ := fun x hx ↦
-    mem_ball.2 ((dist_triangle x c₁ c₂).trans_lt (by linarith [mem_ball.1 hx]))
-  have hcb : closedBall c₁ r₁ ⊆ closedBall c₂ r₂ := fun x hx ↦
-    mem_closedBall.2 ((dist_triangle x c₁ c₂).trans (by linarith [mem_closedBall.1 hx]))
   have hint₂ : IntegrableOn (fun x ↦ LinearMap.trace ℝ E (fderiv ℝ W x : E →ₗ[ℝ] E))
       (ball c₂ r₂) :=
     (ContinuousOn.integrableOn_compact (isCompact_closedBall c₂ r₂) fun x hx ↦
       (((LinearMap.trace ℝ E).comp (ContinuousLinearMap.coeLM ℝ)).continuous_of_finiteDimensional
         |>.continuousAt.comp ((hW x hx).fderiv_right (m := 0) (by norm_num)).continuousAt
         ).continuousWithinAt).mono_set ball_subset_closedBall
-  have hdiff : ∫ x in ball c₂ r₂ \ ball c₁ r₁, LinearMap.trace ℝ E (fderiv ℝ W x : E →ₗ[ℝ] E) =
-      (∫ x in ball c₂ r₂, LinearMap.trace ℝ E (fderiv ℝ W x : E →ₗ[ℝ] E)) -
-        ∫ x in ball c₁ r₁, LinearMap.trace ℝ E (fderiv ℝ W x : E →ₗ[ℝ] E) := by
-    have h := setIntegral_union disjoint_sdiff_self_left measurableSet_ball
-      (hint₂.mono_set sdiff_subset) (hint₂.mono_set hball)
-    rw [sdiff_union_of_subset hball] at h; linarith
+  have hae : (ball c₂ r₂ \ closedBall c₁ r₁ : Set E) =ᵐ[volume] ball c₂ r₂ \ ball c₁ r₁ :=
+    ae_eq_set_sdiff .rfl <| by
+      rw [← closedBall_sdiff_sphere]
+      exact (sdiff_null_ae_eq_self (Measure.addHaar_sphere volume c₁ r₁)).symm
   rw [setIntegral_congr_fun (measurableSet_ball.diff measurableSet_closedBall)
       (f := fun x ↦ LinearMap.trace ℝ E (fderiv ℝ V x : E →ₗ[ℝ] E))
       (g := fun x ↦ LinearMap.trace ℝ E (fderiv ℝ W x : E →ₗ[ℝ] E)) fun x hx ↦ by
       dsimp only; rw [(hWV x (le_of_lt (not_le.1 (mt mem_closedBall.2 hx.2)))).fderiv_eq],
-    setIntegral_congr_set (ball_sdiff_closedBall_ae_eq_sdiff_ball c₁ c₂ r₁ r₂), hdiff,
-    integral_divergence_ball hr₂ hW, integral_divergence_ball hr₁pos.le fun x hx ↦ hW x (hcb hx)]
+    setIntegral_congr_set hae,
+    setIntegral_sdiff measurableSet_ball hint₂ (ball_subset_ball' hsub),
+    setIntegral_ball_trace_fderiv c₂ hr₂ hW,
+    setIntegral_ball_trace_fderiv c₁ hr₁pos.le
+      fun x hx ↦ hW x (closedBall_subset_closedBall' hsub hx),
+    ← setIntegral_sphere_inner_div_norm hr₂, ← setIntegral_sphere_inner_div_norm hr₁pos.le]
   exact congrArg₂ (· - ·)
     (setIntegral_congr_fun isClosed_sphere.measurableSet fun x hx ↦ by
       rw [(hWV x (by linarith [dist_triangle x c₁ c₂, mem_sphere.1 hx])).eq_of_nhds])

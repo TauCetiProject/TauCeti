@@ -335,15 +335,8 @@ theorem IsSymbolAtInfinity.ringInverse_sub_one {k : ℕ} {ℓ : ℝ} {A : Type*}
 theorem IsSymbolAtInfinity.comp_add_right {k : ℕ} {ℓ : ℝ} {f : E → F}
     (hf : IsSymbolAtInfinity k ℓ f) (c : E) :
     IsSymbolAtInfinity k ℓ fun x ↦ f (x + c) := by
-  have hΘ : (fun x : E ↦ ‖x + c‖) =Θ[cobounded E] fun x ↦ ‖x‖ := by
-    refine ⟨IsBigO.of_bound 2 ((eventually_cobounded_le_norm ‖c‖).mono fun x hx ↦ ?_),
-      IsBigO.of_bound 2 ((eventually_cobounded_le_norm (2 * ‖c‖)).mono fun x hx ↦ ?_)⟩
-    · rw [norm_norm, norm_norm]
-      linarith [norm_add_le x c]
-    · rw [norm_norm, norm_norm]
-      have hsub : ‖x‖ - ‖c‖ ≤ ‖x + c‖ := by
-        simpa [sub_neg_eq_add, norm_neg] using norm_sub_norm_le x (-c)
-      linarith
+  have hΘ : (fun x : E ↦ ‖x + c‖) =Θ[cobounded E] fun x ↦ ‖x‖ :=
+    (isLittleO_const_id_cobounded c).right_isTheta_add'.symm.norm_left.norm_right
   have hlim : Tendsto (fun x : E ↦ x + c) (cobounded E) (cobounded E) :=
     tendsto_cobounded_of_isBigO_id hΘ.2.of_norm_left.of_norm_right
   refine isSymbolAtInfinity_iff.2 ⟨(hlim.eventually hf.eventually_contDiffAt).mono fun x hx ↦
