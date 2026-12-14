@@ -9,6 +9,8 @@ public import TauCeti.Geometry.Symplectic.Manifold.Suspension.Cross.Configuratio
 public import TauCeti.Geometry.Symplectic.Manifold.Suspension.Cross.PoincareDual
 public import TauCeti.Geometry.Symplectic.Manifold.Suspension.Cross.Zeta
 
+import TauCeti.Dynamics.PeriodicPts.PeriodicPair
+
 /-!
 # Taubes's count of embedded curves in the cross classes of a symplectic suspension
 
@@ -61,7 +63,8 @@ with no hypothesis on the periodic points.
 **Pulled-back classes.** For a homological orientation of the closed three-manifold `Y_φ` and the
 product orientation of `X_φ`, the Poincaré dual of a class `pr₂^* ψ` pulled back from
 `ψ ∈ H²(Y_φ; ℤ)` is `-χ (PD_Y(ψ))`
-(`TauCeti.SmoothMappingTorus.secondPoincareDualEquiv_singularCohomologyMap_snd_eq_circleCrossHom`).
+(`TauCeti.SmoothMappingTorus.`
+`secondPoincareDualEquiv_singularCohomologyMap_snd_eq_neg_circleCrossHom`).
 So Taubes's count in the class `PD_X(pr₂^* ψ)` of a pulled-back label is the coefficient at
 `-PD_Y(ψ)` of the zeta function
 (`TauCeti.SmoothMappingTorus.`
@@ -87,7 +90,8 @@ twisted normal operators of the orbit tori is not made here.
 * `TauCeti.SmoothMappingTorus.`
   `configurationCount_isEmbeddedPseudoholomorphicImage_eq_zero_of_notMem_range_circleCrossHom`:
   it vanishes in every class of zero vertical period off the range of `χ`.
-* `TauCeti.SmoothMappingTorus.secondPoincareDualEquiv_singularCohomologyMap_snd_eq_circleCrossHom`:
+* `TauCeti.SmoothMappingTorus.`
+  `secondPoincareDualEquiv_singularCohomologyMap_snd_eq_neg_circleCrossHom`:
   `PD_X(pr₂^* ψ) = -χ (PD_Y(ψ))`.
 * `TauCeti.SmoothMappingTorus.`
   `intCast_configurationCount_secondPoincareDualEquiv_eq_coeff_orbitZeta`:
@@ -224,6 +228,18 @@ variable {ι : Type*} {x : ι → M} {d : ι → ℕ} (hxd : ∀ i, IsPeriodicPt
           (LinearMap.id + fixedPointDerivative I (⇑φ)^[d i] ⟨x i, (hxd i).eq⟩) < 0
         then 1 else 0))
 
+include hJs hJV hJtame hd hmin hrep in
+/-- With one point `x i` on each periodic orbit, the weighted count of the orbit tori of the `x i`
+in a class `χ c` is Taubes's count of all embedded `J`-holomorphic curves in `χ c`. -/
+private theorem configurationCount_range_orbitTorus_circleCrossHom_eq (hσc : σ.IsClosed)
+    (c : ((singularChains ℤ).obj (TopCat.of (SmoothMappingTorus φ))).homology 1) :
+    configurationCount Disjoint (embeddedCurveClass J) w
+        (range fun i ↦ range (orbitTorus φ (hxd i))) (circleCrossHom φ c) =
+      configurationCount Disjoint (embeddedCurveClass J) w
+        {S | IsEmbeddedPseudoholomorphicImage J S} (circleCrossHom φ c) :=
+  configurationCount_range_orbitTorus_eq hJs hJV hJtame hxd hd hmin (fun y hy ↦ (hrep y hy).exists)
+    (closedFormHomologyPeriod_verticalForm_circleCrossHom hσ hσc c)
+
 include hJs hJV hJtame hφ hd hmin hrep hw in
 /-- **Taubes's count in the class `χ c` is a coefficient of the Euler product of the closed
 orbits.** Let `φ` be a diffeomorphism of a compact surface preserving a closed nondegenerate
@@ -253,12 +269,10 @@ theorem configurationCount_isEmbeddedPseudoholomorphicImage_circleCrossHom_eq_co
                 (LinearMap.id + fixedPointDerivative I (⇑φ)^[d i] ⟨x i, (hxd i).eq⟩) < 0
               then -1 else 1))).coeff c := by
   -- Distinct `x i` lie on distinct orbits, since each periodic point lies on exactly one of them.
-  have horb : ∀ i k (j : ℕ), (⇑φ)^[j] (x i) = x k → i = k := fun i k j h ↦
-    (hrep (x k) (mk_mem_periodicPts (hd k) (hxd k))).unique ⟨j, h⟩ ⟨0, rfl⟩
+  have horb : ∀ i k (j : ℕ), (⇑φ)^[j] (x i) = x k → i = k := fun _ _ _ ↦
+    eq_of_iterate_eq_of_existsUnique_iterate (fun k ↦ mk_mem_periodicPts (hd k) (hxd k)) hrep
   have hJ (i : ι) := fun y (_ : y ∈ range (orbitTorus φ (hxd i))) ↦ hJs y
-  rw [← configurationCount_range_orbitTorus_eq hJs hJV hJtame hxd hd hmin
-    (fun y hy ↦ (hrep y hy).exists)
-    (closedFormHomologyPeriod_verticalForm_circleCrossHom hσ hσc c)]
+  rw [← configurationCount_range_orbitTorus_circleCrossHom_eq hJs hJV hJtame hxd hd hmin hrep hσc c]
   exact configurationCount_circleCrossHom_eq_coeff_eulerProduct hxd hφ hd hmin horb hJ
     (suspensionAreaHom_embeddedCurveClass_range_orbitTorus_pos (hσ := hσ) (hσc := hσc) hxd hd hmin
       hJ)
@@ -286,12 +300,10 @@ theorem
       (orbitZeta K (timePeriodHom φ) (fun i ↦ closedOrbitHomologyClass (hxd i))
           (fun i n ↦ SignType.sign (LinearMap.det (LinearMap.id -
             fixedPointDerivative I (⇑φ)^[d i * n] ⟨x i, ((hxd i).mul_const n).eq⟩)))).coeff c := by
-  have horb : ∀ i k (j : ℕ), (⇑φ)^[j] (x i) = x k → i = k := fun i k j h ↦
-    (hrep (x k) (mk_mem_periodicPts (hd k) (hxd k))).unique ⟨j, h⟩ ⟨0, rfl⟩
+  have horb : ∀ i k (j : ℕ), (⇑φ)^[j] (x i) = x k → i = k := fun _ _ _ ↦
+    eq_of_iterate_eq_of_existsUnique_iterate (fun k ↦ mk_mem_periodicPts (hd k) (hxd k)) hrep
   have hJ (i : ι) := fun y (_ : y ∈ range (orbitTorus φ (hxd i))) ↦ hJs y
-  rw [← configurationCount_range_orbitTorus_eq hJs hJV hJtame hxd hd hmin
-    (fun y hy ↦ (hrep y hy).exists)
-    (closedFormHomologyPeriod_verticalForm_circleCrossHom hσ hσc c)]
+  rw [← configurationCount_range_orbitTorus_circleCrossHom_eq hJs hJV hJtame hxd hd hmin hrep hσc c]
   exact intCast_configurationCount_circleCrossHom_eq_coeff_orbitZeta hxd hφ hd hmin horb hJ
     (suspensionAreaHom_embeddedCurveClass_range_orbitTorus_pos (hσ := hσ) (hσc := hσc) hxd hd hmin
       hJ)
@@ -320,7 +332,7 @@ omit [FiniteDimensional ℝ E] [I.Boundaryless] [IsManifold I ∞ M] [SigmaCompa
 of the closed three-manifold `Y_φ` and the product orientation of `X_φ = (ℝ / ℤ) × Y_φ`, the
 Poincaré dual in `X_φ` of the pullback `pr₂^* ψ` of a class `ψ ∈ H²(Y_φ; ℤ)` is
 `-χ (PD_Y(ψ)) = [ℝ / ℤ] × PD_Y(ψ)`. -/
-theorem secondPoincareDualEquiv_singularCohomologyMap_snd_eq_circleCrossHom
+theorem secondPoincareDualEquiv_singularCohomologyMap_snd_eq_neg_circleCrossHom
     (ψ : (TopCat.of (SmoothMappingTorus φ)).singularCohomology (𝟙_ (ModuleCat.{0} ℤ)) ℤ
       (𝟙_ (ModuleCat.{0} ℤ)) 2) :
     (HomologicalOrientation.prod (by simp)
@@ -386,7 +398,7 @@ theorem intCast_configurationCount_secondPoincareDualEquiv_eq_coeff_orbitZeta
       c = (TopCat.of (SmoothMappingTorus φ)).singularCapLinearMap ℤ (p := 2) (q := 1) rfl
         (oN.intFundamentalClass hN) ψ :=
     ⟨_, rfl⟩
-  rw [secondPoincareDualEquiv_singularCohomologyMap_snd_eq_circleCrossHom oN hN, ← hc,
+  rw [secondPoincareDualEquiv_singularCohomologyMap_snd_eq_neg_circleCrossHom oN hN, ← hc,
     ← map_neg (circleCrossHom φ)]
   exact
     intCast_configurationCount_isEmbeddedPseudoholomorphicImage_circleCrossHom_eq_coeff_orbitZeta

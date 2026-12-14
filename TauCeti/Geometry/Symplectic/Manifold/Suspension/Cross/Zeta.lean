@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Symplectic.JHolomorphic.OrbitTorus.ClosedOrbit
 public import TauCeti.Geometry.Symplectic.Manifold.Suspension.OrbitTorusCount
 import TauCeti.AlgebraicTopology.Singular.Kunneth.AddCircle
+import TauCeti.Dynamics.PeriodicPts.PeriodicPair
 
 /-!
 # The orbit-torus count of a symplectic suspension as the image of the zeta function of `H₁`
@@ -499,8 +500,8 @@ theorem mapRingHom_configurationCountSeries_range_orbitTorus_eq_mapRingHom_exp [
               fixedPointDerivative I (⇑φ)^[q.val.1] ⟨q.val.2, q.property.2.eq⟩)) : ℤ) / q.val.1)) :
             NovikovSeries K _ (timePeriodHom φ)))) := by
   -- Distinct `x i` lie on distinct orbits, since each periodic point lies on exactly one of them.
-  have horb : ∀ i k (j : ℕ), (⇑φ)^[j] (x i) = x k → i = k := fun i k j h ↦
-    (hrep (x k) (mk_mem_periodicPts (hd k) (hxd k))).unique ⟨j, h⟩ ⟨0, rfl⟩
+  have horb : ∀ i k (j : ℕ), (⇑φ)^[j] (x i) = x k → i = k := fun _ _ _ ↦
+    eq_of_iterate_eq_of_existsUnique_iterate (fun k ↦ mk_mem_periodicPts (hd k) (hxd k)) hrep
   rw [mapRingHom_configurationCountSeries_range_orbitTorus_eq_mapRingHom_orbitZeta hxd hφ hd hmin
       horb hJ hpos hfin hE hσn hw K,
     orbitZeta_eq_exp_tsum_single_sign_det_div
