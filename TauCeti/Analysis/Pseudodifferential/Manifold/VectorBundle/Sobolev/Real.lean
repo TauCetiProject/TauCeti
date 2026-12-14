@@ -40,10 +40,11 @@ canonical orientations of real elliptic operators are built.
   by a compact operator (`TauCeti.isCompactOperator_sectionChartRealSobolevExtension_sub`), by
   Rellich's theorem.
 * **Canonical orientations.** If moreover `A` is elliptic, on a compact manifold, and intertwines
-  bundle maps `K` and `K'` squaring to `-1`, then the realization of `A` is a complex-linear
-  Fredholm operator and that of `B` a compact perturbation of it, so the determinant line of the
-  realization of `B` carries the canonical orientation, the complex orientation of the realization
-  of `A` transported along the segment between them
+  bundle maps `K` and `K'` squaring to `-1`, then for the target order `q = s - m` the realization
+  `H^s → H^(s - m)` of `A` is a complex-linear Fredholm operator and that of `B` a compact
+  perturbation of it, so the determinant line of the realization of `B` carries the canonical
+  orientation, the complex orientation of the realization of `A` transported along the segment
+  between them
   (`TauCeti.IsComplexLinearMap.canonicalDetLineOrientation`).
 
 ## Main definitions
