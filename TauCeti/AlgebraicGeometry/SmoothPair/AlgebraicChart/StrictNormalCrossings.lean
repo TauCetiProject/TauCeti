@@ -66,6 +66,12 @@ theorem sncData_comp (i : c.sncData.ι) :
       ofIdealTop ((Ideal.span {c.boundaryCoord i.down}).map (Scheme.ΓSpecIso R).inv.hom) :=
   rfl
 
+/-- The number of components in the SNC datum of a chart equals its number of boundary
+coordinates. -/
+@[simp]
+theorem card_sncData_ι : Fintype.card c.sncData.ι = c.r :=
+  (Fintype.card_ulift (Fin c.r)).trans (Fintype.card_fin c.r)
+
 /-- The divisor of the coordinate hyperplanes of a chart is its boundary. -/
 theorem divisor_sncData :
     c.sncData.divisor = ofIdealTop (I.map (Scheme.ΓSpecIso R).inv.hom) := by
@@ -137,6 +143,18 @@ theorem isStrictNormalCrossings :
     ⟨c.sncData, c.divisor_sncData.symm, fun _ _ ↦ inferInstance, c.isTransverse_sncData⟩
 
 end AlgebraicChart
+
+section Model
+
+variable (K : Type u) [Field K]
+
+/-- The strict normal crossings datum of coordinate hyperplanes `X_0⋯X_{r-1} = 0` in `𝔸ⁿ_K`. -/
+noncomputable abbrev modelSNCData (n r : ℕ) (hr : r ≤ n) :
+    (Spec (CommRingCat.of (MvPolynomial (Fin n) K))).SNCData :=
+  AlgebraicChart.sncData (R := CommRingCat.of (MvPolynomial (Fin n) K))
+    (modelAlgebraicChart K n r hr)
+
+end Model
 
 open _root_.MvPolynomial in
 /-- **Coordinate hyperplanes are strict normal crossings.** The ideal sheaf of `X_0 ⋯ X_{r-1}` on
