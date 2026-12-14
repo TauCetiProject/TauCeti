@@ -85,13 +85,21 @@ splitting of every induced module. The maps are `b ⊗ n ↦ (bgₐ ⊗ n)ₐ` a
 def piEquiv : he.Induction φ N ≃ₗ[B] (ι → hf.Induction ψ N) :=
   LinearEquiv.ofPiDecomposition (isPiDecomposition_mapCorner htg hgt hcomm)
 
-/-- On a pure tensor the decomposition multiplies by the corresponding matrix unit. -/
+/-- Each coordinate of the decomposition multiplies the first tensor factor by the
+corresponding matrix unit. -/
 @[simp]
+theorem piEquiv_apply (x : he.Induction φ N) (a : ι) :
+    piEquiv htg hgt hcomm x a =
+      mapCorner he φ hf ψ (g a) (mul_g_eq_g_mul htg hgt hcomm a) x :=
+  LinearEquiv.ofPiDecomposition_apply x a
+
+/-- On a pure tensor the decomposition multiplies by the corresponding matrix unit. -/
 theorem piEquiv_tmul (b : B) (n : N) (a : ι) :
     piEquiv htg hgt hcomm (tmul he φ b n) a = tmul hf ψ (b * g a) n :=
   (LinearEquiv.ofPiDecomposition_apply _ a).trans (mapCorner_tmul _ _ _ _)
 
 /-- The inverse decomposition multiplies each summand by its reverse matrix unit and sums. -/
+@[simp]
 theorem piEquiv_symm_apply (y : ι → hf.Induction ψ N) :
     (piEquiv htg hgt hcomm).symm y =
       ∑ a, mapCorner hf ψ he φ (t a) (fun x ↦ (hcomm a x).symm) (y a) :=
@@ -101,6 +109,7 @@ theorem piEquiv_symm_apply (y : ι → hf.Induction ψ N) :
 theorem piEquiv_map {N' : Type*} [AddCommGroup N'] [Module A N'] (u : N →ₗ[A] N')
     (x : he.Induction φ N) (a : ι) :
     piEquiv htg hgt hcomm (map he φ u x) a = map hf ψ u (piEquiv htg hgt hcomm x a) := by
+  rw [piEquiv_apply, piEquiv_apply]
   induction x using induction_on with
   | tmul b n => simp
   | add x y hx hy => simp [hx, hy]
