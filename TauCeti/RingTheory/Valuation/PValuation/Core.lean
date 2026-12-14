@@ -50,8 +50,9 @@ theorem IsPValuation.mapResidue (hV : IsPValuation p d V) (h : V ≤ A) (hp : Is
   obtain ⟨U, rfl⟩ := exists_comapResidue_eq h
   -- In U the integer p is nonzero, but it is still a nonunit.
   have hne : (p : U) ≠ 0 := by
-    apply ne_zero_of_map (f := U.subtype)
-    simpa using (residue_ne_zero_iff_isUnit _).mpr hp
+    rw [← map_natCast (residueComapResidue U), residueComapResidue_ne_zero_iff_isUnit,
+      map_natCast]
+    exact hp
   have hnu : ¬ IsUnit (p : U) := by
     rw [← map_natCast (residueComapResidue U), isUnit_map_iff]
     exact hV.not_isUnit
