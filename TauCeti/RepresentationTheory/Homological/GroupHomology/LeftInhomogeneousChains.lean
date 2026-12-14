@@ -6,6 +6,7 @@ Authors: Claude
 module
 
 public import Mathlib.RepresentationTheory.Homological.GroupHomology.Functoriality
+public import TauCeti.Data.Fin.Tuple.RevInv
 import TauCeti.Data.Fin.Tuple.Basic
 
 /-!
@@ -21,15 +22,16 @@ use instead the left-action convention, in which the *last* bar entry acts on th
 `d([g₁|…|gₙ] ⊗ a) = [g₁|…|gₙ₋₁] ⊗ gₙa + ∑ⱼ (-1)ⁿ⁻ʲ [g₁|…|gⱼgⱼ₊₁|…|gₙ] ⊗ a + (-1)ⁿ [g₂|…|gₙ] ⊗ a`.
 In degree one this is `d([g] ⊗ a) = ga - a`, and the vanishing of a functional `α` on the
 boundaries of `2`-chains is the cocycle relation `α(gg', a) = α(g, g'a) + α(g', a)`
-(`TauCeti.groupHomology.leftInhomogeneousChains.lsum_comp_d_one_eq_zero_iff`). This is the
-relation satisfied by the cocycle `g • s(a) - s(g • a)` of an extension with a chosen section.
+(`TauCeti.groupHomology.leftInhomogeneousChains.lsum_comp_d_two_eq_zero_iff`). This is the
+relation satisfied by the cocycle `g • s(a) - s(g • a)` of an extension by a module with trivial
+`G`-action, with a chosen section (`TauCeti.SectionedExtension.cocycle_mul`).
 
 This file defines the left-action complex `TauCeti.groupHomology.leftInhomogeneousChains A` and
 compares it with Mathlib's: reversing a bar and inverting its entries,
 `[g₁|…|gₙ] ⊗ a ↦ [gₙ⁻¹|…|g₁⁻¹] ⊗ a`, is an involutive isomorphism of chain complexes
-(`TauCeti.groupHomology.leftInhomogeneousChainsIso`). It is natural in the group and the
-coefficients, and identifies the homology of the left-action complex with Mathlib's
-`groupHomology A n`.
+(`TauCeti.groupHomology.leftInhomogeneousChainsIso`, built from the tuple involution
+`Fin.revInv`). It is natural in the group and the coefficients, and identifies the homology of
+the left-action complex with Mathlib's `groupHomology A n`.
 
 The chain complex of the category `SingleObj G` with coefficients in `A`, compared with Mathlib's
 inhomogeneous chains in `TauCeti.AlgebraicTopology.SimplicialSet.Nerve.Homology.GroupHomology`,
@@ -40,7 +42,6 @@ available on the same chains.
 
 ## Main definitions
 
-* `TauCeti.groupHomology.revInv n`: the involution `(g₁, …, gₙ) ↦ (gₙ⁻¹, …, g₁⁻¹)` of `Gⁿ`.
 * `TauCeti.groupHomology.leftInhomogeneousChains A`: the inhomogeneous chains of `A` with the
   left-action differential.
 * `TauCeti.groupHomology.leftInhomogeneousChainsIso A`: its isomorphism with
@@ -56,6 +57,9 @@ available on the same chains.
   single bar, with its low-degree cases `d_one_single` and `d_two_single`.
 * `TauCeti.groupHomology.leftChainsMap_comp_leftInhomogeneousChainsIso_hom`: the comparison
   isomorphism commutes with Mathlib's `groupHomology.chainsMap`.
+* `TauCeti.groupHomology.homologyπ_comp_homologyLeftInhomogeneousChainsIso_hom`: the homology
+  isomorphism sends the class of a left-action cycle to the class of its image under
+  `leftInhomogeneousChainsIso`.
 
 ## References
 
@@ -75,57 +79,6 @@ universe u
 namespace TauCeti.groupHomology
 
 variable {k G : Type u} [CommRing k] [Group G]
-
-section revInv
-
-variable (G) in
-/-- The involution `(g₁, …, gₙ) ↦ (gₙ⁻¹, …, g₁⁻¹)` of `Gⁿ`, which reverses a tuple and inverts
-its entries. -/
-def revInv (n : ℕ) : (Fin n → G) ≃ (Fin n → G) :=
-  Fin.revPerm.arrowCongr (Equiv.inv G)
-
-@[simp]
-lemma revInv_apply {n : ℕ} (g : Fin n → G) (i : Fin n) : revInv G n g i = (g i.rev)⁻¹ := (rfl)
-
-@[simp]
-lemma revInv_symm (n : ℕ) : (revInv G n).symm = revInv G n := by
-  ext g i
-  simp [revInv, Fin.revPerm_symm]
-
-@[simp]
-lemma revInv_revInv {n : ℕ} (g : Fin n → G) : revInv G n (revInv G n g) = g := by
-  ext i
-  simp
-
-lemma revInv_zero {n : ℕ} (g : Fin (n + 1) → G) : revInv G (n + 1) g 0 = (g (Fin.last n))⁻¹ := by
-  simp
-
-lemma revInv_eq_comp {n : ℕ} (g : Fin n → G) : revInv G n g = Inv.inv ∘ (g ∘ Fin.rev) := (rfl)
-
-lemma tail_revInv {n : ℕ} (g : Fin (n + 1) → G) :
-    Fin.tail (revInv G (n + 1) g) = revInv G n (Fin.init g) := by
-  ext i
-  simp [Fin.tail, Fin.init, Fin.rev_succ]
-
-lemma init_revInv {n : ℕ} (g : Fin (n + 1) → G) :
-    Fin.init (revInv G (n + 1) g) = revInv G n (Fin.tail g) := by
-  ext i
-  simp [Fin.tail, Fin.init, Fin.rev_castSucc]
-
-lemma comp_revInv {H : Type*} [Group H] (f : G →* H) {n : ℕ} (g : Fin n → G) :
-    f ∘ revInv G n g = revInv H n (f ∘ g) := by
-  ext i
-  simp
-
-/-- Contracting the adjacent entries `j, j + 1` of a reversed and inverted tuple is reversing and
-inverting the contraction of the mirror pair of entries. -/
-lemma contractNth_castSucc_revInv {n : ℕ} (j : Fin n) (g : Fin (n + 1) → G) :
-    Fin.contractNth j.castSucc (· * ·) (revInv G (n + 1) g) =
-      revInv G n (Fin.contractNth j.rev.castSucc (· * ·) g) := by
-  rw [revInv_eq_comp, revInv_eq_comp, Fin.contractNth_castSucc_comp_rev, Fin.rev_rev,
-    Fin.comp_contractNth (fun x y => y * x) (· * ·) (fun x y => mul_inv_rev y x)]
-
-end revInv
 
 variable (A : Rep.{u} k G)
 
@@ -152,12 +105,12 @@ lemma d_single (n : ℕ) (g : Fin (n + 1) → G) (a : A) :
 /-- The isomorphism `[g₁|…|gₙ] ⊗ a ↦ [gₙ⁻¹|…|g₁⁻¹] ⊗ a` of the `n`-chains, which is its own
 inverse. -/
 def revInvLEquiv (n : ℕ) : ((Fin n → G) →₀ A) ≃ₗ[k] ((Fin n → G) →₀ A) :=
-  Finsupp.domLCongr (revInv G n)
+  Finsupp.domLCongr (Fin.revInv G n)
 
 variable {A} in
 @[simp]
 lemma revInvLEquiv_single {n : ℕ} (g : Fin n → G) (a : A) :
-    revInvLEquiv A n (single g a) = single (revInv G n g) a := by
+    revInvLEquiv A n (single g a) = single (Fin.revInv G n g) a := by
   simp [revInvLEquiv]
 
 @[simp]
@@ -176,10 +129,11 @@ lemma d_comp_revInvLEquiv (n : ℕ) :
     revInvLEquiv_single]
   rw [d_single, groupHomology.inhomogeneousChains.d_single]
   -- Mathlib's first face is written as a `fun`, which is `Fin.tail` of the reversed tuple.
-  have h_tail : (fun i => revInv G (n + 1) g i.succ) = revInv G n (Fin.init g) := tail_revInv g
-  simp only [map_add, map_sum, map_smul, revInvLEquiv_single, revInv_zero, inv_inv, h_tail,
-    Fin.sum_univ_castSucc, Fin.contractNth_last, init_revInv, contractNth_castSucc_revInv,
-    Fin.val_last, Fin.val_castSucc, add_assoc]
+  have h_tail : (fun i => Fin.revInv G (n + 1) g i.succ) = Fin.revInv G n (Fin.init g) :=
+    Fin.tail_revInv g
+  simp only [map_add, map_sum, map_smul, revInvLEquiv_single, Fin.revInv_zero, inv_inv, h_tail,
+    Fin.sum_univ_castSucc, Fin.contractNth_last, Fin.init_revInv,
+    Fin.contractNth_castSucc_revInv, Fin.val_last, Fin.val_castSucc, add_assoc]
   congr 2
   rw [← Equiv.sum_comp Fin.revPerm]
   refine Finset.sum_congr rfl fun j _ => ?_
@@ -214,6 +168,15 @@ lemma leftInhomogeneousChains.d_def (n : ℕ) :
     (leftInhomogeneousChains A).d (n + 1) n = d A n := by
   simp [leftInhomogeneousChains]
 
+variable {A} in
+/-- Two maps out of the left-action `n`-chains agree once they agree on every bar `[g₁|…|gₙ]`. -/
+@[ext]
+lemma leftInhomogeneousChains.ext {n : ℕ} {M : ModuleCat k}
+    {x y : (leftInhomogeneousChains A).X n ⟶ M}
+    (h : ∀ g : Fin n → G, ModuleCat.ofHom (lsingle g) ≫ x = ModuleCat.ofHom (lsingle g) ≫ y) :
+    x = y :=
+  ModuleCat.hom_ext <| lhom_ext' fun g => ModuleCat.hom_ext_iff.1 (h g)
+
 /-- The left-action inhomogeneous chains are isomorphic to Mathlib's inhomogeneous chains, by
 `[g₁|…|gₙ] ⊗ a ↦ [gₙ⁻¹|…|g₁⁻¹] ⊗ a` in every degree. -/
 def leftInhomogeneousChainsIso :
@@ -227,12 +190,14 @@ variable {A}
 
 @[simp]
 lemma leftInhomogeneousChainsIso_hom_f_single {n : ℕ} (g : Fin n → G) (a : A) :
-    ((leftInhomogeneousChainsIso A).hom.f n).hom (single g a) = single (revInv G n g) a := by
+    ((leftInhomogeneousChainsIso A).hom.f n).hom (single g a) =
+      single (Fin.revInv G n g) a := by
   simp [leftInhomogeneousChainsIso]
 
 @[simp]
 lemma leftInhomogeneousChainsIso_inv_f_single {n : ℕ} (g : Fin n → G) (a : A) :
-    ((leftInhomogeneousChainsIso A).inv.f n).hom (single g a) = single (revInv G n g) a := by
+    ((leftInhomogeneousChainsIso A).inv.f n).hom (single g a) =
+      single (Fin.revInv G n g) a := by
   simp [leftInhomogeneousChainsIso, LinearEquiv.toModuleIso_inv]
 
 namespace leftInhomogeneousChains
@@ -272,7 +237,7 @@ lemma d_two_single (g g' : G) (a : A) :
 /-- A `k`-linear functional on `1`-chains, given by `[g] ⊗ a ↦ α(g, a)`, vanishes on the
 boundaries of `2`-chains exactly when `α` satisfies the cocycle relation
 `α(gg', a) = α(g, g'a) + α(g', a)`. -/
-lemma lsum_comp_d_one_eq_zero_iff {T : Type*} [AddCommMonoid T] [Module k T]
+lemma lsum_comp_d_two_eq_zero_iff {T : Type*} [AddCommMonoid T] [Module k T]
     (α : G → A →ₗ[k] T) :
     (lsum k fun g : Fin 1 → G => α (g 0)) ∘ₗ (d A 1).hom = 0 ↔
       ∀ (g g' : G) (a : A), α (g * g') a = α g (A.ρ g' a) + α g' a := by
@@ -304,6 +269,27 @@ def homologyLeftInhomogeneousChainsIso (n : ℕ) :
     (leftInhomogeneousChains A).homology n ≅ groupHomology A n :=
   HomologicalComplex.homologyMapIso (leftInhomogeneousChainsIso A) n
 
+@[simp]
+lemma homologyLeftInhomogeneousChainsIso_hom (n : ℕ) :
+    (homologyLeftInhomogeneousChainsIso A n).hom =
+      HomologicalComplex.homologyMap (leftInhomogeneousChainsIso A).hom n :=
+  (rfl)
+
+@[simp]
+lemma homologyLeftInhomogeneousChainsIso_inv (n : ℕ) :
+    (homologyLeftInhomogeneousChainsIso A n).inv =
+      HomologicalComplex.homologyMap (leftInhomogeneousChainsIso A).inv n :=
+  (rfl)
+
+/-- The comparison of homology sends the class of a left-action cycle `z` to the class of the
+Mathlib cycle obtained from `z` by reversing and inverting its bars. -/
+@[reassoc]
+lemma homologyπ_comp_homologyLeftInhomogeneousChainsIso_hom (n : ℕ) :
+    (leftInhomogeneousChains A).homologyπ n ≫ (homologyLeftInhomogeneousChainsIso A n).hom =
+      HomologicalComplex.cyclesMap (leftInhomogeneousChainsIso A).hom n ≫
+        groupHomology.π A n := by
+  rw [homologyLeftInhomogeneousChainsIso_hom, HomologicalComplex.homologyπ_naturality]
+
 section Functoriality
 
 variable {H : Type u} [Group H] (f : G →* H) {B : Rep.{u} k H} (φ : A ⟶ Rep.res f B)
@@ -321,7 +307,7 @@ lemma leftChainsMap_f_single {n : ℕ} (g : Fin n → G) (a : A) :
   simp only [leftChainsMap, HomologicalComplex.comp_f, ModuleCat.hom_comp, LinearMap.coe_comp,
     Function.comp_apply]
   rw [leftInhomogeneousChainsIso_hom_f_single, groupHomology.chainsMap_f_single,
-    leftInhomogeneousChainsIso_inv_f_single, comp_revInv, revInv_revInv]
+    leftInhomogeneousChainsIso_inv_f_single, Fin.comp_revInv, Fin.revInv_revInv]
 
 @[reassoc (attr := simp)]
 lemma leftChainsMap_comp_leftInhomogeneousChainsIso_hom :
@@ -343,13 +329,13 @@ lemma leftChainsMap_comp {K : Type u} [Group K] (g : H →* K) {C : Rep.{u} k K}
 
 /-- The comparison of homology commutes with the maps induced by `f` and `φ`: on
 left-action chains by `leftChainsMap f φ`, and on group homology by `groupHomology.map f φ`. -/
-@[reassoc (attr := simp)]
+@[reassoc]
 lemma homologyMap_leftChainsMap_comp_homologyLeftInhomogeneousChainsIso_hom (n : ℕ) :
     HomologicalComplex.homologyMap (leftChainsMap f φ) n ≫
         (homologyLeftInhomogeneousChainsIso B n).hom =
       (homologyLeftInhomogeneousChainsIso A n).hom ≫ groupHomology.map f φ n := by
-  simp only [homologyLeftInhomogeneousChainsIso, HomologicalComplex.homologyMapIso_hom,
-    groupHomology.map, ← HomologicalComplex.homologyMap_comp,
+  simp only [homologyLeftInhomogeneousChainsIso_hom, groupHomology.map,
+    ← HomologicalComplex.homologyMap_comp,
     leftChainsMap_comp_leftInhomogeneousChainsIso_hom]
 
 end Functoriality
