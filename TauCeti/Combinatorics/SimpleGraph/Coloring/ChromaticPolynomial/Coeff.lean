@@ -47,19 +47,22 @@ universe u
 
 /-- The coefficient facts carried through the induction, for a polynomial `P` attached to a graph
 with `n` vertices, `c` components and `m` edges. -/
-private def CoeffFacts (P : ℤ[X]) (n c m : ℕ) : Prop :=
-  (∀ i, n < i → P.coeff i = 0) ∧ P.coeff n = 1 ∧ (∀ i, 0 ≤ (-1) ^ (n - i) * P.coeff i) ∧
-    (∀ i, i < c → P.coeff i = 0) ∧ (∀ i, c ≤ i → i ≤ n → 0 < (-1) ^ (n - i) * P.coeff i) ∧
-    (1 ≤ n → P.coeff (n - 1) = -m)
+private structure CoeffFacts (P : ℤ[X]) (n c m : ℕ) : Prop where
+  coeff_gt : ∀ i, n < i → P.coeff i = 0
+  coeff_top : P.coeff n = 1
+  nonneg : ∀ i, 0 ≤ (-1) ^ (n - i) * P.coeff i
+  coeff_lt_c : ∀ i, i < c → P.coeff i = 0
+  pos : ∀ i, c ≤ i → i ≤ n → 0 < (-1) ^ (n - i) * P.coeff i
+  coeff_sub_one : 1 ≤ n → P.coeff (n - 1) = -m
 
 /-- The edgeless graph: `P = X ^ n` with `c = n` and `m = 0`. -/
-private theorem coeffFacts_X_pow (n : ℕ) : CoeffFacts (X ^ n) n n 0 := by
-  refine ⟨fun i hi ↦ ?_, by simp, fun i ↦ ?_, fun i hi ↦ ?_, fun i hi hi' ↦ ?_, fun h ↦ ?_⟩
-  · simp [coeff_X_pow, hi.ne']
-  · rcases eq_or_ne i n with rfl | hi <;> simp [coeff_X_pow, *]
-  · simp [coeff_X_pow, hi.ne]
-  · simp [coeff_X_pow, le_antisymm hi' hi]
-  · simp [coeff_X_pow, show n - 1 ≠ n by omega]
+private theorem coeffFacts_X_pow (n : ℕ) : CoeffFacts (X ^ n) n n 0 where
+  coeff_gt i hi := by simp [coeff_X_pow, hi.ne']
+  coeff_top := by simp
+  nonneg i := by rcases eq_or_ne i n with rfl | hi <;> simp [coeff_X_pow, *]
+  coeff_lt_c i hi := by simp [coeff_X_pow, hi.ne]
+  pos i hi hi' := by simp [coeff_X_pow, le_antisymm hi' hi]
+  coeff_sub_one h := by simp [coeff_X_pow, show n - 1 ≠ n by omega]
 
 /-- Below the top degree, the signs of the two terms of `A - B` for a polynomial `B` of one degree
 less agree. -/
@@ -74,23 +77,28 @@ private theorem neg_one_pow_mul_coeff_sub {A B : ℤ[X]} {n i : ℕ} (hi : i < n
 private theorem CoeffFacts.sub {A B : ℤ[X]} {n c c' m m' : ℕ} (hA : CoeffFacts A n c' (m - 1))
     (hB : CoeffFacts B (n - 1) c m') (hc : c ≤ c') (hm : 1 ≤ m) (hn : 1 ≤ n) :
     CoeffFacts (A - B) n c m := by
-  obtain ⟨hA1, hA2, hA3, hA4, -, hA6⟩ := hA
-  obtain ⟨hB1, hB2, hB3, hB4, hB5, -⟩ := hB
-  have htop : (A - B).coeff n = 1 := by rw [coeff_sub, hA2, hB1 n (by omega), sub_zero]
-  refine ⟨fun i hi ↦ ?_, htop, fun i ↦ ?_, fun i hi ↦ ?_, fun i hi hi' ↦ ?_, fun _ ↦ ?_⟩
-  · rw [coeff_sub, hA1 i hi, hB1 i (by omega), sub_zero]
+  have htop : (A - B).coeff n = 1 := by
+    rw [coeff_sub, hA.coeff_top, hB.coeff_gt n (by omega), sub_zero]
+  refine {
+    coeff_gt := fun i hi ↦ ?_
+    coeff_top := htop
+    nonneg := fun i ↦ ?_
+    coeff_lt_c := fun i hi ↦ ?_
+    pos := fun i hi hi' ↦ ?_
+    coeff_sub_one := fun _ ↦ ?_ }
+  · rw [coeff_sub, hA.coeff_gt i hi, hB.coeff_gt i (by omega), sub_zero]
   · rcases lt_or_ge i n with hi | hi
     · rw [neg_one_pow_mul_coeff_sub hi]
-      exact add_nonneg (hA3 i) (hB3 i)
-    · rw [coeff_sub, hB1 i (by omega), sub_zero]
-      exact hA3 i
-  · rw [coeff_sub, hA4 i (by omega), hB4 i hi, sub_zero]
+      exact add_nonneg (hA.nonneg i) (hB.nonneg i)
+    · rw [coeff_sub, hB.coeff_gt i (by omega), sub_zero]
+      exact hA.nonneg i
+  · rw [coeff_sub, hA.coeff_lt_c i (by omega), hB.coeff_lt_c i hi, sub_zero]
   · rcases hi'.lt_or_eq with hi' | rfl
     · rw [neg_one_pow_mul_coeff_sub hi']
-      exact add_pos_of_nonneg_of_pos (hA3 i) (hB5 i hi (by omega))
+      exact add_pos_of_nonneg_of_pos (hA.nonneg i) (hB.pos i hi (by omega))
     · rw [Nat.sub_self, pow_zero, one_mul, htop]
       exact one_pos
-  · rw [coeff_sub, hA6 (by omega), hB2, Nat.cast_sub hm]
+  · rw [coeff_sub, hA.coeff_sub_one (by omega), hB.coeff_top, Nat.cast_sub hm]
     ring
 
 /-- All coefficient facts, by induction on the number of vertices and then of edges. -/
@@ -106,11 +114,8 @@ private theorem coeffFacts_chromaticPolynomial (n : ℕ) :
   intro V _ G _ hn hm
   rcases Nat.eq_zero_or_pos m with rfl | hm0
   · have he : G.edgeFinset = ∅ := card_eq_zero.1 hm
-    have hP : G.chromaticPolynomial = X ^ n := by
-      rw [chromaticPolynomial_def, he, powerset_empty, sum_singleton, card_empty, pow_zero,
-        one_mul, coe_empty, numComponents_empty, Nat.card_eq_fintype_card, hn]
-    rw [hP, edgeFinset_eq_empty.1 he, natCard_connectedComponent_bot, Nat.card_eq_fintype_card,
-      hn]
+    obtain rfl : G = ⊥ := edgeFinset_eq_empty.1 he
+    rw [chromaticPolynomial_bot, natCard_connectedComponent_bot, Nat.card_eq_fintype_card, hn]
     exact coeffFacts_X_pow n
   classical
   obtain ⟨e, he⟩ := card_pos.1 (hm ▸ hm0)
@@ -136,7 +141,7 @@ variable {V : Type u} [Fintype V] (G : SimpleGraph V) [Fintype G.edgeSet]
 is minus the number of edges. -/
 theorem coeff_chromaticPolynomial_card_sub_one (h : 1 ≤ Fintype.card V) :
     G.chromaticPolynomial.coeff (Fintype.card V - 1) = -(#G.edgeFinset : ℤ) :=
-  (coeffFacts_chromaticPolynomial _ _ G rfl rfl).2.2.2.2.2 h
+  (coeffFacts_chromaticPolynomial _ _ G rfl rfl).coeff_sub_one h
 
 /-- **Strict alternation of the coefficients.** With `c` connected components and `n` vertices,
 the coefficient of `t^i` in the chromatic polynomial is `0` for `i < c`, and
@@ -146,6 +151,6 @@ theorem coeff_chromaticPolynomial_alternating (i : ℕ) :
       (Nat.card G.ConnectedComponent ≤ i → i ≤ Fintype.card V →
         0 < (-1) ^ (Fintype.card V - i) * G.chromaticPolynomial.coeff i) :=
   have h := coeffFacts_chromaticPolynomial _ _ G rfl rfl
-  ⟨h.2.2.2.1 i, h.2.2.2.2.1 i⟩
+  ⟨h.coeff_lt_c i, h.pos i⟩
 
 end SimpleGraph
