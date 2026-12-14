@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.SmoothEmbedding.NormalSpace.Map
 public import TauCeti.Geometry.Symplectic.JHolomorphic.Normal.Operator
+import TauCeti.Geometry.Manifold.MFDeriv.Basic
 import TauCeti.Geometry.Manifold.MFDeriv.Chart.Preferred
 import TauCeti.Geometry.Manifold.VectorBundle.ComplexStructure
 import TauCeti.Geometry.Symplectic.JHolomorphic.Naturality
@@ -16,8 +17,9 @@ import TauCeti.Geometry.Symplectic.Manifold.CauchyRiemann
 # The normal Cauchy–Riemann operator under pseudoholomorphic maps of the source
 
 Let `f : M → X` be a pseudoholomorphic embedding of a manifold with almost complex structure `j`
-into `(X, J)`, let `φ : M' → M` be a map, pseudoholomorphic from `(M', j')` to `(M, j)` near a
-point `x`, and let `g = f ∘ φ` be an embedding of `M'` into `X`. The square `id ∘ g = f ∘ φ`
+into `(X, J)`, let `φ : M' → M` be a map between manifolds of the same dimension,
+pseudoholomorphic from `(M', j')` to `(M, j)` near a point `x`, and let `g = f ∘ φ` be an
+embedding of `M'` into `X`. The square `id ∘ g = f ∘ φ`
 induces the normal maps `N_y : T_{g y} X ⧸ range (dg_y) → T_{f (φ y)} X ⧸ range (df_(φ y))`, the
 identity on ambient tangent vectors (`TauCeti.SmoothEmbedding.normalMap`). This file shows that
 they intertwine the normal Cauchy–Riemann operators of `g` and `f`
@@ -164,26 +166,6 @@ private theorem eventually_normalClass_trivializationAt_symm_normalChartLift_com
   rw [hgx, hgy]
   rfl
 
-omit [IsManifold I ∞ M] [IsManifold I₁ ∞ M'] [IsManifold I' ∞ X] [FiniteDimensional ℝ V]
-  [I.Boundaryless] [I₁.Boundaryless] [I'.Boundaryless]
-  [RiemannianBundle (fun y : X ↦ TangentSpace I' y)]
-  [IsContMDiffRiemannianBundle I' 1 V (fun y : X ↦ TangentSpace I' y)] in
-/-- Where `φ` is differentiable, the differential of `φ` is onto when `g = f ∘ φ` is an immersion
-and the source and target of `φ` have the same dimension: `dg = df ∘ dφ` is injective, so `dφ` is
-injective. -/
-private theorem eventually_surjective_mfderiv (hn : n ≠ 0) (hn' : n' ≠ 0)
-    (h : (f : M → X) ∘ φ = g) (hdimE : finrank ℝ E' = finrank ℝ E) {x : M'}
-    (hφ : ∀ᶠ y in 𝓝 x, MDifferentiableAt I₁ I φ y) :
-    ∀ᶠ y in 𝓝 x, Function.Surjective (mfderiv I₁ I φ y) := by
-  filter_upwards [hφ] with y hy
-  have hg : mfderiv I₁ I' g y = (mfderiv I I' f (φ y)).comp (mfderiv I₁ I φ y) := by
-    rw [← h]
-    exact mfderiv_comp y (f.contMDiff.mdifferentiableAt hn) hy
-  have hinj : Function.Injective (mfderiv I₁ I φ y) := fun a b hab ↦
-    g.isImmersion.mfderiv_injective hn' y (by rw [hg]; exact congrArg (mfderiv I I' f (φ y)) hab)
-  exact (LinearMap.injective_iff_surjective_of_finrank_eq_finrank
-    (f := (mfderiv I₁ I φ y : E' →L[ℝ] E).toLinearMap) hdimE).1 hinj
-
 omit [FiniteDimensional ℝ E] [FiniteDimensional ℝ E'] [I'.Boundaryless]
   [IsContMDiffRiemannianBundle I' 1 V (fun y : X ↦ TangentSpace I' y)] in
 /-- At the chart centre at `x`, the Cauchy–Riemann linearization of the coordinate expression of
@@ -280,7 +262,9 @@ theorem normalMap_normalClass_normalChartLinearization (hn : n ≠ 0) (hn' : n' 
     exact hfy.comp hy
   rw [← normalClass_cauchyRiemannLinearization_eq_of_lift h2' hdim' hg hν' hξψ
       (eventually_normalClass_trivializationAt_symm_normalChartLift_comp hn hn' h hφc
-        (eventually_surjective_mfderiv hn hn' h hdimE (hφ.mono fun _ hy ↦ hy.mdifferentiableAt))
+        (hφ.mono fun y hy ↦ surjective_mfderiv_of_injective_mfderiv_comp
+          (f.contMDiff.mdifferentiableAt hn) hy.mdifferentiableAt
+          (by rw [h]; exact g.isImmersion.mfderiv_injective hn' y) hdimE)
         ν hνν') w,
     cauchyRiemannLinearization_normalChartLift_comp hn h h2 hφx hξ w]
   refine (normalMap_normalClass g f (v := _root_.id) hn' hn (.of_eq h.symm) _).trans ?_
