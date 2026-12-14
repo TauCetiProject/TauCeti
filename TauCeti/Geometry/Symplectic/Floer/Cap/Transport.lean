@@ -975,13 +975,13 @@ theorem mk_vsub_mk_eq_of_continuous {x : I → X} {γ : ∀ μ, Ω X (x μ)}
   have hγ : Continuous fun w : I × I ↦ γ w.1 w.2 :=
     (hd.comp (continuous_fst.prodMk ((continuous_const (y := (0 : I))).prodMk
       continuous_snd))).congr fun w ↦ by simp
-  -- The time `μ + s (1 - μ)` runs from `μ` to `1`.
-  let ρ : I → I → I := fun μ s ↦ ⟨(1 - s : ℝ) • (μ : ℝ) + (s : ℝ) • (1 : ℝ),
-    convex_Icc (0 : ℝ) 1 μ.property unitInterval.one_mem.out (sub_nonneg.2 (unitInterval.le_one s))
-      (unitInterval.nonneg s) (sub_add_cancel 1 (s : ℝ))⟩
-  have hρ : Continuous fun q : I × I ↦ ρ q.1 q.2 := by fun_prop
-  have hρ₀ (μ : I) : ρ μ 0 = μ := by ext; simp [ρ]
-  have hρ₁ (μ : I) : ρ μ 1 = 1 := by ext; simp [ρ]
+  -- The time `(1 - s) μ + s` runs from `μ` to `1`.
+  let ρ : I → I → I := fun μ s ↦ Set.Icc.convexComb μ 1 s
+  have hρ : Continuous fun q : I × I ↦ ρ q.1 q.2 :=
+    Set.Icc.continuous_convexComb_prod.comp
+      (continuous_fst.prodMk (continuous_const.prodMk continuous_snd))
+  have hρ₀ (μ : I) : ρ μ 0 = μ := Set.Icc.convexComb_zero μ 1
+  have hρ₁ (μ : I) : ρ μ 1 = 1 := Set.Icc.convexComb_one μ 1
   -- The loops from `γ μ` to `γ 1` form a continuous family of free homotopies of loops.
   let H : ∀ μ, HomotopyWith (γ μ).toContinuousMap (γ 1).toContinuousMap fun g => g 0 = g 1 :=
     fun μ ↦
@@ -995,7 +995,7 @@ theorem mk_vsub_mk_eq_of_continuous {x : I → X} {γ : ∀ μ, Ω X (x μ)}
     hγ.comp ((hρ.comp (continuous_fst.prodMk continuous_snd.fst)).prodMk continuous_snd.snd)
   have hH₁ : H 1 = HomotopyWith.refl (P := fun g : C(I, X) => g 0 = g 1) (γ 1).toContinuousMap
       ((γ 1).source.trans (γ 1).target.symm) :=
-    HomotopyWith.ext fun q ↦ congrArg (fun ν ↦ γ ν q.2) (Subtype.ext (by simp [ρ]) : ρ 1 q.1 = 1)
+    HomotopyWith.ext fun q ↦ congrArg (fun ν ↦ γ ν q.2) (Set.Icc.convexComb_eq 1 q.1)
   -- Both caps are transported along `H 0` to their values at `μ = 1`.
   have hT (e : ∀ μ, Path (γ μ) (Path.refl (x μ)))
       (he : Continuous fun q : I × I × I ↦ e q.1 q.2.1 q.2.2) :
