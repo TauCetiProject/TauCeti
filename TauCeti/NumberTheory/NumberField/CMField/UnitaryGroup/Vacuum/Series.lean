@@ -86,34 +86,37 @@ variable {c : finiteAdelicUnitaryGroup E ι → ℂ} {A : Set (HeightOneSpectrum
   {y : adelicUnitaryGroup E s → ℂ} {C : ℝ} (hy : ∀ g, ‖y g‖ ≤ C)
 include hc hy
 
-/-- For `y` bounded, the terms of `rallisSeries c A y g` are absolutely summable. -/
+/-- If `Σ_q ‖c(r(q))‖ < ∞` and `y` is bounded, the terms of `rallisSeries c A y g` are absolutely
+summable. -/
 theorem summable_norm_rallisSeries_term (g : adelicUnitaryGroup E s) :
     Summable fun q : finiteAdelicUnitaryGroup E ι ⧸ integralOn E ι A ↦
       ‖c (cosetRep q) * y (g * adelicUnitaryGroup.ofFinite E s (cosetRep q))‖ :=
   (hc.mul_right C).of_nonneg_of_le (fun _ ↦ norm_nonneg _) fun _ ↦ norm_mul_le_of_le le_rfl (hy _)
 
-/-- For `y` bounded, the terms of `rallisSeries c A y g` sum to it. -/
+/-- If `Σ_q ‖c(r(q))‖ < ∞` and `y` is bounded, the terms of `rallisSeries c A y g` sum to it. -/
 theorem hasSum_rallisSeries (g : adelicUnitaryGroup E s) :
     HasSum (fun q : finiteAdelicUnitaryGroup E ι ⧸ integralOn E ι A ↦
       c (cosetRep q) * y (g * adelicUnitaryGroup.ofFinite E s (cosetRep q)))
       (rallisSeries c A y g) :=
   (summable_norm_rallisSeries_term hc hy g).of_norm.hasSum
 
-/-- For `y` bounded by `C`, the partial sums of `rallisSeries c A y` over finite sets of cosets
-converge to it uniformly. -/
+/-- If `Σ_q ‖c(r(q))‖ < ∞` and `y` is bounded by `C`, the partial sums of `rallisSeries c A y`
+over finite sets of cosets converge to it uniformly. -/
 theorem tendstoUniformly_rallisSeries :
     TendstoUniformly (fun (Q : Finset (finiteAdelicUnitaryGroup E ι ⧸ integralOn E ι A)) g ↦
       ∑ q ∈ Q, c (cosetRep q) * y (g * adelicUnitaryGroup.ofFinite E s (cosetRep q)))
       (rallisSeries c A y) Filter.atTop :=
   tendstoUniformly_tsum (hc.mul_right C) fun _ _ ↦ norm_mul_le_of_le le_rfl (hy _)
 
-/-- For `y` bounded by `C`, `|rallisSeries c A y| ≤ (Σ_q |c(r(q))|) · C`. -/
+/-- If `Σ_q ‖c(r(q))‖ < ∞` and `y` is bounded by `C`, then
+`|rallisSeries c A y| ≤ (Σ_q |c(r(q))|) · C`. -/
 theorem norm_rallisSeries_le (g : adelicUnitaryGroup E s) :
     ‖rallisSeries c A y g‖ ≤
       (∑' q : finiteAdelicUnitaryGroup E ι ⧸ integralOn E ι A, ‖c (cosetRep q)‖) * C :=
   tsum_of_norm_bounded (hc.hasSum.mul_right C) fun _ ↦ norm_mul_le_of_le le_rfl (hy _)
 
-/-- For `y` continuous and bounded, `rallisSeries c A y` is continuous. -/
+/-- If `Σ_q ‖c(r(q))‖ < ∞` and `y` is continuous and bounded, `rallisSeries c A y` is
+continuous. -/
 theorem continuous_rallisSeries (hy_cont : Continuous y) : Continuous (rallisSeries c A y) :=
   (tendstoUniformly_rallisSeries hc hy).continuous (.of_forall fun _ ↦ by fun_prop)
 
