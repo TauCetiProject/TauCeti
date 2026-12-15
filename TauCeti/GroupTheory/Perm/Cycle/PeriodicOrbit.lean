@@ -33,6 +33,9 @@ by the iterates of `a` below its minimal period.
   each cycle meeting it. This turns a statement about the cycles of `σ` in the set into one
   about an ordered partition of the set, as needed for ordered products in a noncommutative
   group.
+* `Equiv.Perm.exists_minimalPeriod_eq_succ`,
+  `Equiv.Perm.pow_apply_ne_self_of_pos_of_lt_minimalPeriod`: under a permutation of a finite
+  type every point has positive minimal period, and does not return to itself before it.
 -/
 
 public section
@@ -53,6 +56,18 @@ theorem nodup_map_iterate_range_minimalPeriod (f : α → α) (a : α) :
 end Function
 
 namespace Equiv.Perm
+
+/-- The minimal period of a point under a permutation of a finite type is a successor. -/
+theorem exists_minimalPeriod_eq_succ {α : Type*} [Finite α] (σ : Perm α) (i : α) :
+    ∃ p, minimalPeriod σ i = p + 1 :=
+  Nat.exists_eq_add_one_of_ne_zero
+    (minimalPeriod_pos_of_mem_periodicPts (σ.injective.mem_periodicPts i)).ne'
+
+/-- Under a permutation, a point does not return to itself before its minimal period. -/
+theorem pow_apply_ne_self_of_pos_of_lt_minimalPeriod {α : Type*} {σ : Perm α} {i : α}
+    {j : ℕ} (hj : j ≠ 0) (hjp : j < minimalPeriod σ i) : (σ ^ j) i ≠ i := fun h ↦
+  not_isPeriodicPt_of_pos_of_lt_minimalPeriod hj hjp <| by
+    rwa [IsPeriodicPt, IsFixedPt, iterate_eq_pow]
 
 variable {α : Type*} [Finite α] {σ : Perm α} {a x : α}
 

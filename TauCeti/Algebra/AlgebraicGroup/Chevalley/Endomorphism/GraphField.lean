@@ -9,7 +9,9 @@ public import TauCeti.Algebra.AlgebraicGroup.Chevalley.Endomorphism.TwistedRoot.
 public import TauCeti.Algebra.AlgebraicGroup.Chevalley.Endomorphism.TwistedRoot.Heisenberg
 public import TauCeti.Algebra.AlgebraicGroup.Chevalley.Endomorphism.TwistedRoot.Positive
 public import TauCeti.Algebra.AlgebraicGroup.Chevalley.GraphAutomorphism
+public import TauCeti.Algebra.CharP.Frobenius.Fixed
 import TauCeti.Algebra.AlgebraicGroup.Chevalley.Commutator.DiagramOrbit
+import TauCeti.GroupTheory.SpecificGroups.Heisenberg.Unitary.Card
 import TauCeti.LinearAlgebra.RootSystem.InvariantForm.RootString
 import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.DiagramAutomorphism.Based
 import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.DiagramAutomorphism.Orbit
@@ -88,6 +90,16 @@ group is parametrized by the unitary subgroup of the Heisenberg group
 * `mem_fixedSubgroup_chevalleyGraphAut_comp_frobenius_inf_subsystemPoints_iff_of_root_eq_add`: for
   `φ` the `q`-th power Frobenius map, `q = p ^ m`, the conditions are `y = x ^ q`, `x = y ^ q` and
   `z + z ^ q = x y`, so that `x ^ q ^ 2 = x` and `z + z ^ q = x ^ (q + 1)`.
+* `unitarySubgroupEquivFixedSubgroupChevalleyGraphAutCompMapInfSubsystemPoints`: the resulting
+  isomorphism from the unitary subgroup of the Heisenberg group onto the group of these fixed
+  points.
+* `natCard_fixedSubgroup_chevalleyGraphAut_comp_frobenius_inf_subsystemPoints_of_root_eq_add` and
+  `natCard_center_fixedSubgroup_chevalleyGraphAut_comp_frobenius_inf_subsystemPoints_of_root_eq_add`
+  give the orders. Over a field `K` of exponential characteristic `p` in which `q²` elements are
+  fixed by the `q²`-th power map, this group of fixed points has `q³` elements and its centre has
+  `q` elements. As `q > 1`, it is not commutative. The hypothesis on `K` holds for every
+  separably closed field of prime characteristic `p` when `m ≠ 0`, by
+  `TauCeti.card_frobeniusFixedSubfield`.
 
 ## References
 
@@ -325,6 +337,113 @@ variable {α γ : Fin t.numRoots}
     (t.simplyConnectedRootDatum ht).root (t.diagramRootPerm ht hσ α))
 include hγ
 
+/-- The roots `α` and `ρ α` are distinct, so the type is simply laced. -/
+private theorem pairing_comm_of_root_eq_add (β δ : Fin t.numRoots) :
+    (t.simplyConnectedRootDatum ht).pairing β δ = (t.simplyConnectedRootDatum ht).pairing δ β := by
+  have := t.isReduced_simplyConnectedRootDatum ht
+  have hne : α ≠ t.diagramRootPerm ht hσ α := ((RootPairing.IsReduced.linearIndependent_iff _).mp
+    ((t.simplyConnectedRootDatum ht).linearIndependent_of_add_mem_range_root' ⟨γ, hγ⟩)).1
+  exact t.pairing_simplyConnectedRootDatum_comm ht
+    (isSimplyLaced_of_sameCycle_of_ne ht hσ ⟨1, by simp⟩ hne) β δ
+
+/-- In a simply laced type `α + γ = 2α + ρ α` is not a root. -/
+private theorem two_nsmul_root_add_root_notMem_of_root_eq_add :
+    2 • (t.simplyConnectedRootDatum ht).root α +
+      (t.simplyConnectedRootDatum ht).root (t.diagramRootPerm ht hσ α) ∉
+        Set.range (t.simplyConnectedRootDatum ht).root := by
+  rw [two_nsmul, add_assoc, ← hγ]
+  exact RootPairing.root_add_notMem_of_root_eq_add (pairing_comm_of_root_eq_add ht hσ hγ) hγ
+
+/-- In a simply laced type `ρ α + γ = α + 2 ρ α` is not a root. -/
+private theorem root_add_two_nsmul_root_notMem_of_root_eq_add :
+    (t.simplyConnectedRootDatum ht).root α +
+      2 • (t.simplyConnectedRootDatum ht).root (t.diagramRootPerm ht hσ α) ∉
+        Set.range (t.simplyConnectedRootDatum ht).root := by
+  rw [two_nsmul, ← add_assoc, ← hγ, add_comm]
+  exact RootPairing.root_add_notMem_of_root_eq_add (pairing_comm_of_root_eq_add ht hσ hγ)
+    (hγ.trans (add_comm _ _))
+
+/-- The symmetry `σ` is an involution, since two roots of one orbit have a root as their sum. -/
+private theorem sq_eq_one_of_root_eq_add : σ ^ 2 = 1 :=
+  sq_eq_one_of_sameCycle_of_root_add_root_mem_range_root ht hσ ⟨1, by simp⟩ ⟨γ, hγ⟩
+
+/-- The permutation `ρ` exchanges `α` and `ρ α`. -/
+private theorem diagramRootPerm_diagramRootPerm_of_root_eq_add :
+    t.diagramRootPerm ht hσ (t.diagramRootPerm ht hσ α) = α := by
+  simpa [pow_two] using Equiv.Perm.congr_fun
+    (diagramRootPerm_pow_eq_one ht hσ (sq_eq_one_of_root_eq_add ht hσ hγ)) α
+
+/-- The graph–field endomorphism sends `x_{ρ α}(u)` to `x_α(ε_{ρ α} φ(u))`. -/
+private theorem chevalleyGraphAut_comp_map_rootSubgroupPoints_diagramRootPerm (φ : A →+* A)
+    (u : A) :
+    (t.chevalleyGraphAut ht hσ A).toMonoidHom.comp
+        (((t.scChevalleyDatum ht).pointsPresentation A).map
+          ((t.scChevalleyDatum ht).pointsPresentation A) φ)
+        ((t.scChevalleyDatum ht).rootSubgroupPoints (t.diagramRootPerm ht hσ α) A (ofAdd u)) =
+      (t.scChevalleyDatum ht).rootSubgroupPoints α A (ofAdd
+        (((t.chevalleyDiagramSign ht hσ (t.diagramRootPerm ht hσ α) : ℤ) : A) * φ u)) := by
+  rw [MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom,
+    t.chevalleyGraphAut_map_rootSubgroupPoints ht hσ φ _ u,
+    diagramRootPerm_diagramRootPerm_of_root_eq_add ht hσ hγ]
+
+/-- The signs of `σ` at `α` and `ρ α` are equal, and every ring endomorphism fixes them. -/
+private theorem chevalleyDiagramSign_mul_map_of_root_eq_add (φ : A →+* A) :
+    ((t.chevalleyDiagramSign ht hσ (t.diagramRootPerm ht hσ α) : ℤ) : A) *
+      φ ((t.chevalleyDiagramSign ht hσ α : ℤ) : A) = 1 := by
+  have h := t.prod_range_chevalleyDiagramSign_iterate_eq_one ht hσ
+    (sq_eq_one_of_root_eq_add ht hσ hγ) α
+  rw [Finset.prod_range_succ, Finset.prod_range_one, iterate_zero_apply, iterate_one] at h
+  rw [map_intCast, mul_comm, ← Int.cast_mul, ← Units.val_mul, h, Units.val_one, Int.cast_one]
+
+/-- The root string through `ρ α` in the direction of `α` starts at `ρ α`, so the structure
+constant `N_{α, ρ α}` is `±1`. -/
+private theorem isUnit_structureConstant_of_root_eq_add (A : Type v) [CommRing A] :
+    IsUnit ((t.structureConstant ht α (t.diagramRootPerm ht hσ α) : ℤ) : A) := by
+  have h := structureConstant_eq_natCast_or_eq_neg_natCast (ht := ht) ⟨γ, hγ⟩
+  rw [RootPairing.chainBotCoeff_eq_zero_iff.mpr
+    (.inr (root_sub_root_notMem_range_root_of_sameCycle ht hσ
+      (Equiv.Perm.SameCycle.symm ⟨1, by simp⟩)))] at h
+  rcases h with h | h <;> simp [h]
+
+/-- **The twisted root group of type `A₂` of a graph–field endomorphism is a unitary root
+group.** Let `F = γ_σ ∘ G(φ)` and let `α` be a root whose sum with its image `ρ α` under the
+permutation of the roots induced by `σ` is a root `γ`. The unitary subgroup of the Heisenberg
+group for `φ` is isomorphic to the group of `F`-fixed points of the subgroup generated by the root
+subgroups of `α`, `ρ α` and `γ`, by `(x, y, z) ↦ x_{ρ α}(ε y) * x_α(x) * x_γ(N ε z)`. Here
+`ε = ±1` is the sign of `σ` at `α` and `N = ±1` is the structure constant `N_{α, ρ α}`. -/
+noncomputable def unitarySubgroupEquivFixedSubgroupChevalleyGraphAutCompMapInfSubsystemPoints
+    (φ : A →+* A) :
+    HeisenbergGroup.unitarySubgroup φ ≃*
+      ↥(fixedSubgroup ((t.chevalleyGraphAut ht hσ A).toMonoidHom.comp
+            (((t.scChevalleyDatum ht).pointsPresentation A).map
+              ((t.scChevalleyDatum ht).pointsPresentation A) φ)) ⊓
+          (t.scChevalleyDatum ht).subsystemPoints {α, t.diagramRootPerm ht hσ α, γ} A) :=
+  (t.scChevalleyDatum ht).unitarySubgroupEquivFixedSubgroupInfSubsystemPoints
+    (fun u => t.chevalleyGraphAut_map_rootSubgroupPoints ht hσ φ α u)
+    (chevalleyGraphAut_comp_map_rootSubgroupPoints_diagramRootPerm ht hσ hγ φ) hγ
+    (two_nsmul_root_add_root_notMem_of_root_eq_add ht hσ hγ)
+    (root_add_two_nsmul_root_notMem_of_root_eq_add ht hσ hγ)
+    (chevalleyDiagramSign_mul_map_of_root_eq_add ht hσ hγ φ)
+    ((t.chevalleyDiagramSign ht hσ α).isUnit.map (Int.castRingHom A))
+    (isUnit_structureConstant_of_root_eq_add ht hσ hγ A)
+
+/-- The isomorphism from the unitary root group onto the twisted root group of type `A₂` of a
+graph–field endomorphism sends `(x, y, z)` to `x_{ρ α}(ε y) * x_α(x) * x_γ(N ε z)`. -/
+theorem coe_unitarySubgroupEquivFixedSubgroupChevalleyGraphAutCompMapInfSubsystemPoints
+    (φ : A →+* A) (a : HeisenbergGroup.unitarySubgroup φ) :
+    (t.unitarySubgroupEquivFixedSubgroupChevalleyGraphAutCompMapInfSubsystemPoints ht hσ hγ φ a :
+        (t.scChevalleyDatum ht).points A) =
+      (t.scChevalleyDatum ht).rootSubgroupPoints (t.diagramRootPerm ht hσ α) A
+          (ofAdd (((t.chevalleyDiagramSign ht hσ α : ℤ) : A) * (a : HeisenbergGroup A).y)) *
+        (t.scChevalleyDatum ht).rootSubgroupPoints α A (ofAdd (a : HeisenbergGroup A).x) *
+        (t.scChevalleyDatum ht).rootSubgroupPoints γ A
+          (ofAdd ((t.structureConstant ht α (t.diagramRootPerm ht hσ α) : A) *
+            (((t.chevalleyDiagramSign ht hσ α : ℤ) : A) * (a : HeisenbergGroup A).z))) := by
+  rw [unitarySubgroupEquivFixedSubgroupChevalleyGraphAutCompMapInfSubsystemPoints]
+  refine (ChevalleyDatum.coe_unitarySubgroupEquivFixedSubgroupInfSubsystemPoints ..).trans ?_
+  simp only [ChevalleyDatum.heisenbergHom_apply, HeisenbergGroup.scale_x, HeisenbergGroup.scale_y,
+    HeisenbergGroup.scale_z, one_mul]
+
 /-- **Twisted root groups of type `A₂` of a graph–field endomorphism.** Let `F = γ_σ ∘ G(φ)` and
 let `α` be a root whose sum with its image `ρ α` under the permutation of the roots induced by
 `σ` is a root `γ`. The `F`-fixed points of the subgroup generated by the root subgroups of `α`,
@@ -345,45 +464,14 @@ theorem mem_fixedSubgroup_chevalleyGraphAut_comp_map_inf_subsystemPoints_iff_of_
           (t.scChevalleyDatum ht).rootSubgroupPoints γ A
             (ofAdd ((t.structureConstant ht α (t.diagramRootPerm ht hσ α) : A) *
               (((t.chevalleyDiagramSign ht hσ α : ℤ) : A) * a.z))) = g := by
-  have := t.isReduced_simplyConnectedRootDatum ht
-  -- The roots `α` and `ρ α` are distinct, so the type is simply laced and neither `α + γ` nor
-  -- `ρ α + γ` is a root.
-  have hcyc : (t.diagramRootPerm ht hσ).SameCycle α (t.diagramRootPerm ht hσ α) := ⟨1, by simp⟩
-  have hne : α ≠ t.diagramRootPerm ht hσ α := ((RootPairing.IsReduced.linearIndependent_iff _).mp
-    ((t.simplyConnectedRootDatum ht).linearIndependent_of_add_mem_range_root' ⟨γ, hγ⟩)).1
-  have hcomm := t.pairing_simplyConnectedRootDatum_comm ht
-    (isSimplyLaced_of_sameCycle_of_ne ht hσ hcyc hne)
-  have hα : 2 • (t.simplyConnectedRootDatum ht).root α +
-      (t.simplyConnectedRootDatum ht).root (t.diagramRootPerm ht hσ α) ∉
-        Set.range (t.simplyConnectedRootDatum ht).root := by
-    rw [two_nsmul, add_assoc, ← hγ]
-    exact RootPairing.root_add_notMem_of_root_eq_add hcomm hγ
-  have hβ : (t.simplyConnectedRootDatum ht).root α +
-      2 • (t.simplyConnectedRootDatum ht).root (t.diagramRootPerm ht hσ α) ∉
-        Set.range (t.simplyConnectedRootDatum ht).root := by
-    rw [two_nsmul, ← add_assoc, ← hγ, add_comm]
-    exact RootPairing.root_add_notMem_of_root_eq_add hcomm (hγ.trans (add_comm _ _))
-  -- The symmetry `σ` is an involution, so `ρ` exchanges `α` and `ρ α`.
-  have hsq := sq_eq_one_of_sameCycle_of_root_add_root_mem_range_root ht hσ hcyc ⟨γ, hγ⟩
-  have hρ : t.diagramRootPerm ht hσ (t.diagramRootPerm ht hσ α) = α := by
-    simpa [pow_two] using Equiv.Perm.congr_fun (diagramRootPerm_pow_eq_one ht hσ hsq) α
-  -- The signs of `σ` at `α` and `ρ α` are equal, and `φ` fixes them.
-  have hε : ((t.chevalleyDiagramSign ht hσ (t.diagramRootPerm ht hσ α) : ℤ) : A) *
-      φ ((t.chevalleyDiagramSign ht hσ α : ℤ) : A) = 1 := by
-    have h := t.prod_range_chevalleyDiagramSign_iterate_eq_one ht hσ hsq α
-    rw [Finset.prod_range_succ, Finset.prod_range_one, iterate_zero_apply, iterate_one] at h
-    rw [map_intCast, mul_comm, ← Int.cast_mul, ← Units.val_mul, h, Units.val_one, Int.cast_one]
-  -- The root string through `ρ α` in the direction of `α` starts at `ρ α`, so `N = ±1`.
-  have hN : IsUnit ((t.structureConstant ht α (t.diagramRootPerm ht hσ α) : ℤ) : A) := by
-    have h := structureConstant_eq_natCast_or_eq_neg_natCast (ht := ht) ⟨γ, hγ⟩
-    rw [RootPairing.chainBotCoeff_eq_zero_iff.mpr
-      (.inr (root_sub_root_notMem_range_root_of_sameCycle ht hσ hcyc.symm))] at h
-    rcases h with h | h <;> simp [h]
   rw [(t.scChevalleyDatum ht).fixedSubgroup_inf_subsystemPoints_eq_map_unitarySubgroup
     (fun u => t.chevalleyGraphAut_map_rootSubgroupPoints ht hσ φ α u)
-    (fun u => (t.chevalleyGraphAut_map_rootSubgroupPoints ht hσ φ _ u).trans (by rw [hρ]))
-    hγ hα hβ hε ((t.chevalleyDiagramSign ht hσ α).isUnit.map (Int.castRingHom A)) hN,
-    Subgroup.mem_map]
+    (chevalleyGraphAut_comp_map_rootSubgroupPoints_diagramRootPerm ht hσ hγ φ) hγ
+    (two_nsmul_root_add_root_notMem_of_root_eq_add ht hσ hγ)
+    (root_add_two_nsmul_root_notMem_of_root_eq_add ht hσ hγ)
+    (chevalleyDiagramSign_mul_map_of_root_eq_add ht hσ hγ φ)
+    ((t.chevalleyDiagramSign ht hσ α).isUnit.map (Int.castRingHom A))
+    (isUnit_structureConstant_of_root_eq_add ht hσ hγ A), Subgroup.mem_map]
   simp only [MonoidHom.comp_apply, ChevalleyDatum.heisenbergHom_apply, HeisenbergGroup.scale_x,
     HeisenbergGroup.scale_y, HeisenbergGroup.scale_z, one_mul]
 
@@ -411,6 +499,52 @@ theorem mem_fixedSubgroup_chevalleyGraphAut_comp_frobenius_inf_subsystemPoints_i
     t.mem_fixedSubgroup_chevalleyGraphAut_comp_map_inf_subsystemPoints_iff_of_root_eq_add ht hσ
       hγ]
   simp only [HeisenbergGroup.mem_unitarySubgroup_iff, iterateFrobenius_def]
+
+section Card
+
+variable {K : Type v} [Field K] (p m : ℕ) [ExpChar K p]
+  (hK : Nat.card (frobeniusFixedSubfield K p (m * 2)) = (p ^ m) ^ 2)
+include hK
+
+/-- **The order of a twisted root group of type `A₂` of a graph–Frobenius endomorphism.** Let
+`K` be a field of exponential characteristic `p` in which `q²` elements are fixed by the `q²`-th
+power map, `q = p ^ m`, let `F` be the composite of the graph automorphism `γ_σ` and the `q`-th
+power Frobenius map of the simply connected group over `K`, and let `α` be a root whose sum with
+its image `ρ α` under the permutation of the roots induced by `σ` is a root `γ`. The group of
+`F`-fixed points of the subgroup generated by the root subgroups of `α`, `ρ α` and `γ` has `q³`
+elements. -/
+theorem natCard_fixedSubgroup_chevalleyGraphAut_comp_frobenius_inf_subsystemPoints_of_root_eq_add :
+    Nat.card ↥(fixedSubgroup ((t.chevalleyGraphAut ht hσ K).toMonoidHom.comp
+          ((t.scChevalleyDatum ht).frobenius p m K)) ⊓
+        (t.scChevalleyDatum ht).subsystemPoints {α, t.diagramRootPerm ht hσ α, γ} K) =
+      (p ^ m) ^ 3 := by
+  rw [ChevalleyDatum.frobenius_def,
+    ← HeisenbergGroup.unitarySubgroup.natCard_of_natCard_frobeniusFixedSubfield hK]
+  exact Nat.card_congr
+    (t.unitarySubgroupEquivFixedSubgroupChevalleyGraphAutCompMapInfSubsystemPoints ht hσ hγ
+      (iterateFrobenius K p m)).symm.toEquiv
+
+/-- **The centre of a twisted root group of type `A₂` of a graph–Frobenius endomorphism.** Let
+`K` be a field of exponential characteristic `p` in which `q²` elements are fixed by the `q²`-th
+power map, `q = p ^ m`, let `F` be the composite of the graph automorphism `γ_σ` and the `q`-th
+power Frobenius map of the simply connected group over `K`, and let `α` be a root whose sum with
+its image `ρ α` under the permutation of the roots induced by `σ` is a root `γ`. The centre of
+the group of `F`-fixed points of the subgroup generated by the root subgroups of `α`, `ρ α` and
+`γ` has `q` elements. The group itself has `q³` elements and `q > 1`, so it is not
+commutative. -/
+theorem
+    natCard_center_fixedSubgroup_chevalleyGraphAut_comp_frobenius_inf_subsystemPoints_of_root_eq_add
+    : Nat.card (Subgroup.center ↥(fixedSubgroup ((t.chevalleyGraphAut ht hσ K).toMonoidHom.comp
+          ((t.scChevalleyDatum ht).frobenius p m K)) ⊓
+        (t.scChevalleyDatum ht).subsystemPoints {α, t.diagramRootPerm ht hσ α, γ} K)) =
+      p ^ m := by
+  rw [ChevalleyDatum.frobenius_def,
+    ← HeisenbergGroup.unitarySubgroup.natCard_center_of_natCard_frobeniusFixedSubfield hK]
+  exact Nat.card_congr (Subgroup.centerCongr
+    (t.unitarySubgroupEquivFixedSubgroupChevalleyGraphAutCompMapInfSubsystemPoints ht hσ hγ
+      (iterateFrobenius K p m))).symm.toEquiv
+
+end Card
 
 end RootSum
 
