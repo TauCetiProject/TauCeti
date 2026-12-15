@@ -154,8 +154,8 @@ theorem isDetectable_of_finrank_le_one (hQ : finrank ℂ Q ≤ 1) (E : Matrix ι
   refine ⟨(star (v : ι → ℂ) ⬝ᵥ (E *ᵥ v)) / (star (v : ι → ℂ) ⬝ᵥ v), fun ψ hψ φ hφ ↦ ?_⟩
   obtain ⟨a, ha⟩ := hv ⟨ψ, hψ⟩
   obtain ⟨b, hb⟩ := hv ⟨φ, hφ⟩
-  obtain rfl : a • (v : ι → ℂ) = ψ := congrArg Subtype.val ha
-  obtain rfl : b • (v : ι → ℂ) = φ := congrArg Subtype.val hb
+  obtain rfl : a • (v : ι → ℂ) = ψ := by rw [← Submodule.coe_smul]; exact congrArg Subtype.val ha
+  obtain rfl : b • (v : ι → ℂ) = φ := by rw [← Submodule.coe_smul]; exact congrArg Subtype.val hb
   by_cases hv0 : star (v : ι → ℂ) ⬝ᵥ v = 0
   · simp [dotProduct_star_self_eq_zero.mp hv0]
   · simp only [star_smul, mulVec_smul, dotProduct_smul, smul_dotProduct, smul_eq_mul]
@@ -174,8 +174,9 @@ private theorem exists_orthonormal_expansion (W : Submodule ℂ (ι → ℂ)) :
   let W' : Submodule ℂ (EuclideanSpace ℂ ι) :=
     W.comap (WithLp.linearEquiv 2 ℂ (ι → ℂ)).toLinearMap
   let b := stdOrthonormalBasis ℂ W'
-  refine ⟨_, fun i ↦ ((b i : W') : EuclideanSpace ℂ ι).ofLp, fun i ↦ (b i).property, fun i j ↦ ?_,
-    fun x hx ↦ ?_⟩
+  refine ⟨_, fun i ↦ ((b i : W') : EuclideanSpace ℂ ι).ofLp,
+    fun i ↦ by simpa [WithLp.coe_linearEquiv] using Submodule.mem_comap.mp (b i).property,
+    fun i j ↦ ?_, fun x hx ↦ ?_⟩
   · rw [dotProduct_comm, ← EuclideanSpace.inner_eq_star_dotProduct, ← Submodule.coe_inner]
     exact orthonormal_iff_ite.mp b.orthonormal i j
   · have := congrArg (fun y : W' ↦ (y : EuclideanSpace ℂ ι).ofLp)
