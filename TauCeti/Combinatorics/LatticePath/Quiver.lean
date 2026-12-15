@@ -28,7 +28,8 @@ Each arrow raises the level `x + y` of a point by one, so a path from `u` to `v`
 to the difference of their levels (`TauCeti.LatticeQuiver.level_eq_add_length`), and both
 coordinates increase weakly along it. Hence there are only finitely many paths between two points,
 and the number of paths with `h` east and `k` north steps is the binomial coefficient
-`(h + k).choose h` (`TauCeti.LatticeQuiver.card_path`).
+`(h + k).choose h` (`TauCeti.LatticeQuiver.card_path`). When `v` is weakly north-east of `u`, the
+east-then-north hook is one such path (`TauCeti.LatticeQuiver.exists_path_hook`).
 
 `Quiver.Path.toLatticePath` reads a path of the quiver as a `TauCeti.LatticePath`, a vertex on each
 level. Through it the crossing lemma `TauCeti.LatticePath.exists_common_vertex_of_crossing` applies
@@ -207,6 +208,41 @@ theorem nonempty_path_iff : Nonempty (Path u v) ↔ u.x ≤ v.x ∧ u.y ≤ v.y 
   refine ⟨fun ⟨p⟩ ↦ le_of_path p, fun h ↦ ?_⟩
   have hc := card_path u v (v.x - u.x).toNat (v.y - u.y).toNat (by omega) (by omega)
   exact (Nat.card_pos_iff.mp (hc ▸ Nat.choose_pos (Nat.le_add_right _ _))).1
+
+/-- **The east-then-north hook.** If `v` is weakly north-east of `u`, some path from `u` to `v`
+has all its vertices on the horizontal segment from `u` to `⟨v.x, u.y⟩` or on the vertical
+segment from `⟨v.x, u.y⟩` to `v`. -/
+theorem exists_path_hook (hx : u.x ≤ v.x) (hy : u.y ≤ v.y) :
+    ∃ p : Path u v, ∀ w ∈ p.vertices,
+      w.y = u.y ∧ u.x ≤ w.x ∧ w.x ≤ v.x ∨ w.x = v.x ∧ u.y ≤ w.y ∧ w.y ≤ v.y := by
+  obtain ⟨n, hn⟩ : ∃ n : ℕ, v.x + v.y = u.x + u.y + n :=
+    ⟨(v.x + v.y - u.x - u.y).toNat, by omega⟩
+  induction n generalizing v with
+  | zero =>
+    obtain rfl : v = u := LatticeQuiver.ext (by omega) (by omega)
+    exact ⟨.nil, by simp⟩
+  | succ n ih =>
+    by_cases hy' : u.y < v.y
+    · -- The last step is a north step.
+      obtain ⟨p, hp⟩ := ih (v := ⟨v.x, v.y - 1⟩) hx (by dsimp only; omega) (by dsimp only; omega)
+      refine ⟨p.cons ⟨by dsimp only; omega⟩, fun w hw ↦ ?_⟩
+      simp only [Path.vertices_cons, List.concat_eq_append, List.mem_append,
+        List.mem_singleton] at hw
+      rcases hw with hw | rfl
+      · have := hp w hw
+        dsimp only at this
+        omega
+      · omega
+    · -- Otherwise `v` lies east of `u` on the same row, and the last step is an east step.
+      obtain ⟨p, hp⟩ := ih (v := ⟨v.x - 1, v.y⟩) (by dsimp only; omega) hy (by dsimp only; omega)
+      refine ⟨p.cons ⟨by dsimp only; omega⟩, fun w hw ↦ ?_⟩
+      simp only [Path.vertices_cons, List.concat_eq_append, List.mem_append,
+        List.mem_singleton] at hw
+      rcases hw with hw | rfl
+      · have := hp w hw
+        dsimp only at this
+        omega
+      · omega
 
 /-- The position on a path of its vertex on a given level lies within its vertex list. -/
 private theorem toNat_sub_lt_length_vertices (p : Path u v)
