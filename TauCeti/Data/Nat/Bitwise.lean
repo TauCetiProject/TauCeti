@@ -34,7 +34,9 @@ mask can be accumulated over the numbers below `n` by `Nat.rec` with the operati
 result.
 
 A natural number is nonzero exactly when one of its bits is set (`Nat.ne_zero_iff_exists_testBit`),
-which reads a test that a mask is nonzero as the existence of a point of the set it encodes.
+which reads a test that a mask is nonzero as the existence of a point of the set it encodes;
+`Nat.not_beq_zero_eq_true_iff_exists_testBit` is the same statement for the test `!Nat.beq n 0`
+that the kernel evaluates.
 -/
 
 public section
@@ -46,6 +48,13 @@ variable {α : Type*}
 /-- A natural number is nonzero exactly when one of its bits is set. -/
 theorem ne_zero_iff_exists_testBit {n : ℕ} : n ≠ 0 ↔ ∃ i, n.testBit i = true :=
   ⟨exists_testBit_of_ne_zero, fun ⟨i, hi⟩ hn ↦ by simp [hn] at hi⟩
+
+/-- The test `!Nat.beq n 0` that `n` is nonzero, in the form the kernel evaluates in the fewest
+reduction steps, holds exactly when one of the bits of `n` is set. -/
+theorem not_beq_zero_eq_true_iff_exists_testBit {n : ℕ} :
+    (!Nat.beq n 0) = true ↔ ∃ i, n.testBit i = true := by
+  rw [Bool.not_eq_true', ← Bool.not_eq_true, Nat.beq_eq]
+  exact ne_zero_iff_exists_testBit
 
 /-- A bit of an inclusive-or accumulated over a list is set exactly when it is set in the initial
 value or in one of the terms. -/
