@@ -196,11 +196,12 @@ theorem alongMap_id {X : ∀ y, B y} {x : M}
       Module.Basis.coord_apply]
   rw [covariantDerivative_eq_add_christoffelForm b
     (cov.isCovariantDerivativeOn (s := e.baseSet)) hx hX,
-    frameCovariantDerivative_eq_symmL_comp b hg.hasMFDerivAt hcoeff hx]
+    frameCovariantDerivative_eq_symmL_comp b hg.hasMFDerivAt hcoeff]
   dsimp only [e, b]
   ext v
   rw [alongMap_apply, mfderiv_id]
-  simp only [add_apply, ContinuousLinearMap.id_apply, mvfderiv_apply_eq_mfderiv_apply]
+  simp only [add_apply, ContinuousLinearMap.id_apply,
+    mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply]
   -- The codomain is the model fibre, whose tangent identification is the identity.
   rfl
 

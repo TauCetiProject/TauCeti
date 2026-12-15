@@ -8,7 +8,7 @@ module
 public import Mathlib.NumberTheory.Chebyshev
 public import Mathlib.NumberTheory.Harmonic.EulerMascheroni
 import TauCeti.Analysis.SpecialFunctions.Integrals.ExponentialSqrt
-import TauCeti.NumberTheory.LSeries.CompensatedSummatoryMellin
+import TauCeti.NumberTheory.LSeries.Summatory.CompensatedMellin
 import TauCeti.NumberTheory.Chebyshev.DeLaValleePoussin
 import TauCeti.NumberTheory.LSeries.RiemannZeta.LogDeriv.VonMangoldt
 

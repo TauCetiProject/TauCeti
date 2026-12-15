@@ -159,12 +159,7 @@ theorem span_thetaCoord_pow_eq_thetaBall {v : Valuation ℂ ℝ≥0}
           (Set.range (x.thetaCoord ϑ)))
     rwa [Subring.smul_def] at hmem
   -- `θ_c` is a theta function for `Λ_Λ ⊇ r⁻¹ Λ_0`, with the character twisted by `a_c`
-  have hθΛ : x.thetaCoord ϑ c ∈ (x.appellHumbertData (x.latticeOver D.lagrangian) le_rfl +
-      AppellHumbertData.ofAddChar ((x.appellHumbertData (x.latticeOver D.lagrangian)
-        le_rfl).riemannChar (x.liftPoint c))).thetaSpace := by
-    rw [thetaCoord_def, x.normalizedTranslate_appellHumbertData_of_le le_rfl
-      (x.latticeOver_mono bot_le), AppellHumbertData.normalizedTranslate_apply]
-    exact Submodule.smul_mem _ _ (AppellHumbertData.twistedTranslate_mem_thetaSpace hϑ _)
+  have hθΛ := thetaCoord_mem_thetaSpace_add_ofAddChar le_rfl hϑ c
   rw [h_span]
   exact hG.thetaBall_pow_pow (fun u hu ↦ x.mem_latticeOver_lagrangian_of_nsmul_mem hu)
     (by simp) hθ hθΛ j

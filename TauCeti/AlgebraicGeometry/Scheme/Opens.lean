@@ -11,6 +11,7 @@ public import TauCeti.CategoryTheory.Limits.Lattice
 public import TauCeti.Topology.Sheaves.DisjointGluing
 import TauCeti.CategoryTheory.Thin
 import TauCeti.Topology.Sheaves.Presheaf
+import TauCeti.Topology.Sheaves.SheafCondition.Sites
 
 /-!
 # Open subsets of schemes
@@ -79,6 +80,21 @@ This file records general-purpose facts about open subsets of schemes.
   square induce equal inverse images and equal section maps.
 * `CategoryTheory.CommSq.rightSheafMap` and `CategoryTheory.CommSq.rightSheafMap_app`: the
   transported structure-sheaf map across an arbitrary commutative square and its components.
+* `AlgebraicGeometry.Scheme.Hom.sheafMap` and
+  `CategoryTheory.CommSq.sheafMap_comp_map_sheafMap`: the structure-sheaf map of a morphism of
+  schemes as a map of sheaves, and the commutative square of sheaves around a commutative square
+  of schemes whose components are its section squares.
+* `CategoryTheory.CommSq.isPullback_app_of_isBasis`: for a commutative square of schemes, the
+  section squares over all opens of the bottom vertex are pullbacks once those over a basis of
+  opens are; `CategoryTheory.CommSq.isPullback_appLE_iff` restates a section square with opens
+  equal to the inverse images.
+* `CategoryTheory.CommSq.restrict` and `CategoryTheory.CommSq.isPullback_app_restrict_iff`: a
+  commutative square of schemes restricts to a commutative square over an open of its bottom
+  vertex, whose section squares are those of the original square.
+* `AlgebraicGeometry.Scheme.Hom.base_comp_base_eq_base_comp_base` and
+  `AlgebraicGeometry.Scheme.Hom.mem_range_preimage_ι`: equal composites of schemes have equal
+  composites of underlying maps, and the open subscheme `f ⁻¹ᵁ U` is the set of points `f` maps
+  into `U`.
 * `AlgebraicGeometry.IsAffineOpen.span_restrict_basicOpen_le_eq_top`: for affine opens `V ≤ U`,
   the restrictions of the functions on `U` whose basic open lies in `V` generate the unit ideal of
   `Γ(X, V)`.
@@ -96,6 +112,8 @@ This file records general-purpose facts about open subsets of schemes.
   complement.
 * `AlgebraicGeometry.IsAffineOpen.finset_inf`: on a scheme with affine diagonal, nonempty finite
   intersections of affine opens are affine.
+* `AlgebraicGeometry.Scheme.exists_finite_linearOrder_cover_isAffineOpen_inf`: a quasi-compact
+  scheme with affine diagonal has a finite ordered open cover with affine finite intersections.
 * `AlgebraicGeometry.Scheme.OpenCover.dense_of_forall_dense_subset`: a subset of a scheme is dense
   if its preimage in every chart of an open cover contains a dense subset.
 * `AlgebraicGeometry.Scheme.Hom.top_le_preimage` and
@@ -213,6 +231,22 @@ lemma _root_.AlgebraicGeometry.IsAffineOpen.finset_inf
     IsAffineOpen (s.inf U) := by
   rw [Finset.inf_eq_iInf]
   exact IsAffineOpen.biInf _ s.finite_toSet hs hU
+
+variable (X) in
+/-- A quasi-compact scheme with affine diagonal has a finite, linearly ordered open cover whose
+nonempty finite intersections are affine: a finite subcover of its affine open cover, ordered
+through a bijection with `Fin n`. Such covers compute cohomology by ordered Čech complexes. -/
+theorem _root_.AlgebraicGeometry.Scheme.exists_finite_linearOrder_cover_isAffineOpen_inf
+    [CompactSpace X]
+    [IsAffineHom (Limits.pullback.diagonal (Limits.terminal.from X))] :
+    ∃ (ι : Type u) (_ : Finite ι) (_ : LinearOrder ι) (U : ι → X.Opens),
+      (∀ s : Finset ι, s.Nonempty → IsAffineOpen (s.inf U)) ∧ ⨆ i, U i = ⊤ := by
+  -- A finite affine open cover has affine finite intersections, as `X` has affine diagonal.
+  let 𝒰 := X.affineCover.finiteSubcover
+  let : LinearOrder 𝒰.I₀ := LinearOrder.lift' _ (Finite.equivFin 𝒰.I₀).injective
+  exact ⟨𝒰.I₀, inferInstance, inferInstance, fun i ↦ (𝒰.f i).opensRange,
+    fun s hs ↦ IsAffineOpen.finset_inf s hs fun i _ ↦ isAffineOpen_opensRange (𝒰.f i),
+    𝒰.iSup_opensRange⟩
 
 /-- If an endomorphism `f` of `X` equals the identity, then so does each of its restriction maps
 `Γ(X, U) ⟶ Γ(X, U)`. -/
@@ -788,6 +822,36 @@ theorem Scheme.Hom.resLE_appTop_topIso_inv {U : Y.Opens} {V : X.Opens} (e : V �
   rw [Scheme.Hom.appTop, Scheme.Hom.resLE_app_top, CommRingCat.comp_apply,
     CommRingCat.comp_apply, Iso.inv_hom_id_apply]
 
+/-- The structure-sheaf map of a morphism of schemes `f : X ⟶ Y`, as a morphism from the
+structure sheaf of `Y` to the direct image of the structure sheaf of `X`. -/
+def Scheme.Hom.sheafMap : Y.sheaf ⟶ (TopCat.Sheaf.pushforward _ f.base).obj X.sheaf :=
+  ⟨f.c⟩
+
+/-- On an open `U`, the structure-sheaf map of `f` is the pullback of sections `f.app U`. -/
+@[simp]
+theorem Scheme.Hom.sheafMap_app (U : Y.Opens) : f.sheafMap.hom.app (Opposite.op U) = f.app U :=
+  (rfl)
+
+/-- On an open `U` of `Z`, the direct image along `g : Y ⟶ Z` of the structure-sheaf map of `f` is
+the pullback of sections `f.app (g ⁻¹ᵁ U)`. -/
+theorem Scheme.Hom.pushforward_map_sheafMap_app {Z : Scheme.{u}} (g : Y ⟶ Z) (U : Z.Opens) :
+    ((TopCat.Sheaf.pushforward _ g.base).map f.sheafMap).hom.app (Opposite.op U) =
+      f.app (g ⁻¹ᵁ U) := by
+  rw [TopCat.Sheaf.pushforward_map, TopCat.Presheaf.pushforward_map_app']
+  exact f.sheafMap_app (g ⁻¹ᵁ U)
+
+/-- The maps of underlying spaces of two composites of schemes agree when the composites do. -/
+theorem Scheme.Hom.base_comp_base_eq_base_comp_base {A B C D : Scheme.{u}} {a : A ⟶ B}
+    {b : B ⟶ D} {c : A ⟶ C} {d : C ⟶ D} (e : a ≫ b = c ≫ d) :
+    a.base ≫ b.base = c.base ≫ d.base := by
+  rw [← Scheme.Hom.comp_base, e, Scheme.Hom.comp_base]
+
+/-- A point of `X` lies in the open subscheme `f ⁻¹ᵁ U` exactly when `f` maps it into the open
+subscheme `U`, both stated as ranges of the open immersions `Scheme.Opens.ι`. -/
+theorem Scheme.Hom.mem_range_preimage_ι {U : Y.Opens} {x : X} :
+    x ∈ Set.range (f ⁻¹ᵁ U).ι.base ↔ f x ∈ Set.range U.ι.base := by
+  simp only [Scheme.Opens.range_ι, SetLike.mem_coe, Scheme.Hom.mem_preimage]
+
 end AlgebraicGeometry
 
 namespace CategoryTheory
@@ -842,5 +906,79 @@ theorem CommSq.rightSheafMap_app (h : CommSq i j f g) (U : Z.Opens) :
   change j.app (g ⁻¹ᵁ U) ≫ 𝟙 _ ≫ W.presheaf.map
     (homOfLE (h.preimage_preimage_eq U).le).op ≫ 𝟙 _ = _
   rw [Category.id_comp, Category.comp_id, Scheme.Hom.app_eq_appLE, Scheme.Hom.appLE_map]
+
+/-- The structure-sheaf maps around a commutative square of schemes, as maps of sheaves on its
+bottom vertex, form a commutative square: the left path is `f.sheafMap` followed by the direct
+image of `i.sheafMap`, and the right path is `g.sheafMap` followed by `h.rightSheafMap`. -/
+theorem CommSq.sheafMap_comp_map_sheafMap (h : CommSq i j f g) :
+    f.sheafMap ≫ (TopCat.Sheaf.pushforward _ f.base).map i.sheafMap =
+      g.sheafMap ≫ h.rightSheafMap := by
+  refine Sheaf.hom_ext (NatTrans.ext (funext fun U ↦ ?_))
+  induction U with | op U => ?_
+  simp only [TopCat.Sheaf.comp_app, Scheme.Hom.sheafMap_app,
+    Scheme.Hom.pushforward_map_sheafMap_app, rightSheafMap_app]
+  exact h.app_comp_app_eq_app_comp_appLE U
+
+/-- The section square of a commutative square of schemes over an open `U` of `Z`, written with
+`Scheme.Hom.appLE` for opens equal to `U` and to its inverse images, is a pullback exactly when the
+square written with `Scheme.Hom.app` is. -/
+theorem CommSq.isPullback_appLE_iff (h : CommSq i j f g) {U U' : Z.Opens} {U₁ : X.Opens}
+    {U₂ : Y.Opens} {U₀ : W.Opens} (hU : U' = U) (h₁ : U₁ = f ⁻¹ᵁ U) (h₂ : U₂ = g ⁻¹ᵁ U)
+    (h₀ : U₀ = i ⁻¹ᵁ f ⁻¹ᵁ U) :
+    IsPullback (f.appLE U' U₁ (by subst hU h₁; exact le_rfl))
+        (g.appLE U' U₂ (by subst hU h₂; exact le_rfl))
+        (i.appLE U₁ U₀ (by subst h₁ h₀; exact le_rfl))
+        (j.appLE U₂ U₀ (by subst h₂ h₀; exact (h.preimage_preimage_eq U).le)) ↔
+      IsPullback (f.app U) (g.app U) (i.app (f ⁻¹ᵁ U))
+        (j.appLE (g ⁻¹ᵁ U) (i ⁻¹ᵁ f ⁻¹ᵁ U) (h.preimage_preimage_eq U).le) := by
+  subst hU h₁ h₂ h₀
+  simp only [Scheme.Hom.app_eq_appLE]
+
+/-- **Section squares are pullbacks once they are on a basis.** For a commutative square of
+schemes, if the square of section rings over each open of a basis of `Z` and its inverse images
+is a pullback, then so is the square over every open of `Z`. -/
+theorem CommSq.isPullback_app_of_isBasis (h : CommSq i j f g) {ι : Type*} {B : ι → Z.Opens}
+    (hB : Opens.IsBasis (Set.range B))
+    (hsec : ∀ k, IsPullback (f.app (B k)) (g.app (B k)) (i.app (f ⁻¹ᵁ B k))
+      (j.appLE (g ⁻¹ᵁ B k) (i ⁻¹ᵁ f ⁻¹ᵁ B k) (h.preimage_preimage_eq (B k)).le))
+    (U : Z.Opens) :
+    IsPullback (f.app U) (g.app U) (i.app (f ⁻¹ᵁ U))
+      (j.appLE (g ⁻¹ᵁ U) (i ⁻¹ᵁ f ⁻¹ᵁ U) (h.preimage_preimage_eq U).le) := by
+  -- The section squares are the components of one square of sheaves on `Z`.
+  have hsq := TopCat.Sheaf.isPullback_of_isBasis h.sheafMap_comp_map_sheafMap hB fun k ↦ by
+    simp only [Scheme.Hom.sheafMap_app, Scheme.Hom.pushforward_map_sheafMap_app, rightSheafMap_app]
+    exact hsec k
+  rw [← f.sheafMap_app U, ← g.sheafMap_app U, ← i.pushforward_map_sheafMap_app f U,
+    ← h.rightSheafMap_app]
+  -- `TopCat.Sheaf.forget` sends a morphism of sheaves `α` to `α.hom`, so its image of the square
+  -- has these components.
+  exact (hsq.map (TopCat.Sheaf.forget CommRingCat _)).app (Opposite.op U)
+
+/-- The restrictions of a commutative square of schemes over an open `U` of `Z` form a
+commutative square. -/
+theorem CommSq.restrict (h : CommSq i j f g) (U : Z.Opens) :
+    CommSq (i ∣_ f ⁻¹ᵁ U) (j.resLE (g ⁻¹ᵁ U) (i ⁻¹ᵁ f ⁻¹ᵁ U) (h.preimage_preimage_eq U).le)
+      (f ∣_ U) (g ∣_ U) where
+  w := by
+    rw [← cancel_mono U.ι]
+    simp only [Category.assoc, morphismRestrict_ι, morphismRestrict_ι_assoc,
+      Scheme.Hom.resLE_comp_ι_assoc, h.w]
+
+/-- For an open `V` of the open subscheme `U` of `Z`, the section square over `V` of the
+restriction `CategoryTheory.CommSq.restrict` of a commutative square over `U` is a pullback exactly
+when the section square of the original square over the image `U'` of `V` in `Z` is. -/
+theorem CommSq.isPullback_app_restrict_iff (h : CommSq i j f g) (U : Z.Opens)
+    {V : U.toScheme.Opens} {U' : Z.Opens} (hV : U.ι ''ᵁ V = U') :
+    IsPullback ((f ∣_ U).app V) ((g ∣_ U).app V) ((i ∣_ f ⁻¹ᵁ U).app ((f ∣_ U) ⁻¹ᵁ V))
+        ((j.resLE (g ⁻¹ᵁ U) (i ⁻¹ᵁ f ⁻¹ᵁ U) (h.preimage_preimage_eq U).le).appLE
+          ((g ∣_ U) ⁻¹ᵁ V) ((i ∣_ f ⁻¹ᵁ U) ⁻¹ᵁ (f ∣_ U) ⁻¹ᵁ V)
+          ((h.restrict U).preimage_preimage_eq V).le) ↔
+      IsPullback (f.app U') (g.app U') (i.app (f ⁻¹ᵁ U'))
+        (j.appLE (g ⁻¹ᵁ U') (i ⁻¹ᵁ f ⁻¹ᵁ U') (h.preimage_preimage_eq U').le) := by
+  simp only [morphismRestrict_app', Scheme.Hom.resLE_appLE]
+  refine h.isPullback_appLE_iff hV ?_ ?_ ?_
+  · rw [image_morphismRestrict_preimage, hV]
+  · rw [image_morphismRestrict_preimage, hV]
+  · rw [image_morphismRestrict_preimage, image_morphismRestrict_preimage, hV]
 
 end CategoryTheory

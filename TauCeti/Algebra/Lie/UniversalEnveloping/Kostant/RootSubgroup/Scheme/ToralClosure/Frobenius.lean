@@ -198,7 +198,7 @@ power.** -/
 @[simp]
 theorem kostantToralFrobenius_kostantTorusMatrix (s : κ → Aˣ) :
     kostantToralFrobenius e h ρ M hM hnil b wt p k A
-        ⟨diagGL fun i => torusCharacter s (wt i), by
+        ⟨Matrix.GeneralLinearGroup.diagonal fun i => torusCharacter s (wt i), by
           simpa only [kostantTorusMatrix_apply] using
             kostantTorusMatrix_mem_toralPoints e h ρ M hM hnil b wt A s⟩ =
       ⟨kostantTorusMatrix M b wt (s ^ p ^ k),

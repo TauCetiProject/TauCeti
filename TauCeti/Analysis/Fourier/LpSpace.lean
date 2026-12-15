@@ -11,6 +11,7 @@ public import TauCeti.Analysis.Fourier.Continuous
 public import TauCeti.MeasureTheory.Function.Lp.Dilation
 import TauCeti.Analysis.Distribution.SchwartzSpace.Fourier
 import TauCeti.Analysis.Fourier.ChangeOfVariables
+import TauCeti.MeasureTheory.Function.Lp.Norm
 
 /-!
 # The Fourier integral on `L¹ ∩ L²`
@@ -121,6 +122,13 @@ theorem eLpNorm_fourier_two_eq (hf : Integrable f) (hf₂ : MemLp f 2) :
   rw [← eLpNorm_congr_ae (hf.coeFn_fourier_toLp hf₂), ← eLpNorm_congr_ae hf₂.coeFn_toLp,
     ← ENNReal.toReal_eq_toReal_iff' (Lp.eLpNorm_ne_top _) (Lp.eLpNorm_ne_top _), ← Lp.norm_def,
     ← Lp.norm_def, Lp.norm_fourier_eq]
+
+/-- Plancherel in integral form. The Fourier integral preserves the integral of the
+squared norm on `L¹ ∩ L²`. -/
+theorem integral_norm_fourier_sq_eq (hf : Integrable f) (hf₂ : MemLp f 2) :
+    ∫ ξ, ‖𝓕 f ξ‖ ^ 2 = ∫ x, ‖f x‖ ^ 2 := by
+  rw [integral_norm_sq_eq_toReal_eLpNorm_sq hf.continuous_fourier.aestronglyMeasurable,
+    hf.eLpNorm_fourier_two_eq hf₂, integral_norm_sq_eq_toReal_eLpNorm_sq hf.aestronglyMeasurable]
 
 /-- The Fourier integral of an integrable, square integrable function is square integrable. -/
 theorem memLp_fourier_two (hf : Integrable f) (hf₂ : MemLp f 2) : MemLp (𝓕 f) 2 :=

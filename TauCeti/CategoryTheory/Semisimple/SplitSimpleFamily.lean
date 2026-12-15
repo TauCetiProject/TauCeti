@@ -155,30 +155,27 @@ theorem simple (i : ι) : Simple (S i) where
 /-- A split simple family over a field is indexed by the simple classes: `i` is sent to the class
 of `S i`, characterized by `TauCeti.IsSplitSimpleFamily.simpleClassesEquiv_eq_iff`. Distinct
 members are not isomorphic, since there are no nonzero morphisms between them. -/
-def simpleClassesEquiv : ι ≃ SimpleClasses C :=
+def simpleClassesEquiv : ι ≃ SimpleClasses C := by
   haveI := hS.simple
-  Equiv.ofBijective (fun i ↦ SimpleClasses.classOf (S i))
-    ⟨fun i j h ↦ by
-      obtain ⟨e⟩ := (SimpleClasses.classOf_eq_iff_nonempty_iso _ _).1 h
-      by_contra hij
-      exact hS.id_ne_zero i (by rw [← e.hom_inv_id, hS.homOrthogonal.eq_zero hij e.hom, zero_comp]),
-      fun T ↦ by
-        obtain ⟨i, ⟨e⟩⟩ := hS.exists_nonempty_iso T.repr
-        exact ⟨i, ((SimpleClasses.classOf_eq_iff_nonempty_iso _ _).2 ⟨e⟩).trans
-          (SimpleClasses.classOf_repr T)⟩⟩
+  refine SimpleClasses.equivOfFamily S ?_ ?_
+  · intro X _
+    obtain ⟨i, ⟨e⟩⟩ := hS.exists_nonempty_iso X
+    exact ⟨i, ⟨e.symm⟩⟩
+  · rintro i j ⟨e⟩
+    by_contra hij
+    exact hS.id_ne_zero i (by rw [← e.hom_inv_id, hS.homOrthogonal.eq_zero hij e.hom, zero_comp])
 
 /-- The simple class indexed by `i` is the class of `S i`. -/
 @[simp]
 theorem simpleClassesEquiv_apply (i : ι) :
-    hS.simpleClassesEquiv i = (have := hS.simple i; SimpleClasses.classOf (S i)) :=
-  (rfl)
+    hS.simpleClassesEquiv i = (have := hS.simple i; SimpleClasses.classOf (S i)) := by
+  simp only [simpleClassesEquiv, SimpleClasses.equivOfFamily_apply]
 
 /-- The simple class indexed by `i` is the class of `S i`. -/
 theorem simpleClassesEquiv_eq_iff (i : ι) (T : SimpleClasses C) :
     hS.simpleClassesEquiv i = T ↔ Nonempty (S i ≅ T.repr) := by
   have := hS.simple
-  simp only [simpleClassesEquiv]
-  rw [SimpleClasses.eq_iff_nonempty_iso]
+  rw [simpleClassesEquiv_apply, SimpleClasses.eq_iff_nonempty_iso]
   exact ⟨fun ⟨φ⟩ ↦ ⟨(SimpleClasses.classOfReprIso (S i)).symm ≪≫ φ⟩,
     fun ⟨φ⟩ ↦ ⟨SimpleClasses.classOfReprIso (S i) ≪≫ φ⟩⟩
 

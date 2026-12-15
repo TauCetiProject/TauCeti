@@ -10,6 +10,7 @@ public import TauCeti.RingTheory.LaurentSeries.Rescale
 public import TauCeti.RingTheory.LaurentSeries.Substitution.Coordinate
 public import TauCeti.RingTheory.PowerSeries.Coordinate.Basic
 public import TauCeti.RingTheory.PowerSeries.Substitution
+import TauCeti.RingTheory.LaurentSeries.Substitution.Order
 import TauCeti.RingTheory.MvPowerSeries.Substitution
 
 /-!
@@ -215,24 +216,25 @@ theorem valuation_substAlgHom (f : K⸨X⸩) :
     valuation_coe_of_isUnit hg, mul_one, valuation_eq_exp_neg_order hf, ← exp_zsmul,
     ← exp_nsmul, exp_inj, smul_neg, smul_neg, smul_eq_mul, nsmul_eq_mul, mul_comm]
 
+/-- Substitution multiplies the order by `ord φ`, including the value `⊤` of the zero series. -/
+theorem orderTop_substAlgHom (f : K⸨X⸩) :
+    (substAlgHom hφ hφ₀ f).orderTop = φ.order.toNat • f.orderTop := by
+  let d : ℕ+ := ⟨φ.order.toNat, Nat.pos_of_ne_zero (toNat_order_ne_zero hφ hφ₀)⟩
+  let u := Unit_of_divided_by_X_pow_order φ
+  apply orderTop_map_of_subst_X_pow_mul d u (substAlgHom hφ hφ₀).toRingHom
+  intro p
+  simp [d, u, Unit_of_divided_by_X_pow_order_nonzero hφ₀, X_pow_order_mul_divXPowOrder,
+    substAlgHom_coe]
+
 /-- Substituting `φ` multiplies the order by `ord φ`. -/
 theorem order_substAlgHom (f : K⸨X⸩) :
     (substAlgHom hφ hφ₀ f).order = φ.order.toNat * f.order := by
   rcases eq_or_ne f 0 with rfl | hf
-  · rw [map_zero, HahnSeries.order_zero, mul_zero]
-  have h := valuation_substAlgHom hφ hφ₀ f
-  rwa [valuation_eq_exp_neg_order ((map_ne_zero _).mpr hf), valuation_eq_exp_neg_order hf,
-    ← exp_nsmul, exp_inj, smul_neg, neg_inj, nsmul_eq_mul] at h
-
-/-- Substituting `φ` multiplies the order by `ord φ`: `ord (f (φ)) = ord φ * ord f`, including
-`ord 0 = ⊤`. -/
-theorem orderTop_substAlgHom (f : K⸨X⸩) :
-    (substAlgHom hφ hφ₀ f).orderTop = φ.order.toNat • f.orderTop := by
-  rcases eq_or_ne f 0 with rfl | hf
-  · obtain ⟨m, hm⟩ := Nat.exists_eq_add_one_of_ne_zero (toNat_order_ne_zero hφ hφ₀)
-    rw [map_zero, orderTop_zero, hm, succ_nsmul, WithTop.add_top]
+  · simp
+  have h := orderTop_substAlgHom hφ hφ₀ f
   rw [← order_eq_orderTop_of_ne_zero ((map_ne_zero _).mpr hf), ← order_eq_orderTop_of_ne_zero hf,
-    order_substAlgHom, ← WithTop.coe_nsmul, nsmul_eq_mul]
+    ← WithTop.coe_nsmul, nsmul_eq_mul] at h
+  exact WithTop.coe_eq_coe.mp h
 
 /-- Substitution into Laurent series is continuous for the valuation topology. -/
 theorem continuous_substAlgHom : Continuous (substAlgHom hφ hφ₀) := by
