@@ -309,13 +309,13 @@ theorem mem_span_X_iff_monomialValuation_lt_one [Finite σ] [CommRing R] [IsDoma
   rw [hg, mem_span_range_X_iff, ← monomialValuation_lt_one_iff_constantCoeff_eq_zero hw_pos g,
     ← hval]
 
-/-- Over a field and a finite variable set, a weight vector with all coordinates positive defines
-a valuation whose `v < 1` locus is the maximal ideal. -/
-theorem mem_maximalIdeal_iff_monomialValuation_lt_one [Finite σ] {k : Type*} [Field k]
+/-- Over a field, a weight vector with all coordinates positive defines a valuation whose `v < 1`
+locus is the maximal ideal. -/
+theorem mem_maximalIdeal_iff_monomialValuation_lt_one {k : Type*} [Field k]
     {w : σ → ℕ} (hw : ∀ i, 0 < w i) (f : MvPowerSeries σ k) :
     f ∈ IsLocalRing.maximalIdeal (MvPowerSeries σ k) ↔ monomialValuation w f < 1 := by
-  have hset : {i : σ | 0 < w i} = Set.univ := Set.eq_univ_iff_forall.mpr hw
-  rw [maximalIdeal_eq_span_range_X, ← mem_span_X_iff_monomialValuation_lt_one, hset, Set.image_univ]
+  rw [maximalIdeal_eq_ker_constantCoeff, RingHom.mem_ker,
+    monomialValuation_lt_one_iff_constantCoeff_eq_zero hw f]
 
 /-- In one variable over a field, the unit-weight monomial valuation agrees with the `X`-adic
 discrete valuation of `PowerSeries k`. -/
