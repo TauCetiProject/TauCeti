@@ -9,6 +9,7 @@ public import Mathlib.Probability.Independence.Basic
 public import Mathlib.Probability.Process.Stopping
 import Mathlib.Probability.ConditionalExpectation
 import Mathlib.MeasureTheory.Function.ConditionalExpectation.Indicator
+public import TauCeti.Probability.OptimalStopping.LastSuccessReward
 import TauCeti.Probability.Martingale.OptionalSampling
 
 /-!
@@ -23,7 +24,9 @@ uniform on `{0, …, i}`; this file takes that as its hypothesis `TauCeti.IsRela
 Decisions may use only the relative ranks seen so far, that is the natural filtration
 `TauCeti.rankFiltration` of `R`. Candidate `i` is the best of all exactly when it is relatively
 best and no later candidate is, so the reward for stopping at `i` is
-`TauCeti.secretaryReward n R i`, the indicator of that event; it is not adapted to the filtration.
+`TauCeti.secretaryReward n R i`, the indicator of that event: the reward
+`TauCeti.lastSuccessReward` for stopping on the last success, a success being a relatively best
+candidate. It is not adapted to the filtration.
 The main result replaces it by an adapted reward: given the relative ranks up to `i`, the
 conditional probability that candidate `i` is the best of all is `(i + 1) / n` on the event
 `R i = 0`, and `0` off it. This is `TauCeti.secretaryAdaptedReward n R i`, and the two rewards have
@@ -78,10 +81,11 @@ noncomputable def rankFiltration (R : ℕ → Ω → ℕ) (hR : ∀ i, Measurabl
   Filtration.natural R fun i ↦ (hR i).stronglyMeasurable
 
 /-- The reward of the secretary problem: the indicator that candidate `i < n` is relatively best
-and no later candidate is, that is, that candidate `i` is the best of all. It is `0` for
+and no later candidate is, that is, that candidate `i` is the best of all. It is the reward
+`TauCeti.lastSuccessReward` for stopping on the last relatively best candidate, and is `0` for
 `i ≥ n`. -/
 noncomputable def secretaryReward (n : ℕ) (R : ℕ → Ω → ℕ) (i : ℕ) : Ω → ℝ :=
-  {ω | i < n ∧ R i ω = 0 ∧ ∀ j ∈ Finset.Ioo i n, R j ω ≠ 0}.indicator 1
+  lastSuccessReward n (fun j ↦ {ω | R j ω = 0}) i
 
 /-- The adapted reward of the secretary problem: `(i + 1) / n` when `i < n` and candidate `i` is
 relatively best, and `0` otherwise. It is the conditional probability that candidate `i` is the
@@ -103,8 +107,9 @@ theorem measurable_rankFiltration (hR : ∀ i, Measurable (R i)) {i j : ℕ} (hj
 /-- The reward of the secretary problem as an indicator. -/
 theorem secretaryReward_def (n : ℕ) (R : ℕ → Ω → ℕ) (i : ℕ) :
     secretaryReward n R i =
-      {ω | i < n ∧ R i ω = 0 ∧ ∀ j ∈ Finset.Ioo i n, R j ω ≠ 0}.indicator 1 :=
-  (rfl)
+      {ω | i < n ∧ R i ω = 0 ∧ ∀ j ∈ Finset.Ioo i n, R j ω ≠ 0}.indicator 1 := by
+  rw [secretaryReward, lastSuccessReward_def]
+  rfl
 
 /-- The adapted reward of the secretary problem as an indicator. -/
 theorem secretaryAdaptedReward_def (n : ℕ) (R : ℕ → Ω → ℕ) (i : ℕ) :
@@ -112,9 +117,8 @@ theorem secretaryAdaptedReward_def (n : ℕ) (R : ℕ → Ω → ℕ) (i : ℕ) 
   (rfl)
 
 /-- There is no reward for stopping after the last candidate. -/
-theorem secretaryReward_of_le (h : n ≤ i) : secretaryReward n R i = 0 := by
-  ext ω
-  simp [secretaryReward_def, Nat.not_lt.2 h]
+theorem secretaryReward_of_le (h : n ≤ i) : secretaryReward n R i = 0 :=
+  lastSuccessReward_of_le h
 
 /-- There is no adapted reward for stopping after the last candidate. -/
 theorem secretaryAdaptedReward_of_le (h : n ≤ i) : secretaryAdaptedReward n R i = 0 := by
@@ -123,20 +127,13 @@ theorem secretaryAdaptedReward_of_le (h : n ≤ i) : secretaryAdaptedReward n R 
 
 /-- The reward of the secretary problem is measurable when the ranks are. -/
 theorem measurable_secretaryReward (hR : ∀ i, Measurable (R i)) (i : ℕ) :
-    Measurable (secretaryReward n R i) := by
-  refine measurable_one.indicator ?_
-  simp only [Set.ofPred_and, Set.ofPred_forall]
-  exact (MeasurableSet.const _).inter ((hR i (measurableSet_singleton 0)).inter
-    (MeasurableSet.iInter fun j ↦ MeasurableSet.iInter fun _ ↦
-      (hR j (measurableSet_singleton 0)).compl))
+    Measurable (secretaryReward n R i) :=
+  measurable_lastSuccessReward fun j _ ↦ hR j (measurableSet_singleton 0)
 
 /-- The reward of the secretary problem is integrable for a finite measure. -/
 theorem integrable_secretaryReward [IsFiniteMeasure μ] (hR : ∀ i, Measurable (R i)) (i : ℕ) :
     Integrable (secretaryReward n R i) μ :=
-  (integrable_const (1 : ℝ)).mono' (measurable_secretaryReward hR i).aestronglyMeasurable
-    (ae_of_all _ fun ω ↦ by
-      rw [secretaryReward_def]
-      exact (norm_indicator_le_norm_self _ ω).trans (by simp))
+  integrable_lastSuccessReward fun j _ ↦ (hR j (measurableSet_singleton 0)).nullMeasurableSet
 
 /-- The adapted reward of the secretary problem is adapted to the rank filtration. -/
 theorem stronglyAdapted_secretaryAdaptedReward (hR : ∀ i, Measurable (R i)) :
