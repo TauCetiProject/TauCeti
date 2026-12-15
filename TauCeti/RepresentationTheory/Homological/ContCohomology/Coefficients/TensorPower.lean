@@ -19,9 +19,11 @@ roots of unity in a separable closure of a field, this is the Galois module `μ�
 coefficients of the cohomological symbol on Milnor `K`-theory; for `h ≥ 1` it is the Tate twist
 `ℤ/n(h)`.
 
-When `G` is a topological monoid and `M` is a discrete `G`-module, `M^{⊗h}` is again a discrete
-`G`-module: an element is a finite sum of pure tensors, and it is fixed by the open subgroup
-fixing their finitely many entries (`Representation.isLocallyConstant_piTensorProduct_apply`).
+When `G` is a monoid with a topology acting continuously on the discrete module `M`, `M^{⊗h}`
+with the discrete topology is again a discrete `G`-module: the orbit maps `g ↦ g • t` on
+`M^{⊗h}` are locally constant, because on a pure tensor `x₀ ⊗ ⋯ ⊗ x_{h-1}` the orbit map factors
+through the continuous map `g ↦ (g • x₀, …, g • x_{h-1})` to the discrete space `M^h`, and every
+element is a finite sum of pure tensors (`Representation.isLocallyConstant_piTensorProduct_apply`).
 
 The equivariant concatenation maps `TauCeti.DiagonalTensorPower.mulPairing`,
 `TauCeti.DiagonalTensorPower.snocPairing` and `TauCeti.DiagonalTensorPower.tmulPairing` are then
