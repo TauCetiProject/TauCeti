@@ -456,7 +456,7 @@ theorem localPrincipalPolynomial_eq_X_pow_mul_unit
   apply Finset.sum_congr rfl
   intro h _
   by_cases hle : h ≤ H
-  · rw [if_pos hle]
+  · rw [ite_eq_left hle]
     have hexp : A.multiplicity a - (h.val + 1) =
         (A.multiplicity a - (H.val + 1)) + (H.val - h.val) := by omega
     rw [hexp, pow_add]
