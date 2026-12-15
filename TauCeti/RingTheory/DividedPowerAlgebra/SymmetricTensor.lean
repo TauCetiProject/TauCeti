@@ -5,11 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.LinearAlgebra.TensorPower.Symmetric
+public import Mathlib.Algebra.Module.Projective
+public import TauCeti.LinearAlgebra.TensorPower.Symmetric.Basic
 public import TauCeti.RingTheory.DividedPowerAlgebra.TensorPower
 import Mathlib.RingTheory.TensorProduct.Free
 import TauCeti.Data.Finsupp.Multiset
 import TauCeti.Data.Sym.Basic
+import TauCeti.Logic.Function.Basic
 
 /-!
 # Homogeneous divided powers and symmetric tensors
@@ -21,8 +23,9 @@ On a product of divided powers `∏ⱼ dp R lⱼ mⱼ` it takes the value
 `j` occurs exactly `lⱼ` times (`DividedPowerAlgebra.toTensorPower_prod_dp_eq_sum_tprod`). Its
 values are symmetric tensors.
 
-For a free module `M` the map is an isomorphism onto the symmetric tensors (Roby, Theorem IV.2 and
-Proposition IV.5). No factorial is inverted: over `𝔽_p` the divided power `dp R p e` of a basis
+For a projective module `M` the map is an isomorphism onto the symmetric tensors. The free
+case is Roby, Theorem IV.2 and Proposition IV.5, and the projective case follows by taking
+a direct summand. No factorial is inverted: over `𝔽_p` the divided power `dp R p e` of a basis
 vector goes to the nonzero symmetric tensor `e ⊗ ⋯ ⊗ e`, although `e ^ p = p! • dp R p e`
 vanishes in the full divided power algebra; for `M = ℤ e ⊕ ℤ f`, the product `dp 1 e * dp 1 f`
 goes to `e ⊗ f + f ⊗ e`, with no factor `1/2`.
@@ -33,7 +36,7 @@ goes to `e ⊗ f + f ⊗ e`, with no factor `1/2`.
 * `DividedPowerAlgebra.symmetricTensorMap R M d`: the corestriction
   `Γ^d_R(M) → TensorPower.symmetricTensors R M d`, natural in `M`
   (`DividedPowerAlgebra.symmetricTensorMap_comp_mapHomogeneousSubmodule`).
-* `DividedPowerAlgebra.symmetricTensorMap_bijective`: for a free module it is bijective, and
+* `DividedPowerAlgebra.symmetricTensorMap_bijective`: for a projective module it is bijective, and
   `DividedPowerAlgebra.symmetricTensorEquiv R M d` is the resulting linear equivalence.
 
 ## Implementation notes
@@ -95,7 +98,7 @@ theorem toTensorPower_mem_symmetricTensors (d : ℕ)
   rw [Equiv.prod_comp σ.symm fun t ↦ s (w t)]
 
 variable (R M) in
-/-- `toTensorPower` as a linear map to the symmetric tensors. For a free module it is a linear
+/-- `toTensorPower` as a linear map to the symmetric tensors. For a projective module it is a linear
 equivalence (`symmetricTensorEquiv`). -/
 def symmetricTensorMap (d : ℕ) :
     homogeneousSubmodule (R := R) (M := M) d →ₗ[R] TensorPower.symmetricTensors R M d :=
@@ -308,27 +311,39 @@ private theorem symmetricTensorMap_bijective_of_basis :
 
 end Free
 
-/-- For a free module `M`, Roby's map from `Γ^d_R(M)` to the symmetric tensors is bijective. -/
-theorem symmetricTensorMap_bijective [Module.Free R M] (d : ℕ) :
+/-- For a projective module, Roby's comparison with symmetric tensors is bijective. -/
+theorem symmetricTensorMap_bijective [Module.Projective R M] (d : ℕ) :
     Function.Bijective (symmetricTensorMap R M d) := by
-  classical
-  exact symmetricTensorMap_bijective_of_basis (Module.Free.chooseBasis R M)
+  obtain ⟨F, _, _, _, i, p, hp⟩ := Module.Projective.iff_split.mp
+    (inferInstance : Module.Projective R M)
+  have hF := symmetricTensorMap_bijective_of_basis (d := d) (Module.Free.chooseBasis R F)
+  have hΓ : Function.LeftInverse (mapHomogeneousSubmodule p d) (mapHomogeneousSubmodule i d) :=
+    fun x ↦ by
+      rw [← LinearMap.comp_apply, mapHomogeneousSubmodule_comp, hp, mapHomogeneousSubmodule_id,
+        LinearMap.id_apply]
+  have hT : Function.LeftInverse (TensorPower.mapSymmetricTensors p d)
+      (TensorPower.mapSymmetricTensors i d) := fun x ↦ by
+    rw [← LinearMap.comp_apply, TensorPower.mapSymmetricTensors_comp, hp,
+      TensorPower.mapSymmetricTensors_id, LinearMap.id_apply]
+  exact Function.bijective_of_retract hF
+    (fun x ↦ (mapSymmetricTensors_symmetricTensorMap d i x).symm)
+    (fun x ↦ (mapSymmetricTensors_symmetricTensorMap d p x).symm) hΓ hT
 
 variable (R M) in
-/-- For a free module `M`, Roby's linear equivalence between the homogeneous divided powers
+/-- For a projective module `M`, Roby's linear equivalence between the homogeneous divided powers
 `Γ^d_R(M)` and the symmetric tensors of degree `d`, sending `dp R d m` to `m ⊗ ⋯ ⊗ m`. -/
-def symmetricTensorEquiv [Module.Free R M] (d : ℕ) :
+def symmetricTensorEquiv [Module.Projective R M] (d : ℕ) :
     homogeneousSubmodule (R := R) (M := M) d ≃ₗ[R] TensorPower.symmetricTensors R M d :=
   LinearEquiv.ofBijective (symmetricTensorMap R M d) (symmetricTensorMap_bijective d)
 
 /-- The underlying linear map of Roby's equivalence is the symmetric tensor comparison. -/
 @[simp]
-theorem toLinearMap_symmetricTensorEquiv [Module.Free R M] (d : ℕ) :
+theorem toLinearMap_symmetricTensorEquiv [Module.Projective R M] (d : ℕ) :
     (symmetricTensorEquiv R M d).toLinearMap = symmetricTensorMap R M d :=
   (rfl)
 
 @[simp]
-theorem symmetricTensorEquiv_apply [Module.Free R M] (d : ℕ)
+theorem symmetricTensorEquiv_apply [Module.Projective R M] (d : ℕ)
     (x : homogeneousSubmodule (R := R) (M := M) d) :
     symmetricTensorEquiv R M d x = symmetricTensorMap R M d x :=
   (rfl)

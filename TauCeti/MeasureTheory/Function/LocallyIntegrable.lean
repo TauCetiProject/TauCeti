@@ -173,6 +173,7 @@ globally strongly measurable representative to `[0, 1]`. The set `s` needs no me
   integrable on it.
 * `ContinuousOn.memLp_restrict_of_subset_isCompact`: a function continuous on a compact set is in
   every `Lᵖ` on its measurable subsets.
+* `ContinuousOn.memLp_restrict_Icc`: a function continuous on `[a, b]` is in every `Lᵖ` there.
 * `Continuous.memLp_restrict_Ioc`: a continuous function is in every `Lᵖ` on a bounded interval
   `(a, b]`.
 * `Continuous.memLp_restrict_of_isBounded_of_measure_ne_top`: in a proper metric space, a
@@ -901,6 +902,13 @@ theorem ContinuousOn.memLp_restrict_of_subset_isCompact {f : X → E} {K s : Set
   obtain ⟨C, hC⟩ := hK.exists_bound_of_continuousOn hf
   exact MemLp.of_bound (hf.aestronglyMeasurable_of_subset_isCompact hK hs hsK) C
     ((ae_restrict_iff' hs).2 (ae_of_all _ fun x hx => hC x (hsK hx)))
+
+/-- A function continuous on `[a, b]` lies in every `Lᵖ` there for a measure finite on compact
+sets in a space with compact closed intervals. -/
+theorem ContinuousOn.memLp_restrict_Icc [Preorder X] [OrderClosedTopology X] [CompactIccSpace X]
+    {f : X → E} {a b : X} (hf : ContinuousOn f (Icc a b)) (p : ENNReal) :
+    MemLp f p (μ.restrict (Icc a b)) :=
+  hf.memLp_restrict_of_subset_isCompact isCompact_Icc measurableSet_Icc Subset.rfl p
 
 /-- A continuous function lies in every `Lᵖ` on a bounded interval `(a, b]`, for a measure that
 is finite on compact sets. -/
