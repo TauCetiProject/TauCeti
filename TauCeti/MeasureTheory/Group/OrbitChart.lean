@@ -6,15 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Group.LIntegral
-public import Mathlib.MeasureTheory.Measure.Prod
-public import Mathlib.Topology.Algebra.MulAction
 
 /-!
 # Volumes of injective orbit charts
 
 For a measure-preserving action with an open orbit map, we compare
-the volumes of two injective charts. We integrate the overlap of
-one chart with a translate of the other.
+the volumes of two injective charts. We integrate the volume of the
+orbit image of `U ∩ (g * ·) ⁻¹' W` over the translation parameter `g`.
 -/
 
 public section
@@ -27,36 +25,35 @@ namespace MeasureTheory
 variable {G X : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
   [MeasurableSpace G] [BorelSpace G]
   [TopologicalSpace X] [SecondCountableTopologyEither G X]
-  [MeasurableSpace X] [BorelSpace X] [MulAction G X]
+  [MeasurableSpace X] [OpensMeasurableSpace X]
   (m : Measure G)
-  [SFinite m] [m.IsMulRightInvariant] [m.IsInvInvariant]
-  (μ : Measure X) [SFinite μ] [SMulInvariantMeasure G X μ]
+  [SFinite m] [m.IsMulRightInvariant]
+  (μ : Measure X) [SFinite μ]
   {U W : Set G}
 
-omit [m.IsInvInvariant] [SMulInvariantMeasure G X μ] in
-/-- Integrating chart overlaps against right Haar measure gives the product
-of the two volumes. Only the chart on the domain must be injective. -/
-theorem lintegral_chart_inter (x : X)
-    (ho : IsOpenMap (fun g : G ↦ g • x)) (hU : IsOpen U) (hW : IsOpen W)
-    (hi : InjOn (fun g : G ↦ g • x) U) :
-    (∫⁻ g, μ ((fun h : G ↦ h • x) '' (U ∩ (g * ·) ⁻¹' W)) ∂m) =
-      m W * μ ((fun h : G ↦ h • x) '' U) := by
-  let S := {p : G × X | ∃ u ∈ U, u • x = p.2 ∧ p.1 * u ∈ W}
+/-- For an open map `f` injective on `U`, integrate the volume of
+`f '' (U ∩ (g * ·) ⁻¹' W)` against a right invariant measure. The result is
+the product of the volumes of `W` and `f '' U`. -/
+theorem lintegral_chart_inter (f : G → X)
+    (ho : IsOpenMap f) (hU : IsOpen U) (hW : IsOpen W) (hi : InjOn f U) :
+    (∫⁻ g, μ (f '' (U ∩ (g * ·) ⁻¹' W)) ∂m) = m W * μ (f '' U) := by
+  let S := {p : G × X | ∃ u ∈ U, f u = p.2 ∧ p.1 * u ∈ W}
   have hS : IsOpen S := by
-    have he : S = Prod.map id (fun h : G ↦ h • x) ''
+    have he : S = Prod.map id f ''
         {p : G × G | p.2 ∈ U ∧ p.1 * p.2 ∈ W} := by
       ext ⟨g, y⟩
       constructor
       · rintro ⟨u, hu, rfl, hgu⟩
         exact ⟨(g, u), ⟨hu, hgu⟩, rfl⟩
       · rintro ⟨⟨g', u⟩, ⟨hu, hgu⟩, he⟩
-        obtain ⟨rfl, rfl⟩ := Prod.mk.inj (show (g', u • x) = (g, y) from he)
+        simp only [Prod.map_apply, id_eq, Prod.mk.injEq] at he
+        obtain ⟨rfl, rfl⟩ := he
         exact ⟨u, hu, rfl, hgu⟩
     rw [he]
     exact IsOpenMap.id.prodMap ho _ ((hU.preimage continuous_snd).inter
       (hW.preimage (continuous_fst.mul continuous_snd)))
   have hsec (g : G) : Prod.mk g ⁻¹' S =
-      (fun h : G ↦ h • x) '' (U ∩ (g * ·) ⁻¹' W) := by
+      f '' (U ∩ (g * ·) ⁻¹' W) := by
     ext y
     exact ⟨fun ⟨u, hu, hux, hgu⟩ ↦ ⟨u, ⟨hu, hgu⟩, hux⟩,
       fun ⟨u, ⟨hu, hgu⟩, hux⟩ ↦ ⟨u, hu, hux, hgu⟩⟩
@@ -65,15 +62,14 @@ theorem lintegral_chart_inter (x : X)
     ← setLIntegral_const, ← lintegral_indicator (ho U hU).measurableSet]
   apply lintegral_congr
   intro y
-  by_cases hy : y ∈ (fun h : G ↦ h • x) '' U
+  by_cases hy : y ∈ f '' U
   · rw [indicator_of_mem hy]
     obtain ⟨u, hu, rfl⟩ := hy
-    have he : ((fun g : G ↦ (g, u • x)) ⁻¹' S) = (· * u) ⁻¹' W := by
+    have he : ((fun g : G ↦ (g, f u)) ⁻¹' S) = (· * u) ⁻¹' W := by
       ext g
-      constructor
-      · rintro ⟨v, hv, h, hgv⟩
-        exact hi hv hu h ▸ hgv
-      · exact fun hg ↦ ⟨u, hu, rfl, hg⟩
+      have h := Set.ext_iff.mp (hsec g) (f u)
+      rw [hi.mem_image_iff inter_subset_left hu, mem_inter_iff, and_iff_right hu] at h
+      exact h
     rw [he, measure_preimage_mul_right]
   rw [indicator_of_notMem hy]
   have he : (fun g : G ↦ (g, y)) ⁻¹' S = ∅ := by
@@ -82,25 +78,26 @@ theorem lintegral_chart_inter (x : X)
     exact hy ⟨u, hu, he⟩
   rw [he, measure_empty]
 
-/-- Two injective orbit charts based at the same point have the same ratio of
-invariant volume to Haar volume. -/
+variable [MulAction G X] [m.IsInvInvariant] [SMulInvariantMeasure G X μ]
+
+/-- Two injective orbit charts at the same point satisfy a cross-multiplied
+volume identity. Each chart volume is multiplied by the parameter measure
+of the other chart. -/
 theorem measure_chart_mul_eq (x : X)
     (ho : IsOpenMap (fun g : G ↦ g • x)) (hU : IsOpen U) (hW : IsOpen W)
     (hi : InjOn (fun g : G ↦ g • x) U) (hj : InjOn (fun g : G ↦ g • x) W) :
     m W * μ ((fun g : G ↦ g • x) '' U) = m U * μ ((fun g : G ↦ g • x) '' W) := by
-  rw [← lintegral_chart_inter m μ x ho hU hW hi, ← lintegral_chart_inter m μ x ho hW hU hj,
+  rw [← lintegral_chart_inter m μ _ ho hU hW hi, ← lintegral_chart_inter m μ _ ho hW hU hj,
     ← lintegral_inv_eq_self (μ := m)
       (fun g ↦ μ ((fun h : G ↦ h • x) '' (W ∩ (g * ·) ⁻¹' U)))]
   apply lintegral_congr
   intro g
   rw [← measure_smul μ g ((fun h : G ↦ h • x) '' (U ∩ (g * ·) ⁻¹' W))]
   congr 1
-  ext y
-  constructor
-  · rintro ⟨_, ⟨u, ⟨hu, hgu⟩, rfl⟩, rfl⟩
-    exact ⟨g * u, ⟨hgu, by simpa⟩, mul_smul ..⟩
-  · rintro ⟨w, ⟨hw, hgw⟩, rfl⟩
-    exact ⟨_, ⟨g⁻¹ * w, ⟨hgw, by simpa⟩, rfl⟩, by simp [mul_smul]⟩
+  have he : (g * ·) '' (U ∩ (g * ·) ⁻¹' W) = W ∩ (g⁻¹ * ·) ⁻¹' U := by
+    rw [image_inter_preimage, image_mul_left, inter_comm]
+  rw [← he, ← image_smul, image_image, image_image]
+  simp only [mul_smul]
 
 /-- An open parameter set of positive finite Haar measure has the same volume
 at two points of one orbit where the orbit charts are injective. -/
@@ -111,8 +108,8 @@ theorem measure_chart_eq_of_injOn {x y : X}
     μ ((fun g : G ↦ g • x) '' U) = μ ((fun g : G ↦ g • y) '' U) := by
   obtain ⟨a, rfl⟩ := hyx
   have hj : InjOn (fun g : G ↦ g • x) ((· * a) '' U) := by
-    rintro _ ⟨g, hg, rfl⟩ _ ⟨h, hh, rfl⟩ he
-    exact congrArg (· * a) (hy hg hh (by simpa only [mul_smul] using he))
+    apply Set.InjOn.image_of_comp
+    simpa only [Function.comp_def, mul_smul] using hy
   have he := measure_chart_mul_eq m μ x ho hU (isOpenMap_mul_right a _ hU) hx hj
   rw [image_image, image_mul_right, measure_preimage_mul_right,
     ENNReal.mul_right_inj h0 ht] at he
