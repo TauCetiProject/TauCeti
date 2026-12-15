@@ -24,6 +24,7 @@ its inner products.
 
 * `Matrix.designCol_apply`, `Matrix.norm_designCol_sq`, `Matrix.inner_designCol`: entries, squared
   norm and inner products of a column; `⟪X_j, ε⟫` is the `j`-th coordinate of `Xᵀε`.
+* `Matrix.inner_designCol_toEuclideanLin`: `⟪X_l, X z⟫ = ∑ⱼ z_j ⟪X_l, X_j⟫`.
 * `Matrix.toEuclideanLin_apply_single`: `X eⱼ = X_j`.
 * `Matrix.toEuclideanLin_eq_zero_of_inner_designCol`: a linear combination of columns that is
   orthogonal to those columns vanishes.
@@ -79,6 +80,15 @@ theorem inner_designCol_mul {κ : Type*} [Fintype ι] (X : Matrix m ι ℝ) (B :
   simp only [inner_designCol, toLpLin_apply, WithLp.ofLp_toLp, transpose_mul, mulVec_mulVec]
 
 variable [Fintype ι] [DecidableEq ι]
+
+/-- The inner product of the `l`-th column of `A` with `A z` expands along the columns:
+`⟪a_l, A z⟫ = ∑ⱼ z_j ⟪a_l, a_j⟫`. -/
+theorem inner_designCol_toEuclideanLin (A : Matrix m ι ℝ) (l : ι) (z : EuclideanSpace ℝ ι) :
+    ⟪A.designCol l, toEuclideanLin A z⟫ = ∑ j, z j * ⟪A.designCol l, A.designCol j⟫ := by
+  classical
+  rw [inner_toEuclideanLin_eq_sum]
+  refine Finset.sum_congr rfl fun j _ ↦ ?_
+  rw [← inner_designCol, real_inner_comm, mul_comm]
 
 omit [Fintype m] in
 /-- The image of the `j`-th standard basis vector under `X` is the `j`-th column of `X`. -/
