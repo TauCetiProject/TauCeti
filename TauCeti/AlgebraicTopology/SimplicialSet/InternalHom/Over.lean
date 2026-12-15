@@ -48,7 +48,7 @@ open SSet SSet.ihomOver
 variable {S : SSet.{u}}
 
 /-- Arrows in the slice correspond to global elements of its relative function complexes. -/
-private noncomputable def homEquivIhomOver (X Y : Over S) :
+noncomputable def homEquivIhomOver (X Y : Over S) :
     (X ⟶ Y) ≃ (𝟙_ SSet ⟶ (ihomOver Y.hom X.hom : SSet)) :=
   let arrows : (X ⟶ Y) ≃ {g : X.left ⟶ Y.left // g ≫ Y.hom = X.hom} :=
     { toFun f := ⟨f.left, f.w⟩
@@ -96,14 +96,15 @@ open CategoryTheory.Over
 
 variable {S : SSet.{u}}
 
+lemma homEquiv'_eq {X Y : Over S} (f : X ⟶ Y) :
+    homEquiv' X Y f = unitHomEquiv _ (homEquivIhomOver X Y f) := (rfl)
+
 /-- The vertex in the mapping space associated to a morphism in the slice is its underlying
 map of simplicial sets, equipped with the commuting triangle. -/
 @[simp]
 lemma obj₀Equiv_homEquiv' {X Y : Over S} (f : X ⟶ Y) :
     dsimp% obj₀Equiv (p := Y.hom) (f := X.hom) (homEquiv' X Y f) = ⟨f.left, f.w⟩ := by
-  -- The slice instance defines homEquiv' by applying unitHomEquiv to homEquivIhomOver.
-  change obj₀Equiv (unitHomEquiv _ (homEquivIhomOver X Y f)) = _
-  rw [homEquivIhomOver, Equiv.trans_apply, Equiv.trans_apply, Equiv.apply_symm_apply,
+  rw [homEquiv'_eq, homEquivIhomOver, Equiv.trans_apply, Equiv.trans_apply, Equiv.apply_symm_apply,
     Equiv.apply_symm_apply]
   rfl
 
@@ -116,7 +117,7 @@ open SSet.ihomOver
 variable {S : SSet.{u}}
 
 /-- Forgetting the map to `S` includes the relative function complexes into the absolute ones. -/
-@[simps]
+@[expose, simps]
 noncomputable def enrichedForget (S : SSet.{u}) : EnrichedFunctor SSet (Over S) SSet.{u} where
   obj X := X.left
   map X Y := (ihomOver Y.hom X.hom).ι
@@ -130,7 +131,7 @@ lemma eHomEquiv_enrichedForget_map {X Y : Over S} (f : X ⟶ Y) :
   homEquivIhomOver_ι f
 
 /-- Taking fibres at a vertex of the base is a simplicial functor. -/
-@[simps]
+@[expose, simps]
 noncomputable def fiberFunctor (s : S _⦋0⦌) : EnrichedFunctor SSet (Over S) SSet.{u} where
   obj X := fiber X.hom s
   map X Y := evalFiber X.hom Y.hom s
