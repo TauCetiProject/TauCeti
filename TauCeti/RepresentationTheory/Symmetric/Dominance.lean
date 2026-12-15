@@ -29,11 +29,12 @@ share a column of `t` and a row of `q`.  Swapping two such labels fixes `q`, and
 multiplication by the swap pairs the terms of `b_t · q` with opposite signs.  The pairs cancel
 even in characteristic two (`TauCeti.asAlgebraHom_subgroupCharSum_apply_eq_zero_of_orderOf_eq_two`).
 
-Over `ℚ` this is the shape-comparison half of the argument that the Specht modules are pairwise
-non-isomorphic: a nonzero map `S^{lam} → M^μ` sends a polytabloid `b_t · {t}` to a combination of
-the vectors `b_t · q`, so one of them survives.  Producing that map from an isomorphism of Specht
-modules, which needs a complement to `S^{lam}` in `M^{lam}`, is a separate step and is not proved
-here.
+Over `ℚ`, composing a Specht isomorphism `S^{lam} ≅ S^μ` with the inclusion `S^μ ↪ M^μ` gives
+an injective intertwining map `f : S^{lam} → M^μ` (`Specht/Distinctness.lean`).  Projection
+along an invariant complement extends `f` to `M^{lam}`.  In fact, `Specht/Dominance.lean` only
+needs the projection `e` of the tabloid `{t}` onto `S^{lam}`: it satisfies `b_t · e = e_t`,
+the polytabloid of `t`.  Thus `b_t · f e = f e_t ≠ 0`, so `lam` dominates `μ`.  Applying the
+same argument to the inverse isomorphism gives equality of the shapes.
 
 ## Main results
 
