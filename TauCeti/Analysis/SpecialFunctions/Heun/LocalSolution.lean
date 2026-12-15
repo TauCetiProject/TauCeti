@@ -120,11 +120,10 @@ theorem heunP_add_one (α β : ℂ) (n : ℕ) :
   ring
 
 /-- `Pₙ₊₁ = 0` exactly when `α = -n` or `β = -n`. -/
+@[simp]
 theorem heunP_add_one_eq_zero_iff (α β : ℂ) (n : ℕ) :
     heunP α β (n + 1) = 0 ↔ α = -n ∨ β = -n := by
-  rw [heunP_add_one, mul_eq_zero]
-  exact or_congr ⟨fun h ↦ by linear_combination h, fun h ↦ by rw [h]; ring⟩
-    ⟨fun h ↦ by linear_combination h, fun h ↦ by rw [h]; ring⟩
+  simp only [heunP_add_one, mul_eq_zero, add_eq_zero_iff_eq_neg']
 
 /-- The defining formula of `Qⱼ`. -/
 theorem heunQ_def (a α β γ δ : ℂ) (j : ℕ) :
