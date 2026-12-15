@@ -34,8 +34,8 @@ projection, the Sobolev space `𝔻^{1,2}`.
   cylinder functional.
 * `TauCeti.IsIsonormal.malliavinGraph_closable`: closability, `(0, G)` in the graph forces
   `G = 0`.
-* `TauCeti.IsIsonormal.malliavinDeriv_eq_of_mem_malliavinGraph`: the graph is the graph of
-  `malliavinDeriv`.
+* `TauCeti.IsIsonormal.mem_malliavinGraph_iff`: the graph is the graph of `malliavinDeriv` on
+  `𝔻^{1,2}`.
 * `TauCeti.IsIsonormal.malliavinDeriv_add`, `TauCeti.IsIsonormal.malliavinDeriv_smul`: the
   derivative is linear on `𝔻^{1,2}`; `TauCeti.malliavinDeriv_of_notMem`: it is `0` outside.
 * `TauCeti.IsIsonormal.malliavinDeriv_cylinder`: a smooth cylinder functional lies in `𝔻^{1,2}`
@@ -221,6 +221,13 @@ theorem malliavinDeriv_eq_of_mem_malliavinGraph (hW : IsIsonormal W P) {F : Lp �
   refine (Submodule.existsUnique_from_graph ?_ hF).unique hD h
   rintro ⟨F', G'⟩ hx rfl
   exact hW.malliavinGraph_closable hx
+
+/-- Membership in the graph of the Malliavin derivative: `(F, G)` lies in it exactly when
+`F ∈ 𝔻^{1,2}` and `malliavinDeriv W P F = G`. -/
+theorem mem_malliavinGraph_iff (hW : IsIsonormal W P) {F : Lp ℝ 2 P} {G : Lp H 2 P} :
+    (F, G) ∈ malliavinGraph W P ↔ F ∈ sobolev12 W P ∧ malliavinDeriv W P F = G :=
+  ⟨fun h ↦ ⟨mem_sobolev12_iff_exists.2 ⟨G, h⟩, hW.malliavinDeriv_eq_of_mem_malliavinGraph h⟩,
+    fun ⟨hF, hG⟩ ↦ hG ▸ mem_malliavinGraph_malliavinDeriv hF⟩
 
 /-- The Malliavin derivative of `0` is `0`. -/
 theorem malliavinDeriv_zero (hW : IsIsonormal W P) : malliavinDeriv W P 0 = 0 :=
