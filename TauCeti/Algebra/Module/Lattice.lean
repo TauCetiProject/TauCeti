@@ -68,6 +68,8 @@ of `L`.
 * `Submodule.isFullLattice_comap_of_isLocalization`: pullback of a full lattice along an injective
   linear map over a localization of a Noetherian commutative ring.
 * `Submodule.isFullLattice_comap`: the specialization to the total ring of fractions.
+* `Submodule.isFullLattice_comap_single`, `Submodule.isFullLattice_map_proj`: a full lattice in
+  `ι → A` meets each coordinate line, and projects onto each coordinate, in a full lattice.
 * `Module.Finite.of_isFullLattice`: a module containing a full lattice is finite.
 * `Submodule.finrank_eq_finrank`: a full lattice and its ambient space have the
   same finrank.
@@ -614,6 +616,11 @@ theorem isFullLattice_map_iff (S : Submodule R V) (f : V ≃ₗ[A] W) :
     let := h
     exact isFullLattice_map S f.toLinearMap f.surjective
 
+/-- A full lattice in `ι → A` projects onto a full lattice in each coordinate. -/
+instance isFullLattice_map_proj {ι : Type*} (L : Submodule R (ι → A)) [L.IsFullLattice A]
+    (i : ι) : (L.map ((LinearMap.proj i : (ι → A) →ₗ[A] A).restrictScalars R)).IsFullLattice A :=
+  isFullLattice_map L _ (LinearMap.proj_surjective i)
+
 end Map
 
 section Pointwise
@@ -709,6 +716,12 @@ theorem isFullLattice_comap [IsFractionRing R A] [IsNoetherianRing R]
     (S : Submodule R V) [S.IsFullLattice A] (f : W →ₗ[A] V) (hf : Function.Injective f) :
     (S.comap (f.restrictScalars R)).IsFullLattice A :=
   isFullLattice_comap_of_isLocalization (nonZeroDivisors R) S f hf
+
+/-- A full lattice in `ι → A` meets each coordinate line in a full lattice. -/
+instance isFullLattice_comap_single [IsFractionRing R A] [IsNoetherianRing R] {ι : Type*}
+    [DecidableEq ι] (L : Submodule R (ι → A)) [L.IsFullLattice A] (i : ι) :
+    (L.comap ((LinearMap.single A (fun _ : ι ↦ A) i).restrictScalars R)).IsFullLattice A :=
+  isFullLattice_comap L _ (Pi.single_injective (M := fun _ : ι ↦ A) i)
 
 end Comap
 
