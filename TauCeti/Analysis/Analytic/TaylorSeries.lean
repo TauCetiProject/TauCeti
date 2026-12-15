@@ -450,7 +450,7 @@ theorem taylorSeries_comp {F φ : 𝕜 → 𝕜} (hF : AnalyticAt 𝕜 F (φ a))
     funext z
     simpa [u, c, D, Finset.sum_apply, mul_comm] using
       (sum_add_pow_sub_smul_iterate_dslope F b (φ z) (n + 1)).symm
-  have hD : AnalyticAt 𝕜 (D ∘ φ) a := (hF.iterate_dslope (n + 1)).comp hφ
+  have hD : AnalyticAt 𝕜 (D ∘ φ) a := (hF.iterate_dslope b (n + 1)).comp hφ
   have hL : taylorSeries (F ∘ φ) a =
       ∑ j ∈ range (n + 1), PowerSeries.C (c j) * ψ ^ j + ψ ^ (n + 1) * taylorSeries (D ∘ φ) a := by
     rw [hFφ, taylorSeries_add (Finset.analyticAt_sum _ fun j _ ↦ analyticAt_const.mul (hu.pow j))

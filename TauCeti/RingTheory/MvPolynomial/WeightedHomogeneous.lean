@@ -804,7 +804,7 @@ theorem IsWeightedHomogeneous.eq_C_coeff_zero {φ : MvPolynomial σ R}
   split_ifs with hd
   · rw [hd]
   by_contra hcoeff
-  obtain ⟨i, hi⟩ := Finsupp.ne_iff.1 (Ne.symm hd)
+  obtain ⟨i, hi⟩ := Finsupp.ne_iff.1 hd
   have := Finsupp.le_weight_of_ne_zero (fun j ↦ (hw j).le) hi
   rw [hφ hcoeff] at this
   exact (hw i).not_ge this

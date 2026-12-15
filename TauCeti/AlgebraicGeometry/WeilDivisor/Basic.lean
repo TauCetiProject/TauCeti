@@ -212,7 +212,7 @@ the fibre of `f` above `y`. -/
 lemma coeff_pushforward [DecidableEq Y] (f : X → Y) (D : WeilDivisor X) (y : Y) :
     coeff (pushforward f D) y = ∑ x ∈ D.support with f x = y, coeff D x := by
   simp [coeff, pushforward_apply, Finsupp.mapDomain, Finsupp.sum, Finsupp.single_apply,
-    Finset.sum_filter]
+    eq_comm (a := y), Finset.sum_filter]
 
 /-- Pushing a formal divisor forward along an injective map preserves the coefficient
 at the image of each point. -/

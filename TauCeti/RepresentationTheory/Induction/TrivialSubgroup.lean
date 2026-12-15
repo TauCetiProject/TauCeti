@@ -510,7 +510,7 @@ theorem indBotEquivFinsupp_ρ_apply (X : Type u) [AddCommGroup X] [Module k X] (
       (IndV.mk (⊥ : Subgroup G).subtype (Representation.trivial k (⊥ : Subgroup G) X) h' x) (h * g)
   rw [Representation.ind_mk, indBotEquivFinsupp_mk, indBotEquivFinsupp_mk, Finsupp.single_apply,
     Finsupp.single_apply]
-  simp only [mul_inv_eq_iff_eq_mul]
+  simp only [eq_mul_inv_iff_mul_eq]
 
 /-- For any group, `k[G]` is induced from the trivial subgroup: `Ind_⊥^G k ≅ k[G ⧸ ⊥] ≅ k[G]`. -/
 def indBotIsoLeftRegular : indBot k G k ≅ leftRegular k G :=

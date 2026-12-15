@@ -197,7 +197,7 @@ theorem isWeylInvariant_sum_single_smul [Fintype P.weylGroup] (x : M) :
   refine (isWeylInvariant_iff P _).mpr fun v y ↦ ?_
   simp only [AddMonoidAlgebra.coeff_sum, sum_apply, AddMonoidAlgebra.coeff_single,
     Finsupp.single_apply]
-  exact Fintype.sum_equiv (Equiv.mulLeft v⁻¹) _ _ fun w ↦ by simp [mul_smul, inv_smul_eq_iff]
+  exact Fintype.sum_equiv (Equiv.mulLeft v⁻¹) _ _ fun w ↦ by simp [mul_smul, eq_inv_smul_iff]
 
 end RootPairing
 

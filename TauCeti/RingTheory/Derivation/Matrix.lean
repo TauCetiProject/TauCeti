@@ -373,7 +373,7 @@ theorem basis_repr_apply {ι : Type*} [Fintype ι] (b : Module.Basis ι A S) (x 
   rw [map_sum, map_sum, sum_apply]
   simp only [hsmul, map_add, LinearEquiv.map_smul, Module.Basis.repr_self, add_apply,
     smul_apply, smul_eq_mul, Finsupp.single_apply, mul_ite, mul_one, mul_zero,
-    Finset.sum_add_distrib, Finset.sum_ite_eq', Finset.mem_univ, ite_true]
+    Finset.sum_add_distrib, Finset.sum_ite_eq, Finset.mem_univ, ite_true]
   rw [add_comm]
 
 /-- In a basis `b`, the entrywise derivative of the matrix of multiplication by `s` is the matrix

@@ -285,6 +285,7 @@ theorem exists_coordinates [Algebra.FormallyEtale K (ResidueField Q)]
   choose x hx𝔪 hxb using hlift
   have hδ (k i : ι) : residue Q (b.repr (D K Q (x k)) i) = if k = i then 1 else 0 := by
     rw [← hrepr, hxb, bκ.repr_self, Finsupp.single_apply]
+    exact if_congr eq_comm rfl rfl
   -- The differentials `dxᵢ` reduce to the basis of the fibre, so they form a basis.
   obtain ⟨b', hb'⟩ := IsLocalRing.exists_basis_of_linearIndependent_residue_coord b rfl
     (v := fun k ↦ D K Q (x k)) <| by
@@ -361,7 +362,7 @@ theorem exists_minimal_presentation [Finite σ] (b : Basis ι Q Ω[Q⁄K]) {x : 
   -- The coordinate derivations and the gradient.
   set δ : ι → Derivation K Q Q := fun i ↦ (b.coord i).compDer (D K Q)
   have hD (i j : ι) : δ i (x j) = if i = j then 1 else 0 := by
-    simp [δ, ← hb, Finsupp.single_apply, eq_comm]
+    simp [δ, ← hb, Finsupp.single_apply]
   set grad : Q → ι → ResidueField Q := fun a i ↦ residue Q (δ i a)
   have hg𝔪 (s : σ) : g s ∈ maximalIdeal Q :=
     le_maximalIdeal (RingHom.ker_ne_top π) (hg ▸ Ideal.subset_span ⟨s, rfl⟩)

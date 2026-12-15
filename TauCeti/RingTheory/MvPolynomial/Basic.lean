@@ -142,7 +142,7 @@ theorem coeff_sumElim_rename_inl_mul_rename_inr {σ τ R : Type*} [CommSemiring 
   | monomial t c' =>
   rw [rename_monomial, rename_monomial, monomial_mul_monomial, ← Finsupp.sumElim_eq_add,
     coeff_monomial, coeff_monomial, coeff_monomial]
-  have hinj : s.sumElim t = a.sumElim b ↔ s = a ∧ t = b :=
+  have hinj : a.sumElim b = s.sumElim t ↔ a = s ∧ b = t :=
     Finsupp.sumFinsuppEquivProdFinsupp.symm.injective.eq_iff.trans Prod.mk_inj
   simp only [hinj, ite_and]
   split_ifs <;> simp

@@ -199,7 +199,7 @@ theorem finset_eq_of_forall_sum_apply_eq {s t : Finset (G →* M)}
     exact funext fun g ↦ by simpa only [Finset.sum_apply] using h g
   ext a
   have ha := DFunLike.congr_fun key a
-  simp only [sum_apply, Finsupp.single_apply, Finset.sum_ite_eq'] at ha
+  simp only [sum_apply, Finsupp.single_apply, Finset.sum_ite_eq] at ha
   split_ifs at ha with hs ht ht <;> simp_all
 
 end MonoidHom

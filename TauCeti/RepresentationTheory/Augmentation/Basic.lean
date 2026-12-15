@@ -321,7 +321,7 @@ variable {k X}
 @[simp]
 theorem coeff_permutationSum (x : X) : (permutationSum k X).coeff x = 1 := by
   classical
-  simp [permutationSum, MonoidAlgebra.coeff_single, Finsupp.single_apply, Finset.sum_ite_eq']
+  simp [permutationSum, MonoidAlgebra.coeff_single, Finsupp.single_apply]
 
 /-- The augmentation of the sum of the standard basis is the cardinality of the index type.
 
@@ -464,7 +464,7 @@ theorem finrank_augmentationSubrepresentation :
   let d (x : {x : X // x ≠ x₀}) : MonoidAlgebra k X :=
     MonoidAlgebra.single x.val 1 - MonoidAlgebra.single x₀ 1
   have hcoord (i j : {x : X // x ≠ x₀}) :
-      (d j).coeff i.val = if j = i then 1 else 0 := by
+      (d j).coeff i.val = if i = j then 1 else 0 := by
     simp [d, Finsupp.single_apply, Ne.symm i.property, Subtype.val_inj]
   have hind : LinearIndependent k d := by
     refine linearIndependent_iff'.mpr fun s c hc i hi => ?_

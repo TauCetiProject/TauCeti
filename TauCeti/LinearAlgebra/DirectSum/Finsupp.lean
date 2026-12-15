@@ -308,7 +308,7 @@ theorem domLCongr_trans_finsuppTensorFinsupp'_symm_comp_eq_rTensor_add_map {ι :
   refine Φ.symm.injective (Finsupp.ext fun j ↦ ?_)
   obtain ⟨⟨p', q'⟩, rfl⟩ := e.symm.surjective j
   simp [Φ, hd, finsuppTensorFinsupp'_symm_single_eq_tmul_single_one, Finsupp.single_apply,
-    finsuppTensorFinsupp'_apply_apply, Finsupp.domLCongr_apply, add_comm]
+    finsuppTensorFinsupp'_apply_apply, Finsupp.domLCongr_apply, add_comm, eq_comm]
 
 /-- **An endomorphism with split coefficients is `dA ⊗ 1 + 1 ⊗ dB`.** Let `e : ι ≃ α × β`. If the
 coefficient of `(p', q')` in the image under `d` of the basis vector `(p, q)` is the coefficient of

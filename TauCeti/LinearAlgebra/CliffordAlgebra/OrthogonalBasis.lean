@@ -562,8 +562,7 @@ theorem scalarTrace_reverse_basis_mul (hb : (QuadraticMap.associated Q).IsOrtho�
     (f₂ := (∏ i ∈ s, Q (b i)) • (basis Q b).coord s) fun t ↦ ?_) x
   simp only [LinearMap.comp_apply, LinearMap.mulLeft_apply, LinearMap.smul_apply,
     Module.Basis.coord_apply, Module.Basis.repr_self, smul_eq_mul,
-    scalarTrace_reverse_basis_mul_basis hb, Finsupp.single_apply, mul_ite, mul_one, mul_zero,
-    eq_comm]
+    scalarTrace_reverse_basis_mul_basis hb, Finsupp.single_apply, mul_ite, mul_one, mul_zero]
 
 /-- **The trace pairing in coordinates**: for an orthogonal basis `b`,
 `τ (reverse x * y) = ∑ₛ xₛ * ((∏ i ∈ s, Q (b i)) * yₛ)`, the sum running over the support of the

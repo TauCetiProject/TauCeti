@@ -168,7 +168,7 @@ theorem repr_finsetSum_smul_self_apply (b : Basis ι R M) (S : Finset ι) (f : �
     (hf : i ∉ S → f i = 0) : b.repr (∑ j ∈ S, f j • b j) i = f i := by
   classical
   simp only [map_sum, map_smul, repr_self, sum_apply, smul_apply,
-    Finsupp.single_apply, smul_eq_mul, mul_ite, mul_one, mul_zero, Finset.sum_ite_eq']
+    Finsupp.single_apply, smul_eq_mul, mul_ite, mul_one, mul_zero, Finset.sum_ite_eq]
   split_ifs with hi
   · rfl
   · exact (hf hi).symm

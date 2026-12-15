@@ -123,7 +123,7 @@ number of indices `t ∈ s` with `f t = a`. -/
 theorem sum_single_one_apply {α ι R : Type*} [AddCommMonoidWithOne R] [DecidableEq α]
     (s : Finset ι) (f : ι → α) (a : α) :
     (∑ t ∈ s, single (f t) (1 : R)) a = #{t ∈ s | f t = a} := by
-  simp [single_apply]
+  simp [single_apply, eq_comm]
 
 /-- The letter counts of a family with values in `F` on `s` sum, over `F`, to the number of
 indices in `s`. -/
@@ -169,7 +169,7 @@ namespace Multiset
 theorem toFinsupp_replicate {α : Type*} [DecidableEq α] (k : ℕ) (i : α) :
     toFinsupp (replicate k i) = Finsupp.single i k := by
   ext a
-  rw [toFinsupp_apply, count_replicate, Finsupp.single_apply]
+  simp only [toFinsupp_apply, count_replicate, Finsupp.single_apply, eq_comm]
 
 /-- The product over the support that assigns weight `a` to multiplicity one and zero to
 higher multiplicities is `a ^ s.card` when `s` has no duplicates and zero otherwise. -/

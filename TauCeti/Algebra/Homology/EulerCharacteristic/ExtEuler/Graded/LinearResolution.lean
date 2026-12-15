@@ -107,7 +107,7 @@ theorem IsLinear.coeff_gradedExtEuler_neg_natCast
   rw [Finset.sum_eq_single n]
   · simp
   · intro m _ hmn
-    simp [hmn]
+    simp [Ne.symm hmn]
   · intro hn
     exact (hn (Finset.mem_range.mpr (by omega))).elim
 

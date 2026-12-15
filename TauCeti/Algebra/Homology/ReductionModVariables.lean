@@ -166,7 +166,7 @@ private theorem exists_sub_apply_mem_pow_idealOfVars
   let y : ι →₀ MvPolynomial σ R := ∑ e ∈ E, (u' e).mapRange (monomial e) (map_zero _)
   have hy (e : σ →₀ ℕ) (i : ι) : (y i).coeff e = if e ∈ E then u' e i else 0 := by
     simp only [y, sum_apply, Finsupp.mapRange_apply, coeff_sum, coeff_monomial]
-    rw [Finset.sum_ite_eq']
+    rw [Finset.sum_ite_eq]
   have hyk (i : ι) : y i ∈ idealOfVars σ R ^ k := by
     rw [mem_pow_idealOfVars_iff]
     intro e he

@@ -167,7 +167,7 @@ theorem exists_basis_kaehlerDifferential_quotient {κ₁ κ₂ : Type*}
     rw [Derivation.liftKaehlerDifferential_comp_D, ← Ideal.Quotient.mkₐ_eq_mk K]
     simp only [δ]
     rw [Derivation.liftOfSurjective_apply]
-    simp [← hb, Finsupp.single_apply]
+    simp [← hb, Finsupp.single_apply, eq_comm]
   have hli : LinearIndependent (P ⧸ J) v := by
     rw [linearIndependent_iff']
     intro s c hc j hj
@@ -215,7 +215,7 @@ theorem _root_.Module.Basis.mem_span_range_sq_of_D_mem {ι : Type*} {x : ι → 
     simp only [Finsupp.sum, map_sum, Derivation.leibniz, ← hb, map_add, map_smul,
       Module.Basis.repr_self, Finsupp.smul_single, smul_eq_mul, mul_one, Finset.sum_add_distrib,
       FunLike.coe_add, FunLike.coe_sum, FunLike.coe_smul, Pi.add_apply, Finset.sum_apply,
-      Finsupp.single_apply, Finset.sum_ite_eq', Finsupp.mem_support_iff, ne_eq, hj,
+      Finsupp.single_apply, Finset.sum_ite_eq, Finsupp.mem_support_iff, ne_eq, hj,
       not_false_eq_true, ↓reduceIte, Pi.smul_apply] at h
     exact (I.add_mem_iff_left (Ideal.sum_mem _ fun i _ ↦ I.mul_mem_right _ (hx i))).mp h
   rw [sq]

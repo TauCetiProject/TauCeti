@@ -94,14 +94,15 @@ private theorem weight_eq_ite (r : ℕ) (a : Fin (r + 1)) (i : Fin r) :
       toGL_pointsMulEquiv_diagonalTorusPoints, Matrix.SpecialLinearGroup.toGL_diag2nUnit]
     congr 1; funext a; rw [torusCharacter_diagonalTorusWeight, torusCharacter_def]
     have hcoord (j : Fin r) : SplitTorus.pointsMulEquiv q (ULift.up j) =
-        u ^ (if j = i then (1 : ℤ) else 0) := by
+        u ^ (if i = j then (1 : ℤ) else 0) := by
       rw [SplitTorus.pointsMulEquiv_eq_freeAbelianCharEquiv, freeAbelianCharEquiv_apply,
         DiagonalizableGroup.pointsMulEquiv_cocharPoints, MulEquiv.apply_symm_apply,
         zpowersHom_apply, toAdd_ofAdd, zpow_one]
       congr 1; simp only [ψ, AddMonoidHom.coe_toMultiplicative, Function.comp_apply, toAdd_ofAdd,
         FunLike.evalAddMonoidHom_apply, Finsupp.single_apply, ULift.up.injEq]
     simp_rw [hcoord, ← zpow_mul]
-    rw [Finset.prod_eq_single i (fun j _ hji ↦ by simp [hji]) fun h ↦ absurd (Finset.mem_univ i) h]
+    rw [Finset.prod_eq_single i (fun j _ hji ↦ by simp [Ne.symm hji])
+      fun h ↦ absurd (Finset.mem_univ i) h]
     simp only [↓reduceIte, one_mul]; rw [weight_eq_ite]; split_ifs <;> simp
   exact fun a b ↦ congr_fun (congr_fun (congrArg (Units.val : GL (Fin (r + 1)) A → _) hGL) a) b
 

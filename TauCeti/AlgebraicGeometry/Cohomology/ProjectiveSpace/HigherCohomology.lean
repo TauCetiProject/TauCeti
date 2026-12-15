@@ -373,7 +373,7 @@ private lemma chartSectionsHom_injective {S : Finset κ} (hS : S.Nonempty) :
         rw [coe_numeratorExponent (mem_chartExponents.mp (hmem e he)).2 (hj e he),
           coe_numeratorExponent (mem_chartExponents.mp (hmem e₀ he₀)).2 (hj e₀ he₀)] at this
         omega
-      simp [MvPolynomial.coeff_monomial, hD]
+      simp [MvPolynomial.coeff_monomial, hD.symm]
     · exact fun h ↦ (h he₀).elim
   · simpa using he₀
 

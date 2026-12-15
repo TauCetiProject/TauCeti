@@ -264,7 +264,7 @@ theorem range_eq_span_range_smul_of_toMatrix_eq [Finite ι] (b' : Basis ι' R M'
   have hsel (j : κ) : f (b' (e' j)) = a j • b (e j) := by
     classical
     refine b.ext_elem fun i ↦ ?_
-    simp [hrepr, Finsupp.single_apply, e'.injective.eq_iff, and_comm, ite_and]
+    simp [hrepr, Finsupp.single_apply, e'.injective.eq_iff, and_comm, ite_and, @eq_comm _ i]
   have hoff (l : ι') (hl : l ∉ Set.range e') : f (b' l) = 0 := by
     refine b.ext_elem fun i ↦ ?_
     rw [hrepr, map_zero, FunLike.coe_zero, Pi.zero_apply]

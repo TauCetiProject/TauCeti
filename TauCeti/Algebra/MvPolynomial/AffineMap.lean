@@ -159,13 +159,13 @@ theorem exists_toMvPolynomial_eq_of_totalDegree_le_one {p : MvPolynomial σ R}
   by_cases hdeg : m.degree ≤ 1
   · rcases Nat.le_one_iff_eq_zero_or_eq_one.mp hdeg with h0 | h1
     · rw [(Finsupp.degree_eq_zero_iff m).mp h0]
-      simp
+      simp [eq_comm (a := (0 : σ →₀ ℕ))]
     · obtain ⟨k, rfl⟩ := (Finsupp.sum_eq_one_iff m).mp h1
-      simp [eq_comm (a := (0 : σ →₀ ℕ)), Finsupp.single_left_inj one_ne_zero]
+      simp [Finsupp.single_left_inj one_ne_zero]
   · have hm0 : m ≠ 0 := by rintro rfl; simp at hdeg
-    have hmj (j : σ) : Finsupp.single j 1 ≠ m := by rintro rfl; simp at hdeg
+    have hmj (j : σ) : m ≠ Finsupp.single j 1 := by rintro rfl; simp at hdeg
     rw [coeff_eq_zero_of_totalDegree_lt (hp.trans_lt (not_le.mp hdeg))]
-    simp [hmj, Ne.symm hm0]
+    simp [hmj, hm0]
 
 /-- The polynomials of affine functionals are exactly the polynomials of total degree at most
 one. -/

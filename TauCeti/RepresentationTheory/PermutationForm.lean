@@ -142,7 +142,8 @@ theorem permutationForm_isRefl : (permutationForm k X).IsRefl :=
 theorem permutationForm_single_single (x y : X) [Decidable (x = y)] (a b : k) :
     permutationForm k X (MonoidAlgebra.single x a) (MonoidAlgebra.single y b) =
       if x = y then a * b else 0 := by
-  simp [Finsupp.single_apply]
+  classical
+  simp [Finsupp.single_apply, eq_comm]
 
 /-- An element pairing to zero with everything on the right is zero: it is enough to pair it with
 the standard basis vectors. -/

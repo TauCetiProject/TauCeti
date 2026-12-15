@@ -210,7 +210,7 @@ theorem coeff_sum_monomial_fin {R : Type*} [Semiring R] {n : ℕ} (c : Fin n →
   · rw [Finset.sum_eq_single (⟨j, hj⟩ : Fin n)]
     · simp
     · intro b _ hb
-      exact ite_eq_right (fun e ↦ hb (Fin.ext e))
+      exact ite_eq_right (fun e ↦ hb (Fin.ext e.symm))
     · simp
   · exact Finset.sum_eq_zero fun i _ ↦ ite_eq_right (by have := i.isLt; omega)
 

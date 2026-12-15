@@ -157,7 +157,7 @@ theorem weights_map_apply [Fintype X] [DecidableEq Y]
     (f : X → Y) (x : StdSimplex R X) (y : Y) :
     (x.map f).weights y = ∑ i with f i = y, x.weights i := by
   simp [weights_map, Finsupp.mapDomain_fintype, Finsupp.single_apply,
-    Finset.sum_filter]
+    Finset.sum_filter, eq_comm]
 
 /-- Along an injective map, the weight at the image of a point is the weight at that point. -/
 theorem weights_map_apply_of_injective {f : X → Y} (hf : f.Injective) (x : StdSimplex R X)

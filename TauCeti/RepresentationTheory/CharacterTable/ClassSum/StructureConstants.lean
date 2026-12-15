@@ -93,7 +93,7 @@ theorem classSum_mul (k : Type*) [Semiring k] (Cᵢ Cⱼ : ConjClasses G) :
     Finsupp.single_apply]
   rw [Finset.sum_eq_single (ConjClasses.mk g)]
   · rw [ite_eq_left rfl, mul_one, structureConstant_mk]
-    simpa only [Finset.sum_product] using
+    simpa only [Finset.sum_product, @eq_comm _ g] using
       (Finset.sum_boole (R := k)
         (fun p : Cᵢ.carrier × Cⱼ.carrier => (p.1.val : G) * p.2.val = g)
         (Finset.univ ×ˢ Finset.univ))

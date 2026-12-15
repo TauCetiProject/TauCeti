@@ -154,7 +154,7 @@ theorem weight_eq_sum_single (h : μ.rowLen 0 ≤ 1) (T : BoundedSSYT N μ) :
     Finset.card_image_of_injective _ (fun i j hij => Fin.val_injective (congrArg Prod.fst hij)),
     card_filter_colEntry, sum_apply]
   simp only [Finsupp.single_apply]
-  rw [Finset.sum_ite_eq' (colFinset T) y fun _ => 1]
+  rw [Finset.sum_ite_eq (colFinset T) y fun _ => 1]
 
 /-! ### Recovering a one-column tableau from its letters -/
 

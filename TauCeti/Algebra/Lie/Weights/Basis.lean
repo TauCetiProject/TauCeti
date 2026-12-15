@@ -208,6 +208,6 @@ theorem coe_support_formalCharacter_of_weight_basis [Finite ι] :
   ext χ
   rw [b.formalCharacter_eq_sum_single_of_weight_basis hb]
   simp [AddMonoidAlgebra.coeff_sum, AddMonoidAlgebra.coeff_single, Finsupp.single_apply,
-    Finset.filter_eq_empty_iff]
+    Finset.filter_eq_empty_iff, eq_comm (a := χ)]
 
 end Module.Basis

@@ -95,7 +95,9 @@ theorem subgroupCharSum_mul_subgroupCharSum_coeff (A B : Subgroup G) [Fintype A]
     obtain ⟨a₀, ha₀, b₀, hb₀, rfl⟩ := Set.mem_mul.1 hg
     rw [← Subgroup.card_filter_mul_eq_natCard_inf ⟨a₀, ha₀⟩ ⟨b₀, hb₀⟩, ← Finset.sum_const,
       Finset.sum_filter]
-    exact Finset.sum_congr rfl fun p _ ↦ by split_ifs with hp <;> simp [hp]
+    exact Finset.sum_congr rfl fun p _ ↦ by
+      rw [@eq_comm _ (a₀ * b₀)]
+      split_ifs with hp <;> simp [hp]
   · exact Finset.sum_eq_zero fun p _ ↦ ite_eq_right_iff.2 fun hp ↦
       absurd (hp ▸ Set.mul_mem_mul p.1.property p.2.property) hg
 

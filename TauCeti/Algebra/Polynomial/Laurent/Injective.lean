@@ -40,7 +40,6 @@ theorem coeff_pow_T_add_C_mul_T_neg_add_C_of_le (r s : R) (n : ℕ) (k : ℤ)
   | zero =>
       simp only [pow_zero, AddMonoidAlgebra.one_def, AddMonoidAlgebra.coeff_single,
         Finsupp.single_apply, Nat.cast_zero]
-      simp [eq_comm]
   | succ n ih =>
       rw [pow_succ', add_mul, add_mul, mul_assoc]
       simp only [AddMonoidAlgebra.coeff_add, add_apply, T_mul, coeff_mul_T,

@@ -126,10 +126,10 @@ theorem hasseDeriv_coeff (d m : σ →₀ ℕ) (P : MvPolynomial σ R) :
       simp only [add_tsub_cancel_right, ↓reduceIte]
       exact congrArg (fun c : ℕ ↦ (c : R) * a)
         (Finsupp.prod_congr fun j _ ↦ by rw [add_apply])
-    · rw [ite_eq_right h, mul_zero, ite_eq_right_iff]
+    · rw [ite_eq_right (Ne.symm h), mul_zero, ite_eq_right_iff]
       intro h'
       by_cases hdn : d ≤ n
-      · exact absurd ((tsub_eq_iff_eq_add_of_le hdn).1 h') h
+      · exact absurd ((tsub_eq_iff_eq_add_of_le hdn).1 h'.symm) h
       · simp [prod_choose_eq_zero_iff.2 hdn]
   | add p q hp hq => simp [hp, hq, mul_add]
 

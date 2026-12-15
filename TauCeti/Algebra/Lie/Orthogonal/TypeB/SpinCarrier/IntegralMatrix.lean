@@ -226,7 +226,7 @@ theorem lie_rootIntMatrix_inl_inr (i : Fin (n + 1)) :
   by_cases h : a = b
   · subst b
     simp only [↓reduceIte, mul_one]
-  · simp only [h, Ne.symm h, ↓reduceIte, mul_zero]
+  · simp only [h, ↓reduceIte, mul_zero]
 
 -- Compute the endpoint identities over ℚ, then restrict to the invariant lattice before
 -- reducing coefficients. In particular no division by two occurs in the value ring.

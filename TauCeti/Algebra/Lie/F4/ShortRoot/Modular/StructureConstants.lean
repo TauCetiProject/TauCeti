@@ -121,7 +121,7 @@ private theorem coroot_coordinate (α : Fin 48) (i : Fin 26) :
       simpa only [map_sum, map_smul, FunLike.coe_sum, Finset.sum_apply,
         smul_apply, f4ModularSimpleCoroot_eq_basis, Module.Basis.repr_self,
         Finsupp.single_apply, Sum.inr.injEq, Equiv.apply_eq_iff_eq, smul_eq_mul,
-        mul_ite, mul_one, mul_zero, Finset.sum_ite_eq', Finset.mem_univ, ite_true] using hsum
+        mul_ite, mul_one, mul_zero, Finset.sum_ite_eq, Finset.mem_univ, ite_true] using hsum
     simp only [f4ShortRootBasisCoordinate_symm_inr, hcoord]
     fin_cases k <;> simp
 
@@ -198,7 +198,7 @@ private theorem f4ShortRootBracketMatrix_cartan_root (k : Fin 2) (β : F4ShortRo
       (coe_f4ShortRootLieIdealBasis_symm_inl β)
   rw [← hv, ← f4ShortRootLieIdealBasis_repr_apply, Module.Basis.repr_self]
   rw [f4SimplyConnectedRootDatum_pairing, f4Coroot_castAdd, dotProduct_single_one]
-  fin_cases k <;> simp [Finsupp.single_apply, eq_comm]
+  fin_cases k <;> simp [Finsupp.single_apply]
 
 /-- In characteristic two the root--Cartan entries equal the Cartan--root entries. -/
 private theorem f4ShortRootBracketMatrix_root_cartan (α : F4ShortRootIndex) (k : Fin 2)

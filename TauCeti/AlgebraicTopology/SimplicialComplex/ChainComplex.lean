@@ -188,7 +188,7 @@ theorem boundary_single_eq_zero_iff {n : ℕ}
   refine ⟨fun h ↦ ?_, fun h ↦ by rw [h, single_zero, map_zero]⟩
   have h0 := congrArg (fun z ↦ z (c.face 0)) h
   simpa only [boundary_single, sum_apply, smul_apply, single_apply,
-    c.face_injective.eq_iff, smul_ite, smul_zero, Finset.sum_ite_eq', Finset.mem_univ, ite_true,
+    c.face_injective.eq_iff, smul_ite, smul_zero, Finset.sum_ite_eq, Finset.mem_univ, ite_true,
     Fin.val_zero, pow_zero, one_smul, FunLike.coe_zero, Pi.zero_apply] using h0
 
 variable {R} in

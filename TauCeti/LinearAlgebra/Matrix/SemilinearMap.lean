@@ -68,6 +68,6 @@ theorem twistedNorm_toMatrix_eq_diagonal [DecidableEq ι] {r : ℕ} {d : ι → 
   ext j i
   rw [← repr_iterate_eq_twistedNorm, he, map_smul, smul_apply, e.repr_self,
     Matrix.diagonal_apply, Finsupp.single_apply, smul_eq_mul]
-  split_ifs with h₁ h₂ h₂ <;> simp_all
+  split_ifs <;> simp_all
 
 end LinearMap

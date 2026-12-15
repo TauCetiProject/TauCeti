@@ -114,7 +114,7 @@ theorem charpoly_lmapDomain_of_forall_sameCycle (π : Perm α) {x : α}
       · intro i hi hij
         refine ite_eq_right_iff.mpr fun h ↦ (hij ?_).elim
         exact Function.iterate_injOn_Iio_minimalPeriod (by simpa [hn] using hi)
-          (by simpa [hn] using hj) h
+          (by simpa [hn] using hj) h.symm
     · exact coeff_eq_zero_of_natDegree_lt (hq.trans_le hj)
   -- The characteristic polynomial and `X ^ n - 1` are monic of degree `n`, and both annihilate
   -- the map, so their difference is such a polynomial.

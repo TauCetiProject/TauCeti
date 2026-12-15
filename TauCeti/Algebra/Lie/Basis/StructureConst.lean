@@ -202,7 +202,7 @@ theorem exists_mul_repr_rightNormedBracket_self_eq_intCast
   classical
   induction w generalizing l with
   | nil =>
-    refine ⟨if i = l then 1 else 0, ?_, ?_⟩
+    refine ⟨if l = i then 1 else 0, ?_, ?_⟩
     · simp [repr_self, Finsupp.single_apply, apply_ite (Int.cast : ℤ → R)]
     · split_ifs <;> simp
   | cons j w ih =>

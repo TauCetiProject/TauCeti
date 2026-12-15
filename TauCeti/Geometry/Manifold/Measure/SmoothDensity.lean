@@ -204,11 +204,11 @@ theorem HasSmoothPositiveDensity.comap_subtypeVal [IsManifold 𝓘(ℝ, E) ∞ M
     (U : TopologicalSpace.Opens M) :
     HasSmoothPositiveDensity E (μ.comap (Subtype.val : U → M)) := by
   intro e he
-  obtain ⟨ρ, hρ, hρpos, hint⟩ := hμ _ (e.lift_openEmbedding_mem_maximalAtlas he)
+  obtain ⟨ρ, hρ, hρpos, hint⟩ := hμ _ (e.liftOpenEmbedding_mem_maximalAtlas he)
   refine ⟨ρ, hρ, hρpos, fun f hf hfc hfs ↦ ?_⟩
   -- Extend `f` by zero to `M`; its support lies in the source of the extended chart.
   set g : M → ℂ := Subtype.val.extend f 0
-  have hgs : tsupport g ⊆ (e.lift_openEmbedding U.isOpenEmbedding').source := by
+  have hgs : tsupport g ⊆ (e.liftOpenEmbedding U.isOpenEmbedding').source := by
     rw [hfc.tsupport_extend_zero continuous_subtypeVal Subtype.val_injective]
     exact image_mono hfs
   have hg0 : ∀ x ∉ (U : Set M), g x = 0 := fun x hx ↦
@@ -217,11 +217,11 @@ theorem HasSmoothPositiveDensity.comap_subtypeVal [IsManifold 𝓘(ℝ, E) ∞ M
         simp only [g, Subtype.val_injective.extend_apply]
     _ = ∫ x, g x ∂μ := (integral_eq_subtype_comap_of_ae_eq_zero U.isOpen.measurableSet
         (ae_restrict_of_forall_mem U.isOpen.measurableSet.compl hg0)).symm
-    _ = ∫ y in e.target, (ρ y : ℂ) * g ((e.lift_openEmbedding U.isOpenEmbedding').symm y) :=
+    _ = ∫ y in e.target, (ρ y : ℂ) * g ((e.liftOpenEmbedding U.isOpenEmbedding').symm y) :=
         hint g (hfc.continuous_extend_zero U.isOpen hf) (hfc.extend_zero continuous_subtypeVal)
           hgs
     _ = ∫ y in e.target, (ρ y : ℂ) * f (e.symm y) := by
-        simp only [g, OpenPartialHomeomorph.lift_openEmbedding_symm, Function.comp_apply,
+        simp only [g, OpenPartialHomeomorph.liftOpenEmbedding_symm, Function.comp_apply,
           Subtype.val_injective.extend_apply]
 
 /-! ### Densities read in a chart -/

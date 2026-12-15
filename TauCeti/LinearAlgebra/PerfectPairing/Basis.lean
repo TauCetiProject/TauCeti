@@ -112,7 +112,7 @@ theorem toMatrix_dualBasis_eq_transpose_toMatrix₂ (b : Basis ι R M) (c : Basi
 theorem toMatrix₂_dualBasis_map_symm (e : Basis ι R N) (b : M ≃ₗ[R] (N →ₗ[R] R)) :
     LinearMap.toMatrix₂ (e.dualBasis.map b.symm) e b.toLinearMap = 1 := by
   ext m r
-  simp [LinearMap.toMatrix₂_apply, Matrix.one_apply, Finsupp.single_apply, eq_comm]
+  simp [LinearMap.toMatrix₂_apply, Matrix.one_apply, Finsupp.single_apply]
 
 /-- If `f : M →ₗ[R] M` and `g : N →ₗ[R] N` satisfy
 `b (f (w m)) (g (e l)) = r • b (w m) (e l)` on the dual basis `w = e.dualBasis.map b.symm` and `e`
@@ -175,7 +175,7 @@ noncomputable def leftDualBasis (e : Basis ι R N) : Basis ι R M :=
 @[simp]
 theorem apply_leftDualBasis (e : Basis ι R N) (i j : ι) :
     p (p.leftDualBasis e i) (e j) = if j = i then 1 else 0 := by
-  simp [leftDualBasis, Finsupp.single_apply]
+  simp [leftDualBasis, Finsupp.single_apply, eq_comm]
 
 /-- The left dual basis is the only family `f` of `M` with `p (f i) (e j) = δ_ij`. -/
 theorem eq_leftDualBasis_iff (e : Basis ι R N) {f : ι → M} :
@@ -218,7 +218,7 @@ theorem leftDualBasis_flip_leftDualBasis (e : Basis ι R N) :
 theorem apply_leftDualBasis_eq_repr (e : Basis ι R N) (i : ι) (y : N) :
     p (p.leftDualBasis e i) y = e.repr y i := by
   have h : p (p.leftDualBasis e i) = FunLike.evalLinearMap _ _ i ∘ₗ e.repr.toLinearMap :=
-    e.ext fun j ↦ by simp [Finsupp.single_apply]
+    e.ext fun j ↦ by simp [Finsupp.single_apply, eq_comm]
   exact LinearMap.congr_fun h y
 
 /-- The coordinates of `x ∈ M` in the left dual basis of `e` are the pairings `p x (e_i)`. -/

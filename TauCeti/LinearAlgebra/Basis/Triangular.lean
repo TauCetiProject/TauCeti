@@ -72,7 +72,7 @@ private theorem repr_eq_zero_of_block_zero_left {ι : Type*} [Fintype ι] [Decid
     rw [Fintype.sum_of_injective Subtype.val Subtype.val_injective _
       (fun r ↦ e.repr (b j) r * b.repr (e r) l)
       (fun r hr ↦ by rw [h j r j.property fun hpr ↦ hr ⟨⟨r, hpr⟩, rfl⟩, zero_mul]) (fun _ ↦ rfl)]
-    simpa [repr_self, Finsupp.single_apply] using b.sum_repr_mul_repr' e (b j) l
+    simpa [repr_self, Finsupp.single_apply, eq_comm] using b.sum_repr_mul_repr' e (b j) l
   let A : Matrix P P K := .of fun j r ↦ e.repr (b j) r
   let B : Matrix P P K := .of fun r l ↦ b.repr (e r) l
   have hBA : B * A = 1 := mul_eq_one_comm.1 <| by
@@ -98,7 +98,7 @@ private theorem repr_eq_zero_of_block_zero_right {ι : Type*} [Fintype ι] [Deci
       (fun r ↦ b.repr (e j) r * e.repr (b r) l)
       (fun r hr ↦ by rw [h r l (not_not.1 fun hpr ↦ hr ⟨⟨r, hpr⟩, rfl⟩) l.property, mul_zero])
       (fun _ ↦ rfl)]
-    simpa [repr_self, Finsupp.single_apply] using e.sum_repr_mul_repr' b (e j) l
+    simpa [repr_self, Finsupp.single_apply, eq_comm] using e.sum_repr_mul_repr' b (e j) l
   let D : Matrix S S K := .of fun r l ↦ e.repr (b r) l
   let W : Matrix S S K := .of fun j r ↦ b.repr (e j) r
   have hDW : D * W = 1 := mul_eq_one_comm.1 <| by
@@ -158,7 +158,7 @@ theorem flag_eq_of_triangular [IsDedekindFiniteMonoid K] (b : Basis (Fin n) K E)
       b.repr (e j) i * e.repr (b i) i = if j = i then 1 else 0 := by
     have h := e.sum_repr_mul_repr' b (e j) i
     rw [Finset.sum_eq_single i (fun m _ hmi ↦ ?_) (by simp)] at h
-    · simpa [repr_self, Finsupp.single_apply] using h
+    · simpa [repr_self, Finsupp.single_apply, eq_comm] using h
     rcases hmi.lt_or_gt with hmi | hmi
     · rw [htri m i hmi, mul_zero]
     · rw [ih m hmi j (hji.trans_lt hmi), zero_mul]

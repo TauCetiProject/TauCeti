@@ -151,7 +151,7 @@ theorem T_sub_T_ne_zero {R : Type*} [Ring R] [Nontrivial R] {m n : ℤ} (h : m �
     (T m - T n : R[T;T⁻¹]) ≠ 0 := by
   intro hzero
   have hc := congrArg (fun p : R[T;T⁻¹] => p.coeff m) hzero
-  simp [AddMonoidAlgebra.coeff_sub, h.symm] at hc
+  simp [AddMonoidAlgebra.coeff_sub, h] at hc
 
 /-- Multiplying by `Tⁿ` and by `T⁻ⁿ` cancel. -/
 theorem T_mul_mul_T_neg {R : Type*} [Semiring R] (n : ℤ) (f : R[T;T⁻¹]) :

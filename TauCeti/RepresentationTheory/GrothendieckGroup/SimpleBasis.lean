@@ -289,7 +289,7 @@ theorem simpleClassBasis_repr_apply (hexhaustive : IsExhaustiveSimpleFamily S)
     (fun x i ↦ jordanHolderCoordinate R (S i) x) (fun x y ↦ funext fun i ↦ map_add _ x y)
     (fun c x ↦ funext fun i ↦ map_zsmul _ c x) (fun j ↦ funext fun k ↦ ?_) x i
   rw [simpleClassBasis_apply, Finsupp.single_apply]
-  exact jordanHolderCoordinate_exactK0OfFamily S hnoniso k j
+  exact (jordanHolderCoordinate_exactK0OfFamily S hnoniso k j).trans (if_congr eq_comm rfl rfl)
 
 include hnoniso in
 /-- **`G₀(mod R)` is a free `ℤ`-module**, on the classes of an exhaustive family of pairwise

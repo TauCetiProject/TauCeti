@@ -584,7 +584,6 @@ theorem exists_dual_forall_apply_eq_ite {v : ι → V} (hv : LinearIndependent K
   rw [LinearMap.comp_apply, Submodule.subtype_apply] at this
   rw [this, LinearMap.comp_apply, hv.repr_eq_single j _ rfl,
     FunLike.evalLinearMap_apply, Finsupp.single_apply]
-  exact if_congr eq_comm rfl rfl
 
 /-- On a finite-dimensional space, a linearly independent family of functionals has a
 **biorthogonal family of vectors**: `f i (v j)` is `1` for `i = j` and `0` otherwise. -/

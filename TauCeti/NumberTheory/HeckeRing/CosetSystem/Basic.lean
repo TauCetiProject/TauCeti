@@ -453,9 +453,9 @@ theorem coe_mapDomain_sum_single {S : Type*} [AddCommMonoid S] [One S] {K L : Su
   by_cases hq : q ∈ Set.range fun i ↦ (reps i : G ⧸ L)
   · obtain ⟨i, rfl⟩ := hq
     rw [Set.indicator_of_mem (Set.mem_range_self i), Pi.one_apply,
-      Finset.sum_eq_single i (fun _ _ hne ↦ ite_eq_right fun he ↦ hne (hinj he)) (by simp),
+      Finset.sum_eq_single i (fun _ _ hne ↦ ite_eq_right fun he ↦ hne (hinj he).symm) (by simp),
       ite_eq_left rfl]
   · rw [Set.indicator_of_notMem hq]
-    exact Finset.sum_eq_zero fun i _ ↦ ite_eq_right fun he ↦ hq ⟨i, he⟩
+    exact Finset.sum_eq_zero fun i _ ↦ ite_eq_right fun he ↦ hq ⟨i, he.symm⟩
 
 end Subgroup.IsCosetSystem

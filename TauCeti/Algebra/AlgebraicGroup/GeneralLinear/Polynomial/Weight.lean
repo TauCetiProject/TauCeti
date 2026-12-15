@@ -113,7 +113,7 @@ private theorem diagonalPoint_update_one (i : Fin n) (s : Bˣ) :
       Finsupp.single_apply]
     rcases eq_or_ne a i with rfl | hai
     · simp
-    · simp [hai]
+    · simp [hai, Ne.symm hai]
   · rw [map_zero]
 
 variable {M : Type*} [AddCommGroup M] [Module R M] [Comodule R (coordinateHopfAlgebra R n) M]

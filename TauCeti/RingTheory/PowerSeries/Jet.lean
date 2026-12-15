@@ -360,7 +360,7 @@ theorem aevalOfPowEqZero_apply {x : A} {n : ℕ} (hx : x ^ n = 0) (f : R⟦X⟧)
 theorem aevalOfPowEqZero_X {x : A} {n : ℕ} (hx : x ^ n = 0) :
     aevalOfPowEqZero (R := R) x hx X = x := by
   rw [aevalOfPowEqZero_apply, aeval_trunc_eq_aeval_of_pow_eq_zero hx (p := Polynomial.X)
-    fun d _ ↦ by simp [coeff_X, Polynomial.coeff_X, eq_comm], Polynomial.aeval_X]
+    fun d _ ↦ by simp [coeff_X, Polynomial.coeff_X], Polynomial.aeval_X]
 
 /-- Evaluation at `x` does not depend on the chosen exponent `n` with `x ^ n = 0`. -/
 theorem aevalOfPowEqZero_congr {x : A} {m n : ℕ} (hm : x ^ m = 0) (hn : x ^ n = 0) :

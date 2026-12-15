@@ -201,7 +201,7 @@ theorem forall_mem_primeFactors_mem_empty_iff {n : ℕ} (hn : n ≠ 0) :
 theorem Prime.factorization_pow_mul_apply {p : ℕ} (hp : p.Prime) (k : ℕ) {m : ℕ} (hm : m ≠ 0)
     (q : ℕ) : (p ^ k * m).factorization q = (if p = q then k else 0) + m.factorization q := by
   rw [factorization_mul (pow_ne_zero k hp.ne_zero) hm, add_apply, hp.factorization_pow,
-    Finsupp.single_apply]
+    Finsupp.single_apply, if_congr eq_comm rfl rfl]
 
 /-- For a prime `p` and `m` not divisible by `p`, the exponent of `p` in `p ^ k * m` is `k`. -/
 theorem Prime.factorization_pow_mul_of_not_dvd {p m : ℕ} (hp : p.Prime) (k : ℕ) (hm : ¬ p ∣ m) :
@@ -221,7 +221,7 @@ theorem factorization_prod_pow_apply {s : Finset ℕ} (hs : ∀ p ∈ s, p.Prime
     (q : ℕ) : (∏ p ∈ s, p ^ e p).factorization q = if q ∈ s then e q else 0 := by
   rw [factorization_prod fun p hp ↦ pow_ne_zero _ (hs p hp).ne_zero, sum_apply,
     Finset.sum_congr rfl fun p hp ↦ by rw [(hs p hp).factorization_pow, Finsupp.single_apply],
-    Finset.sum_ite_eq']
+    Finset.sum_ite_eq]
 
 /-- For a finite set `s` of positive naturals below `p ^ k` with `p` prime, the sum of
 `m.factorization p` over `s` equals the sum over `1 ≤ i < k` of the number of multiples of `p ^ i`

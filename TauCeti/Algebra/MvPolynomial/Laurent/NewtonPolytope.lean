@@ -410,12 +410,12 @@ theorem support_coeff_sum_X_add_inv [DecidableEq K] [Nontrivial R] :
     Finset.mem_union, Finset.mem_image, Finset.mem_univ, true_and]
   by_cases h₁ : ∃ j, Finsupp.single j 1 = m
   · obtain ⟨j, rfl⟩ := h₁
-    simp [hne, hinj]
+    simp [fun i => (hne i j).symm, hinj]
   by_cases h₂ : ∃ j, -Finsupp.single j 1 = m
   · obtain ⟨j, rfl⟩ := h₂
-    simp [fun i => (hne j i).symm, hinj]
+    simp [hne, hinj]
   push Not at h₁ h₂
-  simp [h₁, h₂]
+  simp [h₁, h₂, fun j => (h₁ j).symm, fun j => (h₂ j).symm]
 
 variable (R K) in
 /-- The Newton polytope of `∑ᵢ (x_i + x_i⁻¹)` is the cross-polytope, the ℓ¹ unit ball. -/

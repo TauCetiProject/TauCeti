@@ -108,14 +108,14 @@ theorem exteriorPower_basis_repr_koszulDifferential_coord (z : ⋀[R]^(n + 1) M)
   · rw [koszulDifferential_coord_exteriorPower_basis_of_mem b hit, map_zsmul_unit,
       Module.Basis.repr_self, smul_apply, Finsupp.single_apply]
     -- Erasing `i` is injective on the index sets containing `i`.
-    have heq : Set.powersetCard.eraseOfMem t hit = t' ↔ t = s := by
+    have heq : t' = Set.powersetCard.eraseOfMem t hit ↔ s = t := by
       simp only [Subtype.ext_iff, t', Set.powersetCard.val_eraseOfMem]
-      exact ⟨fun he ↦ Finset.erase_injOn' i hit h he, fun he ↦ by rw [he]⟩
+      exact ⟨fun he ↦ (Finset.erase_injOn' i hit h he.symm).symm, fun he ↦ by rw [he]⟩
     by_cases hts : t = s
     · subst hts
       simp [t']
-    · simp [heq.not.mpr hts, hts]
-  · have hts : t ≠ s := fun hts ↦ hit (hts ▸ h)
+    · simp [heq.not.mpr (Ne.symm hts), Ne.symm hts]
+  · have hts : s ≠ t := fun hts ↦ hit (hts ▸ h)
     rw [koszulDifferential_coord_exteriorPower_basis_of_notMem b hit]
     simp [hts]
 

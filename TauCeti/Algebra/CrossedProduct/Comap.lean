@@ -95,7 +95,7 @@ private theorem fiberMap_smul_basis [DecidableEq (L ≃ₐ[K] L)] (σ : L ≃ₐ
   refine Finset.sum_congr rfl fun g _ ↦ ?_
   rw [map_smul, Module.Basis.repr_self, Finsupp.smul_single, smul_eq_mul, mul_one,
     Finsupp.single_apply]
-  by_cases h : f g = σ <;> simp [h, Ne.symm]
+  by_cases h : f g = σ <;> simp [h]
 
 /-- The multiplication rule behind the matrix decomposition: sandwiching `u'_y` between two images
 of `fiberMap` is `fiberMap` of the product sandwiching the trace of `y`. -/

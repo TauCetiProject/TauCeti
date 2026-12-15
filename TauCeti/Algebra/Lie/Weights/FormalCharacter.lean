@@ -206,7 +206,7 @@ theorem formalCharacter_eq_sum_single :
       simp only [Finsupp.single_apply]
       split
       · rename_i h
-        exact (hcw (hinj h)).elim
+        exact (hcw (hinj h.symm)).elim
       · rfl
     · simp
 

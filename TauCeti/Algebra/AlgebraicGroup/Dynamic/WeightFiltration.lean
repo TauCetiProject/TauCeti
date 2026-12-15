@@ -116,7 +116,7 @@ theorem rTensor_coeff_endOfPoint_genericPoint_tmul (l : H →ₐc[R] LaurentPoly
       simp
     · rw [convolutionAction_convPrecomp_monoidCoeff_of_mem_of_ne
         (fun h ↦ hm (Multiplicative.ofAdd.injective h)) hv, TensorProduct.tmul_zero]
-      have hkm : k + m ≠ j := fun h ↦ hm (by omega)
+      have hkm : j ≠ k + m := fun h ↦ hm (by omega)
       simp [hkm]
   | zero => simp
   | add v w _ _ hv hw => simp only [TensorProduct.tmul_add, map_add, hv, hw]

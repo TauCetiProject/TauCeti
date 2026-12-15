@@ -121,7 +121,7 @@ theorem dualMap_dualBasis_castAdd_eq_natAdd {m n k : ℕ} (c : Basis (Fin (m + n
   rw [Basis.dualBasis_apply_self]
   induction i using Fin.addCases with
   | left i => simp [hl, Fin.castAdd_ne_natAdd]
-  | right i => simp [Finsupp.single_apply, hr]
+  | right i => simp [Finsupp.single_apply, hr, eq_comm]
 
 end LinearMap
 

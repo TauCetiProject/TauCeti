@@ -305,7 +305,7 @@ private theorem coeff_rename_toLex_det_submatrix_mvPolynomialX {r : ι → m} {c
         ∑ i, Finsupp.single (toLex (r i, c i)) 1 :=
       fun h ↦ (toLex_sum_single_lt hr hc hσ).ne (congrArg toLex h)
     rw [AddMonoidAlgebra.coeff_smul_apply, coeff_monomial]
-    simp [h]
+    simp [h.symm]
   · simp
 
 variable [WellFoundedGT (m ×ₗ n)]
@@ -321,7 +321,7 @@ private theorem le_of_mem_support_rename_toLex_det_submatrix_mvPolynomialX {r : 
   rw [AddMonoidAlgebra.coeff_smul_apply, coeff_monomial] at hσ
   obtain rfl : ∑ i, Finsupp.single (toLex (r i, c (σ i))) 1 = a := by
     by_contra h
-    simp [h] at hσ
+    simp [Ne.symm h] at hσ
   rw [lex_le_iff]
   rcases eq_or_ne σ 1 with rfl | hσ₁
   · simp

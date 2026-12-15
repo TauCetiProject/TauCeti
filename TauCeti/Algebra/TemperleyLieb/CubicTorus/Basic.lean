@@ -391,7 +391,8 @@ theorem cubicScalarCoefficient_eq_repr_one (x : CubicTorus N) :
 theorem cubicScalarCoefficient_weyl (a : Fin N → ZMod 3) :
     cubicScalarCoefficient N (weyl N a) = if a = 0 then 1 else 0 := by
   classical
-  simp [cubicScalarCoefficient, weyl, Finsupp.single_apply]
+  simp [cubicScalarCoefficient, weyl, Finsupp.single_apply,
+    eq_comm (a := (1 : Multiplicative (Fin N → ZMod 3)))]
 
 @[simp]
 theorem cubicScalarCoefficient_one : cubicScalarCoefficient N 1 = 1 := by
@@ -521,7 +522,7 @@ theorem eq_algebraMap_of_forall_commute_cubicSite (hN : Even N) {z : CubicTorus 
   · rw [← hg, mul_one]
   rw [mul_zero]
   -- A coefficient at `g ≠ 1` dies: some `U_k` commutes with `W(g)` only up to `ω ^ B(e_k, g) ≠ 1`.
-  have hg0 : g.toAdd ≠ 0 := fun h ↦ hg (by simpa using congrArg Multiplicative.ofAdd h.symm)
+  have hg0 : g.toAdd ≠ 0 := fun h ↦ hg (by simpa using congrArg Multiplicative.ofAdd h)
   obtain ⟨k, hk⟩ : ∃ k, chainForm (ZMod 3) N (Pi.single k 1) g.toAdd ≠ 0 := by
     by_contra! h
     exact hg0 (eq_zero_of_forall_chainForm_single_eq_zero hN h)

@@ -316,7 +316,7 @@ theorem coefficientMap_single_apply (x : P) (α : M) (y : Q) :
     ν.coefficientMap (Finsupp.single x α) y = op (ν.ν x y) • α := by
   classical
   rw [coefficientMap_single]
-  simp only [Finsupp.sum_apply, Finsupp.single_apply, Finsupp.sum_ite_eq']
+  simp only [Finsupp.sum_apply, Finsupp.single_apply, Finsupp.sum_ite_eq]
   split_ifs with h
   · rfl
   · simp_all

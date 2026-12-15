@@ -121,13 +121,13 @@ theorem coeff_sumElim_blockHomogenize (f : MvPolynomial S R) (a : B →₀ ℕ) 
       · rw [coeff_monomial, ite_eq_right]
         intro hA
         refine H fun h ↦ ?_
-        have := (blockHomogenizeExponent_eq_sumElim_iff b d).1 hA h
+        have := (blockHomogenizeExponent_eq_sumElim_iff b d).1 hA.symm h
         have := hle h
         omega
       · simp
   · intro e' _ he'
     split_ifs
-    · rw [coeff_monomial, ite_eq_right (hne he')]
+    · rw [coeff_monomial, ite_eq_right (hne he').symm]
     · simp
   · intro he
     rw [notMem_support_iff.mp he]
@@ -206,10 +206,10 @@ theorem blockHomogenize_degree_zero (f : MvPolynomial S R) :
   obtain ⟨a, e, rfl⟩ : ∃ a e, u = Finsupp.sumElim a e :=
     ⟨_, _, (comapDomain_sumElim_comapDomain u).symm⟩
   rw [coeff_sumElim_blockHomogenize, coeff_C]
-  have h₀ : 0 = a.sumElim e ↔ a = 0 ∧ e = 0 := by
+  have h₀ : a.sumElim e = 0 ↔ a = 0 ∧ e = 0 := by
     refine ⟨fun h ↦ ⟨?_, ?_⟩, fun ⟨ha, he⟩ ↦ by simp [ha, he]⟩
-    · simpa using congrArg (comapDomain Sum.inl · Sum.inl_injective.injOn) h.symm
-    · simpa using congrArg (comapDomain Sum.inr · Sum.inr_injective.injOn) h.symm
+    · simpa using congrArg (comapDomain Sum.inl · Sum.inl_injective.injOn) h
+    · simpa using congrArg (comapDomain Sum.inr · Sum.inr_injective.injOn) h
   have h₁ : (∀ h, a h + e.mapDomain b h = (0 : B → ℕ) h) ↔ a = 0 ∧ e = 0 := by
     refine ⟨fun H ↦ ⟨?_, ?_⟩, fun ⟨ha, he⟩ h ↦ by simp [ha, he]⟩
     · ext h

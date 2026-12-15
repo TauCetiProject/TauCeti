@@ -208,7 +208,7 @@ theorem repr_star_mul_self_apply_one (hα : ∀ g, (α g⁻¹ g : k) = 1)
   simp only [Finsupp.linearCombination_apply, Finsupp.sum, star_sum, star_smul, basis_apply,
     star_of, Finset.sum_mul_sum, smul_mul_smul_comm, of_mul_of, smul_smul, map_sum, map_smul,
     repr_of, sum_apply, smul_apply, Finsupp.single_apply,
-    inv_mul_eq_one, smul_eq_mul, mul_ite, mul_one, mul_zero]
+    eq_comm (a := (1 : G)), inv_mul_eq_one, smul_eq_mul, mul_ite, mul_one, mul_zero]
   exact Finset.sum_congr rfl fun g hg ↦ by simp [hg, hα]
 
 /-- Over a star-ordered ring, the coefficient of `x⋆ x` at the identity is nonnegative. -/

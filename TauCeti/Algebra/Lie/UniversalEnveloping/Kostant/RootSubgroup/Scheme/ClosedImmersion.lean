@@ -309,7 +309,7 @@ theorem kostantRootGeneratorIntMatrix_apply_of_eq [DecidableEq η] {a a' : η} {
     map_zsmul, Module.Basis.repr_self, smul_apply, Finsupp.single_apply]
   by_cases hr : r = a'
   · simp [hr]
-  · simp [hr, Ne.symm hr]
+  · simp [hr]
 
 section IsRootStep
 
@@ -444,7 +444,7 @@ theorem kostantRootSubgroupMatrix_eq_transvectionUnit_of_action
   by_cases hcol : source = col
   · subst col
     simp [Module.Basis.repr_self, Finsupp.single_apply, eq_comm]
-  · simp [hcol, Ne.symm hcol, eq_comm]
+  · simp [hcol, Ne.symm hcol]
 
 /-- **The matrix of a square-zero root subgroup is `1 + t X`.** When the root operator squares to
 zero its divided-power exponential stops after the linear term, so the root-subgroup matrix at

@@ -364,8 +364,8 @@ once. -/
 @[simp]
 theorem coeff_msymm (ν : n.Partition) {d : σ →₀ ℕ} (h : d.degree = n) :
     (msymm σ R ν).coeff d = if weightPartition d h = ν then 1 else 0 := by
-  have hinj : ∀ s : Sym σ n, Multiset.toFinsupp (s : Multiset σ) = d ↔ s = weightSym d h :=
-    fun s => by rw [Multiset.toFinsupp_eq_iff, ← Sym.coe_inj, coe_weightSym]
+  have hinj : ∀ s : Sym σ n, d = Multiset.toFinsupp (s : Multiset σ) ↔ s = weightSym d h :=
+    fun s => by rw [eq_comm, Multiset.toFinsupp_eq_iff, ← Sym.coe_inj, coe_weightSym]
   rw [msymm, coeff_sum]
   simp only [prod_map_X_eq_monomial, coeff_monomial]
   by_cases hν : weightPartition d h = ν

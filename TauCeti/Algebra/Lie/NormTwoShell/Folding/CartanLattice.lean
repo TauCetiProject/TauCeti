@@ -70,7 +70,7 @@ private theorem equivProd_sum_foldedH_fst
     Prod.fst_sum, Prod.smul_fst, Finset.sum_apply, Pi.smul_apply]
   simp only [← fixedCartanBasis_repr, Basis.repr_self,
     Finsupp.single_apply, smul_eq_mul, mul_ite, mul_one, mul_zero,
-    sum_ite_eq', mem_univ, ite_true]
+    sum_ite_eq, mem_univ, ite_true]
 
 variable (B) in
 /-- The integral lattice spanned by the normalized folded Cartan generators `H'_O`. -/

@@ -213,7 +213,7 @@ private theorem eq_algebraMap_of_all_contractLeft_eq_zero
     have hcoord := exteriorCoordProj_repr_of_mem b i s hi x
     rw [hproject, map_zero, zero_apply] at hcoord
     rw [← hcoord]
-    simp [Ne.symm hs]
+    simp [hs]
 
 end Exterior
 

@@ -191,7 +191,7 @@ theorem casimir_id_eq_coevaluation (K V : Type*) [Field K] [AddCommGroup V] [Mod
   set b := Basis.ofVectorSpace K V
   have hb : ⇑(LinearMap.id.leftDualBasis b) = fun i ↦ b.coord i :=
     ((LinearMap.id.eq_leftDualBasis_iff b).2 fun i j ↦ by
-      simp [Finsupp.single_apply]).symm
+      simp [Finsupp.single_apply, eq_comm]).symm
   rw [casimir_eq_sum_tmul_leftDualBasis _ b, coevaluation_apply_one, hb]
 
 section CommRing

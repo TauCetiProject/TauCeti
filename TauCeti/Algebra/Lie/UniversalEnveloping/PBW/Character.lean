@@ -228,6 +228,7 @@ private theorem _root_.UniversalEnvelopingAlgebra.characterForm_map_incl
       simp only [LinearMap.comp_apply, AlgHom.toLinearMap_apply, LinearEquiv.coe_toLinearMap,
         Basis.repr_self, FunLike.evalLinearMap_apply, Finsupp.single_apply]
       rw [hmon, _root_.UniversalEnvelopingAlgebra.characterForm_complementMonomial_mul, map_one]
+      exact if_congr eq_comm rfl rfl
   exact LinearMap.congr_fun hlin y
 
 /-- The character form of index `α` sends the generator `ι (bA j)` to `1` if `α` is the exponent
@@ -269,7 +270,7 @@ private theorem characterForm_single_ι_add_algebraMap (j : ιA) (w : A) (r : R)
       simp only [LinearMap.comp_apply, Submodule.subtype_apply, LieHom.coe_toLinearMap,
         characterForm_ι_basis, LinearEquiv.coe_toLinearMap, Basis.repr_self,
             FunLike.evalLinearMap_apply]
-      simp [Finsupp.single_apply, Finsupp.single_left_inj one_ne_zero]
+      simp [Finsupp.single_apply, Finsupp.single_left_inj one_ne_zero, eq_comm]
   have hw := LinearMap.congr_fun hι w
   simp only [LinearMap.comp_apply, Submodule.subtype_apply, LieHom.coe_toLinearMap,
     LinearEquiv.coe_toLinearMap, FunLike.evalLinearMap_apply] at hw

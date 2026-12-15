@@ -416,9 +416,8 @@ theorem spinWeightSpace_spinWeight (s : Finset ι) :
       by_cases hts : t = s
       · rw [hts]
         simp
-      · have hst : ¬ s = t := fun h => hts h.symm
-        rw [hzero t hts, Finsupp.single_apply]
-        simp [hst]
+      · rw [hzero t hts, Finsupp.single_apply]
+        simp [hts]
     have hxeq : x = b.ExteriorAlgebra.repr x s • b.ExteriorAlgebra s := by
       apply b.ExteriorAlgebra.repr.injective
       rw [map_smul, Module.Basis.repr_self, Finsupp.smul_single, smul_eq_mul, mul_one]

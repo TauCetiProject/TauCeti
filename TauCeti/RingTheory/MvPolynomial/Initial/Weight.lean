@@ -281,7 +281,7 @@ theorem weightInitialForm_eq_leadingTerm (m : MonomialOrder σ) (w : σ → ℕ)
       intro heq
       by_contra hn
       exact (ne_of_lt (h a (mem_support_iff.2 hn) ha)) heq
-    simp only [Ne.symm ha, ↓reduceIte]
+    simp only [ha, ↓reduceIte]
     split_ifs with heq
     · exact hzero heq
     · rfl

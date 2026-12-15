@@ -192,7 +192,7 @@ private theorem exists_eq_nsmul_cartanMatrix_row_of_neg_reflection [P.IsRootSyst
     · have h1 := hn' j
       have h2 := hn j
       simp only [FunLike.coe_neg, FunLike.coe_sub, Pi.neg_apply, Pi.sub_apply,
-        Finsupp.single_apply, Ne.symm hj, ite_false, sub_zero] at h1 ⊢
+        Finsupp.single_apply, hj, ite_false, sub_zero] at h1 ⊢
       omega
   have hχk : χ = n k • b.cartanMatrix.row k := by
     rw [hχ]
@@ -243,7 +243,7 @@ private theorem exists_eq_nsmul_pairingIn_of_mem_closure [P.IsRootSystem] (b : P
     obtain rfl := hinj hn'eq
     have hsum : ∑ j, (n - Finsupp.single k (χ k)) j = N - χ k := by
       simp only [FunLike.coe_sub, Pi.sub_apply, Finset.sum_sub_distrib, hN, Finsupp.single_apply,
-        Finset.sum_ite_eq, Finset.mem_univ, ite_true]
+        Finset.sum_ite_eq', Finset.mem_univ, ite_true]
     have hnonneg := Finset.sum_nonneg fun j (_ : j ∈ Finset.univ) ↦ hn' j
     obtain ⟨j, m, hm, hjm⟩ := ih (∑ j, (n - Finsupp.single k (χ k)) j).toNat (by omega) _ hn'
       (by omega) (hlc ▸ hrefl χ k hQ) (hlc ▸ hpos)

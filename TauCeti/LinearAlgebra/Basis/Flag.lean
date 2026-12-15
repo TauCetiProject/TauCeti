@@ -476,8 +476,8 @@ theorem repr_echelonRow_of_mem {S : Finset (Fin n)} (a : S.echelonFreeEntries �
   rw [repr_echelonRow, Finsupp.single_apply]
   by_cases hjs : j = s
   · simp [hjs]
-  · rw [ite_eq_right hjs, ite_eq_right (Ne.symm hjs),
-      dite_eq_right fun h ↦ (mem_echelonFreeEntries.mp h).2.2 hj]
+  · rw [ite_eq_right hjs, dite_eq_right fun h ↦ (mem_echelonFreeEntries.mp h).2.2 hj,
+      ite_eq_right hjs]
 
 theorem echelonRow_mem_flag (S : Finset (Fin n)) (a : S.echelonFreeEntries → R) (s : Fin n) :
     b.echelonRow S a s ∈ b.flag s.succ := by

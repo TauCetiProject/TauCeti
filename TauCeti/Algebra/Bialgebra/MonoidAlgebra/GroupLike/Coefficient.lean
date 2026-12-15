@@ -77,6 +77,7 @@ theorem coeff_smul_eq_single_of_isGroupLikeElem (hx : IsGroupLikeElem R x) (g : 
   ext h
   rw [coeff_smul, _root_.smul_apply, smul_eq_mul, coeff_mul_coeff_of_isGroupLikeElem hx,
     coeff_single, Finsupp.single_apply]
+  exact if_congr eq_comm rfl rfl
 
 /-- A group-like element has a coefficient outside every proper ideal, since its coefficients sum
 to its counit `1`. -/

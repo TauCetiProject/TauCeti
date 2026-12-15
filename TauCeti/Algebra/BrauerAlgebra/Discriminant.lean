@@ -91,7 +91,7 @@ theorem trace_mulLeft_of_mul_of {R : Type*} [CommSemiring R] {δ : R} (D D' : Br
   refine Finset.sum_congr rfl fun E _ => ?_
   simp only [Matrix.diag_apply, toMatrix_apply, basis_apply, mulLeft_apply, basis_repr, of_mul_of,
     smul_mul_assoc, smul_smul, coeff_smul, coeff_of, smul_apply, Finsupp.single_apply,
-    smul_eq_mul]
+    smul_eq_mul, @eq_comm _ E]
   split_ifs <;> simp [mul_comm]
 
 /-- **The value of the discriminant at `δ`** is the Gram determinant of the regular trace form of

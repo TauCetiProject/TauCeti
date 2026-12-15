@@ -760,7 +760,7 @@ theorem coeff_relTrace_single_inf_centralizer [Finite G] (P : Subgroup G) (g : G
   rw [relTrace_apply_eq_sum_of_bijective _ hbij, coeff_sum]
   simp only [sum_apply, conjRepresentation_single, hs, coeff_single,
     Finsupp.single_apply]
-  rw [Finset.sum_set_coe (f := fun x => if x = h then r else 0), Finset.sum_ite_eq']
+  rw [Finset.sum_set_coe (f := fun x => if h = x then r else 0), Finset.sum_ite_eq]
   simp only [Set.mem_toFinset, horbit]
 
 end OrbitSum

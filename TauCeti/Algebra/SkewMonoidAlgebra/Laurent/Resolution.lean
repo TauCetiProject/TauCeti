@@ -259,7 +259,7 @@ private theorem tensorCoordinates_differential (x : Induced) (n : ℤ) :
     rw [ofTensorCoordinates_single M j m, skewLaurentDifferential_weightedTensor M j m, map_sub,
       tensorCoordinates_weightedTensor M (j + 1) m, tensorCoordinates_weightedTensor M j m]
     simp only [sub_apply, Finsupp.single_apply]
-    have he : j + 1 = n ↔ j = n - 1 := by omega
+    have he : n = j + 1 ↔ n - 1 = j := by omega
     simp only [he]
 
 /-- The skew Laurent differential is injective, including for modules of infinite rank. -/

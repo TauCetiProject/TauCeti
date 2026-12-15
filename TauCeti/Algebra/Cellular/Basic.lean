@@ -374,7 +374,7 @@ noncomputable def cellRep (μ : Λ) : A →ₐ[R] Matrix (M μ) (M μ) R where
   map_one' := by
     classical
     ext u s
-    simp [Matrix.one_apply, Finsupp.single_apply, eq_comm]
+    simp [Matrix.one_apply, Finsupp.single_apply]
   map_mul' a b := by
     ext w s
     have h := c.mul_mem_lowerSpan a (c.mul_basis_sub_sum_mem' b μ s s)
@@ -388,8 +388,7 @@ noncomputable def cellRep (μ : Λ) : A →ₐ[R] Matrix (M μ) (M μ) R where
   commutes' r := by
     classical
     ext u s
-    simp [Algebra.algebraMap_eq_smul_one, Matrix.algebraMap_matrix_apply, Finsupp.single_apply,
-      eq_comm]
+    simp [Algebra.algebraMap_eq_smul_one, Matrix.algebraMap_matrix_apply, Finsupp.single_apply]
 
 /-- The entries of the cell representation are coordinates of `a * C μ s s`. Use
 `TauCeti.CellularBasis.repr_mul_basis` for the coordinates of `a * C μ s t` for every `t`. -/

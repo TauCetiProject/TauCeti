@@ -99,7 +99,7 @@ the double-counted constant term. -/
     linear_combination hp + hq
   | C_mul_T n r =>
     have hc : (C r * T n).coeff 0 = if n = 0 then r else 0 := by
-      simp [← single_eq_C_mul_T, Finsupp.single_apply]
+      simp [← single_eq_C_mul_T, Finsupp.single_apply, eq_comm]
     rw [hc]
     simp only [map_mul, invert_C, invert_T, trunc_C_mul_T]
     rcases lt_trichotomy n 0 with hn | rfl | hn

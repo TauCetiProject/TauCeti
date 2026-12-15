@@ -60,9 +60,9 @@ public theorem coeff_cyclicOperator
   rw [cyclicOperator, SkewPolynomial.coeff_sub, SkewPolynomial.coeff_monomial,
     SkewPolynomial.coeff_sum_monomial_fin]
   by_cases hj : j < n
-  · have hn : n ≠ j := by omega
+  · have hn : j ≠ n := by omega
     simp [hj, hn]
-  · simp [hj, eq_comm]
+  · simp [hj]
 
 /-- The coefficient of the cyclic operator at the leading exponent is one. -/
 @[simp] public theorem coeff_cyclicOperator_self

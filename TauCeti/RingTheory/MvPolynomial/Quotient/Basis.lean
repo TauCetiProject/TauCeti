@@ -352,6 +352,7 @@ theorem aeval_eq_zero_of_isQuotientBasis {I : Ideal (MvPolynomial n A)} (hI : Is
   refine aeval_eq_zero_of_quotientBasisCoord w _ (fun l k ↦ ?_) (fun i m k ↦ ?_)
   · rw [← repr_mk_eq_quotientBasisCoord w _ hI hle, ← IsQuotientBasis.basis_apply hI l,
       Module.Basis.repr_self, Finsupp.single_apply]
+    exact if_congr eq_comm rfl rfl
   · have hX : monomial (m + Finsupp.single i 1) (1 : A) = X i * monomial m 1 := by
       rw [X, monomial_mul_monomial, one_mul, add_comm]
     have key : Ideal.Quotient.mk I (monomial (m + Finsupp.single i 1) 1) =
@@ -511,7 +512,7 @@ theorem IsQuotientBasis.coord_map {w : ι → MvPolynomial n R} {source target :
   simp only [Finsupp.linearCombination_apply, Finsupp.sum, map_sum, hq, hb, map_smul,
     Module.Basis.repr_self, FunLike.coe_sum, Finset.sum_apply,
     smul_apply, Finsupp.single_apply, smul_eq_mul, mul_ite, mul_one, mul_zero,
-    Finset.sum_ite_eq'] at h
+    Finset.sum_ite_eq] at h
   by_cases hx : x.2 ∈ (basis.basis.repr
       (Ideal.Quotient.mk ideal (monomial x.1 1))).support
   · simpa only [ite_eq_left hx, q, Ideal.quotientMap_mk, map_monomial, map_one,

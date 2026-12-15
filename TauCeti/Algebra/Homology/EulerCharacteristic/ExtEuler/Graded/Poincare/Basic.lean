@@ -97,7 +97,7 @@ theorem coeff_bigradedExtPoincareSeries (h : IsGradedExtInternallyFinite.{w} k e
   classical
   simp only [bigradedExtPoincareSeries_def, coeff_sum, sum_apply, coeff_single,
     Finsupp.single_apply, Prod.mk.injEq, Nat.cast_inj, ite_and, Finset.sum_ite_irrel,
-    Finset.sum_const_zero, Finset.sum_ite_eq', Finset.mem_range, Set.Finite.mem_toFinset,
+    Finset.sum_const_zero, Finset.sum_ite_eq, Finset.mem_range, Set.Finite.mem_toFinset,
     Function.mem_support]
   split_ifs <;> simp_all
 
@@ -176,7 +176,7 @@ theorem invert_gradedExtEuler_eq_euler_bigradedExtPoincareSeries
     neg_neg, bigradedExtPoincareSeries_def]
   simp only [map_sum, Bigraded.euler_single, AddMonoidAlgebra.coeff_sum,
     sum_apply, AddMonoidAlgebra.natCast_def, single_mul_single, zero_add,
-    coeff_single, Finsupp.single_apply, Finset.sum_ite_eq', Set.Finite.mem_toFinset,
+    coeff_single, Finsupp.single_apply, Finset.sum_ite_eq, Set.Finite.mem_toFinset,
     Function.mem_support, ne_eq, Int.coe_negOnePow_natCast]
   refine Finset.sum_congr rfl fun n _ ↦ ?_
   split_ifs with hn <;> simp [hn, mul_comm]

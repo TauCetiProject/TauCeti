@@ -1175,8 +1175,8 @@ lemma sum_single_index {N : Type*} [AddCommMonoid N] {D : HeckeCoset Δ H₁ H�
 /-- Evaluating a basis element: `single R D b` is `b` at `D` and `0` elsewhere. -/
 @[simp, grind =]
 lemma single_apply {D A : HeckeCoset Δ H₁ H₂} {b : R} [Decidable (D = A)] :
-    single R D b A = if D = A then b else 0 :=
-  Finsupp.single_apply
+    single R D b A = if D = A then b else 0 := by
+  classical exact Finsupp.single_apply.trans (if_congr eq_comm rfl rfl)
 
 end SingleWrapper
 

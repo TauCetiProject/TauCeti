@@ -184,7 +184,7 @@ theorem trace_eq_natCard_of_apply_basis_eq {R M ι : Type*} [CommSemiring R] [Ad
   classical
   have := Fintype.ofFinite ι
   rw [trace_eq_matrix_trace R b, Matrix.trace]
-  simp [LinearMap.toMatrix_apply, h, Finsupp.single_apply, Fintype.card_subtype]
+  simp [LinearMap.toMatrix_apply, h, Finsupp.single_apply, Fintype.card_subtype, eq_comm]
 
 open scoped Matrix in
 /-- Endomorphisms whose matrices in some bases indexed by the same type are `A` and `-Aᵀ` have

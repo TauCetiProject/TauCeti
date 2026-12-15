@@ -82,6 +82,6 @@ theorem gradedDimension_eq_sum_basis (h : HasFiniteLaurentSupport K fun p ↦ G.
   classical
   ext p
   rw [coeff_gradedDimension, G.finrank_piece_eq_card_basis b d hb]
-  simp [LaurentPolynomial.T_apply, Nat.card_eq_fintype_card, Fintype.card_subtype]
+  simp [LaurentPolynomial.T_apply, Nat.card_eq_fintype_card, Fintype.card_subtype, eq_comm]
 
 end TauCeti.InternalGrading

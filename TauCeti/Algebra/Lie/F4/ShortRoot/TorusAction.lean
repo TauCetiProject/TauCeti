@@ -123,8 +123,8 @@ private theorem f4Root_eq_of_repr_smul_rootVector_inl_ne_zero
     f4Root γ = f4Root α := by
   classical
   by_contra hroot
-  have hlabel : f4KillingRootLabel α ≠ f4KillingRootLabel γ := fun hlabel =>
-    hroot (congrArg f4Root (f4KillingRootLabel_injective hlabel).symm)
+  have hlabel : f4KillingRootLabel γ ≠ f4KillingRootLabel α := fun hlabel =>
+    hroot (congrArg f4Root (f4KillingRootLabel_injective hlabel))
   rw [map_smul, f4ModularRootVector_eq_basis,
     f4ModularChevalleyBasis.repr_self, smul_apply,
     Finsupp.single_apply] at hne

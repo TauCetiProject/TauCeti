@@ -215,7 +215,7 @@ theorem coefficientDifferential_apply_of_forall_m_eq_zero {f : P →₀ M} {x : 
       (hx y (Finsupp.mem_support_iff.mp hy))
   conv_lhs => rw [← Finsupp.sum_single f]
   rw [map_finsuppSum, Finsupp.sum, _root_.sum_apply, Finset.sum_congr rfl hsingle]
-  simp only [Finsupp.single_apply, Finset.sum_ite_eq', Finsupp.mem_support_iff]
+  simp only [Finsupp.single_apply, Finset.sum_ite_eq, Finsupp.mem_support_iff]
   split_ifs with h
   · rfl
   · rw [not_not.mp h, map_zero]

@@ -477,7 +477,6 @@ theorem map_comp {e₁ : G ≃* H} {e₂ : H ≃* K} {φ : M.V →ₗ[R] N.V}
       rfl) n := by
   rw [map_def, map_def, map_def, ← complexMap_comp hφ hψ,
     HomologicalComplex.homologyMap_comp]
-  rfl
 
 /-- **In positive degrees the construction is the ordinary cohomological change-of-group map**
 along `e.symm`, read through Mathlib's comparison between Tate and group cohomology. -/

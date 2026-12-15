@@ -48,7 +48,7 @@ atlas of `M`, so data given in every chart of `M`, such as a density, can be rea
   `C^n` extension by `1` (or `0`) of a `C^n` map on an open submanifold whose topological support
   lies in the submanifold, and of a `C^n` family `U × N → M'` trivial outside a closed subset of
   `U` in the first factor.
-* `OpenPartialHomeomorph.lift_openEmbedding_mem_maximalAtlas`: a chart of the maximal `C^n` atlas
+* `OpenPartialHomeomorph.liftOpenEmbedding_mem_maximalAtlas`: a chart of the maximal `C^n` atlas
   of an open submanifold `U ⊆ M`, extended along the inclusion, lies in the maximal `C^n` atlas of
   `M`.
 * `TopologicalSpace.Opens.contMDiffAt_retraction`: the retraction of `M` onto an open subset `U`,
@@ -222,18 +222,18 @@ variable {𝕜 : Type*} [NontriviallyNormedField 𝕜]
 
 /-- **Charts of an open submanifold are charts of the manifold.** A chart `e` of the maximal `C^n`
 atlas of an open subset `U ⊆ M`, extended along the inclusion `U → M`
-(`OpenPartialHomeomorph.lift_openEmbedding`), lies in the maximal `C^n` atlas of `M`. -/
-theorem OpenPartialHomeomorph.lift_openEmbedding_mem_maximalAtlas [IsManifold I n M]
+(`OpenPartialHomeomorph.liftOpenEmbedding`), lies in the maximal `C^n` atlas of `M`. -/
+theorem OpenPartialHomeomorph.liftOpenEmbedding_mem_maximalAtlas [IsManifold I n M]
     {U : Opens M} {e : OpenPartialHomeomorph U H} (he : e ∈ IsManifold.maximalAtlas I n U) :
-    e.lift_openEmbedding U.isOpenEmbedding' ∈ IsManifold.maximalAtlas I n M := by
-  refine e.lift_openEmbedding U.isOpenEmbedding' |>.mem_maximalAtlas_of_contMDiffOn ?_
+    e.liftOpenEmbedding U.isOpenEmbedding' ∈ IsManifold.maximalAtlas I n M := by
+  refine e.liftOpenEmbedding U.isOpenEmbedding' |>.mem_maximalAtlas_of_contMDiffOn ?_
     (contMDiff_subtypeVal.comp_contMDiffOn (contMDiffOn_symm_of_mem_maximalAtlas he))
   -- On `U` the extended chart is `e`, which is `C^n` on its source.
   rintro _ ⟨x, hx, rfl⟩
   refine ContMDiffAt.contMDiffWithinAt ?_
   rw [← contMDiffAt_subtype_iff]
   exact (contMDiffAt_of_mem_maximalAtlas he hx).congr_of_eventuallyEq
-    (.of_forall fun z ↦ e.lift_openEmbedding_apply U.isOpenEmbedding')
+    (.of_forall fun z ↦ e.liftOpenEmbedding_apply U.isOpenEmbedding')
 
 end Chart
 

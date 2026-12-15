@@ -105,7 +105,9 @@ theorem coactComponent_groupLikeBasis_coord_of_mem_weightSpace
   rw [coactComponent_apply, _root_.GroupLike.mem_weightSpace.mp hm,
     _root_.LinearMap.tensorComponent_tmul, Module.Basis.coord_apply,
     ← Subcoalgebra.groupLikeBasis_apply hC h, Module.Basis.repr_self, Finsupp.single_apply]
-  split_ifs <;> simp
+  rcases eq_or_ne h g with rfl | hne
+  · simp
+  · simp [hne, hne.symm]
 
 /-- **A comodule over a coalgebra spanned by its group-like elements is spanned by its group-like
 weight spaces.** -/

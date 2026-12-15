@@ -286,6 +286,7 @@ theorem decompose_grade_curryAlgEquiv_symm_single {S M N : Type*} [CommSemiring 
     (DirectSum.decompose (grade S) ((curryAlgEquiv S).symm (single d f)) (k, m') : S[M × N]) =
       if d = k then single (d, m') (f.coeff m') else 0 := by
   rw [grade.decompose_apply, coeff_curryAlgEquiv_symm, coeff_single, Finsupp.single_apply]
+  simp only [eq_comm (a := k)]
   split_ifs with h <;> [rw [h]; simp]
 
 /-- Mapping coefficients along an additive monoid homomorphism preserves every graded piece of

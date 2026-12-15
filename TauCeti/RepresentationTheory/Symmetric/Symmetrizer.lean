@@ -266,11 +266,11 @@ theorem youngSymmetrizer_coeff_one (t : YoungTableau μ) :
     MonoidAlgebra.coeff_smul_apply, MonoidAlgebra.coeff_single,
     Finsupp.single_apply, one_mul]
   have heq (p : rowSubgroup t) (q : colSubgroup t) :
-      (q : Equiv.Perm (Fin μ.card)) =
-          (p : Equiv.Perm (Fin μ.card))⁻¹ * 1 ↔ p = 1 ∧ q = 1 := by
+      (p : Equiv.Perm (Fin μ.card))⁻¹ * 1 =
+          (q : Equiv.Perm (Fin μ.card)) ↔ p = 1 ∧ q = 1 := by
     refine ⟨fun h ↦ ?_, ?_⟩
     · have hpq := Subgroup.disjoint_iff_mul_eq_one.mp
-        (disjoint_rowSubgroup_colSubgroup t) p.property q.property (by simp [h])
+        (disjoint_rowSubgroup_colSubgroup t) p.property q.property (by simp [← h])
       exact ⟨Subtype.ext hpq.1, Subtype.ext hpq.2⟩
     · rintro ⟨rfl, rfl⟩
       simp

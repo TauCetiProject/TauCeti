@@ -96,7 +96,7 @@ theorem exists_basis_addMonoidHom :
     (FunLike.evalAddMonoidHom _ i).comp ((AddMonoidHom.fst _ _).comp e.toAddMonoidHom)
   let c : Fin n → H := fun i ↦ e.symm (Finsupp.single i 1, 0)
   have hqc (i j : Fin n) : q i (c j) = if j = i then 1 else 0 := by
-    simp [q, c, Finsupp.single_apply]
+    simp [q, c, Finsupp.single_apply, eq_comm]
   -- Every homomorphism into `K` is determined by its values on the `c i`.
   have hexp (f : H →+ K) (x : H) : f x = ∑ i, (q i x : K) * f (c i) := by
     simp [f.apply_eq_sum_zsmul_of_addEquiv e x, q, c, zsmul_eq_mul]

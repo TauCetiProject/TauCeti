@@ -166,7 +166,7 @@ theorem comap_fittingIdeal_kaehlerDifferential_eq_maximalIdeal_iff [CommRing K] 
         (Ideal.Quotient.mk _) = maximalIdeal P ↔
       f ∈ maximalIdeal P ^ 2 ∧ IsUnit (hessian (fun i ↦ (b.coord i).compDer (D K P)) f).det := by
   have hD (i j : ι) : (b.coord i).compDer (D K P) (x j) = if i = j then 1 else 0 := by
-    simp [← hb, Finsupp.single_apply, eq_comm]
+    simp [← hb, Finsupp.single_apply]
   rw [← span_range_apply_sup_span_singleton_eq_maximalIdeal_iff hx hD,
     comap_fittingIdeal_kaehlerDifferential_quotient_span_singleton f b, Ideal.span_insert,
     sup_comm]
@@ -194,7 +194,7 @@ theorem mem_maximalIdeal_sq_and_isUnit_det_hessian_of_formallyUnramified [CommRi
     rw [Ideal.mem_comap, Ideal.Quotient.eq_zero_iff_mem.2 (Ideal.mem_span_singleton_self f)]
     exact zero_mem _
   have hD (i j : ι) : (b.coord i).compDer (D K P) (x j) = if i = j then 1 else 0 := by
-    simp [← hb, Finsupp.single_apply, eq_comm]
+    simp [← hb, Finsupp.single_apply]
   obtain ⟨hcrit, hdet⟩ := b.forall_mem_and_det_hessian_notMem_of_formallyUnramified f _ hle
   exact ⟨(mem_maximalIdeal_sq_iff_forall_apply_mem hx hD hf).2 hcrit,
     notMem_maximalIdeal.1 hdet⟩

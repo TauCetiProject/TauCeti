@@ -97,7 +97,7 @@ theorem prod_X_dvd_iff {t : Finset σ} {p : MvPolynomial σ R} :
   rw [hprod, monomial_one_dvd_iff]
   intro d hd l
   rw [sum_apply]
-  simp only [Finsupp.single_apply, Finset.sum_ite_eq']
+  simp only [Finsupp.single_apply, Finset.sum_ite_eq]
   split_ifs with hl
   · exact Nat.one_le_iff_ne_zero.2 (X_dvd_iff.1 (h l hl) d hd)
   · exact Nat.zero_le _

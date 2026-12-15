@@ -211,7 +211,7 @@ private theorem repr_baseChangeEchelon_pivot {p' : Fin r → Fin n} (hp' : Stric
     (b.baseChange L).repr (baseChangeEchelon b jKL p' N l) (p' m) = if l = m then 1 else 0 := by
   rw [baseChangeEchelon, LinearMap.rTensor_def, ← b.map_baseChange_repr,
     (b.baseChange K).repr_flagEchelon (p' l) (hpiv ▸ mem_image_of_mem p' (mem_univ m))]
-  simp [Finsupp.single_apply, hp'.injective.eq_iff]
+  simp [Finsupp.single_apply, hp'.injective.eq_iff, eq_comm]
 
 private noncomputable def shearEchelonVec (p' : Fin r → Fin n) (i₀ : Fin r) (v : Fin n)
     (t : L) (N : G(k, K ⊗[R] M; K)) (l : Fin r) : L ⊗[R] M :=
@@ -319,7 +319,7 @@ private theorem repr_shearEchelonVec_update {p' : Fin r → Fin n} (hp' : Strict
     · subst m; simp [hl, hy'_sub, hyi₀, Finsupp.single_eq_of_ne (hp'_ne_v l).symm]
     · simp [hl, hm, hy'_sub, hyi₀, hp'_ne_v m, repr_baseChangeEchelon_pivot b jKL hp' N hpiv i₀ m,
         Ne.symm hm, repr_baseChangeEchelon_pivot b jKL hp' N hpiv l m,
-        Finsupp.single_apply, hp'.injective.eq_iff]
+        Finsupp.single_apply, hp'.injective.eq_iff, eq_comm]
 
 private theorem flagPivots_grassmannianCongr_shearEquiv {p' : Fin r → Fin n} (hp' : StrictMono p')
     {i₀ : Fin r} {v : Fin n} (huv : p' i₀ < v) (hp'' : StrictMono (Function.update p' i₀ v))

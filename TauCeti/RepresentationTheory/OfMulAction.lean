@@ -255,8 +255,8 @@ theorem mapDomain_orbitRel_mk_coeff_ofMulAction_smul (g : G) (v : k[X]) (x : X) 
       v.coeff.mapDomain (Quotient.mk (orbitRel H X)) ⟦x⟧ := by
   classical
   -- `g` maps distinct `H`-orbits to distinct `H`-orbits
-  have hmk (y : X) : Quotient.mk (orbitRel H X) (g • y) = Quotient.mk _ (g • x) ↔
-      Quotient.mk (orbitRel H X) y = Quotient.mk _ x := by
+  have hmk (y : X) : Quotient.mk (orbitRel H X) (g • x) = Quotient.mk _ (g • y) ↔
+      Quotient.mk (orbitRel H X) x = Quotient.mk _ y := by
     simp [Quotient.eq, orbitRel_apply, mem_orbit_iff, ← smul_comm g]
   induction v using induction_linear with
   | zero => simp

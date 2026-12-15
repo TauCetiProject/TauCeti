@@ -101,7 +101,7 @@ theorem degreeMutation_single_self (A : ExchangeMatrix row) (k : K)
   by_cases hi : i = row k
   · subst i
     simp
-  · simp [hi, Ne.symm hi]
+  · simp [hi]
 
 /-- A degree map annihilating the divided columns still annihilates them after mutation. -/
 theorem degreeMutation_dividedColumn_eq_zero (A : ExchangeMatrix row) (k : K)

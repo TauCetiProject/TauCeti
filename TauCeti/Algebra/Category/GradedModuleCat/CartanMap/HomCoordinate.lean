@@ -230,7 +230,7 @@ theorem gradedHomShiftCoordinate_eq_mul_repr
     split_ifs with hij
     · subst hij
       rw [mul_one]
-    · rw [hne j hij, map_zero, mul_zero]
+    · rw [hne j (Ne.symm hij), map_zero, mul_zero]
   exact LinearMap.congr_fun hmap x
 
 include hbP in

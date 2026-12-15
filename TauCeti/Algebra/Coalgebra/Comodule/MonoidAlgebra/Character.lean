@@ -196,7 +196,7 @@ theorem _root_.Module.Basis.comoduleFormalCharacter_eq_sum {ι : Type*} [Fintype
   refine MonoidAlgebra.coeff_injective (Finsupp.ext fun g ↦ ?_)
   rw [formalCharacter_coeff, b.finrank_comoduleWeightSpace_eq_card wt hb, MonoidAlgebra.coeff_sum,
     sum_apply, Nat.card_eq_fintype_card, Fintype.card_subtype]
-  simp [Finsupp.single_apply]
+  simp [Finsupp.single_apply, eq_comm]
 
 variable (k G V) in
 /-- **The weight multiplicities add up to the dimension.** -/

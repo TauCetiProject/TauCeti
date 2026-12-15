@@ -492,7 +492,7 @@ theorem coeff_optionEquivLeft_pderiv_some {σ : Type*} (t : σ)
         ext s
         simp [Finsupp.tsub_apply, Finsupp.single_apply]
       simp [hsome, Finsupp.some_apply]
-    · simp [h]
+    · simp [Ne.symm h]
   | add p q ihp ihq =>
     simp [map_add, ihp, ihq]
 
@@ -552,8 +552,8 @@ theorem optionEquivRight_rename_finSuccEquivLast_coeff_coeff (f : MvPolynomial (
       f.coeff (snoc u k) := by
   induction f using MvPolynomial.induction_on' with
   | monomial d r =>
-    simp only [optionEquivRight_rename_finSuccEquivLast_monomial, coeff_monomial, eq_snoc_iff,
-      ite_and]
+    simp only [optionEquivRight_rename_finSuccEquivLast_monomial, coeff_monomial,
+      eq_comm (a := snoc u k), eq_snoc_iff, eq_comm (a := u), ite_and]
     split_ifs <;> simp [Polynomial.coeff_monomial, *]
   | add p q hp hq =>
     simp only [map_add, AddMonoidAlgebra.coeff_add, add_apply, hp, hq]

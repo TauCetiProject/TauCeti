@@ -377,7 +377,7 @@ theorem IsIntegralLattice.realCharacter_coord {ι : Type*} (h : IsIntegralLattic
   refine (h.isBaseChange.basis b).ext fun k ↦ ?_
   rw [Module.Basis.coord_apply, Module.Basis.repr_self, h.isBaseChange.basis_apply,
     AddMonoidHom.coe_toIntLinearMap, h.realCharacter_apply, Finsupp.single_apply]
-  simp [Module.Basis.coord_apply, Finsupp.single_apply, eq_comm]
+  simp [Module.Basis.coord_apply, Finsupp.single_apply]
 
 /-- A real-linear functional is the real extension of an integral character exactly when it takes
 integer values at every lattice point. -/
@@ -601,7 +601,6 @@ others. -/
 theorem dualBasis_apply_apply [DecidableEq κ] (b : Basis κ ℤ N) (j k : κ) :
     h.dualBasis b j (i (b k)) = if k = j then 1 else 0 := by
   rw [← h.dualBasis_repr, Basis.repr_self, Finsupp.single_apply]
-  exact if_congr eq_comm rfl rfl
 
 /-- A functional on `V` is determined by its values on an integral basis `b`: it is the
 combination of the dual basis of `b` with these values as coefficients. -/

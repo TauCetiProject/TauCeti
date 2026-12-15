@@ -39,8 +39,8 @@ theorem mapDomain_coeff_single_mul_apply {A G : Type*} [Semiring A] [Group G]
     (fun b₁ b₂ h₁ h₂ ↦ by simp [mul_add, Finsupp.mapDomain_add, h₁, h₂]) fun y s ↦ ?_
   simp only [single_mul_single, coeff_single, Finsupp.mapDomain_single, Finsupp.single_apply,
     mul_ite, mul_zero]
-  have h_eq : ((x * y : G) : G ⧸ U) = (g : G ⧸ U) ↔
-      (y : G ⧸ U) = ((x⁻¹ * g : G) : G ⧸ U) := by simp [QuotientGroup.eq, mul_assoc]
+  have h_eq : (g : G ⧸ U) = ((x * y : G) : G ⧸ U) ↔
+      ((x⁻¹ * g : G) : G ⧸ U) = (y : G ⧸ U) := by simp [QuotientGroup.eq, mul_assoc]
   simp [h_eq]
 
 end MonoidAlgebra

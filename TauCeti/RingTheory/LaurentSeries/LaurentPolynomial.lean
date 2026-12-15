@@ -132,7 +132,7 @@ theorem coeff_toLaurentSeries (p : R[T;T⁻¹]) (n : ℤ) :
   | C_mul_T m r =>
     rw [map_mul, toLaurentSeries_T, toLaurentSeries_C, ← single_eq_C_mul_T]
     simp [-single_eq_C_mul_T, HahnSeries.C_apply, HahnSeries.coeff_single,
-      AddMonoidAlgebra.coeff_single, Finsupp.single_apply, eq_comm]
+      AddMonoidAlgebra.coeff_single, Finsupp.single_apply]
 
 /-- The inclusion of Laurent polynomials into Laurent series is injective. -/
 theorem toLaurentSeries_injective : Function.Injective (toLaurentSeries (R := R)) :=
@@ -300,7 +300,7 @@ theorem trunc_eq_sum_Ico (N : ℤ) (f : R⸨X⸩) :
   classical
   ext n
   rw [coeff_trunc, AddMonoidAlgebra.coeff_sum, sum_apply]
-  simp only [AddMonoidAlgebra.coeff_single, Finsupp.single_apply, Finset.sum_ite_eq',
+  simp only [AddMonoidAlgebra.coeff_single, Finsupp.single_apply, Finset.sum_ite_eq,
     Finset.mem_Ico]
   by_cases hn : n < N
   · by_cases hl : f.order ≤ n

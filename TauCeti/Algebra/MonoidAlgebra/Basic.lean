@@ -185,8 +185,8 @@ theorem eq_one_of_isOfFinOrder_of_noZeroDivisors {M : Type*} [Monoid M] [Nontriv
     simp only [MonoidAlgebra.single_pow, one_pow, MonoidAlgebra.coeff_sum,
       MonoidAlgebra.coeff_single, Finsupp.single_apply, MonoidAlgebra.coeff_zero, FunLike.coe_zero,
       Pi.zero_apply, sum_apply] at h1
-    rw [Finset.sum_eq_single 0 (fun i hi hi0 ↦ ite_eq_right (pow_ne_one_of_lt_orderOf hi0
-      (Finset.mem_range.mp hi))) (fun h0 ↦ (h0 (Finset.mem_range.mpr hg.orderOf_pos)).elim),
+    rw [Finset.sum_eq_single 0 (fun i hi hi0 ↦ ite_eq_right (Ne.symm <| pow_ne_one_of_lt_orderOf
+      hi0 (Finset.mem_range.mp hi))) (fun h0 ↦ (h0 (Finset.mem_range.mpr hg.orderOf_pos)).elim),
       pow_zero, ite_eq_left rfl] at h1
     exact one_ne_zero h1
   have hx : (∑ i ∈ Finset.range (orderOf g), MonoidAlgebra.single g (1 : R) ^ i) *

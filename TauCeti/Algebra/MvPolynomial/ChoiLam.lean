@@ -133,7 +133,7 @@ theorem support_choiLamS_subset :
   rw [MvPolynomial.mem_support_iff, choiLamS_eq_monomial_add] at hα
   simp only [Finset.mem_insert, Finset.mem_singleton]
   by_contra! h
-  simp [coeff_monomial, h.1.symm, h.2.1.symm, h.2.2.1.symm, h.2.2.2.symm] at hα
+  simp [coeff_monomial, h.1, h.2.1, h.2.2.1, h.2.2.2] at hα
 
 /-- The coefficient of `x²y²z²` in the Choi–Lam form `S` is `−3`. -/
 theorem coeff_choiLamS_two_two_two :

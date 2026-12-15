@@ -293,7 +293,7 @@ theorem factorization_prodPrimePow (q : ℕ) :
     (prodPrimePow N s).factorization q = if q ∈ s then N.factorization q else 0 := by
   rw [prodPrimePow,
     Nat.factorization_prod fun p _ ↦ (Nat.ordProj_pos N p).ne',
-    sum_apply, ← Finset.sum_ite_eq' s q (fun p ↦ N.factorization p)]
+    sum_apply, ← Finset.sum_ite_eq s q (fun p ↦ N.factorization p)]
   refine Finset.sum_congr rfl fun p _ ↦ ?_
   by_cases hp : p.Prime
   · simp [hp.factorization, Finsupp.single_apply]

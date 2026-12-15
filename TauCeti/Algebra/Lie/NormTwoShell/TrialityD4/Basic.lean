@@ -102,7 +102,8 @@ private theorem basis_repr_orbitSum (negative negative' : Bool) (o : Fin 6) (i :
         (.inr (root negative' i)) =
       if negative = negative' ∧ orbit i = o then orbitCoeff i else 0 := by
   classical
-  have hinj (j : Fin 12) : root negative j = root negative' i ↔ negative = negative' ∧ j = i := by
+  have hinj (j : Fin 12) : root negative' i = root negative j ↔ negative = negative' ∧ j = i := by
+    rw [eq_comm]
     simpa only [rootEquiv_apply, Prod.mk.injEq] using
       (rootEquiv.injective.eq_iff (a := (negative, j)) (b := (negative', i)))
   simp only [map_sum, map_smul,

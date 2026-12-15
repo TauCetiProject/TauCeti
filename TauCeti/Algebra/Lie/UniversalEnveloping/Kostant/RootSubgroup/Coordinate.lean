@@ -181,7 +181,7 @@ theorem kostantRootSubgroupMatrix_eq_sum {A : Type*} [CommRing A]
     map_sum]
   simp only [FunLike.coe_sum, Finset.sum_apply, map_zsmul, Module.Basis.repr_self,
     Finsupp.smul_single, Finsupp.single_apply, smul_eq_mul, mul_one]
-  rw [Finset.sum_ite_eq' Finset.univ r fun x => X k x s]
+  rw [Finset.sum_ite_eq Finset.univ r fun x => X k x s]
   simp [mul_comm]
 
 section Naturality

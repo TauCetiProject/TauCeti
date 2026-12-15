@@ -188,7 +188,7 @@ private theorem sum_powerset_neg_one_pow_mul_casimirScalar_mul_eq_zero (g : Dual
     push_cast
     refine Finset.sum_congr rfl fun T _ ↦ ?_
     simp only [AddMonoidAlgebra.coeff_single, Finsupp.single_apply,
-      IsKilling.rootSystem_root_apply, σ]
+      IsKilling.rootSystem_root_apply, σ, eq_comm (a := x)]
     split_ifs <;> simp
   rw [Finset.sum_congr rfl hfib, ← Finset.mul_sum, ← hcoeff]
   by_cases hx : (weylDenominator (IsKilling.rootSystem H) b).coeff x = 0
