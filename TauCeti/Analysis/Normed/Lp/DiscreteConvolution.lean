@@ -389,7 +389,9 @@ theorem l2Norm_ringConvolution_le_of_nonneg {m : ℝ} (h0 : ∀ g, 0 ≤ μ g) (
 
 /-- **Young's inequality** in the other orientation, `‖f ⋆ μ‖₂ ≤ ‖μ‖₁ ‖f‖₂`, for real families on
 a group: for square-summable `f` and summable `μ`, `‖f ⋆ᵣ μ‖₂ ≤ (∑' s, |μ s|) ‖f‖₂`. On a
-noncommutative group it does not follow from `DiscreteConvolution.l2Norm_ringConvolution_le`. -/
+noncommutative group it is not a direct instance of
+`DiscreteConvolution.l2Norm_ringConvolution_le`; it follows from it only after reflecting through
+`g ↦ g⁻¹`, which preserves both norms. -/
 theorem l2Norm_ringConvolution_le' (hf : Summable fun x ↦ f x ^ 2) (hμ : Summable μ) :
     l2Norm (f ⋆ᵣ μ) ≤ (∑' s, |μ s|) * l2Norm f :=
   l2Norm_le_of_tsum_ofReal_le <|
