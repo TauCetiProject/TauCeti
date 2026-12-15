@@ -8,6 +8,8 @@ module
 public import TauCeti.AlgebraicGeometry.PicardFunctor.BaseChange
 public import Mathlib.AlgebraicGeometry.Pullbacks
 public import Mathlib.CategoryTheory.Monoidal.Cartesian.CommGrp_
+public import TauCeti.CategoryTheory.Monoidal.Cartesian.Grp.RepresentableBy
+import TauCeti.CategoryTheory.Monoidal.Cartesian.Mon
 
 /-!
 # The Picard scheme
@@ -135,8 +137,7 @@ written multiplicatively. -/
 def picardSchemeMulRepresentableBy [HasPicardScheme f] :
     (((relativePicardFppfSheaf f).obj ⋙ AddCommGrpCat.toCommGrp) ⋙
       forget CommGrpCat).RepresentableBy (picardScheme f) :=
-  (picardSchemeRepresentableBy f).ofIso
-    (NatIso.ofComponents (fun _ ↦ Equiv.toIso Multiplicative.ofAdd) fun _ ↦ rfl)
+  (picardSchemeRepresentableBy f).toMultiplicative
 
 /-- The commutative group object structure on `picardScheme f` transported from the relative
 Picard fppf sheaf written multiplicatively. -/
@@ -158,7 +159,7 @@ theorem picardSchemeMulRepresentableBy_homEquiv' [HasPicardScheme f] {T : Over S
     (φ : T ⟶ picardScheme f) :
     (picardSchemeMulRepresentableBy f).homEquiv' φ =
       Multiplicative.ofAdd ((picardSchemeRepresentableBy f).homEquiv φ) :=
-  (rfl)
+  (picardSchemeRepresentableBy f).toMultiplicative_homEquiv' φ
 
 /-- The unit section of the Picard scheme is the morphism representing the unit of the sheaf,
 as defined by Mathlib's `MonObj.ofRepresentableBy`. -/
@@ -200,6 +201,20 @@ theorem picardSchemeRepresentableBy_homEquiv_mul [HasPicardScheme f] {T : Over S
   -- As in `picardSchemeRepresentableBy_homEquiv_one`, the two products differ only in how the
   -- carrier of `Multiplicative` of the sections over `T` is written.
   rfl
+
+/-- A morphism into the Picard scheme is a monoid homomorphism if its class sends the
+universal product to the sum of the two projection classes. The group structure on the
+Picard scheme then gives preservation of the unit. -/
+theorem isMonHom_of_picardScheme_homEquiv [HasPicardScheme f] {G : Over S} [MonObj G]
+    (g : G ⟶ picardScheme f)
+    (hmul : (picardSchemeRepresentableBy f).homEquiv (μ[G] ≫ g) =
+      (picardSchemeRepresentableBy f).homEquiv (fst G G ≫ g) +
+        (picardSchemeRepresentableBy f).homEquiv (snd G G ≫ g)) :
+    IsMonHom g := by
+  apply (isMonHom_iff_mul_hom g).2
+  apply (picardSchemeRepresentableBy f).homEquiv.injective
+  rw [← lift_fst_comp_snd_comp, ← Hom.mul_def, picardSchemeRepresentableBy_homEquiv_mul]
+  exact hmul
 
 /-- Morphisms to the Picard scheme form a group isomorphic to the group of sections of the
 relative Picard fppf sheaf, written multiplicatively. -/
