@@ -22,14 +22,16 @@ public section
 open CategoryTheory Limits MonoidalCategory HomotopicalAlgebra
 open SSet.modelCategoryQuillen
 
+universe u
+
 namespace TauCeti.PointedSSet
 
 /-- No map from the point to the pointed zero-sphere is a weak equivalence, since it misses
 the non-basepoint component. -/
-lemma not_weakEquivalence_of_isInitial {K : PointedSSet.{0}} (hK : IsInitial K)
-    (f : K ⟶ 𝟙_ PointedSSet.{0}) : ¬WeakEquivalence f.right := by
+lemma not_weakEquivalence_of_isInitial {K : PointedSSet.{u}} (hK : IsInitial K)
+    (f : K ⟶ 𝟙_ PointedSSet.{u}) : ¬WeakEquivalence f.right := by
   intro hf
-  let T := 𝟙_ PointedSSet.{0}
+  let T := 𝟙_ PointedSSet.{u}
   let n := Opposite.op (SimplexCategory.mk 0)
   obtain ⟨c, hc⟩ := (SSet.bijective_mapπ₀_of_weakEquivalence f.right).surjective
     (SSet.π₀.mk (tensorUnitSimplex n))
@@ -44,8 +46,8 @@ lemma not_weakEquivalence_of_isInitial {K : PointedSSet.{0}} (hK : IsInitial K)
     exact hom_app T _ _
   rw [hpt] at hc
   classical
-  let discr : T.right ⟶ (Functor.const SimplexCategoryᵒᵖ).obj Bool :=
-    { app := fun m ↦ ↾fun y ↦ decide (y = tensorUnitSimplex m)
+  let discr : T.right ⟶ (Functor.const SimplexCategoryᵒᵖ).obj (ULift.{u} Bool) :=
+    { app := fun m ↦ ↾fun y ↦ ULift.up (decide (y = tensorUnitSimplex m))
       naturality := fun m l g ↦ by
         ext y
         rcases eq_point_or_eq_tensorUnitSimplex y with rfl | rfl <;> simp [T, eq_comm] }

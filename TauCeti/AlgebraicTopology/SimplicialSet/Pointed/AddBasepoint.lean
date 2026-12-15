@@ -11,7 +11,7 @@ public import TauCeti.AlgebraicTopology.SimplicialSet.Pointed.Smash.Basic
 
 import Mathlib.AlgebraicTopology.SimplicialSet.Monomorphisms
 -- The degreewise formulas below compute through the native undercategory presentation.
-import all TauCeti.AlgebraicTopology.SimplicialSet.Pointed.Basic
+import TauCeti.AlgebraicTopology.SimplicialSet.Pointed.Basic
 
 /-!
 # Adjoining a disjoint basepoint to a simplicial set
@@ -69,8 +69,8 @@ lemma addBasepoint_obj_right_obj (K : SSet.{u}) (n : SimplexCategoryᵒᵖ) :
 
 @[simp]
 lemma addBasepoint_obj_point (K : SSet.{u}) (n : SimplexCategoryᵒᵖ) :
-    (addBasepoint.obj K).point n = none :=
-  (rfl)
+    (addBasepoint.obj K).point n = none := by
+  exact point_mk (addBasepoint.obj K).hom n
 
 @[simp]
 lemma addBasepoint_obj_map_none (K : SSet.{u}) {n m : SimplexCategoryᵒᵖ} (f : n ⟶ m) :
@@ -117,7 +117,10 @@ def addBasepointHomEquiv (K : SSet.{u}) (X : PointedSSet.{u}) :
   left_inv f := by
     ext n x
     cases x with
-    | none => exact (app_point f n).symm
+    | none =>
+      have h := app_point f n
+      rw [addBasepoint_obj_point] at h
+      exact h.symm
     | some _ => rfl
   right_inv _ := rfl
 

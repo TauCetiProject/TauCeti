@@ -16,11 +16,8 @@ import TauCeti.AlgebraicTopology.SimplicialSet.Pointed.AddBasepoint
 A map of symmetric spectra is a stable equivalence if, after functorial projective cofibrant
 replacement, it induces a weak equivalence on simplicial mapping spaces into each Ω-spectrum.
 
-To compare replacements, we first prove that two lifts across a level trivial fibration out of
-a projectively cofibrant spectrum give equivalent mapping-space tests. The proof uses a
-simplicial homotopy in the mapping space and the two anodyne ends of the simplicial cylinder.
-We then compare two replacements over a common target by replacing their pullback. This avoids
-assuming either a level or a stable model structure.
+The mapping-space test is independent of the projectively cofibrant replacement.
+It requires neither a level nor a stable model structure.
 
 ## Main statements
 
@@ -136,8 +133,7 @@ lemma omegaMappingEquivalences_iff_of_comp_eq {X Y Z : SymmetricSpectrum}
     (he _ (SSet.anodyneExtensions_ι₁ _) g H.h₁).symm
 
 /-- A level trivial fibration between projectively cofibrant spectra passes the underived
-mapping-space test. Its section gives an endomorphism over the base, to which the comparison
-of lifts applies. -/
+mapping-space test. -/
 lemma omegaMappingEquivalences_of_levelTrivialFibrations {X Y : SymmetricSpectrum}
     (hX : projectiveCofibrations (initial.to X)) (hY : projectiveCofibrations (initial.to Y))
     {p : X ⟶ Y} (hp : levelTrivialFibrations p) :
@@ -182,11 +178,11 @@ instance : stableEquivalences.IsStableUnderRetracts := by
   rw [stableEquivalences]
   infer_instance
 
-/-- Every level trivial fibration is a stable equivalence. The two replacements to compare are
-`QX ⟶ X ⟶ Y` and `QY ⟶ Y`. After replacing their pullback, both projections are level trivial
-fibrations between projectively cofibrant spectra. -/
+/-- Every level trivial fibration is a stable equivalence, so one may use such a map
+from a projectively cofibrant spectrum to compute the mapping-space test. -/
 theorem levelTrivialFibrations_le_stableEquivalences :
     levelTrivialFibrations ≤ stableEquivalences := by
+  -- Replace the pullback of the two replacements over Y to compare their mapping spaces.
   intro X Y p hp
   let a := projectiveReplacementπ.app X ≫ p
   let b := projectiveReplacementπ.app Y
