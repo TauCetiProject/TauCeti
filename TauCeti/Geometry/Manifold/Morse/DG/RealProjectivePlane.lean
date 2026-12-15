@@ -30,7 +30,7 @@ namespace `TauCeti.IsAdaptedPseudoGradient`:
 
 * in degree `0` it is `R`, with coefficients in any commutative ring `R`
   (`nonempty_linearEquiv_homology_zero_dgMorseComplex_projectiveMomentFunction_real`);
-* over `ℤ`, for pseudo-gradients commuting with the sign changes of the homogeneous coordinates,
+* over `ℤ`, for pseudo-gradients commuting with the reflection negating the saddle coordinate,
   such as the one of `TauCeti.exists_isAdaptedPseudoGradient_projectiveMomentFunction_mfderiv_smul`,
   it is `ℤ/2` in degree `-1`
   (`nonempty_linearEquiv_homology_neg_one_dgMorseComplex_projectiveMomentFunction_real`)
@@ -168,8 +168,10 @@ end CommRing
 
 section Int
 
-variable (hXε : ∀ (ε : Fin 3 → ℤˣ) x,
-    mfderiv 𝓘(ℝ, Fin 2 → ℝ) 𝓘(ℝ, Fin 2 → ℝ) (ε • ·) x (X x) = X (ε • x))
+variable (hXσ : ∀ b : Fin 3, manifoldMorseIndex 𝓘(ℝ, Fin 2 → ℝ) (projectiveMomentFunction ℝ w)
+      (Projectivization.mk ℝ (Pi.single b 1 : Fin 3 → ℝ) (by simp)) = 1 →
+    ∀ x, mfderiv 𝓘(ℝ, Fin 2 → ℝ) 𝓘(ℝ, Fin 2 → ℝ)
+      ((Pi.mulSingle b (-1) : Fin 3 → ℤˣ) • ·) x (X x) = X ((Pi.mulSingle b (-1) : Fin 3 → ℤˣ) • x))
   {Y : TopCat.{0}} {θ : C(ℙ ℝ (Fin 3 → ℝ), Y)} {y₀ : Y}
   (hθ : ∀ x : criticalPoints 𝓘(ℝ, Fin 2 → ℝ) (projectiveMomentFunction ℝ w), θ x = y₀)
   (S : TwistingChainSystem (fun x : criticalPoints 𝓘(ℝ, Fin 2 → ℝ) (projectiveMomentFunction ℝ w) ↦
@@ -185,10 +187,10 @@ variable (hXε : ∀ (ε : Fin 3 → ℤˣ) x,
           (isMorse_projectiveMomentFunction_iff.1 hf)).morseBrokenTrajectorySpaceEquivSlice hf
             (hdense x y) hxy t))
 
-include hXε hS in
+include hXσ hS in
 /-- **`H₁(ℝℙ²; ℤ) = ℤ/2` in DG Morse homology.** For an adapted pseudo-gradient of the moment
-function on the real projective plane which commutes with the sign changes of the homogeneous
-coordinates, and a twisting chain system with integer coefficients giving each trajectory between
+function on the real projective plane which commutes with the reflection negating the saddle
+coordinate, and a twisting chain system with integer coefficients giving each trajectory between
 consecutive indices its sign, the DG Morse homology of degree `-1` with coefficients in the trivial
 DG local system `ℤ` is `ℤ/2`. -/
 theorem nonempty_linearEquiv_homology_neg_one_dgMorseComplex_projectiveMomentFunction_real :
@@ -198,13 +200,13 @@ theorem nonempty_linearEquiv_homology_neg_one_dgMorseComplex_projectiveMomentFun
   have h := hX.isMorseSmale_projectiveMomentFunction_real
     (isMorse_projectiveMomentFunction_iff.1 hf)
   obtain ⟨e⟩ := nonempty_linearEquiv_homology_one_signedMorseComplex_projectiveMomentFunction_real
-    hX hXε hf 𝔬
+    hX hXσ hf 𝔬
   exact ⟨(h.dgMorseComplexConstantHomologyIso hf hdense hθ hc S 𝔬 hS 1).toLinearEquiv.trans e⟩
 
-include hXε hS in
+include hXσ hS in
 /-- **`H₂(ℝℙ²; ℤ) = 0` in DG Morse homology.** For an adapted pseudo-gradient of the moment
-function on the real projective plane which commutes with the sign changes of the homogeneous
-coordinates, and a twisting chain system with integer coefficients giving each trajectory between
+function on the real projective plane which commutes with the reflection negating the saddle
+coordinate, and a twisting chain system with integer coefficients giving each trajectory between
 consecutive indices its sign, the DG Morse homology of degree `-2` with coefficients in the trivial
 DG local system `ℤ` vanishes: the differential from the maximum to the saddle is `±2`. -/
 theorem isZero_homology_neg_two_dgMorseComplex_projectiveMomentFunction_real :
@@ -213,7 +215,7 @@ theorem isZero_homology_neg_two_dgMorseComplex_projectiveMomentFunction_real :
         (ModuleCat.of ℤ ℤ)))).homology (-2)) := by
   have h := hX.isMorseSmale_projectiveMomentFunction_real
     (isMorse_projectiveMomentFunction_iff.1 hf)
-  exact (isZero_homology_two_signedMorseComplex_projectiveMomentFunction_real hX hXε hf 𝔬).of_iso
+  exact (isZero_homology_two_signedMorseComplex_projectiveMomentFunction_real hX hXσ hf 𝔬).of_iso
       (h.dgMorseComplexConstantHomologyIso hf hdense hθ hc S 𝔬 hS 2)
 
 end Int

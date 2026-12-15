@@ -242,7 +242,7 @@ theorem exists_twistedMorseBoundaryMap_single_projectiveMomentFunction_real
     rintro rfl
     simp at hpq
   obtain ⟨y, hslice, hne⟩ := exists_morseTrajectorySlice_eq_pair_projectiveMomentFunction_real hX
-    hXε hw (mem_criticalPoints_iff_mfderiv_eq_zero.1 hp) hpq
+    (hXε (Pi.mulSingle b (-1))) hw (mem_criticalPoints_iff_mfderiv_eq_zero.1 hp) hpq
   have hy : y ∈ hX.morseTrajectorySlice _ _ := hslice ▸ mem_insert _ _
   have hσy : (Pi.mulSingle b (-1) : Fin 3 → ℤˣ) • y ∈ hX.morseTrajectorySlice _ _ :=
     hslice ▸ mem_insert_of_mem _ (mem_singleton _)
@@ -291,8 +291,8 @@ theorem exists_twistedMorseBoundaryMap_single_of_eq_two_projectiveMomentFunction
   obtain ⟨y, s, s', hcoeff, hs, hs', h⟩ :=
     exists_twistedMorseBoundaryMap_single_projectiveMomentFunction_real hX
       hXε hf 𝔬 R (p := p) (q := q) (by omega)
-  have h2 := signedMorseBoundaryCoeff_eq_two_or_eq_neg_two_projectiveMomentFunction_real hX hXε hf
-    𝔬 hp hq
+  have h2 := signedMorseBoundaryCoeff_eq_two_or_eq_neg_two_projectiveMomentFunction_real hX
+    (fun b _ ↦ hXε (Pi.mulSingle b (-1))) hf 𝔬 hp hq
   have hss : s' = s := by omega
   exact ⟨y, s, hs, fun e r ↦ by rw [h, hss, smul_add]⟩
 
