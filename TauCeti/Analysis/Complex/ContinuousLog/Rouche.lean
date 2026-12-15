@@ -37,8 +37,9 @@ functions.
   (`TauCeti.IsZeroMultiplicity.eventually_rel_dist_lt_of_tendstoLocallyUniformly`). For divisors
   of degree `m`, read as points of the symmetric power `Sym ℂ m`, this is convergence in its
   quotient topology (`TauCeti.IsZeroMultiplicity.tendsto_of_tendstoLocallyUniformly`).
-* **Rouché's theorem for polynomials.** For nonzero complex polynomials the zero divisors are
-  the root multisets (`Polynomial.countP_roots_dist_lt_eq_of_norm_sub_lt_add`).
+* **Rouché's theorem for polynomials.** Under the boundary inequality, two complex polynomials
+  have equal root counts in the open disc, including multiplicities
+  (`Polynomial.countP_roots_dist_lt_eq_of_norm_sub_lt_add`).
 
 For the section of a framed degree-`m` plane vortex the divisor has `m` points
 (`TauCeti.IsZeroMultiplicity.card_eq_of_tendsto_mul_inv_pow`), so Hurwitz's theorem says that the
@@ -229,11 +230,10 @@ theorem tendsto_of_tendstoLocallyUniformly {m : ℕ} {ι : Type*} {l : Filter ι
 end IsZeroMultiplicity
 
 /-- **Rouché's theorem for complex polynomials.** If `‖p w - q w‖ < ‖p w‖ + ‖q w‖` on the circle
-of radius `r` about `c`, then `p` and `q` have the same number of roots in the open disc bounded by
-that circle, counted with multiplicity. Neither polynomial can vanish identically unless the circle
-is empty. -/
-theorem _root_.Polynomial.countP_roots_dist_lt_eq_of_norm_sub_lt_add {p q : Polynomial ℂ}
-    {c : ℂ} {r : ℝ}
+of radius `r` about `c`, then `p` and `q` have the same number of roots in the open disc
+`dist z c < r`, counted with multiplicity. For `r ≤ 0` both counts are zero. -/
+theorem _root_.Polynomial.countP_roots_dist_lt_eq_of_norm_sub_lt_add (p : Polynomial ℂ)
+    {q : Polynomial ℂ} {c : ℂ} {r : ℝ}
     (hlt : ∀ w ∈ sphere c r, ‖p.eval w - q.eval w‖ < ‖p.eval w‖ + ‖q.eval w‖) :
     (q.roots.countP fun z ↦ dist z c < r) = p.roots.countP fun z ↦ dist z c < r := by
   rcases lt_or_ge r 0 with hr | hr
