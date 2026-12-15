@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Statistics.Semiparametric.InfluenceFunction
-import Mathlib.Analysis.Calculus.FDeriv.Comp
 
 /-!
 # Two calculus rules for pathwise derivatives
