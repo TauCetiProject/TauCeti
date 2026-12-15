@@ -9,7 +9,6 @@ public import TauCeti.Geometry.Symplectic.Floer.Rescaling.Soft
 public import TauCeti.Geometry.Symplectic.Floer.Rescaling.WholePlane
 import TauCeti.Analysis.Normed.Module.Ball.Rescale
 import TauCeti.Geometry.Symplectic.Floer.Compactness.RemovableSingularity.Discrete
-import TauCeti.MeasureTheory.Integral.Bochner.Affine
 import TauCeti.MeasureTheory.Integral.EnergyConcentration
 import TauCeti.MeasureTheory.Integral.SoftRescaling
 import TauCeti.Topology.Algebra.Module.AddSMul
@@ -140,21 +139,9 @@ omit [FiniteDimensional ℝ E] [I.Boundaryless] [CompactSpace M] in
 private theorem integrable_rescaledDensity {u : ℝ × ℝ → M} {B : Set (ℝ × ℝ)}
     (hB : MeasurableSet B) (hint : IntegrableOn (ω.floerEnergyDensity Ks Kt u) B) (c : ℝ × ℝ)
     (ε : ℝ) : Integrable (rescaledDensity ω Ks Kt u B c ε) := by
-  have := Measure.prod.instIsAddHaarMeasure (volume : Measure ℝ) (volume : Measure ℝ)
   have hφ : Measurable fun w : ℝ × ℝ ↦ c + ε • w := by fun_prop
   rw [rescaledDensity, integrable_indicator_iff (hφ hB)]
-  have hF : ω.floerEnergyDensity (fun w x ↦ ε * Ks (c + ε • w) x)
-      (fun w x ↦ ε * Kt (c + ε • w) x) (fun w ↦ u (c + ε • w)) =
-      fun w ↦ ε ^ 2 * ω.floerEnergyDensity Ks Kt u (c + ε • w) :=
-    funext fun _ ↦ ω.floerEnergyDensity_rescale
-  rw [hF]
-  rcases eq_or_ne ε 0 with rfl | hε
-  · simp
-  · -- Change of variables along the invertible affine map `w ↦ c + ε • w`.
-    have h := ((ContinuousLinearEquiv.smulLeft (Units.mk0 ε hε)).integrableOn_image_affine_iff c
-      (ω.floerEnergyDensity Ks Kt u) ((fun w ↦ c + ε • w) ⁻¹' B) volume).1
-      (hint.mono_set (image_preimage_subset _ _))
-    exact h.const_mul _
+  exact ω.integrableOn_floerEnergyDensity_rescale (hint.mono_set (image_preimage_subset _ _))
 
 omit [FiniteDimensional ℝ E] [I.Boundaryless] [CompactSpace M] in
 /-- In the rescaled plane, the integral of `rescaledDensity` over a ball `B_r(w)` inside a ball
