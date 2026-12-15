@@ -16,12 +16,14 @@ import TauCeti.Topology.EMetricSpace.Rpow
 /-!
 # Bi-Lipschitz changes of variables in fractional Sobolev spaces
 
-For a bi-Lipschitz map between open sets in a Euclidean space, precomposition is a continuous
-linear equivalence on `W^{s,p}`. This allows one to flatten a Lipschitz graph before extending a
-function by reflection (compare Di Nezza, Palatucci and Valdinoci, *Hitchhiker's guide to the
-fractional Sobolev spaces*, Theorem 5.4).
+For `0 < s < 1` and `1 ≤ p < ∞`, precomposition with a bi-Lipschitz bijection between open sets in
+Euclidean space gives a continuous linear equivalence between their `W^{s,p}` spaces. This allows
+one to flatten a Lipschitz graph before extending a function by reflection (compare Di Nezza,
+Palatucci and Valdinoci, *Hitchhiker's guide to the fractional Sobolev spaces*, Theorem 5.4).
 
-We use the two coordinates of `TauCeti.slobodeckijGraph`. The volume distortion follows from
+More generally, the equivalence holds for the first-difference graph `TauCeti.FractionalSobolev`
+for every real `s` and `1 ≤ p ≤ ∞`. We use the two coordinates of `TauCeti.slobodeckijGraph`.
+The volume distortion follows from
 `LipschitzOnWith.map_restrict_euclideanHausdorffMeasure_le_smul_of_leftInvOn`; on pairs there
 are two such factors and a distortion of the distance kernel. Thus `Lp.compOfMapLeSmul` applies
 to both the function and its difference field. This argument also works for vector-valued
@@ -183,8 +185,10 @@ private theorem pullback_symm_pullback (u : FractionalSobolev 𝕜 X (volume.res
   exact congrArg (toLp 𝕜 X _ s p u) (e.right_inv hx)
 
 variable (𝕜 X s p) in
-/-- **Bi-Lipschitz change of variables in `W^{s,p}`**. Precomposition with `e` is a continuous
-linear equivalence from the fractional Sobolev space on its target to that on its source. -/
+/-- **Bi-Lipschitz change of variables**. Precomposition with `e` is a continuous linear
+equivalence from the first-difference graph `TauCeti.FractionalSobolev` on its target to that on
+its source. For `0 < s < 1` and `1 ≤ p < ∞`, these graphs realize the classical fractional
+Sobolev spaces `W^{s,p}`. -/
 def fractionalSobolevEquiv : FractionalSobolev 𝕜 X (volume.restrict e.target) s p ≃L[𝕜]
     FractionalSobolev 𝕜 X (volume.restrict e.source) s p :=
   ContinuousLinearEquiv.ofContinuousLinearMap (e.pullback he hi 𝕜 X s p)
