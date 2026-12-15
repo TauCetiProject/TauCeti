@@ -24,7 +24,9 @@ open scoped ENNReal NNReal
 
 namespace TauCeti
 
-private theorem memLp_rademacherCoordinate (p : ℝ≥0∞) (n : ℕ) :
+/-- Each real coordinate sign belongs to every scalar Bochner Lᵖ on the countable
+product of uniform sign spaces. -/
+theorem memLp_rademacherCoordinate (p : ℝ≥0∞) (n : ℕ) :
     MemLp (fun ε : ℕ → ℤˣ ↦ ((ε n : ℤ) : ℝ)) p
       (Measure.infinitePi fun _ : ℕ ↦ uniformOn (Set.univ : Set ℤˣ)) := by
   have hm : StronglyMeasurable (fun u : ℤˣ ↦ ((u : ℤ) : ℝ)) := .of_discrete

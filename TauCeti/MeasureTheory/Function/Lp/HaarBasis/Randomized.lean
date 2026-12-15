@@ -99,13 +99,10 @@ theorem exists_hasSum_randomized_haarProjection {A B : ℝ≥0}
     intro n
     rw [← Fin.sum_univ_eq_sum_range, norm_sum_compLp_rademacherCoordinateLp
       (zero_lt_one.trans_le (Fact.out : 1 ≤ p)).ne' hp]
-    have hb := eLpNorm_sum_range_haarFun_smul_haarCoeff_le Fact.out (Lp.memLp f) n
-    rw [← eLpNorm_congr_ae
-      (haarProjectionFamily_partialSum_ae_eq (𝕜 := ℝ) (Finset.range n) f)] at hb
     have hcontract : ‖∑ i : Fin n, haarProjection ℝ E p i f‖ ≤ ‖f‖ := by
-      simpa only [Lp.norm_def, ProjectionFamily.partialSum_apply,
+      simpa only [ProjectionFamily.partialSum_apply,
         haarProjectionFamily_component, ← Fin.sum_univ_eq_sum_range] using
-        ENNReal.toReal_mono (Lp.eLpNorm_ne_top f) hb
+        norm_haarProjectionFamily_partialSum_range_le (𝕜 := ℝ) f n
     exact (haarProjection_prefix_random_bound hB hp f n).trans
       (mul_le_mul_of_nonneg_left hcontract B.coe_nonneg)
   · apply le_of_tendsto_of_tendsto' hd.tendsto_sum_nat.norm
