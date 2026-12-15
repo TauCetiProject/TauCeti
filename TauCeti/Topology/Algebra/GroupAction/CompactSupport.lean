@@ -7,9 +7,6 @@ module
 
 public import Mathlib.Topology.Algebra.MulAction
 public import Mathlib.Topology.Algebra.Support
-public import Mathlib.Topology.MetricSpace.Pseudo.Basic
-import Mathlib.Topology.MetricSpace.Pseudo.Constructions
-import Mathlib.Topology.Instances.Real.Lemmas
 public import Mathlib.Topology.UniformSpace.UniformConvergence
 
 /-!
@@ -22,14 +19,12 @@ the part of a trajectory that leaves a fixed compact set.
 public section
 
 open Filter Set
-open scoped Topology
+open scoped Topology Uniformity
 
 namespace HasCompactSupport
 
 variable {G X : Type*} [TopologicalSpace G] [Group G] [IsTopologicalGroup G]
   [TopologicalSpace X] [MulAction G X] [ContinuousSMul G X]
-
-section Translates
 
 variable {E : Type*} [UniformSpace E] [Zero E] {f : X → E}
 
@@ -65,32 +60,39 @@ theorem tendstoUniformly_smul (hk : HasCompactSupport f)
   rw [image_eq_zero_of_notMem_tsupport hx, image_eq_zero_of_notMem_tsupport hy]
   exact refl_mem_uniformity hs
 
-end Translates
-
-variable {E : Type*} [PseudoMetricSpace E] [Zero E] {f : X → E}
-
-/-- A translate close to a fixed translate stays uniformly close when the
-fixed translate is scaled by a monoid element that tends to the identity. -/
-theorem eventually_dist_smul_le {M : Type*} [Monoid M] [TopologicalSpace M]
-    [MulAction M E] [ContinuousSMul M E]
-    (hk : HasCompactSupport f) (hf : Continuous f)
-    {ι : Type*} {l : Filter ι} {g : G} {h : ι → G} {w : ι → M}
-    (hh : Tendsto h l (𝓝 g)) (hw : Tendsto w l (𝓝 1)) {ε : ℝ} (hε : 0 < ε) :
-    ∀ᶠ i in l, ∀ x, dist (f (h i • x)) (w i • f (g • x)) ≤ ε := by
-  have ho : IsOpen {p : M × E | dist p.2 (p.1 • p.2) < ε / 2} :=
-    isOpen_lt (continuous_snd.dist (continuous_fst.smul continuous_snd)) continuous_const
-  have hs : {(1 : M)} ×ˢ range f ⊆ {p : M × E | dist p.2 (p.1 • p.2) < ε / 2} := by
-    rintro ⟨m, y⟩ ⟨rfl : m = 1, _⟩
-    simpa using half_pos hε
-  obtain ⟨U, V, hu, _, h1, hv, huv⟩ :=
-    generalized_tube_lemma isCompact_singleton (hk.isCompact_range hf) ho hs
-  have hlim := hk.tendstoUniformly_smul hf g
-  filter_upwards [hh.eventually (Metric.tendstoUniformly_iff.mp hlim _ (half_pos hε)),
-    hw (hu.mem_nhds (h1 rfl))] with i hi hi' x
-  have hdist : dist (f (g • x)) (w i • f (g • x)) < ε / 2 :=
-    huv (a := (w i, f (g • x))) ⟨hi', hv (mem_range_self _)⟩
-  apply (dist_triangle _ (f (g • x)) _).trans
-  rw [dist_comm (f (h i • x))]
-  exact (add_le_add (hi x).le hdist.le).trans (add_halves ε).le
-
 end HasCompactSupport
+
+/-- Scalars tending to one act uniformly on the values of a function with compact range. -/
+theorem IsCompact.tendstoUniformly_smul_of_tendsto_one {M E Y ι : Type*} [Monoid M]
+    [TopologicalSpace M] [UniformSpace E] [MulAction M E] [ContinuousSMul M E]
+    {F : Y → E} {l : Filter ι} {w : ι → M} (hk : IsCompact (range F))
+    (hw : Tendsto w l (𝓝 1)) :
+    TendstoUniformly (fun i x ↦ w i • F x) F l := by
+  intro t ht
+  obtain ⟨s, ⟨hs, ho, _⟩, hst : s ⊆ t⟩ :=
+    uniformity_hasBasis_open_symmetric.mem_iff.mp ht
+  have hop : IsOpen {p : M × E | (p.2, p.1 • p.2) ∈ s} :=
+    ho.preimage (continuous_snd.prodMk (continuous_fst.smul continuous_snd))
+  have hsub : {(1 : M)} ×ˢ range F ⊆ {p : M × E | (p.2, p.1 • p.2) ∈ s} := by
+    rintro ⟨m, y⟩ ⟨rfl : m = 1, _⟩
+    simp only [mem_ofPred_eq, one_smul]
+    exact refl_mem_uniformity hs
+  obtain ⟨U, V, hu, _, h1, hv, huv⟩ :=
+    generalized_tube_lemma isCompact_singleton hk hop hsub
+  filter_upwards [hw (hu.mem_nhds (h1 rfl))] with i hi x
+  exact hst (huv (a := (w i, F x)) ⟨hi, hv (mem_range_self x)⟩)
+
+/-- A moving translate and a weighted fixed translate are eventually close in each entourage. -/
+theorem HasCompactSupport.eventually_smul_mem_uniformity {G X E M ι : Type*}
+    [TopologicalSpace G] [Group G] [IsTopologicalGroup G] [TopologicalSpace X]
+    [MulAction G X] [ContinuousSMul G X] [UniformSpace E] [Zero E]
+    [Monoid M] [TopologicalSpace M] [MulAction M E] [ContinuousSMul M E]
+    {f : X → E} (hk : HasCompactSupport f) (hf : Continuous f)
+    {l : Filter ι} {g : G} {h : ι → G} {w : ι → M}
+    (hh : Tendsto h l (𝓝 g)) (hw : Tendsto w l (𝓝 1)) :
+    ∀ t ∈ 𝓤 E, ∀ᶠ i in l, ∀ x, (f (h i • x), w i • f (g • x)) ∈ t := by
+  intro t ht
+  obtain ⟨s, hs, hsymm, hst⟩ := comp_symm_of_uniformity ht
+  have hlim := (hk.isCompact_range hf).tendstoUniformly_smul_of_tendsto_one hw
+  filter_upwards [hh.eventually (hk.tendstoUniformly_smul hf g s hs), hlim s hs] with i hi hw' x
+  exact hst (SetRel.prodMk_mem_comp (hsymm (hi x)) (hw' (g • x)))
