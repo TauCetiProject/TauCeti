@@ -71,12 +71,11 @@ theorem X_mul_derivative_pentagonalSeries (R : Type*) [CommRing R] :
   have hPE := Nat.Partition.partCountGenFun_one_mul_pentagonalSeries R
   have hP := Nat.Partition.X_mul_derivative_partCountGenFun_one R
   -- Differentiate `Π E = 1`: `Π E' + E Π' = 0`.
-  have hD : d⁄dX (Nat.Partition.partCountGenFun (1 : R) * pentagonalSeries R) = 0 := by
-    rw [hPE, derivative_one]
-  rw [Derivation.leibniz, smul_eq_mul, smul_eq_mul] at hD
+  have hD := X_mul_derivative_mul (Nat.Partition.partCountGenFun (1 : R)) (pentagonalSeries R)
+  rw [hPE, derivative_one, mul_zero] at hD
   set E := pentagonalSeries R
   set S := PowerSeries.mk fun k => (ArithmeticFunction.sigma 1 k : R)
-  linear_combination (-(X * d⁄dX E + E * S)) * hPE + (E * X) * hD - (E * E) * hP
+  linear_combination (-(X * d⁄dX E + E * S)) * hPE - E * hD - (E * E) * hP
 
 /-- **The divisor-sum recurrence for the coefficients of the Euler product.** The coefficients
 `e_k` of `E = ∏_{k ≥ 1} (1 - Xᵏ)` satisfy `k e_k = -∑_{j=1}^{k} σ(j) e_{k-j}` for every `k`
@@ -85,13 +84,11 @@ theorem natCast_mul_coeff_pentagonalSeries (R : Type*) [CommRing R] (k : ℕ) :
     (k : R) * coeff k (pentagonalSeries R) =
       -∑ j ∈ Icc 1 k,
         (ArithmeticFunction.sigma 1 j : R) * coeff (k - j) (pentagonalSeries R) := by
-  -- Index the convolution by the exponent `j` of the divisor-sum series, and drop its `j = 0`
-  -- term, which vanishes since `σ(0) = 0`.
-  rw [← coeff_X_mul_derivative, X_mul_derivative_pentagonalSeries, map_neg, coeff_mul,
-    ← Nat.sum_antidiagonal_swap, Nat.sum_antidiagonal_eq_sum_range_succ_mk, range_eq_Ico,
-    sum_eq_sum_Ico_succ_bot k.succ_pos]
-  simp only [Nat.succ_eq_add_one, Ico_add_one_right_eq_Icc, Prod.swap_prod_mk, coeff_mk,
-    ArithmeticFunction.map_zero, Nat.cast_zero, mul_zero, zero_add]
-  exact congrArg Neg.neg (sum_congr rfl fun j _ => mul_comm _ _)
+  -- Index the convolution by the exponent `j` of the divisor-sum series; its `j = 0` term
+  -- vanishes since `σ(0) = 0`.
+  rw [← coeff_X_mul_derivative, X_mul_derivative_pentagonalSeries, map_neg,
+    coeff_mul_mk_of_apply_zero]
+  · exact congrArg Neg.neg (sum_congr rfl fun j _ => mul_comm _ _)
+  · simp
 
 end PowerSeries
