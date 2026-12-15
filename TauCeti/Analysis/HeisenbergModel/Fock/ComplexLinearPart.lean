@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.HeisenbergModel.Fock.Basic
-public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.NoncompactPart
 import TauCeti.LinearAlgebra.Matrix.Determinant.ComplementaryMinor
 import TauCeti.LinearAlgebra.Matrix.PosDef.Basic
 import Mathlib.LinearAlgebra.Matrix.SchurComplement
