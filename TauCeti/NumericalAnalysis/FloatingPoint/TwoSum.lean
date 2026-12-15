@@ -54,14 +54,6 @@ def twoSumArgs (rnd : ℝ → ℝ) (a b : ℝ) : List ℝ :=
   let y := rnd (s - x)
   [a + b, s - b, s - x, a - x, b - y, rnd (a - x) + rnd (b - y)]
 
-/-- The two outputs of 2Sum in terms of its rounded intermediate results. -/
-theorem twoSum_def (rnd : ℝ → ℝ) (a b : ℝ) :
-    twoSum rnd a b =
-      let s := rnd (a + b)
-      let x := rnd (s - b)
-      let y := rnd (s - x)
-      (s, rnd (rnd (a - x) + rnd (b - y))) := (rfl)
-
 /-- The sum returned by 2Sum. -/
 @[simp] theorem twoSum_fst (rnd : ℝ → ℝ) (a b : ℝ) :
     (twoSum rnd a b).1 = rnd (a + b) := (rfl)
