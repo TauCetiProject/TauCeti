@@ -152,10 +152,21 @@ theorem plusPresheafι_app (U : (Opens X)ᵒᵖ) :
       eqToHom (plusPresheaf_obj U) ≫ CommRingCat.ofHom (X.plusSubring U.unop).subtype := by
   rfl
 
+/-- Over each open `U`, the inclusion `𝒪_X⁺(U) → 𝒪_X(U)` is injective. -/
+theorem plusPresheafι_app_injective (U : (Opens X)ᵒᵖ) :
+    Function.Injective (X.plusPresheafι.app U) :=
+  Subring.subtype_injective (X.plusSubring U.unop)
+
+/-- Over each open `U`, the image of the inclusion `𝒪_X⁺(U) → 𝒪_X(U)` is the subring `𝒪_X⁺(U)`.
+Not `@[simp]`: `plusPresheafι_app` rewrites the left-hand side first. -/
+theorem range_plusPresheafι_app (U : (Opens X)ᵒᵖ) :
+    (X.plusPresheafι.app U).hom.range = X.plusSubring U.unop :=
+  Subring.range_subtype (X.plusSubring U.unop)
+
 /-- The inclusion `𝒪_X⁺ ⟶ 𝒪_X` is a monomorphism: `𝒪_X⁺` is a sub-presheaf of `𝒪_X`. -/
 instance : Mono X.plusPresheafι :=
   haveI : ∀ U, Mono (X.plusPresheafι.app U) := fun U ↦
-    ConcreteCategory.mono_of_injective _ (Subring.subtype_injective (X.plusSubring U.unop))
+    ConcreteCategory.mono_of_injective _ (X.plusPresheafι_app_injective U)
   NatTrans.mono_of_mono_app _
 
 namespace Hom
@@ -165,7 +176,7 @@ variable {Y : PreAdicSpace.{u}} (f : X ⟶ Y)
 /-- At a point `x` over `V`, the pullback of a section `s` of `𝒪_Y` over `V` is sub-unit at `x`
 exactly when `s` is sub-unit at `f x`: the stalk valuation at `f x` is the pullback of the one at
 `x` along the stalk map. -/
-private theorem vle_germ_c_app_iff (V : Opens Y) (x : X) (hx : f.base x ∈ V)
+theorem vle_germ_c_app_iff (V : Opens Y) (x : X) (hx : f.base x ∈ V)
     (s : Y.toRingPresheafedSpace.presheaf.obj (op V)) :
     (X.stalkValuation x).toValuativeRel.vle
         (X.toRingPresheafedSpace.presheaf.germ ((Opens.map f.base).obj V) x hx
