@@ -7,8 +7,8 @@ module
 
 public import Mathlib.Analysis.Calculus.FDeriv.Basic
 import Mathlib.Analysis.Calculus.Deriv.Pow
-import Mathlib.Analysis.Calculus.FDeriv.CompCLM
 import Mathlib.Analysis.Calculus.FDeriv.Symmetric
+import TauCeti.Analysis.Calculus.FDeriv.ExactPullback
 
 /-!
 # Entropy pairs of systems of conservation laws
@@ -20,8 +20,8 @@ space `E` and fluxes `fⱼ : E → E`. An entropy pair on a set `U` of states is
 the chain rule then gives the additional conservation law `∂ₜη(u) + Σⱼ ∂ⱼ qⱼ(u) = 0`.
 
 The Friedrichs-Lax theorem says that the existence of an entropy flux forces a symmetry: the
-bilinear form `(v, w) ↦ D²η(u)(Dfⱼ(u) v, w)` is symmetric. For a strictly convex entropy, the
-Hessian `D²η` is then a symmetrizer of the system.
+bilinear form `(v, w) ↦ D²η(u)(Dfⱼ(u) v, w)` is symmetric. For a C² entropy with
+positive-definite Hessian, the Hessian `D²η` is then a symmetrizer of the system.
 
 ## Main definitions
 
@@ -93,30 +93,12 @@ theorem isSymm_hessian_comp_fderiv (h : IsEntropyPair f U η q) {u : E} (hU : U 
   · simp only [fderiv_zero_of_not_differentiableAt hη, zero_apply]
   have hsymm_η := second_derivative_symmetric_of_eventually
     (Filter.mem_of_superset hU fun y hy => (h.differentiableAt hy).hasFDerivAt) hη.hasFDerivAt
-  -- Near `u`, the function `q j - Dη(u) ∘ f j` has the derivative `(Dη(y) - Dη(u)) ∘ Df_j(y)`.
-  have hψ : ∀ᶠ y in 𝓝 u, HasFDerivAt (fun y => q j y - fderiv ℝ η u (f j y))
-      ((fderiv ℝ η y - fderiv ℝ η u).comp (fderiv ℝ (f j) y)) y :=
-    Filter.mem_of_superset hU fun y hy => ((h.hasFDerivAt hy j).sub
-      ((fderiv ℝ η u).hasFDerivAt.comp y (h.differentiableAt_flux hy j).hasFDerivAt)).congr_fderiv
-        (ContinuousLinearMap.sub_comp _ _ _).symm
-  -- The term `(Dη(y) - Dη(u)) ∘ (Df_j(y) - Df_j(u))` is `o(y - u)`.
-  have hrem : HasFDerivAt (fun y => (fderiv ℝ η y - fderiv ℝ η u).comp
-      (fderiv ℝ (f j) y - fderiv ℝ (f j) u)) (0 : E →L[ℝ] E →L[ℝ] ℝ) u := by
-    refine HasFDerivAt.of_isLittleO ?_
-    simp only [sub_self, ContinuousLinearMap.comp_zero, zero_apply, sub_zero]
-    refine (Asymptotics.isBigO_of_le (l := 𝓝 u) fun y =>
-      (ContinuousLinearMap.opNorm_comp_le (h := _) _).trans (Real.le_norm_self _)).trans_isLittleO
-      ?_
-    have := hη.hasFDerivAt.isBigO_sub.norm_norm.mul_isLittleO
-      ((Asymptotics.isLittleO_one_iff (F := ℝ)).2 (tendsto_sub_nhds_zero_iff.2 hf)).norm_left
-    simpa only [norm_one, mul_one, Asymptotics.isLittleO_norm_right] using this
-  have hD := ((hη.hasFDerivAt.sub_const (fderiv ℝ η u)).clm_comp
-    (hasFDerivAt_const (fderiv ℝ (f j) u) u)).add hrem
-  have hq := second_derivative_symmetric_of_eventually hψ
-    (hD.congr_of_eventuallyEq (Filter.Eventually.of_forall fun y => by
-      rw [Pi.add_apply, ← ContinuousLinearMap.comp_add, add_sub_cancel])) w v
-  simp only [ContinuousLinearMap.comp_zero, ContinuousLinearMap.coe_comp, Function.comp_apply,
-    ContinuousLinearMap.flip_apply, ContinuousLinearMap.compL_apply, zero_add, add_zero] at hq
+  have hq := sub_eq_sub_of_hasFDerivAt_comp_sub (Y := f j) (A := fderiv ℝ η) (Q := q j)
+    (V := fun _ => (0 : E →L[ℝ] ℝ))
+    (Filter.mem_of_superset hU fun y hy => (h.hasFDerivAt hy j).congr_fderiv (sub_zero _).symm)
+    (Filter.mem_of_superset hU fun y hy => (h.differentiableAt_flux hy j).hasFDerivAt) hf
+    hη.hasFDerivAt (hasFDerivAt_const _ u) w v
+  simp only [zero_apply, sub_self, sub_eq_zero] at hq
   exact (hsymm_η _ _).trans (hq.trans (hsymm_η _ _))
 
 end IsEntropyPair
