@@ -59,6 +59,11 @@ read in `L`, is `y · conj y`. Complex conjugation acts on finite ideles and on 
 `star` (`TauCeti.GlobalNumberFields.units_map_finiteAdeleGaloisAction_complexConj`,
 `TauCeti.GlobalNumberFields.infiniteAdeleGaloisAction_complexConj_apply`), so conjugating an
 idele conjugates its finite part (`TauCeti.GlobalNumberFields.toFiniteIdele_complexConj_smul`).
+Conversely, the ideles with one component `conj a` and the other `1` are the conjugates of those
+with component `a` (`TauCeti.GlobalNumberFields.ofFiniteIdele_star`,
+`TauCeti.GlobalNumberFields.ofInfiniteIdele_star`), so they have the same idele norm
+(`TauCeti.GlobalNumberFields.ideleNorm_ofFiniteIdele_star`,
+`TauCeti.GlobalNumberFields.ideleNorm_ofInfiniteIdele_star`).
 For a finite adele `y` of `L`, the norm `N_{L/L⁺}(y)`, read in `L`, is `y · star y`
 (`TauCeti.GlobalNumberFields.finiteAdeleExtension_finiteAdeleNorm_eq_mul_star`), and by Galois
 descent a finite idele `t` of `L` with `star t = t` comes from `L⁺`
@@ -138,6 +143,14 @@ theorem units_map_finiteAdeleGaloisAction_complexConj (a : (FiniteAdeleRing (�
   ext1
   simp [finiteAdeleGaloisAction_apply, ← finiteAdeleConj_def]
 
+/-- The idele with finite part `conj a` and infinite part `1` is the complex conjugate of the idele
+with finite part `a` and infinite part `1`. -/
+@[simp]
+theorem ofFiniteIdele_star (a : (FiniteAdeleRing (𝓞 E) E)ˣ) :
+    IdeleGroup.ofFiniteIdele (𝓞 E) E (star a) =
+      complexConj E • IdeleGroup.ofFiniteIdele (𝓞 E) E a := by
+  rw [← units_map_finiteAdeleGaloisAction_complexConj, ofFiniteIdele_map_finiteAdeleGaloisAction]
+
 /-- A finite idele `a` with `a · conj(a) = 1`, extended by `1` at the infinite places, has norm one
 to the maximal real subfield. -/
 theorem ofFiniteIdele_mem_ker_ideleNormMap {a : (FiniteAdeleRing (𝓞 E) E)ˣ}
@@ -159,6 +172,23 @@ variable {E : Type*} [Field E] [NumberField E] [IsCMField E]
 theorem infiniteAdeleGaloisAction_complexConj_apply (a : InfiniteAdeleRing E) :
     infiniteAdeleGaloisAction (maximalRealSubfield E) E (complexConj E) a = star a := by
   simp [infiniteAdeleGaloisAction_apply, ← infiniteAdeleConj_def]
+
+/-- Complex conjugation acts on the infinite ideles of a CM field by `star`. -/
+@[simp]
+theorem units_map_infiniteAdeleGaloisAction_complexConj (a : (InfiniteAdeleRing E)ˣ) :
+    Units.map (infiniteAdeleGaloisAction (maximalRealSubfield E) E (complexConj E) : _ →* _) a =
+      star a := by
+  ext1
+  simp
+
+/-- The idele with infinite part `conj a` and finite part `1` is the complex conjugate of the
+idele with infinite part `a` and finite part `1`. -/
+@[simp]
+theorem ofInfiniteIdele_star (a : (InfiniteAdeleRing E)ˣ) :
+    IdeleGroup.ofInfiniteIdele (𝓞 E) E (star a) =
+      complexConj E • IdeleGroup.ofInfiniteIdele (𝓞 E) E a := by
+  rw [← units_map_infiniteAdeleGaloisAction_complexConj,
+    ofInfiniteIdele_map_infiniteAdeleGaloisAction]
 
 /-- An infinite idele `a` with `a · conj(a) = 1`, extended by `1` at the finite places, has norm
 one to the maximal real subfield. -/
@@ -184,6 +214,20 @@ theorem ideleNorm_eq_one_of_mul_complexConj_smul_eq_one {x : IdeleGroup (𝓞 E)
     (hx : x * (complexConj E • x) = 1) : ideleNorm x = 1 := by
   have h := (ideleNormMap_eq_one_iff_mul_smul_eq_one (complexConj_ne_one E) x).mpr hx
   rw [← ideleNorm_ideleNormMap (K := maximalRealSubfield E), h, map_one]
+
+/-- **Conjugate finite ideles have the same norm**: the idele with finite part `conj a` and
+infinite part `1` has the idele norm of the idele with finite part `a`. -/
+theorem ideleNorm_ofFiniteIdele_star (a : (FiniteAdeleRing (𝓞 E) E)ˣ) :
+    ideleNorm (IdeleGroup.ofFiniteIdele (𝓞 E) E (star a)) =
+      ideleNorm (IdeleGroup.ofFiniteIdele (𝓞 E) E a) := by
+  rw [ofFiniteIdele_star, ideleNorm_smul]
+
+/-- **Conjugate infinite ideles have the same norm**: the idele with infinite part `conj a` and
+finite part `1` has the idele norm of the idele with infinite part `a`. -/
+theorem ideleNorm_ofInfiniteIdele_star (a : (InfiniteAdeleRing E)ˣ) :
+    ideleNorm (IdeleGroup.ofInfiniteIdele (𝓞 E) E (star a)) =
+      ideleNorm (IdeleGroup.ofInfiniteIdele (𝓞 E) E a) := by
+  rw [ofInfiniteIdele_star, ideleNorm_smul]
 
 /-- **Idele norms of a CM field.** For an idele `y` of a CM field `L`, the idele norm
 `N_{L/L⁺}(y)`, extended to `L`, is `y · conj y`. -/
