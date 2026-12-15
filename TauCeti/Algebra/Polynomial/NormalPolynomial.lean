@@ -131,6 +131,11 @@ theorem isNormal_iff_mul_le [IsStrictOrderedRing R] {p : R[X]} :
       have := ih (i + 1) (step i (by omega) hi) (by omega) (by omega)
       rwa [show i + 1 + d + 1 = i + (d + 1) + 1 by omega] at this
 
+private theorem isNormal_iff_ne_zero_and_mulLe [IsStrictOrderedRing R] {p : R[X]} :
+    IsNormal p ↔ p ≠ 0 ∧ MulLe p := by
+  unfold MulLe
+  exact isNormal_iff_mul_le
+
 /-- The coefficients of a normal polynomial satisfy `aᵢ aⱼ₊₁ ≤ aᵢ₊₁ aⱼ` for `i ≤ j`. -/
 theorem IsNormal.coeff_mul_coeff_succ_le [IsStrictOrderedRing R] {p : R[X]} (hp : IsNormal p)
     {i j : ℕ} (hij : i ≤ j) :
@@ -316,24 +321,24 @@ private theorem MulLe.signVariations_X_sub_C_mul_le_one [IsStrictOrderedRing R] 
 /-- **The product of normal polynomials is normal** (Basu–Pollack–Roy, Lemma 2.43, p. 48). -/
 theorem IsNormal.mul [IsStrictOrderedRing R] {p q : R[X]} (hp : IsNormal p) (hq : IsNormal q) :
     IsNormal (p * q) := by
-  obtain ⟨hp0, hp'⟩ := isNormal_iff_mul_le.1 hp
-  obtain ⟨hq0, hq'⟩ := isNormal_iff_mul_le.1 hq
-  exact isNormal_iff_mul_le.2 ⟨mul_ne_zero hp0 hq0, MulLe.mul hp' hq'⟩
+  obtain ⟨hp0, hp'⟩ := isNormal_iff_ne_zero_and_mulLe.1 hp
+  obtain ⟨hq0, hq'⟩ := isNormal_iff_ne_zero_and_mulLe.1 hq
+  exact isNormal_iff_ne_zero_and_mulLe.2 ⟨mul_ne_zero hp0 hq0, MulLe.mul hp' hq'⟩
 
 /-- `1` is normal. -/
 theorem isNormal_one [IsStrictOrderedRing R] : IsNormal (1 : R[X]) :=
-  isNormal_iff_mul_le.2 ⟨one_ne_zero, mulLe_one⟩
+  isNormal_iff_ne_zero_and_mulLe.2 ⟨one_ne_zero, mulLe_one⟩
 
 /-- `X - r` is normal for `r ≤ 0` (Basu–Pollack–Roy, Lemma 2.41, p. 48). -/
 theorem isNormal_X_sub_C [IsStrictOrderedRing R] {r : R} (hr : r ≤ 0) : IsNormal (X - C r) :=
-  isNormal_iff_mul_le.2 ⟨X_sub_C_ne_zero r, mulLe_X_sub_C hr⟩
+  isNormal_iff_ne_zero_and_mulLe.2 ⟨X_sub_C_ne_zero r, mulLe_X_sub_C hr⟩
 
 /-- A quadratic `X² - 2s X + (s² + t²)` with `s ≤ 0` and `t² ≤ 3 s²`, that is, with roots
 `s ± t i` in the sector `B`, is normal (Basu–Pollack–Roy, Lemma 2.42, p. 48). -/
 theorem isNormal_X_sq_sub_C_mul_X_add_C [IsStrictOrderedRing R] {s t : R} (hs : s ≤ 0)
     (ht : t ^ 2 ≤ 3 * s ^ 2) :
     IsNormal (X ^ 2 - C (2 * s) * X + C (s ^ 2 + t ^ 2) : R[X]) := by
-  refine isNormal_iff_mul_le.2 ⟨Monic.ne_zero ?_, mulLe_quadratic hs ht⟩
+  refine isNormal_iff_ne_zero_and_mulLe.2 ⟨Monic.ne_zero ?_, mulLe_quadratic hs ht⟩
   monicity!
 
 /-- A normal polynomial has no sign variation. -/
@@ -349,7 +354,7 @@ theorem IsNormal.signVariations_X_sub_C_mul [IsStrictOrderedRing R] {A : R[X]} (
   have hge : 0 < ((X - C x) * A).signVariations :=
     lt_of_lt_of_le (Multiset.countP_pos.2 ⟨x, (mem_roots hne).2 (by simp), hx⟩)
       (roots_countP_pos_le_signVariations _)
-  have hle := MulLe.signVariations_X_sub_C_mul_le_one (isNormal_iff_mul_le.1 hA).2 hx
+  have hle := MulLe.signVariations_X_sub_C_mul_le_one (isNormal_iff_ne_zero_and_mulLe.1 hA).2 hx
   omega
 
 end Normal
