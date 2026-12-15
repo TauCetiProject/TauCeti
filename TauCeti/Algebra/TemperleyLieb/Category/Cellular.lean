@@ -8,7 +8,7 @@ module
 public import TauCeti.Algebra.Cellular.CellModule
 public import TauCeti.Algebra.TemperleyLieb.Category.Algebra
 public import TauCeti.Algebra.TemperleyLieb.Category.Dagger
-public import TauCeti.Combinatorics.PlanarMatching.Factorization
+public import TauCeti.Algebra.TemperleyLieb.Category.Factorization
 
 /-!
 # The cellular basis of the Temperley–Lieb diagram algebras
@@ -81,75 +81,6 @@ open CategoryTheory
 namespace TauCeti
 
 universe u
-
-namespace TLCat
-
-variable {R : Type u} [CommRing R] {δ : R} {n m p k : ℕ}
-
-/-- The basis morphism of a diagram glued from half-diagrams, stacked under a diagram `D`, is the
-linearized composite of the two diagrams. -/
-private theorem diagBasis_glue_comp_linearize_map_eq (t : HalfDiagram n k) (s : HalfDiagram m k)
-    (D : TLDiagram m p) :
-    diagBasis (of n) (of m) (t.glue s) ≫
-        (linearize R δ).map (TLDiagCat.Hom.mk D : TLDiagCat.of m ⟶ .of p) =
-      (linearize R δ).map
-        (TLDiagCat.Hom.mk ((⟨t.glue s, 0⟩ : TLDiagram n m).comp D) : TLDiagCat.of n ⟶ .of p) := by
-  rw [diagBasis_eq_linearize_map, ← Functor.map_comp]
-  exact congrArg _ (TLDiagCat.hom_ext (TLDiagCat.diagram_comp _ _))
-
-/-- **Stacking on a glued diagram keeps its bottom half.** Let `t` and `s` be half-diagrams with
-`k` defects. If the reflection `s† : k → m` of `s` followed by the diagram `D : m → p` is
-`δ ^ e` times the reflection of a half-diagram `u`, then the diagram glued from `t` below and `s`
-above, followed by `D`, is `δ ^ e` times the diagram glued from `t` below and `u` above. -/
-theorem diagBasis_glue_comp_linearize_map (t : HalfDiagram n k) (s : HalfDiagram m k)
-    {D : TLDiagram m p} {u : HalfDiagram p k} {e : ℕ}
-    (h : (⟨(HalfDiagram.id k).glue s, 0⟩ : TLDiagram k m).comp D =
-      ⟨(HalfDiagram.id k).glue u, e⟩) :
-    diagBasis (of n) (of m) (t.glue s) ≫
-        (linearize R δ).map (TLDiagCat.Hom.mk D : TLDiagCat.of m ⟶ .of p) =
-      δ ^ e • diagBasis (of n) (of p) (t.glue u) := by
-  rw [diagBasis_glue_comp_linearize_map_eq, ← TLDiagram.mk_glue_id_comp_mk_id_glue_zero t s,
-    TLDiagram.comp_assoc, h, TLDiagram.mk_glue_id_comp_mk_id_glue, zero_add, linearize_map_mk]
-
-/-- **Stacking on a glued diagram lowers the through strands.** Let `t` and `s` be half-diagrams
-with `k` defects. If the reflection `s† : k → m` of `s` followed by the diagram `D : m → p` has
-fewer than `k` through strands, then the diagram glued from `t` below and `s` above, followed by
-`D`, lies in the span of the diagrams with fewer than `k` through strands. -/
-theorem diagBasis_glue_comp_linearize_map_mem_span (t : HalfDiagram n k) (s : HalfDiagram m k)
-    {D : TLDiagram m p}
-    (h : ((⟨(HalfDiagram.id k).glue s, 0⟩ : TLDiagram k m).comp D).through < k) :
-    diagBasis (of n) (of m) (t.glue s) ≫
-        (linearize R δ).map (TLDiagCat.Hom.mk D : TLDiagCat.of m ⟶ .of p) ∈
-      Submodule.span R (diagBasis (of n) (of p) '' {x | (TLDiagram.mk x 0).through < k}) := by
-  rw [diagBasis_glue_comp_linearize_map_eq, linearize_map]
-  refine Submodule.smul_mem _ _ (Submodule.subset_span ⟨_, ?_, rfl⟩)
-  -- The stack has at most as many through strands as its upper part `s† ≫ D`.
-  have hle := TLDiagram.through_comp_le_right (⟨t.glue (HalfDiagram.id k), 0⟩ : TLDiagram n k)
-    ((⟨(HalfDiagram.id k).glue s, 0⟩ : TLDiagram k m).comp D)
-  rw [← TLDiagram.comp_assoc, TLDiagram.mk_glue_id_comp_mk_id_glue_zero] at hle
-  rw [Set.mem_ofPred_eq]
-  -- Stored circles do not affect the through strands.
-  refine (TLDiagram.through_eq_of_matching_eq ?_).trans_lt (hle.trans_lt h)
-  rfl
-
-/-- The basis morphism glued from half-diagrams `B` below and `T` above is the string-surjective
-basis morphism with bottom half `B` followed by the string-injective one with top half `T`. -/
-theorem diagBasis_glue_id_comp_diagBasis_id_glue (B : HalfDiagram n k) (T : HalfDiagram m k) :
-    diagBasis (of n : TLCat R δ) (of k) (B.glue (HalfDiagram.id k)) ≫
-        diagBasis (of k) (of m) ((HalfDiagram.id k).glue T) =
-      diagBasis (of n) (of m) (B.glue T) := by
-  rw [diagBasis_eq_linearize_map (X := of k), diagBasis_glue_comp_linearize_map_eq,
-    TLDiagram.mk_glue_id_comp_mk_id_glue_zero, ← diagBasis_eq_linearize_map]
-
-/-- Turning the diagram glued from half-diagrams `t` below and `s` above upside down gives the
-diagram glued from `s` below and `t` above. -/
-theorem dagger_diagBasis_glue (t : HalfDiagram n k) (s : HalfDiagram m k) :
-    dagger (diagBasis (of n : TLCat R δ) (of m) (t.glue s)) =
-      diagBasis (of m) (of n) (s.glue t) := by
-  rw [dagger_eq_verticalReflectHom, diagBasis_eq_linearize_map, verticalReflectHom_linearize_map,
-    TLDiagram.verticalReflect_mk_glue, ← diagBasis_eq_linearize_map]
-
-end TLCat
 
 namespace TLAlg
 
@@ -246,15 +177,6 @@ private theorem exists_diagBasis_mul_diagCellBasis (x : PlanarMatching (n + n)) 
     exact mem_span_image_of_mem_span R δ n
       (TLCat.diagBasis_glue_comp_linearize_map_mem_span t s hlt)
 
-variable {R δ n} in
-/-- The star of the diagram glued from half-diagrams `t` below and `s` above is the diagram glued
-from `s` below and `t` above. -/
-@[simp]
-theorem star_of_diagBasis_glue {k : ℕ} (t s : HalfDiagram n k) :
-    star (End.of (TLCat.diagBasis (TLCat.of n) (TLCat.of n) (t.glue s)) : TLAlg R δ n) =
-      End.of (TLCat.diagBasis (TLCat.of n) (TLCat.of n) (s.glue t)) := by
-  rw [← End.of_dagger, TLCat.dagger_diagBasis_glue]
-
 /-- Turning diagrams upside down, as an algebra isomorphism with the opposite algebra. -/
 private noncomputable def starOpAlgEquiv : TLAlg R δ n ≃ₐ[R] (TLAlg R δ n)ᵐᵒᵖ :=
   AlgEquiv.ofCommutes starRingEquiv fun r => by
@@ -272,7 +194,7 @@ noncomputable def cellularBasis :
   unop_antiInvolution_basis k s t := by
     simp only [starOpAlgEquiv, AlgEquiv.ofCommutes_apply, starRingEquiv_apply, MulOpposite.unop_op,
       diagCellBasis_apply, cellIndexEquiv_apply]
-    exact star_of_diagBasis_glue t s
+    exact TLCat.star_of_diagBasis_glue t s
   exists_mul_basis a k s := by
     obtain ⟨a⟩ := a
     induction a using TLCat.hom_induction with

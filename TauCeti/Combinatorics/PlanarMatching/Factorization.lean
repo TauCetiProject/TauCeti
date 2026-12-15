@@ -467,24 +467,6 @@ theorem mk_glue_id_comp_mk_id_glue_zero (B : HalfDiagram n k) (T : HalfDiagram m
       ⟨B.glue T, 0⟩ :=
   mk_glue_id_comp_mk_id_glue B T 0 0
 
-/-- A diagram `k → m` all of whose `k` bottom points lie on through strands is the
-string-injective diagram glued from the identity and its top half-diagram. -/
-theorem exists_eq_mk_id_glue_of_through_eq {g : TLDiagram k m} (h : g.through = k) :
-    ∃ T : HalfDiagram m k, g = ⟨(HalfDiagram.id k).glue T, g.circles⟩ := by
-  refine ⟨⟨g.topHalf.val, g.topHalf.property.1, g.topHalf.property.2.trans h⟩, ext_halves ?_ ?_ rfl⟩
-  · rw [HalfDiagram.bottomHalf_glue_val, HalfDiagram.id_val, HalfDiagram.val_eq_one_iff.mpr h]
-  · rw [HalfDiagram.topHalf_glue_val]
-
-/-- Turning a glued diagram upside down exchanges its two half-diagrams. -/
-@[simp]
-theorem verticalReflect_mk_glue (B : HalfDiagram n k) (T : HalfDiagram m k) (c : ℕ) :
-    verticalReflect n m ⟨B.glue T, c⟩ = ⟨T.glue B, c⟩ := by
-  apply ext_halves
-  · rw [← topHalf_val, HalfDiagram.topHalf_glue_val, HalfDiagram.bottomHalf_glue_val]
-  · rw [topHalf_verticalReflect_val, HalfDiagram.bottomHalf_glue_val,
-      HalfDiagram.topHalf_glue_val]
-  · rw [circles_verticalReflect]
-
 end TLDiagram
 
 /-- The generator `e₁ = cap ≫ cup : 2 → 2` has no through strand. -/
