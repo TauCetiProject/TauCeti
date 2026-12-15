@@ -90,6 +90,7 @@ theorem exists_homeomorph_Ico_prod_ball_of_injOn {Ξ : L → ℝ × F} {w : L} {
     ∃ (O : Set L) (δ : ℝ) (χ : O ≃ₜ (Ico 0 δ ×ˢ ball (0 : F) δ : Set (ℝ × F))),
       IsOpen O ∧ w ∈ O ∧ O ⊆ N ∧ 0 < δ ∧ ∀ ρ, (χ ρ : ℝ × F) = Ξ ρ :=
   exists_homeomorph_of_injOn_of_inter_ball_eq setOf_nonneg_fst_subset_closure
-    (fun δ _ ↦ Real.setOf_nonneg_fst_inter_ball_zero_eq δ) hNw hNc hcont hinj hnonneg hw0 hΛ hΞΛ
+    (fun δ _ ↦ setOf_nonneg_fst_inter_ball_zero_eq_Ico_prod_ball δ) hNw hNc hcont hinj hnonneg hw0
+    hΛ hΞΛ
 
 end TauCeti

@@ -244,7 +244,8 @@ theorem exists_homeomorph_cornerBall_of_injOn [Finite ι] {Ξ : L → (ι → �
       IsOpen O ∧ w ∈ O ∧ O ⊆ N ∧ 0 < δ ∧ ∀ ρ, (χ ρ : (ι → ℝ) × F) = Ξ ρ := by
   cases nonempty_fintype ι
   exact exists_homeomorph_of_injOn_of_inter_ball_eq setOf_forall_nonneg_fst_subset_closure
-    (fun δ _ ↦ (setOf_forall_nonneg_fst_inter_ball_zero_eq δ).trans (cornerBall_def δ).symm)
+    (fun δ _ ↦ (setOf_forall_nonneg_fst_inter_ball_zero_eq_pi_prod_ball δ).trans
+      (cornerBall_def δ).symm)
     hNw hNc hcont hinj hnonneg hw0 hΛ hΞΛ
 
 end TauCeti

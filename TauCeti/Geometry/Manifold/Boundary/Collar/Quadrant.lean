@@ -10,10 +10,11 @@ public import TauCeti.Geometry.Manifold.Boundary.Collar.HalfBall
 /-!
 # Quadrant charts and local collars at corners
 
-Let `F` be a normed group. A space locally modelled on the *quadrant* `[0, ∞) × [0, ∞) × F` near
-a point has a *corner* there: its boundary, the points where one of the two first coordinates
-vanishes, is the union of the two faces `{0} × [0, ∞) × F` and `[0, ∞) × {0} × F`, which meet in
-`{0} × {0} × F`. Topologically a corner is no different from a point of a face. The map
+Let `F` be a metric space with a point `0`. A space locally modelled on the *quadrant*
+`[0, ∞) × [0, ∞) × F` near a point has a *corner* there: its boundary, the points where one of the
+two first coordinates vanishes, is the union of the two faces `{0} × [0, ∞) × F` and
+`[0, ∞) × {0} × F`, which meet in `{0} × {0} × F`. Topologically a corner is no different from a
+point of a face. The map
 
 `(a, b, z) ↦ (min a b, a - b, z)`
 

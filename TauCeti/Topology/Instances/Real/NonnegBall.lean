@@ -47,8 +47,8 @@ theorem setOf_forall_nonneg_inter_ball_zero_eq_pi_univ_Ico {ι : Type*} [Fintype
 
 /-- The closed half-space `{s | 0 ≤ s.1}` of `ℝ × F` meets the ball `B(0, δ)` in the half-ball
 `[0, δ) × B(0, δ)`. -/
-theorem _root_.Real.setOf_nonneg_fst_inter_ball_zero_eq {F : Type*} [PseudoMetricSpace F] [Zero F]
-    (δ : ℝ) :
+theorem setOf_nonneg_fst_inter_ball_zero_eq_Ico_prod_ball {F : Type*} [PseudoMetricSpace F]
+    [Zero F] (δ : ℝ) :
     {s : ℝ × F | 0 ≤ s.1} ∩ ball 0 δ = Ico 0 δ ×ˢ ball 0 δ := by
   rw [← Prod.mk_zero_zero, ← ball_prod_same, ← Real.Ici_inter_ball_zero_eq_Ico]
   ext s
@@ -66,8 +66,8 @@ theorem setOf_nonneg_fst_subset_closure {F : Type*} [TopologicalSpace F] :
 
 /-- For a finite type `ι`, the closed orthant `{s | ∀ i, 0 ≤ s.1 i}` of `(ι → ℝ) × F` meets the
 ball `B(0, δ)` in the corner ball `[0, δ)^ι × B(0, δ)`. -/
-theorem setOf_forall_nonneg_fst_inter_ball_zero_eq {ι F : Type*} [Fintype ι] [PseudoMetricSpace F]
-    [Zero F] (δ : ℝ) :
+theorem setOf_forall_nonneg_fst_inter_ball_zero_eq_pi_prod_ball {ι F : Type*} [Fintype ι]
+    [PseudoMetricSpace F] [Zero F] (δ : ℝ) :
     {s : (ι → ℝ) × F | ∀ i, 0 ≤ s.1 i} ∩ ball 0 δ = (Set.univ.pi fun _ ↦ Ico 0 δ) ×ˢ ball 0 δ := by
   rcases le_or_gt δ 0 with hδ | hδ
   · simp [ball_eq_empty.2 hδ]
