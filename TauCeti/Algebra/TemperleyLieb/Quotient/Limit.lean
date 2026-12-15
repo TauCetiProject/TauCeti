@@ -292,12 +292,12 @@ theorem isometry_jonesShift : Isometry htr.jonesShift :=
   NonUnitalStarAlgHom.isometry _ htr.jonesShift_injective
 
 /-- The Jones shift preserves norms. -/
-@[simp]
+@[simp↓]
 theorem norm_jonesShift (x : htr.JonesAlgebra) : ‖htr.jonesShift x‖ = ‖x‖ :=
   NonUnitalStarAlgHom.norm_map _ htr.jonesShift_injective x
 
 /-- The shift preserves the faithful normalized trace on the Jones algebra. -/
-@[simp]
+@[simp↓]
 theorem jonesTrace_jonesShift (x : htr.JonesAlgebra) :
     htr.jonesTrace (htr.jonesShift x) = htr.jonesTrace x := by
   have h := htr.eq_jonesTrace
