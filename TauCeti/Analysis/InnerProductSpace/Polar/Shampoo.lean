@@ -18,10 +18,13 @@ both extended by `0` to `t ≤ 0`. Then
 
 `φ(A A†) A φ(A† A) = U`, `ψ(A A†) A = U`, `A ψ(A† A) = U`.
 
-The first identity says that one step of the Shampoo optimizer, whose update preconditions a
-gradient `A` on both sides by the inverse fourth roots of its two Gram operators, returns the
-polar factor of `A`. No invertibility is assumed: since the weights vanish at `0`, the kernel of
-`A` and the orthogonal complement of its range are sent to `0`, exactly as `U` does.
+The first identity concerns the Shampoo update with accumulation and damping switched off,
+as in Bernstein–Newhouse: preconditioning a single gradient `A` on both sides by the inverse
+fourth roots of its own two Gram operators `A A†` and `A† A` (with damping `ε = 0`) gives the
+polar factor of `A`. The update of Gupta–Koren–Singer, which uses Gram sums accumulated over
+steps and damped by `ε I`, does not give `U` in general. No invertibility is assumed: since the
+weights vanish at `0`, the kernel of `A` and the orthogonal complement of its range are sent to
+`0`, exactly as `U` does.
 
 All three are instances of one statement (`LinearMap.cfc_comp_comp_cfc_eq_polarFactor`): if
 `f t g t = (√t)⁻¹` for every `t > 0`, then `f(A A†) A g(A† A) = U`. The proof moves `f` across
@@ -51,7 +54,8 @@ with Mathlib's continuous functional calculus `cfc` of the Gram operators as bou
 * J. Bernstein and L. Newhouse, *Old optimizer, new norm: an anthology*, 2024,
   arXiv:2409.20325, Equations (15)–(16) and Appendix A, Equation (35), for invertible `A`.
 * V. Gupta, T. Koren and Y. Singer, *Shampoo: preconditioned stochastic tensor optimization*,
-  ICML 2018, arXiv:1802.09568, Algorithm 1, for the update with accumulated preconditioners.
+  ICML 2018, arXiv:1802.09568, Algorithm 1, as the origin of the Shampoo optimizer (not for
+  this identity).
 * A prior formalization for invertible square real matrices, in singular value decomposition
   coordinates, is in lean4-mlir (https://github.com/brettkoonce/lean4-mlir,
   `LeanMlir/Proofs/Foundation/Muon/Geometry.lean`, BSD-3 licensed).
@@ -66,7 +70,8 @@ open LinearMap
 namespace TauCeti
 
 /-- The **Shampoo weight** `t ↦ t^(-1/4)` for `t > 0`, extended by `0` to `t ≤ 0`. Applied to
-the two Gram operators of a gradient, it gives the preconditioners of one Shampoo step. -/
+the two Gram operators of a single gradient, it gives the preconditioners of a Shampoo step
+without accumulation or damping. -/
 def shampooWeight (t : ℝ) : ℝ :=
   if 0 < t then t ^ (-(1 / 4 : ℝ)) else 0
 
@@ -149,9 +154,9 @@ theorem cfc_comp_comp_cfc_eq_toContinuousLinearMap_polarFactor (A : E →ₗ[�
   ext x
   simp
 
-/-- **The Shampoo identity.** One Shampoo step returns the polar factor: preconditioning `A` on
-both sides by the Shampoo weight `t ↦ t^(-1/4)` of its Gram operators gives
-`φ(A A†) A φ(A† A) = U`, for every linear map `A`, invertible or not. -/
+/-- **The Shampoo identity.** Preconditioning `A` on both sides by the Shampoo weight
+`t ↦ t^(-1/4)` of its own Gram operators (Shampoo without accumulation or damping) gives the
+polar factor: `φ(A A†) A φ(A† A) = U`, for every linear map `A`, invertible or not. -/
 theorem shampoo_eq_polarFactor (A : E →ₗ[𝕜] F) :
     cfc TauCeti.shampooWeight (toContinuousLinearMap (A ∘ₗ A.adjoint)) ∘L
         toContinuousLinearMap A ∘L

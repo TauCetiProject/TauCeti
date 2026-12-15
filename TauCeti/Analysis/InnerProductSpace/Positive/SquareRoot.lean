@@ -25,6 +25,7 @@ are the spectral input to finite-dimensional polar decomposition.
 
 * `LinearMap.IsPositive.sqrt`: the positive square root of a positive endomorphism.
 * `LinearMap.IsPositive.sqrt_sq`: its square is the original endomorphism.
+* `LinearMap.IsPositive.cfc_eq_cfc_sqrt`: `f(T) = (s ↦ f (s²))(√T)`.
 * `LinearMap.IsPositive.sqrt_unique`: uniqueness among positive square roots.
 * `LinearMap.IsPositive.sqrt_eq_iff`: the positive square root is the positive endomorphism whose
   square is the original endomorphism.
@@ -97,6 +98,16 @@ theorem sqrt_sq (hT : T.IsPositive) : hT.sqrt ∘ₗ hT.sqrt = T := by
   refine (hT.isSymmetric.eigenvectorBasis rfl).toBasis.ext fun i ↦ ?_
   simp [smul_smul, ← RCLike.ofReal_mul, Real.mul_self_sqrt (hT.nonneg_eigenvalues rfl i),
     hT.isSymmetric.apply_eigenvectorBasis]
+
+/-- A function of a positive endomorphism is a function of its positive square root:
+`f(T) = (s ↦ f (s²))(√T)`. -/
+theorem cfc_eq_cfc_sqrt (hT : T.IsPositive) (f : ℝ → ℝ) :
+    hT.isSymmetric.cfc f = hT.sqrt_isSymmetric.cfc (fun s ↦ f (s ^ 2)) := by
+  refine (hT.sqrt_isSymmetric.eq_cfc_iff _).mpr fun μ x hx ↦ ?_
+  refine hT.isSymmetric.cfc_apply_of_apply_eq_smul f ?_
+  rw [← hT.sqrt_sq, comp_apply, hx, map_smul, hx, smul_smul]
+  push_cast
+  ring_nf
 
 /-- The squared norm of `sqrt T x` is the quadratic form of `T` at `x`. -/
 theorem norm_sqrt_apply_sq (hT : T.IsPositive) (x : E) :
@@ -200,12 +211,8 @@ theorem operatorAbs_sq (A : E →ₗ[𝕜] F) :
 `f(A† A) = (s ↦ f (s²))(|A|)`. -/
 theorem cfc_adjoint_comp_self_eq_cfc_operatorAbs (A : E →ₗ[𝕜] F) (f : ℝ → ℝ) :
     (isSymmetric_adjoint_comp_self A).cfc f =
-      A.isSymmetric_operatorAbs.cfc (fun s ↦ f (s ^ 2)) := by
-  refine (A.isSymmetric_operatorAbs.eq_cfc_iff _).mpr fun μ x hx ↦ ?_
-  refine (isSymmetric_adjoint_comp_self A).cfc_apply_of_apply_eq_smul f ?_
-  rw [← A.operatorAbs_sq, comp_apply, hx, map_smul, hx, smul_smul]
-  push_cast
-  ring_nf
+      A.isSymmetric_operatorAbs.cfc (fun s ↦ f (s ^ 2)) :=
+  (isPositive_adjoint_comp_self A).cfc_eq_cfc_sqrt f
 
 /-- The modulus is the unique positive endomorphism whose square is the source Gram operator
 `A† A`. -/
