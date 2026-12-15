@@ -268,6 +268,26 @@ theorem compLpL_addConvolutionL {𝕜 Y : Type*} [NontriviallyNormedField 𝕜] 
     coeFn_addConvolutionL k (T.compLpL p μ f), ae_convolutionExistsAt k f] with x h₁ h₂ h₃ hx
   rw [h₁, h₂, h₃, hTf, T.convolution_lsmul_comp_comm hx]
 
+section CommGroup
+
+variable {H 𝕜 : Type*} [AddCommGroup H] [MeasurableSpace H]
+  [MeasurableAdd₂ H] [MeasurableNeg H] [RCLike 𝕜]
+  {ν : Measure H} [SFinite ν] [ν.IsAddRightInvariant] [ν.IsNegInvariant]
+
+/-- Scalar L¹ convolution on an additive commutative group is commutative. -/
+theorem addConvolutionL_comm (f g : Lp 𝕜 1 ν) :
+    addConvolutionL ν 1 f g = addConvolutionL ν 1 g f := by
+  let : ν.IsAddLeftInvariant := ⟨fun h ↦ by
+    simpa only [add_comm h] using Measure.IsAddRightInvariant.map_add_right_eq_self (μ := ν) h⟩
+  apply Lp.ext
+  have hsymm : (ContinuousLinearMap.lsmul 𝕜 𝕜 : 𝕜 →L[𝕜] 𝕜 →L[𝕜] 𝕜).flip =
+      ContinuousLinearMap.lsmul 𝕜 𝕜 := by
+    exact ContinuousLinearMap.ext fun a ↦ ContinuousLinearMap.ext fun b ↦ mul_comm b a
+  filter_upwards [coeFn_addConvolutionL f g, coeFn_addConvolutionL g f] with x hx hy
+  rw [hx, hy, convolution_symm _ hsymm]
+
+end CommGroup
+
 end MeasureTheory.Lp
 
 namespace TauCeti
@@ -552,6 +572,22 @@ theorem addConvolutionL_toL1_eq_integral_smul_translateLp {𝕜 : Type*}
   Lp.ext <| by
     simpa only [Lp.toLp_coeFn] using (Lp.coeFn_addConvolutionL_toL1_toLp hk (Lp.memLp f)).trans
       (integral_smul_translateLp_ae_eq_convolution hp hk (Lp.memLp f)).symm
+
+/-- A bounded scalar-linear operator commuting with translations commutes with convolution
+by every scalar `L¹` kernel. Both exponents are finite. -/
+theorem _root_.ContinuousLinearMap.map_addConvolutionL {𝕜 G : Type*}
+    [RCLike 𝕜] [NormedSpace 𝕜 F] [SMulCommClass ℝ 𝕜 F]
+    [CompleteSpace F] [NormedAddCommGroup G] [NormedSpace ℝ G] [NormedSpace 𝕜 G]
+    [SMulCommClass ℝ 𝕜 G] [CompleteSpace G] {q : ℝ≥0∞} [Fact (1 ≤ q)]
+    (T : Lp F p μ →L[𝕜] Lp G q μ)
+    (hT : ∀ a f, T (μ.translateLp p a f) = μ.translateLp q a (T f))
+    (hp : p ≠ ∞) (hq : q ≠ ∞) (k : Lp 𝕜 1 μ) (f : Lp F p μ) :
+    T (Lp.addConvolutionL μ p k f) = Lp.addConvolutionL μ q k (T f) := by
+  have hk := L1.integrable_coeFn k
+  rw [← Integrable.toL1_coeFn k hk, addConvolutionL_toL1_eq_integral_smul_translateLp hp hk,
+    addConvolutionL_toL1_eq_integral_smul_translateLp hq hk,
+    ← T.integral_comp_comm (integrable_smul_translateLp hp hk f)]
+  simp only [map_smul, hT]
 
 /-- For a real kernel and `p < ∞`, convolution with `k` is the bilinear convolution
 `MeasureTheory.Lp.addConvolutionL` with the `L¹` class of `k`. -/
