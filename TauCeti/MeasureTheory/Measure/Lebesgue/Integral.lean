@@ -6,12 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Integral
-import TauCeti.MeasureTheory.Integral.OddSymmetric
+import Mathlib.MeasureTheory.Constructions.HaarToSphere
 
 /-!
 # Integration after composition with absolute value
 
-The even half-space formula reduces the integral of a vector-valued function of `|x|`
+The radial integral formula reduces the integral of a vector-valued function of `|x|`
 to an integral over the positive half-line.
 -/
 
@@ -26,13 +26,8 @@ function `f` with values in any real normed space (Mathlib's `integral_comp_abs`
 real-valued case). -/
 theorem integral_comp_abs_eq_two_smul {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
     {f : ℝ → E} : ∫ x, f |x| = (2 : ℝ) • ∫ x in Ioi (0 : ℝ), f x := by
-  have h := setIntegral_halfSpace_of_even (μ := volume) (φ := fun x : ℝ => f |x|)
-    (.of_forall fun x => by rw [abs_neg]) (L := ContinuousLinearMap.id ℝ ℝ)
-    (by intro h; simpa using DFunLike.congr_fun h 1)
-  -- The identity map reduces the half-space predicate to 0 ≤ x, defining Ici 0.
-  change ∫ x in Ici (0 : ℝ), f |x| = _ at h
-  rw [integral_Ici_eq_integral_Ioi, setIntegral_congr_fun measurableSet_Ioi
-    (g := f) fun x (hx : 0 < x) => by rw [abs_of_pos hx]] at h
-  rw [h, smul_inv_smul₀ two_ne_zero]
+  simpa only [Real.norm_eq_abs, Module.finrank_self, Real.volume_real_ball zero_le_one,
+    mul_one, Nat.sub_self, pow_zero, one_smul] using
+    integral_fun_norm_addHaar (volume : Measure ℝ) f
 
 end TauCeti
