@@ -47,10 +47,10 @@ a triply periodic domain (`IsTriangleDomain.sub_mem_triplyPeriodicDomains_iff`).
 conditions of triples control the sums of doubly periodic domains, which on a geometric triple
 are the differences of triangle classes in one spin^c structure of the four-manifold `X_{αβγ}`.
 So when every triply periodic domain is a sum of doubly periodic domains, as for the push-off
-triple of `TauCeti.LowDimTopology.Heegaard.Triple.PushOff`, the counts are finite: the hat count
-under weak admissibility (`WeaklyAdmissibleAt.finite_hatTriangleDomains`), and the minus count of
-a singly pointed triple under strong admissibility, which also controls the copies of the whole
-surface by which minus domains can differ (`StronglyAdmissible.finite_minusTriangleDomains`).
+triple of `TauCeti.LowDimTopology.Heegaard.Triple.PushOff.Torus`, the counts are finite: the hat
+count under weak admissibility (`WeaklyAdmissibleAt.finite_hatTriangleDomains`), and the minus
+count of a singly pointed triple under strong admissibility, which also controls the copies of the
+whole surface by which minus domains can differ (`StronglyAdmissible.finite_minusTriangleDomains`).
 Otherwise the counts may be infinite, and the coefficients are `0` by the convention of
 `Set.ncard` and `finsum`.
 
