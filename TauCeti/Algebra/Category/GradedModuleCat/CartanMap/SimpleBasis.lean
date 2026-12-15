@@ -87,29 +87,14 @@ theorem span_range_laurentK0_of_eq_top (hS : IsExhaustiveGradedSimpleFamily S) :
     Submodule.span (LaurentPolynomial ℤ)
         (Set.range fun i => LaurentK0.of.{uA} (gradedFiniteModulesExactStructure 𝒜) (S i)) =
       ⊤ := by
-  -- Closure instances are proof-valued; generalizing them lets equality of object properties
-  -- identify the two induced exact structures without relying on a coercion unfolding.
-  have transport (P : ObjectProperty (GradedModuleCat.{uA} 𝒜))
-      [P.IsClosedUnderIsomorphisms] [P.ContainsZero] [P.IsClosedUnderBinaryProducts]
-      [ObjectProperty.EssentiallySmall.{uA} P]
-      [∀ M : P.FullSubcategory, Module.Finite k M.obj]
-      (hext : (GradedExactStructure.abelian _
-        (GradedModuleCat.shift 𝒜)).toExactStructure.IsExtensionClosed P)
-      (hshift : P.inverseImage
-        (GradedExactStructure.abelian _ (GradedModuleCat.shift 𝒜)).shift.functor = P)
-      (hP : P = gradedBaseFiniteModules 𝒜)
-      (S : I → P.FullSubcategory)
-      (hS : ∀ M : P.FullSubcategory, Simple M.obj →
-        ∃ i d, Nonempty (M.obj ≅ (S i).obj.shiftObj d)) :
-      Submodule.span (LaurentPolynomial ℤ)
-        (Set.range fun i => LaurentK0.of.{uA} ((GradedExactStructure.abelian _
-            (GradedModuleCat.shift 𝒜)).fullSubcategory P hext hshift) (S i)) = ⊤ := by
-    subst P
-    rw [← gradedBaseFiniteModulesExactStructure_def]
-    exact span_range_laurentK0_baseFinite_eq_top S hS
-  exact transport (gradedFiniteModules 𝒜)
-    isExtensionClosed_gradedFiniteModules_gradedAbelian gradedFiniteModules_gradedAbelian_shift
-    gradedBaseFiniteModules_eq_finiteModules.symm S ((isExhaustiveGradedSimpleFamily_iff S).mp hS)
+  apply Submodule.map_injective_of_injective
+    (gradedFiniteModulesLaurentK0EquivBaseFinite (𝒜 := 𝒜)).injective
+  rw [Submodule.map_span, Submodule.map_top, LinearEquiv.range, ← Set.range_comp]
+  convert span_range_laurentK0_baseFinite_eq_top
+    (fun i => ⟨(S i).obj, gradedBaseFiniteModules_eq_finiteModules.ge _ (S i).property⟩)
+    (fun M hM => (isExhaustiveGradedSimpleFamily_iff S).mp hS
+      ⟨M.obj, gradedBaseFiniteModules_le_finiteModules _ M.property⟩ hM) with i
+  exact gradedFiniteModulesLaurentK0EquivBaseFinite_of (S i)
 
 end Span
 

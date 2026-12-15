@@ -46,6 +46,8 @@ exhaustive family of graded simples, pairwise non-isomorphic up to shift, gives 
   simples span `G₀^gr(fdmod A)`.
 * `TauCeti.linearIndependent_laurentK0_baseFinite_of_smulGradedDimension`: classes with diagonal
   idempotent coordinates are linearly independent.
+* `TauCeti.gradedBaseFiniteIdempotentCoordinate_eq_mul_gradedBaseFiniteSimpleClassBasis_repr`:
+  the coordinates of the simple-class basis are read off by idempotent coordinates.
 * `TauCeti.exists_finset_pairwise_isEmpty_iso_shiftObj`: a finite exhaustive family of graded
   simples contains an exhaustive subfamily that is pairwise non-isomorphic up to shift.
 * `TauCeti.exists_basis_laurentK0_baseFinite`: over an Artinian degree-zero part, a finite
@@ -313,6 +315,28 @@ theorem gradedBaseFiniteSimpleClassBasis_apply (i : I) :
     gradedBaseFiniteSimpleClassBasis S hsimple hpair hS i =
       LaurentK0.of.{uA} (gradedBaseFiniteModulesExactStructure 𝒜) (S i) :=
   Module.Basis.mk_apply _ _ i
+
+/-- **Coordinates in the simple-class basis.** For a degree-zero idempotent `e` with
+`gdim(e • Sⱼ) = 0` for `j ≠ i`, the idempotent coordinate of `e` is the `i`th coordinate in
+`TauCeti.gradedBaseFiniteSimpleClassBasis`, scaled by `gdim(e • Sᵢ)`. -/
+theorem gradedBaseFiniteIdempotentCoordinate_eq_mul_gradedBaseFiniteSimpleClassBasis_repr
+    {e : A} (he : IsIdempotentElem e) (he₀ : e ∈ 𝒜 0) (i : I)
+    (hne : ∀ j, j ≠ i → (S j).obj.smulGradedDimension e = 0)
+    (x : LaurentK0.{uA} (gradedBaseFiniteModulesExactStructure 𝒜)) :
+    gradedBaseFiniteIdempotentCoordinate he he₀ x =
+      (S i).obj.smulGradedDimension e *
+        (gradedBaseFiniteSimpleClassBasis S hsimple hpair hS).repr x i := by
+  classical
+  refine LinearMap.congr_fun ((gradedBaseFiniteSimpleClassBasis S hsimple hpair hS).ext
+    (f₁ := gradedBaseFiniteIdempotentCoordinate he he₀) (f₂ := (S i).obj.smulGradedDimension e •
+      (gradedBaseFiniteSimpleClassBasis S hsimple hpair hS).coord i) fun j => ?_) x
+  rw [LinearMap.smul_apply, Module.Basis.coord_apply, Module.Basis.repr_self,
+    gradedBaseFiniteSimpleClassBasis_apply, gradedBaseFiniteIdempotentCoordinate_of,
+    Finsupp.single_apply, smul_eq_mul]
+  split_ifs with hji
+  · subst hji
+    exact (mul_one _).symm
+  · exact (hne j hji).trans (mul_zero _).symm
 
 end Basis
 
