@@ -103,6 +103,7 @@ theorem characterValue_zpow (χ : GroupLike k H) (n : ℤ) (x : WithConv (H →�
 
 /-- The value of a finite product of characters of a commutative Hopf algebra is the product of
 the values. -/
+@[simp]
 theorem characterValue_prod {H : Type*} [CommSemiring H] [HopfAlgebra k H] {ι : Type*}
     (s : Finset ι) (χ : ι → GroupLike k H) (x : WithConv (H →ₐ[k] A)) :
     (∏ i ∈ s, χ i).characterValue A x = ∏ i ∈ s, (χ i).characterValue A x :=
