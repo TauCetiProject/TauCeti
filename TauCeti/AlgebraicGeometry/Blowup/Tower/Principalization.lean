@@ -11,13 +11,11 @@ public import TauCeti.AlgebraicGeometry.Morphisms.IsoLocus
 import TauCeti.AlgebraicGeometry.Blowup.Point.ExceptionalCurve
 import TauCeti.AlgebraicGeometry.Blowup.Regular
 import TauCeti.AlgebraicGeometry.Blowup.Restriction
-import TauCeti.AlgebraicGeometry.Blowup.UniversalProperty
 import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.DivisorialPart
 import TauCeti.AlgebraicGeometry.IdealSheaf.FiniteLength
 import TauCeti.AlgebraicGeometry.IdealSheaf.Comap
 import TauCeti.AlgebraicGeometry.Scheme.KrullDimension
 import TauCeti.RingTheory.Length.Quotient
-import TauCeti.RingTheory.RegularLocalRing.UniqueFactorization
 
 /-!
 # Principalization at regular surface points
