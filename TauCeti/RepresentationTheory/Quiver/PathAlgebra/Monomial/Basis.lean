@@ -43,7 +43,8 @@ noncomputable def IsMonomialIdeal.quotientBasis (h : IsMonomialIdeal I) :
 theorem IsMonomialIdeal.quotientBasis_repr_mk (h : IsMonomialIdeal I)
     (x : pathAlgebra k Q) (p : SurvivingPath I) :
     h.quotientBasis.repr (Submodule.Quotient.mk x) p = (pathAlgebraBasis k Q).repr x p.val := by
-  rw [IsMonomialIdeal.quotientBasis, pathQuotientBasis_repr_mk, pathCoords_apply]
+  rw [IsMonomialIdeal.quotientBasis, pathQuotientBasis_repr_mk, pathCoords_apply,
+    Finsupp.subtypeDomain_apply]
 
 /-- For a two-sided ideal, `Ideal.Quotient.mk_eq_mk` makes the ring quotient map the
 simp normal form of the representative. Its coordinates are the same path coefficients. -/
@@ -51,7 +52,8 @@ simp normal form of the representative. Its coordinates are the same path coeffi
 theorem IsMonomialIdeal.quotientBasis_repr_ideal_mk [I.IsTwoSided] (h : IsMonomialIdeal I)
     (x : pathAlgebra k Q) (p : SurvivingPath I) :
     h.quotientBasis.repr (Ideal.Quotient.mk I x) p = (pathAlgebraBasis k Q).repr x p.val := by
-  rw [IsMonomialIdeal.quotientBasis, pathQuotientBasis_repr_ideal_mk, pathCoords_apply]
+  rw [IsMonomialIdeal.quotientBasis, pathQuotientBasis_repr_ideal_mk, pathCoords_apply,
+    Finsupp.subtypeDomain_apply]
 
 /-- A surviving path represents its corresponding basis vector in the quotient. -/
 @[simp]

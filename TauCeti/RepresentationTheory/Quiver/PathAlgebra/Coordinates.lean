@@ -35,27 +35,26 @@ variable (k : Type w) [Semiring k] (s : Set (Quiver.TotalPath Q))
 noncomputable def pathCoords : pathAlgebra k Q →ₗ[k] s →₀ k :=
   (Finsupp.lsubtypeDomain s).comp (pathAlgebraBasis k Q).repr.toLinearMap
 
-/-- Restricting the coordinates preserves each selected coefficient. -/
+/-- Applying the coordinate map restricts the path-basis representation. Evaluating at a
+selected path then simplifies by `Finsupp.subtypeDomain_apply`. -/
 @[simp]
-theorem pathCoords_apply (x : pathAlgebra k Q) (p : s) :
-    pathCoords k s x p = (pathAlgebraBasis k Q).repr x p.val := by
-  simp only [pathCoords, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
-    Finsupp.lsubtypeDomain_apply, Finsupp.subtypeDomain_apply]
+theorem pathCoords_apply (x : pathAlgebra k Q) :
+    pathCoords k s x = Finsupp.subtypeDomain (fun p => p ∈ s) ((pathAlgebraBasis k Q).repr x) := by
+  rw [pathCoords, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
+    Finsupp.lsubtypeDomain_apply]
 
 /-- Extending the coefficients by zero gives a preimage under restriction. -/
 theorem pathCoords_surjective : Function.Surjective (pathCoords k s) := by
   classical
   intro y
   refine ⟨(pathAlgebraBasis k Q).repr.symm y.extendDomain, ?_⟩
-  simp only [pathCoords, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
-    LinearEquiv.apply_symm_apply, Finsupp.lsubtypeDomain_apply, Finsupp.subtypeDomain_extendDomain]
+  rw [pathCoords_apply, LinearEquiv.apply_symm_apply, Finsupp.subtypeDomain_extendDomain]
 
 /-- An element is in the kernel exactly when its support avoids the selected paths. -/
 theorem mem_ker_pathCoords_iff {x : pathAlgebra k Q} :
     x ∈ LinearMap.ker (pathCoords k s) ↔
       ∀ p : Quiver.TotalPath Q, (pathAlgebraBasis k Q).repr x p ≠ 0 → p ∉ s := by
-  rw [LinearMap.mem_ker, pathCoords, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
-    Finsupp.lsubtypeDomain_apply, Finsupp.subtypeDomain_eq_zero_iff']
+  rw [LinearMap.mem_ker, pathCoords_apply, Finsupp.subtypeDomain_eq_zero_iff']
   exact forall_congr' fun _ => not_imp_not.symm
 
 end Coordinates
@@ -88,8 +87,8 @@ theorem pathQuotientBasis_apply (p : s) :
     pathQuotientBasis h p = Submodule.Quotient.mk (ofPath p.val) := by
   apply (pathQuotientBasis h).repr.injective
   ext q
-  rw [Module.Basis.repr_self, pathQuotientBasis_repr_mk, pathCoords_apply, ofPath_eq_single,
-    pathAlgebraBasis_repr_single]
+  rw [Module.Basis.repr_self, pathQuotientBasis_repr_mk, pathCoords_apply,
+    Finsupp.subtypeDomain_apply, ofPath_eq_single, pathAlgebraBasis_repr_single]
   exact (Finsupp.single_apply_left Subtype.val_injective p q (1 : k)).symm
 
 end TauCeti
