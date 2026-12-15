@@ -21,7 +21,8 @@ players using it. A player's cost is the sum of the costs of the resources it us
 potential, the sum over the resources of the costs at the loads `1, …, load`, follows every
 unilateral deviation exactly, with no hypothesis on the resource costs. So every congestion game
 with finitely many resources is an exact potential game, and one that also has finitely many
-profiles and costs in a linearly ordered additive group has a pure Nash equilibrium.
+profiles, at least one profile and costs in a linearly ordered additive group has a pure Nash
+equilibrium.
 
 ## Main definitions
 
