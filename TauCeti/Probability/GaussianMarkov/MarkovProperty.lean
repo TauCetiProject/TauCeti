@@ -54,7 +54,7 @@ step given by `Matrix.inv_apply_eq_zero_of_notMem_of_mem`.
 ## References
 
 * H. Rue and L. Held, *Gaussian Markov Random Fields: Theory and Applications*, Chapman &
-  Hall/CRC, 2005, Definition 2.1, pp. 21-22, and Theorem 2.4, p. 24.
+  Hall/CRC, 2005, Theorem 2.2 and Definition 2.1, pp. 21–22, and Theorem 2.4, p. 24.
 * H. Rue and L. Held, Discrete spatial variation, chapter 12 of A. E. Gelfand, P. J. Diggle,
   M. Fuentes and P. Guttorp (eds.), *Handbook of Spatial Statistics*, CRC Press, 2010,
   Definition 12.1, p. 173, and Theorem 12.3, p. 175.
@@ -95,7 +95,7 @@ theorem IsGMRFPrecision.apply_ne_zero_iff (hQ : G.IsGMRFPrecision Q) {i j : ι} 
 
 variable [Fintype ι] [DecidableEq ι]
 
-/-- **Zero precision entries are the pairwise Markov property** (Rue-Held, Theorem 2.4). For `Q`
+/-- **Zero precision entries are the pairwise Markov property** (Rue-Held, Theorem 2.2). For `Q`
 positive definite, `N(μ, Q⁻¹)` is pairwise Markov for `G` exactly when `Q_{ij} = 0` for every
 non-adjacent pair `i ≠ j`. -/
 theorem isPairwiseMarkovLaw_gaussianLaw_inv_iff (μ : ι → ℝ) (hQ : Q.PosDef) :
