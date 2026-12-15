@@ -10,7 +10,6 @@ public import TauCeti.Algebra.Category.FGModuleCat.MatlisDuality.Basic
 public import TauCeti.Algebra.Category.FGModuleCat.Projective
 public import TauCeti.CategoryTheory.ObjectProperty.HasFiniteResolution.Length
 import TauCeti.Algebra.Category.FGModuleCat.Generator.Basic
-import TauCeti.Algebra.Category.FGModuleCat.MatlisDuality.Injective
 import TauCeti.CategoryTheory.Abelian.Injective.Dimension.Detection
 import TauCeti.CategoryTheory.Abelian.Projective.Dimension.Detection
 import TauCeti.CategoryTheory.Exact.ExtOrthogonal.AdditiveClosure
@@ -27,6 +26,7 @@ For each natural number `n`, the regular module admits such a coresolution of le
 bound from a coresolution, we use that every finitely generated projective belongs to
 the additive closure of the regular module. Over an Artin algebra the dual statements
 for cotilting use the Matlis dual of the regular right module as injective cogenerator.
+The ground ring may lie in any universe provided it is small in the universe of the algebra.
 The cotilting condition is independent of the injective envelope used to form this dual.
 
 ## References
@@ -43,7 +43,7 @@ namespace FGModuleCat
 
 open CategoryTheory CategoryTheory.Abelian CategoryTheory.ObjectProperty Opposite TauCeti
 
-universe u
+universe u v
 
 attribute [local instance] hasExt_of_enoughProjectives
 
@@ -103,8 +103,9 @@ end Tilting
 
 section Cotilting
 
-variable {R : Type u} [CommRing R] [IsArtinianRing R] [Algebra R A] [Module.Finite R A]
-  {E : Type u} [AddCommGroup E] [Module R E] {f : R ⧸ Ring.jacobson R →ₗ[R] E}
+variable {R : Type v} [CommRing R] [IsArtinianRing R] [Small.{u} R]
+  [Algebra R A] [Module.Finite R A] {E : Type u} [AddCommGroup E] [Module R E]
+  {f : R ⧸ Ring.jacobson R →ₗ[R] E}
 
 /-- A classical cotilting module over an Artin algebra. The injective envelope of the
 semisimple quotient of the ground ring fixes the Matlis duality. -/
@@ -162,7 +163,7 @@ theorem IsClassicalCotilting.hasFiniteResolutionOfLength_iff
     (additiveClosure T).hasFiniteResolutionOfLength n hf.fgModuleCatMatlisDualRegular ↔
       HasInjectiveDimensionLE T n := by
   have := IsArtinianRing.of_finite R A
-  have := TauCeti.FGModuleCat.enoughInjectives_of_artinAlgebra.{u, u, u} R A
+  have := EnoughInjectives.of_equivalence (hf.fgModuleCatMatlisDuality (A := A)).rightOp.functor
   rw [hasFiniteResolutionOfLength_iff_forall_extLeftOrthogonal _
     (additiveClosure_le_positiveExtLeftOrthogonal_iff.2 hT.selfExt) hT.resolution,
     hasInjectiveDimensionLE_iff_ext_eq_zero_of_injective.{u} hT.injectiveDimension_lt_top]
