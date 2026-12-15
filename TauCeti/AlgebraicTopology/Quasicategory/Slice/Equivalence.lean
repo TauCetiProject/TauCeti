@@ -59,10 +59,10 @@ lemma underDiagramFunctor_obj_obj (K : SSet.{u}) (p : UnderDiagram K) :
 
 /-- A morphism of diagrams acts on slices by
 postcomposition with its underlying map. -/
-@[simp]
-lemma underDiagramFunctor_map_hom (K : SSet.{u}) {p q : UnderDiagram K} (f : p ⟶ q) :
+private lemma underDiagramFunctor_map_hom (K : SSet.{u}) {p q : UnderDiagram K} (f : p ⟶ q) :
     ((underDiagramFunctor K).map f).hom =
-      map (𝟙 K) f.right.hom (by rw [Category.id_comp]; exact StructuredArrow.w f) := (rfl)
+      map (p := p.hom) (q := q.hom) (𝟙 K) f.right.hom
+        (by rw [Category.id_comp]; exact StructuredArrow.w f) := rfl
 
 /-- Postcomposition by a categorical equivalence of quasicategories induces
 a categorical equivalence on slices over every fixed diagram (HTT Proposition 1.2.9.3). -/
@@ -112,10 +112,10 @@ lemma underDiagramFunctor_obj_obj (K : SSet.{u}) (p : UnderDiagram K) :
 
 /-- A morphism of diagrams acts on coslices by
 postcomposition with its underlying map. -/
-@[simp]
-lemma underDiagramFunctor_map_hom (K : SSet.{u}) {p q : UnderDiagram K} (f : p ⟶ q) :
+private lemma underDiagramFunctor_map_hom (K : SSet.{u}) {p q : UnderDiagram K} (f : p ⟶ q) :
     ((underDiagramFunctor K).map f).hom =
-      map (𝟙 K) f.right.hom (by rw [Category.id_comp]; exact StructuredArrow.w f) := (rfl)
+      map (p := p.hom) (q := q.hom) (𝟙 K) f.right.hom
+        (by rw [Category.id_comp]; exact StructuredArrow.w f) := rfl
 
 /-- Postcomposition by a categorical equivalence of quasicategories induces
 a categorical equivalence on coslices over every fixed diagram (HTT Proposition 1.2.9.3). -/
