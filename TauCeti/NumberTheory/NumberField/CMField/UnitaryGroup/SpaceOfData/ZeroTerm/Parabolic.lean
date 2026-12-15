@@ -14,26 +14,22 @@ import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AdaptedPoint.WeilDa
 
 Let `D` be an isotropic splitting of a framed hermitian space `V` over `V₀` along `p`, `θ` a
 bounded form on `𝒮(V)` invariant under the rational vectors of `V`, `θ₀` a theta functional of
-`V₀` for a right-invariant probability measure on the core quotient, and `μ` a right-invariant
-probability measure on `𝔸^p / E^p`, with `E` containing primitive fourth and seventh roots of
-unity. Every family of maps `𝒮(V) → 𝒮(V₀)` with the mixed law is a multiple of the slices, when
-`θ ≠ 0`. Hence an element `g` of `G(s)` that preserves the span of the adelic frame `k` and acts
-on the core modulo `k` by `g₀` transforms the zero term by a scalar,
-`ev_D(ω(g) f) = c · ω₀(g₀) ev_D(f)`. For the unipotent elements `n(c, b)` the scalar is `1`: they
-are commutators of the Levi element `m(2, 1)` with unipotent elements, and the scalars of a
-commutator cancel. In particular, for `Z` skew-hermitian, `(ω(n(0, j Z)) f)[ξ] = β_1(ξ, Z ξ) f[ξ]`.
+`V₀` for a finite right-invariant measure on the core quotient, and `μ` a right-invariant measure
+on `𝔸^p / E^p`, with `E` containing primitive fourth and seventh roots of unity. An
+element `g` of `G(s)` that preserves the span of the adelic frame `k` and acts on the core modulo
+`k` by `g₀` transforms the zero term by a scalar, `ev_D(ω(g) f) = c · ω₀(g₀) ev_D(f)`: the
+translates of `ω₀(g₀⁻¹) ∘ ev_D ∘ ω(g)` along `l` have the mixed law, so they are a multiple of the
+slices. For the unipotent elements `n(c, b)` the scalar is `1`: they are commutators of the Levi
+element `m(2, 1)` with unipotent elements, and the scalars of a commutator cancel. In particular,
+for `Z` skew-hermitian, `(ω(n(0, j Z)) f)[ξ] = β_1(ξ, Z ξ) f[ξ]`.
 
 ## Main results
 
-* `TauCeti.IsotropicSplitting.IsMixedLaw.exists_eq_smul_slice`: a family with the mixed law is a
-  multiple of the slices, for `θ ≠ 0`.
 * `TauCeti.IsotropicSplitting.exists_zeroTerm_dataWeilRep_eq_smul`: an element preserving the
   span of `k` and acting by `g₀` on the core modulo `k` transforms the zero term by a multiple of
   `ω₀(g₀)`.
-* `TauCeti.IsotropicSplitting.exists_zeroTerm_dataWeilRep_adelicLevi_eq_smul`,
-  `TauCeti.IsotropicSplitting.exists_zeroTerm_dataWeilRep_adelicUnipotent_eq_smul`: the Levi
-  element `m(a, g₀)` transforms the zero term by a multiple of `ω₀(g₀)`, and `n(c, b)` by a
-  scalar.
+* `TauCeti.IsotropicSplitting.exists_zeroTerm_dataWeilRep_adelicLevi_eq_smul`: the Levi element
+  `m(a, g₀)` transforms the zero term by a multiple of `ω₀(g₀)`.
 * `TauCeti.IsotropicSplitting.zeroTerm_dataWeilRep_commutatorElement`: a commutator of elements
   transforming the zero term by scalars fixes it.
 * `TauCeti.IsotropicSplitting.zeroTerm_dataWeilRep_adelicUnipotent`: the adelic unipotent
@@ -70,58 +66,29 @@ variable {E : Type} [Field E] [NumberField E] [IsCMField E] {n n₀ p : Type*} [
 
 variable (μ : Measure (((p → InfiniteAdeleRing E) × (p → 𝔸ᶠ[E])) ⧸
     (FramedHermitianSpace.standard E p).rationalVectors.range))
-  [IsProbabilityMeasure μ] [μ.IsAddRightInvariant]
+  [μ.IsAddRightInvariant]
   {θ : W.spaceOfData s →L[ℂ] ℂ} {θ₀ : W.spaceOfData s₀ →L[ℂ] ℂ}
   (hθ : IsLatticeInvariant V.rationalVectors θ)
   {ν₀ : Measure (((n₀ → InfiniteAdeleRing E) × (n₀ → 𝔸ᶠ[E])) ⧸ V₀.rationalVectors.range)}
-  [IsProbabilityMeasure ν₀] [ν₀.IsAddRightInvariant] {ζ₄ ζ₇ : E} (h₄ : IsPrimitiveRoot ζ₄ 4)
+  [IsFiniteMeasure ν₀] [ν₀.IsAddRightInvariant] {ζ₄ ζ₇ : E} (h₄ : IsPrimitiveRoot ζ₄ 4)
   (h₇ : IsPrimitiveRoot ζ₇ 7)
   (hθ₀ : IsThetaFunctional V₀.rationalVectors ν₀ θ₀)
-
-include hθ h₄ h₇ hθ₀ in
-/-- **The mixed law determines the slices up to a scalar**: for `θ ≠ 0`, every family of bounded
-maps `T_ξ : 𝒮(V) → 𝒮(V₀)` with the mixed law is `c` times the slices.
-Here `θ` is invariant under the rational vectors of `V`, `θ₀` is a theta functional of
-`V₀` for a right-invariant probability measure on the core quotient, `μ` is a right-invariant
-probability measure on `𝔸^p / E^p` and `E` contains primitive fourth and seventh roots of unity. -/
-theorem IsMixedLaw.exists_eq_smul_slice (h_ne : θ ≠ 0)
-    {T : ((p → InfiniteAdeleRing E) × (p → 𝔸ᶠ[E])) → W.spaceOfData s →L[ℂ] W.spaceOfData s₀}
-    (hT : D.IsMixedLaw W T) : ∃ c : ℂ, T = c • D.slice W μ θ θ₀ := by
-  obtain ⟨_, _, _, _, g, hg, -⟩ := D.exists_isAdapted_of_isPrimitiveRoot W h₄ h₇ 1
-  obtain ⟨c', hc'0, hc'⟩ :=
-    IsAdapted.exists_ne_zero_slice_dataWeilRep_dataVacuum D W μ hθ h₄ h₇ hθ₀ hg h_ne
-  obtain ⟨c, hc⟩ := hg.exists_apply_dataWeilRep_dataVacuum_of_isMixedLaw W h₄ h₇ hT
-  have hS := D.isMixedLaw_slice W μ hθ hθ₀
-  refine ⟨c / c', funext fun ξ ↦ ContinuousLinearMap.ext fun f ↦ ?_⟩
-  -- Both families are determined by their values at `0` on the translates of `ω(g) vac`.
-  have h0 : T 0 = (c / c') • D.slice W μ θ θ₀ 0 := by
-    refine W.hom_ext_dataWeilRep h₄ h₇ g fun y ↦ ?_
-    obtain ⟨a, w, b, hy⟩ : ∃ a w b, D.lVec a + D.coreVec w + D.kVec b = g • y :=
-      ⟨_, _, _, D.lVec_lCoordVec_add_coreVec_ιCoordVec_add_kVec_kCoordVec _⟩
-    rw [_root_.smul_apply, dataWeilRep_dataHeisenbergRep, ← hy,
-      (isMixedLaw_iff D W).1 hT, (isMixedLaw_iff D W).1 hS, hc, hc']
-    simp only [map_smul, smul_smul]
-    congr 1
-    field_simp
-  rw [Pi.smul_apply, _root_.smul_apply,
-    ← hT.apply_zero_dataHeisenbergRep_lVec, ← hS.apply_zero_dataHeisenbergRep_lVec, h0,
-    _root_.smul_apply]
 
 include hθ h₄ h₇ hθ₀ in
 /-- **Schur's lemma for the zero term**: if `g ∈ G(s)` maps every vector `x⁻¹ k b` of the frame
 `k` to a vector of `k`, and every core vector `x⁻¹ ι x₀ w` to `x⁻¹ ι x₀ (g₀ w)` plus a vector of
 `k`, then `ev_D(ω(g) f) = c · ω₀(g₀) ev_D(f)` for some `c` and all `f`.
 Here `θ` is invariant under the rational vectors of `V`, `θ₀` is a theta functional of
-`V₀` for a right-invariant probability measure on the core quotient, `μ` is a right-invariant
-probability measure on `𝔸^p / E^p` and `E` contains primitive fourth and seventh roots of unity. -/
+`V₀` for a finite right-invariant measure on the core quotient, `μ` is a right-invariant measure
+on `𝔸^p / E^p` and `E` contains primitive fourth and seventh roots of unity. -/
 theorem exists_zeroTerm_dataWeilRep_eq_smul {g : adelicUnitaryGroup E s}
     {g₀ : adelicUnitaryGroup E s₀} (hk : ∀ b, ∃ b', g • D.kVec b = D.kVec b')
     (hcore : ∀ w, ∃ b, g • D.coreVec w = D.coreVec (g₀ • w) + D.kVec b) :
     ∃ c : ℂ, ∀ f, D.zeroTerm W μ θ θ₀ (W.dataWeilRep s h₄ h₇ g f) =
       c • W.dataWeilRep s₀ h₄ h₇ g₀ (D.zeroTerm W μ θ θ₀ f) := by
-  by_cases h_ne : θ = 0
-  · exact ⟨0, fun f ↦ by simp [h_ne, D.zeroTerm_zero W μ hθ₀]⟩
   set ev := D.zeroTerm W μ θ θ₀
+  by_cases h0 : ev = 0
+  · exact ⟨0, fun f ↦ by simp [h0]⟩
   set ω₀ := W.dataWeilRep s₀ h₄ h₇
   set L := ω₀ g₀⁻¹ ∘L ev ∘L W.dataWeilRep s h₄ h₇ g
   -- `L = ω₀(g₀⁻¹) ∘ ev ∘ ω(g)` is invariant along `k` and equivariant along the core.
@@ -136,8 +103,8 @@ theorem exists_zeroTerm_dataWeilRep_eq_smul {g : adelicUnitaryGroup E s}
       dataHeisenbergRep_coreVec_add_kVec, ev, D.zeroTerm_dataHeisenbergRep_kVec W μ hθ hθ₀,
       D.zeroTerm_dataHeisenbergRep_coreVec W μ hθ₀, ω₀, dataWeilRep_dataHeisenbergRep,
       inv_smul_smul]
-  obtain ⟨c, hc⟩ := IsMixedLaw.exists_eq_smul_slice D W μ hθ h₄ h₇ hθ₀ h_ne
-    (isMixedLaw_comp_dataHeisenbergRep_lVec hLk hLcore)
+  obtain ⟨c, hc⟩ := (isMixedLaw_comp_dataHeisenbergRep_lVec hLk hLcore).exists_eq_smul W h₄ h₇
+    (D.isMixedLaw_slice W μ hθ hθ₀) (by rwa [slice_zero])
   refine ⟨c, fun f ↦ ?_⟩
   have hf := DFunLike.congr_fun (congrFun hc 0) f
   simp only [map_zero, HeisenbergDatum.Representation.zero_apply, ContinuousLinearMap.comp_apply,
@@ -148,8 +115,8 @@ include hθ h₄ h₇ hθ₀ in
 /-- The adelic Levi element `m(a, g₀)` transforms the zero term by a multiple of `ω₀(g₀)`:
 `ev_D(ω(m(a, g₀)) f) = c · ω₀(g₀) ev_D(f)` for some `c` and all `f`.
 Here `θ` is invariant under the rational vectors of `V`, `θ₀` is a theta functional of
-`V₀` for a right-invariant probability measure on the core quotient, `μ` is a right-invariant
-probability measure on `𝔸^p / E^p` and `E` contains primitive fourth and seventh roots of unity. -/
+`V₀` for a finite right-invariant measure on the core quotient, `μ` is a right-invariant measure
+on `𝔸^p / E^p` and `E` contains primitive fourth and seventh roots of unity. -/
 theorem exists_zeroTerm_dataWeilRep_adelicLevi_eq_smul
     (x : (GL p (InfiniteAdeleRing E) × GL p 𝔸ᶠ[E]) × adelicUnitaryGroup E s₀) :
     ∃ c : ℂ, ∀ f, D.zeroTerm W μ θ θ₀ (W.dataWeilRep s h₄ h₇ (D.adelicLevi x) f) =
@@ -164,9 +131,9 @@ include hθ h₄ h₇ hθ₀ in
 /-- The adelic unipotent element `n(c, b)` transforms the zero term by a scalar:
 `ev_D(ω(n(c, b)) f) = z · ev_D(f)` for some `z` and all `f`.
 Here `θ` is invariant under the rational vectors of `V`, `θ₀` is a theta functional of
-`V₀` for a right-invariant probability measure on the core quotient, `μ` is a right-invariant
-probability measure on `𝔸^p / E^p` and `E` contains primitive fourth and seventh roots of unity. -/
-theorem exists_zeroTerm_dataWeilRep_adelicUnipotent_eq_smul
+`V₀` for a finite right-invariant measure on the core quotient, `μ` is a right-invariant measure
+on `𝔸^p / E^p` and `E` contains primitive fourth and seventh roots of unity. -/
+private theorem exists_zeroTerm_dataWeilRep_adelicUnipotent_eq_smul
     (c : Matrix n₀ p (InfiniteAdeleRing E) × Matrix n₀ p 𝔸ᶠ[E])
     (b : Matrix p p (InfiniteAdeleRing E) × Matrix p p 𝔸ᶠ[E]) :
     ∃ z : ℂ, ∀ f, D.zeroTerm W μ θ θ₀ (W.dataWeilRep s h₄ h₇ (D.adelicUnipotent hj c b) f) =
@@ -176,23 +143,19 @@ theorem exists_zeroTerm_dataWeilRep_adelicUnipotent_eq_smul
     (fun w ↦ ⟨_, by rw [one_smul, D.adelicUnipotent_smul_coreVec hj]⟩)
   exact ⟨z, fun f ↦ by rw [hz, map_one, one_apply_eq_self]⟩
 
-omit [IsProbabilityMeasure μ] [μ.IsAddRightInvariant] in
-/-- If `g`, `g⁻¹` and `h` transform the zero term by scalars, `ev_D ∘ ω(g) = z_g · ev_D` and
-likewise for `g⁻¹` and `h`, then the commutator `⁅g, h⁆` fixes it: `ev_D(ω(⁅g, h⁆) f) = ev_D(f)`.
-This holds for any `θ`, `θ₀` and `μ`, with `E` containing primitive fourth and seventh roots of
-unity. -/
-theorem zeroTerm_dataWeilRep_commutatorElement {g h : adelicUnitaryGroup E s} {zg zg' zh : ℂ}
+omit [μ.IsAddRightInvariant] in
+/-- If `g` and `h` transform the zero term by scalars, `ev_D ∘ ω(g) = z_g · ev_D` and
+`ev_D ∘ ω(h) = z_h · ev_D`, then the commutator `⁅g, h⁆` fixes it:
+`ev_D(ω(⁅g, h⁆) f) = ev_D(f)`. This holds for any `θ`, `θ₀` and `μ`, with `E` containing
+primitive fourth and seventh roots of unity. -/
+theorem zeroTerm_dataWeilRep_commutatorElement {g h : adelicUnitaryGroup E s} {zg zh : ℂ}
     (hg : ∀ f, D.zeroTerm W μ θ θ₀ (W.dataWeilRep s h₄ h₇ g f) = zg • D.zeroTerm W μ θ θ₀ f)
-    (hg' : ∀ f, D.zeroTerm W μ θ θ₀ (W.dataWeilRep s h₄ h₇ g⁻¹ f) = zg' • D.zeroTerm W μ θ θ₀ f)
     (hh : ∀ f, D.zeroTerm W μ θ θ₀ (W.dataWeilRep s h₄ h₇ h f) = zh • D.zeroTerm W μ θ θ₀ f)
     (f : W.spaceOfData s) :
     D.zeroTerm W μ θ θ₀ (W.dataWeilRep s h₄ h₇ ⁅g, h⁆ f) = D.zeroTerm W μ θ θ₀ f := by
-  have hgg (f') : (zg * zg') • D.zeroTerm W μ θ θ₀ f' = D.zeroTerm W μ θ θ₀ f' := by
-    rw [mul_smul, ← hg', ← hg, dataWeilRep_dataWeilRep_inv]
-  have hhh : zh • D.zeroTerm W μ θ θ₀ (W.dataWeilRep s h₄ h₇ h⁻¹ f) = D.zeroTerm W μ θ θ₀ f := by
-    rw [← hh, dataWeilRep_dataWeilRep_inv]
-  simp only [commutatorElement_def, map_mul, mul_apply_eq_comp, hg, hh, hg', smul_smul]
-  rw [show zg * (zh * zg') = zg * zg' * zh by ring, ← smul_smul, hhh, hgg]
+  simp only [commutatorElement_def, map_mul, mul_apply_eq_comp, hg, hh]
+  -- `z_g z_h ev(ω(g⁻¹) ω(h⁻¹) f)`: each scalar cancels its inverse
+  rw [smul_comm, ← hg, dataWeilRep_dataWeilRep_inv, ← hh, dataWeilRep_dataWeilRep_inv]
 
 include hθ h₄ h₇ hθ₀ in
 /-- The commutator `⁅m(2, 1), n(c, b)⁆ = n(2c, 4b) n(-c, -b)` fixes the zero term. -/
@@ -205,19 +168,13 @@ private theorem zeroTerm_dataWeilRep_adelicUnipotent_two_mul_neg
       D.zeroTerm W μ θ θ₀ f := by
   set ev := D.zeroTerm W μ θ θ₀
   set ω := W.dataWeilRep s h₄ h₇
-  -- The Levi element `m = m(2, 1)` acts on `ev` by scalars, and so does `m⁻¹`.
+  -- The Levi element `m = m(2, 1)` acts on `ev` by a scalar.
   set r : Eˣ := Units.mk0 2 two_ne_zero
   set a : GL p (InfiniteAdeleRing E) × GL p 𝔸ᶠ[E] :=
     (GeneralLinearGroup.scalar p (Units.map (algebraMap E (InfiniteAdeleRing E)).toMonoidHom r),
       GeneralLinearGroup.scalar p (Units.map (algebraMap E 𝔸ᶠ[E]).toMonoidHom r))
-  have hm (x : GL p (InfiniteAdeleRing E) × GL p 𝔸ᶠ[E]) :
-      ∃ z : ℂ, ∀ f, ev (ω (D.adelicLevi (x, 1)) f) = z • ev f := by
-    obtain ⟨z, hz⟩ := D.exists_zeroTerm_dataWeilRep_adelicLevi_eq_smul W μ hθ h₄ h₇ hθ₀ (x, 1)
-    exact ⟨z, fun f ↦ by rw [hz, map_one, one_apply_eq_self]⟩
-  obtain ⟨zm, hzm⟩ := hm a
-  obtain ⟨zm', hzm'⟩ := hm a⁻¹
-  have hzm'' (f) : ev (ω (D.adelicLevi (a, 1))⁻¹ f) = zm' • ev f := by
-    rw [← map_inv, Prod.inv_mk, inv_one, hzm']
+  obtain ⟨zm, hzm⟩ := D.exists_zeroTerm_dataWeilRep_adelicLevi_eq_smul W μ hθ h₄ h₇ hθ₀ (a, 1)
+  simp only [map_one, one_apply_eq_self] at hzm
   -- `⁅m, n(c, b)⁆` is the unipotent element `n(2c, 4b) n(-c, -b)`.
   have h2 : star (r : E) = 2 := by rw [Units.val_mk0, star_ofNat]
   have h4 : (r : E) * star (r : E) = 4 := by rw [h2, Units.val_mk0]; norm_num
@@ -228,14 +185,14 @@ private theorem zeroTerm_dataWeilRep_adelicUnipotent_two_mul_neg
       map_ofNat, map_ofNat]
   obtain ⟨z, hz⟩ := D.exists_zeroTerm_dataWeilRep_adelicUnipotent_eq_smul W μ hθ h₄ h₇ hθ₀ hj c b
   rw [← hcomm]
-  exact D.zeroTerm_dataWeilRep_commutatorElement W μ h₄ h₇ hzm hzm'' hz f
+  exact D.zeroTerm_dataWeilRep_commutatorElement W μ h₄ h₇ hzm hz f
 
 include hθ h₄ h₇ hθ₀ in
 /-- **The unipotent elements fix the zero term**: `ev_D(ω(n(c, b)) f) = ev_D(f)` for all adelic
 `c` and `b`.
 Here `θ` is invariant under the rational vectors of `V`, `θ₀` is a theta functional of
-`V₀` for a right-invariant probability measure on the core quotient, `μ` is a right-invariant
-probability measure on `𝔸^p / E^p` and `E` contains primitive fourth and seventh roots of unity. -/
+`V₀` for a finite right-invariant measure on the core quotient, `μ` is a right-invariant measure
+on `𝔸^p / E^p` and `E` contains primitive fourth and seventh roots of unity. -/
 theorem zeroTerm_dataWeilRep_adelicUnipotent
     (c : Matrix n₀ p (InfiniteAdeleRing E) × Matrix n₀ p 𝔸ᶠ[E])
     (b : Matrix p p (InfiniteAdeleRing E) × Matrix p p 𝔸ᶠ[E]) (f : W.spaceOfData s) :
@@ -293,8 +250,8 @@ include hθ h₄ h₇ hθ₀ in
 components), `(ω(n(0, j Z)) f)[ξ] = β_1(ξ, Z ξ) · f[ξ]`, where `β_1` is the adelic Heisenberg
 datum of the standard signs on `𝔸^p`.
 Here `θ` is invariant under the rational vectors of `V`, `θ₀` is a theta functional of
-`V₀` for a right-invariant probability measure on the core quotient, `μ` is a right-invariant
-probability measure on `𝔸^p / E^p` and `E` contains primitive fourth and seventh roots of unity. -/
+`V₀` for a finite right-invariant measure on the core quotient, `μ` is a right-invariant measure
+on `𝔸^p / E^p` and `E` contains primitive fourth and seventh roots of unity. -/
 theorem slice_dataWeilRep_adelicUnipotent_zero
     {Z : Matrix p p (InfiniteAdeleRing E) × Matrix p p 𝔸ᶠ[E]} (hZ₁ : Z.1ᴴ = -Z.1)
     (hZ₂ : Z.2ᴴ = -Z.2) (ξ : (p → InfiniteAdeleRing E) × (p → 𝔸ᶠ[E])) (f : W.spaceOfData s) :
@@ -316,17 +273,13 @@ theorem slice_dataWeilRep_adelicUnipotent_zero
     rw [Prod.fst_neg, Prod.snd_neg] at h
     rw [h, hZξ, map_neg, sub_neg_eq_add]
     simp [Prod.mk_zero_zero]
-  have hk : ev (ϱ (D.kVec (Z.adelicMulVec ξ)) (ϱ (D.lVec ξ) f)) = ev (ϱ (D.lVec ξ) f) :=
-    D.zeroTerm_dataHeisenbergRep_kVec W μ hθ hθ₀ _ _
   have hω : ϱ (D.lVec ξ) (W.dataWeilRep s h₄ h₇ n f) =
       W.dataWeilRep s h₄ h₇ n (ϱ (n⁻¹ • D.lVec ξ) f) := by
     rw [dataWeilRep_dataHeisenbergRep, smul_inv_smul]
-  -- `n` fixes the zero term, so the slice of `ω(n) f` at `ξ` is `ev(ϱ(x⁻¹(l ξ + k (Z ξ))) f)`
-  rw [slice_apply, slice_apply, hω, D.zeroTerm_dataWeilRep_adelicUnipotent W μ hθ h₄ h₇ hθ₀ hj,
-    hinv, ← hk, HeisenbergDatum.Representation.apply_apply, map_smul, add_comm]
-  -- the two phases `β(x⁻¹ k (Z ξ), x⁻¹ l ξ)` and `β_1(ξ, Z ξ)` cancel
-  rw [smul_smul, ← D.adelicHeisenbergDatum_lVec_kVec, mul_comm,
-    HeisenbergDatum.apply_mul_apply_swap, one_smul]
+  -- `n` fixes the zero term, so the slice of `ω(n) f` at `ξ` is `ev(ϱ(x⁻¹(l ξ + k (Z ξ))) f)`,
+  -- which the mixed law of the slices at `0` computes
+  rw [slice_apply, hω, D.zeroTerm_dataWeilRep_adelicUnipotent W μ hθ h₄ h₇ hθ₀ hj, hinv]
+  simpa using (isMixedLaw_iff D W).1 (D.isMixedLaw_slice W μ hθ hθ₀) 0 ξ 0 (Z.adelicMulVec ξ) f
 
 end IsotropicSplitting
 
