@@ -108,7 +108,6 @@ abbrev lastEdgeHornEdge (n : ℕ) : (lastEdgeHorn.{u} (n + 1)).toSSet _⦋1⦌ :
   SSet.horn.edge (n + 2) (Fin.last (n + 2)) (Fin.last (n + 1)).castSucc
     (Fin.last (n + 2)) (Fin.le_last _) (by simp)
 
-@[simp]
 lemma lastEdgeHornEdge_mem_marked (n : ℕ) :
     lastEdgeHornEdge.{u} n ∈ (lastEdgeHorn (n + 1)).marked :=
   Or.inr rfl

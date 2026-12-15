@@ -151,7 +151,6 @@ lemma mem_flat_marked_iff {X : SSet.{u}} {e : X _⦋1⦌} :
   Iff.rfl
 
 /-- A constant map sends every edge to a marked edge. -/
-@[simp]
 lemma mem_marked_const {K : SSet.{u}} (y : X.toSSet _⦋0⦌) (z : K _⦋1⦌) :
     (SSet.const (X := K) y).app _ z ∈ X.marked := by
   rw [SSet.const_app_one]
