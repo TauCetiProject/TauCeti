@@ -123,7 +123,9 @@ private theorem sigPos_add_sigNeg_hermiteMatrix (f g : R[X]) :
 p. 131). Over a real closed field `R`, the positive index of inertia of Hermite's matrix
 `Her(f, g)` is the number of distinct roots `a ∈ R` of `f` with `g(a) > 0` plus the number of
 distinct roots `β ∈ R[i]` of `f` with `Im β > 0` and `g(β) ≠ 0`, and its negative index is the
-number of distinct roots `a ∈ R` with `g(a) < 0` plus the same number of roots in `R[i]`. -/
+number of distinct roots `a ∈ R` with `g(a) < 0` plus the same number of roots in `R[i]`. For
+`f = 0` both indices and all the root counts are `0`: the matrix is empty, and Mathlib's `roots 0`
+is empty. -/
 theorem sigPos_sigNeg_hermiteMatrix (f g : R[X]) :
     sigPos (hermiteMatrix f g).toQuadraticForm' =
         (f.roots.toFinset.filter fun a ↦ 0 < g.eval a).card +
@@ -156,7 +158,8 @@ private theorem sigPos_sigNeg_hermiteMatrix_one (f : R[X]) :
 
 /-- **Real-rootedness** (Bochnak–Coste–Roy, Corollary 6.2.7, p. 109). Over a real closed field
 `R`, Hermite's matrix `Her(f, 1)` is positive semidefinite exactly when all roots of `f` in
-`R[i]` are real. -/
+`R[i]` are real. For `f = 0` both sides hold: the matrix is empty, and Mathlib's `roots 0` is
+empty. -/
 theorem forall_nonneg_toQuadraticForm'_hermiteMatrix_one_iff (f : R[X]) :
     (∀ x, 0 ≤ (hermiteMatrix f 1).toQuadraticForm' x) ↔
       ∀ β ∈ (f.map (algebraMap R (QuadraticAlgebra R (-1) 0))).roots, β.im = 0 := by
