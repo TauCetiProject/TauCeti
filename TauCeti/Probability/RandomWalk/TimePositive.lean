@@ -40,8 +40,9 @@ arcsine distribution.
 * `TauCeti.Probability.measurable_timePositive`, `TauCeti.Probability.aemeasurable_timePositive`,
   `TauCeti.Probability.IsSimpleRandomWalk.aemeasurable_timePositive`: measurability of the time
   spent positive.
-* `TauCeti.Probability.timePositive_add`: after a zero at time `a`, the time spent positive adds up
-  over the walk before time `a` and the walk started afresh at time `a`.
+* `TauCeti.Probability.timePositive_add_of_partialSum_eq_zero`: after a zero at time `a`, the
+  time spent positive adds up over the walk before time `a` and the walk started afresh at
+  time `a`.
 * `TauCeti.Probability.IsSimpleRandomWalk.measure_timePositive_eq`: the law of the time a simple
   random walk spends positive.
 
@@ -137,7 +138,7 @@ theorem timePositive_congr {Ω' : Type*} {ξ' : ℕ → Ω' → β} {ω' : Ω'}
 
 /-- If the walk is at `0` at time `a`, its time spent positive up to time `a + m` is the time spent
 positive up to time `a` plus that of the walk with the steps from time `a` on, up to time `m`. -/
-theorem timePositive_add (h : partialSum ξ a ω = 0) (m : ℕ) :
+theorem timePositive_add_of_partialSum_eq_zero (h : partialSum ξ a ω = 0) (m : ℕ) :
     timePositive ξ (a + m) ω = timePositive ξ a ω + timePositive (fun i ↦ ξ (a + i)) m ω := by
   have hshift (j : ℕ) : partialSum ξ (a + j) ω = partialSum (fun i ↦ ξ (a + i)) j ω := by
     rw [partialSum_add_eq_add_partialSum, h, zero_add]
@@ -414,7 +415,7 @@ private theorem measure_timePositive_inter_excursion (h : IsSimpleRandomWalk P �
     ext ω
     simp only [Set.mem_inter_iff, Set.mem_ofPred_eq, htp]
     refine ⟨fun ⟨_, hr, h0⟩ ↦ ⟨⟨hr, h0⟩, ?_⟩, fun ⟨⟨hr, h0⟩, _⟩ ↦ ⟨?_, hr, h0⟩⟩ <;>
-    · have key := timePositive_add h0 L
+    · have key := timePositive_add_of_partialSum_eq_zero h0 L
       rw [hc ω hr h0, show 2 * m + 2 + L = 2 * n by omega] at key
       omega
   rw [hset, h.measure_excursion_and_shift_eq_mul r m L
