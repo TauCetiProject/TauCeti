@@ -9,7 +9,6 @@ public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.IntegrationByParts
 import Mathlib.Analysis.SpecialFunctions.Log.Deriv
-import Mathlib.MeasureTheory.Function.JacobianOneDim
 import TauCeti.Analysis.SpecialFunctions.Exp.Image
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Bounds
 

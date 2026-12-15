@@ -314,11 +314,13 @@ vector `v` and a differentiable `F` such that both sides are integrable,
 `E[⟪v, X⟫ F(X)] = E[F'(X) v]`. -/
 theorem integral_inner_smul_stdGaussian {E V : Type*} [NormedAddCommGroup E]
     [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E]
-    [NormedAddCommGroup V] [NormedSpace ℝ V] [CompleteSpace V]
-    (v : E) {F : E → V} (hF : Differentiable ℝ F)
+    [NormedAddCommGroup V] [NormedSpace ℝ V] (v : E) {F : E → V} (hF : Differentiable ℝ F)
     (h₁ : Integrable (fun x ↦ ⟪v, x⟫ • F x) (stdGaussian E))
     (h₂ : Integrable (fun x ↦ fderiv ℝ F x v) (stdGaussian E)) :
     ∫ x, ⟪v, x⟫ • F x ∂stdGaussian E = ∫ x, fderiv ℝ F x v ∂stdGaussian E := by
+  by_cases hV : CompleteSpace V
+  swap
+  · rw [integral_of_not_completeSpace hV, integral_of_not_completeSpace hV]
   have hc (L : StrongDual ℝ E) : L v =
       cov[fun x ↦ L (id x), fun x ↦ innerSL ℝ v (id x); stdGaussian E] := by
     obtain ⟨u, rfl⟩ := (InnerProductSpace.toDual ℝ E).surjective L
