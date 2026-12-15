@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Toric.Delzant.Face
+public import TauCeti.Geometry.Toric.Delzant.Face.Basic
 public import TauCeti.LinearAlgebra.LinearIndependent.Quotient
 
 import Mathlib.LinearAlgebra.Dual.Lemmas
