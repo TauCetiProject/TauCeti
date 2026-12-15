@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.InnerProductSpace.Burkholder.Support
+import TauCeti.Analysis.Normed.Module.Basic
 
 /-!
 # Measurability and growth of the Burkholder supporting vectors
@@ -85,19 +86,6 @@ private theorem norm_slope_pair_le (x : H) (y : K) :
   simp only [Prod.norm_def, norm_smul, norm_neg, Real.norm_ofNat]
   exact max_le (by nlinarith [norm_nonneg y]) (by nlinarith [norm_nonneg x])
 
-omit [CompleteSpace H] [InnerProductSpace ℝ K] [CompleteSpace K] in
-private theorem norm_slope_unit_left_le (x : H) :
-    ‖((-2 / ‖x‖ : ℝ) • x, (0 : K))‖ ≤ 2 := by
-  by_cases hx : x = 0
-  · simp [hx]
-  · simp [Prod.norm_def, norm_smul, norm_div, norm_ne_zero_iff.mpr hx]
-
-omit [InnerProductSpace ℝ H] [CompleteSpace H] [CompleteSpace K] in
-private theorem norm_slope_unit_right_le (y : K) :
-    ‖((0 : H), (2 / ‖y‖ : ℝ) • y)‖ ≤ 2 := by
-  simpa only [Prod.norm_def, max_comm, neg_div, neg_smul, norm_neg] using
-    norm_slope_unit_left_le (K := H) y
-
 -- Normalize the two radial terms together; the power identity also holds at radius zero.
 private theorem slope_radial_terms_eq {p s : ℝ} (hp : 1 < p) (hs : 0 ≤ s) (a b : ℝ) :
     s ^ (p - 1) / a * 2 + s ^ (p - 2) / b * (2 * s) =
@@ -128,7 +116,8 @@ private theorem norm_burkholderSlope_le_low {p : ℝ} (hp : 1 < p) (h₂ : p < 2
         |(-(‖x‖ + ‖y‖) ^ (p - 2) / (p - 2))| * (2 * (‖x‖ + ‖y‖))) := by
       simp only [norm_smul, Real.norm_eq_abs]
       gcongr
-      · exact norm_slope_unit_left_le x
+      · simpa only [Prod.norm_mk, norm_zero, max_eq_left (norm_nonneg _),
+          norm_neg, Real.norm_ofNat] using norm_div_norm_smul_le x (-2)
       · exact norm_slope_pair_le x y
     _ = _ := by
       simp only [abs_div, abs_neg, abs_of_nonneg (Real.rpow_nonneg hs _),
@@ -154,7 +143,8 @@ private theorem norm_burkholderSlope_le_high {p : ℝ} (hp : 2 < p) (x : H) (y :
       simp only [norm_smul, Real.norm_eq_abs]
       gcongr
       · exact norm_slope_pair_le x y
-      · exact norm_slope_unit_right_le y
+      · simpa only [Prod.norm_mk, norm_zero, max_eq_right (norm_nonneg _),
+          Real.norm_ofNat] using norm_div_norm_smul_le y 2
     _ = _ := by
       simp only [abs_div, abs_of_nonneg (Real.rpow_nonneg hs _),
         abs_of_pos (by linarith : 0 < p - 2),
