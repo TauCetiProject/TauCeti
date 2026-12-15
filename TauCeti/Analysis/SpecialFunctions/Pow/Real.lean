@@ -106,6 +106,8 @@ A two-sided real exponential with positive decay rate is little-o of every real 
 `|x|` outside compact subsets of the real line.
 
 On a seminormed group, the truncated cusp `x ↦ min (‖x‖ ^ a) 1` is bounded by `1`.
+On a normed group and for `x ≠ 0`, the truncated power `y ↦ max ‖x‖ ‖y‖ ^ p` is positive and
+continuous.
 
 A positive real raised to a finitely supported sum of exponents is the product of the powers:
 `a ^ (∑ᶠ i, f i) = ∏ᶠ i, a ^ f i`, the `finsum` form of `Real.rpow_sum_of_pos`.
@@ -254,6 +256,8 @@ with the corresponding integral of `q`-th powers.
   `t ↦ t ^ q * g (c * t ^ p + φ)` for any continuous `g : ℝ → ℝ`.
 * `TauCeti.abs_min_norm_rpow_one_le_one`: the truncated cusp `x ↦ min (‖x‖ ^ a) 1` is bounded
   by `1`.
+* `TauCeti.max_norm_rpow_pos`: for `x ≠ 0` the truncated power `max ‖x‖ ‖y‖ ^ p` is positive.
+* `TauCeti.continuous_max_norm_rpow`: for `x ≠ 0` the map `y ↦ max ‖x‖ ‖y‖ ^ p` is continuous.
 * `TauCeti.isGLB_mul_rpow_of_ne_zero`: a single nonzero power `P c ^ a` with `P ≥ 0` has
   infimum `0` on `(0, ∞)`.
 * `TauCeti.isGLB_mul_rpow_of_mul_le`: for `u < 0`, the infimum of `a c ^ u` over the scales
@@ -1077,6 +1081,17 @@ theorem abs_min_norm_rpow_one_le_one {E : Type*} [SeminormedAddCommGroup E] (a :
     |min (‖x‖ ^ a) 1| ≤ 1 := by
   rw [abs_of_nonneg (le_min (by positivity) zero_le_one)]
   exact min_le_right _ _
+
+/-- For `x ≠ 0` in a normed group, the truncated power `max ‖x‖ ‖y‖ ^ p` is positive. -/
+theorem max_norm_rpow_pos {E : Type*} [NormedAddGroup E] {x : E} (hx : x ≠ 0) (p : ℝ) (y : E) :
+    0 < max ‖x‖ ‖y‖ ^ p :=
+  Real.rpow_pos_of_pos ((norm_pos_iff.2 hx).trans_le (le_max_left _ _)) p
+
+/-- For `x ≠ 0` in a normed group, the truncated power `y ↦ max ‖x‖ ‖y‖ ^ p` is continuous. -/
+theorem continuous_max_norm_rpow {E : Type*} [NormedAddGroup E] {x : E} (hx : x ≠ 0) (p : ℝ) :
+    Continuous fun y : E ↦ max ‖x‖ ‖y‖ ^ p :=
+  (continuous_const.max continuous_norm).rpow_const fun _ ↦
+    Or.inl ((norm_pos_iff.2 hx).trans_le (le_max_left _ _)).ne'
 
 /-- A single power `P c ^ a`, `a ≠ 0`, with `P ≥ 0`, has infimum `0` on `(0, ∞)`: the power
 `c ↦ c ^ a` maps `(0, ∞)` onto itself. -/
