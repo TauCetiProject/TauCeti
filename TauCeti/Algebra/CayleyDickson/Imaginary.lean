@@ -397,7 +397,7 @@ for the commutator bracket `[x, y] = xy − yx`:
   `D[x, y] = [Dx, y] + [x, Dy]`.
 
 No ring, module, or invertibility hypotheses are needed: the identity holds
-in any additive group equipped with a multiplication.
+in any additive commutative group equipped with a multiplication.
 
 See R. D. Schafer, *An Introduction to Nonassociative Algebras*, Chapter II, §3, p. 20. -/
 theorem AddMonoidHom.leibniz_commutator {A : Type*} [AddCommGroup A] [Mul A]
