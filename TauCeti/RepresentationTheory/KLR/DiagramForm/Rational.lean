@@ -49,7 +49,6 @@ theorem rationalDiagramForm_def : A.rationalDiagramForm =
       (fun i => (1 - (RatFunc.X : RatFunc ℚ) ^ (2 * A.symmetrizer i))⁻¹) := (rfl)
 
 /-- The rational form has Lusztig's generator norms at `v = X⁻¹`. -/
-@[simp]
 theorem rationalDiagramForm_ι_ι (i j : I) :
     A.rationalDiagramForm (ι (RatFunc ℚ) i) (ι (RatFunc ℚ) j) =
       if i = j then (1 - (RatFunc.X : RatFunc ℚ) ^ (2 * A.symmetrizer i))⁻¹ else 0 :=
@@ -69,6 +68,35 @@ theorem rationalDiagramForm_ι_mul_left (i : I) (x y : FreeAlgebra (RatFunc ℚ)
         A.rationalDiagramForm x
           (freeRemove (fun a b => (RatFunc.X : RatFunc ℚ) ^ A.crossingDegree a b) i y) :=
   freePairingWithNorms_ι_mul_left _ _ i x y
+
+/-- Pairing with a generator is its norm times the constant term of its skew derivative. -/
+@[simp]
+theorem rationalDiagramForm_ι_left (i : I) (y : FreeAlgebra (RatFunc ℚ) I) :
+    A.rationalDiagramForm (ι (RatFunc ℚ) i) y =
+      (1 - (RatFunc.X : RatFunc ℚ) ^ (2 * A.symmetrizer i))⁻¹ *
+        algebraMapInv
+          (freeRemove (fun a b => (RatFunc.X : RatFunc ℚ) ^ A.crossingDegree a b) i y) := by
+  simpa using A.rationalDiagramForm_ι_mul_left i 1 y
+
+/-- Right multiplication by a generator is adjoint to its right skew derivative times its
+norm. -/
+theorem rationalDiagramForm_mul_ι_left (i : I) (x y : FreeAlgebra (RatFunc ℚ) I) :
+    A.rationalDiagramForm (x * ι (RatFunc ℚ) i) y =
+      (1 - (RatFunc.X : RatFunc ℚ) ^ (2 * A.symmetrizer i))⁻¹ *
+        A.rationalDiagramForm x
+          (freeRemoveRight (fun a b => (RatFunc.X : RatFunc ℚ) ^ A.crossingDegree a b) i y) :=
+  freePairingWithNorms_mul_ι_left _ _ (fun j => by rw [A.crossingDegree_comm i j]) x y
+
+/-- A rational bilinear form computing constant terms against the unit and satisfying the
+left skew-derivative recursion is the rational diagram form. -/
+theorem eq_rationalDiagramForm_iff
+    {B : LinearMap.BilinForm (RatFunc ℚ) (FreeAlgebra (RatFunc ℚ) I)} :
+    B = A.rationalDiagramForm ↔ (∀ y, B 1 y = algebraMapInv y) ∧
+      ∀ i x y, B (ι (RatFunc ℚ) i * x) y =
+        (1 - (RatFunc.X : RatFunc ℚ) ^ (2 * A.symmetrizer i))⁻¹ *
+          B x (freeRemove (fun a b => (RatFunc.X : RatFunc ℚ) ^ A.crossingDegree a b) i y) := by
+  rw [rationalDiagramForm_def]
+  exact eq_freePairingWithNorms_iff _ _
 
 /-- The rational form is symmetric. -/
 theorem rationalDiagramForm_comm (x y : FreeAlgebra (RatFunc ℚ) I) :
@@ -108,14 +136,14 @@ theorem rationalDiagramForm_list_prod_list_prod (u v : List I) :
       lift ℤ[T;T⁻¹] (ι (RatFunc ℚ)) (w.map (ι ℤ[T;T⁻¹])).prod =
         (w.map (ι (RatFunc ℚ))).prod := by
     simp [map_list_prod, Function.comp_def]
-  rw [rationalDiagramForm_def, freePairingWithNorms_apply, diagScale_list_prod,
-    map_smul, LinearMap.smul_apply, smul_eq_mul, ← hχ,
-    ← hw u, ← hw v, freePairing_lift_ι_lift_ι]
-  rfl
+  rw [rationalDiagramForm_def, freePairingWithNorms_apply, diagScale_list_prod]
+  simp only [map_smul, LinearMap.smul_apply, smul_eq_mul]
+  rw [← hχ, ← hw u, ← hw v, freePairing_lift_ι_lift_ι]
+  simp only [RingHom.algebraMap_toAlgebra, AlgHom.toRingHom_eq_coe, AlgHom.coe_toRingHom]
 
 /-- **Rational comparison on words.** Laurent expansion of the rational form is the
 coefficientwise inclusion of the integral diagram-counting form. -/
-theorem rationalDiagramForm_list_prod_list_prod_expansion (u v : List I) :
+theorem algebraMap_rationalDiagramForm_list_prod_list_prod (u v : List I) :
     algebraMap (RatFunc ℚ) ℚ⸨X⸩
         (A.rationalDiagramForm (u.map (ι (RatFunc ℚ))).prod (v.map (ι (RatFunc ℚ))).prod) =
       HahnSeries.mapRingHom (Int.castRingHom ℚ)
@@ -123,8 +151,6 @@ theorem rationalDiagramForm_list_prod_list_prod_expansion (u v : List I) :
   rw [rationalDiagramForm_list_prod_list_prod, diagramForm_list_prod_list_prod]
   simp only [map_mul, map_list_prod, List.map_map, Function.comp_def, expansion_norm]
   congr 1
-  -- The coefficient algebra is defined by Laurent evaluation at the rational variable.
-  change algebraMap (RatFunc ℚ) ℚ⸨X⸩ (algebraMap ℤ[T;T⁻¹] (RatFunc ℚ) _) = _
   exact LaurentPolynomial.algebraMap_ratFunc_laurentEval _
 
 /-- Every value of the integral diagram form is the Laurent expansion of a unique rational
@@ -138,6 +164,7 @@ theorem existsUnique_ratFunc_diagramForm (x y : FreeAlgebra ℤ[T;T⁻¹] I) :
     | one =>
       refine ⟨algebraMap ℤ[T;T⁻¹] (RatFunc ℚ) (algebraMapInv y), ?_⟩
       rw [diagramForm_one_left, LaurentPolynomial.algebraMap_eq_toLaurentSeries]
+      simp only [RingHom.algebraMap_toAlgebra, AlgHom.toRingHom_eq_coe, AlgHom.coe_toRingHom]
       exact LaurentPolynomial.algebraMap_ratFunc_laurentEval _
     | smul r x hx =>
       obtain ⟨f, hf⟩ := hx y
@@ -145,6 +172,7 @@ theorem existsUnique_ratFunc_diagramForm (x y : FreeAlgebra ℤ[T;T⁻¹] I) :
       rw [map_mul, hf, map_smul, LinearMap.smul_apply, Algebra.smul_def, map_mul,
         LaurentPolynomial.algebraMap_eq_toLaurentSeries]
       congr 1
+      simp only [RingHom.algebraMap_toAlgebra, AlgHom.toRingHom_eq_coe, AlgHom.coe_toRingHom]
       exact LaurentPolynomial.algebraMap_ratFunc_laurentEval _
     | add x z hx hz =>
       obtain ⟨f, hf⟩ := hx y

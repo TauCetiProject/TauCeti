@@ -117,7 +117,7 @@ theorem algebraMap_ratFunc_laurentEval {R K : Type*} [CommSemiring R] [Field K] 
   induction p using LaurentPolynomial.induction_on' with
   | add p q hp hq => simp only [map_add, hp, hq]
   | C_mul_T m r =>
-    rw [map_mul, AlgHom.apply_laurentPolynomial_C, map_mul, hc, TauCeti.laurentEval_T,
+    simp only [map_mul, AlgHom.apply_laurentPolynomial_C, hc, TauCeti.laurentEval_T,
       Units.val_zpow_eq_zpow_val, Units.val_mk0, map_zpow₀, RatFunc.coe_X,
       ← RatFunc.single_zpow]
     simp [HahnSeries.C_apply]
