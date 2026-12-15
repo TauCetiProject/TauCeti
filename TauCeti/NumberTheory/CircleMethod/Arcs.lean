@@ -32,6 +32,12 @@ inside the interval without wrapping around. The parameters are a natural number
 
 ## Main results
 
+* `TauCeti.majorArcs_eq_biUnion`: `majorArcs N Q` is the union of `majorArc N Q p.1 p.2` over
+  `p ∈ majorArcIndex Q`.
+* `TauCeti.card_majorArcIndex_le_sq`: `(majorArcIndex Q).card ≤ ⌊Q⌋₊²`.
+* `TauCeti.majorArcIndex_eq_empty_of_lt_one`, `TauCeti.majorArcs_eq_empty_of_lt_one`,
+  `TauCeti.majorArcIndex_one`, `TauCeti.majorArcs_one`: the index set and major-arc union are empty
+  for `Q < 1` and consist of the single arc around `1` at `Q = 1`.
 * `TauCeti.majorArc_eq_Icc`: when `2 Q² ≤ N`, each major arc is the full interval
   `[a/q - Q/N, a/q + Q/N]`.
 * `TauCeti.pairwiseDisjoint_majorArc`: when `2 Q³ < N`, the major arcs are pairwise disjoint,
@@ -107,6 +113,47 @@ theorem mem_majorArc {q : ℕ} {a : ℤ} :
 theorem mem_majorArcs :
     α ∈ majorArcs N Q ↔ ∃ p ∈ majorArcIndex Q, α ∈ majorArc N Q p.1 p.2 := by
   simp only [majorArcs, mem_iUnion, exists_prop]
+
+/-- Unfolding `majorArcs` as the indexed union of individual major arcs. -/
+theorem majorArcs_eq_biUnion :
+    majorArcs N Q = ⋃ p ∈ majorArcIndex Q, majorArc N Q p.1 p.2 :=
+  (rfl)
+
+/-- At most `⌊Q⌋₊²` reduced pairs `(q, a)` index the major arcs. -/
+theorem card_majorArcIndex_le_sq (Q : ℝ) : (majorArcIndex Q).card ≤ ⌊Q⌋₊ ^ 2 := by
+  calc (majorArcIndex Q).card
+      ≤ (Finset.Icc 1 ⌊Q⌋₊ ×ˢ Finset.Icc (1 : ℤ) ⌊Q⌋₊).card := Finset.card_filter_le _ _
+    _ = ⌊Q⌋₊ ^ 2 := by
+      rw [Finset.card_product, Nat.card_Icc, Int.card_Icc, sq]
+      have h1 : ⌊Q⌋₊ + 1 - 1 = ⌊Q⌋₊ := by omega
+      have h2 : ((⌊Q⌋₊ : ℤ) + 1 - 1).toNat = ⌊Q⌋₊ := by omega
+      rw [h1, h2]
+
+/-- For `Q < 1`, no denominator satisfies `1 ≤ q ≤ Q`, so `majorArcIndex Q` is empty. -/
+theorem majorArcIndex_eq_empty_of_lt_one (hQ : Q < 1) : majorArcIndex Q = ∅ := by
+  rw [majorArcIndex, Nat.floor_eq_zero.2 hQ]
+  simp
+
+/-- For `Q < 1`, the major-arc union `majorArcs N Q` is empty. -/
+theorem majorArcs_eq_empty_of_lt_one (hQ : Q < 1) : majorArcs N Q = ∅ := by
+  rw [majorArcs_eq_biUnion, majorArcIndex_eq_empty_of_lt_one hQ]
+  simp
+
+/-- At `Q = 1`, the sole major-arc index is `(1, 1)`. -/
+theorem majorArcIndex_one : majorArcIndex 1 = {(1, 1)} := by
+  ext ⟨q, a⟩
+  simp only [mem_majorArcIndex, Finset.mem_singleton, Prod.mk.injEq]
+  constructor
+  · rintro ⟨hq1, hq, ha1, haq, -⟩
+    have hq' : q ≤ 1 := by exact_mod_cast hq
+    omega
+  · rintro ⟨rfl, rfl⟩
+    exact ⟨le_rfl, by norm_num, le_rfl, le_rfl, by decide⟩
+
+/-- At `Q = 1`, `majorArcs N 1` is the single major arc `majorArc N 1 1 1`. -/
+theorem majorArcs_one : majorArcs N 1 = majorArc N 1 1 1 := by
+  rw [majorArcs_eq_biUnion, majorArcIndex_one]
+  simp
 
 @[simp]
 theorem mem_minorArcs : α ∈ minorArcs N Q ↔ α ∈ arcInterval N Q ∧ α ∉ majorArcs N Q :=

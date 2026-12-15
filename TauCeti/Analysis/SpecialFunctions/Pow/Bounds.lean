@@ -168,8 +168,10 @@ both for `0 ≤ log x` and for the case `p = 0`, where the statement reduces to 
 * `Real.one_sub_le_inv_rpow_and_inv_rpow_le`: `1 - ε ≤ (1 + δ)⁻¹ ^ θ` and
   `((1 - δ) ^ θ)⁻¹ ≤ 1 + ε` for `0 < δ ≤ 1 / 2`, `δ ≤ ε / 2` and `θ ≤ 1`.
 * `Real.antitoneOn_rpow_inv_log_div_log`: `t ^ (1 / log z) / log t` is antitone on `(1, z]`.
-* `TauCeti.log_rpow_le_div_rpow_mul_rpow` and `TauCeti.log_pow_le_div_pow_mul_rpow`:
-  `(log x) ^ p ≤ (p / ε) ^ p * x ^ ε` for `1 ≤ x`, `0 < ε` and a real `p ≥ 0` or a natural `p`.
+* `TauCeti.log_rpow_le_div_rpow_mul_rpow`, `TauCeti.log_rpow_le_mul_sqrt`, and
+  `TauCeti.log_pow_le_div_pow_mul_rpow`: `(log x) ^ p ≤ (p / ε) ^ p * x ^ ε` for `1 ≤ x`, `0 < ε`
+  and a real `p ≥ 0` or a natural `p`, together with the `ε = 1 / 2` square-root specialization
+  `(log x) ^ p ≤ (2 * p) ^ p * √x`.
 * `TauCeti.sqrt_mul_log_sq_le_div_sq_mul_rpow`: `√x * (log x) ^ 2 ≤ (2 / ε) ^ 2 * x ^ (1 / 2 + ε)`
   for `1 ≤ x` and `0 < ε`.
 * `TauCeti.one_add_norm_add_rpow_le`: `(1 + ‖x + y‖) ^ s ≤ 2 ^ s ((1 + ‖x‖) ^ s + (1 + ‖y‖) ^ s)`
@@ -705,6 +707,13 @@ theorem log_rpow_le_div_rpow_mul_rpow {x ε p : ℝ} (hx : 1 ≤ x) (hε : 0 < �
         Real.mul_rpow (div_nonneg hp.le hε.le) (Real.rpow_nonneg hx0 _)
       _ = (p / ε) ^ p * x ^ ε := by
         rw [← Real.rpow_mul hx0, div_mul_cancel₀ ε hp.ne']
+
+/-- For `1 ≤ x` and `0 ≤ p`, `(log x) ^ p ≤ (2 * p) ^ p * √x`. -/
+theorem log_rpow_le_mul_sqrt {x p : ℝ} (hx : 1 ≤ x) (hp : 0 ≤ p) :
+    Real.log x ^ p ≤ (2 * p) ^ p * √x := by
+  have h := log_rpow_le_div_rpow_mul_rpow hx (by norm_num : (0 : ℝ) < 1 / 2) hp
+  have hdiv : p / (1 / 2 : ℝ) = 2 * p := by ring
+  rwa [hdiv, ← Real.sqrt_eq_rpow] at h
 
 /-- For `1 ≤ x`, `0 < ε`, and `k : ℕ`, `(log x) ^ k ≤ (k / ε) ^ k * x ^ ε`. -/
 theorem log_pow_le_div_pow_mul_rpow {x ε : ℝ} (hx : 1 ≤ x) (hε : 0 < ε) (k : ℕ) :

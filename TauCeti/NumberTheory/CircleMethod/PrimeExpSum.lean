@@ -7,6 +7,7 @@ module
 
 public import Mathlib.NumberTheory.Chebyshev
 public import TauCeti.NumberTheory.CircleMethod.AdditiveCharacter
+import TauCeti.Analysis.SpecialFunctions.Log.Bounds
 import TauCeti.NumberTheory.Chebyshev.Basic
 
 /-!
@@ -20,7 +21,8 @@ properties and its mean square over `ℝ / ℤ`.
 * `S` is `1`-periodic (`TauCeti.primeExpSum_periodic`), continuous, satisfies
   `conj S(α) = S(-α)` (`TauCeti.conj_primeExpSum`), and at `α = 0` is Chebyshev's function:
   `S(0) = ψ(N)` (`TauCeti.primeExpSum_zero_right`).
-* The trivial bound `|S(α)| ≤ ψ(N)` (`TauCeti.norm_primeExpSum_le_psi`).
+* The trivial bounds `|S(α)| ≤ ψ(N)` (`TauCeti.norm_primeExpSum_le_psi`) and `|S(α)| ≤ 2N`
+  (`TauCeti.norm_primeExpSum_le_two_mul`).
 * Parseval's identity `∫₀¹ |S(α)|² dα = ∑_{n=1}^N Λ(n)²`
   (`TauCeti.integral_norm_sq_primeExpSum`), and the resulting bound
   `∫₀¹ |S(α)|² dα ≤ (log 4) N log N` (`TauCeti.integral_norm_sq_primeExpSum_le`).
@@ -106,6 +108,13 @@ theorem norm_primeExpSum_le_psi (N : ℕ) (α : ℝ) : ‖primeExpSum N α‖ �
   rw [Chebyshev.psi_natCast_eq_sum_Icc]
   refine (norm_sum_le _ _).trans_eq (sum_congr rfl fun n _ ↦ ?_)
   simp
+
+/-- The linear bound `|S(α)| ≤ 2 N`, from `|S(α)| ≤ ψ(N)` and `ψ(N) ≤ N log 4 ≤ 2 N`. -/
+theorem norm_primeExpSum_le_two_mul (N : ℕ) (α : ℝ) : ‖primeExpSum N α‖ ≤ 2 * N := by
+  calc ‖primeExpSum N α‖ ≤ ψ N := norm_primeExpSum_le_psi N α
+    _ ≤ N * Real.log 4 := Chebyshev.psi_le_mul_log_four N.cast_nonneg
+    _ ≤ N * 2 := by gcongr; exact Real.log_four_le_two
+    _ = 2 * N := by ring
 
 /-- **Parseval's identity** for the exponential sum over primes:
 `∫₀¹ |S(α)|² dα = ∑_{n=1}^N Λ(n)²`. -/

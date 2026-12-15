@@ -5,7 +5,7 @@ Authors: Arend Mellendijk, The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.Normed.Ring.Basic
+public import Mathlib.Analysis.Normed.Module.Basic
 public import Mathlib.NumberTheory.ArithmeticFunction.Moebius
 public import Mathlib.Data.Nat.Totient
 public import TauCeti.NumberTheory.ArithmeticFunction.DilateSq
@@ -95,11 +95,13 @@ the product over the primes `p` of `n` of `1 - f(p) = (1 - 1 / p)⁻¹`, which i
 * `ArithmeticFunction.sum_Ioc_moebius_sq_le`: `∑_{L<m≤M} μ(m)² ≤ M - L`.
 * `ArithmeticFunction.abs_moebius_mul_le`: `|μ(n) a| ≤ |a|` in a ring whose linear order is
   compatible with addition.
+* `ArithmeticFunction.norm_moebius_div_totient_le_one`: `‖μ(n) / φ(n)‖ ≤ 1` in any normed division
+  ring over `ℝ`.
 * `ArithmeticFunction.IsMultiplicative.moebius_sq_mul_nonneg`: `μ(n)² f(n) ≥ 0` for a
   multiplicative `f` with nonnegative prime values.
-* `ArithmeticFunction.moebius_sq_apply_prime_pow`,
-  `ArithmeticFunction.sum_divisors_filter_sq_dvd_moebius_prime_pow`: both sides of
-  `μ(n)² = ∑_{d² ∣ n} μ(d)` at prime powers.
+* `ArithmeticFunction.moebius_sq_apply_prime_pow`, `ArithmeticFunction.moebius_pow_three`,
+  `ArithmeticFunction.sum_divisors_filter_sq_dvd_moebius_prime_pow`: prime-power squares of `μ`,
+  the cube identity `μ(n)³ = μ(n)` in any ring, and `μ(n)² = ∑_{d² ∣ n} μ(d)` at prime powers.
 * `ArithmeticFunction.sum_divisors_filter_sq_dvd_moebius`: `∑_{d² ∣ n} μ(d) = μ(n)²`.
 * `ArithmeticFunction.coe_zeta_mul_dilateSq_moebius_apply`: the convolution form
   `(ζ * μ_□)(n) = μ(n)²`, with `μ_□` the dilation `ArithmeticFunction.dilateSq` of `μ` by squares.
@@ -391,6 +393,20 @@ theorem abs_moebius_mul_le [NonAssocRing R] [LinearOrder R] [AddLeftMono R] (n :
     omega
   all_goals simp [h]
 
+/-- For every `n`, `‖μ(n) / φ(n)‖ ≤ 1` in any normed division ring over `ℝ`. At `n = 0`, both
+`μ(0)` and `φ(0)` vanish, so the quotient is `0`. -/
+theorem norm_moebius_div_totient_le_one {K : Type*} [NormedDivisionRing K] [NormedSpace ℝ K]
+    (n : ℕ) : ‖(μ n : K) / n.totient‖ ≤ 1 := by
+  rcases Nat.eq_zero_or_pos n with rfl | hn
+  · simp
+  have hμ : ‖(μ n : K)‖ ≤ 1 := by
+    rcases moebius_eq_or n with h | h | h <;> simp [h]
+  have hφ : ‖(n.totient : K)‖ = (n.totient : ℝ) := by
+    rw [← nsmul_one, ← Nat.cast_smul_eq_nsmul ℝ, norm_smul, Real.norm_natCast, norm_one, mul_one]
+  have h1 : (1 : ℝ) ≤ n.totient := by exact_mod_cast Nat.totient_pos.2 hn
+  rw [norm_div, hφ]
+  exact div_le_one_of_le₀ (hμ.trans h1) (zero_le_one.trans h1)
+
 /-! ### Nonnegativity on squarefree integers -/
 
 /-- A multiplicative function with nonnegative prime values is nonnegative on squarefree
@@ -429,6 +445,10 @@ theorem moebius_sq_apply_prime_pow [Ring R] {p : ℕ} (hp : p.Prime) (k : ℕ) :
   · simp
   · simp [moebius_apply_prime hp]
   · simp [moebius_apply_prime_pow hp]
+
+/-- For every `n`, `μ(n)³ = μ(n)` in any ring, since `μ(n) ∈ {-1, 0, 1}`. -/
+theorem moebius_pow_three [Ring R] (n : ℕ) : (μ n : R) ^ 3 = μ n := by
+  rcases moebius_eq_or n with h | h | h <;> simp [h, pow_succ]
 
 /-- At a prime power, `∑_{d² ∣ p ^ k} μ(d)` is `1` for `k ≤ 1` and `μ(1) + μ(p) = 0` for
 `k ≥ 2`. -/

@@ -39,6 +39,8 @@ at `p` is `1 - (p - 1)⁻²` if `p ∣ N` and `1 + (p - 1)⁻³` otherwise.
 * `TauCeti.one_le_singularSeries_of_odd`, `TauCeti.singularSeries_lower_bound_of_odd`:
   `1 ≤ 𝔖(N)` for odd `N`, so `𝔖` is bounded below by a positive constant on the odd integers.
 * `TauCeti.exists_abs_singularSeries_le`: `𝔖(N)` is bounded uniformly in `N`.
+* `TauCeti.exists_abs_sum_singularSeriesTerm_le`: finite partial sums
+  `∑_{q ∈ s} singularSeriesTerm N q` are bounded uniformly in `N` and `s`.
 * `TauCeti.exists_abs_sum_singularSeriesTerm_sub_le`: truncating the series at `q ≤ Q` costs
   `O(Q^{-1/2})`, uniformly in `N` and in the real cutoff `Q > 0`.
 
@@ -328,6 +330,16 @@ theorem exists_abs_singularSeries_le : ∃ C : ℝ, ∀ N : ℤ, |singularSeries
   exact (norm_tsum_le_tsum_norm (summable_norm_singularSeriesTerm N)).trans
     ((summable_norm_singularSeriesTerm N).tsum_le_tsum (abs_singularSeriesTerm_le_weight N)
       summable_weight)
+
+/-- Every finite partial sum `∑_{q ∈ s} singularSeriesTerm N q` is bounded uniformly in `N` and
+`s`. -/
+theorem exists_abs_sum_singularSeriesTerm_le :
+    ∃ C : ℝ, ∀ (N : ℤ) (s : Finset ℕ), |∑ q ∈ s, singularSeriesTerm N q| ≤ C := by
+  refine ⟨∑' q, weight q, fun N s ↦ ?_⟩
+  calc |∑ q ∈ s, singularSeriesTerm N q|
+      ≤ ∑ q ∈ s, |singularSeriesTerm N q| := abs_sum_le_sum_abs _ _
+    _ ≤ ∑ q ∈ s, weight q := sum_le_sum fun q _ ↦ abs_singularSeriesTerm_le_weight N q
+    _ ≤ ∑' q, weight q := summable_weight.sum_le_tsum _ fun q _ ↦ weight_nonneg q
 
 /-- Truncating the singular series at `q ≤ Q` costs `O(Q^{-1/2})`, uniformly in `N` and in the real
 cutoff `Q > 0`. -/
