@@ -7,8 +7,10 @@ module
 
 public import TauCeti.NumberTheory.NumberField.CMField.AddChar
 public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.Splitting.Basic
+public import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.CM
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.PiIntegralAdeles
 import TauCeti.LinearAlgebra.Matrix.DotProduct
+import TauCeti.NumberTheory.NumberField.FinitePlace.Basic
 import TauCeti.RingTheory.DedekindDomain.Different.Basic
 import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Place
 
@@ -58,6 +60,9 @@ of every global unit multiply to one, which fails for `i ∈ ℚ(i)`.
 * `TauCeti.WeilData.traceOne`, `TauCeti.WeilData.scaleIdele`, `TauCeti.WeilData.selfDualAddChar`,
   `TauCeti.WeilData.realScale`, `TauCeti.WeilData.adelicChar`, `TauCeti.WeilData.vacuum`,
   `TauCeti.WeilData.semichar`: the scalars, characters and functions above.
+* `TauCeti.WeilData.frobeniusValue`: the value `χ(ϖ) q^{m/2}` at a uniformiser `ϖ` of the
+  character `χ(x) = ν(x / conj x) υ(x)^{-m}` of a space of rank `m`, nonzero by
+  `TauCeti.WeilData.frobeniusValue_ne_zero`.
 
 ## Main results
 
@@ -112,7 +117,10 @@ The conjugation law `TauCeti.WeilData.finitePart_adelicChar_star` follows `New.c
 repository (https://github.com/leanprover-community/riemann-hypothesis, commit `bc0e48a9c6`,
 Apache 2.0; it descends from grh-lean). The relative trace pairing follows
 `New.Parameters.sum_mul_conj_mem_quadInt` in
-`grh/src/New/Derivatives/Vacuum/TightFrames.lean` of grh-lean (commit `72fead1`).
+`grh/src/New/Derivatives/Vacuum/TightFrames.lean` of grh-lean (commit `72fead1`). The
+Frobenius value `TauCeti.WeilData.frobeniusValue` follows `New.AutChar.frobValue` in
+`grh/src/Lib/Weil/Unramified/HeckeTransfer.lean` of grh-lean (commit `72fead1`), at a uniformiser
+given as an argument.
 -/
 
 public section
@@ -624,3 +632,44 @@ theorem forall_selfDualAddChar_star_dotProduct_eq_one_iff (y : n → FiniteAdele
 end WeilData
 
 end TauCeti
+
+namespace TauCeti.WeilData
+
+open scoped WithZero
+
+variable {E : Type} [Field E] [NumberField E] [IsCMField E] {Φ : CMType E} (D : WeilData Φ)
+
+/-! ### Frobenius values -/
+
+/-- The **Frobenius value** `χ(ϖ) q^{m/2}` at a uniformiser `ϖ` of the completion of `E` at a
+finite place `w`, for the character `χ(x) = ν(x / conj x) υ(x)^{-m}` of a space of rank `m` with
+character `ν` of the norm-one ideles; `q` is the norm of `w`. -/
+def frobeniusValue (ν : normOneIdeles (maximalRealSubfield E) E →ₜ* Circle) (m : ℕ)
+    (w : HeightOneSpectrum (𝓞 E)) (ϖ : {u : (w.adicCompletion E)ˣ //
+      (Valued.v : Valuation (w.adicCompletion E) ℤᵐ⁰).IsUniformizer (u : w.adicCompletion E)}) :
+    ℂ :=
+  (ν (ideleDivConj (IdeleGroup.ofAdicCompletion (𝓞 E) E w ϖ.val)) : ℂ) *
+    ((D.υ.finiteComponent w ϖ.val : ℂˣ) : ℂ)⁻¹ ^ m *
+      (Real.sqrt (Nat.card (𝓞 E ⧸ w.asIdeal))) ^ m
+
+/-- The Frobenius value is `ν(ϖ / conj ϖ) υ_w(ϖ)^{-m} q^{m/2}`. -/
+theorem frobeniusValue_def (ν : normOneIdeles (maximalRealSubfield E) E →ₜ* Circle) (m : ℕ)
+    (w : HeightOneSpectrum (𝓞 E)) (ϖ : {u : (w.adicCompletion E)ˣ //
+      (Valued.v : Valuation (w.adicCompletion E) ℤᵐ⁰).IsUniformizer (u : w.adicCompletion E)}) :
+    D.frobeniusValue ν m w ϖ =
+      (ν (ideleDivConj (IdeleGroup.ofAdicCompletion (𝓞 E) E w ϖ.val)) : ℂ) *
+        ((D.υ.finiteComponent w ϖ.val : ℂˣ) : ℂ)⁻¹ ^ m *
+          (Real.sqrt (Nat.card (𝓞 E ⧸ w.asIdeal))) ^ m :=
+  (rfl)
+
+/-- A Frobenius value is nonzero: each of its three factors is. -/
+theorem frobeniusValue_ne_zero (ν : normOneIdeles (maximalRealSubfield E) E →ₜ* Circle) (m : ℕ)
+    (w : HeightOneSpectrum (𝓞 E)) (ϖ : {u : (w.adicCompletion E)ˣ //
+      (Valued.v : Valuation (w.adicCompletion E) ℤᵐ⁰).IsUniformizer (u : w.adicCompletion E)}) :
+    D.frobeniusValue ν m w ϖ ≠ 0 := by
+  rw [frobeniusValue_def]
+  exact mul_ne_zero (mul_ne_zero (Circle.coe_ne_zero _)
+    (pow_ne_zero _ (inv_ne_zero (Units.ne_zero _)))) (pow_ne_zero _ (Complex.ofReal_ne_zero.mpr
+      (Real.sqrt_ne_zero'.mpr (Nat.cast_pos.mpr (Nat.pos_of_ne_zero w.natCard_quotient_ne_zero)))))
+
+end TauCeti.WeilData
