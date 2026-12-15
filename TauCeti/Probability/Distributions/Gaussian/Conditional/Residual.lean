@@ -54,25 +54,12 @@ variable {Ω E F : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω}
 map `g`. -/
 theorem hasGaussianLaw_sub_affineMap (hXY : HasGaussianLaw (fun ω ↦ (X ω, Y ω)) P)
     (g : F →ᵃ[ℝ] E) :
-    HasGaussianLaw (fun ω ↦ (X ω - g (Y ω), Y ω)) P := by
-  -- The pair is a continuous linear image of `(X, Y)`, translated by `(-g 0, 0)`.
-  let T : E × F →L[ℝ] E × F :=
-    (ContinuousLinearMap.fst ℝ E F - (LinearMap.toContinuousLinearMap g.linear).comp
-      (ContinuousLinearMap.snd ℝ E F)).prod (ContinuousLinearMap.snd ℝ E F)
-  have hT := hXY.map_fun T
-  have := hT.isGaussian_map
-  have hrepr : (fun ω ↦ (X ω - g (Y ω), Y ω)) =
-      (fun z ↦ z + (-g 0, 0)) ∘ fun ω ↦ T (X ω, Y ω) := by
-    funext ω
-    have hg : g (Y ω) = g.linear (Y ω) + g 0 := congrFun g.decomp (Y ω)
-    ext : 1
-    · simp [T, hg]
-      abel
-    · simp [T]
-  rw [hrepr]
-  refine ⟨by fun_prop, ?_⟩
-  rw [← AEMeasurable.map_map_of_aemeasurable (by fun_prop) hT.aemeasurable]
-  infer_instance
+    HasGaussianLaw (fun ω ↦ (X ω - g (Y ω), Y ω)) P :=
+  -- The pair is the image of `(X, Y)` under the continuous affine map `(x, y) ↦ (x - g y, y)`.
+  hXY.map_continuousAffineMap
+    ⟨((AffineMap.fst : E × F →ᵃ[ℝ] E) - g.comp AffineMap.snd).prod AffineMap.snd,
+      (continuous_fst.sub (g.continuous_of_finiteDimensional.comp continuous_snd)).prodMk
+        continuous_snd⟩
 
 end General
 
