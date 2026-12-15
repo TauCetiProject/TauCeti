@@ -66,8 +66,8 @@ rational vectors of `V`, for instance a theta functional, satisfies `θ(ω(γ) f
 rational point `γ ∈ U(J)(E⁺)`. Here `E` contains primitive fourth and seventh roots of unity. -/
 theorem apply_dataWeilRep_rationalEmbedding (γ : unitaryGroupOf V.gram) (f : W.spaceOfData s) :
     θ (W.dataWeilRep s h₄ h₇ (V.rationalEmbedding γ) f) = θ f := by
-  -- The negative `V⁻` of `V`, and theta functionals of `V`, `V⁻` and `V ⊕ V⁻` for the Haar
-  -- probabilities of the quotients.
+  -- The negative `V⁻` of `V`, and theta functionals of `V`, `V⁻` and `V ⊕ V⁻` for
+  -- right-invariant probability measures on the quotients.
   obtain ⟨c, hc⟩ := IsCMField.exists_star_mul_self_eq_neg_one h₄ h₇
   set V' := V.neg (IsCMField.coe_star_mul_self_eq_neg_one hc)
   obtain ⟨ν, θV, _, _, hθV⟩ := W.exists_isProbabilityMeasure_isThetaFunctional V

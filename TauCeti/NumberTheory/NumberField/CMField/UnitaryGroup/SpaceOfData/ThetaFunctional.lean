@@ -46,7 +46,7 @@ splitting `𝔸^{n₁} × 𝔸^{n₂} ≃ 𝔸^n` carries `Λ_{V₁} × 0` and `
 * `TauCeti.WeilData.isSelfDualLattice_rationalVectors`: `Λ_V` is a self-dual lattice of the
   Heisenberg datum of the space of data.
 * `TauCeti.WeilData.exists_isProbabilityMeasure_isThetaFunctional`: `𝒮(V)` has a theta functional
-  for the Haar probability measure on `𝔸^ι / Λ_V`.
+  for some right-invariant probability measure on `𝔸^ι / Λ_V`.
 * `TauCeti.ReproducingModel.IsThetaFunctional.exists_apply_boxProd`,
   `TauCeti.ReproducingModel.IsThetaFunctional.exists_norm_eq_one_apply_boxProd`,
   `TauCeti.ReproducingModel.IsThetaFunctional.exists_norm_eq_one_apply_boxProd_sum`: theta
@@ -81,7 +81,7 @@ theorem isSelfDualLattice_rationalVectors :
   V.isSelfDualLattice_rationalVectors _ _ (div_ne_zero W.j_ne_zero two_ne_zero)
 
 /-- The space of data `𝒮(V)` has a theta functional for some right-invariant probability measure
-on `𝔸^ι / Λ_V`, namely the Haar probability measure. -/
+on `𝔸^ι / Λ_V`. -/
 theorem exists_isProbabilityMeasure_isThetaFunctional :
     ∃ (ν : Measure (((ι → InfiniteAdeleRing E) × (ι → 𝔸ᶠ[E])) ⧸ V.rationalVectors.range))
       (θ : W.spaceOfData s →L[ℂ] ℂ), IsProbabilityMeasure ν ∧ ν.IsAddRightInvariant ∧
