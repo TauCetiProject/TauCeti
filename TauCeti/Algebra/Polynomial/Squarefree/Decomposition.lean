@@ -18,9 +18,12 @@ Let `F` be a field and `f ∈ F[X]`. The `i`-th squarefree factor `gᵢ` of `f` 
 the distinct monic irreducible factors of `f` of multiplicity exactly `i` in Mathlib's normalized
 factorization. Grouping the normalized factorization by multiplicity gives the squarefree
 decomposition `f = lc(f) ∏_{1 ≤ i ≤ deg f} gᵢⁱ`, with `g₁, g₂, …` monic, squarefree and pairwise
-coprime, and these properties determine the family. The product `∏ gᵢ` is the radical of `f`.
-The squarefree factors are the output of Yun's algorithm, which computes them from `f` by gcds
-with the derivative alone.
+coprime, and `gᵢ = 1` for `i = 0` and for `i > deg f`. For `f ≠ 0` these properties determine the
+family: if `f = c ∏_{1 ≤ i ≤ m} hᵢⁱ` with `c ≠ 0` and `h₁, …, hₘ` monic, squarefree and pairwise
+coprime, then `gᵢ = hᵢ` for `1 ≤ i ≤ m` and `gᵢ = 1` for `i > m`. For `f = 0` every `gᵢ` is `1`
+by convention. The product `∏ gᵢ` is the radical of `f`. When `f ≠ 0` and either `F` has
+characteristic zero or `deg f` is less than the characteristic of `F`, the squarefree factors are
+the output of Yun's algorithm, which computes them from `f` by gcds with the derivative alone.
 
 ## Main definitions
 
