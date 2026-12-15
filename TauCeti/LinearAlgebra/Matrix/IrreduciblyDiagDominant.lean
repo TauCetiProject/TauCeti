@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Normed.Field.Basic
 public import Mathlib.LinearAlgebra.Matrix.Irreducible.Defs
 public import Mathlib.LinearAlgebra.Matrix.ToLinearEquiv
 import TauCeti.LinearAlgebra.Matrix.MulVec.EigenvectorRowNorm
+import TauCeti.LinearAlgebra.Matrix.PerronFrobenius.Irreducible
 
 /-!
 # Irreducible diagonal dominance
@@ -20,6 +21,20 @@ Taussky's theorem says that such a matrix is nonsingular, over any normed field.
 The strict row need not be a row where a kernel vector attains its maximum norm:
 irreducibility propagates that maximum along the nonzero entries to every row.
 This criterion applies when strict diagonal dominance holds only at a boundary row.
+
+The diagonal entries of such a matrix are nonzero. The property passes to any matrix whose
+diagonal entries grow by a factor `r > 0` (or more) and whose off-diagonal entries shrink to at
+most `r` times their norm without vanishing. This is how it is used for the matrices
+`λ D + L + U` and `λ (D + L) + U` with `‖λ‖ ≥ 1` that govern the eigenvalues of the Jacobi and
+Gauss–Seidel matrices.
+
+## Main results
+
+* `Matrix.det_ne_zero_of_isIrreduciblyDiagDominant`: Taussky's theorem.
+* `Matrix.IsIrreduciblyDiagDominant.diag_ne_zero`: the diagonal entries are nonzero.
+* `Matrix.IsIrreduciblyDiagDominant.of_norm_le`: irreducible diagonal dominance passes to a
+  matrix with a diagonal at least `r` times larger and off-diagonal entries at most `r` times
+  larger, with the same off-diagonal zero pattern.
 
 ## References
 
@@ -105,5 +120,37 @@ theorem det_ne_zero_of_isIrreduciblyDiagDominant (hA : A.IsIrreduciblyDiagDomina
   simp_rw [hall] at hrow
   rw [← sum_mul] at hrow
   exact (ne_of_lt (mul_lt_mul_of_pos_right hs hpos)) hrow
+
+/-- The diagonal entries of an irreducibly diagonally dominant matrix are nonzero: a zero
+diagonal entry would make its whole row zero, which irreducibility forbids. -/
+theorem IsIrreduciblyDiagDominant.diag_ne_zero (hA : A.IsIrreduciblyDiagDominant) (i : n) :
+    A i i ≠ 0 := by
+  -- A nonempty chain of nonzero entries leaves `i`; its first step is an entry `A i k ≠ 0`.
+  obtain ⟨k, hk, -⟩ := Relation.TransGen.head'_iff.mp
+    ((isIrreducible_iff_forall_transGen hA.irreducible.nonneg).mp hA.irreducible i i)
+  rw [map_apply] at hk
+  rcases eq_or_ne k i with rfl | hki
+  · exact norm_pos_iff.mp hk
+  · exact norm_pos_iff.mp (hk.trans_le ((single_le_sum (fun j _ ↦ norm_nonneg (A i j))
+      (mem_erase.mpr ⟨hki, mem_univ k⟩)).trans (hA.row_le i)))
+
+/-- Irreducible diagonal dominance passes from `A` to a matrix `B` whose diagonal entries are at
+least `r` times those of `A` in norm and whose off-diagonal entries are at most `r` times those of
+`A` in norm and vanish only where those of `A` do, for some `r > 0`. -/
+theorem IsIrreduciblyDiagDominant.of_norm_le {B : Matrix n n K}
+    (hA : A.IsIrreduciblyDiagDominant) {r : ℝ} (hr : 0 < r)
+    (hdiag : ∀ i, r * ‖A i i‖ ≤ ‖B i i‖) (hoff : ∀ i j, i ≠ j → ‖B i j‖ ≤ r * ‖A i j‖)
+    (hne : ∀ i j, i ≠ j → A i j ≠ 0 → B i j ≠ 0) : B.IsIrreduciblyDiagDominant := by
+  have hsum (i : n) : ∑ j ∈ univ.erase i, ‖B i j‖ ≤ r * ∑ j ∈ univ.erase i, ‖A i j‖ := by
+    rw [mul_sum]
+    exact sum_le_sum fun j hj ↦ hoff i j (ne_of_mem_erase hj).symm
+  refine ⟨hA.irreducible.mono (fun i j ↦ norm_nonneg (B i j)) fun i j hij ↦ ?_,
+    fun i ↦ (hsum i).trans ((mul_le_mul_of_nonneg_left (hA.row_le i) hr.le).trans (hdiag i)), ?_⟩
+  · rw [map_apply, norm_pos_iff] at hij ⊢
+    rcases eq_or_ne i j with rfl | hij'
+    · exact norm_pos_iff.mp ((mul_pos hr (norm_pos_iff.mpr hij)).trans_le (hdiag i))
+    · exact hne i j hij' hij
+  · obtain ⟨i, hi⟩ := hA.exists_lt
+    exact ⟨i, (hsum i).trans_lt ((mul_lt_mul_of_pos_left hi hr).trans_le (hdiag i))⟩
 
 end Matrix

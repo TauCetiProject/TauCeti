@@ -39,6 +39,7 @@ about complex eigenvectors for the Perron root are stated over `ℝ`.
 
 * `Matrix.isIrreducible_iff_forall_transGen`: a nonnegative matrix is irreducible exactly when
   nonempty chains of positive entries join every index to every index.
+* `Matrix.IsIrreducible.mono`: irreducibility only depends on which entries are positive.
 * `Matrix.IsIrreducible.isPrimitive_one_add`: if `A` is irreducible, then `1 + A` is primitive.
 * `Matrix.IsIrreducible.exists_mulVec_eq_smul`: an irreducible real matrix has an eigenvector with
   strictly positive entries, for a strictly positive eigenvalue.
@@ -88,6 +89,14 @@ theorem isIrreducible_iff_forall_transGen {n R : Type*} [Ring R] [LinearOrder R]
     | tail _ hbc ih =>
       obtain ⟨p, -⟩ := ih
       exact ⟨p.cons ⟨hbc⟩, by simp⟩
+
+/-- Irreducibility only depends on which entries are positive: a nonnegative matrix that is
+positive wherever an irreducible matrix is positive is irreducible. -/
+theorem IsIrreducible.mono {n R : Type*} [Ring R] [LinearOrder R] {A B : Matrix n n R}
+    (hA : A.IsIrreducible) (hB : ∀ i j, 0 ≤ B i j) (hAB : ∀ i j, 0 < A i j → 0 < B i j) :
+    B.IsIrreducible :=
+  (isIrreducible_iff_forall_transGen hB).2 fun i j ↦
+    Relation.TransGen.mono hAB _ _ ((isIrreducible_iff_forall_transGen hA.nonneg).1 hA i j)
 
 variable {n : Type*} [Fintype n]
 
