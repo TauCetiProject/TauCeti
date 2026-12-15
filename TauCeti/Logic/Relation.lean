@@ -68,6 +68,8 @@ relations are exactly the reflexive euclidean relations
 * `Relation.transGen_or_eq_and_eq_iff`: the chains of edges after adjoining one edge to `r`.
 * `Relation.TransGen.exists_mem_of_isChain`: a chain of edges along a chain of relations lies in a
   single member.
+* `Relation.reflTransGen_iff_exists_chain`: points joined by a chain of edges are joined by one
+  indexed by `ℕ`, and conversely.
 * `Relation.reflTransGen_iff_exists_injective_chain`: points joined by a chain through common
   blocks are joined by one with pairwise distinct points and pairwise distinct blocks.
 * `List.exists_foldlM_eq_some_iff_reflTransGen`: a defined word of partial maps is a chain of
@@ -214,16 +216,28 @@ variable {α : Type*} {r : α → α → Prop} {a b : α}
 private def IsChainOfLength (r : α → α → Prop) (a b : α) (n : ℕ) (x : ℕ → α) : Prop :=
   x 0 = a ∧ x n = b ∧ ∀ i < n, r (x i) (x (i + 1))
 
-private theorem exists_isChainOfLength_of_reflTransGen (h : ReflTransGen r a b) :
-    ∃ n x, IsChainOfLength r a b n x := by
-  induction h with
-  | refl => exact ⟨0, fun _ ↦ a, rfl, rfl, fun i hi ↦ absurd hi (Nat.not_lt_zero i)⟩
-  | @tail c d _ hcd ih =>
-    obtain ⟨n, x, hx0, hxn, hx⟩ := ih
-    refine ⟨n + 1, fun i ↦ if i ≤ n then x i else d, by simpa using hx0, by simp, fun i hi ↦ ?_⟩
-    rcases Nat.lt_succ_iff_lt_or_eq.1 hi with hi | rfl
-    · simpa [hi.le, Nat.succ_le_of_lt hi] using hx i hi
-    · simpa [hxn, Nat.not_succ_le_self] using hcd
+/-- **Chains indexed by `ℕ`.** The points `a` and `b` are joined by a chain of edges of `r` if
+and only if, for some `n`, there is a sequence `x : ℕ → α` with `x 0 = a`, `x n = b` and an edge
+`r (x i) (x (i + 1))` for each `i < n`. -/
+theorem reflTransGen_iff_exists_chain :
+    ReflTransGen r a b ↔
+      ∃ (n : ℕ) (x : ℕ → α), x 0 = a ∧ x n = b ∧ ∀ i < n, r (x i) (x (i + 1)) := by
+  refine ⟨fun h ↦ ?_, ?_⟩
+  · induction h with
+    | refl => exact ⟨0, fun _ ↦ a, rfl, rfl, fun i hi ↦ absurd hi (Nat.not_lt_zero i)⟩
+    | @tail c d _ hcd ih =>
+      obtain ⟨n, x, hx0, hxn, hx⟩ := ih
+      refine ⟨n + 1, fun i ↦ if i ≤ n then x i else d, by simpa using hx0, by simp,
+        fun i hi ↦ ?_⟩
+      rcases Nat.lt_succ_iff_lt_or_eq.1 hi with hi | rfl
+      · simpa [hi.le, Nat.succ_le_of_lt hi] using hx i hi
+      · simpa [hxn, Nat.not_succ_le_self] using hcd
+  · rintro ⟨n, x, rfl, rfl, hx⟩
+    have hreach (m : ℕ) (hm : m ≤ n) : ReflTransGen r (x 0) (x m) := by
+      induction m with
+      | zero => exact .refl
+      | succ m ih => exact (ih (by omega)).tail (hx m (by omega))
+    exact hreach n le_rfl
 
 /-- Cutting out the points strictly between two equal points of a chain shortens it. -/
 private theorem isChainOfLength_cut_of_eq {n : ℕ} {x : ℕ → α} (h : IsChainOfLength r a b n x)
@@ -277,7 +291,7 @@ theorem reflTransGen_iff_exists_injective_chain {κ : Type*} (R : κ → α → 
   classical
   constructor
   · intro h
-    have hex := exists_isChainOfLength_of_reflTransGen h
+    have hex : ∃ n x, IsChainOfLength _ a b n x := reflTransGen_iff_exists_chain.1 h
     obtain ⟨x, hx⟩ := Nat.find_spec hex
     have hmin (m : ℕ) (hm : m < Nat.find hex) : ¬∃ y, IsChainOfLength _ a b m y :=
       Nat.find_min hex hm
