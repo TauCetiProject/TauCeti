@@ -7,6 +7,7 @@ module
 
 public import TauCeti.GroupTheory.SpecificGroups.Sporadic.Conway.One
 public import TauCeti.LinearAlgebra.Matrix.PackedMatrix
+import TauCeti.Data.ZMod.IntCast
 import TauCeti.LinearAlgebra.IntegralLattice.Isometry.CoordinateMatrix
 
 /-!
@@ -88,12 +89,6 @@ private theorem abs_list_prod_apply_le
     exact mul_le_of_le_one_right (by positivity) (abs_apply_single_le_one _ j i)
   exact_mod_cast h1
 
-/-- The least nonnegative residue of an integer `x` modulo `m` reduces to `x` in `ZMod m`. -/
-private theorem natCast_toNat_emod (m : ℕ) [NeZero m] (x : ℤ) :
-    (((x % m).toNat : ℕ) : ZMod m) = x := by
-  rw [ZMod.natCast_toNat _ (Int.emod_nonneg _ (Int.natCast_ne_zero.mpr (NeZero.ne m))),
-    ZMod.intCast_mod]
-
 /-- The matrix modulo `m` of the product of the packed matrices of a word is the reduction of the
 product of the integer matrices. -/
 private theorem toMatrixHom_list_prod (M : α → ℕ → ℕ → ℤ) (m : ℕ) [NeZero m] (l : List α) :
@@ -106,7 +101,7 @@ private theorem toMatrixHom_list_prod (M : α → ℕ → ℕ → ℤ) (m : ℕ)
   ext i j
   rw [Function.comp_apply, Function.comp_apply, PackedMatrix.coe_toMatrixHom,
     PackedMatrix.toMatrix_ofFn_apply, RingHom.mapMatrix_apply, Matrix.map_apply, Matrix.of_apply,
-    eq_intCast, natCast_toNat_emod]
+    eq_intCast, ZMod.natCast_toNat_emod]
 
 /-- **A relation in `Co₀` from a computation with packed matrices.** Let `φ a` be isometries
 of the Leech lattice for which four times the matrix is the integer matrix `M a`, with
@@ -128,7 +123,7 @@ theorem list_prod_eq_unitsSMul
     have hc : ((if i = j then (ε : ℤ) * 4 ^ l.length else 0 : ℤ) : ZMod m) =
         ((if (i : ℕ) = j then ((ε : ℤ) * 4 ^ l.length % m).toNat else 0 : ℕ) : ZMod m) := by
       by_cases hij : i = j
-      · rw [ite_eq_left hij, ite_eq_left (congrArg Fin.val hij), natCast_toNat_emod]
+      · rw [ite_eq_left hij, ite_eq_left (congrArg Fin.val hij), ZMod.natCast_toNat_emod]
       · rw [ite_eq_right hij, ite_eq_right (Fin.val_ne_of_ne hij), Int.cast_zero, Nat.cast_zero]
     rw [h, PackedMatrix.coe_toMatrixHom, PackedMatrix.toMatrix_ofFn_apply,
       RingHom.mapMatrix_apply, Matrix.map_apply, eq_intCast, ← hc,
