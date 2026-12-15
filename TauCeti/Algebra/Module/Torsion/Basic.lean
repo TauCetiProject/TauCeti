@@ -130,6 +130,8 @@ submodule.
   `a` is a nonzerodivisor of `R ⧸ R[a^∞]`.
 * `Ideal.isTorsion_quotient_of_mem`: the quotient of a commutative ring by an ideal
   containing a nonzerodivisor is a torsion module.
+* `Ideal.ne_bot_of_isTorsion_quotient`: conversely, if `R ⧸ I` is torsion over a nontrivial
+  commutative ring, then `I ≠ ⊥`.
 * `Ideal.torsionOf_eq_span_pow_of_prime`: over a principal ideal domain, if `p ^ m` kills `t` but
   `p ^ (m - 1)` does not, for a prime `p`, the annihilator of `t` is `(p ^ m)`.
 * `Module.isTorsion'_iff`, `Module.not_isTorsion'_iff`,
@@ -746,6 +748,16 @@ nonzerodivisor `a`. -/
 theorem isTorsion_quotient_of_mem {R : Type*} [CommRing R] {I : Ideal R} {a : R}
     (haI : a ∈ I) (ha : a ∈ R⁰) : Module.IsTorsion R (R ⧸ I) := fun x ↦
   ⟨⟨a, ha⟩, (Module.isTorsionBy_quotient_iff I a).2 (fun y ↦ I.mul_mem_right y haI) (x := x)⟩
+
+/-- If `R ⧸ I` is a torsion module over a nontrivial commutative ring `R`, then `I ≠ ⊥`: the
+element of `R⁰` killing the class of `1` is a nonzero element of `I`. This is a converse of
+`Ideal.isTorsion_quotient_of_mem`. -/
+theorem ne_bot_of_isTorsion_quotient {R : Type*} [CommRing R] [Nontrivial R] {I : Ideal R}
+    (h : Module.IsTorsion R (R ⧸ I)) : I ≠ ⊥ := by
+  obtain ⟨⟨a, ha⟩, ha1⟩ := @h (Submodule.Quotient.mk 1)
+  refine fun hI ↦ nonZeroDivisors.ne_zero ha ?_
+  rwa [Submonoid.smul_def, ← Submodule.Quotient.mk_smul, Submodule.Quotient.mk_eq_zero,
+    smul_eq_mul, mul_one, hI, Submodule.mem_bot] at ha1
 
 /-- Over a principal ideal domain, if `p ^ m` kills `t` but `p ^ (m - 1)` does not, for a prime
 `p`, the annihilator of `t` is `(p ^ m)`. -/

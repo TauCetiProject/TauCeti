@@ -62,14 +62,6 @@ variable {A : Type*} [CommRing A] [IsDomain A] [IsNoetherianRing A] [UniqueFacto
   (B : Type*) [CommRing B] [IsDomain B] [IsNoetherianRing B] [UniqueFactorizationMonoid B]
   [Algebra A B] [Module.Flat A B]
 
-/-- If `R ⧸ I` is a torsion module over a nontrivial commutative ring `R`, then `I ≠ ⊥`: the
-element of `R⁰` killing the class of `1` is a nonzero element of `I`. -/
-private theorem ne_bot_of_isTorsion_quotient {R : Type*} [CommRing R] [Nontrivial R] {I : Ideal R}
-    (h : Module.IsTorsion R (R ⧸ I)) : I ≠ ⊥ := by
-  obtain ⟨⟨a, ha⟩, ha1⟩ := @h 1
-  refine fun hI ↦ nonZeroDivisors.ne_zero ha ?_
-  simpa [hI, Algebra.smul_def, Ideal.Quotient.eq_zero_iff_mem] using ha1
-
 /-- The case of a single factor `A ⧸ 𝔭` of a prime filtration: for a nonzero prime `𝔭`,
 `char_B(B ⊗_A (A ⧸ 𝔭)) = char_A(A ⧸ 𝔭) · B`. -/
 private theorem charIdeal_baseChange_quotient {𝔭 : Ideal A} [𝔭.IsPrime] (h𝔭 : 𝔭 ≠ ⊥) :
@@ -110,7 +102,7 @@ theorem charIdeal_baseChange {M : Type*} [AddCommGroup M] [Module A M] [Module.F
   | quotient N 𝔭 e =>
     rw [e.charIdeal_eq, (LinearEquiv.baseChange A B _ _ e).charIdeal_eq]
     exact charIdeal_baseChange_quotient B
-      (ne_bot_of_isTorsion_quotient (hM.of_surjective e.surjective))
+      (Ideal.ne_bot_of_isTorsion_quotient (hM.of_surjective e.surjective))
   | exact N₁ N₂ N₃ f g hf hg hfg h₁ h₃ =>
     -- Base change along the flat map `A → B` keeps the sequence short exact and torsion.
     rw [charIdeal_eq_mul_of_exact hM hfg hf hg, Ideal.map_mul,
