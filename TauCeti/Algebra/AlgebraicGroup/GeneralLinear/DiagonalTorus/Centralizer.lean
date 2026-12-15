@@ -57,7 +57,8 @@ private theorem isDiag_pointsMulEquiv_of_centralizerHopfIdeal_le_ker
     {A : Type w} [CommRing A] [Algebra R A]
     {g : WithConv (coordinateHopfAlgebra R n →ₐ[R] A)}
     (hg : (BialgHom.centralizerHopfIdeal
-        (diagonalTorusCoordinateMap (R := R) (N := n)).hom).toIdeal ≤ RingHom.ker g.ofConv) :
+        (diagonalTorusCoordinateMap (R := R) (N := n)).hom).toIdeal ≤
+          RingHom.ker (g.ofConv : coordinateHopfAlgebra R n →+* A)) :
     ((pointsMulEquiv n g : Matrix.GeneralLinearGroup (Fin n) A) :
       Matrix (Fin n) (Fin n) A).IsDiag := by
   exact (BialgHom.centralizerHopfIdeal_le_ker_iff_isDiag_of_coordinates
@@ -81,13 +82,13 @@ theorem centralizerHopfIdeal_diagonalTorusCoordinateMap :
       (diagonalTorusCoordinateMap_surjective R n)
   let C := BialgHom.centralizerHopfIdeal (diagonalTorusCoordinateMap (R := R) (N := n)).hom
   -- The quotient map by the centralizer ideal is a point killing that ideal, hence diagonal.
-  let g : WithConv (coordinateHopfAlgebra R n →ₐ[R] coordinateHopfAlgebra R n ⧸ C.toIdeal) :=
+  let A := coordinateHopfAlgebra R n ⧸ C.toIdeal
+  let g : WithConv (coordinateHopfAlgebra R n →ₐ[R] A) :=
     toConv (Ideal.Quotient.mkₐ R C.toIdeal)
-  have hg : C.toIdeal ≤ RingHom.ker g.ofConv := fun y hy ↦ by
-    rw [RingHom.mem_ker, ofConv_toConv, Ideal.Quotient.mkₐ_eq_mk,
+  have hg : C.toIdeal ≤ RingHom.ker (g.ofConv : coordinateHopfAlgebra R n →+* A) := fun y hy ↦ by
+    rw [RingHom.mem_ker, RingHom.coe_coe, ofConv_toConv, Ideal.Quotient.mkₐ_eq_mk,
       Ideal.Quotient.eq_zero_iff_mem]
     exact hy
-  let A := coordinateHopfAlgebra R n ⧸ C.toIdeal
   have hmem : g ∈ CommHopfAlgCat.quotientPointsSubgroup (coordinateHopfAlgebra R n)
       (diagonalTorusDefiningIdeal R n) (CommAlgCat.of R A) :=
     (mem_quotientPointsSubgroup_diagonalTorusDefiningIdeal_iff R n A g).mpr

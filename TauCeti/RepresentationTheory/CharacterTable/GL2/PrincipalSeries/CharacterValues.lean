@@ -12,7 +12,8 @@ public import TauCeti.RepresentationTheory.CharacterTable.GL2.PrincipalSeries.Ba
 -- the induced class function, whose coset sum `Subgroup.indClassFun_eq_sum_of_smul_eq_self_mem`
 -- then cuts down to the fixed cosets.
 import TauCeti.RepresentationTheory.Induction.Character
--- The fixed-coset counts of the four families, and the representatives `TauCeti.diagGL`,
+-- The fixed-coset counts of the four families, and the representatives
+-- `Matrix.GeneralLinearGroup.diagonal`,
 -- `TauCeti.jordanGL` and `TauCeti.GL2NonSplitTorusHom` at which they are stated.
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.ProjectiveLine
 -- Non-public: that the Weyl element is the permutation matrix of the transposition is what
@@ -79,19 +80,22 @@ variable {F : Type u} [Field F]
 `TauCeti.gl2WeylElement_eq_permutationGL_swap` identifies the Weyl element with.
 
 `TauCeti.GL2Borel.inv_weyl_mul_torusHom_mul_weyl` is the same fact for the split torus
-`TauCeti.GL2Borel.torusHom` of the Borel subgroup rather than for `TauCeti.diagGL`. The two
+`TauCeti.GL2Borel.torusHom` of the Borel subgroup rather than for
+`Matrix.GeneralLinearGroup.diagonal`. The two
 presentations of a diagonal matrix are equal but not definitionally so, and the conjugacy-class
-representatives of `GL₂(𝔽_q)` are stated with `TauCeti.diagGL`; nothing is recomputed here, the
+representatives of `GL₂(𝔽_q)` are stated with `Matrix.GeneralLinearGroup.diagonal`; nothing is
+recomputed here, the
 general permutation lemma above does the work. -/
 private theorem inv_gl2WeylElement_mul_diagGL_mul_gl2WeylElement (a b : Fˣ) :
-    (GL2WeylElement F)⁻¹ * diagGL ![a, b] * GL2WeylElement F = diagGL ![b, a] := by
+    (GL2WeylElement F)⁻¹ * Matrix.GeneralLinearGroup.diagonal ![a,
+        b] * GL2WeylElement F = Matrix.GeneralLinearGroup.diagonal ![b, a] := by
   have hinv : (permutationGL (k := F) (Equiv.swap (0 : Fin 2) 1))⁻¹ =
       permutationGL (k := F) (Equiv.swap (0 : Fin 2) 1) := by
     rw [← map_inv, Equiv.swap_inv]
   rw [gl2WeylElement_inv, gl2WeylElement_eq_permutationGL_swap]
   nth_rewrite 2 [← hinv]
   rw [permutationGL_mul_diagGL_mul_inv]
-  exact congrArg diagGL (funext fun i => by fin_cases i <;> simp)
+  exact congrArg Matrix.GeneralLinearGroup.diagonal (funext fun i => by fin_cases i <;> simp)
 
 /-! ### The summands of the induced-character formula -/
 
@@ -176,11 +180,12 @@ A diagonal matrix with distinct entries fixes exactly two cosets of the Borel su
 trivial one and the one of the Weyl element; conjugating by the Weyl element swaps the two
 diagonal entries, so the two cosets contribute `α(a) β(b)` and `α(b) β(a)`. -/
 theorem character_GL2PrincipalSeries_diagGL {a b : Fˣ} (hab : a ≠ b) :
-    (GL2PrincipalSeries F α β).character (diagGL ![a, b]) =
+    (GL2PrincipalSeries F α β).character (Matrix.GeneralLinearGroup.diagonal ![a, b]) =
       (α a : ℂ) * (β b : ℂ) + (α b : ℂ) * (β a : ℂ) := by
   classical
-  have hab' : diagGL ![a, b] ∈ GL2Borel F := GL2Borel.mem_iff.2 (by simp)
-  have hba : diagGL ![b, a] ∈ GL2Borel F := GL2Borel.mem_iff.2 (by simp)
+  have hab' : Matrix.GeneralLinearGroup.diagonal ![a, b] ∈ GL2Borel F :=
+      GL2Borel.mem_iff.2 (by simp)
+  have hba : Matrix.GeneralLinearGroup.diagonal ![b, a] ∈ GL2Borel F := GL2Borel.mem_iff.2 (by simp)
   have hconj := inv_gl2WeylElement_mul_diagGL_mul_gl2WeylElement a b
   have hne : (QuotientGroup.mk 1 : GL (Fin 2) F ⧸ GL2Borel F) ≠
       QuotientGroup.mk (GL2WeylElement F) := by
@@ -188,14 +193,15 @@ theorem character_GL2PrincipalSeries_diagGL {a b : Fˣ} (hab : a ≠ b) :
     simp
   -- both cosets below are fixed, and there are only two fixed cosets, so these are they
   have hsub : ({QuotientGroup.mk 1, QuotientGroup.mk (GL2WeylElement F)} :
-      Set (GL (Fin 2) F ⧸ GL2Borel F)) ⊆ {t | diagGL ![a, b] • t = t} := by
+      Set (GL (Fin 2) F ⧸ GL2Borel F)) ⊆ {t | Matrix.GeneralLinearGroup.diagonal ![a,
+          b] • t = t} := by
     rintro t (rfl | rfl)
     · rw [Set.mem_ofPred_eq, smul_quotientGroup_mk_eq_self_iff]
       simp
     · rw [Set.mem_ofPred_eq, smul_quotientGroup_mk_eq_self_iff, hconj]
       exact hba
   have hfixed : ({QuotientGroup.mk 1, QuotientGroup.mk (GL2WeylElement F)} :
-      Set (GL (Fin 2) F ⧸ GL2Borel F)) = {t | diagGL ![a, b] • t = t} :=
+      Set (GL (Fin 2) F ⧸ GL2Borel F)) = {t | Matrix.GeneralLinearGroup.diagonal ![a, b] • t = t} :=
     Set.eq_of_subset_of_ncard_le hsub
       (by rw [Set.ncard_pair hne]; exact le_of_eq (GL2Borel.natCard_fixedCosets_diagGL hab))
       (Set.toFinite _)

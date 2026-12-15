@@ -501,7 +501,7 @@ theorem realSupportFunction_closedBall (c u : E) {r : ℝ} (hr : 0 ≤ r) :
 direction. -/
 @[simp] theorem realSupportFunction_pair (x y u : E) :
     realSupportFunction {x, y} u = max ⟪x, u⟫ ⟪y, u⟫ := by
-  rw [realSupportFunction_eq_sSup, image_pair, csSup_pair]
+  rw [realSupportFunction_eq_sSup, image_pair, sSup_pair]
 
 /-- The real support function of the segment `[x, y]` is the larger of the inner products of its
 endpoints with the direction. -/

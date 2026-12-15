@@ -106,7 +106,8 @@ theorem hasSum_pi_div_two_mul_tanh (y : ℝ) :
   have hc : cosh (π * y / 2 : ℂ) ≠ 0 := by exact_mod_cast (Real.cosh_pos (π * y / 2)).ne'
   have e₁ : (π : ℂ) * (y * I) = 2 * (π * y / 2) * I := by ring
   have e₂ : (π : ℂ) * (y * I / 2) = π * y / 2 * I := by ring
-  rw [e₁, e₂, cot_mul_I, cot_mul_I, cosh_two_mul, sinh_two_mul]
+  rw [e₁, e₂, cot_mul_I, cot_mul_I, coth_eq_cosh_div_sinh, coth_eq_cosh_div_sinh,
+    cosh_two_mul, sinh_two_mul]
   push_cast [Real.tanh_eq_sinh_div_cosh]
   field_simp
   rw [I_sq]

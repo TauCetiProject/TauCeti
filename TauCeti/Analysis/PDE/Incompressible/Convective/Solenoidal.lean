@@ -209,7 +209,10 @@ theorem memLp_convectiveForm_comp (hu : AEStronglyMeasurable u ν) (hv : AEStron
     (hV : MemLp (fun t ↦ weakFDerivL E 2 volume (v t)) 2 ν) :
     MemLp (fun t ↦ convectiveForm E hd (u t) (v t)) (4 / finrank ℝ E) ν := by
   have hι := (subtypeₗᵢ E 2 volume).continuous
-  exact memLp_iff.2 ((eLpNorm_convectiveForm_comp_le hd hu hv).trans_lt (ENNReal.mul_lt_top
+  have hp : (4 / finrank ℝ E : ℝ≥0∞) ≠ 0 :=
+    (ENNReal.div_pos (by norm_num) (ENNReal.natCast_ne_top _)).ne'
+  exact (memLp_iff_eLpNorm_of_ne_zero hp).2 ((eLpNorm_convectiveForm_comp_le hd hu hv).trans_lt
+    (ENNReal.mul_lt_top
     (WeakDerivStep.memLp_toLpFourL_comp hd (hι.comp_aestronglyMeasurable hu)
       (memLp_prev_subtypeₗᵢ_comp hu hu2) (memLp_weakFDeriv_subtypeₗᵢ_comp hu hU)).eLpNorm_lt_top
     (WeakDerivStep.memLp_toLpFourL_comp hd (hι.comp_aestronglyMeasurable hv)

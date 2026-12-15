@@ -276,10 +276,10 @@ theorem skewFieldBar_mem_clusterAlgebra {x : D} (hx : x ∈ s.clusterAlgebra S) 
   refine s.unop_apply_mem_clusterAlgebra_of_fixes_monomials S
     (s.clusterAlgebra_le_liftOreLocalization_range S)
     (s.chart.skewFieldBarRingEquiv σ hσu).toRingHom (fun r ↦ ?_) (fun t ht a _ ↦ ?_) hx
-  · rw [RingEquiv.toRingHom_eq_coe, RingEquiv.coe_toRingHom, ← BasedChart.skewFieldBar_def,
+  · rw [RingEquiv.toRingHom_eq_coe, RingHom.coe_coe, ← BasedChart.skewFieldBar_def,
       BasedChart.skewFieldBar_algebraMap, Subalgebra.coe_algebraMap]
     exact algebraMap_mem _ _
-  · simpa only [RingEquiv.toRingHom_eq_coe, RingEquiv.coe_toRingHom, ← BasedChart.skewFieldBar_def]
+  · simpa only [RingEquiv.toRingHom_eq_coe, RingHom.coe_coe, ← BasedChart.skewFieldBar_def]
       using ht.val_skewFieldBar_monomial σ hσu hfix a
 
 include hfix in
@@ -288,7 +288,7 @@ private theorem skewFieldBar_preserves_clusterAlgebra (x : s.clusterAlgebra S) :
       (Subalgebra.inclusion (s.clusterAlgebra_le_liftOreLocalization_range S) x))).val ∈
         s.clusterAlgebra S := by
   obtain ⟨x, hx⟩ := x
-  simpa only [Subalgebra.inclusion_mk, RingEquiv.toRingHom_eq_coe, RingEquiv.coe_toRingHom,
+  simpa only [Subalgebra.inclusion_mk, RingEquiv.toRingHom_eq_coe, RingHom.coe_coe,
     ← BasedChart.skewFieldBar_def] using s.skewFieldBar_mem_clusterAlgebra S σ hσu hfix hx
 
 /-- The canonical `σ`-semilinear bar anti-homomorphism on `s.clusterAlgebra S` in a division
@@ -311,7 +311,7 @@ theorem val_clusterAlgebraBar (x : s.clusterAlgebra S) :
         ⟨x.val, s.clusterAlgebra_le_liftOreLocalization_range S x.property⟩ : D) := by
   obtain ⟨x, hx⟩ := x
   simpa only [clusterAlgebraBar, clusterAlgebraBarHom, Subalgebra.inclusion_mk,
-    RingEquiv.toRingHom_eq_coe, RingEquiv.coe_toRingHom, ← BasedChart.skewFieldBar_def] using
+    RingEquiv.toRingHom_eq_coe, RingHom.coe_coe, ← BasedChart.skewFieldBar_def] using
     Subalgebra.val_unop_restrictOpHom (s.clusterAlgebra S)
       (s.clusterAlgebra_le_liftOreLocalization_range S)
       (s.chart.skewFieldBarRingEquiv σ hσu).toRingHom
@@ -397,7 +397,7 @@ theorem clusterAlgebraBar_clusterAlgebraBar (hσ : Function.Involutive σ)
   Subalgebra.restrictOpHom_leftInverse (s.clusterAlgebra S)
     (s.clusterAlgebra_le_liftOreLocalization_range S) f f hf hf
     (fun y ↦ by
-      simpa only [f, Function.comp_apply, RingEquiv.toRingHom_eq_coe, RingEquiv.coe_toRingHom,
+      simpa only [f, Function.comp_apply, RingEquiv.toRingHom_eq_coe, RingHom.coe_coe,
         ← BasedChart.skewFieldBar_def] using s.chart.skewFieldBar_skewFieldBar σ hσu hσ y) x
 
 /-- The bar for a compatible scalar automorphism is an anti-automorphism of the cluster
@@ -413,11 +413,11 @@ noncomputable def clusterAlgebraBarRingEquiv :
     (skewFieldBar_preserves_clusterAlgebra s S σ hσu hfix)
     (skewFieldBar_preserves_clusterAlgebra s S σ.symm hτu hfix')
     (fun x ↦ by
-      simpa only [Function.comp_apply, RingEquiv.toRingHom_eq_coe, RingEquiv.coe_toRingHom,
+      simpa only [Function.comp_apply, RingEquiv.toRingHom_eq_coe, RingHom.coe_coe,
         ← BasedChart.skewFieldBar_def] using
         s.chart.skewFieldBar_skewFieldBar_of_comp σ hσu hτu σ.symm_apply_apply x)
     (fun x ↦ by
-      simpa only [Function.comp_apply, RingEquiv.toRingHom_eq_coe, RingEquiv.coe_toRingHom,
+      simpa only [Function.comp_apply, RingEquiv.toRingHom_eq_coe, RingHom.coe_coe,
         ← BasedChart.skewFieldBar_def] using
         s.chart.skewFieldBar_skewFieldBar_of_comp σ.symm hτu hσu σ.apply_symm_apply x)
 

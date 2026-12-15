@@ -75,7 +75,7 @@ constant (`FiniteRankAtlas.combineStratumCore`). -/
 @[expose]
 noncomputable def whitneySum (A D : FiniteRankAtlas 𝕜 X) : FiniteRankAtlas 𝕜 X where
   rank := A.rank + D.rank
-  charts := combineStratumCore (LocallyConstant.add_apply A.rank D.rank)
+  charts := combineStratumCore (add_apply A.rank D.rank)
     FiniteRankBundleCore.whitneySum FiniteRankBundleCore.rank_whitneySum
   indexAt_eq := indexAt_combineStratumCore _ _ _
 
@@ -85,7 +85,7 @@ noncomputable def whitneySum (A D : FiniteRankAtlas 𝕜 X) : FiniteRankAtlas �
 
 /-- Stratum coordinate core of `whitneySum A D` on the rank-`n` clopen stratum. -/
 @[simp] theorem charts_whitneySum (A D : FiniteRankAtlas 𝕜 X) (n : ℕ) :
-    (whitneySum A D).charts n = combineStratumCore (LocallyConstant.add_apply A.rank D.rank)
+    (whitneySum A D).charts n = combineStratumCore (add_apply A.rank D.rank)
       FiniteRankBundleCore.whitneySum FiniteRankBundleCore.rank_whitneySum n := (rfl)
 
 /-- The chart domains of a Whitney sum are the intersections of the chart domains of the
@@ -93,7 +93,7 @@ summands. -/
 @[simp] theorem chartBaseSet_whitneySum (A D : FiniteRankAtlas 𝕜 X) (z : X) :
     (whitneySum A D).chartBaseSet z = A.chartBaseSet z ∩ D.chartBaseSet z :=
   (chartBaseSet_def _ z).trans (image_baseSet_combineStratumCore
-    (LocallyConstant.add_apply A.rank D.rank) FiniteRankBundleCore.whitneySum
+    (add_apply A.rank D.rank) FiniteRankBundleCore.whitneySum
     FiniteRankBundleCore.rank_whitneySum (fun _ _ _ ↦ rfl) z)
 
 private theorem continuous_whitneySumPiece_iff {Z : Type*} [TopologicalSpace Z]
@@ -148,9 +148,9 @@ private theorem continuous_whitneySum_pair_iff {Y Z : Type*} [TopologicalSpace Z
             fun k => s (w z) (Fin.cast (congrArg₂ (· + ·) (hp z) (hq z)).symm k)⟩ :
           (FiniteRankBundleCore.whitneySum
             ((A.stratumCore p).pullback ((stratumPairFst A D p q).comp
-              (rankInclusion (LocallyConstant.add_apply A.rank D.rank) (p + q) ⟨(p, q), rfl⟩)))
+              (rankInclusion (add_apply A.rank D.rank) (p + q) ⟨(p, q), rfl⟩)))
             ((D.stratumCore q).pullback ((stratumPairSnd A D p q).comp
-              (rankInclusion (LocallyConstant.add_apply A.rank D.rank) (p + q)
+              (rankInclusion (add_apply A.rank D.rank) (p + q)
                 ⟨(p, q), rfl⟩)))).core.TotalSpace)) ↔
       Continuous (fun z =>
         (⟨⟨b (w z), hp z⟩, fun i => (splitCoords (𝕜 := 𝕜) (A.rank (b (w z)))
@@ -160,7 +160,7 @@ private theorem continuous_whitneySum_pair_iff {Y Z : Type*} [TopologicalSpace Z
         (⟨⟨b (w z), hq z⟩, fun j => (splitCoords (𝕜 := 𝕜) (A.rank (b (w z)))
             (D.rank (b (w z))) (s (w z))).2 (Fin.cast (hq z).symm j)⟩ :
           (D.charts q).TotalSpace)) :=
-  (continuous_whitneySumPiece_iff (LocallyConstant.add_apply A.rank D.rank) (p + q)
+  (continuous_whitneySumPiece_iff (add_apply A.rank D.rank) (p + q)
     ⟨(p, q), rfl⟩ _).trans <| and_congr
     (continuous_congr fun z => TotalSpace.ext (Subtype.ext (by simp)) <| heq_of_eq <|
       splitCoords_cast_fst (hp z).symm _ (s (w z)))
@@ -179,7 +179,7 @@ theorem continuous_mk_whitneySum_iff {Y : Type*} [TopologicalSpace Y]
       Continuous (fun y =>
         (⟨b y, (splitCoords (𝕜 := 𝕜) (A.rank (b y)) (D.rank (b y)) (s y)).2⟩ :
           TotalSpace Unit D.Fiber)) := by
-  have hr := LocallyConstant.add_apply A.rank D.rank
+  have hr := add_apply A.rank D.rank
   constructor
   · intro hs
     have hb : Continuous b := (whitneySum A D).continuous_proj.comp hs

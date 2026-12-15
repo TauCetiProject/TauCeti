@@ -9,6 +9,7 @@ public import Mathlib.LinearAlgebra.Matrix.Adjugate
 public import Mathlib.LinearAlgebra.Matrix.Trace
 public import TauCeti.LinearAlgebra.Matrix.Module
 import Mathlib.LinearAlgebra.Matrix.Block
+import Mathlib.Tactic.LinearCombination
 import TauCeti.LinearAlgebra.Matrix.Congruence
 
 /-!
@@ -270,6 +271,28 @@ theorem adjugate_last_last_eq_det_submatrix_castSucc {n : ℕ}
     (Z : Matrix (Fin (n + 1)) (Fin (n + 1)) R) :
     Z.adjugate (Fin.last n) (Fin.last n) = (Z.submatrix Fin.castSucc Fin.castSucc).det := by
   simp [adjugate_fin_succ_eq_det_submatrix, ← two_mul, pow_mul]
+
+/-- Expansion of the `2 × 2` minor of `adjugate A` on rows `![j, j']` and columns `![i, i']` in
+terms of `n × n` minors of `A`. -/
+theorem det_submatrix_adjugate_vecCons {n : ℕ} (A : Matrix (Fin (n + 1)) (Fin (n + 1)) R)
+    (i i' j j' : Fin (n + 1)) :
+    ((adjugate A).submatrix ![j, j'] ![i, i']).det =
+      (-1 : R) ^ ((i : ℕ) + i' + j + j') *
+        ((A.submatrix i.succAbove j.succAbove).det *
+            (A.submatrix i'.succAbove j'.succAbove).det -
+          (A.submatrix i.succAbove j'.succAbove).det *
+            (A.submatrix i'.succAbove j.succAbove).det) := by
+  rw [det_fin_two]
+  simp only [submatrix_apply, cons_val_zero, cons_val_one, adjugate_fin_succ_eq_det_submatrix]
+  have hs1 : (-1 : R) ^ ((i : ℕ) + j) * (-1) ^ ((i' : ℕ) + j') =
+      (-1 : R) ^ ((i : ℕ) + i' + j + j') := by rw [← pow_add]; congr 1; omega
+  have hs2 : (-1 : R) ^ ((i' : ℕ) + j) * (-1) ^ ((i : ℕ) + j') =
+      (-1 : R) ^ ((i : ℕ) + i' + j + j') := by rw [← pow_add]; congr 1; omega
+  set X := (A.submatrix i.succAbove j.succAbove).det
+  set Y := (A.submatrix i'.succAbove j'.succAbove).det
+  set Z := (A.submatrix i.succAbove j'.succAbove).det
+  set W := (A.submatrix i'.succAbove j.succAbove).det
+  linear_combination (X * Y) * hs1 - (Z * W) * hs2
 
 /-- A diagonal entry `adj A i i` of the adjugate is the principal minor of `A` obtained by deleting
 the row and the column of `i`. -/

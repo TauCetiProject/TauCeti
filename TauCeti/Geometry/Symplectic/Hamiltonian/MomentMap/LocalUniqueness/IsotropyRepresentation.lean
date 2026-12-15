@@ -204,7 +204,8 @@ private theorem exists_weightChart_linearData (h : σ.HamiltonianTorusData μ) (
   let L := (PartialDiffeomorph.isLocalDiffeomorphAt _ _ _ chart hx).mfderivToContinuousLinearEquiv
     (by simp)
   have hLv (v : TangentSpace 𝓘(ℝ, E') x) : L v = mvfderiv 𝓘(ℝ, E') chart x v := by
-    rw [mvfderiv_apply_eq_mfderiv_apply, ← ContinuousLinearEquiv.coe_coe,
+    rw [mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply,
+      NormedSpace.fromTangentSpace_apply, ← ContinuousLinearEquiv.coe_coe,
       IsLocalDiffeomorphAt.mfderivToContinuousLinearEquiv_coe]
   have hL (v w : TangentSpace 𝓘(ℝ, E') x) : σ.eval₂ x v w = stdSymplecticForm (L v) (L w) := by
     rw [hLv, hLv]

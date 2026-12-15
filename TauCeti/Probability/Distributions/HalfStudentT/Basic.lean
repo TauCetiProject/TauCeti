@@ -228,14 +228,14 @@ theorem hasLaw_halfStudentTMeasure (hs : 0 < s)
 theorem hasPDF_of_hasLaw_halfStudentTMeasure
     (hT : HasLaw T (halfStudentTMeasure ν s) P) : HasPDF T P := by
   rw [halfStudentTMeasure_eq_withDensity] at hT
-  exact hasPDF_of_hasLaw_withDensity (measurable_halfStudentTPDF ν s).aemeasurable hT
+  exact hT.hasPDF (measurable_halfStudentTPDF ν s).aemeasurable
 
 /-- The canonical density is the named half-Student t density almost everywhere. -/
 theorem pdf_eq_halfStudentTPDF_of_hasLaw_halfStudentTMeasure
     (hT : HasLaw T (halfStudentTMeasure ν s) P) :
     pdf T P volume =ᵐ[volume] halfStudentTPDF ν s := by
   rw [halfStudentTMeasure_eq_withDensity] at hT
-  exact pdf_eq_of_hasLaw_withDensity (measurable_halfStudentTPDF ν s).aemeasurable hT
+  exact hT.pdf_eq (measurable_halfStudentTPDF ν s).aemeasurable
 
 /-- The Radon--Nikodym derivative of a half-Student t law is its density. -/
 theorem rnDeriv_halfStudentTMeasure (ν s : ℝ) :

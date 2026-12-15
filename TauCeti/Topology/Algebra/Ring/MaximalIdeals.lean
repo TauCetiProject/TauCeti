@@ -115,7 +115,7 @@ the image of the ideal.** -/
 theorem Ideal.map_subset_closure_image_of_denseRange {A B F : Type*} [Semiring A] [Semiring B]
     [TopologicalSpace B] [IsTopologicalSemiring B] [FunLike F A B] [RingHomClass F A B] {f : F}
     (hf : DenseRange f) (I : Ideal A) :
-    (Ideal.map f I : Set B) ⊆ closure (f '' I) := by
+    (Ideal.map (f : A →+* B) I : Set B) ⊆ closure (f '' I) := by
   intro x hx
   induction hx using Submodule.span_induction with
   | mem x hx => exact subset_closure hx
@@ -134,7 +134,7 @@ group of the target is open. -/
 theorem Ideal.map_ne_top_of_denseRange {A B F : Type*} [Semiring A] [Semiring B]
     [TopologicalSpace B] [IsTopologicalSemiring B] [FunLike F A B] [RingHomClass F A B]
     (hU : IsOpen {b : B | IsUnit b}) {f : F} [IsLocalHom f] (hf : DenseRange f) {I : Ideal A}
-    (hI : I ≠ ⊤) : Ideal.map f I ≠ ⊤ := by
+    (hI : I ≠ ⊤) : Ideal.map (f : A →+* B) I ≠ ⊤ := by
   rw [Ideal.ne_top_iff_one]
   refine fun h1 ↦ (closure_minimal ?_ hU.isClosed_compl
     (Ideal.map_subset_closure_image_of_denseRange hf I h1)) isUnit_one
@@ -146,7 +146,7 @@ once the unit group of the target is open. -/
 theorem Ideal.comap_map_of_isMaximal_of_denseRange {A B F : Type*} [Semiring A] [Semiring B]
     [TopologicalSpace B] [IsTopologicalSemiring B] [FunLike F A B] [RingHomClass F A B]
     (hU : IsOpen {b : B | IsUnit b}) {f : F} [IsLocalHom f] (hf : DenseRange f) (I : Ideal A)
-    [hI : I.IsMaximal] : (Ideal.map f I).comap f = I :=
+    [hI : I.IsMaximal] : (Ideal.map (f : A →+* B) I).comap (f : A →+* B) = I :=
   (hI.eq_of_le (Ideal.comap_ne_top _ (Ideal.map_ne_top_of_denseRange hU hf hI.ne_top))
     Ideal.le_comap_map).symm
 

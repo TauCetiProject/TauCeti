@@ -312,7 +312,7 @@ theorem Wkp.not_value_ae_eq_const_top_of_ne_top [Nontrivial E] {k : ℕ} (hp : p
     (u : Wkp mu ⊤ p k) {c : ℝ} (hc : c ≠ 0) : ¬(value k u : E → ℝ) =ᵐ[mu] fun _ ↦ c :=
   fun hu ↦ by
     have hmem : MemLp (fun _ : E ↦ c) p mu := (Wkp.memLp_value k u).ae_eq hu
-    rw [memLp_const_iff (zero_lt_one.trans_le Fact.out).ne' hp] at hmem
+    rw [memLp_const_iff hp] at hmem
     simp [hc, measure_univ_of_isAddLeftInvariant mu] at hmem
 
 /-- **`Cᵏ` functions on the whole space with `Lᵖ` derivatives are Sobolev functions.** If `f` is

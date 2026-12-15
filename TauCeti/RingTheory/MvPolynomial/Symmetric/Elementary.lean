@@ -11,6 +11,8 @@ public import Mathlib.Algebra.Order.Ring.Defs
 import Mathlib.Algebra.Order.BigOperators.Group.Multiset
 import Mathlib.Algebra.Order.BigOperators.GroupWithZero.Multiset
 public import TauCeti.RingTheory.PowerSeries.Rescale
+import TauCeti.Order.Hom.Basic
+import TauCeti.Order.Hom.PowersetCard
 
 /-!
 # Elementary symmetric polynomials
@@ -36,6 +38,8 @@ product in elementary symmetric polynomials.
   binomial coefficients `(n choose j)`.
 * `Multiset.esymm_one`: `e₁(s)` is the sum of `s`, and `Multiset.esymm_one_map_mul_product`:
   `e₁(s t) = e₁(s) e₁(t)` for the product alphabet `s t`.
+* `MvPolynomial.esymm_eq_sum_strictMono`: over a linearly ordered alphabet, `e_n` is the sum of
+  the monomials of the strictly increasing words of length `n`.
 * `MvPolynomial.esymm_card`: `e_n(X₁, …, X_n)` is the product of the variables, and
   `MvPolynomial.esymm_eq_zero_of_card_lt`: `e_k(X₁, …, X_n)` vanishes for `k > n`.
 * `MvPolynomial.constantCoeff_esymm`: `e_k(X₁, …, X_n)` has constant coefficient zero for
@@ -311,6 +315,22 @@ all the variables: `e_n(X₁, …, X_n) = X₁ ⋯ X_n`. -/
 theorem MvPolynomial.esymm_card (σ : Type*) [Fintype σ] (R : Type*) [CommSemiring R] :
     MvPolynomial.esymm σ R (Fintype.card σ) = ∏ i, MvPolynomial.X i := by
   rw [MvPolynomial.esymm, ← Finset.card_univ, Finset.powersetCard_self, Finset.sum_singleton]
+
+/-- **`e_n` as a sum over increasing words**: over a linearly ordered alphabet, `e_n` is the sum of
+the monomials `x_(f 0) ⋯ x_(f (n-1))` over the strictly increasing words `f : Fin n → σ`, which
+enumerate the `n`-element sets of letters in increasing order. -/
+theorem MvPolynomial.esymm_eq_sum_strictMono (σ : Type*) [Fintype σ] [LinearOrder σ] (R : Type*)
+    [CommSemiring R] (n : ℕ) [DecidablePred (StrictMono : (Fin n → σ) → Prop)] :
+    MvPolynomial.esymm σ R n = ∑ f : Fin n → σ with StrictMono f, ∏ i, MvPolynomial.X (f i) := by
+  classical
+  rw [MvPolynomial.esymm, Finset.sum_subtype _ (p := (· ∈ Set.powersetCard σ n))
+      (F := (inferInstance : Fintype (Set.powersetCard σ n)))
+      fun t => by rw [mem_powersetCard_univ, Set.powersetCard.mem_iff],
+    Finset.sum_subtype _ (p := StrictMono) fun f => by rw [mem_filter, and_iff_right (mem_univ f)],
+    ← OrderEmbedding.equivSubtypeStrictMono.sum_comp,
+    ← Set.powersetCard.ofFinEmbEquiv.symm.sum_comp]
+  simp only [OrderEmbedding.equivSubtypeStrictMono_apply_coe,
+    Set.powersetCard.prod_comp_ofFinEmbEquiv_symm]
 
 /-- The elementary symmetric polynomial `e_k` vanishes when `k` exceeds the number of variables. -/
 theorem MvPolynomial.esymm_eq_zero_of_card_lt {σ : Type*} [Fintype σ] {R : Type*}
@@ -791,5 +811,17 @@ theorem esymm_option_succ (R σ : Type*) [CommSemiring R] [Fintype σ] (k : ℕ)
   classical
   simp only [esymm_eq_multiset_esymm, ← Multiset.esymm_map (rename some)]
   simp [univ_option, Finset.insertNone, Multiset.esymm_cons, add_comm]
+
+open MvPolynomial in
+/-- The elementary-symmetric recursion after separating the last variable of `Fin (n + 1)`.
+The `castSucc` embedding retains the first `n` variables.
+This is the index transport of `esymm_option_succ` used by the last-strand tensor model. -/
+theorem esymm_fin_castSucc (R : Type*) [CommSemiring R] (n k : ℕ) :
+    esymm (Fin (n + 1)) R (k + 1) =
+      rename Fin.castSucc (esymm (Fin n) R (k + 1)) +
+        X (Fin.last n) * rename Fin.castSucc (esymm (Fin n) R k) := by
+  have h := congrArg (rename finSuccEquivLast.symm) (esymm_option_succ R (Fin n) k)
+  simpa only [rename_esymm, map_add, map_mul, rename_rename, rename_X,
+    Function.comp_def, finSuccEquivLast_symm_some, finSuccEquivLast_symm_none] using h
 
 end TauCeti

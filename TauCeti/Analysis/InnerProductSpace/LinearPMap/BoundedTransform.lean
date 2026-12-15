@@ -140,7 +140,7 @@ theorem boundedTransform_mul_self_sub_one :
 theorem isCompactOperator_boundedTransform_mul_self_sub_one (h : A.HasCompactResolvent) :
     IsCompactOperator ⇑(A.boundedTransform hA * A.boundedTransform hA - 1) := by
   rw [boundedTransform_mul_self_sub_one, FunLike.coe_neg]
-  exact (h.isCompactOperator_invOneAddSq hA.I_mem_resolventSet).neg
+  exact (h.isCompactOperator_invOneAddSq hA.I_mem_continuousResolventSet).neg
 
 /-- Unitary conjugation commutes with the bounded transform. -/
 theorem boundedTransform_conj {H' : Type*} [NormedAddCommGroup H']
@@ -181,13 +181,13 @@ private def bjMulRes (A : H →ₗ.[ℂ] H) (r : ℝ) : H →L[ℂ] H :=
   -(2 : ℂ)⁻¹ • (A.resolvent (Complex.I * bjShift r) + A.resolvent (-Complex.I * bjShift r))
 
 private theorem mem_resolventSet_I_bjShift (hA : IsSelfAdjoint A) (r : ℝ) :
-    Complex.I * bjShift r ∈ A.resolventSet :=
-  hA.mem_resolventSet_I_mul (bjShift_pos r).ne'
+    Complex.I * bjShift r ∈ A.continuousResolventSet :=
+  hA.mem_continuousResolventSet_I_mul (bjShift_pos r).ne'
 
 private theorem mem_resolventSet_neg_I_bjShift (hA : IsSelfAdjoint A) (r : ℝ) :
-    -Complex.I * bjShift r ∈ A.resolventSet := by
+    -Complex.I * bjShift r ∈ A.continuousResolventSet := by
   rw [neg_mul, ← mul_neg, ← Complex.ofReal_neg]
-  exact hA.mem_resolventSet_I_mul (neg_ne_zero.2 (bjShift_pos r).ne')
+  exact hA.mem_continuousResolventSet_I_mul (neg_ne_zero.2 (bjShift_pos r).ne')
 
 private theorem adjoint_resolvent_I_bjShift (hA : IsSelfAdjoint A) (r : ℝ) :
     (A.resolvent (Complex.I * bjShift r)).adjoint = A.resolvent (-Complex.I * bjShift r) := by

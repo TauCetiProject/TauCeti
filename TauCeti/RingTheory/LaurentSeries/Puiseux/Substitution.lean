@@ -178,8 +178,7 @@ theorem isHomeomorph_of_apply_algebraMap_substAlgEquiv {ρ : puiseuxField K ≃+
   (isHomeomorph_ringEquiv_iff ρ).mpr
     (continuous_of_apply_algebraMap_substAlgHom (ρ := ρ.toRingHom)
       φ.constantCoeff_toPowerSeries φ.toPowerSeries_ne_zero
-      (by simpa only [RingEquiv.toRingHom_eq_coe, RingEquiv.coe_toRingHom,
-        LaurentSeries.coe_substAlgEquiv] using hρ))
+      (by simpa only [RingEquiv.coe_toRingHom, LaurentSeries.coe_substAlgEquiv] using hρ))
 
 /-- **Automatic level compatibility**: every `K`-algebra endomorphism `ρ` of `puiseuxField K`
 extending `LaurentSeries.substAlgHom hφ hφ₀` preserves each ramified level `n` via a Laurent
