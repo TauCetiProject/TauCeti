@@ -149,11 +149,9 @@ private def ofPlacesAlong (ψ : InfinitePlace E → InfiniteAdeleRing E →+* �
           ((p w : GL ι ℂ) : Matrix ι ι ℂ) := by
         ext i j
         simp [he]
-      have hstar (M : Matrix ι ι (InfiniteAdeleRing E)) :
-          (star M).map (ψ w) = star (M.map (ψ w)) := by
-        rw [Matrix.star_eq_conjTranspose, Matrix.star_eq_conjTranspose,
-          Matrix.conjTranspose_map _ (hψ w)]
-      rw [Matrix.map_mul, Matrix.map_mul, hstar, hmap, diagonal_map (map_zero _)]
+      rw [Matrix.map_mul, Matrix.map_mul, Matrix.star_eq_conjTranspose,
+        Matrix.conjTranspose_map _ (hψ w), ← Matrix.star_eq_conjTranspose, hmap,
+        diagonal_map (map_zero _)]
       simpa only [map_intCast] using mem_unitaryGroupOf_iff.1 (p w).property)
 
 /-- The matrix of `ofPlacesAlong` is built entrywise via `e.symm`. -/

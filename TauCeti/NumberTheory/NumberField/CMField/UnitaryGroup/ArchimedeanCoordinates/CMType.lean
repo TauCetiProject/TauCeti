@@ -82,11 +82,7 @@ theorem star_dotProduct_signMatrix_mulVec_cmArchCoordsAt (Φ : CMType E)
     star (V.cmArchCoordsAt Φ w y) ⬝ᵥ Fock.signMatrix s *ᵥ V.cmArchCoordsAt Φ w y =
       Φ.embedding w (star y ⬝ᵥ V.gram *ᵥ y) := by
   have h := congrArg (Φ.infiniteAdeleToComplex w) (V.algebraMap_star_dotProduct_gram_mulVec y y)
-  have hleft : Φ.infiniteAdeleToComplex w (algebraMap E (InfiniteAdeleRing E)
-      (star y ⬝ᵥ V.gram *ᵥ y)) = Φ.embedding w (star y ⬝ᵥ V.gram *ᵥ y) := by
-    rw [CMType.infiniteAdeleToComplex_apply]
-    exact Φ.completionEmbedding_algebraMap w _
-  rw [hleft] at h
+  rw [Φ.infiniteAdeleToComplex_algebraMap] at h
   rw [h, Fock.signMatrix_eq_diagonal]
   simp [cmArchCoordsAt_apply, dotProduct, mulVec_diagonal, map_sum, map_mul,
     Φ.infiniteAdeleToComplex_star]

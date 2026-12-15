@@ -87,7 +87,10 @@ from `x_w`, the equation at `conj w` being equivalent to that at `w`.
   every complex embedding.
 * `TauCeti.FramedHermitianSpace.star_inv_frame_fst_mul_diagonal`,
   `TauCeti.FramedHermitianSpace.star_inv_frame_snd`: the frame equations as
-  `(x_∞⁻¹)* diag(s) = J x_∞` and `(x_f⁻¹)* = J x_f`.
+  `(x_∞⁻¹)* diag(s) = J x_∞` and `(x_f⁻¹)* = J x_f`, and
+  `TauCeti.FramedHermitianSpace.algebraMap_star_dotProduct_gram_mulVec`,
+  `TauCeti.FramedHermitianSpace.algebraMap_finiteAdele_star_dotProduct_gram_mulVec`: the Gram
+  pairing in infinite and finite inverse-frame coordinates.
 * `TauCeti.FramedHermitianSpace.rationalEmbedding_injective`: `γ ↦ x⁻¹ γ x` is injective.
 * `TauCeti.FramedHermitianSpace.rationalPoints_smul`: `Γ_{V·g} = g⁻¹ Γ_V g`, and
   `TauCeti.FramedHermitianSpace.finiteRationalPoints_smul`: `Γ_{V·g, f} = g_f⁻¹ Γ_{V,f} g_f`.
@@ -241,6 +244,20 @@ theorem algebraMap_star_dotProduct_gram_mulVec (x y : ι → E) :
   rw [f.map_dotProduct_mulVec V.gram (star x) y, hstar, ← hcoord x, ← hcoord y,
     ← star_dotProduct_conjTranspose_mul_mul_mulVec, ← star_eq_conjTranspose,
     V.star_mul_gram_mul_fst]
+
+/-- In the finite adeles, the rational Gram pairing is the standard dot product in inverse-frame
+coordinates. -/
+theorem algebraMap_finiteAdele_star_dotProduct_gram_mulVec (x y : ι → E) :
+    let f := algebraMap E 𝔸ᶠ[E]
+    let u (z : ι → E) := (↑V.frame.2⁻¹ : Matrix ι ι 𝔸ᶠ[E]) *ᵥ (f ∘ z)
+    f (star x ⬝ᵥ V.gram *ᵥ y) = star (u x) ⬝ᵥ u y := by
+  intro f u
+  have hcoord (z : ι → E) : (V.frame.2 : Matrix ι ι 𝔸ᶠ[E]) *ᵥ u z = f ∘ z :=
+    GeneralLinearGroup.mulVec_inv_mulVec V.frame.2 (f ∘ z)
+  have hstar : f ∘ star x = star (f ∘ x) := funext fun i ↦ algebraMap_star_comm (x i)
+  rw [f.map_dotProduct_mulVec V.gram (star x) y, hstar, ← hcoord x, ← hcoord y,
+    ← star_dotProduct_conjTranspose_mul_mul_mulVec, ← star_eq_conjTranspose,
+    V.star_mul_gram_mul_snd, one_mulVec]
 
 /-- The Hermitian dual over the ring of integers of an `𝓞 E`-submodule `L` of `E^n`, with respect
 to the Gram pairing: the vectors whose pairings with all of `L` are integral. -/

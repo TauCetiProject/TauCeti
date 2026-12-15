@@ -84,30 +84,35 @@ namespace TauCeti.FramedHermitianSpace
 variable {E ι : Type*} [Field E] [NumberField E] [IsCMField E] [Fintype ι] [DecidableEq ι]
   {s : ι → ℤˣ} (V : FramedHermitianSpace E s)
 
-private theorem star_mulVec_inv_frame_snd (y : ι → E) :
-    let u : ι → 𝔸ᶠ[E] := (↑V.frame.2⁻¹ : Matrix ι ι 𝔸ᶠ[E]) *ᵥ (algebraMap E 𝔸ᶠ[E] ∘ y)
-    star u ⬝ᵥ u = algebraMap E 𝔸ᶠ[E] (star y ⬝ᵥ V.gram *ᵥ y) := by
-  intro u
-  have hcoord : (V.frame.2 : Matrix ι ι 𝔸ᶠ[E]) *ᵥ u = algebraMap E 𝔸ᶠ[E] ∘ y :=
-    GeneralLinearGroup.mulVec_inv_mulVec V.frame.2 (algebraMap E 𝔸ᶠ[E] ∘ y)
-  have hmap : algebraMap E 𝔸ᶠ[E] (star y ⬝ᵥ V.gram *ᵥ y) =
-      star (algebraMap E 𝔸ᶠ[E] ∘ y) ⬝ᵥ
-        V.gram.map (algebraMap E 𝔸ᶠ[E]) *ᵥ (algebraMap E 𝔸ᶠ[E] ∘ y) := by
-    simp [dotProduct, mulVec, map_sum, map_mul]
-  rw [hmap, ← hcoord, ← star_dotProduct_conjTranspose_mul_mul_mulVec, ← star_eq_conjTranspose,
-    V.star_mul_gram_mul_snd, one_mulVec]
-
-private theorem coe_map_unitaryTransvection_gram {R : Type*} [CommRing R] [StarRing R]
+private theorem inv_mul_map_unitaryTransvection_mul {R : Type*} [CommRing R] [StarRing R]
     (f : E →+* R) (hf : ∀ x : E, f (star x) = star (f x)) {y : ι → E} {p : 𝓞 E}
-    (hp : star (p : E) = -(p : E)) (hy_iso : star y ⬝ᵥ V.gram *ᵥ y = 0) :
-    ((GeneralLinearGroup.map f
+    (hp : star (p : E) = -(p : E)) (hy_iso : star y ⬝ᵥ V.gram *ᵥ y = 0)
+    (P : GL ι R) (D : Matrix ι ι R)
+    (hPD : star (↑P⁻¹ : Matrix ι ι R) * D = V.gram.map f * (↑P : Matrix ι ι R)) :
+    (↑P⁻¹ : Matrix ι ι R) *
+        ((GeneralLinearGroup.map f
+          (unitaryGroupOf.unitaryTransvection V.isHermitian_gram y (-(p : E))
+            (unitaryGroupOf.neg_add_star_neg_add_mul_eq_zero_of_star_eq_neg hp hy_iso) :
+            GL ι E)) : Matrix ι ι R) *
+        (↑P : Matrix ι ι R) =
+      1 + (-f (p : E)) •
+        vecMulVec ((↑P⁻¹ : Matrix ι ι R) *ᵥ (f ∘ y))
+          (star ((↑P⁻¹ : Matrix ι ι R) *ᵥ (f ∘ y)) ᵥ* D) := by
+  have hgl : ((GeneralLinearGroup.map f
       (unitaryGroupOf.unitaryTransvection V.isHermitian_gram y (-(p : E))
         (unitaryGroupOf.neg_add_star_neg_add_mul_eq_zero_of_star_eq_neg hp hy_iso) :
         GL ι E)) : Matrix ι ι R) =
       1 + (-f (p : E)) • vecMulVec (f ∘ y) (star (f ∘ y) ᵥ* V.gram.map f) := by
-  rw [GeneralLinearGroup.val_map_apply, unitaryGroupOf.val_unitaryTransvection,
-    Matrix.map_unitaryTransvection_starRingEnd f hf, map_neg, unitaryTransvection_def,
-    TauCeti.starRingEnd_comp_eq_star]
+    rw [GeneralLinearGroup.val_map_apply, unitaryGroupOf.val_unitaryTransvection,
+      Matrix.map_unitaryTransvection_starRingEnd f hf, map_neg, unitaryTransvection_def,
+      TauCeti.starRingEnd_comp_eq_star]
+  have hvec : star (f ∘ y) ᵥ* (V.gram.map f * (↑P : Matrix ι ι R)) =
+      star ((↑P⁻¹ : Matrix ι ι R) *ᵥ (f ∘ y)) ᵥ* D := by
+    rw [← hPD, ← Matrix.vecMul_vecMul, Matrix.star_eq_conjTranspose, ← star_mulVec]
+  have hinv : (↑P⁻¹ : Matrix ι ι R) * (↑P : Matrix ι ι R) = 1 := P.inv_mul
+  simp only [hgl, Matrix.mul_add, Matrix.add_mul, Matrix.mul_one, hinv,
+    Matrix.mul_smul, Matrix.smul_mul, Matrix.mul_vecMulVec, Matrix.vecMulVec_mul,
+    Matrix.vecMul_vecMul, hvec]
 
 private theorem coe_integralGL_unitaryTransvection_one
     {u : ι → 𝔸ᶠ[E]} (hu : ∀ i, u i ∈ FiniteAdeleRing.integralAdeles (𝓞 E) E)
@@ -160,22 +165,16 @@ theorem finiteRationalEmbedding_unitaryTransvection_mem_principalUnitaryLevel
         (unitaryGroupOf.neg_add_star_neg_add_mul_eq_zero_of_star_eq_neg hp hy_iso)) ∈
       principalUnitaryLevel E ι (Ideal.span {p}) := by
   let u : ι → 𝔸ᶠ[E] := (↑V.frame.2⁻¹ : Matrix ι ι 𝔸ᶠ[E]) *ᵥ (algebraMap E 𝔸ᶠ[E] ∘ y)
-  have hu_iso : star u ⬝ᵥ u = 0 := by rw [star_mulVec_inv_frame_snd V y, hy_iso, map_zero]
+  have hu_iso : star u ⬝ᵥ u = 0 := by
+    rw [← V.algebraMap_finiteAdele_star_dotProduct_gram_mulVec y y, hy_iso, map_zero]
   obtain ⟨h, hmat, hmod⟩ :=
     coe_integralGL_unitaryTransvection_one (V.mem_lattice_iff.1 hy) hp hu_iso
   refine mem_principalUnitaryLevel_iff.2 ⟨h, ?_, hmod⟩
   apply Units.ext
-  have hvec : star (algebraMap E 𝔸ᶠ[E] ∘ y) ᵥ*
-      (V.gram.map (algebraMap E 𝔸ᶠ[E]) * (↑V.frame.2 : Matrix ι ι 𝔸ᶠ[E])) = star u := by
-    rw [← V.star_inv_frame_snd, Matrix.star_eq_conjTranspose, ← star_mulVec]
-  have hgl := V.coe_map_unitaryTransvection_gram (algebraMap E 𝔸ᶠ[E])
-    (fun x ↦ algebraMap_star_comm x) hp hy_iso
-  have hinv : (↑V.frame.2⁻¹ : Matrix ι ι 𝔸ᶠ[E]) * (↑V.frame.2 : Matrix ι ι 𝔸ᶠ[E]) = 1 :=
-    V.frame.2.inv_mul
-  rw [V.coe_finiteRationalEmbedding, hmat]
-  simp only [Units.val_mul, hgl, Matrix.mul_add, Matrix.add_mul, Matrix.mul_one, hinv,
-    Matrix.mul_smul, Matrix.smul_mul, Matrix.mul_vecMulVec, Matrix.vecMulVec_mul,
-    Matrix.vecMul_vecMul, hvec, u]
+  rw [V.coe_finiteRationalEmbedding, hmat, Units.val_mul, Units.val_mul]
+  simpa only [Matrix.vecMul_one] using (V.inv_mul_map_unitaryTransvection_mul (algebraMap E 𝔸ᶠ[E])
+    (fun x ↦ algebraMap_star_comm x) hp hy_iso V.frame.2 1
+    (by rw [Matrix.mul_one]; exact V.star_inv_frame_snd)).symm
 
 /-- The archimedean component at `w` (read through `Φ`) of the rational unitary transvection along
 an isotropic vector `y` with purely imaginary parameter `-p` is the complex unitary transvection
@@ -191,35 +190,22 @@ theorem coe_fockUnitaryAt_infiniteRationalEmbedding_unitaryTransvection
         (-(Φ.embedding w (p : E))) := by
   let u : ι → InfiniteAdeleRing E :=
     (↑V.frame.1⁻¹ : Matrix ι ι (InfiniteAdeleRing E)) *ᵥ (algebraMap E (InfiniteAdeleRing E) ∘ y)
-  have hvec : star (algebraMap E (InfiniteAdeleRing E) ∘ y) ᵥ*
-      (V.gram.map (algebraMap E (InfiniteAdeleRing E)) *
-        (↑V.frame.1 : Matrix ι ι (InfiniteAdeleRing E))) =
-      star u ᵥ* diagonal (fun i ↦ ((s i : ℤ) : InfiniteAdeleRing E)) := by
-    rw [← V.star_inv_frame_fst_mul_diagonal, ← Matrix.vecMul_vecMul,
-      Matrix.star_eq_conjTranspose, ← star_mulVec]
-  have hgl := V.coe_map_unitaryTransvection_gram (algebraMap E (InfiniteAdeleRing E))
-    (fun x ↦ algebraMap_star_comm x) hp hy_iso
-  have hinv : (↑V.frame.1⁻¹ : Matrix ι ι (InfiniteAdeleRing E)) *
-      (↑V.frame.1 : Matrix ι ι (InfiniteAdeleRing E)) = 1 := V.frame.1.inv_mul
   have hinf : ((V.infiniteRationalEmbedding
       (unitaryGroupOf.unitaryTransvection V.isHermitian_gram y (-(p : E))
         (unitaryGroupOf.neg_add_star_neg_add_mul_eq_zero_of_star_eq_neg hp hy_iso)) :
       GL ι (InfiniteAdeleRing E)) : Matrix ι ι (InfiniteAdeleRing E)) =
       (diagonal fun i ↦ ((s i : ℤ) : InfiniteAdeleRing E)).unitaryTransvection
         (starRingEnd (InfiniteAdeleRing E)) u (-(algebraMap E (InfiniteAdeleRing E) (p : E))) := by
-    rw [V.coe_infiniteRationalEmbedding, unitaryTransvection_def, TauCeti.starRingEnd_comp_eq_star]
-    simp only [Units.val_mul, hgl, Matrix.mul_add, Matrix.add_mul, Matrix.mul_one, hinv,
-      Matrix.mul_smul, Matrix.smul_mul, Matrix.mul_vecMulVec, Matrix.vecMulVec_mul,
-      Matrix.vecMul_vecMul, hvec, u]
+    rw [V.coe_infiniteRationalEmbedding, unitaryTransvection_def, TauCeti.starRingEnd_comp_eq_star,
+      Units.val_mul, Units.val_mul]
+    exact V.inv_mul_map_unitaryTransvection_mul (algebraMap E (InfiniteAdeleRing E))
+      (fun x ↦ algebraMap_star_comm x) hp hy_iso V.frame.1
+      (diagonal fun i ↦ ((s i : ℤ) : InfiniteAdeleRing E)) V.star_inv_frame_fst_mul_diagonal
   have hu : Φ.infiniteAdeleToComplex w ∘ u = V.cmArchCoordsAt Φ w y :=
     funext fun i ↦ (V.cmArchCoordsAt_apply Φ w y i).symm
-  have hp_map : Φ.infiniteAdeleToComplex w (algebraMap E (InfiniteAdeleRing E) (p : E)) =
-      Φ.embedding w (p : E) := by
-    rw [CMType.infiniteAdeleToComplex_apply]
-    exact Φ.completionEmbedding_algebraMap w (p : E)
   rw [coe_fockUnitaryAt, CMType.coe_unitaryAt, hinf,
     Matrix.map_unitaryTransvection_starRingEnd (Φ.infiniteAdeleToComplex w)
-      (Φ.infiniteAdeleToComplex_star w), map_neg, hp_map]
+      (Φ.infiniteAdeleToComplex_star w), map_neg, Φ.infiniteAdeleToComplex_algebraMap]
   simp [Fock.signMatrix_eq_diagonal, diagonal_map, hu]
 
 private theorem sum_im_mul_norm_cmArchCoordsAt_sq_le (Φ : CMType E) {y : ι → E} {A A' : ℝ}
