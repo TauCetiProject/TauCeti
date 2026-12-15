@@ -51,7 +51,7 @@ theorem IsLeftApproximation.mono_of_positiveExtLeftOrthogonal {Y B : C} {i : Y �
         (extLeftOrthogonal_iff.1 (positiveExtLeftOrthogonal_iff.1 hY 0) hK _)
       obtain ⟨a, ha⟩ := hi.factors h₂ (Ext.addEquiv₀ x)
       refine ⟨a ≫ S.g, ?_⟩
-      rw [← Category.assoc, ha, ← ext_addEquiv₀_comp_mk₀, hx, Ext.addEquiv₀_mk₀]
+      simpa [ext_addEquiv₀_comp_mk₀, ← ha] using congrArg Ext.addEquiv₀ hx
   refine ⟨fun a b hab ↦ hG.def a b fun g ↦ ?_⟩
   obtain ⟨k, rfl⟩ := fac g
   rw [← Category.assoc, hab, Category.assoc]
@@ -72,10 +72,13 @@ theorem IsCovariantlyFinite.exists_mono_of_positiveExtLeftOrthogonal
   obtain ⟨y, rfl⟩ := Ext.contravariant_sequence_exact₃ hS Z x (hB _) (Nat.one_add n)
   cases n with
   | zero =>
-    obtain ⟨f, rfl⟩ := (Ext.mk₀_bijective _ _).surjective y
-    obtain ⟨a, ha⟩ := hi.factors hZ f
-    erw [← ha, ← Ext.mk₀_comp_mk₀]
-    exact hS.extClass_comp_assoc (Ext.mk₀ a)
+    -- The first map is definitionally `i`. Factor through it with the sequence's
+    -- own source and target so that `ha` matches the Ext composition below.
+    have hi' : Q.IsLeftApproximation (ShortComplex.cokernelSequence i).f := hi
+    obtain ⟨a, ha⟩ := hi'.factors hZ (Ext.addEquiv₀ y)
+    have hcomp := hS.extClass_comp_assoc (Ext.mk₀ a) (h := Nat.one_add 0)
+    rw [Ext.mk₀_comp_mk₀, ha, Ext.mk₀_addEquiv₀_apply] at hcomp
+    exact hcomp
   | succ n =>
     rw [extLeftOrthogonal_iff.1 (positiveExtLeftOrthogonal_iff.1 hY n) hZ y]
     exact Ext.comp_zero _ _ _ _ _

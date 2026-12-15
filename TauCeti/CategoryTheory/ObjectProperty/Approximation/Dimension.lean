@@ -51,7 +51,7 @@ theorem positiveExtLeftOrthogonal_of_exists_epi
     refine extLeftOrthogonal_iff.2 ?_
     intro Y hY e
     obtain ⟨B, p, hB, _, hK⟩ := h hY
-    change P (ShortComplex.kernelSequence p).X₂ at hB
+    rw [← ShortComplex.kernelSequence_X₂ p] at hB
     obtain ⟨a, rfl⟩ := Ext.covariant_sequence_exact₃ M (kernelSequence_shortExact p) e rfl
       (extLeftOrthogonal_iff.1 (ih (i + 1) (by omega)) hK _)
     rw [extLeftOrthogonal_iff.1 (positiveExtLeftOrthogonal_iff.1 hM i) hB a]
@@ -76,7 +76,7 @@ theorem positiveExtRightOrthogonal_of_exists_mono
     refine extRightOrthogonal_iff.2 ?_
     intro Y hY e
     obtain ⟨B, j, hB, _, hK⟩ := h hY
-    change P (ShortComplex.cokernelSequence j).X₂ at hB
+    rw [← ShortComplex.cokernelSequence_X₂ j] at hB
     obtain ⟨a, rfl⟩ := Ext.contravariant_sequence_exact₁ (cokernelSequence_shortExact j) M e
       (Nat.one_add (i + 1)) (extRightOrthogonal_iff.1 (ih (i + 1) (by omega)) hK _)
     rw [extRightOrthogonal_iff.1 (positiveExtRightOrthogonal_iff.1 hM i) hB a]
