@@ -7,21 +7,23 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Chebyshev.Extremal
 public import Mathlib.LinearAlgebra.Lagrange
-public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
+public import TauCeti.Analysis.SpecialFunctions.Legendre.Measure
 import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Chebyshev.RootsExtrema
 import TauCeti.Analysis.Polynomial.Integral
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Chebyshev.DiscreteOrthogonality
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Chebyshev.Integral
 import TauCeti.NumericalAnalysis.Quadrature.Steklov
+import TauCeti.RingTheory.Polynomial.Reductum
 
 /-!
 # Clenshaw–Curtis quadrature
 
 The `(n + 1)`-point Clenshaw–Curtis rule on `[-1, 1]` takes as nodes the Chebyshev points
 `x_j = cos (jπ/n)`, `j = 0, …, n` (`TauCeti.ccNode`, Mathlib's `Polynomial.Chebyshev.node`), and
-as weights the integrals over `[-1, 1]` of the Lagrange basis polynomials of these nodes
-(`TauCeti.ccWeight`), so that it integrates every polynomial of degree at most `n` exactly.
+as weights the integrals over `[-1, 1]`, against `TauCeti.legendreMeasure`, of the Lagrange basis
+polynomials of these nodes (`TauCeti.ccWeight`), so that it integrates every polynomial of degree
+at most `n` exactly.
 
 With `c_k = 1` for `k = 0, n` and `c_k = 2` for `0 < k < n`, the discrete orthogonality of the
 Chebyshev polynomials at the nodes gives, for `n ≠ 0`, the explicit weights
@@ -41,7 +43,6 @@ only, so the explicit weights and the exactness in degree `n + 1` assume `n ≠ 
 
 ## Main definitions
 
-* `TauCeti.legendreMeasure`: Lebesgue measure restricted to `[-1, 1]`.
 * `TauCeti.ccNode n j`: the Chebyshev point `cos (jπ/n)`, `j : Fin (n + 1)`.
 * `TauCeti.ccWeight n j`: the Clenshaw–Curtis weight, `∫ ℓ_j` against `legendreMeasure`.
 
@@ -73,31 +74,6 @@ open MeasureTheory Filter Topology Set Finset Polynomial Real
 
 namespace TauCeti
 
-/-! ### Lebesgue measure on `[-1, 1]` -/
-
-/-- Lebesgue measure on `[-1, 1]`, the orthogonality measure of the Legendre polynomials. -/
-def legendreMeasure : Measure ℝ := volume.restrict (Icc (-1) 1)
-
-/-- The defining formula of `TauCeti.legendreMeasure`. -/
-theorem legendreMeasure_def : legendreMeasure = volume.restrict (Icc (-1) 1) := (rfl)
-
-instance : IsFiniteMeasure legendreMeasure := by
-  rw [legendreMeasure_def]
-  exact isFiniteMeasure_restrict.mpr measure_Icc_lt_top.ne
-
-/-- `legendreMeasure` is carried by `[-1, 1]`. -/
-theorem ae_mem_Icc_legendreMeasure : ∀ᵐ t ∂legendreMeasure, t ∈ Icc (-1 : ℝ) 1 := by
-  rw [legendreMeasure_def]
-  exact ae_restrict_mem measurableSet_Icc
-
-/-- Integration against `legendreMeasure` is the interval integral over `[-1, 1]`. -/
-theorem integral_legendreMeasure {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-    (f : ℝ → E) : ∫ t, f t ∂legendreMeasure = ∫ t in (-1 : ℝ)..1, f t := by
-  rw [legendreMeasure_def, intervalIntegral.integral_of_le (by norm_num),
-    integral_Icc_eq_integral_Ioc]
-
-/-! ### Nodes and weights -/
-
 /-- The `n + 1` Clenshaw–Curtis nodes, the Chebyshev points `cos (jπ/n)`, `j = 0, …, n`. For
 `n = 0` the only node is `cos 0 = 1`. -/
 def ccNode (n : ℕ) (j : Fin (n + 1)) : ℝ := Chebyshev.node n j
@@ -121,6 +97,7 @@ theorem ccNode_injective (n : ℕ) : Function.Injective (ccNode n) := fun i j h 
   exact Fin.ext <| (Chebyshev.strictAntiOn_node n).injOn (by simp [i.is_lt]) (by simp [j.is_lt]) h
 
 /-- For `n ≠ 0` the Clenshaw–Curtis nodes are symmetric about `0`. -/
+@[simp]
 theorem ccNode_rev {n : ℕ} (hn : n ≠ 0) (j : Fin (n + 1)) : ccNode n j.rev = -ccNode n j := by
   have hj : n + 1 - (j + 1) = n - j := by omega
   rw [ccNode_def, ccNode_def, Fin.val_rev, hj]
@@ -215,6 +192,7 @@ theorem ccWeight_pos (n : ℕ) (j : Fin (n + 1)) : 0 < ccWeight n j := by
   linarith
 
 /-- The Clenshaw–Curtis weights are symmetric: `w_{n-j} = w_j`. -/
+@[simp]
 theorem ccWeight_rev (n : ℕ) (j : Fin (n + 1)) : ccWeight n j.rev = ccWeight n j := by
   rcases eq_or_ne n 0 with rfl | hn
   · rw [Fin.fin_one_eq_zero j, Fin.rev_zero, Fin.last_zero]
@@ -246,15 +224,10 @@ theorem integral_eq_sum_ccWeight_mul_of_even {n : ℕ} (hn : n ≠ 0) (he : Even
     ∫ x in (-1 : ℝ)..1, q.eval x = ∑ j, ccWeight n j * q.eval (ccNode n j) := by
   -- Split off the monomial `x^{n+1}`, whose integral and rule both vanish.
   set a := q.coeff (n + 1)
-  set r := q - C a * X ^ (n + 1) with hr
-  have hrdeg : r.natDegree ≤ n := by
-    rw [natDegree_le_iff_coeff_eq_zero]
-    intro N hN
-    rw [hr, coeff_sub, coeff_C_mul_X_pow]
-    rcases (Nat.succ_le_of_lt hN).eq_or_lt with h | h
-    · rw [← h, ite_eq_left rfl, sub_self]
-    · rw [coeff_eq_zero_of_natDegree_lt (by omega), ite_eq_right (by omega), sub_zero]
-  have hq' : q = r + C a * X ^ (n + 1) := by rw [hr, sub_add_cancel]
+  set r := q.reductum (n + 1)
+  have hrdeg : r.natDegree ≤ n := Nat.lt_succ_iff.mp (q.natDegree_reductum_lt n)
+  have hq' : q = r + C a * X ^ (n + 1) := by
+    rw [C_mul_X_pow_eq_monomial, ← reductum_succ, reductum_eq_self (Nat.lt_succ_iff.mpr hq)]
   have hX : ∫ x in (-1 : ℝ)..1, x ^ (n + 1) = 0 := by
     rw [integral_pow, (he.add_one.add_one).neg_pow, one_pow, sub_self, zero_div]
   rw [hq']

@@ -78,29 +78,21 @@ theorem sum_range_ite_mul_eval_T_node_mul_eval_T_node {n : ℕ} (hn : n ≠ 0) {
     have hdiff : ((i - j : ℤ) : ℝ) * k * π / n = k * i * π / n - k * j * π / n := by
       push_cast
       ring
-    rw [T_real_node, T_real_node, hsum, hdiff, cos_add, cos_sub]
+    rw [T_real_node, T_real_node, hsum, hdiff, ← mul_add, add_comm (cos _), ← two_mul_cos_mul_cos]
     ring
   simp only [hprod, ← sum_div, sum_add_distrib, Real.sum_range_ite_mul_cos_mul_pi_div hn]
   -- Divisibility by `2n` of `i + j` and of `i - j` for `i, j ≤ n`.
-  have hi' : (i : ℤ) ≤ n := by omega
-  have hj' : (j : ℤ) ≤ n := by omega
-  have hn' : (0 : ℤ) < n := by omega
   have hplus : (2 * n : ℤ) ∣ (i + j : ℤ) ↔ i + j = 0 ∨ i + j = 2 * n := by
-    constructor
-    · rintro ⟨c, hc⟩
-      rcases lt_trichotomy c 1 with h | rfl | h
-      · left
-        nlinarith [hi', hj', hn']
-      · omega
-      · nlinarith [hi', hj', hn']
+    refine ⟨fun h ↦ ?_, ?_⟩
+    · rcases eq_or_ne (i + j) (2 * n) with h' | h'
+      · exact Or.inr h'
+      · have := Int.eq_zero_of_dvd_of_nonneg_of_lt (by omega) (by omega) h
+        omega
     · rintro (h | h) <;> [exact ⟨0, by omega⟩; exact ⟨1, by omega⟩]
   have hminus : (2 * n : ℤ) ∣ (i - j : ℤ) ↔ i = j := by
-    constructor
-    · rintro ⟨c, hc⟩
-      rcases lt_trichotomy c 0 with h | rfl | h
-      · nlinarith [hi', hj', hn']
-      · omega
-      · nlinarith [hi', hj', hn']
+    refine ⟨fun h ↦ ?_, ?_⟩
+    · have := Int.eq_zero_of_dvd_of_natAbs_lt_natAbs h (by omega)
+      omega
     · rintro rfl
       simp
   simp only [hplus, hminus]
