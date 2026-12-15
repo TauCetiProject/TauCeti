@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Probability.Distributions.Gaussian.Bivariate
 
+import TauCeti.Analysis.InnerProductSpace.PiL2
 import TauCeti.Probability.Distributions.Gaussian.Symmetry
 
 /-!
@@ -65,30 +66,6 @@ private theorem indicator_orthant_add_indicator_orthant_neg (x : EuclideanSpace 
     simp only [Fin.sum_univ_three] <;>
     simp [Fin.forall_fin_succ, h0, h1, h2, h0.not_gt, h1.not_gt, h2.not_gt]
 
-/-- The set where the `i`-th coordinate is negative and the `j`-th is positive is measurable. -/
-private theorem measurableSet_neg_pos {ι : Type*} (i j : ι) :
-    MeasurableSet {x : EuclideanSpace ℝ ι | x i < 0 ∧ 0 < x j} :=
-  (measurableSet_lt (by fun_prop : Measurable fun x : EuclideanSpace ℝ ι ↦ x i)
-    measurable_const).inter
-    (measurableSet_lt measurable_const (by fun_prop : Measurable fun x : EuclideanSpace ℝ ι ↦ x j))
-
-/-- The expected number of ordered pairs `(i, j)` of coordinates with `xᵢ < 0 < xⱼ`, under a
-centred Gaussian law with unit variances, is given by Sheppard's formula for each pair. -/
-private theorem integral_sum_indicator_neg_pos {ι : Type*} [Fintype ι] [DecidableEq ι]
-    {C : Matrix ι ι ℝ} (hC : C.PosSemidef) (hdiag : ∀ i, C i i = 1) :
-    ∫ x, ∑ i, ∑ j, {y : EuclideanSpace ℝ ι | y i < 0 ∧ 0 < y j}.indicator 1 x
-      ∂multivariateGaussian 0 C = ∑ i, ∑ j, (1 / 4 - arcsin (C i j) / (2 * π)) := by
-  have hI (i j : ι) : Integrable
-      ({y : EuclideanSpace ℝ ι | y i < 0 ∧ 0 < y j}.indicator (1 : EuclideanSpace ℝ ι → ℝ))
-      (multivariateGaussian 0 C) :=
-    (integrable_const (1 : ℝ)).indicator (measurableSet_neg_pos i j)
-  rw [integral_finsetSum _ fun i _ ↦ integrable_finsetSum _ fun j _ ↦ hI i j]
-  refine Finset.sum_congr rfl fun i _ ↦ ?_
-  rw [integral_finsetSum _ fun j _ ↦ hI i j]
-  refine Finset.sum_congr rfl fun j _ ↦ ?_
-  rw [integral_indicator_one (measurableSet_neg_pos i j),
-    measureReal_neg_pos_multivariateGaussian hC hdiag]
-
 /-- **The trivariate normal orthant probability.** If `C` is a positive semidefinite `3 × 3`
 matrix with unit diagonal, the centred normal vector with covariance `C` has all coordinates
 positive with probability `1/8 + (arcsin C₀₁ + arcsin C₀₂ + arcsin C₁₂) / (4π)`. -/
@@ -96,12 +73,10 @@ theorem measureReal_orthant_multivariateGaussian_fin_three {C : Matrix (Fin 3) (
     (hC : C.PosSemidef) (hdiag : ∀ i, C i i = 1) :
     (multivariateGaussian 0 C).real {x | ∀ i, 0 < x i} =
       1 / 8 + (arcsin (C 0 1) + arcsin (C 0 2) + arcsin (C 1 2)) / (4 * π) := by
-  have hpos : MeasurableSet {x : EuclideanSpace ℝ (Fin 3) | ∀ i, 0 < x i} := by
-    simp only [ofPred_forall]
-    exact MeasurableSet.iInter fun i ↦ measurableSet_lt measurable_const (by fun_prop)
+  have hpos : MeasurableSet {x : EuclideanSpace ℝ (Fin 3) | ∀ i, 0 < x i} :=
+    EuclideanSpace.measurableSet_setOf_forall_pos
   have hneg : MeasurableSet {x : EuclideanSpace ℝ (Fin 3) | ∀ i, x i < 0} := by
-    simp only [ofPred_forall]
-    exact MeasurableSet.iInter fun i ↦ measurableSet_lt (by fun_prop) measurable_const
+    simpa using hpos.preimage measurable_neg
   -- The law is invariant under negation, so both orthants have the same probability.
   have hsymm : (multivariateGaussian 0 C).real {x | ∀ i, x i < 0} =
       (multivariateGaussian 0 C).real {x | ∀ i, 0 < x i} := by
@@ -113,7 +88,7 @@ theorem measureReal_orthant_multivariateGaussian_fin_three {C : Matrix (Fin 3) (
     simp
   -- Almost surely no coordinate vanishes, since each coordinate has law `N(0, 1)`.
   have hae : ∀ᵐ x ∂multivariateGaussian 0 C, ∀ i, x i ≠ 0 :=
-    ae_all_iff.2 fun i ↦ ae_apply_ne_multivariateGaussian hC 0 (by simp [hdiag]) 0
+    ae_all_iff.2 fun i ↦ ae_eval_ne_multivariateGaussian hC 0 (by simp [hdiag]) 0
   -- Integrate the pointwise counting identity.
   have hint := integral_congr_ae (μ := multivariateGaussian 0 C)
     (hae.mono fun x hx ↦ indicator_orthant_add_indicator_orthant_neg x hx)
@@ -124,10 +99,11 @@ theorem measureReal_orthant_multivariateGaussian_fin_three {C : Matrix (Fin 3) (
       {y : EuclideanSpace ℝ (Fin 3) | y i < 0 ∧ 0 < y j}.indicator
         (1 : EuclideanSpace ℝ (Fin 3) → ℝ) x) (multivariateGaussian 0 C) :=
     integrable_finsetSum _ fun i _ ↦ integrable_finsetSum _ fun j _ ↦
-      hI _ (measurableSet_neg_pos i j)
+      hI _ (EuclideanSpace.measurableSet_setOf_neg_and_pos i j)
   rw [integral_add (hI _ hpos) (hI _ hneg), integral_sub (integrable_const 1) (hIsum.div_const 2),
-    integral_div, integral_sum_indicator_neg_pos hC hdiag, integral_indicator_one hpos,
-    integral_indicator_one hneg, hsymm, integral_const, probReal_univ, smul_eq_mul, mul_one] at hint
+    integral_div, integral_sum_indicator_neg_pos_multivariateGaussian hC hdiag,
+    integral_indicator_one hpos, integral_indicator_one hneg, hsymm, integral_const, probReal_univ,
+    smul_eq_mul, mul_one] at hint
   have h10 : C 1 0 = C 0 1 := hC.isHermitian.isSymm.apply 0 1
   have h20 : C 2 0 = C 0 2 := hC.isHermitian.isSymm.apply 0 2
   have h21 : C 2 1 = C 1 2 := hC.isHermitian.isSymm.apply 1 2

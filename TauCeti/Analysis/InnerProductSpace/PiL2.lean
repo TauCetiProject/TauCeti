@@ -47,6 +47,8 @@ Borel measurable structure on the scalar field.
 * `EuclideanSpace.dotProduct_ofLp_self`: the coordinate dot product of a real Euclidean vector
   with itself is its squared norm.
 * `EuclideanSpace.measurableSet_setOf_forall_pos`: the real positive orthant is measurable.
+* `EuclideanSpace.measurableSet_setOf_neg_and_pos`: the set where one real coordinate is negative
+  and another is positive is measurable.
 * `EuclideanSpace.ext_continuousLinearMap_single`: continuous linear maps on Euclidean space are
   determined by their values on the standard basis vectors.
 * `EuclideanSpace.add_sub_smul_single_apply`: the point `x + (t - xᵢ) eᵢ` is `x` with its `i`-th
@@ -185,6 +187,14 @@ theorem measurableSet_setOf_forall_pos {ι : Type*} [Finite ι] :
   rw [Set.ofPred_forall]
   exact MeasurableSet.iInter fun i ↦
     measurableSet_lt (measurable_const (a := (0 : ℝ))) (by fun_prop)
+
+/-- The set of real Euclidean vectors whose `i`-th coordinate is negative and whose `j`-th
+coordinate is positive is measurable. -/
+theorem measurableSet_setOf_neg_and_pos {ι : Type*} (i j : ι) :
+    MeasurableSet {x : EuclideanSpace ℝ ι | x i < 0 ∧ 0 < x j} :=
+  (measurableSet_lt (by fun_prop : Measurable fun x : EuclideanSpace ℝ ι ↦ x i)
+    measurable_const).inter
+    (measurableSet_lt measurable_const (by fun_prop : Measurable fun x : EuclideanSpace ℝ ι ↦ x j))
 
 /-- A quadratic form `∑ i, w i * x i ^ 2` that is diagonal in the coordinates of real Euclidean
 space is positive definite exactly when all of its weights are positive. This is
