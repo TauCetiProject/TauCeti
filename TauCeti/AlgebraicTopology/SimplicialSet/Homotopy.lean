@@ -302,12 +302,6 @@ lemma lift_const_comp_opIso_inv (X : SSet.{w}) (i : Fin 2) :
     ext j
     fin_cases i <;> rfl
 
-/-- A simplex in a product is the pairing of the two representing maps. -/
-lemma exists_yonedaEquiv_lift_eq {U V : SSet.{w}} {d : ℕ} (x : (U ⊗ V) _⦋d⦌) :
-    ∃ (a : Δ[d] ⟶ U) (b : Δ[d] ⟶ V), yonedaEquiv (lift a b) = x := by
-  obtain ⟨g, rfl⟩ := yonedaEquiv.surjective x
-  exact ⟨g ≫ fst _ _, g ≫ snd _ _, by simp⟩
-
 end SSet
 
 namespace SSet.Homotopy

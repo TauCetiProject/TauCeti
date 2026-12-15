@@ -532,4 +532,10 @@ lemma boundary.edgeZero_val (n : ℕ) :
     (boundary.edgeZero.{u} n).val = stdSimplex.const (n + 1) 0 _ :=
   stdSimplex.ext _ _ fun _ ↦ rfl
 
+/-- A simplex in a product is the pairing of the two representing maps. -/
+lemma exists_yonedaEquiv_lift_eq {U V : SSet.{u}} {d : ℕ} (x : (U ⊗ V) _⦋d⦌) :
+    ∃ (a : Δ[d] ⟶ U) (b : Δ[d] ⟶ V), yonedaEquiv (lift a b) = x := by
+  obtain ⟨g, rfl⟩ := yonedaEquiv.surjective x
+  exact ⟨g ≫ fst _ _, g ≫ snd _ _, by simp⟩
+
 end SSet
