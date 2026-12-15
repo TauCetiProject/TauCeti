@@ -42,9 +42,10 @@ between the fixed finite-dimensional spaces `X₀` and `Y₀`
 (`ContinuousLinearMap.FredholmPackage.triangularCodomainEquiv_comp`). The coordinate changes, their
 inverses and the Schur complement all depend continuously on `T` in the operator norm. Hence the
 kernel and cokernel of `T` are those of the finite-dimensional map `S(T)`
-(`ContinuousLinearMap.FredholmPackage.kerEquivSchurComplement`,
-`ContinuousLinearMap.FredholmPackage.cokerEquivSchurComplement`), `T` is Fredholm, and its index is
-`dim X₀ - dim Y₀ = ind T₀` (`ContinuousLinearMap.FredholmPackage.index_eq_finrank_sub_finrank`).
+(`ContinuousLinearMap.FredholmPackage.kerEquivKerSchurComplement`,
+`ContinuousLinearMap.FredholmPackage.cokerEquivCokerSchurComplement`), `T` is Fredholm, and its
+index is `dim X₀ - dim Y₀ = ind T₀`
+(`ContinuousLinearMap.FredholmPackage.index_eq_finrank_sub_finrank`).
 This recovers the openness of the Fredholm operators and the local constancy of the index with an
 explicit continuous model: all the variation of the kernel and cokernel near `T₀` takes place in
 the matrix `S(T)` between two fixed finite-dimensional spaces.
@@ -62,9 +63,9 @@ so for it the reduced operator is `S(T) : ker T₀ → ker T₀†`.
 * `ContinuousLinearMap.FredholmPackage.schurComplement`: the Schur complement `D - C A⁻¹ B`.
 * `ContinuousLinearMap.FredholmPackage.triangularDomainEquiv`,
   `ContinuousLinearMap.FredholmPackage.triangularCodomainEquiv`: the triangular coordinate changes.
-* `ContinuousLinearMap.FredholmPackage.kerEquivSchurComplement`,
-  `ContinuousLinearMap.FredholmPackage.cokerEquivSchurComplement`: the kernel and cokernel of `T`
-  as those of its Schur complement.
+* `ContinuousLinearMap.FredholmPackage.kerEquivKerSchurComplement`,
+  `ContinuousLinearMap.FredholmPackage.cokerEquivCokerSchurComplement`: the kernel and cokernel of
+  `T` as those of its Schur complement.
 
 ## Main results
 
@@ -399,9 +400,10 @@ private theorem toLinearMap_prodEquivOfIsTopCompl_symm_comp_eq
 
 /-- Where `A(T)` is invertible, the kernel of `T` is the kernel of its Schur complement
 `S(T) = D - C A⁻¹ B`, through the projection `x ↦ x₀` onto `X₀` along `X₁`
-(`ContinuousLinearMap.FredholmPackage.coe_kerEquivSchurComplement_apply`), with inverse
-`z ↦ z - A⁻¹ B z` (`ContinuousLinearMap.FredholmPackage.coe_kerEquivSchurComplement_symm_apply`). -/
-noncomputable def kerEquivSchurComplement (hT : (pkg.block₁₁ T).IsInvertible) :
+(`ContinuousLinearMap.FredholmPackage.coe_kerEquivKerSchurComplement_apply`), with inverse
+`z ↦ z - A⁻¹ B z`
+(`ContinuousLinearMap.FredholmPackage.coe_kerEquivKerSchurComplement_symm_apply`). -/
+noncomputable def kerEquivKerSchurComplement (hT : (pkg.block₁₁ T).IsInvertible) :
     (T : E →ₗ[𝕜] F).ker ≃ₗ[𝕜] (pkg.schurComplement T : pkg.decDom.X₀ →ₗ[𝕜] pkg.decCodom.X₀).ker :=
   (LinearMap.kerEquivOfComp _ _
       (pkg.toLinearMap_prodEquivOfIsTopCompl_symm_comp_eq _
@@ -410,23 +412,23 @@ noncomputable def kerEquivSchurComplement (hT : (pkg.block₁₁ T).IsInvertible
       rw [pkg.schurComplement_eq _ hT.coe_toContinuousLinearEquiv]
 
 @[simp]
-theorem coe_kerEquivSchurComplement_apply (hT : (pkg.block₁₁ T).IsInvertible)
+theorem coe_kerEquivKerSchurComplement_apply (hT : (pkg.block₁₁ T).IsInvertible)
     (x : (T : E →ₗ[𝕜] F).ker) :
-    (pkg.kerEquivSchurComplement hT x : pkg.decDom.X₀) =
+    (pkg.kerEquivKerSchurComplement hT x : pkg.decDom.X₀) =
       pkg.decDom.X₀.projectionOntoL pkg.decDom.X₁ pkg.decDom.isTopCompl.symm x := by
-  simp only [kerEquivSchurComplement, LinearEquiv.trans_apply, LinearEquiv.coe_ofEq_apply,
+  simp only [kerEquivKerSchurComplement, LinearEquiv.trans_apply, LinearEquiv.coe_ofEq_apply,
     LinearMap.coe_kerEquivOfComp_apply, ContinuousLinearEquiv.coe_kerCoprodProdCoprodEquiv_apply]
   simp
 
 @[simp]
-theorem coe_kerEquivSchurComplement_symm_apply (hT : (pkg.block₁₁ T).IsInvertible)
+theorem coe_kerEquivKerSchurComplement_symm_apply (hT : (pkg.block₁₁ T).IsInvertible)
     (z : (pkg.schurComplement T : pkg.decDom.X₀ →ₗ[𝕜] pkg.decCodom.X₀).ker) :
-    ((pkg.kerEquivSchurComplement hT).symm z : E) =
+    ((pkg.kerEquivKerSchurComplement hT).symm z : E) =
       ((-(pkg.block₁₁ T).inverse (pkg.block₁₀ T z) : pkg.decDom.X₁) : E) + (z : E) := by
-  set w := (pkg.kerEquivSchurComplement hT).symm z
+  set w := (pkg.kerEquivKerSchurComplement hT).symm z
   -- The `X₀`-component of `w` is `z`, and `T w = 0` forces its `X₁`-component to be `-A⁻¹ B z`.
   have h₀ : pkg.decDom.X₀.projectionOntoL pkg.decDom.X₁ pkg.decDom.isTopCompl.symm w = z := by
-    rw [← coe_kerEquivSchurComplement_apply pkg hT, LinearEquiv.apply_symm_apply]
+    rw [← coe_kerEquivKerSchurComplement_apply pkg hT, LinearEquiv.apply_symm_apply]
   have h₁ : pkg.block₁₁ T (pkg.decDom.proj w) + pkg.block₁₀ T (z : pkg.decDom.X₀) = 0 := by
     have h := congr(($(pkg.prodEquivOfIsTopCompl_symm_comp_eq T) w).1)
     simp only [coe_comp, ContinuousLinearEquiv.coe_coe, Function.comp_apply,
@@ -440,8 +442,8 @@ theorem coe_kerEquivSchurComplement_symm_apply (hT : (pkg.block₁₁ T).IsInver
 
 /-- Where `A(T)` is invertible, the cokernel of `T` is the cokernel of its Schur complement
 `S(T) = D - C A⁻¹ B`, through `[y] ↦ [y₀ - C A⁻¹ y₁]`
-(`ContinuousLinearMap.FredholmPackage.cokerEquivSchurComplement_mk`). -/
-noncomputable def cokerEquivSchurComplement (hT : (pkg.block₁₁ T).IsInvertible) :
+(`ContinuousLinearMap.FredholmPackage.cokerEquivCokerSchurComplement_mk`). -/
+noncomputable def cokerEquivCokerSchurComplement (hT : (pkg.block₁₁ T).IsInvertible) :
     (F ⧸ (T : E →ₗ[𝕜] F).range) ≃ₗ[𝕜]
       pkg.decCodom.X₀ ⧸ (pkg.schurComplement T : pkg.decDom.X₀ →ₗ[𝕜] pkg.decCodom.X₀).range :=
   (LinearMap.cokerEquivOfComp _ _
@@ -451,20 +453,20 @@ noncomputable def cokerEquivSchurComplement (hT : (pkg.block₁₁ T).IsInvertib
       Submodule.quotEquivOfEq _ _ <| by rw [pkg.schurComplement_eq _ hT.coe_toContinuousLinearEquiv]
 
 @[simp]
-theorem cokerEquivSchurComplement_mk (hT : (pkg.block₁₁ T).IsInvertible) (y : F) :
-    pkg.cokerEquivSchurComplement hT (Submodule.Quotient.mk y) =
+theorem cokerEquivCokerSchurComplement_mk (hT : (pkg.block₁₁ T).IsInvertible) (y : F) :
+    pkg.cokerEquivCokerSchurComplement hT (Submodule.Quotient.mk y) =
       Submodule.Quotient.mk
         (pkg.decCodom.X₀.projectionOntoL pkg.decCodom.X₁ pkg.decCodom.isTopCompl.symm y -
           pkg.block₀₁ T ((pkg.block₁₁ T).inverse (pkg.decCodom.proj y))) := by
-  simp only [cokerEquivSchurComplement, LinearEquiv.trans_apply, LinearMap.cokerEquivOfComp_mk,
+  simp only [cokerEquivCokerSchurComplement, LinearEquiv.trans_apply, LinearMap.cokerEquivOfComp_mk,
     ContinuousLinearEquiv.cokerCoprodProdCoprodEquiv_mk]
   simp
 
 /-- Where `A(T)` is invertible, `T` has the index of its Schur complement. -/
 theorem index_eq_index_schurComplement (hT : (pkg.block₁₁ T).IsInvertible) :
     T.index = (pkg.schurComplement T).index := by
-  rw [index_eq_finrank_sub, index_eq_finrank_sub, (pkg.kerEquivSchurComplement hT).finrank_eq,
-    (pkg.cokerEquivSchurComplement hT).finrank_eq]
+  rw [index_eq_finrank_sub, index_eq_finrank_sub, (pkg.kerEquivKerSchurComplement hT).finrank_eq,
+    (pkg.cokerEquivCokerSchurComplement hT).finrank_eq]
 
 /-- Where `A(T)` is invertible, the index of `T` is `dim X₀ - dim Y₀`, the index of `T₀`. -/
 theorem index_eq_finrank_sub_finrank (hT : (pkg.block₁₁ T).IsInvertible) :
