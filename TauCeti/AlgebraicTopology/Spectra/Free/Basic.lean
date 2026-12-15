@@ -336,15 +336,11 @@ lemma freeDesc_hom {n : ℕ} {K : PointedSSet.{0}} (E : SymmetricSpectrum)
     (freeDesc E f).hom = SymmetricSequence.sphere ◁
       ((SymmetricSequence.freeEvaluationAdjunction n).homEquiv K E.X).symm f ≫
         γ[SymmetricSequence.sphere, E.X] := by
-  have h := congrFun (congrFun (Adjunction.comp_homEquiv
-    (SymmetricSequence.freeEvaluationAdjunction n)
-    (freeModAdjunction SymmetricSequence.sphere)) K) E
-  refine (congrArg (fun e ↦ (Equiv.symm e f).hom) h).trans ?_
-  let g := ((SymmetricSequence.freeEvaluationAdjunction n).homEquiv K E.X).symm f
-  refine (congrArg (fun e ↦ (Equiv.symm e g).hom)
-    (freeModAdjunction_homEquiv SymmetricSequence.sphere _ E)).trans ?_
-  exact (congrArg Mod.Hom.hom (freeModHomEquiv_symm_apply _ _ E g)).trans
-    (freeModDesc_hom _ E g)
+  -- The composite adjunction uses the underlying sequence of the spectrum by reduction.
+  erw [freeDesc, freeEvaluationAdjunction, Adjunction.comp_homEquiv,
+    Equiv.symm_trans_apply, freeModAdjunction_homEquiv,
+    freeModHomEquiv_symm_apply, freeModDesc_hom]
+  rfl
 
 /-- The inverse adjunction bijection extends a map from the generating level. -/
 @[simp]

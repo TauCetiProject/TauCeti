@@ -51,6 +51,14 @@ noncomputable def tensorFreeShuffleι (X : SymmetricSequence.{0}) (K : PointedSS
   X.functor.obj (mk S.card) ◁ (freeι n K ≫ ((free n).obj K).functor.map σ) ≫
     (DayFunctor.shuffleCofan X ((free n).obj K) (mk m)).inj S
 
+/-- The shuffle injection first acts on the generator and then includes the cofan leg. -/
+lemma tensorFreeShuffleι_def (X : SymmetricSequence.{0}) (K : PointedSSet.{0})
+    {n m : ℕ} (S : Finset (Fin m)) (σ : mk n ⟶ mk Sᶜ.card) :
+    tensorFreeShuffleι X K S σ =
+      X.functor.obj (mk S.card) ◁ (freeι n K ≫ ((free n).obj K).functor.map σ) ≫
+        (DayFunctor.shuffleCofan X ((free n).obj K) (mk m)).inj S :=
+  (rfl)
+
 /-- The shuffle summands with their individual generator coordinates give a coproduct
 presentation of `X ⊗ Gₙ K` in level `m`. -/
 noncomputable def isColimitTensorFreeShuffle (X : SymmetricSequence.{0}) (K : PointedSSet.{0})
@@ -86,13 +94,13 @@ lemma tensorFreeShuffleι_comp_whiskerLeft (X : SymmetricSequence.{0}) {Y : Symm
   -- `DayFunctor.shuffleCofan_pt`, and the legs compute by `DayFunctor.shuffleCofan_inj`.
   have leg : (DayFunctor.shuffleCofan X ((free n).obj K) (mk m)).inj S ≫
       (X ◁ g).natTrans.app (mk m) = X.functor.obj (mk S.card) ◁ g.natTrans.app (mk Sᶜ.card) ≫
-        (DayFunctor.shuffleCofan X Y (mk m)).inj S := h
-  unfold tensorFreeShuffleι
-  refine (Category.assoc _ _ _).trans ?_
-  refine (congrArg (_ ≫ ·) leg).trans ?_
-  refine (whiskerLeft_comp_assoc _ _ _ _).symm.trans ?_
-  refine congrArg (· ≫ _) ?_
-  rw [Category.assoc, NatTrans.naturality]
+        (DayFunctor.shuffleCofan X Y (mk m)).inj S := by
+    erw [DayFunctor.shuffleCofan_inj, DayFunctor.shuffleCofan_inj]
+    exact h
+  -- The shuffle cofan point reduces to the corresponding Day convolution level.
+  erw [tensorFreeShuffleι_def, Category.assoc, leg, ← whiskerLeft_comp_assoc,
+    Category.assoc, NatTrans.naturality]
+  rfl
 
 /-- A bijection of output coordinates permutes the shuffle summands of the convolution with
 a free sequence. Its left block acts on the symmetric sequence and its right block transports
@@ -103,12 +111,9 @@ lemma tensorFreeShuffleι_comp_map (X : SymmetricSequence.{0}) (K : PointedSSet.
     tensorFreeShuffleι X K S σ ≫ (X ⊗ (free n).obj K).functor.map τ =
       X.functor.map (blockLeft (shuffle S ≫ τ)) ▷ K ≫
         tensorFreeShuffleι X K (blockImage (shuffle S ≫ τ)) (σ ≫ blockRight (shuffle S ≫ τ)) := by
-  unfold tensorFreeShuffleι
-  refine (Category.assoc _ _ _).trans ?_
-  -- First transport the cofan leg, then check the remaining equality inside the
-  -- selected summand, before composing with its injection into the Day level.
-  refine (congrArg (_ ≫ ·) (DayFunctor.shuffleCofan_inj_comp_map X ((free n).obj K) S τ)).trans ?_
-  refine (Category.assoc _ _ _).symm.trans ?_
+  -- The shuffle cofan point reduces to the corresponding Day convolution level.
+  erw [tensorFreeShuffleι_def, tensorFreeShuffleι_def, Category.assoc,
+    DayFunctor.shuffleCofan_inj_comp_map, ← Category.assoc]
   refine Eq.trans ?_ (Category.assoc _ _ _)
   refine congrArg (· ≫ _) ?_
   rw [MonoidalCategory.tensorHom_def, ← Category.assoc, whisker_exchange, Category.assoc,
@@ -160,14 +165,15 @@ injection. On its complement it acts by the corresponding left block. -/
 @[reassoc]
 lemma ι_tensorFreeLevelIso_hom_map (X : SymmetricSequence.{0}) (K : PointedSSet.{0})
     {n m l : ℕ} (f : Fin n ↪ Fin m) (τ : mk m ⟶ mk l) :
-    let p := (complementEmbeddingEquiv n m).symm f
-    let a := shuffle p.1 ≫ τ
     Sigma.ι (fun _ : Fin n ↪ Fin m ↦ X.functor.obj (mk (m - n)) ⊗ K) f ≫
         (tensorFreeLevelIso X K n m).hom ≫ (X ⊗ (free n).obj K).functor.map τ =
-      eqToHom (by dsimp only; rw [card_complementEmbeddingEquiv_symm_fst]) ≫
-        X.functor.map (blockLeft a) ▷ K ≫
+      eqToHom (by rw [card_complementEmbeddingEquiv_symm_fst]) ≫
+        X.functor.map (blockLeft (shuffle ((complementEmbeddingEquiv n m).symm f).1 ≫ τ)) ▷ K ≫
           eqToHom (congrArg (fun r ↦ X.functor.obj (mk r) ⊗ K)
-            (card_eq_sub_of_compl_bijection (blockImage a) (p.2 ≫ blockRight a))) ≫
+            (card_eq_sub_of_compl_bijection
+              (blockImage (shuffle ((complementEmbeddingEquiv n m).symm f).1 ≫ τ))
+              (((complementEmbeddingEquiv n m).symm f).2 ≫
+                blockRight (shuffle ((complementEmbeddingEquiv n m).symm f).1 ≫ τ)))) ≫
             Sigma.ι (fun _ : Fin n ↪ Fin l ↦ X.functor.obj (mk (l - n)) ⊗ K)
               (f.trans τ.toEquiv.toEmbedding) ≫ (tensorFreeLevelIso X K n l).hom := by
   let p := (complementEmbeddingEquiv n m).symm f
@@ -177,8 +183,7 @@ lemma ι_tensorFreeLevelIso_hom_map (X : SymmetricSequence.{0}) (K : PointedSSet
     apply (complementEmbeddingEquiv n l).injective
     rw [Equiv.apply_symm_apply, complementEmbeddingEquiv_apply]
     dsimp only [a, p]
-    rw [complementEmbedding_blockRight, complementEmbeddingEquiv_symm_snd]
-  dsimp only
+    rw [complementEmbedding_blockRight, complementEmbedding_complementEmbeddingEquiv_symm]
   rw [ι_tensorFreeLevelIso_hom_assoc, tensorFreeShuffleι_comp_map, tensorFreeShuffleι_eq X K _ _ hp]
 
 /-- If the generator and monoidal comparison are invertible, a free summand maps

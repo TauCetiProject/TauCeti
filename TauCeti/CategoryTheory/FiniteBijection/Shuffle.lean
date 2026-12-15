@@ -292,8 +292,8 @@ noncomputable def complementEmbeddingEquiv (n m : ℕ) :
       refine ⟨⟨S, ⟨(Equiv.ofBijective u hu).trans e.toEquiv.symm⟩⟩, ?_⟩
       refine Function.Embedding.ext fun i ↦ ?_
       -- The complement is enumerated by the order isomorphism underlying orderEmbOfFin.
-      change (e (e.symm (u i))).val = f i
-      rw [OrderIso.apply_symm_apply])
+      rw [complementEmbedding_apply, ← Finset.coe_orderIsoOfFin_apply]
+      exact congrArg Subtype.val (e.apply_symm_apply (u i)))
 
 @[simp]
 lemma complementEmbeddingEquiv_apply (n m : ℕ) (p : Σ S : Finset (Fin m), mk n ⟶ mk Sᶜ.card) :
@@ -302,7 +302,7 @@ lemma complementEmbeddingEquiv_apply (n m : ℕ) (p : Σ S : Finset (Fin m), mk 
 
 /-- The bijection on the complementary block recovers the injection. -/
 @[simp]
-lemma complementEmbeddingEquiv_symm_snd {n m : ℕ} (f : Fin n ↪ Fin m) :
+lemma complementEmbedding_complementEmbeddingEquiv_symm {n m : ℕ} (f : Fin n ↪ Fin m) :
     complementEmbedding _ ((complementEmbeddingEquiv n m).symm f).2 = f :=
   (complementEmbeddingEquiv n m).apply_symm_apply f
 
