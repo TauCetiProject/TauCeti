@@ -73,7 +73,7 @@ theorem dyckArea_zero_one : DyckArea (fun i : Fin 2 ↦ i) := by
   constructor
   · intro i
     exact le_rfl
-  · intro i j hij
+  · intro i j _hij
     omega
 
 /-- The sequence `[0, 0, 2]` satisfies every row bound but fails the adjacent-row bound. -/
