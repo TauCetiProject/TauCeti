@@ -131,6 +131,7 @@ theorem gaussianIsoperimetricProfile_one_sub (u : ℝ) :
 
 /-- The half-line `(-∞, c)` has `I(γ(-∞, c)) = φ(c)`: its Gaussian perimeter is the value of `I`
 at its Gaussian measure. -/
+@[simp]
 theorem gaussianIsoperimetricProfile_measureReal_Iio (c : ℝ) :
     gaussianIsoperimetricProfile ((gaussianReal 0 1).real (Iio c)) = gaussianPDFReal 0 1 c := by
   have := nullSingletonClass_gaussianReal (μ := 0) (v := 1) one_ne_zero
@@ -138,6 +139,7 @@ theorem gaussianIsoperimetricProfile_measureReal_Iio (c : ℝ) :
 
 /-- The half-line `(c, ∞)` has `I(γ(c, ∞)) = φ(c)`: its Gaussian perimeter is the value of `I` at
 its Gaussian measure. -/
+@[simp]
 theorem gaussianIsoperimetricProfile_measureReal_Ioi (c : ℝ) :
     gaussianIsoperimetricProfile ((gaussianReal 0 1).real (Ioi c)) = gaussianPDFReal 0 1 c := by
   rw [measureReal_Ioi_gaussianReal_eq_cdf 0 one_ne_zero]
