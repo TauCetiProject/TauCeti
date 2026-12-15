@@ -49,7 +49,6 @@ or `1`.
 
 * `TauCeti.rootsA`, `TauCeti.rootsD`, `TauCeti.rootsE8`: the coordinate root systems.
 * `TauCeti.mem_rootsD_iff`: `Dₙ` consists of the integral vectors of squared length two.
-* `TauCeti.single_sub_single_dotProduct`: the dot product of `e_a - e_b` and `e_c - e_d`.
 * `TauCeti.mem_rootsA_iff_mem_rootsD`: `Aₙ` consists of the vectors of `Dₙ₊₁` with coordinate sum
   zero.
 * `TauCeti.mem_rootsE8_iff`: `E₈` consists of the vectors of `D₈⁺` of squared length two.
@@ -220,15 +219,6 @@ variable {n : ℕ} {v w r : Fin (n + 1) → ℚ}
 /-- Membership in `Aₙ`, unfolded. -/
 theorem mem_rootsA : v ∈ rootsA n ↔ ∃ i j, i ≠ j ∧ v = Pi.single i 1 - Pi.single j 1 :=
   Iff.rfl
-
-/-- The dot product of `e_a - e_b` and `e_c - e_d` is `[a = c] - [a = d] - [b = c] + [b = d]`. -/
-theorem single_sub_single_dotProduct {ι R : Type*} [Fintype ι] [DecidableEq ι] [NonAssocRing R]
-    (a b c d : ι) :
-    (Pi.single a 1 - Pi.single b 1 : ι → R) ⬝ᵥ (Pi.single c 1 - Pi.single d 1) =
-      (if a = c then 1 else 0) - (if a = d then 1 else 0) - (if b = c then 1 else 0) +
-        (if b = d then 1 else 0) := by
-  simp only [sub_dotProduct, dotProduct_sub, single_dotProduct, Pi.single_apply, one_mul]
-  abel
 
 /-- **`Aₙ` consists of the vectors of `Dₙ₊₁` with coordinate sum zero.** -/
 theorem mem_rootsA_iff_mem_rootsD : v ∈ rootsA n ↔ v ∈ rootsD (n + 1) ∧ ∑ i, v i = 0 := by
