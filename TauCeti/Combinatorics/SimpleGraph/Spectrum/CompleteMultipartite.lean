@@ -149,9 +149,11 @@ theorem adjSpectrum_completeBipartiteGraph [Nonempty V] [Nonempty W] :
 /-- The adjacency matrix `J - I` of the complete graph on `n` vertices is `(n - 1) P - (I - P)`,
 for the averaging matrix `P = J / n`. -/
 theorem adjMatrix_top_eq_averaging {K ι : Type*} [Field K] [CharZero K] [Fintype ι]
-    [DecidableEq ι] [Nonempty ι] :
+    [DecidableEq ι] :
     (⊤ : SimpleGraph ι).adjMatrix K =
       ((Fintype.card ι : K) - 1) • averaging K ι + (-1 : K) • (1 - averaging K ι) := by
+  cases isEmpty_or_nonempty ι
+  · exact Subsingleton.elim _ _
   have hn : (Fintype.card ι : K) ≠ 0 := Nat.cast_ne_zero.2 Fintype.card_ne_zero
   ext i j
   by_cases h : i = j <;> simp [h, sub_mul, hn]
