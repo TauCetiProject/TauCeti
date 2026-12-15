@@ -36,7 +36,7 @@ exactly when `v ∈ S i`.
 ## Main definitions
 
 * `TauCeti.setSystemDisc S`: the discrepancy of a family of finite sets `S : ι → Finset V`.
-* `TauCeti.incidenceMatrix S` is the `0/1` matrix with one row per set and one column per point.
+* `TauCeti.incidenceMatrix S`: the `0/1` matrix with one row per set and one column per point.
 
 ## Main results
 
@@ -46,6 +46,8 @@ exactly when `v ∈ S i`.
 * `TauCeti.setSystemDisc_le_iff`, `TauCeti.le_setSystemDisc_iff`: upper and lower bounds in terms
   of colourings and imbalances.
 * `TauCeti.setSystemDisc_of_isEmpty`: the empty family has discrepancy `0`.
+* `TauCeti.incidenceMatrix_def`: the incidence matrix is the design incidence matrix
+  `TauCeti.Design.incMatrix` of the membership relation.
 * `TauCeti.setSystemDisc_eq_discrepancy`: the discrepancy of a family is that of its incidence
   matrix.
 
@@ -118,11 +120,16 @@ columns. -/
 def incidenceMatrix (S : ι → Finset V) : Matrix ι V ℝ :=
   Design.incMatrix ℝ fun i v ↦ v ∈ S i
 
+/-- The incidence matrix of a family of finite sets is the design incidence matrix
+`Design.incMatrix` of its membership relation, so results on `Design.incMatrix` apply to it. -/
+theorem incidenceMatrix_def (S : ι → Finset V) :
+    incidenceMatrix S = Design.incMatrix ℝ (fun i v ↦ v ∈ S i) := (rfl)
+
 /-- An entry of the incidence matrix records membership in the corresponding set. -/
 @[simp]
 theorem incidenceMatrix_apply (S : ι → Finset V) (i : ι) (v : V) :
     incidenceMatrix S i v = if v ∈ S i then 1 else 0 := by
-  simp only [incidenceMatrix, Design.incMatrix_apply]
+  rw [incidenceMatrix_def, Design.incMatrix_apply]
 
 variable [Fintype V]
 
