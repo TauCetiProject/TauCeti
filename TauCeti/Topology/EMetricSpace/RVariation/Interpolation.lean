@@ -119,7 +119,7 @@ theorem tendsto_rEVariationOn_sub_of_tendstoUniformlyOn {p q : ℝ≥0} (hp : 1 
   have : NeBot l := ⟨hl⟩
   have hp0 : 0 < p := zero_lt_one.trans_le hp
   have hg : rEVariationOn (p : ℝ≥0∞) g s ≤ C :=
-    rEVariationOn_le_of_tendsto (by exact_mod_cast hp0.ne') ENNReal.coe_ne_top
+    rEVariationOn_le_of_tendsto (by exact_mod_cast hp0.ne')
       (fun x hx ↦ hlim.tendsto_at hx) hbound
   apply tendsto_rEVariationOn_sub_of_bounded hp0 hpq (C := C + C) (by finiteness) _ hlim
   filter_upwards [hbound] with i hi

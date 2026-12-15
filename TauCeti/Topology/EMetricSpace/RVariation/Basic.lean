@@ -9,6 +9,7 @@ public import Mathlib.Analysis.SpecialFunctions.Pow.NNReal
 public import Mathlib.Topology.EMetricSpace.BoundedVariation
 public import Mathlib.Topology.MetricSpace.Holder
 public import Mathlib.Analysis.Normed.Group.AddTorsor
+public import Mathlib.Analysis.Normed.MulAction
 
 import Mathlib.Analysis.MeanInequalitiesPow
 import Mathlib.Analysis.MeanInequalities
@@ -59,9 +60,14 @@ The definition, its name and the antitonicity in `r` follow Mathlib PR #38055
   total variation.
 * `TauCeti.rEVariationOn_inv_le_of_holderOnWith`: an `α`-Hölder path with constant `C` on
   `[a, b]`, `α > 0`, has `1/α`-variation at most `C (b - a) ^ α`.
+* `TauCeti.rEVariationOn.edist_le`: for `r ≠ 0`, the distance between two values of `f` on `s` is at
+  most the `r`-variation of `f` on `s`.
 * `TauCeti.rEVariationOn_le_of_tendsto`: a common variation bound passes to pointwise limits.
 * `TauCeti.rEVariationOn.sub_le`: for finite `p ≥ 1`, the `p`-variation of a difference is
   bounded by the sum of the two variations.
+* `TauCeti.rEVariationOn_const_smul`: for `r ≠ 0`, the `r`-variation is absolutely homogeneous.
+* `TauCeti.rEVariationOn.edist_le_edist_add`: for `r ≠ 0`, two paths are uniformly close on `s` when
+  they are close at one point of `s` and the `r`-variation of their difference on `s` is small.
 
 ## Implementation notes
 
@@ -190,13 +196,35 @@ open Set
 open Filter Topology
 open scoped NNReal
 
-/-- A bound on variation passes to a pointwise limit. In particular, bounded families of
-paths cannot acquire larger variation in the limit. -/
+/-- For `r ≠ 0`, the distance between two values of `f` on `s` is at most the `r`-variation of `f`
+on `s`. -/
+theorem rEVariationOn.edist_le {α E : Type*} [LinearOrder α] [PseudoEMetricSpace E] {r : ℝ≥0∞}
+    (hr : r ≠ 0) (f : α → E) {s : Set α} {x y : α} (hx : x ∈ s) (hy : y ∈ s) :
+    edist (f x) (f y) ≤ rEVariationOn r f s := by
+  rcases eq_or_ne r ⊤ with rfl | hr'
+  · rw [rEVariationOn_top]
+    exact le_iSup_of_le (⟨x, hx⟩, ⟨y, hy⟩) le_rfl
+  wlog hxy : y ≤ x generalizing x y
+  · rw [edist_comm]
+    exact this hy hx (le_of_not_ge hxy)
+  have hr0 : r.toReal ≠ 0 := (ENNReal.toReal_pos hr hr').ne'
+  -- The sequence `y, x, x, …` has one nonzero increment.
+  have h := rEVariationOn.sum_le hr hr' f 1 (u := fun i ↦ if i = 0 then y else x)
+    (fun i j hij ↦ by dsimp only; split_ifs <;> first | exact le_rfl | exact hxy | omega)
+    (fun i ↦ by split_ifs <;> assumption)
+  simpa [ENNReal.rpow_rpow_inv hr0] using h
+
+/-- For `r ≠ 0`, a bound on variation passes to a pointwise limit. In particular, bounded families
+of paths cannot acquire larger variation in the limit. -/
 theorem rEVariationOn_le_of_tendsto {α E ι : Type*} [LinearOrder α] [PseudoEMetricSpace E]
-    {l : Filter ι} [NeBot l] {r : ℝ≥0∞} (hr : r ≠ 0) (hr' : r ≠ ⊤)
+    {l : Filter ι} [NeBot l] {r : ℝ≥0∞} (hr : r ≠ 0)
     {f : ι → α → E} {g : α → E} {s : Set α} {C : ℝ≥0∞}
     (hlim : ∀ x ∈ s, Tendsto (fun i ↦ f i x) l (𝓝 (g x)))
     (hbound : ∀ᶠ i in l, rEVariationOn r (f i) s ≤ C) : rEVariationOn r g s ≤ C := by
+  rcases eq_or_ne r ⊤ with rfl | hr'
+  · rw [rEVariationOn_top]
+    exact iSup_le fun j ↦ le_of_tendsto ((hlim _ j.1.property).edist (hlim _ j.2.property))
+      (hbound.mono fun i hi ↦ (rEVariationOn.edist_le hr _ j.1.property j.2.property).trans hi)
   rw [rEVariationOn_le_iff hr hr']
   intro n u hu hus
   have hsum := tendsto_finsetSum (Finset.range n) fun j _ ↦
@@ -230,6 +258,33 @@ theorem rEVariationOn.sub_le {α E : Type*} [LinearOrder α] [SeminormedAddCommG
         (fun i ↦ edist (g (u (i + 1))) (g (u i))) hp'
     _ ≤ _ := add_le_add (rEVariationOn.sum_le hr ENNReal.coe_ne_top f n hu hus)
       (rEVariationOn.sum_le hr ENNReal.coe_ne_top g n hu hus)
+
+/-- For `r ≠ 0` the `r`-variation is absolutely homogeneous: `V_r(c f; s) = ‖c‖ V_r(f; s)`. -/
+theorem rEVariationOn_const_smul {α E 𝕜 : Type*} [LinearOrder α] [SeminormedAddCommGroup E]
+    [SeminormedRing 𝕜] [Module 𝕜 E] [NormSMulClass 𝕜 E] {r : ℝ≥0∞} (hr : r ≠ 0) (c : 𝕜)
+    (f : α → E) (s : Set α) :
+    rEVariationOn r (fun x ↦ c • f x) s = ‖c‖₊ * rEVariationOn r f s := by
+  rcases eq_or_ne r ⊤ with rfl | hr'
+  · simp only [rEVariationOn_top, edist_smul₀, ENNReal.smul_def, smul_eq_mul, ENNReal.mul_iSup]
+  have hr0 : 0 < r.toReal := ENNReal.toReal_pos hr hr'
+  simp only [rEVariationOn_of_ne_zero_of_ne_top hr hr', edist_smul₀, ENNReal.smul_def,
+    smul_eq_mul, ENNReal.mul_iSup]
+  refine iSup_congr fun p ↦ ?_
+  simp_rw [ENNReal.mul_rpow_of_nonneg _ _ hr0.le, ← Finset.mul_sum]
+  rw [ENNReal.mul_rpow_of_nonneg _ _ (inv_nonneg.2 hr0.le), ENNReal.rpow_rpow_inv hr0.ne']
+
+/-- For `r ≠ 0`, the distance between two paths at a point of `s` is at most their distance at a
+base point `a ∈ s` plus the `r`-variation of their difference on `s`. Hence paths that are close for
+`edist (f a) (g a) + rEVariationOn r (f - g) s` are uniformly close on `s`. -/
+theorem rEVariationOn.edist_le_edist_add {α E : Type*} [LinearOrder α] [SeminormedAddCommGroup E]
+    {r : ℝ≥0∞} (hr : r ≠ 0) (f g : α → E) {s : Set α} {a x : α} (ha : a ∈ s) (hx : x ∈ s) :
+    edist (f x) (g x) ≤ edist (f a) (g a) + rEVariationOn r (fun y ↦ f y - g y) s := by
+  calc edist (f x) (g x) = edist (f x - g x) 0 := by simp [eDist_eq_eNorm_sub]
+    _ ≤ edist (f x - g x) (f a - g a) + edist (f a - g a) 0 := edist_triangle _ _ _
+    _ ≤ rEVariationOn r (fun y ↦ f y - g y) s + edist (f a) (g a) :=
+      add_le_add (rEVariationOn.edist_le hr (fun y ↦ f y - g y) hx ha)
+        (by simp [eDist_eq_eNorm_sub])
+    _ = edist (f a) (g a) + rEVariationOn r (fun y ↦ f y - g y) s := add_comm _ _
 
 /-- **Hölder paths have finite variation.** An `α`-Hölder path `X` with constant `C` on `[a, b]`,
 `α > 0`, has `1/α`-variation on `[a, b]` at most `C (b - a) ^ α`. -/
