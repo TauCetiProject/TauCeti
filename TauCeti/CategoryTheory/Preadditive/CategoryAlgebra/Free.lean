@@ -57,26 +57,6 @@ section Preorder
 
 variable [Preorder α]
 
-/-- The morphism `a ⟶ b` of `Free k α` with augmentation `c`, for `a ≤ b`, and `0` otherwise. -/
-private def homOfScalar (a b : α) (c : k) :
-    (Free.embedding k α).obj a ⟶ (Free.embedding k α).obj b :=
-  open Classical in
-  if h : a ≤ b then c • (Free.embedding k α).map (homOfLE h) else 0
-
-private theorem augmentation_homOfScalar {a b : α} (h : a ≤ b) (c : k) :
-    Free.augmentation k (homOfScalar k α a b c) = c := by
-  rw [homOfScalar, dite_eq_left h, map_smul, Free.augmentation_embedding_map, smul_eq_mul, mul_one]
-
-private theorem homOfScalar_augmentation (a b : α)
-    (f : (Free.embedding k α).obj a ⟶ (Free.embedding k α).obj b) :
-    homOfScalar k α a b (Free.augmentation k f) = f := by
-  by_cases h : a ≤ b
-  · rw [homOfScalar, dite_eq_left h]
-    obtain ⟨r, rfl⟩ := Free.exists_eq_smul_embedding_map k f (homOfLE h)
-    rw [map_smul, Free.augmentation_embedding_map, smul_eq_mul, mul_one]
-  · rw [Free.eq_zero_of_not_le k h f]
-    exact Free.eq_zero_of_not_le k h _
-
 /-- The entries of an element of the category algebra of `Free k α`, read as scalars. -/
 private def toIncidenceAlgebra (x : CategoryAlgebra (Free k α)) : IncidenceAlgebra k α :=
   ⟨fun a b ↦ Free.augmentation k (x ((Free.embedding k α).obj a, (Free.embedding k α).obj b)),
@@ -88,18 +68,19 @@ private theorem toIncidenceAlgebra_apply (x : CategoryAlgebra (Free k α)) (a b 
       Free.augmentation k (x ((Free.embedding k α).obj a, (Free.embedding k α).obj b)) :=
   (rfl)
 
-variable [Fintype α]
+variable [Finite α]
 
 /-- The element of the category algebra of `Free k α` with the entries of an element of the
 incidence algebra as augmentations. -/
 private def ofIncidenceAlgebra (f : IncidenceAlgebra k α) : CategoryAlgebra (Free k α) :=
+  letI := Fintype.ofFinite α
   (DFinsupp.equivFunOnFintype (ι := α × α)
     (β := fun p ↦ (Free.embedding k α).obj p.1 ⟶ (Free.embedding k α).obj p.2)).symm
-    fun p ↦ homOfScalar k α p.1 p.2 (f p.1 p.2)
+    fun p ↦ Free.homOfScalar k p.1 p.2 (f p.1 p.2)
 
 private theorem ofIncidenceAlgebra_apply (f : IncidenceAlgebra k α) (a b : α) :
     ofIncidenceAlgebra k α f ((Free.embedding k α).obj a, (Free.embedding k α).obj b) =
-      homOfScalar k α a b (f a b) :=
+      Free.homOfScalar k a b (f a b) :=
   (rfl)
 
 variable [LocallyFiniteOrder α]
@@ -116,10 +97,10 @@ def categoryAlgebraFreeRingEquiv : CategoryAlgebra (Free k α) ≃+* IncidenceAl
     -- The objects of `Free k α` are the elements of `α`.
     obtain ⟨a, rfl⟩ : ∃ a' : α, (Free.embedding k α).obj a' = a := ⟨a, rfl⟩
     obtain ⟨b, rfl⟩ : ∃ b' : α, (Free.embedding k α).obj b' = b := ⟨b, rfl⟩
-    rw [ofIncidenceAlgebra_apply, toIncidenceAlgebra_apply, homOfScalar_augmentation]
+    rw [ofIncidenceAlgebra_apply, toIncidenceAlgebra_apply, Free.homOfScalar_augmentation]
   right_inv f := by
     ext a b h
-    rw [toIncidenceAlgebra_apply, ofIncidenceAlgebra_apply, augmentation_homOfScalar k α h]
+    rw [toIncidenceAlgebra_apply, ofIncidenceAlgebra_apply, Free.augmentation_homOfScalar k h]
   map_add' x y := by
     ext a b
     simp only [toIncidenceAlgebra_apply, CategoryAlgebra.add_apply, map_add,
@@ -147,8 +128,8 @@ theorem categoryAlgebraFreeRingEquiv_apply (x : CategoryAlgebra (Free k α)) (a 
       Free.augmentation k (x ((Free.embedding k α).obj a, (Free.embedding k α).obj b)) :=
   (rfl)
 
-/-- The matrix unit with entry `f : a ⟶ b` goes to the function with the single nonzero value
-`augmentation f` at `(a, b)`. -/
+/-- The matrix unit with entry `f : a ⟶ b` goes to the function with value `augmentation f` at
+`(a, b)` and zero elsewhere. -/
 theorem categoryAlgebraFreeRingEquiv_single [DecidableEq α] {a b : α}
     (f : (Free.embedding k α).obj a ⟶ (Free.embedding k α).obj b) (a' b' : α) :
     categoryAlgebraFreeRingEquiv k α (CategoryAlgebra.single _ _ f) a' b' =
@@ -169,7 +150,7 @@ theorem categoryAlgebraFreeRingEquiv_symm_apply (f : IncidenceAlgebra k α) {a b
     (categoryAlgebraFreeRingEquiv k α).symm f
         ((Free.embedding k α).obj a, (Free.embedding k α).obj b) =
       f a b • (Free.embedding k α).map (homOfLE h) :=
-  (ofIncidenceAlgebra_apply k α f a b).trans (by rw [homOfScalar, dite_eq_left h])
+  (ofIncidenceAlgebra_apply k α f a b).trans (Free.homOfScalar_of_le k h _)
 
 /-- The identification of the category algebra of `Free k α` with the incidence algebra is
 `k`-linear. -/
@@ -183,7 +164,7 @@ end Preorder
 
 section PartialOrder
 
-variable [PartialOrder α] [Fintype α] [DecidableEq α] [LocallyFiniteOrder α]
+variable [PartialOrder α] [Finite α] [DecidableEq α] [LocallyFiniteOrder α]
 
 /-- **The category algebra of the linearization of a finite poset is its incidence algebra**, as
 `k`-algebras ([Mitchell, §7, Example 1]). This is `TauCeti.categoryAlgebraFreeRingEquiv`, which

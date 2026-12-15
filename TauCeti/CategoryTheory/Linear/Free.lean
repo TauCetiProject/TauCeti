@@ -30,6 +30,11 @@ particular the structure map `R → End X` is an isomorphism of `R`-algebras
 (`CategoryTheory.Free.endAlgEquiv`). This description of the morphisms computes the radical of
 `Free k α` for a field `k` and a preorder `α` in
 `TauCeti.CategoryTheory.Preadditive.Radical.Free`.
+
+The *augmentation* `CategoryTheory.Free.augmentation` of a morphism of `Free R C` is the sum of
+its coefficients; it is multiplicative (`CategoryTheory.Free.augmentation_comp`). For a preorder,
+a morphism `a ⟶ b` of `Free R β` is recovered from its augmentation by
+`CategoryTheory.Free.homOfScalar` (`CategoryTheory.Free.homOfScalar_augmentation`).
 -/
 
 public section
@@ -182,5 +187,37 @@ theorem augmentation_comp {X Y Z : Free R C} (f : X ⟶ Y) (g : Y ⟶ Z) :
       exact (congrArg (augmentation R) (single_comp_single R C f' g' r s)).trans <|
         (augmentation_single R (f' ≫ g') (r * s)).trans <|
           congrArg₂ (· * ·) (augmentation_single R f' r).symm (augmentation_single R g' s).symm
+
+/-! ### Morphisms of the linearization of a preorder from scalars -/
+
+variable {β : Type*} [Preorder β]
+
+/-- The morphism `a ⟶ b` of `Free R β` with augmentation `c`, for `a ≤ b`, and `0` otherwise.
+Every morphism `a ⟶ b` arises this way from its augmentation
+(`CategoryTheory.Free.homOfScalar_augmentation`). -/
+noncomputable def homOfScalar (a b : β) (c : R) :
+    (embedding R β).obj a ⟶ (embedding R β).obj b :=
+  open Classical in
+  if h : a ≤ b then c • (embedding R β).map (homOfLE h) else 0
+
+theorem homOfScalar_of_le {a b : β} (h : a ≤ b) (c : R) :
+    homOfScalar R a b c = c • (embedding R β).map (homOfLE h) :=
+  dite_eq_left h
+
+@[simp]
+theorem augmentation_homOfScalar {a b : β} (h : a ≤ b) (c : R) :
+    augmentation R (homOfScalar R a b c) = c := by
+  rw [homOfScalar_of_le R h, map_smul, augmentation_embedding_map, smul_eq_mul, mul_one]
+
+/-- A morphism `a ⟶ b` of `Free R β` is determined by its augmentation. -/
+@[simp]
+theorem homOfScalar_augmentation (a b : β) (f : (embedding R β).obj a ⟶ (embedding R β).obj b) :
+    homOfScalar R a b (augmentation R f) = f := by
+  by_cases h : a ≤ b
+  · rw [homOfScalar_of_le R h]
+    obtain ⟨r, rfl⟩ := exists_eq_smul_embedding_map R f (homOfLE h)
+    rw [map_smul, augmentation_embedding_map, smul_eq_mul, mul_one]
+  · rw [eq_zero_of_not_le R h f]
+    exact eq_zero_of_not_le R h _
 
 end CategoryTheory.Free

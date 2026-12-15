@@ -37,7 +37,7 @@ open CategoryTheory
 
 namespace TauCeti.CategoryAlgebraFreeChecks
 
-universe u
+universe w u
 
 variable (k : Type u) [CommRing k]
 
@@ -91,8 +91,8 @@ example : ∃ e : CategoryAlgebra (Free k (Fin 2)) ≃ₐ[k] pathAlgebra k (Quiv
   · rw [upperTriangularAlgEquiv_ofArrow, upperTriangular_single]
 
 /-- *moduleCat_upperTriangular_equiv_modCat*: by Mitchell's theorem, left modules over `T₂(k)`
-are the modules over the `k`-linear quiver `0 → 1`, in every universe. -/
-example : Nonempty (ModuleCat.{u} T₂ ≌ ModCat.{u} (Free k (Fin 2))) :=
+are the modules over the `k`-linear quiver `0 → 1`, in every universe `w`. -/
+example : Nonempty (ModuleCat.{w} T₂ ≌ ModCat.{w} (Free k (Fin 2))) :=
   ⟨(ModuleCat.restrictScalarsEquivalenceOfRingEquiv (upperTriangular k).toRingEquiv).trans
     (CategoryAlgebra.moduleCatEquivModCat _)⟩
 
