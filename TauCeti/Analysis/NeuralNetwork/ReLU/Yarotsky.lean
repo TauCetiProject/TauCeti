@@ -8,7 +8,6 @@ module
 public import TauCeti.Analysis.NeuralNetwork.ReLU.Tent
 public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 import Mathlib.Algebra.BigOperators.Fin
-import Mathlib.Algebra.Order.Floor.Semiring
 import Mathlib.Algebra.Order.Group.MinMax
 import Mathlib.LinearAlgebra.Matrix.Notation
 import Mathlib.Tactic.FieldSimp
@@ -16,6 +15,7 @@ import Mathlib.Tactic.FinCases
 import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Ring
+import TauCeti.Algebra.Order.Floor.Digits
 
 /-!
 # Yarotsky's approximation of the square
@@ -60,6 +60,11 @@ namespace TauCeti
 noncomputable def yarotskyApprox (m : ℕ) (x : ℝ) : ℝ :=
   x - ∑ s ∈ Finset.range m, tent^[s + 1] x / 4 ^ (s + 1)
 
+/-- Yarotsky's approximation as a difference of `x` and a sum of iterates of `tent`. -/
+theorem yarotskyApprox_def (m : ℕ) (x : ℝ) :
+    yarotskyApprox m x = x - ∑ s ∈ Finset.range m, tent^[s + 1] x / 4 ^ (s + 1) :=
+  (rfl)
+
 /-- The approximation of order `0` is the identity. -/
 @[simp] theorem yarotskyApprox_zero (x : ℝ) : yarotskyApprox 0 x = x := by
   simp [yarotskyApprox]
@@ -80,10 +85,10 @@ theorem yarotskyApprox_sub_yarotskyApprox_succ (m : ℕ) (x : ℝ) :
   rw [yarotskyApprox_succ]
   ring
 
-/-- `4 ^ (m + 1) = 4 * (2 ^ m) ^ 2`. -/
-private theorem four_pow_succ_eq (m : ℕ) : (4 : ℝ) ^ (m + 1) = 4 * (2 ^ m) ^ 2 := by
-  rw [show (4 : ℝ) = 2 * 2 by norm_num, mul_pow]
-  ring
+/-- `4 ^ m = (2 ^ m) ^ 2`. -/
+private theorem four_pow_eq_sq_two_pow (m : ℕ) : (4 : ℝ) ^ m = (2 ^ m) ^ 2 := by
+  rw [sq, ← mul_pow]
+  norm_num
 
 /-- On the dyadic interval `[k / 2 ^ m, (k + 1) / 2 ^ m]` with `k < 2 ^ m`, the error of
 `yarotskyApprox m` is `(x - k / 2 ^ m) * ((k + 1) / 2 ^ m - x)`. -/
@@ -115,7 +120,8 @@ theorem yarotskyApprox_sub_sq_of_mem_Icc {m k : ℕ} (hk : k < 2 ^ m) {x : ℝ}
         rcases hj with rfl | rfl <;> push_cast at h1' <;> linarith
     have e : yarotskyApprox m x = x ^ 2 + (x - j / 2 ^ m) * ((j + 1) / 2 ^ m - x) := by
       linarith [ih hj' hxj]
-    rw [yarotskyApprox_succ, tent_iterate_of_mem_Icc hk hx, e, four_pow_succ_eq, hpow]
+    rw [yarotskyApprox_succ, tent_iterate_of_mem_Icc hk hx, e, pow_succ (4 : ℝ) m,
+      four_pow_eq_sq_two_pow, hpow]
     rcases hj with rfl | rfl
     · simp only [even_two_mul j, ↓reduceIte]
       push_cast
@@ -132,10 +138,7 @@ the ends of the interval. -/
 theorem yarotskyApprox_of_mem_Icc {m k : ℕ} (hk : k < 2 ^ m) {x : ℝ}
     (hx : x ∈ Icc ((k : ℝ) / 2 ^ m) ((k + 1) / 2 ^ m)) :
     yarotskyApprox m x = (2 * k + 1) * x / 2 ^ m - k * (k + 1) / 4 ^ m := by
-  have h4 : (4 : ℝ) ^ m = (2 ^ m) ^ 2 := by
-    rw [show (4 : ℝ) = 2 * 2 by norm_num, mul_pow]
-    ring
-  rw [eq_add_of_sub_eq (yarotskyApprox_sub_sq_of_mem_Icc hk hx), h4]
+  rw [eq_add_of_sub_eq (yarotskyApprox_sub_sq_of_mem_Icc hk hx), four_pow_eq_sq_two_pow]
   field_simp
   ring
 
@@ -156,35 +159,13 @@ theorem yarotskyApprox_natCast_div_two_pow {m k : ℕ} (hk : k ≤ 2 ^ m) :
 `1 / 4 ^ (m + 1)`. -/
 theorem yarotskyApprox_sub_sq_mem_Icc (m : ℕ) {x : ℝ} (hx : x ∈ Icc (0 : ℝ) 1) :
     yarotskyApprox m x - x ^ 2 ∈ Icc (0 : ℝ) (1 / 4 ^ (m + 1)) := by
-  have h2 : (0 : ℝ) < 2 ^ m := by positivity
-  -- `x` lies in a dyadic interval of index `k < 2 ^ m`.
-  obtain ⟨k, hk, hkx⟩ :
-      ∃ k : ℕ, k < 2 ^ m ∧ x ∈ Icc ((k : ℝ) / 2 ^ m) ((k + 1) / 2 ^ m) := by
-    rcases hx.2.lt_or_eq with hx1 | rfl
-    · refine ⟨⌊2 ^ m * x⌋₊, ?_, ?_, ?_⟩
-      · have : 2 ^ m * x < ((2 ^ m : ℕ) : ℝ) := by
-          push_cast
-          nlinarith
-        exact (Nat.floor_lt (by nlinarith [hx.1])).2 this
-      · rw [div_le_iff₀ h2, mul_comm]
-        exact Nat.floor_le (by nlinarith [hx.1])
-      · rw [le_div_iff₀ h2, mul_comm]
-        exact (Nat.lt_floor_add_one _).le
-    · have hone : 1 ≤ 2 ^ m := Nat.one_le_two_pow
-      have hcast : ((2 ^ m - 1 : ℕ) : ℝ) + 1 = 2 ^ m := by
-        rw [Nat.cast_sub hone]
-        push_cast
-        ring
-      refine ⟨2 ^ m - 1, by omega, ?_, ?_⟩
-      · rw [div_le_iff₀ h2]
-        linarith
-      · rw [hcast, div_self h2.ne']
+  obtain ⟨k, hk, hkx⟩ := exists_lt_two_pow_mem_Icc_dyadic m hx
   rw [yarotskyApprox_sub_sq_of_mem_Icc hk hkx]
   have hba : ((k : ℝ) + 1) / 2 ^ m - k / 2 ^ m = 1 / 2 ^ m := by
     field_simp
     ring
   have hq : 1 / (4 : ℝ) ^ (m + 1) = (1 / 2 ^ m) ^ 2 / 4 := by
-    rw [four_pow_succ_eq]
+    rw [pow_succ, four_pow_eq_sq_two_pow]
     field_simp
   rw [hq, ← hba]
   exact ⟨mul_nonneg (sub_nonneg.2 hkx.1) (sub_nonneg.2 hkx.2),

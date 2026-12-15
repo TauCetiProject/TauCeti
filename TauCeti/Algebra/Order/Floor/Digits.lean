@@ -32,6 +32,8 @@ decomposition of `{(x, y) | x < y}` in `[0, 1)²`.
 * `TauCeti.eq_of_floor_two_pow_mul_eq`: that level and the common parent are unique.
 * `TauCeti.disjoint_or_subset_Icc_dyadic`: an open interval containing none of the points
   `k / 2 ^ m`, `0 ≤ k ≤ 2 ^ m`, misses `(0, 1)` or lies in one dyadic interval of length `2 ^ (-m)`.
+* `TauCeti.exists_lt_two_pow_mem_Icc_dyadic`: each point of `[0, 1]` lies in a dyadic interval
+  `[k / 2 ^ m, (k + 1) / 2 ^ m]` with `k < 2 ^ m`.
 -/
 
 public section
@@ -122,6 +124,31 @@ theorem disjoint_or_subset_Icc_dyadic {m : ℕ} {a b : K}
     push_cast at this
     exact this ⟨by linarith, not_le.1 h⟩
   exact .inr ⟨k, hk, fun x hx => ⟨hak.trans hx.1.le, hx.2.le.trans hkb⟩⟩
+
+/-- Each point of `[0, 1]` lies in a dyadic interval `[k / 2 ^ m, (k + 1) / 2 ^ m]` with
+`k < 2 ^ m`: that of index `⌊2 ^ m * x⌋₊` for `x < 1`, and that of index `2 ^ m - 1` for `x = 1`. -/
+theorem exists_lt_two_pow_mem_Icc_dyadic (m : ℕ) {x : K} (hx : x ∈ Set.Icc (0 : K) 1) :
+    ∃ k : ℕ, k < 2 ^ m ∧ x ∈ Set.Icc ((k : K) / 2 ^ m) ((k + 1) / 2 ^ m) := by
+  have h2 : (0 : K) < 2 ^ m := by positivity
+  rcases hx.2.lt_or_eq with hx1 | rfl
+  · refine ⟨⌊2 ^ m * x⌋₊, ?_, ?_, ?_⟩
+    · have : 2 ^ m * x < ((2 ^ m : ℕ) : K) := by
+        push_cast
+        nlinarith
+      exact (Nat.floor_lt (by nlinarith [hx.1])).2 this
+    · rw [div_le_iff₀ h2, mul_comm]
+      exact Nat.floor_le (by nlinarith [hx.1])
+    · rw [le_div_iff₀ h2, mul_comm]
+      exact (Nat.lt_floor_add_one _).le
+  · have hone : 1 ≤ 2 ^ m := Nat.one_le_two_pow
+    have hcast : ((2 ^ m - 1 : ℕ) : K) + 1 = 2 ^ m := by
+      rw [Nat.cast_sub hone]
+      push_cast
+      ring
+    refine ⟨2 ^ m - 1, by omega, ?_, ?_⟩
+    · rw [div_le_iff₀ h2]
+      linarith
+    · rw [hcast, div_self h2.ne']
 
 end Field
 
