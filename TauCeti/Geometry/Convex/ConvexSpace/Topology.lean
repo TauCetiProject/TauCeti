@@ -187,14 +187,13 @@ instance pseudoMetrizableSpace [Finite M] [TopologicalSpace.PseudoMetrizableSpac
 section Normalize
 
 /-- Normalization of finite nonnegative weight vectors with nonzero sum is continuous for the
-topology induced by the weight coordinates. -/
-theorem continuous_normalize {R : Type*} [Semifield R] [LinearOrder R] [IsStrictOrderedRing R]
-    [TopologicalSpace R] [IsTopologicalSemiring R] [ContinuousInv₀ R] {ι : Type*} [Fintype ι] :
-    Continuous[inferInstance, TopologicalSpace.induced
-        (fun w : StdSimplex R ι ↦ (w.weights : ι → R)) inferInstance]
-      (fun x : {w : ι → R // (∀ i, 0 ≤ w i) ∧ ∑ i, w i ≠ 0} ↦
-        normalize x.val x.property.1 x.property.2) := by
-  rw [continuous_induced_rng]
+standard simplex topology (which requires a topological ring; for arbitrary topological
+semifields, see `TauCeti.continuousAt_normalizeWeights`). -/
+theorem continuous_normalize {R : Type*} [Field R] [LinearOrder R] [IsStrictOrderedRing R]
+    [TopologicalSpace R] [IsTopologicalRing R] [ContinuousInv₀ R] {ι : Type*} [Fintype ι] :
+    Continuous (fun x : {w : ι → R // (∀ i, 0 ≤ w i) ∧ ∑ i, w i ≠ 0} ↦
+      normalize x.val x.property.1 x.property.2) := by
+  rw [(isEmbedding_toFun_comp_weights R ι).continuous_iff]
   refine continuous_pi fun i ↦ ?_
   apply continuous_iff_continuousAt.mpr
   intro x

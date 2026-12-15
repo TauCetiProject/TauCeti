@@ -234,9 +234,7 @@ theorem dualDim_eq_bot_iff_coneDim_nonpos : B.dualDim = ⊥ ↔ B.coneDim ≤ 0 
     | zero => rfl
     | succ k => exact absurd hn (not_nonempty_iff.mpr (h k))
   · have hle := h (n + 1) hn
-    rw [← WithBot.coe_natCast, ← WithBot.coe_zero, WithBot.coe_le_coe,
-      ← ENat.natCast_zero, ENat.natCast_le_natCast] at hle
-    exact Nat.not_succ_le_zero n hle
+    simp at hle
 
 /-- `coneDim` equals `0` iff there is a `0`-cell and no cell of positive rank (the empty-divisor
 regime). -/
@@ -269,10 +267,8 @@ theorem dualDim_add_one_eq_coneDim (h : ∃ n, Nonempty (B.cell (n + 1))) :
   · cases m with
     | zero =>
       obtain ⟨n₀, hn₀⟩ := h
-      have hle : (0 : WithBot ℕ∞) ≤ ((n₀ + 1 : ℕ) : WithBot ℕ∞) := by
-        rw [← WithBot.coe_natCast, ← WithBot.coe_zero, WithBot.coe_le_coe,
-          ← ENat.natCast_zero, ENat.natCast_le_natCast]
-        exact Nat.zero_le _
+      have hle : (0 : WithBot ℕ∞) ≤ ((n₀ + 1 : ℕ) : WithBot ℕ∞) :=
+        WithBot.coe_nonneg.mpr zero_le
       exact hle.trans (le_iSup_of_le n₀ (by simp [hn₀, add_comm]))
     | succ k =>
       exact le_iSup_of_le k (by simp [hm, add_comm])

@@ -48,9 +48,7 @@ theorem continuous_normalizeNNReal {ι : Type*} [Fintype ι] :
   have hg : Continuous g := Continuous.subtype_mk
     (continuous_pi fun i ↦
       NNReal.continuous_coe.comp ((continuous_apply i).comp continuous_subtypeVal)) _
-  have h := continuous_induced_rng.mp (StdSimplex.continuous_normalize (R := ℝ) (ι := ι))
-  rw [(StdSimplex.isEmbedding_toFun_comp_weights ℝ ι).continuous_iff]
-  exact h.comp hg
+  exact (StdSimplex.continuous_normalize (R := ℝ) (ι := ι)).comp hg
 
 /-- Normalizing nonnegative real weights commutes with extension by zero. -/
 theorem map_normalizeNNReal_extend {ι κ : Type*} [Fintype ι] [Fintype κ]

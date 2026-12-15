@@ -11,7 +11,7 @@ public import Mathlib.Geometry.Convex.ConvexSpace.Topology
 public import Mathlib.Topology.Instances.NNReal.Lemmas
 public import TauCeti.AlgebraicTopology.BranchComplex.Coend
 public import TauCeti.Geometry.Convex.ConvexSpace.NonnegativeWeights
-public import TauCeti.Topology.Constructions.ClosedCone
+public import TauCeti.Topology.Constructions.OpenCone
 import Mathlib.Topology.MetricSpace.ProperSpace.Real
 import TauCeti.Logic.Function.Extend
 
@@ -34,9 +34,9 @@ integral realizations of `B` as specializations of `TauCeti.BranchComplex.Coend`
   topology from the disjoint union of simplices indexed by all cells. It is compact whenever
   `Σ n, B.cell (n + 1)` is finite (and in particular whenever `Σ n, B.cell n` is finite), embeds
   into `ConeComplex B` via `DualComplex.toConeComplex`, and
-  satisfies the open-cone homeomorphism `ConeComplex.posHomeomorph`, the unit-weight link
+  satisfies the punctured-cone homeomorphism `ConeComplex.posHomeomorph`, the unit-weight link
   homeomorphism `ConeComplex.unitWeightHomeomorph`, and (when `B.cell 0` has a unique element)
-  the full cone homeomorphism `ConeComplex.coneHomeomorph` from `ClosedCone (DualComplex B)`,
+  the full open-cone homeomorphism `ConeComplex.coneHomeomorph` from `OpenCone (DualComplex B)`,
   including the apex at weight zero.
 
 ## References
@@ -379,8 +379,8 @@ private theorem posHomeomorph_right_inv (qr : DualComplex B × {r : NNReal // 0 
   simp only [smul_smul, inv_mul_cancel₀ hr.ne', one_smul] at h'
   exact DualComplex.toConeComplex_injective B h'
 
-/-- **Open-cone homeomorphism.** Removing the vertices from `Σ(B)` identifies
-`{p // p.totalWeight ≠ 0}` with the open cone `𝒟(B) × (0, ∞)`. -/
+/-- **Punctured-cone homeomorphism.** Removing the vertices from `Σ(B)` identifies
+`{p // p.totalWeight ≠ 0}` with the product `𝒟(B) × (0, ∞)`. -/
 noncomputable def posHomeomorph :
     {p : ConeComplex B // totalWeight B p ≠ 0} ≃ₜ DualComplex B × {r : NNReal // 0 < r} where
   toFun p := (posConeToDual B p, ⟨totalWeight B p.val, pos_iff_ne_zero.mpr p.property⟩)
@@ -400,7 +400,7 @@ noncomputable def posHomeomorph :
 @[simp] theorem posHomeomorph_apply_snd (p : {p : ConeComplex B // totalWeight B p ≠ 0}) :
     (posHomeomorph B p).2.val = totalWeight B p.val := by rfl
 
-/-- The first coordinate of the open-cone homeomorphism normalizes the chart weights. -/
+/-- The first coordinate of `posHomeomorph` normalizes the chart weights. -/
 @[simp] theorem posHomeomorph_apply_fst_ι {n : ℕ} (c : B.cell n) (w : Fin n → NNReal)
     (hs : ∑ i, w i ≠ 0) :
     (posHomeomorph B ⟨WeightedQuot.ι B NNReal n c w, by simpa using hs⟩).1 =
@@ -437,7 +437,7 @@ noncomputable def unitWeightHomeomorph :
 @[simp] theorem unitWeightHomeomorph_apply (q : DualComplex B) :
     (unitWeightHomeomorph B q).val = DualComplex.toConeComplex B q := by rfl
 
-/-- On the unit-weight slice, the inverse takes the base of the open-cone homeomorphism. -/
+/-- On the unit-weight slice, the inverse takes the base of `posHomeomorph`. -/
 theorem unitWeightHomeomorph_symm_apply (p : {p : ConeComplex B // totalWeight B p = 1}) :
     (unitWeightHomeomorph B).symm p =
       (posHomeomorph B ⟨p.val, ne_of_eq_of_ne p.property one_ne_zero⟩).1 := (rfl)
@@ -483,26 +483,26 @@ height. -/
       qr.2.val • DualComplex.toConeComplex B qr.1 := by
   rw [posHomeomorphOfUniqueZero_symm_eq, posHomeomorph_symm_apply]
 
-private noncomputable def coneInv (p : ConeComplex B) : ClosedCone (DualComplex B) :=
-  if hp : totalWeight B p = 0 then ClosedCone.apex (DualComplex B)
-  else ClosedCone.mk (DualComplex B) (posConeToDual B ⟨p, hp⟩) (totalWeight B p)
+private noncomputable def coneInv (p : ConeComplex B) : OpenCone (DualComplex B) :=
+  if hp : totalWeight B p = 0 then OpenCone.apex (DualComplex B)
+  else OpenCone.mk (DualComplex B) (posConeToDual B ⟨p, hp⟩) (totalWeight B p)
 
 private theorem coneInv_of_eq_zero {p : ConeComplex B} (hp : totalWeight B p = 0) :
-    coneInv B p = ClosedCone.apex (DualComplex B) := by
+    coneInv B p = OpenCone.apex (DualComplex B) := by
   simp [coneInv, hp]
 
 private theorem coneInv_of_ne_zero {p : ConeComplex B} (hp : totalWeight B p ≠ 0) :
-    coneInv B p = ClosedCone.mk (DualComplex B) (posConeToDual B ⟨p, hp⟩) (totalWeight B p) := by
+    coneInv B p = OpenCone.mk (DualComplex B) (posConeToDual B ⟨p, hp⟩) (totalWeight B p) := by
   simp [coneInv, hp]
 
 private theorem coneInv_smul (q : DualComplex B) (r : NNReal) :
-    coneInv B (r • DualComplex.toConeComplex B q) = ClosedCone.mk (DualComplex B) q r := by
+    coneInv B (r • DualComplex.toConeComplex B q) = OpenCone.mk (DualComplex B) q r := by
   rcases eq_zero_or_pos r with rfl | hr
-  · rw [coneInv_of_eq_zero B (by simp), ClosedCone.mk_zero]
+  · rw [coneInv_of_eq_zero B (by simp), OpenCone.mk_zero]
   · have h := totalWeight_smul_toConeComplex_ne_zero B q hr
     rw [coneInv_of_ne_zero B h]
     simp only [totalWeight_smul, DualComplex.totalWeight_toConeComplex, mul_one]
-    exact congrArg (fun q' ↦ ClosedCone.mk (DualComplex B) q' r)
+    exact congrArg (fun q' ↦ OpenCone.mk (DualComplex B) q' r)
       (posHomeomorph_right_inv B (q, ⟨r, hr⟩))
 
 private theorem continuous_coneInv : Continuous (coneInv B) := by
@@ -513,7 +513,7 @@ private theorem continuous_coneInv : Continuous (coneInv B) := by
   | succ k =>
     rw [(StdSimplex.isQuotientMap_smul_weights (ι := Fin (k + 1))).continuous_iff]
     have hcomp : (fun wr : StdSimplex ℝ (Fin (k + 1)) × NNReal ↦
-        ClosedCone.mk (DualComplex B) (DualComplex.ι B (k + 1) c wr.1) wr.2) =
+        OpenCone.mk (DualComplex B) (DualComplex.ι B (k + 1) c wr.1) wr.2) =
         (coneInv B ∘ Coend.ι B (weightFunctor NNReal) (k + 1) c) ∘
           (fun wr : StdSimplex ℝ (Fin (k + 1)) × NNReal ↦
             fun i ↦ wr.2 * Real.toNNReal (wr.1.weights i)) := by
@@ -525,57 +525,57 @@ private theorem continuous_coneInv : Continuous (coneInv B) := by
         simp only [DualComplex.toConeComplex_ι, WeightedQuot.smul_ι, smul_eq_mul]
       rw [hι, coneInv_smul]
     rw [← hcomp]
-    exact (ClosedCone.continuous_mk (DualComplex B)).comp
+    exact (OpenCone.continuous_mk (DualComplex B)).comp
       ((Coend.continuous_ι B simplexFunctor (k + 1) c).prodMap continuous_id)
 
-/-- **Full cone homeomorphism (including the apex).** When `B.cell 0` has a unique element, the
-radial map from the topological cone `ClosedCone (DualComplex B)` is a homeomorphism onto
+/-- **Open-cone homeomorphism (including the apex).** When `B.cell 0` has a unique element, the
+radial map from the open topological cone `OpenCone (DualComplex B)` is a homeomorphism onto
 `ConeComplex B` and sends the apex to the unique vertex. -/
 noncomputable def coneHomeomorph [Unique (B.cell 0)] :
-    ClosedCone (DualComplex B) ≃ₜ ConeComplex B where
-  toFun := ClosedCone.lift (DualComplex B) (WeightedQuot.vertex B NNReal default)
+    OpenCone (DualComplex B) ≃ₜ ConeComplex B where
+  toFun := OpenCone.lift (DualComplex B) (WeightedQuot.vertex B NNReal default)
     (fun q r ↦ r • DualComplex.toConeComplex B q)
     (fun q ↦ WeightedQuot.zero_smul_eq_vertex B NNReal (DualComplex.toConeComplex B q))
   invFun := coneInv B
   left_inv x := by
-    rcases ClosedCone.eq_apex_or_exists_pos (DualComplex B) x with rfl | ⟨q, r, _, rfl⟩
-    · rw [ClosedCone.lift_apex, coneInv_of_eq_zero B (totalWeight_vertex B default)]
-    · rw [ClosedCone.lift_mk, coneInv_smul]
+    rcases OpenCone.eq_apex_or_exists_pos (DualComplex B) x with rfl | ⟨q, r, _, rfl⟩
+    · rw [OpenCone.lift_apex, coneInv_of_eq_zero B (totalWeight_vertex B default)]
+    · rw [OpenCone.lift_mk, coneInv_smul]
   right_inv p := by
     by_cases hp : totalWeight B p = 0
-    · rw [coneInv_of_eq_zero B hp, ClosedCone.lift_apex]
+    · rw [coneInv_of_eq_zero B hp, OpenCone.lift_apex]
       exact ((totalWeight_eq_zero_iff_eq_vertex B p).mp hp).symm
-    · rw [coneInv_of_ne_zero B hp, ClosedCone.lift_mk]
+    · rw [coneInv_of_ne_zero B hp, OpenCone.lift_mk]
       exact posHomeomorph_left_inv B ⟨p, hp⟩
   continuous_toFun := by
-    refine (ClosedCone.continuous_iff (DualComplex B)).mpr ?_
-    simp only [ClosedCone.lift_mk]
+    refine (OpenCone.continuous_iff (DualComplex B)).mpr ?_
+    simp only [OpenCone.lift_mk]
     exact continuous_snd.smul ((DualComplex.toConeComplex B).continuous.comp continuous_fst)
   continuous_invFun := continuous_coneInv B
 
 /-- `coneHomeomorph` sends the cone apex to the unique vertex of `Σ(B)`. -/
 @[simp] theorem coneHomeomorph_apex [Unique (B.cell 0)] :
-    coneHomeomorph B (ClosedCone.apex (DualComplex B)) = WeightedQuot.vertex B NNReal default :=
-  ClosedCone.lift_apex _ _ _ _
+    coneHomeomorph B (OpenCone.apex (DualComplex B)) = WeightedQuot.vertex B NNReal default :=
+  OpenCone.lift_apex _ _ _ _
 
 /-- `coneHomeomorph` acts on each ray `(q, r)` by radial scaling
 `r • DualComplex.toConeComplex B q`. -/
 @[simp] theorem coneHomeomorph_mk [Unique (B.cell 0)] (q : DualComplex B) (r : NNReal) :
-    coneHomeomorph B (ClosedCone.mk (DualComplex B) q r) = r • DualComplex.toConeComplex B q :=
-  ClosedCone.lift_mk _ _ _ _ q r
+    coneHomeomorph B (OpenCone.mk (DualComplex B) q r) = r • DualComplex.toConeComplex B q :=
+  OpenCone.lift_mk _ _ _ _ q r
 
 /-- The inverse of `coneHomeomorph` sends the unique vertex to the cone apex. -/
 @[simp] theorem coneHomeomorph_symm_vertex [Unique (B.cell 0)] :
     (coneHomeomorph B).symm (WeightedQuot.vertex B NNReal default) =
-      ClosedCone.apex (DualComplex B) :=
+      OpenCone.apex (DualComplex B) :=
   coneInv_of_eq_zero B (totalWeight_vertex B default)
 
-/-- At nonzero weight, the inverse takes the base from the open-cone homeomorphism and uses
+/-- At nonzero weight, the inverse takes the base from `posHomeomorph` and uses
 the total weight as its height. -/
 theorem coneHomeomorph_symm_apply_of_ne_zero [Unique (B.cell 0)] {p : ConeComplex B}
     (hp : totalWeight B p ≠ 0) :
     (coneHomeomorph B).symm p =
-      ClosedCone.mk (DualComplex B) ((posHomeomorph B ⟨p, hp⟩).1) (totalWeight B p) :=
+      OpenCone.mk (DualComplex B) ((posHomeomorph B ⟨p, hp⟩).1) (totalWeight B p) :=
   coneInv_of_ne_zero B hp
 
 end ConeComplex
