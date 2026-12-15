@@ -68,13 +68,9 @@ theorem eq_one_of_forall_specializes {x : X} (hx : ∀ y : X, y ⤳ x) (a : Line
   obtain ⟨V, e, hxV⟩ := Scheme.Modules.exists_mem_trivialization L.obj x
   -- An open subset containing `x` contains every point, since every point generalizes `x`.
   obtain rfl : V = ⊤ := eq_top_iff.mpr fun y _ ↦ (hx y).mem_open V.isOpen hxV
-  have h : pullback (⊤ : X.Opens).ι (mk L) = 1 := by
-    rw [pullback_mk, mk_eq_one_iff]
-    exact ⟨((Scheme.Modules.restrictFunctorIsoPullback _).app L.obj).symm ≪≫
-      (TauCeti.SheafOfModules.LocalTrivializations.unitIsoRestrict e).symm⟩
   calc mk L = pullback X.topIso.inv (pullback (⊤ : X.Opens).ι (mk L)) := by
         rw [pullback_comp, Scheme.toIso_inv_ι, pullback_id]
-    _ = 1 := by rw [h, pullback_one]
+    _ = 1 := by rw [pullback_ι_mk_eq_one e, pullback_one]
 
 /-- **The Picard group of the spectrum of a local ring is trivial.** In particular every line
 bundle on the spectrum of a field is trivial. -/

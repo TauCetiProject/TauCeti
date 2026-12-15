@@ -80,6 +80,11 @@ empty unless `y` has smaller index than `x`
 * `TauCeti.IsAdaptedPseudoGradient.morseBrokenTrajectorySpaceComp_assoc`,
   `IsAdaptedPseudoGradient.morseBrokenTrajectorySpaceComp_mem_morseBrokenTrajectorySpaceBoundary`:
   the composition maps of the trajectory spaces are associative and land in the boundary.
+* `IsAdaptedPseudoGradient.morseLevelPoint_morseBrokenTrajectorySpaceComp_of_le`,
+  `IsAdaptedPseudoGradient.morseLevelPoint_morseBrokenTrajectorySpaceComp_of_ge`: above and below
+  the level of `z`, the points of a composite at `z` are those of its two factors.
+* `IsAdaptedPseudoGradient.morseLevelPoint_mem_of_notMem_morseBrokenTrajectorySpaceBoundary`: the
+  points of an unbroken trajectory lie on a trajectory between its ends.
 * `TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.morseBrokenTrajectorySpace_eq_empty_of_le`: under
   the Morse–Smale condition, the trajectory space from `x` to `y` is empty when the index of `x` is
   at most that of `y`.
@@ -474,6 +479,53 @@ theorem morseBrokenTrajectorySpaceComp_mem_morseBrokenTrajectorySpaceBoundary
   hX.morseBrokenTrajectorySpaceConcat_mem_morseBrokenTrajectorySpaceBoundary _
     (exists_mem_Ioo_of_Ioo_subset_closure_range
       (value_lt_of_mem_morseBrokenTrajectorySpace w.1.property) (hdense x z)) w
+
+/-- The points of an unbroken trajectory from `x` to `y` on the levels strictly between `f y` and
+`f x` lie on a trajectory from `x` to `y`. -/
+theorem morseLevelPoint_mem_of_notMem_morseBrokenTrajectorySpaceBoundary (hf : IsMorse 𝓘(ℝ, E) f)
+    {x y : criticalPoints 𝓘(ℝ, E) f} (hdense : Ioo (f y) (f x) ⊆ closure (range c))
+    {w : hX.morseBrokenTrajectorySpace c x y}
+    (hw : w ∉ hX.morseBrokenTrajectorySpaceBoundary c x y) {a : ℝ} (ha : a ∈ Ioo (f y) (f x)) :
+    hX.morseLevelPoint x y ((c ⁻¹' Ioo (f y) (f x)).domRestrict c) w a ∈
+      hX.flow.unstableSet x ∩ hX.flow.stableSet y :=
+  hX.morseLevelPoint_mem_of_mem_morseTrajectoryRecords hf
+    (subset_closure_range_domRestrict_preimage isOpen_Ioo hdense)
+    (mem_criticalPoints_iff_mfderiv_eq_zero.1 x.property)
+    (mem_criticalPoints_iff_mfderiv_eq_zero.1 y.property)
+    (mem_morseBrokenTrajectorySpace.1 w.property).1
+    (notMem_morseBrokenTrajectorySpaceBoundary.1 hw) ha
+
+/-- **Above the level of `z`, the points of a composite at `z` are those of its first factor.** -/
+theorem morseLevelPoint_morseBrokenTrajectorySpaceComp_of_le {x z y : criticalPoints 𝓘(ℝ, E) f}
+    (hdense : Ioo (f y) (f x) ⊆ closure (range c)) (hdense₁ : Ioo (f z) (f x) ⊆ closure (range c))
+    (hf : IsMorse 𝓘(ℝ, E) f)
+    (w : hX.morseBrokenTrajectorySpace c x z × hX.morseBrokenTrajectorySpace c z y) {a : ℝ}
+    (ha : f z ≤ a) :
+    hX.morseLevelPoint x y ((c ⁻¹' Ioo (f y) (f x)).domRestrict c)
+        (hX.morseBrokenTrajectorySpaceComp hc x z y w) a =
+      hX.morseLevelPoint x z ((c ⁻¹' Ioo (f z) (f x)).domRestrict c) w.1 a := by
+  rw [coe_morseBrokenTrajectorySpaceComp_apply]
+  exact hX.morseLevelPoint_concatLevelRecords_of_le (fun i ↦ hc i z)
+    (mem_morseBrokenTrajectorySpace.1 w.1.property).2
+    (mem_morseBrokenTrajectorySpace.1 w.2.property).2 hf
+    (subset_closure_range_domRestrict_preimage isOpen_Ioo hdense)
+    (subset_closure_range_domRestrict_preimage isOpen_Ioo hdense₁) ha
+
+/-- **Below the level of `z`, the points of a composite at `z` are those of its second factor.** -/
+theorem morseLevelPoint_morseBrokenTrajectorySpaceComp_of_ge {x z y : criticalPoints 𝓘(ℝ, E) f}
+    (hdense : Ioo (f y) (f x) ⊆ closure (range c)) (hdense₂ : Ioo (f y) (f z) ⊆ closure (range c))
+    (hf : IsMorse 𝓘(ℝ, E) f)
+    (w : hX.morseBrokenTrajectorySpace c x z × hX.morseBrokenTrajectorySpace c z y) {a : ℝ}
+    (ha : a ≤ f z) :
+    hX.morseLevelPoint x y ((c ⁻¹' Ioo (f y) (f x)).domRestrict c)
+        (hX.morseBrokenTrajectorySpaceComp hc x z y w) a =
+      hX.morseLevelPoint z y ((c ⁻¹' Ioo (f y) (f z)).domRestrict c) w.2 a := by
+  rw [coe_morseBrokenTrajectorySpaceComp_apply]
+  exact hX.morseLevelPoint_concatLevelRecords_of_ge (fun i ↦ hc i z)
+    (mem_morseBrokenTrajectorySpace.1 w.1.property).2
+    (mem_morseBrokenTrajectorySpace.1 w.2.property).2 hf
+    (subset_closure_range_domRestrict_preimage isOpen_Ioo hdense)
+    (subset_closure_range_domRestrict_preimage isOpen_Ioo hdense₂) ha
 
 end Comp
 

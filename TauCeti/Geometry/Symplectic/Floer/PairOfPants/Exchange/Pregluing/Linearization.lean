@@ -865,7 +865,7 @@ the hypotheses of the linear gluing estimates along the band chart of the recent
 essentially bounded, the two fields converge to the same end model, and for every `δ > 0` and every
 large `R` the coefficient field along `w_R = preglueAffineEnd c 1 ∞ x u v R` is glued from them
 along the neck `R`, with a bound independent of `R`. -/
-private theorem exists_forall_pos_eventually_floerConformalJetCoeff_preglueAffineEnd_glued
+theorem exists_forall_pos_eventually_floerConformalJetCoeff_preglueAffineEnd_glued
     (ω : SymplecticForm V) {H : Puncture → ℝ → V → ℝ} (hH : ∀ q, Periodic (H q) 1)
     (hHs : ContDiff ℝ 2 (uncurry (H inf))) {c : ℝ} (hc₀ : 0 ≤ c) (hc₁ : c ≤ 1)
     {Je : ℝ → V → AlmostComplexStructure V}

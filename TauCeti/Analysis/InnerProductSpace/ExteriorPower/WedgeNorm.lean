@@ -94,6 +94,29 @@ theorem log_wedgeNorm_comp_le {G : Type*} [NormedAddCommGroup G] [InnerProductSp
   rw [← Real.log_mul hC hB]
   exact Real.log_le_log h hle
 
+/-- Precomposing with a map `B` that has a right inverse `B'` changes the logarithmic volume
+growth by at most a constant depending only on `B` and `B'`; for an invertible `B` take
+`B' = B⁻¹`. No positivity is assumed: `‖⋀ᵏC‖` and `‖⋀ᵏ(C ∘ B)‖` vanish together, and then both
+logarithms are `0`. -/
+theorem abs_log_wedgeNorm_comp_sub_log_wedgeNorm_le {G : Type*} [NormedAddCommGroup G]
+    [InnerProductSpace ℝ G] [FiniteDimensional ℝ G] (k : ℕ) (C : F →L[ℝ] G) {B : E →L[ℝ] F}
+    {B' : F →L[ℝ] E} (hB : B.comp B' = ContinuousLinearMap.id ℝ F) :
+    |Real.log (wedgeNorm k (C.comp B)) - Real.log (wedgeNorm k C)| ≤
+      max |Real.log (wedgeNorm k B)| |Real.log (wedgeNorm k B')| := by
+  have hC : (C.comp B).comp B' = C := by rw [comp_assoc, hB, comp_id]
+  have hle := wedgeNorm_comp_le k (C.comp B) B'
+  rw [hC] at hle
+  rcases (wedgeNorm_nonneg k C).eq_or_lt with h0 | hpos
+  · have h0' : wedgeNorm k (C.comp B) = 0 :=
+      le_antisymm (by simpa [← h0] using wedgeNorm_comp_le k C B) (wedgeNorm_nonneg k _)
+    simp [← h0, h0']
+  · have hpos' : 0 < wedgeNorm k (C.comp B) :=
+      (wedgeNorm_nonneg k _).lt_of_ne' fun h ↦ hpos.not_ge (by simpa [h] using hle)
+    have h₁ := log_wedgeNorm_comp_le hpos'
+    have h₂ := log_wedgeNorm_comp_le (C := C.comp B) (B := B') (hC ▸ hpos)
+    rw [hC] at h₂
+    grind
+
 /-- The `0`-th exterior power multiplies `0`-dimensional volumes by `1`. -/
 @[simp]
 theorem wedgeNorm_zero_left (B : E →L[ℝ] F) : wedgeNorm 0 B = 1 := by
