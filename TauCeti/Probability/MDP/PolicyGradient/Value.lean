@@ -67,14 +67,6 @@ namespace TauCeti.MDP
 
 variable {S A : Type*}
 
-/-- A deterministic decision rule `d : S → A` gives the policy that plays the action `d s` at
-every state `s`. -/
-theorem isPolicy_single [Fintype A] [DecidableEq A] (d : S → A) :
-    IsChannel fun s ↦ (Pi.single (d s) 1 : A → ℝ) where
-  nonneg s a := by
-    by_cases h : a = d s <;> simp [h]
-  sum_eq_one s := by simp
-
 variable [Fintype A] (M : MDP S A)
 
 /-! ### Definitions -/

@@ -25,6 +25,7 @@ from the states to the actions.
 
 * `TauCeti.isChannel_toReal`: a family `p : A → PMF B` gives the channel
   `fun a b ↦ (p a b).toReal`.
+* `TauCeti.isChannel_single`: a map `d : A → B` gives a deterministic channel.
 * `TauCeti.IsChannel.sum_mul_le`: the `W a`-mean of a function bounded above by `c` is at most `c`.
 * `TauCeti.IsChannel.mem_simplex`: each row of a channel is a point of the probability simplex.
 -/
@@ -47,6 +48,14 @@ structure IsChannel [Fintype B] (W : A → B → ℝ) : Prop where
 theorem isChannel_toReal [Fintype B] (p : A → PMF B) : IsChannel fun a b ↦ (p a b).toReal where
   nonneg _ _ := ENNReal.toReal_nonneg
   sum_eq_one a := (p a).sum_toReal_eq_one
+
+/-- A map `d : A → B` gives the deterministic channel that gives the output `d a` at the input
+`a` with probability one. -/
+theorem isChannel_single [Fintype B] [DecidableEq B] (d : A → B) :
+    IsChannel fun a ↦ (Pi.single (d a) 1 : B → ℝ) where
+  nonneg a b := by
+    by_cases h : b = d a <;> simp [h]
+  sum_eq_one a := by simp
 
 /-- The `W a`-mean of a function of the outputs bounded above by `c` is at most `c`. -/
 theorem IsChannel.sum_mul_le [Fintype B] {W : A → B → ℝ} (hW : IsChannel W) (a : A)

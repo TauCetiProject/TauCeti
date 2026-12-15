@@ -158,8 +158,8 @@ theorem exists_isChannel_objective_sub_objective_le_fderiv (hγ : γ < 1) {μ ρ
       simpa using hπ.sum_eq_one s
     exact Finite.exists_max (M.advantage γ π s)
   choose d hd using hmax
-  refine ⟨_, isPolicy_single d, objective_sub_objective_le_fderiv hγ hρ hπ hπ'
-    (isPolicy_single d).sum_eq_one (fun s a ↦ ?_) hC⟩
+  refine ⟨_, isChannel_single d, objective_sub_objective_le_fderiv hγ hρ hπ hπ'
+    (isChannel_single d).sum_eq_one (fun s a ↦ ?_) hC⟩
   simpa [Pi.single_apply] using hd s a
 
 end TauCeti.MDP
