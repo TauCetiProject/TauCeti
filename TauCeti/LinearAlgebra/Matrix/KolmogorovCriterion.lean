@@ -1,0 +1,208 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.Algebra.Order.Field.Basic
+public import TauCeti.LinearAlgebra.Matrix.Communication
+public import TauCeti.LinearAlgebra.Matrix.DetailedBalance
+public import TauCeti.LinearAlgebra.Matrix.Metzler
+
+import Mathlib.Algebra.BigOperators.Intervals
+import Mathlib.Algebra.Order.BigOperators.GroupWithZero.Finset
+import Mathlib.Tactic.Ring
+import TauCeti.Logic.Relation
+
+/-!
+# Kolmogorov's criterion for detailed balance
+
+For a square matrix `B` and a sequence of states `c : ℕ → S`, read
+`∏ k ∈ range n, B (c k) (c (k + 1))` as the product of the entries of `B` along the walk
+`c 0, c 1, ..., c n`, and `∏ k ∈ range n, B (c (k + 1)) (c k)` as the product along the reversed
+walk. The walk is closed when `c n = c 0`.
+
+Kolmogorov's criterion says that an irreducible generator `B` whose off-diagonal entries are
+nonnegative has strictly positive weights `π` with `π i * B i j = π j * B j i` for all `i, j` if
+and only if the two products agree along every closed walk.
+
+Multiplying the detailed balance equations along a walk gives
+`π (c 0) * ∏ forward = π (c n) * ∏ backward`, so the criterion holds whenever `π (c 0)` can be
+cancelled. Conversely, fix a state `o`, choose for each state `j` a chain of positive
+off-diagonal entries from `o` to `j`, and let `π j` be the quotient of its forward product by its
+backward product. The criterion makes the backward entries of such a chain positive and makes
+this quotient satisfy detailed balance.
+
+## Main statements
+
+* `Matrix.HasDetailedBalance.mul_prod_range_eq`: detailed balance multiplies along a walk.
+* `Matrix.HasDetailedBalance.prod_range_eq_of_cycle`: detailed balance with a cancellable
+  weight at the start gives equal products along a closed walk and its reverse.
+* `Matrix.IsMetzler.apply_pos_of_forall_cycle`: under the criterion, for a Metzler matrix, a
+  positive entry `B a b` with `a ≠ b` and `b` leading to `a` gives a positive entry `B b a`.
+* `Matrix.exists_detailedBalance_iff_cycle`: Kolmogorov's criterion.
+
+## References
+
+* Frank P. Kelly, *Reversibility and Stochastic Networks*, Wiley, 1979, Chapter 1, §1.5,
+  Theorems 1.7 and 1.8, pp. 21-23, equations (1.21) and (1.22).
+-/
+
+public section
+
+open Finset Relation
+
+namespace Matrix
+
+variable {S R : Type*}
+
+section Walk
+
+variable [CommMonoid R]
+
+/-- Two sequences that agree up to `n` have the same product of entries along their first `n`
+steps. -/
+theorem prod_range_apply_congr (B : Matrix S S R) {n : ℕ} {c e : ℕ → S}
+    (hc : ∀ k ≤ n, e k = c k) :
+    ∏ k ∈ range n, B (e k) (e (k + 1)) = ∏ k ∈ range n, B (c k) (c (k + 1)) :=
+  prod_congr rfl fun k hk ↦ by
+    rw [mem_range] at hk
+    rw [hc k hk.le, hc (k + 1) hk]
+
+/-- The product of entries along a walk that follows `c` up to step `n` and then takes one more
+step. -/
+theorem prod_range_succ_apply_of_forall_le (B : Matrix S S R) {n : ℕ} {c e : ℕ → S}
+    (hc : ∀ k ≤ n, e k = c k) :
+    ∏ k ∈ range (n + 1), B (e k) (e (k + 1)) =
+      (∏ k ∈ range n, B (c k) (c (k + 1))) * B (c n) (e (n + 1)) := by
+  rw [prod_range_succ, prod_range_apply_congr B hc, hc n le_rfl]
+
+/-- The product of entries along a walk that follows `c` for `n` steps and then follows `d`
+backwards for `m` steps is the forward product along `c` times the backward product along `d`. -/
+theorem prod_range_add_apply_of_reverse (B : Matrix S S R) {n m : ℕ} {c d e : ℕ → S}
+    (hc : ∀ k ≤ n, e k = c k) (hd : ∀ k ≤ m, e (n + k) = d (m - k)) :
+    ∏ k ∈ range (n + m), B (e k) (e (k + 1)) =
+      (∏ k ∈ range n, B (c k) (c (k + 1))) * ∏ k ∈ range m, B (d (k + 1)) (d k) := by
+  rw [prod_range_add, prod_range_apply_congr B hc,
+    ← prod_range_reflect (fun k ↦ B (d (k + 1)) (d k)) m]
+  refine congrArg _ (prod_congr rfl fun k hk ↦ ?_)
+  rw [mem_range] at hk
+  rw [hd k hk.le, add_assoc, hd (k + 1) hk, show m - 1 - k + 1 = m - k by omega,
+    show m - 1 - k = m - (k + 1) by omega]
+
+/-- **Detailed balance along a walk.** If `π` satisfies detailed balance for `B`, then along any
+walk `c 0, ..., c n` the weight of the start times the forward product of entries equals the
+weight of the end times the backward product. -/
+theorem HasDetailedBalance.mul_prod_range_eq {B : Matrix S S R} {π : S → R}
+    (h : B.HasDetailedBalance π) (n : ℕ) (c : ℕ → S) :
+    π (c 0) * ∏ k ∈ range n, B (c k) (c (k + 1)) =
+      π (c n) * ∏ k ∈ range n, B (c (k + 1)) (c k) := by
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    rw [prod_range_succ, prod_range_succ, ← mul_assoc, ih, mul_right_comm,
+      hasDetailedBalance_iff.1 h (c n) (c (n + 1))]
+    ac_rfl
+
+/-- Two walks with the same start and the same end: under the cycle condition, the forward
+product along the first times the backward product along the second equals the backward product
+along the first times the forward product along the second. -/
+theorem prod_mul_prod_eq_of_forall_cycle {B : Matrix S S R}
+    (hcyc : ∀ (n : ℕ) (c : ℕ → S), c n = c 0 →
+      ∏ k ∈ range n, B (c k) (c (k + 1)) = ∏ k ∈ range n, B (c (k + 1)) (c k))
+    {n m : ℕ} {c d : ℕ → S} (h0 : c 0 = d 0) (hnm : c n = d m) :
+    (∏ k ∈ range n, B (c k) (c (k + 1))) * ∏ k ∈ range m, B (d (k + 1)) (d k) =
+      (∏ k ∈ range n, B (c (k + 1)) (c k)) * ∏ k ∈ range m, B (d k) (d (k + 1)) := by
+  obtain ⟨e, he⟩ : ∃ e : ℕ → S, ∀ k, e k = if k ≤ n then c k else d (n + m - k) :=
+    ⟨_, fun _ ↦ rfl⟩
+  have hc (k : ℕ) (hk : k ≤ n) : e k = c k := by simp [he, hk]
+  have hd (k : ℕ) (hk : k ≤ m) : e (n + k) = d (m - k) := by
+    rcases k.eq_zero_or_pos with rfl | hk0
+    · rw [add_zero, hc n le_rfl, hnm, Nat.sub_zero]
+    · simp [he, show ¬n + k ≤ n by omega, show n + m - (n + k) = m - k by omega]
+  have hcl : e (n + m) = e 0 := by rw [hd m le_rfl, hc 0 (Nat.zero_le _), Nat.sub_self, h0]
+  have h2 := prod_range_add_apply_of_reverse Bᵀ hc hd
+  simp only [transpose_apply] at h2
+  rw [← prod_range_add_apply_of_reverse B hc hd, ← h2]
+  exact hcyc _ e hcl
+
+end Walk
+
+/-- **Detailed balance gives the cycle condition.** If `π` satisfies detailed balance for `B` and
+the weight `π (c 0)` is nonzero, then along a closed walk `c 0, ..., c n = c 0` the product of the
+entries equals the product of the entries of the reversed walk. -/
+theorem HasDetailedBalance.prod_range_eq_of_cycle [CommMonoidWithZero R] [IsLeftCancelMulZero R]
+    {B : Matrix S S R} {π : S → R} (h : B.HasDetailedBalance π) {n : ℕ} {c : ℕ → S}
+    (hc : c n = c 0) (hπ : π (c 0) ≠ 0) :
+    ∏ k ∈ range n, B (c k) (c (k + 1)) = ∏ k ∈ range n, B (c (k + 1)) (c k) :=
+  mul_left_cancel₀ hπ (by rw [h.mul_prod_range_eq, hc])
+
+/-- Under the cycle condition, for a Metzler matrix, a positive entry `B a b` with `a ≠ b` gives a
+positive entry `B b a` as soon as `b` leads to `a`. -/
+theorem IsMetzler.apply_pos_of_forall_cycle [CommSemiring R] [PartialOrder R]
+    [IsStrictOrderedRing R] {B : Matrix S S R} (hB : B.IsMetzler)
+    (hcyc : ∀ (n : ℕ) (c : ℕ → S), c n = c 0 →
+      ∏ k ∈ range n, B (c k) (c (k + 1)) = ∏ k ∈ range n, B (c (k + 1)) (c k))
+    {a b : S} (hba : B.LeadsTo b a) (hab : a ≠ b) (h : 0 < B a b) : 0 < B b a := by
+  obtain ⟨m, d, hd0, hdm, hd⟩ := reflTransGen_iff_exists_chain.1 (leadsTo_iff.1 hba)
+  obtain ⟨e, he⟩ : ∃ e : ℕ → S, ∀ k, e k = if k ≤ m then d k else b := ⟨_, fun _ ↦ rfl⟩
+  have hed (k : ℕ) (hk : k ≤ m) : e k = d k := by simp [he, hk]
+  have hem : e (m + 1) = b := by simp [he]
+  have hcl := hcyc (m + 1) e (by rw [hem, hed 0 (Nat.zero_le _), hd0])
+  have h2 := prod_range_succ_apply_of_forall_le Bᵀ hed
+  simp only [transpose_apply] at h2
+  rw [prod_range_succ_apply_of_forall_le B hed, h2, hem, hdm] at hcl
+  have hpos : 0 < (∏ k ∈ range m, B (d k) (d (k + 1))) * B a b :=
+    mul_pos (prod_pos fun k hk ↦ (hd k (mem_range.1 hk)).2) h
+  rw [hcl] at hpos
+  refine lt_of_le_of_ne (hB.apply_nonneg hab.symm) fun h0 ↦ ?_
+  rw [← h0, mul_zero] at hpos
+  exact lt_irrefl 0 hpos
+
+/-- Under the cycle condition, the quotients of the forward product by the backward product along
+two walks `c` and `d` with the same start satisfy detailed balance between their ends. -/
+theorem div_mul_apply_eq_of_forall_cycle [Semifield R] {B : Matrix S S R}
+    (hcyc : ∀ (n : ℕ) (c : ℕ → S), c n = c 0 →
+      ∏ k ∈ range n, B (c k) (c (k + 1)) = ∏ k ∈ range n, B (c (k + 1)) (c k))
+    {n m : ℕ} {c d : ℕ → S} (h0 : c 0 = d 0)
+    (hc : ∏ k ∈ range n, B (c (k + 1)) (c k) ≠ 0) (hd : ∏ k ∈ range m, B (d (k + 1)) (d k) ≠ 0) :
+    (∏ k ∈ range n, B (c k) (c (k + 1))) / (∏ k ∈ range n, B (c (k + 1)) (c k)) * B (c n) (d m) =
+      (∏ k ∈ range m, B (d k) (d (k + 1))) / (∏ k ∈ range m, B (d (k + 1)) (d k)) *
+        B (d m) (c n) := by
+  obtain ⟨e, he⟩ : ∃ e : ℕ → S, ∀ k, e k = if k ≤ n then c k else d m := ⟨_, fun _ ↦ rfl⟩
+  have hec (k : ℕ) (hk : k ≤ n) : e k = c k := by simp [he, hk]
+  have hen : e (n + 1) = d m := by simp [he]
+  have key := prod_mul_prod_eq_of_forall_cycle hcyc (n := n + 1) (m := m)
+    (by rw [hec 0 (Nat.zero_le _), h0]) hen
+  have h2 := prod_range_succ_apply_of_forall_le Bᵀ hec
+  simp only [transpose_apply] at h2
+  rw [prod_range_succ_apply_of_forall_le B hec, h2, hen] at key
+  rw [div_mul_eq_mul_div, div_mul_eq_mul_div, div_eq_div_iff hc hd, key]
+  ring
+
+/-- **Kolmogorov's criterion.** A Metzler matrix `B` that is an irreducible generator has strictly
+positive weights satisfying detailed balance if and only if, along every closed walk
+`c 0, ..., c n = c 0`, the product of the entries equals the product of the entries of the
+reversed walk. -/
+theorem exists_detailedBalance_iff_cycle [Semifield R] [LinearOrder R] [IsStrictOrderedRing R]
+    {B : Matrix S S R} (hB : B.IsMetzler) (hirr : B.IsIrreducibleGenerator) :
+    (∃ π : S → R, (∀ i, 0 < π i) ∧ B.HasDetailedBalance π) ↔
+      ∀ (n : ℕ) (c : ℕ → S), c n = c 0 →
+        ∏ k ∈ range n, B (c k) (c (k + 1)) = ∏ k ∈ range n, B (c (k + 1)) (c k) := by
+  refine ⟨fun ⟨π, hπ, h⟩ n c hc ↦ h.prod_range_eq_of_cycle hc (hπ _).ne', fun hcyc ↦ ?_⟩
+  rcases isEmpty_or_nonempty S with hS | ⟨⟨o⟩⟩
+  · exact ⟨isEmptyElim, isEmptyElim, hasDetailedBalance_iff.2 fun i ↦ isEmptyElim i⟩
+  have hlead := isIrreducibleGenerator_iff.1 hirr
+  choose N c hc0 hcN hc using fun j ↦ reflTransGen_iff_exists_chain.1 (leadsTo_iff.1 (hlead o j))
+  have hbwd (j : S) : 0 < ∏ k ∈ range (N j), B (c j (k + 1)) (c j k) :=
+    prod_pos fun k hk ↦ hB.apply_pos_of_forall_cycle hcyc (hlead _ _)
+      (hc j k (mem_range.1 hk)).1 (hc j k (mem_range.1 hk)).2
+  refine ⟨fun j ↦ (∏ k ∈ range (N j), B (c j k) (c j (k + 1))) /
+      ∏ k ∈ range (N j), B (c j (k + 1)) (c j k),
+    fun j ↦ div_pos (prod_pos fun k hk ↦ (hc j k (mem_range.1 hk)).2) (hbwd j),
+    hasDetailedBalance_iff.2 fun i j ↦ ?_⟩
+  have h := div_mul_apply_eq_of_forall_cycle hcyc (by rw [hc0, hc0]) (hbwd i).ne' (hbwd j).ne'
+  rwa [hcN, hcN] at h
+
+end Matrix
