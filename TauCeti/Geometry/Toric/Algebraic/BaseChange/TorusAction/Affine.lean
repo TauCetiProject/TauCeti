@@ -30,8 +30,9 @@ multiplication of the torus. Changing coefficients along `R → S` commutes with
 No rationality, salience or regularity hypothesis is placed on the cone, and none on `R`.
 
 The construction follows the complex-coefficient coaction
-`TauCeti.Toric.affineCoordinateRingCoaction` (in `TauCeti.Geometry.Toric.Algebraic.TorusAction`)
-and its action on the affine toric scheme, carried over to the coordinate rings `affineChartRing R`.
+`TauCeti.Toric.affineCoordinateRingCoaction` (in
+`TauCeti.Geometry.Toric.Algebraic.TorusAction.Coaction`) and its action on the affine toric
+scheme, carried over to the coordinate rings `affineChartRing R`.
 
 ## Main declarations
 
