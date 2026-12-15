@@ -223,33 +223,27 @@ private theorem integral_variance_rankSum :
     rw [Fin.sum_univ_eq_sum_range (fun j ↦ ((j : ℝ) + 1)),
       Fin.sum_univ_eq_sum_range (fun j ↦ ((j : ℝ) + 1) ^ 2)]
     constructor <;> linarith
-  set ν := Measure.pi fun _ : Fin n ↦ fairCoin
-  -- The coordinates `1_{c j}` are independent fair Bernoulli variables under `ν`.
-  let B : Fin n → (Fin n → Bool) → ℝ := fun j c ↦ if c j then 1 else 0
-  have hB (j : Fin n) : HasLaw (B j) (bernoulliMeasure (1 : ℝ) 0 unitInterval.half) ν := by
-    have h2 := (hasLaw_map (P := fairCoin) (X := fun b : Bool ↦ if b then (1 : ℝ) else 0)
-      (measurable_of_finite _).aemeasurable).comp
-        (measurePreserving_eval (fun _ : Fin n ↦ fairCoin) j).hasLaw
-    rwa [map_fairCoin_indicator] at h2
-  have hind : iIndepFun B ν := iIndepFun_pi (X := fun _ (b : Bool) ↦ if b then (1 : ℝ) else 0)
-    fun _ ↦ (measurable_of_finite _).aemeasurable
-  have hsum : rankSum = ∑ j : Fin n, fun c ↦ ((j : ℕ) + 1 : ℝ) * B j c := by
+  let B : Bool → ℝ := fun b ↦ if b then 1 else 0
+  have hB : HasLaw B (bernoulliMeasure (1 : ℝ) 0 unitInterval.half) fairCoin :=
+    ⟨(measurable_of_finite _).aemeasurable, map_fairCoin_indicator⟩
+  have hsum : rankSum = ∑ j : Fin n, fun c : Fin n → Bool ↦ ((j : ℕ) + 1 : ℝ) * B (c j) := by
     ext c
     simp [B, rankSum]
   constructor
   · rw [hsum]
     simp only [Finset.sum_apply]
     rw [integral_finsetSum _ fun j _ ↦ Integrable.of_finite]
-    simp_rw [integral_const_mul, integral_of_hasLaw_bernoulliMeasure (hB _), ← Finset.sum_mul,
-      hs.1]
+    have hcoord (j : Fin n) : HasLaw (fun c : Fin n → Bool ↦ B (c j))
+        (bernoulliMeasure (1 : ℝ) 0 unitInterval.half) (Measure.pi fun _ ↦ fairCoin) :=
+      hB.comp (measurePreserving_eval (fun _ : Fin n ↦ fairCoin) j).hasLaw
+    simp_rw [integral_const_mul, integral_of_hasLaw_bernoulliMeasure (hcoord _),
+      ← Finset.sum_mul, hs.1]
     norm_num
     ring
-  · rw [hsum, IndepFun.variance_sum (X := fun (j : Fin n) c ↦ ((j : ℕ) + 1 : ℝ) * B j c)
-        (fun j _ ↦ (memLp_two_iff_integrable_sq
-          (measurable_of_finite _).aestronglyMeasurable).2 Integrable.of_finite)
-      fun i _ j _ hij ↦ (hind.indepFun hij).comp (measurable_const_mul _) (measurable_const_mul _)]
-    simp_rw [variance_const_mul, variance_of_hasLaw_bernoulliMeasure (hB _), ← Finset.sum_mul,
-      hs.2]
+  · rw [hsum, variance_sum_pi (X := fun (j : Fin n) (b : Bool) ↦ ((j : ℕ) + 1 : ℝ) * B b)
+      fun _ ↦ (memLp_two_iff_integrable_sq
+        (measurable_of_finite _).aestronglyMeasurable).2 Integrable.of_finite]
+    simp_rw [variance_const_mul, variance_of_hasLaw_bernoulliMeasure hB, ← Finset.sum_mul, hs.2]
     norm_num
     ring
 
