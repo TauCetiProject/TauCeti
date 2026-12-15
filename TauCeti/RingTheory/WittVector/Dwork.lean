@@ -14,7 +14,7 @@ import TauCeti.RingTheory.WittVector.MapEquiv
 import TauCeti.RingTheory.WittVector.Ramified.PTypical
 
 /-!
-# Dwork's criterion at finite length and divisibility by `p`
+# Dwork's criterion at finite length, divisibility by `p`, and the Dwork lift
 
 Let `σ` be a ring endomorphism of a commutative ring `R` lifting the `p`-th power map modulo `p`.
 Dwork's criterion `TauCeti.WittVector.mem_range_ghostMap_iff` says that a sequence `(y_k)` is the

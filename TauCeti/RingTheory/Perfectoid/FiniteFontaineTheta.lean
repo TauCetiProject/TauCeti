@@ -33,8 +33,9 @@ For every length `r` there is a ring homomorphism
 
 At length zero the target is the zero ring. The maps are natural in `R`
 (`map_finiteFontaineTheta`). These are the maps `θ_r` of Bhatt–Morrow–Scholze, normalised by
-`θ_r([a]) = [a♯]`; their companion maps `θ_r ∘ φ^(-r)` instead send `[a]` to the Teichmüller
-representative of the sharp of `a ^ (1 / p ^ r)`.
+`θ_r([a]) = [a♯]`; their Frobenius-shifted companion maps `θ_r ∘ φ^(-r)`, with kernels
+`φ^r(ker θ_r)`, instead send `[a]` to the Teichmüller representative of the sharp of
+`a ^ (1 / p ^ r)`.
 
 ## Construction
 
