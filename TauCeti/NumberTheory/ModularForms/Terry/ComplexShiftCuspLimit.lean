@@ -37,11 +37,21 @@ def cuspPeriodStrip (h : ℝ) : Set ℂ :=
 def atImInftyInStrip (h : ℝ) : Filter ℂ :=
   comap im atTop ⊓ 𝓟 (cuspPeriodStrip h)
 
-/-- A meromorphic germ has exact Laurent leading exponent `n₀` and coefficient `a₀` if it is
-locally `q ^ n₀` times an analytic unit taking the value `a₀` at zero. -/
+/-- A meromorphic germ has exact Laurent leading exponent `n₀` and coefficient `a₀` if, away
+from the puncture, it is `q ^ n₀` times an analytic unit taking the value `a₀` at zero. -/
 def HasExactLaurentLeading (g : ℂ → ℂ) (n₀ : ℤ) (a₀ : ℂ) : Prop :=
   ∃ u : ℂ → ℂ, AnalyticAt ℂ u 0 ∧ u 0 = a₀ ∧ a₀ ≠ 0 ∧
-    g =ᶠ[𝓝 0] fun q ↦ q ^ n₀ * u q
+    g =ᶠ[𝓝[≠] 0] fun q ↦ q ^ n₀ * u q
+
+/-- A function represents the zero Laurent germ when it vanishes in a punctured neighbourhood
+of zero.  Its arbitrarily assigned value at the puncture is irrelevant. -/
+def IsZeroLaurentGerm (g : ℂ → ℂ) : Prop :=
+  g =ᶠ[𝓝[≠] 0] 0
+
+/-- Coordinate data for a Laurent germ: either the punctured germ is zero, or it has the given
+exact nonzero leading term. -/
+def HasLaurentLeadingOrZero (g : ℂ → ℂ) (n₀ : ℤ) (a₀ : ℂ) : Prop :=
+  IsZeroLaurentGerm g ∨ HasExactLaurentLeading g n₀ a₀
 
 /-- The shifted pullback of a germ by the width-`h` cusp coordinate. -/
 def complexShiftCuspPullback (h : ℝ) (r : ℂ) (g : ℂ → ℂ) (τ : ℂ) : ℂ :=
@@ -49,28 +59,33 @@ def complexShiftCuspPullback (h : ℝ) (r : ℂ) (g : ℂ → ℂ) (τ : ℂ) : 
 
 /-- Exact Laurent leading data already supplies Mathlib's meromorphic normal form. -/
 theorem HasExactLaurentLeading.meromorphicNFAt {g : ℂ → ℂ} {n₀ : ℤ} {a₀ : ℂ}
-    (hg : HasExactLaurentLeading g n₀ a₀) : MeromorphicNFAt g 0 := by
+    (hg : HasExactLaurentLeading g n₀ a₀)
+    (hg0 : g 0 = (0 : ℂ) ^ n₀ * a₀) : MeromorphicNFAt g 0 := by
   rcases hg with ⟨u, hu, hua₀, ha₀, hgu⟩
   right
   refine ⟨n₀, u, hu, ?_, ?_⟩
   · rwa [hua₀]
-  · filter_upwards [hgu] with q hq
-    simpa [smul_eq_mul] using hq
+  · apply eventuallyEq_nhds_of_eventuallyEq_nhdsNE
+    · filter_upwards [hgu] with q hq
+      simpa [smul_eq_mul] using hq
+    · simpa [smul_eq_mul, hua₀] using hg0
 
 /-- In particular, an exact Laurent leading germ is meromorphic at zero. -/
 theorem HasExactLaurentLeading.meromorphicAt {g : ℂ → ℂ} {n₀ : ℤ} {a₀ : ℂ}
-    (hg : HasExactLaurentLeading g n₀ a₀) : MeromorphicAt g 0 :=
-  hg.meromorphicNFAt.meromorphicAt
+    (hg : HasExactLaurentLeading g n₀ a₀)
+    (hg0 : g 0 = (0 : ℂ) ^ n₀ * a₀) : MeromorphicAt g 0 :=
+  (hg.meromorphicNFAt hg0).meromorphicAt
 
 /-- The exponent appearing in exact leading data is the actual meromorphic order. -/
 theorem HasExactLaurentLeading.meromorphicOrderAt_eq {g : ℂ → ℂ} {n₀ : ℤ} {a₀ : ℂ}
-    (hg : HasExactLaurentLeading g n₀ a₀) : meromorphicOrderAt g 0 = n₀ := by
-  have hmero := hg.meromorphicAt
+    (hg : HasExactLaurentLeading g n₀ a₀)
+    (hg0 : g 0 = (0 : ℂ) ^ n₀ * a₀) : meromorphicOrderAt g 0 = n₀ := by
+  have hmero := hg.meromorphicAt hg0
   rcases hg with ⟨u, hu, hua₀, ha₀, hgu⟩
   apply (meromorphicOrderAt_eq_int_iff hmero).2
   refine ⟨u, hu, ?_, ?_⟩
   · rwa [hua₀]
-  · filter_upwards [hgu.filter_mono nhdsWithin_le_nhds] with q hq
+  · filter_upwards [hgu] with q hq
     simpa [smul_eq_mul] using hq
 
 /-- The leading coefficient in exact Laurent data is genuinely nonzero. -/
@@ -365,14 +380,37 @@ theorem HasExactLaurentLeading.eventuallyEq_shiftedUnit {g : ℂ → ℂ} {n₀ 
           (2 * (Real.pi : ℂ) * I * ((n₀ : ℂ) + r) * τ / h) *
             u (Periodic.qParam h τ) := by
   rcases hg with ⟨u, hu, hua₀, _, hgu⟩
+  have hqNE : Tendsto (Periodic.qParam h) (atImInftyInStrip h) (𝓝[≠] 0) :=
+    (Periodic.qParam_tendsto hh).mono_left inf_le_left
   have hq : Tendsto (Periodic.qParam h) (atImInftyInStrip h) (𝓝 0) :=
-    ((Periodic.qParam_tendsto hh).mono_left inf_le_left).mono_right nhdsWithin_le_nhds
+    hqNE.mono_right nhdsWithin_le_nhds
   refine ⟨u, hu, hua₀, hua₀ ▸ hu.continuousAt.tendsto.comp hq, ?_⟩
-  filter_upwards [hq.eventually hgu] with τ hτ
+  filter_upwards [hqNE.eventually hgu] with τ hτ
   rw [complexShiftCuspPullback, hτ, Periodic.qParam, ← Complex.exp_intCast_mul,
     ← mul_assoc, ← Complex.exp_add]
   congr 1
   ring_nf
+
+/-- A punctured-zero Laurent germ pulls back to zero eventually at the cusp. -/
+theorem IsZeroLaurentGerm.eventuallyEq_complexShiftCuspPullback {g : ℂ → ℂ}
+    (hg : IsZeroLaurentGerm g) {h : ℝ} (hh : 0 < h) (r : ℂ) :
+    complexShiftCuspPullback h r g =ᶠ[atImInftyInStrip h] 0 := by
+  have hqNE : Tendsto (Periodic.qParam h) (atImInftyInStrip h) (𝓝[≠] 0) :=
+    (Periodic.qParam_tendsto hh).mono_left inf_le_left
+  filter_upwards [hqNE.eventually hg] with τ hτ
+  simp [complexShiftCuspPullback, hτ]
+
+/-- A punctured-zero Laurent germ tends to zero after every complex cusp shift. -/
+theorem IsZeroLaurentGerm.tendsto_complexShiftCuspPullback_zero {g : ℂ → ℂ}
+    (hg : IsZeroLaurentGerm g) {h : ℝ} (hh : 0 < h) (r : ℂ) :
+    Tendsto (complexShiftCuspPullback h r g) (atImInftyInStrip h) (𝓝 0) :=
+  tendsto_const_nhds.congr' (hg.eventuallyEq_complexShiftCuspPullback hh r).symm
+
+/-- A punctured-zero Laurent germ is bounded after every complex cusp shift. -/
+theorem IsZeroLaurentGerm.boundedAtFilter_complexShiftCuspPullback {g : ℂ → ℂ}
+    (hg : IsZeroLaurentGerm g) {h : ℝ} (hh : 0 < h) (r : ℂ) :
+    BoundedAtFilter (atImInftyInStrip h) (complexShiftCuspPullback h r g) :=
+  (hg.tendsto_complexShiftCuspPullback_zero hh r).isBigO_one ℝ
 
 /-- **Exact boundedness criterion.** A nonzero shifted Laurent germ is bounded at the cusp on a
 closed period strip exactly when the real part of its actual exponent `n₀ + r` is nonnegative. -/
@@ -550,79 +588,124 @@ def complexShiftCuspVector {ι : Type*} (h : ℝ) (r : ι → ℂ)
     (g : ι → ℂ → ℂ) (τ : ℂ) : ι → ℂ :=
   fun i ↦ complexShiftCuspPullback h (r i) (g i) τ
 
-/-- A finite shifted vector is bounded exactly when every actual coordinate exponent has
-nonnegative real part. -/
+/-- The coefficient extracted from zero-or-leading Laurent data: zero for the zero germ and the
+given leading coefficient otherwise. -/
+noncomputable def laurentLeadingOrZeroCoeff (g : ℂ → ℂ) (a₀ : ℂ) : ℂ := by
+  classical
+  exact if IsZeroLaurentGerm g then 0 else a₀
+
+/-- A finite shifted vector is bounded exactly when each coordinate is the zero germ or its
+actual exponent has nonnegative real part. -/
 theorem boundedAtFilter_complexShiftCuspVector_iff {ι : Type*} [Fintype ι]
     {g : ι → ℂ → ℂ} {n₀ : ι → ℤ} {a₀ r : ι → ℂ}
-    (hg : ∀ i, HasExactLaurentLeading (g i) (n₀ i) (a₀ i))
+    (hg : ∀ i, HasLaurentLeadingOrZero (g i) (n₀ i) (a₀ i))
     {h : ℝ} (hh : 0 < h) :
     BoundedAtFilter (atImInftyInStrip h) (complexShiftCuspVector h r g) ↔
-      ∀ i, 0 ≤ shiftedLaurentRate (n₀ i) (r i) := by
+      ∀ i, IsZeroLaurentGerm (g i) ∨ 0 ≤ shiftedLaurentRate (n₀ i) (r i) := by
   rw [BoundedAtFilter, isBigO_pi]
   constructor
   · intro hb i
-    apply ((hg i).boundedAtFilter_complexShiftCuspPullback_iff hh (r i)).mp
-    simpa [BoundedAtFilter, complexShiftCuspVector] using hb i
+    rcases hg i with hzero | hexact
+    · exact Or.inl hzero
+    · refine Or.inr (((hexact.boundedAtFilter_complexShiftCuspPullback_iff hh (r i)).mp ?_))
+      simpa [BoundedAtFilter, complexShiftCuspVector] using hb i
   · intro hr i
-    have hi := ((hg i).boundedAtFilter_complexShiftCuspPullback_iff hh (r i)).mpr (hr i)
-    simpa [BoundedAtFilter, complexShiftCuspVector] using hi
+    rcases hg i with hzero | hexact
+    · simpa [BoundedAtFilter, complexShiftCuspVector] using
+        hzero.boundedAtFilter_complexShiftCuspPullback hh (r i)
+    · rcases hr i with hzero | hrate
+      · simpa [BoundedAtFilter, complexShiftCuspVector] using
+          hzero.boundedAtFilter_complexShiftCuspPullback hh (r i)
+      · have hi := (hexact.boundedAtFilter_complexShiftCuspPullback_iff hh (r i)).mpr hrate
+        simpa [BoundedAtFilter, complexShiftCuspVector] using hi
 
-/-- A finite shifted vector tends to zero exactly when every actual coordinate exponent has
-strictly positive real part. -/
+/-- A finite shifted vector tends to zero exactly when each coordinate is the zero germ or its
+actual exponent has strictly positive real part. -/
 theorem tendsto_complexShiftCuspVector_zero_iff {ι : Type*}
     {g : ι → ℂ → ℂ} {n₀ : ι → ℤ} {a₀ r : ι → ℂ}
-    (hg : ∀ i, HasExactLaurentLeading (g i) (n₀ i) (a₀ i))
+    (hg : ∀ i, HasLaurentLeadingOrZero (g i) (n₀ i) (a₀ i))
     {h : ℝ} (hh : 0 < h) :
     Tendsto (complexShiftCuspVector h r g) (atImInftyInStrip h) (𝓝 0) ↔
-      ∀ i, 0 < shiftedLaurentRate (n₀ i) (r i) := by
+      ∀ i, IsZeroLaurentGerm (g i) ∨ 0 < shiftedLaurentRate (n₀ i) (r i) := by
   rw [tendsto_pi_nhds]
   constructor
   · intro ht i
-    apply ((hg i).tendsto_complexShiftCuspPullback_zero_iff hh (r i)).mp
-    simpa [complexShiftCuspVector] using ht i
+    rcases hg i with hzero | hexact
+    · exact Or.inl hzero
+    · refine Or.inr ((hexact.tendsto_complexShiftCuspPullback_zero_iff hh (r i)).mp ?_)
+      simpa [complexShiftCuspVector] using ht i
   · intro hr i
-    have hi := ((hg i).tendsto_complexShiftCuspPullback_zero_iff hh (r i)).mpr (hr i)
-    simpa [complexShiftCuspVector] using hi
+    rcases hg i with hzero | hexact
+    · simpa [complexShiftCuspVector] using
+        hzero.tendsto_complexShiftCuspPullback_zero hh (r i)
+    · rcases hr i with hzero | hrate
+      · simpa [complexShiftCuspVector] using
+          hzero.tendsto_complexShiftCuspPullback_zero hh (r i)
+      · have hi := (hexact.tendsto_complexShiftCuspPullback_zero_iff hh (r i)).mpr hrate
+        simpa [complexShiftCuspVector] using hi
 
-/-- On the coordinatewise real boundary, a finite vector limit exists exactly when every
-actual complex coordinate exponent is zero. -/
+/-- On the coordinatewise real boundary for nonzero germs, a finite vector limit exists exactly
+when each coordinate is zero or its actual complex exponent is zero. -/
 theorem exists_tendsto_complexShiftCuspVector_iff {ι : Type*}
     {g : ι → ℂ → ℂ} {n₀ : ι → ℤ} {a₀ r : ι → ℂ}
-    (hg : ∀ i, HasExactLaurentLeading (g i) (n₀ i) (a₀ i))
+    (hg : ∀ i, HasLaurentLeadingOrZero (g i) (n₀ i) (a₀ i))
     {h : ℝ} (hh : 0 < h)
-    (hrate : ∀ i, shiftedLaurentRate (n₀ i) (r i) = 0) :
+    (hrate : ∀ i, IsZeroLaurentGerm (g i) ∨
+      shiftedLaurentRate (n₀ i) (r i) = 0) :
     (∃ L : ι → ℂ, Tendsto (complexShiftCuspVector h r g)
       (atImInftyInStrip h) (𝓝 L)) ↔
-      ∀ i, (n₀ i : ℂ) + r i = 0 := by
+      ∀ i, IsZeroLaurentGerm (g i) ∨ (n₀ i : ℂ) + r i = 0 := by
+  classical
   constructor
   · rintro ⟨L, hL⟩ i
-    apply ((hg i).exists_tendsto_complexShiftCuspPullback_iff hh (r i) (hrate i)).mp
-    refine ⟨L i, ?_⟩
-    simpa [complexShiftCuspVector] using (tendsto_pi_nhds.mp hL i)
+    rcases hrate i with hzero | hrate'
+    · exact Or.inl hzero
+    · rcases hg i with hzero | hexact
+      · exact Or.inl hzero
+      · refine Or.inr ((hexact.exists_tendsto_complexShiftCuspPullback_iff hh (r i) hrate').mp ?_)
+        refine ⟨L i, ?_⟩
+        simpa [complexShiftCuspVector] using (tendsto_pi_nhds.mp hL i)
   · intro hs
-    refine ⟨a₀, tendsto_pi_nhds.mpr fun i ↦ ?_⟩
-    simpa [complexShiftCuspVector] using
-      (hg i).tendsto_complexShiftCuspPullback_of_exponent_eq_zero hh (r i) (hs i)
+    refine ⟨fun i ↦ laurentLeadingOrZeroCoeff (g i) (a₀ i),
+      tendsto_pi_nhds.mpr fun i ↦ ?_⟩
+    by_cases hzero : IsZeroLaurentGerm (g i)
+    · simp only [laurentLeadingOrZeroCoeff, hzero, ↓reduceIte]
+      simpa [complexShiftCuspVector] using
+        hzero.tendsto_complexShiftCuspPullback_zero hh (r i)
+    · have hexact := (hg i).resolve_left hzero
+      have hs' := (hs i).resolve_left hzero
+      simp only [laurentLeadingOrZeroCoeff, hzero, ↓reduceIte]
+      simpa [complexShiftCuspVector] using
+        hexact.tendsto_complexShiftCuspPullback_of_exponent_eq_zero hh (r i) hs'
 
-/-- Any finite vector boundary limit extracts the actual Laurent leading coefficient in every
-coordinate; in particular it also forces every full complex exponent to be zero. -/
+/-- Any finite vector boundary limit is zero in each zero-germ coordinate and extracts the
+actual Laurent leading coefficient in every nonzero coordinate.  It also forces every nonzero
+coordinate's full complex exponent to be zero. -/
 theorem complexShiftCuspVector_limit_eq_coeff {ι : Type*}
     {g : ι → ℂ → ℂ} {n₀ : ι → ℤ} {a₀ r L : ι → ℂ}
-    (hg : ∀ i, HasExactLaurentLeading (g i) (n₀ i) (a₀ i))
+    (hg : ∀ i, HasLaurentLeadingOrZero (g i) (n₀ i) (a₀ i))
     {h : ℝ} (hh : 0 < h)
-    (hrate : ∀ i, shiftedLaurentRate (n₀ i) (r i) = 0)
+    (hrate : ∀ i, IsZeroLaurentGerm (g i) ∨
+      shiftedLaurentRate (n₀ i) (r i) = 0)
     (hL : Tendsto (complexShiftCuspVector h r g) (atImInftyInStrip h) (𝓝 L)) :
-    (∀ i, (n₀ i : ℂ) + r i = 0) ∧ L = a₀ := by
+    (∀ i, IsZeroLaurentGerm (g i) ∨ (n₀ i : ℂ) + r i = 0) ∧
+      L = fun i ↦ laurentLeadingOrZeroCoeff (g i) (a₀ i) := by
+  classical
   let _ : NeBot (atImInftyInStrip h) :=
     (tendsto_I_mul_atTop_atImInftyInStrip hh).neBot
-  have hs : ∀ i, (n₀ i : ℂ) + r i = 0 :=
+  have hs : ∀ i, IsZeroLaurentGerm (g i) ∨ (n₀ i : ℂ) + r i = 0 :=
     (exists_tendsto_complexShiftCuspVector_iff hg hh hrate).mp ⟨L, hL⟩
   refine ⟨hs, funext fun i ↦ ?_⟩
   have hLi : Tendsto (complexShiftCuspPullback h (r i) (g i))
       (atImInftyInStrip h) (𝓝 (L i)) := by
     simpa [complexShiftCuspVector] using (tendsto_pi_nhds.mp hL i)
-  exact tendsto_nhds_unique hLi
-    ((hg i).tendsto_complexShiftCuspPullback_of_exponent_eq_zero hh (r i) (hs i))
+  by_cases hzero : IsZeroLaurentGerm (g i)
+  · simp only [laurentLeadingOrZeroCoeff, hzero, ↓reduceIte]
+    exact tendsto_nhds_unique hLi (hzero.tendsto_complexShiftCuspPullback_zero hh (r i))
+  · simp only [laurentLeadingOrZeroCoeff, hzero, ↓reduceIte]
+    exact tendsto_nhds_unique hLi
+      (((hg i).resolve_left hzero).tendsto_complexShiftCuspPullback_of_exponent_eq_zero
+        hh (r i) ((hs i).resolve_left hzero))
 
 end
 
