@@ -280,22 +280,10 @@ omit [FiniteDimensional ℝ E'] in
 theorem continuousOn_fiberVolumeDensity (σ : SmoothTwoForm 𝓘(ℝ, E') M)
     {s : F × (Fin (2 * r) → ℝ) → M} {U : Set (F × (Fin (2 * r) → ℝ))} (hU : IsOpen U)
     (hs : ContMDiffOn 𝓘(ℝ, F × (Fin (2 * r) → ℝ)) 𝓘(ℝ, E') 1 s U) :
-    ContinuousOn (σ.fiberVolumeDensity r s) U := by
-  rw [continuousOn_iff_continuous_domRestrict]
-  refine ((σ.volumeForm r).isSmoothForm.of_le (by simp)).continuous_apply (f := fun y : U ↦ s y)
-    (v := fun y l ↦ mfderiv 𝓘(ℝ, F × (Fin (2 * r) → ℝ)) 𝓘(ℝ, E') s y (0, Pi.single l 1))
-    (continuousOn_iff_continuous_domRestrict.1 hs.continuousOn) fun l ↦ ?_
-  -- The derivatives along a fixed vector are a continuous tangent field along `s` on `U`.
-  refine continuous_iff_continuousAt.2 fun y ↦ ?_
-  have hinner : Continuous fun z : U ↦ (tangentBundleModelSpaceHomeomorph
-      𝓘(ℝ, F × (Fin (2 * r) → ℝ))).symm ((z : F × (Fin (2 * r) → ℝ)), (0, Pi.single l 1)) :=
-    (tangentBundleModelSpaceHomeomorph 𝓘(ℝ, F × (Fin (2 * r) → ℝ))).symm.continuous.comp
-      (continuous_subtypeVal.prodMk continuous_const)
-  exact ((hs.contMDiffAt (hU.mem_nhds y.property)).continuousAt_tangentMap
-    (x₀ := (tangentBundleModelSpaceHomeomorph 𝓘(ℝ, F × (Fin (2 * r) → ℝ))).symm
-      ((y : F × (Fin (2 * r) → ℝ)), (0, Pi.single l 1))) le_rfl).comp
-    (f := fun z : U ↦ (tangentBundleModelSpaceHomeomorph 𝓘(ℝ, F × (Fin (2 * r) → ℝ))).symm
-      ((z : F × (Fin (2 * r) → ℝ)), (0, Pi.single l 1))) hinner.continuousAt
+    ContinuousOn (σ.fiberVolumeDensity r s) U :=
+  (((σ.volumeForm r).isSmoothForm.of_le (by simp)).continuousOn_mpullback_apply hU hs
+    fun l ↦ (0, Pi.single l 1)).congr fun p _ ↦
+    (mpullback_apply s (σ.volumeForm r).val p fun l ↦ (0, Pi.single l 1)).symm
 
 end SmoothTwoForm
 

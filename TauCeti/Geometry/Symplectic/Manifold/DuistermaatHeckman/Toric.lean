@@ -166,9 +166,8 @@ private theorem restrict_duistermaatHeckmanMeasure_eq {s : StrongDual ℝ E → 
   rw [Measure.volume_eq_prod, ← Measure.prod_restrict, Measure.map_fst_prod,
     Measure.restrict_apply_univ]
   -- The parameter space is a point, of volume one.
-  rw [show (volume : Measure (Fin (2 * 0) → ℝ)) univ = 1 by
-      rw [volume_pi, Measure.pi_univ]
-      exact Finset.prod_eq_one fun i _ ↦ absurd i.isLt (by simp), one_smul,
+  rw [show (volume : Measure (Fin (2 * 0) → ℝ)) univ = 1 from
+      Measure.pi_empty_univ (α := Fin 0) _, one_smul,
     ← Measure.restrict_map hLc.measurable (hU.measurableSet), hLvol]
 
 /-! ### The Duistermaat–Heckman measure of a symplectic toric manifold -/
