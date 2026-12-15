@@ -70,6 +70,8 @@ The adelic vectors `x⁻¹ l a`, `x⁻¹ k b` and `x⁻¹ ι x₀ w` of the spli
   `TauCeti.IsotropicSplitting.IsMixedLaw.continuous_apply`,
   `TauCeti.IsotropicSplitting.IsMixedLaw.norm_apply_le`: a family with the mixed law moves along
   `l`, `T_{ξ+a} f = T_ξ(ϱ(x⁻¹ l a) f)`, so `ξ ↦ T_ξ f` is continuous and `‖T_ξ f‖ ≤ ‖T_0‖ ‖f‖`.
+* `TauCeti.IsotropicSplitting.isMixedLaw_comp_dataHeisenbergRep_lVec`: the translates along `l`
+  of a bounded map invariant along `k` and equivariant along the core have the mixed law.
 
 ## References
 
@@ -249,6 +251,44 @@ theorem IsMixedLaw.norm_apply_le
   rw [← hT.apply_zero_dataHeisenbergRep_lVec]
   exact ((T 0).le_opNorm _).trans_eq (by rw [HeisenbergDatum.Representation.norm_apply])
 
+variable {D W} in
+/-- A bounded map `L : 𝒮(V) → 𝒮(V₀)` invariant along the frame `k`,
+`L(ϱ(x⁻¹ k b) f) = L f`, and equivariant along the core, `L(ϱ(x⁻¹ ι x₀ w) f) = ϱ(w) L f`, has
+translates `ξ ↦ L ∘ ϱ(x⁻¹ l ξ)` with the mixed law. -/
+theorem isMixedLaw_comp_dataHeisenbergRep_lVec {L : W.spaceOfData s →L[ℂ] W.spaceOfData s₀}
+    (hk : ∀ b f, L (W.dataHeisenbergRep s (D.kVec b) f) = L f)
+    (hcore : ∀ w f, L (W.dataHeisenbergRep s (D.coreVec w) f) = W.dataHeisenbergRep s₀ w (L f)) :
+    D.IsMixedLaw W fun ξ ↦ L ∘L W.dataHeisenbergRep s (D.lVec ξ) := by
+  intro ξ a w b f
+  set ϱ := W.dataHeisenbergRep s
+  set β := adelicHeisenbergDatum n (W.j / 2) W.half_j_mem_skewAdjoint s
+  set β₁ := adelicHeisenbergDatum p (W.j / 2) W.half_j_mem_skewAdjoint (1 : p → ℤˣ)
+  have h_phase : β (D.lVec ξ) (D.lVec a + D.coreVec w + D.kVec b) = β₁ ξ b := by
+    simp only [β, β₁, HeisenbergDatum.map_add_right, adelicHeisenbergDatum_lVec_lVec,
+      adelicHeisenbergDatum_lVec_coreVec, adelicHeisenbergDatum_lVec_kVec, one_mul]
+  have h_swap : β₁ (ξ + a) b * β (D.kVec b) (D.lVec (ξ + a)) = 1 := by
+    rw [← D.adelicHeisenbergDatum_lVec_kVec (W.j / 2) W.half_j_mem_skewAdjoint (ξ + a) b,
+      HeisenbergDatum.apply_mul_apply_swap]
+  have h_vec : D.kVec b + (D.coreVec w + D.lVec (ξ + a)) =
+      D.lVec ξ + (D.lVec a + D.coreVec w + D.kVec b) := by
+    rw [map_add]
+    abel
+  -- `ϱ(l ξ + (l a + ι w + k b)) = β₁(ξ + a, b) ϱ(k b) ϱ(ι w) ϱ(l (ξ + a))`.
+  have h_op : β₁ (ξ + a) b • ϱ (D.kVec b) (ϱ (D.coreVec w) (ϱ (D.lVec (ξ + a)) f)) =
+      ϱ (D.lVec ξ + (D.lVec a + D.coreVec w + D.kVec b)) f :=
+    calc β₁ (ξ + a) b • ϱ (D.kVec b) (ϱ (D.coreVec w) (ϱ (D.lVec (ξ + a)) f))
+        = β₁ (ξ + a) b • ϱ (D.kVec b) (ϱ (D.coreVec w + D.lVec (ξ + a)) f) := by
+          rw [ϱ.apply_add_of_apply_eq_one (adelicHeisenbergDatum_coreVec_lVec ..)]
+      _ = (β₁ (ξ + a) b * β (D.kVec b) (D.lVec (ξ + a))) •
+            ϱ (D.kVec b + (D.coreVec w + D.lVec (ξ + a))) f := by
+          rw [ϱ.apply_apply, HeisenbergDatum.map_add_right, adelicHeisenbergDatum_kVec_coreVec,
+            one_mul, smul_smul]
+      _ = ϱ (D.lVec ξ + (D.lVec a + D.coreVec w + D.kVec b)) f := by
+          rw [h_swap, one_smul, h_vec]
+  rw [ContinuousLinearMap.comp_apply, ContinuousLinearMap.comp_apply,
+    HeisenbergDatum.Representation.apply_apply, h_phase, ← h_op, map_smul, map_smul, hk, hcore,
+    smul_smul, ← HeisenbergDatum.map_add_left]
+
 variable [IsFiniteMeasure μ]
 
 /-- The **mean along the frame `k`** of a form `θ` invariant under the rational vectors of `V`,
@@ -359,36 +399,9 @@ rational vectors of `V` and `θ₀` a theta functional of `V₀` for a finite ri
 `ν₀` on the core quotient,
 `(ϱ(x⁻¹(l a + ι x₀ w + k b)) f)[ξ] = ψ(½ j · b*(2ξ + a)) · ϱ(w) f[ξ + a]`. -/
 theorem isMixedLaw_slice [μ.IsAddRightInvariant] [IsFiniteMeasure ν₀] :
-    D.IsMixedLaw W (D.slice W μ θ θ₀) := by
-  intro ξ a w b f
-  set ϱ := W.dataHeisenbergRep s
-  set β := adelicHeisenbergDatum n (W.j / 2) W.half_j_mem_skewAdjoint s
-  set β₁ := adelicHeisenbergDatum p (W.j / 2) W.half_j_mem_skewAdjoint (1 : p → ℤˣ)
-  have h_phase : β (D.lVec ξ) (D.lVec a + D.coreVec w + D.kVec b) = β₁ ξ b := by
-    simp only [β, β₁, HeisenbergDatum.map_add_right, adelicHeisenbergDatum_lVec_lVec,
-      adelicHeisenbergDatum_lVec_coreVec, adelicHeisenbergDatum_lVec_kVec, one_mul]
-  have h_swap : β₁ (ξ + a) b * β (D.kVec b) (D.lVec (ξ + a)) = 1 := by
-    rw [← D.adelicHeisenbergDatum_lVec_kVec (W.j / 2) W.half_j_mem_skewAdjoint (ξ + a) b,
-      HeisenbergDatum.apply_mul_apply_swap]
-  have h_vec : D.kVec b + (D.coreVec w + D.lVec (ξ + a)) =
-      D.lVec ξ + (D.lVec a + D.coreVec w + D.kVec b) := by
-    rw [map_add]
-    abel
-  -- `ϱ(l ξ + (l a + ι w + k b)) = β₁(ξ + a, b) ϱ(k b) ϱ(ι w) ϱ(l (ξ + a))`.
-  have h_op : β₁ (ξ + a) b • ϱ (D.kVec b) (ϱ (D.coreVec w) (ϱ (D.lVec (ξ + a)) f)) =
-      ϱ (D.lVec ξ + (D.lVec a + D.coreVec w + D.kVec b)) f :=
-    calc β₁ (ξ + a) b • ϱ (D.kVec b) (ϱ (D.coreVec w) (ϱ (D.lVec (ξ + a)) f))
-        = β₁ (ξ + a) b • ϱ (D.kVec b) (ϱ (D.coreVec w + D.lVec (ξ + a)) f) := by
-          rw [ϱ.apply_add_of_apply_eq_one (adelicHeisenbergDatum_coreVec_lVec ..)]
-      _ = (β₁ (ξ + a) b * β (D.kVec b) (D.lVec (ξ + a))) •
-            ϱ (D.kVec b + (D.coreVec w + D.lVec (ξ + a))) f := by
-          rw [ϱ.apply_apply, HeisenbergDatum.map_add_right, adelicHeisenbergDatum_kVec_coreVec,
-            one_mul, smul_smul]
-      _ = ϱ (D.lVec ξ + (D.lVec a + D.coreVec w + D.kVec b)) f := by
-          rw [h_swap, one_smul, h_vec]
-  rw [slice_apply, slice_apply, HeisenbergDatum.Representation.apply_apply, h_phase, ← h_op,
-    map_smul, map_smul, D.zeroTerm_dataHeisenbergRep_kVec W μ hθ hθ₀,
-    D.zeroTerm_dataHeisenbergRep_coreVec W μ hθ₀, smul_smul, ← HeisenbergDatum.map_add_left]
+    D.IsMixedLaw W (D.slice W μ θ θ₀) :=
+  isMixedLaw_comp_dataHeisenbergRep_lVec (D.zeroTerm_dataHeisenbergRep_kVec W μ hθ hθ₀)
+    (D.zeroTerm_dataHeisenbergRep_coreVec W μ hθ₀)
 
 /-! ### Existence of the zero term -/
 

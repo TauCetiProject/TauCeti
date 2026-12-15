@@ -33,6 +33,15 @@ variable {V : Type u} {W : Type v} {G H : SimpleGraph V} {G' : SimpleGraph W}
 abbrev EdgeColoring (G : SimpleGraph V) (C : Type w) : Type (max u w) :=
   G.lineGraph.Coloring C
 
+variable (G) in
+/-- The edges at a vertex `v` are pairwise adjacent in the line graph. -/
+theorem pairwise_lineGraph_adj_neighborSet (v : V) :
+    Pairwise fun w₁ w₂ : G.neighborSet v ↦
+      G.lineGraph.Adj ⟨s(v, w₁), w₁.property⟩ ⟨s(v, w₂), w₂.property⟩ := fun _ _ hne ↦
+  lineGraph_adj_iff_exists.2
+    ⟨fun h ↦ hne (Subtype.ext (Sym2.congr_right.1 (congrArg Subtype.val h))), v,
+      Sym2.mem_mk_left _ _, Sym2.mem_mk_left _ _⟩
+
 namespace EdgeColoring
 
 /-- Construct a proper edge-colouring from a colour function on the edges in which distinct edges
@@ -60,11 +69,8 @@ theorem ne_of_mem (c : G.EdgeColoring C) {e f : G.edgeSet} (hef : e ≠ f) {x : 
 
 /-- In a proper edge-colouring, the edges at a vertex `v` receive pairwise distinct colours. -/
 theorem injective_neighborSet (c : G.EdgeColoring C) (v : V) :
-    Function.Injective fun w : G.neighborSet v ↦ c ⟨s(v, w), w.property⟩ := by
-  intro w₁ w₂ h
-  by_contra hne
-  exact c.ne_of_mem (fun heq ↦ hne (Subtype.ext (Sym2.congr_right.1 (congrArg Subtype.val heq))))
-    (Sym2.mem_mk_left _ _) (Sym2.mem_mk_left _ _) h
+    Function.Injective fun w : G.neighborSet v ↦ c ⟨s(v, w), w.property⟩ :=
+  c.injective_comp_of_pairwise_adj _ (G.pairwise_lineGraph_adj_neighborSet v)
 
 /-- The spanning subgraph of the edges of colour `i` in an edge-colouring `c`. -/
 def colorClassSubgraph (c : G.EdgeColoring C) (i : C) : G.Subgraph where
@@ -226,5 +232,22 @@ colours. -/
 theorem chromaticIndex_le_iff_edgeColorable (G : SimpleGraph V) :
     G.chromaticIndex ≤ k ↔ G.EdgeColorable k :=
   chromaticNumber_le_iff_colorable
+
+/-- The chromatic index is at least the degree of every vertex. -/
+theorem degree_le_chromaticIndex (v : V) [Fintype (G.neighborSet v)] :
+    (G.degree v : ℕ∞) ≤ G.chromaticIndex :=
+  le_chromaticNumber_of_pairwise_adj (by rw [Nat.card_eq_fintype_card, card_neighborSet_eq_degree])
+    _ (G.pairwise_lineGraph_adj_neighborSet v)
+
+/-- The chromatic index is at least the maximum degree. This is the lower bound in Vizing's
+theorem. -/
+theorem maxDegree_le_chromaticIndex [Fintype V] [DecidableRel G.Adj] :
+    (G.maxDegree : ℕ∞) ≤ G.chromaticIndex := by
+  cases isEmpty_or_nonempty V with
+  | inl => simp [maxDegree_of_subsingleton]
+  | inr =>
+    obtain ⟨v, hv⟩ := G.exists_maximal_degree_vertex
+    rw [hv]
+    exact G.degree_le_chromaticIndex v
 
 end SimpleGraph
