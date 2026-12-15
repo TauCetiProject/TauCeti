@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.Orientation.Pullback
 public import TauCeti.Geometry.Manifold.Orientation.TopForm
+import TauCeti.Analysis.Normed.Module.Alternating.TopDegree
 
 /-!
 # Pulling back top forms along diffeomorphisms of connected manifolds
@@ -82,8 +83,10 @@ theorem exists_pos_mpullback_eq_smul [PreconnectedSpace M] (Φ : M ≃ₘ^n⟮I,
     rw [hpb]
     exact (e.symm.continuousAlternatingMapCongrLeft (ι := Fin k)).map_ne_zero_iff.2 (h0' (Φ x))
   -- Hence it is a nonzero multiple of the top form `φ x`.
-  obtain ⟨c, hc⟩ := ContinuousAlternatingMap.exists_eq_smul_of_ne_zero
-    (hk.trans (Fintype.card_fin k).symm) (h0 x) (mpullback I I' Φ φ' x)
+  obtain ⟨c, hc⟩ := (finrank_eq_one_iff_of_ne_zero' (K := ℝ) (φ x) (h0 x)).1
+    (Module.finBasisOfFinrankEq ℝ E hk).finrank_continuousAlternatingMap_eq_one
+    (mpullback I I' Φ φ' x)
+  replace hc := hc.symm
   have hc0 : c ≠ 0 := by
     rintro rfl
     exact hne (hc.trans (zero_smul ℝ (φ x)))

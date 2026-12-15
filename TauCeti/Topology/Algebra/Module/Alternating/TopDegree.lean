@@ -13,9 +13,7 @@ import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 # Top-degree continuous alternating forms
 
 Top-degree scalar-valued continuous alternating forms over a commutative ring are determined
-by their basis coefficient, which vanishes only for the zero form. Over a field, any two of them
-are proportional when the domain has dimension the number of variables, and the second is
-nonzero. Pullback by a continuous
+by their basis coefficient, which vanishes only for the zero form. Pullback by a continuous
 linear endomorphism multiplies that coefficient by its determinant. Pullback along a continuous
 linear map `A : E → F` multiplies it by the determinant of `C⁻¹ ∘ A` for any continuous linear
 equivalence `C : E ≃ F`, the target coefficient being taken in the transported basis. Above the
@@ -83,24 +81,6 @@ omit [Fintype ι] [DecidableEq ι] in
 theorem map_basis_ne_zero_iff [Finite ι] (ω : E [⋀^ι]→L[R] R) (b : Module.Basis ι R E) :
     ω b ≠ 0 ↔ ω ≠ 0 :=
   not_congr (ω.map_basis_eq_zero_iff b)
-
-section Proportional
-
-variable {K E ι : Type*} [Field K] [TopologicalSpace K] [ContinuousMul K] [AddCommGroup E]
-  [Module K E] [TopologicalSpace E] [Fintype ι]
-
-/-- **Top-degree forms are proportional.** On a finite-dimensional space whose dimension is the
-number of variables, every alternating form is a multiple of any nonzero one. -/
-theorem exists_eq_smul_of_ne_zero [Module.Finite K E] (hι : Module.finrank K E = Fintype.card ι)
-    {ω : E [⋀^ι]→L[K] K} (hω : ω ≠ 0) (η : E [⋀^ι]→L[K] K) : ∃ c : K, η = c • ω := by
-  classical
-  let b := (Module.finBasisOfFinrankEq K E hι).reindex (Fintype.equivFin ι).symm
-  refine ⟨η b / ω b, ?_⟩
-  ext v
-  rw [apply_eq_det_mul η b v, smul_apply, smul_eq_mul, apply_eq_det_mul ω b v, mul_left_comm,
-    div_mul_cancel₀ _ ((ω.map_basis_ne_zero_iff b).mpr hω)]
-
-end Proportional
 
 section AboveTopDegree
 
