@@ -45,8 +45,8 @@ example : ¬RadicalRel (X - C Complex.I) (X - C (-Complex.I)) := fun h ↦
 a complex root of `Φ_n` is injective. -/
 example {n : ℕ} [NeZero n] {ζ : ℂ} (hζ : aeval ζ (cyclotomic n ℤ) = 0) :
     Function.Injective (taylorAt (S := {m | 0 < m}) (NeZero.pos n) ζ hζ) :=
-  taylorAt_injective isCycloAdjConnected_int_pos _ (fun _ hp _ _ ↦
-    isHausdorff_span_singleton_iff_not_isUnit.2 (Nat.prime_iff_prime_int.1 hp).not_isUnit) hζ
+  taylorAt_injective isCycloAdjConnected_int_pos _
+    (fun _ hp _ _ ↦ hp.isHausdorff_int_span_singleton) hζ
 
 /-- *test_cyclotomic_four_char_two*: over `𝔽₂` the order `4` is zero and `1` is a root of
 `Φ₄ = (q + 1) ^ 2`. -/
@@ -64,17 +64,17 @@ example (h : aeval (1 : ZMod 2) (cyclotomic 4 (ZMod 2)) = 0) :
     rw [ZMod.natCast_self, Ideal.span_singleton_eq_bot.2 rfl]
     infer_instance) h
 
-/-- *test_int_pos_isDomain*: the full integral cyclotomic completion is a domain. -/
+/-- *test_int_pos_isDomain*: the full integral cyclotomic completion is a domain, found by
+instance search. -/
 example : IsDomain (CycloCompletion ℤ {n | 0 < n}) :=
-  isDomain_int_of_isCycloAdjConnected isCycloAdjConnected_int_pos (n := 1) Nat.one_pos Nat.one_pos
+  inferInstance
 
 /-- *test_divisors_twelve_isDomain*: the integral cyclotomic completion at the divisors of `12` is a
 domain. -/
 example : IsDomain (CycloCompletion ℤ (Nat.divisors 12)) :=
   isDomain_int_of_isCycloAdjConnected
     ((isCycloAdjConnected_divisors_iff (by decide)).2 fun _ hp ↦
-      isHausdorff_span_singleton_iff_not_isUnit.2
-        (Nat.prime_iff_prime_int.1 (Nat.prime_of_mem_primeFactors hp)).not_isUnit)
+      (Nat.prime_of_mem_primeFactors hp).isHausdorff_int_span_singleton)
     (n := 1) (by simp) Nat.one_pos
 
 end TauCeti.Examples

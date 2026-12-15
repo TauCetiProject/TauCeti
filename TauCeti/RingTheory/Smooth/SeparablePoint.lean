@@ -60,10 +60,10 @@ theorem Smooth.exists_isMaximal_isSeparable (k A : Type*) [Field k] [CommRing A]
   let := Ideal.Quotient.field q
   let φ : A →ₐ[k] Localization.Away f ⧸ q := IsScalarTower.toAlgHom k A _
   have hφ : Function.Injective (Ideal.kerLiftAlg φ) := Ideal.kerLiftAlg_injective φ
-  have : (RingHom.ker φ).IsPrime := RingHom.ker_isPrime φ
-  have : Module.Finite k (A ⧸ RingHom.ker φ) :=
+  have : (RingHom.ker (φ : A →+* Localization.Away f ⧸ q)).IsPrime := RingHom.ker_isPrime _
+  have : Module.Finite k (A ⧸ RingHom.ker (φ : A →+* Localization.Away f ⧸ q)) :=
     .of_injective (Ideal.kerLiftAlg φ).toLinearMap hφ
-  have hfield : IsField (A ⧸ RingHom.ker φ) :=
+  have hfield : IsField (A ⧸ RingHom.ker (φ : A →+* Localization.Away f ⧸ q)) :=
     (Algebra.IsIntegral.isField_iff_isField (algebraMap k _).injective).mp (Field.toIsField k)
   exact ⟨_, Ideal.Quotient.maximal_of_isField _ hfield, inferInstance,
     ⟨fun x ↦ (isSeparable_map_iff _ hφ).mp (Algebra.IsSeparable.isSeparable k _)⟩⟩

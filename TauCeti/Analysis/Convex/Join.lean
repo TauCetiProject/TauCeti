@@ -27,6 +27,9 @@ The convex join of a point `x` with any set is star-convex about `x`
 (`TauCeti.starConvex_convexJoin_singleton_left`), and it lies in every set star-convex about `x`
 that contains the set (`StarConvex.convexJoin_singleton_subset`).
 
+The image of a convex join under an affine map is the convex join of the images
+(`AffineMap.image_convexJoin`).
+
 The convex join of `{a}` with the segment `[b, c]`, the triangle with vertices `a`, `b` and `c`, is
 the image of the standard triangle `{z ≥ 0, z 0 + z 1 ≤ 1}` under the affine map
 `z ↦ a + z 0 (b - a) + z 1 (c - a)` (`TauCeti.convexJoin_singleton_segment_eq_image`). This
@@ -158,3 +161,16 @@ theorem StarConvex.convexJoin_singleton_subset (hs : StarConvex 𝕜 x s) (ht : 
   exact iUnion₂_subset fun y hy ↦ hs.segment_subset (ht hy)
 
 end OrderedSemiring
+
+section OrderedRing
+
+variable {𝕜 E F : Type*} [Ring 𝕜] [PartialOrder 𝕜] [AddRightMono 𝕜] [AddCommGroup E]
+  [Module 𝕜 E] [AddCommGroup F] [Module 𝕜 F]
+
+/-- The image of the convex join of two sets under an affine map is the convex join of their
+images. -/
+theorem AffineMap.image_convexJoin (f : E →ᵃ[𝕜] F) (s t : Set E) :
+    f '' convexJoin 𝕜 s t = convexJoin 𝕜 (f '' s) (f '' t) := by
+  simp_rw [convexJoin, image_iUnion₂, biUnion_image, image_segment]
+
+end OrderedRing

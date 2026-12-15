@@ -119,10 +119,11 @@ theorem finite_quotient_of_isMaximal {σ : Type*} [Finite σ] (m : Ideal (Tate �
     (fun {α β} e h m hm ↦ ?_) (fun m _ ↦ ?_) (fun ih m _ ↦ finite_quotient_option ih m) σ
   · -- Renaming the variables along `e : α ≃ β` is a `K`-algebra isomorphism of Tate algebras.
     let r : Tate α ≃ₐ[K] Tate β := IsRestricted.renameAlgEquiv e fun _ ↦ 1
-    have : (m.comap r).IsMaximal := Ideal.comap_isMaximal_of_surjective _ r.surjective
-    have := h (m.comap r) this
-    have hm : m = (m.comap r).map r := (Ideal.map_comap_of_surjective _ r.surjective m).symm
-    exact Module.Finite.equiv (Ideal.quotientEquivAlg (m.comap r) m r hm).toLinearEquiv
+    let r' : Tate α →+* Tate β := r
+    have : (m.comap r').IsMaximal := Ideal.comap_isMaximal_of_surjective _ r.surjective
+    have := h (m.comap r') this
+    have hm : m = (m.comap r').map r' := (Ideal.map_comap_of_surjective _ r.surjective m).symm
+    exact Module.Finite.equiv (Ideal.quotientEquivAlg (m.comap r') m r hm).toLinearEquiv
   · -- Without variables every series is a constant, so the Tate algebra is `K`.
     have := Module.Finite.of_surjective (Algebra.linearMap K (Tate PEmpty))
       algebraMap_isRestrictedSubring_surjective
@@ -135,8 +136,8 @@ Tate algebra `K⟨X₁, …, Xₙ⟩` over a complete nonarchimedean field `K`, 
 theorem finite_quotient_of_surjective {B : Type*} [CommRing B] [Algebra K B] {σ : Type*}
     [Finite σ] {φ : Tate σ →ₐ[K] B} (hφ : Function.Surjective φ) (m : Ideal B) [m.IsMaximal] :
     Module.Finite K (B ⧸ m) := by
-  have : (m.comap φ).IsMaximal := Ideal.comap_isMaximal_of_surjective φ hφ
-  have := finite_quotient_of_isMaximal (m.comap φ)
+  have : (m.comap (φ : Tate σ →+* B)).IsMaximal := Ideal.comap_isMaximal_of_surjective _ hφ
+  have := finite_quotient_of_isMaximal (m.comap (φ : Tate σ →+* B))
   exact Module.Finite.of_surjective (Ideal.quotientMapₐ m φ le_rfl).toLinearMap
     (Ideal.quotientMap_surjective (H := le_rfl) hφ)
 

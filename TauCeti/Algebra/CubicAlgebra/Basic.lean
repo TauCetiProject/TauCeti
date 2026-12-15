@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Algebra.CubicDiscriminant
 public import Mathlib.RingTheory.Discriminant
-public import TauCeti.Algebra.Polynomial.Cubic.ProjectiveZeros
+public import TauCeti.Algebra.Polynomial.Cubic.ProjectiveZeros.Basic
 import Mathlib.LinearAlgebra.Matrix.Trace
 import TauCeti.Algebra.Polynomial.Cubic.Basic
 import TauCeti.Algebra.Polynomial.Cubic.BinaryForm
