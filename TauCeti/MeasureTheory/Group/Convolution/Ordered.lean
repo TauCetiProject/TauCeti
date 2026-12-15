@@ -16,16 +16,19 @@ in ascending and in descending order of the indices.
 
 ## Main definitions
 
-* `TauCeti.ascConv σ j`: the ascending convolution `σ 0 ∗ₘ ⋯ ∗ₘ σ (j - 1)`.
+* `TauCeti.ascConv σ j`: the ascending convolution `σ 0 ∗ₘ ⋯ ∗ₘ σ (j - 1)`, built up from `dirac 1`
+  by `ascConv σ (j + 1) = ascConv σ j ∗ₘ σ j`.
 * `TauCeti.descConv σ a i`: the descending convolution of the `i` terms from index `a` on, the
-  left-nested `(⋯(σ (a + i - 1) ∗ₘ σ (a + i - 2)) ∗ₘ ⋯) ∗ₘ σ a`, from the recursion
-  `descConv σ a (i + 1) = descConv σ (a + 1) i ∗ₘ σ a` (`dirac 1` for `i = 0`). It agrees with any
-  other bracketing of the product only when the factors are s-finite, where `mconv` is associative.
+  left-nested `((dirac 1 ∗ₘ σ (a + i - 1)) ∗ₘ ⋯) ∗ₘ σ a`, from the recursion
+  `descConv σ a (i + 1) = descConv σ (a + 1) i ∗ₘ σ a` (`dirac 1` for `i = 0`). If
+  `[MeasurableMul₂ M]` holds and the factors are s-finite, then `mconv` is associative on them, and
+  for `i > 0` this is the product `σ (a + i - 1) ∗ₘ ⋯ ∗ₘ σ a` in any bracketing.
 
 ## Main results
 
 * `TauCeti.sfinite_ascConv`: ascending convolutions of s-finite measures are s-finite.
 * `TauCeti.sfinite_descConv`: descending convolutions are s-finite, for any `σ`.
+* `TauCeti.ascConv_one`: a single-term ascending convolution is its term, if that term is s-finite.
 * `TauCeti.ae_mem_ascConv`: concentration on a measurable submonoid.
 * `TauCeti.mconv_ascConv_comm`: commutation with a measure commuting with each factor.
 * `TauCeti.descConv_one`: a single-term descending convolution is its term, if that term is
@@ -35,9 +38,9 @@ in ascending and in descending order of the indices.
 * `TauCeti.descConv_succ'`: a descending convolution gains its next term `σ (a + i)` on the left,
   if `σ (a + i)` is s-finite.
 * `TauCeti.ae_mem_descConv`: concentration on a measurable submonoid.
-* `TauCeti.ae_mem_descConv_of_antitone`: if each `σ l` is carried by `C l`, for a decreasing
-  sequence of sets `C l`, and `C a` is a measurable submonoid, then `descConv σ a i` is carried
-  by `C a`.
+* `TauCeti.ae_mem_descConv_of_antitone`: if each factor `σ l` is carried by `C l`, for sets
+  `C l` that decrease in `l` from `l = a` on, and `C a` is a measurable submonoid, then
+  `descConv σ a i` is carried by `C a`.
 
 ## Provenance
 
@@ -47,8 +50,8 @@ These statements follow the Lean project grh-lean
 `grh/src/Lib/DiscreteSeries/Bruhat/FloorMeasures.lean` (`New.Floors.ascConv`,
 `New.Floors.descConv`, `New.Floors.descConv_add`, `New.Floors.descConv_succ`,
 `New.Floors.ae_descConv_mem`). There the measures live on a unitary group and the sets `C l` are
-its floor groups; here `M` is any measurable monoid and `C` any decreasing sequence of measurable
-submonoids.
+its floor groups; here `M` is any measurable monoid and `C` any sequence of sets that
+decreases from the index `a` on and whose term `C a` is a measurable submonoid.
 -/
 
 public section
@@ -79,9 +82,10 @@ instance sfinite_ascConv (σ : ℕ → Measure M) [∀ k, SFinite (σ k)] (j : �
     SFinite (ascConv σ j) := by fun_induction ascConv <;> infer_instance
 
 /-- Descending convolution of the `i` terms from index `a` on: the left-nested convolution
-`(⋯(σ (a + i - 1) ∗ₘ σ (a + i - 2)) ∗ₘ ⋯) ∗ₘ σ a`, from the recursion
-`descConv σ a (i + 1) = descConv σ (a + 1) i ∗ₘ σ a`, with `dirac 1` for `i = 0`. It agrees with any
-other bracketing of the product only when the factors are s-finite, where `mconv` is associative. -/
+`((dirac 1 ∗ₘ σ (a + i - 1)) ∗ₘ ⋯) ∗ₘ σ a`, from the recursion
+`descConv σ a (i + 1) = descConv σ (a + 1) i ∗ₘ σ a`, with `dirac 1` for `i = 0`. If
+`[MeasurableMul₂ M]` holds and the factors are s-finite, then `mconv` is associative on them, and
+for `i > 0` this is the product `σ (a + i - 1) ∗ₘ ⋯ ∗ₘ σ a` in any bracketing. -/
 def descConv (σ : ℕ → Measure M) : ℕ → ℕ → Measure M
   | _, 0 => dirac 1
   | a, i + 1 => descConv σ (a + 1) i ∗ₘ σ a
@@ -141,7 +145,7 @@ theorem descConv_one (σ : ℕ → Measure M) (a : ℕ) [SFinite (σ a)] : descC
   rw [descConv_succ, descConv_zero, dirac_one_mconv]
 
 /-- A descending convolution of `i + j` terms splits after the first `i` indices. No s-finiteness
-is needed: if some `σ l` is not s-finite, both sides are zero. -/
+is needed: if some factor `σ l`, `a ≤ l < a + i + j`, is not s-finite, both sides are zero. -/
 theorem descConv_add (σ : ℕ → Measure M) (a i j : ℕ) :
     descConv σ a (i + j) = descConv σ (a + i) j ∗ₘ descConv σ a i := by
   induction i generalizing a with
@@ -171,11 +175,13 @@ theorem ae_mem_descConv {σ : ℕ → Measure M} {C : Set M} (hC : MeasurableSet
       (hσ a le_rfl (by omega))
 
 /-- If each factor `σ l` with `a ≤ l < a + i` is a.e. in `C l`, where the `C l` decrease in `l`
-and `C a` is measurable, contains `1` and satisfies `C a * C a ⊆ C a`, then `descConv σ a i` is
-a.e. in `C a`. -/
+for `l ≥ a` and `C a` is measurable, contains `1` and satisfies `C a * C a ⊆ C a`, then
+`descConv σ a i` is a.e. in `C a`. -/
 theorem ae_mem_descConv_of_antitone {σ : ℕ → Measure M} {C : ℕ → Set M} {a i : ℕ}
-    (hC : MeasurableSet (C a)) (h1 : 1 ∈ C a) (hmul : C a * C a ⊆ C a) (hanti : Antitone C)
+    (hC : MeasurableSet (C a)) (h1 : 1 ∈ C a) (hmul : C a * C a ⊆ C a)
+    (hanti : AntitoneOn C (Set.Ici a))
     (hσ : ∀ l, a ≤ l → l < a + i → ∀ᵐ x ∂σ l, x ∈ C l) : ∀ᵐ x ∂descConv σ a i, x ∈ C a :=
-  ae_mem_descConv hC h1 hmul fun l hl hl' ↦ (hσ l hl hl').mono fun _ hx ↦ hanti hl hx
+  ae_mem_descConv hC h1 hmul fun l hl hl' ↦
+    (hσ l hl hl').mono fun _ hx ↦ hanti Set.self_mem_Ici (Set.mem_Ici.2 hl) hl hx
 
 end TauCeti
