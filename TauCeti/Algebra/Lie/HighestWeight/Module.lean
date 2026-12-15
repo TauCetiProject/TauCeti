@@ -65,6 +65,9 @@ legitimate because a positive root is never cancelled inside the cone
   `TauCeti.eq_of_isHighestWeightVector_of_lieSpan_eq_top` deduces that a module is a highest weight
   module for at most one weight;
   `TauCeti.IsHighestWeightVector.unique_of_isIrreducible` specializes this to irreducible modules.
+* `TauCeti.IsHighestWeightVector.map_mem_iff_of_lieSpan_eq_top`: an additive map sending the
+  simple roots into an additive subgroup sends a weight of a highest weight module into it if and
+  only if it sends `lam` into it.
 * `TauCeti.genWeightSpace_eq_span_singleton_of_isHighestWeightVector_of_lieSpan_eq_top`: the
   `lam`-weight space of a highest weight module is the line spanned by its highest weight vector.
 * `TauCeti.exists_eq_smul_of_isHighestWeightVector_of_lieSpan_eq_top`: consequently any highest
