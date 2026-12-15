@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Probability.Finance.RiskMeasure.ValueAtRisk
 import Mathlib.Probability.HasLaw
+import TauCeti.MeasureTheory.Integral.LayerCake
 
 /-!
 # Average Value at Risk and the Rockafellar–Uryasev formula
@@ -21,8 +22,10 @@ value of the convex function `g(z) = z + t⁻¹ ∫ max(-x - z, 0) dμ(x)`, and 
 exactly the points of the interval `[VaR_t(μ), -q⁻(t)]`, where `q⁻` is the lower quantile
 (the **Rockafellar–Uryasev formula**). In particular `VaR_t(μ) ≤ AVaR_t(μ)`.
 
-The proof compares values of `g` directly. For `z' ≤ z`, the increment `g z - g z'` lies between
-`(z - z') (1 - t⁻¹ μ(-∞, -z'))` and `(z - z') (1 - t⁻¹ μ(-∞, -z])`, which identifies the
+The proof compares values of `g` directly. For all `z`, `z'`, the increment `g z - g z'` lies
+between `(z - z') (1 - t⁻¹ μ(-∞, -z'))` and `(z - z') (1 - t⁻¹ μ(-∞, -z])`
+(`MeasureTheory.Integrable.integral_max_neg_sub_sub_le_mul_measureReal_Iio` and
+`MeasureTheory.Integrable.mul_measureReal_Iic_le_integral_max_neg_sub_sub`), which identifies the
 minimizers through the Galois characterizations of the two quantiles. At the minimizer
 `z = VaR_t(μ) = -q⁺(t)`, inverse transform sampling writes the integral as an integral over the
 levels in `(0, t)`. The upper and lower quantiles agree at almost every level
@@ -67,9 +70,10 @@ theorem averageValueAtRisk_def (μ : Measure ℝ) (t : ℝ) :
     averageValueAtRisk μ t = t⁻¹ * ∫ s in Ioo 0 t, valueAtRisk μ s :=
   (rfl)
 
-variable {μ : Measure ℝ} {t z z' : ℝ}
+variable {μ : Measure ℝ} {t : ℝ}
 
 /-- At nonpositive levels the averaging interval is empty, so Average Value at Risk is zero. -/
+@[simp]
 theorem averageValueAtRisk_of_nonpos (μ : Measure ℝ) (ht : t ≤ 0) :
     averageValueAtRisk μ t = 0 := by
   simp [averageValueAtRisk_def, Ioo_eq_empty ht.not_gt]
@@ -91,62 +95,26 @@ theorem averageValueAtRisk_eq_neg_setIntegral_quantile (μ : Measure ℝ) (t : �
 
 /-- **Average Value at Risk at level one** is minus the mean: `AVaR_1(μ) = -∫ x dμ`. Both sides are
 the junk value `0` when the law has no finite first moment. -/
+@[simp]
 theorem averageValueAtRisk_one (μ : Measure ℝ) [IsZeroOrProbabilityMeasure μ] :
     averageValueAtRisk μ 1 = -∫ x, x ∂μ := by
   rw [averageValueAtRisk_eq_neg_setIntegral_quantile μ 1, inv_one, one_mul,
     Measure.setIntegral_quantile_eq_integral]
 
-/-- If the negative part of a finite law is integrable, so is `x ↦ max (-x - z) 0` for every
-`z`: it is at most `max (-x) 0 + |z|`. -/
-theorem integrable_max_neg_sub [IsFiniteMeasure μ] (hμ : Integrable (fun x : ℝ ↦ max (-x) 0) μ)
-    (z : ℝ) : Integrable (fun x : ℝ ↦ max (-x - z) 0) μ := by
-  refine (hμ.add (integrable_const |z|)).mono' (by fun_prop) (.of_forall fun x ↦ ?_)
-  rw [Real.norm_of_nonneg (le_max_right _ _), Pi.add_apply]
-  exact max_le (by linarith [le_max_left (-x) 0, neg_abs_le z]) (by positivity)
-
-/-- **The left increment bound.** For `z' ≤ z`, lowering the threshold from `-z'` to `-z` lowers
-`∫ max (-x - ·) 0 dμ` by at least `(z - z') μ (-∞, -z]`. -/
-theorem mul_measureReal_Iic_le_integral_sub [IsFiniteMeasure μ]
-    (hμ : Integrable (fun x : ℝ ↦ max (-x) 0) μ) (hz : z' ≤ z) :
-    (z - z') * μ.real (Iic (-z)) ≤
-      ∫ x, max (-x - z') 0 ∂μ - ∫ x, max (-x - z) 0 ∂μ := by
-  rw [← integral_sub (integrable_max_neg_sub hμ z') (integrable_max_neg_sub hμ z), mul_comm,
-    ← smul_eq_mul, ← integral_indicator_const _ measurableSet_Iic]
-  refine integral_mono ((integrable_const _).indicator measurableSet_Iic)
-    ((integrable_max_neg_sub hμ z').sub (integrable_max_neg_sub hμ z)) fun x ↦ ?_
-  simp only [indicator_apply, mem_Iic]
-  split_ifs with hx
-  · rw [max_eq_left (by linarith), max_eq_left (by linarith)]
-    linarith
-  · exact sub_nonneg.2 (max_le_max (by linarith) le_rfl)
-
-/-- **The right increment bound.** For `z' ≤ z`, lowering the threshold from `-z'` to `-z` lowers
-`∫ max (-x - ·) 0 dμ` by at most `(z - z') μ (-∞, -z')`. -/
-theorem integral_sub_le_mul_measureReal_Iio [IsFiniteMeasure μ]
-    (hμ : Integrable (fun x : ℝ ↦ max (-x) 0) μ) (hz : z' ≤ z) :
-    ∫ x, max (-x - z') 0 ∂μ - ∫ x, max (-x - z) 0 ∂μ ≤ (z - z') * μ.real (Iio (-z')) := by
-  rw [← integral_sub (integrable_max_neg_sub hμ z') (integrable_max_neg_sub hμ z), mul_comm,
-    ← smul_eq_mul, ← integral_indicator_const _ measurableSet_Iio]
-  refine integral_mono ((integrable_max_neg_sub hμ z').sub (integrable_max_neg_sub hμ z))
-    ((integrable_const _).indicator measurableSet_Iio) fun x ↦ ?_
-  simp only [indicator_apply, mem_Iio]
-  split_ifs with hx
-  · exact sub_le_iff_le_add'.2 (max_le (by linarith [le_max_left (-x - z) 0])
-      (by linarith [le_max_right (-x - z) 0]))
-  · rw [max_eq_right (by linarith), max_eq_right (by linarith), sub_self]
-
 /-- Bounds for the increments of the Rockafellar–Uryasev function
-`g z = z + t⁻¹ ∫ max (-x - z) 0 dμ`: for `t > 0` and `z' ≤ z`, the increment `g z - g z'` lies
+`g z = z + t⁻¹ ∫ max (-x - z) 0 dμ`: for `t > 0`, the increment `g z - g z'` lies
 between `(z - z') (1 - t⁻¹ μ (-∞, -z'))` and `(z - z') (1 - t⁻¹ μ (-∞, -z])`. -/
 private theorem increment_bounds [IsFiniteMeasure μ] (hμ : Integrable (fun x : ℝ ↦ max (-x) 0) μ)
-    (h0 : 0 < t) (hz : z' ≤ z) :
+    (h0 : 0 < t) (z z' : ℝ) :
     (z - z') * (1 - t⁻¹ * μ.real (Iio (-z'))) ≤
         (z + t⁻¹ * ∫ x, max (-x - z) 0 ∂μ) - (z' + t⁻¹ * ∫ x, max (-x - z') 0 ∂μ) ∧
       (z + t⁻¹ * ∫ x, max (-x - z) 0 ∂μ) - (z' + t⁻¹ * ∫ x, max (-x - z') 0 ∂μ) ≤
         (z - z') * (1 - t⁻¹ * μ.real (Iic (-z))) := by
   have ht : 0 < t⁻¹ := inv_pos.2 h0
-  have h₁ := mul_le_mul_of_nonneg_left (mul_measureReal_Iic_le_integral_sub hμ hz) ht.le
-  have h₂ := mul_le_mul_of_nonneg_left (integral_sub_le_mul_measureReal_Iio hμ hz) ht.le
+  have h₁ := mul_le_mul_of_nonneg_left
+    (hμ.mul_measureReal_Iic_le_integral_max_neg_sub_sub z z') ht.le
+  have h₂ := mul_le_mul_of_nonneg_left
+    (hμ.integral_max_neg_sub_sub_le_mul_measureReal_Iio z z') ht.le
   constructor <;> nlinarith
 
 /-- The value of the Rockafellar–Uryasev function at `z = VaR_t(μ) = -q⁺(t)` is
@@ -158,10 +126,11 @@ private theorem value_at_valueAtRisk [IsProbabilityMeasure μ]
   set φ : ℝ → ℝ := fun s ↦ max (-μ.quantile s - -Q) 0
   -- Inverse transform sampling turns the integral into an integral over levels.
   have hmap := Measure.measurePreserving_quantile μ
+  have hμQ : Integrable (fun x : ℝ ↦ max (-x - -Q) 0) μ := (integrable_max_neg_sub_iff _).2 hμ
   have hint : IntegrableOn φ (Ioo 0 1) :=
-    hmap.integrable_comp_of_integrable (integrable_max_neg_sub hμ (-Q))
+    hmap.integrable_comp_of_integrable hμQ
   have htrans : ∫ x, max (-x - -Q) 0 ∂μ = ∫ s in Ioo 0 1, φ s :=
-    (hmap.hasLaw.integral_comp (integrable_max_neg_sub hμ (-Q)).aestronglyMeasurable).symm
+    (hmap.hasLaw.integral_comp hμQ.aestronglyMeasurable).symm
   -- Below the level `t` the integrand is `Q - q⁻(s)`, above it `0`.
   have hbelow : ∀ s ∈ Ioo 0 t, φ s = Q - μ.quantile s := fun s hs ↦ by
     have := (Measure.monotoneOn_quantile μ ⟨hs.1, hs.2.trans h1⟩ ⟨h0, h1⟩ hs.2.le).trans
@@ -171,11 +140,6 @@ private theorem value_at_valueAtRisk [IsProbabilityMeasure μ]
     ring
   have habove : ∀ s ∈ Ioo t 1, φ s = 0 := fun s hs ↦
     max_eq_right (by linarith [Measure.upperQuantile_le_quantile μ h0 hs.1 hs.2])
-  have hq : IntegrableOn μ.quantile (Ioo 0 t) := by
-    refine (((integrableOn_const (by simp) : IntegrableOn (fun _ ↦ Q) (Ioo 0 t))).sub
-      (hint.mono_set (Ioo_subset_Ioo_right h1.le))).congr_fun (fun s hs ↦ ?_) measurableSet_Ioo
-    rw [Pi.sub_apply, hbelow s hs]
-    ring
   have hsplit : ∫ s in Ioo 0 1, φ s = (∫ s in Ioc 0 t, φ s) + ∫ s in Ioo t 1, φ s := by
     rw [← Ioc_union_Ioo_eq_Ioo h0.le h1]
     exact setIntegral_union (Ioc_disjoint_Ioi_same.mono_right Ioo_subset_Ioi_self)
@@ -184,7 +148,7 @@ private theorem value_at_valueAtRisk [IsProbabilityMeasure μ]
   have hupper : ∫ s in Ioo t 1, φ s = 0 := setIntegral_eq_zero_of_forall_eq_zero habove
   have hlower : ∫ s in Ioc 0 t, φ s = t * Q - ∫ s in Ioo 0 t, μ.quantile s := by
     rw [integral_Ioc_eq_integral_Ioo, setIntegral_congr_fun measurableSet_Ioo hbelow,
-      integral_sub (integrableOn_const (by simp)) hq]
+      integral_sub (integrableOn_const (by simp)) (Measure.integrableOn_quantile_Ioo_zero μ hμ h1)]
     simp [Real.volume_real_Ioo_of_le h0.le]
   rw [averageValueAtRisk_eq_neg_setIntegral_quantile μ t, valueAtRisk_def, htrans, hsplit,
     hupper, add_zero, hlower]
@@ -201,12 +165,12 @@ private theorem le_of_mem_Icc [IsProbabilityMeasure μ] (hμ : Integrable (fun x
     rw [← cdf_eq_real, ← Measure.quantile_le_iff μ h0 h1]
     linarith [hz₀.2]
   rcases le_total z₀ z with hz | hz
-  · have := (increment_bounds hμ h0 hz).1
+  · have := (increment_bounds hμ h0 z z₀).1
     have : t⁻¹ * μ.real (Iio (-z₀)) ≤ 1 := by
       rw [inv_mul_le_iff₀ h0]
       linarith
     nlinarith
-  · have := (increment_bounds hμ h0 hz).2
+  · have := (increment_bounds hμ h0 z₀ z).2
     have : 1 ≤ t⁻¹ * μ.real (Iic (-z₀)) := by
       rw [le_inv_mul_iff₀ h0]
       linarith
@@ -232,7 +196,7 @@ private theorem lt_of_notMem_Icc [IsProbabilityMeasure μ]
     set z₁ := (z + valueAtRisk μ t) / 2 with hz₁
     have hlt : t < μ.real (Iio (-z₁)) :=
       (lt_valueAtRisk_iff μ h0 h1).1 (by rw [hz₁]; linarith)
-    have := (increment_bounds hμ h0 (show z ≤ z₁ by rw [hz₁]; linarith)).2
+    have := (increment_bounds hμ h0 z₁ z).2
     have : 1 < t⁻¹ * μ.real (Iic (-z₁)) := by
       rw [lt_inv_mul_iff₀ h0]
       linarith [hle (-z₁)]
@@ -244,7 +208,7 @@ private theorem lt_of_notMem_Icc [IsProbabilityMeasure μ]
     have hlt : μ.real (Iic (-z₁)) < t := by
       rw [← cdf_eq_real, ← not_le, ← Measure.quantile_le_iff μ h0 h1, hz₁]
       exact not_le.2 (by linarith)
-    have := (increment_bounds hμ h0 (show z₁ ≤ z by rw [hz₁]; linarith)).1
+    have := (increment_bounds hμ h0 z z₁).1
     have : t⁻¹ * μ.real (Iio (-z₁)) < 1 := by
       rw [inv_mul_lt_iff₀ h0]
       linarith [hle (-z₁)]
@@ -271,11 +235,15 @@ theorem isLeast_averageValueAtRisk (μ : Measure ℝ) [IsProbabilityMeasure μ]
     exact le_antisymm (le_of_mem_Icc hμ h0 h1 hz _) (le_of_mem_Icc hμ h0 h1 hV z)
 
 /-- **Value at Risk is at most Average Value at Risk.** For a probability law with integrable
-negative part and a level `0 < t < 1`, `VaR_t(μ) ≤ AVaR_t(μ)`. -/
-theorem valueAtRisk_le_averageValueAtRisk (μ : Measure ℝ) [IsProbabilityMeasure μ]
+negative part and a level `0 < t < 1`, `VaR_t(μ) ≤ AVaR_t(μ)`. For the zero measure both sides are
+the junk value `0`. -/
+theorem valueAtRisk_le_averageValueAtRisk (μ : Measure ℝ) [IsZeroOrProbabilityMeasure μ]
     (hμ : Integrable (fun x : ℝ ↦ max (-x) 0) μ) (h0 : 0 < t) (h1 : t < 1) :
     valueAtRisk μ t ≤ averageValueAtRisk μ t := by
-  rw [← value_at_valueAtRisk hμ h0 h1, le_add_iff_nonneg_right]
-  exact mul_nonneg (inv_pos.2 h0).le (integral_nonneg fun x ↦ le_max_right _ _)
+  have hmono := setIntegral_mono_on (integrableOn_const (C := valueAtRisk μ t) (by simp))
+    (integrableOn_valueAtRisk_Ioo_zero μ hμ h1) measurableSet_Ioo
+    fun s hs ↦ antitoneOn_valueAtRisk μ ⟨hs.1, hs.2.trans h1⟩ ⟨h0, h1⟩ hs.2.le
+  rw [setIntegral_const, Real.volume_real_Ioo_of_le h0.le, sub_zero, smul_eq_mul] at hmono
+  rwa [averageValueAtRisk_def, le_inv_mul_iff₀ h0]
 
 end TauCeti.Finance
