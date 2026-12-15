@@ -121,7 +121,7 @@ theorem ker_companion :
 
 omit [Nontrivial V] in
 /-- The linear group is normal in the semilinear group, including in dimension zero. -/
-instance normal_range_linearToInt :
+instance normal_range_linearToInt_subgroupOf :
     ((linearToInt K V).range.subgroupOf (semilinearGroup K V)).Normal := by
   cases subsingleton_or_nontrivial V
   · exact ⟨fun x h y ↦ by rwa [Subsingleton.elim (y * x * y⁻¹) x]⟩
