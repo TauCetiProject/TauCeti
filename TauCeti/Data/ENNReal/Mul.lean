@@ -51,6 +51,8 @@ how a strict inequality between two ratios is separated by a rational number.
   extended reals, read in `ℝ≥0∞` with coefficients `ENNReal.ofReal c`.
 * `ENNReal.mul_ofReal_mul_add_ofReal_mul_le_ofReal`: conversely, a real upper bound for a finite
   multiple of such a linear combination, read in `ℝ≥0∞`.
+* `ENNReal.add_le_add_one_mul`: if `A` is at most the share `1 / (k + 1)` of a finite `A + B`, and
+  `B ≤ k P`, then `A + B ≤ (k + 1) P`.
 * `ENNReal.ofReal_mul_add_mul`: `ENNReal.ofReal` distributes over `c * (x + y * z)` for
   nonnegative `x`, `y` and `z`.
 * `ENNReal.mul_sum_choose_mul_mul_ne_top`: a Leibniz-type bound
@@ -321,5 +323,24 @@ theorem mul_sum_choose_mul_mul_ne_top {c : ℝ≥0∞} {s t : ℕ → ℝ≥0∞
     (hs : ∀ i, s i ≠ ∞) (ht : ∀ i, t i ≠ ∞) (k : ℕ) :
     c * ∑ i ∈ Finset.range (k + 1), (k.choose i : ℝ≥0∞) * s i * t (k - i) ≠ ∞ :=
   mul_ne_top hc (sum_ne_top.2 fun i _ ↦ mul_ne_top (mul_ne_top (natCast_ne_top _) (hs i)) (ht _))
+
+/-- If `(k + 1) A ≤ A + B` with `A + B` finite, and `B ≤ k P` with `k` nonzero, then
+`A + B ≤ (k + 1) P`: for finite `k` the first bound says `k A ≤ B`, so that `A ≤ P`. -/
+theorem add_le_add_one_mul {k A B P : ℝ≥0∞} (hk : k ≠ 0) (hAB : A + B ≠ ∞)
+    (hA : (k + 1) * A ≤ A + B) (hB : B ≤ k * P) : A + B ≤ (k + 1) * P := by
+  obtain ⟨hA', -⟩ := ENNReal.add_ne_top.1 hAB
+  have hkA : k * A ≤ B := by
+    rw [add_one_mul, add_comm] at hA
+    exact ENNReal.le_of_add_le_add_left hA' hA
+  have hAP : A ≤ P := by
+    rcases eq_or_ne k ∞ with rfl | hk'
+    · have hA0 : A = 0 := by
+        by_contra h
+        rw [ENNReal.top_mul h, top_le_iff] at hkA
+        exact hAB (by rw [hkA, add_top])
+      exact hA0 ▸ zero_le
+    · exact (ENNReal.mul_le_mul_iff_right hk hk').1 (hkA.trans hB)
+  rw [add_one_mul, add_comm]
+  exact add_le_add hB hAP
 
 end ENNReal

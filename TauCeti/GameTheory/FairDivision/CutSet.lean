@@ -87,7 +87,9 @@ theorem cutPoint_def (k : ℕ) :
 theorem piece_def (k : Fin m) : piece x k = Ico (cutPoint x k) (cutPoint x ((k : ℕ) + 1)) :=
   (rfl)
 
-/-- Prepending a piece shifts every subsequent cut point by its length. -/
+/-- Prepending a piece shifts every subsequent cut point by its length. At a finite index `↑k + 1`
+the simplifier prefers `cutPoint_succ`. -/
+@[simp low]
 theorem cutPoint_cons_succ (y : ℝ) (k : ℕ) :
     cutPoint (Fin.cons y x : Fin (m + 1) → ℝ) (k + 1) = y + cutPoint x k := by
   simp only [cutPoint_def, Finset.sum_filter, Fin.sum_univ_succ, Fin.cons_zero, Fin.cons_succ,

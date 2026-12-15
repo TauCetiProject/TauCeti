@@ -7,6 +7,7 @@ module
 
 public import TauCeti.GameTheory.FairDivision.CutSet
 import Mathlib.GroupTheory.Perm.Fin
+import TauCeti.Data.ENNReal.Mul
 import TauCeti.MeasureTheory.Measure.Interval
 
 /-!
@@ -62,20 +63,6 @@ private theorem proportionalOn_zero : ProportionalOn 0 := by
   simp only [id, Fin.val_eq_zero p, cutPoint_zero, add_zero, h1,
     add_sub_cancel, Nat.cast_zero, zero_add, one_mul, le_refl]
 
-/-- If the first piece has value at most a fair share and the player receives a fair share
-of the rest, the player receives a fair share of the whole. -/
-private theorem le_add_one_mul_of_round (n : ℕ) {A B P : ℝ≥0∞}
-    (hfin : A + B ≠ ∞) (hA : ((n : ℝ≥0∞) + 1 + 1) * A ≤ A + B)
-    (hB : B ≤ ((n : ℝ≥0∞) + 1) * P) : A + B ≤ ((n : ℝ≥0∞) + 1 + 1) * P := by
-  let k := (n : ℝ≥0∞) + 1
-  have hk0 : k ≠ 0 := by simp [k]
-  have hk : k ≠ ∞ := by simp [k]
-  refine (ENNReal.mul_le_mul_iff_right hk0 hk).1 (ENNReal.le_of_add_le_add_right hfin ?_)
-  calc k * (A + B) + (A + B) = (k + 1) * A + (k + 1) * B := by
-        rw [← mul_add, add_mul k 1, one_mul]
-    _ ≤ A + B + (k + 1) * (k * P) := add_le_add hA (by gcongr)
-    _ = k * ((k + 1) * P) + (A + B) := by rw [add_comm, mul_left_comm]
-
 /-- The moving-knife induction. The player with the leftmost mark takes the first piece,
 and the remaining players divide the rest among themselves. -/
 private theorem proportionalOn (n : ℕ) : ProportionalOn n := by
@@ -123,7 +110,7 @@ private theorem proportionalOn (n : ℕ) : ProportionalOn n := by
           μ (p₀.succAbove i) (Ico a (s p₀)) + μ (p₀.succAbove i) (Ico (s p₀) 1) := by
         rw [← measure_union Ico_disjoint_Ico_same measurableSet_Ico, Ico_union_Ico_eq_Ico hab hb1]
       rw [hsplit]
-      refine le_add_one_mul_of_round n (hsplit ▸ hfin (p₀.succAbove i)) ?_ (hμ i)
+      refine ENNReal.add_le_add_one_mul (by simp) (hsplit ▸ hfin (p₀.succAbove i)) ?_ (hμ i)
       rw [← hsplit]
       calc _ ≤ ((n : ℝ≥0∞) + 1 + 1) * μ (p₀.succAbove i) (Ico a (s (p₀.succAbove i))) :=
             by gcongr; exact hp₀ _ (Finset.mem_univ _)
