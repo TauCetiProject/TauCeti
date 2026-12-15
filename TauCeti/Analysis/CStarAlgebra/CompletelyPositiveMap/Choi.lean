@@ -36,7 +36,7 @@ operators of a completely positive map is the rank of its Choi matrix.
   Choi matrix.
 * `TauCeti.exists_krausMap_eq_iff`: Kraus decompositions with operators indexed by `ι` exist
   exactly when the Choi matrix is positive semidefinite of rank at most `Fintype.card ι`.
-* `TauCeti.isNPositive_choiMatrix_tfae`: Choi's theorem.
+* `LinearMap.isNPositive_choiMatrix_tfae`: Choi's theorem.
 * `TauCeti.isNPositive_card_iff_forall_isNPositive`: an `n`-positive map on `M_n(ℂ)` is
   completely positive.
 * `CompletelyPositiveMap.exists_krausMap_eq`: a completely positive map has a Kraus decomposition
@@ -123,7 +123,8 @@ theorem posSemidef_choiMatrix_iff_exists_krausMap_eq
 /-- **Choi's theorem.** For a linear map `φ : M_n(ℂ) → M_m(ℂ)` the following are equivalent:
 `φ` is completely positive; `φ` is `n`-positive, `n` the number of rows; the Choi matrix of `φ` is
 positive semidefinite; `φ` is a Kraus map. -/
-theorem isNPositive_choiMatrix_tfae (φ : CStarMatrix n n ℂ →ₗ[ℂ] CStarMatrix m m ℂ) :
+theorem _root_.LinearMap.isNPositive_choiMatrix_tfae
+    (φ : CStarMatrix n n ℂ →ₗ[ℂ] CStarMatrix m m ℂ) :
     List.TFAE [∀ k, IsNPositive k φ, IsNPositive (Fintype.card n) φ,
       (choiMatrix (ofMatrix.symm ∘ φ ∘ ofMatrix)).PosSemidef,
       ∃ V : n × m → Matrix n m ℂ, (Matrix.krausMap V).toLinearMap = φ] := by
@@ -142,14 +143,14 @@ theorem isNPositive_card_iff_forall_isNPositive
     {φ : CStarMatrix n n ℂ →ₗ[ℂ] CStarMatrix m m ℂ} :
     IsNPositive (Fintype.card n) φ ↔ ∀ k, IsNPositive k φ := by
   classical
-  exact ((isNPositive_choiMatrix_tfae φ).out 1 2).symm
+  exact (φ.isNPositive_choiMatrix_tfae.out 1 2).symm
 
 /-- A linear map of `M_n(ℂ)` is `n`-positive, `n` the number of rows, exactly when its Choi matrix
 is positive semidefinite. -/
 theorem isNPositive_card_iff_posSemidef_choiMatrix
     {φ : CStarMatrix n n ℂ →ₗ[ℂ] CStarMatrix m m ℂ} :
     IsNPositive (Fintype.card n) φ ↔ (choiMatrix (ofMatrix.symm ∘ φ ∘ ofMatrix)).PosSemidef :=
-  (isNPositive_choiMatrix_tfae φ).out 2 3
+  φ.isNPositive_choiMatrix_tfae.out 2 3
 
 end TauCeti
 
