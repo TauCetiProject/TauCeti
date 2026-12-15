@@ -61,6 +61,8 @@ unitization are Murray–von Neumann equivalent in `A`, through the partial isom
   `Unitization R A → Unitization S A`, `(r, a) ↦ (algebraMap R S r, a)`.
 * `Unitization.fstHom_comp_mapScalars`, `Unitization.mapScalars_map`: change of scalars lies over
   `algebraMap R S` on the augmentations and commutes with `Unitization.map`.
+* `Unitization.eq_of_fst_eq_of_mapScalars_eq`, `Unitization.exists_fst_eq_and_mapScalars_eq`:
+  `Unitization R A` is the fibre product of `R` and `Unitization S A` over `S`.
 * `Unitization.fstStarAlgHom`: the augmentation `(r, a) ↦ r` as a star algebra homomorphism.
 * `Unitization.fstAlgEquivOfSubsingleton`, `Unitization.fstStarAlgEquivOfSubsingleton`: when `A`
   is a subsingleton, the augmentation `Unitization.fstHom` upgrades to an algebra (or `⋆`-algebra)
@@ -361,6 +363,21 @@ theorem fst_mapScalars (x : Unitization R A) :
 @[simp]
 theorem snd_mapScalars (x : Unitization R A) : (mapScalars R S A x).snd = x.snd := by
   simp [mapScalars, Algebra.algebraMap_eq_smul_one]
+
+/-- An element of the forced unitization over `R` is determined by its scalar part and its change
+of scalars to `S`, which keeps the component in `A`. -/
+theorem eq_of_fst_eq_of_mapScalars_eq {x y : Unitization R A} (hfst : x.fst = y.fst)
+    (h : mapScalars R S A x = mapScalars R S A y) : x = y :=
+  Unitization.ext hfst (by simpa using congrArg (·.snd) h)
+
+/-- An element of the forced unitization over `S` whose scalar part comes from `r : R` is the
+change of scalars of an element with scalar part `r`. With
+`Unitization.eq_of_fst_eq_of_mapScalars_eq`, this makes `Unitization R A` the fibre product of `R`
+and `Unitization S A` over `S`. -/
+theorem exists_fst_eq_and_mapScalars_eq {x : Unitization S A} {r : R}
+    (h : x.fst = algebraMap R S r) :
+    ∃ y : Unitization R A, y.fst = r ∧ mapScalars R S A y = x :=
+  ⟨inl r + inr x.snd, by simp, Unitization.ext (by simp [h]) (by simp)⟩
 
 /-- Change of scalars of forced unitizations lies over `algebraMap R S` on the augmentations. -/
 @[simp]

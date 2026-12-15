@@ -9,10 +9,12 @@ public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.CharTwist
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.InverseTranspose
 public import TauCeti.NumberTheory.GaloisRepresentation.Genericity.DecomposedGeneric
 public import TauCeti.NumberTheory.GaloisRepresentation.Genericity.StrongGenericPrimes
+public import TauCeti.NumberTheory.NumberField.RamifiedPrimes
+import TauCeti.NumberTheory.NumberField.Frobenius.DecompositionGroup
 import TauCeti.NumberTheory.RamificationInertia.Galois
 
 /-!
-# Genericity of duals and of unramified twists
+# Genericity of duals and of character twists
 
 Let `r : Gal(L/F) → GL_n(k)` be a representation and `χ : Gal(L/F) → kˣ` a character. The
 contragredient `r^∨ : σ ↦ (r(σ)⁻¹)ᵀ` has Frobenius eigenvalues `α_i⁻¹`, and the twist `χ ⊗ r` has
@@ -31,6 +33,15 @@ the dual ideal `𝔪^∨` is `r_𝔪^∨ ⊗ ε^{1-n}` for the mod `ℓ` cycloto
 unramified away from `ℓ`, so once `χ` is specialised to `ε^{1-n}`, `𝔪` and `𝔪^∨` are strongly
 generic at the same primes not dividing `ℓ`.
 
+An arbitrary character `χ` can be ramified at a given decomposed generic prime and destroy the
+local condition there, but the global existential conditions do not see this. Every character of
+`Gal(L/F)` is unramified above each of the cofinitely many rational primes unramified in `L`, and
+in positive coefficient characteristic a representation with one decomposed generic prime has
+infinitely many (ACC+ Lemma 4.3.2), hence one at which `χ` is unramified. So `r` is decomposed
+generic exactly when `χ ⊗ r` is. In every coefficient characteristic, one completely split
+strongly generic prime already gives infinitely many, so `r` has a completely split strongly
+generic prime exactly when `χ ⊗ r` has one.
+
 ## Main results
 
 * `MonoidHom.isGenericAt_inverseTranspose_iff`,
@@ -44,6 +55,15 @@ generic at the same primes not dividing `ℓ`.
   `MonoidHom.isDecomposedGeneric_inverseTranspose_iff`,
   `MonoidHom.isDecomposedGenericPrime_charTwist_iff`: decomposed genericity of the dual and of a
   twist by a character unramified above the prime.
+* `MonoidHom.isDecomposedGenericPrime_charTwist_iff_of_notMem_ramifiedPrimes`,
+  `MonoidHom.isCompletelySplitStronglyGenericPrime_charTwist_iff_of_notMem_ramifiedPrimes`: at a
+  rational prime unramified in `L`, twisting by any character preserves and reflects both
+  conditions.
+* `MonoidHom.isDecomposedGeneric_charTwist_iff`: in positive coefficient characteristic,
+  decomposed genericity is invariant under twisting by an arbitrary character.
+* `MonoidHom.exists_isCompletelySplitStronglyGenericPrime_charTwist_iff`: in every coefficient
+  characteristic, the existence of a completely split strongly generic prime is invariant under
+  twisting by an arbitrary character.
 
 ## References
 
@@ -51,7 +71,7 @@ generic at the same primes not dividing `ℓ`.
   Shimura varieties*, Ann. of Math. 186 (2017), Definitions 1.9 and 6.2.1.
 * P. B. Allen, F. Calegari, A. Caraiani, T. Gee, D. Helm, B. V. Le Hung, J. Newton, P. Scholze,
   R. Taylor and J. A. Thorne, *Potential automorphy over CM fields*, Ann. of Math. 197 (2023),
-  Definition 4.3.1 and the remarks after it.
+  Definition 4.3.1, the remarks after it, and Lemma 4.3.2.
 -/
 
 public section
@@ -161,6 +181,77 @@ theorem isDecomposedGenericPrime_charTwist_iff {χ : Gal(L/F) →* kˣ}
   simp +contextual only [isDecomposedGenericPrime_iff, isGenericAt_charTwist_iff, hχ]
 
 end DecomposedGenericPrime
+
+section Global
+
+variable [NumberField L] [IsGalois F L] {r : Gal(L/F) →* GL n k} {p : ℕ}
+
+omit [NumberField F] in
+/-- Every character of `Gal(L/F)` is unramified above a rational prime unramified in `L`. -/
+private theorem inertia_le_ker_of_notMem_ramifiedPrimes (χ : Gal(L/F) →* kˣ) (hpp : p.Prime)
+    (hp : p ∉ NumberField.ramifiedPrimes L) (Q : Ideal (𝓞 L)) [Q.IsPrime]
+    [Q.LiesOver (span {(p : ℤ)})] : Q.inertia Gal(L/F) ≤ χ.ker := by
+  have hur : Algebra.IsUnramifiedIn (𝓞 L) (span {(p : ℤ)}) := by simpa [hpp] using hp
+  exact (inertia_eq_bot_of_isUnramifiedIn hur Q).trans_le bot_le
+
+/-- **Away from the primes ramified in `L`, twisting by any character preserves and reflects
+decomposed genericity.** Every character of `Gal(L/F)` is unramified above a rational prime that
+is unramified in `L`. -/
+theorem isDecomposedGenericPrime_charTwist_iff_of_notMem_ramifiedPrimes
+    (χ : Gal(L/F) →* kˣ) (hp : p ∉ NumberField.ramifiedPrimes L) :
+    (χ.charTwist r).IsDecomposedGenericPrime p ↔ r.IsDecomposedGenericPrime p := by
+  by_cases hpp : p.Prime
+  · exact isDecomposedGenericPrime_charTwist_iff fun Q _ _ ↦
+      inertia_le_ker_of_notMem_ramifiedPrimes χ hpp hp Q
+  · exact iff_of_false (fun h ↦ hpp h.prime) fun h ↦ hpp h.prime
+
+/-- **Decomposed genericity is invariant under twisting by a character.** If the coefficient field
+`k` has positive characteristic, a representation `r` is decomposed generic exactly when its twist
+`χ ⊗ r` by an arbitrary, possibly ramified, character `χ : Gal(L/F) →* kˣ` is. A decomposed generic
+representation has decomposed generic primes outside the finitely many primes ramified in `L`, and
+`χ` is unramified above those. -/
+theorem isDecomposedGeneric_charTwist_iff (hk : ringChar k ≠ 0) (χ : Gal(L/F) →* kˣ) :
+    (χ.charTwist r).IsDecomposedGeneric ↔ r.IsDecomposedGeneric := by
+  suffices h : ∀ (χ : Gal(L/F) →* kˣ) (r : Gal(L/F) →* GL n k),
+      r.IsDecomposedGeneric → (χ.charTwist r).IsDecomposedGeneric from
+    ⟨fun h' ↦ charTwist_inv_charTwist (χ := χ) (ρ := r) ▸ h χ⁻¹ _ h', h χ r⟩
+  intro χ r hr
+  obtain ⟨p, hpL, hp⟩ :=
+    hr.exists_isDecomposedGenericPrime_notMem hk (NumberField.finite_ramifiedPrimes (K := L))
+  exact isDecomposedGeneric_iff.mpr
+    ⟨p, (isDecomposedGenericPrime_charTwist_iff_of_notMem_ramifiedPrimes χ hpL).mpr hp⟩
+
+/-- **Away from the primes ramified in `L`, twisting by any character preserves and reflects
+complete splitting with strong genericity.** -/
+theorem isCompletelySplitStronglyGenericPrime_charTwist_iff_of_notMem_ramifiedPrimes
+    (χ : Gal(L/F) →* kˣ) (hp : p ∉ NumberField.ramifiedPrimes L) :
+    (χ.charTwist r).IsCompletelySplitStronglyGenericPrime p ↔
+      r.IsCompletelySplitStronglyGenericPrime p := by
+  by_cases hpp : p.Prime
+  · have hχ := inertia_le_ker_of_notMem_ramifiedPrimes χ hpp hp
+    simp +contextual only [isCompletelySplitStronglyGenericPrime_iff_forall_isStronglyGenericAt,
+      isStronglyGenericAt_charTwist_iff, hχ]
+  · exact iff_of_false (fun h ↦ hpp h.prime) fun h ↦ hpp h.prime
+
+/-- **The existence of a completely split strongly generic prime is invariant under twisting by
+a character.** A representation `r` has a completely split strongly generic prime exactly when
+its twist `χ ⊗ r` by an arbitrary, possibly ramified, character `χ : Gal(L/F) →* kˣ` has one. One
+such prime gives one outside the finitely many primes ramified in `L`, and `χ` is unramified
+above those. -/
+theorem exists_isCompletelySplitStronglyGenericPrime_charTwist_iff (χ : Gal(L/F) →* kˣ) :
+    (∃ p, (χ.charTwist r).IsCompletelySplitStronglyGenericPrime p) ↔
+      ∃ p, r.IsCompletelySplitStronglyGenericPrime p := by
+  suffices h : ∀ (χ : Gal(L/F) →* kˣ) (r : Gal(L/F) →* GL n k),
+      (∃ p, r.IsCompletelySplitStronglyGenericPrime p) →
+        ∃ p, (χ.charTwist r).IsCompletelySplitStronglyGenericPrime p from
+    ⟨fun h' ↦ charTwist_inv_charTwist (χ := χ) (ρ := r) ▸ h χ⁻¹ _ h', h χ r⟩
+  rintro χ r ⟨p, hp⟩
+  obtain ⟨p', hpL, hp'⟩ := hp.exists_isCompletelySplitStronglyGenericPrime_notMem
+    (NumberField.finite_ramifiedPrimes (K := L))
+  exact ⟨p', (isCompletelySplitStronglyGenericPrime_charTwist_iff_of_notMem_ramifiedPrimes χ
+    hpL).mpr hp'⟩
+
+end Global
 
 end NumberField
 

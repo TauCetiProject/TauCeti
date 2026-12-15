@@ -76,6 +76,9 @@ When the charts agree, the reversal set of `𝔬` and `𝔬.reverse S` is `S`
 * `TauCeti.MorseOrientation.augmentationSign_reversalSet` and
   `TauCeti.MorseOrientation.signedMorseAugmentation_eq_comp_signReversal`: the augmentation signs
   and the augmentation for two choices of orientation data.
+* `TauCeti.IsAdaptedPseudoGradient.trajectorySign_transport` and
+  `TauCeti.IsAdaptedPseudoGradient.trajectorySign_reversalSet`: the sign of a single trajectory
+  under a transport and for two choices of orientation data.
 * `TauCeti.IsAdaptedPseudoGradient.signedMorseBoundaryCoeff_reversalSet`: the boundary
   coefficients for two choices of orientation data.
 * `TauCeti.IsAdaptedPseudoGradient.signedMorseBoundaryCoeff_eq_zero_iff_eq_zero`: whether a
@@ -346,6 +349,36 @@ theorem signedMorseBoundaryAt_transport (R : Type*) [Ring R] (n : ℕ) :
   Finsupp.lhom_ext fun p a ↦ Finsupp.ext fun q ↦ by
     rw [signedMorseBoundaryAt_single_apply, signedMorseBoundaryAt_single_apply,
       signedMorseBoundaryCoeff_transport hf]
+
+variable (hf) in
+include hf in
+/-- **Transporting orientation data keeps the sign of every trajectory**: on a trajectory from `p`
+to `q`, the sign for the orientations of `𝔬` carried into the Morse charts of `𝔬'` is the sign for
+`𝔬`. -/
+theorem trajectorySign_transport {p q : criticalPoints 𝓘(ℝ, E) f}
+    (hpq : manifoldMorseIndex 𝓘(ℝ, E) f p = manifoldMorseIndex 𝓘(ℝ, E) f q + 1) {y : M}
+    (hy : y ∈ hX.flow.unstableSet p ∩ hX.flow.stableSet q) :
+    hX.trajectorySign ((𝔬.transport 𝔬').chart p) ((𝔬.transport 𝔬').chart q)
+        ((𝔬.transport 𝔬').orientation p) ((𝔬.transport 𝔬').orientation q) hpq y =
+      hX.trajectorySign (𝔬.chart p) (𝔬.chart q) (𝔬.orientation p) (𝔬.orientation q) hpq y :=
+  trajectorySign_map_negativeChange (𝔬.coord_mfderiv_chart p) (𝔬'.coord_mfderiv_chart p)
+    (𝔬.coord_mfderiv_chart q) (𝔬'.coord_mfderiv_chart q) hf _ _ hpq hy
+
+variable (𝔬 𝔬' hf) in
+include hf in
+/-- **Changing the orientation data changes the sign of a trajectory.** For two choices `𝔬` and
+`𝔬'` of orientation data, possibly in different Morse charts, the sign of a trajectory from `p` to
+`q` for `𝔬'` is its sign for `𝔬` multiplied by `-1` for each of `p` and `q` in the reversal set of
+`𝔬` and `𝔬'`. -/
+theorem trajectorySign_reversalSet [DecidablePred (· ∈ 𝔬.reversalSet 𝔬')]
+    {p q : criticalPoints 𝓘(ℝ, E) f}
+    (hpq : manifoldMorseIndex 𝓘(ℝ, E) f p = manifoldMorseIndex 𝓘(ℝ, E) f q + 1) {y : M}
+    (hy : y ∈ hX.flow.unstableSet p ∩ hX.flow.stableSet q) :
+    hX.trajectorySign (𝔬'.chart p) (𝔬'.chart q) (𝔬'.orientation p) (𝔬'.orientation q) hpq y =
+      (if p ∈ 𝔬.reversalSet 𝔬' then -1 else 1) * (if q ∈ 𝔬.reversalSet 𝔬' then -1 else 1) *
+        hX.trajectorySign (𝔬.chart p) (𝔬.chart q) (𝔬.orientation p) (𝔬.orientation q) hpq y := by
+  conv_lhs => rw [← MorseOrientation.transport_reverse_reversalSet 𝔬 𝔬']
+  rw [trajectorySign_reverse, trajectorySign_transport hf hpq hy]
 
 variable (𝔬 𝔬' hf) in
 include hf in

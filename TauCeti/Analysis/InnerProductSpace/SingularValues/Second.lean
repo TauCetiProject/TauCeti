@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.InnerProductSpace.SingularValues
+import TauCeti.Analysis.OperatorIdeal.ApproximationNumber.EckartYoung
 
 /-!
 # The second singular value off a top singular vector
@@ -23,6 +24,8 @@ regular graphs, where `w` is the constant vector.
 * `LinearMap.norm_apply_le_singularValues_one_mul_norm_of_inner_eq_zero`: if `‖A y‖ ≤ c ‖y‖`
   for every `y`, `A† A w = c² w` with `w ≠ 0`, and `x` is orthogonal to `w`, then
   `‖A x‖ ≤ σ₁ ‖x‖`.
+* `LinearMap.singularValues_one_le_of_norm_apply_le_of_inner_eq_zero`: conversely, if `A`
+  stretches every vector orthogonal to some `w` by at most `c ≥ 0`, then `σ₁ ≤ c`.
 -/
 
 public section
@@ -113,5 +116,20 @@ theorem norm_apply_le_singularValues_one_mul_norm_of_inner_eq_zero (A : E →ₗ
     (by rintro rfl; simp at hv1)
   rw [hv1, mul_one] at this
   exact this.not_ge hAv
+
+/-- **The second singular value from a bound off one vector.** If `A` stretches every vector
+orthogonal to a fixed vector `w` by at most `c ≥ 0`, then the second singular value of `A` is at
+most `c`. -/
+theorem singularValues_one_le_of_norm_apply_le_of_inner_eq_zero (A : E →ₗ[𝕜] F) {c : ℝ}
+    (hc : 0 ≤ c) (w : E) (h : ∀ x, ⟪w, x⟫_𝕜 = 0 → ‖A x‖ ≤ c * ‖x‖) :
+    A.singularValues 1 ≤ c := by
+  have hV : Module.rank 𝕜 (𝕜 ∙ w) ≤ (1 : ℕ) := by
+    simpa using rank_span_le (R := 𝕜) ({w} : Set E)
+  have hA := A.toContinuousLinearMap.singularValue_le_nnnorm_comp_orthogonal hV
+  have hA' := NNReal.coe_le_coe.mpr hA
+  rw [ContinuousLinearMap.singularValue_eq_linearMap_singularValues, coe_toContinuousLinearMap,
+    coe_nnNorm] at hA'
+  refine hA'.trans (ContinuousLinearMap.opNorm_le_bound _ hc fun x ↦ ?_)
+  exact h x (Submodule.mem_orthogonal_singleton_iff_inner_right.mp x.property)
 
 end LinearMap
