@@ -8,6 +8,8 @@ module
 public import TauCeti.Probability.Distributions.MarchenkoPastur.Basic
 public import TauCeti.Probability.FreeProbability.FreePoisson.Basic
 public import TauCeti.Probability.FreeProbability.Law.Cumulant
+import TauCeti.Algebra.GroupWithZero.Basic
+import TauCeti.Analysis.Real.Sqrt
 import TauCeti.MeasureTheory.Function.Jacobian
 import TauCeti.MeasureTheory.Measure.Support
 import TauCeti.Probability.Distributions.MarchenkoPastur.Moments
@@ -123,17 +125,6 @@ theorem marchenkoPastur_eq_freePoisson {y : ℝ≥0} (hy : y ≠ 0) :
   rw [freePoisson_def, inv_inv, NNReal.coe_inv, inv_mul_cancel₀ hy']
   simp
 
-/-- The weight `(r c) ^ m (1 / r) ^ (m - 1)` of a block of size `m ≥ 1` in the moments of the
-dilated Marchenko–Pastur law is the free Poisson cumulant `r c ^ m`. -/
-private theorem mul_pow_mul_inv_pow_sub_one (r : ℝ≥0) (c : ℝ) {m : ℕ} (hm : m ≠ 0) :
-    ((r : ℝ) * c) ^ m * ((r⁻¹ : ℝ≥0) : ℝ) ^ (m - 1) = r * c ^ m := by
-  obtain ⟨k, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hm
-  rcases eq_or_ne r 0 with rfl | hr
-  · simp
-  have hr' : (r : ℝ) ≠ 0 := mod_cast hr
-  rw [Nat.succ_sub_one, NNReal.coe_inv, mul_pow, pow_succ (r : ℝ), inv_pow]
-  field_simp
-
 /-- **Moment–cumulant formula for the free Poisson law.** For a finite set `s` in a linear order,
 `∫ x ^ #s dπ_{r, c} = ∑_{π ∈ NC(s)} ∏_{B ∈ π} r c ^ #B`. -/
 theorem integral_pow_card_freePoisson_eq_sum_prod {α : Type*} [LinearOrder α] (r : ℝ≥0) (c : ℝ)
@@ -145,8 +136,10 @@ theorem integral_pow_card_freePoisson_eq_sum_prod {α : Type*} [LinearOrder α] 
   rw [integral_const_mul, integral_pow_card_marchenkoPastur_eq_sum_prod, mul_sum]
   refine sum_congr rfl fun P _ ↦ ?_
   rw [← P.val.sum_card_parts, ← prod_pow_eq_pow_sum, ← prod_mul_distrib]
-  exact prod_congr rfl fun B hB ↦
-    mul_pow_mul_inv_pow_sub_one r c (P.val.nonempty_of_mem_parts hB).card_ne_zero
+  -- A block of size `m ≥ 1` has the weight `(r c) ^ m (1 / r) ^ (m - 1) = r c ^ m`.
+  refine prod_congr rfl fun B hB ↦ ?_
+  rw [NNReal.coe_inv, mul_pow, mul_right_comm,
+    pow_mul_inv_pow_sub_one _ (P.val.nonempty_of_mem_parts hB).card_ne_zero]
 
 /-- **Moments of the free Poisson law.** `∫ x ^ n dπ_{r, c} = c ^ n * ∑_{π ∈ NC(n)} r ^ |π|`,
 where `|π|` is the number of blocks of `π`. -/
@@ -206,24 +199,6 @@ theorem isCompact_support_freePoisson (r : ℝ≥0) (c : ℝ) : IsCompact (freeP
   isCompact_uIcc.of_isClosed_subset Measure.isClosed_support
     (support_freePoisson_subset_uIcc r c)
 
-/-- The upper edge of the free Poisson law: `r (1 + √(1 / r)) ^ 2 = (1 + √r) ^ 2` for `r > 0`. -/
-private theorem mul_one_add_sqrt_inv_sq {r : ℝ≥0} (hr : 0 < r) :
-    (r : ℝ) * (1 + √((r⁻¹ : ℝ≥0) : ℝ)) ^ 2 = (1 + √r) ^ 2 := by
-  have hs : √(r : ℝ) ≠ 0 := (Real.sqrt_pos.2 (by positivity)).ne'
-  rw [NNReal.coe_inv, Real.sqrt_inv]
-  nth_rewrite 1 [← Real.sq_sqrt r.coe_nonneg]
-  field_simp [hs]
-  ring
-
-/-- The lower edge of the free Poisson law: `r (1 - √(1 / r)) ^ 2 = (1 - √r) ^ 2` for `r > 0`. -/
-private theorem mul_one_sub_sqrt_inv_sq {r : ℝ≥0} (hr : 0 < r) :
-    (r : ℝ) * (1 - √((r⁻¹ : ℝ≥0) : ℝ)) ^ 2 = (1 - √r) ^ 2 := by
-  have hs : √(r : ℝ) ≠ 0 := (Real.sqrt_pos.2 (by positivity)).ne'
-  rw [NNReal.coe_inv, Real.sqrt_inv]
-  nth_rewrite 1 [← Real.sq_sqrt r.coe_nonneg]
-  field_simp [hs]
-  ring
-
 /-- **Density of the free Poisson law.** For `r > 0`, with `a = (1 - √r)²` and `b = (1 + √r)²`,
 the free Poisson law of rate `r` and jump size `1` has an atom of mass `(1 - r)₊` at `0` and the
 density `√((b - t)(t - a)) / (2π t)` on `(a, b)`. The real square root makes the density zero
@@ -233,8 +208,8 @@ theorem freePoisson_one_eq_withDensity {r : ℝ≥0} (hr : 0 < r) :
       volume.withDensity fun t ↦ ENNReal.ofReal
         (√(((1 + √r) ^ 2 - t) * (t - (1 - √r) ^ 2)) / (2 * Real.pi * t)) := by
   have hr' : (0 : ℝ) < r := hr
-  have hb := mul_one_add_sqrt_inv_sq hr
-  have ha := mul_one_sub_sqrt_inv_sq hr
+  have hb := Real.mul_one_add_sqrt_inv_sq hr'
+  have ha := Real.mul_one_sub_sqrt_inv_sq hr'
   have hf : Differentiable ℝ fun x : ℝ ↦ (r : ℝ) * x := differentiable_id.const_mul _
   have hbij : Function.Bijective fun x : ℝ ↦ (r : ℝ) * x :=
     ⟨fun _ _ h ↦ mul_left_cancel₀ hr'.ne' h, fun y ↦ ⟨(r : ℝ)⁻¹ * y, by field_simp⟩⟩
@@ -253,11 +228,10 @@ theorem freePoisson_one_eq_withDensity {r : ℝ≥0} (hr : 0 < r) :
   congr 1
   -- The square roots scale by `r`, since `r b_{1/r} = b` and `r a_{1/r} = a`.
   have hq : ((1 + √r) ^ 2 - r * x) * (r * x - (1 - √r) ^ 2) =
-      (r : ℝ) ^ 2 * (((1 + √((r⁻¹ : ℝ≥0) : ℝ)) ^ 2 - x) *
-        (x - (1 - √((r⁻¹ : ℝ≥0) : ℝ)) ^ 2)) := by
+      (r : ℝ) ^ 2 * (((1 + √(r : ℝ)⁻¹) ^ 2 - x) * (x - (1 - √(r : ℝ)⁻¹) ^ 2)) := by
     rw [← hb, ← ha]
     ring
-  rw [hq, Real.sqrt_mul (sq_nonneg _), Real.sqrt_sq hr'.le, NNReal.coe_inv]
+  rw [NNReal.coe_inv, hq, Real.sqrt_mul (sq_nonneg _), Real.sqrt_sq hr'.le]
   rcases eq_or_ne x 0 with rfl | hx
   · simp
   field_simp
@@ -270,12 +244,12 @@ theorem support_freePoisson_one {r : ℝ≥0} (hr : 0 < r) :
       if 1 ≤ r then Set.Icc ((1 - √r) ^ 2) ((1 + √r) ^ 2)
       else insert 0 (Set.Icc ((1 - √r) ^ 2) ((1 + √r) ^ 2)) := by
   have hr' : (0 : ℝ) < r := hr
-  have hb := mul_one_add_sqrt_inv_sq hr
-  have ha := mul_one_sub_sqrt_inv_sq hr
+  have hb := Real.mul_one_add_sqrt_inv_sq hr'
+  have ha := Real.mul_one_sub_sqrt_inv_sq hr'
   -- The dilation `t ↦ r t` is a homeomorphism, so it carries the support of `MP_{1/r}`.
   have himage : ((r : ℝ) * ·) '' Set.Icc ((1 - √((r⁻¹ : ℝ≥0) : ℝ)) ^ 2)
       ((1 + √((r⁻¹ : ℝ≥0) : ℝ)) ^ 2) = Set.Icc ((1 - √r) ^ 2) ((1 + √r) ^ 2) := by
-    rw [Set.image_mul_left_Icc' hr', ha, hb]
+    rw [Set.image_mul_left_Icc' hr', NNReal.coe_inv, ha, hb]
   rw [freePoisson_def, mul_one, ← Homeomorph.coe_mulLeft₀ (r : ℝ) hr'.ne',
     Measure.support_map_homeomorph, Homeomorph.coe_mulLeft₀, support_marchenkoPastur]
   split_ifs with h₁ h₂ h₂

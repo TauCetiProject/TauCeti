@@ -19,6 +19,8 @@ For `0 ≤ a`, multiplying by `(√a)⁻¹` and squaring divides the square by `
 kernel `1 + x ^ 2 / a` into `1 + y ^ 2`. A square factor comes out of a square root as its
 absolute value: `√(x ^ 2 * y) = |x| * √y`, so a nonnegative factor `y` comes out against the
 quotient by it: `√(x * y) = y * √(x / y)`. Conjugating `t` by `√(u / t)` recovers `u`.
+For `x > 0`, rescaling by `x` carries `(1 ± √(1 / x)) ^ 2` to `(1 ± √x) ^ 2`, which relates the
+spectral edges of Marchenko–Pastur laws of reciprocal ratios.
 Doubling the argument does not decrease the square root, with no sign hypothesis since `√x = 0`
 for `x ≤ 0`. Taking square roots in a bound `Z ≤ (K² / r) (T + T')` gives
 `√Z ≤ (K / √r) (√T + √T')`, with no sign condition on `T` or `T'`. Powers of `(√a)⁻¹` absorb
@@ -85,6 +87,8 @@ original number; this builds unit parameters from positive reals.
 * `Real.sqrt_mul_eq_mul_sqrt_div`: `√(x * y) = y * √(x / y)` for `0 ≤ y`.
 * `Real.sqrt_div_mul_mul_sqrt_div`: `√(u / t) * t * √(u / t) = u` for `0 ≤ u / t` and `t ≠ 0`.
 * `Real.sqrt_mul_sqrt_of_mul_eq_one`: `√a * √a' = 1` for `0 ≤ a` and `a' * a = 1`.
+* `Real.mul_one_add_sqrt_inv_sq` and `Real.mul_one_sub_sqrt_inv_sq`:
+  `x (1 ± √(1 / x)) ^ 2 = (1 ± √x) ^ 2` for `0 < x`.
 * `Real.sqrt_le_sqrt_two_mul`: `√x ≤ √(2 * x)`.
 * `Real.inv_sqrt_le_of_inv_sq_le`: `(√ρ)⁻¹ ≤ d` when `0 < d` and `(d ^ 2)⁻¹ ≤ ρ`.
 * `Real.sqrt_div_le_sqrt_div_add_sqrt_div`: dividing by `p ≥ 0` preserves a square-root triangle
@@ -295,6 +299,22 @@ theorem sqrt_div_mul_mul_sqrt_div {u t : ℝ} (h : 0 ≤ u / t) (ht : t ≠ 0) :
 theorem sqrt_mul_sqrt_of_mul_eq_one {a a' : ℝ} (ha : 0 ≤ a) (h : a' * a = 1) :
     √a * √a' = 1 := by
   rw [← sqrt_mul ha, mul_comm a, h, sqrt_one]
+
+/-- For `0 < x`, rescaling `(1 + √(1 / x)) ^ 2` by `x` gives `(1 + √x) ^ 2`. -/
+theorem mul_one_add_sqrt_inv_sq {x : ℝ} (hx : 0 < x) : x * (1 + √x⁻¹) ^ 2 = (1 + √x) ^ 2 := by
+  have hs : √x ≠ 0 := (sqrt_pos.2 hx).ne'
+  rw [sqrt_inv]
+  nth_rewrite 1 [← sq_sqrt hx.le]
+  field_simp
+  ring
+
+/-- For `0 < x`, rescaling `(1 - √(1 / x)) ^ 2` by `x` gives `(1 - √x) ^ 2`. -/
+theorem mul_one_sub_sqrt_inv_sq {x : ℝ} (hx : 0 < x) : x * (1 - √x⁻¹) ^ 2 = (1 - √x) ^ 2 := by
+  have hs : √x ≠ 0 := (sqrt_pos.2 hx).ne'
+  rw [sqrt_inv]
+  nth_rewrite 1 [← sq_sqrt hx.le]
+  field_simp
+  ring
 
 /-- Doubling the argument does not decrease the square root. There is no sign hypothesis: both
 sides vanish when `x ≤ 0`. -/
