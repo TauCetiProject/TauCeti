@@ -246,6 +246,23 @@ theorem kernel_apply_of_measurableSet_exterior (Λ : Finset I) {B : Set X}
     (hB : MeasurableSet[X.exterior Λ] B) (ω : X) : γ.kernel Λ ω B = B.indicator 1 ω := by
   simpa using γ.kernel_apply_inter Λ MeasurableSet.univ hB ω
 
+/-- The single-site kernel at `y` gives `{x}` the mass of the spin `x.val i` at `x` if
+`y` agrees with `x` off `i`, and zero otherwise. -/
+theorem kernel_singleton_apply_singleton [Countable I] [MeasurableSingletonClass S]
+    {X : Subshift Γ I S} (γ : Specification X) (i : I) (y x : X) :
+    γ.kernel {i} y {x} =
+      {σ : X | ∀ k ∉ ({i} : Finset I), σ.val k = x.val k}.indicator
+        (fun _ ↦ γ.kernel {i} x {σ | σ.val i = x.val i}) y := by
+  set B : Set X := {σ | ∀ k ∉ ({i} : Finset I), σ.val k = x.val k}
+  have hB : MeasurableSet[X.exterior ({i} : Finset I)] B :=
+    Subshift.measurableSet_exterior_setOf_forall_notMem_eq _ x.val
+  rw [Subshift.singleton_eq_inter_setOf_notMem_eq x i,
+    γ.kernel_apply_inter _ (Subshift.measurableSet_setOf_apply_eq i _) hB]
+  by_cases hy : y ∈ B
+  · rw [indicator_of_mem hy, indicator_of_mem hy, Pi.one_apply, one_mul,
+      γ.kernel_eq_of_forall_notMem_eq {i} hy]
+  · rw [indicator_of_notMem hy, indicator_of_notMem hy, zero_mul]
+
 /-- **The single-site equations of a specification.** For `i ∈ Λ`, consistency gives
 `γ_Λ ({x} | ω) = γ_{{i}} (σ_i = x_i | x) γ_Λ (σ = x off i | ω)`. -/
 theorem kernel_apply_singleton_eq_mul [Countable I] [MeasurableSingletonClass S]
@@ -253,22 +270,12 @@ theorem kernel_apply_singleton_eq_mul [Countable I] [MeasurableSingletonClass S]
     (hi : i ∈ Λ) (ω x : X) :
     γ.kernel Λ ω {x} = γ.kernel {i} x {σ | σ.val i = x.val i} *
       γ.kernel Λ ω {σ | ∀ k ∉ ({i} : Finset I), σ.val k = x.val k} := by
-  set B : Set X := {σ | ∀ k ∉ ({i} : Finset I), σ.val k = x.val k}
   have hB := Subshift.measurableSet_exterior_setOf_forall_notMem_eq (X := X)
     ({i} : Finset I) x.val
   simp only [Finset.mem_coe] at hB
-  have hC := Subshift.measurableSet_setOf_apply_eq (X := X) i (x.val i)
-  have hx := Subshift.singleton_eq_inter_setOf_notMem_eq x i
-  have hint (y : X) : γ.kernel {i} y {x} =
-      B.indicator (fun _ ↦ γ.kernel {i} x {σ | σ.val i = x.val i}) y := by
-    rw [hx, γ.kernel_apply_inter _ hC hB]
-    by_cases hy : y ∈ B
-    · rw [indicator_of_mem hy, indicator_of_mem hy, Pi.one_apply, one_mul,
-        γ.kernel_eq_of_forall_notMem_eq {i} hy]
-    · rw [indicator_of_notMem hy, indicator_of_notMem hy, zero_mul]
   have hcomp := DFunLike.congr_fun (γ.comp_eq (Finset.singleton_subset_iff.2 hi)) ω
-  conv_lhs => rw [← hcomp, Kernel.comp_apply' _ _ _ (hx ▸ hC.inter ((Subshift.exterior_le _ _) hB))]
-  simp only [Kernel.comap_apply, id_eq, hint]
+  conv_lhs => rw [← hcomp, Kernel.comp_apply' _ _ _ (measurableSet_singleton x)]
+  simp only [Kernel.comap_apply, id_eq, γ.kernel_singleton_apply_singleton]
   rw [lintegral_indicator_const ((Subshift.exterior_le _ _) hB)]
 
 section SingleSite
@@ -287,9 +294,8 @@ theorem kernel_eq_sum_updateFinset [DecidableEq I] [Fintype S]
   set x : (Λ → S) → (⊤ : Subshift Γ I S) :=
     fun ζ ↦ ⟨Function.updateFinset ω.val Λ ζ, Subshift.mem_top _⟩ with hx
   set B : Set (⊤ : Subshift Γ I S) := {η | ∀ k ∉ Λ, η.val k = ω.val k}
-  have hB := Subshift.measurableSet_exterior_setOf_forall_notMem_eq
-    (X := (⊤ : Subshift Γ I S)) Λ ω.val
-  simp only [Finset.mem_coe] at hB
+  have hB : MeasurableSet[Subshift.exterior (⊤ : Subshift Γ I S) Λ] B :=
+    Subshift.measurableSet_exterior_setOf_forall_notMem_eq _ ω.val
   have hBx : B = ⋃ ζ, {x ζ} := by
     ext η
     simp only [B, mem_ofPred_eq, mem_iUnion, mem_singleton_iff]
@@ -304,7 +310,7 @@ theorem kernel_eq_sum_updateFinset [DecidableEq I] [Fintype S]
   rw [sum_apply]
   have hκB : γ.kernel Λ ω C = γ.kernel Λ ω (C ∩ B) := by
     rw [γ.kernel_apply_inter _ hC hB]
-    simp
+    simp [B]
   have hdisj : Pairwise (Function.onFun Disjoint fun ζ ↦ C ∩ {x ζ}) := fun ζ ζ' h ↦
     Disjoint.mono inter_subset_right inter_subset_right
       (disjoint_singleton.2 fun h' ↦ h (hinj h'))
@@ -344,7 +350,7 @@ theorem eq_of_kernel_singleton_eq [Finite S] {γ γ' : Specification (⊤ : Subs
     have := congrArg (· univ) (ν.kernel_eq_sum_updateFinset Λ ω)
     simpa [sum_apply, smul_apply] using this.symm
   have hw : (fun ζ ↦ γ.kernel Λ ω {x ζ}) = fun ζ ↦ γ'.kernel Λ ω {x ζ} := by
-    refine Function.eq_of_forall_eq_mul_of_update_eq
+    refine eq_of_forall_eq_mul_of_update_eq
       (q := fun i ζ ↦ γ.kernel {i.val} (x ζ) {σ | σ.val i = (x ζ).val i})
       (T := fun i ζ ↦ γ.kernel Λ ω (B i ζ)) (T' := fun i ζ ↦ γ'.kernel Λ ω (B i ζ))
       (fun i ζ ↦ hpos _ _ _) (fun i ζ s ↦ by simp only [hB])
@@ -367,16 +373,12 @@ theorem kernel_singleton_eq_sum [Fintype S] [DecidableEq I] (i : I) (ω : (⊤ :
   rw [hζ, Equiv.funUnique_apply]
   congr 1
   let x : (⊤ : Subshift Γ I S) := ⟨Function.update ω.val i (ζ default), Subshift.mem_top _⟩
-  have hB := Subshift.measurableSet_exterior_setOf_forall_notMem_eq
-    (X := (⊤ : Subshift Γ I S)) ({i} : Finset I) x.val
-  simp only [Finset.mem_coe] at hB
-  rw [Subshift.singleton_eq_inter_setOf_notMem_eq x i,
-    γ.kernel_apply_inter _ (Subshift.measurableSet_setOf_apply_eq i _) hB]
   have hω : ω ∈ {σ : (⊤ : Subshift Γ I S) | ∀ k ∉ ({i} : Finset I), σ.val k = x.val k} := by
     rw [Set.mem_ofPred_eq]
     exact fun k hk ↦ (Function.update_of_ne (Finset.notMem_singleton.mp hk) _ _).symm
-  rw [indicator_of_mem hω]
-  simp [x]
+  rw [γ.kernel_singleton_apply_singleton, indicator_of_mem hω,
+    ← γ.kernel_eq_of_forall_notMem_eq {i} hω]
+  simp
 
 end SingleSite
 

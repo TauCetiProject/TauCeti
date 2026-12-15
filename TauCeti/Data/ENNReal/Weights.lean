@@ -48,7 +48,7 @@ specification with prescribed positive single-site kernels.
 * `TauCeti.le_of_sum_eq_of_forall_ne_le` -- an atom dominating everywhere else can only gain;
 * `TauCeti.add_sum_tsub_eq_of_forall_ne_le` -- it gains exactly the total excess;
 * `TauCeti.exists_nat_weights_of_sum_eq_one` -- rounding a weight vector to a common denominator.
-* `Function.eq_of_forall_eq_mul_of_update_eq` -- uniqueness of normalized weights satisfying
+* `TauCeti.eq_of_forall_eq_mul_of_update_eq` -- uniqueness of normalized weights satisfying
   the single-site equations.
 -/
 
@@ -208,13 +208,11 @@ theorem exists_nat_weights_of_sum_eq_one (hx₀ : x₀ ∈ s) (hf : ∑ x ∈ s,
   · exact fun x hxs hx => by simpa only [ite_eq_right hx] using hfloor_le x hxs
   · exact fun x hxs hx => by simpa only [ite_eq_right hx] using hlt_floor x hxs
 
-end TauCeti
-
 /-- **Uniqueness of the solution of the single-site equations.** Let `w` and `w'` be weights on
 the configurations `ι → S`, each of total mass `1`, such that for every site `i`,
 `w ζ = q i ζ * T i ζ` and `w' ζ = q i ζ * T' i ζ` with the same factor `q i ζ ≠ 0` and with
 `T i ζ`, `T' i ζ` independent of the coordinate `ζ i`. Then `w = w'`. -/
-theorem Function.eq_of_forall_eq_mul_of_update_eq {ι S : Type*} [Fintype ι] [DecidableEq ι]
+theorem eq_of_forall_eq_mul_of_update_eq {ι S : Type*} [Fintype ι] [DecidableEq ι]
     [Fintype S]
     {w w' : (ι → S) → ℝ≥0∞} {q T T' : ι → (ι → S) → ℝ≥0∞} (hq₀ : ∀ i ζ, q i ζ ≠ 0)
     (hT : ∀ i ζ s, T i (Function.update ζ i s) = T i ζ)
@@ -250,5 +248,7 @@ theorem Function.eq_of_forall_eq_mul_of_update_eq {ι S : Type*} [Fintype ι] [D
     _ = 1 := hs
   funext ζ
   rw [hmul ζ, h1, one_mul]
+
+end TauCeti
 
 end
