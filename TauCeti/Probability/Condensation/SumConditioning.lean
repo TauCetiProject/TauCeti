@@ -27,7 +27,7 @@ given that its sum is `k` is `sumCond μ n k`. This file gives the atoms of `sum
 
 * `TauCeti.Condensation.sumMass_eq_wordLaw_real`: `sumMass μ n k` is the real mass of the words
   of sum `k`.
-* `TauCeti.Condensation.sumCond_singleton`: at a word `w` of sum `k`, the atom of
+* `TauCeti.Condensation.sumCond_real_singleton`: at a word `w` of sum `k`, the atom of
   `sumCond μ n k` is `(∏ i, μ.real {w i}) / sumMass μ n k`, and it is `0` at the other words.
 * `TauCeti.Condensation.isProbabilityMeasure_sumCond` and
   `TauCeti.Condensation.sumCond_eq_zero_iff`: `sumCond μ n k` is a probability measure when
@@ -78,7 +78,7 @@ theorem sumMass_eq_wordLaw_real (n k : ℕ) :
 /-- The conditional atom formula: at a word `w` of sum `k`, the atom of `sumCond μ n k` is the
 product of the atoms of the letters divided by `sumMass μ n k`, and it is `0` at the other
 words. This includes the case `sumMass μ n k = 0`, where both sides are `0`. -/
-theorem sumCond_singleton [SigmaFinite μ] (n k : ℕ) (w : Fin n → ℕ) :
+theorem sumCond_real_singleton [SigmaFinite μ] (n k : ℕ) (w : Fin n → ℕ) :
     (sumCond μ n k).real {w} =
       if (∑ i, w i) = k then (∏ i, μ.real {w i}) / sumMass μ n k else 0 := by
   rw [sumCond_def, cond_pi_real_singleton, sumMass_eq_wordLaw_real]
