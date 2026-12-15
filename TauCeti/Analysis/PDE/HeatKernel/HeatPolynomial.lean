@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.PDE.HeatKernel.CauchyPotential
 public import Mathlib.RingTheory.Polynomial.Hermite.Basic
+public import TauCeti.RingTheory.Polynomial.Hermite.Heat
 import Mathlib.Analysis.Complex.Polynomial.Basic
 import Mathlib.Analysis.SpecialFunctions.Exponential
 import TauCeti.Analysis.PDE.HeatKernel.CauchyPotential.Gaussian
@@ -44,6 +45,9 @@ negative times.
 * `TauCeti.heatCauchyPotential_pow`: for `t ≥ 0` the heat flow of `y ↦ yⁿ` is `vₙ`.
 * `TauCeti.heatPolynomial_eq_pow_mul_aeval_hermite`, `TauCeti.heatPolynomial_neg_one_div_two`:
   the heat polynomials are rescaled Hermite polynomials.
+* `TauCeti.heatPolynomial_eq_eval_hermiteHeat`: `vₙ(t, x) = Hₙ(x; -2t)`, so the heat polynomials
+  are the variance-parameter Hermite polynomials `TauCeti.hermiteHeat` with time rescaled by `-2`;
+  this transfers results between the two families.
 * `TauCeti.hasSum_heatPolynomial_generating_function`: `∑ₙ vₙ(t, x) zⁿ / n! = exp(xz + tz²)`.
 
 ## References
@@ -267,6 +271,24 @@ theorem heatPolynomial_neg_one_div_two (n : ℕ) (x : ℝ) :
   rw [one_pow, one_mul, div_one, ← Complex.coe_algebraMap, aeval_algebraMap_apply,
     Complex.coe_algebraMap] at h
   exact_mod_cast h
+
+/-- **The heat polynomials are the variance-parameter Hermite polynomials** with time rescaled
+by `-2`: `vₙ(t, x) = Hₙ(x; -2t)`, where `Hₙ(·; τ) = TauCeti.hermiteHeat n τ`. So `vₙ` solves the
+forward heat equation `∂ₜv = ∂ₓ²v` while `Hₙ` solves the backward one `∂_τH + (1/2) ∂ₓ²H = 0`. -/
+theorem heatPolynomial_eq_eval_hermiteHeat (n : ℕ) (t x : ℝ) :
+    heatPolynomial n t x = (hermiteHeat n (-2 * t)).eval x := by
+  rcases eq_or_ne t 0 with rfl | ht
+  · simp
+  obtain ⟨s, hs⟩ := IsAlgClosed.exists_pow_nat_eq (-2 * t : ℂ) two_pos
+  have hs0 : s ≠ 0 := by
+    rintro rfl
+    exact ht (by exact_mod_cast (by simpa using hs.symm : (t : ℂ) = 0))
+  apply Complex.ofReal_injective
+  rw [heatPolynomial_eq_pow_mul_aeval_hermite hs hs0, ← eval_hermiteHeat_sq_mul, hs,
+    mul_div_cancel₀ _ hs0]
+  have h := eval₂_hom Complex.ofRealHom x (p := hermiteHeat n (-2 * t))
+  rw [← eval_map, map_hermiteHeat] at h
+  simpa using h
 
 /-- **The generating function of the heat polynomials.** For all real `t`, `x`, `z`,
 `∑ₙ vₙ(t, x) zⁿ / n! = exp(xz + tz²)`. -/
