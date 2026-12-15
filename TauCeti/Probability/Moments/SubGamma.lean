@@ -36,8 +36,9 @@ definition does not centre `X`: statements about fluctuations apply it to `X - E
 * `TauCeti.HasSubgammaMGF.measureReal_ge_le`: `P(X ≥ ε) ≤ exp (-ε² / (2 (v + c ε)))` for `ε ≥ 0`;
 * `TauCeti.HasSubgammaMGF.sum_of_iIndepFun`: a finite sum of independent sub-gamma variables is
   sub-gamma, with the sum of the variance factors and any common bound of the scale parameters;
-* `TauCeti.HasSubgammaMGF.sum_pi`: the sum over `n` independent draws `Measure.pi fun _ ↦ μ` of
-  a sub-gamma variable is sub-gamma, with `n` times the variance factor and the same scale;
+* `TauCeti.HasSubgammaMGF.sum_pi`: the sum `∑ᵢ X (z i)` of a sub-gamma variable over the `n`
+  coordinates of `Measure.pi fun _ ↦ μ` (for a probability measure, `n` independent draws) is
+  sub-gamma, with `n` times the variance factor and the same scale;
 * `TauCeti.HasSubgammaMGF.integral_sup'_le`: the expected maximum of `N ≥ 1` sub-gamma variables
   with common parameters under a zero or probability measure, without any independence, is at
   most `√(2 v log N) + c log N`;
@@ -304,23 +305,29 @@ theorem sum_of_iIndepFun {ι : Type*} {X : ι → Ω → ℝ} (h_indep : iIndepF
   rw [Finset.sum_coe_sort] at this
   exact this.congr (ae_of_all _ fun ω ↦ Finset.sum_coe_sort s fun i ↦ X i ω)
 
-/-- For independent draws `z` from `μ` indexed by finite `ι`, the sum `∑ᵢ X (z i)` of a variable
-`X` that is sub-gamma under `μ` with variance factor `v` and scale `c` is sub-gamma under
-`Measure.pi fun _ ↦ μ` with variance factor `Fintype.card ι * v` and scale `c`. -/
-theorem sum_pi {ι : Type*} [Fintype ι] [IsProbabilityMeasure μ] (h : HasSubgammaMGF X v c μ) :
+/-- For a variable `X` that is sub-gamma under `μ` with variance factor `v` and scale `c`, the sum
+`∑ᵢ X (z i)` over a finite index type `ι` is sub-gamma under the product measure
+`Measure.pi fun _ ↦ μ` with variance factor `Fintype.card ι * v` and scale `c`. For a probability
+measure `μ` this is the sum over independent draws `z i` from `μ`; no normalization is needed. -/
+theorem sum_pi {ι : Type*} [Fintype ι] (h : HasSubgammaMGF X v c μ) :
     HasSubgammaMGF (fun z : ι → Ω ↦ ∑ i, X (z i)) (Fintype.card ι * v) c
       (Measure.pi fun _ ↦ μ) := by
-  have hi (i : ι) :
-      HasSubgammaMGF (fun z : ι → Ω ↦ X (z i)) v c (Measure.pi fun _ ↦ μ) :=
-    ⟨fun t ht hct ↦ integrable_comp_eval (μ := fun _ : ι ↦ μ) (i := i)
-      (f := fun y ↦ exp (t * X y)) (h.integrable_exp_mul ht hct),
-      fun t ht hct ↦ by
-        rw [mgf]
-        exact (integral_comp_eval (μ := fun _ : ι ↦ μ) (i := i) (f := fun y ↦ exp (t * X y))
-          (h.integrable_exp_mul ht hct).aestronglyMeasurable).trans_le (h.mgf_le ht hct)⟩
-  simpa using sum_of_iIndepFun
-    (iIndepFun_pi (μ := fun _ : ι ↦ μ) (X := fun _ ↦ X) fun _ ↦ h.aemeasurable)
-    (s := Finset.univ) (fun i _ ↦ hi i) (fun _ _ ↦ le_rfl)
+  have := h.isFiniteMeasure
+  have hexp (t : ℝ) (z : ι → Ω) : exp (t * ∑ i, X (z i)) = ∏ i, exp (t * X (z i)) := by
+    rw [Finset.mul_sum, Real.exp_sum]
+  refine hasSubgammaMGF_iff.mpr fun t ht hct ↦ ⟨?_, ?_⟩
+  · simp only [hexp]
+    exact Integrable.fintype_prod fun _ ↦ h.integrable_exp_mul ht hct
+  · calc mgf (fun z : ι → Ω ↦ ∑ i, X (z i)) (Measure.pi fun _ ↦ μ) t
+        = mgf X μ t ^ Fintype.card ι := by
+          simp only [mgf, hexp]
+          exact integral_fintype_prod_eq_pow fun ω ↦ exp (t * X ω)
+      _ ≤ exp (v * t ^ 2 / (2 * (1 - c * t))) ^ Fintype.card ι :=
+          pow_le_pow_left₀ mgf_nonneg (h.mgf_le ht hct) _
+      _ = exp ((Fintype.card ι * v : ℝ≥0) * t ^ 2 / (2 * (1 - c * t))) := by
+          rw [← Real.exp_natCast_mul]
+          push_cast
+          ring_nf
 
 /-- The expected maximum of sub-gamma variables, at a fixed admissible `l`:
 `E maxᵢ Zᵢ ≤ (log #s + v l² / (2 (1 - c l))) / l`. -/
