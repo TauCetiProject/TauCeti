@@ -558,8 +558,8 @@ theorem prod_divisors_filter_isExactDivisor {M : Type*} [CommMonoid M] (hN : N �
   rw [← Finset.prod_coe_sort, ← Finset.prod_coe_sort N.primeFactors.powerset]
   refine (Fintype.prod_equiv ((e.trans (ExactDivisor.primeFactorsEquiv N)).trans
     (Equiv.subtypeEquivRight fun _ ↦ Finset.mem_powerset.symm)).symm _ _ fun s ↦ ?_).symm
-  rw [Equiv.symm_trans_apply, Equiv.symm_trans_apply, he,
-    ExactDivisor.val_primeFactorsEquiv_symm, Equiv.subtypeEquivRight_symm_apply]
+  simp only [Equiv.symm_trans_apply, he, ExactDivisor.val_primeFactorsEquiv_symm,
+    Equiv.subtypeEquivRight_symm_apply]
 
 end Nat
 
