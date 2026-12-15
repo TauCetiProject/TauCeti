@@ -53,6 +53,8 @@ Cauchy–Riemann operator `D_u^N [ξ] = [D_u ξ]` of a curve with critical point
 
 ## Main results
 
+* `TauCeti.card_add_card_generalizedNormal`: the ranks `2` and `dim N - 2` of the generalized
+  tangent and normal bundles add up to `dim N`.
 * `TauCeti.contMDiffVectorBundle_generalizedNormalPrebundle`: `N_u` is a smooth vector bundle.
 * `TauCeti.contMDiff_totalSpace_mkQ_generalizedNormalPrebundle`: the quotient map `u*TN → N_u` is
   smooth.
@@ -93,10 +95,12 @@ variable {S : Type*} [TopologicalSpace S] [ChartedSpace ℂ S] [IsManifold 𝓘(
   [TopologicalSpace N] [ChartedSpace H N] [IsManifold I ∞ N]
   {J : SmoothAlmostComplexStructure I N} {u : C^∞⟮𝓘(ℝ, ℂ), S; I, N⟯}
 
-/-- The model fibre of `u*TN` has dimension `2 + (dim N - 2)`, the ranks of the generalized
-tangent and normal bundles: a fibre of the generalized tangent bundle is a plane in the model
-space (`TauCeti.finrank_generalizedTangentSpace`). -/
-private theorem card_add_card_generalizedNormal
+/-- **The ranks of the generalized tangent and normal bundles.** The model fibre of `u*TN` has
+dimension `2 + (dim N - 2)`: the generalized tangent bundle has rank `2`
+(`TauCeti.finrank_generalizedTangentSpace`), so the generalized normal bundle has rank
+`dim N - 2`. This is the rank hypothesis `hκ` of the generic quotient-bundle API
+(`TauCeti.HasLocalContMDiffSubbundleFrames.quotientPrebundle` and its lemmas) for `N_u`. -/
+theorem card_add_card_generalizedNormal
     (hJu : IsPseudoholomorphic (ofComplexManifold ℂ S) J u) (hne : ∃ x₁ x₂, u x₁ ≠ u x₂) :
     Fintype.card (Fin 2) + Fintype.card (Fin (finrank ℝ E - 2)) = finrank ℝ E := by
   have h := (generalizedTangentSpace I u hne.choose).finrank_le
