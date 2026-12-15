@@ -8,7 +8,6 @@ module
 public import TauCeti.LinearAlgebra.ExteriorPower.Square
 public import TauCeti.LinearAlgebra.TensorPower.IndependentInvariants
 public import TauCeti.LinearAlgebra.PiTensorProduct.TensorProduct
-import TauCeti.LinearAlgebra.PiTensorProduct.Flat
 
 /-!
 # Determinant insertion on symmetric tensors

@@ -27,6 +27,14 @@ open PiTensorProduct LinearMap
 
 namespace TensorPower
 
+/-- Symmetric tensors of a free module are flat, since their inclusion into the tensor
+power splits. -/
+instance flat_symmetricTensors {R M : Type*} [CommSemiring R] [AddCommMonoid M]
+    [Module R M] [Module.Free R M] (n : ℕ) :
+    Module.Flat R (symmetricTensors R M n) := by
+  obtain ⟨r, hr⟩ := exists_leftInverse_symmetricTensors_subtype (R := R) (M := M) n
+  exact Module.Flat.of_retract _ r hr
+
 variable {R A M N : Type*} [CommRing R] [AddCommGroup A] [Module R A]
   [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N]
 
@@ -47,13 +55,6 @@ theorem mem_range_lTensor_symmetricTensors_subtype_iff [Module.Flat R A]
   rw [heq, ← LinearMap.exact_iff.mp hex, mem_ker]
   rw [← (TensorProduct.piRight R R A (fun _ : Equiv.Perm (Fin n) ↦ ⨂[R]^n M)).map_eq_zero_iff]
   simp [TensorProduct.piRightHom_lTensor_pi, f, funext_iff, sub_eq_zero]
-
-/-- Symmetric tensors of a free module are flat, since their inclusion into the tensor
-power splits. -/
-instance flat_symmetricTensors [Module.Free R M] (n : ℕ) :
-    Module.Flat R (symmetricTensors R M n) := by
-  obtain ⟨r, hr⟩ := exists_leftInverse_symmetricTensors_subtype (R := R) (M := M) n
-  exact Module.Flat.of_retract _ r hr
 
 /-- A tensor is in the image of the tensor product of the symmetric submodules if and only if
 it is fixed by independent permutations of the two blocks. -/
