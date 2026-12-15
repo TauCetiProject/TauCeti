@@ -17,7 +17,7 @@ If the backward Lᵖ limits of two Hilbert-valued martingales have ordered norms
 each jump of the second path is dominated by the corresponding jump of the first,
 their terminal Lᵖ seminorms compare with coefficient
 `max p (Real.conjExponent p) - 1`. The measure may be infinite and the Hilbert spaces
-may differ. Only the dominating terminal value is assumed to belong to Lᵖ.
+may differ. Neither terminal value is assumed to belong to Lᵖ.
 
 At a lower cutoff, clip the second path's initial value to the ball with radius
 given by the first path, retaining every later increment. Finite-interval
@@ -51,14 +51,12 @@ original initial values. -/
 theorem eLpNorm_subordinationCutoff_le
     (hf : MartingaleOnCover f ℱ μ) (hg : MartingaleOnCover g ℱ μ)
     {a n : ℤ} (han : a ≤ n) {p : ℝ} (hp : 1 < p)
-    (hfn : MemLp (f n) (.ofReal p) μ)
     (hsub : ∀ j, a < j → j ≤ n →
       ∀ᵐ ω ∂μ, ‖g j ω - g (j - 1) ω‖ ≤ ‖f j ω - f (j - 1) ω‖) :
     eLpNorm (TauCeti.subordinationCutoff f g a n) (.ofReal p) μ ≤
       .ofReal (max p (Real.conjExponent p) - 1) * eLpNorm (f n) (.ofReal p) μ := by
   have h := (hf.comp (monotone_const.max monotone_id)).eLpNorm_le_of_differential_subordination
     (hg.subordinationCutoff hf.stronglyAdapted a) han hp
-    (by simpa only [id_eq, max_eq_right han] using hfn)
     (.of_forall fun ω ↦ by simpa only [id_eq, max_self] using
       norm_subordinationCutoff_le f g (a := a) (j := a) le_rfl ω) ?_
   · simpa only [id_eq, max_eq_right han] using h
@@ -71,12 +69,12 @@ theorem eLpNorm_subordinationCutoff_le
 
 /-- **Integer-time differential subordination.** Ordered norms of the backward Lᵖ
 limits and domination of every jump through `n` imply the terminal estimate with
-coefficient `max p (Real.conjExponent p) - 1`. Only `f n` is assumed in Lᵖ; no
+coefficient `max p (Real.conjExponent p) - 1`. No terminal Lᵖ membership,
 finite lower cutoff, global integrability or sigma-finiteness of the tail is needed
 when the backward limits and their Lᵖ convergence are supplied. -/
 theorem eLpNorm_le_of_differential_subordination_int
     (hf : MartingaleOnCover f ℱ μ) (hg : MartingaleOnCover g ℱ μ)
-    {n : ℤ} {p : ℝ} (hp : 1 < p) (hfn : MemLp (f n) (.ofReal p) μ)
+    {n : ℤ} {p : ℝ} (hp : 1 < p)
     {u : Ω → H} {v : Ω → K}
     (hu : Tendsto (fun a ↦ eLpNorm (f a - u) (.ofReal p) μ) atBot (𝓝 0))
     (hv : Tendsto (fun a ↦ eLpNorm (g a - v) (.ofReal p) μ) atBot (𝓝 0))
@@ -84,21 +82,15 @@ theorem eLpNorm_le_of_differential_subordination_int
     (hsub : ∀ j ≤ n, ∀ᵐ ω ∂μ, ‖g j ω - g (j - 1) ω‖ ≤ ‖f j ω - f (j - 1) ω‖) :
     eLpNorm (g n) (.ofReal p) μ ≤
       .ofReal (max p (Real.conjExponent p) - 1) * eLpNorm (f n) (.ofReal p) μ := by
-  obtain ⟨a, ha⟩ := (hu.eventually (gt_mem_nhds ENNReal.zero_lt_top)).exists
-  have hum : AEStronglyMeasurable u μ := by
-    simpa only [sub_sub_cancel] using
-      (((hf.stronglyAdapted a).mono (ℱ.le a)).aestronglyMeasurable.sub
-        (aestronglyMeasurable_of_eLpNorm_lt_top ha))
-  obtain ⟨b, hb⟩ := (hv.eventually (gt_mem_nhds ENNReal.zero_lt_top)).exists
-  have hvm : AEStronglyMeasurable v μ := by
-    simpa only [sub_sub_cancel] using
-      (((hg.stronglyAdapted b).mono (ℱ.le b)).aestronglyMeasurable.sub
-        (aestronglyMeasurable_of_eLpNorm_lt_top hb))
+  have hum := TauCeti.aestronglyMeasurable_of_tendsto_eLpNorm_sub
+    (fun a ↦ ((hf.stronglyAdapted a).mono (ℱ.le a)).aestronglyMeasurable) hu
+  have hvm := TauCeti.aestronglyMeasurable_of_tendsto_eLpNorm_sub
+    (fun a ↦ ((hg.stronglyAdapted a).mono (ℱ.le a)).aestronglyMeasurable) hv
   have hcut := TauCeti.tendsto_eLpNorm_sub_subordinationCutoff hum hvm h₀
     (ENNReal.one_le_ofReal.mpr hp.le) hu hv n
   have hnorm := tendsto_eLpNorm_sub_of_tendsto_eLpNorm_sub (Y := 0) hcut
   simp only [sub_zero] at hnorm
   exact le_of_tendsto hnorm ((eventually_le_atBot n).mono fun a ha ↦
-    hf.eLpNorm_subordinationCutoff_le hg ha hp hfn (fun j _ hj ↦ hsub j hj))
+    hf.eLpNorm_subordinationCutoff_le hg ha hp (fun j _ hj ↦ hsub j hj))
 
 end TauCeti.MartingaleOnCover

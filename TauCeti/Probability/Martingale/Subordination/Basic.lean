@@ -19,8 +19,8 @@ import Mathlib.MeasureTheory.SpecificCodomains.Pi
 For two Hilbert-valued martingales on a cover, domination of the initial norm and
 the jump norms gives the terminal Lᵖ estimate with coefficient
 `max p (Real.conjExponent p) - 1`, for every real `p > 1`.
-The Hilbert spaces may differ, the measure may be infinite, and only the dominating
-terminal value needs to belong to Lᵖ. No finite-range assumption is made.
+The Hilbert spaces may differ and the measure may be infinite. No Lᵖ membership
+or finite-range assumption is made.
 
 The affine Burkholder support has conjugate-exponent integrability. Its pairings
 with the two martingale increments are integrable and have integral zero. Thus the
@@ -118,18 +118,25 @@ theorem integral_burkholderU_le_initial_of_subordinate_increments
 
 /-- **Hilbert-space differential subordination.** On a finite discrete time interval,
 domination of the initial norm and every jump norm implies the terminal Lᵖ estimate
-with coefficient `max p (Real.conjExponent p) - 1`. Only the dominating terminal value
-is assumed in Lᵖ. The martingales may take values in different Hilbert spaces and
-need not be globally integrable. -/
+with coefficient `max p (Real.conjExponent p) - 1`. The martingales may take values
+in different Hilbert spaces and need not be globally integrable or have terminal
+values in Lᵖ. -/
 theorem eLpNorm_le_of_differential_subordination [SigmaFiniteFiltration μ ℱ]
     (hf : MartingaleOnCover f ℱ μ) (hg : MartingaleOnCover g ℱ μ)
-    {a b : ι} (hab : a ≤ b) {p : ℝ} (hp : 1 < p) (hfb : MemLp (f b) (.ofReal p) μ)
+    {a b : ι} (hab : a ≤ b) {p : ℝ} (hp : 1 < p)
     (h₀ : ∀ᵐ ω ∂μ, ‖g a ω‖ ≤ ‖f a ω‖)
     (hsub : ∀ j, a ≤ j → succ j ≤ b →
       ∀ᵐ ω ∂μ, ‖g (succ j) ω - g j ω‖ ≤ ‖f (succ j) ω - f j ω‖) :
     eLpNorm (g b) (.ofReal p) μ ≤
       .ofReal (max p (Real.conjExponent p) - 1) * eLpNorm (f b) (.ofReal p) μ := by
   have hp1 : 1 ≤ ENNReal.ofReal p := ENNReal.one_le_ofReal.mpr hp.le
+  by_cases htop : eLpNorm (f b) (.ofReal p) μ = ∞
+  · rw [htop, ENNReal.mul_top (ENNReal.ofReal_pos.mpr
+      (sub_pos.mpr (lt_max_of_lt_left hp))).ne']
+    exact le_top
+  have hfb : MemLp (f b) (.ofReal p) μ :=
+    (memLp_iff_eLpNorm_of_ne_zero (ENNReal.ofReal_pos.mpr (lt_trans zero_lt_one hp)).ne').2
+      (lt_top_iff_ne_top.mpr htop)
   have hga := (hf.memLp_of_le hab hp1 hfb).of_le
     ((hg.stronglyAdapted a).mono (ℱ.le a)).aestronglyMeasurable h₀
   have hgb := hf.memLp_of_dominated_succ hg hab hp1 hfb hga hsub
