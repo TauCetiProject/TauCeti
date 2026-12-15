@@ -383,8 +383,8 @@ def dualEquiv :
 product. -/
 @[simp]
 theorem dualEquiv_apply (x y : Ramified 𝕜 d) :
-    dualEquiv 𝕜 d x y = (basis 𝕜 d).coord 0 (x * y) :=
-  (rfl)
+    dualEquiv 𝕜 d x y = (basis 𝕜 d).coord 0 (x * y) := by
+  simp [dualEquiv, LinearEquiv.ofBijective_apply, dualPairing]
 
 end Complete
 
