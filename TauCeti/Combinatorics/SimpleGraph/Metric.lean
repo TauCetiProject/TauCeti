@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Combinatorics.SimpleGraph.Finite
 public import Mathlib.Combinatorics.SimpleGraph.Metric
+public import Mathlib.Data.Nat.Dist
 
 import Mathlib.Algebra.Order.BigOperators.Group.Finset
 import Mathlib.Combinatorics.Enumerative.DoubleCounting
@@ -32,6 +33,8 @@ steps form a path of length `n`.
 
 ## Main results
 
+* `SimpleGraph.Walk.dist_getVert_eq`: distances along a shortest walk equal the distances
+  between the vertex indices.
 * `SimpleGraph.exists_adj_dist_add_one_eq`, `SimpleGraph.exists_adj_dist_eq`: a vertex at
   positive distance from another has a neighbour one step closer to it.
 * `SimpleGraph.card_adj_dist_add_card_add_card_eq_degree`: the degree of `y` is the number of its
@@ -79,6 +82,18 @@ public section
 namespace SimpleGraph
 
 variable {V : Type*} {G : SimpleGraph V}
+
+/-- Distances between vertices of a shortest walk are the distances between their indices. -/
+theorem Walk.dist_getVert_eq {u v : V} {p : G.Walk u v}
+    (hp : p.length = G.dist u v) {i j : ℕ} (hi : i ≤ p.length) (hj : j ≤ p.length) :
+    G.dist (p.getVert i) (p.getVert j) = Nat.dist i j := by
+  wlog hij : i ≤ j generalizing i j
+  · rw [dist_comm, Nat.dist_comm]
+    exact this hj hi (by omega)
+  have hshort := length_eq_dist_of_subwalk hp
+    (((p.drop i).isSubwalk_take (j - i)).trans (p.isSubwalk_drop i))
+  simpa only [Walk.take_length, Walk.drop_length, inf_eq_left.mpr (Nat.sub_le_sub_right hj i),
+    Walk.drop_getVert, Nat.add_sub_of_le hij, Nat.dist_eq_sub_of_le hij] using hshort.symm
 
 /-- A vertex at positive distance from `x` has a neighbour one step closer to `x`. -/
 theorem exists_adj_dist_add_one_eq {x v : V} (h : G.dist x v ≠ 0) :
