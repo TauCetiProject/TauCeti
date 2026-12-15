@@ -23,8 +23,8 @@ above, and for `s = 0` it is the logarithmic kernel.
 ## Main definitions
 
 * `TauCeti.gasKernel s x`: the kernel `g(x)`, in `EReal`.
-* `TauCeti.kappa s`: the constant `κ_s = max 1 (2 ^ (-s - 1))`, which is `1` for `-1 ≤ s` and
-  `2 ^ (-s - 1)` for `s ≤ -1`.
+* `TauCeti.gasKernel.kappa s`: the constant `κ_s = max 1 (2 ^ (-s - 1))`, which is `1` for
+  `-1 ≤ s` and `2 ^ (-s - 1)` for `s ≤ -1`.
 
 ## Main statements
 
@@ -73,6 +73,14 @@ theorem gasKernel_of_neg {s : ℝ} (hs : s < 0) (x : E) :
     gasKernel s x = ((‖x‖ ^ (-s) / s : ℝ) : EReal) := by
   rw [gasKernel, ite_eq_right fun h => hs.not_ge h.1, ite_eq_right hs.ne]
 
+/-- For `s ≠ 0` and `x ≠ 0`, the kernel is `g(x) = ‖x‖ ^ (-s) / s`. -/
+@[simp]
+theorem gasKernel_of_ne_zero {s : ℝ} (hs : s ≠ 0) {x : E} (hx : x ≠ 0) :
+    gasKernel s x = ((‖x‖ ^ (-s) / s : ℝ) : EReal) := by
+  rw [gasKernel, ite_eq_right fun h => hx h.2, ite_eq_right hs]
+
+namespace gasKernel
+
 /-- The constant `κ_s = max 1 (2 ^ (-s - 1))`: it is `1` for `-1 ≤ s` and `2 ^ (-s - 1)` for
 `s ≤ -1`. -/
 def kappa (s : ℝ) : ℝ :=
@@ -92,13 +100,16 @@ theorem kappa_of_neg_one_le {s : ℝ} (hs : -1 ≤ s) : kappa s = 1 :=
 theorem kappa_of_le_neg_one {s : ℝ} (hs : s ≤ -1) : kappa s = (2 : ℝ) ^ (-s - 1) :=
   max_eq_right (Real.one_le_rpow one_le_two (by linarith))
 
+end gasKernel
+
+open gasKernel in
 /-- **Lower bound of the kernel for `s < 0`**: `κ_s (g(x) + g(y)) ≤ g(x - y)`. Equivalently,
 `‖x - y‖ ^ (-s) ≤ κ_s (‖x‖ ^ (-s) + ‖y‖ ^ (-s))`. -/
 theorem kappa_mul_gasKernel_add_le_gasKernel_sub {s : ℝ} (hs : s < 0) (x y : E) :
     (kappa s : EReal) * (gasKernel s x + gasKernel s y) ≤ gasKernel s (x - y) := by
   simp only [gasKernel_of_neg hs]
-  rw [← EReal.coe_add, ← EReal.coe_mul, EReal.coe_le_coe_iff, ← add_div, ← mul_div_assoc,
-    div_le_div_right_of_neg hs]
+  norm_cast
+  rw [← add_div, ← mul_div_assoc, div_le_div_right_of_neg hs]
   have hsub : ‖x - y‖ ^ (-s) ≤ (‖x‖ + ‖y‖) ^ (-s) :=
     Real.rpow_le_rpow (norm_nonneg _) (norm_sub_le x y) (by linarith)
   refine hsub.trans ?_
