@@ -68,18 +68,6 @@ lemma toFiber_comp_fiberInclusion (F : C ⥤ Cat.{w, z}) (c : C) :
     toFiber F c ⋙ Fiber.fiberInclusion = ι F c :=
   Fiber.inducedFunctor_comp _
 
-/-- An object included into the strict fiber has the expected underlying object. -/
-@[simp]
-lemma fiberInclusion_obj_toFiber {c : C} (x : F.obj c) :
-    Fiber.fiberInclusion.obj ((toFiber F c).obj x) = (ι F c).obj x :=
-  Fiber.inducedFunctor_comp_obj _ _
-
-/-- On morphisms the strict fiber inclusion recovers the vertical map. -/
-@[simp]
-lemma fiberInclusion_map_toFiber {c : C} {x y : F.obj c} (f : x ⟶ y) :
-    Fiber.fiberInclusion.map ((toFiber F c).map f) = (ι F c).map f :=
-  Fiber.inducedFunctor_comp_map (F := ι F c) (p := forget F) (S := c) rfl f
-
 /-- Each diagram value is isomorphic as a category to the corresponding strict fiber. -/
 instance isIso_toFiber (F : C ⥤ Cat.{w, z}) (c : C) : (toFiber F c).IsIso where
   faithful := Functor.Faithful.of_comp_eq (toFiber_comp_fiberInclusion F c)
