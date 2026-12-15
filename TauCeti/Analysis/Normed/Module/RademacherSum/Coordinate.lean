@@ -89,9 +89,6 @@ theorem norm_sum_compLp_rademacherCoordinateLp {E : Type*} [NormedAddCommGroup E
     .of_discrete hprefix
   simp only [Function.comp_def] at hmap
   rw [Lp.norm_def, eLpNorm_congr_ae heq, hmap]
-  rw [← ENNReal.ofReal_toReal hp,
-    eLpNorm_sum_units_smul_eq_ofReal_rademacherMoment (ENNReal.toReal_pos hp0 hp),
-    ENNReal.toReal_ofReal (rademacherMoment_nonneg _ _)]
-  simp only [ENNReal.toReal_ofReal ENNReal.toReal_nonneg]
+  simpa only [Lp.norm_toLp] using norm_toLp_sum_units_smul hp0 hp x
 
 end TauCeti
