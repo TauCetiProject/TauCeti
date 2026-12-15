@@ -241,11 +241,10 @@ theorem le_mul_rpow_of_pow_mul_pi_pow_le {m d : ℝ} {n : ℕ} (hn : n ≠ 0) (h
   -- The `n`-th powers of the two real powers.
   have hΓn : (Real.Gamma (n / 2 + 1) ^ ((2 : ℝ) / n)) ^ n = Real.Gamma (n / 2 + 1) ^ 2 := by
     rw [← Real.rpow_mul_natCast hΓ, div_mul_cancel₀ _ hn', Real.rpow_two]
-  have hdn : (d ^ ((1 : ℝ) / n)) ^ n = d := by
-    rw [← Real.rpow_mul_natCast hd, div_mul_cancel₀ _ hn', Real.rpow_one]
+  have hdn : (d ^ ((1 : ℝ) / n)) ^ n = d := by rw [one_div, Real.rpow_inv_natCast_pow hd hn]
   refine le_of_pow_le_pow_left₀ hn (by positivity) ?_
-  rw [mul_pow, mul_pow, div_pow, hΓn, hdn, div_mul_eq_mul_div, div_mul_eq_mul_div,
-    le_div_iff₀ (by positivity)]
+  rw [mul_pow, mul_pow, div_pow, hΓn, hdn]
+  field_simp at h ⊢
   exact h
 
 /-- The factorial-weighted real unit ball volume `n! ω_n` is positive in every dimension. -/
