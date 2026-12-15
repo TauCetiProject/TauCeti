@@ -9,18 +9,15 @@ public import Mathlib.Topology.Algebra.Module.Basic
 public import Mathlib.Topology.Algebra.Module.LocallyConvex
 
 /-!
-# Open quotients of topological groups and modules
+# Open quotients of topological modules
 
-Let `π : X → Y` be a homomorphism which is an open quotient map (`IsOpenQuotientMap`): it is
-surjective, continuous and open, so `Y` carries the quotient topology of `X`. Then the algebraic
-operations of `Y` are continuous as soon as those of `X` are, since their composites with the open
-quotient map `π × π` are continuous. So the target of an open quotient homomorphism out of a
-topological group is a topological group (`IsOpenQuotientMap.isTopologicalGroup`), and the
-target of an open quotient equivariant map out of a module with continuous scalar multiplication
-has continuous scalar multiplication (`IsOpenQuotientMap.continuousSMul`). These are the
-counterparts for groups and modules of `IsOpenQuotientMap.isTopologicalRing`. Every surjective
-homomorphism out of a topological group is an open quotient map for the topology it coinduces on
-its target, by Mathlib's `MonoidHom.isOpenQuotientMap_of_isQuotientMap`.
+Let `π : X → Y` be an equivariant map which is an open quotient map (`IsOpenQuotientMap`): it is
+surjective, continuous and open, so `Y` carries the quotient topology of `X`. If the scalar
+multiplication on `X` is continuous, then so is the scalar multiplication on `Y`
+(`IsOpenQuotientMap.continuousSMul`), since its composite with the open quotient map `id × π` is
+continuous. Together with `IsOpenQuotientMap.isTopologicalAddGroup` (in
+`TauCeti.Topology.Algebra.Group.OpenQuotient`), this makes the target of an open quotient linear
+map out of a topological vector space a topological vector space.
 
 Local convexity passes to such targets as well: an open continuous linear map carries the convex
 neighbourhoods of `x` to convex neighbourhoods of its image, so the codomain of an open quotient
@@ -36,8 +33,6 @@ vector topology, without first building the quotient module `E ⧸ S`.
 
 ## Main results
 
-* `IsOpenQuotientMap.isTopologicalGroup`, `IsOpenQuotientMap.isTopologicalAddGroup`: the target
-  of an open quotient homomorphism out of a topological group is a topological group.
 * `IsOpenQuotientMap.continuousSMul`: the target of an open quotient equivariant map out of a
   space with continuous scalar multiplication has continuous scalar multiplication.
 * `IsOpenQuotientMap.locallyConvexSpace`: the target of an open quotient linear map out of a
@@ -49,27 +44,6 @@ vector topology, without first building the quotient module `E ⧸ S`.
 public section
 
 open Filter Topology
-
-/-- **An open quotient of a topological group is a topological group.** If `f : G → H` is a
-homomorphism that is an open quotient map and `G` is a topological group, then multiplication and
-inversion on `H` are continuous, because their composites with the open quotient map `f × f`
-(resp. `f`) are continuous. -/
-@[to_additive /-- **An open quotient of a topological additive group is a topological additive
-group.** If `f : G → H` is an additive homomorphism that is an open quotient map and `G` is a
-topological additive group, then addition and negation on `H` are continuous, because their
-composites with the open quotient map `f × f` (resp. `f`) are continuous. -/]
-theorem IsOpenQuotientMap.isTopologicalGroup {F G H : Type*} [Group G] [TopologicalSpace G]
-    [IsTopologicalGroup G] [Group H] [TopologicalSpace H] [FunLike F G H] [MonoidHomClass F G H]
-    {f : F} (hf : IsOpenQuotientMap f) : IsTopologicalGroup H := by
-  have hmul : Continuous fun p : H × H ↦ p.1 * p.2 := by
-    rw [← (hf.prodMap hf).continuous_comp_iff]
-    exact hf.continuous.comp (continuous_fst.mul continuous_snd) |>.congr fun p ↦ by simp
-  have hinv : Continuous fun h : H ↦ h⁻¹ := by
-    rw [← hf.continuous_comp_iff]
-    exact hf.continuous.comp continuous_inv |>.congr fun p ↦ by simp
-  have : ContinuousMul H := ⟨hmul⟩
-  have : ContinuousInv H := ⟨hinv⟩
-  exact {}
 
 /-- **An open quotient preserves continuity of scalar multiplication.** If `f : X → Y` is an
 equivariant map that is an open quotient map and the scalar multiplication of `R` on `X` is

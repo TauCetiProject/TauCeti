@@ -39,6 +39,17 @@ outside one compact set, depend smoothly on a parameter as soon as their line in
 curves do. This is the compactly supported counterpart of
 `TauCeti.deRhamCohomology.exists_apply_mk_eq_sum_pathIntegral`, where loops alone suffice.
 
+Along a `C¹` loop the integral of a compactly supported exact form vanishes, as it does for every
+exact form, so the loop integral descends to a linear functional on `H¹_c(M)`
+(`TauCeti.compactlySupportedDeRhamCohomology.loopIntegral`), defined over any manifold.
+
+## Main definitions
+
+* `TauCeti.compactlySupportedForms.pathIntegralₗ`: the line integral along a `C¹` curve, as a
+  linear functional on compactly supported one-forms.
+* `TauCeti.compactlySupportedDeRhamCohomology.loopIntegral`: the integral along a `C¹` loop, as a
+  linear functional on `H¹_c(M)`.
+
 ## Main results
 
 * `TauCeti.compactlySupportedDeRhamCohomology.mk_eq_zero_iff_forall_pathIntegral_eq_zero`: a
@@ -65,6 +76,64 @@ open Set
 open scoped Manifold ContDiff
 
 namespace TauCeti
+
+section LineIntegral
+
+variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace H]
+  {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M] [IsManifold I ∞ M]
+
+namespace compactlySupportedForms
+
+/-- The line integral along a `C¹` curve over `[a, b]`, as a linear functional on compactly
+supported one-forms. -/
+@[expose]
+def pathIntegralₗ {γ : ℝ → M} (hγ : ContMDiff 𝓘(ℝ, ℝ) I 1 γ) (a b : ℝ) :
+    compactlySupportedForms I M 1 →ₗ[ℝ] ℝ where
+  toFun φ := pathIntegral ((φ : SmoothForm I M ℝ 1) : RoughForm I M ℝ 1) γ a b
+  map_add' φ ψ := pathIntegral_add
+    (φ.val.isSmoothForm.of_le (by simp) |>.intervalIntegrable_apply_curveVelocity hγ a b)
+    (ψ.val.isSmoothForm.of_le (by simp) |>.intervalIntegrable_apply_curveVelocity hγ a b)
+  map_smul' c φ := pathIntegral_smul c _ γ a b
+
+/-- The functional `pathIntegralₗ hγ a b` is the line integral along `γ` over `[a, b]`. -/
+@[simp]
+theorem pathIntegralₗ_apply {γ : ℝ → M} (hγ : ContMDiff 𝓘(ℝ, ℝ) I 1 γ) (a b : ℝ)
+    (φ : compactlySupportedForms I M 1) :
+    pathIntegralₗ hγ a b φ = pathIntegral ((φ : SmoothForm I M ℝ 1) : RoughForm I M ℝ 1) γ a b :=
+  (rfl)
+
+end compactlySupportedForms
+
+namespace compactlySupportedDeRhamCohomology
+
+/-- **The integral along a loop, as a linear functional on `H¹_c(M)`.** For a `C¹` loop
+`γ : [0, 1] → M`, the line integral `∫_γ φ` of a compactly supported closed one-form only depends
+on the class `[φ] ∈ H¹_c(M)`, since compactly supported exact forms are exact, so integrate to zero
+along loops. -/
+def loopIntegral {γ : ℝ → M} (hγ : ContMDiff 𝓘(ℝ, ℝ) I 1 γ) (hloop : γ 0 = γ 1) :
+    compactlySupportedDeRhamCohomology I M 1 →ₗ[ℝ] ℝ :=
+  LinearMap.liftOfSurjective (R := ℝ) (M := compactlySupportedClosedForms I M 1)
+    (M₂ := compactlySupportedDeRhamCohomology I M 1) (M₃ := ℝ) (f := mk I (M := M) 1)
+    (mk_surjective I 1)
+    ⟨compactlySupportedForms.pathIntegralₗ hγ 0 1 ∘ₗ
+      Submodule.inclusion (compactlySupportedClosedForms_le_compactlySupportedForms I 1),
+      fun φ hφ ↦ by
+      rw [LinearMap.mem_ker, mk_eq_zero_iff] at hφ
+      exact LinearMap.mem_ker.2 (pathIntegral_eq_zero_of_mem_exactForms
+        (exactCompactlySupportedForms_le_exactForms I 1 hφ) hγ hloop)⟩
+
+/-- The loop integral of the class of a compactly supported closed one-form is its line integral
+along the loop. -/
+@[simp]
+theorem loopIntegral_mk {γ : ℝ → M} (hγ : ContMDiff 𝓘(ℝ, ℝ) I 1 γ) (hloop : γ 0 = γ 1)
+    (φ : compactlySupportedClosedForms I M 1) :
+    loopIntegral hγ hloop (mk I 1 φ) =
+      pathIntegral ((φ.val : SmoothForm I M ℝ 1) : RoughForm I M ℝ 1) γ 0 1 :=
+  LinearMap.equivOfSurjective_apply _ _
+
+end compactlySupportedDeRhamCohomology
+
+end LineIntegral
 
 variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [I.Boundaryless] [TopologicalSpace M]
@@ -139,12 +208,9 @@ private def vanishingOutside (L : Set M) : Submodule ℝ (SmoothForm I M ℝ 1) 
 /-- The line integral along a `C¹` curve, as a linear functional on compactly supported closed
 one-forms vanishing outside `L`. -/
 private def pathIntegralₗ (L : Set M) {γ : ℝ → M} (hγ : ContMDiff 𝓘(ℝ, ℝ) I 1 γ) :
-    vanishingOutside (I := I) L →ₗ[ℝ] ℝ where
-  toFun φ := pathIntegral ((φ.val : SmoothForm I M ℝ 1) : RoughForm I M ℝ 1) γ 0 1
-  map_add' φ ψ := pathIntegral_add
-    (φ.val.isSmoothForm.of_le (by simp) |>.intervalIntegrable_apply_curveVelocity hγ 0 1)
-    (ψ.val.isSmoothForm.of_le (by simp) |>.intervalIntegrable_apply_curveVelocity hγ 0 1)
-  map_smul' c φ := pathIntegral_smul c _ γ 0 1
+    vanishingOutside (I := I) L →ₗ[ℝ] ℝ :=
+  compactlySupportedForms.pathIntegralₗ hγ 0 1 ∘ₗ Submodule.inclusion
+    (inf_le_left.trans (compactlySupportedClosedForms_le_compactlySupportedForms I 1))
 
 omit [FiniteDimensional ℝ E] [I.Boundaryless] [T2Space M] in
 /-- The functional `pathIntegralₗ L hγ` is the line integral along `γ`. -/

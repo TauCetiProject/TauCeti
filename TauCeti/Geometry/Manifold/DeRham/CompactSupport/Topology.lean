@@ -5,11 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Manifold.DeRham.CompactSupport
-public import TauCeti.Geometry.Manifold.DifferentialForm.DegreeOne
-public import TauCeti.Geometry.Manifold.DifferentialForm.Integration.Path
-public import TauCeti.Geometry.Manifold.VectorBundle.Section.Distribution
+public import TauCeti.Geometry.Manifold.DeRham.CompactSupport.PathIntegral
+public import TauCeti.Geometry.Manifold.DifferentialOperator.BundleTest.Cotangent
 import TauCeti.Geometry.Manifold.DifferentialForm.ParametricIntegral
+import TauCeti.Topology.Algebra.Group.OpenQuotient
 import TauCeti.Topology.Algebra.Module.OpenQuotient
 
 /-!
@@ -43,10 +42,9 @@ continuous linear functional on the bundle tests
 (`TauCeti.compactlySupportedForms.continuous_pathIntegral_cotangentTestEquiv_symm`): by the
 universal property of the final topology it suffices to check continuity on each fixed-compact
 support stage, where the sections depend jointly continuously on the stage element and the base
-point. Along a `C¹` loop the integral of a compactly supported exact form `df` is
-`f(γ 1) - f(γ 0) = 0`, so the loop integral descends to a linear functional on `H¹_c(M)`
-(`TauCeti.compactlySupportedDeRhamCohomology.loopIntegral`), and it is continuous for the quotient
-topology (`TauCeti.compactlySupportedDeRhamCohomology.continuous_loopIntegral`).
+point. The integral along a `C¹` loop, which descends to a linear functional on `H¹_c(M)`
+(`TauCeti.compactlySupportedDeRhamCohomology.loopIntegral`), is therefore continuous for the
+quotient topology (`TauCeti.compactlySupportedDeRhamCohomology.continuous_loopIntegral`).
 
 This quotient topology on `H¹_c(M)` is the target topology for the compactly supported flux of
 symplectic isotopies; it is distinct from the topology induced by the weak `C^∞` topology on the
@@ -54,16 +52,12 @@ union of the support stages, for which the endpoint flux fails to be continuous.
 
 ## Main definitions
 
-* `TauCeti.compactlySupportedForms.cotangentTestEquiv`: compactly supported smooth one-forms as the
-  bundle tests of the cotangent bundle.
 * `TauCeti.compactlySupportedClosedForms.toCotangentTest`: compactly supported closed one-forms as
   bundle tests of the cotangent bundle.
 * `TauCeti.compactlySupportedClosedForms.testTopology`: the subspace topology of the closed forms
   among the bundle tests.
 * `TauCeti.compactlySupportedDeRhamCohomology.quotientTopology`: the quotient topology on
   `H¹_c(M)`.
-* `TauCeti.compactlySupportedDeRhamCohomology.loopIntegral`: the integral along a `C¹` loop, as a
-  linear functional on `H¹_c(M)`.
 
 ## Main results
 
@@ -102,71 +96,9 @@ variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSp
   {I : ModelWithCorners ℝ E H} {M : Type*} [TopologicalSpace M] [ChartedSpace H M]
   [IsManifold I ∞ M]
 
-/-! ### Compactly supported one-forms as bundle tests of the cotangent bundle -/
+/-! ### Line integrals on bundle tests of the cotangent bundle -/
 
 namespace compactlySupportedForms
-
-/-- The section of the cotangent bundle of a smooth one-form vanishes exactly where the form
-does, so the two have the same closed support. -/
-private theorem tsupport_degreeOneEquiv (φ : SmoothForm I M ℝ 1) :
-    (SmoothForm.degreeOneEquiv φ).tsupport =
-      _root_.tsupport (α := E [⋀^Fin 1]→L[ℝ] ℝ) φ.val := by
-  rw [ContMDiffSection.tsupport_def]
-  exact congrArg closure (Set.ext fun _ ↦ SmoothForm.degreeOneEquiv_apply_eq_zero_iff.not)
-
-variable (I M) in
-/-- **Compactly supported one-forms are the bundle tests of the cotangent bundle.** A compactly
-supported smooth real one-form `φ` is the same as the compactly supported smooth section
-`x ↦ φ_x` of the cotangent bundle, through `TauCeti.SmoothForm.degreeOneEquiv`. -/
-def cotangentTestEquiv :
-    compactlySupportedForms I M 1 ≃ₗ[ℝ]
-      BundleTest I (E →L[ℝ] ℝ) (fun x : M ↦ TangentSpace I x →L[ℝ] ℝ) where
-  toFun φ := BundleTest.ofCompactlySupported I _ _
-    ⟨SmoothForm.degreeOneEquiv φ.val, by
-      rw [ContMDiffSection.mem_compactlySupported, tsupport_degreeOneEquiv]
-      exact (mem_compactlySupportedForms I).1 φ.property⟩
-  invFun s := ⟨SmoothForm.degreeOneEquiv.symm ((BundleTest.ofCompactlySupported I _ _).symm s).val,
-    by
-      rw [mem_compactlySupportedForms, ← tsupport_degreeOneEquiv, LinearEquiv.apply_symm_apply,
-        ← ContMDiffSection.mem_compactlySupported]
-      exact ((BundleTest.ofCompactlySupported I _ _).symm s).property⟩
-  map_add' φ ψ := BundleTest.ext fun x ↦ by simp
-  map_smul' c φ := BundleTest.ext fun x ↦ by simp
-  left_inv φ := Subtype.ext <| by simp
-  right_inv s := BundleTest.ext fun x ↦ by simp
-
-/-- The bundle test of a compactly supported one-form `φ` is its section `x ↦ φ_x` of the
-cotangent bundle. -/
-@[simp]
-theorem cotangentTestEquiv_apply (φ : compactlySupportedForms I M 1) (x : M) :
-    cotangentTestEquiv I M φ x = SmoothForm.degreeOneEquiv φ.val x :=
-  (rfl)
-
-/-- The one-form of a bundle test `s` of the cotangent bundle has section `s`. -/
-@[simp]
-theorem degreeOneEquiv_cotangentTestEquiv_symm_apply
-    (s : BundleTest I (E →L[ℝ] ℝ) (fun x : M ↦ TangentSpace I x →L[ℝ] ℝ)) (x : M) :
-    SmoothForm.degreeOneEquiv ((cotangentTestEquiv I M).symm s).val x = s x := by
-  conv_rhs => rw [← (cotangentTestEquiv I M).apply_symm_apply s]
-  rfl
-
-/-- The one-form of a bundle test `s` of the cotangent bundle evaluates a tangent vector `v` as the
-covector `s x` does. -/
-theorem cotangentTestEquiv_symm_apply_apply
-    (s : BundleTest I (E →L[ℝ] ℝ) (fun x : M ↦ TangentSpace I x →L[ℝ] ℝ)) (x : M)
-    (v : TangentSpace I x) :
-    ((cotangentTestEquiv I M).symm s).val.val x (fun _ ↦ v) = s x v := by
-  rw [← degreeOneEquiv_cotangentTestEquiv_symm_apply, SmoothForm.degreeOneEquiv_apply_apply]
-
-/-- The line integral along a `C¹` curve over `[a, b]`, as a linear functional on compactly
-supported one-forms. -/
-private def pathIntegralₗ {γ : ℝ → M} (hγ : ContMDiff 𝓘(ℝ, ℝ) I 1 γ) (a b : ℝ) :
-    compactlySupportedForms I M 1 →ₗ[ℝ] ℝ where
-  toFun φ := pathIntegral ((φ : SmoothForm I M ℝ 1) : RoughForm I M ℝ 1) γ a b
-  map_add' φ ψ := pathIntegral_add
-    (φ.val.isSmoothForm.of_le (by simp) |>.intervalIntegrable_apply_curveVelocity hγ a b)
-    (ψ.val.isSmoothForm.of_le (by simp) |>.intervalIntegrable_apply_curveVelocity hγ a b)
-  map_smul' c φ := pathIntegral_smul c _ γ a b
 
 variable [LocallyCompactSpace E]
 
@@ -184,14 +116,10 @@ theorem continuous_pathIntegral_cotangentTestEquiv_symm {γ : ℝ → M}
     (pathIntegralₗ hγ a b ∘ₗ (cotangentTestEquiv I M).symm.toLinearMap)).2 fun K ↦ ?_
   -- On a stage, the sections depend jointly continuously on the stage element and the base point,
   -- so the line integral depends continuously on the stage element.
-  let := frameTopology (I := I) (n := ∞)
-    (fun x : M ↦ trivializationAt (E →L[ℝ] ℝ) (fun x : M ↦ TangentSpace I x →L[ℝ] ℝ) x)
-    (fun x ↦ ⟨_, (trivializationAt (E →L[ℝ] ℝ)
-      (fun x : M ↦ TangentSpace I x →L[ℝ] ℝ) x).open_baseSet⟩) fun _ ↦ subset_rfl
-  have hev := continuous_totalSpace_eval (I := I) (n := ∞)
-    (fun x : M ↦ trivializationAt (E →L[ℝ] ℝ) (fun x : M ↦ TangentSpace I x →L[ℝ] ℝ) x)
-    (fun x ↦ ⟨_, (trivializationAt (E →L[ℝ] ℝ)
-      (fun x : M ↦ TangentSpace I x →L[ℝ] ℝ) x).open_baseSet⟩) (fun _ ↦ subset_rfl)
+  let e := fun x : M ↦ trivializationAt (E →L[ℝ] ℝ) (fun x : M ↦ TangentSpace I x →L[ℝ] ℝ) x
+  let U : M → TopologicalSpace.Opens M := fun x ↦ ⟨_, (e x).open_baseSet⟩
+  let := frameTopology (I := I) (n := ∞) e U fun _ ↦ subset_rfl
+  have hev := continuous_totalSpace_eval (I := I) (n := ∞) e U (fun _ ↦ subset_rfl)
     fun x ↦ ⟨x, mem_baseSet_trivializationAt _ _ x⟩
   refine continuous_pathIntegral_of_continuous_degreeOneEquiv
     (θ := fun σ : supportedIn I (E →L[ℝ] ℝ) ∞ (fun x : M ↦ TangentSpace I x →L[ℝ] ℝ) K ↦
@@ -223,7 +151,7 @@ cotangent bundle. -/
 @[simp]
 theorem toCotangentTest_apply (φ : compactlySupportedClosedForms I M 1) (x : M) :
     toCotangentTest I M φ x = SmoothForm.degreeOneEquiv φ.val x :=
-  (rfl)
+  compactlySupportedForms.cotangentTestEquiv_apply _ x
 
 /-- The compactly supported one-form of the bundle test of a compactly supported closed one-form
 `φ` is `φ`. -/
@@ -373,40 +301,6 @@ theorem continuous_iff_continuous_comp_mk {X : Type*} [TopologicalSpace X]
   exact isOpenQuotientMap_mk.continuous_comp_iff.symm
 
 /-! ### Loop integrals -/
-
-/-- Along a `C¹` loop, the integral of a compactly supported exact one-form vanishes. -/
-private theorem pathIntegral_eq_zero_of_mem_exactCompactlySupportedForms {γ : ℝ → M}
-    (hγ : ContMDiff 𝓘(ℝ, ℝ) I 1 γ) (hloop : γ 0 = γ 1) {φ : SmoothForm I M ℝ 1}
-    (hφ : φ ∈ exactCompactlySupportedForms I M 1) :
-    pathIntegral (φ : RoughForm I M ℝ 1) γ 0 1 = 0 := by
-  obtain ⟨f, hf, -, hdf⟩ :=
-    exists_contMDiff_hasCompactSupport_mextDeriv_eq_of_mem_exactCompactlySupportedForms I hφ
-  rw [← hdf, pathIntegral_mextDeriv_ofFunction (hf.of_le (by simp)) hγ, hloop, sub_self]
-
-/-- **The integral along a loop, as a linear functional on `H¹_c(M)`.** For a `C¹` loop
-`γ : [0, 1] → M`, the line integral `∫_γ φ` of a compactly supported closed one-form only depends
-on the class `[φ] ∈ H¹_c(M)`, since compactly supported exact forms integrate to zero along loops.
--/
-def loopIntegral {γ : ℝ → M} (hγ : ContMDiff 𝓘(ℝ, ℝ) I 1 γ) (hloop : γ 0 = γ 1) :
-    compactlySupportedDeRhamCohomology I M 1 →ₗ[ℝ] ℝ :=
-  LinearMap.liftOfSurjective (R := ℝ) (M := compactlySupportedClosedForms I M 1)
-    (M₂ := compactlySupportedDeRhamCohomology I M 1) (M₃ := ℝ) (f := mk I (M := M) 1)
-    (mk_surjective I 1)
-    ⟨compactlySupportedForms.pathIntegralₗ hγ 0 1 ∘ₗ
-      Submodule.inclusion (compactlySupportedClosedForms_le_compactlySupportedForms I 1),
-      fun φ hφ ↦ by
-      rw [LinearMap.mem_ker, mk_eq_zero_iff] at hφ
-      exact LinearMap.mem_ker.2
-        (pathIntegral_eq_zero_of_mem_exactCompactlySupportedForms hγ hloop hφ)⟩
-
-/-- The loop integral of the class of a compactly supported closed one-form is its line integral
-along the loop. -/
-@[simp]
-theorem loopIntegral_mk {γ : ℝ → M} (hγ : ContMDiff 𝓘(ℝ, ℝ) I 1 γ) (hloop : γ 0 = γ 1)
-    (φ : compactlySupportedClosedForms I M 1) :
-    loopIntegral hγ hloop (mk I 1 φ) =
-      pathIntegral ((φ.val : SmoothForm I M ℝ 1) : RoughForm I M ℝ 1) γ 0 1 :=
-  LinearMap.equivOfSurjective_apply _ _
 
 /-- **Loop integrals are continuous on `H¹_c(M)`**: for a `C¹` loop `γ`, the functional
 `[φ] ↦ ∫_γ φ` is continuous for the quotient topology. -/
