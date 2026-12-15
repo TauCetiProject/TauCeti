@@ -8,6 +8,7 @@ module
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.ThetaDictionary
 import Mathlib.GroupTheory.IndexNSmul
 import TauCeti.Algebra.Group.AddChar.Quotient
+import TauCeti.GroupTheory.QuotientGroup.Basic
 import TauCeti.NumberTheory.NumberField.CMField.AdeleStar.Basic
 
 /-!

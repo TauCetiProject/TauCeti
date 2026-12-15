@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Group.AddChar
 public import Mathlib.GroupTheory.QuotientGroup.Defs
+import TauCeti.GroupTheory.QuotientGroup.Basic
 
 /-!
 # Additive characters trivial on a subgroup
@@ -97,15 +98,6 @@ theorem quotientLift_add {M : Type*} [CommMonoid M] (ψ χ : AddChar A M) (H : A
   ext q
   induction q using QuotientAddGroup.induction_on
   simp
-
-/-- Choosing a coset representative via `Quotient.out` and projecting back by `QuotientAddGroup.mk`
-is bijective (in fact equal to `id`). -/
-theorem _root_.QuotientAddGroup.bijective_mk_comp_out (H : AddSubgroup A) :
-    Function.Bijective (QuotientAddGroup.mk (s := H) ∘ (Quotient.out : A ⧸ H → A)) := by
-  have hcomp : QuotientAddGroup.mk (s := H) ∘ (Quotient.out : A ⧸ H → A) = id :=
-    funext QuotientAddGroup.out_eq'
-  rw [hcomp]
-  exact Function.bijective_id
 
 /-- **Orthogonality over an arbitrary system of coset representatives.** For an additive character
 `ψ` into a commutative semiring that is a domain, trivial on the normal subgroup `H`, and any

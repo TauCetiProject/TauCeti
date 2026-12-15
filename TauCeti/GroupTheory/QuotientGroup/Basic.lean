@@ -83,6 +83,8 @@ For a finite group, a sum can also be split over the left or right cosets of a s
   right carries the right coset relation of `K` to that of its conjugate `c K c⁻¹`.
 * `QuotientGroup.quotientBot_mk` and `QuotientAddGroup.quotientBot_mk`: the identification
   `G ⧸ ⊥ ≃ G` sends the class of an element to that element.
+* `QuotientGroup.bijective_mk_comp_out` and `QuotientAddGroup.bijective_mk_comp_out`: choosing
+  a coset representative via `Quotient.out` and projecting back by `mk` is bijective.
 * `QuotientAddGroup.mk'_eq_mk'_add_of_coe_sub_eq`: if `p - q ≡ c (mod Λ)` and
   `a + e - b = p - q - c`, then `b ≡ a + e (mod Λ)`.
 -/
@@ -410,6 +412,16 @@ theorem rightRel_conj_smul_mul_mul_iff {K : Subgroup G} {a b c d : G} :
 element to that element. -/]
 theorem quotientBot_mk (x : G) : quotientBot (x : G ⧸ (⊥ : Subgroup G)) = x :=
   rfl
+
+/-- Choosing a coset representative via `Quotient.out` and projecting back by `QuotientGroup.mk`
+is bijective (in fact equal to `id`). -/
+@[to_additive /-- Choosing a coset representative via `Quotient.out` and projecting back by
+`QuotientAddGroup.mk` is bijective (in fact equal to `id`). -/]
+theorem bijective_mk_comp_out (H : Subgroup G) :
+    Function.Bijective (mk (s := H) ∘ (Quotient.out : G ⧸ H → G)) := by
+  have hcomp : mk (s := H) ∘ (Quotient.out : G ⧸ H → G) = id := funext QuotientGroup.out_eq'
+  rw [hcomp]
+  exact Function.bijective_id
 
 end QuotientGroup
 
