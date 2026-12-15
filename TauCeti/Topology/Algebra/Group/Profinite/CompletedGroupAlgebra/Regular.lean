@@ -42,16 +42,8 @@ For `O = 𝔽_p` this is the left-right symmetry of Coates, Fukaya, Kato, Sujath
 criteria for membership in the canonical Ore set, which they derive from the finite-dimensional
 algebra `V(G/J) = R(Π) ⊗_{Ω(Π)} Ω(G/J)`.
 
-## Main definitions
-
-* `TauCeti.completedGroupAlgebra.algebraOfLeCenter`: the `R[[P]]`-algebra structure of `R[[Γ]]`
-  for a commutative subgroup `P` contained in the centre.
-
 ## Main results
 
-* `TauCeti.completedGroupAlgebra.isIntegral_algebraOfLeCenter`,
-  `TauCeti.completedGroupAlgebra.isTorsionFree_algebraOfLeCenter`: for `P` open and central of
-  finite index, `R[[Γ]]` is integral and torsion-free over `R[[P]]`.
 * `TauCeti.completedGroupAlgebra.isLeftRegular_iff_exists_mul_eq_map`,
   `TauCeti.completedGroupAlgebra.isRightRegular_iff_exists_mul_eq_map`: regularity in `R[[Γ]]` is
   divisibility of a nonzero element of `R[[P]]`, for `P` open and central with `R[[P]]` a domain.
@@ -83,50 +75,7 @@ section Central
 
 variable {R : Type*} [CommRing R] {Γ : Type*} [Group Γ] [TopologicalSpace Γ] {P : Subgroup Γ}
 
-variable (R) in
-/-- **The `R[[P]]`-algebra structure of `R[[Γ]]`** for a commutative subgroup `P` contained in the
-centre of `Γ`: scalars act through the map `R[[P]] → R[[Γ]]` induced by the inclusion, whose image
-is central. It is not an instance, since it depends on the hypothesis `hc`. -/
-noncomputable abbrev algebraOfLeCenter [IsMulCommutative P] (hc : P ≤ Subgroup.center Γ) :
-    Algebra (completedGroupAlgebra R P) (completedGroupAlgebra R Γ) :=
-  (map R P.subtype P.continuous_subtype).toRingHom.toAlgebra' fun c x ↦
-    (Subalgebra.mem_center_iff.mp (range_map_le_center R P.subtype P.continuous_subtype
-      (by rw [Subgroup.range_subtype]; exact hc) ⟨c, rfl⟩) x).symm
-
-/-- Under `algebraOfLeCenter`, an element of `R[[P]]` acts through the map induced by the
-inclusion `P → Γ`. -/
-@[simp]
-theorem algebraMap_algebraOfLeCenter [IsMulCommutative P] (hc : P ≤ Subgroup.center Γ)
-    (c : completedGroupAlgebra R P) :
-    letI := algebraOfLeCenter R hc
-    algebraMap (completedGroupAlgebra R P) (completedGroupAlgebra R Γ) c =
-      map R P.subtype P.continuous_subtype c :=
-  rfl
-
 variable [SeparatelyContinuousMul Γ]
-
-variable (R) in
-/-- Over the completed group algebra of an open central subgroup `P` of finite index, `R[[Γ]]` is
-integral, being a finite `R[[P]]`-module. -/
-theorem isIntegral_algebraOfLeCenter (hP : IsOpen (P : Set Γ)) [P.FiniteIndex]
-    [IsMulCommutative P] (hc : P ≤ Subgroup.center Γ) :
-    letI := algebraOfLeCenter R hc
-    Algebra.IsIntegral (completedGroupAlgebra R P) (completedGroupAlgebra R Γ) := by
-  let := algebraOfLeCenter R hc
-  have : Module.Finite (completedGroupAlgebra R P) (completedGroupAlgebra R Γ) :=
-    finite_of_isOpen R hP
-  infer_instance
-
-variable (R) in
-/-- Over the completed group algebra of an open central subgroup `P` of finite index, `R[[Γ]]` is
-torsion-free, being a free `R[[P]]`-module. -/
-theorem isTorsionFree_algebraOfLeCenter (hP : IsOpen (P : Set Γ)) [P.FiniteIndex]
-    [IsMulCommutative P] (hc : P ≤ Subgroup.center Γ) :
-    letI := algebraOfLeCenter R hc
-    Module.IsTorsionFree (completedGroupAlgebra R P) (completedGroupAlgebra R Γ) := by
-  let := algebraOfLeCenter R hc
-  have : Module.Free (completedGroupAlgebra R P) (completedGroupAlgebra R Γ) := free_of_isOpen R hP
-  infer_instance
 
 /-- The setup shared by the regularity criteria: a central subgroup `P` is commutative, and for
 `P` open of finite index every `x ∈ R[[Γ]]` is integral over `R[[P]]` and `R[[Γ]]` is
