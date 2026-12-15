@@ -40,7 +40,11 @@ namespace TauCeti.HopfIdeal
 
 universe u v
 
-variable {R : Type u} {H : Type v} [CommRing R] [CommRing H] [HopfAlgebra R H]
+variable {R : Type u} {H : Type v} [CommRing R] [CommRing H]
+
+section HopfAlgebra
+
+variable [HopfAlgebra R H]
 
 /-- An ideal cutting out subgroups over every value algebra is a Hopf ideal. The subgroup
 family need not be given separate naturality data: its equations already imply naturality. -/
@@ -98,6 +102,12 @@ noncomputable def ofIdealOfPointsSubgroup (I : Ideal H)
 theorem ofIdealOfPointsSubgroup_toIdeal (I : Ideal H) (S hS) :
     (ofIdealOfPointsSubgroup (R := R) I S hS).toIdeal = I := (rfl)
 
+end HopfAlgebra
+
+section Bialgebra
+
+variable [Bialgebra R H]
+
 /-- **The comultiplication condition tested on two independent points.** Let `p : H → A` be an
 algebra map with `A` and `H ⧸ ker p` flat, and let `ι₁, ι₂ : A → C` be algebra maps whose joint
 map `A ⊗ A → C` is injective. If the convolution product of the points `ι₁ ∘ p` and `ι₂ ∘ p`
@@ -118,5 +128,7 @@ theorem comul_mem_of_convMul_comp_eq_zero {A : Type*} [CommRing A] [Algebra R A]
     rw [map_zero, ← AlgHom.comp_apply, key, ← hx, AlgHom.convMul_apply]
   simpa only [Algebra.TensorProduct.map_ker_of_flat_flat, Ideal.leftTensorIdeal_def,
     Ideal.rightTensorIdeal_def, AlgHom.coe_ideal_map, AlgHom.toRingHom_eq_coe] using hmem
+
+end Bialgebra
 
 end TauCeti.HopfIdeal

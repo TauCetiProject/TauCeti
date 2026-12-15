@@ -112,6 +112,11 @@ abbrev BigCellCoordinateRing : Type :=
 noncomputable def bigCellRootCoordinate (γ : Fin t.numRoots) : t.BigCellCoordinateRing :=
   algebraMap 𝐏 t.BigCellCoordinateRing (X (Sum.inl γ))
 
+/-- The coordinate of the big cell at a root is the image of its variable. -/
+theorem bigCellRootCoordinate_def (γ : Fin t.numRoots) :
+    t.bigCellRootCoordinate γ = algebraMap 𝐏 t.BigCellCoordinateRing (X (Sum.inl γ)) :=
+  (rfl)
+
 /-- The coordinate of the big cell at a coordinate of the torus. It is a unit. -/
 noncomputable def bigCellTorusCoordinate (i : Fin t.rank) : t.BigCellCoordinateRingˣ :=
   (isUnit_of_dvd_unit (map_dvd (algebraMap 𝐏 t.BigCellCoordinateRing)
@@ -147,7 +152,7 @@ theorem bigCellCoordinateRingLift_algebraMap {A : Type*} [CommRing A] (a : Fin t
 theorem bigCellCoordinateRingLift_bigCellRootCoordinate {A : Type*} [CommRing A]
     (a : Fin t.numRoots → A) (s : Fin t.rank → Aˣ) (γ : Fin t.numRoots) :
     bigCellCoordinateRingLift a s (t.bigCellRootCoordinate γ) = a γ := by
-  simp [bigCellRootCoordinate]
+  simp [bigCellRootCoordinate_def]
 
 @[simp]
 theorem bigCellCoordinateRingLift_bigCellTorusCoordinate {A : Type*} [CommRing A]
@@ -164,7 +169,7 @@ theorem BigCellCoordinateRing.ringHom_ext {A : Type*} [CommRing A]
   refine IsLocalization.ringHom_ext (Submonoid.powers 𝐜) (MvPolynomial.ringHom_ext (fun r => ?_) ?_)
   · rw [← RingHom.comp_apply, ← RingHom.comp_apply, eq_intCast, eq_intCast]
   · rintro (γ | i)
-    · simpa only [bigCellRootCoordinate, RingHom.comp_apply] using hroot γ
+    · simpa only [bigCellRootCoordinate_def, RingHom.comp_apply] using hroot γ
     · simpa only [coe_bigCellTorusCoordinate, RingHom.comp_apply] using htorus i
 
 /-- A ring homomorphism out of the coordinate ring of the big cell is the evaluation of the
@@ -602,7 +607,7 @@ private theorem map_bigCellPairCounit_map_genericBigCellPoint
   rw [map_genericBigCellPoint_eq, map_bigCellPoint, ← D.bigCellPoint_zero_one ℤ]
   congr 1
   · funext γ
-    simpa [bigCellRootCoordinate, hι, identityCoordinates] using
+    simpa [bigCellRootCoordinate_def, hι, identityCoordinates] using
       bigCellPairCounit_algebraMap_rename j hj (X (Sum.inl γ))
   · funext i
     ext

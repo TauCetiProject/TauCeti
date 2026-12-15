@@ -124,6 +124,16 @@ theorem awayTensorEquiv_tmul (x : Localization.Away c) (y : Localization.Away d)
     awayTensorEquiv c d (x ⊗ₜ[R] y) = awayRenameInl c d x * awayRenameInr c d y := by
   rw [← AlgEquiv.coe_toAlgHom, toAlgHom_awayTensorEquiv, Algebra.TensorProduct.lift_tmul]
 
+@[simp]
+theorem awayTensorEquiv_symm_awayRenameInl (x : Localization.Away c) :
+    (awayTensorEquiv c d).symm (awayRenameInl c d x) = x ⊗ₜ[R] 1 := by
+  rw [AlgEquiv.symm_apply_eq, awayTensorEquiv_tmul, map_one, mul_one]
+
+@[simp]
+theorem awayTensorEquiv_symm_awayRenameInr (y : Localization.Away d) :
+    (awayTensorEquiv c d).symm (awayRenameInr c d y) = 1 ⊗ₜ[R] y := by
+  rw [AlgEquiv.symm_apply_eq, awayTensorEquiv_tmul, map_one, one_mul]
+
 /-- **`R[X_σ][1/c] ⊗[R] R[X_τ][1/d]` embeds in `R[X_{σ ⊕ τ}][1/(c₁ d₂)]`** through the two
 renamings of the variables. -/
 theorem injective_lift_awayRenameInl_awayRenameInr :
