@@ -73,14 +73,6 @@ theorem sign_eval_eq_derivSignLeft (p : R[X]) {a r : R} (har : a < r)
   exact p.sign_eval_const ((le_max_right _ _).trans_lt hx).le
     fun y hy => hz y ⟨hy.1, hy.2.trans_lt hxr⟩
 
-/-- A polynomial without roots has the sign of its leading coefficient everywhere. -/
-theorem sign_eval_eq_sign_leadingCoeff_of_forall_eval_ne_zero (p : R[X])
-    (hp : ∀ x, p.eval x ≠ 0) (x : R) :
-    SignType.sign (p.eval x) = SignType.sign p.leadingCoeff := by
-  obtain ⟨B, hB⟩ := p.exists_sign_atTop
-  have hx : x ≤ max B x + 1 := (le_max_right B x).trans (lt_add_one _).le
-  rw [p.sign_eval_const hx fun y _ => hp y, hB _ ((le_max_left B x).trans_lt (lt_add_one _))]
-
 /-- A polynomial without roots in `Set.Ici b` has at `b` the sign of its leading coefficient. -/
 theorem sign_eval_eq_sign_leadingCoeff_of_forall_mem_Ici (p : R[X]) {b : R}
     (hp : ∀ x ∈ Set.Ici b, p.eval x ≠ 0) :
@@ -89,6 +81,12 @@ theorem sign_eval_eq_sign_leadingCoeff_of_forall_mem_Ici (p : R[X]) {b : R}
   rw [p.sign_eval_const ((le_max_left b B).trans (lt_add_one _).le)
       fun x hx => hp x (Set.mem_Ici.mpr hx.1),
     hB _ ((le_max_right b B).trans_lt (lt_add_one _))]
+
+/-- A polynomial without roots has the sign of its leading coefficient everywhere. -/
+theorem sign_eval_eq_sign_leadingCoeff_of_forall_eval_ne_zero (p : R[X])
+    (hp : ∀ x, p.eval x ≠ 0) (x : R) :
+    SignType.sign (p.eval x) = SignType.sign p.leadingCoeff :=
+  p.sign_eval_eq_sign_leadingCoeff_of_forall_mem_Ici fun y _ => hp y
 
 /-- A polynomial without roots in `Set.Iic b` has at `b` the sign of
 `p.leadingCoeff * (-1) ^ p.natDegree`. -/
