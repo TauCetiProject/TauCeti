@@ -51,6 +51,8 @@ image is one
 an immersion is itself one, with no separate smoothness hypothesis
 (`Manifold.IsSmoothEmbedding.isImmersion_of_isImmersion_comp`). Pairing an immersion with any
 `C^n` map into a finite-dimensional manifold gives an immersion (`Manifold.IsImmersion.prodMk`).
+Immersions, and smooth embeddings, into a manifold with finite-dimensional model compose
+(`Manifold.IsImmersion.comp`, `Manifold.IsSmoothEmbedding.comp`).
 Conversely, since its differential is injective, an immersion into a manifold with
 finite-dimensional model has finite-dimensional tangent spaces
 (`Manifold.IsImmersion.finiteDimensional_tangentSpace`).
@@ -381,6 +383,28 @@ theorem Manifold.IsImmersion.prodMk [FiniteDimensional 𝕜 E'] [FiniteDimension
     isOpen_univ (mem_univ x) hn).mpr ?_
   rw [mfderiv_prodMk (hf.contMDiff.mdifferentiableAt hn0) (hg.mdifferentiableAt hn0)]
   exact fun u v huv ↦ hf.mfderiv_injective hn0 x congr(($huv).1)
+
+omit [CompleteSpace E'] [CompleteSpace EP] [J.Boundaryless] [IsManifold J n N] in
+/-- The composite of two `C^n` immersions, from a boundaryless manifold into a boundaryless
+manifold with finite-dimensional model, is an immersion for `1 ≤ n`: the differentials have
+continuous linear left inverses, hence so does their composite. -/
+theorem Manifold.IsImmersion.comp [FiniteDimensional 𝕜 EP] {g : N → P}
+    (hg : IsImmersion J IP n g) (hf : IsImmersion I J n f) (hn : 1 ≤ n) :
+    IsImmersion I IP n (g ∘ f) := by
+  have hn0 : n ≠ 0 := by rintro rfl; simp at hn
+  have : CompleteSpace EP := FiniteDimensional.completeSpace 𝕜 EP
+  exact TauCeti.isImmersion_iff_forall_isImmersionAt.2 fun x ↦
+    (hg.contMDiff.comp hf.contMDiff).contMDiffOn.isImmersionAt_of_hasLeftInverse_mfderiv
+      isOpen_univ (mem_univ x) hn (isDiffImmersionAt_iff.mp
+        ((hg.isDiffImmersionAt hn0 (f x)).comp (hf.isDiffImmersionAt hn0 x)))
+
+omit [CompleteSpace E'] [CompleteSpace EP] [J.Boundaryless] [IsManifold J n N] in
+/-- The composite of two `C^n` smooth embeddings, from a boundaryless manifold into a boundaryless
+manifold with finite-dimensional model, is a smooth embedding for `1 ≤ n`. -/
+theorem Manifold.IsSmoothEmbedding.comp [FiniteDimensional 𝕜 EP] {g : N → P}
+    (hg : IsSmoothEmbedding J IP n g) (hf : IsSmoothEmbedding I J n f) (hn : 1 ≤ n) :
+    IsSmoothEmbedding I IP n (g ∘ f) :=
+  ⟨hg.isImmersion.comp hf.isImmersion hn, hg.isEmbedding.comp hf.isEmbedding⟩
 
 end Manifold
 

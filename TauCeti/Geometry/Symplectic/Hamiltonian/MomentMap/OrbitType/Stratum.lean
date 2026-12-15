@@ -153,20 +153,12 @@ theorem exists_isSmoothEmbedding_coe_orbitTypeLevelSubMulAction [I.Boundaryless]
   let := e.pullbackChartedSpace (H := Fin n → ℝ)
   have hPM := e.pullback_isManifold 𝓘(ℝ, Fin n → ℝ) ∞
   set D := e.pullbackDiffeomorph 𝓘(ℝ, Fin n → ℝ) ∞
-  -- The inclusion of the level of `μ` in `M^K_d`, followed by that of `M^K_d` in `M`, is a smooth
-  -- embedding: a topological embedding with injective differential, in finite dimensions.
+  -- The inclusion of the level of `μ` in `M^K_d`, followed by that of `M^K_d` in `M`.
   set f := (Subtype.val : ↥({y : M | stabilizer G y = K} ∩ fixedPointsOfFinrank I' K M d) → M) ∘
     (Subtype.val : {y : ↥({y : M | stabilizer G y = K} ∩ fixedPointsOfFinrank I' K M d) //
       μ y = c} → _)
-  have hf : ContMDiff 𝓘(ℝ, Fin n → ℝ) I' ∞ f :=
-    hemb.isSmoothEmbedding.contMDiff.comp hemb'.contMDiff
-  have hfemb : IsSmoothEmbedding 𝓘(ℝ, Fin n → ℝ) I' ∞ f := by
-    refine ⟨hf.isImmersion_of_injective_mfderiv (by simp) fun y ↦ ?_,
-      hemb.isSmoothEmbedding.isEmbedding.comp hemb'.isEmbedding⟩
-    rw [mfderiv_comp y (hemb.isSmoothEmbedding.contMDiff.mdifferentiableAt (by simp))
-      (hemb'.contMDiff.mdifferentiableAt (by simp)), ContinuousLinearMap.coe_comp]
-    exact (hemb.isSmoothEmbedding.isImmersion.mfderiv_injective (by simp) _).comp
-      (hemb'.isImmersion.mfderiv_injective (by simp) y)
+  have hfemb : IsSmoothEmbedding 𝓘(ℝ, Fin n → ℝ) I' ∞ f :=
+    hemb.isSmoothEmbedding.comp hemb' (by simp)
   have hval : (Subtype.val : h.orbitTypeLevelSubMulAction K d c → M) = f ∘ D := by
     funext z
     rw [comp_apply, Homeomorph.coe_pullbackDiffeomorph]
