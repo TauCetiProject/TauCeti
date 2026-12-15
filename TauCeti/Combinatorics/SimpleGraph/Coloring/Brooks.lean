@@ -100,9 +100,10 @@ theorem colorable_of_adj_of_adj_of_not_adj [Fintype V] [DecidableRel G.Adj]
     rw [Fintype.card_fin]
     by_cases hb : ∃ b ∈ tᶜ, b ∉ r
     · obtain ⟨b, hbt, hbr⟩ := hb
-      exact exists_card_filter_adj_add_card_image_lt f₀ hk
+      obtain ⟨x, hx, hlt⟩ := exists_card_filter_adj_add_card_filter_adj_lt hk
         (by rwa [coe_pair])
         (disjoint_of_subset_left hrs disjoint_compl_left) ha (mem_compl.1 hbt) hbr
+      exact ⟨x, hx, (Nat.add_le_add_left card_image_le _).trans_lt hlt⟩
     · -- `r` is all of `tᶜ`; use `v`, whose neighbours `u` and `w` share a colour.
       push Not at hb
       obtain rfl : r = tᶜ := subset_antisymm hrs hb

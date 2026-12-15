@@ -8,7 +8,6 @@ module
 public import Mathlib.Combinatorics.SimpleGraph.Coloring.Vertex
 
 import Mathlib.Combinatorics.SimpleGraph.Finsubgraph
-import TauCeti.Combinatorics.SimpleGraph.Connectivity.Connected
 import TauCeti.Combinatorics.SimpleGraph.Degree
 
 /-!
@@ -22,10 +21,7 @@ of a colouring that is already proper on a finite set `t` to a further finite se
 it succeeds when every nonempty `r ⊆ s` has a vertex whose neighbours in `r`, together with the
 colours on its neighbours in `t`, number fewer than the colours. For a preconnected graph whose
 degrees are at most `k`, it colours with `k` colours every finite set of vertices that misses a
-vertex (`SimpleGraph.Preconnected.exists_coloring_on_of_notMem`). When deleting `t` leaves a
-preconnected graph whose degrees are at most `k`, every nonempty set that is disjoint from `t` and
-misses a vertex outside `t` has a vertex as required, with `k` colours
-(`SimpleGraph.exists_card_filter_adj_add_card_image_lt`).
+vertex (`SimpleGraph.Preconnected.exists_coloring_on_of_notMem`).
 
 See Bondy–Murty, *Graph Theory with Applications*, Exercise 8.1.5 and Corollary 8.1.2,
 and Diestel, *Graph Theory*, Proposition 5.2.2.
@@ -96,29 +92,6 @@ theorem exists_extend_of_forall_exists_card_add_card_lt [DecidableEq V] {α : Ty
           exact hf (hmem a ha hav) (hmem b hb hbv) hab
   · refine ⟨f₀, fun _ _ ↦ rfl, fun a b ha hb hab ↦ hf₀ ?_ ?_ hab⟩ <;>
       simp_all [not_nonempty_iff_eq_empty]
-
-variable {G} in
-omit [DecidableRel G.Adj] in
-/-- Let deleting a finite set `t` of vertices leave a preconnected graph whose degrees, in `G`, are
-at most `k`. If a nonempty set `r` disjoint from `t` misses a vertex outside `t`, then some vertex
-of `r` has fewer than `k` neighbours in `r` and colours `f₀` on its neighbours in `t` together. -/
-theorem exists_card_filter_adj_add_card_image_lt [DecidableRel G.Adj] [G.LocallyFinite]
-    {α : Type*} [DecidableEq α] (f₀ : V → α) (hk : ∀ v, G.degree v ≤ k) {t r : Finset V}
-    (hG : (G.induce (t : Set V)ᶜ).Preconnected) (hrt : Disjoint r t) {a b : V} (ha : a ∈ r)
-    (hbt : b ∉ t) (hbr : b ∉ r) :
-    ∃ x ∈ r, #{z ∈ r | G.Adj x z} + #({z ∈ t | G.Adj x z}.image f₀) < k := by
-  classical
-  obtain ⟨x, hx, y, hy, hxy⟩ := hG.exists_adj_of_mem_of_notMem
-    (a := ⟨a, Finset.disjoint_left.1 hrt ha⟩) (b := ⟨b, hbt⟩) (s := {z | z.val ∈ r}) ha hbr
-  have hyt : y.val ∉ r ∪ t := by
-    simpa [not_or] using ⟨hy, y.property⟩
-  refine ⟨x, hx, ?_⟩
-  calc #{z ∈ r | G.Adj x z} + #({z ∈ t | G.Adj x z}.image f₀)
-      ≤ #{z ∈ r ∪ t | G.Adj x z} := by
-        rw [filter_union, card_union_of_disjoint (disjoint_filter_filter hrt)]
-        exact Nat.add_le_add_left card_image_le _
-    _ < G.degree x := card_filter_adj_lt_degree hxy hyt
-    _ ≤ k := hk _
 
 variable {G} in
 /-- The Szekeres–Wilf bound: if every nonempty finite vertex set contains a vertex with at most

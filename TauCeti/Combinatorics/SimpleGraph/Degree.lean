@@ -60,7 +60,9 @@ sequence. Its sum over `i = 1, …, n` is twice the number of edges of a graph o
   in two disjoint finite sets together by its degree.
 * `SimpleGraph.Preconnected.exists_card_filter_adj_lt_of_notMem`: in a preconnected graph whose
   degrees are at most `k`, a nonempty finite set missing some vertex contains a vertex with fewer
-  than `k` neighbours in it.
+  than `k` neighbours in it; `SimpleGraph.exists_card_filter_adj_add_card_filter_adj_lt` is the
+  same step relative to a finite set `t` whose deletion leaves the graph preconnected, counting
+  neighbours in `t` too.
 * `SimpleGraph.IsRegularOfDegree.two_mul_card_edgeFinset`: a `d`-regular graph on `n` vertices has
   `2 e = n d` edges, so for `d ≥ 2` it has at least as many edges as vertices
   (`SimpleGraph.IsRegularOfDegree.card_le_card_edgeFinset`).
@@ -216,6 +218,24 @@ theorem Preconnected.exists_card_filter_adj_lt_of_notMem {V : Type*} {G : Simple
   obtain ⟨a, ha⟩ := hr
   obtain ⟨v, hv, w, hw, hvw⟩ := hG.exists_adj_of_mem_of_notMem (s := (r : Set V)) ha hc
   exact ⟨v, hv, (card_filter_adj_lt_degree hvw hw).trans_le (hk v)⟩
+
+open Finset in
+/-- Let deleting a finite set `t` of vertices leave a preconnected graph whose degrees, in `G`, are
+at most `k`. If a nonempty finite set `r` disjoint from `t` misses a vertex outside `t`, then some
+vertex of `r` has fewer than `k` neighbours in `r` and `t` together. -/
+theorem exists_card_filter_adj_add_card_filter_adj_lt {V : Type*} {G : SimpleGraph V}
+    [DecidableRel G.Adj] [G.LocallyFinite] {k : ℕ} (hk : ∀ v, G.degree v ≤ k) {t r : Finset V}
+    (hG : (G.induce (t : Set V)ᶜ).Preconnected) (hrt : Disjoint r t) {a b : V} (ha : a ∈ r)
+    (hbt : b ∉ t) (hbr : b ∉ r) :
+    ∃ x ∈ r, #{z ∈ r | G.Adj x z} + #{z ∈ t | G.Adj x z} < k := by
+  classical
+  obtain ⟨x, hx, y, hy, hxy⟩ := hG.exists_adj_of_mem_of_notMem
+    (a := ⟨a, Finset.disjoint_left.1 hrt ha⟩) (b := ⟨b, hbt⟩) (s := {z | z.val ∈ r}) ha hbr
+  have hyt : y.val ∉ r ∪ t := by
+    simpa [not_or] using ⟨hy, y.property⟩
+  refine ⟨x, hx, ?_⟩
+  rw [← card_union_of_disjoint (disjoint_filter_filter hrt), ← filter_union]
+  exact (card_filter_adj_lt_degree (G := G) hxy hyt).trans_le (hk x)
 
 open Finset in
 /-- **The handshake lemma for a regular graph**: a `d`-regular graph on `n` vertices has `e` edges
