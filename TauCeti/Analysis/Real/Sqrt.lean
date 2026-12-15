@@ -92,6 +92,7 @@ original number; this builds unit parameters from positive reals.
 * `Real.sqrt_div_le_sqrt_div_add_sqrt_div`: dividing by `p ≥ 0` preserves a square-root triangle
   inequality `√x ≤ √a + √b`.
 * `Real.inv_sqrt_pow_mul_pow`: `(√a)⁻¹ ^ n * a ^ p = (√a)⁻¹ ^ (n - 2p)` for `0 < a` and `2p ≤ n`.
+* `Real.map_inv_sqrt_sq_mul`: a ring homomorphism `f` out of `ℝ` satisfies `f (√a)⁻¹ ^ 2 * f a = 1`.
 * `Real.sqrt_pow`: `√(x ^ n) = √x ^ n` for `0 ≤ x`.
 * `Real.sqrt_natCast_pow_self_pos`: `0 < √n ^ n` for every natural number `n`.
 * `Real.one_sub_sq_two_mul_sqrt_div_one_add`: the complementary square of `2√k / (1 + k)`.
@@ -346,6 +347,15 @@ theorem inv_sqrt_pow_mul_pow {a : ℝ} (ha : 0 < a) {n p : ℕ} (h : 2 * p ≤ n
   have ha' : a ^ p = √a ^ (2 * p) := by rw [pow_mul, sq_sqrt ha.le]
   rw [Nat.add_sub_cancel_left, ha', pow_add, mul_right_comm, ← mul_pow,
     inv_mul_cancel₀ (sqrt_pos.2 ha).ne', one_pow, one_mul]
+
+/-- `(√a)⁻¹ ^ 2 * a = 1` for `0 < a`. -/
+theorem inv_sqrt_sq_mul {a : ℝ} (ha : 0 < a) : (√a)⁻¹ ^ 2 * a = 1 := by
+  simpa using inv_sqrt_pow_mul_pow ha (n := 2) (p := 1) le_rfl
+
+/-- Any ring homomorphism out of `ℝ` sends `(√a)⁻¹ ^ 2 * a = 1` (for `0 < a`) to its image. -/
+theorem map_inv_sqrt_sq_mul {R : Type*} [Semiring R] (f : ℝ →+* R) {a : ℝ} (ha : 0 < a) :
+    f (√a)⁻¹ ^ 2 * f a = 1 := by
+  rw [← map_pow, ← map_mul, inv_sqrt_sq_mul ha, map_one]
 
 /-- The square root of a power of a nonnegative number is the power of its square root:
 `√(x ^ n) = √x ^ n`. -/

@@ -486,30 +486,34 @@ private def gradedCornerRestrictionLinearEquiv :
       restrictScalars (contentInductionMap P Λ β.degree ν.degree β ν)
         (fun _ _ hx ↦ contentInductionMap_mem_grading P Λ β ν hx)).obj M ≃ₗ[
       (isIdempotentElem_mkAlgHom_contentIdempotent (P := P) (n := β.degree) (Λ := Λ) β).Corner]
-      (gradedRestriction P Λ β ν).obj M where
-  toFun x := gradedRestrictionMk P Λ β ν M (Subtype.val x) (by
-    rw [← contentConcatIdempotent_def]
-    exact IsIdempotentElem.smul_eq_self_of_mem_smul_top
-      (isIdempotentElem_contentConcatIdempotent P Λ β.degree ν.degree β ν) x.property)
-  invFun y := ⟨gradedRestrictionInclusion P Λ β ν M y,
-    IsIdempotentElem.mem_smul_top_iff_smul_eq_self
-      (isIdempotentElem_contentConcatIdempotent P Λ β.degree ν.degree β ν) |>.2 (by
-        rw [contentConcatIdempotent_def]
-        exact concatIdempotent_smul_gradedRestrictionInclusion P Λ β ν M y)⟩
-  map_add' _ _ := gradedRestriction_ext P Λ β ν M (by
-    simp only [map_add, gradedRestrictionInclusion_gradedRestrictionMk]
-    -- The carrier is the corner submodule seen through the composite functor, so `simp` cannot
-    -- match `Submodule.coe_add` syntactically; apply it up to unfolding the composite.
-    exact Submodule.coe_add _ _)
-  map_smul' a x := gradedRestriction_ext P Λ β ν M (by
-    rw [gradedRestrictionInclusion_gradedRestrictionMk, RingHom.id_apply,
-      gradedRestrictionInclusion_smul, gradedRestrictionInclusion_gradedRestrictionMk,
-      ← val_contentInductionMap_apply]
-    -- On the restricted corner piece, `a` acts as the corner element `contentInductionMap a`.
-    rfl)
-  left_inv x := Subtype.ext (gradedRestrictionInclusion_gradedRestrictionMk P Λ β ν M _ _)
-  right_inv y := gradedRestriction_ext P Λ β ν M
-    (gradedRestrictionInclusion_gradedRestrictionMk P Λ β ν M _ _)
+      (gradedRestriction P Λ β ν).obj M := by
+  let g := (IsIdempotentElem.gradedCornerRestrictScalarsLinearEquiv
+      (isIdempotentElem_concatIdempotent P Λ β.degree ν.degree β ν)
+      (concatIdempotent_mem_gradedPiece P Λ β ν)
+      (isIdempotentElem_contentConcatIdempotent P Λ β.degree ν.degree β ν)
+      ((isIdempotentElem_mkAlgHom_contentIdempotent (β + ν)).compressAlgHom k
+        (isMulCentral_mkAlgHom_contentIdempotent (β + ν)))
+      (fun _ _ ha ↦ compressAlgHom_mkAlgHom_contentIdempotent_mem_contentGradedPiece P Λ _ ha)
+      (contentConcatIdempotent_def P Λ β.degree ν.degree β ν).symm M).symm
+  refine
+    { toFun := fun x ↦ g x
+      invFun := fun y ↦ g.symm y
+      map_add' := fun x y ↦ g.map_add x y
+      left_inv := fun x ↦ g.symm_apply_apply x
+      right_inv := fun y ↦ g.apply_symm_apply y
+      map_smul' := fun a x ↦ ?_ }
+  apply gradedRestriction_ext P Λ β ν M
+  have hg (z) : (g z).val = z.val :=
+    IsIdempotentElem.coe_gradedCornerRestrictScalarsLinearEquiv_symm_apply _ _ _ _ _ _ _ z
+  let c := (isIdempotentElem_mkAlgHom_contentIdempotent (β + ν)).compressAlgHom k
+    (isMulCentral_mkAlgHom_contentIdempotent (β + ν))
+    (contentInitialBlockMap P Λ β.degree ν.degree β ν a).val
+  exact (hg (a • x)).trans <|
+    (IsIdempotentElem.Corner.coe_smul (M := M) _ _ _).trans <|
+      (congrArg (fun d ↦ @SMul.smul _ M _ d x.val)
+        (val_contentInductionMap_apply P Λ β.degree ν.degree β ν a)).trans <|
+          ((gradedRestrictionInclusion_smul P Λ β ν M a _).trans
+            (congrArg (fun z : M ↦ c • z) (hg x))).symm
 
 variable {M} in
 private theorem gradedRestrictionInclusion_gradedCornerRestrictionLinearEquiv
@@ -519,18 +523,28 @@ private theorem gradedRestrictionInclusion_gradedCornerRestrictionLinearEquiv
         (fun _ _ hx ↦ contentInductionMap_mem_grading P Λ β ν hx)).obj M) :
     gradedRestrictionInclusion P Λ β ν M (gradedCornerRestrictionLinearEquiv P Λ β ν M x) =
       Subtype.val x :=
-  -- The equivalence is `gradedRestrictionMk` on the underlying vector.
-  gradedRestrictionInclusion_gradedRestrictionMk P Λ β ν M (Subtype.val x) (by
-    rw [← contentConcatIdempotent_def]
-    exact IsIdempotentElem.smul_eq_self_of_mem_smul_top
-      (isIdempotentElem_contentConcatIdempotent P Λ β.degree ν.degree β ν) x.property)
+  IsIdempotentElem.coe_gradedCornerRestrictScalarsLinearEquiv_symm_apply
+      (isIdempotentElem_concatIdempotent P Λ β.degree ν.degree β ν)
+      (concatIdempotent_mem_gradedPiece P Λ β ν)
+      (isIdempotentElem_contentConcatIdempotent P Λ β.degree ν.degree β ν)
+      ((isIdempotentElem_mkAlgHom_contentIdempotent (β + ν)).compressAlgHom k
+        (isMulCentral_mkAlgHom_contentIdempotent (β + ν)))
+      (fun _ _ ha ↦ compressAlgHom_mkAlgHom_contentIdempotent_mem_contentGradedPiece P Λ _ ha)
+      (contentConcatIdempotent_def P Λ β.degree ν.degree β ν).symm M x
 
 variable {M} in
 private theorem coe_gradedCornerRestrictionLinearEquiv_symm_apply
     (y : (gradedRestriction P Λ β ν).obj M) :
     Subtype.val ((gradedCornerRestrictionLinearEquiv P Λ β ν M).symm y) =
       gradedRestrictionInclusion P Λ β ν M y :=
-  rfl
+  IsIdempotentElem.coe_gradedCornerRestrictScalarsLinearEquiv_apply
+      (isIdempotentElem_concatIdempotent P Λ β.degree ν.degree β ν)
+      (concatIdempotent_mem_gradedPiece P Λ β ν)
+      (isIdempotentElem_contentConcatIdempotent P Λ β.degree ν.degree β ν)
+      ((isIdempotentElem_mkAlgHom_contentIdempotent (β + ν)).compressAlgHom k
+        (isMulCentral_mkAlgHom_contentIdempotent (β + ν)))
+      (fun _ _ ha ↦ compressAlgHom_mkAlgHom_contentIdempotent_mem_contentGradedPiece P Λ _ ha)
+      (contentConcatIdempotent_def P Λ β.degree ν.degree β ν).symm M y
 
 /-- Graded restriction is the graded block piece at `e(β,ν)` of the total-content corner,
 restricted along the induction map into that nested corner. This is the graded form of

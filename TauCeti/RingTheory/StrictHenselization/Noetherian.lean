@@ -13,6 +13,7 @@ import TauCeti.RingTheory.AdicCompletion.Noetherian
 import TauCeti.RingTheory.Etale.Weakly
 import TauCeti.RingTheory.Flat.LocalCriterion
 import TauCeti.RingTheory.Flat.Noetherian
+import TauCeti.RingTheory.StrictHenselization.Completion
 
 /-!
 # Noetherianity of the strict henselization
@@ -62,20 +63,6 @@ namespace TauCeti.StrictHenselization
 variable (R Ω : Type u) [CommRing R] [IsLocalRing R] [Field Ω] [Algebra R Ω]
   [IsLocalHom (algebraMap R Ω)]
 
-/-- For a Noetherian local ring `R`, the maximal ideal of the pointed étale colimit is finitely
-generated, being the extension of the maximal ideal of `R`. -/
-private theorem fg_maximalIdeal [IsNoetherianRing R] : (maximalIdeal (algebra R Ω)).FG := by
-  rw [maximalIdeal_eq_map R Ω]
-  exact (maximalIdeal R).fg_of_isNoetherianRing.map _
-
-/-- For a Noetherian local ring `R`, the completion of the pointed étale colimit along its maximal
-ideal is Noetherian: it is complete along a finitely generated ideal, modulo which it is a field. -/
-private theorem isNoetherianRing_adicCompletion [IsNoetherianRing R] :
-    IsNoetherianRing (AdicCompletion (maximalIdeal (algebra R Ω)) (algebra R Ω)) := by
-  -- The quotient by the maximal ideal is a field, hence Noetherian.
-  let _ := Ideal.Quotient.field (maximalIdeal (algebra R Ω))
-  exact Ideal.isNoetherianRing_adicCompletion_of_fg _ (fg_maximalIdeal R Ω)
-
 /-- For a Noetherian local ring `R`, the completion of the pointed étale colimit `S` along its
 maximal ideal is flat over `R`. Modulo `𝔪 ^ n` the completion is `S ⧸ 𝔪 ^ n S`, which is flat over
 `R ⧸ 𝔪 ^ n`. -/
@@ -85,7 +72,7 @@ private theorem flat_adicCompletion [IsNoetherianRing R] :
   set J := maximalIdeal S
   set C := AdicCompletion J S
   have hJ : J = (maximalIdeal R).map (algebraMap R S) := maximalIdeal_eq_map R Ω
-  have hfg : J.FG := fg_maximalIdeal R Ω
+  have hfg : J.FG := maximalIdeal_fg R Ω (IsNoetherian.noetherian _)
   have : IsNoetherianRing C := isNoetherianRing_adicCompletion R Ω
   refine Module.Flat.of_forall_flat_quotient_pow (S := C) (I := maximalIdeal R) ?_ fun n ↦ ?_
   · -- The extension of `𝔪` to the completion is the extension of `J`, which lies in the Jacobson
