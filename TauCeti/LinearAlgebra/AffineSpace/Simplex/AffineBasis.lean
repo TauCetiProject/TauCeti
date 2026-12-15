@@ -18,7 +18,9 @@ are its coordinates `(s.affineBasis hs).coord i` relative to that basis: affine 
 whole space with `λᵢ(vⱼ) = δᵢⱼ` and `∑ᵢ λᵢ = 1`.
 
 The coordinates of an affine combination of the vertices are its weights
-(`Affine.Simplex.coord_affineBasis_affineCombination`), and the affine span of a face is cut out
+(`Affine.Simplex.coord_affineBasis_affineCombination`), every point is the affine combination of
+the vertices with its coordinates as weights (`Affine.Simplex.affineCombination_coord_affineBasis`),
+and the affine span of a face is cut out
 by the vanishing of the coordinates at the vertices outside the face
 (`Affine.Simplex.mem_affineSpan_face_iff`, `Affine.Simplex.mem_affineSpan_faceOpposite_iff`).
 Over an ordered ring, the closed simplex is cut out by the nonnegativity of the coordinates
@@ -51,6 +53,12 @@ theorem coord_affineBasis_affineCombination {w : Fin (n + 1) → k} (hw : ∑ i,
     (i : Fin (n + 1)) : (s.affineBasis hs).coord i (univ.affineCombination k s.points w) = w i := by
   simpa using (s.affineBasis hs).coord_apply_combination_of_mem (mem_univ i) hw
 
+/-- Every point is the affine combination of the vertices with its barycentric coordinates as
+weights. -/
+theorem affineCombination_coord_affineBasis (x : P) :
+    univ.affineCombination k s.points (fun i ↦ (s.affineBasis hs).coord i x) = x := by
+  simpa using (s.affineBasis hs).affineCombination_coord_eq_self x
+
 /-- A point lies in the affine span of a face iff its barycentric coordinates at the vertices
 outside the face vanish. -/
 theorem mem_affineSpan_face_iff [Nontrivial k] {fs : Finset (Fin (n + 1))} {m : ℕ}
@@ -76,11 +84,8 @@ variable [PartialOrder k] [IsOrderedRing k]
 theorem mem_closedInterior_iff_coord_nonneg {x : P} :
     x ∈ s.closedInterior ↔ ∀ i, 0 ≤ (s.affineBasis hs).coord i x := by
   set b := s.affineBasis hs
-  have hx := b.affineCombination_coord_eq_self x
-  rw [coe_affineBasis] at hx
-  have h := s.affineCombination_mem_closedInterior_iff (b.sum_coord_apply_eq_one x)
-  rw [hx] at h
-  rw [h]
+  conv_lhs => rw [← s.affineCombination_coord_affineBasis hs x]
+  rw [s.affineCombination_mem_closedInterior_iff (b.sum_coord_apply_eq_one x)]
   refine ⟨fun h i ↦ (h i).1, fun h i ↦ ⟨h i, ?_⟩⟩
   rw [← b.sum_coord_apply_eq_one x]
   exact single_le_sum (fun j _ ↦ h j) (mem_univ i)
@@ -91,13 +96,10 @@ theorem mem_closedInterior_faceOpposite_iff_coord [NeZero n] (i : Fin (n + 1)) {
     x ∈ (s.faceOpposite i).closedInterior ↔
       (∀ j, 0 ≤ (s.affineBasis hs).coord j x) ∧ (s.affineBasis hs).coord i x = 0 := by
   set b := s.affineBasis hs
-  have hx := b.affineCombination_coord_eq_self x
-  rw [coe_affineBasis] at hx
-  have h := s.affineCombination_mem_closedInterior_face_iff_nonneg
+  conv_lhs => rw [← s.affineCombination_coord_affineBasis hs x]
+  rw [faceOpposite, s.affineCombination_mem_closedInterior_face_iff_nonneg
     (fs := {i}ᶜ) (m := n - 1) (by simp [card_compl, NeZero.one_le])
-    (b.sum_coord_apply_eq_one x)
-  rw [hx] at h
-  rw [faceOpposite, h]
+    (b.sum_coord_apply_eq_one x)]
   simp only [mem_compl, mem_singleton, not_not, forall_eq]
   refine ⟨fun ⟨h₁, h₂⟩ ↦ ⟨fun j ↦ ?_, h₂⟩, fun ⟨h₁, h₂⟩ ↦ ⟨fun j _ ↦ h₁ j, h₂⟩⟩
   by_cases hj : j = i
@@ -111,11 +113,8 @@ positive. -/
 theorem mem_interior_iff_coord_pos [PartialOrder k] [IsStrictOrderedRing k] [NeZero n] {x : P} :
     x ∈ s.interior ↔ ∀ i, 0 < (s.affineBasis hs).coord i x := by
   set b := s.affineBasis hs
-  have hx := b.affineCombination_coord_eq_self x
-  rw [coe_affineBasis] at hx
-  have h := s.affineCombination_mem_interior_iff (b.sum_coord_apply_eq_one x)
-  rw [hx] at h
-  rw [h]
+  conv_lhs => rw [← s.affineCombination_coord_affineBasis hs x]
+  rw [s.affineCombination_mem_interior_iff (b.sum_coord_apply_eq_one x)]
   refine ⟨fun h i ↦ (h i).1, fun h i ↦ ⟨h i, ?_⟩⟩
   -- Some other vertex has a positive coordinate, because the dimension is positive.
   have : Nontrivial (Fin (n + 1)) :=

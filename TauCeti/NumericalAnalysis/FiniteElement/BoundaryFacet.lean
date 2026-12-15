@@ -12,6 +12,7 @@ import TauCeti.Analysis.Normed.Affine.Generic
 import TauCeti.Analysis.Normed.Affine.Simplex
 import TauCeti.LinearAlgebra.AffineSpace.Basis
 import TauCeti.LinearAlgebra.AffineSpace.Simplex.AffineBasis
+import TauCeti.Topology.Algebra.Affine.Segment
 import TauCeti.Topology.Frontier
 import Mathlib.LinearAlgebra.AffineSpace.Simplex.Centroid
 
@@ -86,6 +87,12 @@ private theorem bc_points (i : Fin M.numCells) (l m : Fin (d + 1)) :
 private theorem mem_cell_iff {i : Fin M.numCells} {x : EuclideanSpace ℝ (Fin d)} :
     x ∈ (M.cell i).closedInterior ↔ ∀ l, 0 ≤ (M.bc i).coord l x :=
   (M.cell i).mem_closedInterior_iff_coord_nonneg (M.affineSpan_cell_eq_top i)
+
+private theorem mem_facet_iff [NeZero d] {i : Fin M.numCells} {j : Fin (d + 1)}
+    {x : EuclideanSpace ℝ (Fin d)} :
+    x ∈ ((M.cell i).faceOpposite j).closedInterior ↔
+      (∀ l, 0 ≤ (M.bc i).coord l x) ∧ (M.bc i).coord j x = 0 :=
+  (M.cell i).mem_closedInterior_faceOpposite_iff_coord (M.affineSpan_cell_eq_top i) j
 
 private theorem isOpen_setOf_coord_pos (i : Fin M.numCells) (j : Fin (d + 1)) :
     IsOpen {y | ∀ l, l ≠ j → 0 < (M.bc i).coord l y} := by
@@ -170,56 +177,6 @@ private theorem mem_frontier_of_isBoundaryFacet {i : Fin M.numCells} {j : Fin (d
     interior_maximal hsub (isOpen_interior.inter hC.isOpen_compl) ⟨hint, hwC⟩
   exact (M.mem_interior_cell_iff.mp hwint j).ne' hwj
 
-/-- A point with nonpositive `j`-th coordinate in an affine basis is a convex combination of a
-point `v` with negative `j`-th coordinate and of the basis points other than the `j`-th one, as
-soon as the explicit weights are nonnegative. -/
-private theorem mem_of_coord_nonpos {ι E : Type*} [Finite ι] [AddCommGroup E] [Module ℝ E]
-    (b : AffineBasis ι ℝ E) {s : Set E} (hs : Convex ℝ s) {j : ι} {v y : E}
-    (hv : v ∈ s) (hb : ∀ l, l ≠ j → b l ∈ s) (hfv : b.coord j v < 0) (hfy : b.coord j y ≤ 0)
-    (hμ : ∀ l, l ≠ j → 0 ≤ b.coord l y - b.coord j y / b.coord j v * b.coord l v) : y ∈ s := by
-  classical
-  have := Fintype.ofFinite ι
-  set c := b.coord j y / b.coord j v
-  set μ : ι → ℝ := fun l => b.coord l y - c * b.coord l v
-  have hc : 0 ≤ c := div_nonneg_of_nonpos hfy hfv.le
-  have hμj : μ j = 0 := by
-    simp only [μ, c]
-    rw [div_mul_cancel₀ _ hfv.ne, sub_self]
-  have hsumμ : ∑ l, μ l = 1 - c := by
-    simp only [μ, Finset.sum_sub_distrib, ← Finset.mul_sum, b.sum_coord_apply_eq_one, mul_one]
-  have hcombμ : ∑ l, μ l • b l = y - c • v := by
-    simp only [μ, sub_smul, Finset.sum_sub_distrib, mul_smul, ← Finset.smul_sum,
-      b.linear_combination_coord_eq_self]
-  -- `y = c • v + ∑ μ_l • b l`, with `v` in place of the `j`-th basis point.
-  have hwt : ∀ l ∈ Finset.univ, 0 ≤ Function.update μ j c l := fun l _ => by
-    by_cases hl : l = j
-    · rw [hl, Function.update_self]
-      exact hc
-    · rw [Function.update_of_ne hl]
-      exact hμ l hl
-  have hz : ∀ l ∈ Finset.univ, Function.update (⇑b) j v l ∈ s := fun l _ => by
-    by_cases hl : l = j
-    · simpa [hl] using hv
-    · simpa [hl] using hb l hl
-  have hrest : ∀ g : ι → ℝ, g j = 0 → ∑ l ∈ Finset.univ \ {j}, g l = ∑ l, g l := fun g hg => by
-    rw [Finset.sdiff_singleton_eq_erase, Finset.sum_erase _ hg]
-  have hrest' : ∑ l ∈ Finset.univ \ {j}, μ l • b l = ∑ l, μ l • b l := by
-    rw [Finset.sdiff_singleton_eq_erase, Finset.sum_erase _ (by rw [hμj, zero_smul])]
-  have hsum : ∑ l, Function.update μ j c l = 1 := by
-    rw [Finset.sum_update_of_mem (Finset.mem_univ j), hrest μ hμj, hsumμ]
-    ring
-  have hcomb : ∑ l, Function.update μ j c l • Function.update (⇑b) j v l = y := by
-    have hfun : (fun l => Function.update μ j c l • Function.update (⇑b) j v l) =
-        Function.update (fun l => μ l • b l) j (c • v) := by
-      funext l
-      by_cases hl : l = j
-      · simp [hl]
-      · simp [hl]
-    rw [hfun, Finset.sum_update_of_mem (Finset.mem_univ j), hrest', hcombμ]
-    abel
-  rw [← hcomb]
-  exact hs.sum_mem hwt hsum hz
-
 /-- If a point of the relative interior of the facet of the cell `i` opposite `j` lies in another
 cell `i'`, then `i'` lies in the half-space where the `j`-th coordinate of `i` is nonpositive:
 otherwise the interiors of the two cells would meet near that point. -/
@@ -239,10 +196,8 @@ private theorem coord_nonpos_of_mem_cell {i i' : Fin M.numCells} {j : Fin (d + 1
   obtain ⟨q, hfq, hq⟩ := mem_closure_iff.mp hcl {y | 0 < f y}
     (isOpen_lt continuous_const f.continuous_of_finiteDimensional) hpos
   -- The points of the segment from `w` to `q` close to `w` are interior points of both cells.
-  have hlim : Tendsto (fun ε : ℝ => AffineMap.lineMap w q ε) (𝓝[>] 0) (𝓝 w) := by
-    have h := (AffineMap.lineMap_continuous (R := ℝ) (p := w) (q := q)).tendsto 0
-    rw [AffineMap.lineMap_apply_zero] at h
-    exact h.mono_left nhdsWithin_le_nhds
+  have hlim : Tendsto (fun ε : ℝ => AffineMap.lineMap w q ε) (𝓝[>] 0) (𝓝 w) :=
+    (AffineMap.tendsto_lineMap_zero w q).mono_left nhdsWithin_le_nhds
   obtain ⟨ε, hεV, hε⟩ := ((hlim.eventually ((M.isOpen_setOf_coord_pos i j).mem_nhds hw)).and
     (Ioo_mem_nhdsGT one_pos)).exists
   have hr' : AffineMap.lineMap w q ε ∈ interior (M.cell i').closedInterior := by
@@ -270,8 +225,7 @@ private theorem mem_interior_domain_of_shared {i i' : Fin M.numCells} {j : Fin (
   have hwi := M.mem_cell_of_coord hwj hw
   have hwi' : w ∈ (M.cell i').closedInterior := by
     have hwF : w ∈ ((M.cell i).faceOpposite j).closedInterior :=
-      ((M.cell i).mem_closedInterior_faceOpposite_iff_coord (M.affineSpan_cell_eq_top i) j).mpr
-        ⟨M.mem_cell_iff.mp hwi, hwj⟩
+      M.mem_facet_iff.mpr ⟨M.mem_cell_iff.mp hwi, hwj⟩
     rw [← Affine.Simplex.convexHull_eq_closedInterior] at hwF ⊢
     exact convexHull_mono hF hwF
   have hFi' : ∀ l, l ≠ j → (M.cell i).points l ∈ (M.cell i').closedInterior := fun l hl => by
@@ -312,7 +266,7 @@ private theorem mem_interior_domain_of_shared {i i' : Fin M.numCells} {j : Fin (
       · rwa [hl]
       · exact (hy l hl).1.le
     · refine M.closedInterior_subset_domain i' ?_
-      exact mem_of_coord_nonpos (M.bc i) (M.cell i').convex_closedInterior
+      exact (M.bc i).mem_of_coord_nonpos (M.cell i').convex_closedInterior
         ((M.cell i').point_mem_closedInterior m) (fun l hl => M.bc_apply i l ▸ hFi' l hl) hfv
         (not_le.mp hfy).le fun l hl => (hy l hl).2.le
   exact mem_interior.mpr ⟨O, hOsub, hO, hwO⟩
@@ -324,8 +278,7 @@ theorem IsBoundaryFacet.closedInterior_subset_frontier {M : SimplicialMesh d}
     {i : Fin M.numCells} {j : Fin (d + 1)} (hb : M.IsBoundaryFacet i j) :
     ((M.cell i).faceOpposite j).closedInterior ⊆ frontier M.domain := by
   intro x hx
-  obtain ⟨hx0, hxj⟩ :=
-    ((M.cell i).mem_closedInterior_faceOpposite_iff_coord (M.affineSpan_cell_eq_top i) j).mp hx
+  obtain ⟨hx0, hxj⟩ := M.mem_facet_iff.mp hx
   -- The centroid `c` of the facet has positive coordinates off `j`, and the points of the
   -- segment from `x` to `c` other than `x` lie in the relative interior of the facet.
   set c := (M.cell i).faceOppositeCentroid j with hc_def
@@ -338,10 +291,8 @@ theorem IsBoundaryFacet.closedInterior_subset_frontier {M : SimplicialMesh d}
   have hc : ∀ l, l ≠ j → (M.bc i).coord l c = (d : ℝ)⁻¹ := fun l hl => by
     rw [hc_def, Affine.Simplex.faceOppositeCentroid_eq_affineCombination, ← M.coe_bc]
     exact (M.bc i).coord_apply_combination_of_mem (by simpa using hl) hsum
-  have hlim : Tendsto (fun ε : ℝ => AffineMap.lineMap x c ε) (𝓝[>] 0) (𝓝 x) := by
-    have h := (AffineMap.lineMap_continuous (R := ℝ) (p := x) (q := c)).tendsto 0
-    rw [AffineMap.lineMap_apply_zero] at h
-    exact h.mono_left nhdsWithin_le_nhds
+  have hlim : Tendsto (fun ε : ℝ => AffineMap.lineMap x c ε) (𝓝[>] 0) (𝓝 x) :=
+    (AffineMap.tendsto_lineMap_zero x c).mono_left nhdsWithin_le_nhds
   refine isClosed_frontier.mem_of_tendsto hlim ?_
   filter_upwards [Ioo_mem_nhdsGT one_pos] with ε hε
   have hcoord (l : Fin (d + 1)) : (M.bc i).coord l (AffineMap.lineMap x c ε) =
@@ -455,8 +406,7 @@ theorem exists_isBoundaryFacet_of_mem_frontier {x : EuclideanSpace ℝ (Fin d)}
   -- The facet of `i` opposite `j` is neither a boundary facet nor shared with another cell.
   by_cases hb : M.IsBoundaryFacet i j
   · refine hrC hwB (mem_iUnion.mpr ⟨i, mem_iUnion.mpr ⟨j, mem_iUnion.mpr ⟨hb, ?_⟩⟩⟩)
-    exact ((M.cell i).mem_closedInterior_faceOpposite_iff_coord (M.affineSpan_cell_eq_top i) j).mpr
-      ⟨M.mem_cell_iff.mp hwi, hwj⟩
+    exact M.mem_facet_iff.mpr ⟨M.mem_cell_iff.mp hwi, hwj⟩
   · simp only [isBoundaryFacet_iff, not_forall, not_not] at hb
     obtain ⟨i', hi', hF⟩ := hb
     exact hwint (M.mem_interior_domain_of_shared hi' hF hwj hw)

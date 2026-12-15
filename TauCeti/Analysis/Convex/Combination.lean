@@ -36,6 +36,12 @@ soon as it contains each `(a i)⁻¹ • b i` for positive weights `a i`
 Minkowski's second theorem that places a cross-polytope spanned by vectors attaining the
 successive minima inside the body; its volume is `OrthonormalBasis.volume_weighted_crosspolytope`.
 
+In barycentric coordinates relative to an affine basis `b`, a convex set containing the points
+`b l`, `l ≠ j`, and a point `v` with negative `j`-th coordinate contains every point `y` with
+nonpositive `j`-th coordinate that is a convex combination of `v` and these basis points
+(`AffineBasis.mem_of_coord_nonpos`). This shows that a simplex sharing the facet opposite `b j`
+covers the points near that facet on its far side.
+
 Over a linearly ordered field there is no topology to speak of relative interiors, but the
 centroid of a nonempty finite set `s` still behaves like a relative interior point of the convex
 hull of `s`: for every point `p` of the affine span of `s`, the point slightly beyond the centroid
@@ -188,6 +194,61 @@ theorem weighted_crosspolytope_subset [Fintype ι] (hs : Convex 𝕜 s) (h₀ : 
   simpa [abs_mul, abs_of_pos (ha _)] using hx
 
 end Convex
+
+namespace AffineBasis
+
+/-- Let `b` be an affine basis, `s` a convex set containing a point `v` with negative `j`-th
+coordinate and the basis points other than `b j`, and `y` a point with nonpositive `j`-th
+coordinate. Writing `c` for the ratio of the `j`-th coordinates of `y` and `v`, the point `y` lies
+in `s` as soon as the weights `b.coord l y - c * b.coord l v`, `l ≠ j`, are nonnegative: `y` is
+then the convex combination of `v`, with weight `c`, and of the `b l`, `l ≠ j`, with these
+weights. -/
+theorem mem_of_coord_nonpos [Finite ι] (b : AffineBasis ι 𝕜 E) {s : Set E} (hs : Convex 𝕜 s)
+    {j : ι} {v y : E} (hv : v ∈ s) (hb : ∀ l, l ≠ j → b l ∈ s) (hfv : b.coord j v < 0)
+    (hfy : b.coord j y ≤ 0)
+    (hμ : ∀ l, l ≠ j → 0 ≤ b.coord l y - b.coord j y / b.coord j v * b.coord l v) : y ∈ s := by
+  classical
+  have := Fintype.ofFinite ι
+  set c := b.coord j y / b.coord j v
+  set μ : ι → 𝕜 := fun l => b.coord l y - c * b.coord l v
+  have hc : 0 ≤ c := div_nonneg_of_nonpos hfy hfv.le
+  have hμj : μ j = 0 := by
+    simp only [μ, c]
+    rw [div_mul_cancel₀ _ hfv.ne, sub_self]
+  have hsumμ : ∑ l, μ l = 1 - c := by
+    simp only [μ, Finset.sum_sub_distrib, ← Finset.mul_sum, b.sum_coord_apply_eq_one, mul_one]
+  have hcombμ : ∑ l, μ l • b l = y - c • v := by
+    simp only [μ, sub_smul, Finset.sum_sub_distrib, mul_smul, ← Finset.smul_sum,
+      b.linear_combination_coord_eq_self]
+  -- `y = c • v + ∑ μ_l • b l`, with `v` in place of the `j`-th basis point.
+  have hwt : ∀ l ∈ Finset.univ, 0 ≤ Function.update μ j c l := fun l _ => by
+    by_cases hl : l = j
+    · rw [hl, Function.update_self]
+      exact hc
+    · rw [Function.update_of_ne hl]
+      exact hμ l hl
+  have hz : ∀ l ∈ Finset.univ, Function.update (⇑b) j v l ∈ s := fun l _ => by
+    by_cases hl : l = j
+    · simpa [hl] using hv
+    · simpa [hl] using hb l hl
+  have hsum : ∑ l, Function.update μ j c l = 1 := by
+    rw [Finset.sum_update_of_mem (Finset.mem_univ j), Finset.sdiff_singleton_eq_erase,
+      Finset.sum_erase _ hμj, hsumμ]
+    ring
+  have hcomb : ∑ l, Function.update μ j c l • Function.update (⇑b) j v l = y := by
+    have hfun : (fun l => Function.update μ j c l • Function.update (⇑b) j v l) =
+        Function.update (fun l => μ l • b l) j (c • v) := by
+      funext l
+      by_cases hl : l = j
+      · simp [hl]
+      · simp [hl]
+    rw [hfun, Finset.sum_update_of_mem (Finset.mem_univ j), Finset.sdiff_singleton_eq_erase,
+      Finset.sum_erase _ (by rw [hμj, zero_smul]), hcombμ]
+    abel
+  rw [← hcomb]
+  exact hs.sum_mem hwt hsum hz
+
+end AffineBasis
 
 namespace Finset
 
