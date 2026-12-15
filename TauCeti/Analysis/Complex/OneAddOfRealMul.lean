@@ -20,7 +20,8 @@ For real `t` and complex `m` off the real axis, `1 + t m` lies in the slit plane
 the kernels of Silverstein's equation for the companion transform of a population covariance
 spectrum. Also `|Im m| ≤ |m| |1 + t m|`, which bounds the kernel in terms of `t` and `m`:
 `|Im m| |t / (1 + t m)| ≤ |m| |t|`, and `|t / (1 + t m)| ≤ |t| + t² / s` when `s |m|² ≤ Im m`
-for some `s > 0`. In that region also `|m| ≤ s⁻¹`.
+for some `s > 0`. In that region also `|m| ≤ s⁻¹`, and more generally `Im m ≤ M / s` when
+`s |m|² ≤ M Im m` with `M ≥ 0`.
 -/
 
 public section
@@ -77,6 +78,16 @@ theorem norm_le_inv_of_mul_sq_norm_le_im {m : ℂ} {s : ℝ} (hs : 0 < s) (hP : 
     ‖m‖ ≤ s⁻¹ := by
   rw [← one_div, le_div_iff₀ hs]
   nlinarith [im_le_norm m, norm_nonneg m]
+
+/-- If `s |m|² ≤ M Im m` for some `s > 0` and `M ≥ 0`, then `Im m ≤ M / s`. -/
+theorem im_le_div_of_mul_sq_norm_le_mul_im {m : ℂ} {s M : ℝ} (hs : 0 < s) (hM : 0 ≤ M)
+    (hP : s * ‖m‖ ^ 2 ≤ M * m.im) : m.im ≤ M / s := by
+  rw [le_div_iff₀ hs]
+  rcases le_or_gt m.im 0 with hm | hm
+  · nlinarith
+  have h : s * m.im ^ 2 ≤ M * m.im :=
+    (mul_le_mul_of_nonneg_left (pow_le_pow_left₀ hm.le (im_le_norm m) 2) hs.le).trans hP
+  nlinarith
 
 /-- If `s |m|² ≤ Im m` for some `s > 0`, then `|t / (1 + t m)| ≤ |t| + t² / s` for real `t`. -/
 theorem norm_ofReal_div_one_add_ofReal_mul_le_abs_add {m : ℂ} {s : ℝ} (hs : 0 < s)

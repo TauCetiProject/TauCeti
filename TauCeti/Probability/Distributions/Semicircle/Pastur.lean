@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.Distributions.Semicircle.ResolventTransform
+import TauCeti.Analysis.Complex.OneAddOfRealMul
 import TauCeti.Analysis.Complex.UpperHalfPlane.IterateContraction
 import TauCeti.MeasureTheory.Measure.ResolventTransform.Ward
 
@@ -59,9 +60,11 @@ arguments follow those for Silverstein's equation of sample covariance matrices 
   exactly one solution.
 * `TauCeti.Probability.IsPasturSolution.tendsto_iterate`: the iterates of `m ↦ m_ν(z + t m)`
   converge to the solution from any point of the closed upper half-plane.
-* `TauCeti.Probability.isPasturSolution_zero_iff`: for `t = 0` the solution is `m_ν(z)`.
-* `TauCeti.Probability.isPasturSolution_dirac_iff`: for `ν = δ_a` the solution is the resolvent
-  transform of `semicircleReal a t`.
+* `TauCeti.Probability.isPasturSolution_zero_variance_iff`: for `t = 0` the solution is `m_ν(z)`.
+* `TauCeti.Probability.isPasturSolution_dirac_iff`: for `ν = δ_a` the equation is
+  `t m² + (z - a) m + 1 = 0`.
+* `TauCeti.Probability.isPasturSolution_dirac_iff_eq_resolventTransform_semicircleReal`: for
+  `ν = δ_a` the solution is the resolvent transform of `semicircleReal a t`.
 
 ## References
 
@@ -96,16 +99,6 @@ structure IsPasturSolution (ν : Measure ℝ) (t : ℝ≥0) (z m : ℂ) : Prop w
 /-- The imaginary part of `z + t m` is `Im z + t Im m`. -/
 private lemma im_add_mul (z m : ℂ) (t : ℝ≥0) : (z + t * m).im = z.im + t * m.im := by
   simp
-
-/-- In the region `Im z |m|² ≤ M Im m` of the closed upper half-plane, `Im m ≤ M / Im z`. -/
-private lemma im_le_div_of_mul_sq_norm_le {M : ℝ} (hz : 0 < z.im) (hM : 0 ≤ M) (hm : 0 ≤ m.im)
-    (hP : z.im * ‖m‖ ^ 2 ≤ M * m.im) : m.im ≤ M / z.im := by
-  rw [le_div_iff₀ hz]
-  rcases hm.eq_or_lt with h | h
-  · rwa [← h, zero_mul]
-  have h₁ : m.im ^ 2 ≤ ‖m‖ ^ 2 := pow_le_pow_left₀ hm (im_le_norm m) 2
-  have h₂ : z.im * m.im ^ 2 ≤ M * m.im := (mul_le_mul_of_nonneg_left h₁ hz.le).trans hP
-  nlinarith
 
 /-- For `Im z > 0` and `Im m ≥ 0`, the point `z + t m` lies in the upper half-plane. -/
 private lemma im_add_mul_pos (hz : 0 < z.im) (hm : 0 ≤ m.im) : 0 < (z + t * m).im := by
@@ -177,8 +170,7 @@ theorem unique (h₁ : IsPasturSolution ν t z m₁) (h₂ : IsPasturSolution ν
   have hsq : (1 : ℝ) ≤ (t * ∫ x, ‖resolvent (z + t * m₁) x‖ ^ 2 ∂ν) *
       (t * ∫ x, ‖resolvent (z + t * m₂) x‖ ^ 2 ∂ν) := by
     have hCS := norm_integral_resolvent_mul_resolvent_sq_le (μ := ν) hw₁.ne' hw₂.ne'
-    have hn : ‖(t : ℂ) * I‖ ^ 2 = (t : ℝ) ^ 2 * ‖I‖ ^ 2 := by
-      rw [norm_mul, Complex.norm_real, Real.norm_eq_abs, NNReal.abs_eq, mul_pow]
+    have hn : ‖(t : ℂ) * I‖ ^ 2 = (t : ℝ) ^ 2 * ‖I‖ ^ 2 := by simp [mul_pow]
     calc (1 : ℝ) = ‖(t : ℂ) * I‖ ^ 2 := by rw [← hone, norm_one, one_pow]
       _ ≤ _ := by rw [hn]; nlinarith [mul_le_mul_of_nonneg_left hCS (sq_nonneg (t : ℝ))]
   nlinarith [mul_nonneg (sub_nonneg.2 ha₁.le) hb₂]
@@ -216,20 +208,20 @@ private lemma sq_norm_sub_mul_le (hz : 0 < z.im) (hm₁ : 0 ≤ m₁.im) (hm₂ 
   have hw₁ := im_add_mul_pos (t := t) hz hm₁
   have hw₂ := im_add_mul_pos (t := t) hz hm₂
   rw [resolventTransform_sub_resolventTransform hw₁.ne' hw₂.ne', add_sub_add_left_eq_sub,
-    ← mul_sub, norm_mul, norm_mul, Complex.norm_real, Real.norm_eq_abs, NNReal.abs_eq]
+    ← mul_sub, norm_mul, norm_mul, Complex.norm_of_nonneg t.coe_nonneg]
   have hCS := norm_integral_resolvent_mul_resolvent_sq_le (μ := ν) hw₁.ne' hw₂.ne'
   have h0 : 0 ≤ (t : ℝ) ^ 2 * ‖m₁ - m₂‖ ^ 2 * (m₁.im * m₂.im) := by positivity
   nlinarith [mul_le_mul_of_nonneg_left hCS h0]
 
 /-- On the region `Im z |m|² ≤ ν(ℝ) Im m`, the factor `t Im m J` of the contraction estimate is at
 most `c Im Φ(m)`, where `c = t B / (Im z + t B) < 1` and `B = ν(ℝ) / Im z`. -/
-private lemma mul_im_mul_integral_le (hz : 0 < z.im) (hm : 0 ≤ m.im)
+private lemma mul_im_mul_integral_le (hz : 0 < z.im)
     (hP : z.im * ‖m‖ ^ 2 ≤ ν.real Set.univ * m.im) :
     t * (m.im * ∫ x, ‖resolvent (z + t * m) x‖ ^ 2 ∂ν) ≤
       t * (ν.real Set.univ / z.im) / (z.im + t * (ν.real Set.univ / z.im)) *
         (resolventTransform ν (z + t * m)).im := by
   have hB : m.im ≤ ν.real Set.univ / z.im :=
-    im_le_div_of_mul_sq_norm_le hz measureReal_nonneg hm hP
+    Complex.im_le_div_of_mul_sq_norm_le_mul_im hz measureReal_nonneg hP
   have hJ : 0 ≤ ∫ x, ‖resolvent (z + t * m) x‖ ^ 2 ∂ν := integral_nonneg fun _ ↦ sq_nonneg _
   have hD : 0 ≤ (t : ℝ) * (ν.real Set.univ / z.im) :=
     mul_nonneg t.coe_nonneg (div_nonneg measureReal_nonneg hz.le)
@@ -238,7 +230,7 @@ private lemma mul_im_mul_integral_le (hz : 0 < z.im) (hm : 0 ≤ m.im)
   set D := (t : ℝ) * (ν.real Set.univ / z.im)
   have : (t : ℝ) * m.im ≤ D := mul_le_mul_of_nonneg_left hB t.coe_nonneg
   have := mul_le_mul_of_nonneg_right this (mul_nonneg hz.le hJ)
-  nlinarith [mul_nonneg (mul_nonneg t.coe_nonneg hm) hJ]
+  nlinarith
 
 /-- The iterates of `m ↦ m_ν(z + t m)` from a point of the closed upper half-plane converge to a
 solution of the Pastur equation. -/
@@ -250,14 +242,14 @@ private lemma exists_tendsto_iterate (hν : ν ≠ 0) (hz : 0 < z.im) {m₀ : �
   set S : Set ℂ := {w | 0 < w.im ∧ z.im * ‖w‖ ^ 2 ≤ M * w.im}
   have hS : Set.MapsTo Φ S S := fun w hw ↦ mapsTo_region hν hz hw.1.le
   have him (w : ℂ) (hw : w ∈ S) : 0 < w.im ∧ w.im ≤ M / z.im :=
-    ⟨hw.1, im_le_div_of_mul_sq_norm_le hz measureReal_nonneg hw.1.le hw.2⟩
+    ⟨hw.1, Complex.im_le_div_of_mul_sq_norm_le_mul_im hz measureReal_nonneg hw.2⟩
   set c := t * (M / z.im) / (z.im + t * (M / z.im))
   have hc₀ : 0 ≤ c := by positivity
   have hc₁ : c < 1 := (div_lt_one (by positivity)).2 (by linarith)
   have hf (a : ℂ) (ha : a ∈ S) (b : ℂ) (hb : b ∈ S) :
       ‖Φ a - Φ b‖ ^ 2 * (a.im * b.im) ≤ c ^ 2 * ‖a - b‖ ^ 2 * ((Φ a).im * (Φ b).im) := by
-    have hfa := mul_im_mul_integral_le (t := t) hz ha.1.le ha.2
-    have hfb := mul_im_mul_integral_le (t := t) hz hb.1.le hb.2
+    have hfa := mul_im_mul_integral_le (t := t) hz ha.2
+    have hfb := mul_im_mul_integral_le (t := t) hz hb.2
     have h0 : 0 ≤ (t : ℝ) * (b.im * ∫ x, ‖resolvent (z + t * b) x‖ ^ 2 ∂ν) := by
       have := integral_nonneg (μ := ν) fun x : ℝ ↦ sq_nonneg ‖resolvent (z + t * b) x‖
       have := hb.1.le
@@ -324,7 +316,7 @@ end Existence
 
 /-- For `t = 0` the Pastur equation reduces to `m = m_ν(z)`: for a nonzero finite measure and `z`
 in the upper half-plane, its solution is the resolvent transform of `ν`. -/
-theorem isPasturSolution_zero_iff [IsFiniteMeasure ν] (hν : ν ≠ 0) (hz : 0 < z.im) :
+theorem isPasturSolution_zero_variance_iff [IsFiniteMeasure ν] (hν : ν ≠ 0) (hz : 0 < z.im) :
     IsPasturSolution ν 0 z m ↔ m = resolventTransform ν z := by
   simp only [isPasturSolution_iff, NNReal.coe_zero, ofReal_zero, zero_mul, add_zero]
   refine ⟨And.right, fun h ↦ ⟨?_, h⟩⟩
@@ -333,7 +325,7 @@ theorem isPasturSolution_zero_iff [IsFiniteMeasure ν] (hν : ν ≠ 0) (hz : 0 
 
 /-- For `ν = δ_a`, the Pastur equation is the quadratic equation `t m² + (z - a) m + 1 = 0` of the
 semicircle law of centre `a` and variance `t`. -/
-theorem isPasturSolution_dirac_iff_quadratic (a : ℝ) :
+theorem isPasturSolution_dirac_iff (a : ℝ) :
     IsPasturSolution (Measure.dirac a) t z m ↔
       0 < m.im ∧ (t : ℂ) * (m * m) + (z - a) * m + 1 = 0 := by
   simp only [isPasturSolution_iff, resolventTransform_dirac, Complex.resolvent_real_eq_inv]
@@ -350,8 +342,8 @@ theorem isPasturSolution_dirac_iff_quadratic (a : ℝ) :
 /-- For `ν = δ_a` and `z` in the upper half-plane, the unique solution of the Pastur equation is the
 resolvent transform of the semicircle law `semicircleReal a t`. -/
 @[simp]
-theorem isPasturSolution_dirac_iff (a : ℝ) (hz : 0 < z.im) :
+theorem isPasturSolution_dirac_iff_eq_resolventTransform_semicircleReal (a : ℝ) (hz : 0 < z.im) :
     IsPasturSolution (Measure.dirac a) t z m ↔ m = resolventTransform (semicircleReal a t) z := by
-  rw [isPasturSolution_dirac_iff_quadratic, eq_resolventTransform_semicircleReal_iff hz]
+  rw [isPasturSolution_dirac_iff, eq_resolventTransform_semicircleReal_iff hz]
 
 end TauCeti.Probability

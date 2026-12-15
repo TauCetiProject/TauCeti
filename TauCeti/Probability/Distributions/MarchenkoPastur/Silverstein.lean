@@ -8,6 +8,7 @@ module
 public import TauCeti.Probability.Distributions.MarchenkoPastur.Companion
 import TauCeti.Analysis.Complex.OneAddOfRealMul
 import TauCeti.Analysis.Complex.SlitPlane
+import TauCeti.Analysis.Complex.UpperHalfPlane.IterateContraction
 import TauCeti.Basic.Complex.OfRealSub
 import TauCeti.MeasureTheory.Integral.OneAddOfRealMul
 
@@ -38,7 +39,8 @@ For existence, let `Φ(m) = -(z - y ∫ f dν)⁻¹`. Then `Im Φ(m) = |Φ(m)|²
 so `Φ` maps the upper half-plane into the region `Im z |m|² ≤ Im m`. The same Cauchy–Schwarz
 argument gives `|Φ m₁ - Φ m₂|² / (Im Φ m₁ Im Φ m₂) ≤ c² |m₁ - m₂|² / (Im m₁ Im m₂)`. In that
 region the ratio `c = D / (Im z + D)`, with `D = y (Im z)⁻¹ ∫ t² dν`, is uniform. So the iterates
-form a Cauchy sequence whose limit is a fixed point.
+converge (`Complex.exists_tendsto_iterate_of_sq_norm_sub_mul_im_le`), and their limit is a fixed
+point.
 
 ## Main definitions
 
@@ -225,18 +227,6 @@ theorem im_pos_and_im_mul_sq_norm_le_im_silversteinMap (hz : 0 < z.im) (hm : 0 �
   rw [him, hn, ← div_eq_mul_inv]
   exact ⟨div_pos (hz.trans_le hle) hw, div_le_div_of_nonneg_right hle hw.le⟩
 
-/-- The iterates of `silversteinMap` from a point of the region `Im z |m|² ≤ Im m` of the upper
-half-plane stay in that region. -/
-private lemma iterate_silversteinMap_mem (hz : 0 < z.im) {m₀ : ℂ} (hm₀ : 0 < m₀.im)
-    (hP₀ : z.im * ‖m₀‖ ^ 2 ≤ m₀.im) (n : ℕ) :
-    0 < ((silversteinMap ν y z)^[n] m₀).im ∧
-      z.im * ‖(silversteinMap ν y z)^[n] m₀‖ ^ 2 ≤ ((silversteinMap ν y z)^[n] m₀).im := by
-  induction n with
-  | zero => exact ⟨hm₀, hP₀⟩
-  | succ n ih =>
-    rw [Function.iterate_succ_apply']
-    exact im_pos_and_im_mul_sq_norm_le_im_silversteinMap hz ih.1.le
-
 section Existence
 
 variable [IsFiniteMeasure ν]
@@ -304,55 +294,29 @@ private lemma mul_sq_norm_silversteinMap_le (hν : Integrable (fun t : ℝ ↦ t
   have := mul_le_mul_of_nonneg_left hca (sq_nonneg ‖silversteinMap ν y z m‖)
   nlinarith
 
-/-- Geometric decay of the steps of the iteration: from a point of the region
-`Im z |m|² ≤ Im m`, `|mₙ - mₙ₊₁| ≤ K cⁿ` for some `K` and some `c < 1`. By
-`sq_norm_silversteinMap_sub_mul_le` and `mul_sq_norm_silversteinMap_le`, the quantity
-`|mₙ - mₙ₊₁|² / (Im mₙ Im mₙ₊₁)` decreases geometrically with ratio `c²`. -/
-private lemma exists_dist_iterate_silversteinMap_le (hν : Integrable (fun t : ℝ ↦ t ^ 2) ν)
-    (hz : 0 < z.im) {m₀ : ℂ} (hm₀ : 0 < m₀.im) (hP₀ : z.im * ‖m₀‖ ^ 2 ≤ m₀.im) :
-    ∃ K c : ℝ, c < 1 ∧ ∀ n, dist ((silversteinMap ν y z)^[n] m₀)
-      ((silversteinMap ν y z)^[n + 1] m₀) ≤ K * c ^ n := by
-  set u : ℕ → ℂ := fun n ↦ (silversteinMap ν y z)^[n] m₀
-  have hu (n : ℕ) : u (n + 1) = silversteinMap ν y z (u n) := Function.iterate_succ_apply' _ _ _
-  have hP := iterate_silversteinMap_mem (ν := ν) (y := y) hz hm₀ hP₀
+/-- The contraction estimate on the region `Im z |m|² ≤ Im m`: by
+`sq_norm_silversteinMap_sub_mul_le` and `mul_sq_norm_silversteinMap_le`,
+`|Φ m₁ - Φ m₂|² Im m₁ Im m₂ ≤ c² |m₁ - m₂|² Im Φ(m₁) Im Φ(m₂)`, where `c = D / (Im z + D) < 1`
+and `D = y (Im z)⁻¹ ∫ t² dν`. -/
+private lemma sq_norm_silversteinMap_sub_mul_le_sq_mul (hν : Integrable (fun t : ℝ ↦ t ^ 2) ν)
+    (hz : 0 < z.im) (hm₁ : 0 < m₁.im) (hP₁ : z.im * ‖m₁‖ ^ 2 ≤ m₁.im) (hm₂ : 0 < m₂.im)
+    (hP₂ : z.im * ‖m₂‖ ^ 2 ≤ m₂.im) :
+    ‖silversteinMap ν y z m₁ - silversteinMap ν y z m₂‖ ^ 2 * (m₁.im * m₂.im) ≤
+      (y * ((∫ t, t ^ 2 ∂ν) / z.im) / (z.im + y * ((∫ t, t ^ 2 ∂ν) / z.im))) ^ 2 *
+        ‖m₁ - m₂‖ ^ 2 * ((silversteinMap ν y z m₁).im * (silversteinMap ν y z m₂).im) := by
   set c := y * ((∫ t, t ^ 2 ∂ν) / z.im) / (z.im + y * ((∫ t, t ^ 2 ∂ν) / z.im))
   have hc0 : 0 ≤ c := by positivity
-  have hfac (n : ℕ) := hu n ▸ mul_sq_norm_silversteinMap_le hν hz (hP n).1 (hP n).2
-  set δ := ‖u 0 - u 1‖ ^ 2 / ((u 0).im * (u 1).im)
-  have hdec (n : ℕ) : ‖u n - u (n + 1)‖ ^ 2 ≤ c ^ (2 * n) * δ * ((u n).im * (u (n + 1)).im) := by
-    induction n with
-    | zero => rw [mul_zero, pow_zero, one_mul, div_mul_cancel₀ _ (mul_pos (hP 0).1 (hP 1).1).ne']
-    | succ n ih =>
-      have hkey := sq_norm_silversteinMap_sub_mul_le (ν := ν) (y := y) hz (hP n).1 (hP (n + 1)).1
-      rw [← hu, ← hu] at hkey
-      have hf := mul_le_mul (hfac n) (hfac (n + 1))
-        (mul_nonneg (mul_im_mul_integral_nonneg (hP (n + 1)).1.le) (sq_nonneg _))
-        (mul_nonneg hc0 (hP (n + 1)).1.le)
-      have hk : ‖u (n + 1) - u (n + 1 + 1)‖ ^ 2 * ((u n).im * (u (n + 1)).im) ≤
-          c ^ (2 * (n + 1)) * δ * ((u (n + 1)).im * (u (n + 1 + 1)).im) *
-            ((u n).im * (u (n + 1)).im) := by
-        calc _ ≤ ‖u n - u (n + 1)‖ ^ 2 * (c * (u (n + 1)).im * (c * (u (n + 1 + 1)).im)) :=
-              hkey.trans (mul_le_mul_of_nonneg_left hf (sq_nonneg _))
-          _ ≤ c ^ (2 * n) * δ * ((u n).im * (u (n + 1)).im) *
-                (c * (u (n + 1)).im * (c * (u (n + 1 + 1)).im)) := by
-              gcongr
-              exact mul_nonneg (mul_nonneg hc0 (hP (n + 1)).1.le)
-                (mul_nonneg hc0 (hP (n + 1 + 1)).1.le)
-          _ = _ := by ring
-      exact le_of_mul_le_mul_right hk (mul_pos (hP n).1 (hP (n + 1)).1)
-  have hδ : 0 ≤ δ := div_nonneg (sq_nonneg _) (mul_pos (hP 0).1 (hP 1).1).le
-  refine ⟨√δ * z.im⁻¹, c, (div_lt_one (by positivity)).2 (by linarith), fun n ↦ ?_⟩
-  rw [dist_eq_norm]
-  refine (pow_le_pow_iff_left₀ (norm_nonneg _) (by positivity) two_ne_zero).1 ?_
-  calc ‖u n - u (n + 1)‖ ^ 2 ≤ c ^ (2 * n) * δ * ((u n).im * (u (n + 1)).im) := hdec n
-    _ ≤ c ^ (2 * n) * δ * (z.im⁻¹ * z.im⁻¹) :=
-        mul_le_mul_of_nonneg_left (mul_le_mul
-          ((im_le_norm _).trans (Complex.norm_le_inv_of_mul_sq_norm_le_im hz (hP n).2))
-          ((im_le_norm _).trans (Complex.norm_le_inv_of_mul_sq_norm_le_im hz (hP (n + 1)).2))
-          (hP (n + 1)).1.le (inv_nonneg.2 hz.le)) (mul_nonneg (pow_nonneg hc0 _) hδ)
-    _ = (√δ * z.im⁻¹ * c ^ n) ^ 2 := by
-        rw [mul_pow, mul_pow, Real.sq_sqrt hδ, ← pow_mul]
-        ring
+  have hf₁ := mul_sq_norm_silversteinMap_le (y := y) hν hz hm₁ hP₁
+  have hf₂ := mul_sq_norm_silversteinMap_le (y := y) hν hz hm₂ hP₂
+  have h₀ := mul_nonneg (mul_im_mul_integral_nonneg (ν := ν) (y := y) hm₂.le)
+    (sq_nonneg ‖silversteinMap ν y z m₂‖)
+  have hc₁ := mul_nonneg hc0
+    (im_pos_and_im_mul_sq_norm_le_im_silversteinMap (ν := ν) (y := y) hz hm₁.le).1.le
+  calc _ ≤ _ := sq_norm_silversteinMap_sub_mul_le (ν := ν) (y := y) hz hm₁ hm₂
+    _ ≤ ‖m₁ - m₂‖ ^ 2 *
+          ((c * (silversteinMap ν y z m₁).im) * (c * (silversteinMap ν y z m₂).im)) :=
+        mul_le_mul_of_nonneg_left (mul_le_mul hf₁ hf₂ h₀ hc₁) (sq_nonneg _)
+    _ = _ := by ring
 
 /-- A lower bound for the imaginary part of `silversteinMap` on the region `Im z |m|² ≤ Im m`:
 there `|z - y ∫ t / (1 + t m) dν| ≤ A := |z| + y ∫ (|t| + t² / Im z) dν`, so
@@ -380,18 +344,27 @@ private lemma div_sq_le_im_silversteinMap (hν : Integrable (fun t : ℝ ↦ t ^
     _ ≤ _ := (im_pos_and_im_mul_sq_norm_le_im_silversteinMap hz hm.le).2
 
 /-- The iterates of `silversteinMap` from a point of the region `Im z |m|² ≤ Im m` of the upper
-half-plane converge to a solution of Silverstein's equation: they form a Cauchy sequence by
-`exists_dist_iterate_silversteinMap_le`, their imaginary parts stay above a positive constant by
-`div_sq_le_im_silversteinMap`, and dominated convergence passes the iteration to the limit. -/
+half-plane converge to a solution of Silverstein's equation: they converge by
+`Complex.exists_tendsto_iterate_of_sq_norm_sub_mul_im_le` and
+`sq_norm_silversteinMap_sub_mul_le_sq_mul`, their imaginary parts stay above a positive constant
+by `div_sq_le_im_silversteinMap`, and dominated convergence passes the iteration to the limit. -/
 private lemma exists_tendsto_iterate_silversteinMap (hν : Integrable (fun t : ℝ ↦ t ^ 2) ν)
     (hz : 0 < z.im) {m₀ : ℂ} (hm₀ : 0 < m₀.im) (hP₀ : z.im * ‖m₀‖ ^ 2 ≤ m₀.im) :
     ∃ m, IsSilversteinSolution ν y z m ∧
       Tendsto (fun n ↦ (silversteinMap ν y z)^[n] m₀) atTop (𝓝 m) := by
   set u : ℕ → ℂ := fun n ↦ (silversteinMap ν y z)^[n] m₀
   have hu (n : ℕ) : u (n + 1) = silversteinMap ν y z (u n) := Function.iterate_succ_apply' _ _ _
-  have hP := iterate_silversteinMap_mem (ν := ν) (y := y) hz hm₀ hP₀
-  obtain ⟨K, c, hc1, hdist⟩ := exists_dist_iterate_silversteinMap_le (y := y) hν hz hm₀ hP₀
-  obtain ⟨m, hm⟩ := cauchySeq_tendsto_of_complete (cauchySeq_of_le_geometric c K hc1 hdist)
+  set S : Set ℂ := {w | 0 < w.im ∧ z.im * ‖w‖ ^ 2 ≤ w.im}
+  have hS : Set.MapsTo (silversteinMap ν y z) S S := fun _ hw ↦
+    im_pos_and_im_mul_sq_norm_le_im_silversteinMap hz hw.1.le
+  have hP (n : ℕ) : u n ∈ S := hS.iterate n ⟨hm₀, hP₀⟩
+  have hc : |y * ((∫ t, t ^ 2 ∂ν) / z.im) / (z.im + y * ((∫ t, t ^ 2 ∂ν) / z.im))| < 1 := by
+    rw [abs_of_nonneg (by positivity)]
+    exact (div_lt_one (by positivity)).2 (by linarith)
+  obtain ⟨m, hm⟩ := Complex.exists_tendsto_iterate_of_sq_norm_sub_mul_im_le hS
+    (fun a ha ↦ ⟨ha.1, (im_le_norm a).trans (Complex.norm_le_inv_of_mul_sq_norm_le_im hz ha.2)⟩)
+    hc (fun _ ha _ hb ↦ sq_norm_silversteinMap_sub_mul_le_sq_mul hν hz ha.1 ha.2 hb.1 hb.2)
+    ⟨hm₀, hP₀⟩
   set A := ‖z‖ + y * ∫ t, (|t| + t ^ 2 / z.im) ∂ν
   have hlow (n : ℕ) : z.im / A ^ 2 ≤ (u (n + 1)).im :=
     hu n ▸ div_sq_le_im_silversteinMap hν hz (hP n).1 (hP n).2

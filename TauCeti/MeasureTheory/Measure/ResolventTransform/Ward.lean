@@ -28,8 +28,8 @@ is proved. The Cauchy–Schwarz inequality against the constant `1` gives
 
 * `Complex.im_resolvent_real_eq_mul_sq_norm`: the imaginary part of the kernel.
 * `MeasureTheory.im_resolventTransform_eq_mul_integral_sq_norm_resolvent`: the Ward identity.
-* `MeasureTheory.memLp_norm_resolvent_real`: off the real axis the modulus of the kernel is
-  square-integrable for a finite measure.
+* `MeasureTheory.memLp_resolvent_real`: off the real axis the kernel is in every `Lᵖ` space of a
+  finite measure.
 * `MeasureTheory.norm_integral_resolvent_mul_resolvent_sq_le`: the Cauchy–Schwarz inequality
   `|∫ (x - z)⁻¹ (x - w)⁻¹ dμ|² ≤ ∫ |x - z|⁻² dμ ∫ |x - w|⁻² dμ`.
 * `MeasureTheory.mul_sq_norm_resolventTransform_le_mul_im`: `Im z |m_μ(z)|² ≤ μ(ℝ) Im m_μ(z)`
@@ -46,15 +46,15 @@ public section
 noncomputable section
 
 open MeasureTheory Complex
+open scoped ENNReal
 
 namespace Complex
 
 /-- The imaginary part of the real resolvent kernel is `Im z |x - z|⁻²`. -/
 theorem im_resolvent_real_eq_mul_sq_norm (z : ℂ) (x : ℝ) :
     (resolvent z x).im = z.im * ‖resolvent z x‖ ^ 2 := by
-  rw [im_resolvent_real, resolvent_real_eq_inv, norm_inv, inv_pow, Complex.sq_norm,
-    normSq_apply, div_eq_mul_inv]
-  simp only [sub_re, ofReal_re, sub_im, ofReal_im, zero_sub, neg_mul_neg]
+  rw [im_resolvent_real, resolvent_real_eq_inv]
+  simp [Complex.sq_norm, normSq_apply]
   ring
 
 end Complex
@@ -72,13 +72,13 @@ theorem im_resolventTransform_eq_mul_integral_sq_norm_resolvent :
   refine integral_congr_ae (ae_of_all _ fun x ↦ ?_)
   simp only [← Complex.im_resolvent_real_eq_mul_sq_norm, Complex.im_resolvent_real]
 
-/-- Off the real axis, the modulus of the real resolvent kernel is square-integrable for a finite
-measure. -/
-theorem memLp_norm_resolvent_real (hz : z.im ≠ 0) :
-    MemLp (fun x : ℝ ↦ ‖resolvent z x‖) 2 μ :=
-  MemLp.of_bound (Complex.continuous_resolvent_real hz).norm.aestronglyMeasurable |z.im|⁻¹
-    (ae_of_all _ fun x ↦ by
-      simpa only [norm_norm] using Complex.norm_resolvent_real_le z x hz)
+variable (μ) in
+/-- Off the real axis, the real resolvent kernel is in every `Lᵖ` space of a finite measure, since
+it is bounded by `|Im z|⁻¹`. -/
+theorem memLp_resolvent_real (hz : z.im ≠ 0) (p : ℝ≥0∞) :
+    MemLp (resolvent (R := ℝ) z) p μ :=
+  MemLp.of_bound (Complex.continuous_resolvent_real hz).aestronglyMeasurable |z.im|⁻¹
+    (ae_of_all _ fun x ↦ Complex.norm_resolvent_real_le z x hz)
 
 /-- The Cauchy–Schwarz inequality for the resolvent kernels at two points off the real axis:
 `|∫ (x - z)⁻¹ (x - w)⁻¹ dμ|² ≤ ∫ |x - z|⁻² dμ ∫ |x - w|⁻² dμ`. -/
@@ -89,7 +89,7 @@ theorem norm_integral_resolvent_mul_resolvent_sq_le (hz : z.im ≠ 0) (hw : w.im
         gcongr
         exact (norm_integral_le_integral_norm _).trans_eq (by simp_rw [norm_mul])
     _ ≤ _ := TauCeti.sq_integral_mul_le_integral_sq_mul_integral_sq
-        (memLp_norm_resolvent_real hz) (memLp_norm_resolvent_real hw)
+        ((memLp_resolvent_real μ hz 2).norm) ((memLp_resolvent_real μ hw 2).norm)
 
 /-- The Cauchy–Schwarz inequality against the constant `1`:
 `|m_μ(z)|² ≤ μ(ℝ) ∫ |x - z|⁻² dμ(x)` off the real axis. -/
@@ -101,7 +101,7 @@ theorem sq_norm_resolventTransform_le_mul_integral_sq_norm_resolvent (hz : z.im 
         simpa only [one_mul] using norm_integral_le_integral_norm (resolvent (R := ℝ) z) (μ := μ)
     _ ≤ (∫ _, (1 : ℝ) ^ 2 ∂μ) * ∫ x, ‖resolvent z x‖ ^ 2 ∂μ :=
         TauCeti.sq_integral_mul_le_integral_sq_mul_integral_sq (memLp_const 1)
-          (memLp_norm_resolvent_real hz)
+          (memLp_resolvent_real μ hz 2).norm
     _ = _ := by simp
 
 /-- In the closed upper half-plane, the resolvent transform of a finite measure satisfies
