@@ -38,10 +38,7 @@ and the *good forms* `e₀ · 𝒜(V)` cut out by the good idempotent
 * `TauCeti.FramedHermitianSpace.principalRep_apply_mem_goodForms`: the good forms are stable under
   `G`, since `e₀` is central.
 
-## References
-
-* ShortGRH roadmap, ThetaLiftChainsAndTheSeesawIdentity §2.7 (forms of principal level, good
-  forms and target forms), definitions only.
+Specializing the good forms to the space `Y₀` gives the target space for chains of theta lifts.
 
 ## Attribution
 
@@ -102,6 +99,7 @@ variable {V μ e w}
 
 /-- A form of type `e` has principal level exactly when it is a bounded automorphic function of
 level `residueLevel E ι w ⊥`. -/
+@[simp]
 theorem mem_principalForms_iff (F : (V.formsOfType μ e).toSubmodule) :
     F ∈ V.principalForms μ e w ↔
       (F : V.BoundedAutomorphicFunction) ∈
@@ -125,8 +123,9 @@ variable {V μ e w}
 /-- `principalFormsEquiv` does not change the underlying function. -/
 @[simp]
 theorem coe_principalFormsEquiv_apply (F : V.principalForms μ e w) :
-    (principalFormsEquiv V μ e w F : V.BoundedAutomorphicFunction) = F :=
-  (rfl)
+    (principalFormsEquiv V μ e w F : V.BoundedAutomorphicFunction) = F := by
+  rw [principalFormsEquiv, LinearEquiv.trans_apply, LinearEquiv.coe_ofEq_apply]
+  exact Submodule.coe_equivMapOfInjective_apply _ _ _ F
 
 /-- `(principalFormsEquiv V μ e w).symm` does not change the underlying function. -/
 @[simp]
@@ -202,11 +201,8 @@ theorem mem_goodForms_iff {T : ∀ i, MulChar (K i) ℂ} {π : σ → J} {M : �
 theorem principalRep_apply_mem_goodForms (T : ∀ i, MulChar (K i) ℂ) (π : σ → J) (M : ℕ)
     (x : ∀ i, GL ι (ResidueField ((w i).adicCompletionIntegers E))) {F : V.principalForms μ e w}
     (hF : F ∈ V.goodForms μ e hsurj T π M) :
-    principalRep V μ e hsurj x F ∈ V.goodForms μ e hsurj T π M := by
-  obtain ⟨F', rfl⟩ := hF
-  refine ⟨principalRep V μ e hsurj x F', ?_⟩
-  have h := Subalgebra.mem_center_iff.mp (SecondMoment.goodIdempotent_mem_center T ι π M)
-    (MonoidAlgebra.of ℂ _ x)
-  rw [← asAlgebraHom_of, ← mul_apply_eq_comp, ← map_mul, ← h, map_mul, mul_apply_eq_comp]
+    principalRep V μ e hsurj x F ∈ V.goodForms μ e hsurj T π M :=
+  (IntertwiningMap.centralAlgebraMul (principalRep V μ e hsurj)
+    (SecondMoment.goodIdempotent_mem_center T ι π M)).range.apply_mem_toSubmodule x hF
 
 end TauCeti.FramedHermitianSpace
