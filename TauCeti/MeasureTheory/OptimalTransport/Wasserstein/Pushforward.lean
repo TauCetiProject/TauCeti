@@ -30,6 +30,8 @@ spaces.
 * `TauCeti.wassersteinEDist_map_le_eLpNorm` bounds the distance between the laws of two
   a.e. strongly measurable maps from arbitrary measurable spaces into a Borel extended
   pseudometric space, using any coupling of their source measures.
+* `TauCeti.wassersteinEDist_map_le_eLpNorm_of_norm_sub_le` bounds the distance between the laws
+  of two maps on one measure space by the `Lᵖ` seminorm of a pointwise bound of their difference.
 * `TauCeti.wassersteinEDist_map_le_eLpNorm_of_measurable_edist` gives the same bound for
   a.e. measurable maps into any space with a measurable extended distance, such as `ℝ≥0∞`, which
   is not a pseudometric space in its order topology.
@@ -100,6 +102,29 @@ theorem wassersteinEDist_map_le_eLpNorm (hπ : IsCoupling π μ ν)
     (eLpNorm_map_measure hd (hfπ.prodMk hgπ))
 
 end MeasurableSource
+
+section SameSource
+
+variable {X F : Type*} [MeasurableSpace X] [SeminormedAddCommGroup F] [MeasurableSpace F]
+  [BorelSpace F] {μ : Measure X} {f g : X → F} {M : X → ℝ} {p : ℝ≥0∞}
+
+/-- Two maps on one measure space with `‖f x - g x‖ ≤ M x` for each `x` push `μ` to laws at
+Wasserstein distance at most `‖M‖_(Lᵖ(μ))`. -/
+theorem wassersteinEDist_map_le_eLpNorm_of_norm_sub_le (hf : AEStronglyMeasurable f μ)
+    (hg : AEStronglyMeasurable g μ) (hM : ∀ x, ‖f x - g x‖ ≤ M x) :
+    wassersteinEDist p (μ.map f) (μ.map g) ≤ eLpNorm M p μ := by
+  have hπ := μ.isCoupling_diagonalCoupling
+  refine (wassersteinEDist_map_le_eLpNorm hπ hf hg).trans ?_
+  have hd : AEStronglyMeasurable (fun q : X × X ↦ edist (f q.1) (g q.2)) μ.diagonalCoupling :=
+    continuous_edist.comp_aestronglyMeasurable₂
+      (hf.comp_quasiMeasurePreserving hπ.measurePreserving_fst.quasiMeasurePreserving)
+      (hg.comp_quasiMeasurePreserving hπ.measurePreserving_snd.quasiMeasurePreserving)
+  rw [← eLpNorm_comp_measurePreserving hd (Measure.measurePreserving_diagonal μ)]
+  refine eLpNorm_mono_eNorm (continuous_edist.comp_aestronglyMeasurable₂ hf hg) fun x ↦ ?_
+  simp only [Function.comp_apply, eNorm_eq_self, eDist_eq_eNorm_sub]
+  exact eNorm_le_iff_norm_le.2 ((hM x).trans (Real.le_norm_self _))
+
+end SameSource
 
 section MeasurableEDist
 

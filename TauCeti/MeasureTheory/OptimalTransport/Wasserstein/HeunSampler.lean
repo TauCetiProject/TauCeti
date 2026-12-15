@@ -10,7 +10,6 @@ public import TauCeti.Analysis.ODE.RungeKutta.SecondOrder
 public import TauCeti.Dynamics.Flow.Interval
 public import TauCeti.MeasureTheory.OptimalTransport.Wasserstein.Basic
 import TauCeti.Analysis.ODE.Gronwall.Discrete
-import TauCeti.MeasureTheory.OptimalTransport.Coupling
 import TauCeti.MeasureTheory.OptimalTransport.Wasserstein.Pushforward
 
 /-!
@@ -30,8 +29,6 @@ order two between the two laws at time `b`. No continuity of `w` in time is used
 
 * `TauCeti.norm_flow_sub_heun_le`: the error of Heun's method along one trajectory of a flow.
 * `TauCeti.eLpNorm_coe_le_of_lintegral_sq_le`: an `L²` bound from a bound of `∫⁻ M²`.
-* `TauCeti.wassersteinEDist_map_le_eLpNorm_of_norm_sub_le`: two maps with `‖f x - g x‖ ≤ M x`
-  push `μ` to laws at Wasserstein distance at most `‖M‖_(Lᵖ(μ))`.
 * `TauCeti.wassersteinEDist_map_flow_heun_le`: the Wasserstein bound for an initial measure `μ`.
 * `TauCeti.wassersteinEDist_flow_heun_le`: the Wasserstein bound for the standard Gaussian.
 
@@ -81,24 +78,6 @@ theorem eLpNorm_coe_le_of_lintegral_sq_le {α : Type*} [MeasurableSpace α]
     _ = m := by
       rw [← ENNReal.rpow_two, ← ENNReal.rpow_mul]
       norm_num
-
-/-- Two maps on one measure space with `‖f x - g x‖ ≤ M x` for each `x` push `μ` to laws at
-Wasserstein distance at most `‖M‖_(Lᵖ(μ))`. -/
-theorem wassersteinEDist_map_le_eLpNorm_of_norm_sub_le {α F : Type*} [MeasurableSpace α]
-    [SeminormedAddCommGroup F] [MeasurableSpace F] [BorelSpace F] {μ : Measure α} {p : ℝ≥0∞}
-    {f g : α → F} {M : α → ℝ} (hf : AEStronglyMeasurable f μ) (hg : AEStronglyMeasurable g μ)
-    (hM : ∀ x, ‖f x - g x‖ ≤ M x) :
-    wassersteinEDist p (μ.map f) (μ.map g) ≤ eLpNorm M p μ := by
-  have hπ := μ.isCoupling_diagonalCoupling
-  refine (wassersteinEDist_map_le_eLpNorm hπ hf hg).trans ?_
-  have hd : AEStronglyMeasurable (fun q : α × α ↦ edist (f q.1) (g q.2)) μ.diagonalCoupling :=
-    continuous_edist.comp_aestronglyMeasurable₂
-      (hf.comp_quasiMeasurePreserving hπ.measurePreserving_fst.quasiMeasurePreserving)
-      (hg.comp_quasiMeasurePreserving hπ.measurePreserving_snd.quasiMeasurePreserving)
-  rw [← eLpNorm_comp_measurePreserving hd (Measure.measurePreserving_diagonal μ)]
-  refine eLpNorm_mono_eNorm (continuous_edist.comp_aestronglyMeasurable₂ hf hg) fun x ↦ ?_
-  simp only [Function.comp_apply, eNorm_eq_self, eDist_eq_eNorm_sub]
-  exact eNorm_le_iff_norm_le.2 ((hM x).trans (Real.le_norm_self _))
 
 variable [MeasurableSpace E] [BorelSpace E] [SecondCountableTopology E]
 
