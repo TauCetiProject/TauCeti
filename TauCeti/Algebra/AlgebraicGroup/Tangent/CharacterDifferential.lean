@@ -40,8 +40,6 @@ of `α_H` (`LinearMap.range_liftBaseChange`).
 * `TauCeti.Bialgebra.characterDifferential_comp`: naturality, `α_{H'}(f x) = (f^D)^* α_H(x)`.
 * `TauCeti.Bialgebra.characterDifferential_monoidAlgebra`: the character differential of a finite
   diagonalizable group vanishes.
-* `TauCeti.Bialgebra.span_range_cotangentMap_single_one_eq_top`: the classes `[g] - 1` span the
-  cotangent space of a commutative monoid algebra.
 * `TauCeti.Bialgebra.characterDifferential_toPoints`,
   `TauCeti.Bialgebra.span_singleton_characterDifferential_toPoints_eq_top_of_forall_mem_zpowers`:
   for a finite constant group, a point `g` maps to the class of `[g] - 1`, and a generator of a
@@ -151,36 +149,6 @@ theorem characterDifferential_toPoints [CommMonoid G] (g : G) :
   apply WithConv.ofConv_injective
   ext f
   simp
-
-/-- **The classes `[g] - 1` span the cotangent space of a monoid algebra.** For a commutative
-monoid `G`, the cotangent space at the identity of `R[G]` is spanned by the classes of the
-standard basis elements `[g]`. -/
-theorem span_range_cotangentMap_single_one_eq_top (G : Type*) [CommMonoid G] :
-    Submodule.span R (Set.range fun h : G ↦
-      cotangentMap R (MonoidAlgebra R G) (MonoidAlgebra.single h 1)) = ⊤ := by
-  rw [eq_top_iff]
-  rintro c -
-  obtain ⟨a, rfl⟩ := cotangentMap_surjective R (MonoidAlgebra R G) c
-  induction a using MonoidAlgebra.induction_on with
-  | of h => exact Submodule.subset_span ⟨h, rfl⟩
-  | add a b ha hb => simpa only [map_add] using Submodule.add_mem _ ha hb
-  | smul r a ha => simpa only [map_smul] using Submodule.smul_mem _ r ha
-
-/-- **A generator of a cyclic group spans the cotangent space of its group algebra.** If `g`
-generates the commutative group `G`, the class of `[g] - 1` spans the cotangent space of `R[G]`:
-for `μ_n`, the class of `t - 1` generates `ω_{μ_n}`. -/
-theorem span_singleton_cotangentMap_single_one_eq_top_of_forall_mem_zpowers {G : Type*}
-    [CommGroup G] (g : G) (hg : ∀ h, h ∈ Subgroup.zpowers g) :
-    Submodule.span R {cotangentMap R (MonoidAlgebra R G) (MonoidAlgebra.single g 1)} = ⊤ := by
-  have hF (h : G) : monoidAlgebraCotangentHom R G (Additive.ofMul h) =
-      cotangentMap R (MonoidAlgebra R G) (MonoidAlgebra.single h 1) :=
-    monoidAlgebraCotangentHom_apply R _
-  rw [eq_top_iff, ← span_range_cotangentMap_single_one_eq_top R G, Submodule.span_le]
-  rintro _ ⟨h, rfl⟩
-  obtain ⟨k, rfl⟩ := Subgroup.mem_zpowers_iff.mp (hg h)
-  dsimp only
-  rw [← hF (g ^ k), ofMul_zpow, map_zsmul, hF]
-  exact Submodule.smul_of_tower_mem _ k (Submodule.mem_span_singleton_self _)
 
 /-- **A generator of a finite cyclic constant group spans `ω_{H^D}`.** For the constant group
 `ℤ/n`, the character differential of `1` generates the conormal module `ω_{μ_n}` of its Cartier
