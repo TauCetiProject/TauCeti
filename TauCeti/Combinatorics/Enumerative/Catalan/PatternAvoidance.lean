@@ -275,17 +275,18 @@ private theorem not_containsPattern_iff_listAvoids231 {n : ℕ} (σ : Equiv.Perm
   constructor
   · intro h a b c habc hlt
     obtain ⟨f, hf⟩ := List.sublist_iff_exists_fin_orderEmbedding_get_eq.mp habc
-    have h0 := hf 0
-    have h1 := hf 1
-    have h2 := hf 2
-    simp only [List.get_eq_getElem, permList, List.getElem_ofFn] at h0 h1 h2
+    have h0 : a = (σ ⟨f 0, (f 0).isLt.trans_eq hlen⟩).val := by
+      simpa [permList] using hf 0
+    have h1 : b = (σ ⟨f 1, (f 1).isLt.trans_eq hlen⟩).val := by
+      simpa [permList] using hf 1
+    have h2 : c = (σ ⟨f 2, (f 2).isLt.trans_eq hlen⟩).val := by
+      simpa [permList] using hf 2
     refine h ⟨⟨f 0, (f 0).isLt.trans_eq hlen⟩, ⟨f 1, (f 1).isLt.trans_eq hlen⟩,
       ⟨f 2, (f 2).isLt.trans_eq hlen⟩, ?_⟩
     have h01 : f 0 < f 1 := f.strictMono (by simp)
     have hlt12 : (1 : Fin 3) < 2 := by decide
     have h12 : f 1 < f 2 := f.strictMono hlt12
     simp only [Fin.lt_def] at h01 h12 ⊢
-    simp at h0 h1 h2
     refine ⟨h01, h12, ?_, ?_⟩ <;> omega
   · rintro h ⟨i, j, k, hij, hjk, h1, h2⟩
     have hsub := List.triple_getElem_sublist (permList σ) hij hjk (by omega)

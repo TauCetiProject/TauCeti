@@ -8,7 +8,7 @@ module
 public import Mathlib.GroupTheory.Perm.Basic
 public import Mathlib.Order.Hom.Basic
 public import Mathlib.Logic.Equiv.Fin.Rotate
-public import TauCeti.Data.Fin.Rev
+public import TauCeti.GroupTheory.Perm.Fin
 import Mathlib.Data.Fintype.Card
 import Mathlib.Order.Fin.Basic
 import Mathlib.Tactic.FinCases

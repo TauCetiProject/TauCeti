@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Group.End
 public import Mathlib.Algebra.Ring.Parity
 public import Mathlib.Data.Fin.Rev
 public import Mathlib.Data.Nat.Choose.Basic
@@ -38,8 +37,6 @@ reversal of vertices with a simplicial differential.
 
 `Fin.eq_of_eq_rev_of_eq_rev` records that `Fin.rev` has at most one fixed point in `Fin n`, and
 `Fin.ne_rev_of_even` rules out fixed points in `Fin n` when `n` is even.
-
-As a permutation, the reversal is an involution: `Fin.revPerm_mul_revPerm`.
 -/
 
 public section
@@ -131,10 +128,5 @@ theorem ne_rev_of_even {n : ℕ} (p : Fin n) (hn : Even n) : p ≠ p.rev := by
   have hval : p.val = n - (p.val + 1) := (congrArg Fin.val heq).trans (Fin.val_rev p)
   have hmod : n % 2 = 0 := Nat.even_iff.mp hn
   omega
-
-/-- The reversal permutation is an involution: `revPerm * revPerm = 1`. -/
-@[simp]
-theorem revPerm_mul_revPerm {n : ℕ} : (revPerm * revPerm : Equiv.Perm (Fin n)) = 1 :=
-  Equiv.ext fun _ => by simp
 
 end Fin
