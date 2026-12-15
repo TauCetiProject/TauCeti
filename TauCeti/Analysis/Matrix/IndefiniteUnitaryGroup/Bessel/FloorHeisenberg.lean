@@ -83,18 +83,6 @@ variable {ϱ : ℕ} {μ : Type*}
 
 private lemma inv_two_add_star_inv_two : (2 : ℂ)⁻¹ + star (2 : ℂ)⁻¹ = 1 := by norm_num
 
-private lemma extend_floor_apply_eStar (a : Fin ϱ)
-    (v : {i : SplitIndex ϱ μ // a + 1 ≤ splitFloor i} → ℂ) :
-    Function.extend Subtype.val v 0 (.inr (.inr a)) = 0 := by
-  rw [Function.extend_val_apply' (p := fun i : SplitIndex ϱ μ ↦ a + 1 ≤ splitFloor i) (by simp),
-    Pi.zero_apply]
-
-private lemma extend_floor_apply_e (a : Fin ϱ)
-    (v : {i : SplitIndex ϱ μ // a + 1 ≤ splitFloor i} → ℂ) :
-    Function.extend Subtype.val v 0 (.inl a) = 0 := by
-  rw [Function.extend_val_apply' (p := fun i : SplitIndex ϱ μ ↦ a + 1 ≤ splitFloor i) (by simp),
-    Pi.zero_apply]
-
 variable [Fintype μ] [DecidableEq μ] {T : Matrix μ μ ℂ}
 
 /-- Parametrization `(v, r) ↦ ν_a(v, r i)` of the floor Heisenberg group on floor `a : Fin ϱ`
