@@ -31,6 +31,7 @@ are the spectral input to finite-dimensional polar decomposition.
 * `LinearMap.IsPositive.commute_sqrt`: an endomorphism commuting with `T` commutes with `sqrt T`.
 * `LinearMap.operatorAbs`: the modulus `sqrt (A† A)` of a rectangular linear map.
 * `LinearMap.IsPositive.eq_operatorAbs`: uniqueness among positive square roots of `A† A`.
+* `LinearMap.cfc_adjoint_comp_self_eq_cfc_operatorAbs`: `f(A† A) = (s ↦ f (s²))(|A|)`.
 * `LinearMap.norm_operatorAbs_apply`: `‖|A|x‖ = ‖Ax‖`.
 * `LinearMap.ker_operatorAbs`, `LinearMap.range_operatorAbs`: the kernel and range of the modulus.
 * `LinearMap.operatorAbs_injective_iff`: the modulus is injective exactly when the map is.
@@ -194,6 +195,17 @@ theorem isSymmetric_operatorAbs (A : E →ₗ[𝕜] F) : A.operatorAbs.IsSymmetr
 theorem operatorAbs_sq (A : E →ₗ[𝕜] F) :
     A.operatorAbs ∘ₗ A.operatorAbs = A.adjoint ∘ₗ A :=
   (isPositive_adjoint_comp_self A).sqrt_sq
+
+/-- A function of the source Gram operator is a function of the modulus:
+`f(A† A) = (s ↦ f (s²))(|A|)`. -/
+theorem cfc_adjoint_comp_self_eq_cfc_operatorAbs (A : E →ₗ[𝕜] F) (f : ℝ → ℝ) :
+    (isSymmetric_adjoint_comp_self A).cfc f =
+      A.isSymmetric_operatorAbs.cfc (fun s ↦ f (s ^ 2)) := by
+  refine (A.isSymmetric_operatorAbs.eq_cfc_iff _).mpr fun μ x hx ↦ ?_
+  refine (isSymmetric_adjoint_comp_self A).cfc_apply_of_apply_eq_smul f ?_
+  rw [← A.operatorAbs_sq, comp_apply, hx, map_smul, hx, smul_smul]
+  push_cast
+  ring_nf
 
 /-- The modulus is the unique positive endomorphism whose square is the source Gram operator
 `A† A`. -/

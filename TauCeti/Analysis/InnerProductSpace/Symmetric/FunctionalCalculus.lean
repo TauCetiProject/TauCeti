@@ -50,6 +50,8 @@ calculus of a Hermitian matrix.
 * `LinearMap.IsSymmetric.comp_cfc_eq_cfc_comp` and `LinearMap.IsSymmetric.commute_cfc`:
   intertwiners of symmetric operators intertwine their functional calculi; in particular the
   commutant of `T` commutes with `f(T)`.
+* `LinearMap.comp_cfc_adjoint_comp_self`: a linear map `A` intertwines the functional calculi of
+  its Gram operators, `A f(A† A) = f(A A†) A`.
 * `LinearMap.IsSymmetric.norm_cfc_apply_le`: `‖f(T)x‖ ≤ c‖x‖` when `|f| ≤ c` on the eigenvalues
   of `T`.
 * `LinearMap.IsSymmetric.norm_cfc_apply_sq_add_norm_cfc_apply_sq`: `‖f(T)x‖² + ‖g(T)x‖² = ‖x‖²`
@@ -284,3 +286,19 @@ theorem isPositive_cfc_iff (hT : T.IsSymmetric) {f : ℝ → ℝ} :
   exact inner_self_nonneg
 
 end LinearMap.IsSymmetric
+
+namespace LinearMap
+
+variable {𝕜 E F : Type*} [RCLike 𝕜]
+  [NormedAddCommGroup E] [InnerProductSpace 𝕜 E] [FiniteDimensional 𝕜 E]
+  [NormedAddCommGroup F] [InnerProductSpace 𝕜 F] [FiniteDimensional 𝕜 F]
+
+/-- **Intertwining the Gram operators.** A linear map `A` intertwines the functional calculi of
+its source and target Gram operators: `A f(A† A) = f(A A†) A` for every real function `f`. -/
+theorem comp_cfc_adjoint_comp_self (A : E →ₗ[𝕜] F) (f : ℝ → ℝ) :
+    A ∘ₗ (isSymmetric_adjoint_comp_self A).cfc f =
+      (isSymmetric_self_comp_adjoint A).cfc f ∘ₗ A :=
+  (isSymmetric_adjoint_comp_self A).comp_cfc_eq_cfc_comp (isSymmetric_self_comp_adjoint A)
+    (comp_assoc _ _ _).symm f
+
+end LinearMap
