@@ -374,7 +374,7 @@ theorem exists_normalized_transform_coefficients
       (eventually_all_finset (Finset.Ioc a k)).2 fun j _ ↦ hv'f f hf j] with ω hω hωj
     simp only [martingaleTransform_apply, hω, Finset.sum_congr rfl hωj]
   · -- A strong bound is also a weak one.
-    exact (eLorentzNorm_top_le_eLpNorm _ (one_pos.trans_le hp).ne').trans
+    exact eLorentzNorm_top_le_eLpNorm.trans
       (le_mul_eLpNorm_indicator_of_transform_le (N := (eLpNorm · p μ)) hK hA hμA x)
 
 /-- **Coefficient bounds on martingale differences.** Let `1 ≤ p < ∞` and suppose that every
