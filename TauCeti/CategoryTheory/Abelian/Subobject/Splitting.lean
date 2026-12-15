@@ -8,6 +8,7 @@ module
 public import TauCeti.CategoryTheory.Abelian.Subobject
 
 import TauCeti.Algebra.Homology.ShortComplex.ShortExact
+import TauCeti.CategoryTheory.IrreducibleMorphism
 
 /-!
 # Complements of subobjects in abelian categories
@@ -41,10 +42,7 @@ theorem _root_.Quiver.Hom.isSplitMono_of_isCompl_subobject (i : Y ⟶ X) [Mono i
     rw [← hT.disjoint.eq_bot, inf_factors]
     exact ⟨h, factors_comp_arrow a⟩
   have : IsIso g := isIso_of_mono_of_epi g
-  let s : cokernel i ⟶ X := inv g ≫ T.arrow
-  have hs : s ≫ p = 𝟙 _ := by
-    simpa only [s, Category.assoc] using IsIso.inv_hom_id g
   exact (TauCeti.cokernelSequence_shortExact i).isSplitMono_f_iff_isSplitEpi_g.2
-    (IsSplitEpi.mk' ⟨s, hs⟩)
+    (TauCeti.isSplitEpi_of_isSplitEpi_comp T.arrow p)
 
 end CategoryTheory.Subobject

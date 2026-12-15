@@ -9,8 +9,11 @@ public import Mathlib.Algebra.Homology.ShortComplex.ShortExact
 public import Mathlib.CategoryTheory.Abelian.Basic
 public import Mathlib.Data.ENat.Monoid
 public import TauCeti.CategoryTheory.Subobject.Length
+import Mathlib.Data.Fintype.BigOperators
+import Mathlib.Data.Fintype.Option
 import TauCeti.Algebra.Homology.ShortComplex.SubquotientPresentation
 import TauCeti.CategoryTheory.Abelian.Subobject.Modular
+import TauCeti.CategoryTheory.Limits.Shapes.Biproduct.Basic
 import TauCeti.Order.ModularLattice.Basic
 
 /-!
@@ -27,7 +30,8 @@ uses.
 ## Main results
 
 * `CategoryTheory.length_eq_add_of_shortExact`: **additivity of length** on short exact sequences.
-* `CategoryTheory.length_biprod`: length is additive on binary biproducts.
+* `CategoryTheory.length_biprod` and `CategoryTheory.length_biproduct`: length is additive on
+  binary and finite biproducts.
 * `CategoryTheory.length_eq_add_length_cokernel` and `CategoryTheory.length_eq_length_kernel_add`:
   the length of the target of a monomorphism (the source of an epimorphism) splits along its
   cokernel (kernel).
@@ -88,6 +92,23 @@ theorem length_eq_add_of_shortExact {S : ShortComplex C} (hS : S.ShortExact) :
 @[simp]
 theorem length_biprod (X Y : C) : length (X ⊞ Y) = length X + length Y :=
   length_eq_add_of_shortExact (ShortComplex.Splitting.ofHasBinaryBiproduct X Y).shortExact
+
+/-- **Length is additive on finite biproducts.** -/
+theorem length_biproduct {ι : Type*} [Fintype ι] (S : ι → C) [HasBiproduct S] :
+    length (⨁ S) = ∑ i, length (S i) := by
+  classical
+  have : HasFiniteBiproducts C := Abelian.hasFiniteBiproducts
+  refine Fintype.induction_empty_option
+    (P := fun J _ ↦ ∀ S : J → C, length (⨁ S) = ∑ i, length (S i)) ?_ ?_ ?_ ι S
+  · intro α β _ e ih S
+    let : Fintype α := .ofEquiv β e.symm
+    rw [← (biproduct.whiskerEquiv (f := S ∘ e) (g := S) e fun _ ↦ Iso.refl _).length_eq,
+      ih (S ∘ e)]
+    exact Fintype.sum_equiv e _ _ fun _ ↦ rfl
+  · intro S
+    simp [length_eq_zero_iff.mpr (TauCeti.isZero_biproduct_of_isEmpty S)]
+  · intro α _ ih S
+    rw [(TauCeti.biproductOptionIso S).length_eq, length_biprod, ih, Fintype.sum_option]
 
 /-- The target of a monomorphism is as long as its source plus its cokernel. -/
 theorem length_eq_add_length_cokernel (f : X ⟶ Y) [Mono f] :

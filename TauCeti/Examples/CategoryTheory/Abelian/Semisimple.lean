@@ -56,9 +56,7 @@ example : ¬ IsSemisimpleObject (dualNumberFree K) ∧
     ModuleCat.ofHom (X := dualNumberResidue K) (Y := dualNumberFree K) (dualNumberResidueToFree K)
   have hi : i.hom = dualNumberResidueToFree K :=
     ModuleCat.hom_ofHom (X := dualNumberResidue K) (Y := dualNumberFree K) _
-  have : Mono i := by
-    rw [ModuleCat.mono_iff_ker_eq_bot, hi, LinearMap.ker_eq_bot]
-    exact dualNumberResidueToFree_injective K
+  have : Mono i := (ModuleCat.mono_iff_injective i).2 (dualNumberResidueToFree_injective K)
   have hcompl : ¬ ∃ T, IsCompl (Subobject.mk i) T := by
     rintro ⟨T, hT⟩
     have := Quiver.Hom.isSplitMono_of_isCompl_subobject i hT

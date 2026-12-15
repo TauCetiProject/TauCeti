@@ -45,6 +45,6 @@ theorem isSemisimpleObject_iff {R : Type u} [Ring R] (M : ModuleCat.{v} R) :
       ⟨(isNoetherianObject_iff M).1 hM.isNoetherianObject, hart.1 hM.isArtinianObject⟩⟩
   · rintro ⟨hM, hlen⟩
     have := hart.2 (isFiniteLength_iff_isNoetherian_isArtinian.1 hlen).2
-    exact IsSemisimpleObject.of_complementedLattice (hcomp.2 hM)
+    exact (hcomp.2 hM).isSemisimpleObject
 
 end ModuleCat
