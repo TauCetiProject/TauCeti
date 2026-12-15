@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Complex.Circle
+public import Mathlib.Topology.Algebra.ContinuousMonoidHom
 public import TauCeti.Analysis.HeisenbergModel.WeilOperators
 public import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Complex
@@ -46,7 +47,8 @@ jointly continuous representation `ω_ε` of `U(ε)` on the Fock space `𝓕(ε)
 
 ## Main definitions
 
-* `TauCeti.Fock.unitaryGroup`: the group `U(ε)`.
+* `TauCeti.Fock.unitaryGroup`: the group `U(ε)`, with topological group isomorphism
+  `TauCeti.Fock.signMatrixEquiv : U(diag ε)(ℂ) ≃ₜ* U(ε)`.
 * `TauCeti.Fock.blockDiagonalSubalgebra`: the algebra of block diagonal matrices for the
   sign blocks of
   `ε`, the centralizer of `signMatrix ε`.
@@ -124,6 +126,26 @@ theorem signMatrix_one : signMatrix (1 : ι → ℤˣ) = 1 := by
 
 /-- The unitary group `U(ε)` of the hermitian form `star x ⬝ᵥ diag(ε) *ᵥ y` on `ι → ℂ`. -/
 abbrev unitaryGroup : Subgroup (GL ι ℂ) := Matrix.unitaryGroupOf (signMatrix ε)
+
+/-- The topological group isomorphism `U(diag ε)(ℂ) ≃ₜ* U(ε)` given by
+`TauCeti.Fock.signMatrix_eq_diagonal`. -/
+def signMatrixEquiv :
+    unitaryGroupOf (diagonal fun i ↦ ((ε i : ℤ) : ℂ)) ≃ₜ* unitaryGroup ε :=
+  { MulEquiv.subgroupCongr (congrArg unitaryGroupOf (signMatrix_eq_diagonal ε)).symm with
+    continuous_toFun := continuous_induced_rng.2 continuous_subtypeVal
+    continuous_invFun := continuous_induced_rng.2 continuous_subtypeVal }
+
+/-- `signMatrixEquiv` preserves the underlying matrix in `GL ι ℂ`. -/
+@[simp]
+theorem coe_signMatrixEquiv (u : unitaryGroupOf (diagonal fun i ↦ ((ε i : ℤ) : ℂ))) :
+    (signMatrixEquiv ε u : GL ι ℂ) = u :=
+  MulEquiv.subgroupCongr_apply (congrArg unitaryGroupOf (signMatrix_eq_diagonal ε)).symm u
+
+/-- `(signMatrixEquiv ε).symm` preserves the underlying matrix in `GL ι ℂ`. -/
+@[simp]
+theorem coe_signMatrixEquiv_symm (u : unitaryGroup ε) :
+    ((signMatrixEquiv ε).symm u : GL ι ℂ) = u :=
+  MulEquiv.subgroupCongr_symm_apply (congrArg unitaryGroupOf (signMatrix_eq_diagonal ε)).symm u
 
 variable {ε}
 

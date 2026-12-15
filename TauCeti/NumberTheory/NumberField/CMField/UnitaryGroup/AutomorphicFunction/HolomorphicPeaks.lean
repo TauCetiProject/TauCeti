@@ -129,8 +129,8 @@ private theorem coe_integralGL_unitaryTransvection_one
   have ha_coe : (a : 𝔸ᶠ[E]) = -(algebraMap E 𝔸ᶠ[E] (p : E)) := by
     rw [NegMemClass.coe_neg, FiniteAdeleRing.coe_algebraMap_integralAdeles]
   have ha_add : a + star a = 0 := Subtype.ext <| by
-    rw [AddMemClass.coe_add, coe_star_integralAdeles, ha_coe, ZeroMemClass.coe_zero, star_neg,
-      ← algebraMap_star_comm, hp, map_neg, neg_neg, neg_add_cancel]
+    rw [AddMemClass.coe_add, coe_star_integralAdeles, ha_coe, star_neg, ← algebraMap_star_comm, hp]
+    simp
   have hz_iso : star z ⬝ᵥ (1 : Matrix ι ι O) *ᵥ z = 0 := Subtype.ext <| by
     rw [Matrix.one_mulVec, dotProduct, ← Subalgebra.coe_val, map_sum, map_zero]
     simpa only [O, dotProduct, Subalgebra.coe_val, MulMemClass.coe_mul, Pi.star_apply,
@@ -144,11 +144,9 @@ private theorem coe_integralGL_unitaryTransvection_one
       TauCeti.starRingEnd_comp_eq_star, Matrix.vecMul_one]
   refine ⟨(g : GL ι O), ?_, ?_⟩
   · refine Matrix.ext fun r c ↦ ?_
-    rw [FiniteAdeleRing.integralGL_apply, hg, Matrix.add_apply, Matrix.smul_apply, smul_eq_mul,
-      vecMulVec_apply, AddMemClass.coe_add, MulMemClass.coe_mul, MulMemClass.coe_mul, ha_coe,
-      Pi.star_apply, coe_star_integralAdeles]
-    simp only [z, Matrix.add_apply, Matrix.smul_apply, smul_eq_mul, Matrix.one_apply, apply_ite,
-      OneMemClass.coe_one, ZeroMemClass.coe_zero, vecMulVec_apply, Pi.star_apply]
+    have hstar_z : ((star (z c) : O) : 𝔸ᶠ[E]) = star (u c) := coe_star_integralAdeles (z c)
+    simp [FiniteAdeleRing.integralGL_apply, hg, ha_coe, hstar_z, z, Matrix.one_apply, apply_ite,
+      vecMulVec_apply, -algebraMap_smul]
   · intro i j
     rw [FiniteAdeleRing.completedIdeal_span_singleton, Ideal.mem_span_singleton, hg]
     refine ⟨-(z i * star (z j)), ?_⟩
@@ -302,15 +300,16 @@ theorem norm_le_mul_exp_of_firstMinimum_lt (Φ : CMType E) {o : ι → ℤ}
   have hY_iso (w : InfinitePlace E) :
       star (W.cmArchCoordsAt Φ w y) ⬝ᵥ Fock.signMatrix s *ᵥ W.cmArchCoordsAt Φ w y = 0 := by
     rw [W.star_dotProduct_signMatrix_mulVec_cmArchCoordsAt Φ w y, hy_iso, map_zero]
-  have hη_nonneg (w : InfinitePlace E) :
-      0 ≤ (Φ.embedding w (p : E)).im * ∑ i : ι, ‖W.cmArchCoordsAt Φ w y i‖ ^ 2 :=
+  set η : InfinitePlace E → ℝ :=
+    fun w ↦ (Φ.embedding w (p : E)).im * ∑ i : ι, ‖W.cmArchCoordsAt Φ w y i‖ ^ 2
+  have hη_nonneg (w : InfinitePlace E) : 0 ≤ η w :=
     mul_nonneg (hp_im w).1.le (Finset.sum_nonneg fun _ _ ↦ sq_nonneg _)
-  have hη_sum := W.sum_im_mul_norm_cmArchCoordsAt_sq_le Φ (by linarith) hAA' hp_im (hy_len ▸ hmin)
-  have hη_le (w : InfinitePlace E) :=
+  have hη_sum : ∑ w : InfinitePlace E, η w ≤ A⁻¹ :=
+    W.sum_im_mul_norm_cmArchCoordsAt_sq_le Φ (by linarith) hAA' hp_im (hy_len ▸ hmin)
+  have hη_le (w : InfinitePlace E) : η w ≤ 2⁻¹ :=
     (Finset.single_le_sum (fun v _ ↦ hη_nonneg v) (Finset.mem_univ w)).trans <|
       hη_sum.trans (inv_anti₀ (by positivity) hA)
-  have hη_pos : ∃ w : InfinitePlace E,
-      0 < (Φ.embedding w (p : E)).im * ∑ i : ι, ‖W.cmArchCoordsAt Φ w y i‖ ^ 2 := by
+  have hη_pos : ∃ w : InfinitePlace E, 0 < η w := by
     by_contra! hall
     have hzero : ∀ w, ∑ i : ι, ‖W.cmArchCoordsAt Φ w y i‖ ^ 2 ≤ 0 := fun w ↦
       nonpos_of_mul_nonpos_right (hall w) (hp_im w).1
@@ -323,13 +322,9 @@ theorem norm_le_mul_exp_of_firstMinimum_lt (Φ : CMType E) {o : ι → ℤ}
     (fun w ↦ W.coe_fockUnitaryAt_infiniteRationalEmbedding_unitaryTransvection Φ w hp hy_iso)
     (V.transvection_fixes_archTranslate Φ hp hy_lat hy_iso h_rat h_level)
   simp only [map_one, mul_one] at hbound
-  have hexp : 2 * A * (∑ w : InfinitePlace E,
-      (Φ.embedding w (p : E)).im * ∑ i : ι, ‖W.cmArchCoordsAt Φ w y i‖ ^ 2) - 2 * Real.pi ≤
-      2 - 2 * Real.pi := by
-    have hmul : 2 * A * (∑ w : InfinitePlace E,
-        (Φ.embedding w (p : E)).im * ∑ i : ι, ‖W.cmArchCoordsAt Φ w y i‖ ^ 2) ≤ 2 :=
-      calc 2 * A * (∑ w : InfinitePlace E,
-              (Φ.embedding w (p : E)).im * ∑ i : ι, ‖W.cmArchCoordsAt Φ w y i‖ ^ 2)
+  have hexp : 2 * A * ∑ w : InfinitePlace E, η w - 2 * Real.pi ≤ 2 - 2 * Real.pi := by
+    have hmul : 2 * A * ∑ w : InfinitePlace E, η w ≤ 2 :=
+      calc 2 * A * ∑ w : InfinitePlace E, η w
           ≤ 2 * A * A⁻¹ := mul_le_mul_of_nonneg_left hη_sum (by linarith)
         _ = 2 := by field_simp
     linarith

@@ -88,9 +88,10 @@ from `x_w`, the equation at `conj w` being equivalent to that at `w`.
 * `TauCeti.FramedHermitianSpace.star_inv_frame_fst_mul_diagonal`,
   `TauCeti.FramedHermitianSpace.star_inv_frame_snd`: the frame equations as
   `(x_∞⁻¹)* diag(s) = J x_∞` and `(x_f⁻¹)* = J x_f`, and
+  `TauCeti.FramedHermitianSpace.algebraMap_star_dotProduct_gram_mulVec_of_star_mul`,
   `TauCeti.FramedHermitianSpace.algebraMap_star_dotProduct_gram_mulVec`,
   `TauCeti.FramedHermitianSpace.algebraMap_finiteAdele_star_dotProduct_gram_mulVec`: the Gram
-  pairing in infinite and finite inverse-frame coordinates.
+  pairing in general, infinite, and finite inverse-frame coordinates.
 * `TauCeti.FramedHermitianSpace.rationalEmbedding_injective`: `γ ↦ x⁻¹ γ x` is injective.
 * `TauCeti.FramedHermitianSpace.rationalPoints_smul`: `Γ_{V·g} = g⁻¹ Γ_V g`, and
   `TauCeti.FramedHermitianSpace.finiteRationalPoints_smul`: `Γ_{V·g, f} = g_f⁻¹ Γ_{V,f} g_f`.
@@ -230,20 +231,31 @@ theorem nondegenerate_gramForm : V.gramForm.Nondegenerate := by
     simpa using h
   · simpa only [gramForm_apply, star_star] using hy (star z)
 
+/-- Over any star `E`-algebra `R` in which an invertible matrix `P` transforms `V.gram` to `D`
+(`star P * V.gram.map (algebraMap E R) * P = D`), the Gram pairing in `R` becomes the `D`-pairing
+in inverse-frame coordinates `P⁻¹ *ᵥ (algebraMap E R ∘ ·)`. -/
+theorem algebraMap_star_dotProduct_gram_mulVec_of_star_mul {R : Type*} [CommRing R] [StarRing R]
+    [Algebra E R] [StarModule E R] {P : GL ι R} {D : Matrix ι ι R}
+    (hPD : star (P : Matrix ι ι R) * V.gram.map (algebraMap E R) * (P : Matrix ι ι R) = D)
+    (x y : ι → E) :
+    let f := algebraMap E R
+    let u (z : ι → E) := (↑P⁻¹ : Matrix ι ι R) *ᵥ (f ∘ z)
+    f (star x ⬝ᵥ V.gram *ᵥ y) = star (u x) ⬝ᵥ D *ᵥ u y := by
+  intro f u
+  have hcoord (z : ι → E) : (P : Matrix ι ι R) *ᵥ u z = f ∘ z :=
+    GeneralLinearGroup.mulVec_inv_mulVec P (f ∘ z)
+  have hstar : f ∘ star x = star (f ∘ x) := funext fun i ↦ algebraMap_star_comm (x i)
+  rw [f.map_dotProduct_mulVec V.gram (star x) y, hstar, ← hcoord x, ← hcoord y,
+    ← star_dotProduct_conjTranspose_mul_mul_mulVec, ← star_eq_conjTranspose, hPD]
+
 /-- In the infinite adeles, the rational Gram pairing is the signed diagonal pairing in
 inverse-frame coordinates. -/
 theorem algebraMap_star_dotProduct_gram_mulVec (x y : ι → E) :
     let f := algebraMap E (InfiniteAdeleRing E)
     let u (z : ι → E) := (↑V.frame.1⁻¹ : Matrix ι ι (InfiniteAdeleRing E)) *ᵥ (f ∘ z)
     f (star x ⬝ᵥ V.gram *ᵥ y) =
-      star (u x) ⬝ᵥ (diagonal fun i ↦ ((s i : ℤ) : InfiniteAdeleRing E)) *ᵥ u y := by
-  intro f u
-  have hcoord (z : ι → E) : (V.frame.1 : Matrix ι ι (InfiniteAdeleRing E)) *ᵥ u z = f ∘ z :=
-    GeneralLinearGroup.mulVec_inv_mulVec V.frame.1 (f ∘ z)
-  have hstar : f ∘ star x = star (f ∘ x) := funext fun i ↦ algebraMap_star_comm (x i)
-  rw [f.map_dotProduct_mulVec V.gram (star x) y, hstar, ← hcoord x, ← hcoord y,
-    ← star_dotProduct_conjTranspose_mul_mul_mulVec, ← star_eq_conjTranspose,
-    V.star_mul_gram_mul_fst]
+      star (u x) ⬝ᵥ (diagonal fun i ↦ ((s i : ℤ) : InfiniteAdeleRing E)) *ᵥ u y :=
+  V.algebraMap_star_dotProduct_gram_mulVec_of_star_mul V.star_mul_gram_mul_fst x y
 
 /-- In the finite adeles, the rational Gram pairing is the standard dot product in inverse-frame
 coordinates. -/
@@ -251,13 +263,8 @@ theorem algebraMap_finiteAdele_star_dotProduct_gram_mulVec (x y : ι → E) :
     let f := algebraMap E 𝔸ᶠ[E]
     let u (z : ι → E) := (↑V.frame.2⁻¹ : Matrix ι ι 𝔸ᶠ[E]) *ᵥ (f ∘ z)
     f (star x ⬝ᵥ V.gram *ᵥ y) = star (u x) ⬝ᵥ u y := by
-  intro f u
-  have hcoord (z : ι → E) : (V.frame.2 : Matrix ι ι 𝔸ᶠ[E]) *ᵥ u z = f ∘ z :=
-    GeneralLinearGroup.mulVec_inv_mulVec V.frame.2 (f ∘ z)
-  have hstar : f ∘ star x = star (f ∘ x) := funext fun i ↦ algebraMap_star_comm (x i)
-  rw [f.map_dotProduct_mulVec V.gram (star x) y, hstar, ← hcoord x, ← hcoord y,
-    ← star_dotProduct_conjTranspose_mul_mul_mulVec, ← star_eq_conjTranspose,
-    V.star_mul_gram_mul_snd, one_mulVec]
+  simpa only [one_mulVec] using
+    V.algebraMap_star_dotProduct_gram_mulVec_of_star_mul V.star_mul_gram_mul_snd x y
 
 /-- The Hermitian dual over the ring of integers of an `𝓞 E`-submodule `L` of `E^n`, with respect
 to the Gram pairing: the vectors whose pairings with all of `L` are integral. -/

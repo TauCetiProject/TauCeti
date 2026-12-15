@@ -24,9 +24,8 @@ for the signs `(w, i) ↦ s_i` (`TauCeti.fockBlockUnitary`).
 ## Main definitions
 
 * `TauCeti.fockUnitaryAt Φ w s`: the component at `w` of `g ∈ G_∞(s)` read through `Φ_w`, in the
-  unitary group `TauCeti.Fock.unitaryGroup s` of the Fock model, with inverse constructor
-  `TauCeti.ofFockUnitary Φ s` and topological group isomorphism `TauCeti.fockUnitaryEquiv Φ s :
-  G_∞(s) ≃ₜ* ∏_w U(s)`.
+  unitary group `TauCeti.Fock.unitaryGroup s` of the Fock model, with topological group
+  isomorphism `TauCeti.fockUnitaryEquiv Φ s : G_∞(s) ≃ₜ* ∏_w U(s)`.
 * `TauCeti.fockBlockUnitary Φ s`: the block diagonal element `(Φ_w g_w)_w` of the unitary group of
   the Fock model on `ℂ^{Φ × ι}` attached to `g ∈ G_∞(s)`.
 
@@ -34,8 +33,8 @@ for the signs `(w, i) ↦ s_i` (`TauCeti.fockBlockUnitary`).
 
 * `TauCeti.coe_fockUnitaryAt`: the transport does not change the matrix.
 * `TauCeti.continuous_fockUnitaryAt`: the component is continuous.
-* `TauCeti.fockUnitaryAt_ofFockUnitary`, `TauCeti.coe_ofFockUnitary_map`: components and mapped
-  matrices of `TauCeti.ofFockUnitary`.
+* `TauCeti.fockUnitaryEquiv_apply`: evaluating `fockUnitaryEquiv Φ s` at `w` gives
+  `fockUnitaryAt Φ w s`.
 * `TauCeti.multiplier_fockBlockUnitary`: the Fock multiplier of `(Φ_w g_w)_w` is
   `∏_w Δ_∞(Φ_w g_w)`.
 
@@ -59,88 +58,46 @@ section Component
 variable {E : Type*} [Field E] [CharZero E] [Algebra.IsIntegral ℚ E] [IsCMField E] {ι : Type*}
   [Fintype ι] [DecidableEq ι]
 
-/-- The topological group isomorphism `U(diag s)(ℂ) ≃ₜ* U(s)` given by
-`TauCeti.Fock.signMatrix_eq_diagonal`. -/
-private def signMatrixEquiv (s : ι → ℤˣ) :
-    unitaryGroupOf (diagonal fun i ↦ ((s i : ℤ) : ℂ)) ≃ₜ* Fock.unitaryGroup s :=
-  { MulEquiv.subgroupCongr (congrArg unitaryGroupOf (Fock.signMatrix_eq_diagonal s)).symm with
-    continuous_toFun := continuous_induced_rng.2 continuous_subtypeVal
-    continuous_invFun := continuous_induced_rng.2 continuous_subtypeVal }
-
-private theorem coe_signMatrixEquiv_symm (s : ι → ℤˣ) (u : Fock.unitaryGroup s) :
-    ((signMatrixEquiv s).symm u : GL ι ℂ) = (u : GL ι ℂ) :=
-  (rfl)
-
 /-- The component of `g ∈ G_∞(s)` at `w` read through `Φ_w`, as an element of the unitary group
 `TauCeti.Fock.unitaryGroup s` of the Fock model: `TauCeti.CMType.unitaryAt` followed by the
-identification of `U(diag s)(ℂ)` with `U(s)` (`TauCeti.Fock.signMatrix_eq_diagonal`). -/
+identification `TauCeti.Fock.signMatrixEquiv` of `U(diag s)(ℂ)` with `U(s)`. -/
 def fockUnitaryAt (Φ : CMType E) (w : InfinitePlace E) (s : ι → ℤˣ) :
     infiniteAdelicUnitaryGroup E s →* Fock.unitaryGroup s :=
-  (signMatrixEquiv s).toMonoidHom.comp (Φ.unitaryAt w s)
+  (Fock.signMatrixEquiv s).toMonoidHom.comp (Φ.unitaryAt w s)
 
 /-- The transport to `U(s)` does not change the matrix. -/
 @[simp]
 theorem coe_fockUnitaryAt (Φ : CMType E) (w : InfinitePlace E) {s : ι → ℤˣ}
     (g : infiniteAdelicUnitaryGroup E s) :
     (fockUnitaryAt Φ w s g : GL ι ℂ) = Φ.unitaryAt w s g := by
-  rfl
+  rw [fockUnitaryAt, MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom,
+    ContinuousMulEquiv.toMulEquiv_eq_coe, ContinuousMulEquiv.coe_toMulEquiv,
+    Fock.coe_signMatrixEquiv]
 
 /-- The component of `G_∞(s)` at `w`, read in `U(s)` through `Φ_w`, is continuous. -/
 @[fun_prop]
 theorem continuous_fockUnitaryAt (Φ : CMType E) (w : InfinitePlace E) (s : ι → ℤˣ) :
     Continuous (fockUnitaryAt Φ w s) :=
-  (signMatrixEquiv s).continuous.comp (Φ.continuous_unitaryAt w s)
-
-/-- The element of `G_∞(s)` with prescribed components in `TauCeti.Fock.unitaryGroup s` at each
-infinite place `w`, read through the CM type `Φ`. -/
-def ofFockUnitary (Φ : CMType E) (s : ι → ℤˣ) (p : InfinitePlace E → Fock.unitaryGroup s) :
-    infiniteAdelicUnitaryGroup E s :=
-  Φ.ofPlaces s fun w ↦ (signMatrixEquiv s).symm (p w)
-
-/-- The component at `w` of `ofFockUnitary Φ s p` is `p w`. -/
-@[simp]
-theorem fockUnitaryAt_ofFockUnitary (Φ : CMType E) (w : InfinitePlace E) (s : ι → ℤˣ)
-    (p : InfinitePlace E → Fock.unitaryGroup s) :
-    fockUnitaryAt Φ w s (ofFockUnitary Φ s p) = p w := by
-  apply Subtype.ext
-  rw [coe_fockUnitaryAt, ofFockUnitary, CMType.unitaryAt_ofPlaces, coe_signMatrixEquiv_symm]
-
-/-- Reading the matrix of `ofFockUnitary Φ s p` in `ℂ` through `Φ_w` recovers `p w`. -/
-@[simp]
-theorem coe_ofFockUnitary_map (Φ : CMType E) (s : ι → ℤˣ)
-    (p : InfinitePlace E → Fock.unitaryGroup s) (w : InfinitePlace E) :
-    ((ofFockUnitary Φ s p : GL ι (InfiniteAdeleRing E)) :
-        Matrix ι ι (InfiniteAdeleRing E)).map (Φ.infiniteAdeleToComplex w) =
-      ((p w : GL ι ℂ) : Matrix ι ι ℂ) := by
-  rw [← CMType.coe_unitaryAt, ← coe_fockUnitaryAt, fockUnitaryAt_ofFockUnitary]
+  (Fock.signMatrixEquiv s).continuous.comp (Φ.continuous_unitaryAt w s)
 
 /-- The **product identification of `G_∞(s)` through a CM type `Φ`**: the topological group
 isomorphism `G_∞(s) ≃ₜ* ∏_w U(s)` whose `w`-th component is `TauCeti.fockUnitaryAt Φ w s`. -/
 def fockUnitaryEquiv (Φ : CMType E) (s : ι → ℤˣ) :
     infiniteAdelicUnitaryGroup E s ≃ₜ* (InfinitePlace E → Fock.unitaryGroup s) :=
   (Φ.placeEquiv s).trans
-    { MulEquiv.piCongrRight fun _ ↦ (signMatrixEquiv s).toMulEquiv with
+    { MulEquiv.piCongrRight fun _ ↦ (Fock.signMatrixEquiv s).toMulEquiv with
       continuous_toFun := continuous_pi fun w ↦
-        (signMatrixEquiv s).continuous.comp (continuous_apply w)
+        (Fock.signMatrixEquiv s).continuous.comp (continuous_apply w)
       continuous_invFun := continuous_pi fun w ↦
-        (signMatrixEquiv s).symm.continuous.comp (continuous_apply w) }
+        (Fock.signMatrixEquiv s).symm.continuous.comp (continuous_apply w) }
 
 /-- Evaluating `fockUnitaryEquiv Φ s` at an infinite place `w` gives `fockUnitaryAt Φ w s`. -/
 @[simp]
 theorem fockUnitaryEquiv_apply (Φ : CMType E) (s : ι → ℤˣ)
     (g : infiniteAdelicUnitaryGroup E s) (w : InfinitePlace E) :
     fockUnitaryEquiv Φ s g w = fockUnitaryAt Φ w s g := by
-  simp [fockUnitaryEquiv, fockUnitaryAt]
-
-/-- The inverse of `fockUnitaryEquiv Φ s` is `ofFockUnitary Φ s`. -/
-@[simp]
-theorem fockUnitaryEquiv_symm_apply (Φ : CMType E) (s : ι → ℤˣ)
-    (p : InfinitePlace E → Fock.unitaryGroup s) :
-    (fockUnitaryEquiv Φ s).symm p = ofFockUnitary Φ s p := by
-  apply (fockUnitaryEquiv Φ s).injective
-  rw [(fockUnitaryEquiv Φ s).apply_symm_apply]
-  funext w
-  simp [fockUnitaryEquiv_apply]
+  rw [fockUnitaryEquiv, ContinuousMulEquiv.trans_apply]
+  exact congrArg (Fock.signMatrixEquiv s) (Φ.placeEquiv_apply s g w)
 
 end Component
 
