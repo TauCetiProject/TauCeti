@@ -25,7 +25,9 @@ the total ring of fractions vanishes. For abelian groups this is the classical c
 torsion groups as the groups `G` with `ℚ ⊗ G = 0`.
 
 Localizing a torsion module at any submonoid gives a torsion module over the localized ring, since
-non-zero-divisors stay non-zero-divisors after localization.
+non-zero-divisors stay non-zero-divisors after localization. More generally, base change of a
+torsion module along any algebra map sending non-zero-divisors to non-zero-divisors, such as an
+injective map into a domain, is torsion.
 
 Since a localization `A` of `R` at `S` is flat, base change to `A` is exact. A linear map
 therefore becomes injective (resp. surjective, bijective) over `A` exactly when its kernel (resp.
@@ -68,6 +70,8 @@ localization at every generator is zero. This identifies modules supported on th
   integers.
 * `Module.IsTorsion.of_isLocalizedModule`, `Module.IsTorsion.localizedModule`: the localization of
   a torsion module is torsion.
+* `Module.IsTorsion.baseChange`: the base change `B ⊗[R] M` of a torsion module is torsion when
+  `R → B` sends non-zero-divisors to non-zero-divisors.
 * `Submodule.localized'_torsionBySet_ideal`: localization commutes with taking the
   submodule killed by a finitely generated ideal.
 * `AlgHom.isLocalizedModule_id_of_isTorsionBySet_ker`: a module killed by an augmentation
@@ -319,6 +323,27 @@ theorem of_isLocalizedModule {A : Type*} [CommSemiring A] [Algebra R A] {N : Typ
 theorem localizedModule (hM : Module.IsTorsion R M) (S : Submonoid R) :
     Module.IsTorsion (Localization S) (LocalizedModule S M) :=
   hM.of_isLocalizedModule S (LocalizedModule.mkLinearMap S M)
+
+/-- The base change `B ⊗[R] M` of a torsion module is torsion over `B`, provided `R → B` sends
+non-zero-divisors to non-zero-divisors, for instance when it is an injective map into a domain
+(`nonZeroDivisors_le_comap_nonZeroDivisors_of_injective`). -/
+theorem baseChange {B : Type*} [CommSemiring B] [Algebra R B] (hM : Module.IsTorsion R M)
+    (hR : nonZeroDivisors R ≤ (nonZeroDivisors B).comap (algebraMap R B)) :
+    Module.IsTorsion B (B ⊗[R] M) := by
+  intro x
+  induction x using TensorProduct.inductionOn with
+  | tmul b m =>
+    obtain ⟨⟨a, ha⟩, ham⟩ := @hM m
+    refine ⟨⟨algebraMap R B a, Submonoid.mem_comap.mp (hR ha)⟩, ?_⟩
+    rw [Submonoid.mk_smul] at ham ⊢
+    rw [algebraMap_smul, smul_tmul', smul_tmul, ham, tmul_zero]
+  | add x y hx hy =>
+    -- The product of the two annihilators kills the sum.
+    obtain ⟨a, hax⟩ := hx
+    obtain ⟨b, hby⟩ := hy
+    refine ⟨a * b, ?_⟩
+    simp only [Submonoid.smul_def, Submonoid.coe_mul] at hax hby ⊢
+    rw [smul_add, mul_smul, mul_smul, hby, smul_zero, add_zero, smul_comm, hax, smul_zero]
 
 end Module.IsTorsion
 
