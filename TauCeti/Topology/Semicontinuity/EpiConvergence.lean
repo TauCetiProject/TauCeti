@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Convex.KuratowskiLimit
+public import TauCeti.Data.EReal.Epigraph
 public import TauCeti.Topology.Semicontinuity.GammaConvergence
 public import TauCeti.Topology.Semicontinuity.Regularization
 
@@ -39,18 +40,7 @@ open Filter Set Topology TopologicalSpace
 
 namespace TauCeti
 
-variable {X : Type*} {f g : X → EReal}
-
--- Apply this before Set.ofPred.injEq turns the epigraphs into predicates.
-/-- An extended-real function is determined by its real epigraph. -/
-@[simp high] theorem epigraph_inj :
-    {p : X × ℝ | f p.1 ≤ p.2} = {p : X × ℝ | g p.1 ≤ p.2} ↔ f = g := by
-  refine ⟨fun h ↦ funext fun x ↦ ?_, by rintro rfl; rfl⟩
-  have he (r : ℝ) : f x ≤ r ↔ g x ≤ r := Set.ext_iff.mp h (x, r)
-  exact le_antisymm (EReal.le_of_forall_lt_iff_le.mp fun r hr ↦ (he r).mpr hr.le)
-    (EReal.le_of_forall_lt_iff_le.mp fun r hr ↦ (he r).mp hr.le)
-
-variable [TopologicalSpace X] {F : ℕ → X → EReal}
+variable {X : Type*} {f g : X → EReal} [TopologicalSpace X] {F : ℕ → X → EReal}
 
 /-- A sequence of functions *epi-converges* to `f` if its real epigraphs converge to the
 real epigraph of `f` in the sense of Painlevé and Kuratowski. -/
