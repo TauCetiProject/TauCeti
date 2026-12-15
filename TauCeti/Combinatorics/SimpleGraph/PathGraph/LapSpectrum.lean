@@ -294,7 +294,7 @@ private lemma isWeakNodalDomain_pathCosVec_one_nonneg {n : ℕ} (hn : 0 < n) :
   refine ⟨connected_induce_pathGraph_nonneg hn, ?_, ?_⟩
   · intro x hx y hy
     exact mul_nonneg (pathCosVec_one_nonneg hx) (pathCosVec_one_nonneg hy)
-  · intro E hEconn hEsign hDE y hy
+  · intro E _hEconn hEsign hDE y hy
     simp only [Set.mem_ofPred_eq]
     by_cases hn2 : 2 ≤ n
     · by_contra hc
@@ -318,7 +318,7 @@ private lemma isWeakNodalDomain_pathCosVec_one_nonpos {n : ℕ} (hn : 0 < n) :
   · intro x hx y hy
     exact mul_nonneg_of_nonpos_of_nonpos (pathCosVec_one_nonpos hx)
       (pathCosVec_one_nonpos hy)
-  · intro E hEconn hEsign hDE y hy
+  · intro E _hEconn hEsign hDE y hy
     simp only [Set.mem_ofPred_eq]
     by_cases hn2 : 2 ≤ n
     · by_contra hc
@@ -415,7 +415,7 @@ private lemma filter_range_lapPathValue_lt {n j : ℕ} (hj : j < n) :
     rw [Multiset.mem_range] at hk
     simp only [Multiset.mem_filter, Multiset.mem_range, Function.comp_apply]
     exact ⟨hk.trans hj,
-      (strictMonoOn_lapPathValue.lt_iff_lt (Set.mem_Iio.2 hk) (Set.mem_Iio.2 hj)).2 hk⟩
+      (strictMonoOn_lapPathValue.lt_iff_lt (Set.mem_Iio.2 (hk.trans hj)) (Set.mem_Iio.2 hj)).2 hk⟩
 
 /-- Counting eigenvalues below a threshold as a `Finset.filter` agrees with
 counting them in the mapped multiset of eigenvalues. -/
