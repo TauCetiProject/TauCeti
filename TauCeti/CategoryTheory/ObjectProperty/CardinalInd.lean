@@ -51,6 +51,15 @@ theorem cardinalInd_iff : P.cardinalInd κ X ↔
     ∃ (J : Type w) (_ : SmallCategory J) (_ : IsCardinalFiltered J κ), P.colimitsOfShape J X :=
   Iff.rfl
 
+/-- An essentially small `κ`-filtered presentation by objects of `P` suffices for membership
+in `P.cardinalInd κ`. -/
+theorem cardinalInd.of_essentiallySmall_index {J : Type*} [Category* J]
+    [CategoryTheory.EssentiallySmall.{w} J] [IsCardinalFiltered J κ]
+    (pres : ColimitPresentation J X) (h : ∀ j, P (pres.diag.obj j)) : P.cardinalInd κ X := by
+  let e := equivSmallModel.{w} J
+  exact ⟨_, inferInstance, IsCardinalFiltered.of_equivalence κ e,
+    ⟨⟨pres.reindex e.inverse, fun j ↦ h (e.inverse.obj j)⟩⟩⟩
+
 /-- At `ℵ₀` this is the usual ind-property. -/
 @[simp] theorem cardinalInd_aleph0 (P : ObjectProperty C) :
     P.cardinalInd (Cardinal.aleph0 : Cardinal.{w}) = ind.{w} P := by
@@ -115,11 +124,9 @@ theorem cardinalInd_iff_exists (hP : P ≤ isCardinalPresentable C κ) :
     exact ⟨CostructuredArrow.mk (Y := FullSubcategory.mk W (hP W hW)) v, hW,
       ⟨CostructuredArrow.homMk (homMk u) huv⟩⟩
   have := S.isCardinalFiltered κ
-  -- `essentiallySmall_of_ambient` applies to the costructured arrow category, not to `C`.
-  let e := equivSmallModel.{w} S.FullSubcategory
   let p : ColimitPresentation (CostructuredArrow A.ι X) X := ⟨_, _, A.ι.denseAt X⟩
-  exact ⟨_, inferInstance, IsCardinalFiltered.of_equivalence κ e,
-    ⟨⟨p.reindex (e.inverse ⋙ S.ι), fun j ↦ (e.inverse.obj j).property⟩⟩⟩
+  -- `essentiallySmall_of_ambient` applies to the costructured arrow category, not to `C`.
+  exact cardinalInd.of_essentiallySmall_index (p.reindex S.ι) fun j ↦ j.property
 
 /-- The `κ`-filtered colimits of a family of `κ`-presentables are closed under further
 `κ`-filtered colimits in the ambient category. -/
