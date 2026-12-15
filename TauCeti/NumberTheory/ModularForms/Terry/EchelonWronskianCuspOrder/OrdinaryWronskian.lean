@@ -7,15 +7,16 @@ module
 
 public import Mathlib.LinearAlgebra.Vandermonde
 public import Mathlib.NumberTheory.ModularForms.Derivative
+public import TauCeti.LinearAlgebra.Matrix.Determinant.LinearFactors
 
 /-!
 # Coefficients at the original row exponents of an echelon Wronskian
 
 This file isolates the finite-dimensional determinant calculation behind the exact cusp order
 of a Serre Wronskian.  If the `i`-th echelon germ has leading coefficient `c i` and shifted
-order `alpha i`, then the coefficient at this original row exponent in its `j`-th normalized
-derivative is `c i * (alpha i / width) ^ j`. This coefficient may vanish when differentiation
-cancels the original leading term; it is the derivative's leading coefficient only when nonzero.
+order `alpha i`, then the coefficient of its `j`-th normalized derivative at that original row
+exponent is `c i * (alpha i / width) ^ j`.  This coefficient may vanish, in which case the
+derivative's actual leading exponent is larger.
 -/
 
 public noncomputable section
@@ -26,9 +27,15 @@ open Polynomial
 namespace TauCeti.EchelonWronskian
 
 /-- The matrix of coefficients at the original row exponents of the normalized iterated
-derivatives. Entries may vanish; a nonzero entry is the corresponding leading coefficient. -/
+derivatives.  Its entries may vanish. -/
+@[expose]
 def leadingMatrix (n : ℕ) (width : ℂ) (alpha c : Fin n → ℂ) : Matrix (Fin n) (Fin n) ℂ :=
   Matrix.of fun i j ↦ c i * (alpha i / width) ^ (j : ℕ)
+
+@[simp]
+theorem leadingMatrix_apply (n : ℕ) (width : ℂ) (alpha c : Fin n → ℂ)
+    (i j : Fin n) :
+    leadingMatrix n width alpha c i j = c i * (alpha i / width) ^ (j : ℕ) := rfl
 
 /-- There are `n.choose 2` strictly ordered pairs in `Fin n`.  This form is convenient for
 extracting a constant factor from the Vandermonde product. -/
@@ -58,28 +65,14 @@ lemma prod_Ioi_const (n : ℕ) (z : ℂ) :
           (Finset.card_product_filter_lt (s := (univ : Finset (Fin n))))
       rw [hpairs]
 
-/-- The monic polynomial computing the coefficient at the original row exponent after `j`
-changing-weight Serre derivatives starting at weight `weight`. Its evaluation may vanish;
-the resulting coefficient is a leading coefficient only when nonzero. -/
+/-- The monic polynomial governing the coefficient at the original row exponent after `j`
+changing-weight Serre derivatives starting at weight `weight`. -/
 @[expose]
 public def serreLeadingPolynomial (weight : ℂ) (j : ℕ) : ℂ[X] :=
   ∏ m ∈ range j, (X - C ((weight + 2 * (m : ℂ)) / 12))
 
-lemma serreLeadingPolynomial_monic (weight : ℂ) (j : ℕ) :
-    (serreLeadingPolynomial weight j).Monic := by
-  apply Polynomial.monic_prod_of_monic
-  intro m _hm
-  exact Polynomial.monic_X_sub_C _
-
-lemma natDegree_serreLeadingPolynomial (weight : ℂ) (j : ℕ) :
-    (serreLeadingPolynomial weight j).natDegree = j := by
-  rw [serreLeadingPolynomial, Polynomial.natDegree_prod_of_monic]
-  · simp
-  · intro m _hm
-    exact Polynomial.monic_X_sub_C _
-
-/-- The matrix of coefficients at the original row exponents for changing-weight Serre
-derivatives. A coefficient is a derivative leading coefficient only when nonzero. -/
+/-- The coefficient matrix at the original row exponents for changing-weight Serre derivatives;
+its entries may vanish. -/
 @[expose]
 public def serreLeadingMatrix (n : ℕ) (width weight : ℂ) (alpha c : Fin n → ℂ) :
     Matrix (Fin n) (Fin n) ℂ :=
@@ -97,39 +90,12 @@ theorem det_serreLeadingMatrix (n : ℕ) (width weight : ℂ) (alpha c : Fin n �
     (serreLeadingMatrix n width weight alpha c).det =
       (∏ i, c i) * ∏ i, ∏ j ∈ Ioi i, (alpha j / width - alpha i / width) := by
   rw [show serreLeadingMatrix n width weight alpha c = Matrix.of (fun (i j : Fin n) ↦
-      c i * (Matrix.of (fun (i j : Fin n) ↦
-        (serreLeadingPolynomial weight (j : ℕ)).eval (alpha i / width))) i j) by rfl,
-    Matrix.det_mul_column,
-    ← Matrix.det_eval_matrixOfPolynomials_eq_det_vandermonde
-      (fun i ↦ alpha i / width) (fun j : Fin n ↦ serreLeadingPolynomial weight (j : ℕ))
-      (fun j ↦ natDegree_serreLeadingPolynomial weight (j : ℕ))
-      (fun j ↦ serreLeadingPolynomial_monic weight (j : ℕ)),
+      c i * (Matrix.of fun i j : Fin n ↦
+        ∏ m ∈ range j, (alpha i / width + -((weight + 2 * (m : ℂ)) / 12))) i j) by
+        ext i j
+        simp [serreLeadingMatrix, serreLeadingPolynomial, Polynomial.eval_prod, sub_eq_add_neg],
+    Matrix.det_mul_column, Matrix.det_prod_add_eq_det_vandermonde,
     Matrix.det_vandermonde]
-
-/-- Exact width-normalized leading coefficient for changing-weight Serre derivatives. -/
-theorem det_serreLeadingMatrix_exact (n : ℕ) (width weight : ℂ)
-    (alpha c : Fin n → ℂ) :
-    (serreLeadingMatrix n width weight alpha c).det =
-      width⁻¹ ^ n.choose 2 * (∏ i, c i) *
-        ∏ i, ∏ j ∈ Ioi i, (alpha j - alpha i) := by
-  rw [det_serreLeadingMatrix]
-  simp_rw [div_sub_div_same, div_eq_mul_inv]
-  simp_rw [Finset.prod_mul_distrib]
-  rw [prod_Ioi_const]
-  ac_rfl
-
-/-- The changing-weight Serre leading coefficient is nonzero for distinct shifted orders and
-nonzero row-leading coefficients. -/
-theorem det_serreLeadingMatrix_ne_zero (n : ℕ) {width weight : ℂ}
-    {alpha c : Fin n → ℂ} (hwidth : width ≠ 0) (halpha : Function.Injective alpha)
-    (hc : ∀ i, c i ≠ 0) : (serreLeadingMatrix n width weight alpha c).det ≠ 0 := by
-  rw [det_serreLeadingMatrix]
-  refine mul_ne_zero (prod_ne_zero_iff.mpr fun i _ ↦ hc i) ?_
-  rw [← Matrix.det_vandermonde]
-  apply Matrix.det_vandermonde_ne_zero_iff.mpr
-  intro i j hij
-  apply halpha
-  exact mul_right_cancel₀ hwidth ((div_eq_div_iff hwidth hwidth).mp hij)
 
 /-- The determinant of the leading matrix is the row-leading-coefficient product times the
 Vandermonde product in the normalized shifted orders. -/
@@ -166,6 +132,27 @@ theorem det_leadingMatrix_ne_zero (n : ℕ) {width : ℂ} {alpha c : Fin n → �
   intro i j hij
   apply halpha
   exact mul_right_cancel₀ hwidth ((div_eq_div_iff hwidth hwidth).mp hij)
+
+/-- Exact width-normalized leading coefficient for changing-weight Serre derivatives. -/
+theorem det_serreLeadingMatrix_exact (n : ℕ) (width weight : ℂ)
+    (alpha c : Fin n → ℂ) :
+    (serreLeadingMatrix n width weight alpha c).det =
+      width⁻¹ ^ n.choose 2 * (∏ i, c i) *
+        ∏ i, ∏ j ∈ Ioi i, (alpha j - alpha i) := by
+  rw [show (serreLeadingMatrix n width weight alpha c).det =
+      (leadingMatrix n width alpha c).det by
+    rw [det_serreLeadingMatrix, det_leadingMatrix]]
+  exact det_leadingMatrix_exact n width alpha c
+
+/-- The changing-weight Serre leading coefficient is nonzero for distinct shifted orders and
+nonzero row-leading coefficients. -/
+theorem det_serreLeadingMatrix_ne_zero (n : ℕ) {width weight : ℂ}
+    {alpha c : Fin n → ℂ} (hwidth : width ≠ 0) (halpha : Function.Injective alpha)
+    (hc : ∀ i, c i ≠ 0) : (serreLeadingMatrix n width weight alpha c).det ≠ 0 := by
+  rw [show (serreLeadingMatrix n width weight alpha c).det =
+      (leadingMatrix n width alpha c).det by
+    rw [det_serreLeadingMatrix, det_leadingMatrix]]
+  exact det_leadingMatrix_ne_zero n hwidth halpha hc
 
 end TauCeti.EchelonWronskian
 

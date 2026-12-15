@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumberTheory.ModularForms.Terry.EchelonWronskianCuspOrder.BlockEchelon
 public import TauCeti.NumberTheory.ModularForms.Terry.EchelonWronskianCuspOrder.OrdinaryWronskian
+public import TauCeti.LinearAlgebra.Matrix.Block
 
 /-!
 # Combining equal-shift echelon blocks
@@ -20,37 +21,12 @@ public noncomputable section
 
 namespace TauCeti.EchelonWronskian
 
-/-- Assemble row changes on the equal-shift blocks into one block-diagonal row change. -/
-@[expose]
-public def blockRowChange {β : Type*} [DecidableEq β] (m : β → ℕ)
-    (U : ∀ b, Matrix (Fin (m b)) (Fin (m b)) ℂ) :
-    Matrix (Σ b, Fin (m b)) (Σ b, Fin (m b)) ℂ :=
-  Matrix.blockDiagonal' U
-
-/-- Assemble the integer pivot orders produced separately in each equal-shift block. -/
-@[expose]
-public def blockPivotOrder {β : Type*} {m : β → ℕ} (p : ∀ b, Fin (m b) → ℤ) :
-    (Σ b, Fin (m b)) → ℤ
-  | ⟨b, i⟩ => p b i
-
-/-- Assemble a scalar attached to every row of every equal-shift block. -/
-@[expose]
-public def blockRowScalar {β : Type*} {m : β → ℕ} (c : ∀ b, Fin (m b) → ℂ) :
-    (Σ b, Fin (m b)) → ℂ
-  | ⟨b, i⟩ => c b i
-
-/-- Apply a constant row change to coefficient sequences indexed by an arbitrary finite type. -/
-@[expose]
-public def transformCoefficientsOn {ι : Type*} [Fintype ι]
-    (U : Matrix ι ι ℂ) (a : ι → ℤ → ℂ) : ι → ℤ → ℂ :=
-  fun i k => ∑ j, U i j * a j k
-
 /-- Transport an assembled block row change back to the original `Fin n` indexing. -/
 @[expose]
 public def reindexBlockRowChange {β : Type*} [DecidableEq β] {m : β → ℕ} {n : ℕ}
     (e : Fin n ≃ (Σ b, Fin (m b)))
     (U : ∀ b, Matrix (Fin (m b)) (Fin (m b)) ℂ) : Matrix (Fin n) (Fin n) ℂ :=
-  Matrix.reindex e.symm e.symm (blockRowChange m U)
+  Matrix.reindex e.symm e.symm (Matrix.blockDiagonal' U)
 
 /-- The reindexed row change has no entries between distinct equal-shift blocks. -/
 theorem reindexBlockRowChange_apply_of_fst_ne {β : Type*} [DecidableEq β]
@@ -59,7 +35,7 @@ theorem reindexBlockRowChange_apply_of_fst_ne {β : Type*} [DecidableEq β]
     (hij : (e i).1 ≠ (e j).1) :
     reindexBlockRowChange e U i j = 0 := by
   rw [reindexBlockRowChange, Matrix.reindex_apply]
-  simp [blockRowChange, Matrix.blockDiagonal'_apply, hij]
+  simp [Matrix.blockDiagonal'_apply, hij]
 
 /-- Coefficient transformation is unchanged when both the matrix and coefficient family are
 transported back along the original indexing equivalence. -/
@@ -68,24 +44,13 @@ theorem transformCoefficients_reindexBlockRowChange {β : Type*} [Fintype β] [D
     (U : ∀ b, Matrix (Fin (m b)) (Fin (m b)) ℂ)
     (a : (Σ b, Fin (m b)) → ℤ → ℂ) (i : Fin n) (k : ℤ) :
     transformCoefficients (reindexBlockRowChange e U) (fun j => a (e j)) i k =
-      transformCoefficientsOn (blockRowChange m U) a (e i) k := by
+      transformCoefficients (Matrix.blockDiagonal' U) a (e i) k := by
   classical
-  unfold transformCoefficients transformCoefficientsOn reindexBlockRowChange
+  unfold transformCoefficients reindexBlockRowChange
   simp only [Matrix.reindex_apply]
-  change (∑ j : Fin n, blockRowChange m U (e i) (e j) * a (e j) k) =
-    ∑ x, blockRowChange m U (e i) x * a x k
-  exact e.sum_comp (fun x => blockRowChange m U (e i) x * a x k)
-
-/-- A block-diagonal matrix is invertible when every diagonal block is invertible. -/
-theorem blockRowChange_det_ne_zero {β : Type*} [Fintype β] [DecidableEq β]
-    (m : β → ℕ) (U : ∀ b, Matrix (Fin (m b)) (Fin (m b)) ℂ)
-    (hU : ∀ b, (U b).det ≠ 0) : (blockRowChange m U).det ≠ 0 := by
-  have hpi : IsUnit U := Pi.isUnit_iff.mpr fun b =>
-    (Matrix.isUnit_iff_isUnit_det (U b)).mpr (isUnit_iff_ne_zero.mpr (hU b))
-  have hblock : IsUnit (blockRowChange m U) :=
-    hpi.map (Matrix.blockDiagonal'RingHom
-      (o := β) (α := ℂ) (m' := fun b => Fin (m b)))
-  exact (Matrix.isUnit_iff_isUnit_det _).mp hblock |>.ne_zero
+  change (∑ j : Fin n, Matrix.blockDiagonal' U (e i) (e j) * a (e j) k) =
+    ∑ x, Matrix.blockDiagonal' U (e i) x * a x k
+  exact e.sum_comp (fun x => Matrix.blockDiagonal' U (e i) x * a x k)
 
 /-- Reindexing the assembled row change preserves its nonzero determinant. -/
 theorem reindexBlockRowChange_det_ne_zero {β : Type*} [Finite β] [DecidableEq β]
@@ -93,21 +58,21 @@ theorem reindexBlockRowChange_det_ne_zero {β : Type*} [Finite β] [DecidableEq 
     (U : ∀ b, Matrix (Fin (m b)) (Fin (m b)) ℂ)
     (hU : ∀ b, (U b).det ≠ 0) : (reindexBlockRowChange e U).det ≠ 0 := by
   let : Fintype β := Fintype.ofFinite β
-  rw [reindexBlockRowChange, Matrix.det_reindex_self]
-  exact blockRowChange_det_ne_zero m U hU
+  rw [reindexBlockRowChange, Matrix.det_reindex_self, Matrix.det_blockDiagonal']
+  exact Finset.prod_ne_zero_iff.mpr fun b _ ↦ hU b
 
 /-- Applying the assembled block-diagonal row change to a coefficient family agrees with
 applying the corresponding row change inside its own equal-shift block. -/
 theorem transformCoefficients_blockRowChange {β : Type*} [Fintype β] [DecidableEq β]
     (m : β → ℕ) (U : ∀ b, Matrix (Fin (m b)) (Fin (m b)) ℂ)
     (a : (Σ b, Fin (m b)) → ℤ → ℂ) (b : β) (i : Fin (m b)) (k : ℤ) :
-    transformCoefficientsOn (blockRowChange m U) a ⟨b, i⟩ k =
+    transformCoefficients (Matrix.blockDiagonal' U) a ⟨b, i⟩ k =
       transformCoefficients (U b) (fun j => a ⟨b, j⟩) i k := by
   classical
-  simp only [transformCoefficientsOn, transformCoefficients, ← Finset.univ_sigma_univ,
+  simp only [transformCoefficients, Matrix.mul_apply, ← Finset.univ_sigma_univ,
     Finset.sum_sigma]
   rw [Fintype.sum_eq_single b]
-  · simp [blockRowChange]
+  · simp
   · intro d hdb
     apply Finset.sum_eq_zero
     intro j _
@@ -167,34 +132,36 @@ theorem assemble_equalShift_echelon_blocks {β : Type*} [Fintype β] [DecidableE
       transformCoefficients (U b) (fun j => a ⟨b, j⟩) i k = 0)
     (hdiff : ∀ b d, b ≠ d →
       shift b - shift d ∉ Set.range (fun z : ℤ => (z : ℂ))) :
-    (blockRowChange m U).det ≠ 0 ∧
-      (∀ x, blockRowScalar c x =
-        transformCoefficientsOn (blockRowChange m U) a x (blockPivotOrder p x)) ∧
-      (∀ x, blockRowScalar c x ≠ 0) ∧
-      (∀ x k, k < blockPivotOrder p x →
-        transformCoefficientsOn (blockRowChange m U) a x k = 0) ∧
+    (Matrix.blockDiagonal' U).det ≠ 0 ∧
+      (∀ x, Sigma.uncurry c x =
+        transformCoefficients (Matrix.blockDiagonal' U) a x (Sigma.uncurry p x)) ∧
+      (∀ x, Sigma.uncurry c x ≠ 0) ∧
+      (∀ x k, k < Sigma.uncurry p x →
+        transformCoefficients (Matrix.blockDiagonal' U) a x k = 0) ∧
       Function.Injective (fun x : Σ b, Fin (m b) =>
-        (blockPivotOrder p x : ℂ) + shift x.1) := by
+        (Sigma.uncurry p x : ℂ) + shift x.1) := by
   classical
   have hshift : Function.Injective shift := by
     intro b d hbd
     by_contra hne
     apply hdiff b d hne
     exact ⟨0, by simp [hbd]⟩
-  refine ⟨blockRowChange_det_ne_zero m U hU, ?_, ?_, ?_, ?_⟩
+  refine ⟨?_, ?_, ?_, ?_, ?_⟩
+  · rw [Matrix.det_blockDiagonal']
+    exact Finset.prod_ne_zero_iff.mpr fun b _ ↦ hU b
   · rintro ⟨b, i⟩
-    rw [blockRowScalar, blockPivotOrder, transformCoefficients_blockRowChange]
+    rw [transformCoefficients_blockRowChange]
     exact hc b i
   · rintro ⟨b, i⟩
     exact hc0 b i
   · rintro ⟨b, i⟩ k hk
     rw [transformCoefficients_blockRowChange]
     exact hzero b i k hk
-  · apply shiftedOrder_injective (blockPivotOrder p) (fun x => shift x.1)
+  · apply shiftedOrder_injective (Sigma.uncurry p) (fun x => shift x.1)
     · rintro ⟨b, i⟩ ⟨d, j⟩ hs horder
       have hbd : b = d := hshift hs
       subst d
-      have hij : i = j := (hp b).injective (by simpa [blockPivotOrder] using horder)
+      have hij : i = j := (hp b).injective (by simpa [Sigma.uncurry] using horder)
       subst j
       rfl
     · rintro ⟨b, i⟩ ⟨d, j⟩ hs
@@ -216,14 +183,14 @@ theorem exists_equalShift_echelon_blocks {β : Type*} [Fintype β] [DecidableEq 
       (c : ∀ b, Fin (m b) → ℂ),
       (∀ b, StrictMono (p b)) ∧
       (∀ b i, lower b ≤ p b i ∧ p b i ≤ upper b) ∧
-      (blockRowChange m U).det ≠ 0 ∧
-      (∀ x, blockRowScalar c x =
-        transformCoefficientsOn (blockRowChange m U) a x (blockPivotOrder p x)) ∧
-      (∀ x, blockRowScalar c x ≠ 0) ∧
-      (∀ x k, k < blockPivotOrder p x →
-        transformCoefficientsOn (blockRowChange m U) a x k = 0) ∧
+      (Matrix.blockDiagonal' U).det ≠ 0 ∧
+      (∀ x, Sigma.uncurry c x =
+        transformCoefficients (Matrix.blockDiagonal' U) a x (Sigma.uncurry p x)) ∧
+      (∀ x, Sigma.uncurry c x ≠ 0) ∧
+      (∀ x k, k < Sigma.uncurry p x →
+        transformCoefficients (Matrix.blockDiagonal' U) a x k = 0) ∧
       Function.Injective (fun x : Σ b, Fin (m b) =>
-        (blockPivotOrder p x : ℂ) + shift x.1) := by
+        (Sigma.uncurry p x : ℂ) + shift x.1) := by
   classical
   have hblocks : ∀ b, ∃ (p : Fin (m b) → ℤ)
       (U : Matrix (Fin (m b)) (Fin (m b)) ℂ) (c : Fin (m b) → ℂ),
@@ -271,26 +238,26 @@ theorem exists_reindexed_equalShift_echelon {β : Type*} [Finite β]
   obtain ⟨p, Ub, c, _hp, hpwin, hU, hclead, hc, hzero, hinj⟩ :=
     exists_equalShift_echelon_blocks m aσ shift lower upper hbelowσ hwindowσ
       hdiff
-  refine ⟨fun i => blockPivotOrder p (e i), reindexBlockRowChange e Ub,
-    fun i => blockRowScalar c (e i), ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  refine ⟨fun i => Sigma.uncurry p (e i), reindexBlockRowChange e Ub,
+    fun i => Sigma.uncurry c (e i), ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · intro i
     exact hpwin (e i).1 (e i).2
   · rw [reindexBlockRowChange, Matrix.det_reindex_self]
     exact hU
   · intro i
     rw [show transformCoefficients (reindexBlockRowChange e Ub) a i
-        (blockPivotOrder p (e i)) =
-        transformCoefficientsOn (blockRowChange m Ub) aσ (e i)
-          (blockPivotOrder p (e i)) by
+        (Sigma.uncurry p (e i)) =
+        transformCoefficients (Matrix.blockDiagonal' Ub) aσ (e i)
+          (Sigma.uncurry p (e i)) by
       simpa [aσ] using
         transformCoefficients_reindexBlockRowChange e Ub aσ i
-          (blockPivotOrder p (e i))]
+          (Sigma.uncurry p (e i))]
     simpa [aσ] using hclead (e i)
   · intro i
     exact hc (e i)
   · intro i k hk
     rw [show transformCoefficients (reindexBlockRowChange e Ub) a i k =
-        transformCoefficientsOn (blockRowChange m Ub) aσ (e i) k by
+        transformCoefficients (Matrix.blockDiagonal' Ub) aσ (e i) k by
       simpa [aσ] using transformCoefficients_reindexBlockRowChange e Ub aσ i k]
     simpa [aσ] using hzero (e i) k hk
   · intro i j hij

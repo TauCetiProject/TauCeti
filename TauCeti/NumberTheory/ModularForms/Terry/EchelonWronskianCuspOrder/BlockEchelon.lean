@@ -9,7 +9,8 @@ public import Mathlib.NumberTheory.ModularForms.Derivative
 public import Mathlib.Data.Finset.Max
 public import Mathlib.LinearAlgebra.Dual.Lemmas
 public import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
-public import Mathlib.RingTheory.Artinian.Module
+public import Mathlib.LinearAlgebra.Matrix.ToLin
+public import TauCeti.LinearAlgebra.Matrix.Determinant.SeparatingRows
 
 /-!
 # Finite coefficient windows
@@ -68,48 +69,22 @@ theorem exists_greedy_ordered_spanning {K V ι : Type*} [Field K] [AddCommGroup 
             intro j hj
             exact ⟨by simp [hj.1], hj.2⟩
 
-/-- A linear functional in the span of functionals vanishing at `x` also vanishes at `x`. -/
-lemma _root_.LinearMap.apply_eq_zero_of_mem_span
-    {K V : Type*} [Field K] [AddCommGroup V] [Module K V]
-    (S : Set (V →ₗ[K] K)) (f : V →ₗ[K] K) (x : V) (hf : f ∈ Submodule.span K S)
-    (hS : ∀ g ∈ S, g x = 0) : f x = 0 := by
-  let ev : (V →ₗ[K] K) →ₗ[K] K :=
-    { toFun := fun g ↦ g x
-      map_add' := fun g h ↦ by simp
-      map_smul' := fun c g ↦ by simp }
-  have hle : Submodule.span K S ≤ LinearMap.ker ev := by
-    apply Submodule.span_le.mpr
-    intro g hg
-    exact LinearMap.mem_ker.mpr (hS g hg)
-  exact LinearMap.mem_ker.mp (hle hf)
-
 /-- Evaluation of a linear combination of a finite family of coefficient sequences. -/
 @[expose]
 public def coefficientEval {n : ℕ} {ι : Type*} (a : Fin n → ι → ℂ) (k : ι) :
-    (Fin n → ℂ) →ₗ[ℂ] ℂ where
-  toFun x := ∑ i, x i * a i k
-  map_add' x y := by simp only [Pi.add_apply, add_mul, sum_add_distrib]
-  map_smul' c x := by
-    simp only [Pi.smul_apply, smul_eq_mul, RingHom.id_apply, Finset.mul_sum]
-    apply Finset.sum_congr rfl
-    intro i _hi
-    ring
+    (Fin n → ℂ) →ₗ[ℂ] ℂ :=
+  (dotProductBilin ℂ ℂ).flip (fun i ↦ a i k)
 
 /-- Simultaneous coefficient evaluation on the integer interval `[b, N]`. -/
 def coefficientWindowEval {n : ℕ} (a : Fin n → ℤ → ℂ) (b N : ℤ) :
-    (Fin n → ℂ) →ₗ[ℂ] (↥(Icc b N) → ℂ) where
-  toFun x k := coefficientEval a k x
-  map_add' x y := by
-    funext k
-    exact (coefficientEval a k).map_add x y
-  map_smul' c x := by
-    funext k
-    exact (coefficientEval a k).map_smul c x
+    (Fin n → ℂ) →ₗ[ℂ] (↥(Icc b N) → ℂ) :=
+  Matrix.vecMulLinear (Matrix.of fun i k ↦ a i k)
 
 @[simp]
 theorem coefficientEval_apply {n : ℕ} {ι : Type*} (a : Fin n → ι → ℂ)
     (k : ι) (x : Fin n → ℂ) :
-    coefficientEval a k x = ∑ i, x i * a i k := rfl
+    coefficientEval a k x = ∑ i, x i * a i k := by
+  simp [coefficientEval, dotProductBilin, dotProduct]
 
 /-- The square coefficient minor at a selected family of positions. -/
 @[expose]
@@ -118,8 +93,9 @@ public def coefficientMinor {n : ℕ} {ι : Type*} (a : Fin n → ι → ℂ) (p
 
 /-- Apply a constant row-change matrix to a family of coefficient sequences. -/
 @[expose]
-public def transformCoefficients {n : ℕ} {ι : Type*} (U : Matrix (Fin n) (Fin n) ℂ)
-    (a : Fin n → ι → ℂ) : Fin n → ι → ℂ := fun i k ↦ ∑ j, U i j * a j k
+public def transformCoefficients {κ ι : Type*} [Fintype κ] (U : Matrix κ κ ℂ)
+    (a : κ → ι → ℂ) : κ → ι → ℂ :=
+  U * Matrix.of a
 
 /-- Identity of a selected coefficient minor forces the selected positions to be distinct. -/
 lemma coefficientMinor_eq_one_injective {n : ℕ} {ι : Type*} (a : Fin n → ι → ℂ)
@@ -139,7 +115,8 @@ lemma dualBasis_equivFun_coefficientEval {n : ℕ} {ι : Type*} (a : Fin n → �
     (Pi.basisFun ℂ (Fin n)).dualBasis.equivFun (coefficientEval a k) = fun i ↦ a i k := by
   ext i
   rw [Module.Basis.dualBasis_equivFun]
-  simp [coefficientEval, Pi.single_apply, eq_comm]
+  rw [coefficientEval_apply]
+  simp [Pi.single_apply]
 
 /-- Coefficient uniqueness on all indices is detected on a finite set of indices. -/
 theorem exists_finite_separating_coefficients {n : ℕ} {ι : Type*} (a : Fin n → ι → ℂ)
@@ -147,33 +124,23 @@ theorem exists_finite_separating_coefficients {n : ℕ} {ι : Type*} (a : Fin n 
     ∃ s : Finset ι, ∀ x : Fin n → ℂ,
       (∀ k ∈ s, coefficientEval a k x = 0) → x = 0 := by
   classical
-  let S : Set (Submodule ℂ (Fin n → ℂ)) :=
-    {K | ∃ s : Finset ι, K = ⨅ k ∈ s, LinearMap.ker (coefficientEval a k)}
-  have hS : S.Nonempty := by
-    refine ⟨⊤, ∅, ?_⟩
-    simp
-  obtain ⟨K, ⟨s, rfl⟩, hminimal⟩ := IsArtinian.set_has_minimal S hS
-  refine ⟨s, fun x hx ↦ hsep x fun k ↦ ?_⟩
-  let K : Submodule ℂ (Fin n → ℂ) :=
-    ⨅ j ∈ s, LinearMap.ker (coefficientEval a j)
-  have hxK : x ∈ K := by
-    simp only [K, Submodule.mem_iInf, LinearMap.mem_ker]
-    exact hx
-  have hnew : K ⊓ LinearMap.ker (coefficientEval a k) ∈ S := by
-    refine ⟨insert k s, ?_⟩
-    ext y
-    simp only [Submodule.mem_inf, K, Submodule.mem_iInf, LinearMap.mem_ker,
-      Finset.mem_insert]
-    constructor
-    · rintro ⟨hy, hyk⟩ j (rfl | hjs)
-      · exact hyk
-      · exact hy j hjs
-    · intro hy
-      exact ⟨fun j hjs ↦ hy j (Or.inr hjs), hy k (Or.inl rfl)⟩
-  have heq : K ⊓ LinearMap.ker (coefficientEval a k) = K :=
-    eq_of_le_of_not_lt inf_le_left (hminimal _ hnew)
-  have : x ∈ LinearMap.ker (coefficientEval a k) := (heq.symm ▸ hxK).2
-  exact this
+  let X : Set (Fin n → ℂ) := Set.range fun k i ↦ a i k
+  have hsepX : ∀ x : Fin n → ℂ, (∀ y ∈ X, x ⬝ᵥ y = 0) → x = 0 := by
+    intro x hx
+    apply hsep x
+    intro k
+    simpa [X, coefficientEval_apply, dotProduct] using hx _ ⟨k, rfl⟩
+  obtain ⟨M, hM, hrows⟩ :=
+    (Matrix.exists_det_ne_zero_iff X).mpr hsepX
+  choose p hp using hrows
+  refine ⟨univ.image p, fun x hx ↦ ?_⟩
+  let Y : Set (Fin n → ℂ) := Set.range M
+  have hselected := (Matrix.exists_det_ne_zero_iff Y).mp
+    ⟨M, hM, fun i ↦ ⟨i, rfl⟩⟩
+  apply hselected x
+  rintro _ ⟨i, rfl⟩
+  rw [← hp i]
+  simpa [coefficientEval_apply, dotProduct] using hx (p i) (mem_image.mpr ⟨i, mem_univ i, rfl⟩)
 
 /-- Coefficient uniqueness says precisely that the coefficient evaluations span the whole dual
 of the row space. -/
@@ -190,30 +157,6 @@ theorem span_range_coefficientEval_eq_top {n : ℕ} {ι : Type*} (a : Fin n → 
     exact LinearMap.mem_ker.mp (hxker k)
   rw [hsep x hxk]
   exact K.map_zero
-
-/-- From coefficient uniqueness one can select exactly `n` actual coefficient positions whose
-evaluations form a linearly independent family in the dual row space. -/
-theorem exists_coefficientEval_linearIndependent {n : ℕ} {ι : Type*} (a : Fin n → ι → ℂ)
-    (hsep : ∀ x : Fin n → ℂ, (∀ k, coefficientEval a k x = 0) → x = 0) :
-    ∃ p : Fin n → ι, LinearIndependent ℂ (fun i ↦ coefficientEval a (p i)) := by
-  classical
-  let S : Submodule ℂ ((Fin n → ℂ) →ₗ[ℂ] ℂ) :=
-    Submodule.span ℂ (Set.range (coefficientEval a))
-  have hS : S = ⊤ := span_range_coefficientEval_eq_top a hsep
-  obtain ⟨f, hfmem, _hfspan, hfli⟩ :=
-    Submodule.exists_fun_fin_finrank_span_eq ℂ (Set.range (coefficientEval a))
-  have hdim : Module.finrank ℂ S = n := by
-    rw [hS]
-    simp
-  let e : Fin n → Fin (Module.finrank ℂ S) := Fin.cast hdim.symm
-  have hfmem' : ∀ i : Fin n, f (e i) ∈ Set.range (coefficientEval a) := fun i ↦ hfmem (e i)
-  choose p hp using hfmem'
-  refine ⟨p, ?_⟩
-  have heq : (fun i ↦ coefficientEval a (p i)) = f ∘ e := by
-    funext i
-    exact hp i
-  rw [heq]
-  exact hfli.comp e (Fin.cast_injective hdim.symm)
 
 /-- Linearly independent coefficient evaluations give an invertible coefficient minor. -/
 theorem coefficientMinor_det_ne_zero_of_linearIndependent {n : ℕ} {ι : Type*}
@@ -232,25 +175,17 @@ theorem coefficientMinor_det_ne_zero_of_linearIndependent {n : ℕ} {ι : Type*}
   rw [heq] at hmap
   exact hmap
 
-/-- Hence some actual `n × n` coefficient minor is invertible. -/
-theorem exists_coefficientMinor_det_ne_zero {n : ℕ} {ι : Type*} (a : Fin n → ι → ℂ)
-    (hsep : ∀ x : Fin n → ℂ, (∀ k, coefficientEval a k x = 0) → x = 0) :
-    ∃ p : Fin n → ι, (coefficientMinor a p).det ≠ 0 := by
-  obtain ⟨p, hp⟩ := exists_coefficientEval_linearIndependent a hsep
-  exact ⟨p, coefficientMinor_det_ne_zero_of_linearIndependent a p hp⟩
-
-/-- A selected invertible minor gives an explicit invertible constant row change whose transformed
-coefficient minor is the identity. -/
-theorem exists_normalized_coefficientMinor {n : ℕ} {ι : Type*} (a : Fin n → ι → ℂ)
-    (hsep : ∀ x : Fin n → ℂ, (∀ k, coefficientEval a k x = 0) → x = 0) :
-    ∃ (p : Fin n → ι) (U : Matrix (Fin n) (Fin n) ℂ),
+/-- An invertible supplied coefficient minor determines the row change which normalizes that
+minor to the identity. -/
+theorem exists_normalizing_rowChange {n : ℕ} {ι : Type*} (a : Fin n → ι → ℂ)
+    (p : Fin n → ι) (hp : (coefficientMinor a p).det ≠ 0) :
+    ∃ U : Matrix (Fin n) (Fin n) ℂ,
       U.det ≠ 0 ∧ coefficientMinor (transformCoefficients U a) p = 1 := by
   classical
-  obtain ⟨p, hp⟩ := exists_coefficientMinor_det_ne_zero a hsep
   let M := coefficientMinor a p
   let U := (M⁻¹).transpose
   have hunit : IsUnit M.det := isUnit_iff_ne_zero.mpr hp
-  refine ⟨p, U, ?_, ?_⟩
+  refine ⟨U, ?_, ?_⟩
   · change (M⁻¹).transpose.det ≠ 0
     rw [Matrix.det_transpose]
     exact isUnit_iff_ne_zero.mp (M.isUnit_nonsing_inv_det hunit)
@@ -270,25 +205,11 @@ theorem exists_integer_separating_window {n : ℕ} (a : Fin n → ℤ → ℂ) (
       (∀ k, b ≤ k → k ≤ N → coefficientEval a k x = 0) → x = 0 := by
   classical
   obtain ⟨s, hs⟩ := exists_finite_separating_coefficients a hsep
-  have hfinite : ∀ t : Finset ℤ, ∃ N₀ : ℤ, ∀ k ∈ t, k ≤ N₀ := by
-    intro t
-    induction t using Finset.induction_on with
-    | empty =>
-        exact ⟨b, by simp⟩
-    | @insert k t hk ih =>
-        obtain ⟨N₀, hN₀⟩ := ih
-        refine ⟨max k N₀, ?_⟩
-        intro j hj
-        rw [Finset.mem_insert] at hj
-        rcases hj with rfl | hj
-        · exact le_max_left _ _
-        · exact (hN₀ j hj).trans (le_max_right _ _)
-  have hbounded : ∃ N₀ : ℤ, ∀ k ∈ s, k ≤ N₀ := hfinite s
-  obtain ⟨N₀, hN₀⟩ := hbounded
+  obtain ⟨N₀, hN₀⟩ := s.bddAbove
   refine ⟨max b N₀, le_max_left _ _, fun x hx ↦ hs x fun k hk ↦ ?_⟩
   by_cases hbk : b ≤ k
-  · exact hx k hbk ((hN₀ k hk).trans (le_max_right _ _))
-  · rw [show coefficientEval a k x = ∑ i, x i * a i k by rfl]
+  · exact hx k hbk ((hN₀ hk).trans (le_max_right _ _))
+  · rw [coefficientEval_apply]
     apply Finset.sum_eq_zero
     intro i _hi
     rw [hbelow i k (lt_of_not_ge hbk)]
@@ -309,10 +230,22 @@ theorem exists_normalized_integer_window {n : ℕ} (a : Fin n → ℤ → ℂ) (
     apply hwindow x
     intro k hbk hkN
     exact hx ⟨k, mem_Icc.mpr ⟨hbk, hkN⟩⟩
-  obtain ⟨p, U, hU, hp⟩ := exists_normalized_coefficientMinor aw hsepw
+  let X : Set (Fin n → ℂ) := Set.range fun k i ↦ aw i k
+  have hsepX : ∀ x : Fin n → ℂ, (∀ y ∈ X, x ⬝ᵥ y = 0) → x = 0 := by
+    intro x hx
+    apply hsepw x
+    intro k
+    simpa [X, coefficientEval_apply, dotProduct] using hx _ ⟨k, rfl⟩
+  obtain ⟨M, hM, hrows⟩ := Matrix.exists_det_ne_zero_of_forall_dotProduct_eq_zero X hsepX
+  choose p hp using hrows
+  have hMp : M = coefficientMinor aw p := by
+    ext i j
+    simpa [coefficientMinor] using (congrFun (hp i) j).symm
+  rw [hMp] at hM
+  obtain ⟨U, hU, hminor⟩ := exists_normalizing_rowChange aw p hM
   refine ⟨fun i ↦ p i, U, fun i ↦ mem_Icc.mp (p i).property, hU, ?_⟩
   change coefficientMinor (transformCoefficients U aw) p = 1
-  exact hp
+  exact hminor
 
 /-- A separating integer window contains an ordered greedy basis of coefficient evaluations.
 Every evaluation at `k` is spanned by the chosen evaluations at positions no later than `k`. -/
@@ -415,19 +348,10 @@ theorem exists_strictMono_normalized_integer_window {n : ℕ} (a : Fin n → ℤ
   let aw : Fin n → ↥(Icc b N) → ℂ := fun i k ↦ a i k
   obtain ⟨p, hpmono, hpli, hprefix⟩ :=
     exists_strictMono_coefficientEval_basis a b N hwindow
-  let M := coefficientMinor aw p
-  let U := (M⁻¹).transpose
-  have hM : M.det ≠ 0 := coefficientMinor_det_ne_zero_of_linearIndependent aw p hpli
-  have hunit : IsUnit M.det := isUnit_iff_ne_zero.mpr hM
-  refine ⟨p, U, hpmono, ?_, ?_, hprefix⟩
-  · change (M⁻¹).transpose.det ≠ 0
-    rw [Matrix.det_transpose]
-    exact isUnit_iff_ne_zero.mp (M.isUnit_nonsing_inv_det hunit)
-  · change coefficientMinor (transformCoefficients (M⁻¹).transpose aw) p = 1
-    have hmul := M.mul_nonsing_inv hunit
-    ext i j
-    have hij := congrArg (fun A : Matrix (Fin n) (Fin n) ℂ ↦ A i j) hmul
-    simpa [M, coefficientMinor, transformCoefficients, Matrix.mul_apply, mul_comm] using hij
+  have hM : (coefficientMinor aw p).det ≠ 0 :=
+    coefficientMinor_det_ne_zero_of_linearIndependent aw p hpli
+  obtain ⟨U, hU, hminor⟩ := exists_normalizing_rowChange aw p hM
+  exact ⟨p, U, hpmono, hU, hminor, hprefix⟩
 
 /-- Exact coefficient echelon form: an invertible constant row change produces strictly increasing
 integer pivots, identity pivot coefficients, and zero coefficients before each row's pivot. -/
@@ -450,27 +374,30 @@ theorem exists_exact_coefficient_echelon {n : ℕ} (a : Fin n → ℤ → ℂ) (
     exact hminor
   · intro i k hki
     by_cases hkb : k < b
-    · apply Finset.sum_eq_zero
-      intro j _hj
-      rw [hbelow j k hkb]
-      simp
+    · simp [transformCoefficients, Matrix.mul_apply, hbelow _ k hkb]
     · have hbk : b ≤ k := le_of_not_gt hkb
       have hkN : k ≤ N := (le_of_lt hki).trans (mem_Icc.mp (p i).property).2
       let kw : ↥(Icc b N) := ⟨k, mem_Icc.mpr ⟨hbk, hkN⟩⟩
       let x : Fin n → ℂ := fun j ↦ U i j
-      have hz : coefficientEval aw kw x = 0 :=
-        LinearMap.apply_eq_zero_of_mem_span _ _ _ (hprefix kw) (by
-          intro g hg
-          rcases hg with ⟨j, hj, rfl⟩
-          have hji : j ≠ i := by
-            intro hji
-            subst j
-            exact (not_lt_of_ge hj) hki
-          have hent := congrArg (fun A : Matrix (Fin n) (Fin n) ℂ ↦ A j i) hminor
-          have hzero : transformCoefficients U aw i (p j) = 0 := by
-            simpa [coefficientMinor, hji] using hent
-          simpa [coefficientEval, transformCoefficients, x] using hzero)
-      simpa [coefficientEval, transformCoefficients, aw, kw, x] using hz
+      have hz : coefficientEval aw kw x = 0 := by
+        have heval := LinearMap.eqOn_span
+          (f := Module.Dual.eval ℂ (Fin n → ℂ) x) (g := 0) (s :=
+            (fun i ↦ coefficientEval aw (p i)) '' {i | p i ≤ kw}) (by
+              intro g hg
+              rcases hg with ⟨j, hj, rfl⟩
+              have hji : j ≠ i := by
+                intro hji
+                subst j
+                exact (not_lt_of_ge hj) hki
+              have hent := congrArg (fun A : Matrix (Fin n) (Fin n) ℂ ↦ A j i) hminor
+              have hzero : transformCoefficients U aw i (p j) = 0 := by
+                simpa [coefficientMinor, hji] using hent
+              simpa [Module.Dual.eval_apply, coefficientEval, dotProductBilin, dotProduct,
+                transformCoefficients, Matrix.mul_apply, x]
+                using hzero) (hprefix kw)
+        simpa [Module.Dual.eval_apply] using heval
+      simpa [coefficientEval, dotProductBilin, dotProduct, transformCoefficients,
+        Matrix.mul_apply, aw, kw, x] using hz
 
 /-- The exact echelon construction also supplies its leading scalars.  In the normalized basis
 they are all `1`, hence in particular nonzero; no determinant-leading-coefficient hypothesis is
@@ -515,7 +442,9 @@ theorem coefficientWindowEval_injective {n : ℕ} (a : Fin n → ℤ → ℂ) (b
   apply hwindow x
   intro k hbk hkN
   have hk := congrFun hx (⟨k, mem_Icc.mpr ⟨hbk, hkN⟩⟩ : ↥(Icc b N))
-  exact hk
+  rw [coefficientEval_apply]
+  simpa only [coefficientWindowEval, Matrix.vecMulLinear_apply,
+    Matrix.vecMul_apply_eq_sum, Matrix.of_apply, LinearMap.zero_apply, Pi.zero_apply] using hk
 
 /-- Consequently, the coefficient matrix on the separating interval has full row rank. -/
 theorem finrank_coefficientWindowEval_range {n : ℕ} (a : Fin n → ℤ → ℂ) (b N : ℤ)

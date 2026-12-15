@@ -90,27 +90,30 @@ theorem order_ofPowerSeries_eq_zero (P : PowerSeries ℂ)
     rw [PowerSeries.coeff_coe]
     simp [hj]
 
+/-- Multiplying a power series with nonzero constant coefficient by a Laurent monomial shifts
+its exact order by the exponent of that monomial. -/
+theorem order_single_mul_ofPowerSeries (m : ℤ) (P : PowerSeries ℂ)
+    (hconst : P.constantCoeff ≠ 0) :
+    (HahnSeries.single m 1 * HahnSeries.ofPowerSeries ℤ ℂ P).order = m := by
+  have hcoe : HahnSeries.ofPowerSeries ℤ ℂ P ≠ 0 := by
+    intro hzero
+    apply hconst
+    have : P = 0 := by
+      apply HahnSeries.ofPowerSeries_injective (R := ℂ) (Γ := ℤ)
+      simpa using hzero
+    rw [this]
+    simp
+  rw [HahnSeries.order_single_mul_of_isRegular isRegular_one hcoe,
+    order_ofPowerSeries_eq_zero P hconst, add_zero]
+
 /-- If the determinant of the normalized power-series matrix has nonzero constant term, then
 the shifted Laurent determinant has exactly the sum of the integral row orders. -/
 theorem order_det_shiftedLaurentMatrix {n : ℕ} (nu : Fin n → ℤ)
     (B : Matrix (Fin n) (Fin n) (PowerSeries ℂ))
     (hconst : B.det.constantCoeff ≠ 0) :
     (shiftedLaurentMatrix nu B).det.order = ∑ i, nu i := by
-  have hdet : B.det ≠ 0 := by
-    intro hzero
-    apply hconst
-    rw [hzero]
-    simp
-  have hcoe : HahnSeries.ofPowerSeries ℤ ℂ B.det ≠ 0 := by
-    intro hzero
-    apply hdet
-    apply HahnSeries.ofPowerSeries_injective (R := ℂ) (Γ := ℤ)
-    simpa using hzero
   rw [det_shiftedLaurentMatrix]
-  rw [HahnSeries.order_mul_of_ne_zero]
-  · rw [HahnSeries.order_single one_ne_zero,
-      order_ofPowerSeries_eq_zero B.det hconst, add_zero]
-  · exact mul_ne_zero (by simp) (HahnSeries.leadingCoeff_ne_zero.mpr hcoe)
+  exact order_single_mul_ofPowerSeries _ _ hconst
 
 /-- The coefficient at the sum of the row shifts is the constant determinant of the normalized
 power-series matrix. -/
@@ -121,13 +124,6 @@ theorem coeff_sum_det_shiftedLaurentMatrix {n : ℕ} (nu : Fin n → ℤ)
   change ((B.det : LaurentSeries ℂ).coeff 0) = B.det.constantCoeff
   rw [PowerSeries.coeff_coe]
   simp [PowerSeries.coeff_zero_eq_constantCoeff_apply]
-
-/-- The constant term of a power-series determinant is the determinant of the entrywise constant
-terms. -/
-theorem constantCoeff_det {n : ℕ} (B : Matrix (Fin n) (Fin n) (PowerSeries ℂ)) :
-    B.det.constantCoeff =
-      (Matrix.of fun i j ↦ (B i j).constantCoeff).det := by
-  exact PowerSeries.constantCoeff.map_det B
 
 /-- Exact order and exact leading coefficient after the analytic/recurrence layer identifies the
 entrywise constants with the changing-weight Serre leading matrix.  Nonvanishing is derived from
@@ -142,17 +138,17 @@ theorem exact_det_shiftedLaurentMatrix_of_serreLeading {n : ℕ} (nu : Fin n →
       (shiftedLaurentMatrix nu B).det.coeff (∑ i, nu i) =
         width⁻¹ ^ n.choose 2 * (∏ i, c i) *
           ∏ i, ∏ j ∈ Finset.Ioi i, (alpha j - alpha i) := by
-  have hmatrix : (Matrix.of fun i j ↦ (B i j).constantCoeff) =
+  have hmatrix : PowerSeries.constantCoeff.mapMatrix B =
       serreLeadingMatrix n width weight alpha c := by
     ext i j
     rw [serreLeadingMatrix_apply]
     exact hleading i j
   have hconst : B.det.constantCoeff ≠ 0 := by
-    rw [constantCoeff_det, hmatrix]
+    rw [PowerSeries.constantCoeff.map_det B, hmatrix]
     exact det_serreLeadingMatrix_ne_zero n hwidth halpha hc
   constructor
   · exact order_det_shiftedLaurentMatrix nu B hconst
-  · rw [coeff_sum_det_shiftedLaurentMatrix, constantCoeff_det, hmatrix,
+  · rw [coeff_sum_det_shiftedLaurentMatrix, PowerSeries.constantCoeff.map_det B, hmatrix,
       det_serreLeadingMatrix_exact]
 
 end TauCeti.EchelonWronskian
