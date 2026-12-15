@@ -171,7 +171,7 @@ theorem coeffToeplitzRingHom_C [Semiring R] (n : ℕ) (a : R) :
     Matrix.diagonal_apply, Fin.le_def, Fin.ext_iff]
   split_ifs <;> first | rfl | (exfalso; omega)
 
-/-- The Toeplitz matrix `T` of a constant `γ` with `star γ * γ = 1` is unitary:
+/-- The Toeplitz matrix `T` of a constant `γ` with `star γ * γ = 1` is an isometry:
 `1 - Tᴴ * T = 0`. -/
 theorem one_sub_conjTranspose_mul_self_coeffToeplitzRingHom_C_eq_zero [Ring R] [StarRing R]
     {γ : R} (hγ : star γ * γ = 1) (n : ℕ) :
@@ -253,7 +253,7 @@ theorem coeffToeplitzRingHom_X_mul_inj [Semiring R] {n : ℕ} {F G : R⟦X⟧} :
 diagonal: for the Toeplitz matrix `M` of order `n + 2` of `X * G` and the Toeplitz matrix `T` of
 order `n + 1` of `G`, reordering `1 - Mᴴ * M` gives the block diagonal matrix with blocks
 `1 - Tᴴ * T` and `[1]`. -/
-theorem submatrix_one_sub_coeffToeplitzRingHom_X_mul_eq_fromBlocks [CommRing R] [StarRing R]
+theorem submatrix_one_sub_coeffToeplitzRingHom_X_mul_eq_fromBlocks [Ring R] [StarRing R]
     (n : ℕ) (G : R⟦X⟧) :
     (1 - (coeffToeplitzRingHom R (n + 1) (X * G))ᴴ *
         coeffToeplitzRingHom R (n + 1) (X * G)).submatrix finSumFinEquiv finSumFinEquiv =
@@ -275,7 +275,7 @@ theorem submatrix_one_sub_coeffToeplitzRingHom_X_mul_eq_fromBlocks [CommRing R] 
 /-- **Toeplitz contractions and multiplication by `X`.** For the Toeplitz matrix `M` of order
 `n + 2` of `X * G` and the Toeplitz matrix `T` of order `n + 1` of `G`, the matrix `1 - Mᴴ * M` is
 positive semidefinite exactly when `1 - Tᴴ * T` is. -/
-theorem posSemidef_one_sub_coeffToeplitzRingHom_X_mul_iff [CommRing R] [PartialOrder R]
+theorem posSemidef_one_sub_coeffToeplitzRingHom_X_mul_iff [Ring R] [PartialOrder R]
     [StarRing R] [StarOrderedRing R] (n : ℕ) (G : R⟦X⟧) :
     (1 - (coeffToeplitzRingHom R (n + 1) (X * G))ᴴ *
         coeffToeplitzRingHom R (n + 1) (X * G)).PosSemidef ↔
@@ -286,7 +286,7 @@ theorem posSemidef_one_sub_coeffToeplitzRingHom_X_mul_iff [CommRing R] [PartialO
 
 /-- For the Toeplitz matrix `M` of order `n + 2` of `X * G` and the Toeplitz matrix `T` of order
 `n + 1` of `G`, the matrix `1 - Mᴴ * M` is positive definite exactly when `1 - Tᴴ * T` is. -/
-theorem posDef_one_sub_coeffToeplitzRingHom_X_mul_iff [CommRing R] [PartialOrder R]
+theorem posDef_one_sub_coeffToeplitzRingHom_X_mul_iff [Ring R] [PartialOrder R]
     [StarRing R] [StarOrderedRing R] [IsProperStar R] (n : ℕ) (G : R⟦X⟧) :
     (1 - (coeffToeplitzRingHom R (n + 1) (X * G))ᴴ *
         coeffToeplitzRingHom R (n + 1) (X * G)).PosDef ↔
