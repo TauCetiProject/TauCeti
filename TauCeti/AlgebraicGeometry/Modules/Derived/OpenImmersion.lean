@@ -186,6 +186,28 @@ lemma totalDirectImageCompDerivedRestrictIso_hom_app_fac
 def derivedRestrictAdjunction : j.derivedRestrict ⊣ j.totalDirectImage :=
   (restrictAdjunction j).mapDerivedCategoryAdjunction
 
+/-- The unit of the derived adjunction along an open immersion is induced by the unit of the
+adjunction between restriction and pushforward of module sheaves, on the homotopy category. -/
+@[reassoc]
+lemma derivedRestrictAdjunction_unit_fac_app (K : HomotopyCategory X.Modules (.up ℤ)) :
+    j.derivedRestrictAdjunction.unit.app (Qh.obj K) ≫
+        j.totalDirectImage.map ((Modules.restrictFunctor j).mapDerivedCategoryFactorsh.hom.app K) =
+      Qh.map (((restrictAdjunction j).mapHomotopyCategory (.up ℤ)).unit.app K) ≫
+        (pushforward j).rightDerivedFunctorUnith.app
+          (((Modules.restrictFunctor j).mapHomotopyCategory (.up ℤ)).obj K) :=
+  (restrictAdjunction j).mapDerivedCategoryAdjunction_unit_fac_app K
+
+/-- The counit of the derived adjunction along an open immersion is induced by the counit of the
+adjunction between restriction and pushforward of module sheaves, on the homotopy category. -/
+@[reassoc]
+lemma derivedRestrictAdjunction_counit_fac_app (K : HomotopyCategory U.Modules (.up ℤ)) :
+    j.derivedRestrict.map ((pushforward j).rightDerivedFunctorUnith.app K) ≫
+        j.derivedRestrictAdjunction.counit.app (Qh.obj K) =
+      (Modules.restrictFunctor j).mapDerivedCategoryFactorsh.hom.app
+          (((pushforward j).mapHomotopyCategory (.up ℤ)).obj K) ≫
+        Qh.map (((restrictAdjunction j).mapHomotopyCategory (.up ℤ)).counit.app K) :=
+  (restrictAdjunction j).mapDerivedCategoryAdjunction_counit_fac_app K
+
 /-- The counit of the derived adjunction along an open immersion is the canonical
 identification of the restriction of its total direct image with the identity. -/
 @[simp]
@@ -196,17 +218,15 @@ theorem derivedRestrictAdjunction_counit :
       (associator _ _ _).hom) (HomotopyCategory.quasiIso U.Modules (.up ℤ))
   ext K
   obtain ⟨K, rfl⟩ := HomotopyCategory.quotient_obj_surjective K
-  have h := (restrictAdjunction j).mapDerivedCategoryAdjunction_counit_fac_app
-      ((HomotopyCategory.quotient _ _).obj K)
   have hc : ((restrictAdjunction j).mapHomologicalComplex (.up ℤ)).counit.app K =
       ((restrictAdjunction j).counit.mapHomologicalComplex (.up ℤ)).app K := by
     ext n
     simp
-  rw [Adjunction.mapHomotopyCategory_counit_app, hc] at h
-  simpa only [NatTrans.comp_app, whiskerLeft_app, whiskerRight_app, associator_hom_app,
-    Category.comp_id, derivedRestrictAdjunction, totalDirectImageCompDerivedRestrictIso_hom_app_fac,
-    mapHomotopyCategory_obj_quotient_obj]
-    using h
+  simp only [NatTrans.comp_app, whiskerLeft_app, whiskerRight_app, associator_hom_app,
+    Category.comp_id]
+  rw [derivedRestrictAdjunction_counit_fac_app, totalDirectImageCompDerivedRestrictIso_hom_app_fac,
+    Adjunction.mapHomotopyCategory_counit_app, hc]
+  rfl
 
 /-- The counit of the derived adjunction along an open immersion is invertible. -/
 instance : IsIso j.derivedRestrictAdjunction.counit := by
@@ -233,6 +253,43 @@ def totalDirectImageCompIsoOfIsOpenImmersion (f : X ⟶ W) :
     (j ≫ f).totalDirectImage ≅ j.totalDirectImage ⋙ f.totalDirectImage :=
   NatIso.rightDerivedFunctor (pushforwardComp j f).symm ≪≫
     (pushforward j).rightDerivedFunctorCompIsoOfAdjunction (pushforward f) (restrictAdjunction j)
+
+/-- The comparison `R(j ≫ f)_* ≅ Rf_* ∘ Rj_*` along an open immersion `j` is induced by the
+identification of pushforward along a composite, on the homotopy category. -/
+@[reassoc]
+lemma totalDirectImageCompIsoOfIsOpenImmersion_hom_app_fac (f : X ⟶ W)
+    (K : HomotopyCategory U.Modules (.up ℤ)) :
+    (pushforward (j ≫ f)).rightDerivedFunctorUnith.app K ≫
+        (j.totalDirectImageCompIsoOfIsOpenImmersion f).hom.app (Qh.obj K) =
+      Qh.map ((NatIso.mapHomotopyCategory (pushforwardComp j f).symm (.up ℤ)).hom.app K) ≫
+        Qh.map ((mapHomotopyCategoryCompIso
+          (Iso.refl (pushforward j ⋙ pushforward f)) (.up ℤ)).inv.app K) ≫
+        (pushforward f).rightDerivedFunctorUnith.app
+          (((pushforward j).mapHomotopyCategory (.up ℤ)).obj K) ≫
+        f.totalDirectImage.map ((pushforward j).rightDerivedFunctorUnith.app K) := by
+  simp only [totalDirectImageCompIsoOfIsOpenImmersion, Iso.trans_hom, NatTrans.comp_app,
+    rightDerivedFunctorCompIsoOfAdjunction_eq]
+  rw [NatIso.comp_rightDerivedFunctor_hom_app_assoc, comp_rightDerivedFunctorCompIso_hom_app]
+
+/-- The total direct image along a morphism `g` factoring as `j ≫ f` with `j` an open immersion
+is the composite of the total direct image functors along `j` and `f`. -/
+def totalDirectImageCompIsoOfIsOpenImmersionOfEq (f : X ⟶ W) {g : U ⟶ W} (h : j ≫ f = g) :
+    g.totalDirectImage ≅ j.totalDirectImage ⋙ f.totalDirectImage :=
+  NatIso.rightDerivedFunctor (pushforwardCongr h).symm ≪≫
+    j.totalDirectImageCompIsoOfIsOpenImmersion f
+
+/-- The comparison `Rg_* ≅ Rf_* ∘ Rj_*` for `j ≫ f = g` is the comparison for `j ≫ f`, after the
+identification of pushforward along `g` with pushforward along `j ≫ f`. -/
+@[reassoc]
+lemma totalDirectImageCompIsoOfIsOpenImmersionOfEq_hom_app_fac (f : X ⟶ W) {g : U ⟶ W}
+    (h : j ≫ f = g) (K : HomotopyCategory U.Modules (.up ℤ)) :
+    (pushforward g).rightDerivedFunctorUnith.app K ≫
+        (j.totalDirectImageCompIsoOfIsOpenImmersionOfEq f h).hom.app (Qh.obj K) =
+      Qh.map ((NatIso.mapHomotopyCategory (pushforwardCongr h).symm (.up ℤ)).hom.app K) ≫
+        (pushforward (j ≫ f)).rightDerivedFunctorUnith.app K ≫
+        (j.totalDirectImageCompIsoOfIsOpenImmersion f).hom.app (Qh.obj K) := by
+  simp only [totalDirectImageCompIsoOfIsOpenImmersionOfEq, Iso.trans_hom, NatTrans.comp_app]
+  rw [NatIso.comp_rightDerivedFunctor_hom_app_assoc]
 
 end Counit
 

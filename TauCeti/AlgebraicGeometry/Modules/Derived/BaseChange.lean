@@ -109,24 +109,37 @@ variable {X : Scheme.{u}} [HasDerivedCategory.{w₁} X.Modules]
 def restrictTotalDirectImageIsoInf :
     U.ι.totalDirectImage ⋙ V.ι.derivedRestrict ≅
       (X.homOfLE (inf_le_left : U ⊓ V ≤ U)).derivedRestrict ⋙
-        (X.homOfLE (inf_le_right : U ⊓ V ≤ V)).totalDirectImage := by
-  let l := X.homOfLE (inf_le_left : U ⊓ V ≤ U)
-  let r := X.homOfLE (inf_le_right : U ⊓ V ≤ V)
-  let α := whiskerRight
-    (l.totalDirectImageRestrict U.ι (U ⊓ V).ι (X.homOfLE_ι inf_le_left)) V.ι.derivedRestrict
-  have : IsIso α := by
+        (X.homOfLE (inf_le_right : U ⊓ V ≤ V)).totalDirectImage :=
+  have : IsIso (whiskerRight ((X.homOfLE (inf_le_left : U ⊓ V ≤ U)).totalDirectImageRestrict
+      U.ι (U ⊓ V).ι (X.homOfLE_ι inf_le_left)) V.ι.derivedRestrict) := by
     rw [NatTrans.isIso_iff_isIso_app]
     intro K
     exact TauCeti.AlgebraicGeometry.Coherent.isIso_derivedRestrict_map_totalDirectImageRestrict_app
       (U := V) (inf_le_left : U ⊓ V ≤ U) (inf_comm V U).le K
-  exact asIso α ≪≫
-    isoWhiskerRight (isoWhiskerLeft l.derivedRestrict
-      ((NatIso.rightDerivedFunctor (Scheme.Modules.pushforwardCongr
-        (X.homOfLE_ι inf_le_right))).symm ≪≫ r.totalDirectImageCompIsoOfIsOpenImmersion V.ι))
-        V.ι.derivedRestrict ≪≫
-    associator _ _ _ ≪≫ isoWhiskerLeft l.derivedRestrict
+  asIso (whiskerRight ((X.homOfLE (inf_le_left : U ⊓ V ≤ U)).totalDirectImageRestrict
+      U.ι (U ⊓ V).ι (X.homOfLE_ι inf_le_left)) V.ι.derivedRestrict) ≪≫
+    isoWhiskerRight (isoWhiskerLeft (X.homOfLE (inf_le_left : U ⊓ V ≤ U)).derivedRestrict
+      ((X.homOfLE (inf_le_right : U ⊓ V ≤ V)).totalDirectImageCompIsoOfIsOpenImmersionOfEq V.ι
+        (X.homOfLE_ι inf_le_right))) V.ι.derivedRestrict ≪≫
+    associator _ _ _ ≪≫ isoWhiskerLeft (X.homOfLE (inf_le_left : U ⊓ V ≤ U)).derivedRestrict
       (associator _ _ _ ≪≫ isoWhiskerLeft _ V.ι.totalDirectImageCompDerivedRestrictIso ≪≫
         rightUnitor _)
+
+/-- The comparison `Scheme.Opens.restrictTotalDirectImageIsoInf` is the restriction to `V` of
+the restriction map `R(U.ι)_* K ⟶ R((U ⊓ V).ι)_* (K|_{U ⊓ V})`, followed by the factorization of
+`(U ⊓ V).ι` through `V` and the derived counit of `V.ι`. -/
+lemma restrictTotalDirectImageIsoInf_hom_app (K : DerivedCategory U.toScheme.Modules) :
+    (U.restrictTotalDirectImageIsoInf V).hom.app K =
+      V.ι.derivedRestrict.map (((X.homOfLE (inf_le_left : U ⊓ V ≤ U)).totalDirectImageRestrict
+          U.ι (U ⊓ V).ι (X.homOfLE_ι inf_le_left)).app K) ≫
+        V.ι.derivedRestrict.map
+          (((X.homOfLE (inf_le_right : U ⊓ V ≤ V)).totalDirectImageCompIsoOfIsOpenImmersionOfEq
+            V.ι (X.homOfLE_ι inf_le_right)).hom.app
+              ((X.homOfLE (inf_le_left : U ⊓ V ≤ U)).derivedRestrict.obj K)) ≫
+        V.ι.totalDirectImageCompDerivedRestrictIso.hom.app
+          ((X.homOfLE (inf_le_right : U ⊓ V ≤ V)).totalDirectImage.obj
+            ((X.homOfLE (inf_le_left : U ⊓ V ≤ U)).derivedRestrict.obj K)) := by
+  simp [restrictTotalDirectImageIsoInf]
 
 end AlgebraicGeometry.Scheme.Opens
 
@@ -154,7 +167,8 @@ theorem isIso_derivedRestrictAdjunction_unit_app_of_isZero
   let A : Bool → X.Opens := fun b ↦ bif b then U else V
   let (b : Bool) : HasDerivedCategory.{w₂} (A b).toScheme.Modules := by
     cases b <;> assumption
-  refine (DerivedCategory.isIso_iff_of_iSup_eq_top A (by simpa [A, iSup_bool_eq] using hUV) _).2 ?_
+  refine (Modules.isIso_derivedCategory_iff_of_iSup_eq_top A
+    (by simpa [A, iSup_bool_eq] using hUV) _).2 ?_
   intro b
   cases b
   · exact V.ι.isIso_derivedRestrict_map_unit K

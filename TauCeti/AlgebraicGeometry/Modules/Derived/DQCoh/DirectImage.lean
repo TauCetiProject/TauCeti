@@ -94,12 +94,10 @@ private theorem totalDirectImage_mem_DQCoh_of_two_opens
     refine (DQCoh Y).ext_of_isTriangulatedClosed₃ _ (F.map_distinguished _ hT)
       (hV (DQCoh.restrict V.ι hK)) ?_
     let e := U.restrictTotalDirectImageIsoInf V
-    let e' := r.totalDirectImageCompIsoOfIsOpenImmersion (V.ι ≫ f)
-    let e'' := NatIso.rightDerivedFunctor (Scheme.Modules.pushforwardCongr
-      (by rw [← Category.assoc, X.homOfLE_ι inf_le_right] :
-        r ≫ (V.ι ≫ f) = (U ⊓ V).ι ≫ f))
+    let e' := r.totalDirectImageCompIsoOfIsOpenImmersionOfEq (V.ι ≫ f)
+      (by rw [← Category.assoc, X.homOfLE_ι inf_le_right])
     exact (DQCoh Y).prop_of_iso
-      (e''.symm.app _ ≪≫ e'.app _ ≪≫ (V.ι ≫ f).totalDirectImage.mapIso (e.symm.app _))
+      (e'.app _ ≪≫ (V.ι ≫ f).totalDirectImage.mapIso (e.symm.app _))
       (hW (DQCoh.restrict l (DQCoh.restrict U.ι hK)))
   have hFC : DQCoh Y (f.totalDirectImage.obj C) :=
     (DQCoh Y).prop_of_iso
