@@ -234,8 +234,8 @@ theorem polytabloid_mem_span_polytabloid_standard {R : Type*} [CommRing R] (t : 
   | hgarnir t _ i j hc _ ih =>
     refine (Submodule.span_le.mpr ?_)
       (polytabloid_mem_span_polytabloid_relabel_garnirSet (R := R) t hc)
-    rintro _ ⟨σ, ⟨hfix, himg⟩, rfl⟩
-    exact ih σ hfix (mt (mem_colSubgroup_iff_image_garnirSetLeft_eq hfix).mp himg)
+    rintro _ ⟨σ, ⟨hfix, hcol⟩, rfl⟩
+    exact ih σ hfix hcol
 
 end YoungTableau
 
@@ -253,6 +253,7 @@ theorem spechtSubrepresentation_eq_span_standard {R : Type*} [CommRing R] (μ : 
   · rintro _ ⟨t, rfl⟩
     exact polytabloid_mem_span_polytabloid_standard (R := R) t
   · rintro _ ⟨T, rfl⟩
-    exact Submodule.subset_span ⟨T.toTableau, rfl⟩
+    rw [← spechtSubrepresentation_toSubmodule]
+    exact polytabloid_mem_spechtSubrepresentation (R := R) T.toTableau
 
 end TauCeti

@@ -469,8 +469,9 @@ theorem polytabloid_mem_span_polytabloid_relabel (t : YoungTableau μ) {X : Fins
 
 /-- **The straightening step.**  As soon as `(i, j + 1)` is a cell of `μ`, the polytabloid of `t`
 lies in the span of the polytabloids of the relabelings `σt` by the permutations `σ` that
-are supported in the Garnir set of `t` at `(i, j)` and move a label between its two halves, that
-is between columns `j` and `j + 1`.
+are supported in the Garnir set of `t` at `(i, j)` and do not preserve the columns of `t`.
+By `TauCeti.YoungTableau.mem_colSubgroup_iff_image_garnirSetLeft_eq`, these are exactly the
+supported permutations that move a label between the two halves of the set.
 
 The relation needs no ordering hypothesis. Straightening uses it once the columns increase,
 at an adjacent row descent from `(i, j)` to `(i, j + 1)`. Then every such exchange strictly
@@ -479,16 +480,8 @@ theorem polytabloid_mem_span_polytabloid_relabel_garnirSet (t : YoungTableau μ)
     (h : (i, j + 1) ∈ μ) :
     polytabloid (R := R) t ∈ Submodule.span R
       ((fun σ => polytabloid (R := R) (relabel σ t)) ''
-        {σ : Equiv.Perm (Fin μ.card) | (∀ k ∉ garnirSet t i j, σ k = k) ∧
-          (garnirSetLeft t i j).image σ ≠ garnirSetLeft t i j}) := by
-  have hindex : {σ : Equiv.Perm (Fin μ.card) | (∀ k ∉ garnirSet t i j, σ k = k) ∧
-        σ ∉ colSubgroup t} =
-      {σ : Equiv.Perm (Fin μ.card) | (∀ k ∉ garnirSet t i j, σ k = k) ∧
-        (garnirSetLeft t i j).image σ ≠ garnirSetLeft t i j} := by
-    ext σ
-    exact and_congr_right fun hσ => not_congr (mem_colSubgroup_iff_image_garnirSetLeft_eq hσ)
-  rw [← hindex]
-  exact polytabloid_mem_span_polytabloid_relabel (R := R) t
+        {σ : Equiv.Perm (Fin μ.card) | (∀ k ∉ garnirSet t i j, σ k = k) ∧ σ ∉ colSubgroup t}) :=
+  polytabloid_mem_span_polytabloid_relabel (R := R) t
     (fun _ hk => colLen_colIndex_le_colLen_of_mem_garnirSet hk)
     (by rw [card_garnirSet t h]; exact Nat.lt_succ_self _)
 
