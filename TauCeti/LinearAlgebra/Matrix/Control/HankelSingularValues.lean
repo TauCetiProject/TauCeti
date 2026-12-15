@@ -11,15 +11,17 @@ public import TauCeti.LinearAlgebra.Matrix.Control.Observability
 # Hankel singular values from factored Lyapunov solutions
 
 Let `P = U * Uᵀ` and `Q = L * Lᵀ` solve the controllability and observability Lyapunov
-equations. For a real singular value decomposition `Uᵀ * L = Z * diagonal η * Yᵀ` with square
-factors, the Hankel singular values `η i` are the nonnegative square roots of the eigenvalues
-of `P * Q`, counted with multiplicity. The characteristic polynomial is computed by
+equations. The factors `U` and `L` may have different numbers of columns. In a real singular
+value decomposition `Uᵀ * L = Z * diagonal η * Yᵀ` with one diagonal entry per state, the
+Hankel singular values `η i` are the nonnegative square roots of the eigenvalues of `P * Q`,
+counted with multiplicity. The characteristic polynomial is computed by
 `Matrix.charpoly_mul_transpose_self_mul_mul_transpose_self` in
 `TauCeti.LinearAlgebra.Matrix.Charpoly.Diagonal`.
 
 For a controllable and observable system, both Lyapunov solutions have nonzero determinant.
-Thus none of the diagonal entries can vanish, even for arbitrary square outer factors
-`Z` and `Y`. Without orthogonality these entries need not be singular values.
+Since `P * Q = (U * Z) * diagonal η * (Yᵀ * Lᵀ)`, none of the diagonal entries can vanish.
+This holds even when `Z` and `Y` do not have orthonormal columns, in which case the entries
+need not be singular values.
 
 ## Main results
 
@@ -42,20 +44,23 @@ variable {K : Type*} [CommRing K] [LinearOrder K] [IsStrictOrderedRing K] [Finty
   {A : Matrix n n K} {B : Matrix n m K}
 
 /-- For a controllable and observable system with factored Lyapunov solutions `U * Uᵀ` and
-`L * Lᵀ`, each nonnegative diagonal entry in a square factorization
-`Uᵀ * L = Z * diagonal η * Yᵀ` is strictly positive. The outer factors need not be orthogonal. -/
+`L * Lᵀ`, each nonnegative entry of `η` in `Uᵀ * L = Z * diagonal η * Yᵀ` is strictly positive
+when `η` is indexed by the states. The factors may be rectangular. -/
 theorem IsControllable.diagonal_entry_pos_of_lyapunov [Fintype p] {C : Matrix p n K}
-    (hc : IsControllable A B) (ho : IsObservable A C) {U L Z Y : Matrix n n K} {η : n → K}
+    (hc : IsControllable A B) (ho : IsObservable A C) {u v : Type*} [Fintype u] [Fintype v]
+    {U : Matrix n u K} {L : Matrix n v K} {Z : Matrix u n K} {Y : Matrix v n K} {η : n → K}
     (hP : A * (U * Uᵀ) + U * Uᵀ * Aᵀ + B * Bᵀ = 0)
     (hQ : Aᵀ * (L * Lᵀ) + L * Lᵀ * A + Cᵀ * C = 0)
     (h : Uᵀ * L = Z * diagonal η * Yᵀ) (i : n) (hη : 0 ≤ η i) : 0 < η i := by
   have hU := hc.det_ne_zero_of_lyapunov (isSymm_mul_transpose_self U) hP
   have hL := ho.det_ne_zero_of_lyapunov (isSymm_mul_transpose_self L) hQ
-  rw [det_mul, det_transpose] at hU hL
-  have hd : (Uᵀ * L).det ≠ 0 := by
-    rw [det_mul, det_transpose]
-    exact mul_ne_zero (mul_ne_zero_iff.mp hU).1 (mul_ne_zero_iff.mp hL).1
-  rw [h, det_mul, det_mul, det_diagonal] at hd
+  have hd : (U * Uᵀ * (L * Lᵀ)).det ≠ 0 := by
+    rw [det_mul]
+    exact mul_ne_zero hU hL
+  have hprod : U * Uᵀ * (L * Lᵀ) = U * Z * diagonal η * (Yᵀ * Lᵀ) := by
+    rw [← Matrix.mul_assoc (U * Uᵀ), Matrix.mul_assoc U Uᵀ L, h]
+    simp only [Matrix.mul_assoc]
+  rw [hprod, det_mul, det_mul, det_diagonal] at hd
   have hp := (mul_ne_zero_iff.mp (mul_ne_zero_iff.mp hd).1).2
   exact lt_of_le_of_ne hη (Finset.prod_ne_zero_iff.mp hp i (Finset.mem_univ i)).symm
 

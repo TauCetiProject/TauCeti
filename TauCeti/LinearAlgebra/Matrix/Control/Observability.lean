@@ -234,10 +234,11 @@ theorem IsObservable.det_ne_zero_of_lyapunov [LinearOrder R] [IsStrictOrderedRin
     exact ⟨hC, by simpa only [hC, mulVec_zero, add_zero] using eq⟩
   have hker : LinearMap.ker Q.mulVecLin ≤ unobservableSubspace A C :=
     le_unobservableSubspace (fun z hz => (step z hz).1) (fun z hz => (step z hz).2)
-  rw [ho] at hker
+  rw [isObservable_iff] at ho
+  rw [ho, le_bot_iff, ker_mulVecLin_eq_bot_iff] at hker
   intro hdet
   obtain ⟨z, hz, h⟩ := exists_mulVec_eq_zero_iff.mpr hdet
-  exact hz ((Submodule.mem_bot R).mp (hker (show z ∈ LinearMap.ker Q.mulVecLin from h)))
+  exact hz (hker z h)
 
 /-- Over a linearly ordered commutative ring, a symmetric solution of the controllability
 Lyapunov equation for a controllable pair has nonzero determinant. -/
