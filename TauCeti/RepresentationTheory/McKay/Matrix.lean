@@ -10,7 +10,7 @@ public import TauCeti.RepresentationTheory.CharacterTable.Multiplicity
 public import TauCeti.RepresentationTheory.Tensor.Power
 import TauCeti.LinearAlgebra.Matrix.Connected
 import TauCeti.LinearAlgebra.Matrix.PosSemidef
-import TauCeti.RepresentationTheory.Character.FinrankTwo
+import TauCeti.RepresentationTheory.RankTwo
 import TauCeti.RepresentationTheory.CharacterTable.TensorGeneration
 import TauCeti.RepresentationTheory.Irreducible.Dual
 import TauCeti.SetTheory.Cardinal.Finite
@@ -279,7 +279,7 @@ theorem mcKayMatrix_ρ_eq_finrank_hom (V : FDRep k G) (i j : Fin (Nat.card (Conj
     Representation.intrinsicMultiplicity_congr (tprodEquiv _ _), FDRep.of_ρ',
     Representation.mcKayMatrix_apply]
 
-variable {G : Type} [Group G] [Invertible (Nat.card G : ℂ)]
+variable [Invertible (Nat.card G : ℂ)]
 
 /-- The trivial row of the powers of the McKay matrix of a faithful complex representation is
 positive somewhere in every column: by Burnside–Brauer every `Zⱼ` occurs in some `V^⊗n`. -/

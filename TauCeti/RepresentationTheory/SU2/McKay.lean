@@ -7,7 +7,7 @@ module
 
 public import TauCeti.RepresentationTheory.McKay.Matrix
 public import TauCeti.RepresentationTheory.SU2.Defining
-import TauCeti.RepresentationTheory.Character.FinrankTwo
+import TauCeti.RepresentationTheory.RankTwo
 
 /-!
 # The McKay matrix of a finite subgroup of `SU(2)`
@@ -39,23 +39,13 @@ open scoped Matrix
 
 variable (H : Subgroup SU2)
 
-/-- **The defining representation of a subgroup of `SU(2)` has determinant one.** -/
-@[simp]
-theorem det_su2DefiningRepresentation (g : H) :
-    LinearMap.det (H.su2DefiningRepresentation g) = 1 := by
-  have h : H.su2DefiningRepresentation g =
-      Matrix.mulVecLin ((g : SU2) : Matrix (Fin 2) (Fin 2) ℂ) :=
-    LinearMap.ext fun v ↦ by rw [su2DefiningRepresentation_apply_apply, Matrix.mulVecLin_apply]
-  rw [h, Matrix.det_mulVecLin]
-  exact (Matrix.mem_specialUnitaryGroup_iff.mp (g : SU2).property).2
-
 variable [Invertible (Nat.card H : ℂ)]
 
 /-- **The McKay matrix of a finite subgroup of `SU(2)` is symmetric.** -/
 theorem isSymm_mcKayMatrix_su2DefiningRepresentation :
     H.su2DefiningRepresentation.mcKayMatrix.IsSymm :=
   H.su2DefiningRepresentation.isSymm_mcKayMatrix_of_finrank_eq_two (finrank_fin_fun ℂ)
-    (det_su2DefiningRepresentation H)
+    det_su2DefiningRepresentation
 
 /-- **`M δ = 2 δ` for a finite subgroup of `SU(2)`**: the degrees of the irreducible
 representations form an eigenvector of the McKay matrix with eigenvalue `2`. -/
@@ -72,7 +62,7 @@ theorem posSemidef_two_smul_one_sub_mcKayMatrix_su2DefiningRepresentation {K : T
       H.su2DefiningRepresentation.mcKayMatrix.map (Nat.cast : ℕ → K)).PosSemidef := by
   simpa using H.su2DefiningRepresentation.posSemidef_finrank_smul_one_sub_mcKayMatrix (K := K)
     fun g ↦ Representation.character_inv_of_finrank_eq_two _ (finrank_fin_fun ℂ)
-      (det_su2DefiningRepresentation H g)
+      (det_su2DefiningRepresentation g)
 
 /-- **The kernel of the McKay form of a finite subgroup of `SU(2)`**: over a linearly ordered
 field, `(2 • 1 - M) x = 0` exactly when `x` is a multiple of the vector `δ` of degrees of the
