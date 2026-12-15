@@ -7,6 +7,8 @@ module
 
 public import Mathlib.Analysis.InnerProductSpace.Completion
 public import TauCeti.Analysis.HeisenbergModel.Model
+import Mathlib.Analysis.InnerProductSpace.LinearMap
+import Mathlib.Analysis.Normed.Operator.Extend
 
 /-!
 # The Hilbert space completion of a reproducing model
@@ -27,6 +29,10 @@ instance. Its completion `TauCeti.ReproducingModel.HilbertCompletion` is the com
   onto the synonym.
 * `TauCeti.ReproducingModel.HilbertCompletion`: the completion of the model for `⟨·, ·⟩`.
 * `TauCeti.ReproducingModel.toHilbertCompletion`: the linear map of the model into it.
+* `TauCeti.ReproducingModel.toHilbertCompletionCLM`: the embedding as a bounded operator for the
+  `L¹` norm of the model.
+* `TauCeti.ReproducingModel.completionIsometry`: the linear isometry of the completion that
+  extends an operator of the model preserving `⟨·, ·⟩`.
 
 ## Main results
 
@@ -35,6 +41,13 @@ instance. Its completion `TauCeti.ReproducingModel.HilbertCompletion` is the com
 * `TauCeti.ReproducingModel.inner_toHilbertCompletion`,
   `TauCeti.ReproducingModel.denseRange_toHilbertCompletion`: the model maps into its completion
   preserving `⟨·, ·⟩`, with dense range.
+* `TauCeti.ReproducingModel.norm_toHilbertCompletion_le`,
+  `TauCeti.ReproducingModel.continuous_toHilbertCompletion`: the embedding is bounded for the `L¹`
+  norm of the model, `‖toHilbertCompletion v‖ ≤ ‖v‖`, hence continuous.
+* `TauCeti.ReproducingModel.ext_toHilbertCompletion`,
+  `TauCeti.ReproducingModel.completionIsometry_toHilbertCompletion`: bounded operators out of the
+  completion are determined on the model, and `completionIsometry T` sends
+  `toHilbertCompletion v` to `toHilbertCompletion (T v)`.
 -/
 
 public noncomputable section
@@ -118,6 +131,39 @@ theorem toHilbertCompletion_apply (v : ReproducingModel β μ e) :
     toHilbertCompletion v = (toPreHilbert v : HilbertCompletion β μ e) :=
   (rfl)
 
+/-- The embedding of the model into its Hilbert space completion is bounded for the `L¹` norm of
+the model: `‖toHilbertCompletion v‖ ≤ ‖v‖`, since `|v x| ≤ ‖v‖` for every `x`. -/
+theorem norm_toHilbertCompletion_le (v : ReproducingModel β μ e) :
+    ‖toHilbertCompletion v‖ ≤ ‖v‖ := by
+  refine (sq_le_sq₀ (norm_nonneg _) (norm_nonneg _)).1 ?_
+  calc ‖toHilbertCompletion v‖ ^ 2 = ∫ x, ‖v x‖ ^ 2 ∂μ := by
+        rw [toHilbertCompletion_apply, Completion.norm_coe, norm_toPreHilbert_sq]
+    _ ≤ ∫ x, ‖v‖ * ‖v x‖ ∂μ :=
+        integral_mono (integrable_norm_sq v) (v.integrable.norm.const_mul _) fun x ↦ by
+          rw [sq]
+          exact mul_le_mul_of_nonneg_right (norm_apply_le v x) (norm_nonneg _)
+    _ = ‖v‖ ^ 2 := by rw [integral_const_mul, ← norm_eq_integral_norm, sq]
+
+variable (β μ e) in
+/-- The embedding of the model into its Hilbert space completion, as a bounded operator of norm
+at most `1` for the `L¹` norm of the model
+(`TauCeti.ReproducingModel.norm_toHilbertCompletion_le`). -/
+def toHilbertCompletionCLM : ReproducingModel β μ e →L[ℂ] HilbertCompletion β μ e :=
+  toHilbertCompletion.mkContinuous 1 fun v ↦ by simpa using norm_toHilbertCompletion_le v
+
+/-- `toHilbertCompletionCLM β μ e` acts as `toHilbertCompletion`. -/
+@[simp]
+theorem toHilbertCompletionCLM_apply (v : ReproducingModel β μ e) :
+    toHilbertCompletionCLM β μ e v = toHilbertCompletion v :=
+  (rfl)
+
+/-- The embedding of the model into its Hilbert space completion is continuous for the `L¹` norm
+of the model. -/
+@[fun_prop]
+theorem continuous_toHilbertCompletion :
+    Continuous (toHilbertCompletion : ReproducingModel β μ e → HilbertCompletion β μ e) :=
+  (toHilbertCompletionCLM β μ e).continuous
+
 /-- The map into the Hilbert space completion preserves the inner product `⟨·, ·⟩`. -/
 @[simp]
 theorem inner_toHilbertCompletion (v w : ReproducingModel β μ e) :
@@ -131,6 +177,37 @@ theorem denseRange_toHilbertCompletion :
   simpa only [DenseRange, toHilbertCompletion, LinearMap.coe_comp, LinearEquiv.coe_toLinearMap,
     LinearIsometry.coe_toLinearMap, Completion.coe_toComplₗᵢ,
     toPreHilbert.surjective.range_comp] using Completion.denseRange_coe
+
+/-- Two bounded operators out of the Hilbert space completion that agree on the image of the model
+are equal. -/
+theorem ext_toHilbertCompletion {X : Type*} [NormedAddCommGroup X] [NormedSpace ℂ X]
+    {A B : HilbertCompletion β μ e →L[ℂ] X}
+    (h : ∀ v : ReproducingModel β μ e, A (toHilbertCompletion v) = B (toHilbertCompletion v)) :
+    A = B :=
+  DFunLike.coe_injective <| denseRange_toHilbertCompletion.equalizer A.continuous B.continuous
+    (funext h)
+
+/-- The extension to the Hilbert space completion of a linear operator `T` of the model that
+preserves `⟨·, ·⟩`: the linear isometry of the completion sending `toHilbertCompletion v` to
+`toHilbertCompletion (T v)` (`TauCeti.ReproducingModel.completionIsometry_toHilbertCompletion`). -/
+def completionIsometry (T : ReproducingModel β μ e →ₗ[ℂ] ReproducingModel β μ e)
+    (hT : ∀ v w, innerSL (T v) (T w) = innerSL v w) :
+    HilbertCompletion β μ e →ₗᵢ[ℂ] HilbertCompletion β μ e :=
+  ((toPreHilbert.toLinearMap ∘ₗ T ∘ₗ toPreHilbert.symm.toLinearMap).isometryOfInner
+    fun v w ↦ by
+      obtain ⟨v, rfl⟩ := toPreHilbert.surjective v
+      obtain ⟨w, rfl⟩ := toPreHilbert.surjective w
+      simpa using hT v w).completion
+
+/-- The extension of an operator `T` that preserves `⟨·, ·⟩` sends `toHilbertCompletion v` to
+`toHilbertCompletion (T v)`. -/
+@[simp]
+theorem completionIsometry_toHilbertCompletion
+    (T : ReproducingModel β μ e →ₗ[ℂ] ReproducingModel β μ e)
+    (hT : ∀ v w, innerSL (T v) (T w) = innerSL v w) (v : ReproducingModel β μ e) :
+    completionIsometry T hT (toHilbertCompletion v) = toHilbertCompletion (T v) := by
+  rw [toHilbertCompletion_apply, completionIsometry, LinearIsometry.completion_apply_coe]
+  simp [toHilbertCompletion_apply]
 
 end ReproducingModel
 

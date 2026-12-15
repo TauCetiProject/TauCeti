@@ -43,8 +43,6 @@ theorem abelJacobiMapToPicZeroFppf_app_injective {K : Type u} [Field K]
     (hg : Nontrivial (Scheme.Modules.Cohomology (InvertibleSheaf.trivial (pullback ξ f)).obj 1)) :
     Function.Injective ((abelJacobiMapToPicZeroFppf f hx₀).app (op (Over.mk ξ))) := by
   have : Smooth f := SmoothOfRelativeDimension.smooth 1 f
-  have : IsIntegral (pullback ξ f) :=
-    GeometricallyIntegral.geometrically_isIntegral ξ _ _ (IsPullback.of_hasPullback ξ f).flip
   let T := op (Over.mk ξ)
   have hinj : Function.Injective ((relativePicardDegreeZeroToFppfSheaf f).app T) := by
     intro c d h
