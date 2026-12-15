@@ -26,11 +26,10 @@ and at `(k + 1, k)`. In particular it is symmetric.
 
 * `TauCeti.jacobiSymmetrizer_succ_eq_sign_mul`: the recursion in the sign form,
   `d_{k+1} = d_k sign(a_k) √(c_{k+1} / a_k)`.
-* `TauCeti.jacobiSymmetrizer_ne_zero`: the scaling `d_k` is nonzero.
+* `TauCeti.jacobiSymmetrizer_ne_zero`: the scaling `d_k` is nonzero when `a_i c_{i+1} > 0` for
+  `i < k`.
 * `TauCeti.jacobiSymmetrizer_pos`, `TauCeti.forall_jacobiSymmetrizer_pos_iff`: the scalings
   `d_0, ..., d_k` are positive exactly when `a_i > 0` and `c_{i+1} > 0` for `i < k`.
-* `TauCeti.diagonal_inv_mul_jacobiMatrix_mul_diagonal`: the conjugation of a Jacobi matrix over a
-  field by an invertible diagonal matrix.
 * `TauCeti.diagonal_inv_mul_jacobiMatrix_mul_diagonal_jacobiSymmetrizer`: the conjugation formula.
 * `TauCeti.isSymm_jacobiMatrix_sqrt_mul`: the Jacobi matrix of the conjugation formula is
   symmetric.
@@ -48,7 +47,8 @@ namespace TauCeti
 open Matrix
 
 /-- The diagonal scalings `d_0 = 1`, `d_{k+1} = d_k √(a_k c_{k+1}) / a_k` that conjugate the
-Jacobi matrix `jacobiMatrix a b c n` to a symmetric matrix. -/
+Jacobi matrix `jacobiMatrix a b c n` to a symmetric matrix when `a_k c_{k+1} > 0` for
+`k + 1 < n`. -/
 noncomputable def jacobiSymmetrizer (a c : ℕ → ℝ) : ℕ → ℝ
   | 0 => 1
   | k + 1 => jacobiSymmetrizer a c k * (√(a k * c (k + 1)) / a k)
@@ -109,27 +109,6 @@ theorem forall_jacobiSymmetrizer_pos_iff (a c : ℕ → ℝ) (k : ℕ) :
   rcases div_pos_iff.1 (pos_of_mul_pos_right hsucc (hpos i hi.le).le) with ⟨hs, ha⟩ | ⟨hs, -⟩
   · exact ⟨ha, pos_of_mul_pos_right (Real.sqrt_pos.1 hs) ha.le⟩
   · exact absurd hs (Real.sqrt_nonneg _).not_gt
-
-/-- Over a field, the conjugate `D⁻¹ J_n D` of the Jacobi matrix `J_n = jacobiMatrix a b c n` by
-`D = diag(d_0, ..., d_{n-1})` with `d_i ≠ 0` is the Jacobi matrix with the diagonal `b`, the
-entries `a_k d_{k+1} / d_k` at `(k, k + 1)` and the entries `c_k d_{k-1} / d_k` at `(k, k - 1)`. -/
-theorem diagonal_inv_mul_jacobiMatrix_mul_diagonal {K : Type*} [Field K] (a b c d : ℕ → K)
-    {n : ℕ} (hd : ∀ i < n, d i ≠ 0) :
-    diagonal (fun i : Fin n ↦ (d i)⁻¹) * jacobiMatrix a b c n * diagonal (fun i : Fin n ↦ d i) =
-      jacobiMatrix (fun k ↦ a k * d (k + 1) / d k) b (fun k ↦ c k * d (k - 1) / d k) n := by
-  ext i j
-  rw [mul_diagonal, diagonal_mul]
-  obtain h₁ | h₁ | h₁ | h₁ : (i : ℕ) = j ∨ (j : ℕ) = i + 1 ∨ (i : ℕ) = j + 1 ∨
-      ((i : ℕ) + 1 < j ∨ (j : ℕ) + 1 < i) := by omega
-  · rw [Fin.ext h₁, jacobiMatrix_apply_self, jacobiMatrix_apply_self,
-      mul_comm _ (b _), inv_mul_cancel_right₀ (hd j j.isLt)]
-  · rw [jacobiMatrix_apply_superdiag _ _ _ h₁, jacobiMatrix_apply_superdiag _ _ _ h₁, h₁]
-    ring
-  · rw [jacobiMatrix_apply_subdiag _ _ _ h₁, jacobiMatrix_apply_subdiag _ _ _ h₁, h₁,
-      Nat.add_sub_cancel]
-    ring
-  · rw [jacobiMatrix_apply_eq_zero _ _ _ h₁, jacobiMatrix_apply_eq_zero _ _ _ h₁, mul_zero,
-      zero_mul]
 
 /-- If `a_k c_{k+1} > 0` for `k + 1 < n`, then the conjugate `D⁻¹ J_n D` of the Jacobi matrix
 `J_n = jacobiMatrix a b c n` by `D = diag(jacobiSymmetrizer a c)` is the Jacobi matrix with the
