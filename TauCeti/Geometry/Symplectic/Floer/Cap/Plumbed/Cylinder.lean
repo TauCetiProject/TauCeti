@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Symplectic.Floer.Cap.Plumbed.OutputPlane
 public import TauCeti.Geometry.Symplectic.Floer.Cap.Plumbed.Sphere
 import TauCeti.Analysis.Normed.Module.Ray
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.OutputSweep
+import TauCeti.Topology.Constructions.SumProd
 
 /-!
 # The class of a pair of pants with a cylinder along an end
@@ -398,11 +399,6 @@ private theorem tendsto_neckFamily_atTop (hu : ContinuousOn u thricePuncturedSph
 
 end Family
 
-/-- Pairing with a fixed member `μ` of a family sends a filter `l` to `𝓝 μ ×ˢ l`. -/
-private theorem tendsto_prodMk_left_nhds (μ : I) {l : Filter (ℝ × ℝ)} :
-    Tendsto (fun z : ℝ × ℝ ↦ (μ, z)) l (𝓝 μ ×ˢ l) :=
-  tendsto_const_nhds.prodMk tendsto_id
-
 /-! ### Transport of cap classes along the input end -/
 
 namespace SphericalCapClass
@@ -432,9 +428,9 @@ private theorem exists_transportAlong_pairOfPantsInputHomotopy_eq
   have hW := continuous_neckFamily hu hq (by linarith : 2 < L)
   have hw (μ : I) : Continuous (neckFamily u q L μ) := hW.comp (Continuous.prodMk_right μ)
   have h₀ (μ : I) (t : I) := (tendsto_neckFamily_atBot hu hq (by linarith) μ t).comp
-    (tendsto_prodMk_left_nhds μ)
+    (tendsto_prodMk_right_nhds μ)
   have h₁ (μ : I) (t : I) := (tendsto_neckFamily_atTop hu hq (by linarith) μ t).comp
-    (tendsto_prodMk_left_nhds μ)
+    (tendsto_prodMk_right_nhds μ)
   -- The free homotopies of the members of the family.
   let Φ : I → HomotopyWith
       (plumbedNeckLoop (continuousOn_plumbedSphere_of_thricePuncturedSphereReal q L hu) hq
@@ -718,8 +714,8 @@ def outputEndHomotopy (hu : ContinuousOn u thricePuncturedSphereReal) (hh : h �
     HomotopyWith (outputNeckLoop hu hh).toContinuousMap γ.toContinuousMap fun g ↦ g 0 = g 1 :=
   asymptoticLoopHomotopy (w := outputEndMap u h 0)
     ((continuous_outputEndMap hu hh).comp (Continuous.prodMk_right 0)) (outputEndMap_mk_zero u h 0)
-    (fun t ↦ (tendsto_outputEndMap_atBot hu hh 0 t).comp (tendsto_prodMk_left_nhds 0))
-    (fun t ↦ (tendsto_outputEndMap_atTop hγ 0 t).comp (tendsto_prodMk_left_nhds 0))
+    (fun t ↦ (tendsto_outputEndMap_atBot hu hh 0 t).comp (tendsto_prodMk_right_nhds 0))
+    (fun t ↦ (tendsto_outputEndMap_atTop hγ 0 t).comp (tendsto_prodMk_right_nhds 0))
 
 /-- At a time `r ∈ (0, 1)`, the loop of the end cylinder along the output end is the loop of `u`
 along the output end at the height `min (-log (r / (1 - r))) h`. -/
@@ -903,9 +899,9 @@ private theorem exists_transportAlong_outputEndHomotopy_eq
   have hE := continuous_outputEndMap hu hh
   have he (μ : I) : Continuous (outputEndMap u h μ) := hE.comp (Continuous.prodMk_right μ)
   have e₀ (μ : I) (t : I) := (tendsto_outputEndMap_atBot hu hh μ t).comp
-    (tendsto_prodMk_left_nhds μ)
+    (tendsto_prodMk_right_nhds μ)
   have e₁ (μ : I) (t : I) := (tendsto_outputEndMap_atTop (h := h) hγ μ t).comp
-    (tendsto_prodMk_left_nhds μ)
+    (tendsto_prodMk_right_nhds μ)
   let Ψ : I → HomotopyWith (outputNeckLoop hu hh).toContinuousMap γ.toContinuousMap
       fun g ↦ g 0 = g 1 := fun μ ↦
     asymptoticLoopHomotopy (he μ) (outputEndMap_mk_zero u h μ) (e₀ μ) (e₁ μ)
@@ -943,9 +939,9 @@ private theorem exists_transportAlong_pairOfPantsOutputHomotopy_eq
     hW.comp (Continuous.prodMk_right μ)
   have hl (μ : I) (s : ℝ) := congrArg u (outputNeckPoint_mk_zero h μ s)
   have h₀ (μ : I) (t : I) := (tendsto_outputNeckPoint_atBot hu hh μ t).comp
-    (tendsto_prodMk_left_nhds μ)
+    (tendsto_prodMk_right_nhds μ)
   have h₁ (μ : I) (t : I) := (tendsto_outputNeckPoint_atTop hu hh μ t).comp
-    (tendsto_prodMk_left_nhds μ)
+    (tendsto_prodMk_right_nhds μ)
   let Φ : I → HomotopyWith ((pairOfPantsInputLoop hu (q := zero) (by decide)).collaredTrans
       (pairOfPantsInputLoop hu (q := one) (by decide))).toContinuousMap
       (outputNeckLoop hu hh₀).toContinuousMap fun g ↦ g 0 = g 1 := fun μ ↦
