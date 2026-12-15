@@ -372,6 +372,30 @@ theorem k_mul_kCoord_mul_add_ι_mul_ιCoord_mul_add_l_mul_lCoord_mul {m : Type*}
   simp only [← Matrix.mul_assoc, ← Matrix.add_mul, k_mul_kCoord_add_ι_mul_ιCoord_add_l_mul_lCoord,
     Matrix.one_mul]
 
+/-- **The frames span, after a change of frame**: for a ring map `φ : R →+* S` and invertible `x`
+on `n` and `x₀` on `n₀` over `S`, every matrix `Y` with `n` columns over `S` is
+`(Y x⁻¹ k)(kCoord x) + (Y x⁻¹ ι x₀)(x₀⁻¹ ιCoord x) + (Y x⁻¹ l)(lCoord x)`, the frames and
+coordinates mapped by `φ`. -/
+theorem eq_mul_k_mul_kCoord_add_mul_ι_mul_ιCoord_add_mul_l_mul_lCoord {S : Type*} [CommRing S]
+    (φ : R →+* S) (x : GL n S) (x₀ : GL n₀ S) {m : Type*} (Y : Matrix m n S) :
+    Y = Y * ((x : Matrix n n S)⁻¹ * D.k.map φ) * (D.kCoord.map φ * (x : Matrix n n S)) +
+      Y * ((x : Matrix n n S)⁻¹ * (D.ι.map φ * (x₀ : Matrix n₀ n₀ S))) *
+        ((x₀ : Matrix n₀ n₀ S)⁻¹ * D.ιCoord.map φ * (x : Matrix n n S)) +
+      Y * ((x : Matrix n n S)⁻¹ * D.l.map φ) * (D.lCoord.map φ * (x : Matrix n n S)) := by
+  have h_sum : D.k.map φ * D.kCoord.map φ + D.ι.map φ * D.ιCoord.map φ +
+      D.l.map φ * D.lCoord.map φ = 1 := by
+    rw [← Matrix.map_mul, ← Matrix.map_mul, ← Matrix.map_mul, ← Matrix.map_add _ (map_add φ),
+      ← Matrix.map_add _ (map_add φ), D.k_mul_kCoord_add_ι_mul_ιCoord_add_l_mul_lCoord,
+      Matrix.map_one _ (map_zero φ) (map_one φ)]
+  -- Factor the right side as `Y x⁻¹ (k kCoord + ι ιCoord + l lCoord) x`.
+  calc Y = Y * ((x : Matrix n n S)⁻¹ * ((D.k.map φ * D.kCoord.map φ +
+        D.ι.map φ * D.ιCoord.map φ + D.l.map φ * D.lCoord.map φ) * (x : Matrix n n S))) := by
+        rw [h_sum, Matrix.one_mul, nonsing_inv_mul _ ((isUnit_iff_isUnit_det _).mp x.isUnit),
+          Matrix.mul_one]
+    _ = _ := by
+        simp only [Matrix.add_mul, Matrix.mul_add, Matrix.mul_assoc,
+          mul_nonsing_inv_cancel_left _ _ ((isUnit_iff_isUnit_det _).mp x₀.isUnit)]
+
 omit [DecidableEq n] in
 /-- Every vector `y` is `k (kCoord y) + ι (ιCoord y) + l (lCoord y)`. -/
 theorem k_mulVec_kCoord_mulVec_add_ι_mulVec_ιCoord_mulVec_add_l_mulVec_lCoord_mulVec
