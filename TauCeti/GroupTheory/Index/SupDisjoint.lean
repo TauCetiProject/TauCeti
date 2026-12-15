@@ -6,6 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.GroupTheory.Index
+import Mathlib.Algebra.BigOperators.GroupWithZero.Finset
+import TauCeti.Algebra.Group.Subgroup.Pi
+import TauCeti.GroupTheory.Index.Pi
 
 /-!
 # Index after adjoining a subgroup that meets a kernel trivially
@@ -45,6 +48,8 @@ of finite index of `ker f`.
 * `Subgroup.IsLatticeFor.index_sup`, `Subgroup.IsLatticeFor.finiteIndex_sup`: the index formula
   `[G : V ⊔ Ξ] = [U : V] · [ker f : U] · [f(G) : f(Ξ)]` for `V ≤ U ≤ ker f` and the resulting
   finiteness of `G / (V ⊔ Ξ)`.
+* `Subgroup.isLatticeFor_pi_iff`: a product of subgroups is a lattice for a product of
+  homomorphisms over a finite index type exactly when each factor is a lattice.
 -/
 
 public section
@@ -169,5 +174,33 @@ theorem finiteIndex_sup [Ξ.Normal] (h : IsLatticeFor f Ξ) {U V : Subgroup G} (
   exact finiteIndex_of_le (sup_le_sup_right (inf_le_left (b := U)) Ξ)
 
 end IsLatticeFor
+
+section Pi
+
+variable {η : Type*} {f g : η → Type*} [∀ i, Group (f i)] [∀ i, Group (g i)]
+
+/-- **Lattices for a product of homomorphisms**: over a finite index type, a product of subgroups
+is a lattice for `MonoidHom.piMap φ` exactly when each factor `Ξ i` is a lattice for `φ i`. -/
+@[to_additive /-- **Lattices for a product of additive homomorphisms**: over a finite index type,
+a product of additive subgroups is a lattice for `AddMonoidHom.piMap φ` exactly when each factor
+`Ξ i` is a lattice for `φ i`. -/]
+theorem isLatticeFor_pi_iff [Finite η] {φ : ∀ i, f i →* g i} {Ξ : ∀ i, Subgroup (f i)} :
+    (pi Set.univ Ξ).IsLatticeFor (MonoidHom.piMap φ) ↔ ∀ i, (Ξ i).IsLatticeFor (φ i) := by
+  have := Fintype.ofFinite η
+  have hdisj : Disjoint (pi Set.univ Ξ) (MonoidHom.piMap φ).ker ↔
+      ∀ i, Disjoint (Ξ i) (φ i).ker := by
+    simp_rw [MonoidHom.ker_piMap, disjoint_iff, ← pi_inf, pi_eq_bot_iff]
+  have hidx : ((pi Set.univ Ξ).map (MonoidHom.piMap φ)).relIndex (MonoidHom.piMap φ).range =
+      ∏ i, ((Ξ i).map (φ i)).relIndex (φ i).range := by
+    rw [map_piMap_pi, MonoidHom.range_piMap, TauCeti.subgroup_relIndex_pi_univ]
+  constructor
+  · intro h i
+    exact ⟨hdisj.1 h.disjoint_ker i,
+      (Finset.prod_ne_zero_iff.1 (hidx ▸ h.relIndex_map_ne_zero)) i (Finset.mem_univ i)⟩
+  · intro h
+    exact ⟨hdisj.2 fun i ↦ (h i).disjoint_ker,
+      hidx ▸ Finset.prod_ne_zero_iff.2 fun i _ ↦ (h i).relIndex_map_ne_zero⟩
+
+end Pi
 
 end Subgroup
