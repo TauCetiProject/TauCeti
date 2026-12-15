@@ -7,6 +7,14 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.Gamma.Beta
 import Mathlib.Analysis.Complex.LocallyUniformLimit
+import Mathlib.Tactic.FieldSimp
+import Mathlib.Tactic.FunProp
+import Mathlib.Tactic.GCongr
+import Mathlib.Tactic.LinearCombination
+import Mathlib.Tactic.Linarith
+import Mathlib.Tactic.NormNum
+import Mathlib.Tactic.Positivity
+import Mathlib.Tactic.Ring
 import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
 
 /-!
@@ -29,13 +37,11 @@ bound `Complex.norm_inv_Gamma_add_natCast_mul_factorial_le` gives
 
 ## Main statements
 
-* `Complex.exists_norm_inv_Gamma_ofReal_add_mul_factorial_floor_le`: for real `x ≥ 0`,
-  `‖1 / Γ(x + β)‖ ⌊x⌋₊! ≤ C D ^ ⌊x⌋₊`.
 * `Complex.summable_norm_pow_div_Gamma_mul_add`: for `0 < α` the series converges absolutely.
 * `TauCeti.hasSum_mittagLeffler`, `TauCeti.differentiable_mittagLeffler`: for `0 < α` the series
   has the sum `E_{α,β}(z)` at every `z`, and `E_{α,β}` is entire.
 * `TauCeti.mittagLeffler_one_one`: `E_{1,1} = exp`.
-* `TauCeti.mittagLeffler_eq_inv_gamma_add_mul`: `E_{α,β}(z) = 1 / Γ(β) + z E_{α,α+β}(z)`.
+* `TauCeti.mittagLeffler_eq_inv_Gamma_add_mul`: `E_{α,β}(z) = 1 / Γ(β) + z E_{α,α+β}(z)`.
 * `TauCeti.mittagLeffler_eq_mul_add_mul_deriv`:
   `E_{α,β}(z) = β E_{α,β+1}(z) + α z E'_{α,β+1}(z)`.
 * `TauCeti.hasDerivAt_rpow_mul_mittagLeffler`: for `t > 0`,
@@ -61,7 +67,7 @@ namespace Complex
 
 /-- The reciprocal Gamma function decays factorially along real shifts: for every complex `β`
 there are `C, D ≥ 0` with `‖1 / Γ(x + β)‖ ⌊x⌋₊! ≤ C D ^ ⌊x⌋₊` for all real `x ≥ 0`. -/
-theorem exists_norm_inv_Gamma_ofReal_add_mul_factorial_floor_le (β : ℂ) :
+private theorem exists_norm_inv_Gamma_ofReal_add_mul_factorial_floor_le (β : ℂ) :
     ∃ C D : ℝ, 0 ≤ C ∧ 0 ≤ D ∧ ∀ x : ℝ, 0 ≤ x →
       ‖(Complex.Gamma (x + β))⁻¹‖ * ⌊x⌋₊ ! ≤ C * D ^ ⌊x⌋₊ := by
   set N : ℕ := ⌈1 - β.re⌉₊
@@ -97,7 +103,7 @@ theorem exists_norm_inv_Gamma_ofReal_add_mul_factorial_floor_le (β : ℂ) :
     _ = B * (A + 1) ^ N * (2 ^ N) ^ n := by ring
 
 /-- For `0 < α`, the sequence `s ^ k ‖1 / Γ(α k + β)‖` is bounded for every real `s`. -/
-theorem exists_pow_mul_norm_inv_Gamma_mul_add_le {α : ℝ} (hα : 0 < α) (β : ℂ) (s : ℝ) :
+private theorem exists_pow_mul_norm_inv_Gamma_mul_add_le {α : ℝ} (hα : 0 < α) (β : ℂ) (s : ℝ) :
     ∃ C, ∀ k : ℕ, s ^ k * ‖(Complex.Gamma (α * k + β))⁻¹‖ ≤ C := by
   obtain ⟨C, D, hC, hD, hCD⟩ := exists_norm_inv_Gamma_ofReal_add_mul_factorial_floor_le β
   set m : ℕ := ⌈1 / α⌉₊
@@ -210,7 +216,7 @@ theorem hasSum_deriv_mittagLeffler {α : ℝ} (hα : 0 < α) (β z : ℂ) :
       ((hasDerivAt_pow k z).div_const _).deriv.symm
 
 /-- The first recurrence: `E_{α,β}(z) = 1 / Γ(β) + z E_{α,α+β}(z)`. -/
-theorem mittagLeffler_eq_inv_gamma_add_mul {α : ℝ} (hα : 0 < α) (β z : ℂ) :
+theorem mittagLeffler_eq_inv_Gamma_add_mul {α : ℝ} (hα : 0 < α) (β z : ℂ) :
     mittagLeffler α β z = (Complex.Gamma β)⁻¹ + z * mittagLeffler α (α + β) z := by
   have h : HasSum (fun k : ℕ ↦ z ^ (k + 1) / Complex.Gamma (α * ((k + 1 : ℕ) : ℂ) + β))
       (z * mittagLeffler α (α + β) z) :=
