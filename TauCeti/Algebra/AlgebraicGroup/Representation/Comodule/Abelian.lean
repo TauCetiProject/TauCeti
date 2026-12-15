@@ -92,72 +92,71 @@ private theorem coe_toComodule_map {V W : PointRepresentationCat.{u, v, w} R H} 
     ⇑((toComodule R H).map f) = ⇑f :=
   rfl
 
+/-- Taking the underlying linear map of a morphism of point representations, as an additive
+map. -/
+-- Private: it only packages the additivity of `Hom.toLinearMap`, which is proved once here,
+-- through the additive comodule functor. Its value at `f` is `f.toLinearMap` by definition
+-- (`toFun`), so its `map_*` lemmas are the `toLinearMap_*` lemmas below.
+private def toLinearMapAddHom (V W : PointRepresentationCat.{u, v, w} R H) :
+    (V ⟶ W) →+ (V →ₗ[R] W) where
+  toFun f := f.toLinearMap
+  map_zero' :=
+    (toLinearMap_toComodule_map (0 : V ⟶ W)).symm.trans <|
+      (congrArg Comodule.Hom.toLinearMap ((toComodule R H).map_zero V W)).trans
+        (ComoduleCat.toLinearMap_zero R H _ _)
+  map_add' f g :=
+    (toLinearMap_toComodule_map (f + g)).symm.trans <|
+      (congrArg Comodule.Hom.toLinearMap (toComodule R H).map_add).trans <|
+        (ComoduleCat.toLinearMap_add R H _ _).trans <|
+          congrArg₂ (· + ·) (toLinearMap_toComodule_map f) (toLinearMap_toComodule_map g)
+
 /-- The sum of two morphisms of point representations is the sum of the underlying linear
 maps. -/
 @[simp]
 theorem toLinearMap_add {V W : PointRepresentationCat.{u, v, w} R H} (f g : V ⟶ W) :
     (f + g).toLinearMap = f.toLinearMap + g.toLinearMap :=
-  (toLinearMap_toComodule_map (f + g)).symm.trans <|
-    (congrArg Comodule.Hom.toLinearMap ((toComodule R H).map_add (f := f) (g := g))).trans <|
-      (ComoduleCat.toLinearMap_add R H _ _).trans <|
-        congrArg₂ (· + ·) (toLinearMap_toComodule_map f) (toLinearMap_toComodule_map g)
+  map_add (toLinearMapAddHom V W) f g
 
 /-- The zero morphism of point representations is the zero linear map. -/
 @[simp]
 theorem toLinearMap_zero (V W : PointRepresentationCat.{u, v, w} R H) :
     (0 : V ⟶ W).toLinearMap = 0 :=
-  (toLinearMap_toComodule_map (0 : V ⟶ W)).symm.trans <|
-    (congrArg Comodule.Hom.toLinearMap ((toComodule R H).map_zero V W)).trans
-      (ComoduleCat.toLinearMap_zero R H _ _)
+  map_zero (toLinearMapAddHom V W)
 
 /-- The negative of a morphism of point representations is the negative of the underlying linear
 map. -/
 @[simp]
 theorem toLinearMap_neg {V W : PointRepresentationCat.{u, v, w} R H} (f : V ⟶ W) :
     (-f).toLinearMap = -f.toLinearMap :=
-  (toLinearMap_toComodule_map (-f)).symm.trans <|
-    (congrArg Comodule.Hom.toLinearMap ((toComodule R H).map_neg (f := f))).trans <|
-      (ComoduleCat.toLinearMap_neg R H _).trans <| congrArg (-·) (toLinearMap_toComodule_map f)
+  map_neg (toLinearMapAddHom V W) f
 
 /-- The difference of two morphisms of point representations is the difference of the underlying
 linear maps. -/
 @[simp]
 theorem toLinearMap_sub {V W : PointRepresentationCat.{u, v, w} R H} (f g : V ⟶ W) :
     (f - g).toLinearMap = f.toLinearMap - g.toLinearMap :=
-  (toLinearMap_toComodule_map (f - g)).symm.trans <|
-    (congrArg Comodule.Hom.toLinearMap ((toComodule R H).map_sub (f := f) (g := g))).trans <|
-      (ComoduleCat.toLinearMap_sub R H _ _).trans <|
-        congrArg₂ (· - ·) (toLinearMap_toComodule_map f) (toLinearMap_toComodule_map g)
+  map_sub (toLinearMapAddHom V W) f g
 
 /-- A natural-number multiple of a morphism of point representations is the multiple of the
 underlying linear map. -/
 @[simp]
 theorem toLinearMap_nsmul {V W : PointRepresentationCat.{u, v, w} R H} (n : ℕ) (f : V ⟶ W) :
     (n • f).toLinearMap = n • f.toLinearMap :=
-  (toLinearMap_toComodule_map (n • f)).symm.trans <|
-    (congrArg Comodule.Hom.toLinearMap ((toComodule R H).map_nsmul (f := f) (n := n))).trans <|
-      (ComoduleCat.toLinearMap_nsmul R H n _).trans <|
-        congrArg (n • ·) (toLinearMap_toComodule_map f)
+  map_nsmul (toLinearMapAddHom V W) n f
 
 /-- An integer multiple of a morphism of point representations is the multiple of the underlying
 linear map. -/
 @[simp]
 theorem toLinearMap_zsmul {V W : PointRepresentationCat.{u, v, w} R H} (z : ℤ) (f : V ⟶ W) :
     (z • f).toLinearMap = z • f.toLinearMap :=
-  (toLinearMap_toComodule_map (z • f)).symm.trans <|
-    (congrArg Comodule.Hom.toLinearMap ((toComodule R H).map_zsmul (f := f) (r := z))).trans <|
-      (ComoduleCat.toLinearMap_zsmul R H z _).trans <|
-        congrArg (z • ·) (toLinearMap_toComodule_map f)
+  map_zsmul (toLinearMapAddHom V W) z f
 
 /-- A finite sum of morphisms of point representations is the sum of the underlying linear
 maps. -/
 @[simp]
 theorem toLinearMap_sum {ι : Type*} {V W : PointRepresentationCat.{u, v, w} R H} (s : Finset ι)
     (f : ι → (V ⟶ W)) : (∑ i ∈ s, f i).toLinearMap = ∑ i ∈ s, (f i).toLinearMap :=
-  (toLinearMap_toComodule_map (∑ i ∈ s, f i)).symm.trans <|
-    (congrArg Comodule.Hom.toLinearMap ((toComodule R H).map_sum f s)).trans <|
-      (ComoduleCat.toLinearMap_sum R H s _).trans <|
-        Finset.sum_congr rfl fun i _ ↦ toLinearMap_toComodule_map (f i)
+  map_sum (toLinearMapAddHom V W) f s
 
 /-- The zero morphism of point representations is the zero function. -/
 @[simp]
