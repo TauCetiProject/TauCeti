@@ -171,9 +171,9 @@ private lemma step_mid_nucleus_two (hR : AlternativeLaws R) {a b : R}
   rcases mem_nucleus_or_eq_of_mem_union_pair hm₁ hm₃ hne (isMonomial_one_iff.1 hs) with
     hsN | hs1 | hs3
   · rw [(mem_associativeNucleus_iff_associator.1 (mul_mem_associativeNucleus hsN ht) m₁ m₃).2.1]
-  · rw [hs1, hR.associator_self_mul_middle_of_mem_associativeNucleus ht]
+  · rw [hs1, hR.associator_self_mul_middle_eq_zero_of_mem_associativeNucleus ht]
   · rw [hs3, hR.associator_swap_left,
-      hR.associator_mul_left_outer_of_mem_associativeNucleus ht, neg_zero]
+      hR.associator_mul_left_outer_eq_zero_of_mem_associativeNucleus ht, neg_zero]
 
 /-- Case `t ∈ associativeNucleus R` in `step_mid`, where `m₁, m₃ ∈ {a, b}`, `m₁ ≠ m₃`,
 and `m₂ = s * t`. -/
@@ -200,7 +200,7 @@ private lemma step_mid_nucleus (hR : AlternativeLaws R) {a b : R} {D d₂ : ℕ}
       exact ihD (.base (Or.inr hm₁)) (.mul (by omega) Nat.one_pos hu'deg hv't)
         (.base (Or.inr hm₃)) (by omega)
     · rw [huv, hv1, associator_mul_middle_of_mem_associativeNucleus ht]
-      exact hR.associator_mul_middle_of_associator_eq_zero <|
+      exact hR.associator_mul_middle_eq_zero_of_associator_eq_zero <|
         ihD hu'deg (.base (Or.inr hm₁)) htm₃ (by omega)
     · rw [huv, hv3, associator_mul_middle_of_mem_associativeNucleus ht]
       have hlin :=
@@ -210,7 +210,7 @@ private lemma step_mid_nucleus (hR : AlternativeLaws R) {a b : R} {D d₂ : ℕ}
       have h0₂ : associator u' m₁ (t * m₃) = 0 :=
         ihD hu'deg (.base (Or.inr hm₁)) htm₃ (by omega)
       have h0₃ : associator m₃ (u' * m₁) (t * m₃) = 0 :=
-        hR.associator_mul_right_outer_of_mem_associativeNucleus ht m₃ (u' * m₁)
+        hR.associator_mul_right_outer_eq_zero_of_mem_associativeNucleus ht m₃ (u' * m₁)
       rw [h0₁, h0₂, h0₃] at hlin
       simpa using hlin
 
@@ -251,10 +251,11 @@ private lemma step_mid (hR : AlternativeLaws R) {a b : R} {D d₂ : ℕ}
     · exact step_mid_nucleus hR ihD h₁ab h₃ab heq hs' htN hd₂ hD
     -- Last generator `t = m₁`
     · rw [ht1]
-      exact hR.associator_mul_middle_of_associator_eq_zero (ihD hs' hm₁ hm₃ (by omega))
+      exact hR.associator_mul_middle_eq_zero_of_associator_eq_zero (ihD hs' hm₁ hm₃ (by omega))
     -- Last generator `t = m₃`: mirror via `associator_rev`
     · rw [ht3, hR.associator_rev m₁ (s * m₃) m₃,
-        hR.associator_mul_middle_of_associator_eq_zero (ihD hs' hm₃ hm₁ (by omega)), neg_zero]
+        hR.associator_mul_middle_eq_zero_of_associator_eq_zero (ihD hs' hm₃ hm₁ (by omega)),
+        neg_zero]
 
 /-- Every triple of monomials in `associativeNucleus R ∪ {a, b}` has zero associator. -/
 private lemma associator_eq_zero_of_isMonomial (hR : AlternativeLaws R) (a b : R) :
@@ -305,7 +306,8 @@ theorem artin (hR : AlternativeLaws R) (a b : R) {x y z : R}
       exact ⟨i + j, .mul (isMonomial_pos hi) (isMonomial_pos hj) hi hj⟩
   have hle := AddSubgroup.closure_mono hsub
   rw [NonUnitalSubring.mem_closure_iff] at hx hy hz
-  refine sub_eq_zero.1 (associator_eq_zero_of_mem_addClosure ?_ (hle hx) (hle hy) (hle hz))
+  refine sub_eq_zero.1
+    (associator_eq_zero_of_mem_addSubgroupClosure ?_ (hle hx) (hle hy) (hle hz))
   rintro x ⟨d₁, hd₁⟩ y ⟨d₂, hd₂⟩ z ⟨d₃, hd₃⟩
   exact associator_eq_zero_of_isMonomial hR a b _ _ hd₁ hd₂ hd₃ rfl rfl
 
