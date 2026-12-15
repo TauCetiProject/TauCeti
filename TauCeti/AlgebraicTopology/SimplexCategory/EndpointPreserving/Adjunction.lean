@@ -367,9 +367,11 @@ theorem adjoinBotInclusionAdjunction_homEquiv_apply (n : ℕ) (Y : BotPreserving
 @[simp]
 theorem adjoinBotInclusionAdjunction_homEquiv_symm_apply (n : ℕ) (Y : BotPreserving)
     (g : ⦋n⦌ ⟶ (wideSubcategoryInclusion preservesBot).obj Y) :
-    (adjoinBotInclusionAdjunction.homEquiv ⦋n⦌ Y).symm g =
+    dsimp% (adjoinBotInclusionAdjunction.homEquiv ⦋n⦌ Y).symm g =
       (adjoinBotAdjunction.homEquiv (inclusion.obj ⦋n⦌) Y).symm (inclusion.map g) := by
-  rw [Adjunction.homEquiv_counit, adjoinBotInclusionAdjunction_counit_app, Functor.comp_map]
+  have h := adjoinBotInclusionAdjunction.homEquiv_counit ⦋n⦌ Y g
+  rw [adjoinBotInclusionAdjunction_counit_app, Functor.comp_map] at h
+  refine h.trans ?_
   -- The inclusion of the underlying ordinal of Y is definitionally forgetBot.obj Y.
   exact (adjoinBotAdjunction.homEquiv_counit (inclusion.obj ⦋n⦌) Y (inclusion.map g)).symm
 
