@@ -71,6 +71,8 @@ odd `p` the groups constructed there have exponent `p`, so the extraspecial grou
   derived subgroup and the Frattini subgroup are the centre.
 * `TauCeti.isExtraspecial_iff_commutator_eq_center`: the definition through the derived subgroup.
 * `TauCeti.IsExtraspecial.center_eq_zpowers`: a nontrivial central element generates the centre.
+* `TauCeti.IsExtraspecial.monoidHom_center_ext`: a homomorphism from the centre is determined by
+  its value at a nontrivial central element.
 * `TauCeti.IsExtraspecial.center_le_of_normal`: nontrivial normal subgroups contain the centre.
 * `TauCeti.IsExtraspecial.eq_top_of_sup_center_eq_top`: the centre consists of non-generators.
 * `TauCeti.IsExtraspecial.index_centralizer_singleton`: the centralizer of a noncentral element
@@ -149,6 +151,16 @@ theorem center_eq_zpowers {z : G} (hz : z ∈ center G) (hz1 : z ≠ 1) : center
     simpa only [h.natCard_center, orderOf_mk] using orderOf_dvd_natCard (⟨z, hz⟩ : center G)
   rw [h.natCard_center, Nat.card_zpowers]
   exact ((Nat.dvd_prime h.prime).1 hdvd).resolve_left (mt orderOf_eq_one_iff.1 hz1) |>.ge
+
+/-- **A homomorphism from the centre of an extraspecial group is determined by one value**: two
+homomorphisms from the centre that agree at a nontrivial central element are equal, because that
+element generates the centre. -/
+theorem monoidHom_center_ext {M : Type*} [Monoid M] {z : G} (hz : z ∈ center G) (hz1 : z ≠ 1)
+    {f g : center G →* M} (hfg : f ⟨z, hz⟩ = g ⟨z, hz⟩) : f = g := by
+  have := Fact.mk h.prime
+  refine MonoidHom.eq_of_eqOn_dense (s := {⟨z, hz⟩}) ?_ (Set.eqOn_singleton.2 hfg)
+  rw [← zpowers_eq_closure]
+  exact zpowers_eq_top_of_prime_card h.natCard_center fun h1 ↦ hz1 (by simpa using h1)
 
 /-- An extraspecial group has a nontrivial commutator. -/
 theorem exists_commutatorElement_ne_one : ∃ a b : G, ⁅a, b⁆ ≠ 1 := by
