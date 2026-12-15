@@ -116,8 +116,8 @@ theorem mul_one_sub_inner_nonneg (m x : sphere (0 : E) 1) {κ : ℝ} (hκ : 0 �
 
 /-- The energy `∫ κ (1 - ⟪m, x⟫) dQ` of a probability law `Q` on the unit sphere, with the
 integrand cut at zero, is `κ (1 - ⟪m, ∫ x dQ⟫)` cut at zero. -/
-theorem lintegral_ofReal_mul_one_sub_inner (Q : Measure (sphere (0 : E) 1))
-    [IsProbabilityMeasure Q] (m : sphere (0 : E) 1) (κ : ℝ) :
+theorem lintegral_ofReal_mul_one_sub_inner (m : sphere (0 : E) 1) (κ : ℝ)
+    (Q : Measure (sphere (0 : E) 1)) [IsProbabilityMeasure Q] :
     ∫⁻ x, ENNReal.ofReal (κ * (1 - ⟪(m : E), (x : E)⟫)) ∂Q =
       ENNReal.ofReal (κ * (1 - ⟪(m : E), ∫ x, (x : E) ∂Q⟫)) := by
   have hc : Continuous fun x : sphere (0 : E) 1 ↦ ⟪(m : E), (x : E)⟫ := by fun_prop
@@ -169,10 +169,10 @@ theorem klDiv_uniformSphereMeasure_eq_klDiv_vonMisesFisherMeasure_add (m : spher
       simpa only [Pi.zero_apply] using mul_one_sub_inner_nonneg m x hκ
   have hPσ := klDiv_tilted_neg_add_ofReal_neg_log (μ := P) hf hf0
   have hVσ := klDiv_tilted_neg_add_ofReal_neg_log (μ := vonMisesFisherMeasure m κ) hf hf0
-  rw [← vonMisesFisherMeasure_eq_tilted m hκ, lintegral_ofReal_mul_one_sub_inner _ m κ,
+  rw [← vonMisesFisherMeasure_eq_tilted m hκ, lintegral_ofReal_mul_one_sub_inner m κ _,
     hP] at hPσ
   rw [← vonMisesFisherMeasure_eq_tilted m hκ, klDiv_self, zero_add,
-    lintegral_ofReal_mul_one_sub_inner _ m κ] at hVσ
+    lintegral_ofReal_mul_one_sub_inner m κ _] at hVσ
   rw [hVσ, ← add_assoc, add_comm (klDiv P _), add_assoc] at hPσ
   exact ((ENNReal.add_right_inj ENNReal.ofReal_ne_top).1 hPσ).symm
 
