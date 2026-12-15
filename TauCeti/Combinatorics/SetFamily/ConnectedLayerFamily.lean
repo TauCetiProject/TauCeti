@@ -8,8 +8,8 @@ module
 public import Mathlib.Combinatorics.SetFamily.Compression.Down
 public import Mathlib.Data.Fintype.Basic
 public import Mathlib.Data.Finset.Powerset
-public import Mathlib.Data.Set.Pairwise.Basic
 import Mathlib.Order.Interval.Finset.Nat
+import TauCeti.Data.Fin.PrefixCount
 
 /-!
 # Connected layer families
@@ -38,6 +38,9 @@ The link of a family at an element `e` has as layer `i` the sets `A \ {e}` for t
   rank `d` and the same length on `V.erase e`.
 * `TauCeti.exists_isConnectedLayerFamily_length_sub`: for `0 < d ≤ n` there is a connected
   layer family of rank `d` and length `n - d` on `Fin n`.
+
+The proof of `TauCeti.exists_isConnectedLayerFamily_length_sub` takes as layer `i`, for
+`i ≤ n - d`, the single window `{x | i ≤ x < i + d}`.
 
 ## References
 
@@ -94,6 +97,7 @@ theorem pairwiseDisjoint (hL : V.IsConnectedLayerFamily d N L) :
 end IsConnectedLayerFamily
 
 /-- A connected layer family of length `0` is a nonempty subfamily of `V.powersetCard d`. -/
+@[simp]
 theorem isConnectedLayerFamily_zero_iff {V : Finset α} {d : ℕ} {L : ℕ → Finset (Finset α)} :
     V.IsConnectedLayerFamily d 0 L ↔ (L 0).Nonempty ∧ L 0 ⊆ V.powersetCard d := by
   refine ⟨fun hL => ⟨hL.layer_nonempty 0 le_rfl, hL.layer_subset 0 le_rfl⟩,
@@ -138,8 +142,7 @@ namespace TauCeti
 
 open Finset
 
-/-- For `0 < d ≤ n` there is a connected layer family of rank `d` and length `n - d` on `Fin n`:
-for `i ≤ n - d`, layer `i` holds the single window `{x | i ≤ x < i + d}`. -/
+/-- For `0 < d ≤ n` there is a connected layer family of rank `d` and length `n - d` on `Fin n`. -/
 theorem exists_isConnectedLayerFamily_length_sub {n d : ℕ} (hd₀ : 0 < d) (hdle : d ≤ n) :
     ∃ L : ℕ → Finset (Finset (Fin n)),
       (univ : Finset (Fin n)).IsConnectedLayerFamily d (n - d) L := by
@@ -149,14 +152,8 @@ theorem exists_isConnectedLayerFamily_length_sub {n d : ℕ} (hd₀ : 0 < d) (hd
   have hself : ∀ i (hi : i ≤ n - d), (⟨i, by omega⟩ : Fin n) ∈ W i := fun i _ =>
     (hmem i _).2 ⟨le_rfl, Nat.lt_add_of_pos_right hd₀⟩
   refine ⟨fun i => {W i}, fun i _ => singleton_nonempty _, fun i hi => ?_, ?_, ?_⟩
-  · have hmap : (W i).map Fin.valEmbedding = Ico i (i + d) := by
-      ext m
-      simp only [mem_map, Fin.valEmbedding_apply, mem_Ico, hmem]
-      refine ⟨?_, fun hm => ⟨⟨m, by omega⟩, hm, rfl⟩⟩
-      rintro ⟨x, hx, rfl⟩
-      exact hx
-    rw [singleton_subset_iff, mem_powersetCard, ← card_map Fin.valEmbedding, hmap, Nat.card_Ico]
-    exact ⟨subset_univ _, by omega⟩
+  · rw [singleton_subset_iff, mem_powersetCard]
+    exact ⟨subset_univ _, (Fin.card_filter_le_val_lt n i (i + d)).trans (by omega)⟩
   · intro A i hi j hj hAi hAj
     have hij : W i = W j := (mem_singleton.1 hAi).symm.trans (mem_singleton.1 hAj)
     have h1 : j ≤ i ∧ i < j + d := (hmem j _).1 (hij ▸ hself i hi)
