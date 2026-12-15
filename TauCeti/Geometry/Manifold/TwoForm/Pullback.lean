@@ -21,11 +21,8 @@ diffeomorphism matching two forms on its source. This identity supports the nond
 criterion for descended symplectic forms. If the derivative is bijective, for instance for a
 diffeomorphism, the pullback is nondegenerate at a point exactly when the original form is
 nondegenerate at its image (`TauCeti.SmoothTwoForm.nondegenerate_bilinFormAt_mpullback_iff`).
-More generally, a two-form is nondegenerate at a point exactly when a bilinear form carried to it
-by a linear isomorphism of the tangent space is nondegenerate
-(`TauCeti.SmoothTwoForm.nondegenerate_bilinFormAt_iff_of_eval₂_eq`). In particular, the same holds
-pointwise for any map whose differential at a point is bijective and carries one form to the other
-there
+The same holds pointwise for any map whose differential at a point is bijective and carries one
+form to the other there
 (`TauCeti.SmoothTwoForm.nondegenerate_bilinFormAt_iff_of_eval₂_mfderiv_eq`), such as a partial
 diffeomorphism which is symplectic at that point.
 In particular, a two-form invariant under the translation by `g` of an action by smooth maps is
@@ -77,20 +74,6 @@ theorem ker_bilinFormAt_mpullback (hp : ContMDiff I J ∞ p) (η : SmoothTwoForm
     LinearMap.ker ((SmoothForm.mpullback p hp η).bilinFormAt z) =
       (LinearMap.ker (η.bilinFormAt (p z))).comap (mfderiv I J p z).toLinearMap :=
   ker_bilinFormAt_of_eval₂_mfderiv_eq hdp fun _ _ ↦ (SmoothForm.eval₂_mpullback _ _ _ _ _ _).symm
-
-/-- If a linear isomorphism `e : T_z Z ≃ V` carries a bilinear form `B` on `V` to `θ` at `z`,
-`B (e v) (e w) = θ v w`, then `θ` is nondegenerate at `z` exactly when `B` is. -/
-theorem nondegenerate_bilinFormAt_iff_of_eval₂_eq {V : Type*} [AddCommGroup V] [Module ℝ V]
-    {θ : SmoothTwoForm I Z} {z : Z} {B : LinearMap.BilinForm ℝ V}
-    (e : TangentSpace I z ≃ₗ[ℝ] V) (h : ∀ v w, B (e v) (e w) = θ.eval₂ z v w) :
-    (θ.bilinFormAt z).Nondegenerate ↔ B.Nondegenerate := by
-  have hB : LinearMap.BilinForm.congr e (θ.bilinFormAt z) = B := by
-    ext a b
-    obtain ⟨v, rfl⟩ := e.surjective a
-    obtain ⟨w, rfl⟩ := e.surjective b
-    rw [LinearMap.BilinForm.congr_apply, e.symm_apply_apply, e.symm_apply_apply,
-      SmoothForm.bilinFormAt_apply, h]
-  rw [← LinearMap.BilinForm.nondegenerate_congr_iff e, hB]
 
 /-- If the derivative of `p` at `z` is bijective and carries `η` at `p z` to `θ` at `z`,
 `η (dp_z v) (dp_z w) = θ v w`, then `θ` is nondegenerate at `z` exactly when `η` is nondegenerate

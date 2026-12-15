@@ -73,10 +73,10 @@ at `f x`.
 * `PartialDiffeomorph.mfderiv_trans`: the chain rule for composites of partial diffeomorphisms.
 * `PartialDiffeomorph.mfderiv_trans_symm_apply`: if `Φ₁` and `Φ₂` have the same value and
   differential at `x`, the comparison `Φ₂⁻¹ ∘ Φ₁` has the identity as differential there.
-* `PartialDiffeomorph.bijective_mvfderiv`: for a partial diffeomorphism into a normed space, the
-  differential read in that space is bijective at a point of the source.
 * `PartialDiffeomorph.isInvertible_mvfderiv`: for a partial diffeomorphism into a normed space, the
   differential read in that space is a linear equivalence at a point of the source.
+* `PartialDiffeomorph.bijective_mvfderiv`: for a partial diffeomorphism into a normed space, the
+  differential read in that space is bijective at a point of the source.
 * `PartialDiffeomorph.hasDerivAt_comp_symm_of_mfderiv_eq_zero`: at a critical point of a map into a
   normed space, read through a partial diffeomorphism into a normed space, the derivative along a
   curve `t ↦ φ⁻¹ (L t)` vanishes.
@@ -379,15 +379,6 @@ theorem mfderiv_trans_symm_apply (Φ₁ Φ₂ : PartialDiffeomorph I J M N n) (h
   -- model space, so the inverse law at `Φ₂ x` applies.
   exact Φ₂.mfderiv_symm_apply_mfderiv_apply hn h₂ v
 
-/-- The differential of a partial diffeomorphism into a normed space, read in that space, is
-bijective at a point of the source. -/
-theorem bijective_mvfderiv (Φ : PartialDiffeomorph I 𝓘(𝕜, F) M F n) (hn : n ≠ 0) {x : M}
-    (hx : x ∈ Φ.source) : Function.Bijective (mvfderiv I Φ x) := by
-  have h := Φ.isInvertible_mfderiv hn hx
-  refine ⟨TauCeti.injective_mvfderiv_iff.2 h.injective, fun w ↦ ?_⟩
-  obtain ⟨v, hv⟩ := h.surjective w
-  exact ⟨v, (mvfderiv_apply_eq_mfderiv_apply _ _ _).trans hv⟩
-
 /-- The differential of a partial diffeomorphism into a normed space, read in that space, is a
 linear equivalence at a point of the source. -/
 theorem isInvertible_mvfderiv (Φ : PartialDiffeomorph I 𝓘(𝕜, F) M F n) (hn : n ≠ 0) {x : M}
@@ -397,6 +388,12 @@ theorem isInvertible_mvfderiv (Φ : PartialDiffeomorph I 𝓘(𝕜, F) M F n) (h
   refine ⟨D, ContinuousLinearMap.ext fun v ↦ ?_⟩
   rw [mvfderiv_apply_eq_mfderiv_apply, ← hD]
   rfl
+
+/-- The differential of a partial diffeomorphism into a normed space, read in that space, is
+bijective at a point of the source. -/
+theorem bijective_mvfderiv (Φ : PartialDiffeomorph I 𝓘(𝕜, F) M F n) (hn : n ≠ 0) {x : M}
+    (hx : x ∈ Φ.source) : Function.Bijective (mvfderiv I Φ x) :=
+  (Φ.isInvertible_mvfderiv hn hx).bijective
 
 /-- At a critical point `φ⁻¹ (L t₀)` of a map `g` into a normed space, read through a partial
 diffeomorphism `φ` into a normed space, the derivative of `g` along the curve `t ↦ φ⁻¹ (L t)`
