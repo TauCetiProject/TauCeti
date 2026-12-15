@@ -10,8 +10,8 @@ public import TauCeti.AlgebraicGeometry.GroupScheme.Diagonalizable.Smooth
 public import Mathlib.AlgebraicGeometry.Sites.Fpqc
 import TauCeti.AlgebraicGeometry.Descent.Fppf
 import TauCeti.AlgebraicGeometry.Descent.MorphismProperty
+import TauCeti.AlgebraicGeometry.GroupScheme.FppfLocal
 import TauCeti.AlgebraicGeometry.Morphisms.Affine.TargetLocal
-import TauCeti.CategoryTheory.Monoidal.Cartesian.Over
 import TauCeti.CategoryTheory.Monoidal.Mon
 
 /-!
@@ -35,7 +35,9 @@ product of the base changes. For instance `𝔾_m ×_S μ_n` is of multiplicativ
 
 Being of multiplicative type and being a torus are moreover fppf-local on the base: they hold
 for `G` exactly when they hold for its base changes to the members of one fppf cover, since an
-fppf cover of each member of an fppf cover gives an fppf cover of `S`. Being diagonalizable is
+fppf cover of each member of an fppf cover gives an fppf cover of `S`. These cover arguments
+hold for any predicate invariant under isomorphism and stable under base change, and are proved
+in that generality in `TauCeti.AlgebraicGeometry.GroupScheme.FppfLocal`. Being diagonalizable is
 not fppf-local: over `S = Spec (k × k)`, the group which is `𝔾_m` over one point and `μ₂` over
 the other is diagonalizable over each point but not over `S`.
 
@@ -140,87 +142,6 @@ theorem isTorus_iff {G : Grp (Over S)} :
     IsTorus G ↔ ∃ 𝒰 : Scheme.Cover.{u} Scheme.fppfPrecoverage S,
       ∀ i, IsSplitTorus ((Over.pullback (𝒰.f i)).mapGrp.obj G) :=
   Iff.rfl
-
-section FppfLocal
-
-/-! ### Predicates holding after base change to an fppf cover -/
-
-variable (P : ∀ {T : Scheme.{u}}, Grp (Over T) → Prop)
-  (hiso : ∀ {T : Scheme.{u}} {G H : Grp (Over T)}, (G ≅ H) → P G → P H)
-  (hbc : ∀ {T T' : Scheme.{u}} (f : T' ⟶ T) {G : Grp (Over T)}, P G →
-    P ((Over.pullback f).mapGrp.obj G))
-
-include hbc in
-/-- A predicate stable under base change holds after base change to the trivial cover. -/
-private theorem exists_cover_of_mem {G : Grp (Over S)} (hG : P G) :
-    ∃ 𝒰 : Scheme.Cover.{u} Scheme.fppfPrecoverage S,
-      ∀ i, P ((Over.pullback (𝒰.f i)).mapGrp.obj G) :=
-  ⟨Scheme.Hom.cover (P := (@Flat ⊓ @LocallyOfFinitePresentation : MorphismProperty Scheme.{u}))
-    (𝟙 S) ⟨inferInstance, inferInstance⟩, fun _ ↦ hbc _ hG⟩
-
-include hiso in
-/-- Holding after base change to an fppf cover is invariant under isomorphism. -/
-private theorem exists_cover_of_iso {G H : Grp (Over S)} (e : G ≅ H)
-    (hG : ∃ 𝒰 : Scheme.Cover.{u} Scheme.fppfPrecoverage S,
-      ∀ i, P ((Over.pullback (𝒰.f i)).mapGrp.obj G)) :
-    ∃ 𝒰 : Scheme.Cover.{u} Scheme.fppfPrecoverage S,
-      ∀ i, P ((Over.pullback (𝒰.f i)).mapGrp.obj H) :=
-  let ⟨𝒰, h⟩ := hG
-  ⟨𝒰, fun i ↦ hiso ((Over.pullback (𝒰.f i)).mapGrp.mapIso e) (h i)⟩
-
-include hiso hbc in
-/-- Holding after base change to an fppf cover is stable under base change: the cover pulls back
-to an fppf cover. -/
-private theorem exists_cover_baseChange {S' : Scheme.{u}} (f : S' ⟶ S) {G : Grp (Over S)}
-    (hG : ∃ 𝒰 : Scheme.Cover.{u} Scheme.fppfPrecoverage S,
-      ∀ i, P ((Over.pullback (𝒰.f i)).mapGrp.obj G)) :
-    ∃ 𝒱 : Scheme.Cover.{u} Scheme.fppfPrecoverage S',
-      ∀ j, P ((Over.pullback (𝒱.f j)).mapGrp.obj ((Over.pullback f).mapGrp.obj G)) := by
-  obtain ⟨𝒰, h⟩ := hG
-  -- Over `S' ×_S Uᵢ`, base change along `f` and then the first projection is base change along
-  -- `Uᵢ ⟶ S` and then the second projection.
-  exact ⟨𝒰.pullback₁ f, fun i ↦ hiso
-    ((Over.mapGrpPullbackCompOfEq (pullback.snd _ _) rfl).app G ≪≫
-      ((Over.mapGrpPullbackCompOfEq (pullback.fst _ _) pullback.condition).app G).symm)
-    (hbc (pullback.snd _ _) (h i))⟩
-
-include hiso in
-/-- A predicate holding after base change to an fppf cover of each member of an fppf cover holds
-after base change to the composite fppf cover. -/
-private theorem exists_cover_of_cover {G : Grp (Over S)}
-    (𝒰 : Scheme.Cover.{u} Scheme.fppfPrecoverage S)
-    (h : ∀ i, ∃ 𝒱 : Scheme.Cover.{u} Scheme.fppfPrecoverage (𝒰.X i),
-      ∀ j, P ((Over.pullback (𝒱.f j)).mapGrp.obj ((Over.pullback (𝒰.f i)).mapGrp.obj G))) :
-    ∃ 𝒲 : Scheme.Cover.{u} Scheme.fppfPrecoverage S,
-      ∀ k, P ((Over.pullback (𝒲.f k)).mapGrp.obj G) := by
-  choose 𝒱 h𝒱 using h
-  exact ⟨Precoverage.ZeroHypercover.bind (J := Scheme.fppfPrecoverage) 𝒰 𝒱, fun ⟨i, j⟩ ↦
-    hiso ((Over.mapGrpPullbackComp ((𝒱 i).f j) (𝒰.f i)).app G).symm (h𝒱 i j)⟩
-
-include hiso hbc in
-/-- A predicate stable under products, holding for `G` and for `H` after base change to the members
-of fppf covers, holds for `G ⊗ H` after base change to the members of a common refinement. -/
-private theorem exists_cover_tensorObj
-    (hprod : ∀ {T : Scheme.{u}} {G H : Grp (Over T)}, P G → P H → P (G ⊗ H))
-    {G H : Grp (Over S)}
-    (hG : ∃ 𝒰 : Scheme.Cover.{u} Scheme.fppfPrecoverage S,
-      ∀ i, P ((Over.pullback (𝒰.f i)).mapGrp.obj G))
-    (hH : ∃ 𝒰 : Scheme.Cover.{u} Scheme.fppfPrecoverage S,
-      ∀ i, P ((Over.pullback (𝒰.f i)).mapGrp.obj H)) :
-    ∃ 𝒲 : Scheme.Cover.{u} Scheme.fppfPrecoverage S,
-      ∀ k, P ((Over.pullback (𝒲.f k)).mapGrp.obj (G ⊗ H)) := by
-  obtain ⟨𝒰, hG⟩ := hG
-  -- Over each member `Uᵢ` of a cover splitting `G`, pull back a cover splitting `H`; `G` stays
-  -- split over its members, and base change carries `G ⊗ H` to the product of base changes.
-  refine exists_cover_of_cover P hiso 𝒰 fun i ↦ ?_
-  obtain ⟨𝒱, h𝒱⟩ := exists_cover_baseChange P hiso hbc (𝒰.f i) hH
-  exact ⟨𝒱, fun j ↦ hiso
-    (Functor.Monoidal.μIso (Over.pullback (𝒱.f j)).mapGrp _ _ ≪≫
-      (Over.pullback (𝒱.f j)).mapGrp.mapIso
-        (Functor.Monoidal.μIso (Over.pullback (𝒰.f i)).mapGrp G H))
-    (hprod (hbc _ (hG i)) (h𝒱 j))⟩
-
-end FppfLocal
 
 /-! ### Diagonalizable groups and split tori -/
 
