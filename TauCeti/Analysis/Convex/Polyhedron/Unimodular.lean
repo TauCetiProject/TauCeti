@@ -57,11 +57,11 @@ open Set Function
 
 namespace Matrix
 
-variable {r : ℕ} {ι : Type*} [Fintype ι]
+variable {r : ℕ} {κ ι : Type*} [Fintype ι]
 
 /-- The polyhedron `partitionPolyhedron A b` is the nonnegative polyhedron cut out by the rows of
 `A` and `-A`. -/
-theorem partitionPolyhedron_eq_setOf_fromRows (A : Matrix (Fin r) ι ℤ) (b : Fin r → ℝ) :
+theorem partitionPolyhedron_eq_setOf_fromRows (A : Matrix κ ι ℤ) (b : κ → ℝ) :
     A.partitionPolyhedron b = {y | 0 ≤ y ∧
       fromRows (A.map ((↑) : ℤ → ℝ)) (-A.map ((↑) : ℤ → ℝ)) *ᵥ y ≤ Sum.elim b (-b)} := by
   ext y
@@ -70,7 +70,7 @@ theorem partitionPolyhedron_eq_setOf_fromRows (A : Matrix (Fin r) ι ℤ) (b : F
 
 /-- **Vertices of `partitionPolyhedron A b`.** A point `x` of the polyhedron is a vertex exactly
 when the only vector `c` with `A c = 0` that vanishes on the zero coordinates of `x` is `c = 0`. -/
-theorem mem_extremePoints_partitionPolyhedron_iff {A : Matrix (Fin r) ι ℤ} {b : Fin r → ℝ}
+theorem mem_extremePoints_partitionPolyhedron_iff [Finite κ] {A : Matrix κ ι ℤ} {b : κ → ℝ}
     {x : ι → ℝ} (hx : x ∈ A.partitionPolyhedron b) :
     x ∈ extremePoints ℝ (A.partitionPolyhedron b) ↔
       ∀ c : ι → ℝ, A.map ((↑) : ℤ → ℝ) *ᵥ c = 0 → (∀ j, x j = 0 → c j = 0) → c = 0 := by
@@ -132,8 +132,9 @@ theorem integral_of_mem_extremePoints_partitionPolyhedron {A : Matrix (Fin r) ι
 
 /-- A nonnegative vector `z`, extended by zero off the columns `e` of a nonzero maximal minor
 `B` of `A`, is a vertex of the polyhedron `partitionPolyhedron A (B z)`. -/
-theorem extend_mem_extremePoints_partitionPolyhedron {A : Matrix (Fin r) ι ℤ} {e : Fin r → ι}
-    (hdet : (A.submatrix id e).det ≠ 0) {z : Fin r → ℝ} (hz : 0 ≤ z) :
+theorem extend_mem_extremePoints_partitionPolyhedron [Fintype κ] [DecidableEq κ]
+    {A : Matrix κ ι ℤ} {e : κ → ι} (hdet : (A.submatrix id e).det ≠ 0) {z : κ → ℝ}
+    (hz : 0 ≤ z) :
     e.extend z 0 ∈
       extremePoints ℝ (A.partitionPolyhedron ((A.submatrix id e).map ((↑) : ℤ → ℝ) *ᵥ z)) := by
   classical
@@ -154,11 +155,11 @@ theorem extend_mem_extremePoints_partitionPolyhedron {A : Matrix (Fin r) ι ℤ}
 
 /-- If every vertex of `partitionPolyhedron A b` is integral for every integral `b`, then every
 nonzero maximal minor of `A` is a unit, that is `1` or `-1`. -/
-theorem isUnit_det_submatrix_of_forall_extremePoints_partitionPolyhedron
-    {A : Matrix (Fin r) ι ℤ}
-    (hA : ∀ b : Fin r → ℤ, ∀ x ∈ extremePoints ℝ (A.partitionPolyhedron fun i ↦ (b i : ℝ)),
+theorem isUnit_det_submatrix_of_forall_extremePoints_partitionPolyhedron [Fintype κ]
+    [DecidableEq κ] {A : Matrix κ ι ℤ}
+    (hA : ∀ b : κ → ℤ, ∀ x ∈ extremePoints ℝ (A.partitionPolyhedron fun i ↦ (b i : ℝ)),
       ∀ j, ∃ k : ℤ, x j = k)
-    {e : Fin r → ι} (hdet : (A.submatrix id e).det ≠ 0) :
+    {e : κ → ι} (hdet : (A.submatrix id e).det ≠ 0) :
     IsUnit (A.submatrix id e).det := by
   classical
   have he : Injective e := (⟨e, hdet⟩ : A.ColumnBasis).injective
