@@ -16,6 +16,7 @@ import TauCeti.Analysis.Matrix.L2OpNorm
 import TauCeti.Analysis.SpecialFunctions.Log.ENNRealLog.Basic
 import TauCeti.Analysis.SpecialFunctions.Log.ENNRealLog.LargestTerm
 import TauCeti.LinearAlgebra.Matrix.Triangular.StrictPart
+import TauCeti.MeasureTheory.Integral.Bochner.Basic
 import TauCeti.MeasureTheory.Integral.LayerCake
 import TauCeti.Probability.Moments.SubGaussian.Basic
 import TauCeti.Probability.Moments.SubGaussian.Matrix
@@ -263,28 +264,18 @@ private theorem integrable_excess_and_integral_le {G : Ω → Fin n × Fin n →
             have hω' : X ω / (32 * K) ∈ {x : ℝ | t < max (x - 2) 0} := hω
             rw [TauCeti.setOf_lt_max_sub_zero ht.le] at hω'
             exact (lt_div_iff₀' hK32).mp hω'
-          calc P {ω | t < Y ω} ≤ P {ω | 32 * K * (2 + t) < ‖gaussianEnsemble β n (G ω)‖} :=
-                measure_mono hYt
-            _ = ENNReal.ofReal (P.real {ω | 32 * K * (2 + t) < ‖gaussianEnsemble β n (G ω)‖}) :=
-                (ofReal_measureReal (measure_ne_top _ _)).symm
-            _ ≤ ENNReal.ofReal (4 * exp (-n * t ^ 2)) := by
-                refine ENNReal.ofReal_le_ofReal ?_
-                rw [neg_mul]
-                exact hind.measureReal_lt_l2_opNorm_gaussianEnsemble_le hsub ht.le
+          refine (measure_mono hYt).trans
+            ((ENNReal.le_ofReal_iff_toReal_le (measure_ne_top _ _) (by positivity)).2 ?_)
+          rw [neg_mul]
+          exact hind.measureReal_lt_l2_opNorm_gaussianEnsemble_le hsub ht.le
       _ = ENNReal.ofReal (∫ t in Set.Ioi 0, 4 * exp (-n * t ^ 2)) :=
           (ofReal_integral_eq_lintegral_ofReal hgauss.integrableOn
             (ae_of_all _ fun _ ↦ by positivity)).symm
       _ = ENNReal.ofReal (2 * √(π / n)) := by
           rw [integral_const_mul, integral_gaussian_Ioi]
           ring_nf
-  have hYi : Integrable Y P := by
-    refine ⟨hYm.aestronglyMeasurable, ?_⟩
-    rw [hasFiniteIntegral_iff_ofReal hY0]
-    exact hlint.trans_lt ENNReal.ofReal_lt_top
-  have hYint : ∫ ω, Y ω ∂P ≤ 2 * √(π / n) := by
-    rw [integral_eq_lintegral_of_nonneg_ae hY0 hYm.aestronglyMeasurable]
-    exact ENNReal.toReal_le_of_le_ofReal (by positivity) hlint
-  exact ⟨hYi, hYint⟩
+  exact MeasureTheory.integrable_and_integral_le_of_lintegral_ofReal_le hYm.aestronglyMeasurable
+    hY0 (E := ⟨2 * √(π / n), by positivity⟩) (hlint.trans_eq (ENNReal.ofReal_eq_coe_nnreal _))
 
 /-- **The mean operator norm of the GOE and GUE is bounded.** If the array `G` has independent
 coordinates, each sub-Gaussian with variance proxy `K²`, the Euclidean operator norm of
@@ -378,10 +369,8 @@ private theorem map_iSup_eigenvalues_gaussianEnsemble_compl_Icc_le
   calc P _ ≤ P {ω | 32 * K * (2 + s) <
         |⨆ i, (isHermitian_gaussianEnsemble β (n + 1) (G ω)).eigenvalues i|} :=
         measure_mono hpre
-    _ = ENNReal.ofReal (P.real {ω | 32 * K * (2 + s) <
-        |⨆ i, (isHermitian_gaussianEnsemble β (n + 1) (G ω)).eigenvalues i|}) :=
-        (ofReal_measureReal (measure_ne_top _ _)).symm
-    _ ≤ ENNReal.ofReal (4 * exp (-((n + 1 : ℕ) * s ^ 2))) := ENNReal.ofReal_le_ofReal hreal
+    _ ≤ ENNReal.ofReal (4 * exp (-((n + 1 : ℕ) * s ^ 2))) :=
+        (ENNReal.le_ofReal_iff_toReal_le (measure_ne_top _ _) (by positivity)).2 hreal
     _ = 4 * ENNReal.ofReal (exp (-s ^ 2 / ((n + 1 : ℝ≥0)⁻¹ : ℝ≥0))) := by
         rw [ENNReal.ofReal_mul (by norm_num), ENNReal.ofReal_ofNat]
         congr 3

@@ -22,10 +22,10 @@ import Mathlib.Tactic.Ring
 # Operator norms of matrices with independent sub-Gaussian entries
 
 If the entries of a real rectangular random matrix are independent and have sub-Gaussian
-moment-generating functions with variance proxy `K²`, then its Euclidean operator norm exceeds
-`8 K (√(card m) + √(card n) + t)` with probability at most `2 exp(-t²)`. The same bound holds
-when the entries are reindexed coordinates of an independent sub-Gaussian array, multiplied by
-weights of absolute value at most one.
+moment-generating functions with variance proxy `K²`, then for every `t ≥ 0` its Euclidean
+operator norm exceeds `8 K (√(card m) + √(card n) + t)` with probability at most `2 exp(-t²)`.
+The same bound holds when the entries are coordinates of an independent sub-Gaussian array,
+reindexed by an injective map and multiplied by weights of absolute value at most one.
 
 The proof evaluates the matrix on two quarter-nets of unit spheres and applies the scalar
 sub-Gaussian tail bound and a finite union bound. The nets, their cardinality estimates, and
