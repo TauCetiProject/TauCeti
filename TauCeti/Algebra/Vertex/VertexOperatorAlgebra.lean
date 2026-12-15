@@ -88,19 +88,6 @@ namespace VertexOperatorAlgebraAxioms
 
 variable {K V} (A : VertexOperatorAlgebraAxioms K V)
 
-/-- An internal integer grading on which an endomorphism acts by the corresponding integer
-scalar is its integer eigenspace grading. -/
-private theorem grading_eq_eigenspaces_of_apply_smul [CharZero K]
-    (G : ℤ → Submodule K V) (hG : DirectSum.IsInternal G) (f : Module.End K V)
-    (hf : ∀ {d : ℤ} {v : V}, v ∈ G d → f v = (d : K) • v) :
-    G = fun d : ℤ ↦ Module.End.eigenspace f (d : K) := by
-  have hle : ∀ d : ℤ, G d ≤ Module.End.eigenspace f (d : K) := by
-    intro d v hv
-    exact Module.End.mem_eigenspace_iff.mpr (hf hv)
-  have hindep := (Module.End.eigenspaces_iSupIndep f).comp
-    (Int.cast_injective (α := K))
-  exact (hindep.le_iff_eq_of_iSup_eq_top hG.submodule_iSup_eq_top).mp hle
-
 /-- On a subsingleton state space the Virasoro equations do not determine the central charge.
 This operation records that genuine zero-model freedom instead of imposing a normalization. -/
 def reselectCentralChargeOfSubsingleton [Subsingleton V] (c : K) :
@@ -153,8 +140,8 @@ theorem L_zero_apply {d : ℤ} {v : V} (hv : v ∈ A.grading d) :
 /-- The integer grading is exactly the spectral grading of the zero Virasoro mode. -/
 theorem grading_eq_eigenspace_L_zero [CharZero K] (d : ℤ) :
     A.grading d = Module.End.eigenspace (A.L 0) (d : K) := by
-  exact congrFun (grading_eq_eigenspaces_of_apply_smul
-    A.grading A.isInternal_grading (A.L 0) (fun hv ↦ A.L_zero_apply hv)) d
+  exact congrFun (DirectSum.IsInternal.eq_eigenspaces_of_apply_smul A.isInternal_grading (A.L 0)
+    (fun d : ℤ ↦ (d : K)) Int.cast_injective (fun hv ↦ A.L_zero_apply hv)) d
 
 /-- Injectivity of the native state-field map identifies L(-1) with the actual translation. -/
 @[simp]
@@ -218,8 +205,9 @@ def ofGraded (B : GradedFormalVertexAxioms K V)
   hasWeight_field := B.hasWeight_field_of_naturalPieces G hGnat hneg
   conformalVector := conformalVector
   conformal_mem_grading_two := by
-    have heq := VertexOperatorAlgebraAxioms.grading_eq_eigenspaces_of_apply_smul
-      G hG ((B.field conformalVector)[[1]]) (fun hv ↦ hLzero hv)
+    have heq := DirectSum.IsInternal.eq_eigenspaces_of_apply_smul hG
+      ((B.field conformalVector)[[1]])
+      (fun d : ℤ ↦ (d : K)) Int.cast_injective (fun hv ↦ hLzero hv)
     rw [heq]
     exact Module.End.mem_eigenspace_iff.mpr hconformal
   centralCharge := centralCharge
@@ -339,16 +327,15 @@ namespace VertexOperatorAlgebraAxioms
 private theorem lie_L_two_neg_two (A : VertexOperatorAlgebraAxioms K V) :
     ⁅A.L 2, A.L (-2)⁆ = (4 : K) • A.L 0 +
       ((2 : K)⁻¹ * A.centralCharge) • (1 : Module.End K V) := by
-  have h := A.lie_L 2 (-2)
-  norm_num at h
+  have h2 : (2 : K) ≠ 0 := NeZero.ne (2 : K)
+  have h3 : (3 : K) ≠ 0 := NeZero.ne (3 : K)
+  have h6 : (6 : K) ≠ 0 := by
+    simpa [show (6 : K) = 2 * 3 by norm_num] using mul_ne_zero h2 h3
   have h12 : (12 : K) ≠ 0 := by
-    simpa only [show (12 : K) = (2 : K) * 2 * 3 by norm_num] using
-      mul_ne_zero (mul_ne_zero (NeZero.ne (2 : K)) (NeZero.ne (2 : K)))
-        (NeZero.ne (3 : K))
-  have hcoeff : (6 : K) / 12 = (2 : K)⁻¹ := by
-    field_simp [h12]
-    norm_num
-  simpa only [hcoeff] using h
+    simpa [show (12 : K) = 2 * 6 by norm_num] using mul_ne_zero h2 h6
+  convert A.lie_L 2 (-2) using 2 <;> norm_num
+  congr 1
+  field_simp [h12] <;> ring
 
 /-- On a nontrivial state space, the three relevant Virasoro modes determine the central charge.
 Only `2` and `3` must be nonzero; characteristic zero is not needed. -/
@@ -378,14 +365,14 @@ VOA. The nonzero numerals needed by the charge calculation are derived from char
 theorem ext_of_field_conformal {A B : VertexOperatorAlgebraAxioms K V}
     [Nontrivial V]
     (hf : A.field = B.field) (hc : A.conformalVector = B.conformalVector) : A = B := by
-  have h2nz : NeZero (2 : K) := ⟨by norm_num⟩
-  have h3nz : NeZero (3 : K) := ⟨by norm_num⟩
+  haveI : NeZero (2 : K) := ⟨by norm_num⟩
+  haveI : NeZero (3 : K) := ⟨by norm_num⟩
   have hF : A.toFormalVertexAxioms = B.toFormalVertexAxioms :=
     FormalVertexAxioms.ext hf
   have hL (n : ℤ) : A.L n = B.L n := by
     rw [A.L_def, B.L_def, hf, hc]
   exact VertexOperatorAlgebraAxioms.ext_of_formal_conformal_charge hF hc
-    (@centralCharge_eq_of_same_L K V _ h2nz h3nz _ _ A B _ (hL 2) (hL (-2)) (hL 0))
+    (centralCharge_eq_of_same_L A B (hL 2) (hL (-2)) (hL 0))
 
 end VertexOperatorAlgebraAxioms
 namespace CFTTypeVertexOperatorAlgebraAxioms

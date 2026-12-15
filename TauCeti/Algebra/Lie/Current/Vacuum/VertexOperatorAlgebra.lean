@@ -81,6 +81,15 @@ theorem lie_ncoeff_field_normalized_sugawaraVacuum (c : K) (h : Φ = c • killi
   · simpa only [hmn, ite_true, LinearMap.smul_apply, one_apply_eq_self] using hh
   · simpa only [hmn, ite_false, zero_smul, add_zero, LinearMap.zero_apply] using hh
 
+/-- The normalized quadratic field's zero mode is the native degree operator. -/
+private theorem ncoeff_one_field_normalized_sugawaraVacuum (c : K)
+    (h : Φ = c • killingForm K L) (hc : 1 - 2 * a * c ≠ 0) :
+    ((A).field (ω c))[[1]] = D := by
+  ext v
+  have hz := ncoeff_field_normalized_sugawaraVacuum_apply_eq_limSmul Φ hΦ hΦs a c 0 v
+  simp only [zero_add] at hz
+  rw [hz, limSmul_sugawaraVirasoro_zero h hc]
+
 /-- The noncritical Killing affine VOA on the original vacuum state space. -/
 def vacuumCFTTypeVertexOperatorAlgebraAxioms (c : K) (h : Φ = c • killingForm K L)
     (hc : 1 - 2 * a * c ≠ 0) : CFTTypeVertexOperatorAlgebraAxioms K V :=
@@ -98,17 +107,12 @@ def vacuumCFTTypeVertexOperatorAlgebraAxioms (c : K) (h : Φ = c • killingForm
         lie_ncoeff_field_normalized_sugawaraVacuum Φ hΦ hΦs a c h)
     (by
       intro d v hv
-      have hz := ncoeff_field_normalized_sugawaraVacuum_apply_eq_limSmul Φ hΦ hΦs a c 0 v
-      simp only [zero_add] at hz
-      rw [vacuumGradedFormalVertexAxioms_toFormalVertexAxioms, hz,
-        limSmul_sugawaraVirasoro_zero h hc]
+      rw [vacuumGradedFormalVertexAxioms_toFormalVertexAxioms,
+        ncoeff_one_field_normalized_sugawaraVacuum Φ hΦ hΦs a c h hc]
       exact Module.End.mem_eigenspace_iff.mp hv)
     (by
-      have hz := ncoeff_field_normalized_sugawaraVacuum_apply_eq_limSmul
-        Φ hΦ hΦs a c 0 (ω c)
-      simp only [zero_add] at hz
-      rw [vacuumGradedFormalVertexAxioms_toFormalVertexAxioms, hz,
-        limSmul_sugawaraVirasoro_zero h hc]
+      rw [vacuumGradedFormalVertexAxioms_toFormalVertexAxioms,
+        ncoeff_one_field_normalized_sugawaraVacuum Φ hΦ hΦs a c h hc]
       exact Module.End.mem_eigenspace_iff.mp <| by
         simpa only [Int.cast_ofNat] using
           (Module.End.eigenspace D 2).smul_mem (1 - 2 * a * c)⁻¹
@@ -177,18 +181,12 @@ theorem vacuumCFTTypeVertexOperatorAlgebraAxioms_L_zero (c : K)
     (h : Φ = c • killingForm K L) (hc : 1 - 2 * a * c ≠ 0) :
     (vacuumCFTTypeVertexOperatorAlgebraAxioms
       Φ hΦ hΦs a c h hc).toVertexOperatorAlgebraAxioms.L 0 = D := by
-  ext v
-  rw [vacuumCFTTypeVertexOperatorAlgebraAxioms_L_apply, limSmul_sugawaraVirasoro_zero h hc]
-
-/-- The affine VOA's minus-one Virasoro mode is the native translation operator. -/
-theorem vacuumCFTTypeVertexOperatorAlgebraAxioms_L_neg_one (c : K)
-    (h : Φ = c • killingForm K L) (hc : 1 - 2 * a * c ≠ 0) :
-    (vacuumCFTTypeVertexOperatorAlgebraAxioms
-      Φ hΦ hΦs a c h hc).toVertexOperatorAlgebraAxioms.L (-1) =
-      vacuumTranslation Φ hΦ hΦs a := by
-  simp only [VertexOperatorAlgebraAxioms.L_neg_one_eq_translation,
-    vacuumCFTTypeVertexOperatorAlgebraAxioms_toFormalVertexAxioms,
-    vacuumFormalVertexAxioms_translation]
+  rw [VertexOperatorAlgebraAxioms.L_def,
+    vacuumCFTTypeVertexOperatorAlgebraAxioms_conformalVector]
+  have hfield := congrArg FormalVertexAxioms.field
+    (vacuumCFTTypeVertexOperatorAlgebraAxioms_toFormalVertexAxioms Φ hΦ hΦs a c h hc)
+  rw [hfield]
+  exact ncoeff_one_field_normalized_sugawaraVacuum Φ hΦ hΦs a c h hc
 
 /-- The affine Virasoro modes act on current modes by the A6.2 primary-current commutator. -/
 theorem lie_vacuumCFTTypeVertexOperatorAlgebraAxioms_L_ncoeff_currentField (c : K)

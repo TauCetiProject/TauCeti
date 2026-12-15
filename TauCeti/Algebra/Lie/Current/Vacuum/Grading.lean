@@ -251,10 +251,11 @@ variable [CharZero K]
 degree operator `L₀`, at every level. -/
 theorem vacuumDegreePiece_eq_eigenspace (n : ℕ) :
     vacuumDegreePiece Φ hΦ hΦs a n = (vacuumDegreeOperator Φ hΦ hΦs a).eigenspace (n : K) :=
-  congrFun (((vacuumDegreeOperator Φ hΦ hΦs a).eigenspaces_iSupIndep.comp
-    Nat.cast_injective).le_iff_eq_of_iSup_eq_top
-      (isInternal_vacuumDegreePiece Φ hΦ hΦs a).submodule_iSup_eq_top |>.mp
-        (vacuumDegreePiece_le_eigenspace Φ hΦ hΦs a)) n
+  congrFun (DirectSum.IsInternal.eq_eigenspaces_of_apply_smul
+    (isInternal_vacuumDegreePiece Φ hΦ hΦs a) (vacuumDegreeOperator Φ hΦ hΦs a)
+    (fun n : ℕ ↦ (n : K)) Nat.cast_injective fun hv ↦
+      Module.End.mem_eigenspace_iff.mp
+        (vacuumDegreePiece_le_eigenspace Φ hΦ hΦs a _ hv)) n
 
 /-- The natural degree piece, written with the integer index used by VOA gradings. -/
 theorem vacuumDegreePiece_eq_eigenspace_intCast (n : ℕ) :

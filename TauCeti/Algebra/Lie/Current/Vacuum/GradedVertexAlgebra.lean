@@ -163,55 +163,41 @@ theorem hasWeight_vacuumFormalVertexAxioms_field {p : ℕ} {v : VacuumModule Φ 
   rw [← heq] at hv
   exact (Submodule.mem_inf.mp hv).2
 
-/-- Extend the natural-piece field-weight theorem to every integer degree eigenspace. -/
-theorem hasWeight_field_of_mem_integer_eigenspace {d : ℤ}
-    {v : VacuumModule Φ hΦ hΦs a} (hv : v ∈ G d) :
-    HasWeight G d ((vacuumFormalVertexAxioms Φ hΦ hΦs a).field v) := by
-  by_cases hd : 0 ≤ d
-  · have heq : (d.toNat : ℤ) = d := Int.toNat_of_nonneg hd
-    rw [← heq] at hv ⊢
-    have hnat : v ∈ vacuumDegreePiece Φ hΦ hΦs a d.toNat := by
-      simpa only [vacuumDegreePiece_eq_eigenspace_intCast] using hv
-    exact hasWeight_vacuumFormalVertexAxioms_field Φ hΦ hΦs a hnat
-  · have hbot : G d = ⊥ :=
-      eigenspace_vacuumDegreeOperator_intCast_eq_bot Φ hΦ hΦs a (lt_of_not_ge hd)
-    rw [hbot, Submodule.mem_bot] at hv
-    subst v
-    simpa only [map_zero] using hasWeight_zero G d
-
 /-- **The graded affine vertex algebra.** Over a field of characteristic zero, the affine vertex
 algebra on the vacuum module is graded by creation degree, in which `x₋ₙ` raises the degree by `n`:
 degree zero is the vacuum line, and for `b` of degree `p` the mode `b₍ₙ₎` shifts the degree by
 `p - n - 1`. This holds at every level and central value. -/
-def vacuumGradedFormalVertexAxioms : GradedFormalVertexAxioms K (VacuumModule Φ hΦ hΦs a) :=
-  GradedFormalVertexAxioms.ofIntGradingWithNaturalPieces
-    (vacuumFormalVertexAxioms Φ hΦ hΦs a) G (vacuumDegreePiece Φ hΦ hΦs a)
-    (vacuumDegreePiece_eq_eigenspace_intCast Φ hΦ hΦs a)
-    (isInternal_integer_eigenspaces_vacuumDegreeOperator Φ hΦ hΦs a)
-    (by
-      rw [vacuumFormalVertexAxioms_vacuum]
-      exact (vacuumDegreePiece_eq_eigenspace_intCast Φ hΦ hΦs a 0).symm.trans
-        (vacuumDegreePiece_zero_eq_span Φ hΦ hΦs a))
-    (fun _ hd ↦ eigenspace_vacuumDegreeOperator_intCast_eq_bot Φ hΦ hΦs a hd)
-    (hasWeight_field_of_mem_integer_eigenspace Φ hΦ hΦs a)
+def vacuumGradedFormalVertexAxioms : GradedFormalVertexAxioms K (VacuumModule Φ hΦ hΦs a) where
+  toFormalVertexAxioms := vacuumFormalVertexAxioms Φ hΦ hΦs a
+  grading := vacuumDegreePiece Φ hΦ hΦs a
+  isInternal_grading := isInternal_vacuumDegreePiece Φ hΦ hΦs a
+  grading_zero := by
+    rw [vacuumFormalVertexAxioms_vacuum]
+    exact vacuumDegreePiece_zero_eq_span Φ hΦ hΦs a
+  ncoeff_field_apply_mem_grading := by
+    intro p q r n v w hv hw hr
+    rw [vacuumDegreePiece_eq_eigenspace_intCast] at hw ⊢
+    have h := (hasWeight_vacuumFormalVertexAxioms_field Φ hΦ hΦs a hv).map_mem n hw
+    rwa [show (q : ℤ) + p - n - 1 = r by omega] at h
+  ncoeff_field_apply_eq_zero := by
+    intro p q n v w hv hw hn
+    rw [vacuumDegreePiece_eq_eigenspace_intCast] at hw
+    have h := (hasWeight_vacuumFormalVertexAxioms_field Φ hΦ hΦs a hv).map_mem n hw
+    rwa [eigenspace_vacuumDegreeOperator_intCast_eq_bot Φ hΦ hΦs a (by omega),
+      Submodule.mem_bot] at h
 
 /-- The underlying formal vertex algebra is the affine vertex algebra. -/
 @[simp]
 theorem vacuumGradedFormalVertexAxioms_toFormalVertexAxioms :
     (vacuumGradedFormalVertexAxioms Φ hΦ hΦs a).toFormalVertexAxioms =
       vacuumFormalVertexAxioms Φ hΦ hΦs a :=
-  by
-    simp only [vacuumGradedFormalVertexAxioms,
-      GradedFormalVertexAxioms.ofIntGradingWithNaturalPieces_toFormalVertexAxioms]
+  (rfl)
 
 /-- The weight spaces are the creation-degree pieces. -/
 @[simp]
 theorem vacuumGradedFormalVertexAxioms_grading :
     (vacuumGradedFormalVertexAxioms Φ hΦ hΦs a).grading = vacuumDegreePiece Φ hΦ hΦs a :=
-  by
-    funext n
-    simp only [vacuumGradedFormalVertexAxioms,
-      GradedFormalVertexAxioms.ofIntGradingWithNaturalPieces_grading]
+  (rfl)
 
 /-! ### The weight-one Lie algebra -/
 

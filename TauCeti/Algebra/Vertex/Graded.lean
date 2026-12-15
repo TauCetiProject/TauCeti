@@ -109,60 +109,6 @@ def ofIntGrading (A : FormalVertexAxioms R V) (G : ℤ → Submodule R V)
     rw [hneg _ (by omega), Submodule.mem_bot] at h
     exact h
 
-/-- Restrict an integer grading while retaining a propositionally equal canonical family of
-natural pieces. This lets concrete constructions expose their native grading without repeating
-the mode-shift and negative-output proofs of `ofIntGrading`. -/
-def ofIntGradingWithNaturalPieces (A : FormalVertexAxioms R V) (G : ℤ → Submodule R V)
-    (N : ℕ → Submodule R V) (hN : ∀ n, N n = G (n : ℤ))
-    (hG : DirectSum.IsInternal G) (hzero : G 0 = R ∙ A.vacuum)
-    (hneg : ∀ d : ℤ, d < 0 → G d = ⊥)
-    (hweight : ∀ {d : ℤ} {v : V}, v ∈ G d →
-      VertexOperator.HasWeight G d (A.field v)) : GradedFormalVertexAxioms R V := by
-  let B := ofIntGrading A G hG hzero hneg hweight
-  exact
-    { B with
-      grading := N
-      isInternal_grading := by
-        rw [show N = fun n : ℕ ↦ G (n : ℤ) from funext hN]
-        simpa only [B, ofIntGrading] using B.isInternal_grading
-      grading_zero := by
-        simpa only [B, ofIntGrading, hN] using B.grading_zero
-      ncoeff_field_apply_mem_grading := by
-        intro p q r n v w hv hw hr
-        have hv' : v ∈ B.grading p := by simpa only [B, ofIntGrading, hN] using hv
-        have hw' : w ∈ B.grading q := by simpa only [B, ofIntGrading, hN] using hw
-        simpa only [B, ofIntGrading, hN] using B.ncoeff_field_apply_mem_grading hv' hw' hr
-      ncoeff_field_apply_eq_zero := by
-        intro p q n v w hv hw hn
-        have hv' : v ∈ B.grading p := by simpa only [B, ofIntGrading, hN] using hv
-        have hw' : w ∈ B.grading q := by simpa only [B, ofIntGrading, hN] using hw
-        simpa only [B, ofIntGrading, hN] using B.ncoeff_field_apply_eq_zero hv' hw' hn }
-
-/-- Integer-to-natural transport with prescribed natural pieces retains the original formal
-vertex algebra. -/
-@[simp]
-theorem ofIntGradingWithNaturalPieces_toFormalVertexAxioms (A : FormalVertexAxioms R V)
-    (G : ℤ → Submodule R V) (N : ℕ → Submodule R V) (hN : ∀ n, N n = G (n : ℤ))
-    (hG : DirectSum.IsInternal G) (hzero : G 0 = R ∙ A.vacuum)
-    (hneg : ∀ d : ℤ, d < 0 → G d = ⊥)
-    (hweight : ∀ {d : ℤ} {v : V}, v ∈ G d →
-      VertexOperator.HasWeight G d (A.field v)) :
-    (ofIntGradingWithNaturalPieces A G N hN hG hzero hneg hweight).toFormalVertexAxioms = A := by
-  unfold ofIntGradingWithNaturalPieces
-  rfl
-
-/-- Integer-to-natural transport with prescribed natural pieces exposes those pieces exactly. -/
-@[simp]
-theorem ofIntGradingWithNaturalPieces_grading (A : FormalVertexAxioms R V)
-    (G : ℤ → Submodule R V) (N : ℕ → Submodule R V) (hN : ∀ n, N n = G (n : ℤ))
-    (hG : DirectSum.IsInternal G) (hzero : G 0 = R ∙ A.vacuum)
-    (hneg : ∀ d : ℤ, d < 0 → G d = ⊥)
-    (hweight : ∀ {d : ℤ} {v : V}, v ∈ G d →
-      VertexOperator.HasWeight G d (A.field v)) (n : ℕ) :
-    (ofIntGradingWithNaturalPieces A G N hN hG hzero hneg hweight).grading n = N n := by
-  unfold ofIntGradingWithNaturalPieces
-  rfl
-
 /-- Integer-to-natural transport retains its original formal vertex algebra. -/
 @[simp]
 theorem ofIntGrading_toFormalVertexAxioms (A : FormalVertexAxioms R V)
