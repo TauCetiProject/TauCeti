@@ -16,7 +16,7 @@ Let `V` be a hermitian space with an adelic frame of signs `s` over a CM field `
 kernel on the archimedean group `G_∞(s)` and let `w` be a family of finite places of `E`. This
 file defines the space `𝒜(V)` of forms of type `e` fixed by the principal residue level
 `J_M = K(w, 1)` (`TauCeti.residueLevel E ι w ⊥`), the action on it of the product
-`𝖦 = ∏ᵢ GL_n(k_{wᵢ})` of residue general linear groups by right translation by integral lifts,
+`G = ∏ᵢ GL_n(k_{wᵢ})` of residue general linear groups by right translation by integral lifts,
 and the *good forms* `e₀ · 𝒜(V)` cut out by the good idempotent
 `TauCeti.SecondMoment.goodIdempotent`.
 
@@ -26,7 +26,7 @@ and the *good forms* `e₀ · 𝒜(V)` cut out by the good idempotent
   `residueLevel E ι w ⊥`, as a submodule of the forms of type `e`;
   `TauCeti.FramedHermitianSpace.principalFormsEquiv` identifies it with the forms of type `e`
   and level `residueLevel E ι w ⊥`.
-* `TauCeti.FramedHermitianSpace.principalRep V μ e hsurj`: the action of `𝖦` on these forms,
+* `TauCeti.FramedHermitianSpace.principalRep V μ e hsurj`: the action of `G` on these forms,
   through integral lifts, when the reduction at the places `w` is surjective.
 * `TauCeti.FramedHermitianSpace.goodForms V μ e hsurj T π M`: the image `e₀ · 𝒜(V)` of the
   good idempotent.
@@ -36,7 +36,7 @@ and the *good forms* `e₀ · 𝒜(V)` cut out by the good idempotent
 * `TauCeti.FramedHermitianSpace.mem_goodForms_iff`: when the good idempotent is idempotent, a form
   is good exactly when `e₀` fixes it.
 * `TauCeti.FramedHermitianSpace.principalRep_apply_mem_goodForms`: the good forms are stable under
-  `𝖦`, since `e₀` is central.
+  `G`, since `e₀` is central.
 
 ## References
 
@@ -139,7 +139,7 @@ theorem coe_principalFormsEquiv_symm_apply
 /-! ### The action of the residue groups -/
 
 variable (V μ e) in
-/-- The action of `𝖦 = ∏ᵢ GL_n(k_{wᵢ})` on the forms of principal level, when the reduction at
+/-- The action of `G = ∏ᵢ GL_n(k_{wᵢ})` on the forms of principal level, when the reduction at
 the places `w` is surjective (for instance by
 `TauCeti.integralAdelicUnitaryGroup.residuePi_surjective`): an element acts by right translation
 by any of its integral lifts. -/
@@ -198,7 +198,7 @@ theorem mem_goodForms_iff {T : ∀ i, MulChar (K i) ℂ} {π : σ → J} {M : �
       (principalRep V μ e hsurj).asAlgebraHom (SecondMoment.goodIdempotent T ι π M) F = F :=
   LinearMap.IsIdempotentElem.mem_range_iff (he.map _)
 
-/-- The good forms are stable under `𝖦`, since the good idempotent is central. -/
+/-- The good forms are stable under `G`, since the good idempotent is central. -/
 theorem principalRep_apply_mem_goodForms (T : ∀ i, MulChar (K i) ℂ) (π : σ → J) (M : ℕ)
     (x : ∀ i, GL ι (ResidueField ((w i).adicCompletionIntegers E))) {F : V.principalForms μ e w}
     (hF : F ∈ V.goodForms μ e hsurj T π M) :
