@@ -85,6 +85,16 @@ theorem unanimity_of_subset {S T : Finset ι} (h : S ⊆ T) : unanimity S T = 1 
 theorem unanimity_of_not_subset {S T : Finset ι} (h : ¬S ⊆ T) : unanimity S T = 0 := by
   rw [unanimity_apply, ite_eq_right h]
 
+/-- A unanimity game is `1` at a coalition exactly when the coalition contains `S`. -/
+@[simp]
+theorem unanimity_eq_one_iff {S T : Finset ι} : unanimity S T = 1 ↔ S ⊆ T := by
+  by_cases h : S ⊆ T <;> simp [h]
+
+/-- A unanimity game is `0` at a coalition exactly when the coalition does not contain `S`. -/
+@[simp]
+theorem unanimity_eq_zero_iff {S T : Finset ι} : unanimity S T = 0 ↔ ¬S ⊆ T := by
+  by_cases h : S ⊆ T <;> simp [h]
+
 /-- A unanimity game takes only the values `0` and `1`. -/
 theorem unanimity_eq_zero_or_eq_one (S T : Finset ι) :
     unanimity S T = 0 ∨ unanimity S T = 1 := by
@@ -109,7 +119,7 @@ theorem unanimity_empty : unanimity (∅ : Finset ι) = 1 := by
 /-- A unanimity game vanishes at the empty coalition exactly when `S` is nonempty. -/
 theorem unanimity_apply_empty_eq_zero_iff {S : Finset ι} :
     unanimity S ∅ = 0 ↔ S.Nonempty := by
-  simp [unanimity_apply]
+  rw [unanimity_eq_zero_iff, subset_empty, ← not_nonempty_iff_eq_empty, not_not]
 
 /-- A unanimity game at an intersection is the product of its values. -/
 theorem unanimity_inter (S A B : Finset ι) :
@@ -160,6 +170,26 @@ theorem dividend_add (v w : Finset ι → ℝ) : dividend (v + w) = dividend v +
 theorem dividend_smul (c : ℝ) (v : Finset ι → ℝ) : dividend (c • v) = c • dividend v := by
   ext S
   simp only [dividend_def, Pi.smul_apply, smul_eq_mul, mul_sum, mul_left_comm]
+
+/-- The dividend commutes with the negation of the set function. -/
+@[simp]
+theorem dividend_neg (v : Finset ι → ℝ) : dividend (-v) = -dividend v := by
+  ext S
+  simp only [dividend_def, Pi.neg_apply, mul_neg, sum_neg_distrib]
+
+/-- The dividend commutes with the subtraction of set functions. -/
+@[simp]
+theorem dividend_sub (v w : Finset ι → ℝ) : dividend (v - w) = dividend v - dividend w := by
+  ext S
+  simp only [dividend_def, Pi.sub_apply, mul_sub, sum_sub_distrib]
+
+/-- The dividend of a finite sum of set functions is the sum of their dividends. -/
+@[simp]
+theorem dividend_sum {κ : Type*} (s : Finset κ) (v : κ → Finset ι → ℝ) :
+    dividend (∑ i ∈ s, v i) = ∑ i ∈ s, dividend (v i) := by
+  ext S
+  simp only [dividend_def, Finset.sum_apply, mul_sum]
+  exact sum_comm
 
 /-- The dividends are the only coefficients whose sums over the subcoalitions of each coalition
 recover the set function. -/
