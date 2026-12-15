@@ -46,9 +46,11 @@ local instance (V : ModuleCat L) :
     Module L ((ModuleCat.restrictScalars (algebraMap K L)).obj V) := V.isModule
 
 variable {K L : Type u} [CommRing K] [CommRing L] [Algebra K L] in
+/-- `ModuleCat.isScalarTower_restrictScalars_algebraMap`, restated for the local action above:
+instance synthesis does not unify that action with the one in the global statement. -/
 local instance (V : ModuleCat L) :
     IsScalarTower K L ((ModuleCat.restrictScalars (algebraMap K L)).obj V) :=
-  IsScalarTower.of_compHom K L V
+  ModuleCat.isScalarTower_restrictScalars_algebraMap V
 
 section CommRing
 

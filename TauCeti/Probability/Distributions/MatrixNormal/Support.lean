@@ -133,7 +133,7 @@ theorem mutuallySingular_matrixNormalMeasure_volume (M : Matrix ι κ ℝ)
       exact Measure.nullSingletonClass_map_of_injective
         (matrixVecMeasurableEquiv 2).symm.measurable.aemeasurable
         (matrixVecMeasurableEquiv 2).symm.injective
-    exact @mutuallySingular_dirac _ _ _ M volume hnull
+    exact mutuallySingular_dirac M volume
 
 /-- A matrix normal law on matrices with nonempty row and column types is singular with respect
 to product Lebesgue measure on its entries as soon as the row or column covariance is not positive
