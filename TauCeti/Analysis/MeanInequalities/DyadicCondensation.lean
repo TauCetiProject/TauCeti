@@ -56,40 +56,6 @@ open scoped ENNReal NNReal
 
 namespace TauCeti
 
-private theorem two_pow_succ_rpow (t : ℝ) (k : ℕ) :
-    ((2 : ℝ≥0∞) ^ (k + 1)) ^ t = 2 ^ t * 2 ^ (t * k) := by
-  rw [← ENNReal.rpow_natCast_mul, ← ENNReal.rpow_add _ _ two_ne_zero ENNReal.ofNat_ne_top]
-  congr 1
-  push_cast
-  ring
-
-private theorem one_le_two_rpow_abs (t : ℝ) : 1 ≤ (2 : ℝ≥0∞) ^ |t| := by
-  simpa using ENNReal.rpow_le_rpow_of_exponent_le one_le_two (abs_nonneg t)
-
-/-- On the dyadic block `2^k ≤ y ≤ 2^{k+1}`, `y^t ≤ 2^{|t|} 2^{tk}`. -/
-private theorem rpow_le_two_rpow_abs_mul {y : ℝ≥0∞} {k : ℕ} (h₁ : 2 ^ k ≤ y)
-    (h₂ : y ≤ 2 ^ (k + 1)) (t : ℝ) : y ^ t ≤ 2 ^ |t| * 2 ^ (t * k) := by
-  rcases le_total 0 t with ht | ht
-  · calc y ^ t ≤ ((2 : ℝ≥0∞) ^ (k + 1)) ^ t := ENNReal.rpow_le_rpow h₂ ht
-      _ = 2 ^ |t| * 2 ^ (t * k) := by rw [abs_of_nonneg ht, two_pow_succ_rpow]
-  · calc y ^ t ≤ ((2 : ℝ≥0∞) ^ k) ^ t := ENNReal.rpow_le_rpow_of_nonpos h₁ ht
-      _ ≤ 2 ^ |t| * 2 ^ (t * k) := by
-        rw [mul_comm t, ENNReal.rpow_natCast_mul]
-        exact le_mul_of_one_le_left' (one_le_two_rpow_abs t)
-
-/-- On the dyadic block `2^k ≤ y ≤ 2^{k+1}`, `2^{tk} ≤ 2^{|t|} y^t`. -/
-private theorem two_rpow_le_two_rpow_abs_mul {y : ℝ≥0∞} {k : ℕ} (h₁ : 2 ^ k ≤ y)
-    (h₂ : y ≤ 2 ^ (k + 1)) (t : ℝ) : (2 : ℝ≥0∞) ^ (t * k) ≤ 2 ^ |t| * y ^ t := by
-  rcases le_total 0 t with ht | ht
-  · rw [mul_comm t, ENNReal.rpow_natCast_mul]
-    exact (ENNReal.rpow_le_rpow h₁ ht).trans (le_mul_of_one_le_left' (one_le_two_rpow_abs t))
-  · have h : (2 : ℝ≥0∞) ^ (t * k) = 2 ^ |t| * ((2 : ℝ≥0∞) ^ (k + 1)) ^ t := by
-      rw [two_pow_succ_rpow, abs_of_nonpos ht, ← mul_assoc,
-        ← ENNReal.rpow_add _ _ two_ne_zero ENNReal.ofNat_ne_top, neg_add_cancel,
-        ENNReal.rpow_zero, one_mul]
-    rw [h]
-    exact mul_le_mul' le_rfl (ENNReal.rpow_le_rpow_of_nonpos h₂ ht)
-
 /-- The bounds `2^k ≤ n + 1 ≤ 2^{k+1}` on the dyadic block `2^k ≤ n < 2^{k+1}`. -/
 private theorem two_pow_le_natCast_add_one {n k : ℕ} (h₁ : 2 ^ k ≤ n) (h₂ : n < 2 ^ (k + 1)) :
     (2 : ℝ≥0∞) ^ k ≤ n + 1 ∧ (n : ℝ≥0∞) + 1 ≤ 2 ^ (k + 1) := by
@@ -135,7 +101,7 @@ private theorem tsum_rpow_le (hr : 0 < r) (ha : Antitone a) :
           obtain ⟨h₁, h₂⟩ := Finset.mem_Ico.1 hn
           obtain ⟨hy₁, hy₂⟩ := two_pow_le_natCast_add_one h₁ h₂
           gcongr
-          · exact rpow_le_two_rpow_abs_mul hy₁ hy₂ t
+          · exact ENNReal.rpow_le_two_rpow_abs_mul_two_rpow_mul hy₁ hy₂ t
           · exact ha h₁
     _ = 2 ^ (|t| * r) * ∑ _n ∈ Finset.Ico (2 ^ k) (2 ^ (k + 1)),
           ((2 : ℝ≥0∞) ^ (t * k) * a (2 ^ k)) ^ r := by
@@ -158,7 +124,7 @@ private theorem tsum_two_rpow_rpow_le (hr : 0 < r) (ha : Antitone a) :
         = 2 ^ (s * r) * ∑ _n ∈ Finset.Ico (2 ^ k) (2 ^ (k + 1)),
             ((2 : ℝ≥0∞) ^ (t * k) * a (2 ^ (k + 1))) ^ r := by
           rw [sum_Ico_two_pow_const_rpow hr htr, mul_comm s, ENNReal.rpow_natCast_mul,
-            two_pow_succ_rpow, mul_assoc, ENNReal.mul_rpow_of_nonneg _ _ hr.le,
+            ENNReal.two_pow_succ_rpow, mul_assoc, ENNReal.mul_rpow_of_nonneg _ _ hr.le,
             ← ENNReal.rpow_mul]
       _ ≤ 2 ^ (s * r) * ∑ n ∈ Finset.Ico (2 ^ k) (2 ^ (k + 1)), 2 ^ (|t| * r) * u n := by
           gcongr with n hn
@@ -167,7 +133,7 @@ private theorem tsum_two_rpow_rpow_le (hr : 0 < r) (ha : Antitone a) :
           calc ((2 : ℝ≥0∞) ^ (t * k) * a (2 ^ (k + 1))) ^ r
               ≤ ((2 : ℝ≥0∞) ^ |t| * (((n : ℕ) : ℝ≥0∞) + 1) ^ t * a n) ^ r := by
                 gcongr
-                · exact two_rpow_le_two_rpow_abs_mul hy₁ hy₂ t
+                · exact ENNReal.two_rpow_mul_le_two_rpow_abs_mul_rpow hy₁ hy₂ t
                 · exact ha h₂.le
             _ = 2 ^ (|t| * r) * u n := by
                 rw [mul_assoc, ENNReal.mul_rpow_of_nonneg _ _ hr.le, ← ENNReal.rpow_mul]
@@ -195,7 +161,8 @@ private theorem iSup_add_one_rpow_mul_le (ha : Antitone a) :
   refine iSup_le fun n ↦ ?_
   rcases Nat.eq_zero_or_pos n with rfl | hn
   · simp only [CharP.cast_eq_zero, zero_add, ENNReal.one_rpow, one_mul]
-    exact le_self_add.trans (le_mul_of_one_le_left' (one_le_two_rpow_abs s))
+    exact le_self_add.trans (le_mul_of_one_le_left' (by
+      simpa using ENNReal.rpow_le_rpow_of_exponent_le one_le_two (abs_nonneg s)))
   -- `n` lies in the dyadic block of `k = log₂ n`
   set k := Nat.log 2 n
   have h₁ : 2 ^ k ≤ n := Nat.pow_log_le_self 2 hn.ne'
@@ -203,7 +170,7 @@ private theorem iSup_add_one_rpow_mul_le (ha : Antitone a) :
   obtain ⟨hy₁, hy₂⟩ := two_pow_le_natCast_add_one h₁ h₂
   calc ((n : ℝ≥0∞) + 1) ^ s * a n ≤ 2 ^ |s| * 2 ^ (s * k) * a (2 ^ k) := by
         gcongr
-        · exact rpow_le_two_rpow_abs_mul hy₁ hy₂ s
+        · exact ENNReal.rpow_le_two_rpow_abs_mul_two_rpow_mul hy₁ hy₂ s
         · exact ha h₁
     _ ≤ 2 ^ |s| * (a 0 + ⨆ k : ℕ, 2 ^ (s * k) * a (2 ^ k)) := by
         rw [mul_assoc]
@@ -222,7 +189,7 @@ private theorem iSup_two_rpow_mul_le (a : ℕ → ℝ≥0∞) :
       ≤ 2 ^ |s| * ((((2 ^ k : ℕ) : ℝ≥0∞) + 1) ^ s * a (2 ^ k)) := by
         rw [← mul_assoc]
         gcongr
-        exact two_rpow_le_two_rpow_abs_mul hy₁ hy₂ s
+        exact ENNReal.two_rpow_mul_le_two_rpow_abs_mul_rpow hy₁ hy₂ s
     _ ≤ 2 ^ |s| * ⨆ n : ℕ, ((n : ℝ≥0∞) + 1) ^ s * a n := by
         gcongr
         exact le_iSup (fun n : ℕ ↦ ((n : ℝ≥0∞) + 1) ^ s * a n) (2 ^ k)
