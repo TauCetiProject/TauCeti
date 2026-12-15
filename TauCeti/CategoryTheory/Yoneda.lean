@@ -51,6 +51,8 @@ corepresented by its algebra.
 ## Main results
 
 * `TauCeti.CategoryTheory.isIso_iff_existsUnique_of_homEquiv`: the isomorphism criterion.
+* `CategoryTheory.yonedaEquiv_symm_eq_yoneda_map`: a morphism `f`, viewed as a point of a
+  representable presheaf, corresponds under the Yoneda lemma to `yoneda.map f`.
 * `CategoryTheory.Functor.RepresentableBy.ofIso_homEquiv_apply`: transporting a representation
   along an isomorphism `e` of presheaves applies `e` to its classifying elements.
 * `CategoryTheory.Functor.RepresentableBy.homEquiv_uniqueUpToIso_hom`: the isomorphism between two
@@ -120,6 +122,17 @@ theorem isIso_iff_existsUnique_of_homEquiv {A' A : D} (f : A' ⟶ A) {X X' : D �
       exact hts
 
 end TauCeti.CategoryTheory
+
+namespace CategoryTheory
+
+/-- A morphism `f : X ⟶ Y`, viewed as a point of the presheaf `yoneda.obj Y`, corresponds under
+the Yoneda lemma to `yoneda.map f`: Mathlib's `CategoryTheory.yonedaEquiv_yoneda_map`, read
+through the inverse equivalence. -/
+lemma yonedaEquiv_symm_eq_yoneda_map {C : Type u} [Category.{v} C] {X Y : C} (f : X ⟶ Y) :
+    (yonedaEquiv (F := yoneda.obj Y)).symm f = yoneda.map f :=
+  yonedaEquiv.symm_apply_eq.2 (yonedaEquiv_yoneda_map f).symm
+
+end CategoryTheory
 
 namespace CategoryTheory.Functor.RepresentableBy
 

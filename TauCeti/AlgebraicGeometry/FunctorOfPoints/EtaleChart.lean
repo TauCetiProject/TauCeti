@@ -111,11 +111,15 @@ from the point `y` of the chart, the range of its map `h_R ⟶ F`. -/
 def locus : Subfunctor F :=
   Subfunctor.range (yonedaEquiv.symm c.pt)
 
+/-- The locus of a chart is the range of its map `h_R ⟶ F`. -/
+lemma locus_eq_range : c.locus = Subfunctor.range (yonedaEquiv.symm c.pt) :=
+  (rfl)
+
 /-- A point lies in the locus of a chart exactly when it comes from the point of the chart. -/
 @[simp]
 lemma mem_locus_obj_iff {A : CommAlgCat.{u} k} {x : F.obj (op (op A))} :
     x ∈ c.locus.obj (op (op A)) ↔ ∃ φ : c.R ⟶ A, F.map φ.op.op c.pt = x := by
-  simp only [locus, Subfunctor.range_obj, Set.mem_range, yonedaEquiv_symm_app_apply]
+  simp only [locus_eq_range, Subfunctor.range_obj, Set.mem_range, yonedaEquiv_symm_app_apply]
   exact ⟨fun ⟨f, hf⟩ ↦ ⟨f.unop, hf⟩, fun ⟨φ, hφ⟩ ↦ ⟨φ.op, hφ⟩⟩
 
 /-- The point of a chart lies in its locus. -/
@@ -124,7 +128,7 @@ lemma pt_mem_locus : c.pt ∈ c.locus.obj (op (op c.R)) :=
 
 /-- The locus of a chart is an open subfunctor. -/
 lemma isOpenSubfunctor_locus : IsOpenSubfunctor c.locus :=
-  c.isOpenImmersion.isOpenSubfunctor_range
+  c.locus_eq_range ▸ c.isOpenImmersion.isOpenSubfunctor_range
 
 /-- Distinct maps out of the algebra of a chart carry its point to distinct points. -/
 lemma map_injective {A : CommAlgCat.{u} k} :
@@ -354,8 +358,7 @@ of `h_R` on `R` itself, given by `x` and the identity of `R`. Its locus is all o
   etale_aeval := hx
   pt := 𝟙 (op R)
   isOpenImmersion := by
-    rw [show yonedaEquiv.symm (𝟙 (op R)) = 𝟙 (yoneda.obj (op R)) from
-      yonedaEquiv.symm_apply_eq.2 (by rw [← yoneda.map_id, yonedaEquiv_yoneda_map])]
+    rw [yonedaEquiv_symm_eq_yoneda_map, yoneda.map_id]
     exact IsOpenImmersion.id
 
 section ofEtale
@@ -396,9 +399,7 @@ in `d` variables, the étale chart of `h_R` on `R[1/r]` given by `y` and the loc
   etale_aeval := hy
   pt := (principalLocalizationMap R r).op
   isOpenImmersion := by
-    rw [show yonedaEquiv.symm (principalLocalizationMap R r).op =
-        yoneda.map (principalLocalizationMap R r).op from
-      yonedaEquiv.symm_apply_eq.2 (yonedaEquiv_yoneda_map _).symm]
+    rw [yonedaEquiv_symm_eq_yoneda_map]
     exact isOpenImmersion_yoneda_map_principalLocalizationMap R r
 
 section ofEtaleAway
@@ -427,8 +428,8 @@ lemma EtaleChart.ofEtaleAway_pt :
 @[simp]
 lemma EtaleChart.locus_ofEtaleAway :
     (EtaleChart.ofEtaleAway R r y hy).locus = openSubfunctor R (Ideal.span {r}) := by
-  rw [openSubfunctor_span_singleton_eq_range]
-  exact congrArg Subfunctor.range (yonedaEquiv.symm_apply_eq.2 (yonedaEquiv_yoneda_map _).symm)
+  rw [openSubfunctor_span_singleton_eq_range, ← yonedaEquiv_symm_eq_yoneda_map]
+  exact EtaleChart.locus_eq_range _
 
 end ofEtaleAway
 
