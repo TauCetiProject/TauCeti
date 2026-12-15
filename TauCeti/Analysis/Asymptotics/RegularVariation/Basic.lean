@@ -8,7 +8,7 @@ module
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import Mathlib.MeasureTheory.Constructions.BorelSpace.Real
 import Mathlib.MeasureTheory.Constructions.BorelSpace.Metrizable
-import Mathlib.MeasureTheory.Integral.Lebesgue.DominatedConvergence
+import Mathlib.MeasureTheory.Integral.Indicator
 import Mathlib.MeasureTheory.Measure.Haar.NormedSpace
 import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 import Mathlib.Topology.Instances.RealVectorSpace
@@ -23,7 +23,8 @@ and Tauberian theorems.
 
 ## Main definitions
 
-* `TauCeti.IsRegularlyVarying ρ U`: `U` is regularly varying at `∞` with index `ρ`.
+* `TauCeti.IsRegularlyVarying ρ U`: `U` is regularly varying at `∞` with index `ρ`;
+  `TauCeti.isRegularlyVarying_iff` restates it as a conjunction.
 
 ## Main results
 
@@ -58,7 +59,7 @@ through the continuity of measurable additive maps `ℝ → ℝ`
 
 * N. H. Bingham, C. M. Goldie and J. L. Teugels, *Regular Variation*, Encyclopedia of
   Mathematics and its Applications 27, Cambridge University Press, 1987, §§1.2–1.5.
-* S. I. Resnick, *Extreme Values, Regular Variation, and Point Processes*, Springer, 1987,
+* S. I. Resnick, *Heavy-Tail Phenomena: Probabilistic and Statistical Modeling*, Springer, 2007,
   §2.2 (pp. 20–25).
 -/
 
@@ -77,6 +78,12 @@ structure IsRegularlyVarying (ρ : ℝ) (U : ℝ → ℝ) : Prop where
   eventually_pos : ∀ᶠ t in atTop, 0 < U t
   /-- The ratios `U (t x) / U t` converge to `x ^ ρ`. -/
   tendsto_div : ∀ x > 0, Tendsto (fun t ↦ U (t * x) / U t) atTop (𝓝 (x ^ ρ))
+
+/-- `IsRegularlyVarying ρ U` is the conjunction of eventual positivity and the convergence of the
+ratios `U (t x) / U t` to `x ^ ρ`. -/
+theorem isRegularlyVarying_iff {ρ : ℝ} {U : ℝ → ℝ} : IsRegularlyVarying ρ U ↔
+    (∀ᶠ t in atTop, 0 < U t) ∧ ∀ x > 0, Tendsto (fun t ↦ U (t * x) / U t) atTop (𝓝 (x ^ ρ)) :=
+  ⟨fun h ↦ ⟨h.eventually_pos, h.tendsto_div⟩, fun h ↦ ⟨h.1, h.2⟩⟩
 
 /-! ### Elementary closure properties -/
 
@@ -216,17 +223,13 @@ private theorem tendsto_volume_setOf_le_abs_add_sub {f : ℝ → ℝ} (hf : Meas
   have hmeas : ∀ y, MeasurableSet {s | δ ≤ |f (y + s) - f y|} := fun y ↦
     measurableSet_le measurable_const
       (continuous_abs.measurable.comp ((hf.comp (measurable_const_add y)).sub_const _))
-  have hset : ∀ y, volume {s ∈ Icc c d | δ ≤ |f (y + s) - f y|} =
-      ∫⁻ s in Icc c d, {s | δ ≤ |f (y + s) - f y|}.indicator 1 s := fun y ↦ by
-    rw [lintegral_indicator_one (hmeas y), Measure.restrict_apply (hmeas y), inter_comm]
-    rfl
-  simp_rw [hset]
-  have hdom := tendsto_lintegral_filter_of_dominated_convergence (μ := volume.restrict (Icc c d))
-    (l := atTop) (F := fun y s ↦ {s | δ ≤ |f (y + s) - f y|}.indicator (1 : ℝ → ℝ≥0∞) s)
-    (f := 0) 1 (Eventually.of_forall fun y ↦ measurable_one.indicator (hmeas y))
-    (Eventually.of_forall fun y ↦ ae_of_all _ fun s ↦ indicator_le_self' (fun _ _ ↦ by simp) s)
-    (by simp) (ae_of_all _ fun s ↦ tendsto_const_nhds.congr' ?_)
-  · simpa using hdom
+  -- The sets are eventually (indeed always) inside `[c, d]`, and each shift `s` eventually
+  -- leaves them, so their measures tend to `volume ∅ = 0`.
+  have hlim' := tendsto_measure_of_ae_tendsto_indicator atTop (μ := volume)
+    (As := fun y ↦ {s ∈ Icc c d | δ ≤ |f (y + s) - f y|}) MeasurableSet.empty
+    (fun y ↦ measurableSet_Icc.inter (hmeas y)) measurableSet_Icc (by simp)
+    (Eventually.of_forall fun _ ↦ sep_subset _ _) (ae_of_all _ fun s ↦ ?_)
+  · simpa using hlim'
   · filter_upwards [(hlim s).eventually (Metric.ball_mem_nhds 0 hδ)] with y hy
     rw [Real.dist_eq, sub_zero] at hy
     simp [not_le.2 hy]
