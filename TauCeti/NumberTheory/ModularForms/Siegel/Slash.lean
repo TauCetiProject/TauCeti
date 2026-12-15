@@ -50,9 +50,11 @@ of `μ(γ)`. In genus one, with `ρ = det^k` and `e = k - 1`, it is Mathlib's we
 
 ## Main results
 
-* `TauCeti.SiegelModularForm.smul_slash`: the slash is complex-linear.
+* `TauCeti.SiegelModularForm.smul_slash`, `TauCeti.SiegelModularForm.GLSymplectic_smul_slash`:
+  the slash is complex-linear.
 * `TauCeti.SiegelModularForm.slash_inclusion`: `Sp_{2g}(ℝ)` slashes through `GSp⁺_{2g}(ℝ)`.
-* `TauCeti.SiegelModularForm.slash_of_coe_eq_neg_one`: `f ∣_ρ (-1) = ρ(-1) ∘ f`.
+* `TauCeti.SiegelModularForm.slash_of_coe_eq_neg_one`,
+  `TauCeti.SiegelModularForm.GLSymplectic_slash_of_coe_eq_neg_one`: `f ∣_ρ (-1) = ρ(-1) ∘ f`.
 * `TauCeti.SiegelModularForm.slash_detPowerRep_apply` and
   `TauCeti.SiegelModularForm.mul_slash_detPowerRep`: the scalar-weight slash and its
   multiplicativity in the weight.
@@ -130,6 +132,13 @@ theorem GLSymplectic_slash_apply (ρ : Representation ℂ (GL (Fin g) ℂ) V)
         (f (γ • Ω)) := by
   rw [← slash_inclusion, slash_apply, inclusion_smul]
 
+/-- **The slash by `Sp_{2g}(ℝ)` is complex-linear.** -/
+@[simp]
+theorem GLSymplectic_smul_slash (ρ : Representation ℂ (GL (Fin g) ℂ) V)
+    (γ : GLSymplectic (Fin g) ℝ) (c : ℂ) (f : SiegelUpperHalfSpace g → V) :
+    (c • f) ∣[ρ] γ = c • f ∣[ρ] γ := by
+  rw [← slash_inclusion, smul_slash, slash_inclusion]
+
 /-- **The slash by `-1` is `ρ(-1)`**: `-1` fixes every point of `H_g` and has automorphy factor
 `-1`, so `(f ∣_ρ (-1))(Ω) = ρ(-1)⁻¹ f(Ω) = ρ(-1) f(Ω)`. -/
 theorem slash_of_coe_eq_neg_one (ρ : Representation ℂ (GL (Fin g) ℂ) V) {γ : GSpPos (Fin g) ℝ}
@@ -142,6 +151,14 @@ theorem slash_of_coe_eq_neg_one (ρ : Representation ℂ (GL (Fin g) ℂ) V) {γ
       simp
   funext Ω
   rw [slash_apply, hj, inv_neg_one, smul_eq_self_of_coe_eq_smul_one (neg_ne_zero.2 one_ne_zero) hγ]
+
+/-- **The slash by `-1 ∈ Sp_{2g}(ℝ)` is `ρ(-1)`**: `(f ∣_ρ (-1))(Ω) = ρ(-1) f(Ω)`. -/
+theorem GLSymplectic_slash_of_coe_eq_neg_one (ρ : Representation ℂ (GL (Fin g) ℂ) V)
+    {γ : GLSymplectic (Fin g) ℝ}
+    (hγ : (((γ : GL (Fin g ⊕ Fin g) ℝ)) : Matrix (Fin g ⊕ Fin g) (Fin g ⊕ Fin g) ℝ) = -1)
+    (f : SiegelUpperHalfSpace g → V) : f ∣[ρ] γ = fun Ω ↦ ρ (-1) (f Ω) := by
+  rw [← slash_inclusion]
+  exact slash_of_coe_eq_neg_one ρ hγ f
 
 /-! ### Scalar weight -/
 
@@ -252,18 +269,12 @@ theorem multiplierSlash_detPowerRep_comp_symm (k : ℤ) (γ : GSpPos (Fin 1) ℝ
     multiplierSlash (detPowerRep ℂ 1 k) (k - 1) γ (f ∘ siegelUpperHalfSpaceOneEquiv.symm) =
       (f ∣[k] GeneralLinearGroup.reindex (n := Fin 2) ℝ finSumFinEquiv
         (γ : GL (Fin 1 ⊕ Fin 1) ℝ)) ∘ siegelUpperHalfSpaceOneEquiv.symm := by
-  set γ' := GeneralLinearGroup.reindex (n := Fin 2) ℝ finSumFinEquiv (γ : GL (Fin 1 ⊕ Fin 1) ℝ)
-  -- In genus one the multiplier is the determinant, which reindexing does not change.
-  have hμ : (GSpPos.multiplier (Fin 1) ℝ γ : ℝ) = (γ' : Matrix (Fin 2) (Fin 2) ℝ).det := by
-    rw [GSpPos.multiplier_apply, GSp.multiplier_eq_det, GeneralLinearGroup.val_det_apply]
-    simp [γ']
-  have hdet : 0 < (γ' : Matrix (Fin 2) (Fin 2) ℝ).det :=
-    hμ ▸ GSpPos.multiplier_pos γ
+  have hdet := GSpPos.det_reindex_pos γ
   funext Ω
   simp only [Function.comp_apply, multiplierSlash_def, Pi.smul_apply, slash_detPowerRep_apply,
     smul_eq_mul, ModularForm.slash_apply_of_det_pos k hdet, GeneralLinearGroup.val_det_apply,
-    abs_of_pos hdet, hμ, det_siegelFactor_eq_denom, siegelUpperHalfSpaceOneEquiv_symm_smul,
-    coe_siegelUpperHalfSpaceOneEquiv_symm_apply]
+    abs_of_pos hdet, GSpPos.multiplier_eq_det_reindex, det_siegelFactor_eq_denom,
+    siegelUpperHalfSpaceOneEquiv_symm_smul, coe_siegelUpperHalfSpaceOneEquiv_symm_apply]
   ring
 
 end TauCeti.SiegelModularForm
