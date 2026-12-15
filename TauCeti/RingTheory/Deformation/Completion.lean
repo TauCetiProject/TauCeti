@@ -150,18 +150,29 @@ theorem maximalIdeal_completion :
 
 variable {A : CompleteLocalAlg Λ k}
 
+omit [IsNoetherianRing R.left] in
+/-- An algebra map `χ : R̂ → A'` sending `J` into an ideal `I` of `A'` carries the extension `J R̂`
+of the kernel `J` of the augmentation of `R` into `I`. -/
+private theorem map_ker_le_comap {A' : Type*} [CommRing A'] [Algebra Λ A'] (I : Ideal A')
+    (χ : AdicCompletion (RingHom.ker R.hom.hom) R.left →ₐ[Λ] A')
+    (hχ : ∀ x ∈ RingHom.ker R.hom.hom, χ (AdicCompletion.of _ _ x) ∈ I) :
+    (RingHom.ker R.hom.hom).map
+        (algebraMap R.left (AdicCompletion (RingHom.ker R.hom.hom) R.left)) ≤
+      I.comap χ.toRingHom :=
+  Ideal.map_le_iff_le_comap.mpr hχ
+
 /-- A morphism `R̂ ⟶ A` of `\hat{C}_Λ` carries the extension `J R̂` of the kernel `J` of the
 augmentation of `R` into the maximal ideal of `A`. -/
 private theorem map_ker_le_comap_maximalIdeal (χ : completion R hR ⟶ A) :
     (RingHom.ker R.hom.hom).map
         (algebraMap R.left (AdicCompletion (RingHom.ker R.hom.hom) R.left)) ≤
       (maximalIdeal A.obj.left).comap (χ.hom.left.hom.toRingHom :
-        AdicCompletion (RingHom.ker R.hom.hom) R.left →+* A.obj.left) := by
-  refine Ideal.map_le_iff_le_comap.mpr fun x hx ↦ ?_
-  have hχ := augmentation_hom_apply χ ((toCompletion R hR).left.hom x)
-  rw [augmentation_completion, toCompletion_left_hom_apply] at hχ
-  exact augmentation_eq_zero_iff.mp
-    (hχ.trans ((completionAugmentation_of R x).trans (RingHom.mem_ker.mp hx)))
+        AdicCompletion (RingHom.ker R.hom.hom) R.left →+* A.obj.left) :=
+  map_ker_le_comap _ χ.hom.left.hom fun x hx ↦ by
+    have hχ := augmentation_hom_apply χ ((toCompletion R hR).left.hom x)
+    rw [augmentation_completion, toCompletion_left_hom_apply] at hχ
+    exact augmentation_eq_zero_iff.mp
+      (hχ.trans ((completionAugmentation_of R x).trans (RingHom.mem_ker.mp hx)))
 
 /-- **Morphisms out of the completion are determined on `R`.** -/
 theorem completion_hom_ext {φ ψ : completion R hR ⟶ A}
@@ -177,8 +188,7 @@ omit [IsNoetherianRing R.left] in
 into the maximal ideal of `A`. -/
 theorem ker_le_comap_maximalIdeal (f : R ⟶ A.obj) :
     RingHom.ker R.hom.hom ≤ (maximalIdeal A.obj.left).comap f.left.hom := fun x hx ↦ by
-  rw [Ideal.mem_comap, ← augmentation_eq_zero_iff, augmentation_def, ← CommAlgCat.comp_apply,
-    Over.w f]
+  rw [Ideal.mem_comap, ← augmentation_eq_zero_iff, augmentation_left_hom_apply]
   exact RingHom.mem_ker.mp hx
 
 /-- The algebra map `R̂ → A` extending a map `R → A` compatible with the augmentations. -/
@@ -196,20 +206,15 @@ private theorem completionLiftAlgHom_of (f : R ⟶ A.obj) (x : R.left) :
 `J R̂` and agree on `R`, and `k` is Hausdorff for its zero ideal. -/
 private theorem augmentation_comp_completionLiftAlgHom (f : R ⟶ A.obj) :
     A.augmentation.comp (completionLiftAlgHom f) = completionAugmentation R := by
-  have hker (χ : AdicCompletion (RingHom.ker R.hom.hom) R.left →ₐ[Λ] k)
-      (hχ : ∀ x ∈ RingHom.ker R.hom.hom, χ (AdicCompletion.of _ _ x) = 0) :
-      (RingHom.ker R.hom.hom).map
-          (algebraMap R.left (AdicCompletion (RingHom.ker R.hom.hom) R.left)) ≤
-        (⊥ : Ideal k).comap χ.toRingHom := by
-    rw [Ideal.map_le_iff_le_comap]
-    exact fun x hx ↦ Ideal.mem_bot.mpr (hχ x hx)
   have hf (x : R.left) : A.augmentation (completionLiftAlgHom f (AdicCompletion.of _ _ x)) =
       R.hom.hom x := by
-    rw [completionLiftAlgHom_of, augmentation_def, ← CommAlgCat.comp_apply, Over.w f]
+    rw [completionLiftAlgHom_of, augmentation_left_hom_apply]
   refine AlgHom.toRingHom_injective (AdicCompletion.ringHom_ext (IsNoetherian.noetherian _)
-    (hker _ fun x hx ↦ ?_) (hker _ fun x hx ↦ ?_) (RingHom.ext fun x ↦ ?_))
-  · exact (AlgHom.comp_apply _ _ _).trans ((hf x).trans (RingHom.mem_ker.mp hx))
-  · exact RingHom.mem_ker.mp hx
+    (map_ker_le_comap ⊥ _ fun x hx ↦ ?_) (map_ker_le_comap ⊥ _ fun x hx ↦ ?_)
+    (RingHom.ext fun x ↦ ?_))
+  · exact Ideal.mem_bot.mpr
+      ((AlgHom.comp_apply _ _ _).trans ((hf x).trans (RingHom.mem_ker.mp hx)))
+  · exact Ideal.mem_bot.mpr (RingHom.mem_ker.mp hx)
   · exact (AlgHom.comp_apply _ _ _).trans (hf x)
 
 /-- **The universal property of the completion.** A map `R → A` into an object of `\hat{C}_Λ`,
@@ -260,8 +265,8 @@ theorem completionHomEquiv_symm_apply (f : R ⟶ A.obj) :
 
 /-- `completionHomEquiv` is natural in the target. -/
 theorem completionHomEquiv_comp {B : CompleteLocalAlg Λ k} (φ : completion R hR ⟶ A)
-    (g : A ⟶ B) : completionHomEquiv hR B (φ ≫ g) = completionHomEquiv hR A φ ≫ g.hom :=
-  (rfl)
+    (g : A ⟶ B) : completionHomEquiv hR B (φ ≫ g) = completionHomEquiv hR A φ ≫ g.hom := by
+  simp [Category.assoc]
 
 variable (R) in
 /-- **The functors `h_{R̂}` and `h_R` agree on Artinian coefficients.** Precomposition with

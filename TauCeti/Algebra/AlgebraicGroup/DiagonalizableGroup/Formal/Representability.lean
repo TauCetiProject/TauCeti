@@ -174,9 +174,8 @@ noncomputable def augmentedGroupAlgebraHomEquiv (A : CompleteLocalAlg Λ k) :
     (augmentedGroupAlgebra Λ k G ⟶ A.obj) ≃
       (G →* (maximalIdeal A.obj.left).principalUnitGroup) :=
   Equiv.trans
-    { toFun x := ⟨toConv x.left.hom, mem_formalPoints_maximalIdeal_iff.mpr <| by
-        rw [CompleteLocalAlg.augmentation_def]
-        exact congrArg CommAlgCat.Hom.hom (Over.w x)⟩
+    { toFun x := ⟨toConv x.left.hom, mem_formalPoints_maximalIdeal_iff.mpr <|
+        CompleteLocalAlg.augmentation_comp_left_hom x⟩
       invFun f := Over.homMk (CommAlgCat.ofHom f.val.ofConv) <| CommAlgCat.hom_ext <|
         (congrArg (·.comp f.val.ofConv) (CompleteLocalAlg.augmentation_def A)).symm.trans
           (mem_formalPoints_maximalIdeal_iff.mp f.property)
@@ -198,7 +197,9 @@ theorem coe_augmentedGroupAlgebraHomEquiv_apply (A : CompleteLocalAlg Λ k)
 
 /-- The map of augmented algebras attached to a character `χ : G →* 1 + 𝔪_A` sends the group-like
 element `single g 1` to `χ g`. -/
-@[simp]
+-- Not `@[simp]`: `Over.mk_left` rewrites the domain `(augmentedGroupAlgebra Λ k G).left` in the
+-- type of the left-hand side, so it is not in simp-normal form and the `simpNF` linter rejects the
+-- attribute.
 theorem augmentedGroupAlgebraHomEquiv_symm_apply_left_hom_single (A : CompleteLocalAlg Λ k)
     (χ : G →* (maximalIdeal A.obj.left).principalUnitGroup) (g : G) :
     ((augmentedGroupAlgebraHomEquiv A).symm χ).left.hom (MonoidAlgebra.single g 1) =
@@ -250,6 +251,9 @@ noncomputable def formalCoordinateAlgCorepresentableBy
 
 /-- The character attached to a morphism `φ : formalCoordinateAlg ⟶ A` is the one attached to its
 restriction `Λ[G] → A` along the completion map. -/
+-- Not `@[simp]`, and neither is the next lemma: `Functor.comp_obj` rewrites the codomain
+-- `(formalPointsFunctor Λ k G ⋙ forget CommGrpCat).obj A` in the type of `homEquiv`, so the
+-- left-hand side is not in simp-normal form and the `simpNF` linter rejects the attribute.
 theorem formalCoordinateAlgCorepresentableBy_homEquiv
     (hk : Function.Surjective (algebraMap Λ k)) {A : CompleteLocalAlg Λ k}
     (φ : formalCoordinateAlg Λ k G hk ⟶ A) :
