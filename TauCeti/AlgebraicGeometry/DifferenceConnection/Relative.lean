@@ -6,18 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.Inserter.Basic
-public import Mathlib.CategoryTheory.Limits.Preserves.Shapes.Biproducts
-public import Mathlib.CategoryTheory.Limits.Preserves.Shapes.Zero
-public import Mathlib.CategoryTheory.Limits.Shapes.ZeroObjects
-public import Mathlib.CategoryTheory.Preadditive.AdditiveFunctor
-public import Mathlib.CategoryTheory.Preadditive.Biproducts
 public import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Basic
-public import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Relative.Basic
 public import TauCeti.AlgebraicGeometry.IdealSheaf.Comap
-public import TauCeti.AlgebraicGeometry.Scheme.Opens
 public import TauCeti.AlgebraicGeometry.VectorBundle.Functoriality
-import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.SchematicDensity
-import TauCeti.AlgebraicGeometry.VectorBundle.Pullback
+import TauCeti.AlgebraicGeometry.VectorBundle.CartierComplement
+import TauCeti.CategoryTheory.Limits.Shapes.ZeroMorphisms
 import TauCeti.CategoryTheory.NatTrans
 
 /-!
@@ -164,8 +157,7 @@ instance : HasZeroObject (RelativeDifferenceConnection σ I) := by
   obtain ⟨Z₀, hZ₀⟩ := HasZeroObject.zero (C := FiniteLocallyFreeSheaf X)
   let Z : RelativeDifferenceConnection σ I :=
     mk Z₀ (IsZero.iso (Functor.map_isZero _ hZ₀) (Functor.map_isZero _ (Functor.map_isZero _ hZ₀)))
-  exact ⟨Z, ⟨fun _ ↦ ⟨⟨homMk 0 (by simp)⟩, fun _ ↦ hom_ext (hZ₀.eq_of_src _ _)⟩,
-    fun _ ↦ ⟨⟨homMk 0 (by simp)⟩, fun _ ↦ hom_ext (hZ₀.eq_of_tgt _ _)⟩⟩⟩
+  exact ⟨Z, (forget σ I).isZero_of_isZero_obj (X := Z) hZ₀⟩
 
 private theorem hasBinaryBiproduct (E F : RelativeDifferenceConnection σ I) :
     HasBinaryBiproduct E F := by
@@ -272,28 +264,6 @@ using the pullback composition comparison on the source and target sheaves. -/
 instance enlarge_faithful {I' I : X.IdealSheafData} (h : I' ≤ I) : (enlarge σ h).Faithful where
   map_injective h' := hom_ext (by simpa [enlarge] using congrArg (fun f ↦ f.hom.hom) h')
 
-private lemma pullback_homOfLE_faithful_of_isEffectiveCartier {I' I : X.IdealSheafData}
-    (h : I' ≤ I) (hI' : I'.IsEffectiveCartier) :
-    (FiniteLocallyFreeSheaf.pullback (X.homOfLE (compl_support_mono h))).Faithful := by
-  let hle := compl_support_mono h
-  let j := X.homOfLE hle
-  let I'' := I'.comap (Scheme.Opens.ι I.support.compl)
-  have hI'' : I''.IsEffectiveCartier := hI'.comap (Scheme.Opens.ι I.support.compl)
-  have hU : I''.support.compl = Scheme.Opens.ι I.support.compl ⁻¹ᵁ I'.support.compl :=
-    I'.compl_support_comap (Scheme.Opens.ι I.support.compl)
-  have : IsAffineHom (Scheme.Opens.ι I''.support.compl) :=
-    I''.isAffineHom_support_compl_ι_of_locallyPrincipal hI''.locallyPrincipal
-  have : IsSchemeTheoreticallyDominant (Scheme.Opens.ι I''.support.compl) :=
-    hI''.isSchemeTheoreticallyDominant_support_compl_ι
-  let U : Scheme := (I.support.compl : X.Opens)
-  let e : (I'.support.compl : Scheme) ≅ (I''.support.compl : Scheme) :=
-    j.isoOpensRange ≪≫ U.isoOfEq ((X.opensRange_homOfLE hle).trans hU.symm)
-  have hj_eq : j = e.hom ≫ Scheme.Opens.ι I''.support.compl := by
-    rw [Iso.trans_hom, Category.assoc, Scheme.isoOfEq_hom_ι, Scheme.Hom.isoOpensRange_hom_ι]
-  have : QuasiCompact j := by rw [hj_eq]; infer_instance
-  have : IsSchemeTheoreticallyDominant j := by rw [hj_eq]; infer_instance
-  exact FiniteLocallyFreeSheaf.pullback_faithful_of_isSchemeTheoreticallyDominant j
-
 /-- Enlarging an effective Cartier divisor `D` to `D' ≥ D` (`I' ≤ I` with `I'` effective Cartier)
 induces a **fully faithful** functor on regular horizontal morphisms. -/
 theorem enlarge_full {I' I : X.IdealSheafData} (h : I' ≤ I) (hI' : I'.IsEffectiveCartier) :
@@ -335,6 +305,14 @@ def enlargeMulLeft (I J : X.IdealSheafData) :
 def enlargeMulRight (I J : X.IdealSheafData) :
     RelativeDifferenceConnection σ J ⥤ RelativeDifferenceConnection σ (I * J) :=
   enlarge σ (mul_le_of_le_one_left bot_le le_top)
+
+/-- The left comparison into the common pole divisor is enlargement along `I * J ≤ I`. -/
+@[simp] lemma enlargeMulLeft_def (I J : X.IdealSheafData) :
+    enlargeMulLeft σ I J = enlarge σ (mul_le_of_le_one_right bot_le le_top) := (rfl)
+
+/-- The right comparison into the common pole divisor is enlargement along `I * J ≤ J`. -/
+@[simp] lemma enlargeMulRight_def (I J : X.IdealSheafData) :
+    enlargeMulRight σ I J = enlarge σ (mul_le_of_le_one_left bot_le le_top) := (rfl)
 
 end Enlargement
 
@@ -420,6 +398,13 @@ def baseChange {B S S' X : Scheme.{u}} (f : X ⟶ B) (s : S ⟶ B) (g : S' ⟶ S
   pullback (Limits.pullback.map f (g ≫ s) f s (𝟙 X) g (𝟙 B) (by simp) (by simp))
     (by ext <;> simp) I
 
+/-- Base change is equivariant pullback along the canonical map of fiber products. -/
+@[simp] lemma baseChange_def {B S S' X : Scheme.{u}} (f : X ⟶ B) (s : S ⟶ B) (g : S' ⟶ S)
+    (σ : X ⟶ X) (hσ : σ ≫ f = f) (I : (Limits.pullback f s).IdealSheafData) :
+    baseChange f s g σ hσ I =
+      pullback (Limits.pullback.map f (g ≫ s) f s (𝟙 X) g (𝟙 B) (by simp) (by simp))
+        (by ext <;> simp) I := (rfl)
+
 /-- For a projection `π : Y ⟶ B` invariant under `σ : Y ⟶ Y` (`σ ≫ π = π`) and any finite
 locally free sheaf `L` on `B`, the pullback `π^* L` carries a canonical relative difference
 connection on `(Y, σ, I)`. -/
@@ -456,6 +441,16 @@ def sectionPullbackIso {Y B : Scheme.{u}} (π : Y ⟶ B) {σ : Y ⟶ Y} (hπ : �
     (I : Y.IdealSheafData) (L : FiniteLocallyFreeSheaf B) (s : B ⟶ Y) (hs : s ≫ π = 𝟙 B) :
     (FiniteLocallyFreeSheaf.pullback s).obj (ofPullbackInvariant π hπ I L).sheaf ≅ L :=
   (FiniteLocallyFreeSheaf.pullbackCompIsoId hs).app L
+
+/-- Section recovery uses the pullback comparison for a composite equal to the identity. -/
+@[simp] lemma sectionPullbackIso_def {Y B : Scheme.{u}} (π : Y ⟶ B) {σ : Y ⟶ Y} (hπ : σ ≫ π = π)
+    (I : Y.IdealSheafData) (L : FiniteLocallyFreeSheaf B) (s : B ⟶ Y) (hs : s ≫ π = 𝟙 B) :
+    sectionPullbackIso π hπ I L s hs =
+      eqToIso (congrArg (FiniteLocallyFreeSheaf.pullback s).obj
+        (ofPullbackInvariant_sheaf π hπ I L)) ≪≫ (pullbackCompIsoId hs).app L := by
+  -- The transport identifies the underlying sheaf with its defining pullback.
+  change _ = Iso.refl _ ≪≫ _
+  exact (Iso.refl_trans _).symm
 
 end Pullback
 

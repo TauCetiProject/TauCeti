@@ -6,8 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.AlgebraicGeometry.Morphisms.SchemeTheoreticallyDominant
-public import TauCeti.AlgebraicGeometry.Modules.Restriction.Basic
-public import TauCeti.AlgebraicGeometry.Modules.Unit
 public import TauCeti.AlgebraicGeometry.VectorBundle.FiniteLocallyFree
 import TauCeti.Algebra.Category.ModuleCat.Sheaf.Free.Basic
 import TauCeti.AlgebraicGeometry.Modules.StructureSheafSequence
@@ -32,27 +30,6 @@ open TauCeti.AlgebraicGeometry
 universe u
 
 noncomputable section
-
-/-- Morphisms from an `𝒪_X`-module into the structure sheaf are uniquely determined by their
-restriction to a quasi-compact, scheme-theoretically dominant open immersion. -/
-theorem hom_eq_of_restrictFunctor_map_eq_unit {U X : Scheme.{u}} (j : U ⟶ X)
-    [IsOpenImmersion j] [IsSchemeTheoreticallyDominant j] [QuasiCompact j]
-    {M : X.Modules} {ψ₁ ψ₂ : M ⟶ unit X}
-    (h : (restrictFunctor j).map ψ₁ = (restrictFunctor j).map ψ₂) : ψ₁ = ψ₂ := by
-  let e := (restrictFunctorIsoPullback j).hom
-  have hp := e.naturality ψ₁
-  rw [h, e.naturality ψ₂] at hp
-  have heq := (cancel_epi (e.app M)).mp hp.symm
-  have htrans := congrArg ((pullbackPushforwardAdjunction j).homEquiv M (unit U))
-    (congrArg (· ≫ (pullbackObjUnitIso j).hom) heq)
-  let m : unit X ⟶ (pushforward j).obj (unit U) :=
-    SheafOfModules.unitToPushforwardObjUnit j.toRingCatSheafHom
-  have : Mono m := j.mono_unitToPushforwardObjUnit
-  have hunit : (pullbackPushforwardAdjunction j).homEquiv (unit X) (unit U)
-      (pullbackObjUnitIso j).hom = m :=
-    pullbackPushforwardAdjunction_homEquiv_pullbackObjUnitIso_hom j
-  apply (cancel_mono m).mp
-  simpa only [Adjunction.homEquiv_naturality_left, hunit] using htrans
 
 /-- Morphisms into a finite free `𝒪_X`-module are uniquely determined by their restriction to a
 quasi-compact, scheme-theoretically dominant open immersion. -/

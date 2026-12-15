@@ -13,7 +13,9 @@ public import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.Cokernels
 public import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.FiniteType
 public import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.Pushforward.QuasiSeparated
 public import TauCeti.AlgebraicGeometry.Modules.Tensor.Product
+public import TauCeti.AlgebraicGeometry.Modules.Unit
 import Mathlib.Algebra.Category.ModuleCat.Presheaf.EpiMono
+import TauCeti.AlgebraicGeometry.Modules.Pullback.Basic
 import TauCeti.AlgebraicGeometry.Modules.Pushforward.Unit
 
 /-!
@@ -157,3 +159,28 @@ instance isFiniteType_cokernel_unitToPushforwardObjUnit [IsFinite f] :
 end
 
 end AlgebraicGeometry.Scheme.Hom
+
+namespace AlgebraicGeometry.Scheme.Modules
+
+/-- Morphisms from an `𝒪_X`-module into the structure sheaf are uniquely determined by their
+restriction to a quasi-compact, scheme-theoretically dominant open immersion. -/
+theorem hom_eq_of_restrictFunctor_map_eq_unit {U X : Scheme.{u}} (j : U ⟶ X)
+    [IsOpenImmersion j] [IsSchemeTheoreticallyDominant j] [QuasiCompact j]
+    {M : X.Modules} {ψ₁ ψ₂ : M ⟶ unit X}
+    (h : (restrictFunctor j).map ψ₁ = (restrictFunctor j).map ψ₂) : ψ₁ = ψ₂ := by
+  let e := (restrictFunctorIsoPullback j).hom
+  have hp := e.naturality ψ₁
+  rw [h, e.naturality ψ₂] at hp
+  have heq := (cancel_epi (e.app M)).mp hp.symm
+  have htrans := congrArg ((pullbackPushforwardAdjunction j).homEquiv M (unit U))
+    (congrArg (· ≫ (pullbackObjUnitIso j).hom) heq)
+  let m : unit X ⟶ (pushforward j).obj (unit U) :=
+    SheafOfModules.unitToPushforwardObjUnit j.toRingCatSheafHom
+  have : Mono m := j.mono_unitToPushforwardObjUnit
+  have hunit : (pullbackPushforwardAdjunction j).homEquiv (unit X) (unit U)
+      (pullbackObjUnitIso j).hom = m :=
+    pullbackPushforwardAdjunction_homEquiv_pullbackObjUnitIso_hom j
+  apply (cancel_mono m).mp
+  simpa only [Adjunction.homEquiv_naturality_left, hunit] using htrans
+
+end AlgebraicGeometry.Scheme.Modules
