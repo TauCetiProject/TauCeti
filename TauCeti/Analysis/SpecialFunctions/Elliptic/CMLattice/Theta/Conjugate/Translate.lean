@@ -8,7 +8,6 @@ module
 public import TauCeti.Analysis.SpecialFunctions.Elliptic.CMLattice.Theta.Conjugate.Theta
 public import TauCeti.Analysis.SpecialFunctions.Elliptic.Weierstrass.TranslatedTheta.Transport
 import TauCeti.Analysis.SpecialFunctions.Elliptic.Weierstrass.TranslatedTheta.TranslateCongruence
-import TauCeti.RingTheory.PowerSeries.Basic
 
 /-!
 # Conjugate translates of the theta function of a CM lattice

@@ -11,7 +11,6 @@ import TauCeti.Analysis.Complex.AppellHumbert.BasePoints
 import TauCeti.Analysis.Complex.AppellHumbert.LatticeSigma
 import TauCeti.Analysis.Complex.AppellHumbert.Torsion.Translation
 import TauCeti.Analysis.SpecialFunctions.Elliptic.Weierstrass.TranslatedTheta.Division
-import TauCeti.RingTheory.PowerSeries.Basic
 
 /-!
 # Section transport between translated theta spaces
