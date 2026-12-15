@@ -7,10 +7,10 @@ module
 
 public import Mathlib.Analysis.Fourier.AddCircle
 public import Mathlib.Topology.Algebra.InfiniteSum.UniformOn
+public import TauCeti.Analysis.Complex.QuasiPeriodic.Fourier
 public import TauCeti.Analysis.SpecialFunctions.Mathieu.Floquet.Basic
 import Mathlib.Analysis.Complex.LocallyUniformLimit
 import Mathlib.Topology.Algebra.InfiniteSum.TsumUniformlyOn
-import TauCeti.Analysis.Complex.QuasiPeriodic.Fourier
 
 /-!
 # Fourier series of Floquet solutions of Mathieu's equation
@@ -77,6 +77,11 @@ respect to the Floquet exponent `ν` (DLMF 28.2.18). -/
 noncomputable def mathieuFloquetCoeff (ν : ℂ) (w : ℂ → ℂ) (n : ℤ) : ℂ :=
   (π : ℂ)⁻¹ * ∫ x in (0 : ℝ)..π, cexp (-(I * (ν + 2 * n) * x)) * w x
 
+/-- Integral formula for the Floquet coefficient indexed by `n`. -/
+theorem mathieuFloquetCoeff_eq_integral (ν : ℂ) (w : ℂ → ℂ) (n : ℤ) :
+    mathieuFloquetCoeff ν w n =
+      (π : ℂ)⁻¹ * ∫ x in (0 : ℝ)..π, cexp (-(I * (ν + 2 * n) * x)) * w x := (rfl)
+
 /-- The Fourier coefficients of the zero function vanish. -/
 @[simp]
 theorem mathieuFloquetCoeff_zero (ν : ℂ) (n : ℤ) : mathieuFloquetCoeff ν 0 n = 0 := by
@@ -103,7 +108,7 @@ private theorem pi_ne_zero' : (π : ℂ) ≠ 0 := ofReal_ne_zero.mpr Real.pi_ne_
 
 /-- `mathieuFloquetCoeff` as the twisted Fourier coefficient of the `1`-periodic function
 `z ↦ e^{-iπνz} w(πz)`. -/
-private theorem mathieuFloquetCoeff_eq_twistedFourierCoeff (ν : ℂ) (w : ℂ → ℂ) (n : ℤ) :
+theorem mathieuFloquetCoeff_eq_twistedFourierCoeff (ν : ℂ) (w : ℂ → ℂ) (n : ℤ) :
     mathieuFloquetCoeff ν w n =
       twistedFourierCoeff 0 (fun z => cexp (-(π * I * ν * z)) * w (π * z)) n := by
   have h := intervalIntegral.integral_comp_mul_left
@@ -363,11 +368,10 @@ theorem mathieuFloquetCoeff_recurrence (hw : IsMathieuSolution a q w)
       q * (mathieuFloquetCoeff ν w (n - 1) + mathieuFloquetCoeff ν w (n + 1)) = 0 := by
   have hc := summable_norm_mathieuFloquetCoeff_mul_exp hw.differentiable hper
   have hS := tsum_mathieuFloquetCoeff hw.differentiable hper
-  symm
-  rw [← mathieuFloquetCoeff_zero ν n]
-  refine congrFun (mathieuFloquetCoeff_eq_of_hasSum (ν := ν) (w := 0) (c := fun n =>
+  refine Eq.trans (congrFun (mathieuFloquetCoeff_eq_of_hasSum (ν := ν) (w := 0) (c := fun n =>
     (a - (ν + 2 * n) ^ 2) * mathieuFloquetCoeff ν w n -
-      q * (mathieuFloquetCoeff ν w (n - 1) + mathieuFloquetCoeff ν w (n + 1))) fun x => ?_) n
+      q * (mathieuFloquetCoeff ν w (n - 1) + mathieuFloquetCoeff ν w (n + 1))) fun x => ?_) n).symm
+    (mathieuFloquetCoeff_zero ν n)
   have h := hasSum_mathieu_tsum_mul_cexp (a := a) (q := q) (ν := ν) hc x
   rw [hS, (hasSum_mathieuFloquetCoeff hw.differentiable hper x).tsum_eq,
     hw.deriv_deriv_add] at h
@@ -388,7 +392,8 @@ private theorem norm_le_of_recurrence {c : ℤ → ℂ}
     have h2 : ‖(2 : ℂ) * n‖ = 2 * |(n : ℝ)| := by simp
     linarith
   have hqθ : 0 ≤ 2 * ‖q‖ / θ := by positivity
-  have hX2 : ‖ν + 2 * n‖ ≤ ‖ν + 2 * n‖ ^ 2 := by nlinarith [norm_nonneg a]
+  have h1 : 1 ≤ ‖ν + 2 * n‖ := by linarith [norm_nonneg a, abs_nonneg (n : ℝ)]
+  have hX2 : ‖ν + 2 * n‖ ≤ ‖ν + 2 * n‖ ^ 2 := le_self_pow₀ h1 two_ne_zero
   have h3 : ‖(ν + 2 * n) ^ 2‖ - ‖a‖ ≤ ‖a - (ν + 2 * n) ^ 2‖ := by
     rw [norm_sub_rev]
     exact norm_sub_norm_le _ _
