@@ -5,11 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.AlgebraicGroup.Representation.Comodule.Abelian
-public import TauCeti.Algebra.AlgebraicGroup.Representation.Comodule.Invariants
+public import TauCeti.Algebra.AlgebraicGroup.Representation.Comodule.EnoughInjectives
+public import TauCeti.Algebra.AlgebraicGroup.Representation.Comodule.Invariants.Functor
 public import TauCeti.Algebra.Coalgebra.Comodule.Cohomology.Derived
-import all TauCeti.Algebra.AlgebraicGroup.Representation.Comodule.Equivalence
-import TauCeti.CategoryTheory.Abelian.RightDerived
+public import TauCeti.CategoryTheory.Abelian.RightDerived
 
 /-!
 # Rational cohomology of point representations
@@ -21,21 +20,20 @@ Let `H` be a commutative Hopf algebra over a commutative ring `R`, flat as an `R
 derived functors are the rational cohomology groups `Hⁿ(G, V)`.
 
 This file constructs them on the representation side of the dictionary between representations
-and comodules. The functor `Hⁿ(G, -)` is the Hochschild cohomology of the comodule of a
-representation, the cohomology of the complex `V → V ⊗ H → V ⊗ H ⊗ H → ⋯` of regular cochains.
-It is identified in degree zero with the invariants of the representation, naturally in `V`, and
-with the `n`-th right derived functor of the invariants in every degree. A short exact sequence
-of representations gives a long exact sequence with natural connecting maps, and an invariant
-vector of the quotient lifts to an invariant vector exactly when its connecting image vanishes.
+and comodules. The functor of invariants `TauCeti.PointRepresentationCat.invariantsFunctor` is
+defined in `TauCeti.Algebra.AlgebraicGroup.Representation.Comodule.Invariants.Functor`. The
+functor `Hⁿ(G, -)` is the Hochschild cohomology of the comodule of a representation, the
+cohomology of the complex `V → V ⊗ H → V ⊗ H ⊗ H → ⋯` of regular cochains. It is identified in
+degree zero with the invariants of the representation, naturally in `V`, and with the `n`-th
+right derived functor of the invariants in every degree. A short exact sequence of
+representations gives a long exact sequence with natural connecting maps, and an invariant vector
+of the quotient lifts to an invariant vector exactly when its connecting image vanishes.
 
 Neither the representations nor `H` are assumed finite, and the test algebras of the invariants
 include the nonreduced ones.
 
 ## Main declarations
 
-* `TauCeti.PointRepresentationCat.invariantsFunctor`: the invariants `V ↦ V^G` as a functor, and
-  `TauCeti.PointRepresentationCat.invariantsFunctorIso`: its comparison with the invariants of
-  comodules.
 * `TauCeti.PointRepresentationCat.cohomologyFunctor`: the rational cohomology `V ↦ Hⁿ(G, V)`.
 * `TauCeti.PointRepresentationCat.cohomologyFunctorZeroIso`: `H⁰(G, -)` is the functor of
   invariants.
@@ -47,7 +45,9 @@ include the nonreduced ones.
   `TauCeti.PointRepresentationCat.shortExact_map_invariantsFunctor`: invariants are exact on a
   short exact sequence whose first term has no `H¹`.
 * `TauCeti.PointRepresentationCat.rightDerivedInvariantsFunctorIso`: `Hⁿ(G, V)` is the `n`-th
-  right derived functor of the invariants, evaluated at `V`, and
+  right derived functor of the invariants, evaluated at `V`. In every degree it is the comparison
+  of the derived functors of the two functors of invariants followed by the comparison for the
+  comodule of `V` (`TauCeti.PointRepresentationCat.rightDerivedInvariantsFunctorIso_hom`), and
   `TauCeti.PointRepresentationCat.toRightDerivedZero_app_comp_rightDerivedInvariantsFunctorIso_hom`:
   in degree zero it is the identification of `H⁰(G, V)` with the invariants.
 
@@ -66,94 +66,6 @@ namespace TauCeti.PointRepresentationCat
 universe u v w
 
 variable (R : Type u) [CommRing R] (H : Type v) [CommRing H] [HopfAlgebra R H]
-
-/-! ### The functor of invariants -/
-
-/-- The invariants `V ↦ V^G` of the natural point representations of the affine group `G`
-represented by `H`, as a functor to `R`-modules. An equivariant map acts by restriction. -/
--- Exposed so that its value on a representation unfolds to the module of invariants in the
--- statements of downstream files.
-@[expose, simps obj]
-noncomputable def invariantsFunctor : PointRepresentationCat.{u, v, w} R H ⥤ ModuleCat.{w} R where
-  obj V := ModuleCat.of R V.representation.invariants
-  map f := ModuleCat.ofHom (f.toLinearMap.restrict fun _ hv ↦
-    HopfAlgebra.PointRepresentation.apply_mem_invariants f.toLinearMap f.intertwines hv)
-  map_id V := ModuleCat.hom_ext (LinearMap.ext fun v ↦ Subtype.ext
-    (LinearMap.congr_fun (toLinearMap_id R H V) v))
-  map_comp f g := ModuleCat.hom_ext (LinearMap.ext fun v ↦ Subtype.ext
-    (LinearMap.congr_fun (toLinearMap_comp R H f g) v))
-
-/-- On invariant vectors, the functor of invariants acts by the original equivariant map. -/
-@[simp]
-theorem coe_invariantsFunctor_map_hom_apply {V W : PointRepresentationCat.{u, v, w} R H}
-    (f : V ⟶ W) (v : (invariantsFunctor R H).obj V) :
-    Subtype.val (((invariantsFunctor R H).map f).hom v) = f v.val :=
-  -- `(invariantsFunctor R H).map f` is `ModuleCat.ofHom` of the restriction of `f.toLinearMap` by
-  -- definition, and a restriction acts as the original map (`LinearMap.coe_restrict_apply`).
-  (rfl)
-
-/-- A vector of a point representation is invariant exactly when it is an invariant of the
-comodule of the representation. -/
--- Private, as is `invariantsEquivFixed` below: the statement reads a vector of `V` as a vector of
--- the comodule of `V`, which elaborates only where `toComodule` unfolds. The public form is
--- `HopfAlgebra.PointRepresentation.invariants_eq_toSubmodule_fixedSubcomodule`.
-private theorem mem_fixedSubcomodule_toComodule_iff (V : PointRepresentationCat.{u, v, w} R H)
-    (v : V) :
-    v ∈ Comodule.fixedSubcomodule R H ((toComodule R H).obj V) ↔
-      v ∈ V.representation.invariants := by
-  rw [HopfAlgebra.PointRepresentation.invariants_eq_toSubmodule_fixedSubcomodule,
-    Subcomodule.mem_toSubmodule]
-  exact Iff.rfl
-
-/-- The invariants of a point representation, as the invariants of its comodule. -/
-private noncomputable def invariantsEquivFixed (V : PointRepresentationCat.{u, v, w} R H) :
-    V.representation.invariants ≃ₗ[R]
-      Comodule.fixedSubcomodule R H ((toComodule R H).obj V) where
-  toFun v := ⟨v.val, (mem_fixedSubcomodule_toComodule_iff R H V v.val).2 v.property⟩
-  invFun v := ⟨v.val, (mem_fixedSubcomodule_toComodule_iff R H V v.val).1 v.property⟩
-  map_add' _ _ := rfl
-  map_smul' _ _ := rfl
-  left_inv _ := rfl
-  right_inv _ := rfl
-
-/-- The invariants of a point representation are the invariants of its comodule, naturally in
-the representation. The comparison is the identity on underlying vectors. -/
-noncomputable def invariantsFunctorIso :
-    invariantsFunctor.{u, v, w} R H ≅ toComodule R H ⋙ ComoduleCat.fixedFunctor R H :=
-  NatIso.ofComponents (fun V ↦ (invariantsEquivFixed R H V).toModuleIso) fun {V W} f ↦ by
-    ext v
-    apply Subtype.ext
-    exact (coe_invariantsFunctor_map_hom_apply R H f v).trans
-      (ComoduleCat.coe_fixedFunctor_map_hom_apply R H ((toComodule R H).map f)
-        (invariantsEquivFixed R H V v)).symm
-
-/-- The comparison of invariants does not change the underlying vector. -/
--- Stated with `HEq`, as `toComodule_map_toLinearMap` is: `toComodule` is not exposed, so the
--- module of the comodule of `V` does not reduce to `V` in a statement.
-theorem coe_invariantsFunctorIso_hom_app_apply (V : PointRepresentationCat.{u, v, w} R H)
-    (v : V.representation.invariants) :
-    HEq (Subtype.val (((invariantsFunctorIso R H).hom.app V).hom v)) v.val :=
-  (HEq.rfl)
-
-/-- The inverse comparison of invariants does not change the underlying vector. -/
--- Stated with `HEq`, for the same reason as `coe_invariantsFunctorIso_hom_app_apply`.
-theorem coe_invariantsFunctorIso_inv_app_apply (V : PointRepresentationCat.{u, v, w} R H)
-    (v : (toComodule R H ⋙ ComoduleCat.fixedFunctor R H).obj V) :
-    HEq (Subtype.val (((invariantsFunctorIso R H).inv.app V).hom v)) v.val :=
-  (HEq.rfl)
-
-/-- The functor of invariants is additive. -/
-instance : (invariantsFunctor.{u, v, w} R H).Additive where
-  map_add {V W f g} := ModuleCat.hom_ext (LinearMap.ext fun v ↦ Subtype.ext (by
-    rw [coe_invariantsFunctor_map_hom_apply, ModuleCat.hom_add, LinearMap.add_apply]
-    exact (LinearMap.congr_fun (toLinearMap_add f g) v.val).trans (congrArg₂ (· + ·)
-      (coe_invariantsFunctor_map_hom_apply R H f v).symm
-      (coe_invariantsFunctor_map_hom_apply R H g v).symm)))
-
-/-- Over a flat coordinate algebra, invariants preserve finite limits: the functor of invariants
-is left exact. -/
-instance [Module.Flat R H] : PreservesFiniteLimits (invariantsFunctor.{u, v, w} R H) :=
-  preservesFiniteLimits_of_natIso (invariantsFunctorIso R H).symm
 
 /-! ### Rational cohomology -/
 
@@ -260,12 +172,21 @@ theorem δ_zero_eq_zero_iff (z : X.X₃.representation.invariants) :
   rw [hz]
   refine (Comodule.Cohomology.δ_zero_eq_zero_iff (hX.map_of_exact (toComodule R H))
     (((invariantsFunctorIso R H).hom.app X.X₃).hom z)).trans ⟨?_, ?_⟩
-  · rintro ⟨y, hy⟩
-    exact ⟨y.val, (mem_fixedSubcomodule_toComodule_iff R H X.X₂ y.val).1 y.property,
-      (Comodule.Hom.fixedMap_apply _ y).symm.trans (congrArg Subtype.val hy)⟩
-  · rintro ⟨y, hy, hyz⟩
-    exact ⟨((invariantsFunctorIso R H).hom.app X.X₂).hom ⟨y, hy⟩,
-      Subtype.ext ((Comodule.Hom.fixedMap_apply _ _).trans hyz)⟩
+  · -- Transport an invariant lift for the comodules back along the comparison of invariants.
+    rintro ⟨y, hy⟩
+    refine ⟨(((invariantsFunctorIso R H).inv.app X.X₂).hom y).val,
+      (((invariantsFunctorIso R H).inv.app X.X₂).hom y).property, ?_⟩
+    have hnat := congr(ModuleCat.Hom.hom $((invariantsFunctorIso R H).inv.naturality X.g) y)
+    refine (coe_invariantsFunctor_map_hom_apply R H X.g _).symm.trans (congrArg Subtype.val ?_)
+    exact hnat.symm.trans ((congrArg ((invariantsFunctorIso R H).inv.app X.X₃).hom hy).trans
+      (((invariantsFunctorIso R H).app X.X₃).hom_inv_id_apply z))
+  · -- Transport an invariant lift for the representations along the comparison of invariants.
+    rintro ⟨y, hy, hyz⟩
+    refine ⟨((invariantsFunctorIso R H).hom.app X.X₂).hom ⟨y, hy⟩, ?_⟩
+    have hnat := congr(ModuleCat.Hom.hom
+      $((invariantsFunctorIso R H).hom.naturality X.g) ⟨y, hy⟩)
+    refine hnat.symm.trans (congrArg ((invariantsFunctorIso R H).hom.app X.X₃).hom ?_)
+    exact Subtype.ext ((coe_invariantsFunctor_map_hom_apply R H X.g ⟨y, hy⟩).trans hyz)
 
 end LongExactSequence
 
@@ -287,10 +208,6 @@ section Derived
 
 variable (R H) [Module.Flat R H]
 
-/-- Point representations of a flat affine group have enough injectives, as comodules do. -/
-instance : EnoughInjectives (PointRepresentationCat.{u, v, max u v w} R H) :=
-  EnoughInjectives.of_equivalence (toComodule R H)
-
 /-- **Rational cohomology is the derived functor of invariants.** For a natural point
 representation `V` of a flat affine group `G`, the `n`-th right derived functor of the
 invariants `V ↦ V^G` is the rational cohomology `Hⁿ(G, V)`, the cohomology of the complex of
@@ -302,6 +219,17 @@ noncomputable def rightDerivedInvariantsFunctorIso
   (Functor.rightDerivedPrecompIso (invariantsFunctor R H) (toComodule R H)
       (ComoduleCat.fixedFunctor R H) (invariantsFunctorIso R H) n).app V ≪≫
     Comodule.Cohomology.rightDerivedFixedFunctorIso R H ((toComodule R H).obj V) n
+
+/-- In every degree, the derived comparison is the comparison of the right derived functors of
+the two functors of invariants, followed by the comparison for the comodule of the
+representation. -/
+theorem rightDerivedInvariantsFunctorIso_hom
+    (V : PointRepresentationCat.{u, v, max u v w} R H) (n : ℕ) :
+    (rightDerivedInvariantsFunctorIso R H V n).hom =
+      (Functor.rightDerivedPrecompIso (invariantsFunctor R H) (toComodule R H)
+          (ComoduleCat.fixedFunctor R H) (invariantsFunctorIso R H) n).hom.app V ≫
+        (Comodule.Cohomology.rightDerivedFixedFunctorIso R H ((toComodule R H).obj V) n).hom :=
+  (rfl)
 
 /-- In degree zero, the canonical map from invariants to their zeroth right derived functor,
 followed by the derived comparison, is the inverse of the identification of the zeroth rational
