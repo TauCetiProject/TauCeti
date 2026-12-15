@@ -8,7 +8,8 @@ module
 public import TauCeti.Analysis.Fourier.RieszTransform.Hilbert.Periodic.Basic
 public import TauCeti.Analysis.Fourier.Multiplier.Periodic
 import TauCeti.Algebra.Polynomial.Eval.Infinity
-import Mathlib.Algebra.Polynomial.OfFn
+import TauCeti.Algebra.Polynomial.OfFn
+import TauCeti.Algebra.Polynomial.Coeff.Basic
 import Mathlib.Algebra.Polynomial.Roots
 
 /-!
@@ -61,23 +62,17 @@ theorem eventually_periodicHilbertSymbol_sum_mul_pow_eq {d : ℕ} (a : Fin d →
     · simpa [hcoeff] using ha
   have hlc : P.leadingCoeff = (a j : ℝ) := by rw [Polynomial.leadingCoeff, hdeg, hcoeff]
   have heval (N : ℕ) : P.eval (N : ℝ) = ((∑ i, a i * (N : ℤ) ^ (i : ℕ) : ℤ) : ℝ) := by
-    simp [P, Polynomial.ofFn_eq_sum_monomial, Polynomial.eval_finsetSum,
-      Polynomial.eval_monomial]
+    simp [P, Polynomial.eval_ofFn]
   obtain ⟨B, hB⟩ := P.exists_sign_atTop
   have ht := (tendsto_natCast_atTop_atTop :
     Tendsto (fun N : ℕ ↦ (N : ℝ)) atTop atTop).eventually (eventually_gt_atTop B)
   filter_upwards [ht] with N hN
   have hsign := hB (N : ℝ) hN
   rw [hlc, heval] at hsign
-  rcases ha.lt_or_gt with ha | ha
-  · have haR : (a j : ℝ) < 0 := by exact_mod_cast ha
-    rw [sign_neg haR, sign_eq_neg_one_iff] at hsign
-    have hneg' : (∑ i, a i * (N : ℤ) ^ (i : ℕ)) < 0 := by exact_mod_cast hsign
-    rw [Int.periodicHilbertSymbol_of_neg hneg', Int.periodicHilbertSymbol_of_neg ha]
-  · have haR : (0 : ℝ) < a j := by exact_mod_cast ha
-    rw [sign_pos haR, sign_eq_one_iff] at hsign
-    have hpos'' : 0 < ∑ i, a i * (N : ℤ) ^ (i : ℕ) := by exact_mod_cast hsign
-    rw [Int.periodicHilbertSymbol_of_pos hpos'', Int.periodicHilbertSymbol_of_pos ha]
+  simp only [sign_intCast] at hsign
+  have hsym (n : ℤ) := Int.periodicHilbertSymbol_mul 1 n
+  simp only [one_mul, Int.sign_eq_sign] at hsym
+  rw [hsym (∑ i, a i * (N : ℤ) ^ (i : ℕ)), hsym (a j), hsign]
 
 /-- For frequencies supported up to `j` with nonzero last coordinate, the Hilbert symbol
 of the separated integer frequency eventually equals its signed coordinate symbol. -/
@@ -144,13 +139,11 @@ theorem eventually_fourierCoeff_sum_fourierModeLp_zero
     intro b hb
     let P := Polynomial.ofFn d (fun i ↦ k b i * r i)
     have hP : P ≠ 0 := by
-      intro hP
-      have hc := congrArg (fun Q : Polynomial ℤ ↦ Q.coeff (j b)) hP
-      exact mul_ne_zero (hk b hb) (hr b hb) (by simpa [P] using hc)
+      apply Polynomial.ne_zero_of_coeff_ne_zero (n := (j b : ℕ))
+      simpa [P] using mul_ne_zero (hk b hb) (hr b hb)
     have ht : Tendsto (fun N : ℕ ↦ (N : ℤ)) atTop cofinite :=
       tendsto_natCast_atTop_atTop.mono_right atTop_le_cofinite
-    simpa [P, Polynomial.ofFn_eq_sum_monomial, Polynomial.eval_finsetSum,
-      Polynomial.eval_monomial, mul_assoc] using
+    simpa [P, Polynomial.eval_ofFn, mul_assoc] using
         ht.eventually (Polynomial.eventually_eval_ne_zero_cofinite hP)
   filter_upwards [s.eventually_all.mpr hne] with N hN
   rw [← fourierCoeffCLM_apply, map_sum]
