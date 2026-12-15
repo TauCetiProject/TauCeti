@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.PDE.DirichletProblem.Lifting
-public import TauCeti.Analysis.PDE.DirichletProblem.Poincare
 import TauCeti.Analysis.Variational.QuadraticEnergy
 
 /-!
@@ -38,11 +37,11 @@ All names below are relative to `TauCeti.PDE`.
 * `isMinOn_iff_dirichletSolutionWithLiftingL_eq` and `existsUnique_w1p0_isMinOn_energyFormH1`: for
   a symmetric coercive form, `J` has exactly one minimizer `w₀`, and `g + w₀` is the solution
   `dirichletSolutionWithLiftingL (g, ℓ)`.
-* `UniformlyEllipticOn.existsUnique_w1p0_isMinOn_energyFormH1_of_subset_ball`: the same for a
+* `UniformlyEllipticOn.existsUnique_w1p0_isMinOn_energyFormH1_of_measure_ne_top`: the same for a
   uniformly elliptic, almost everywhere symmetric principal coefficient, no drift and a bounded
-  mass coefficient `c ≥ 0`, on a domain inside a ball, with the forcing `v ↦ ∫_Ω f v`.
+  mass coefficient `c ≥ 0`, on a domain of finite measure, with the forcing `v ↦ ∫_Ω f v`.
 * `isMinOn_w1p0_norm_gradient_sq_iff_forall_inner_gradient_eq` and
-  `existsUnique_w1p0_isMinOn_norm_gradient_sq_of_subset_ball`: the classical Dirichlet principle
+  `existsUnique_w1p0_isMinOn_norm_gradient_sq_of_measure_ne_top`: the classical Dirichlet principle
   for `-Δu = f` in `Ω`, `u = g` on `∂Ω`, whose energy is `‖∇(g + w)‖²_{L²} / 2 - ∫_Ω f w`.
 
 ## References
@@ -58,7 +57,7 @@ public section
 noncomputable section
 
 open MeasureTheory TopologicalSpace Set
-open scoped InnerProductSpace
+open scoped ENNReal InnerProductSpace
 
 namespace TauCeti.PDE
 
@@ -153,67 +152,53 @@ theorem existsUnique_w1p0_isMinOn_energyFormH1
   exact ⟨⟨_, dirichletSolutionWithLiftingL_sub_mem hcoeff hcoercive g ℓ⟩,
     (add_sub_cancel g _).symm, fun w hw ↦ Subtype.ext (eq_sub_of_add_eq' hw.symm)⟩
 
-end Domain
+/-! ### Domains of finite measure -/
 
-/-! ### Domains inside a ball -/
-
-section Ball
-
-variable {n : ℕ} {Omega : Opens (EuclideanSpace ℝ (Fin (n + 1)))}
-  {a : EuclideanSpace ℝ (Fin (n + 1)) → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ}
-  {c : EuclideanSpace ℝ (Fin (n + 1)) → ℝ} {lam Lam gamma : ℝ}
-
-/-- **Dirichlet's principle on a domain inside a ball.** Let `Ω ⊆ B(z, R) ⊆ ℝ^{n+1}`, let `a` be
-uniformly elliptic and symmetric almost everywhere, and let `c` be bounded and nonnegative, with
-no drift. For every boundary lifting `g ∈ H¹(Ω)` and every `f ∈ L²(Ω)` the energy
+/-- **Dirichlet's principle on a domain of finite measure.** Let `Ω` have finite measure, let
+`a` be uniformly elliptic and symmetric almost everywhere, and let `c` be bounded and nonnegative,
+with no drift. For every boundary lifting `g ∈ H¹(Ω)` and every `f ∈ L²(Ω)` the energy
 
 `J(w) = (∫_Ω ⟨a ∇(g + w), ∇(g + w)⟩ + c (g + w)²) / 2 - ∫_Ω f w`
 
 has exactly one minimizer `w₀` on `H¹₀(Ω)`, and `g + w₀` is the weak solution of
 `-∂ᵢ(aⁱʲ ∂ⱼu) + c u = f` in `Ω`, `u = g` on `∂Ω`
 (`TauCeti.PDE.isMinOn_w1p0_iff_forall_energyFormH1_eq`). -/
-theorem UniformlyEllipticOn.existsUnique_w1p0_isMinOn_energyFormH1_of_subset_ball
-    (h : UniformlyEllipticOn (Omega : Set (EuclideanSpace ℝ (Fin (n + 1)))) a lam Lam)
-    (ha : AEStronglyMeasurable a (volume.restrict Omega))
-    (ha_symm : ∀ᵐ x ∂volume.restrict (Omega : Set (EuclideanSpace ℝ (Fin (n + 1)))),
-      (a x).IsSymm)
-    (hc : AEStronglyMeasurable c (volume.restrict Omega))
-    (hc_bound : ∀ x ∈ (Omega : Set (EuclideanSpace ℝ (Fin (n + 1)))), ‖c x‖ ≤ gamma)
-    (hc_nonneg : ∀ x ∈ (Omega : Set (EuclideanSpace ℝ (Fin (n + 1)))), 0 ≤ c x)
-    {z : EuclideanSpace ℝ (Fin (n + 1))} {R : ℝ}
-    (hball : (Omega : Set (EuclideanSpace ℝ (Fin (n + 1)))) ⊆ Metric.ball z R)
-    (g : W1p volume Omega 2)
-    (f : Lp ℝ 2 (volume.restrict (Omega : Set (EuclideanSpace ℝ (Fin (n + 1)))))) :
-    ∃! w₀ : W1p0 volume Omega 2, IsMinOn (fun w : W1p0 volume Omega 2 ↦
-      energyFormH1 a 0 c (g + (w : W1p volume Omega 2)) (g + (w : W1p volume Omega 2)) / 2 -
-        ⟪f, W1p.value (w : W1p volume Omega 2)⟫_ℝ) univ w₀ := by
-  have hcoeff := memLp_energyIntegrand_of_bounds (b := 0) (beta := 0) h.upper_nonneg ha
-    aestronglyMeasurable_const hc (fun _x hx eta xi ↦ h.upper_bound hx eta xi)
-    (fun _ _ ↦ by simp) hc_bound
+theorem UniformlyEllipticOn.existsUnique_w1p0_isMinOn_energyFormH1_of_measure_ne_top
+    [DecidableEq ι] [Nonempty ι] {lam Lam gamma : ℝ}
+    (h : UniformlyEllipticOn (Omega : Set (EuclideanSpace ℝ ι)) a lam Lam)
+    (ha : AEStronglyMeasurable a (mu.restrict Omega))
+    (ha_symm : ∀ᵐ x ∂mu.restrict (Omega : Set (EuclideanSpace ℝ ι)), (a x).IsSymm)
+    (hc : AEStronglyMeasurable c (mu.restrict Omega))
+    (hc_bound : ∀ x ∈ (Omega : Set (EuclideanSpace ℝ ι)), ‖c x‖ ≤ gamma)
+    (hc_nonneg : ∀ x ∈ (Omega : Set (EuclideanSpace ℝ ι)), 0 ≤ c x) (hOmega : mu Omega ≠ ∞)
+    (g : W1p mu Omega 2) (f : Lp ℝ 2 (mu.restrict Omega)) :
+    ∃! w₀ : W1p0 mu Omega 2, IsMinOn (fun w : W1p0 mu Omega 2 ↦
+      energyFormH1 a 0 c (g + (w : W1p mu Omega 2)) (g + (w : W1p mu Omega 2)) / 2 -
+        ⟪f, W1p.value (w : W1p mu Omega 2)⟫_ℝ) univ w₀ := by
+  have hcoeff := h.memLp_energyIntegrand_zero_drift ha hc hc_bound
   simpa only [dirichletForcing_apply] using existsUnique_w1p0_isMinOn_energyFormH1 hcoeff
-    (h.isCoercive_energyFormH1L0_of_subset_ball ha aestronglyMeasurable_const hc
-      (beta := 0) (fun _ _ ↦ by simp) hc_bound hc_nonneg hball (by simpa using h.pos) hcoeff)
+    (h.isCoercive_energyFormH1L0_of_measure_ne_top ha hc (fun _ _ ↦ rfl) hc_bound hc_nonneg
+      hOmega hcoeff)
     (energyFormH1_comm_of_isSymm_ae ha_symm) g (dirichletForcing f)
 
-/-- **The Dirichlet energy has exactly one minimizer on a domain inside a ball.** For
-`Ω ⊆ B(z, R) ⊆ ℝ^{n+1}`, a boundary lifting `g ∈ H¹(Ω)` and `f ∈ L²(Ω)`, the energy
+/-- **The Dirichlet energy has exactly one minimizer on a domain of finite measure.** For `Ω` of
+finite measure, a boundary lifting `g ∈ H¹(Ω)` and `f ∈ L²(Ω)`, the energy
 `J(w) = ‖∇(g + w)‖²_{L²(Ω)} / 2 - ∫_Ω f w` has exactly one minimizer `w₀` on `H¹₀(Ω)`, and
 `g + w₀` is the weak solution of `-Δu = f` in `Ω`, `u = g` on `∂Ω`
 (`TauCeti.PDE.isMinOn_w1p0_norm_gradient_sq_iff_forall_inner_gradient_eq`). -/
-theorem existsUnique_w1p0_isMinOn_norm_gradient_sq_of_subset_ball
-    {z : EuclideanSpace ℝ (Fin (n + 1))} {R : ℝ}
-    (hball : (Omega : Set (EuclideanSpace ℝ (Fin (n + 1)))) ⊆ Metric.ball z R)
-    (g : W1p volume Omega 2)
-    (f : Lp ℝ 2 (volume.restrict (Omega : Set (EuclideanSpace ℝ (Fin (n + 1)))))) :
-    ∃! w₀ : W1p0 volume Omega 2, IsMinOn (fun w : W1p0 volume Omega 2 ↦
-      ‖W1p.gradient (g + (w : W1p volume Omega 2))‖ ^ 2 / 2 -
-        ⟪f, W1p.value (w : W1p volume Omega 2)⟫_ℝ) univ w₀ := by
+theorem existsUnique_w1p0_isMinOn_norm_gradient_sq_of_measure_ne_top
+    [Nonempty ι] (hOmega : mu Omega ≠ ∞) (g : W1p mu Omega 2)
+    (f : Lp ℝ 2 (mu.restrict Omega)) :
+    ∃! w₀ : W1p0 mu Omega 2, IsMinOn (fun w : W1p0 mu Omega 2 ↦
+      ‖W1p.gradient (g + (w : W1p mu Omega 2))‖ ^ 2 / 2 -
+        ⟪f, W1p.value (w : W1p mu Omega 2)⟫_ℝ) univ w₀ := by
+  classical
   simpa only [energyFormH1_one_zero_zero_eq_inner, real_inner_self_eq_norm_sq] using
-    (uniformlyEllipticOn_const_one_one _).existsUnique_w1p0_isMinOn_energyFormH1_of_subset_ball
+    (uniformlyEllipticOn_const_one_one _).existsUnique_w1p0_isMinOn_energyFormH1_of_measure_ne_top
       aestronglyMeasurable_const (.of_forall fun _ ↦ Matrix.isSymm_one)
       aestronglyMeasurable_const (c := 0) (gamma := 0) (fun _ _ ↦ by simp) (fun _ _ ↦ le_rfl)
-      hball g f
+      hOmega g f
 
-end Ball
+end Domain
 
 end TauCeti.PDE
