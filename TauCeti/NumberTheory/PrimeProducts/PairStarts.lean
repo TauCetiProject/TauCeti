@@ -5,10 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.MeasureTheory.Integral.Lebesgue.Add
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
+import Mathlib.MeasureTheory.Integral.Lebesgue.Add
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.Linarith
+import TauCeti.Data.Nat.Prime.Finset
 
 /-!
 # The starts at which a pair of factors occupies two moving windows
@@ -22,9 +23,7 @@ set of such starts in `[a, b]` is
 
 For `u = 1 + d` with `0 ≤ d`, a nonempty set of this form has `p / (1 + d) ≤ b`, so its length is
 at most `p - p / (1 + d) = d * (p / (1 + d)) ≤ d * b`. Summing the indicators over a finite family
-of pairs and integrating gives at most `d * b` times the number of pairs. Together with the
-injectivity of `(p, q) ↦ p * q` on pairs of primes `q < p` (`Nat.injOn_mul_of_prime_of_le`), this
-bounds an integral over starts by a number of distinct products.
+of pairs and integrating gives at most `d * b` times the number of pairs.
 
 ## Main definitions
 
@@ -123,5 +122,14 @@ example : pairStarts 35 3 8 2 7 11 = Icc (7 / 2) (70 / 11) := by
     exact ⟨h, by linarith⟩
   · rintro ⟨h, h'⟩
     refine ⟨⟨⟨?_, ?_⟩, ?_, ?_⟩, ?_, ?_⟩ <;> linarith
+
+/-! ### Injectivity of the product on pairs of primes that a real number separates -/
+
+/-- For primes `q < N < p`, the product `p * q` determines `(p, q)`. -/
+example {N : ℝ} : Set.InjOn (fun pq : ℕ × ℕ ↦ pq.1 * pq.2)
+    {pq | pq.1.Prime ∧ pq.2.Prime ∧ (pq.2 : ℝ) < N ∧ N < pq.1} := by
+  refine Nat.injOn_mul_of_prime_of_le.mono ?_
+  rintro pq ⟨hp, hq, h1, h2⟩
+  exact ⟨hp, hq.pos, by exact_mod_cast (h1.trans h2).le⟩
 
 end TauCeti
