@@ -20,6 +20,11 @@ of Picard groups.
 * `CommRing.Pic.mapRingHom_mk_eq_mk`: if an `f`-semilinear map `M → N` to an invertible module
   spans it, then `N` represents the base change of `M` along `f` in the Picard group.
 * `CommRing.Pic.mapRingEquiv`: the isomorphism of Picard groups induced by a ring isomorphism.
+* `CommRing.Pic.mapRingHom_quotientMk_ker_bijective_iff`: base change along a surjective ring
+  homomorphism `f` is bijective on Picard groups exactly when reduction modulo `ker f` is.
+* `CommRing.Pic.mapRingHom_bijective_of_comp_eq_comp`: in a commutative square of semirings, base
+  change along one side is bijective on Picard groups if it is bijective along the two sides not
+  composable with it and injective along the fourth.
 -/
 
 public section
@@ -69,5 +74,34 @@ theorem mapRingEquiv_apply (e : R ≃+* S) (L : Pic R) : mapRingEquiv e L = mapR
 @[simp]
 theorem mapRingEquiv_symm (e : R ≃+* S) : (mapRingEquiv e).symm = mapRingEquiv e.symm :=
   (rfl)
+
+/-- Let `g ∘ f = v ∘ u` be a commutative square of semirings. If base change along `u` and `v` is
+bijective and base change along `g` is injective on Picard groups, then base change along `f` is
+bijective on Picard groups. -/
+theorem mapRingHom_bijective_of_comp_eq_comp {A B C D : Type*} [CommSemiring A] [CommSemiring B]
+    [CommSemiring C] [CommSemiring D] {f : A →+* B} {g : B →+* D} {u : A →+* C} {v : C →+* D}
+    (h : g.comp f = v.comp u) (hg : Function.Injective (mapRingHom g))
+    (hu : Function.Bijective (mapRingHom u)) (hv : Function.Bijective (mapRingHom v)) :
+    Function.Bijective (mapRingHom f) := by
+  refine Function.Bijective.of_comp_left (f := mapRingHom g) ?_ hg
+  rw [← MonoidHom.coe_comp, mapRingHom_comp_mapRingHom, h, ← mapRingHom_comp_mapRingHom,
+    MonoidHom.coe_comp]
+  exact hv.comp hu
+
+/-- Base change along a surjective ring homomorphism `f` is bijective on Picard groups if and only
+if reduction modulo the kernel of `f` is. -/
+theorem mapRingHom_quotientMk_ker_bijective_iff {R S : Type*} [CommRing R] [CommSemiring S]
+    {f : R →+* S} (hf : Function.Surjective f) :
+    Function.Bijective (mapRingHom (Ideal.Quotient.mk (RingHom.ker f))) ↔
+      Function.Bijective (mapRingHom f) := by
+  let e := RingHom.quotientKerEquivOfSurjective hf
+  have h : mapRingHom f = (mapRingEquiv e : _ →* Pic S).comp
+      (mapRingHom (Ideal.Quotient.mk (RingHom.ker f))) := by
+    ext L
+    simp only [MonoidHom.comp_apply, MonoidHom.coe_ofClass, mapRingEquiv_apply,
+      mapRingHom_mapRingHom]
+    congr 2
+  rw [h, MonoidHom.coe_comp]
+  exact ((mapRingEquiv e).bijective.of_comp_iff' _).symm
 
 end CommRing.Pic

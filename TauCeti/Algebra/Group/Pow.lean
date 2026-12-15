@@ -46,6 +46,8 @@ import TauCeti.Data.Nat.Periodic.Basic
 * `TauCeti.directed_dvd_pow`: the powers of an element form a directed family for divisibility.
 * `Function.Surjective.surjective_pow`: a surjective multiplicative map preserves surjectivity of
   the `n`-th power map.
+* `Function.Bijective.bijective_pow_iff`: a bijective multiplicative map identifies bijectivity of
+  the `n`-th power maps of its source and target.
 * `IsUnit.isPeriodicPt_pow_iff`: a unit `x` is periodic of period `k` under `y ↦ y ^ q` (`0 < q`)
   if and only if `x ^ (q ^ k - 1) = 1`.
 
@@ -210,6 +212,14 @@ theorem Function.Surjective.surjective_pow {F M N : Type*} [Monoid M] [Monoid N]
   obtain ⟨x, rfl⟩ := hf y
   obtain ⟨z, rfl⟩ := h x
   exact ⟨f z, (map_pow f z n).symm⟩
+
+/-- If `f : M → N` is a bijective multiplicative map, the `n`-th power map of `M` is bijective if
+and only if that of `N` is. This transports unique `n`-divisibility. -/
+theorem Function.Bijective.bijective_pow_iff {F M N : Type*} [Monoid M] [Monoid N] [FunLike F M N]
+    [MonoidHomClass F M N] {f : F} (hf : Function.Bijective f) {n : ℕ} :
+    (Function.Bijective fun x : M ↦ x ^ n) ↔ Function.Bijective fun y : N ↦ y ^ n := by
+  rw [← hf.of_comp_iff' fun x : M ↦ x ^ n, ← hf.of_comp_iff fun y : N ↦ y ^ n]
+  simp only [Function.comp_def, map_pow]
 
 /-- A unit `x` in a monoid is periodic of period `k` under `y ↦ y ^ q` (`0 < q`) if and only if
 `x ^ (q ^ k - 1) = 1`. -/
