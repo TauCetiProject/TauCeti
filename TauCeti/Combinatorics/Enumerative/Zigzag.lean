@@ -50,8 +50,9 @@ Over a commutative `ℚ`-algebra `A`, the exponential generating function `y = �
 * `TauCeti.egf_zigzag_mul_cos`: `y cos X = 1 + sin X`.
 * `TauCeti.two_mul_derivative_egf_zigzag`: `2y′ = y² + 1`.
 * `TauCeti.two_mul_zigzag_succ`: `2E_{n+1} = ∑_{k=0}^n (n choose k) E_k E_{n-k}` for `n ≥ 1`.
-* `TauCeti.egf_eulerNumber_mul_exp_add_exp_neg`,
-  `TauCeti.egf_eulerNumber_mul_exp_two_mul_add_one`: `∑ 𝐄ₙ Xⁿ/n! = 2/(eˣ + e⁻ˣ) = 2eˣ/(e^{2X} + 1)`.
+* `TauCeti.egf_eulerNumber_mul_exp_add_rescale_neg_one_exp`,
+  `TauCeti.egf_eulerNumber_mul_rescale_two_exp_add_one`:
+  `∑ 𝐄ₙ Xⁿ/n! = 2/(eˣ + e⁻ˣ) = 2eˣ/(e^{2X} + 1)`.
 
 ## References
 
@@ -130,12 +131,14 @@ section Parity
 
 variable {A : Type*} [Semiring A]
 
-/-- The binomial convolution of the odd part of the zigzag numbers with their even part is
-supported on odd indices, where it is given by the odd-index recursion. -/
-private theorem hurwitzMul_odd_even (n : ℕ) :
-    hurwitzMul (fun k => if Odd k then (zigzag k : A) else 0)
-        (fun k => if Even k then (zigzag k : A) else 0) n =
-      if Odd n then
+/-- A binomial convolution of the odd part of the zigzag numbers with a parity part `b`, whose
+terms factor as the odd-index terms guarded by a predicate `p n`, is supported on `p` and given
+there by the odd-index recursion. -/
+private theorem hurwitzMul_odd_of_ite (p : ℕ → Prop) [DecidablePred p] (b : ℕ → A) (n : ℕ)
+    (hb : ∀ k ≤ n, (if Odd k then (zigzag k : A) else 0) * b (n - k) =
+      if p n then (if Odd k then (zigzag k : A) * zigzag (n - k) else 0) else 0) :
+    hurwitzMul (fun k => if Odd k then (zigzag k : A) else 0) b n =
+      if p n then
         ((∑ j ∈ range (n + 1) with Odd j, n.choose j * zigzag j * zigzag (n - j) : ℕ) : A)
       else 0 := by
   rw [hurwitzMul_def]
@@ -143,11 +146,20 @@ private theorem hurwitzMul_odd_even (n : ℕ) :
   · push_cast
     rw [sum_filter]
     refine sum_congr rfl fun k hk => ?_
-    rw [ite_odd_mul_ite_even_sub (Nat.lt_succ_iff.mp (mem_range.mp hk)), ite_eq_left hn,
-      nsmul_eq_mul, mul_ite, mul_zero, mul_assoc]
+    rw [hb k (Nat.lt_succ_iff.mp (mem_range.mp hk)), ite_eq_left hn, nsmul_eq_mul, mul_ite,
+      mul_zero, mul_assoc]
   · refine sum_eq_zero fun k hk => ?_
-    rw [ite_odd_mul_ite_even_sub (Nat.lt_succ_iff.mp (mem_range.mp hk)), ite_eq_right hn,
-      smul_zero]
+    rw [hb k (Nat.lt_succ_iff.mp (mem_range.mp hk)), ite_eq_right hn, smul_zero]
+
+/-- The binomial convolution of the odd part of the zigzag numbers with their even part is
+supported on odd indices, where it is given by the odd-index recursion. -/
+private theorem hurwitzMul_odd_even (n : ℕ) :
+    hurwitzMul (fun k => if Odd k then (zigzag k : A) else 0)
+        (fun k => if Even k then (zigzag k : A) else 0) n =
+      if Odd n then
+        ((∑ j ∈ range (n + 1) with Odd j, n.choose j * zigzag j * zigzag (n - j) : ℕ) : A)
+      else 0 :=
+  hurwitzMul_odd_of_ite _ _ n fun _ hk => ite_odd_mul_ite_even_sub hk _ _
 
 /-- The binomial convolution of the odd part of the zigzag numbers with itself is supported on
 even indices, where it is given by the odd-index recursion. -/
@@ -156,17 +168,8 @@ private theorem hurwitzMul_odd_odd (n : ℕ) :
         (fun k => if Odd k then (zigzag k : A) else 0) n =
       if Even n then
         ((∑ j ∈ range (n + 1) with Odd j, n.choose j * zigzag j * zigzag (n - j) : ℕ) : A)
-      else 0 := by
-  rw [hurwitzMul_def]
-  split_ifs with hn
-  · push_cast
-    rw [sum_filter]
-    refine sum_congr rfl fun k hk => ?_
-    rw [ite_odd_mul_ite_odd_sub (Nat.lt_succ_iff.mp (mem_range.mp hk)), ite_eq_left hn,
-      nsmul_eq_mul, mul_ite, mul_zero, mul_assoc]
-  · refine sum_eq_zero fun k hk => ?_
-    rw [ite_odd_mul_ite_odd_sub (Nat.lt_succ_iff.mp (mem_range.mp hk)), ite_eq_right hn,
-      smul_zero]
+      else 0 :=
+  hurwitzMul_odd_of_ite _ _ n fun _ hk => ite_odd_mul_ite_odd_sub hk _ _
 
 /-- The exponential generating function of the zigzag numbers is the sum of its even part
 `∑ E_{2n} X^{2n}/(2n)!` and its odd part `∑ E_{2n+1} X^{2n+1}/(2n+1)!`. -/
@@ -293,18 +296,29 @@ end Trigonometric
 `2E_{n+1} = ∑_{k=0}^n (n choose k) E_k E_{n-k}`. -/
 theorem two_mul_zigzag_succ {n : ℕ} (hn : n ≠ 0) :
     2 * zigzag (n + 1) = ∑ k ∈ range (n + 1), n.choose k * zigzag k * zigzag (n - k) := by
-  have h := congrArg (coeff n) (two_mul_derivative_egf_zigzag (A := ℚ))
-  rw [two_mul, derivative_egf, sq, egf_mul_egf, map_add, map_add, coeff_one, ite_eq_right hn,
-    add_zero, coeff_egf, coeff_egf, hurwitzMul_def] at h
-  simp only [Algebra.algebraMap_self, RingHom.id_apply, nsmul_eq_mul, ← mul_add] at h
-  have h' := mul_left_cancel₀ (by positivity) h
-  rw [← two_mul] at h'
-  have h'' : ((2 * zigzag (n + 1) : ℕ) : ℚ) =
-      ((∑ k ∈ range (n + 1), n.choose k * zigzag k * zigzag (n - k) : ℕ) : ℚ) := by
-    push_cast
-    rw [h']
-    exact sum_congr rfl fun k _ => by ring
-  exact_mod_cast h''
+  have h := congrArg (fun f => (n.factorial : ℚ) * coeff n f)
+    (two_mul_derivative_egf_zigzag (A := ℚ))
+  simp only [two_mul, derivative_egf, ← egf_add, sq, egf_mul_egf, map_add,
+    factorial_mul_coeff_egf, coeff_one, hn, ↓reduceIte, add_zero, Pi.add_apply,
+    hurwitzMul_def, nsmul_eq_mul] at h
+  exact_mod_cast (two_mul _).trans (h.trans (sum_congr rfl fun _ _ => (mul_assoc _ _ _).symm))
+
+/-! ### Cosine and hyperbolic cosine as exponential generating functions -/
+
+/-- The cosine series is the exponential generating function of `1, 0, -1, 0, 1, 0, …`. -/
+theorem cos_eq_egf {A : Type*} [Ring A] [Algebra ℚ A] :
+    cos A = egf fun n => if Even n then ((-1) ^ (n / 2) : A) else 0 := by
+  ext n
+  by_cases hn : Even n <;> simp [hn, div_eq_mul_inv, mul_comm]
+
+/-- The series `exp X + exp (-X)`, twice the hyperbolic cosine, is the exponential generating
+function of `2, 0, 2, 0, …`. -/
+theorem exp_add_rescale_neg_one_exp_eq_egf {A : Type*} [CommRing A] [Algebra ℚ A] :
+    exp A + rescale (-1) (exp A) = egf fun n => if Even n then (2 : A) else 0 := by
+  ext n
+  rcases Nat.even_or_odd n with hn | hn
+  · simp [coeff_rescale, hn.neg_one_pow, hn, ← two_mul, mul_comm]
+  · simp [coeff_rescale, hn.neg_one_pow, ← Nat.not_odd_iff_even, hn]
 
 /-! ### The signed Euler numbers -/
 
@@ -319,9 +333,19 @@ def eulerNumber (n : ℕ) : ℤ :=
 theorem eulerNumber_two_mul (n : ℕ) : eulerNumber (2 * n) = (-1) ^ n * zigzag (2 * n) := by
   simp [eulerNumber]
 
+/-- The signed Euler number of index `0` is `1`. -/
+@[simp]
+theorem eulerNumber_zero : eulerNumber 0 = 1 := by
+  simp [eulerNumber]
+
 /-- The signed Euler numbers of odd index vanish: `𝐄_{2n+1} = 0`. -/
 theorem eulerNumber_of_odd {n : ℕ} (hn : Odd n) : eulerNumber n = 0 := by
   simp [eulerNumber, ← Nat.not_odd_iff_even, hn]
+
+/-- The signed Euler numbers of odd index vanish: `𝐄_{2n+1} = 0`. -/
+@[simp]
+theorem eulerNumber_two_mul_add_one (n : ℕ) : eulerNumber (2 * n + 1) = 0 :=
+  eulerNumber_of_odd (odd_two_mul_add_one n)
 
 /-- The cast of a signed Euler number to a ring. -/
 theorem cast_eulerNumber {A : Type*} [Ring A] (n : ℕ) :
@@ -339,34 +363,24 @@ private theorem eulerNumber_mul_ite_even_sub {A : Type*} [CommRing A] {n k : ℕ
   rw [cast_eulerNumber]
   by_cases hke : Even k
   · by_cases hnk : Even (n - k)
-    · obtain ⟨j, rfl⟩ := hke
-      obtain ⟨i, hi⟩ := hnk
-      have hn : n = j + j + (i + i) := by omega
-      have hsq : ((-1 : A) ^ i) ^ 2 = 1 := by
-        rw [← pow_mul, mul_comm, pow_mul, neg_one_sq, one_pow]
-      rw [ite_eq_left ⟨j, rfl⟩, ite_eq_left ⟨i, hi⟩, ite_eq_left ⟨j, rfl⟩, ite_eq_left ⟨i, hi⟩,
-        hi, hn, show (j + j + (i + i)) / 2 = j + i by omega, show (j + j) / 2 = j by omega,
-        show (i + i) / 2 = i by omega, pow_add]
-      linear_combination (-2 * (-1) ^ j * (zigzag (j + j) : A)) * hsq
+    · obtain ⟨j, rfl⟩ := even_iff_two_dvd.mp hke
+      obtain ⟨i, hi⟩ := even_iff_two_dvd.mp hnk
+      obtain rfl : n = 2 * (j + i) := by omega
+      simp only [hi, even_two_mul, ↓reduceIte, Nat.mul_div_cancel_left _ two_pos]
+      linear_combination (-2 * (-1) ^ j * (zigzag (2 * j) : A)) *
+        ((even_two_mul i).neg_one_pow : (-1 : A) ^ (2 * i) = 1)
     · simp [hnk]
   · simp [hke]
 
 /-- **The signed Euler numbers** are the coefficients of `sech X` (DLMF (24.2.6)):
 `(∑ 𝐄ₙ Xⁿ/n!) (exp X + exp (-X)) = 2`. -/
-theorem egf_eulerNumber_mul_exp_add_exp_neg {A : Type*} [CommRing A] [Algebra ℚ A] :
+theorem egf_eulerNumber_mul_exp_add_rescale_neg_one_exp {A : Type*} [CommRing A]
+    [Algebra ℚ A] :
     egf (fun n => (eulerNumber n : A)) * (exp A + rescale (-1) (exp A)) = 2 := by
-  have hcos : cos A = egf fun n => if Even n then ((-1) ^ (n / 2) : A) else 0 := by
-    ext n
-    by_cases hn : Even n <;> simp [coeff_cos, hn, div_eq_mul_inv, mul_comm]
-  have hcosh : exp A + rescale (-1) (exp A) = egf fun n => if Even n then (2 : A) else 0 := by
-    ext n
-    rcases Nat.even_or_odd n with hn | hn
-    · simp [coeff_rescale, hn.neg_one_pow, hn, ← two_mul, mul_comm]
-    · simp [coeff_rescale, hn.neg_one_pow, ← Nat.not_odd_iff_even, hn]
   -- The secant series is the inverse of `cos X`: its convolution with `cos` is `1, 0, 0, …`.
   have hsec := egf_even_zigzag_mul_cos (A := A)
-  rw [hcos, egf_mul_egf] at hsec
-  rw [hcosh, egf_mul_egf]
+  rw [cos_eq_egf, egf_mul_egf] at hsec
+  rw [exp_add_rescale_neg_one_exp_eq_egf, egf_mul_egf]
   ext n
   have hconv := congrArg (fun f => (n.factorial : A) * coeff n f) hsec
   simp only [factorial_mul_coeff_egf, coeff_one, hurwitzMul_def, nsmul_eq_mul] at hconv
@@ -381,16 +395,13 @@ theorem egf_eulerNumber_mul_exp_add_exp_neg {A : Type*} [CommRing A] [Algebra �
 
 /-- **The signed Euler numbers**, in the form of DLMF (24.2.6): `∑ 𝐄ₙ Xⁿ/n!` is
 `2eˣ/(e^{2X} + 1)`, that is `(∑ 𝐄ₙ Xⁿ/n!) (exp (2X) + 1) = 2 exp X`. -/
-theorem egf_eulerNumber_mul_exp_two_mul_add_one {A : Type*} [CommRing A] [Algebra ℚ A] :
+theorem egf_eulerNumber_mul_rescale_two_exp_add_one {A : Type*} [CommRing A] [Algebra ℚ A] :
     egf (fun n => (eulerNumber n : A)) * (rescale 2 (exp A) + 1) = 2 * exp A := by
   have h : exp A * (exp A + rescale (-1) (exp A)) = rescale 2 (exp A) + 1 := by
-    have h₁ := exp_mul_exp_eq_exp_add (A := A) 1 1
-    have h₂ := exp_mul_exp_eq_exp_add (A := A) 1 (-1)
-    rw [rescale_one, RingHom.id_apply, one_add_one_eq_two] at h₁
-    rw [rescale_one, RingHom.id_apply, add_neg_cancel, rescale_zero_apply, constantCoeff_exp,
-      map_one] at h₂
-    rw [mul_add, h₁, h₂]
-  rw [← h, mul_left_comm, egf_eulerNumber_mul_exp_add_exp_neg, mul_comm]
+    rw [mul_add, ← sq, exp_pow_eq_rescale_exp, Nat.cast_ofNat]
+    congr 1
+    exact exp_mul_exp_neg_eq_one
+  rw [← h, mul_left_comm, egf_eulerNumber_mul_exp_add_rescale_neg_one_exp, mul_comm]
 
 /-! ### Examples -/
 

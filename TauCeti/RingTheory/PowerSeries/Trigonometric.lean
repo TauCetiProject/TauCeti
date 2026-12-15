@@ -41,14 +41,18 @@ namespace PowerSeries
 
 open Nat
 
-variable {A : Type*} [CommRing A] [Algebra ℚ A]
+section Ring
+
+variable {A : Type*} [Ring A] [Algebra ℚ A]
 
 /-- The `n`-th coefficient of `sin`. -/
+@[simp]
 theorem coeff_sin (n : ℕ) :
     coeff n (sin A) = if Even n then 0 else algebraMap ℚ A ((-1) ^ (n / 2) / n !) :=
   coeff_mk _ _
 
 /-- The `n`-th coefficient of `cos`. -/
+@[simp]
 theorem coeff_cos (n : ℕ) :
     coeff n (cos A) = if Even n then algebraMap ℚ A ((-1) ^ (n / 2) / n !) else 0 :=
   coeff_mk _ _
@@ -56,12 +60,18 @@ theorem coeff_cos (n : ℕ) :
 /-- The constant coefficient of `sin` is `0`. -/
 @[simp]
 theorem constantCoeff_sin : constantCoeff (sin A) = 0 := by
-  simp [← coeff_zero_eq_constantCoeff_apply, coeff_sin]
+  simp [← coeff_zero_eq_constantCoeff_apply]
 
 /-- The constant coefficient of `cos` is `1`. -/
 @[simp]
 theorem constantCoeff_cos : constantCoeff (cos A) = 1 := by
-  simp [← coeff_zero_eq_constantCoeff_apply, coeff_cos]
+  simp [← coeff_zero_eq_constantCoeff_apply]
+
+end Ring
+
+section CommRing
+
+variable {A : Type*} [CommRing A] [Algebra ℚ A]
 
 /-- Multiplying the `(n + 1)`-th coefficient `c / (n + 1)!` of a power series by `n + 1` gives
 `c / n!`. -/
@@ -105,5 +115,7 @@ theorem sin_sq_add_cos_sq : sin A ^ 2 + cos A ^ 2 = 1 := by
 /-- **The Pythagorean identity.** `cos² + sin² = 1` in `A⟦X⟧`. -/
 theorem cos_sq_add_sin_sq : cos A ^ 2 + sin A ^ 2 = 1 := by
   rw [add_comm, sin_sq_add_cos_sq]
+
+end CommRing
 
 end PowerSeries
