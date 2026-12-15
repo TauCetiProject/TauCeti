@@ -5,11 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.MeasureTheory.Group.Convolution
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Complex
 public import Mathlib.MeasureTheory.Measure.WithDensity
 public import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Bessel.TopFloor.Cartan
-import Mathlib.MeasureTheory.Constructions.Polish.Basic
 import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Bessel.Inclusion
 import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.MeasurePreserving
 import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.Basic

@@ -119,9 +119,10 @@ requiring the reference measure itself to be sigma-finite.
   along a map injective and differentiable on a measurable set.
 * `TauCeti.MeasureTheory.map_sq_withDensity_restrict_Ioi`: its instance for squaring on the
   positive half-line.
-* `MeasureTheory.lintegral_map_withDensity_of_injOn`: pushforward integral of a weighted measure
-  along a map measurable and injective on a standard Borel carrier of an a.e.-measurable density,
-  for any nonnegative integrand without measurability assumptions.
+* `MeasureTheory.lintegral_map_withDensity_of_injOn`: pushforward integral into a countably
+  separated codomain of a measure weighted by an a.e.-measurable, a.e.-finite density along a map
+  measurable and injective on a standard Borel carrier of the density, for any nonnegative
+  integrand without measurability assumptions.
 
 -/
 public section
@@ -697,8 +698,9 @@ end TauCeti.MeasureTheory
 
 namespace MeasureTheory
 
-/-- **Pushforward integral of a weighted measure along a map injective on a standard Borel carrier
-of the density**, for an arbitrary nonnegative integrand `g` without measurability assumptions. -/
+/-- **Pushforward integral of a weighted measure into a countably separated codomain**, for an
+a.e.-measurable, a.e.-finite density and a map measurable and injective on a standard Borel carrier
+of the density, valid for any nonnegative integrand `g` without measurability assumptions. -/
 theorem lintegral_map_withDensity_of_injOn
     {α β : Type*} [MeasurableSpace α] [MeasurableSpace β] [MeasurableSpace.CountablySeparated β]
     {μ : Measure α} {s : Set α} [StandardBorelSpace s]

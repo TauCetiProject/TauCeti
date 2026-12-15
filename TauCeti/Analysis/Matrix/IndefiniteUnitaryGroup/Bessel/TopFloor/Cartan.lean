@@ -9,7 +9,6 @@ public import Mathlib.Analysis.Complex.Basic
 public import Mathlib.Analysis.Real.Sqrt
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.Floor.Weyl
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.Inclusion
-import Mathlib.Topology.Instances.Matrix
 import TauCeti.Analysis.Matrix.GramFactorization.Uniqueness
 import TauCeti.Topology.Algebra.Matrix.UnitaryGroup.Basic
 
@@ -40,7 +39,8 @@ The boosts are the radial part of the Cartan decomposition of the group `H_ϱ` o
 * `TauCeti.frameGram_splitBoost_last_last`: `h(z, b(a) z) = a`.
 * `TauCeti.floorChart_top`, `TauCeti.floorChart_of_lt`: the chart on the floors `l ≤ ϱ`.
 * `TauCeti.continuousOn_floorChart`, `TauCeti.injOn_floorChart_top`,
-  `TauCeti.injective_floorChart_of_lt`: continuity on `ℂ \ {0}` and injectivity of the floor chart.
+  `TauCeti.injective_floorChart_of_lt`: continuity of the floor chart on `ℂ \ {0}`, injectivity of
+  the top floor on `{c | 1 ≤ ‖c‖}`, and injectivity of lower floors on `ℂ`.
 * `TauCeti.frameGram_floorChart_top_last_last`: `h(z, w_ϱ(c) z) = c` for `1 ≤ |c|`.
 * `TauCeti.one_le_norm_frameGram_of_mem_floorFixingSubgroup`: `1 ≤ |h(z, σ z)|` for `σ ∈ H_ϱ`.
 * `TauCeti.exists_eq_splitInclusion_mul_floorChart_mul`: the Cartan decomposition: every
