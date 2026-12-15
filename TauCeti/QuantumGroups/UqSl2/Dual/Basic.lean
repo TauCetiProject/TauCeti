@@ -12,10 +12,11 @@ public import TauCeti.QuantumGroups.UqSl2.Antipode
 # Double contragredients of `U_q(sl₂)`-modules
 
 The square of the antipode is conjugation by `K⁻¹`. Consequently the map
-`v ↦ (φ ↦ φ(K⁻¹v))` identifies a finite-dimensional module with its double contragredient.
+`v ↦ (φ ↦ φ(K⁻¹v))` identifies a reflexive module (in particular, any finite-dimensional module)
+with its double contragredient.
 This file constructs that linear equivalence and proves that it intertwines the actual
-representations and is natural in module maps. It applies to every nonzero parameter,
-without a genericity or type-1 assumption.
+representations (for every nonzero parameter, without a genericity or type-1 assumption) and is
+natural in module maps.
 
 These are the underlying representation maps for the pivotal comparison. No categorical
 rigidity or monoidal structure is asserted here. The construction specializes
@@ -33,9 +34,9 @@ open Module
 
 namespace TauCeti.UqSl2
 
-variable (q : ℂ) [Fact (q ≠ 0)]
-  (V : Type*) [AddCommGroup V] [Module ℂ V]
-  [Module (UqSl2 q) V] [IsScalarTower ℂ (UqSl2 q) V] [FiniteDimensional ℂ V]
+variable (q : ℂ)
+  (V : Type*) [AddCommMonoid V] [Module ℂ V]
+  [Module (UqSl2 q) V] [IsScalarTower ℂ (UqSl2 q) V] [Module.IsReflexive ℂ V]
 
 /-- The double-contragredient comparison `v ↦ (φ ↦ φ(K⁻¹v))`. -/
 def doubleDualEquiv : V ≃ₗ[ℂ] Dual ℂ (Dual ℂ V) :=
@@ -54,11 +55,11 @@ theorem doubleDualEquiv_symm_apply (Φ : Dual ℂ (Dual ℂ V)) :
   simp [doubleDualEquiv]
 
 /-- The comparison intertwines the original action with the double contragredient action. -/
-theorem doubleDualEquiv_smul (a : UqSl2 q) (v : V) :
+theorem doubleDualEquiv_smul [Fact (q ≠ 0)] (a : UqSl2 q) (v : V) :
     doubleDualEquiv q V (a • v) =
       (Algebra.lsmul ℂ ℂ V).hopfDual.hopfDual a (doubleDualEquiv q V v) :=
   (Algebra.lsmul ℂ ℂ V).unitEvalEquiv_intertwines (kUnit q)⁻¹
-    (fun a => by simpa using antipode_antipode q a) a v
+    (by simpa using antipode_antipode q a) v
 
 end TauCeti.UqSl2
 
@@ -66,11 +67,11 @@ namespace LinearMap
 
 open TauCeti.UqSl2
 
-variable {q : ℂ} [Fact (q ≠ 0)] {V W : Type*}
-  [AddCommGroup V] [Module ℂ V] [Module (TauCeti.UqSl2 q) V]
-  [IsScalarTower ℂ (TauCeti.UqSl2 q) V] [FiniteDimensional ℂ V]
-  [AddCommGroup W] [Module ℂ W] [Module (TauCeti.UqSl2 q) W]
-  [IsScalarTower ℂ (TauCeti.UqSl2 q) W] [FiniteDimensional ℂ W]
+variable {q : ℂ} {V W : Type*}
+  [AddCommMonoid V] [Module ℂ V] [Module (TauCeti.UqSl2 q) V]
+  [IsScalarTower ℂ (TauCeti.UqSl2 q) V] [Module.IsReflexive ℂ V]
+  [AddCommMonoid W] [Module ℂ W] [Module (TauCeti.UqSl2 q) W]
+  [IsScalarTower ℂ (TauCeti.UqSl2 q) W] [Module.IsReflexive ℂ W]
 
 /-- The `K⁻¹` double-dual comparison is natural in module homomorphisms. -/
 theorem uqSl2_doubleDualEquiv_natural (f : V →ₗ[TauCeti.UqSl2 q] W) (v : V) :
@@ -78,6 +79,6 @@ theorem uqSl2_doubleDualEquiv_natural (f : V →ₗ[TauCeti.UqSl2 q] W) (v : V) 
       doubleDualEquiv q W (f v) := by
   exact (f.restrictScalars ℂ).unitEvalEquiv_natural
     (ρ := Algebra.lsmul ℂ ℂ V) (σ := Algebra.lsmul ℂ ℂ W)
-    (fun a v => f.map_smul a v) (kUnit q)⁻¹ v
+    (kUnit q)⁻¹ v (f.map_smul _ v)
 
 end LinearMap
