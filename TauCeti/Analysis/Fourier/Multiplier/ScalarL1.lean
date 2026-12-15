@@ -40,8 +40,9 @@ variable {V X : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V]
 
 namespace ContinuousLinearMap
 
-/-- The projective tensor extension of a scalar L¹ multiplier acts on every integrable
-frequency datum by the same scalar symbol. -/
+/-- The projective tensor extension of a scalar L¹ multiplier acts by the same scalar symbol
+on every integrable frequency datum `a` whose inverse Fourier transform lies in L¹ and for
+which `fun ξ ↦ m ξ • a ξ` is integrable. -/
 theorem lpOneTensorExtension_fourierInv
     (T : Lp ℂ 1 (volume : Measure V) →L[ℂ] Lp ℂ 1 (volume : Measure V))
     (hT : ∀ (a : V → ℂ) (_ha : Integrable a) (hap : MemLp (𝓕⁻ a) 1 volume),
@@ -63,16 +64,8 @@ theorem lpOneTensorExtension_fourierInv
       filter_upwards [l.coeFn_compLp (hap.toLp (𝓕⁻ a)), hap.coeFn_toLp,
         hmem.coeFn_toLp] with x hx hy hz
       rw [hx, hy, hz, l.fourierInv_comp ha]
-    have hscalarT : T.lpOneTensorExtension ℂ = T := by
-      symm
-      apply (T.eq_lpOneTensorExtension_iff T).2
-      intro f z
-      have hspan : toSpanSingleton ℂ z = z • ContinuousLinearMap.id ℂ ℂ := by
-        ext
-        simp [mul_comm]
-      simp [hspan, smul_compLp]
     have hcomm : l.compLp F = T (hmem.toLp (𝓕⁻ (fun ξ ↦ l (a ξ)))) := by
-      simpa only [comp_apply, compLpL_apply, hscalarT, hinput] using
+      simpa only [comp_apply, compLpL_apply, lpOneTensorExtension_self, hinput] using
         congrArg (fun U : Lp X 1 (volume : Measure V) →L[ℂ]
           Lp ℂ 1 (volume : Measure V) ↦ U (hap.toLp (𝓕⁻ a)))
           (T.compLpL_comp_lpOneTensorExtension l)
@@ -100,20 +93,7 @@ increasing its bound, including the zero fibre. -/
 theorem FourierMultiplierBound.bochner_one
     (h : FourierMultiplierBound 1 (fun ξ ↦ m ξ • ContinuousLinearMap.id ℂ ℂ) C) :
     FourierMultiplierBound 1 (fun ξ ↦ m ξ • ContinuousLinearMap.id ℂ X) C := by
-  obtain ⟨B, hB⟩ := (isFourierSymbol_iff.mp h.isFourierSymbol).1
-  have hm : AEStronglyMeasurable m volume := by
-    simpa using (isFourierSymbol_iff.mp h.isFourierSymbol).2 1
-  have hb : ∀ᵐ ξ ∂volume, ‖m ξ‖ ≤ B := by
-    simpa only [norm_smul, ContinuousLinearMap.norm_id, mul_one] using hB
-  have hsym : IsFourierSymbol volume (fun ξ ↦ m ξ • ContinuousLinearMap.id ℂ X) := by
-    refine isFourierSymbol_iff.mpr ⟨⟨max B 0, ?_⟩, fun x ↦ ?_⟩
-    · filter_upwards [hb] with ξ hξ
-      calc
-        ‖m ξ • ContinuousLinearMap.id ℂ X‖ ≤ ‖m ξ‖ * 1 := by
-          rw [norm_smul]
-          exact mul_le_mul_of_nonneg_left ContinuousLinearMap.norm_id_le (norm_nonneg _)
-        _ ≤ max B 0 := by simpa only [mul_one] using hξ.trans (le_max_left B 0)
-    · simpa using hm.smul_const x
+  have hsym := h.isFourierSymbol.smul_id (Y := X)
   obtain ⟨T, hnorm, hT, _⟩ := exists_fourierMultiplier_extension ENNReal.one_ne_top
     (fun _ ha _ ↦ h.isFourierSymbol.integrable_apply ha)
     (fun _ ha hap ↦ (h.memLp_and_eLpNorm_le ha hap).2)
@@ -137,16 +117,7 @@ theorem FourierMultiplierBound.scalar_of_bochner [Nontrivial X]
     (h : FourierMultiplierBound p (fun ξ ↦ m ξ • ContinuousLinearMap.id ℂ X) C) :
     FourierMultiplierBound p (fun ξ ↦ m ξ • ContinuousLinearMap.id ℂ ℂ) C := by
   obtain ⟨x, hx⟩ := exists_norm_eq X (zero_le_one : (0 : ℝ) ≤ 1)
-  have hx0 : x ≠ 0 := by intro hzero; simp [hzero] at hx
-  have hm : AEStronglyMeasurable m volume := by
-    apply (aestronglyMeasurable_smul_const_iff hx0).mp
-    simpa only [FunLike.coe_smul, Pi.smul_apply, ContinuousLinearMap.id_apply] using
-      (isFourierSymbol_iff.mp h.isFourierSymbol).2 x
-  have hsym : IsFourierSymbol volume (fun ξ ↦ m ξ • ContinuousLinearMap.id ℂ ℂ) := by
-    obtain ⟨B, hB⟩ := (isFourierSymbol_iff.mp h.isFourierSymbol).1
-    refine isFourierSymbol_iff.mpr ⟨⟨B, ?_⟩, fun z ↦ ?_⟩
-    · simpa only [norm_smul, ContinuousLinearMap.norm_id, mul_one] using hB
-    · simpa using hm.smul_const z
+  have hsym := h.isFourierSymbol.smul_id (Y := ℂ)
   have hinv (a : V → ℂ) (ha : Integrable a) :
       𝓕⁻ (fun ξ ↦ a ξ • x) = fun z ↦ 𝓕⁻ a z • x :=
     funext ((ContinuousLinearMap.toSpanSingleton ℂ x).fourierInv_comp ha)
