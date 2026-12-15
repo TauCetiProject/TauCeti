@@ -55,11 +55,12 @@ and the internal boundaries `∂'`; since it squares to zero, it is the Bott dif
 on the components `N C` (`TauCeti.BottChainData.transfer`,
 `TauCeti.BottChainData.transfer_correspondence`,
 `TauCeti.BottChainData.differential_transfer`). These are the genuine transferred data only when
-`1 + F h` is a unit; otherwise `X = 0` and they keep only the internal boundaries `∂'`. For values
-strictly lowered by the pushforwards, `1 + F h` is a unit and the perturbation lemma gives a
-special contraction of the Bott differential `D` on `∏_C M C` onto the transferred differential on
-`∏_C N C` (`TauCeti.BottChainData.reduction`), the reduction of the geometric chains to the finite
-model.
+`1 + F h` is a unit; otherwise `X = 0` and they keep only the internal boundaries `∂'`.
+Whenever `1 + F h` is a unit, the perturbation lemma gives a special contraction of the Bott
+differential `D` on `∏_C M C` onto the transferred differential on `∏_C N C`
+(`TauCeti.BottChainData.reductionOfIsUnit`). In particular, this reduces the geometric chains to
+the finite model for values strictly lowered by nonzero pushforwards
+(`TauCeti.BottChainData.reduction`).
 
 **The total degree.** Suppose that the chains `M C` and `N C` are graded so that the boundaries
 lower the chain degree by one, the pushforward from `C` to `D` shifts it by `d_CD = λ_C - λ_D - 1`,
@@ -77,9 +78,11 @@ equivalence from the Bott chain complex of the chains to the Bott chain complex 
 (`TauCeti.BottChainData.reductionHomotopyEquiv`), and the two have isomorphic homology in every
 total degree.
 
-**No higher corrections.** If no component both receives and emits trajectories, then the value
-`1` on the components emitting trajectories and `0` on the others is lowered by the pushforwards
-(`TauCeti.BottChainData.emitValue`), every composite `F_ED h F_CE` vanishes and the cascades are
+**No higher corrections.** A component *receives* if it has a nonzero incoming pushforward and
+*emits* if it has a nonzero outgoing pushforward. These are algebraic conditions: contributions
+from geometric trajectories can cancel. If no component both receives and emits, then the value
+`1` on the emitting components and `0` on the others is lowered by all nonzero pushforwards
+(`TauCeti.BottChainData.emitValue`). Every composite `F_ED h F_CE` vanishes and the cascades are
 the correspondences themselves: `X_CD = F_CD` (`TauCeti.BottChainData.cascade_eq_correspondence`).
 The transferred Bott data then have the compressed pushforwards `p_D P_CD i_C`
 (`TauCeti.BottChainData.transfer_pushforward_eq_comp`): the reduction introduces no higher transfer
@@ -93,10 +96,10 @@ corrections.
   contractions of the components.
 * `TauCeti.BottChainData.cascade`: the components of the perturbation operator.
 * `TauCeti.BottChainData.transfer`: the transferred Bott data on the contracted components.
-* `TauCeti.BottChainData.reduction`: the special contraction of the Bott differential onto the
-  transferred differential.
+* `TauCeti.BottChainData.reductionOfIsUnit`, `TauCeti.BottChainData.reduction`: the special
+  contraction onto the transferred differential under invertibility or strict descent.
 * `TauCeti.BottChainData.emitValue`: a value function lowered by the pushforwards when no component
-  both receives and emits trajectories.
+  both receives and emits.
 * `TauCeti.BottChainData.reductionHomotopyEquiv`: the homotopy equivalence of Bott chain complexes
   given by the reduction, for graded chains and contractions.
 * `TauCeti.BottChainData.reductionOfTransferEq`,
@@ -109,11 +112,13 @@ corrections.
   is the sum of its internal and trajectory parts.
 * `TauCeti.BottChainData.differential_transfer`: the Bott differential of the transferred data is
   the transferred differential of the perturbation lemma.
+* `TauCeti.BottChainData.cascade_eq_sub_sum_of_isUnit`: the cascade recursion under invertibility
+  of `1 + F h`.
 * `TauCeti.BottChainData.cascade_eq_zero`, `TauCeti.BottChainData.cascade_eq_sub_sum`: the
   cascades vanish unless the value decreases, and satisfy the cascade recursion.
 * `TauCeti.BottChainData.cascade_eq_correspondence`,
   `TauCeti.BottChainData.transfer_pushforward_eq_comp`: without components that both receive and
-  emit trajectories, there are no higher transfer corrections.
+  emit, there are no higher transfer corrections.
 * `TauCeti.BottChainData.cascade_mem`, `TauCeti.BottChainData.transfer_pushforward_mem`: the
   cascades and the transferred pushforwards shift the chain degree by `d_CD`.
 
@@ -161,6 +166,10 @@ each component `C` to each component `D`. -/
 def trajectoryDifferential : Module.End R (∀ C, M C) :=
   ofBlocks B.correspondence
 
+/-- The trajectory differential assembled from its correspondence blocks. -/
+theorem trajectoryDifferential_def : B.trajectoryDifferential = ofBlocks B.correspondence :=
+  (rfl)
+
 @[simp]
 theorem trajectoryDifferential_apply (x : ∀ C, M C) (D : ι) :
     B.trajectoryDifferential x D = ∑ C, B.correspondence C D (x C) :=
@@ -168,6 +177,7 @@ theorem trajectoryDifferential_apply (x : ∀ C, M C) (D : ι) :
 
 variable [DecidableEq ι] in
 /-- The component of the trajectory part from `C` to `D` is the correspondence `F_CD`. -/
+@[simp]
 theorem proj_comp_trajectoryDifferential_comp_single (C D : ι) :
     proj D ∘ₗ B.trajectoryDifferential ∘ₗ single R M C = B.correspondence C D :=
   proj_comp_ofBlocks_comp_single ..
@@ -193,27 +203,25 @@ private theorem internalDifferential_add_trajectoryDifferential_comp_self :
   rw [internalDifferential_add_trajectoryDifferential, differential_comp_differential,
     internalDifferential_comp_internalDifferential]
 
-/-! ### A value function for components that only receive or only emit trajectories -/
+/-! ### A value function for the support of the pushforwards -/
 
-/-- **A value function when no component both receives and emits trajectories**: `1` on the
-components emitting some trajectory and `0` on the others. It is lowered by the pushforwards
-(`TauCeti.BottChainData.pushforward_eq_zero_of_emitValue_le`). -/
+/-- The indicator of components with a nonzero outgoing pushforward. When no component has
+both a nonzero incoming and a nonzero outgoing pushforward, every nonzero pushforward strictly
+lowers this value (`TauCeti.BottChainData.pushforward_eq_zero_of_emitValue_le`). -/
 noncomputable def emitValue (E : ι) : ℕ :=
   open scoped Classical in if ∀ D, B.pushforward E D = 0 then 0 else 1
 
-/-- `TauCeti.BottChainData.emitValue` vanishes exactly on the components emitting no
-trajectories. -/
+/-- The emission value vanishes exactly when all outgoing pushforwards vanish. -/
 @[simp]
 theorem emitValue_eq_zero_iff {E : ι} : B.emitValue E = 0 ↔ ∀ D, B.pushforward E D = 0 := by
   simp [emitValue]
 
-/-- `TauCeti.BottChainData.emitValue` is `1` exactly on the components emitting some
-trajectory. -/
+/-- The emission value is one exactly when some outgoing pushforward is nonzero. -/
 @[simp]
 theorem emitValue_eq_one_iff {E : ι} : B.emitValue E = 1 ↔ ∃ D, B.pushforward E D ≠ 0 := by
   simp [emitValue]
 
-/-- If no component both receives and emits trajectories, the pushforwards lower
+/-- If no component both receives and emits, every nonzero pushforward lowers
 `TauCeti.BottChainData.emitValue`. -/
 theorem pushforward_eq_zero_of_emitValue_le
     (hE : ∀ E, (∀ C, B.pushforward C E = 0) ∨ ∀ D, B.pushforward E D = 0)
@@ -351,7 +359,70 @@ theorem differential_transfer :
       (B.diagonalContraction c).perturbedDifferential B.trajectoryDifferential :=
   differential_ofDifferential ..
 
-/-! ### Values lowered by the trajectories -/
+/-! ### Reduction under the invertibility hypothesis of the perturbation lemma -/
+
+section IsUnit
+
+variable (hU : IsUnit (1 + B.trajectoryDifferential * (B.diagonalContraction c).homotopy))
+
+include hU in
+/-- The cascade recursion follows from invertibility of `1 + F h`, even when the nonzero
+pushforwards do not strictly lower a value function. -/
+theorem cascade_eq_sub_sum_of_isUnit (C D : ι) :
+    B.cascade c C D = B.correspondence C D -
+      ∑ E, B.correspondence E D ∘ₗ ((B.rank E : ℤ).negOnePow • (c E).homotopy) ∘ₗ
+        B.cascade c C E := by
+  -- Read the fixed-point equation F h X = F - X on the block from C to D.
+  have h := (B.diagonalContraction c).comp_homotopy_comp_perturbationSeries _ hU
+  rw [diagonalContraction_homotopy, trajectoryDifferential, ← comp_assoc,
+    ofBlocks_comp_piMap] at h
+  have hCD := congr(proj D ∘ₗ $h ∘ₗ single R M C)
+  rw [proj_comp_comp_comp_single_eq_sum, sub_comp, comp_sub] at hCD
+  simp only [proj_comp_ofBlocks_comp_single, comp_assoc] at hCD
+  simp only [cascade_def, trajectoryDifferential]
+  rw [hCD, sub_sub_cancel]
+
+/-- When `1 + F h` is a unit, the perturbation lemma contracts the Bott differential onto the
+transferred differential without requiring a value function on the components. -/
+noncomputable def reductionOfIsUnit :
+    LinearSpecialContraction B.differential (B.transfer c).differential :=
+  ((B.diagonalContraction c).perturb B.trajectoryDifferential
+    B.internalDifferential_add_trajectoryDifferential_comp_self hU).copy _ _ _
+    B.internalDifferential_add_trajectoryDifferential (B.differential_transfer c).symm rfl rfl rfl
+
+/-- The inclusion of the reduction is `i - h X i`. -/
+@[simp]
+theorem reductionOfIsUnit_incl :
+    (B.reductionOfIsUnit c hU).incl = (B.diagonalContraction c).incl -
+      (B.diagonalContraction c).homotopy ∘ₗ
+        (B.diagonalContraction c).perturbationSeries B.trajectoryDifferential ∘ₗ
+          (B.diagonalContraction c).incl := by
+  rw [reductionOfIsUnit, LinearSpecialContraction.copy_incl,
+    LinearSpecialContraction.perturb_incl]
+
+/-- The projection of the reduction is `p - p X h`. -/
+@[simp]
+theorem reductionOfIsUnit_proj :
+    (B.reductionOfIsUnit c hU).proj = (B.diagonalContraction c).proj -
+      (B.diagonalContraction c).proj ∘ₗ
+        (B.diagonalContraction c).perturbationSeries B.trajectoryDifferential ∘ₗ
+          (B.diagonalContraction c).homotopy := by
+  rw [reductionOfIsUnit, LinearSpecialContraction.copy_proj,
+    LinearSpecialContraction.perturb_proj]
+
+/-- The homotopy of the reduction is `h - h X h`. -/
+@[simp]
+theorem reductionOfIsUnit_homotopy :
+    (B.reductionOfIsUnit c hU).homotopy = (B.diagonalContraction c).homotopy -
+      (B.diagonalContraction c).homotopy ∘ₗ
+        (B.diagonalContraction c).perturbationSeries B.trajectoryDifferential ∘ₗ
+          (B.diagonalContraction c).homotopy := by
+  rw [reductionOfIsUnit, LinearSpecialContraction.copy_homotopy,
+    LinearSpecialContraction.perturb_homotopy]
+
+end IsUnit
+
+/-! ### Values strictly lowered by nonzero pushforwards -/
 
 section Value
 
@@ -359,6 +430,13 @@ section Value
 triangular. Equal values need not give equal components. -/
 private abbrev valueOrder {α : Type*} [Preorder α] (v : ι → α) : Preorder ι :=
   Preorder.lift fun C ↦ OrderDual.toDual (v C)
+
+omit [Fintype ι] [DecidableEq ι] in
+/-- Strict comparison in the lifted dual order reverses comparison of values. -/
+private theorem valueOrder_lt_iff {α : Type*} [Preorder α] (v : ι → α) {C D : ι} :
+    letI := valueOrder v
+    C < D ↔ v D < v C :=
+  Iff.rfl
 
 variable {α : Type*} [LinearOrder α] (v : ι → α) (hv : ∀ C D, v C ≤ v D → B.pushforward C D = 0)
 include hv
@@ -370,7 +448,7 @@ private theorem isStrictlyTriangular_trajectoryDifferential :
       B.trajectoryDifferential := by
   let := valueOrder v
   refine isStrictlyTriangular_iff.2 fun C D hCD ↦ ?_
-  change ¬v D < v C at hCD
+  rw [valueOrder_lt_iff] at hCD
   rw [single_comp_proj_mul_mul_single_comp_proj_eq_zero_iff,
     proj_comp_trajectoryDifferential_comp_single, correspondence_def, hv C D (not_lt.mp hCD),
     smul_zero]
@@ -394,7 +472,7 @@ theorem cascade_eq_zero {C D : ι} (h : v C ≤ v D) : B.cascade c C D = 0 := by
       (completeOrthogonalIdempotents_single_comp_proj R M)
       (LinearSpecialContraction.commute_single_comp_proj_pi_homotopy _)
       (B.isStrictlyTriangular_trajectoryDifferential v hv)).mul_mul_eq_zero
-        (show ¬v D < v C from not_lt.mpr h))
+        ((valueOrder_lt_iff v).not.mpr (not_lt.mpr h)))
 
 /-- **The cascade recursion**: `X_CD = F_CD - ∑_E F_ED ((-1)^λ_E h_E) X_CE`. Unrolling it writes
 `X_CD` as the alternating sum, over the chains `C = E₀, E₁, …, E_m = D` of components of strictly
@@ -403,17 +481,8 @@ homotopies of the intermediate components. -/
 theorem cascade_eq_sub_sum (C D : ι) :
     B.cascade c C D = B.correspondence C D -
       ∑ E, B.correspondence E D ∘ₗ ((B.rank E : ℤ).negOnePow • (c E).homotopy) ∘ₗ
-        B.cascade c C E := by
-  -- Read the fixed-point equation F h X = F - X on the block from C to D.
-  have h := (B.diagonalContraction c).comp_homotopy_comp_perturbationSeries _
-    (B.isUnit_one_add_mul_homotopy c v hv)
-  rw [diagonalContraction_homotopy, trajectoryDifferential, ← comp_assoc,
-    ofBlocks_comp_piMap] at h
-  have hCD := congr(proj D ∘ₗ $h ∘ₗ single R M C)
-  rw [proj_comp_comp_comp_single_eq_sum, sub_comp, comp_sub] at hCD
-  simp only [proj_comp_ofBlocks_comp_single, comp_assoc] at hCD
-  simp only [cascade_def, trajectoryDifferential]
-  rw [hCD, sub_sub_cancel]
+        B.cascade c C E :=
+  B.cascade_eq_sub_sum_of_isUnit c (B.isUnit_one_add_mul_homotopy c v hv) C D
 
 /-! ### Reduction to the transferred differential -/
 
@@ -425,10 +494,7 @@ contractions it preserves the total degree and is a homotopy equivalence of Bott
 (`TauCeti.BottChainData.reductionHomotopyEquiv`). -/
 noncomputable def reduction :
     LinearSpecialContraction B.differential (B.transfer c).differential :=
-  ((B.diagonalContraction c).perturb B.trajectoryDifferential
-    B.internalDifferential_add_trajectoryDifferential_comp_self
-    (B.isUnit_one_add_mul_homotopy c v hv)).copy _ _ _
-    B.internalDifferential_add_trajectoryDifferential (B.differential_transfer c).symm rfl rfl rfl
+  B.reductionOfIsUnit c (B.isUnit_one_add_mul_homotopy c v hv)
 
 /-- The inclusion of the reduction is `i - h X i`. -/
 @[simp]
@@ -436,8 +502,8 @@ theorem reduction_incl :
     (B.reduction c v hv).incl = (B.diagonalContraction c).incl -
       (B.diagonalContraction c).homotopy ∘ₗ
         (B.diagonalContraction c).perturbationSeries B.trajectoryDifferential ∘ₗ
-          (B.diagonalContraction c).incl := by
-  rw [reduction, LinearSpecialContraction.copy_incl, LinearSpecialContraction.perturb_incl]
+          (B.diagonalContraction c).incl :=
+  B.reductionOfIsUnit_incl c (B.isUnit_one_add_mul_homotopy c v hv)
 
 /-- The projection of the reduction is `p - p X h`. -/
 @[simp]
@@ -445,8 +511,8 @@ theorem reduction_proj :
     (B.reduction c v hv).proj = (B.diagonalContraction c).proj -
       (B.diagonalContraction c).proj ∘ₗ
         (B.diagonalContraction c).perturbationSeries B.trajectoryDifferential ∘ₗ
-          (B.diagonalContraction c).homotopy := by
-  rw [reduction, LinearSpecialContraction.copy_proj, LinearSpecialContraction.perturb_proj]
+          (B.diagonalContraction c).homotopy :=
+  B.reductionOfIsUnit_proj c (B.isUnit_one_add_mul_homotopy c v hv)
 
 /-- The homotopy of the reduction is `h - h X h`. -/
 @[simp]
@@ -454,8 +520,8 @@ theorem reduction_homotopy :
     (B.reduction c v hv).homotopy = (B.diagonalContraction c).homotopy -
       (B.diagonalContraction c).homotopy ∘ₗ
         (B.diagonalContraction c).perturbationSeries B.trajectoryDifferential ∘ₗ
-          (B.diagonalContraction c).homotopy := by
-  rw [reduction, LinearSpecialContraction.copy_homotopy, LinearSpecialContraction.perturb_homotopy]
+          (B.diagonalContraction c).homotopy :=
+  B.reductionOfIsUnit_homotopy c (B.isUnit_one_add_mul_homotopy c v hv)
 
 section TransferEq
 
@@ -490,14 +556,14 @@ end TransferEq
 
 end Value
 
-/-! ### Components that do not both receive and emit trajectories -/
+/-! ### Components without simultaneous incoming and outgoing nonzero pushforwards -/
 
 section ReceiveOrEmit
 
 variable (hE : ∀ E, (∀ C, B.pushforward C E = 0) ∨ ∀ D, B.pushforward E D = 0)
 include hE
 
-/-- **No higher transfer corrections.** If no component both receives and emits trajectories,
+/-- **No higher transfer corrections.** If no component both receives and emits,
 the cascade maps are the correspondences themselves. -/
 theorem cascade_eq_correspondence (C D : ι) : B.cascade c C D = B.correspondence C D := by
   have hv := B.pushforward_eq_zero_of_emitValue_le hE
@@ -512,7 +578,7 @@ theorem cascade_eq_correspondence (C D : ι) : B.cascade c C D = B.correspondenc
     rw [B.cascade_eq_zero c _ hv hle, comp_zero, comp_zero]
 
 /-- **The transferred pushforwards without higher corrections.** If no component both receives
-and emits trajectories, the pushforwards of the transferred Bott data are the compressions
+and emits, the pushforwards of the transferred Bott data are the compressions
 `p_D P_CD i_C` of the pushforwards along the component contractions. -/
 theorem transfer_pushforward_eq_comp (C D : ι) :
     (B.transfer c).pushforward C D = (c D).proj ∘ₗ B.pushforward C D ∘ₗ (c C).incl := by
@@ -667,7 +733,7 @@ include hincl in
 theorem reduction_incl_mem_totalDegree {k : ℤ} {y : ∀ C, N C}
     (hy : y ∈ (B.transfer c).totalDegree T k) :
     (B.reduction c v hv).incl y ∈ B.totalDegree S k := by
-  rw [reduction, LinearSpecialContraction.copy_incl]
+  rw [reduction, reductionOfIsUnit, LinearSpecialContraction.copy_incl]
   simpa only [add_zero] using ((B.diagonalContraction c).isHomogeneous_perturb_incl
     (B.isHomogeneous_diagonalContraction_incl c hincl)
     (B.isHomogeneous_diagonalContraction_homotopy c hhomotopy)
@@ -677,7 +743,7 @@ include hproj in
 /-- The projection of the reduction preserves the total degree. -/
 theorem reduction_proj_mem_totalDegree {k : ℤ} {x : ∀ C, M C} (hx : x ∈ B.totalDegree S k) :
     (B.reduction c v hv).proj x ∈ (B.transfer c).totalDegree T k := by
-  rw [reduction, LinearSpecialContraction.copy_proj]
+  rw [reduction, reductionOfIsUnit, LinearSpecialContraction.copy_proj]
   simpa only [add_zero] using ((B.diagonalContraction c).isHomogeneous_perturb_proj
     (B.isHomogeneous_diagonalContraction_proj c hproj)
     (B.isHomogeneous_diagonalContraction_homotopy c hhomotopy)
@@ -686,7 +752,7 @@ theorem reduction_proj_mem_totalDegree {k : ℤ} {x : ∀ C, M C} (hx : x ∈ B.
 /-- The homotopy of the reduction raises the total degree by one. -/
 theorem reduction_homotopy_mem_totalDegree {k : ℤ} {x : ∀ C, M C} (hx : x ∈ B.totalDegree S k) :
     (B.reduction c v hv).homotopy x ∈ B.totalDegree S (k + 1) := by
-  rw [reduction, LinearSpecialContraction.copy_homotopy]
+  rw [reduction, reductionOfIsUnit, LinearSpecialContraction.copy_homotopy]
   simpa only [neg_neg] using ((B.diagonalContraction c).isHomogeneous_perturb_homotopy
     (B.isHomogeneous_diagonalContraction_homotopy c hhomotopy)
     (B.isHomogeneous_perturbationSeries c v hv hpushforward hhomotopy) _ _).map_mem hx
@@ -818,6 +884,18 @@ theorem reductionHomotopyEquivOfTransferEq_inv_f_apply (k : ℤ) (y : B'.totalDe
   subst B'
   simp only [reductionOfTransferEq_incl]
   exact B.reductionHomotopyEquiv_inv_f_apply c v hv hboundary hpushforward hincl hproj hhomotopy k y
+
+/-- For the reduction onto known Bott data, the homotopy from the inclusion after the
+projection to the identity is the negative of the reduction homotopy in successive degrees. -/
+theorem reductionHomotopyEquivOfTransferEq_homotopyHomInvId_hom_apply
+    {i j : ℤ} (hij : i + 1 = j) (x : (B.chainComplex hboundary hpushforward).X i) :
+    ((((B.reductionHomotopyEquivOfTransferEq c v hv hboundary hpushforward hincl hproj hhomotopy h
+        hboundary' hpushforward').homotopyHomInvId.hom i j).hom x : B.totalDegree S j)).val =
+      -(B.reductionOfTransferEq c v hv h).homotopy (x : B.totalDegree S i).val := by
+  subst B'
+  rw [reductionOfTransferEq_homotopy]
+  exact B.reductionHomotopyEquiv_homotopyHomInvId_hom_apply c v hv hboundary hpushforward
+    hincl hproj hhomotopy hij x
 
 end TransferEq
 
