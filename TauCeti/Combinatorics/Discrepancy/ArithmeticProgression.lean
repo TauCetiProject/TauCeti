@@ -10,7 +10,7 @@ public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 
 import Mathlib.Algebra.Order.Ring.Abs
 import Mathlib.Algebra.Polynomial.OfFn
-import TauCeti.Analysis.Complex.Polynomial.Fourier
+import TauCeti.Analysis.Polynomial.Fourier
 import TauCeti.Analysis.Complex.Polynomial.PowSumAverage
 import TauCeti.Data.Fin.Extend
 import TauCeti.Data.Nat.ProgressionSum
@@ -280,7 +280,7 @@ theorem rpow_div_eight_le_setSystemDisc_arithProg (n : ℕ) :
       rw [hc4, one_pow, div_le_one (by norm_num)]
       exact_mod_cast hsmall.le
     exact le_of_pow_le_pow_left₀ (by norm_num) (by norm_num) this
-  obtain ⟨L, hLL, hnL⟩ := Nat.exists_two_mul_mul_pred_le n
+  obtain ⟨L, hLL, hnL⟩ := Nat.exists_two_mul_mul_sub_one_le n
   have hL1 : 1 ≤ L := Nat.pos_of_ne_zero fun h ↦ by simp [h] at hnL
   have : Nonempty (Fin n × Fin n × Fin (n + 1)) := ⟨(⟨0, hn⟩, ⟨0, hn⟩, 0)⟩
   rw [le_setSystemDisc_iff]

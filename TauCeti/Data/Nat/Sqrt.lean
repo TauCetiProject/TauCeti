@@ -16,7 +16,7 @@ For every natural number `n`, the length `L = ⌊√n⌋ / 2 + 1` satisfies `2 L
 
 ## Main results
 
-* `Nat.exists_two_mul_mul_pred_le`: some `L` satisfies `2 L (L - 1) ≤ n` and `n < 4 L L`.
+* `Nat.exists_two_mul_mul_sub_one_le`: some `L` satisfies `2 L (L - 1) ≤ n` and `n < 4 L L`.
 -/
 
 public section
@@ -24,7 +24,7 @@ public section
 namespace Nat
 
 /-- The length `L = ⌊√n⌋ / 2 + 1` satisfies `2 L (L - 1) ≤ n` and `n < 4 L L`. -/
-theorem exists_two_mul_mul_pred_le (n : ℕ) :
+theorem exists_two_mul_mul_sub_one_le (n : ℕ) :
     ∃ L, 2 * L * (L - 1) ≤ n ∧ n < 4 * L * L := by
   set s := Nat.sqrt n
   have hs2 : s * s ≤ n := Nat.sqrt_le n
