@@ -82,14 +82,6 @@ section Explicit
 
 variable [MonoidalPreadditive C]
 
-/-- An additive map that sends each member of `s` into `t` sends the additive closure of `s` into
-the additive closure of `t`. -/
-private theorem map_mem_closure {M N : Type*} [AddGroup M] [AddGroup N] (φ : M →+ N)
-    {s : Set M} {t : Set N} (h : ∀ x ∈ s, φ x ∈ t) {x : M} (hx : x ∈ AddSubgroup.closure s) :
-    φ x ∈ AddSubgroup.closure t :=
-  (AddSubgroup.closure_le (K := (AddSubgroup.closure t).comap φ)).2
-    (fun y hy ↦ AddSubgroup.subset_closure (h y hy)) hx
-
 /-- The additive closure of the composites `a ≫ (W ◁ s ▷ W') ≫ b` with `s` a member of `S`, as a
 tensor ideal. -/
 private def closureIdeal (S : ∀ X Y : C, Set (X ⟶ Y)) : MonoidalIdeal C where
@@ -98,26 +90,32 @@ private def closureIdeal (S : ∀ X Y : C, Set (X ⟶ Y)) : MonoidalIdeal C wher
       (b : W ⊗ B ⊗ W' ⟶ Y), f = a ≫ (W ◁ s ▷ W') ≫ b}
   comp_mem_left := by
     intro _ _ Z f g hg
-    refine map_mem_closure (Preadditive.leftComp Z f) (x := g) ?_ hg
+    refine AddMonoidHom.closure_preimage_le (Preadditive.leftComp Z f) _ <|
+      AddSubgroup.closure_mono ?_ hg
     rintro _ ⟨A, B, W, W', s, hs, a, b, rfl⟩
-    exact ⟨A, B, W, W', s, hs, f ≫ a, b, by change f ≫ _ = _; simp⟩
+    exact ⟨A, B, W, W', s, hs, f ≫ a, b,
+      by simp only [Preadditive.leftComp, AddMonoidHom.mk'_apply, Category.assoc]⟩
   comp_mem_right := by
     intro X _ _ f g hf
-    refine map_mem_closure (Preadditive.rightComp X g) (x := f) ?_ hf
+    refine AddMonoidHom.closure_preimage_le (Preadditive.rightComp X g) _ <|
+      AddSubgroup.closure_mono ?_ hf
     rintro _ ⟨A, B, W, W', s, hs, a, b, rfl⟩
-    exact ⟨A, B, W, W', s, hs, a, b ≫ g, by change _ ≫ g = _; simp⟩
+    exact ⟨A, B, W, W', s, hs, a, b ≫ g,
+      by simp only [Preadditive.rightComp, AddMonoidHom.mk'_apply, Category.assoc]⟩
   whiskerLeft_mem := by
     intro V _ _ f hf
-    refine map_mem_closure (tensorLeft V).mapAddHom (x := f) ?_ hf
+    refine AddMonoidHom.closure_preimage_le (tensorLeft V).mapAddHom _ <|
+      AddSubgroup.closure_mono ?_ hf
     rintro _ ⟨A, B, W, W', s, hs, a, b, rfl⟩
     exact ⟨A, B, V ⊗ W, W', s, hs, V ◁ a ≫ (α_ V W _).inv, (α_ V W _).hom ≫ V ◁ b,
-      by change V ◁ _ = _; simp⟩
+      by rw [Functor.coe_mapAddHom]; simp⟩
   whiskerRight_mem := by
     intro _ _ f V hf
-    refine map_mem_closure (tensorRight V).mapAddHom (x := f) ?_ hf
+    refine AddMonoidHom.closure_preimage_le (tensorRight V).mapAddHom _ <|
+      AddSubgroup.closure_mono ?_ hf
     rintro _ ⟨A, B, W, W', s, hs, a, b, rfl⟩
     exact ⟨A, B, W, W' ⊗ V, s, hs, a ▷ V ≫ (α_ W _ V).hom ≫ W ◁ (α_ A W' V).hom,
-      W ◁ (α_ B W' V).inv ≫ (α_ W _ V).inv ≫ b ▷ V, by change _ ▷ V = _; simp⟩
+      W ◁ (α_ B W' V).inv ≫ (α_ W _ V).inv ≫ b ▷ V, by rw [Functor.coe_mapAddHom]; simp⟩
 
 /-- **Explicit description of the generated tensor ideal**: over a monoidal preadditive category,
 each hom group of `tensorIdealSpan S` is the additive closure of the composites
