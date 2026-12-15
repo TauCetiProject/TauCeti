@@ -25,6 +25,9 @@ their columns.
   `∫ ‖U x‖_HS² dμ = ∑ i, ‖U(·)(b i)‖²` for `U ∈ L²`.
 * `MeasureTheory.Lp.integral_hilbertSchmidtInner_eq_sum_inner`:
   `∫ ⟪U x, U' x⟫_HS dμ = ∑ i, ⟪U(·)(b i), U'(·)(b i)⟫` for `U, U' ∈ L²`.
+* `MeasureTheory.Lp.integral_hilbertSchmidtInner_of_isSymmetric`: an operator on `L²` operator
+  fields that acts on each column by a symmetric operator is symmetric for the integrated
+  Hilbert–Schmidt pairing.
 -/
 
 public section
@@ -68,5 +71,24 @@ theorem Lp.integral_hilbertSchmidtInner_eq_sum_inner {G H : Type*} [NormedAddCom
   filter_upwards [ae_all_iff.2 fun i ↦ (ContinuousLinearMap.apply ℝ H (b i)).coeFn_compLpL U,
     ae_all_iff.2 fun i ↦ (ContinuousLinearMap.apply ℝ H (b i)).coeFn_compLpL U'] with x hx hx'
   simp only [hx, hx', ContinuousLinearMap.apply_apply]
+
+open scoped InnerProductSpace in
+/-- **Operators acting column by column are symmetric for the integrated Hilbert–Schmidt
+pairing.** If `T` acts on `L²` operator fields through a symmetric operator `S` on each column
+`x ↦ U x v`, then `∫ ⟪T U, U'⟫_HS = ∫ ⟪U, T U'⟫_HS`. -/
+theorem Lp.integral_hilbertSchmidtInner_of_isSymmetric {G H : Type*} [NormedAddCommGroup G]
+    [InnerProductSpace ℝ G] [FiniteDimensional ℝ G] [NormedAddCommGroup H]
+    [InnerProductSpace ℝ H] {T : Lp (G →L[ℝ] H) 2 μ → Lp (G →L[ℝ] H) 2 μ}
+    {S : Lp H 2 μ → Lp H 2 μ} (hS : ∀ f g, ⟪S f, g⟫_ℝ = ⟪f, S g⟫_ℝ)
+    (hT : ∀ v U, (ContinuousLinearMap.apply ℝ H v).compLpL 2 μ (T U) =
+      S ((ContinuousLinearMap.apply ℝ H v).compLpL 2 μ U))
+    (U U' : Lp (G →L[ℝ] H) 2 μ) :
+    ∫ x, (T U x).hilbertSchmidtInner (U' x) ∂μ = ∫ x, (U x).hilbertSchmidtInner (T U' x) ∂μ := by
+  set b := stdOrthonormalBasis ℝ G
+  rw [integral_hilbertSchmidtInner_eq_sum_inner _ _ b,
+    integral_hilbertSchmidtInner_eq_sum_inner _ _ b]
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  rw [hT, hT]
+  exact hS _ _
 
 end MeasureTheory

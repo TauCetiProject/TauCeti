@@ -57,7 +57,8 @@ subalgebra. An ambient weight bound on the value can therefore be attained by it
 theorem exists_aeval_eq_of_mem_adjoin_of_mem_weightFiltration
     (hc : ∀ i, c i ∈ weightFiltration R w (d i))
     (hg : ∀ i, weightedHomogeneousComponent w (d i) (c i) = g i)
-    (hJ : RingHom.ker (aeval g) = Ideal.span (Set.range r))
+    (hJ : RingHom.ker (aeval (R := R) g : MvPolynomial ι R →+* MvPolynomial σ R) =
+      Ideal.span (Set.range r))
     (hr : ∀ j, (r j).IsWeightedHomogeneous d (e j))
     (hQ : ∀ j, Q j ∈ weightFiltrationLT R d (e j))
     (hQc : ∀ j, aeval c (Q j) = aeval c (r j))
@@ -91,7 +92,8 @@ belongs to `R[g]`, under the bounded relation certificates. -/
 theorem weightedHomogeneousComponent_mem_adjoin_of_mem_weightFiltration
     (hc : ∀ i, c i ∈ weightFiltration R w (d i))
     (hg : ∀ i, weightedHomogeneousComponent w (d i) (c i) = g i)
-    (hJ : RingHom.ker (aeval g) = Ideal.span (Set.range r))
+    (hJ : RingHom.ker (aeval (R := R) g : MvPolynomial ι R →+* MvPolynomial σ R) =
+      Ideal.span (Set.range r))
     (hr : ∀ j, (r j).IsWeightedHomogeneous d (e j))
     (hQ : ∀ j, Q j ∈ weightFiltrationLT R d (e j))
     (hQc : ∀ j, aeval c (Q j) = aeval c (r j))
@@ -108,7 +110,8 @@ with `R[g]`. This uses initial forms of all elements, rather than just of the ge
 theorem weightInitialAlgebra_adjoin_eq
     (hc : ∀ i, c i ∈ weightFiltration R w (d i))
     (hg : ∀ i, weightedHomogeneousComponent w (d i) (c i) = g i)
-    (hJ : RingHom.ker (aeval g) = Ideal.span (Set.range r))
+    (hJ : RingHom.ker (aeval (R := R) g : MvPolynomial ι R →+* MvPolynomial σ R) =
+      Ideal.span (Set.range r))
     (hr : ∀ j, (r j).IsWeightedHomogeneous d (e j))
     (hQ : ∀ j, Q j ∈ weightFiltrationLT R d (e j))
     (hQc : ∀ j, aeval c (Q j) = aeval c (r j)) :
@@ -134,7 +137,8 @@ on `R[c]`: the coefficient of `t^n` belongs to `R[c]` and has ambient weight at 
 theorem mem_range_weightReesAeval_iff
     (hc : ∀ i, c i ∈ weightFiltration R w (d i))
     (hg : ∀ i, weightedHomogeneousComponent w (d i) (c i) = g i)
-    (hJ : RingHom.ker (aeval g) = Ideal.span (Set.range r))
+    (hJ : RingHom.ker (aeval (R := R) g : MvPolynomial ι R →+* MvPolynomial σ R) =
+      Ideal.span (Set.range r))
     (hr : ∀ j, (r j).IsWeightedHomogeneous d (e j))
     (hQ : ∀ j, Q j ∈ weightFiltrationLT R d (e j))
     (hQc : ∀ j, aeval c (Q j) = aeval c (r j)) {f : (MvPolynomial σ R)[X]} :
@@ -163,7 +167,8 @@ algebra with the polynomial algebra having coefficients in `R[c]`. -/
 theorem range_weightReesAeval_eq_inf
     (hc : ∀ i, c i ∈ weightFiltration R w (d i))
     (hg : ∀ i, weightedHomogeneousComponent w (d i) (c i) = g i)
-    (hJ : RingHom.ker (aeval g) = Ideal.span (Set.range r))
+    (hJ : RingHom.ker (aeval (R := R) g : MvPolynomial ι R →+* MvPolynomial σ R) =
+      Ideal.span (Set.range r))
     (hr : ∀ j, (r j).IsWeightedHomogeneous d (e j))
     (hQ : ∀ j, Q j ∈ weightFiltrationLT R d (e j))
     (hQc : ∀ j, aeval c (Q j) = aeval c (r j)) :
@@ -190,7 +195,8 @@ theorem map_weightReesAlgebra_eq_range_weightReesAeval
     (hA : A = Algebra.adjoin R (Set.range c))
     (hc : ∀ i, c i ∈ TauCeti.MvPolynomial.weightFiltration R w (d i))
     (hg : ∀ i, weightedHomogeneousComponent w (d i) (c i) = g i)
-    (hJ : RingHom.ker (aeval g) = Ideal.span (Set.range r))
+    (hJ : RingHom.ker (aeval (R := R) g : MvPolynomial ι R →+* MvPolynomial σ R) =
+      Ideal.span (Set.range r))
     (hr : ∀ j, (r j).IsWeightedHomogeneous d (e j))
     (hQ : ∀ j, Q j ∈ TauCeti.MvPolynomial.weightFiltrationLT R d (e j))
     (hQc : ∀ j, aeval c (Q j) = aeval c (r j)) :
@@ -217,7 +223,8 @@ theorem weightReesAevalLift_surjective {σ ι J R : Type*} [CommRing R]
     (hcA : ∀ i, c i ∈ A) (hA : A ≤ Algebra.adjoin R (Set.range c))
     (hc : ∀ i, c i ∈ weightFiltration R w (d i))
     (hg : ∀ i, weightedHomogeneousComponent w (d i) (c i) = g i)
-    (hJ : RingHom.ker (aeval g) = Ideal.span (Set.range r))
+    (hJ : RingHom.ker (aeval (R := R) g : MvPolynomial ι R →+* MvPolynomial σ R) =
+      Ideal.span (Set.range r))
     (hr : ∀ j, (r j).IsWeightedHomogeneous d (e j))
     (hQ : ∀ j, Q j ∈ weightFiltrationLT R d (e j))
     (hQc : ∀ j, aeval c (Q j) = aeval c (r j)) :
@@ -251,7 +258,8 @@ theorem finiteType_weightReesAlgebra {σ ι J R : Type*} [CommRing R] [Finite ι
     (hA : A = Algebra.adjoin R (Set.range c))
     (hc : ∀ i, c i ∈ TauCeti.MvPolynomial.weightFiltration R w (d i))
     (hg : ∀ i, weightedHomogeneousComponent w (d i) (c i) = g i)
-    (hJ : RingHom.ker (aeval g) = Ideal.span (Set.range r))
+    (hJ : RingHom.ker (aeval (R := R) g : MvPolynomial ι R →+* MvPolynomial σ R) =
+      Ideal.span (Set.range r))
     (hr : ∀ j, (r j).IsWeightedHomogeneous d (e j))
     (hQ : ∀ j, Q j ∈ TauCeti.MvPolynomial.weightFiltrationLT R d (e j))
     (hQc : ∀ j, aeval c (Q j) = aeval c (r j)) :

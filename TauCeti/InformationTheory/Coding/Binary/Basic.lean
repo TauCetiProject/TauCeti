@@ -25,6 +25,13 @@ An even code is characterized by membership of the all-ones word in its dual. In
 a binary self-dual code is even and contains the all-ones word. These facts supply the elementary
 parity constraints used in the study of doubly-even self-dual codes.
 
+In a doubly-even code a quarter of the weight is a function of degree three modulo two: its second
+polarization is half the size of the intersection of two supports
+(`TauCeti.BinaryCode.IsDoublyEven.natCast_hammingNorm_add_div_four`), and its third polarization is
+the parity of the intersection of three supports, the dot product of the coordinatewise product
+of two words with the third
+(`TauCeti.BinaryCode.IsDoublyEven.mul_dotProduct_eq_sum_hammingNorm_div_four`).
+
 The conventions and weight-intersection argument follow Huffman and Pless,
 *Fundamentals of Error-Correcting Codes*, Chapters 1 and 9.
 -/
@@ -72,6 +79,24 @@ theorem dotProduct_self_eq_hammingNorm (x : ι → ZMod 2) :
 theorem dotProduct_one_eq_hammingNorm (x : ι → ZMod 2) :
     x ⬝ᵥ (1 : ι → ZMod 2) = (hammingNorm x : ZMod 2) := by
   simp [dotProduct_eq_card_support_inter, hammingNorm]
+
+/-- The dot product of the coordinatewise product of two binary words with the first of them is
+the dot product of the two words. -/
+@[simp]
+theorem mul_dotProduct_left (x y : ι → ZMod 2) : (x * y) ⬝ᵥ x = x ⬝ᵥ y :=
+  Finset.sum_congr rfl fun i _ ↦ (by decide : ∀ a b : ZMod 2, a * b * a = a * b) (x i) (y i)
+
+/-- The dot product of the coordinatewise product of two binary words with the second of them is
+the dot product of the two words. -/
+@[simp]
+theorem mul_dotProduct_right (x y : ι → ZMod 2) : (x * y) ⬝ᵥ y = x ⬝ᵥ y :=
+  Finset.sum_congr rfl fun i _ ↦ (by decide : ∀ a b : ZMod 2, a * b * b = a * b) (x i) (y i)
+
+/-- The dot product of the coordinatewise square of a binary word with a second word is the dot
+product of the two words. -/
+@[simp]
+theorem mul_self_dotProduct (x y : ι → ZMod 2) : (x * x) ⬝ᵥ y = x ⬝ᵥ y :=
+  Finset.sum_congr rfl fun i _ ↦ (by decide : ∀ a b : ZMod 2, a * a * b = a * b) (x i) (y i)
 
 /-- The coordinates of the `0`/`1` lift of a binary word sum to its weight. -/
 theorem sum_val_eq_hammingNorm (x : ι → ZMod 2) : ∑ i, (x i).val = hammingNorm x := by
@@ -170,6 +195,58 @@ theorem IsDoublyEven.isSelfOrthogonal (hC : IsDoublyEven C) : C.IsSelfOrthogonal
   have hy4 := hC y hy
   have hsum4 := hC (x + y) (C.add_mem hx hy)
   omega
+
+open Finset in
+/-- In a doubly even code the second polarization of a quarter of the weight, taken modulo two, is
+half the size of the intersection of the supports. -/
+theorem IsDoublyEven.natCast_hammingNorm_add_div_four (hC : IsDoublyEven C) {x y : ι → ZMod 2}
+    (hx : x ∈ C) (hy : y ∈ C) :
+    ((hammingNorm (x + y) / 4 : ℕ) : ZMod 2) = (hammingNorm x / 4 : ℕ) + (hammingNorm y / 4 : ℕ) +
+      (#{i | x i ≠ 0 ∧ y i ≠ 0} / 2 : ℕ) := by
+  have h := hammingNorm_add_add_two_mul_card_support_inter x y
+  have h₁ := isDoublyEven_iff.mp hC x hx
+  have h₂ := isDoublyEven_iff.mp hC y hy
+  have h₃ := isDoublyEven_iff.mp hC (x + y) (C.add_mem hx hy)
+  have key : hammingNorm (x + y) / 4 + #{i | x i ≠ 0 ∧ y i ≠ 0} / 2 =
+      hammingNorm x / 4 + hammingNorm y / 4 := by omega
+  have := congr(($key : ZMod 2))
+  push_cast at this
+  grind
+
+open Finset in
+/-- In a doubly even code the parity of the intersection of three supports is the third
+polarization of a quarter of the weight, so that a quarter of the weight is a function of degree
+three modulo two. -/
+theorem IsDoublyEven.mul_dotProduct_eq_sum_hammingNorm_div_four (hC : IsDoublyEven C)
+    {x y z : ι → ZMod 2} (hx : x ∈ C) (hy : y ∈ C) (hz : z ∈ C) :
+    (x * y) ⬝ᵥ z = (hammingNorm (x + y + z) / 4 : ℕ) + (hammingNorm (x + y) / 4 : ℕ) +
+      (hammingNorm (x + z) / 4 : ℕ) + (hammingNorm (y + z) / 4 : ℕ) + (hammingNorm x / 4 : ℕ) +
+      (hammingNorm y / 4 : ℕ) + (hammingNorm z / 4 : ℕ) := by
+  have h₁ := hC.natCast_hammingNorm_add_div_four (C.add_mem hx hy) hz
+  have h₂ := hC.natCast_hammingNorm_add_div_four hx hz
+  have h₃ := hC.natCast_hammingNorm_add_div_four hy hz
+  have heven {u : ι → ZMod 2} (hu : u ∈ C) : 2 ∣ #{i | u i ≠ 0 ∧ z i ≠ 0} := by
+    rw [← ZMod.natCast_eq_zero_iff, ← dotProduct_eq_card_support_inter]
+    exact Submodule.isSelfOrthogonal_iff.mp hC.isSelfOrthogonal u hu z hz
+  -- Coordinate by coordinate, `x + y` meets `z` where exactly one of `x` and `y` does.
+  have hcard : #{i | (x + y) i ≠ 0 ∧ z i ≠ 0} + 2 * #{i | (x * y) i ≠ 0 ∧ z i ≠ 0} =
+      #{i | x i ≠ 0 ∧ z i ≠ 0} + #{i | y i ≠ 0 ∧ z i ≠ 0} := by
+    simp only [card_filter, mul_sum, ← sum_add_distrib]
+    have h : ∀ a b c : ZMod 2, (if a + b ≠ 0 ∧ c ≠ 0 then 1 else 0) +
+        2 * (if a * b ≠ 0 ∧ c ≠ 0 then 1 else 0) =
+          (if a ≠ 0 ∧ c ≠ 0 then 1 else 0) + (if b ≠ 0 ∧ c ≠ 0 then 1 else 0 : ℕ) := by
+      decide
+    exact sum_congr rfl fun i _ ↦ h (x i) (y i) (z i)
+  have key : #{i | (x + y) i ≠ 0 ∧ z i ≠ 0} / 2 + #{i | (x * y) i ≠ 0 ∧ z i ≠ 0} =
+      #{i | x i ≠ 0 ∧ z i ≠ 0} / 2 + #{i | y i ≠ 0 ∧ z i ≠ 0} / 2 := by
+    have := heven (C.add_mem hx hy)
+    have := heven hx
+    have := heven hy
+    omega
+  have := congr(($key : ZMod 2))
+  push_cast at this
+  rw [dotProduct_eq_card_support_inter]
+  grind
 
 /-- A self-dual binary code contains the all-ones word. -/
 theorem one_mem_of_isSelfDual (hC : C.IsSelfDual) : (1 : ι → ZMod 2) ∈ C := by
