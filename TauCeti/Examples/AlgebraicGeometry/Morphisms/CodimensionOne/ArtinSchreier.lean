@@ -190,7 +190,7 @@ private theorem mul_eq_one_and_eval₂_eq_zero_awayPoly (hp : 2 ≤ p) :
   have h2 : y ^ (q + 2) * (u ^ (q + 2) + T * u ^ (q + 1) - T) = 0 := by
     linear_combination h1 + T * y * h1' - T * hh - hc
   have hy : IsUnit (y ^ (q + 2)) := (IsUnit.of_mul_eq_one u hyu).pow _
-  simp only [eval₂_sub, eval₂_add, eval₂_mul, eval₂_X_pow, eval₂_C]
+  simp only [eval₂_sub, eval₂_add, eval₂_mul, eval₂_X_pow, eval₂_C, hq]
   exact hy.mul_right_eq_zero.mp h2
 
 /-- The map `A[1 / t] → A[1 / t][y] / (y ^ p - y - 1 / t)` extends to `S[1 / t]`, sending `u` to
@@ -229,27 +229,14 @@ private theorem exists_ringEquiv_awayPoly (hp : 2 ≤ p) :
       e.toRingHom.comp (AdjoinRoot.of _) = Localization.awayMap (algebraMap A (Model t p)) t ∧
       algebraMap (Model t p) _ (AdjoinRoot.root _) * e (AdjoinRoot.root _) = 1 := by
   obtain ⟨hyu, hy⟩ := mul_eq_one_and_eval₂_eq_zero (t := t) hp
-  obtain ⟨hyu', hu'⟩ := mul_eq_one_and_eval₂_eq_zero_awayPoly (t := t) hp
+  obtain ⟨hyu', -⟩ := mul_eq_one_and_eval₂_eq_zero_awayPoly (t := t) hp
   obtain ⟨φ, hφi, hφu⟩ := exists_ringHom_away (t := t) hp
-  obtain ⟨q, rfl⟩ : ∃ q, p = q + 2 := ⟨p - 2, by omega⟩
-  have hq₁ : q + 2 - 1 = q + 1 := by omega
-  have hq₂ : q + 2 - 2 = q := by omega
-  set S := Model t (q + 2)
+  set S := Model t p
   set i := Localization.awayMap (algebraMap A S) t
-  set u := algebraMap S (Localization.Away (algebraMap A S t)) (AdjoinRoot.root _)
-  set y := u ^ (q + 2 - 2) * (u + i (algebraMap A _ t)) * i (IsLocalization.Away.invSelf t)
-  set y' := AdjoinRoot.root (awayPoly t (q + 2))
-  set T := i (algebraMap A (Localization.Away t) t)
-  set c := i (IsLocalization.Away.invSelf t)
-  set T' := algebraMap A (AdjoinRoot (awayPoly t (q + 2))) t
-  set c' := AdjoinRoot.of (awayPoly t (q + 2)) (IsLocalization.Away.invSelf t)
-  let ψ := AdjoinRoot.lift i y hy
+  let ψ := AdjoinRoot.lift i _ hy
   have hφi' (x : Localization.Away t) : φ (i x) = AdjoinRoot.of _ x := congr($hφi x)
-  have hT' : T' = AdjoinRoot.of _ (algebraMap A (Localization.Away t) t) :=
-    IsScalarTower.algebraMap_apply A (Localization.Away t) _ t
-  have hc : T * c = 1 := TauCeti.Localization.map_algebraMap_mul_map_invSelf t i
-  have hc' : T' * c' = 1 := hT' ▸ TauCeti.Localization.map_algebraMap_mul_map_invSelf t _
-  -- `ψ` and `φ` are inverse: they agree with the identity on `A[1 / t]` and on the roots.
+  -- `ψ` and `φ` are inverse: they agree with the identity on `A[1 / t]`, and on the roots, which
+  -- are sent to inverses of the other root.
   have h₁ : ψ.comp φ = RingHom.id _ := by
     refine IsLocalization.ringHom_ext (Submonoid.powers (algebraMap A S t)) ?_
     refine AdjoinRoot.ringHom_ext (RingHom.ext fun a ↦ ?_) ?_
@@ -257,26 +244,20 @@ private theorem exists_ringEquiv_awayPoly (hp : 2 ≤ p) :
         IsLocalization.map_eq (S := Localization.Away t) _ _
       simp only [RingHom.comp_apply, RingHom.id_apply]
       rw [← hia, hφi', AdjoinRoot.lift_of hy]
-    · simp only [RingHom.comp_apply, RingHom.id_apply]
-      rw [hφu, map_mul, map_sub, map_pow, map_one, AdjoinRoot.lift_root, hT', AdjoinRoot.lift_of hy,
-        show y ^ (q + 2 - 1) = y ^ (q + 1) from congrArg (y ^ ·) hq₁]
-      simp only [awayPoly, eval₂_sub, eval₂_X_pow, eval₂_X, eval₂_C] at hy
-      linear_combination (-(T * (y ^ (q + 1) - 1))) * hyu + u * (T * hy + hc)
+    · have h := map_mul_eq_one ψ hyu'
+      rw [AdjoinRoot.lift_root hy] at h
+      simp only [RingHom.comp_apply, RingHom.id_apply]
+      rw [hφu]
+      exact (left_inv_eq_right_inv hyu h).symm
   have h₂ : φ.comp ψ = RingHom.id _ := by
     refine AdjoinRoot.ringHom_ext ?_ ?_
     · rw [RingHom.comp_assoc, AdjoinRoot.lift_comp_of, hφi, RingHom.id_comp]
-    · have hg' : (T' * (y' ^ (q + 1) - 1)) ^ (q + 2) +
-          T' * (T' * (y' ^ (q + 1) - 1)) ^ (q + 1) - T' = 0 := by
-        simp only [eval₂_sub, eval₂_add, eval₂_mul, eval₂_X_pow, eval₂_C] at hu'
-        exact hu'
-      rw [RingHom.comp_apply, AdjoinRoot.lift_root, RingHom.id_apply]
-      simp only [y, map_mul, map_pow, map_add, hφu, hφi', ← hT']
-      rw [hq₂, hq₁]
-      rw [hq₁] at hyu'
-      linear_combination (-((T' * (y' ^ (q + 1) - 1)) ^ q * (T' * (y' ^ (q + 1) - 1) + T') * c')) *
-        hyu' + y' * (c' * hg' + hc')
+    · have h := map_mul_eq_one φ hyu
+      rw [hφu] at h
+      rw [RingHom.comp_apply, AdjoinRoot.lift_root hy, RingHom.id_apply]
+      exact (left_inv_eq_right_inv hyu' h).symm
   refine ⟨RingEquiv.ofRingHom ψ φ h₁ h₂, AdjoinRoot.lift_comp_of hy, ?_⟩
-  exact (congrArg (u * ·) (AdjoinRoot.lift_root hy)).trans hyu
+  exact (congrArg (_ * ·) (AdjoinRoot.lift_root hy)).trans hyu
 
 /-- In characteristic `p ≥ 2`, the restriction to `D(t)` of `Spec S → Spec A` is finite étale. -/
 private theorem isFinite_and_etale (hp : 2 ≤ p) (hchar : (p : A) = 0) :
