@@ -25,20 +25,19 @@ the quotient `G/N`, so the identification is `G`-equivariant.
 The proof applies the recognition criterion
 `CommHopfAlgCat.fppfHomogeneousQuotientIsoPointsSheaf`. The fibres of the orbit map on points
 with values in every `k`-algebra are the left cosets of `N`, by the definition of the
-scheme-theoretic stabilizer. The orbit map is flat and surjective by
-`TauCeti.SchemeAction.flat_orbitMap_of_transitive` and
-`TauCeti.SchemeAction.surjective_orbitMap_of_transitive`, and it is locally of finite
-presentation because `X` is noetherian; so it is an fppf cover and its map of sheaves of points
-is locally surjective. The isomorphism is constructed from the universal property of the
-quotient, not by upgrading a bijection on rational points.
+scheme-theoretic stabilizer. The orbit map is an fppf cover, so its map of sheaves of points is
+locally surjective (`TauCeti.SchemeAction.isLocallySurjective_pointsSheafFunctor_map_orbitMap`).
+The isomorphism is constructed from the universal property of the quotient, not by upgrading a
+bijection on rational points.
+
+The instances `LocallyOfFiniteType` and `CompactSpace` of `Spec H` are not found through
+`Scheme.asOver`, so they are supplied explicitly by `inferInstanceAs`.
 
 Neither `G` nor `N` need be reduced: no smoothness hypothesis on the stabilizer is needed.
 Smoothness of `X`, as for a homogeneous variety, in particular supplies its reducedness.
 
 ## Main declarations
 
-* `TauCeti.SchemeAction.isLocallySurjective_pointsSheafFunctor_map_orbitMap`: a transitive orbit
-  map onto a reduced finite-type scheme is locally surjective on fppf sheaves of points.
 * `TauCeti.SchemeAction.fppfHomogeneousQuotientStabilizerIso`: **`X` represents `G/N`**.
 * `TauCeti.SchemeAction.fppfHomogeneousQuotientStabilizerIso_hom`: it is the recognition
   isomorphism for the orbit map.
@@ -70,37 +69,6 @@ variable {k : Type u} [Field k] [IsAlgClosed k] (H : _root_.CommHopfAlgCat.{u} k
     ∃ g : 𝟙_ (Over (Spec (CommRingCat.of k))) ⟶
       (Spec (CommRingCat.of H)).asOver (Spec (CommRingCat.of k)), g • x = y)
 
-include htrans in
-/-- **Transitive orbit maps are fppf covers.** For a finite-type group acting transitively on the
-rational points of a reduced finite-type scheme over an algebraically closed field, every
-`A`-valued point of the scheme lifts along the orbit map after an fppf cover of `Spec A`. -/
-theorem isLocallySurjective_pointsSheafFunctor_map_orbitMap :
-    Sheaf.IsLocallySurjective ((CommAlgCat.pointsSheafFunctor k).map
-      (orbitMap ((Spec (CommRingCat.of H)).asOver (Spec (CommRingCat.of k))) x)) := by
-  -- `Spec H` is of finite type over `k`; the instance diamond of `specOverSpec` requires
-  -- `change` to reach the finite-type instance of `H`.
-  have : LocallyOfFiniteType ((Spec (CommRingCat.of H)).asOver (Spec (CommRingCat.of k))).hom := by
-    change LocallyOfFiniteType (Spec (CommRingCat.of H) ↘ Spec (CommRingCat.of k))
-    infer_instance
-  have : CompactSpace ((Spec (CommRingCat.of H)).asOver (Spec (CommRingCat.of k))).left :=
-    inferInstanceAs (CompactSpace (Spec (CommRingCat.of H)))
-  have := surjective_orbitMap_of_transitive _ x htrans
-  have : CompactSpace X.left :=
-    Function.Surjective.compactSpace
-      (orbitMap ((Spec (CommRingCat.of H)).asOver (Spec (CommRingCat.of k))) x).left.continuous
-      (orbitMap ((Spec (CommRingCat.of H)).asOver (Spec (CommRingCat.of k))) x).left.surjective
-  have := flat_orbitMap_of_transitive _ x htrans
-  have : IsLocallyNoetherian X.left := LocallyOfFiniteType.isLocallyNoetherian X.hom
-  -- Over the noetherian scheme `X`, finite type gives finite presentation.
-  have : LocallyOfFiniteType (orbitMap ((Spec (CommRingCat.of H)).asOver
-      (Spec (CommRingCat.of k))) x).left := by
-    have : LocallyOfFiniteType ((orbitMap ((Spec (CommRingCat.of H)).asOver
-        (Spec (CommRingCat.of k))) x).left ≫ X.hom) := by
-      rw [Over.w]
-      infer_instance
-    exact locallyOfFiniteType_of_comp _ X.hom
-  infer_instance
-
 /-- **Homogeneous orbit comparison.** For a finite-type group `G = Spec H` acting transitively on
 the rational points of a reduced finite-type scheme `X` over an algebraically closed field, the
 orbit map of a rational point `x` identifies the fppf homogeneous quotient `G/N` by the
@@ -111,7 +79,9 @@ noncomputable def fppfHomogeneousQuotientStabilizerIso :
   @_root_.CommHopfAlgCat.fppfHomogeneousQuotientIsoPointsSheaf _ _ H _ _
     (orbitMap ((Spec (CommRingCat.of H)).asOver (Spec (CommRingCat.of k))) x)
     (mapMulEquiv_mul_comp_orbitMap H x)
-    (isLocallySurjective_pointsSheafFunctor_map_orbitMap H x htrans)
+    (@isLocallySurjective_pointsSheafFunctor_map_orbitMap _ _ _ _ _ _ _
+      (inferInstanceAs (LocallyOfFiniteType (Spec (CommRingCat.of H) ↘ Spec (CommRingCat.of k))))
+      (inferInstanceAs (CompactSpace (Spec (CommRingCat.of H)))) _ x _ htrans)
     fun A g g' h ↦ (inv_mul_mem_quotientPointsSubgroup_stabilizerHopfIdeal_iff H x A g g').mpr h
 
 /-- The forward map of `fppfHomogeneousQuotientStabilizerIso` is that of the recognition
@@ -122,7 +92,10 @@ theorem fppfHomogeneousQuotientStabilizerIso_hom :
       (@_root_.CommHopfAlgCat.fppfHomogeneousQuotientIsoPointsSheaf _ _ H _ _
         (orbitMap ((Spec (CommRingCat.of H)).asOver (Spec (CommRingCat.of k))) x)
         (mapMulEquiv_mul_comp_orbitMap H x)
-        (isLocallySurjective_pointsSheafFunctor_map_orbitMap H x htrans)
+        (@isLocallySurjective_pointsSheafFunctor_map_orbitMap _ _ _ _ _ _ _
+          (inferInstanceAs
+            (LocallyOfFiniteType (Spec (CommRingCat.of H) ↘ Spec (CommRingCat.of k))))
+          (inferInstanceAs (CompactSpace (Spec (CommRingCat.of H)))) _ x _ htrans)
         fun A g g' h ↦
           (inv_mul_mem_quotientPointsSubgroup_stabilizerHopfIdeal_iff H x A g g').mpr h).hom :=
   (rfl)
@@ -134,7 +107,9 @@ theorem representedQuotientProjection_fppfHomogeneousQuotientStabilizerIso :
     _root_.CommHopfAlgCat.representedQuotientProjection H _
         (fppfHomogeneousQuotientStabilizerIso H x htrans) =
       orbitMap ((Spec (CommRingCat.of H)).asOver (Spec (CommRingCat.of k))) x := by
-  have := isLocallySurjective_pointsSheafFunctor_map_orbitMap H x htrans
+  have := @isLocallySurjective_pointsSheafFunctor_map_orbitMap _ _ _ _ _ _ _
+    (inferInstanceAs (LocallyOfFiniteType (Spec (CommRingCat.of H) ↘ Spec (CommRingCat.of k))))
+    (inferInstanceAs (CompactSpace (Spec (CommRingCat.of H)))) _ x _ htrans
   exact _root_.CommHopfAlgCat.representedQuotientProjection_fppfHomogeneousQuotientIsoPointsSheaf ..
 
 attribute [local instance] ModObj.regular in
