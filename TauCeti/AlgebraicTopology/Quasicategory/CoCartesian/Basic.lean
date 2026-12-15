@@ -189,12 +189,23 @@ instance comp {Z : SSet.{u}} (p : X ⟶ S) (r : S ⟶ Z) [CoCartesianFibration p
 end CoCartesianFibration
 
 /-- Reversing a Cartesian fibration gives a coCartesian fibration. -/
-lemma CartesianFibration.op {X S : SSet.{u}} (p : X ⟶ S) [CartesianFibration p] :
+instance CartesianFibration.op {X S : SSet.{u}} (p : X ⟶ S) [CartesianFibration p] :
     CoCartesianFibration (opFunctor.map p) where
   exists_isCoCartesian_lift {y t} e := by
     let e' : Edge (S.opObjEquiv t) (p.app _ (X.opObjEquiv y)) := Edge.opEquiv.symm e
     obtain ⟨x, f, hf, h⟩ := CartesianFibration.exists_isCartesian_lift (p := p) e'
     refine ⟨_, Edge.opEquiv f, (Edge.isCartesian_iff_isCoCartesian_opEquiv f p).1 hf, ?_⟩
+    refine (Edge.opEquiv_map_edge f p).symm.trans ?_
+    rw [Edge.opEquiv_edge, h]
+    exact Edge.opObjEquiv_symm_opEquiv_symm_edge e
+
+/-- Reversing a coCartesian fibration gives a Cartesian fibration. -/
+instance CoCartesianFibration.op {X S : SSet.{u}} (p : X ⟶ S) [CoCartesianFibration p] :
+    CartesianFibration (opFunctor.map p) where
+  exists_isCartesian_lift {y t} e := by
+    let e' : Edge (p.app _ (X.opObjEquiv y)) (S.opObjEquiv t) := Edge.opEquiv.symm e
+    obtain ⟨x, f, hf, h⟩ := CoCartesianFibration.exists_isCoCartesian_lift (p := p) e'
+    refine ⟨_, Edge.opEquiv f, (Edge.isCoCartesian_iff_isCartesian_opEquiv f p).1 hf, ?_⟩
     refine (Edge.opEquiv_map_edge f p).symm.trans ?_
     rw [Edge.opEquiv_edge, h]
     exact Edge.opObjEquiv_symm_opEquiv_symm_edge e

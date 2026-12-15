@@ -118,8 +118,7 @@ lemma isCartesian_map_iff_of_iso {X' S' : SSet.{u}} {p : X ⟶ S} {p' : X' ⟶ S
   refine ⟨IsCartesian.of_isPullback (IsPullback.of_horiz_isIso sq) (f := f), fun hf ↦ ?_⟩
   apply IsCartesian.of_isPullback (IsPullback.of_horiz_isIso sq.horiz_inv)
   apply hf.of_edge_eq
-  rw [map_edge, map_edge, ← ConcreteCategory.comp_apply, ← NatTrans.comp_app, Iso.hom_inv_id]
-  rfl
+  simp [map_edge]
 
 /-- If `f` is `p`-Cartesian and its image `p f` is `r`-Cartesian, then `f` is `p ≫ r`-Cartesian:
 the restriction map for `p ≫ r` is the restriction map for `p` followed by a base change of the
