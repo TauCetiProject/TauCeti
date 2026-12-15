@@ -181,7 +181,6 @@ theorem smeval_lagrangeBasis_sum_smul [DecidableEq K] (hp : IsCompleteSystem p)
   simp only [hp.smeval_sum_smul, Finset.sum_filter]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
   rw [Lagrange.eval_basis_id_of_mem (hs i), ite_smul, one_smul, zero_smul]
-  exact if_congr eq_comm rfl rfl
 
 /-- Grouping by equal coefficients gives the same idempotents in any two decompositions
 of the same element. -/
@@ -362,7 +361,6 @@ theorem spectralIdempotent_sum_smul (he : IsCompleteSystem e) (c : ι → K) (i 
   refine Finset.sum_congr rfl fun j _ ↦ ?_
   rw [Lagrange.eval_basis_id_of_mem (Finset.mem_image_of_mem c (Finset.mem_univ j)), ite_smul,
     one_smul, zero_smul]
-  exact if_congr eq_comm rfl rfl
 
 /-- When the coefficients are distinct, the spectral idempotents of a combination of a complete
 system are its members. -/
