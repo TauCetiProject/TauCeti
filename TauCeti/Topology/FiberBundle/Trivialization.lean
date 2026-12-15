@@ -87,6 +87,13 @@ open scoped Topology
 
 namespace Bundle.TotalSpace
 
+/-- A map into the total space over a given map to the base is a family in those fibres. -/
+theorem exists_section_eq_of_proj_eq {X B F : Type*} {E : B → Type*}
+    (f : X → B) (y : X → TotalSpace F E) (h : ∀ t, f t = (y t).proj) :
+    ∃ q : ∀ t, E (f t), (fun t ↦ TotalSpace.mk' F (f t) (q t)) = y := by
+  rw [funext h]
+  exact ⟨fun t ↦ (y t).snd, rfl⟩
+
 variable {B F : Type*} {E : B → Type*} [TopologicalSpace B] [TopologicalSpace F]
   [TopologicalSpace (TotalSpace F E)] [∀ x, TopologicalSpace (E x)] [FiberBundle F E]
 
