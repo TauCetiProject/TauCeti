@@ -9,7 +9,7 @@ public import Mathlib.CategoryTheory.Preadditive.Yoneda.Basic
 public import Mathlib.CategoryTheory.Shift.Basic
 public import TauCeti.Algebra.Category.Grp.Products
 
-import TauCeti.CategoryTheory.Preadditive.Yoneda.Adjunction
+import TauCeti.CategoryTheory.Adjunction.Additive
 
 /-!
 # Objects compact for coproducts
@@ -126,12 +126,21 @@ theorem preservesColimit_preadditiveCoyoneda_obj_iff {J : Type v}
   let hc := AddCommGrpCat.directSumCofanIsColimit (fun j ↦ F.obj (X j))
   have hdesc : hc.desc c = AddCommGrpCat.ofHom (coprodComparisonAddHom G X) := by
     rw [AddCommGrpCat.directSumCofanIsColimit_desc]
-    rfl
+    ext1
+    refine DirectSum.addHom_ext fun j g ↦ ?_
+    simp only [c, F, ConcreteCategory.hom_ofHom, DirectSum.toAddMonoid_of, Cofan.inj,
+      Cofan.mk_ι_app]
+    -- Mathlib has no simp lemma for the action of `preadditiveCoyoneda.obj (op G)` on maps; by
+    -- definition it sends `g` to `g ≫ Sigma.ι X j`, which is the summand formula.
+    exact (coprodComparisonAddHom_of G X j g).symm
   constructor
   · intro h
     have : PreservesColimit (Discrete.functor X) F := h
     let e := hc.coconePointUniqueUpToIso (isColimitOfHasCoproductOfPreservesColimit F X)
-    have he : e.hom = hc.desc c := rfl
+    have he : e.hom = hc.desc c :=
+      hc.hom_ext fun j ↦ by
+        -- Both sides are the inclusions of the mapped coproduct cocone, which are those of `c`.
+        rw [IsColimit.comp_coconePointUniqueUpToIso_hom, hc.fac]
     have hs : Function.Surjective e.hom := e.addCommGroupIsoToAddEquiv.surjective
     rw [he, hdesc] at hs
     exact hs
@@ -171,13 +180,20 @@ noncomputable def IsCompactForCoproducts.coprodComparisonAddEquiv {G : C}
   AddEquiv.ofBijective (coprodComparisonAddHom G X)
     ⟨coprodComparisonAddHom_injective G X, (isCompactForCoproducts_iff_surjective G).1 hG J X⟩
 
-/-- The compactness equivalence sends each summand to composition with its inclusion. -/
+/-- The compactness equivalence is the canonical direct-sum comparison. -/
 @[simp]
+theorem IsCompactForCoproducts.coprodComparisonAddEquiv_apply {G : C}
+    (hG : IsCompactForCoproducts G) {J : Type v} (X : J → C) [HasCoproduct X]
+    (a : ⨁ j, (G ⟶ X j)) :
+    hG.coprodComparisonAddEquiv X a = coprodComparisonAddHom G X a :=
+  (rfl)
+
+/-- The compactness equivalence sends each summand to composition with its inclusion. -/
 theorem IsCompactForCoproducts.coprodComparisonAddEquiv_of {G : C}
     (hG : IsCompactForCoproducts G) {J : Type v} [DecidableEq J] (X : J → C) [HasCoproduct X]
     (j : J) (g : G ⟶ X j) :
-    hG.coprodComparisonAddEquiv X (DirectSum.of (fun j ↦ G ⟶ X j) j g) = g ≫ Sigma.ι X j :=
-  coprodComparisonAddHom_of G X j g
+    hG.coprodComparisonAddEquiv X (DirectSum.of (fun j ↦ G ⟶ X j) j g) = g ≫ Sigma.ι X j := by
+  simp
 
 /-- The inverse compactness equivalence sends a map to its family of coproduct projections. -/
 @[simp]
@@ -245,7 +261,7 @@ variable {C : Type u} [Category.{v} C] [Preadditive C]
 theorem map_equivalence (hG : IsCompactForCoproducts G) (e : C ≌ D) [e.functor.Additive] :
     IsCompactForCoproducts (e.functor.obj G) := fun J ↦
   have := hG J
-  preservesColimitsOfShape_of_natIso (e.toAdjunction.compPreadditiveCoyonedaIso G)
+  preservesColimitsOfShape_of_natIso (e.toAdjunction.compPreadditiveCoyonedaObjIso G)
 
 /-- An additive shift of a compact object is compact. -/
 theorem shift {A : Type*} [AddGroup A] [HasShift C A] (hG : IsCompactForCoproducts G) (a : A)
