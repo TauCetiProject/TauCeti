@@ -27,19 +27,18 @@ unit vectors on the other coordinate lines and negates those on the `b`-th one.
 
 This file computes the Morse boundary of the moment function `f` on `ℝℙ² = ℙ ℝ (Fin 3 → ℝ)`,
 with minimum, saddle and maximum at coordinate points, with coefficients in this local system.
-For the component from `p` to `q = [e_b]` of index one less, we assume the pseudo-gradient
-commutes with `σ_b`. Thus the two trajectories are `y` and `σ_b y`
-(`exists_morseTrajectorySlice_eq_pair_projectiveMomentFunction_real`; this and the results below
-are in the namespace `TauCeti.IsAdaptedPseudoGradient`).
-The trajectory through `σ_b y` is the image of the one through `y`, and `σ_b` lifts to a map fixing
-the fibre over `p` and negating the fibre over `q`. So the two lifts from a point `e` over `p`
-end at antipodal points `m(e)` and `t m(e)` over `q`
-(`monodromy_trajectoryPathClass_smul`, which holds on any `ℙ(ℝⁿ⁺¹)` for a pseudo-gradient commuting
-with `σ_b`). With the signs of the two
+For the component from `p` to `q` of index one less, assume the pseudo-gradient commutes with
+the reflection `σ` negating the coordinate of either endpoint. Thus the two trajectories are `y`
+and `σ y` (`exists_morseTrajectorySlice_eq_pair_projectiveMomentFunction_real`; this and the results
+below are in the namespace `TauCeti.IsAdaptedPseudoGradient`).
+The trajectory through `σ y` is the image of the one through `y`. The lift of `σ` negates the
+fibre at one endpoint and fixes the other. Since transport commutes with the antipode, the two
+lifts from a point `e` over `p` end at antipodal points `m(e)` and `t m(e)` over `q`
+(`monodromy_trajectoryPathClass_smul`, which holds on any `ℙ(ℝⁿ⁺¹)`). With the signs of the two
 trajectories, read off the integral Morse boundary
 (`exists_twistedMorseBoundaryMap_single_projectiveMomentFunction_real`):
 
-* from the maximum to the saddle the signs agree, and the component of the boundary is
+* from the maximum to the saddle, assuming the saddle reflection, the signs agree and we get
   `e ↦ ±([m(e)] + [t m(e)])`, that is `±(1 + t)` after transport
   (`exists_twistedMorseBoundaryMap_single_of_eq_two_projectiveMomentFunction_real`);
 * from the saddle to the minimum the signs are opposite, and it is `e ↦ ±([m(e)] - [t m(e)])`,
@@ -52,8 +51,8 @@ swapped by `t`. With the integral boundary, where `t` acts trivially, the two co
 and `0` (`signedMorseBoundary_single_eq_two_or_eq_neg_two_projectiveMomentFunction_real`,
 `signedMorseBoundary_single_eq_zero_projectiveMomentFunction_real`).
 
-**The homology.** For `H₂` we use only the saddle reflection, for `H₀` only the minimum
-reflection, and for `H₁` both. Each fibre is free on a unit vector `e` and its antipode `t e`. The
+**The homology.** The saddle reflection suffices for all degrees. For `H₀` the minimum
+reflection also suffices. Each fibre is free on a unit vector `e` and its antipode `t e`. The
 kernel of `±(1 + t)` is spanned by `[e] - [t e]`, its image is the chains invariant under `t`,
 which are the kernel of `±(1 - t)`, and the image of `±(1 - t)` is the kernel of the augmentation
 summing the coefficients. So the Morse complex with coefficients in the double cover has homology
@@ -96,7 +95,7 @@ it is the class `(1 + t)e₂` of the example, with value `(1, 1)` on the two poi
 All in the namespace `TauCeti.IsAdaptedPseudoGradient`.
 
 * `monodromy_trajectoryPathClass_smul`: on `ℙ(ℝⁿ⁺¹)`, two trajectories from `[e_a]` to `[e_b]`
-  exchanged by the reflection `σ_b` lift to antipodal end points.
+  exchanged by either endpoint reflection lift to antipodal end points.
 * `exists_twistedMorseBoundaryMap_single_of_eq_two_projectiveMomentFunction_real`,
   `exists_twistedMorseBoundaryMap_single_of_eq_one_projectiveMomentFunction_real`:
   the Morse boundary of `ℝℙ²` with coefficients in its double cover is `±(1 + t)` from the
@@ -132,23 +131,21 @@ namespace IsAdaptedPseudoGradient
 
 open RealProjectiveSpace
 
-/-- **The reflected trajectory lifts to the negated lift.** Let `y` be a point of the middle-level
-slice of the trajectories from `[e_a]` to `[e_b]`, `a ≠ b`, of a pseudo-gradient on `ℙ(ℝⁿ⁺¹)`
-commuting with the reflection `σ_b` negating the `b`-th coordinate, and suppose `σ_b y` is in the
-slice too. The trajectory through `σ_b y` is the image under `σ_b` of the trajectory through `y`,
-and `σ_b` lifts to the sphere, fixing the fibre over `[e_a]` and negating the fibre over `[e_b]`. So
-lifting the two trajectories from the same point of the fibre over `[e_a]` ends at antipodal points
-over `[e_b]`. -/
+/-- **Reflected trajectories lift to antipodal endpoints.** Suppose a pseudo-gradient on
+`ℙ(ℝⁿ⁺¹)` commutes with the reflection negating the coordinate of either endpoint of a trajectory
+from `[e_a]` to `[e_b]`, `a ≠ b`. The reflection lifts to the sphere, fixing one endpoint fibre
+and negating the other. Thus the original and reflected trajectories lifted from the same point
+over `[e_a]` end at antipodal points over `[e_b]`. -/
 theorem monodromy_trajectoryPathClass_smul {n : ℕ} {f : ℙ ℝ (Fin (n + 1) → ℝ) → ℝ}
     {X : (x : ℙ ℝ (Fin (n + 1) → ℝ)) → TangentSpace 𝓘(ℝ, Fin n → ℝ) x}
-    (hX : IsAdaptedPseudoGradient f X) {a b : Fin (n + 1)} (hab : a ≠ b)
-    (hXb : ∀ x, mfderiv 𝓘(ℝ, Fin n → ℝ) 𝓘(ℝ, Fin n → ℝ)
-      ((Pi.mulSingle b (-1) : Fin (n + 1) → ℤˣ) • ·) x (X x) =
-        X ((Pi.mulSingle b (-1) : Fin (n + 1) → ℤˣ) • x))
+    (hX : IsAdaptedPseudoGradient f X) {a b c : Fin (n + 1)} (hab : a ≠ b) (hcab : c = a ∨ c = b)
+    (hXc : ∀ x, mfderiv 𝓘(ℝ, Fin n → ℝ) 𝓘(ℝ, Fin n → ℝ)
+      ((Pi.mulSingle c (-1) : Fin (n + 1) → ℤˣ) • ·) x (X x) =
+        X ((Pi.mulSingle c (-1) : Fin (n + 1) → ℤˣ) • x))
     (y : hX.morseTrajectorySlice
       (Projectivization.mk ℝ (Pi.single a 1 : Fin (n + 1) → ℝ) (by simp))
       (Projectivization.mk ℝ (Pi.single b 1 : Fin (n + 1) → ℝ) (by simp)))
-    (hy : (Pi.mulSingle b (-1) : Fin (n + 1) → ℤˣ) • (y : ℙ ℝ (Fin (n + 1) → ℝ)) ∈
+    (hy : (Pi.mulSingle c (-1) : Fin (n + 1) → ℤˣ) • (y : ℙ ℝ (Fin (n + 1) → ℝ)) ∈
       hX.morseTrajectorySlice (Projectivization.mk ℝ (Pi.single a 1 : Fin (n + 1) → ℝ) (by simp))
         (Projectivization.mk ℝ (Pi.single b 1 : Fin (n + 1) → ℝ) (by simp)))
     (e : sphereProjectivizationCover n ⁻¹'
@@ -158,55 +155,61 @@ theorem monodromy_trajectoryPathClass_smul {n : ℕ} {f : ℙ ℝ (Fin (n + 1) �
       fiberNeg ((isCoveringMap_sphereProjectivizationCover n).monodromy
         (hX.trajectoryPathClass y) e) := by
   set hc := isCoveringMap_sphereProjectivizationCover n
-  set ε : Fin (n + 1) → ℤˣ := Pi.mulSingle b (-1)
+  set ε : Fin (n + 1) → ℤˣ := Pi.mulSingle c (-1)
   set σ : ℙ ℝ (Fin (n + 1) → ℝ) ≃ₘ^∞⟮𝓘(ℝ, Fin n → ℝ), 𝓘(ℝ, Fin n → ℝ)⟯ ℙ ℝ (Fin (n + 1) → ℝ) :=
     Diffeomorph.constSmul 𝓘(ℝ, Fin n → ℝ) ∞ ε
   set σc : C(ℙ ℝ (Fin (n + 1) → ℝ), ℙ ℝ (Fin (n + 1) → ℝ)) := ⟨σ, σ.continuous⟩
   have hσX (z : ℙ ℝ (Fin (n + 1) → ℝ)) :
       mfderiv 𝓘(ℝ, Fin n → ℝ) 𝓘(ℝ, Fin n → ℝ) σ z (X z) = X (σ z) := by
     rw [Diffeomorph.coe_constSmul]
-    exact hXb z
-  have hσc (c : Fin (n + 1)) :
-      σc (Projectivization.mk ℝ (Pi.single c 1 : Fin (n + 1) → ℝ) (by simp)) =
-        Projectivization.mk ℝ (Pi.single c 1 : Fin (n + 1) → ℝ) (by simp) := by
+    exact hXc z
+  have hσc (d : Fin (n + 1)) :
+      σc (Projectivization.mk ℝ (Pi.single d 1 : Fin (n + 1) → ℝ) (by simp)) =
+        Projectivization.mk ℝ (Pi.single d 1 : Fin (n + 1) → ℝ) (by simp) := by
     rw [ContinuousMap.coe_mk, Diffeomorph.constSmul_apply, signs_smul_mk_single]
-  -- `σ_b` lifts to the sphere reflection and conjugates the flow to itself.
-  have hgf : sphereProjectivizationCover n ∘ sphereReflection b =
+  -- `σ_c` lifts to the sphere reflection and conjugates the flow to itself.
+  have hgf : sphereProjectivizationCover n ∘ sphereReflection c =
       σc ∘ sphereProjectivizationCover n := by
     funext v
     simp only [Function.comp_apply, σc, σ, ContinuousMap.coe_mk, Diffeomorph.constSmul_apply]
-    exact sphereProjectivizationCover_sphereReflection b v
+    exact sphereProjectivizationCover_sphereReflection c v
   have hφψ (t : ℝ) (z : ℙ ℝ (Fin (n + 1) → ℝ)) : σc (hX.flow t z) = hX.flow t (σc z) :=
     (flow_apply_diffeomorph hX hX hσX t z).symm
-  -- The trajectory through `σ_b y` traces the image of the path of the trajectory through `y`
-  -- (`Flow.connectingPath_map`), so monodromy along it is the sphere reflection of monodromy
-  -- along `y` (`IsCoveringMap.coe_monodromy_map`). The end points are generalized so that the
-  -- identifications `σ_b [e_a] = [e_a]`, `σ_b [e_b] = [e_b]` and `σ_b y = ε • y` can be
-  -- substituted.
-  have key {x' y' z : ℙ ℝ (Fin (n + 1) → ℝ)}
+  -- Compare transport from an arbitrary lift `v` with transport from its reflection.
+  have key (v : sphereProjectivizationCover n ⁻¹'
+      {Projectivization.mk ℝ (Pi.single a 1 : Fin (n + 1) → ℝ) (by simp)})
+      {x' y' z : ℙ ℝ (Fin (n + 1) → ℝ)}
       (hx : σc (Projectivization.mk ℝ (Pi.single a 1 : Fin (n + 1) → ℝ) (by simp)) = x')
       (hy' : σc (Projectivization.mk ℝ (Pi.single b 1 : Fin (n + 1) → ℝ) (by simp)) = y')
       (hz : σc y = z) (hu : z ∈ hX.flow.unstableSet x') (hs : z ∈ hX.flow.stableSet y')
-      (e' : sphereProjectivizationCover n ⁻¹' {x'}) (he : sphereReflection b e = e') :
+      (e' : sphereProjectivizationCover n ⁻¹' {x'}) (he : sphereReflection c v = e') :
       (hc.monodromy (.mk (Flow.connectingPath hu hs)) e' :
           sphere (0 : EuclideanSpace ℝ (Fin (n + 1))) 1) =
-        sphereReflection b (hc.monodromy (hX.trajectoryPathClass y) e) := by
+        sphereReflection c (hc.monodromy (hX.trajectoryPathClass y) v) := by
     subst hx hy' hz
     rw [← Flow.connectingPath_map σc.continuous hφψ
         (hX.mem_morseTrajectorySlice.1 y.property).1 (hX.mem_morseTrajectorySlice.1 y.property).2.1,
       Path.Homotopic.Quotient.mk_map, trajectoryPathClass_def]
-    exact hc.coe_monodromy_map hc hgf _ e e' he
+    exact hc.coe_monodromy_map hc hgf _ v e' he
+  have hσy : σc y = ε • (y : ℙ ℝ (Fin (n + 1) → ℝ)) := by
+    rw [ContinuousMap.coe_mk, Diffeomorph.constSmul_apply]
   refine Subtype.ext ?_
-  rw [trajectoryPathClass_def (y := ⟨_, hy⟩),
-    key (hσc a) (hσc b) (by rw [ContinuousMap.coe_mk, Diffeomorph.constSmul_apply]) _ _ e
-      (sphereReflection_eq_self_of_ne hab e.property), coe_fiberNeg]
-  exact sphereReflection_eq_neg (hc.monodromy (hX.trajectoryPathClass y) e).property
+  rw [trajectoryPathClass_def (y := ⟨_, hy⟩), coe_fiberNeg]
+  rcases hcab with h | h <;> subst c
+  · -- Reflect the lift from the antipode of `e` to start at `e`.
+    rw [key (fiberNeg e) (hσc a) (hσc b) hσy _ _ e
+        (by rw [sphereReflection_eq_neg (fiberNeg e).property, coe_fiberNeg, neg_neg]),
+      sphereReflection_eq_self_of_ne hab.symm
+        (hc.monodromy (hX.trajectoryPathClass y) (fiberNeg e)).property,
+      monodromy_fiberNeg, coe_fiberNeg]
+  · rw [key e (hσc a) (hσc b) hσy _ _ e (sphereReflection_eq_self_of_ne hab e.property)]
+    exact sphereReflection_eq_neg (hc.monodromy (hX.trajectoryPathClass y) e).property
 
 variable {w : Fin 3 → ℝ} {X : (x : ℙ ℝ (Fin 3 → ℝ)) → TangentSpace 𝓘(ℝ, Fin 2 → ℝ) x}
   (hX : IsAdaptedPseudoGradient (projectiveMomentFunction ℝ w) X)
 
 /-- **Each component of the Morse boundary of `ℝℙ²` with coefficients in its double cover.**
-Suppose the pseudo-gradient commutes with the reflection `σ` negating the coordinate of `q`.
+Suppose the pseudo-gradient commutes with the reflection `σ` at `p` or `q`.
 Between critical points `p`, `q` of the moment function whose indices differ by one, the two
 trajectories are then `y` and `σ y`. Transport along `y` in the permutation local system
 of the double cover `S² → ℝℙ²` sends a point `e` of the fibre
@@ -218,11 +221,12 @@ theorem exists_twistedMorseBoundaryMap_single_projectiveMomentFunction_real
     (hf : IsMorse 𝓘(ℝ, Fin 2 → ℝ) (projectiveMomentFunction ℝ w))
     (𝔬 : MorseOrientation (projectiveMomentFunction ℝ w) X) (R : Type*) [Ring R]
     {p q : criticalPoints 𝓘(ℝ, Fin 2 → ℝ) (projectiveMomentFunction ℝ w)}
-    (hXq : ∀ b : Fin 3,
+    (hXpq : ∀ a b : Fin 3,
+      Projectivization.mk ℝ (Pi.single a 1 : Fin 3 → ℝ) (Pi.single_ne_zero_iff.2 one_ne_zero) = p →
       Projectivization.mk ℝ (Pi.single b 1 : Fin 3 → ℝ) (Pi.single_ne_zero_iff.2 one_ne_zero) = q →
-      ∀ x, mfderiv 𝓘(ℝ, Fin 2 → ℝ) 𝓘(ℝ, Fin 2 → ℝ)
-        ((Pi.mulSingle b (-1) : Fin 3 → ℤˣ) • ·) x (X x) =
-          X ((Pi.mulSingle b (-1) : Fin 3 → ℤˣ) • x))
+      ∃ c : Fin 3, (c = a ∨ c = b) ∧ ∀ x, mfderiv 𝓘(ℝ, Fin 2 → ℝ) 𝓘(ℝ, Fin 2 → ℝ)
+        ((Pi.mulSingle c (-1) : Fin 3 → ℤˣ) • ·) x (X x) =
+          X ((Pi.mulSingle c (-1) : Fin 3 → ℤˣ) • x))
     (hpq : manifoldMorseIndex 𝓘(ℝ, Fin 2 → ℝ) (projectiveMomentFunction ℝ w) p =
       manifoldMorseIndex 𝓘(ℝ, Fin 2 → ℝ) (projectiveMomentFunction ℝ w) q + 1) :
     ∃ (y : hX.morseTrajectorySlice p q) (s s' : ℤ),
@@ -245,11 +249,12 @@ theorem exists_twistedMorseBoundaryMap_single_projectiveMomentFunction_real
   have hab : a ≠ b := by
     rintro rfl
     simp at hpq
-  have hXb := hXq b rfl
+  obtain ⟨c, hcab, hXc⟩ := hXpq a b rfl rfl
   obtain ⟨y, hslice, hne⟩ := exists_morseTrajectorySlice_eq_pair_projectiveMomentFunction_real hX
-    hXb hw (mem_criticalPoints_iff_mfderiv_eq_zero.1 hp) hpq
+    hXc hw (by rcases hcab with h | h <;> simp [h])
+    (mem_criticalPoints_iff_mfderiv_eq_zero.1 hp) (mem_criticalPoints_iff_mfderiv_eq_zero.1 hq) hpq
   have hy : y ∈ hX.morseTrajectorySlice _ _ := hslice ▸ mem_insert _ _
-  have hσy : (Pi.mulSingle b (-1) : Fin 3 → ℤˣ) • y ∈ hX.morseTrajectorySlice _ _ :=
+  have hσy : (Pi.mulSingle c (-1) : Fin 3 → ℤˣ) • y ∈ hX.morseTrajectorySlice _ _ :=
     hslice ▸ mem_insert_of_mem _ (mem_singleton _)
   have hsign {z : ℙ ℝ (Fin 3 → ℝ)} (hz : z ∈ hX.morseTrajectorySlice _ _) :
       hX.trajectorySign (𝔬.chart _) (𝔬.chart _) (𝔬.orientation _) (𝔬.orientation _) hpq z = 1 ∨
@@ -260,13 +265,13 @@ theorem exists_twistedMorseBoundaryMap_single_projectiveMomentFunction_real
       ⟨(hX.mem_morseTrajectorySlice.1 hz).1, (hX.mem_morseTrajectorySlice.1 hz).2.1⟩
   refine ⟨⟨y, hy⟩, hX.trajectorySign (𝔬.chart _) (𝔬.chart _) (𝔬.orientation _) (𝔬.orientation _)
     hpq y, hX.trajectorySign (𝔬.chart _) (𝔬.chart _) (𝔬.orientation _) (𝔬.orientation _) hpq
-    ((Pi.mulSingle b (-1) : Fin 3 → ℤˣ) • y), ?_, hsign hy, hsign hσy, fun e r ↦ ?_⟩
+    ((Pi.mulSingle c (-1) : Fin 3 → ℤˣ) • y), ?_, hsign hy, hsign hσy, fun e r ↦ ?_⟩
   · rw [signedMorseBoundaryCoeff_of_morseIndex_eq_add_one hpq, signedTrajectoryCount_def, hslice,
       finsum_mem_pair hne.symm]
   · refine (twistedMorseBoundaryMap_apply_eq_add_of_eq_pair hpq hslice hne.symm _).trans ?_
     rw [IsCoveringMap.permutationLocalSystem_transport_single,
       IsCoveringMap.permutationLocalSystem_transport_single,
-      ← monodromy_trajectoryPathClass_smul hX hab hXb ⟨y, hy⟩ hσy e]
+      ← monodromy_trajectoryPathClass_smul hX hab hcab hXc ⟨y, hy⟩ hσy e]
     -- The two sides now differ only by the projections `↑⟨y, hy⟩ = y` and
     -- `↑⟨Projectivization.mk ℝ (Pi.single a 1) _, hp⟩ = Projectivization.mk ℝ (Pi.single a 1) _`
     -- (and the same at `b`) in the indices of the trajectory slices.
@@ -277,11 +282,18 @@ variable (hX₁ : ∀ b : Fin 3, manifoldMorseIndex 𝓘(ℝ, Fin 2 → ℝ) (pr
         (Pi.single_ne_zero_iff.2 one_ne_zero)) = 1 →
     ∀ x, mfderiv 𝓘(ℝ, Fin 2 → ℝ) 𝓘(ℝ, Fin 2 → ℝ)
       ((Pi.mulSingle b (-1) : Fin 3 → ℤˣ) • ·) x (X x) = X ((Pi.mulSingle b (-1) : Fin 3 → ℤˣ) • x))
-  (hX₀ : ∀ b : Fin 3, manifoldMorseIndex 𝓘(ℝ, Fin 2 → ℝ) (projectiveMomentFunction ℝ w)
+  (hX₀₁ : (∀ b : Fin 3, manifoldMorseIndex 𝓘(ℝ, Fin 2 → ℝ) (projectiveMomentFunction ℝ w)
       (Projectivization.mk ℝ (Pi.single b 1 : Fin 3 → ℝ)
         (Pi.single_ne_zero_iff.2 one_ne_zero)) = 0 →
     ∀ x, mfderiv 𝓘(ℝ, Fin 2 → ℝ) 𝓘(ℝ, Fin 2 → ℝ)
-      ((Pi.mulSingle b (-1) : Fin 3 → ℤˣ) • ·) x (X x) = X ((Pi.mulSingle b (-1) : Fin 3 → ℤˣ) • x))
+      ((Pi.mulSingle b (-1) : Fin 3 → ℤˣ) • ·) x (X x) =
+        X ((Pi.mulSingle b (-1) : Fin 3 → ℤˣ) • x)) ∨
+    (∀ b : Fin 3, manifoldMorseIndex 𝓘(ℝ, Fin 2 → ℝ) (projectiveMomentFunction ℝ w)
+      (Projectivization.mk ℝ (Pi.single b 1 : Fin 3 → ℝ)
+        (Pi.single_ne_zero_iff.2 one_ne_zero)) = 1 →
+    ∀ x, mfderiv 𝓘(ℝ, Fin 2 → ℝ) 𝓘(ℝ, Fin 2 → ℝ)
+      ((Pi.mulSingle b (-1) : Fin 3 → ℤˣ) • ·) x (X x) =
+        X ((Pi.mulSingle b (-1) : Fin 3 → ℤˣ) • x)))
 
 include hX₁ in
 /-- **The differential from the maximum of `ℝℙ²` with coefficients in its double cover is
@@ -306,15 +318,16 @@ theorem exists_twistedMorseBoundaryMap_single_of_eq_two_projectiveMomentFunction
             (hX.trajectoryPathClass y) e)) r) := by
   obtain ⟨y, s, s', hcoeff, hs, hs', h⟩ :=
     exists_twistedMorseBoundaryMap_single_projectiveMomentFunction_real hX
-      hf 𝔬 R (p := p) (q := q) (fun b hb ↦ hX₁ b (by rwa [hb])) (by omega)
+      hf 𝔬 R (p := p) (q := q) (fun _ b _ hb ↦ ⟨b, Or.inr rfl, hX₁ b (by rwa [hb])⟩)
+        (by omega)
   have h2 := signedMorseBoundaryCoeff_eq_two_or_eq_neg_two_projectiveMomentFunction_real hX
     hX₁ hf 𝔬 hp hq
   have hss : s' = s := by omega
   exact ⟨y, s, hs, fun e r ↦ by rw [h, hss, smul_add]⟩
 
-include hX₀ in
+include hX₀₁ in
 /-- **The differential from the saddle of `ℝℙ²` with coefficients in its double cover is
-`±(1 - t)`.** Suppose the field commutes with the minimum reflection.
+`±(1 - t)`.** Suppose the field commutes with the minimum or saddle reflection.
 The two trajectories from the saddle `p` to the minimum `q` carry opposite signs, so
 the component of the Morse boundary with coefficients in the permutation local system of
 `S² → ℝℙ²` sends the basis vector `[e]` of a point `e` of the fibre over `p` to
@@ -337,7 +350,11 @@ theorem exists_twistedMorseBoundaryMap_single_of_eq_one_projectiveMomentFunction
   have hw := isMorse_projectiveMomentFunction_iff.1 hf
   obtain ⟨y, s, s', hcoeff, hs, -, h⟩ :=
     exists_twistedMorseBoundaryMap_single_projectiveMomentFunction_real hX
-      hf 𝔬 R (p := p) (q := q) (fun b hb ↦ hX₀ b (by rwa [hb])) (by omega)
+      hf 𝔬 R (p := p) (q := q) (by
+        intro a b ha hb
+        rcases hX₀₁ with h | h
+        · exact ⟨b, Or.inr rfl, h b (by rwa [hb])⟩
+        · exact ⟨a, Or.inl rfl, h a (by rwa [ha])⟩) (by omega)
   have h0 := IsMorseSmale.signedMorseBoundaryCoeff_eq_zero_of_unique_index_zero
     (hX.isMorseSmale_projectiveMomentFunction_real hw) hf 𝔬
     (fun z hz hz0 ↦ subsingleton_setOf_manifoldMorseIndex_projectiveMomentFunction_real hw 0
@@ -365,10 +382,10 @@ variable (hf : IsMorse 𝓘(ℝ, Fin 2 → ℝ) (projectiveMomentFunction ℝ w)
       (Fin (manifoldMorseIndex 𝓘(ℝ, Fin 2 → ℝ) (-projectiveMomentFunction ℝ w) p)))
   (S : Type) [CommRing S]
 
-include hX₀ in
+include hX₀₁ in
 /-- **The differential from the maximum of `-f` on `ℝℙ²`, twisted by the orientation system, is
 `±(1 - t)`.** Let `p`, `q` be the saddle and minimum of the moment function `f`, so that `q`
-is the maximum of `-f`. Suppose the field commutes with the reflection at `q`. Read the
+is the maximum of `-f`. Suppose the field commutes with the reflection at `p` or `q`. Read the
 fibres of `L^∨ ⊗ o(Tℝℙ²)`, for `L` the permutation local system of the double cover `S² → ℝℙ²`,
 as those of `L^∨` through the orientations of `p` and `q` given by `𝔬` and `o'`. Then the
 component from `q` to `p` of the Morse boundary of `-f` with these coefficients sends a form `φ`
@@ -416,7 +433,7 @@ theorem exists_eval_twistedMorseBoundaryMap_neg_dual_of_eq_one_projectiveMomentF
                   (Set.equivOfEq criticalPoints_neg q).property)
                 (𝔬.orientation (Set.equivOfEq criticalPoints_neg q)) (o' q)) c)) := by
   obtain ⟨y, s, hs, h⟩ :=
-    exists_twistedMorseBoundaryMap_single_of_eq_one_projectiveMomentFunction_real hX hX₀ hf 𝔬 S
+    exists_twistedMorseBoundaryMap_single_of_eq_one_projectiveMomentFunction_real hX hX₀₁ hf 𝔬 S
       (p := Set.equivOfEq criticalPoints_neg p) (q := Set.equivOfEq criticalPoints_neg q) hp hq
   refine ⟨y, (-1) ^ manifoldMorseIndex 𝓘(ℝ, Fin 2 → ℝ) (projectiveMomentFunction ℝ w) p * s, ?_,
     fun c e r ↦ ?_⟩
@@ -487,10 +504,10 @@ theorem exists_eval_twistedMorseBoundaryMap_neg_dual_of_eq_two_projectiveMomentF
     exact (eval_zsmul_dualMap_of_eq_zsmul _ _ _ _ (h e r)).trans
       (congrArg _ (map_add _ _ _))
 
-include hX₀ in
+include hX₀₁ in
 /-- **The forms killed by the twisted differential from the maximum of `-f`.** With `p`, `q` the
 saddle and the minimum of the moment function `f`, suppose the field commutes with the reflection
-at `q`. The component from `q` to `p` of the Morse
+at `p` or `q`. The component from `q` to `p` of the Morse
 boundary of `-f` with coefficients in `L^∨ ⊗ o(Tℝℙ²)`, read through the orientations given by `𝔬`
 and `o'`, vanishes on a chain `c` exactly when the form read off `c` takes the same value on the
 basis vectors of the two unit vectors `x` and `t x` of each line. -/
@@ -529,7 +546,7 @@ theorem twistedMorseBoundaryMap_neg_dual_eq_zero_iff_projectiveMomentFunction_re
                 (𝔬.orientation (Set.equivOfEq criticalPoints_neg q)) (o' q)) c) := by
   obtain ⟨y, s, hs, h⟩ :=
     exists_eval_twistedMorseBoundaryMap_neg_dual_of_eq_one_projectiveMomentFunction_real
-      hX hX₀ hf 𝔬 o' S hp hq
+      hX hX₀₁ hf 𝔬 o' S hp hq
   have hs' : IsUnit s := by rcases hs with rfl | rfl <;> simp
   constructor
   · intro h0 x r
@@ -548,9 +565,9 @@ theorem twistedMorseBoundaryMap_neg_dual_eq_zero_iff_projectiveMomentFunction_re
     rw [hinv, sub_self, smul_zero]
     exact (map_zero (Module.Dual.eval S _ (Finsupp.single e r))).symm
 
-include hX₀ in
+include hX₀₁ in
 /-- **The class `(1 + t)e₂` of the twisted complex.** With `p`, `q` the saddle and the minimum of
-the moment function `f`, suppose the field commutes with the reflection at `q`.
+the moment function `f`, suppose the field commutes with the reflection at `p` or `q`.
 The twisted differential of `-f` from `q` to `p`, with coefficients in
 `L^∨ ⊗ o(Tℝℙ²)` read through the orientations given by `𝔬` and `o'`, vanishes on the form summing
 the coefficients, which takes the value `1` at both unit vectors over `q`. -/
@@ -579,7 +596,7 @@ theorem twistedMorseBoundaryMap_neg_dual_linearCombination_eq_zero_projectiveMom
             (Finsupp.linearCombination S fun _ : sphereProjectivizationCover 2 ⁻¹'
               {(Set.equivOfEq criticalPoints_neg q : ℙ ℝ (Fin 3 → ℝ))} ↦ (1 : S)))) = 0 := by
   refine (twistedMorseBoundaryMap_neg_dual_eq_zero_iff_projectiveMomentFunction_real
-    hX hX₀ hf 𝔬 o' S hp hq _).2 fun x r ↦ ?_
+    hX hX₀₁ hf 𝔬 o' S hp hq _).2 fun x r ↦ ?_
   -- The fibres of the dual system are the dual modules only after unfolding the permutation
   -- system, so the value of the form on basis vectors is computed for an abstract free module and
   -- the steps are chained by `Eq.trans` rather than rewritten.
@@ -663,8 +680,8 @@ private theorem exists_twistedMorseBoundaryMap_eq_add_of_eq_two
       IsCoveringMap.permutationLocalSystemObjEquiv_apply, one_mul]
     exact h e r
 
-include hX₀ hf in
-/-- Assume the field commutes with the minimum reflection.
+include hX₀₁ hf in
+/-- Assume the field commutes with the minimum or saddle reflection.
 From the saddle to the minimum, the component of the Morse boundary with coefficients in the
 double cover sends a chain `v` on the fibre over the saddle to `±c ([m(e)] - [t m(e)])`, for any
 point `e` of that fibre, where `c = v(e) - v(t e)` and `m` is a map of the fibres. -/
@@ -685,7 +702,7 @@ private theorem exists_twistedMorseBoundaryMap_eq_sub_of_eq_one
           s • (Finsupp.single (μ e) (c e - c (fiberNeg e)) -
             Finsupp.single (fiberNeg (μ e)) (c e - c (fiberNeg e))) := by
   obtain ⟨y, s, hs, h⟩ :=
-    exists_twistedMorseBoundaryMap_single_of_eq_one_projectiveMomentFunction_real hX hX₀ hf 𝔬 R
+    exists_twistedMorseBoundaryMap_single_of_eq_one_projectiveMomentFunction_real hX hX₀₁ hf 𝔬 R
       hp hq
   set T := (isCoveringMap_sphereProjectivizationCover 2).permutationLocalSystemObjEquiv R
   refine ⟨(isCoveringMap_sphereProjectivizationCover 2).monodromy (hX.trajectoryPathClass y), s, hs,
@@ -770,9 +787,9 @@ theorem nonempty_linearEquiv_homology_neg_two_twistedMorseComplex_sphereProjecti
       simp [fiberNeg_ne e, ne_fiberNeg e]
     · simp [ne_fiberNeg e]
 
-include hX₁ hX₀ in
+include hX₁ in
 /-- **The Morse homology of `ℝℙ²` with coefficients in its double cover vanishes in degree `1`.**
-Suppose the adapted pseudo-gradient commutes with both the minimum and saddle reflections.
+Suppose the adapted pseudo-gradient commutes with the saddle reflection.
 The Morse complex with coefficients in the permutation local system of the
 double cover `S² → ℝℙ²` has no homology in cohomological degree `-1`, over any ring `R`: the
 image `±(1 + t)` of the differential out of the maximum is the kernel of the differential
@@ -795,7 +812,8 @@ theorem isZero_homology_neg_one_twistedMorseComplex_sphereProjectivizationCover 
     exists_twistedMorseBoundaryMap_eq_add_of_eq_two hX hX₁ hf 𝔬 R (p := p) (q := q) (by omega)
       (by omega)
   obtain ⟨ν, s', hs', hB⟩ :=
-    exists_twistedMorseBoundaryMap_eq_sub_of_eq_one hX hX₀ hf 𝔬 R (p := q) (q := r) (by omega)
+    exists_twistedMorseBoundaryMap_eq_sub_of_eq_one hX (Or.inr hX₁) hf 𝔬 R (p := q) (q := r)
+      (by omega)
       (by omega)
   obtain ⟨e⟩ := nonempty_fiber (p : ℙ ℝ (Fin 3 → ℝ))
   refine ((h.twistedMorseComplex hf 𝔬 L).exactAt_iff_isZero_homology (-1)).1
@@ -817,9 +835,9 @@ theorem isZero_homology_neg_one_twistedMorseComplex_sphereProjectivizationCover 
     refine Eq.trans ?_ (eq_single_add_single_fiberNeg (μ e) (T _ v)).symm
     rcases hs with rfl | rfl <;> simp [ne_fiberNeg e, hvu]
 
-include hX₀ in
+include hX₀₁ in
 /-- **The Morse homology of `ℝℙ²` with coefficients in its double cover is `R` in degree `0`.**
-Suppose the adapted pseudo-gradient commutes with the minimum reflection.
+Suppose the adapted pseudo-gradient commutes with the minimum or saddle reflection.
 The Morse complex with coefficients in the permutation local system of the
 double cover `S² → ℝℙ²` has homology `R` in cohomological degree `0`, over any ring `R`: the image
 of the differential `±(1 - t)` into the minimum is the kernel of the augmentation summing the
@@ -837,7 +855,7 @@ theorem nonempty_linearEquiv_homology_zero_twistedMorseComplex_sphereProjectiviz
     (by norm_num)
   obtain ⟨q, hq', hqu⟩ := exists_morseIndex_eq_neg_and_forall_eq hw (n := 0) (by norm_num) le_rfl
   obtain ⟨μ, s, hs, hB⟩ :=
-    exists_twistedMorseBoundaryMap_eq_sub_of_eq_one hX hX₀ hf 𝔬 R (p := p) (q := q) (by omega)
+    exists_twistedMorseBoundaryMap_eq_sub_of_eq_one hX hX₀₁ hf 𝔬 R (p := p) (q := q) (by omega)
       (by omega)
   obtain ⟨e⟩ := nonempty_fiber (p : ℙ ℝ (Fin 3 → ℝ))
   -- No critical point has negative index, so the outgoing differential vanishes.
