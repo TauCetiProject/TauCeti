@@ -121,7 +121,7 @@ theorem glauber_isingGibbs_apply [DecidableEq V] [MeasurableSpace (V → Bool)]
           Measure.dirac (Function.update x v false) +
         ENNReal.ofReal ((1 - tanh (β * G.neighborSum x v)) / 2) •
           Measure.dirac (Function.update x v true)) := by
-  rw [isingGibbs_def, glauber_gibbs_apply]
-  simp_rw [← cond_gibbs_pi_compl_singleton, ← isingGibbs_def, cond_isingGibbs_pi_compl_singleton]
+  rw [Measure.glauber_apply_of_singleton_ne_zero _ (G.isingGibbs_singleton_pos β x).ne']
+  simp_rw [cond_isingGibbs_pi_compl_singleton]
 
 end SimpleGraph

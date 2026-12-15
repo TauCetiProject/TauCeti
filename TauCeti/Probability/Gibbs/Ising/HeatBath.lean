@@ -133,14 +133,17 @@ theorem map_isingUpdate [MeasurableSpace V] [MeasurableSingletonClass V] (β : �
       (G.isingUpdate β x) = (G.isingGibbs β).glauber x := by
   have hm := G.measurable_isingUpdate β x
   ext s hs
+  -- the section of the event at `v` has the mass given by the law of the update at `v`
+  have hsec (v : V) : volume (Prod.mk v ⁻¹' (G.isingUpdate β x ⁻¹' s)) =
+      (ENNReal.ofReal ((1 + tanh (β * G.neighborSum x v)) / 2) •
+          Measure.dirac (update x v false) +
+        ENNReal.ofReal ((1 - tanh (β * G.neighborSum x v)) / 2) •
+          Measure.dirac (update x v true)) s := by
+    rw [← map_volume_isingUpdate,
+      Measure.map_apply (G.measurable_isingUpdate_prodMk_left β x v) hs, Set.preimage_preimage]
   rw [Measure.map_apply hm hs, Measure.prod_apply (hm hs), lintegral_fintype,
-    glauber_isingGibbs_apply]
-  simp only [Measure.uniformOfFinset_apply_singleton_of_mem (mem_univ _), card_univ,
-    FunLike.coe_smul, Pi.smul_apply, smul_eq_mul, ← map_volume_isingUpdate,
-    _root_.sum_apply, ← sum_mul]
-  rw [mul_comm]
-  congr 1
-  refine sum_congr rfl fun v _ ↦ ?_
-  rw [Measure.map_apply (G.measurable_isingUpdate_prodMk_left β x v) hs, Set.preimage_preimage]
+    glauber_isingGibbs_apply, _root_.smul_apply, _root_.sum_apply, smul_eq_mul,
+    ← ENNReal.div_eq_inv_mul, div_eq_mul_inv, sum_mul]
+  simp only [hsec, Measure.uniformOfFinset_apply_singleton_of_mem (mem_univ _), card_univ]
 
 end SimpleGraph
