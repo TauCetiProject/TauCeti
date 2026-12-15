@@ -654,6 +654,7 @@ abbrev freeComparisonMap {C : Type u} [Category.{v} C] {C' : Type u'} [Category.
 
 /-- Naturality of `freeComparisonMap`: a commuting square `f' ≫ u = v ≫ φ.whiskerLeft f` of
 `Type`-valued functors induces a commuting square on free abelian functors. -/
+@[reassoc]
 lemma whiskerRight_comp_freeComparisonMap {C : Type u} [Category.{v} C]
     {C' : Type u'} [Category.{v'} C'] (φ : C' ⥤ C)
     {X Y : C ⥤ Type w} {X' Y' : C' ⥤ Type w}
@@ -669,6 +670,7 @@ lemma whiskerRight_comp_freeComparisonMap {C : Type u} [Category.{v} C]
 
 /-- Pointwise criterion for `whiskerRight_comp_freeComparisonMap`: a square of `Type`-valued
 functors commutes on free abelian functors if it commutes pointwise at every object. -/
+@[reassoc]
 lemma whiskerRight_comp_freeComparisonMap_of_app {C : Type u} [Category.{v} C]
     {C' : Type u'} [Category.{v'} C'] (φ : C' ⥤ C)
     {X Y : C ⥤ Type w} {X' Y' : C' ⥤ Type w}

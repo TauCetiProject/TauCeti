@@ -58,6 +58,7 @@ section WitnessedComparison
 variable {C : Type u} [Category.{v} C] {C' : Type u'} [Category.{v'} C']
 
 /-- The free-functor comparison on witnessed chains commutes with witness reindexing. -/
+@[reassoc]
 lemma witnessedComparison_reindex (φ : C' ⥤ C) {E L : C ⥤ Type w} {E' L' : C' ⥤ Type w}
     (R : Subfunctor (E ⊗ L)) (R' : Subfunctor (E' ⊗ L'))
     (v : E' ⟶ φ ⋙ E) (v₁ : L' ⟶ φ ⋙ L)
@@ -199,7 +200,7 @@ theorem isExtComparisonBijective_of_fibers
     have hv₁_bij := isExtComparisonBijective_of_coproduct φ β
       (FunctorToTypes.isColimitCofanSigma _) (FunctorToTypes.isColimitCofanSigma _)
       (fiberCoverComparison φ v) (fun x ↦ fiberOverProj φ v x.val)
-      (sigmaFunctorι_comp_fiberCoverComparison φ v)
+      (sigma_ι_comp_fiberCoverComparison φ v)
       (fun x ↦ isExtComparisonBijective_fiberOverProj_of_isPullback φ β hpb x.val
         (hfib x.obj x.val))
     have h0 := (bijectiveUpTo_extComparison_iff_of_iso φ β

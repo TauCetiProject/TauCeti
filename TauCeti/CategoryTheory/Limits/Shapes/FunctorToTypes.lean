@@ -26,8 +26,8 @@ Complements to `Mathlib.CategoryTheory.Limits.Shapes.FunctorToTypes`:
   `CategoryTheory.FunctorToTypes.binaryProductIso_hom_app_snd`), the counterparts of Mathlib's
   `binaryProductIso_inv_comp_fst_apply` and `binaryProductIso_inv_comp_snd_apply`.
 * **Indexed coproducts**: the pointwise disjoint union (sigma) functor
-  `CategoryTheory.FunctorToTypes.sigmaFunctor`, its canonical inclusions
-  `CategoryTheory.FunctorToTypes.sigmaFunctorι`, and
+  `CategoryTheory.FunctorToTypes.sigma`, its canonical inclusions
+  `CategoryTheory.FunctorToTypes.sigma.ι`, and
   `CategoryTheory.FunctorToTypes.isColimitCofanSigma`, showing that it is the categorical
   coproduct in `C ⥤ Type w`.
 * **Canonical cover by corepresentables**: `CategoryTheory.FunctorToTypes.elementsCover`, the
@@ -72,45 +72,45 @@ lemma binaryProductIso_hom_app_snd (c : C) (p : (F ⨯ G).obj c) :
 
 /-- The pointwise disjoint union (sigma) functor `B ↦ Σ j, (X j).obj B` of a family
 `X : J → C ⥤ Type w`. -/
-@[expose] def sigmaFunctor {J : Type w} (X : J → C ⥤ Type w) : C ⥤ Type w where
+@[expose] def sigma {J : Type w} (X : J → C ⥤ Type w) : C ⥤ Type w where
   obj B := Σ j : J, (X j).obj B
   map g := TypeCat.ofHom fun p ↦ ⟨p.fst, (X p.fst).map g p.snd⟩
 
-/-- Objects of `sigmaFunctor X` are dependent pairs `Σ j, (X j).obj B`. -/
-lemma sigmaFunctor_obj {J : Type w} (X : J → C ⥤ Type w) (B : C) :
-    (sigmaFunctor X).obj B = Σ j : J, (X j).obj B :=
+/-- Objects of `sigma X` are dependent pairs `Σ j, (X j).obj B`. -/
+lemma sigma_obj {J : Type w} (X : J → C ⥤ Type w) (B : C) :
+    (sigma X).obj B = Σ j : J, (X j).obj B :=
   rfl
 
-/-- Applying `(sigmaFunctor X).map g` maps the second component via `(X j).map g`. -/
+/-- Applying `(sigma X).map g` maps the second component via `(X j).map g`. -/
 @[simp]
-lemma sigmaFunctor_map_apply {J : Type w} (X : J → C ⥤ Type w) {B₁ B₂ : C} (g : B₁ ⟶ B₂)
+lemma sigma_map_apply {J : Type w} (X : J → C ⥤ Type w) {B₁ B₂ : C} (g : B₁ ⟶ B₂)
     (j : J) (x : (X j).obj B₁) :
-    (sigmaFunctor X).map g ⟨j, x⟩ = ⟨j, (X j).map g x⟩ :=
+    (sigma X).map g ⟨j, x⟩ = ⟨j, (X j).map g x⟩ :=
   rfl
 
-/-- The `j`-th canonical inclusion `X j ⟶ sigmaFunctor X`. -/
-def sigmaFunctorι {J : Type w} (X : J → C ⥤ Type w) (j : J) :
-    X j ⟶ sigmaFunctor X where
+/-- The `j`-th canonical inclusion `X j ⟶ sigma X`. -/
+def sigma.ι {J : Type w} (X : J → C ⥤ Type w) (j : J) :
+    X j ⟶ sigma X where
   app _ := TypeCat.ofHom fun x ↦ ⟨j, x⟩
 
-/-- Evaluating `sigmaFunctorι X j` at `x` yields `⟨j, x⟩`. -/
+/-- Evaluating `sigma.ι X j` at `x` yields `⟨j, x⟩`. -/
 @[simp]
-lemma sigmaFunctorι_app {J : Type w} (X : J → C ⥤ Type w) (j : J) (B : C) (x : (X j).obj B) :
-    (sigmaFunctorι X j).app B x = ⟨j, x⟩ :=
+lemma sigma.ι_app {J : Type w} (X : J → C ⥤ Type w) (j : J) (B : C) (x : (X j).obj B) :
+    (sigma.ι X j).app B x = ⟨j, x⟩ :=
   (rfl)
 
-/-- `sigmaFunctor X` with the inclusions `sigmaFunctorι X` is a coproduct in `C ⥤ Type w`. -/
+/-- `sigma X` with the inclusions `sigma.ι X` is a coproduct in `C ⥤ Type w`. -/
 noncomputable def isColimitCofanSigma {J : Type w} (X : J → C ⥤ Type w) :
-    IsColimit (Cofan.mk (sigmaFunctor X) (sigmaFunctorι X)) := by
+    IsColimit (Cofan.mk (sigma X) (sigma.ι X)) := by
   refine evaluationJointlyReflectsColimits _ fun B ↦
     (isColimitMapCoconeCofanMkEquiv ((evaluation C _).obj B) _ _).symm ?_
   refine ((Cofan.isColimit_cofanTypes_iff _).mp ?_).some
   exact CofanTypes.isColimit_sigma fun j ↦ (X j).obj B
 
 /-- The canonical cover of `E : C ⥤ Type (max u v w)` by the corepresentable functors of all its
-elements, as `FunctorToTypes.sigmaFunctor`. -/
+elements, as `FunctorToTypes.sigma`. -/
 abbrev elementsCover (E : C ⥤ Type (max u v w)) : C ⥤ Type (max u v w) :=
-  sigmaFunctor fun x : E.Elements ↦ uliftCoyoneda.{max u w}.obj (Opposite.op x.obj)
+  sigma fun x : E.Elements ↦ uliftCoyoneda.{max u w}.obj (Opposite.op x.obj)
 
 /-- The canonical pointwise-surjective map `elementsCover E ⟶ E` sending `(x, f)` to `E.map f x`. -/
 def elementsCoverMap (E : C ⥤ Type (max u v w)) : elementsCover E ⟶ E where
@@ -289,6 +289,7 @@ lemma fiberOverIsoOfIsPullback_hom_app_hom (φ : C' ⥤ C) {Y E : C ⥤ Type (ma
   (rfl)
 
 /-- The isomorphism `fiberOverIsoOfIsPullback` commutes with the fibre projections. -/
+@[reassoc (attr := simp)]
 lemma fiberOverIsoOfIsPullback_hom_comp_fiberOverProj (φ : C' ⥤ C)
     {Y E : C ⥤ Type (max u v w)} {Y' E' : C' ⥤ Type (max u v w)}
     {u : Y' ⟶ φ ⋙ Y} {t : E ⟶ Y} {v : E' ⟶ φ ⋙ E} {p' : E' ⟶ Y'}
@@ -302,7 +303,7 @@ lemma fiberOverIsoOfIsPullback_hom_comp_fiberOverProj (φ : C' ⥤ C)
 /-- The cover of `E'` by the fibres of `v : E' ⟶ φ ⋙ E` over all elements of `E`. -/
 abbrev fiberCover (φ : C' ⥤ C) {E : C ⥤ Type (max u v w)} {E' : C' ⥤ Type (max u v w)}
     (v : E' ⟶ φ ⋙ E) : C' ⥤ Type (max u v w) :=
-  FunctorToTypes.sigmaFunctor fun x : E.Elements ↦ fiberOver φ v x.val
+  FunctorToTypes.sigma fun x : E.Elements ↦ fiberOver φ v x.val
 
 /-- The projection `fiberCover φ v ⟶ E'` forgetting the element of `E` and the morphism. -/
 noncomputable def fiberCoverMap (φ : C' ⥤ C) {E : C ⥤ Type (max u v w)} {E' : C' ⥤ Type (max u v w)}
@@ -343,17 +344,18 @@ lemma fiberCoverComparison_app (φ : C' ⥤ C) {E : C ⥤ Type (max u v w)}
 
 /-- On each summand `x : E.Elements`, `fiberCoverComparison φ v` restricts to
 `fiberOverProj φ v x.val`. -/
-lemma sigmaFunctorι_comp_fiberCoverComparison (φ : C' ⥤ C) {E : C ⥤ Type (max u v w)}
+@[reassoc (attr := simp)]
+lemma sigma_ι_comp_fiberCoverComparison (φ : C' ⥤ C) {E : C ⥤ Type (max u v w)}
     {E' : C' ⥤ Type (max u v w)} (v : E' ⟶ φ ⋙ E) (x : E.Elements) :
-    FunctorToTypes.sigmaFunctorι (fun y : E.Elements ↦ fiberOver φ v y.val) x ≫
+    FunctorToTypes.sigma.ι (fun y : E.Elements ↦ fiberOver φ v y.val) x ≫
         fiberCoverComparison φ v =
       fiberOverProj φ v x.val ≫
-        φ.whiskerLeft (FunctorToTypes.sigmaFunctorι
+        φ.whiskerLeft (FunctorToTypes.sigma.ι
           (fun y : E.Elements ↦ uliftCoyoneda.{max u w}.obj (Opposite.op y.obj)) x) :=
   NatTrans.ext <| funext fun D ↦ ConcreteCategory.hom_ext _ _ fun q ↦ by
     rw [NatTrans.comp_app, NatTrans.comp_app, Functor.whiskerLeft_app, types_comp_apply,
-      types_comp_apply, fiberCoverComparison_app, FunctorToTypes.sigmaFunctorι_app,
-      fiberOverProj_app_apply, FunctorToTypes.sigmaFunctorι_app]
+      types_comp_apply, fiberCoverComparison_app, FunctorToTypes.sigma.ι_app,
+      fiberOverProj_app_apply, FunctorToTypes.sigma.ι_app]
 
 /-- The fibre cover `fiberCover φ v` is the pullback of `v : E' ⟶ φ ⋙ E` along
 `FunctorToTypes.elementsCoverMap E`. -/
