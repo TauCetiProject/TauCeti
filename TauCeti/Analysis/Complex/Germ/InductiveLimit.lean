@@ -305,6 +305,20 @@ theorem restrict_ofBounded (h : K ⊆ L) {U : Opens V} (hL : L ⊆ U)
     (restrict h _), equivHolomorphicGerms_restrict, AlgEquiv.apply_symm_apply,
     holomorphicGerms.restrict_ofFun]
 
+/-- Restriction of germs preserves the germ of the constant function `1`. -/
+@[simp]
+theorem restrict_one (h : K ⊆ L) : restrict h (1 : HolomorphicGermSpace L) = 1 :=
+  equivHolomorphicGerms.injective <| by
+    rw [equivHolomorphicGerms_restrict, map_one, map_one, map_one]
+
+/-- Restriction of germs is multiplicative. -/
+@[simp]
+theorem restrict_mul (h : K ⊆ L) (g g' : HolomorphicGermSpace L) :
+    restrict h (g * g') = restrict h g * restrict h g' :=
+  equivHolomorphicGerms.injective <| by
+    rw [equivHolomorphicGerms_restrict, map_mul, map_mul, map_mul, equivHolomorphicGerms_restrict,
+      equivHolomorphicGerms_restrict]
+
 /-- If `f` represents a germ along `L`, it also represents the restricted germ along `K`. -/
 theorem toGerm_restrict_of_toGerm_eq (h : K ⊆ L) {g : HolomorphicGermSpace L} {f : V → ℂ}
     (hfg : toGerm g = f) : toGerm (restrict h g) = f := by

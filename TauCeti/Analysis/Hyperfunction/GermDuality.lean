@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Hyperfunction.CompactSupport
 public import TauCeti.Analysis.Complex.Germ.CauchyKernel
+public import TauCeti.Topology.Sets.Closeds
 public import TauCeti.Topology.Sets.Compacts
 import TauCeti.Analysis.Analytic.Constructions
 import TauCeti.Analysis.Contour.Cycle.Grid
@@ -538,6 +539,7 @@ theorem quotientEquivGermDual_mk_apply {V : Opens ℂ} (hKV : (K : Set ℂ) ⊆ 
 
 /-- **Naturality in `V`.** For compact `K ⊆ V' ⊆ V`, restricting singular parts from `V ∖ K` to
 `V' ∖ K` does not change the analytic functionals they define. -/
+@[simp]
 theorem quotientEquivGermDual_mapQ {V' V : Opens ℂ} (hKV' : (K : Set ℂ) ⊆ V') (h : V' ≤ V)
     (q : holomorphicSections (V ⊓ K.toCloseds.compl) ⧸ throughCompact K V) :
     quotientEquivGermDual hKV' ((throughCompact K V).mapQ (throughCompact K V')
@@ -556,8 +558,7 @@ theorem quotientEquivGermDual_mk_holomorphicRestrict {L : Compacts ℂ} {V : Ope
     (hKL : (K : Set ℂ) ⊆ L) (hLV : (L : Set ℂ) ⊆ V)
     (f : holomorphicSections (V ⊓ K.toCloseds.compl)) :
     quotientEquivGermDual hLV (Submodule.Quotient.mk (holomorphicRestrict (inf_le_inf_left V
-        (show L.toCloseds.compl ≤ K.toCloseds.compl from
-          (Closeds.complOrderIso ℂ).monotone (Compacts.toCloseds_mono hKL))) f)) =
+        (Closeds.compl_anti (Compacts.toCloseds_mono hKL))) f)) =
       (quotientEquivGermDual (hKL.trans hLV) (Submodule.Quotient.mk f)).comp
         (restrict hKL) := by
   ext g

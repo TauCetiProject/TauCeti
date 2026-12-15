@@ -124,8 +124,8 @@ theorem quotientEquivSupportedModuleH_mk (K : Compacts ℂ) (V : Opens ℂ)
       (holomorphicStructureSheafModules 𝓘(ℂ) ℂ).supportedModuleHSectionsδ K.toCloseds V
         (holomorphicSectionsEquiv _ f) := by
   rw [quotientEquivSupportedModuleH, LinearEquiv.trans_apply, Submodule.Quotient.equiv_apply,
-    Submodule.mapQ_apply, CategoryTheory.Sheaf.supportedModuleHOneEquiv_mk]
-  rfl
+    Submodule.mapQ_apply, CategoryTheory.Sheaf.supportedModuleHOneEquiv_mk,
+    LinearEquiv.coe_toLinearMap]
 
 /-- The inverse of `quotientEquivSupportedModuleH` sends the connecting image of a section `s` of
 the structure sheaf over `V ∖ K` to the class of `s`, as a holomorphic function on `V ∖ K`. -/
@@ -137,6 +137,16 @@ theorem quotientEquivSupportedModuleH_symm_supportedModuleHSectionsδ (K : Compa
         ((holomorphicStructureSheafModules 𝓘(ℂ) ℂ).supportedModuleHSectionsδ K.toCloseds V s) =
       Submodule.Quotient.mk ((holomorphicSectionsEquiv _).symm s) := by
   rw [LinearEquiv.symm_apply_eq, quotientEquivSupportedModuleH_mk, LinearEquiv.apply_symm_apply]
+
+/-- Every class in `H¹_K(V, 𝒪)` is the connecting image of a holomorphic function on `V ∖ K`. -/
+theorem exists_supportedModuleHSectionsδ_eq (K : Compacts ℂ) (V : Opens ℂ)
+    (x : (holomorphicStructureSheafModules 𝓘(ℂ) ℂ).supportedModuleH K.toCloseds V 1) :
+    ∃ f : holomorphicSections (V ⊓ K.toCloseds.compl),
+      (holomorphicStructureSheafModules 𝓘(ℂ) ℂ).supportedModuleHSectionsδ K.toCloseds V
+        (holomorphicSectionsEquiv _ f) = x := by
+  obtain ⟨q, rfl⟩ := (quotientEquivSupportedModuleH K V).surjective x
+  obtain ⟨f, rfl⟩ := Submodule.Quotient.mk_surjective _ q
+  exact ⟨f, (quotientEquivSupportedModuleH_mk K V f).symm⟩
 
 /-! ### Degree one: analytic functionals -/
 
@@ -162,6 +172,16 @@ theorem supportedModuleHOneEquivGermDual_supportedModuleHSectionsδ (hKV : (K : 
       quotientEquivGermDual hKV (Submodule.Quotient.mk ((holomorphicSectionsEquiv _).symm s)) := by
   rw [supportedModuleHOneEquivGermDual, LinearEquiv.trans_apply,
     quotientEquivSupportedModuleH_symm_supportedModuleHSectionsδ]
+
+/-- The analytic functional of the connecting image of `f ∈ O(V ∖ K)` is the contour pairing with
+`f`. -/
+theorem supportedModuleHOneEquivGermDual_supportedModuleHSectionsδ_holomorphicSectionsEquiv
+    (hKV : (K : Set ℂ) ⊆ V) (f : holomorphicSections (V ⊓ K.toCloseds.compl)) :
+    supportedModuleHOneEquivGermDual hKV
+        ((holomorphicStructureSheafModules 𝓘(ℂ) ℂ).supportedModuleHSectionsδ K.toCloseds V
+          (holomorphicSectionsEquiv _ f)) =
+      quotientEquivGermDual hKV (Submodule.Quotient.mk f) := by
+  rw [supportedModuleHOneEquivGermDual_supportedModuleHSectionsδ, LinearEquiv.symm_apply_apply]
 
 /-- **The duality is a contour integral.** Let `s` be a section of the structure sheaf over
 `V ∖ K` with values given by `f`. If `φ` is holomorphic on an open neighbourhood `U` of `K` with
@@ -205,15 +225,12 @@ theorem supportedModuleHOneEquivGermDual_map {V' : Opens ℂ} (hKV' : (K : Set �
         (((holomorphicStructureSheafModules 𝓘(ℂ) ℂ).supportedModuleHPresheaf K.toCloseds 1).map
           (homOfLE h).op x) =
       supportedModuleHOneEquivGermDual (hKV'.trans h) x := by
-  obtain ⟨q, rfl⟩ := (quotientEquivSupportedModuleH K V).surjective x
-  induction q using Submodule.Quotient.induction_on with
-  | H f =>
-    rw [quotientEquivSupportedModuleH_mk,
-      CategoryTheory.Sheaf.supportedModuleHPresheaf_map_supportedModuleHSectionsδ,
-      ← holomorphicSectionsEquiv_holomorphicRestrict,
-      supportedModuleHOneEquivGermDual_supportedModuleHSectionsδ,
-      supportedModuleHOneEquivGermDual_supportedModuleHSectionsδ, LinearEquiv.symm_apply_apply,
-      LinearEquiv.symm_apply_apply, ← quotientEquivGermDual_mapQ hKV' h, Submodule.mapQ_apply]
+  obtain ⟨f, rfl⟩ := exists_supportedModuleHSectionsδ_eq K V x
+  rw [CategoryTheory.Sheaf.supportedModuleHPresheaf_map_supportedModuleHSectionsδ,
+    ← holomorphicSectionsEquiv_holomorphicRestrict,
+    supportedModuleHOneEquivGermDual_supportedModuleHSectionsδ_holomorphicSectionsEquiv,
+    supportedModuleHOneEquivGermDual_supportedModuleHSectionsδ_holomorphicSectionsEquiv,
+    ← quotientEquivGermDual_mapQ hKV' h, Submodule.mapQ_apply]
 
 /-- **Naturality in `K`: enlarging the support is the transpose of restriction of germs.** For
 compact `K ⊆ L ⊆ V`, the map `H¹_K(V, 𝒪) → H¹_L(V, 𝒪)` enlarging the support corresponds to
@@ -225,14 +242,11 @@ theorem supportedModuleHOneEquivGermDual_supportedModuleHPresheafMap {L : Compac
         (((holomorphicStructureSheafModules 𝓘(ℂ) ℂ).supportedModuleHPresheafMap
           (Compacts.toCloseds_mono hKL) 1).app (op V) x) =
       (supportedModuleHOneEquivGermDual (hKL.trans hLV) x).comp (restrict hKL) := by
-  obtain ⟨q, rfl⟩ := (quotientEquivSupportedModuleH K V).surjective x
-  induction q using Submodule.Quotient.induction_on with
-  | H f =>
-    rw [quotientEquivSupportedModuleH_mk,
-      CategoryTheory.Sheaf.supportedModuleHPresheafMap_app_supportedModuleHSectionsδ,
-      ← holomorphicSectionsEquiv_holomorphicRestrict,
-      supportedModuleHOneEquivGermDual_supportedModuleHSectionsδ,
-      supportedModuleHOneEquivGermDual_supportedModuleHSectionsδ, LinearEquiv.symm_apply_apply,
-      LinearEquiv.symm_apply_apply, quotientEquivGermDual_mk_holomorphicRestrict]
+  obtain ⟨f, rfl⟩ := exists_supportedModuleHSectionsδ_eq K V x
+  rw [CategoryTheory.Sheaf.supportedModuleHPresheafMap_app_supportedModuleHSectionsδ,
+    ← holomorphicSectionsEquiv_holomorphicRestrict,
+    supportedModuleHOneEquivGermDual_supportedModuleHSectionsδ_holomorphicSectionsEquiv,
+    supportedModuleHOneEquivGermDual_supportedModuleHSectionsδ_holomorphicSectionsEquiv,
+    quotientEquivGermDual_mk_holomorphicRestrict]
 
 end TauCeti.Hyperfunction
