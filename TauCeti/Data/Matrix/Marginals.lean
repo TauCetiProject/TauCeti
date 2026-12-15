@@ -13,6 +13,7 @@ import Mathlib.Algebra.BigOperators.Ring.Finset
 # Prescribed matrix marginals
 
 `Matrix.HasMarginals` records the row and column sums used in matrix scaling and transportation.
+`Matrix.transportPolytope` consists of the nonnegative matrices with those sums.
 These sums bound the entries of a nonnegative matrix and determine its cost whenever each
 entry's unit cost splits into a row price and a column price.
 -/
@@ -33,6 +34,17 @@ def HasMarginals [AddCommMonoid R] (P : Matrix ι κ R) (a : ι → R) (b : κ �
 
 @[simp] theorem hasMarginals_def [AddCommMonoid R] (P : Matrix ι κ R) (a : ι → R) (b : κ → R) :
     HasMarginals P a b ↔ (∀ i, (∑ j, P i j) = a i) ∧ (∀ j, (∑ i, P i j) = b j) := Iff.rfl
+
+/-- The transport polytope of `a` and `b` consists of the nonnegative matrices with row sums
+`a` and column sums `b`. For real probability marginals, `TauCeti.RealPlans μ ν` describes
+the same set with plans written as functions on `ι × κ`. -/
+def transportPolytope [AddCommMonoid R] [LE R] (a : ι → R) (b : κ → R) : Set (Matrix ι κ R) :=
+  {P | (∀ i j, 0 ≤ P i j) ∧ HasMarginals P a b}
+
+@[simp] theorem mem_transportPolytope [AddCommMonoid R] [LE R]
+    {P : Matrix ι κ R} {a : ι → R} {b : κ → R} :
+    P ∈ transportPolytope a b ↔ (∀ i j, 0 ≤ P i j) ∧ HasMarginals P a b :=
+  Iff.rfl
 
 /-- Every entry of a nonnegative matrix is at most its row sum and its column sum. -/
 theorem HasMarginals.apply_le [AddCommMonoid R] [Preorder R] [AddLeftMono R]

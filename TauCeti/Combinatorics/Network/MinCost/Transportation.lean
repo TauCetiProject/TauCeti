@@ -55,19 +55,26 @@ open Finset Sum
 variable {ι κ K : Type*} [Fintype ι] [Fintype κ]
 variable {a : ι → K} {d : κ → K} {c X : ι → κ → K}
 
-/-- A nonnegative shipment matrix with supplies `a` and demands `d` as its marginals. -/
-structure IsTransportPlan [AddCommMonoid K] [LE K] (a : ι → K) (d : κ → K)
-    (X : ι → κ → K) : Prop where
-  /-- Shipments are nonnegative. -/
-  nonneg : ∀ i j, 0 ≤ X i j
-  /-- Each supplier ships its entire supply and each customer receives its demand. -/
-  marginals : Matrix.HasMarginals (Matrix.of X) a d
+/-- A nonnegative shipment matrix with supplies `a` and demands `d` as its marginals.
+For curried shipments this is membership in `Matrix.transportPolytope`. -/
+abbrev IsTransportPlan [AddCommMonoid K] [LE K] (a : ι → K) (d : κ → K)
+    (X : ι → κ → K) : Prop :=
+  Matrix.of X ∈ Matrix.transportPolytope a d
+
+/-- Shipments are nonnegative. -/
+theorem IsTransportPlan.nonneg [AddCommMonoid K] [LE K] (hX : IsTransportPlan a d X) :
+    ∀ i j, 0 ≤ X i j :=
+  (Matrix.mem_transportPolytope.mp hX).1
+
+/-- Each supplier ships its entire supply and each customer receives its demand. -/
+theorem IsTransportPlan.marginals [AddCommMonoid K] [LE K] (hX : IsTransportPlan a d X) :
+    Matrix.HasMarginals (Matrix.of X) a d :=
+  (Matrix.mem_transportPolytope.mp hX).2
 
 theorem isTransportPlan_iff [AddCommMonoid K] [LE K] :
     IsTransportPlan a d X ↔
-      (∀ i j, 0 ≤ X i j) ∧ (∀ i, ∑ j, X i j = a i) ∧ ∀ j, ∑ i, X i j = d j :=
-  ⟨fun h ↦ ⟨h.nonneg, (Matrix.hasMarginals_def ..).1 h.marginals⟩,
-    fun ⟨h, hm⟩ ↦ ⟨h, (Matrix.hasMarginals_def ..).2 hm⟩⟩
+      (∀ i j, 0 ≤ X i j) ∧ (∀ i, ∑ j, X i j = a i) ∧ ∀ j, ∑ i, X i j = d j := by
+  simp [IsTransportPlan]
 
 /-- The cost of shipping the quantities `X` at unit costs `c`. -/
 def transportCost [AddCommMonoid K] [Mul K] (c X : ι → κ → K) : K :=
@@ -186,7 +193,8 @@ private theorem excessAt_eq_iff (f : Assignment (Hom (ι := ι) (κ := κ)) K) :
 
 private theorem plan_of_flow [Preorder K] {b : ι → K} (f : Flow a d b) :
     IsTransportPlan a d (entry f.val) :=
-  ⟨fun i j ↦ f.mem_Icc.1 (inl i) (inr j) (), (excessAt_eq_iff _).1 f.property.2⟩
+  Matrix.mem_transportPolytope.mpr
+    ⟨fun i j ↦ f.mem_Icc.1 (inl i) (inr j) (), (excessAt_eq_iff _).1 f.property.2⟩
 
 private def toFlow [Preorder K] [AddLeftMono K]
     (hX : IsTransportPlan a d X) {b : ι → K} (hb : a ≤ b) : Flow a d b := by
