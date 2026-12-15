@@ -87,17 +87,19 @@ private theorem inertia_mul_diagonal_mul_transpose {P : Matrix n n R}
       (QuadraticMap.weightedSumSquares R d) := by
     rw [← toQuadraticForm'_diagonal]
     exact ⟨isometryEquivCongr hdet _⟩
+  -- The count of roots with a property is the number of indices whose entry has it.
+  have hcount (f : n → R) (q : R → Prop) [DecidablePred q] :
+      (Finset.univ.val.map f).countP q = {i | q (f i)}.ncard := by
+    rw [Multiset.countP_map, ← Finset.filter_val, ← Finset.card_def,
+      Set.ncard_eq_toFinset_card', Set.toFinset_ofPred]
   refine ⟨?_, ?_, ?_⟩
   · rw [QuadraticForm.sigPos_of_equiv_weightedSumSquares hQ,
-      signVariations_eq_countP_pos_of_card_roots_eq_natDegree hcard, hroots,
-      Multiset.countP_map, ← Finset.filter_val, ← Finset.card_def,
-      Set.ncard_eq_toFinset_card', Set.toFinset_ofPred]
+      signVariations_eq_countP_pos_of_card_roots_eq_natDegree hcard, hroots, hcount]
   · have hcard' : (p.comp (-X)).roots.card = (p.comp (-X)).natDegree := by
       rw [roots_comp_neg_X, Multiset.card_map, natDegree_comp_neg_X, hcard]
     rw [QuadraticForm.sigNeg_of_equiv_weightedSumSquares hQ,
       signVariations_eq_countP_pos_of_card_roots_eq_natDegree hcard', roots_comp_neg_X, hroots,
-      Multiset.map_map, Multiset.countP_map, ← Finset.filter_val, ← Finset.card_def,
-      Set.ncard_eq_toFinset_card', Set.toFinset_ofPred]
+      Multiset.map_map, hcount]
     simp
   · have hrank : (P * diagonal d * Pᵀ).rank = {i | d i ≠ 0}.ncard := by
       rw [rank_mul_eq_left_of_isUnit_det _ _ (by rwa [det_transpose]),
@@ -105,15 +107,10 @@ private theorem inertia_mul_diagonal_mul_transpose {P : Matrix n n R}
         Set.toFinset_ofPred, Fintype.card_subtype]
     have hsum := LinearMap.finrank_range_add_finrank_ker (P * diagonal d * Pᵀ).mulVecLin
     rw [Module.finrank_fintype_fun_eq_card, finrank_range_mulVecLin, hrank] at hsum
-    rw [← rootMultiplicity_eq_natTrailingDegree', ← count_roots, hroots, Multiset.count,
-      Multiset.countP_map, ← Finset.filter_val, ← Finset.card_def, ← Set.ncard_coe_finset]
-    simp only [Finset.coe_filter, Finset.mem_univ, true_and]
+    rw [← rootMultiplicity_eq_natTrailingDegree', ← count_roots, hroots, Multiset.count, hcount]
     have hcompl : {i | d i ≠ 0}.ncard + {i | 0 = d i}.ncard = Fintype.card n := by
-      rw [← Nat.card_eq_fintype_card, ← Set.ncard_univ, ← Set.ncard_union_eq]
-      · congr 1
-        ext i
-        simp [eq_comm, em']
-      · exact Set.disjoint_left.2 fun i h₁ h₂ ↦ h₁ h₂.symm
+      rw [← Nat.card_eq_fintype_card, ← Set.ncard_add_ncard_compl {i | d i ≠ 0}, Set.compl_ofPred]
+      simp_rw [not_not, eq_comm]
     omega
 
 /-- **The positive index of inertia from Descartes' rule.** The positive index of inertia of a

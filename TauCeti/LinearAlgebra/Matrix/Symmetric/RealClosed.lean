@@ -57,8 +57,7 @@ private theorem IsSymm.eq_zero_of_mulVec_eq_sub_of_mulVec_eq_add [LinearOrder R]
     [IsStrictOrderedRing R] {H : Matrix n n R} (hH : H.IsSymm) {x y : n → R} {a b : R}
     (hxy : x ≠ 0 ∨ y ≠ 0) (hx : H *ᵥ x = a • x - b • y) (hy : H *ᵥ y = b • x + a • y) :
     b = 0 := by
-  have hsymm : x ⬝ᵥ (H *ᵥ y) = y ⬝ᵥ (H *ᵥ x) := by
-    rw [dotProduct_mulVec, ← mulVec_transpose, hH.eq, dotProduct_comm]
+  have hsymm : x ⬝ᵥ (H *ᵥ y) = y ⬝ᵥ (H *ᵥ x) := hH.dotProduct_mulVec_comm
   have hpos : 0 < x ⬝ᵥ x + y ⬝ᵥ y := by
     have h₁ : 0 ≤ x ⬝ᵥ x := Finset.sum_nonneg fun j _ ↦ mul_self_nonneg (x j)
     have h₂ : 0 ≤ y ⬝ᵥ y := Finset.sum_nonneg fun j _ ↦ mul_self_nonneg (y j)
