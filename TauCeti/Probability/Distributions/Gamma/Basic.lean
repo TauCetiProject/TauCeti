@@ -15,7 +15,6 @@ import TauCeti.Analysis.SpecialFunctions.Pow.Real
 import TauCeti.Probability.Distributions.Gamma.PDF
 import TauCeti.Probability.HasLaw
 import TauCeti.Probability.Moments.Basic
-import TauCeti.Probability.Moments.Determinacy
 import TauCeti.Probability.Moments.IntegrableExpMul
 import TauCeti.Probability.Moments.LaplaceDeterminacy.Basic
 import TauCeti.MeasureTheory.Integral.Bochner.WithDensity

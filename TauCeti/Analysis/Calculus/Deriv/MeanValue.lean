@@ -260,7 +260,8 @@ theorem exists_mem_sub_eq_mul_sub_of_hasDerivAt {f : ℝ → ℝ} {s : Set ℝ} 
 
 /-- Two functions differentiable on `(-∞, a)` with equal derivatives there and the same limit at
 `a⁻` coincide on `(-∞, a)`: they differ by a constant, which the limits force to vanish. -/
-theorem eqOn_Iio_of_deriv_eq {f g : ℝ → ℝ} {a L : ℝ} (hf : DifferentiableOn ℝ f (Iio a))
+theorem eqOn_Iio_of_deriv_eq {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {f g : ℝ → E}
+    {a : ℝ} {L : E} (hf : DifferentiableOn ℝ f (Iio a))
     (hg : DifferentiableOn ℝ g (Iio a)) (hfg : EqOn (deriv f) (deriv g) (Iio a))
     (hfL : Tendsto f (𝓝[<] a) (𝓝 L)) (hgL : Tendsto g (𝓝[<] a) (𝓝 L)) :
     EqOn f g (Iio a) := by

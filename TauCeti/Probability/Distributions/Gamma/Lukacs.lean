@@ -234,8 +234,7 @@ theorem exists_hasLaw_gammaMeasure_of_indepFun_div_add (hX : AEMeasurable X P)
   have hk0 : 0 < k := div_pos (by linarith) (by linarith)
   have han : AnalyticOnNhd ℝ (cgf (X + Y) P) (Iio 0) :=
     analyticOnNhd_cgf.mono fun t ht ↦ Iio_subset_interior_integrableExpSet 0 hU hU0 ht
-  obtain ⟨r, hr, hwr⟩ := exists_eq_neg_mul_log_of_deriv_deriv_eq hk0 han.differentiableOn
-    han.deriv.differentiableOn
+  obtain ⟨r, hr, hwr⟩ := exists_eq_neg_mul_log_of_deriv_deriv_eq (w := cgf (X + Y) P) hk0
     (fun t ht ↦ deriv_cgf_pos ((hXpos.and hYpos).mono fun _ h ↦ add_pos h.1 h.2)
       (Iio_subset_interior_integrableExpSet 0 hU hU0 ht)) hUlim fun t ht ↦ by
       have h := deriv_deriv_cgf_add_eq hX hY hXY hind hXpos hYpos ht

@@ -29,8 +29,8 @@ Two independent functions force a finite measure to be zero or a probability mea
 mass all their measurable cells and preimages have real mass zero
 (`ProbabilityTheory.IndepFun.measureReal_inter_preimage_eq_zero_of_measure_univ_eq_top`,
 `ProbabilityTheory.IndepFun.measureReal_preimage_eq_zero_of_measure_univ_eq_top`).
-A function into a countably separated measurable space that is independent of itself is almost
-everywhere constant, under any measure (`ProbabilityTheory.IndepFun.exists_ae_eq_const`).
+A function into a nonempty countably separated measurable space that is independent of itself is
+almost everywhere constant, under any measure (`ProbabilityTheory.IndepFun.exists_ae_eq_const`).
 
 An independent, identically distributed family admits a measurable version agreeing almost
 everywhere at each index, preserving independence and identical distribution
