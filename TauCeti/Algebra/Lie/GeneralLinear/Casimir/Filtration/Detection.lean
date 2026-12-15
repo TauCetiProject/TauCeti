@@ -36,9 +36,11 @@ def matrixWordAction (ρ : Matrix n n ℂ →ₗ⁅ℂ⁆ Module.End ℂ H)
   w.foldr (fun p T ↦ ρ (single p.1 p.2 1) * T) 1
 
 /-- The empty word acts as the identity. -/
+@[simp]
 theorem matrixWordAction_nil (y : H) : matrixWordAction ρ [] y = y := (rfl)
 
 /-- Prepending a letter composes its action on the left. -/
+@[simp]
 theorem matrixWordAction_cons (a : n × n) (w : List (n × n)) (y : H) :
     matrixWordAction ρ (a :: w) y = ρ (single a.1 a.2 1) (matrixWordAction ρ w y) := by
   simp only [matrixWordAction, List.foldr_cons, mul_apply_eq_comp]

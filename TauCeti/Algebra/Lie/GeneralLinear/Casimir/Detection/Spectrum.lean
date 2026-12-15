@@ -26,7 +26,9 @@ public section
 namespace TauCeti
 
 open Matrix Submodule Finset
-open PiLp (tupleSection_apply inner_eq_sum_inner_tupleSection norm_sq_eq_sum_norm_sq_tupleSection)
+open PiLp (tupleSection_apply inner_eq_sum_inner_tupleSection norm_sq_eq_sum_norm_sq_tupleSection
+  scalarComponent scalarComponent_apply inner_eq_sum_inner_scalarComponent
+  norm_sq_eq_sum_norm_sq_scalarComponent)
 open scoped InnerProductSpace
 
 attribute [local instance 100] LieRing.ofAssociativeRing
@@ -142,24 +144,6 @@ private theorem hilbertSection_slot {S : Type*} [AddCommGroup S] [Module ℂ S] 
     else 0) - if (p 0).1 = b then hilbertSection i w z (Function.update p 0 (a, (p 0).2)) else 0
   simp only [tupleSection_apply, Function.update_self]
 
-private def scalarComponent {S J : Type*} [NormedAddCommGroup S] [InnerProductSpace ℂ S]
-    [Fintype J] (b : OrthonormalBasis J ℂ S) (k : J) : SlotArray n S 1 →ₗ[ℂ]
-      EuclideanSpace ℂ (n × n) where
-  toFun z := WithLp.toLp 2 fun p ↦ b.repr (z (fun _ ↦ p)) k
-  map_add' z v := by
-    apply WithLp.ofLp_injective 2
-    funext p
-    simp only [WithLp.ofLp_add, Pi.add_apply, map_add]
-  map_smul' c z := by
-    apply WithLp.ofLp_injective 2
-    funext p
-    simp only [WithLp.ofLp_smul, Pi.smul_apply, map_smul, RingHom.id_apply]
-
-omit [Fintype n] [DecidableEq n] in
-private theorem scalarComponent_apply {S J : Type*} [NormedAddCommGroup S] [InnerProductSpace ℂ S]
-    [Fintype J] (b : OrthonormalBasis J ℂ S) (k : J) (z : SlotArray n S 1) (p : n × n) :
-    scalarComponent b k z p = b.repr (z (fun _ ↦ p)) k := rfl
-
 private theorem scalarComponent_slot {S J : Type*} [NormedAddCommGroup S] [InnerProductSpace ℂ S]
     [Fintype J] (b : OrthonormalBasis J ℂ S) (k : J) (a c : n) (z : SlotArray n S 1) :
     scalarComponent b k (dualSlot (0 : Fin 1) a c z) =
@@ -177,28 +161,6 @@ private theorem scalarComponent_slot {S J : Type*} [NormedAddCommGroup S] [Inner
   simp only [h, map_sub, apply_ite b.repr, map_zero, scalarComponent_apply]
   -- The WithLp coordinates unfold to the same scalars in every branch.
   split_ifs <;> rfl
-
-omit [DecidableEq n] in
-private theorem inner_eq_sum_inner_scalarComponent {S J : Type*}
-    [NormedAddCommGroup S] [InnerProductSpace ℂ S]
-    [Fintype J] (b : OrthonormalBasis J ℂ S) (z v : SlotArray n S 1) :
-    ⟪z, v⟫_ℂ = ∑ k, ⟪scalarComponent b k z, scalarComponent b k v⟫_ℂ := by
-  simp only [PiLp.inner_apply, scalarComponent_apply]
-  rw [Finset.sum_comm]
-  rw [← Equiv.sum_comp (Equiv.funUnique (Fin 1) (n × n)).symm
-    (fun p ↦ ⟪z p, v p⟫_ℂ)]
-  refine sum_congr rfl fun p _ ↦ ?_
-  rw [← PiLp.inner_apply, b.repr.inner_map_map]
-  -- The coordinate is evaluation at the constant Fin 1 index.
-  rfl
-
-omit [DecidableEq n] in
-private theorem norm_sq_eq_sum_norm_sq_scalarComponent {S J : Type*}
-    [NormedAddCommGroup S] [InnerProductSpace ℂ S]
-    [Fintype J] (b : OrthonormalBasis J ℂ S) (z : SlotArray n S 1) :
-    ‖z‖ ^ 2 = ∑ k, ‖scalarComponent b k z‖ ^ 2 := by
-  simp_rw [← inner_self_eq_norm_sq (𝕜 := ℂ)]
-  rw [inner_eq_sum_inner_scalarComponent b z z, map_sum]
 
 private theorem inner_dualSlot {S : Type*} [NormedAddCommGroup S] [InnerProductSpace ℂ S]
     [FiniteDimensional ℂ S] {s : ℕ} (i : Fin (s + 1)) (a b : n)
@@ -234,7 +196,8 @@ private theorem re_inner_dualSlotCasimir_le {S : Type*} [NormedAddCommGroup S]
     (fun a b ↦ glDetectionDualCoordinateAction (single a b 1))
     (scalarComponent basis k) (fun a b _ ↦ scalarComponent_slot basis k a b)]
   simpa only [glBlockCasimir_def, glRelationCasimir_eq_relationCasimirOf] using
-    re_inner_glBlockCasimir_detectionDual_le ε (scalarComponent basis k (hilbertSection i w z))
+    re_inner_glBlockCasimir_glDetectionDualCoordinateAction_le ε
+      (scalarComponent basis k (hilbertSection i w z))
 
 private theorem coe_spanUnit (a b : n) (hab : ε a = ε b) (z : glBlockSpan ρ ε x) :
     (spanUnit ρ ε x a b z : H) = ρ (single a b 1) z := by

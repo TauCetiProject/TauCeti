@@ -151,7 +151,7 @@ theorem isSignatureAdjointOn_glDetectionDualCoordinateAction (ε : n → Bool) :
 
 /-- The dual slot's block Casimir quadratic form is at most
 `4 * Fintype.card n` times its squared Hilbert norm. -/
-theorem re_inner_glBlockCasimir_detectionDual_le (ε : n → Bool)
+theorem re_inner_glBlockCasimir_glDetectionDualCoordinateAction_le (ε : n → Bool)
     (f : EuclideanSpace ℂ (n × n)) :
     RCLike.re ⟪f, glBlockCasimir glDetectionDualCoordinateAction ε f⟫_ℂ ≤
       4 * (Fintype.card n : ℝ) * ‖f‖ ^ 2 := by

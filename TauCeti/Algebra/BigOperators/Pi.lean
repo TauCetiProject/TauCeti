@@ -96,6 +96,15 @@ theorem Fintype.prod_pow_pi_single [Fintype ι] [DecidableEq ι] {M : Type*} [Co
   rw [prod_eq_single i (fun j _ hj ↦ by simp [hj]) (by simp)]
   simp
 
+/-- Sum the product of the difference of two unit vectors with its translate. -/
+theorem Fintype.sum_pi_single_sub_pi_single_mul_add [Fintype ι] [DecidableEq ι]
+    (a b : ι) (hne : a ≠ b) (u : ι → ℤ) :
+    ∑ i, ((Pi.single a 1 - Pi.single b 1 : ι → ℤ) i) *
+        (((Pi.single a 1 - Pi.single b 1 : ι → ℤ) i) + u i) = 2 + u a - u b := by
+  rw [sum_eq_add a b hne (fun i _ hi ↦ by
+    simp [Pi.sub_apply, Pi.single_eq_of_ne hi.1, Pi.single_eq_of_ne hi.2]) (by simp) (by simp)]
+  simp [Pi.sub_apply, hne, hne.symm]; ring
+
 /-- Lowering the integer weight `χ i` by `c` lowers the weighted sum `∑ j, χ j g j` by `c g i`. -/
 theorem Fintype.sum_intCast_sub_pi_single_mul [Fintype ι] [DecidableEq ι] {R : Type*} [Ring R]
     (χ : ι → ℤ) (i : ι) (c : ℤ) (g : ι → R) :

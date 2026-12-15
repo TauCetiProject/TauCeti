@@ -9,6 +9,7 @@ public import TauCeti.Algebra.Lie.GeneralLinear.Casimir.Basic
 public import TauCeti.Algebra.Lie.GeneralLinear.KHighest
 public import TauCeti.Algebra.Lie.GeneralLinear.TwoRho
 
+import TauCeti.Algebra.BigOperators.Pi
 import TauCeti.Algebra.Lie.Matrix.Single
 
 /-!
@@ -228,27 +229,8 @@ theorem glBlockCasimirEigenvalue_intCast {R : Type*} [CommRing R] {α : Type*}
       (glBlockCasimirEigenvalue (R := ℤ) l ε ν : R) := by
   simp only [glBlockCasimirEigenvalue_def, Int.cast_sum, Int.cast_mul, Int.cast_add, Int.cast_id]
 
-/-- Sum the product of a signed root with its translate. -/
-theorem sum_root_shift_mul_add [DecidableEq n] (a b : n) (hne : a ≠ b) (u : n → ℤ) :
-    ∑ i : n, ((Pi.single a 1 - Pi.single b 1 : n → ℤ) i) *
-        (((Pi.single a 1 - Pi.single b 1 : n → ℤ) i) + u i) =
-      2 + u a - u b := by
-  classical
-  calc
-    _ = ∑ i : n, ((if i = a then 1 + u a else 0) + (if i = b then 1 - u b else 0)) := by
-      refine Finset.sum_congr rfl fun i _ ↦ ?_
-      by_cases hia : i = a
-      · subst i
-        simp [hne]
-      by_cases hib : i = b
-      · subst i
-        simp [hia]
-        ring
-      simp [hia, hib]
-    _ = _ := by rw [sum_add_distrib]; simp; ring
-
 /-- The compact Casimir eigenvalue difference under an integral root shift. -/
-theorem glBlockCasimirEigenvalue_root_sub (l : n → ℤ) (e : n → Bool)
+theorem glBlockCasimirEigenvalue_add_root_sub_glBlockCasimirEigenvalue (l : n → ℤ) (e : n → Bool)
     (Λ : n → ℤ) [DecidableEq n] (a b : n) (hne : a ≠ b) :
     let μ : n → ℤ := Pi.single a 1 - Pi.single b 1
     let r := twoRhoOn l (fun i j ↦ e i = e j)
@@ -256,7 +238,7 @@ theorem glBlockCasimirEigenvalue_root_sub (l : n → ℤ) (e : n → Bool)
       2 + (2 * Λ a + r a) - (2 * Λ b + r b) := by
   intro μ r
   simp only [glBlockCasimirEigenvalue_def, Pi.add_apply, ← sum_sub_distrib]
-  convert sum_root_shift_mul_add a b hne (fun i ↦ 2 * Λ i + r i) using 1
+  convert Fintype.sum_pi_single_sub_pi_single_mul_add a b hne (fun i ↦ 2 * Λ i + r i) using 1
   refine sum_congr rfl fun i _ ↦ ?_
   -- The local names μ and r denote the root coordinate and signed root count.
   change (Λ i + μ i) * (Λ i + μ i + r i) - Λ i * (Λ i + r i) =

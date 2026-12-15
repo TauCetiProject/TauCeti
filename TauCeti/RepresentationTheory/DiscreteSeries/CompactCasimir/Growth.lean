@@ -8,6 +8,7 @@ module
 public import TauCeti.RepresentationTheory.DiscreteSeries.CasimirBound
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Ring
+import TauCeti.Algebra.BigOperators.Pi
 import TauCeti.Algebra.Ring.Int.Units
 
 /-!
@@ -65,7 +66,8 @@ theorem DiscreteSeries.HasGap.le_glBlockCasimirEigenvalue_add_root
   -- The full-Casimir inequality and the absolute gap fix the direction of the root.
   have hq : 0 ≤ ∑ i : n, (N ^ 2 + μ i * (μ i + l i)) :=
     hg.sum_card_sq_add_mul_nonneg hbound hz hne
-  rw [sum_add_distrib, sum_root_shift_mul_add a b hab' l, sum_const, card_univ, nsmul_eq_mul] at hq
+  rw [sum_add_distrib, Fintype.sum_pi_single_sub_pi_single_mul_add a b hab' l,
+    sum_const, card_univ, nsmul_eq_mul] at hq
   have hquad : 0 ≤ N ^ 3 + (2 + (l a - l b)) := by
     dsimp only [N]
     convert hq using 1
@@ -82,7 +84,7 @@ theorem DiscreteSeries.HasGap.le_glBlockCasimirEigenvalue_add_root
   -- Expand the compact eigenvalue difference. The two rho sums cost at most four times the size.
   have hdiff : glBlockCasimirEigenvalue l e (Λ + μ) - glBlockCasimirEigenvalue l e Λ =
       2 + (2 * Λ a + r a) - (2 * Λ b + r b) :=
-    glBlockCasimirEigenvalue_root_sub l e Λ a b hab'
+    glBlockCasimirEigenvalue_add_root_sub_glBlockCasimirEigenvalue l e Λ a b hab'
   have hRa : -N ≤ R a := (abs_le.mp (abs_twoRhoOn_le l (fun _ _ ↦ True) a)).1
   have hRb : R b ≤ N := (abs_le.mp (abs_twoRhoOn_le l (fun _ _ ↦ True) b)).2
   have hra : r a ≤ N := (abs_le.mp (abs_twoRhoOn_le l (fun i j ↦ e i = e j) a)).2
