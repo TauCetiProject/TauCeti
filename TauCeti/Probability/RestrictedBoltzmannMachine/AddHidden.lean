@@ -117,6 +117,7 @@ theorem hiddenField_addHidden_some (θ : Params ι κ) (w : ι → ℝ) (c : ℝ
 
 /-- **The free energy after adding a hidden unit**: the new unit subtracts
 `log (1 + exp (c + ∑ j, w j * v j))` from the free energy. -/
+@[simp]
 theorem freeEnergy_addHidden (θ : Params ι κ) (w : ι → ℝ) (c : ℝ) (v : ι → Bool) :
     freeEnergy (addHidden θ w c) v =
       freeEnergy θ v - log (1 + exp (c + ∑ j, w j * bit v j)) := by
@@ -138,6 +139,7 @@ theorem visibleLaw_addHidden (θ : Params ι κ) (w : ι → ℝ) (c : ℝ) :
   ring
 
 /-- A hidden unit with zero weights does not change the visible law. -/
+@[simp]
 theorem visibleLaw_addHidden_zero (θ : Params ι κ) (c : ℝ) :
     visibleLaw (addHidden θ 0 c) = visibleLaw θ := by
   simp only [visibleLaw_addHidden, Pi.zero_apply, zero_mul, Finset.sum_const_zero, add_zero]
