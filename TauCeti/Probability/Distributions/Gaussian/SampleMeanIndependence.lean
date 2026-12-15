@@ -9,11 +9,10 @@ public import Mathlib.Probability.Distributions.Gaussian.HasGaussianLaw.Def
 public import Mathlib.Probability.IdentDistrib
 public import TauCeti.Analysis.Convex.FiniteMean
 import Mathlib.MeasureTheory.Measure.CharacteristicFunction.TaylorExpansion
-import Mathlib.Probability.Distributions.Gaussian.Real
 import Mathlib.Probability.Independence.Integration
 import Mathlib.Probability.Moments.Variance
-import TauCeti.Analysis.ODE.ExpQuadratic
 import TauCeti.MeasureTheory.Function.ConvergenceInMeasure
+import TauCeti.Probability.Distributions.Gaussian.CharFun
 import TauCeti.Probability.Moments.Tail.Recursion
 
 /-!
@@ -31,8 +30,8 @@ sample mean `M = TauCeti.finiteMean ℝ (X · ω)` and sum of squared deviations
 * `TauCeti.hasGaussianLaw_of_indepFun_sampleMean_sumSq`: the characterization itself. Expanding
   `SS` and using independence, the characteristic function `φ` of the common law satisfies
   `E[SS] φ ^ n = (n - 1) (φ' ^ 2 φ ^ (n - 2) - φ'' φ ^ (n - 1))`, which says that
-  `φ'' φ - φ' ^ 2 = -σ² φ²` wherever `φ ≠ 0`. By `TauCeti.eq_cexp_of_mul_sub_sq_eq_mul_sq`,
-  `φ t = exp (i m t - σ² t² / 2)`, where `m` and `σ²` are the mean and the variance.
+  `φ'' φ - φ' ^ 2 = -σ² φ²` wherever `φ ≠ 0`, and
+  `TauCeti.Probability.eq_gaussianReal_of_deriv_charFun` identifies the law as normal.
 
 The converse, that a normal sample has `M` independent of `SS`, is not proved here.
 
@@ -197,21 +196,15 @@ theorem memLp_of_indepFun_sampleMean_sumSq [IsFiniteMeasure P] (hι : 2 ≤ Fint
   set n : ℝ := (Fintype.card ι : ℝ)
   have hTm : AEMeasurable (fun ω ↦ ∑ k, |X k ω|) P :=
     Finset.aemeasurable_fun_sum _ fun k _ ↦ continuous_abs.measurable.comp_aemeasurable (hXm k)
-  have hSSc : Continuous fun z : ι → ℝ ↦ ∑ j, (z j - finiteMean ℝ z) ^ 2 :=
-    continuous_finsetSum _ fun j _ ↦ ((continuous_apply j).sub continuous_finiteMean).pow 2
   have hSSm : AEMeasurable (fun ω ↦ ∑ k, (X k ω - finiteMean ℝ (X · ω)) ^ 2) P :=
-    hSSc.measurable.comp_aemeasurable (aemeasurable_pi_iff.2 hXm)
+    (show Continuous fun z : ι → ℝ ↦ ∑ j, (z j - finiteMean ℝ z) ^ 2 by fun_prop).measurable
+      |>.comp_aemeasurable (aemeasurable_pi_iff.2 hXm)
   have hTabs (ω : Ω) : |(∑ k, |X k ω|)| = ∑ k, |X k ω| :=
     abs_of_nonneg (Finset.sum_nonneg fun _ _ ↦ abs_nonneg _)
-  -- Tails of almost everywhere measurable functions tend to `0`.
-  have htail {Y : Ω → ℝ} (hY : AEMeasurable Y P) :
-      Tendsto (fun x : ℝ ↦ P.real {ω | x ≤ |Y ω|}) atTop (𝓝 0) := by
-    have := tendsto_measure_dist_ge_atTop hY.aestronglyMeasurable (0 : ℝ)
-    simp only [Real.dist_eq, sub_zero] at this
-    simpa [measureReal_def, Function.comp_def] using
-      (ENNReal.tendsto_toReal ENNReal.zero_ne_top).comp this
-  have hB := ((htail hSSm).comp (tendsto_pow_atTop two_ne_zero)).add ((htail hTm).const_mul (n ^ 2))
-  simp only [hTabs, Function.comp_def, mul_zero, add_zero] at hB
+  have hB := ((tendsto_measureReal_norm_ge_atTop hSSm.aestronglyMeasurable).comp
+    (tendsto_pow_atTop two_ne_zero)).add
+      ((tendsto_measureReal_norm_ge_atTop hTm.aestronglyMeasurable).const_mul (n ^ 2))
+  simp only [Real.norm_eq_abs, hTabs, Function.comp_def, mul_zero, add_zero] at hB
   refine (memLp_of_tail_le_mul (C := 2 * n) hTm (fun q hq _ ↦ ?_) p hp).of_le
     (hXm i).aestronglyMeasurable (ae_of_all _ fun ω ↦ ?_)
   · obtain ⟨a, ha⟩ := eventually_atTop.1 (hB.eventually (gt_mem_nhds hq))
@@ -343,45 +336,6 @@ private lemma integral_sumSq_mul_cexp_sum {X : ι → Ω → ℝ} (hX : iIndepFu
   field_simp
   ring
 
-/-- If the characteristic function `φ` of a probability measure `μ` on `ℝ` with a second moment
-satisfies `φ'' φ - φ' ^ 2 = c φ ^ 2` wherever `φ ≠ 0`, then `μ` is the normal law with the mean
-and the variance of `μ`. -/
-private lemma eq_gaussianReal_of_deriv_charFun {μ : Measure ℝ} [IsProbabilityMeasure μ]
-    (hμ : MemLp id 2 μ) {c : ℂ}
-    (h : ∀ t, charFun μ t ≠ 0 → deriv (deriv (charFun μ)) t * charFun μ t -
-      deriv (charFun μ) t ^ 2 = c * charFun μ t ^ 2) :
-    μ = gaussianReal (∫ x, x ∂μ) (variance id μ).toNNReal := by
-  have hμ1 : MemLp id ((1 : ℕ) : ℝ≥0∞) μ := hμ.mono_exponent (by norm_num)
-  have hμ2 : MemLp id ((2 : ℕ) : ℝ≥0∞) μ := by simpa using hμ
-  have hφd : ContDiff ℝ 2 (charFun μ) := contDiff_charFun hμ2
-  have hd1 : deriv (charFun μ) 0 = I * (∫ x, x ∂μ : ℝ) := by
-    have h1 := iteratedDeriv_charFun_zero hμ1
-    rw [iteratedDeriv_one] at h1
-    rw [h1, pow_one]
-    congr 1
-    simp
-  have hd2 : deriv (deriv (charFun μ)) 0 = -(∫ x, x ^ 2 ∂μ : ℝ) := by
-    have h2 := iteratedDeriv_charFun_zero hμ2
-    rw [iteratedDeriv_succ, iteratedDeriv_one] at h2
-    rw [h2]
-    simp [I_sq]
-  have hφ0 : charFun μ 0 = 1 := by simp [charFun_zero]
-  have hc : c = -(variance id μ : ℂ) := by
-    have h0 := h 0 (by rw [hφ0]; exact one_ne_zero)
-    rw [hφ0, hd1, hd2, variance_eq_sub hμ] at *
-    simp only [Pi.pow_apply, id_eq] at h0 ⊢
-    push_cast
-    linear_combination -h0 - ((∫ x, x ∂μ : ℝ) : ℂ) ^ 2 * I_sq
-  refine Measure.ext_of_charFun (funext fun t ↦ ?_)
-  have hdf' : ∀ t, HasDerivAt (deriv (charFun μ)) (deriv (deriv (charFun μ)) t) t := by
-    have h' := hφd.differentiable_iteratedDeriv 1 (by norm_num)
-    rw [iteratedDeriv_one] at h'
-    exact fun t ↦ (h' t).hasDerivAt
-  rw [eq_cexp_of_mul_sub_sq_eq_mul_sq (fun t ↦ (hφd.differentiable (by norm_num) t).hasDerivAt)
-    hdf' h hφ0 hd1 t, charFun_gaussianReal, Real.coe_toNNReal _ (variance_nonneg _ _), hc]
-  congr 1
-  ring
-
 /-- **Independence of the sample mean and the sum of squared deviations characterizes the
 normal law.** Let `X i`, for `i` in a finite type with at least two elements, be independent and
 identically distributed real random variables. If the sample mean `M` is independent of the sum
@@ -413,8 +367,6 @@ theorem hasGaussianLaw_of_indepFun_sampleMean_sumSq (hι : 2 ≤ Fintype.card ι
         ← charFun_apply_real] at h
       rw [← h]
       simp [← Complex.exp_sum, Finset.mul_sum, Finset.sum_mul]
-    have hSSc : Continuous fun z : ι → ℝ ↦ ∑ j, (z j - finiteMean ℝ z) ^ 2 :=
-      continuous_finsetSum _ fun j _ ↦ ((continuous_apply j).sub continuous_finiteMean).pow 2
     calc ∫ ω, (SS ω : ℂ) * cexp (t * (∑ j, X j ω : ℝ) * I) ∂P
         = ∫ ω, (fun y : ℝ ↦ cexp (t * ((Fintype.card ι : ℝ) * y : ℝ) * I))
             (finiteMean ℝ (X · ω)) * (fun y : ℝ ↦ (y : ℂ)) (SS ω) ∂P := by
@@ -425,14 +377,15 @@ theorem hasGaussianLaw_of_indepFun_sampleMean_sumSq (hι : 2 ≤ Fintype.card ι
           refine (hind.integral_fun_comp_mul_comp
             (f := fun y : ℝ ↦ cexp (t * ((Fintype.card ι : ℝ) * y : ℝ) * I))
             (g := fun y : ℝ ↦ (y : ℂ)) (continuous_finiteMean.measurable.comp_aemeasurable hXv)
-            (hSSc.measurable.comp_aemeasurable hXv) (by fun_prop) (by fun_prop)).trans ?_
+            ((show Continuous fun z : ι → ℝ ↦ ∑ j, (z j - finiteMean ℝ z) ^ 2 by fun_prop)
+              |>.measurable.comp_aemeasurable hXv) (by fun_prop) (by fun_prop)).trans ?_
           simp only [hSM]
       _ = ((∫ ω, SS ω ∂P : ℝ) : ℂ) * φ t ^ (k + 2) := by
           rw [hE, integral_complex_ofReal, mul_comm]
   -- Hence `φ'' φ - φ' ^ 2 = -(E[SS] / (n - 1)) φ ^ 2` wherever `φ ≠ 0`.
   have hk1 : (k + 1 : ℂ) ≠ 0 := by exact_mod_cast Nat.succ_ne_zero k
-  have hμeq := eq_gaussianReal_of_deriv_charFun hμ2 (c := -((∫ ω, SS ω ∂P : ℝ) : ℂ) / (k + 1))
-    fun t ht ↦ by
+  have hμeq := Probability.eq_gaussianReal_of_deriv_charFun hμ2
+    (c := -((∫ ω, SS ω ∂P : ℝ) : ℂ) / (k + 1)) fun t ht ↦ by
       have e := (hfac t).symm.trans (integral_sumSq_mul_cexp_sum hX hXm hmap hμ2 hk t)
       refine mul_left_cancel₀ (mul_ne_zero hk1 (pow_ne_zero k ht)) ?_
       linear_combination e + ((∫ ω, SS ω ∂P : ℝ) : ℂ) * φ t ^ (k + 2) * mul_inv_cancel₀ hk1

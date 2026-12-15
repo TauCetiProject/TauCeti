@@ -23,6 +23,10 @@ exponential of a quadratic polynomial near every point where it agrees to first 
 continuity, and it contains `0`, so it is the whole line. No hypothesis excludes zeros of `f`:
 the solution cannot reach a zero, because `g` has none.
 
+* `TauCeti.eqOn_cexp_of_mul_sub_sq_eq_mul_sq`: the local statement, on an open preconnected set
+  where `f` does not vanish, for a solution that agrees to first order with `g` at one point of it.
+* `TauCeti.eq_cexp_of_mul_sub_sq_eq_mul_sq`: the global statement on the whole line.
+
 This identifies characteristic functions satisfying such a differential equation as Gaussian, for
 example in the characterization of the normal law by the independence of the sample mean and the
 sum of squared deviations.
@@ -45,7 +49,7 @@ private lemma hasDerivAt_mul_add_mul_sq_div_two (b c : ℂ) (s : ℝ) :
 /-- On an open preconnected set `U` where `f` does not vanish and
 `f'' * f - f' ^ 2 = c * f ^ 2`, a solution that agrees to first order with
 `exp (b t + c t ^ 2 / 2)` at one point of `U` agrees with it on all of `U`. -/
-private lemma eqOn_cexp_of_mul_sub_sq_eq_mul_sq {f f' f'' : ℝ → ℂ} {b c : ℂ} {U : Set ℝ}
+theorem eqOn_cexp_of_mul_sub_sq_eq_mul_sq {f f' f'' : ℝ → ℂ} {b c : ℂ} {U : Set ℝ}
     (hU : IsOpen U) (hU' : IsPreconnected U) (hf : ∀ t, HasDerivAt f (f' t) t)
     (hf' : ∀ t, HasDerivAt f' (f'' t) t) (hne : ∀ t ∈ U, f t ≠ 0)
     (h : ∀ t ∈ U, f'' t * f t - f' t ^ 2 = c * f t ^ 2) {s : ℝ} (hs : s ∈ U)
