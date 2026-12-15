@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Fourier.BooleanCube.Plancherel
+import TauCeti.Algebra.Group.Pi.Lemmas
 import TauCeti.Analysis.Fourier.BooleanCube.DegreeOne
+import TauCeti.Data.ZMod.Two
 
 /-!
 # Influences and the Poincaré inequality on the Boolean cube
@@ -299,14 +301,14 @@ function `walsh {i}`. -/
 theorem cubeDeriv_eq_walsh_smul (i : ι) (f : (ι → ZMod 2) → E) (x : ι → ZMod 2) :
     cubeDeriv i f x = walsh {i} x • ((2 : ℝ)⁻¹ • (f x - f (x + Pi.single i 1))) := by
   have hx : x + Pi.single i 1 = Function.update x i (x i + 1) := by
-    ext j
-    rcases eq_or_ne j i with rfl | hj <;> simp [*]
+    simpa only [Function.update_eq_self] using
+      Function.update_add_single_eq_update_add x i (x i) 1
   rw [hx, cubeDeriv_def, walsh_singleton]
-  rcases (by decide : ∀ a : ZMod 2, a = 0 ∨ a = 1) (x i) with h | h
+  rcases ZMod.eq_zero_or_eq_one (x i) with h | h
   · have hx0 : Function.update x i 0 = x := h ▸ Function.update_eq_self i x
     simp [hx0, h]
   · have hx1 : Function.update x i 1 = x := h ▸ Function.update_eq_self i x
-    simp only [hx1, h, (by decide : (1 : ZMod 2) + 1 = 0), ZMod.val_one, pow_one, neg_one_smul,
+    simp only [hx1, h, CharTwo.add_self_eq_zero, ZMod.val_one, pow_one, neg_one_smul,
       ← smul_neg, neg_sub]
 
 /-- The Walsh coefficient of the derivative in direction `i` at `S` is `walshCoeff f (insert i S)`

@@ -13,6 +13,7 @@ public import Mathlib.Algebra.Polynomial.Eval.Defs
 public import Mathlib.Analysis.Calculus.Deriv.Add
 public import Mathlib.Analysis.Calculus.Deriv.Mul
 public import Mathlib.Analysis.Calculus.Deriv.Pow
+import TauCeti.Algebra.BigOperators.Finset.Filter
 
 /-!
 # Noise stability on the Boolean cube
@@ -200,8 +201,9 @@ theorem sum_noiseStability_cubeDeriv (ρ : ℝ) (f : (ι → ZMod 2) → ℝ) :
     ∑ i, noiseStability ρ (cubeDeriv i f) =
       ∑ S, (#S : ℝ) * ρ ^ (#S - 1) * walshCoeff f S ^ 2 := by
   simp_rw [noiseStability_cubeDeriv]
-  rw [sum_comm' (s' := fun S ↦ S) (t' := univ) (by simp)]
-  simp [sum_const, nsmul_eq_mul, mul_assoc]
+  simpa only [filter_univ_mem, nsmul_eq_mul, mul_assoc] using
+    sum_sum_filter_eq_sum_card_nsmul univ univ
+      (fun S ↦ ρ ^ (#S - 1) * walshCoeff f S ^ 2) fun S i ↦ i ∈ S
 
 /-! ### Coordinate functions maximize stability -/
 
