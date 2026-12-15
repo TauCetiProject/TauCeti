@@ -8,7 +8,7 @@ module
 public import TauCeti.RingTheory.MvPolynomial.Demazure.Basic
 public import TauCeti.LinearAlgebra.LinearIndependent.MonoidHom
 public import Mathlib.RingTheory.Localization.Basic
-public import TauCeti.RingTheory.MvPolynomial.LocalizationRename
+public import TauCeti.RingTheory.MvPolynomial.Localization.Rename
 
 import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.Ring

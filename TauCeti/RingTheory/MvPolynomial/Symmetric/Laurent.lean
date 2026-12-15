@@ -9,10 +9,10 @@ public import Mathlib.RingTheory.Localization.Basic
 public import Mathlib.RingTheory.MvPolynomial.Symmetric.FundamentalTheorem
 public import TauCeti.Algebra.MvPolynomial.Laurent.Polynomial
 public import TauCeti.RingTheory.Invariant.Localization
-public import TauCeti.RingTheory.MvPolynomial.Symmetric.FundamentalTheorem
-public import TauCeti.RingTheory.MvPolynomial.LocalizationAwayProdX
-public import TauCeti.RingTheory.MvPolynomial.LocalizationRename
+public import TauCeti.RingTheory.MvPolynomial.Localization.AwayProdX
+public import TauCeti.RingTheory.MvPolynomial.Localization.Rename
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Elementary
+public import TauCeti.RingTheory.MvPolynomial.Symmetric.FundamentalTheorem
 
 /-!
 # Symmetric Laurent polynomials
@@ -98,8 +98,7 @@ theorem laurentRenameEquiv_laurentRing (e : Equiv.Perm σ) :
   apply AlgEquiv.coe_toAlgHom_injective
   apply IsLocalization.algHom_ext (Submonoid.powers (∏ i, X i : MvPolynomial σ R))
   refine MvPolynomial.algHom_ext fun i ↦ ?_
-  change laurentRenameEquiv R _ e (algebraMap (MvPolynomial σ R) _ (X i)) =
-    LaurentRing.renameEquiv R e (algebraMap (MvPolynomial σ R) _ (X i))
+  simp only [AlgHom.comp_apply, Algebra.algHom, IsScalarTower.toAlgHom_apply, AlgEquiv.coe_toAlgHom]
   rw [localizationRenameEquiv_algebraMap]
   simp
 
