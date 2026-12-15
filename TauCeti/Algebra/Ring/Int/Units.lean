@@ -12,6 +12,7 @@ public import Mathlib.Algebra.Group.Subgroup.ZPowers.Basic
 public import Mathlib.Algebra.Group.ULift
 public import Mathlib.Data.Int.Cast.Lemmas
 public import Mathlib.Data.Int.Order.Units
+import Mathlib.Algebra.Module.Basic
 
 /-!
 # Equality and squares of signs
@@ -48,6 +49,8 @@ arbitrary universe must lie in that universe.
 * `Int.units_mul_sign_add_eq_of_pos`, `Int.units_mul_sign_add_eq_zero_of_abs_lt`: identities
   between products of signs and the sign of a difference `b - a` of integers.
 * `TauCeti.uliftIntUnitsSign_apply`: the sign character sends `g` to the image of `g.down` in `k`.
+* `TauCeti.neg_one_smul_eq_self_iff`: an element of an additive group is fixed by the sign `-1`
+  exactly when it is killed by `2`.
 * `MonoidHom.map_prod_comp_eq_top_of_apply_ne`,
   `MonoidHom.exists_mul_mem_ker_and_comp_of_apply_ne`: if `σ, φ σ ∈ H` with `φ (φ σ) = σ` and
   `s σ ≠ s (φ σ)`, then `(s, s ∘ φ)` maps `H` onto `ℤˣ × ℤˣ`, so every `g ∈ G` has `h ∈ H` such
@@ -191,6 +194,12 @@ def uliftIntUnitsSign : ULift.{w} ℤˣ →* kˣ :=
 theorem uliftIntUnitsSign_apply (g : ULift.{w} ℤˣ) :
     (uliftIntUnitsSign k g : k) = ((g.down : ℤ) : k) :=
   (rfl)
+
+/-- An element of an additive group is fixed by the sign `-1 : ℤˣ` exactly when it is killed by
+`2`. -/
+theorem neg_one_smul_eq_self_iff {G : Type*} [AddCommGroup G] (y : G) :
+    (-1 : ℤˣ) • y = y ↔ 2 • y = 0 := by
+  rw [Units.neg_smul, one_smul, neg_eq_iff_add_eq_zero, ← two_nsmul]
 
 end TauCeti
 

@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Geometry.Symplectic.Cotangent.Bundle.Induced.Nondegenerate
 public import TauCeti.Geometry.Symplectic.Hamiltonian.EquivariantMomentMap.Linear
-import Mathlib.Analysis.Calculus.ContDiff.FiniteDimension
 import TauCeti.LinearAlgebra.Prod
 
 /-!
@@ -83,6 +82,14 @@ namespace `TauCeti.CotangentBundle`), on which `Y` is a Hamiltonian `G`-manifold
 compactness is used here: they enter when the model is compared with a neighbourhood of an actual
 orbit.
 
+**The model at a fixed point.** At a fixed point the stabilizer is all of `G` and `𝔪 = 0`: the
+model is `G ×_G V`, where `G` acts linearly on `(V, ω)`, with the fibre map `v ↦ ν + μ_V(v)` for the
+quadratic momentum map `μ_V` of `G` (`TauCeti.CotangentBundle.fixedPointModelMap`). It is smooth for
+any linear action (`TauCeti.CotangentBundle.contDiff_fixedPointModelMap`), equivariant when `ν` is
+fixed by the coadjoint action (`TauCeti.CotangentBundle.fixedPointModelMap_smul`), and its
+restriction to a Lie subgroup `K` is a momentum map of `K`
+(`TauCeti.CotangentBundle.isMomentMap_fixedPointModelMap`).
+
 ## Main definitions
 
 All declarations are in the namespace `TauCeti.CotangentBundle`.
@@ -91,6 +98,7 @@ All declarations are in the namespace `TauCeti.CotangentBundle`.
 * `localModelForm`: the fibre form `pr_V^* ω` on `𝔪* × V`.
 * `localModelTangentEquiv`: the identification of `(𝔪 × 𝔪*) × (𝔮 × V)` with the tangent space of
   `G ×_K (𝔪* × V)` at `[1, 0, 0]`.
+* `fixedPointModelMap`: the map `v ↦ ν + μ_V(v)` of the model at a fixed point.
 
 ## Main results
 
@@ -104,6 +112,8 @@ All declarations are in the namespace `TauCeti.CotangentBundle`.
 * `nondegenerate_bilinFormAt_balancedProductInducedForm_localModelForm_mk`,
   `exists_isOpen_nondegenerate_bilinFormAt_balancedProductInducedForm_localModelForm`:
   nondegeneracy along the zero orbit and on an invariant neighbourhood of it.
+* `contDiff_fixedPointModelMap`, `fixedPointModelMap_smul`, `isMomentMap_fixedPointModelMap`: the
+  hypotheses of symplectic induction for the model at a fixed point.
 
 ## References
 
@@ -156,18 +166,9 @@ theorem localModelMap_apply (p : StrongDual ℝ 𝔪 × V) (ξ : E) :
 
 /-- The fibre moment map of the local model is smooth: it is the sum of a constant, a continuous
 linear map and a continuous quadratic map. -/
-theorem contDiff_localModelMap : ContDiff ℝ ∞ (localModelMap ωV ν P R) := by
-  refine (contDiff_const.add (contDiff_fst.clm_comp contDiff_const)).add
-    (contDiff_clm_apply_iff.2 fun ξ ↦ ?_)
-  -- The component at `ξ` is `p ↦ ω(L p.2, p.2) / 2` for the linear map `L = (R ξ)_V`.
-  set L : V →L[ℝ] V := LinearMap.toContinuousLinearMap
-    (fundamentalLinearMap 𝓘(ℝ, F) K V (R ξ))
-  have hB := ωV.toBilinForm.toContinuousBilinearMap.isBoundedBilinearMap.contDiff (n := ∞)
-  have h := (hB.comp ((L.contDiff.comp (contDiff_snd (E := StrongDual ℝ 𝔪) (F := V))).prodMk
-    (contDiff_snd (E := StrongDual ℝ 𝔪) (F := V)))).div_const 2
-  convert h using 1
-  funext p
-  simp [L]
+theorem contDiff_localModelMap : ContDiff ℝ ∞ (localModelMap ωV ν P R) :=
+  (contDiff_const.add (contDiff_fst.clm_comp contDiff_const)).add
+    ((ωV.contDiff_linearActionMomentMap_comp R).comp contDiff_snd)
 
 omit [FiniteDimensional ℝ V] in
 /-- At the base point `(0, 0)` the fibre moment map of the local model is `ν`. -/
@@ -536,5 +537,86 @@ theorem exists_isOpen_nondegenerate_bilinFormAt_balancedProductInducedForm_local
     (nondegenerate_bilinFormAt_balancedProductInducedForm_localModelForm_mk ωV ν P R hPν hKν 1)
 
 end BalancedProduct
+
+end TauCeti.CotangentBundle
+
+/-! ### The model at a fixed point -/
+
+namespace TauCeti.CotangentBundle
+
+attribute [local instance] LieGroup.minSmoothness_of_isRCLikeNormedField
+
+section FixedPoint
+
+variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+  [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
+  {G : Type*} [TopologicalSpace G] [ChartedSpace H G] [Group G]
+  {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V]
+  [DistribMulAction G V] [SMulCommClass G ℝ V] [ContMDiffSMul I 𝓘(ℝ, V) ∞ G V]
+  (ωV : SymplecticForm V) (ν : E →L[ℝ] ℝ)
+
+variable (I G) in
+/-- **The fibre momentum map of the local model at a fixed point**, `v ↦ ν + μ_V(v)`, where
+`μ_V(v)(ξ) = ½ ω_V(ξ_V v, v)` is the quadratic momentum map of a linear action of `G` on `V`
+(`TauCeti.SymplecticForm.linearActionMomentMap`). At a fixed point the stabilizer is all of `G`,
+`𝔪 = 0`, and this is the fibre map of the model `G ×_G V`. -/
+def fixedPointModelMap (v : V) : E →L[ℝ] ℝ :=
+  -- The composite with the identity of `E` reads `μ_V(v)`, a functional on `𝔤 = T_1 G`, on the
+  -- model space `E` of `G`.
+  ν + LinearMap.toContinuousLinearMap
+    ((SymplecticForm.linearActionMomentMap I G ωV v).comp (LinearMap.id : E →ₗ[ℝ] E))
+
+omit [FiniteDimensional ℝ V] in
+/-- The fibre momentum map of the local model at a fixed point is `ν + μ_V(v)`. -/
+@[simp]
+theorem fixedPointModelMap_apply (v : V) (ξ : E) :
+    fixedPointModelMap I G ωV ν v ξ = ν ξ + SymplecticForm.linearActionMomentMap I G ωV v ξ :=
+  (rfl)
+
+/-- The fibre momentum map of the local model at a fixed point is smooth: it is a constant plus
+the quadratic momentum map, for any linear action. -/
+theorem contDiff_fixedPointModelMap : ContDiff ℝ ∞ (fixedPointModelMap I G ωV ν) :=
+  contDiff_const.add (ωV.contDiff_linearActionMomentMap_comp (ContinuousLinearMap.id ℝ E))
+
+variable [LieGroup I ∞ G] {ωV} (hω : ∀ (g : G) (u w : V), ωV (g • u) (g • w) = ωV u w)
+
+include hω in
+/-- **The fibre momentum map at a fixed point is equivariant**:
+`ν + μ_V(g • v) = Ad*_g (ν + μ_V(v))` for every `g` when `ν` is fixed by the coadjoint action. -/
+theorem fixedPointModelMap_smul
+    (hν : ∀ g : G, ν.comp (Lie.adjointContinuousLinearMap (I := I) g⁻¹) = ν) (g : G) (v : V) :
+    fixedPointModelMap I G ωV ν (g • v) =
+      (fixedPointModelMap I G ωV ν v).comp (Lie.adjointContinuousLinearMap (I := I) g⁻¹) := by
+  ext ξ
+  have hμ := (ωV.isEquivariantMomentMap_linearActionMomentMap (I := I) hω).apply_smul g v
+  rw [fixedPointModelMap_apply, hμ]
+  exact congrArg₂ (· + ·) (DFunLike.congr_fun (hν g) ξ).symm
+    (Lie.coadjointRepresentation_apply g _ ξ)
+
+variable {K : Subgroup G} {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
+  [FiniteDimensional ℝ F] [ChartedSpace F K] [LieGroup 𝓘(ℝ, F) ∞ K]
+  [ContMDiffSMul 𝓘(ℝ, F) I ∞ K G] [ContMDiffSMul 𝓘(ℝ, F) 𝓘(ℝ, V) ∞ K V]
+
+include hω in
+/-- **The fibre momentum map at a fixed point restricts to the momentum map of `K`**:
+`v ↦ (ν + μ_V(v)) ∘ dι` is a momentum map of the action of a Lie subgroup `K` on `(V, ω_V)`, for
+the inclusion `ι : K → G`. -/
+theorem isMomentMap_fixedPointModelMap :
+    ωV.constSmooth.IsMomentMap (InfinitesimalAction.fundamental 𝓘(ℝ, F) K 𝓘(ℝ, V) V)
+      fun v ↦ (fixedPointModelMap I G ωV ν v : E →ₗ[ℝ] ℝ) ∘ₗ
+        (K.subtype.groupLieAlgebraMap 𝓘(ℝ, F) I).toLinearMap := by
+  have h := ((ωV.isMomentMap_linearActionMomentMap (I := I) (G := G) hω).comp_monoidHom
+    K.subtype
+    ((SetLike.contMDiff_subtypeVal_of_contMDiffSMul (I := I) (n := ∞) K).mdifferentiableAt
+      (by simp))
+    fun _ _ ↦ rfl).add_const
+    ((ν : E →ₗ[ℝ] ℝ) ∘ₗ (K.subtype.groupLieAlgebraMap 𝓘(ℝ, F) I).toLinearMap)
+  convert h using 1
+  funext v
+  ext κ
+  simp only [LinearMap.add_apply, LinearMap.comp_apply, ContinuousLinearMap.coe_coe]
+  exact add_comm _ _
+
+end FixedPoint
 
 end TauCeti.CotangentBundle
