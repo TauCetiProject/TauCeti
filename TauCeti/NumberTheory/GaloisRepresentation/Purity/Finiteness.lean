@@ -45,17 +45,13 @@ theorem IsIotaPureOutside.charpoly_mem_image
     (ρ (F v)).charpoly ∈ Polynomial.map (algebraMap ℤ E) ''
       {P : ℤ[X] | P.Monic ∧ P.natDegree ≤ finrank E V ∧
         ∀ z ∈ P.aroots ℂ, ‖z‖ ≤ (q v : ℝ) ^ (r / 2)} := by
-  obtain ⟨p, he⟩ := (mem_lifts _).mp (hi.charpoly_mem_lifts v hv)
-  have hinj : Function.Injective (algebraMap ℤ E) := fun _ _ h ↦ by
-    simpa using congrArg ι h
-  refine ⟨p, ⟨?_, ?_, ?_⟩, he⟩
-  · rw [hinj.monic_map_iff, he]
-    exact LinearMap.charpoly_monic _
-  · rw [← natDegree_map_eq_of_injective hinj, he, LinearMap.charpoly_natDegree]
-  · intro z hz
-    refine ((isIotaPureOutside_iff.mp hp).2 v hv z ?_).le
-    rw [← he, Polynomial.map_map, Subsingleton.elim (ι.comp (algebraMap ℤ E)) (algebraMap ℤ ℂ)]
-    exact hz
+  obtain ⟨P, he, hdeg, hm⟩ :=
+    lifts_and_natDegree_eq_and_monic (hi.charpoly_mem_lifts v hv) (ρ (F v)).charpoly_monic
+  refine ⟨P, ⟨hm, hdeg.trans_le (LinearMap.charpoly_natDegree _).le, ?_⟩, he⟩
+  intro z hz
+  refine ((isIotaPureOutside_iff.mp hp).2 v hv z ?_).le
+  rw [← he, Polynomial.map_map, Subsingleton.elim (ι.comp (algebraMap ℤ E)) (algebraMap ℤ ℂ)]
+  exact hz
 
 end
 

@@ -50,7 +50,7 @@ theorem isOpen_residualStabilizer [TopologicalSpace G] [ContinuousMul G] [Compac
       (hc.comp continuous_snd)).norm) continuous_const
   have hsub : ({1} : Set G) ×ˢ (Set.univ : Set G) ⊆ D := by
     rintro ⟨x, y⟩ ⟨hx, _⟩
-    have he : x = 1 := hx
+    have he : x = 1 := Set.mem_singleton_iff.mp hx
     simp [D, he]
   obtain ⟨U, V, hu, _, h1, hv, h⟩ :=
     generalized_tube_lemma isCompact_singleton isCompact_univ ho hsub

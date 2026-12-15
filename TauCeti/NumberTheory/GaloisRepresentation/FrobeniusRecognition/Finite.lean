@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Frobenius.Cosets
-public import TauCeti.NumberTheory.GaloisRepresentation.GlobalRamification
+public import TauCeti.NumberTheory.GaloisRepresentation.FrobeniusRecognition.Trace
 public import TauCeti.RepresentationTheory.Semisimple
 public import TauCeti.RepresentationTheory.Character.Padic
 import TauCeti.Topology.Algebra.Group.OpenSubgroup.BoundedIndex
@@ -16,7 +16,6 @@ import TauCeti.NumberTheory.NumberField.RestrictedRamification.Cohomology
 import TauCeti.NumberTheory.ArithmeticDirichletSeries.DirichletDensity.Negligible
 import TauCeti.RepresentationTheory.Continuous.ContinuousRep.Charpoly
 import Mathlib.LinearAlgebra.FreeModule.IdealQuotient
-import TauCeti.NumberTheory.NumberField.RingOfIntegers.Basic
 
 /-!
 # A uniform finite test for p-adic characters
@@ -34,6 +33,10 @@ need not be normal.
 
 ## References
 
+* G. Faltings, *Endlichkeitssätze für abelsche Varietäten über Zahlkörpern*,
+  Invent. Math. 73 (1983), 349–366, proof of Satz 5.
+* P. Deligne, *Preuve des conjectures de Tate et de Shafarevitch*,
+  Séminaire Bourbaki 1983/84, exposé 616, Théorème 3.1 and proof, p. 40.
 * B. Lawrence and A. Venkatesh, *Diophantine problems and p-adic period mappings*,
   [arXiv:1807.02721v3](https://arxiv.org/abs/1807.02721v3), §2.3, Lemma 2.3.
 -/
@@ -53,20 +56,6 @@ variable {K : Type*} [Field K]
 
 local notation "Γ" => Field.absoluteGaloisGroup K
 local notation "Places" => HeightOneSpectrum (𝓞 K)
-
-/-- The character of an unramified representation is constant on the set of
-arithmetic Frobenius lifts at the given place. -/
-theorem IsUnramifiedAt.character_eq_of_mem_frobeniusSet
-    {A V : Type*} [CommRing A] [AddCommGroup V] [Module A V]
-    [TopologicalSpace V] {ρ : ContinuousRep Γ A V}
-    {v : Places} (h : ρ.IsUnramifiedAt v) {f g : Γ}
-    (hf : f ∈ frobeniusSet {v}) (hg : g ∈ frobeniusSet {v}) :
-    ρ.toRepresentation.character f = ρ.toRepresentation.character g := by
-  have := RingOfIntegers.charZero_of_heightOneSpectrum v
-  obtain ⟨_, rfl, Q, hQ, hv, h₁⟩ := mem_frobeniusSet.mp hf
-  obtain ⟨_, rfl, Q', hQ', hv', h₂⟩ := mem_frobeniusSet.mp hg
-  obtain ⟨τ, he⟩ := h.exists_apply_eq_conj hQ' hQ hv' hv h₂ h₁
-  exact (congrArg (LinearMap.trace A V) he).trans (ρ.toRepresentation.char_conj g τ)
 
 variable [NumberField K]
 

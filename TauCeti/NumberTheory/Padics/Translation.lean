@@ -68,7 +68,8 @@ theorem finiteIndex_residualStabilizer : (residualStabilizer f).FiniteIndex := b
   obtain ⟨e⟩ := exists_embedding f hf hw ht
   exact Subgroup.finiteIndex_iff_finite_quotient.mpr (Finite.of_injective _ e.injective)
 
-/-- At most one residue per dimension is needed to distinguish cosets. -/
+/-- If all left translates of an integral-valued `f` lie in `W`, the residual stabilizer
+of `f` has index at most `p ^ finrank ℚ_[p] W`. -/
 theorem index_residualStabilizer_le :
     (residualStabilizer f).index ≤ p ^ finrank ℚ_[p] W := by
   obtain ⟨s, hs, ht⟩ := W.exists_finset_norm_lt_one

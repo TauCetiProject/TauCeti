@@ -13,7 +13,16 @@ public import TauCeti.NumberTheory.Padics.Translation
 
 Normalize the difference of the two characters by a value of maximal norm. The
 stabilizer of the reduction then gives a right coset on which they always differ.
-The bound on its index is uniform in the two representations.
+The bound on its index is uniform in the two representations. This variant of the
+mod-p image bound of Faltings and Deligne uses translates of the character
+difference and requires no choice of invariant lattice.
+
+## References
+
+* G. Faltings, *Endlichkeitssätze für abelsche Varietäten über Zahlkörpern*,
+  Invent. Math. 73 (1983), 349–366, proof of Satz 5.
+* P. Deligne, *Preuve des conjectures de Tate et de Shafarevitch*,
+  Séminaire Bourbaki 1983/84, exposé 616, Théorème 3.1 and proof, p. 40.
 -/
 
 public section
@@ -58,8 +67,8 @@ theorem exists_isOpen_character_ne_on_coset
       (Nat.pow_le_pow_right (Fact.out : p.Prime).pos hdim)
   · intro a ha
     rw [mem_residualStabilizer]
-    have hr : ρ a = 1 := ha.1
-    have hs : σ a = 1 := ha.2
+    have hr : ρ a = 1 := MonoidHom.mem_ker.mp ha.1
+    have hs : σ a = 1 := MonoidHom.mem_ker.mp ha.2
     simp [f, δ, character, hr, hs]
   · intro b hb he
     have h := (mem_residualStabilizer f _).mp hb g

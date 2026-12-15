@@ -34,12 +34,14 @@ private noncomputable def traceSpaceMap : End K V →ₗ[K] (G → K) where
   toFun a x := LinearMap.trace K V (a * ρ x)
   map_add' a b := by
     funext x
-    rw [add_mul, map_add]
-    rfl
+    simp only [add_mul, map_add, Pi.add_apply]
   map_smul' t a := by
     funext x
-    rw [smul_mul_assoc, map_smul]
-    rfl
+    simp only [smul_mul_assoc, map_smul, Pi.smul_apply, RingHom.id_apply]
+
+@[simp]
+private theorem traceSpaceMap_apply (a : End K V) (x : G) :
+    traceSpaceMap ρ a x = LinearMap.trace K V (a * ρ x) := rfl
 
 /-- All left translates of a character lie in a space of dimension at most the
 square of the representation dimension. -/
@@ -53,8 +55,7 @@ theorem exists_submodule_translate_character :
     intro g
     refine ⟨ρ g, ?_⟩
     funext x
-    rw [character, map_mul]
-    rfl
+    rw [traceSpaceMap_apply, character, map_mul ρ]
   refine ⟨⊥, inferInstance, by simp, fun g ↦ ?_⟩
   rw [ρ.character_eq_zero_of_not_finite h]
   exact Submodule.zero_mem _
