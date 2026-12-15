@@ -190,35 +190,41 @@ private theorem sum_range_ite_neighbour (m : ℕ) (f : ℕ → ℝ) {i : ℕ} (h
       rw [this, Finset.sum_insert (by simp; omega), Finset.sum_pair (by omega)]
       simp [hi0.ne', him, add_assoc]
 
+/-- At an end of a moving window, `E[|εₐ + ε_b| (εₐ + 2 ε_b + ε_c)²] = 10` for distinct
+indices `a`, `b`, `c`: the end sign is `εₐ`, the middle one `ε_b`. -/
+private theorem integral_abs_mul_sq_end (hindep : iIndepFun ε P)
+    (hε : ∀ k, HasLaw (ε k) rademacherMeasure P) {a b c : ℕ} (hab : a ≠ b) (hac : a ≠ c)
+    (hbc : b ≠ c) :
+    ∫ ω, |ε a ω + ε b ω| * (ε a ω + 2 * ε b ω + ε c ω) ^ 2 ∂P = 10 := by
+  have hae : ∀ᵐ ω ∂P, |ε a ω + ε b ω| * (ε a ω + 2 * ε b ω + ε c ω) ^ 2 =
+      10 + ∑ j : Fin 3, ![10, 6, 6] j * (ε (![a, a, b] j) ω * ε (![b, c, c] j) ω) := by
+    filter_upwards [ae_forall_sign hε] with ω h
+    rcases h a with ha | ha <;> rcases h b with hb | hb <;>
+      rcases h c with hc | hc <;> norm_num [Fin.sum_univ_three, ha, hb, hc]
+  rw [integral_congr_ae hae]
+  exact integral_const_add_sum_mul hindep hε _ _ _ _ _ (by intro j _; fin_cases j <;> simpa)
+
 /-- At the left end of a moving window, `E[|ε₀ + ε₁| (ε₀ + 2 ε₁ + ε₂)²] = 10`. -/
 private theorem integral_abs_mul_sq_left (hindep : iIndepFun ε P)
     (hε : ∀ k, HasLaw (ε k) rademacherMeasure P) (k : ℕ) :
     ∫ ω, |ε k ω + ε (k + 1) ω| * (ε k ω + ε (k + 1) ω + (ε (k + 1) ω + ε (k + 2) ω)) ^ 2 ∂P =
       10 := by
-  have hae : ∀ᵐ ω ∂P,
-      |ε k ω + ε (k + 1) ω| * (ε k ω + ε (k + 1) ω + (ε (k + 1) ω + ε (k + 2) ω)) ^ 2 =
-        10 + ∑ j : Fin 3, ![10, 6, 6] j *
-          (ε (![k, k + 1, k] j) ω * ε (![k + 1, k + 2, k + 2] j) ω) := by
-    filter_upwards [ae_forall_sign hε] with ω h
-    rcases h k with ha | ha <;> rcases h (k + 1) with hb | hb <;>
-      rcases h (k + 2) with hc | hc <;> norm_num [Fin.sum_univ_three, ha, hb, hc]
-  rw [integral_congr_ae hae]
-  exact integral_const_add_sum_mul hindep hε _ _ _ _ _ (by intro j _; fin_cases j <;> simp)
+  rw [← integral_abs_mul_sq_end hindep hε (a := k) (b := k + 1) (c := k + 2) (by omega)
+    (by omega) (by omega)]
+  congr 1 with ω
+  ring
 
-/-- At the right end of a moving window, `E[|ε₁ + ε₂| (ε₀ + 2 ε₁ + ε₂)²] = 10`. -/
+/-- At the right end of a moving window, `E[|ε₁ + ε₂| (ε₀ + 2 ε₁ + ε₂)²] = 10`: the left end
+read backwards. -/
 private theorem integral_abs_mul_sq_right (hindep : iIndepFun ε P)
     (hε : ∀ k, HasLaw (ε k) rademacherMeasure P) (k : ℕ) :
     ∫ ω, |ε (k + 1) ω + ε (k + 2) ω| *
         (ε k ω + ε (k + 1) ω + (ε (k + 1) ω + ε (k + 2) ω)) ^ 2 ∂P = 10 := by
-  have hae : ∀ᵐ ω ∂P, |ε (k + 1) ω + ε (k + 2) ω| *
-        (ε k ω + ε (k + 1) ω + (ε (k + 1) ω + ε (k + 2) ω)) ^ 2 =
-        10 + ∑ j : Fin 3, ![6, 6, 10] j *
-          (ε (![k, k, k + 1] j) ω * ε (![k + 1, k + 2, k + 2] j) ω) := by
-    filter_upwards [ae_forall_sign hε] with ω h
-    rcases h k with ha | ha <;> rcases h (k + 1) with hb | hb <;>
-      rcases h (k + 2) with hc | hc <;> norm_num [Fin.sum_univ_three, ha, hb, hc]
-  rw [integral_congr_ae hae]
-  exact integral_const_add_sum_mul hindep hε _ _ _ _ _ (by intro j _; fin_cases j <;> simp)
+  rw [← integral_abs_mul_sq_end hindep hε (a := k + 2) (b := k + 1) (c := k) (by omega)
+    (by omega) (by omega)]
+  congr 1 with ω
+  rw [add_comm (ε (k + 2) ω)]
+  ring
 
 /-- Inside a moving window, `E[|ε₁ + ε₂| (ε₀ + 2 ε₁ + 2 ε₂ + ε₃)²] = 18`. -/
 private theorem integral_abs_mul_sq_interior (hindep : iIndepFun ε P)
@@ -251,6 +257,15 @@ private theorem integral_abs_mul_sq_interior (hindep : iIndepFun ε P)
       (by simp)]
   simp
 
+/-- A sum over the indices `0, …, m + 1` whose interior terms all equal `c`. -/
+private theorem sum_range_add_two_eq (m : ℕ) {f : ℕ → ℝ} {a b c : ℝ} (h0 : f 0 = a)
+    (hm : f (m + 1) = b) (hf : ∀ k < m, f (k + 1) = c) :
+    ∑ k ∈ Finset.range (m + 2), f k = a + m * c + b := by
+  rw [Finset.sum_range_succ, Finset.sum_range_succ',
+    Finset.sum_congr rfl fun k hk => hf k (Finset.mem_range.1 hk), Finset.sum_const,
+    Finset.card_range, nsmul_eq_mul, h0, hm]
+  ring
+
 /-- The variance of the moving sum `∑_{i < n} (εᵢ + εᵢ₊₁) = ε₀ + 2 ε₁ + ⋯ + 2 εₙ₋₁ + εₙ` is
 `1 + 4 (n - 1) + 1 = 4 n - 2`. -/
 private theorem variance_sum_movingSum (hindep : iIndepFun ε P)
@@ -275,15 +290,9 @@ private theorem variance_sum_movingSum (hindep : iIndepFun ε P)
     fun k _ l _ hkl => (hindep.indepFun hkl).comp (measurable_const_mul _)
       (measurable_const_mul _)]
   simp only [variance_const_mul, (hε _).variance_rademacherMeasure, mul_one]
-  rw [Finset.sum_range_succ, Finset.sum_range_succ']
-  have hmid : ∑ k ∈ Finset.range m, c (k + 1) ^ 2 = ∑ _k ∈ Finset.range m, (4 : ℝ) := by
-    refine Finset.sum_congr rfl fun k hk => ?_
-    have : k ≠ m := (Finset.mem_range.1 hk).ne
-    norm_num [hc, this]
-  rw [hmid]
-  simp only [Finset.sum_const, Finset.card_range, nsmul_eq_mul, hc, Nat.right_eq_add,
-    Nat.add_eq_zero_iff, one_ne_zero, and_false, ↓reduceIte, add_zero, one_pow, zero_add,
-    Nat.cast_add, Nat.cast_one]
+  rw [sum_range_add_two_eq m (f := fun k => c k ^ 2) (a := 1) (b := 1) (c := 4) (by simp [hc])
+    (by simp [hc]) fun k hk => by norm_num [hc, hk.ne]]
+  push_cast
   ring
 
 /-- In the moving sums `Xᵢ = εᵢ + εᵢ₊₁`, each `Xᵢ` is independent of the family of the `Xⱼ`
@@ -408,14 +417,9 @@ private theorem sum_integral_abs_mul_sq_movingSum (hindep : iIndepFun ε P)
         have hkm : k ≠ m := by omega
         simpa [hg, hkm, add_assoc] using integral_abs_mul_sq_interior hindep hε (P := P) k
   rw [Finset.sum_congr rfl fun i _ => hterm i, Fin.sum_univ_eq_sum_range g,
-    Finset.sum_range_succ, Finset.sum_range_succ']
-  have hmid : ∑ k ∈ Finset.range m, g (k + 1) = ∑ _k ∈ Finset.range m, (18 : ℝ) :=
-    Finset.sum_congr rfl fun k hk => by
-      have : k ≠ m := (Finset.mem_range.1 hk).ne
-      simp [hg, this]
-  rw [hmid]
-  simp only [Finset.sum_const, Finset.card_range, nsmul_eq_mul, hg, ↓reduceIte,
-    Nat.add_eq_zero_iff, one_ne_zero, and_false, Nat.cast_add, Nat.cast_ofNat]
+    sum_range_add_two_eq m (a := 10) (b := 10) (c := 18) (by simp [hg]) (by simp [hg])
+      fun k hk => by simp [hg, hk.ne]]
+  push_cast
   ring
 
 /-- With `a = (4, 6, …, 6, 4)`, the combination `∑ₖ aₖ εₖ εₖ₊₁ + ∑ₖ 2 εₖ εₖ₊₂` of the moving
@@ -485,23 +489,14 @@ private theorem variance_sum_mul_neighbour_movingSum (hindep : iIndepFun ε P)
     rw [integral_add (hA.integrable one_le_two) (hB.integrable one_le_two),
       integral_sum_mul_eq_zero hindep hε _ _ (fun k => k) (fun k => k + 1) (by simp),
       integral_sum_mul_eq_zero hindep hε _ _ (fun k => k) (fun k => k + 2) (by simp), add_zero]
-  rw [variance_congr (ae_sum_mul_neighbour_eq hε m), variance_const_add,
-    variance_of_integral_eq_zero _ hmean, integral_sq_movingPairs hindep hε m,
-    Finset.sum_range_succ, Finset.sum_range_succ']
-  -- the measurability side goals of the two variance rewrites
-  rotate_left
-  · exact (hA.add hB).aestronglyMeasurable.aemeasurable
-  · exact (hA.add hB).aestronglyMeasurable
-  have hmid : ∑ k ∈ Finset.range m,
-      (2 + (if k + 1 = m + 1 then 0 else 2) + (if k + 1 = 0 then 0 else 2) : ℝ) ^ 2 =
-      ∑ _k ∈ Finset.range m, (36 : ℝ) :=
-    Finset.sum_congr rfl fun k hk => by
-      have : k ≠ m := (Finset.mem_range.1 hk).ne
-      norm_num [this]
-  rw [hmid]
-  simp only [Finset.sum_const, Finset.card_range, nsmul_eq_mul, Nat.right_eq_add,
-    Nat.add_eq_zero_iff, one_ne_zero, and_false, ↓reduceIte, add_zero, Nat.cast_add,
-    Nat.cast_ofNat]
+  have hAB := hA.aestronglyMeasurable.fun_add hB.aestronglyMeasurable
+  rw [variance_congr (ae_sum_mul_neighbour_eq hε m),
+    variance_const_add hAB, variance_of_integral_eq_zero hAB.aemeasurable hmean,
+    integral_sq_movingPairs hindep hε m,
+    sum_range_add_two_eq m
+      (f := fun k => (2 + (if k = m + 1 then 0 else 2) + (if k = 0 then 0 else 2) : ℝ) ^ 2)
+      (a := 16) (b := 16) (c := 36) (by norm_num) (by norm_num) fun k hk => by norm_num [hk.ne]]
+  push_cast
   ring
 
 /-- **Moving sums of independent signs.** Let `ε₀, ε₁, …` be independent Rademacher signs, and
