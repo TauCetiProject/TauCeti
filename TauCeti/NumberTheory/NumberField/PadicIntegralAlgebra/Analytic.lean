@@ -7,8 +7,7 @@ module
 
 public import TauCeti.NumberTheory.NumberField.PadicIntegralAlgebra.PrincipalCharacterRadius
 public import TauCeti.NumberTheory.NumberField.PadicIntegralAlgebra.ProP
-public import TauCeti.NumberTheory.Padics.Distribution.Amice.Character
-public import TauCeti.Topology.Algebra.Group.Profinite.ProP.OrbitChar
+public import TauCeti.Topology.Algebra.Group.Profinite.ProP.OrbitChar.Analytic
 import TauCeti.NumberTheory.Padics.Basic
 
 /-!
@@ -32,7 +31,9 @@ series `z ↦ ∑ₙ (z choose n) tⁿ = (1 + t) ^ z` with `t = κ(u) - 1`
 (`TauCeti.IsProP.orbitChar_eq_addChar_of_value_at_one`). When moreover `R` is a normed
 `ℚ_p`-module and `‖κ(u) - 1‖ < r_h = p ^ (-1 / ((p - 1) pʰ))`, Amice's expansion of `(1 + t) ^ z`
 shows that the orbit character is analytic on every disc `a + pʰ ℤ_p`: it is the evaluation of a
-coefficient vector of norm one in the analytic stage `LA_h(R)`.
+coefficient vector of norm one in the analytic stage `LA_h(R)`. These facts hold for any pro-`p`
+group (`TauCeti.IsProP.eval_addCharExpansion_eq_orbitChar` and its companions), and the results
+of the same names below are their specialisations to `H_1`.
 
 This gives two forms of the eventual analyticity of continuous weights along the one-parameter
 subgroups `z ↦ u ^ z` of the principal units.
@@ -98,12 +99,19 @@ noncomputable abbrev orbitChar {R : Type*} [Monoid R] [TopologicalSpace R]
     ((Units.coeHom R).comp ((κ : (PadicIntegralAlgebra K p)ˣ →* Rˣ).comp
       (principalUnits K p 1).subtype)) u
 
+omit [NumberField K] in
+/-- The restriction of a continuous weight to `H_1`, with values in `R`, is continuous. -/
+private theorem continuous_restrict {R : Type*} [Monoid R] [TopologicalSpace R]
+    (κ : (PadicIntegralAlgebra K p)ˣ →ₜ* Rˣ) :
+    Continuous ((Units.coeHom R).comp ((κ : (PadicIntegralAlgebra K p)ˣ →* Rˣ).comp
+      (principalUnits K p 1).subtype)) :=
+  Units.continuous_val.comp (κ.continuous.comp continuous_subtypeVal)
+
 /-- The orbit character of a continuous weight is continuous. -/
 theorem continuous_orbitChar {R : Type*} [Monoid R] [TopologicalSpace R]
     (κ : (PadicIntegralAlgebra K p)ˣ →ₜ* Rˣ) (u : principalUnits K p 1) :
     Continuous (orbitChar κ u) :=
-  (isProP_principalUnits K p one_ne_zero).continuous_orbitChar
-    (Units.continuous_val.comp (κ.continuous.comp continuous_subtypeVal)) u
+  (isProP_principalUnits K p one_ne_zero).continuous_orbitChar (continuous_restrict κ) u
 
 section Analytic
 
@@ -116,13 +124,9 @@ variable {R : Type*} [NormedRing R] [Algebra ℤ_[p] R] [IsBoundedSMul ℤ_[p] R
 expansion in `LA_h(R)` of the character `(1 + t) ^ z`, `t = κ(u) - 1`. -/
 theorem eval_addCharExpansion_eq_orbitChar (κ : (PadicIntegralAlgebra K p)ˣ →ₜ* Rˣ)
     (u : principalUnits K p 1) {h : ℕ} (hu : ‖((κ u : Rˣ) : R) - 1‖ < amiceRadius p h) :
-    ⇑(AnalyticStage.eval S (AnalyticStage.addCharExpansion p h _ hu)) = orbitChar κ u := by
-  have hκ : Continuous ((Units.coeHom R).comp ((κ : (PadicIntegralAlgebra K p)ˣ →* Rˣ).comp
-      (principalUnits K p 1).subtype)) :=
-    Units.continuous_val.comp (κ.continuous.comp continuous_subtypeVal)
-  have hA := isProP_principalUnits K p one_ne_zero
-  rw [AnalyticStage.eval_addCharExpansion S hu (hA.tendsto_apply_sub_one_pow hκ u)]
-  exact congrArg DFunLike.coe (hA.orbitChar_eq_addChar_of_value_at_one hκ u _).symm
+    ⇑(AnalyticStage.eval S (AnalyticStage.addCharExpansion p h _ hu)) = orbitChar κ u :=
+  (isProP_principalUnits K p one_ne_zero).eval_addCharExpansion_eq_orbitChar S
+    (continuous_restrict κ) u hu
 
 variable [NormOneClass R]
 
@@ -131,7 +135,8 @@ vector of norm one in `LA_h(R)`. -/
 theorem exists_eval_eq_orbitChar_of_norm_sub_one_lt (κ : (PadicIntegralAlgebra K p)ˣ →ₜ* Rˣ)
     (u : principalUnits K p 1) {h : ℕ} (hu : ‖((κ u : Rˣ) : R) - 1‖ < amiceRadius p h) :
     ∃ f : AnalyticStage p h R, ‖f‖ = 1 ∧ ⇑(AnalyticStage.eval S f) = orbitChar κ u :=
-  ⟨_, AnalyticStage.norm_addCharExpansion hu, eval_addCharExpansion_eq_orbitChar S κ u hu⟩
+  (isProP_principalUnits K p one_ne_zero).exists_eval_eq_orbitChar_of_norm_sub_one_lt S
+    (continuous_restrict κ) u hu
 
 /-- **Eventual analyticity of the orbit characters of a continuous weight.** For a continuous
 character `κ` of `O_pˣ` with values in a complete ultrametric normed `ℚ_p`-algebra `R`, every
@@ -142,18 +147,9 @@ is analyticity along each one-parameter subgroup `z ↦ u ^ z`, not analyticity 
 chart of `H_s`. -/
 theorem eventually_exists_eval_eq_orbitChar (κ : (PadicIntegralAlgebra K p)ˣ →ₜ* Rˣ) :
     ∀ᶠ u in 𝓝 (1 : principalUnits K p 1),
-      ∀ h, ∃ f : AnalyticStage p h R, ‖f‖ = 1 ∧ ⇑(AnalyticStage.eval S f) = orbitChar κ u := by
-  -- Near `1` the values of `κ` are within `r_0 ≤ r_h` of `1`.
-  have hV : ∀ᶠ u : principalUnits K p 1 in 𝓝 1,
-      ‖((κ (u : (PadicIntegralAlgebra K p)ˣ) : Rˣ) : R) - 1‖ < amiceRadius p 0 := by
-    have hc : Continuous fun u : principalUnits K p 1 ↦
-        ‖((κ (u : (PadicIntegralAlgebra K p)ˣ) : Rˣ) : R) - 1‖ :=
-      continuous_norm.comp ((Units.continuous_val.comp
-        (κ.continuous.comp continuous_subtypeVal)).sub continuous_const)
-    exact hc.continuousAt.eventually_lt continuousAt_const (by simpa using amiceRadius_pos 0)
-  filter_upwards [hV] with u hu h
-  exact exists_eval_eq_orbitChar_of_norm_sub_one_lt S κ u
-    (lt_of_lt_of_le hu (strictMono_amiceRadius.monotone (Nat.zero_le h)))
+      ∀ h, ∃ f : AnalyticStage p h R, ‖f‖ = 1 ∧ ⇑(AnalyticStage.eval S f) = orbitChar κ u :=
+  (isProP_principalUnits K p one_ne_zero).eventually_exists_eval_eq_orbitChar S
+    (continuous_restrict κ)
 
 /-- **A common level from the principal character radius.** If the principal character radius
 `T(κ)` of a continuous weight `κ` is less than `r_h`, then for every `u ∈ H_depth` the orbit

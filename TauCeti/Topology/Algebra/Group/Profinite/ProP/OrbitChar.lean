@@ -7,6 +7,7 @@ module
 
 public import Mathlib.NumberTheory.Padics.AddChar
 public import TauCeti.Topology.Algebra.Group.Profinite.ProP.PadicInt.Basic
+import Mathlib.Topology.Algebra.Monoid.AddChar
 
 /-!
 # Orbit characters of a pro-`p` group
@@ -39,6 +40,8 @@ topologically nilpotent (`TauCeti.IsProP.tendsto_apply_sub_one_pow`).
 * `TauCeti.IsProP.orbitChar_one`, `TauCeti.IsProP.orbitChar_mul_apply`: the orbit character is
   trivial at `a = 1` and multiplicative in commuting elements.
 * `TauCeti.IsProP.continuous_orbitChar`: the orbit character of a continuous `χ` is continuous.
+* `TauCeti.IsProP.eq_orbitChar`: a continuous additive character of `ℤ_p` with value `χ(a)` at
+  `1` is the orbit character.
 * `TauCeti.IsProP.tendsto_apply_sub_one_pow`: `(χ(a) - 1) ^ n → 0`.
 * `TauCeti.IsProP.orbitChar_eq_addChar_of_value_at_one`: the orbit character is the Mahler series
   `(1 + (χ(a) - 1)) ^ z`.
@@ -113,6 +116,15 @@ theorem orbitChar_mul_apply (hA : IsProP p A) (χ : A →* M) {a b : A} (hab : C
 theorem continuous_orbitChar [TopologicalSpace M] (hA : IsProP p A) {χ : A →* M}
     (hχ : Continuous χ) (a : A) : Continuous (hA.orbitChar χ a) :=
   hχ.comp ((hA.padicPowHom a).continuous.comp continuous_ofAdd)
+
+/-- **Uniqueness of the orbit character.** A continuous additive character `ψ` of `ℤ_p` with
+values in a Hausdorff monoid is the orbit character of a continuous `χ` at `a` as soon as
+`ψ(1) = χ(a)`. -/
+theorem eq_orbitChar [TopologicalSpace M] [T2Space M] (hA : IsProP p A) {χ : A →* M}
+    (hχ : Continuous χ) {a : A} {ψ : AddChar ℤ_[p] M} (hψ : Continuous ψ) (h1 : ψ 1 = χ a) :
+    ψ = hA.orbitChar χ a :=
+  DenseRange.addChar_eq_of_eval_one_eq PadicInt.denseRange_natCast hψ (hA.continuous_orbitChar hχ a)
+    (by simpa using h1)
 
 end Monoid
 
