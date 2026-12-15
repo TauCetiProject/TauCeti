@@ -154,7 +154,7 @@ private theorem card_filter_sixPolyad_support (p : Fin 6 × Fin 6 × Fin 6 → P
     #{x ∈ sixPolyad.support | p (x.val 0, x.val 1, x.val 2)} = #{q ∈ cellProduct | p q} := by
   refine card_bij' (fun x _ ↦ (x.val 0, x.val 1, x.val 2))
     (fun q hq ↦ ⟨![q.1, q.2.1, q.2.2], injective_of_mem_cellProduct (mem_filter.1 hq).1⟩)
-    (fun x hx ↦ ?_) (fun q hq ↦ ?_) (fun x _ ↦ ?_) (fun q _ ↦ rfl)
+    (fun x hx ↦ ?_) (fun q hq ↦ ?_) (fun x _ ↦ ?_) (fun q _ ↦ by simp)
   · rw [mem_filter, mem_sixPolyad_support] at hx
     simpa [cellProduct, mem_filter] using hx
   · rw [mem_filter] at hq ⊢
@@ -162,7 +162,7 @@ private theorem card_filter_sixPolyad_support (p : Fin 6 × Fin 6 × Fin 6 → P
     simpa [cellProduct] using hq
   · apply Subtype.ext
     funext i
-    fin_cases i <;> rfl
+    fin_cases i <;> simp
 
 private theorem card_sixPolyad_support : #sixPolyad.support = 8 := by
   simpa using (card_filter_sixPolyad_support fun _ ↦ True).trans (by decide)
@@ -225,6 +225,8 @@ private theorem threePairs_support_ne_ofSubcells (a₀ a₁ a₂ : Finset (Fin 6
     rw [support_threePairs, mem_filter, not_and]
     exact fun _ ↦ by decide
   rw [h, Subpolyad3.mem_ofSubcells_support] at h034 h124 h134
+  simp only [triple, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two]
+    at h034 h124 h134
   exact h134 ⟨by rw [mem_sixPolyad_support]; decide, h124.2.1, h034.2.2.1, h034.2.2.2⟩
 
 variable {κ : Type*}
