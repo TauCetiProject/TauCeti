@@ -7,9 +7,11 @@ module
 
 public import TauCeti.Geometry.Manifold.Flow.NondegenerateOrbit
 public import TauCeti.Geometry.Manifold.MFDeriv.Parametric.FixedPoint
+import TauCeti.Analysis.Calculus.FDeriv.Prod
 import TauCeti.Dynamics.Flow.PeriodBound
 import TauCeti.Geometry.Manifold.Flow.Related
 import TauCeti.Geometry.Manifold.IntegralCurve.Monotone
+import TauCeti.Geometry.Manifold.MFDeriv.Chart.Preferred
 import TauCeti.Geometry.Manifold.MFDeriv.Prod
 import TauCeti.Geometry.Manifold.VectorField.Regularity
 import TauCeti.Topology.VectorBundle.ZeroSection
@@ -73,6 +75,8 @@ orbits of bounded period in a compact window is an open condition on the vector 
   bound for nearby parameters, without completeness of the fields.
 * `TauCeti.eventually_mem_flowDomain_param`, `TauCeti.contMDiffAt_flowOf_param`: the flow of a
   `C^n` family is defined on an open set of parameters, times and points, and is `C^n` there.
+* `TauCeti.hasFDerivAt_extChartAt_flowOf_param` computes the joint parameter and time derivative
+  in the chart at the endpoint.
 * `TauCeti.eventually_flowOf_ne_self_of_ne_zero`: near a point of nonzero velocity there are no
   short positive returns, uniformly in the parameter.
 * `TauCeti.eventually_contMDiffAt_and_mvfderiv_apply_ne_zero`: transversality of a function to
@@ -386,6 +390,47 @@ theorem contMDiffAt_flowOf_param {n : ℕ∞} (hn : 1 ≤ n) [IsManifold I n M] 
     (mem_flowDomain_verticalField_iff.2 hP))).congr_of_eventuallyEq
     (Eventually.of_forall fun y ↦ ?_)
   simp only [comp_apply, flowOf_verticalField ((hv.apply_param y.1).of_le hn1)]
+
+/-- **Joint parameter and time derivative of the flow.** If the field at parameter `a`
+carries `p` to `x` at time `T₀`, read the flow starting at `p` in the extended chart at `x`.
+Its derivative in the direction `(w, s)` is `D w + s • V a x`, where `D` is the derivative
+with respect to the parameter at fixed time. -/
+theorem hasFDerivAt_extChartAt_flowOf_param {Λ : Type*} [NormedAddCommGroup Λ]
+    [NormedSpace ℝ Λ] [CompleteSpace Λ] {V : Λ → (y : M) → TangentSpace I y}
+    {a : Λ} {T₀ : ℝ} {p : M}
+    (hV : ContMDiff (𝓘(ℝ, Λ).prod I) I.tangent 1
+      (fun z : Λ × M ↦ (⟨z.2, V z.1 z.2⟩ : TangentBundle I M)))
+    (hP : (T₀, p) ∈ flowDomain (V a)) (hx : flowOf (V a) T₀ p = x) {D : Λ →L[ℝ] E}
+    (hD : HasMFDerivAt 𝓘(ℝ, Λ) I (fun w ↦ flowOf (V w) T₀ p) a D) :
+    HasFDerivAt (fun q : Λ × ℝ ↦ extChartAt I x (flowOf (V q.1) q.2 p))
+      (D.coprod (ContinuousLinearMap.toSpanSingleton ℝ (V a x))) (a, T₀) := by
+  set Ψ : Λ × ℝ → E := fun q ↦ extChartAt I x (flowOf (V q.1) q.2 p)
+  have hΨ : DifferentiableAt ℝ Ψ (a, T₀) := by
+    have hin : ContMDiffAt 𝓘(ℝ, Λ × ℝ) (𝓘(ℝ, Λ).prod (𝓘(ℝ).prod I)) 1
+        (fun q : Λ × ℝ ↦ (q.1, q.2, p)) (a, T₀) :=
+      contDiff_fst.contMDiff.contMDiffAt.prodMk
+        (contDiff_snd.contMDiff.contMDiffAt.prodMk contMDiffAt_const)
+    have hfl := contMDiffAt_flowOf_param (n := 1) le_rfl hV hP
+    have hfl' := hfl.comp (a, T₀) hin
+    have h := (contMDiffAt_extChartAt (x := x)).comp_of_eq hfl' hx
+    rw [contMDiffAt_iff_contDiffAt] at h
+    exact h.differentiableAt (by simp)
+  have hv₀ : (V a (flowOf (V a) T₀ p) : E) = V a x := by rw [hx]
+  have hΨw : HasFDerivAt (fun w ↦ Ψ (w, T₀)) D a :=
+    hD.hasFDerivAt_extChartAt_comp_of_eq hx
+  have hΨt : HasFDerivAt (fun t ↦ Ψ (a, t)) (ContinuousLinearMap.toSpanSingleton ℝ (V a x)) T₀ := by
+    have h := HasMFDerivAt.hasFDerivAt_extChartAt_comp_of_eq
+      (mdifferentiableAt_flowOf (hV.apply_param a) hP).hasMFDerivAt hx
+    have hder : (mfderiv 𝓘(ℝ) I (fun s ↦ flowOf (V a) s p) T₀ : ℝ →L[ℝ] E) =
+        ContinuousLinearMap.toSpanSingleton ℝ (V a x) := by
+      ext1
+      exact (mfderiv_flowOf_trajectory_apply (hV.apply_param a) hP 1).trans
+        (congrArg (fun u : E ↦ (1 : ℝ) • u) hv₀)
+    rw [hder] at h
+    exact h
+  rw [← hΨw.fderiv, ← hΨt.fderiv, fderiv_slice_left hΨ, fderiv_slice_right hΨ,
+    ContinuousLinearMap.coprod_comp_inl_inr]
+  exact hΨ.hasFDerivAt
 
 /-- **No short returns near a point of nonzero velocity.** Let `v` be a jointly `C¹` family of
 vector fields with `v a₀ x ≠ 0`. For `(a, t, x')` close to `(a₀, 0, x)` with `t > 0` in the flow
