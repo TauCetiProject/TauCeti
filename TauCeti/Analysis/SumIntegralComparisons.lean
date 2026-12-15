@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.SumIntegralComparisons
+import Mathlib.Analysis.PSeries
 import Mathlib.MeasureTheory.Integral.IntegralEqImproper
 import Mathlib.Order.SuccPred.IntervalSucc
 import TauCeti.Analysis.SpecialFunctions.Beta.Basic
@@ -41,8 +42,9 @@ interval integrable between any two points of `[c, ∞)` (`AntitoneOn.intervalIn
 Euler's constant `γ` and the first Stieltjes constant arise in this way from `f x = 1 / x` and
 `f x = log x / x`, once the terms with `n ≤ a` and the integral over `[1, a]` are added back.
 
-For `b > 0` and `s > 1/2`, summing `((t + a)² + b²)^(-s)` over integer samples differs from
-integrating it over the real line by at most `2 b^(-2s)`.
+For `s > 1/2`, the integer samples of `((t + a)² + b²)^(-s)` are summable
+(`TauCeti.summable_int_add_sq_add_sq_rpow_neg`), and for `b > 0` their sum differs from the
+integral over the real line by at most `2 b^(-2s)`.
 
 The proofs use Mathlib's integral test (`AntitoneOn.summable_of_integrableOn_Ioi_zero`,
 `AntitoneOn.tsum_add_one_le_integral`, and `AntitoneOn.integral_le_tsum`) after dilation,
@@ -413,6 +415,28 @@ theorem MonotoneOn.abs_sum_range_sub_integral_le {f : ℝ → ℝ} {x₀ : ℝ} 
   have h := hf.neg.abs_sum_range_sub_integral_le
   rwa [Finset.sum_neg_distrib, intervalIntegral.integral_neg, neg_sub_neg, abs_sub_comm,
     sub_neg_eq_add, neg_add_eq_sub] at h
+
+/-- For `s > 1/2`, the integer samples `((n + a)² + b²)^(-s)` of the `s`-th power of the
+translated Cauchy kernel are summable. At `b = 0` the summand at a zero `n = -a` is the junk value
+`0 ^ (-s) = 0`. -/
+theorem TauCeti.summable_int_add_sq_add_sq_rpow_neg (a b : ℝ) {s : ℝ} (hs : 1 / 2 < s) :
+    Summable fun n : ℤ ↦ (((n : ℝ) + a) ^ 2 + b ^ 2) ^ (-s) := by
+  refine ((Real.summable_one_div_int_add_rpow a (2 * s)).2 (by linarith)).of_norm_bounded_eventually
+    ?_
+  -- away from the at most one zero of `n + a`, compare with `|n + a| ^ (-2s)`
+  have hfin : {n : ℤ | (n : ℝ) + a = 0}.Finite :=
+    Set.Subsingleton.finite fun n hn m hm ↦ by
+      rw [Set.mem_ofPred_eq] at hn hm
+      exact_mod_cast (show (n : ℝ) = m by linarith)
+  filter_upwards [hfin.compl_mem_cofinite] with n hn
+  have hpos : 0 < ((n : ℝ) + a) ^ 2 := pow_pos (abs_pos.2 hn) 2 |>.trans_eq (sq_abs _)
+  rw [Real.norm_of_nonneg (by positivity)]
+  calc (((n : ℝ) + a) ^ 2 + b ^ 2) ^ (-s) ≤ (((n : ℝ) + a) ^ 2) ^ (-s) :=
+        Real.rpow_le_rpow_of_nonpos hpos (le_add_of_nonneg_right (sq_nonneg b)) (by linarith)
+    _ = 1 / |(n : ℝ) + a| ^ (2 * s) := by
+        rw [← sq_abs, ← Real.rpow_natCast, ← Real.rpow_mul (abs_nonneg _), one_div,
+          ← Real.rpow_neg (abs_nonneg _)]
+        norm_num
 
 open Real in
 /-- For `s > 1/2`, the integer sum of the `s`-th power of the translated Cauchy kernel
