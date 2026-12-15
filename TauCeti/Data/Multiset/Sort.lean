@@ -5,7 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.BigOperators.Group.Multiset.Defs
+public import Mathlib.Algebra.BigOperators.Group.Finset.Defs
+public import Mathlib.Data.Finset.Sort
 public import Mathlib.Data.Multiset.Sort
 
 /-!
@@ -25,6 +26,10 @@ multiplied onto an ordered monomial moves into position.
 
 In a commutative monoid, a product over the sorted list of a multiset, possibly filtered, is the
 product over the multiset itself.
+
+For a multiset without duplicates, summing over its increasing enumeration except at one index
+amounts to erasing the corresponding element before summing
+(`Multiset.Nodup.sum_erase_orderEmbOfFin`).
 
 Mapping a sorted multiset by a function preserving its sorting relation on the multiset gives
 the sorted image, even when distinct elements merge. In particular, a monotone function maps an
@@ -98,5 +103,17 @@ theorem map_sort_of_imp {β : Type*} (r' : β → β → Prop) [DecidableRel r']
     ((pairwise_sort s r).imp_of_mem fun {a b} ha hb hab ↦
       hs a ((mem_sort _).1 ha) b ((mem_sort _).1 hb) hab), by
       rw [← map_coe, sort_eq]⟩
+
+/-- Summing over all but one index of the increasing enumeration of a multiset without
+duplicates gives the sum over the multiset with the corresponding element erased. -/
+theorem Nodup.sum_erase_orderEmbOfFin [LinearOrder α] {s : Multiset α} (hs : s.Nodup)
+    {n : ℕ} (h : s.toFinset.card = n) (p : Fin n) {M : Type*} [AddCommMonoid M] (f : α → M) :
+    ∑ q ∈ Finset.univ.erase p, f (s.toFinset.orderEmbOfFin h q) =
+      ((s.erase (s.toFinset.orderEmbOfFin h p)).map f).sum := by
+  have he := Finset.sum_map (Finset.univ.erase p) (s.toFinset.orderEmbOfFin h).toEmbedding f
+  rw [Finset.map_erase, Finset.map_orderEmbOfFin_univ] at he
+  refine he.symm.trans ?_
+  rw [Finset.sum_eq_multiset_sum, Finset.erase_val, toFinset_val, hs.dedup,
+    RelEmbedding.coe_toEmbedding]
 
 end Multiset

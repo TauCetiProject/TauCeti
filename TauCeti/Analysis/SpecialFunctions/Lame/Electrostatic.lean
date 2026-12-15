@@ -6,11 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
-import Mathlib.Data.Fin.Tuple.Sort
 public import TauCeti.Analysis.SpecialFunctions.Lame.Polynomial
 import TauCeti.Algebra.BigOperators.Field
 import TauCeti.Analysis.SpecialFunctions.Lame.Zeros
 import TauCeti.Analysis.SpecialFunctions.Log.Basic
+import TauCeti.Data.Finset.Sort
+import TauCeti.Data.Multiset.Sort
 
 /-!
 # Stieltjes' electrostatic interpretation of the zeros of Lamé polynomials
@@ -132,13 +133,15 @@ private theorem lameLogTerm_sub_le {k : ℝ} (s c d : Bool) {x y : ℝ}
   -- The quotients `(y' − x')/x'` for the factors `|x − 1|` and `K − x`.
   have e1 : (|y - 1| - |x - 1|) / |x - 1| = (y - x) / (x - 1) := by
     rcases lt_or_ge x 1 with h | h
-    · rw [abs_of_neg (sub_neg.2 (hside.1 h)), abs_of_neg (sub_neg.2 h), neg_sub_neg,
-        sub_sub_sub_cancel_right, ← neg_sub y x, neg_div_neg_eq]
+    · rw [abs_of_neg (sub_neg.2 (hside.1 h)), abs_of_neg (sub_neg.2 h)]
+      field_simp [(sub_neg.2 h).ne]
+      ring
     · have hy : 1 ≤ y := not_lt.1 fun h' ↦ h.not_gt (hside.2 h')
       rw [abs_of_nonneg (sub_nonneg.2 hy), abs_of_nonneg (sub_nonneg.2 h),
         sub_sub_sub_cancel_right]
   have e2 : ((K - y) - (K - x)) / (K - x) = (y - x) / (x - K) := by
-    rw [sub_sub_sub_cancel_left, ← neg_sub y x, ← neg_sub x K, neg_div_neg_eq]
+    field_simp [hxK.ne', (sub_neg.2 (sub_pos.1 hxK)).ne]
+    ring
   have b0 := Real.log_sub_log_le_sub_div hx0 hy0
   have b1 := Real.log_sub_log_le_sub_div hx1 hy1
   have b2 := Real.log_sub_log_le_sub_div hxK hyK
@@ -325,18 +328,10 @@ theorem lamePolynomial_zeros_maximize {k : ℝ} (hk : k ∈ Set.Ioo (0 : ℝ) 1)
     ext x
     simp [mem_roots hP.ne_zero]
   -- The first `m` zeros are those in `(0, 1)`.
-  have hm : #{j | e j < 1} = (P.roots.filter (· < 1)).card := by
-    rw [← card_image_of_injective _ e.injective, ← Multiset.toFinset_card_of_nodup (hnd.filter _),
-      Multiset.toFinset_filter]
-    congr 1
-    ext x
-    simp only [mem_image, mem_filter, mem_univ, true_and, Multiset.mem_toFinset]
-    refine ⟨fun ⟨j, hj, hx⟩ ↦ hx ▸ ⟨hmem j, hj⟩, fun ⟨hx, hx1⟩ ↦ ?_⟩
-    obtain ⟨j, rfl⟩ : x ∈ Set.range e := by rw [hrange]; exact (mem_roots hP.ne_zero).1 hx
-    exact ⟨j, hx1, rfl⟩
   have hlt (j : Fin P.natDegree) : (j : ℕ) < (P.roots.filter (· < 1)).card ↔ e j < 1 := by
-    rw [← hm]
-    exact Tuple.lt_card_lt_iff_apply_lt_of_monotone e.strictMono.monotone
+    rw [← Multiset.toFinset_card_of_nodup (hnd.filter _), Multiset.toFinset_filter]
+    exact lt_card_filter_iff_apply_orderEmbOfFin_of_imp _ hcardF j (· < 1)
+      fun _ _ hle hlt ↦ hle.trans_lt hlt
   have hint : IsLameStieltjesInterior k (P.roots.filter (· < 1)).card e := by
     refine ⟨e.strictMono, fun j ↦ ⟨fun hj ↦ ?_, fun hj ↦ ?_⟩⟩
     · rcases hloc _ (hmem j) with h | h
@@ -346,14 +341,8 @@ theorem lamePolynomial_zeros_maximize {k : ℝ} (hk : k ∈ Set.Ioo (0 : ℝ) 1)
   -- Stieltjes' equations, with the sum over the other zeros indexed by `Fin P.natDegree`.
   have heq : IsLameStieltjesEquilibrium k s c d e := by
     intro p
-    have hmap := sum_map (univ.erase p) e.toEmbedding fun η ↦ 1 / (e p - η)
-    rw [map_erase, map_orderEmbOfFin_univ] at hmap
     unfold lameLogSlope lameCharge
-    rw [← hst _ (hmem p)]
-    congr 1
-    refine hmap.symm.trans ?_
-    rw [sum_eq_multiset_sum, erase_val, Multiset.toFinset_val, hnd.dedup,
-      RelEmbedding.coe_toEmbedding]
+    rw [hnd.sum_erase_orderEmbOfFin hcardF p (fun η ↦ 1 / (e p - η)), hst _ (hmem p)]
   refine ⟨e, e.strictMono, hrange, ⟨e.strictMono.monotone, fun j ↦ ⟨fun hj ↦ ?_, fun hj ↦ ?_⟩⟩,
     fun t ht ↦ lameStieltjesProduct_le_of_equilibrium s c d hint
       (isLameStieltjesInterior_of_ne_zero hK.le ht) heq⟩
