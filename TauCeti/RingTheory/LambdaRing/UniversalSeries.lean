@@ -236,11 +236,7 @@ theorem one_add_X_lambdaProduct {f : R⟦X⟧} (hf : constantCoeff f = 1) :
 /-- `λ⁰ f = 1 + X`, the unit of the universal product. -/
 @[simp]
 theorem lambdaIteration_zero (f : R⟦X⟧) : f.lambdaIteration 0 = 1 + X := by
-  have h₀ : (rescale 0 f).lambdaIteration 0 = (1 : R⟦X⟧).lambdaIteration 0 :=
-    lambdaIteration_congr (fun n => by simp [coeff_one]) 0
-  have h₁ := multiset_prod_lambdaIteration (0 : Multiset R) 0
-  rw [rescale_lambdaIteration, pow_zero, rescale_one, RingHom.id_apply] at h₀
-  simpa [h₀] using h₁
+  ext (_ | _ | n) <;> simp [coeff_X, coeff_one]
 
 /-- `λ¹ f = f` for a series with constant coefficient `1`. -/
 @[simp]

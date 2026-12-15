@@ -103,6 +103,8 @@ second.
 * `TauCeti.lambdaIterationPoly_two_two`: `P_{2,2} = a₁ a₃ - a₄`.
 * `TauCeti.lambdaProductPoly_one`, `TauCeti.lambdaIterationPoly_one_left`,
   `TauCeti.lambdaIterationPoly_one_right`: the identities in degree one.
+* `TauCeti.lambdaIterationPoly_zero_left`, `TauCeti.lambdaIterationPoly_zero_right`: the iteration
+  polynomials in degree zero.
 
 ## References
 
@@ -256,6 +258,17 @@ theorem eq_lambdaIterationPoly {n m : ℕ} {p : MvPolynomial ℕ ℤ}
 @[simp]
 theorem lambdaIterationPoly_zero_left (m : ℕ) : lambdaIterationPoly 0 m = 1 :=
   (eq_lambdaIterationPoly fun _ _ _ => by simp).symm
+
+/-- `P_{n,0}` is `1` for `n ≤ 1` and `0` for `n ≥ 2`: it is the value of `eₙ` at the one-element
+multiset `{1}`. -/
+@[simp]
+theorem lambdaIterationPoly_zero_right (n : ℕ) :
+    lambdaIterationPoly n 0 = if n ≤ 1 then 1 else 0 := by
+  refine (eq_lambdaIterationPoly fun _ _ _ => ?_).symm
+  rcases n with _ | _ | n
+  · simp
+  · simp [Multiset.esymm_one]
+  · simp [Multiset.esymm_of_card_lt]
 
 /-- `P_{1,m} = a_m` for `m ≠ 0`: `λ¹ (λᵐ x) = λᵐ x`. -/
 @[simp]

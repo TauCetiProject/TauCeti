@@ -544,12 +544,12 @@ theorem eq_lineMonomial {M : Type*} [CommMonoid M] {Λ₁ : PreLambdaStructure (
     (hline : ∀ m, Λ₁.IsLine (MonoidAlgebra.of R M m)) : Λ₁ = lineMonomial Λ M := by
   refine ext_of_closure MonoidAlgebra.addSubgroupClosure_single ?_
   rintro _ ⟨m, a, rfl⟩
-  let ι : PreLambdaHom Λ Λ₁ :=
-    { MonoidAlgebra.singleOneRingHom with map_lambda' n a := by simp [hcoeff] }
-  have hι : PowerSeries.map MonoidAlgebra.singleOneRingHom (Λ.totalSeries a) =
-      Λ₁.totalSeries (algebraMap R (MonoidAlgebra R M) a) := ι.map_totalSeries a
-  rw [totalSeries_lineMonomial_single, hι, MonoidAlgebra.single_eq_algebraMap_mul_of,
-    h.totalSeries_mul_of_isLine (hline m)]
+  let ι : PreLambdaHom Λ Λ₁ := ⟨MonoidAlgebra.singleOneRingHom, fun n a => by simp [hcoeff]⟩
+  have hι : (ι : R →+* MonoidAlgebra R M) = MonoidAlgebra.singleOneRingHom :=
+    RingHom.ext fun r => by rw [RingHom.coe_coe, PreLambdaHom.coe_mk]
+  have hιa : ι a = algebraMap R (MonoidAlgebra R M) a := by simp [ι]
+  rw [totalSeries_lineMonomial_single, MonoidAlgebra.single_eq_algebraMap_mul_of, ← hιa,
+    h.totalSeries_mul_of_isLine (hline m), ← ι.map_totalSeries, hι]
 
 /-- In a special λ-ring every power of a line element is a line element. -/
 theorem IsSpecial.isLine_pow (h : Λ.IsSpecial) {l : R} (hl : Λ.IsLine l) (k : ℕ) :
