@@ -8,6 +8,7 @@ module
 public import TauCeti.Order.Partition.Perm
 public import TauCeti.RepresentationTheory.Symmetric.Stable.CycleIndex
 import TauCeti.Algebra.MvPolynomial.Monomial
+import TauCeti.Order.Partition.Equipartition
 
 /-!
 # The permutation character on set partitions into blocks of equal size

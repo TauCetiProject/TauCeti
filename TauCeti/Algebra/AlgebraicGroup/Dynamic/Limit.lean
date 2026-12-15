@@ -121,7 +121,7 @@ theorem parabolicLimitCoordinateMap_comp_quotientMapOfLe
     (l : H →ₐc[R] LaurentPolynomial R) :
     parabolicLimitCoordinateMap l ≫
         CommHopfAlgCat.quotientMapOfLe (_root_.CommHopfAlgCat.of R H)
-          (by rw [leviDefiningHopfIdeal_def]; exact le_sup_left) =
+          (parabolicDefiningHopfIdeal_le_leviDefiningHopfIdeal l) =
       CommHopfAlgCat.mkQuotient (_root_.CommHopfAlgCat.of R H)
         (leviDefiningHopfIdeal l) := by
   let Z := CommHopfAlgCat.quotient (_root_.CommHopfAlgCat.of R H)
