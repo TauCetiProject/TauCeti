@@ -9,6 +9,7 @@ public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 public import TauCeti.Analysis.InnerProductSpace.Burkholder.Kernel
 public import TauCeti.Analysis.SpecialFunctions.Pow.Burkholder.Majorization
+import TauCeti.Analysis.SpecialFunctions.Integrals.Basic
 import TauCeti.Analysis.SpecialFunctions.Integrals.Osekowski
 import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
 
@@ -168,14 +169,6 @@ theorem burkholderSlope_two (x : H) (y : K) :
 @[simp]
 theorem burkholderSlope_zero_zero (p : ℝ) :
     burkholderSlope p (0 : H) (0 : K) = 0 := by simp [burkholderSlope]
-
--- Evaluate the finite-interval terms in both radial formulas, including zero radius.
-private theorem integral_Ioo_rpow_smul [CompleteSpace H] [CompleteSpace K]
-    {a s : ℝ} (ha : -1 < a) (hs : 0 ≤ s) (v : H × K) :
-    (∫ t in Ioo (0 : ℝ) s, t ^ a • v) = (s ^ (a + 1) / (a + 1)) • v := by
-  rw [integral_smul_const, ← integral_Ioc_eq_integral_Ioo,
-    ← intervalIntegral.integral_of_le hs, integral_rpow (Or.inl ha)]
-  simp [Real.zero_rpow (by linarith : a + 1 ≠ 0)]
 
 /-- Below exponent two, the supporting vectors have an explicit radial formula.
 The inverse radius is interpreted as zero at the origin. -/
