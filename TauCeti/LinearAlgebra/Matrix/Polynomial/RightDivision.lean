@@ -73,6 +73,11 @@ theorem evalRight_def (A : Matrix n n R[X]) (B : Matrix n n R) :
 theorem evalRight_zero (B : Matrix n n R) : (0 : Matrix n n R[X]).evalRight B = 0 := by
   simp [evalRight]
 
+/-- Right evaluation of the identity matrix polynomial is `1`. -/
+@[simp]
+theorem evalRight_one (B : Matrix n n R) : (1 : Matrix n n R[X]).evalRight B = 1 := by
+  simp [evalRight]
+
 /-- Right evaluation is additive. -/
 @[simp]
 theorem evalRight_add (A₁ A₂ : Matrix n n R[X]) (B : Matrix n n R) :
@@ -100,6 +105,16 @@ theorem evalRight_scalar (A : Matrix n n R[X]) (r : R) :
 theorem evalRight_diagonal_const (A : Matrix n n R[X]) (r : R) :
     A.evalRight (diagonal fun _ => r) = A.map (eval r) := by
   rw [← scalar_apply, evalRight_scalar]
+
+/-- Right evaluation at `0` is entrywise polynomial evaluation at `0`. -/
+@[simp]
+theorem evalRight_at_zero (A : Matrix n n R[X]) : A.evalRight 0 = A.map (eval 0) := by
+  simpa using evalRight_scalar A 0
+
+/-- Right evaluation at `1` is entrywise polynomial evaluation at `1`. -/
+@[simp]
+theorem evalRight_at_one (A : Matrix n n R[X]) : A.evalRight 1 = A.map (eval 1) := by
+  simpa using evalRight_scalar A 1
 
 /-- Right evaluation at `V * diagonal a * V⁻¹` multiplied on the right by `V` evaluates `A` at
 `a j` on column `j` of `V`. -/
@@ -151,6 +166,12 @@ end CommSemiring
 section CommRing
 
 variable {R n : Type*} [CommRing R] [Fintype n] [DecidableEq n]
+
+/-- Right evaluation commutes with negation. -/
+@[simp]
+theorem evalRight_neg (A : Matrix n n R[X]) (B : Matrix n n R) :
+    (-A).evalRight B = -(A.evalRight B) := by
+  simp [evalRight]
 
 /-- Right evaluation respects subtraction. -/
 @[simp]
@@ -263,6 +284,14 @@ theorem mul_charmatrix_add_map_C_eq_iff {A D : Matrix n n R[X]} {B M : Matrix n 
     · rw [evalRight_add, evalRight_mul_charmatrix_self, evalRight_map_C, zero_add]
   · rintro ⟨rfl, rfl⟩
     exact divByCharmatrixRight_mul_add_evalRight A B
+
+/-- Right division of `charmatrix M` by `charmatrix B` yields `1` (in particular, dividing
+`charmatrix B` by itself yields `1`). -/
+@[simp]
+theorem divByCharmatrixRight_charmatrix (M B : Matrix n n R) :
+    (charmatrix M).divByCharmatrixRight B = 1 :=
+  (mul_charmatrix_add_map_C_eq_iff (D := 1) (M := B - M).mp <| matPolyEquiv.injective <| by
+    simp [matPolyEquiv_charmatrix, matPolyEquiv_map_C, sub_add_sub_cancel]).1.symm
 
 /-- A matrix polynomial `A` has `charmatrix B` as a right factor if and only if
 `A.evalRight B = 0`. -/

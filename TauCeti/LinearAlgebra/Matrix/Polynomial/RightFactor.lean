@@ -120,14 +120,9 @@ theorem existsUnique_eq_mul_charmatrix_of_mulVec_eq_zero {A : Matrix n n K[X]} {
   have ha : Function.Injective a := fun j₁ j₂ ha_eq => by
     obtain ⟨c, hc'⟩ := exists_units_smul_col_eq_of_finrank_ker_eq_one (hker j₁) (hV j₁)
       (ha_eq ▸ hV j₂)
-    by_contra hne
-    have hzero : ∑ j ∈ ({j₁, j₂} : Finset n),
-        (if j = j₁ then (c : K) else -1) • (fun r => V.val r j) = 0 := by
-      rw [Finset.sum_pair hne]
-      simp [Ne.symm hne, hc']
-    have hcoeff := linearIndependent_iff'.mp (linearIndependent_cols_of_isUnit V.isUnit)
-      {j₁, j₂} _ hzero j₂ (by simp)
-    simp [Ne.symm hne] at hcoeff
+    exact (linearIndependent_cols_of_isUnit V.isUnit).eq_of_smul_apply_eq_smul_apply
+      (c : K) 1 j₁ j₂ c.ne_zero
+      (by rw [one_smul, Matrix.col_apply', Matrix.col_apply']; exact hc'.symm)
   let B := V.val * diagonal a * V⁻¹.val
   have hcharB : B.charpoly = ∏ j, (X - C (a j)) := by
     simp only [B, coe_units_inv, charpoly_units_conj, charpoly_diagonal]

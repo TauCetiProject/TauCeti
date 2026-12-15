@@ -11,7 +11,6 @@ public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
 public import Mathlib.LinearAlgebra.Matrix.ToLin
 
 import Mathlib.LinearAlgebra.Determinant
-import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 import Mathlib.RingTheory.MatrixPolynomialAlgebra
 import Mathlib.RingTheory.Polynomial.Ideal
 import TauCeti.LinearAlgebra.Matrix.Determinant.KernelDivisibility

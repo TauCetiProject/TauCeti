@@ -353,6 +353,16 @@ theorem mul_modByMonicRight (p : R[X]) {q : R[X]} (hq : q.Monic) :
   rw [opRingEquiv_op_modByMonicRight, op_mul, map_mul,
     self_mul_modByMonic ((monic_opRingEquiv_iff (op q)).mpr hq), op_zero, map_zero]
 
+/-- Right division of a monic polynomial by itself yields `1`. -/
+@[simp]
+theorem divByMonicRight_self {q : R[X]} (hq : q.Monic) : q.divByMonicRight q = 1 := by
+  simpa only [one_mul] using mul_divByMonicRight_cancel_right 1 hq
+
+/-- Right remainder of a monic polynomial modulo itself is `0`. -/
+@[simp]
+theorem modByMonicRight_self {q : R[X]} (hq : q.Monic) : q.modByMonicRight q = 0 := by
+  simpa only [one_mul] using mul_modByMonicRight 1 hq
+
 /-- For a monic `q`, `p.modByMonicRight q = 0` if and only if `p = Q * q` for some `Q`. -/
 theorem modByMonicRight_eq_zero_iff {p q : R[X]} (hq : q.Monic) :
     p.modByMonicRight q = 0 ↔ ∃ Q, p = Q * q := by
@@ -449,16 +459,9 @@ coefficient. -/
 theorem leadingCoeff_divByMonicRight_of_monic {p q : R[X]} (hq : q.Monic)
     (h : q.degree ≤ p.degree) : (p.divByMonicRight q).leadingCoeff = p.leadingCoeff := by
   nontriviality R
-  have hdiv0 : p.divByMonicRight q ≠ 0 :=
-    fun h0 => ((divByMonicRight_eq_zero_iff hq).mp h0).not_ge h
-  have hlc : (p.divByMonicRight q).leadingCoeff * q.leadingCoeff ≠ 0 := by
-    rwa [hq.leadingCoeff, mul_one, Ne, leadingCoeff_eq_zero]
   have hmod : (p.modByMonicRight q).degree < (p.divByMonicRight q * q).degree := by
-    calc (p.modByMonicRight q).degree < q.degree := degree_modByMonicRight_lt p hq
-      _ ≤ (p.divByMonicRight q).degree + q.degree := by
-        rw [degree_eq_natDegree hdiv0, degree_eq_natDegree hq.ne_zero, ← Nat.cast_add, Nat.cast_le]
-        exact Nat.le_add_left _ _
-      _ = (p.divByMonicRight q * q).degree := (degree_mul' hlc).symm
+    rw [hq.degree_mul, degree_add_divByMonicRight hq h]
+    exact (degree_modByMonicRight_lt p hq).trans_le h
   nth_rw 2 [← modByMonicRight_add_div p q]
   rw [leadingCoeff_add_of_degree_lt hmod, leadingCoeff_mul_monic hq]
 
