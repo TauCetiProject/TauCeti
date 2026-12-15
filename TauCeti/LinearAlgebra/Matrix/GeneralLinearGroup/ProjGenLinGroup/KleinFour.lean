@@ -9,9 +9,7 @@ public import Mathlib.FieldTheory.IsAlgClosed.Basic
 public import Mathlib.GroupTheory.SpecificGroups.KleinFour
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.InvariantLine
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.ProjGenLinGroup.ProjectiveImage
-import Mathlib.LinearAlgebra.Eigenspace.Triangularizable
 import TauCeti.GroupTheory.SpecificGroups.KleinFour
-import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.ProjGenLinGroup.Basic
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.NonzeroTrace
 import TauCeti.LinearAlgebra.Matrix.Trace.FinTwo
 
@@ -184,38 +182,6 @@ theorem not_hasInvariantLine_of_mulEquiv (h2 : (2 : K) ≠ 0)
     (e : ρ.projectiveImage ≃* Multiplicative (ZMod 2 × ZMod 2)) : ¬ ρ.HasInvariantLine :=
   have := e.isKleinFour_congr.mpr inferInstance
   not_hasInvariantLine_of_isKleinFour h2
-
-/-- A representation with no invariant line has two distinct nontrivial classes in `PGL(2, K)`:
-a representation by scalars fixes every line, and if every class is `1` or the class of `ρ g₁`, an
-eigenvector of `ρ g₁` spans an invariant line. -/
-private theorem exists_mk_ne_one_of_not_hasInvariantLine [IsAlgClosed K]
-    (hρ : ¬ ρ.HasInvariantLine) :
-    ∃ g₁ g₂ : G, ProjGenLinGroup.mk (ρ g₁) ≠ 1 ∧ ProjGenLinGroup.mk (ρ g₂) ≠ 1 ∧
-      ProjGenLinGroup.mk (ρ g₂) ≠ ProjGenLinGroup.mk (ρ g₁) := by
-  -- If every class is `1` or the class of `A`, an eigenvector of `A` spans an invariant line.
-  have hline {w : Fin 2 → K} (hw : w ≠ 0) (A : GL (Fin 2) K) {c : K}
-      (hA : (A : Matrix (Fin 2) (Fin 2) K) *ᵥ w = c • w)
-      (hall : ∀ g, ProjGenLinGroup.mk (ρ g) = 1 ∨ ProjGenLinGroup.mk (ρ g) = ProjGenLinGroup.mk A) :
-      False := by
-    refine hρ (hasInvariantLine_iff_exists_mulVec_eq_smul.2 ⟨w, hw, fun g ↦ ?_⟩)
-    rcases hall g with h | h
-    · exact ProjGenLinGroup.exists_mulVec_eq_smul_of_mk_eq_mk (A := 1) (c := 1)
-        (by rw [h, map_one])
-        (by rw [Units.val_one, one_mulVec, one_smul])
-    · exact ProjGenLinGroup.exists_mulVec_eq_smul_of_mk_eq_mk h.symm hA
-  obtain ⟨g₁, hg₁⟩ : ∃ g, ProjGenLinGroup.mk (ρ g) ≠ 1 := by
-    by_contra! h
-    exact hline (w := Pi.single 0 1) (by simp) 1 (c := 1)
-      (by rw [Units.val_one, one_mulVec, one_smul]) fun g ↦ Or.inl (h g)
-  obtain ⟨c, hc⟩ := Module.End.exists_eigenvalue (toLin' (ρ g₁ : Matrix (Fin 2) (Fin 2) K))
-  obtain ⟨w, hw⟩ := hc.exists_hasEigenvector
-  have hw' : (ρ g₁ : Matrix (Fin 2) (Fin 2) K) *ᵥ w = c • w := by
-    simpa using hw.apply_eq_smul
-  obtain ⟨g₂, hg₂, hg₂₁⟩ : ∃ g, ProjGenLinGroup.mk (ρ g) ≠ 1 ∧
-      ProjGenLinGroup.mk (ρ g) ≠ ProjGenLinGroup.mk (ρ g₁) := by
-    by_contra! h
-    exact hline hw.2 (ρ g₁) hw' fun g ↦ or_iff_not_imp_left.2 (h g)
-  exact ⟨g₁, g₂, hg₁, hg₂, hg₂₁⟩
 
 /-- If every class of `ρ` in `PGL(2, K)` squares to the identity and `2 ≠ 0`, the classes `a`, `b`
 of `ρ g₁`, `ρ g₂` are distinct and nontrivial, then every class is `1`, `a`, `b` or `a * b`: a lift
