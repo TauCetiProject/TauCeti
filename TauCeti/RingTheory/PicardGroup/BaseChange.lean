@@ -71,6 +71,11 @@ def mapRingEquiv (e : R ≃+* S) : Pic R ≃* Pic S :=
 theorem mapRingEquiv_apply (e : R ≃+* S) (L : Pic R) : mapRingEquiv e L = mapRingHom e L :=
   (rfl)
 
+/-- As a function, `mapRingEquiv e` is base change along the ring homomorphism underlying `e`. -/
+@[simp]
+theorem coe_mapRingEquiv (e : R ≃+* S) : ⇑(mapRingEquiv e) = mapRingHom e :=
+  funext (mapRingEquiv_apply e)
+
 @[simp]
 theorem mapRingEquiv_symm (e : R ≃+* S) : (mapRingEquiv e).symm = mapRingEquiv e.symm :=
   (rfl)
@@ -95,7 +100,7 @@ theorem mapRingHom_quotientMk_ker_bijective_iff {R S : Type*} [CommRing R] [Comm
     Function.Bijective (mapRingHom (Ideal.Quotient.mk (RingHom.ker f))) ↔
       Function.Bijective (mapRingHom f) := by
   rw [← RingHom.quotientKerEquivOfSurjective_symm_comp hf, ← mapRingHom_comp_mapRingHom,
-    MonoidHom.coe_comp]
-  exact (mapRingEquiv (RingHom.quotientKerEquivOfSurjective hf).symm).bijective.of_comp_iff' _
+    MonoidHom.coe_comp, RingEquiv.toRingHom_eq_coe, ← coe_mapRingEquiv]
+  exact (mapRingEquiv _).bijective.of_comp_iff' _
 
 end CommRing.Pic

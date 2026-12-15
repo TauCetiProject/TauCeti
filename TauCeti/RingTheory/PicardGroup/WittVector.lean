@@ -78,9 +78,8 @@ theorem mapRingHom_wittVectorQuotientMk_bijective :
     exact Ring.map_jacobson_le (Ideal.Quotient.mk I) ⟨_, p_mem_jacobson, rfl⟩
   have he : Function.Injective (mapRingHom ((e : _ →+* S ⧸ I.map constantCoeff).comp
       (Ideal.Quotient.mk J))) := by
-    rw [← mapRingHom_comp_mapRingHom, MonoidHom.coe_comp]
-    exact ((funext (mapRingEquiv_apply e) : ⇑(mapRingEquiv e) = _) ▸
-      (mapRingEquiv e).injective).comp (mapRingHom_quotientMk_injective_of_le_jacobson J hJ)
+    rw [← mapRingHom_comp_mapRingHom, MonoidHom.coe_comp, ← coe_mapRingEquiv]
+    exact (mapRingEquiv e).injective.comp (mapRingHom_quotientMk_injective_of_le_jacobson J hJ)
   exact mapRingHom_bijective_of_comp_eq_comp
     (RingHom.ext I.wittVectorQuotientPEquiv_mk_mk) he mapRingHom_constantCoeff_bijective
     (mapRingHom_quotientMk_bijective_of_isAdicComplete _)
