@@ -89,6 +89,8 @@ give residue-field generators even after restricting the source to an open subsc
   through an affine open around `x` by evaluation at `x`.
 * `AlgebraicGeometry.IsAffineOpen.closure_range_evaluation`: the functions on an affine open around
   `x` generate the residue field `κ(x)` as a field.
+* `AlgebraicGeometry.Scheme.Hom.isIso_residueFieldMap_of_comp_eq_fromSpecResidueField`: a morphism
+  through which the point `Spec κ(x) ⟶ X` factors induces an isomorphism on residue fields.
 
 The residue field map `f.residueFieldMap x` has source `κ(f x)`. When `f x` is known to equal a
 point `y` only propositionally, for instance when `f` is an automorphism fixing `x`, it is
@@ -713,7 +715,7 @@ theorem IsAffineOpen.isIso_residueFieldMap_spec_algebraMap_comp_fromSpec {S : Sc
 
 /-- On an affine open `U` around `x`, the canonical point `Spec κ(x) ⟶ X` is induced by the
 evaluation `Γ(X, U) ⟶ κ(x)` at `x`. -/
-@[reassoc]
+@[reassoc (attr := simp)]
 theorem IsAffineOpen.SpecMap_evaluation_fromSpec {X : Scheme.{u}} {U : X.Opens}
     (hU : IsAffineOpen U) {x : X} (hx : x ∈ U) :
     Spec.map (X.evaluation U x hx) ≫ hU.fromSpec = X.fromSpecResidueField x := by
@@ -741,5 +743,35 @@ theorem IsAffineOpen.closure_range_evaluation {X : Scheme.{u}} {U : X.Opens}
     exact (hb.map (X.residue x).hom).ne_zero
   rw [eq_div_of_mul_eq hb' hab']
   exact Subfield.div_mem _ (Subfield.subset_closure ⟨a, rfl⟩) (Subfield.subset_closure ⟨b, rfl⟩)
+
+/-- If the canonical point `Spec κ(x) ⟶ X` factors as `Q ≫ σ` through a morphism `σ : W ⟶ X`, then
+`σ` induces an isomorphism from `κ(x)` onto the residue field of `W` at the image `w` of `Q`. -/
+theorem Scheme.Hom.isIso_residueFieldMap_of_comp_eq_fromSpecResidueField {W X : Scheme.{u}}
+    (σ : W ⟶ X) {x : X} (Q : Spec (.of (X.residueField x)) ⟶ W)
+    (hQ : Q ≫ σ = X.fromSpecResidueField x) :
+    IsIso (σ.residueFieldMap (Q (IsLocalRing.closedPoint (X.residueField x)))) := by
+  -- The point `Q` is a map `r : κ(w) ⟶ κ(x)`. Its composite with `κ(σ w) ⟶ κ(w)` corresponds to
+  -- `Q ≫ σ`, the canonical point of `x`, so it is bijective.
+  let E := Scheme.SpecToEquivOfField (X.residueField x) X
+  let r := W.descResidueField (Scheme.stalkClosedPointTo Q)
+  have hE : E (Q ≫ σ) = ⟨x, 𝟙 _⟩ := by
+    have h₁ : E.symm ⟨x, 𝟙 _⟩ = X.fromSpecResidueField x := by
+      rw [Scheme.SpecToEquivOfField_symm_apply, Spec.map_id]
+      exact Category.id_comp _
+    rw [hQ, ← h₁, Equiv.apply_symm_apply]
+  obtain ⟨e, he⟩ := Scheme.SpecToEquivOfField_eq_iff.mp hE
+  have h : Function.Bijective (σ.residueFieldMap _ ≫ r) := by
+    have hb : Function.Bijective (E (Q ≫ σ)).2 := by
+      rw [he]
+      exact ConcreteCategory.bijective_of_isIso _
+    -- `(E (Q ≫ σ)).2` is `descResidueField (stalkClosedPointTo (Q ≫ σ))`
+    -- (`Scheme.SpecToEquivOfField_apply_snd`), which `descResidueField_stalkClosedPointTo_comp`
+    -- splits. Its source `κ((Q ≫ σ) w)` is `κ(σ w)` only up to unfolding `Scheme.Hom.comp_apply`,
+    -- so `rw` cannot match it and the identification is stated with `show`.
+    rwa [show (E (Q ≫ σ)).2 = σ.residueFieldMap _ ≫ r from
+      Scheme.descResidueField_stalkClosedPointTo_comp σ Q] at hb
+  rw [ConcreteCategory.coe_comp] at h
+  have hr : Function.Bijective r := ⟨r.hom.injective, h.2.of_comp⟩
+  exact (ConcreteCategory.isIso_iff_bijective _).mpr ((hr.of_comp_iff' _).mp h)
 
 end AlgebraicGeometry

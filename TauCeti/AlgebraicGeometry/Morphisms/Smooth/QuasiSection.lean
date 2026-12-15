@@ -110,15 +110,18 @@ theorem Smooth.exists_etale_comp_eq_of_isSeparable (f : X ⟶ S) [Smooth f] (s :
   have : Etale gB := by dsimp only [gB]; infer_instance
   let Q₀ : Spec (.of K) ⟶ Spec (.of B) := Spec.map (CommRingCat.ofHom φ)
   have hQ₀ : Q₀ ≫ gB = P ≫ f := by
-    rw [hP, ← hU.SpecMap_evaluation_fromSpec hsU, ← Spec.map_comp_assoc, ← Spec.map_comp_assoc,
-      ← CommRingCat.ofHom_comp, hφθ, CommRingCat.ofHom_comp, CommRingCat.ofHom_hom,
-      Spec.map_comp_assoc]
+    rw [hP, ← hU.SpecMap_evaluation_fromSpec hsU]
+    simp only [Q₀, gB, ← Spec.map_comp_assoc]
+    congr 2
+    ext r
+    exact congr($hφθ r)
   -- The section `τ` passes through the point `P' ≫ e` of affine space.
   have hτ : Q₀ ≫ τ = P' ≫ e := by
     refine AffineSpace.hom_ext ?_ fun i ↦ ?_
     · rw [Category.assoc, AffineSpace.homOfVector_over, hQ₀, Category.assoc, hef, ← hP',
         Category.assoc]
-    · rw [Scheme.Hom.comp_appTop, CommRingCat.comp_apply, AffineSpace.homOfVector_appTop_coord,
+    · -- `τ` sends the coordinate `i` to `b i`, which `φ` sends to the coordinate of `P' ≫ e`.
+      rw [Scheme.Hom.comp_appTop, CommRingCat.comp_apply, AffineSpace.homOfVector_appTop_coord,
         ← CommRingCat.comp_apply, ← Scheme.ΓSpecIso_inv_naturality, CommRingCat.comp_apply,
         ConcreteCategory.hom_ofHom, hb, Iso.hom_inv_id_apply]
   refine ⟨pullback e τ, pullback.snd e τ ≫ gB, pullback.fst e τ ≫ V.ι,
@@ -149,26 +152,8 @@ theorem Smooth.exists_etale_isIso_residueFieldMap (f : X ⟶ S) [Smooth f] (x : 
   have hw : σ w = x := (Scheme.Hom.comp_apply Q σ _).symm.trans (by
     rw [hQ]
     exact Scheme.fromSpecResidueField_apply x _)
-  refine ⟨W, g, σ, w, hg, hσ, hw, ?_⟩
-  -- The point `Q` is a map `r : κ(w) ⟶ κ(x)`. Its composite with `κ(σ w) ⟶ κ(w)` corresponds to
-  -- `Q ≫ σ`, the canonical point of `x`, so it is bijective.
-  let E := Scheme.SpecToEquivOfField (X.residueField x) X
-  let r := W.descResidueField (Scheme.stalkClosedPointTo Q)
-  have hE : E (Q ≫ σ) = ⟨x, 𝟙 _⟩ := by
-    have h₁ : E.symm ⟨x, 𝟙 _⟩ = X.fromSpecResidueField x := by
-      rw [Scheme.SpecToEquivOfField_symm_apply, Spec.map_id]
-      exact Category.id_comp _
-    rw [hQ, ← h₁, Equiv.apply_symm_apply]
-  obtain ⟨e, he⟩ := Scheme.SpecToEquivOfField_eq_iff.mp hE
-  have h : Function.Bijective (σ.residueFieldMap w ≫ r) := by
-    have hb : Function.Bijective (E (Q ≫ σ)).2 := by
-      rw [he]
-      exact ConcreteCategory.bijective_of_isIso _
-    rwa [show (E (Q ≫ σ)).2 = σ.residueFieldMap w ≫ r from
-      Scheme.descResidueField_stalkClosedPointTo_comp σ Q] at hb
-  rw [ConcreteCategory.coe_comp] at h
-  have hr : Function.Bijective r := ⟨r.hom.injective, h.2.of_comp⟩
-  exact (ConcreteCategory.isIso_iff_bijective _).mpr ((hr.of_comp_iff' _).mp h)
+  exact ⟨W, g, σ, w, hg, hσ, hw,
+    σ.isIso_residueFieldMap_of_comp_eq_fromSpecResidueField Q hQ⟩
 
 /-- **Étale quasi-sections of smooth surjections.** A smooth surjective morphism `f : X ⟶ S` has a
 section étale locally on `S`: there are an étale surjective morphism `g : S' ⟶ S` and a morphism
@@ -183,6 +168,7 @@ theorem Smooth.exists_etale_surjective_comp_eq (f : X ⟶ S) [Smooth f] [Surject
     -- in a finite separable extension of `κ(s)`.
     obtain ⟨x, rfl⟩ := f.surjective s
     have : Nonempty (f.fiber (f x)) := ⟨f.asFiber x⟩
+    -- `f.fiberToSpecResidueField (f x)` is by definition `pullback.snd`, a base change of `f`.
     have hsm : Smooth (f.fiberToSpecResidueField (f x)) := by
       dsimp only [Scheme.Hom.fiberToSpecResidueField, Scheme.Hom.fiber]
       infer_instance
