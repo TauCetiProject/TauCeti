@@ -135,6 +135,14 @@ theorem selfDualAddChar_star_finImage_dotProduct (γ y : n → E) :
   rw [← h]
   ring_nf
 
+/-- Swapping the arguments of the rational phase inverts it:
+`ψ₀((α⁻¹ y)* (α⁻¹ γ)) = ψ₀((α⁻¹ γ)* (α⁻¹ y))⁻¹`. -/
+theorem selfDualAddChar_star_finImage_dotProduct_swap (γ y : n → E) :
+    W.selfDualAddChar (star (W.finImage y) ⬝ᵥ W.finImage γ) =
+      (W.selfDualAddChar (star (W.finImage γ) ⬝ᵥ W.finImage y))⁻¹ := by
+  rw [selfDualAddChar_star_finImage_dotProduct, selfDualAddChar_star_finImage_dotProduct,
+    ← Circle.exp_neg, ContinuousLinearMap.riemannForm_swap _ (W.realImage y), mul_neg, neg_neg]
+
 end ProductFormula
 
 /-! ### The lattice `𝔞₀ⁿ` -/
