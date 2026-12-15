@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 public import TauCeti.Algebra.TemperleyLieb.PathModel
+public import TauCeti.Algebra.TemperleyLieb.Trace.Radical
 public import TauCeti.Combinatorics.SimpleGraph.EndpointWalk
 public import TauCeti.Data.Matrix.Block
 /-! # Endpoint-graded path algebras of locally finite graphs
@@ -18,6 +19,11 @@ the weighted last-step closure map `pathAlgebraExpect` (a unital `pathAlgebraExt
 retraction when `r` is nowhere zero, `δ ≠ 0`, and `r ^ 2` is a `δ`-eigenvector; positivity and
 C⋆-conditional expectations are developed in `Quotient.Positivity` and `Quotient.Tower`), and the
 Markov trace `pathAlgebraTrace` / `isMarkovTrace_pathAlgebraTrace`.
+
+At a fixed level `n`, the representation, its surjectivity under a unit-step height, and the
+Markov trace laws up to that level only use `IsPathEigenvectorUpTo G v₀ r δ n`. The full tower
+specializes the finite-level results with `IsPathEigenvectorUpTo.of_forall`. Nondegeneracy
+of the trace pairing gives `IsMarkovTrace.finrank_quotient_eq_sum_card_sq` over any field.
 
 ## References
 
@@ -219,10 +225,10 @@ end Trace
 
 variable [Semifield K] {G v₀ r}
 
-/-- When `r ^ 2` is a `δ`-eigenvector of `G`'s adjacency matrix, `pathAlgebraExtend` scales
-`pathAlgebraTrace` by `δ`. -/
-theorem pathAlgebraTrace_pathAlgebraExtend {δ : K}
-    (hδ : ∀ v, ∑ u ∈ G.neighborFinset v, r u ^ 2 = δ * r v ^ 2) {n : ℕ}
+/-- Extending from level `n` scales the trace by `δ` under the eigenvector equation
+up to depth `n + 1`. -/
+theorem pathAlgebraTrace_pathAlgebraExtend {δ : K} {n : ℕ}
+    (hδ : IsPathEigenvectorUpTo G v₀ r δ (n + 1))
     (X : PathAlgebra K G v₀ n) :
     pathAlgebraTrace G v₀ r (pathAlgebraExtend G v₀ X) = δ * pathAlgebraTrace G v₀ r X := by
   rw [pathAlgebraTrace_eq_sum_walkEndpoints, pathAlgebraTrace_eq_sum_walkEndpoints, Finset.mul_sum]
@@ -238,17 +244,24 @@ theorem pathAlgebraTrace_pathAlgebraExtend {δ : K}
   rw [Finset.sum_congr rfl fun _ hv ↦ by rw [htr hv, Finset.mul_sum],
     G.sum_walkEndpoints_succ v₀ n (fun v u ↦ (r v / r v₀) ^ 2 * (PathAlgebra.blockAt u X).trace)
       fun _ _ hu ↦ by rw [PathAlgebra.blockAt_of_notMem hu, Matrix.trace_zero, mul_zero]]
-  exact Finset.sum_congr rfl fun u _ ↦ by
-    rw [← Finset.sum_mul]; simp_rw [div_pow, div_eq_mul_inv, ← Finset.sum_mul, hδ u]; ring
-/-- `pathAlgebraTrace 1 = δ ^ n` when `r v₀ ≠ 0` and `r ^ 2` is a `δ`-eigenvector. -/
-theorem pathAlgebraTrace_one (hr₀ : r v₀ ≠ 0) {δ : K}
-    (hδ : ∀ v, ∑ u ∈ G.neighborFinset v, r u ^ 2 = δ * r v ^ 2) (n : ℕ) :
+  refine Finset.sum_congr rfl fun u hu ↦ ?_
+  obtain ⟨p⟩ := (G.mem_walkEndpoints_iff v₀).1 hu
+  have heq := isPathEigenvectorUpTo_iff.mp hδ (Nat.lt_succ_self n) p.isWalkFrom
+  rw [show p.toFun (Fin.last n) = u from p.apply_last] at heq
+  rw [← Finset.sum_mul]
+  simp_rw [div_pow, div_eq_mul_inv, ← Finset.sum_mul, heq]
+  ring
+
+/-- The identity at level `n` has trace `δ ^ n` when the root weight is nonzero and the
+eigenvector equation holds up to depth `n`. -/
+theorem pathAlgebraTrace_one (hr₀ : r v₀ ≠ 0) {δ : K} {n : ℕ}
+    (hδ : IsPathEigenvectorUpTo G v₀ r δ n) :
     pathAlgebraTrace G v₀ r (1 : PathAlgebra K G v₀ n) = δ ^ n := by
   induction n with
   | zero => simp [pathAlgebraTrace_eq_sum_walkEndpoints, div_self hr₀]
   | succ n ih =>
     rw [← map_one (pathAlgebraExtend G v₀ (K := K) (n := n)),
-      pathAlgebraTrace_pathAlgebraExtend hδ, ih, pow_succ']
+      pathAlgebraTrace_pathAlgebraExtend hδ, ih (hδ.mono (Nat.le_succ n)), pow_succ']
 end WalkTraceBasic
 section WalkExpect
 variable {K : Type*} [Field K] {V : Type*} (G : SimpleGraph V) [DecidableEq V]
@@ -514,13 +527,15 @@ theorem pathAlgebraExtend_pathAlgebraGenerator {a b c : Fin (n + 2)}
     rw [update_of_ne (Fin.castSucc_inj.not.2 hb_last.symm)] at this; exact hu this.symm
 end Generator
 section Representation
-variable [Semifield K] {G v₀ r} (hr : ∀ v, r v ≠ 0) {δ : K}
-  (hδ : ∀ v, ∑ u ∈ G.neighborFinset v, r u ^ 2 = δ * r v ^ 2) {n : ℕ}
+variable [Semifield K] {G v₀ r} (hr : ∀ v, r v ≠ 0) {δ : K} {n : ℕ}
+  (hδ : IsPathEigenvectorUpTo G v₀ r δ n)
+
 variable (G v₀) in
-/-- Endpoint-graded path representation `TemperleyLieb K δ n →ₐ[K] PathAlgebra K G v₀ n`. -/
+/-- Endpoint-graded path representation on `n` strands under the eigenvector equation
+up to depth `n`. -/
 def pathAlgebraRep : TemperleyLieb K δ n →ₐ[K] PathAlgebra K G v₀ n :=
   lift (fun i ↦ pathAlgebraGenerator G v₀ r ⟨i, by omega⟩ ⟨i + 1, by omega⟩ ⟨i + 2, by omega⟩)
-    (fun _ ↦ pathAlgebraGenerator_mul_self (.of_forall hδ n) rfl rfl)
+    (fun _ ↦ pathAlgebraGenerator_mul_self hδ rfl rfl)
     (fun {i j} h ↦ by
       rcases i, j, h with ⟨⟨i, _⟩, ⟨j, _⟩, rfl | rfl⟩
       · exact pathAlgebraGenerator_zigzag hr rfl rfl rfl rfl (Or.inl ⟨rfl, rfl, rfl⟩)
@@ -532,19 +547,22 @@ def pathAlgebraRep : TemperleyLieb K δ n →ₐ[K] PathAlgebra K G v₀ n :=
     pathAlgebraGenerator G v₀ r ⟨i, by omega⟩ ⟨i + 1, by omega⟩ ⟨i + 2, by omega⟩ :=
   lift_e _ _ _ _ i
 /-- `pathAlgebraRep` intertwines `strandIncl` with `pathAlgebraExtend`. -/
-@[simp] theorem pathAlgebraRep_strandIncl {m : ℕ} (x : TemperleyLieb K δ (m + 1)) :
+@[simp] theorem pathAlgebraRep_strandIncl {m : ℕ}
+    (hδ : IsPathEigenvectorUpTo G v₀ r δ (m + 2)) (x : TemperleyLieb K δ (m + 1)) :
     pathAlgebraRep G v₀ hr hδ (strandIncl x) =
-      pathAlgebraExtend G v₀ (pathAlgebraRep G v₀ hr hδ x) :=
+      pathAlgebraExtend G v₀ (pathAlgebraRep G v₀ hr (hδ.mono (Nat.le_succ (m + 1))) x) :=
   DFunLike.congr_fun (hom_ext (F := (pathAlgebraRep G v₀ hr hδ).comp strandIncl)
-    (G := (pathAlgebraExtend G v₀).comp (pathAlgebraRep G v₀ hr hδ)) fun i ↦ by
+    (G := (pathAlgebraExtend G v₀).comp
+      (pathAlgebraRep G v₀ hr (hδ.mono (Nat.le_succ (m + 1))))) fun i ↦ by
       simp only [AlgHom.comp_apply, strandIncl_e, pathAlgebraRep_e]
       exact (pathAlgebraExtend_pathAlgebraGenerator (a := ⟨i, by omega⟩) (b := ⟨i + 1, by omega⟩)
         (c := ⟨i + 2, by omega⟩) (by simp [Fin.ext_iff]; omega)).symm) x
 /-- `pathAlgebraRep` intertwines `strandInclAll n` with `pathAlgebraExtend` at every
 level `n ≥ 0`. -/
-@[simp] theorem pathAlgebraRep_strandInclAll (n : ℕ) (x : TemperleyLieb K δ n) :
+@[simp] theorem pathAlgebraRep_strandInclAll (hδ : IsPathEigenvectorUpTo G v₀ r δ (n + 1))
+    (x : TemperleyLieb K δ n) :
     pathAlgebraRep G v₀ hr hδ (strandInclAll n x) =
-      pathAlgebraExtend G v₀ (pathAlgebraRep G v₀ hr hδ x) := by
+      pathAlgebraExtend G v₀ (pathAlgebraRep G v₀ hr (hδ.mono (Nat.le_succ n)) x) := by
   cases n with
   | zero => rw [eq_algebraMap_aug_of_le_one (Nat.zero_le 1) x]; simp
   | succ _ => rw [strandInclAll_succ, pathAlgebraRep_strandIncl]
@@ -571,7 +589,6 @@ end Star
 end Representation
 section Surjective
 variable [Field K] {G v₀ r} (hr : ∀ v, r v ≠ 0) {δ : K}
-  (hδ : ∀ v, ∑ u ∈ G.neighborFinset v, r u ^ 2 = δ * r v ^ 2)
 /-- Left multiplication by `pathAlgebraExtend (blockSingle u p₁ p₂ 1)` isolates `p₂.snoc`. -/
 private theorem pathAlgebraExtend_blockSingle_mul_apply {m : ℕ} (u : G.walkEndpoints v₀ m)
     (p₁ p₂ : G.EndpointWalk v₀ m u.val) (Y : PathAlgebra K G v₀ (m + 1))
@@ -643,17 +660,18 @@ private theorem
         hst (Subtype.ext (by simpa [p₀.apply_last] using heq.symm))]
     all_goals rfl
 private theorem blockSingle_mem_pathAlgebraRep_range_of_mem_walkEndpoints
-    {m : ℕ} (ih : Function.Surjective (pathAlgebraRep G v₀ hr hδ (n := m + 1)))
+    {m : ℕ} (hδ : IsPathEigenvectorUpTo G v₀ r δ (m + 2))
+    (ih : Function.Surjective (pathAlgebraRep G v₀ hr (hδ.mono (Nat.le_succ (m + 1)))))
     (t : G.walkEndpoints v₀ (m + 2)) (ht : t.val ∈ G.walkEndpoints v₀ m)
     (p q : G.EndpointWalk v₀ (m + 2) t.val) :
-    PathAlgebra.blockSingle t p q (1 : K) ∈ (pathAlgebraRep G v₀ hr hδ (n := m + 2)).range := by
+    PathAlgebra.blockSingle t p q (1 : K) ∈ (pathAlgebraRep G v₀ hr hδ).range := by
   obtain ⟨p₀⟩ := (G.mem_walkEndpoints_iff v₀).1 ht
   let u := p (Fin.last (m + 1)).castSucc; let u' := q (Fin.last (m + 1)).castSucc
   obtain ⟨a, ha⟩ := ih (PathAlgebra.blockSingle ⟨u, (G.mem_walkEndpoints_iff v₀).2 ⟨p.init⟩⟩
     p.init (p₀.snoc p.adj_init_last.symm) 1)
   obtain ⟨b, hb⟩ := ih (PathAlgebra.blockSingle ⟨u', (G.mem_walkEndpoints_iff v₀).2 ⟨q.init⟩⟩
     (p₀.snoc q.adj_init_last.symm) q.init 1)
-  let R := (pathAlgebraRep G v₀ hr hδ (n := m + 2)).range
+  let R := (pathAlgebraRep G v₀ hr hδ).range
   have hprod : (r u * r u' / r t.val ^ 2) • PathAlgebra.blockSingle t p q 1 ∈ R := by
     rw [←
       pathAlgebraExtend_blockSingle_mul_pathAlgebraGenerator_mul_pathAlgebraExtend_blockSingle
@@ -672,12 +690,13 @@ private theorem blockSingle_mem_pathAlgebraRep_range_of_mem_walkEndpoints
 surjective. -/
 theorem pathAlgebraRep_surjective {f : V → ℕ} (hf : Function.Injective f) (hf₀ : f v₀ = 0)
     (hadj : ∀ {x y}, G.Adj x y → f x + 1 = f y ∨ f y + 1 = f x) :
-    ∀ n : ℕ, Function.Surjective (pathAlgebraRep G v₀ hr hδ (n := n))
-  | 0 => fun X ↦ ⟨algebraMap K _ (X ⟨v₀, by simp⟩ default default), by
+    ∀ {n : ℕ} (hδ : IsPathEigenvectorUpTo G v₀ r δ n),
+      Function.Surjective (pathAlgebraRep G v₀ hr hδ)
+  | 0, _ => fun X ↦ ⟨algebraMap K _ (X ⟨v₀, by simp⟩ default default), by
     ext ⟨v, hv⟩ p q; obtain rfl : v = v₀ := by simpa using hv
     rw [Subsingleton.elim p default, Subsingleton.elim q default]
     simp [Algebra.algebraMap_eq_smul_one]⟩
-  | 1 => fun X ↦ by
+  | 1, _ => fun X ↦ by
     rcases (G.walkEndpoints v₀ 1).eq_empty_or_nonempty with hne | ⟨v₁, hv₁⟩
     · exact ⟨0, by ext ⟨v, hv⟩; simp [hne] at hv⟩
     · obtain ⟨p₁⟩ := (G.mem_walkEndpoints_iff v₀).1 hv₁
@@ -685,9 +704,9 @@ theorem pathAlgebraRep_surjective {f : V → ℕ} (hf : Function.Injective f) (h
       obtain rfl : v = v₁ :=
         Finset.card_le_one.1 (G.card_walkEndpoints_one_le_one v₀ hf hf₀ hadj) v hv v₁ hv₁
       rw [Subsingleton.elim p p₁, Subsingleton.elim q p₁]; simp [Algebra.algebraMap_eq_smul_one]
-  | m + 2 => fun X ↦ (pathAlgebraRep G v₀ hr hδ).mem_range.1 <| by
-    have ih := pathAlgebraRep_surjective hf hf₀ hadj (m + 1)
-    let R := (pathAlgebraRep G v₀ hr hδ (n := m + 2)).range
+  | m + 2, hδ => fun X ↦ (pathAlgebraRep G v₀ hr hδ).mem_range.1 <| by
+    have ih := pathAlgebraRep_surjective hf hf₀ hadj (hδ.mono (Nat.le_succ (m + 1)))
+    let R := (pathAlgebraRep G v₀ hr hδ).range
     have hmax {s : G.walkEndpoints v₀ (m + 2)} (hs : s.val ∉ G.walkEndpoints v₀ m) :
         f s.val = m + 2 := by
       obtain ⟨w⟩ := (G.mem_walkEndpoints_iff v₀).1 s.property
@@ -767,28 +786,86 @@ theorem pathAlgebraTrace_pathAlgebraExtend_mul_pathAlgebraGenerator (hr : ∀ v,
     rw [Finset.sum_eq_single_of_mem (p a') ((G.mem_neighborFinset _ _).2 <| by
         simpa [p.apply_last] using (p.adj (b := Fin.last (n + 1)) (by simp [ha'])).symm)
         fun _ _ h ↦ ite_eq_right h.symm, ite_eq_left rfl, Matrix.diag_apply]
-variable (hr : ∀ v, r v ≠ 0) {δ : K} (hδ : ∀ v, ∑ u ∈ G.neighborFinset v, r u ^ 2 = δ * r v ^ 2)
-variable (G v₀) in
-/-- Pulling back `pathAlgebraTrace` along `pathAlgebraRep` defines a Markov trace on the
-Temperley–Lieb
-tower. -/
-theorem isMarkovTrace_pathAlgebraTrace :
-    IsMarkovTrace K δ
-      (fun n ↦ (pathAlgebraTrace G v₀ r).comp (pathAlgebraRep G v₀ hr hδ (n := n)).toLinearMap) :=
-  ⟨fun _ ↦ by simp [pathAlgebraTrace_one (hr v₀) hδ],
-    fun _ _ _ ↦ by simp [pathAlgebraTrace_mul_comm],
-    fun _ _ ↦ by simp [pathAlgebraTrace_pathAlgebraExtend hδ], fun _ _ ↦ by
+
+variable (G v₀) (hr : ∀ v, r v ≠ 0) {δ : K}
+
+/-- The endpoint-weighted path traces form a Markov family up to the depth where the
+eigenvector equation is known. -/
+theorem isMarkovTraceUpTo_pathAlgebraTrace {n : ℕ} (hδ : IsPathEigenvectorUpTo G v₀ r δ n) :
+    IsMarkovTraceUpTo K δ n (fun _ hm ↦
+      (pathAlgebraTrace G v₀ r).comp (pathAlgebraRep G v₀ hr (hδ.mono hm)).toLinearMap) :=
+  ⟨fun _ hm ↦ by simp [pathAlgebraTrace_one (hr v₀) (hδ.mono hm)],
+    fun _ _ _ _ ↦ by simp [pathAlgebraTrace_mul_comm],
+    fun _ hm _ ↦ by simp [pathAlgebraTrace_pathAlgebraExtend (hδ.mono hm)],
+    fun _ _ _ ↦ by
       simp only [LinearMap.comp_apply, AlgHom.toLinearMap_apply, map_mul, pathAlgebraRep_strandIncl,
         pathAlgebraRep_e]
       exact pathAlgebraTrace_pathAlgebraExtend_mul_pathAlgebraGenerator hr _ rfl rfl rfl⟩
-variable (G v₀) in
-/-- By uniqueness of the Markov trace, any Markov trace `tr` equals
-`pathAlgebraTrace ∘ pathAlgebraRep`. -/
-theorem IsMarkovTrace.apply_eq_pathAlgebraTrace_pathAlgebraRep
-    {tr : ∀ n : ℕ, TemperleyLieb K δ n →ₗ[K] K}
-    (htr : IsMarkovTrace K δ tr) (n : ℕ) (x : TemperleyLieb K δ n) :
+
+/-- A global eigenvector gives a Markov trace on the entire Temperley–Lieb tower. -/
+theorem isMarkovTrace_pathAlgebraTrace
+    (hδ : ∀ v, ∑ u ∈ G.neighborFinset v, r u ^ 2 = δ * r v ^ 2) :
+    IsMarkovTrace K δ (fun n ↦
+      (pathAlgebraTrace G v₀ r).comp (pathAlgebraRep G v₀ hr (.of_forall hδ n)).toLinearMap) := by
+  have h (n : ℕ) := isMarkovTraceUpTo_pathAlgebraTrace G v₀ hr (.of_forall hδ n)
+  exact ⟨fun n ↦ (h n).map_one n le_rfl, fun n ↦ (h n).map_mul_comm n le_rfl,
+    fun n ↦ (h (n + 2)).map_strandIncl n le_rfl,
+    fun n ↦ (h (n + 2)).map_strandIncl_mul_e_last n le_rfl⟩
+
+/-- Every Markov trace agrees with the endpoint model at any level through which the
+eigenvector equation holds. -/
+theorem IsMarkovTrace.apply_eq_pathAlgebraTrace_pathAlgebraRep {n : ℕ}
+    (hδ : IsPathEigenvectorUpTo G v₀ r δ n) {tr : ∀ k : ℕ, TemperleyLieb K δ k →ₗ[K] K}
+    (htr : IsMarkovTrace K δ tr) (x : TemperleyLieb K δ n) :
     tr n x = pathAlgebraTrace G v₀ r (pathAlgebraRep G v₀ hr hδ x) :=
-  LinearMap.congr_fun (congrFun (htr.unique (isMarkovTrace_pathAlgebraTrace G v₀ hr hδ)) n) x
+  LinearMap.congr_fun
+    (htr.eq_of_isMarkovTraceUpTo (isMarkovTraceUpTo_pathAlgebraTrace G v₀ hr hδ) le_rfl) x
 end WalkTraceMarkov
 end WalkRep
+
+section Dimension
+
+variable {K : Type*} [Field K] {V : Type*} (G : SimpleGraph V) [DecidableEq V]
+  [LocallyFinite G] (v₀ : V) {r : V → K} (hr : ∀ v, r v ≠ 0) {δ : K} {n : ℕ}
+  (hδ : IsPathEigenvectorUpTo G v₀ r δ n) {tr : ∀ k : ℕ, TemperleyLieb K δ k →ₗ[K] K}
+  (htr : IsMarkovTrace K δ tr)
+
+/-- Nonzero endpoint weights make the trace pairing nondegenerate. Testing against a
+matrix unit in a single block recovers one matrix coefficient up to its weight. -/
+theorem traceRadical_pathAlgebraTrace
+    (hw : ∀ t : G.walkEndpoints v₀ n, r t.val / r v₀ ≠ 0) :
+    (pathAlgebraTrace G v₀ r (n := n)).traceRadical pathAlgebraTrace_mul_comm = ⊥ := by
+  apply eq_bot_iff.mpr
+  intro X hX
+  rw [Ideal.mem_bot]
+  ext t p q
+  rw [LinearMap.mem_traceRadical] at hX
+  have h := hX (PathAlgebra.blockSingle t q p 1)
+  rw [pathAlgebraTrace_apply, Finset.sum_eq_single_of_mem t (Finset.mem_univ t)] at h
+  · simpa [Matrix.trace_mul_single, hw t] using h
+  · intro s _ hs
+    simp [PathAlgebra.blockSingle_apply_of_ne hs]
+
+include hr hδ in
+/-- The dimension of `htr.Quotient n` equals the sum of squared `n`-step walk counts in `G`.
+The trace pairing suffices over any field, without positivity or a star structure. -/
+theorem IsMarkovTrace.finrank_quotient_eq_sum_card_sq {f : V → ℕ} (hf : Function.Injective f)
+    (hf₀ : f v₀ = 0) (hadj : ∀ {x y}, G.Adj x y → f x + 1 = f y ∨ f y + 1 = f x) :
+    Module.finrank K (htr.Quotient n) =
+      ∑ v ∈ G.walkEndpoints v₀ n, Fintype.card (G.EndpointWalk v₀ n v) ^ 2 := by
+  classical
+  have hs := pathAlgebraRep_surjective hr hf hf₀ hadj hδ
+  have hker : htr.traceRadical n = RingHom.ker (pathAlgebraRep G v₀ hr hδ).toRingHom := by
+    have heq := LinearMap.comap_traceRadical_of_surjective (htr.map_mul_comm n)
+      (σ := pathAlgebraTrace G v₀ r (n := n)) pathAlgebraTrace_mul_comm
+      (pathAlgebraRep G v₀ hr hδ)
+      (LinearMap.ext fun x ↦ (htr.apply_eq_pathAlgebraTrace_pathAlgebraRep G v₀ hr hδ x).symm) hs
+    rw [traceRadical_pathAlgebraTrace G v₀ (fun t ↦ div_ne_zero (hr t.val) (hr v₀))] at heq
+    exact heq.symm
+  let e := (Ideal.quotientEquivAlgOfEq K hker).trans
+    (Ideal.quotientKerAlgEquivOfSurjective (f := pathAlgebraRep G v₀ hr hδ) hs)
+  exact e.toLinearEquiv.finrank_eq.trans (finrank_pathAlgebra K G v₀ n)
+
+end Dimension
+
 end TauCeti.TemperleyLieb
