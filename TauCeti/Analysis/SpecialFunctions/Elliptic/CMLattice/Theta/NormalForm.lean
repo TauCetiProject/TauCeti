@@ -63,7 +63,7 @@ theorem exists_eq_translatedTheta_pow_mul_eval (h : L.IsNormalizedPointed t a₁
     ∃ P₀ P₁ : ℂ[X], (∀ i, P₀.coeff i ≠ 0 → 2 * i ≤ m) ∧ (∀ i, P₁.coeff i ≠ 0 → 2 * i + 3 ≤ m) ∧
       ∀ z, z + t ∉ L.lattice → f z = L.translatedTheta t z ^ m *
         (P₀.eval (L.translatedX t z) + L.translatedY t a₁ z * P₁.eval (L.translatedX t z)) := by
-  rw [h.thetaSpace_eq_span_monomialSection] at hf
+  rw [L.thetaSpace_eq_span_monomialSection h.notMem h.two_mul_mem a₁] at hf
   induction hf using Submodule.span_induction with
   | mem f hf =>
     obtain ⟨a, b, c, hc, hm, rfl⟩ := hf

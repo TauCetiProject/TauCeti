@@ -356,11 +356,8 @@ theorem IsModular.isCompl_orthogonal (ha : a ∈ nonZeroDivisors R)
     exact forall₂_congr fun n _ ↦ by
       rw [mul_comm, mul_right_mem_nonZeroDivisors_eq_zero_iff ha]
   rw [horth]
-  have hflip : B'.flip.restrict S = C.flip := by
-    rw [hCB]
-    ext x y
-    simp [restrict_apply]
-  exact B'.isCompl_orthogonal_of_flip_restrict_bijective S (hflip ▸ hCp.bijective_right)
+  rw [hCB] at hCp
+  exact B'.isCompl_orthogonal_of_flip_restrict_bijective S hCp.bijective_right
 
 /-- **A Gram matrix `a` times a matrix of unit determinant gives a modular form.** If the Gram
 matrix of `B` in a finite basis is `a` times a matrix of unit determinant, then `B` is

@@ -330,15 +330,11 @@ def rightTranslationHom (g : WithConv (H →ₐ[R] R)) :
   { toLinearMap := (HopfAlgebra.rightTranslationAlgHom g).toLinearMap
     map_coact := by
       ext f
-      -- `(id ⊗ ρ_g) (Δ f) = Δ (ρ_g f)`: right translation commutes with the comultiplication.
-      have h := LinearMap.congr_fun (congrArg AlgHom.toLinearMap
-        (HopfAlgebra.map_id_rightTranslationAlgHom_comp_comulAlgHom g)) f
-      simp only [AlgHom.comp_toLinearMap, Algebra.TensorProduct.toLinearMap_map,
-        TensorProduct.AlgebraTensorModule.map_eq, AlgHom.toLinearMap_id, ← LinearMap.lTensor_def,
-        LinearMap.comp_apply, AlgHom.toLinearMap_apply, Bialgebra.comulAlgHom_apply] at h
+      -- `Δ (ρ_g f) = (id ⊗ ρ_g) (Δ f)`: right translation commutes with the comultiplication.
       rw [LinearMap.comp_apply, LinearMap.comp_apply, leftRegular_coact,
-        AlgHom.toLinearMap_apply, leftRegularCoact_apply, leftRegularCoact_apply, ← h,
-        ← LinearMap.rTensor_comm, ← LinearMap.rTensor_def]
+        AlgHom.toLinearMap_apply, leftRegularCoact_apply, leftRegularCoact_apply,
+        HopfAlgebra.comul_rightTranslationAlgHom, ← LinearMap.rTensor_comm,
+        ← LinearMap.rTensor_def]
       -- Translating the first tensor factor commutes with the antipode on the second.
       exact LinearMap.congr_fun ((LinearMap.rTensor_comp_lTensor _ _ _).trans
         (LinearMap.lTensor_comp_rTensor _ _ _).symm) _ }

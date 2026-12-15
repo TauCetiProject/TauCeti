@@ -34,6 +34,10 @@ components of `(h, g)` with weights `(γ, -γ′)`.
 
 * `TauCeti.continuous_realPairWeil`: the action is jointly continuous.
 * `TauCeti.realPairWeil_piTensor`: it acts on external products place by place.
+* `TauCeti.realPairWeil_polyVector_of_signBlocks`: if every component of `g` and `h` is block
+  diagonal for the signs, the pair sends the polynomial vector `v_P` to a multiple of `v_{P′}`,
+  for an explicit linear substitution `P′` of `P`.
+* `TauCeti.realPairWeil_vacuum_of_signBlocks`: such a pair multiplies the vacuum by the same scalar.
 
 ## Attribution
 
@@ -45,6 +49,14 @@ The source action receives families of complex unitary matrices, one for each pl
 here `G_∞(s)` is a subgroup of `GL_n(E_∞)`, and Tau Ceti uses the CM type `Φ` to obtain those
 complex unitary matrices from the archimedean adelic inputs, through the embeddings `Φ_w`.
 The order and the weights are those of the source.
+
+`TauCeti.realPairWeil_polyVector_of_signBlocks` and `TauCeti.realPairWeil_vacuum_of_signBlocks`
+are adapted from `New.realPairWeil_polyVector` in `src/Lib/Weil/DualPair/WeilAction.lean` of the
+community Riemann Hypothesis repository
+(https://github.com/leanprover-community/riemann-hypothesis, commit `bc0e48a9c6`, Apache 2.0; it
+descends from `grh-lean` above) and from `New.realPairWeil_vacVector` in the same `grh-lean` file.
+The source states block diagonality of the complex components directly; here it is stated for the
+components read through `Φ_w`.
 -/
 
 public noncomputable section
@@ -93,5 +105,54 @@ theorem realPairWeil_piTensor
     realPairWeil Φ s s' γ γ' p (piTensor _ _ v) = piTensor _ _ fun w ↦
       pairWeil s' s (γ w) (-γ' w) (fockUnitaryAt Φ w s' p.2, fockUnitaryAt Φ w s p.1) (v w) := by
   simp only [realPairWeil_apply, piPairWeil_piTensor, Pi.neg_apply]
+
+/-- **Block diagonal real points on polynomial vectors.** Let every component `x_w` of
+`x ∈ G_∞(s)` and `y_w` of `y ∈ G_∞(s′)`, read through `Φ_w`, be block diagonal for the signs.
+Then the real Weil action of `(x, y)` sends the Fock vector `v_P` of a polynomial `P` in the
+variables `X_{w,a,b}` to `c(x, y) • v_{P′}`. Here `c(x, y)` is the product over `w` and the signs
+`σ` of `det(y_w|_σ)^(γ_w - #{i : s_i = -σ}) * det(x_w|_σ)^(#{i : s′_i = -σ} - γ′_w)`, where
+`|_σ` is the block of sign `σ`, and `P′` is `P` after the substitution
+`X_{w,a,b} ↦ ∑_{i,j} m_{w,a,b,i,j} X_{w,i,j}` with `m = (y_w)_{ia} (x_w⁻¹)_{bj}` if
+`s′_a = s_b` and `m = (y_w⁻¹)_{ai} (x_w)_{jb}` otherwise. -/
+theorem realPairWeil_polyVector_of_signBlocks (x : infiniteAdelicUnitaryGroup E s)
+    (y : infiniteAdelicUnitaryGroup E s')
+    (hx : ∀ w i j, s i ≠ s j → ((fockUnitaryAt Φ w s x : GL n ℂ) : Matrix n n ℂ) i j = 0)
+    (hy : ∀ w i j, s' i ≠ s' j → ((fockUnitaryAt Φ w s' y : GL n' ℂ) : Matrix n' n' ℂ) i j = 0)
+    (P : MvPolynomial (InfinitePlace E × n' × n) ℂ) :
+    realPairWeil Φ s s' γ γ' (x, y) (polyVector (blockSign (InfinitePlace E) (pairSigns s' s)) P) =
+      (∏ w, ∏ σ : ℤˣ,
+        (((fockUnitaryAt Φ w s' y : GL n' ℂ) : Matrix n' n' ℂ).toSquareBlock s' σ).det ^
+            (γ w - Fintype.card {i // s i = -σ}) *
+          (((fockUnitaryAt Φ w s x : GL n ℂ) : Matrix n n ℂ).toSquareBlock s σ).det ^
+            (Fintype.card {i // s' i = -σ} - γ' w)) •
+        polyVector (blockSign (InfinitePlace E) (pairSigns s' s))
+          (MvPolynomial.linearSubst (Matrix.of fun c d : InfinitePlace E × n' × n ↦
+            if c.1 = d.1 then
+              if s' c.2.1 = s c.2.2 then
+                ((fockUnitaryAt Φ c.1 s' y : GL n' ℂ) : Matrix n' n' ℂ) d.2.1 c.2.1 *
+                  (((fockUnitaryAt Φ c.1 s x : GL n ℂ)⁻¹ : GL n ℂ) : Matrix n n ℂ) c.2.2 d.2.2
+              else (((fockUnitaryAt Φ c.1 s' y : GL n' ℂ)⁻¹ : GL n' ℂ) : Matrix n' n' ℂ)
+                  c.2.1 d.2.1 *
+                ((fockUnitaryAt Φ c.1 s x : GL n ℂ) : Matrix n n ℂ) d.2.2 c.2.2
+            else 0) P) := by
+  rw [realPairWeil_apply, piPairWeil_polyVector_of_signBlocks _ _ _ _ hy hx]
+  simp only [Pi.neg_apply, neg_add_eq_sub]
+
+/-- **Block diagonal real points on the vacuum.** If every component of `x ∈ G_∞(s)` and
+`y ∈ G_∞(s′)`, read through `Φ_w`, is block diagonal for the signs, the real Weil action of
+`(x, y)` multiplies the vacuum by the scalar `c(x, y)` of
+`TauCeti.realPairWeil_polyVector_of_signBlocks`. -/
+theorem realPairWeil_vacuum_of_signBlocks (x : infiniteAdelicUnitaryGroup E s)
+    (y : infiniteAdelicUnitaryGroup E s')
+    (hx : ∀ w i j, s i ≠ s j → ((fockUnitaryAt Φ w s x : GL n ℂ) : Matrix n n ℂ) i j = 0)
+    (hy : ∀ w i j, s' i ≠ s' j → ((fockUnitaryAt Φ w s' y : GL n' ℂ) : Matrix n' n' ℂ) i j = 0) :
+    realPairWeil Φ s s' γ γ' (x, y) ReproducingModel.vacuum =
+      (∏ w, ∏ σ : ℤˣ,
+        (((fockUnitaryAt Φ w s' y : GL n' ℂ) : Matrix n' n' ℂ).toSquareBlock s' σ).det ^
+            (γ w - Fintype.card {i // s i = -σ}) *
+          (((fockUnitaryAt Φ w s x : GL n ℂ) : Matrix n n ℂ).toSquareBlock s σ).det ^
+            (Fintype.card {i // s' i = -σ} - γ' w)) • ReproducingModel.vacuum := by
+  rw [← polyVector_one, realPairWeil_polyVector_of_signBlocks Φ s s' γ γ' x y hx hy,
+    map_one (MvPolynomial.linearSubst _)]
 
 end TauCeti

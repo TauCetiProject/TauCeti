@@ -34,6 +34,14 @@ for the signs `(w, i) ↦ s_i` (`TauCeti.fockBlockUnitary`).
 * `TauCeti.continuous_fockUnitaryAt`: the component is continuous.
 * `TauCeti.multiplier_fockBlockUnitary`: the Fock multiplier of `(Φ_w g_w)_w` is
   `∏_w Δ_∞(Φ_w g_w)`.
+
+## Attribution
+
+`TauCeti.fockBlockUnitary` and `TauCeti.multiplier_fockBlockUnitary` are ported from
+`New.Fock.blockU` and `New.Fock.realMultiplier_blockU` in `src/Lib/Weil/Fock/Basic.lean` of the
+community Riemann Hypothesis repository (https://github.com/leanprover-community/riemann-hypothesis,
+commit `bc0e48a9c6`, Apache 2.0; it descends from https://github.com/lsernau/grh-lean). There the
+blocks are arbitrary unitary matrices; here they are the components `Φ_w g_w` of `g ∈ G_∞(s)`.
 -/
 
 public noncomputable section

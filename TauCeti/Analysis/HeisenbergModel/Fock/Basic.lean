@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Complex.Circle
 public import TauCeti.Analysis.HeisenbergModel.WeilOperators
 public import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup
+public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.NoncompactPart
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Complex
 public import TauCeti.Topology.Algebra.Matrix.UnitaryGroup.SecondCountable
 import TauCeti.Analysis.Matrix.DeterminantBound.L2OpNorm
@@ -18,6 +19,7 @@ import TauCeti.LinearAlgebra.Matrix.DotProduct
 import TauCeti.Analysis.SpecialFunctions.Gaussian.Accretive.Basic
 import TauCeti.Analysis.SpecialFunctions.Gaussian.Reproducing
 import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.MeasurePreserving
+import TauCeti.Analysis.HeisenbergModel.Transport
 import TauCeti.Analysis.Normed.Ring.Units
 
 /-!
@@ -61,8 +63,12 @@ jointly continuous representation `ω_ε` of `U(ε)` on the Fock space `𝓕(ε)
 
 ## Main results
 
-* `TauCeti.Fock.gaussian_mulVec_of_mem_matrixUnitaryGroup`: the Gaussian is invariant under
-  unitary matrices; its proof is adapted from Tau Ceti pull request #51036 by sqrt-of-2.
+* `TauCeti.Fock.gaussian_mulVec_of_conjTranspose_mul_self`,
+  `TauCeti.Fock.gaussian_mulVec_of_mem_matrixUnitaryGroup`: the Gaussian is invariant under
+  matrices with orthonormal columns, in particular unitary matrices; the proof is adapted from
+  Tau Ceti pull request #51036 by sqrt-of-2.
+* `TauCeti.Fock.measurePreserving_mulVec_of_conjTranspose_mul_self`: a matrix with orthonormal
+  columns between index sets of the same size preserves the measure `π^{-|ι|} dx`.
 * `TauCeti.Fock.heisenbergDatum_mul_gaussian`, `TauCeti.Fock.isVacuum_gaussian`: the reproducing
   kernel of the Gaussian, and the Gaussian is a vacuum.
 * `TauCeti.Fock.measurePreserving_holomorphicCoord`: `ζ` preserves the measure `π^{-|ι|} dx`.
@@ -73,6 +79,10 @@ jointly continuous representation `ω_ε` of `U(ε)` on the Fock space `𝓕(ε)
   `‖ω_ε(u)‖ ≤ ‖e‖ ‖u‖^{|ι|}`, and the joint continuity of `ω_ε`.
 * `TauCeti.Fock.weilRep_vacuum_apply_zero`: the overlap of `ω_ε(u) e` with the vacuum is
   `(ω_ε(u) e)(0) = det(u₋₋)⁻¹`.
+* `Matrix.compactPart_mem_blockDiagonalSubalgebra`,
+  `Matrix.compactPart_eq_self_iff_mem_blockDiagonalSubalgebra`: the `ε`-compact part of any matrix
+  lies in `blockDiagonalSubalgebra ε`, and a matrix equals its own `ε`-compact part iff it lies
+  there.
 
 ## Provenance
 
@@ -85,6 +95,11 @@ PBC), file `src/Lib/Weil/Fock/Basic.lean` (`New.Fock.realHeisenberg`, `New.Fock.
 `src/Lib/Weil/Fock/PolynomialVectors.lean` and `New.Fock.norm_realWeil_le` from
 `src/Lib/Weil/Fock/OscillatorPair.lean`. The vacuum identity uses Tau Ceti's Gaussian reproducing
 formula in place of the source's accretive Gaussian integral.
+`measurePreserving_mulVec_of_conjTranspose_mul_self` generalises the change of variables in
+`New.Space.Splitting.IsAdapted.map_projReal_eq_integral_frameAt` in
+`src/Lib/Weil/MixedModel/RealTheta.lean` of
+https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6` (Apache 2.0,
+descended from grh-lean).
 The subalgebra `blockDiagonalSubalgebra` and the diagonal torus `diagTorus` below follow
 `New.blockDiagAlg` and `New.diagTorus` in `src/Lib/DiscreteSeries/FlenstedJensen/Defs.lean`
 (grh-lean at 72fead1).
@@ -202,6 +217,25 @@ theorem diagonal_mem_blockDiagonalSubalgebra (ε : ι → ℤˣ) (d : ι → ℂ
   intro i j hij
   exact Matrix.diagonal_apply_ne d fun h ↦ hij (congrArg ε h)
 
+/-- The `ε`-compact part of any matrix lies in `TauCeti.Fock.blockDiagonalSubalgebra ε`. -/
+@[simp]
+theorem _root_.Matrix.compactPart_mem_blockDiagonalSubalgebra (ε : ι → ℤˣ) (x : Matrix ι ι ℂ) :
+    Matrix.compactPart ε x ∈ blockDiagonalSubalgebra ε := by
+  rw [mem_blockDiagonalSubalgebra_iff_apply_eq_zero]
+  intro i j hij
+  simp [hij]
+
+/-- A matrix equals its own `Matrix.compactPart ε` if and only if it lies in
+`TauCeti.Fock.blockDiagonalSubalgebra ε`. -/
+theorem _root_.Matrix.compactPart_eq_self_iff_mem_blockDiagonalSubalgebra {ε : ι → ℤˣ}
+    {x : Matrix ι ι ℂ} :
+    Matrix.compactPart ε x = x ↔ x ∈ blockDiagonalSubalgebra ε :=
+  ⟨fun h ↦ h ▸ Matrix.compactPart_mem_blockDiagonalSubalgebra ε x, fun hx ↦ by
+    ext i j
+    by_cases hsign : ε i = ε j
+    · simp [hsign]
+    · simp [hsign, mem_blockDiagonalSubalgebra_iff_apply_eq_zero.1 hx i j hsign]⟩
+
 /-- For the sign vector `ε = 1` the block diagonal algebra is everything: the sign
 matrix `diag 1` is the identity, which commutes with every matrix. -/
 @[simp]
@@ -306,11 +340,24 @@ omit [DecidableEq ι] in
 theorem gaussian_apply (x : ι → ℂ) : gaussian ι x = cexp (-(∑ i, (‖x i‖ : ℂ) ^ 2) / 2) := (rfl)
 
 omit [DecidableEq ι] in
+/-- The Gaussian is `1` at the origin. -/
+@[simp]
+theorem gaussian_zero : gaussian ι 0 = 1 := by
+  simp [gaussian_apply]
+
+omit [DecidableEq ι] in
 /-- The modulus of the Gaussian: `|e(x)| = exp (-|x|² / 2)`. -/
 theorem norm_gaussian (x : ι → ℂ) : ‖gaussian ι x‖ = Real.exp (-(∑ i, ‖x i‖ ^ 2) / 2) := by
   rw [gaussian_apply, Complex.norm_exp]
   congr 1
   simp [← ofReal_pow, -ofReal_sum]
+
+omit [DecidableEq ι] in
+/-- The Gaussian is positive, so it is its own modulus: `(|e(x)| : ℂ) = e(x)`. -/
+@[simp]
+theorem ofReal_norm_gaussian (x : ι → ℂ) : (‖gaussian ι x‖ : ℂ) = gaussian ι x := by
+  rw [norm_gaussian, gaussian_apply, Complex.ofReal_exp]
+  norm_cast
 
 omit [DecidableEq ι] in
 /-- The Gaussian `e(x) = exp (-|x|² / 2)` is inverted by `exp (|x|² / 2)`. -/
@@ -557,6 +604,32 @@ submatrix. -/
 theorem posDef_posBlock {u : Matrix ι ι ℂ} (hu : u.PosDef) : (posBlock ε u).PosDef :=
   hu.submatrix Subtype.val_injective
 
+/-- Reindexing a matrix along `e` and the signs along `e` does not change the determinant of the
+block on the indices of sign `-1`. -/
+theorem det_negBlock_submatrix {κ : Type*} [Fintype κ] [DecidableEq κ] (e : ι ≃ κ)
+    (u : Matrix ι ι ℂ) :
+    (negBlock (ε ∘ e.symm) (u.submatrix e.symm e.symm)).det = (negBlock ε u).det := by
+  have h_block : negBlock (ε ∘ e.symm) (u.submatrix e.symm e.symm) =
+      (negBlock ε u).submatrix (e.symm.subtypeEquiv fun _ ↦ Iff.rfl)
+        (e.symm.subtypeEquiv fun _ ↦ Iff.rfl) := by
+    ext i j
+    simp
+  rw [h_block, det_submatrix_equiv_self]
+
+/-- The block on the indices of sign `-1` of a block-diagonal matrix `diag(A, D)`, for the
+concatenated signs, has determinant `det A₋₋ · det D₋₋`. -/
+theorem det_negBlock_fromBlocks {κ : Type*} [Fintype κ] [DecidableEq κ] {ε' : κ → ℤˣ}
+    (A : Matrix ι ι ℂ) (D : Matrix κ κ ℂ) :
+    (negBlock (Sum.elim ε ε') (fromBlocks A 0 0 D)).det =
+      (negBlock ε A).det * (negBlock ε' D).det := by
+  -- The indices of sign `-1` of `ι ⊕ κ` are those of `ι` followed by those of `κ`.
+  have h_block : negBlock (Sum.elim ε ε') (fromBlocks A 0 0 D) =
+      (fromBlocks (negBlock ε A) 0 0 (negBlock ε' D)).submatrix Equiv.subtypeSum
+        Equiv.subtypeSum := by
+    ext ⟨i | i, hi⟩ ⟨j | j, hj⟩ <;> rfl
+  rw [h_block]
+  exact (det_submatrix_equiv_self _ _).trans (det_fromBlocks_zero₂₁ _ _ _)
+
 /-- The inverse of a signed unitary matrix is `J gᴴ J`, where `J = signMatrix ε`. -/
 theorem val_inv_unitaryGroup (g : unitaryGroup ε) :
     (((g⁻¹ : unitaryGroup ε) : GL ι ℂ) : Matrix ι ι ℂ) =
@@ -757,11 +830,39 @@ omit [DecidableEq ι] in
 theorem gaussian_eq_exp_star_dotProduct (x : ι → ℂ) : gaussian ι x = cexp (-(star x ⬝ᵥ x) / 2) := by
   simp [gaussian, dotProduct, ofReal_norm_sq]
 
+/-- The Gaussian is invariant under a matrix with orthonormal columns: `e(A x) = e(x)` for
+`A : Matrix κ ι ℂ` with `Aᴴ A = 1`. -/
+theorem gaussian_mulVec_of_conjTranspose_mul_self {κ : Type*} [Fintype κ] {A : Matrix κ ι ℂ}
+    (hA : Aᴴ * A = 1) (x : ι → ℂ) : gaussian κ (A *ᵥ x) = gaussian ι x := by
+  rw [gaussian_eq_exp_star_dotProduct, gaussian_eq_exp_star_dotProduct,
+    ← star_dotProduct_conjTranspose_mul_mulVec, hA, one_mulVec]
+
 /-- The Gaussian is invariant under a matrix that is unitary for the ordinary metric. -/
 @[simp]
 theorem gaussian_mulVec_of_mem_matrixUnitaryGroup {U : Matrix ι ι ℂ}
-    (hU : U ∈ Matrix.unitaryGroup ι ℂ) (x : ι → ℂ) : gaussian ι (U *ᵥ x) = gaussian ι x := by
-  simp only [gaussian_eq_exp_star_dotProduct, star_mulVec_dotProduct_mulVec_of_mem_unitaryGroup hU]
+    (hU : U ∈ Matrix.unitaryGroup ι ℂ) (x : ι → ℂ) : gaussian ι (U *ᵥ x) = gaussian ι x :=
+  gaussian_mulVec_of_conjTranspose_mul_self
+    (by rw [← star_eq_conjTranspose]; exact Matrix.mem_unitaryGroup_iff'.1 hU) x
+
+/-- A matrix with orthonormal columns between index sets of the same size carries the Fock
+measure to the Fock measure: `x ↦ A x` is measure preserving for `A : Matrix κ ι ℂ` with
+`Aᴴ A = 1` and `|κ| = |ι|`. -/
+theorem measurePreserving_mulVec_of_conjTranspose_mul_self {κ : Type*} [Fintype κ]
+    {A : Matrix κ ι ℂ} (hA : Aᴴ * A = 1) (h_card : Fintype.card κ = Fintype.card ι) :
+    MeasurePreserving (A *ᵥ ·) (measure ι) (measure κ) := by
+  classical
+  have h_right : A * Aᴴ = 1 := (mul_eq_one_comm_of_card_eq _ _ _ h_card.symm).1 hA
+  let φ : (ι → ℂ) ≃ₜ+ (κ → ℂ) :=
+    { toFun := (A *ᵥ ·)
+      invFun := (Aᴴ *ᵥ ·)
+      left_inv y := by simp only [mulVec_mulVec, hA, one_mulVec]
+      right_inv y := by simp only [mulVec_mulVec, h_right, one_mulVec]
+      map_add' := mulVec_add _
+      continuous_toFun := continuous_const.matrix_mulVec continuous_id
+      continuous_invFun := continuous_const.matrix_mulVec continuous_id }
+  exact ReproducingModel.measurePreserving_of_vacuum (φ := φ) (β := heisenbergDatum (1 : κ → ℤˣ))
+    (β' := heisenbergDatum (1 : ι → ℤˣ)) (e := gaussian κ) (e' := gaussian ι) _ _
+    (gaussian_mulVec_of_conjTranspose_mul_self hA)
 
 /-- The quadratic form of the Gaussian integrand of the cocycle is strictly accretive. -/
 private theorem isStrictlyAccretive_cocycleMatrix (g h : unitaryGroup ε) :

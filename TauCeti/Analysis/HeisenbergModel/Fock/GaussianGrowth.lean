@@ -10,11 +10,13 @@ import TauCeti.Analysis.SpecialFunctions.Exp.FiniteProduct
 import TauCeti.Analysis.SpecialFunctions.Gaussian.Reproducing
 
 /-!
-# Gaussian integral bounds for Fock coefficients
+# Gaussian integrals and bounds for Fock coefficients
 
 A quadratic exponential growth bound below the vacuum decay rate gives an explicit bound
 on the norm of the vacuum-weighted integral. When the function is bounded by
 powers of squared singular values, the estimate retains the factorial of each row length.
+The Gaussian Fourier integral `∫ β₁(y, b) e(b) dμ(b) = 2^|ι| e(y)` is computed from the same
+complex Gaussian integral.
 
 ## Main results
 
@@ -23,6 +25,9 @@ powers of squared singular values, the estimate retains the factorial of each ro
   `(1/2 - a)⁻¹` per complex coordinate.
 * `TauCeti.Fock.norm_integral_gaussian_smul_le_of_row_growth`: the bound for integrands controlled
   by products of powers of squared sizes, retaining the row factorials.
+* `TauCeti.Fock.gaussian_mul_gaussian_add_add`: `e(c) e(2x + c) = e(x)² e(x + c)²`.
+* `TauCeti.Fock.integral_heisenbergDatum_one_mul_gaussian`: the Gaussian Fourier integral
+  `∫ β₁(y, b) e(b) dμ(b) = 2^|ι| e(y)`.
 
 ## Provenance
 
@@ -31,6 +36,10 @@ powers of squared singular values, the estimate retains the factorial of each ro
   in `norm_jet_translate_le` and `hasConjugateGrowth_schurCoeffPoly`.
 * Ports the approach of @sqrt-of-2,
   [Tau Ceti PR #49967](https://github.com/TauCetiProject/TauCeti/pull/49967).
+* `gaussian_mul_gaussian_add_add` and `integral_heisenbergDatum_one_mul_gaussian` are ported from
+  `New.Space.Splitting.integral_beta_mul_realVac` in `src/Lib/Weil/MixedModel/RealTheta.lean` of
+  https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6` (Apache 2.0,
+  descended from https://github.com/lsernau/grh-lean).
 
 [short-proof]: https://github.com/lsernau/grh-lean/blob/72fead102f663d5c7a407964a13dc0cf9d977207/grh/src/New/UpperBound/Kernels/JetConjugatesAndBounds.lean
 -/
@@ -38,6 +47,7 @@ powers of squared singular values, the estimate retains the factorial of each ro
 public section
 
 open MeasureTheory Finset
+open scoped ComplexConjugate
 
 namespace TauCeti.Fock
 
@@ -112,5 +122,52 @@ theorem norm_integral_gaussian_smul_le_of_row_growth {V κ : Type*} [NormedAddCo
   refine hfy.trans ((mul_le_mul_of_nonneg_left
     (s.sqrt_prod_pow_le_exp_of_sum_le (ρ y) n hL hy.1 hs) hC).trans_eq ?_)
   rw [Real.exp_add, mul_assoc, div_mul_eq_mul_div, mul_div_assoc]
+
+/-- The parallelogram law for the Gaussian: `e(c) e(2x + c) = e(x)² e(x + c)²`. -/
+theorem gaussian_mul_gaussian_add_add (x c : ι → ℂ) :
+    gaussian ι c * gaussian ι (x + (x + c)) = gaussian ι x ^ 2 * gaussian ι (x + c) ^ 2 := by
+  simp only [gaussian_apply, ← Complex.exp_add, ← Complex.exp_natCast_mul, Nat.cast_ofNat]
+  congr 1
+  simp only [Pi.add_apply, ← Complex.ofReal_pow, Complex.sq_norm, ← Complex.ofReal_sum]
+  have h (i : ι) : Complex.normSq (c i) + Complex.normSq (x i + (x i + c i)) =
+      2 * Complex.normSq (x i) + 2 * Complex.normSq (x i + c i) := by
+    simp only [Complex.normSq_apply, Complex.add_re, Complex.add_im]
+    ring
+  have hs : ∑ i, Complex.normSq (c i) + ∑ i, Complex.normSq (x i + (x i + c i)) =
+      2 * ∑ i, Complex.normSq (x i) + 2 * ∑ i, Complex.normSq (x i + c i) := by
+    rw [← Finset.sum_add_distrib, Finset.mul_sum, Finset.mul_sum, ← Finset.sum_add_distrib]
+    exact Finset.sum_congr rfl fun i _ ↦ h i
+  have hs' := congrArg ((↑) : ℝ → ℂ) hs
+  push_cast at hs' ⊢
+  linear_combination (-1 / 2 : ℂ) * hs'
+
+/-- The **Gaussian Fourier integral**: `∫ β₁(y, b) e(b) dμ(b) = 2^|ι| e(y)` for the bicharacter
+`β₁` of the positive signs and the Fock measure `μ`. -/
+theorem integral_heisenbergDatum_one_mul_gaussian [DecidableEq ι] (y : ι → ℂ) :
+    ∫ b, heisenbergDatum 1 y b * gaussian ι b ∂measure ι = 2 ^ Fintype.card ι * gaussian ι y := by
+  have h_eq (b : ι → ℂ) : heisenbergDatum 1 y b * gaussian ι b =
+      Complex.exp (-∑ i, (1 / 2 : ℂ) * (‖b i‖ : ℂ) ^ 2 + ∑ i, (-conj (y i) / 2) * b i +
+        ∑ i, (y i / 2) * conj (b i)) := by
+    simp only [heisenbergDatum_apply, gaussian_apply, signMatrix_one, Matrix.one_mulVec,
+      ← Complex.exp_add]
+    congr 1
+    simp only [dotProduct, Pi.star_apply, RCLike.star_def, Finset.sum_div, ← Finset.sum_neg_distrib,
+      ← Finset.sum_sub_distrib, ← Finset.sum_add_distrib]
+    refine Finset.sum_congr rfl fun i _ ↦ ?_
+    ring
+  simp_rw [h_eq]
+  rw [measure_def, integral_smul_measure,
+    integral_cexp_neg_sum_mul_norm_sq_add (fun _ ↦ by norm_num), gaussian_apply,
+    ENNReal.toReal_ofReal (by positivity), Finset.prod_const, Finset.card_univ, Complex.real_smul]
+  have h_exp : ∑ i, -conj (y i) / 2 * (y i / 2) / (1 / 2) = (-∑ i, (‖y i‖ : ℂ) ^ 2) / 2 := by
+    rw [← Finset.sum_neg_distrib, Finset.sum_div]
+    refine Finset.sum_congr rfl fun i _ ↦ ?_
+    rw [← Complex.conj_mul']
+    ring
+  have hπ : (Real.pi : ℂ) ≠ 0 := Complex.ofReal_ne_zero.2 Real.pi_ne_zero
+  rw [h_exp, ← mul_assoc, Complex.ofReal_pow, ← mul_pow]
+  congr 2
+  push_cast
+  field_simp
 
 end TauCeti.Fock
