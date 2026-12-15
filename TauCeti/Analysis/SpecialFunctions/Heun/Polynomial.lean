@@ -524,11 +524,6 @@ private theorem isHeunSolutionOn_eval_iff {p : ℂ[X]} {U : Set ℂ} (hU : U.Inf
   exact ⟨fun h ↦ eq_zero_of_infinite_isRoot _ (hU.mono fun y hy ↦ h y hy),
     fun h z _ ↦ by rw [h, eval_zero]⟩
 
-/-- A nonempty open subset of `ℂ` is infinite. -/
-private theorem infinite_of_isOpen {U : Set ℂ} (hU : IsOpen U) (hne : U.Nonempty) : U.Infinite :=
-  let ⟨z, hz⟩ := hne
-  infinite_of_mem_nhds z (hU.mem_nhds hz)
-
 /-- If `D_z p = q p` for a nonzero polynomial `p` of degree `n`, then `Pₙ₊₁ = 0`: the coefficient
 of `Xⁿ⁺¹` in `D_z p - q p` is `Pₙ₊₁` times the leading coefficient of `p`. -/
 private theorem heunP_natDegree_add_one_eq_zero {p : ℂ[X]} (hp : p ≠ 0)
@@ -624,7 +619,8 @@ theorem exists_isHeunSolutionOn_fHomotopicComp_eval_iff (b : Bool × Bool × Boo
           (heunFHomotopicComp a b (q, α, β, γ, δ)).2.2.2.2 n).charpoly.eval
           (heunFHomotopicComp a b (q, α, β, γ, δ)).1 = 0 := by
   simp_rw [isHeunSolutionOn_fHomotopicComp_iff (w := fun z ↦ eval z _) b hU h₀ h₁ ha hs₀ hs₁ hsa]
-  exact exists_isHeunSolutionOn_eval_iff (infinite_of_isOpen hU hne) h₀ h₁ ha
+  exact exists_isHeunSolutionOn_eval_iff (infinite_of_mem_nhds _ (hU.mem_nhds hne.some_mem))
+    h₀ h₁ ha
 
 /-- **The eight classes, with a degree bound**: with `(q', α', β', γ', δ')`, `b` and `U` as in
 `TauCeti.exists_isHeunSolutionOn_fHomotopicComp_eval_iff`, if `α' = -n` or `β' = -n`, then `q'` is
@@ -649,7 +645,7 @@ theorem eval_charpoly_heunPolyMatrix_eq_zero_iff_exists_isHeunSolutionOn_fHomoto
           * (if b.2.2 then (z - a) ^ (1 - heunEps α β γ δ) else 1) * p.eval z) U := by
   simp_rw [isHeunSolutionOn_fHomotopicComp_iff (w := fun z ↦ eval z _) b hU h₀ h₁ ha hs₀ hs₁ hsa]
   exact eval_charpoly_heunPolyMatrix_eq_zero_iff_exists_isHeunSolutionOn hαβ
-    (infinite_of_isOpen hU hne) h₀ h₁ ha
+    (infinite_of_mem_nhds _ (hU.mem_nhds hne.some_mem)) h₀ h₁ ha
 
 /-- **The exponent at `∞` of a solution of polynomial type** (Ronveaux Part A, (3.6.2) and the
 table (3.6.9)): if `z ^ σ₀ (z - 1) ^ σ₁ (z - a) ^ σ_a p(z)`, with `p` a nonzero polynomial of degree
@@ -671,7 +667,8 @@ theorem IsHeunSolutionOn.eq_neg_or_eq_neg_of_fHomotopicComp (b : Bool × Bool ×
       β = -((if b.1 then 1 - γ else 0) + (if b.2.1 then 1 - δ else 0)
         + (if b.2.2 then 1 - heunEps α β γ δ else 0) + p.natDegree) := by
   have h' := ((isHeunSolutionOn_fHomotopicComp_iff (w := fun z ↦ eval z p) b hU h₀ h₁ ha hs₀ hs₁
-    hsa).1 h).eq_neg_natDegree_or_eq_neg_natDegree (infinite_of_isOpen hU hne) h₀ h₁ ha hp
+    hsa).1 h).eq_neg_natDegree_or_eq_neg_natDegree
+      (infinite_of_mem_nhds _ (hU.mem_nhds hne.some_mem)) h₀ h₁ ha hp
   rw [heunFHomotopicComp_snd_fst, heunFHomotopicComp_snd_snd_fst] at h'
   exact h'.imp (fun h ↦ by linear_combination h) fun h ↦ by linear_combination h
 
