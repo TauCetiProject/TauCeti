@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Regular.Defs
 public import Mathlib.Combinatorics.Enumerative.IncidenceAlgebra
+import TauCeti.Order.Interval.Finset.Basic
 
 /-!
 # Cancellation in incidence algebras
@@ -36,7 +37,7 @@ theorem isLeftRegular_of_forall_isLeftRegular (f : IncidenceAlgebra R α)
     have htail : ∑ x ∈ Ioc a b, f a x * g x b = ∑ x ∈ Ioc a b, f a x * h x b := by
       refine sum_congr rfl fun x hx ↦ ?_
       obtain ⟨hax, hxb⟩ := mem_Ioc.mp hx
-      have hlt := card_lt_card (Icc_ssubset_Icc_left hab hax (le_refl b))
+      have hlt := card_Icc_lt_card_Icc_left hab hax (le_refl b)
       rw [hn] at hlt
       rw [ih _ hlt x hxb rfl]
     rw [htail] at heq

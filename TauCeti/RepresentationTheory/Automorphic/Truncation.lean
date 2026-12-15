@@ -29,7 +29,8 @@ in this basis evaluate the dual fundamental weights. Both cone tests use strict 
   compact support and integrability on the relative height space.
 * At `T = 0` the two indicators, with the relative rank sign on the dual one, are
   convolution inverses. For arbitrary `T`, `Module.Basis.arthurHatTau_sub` expands the
-  translated dual indicator in terms of the untranslated ones on smaller intervals.
+  translated dual indicator as a sum over `I ⊆ K ⊆ J`, including both endpoints. Each term
+  weights the untranslated dual indicator on `[I, K]` by the signed cutoff on `[K, J]`.
 
 The arguments work for any basis, without restrictions on its Gram matrix.
 
@@ -247,9 +248,9 @@ theorem arthurTau_mul_signedArthurHatTau : b.arthurTau H * b.signedArthurHatTau 
 /-- The reverse Langlands identity, with the sign on the lower interval. -/
 @[simp]
 theorem signedArthurHatTau_mul_arthurTau : b.signedArthurHatTau H * b.arthurTau H = 1 := by
-  apply (b.arthurTau H).isLeftRegular_of_forall_isLeftRegular
+  have hreg := (b.arthurTau H).isLeftRegular_of_forall_isLeftRegular
     (fun I ↦ by rw [arthurTau_self]; exact isRegular_one.left)
-  simp only [← mul_assoc, arthurTau_mul_signedArthurHatTau, one_mul, mul_one]
+  exact hreg.mul_eq_one_symm (b.arthurTau_mul_signedArthurHatTau H)
 
 /-- The incidence form of Arthur's translation recursion. -/
 @[simp]
