@@ -235,6 +235,11 @@ noncomputable def freeTensorFreeNatIso (n m : ℕ) (K : PointedSSet.{0}) :
     intro L L' g
     simpa using freeTensorFreeIso_hom_naturality n m (𝟙 K) g)
 
+/-- The inverse component of the tensor comparison is the inverse at the given generators. -/
+lemma freeTensorFreeNatIso_inv_app (n m : ℕ) (K L : PointedSSet.{0}) :
+    (freeTensorFreeNatIso n m K).inv.app L = (freeTensorFreeIso n m K L).inv :=
+  (rfl)
+
 end TauCeti.SymmetricSequence
 
 namespace TauCeti.SymmetricSpectrum

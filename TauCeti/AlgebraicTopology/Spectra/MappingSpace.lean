@@ -195,6 +195,7 @@ lemma freeι_comp_freeTensorFreeZeroIso_inv_app (n : ℕ) (K L : PointedSSet.{0}
     FiniteBijection.hom_ext fun _ ↦ rfl
   -- The right unitor is the identity since the block sum with zero reduces to the left block.
   erw [tensorFreeZeroι_def, hu, CategoryTheory.Functor.map_id, Category.comp_id]
+  rw [freeTensorFreeZeroIso, freeTensorFreeNatIso_inv_app]
   have h := freeι_comp_freeTensorFreeIso_inv n 0 K L
   erw [freeTensorι_def, MonoidalCategory.tensorHom_def, Category.assoc] at h
   exact h
@@ -206,6 +207,7 @@ lemma freeTensorFreeZeroIso_inv_app_naturality (n : ℕ) {K K' : PointedSSet.{0}
     (f : K ⟶ K') (L : PointedSSet.{0}) :
     (free n).map (f ▷ L) ≫ (freeTensorFreeZeroIso n K').inv.app L =
       (freeTensorFreeZeroIso n K).inv.app L ≫ (free n).map f ▷ (free 0).obj L := by
+  simp only [freeTensorFreeZeroIso, freeTensorFreeNatIso_inv_app]
   have h := freeTensorFreeIso_inv_naturality n 0 f (𝟙 L)
   simp only [CategoryTheory.Functor.map_id, tensorHom_id] at h
   exact h
@@ -406,7 +408,8 @@ lemma levelSmashFreeIso_inv_app_hom (n : ℕ) (K L : PointedSSet.{0}) :
       SymmetricSequence.sphere ◁ (SymmetricSequence.freeTensorFreeZeroIso n K).inv.app L ≫
         (α_ SymmetricSequence.sphere ((SymmetricSequence.free n).obj K)
           ((SymmetricSequence.free 0).obj L)).inv := by
-  simp [levelSmashFreeIso, freeTensorSequenceIso, SymmetricSequence.freeTensorFreeZeroIso]
+  simp [levelSmashFreeIso, freeTensorSequenceIso_inv_app,
+      SymmetricSequence.freeTensorFreeZeroIso, SymmetricSequence.freeTensorFreeNatIso_inv_app]
 
 /-- On the generating level `n`, `(levelSmashFreeIso n K).inv.app L` sends the generator
 `K ∧ L` into `(F_n K)_n ∧ L ≅ (F_n K ∧ L)_n`. -/
@@ -419,7 +422,8 @@ lemma freeι_comp_evaluation_map_levelSmashFreeIso_inv_app (n : ℕ) (K L : Poin
         ((SymmetricSequence.freeTensorFreeZeroIso n K).inv.app L)).hom ≫
       ((Mod.tensorLeftFreeIso (A := SymmetricSequence.sphere)
         ((SymmetricSequence.free n).obj K)).inv.app ((SymmetricSequence.free 0).obj L)).hom := by
-    simp [levelSmashFreeIso, freeTensorSequenceIso, SymmetricSequence.freeTensorFreeZeroIso]
+    simp [levelSmashFreeIso, freeTensorSequenceIso_inv_app,
+      SymmetricSequence.freeTensorFreeZeroIso, SymmetricSequence.freeTensorFreeNatIso_inv_app]
   dsimp only [evaluation]
   rw [hcomp, freeι_eq, DayFunctor.comp_natTrans, NatTrans.comp_app,
     Category.assoc, Mod.tensorLeftFreeIso_inv_app_hom]
