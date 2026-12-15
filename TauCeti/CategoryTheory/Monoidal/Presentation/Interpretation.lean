@@ -10,6 +10,7 @@ public import TauCeti.CategoryTheory.Monoidal.Free.TensorSignature.Interpretatio
 public import TauCeti.CategoryTheory.Monoidal.Presentation.Basic
 public import TauCeti.CategoryTheory.ObjectProperty.FullSubcategory
 public import TauCeti.CategoryTheory.Quotient.Monoidal.Functor
+import TauCeti.CategoryTheory.Functor.Basic
 
 /-!
 # Interpretations of monoidal presentations
@@ -67,13 +68,7 @@ theorem monoidalRelations_iff_of_hom {I J : Interpretation S D} (φ : I ⟶ J) :
     monoidalRelations R D I ↔ monoidalRelations R D J := by
   let e : FreeMonoidal.lift I.obj I.coupon ≅ FreeMonoidal.lift J.obj J.coupon :=
     MonoidalFunctor.toFunctorIso ((extension S D).map φ).iso
-  constructor
-  · intro h X Y f g hfg
-    rw [← NatIso.naturality_1 e f, ← NatIso.naturality_1 e g]
-    rw [(monoidalRelations_iff R D I).mp h hfg]
-  · intro h X Y f g hfg
-    rw [← NatIso.naturality_2 e f, ← NatIso.naturality_2 e g]
-    rw [(monoidalRelations_iff R D J).mp h hfg]
+  simp only [monoidalRelations_iff, Functor.map_eq_map_iff_of_iso e]
 
 instance : (monoidalRelations R D).IsClosedUnderIsomorphisms where
   of_iso e := (monoidalRelations_iff_of_hom e.hom).mp

@@ -5,13 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.CategoryTheory.Functor.Basic
+public import Mathlib.CategoryTheory.NatIso
 
 /-!
 # Basic lemmas for functors
 
 This module provides `CategoryTheory.Functor.comp_square` for horizontally composing strictly
-commuting squares of functors.
+commuting squares of functors, and `CategoryTheory.Functor.map_eq_map_iff_of_iso`: naturally
+isomorphic functors identify the same pairs of parallel morphisms.
 -/
 
 public section
@@ -32,5 +33,11 @@ lemma comp_square {𝒮 𝒯 𝒰 𝒳 𝒴 𝒵 : Type*}
     _ = (F₁ ⋙ q) ⋙ f₂ := rfl
     _ = (p ⋙ f₁) ⋙ f₂ := congrArg (· ⋙ f₂) w₁
     _ = p ⋙ (f₁ ⋙ f₂) := rfl
+
+/-- Naturally isomorphic functors identify the same pairs of parallel morphisms. -/
+lemma map_eq_map_iff_of_iso {C D : Type*} [Category* C] [Category* D] {F G : C ⥤ D}
+    (e : F ≅ G) {X Y : C} {f g : X ⟶ Y} : F.map f = F.map g ↔ G.map f = G.map g where
+  mp h := by rw [← NatIso.naturality_1 e f, ← NatIso.naturality_1 e g, h]
+  mpr h := by rw [← NatIso.naturality_2 e f, ← NatIso.naturality_2 e g, h]
 
 end CategoryTheory.Functor
