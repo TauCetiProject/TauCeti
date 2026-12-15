@@ -79,7 +79,11 @@ adjacency spectrum with multiplicities.
 The definitions and proofs are adapted from `ASGT/GraphSpectra/Basic.lean` and
 `ASGT/GraphSpectra/SpectralTheory.lean` of the project `lean-ASGT`
 (https://github.com/bjbraams/lean-ASGT), where the Laplacian eigenvalues are listed in increasing
-order.
+order. The multiset forms of the regular-graph Laplacian and signless Laplacian spectra,
+`SimpleGraph.IsRegularOfDegree.lapSpectrum_eq_map_adjSpectrum` and
+`SimpleGraph.IsRegularOfDegree.signlessLapSpectrum_eq_map_adjSpectrum`, are adapted from
+`IsRegularOfDegree.lapSpectrum` and `IsRegularOfDegree.signlessLapSpectrum` in
+`ASGT/LineSystemsAndSwitching/SpectralDetermination.lean` of the same project.
 -/
 
 public section
