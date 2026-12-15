@@ -6,7 +6,8 @@ Authors: Bastiaan J Braams
 module
 
 public import TauCeti.Analysis.SpecialFunctions.Hypergeometric.EulerIntegral.Shift
-import Mathlib.Analysis.Analytic.Uniqueness
+import Mathlib.Data.Set.UnionLift
+import TauCeti.Analysis.Complex.RealIdentity
 import TauCeti.Analysis.Meromorphic.Conj
 import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Gauss
 
@@ -20,7 +21,7 @@ hypergeometric function `𝐅(a, b; c; z)` where `0 < re b < re c` and `1 - z �
 `c` and agrees with Euler's integral where `0 < re b < re c`. Continuations exist: the functions
 `Complex.eulerIntegralShift p q` (Euler's integral continued by fixed numbers of contiguous shifts)
 glue to one (`Complex.exists_isEulerContinuation`). They are unique on the cut plane, by the
-identity theorem first in `b` (from the strip `0 < re b < re c`, for `re c > 0`) and then in `c`
+identity theorem first in `c` (from real `c > b` for positive real `b`) and then in `b`
 (`Complex.IsEulerContinuation.eq`). The principal branch `Complex.regularizedGaussHypergeometric`
 is their common value on the cut plane, and `0` off it; `Complex.gaussHypergeometric` is
 `Γ(c) 𝐅(a, b; c; z)` (DLMF 15.2.1).
@@ -107,25 +108,11 @@ plane. -/
 theorem IsEulerContinuation.eq {G₁ G₂ : ℂ → ℂ → ℂ → ℂ → ℂ} (h₁ : IsEulerContinuation G₁)
     (h₂ : IsEulerContinuation G₂) {a b c z : ℂ} (hz : 1 - z ∈ slitPlane) :
     G₁ a b c z = G₂ a b c z := by
-  -- for `re c > 0`, both sides are entire in `b` and agree on the strip `0 < re b < re c`
-  have hb (c : ℂ) (hc : 0 < c.re) : (fun b => G₁ a b c z) = fun b => G₂ a b c z := by
-    refine AnalyticOnNhd.eq_of_eventuallyEq (fun b _ => (h₁.1 a c z hz).analyticAt b)
-      (fun b _ => (h₂.1 a c z hz).analyticAt b) (z₀ := c / 2) ?_
-    have hU : IsOpen {b : ℂ | 0 < b.re ∧ b.re < c.re} :=
-      (isOpen_lt continuous_const continuous_re).inter (isOpen_lt continuous_re continuous_const)
-    have hmid : 0 < (c / 2).re ∧ (c / 2).re < c.re := by
-      simp only [div_ofNat_re]
-      constructor <;> linarith
-    filter_upwards [hU.mem_nhds hmid] with b hb'
-    rw [h₁.2.2 a b c z hz hb'.1 hb'.2, h₂.2.2 a b c z hz hb'.1 hb'.2]
-  -- for every `b`, both sides are entire in `c` and agree where `re c > max 0 (re b)`
-  have hc : (fun c => G₁ a b c z) = fun c => G₂ a b c z := by
-    refine AnalyticOnNhd.eq_of_eventuallyEq (fun c _ => (h₁.2.1 a b z hz).analyticAt c)
-      (fun c _ => (h₂.2.1 a b z hz).analyticAt c) (z₀ := (max 0 b.re + 1 : ℝ)) ?_
-    have hbase : max 0 b.re < ((max 0 b.re + 1 : ℝ) : ℂ).re := by simp
-    filter_upwards [(isOpen_lt continuous_const continuous_re).mem_nhds hbase] with c hc'
-    exact congrFun (hb c (lt_of_le_of_lt (le_max_left _ _) hc')) b
-  exact congrFun hc c
+  refine congrFun ((h₁.1 a c z hz).eq_of_ofReal_gt_eq (h₂.1 a c z hz) (a := 0) ?_) b
+  intro t ht
+  refine congrFun ((h₁.2.1 a t z hz).eq_of_ofReal_gt_eq (h₂.2.1 a t z hz) (a := t) ?_) c
+  intro u hu
+  exact (h₁.2.2 a t u z hz ht hu).trans (h₂.2.2 a t u z hz ht hu).symm
 
 /-! ### Existence -/
 
@@ -133,17 +120,23 @@ open scoped Classical in
 /-- The glued continuation: `Complex.eulerIntegralShift p q` with counts `p`, `q` chosen so that
 the point lies in `Complex.eulerIntegralShiftRegion p q`, and `0` off the cut plane. -/
 private noncomputable def eulerContinuation (a b c z : ℂ) : ℂ :=
-  if h : ∃ p q : ℕ, (a, b, c, z) ∈ eulerIntegralShiftRegion p q then
-    eulerIntegralShift h.choose h.choose_spec.choose a b c z
+  if hz : 1 - z ∈ slitPlane then
+    iUnionLift (fun i : ℕ × ℕ => eulerIntegralShiftRegion i.1 i.2)
+      (fun i x => eulerIntegralShift i.1 i.2 x.val.1 x.val.2.1 x.val.2.2.1 x.val.2.2.2)
+      (fun _ _ _ hx hy => eulerIntegralShift_eq_eulerIntegralShift hx hy)
+      {x : ℂ × ℂ × ℂ × ℂ | 1 - x.2.2.2 ∈ slitPlane} (by
+        intro x hx
+        obtain ⟨p, q, hpq⟩ := exists_mem_eulerIntegralShiftRegion x.1 x.2.1 x.2.2.1 hx
+        exact mem_iUnion.mpr ⟨(p, q), hpq⟩)
+      ⟨(a, b, c, z), hz⟩
   else 0
 
 /-- The glued continuation agrees with every `eulerIntegralShift p q` on its region. -/
 private theorem eulerContinuation_eq {p q : ℕ} {a b c z : ℂ}
     (hx : (a, b, c, z) ∈ eulerIntegralShiftRegion p q) :
     eulerContinuation a b c z = eulerIntegralShift p q a b c z := by
-  have h : ∃ p q : ℕ, (a, b, c, z) ∈ eulerIntegralShiftRegion p q := ⟨p, q, hx⟩
-  rw [eulerContinuation, dite_eq_left h]
-  exact eulerIntegralShift_eq_eulerIntegralShift h.choose_spec.choose_spec hx
+  rw [eulerContinuation, dite_eq_left (mem_eulerIntegralShiftRegion.mp hx).2.2]
+  exact iUnionLift_of_mem _ (i := (p, q)) hx
 
 /-- The glued continuation is jointly holomorphic on `ℂ³` times the cut plane. -/
 private theorem analyticAt_eulerContinuation {x : ℂ × ℂ × ℂ × ℂ} (hx : 1 - x.2.2.2 ∈ slitPlane) :
@@ -257,6 +250,12 @@ theorem regularizedGaussHypergeometric_eq_regularizedGaussHGFun (a b c : ℂ) {z
     eulerIntegralShift_eq_regularizedGaussHGFun (mem_eulerIntegralShiftRegion.mp hx).1
       (mem_eulerIntegralShiftRegion.mp hx).2.1 hz]
 
+/-- The regularized principal branch at zero is the reciprocal gamma function. -/
+@[simp] theorem regularizedGaussHypergeometric_zero (a b c : ℂ) :
+    regularizedGaussHypergeometric a b c 0 = (Gamma c)⁻¹ := by
+  rw [regularizedGaussHypergeometric_eq_regularizedGaussHGFun a b c (by simp),
+    regularizedGaussHGFun_zero]
+
 /-- **DLMF 15.2.1**: on the unit disk, `F(a, b; c; z)` is Mathlib's `₂F₁` when
 `c ∉ {0, -1, -2, …}`. -/
 theorem gaussHypergeometric_eq_ordinaryHypergeometric (a b : ℂ) {c z : ℂ}
@@ -270,10 +269,11 @@ theorem analyticAt_regularizedGaussHypergeometric {x : ℂ × ℂ × ℂ × ℂ}
     (hx : 1 - x.2.2.2 ∈ slitPlane) :
     AnalyticAt ℂ (fun y : ℂ × ℂ × ℂ × ℂ =>
       regularizedGaussHypergeometric y.1 y.2.1 y.2.2.1 y.2.2.2) x := by
-  obtain ⟨p, q, hpq⟩ := exists_mem_eulerIntegralShiftRegion x.1 x.2.1 x.2.2.1 hx
-  refine (analyticOnNhd_eulerIntegralShift p q x hpq).congr ?_
-  filter_upwards [(isOpen_eulerIntegralShiftRegion p q).mem_nhds hpq] with y hy
-  exact (regularizedGaussHypergeometric_eq_eulerIntegralShift hy).symm
+  refine (analyticAt_eulerContinuation hx).congr ?_
+  have hU : IsOpen {y : ℂ × ℂ × ℂ × ℂ | 1 - y.2.2.2 ∈ slitPlane} :=
+    isOpen_slitPlane.preimage (by fun_prop)
+  filter_upwards [hU.mem_nhds hx] with y hy
+  exact (isEulerContinuation_eulerContinuation.regularizedGaussHypergeometric_eq hy).symm
 
 /-- **Joint holomorphy** on `ℂ³` times the cut plane. -/
 theorem differentiableOn_regularizedGaussHypergeometric :
