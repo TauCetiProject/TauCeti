@@ -95,8 +95,8 @@ a global section of `L` therefore vanishes either everywhere or nowhere.
 * `AlgebraicGeometry.Scheme.Modules.exists_mem_nonvanishingLocus_of_isAffineOpen`: every point of
   an affine open `U` lies in `X_s` for some section `s` over `U`;
 * `AlgebraicGeometry.Scheme.Modules.exists_basicOpen_inf_nonvanishingLocus_eq`: on a
-  quasi-compact quasi-separated open `U`, a power of `g` times a section `t` over `X_g ⊆ U`
-  extends to a section `s` over `U` with `X_g ∩ X_s = X_t`;
+  quasi-compact quasi-separated open `U`, for every section `t` over `X_g ⊆ U` some section `s`
+  over `U` satisfies `X_g ∩ X_s = X_t`;
 * `AlgebraicGeometry.Scheme.Modules.exists_finset_iSup_nonvanishingLocus_eq_top`: on a
   quasi-compact scheme, finitely many nonvanishing loci from a pointwise cover already cover it;
 * `AlgebraicGeometry.Scheme.Modules.mem_nonvanishingLocus_sub`: subtracting a section vanishing
@@ -564,10 +564,9 @@ theorem exists_mem_nonvanishingLocus_of_isAffineOpen {U : X.Opens} (hU : IsAffin
   exact ((X.mem_basicOpen _ _ hx).mp hxf).pow n
 
 variable (M) in
-/-- **Extending a section from a basic open.** Let `U` be a quasi-compact quasi-separated open of
+/-- **Nonvanishing loci from a basic open.** Let `U` be a quasi-compact quasi-separated open of
 `X` and `g` a function on `U`. For every section `t` of an invertible sheaf over the basic open
-`X_g ⊆ U`, a power of `g` times `t` extends to a section `s` over `U`, and then `X_g ∩ X_s = X_t`.
--/
+`X_g ⊆ U`, some section `s` over `U` satisfies `X_g ∩ X_s = X_t`. -/
 theorem exists_basicOpen_inf_nonvanishingLocus_eq {U : X.Opens} (hU : IsCompact (U : Set X))
     (hU' : IsQuasiSeparated (U : Set X)) (g : Γ(X, U)) (t : Γ(M, X.basicOpen g)) :
     ∃ s : Γ(M, U), X.basicOpen g ⊓ M.nonvanishingLocus s = M.nonvanishingLocus t := by

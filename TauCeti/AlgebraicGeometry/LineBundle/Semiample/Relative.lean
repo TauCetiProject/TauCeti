@@ -187,9 +187,9 @@ theorem IsRelativelySemiample.morphismRestrict {f : X ⟶ S} {a : LineBundleClas
   obtain ⟨n, hn, hgen⟩ := h
   exact ⟨n, hn, by simpa only [pullback_pow] using hgen.morphismRestrict U⟩
 
-/-- **Relatively semiample classes are relatively nef.** For every point `s` of `S`, the fibre
-`X_s` maps into `f⁻¹ V` for an affine open `V` containing `s`, so a relatively globally generated
-power of `a` restricts to a globally generated class on `X_s`, which is nef over `κ(s)`. -/
+/-- **Relatively semiample classes are relatively nef.** If `a` is relatively semiample for `f`,
+then for every point `s` of `S`, closed or not, the pullback of `a` to the scheme-theoretic fibre
+`X_s` is nef over `κ(s)`. No hypothesis on `f` or on `S` is needed. -/
 theorem IsRelativelySemiample.isRelNef {f : X ⟶ S} {a : LineBundleClass X}
     (h : a.IsRelativelySemiample f) : IsRelNef f a := (isRelNef_iff f a).mpr fun s ↦ by
   obtain ⟨n, hn, hgen⟩ := h

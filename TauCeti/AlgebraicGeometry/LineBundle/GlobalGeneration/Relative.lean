@@ -31,9 +31,8 @@ globally generated for an affine morphism, in particular for the identity.
 
 For quasi-compact quasi-separated `f`, relative global generation may be tested on a single affine
 open cover of the base, so it is local on the base. If `L` is generated near a point `x` over the
-basic open `D(r)` of an affine open `V` of `S`, then a section of `L` over `f⁻¹ D(r)` that does
-not vanish at `x` extends, after multiplication by a power of `f^* r`, to a section over the
-quasi-compact quasi-separated open `f⁻¹ V`, still not vanishing at `x`
+basic open `D(r)` of an affine open `V` of `S`, then, since `f⁻¹ D(r)` is a basic open of the
+quasi-compact quasi-separated open `f⁻¹ V`, some section of `L` over `f⁻¹ V` does not vanish at `x`
 (`AlgebraicGeometry.Scheme.Modules.exists_mem_nonvanishingLocus_of_basicOpen`).
 
 ## Main definitions
@@ -207,7 +206,7 @@ theorem isRelativelyGloballyGenerated_iff_of_iSup_eq_top_of_isAffineOpen {f : X 
   · -- Global generation passes to the smaller open `f⁻¹ D(r) ⊆ f⁻¹ U`.
     exact hU.pullback_ι_of_le (f.preimage_mono (S.basicOpen_le r))
   · -- Over the qcqs open `f⁻¹ U`, a section over `f⁻¹ D(r) = X_{f^* r}` generating `L` at `x`
-    -- extends to a section over `f⁻¹ U` generating `L` at `x`.
+    -- yields a section over `f⁻¹ U` generating `L` at `x`.
     rw [isGloballyGenerated_pullback_ι_iff rfl]
     intro x hx
     have hcov : f x ∈ ⨆ r : (s : Set Γ(S, U)), S.basicOpen r.val := by
