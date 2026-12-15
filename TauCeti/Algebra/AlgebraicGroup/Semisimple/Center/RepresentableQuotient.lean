@@ -5,7 +5,7 @@ Authors: Codex
 -/
 module
 
-public import TauCeti.Algebra.AlgebraicGroup.Reductive.CenterQuotient
+public import TauCeti.Algebra.AlgebraicGroup.Center.RepresentableQuotient
 public import TauCeti.Algebra.AlgebraicGroup.Semisimple.Center.Finite
 public import TauCeti.Algebra.AlgebraicGroup.Semisimple.Isogeny.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Semisimple.Reductive
@@ -52,7 +52,7 @@ variable {k : Type u} [Field k] {H : FiniteTypeCommHopfAlgCat.{u, u} k}
 /-- The represented center-quotient projection is a central isogeny. -/
 theorem isCentralIsogeny_centerQuotientι (hH : semisimpleCommHopfAlgProperty k H) :
     CommHopfAlgCat.IsCentralIsogeny H.centerQuotientι :=
-  hH.reductive.isCentralIsogeny_centerQuotientι_of_moduleFinite hH.moduleFinite_centerCoordinate
+  H.isCentralIsogeny_centerQuotientι_of_moduleFinite hH.moduleFinite_centerCoordinate
 
 /-- The represented quotient of a semisimple affine group by its scheme-theoretic center is
 semisimple. -/
