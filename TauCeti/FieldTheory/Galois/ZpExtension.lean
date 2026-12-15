@@ -493,17 +493,6 @@ theorem embeddingSubgroup_eq_layerSubgroup [FiniteDimensional K M] :
   rw [embeddingSubgroup_def, ← E.layer_towerIndex M]
   exact E.fixingSubgroup_layer _
 
-/-- The coordinate of the restriction to `K` of an automorphism of `L / M` lies in the level
-`p ^ towerIndex ℤ_p`. -/
-theorem mem_padicIntLevel_galEquiv_restrictScalars [FiniteDimensional K M]
-    (σ : Gal(L/M)) :
-    E.galEquiv (σ.restrictScalars K) ∈ padicIntLevel p (E.towerIndex M) := by
-  rw [mem_padicIntLevel_iff, ← E.mem_layerSubgroup_iff (n := E.towerIndex M)]
-  have hmem : σ.restrictScalarsHom K ∈
-      (AlgEquiv.restrictScalarsHom K : Gal(L/M) →* Gal(L/K)).range := ⟨σ, rfl⟩
-  rwa [range_restrictScalarsHom_eq_embeddingSubgroup, E.embeddingSubgroup_eq_layerSubgroup M,
-    AlgEquiv.restrictScalarsHom_apply] at hmem
-
 /-- The original coordinate identifies `Gal(L/M)` with the level `p ^ towerIndex ℤ_p`. -/
 private noncomputable def towerTopLevelEquiv [FiniteDimensional K M] :
     Gal(L/M) ≃ₜ* padicIntLevel p (E.towerIndex M) := by
@@ -592,10 +581,10 @@ theorem towerIndex_layer (n : ℕ) : E.towerIndex (E.layer n) = n := by
   exact E.layer_strictMono.injective
     ((E.layer_towerIndex (E.layer n)).trans (E.layer n).fieldRange_val)
 
-/-- **The tower over the `n`-th layer has the original layers shifted by `n`.** -/
-theorem restrictScalars_layer_towerTopOfFinite_layer (n m : ℕ) :
+-- The tower over the `n`-th layer has the original layers shifted by `n`.
+example (n m : ℕ) :
     ((E.towerTopOfFinite (E.layer n)).layer m).restrictScalars K = E.layer (n + m) := by
-  simpa only [E.towerIndex_layer n] using E.restrictScalars_layer_towerTopOfFinite (E.layer n) m
+  simp only [restrictScalars_layer_towerTopOfFinite, towerIndex_layer]
 
 end TowerTop
 
