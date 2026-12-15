@@ -18,30 +18,47 @@ For a marked temporal point process with marks in `E`, observed on `(0, T]`, Jac
 of an intensity `λ(t, ω, z)` against the unit-rate marked Poisson law with mark distribution `Q`
 is
 
-`L(T) = exp (∫_{(0,T] × E} log λ dω) · exp (-∫_{(0,T] × E} λ ds Q(dz)) · exp (T Q(E))`,
+`L(T) = exp (∫_{(0,T] × E} log λ dω) · exp (-Λ_T) · exp (V_T)`
 
-in `ℝ≥0∞` (`TauCeti.jacodLikelihood`). On a path whose events in `(0, T] × E` are
-`(T₁, Z₁), …, (Tₙ, Zₙ)`, and when `∫∫ λ < ∞`, it is the product of the intensities at the events
-times `exp (-∫∫ (λ - 1) ds Q(dz))` (`TauCeti.jacodLikelihood_eq_prod_mul`); where `∫∫ λ = ∞` it is
-`0`. For a constant intensity `c > 0` and a probability measure `Q`, it is `c^{N_T} e^{-(c-1)T}`
-(`TauCeti.jacodLikelihood_const`).
+in `ℝ≥0∞` (`TauCeti.jacodLikelihood`). Here `Λ_T = ∫⁻_{(0,T] × E} λ ds Q(dz)` is the integrated
+intensity, with `exp (-∞) = 0`, and `V_T` is the mass `T Q(E)` of `(0, T] × E` under `ds Q(dz)`,
+taken as a real number (so as `0` if it is infinite). Where `Λ_T = ∞` the likelihood is `0`.
+Suppose now that `Λ_T < ∞`.
 
-`TauCeti.stoppedIntensity λ T` is `λ` up to time `T` and `1` afterwards: the intensity of the law
-tilted by `L(T)`, which after `T` is again the unit-rate Poisson law.
+* If the events of the path in `(0, T] × E` are finitely many distinct points
+  `(T₁, Z₁), …, (Tₙ, Zₙ)`, each of mass `1`, the singletons of `E` are measurable, and `λ` is
+  *positive* at each of these events, then `L(T)` is the product of the intensities at the events
+  times `exp (-(Λ_T - V_T))` (`TauCeti.jacodLikelihood_eq_prod_mul`). Positivity cannot be dropped:
+  in Lean `log 0 = 0`, so an event at which `λ` vanishes contributes the factor `1` to `L(T)`, not
+  the factor `0`.
+* If moreover `T Q(E) < ∞` and `λ` is a.e. measurable for `ds Q(dz)` on `(0, T] × E`, then
+  `Λ_T - V_T` is the integral `∫∫ (λ - 1) ds Q(dz)` of the literature. The theorems below are stated
+  with the difference `Λ_T - V_T` and do not need these two conditions.
+
+For a constant intensity `c > 0` and a probability measure `Q`, the likelihood of a path with
+`N_T < ∞` events in `(0, T]` is `c^{N_T} e^{-(c-1)T}` (`TauCeti.jacodLikelihood_const`).
+
+`TauCeti.stoppedIntensity λ T` is the function equal to `λ` up to time `T` and to `1` afterwards.
+In Girsanov's theorem for point processes it is the intensity of the law with density `L(T)` against
+the unit-rate marked Poisson law with a probability `Q` as mark distribution. That theorem, which is
+not proved here, assumes that `λ` is positive and predictable for the internal history, that its
+integral over `(0, t] × E` is finite for every path and every `t`, and that `L(T)` has mean one, so
+that the tilted law is a probability law.
 
 ## Main definitions
 
 * `TauCeti.jacodLikelihood Q λ T ω`: Jacod's likelihood on `(0, T]`.
-* `TauCeti.stoppedIntensity λ T`: the intensity `λ` stopped at `T`.
+* `TauCeti.stoppedIntensity λ T`: the function equal to `λ` up to time `T` and to `1` afterwards.
 
 ## Main results
 
 * `TauCeti.jacodLikelihood_eq_zero_of_lintegral_eq_top`: the likelihood vanishes where the
   integral of the intensity is infinite.
 * `TauCeti.jacodLikelihood_eq_ofReal_exp`: where it is finite, the likelihood is the exponential
-  of the log-likelihood `∫ log λ dω - ∫∫ (λ - 1) ds Q(dz)`.
-* `TauCeti.jacodLikelihood_eq_prod_mul`: the product form over the events.
-* `TauCeti.jacodLikelihood_const`: the likelihood of a constant intensity.
+  of `∫ log λ dω - (Λ_T - V_T)`.
+* `TauCeti.jacodLikelihood_eq_prod_mul`: the product form over finitely many events at which the
+  intensity is positive.
+* `TauCeti.jacodLikelihood_const`: the likelihood of a positive constant intensity.
 
 ## References
 
@@ -62,9 +79,14 @@ namespace TauCeti
 variable {E : Type*} [MeasurableSpace E]
 
 /-- **Jacod's likelihood** on `(0, T]` against the unit-rate marked Poisson law with mark
-distribution `Q`, in `ℝ≥0∞`: `exp (∫ log λ dω) · exp (-∫∫ λ ds Q(dz)) · exp (∫∫ 1 ds Q(dz))`, the
-integrals over `(0, T] × E`. It is the product of `λ` over the events in `(0, T] × E` times
-`exp (-∫∫ (λ - 1) ds Q(dz))`, and it is `0` on paths where `∫∫ λ ds Q(dz) = ∞`. -/
+distribution `Q`, in `ℝ≥0∞`: `exp (∫ log λ dω) · exp (-∫⁻ λ ds Q(dz)) · exp (V)`, the integrals over
+`(0, T] × E`, where `V` is the mass of `(0, T] × E` under `ds Q(dz)` as a real number (`0` if the
+mass is infinite). It is `0` on paths where `∫⁻ λ ds Q(dz) = ∞`. Where that integral is finite,
+the events in `(0, T] × E` are finitely many distinct points of mass `1`, and `λ` is positive at
+each of them, it is the product of `λ` over these events times
+`exp (-((∫⁻ λ ds Q(dz)).toReal - V))` if the singletons of `E` are measurable, see
+`TauCeti.jacodLikelihood_eq_prod_mul`. The positivity is needed: since `Real.log 0 = 0`, an event at
+which `λ` vanishes contributes the factor `1`. -/
 def jacodLikelihood (Q : Measure E) (lam : ℝ≥0 × TemporalPointMeasure E × E → ℝ≥0)
     (T : ℝ≥0) (ω : TemporalPointMeasure E) : ℝ≥0∞ :=
   ENNReal.ofReal (Real.exp (∫ q in Set.Ioc 0 T ×ˢ Set.univ, Real.log (lam (q.1, ω, q.2))
@@ -83,7 +105,8 @@ theorem jacodLikelihood_def (Q : Measure E) (lam : ℝ≥0 × TemporalPointMeasu
         ENNReal.ofReal (Real.exp ((nnvolume.prod Q) (Set.Ioc 0 T ×ˢ Set.univ)).toReal) :=
   (rfl)
 
-/-- The intensity `λ` stopped at `T`: `λ` up to time `T` and `1` afterwards. -/
+/-- The intensity `λ` stopped at `T`: the function equal to `λ` up to time `T` and to `1`
+afterwards. -/
 def stoppedIntensity (lam : ℝ≥0 × TemporalPointMeasure E × E → ℝ≥0) (T : ℝ≥0)
     (q : ℝ≥0 × TemporalPointMeasure E × E) : ℝ≥0∞ :=
   if q.1 ≤ T then lam q else 1
@@ -108,7 +131,10 @@ theorem jacodLikelihood_eq_zero_of_lintegral_eq_top
   simp [jacodLikelihood, h]
 
 /-- Where the integral of the intensity over `(0, T] × E` is finite, the likelihood is the
-exponential of the log-likelihood `∫ log λ dω - (∫∫ λ ds Q(dz) - ∫∫ 1 ds Q(dz))`. -/
+exponential of `∫ log λ dω - ((∫⁻ λ ds Q(dz)).toReal - V)`, where `V` is the mass of `(0, T] × E`
+under `ds Q(dz)` as a real number (`0` if the mass is infinite). If that mass is finite and `λ` is
+a.e. measurable for `ds Q(dz)` on `(0, T] × E`, the difference in brackets is the real integral of
+`λ - 1`, and the exponent is the log-likelihood. -/
 theorem jacodLikelihood_eq_ofReal_exp
     (h : ∫⁻ q in Set.Ioc 0 T ×ˢ Set.univ, lam (q.1, ω, q.2) ∂(nnvolume.prod Q) ≠ ∞) :
     jacodLikelihood Q lam T ω = ENNReal.ofReal (Real.exp
@@ -140,7 +166,9 @@ private theorem integral_finset_sum_dirac {α : Type*} [MeasurableSpace α]
 /-- **The product form of Jacod's likelihood.** If the events of `ω` in `(0, T] × E` are the
 points of a finite set `s`, the intensity is positive at them and its integral over
 `(0, T] × E` is finite, then the likelihood is the product of the intensities at the events
-times `exp (-∫∫ (λ - 1) ds Q(dz))`. -/
+times `exp (-((∫⁻ λ ds Q(dz)).toReal - V))`, where `V` is the mass of `(0, T] × E` under
+`ds Q(dz)` as a real number (`0` if the mass is infinite). If that mass is finite and `λ` is a.e.
+measurable for `ds Q(dz)` on `(0, T] × E`, the second factor is `exp (-∫∫ (λ - 1) ds Q(dz))`. -/
 theorem jacodLikelihood_eq_prod_mul [MeasurableSingletonClass E] {s : Finset (ℝ≥0 × E)}
     (hω : (ω : Measure (ℝ≥0 × E)).restrict (Set.Ioc 0 T ×ˢ Set.univ) = ∑ x ∈ s, Measure.dirac x)
     (hpos : ∀ x ∈ s, 0 < lam (x.1, ω, x.2))
