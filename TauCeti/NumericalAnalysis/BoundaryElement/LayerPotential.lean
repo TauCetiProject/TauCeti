@@ -60,7 +60,8 @@ is a uniform limit of continuous potentials.
 
 * R. Kress, *Linear Integral Equations*, 3rd ed., Springer, 2014: Definition 6.14 and the remark
   after it (the potentials are harmonic off the boundary), Theorem 6.15 (continuity of the
-  single-layer potential), Theorem 6.19 (the adjoint double-layer operator).
+  single-layer potential), Theorem 6.19 (the jump relation of the normal derivative of the
+  single-layer potential, the purpose of the adjoint double-layer operator).
 * S. A. Sauter and C. Schwab, *Boundary Element Methods*, Springer, 2011, (3.4)–(3.5).
 -/
 
@@ -161,12 +162,16 @@ theorem doubleLayerPotential_def (σ : Measure F) (ν : F → F) (φ : F → ℝ
     doubleLayerPotential σ ν φ x = ∫ y, doubleLayerKernel ν x y * φ y ∂σ := by
   rw [doubleLayerPotential]
 
-/-- **The adjoint double-layer operator** `K' φ x = ∫ ∂Φ(x - y)/∂ν(x) φ y dσ(y)`, the
-double-layer kernel with the two points exchanged, so that the normal is taken at the target
-point `x`. Its kernel is the transpose of the double-layer kernel, so it is the formal adjoint of
-the double-layer operator. On a compact `C²` boundary with surface measure `σ` and normal `ν`, the
-two are adjoint on continuous densities for the pairing `∫ φ ψ dσ`, and the jump relation of the
-normal derivative of the single-layer potential is expressed through `K'` (Kress, Theorem 6.19). -/
+/-- **The adjoint double-layer operator** `φ ↦ ∫ ∂Φ(x - y)/∂ν(x) φ y dσ(y)`, the double-layer
+kernel with the two points exchanged, so that the normal is taken at the target point `x`. Its
+kernel is the transpose of the kernel of `TauCeti.doubleLayerPotential`, of which it is the formal
+adjoint. Kress's operator `K'` has an additional factor `2`, so this operator is `K' / 2`.
+
+It is meant for the surface measure `σ` and the outer unit normal `ν` of a compact `C²` boundary.
+In that setting Kress, Theorem 6.19, shows that the normal derivative of the single-layer
+potential of a continuous density `φ` has the limits `adjointDoubleLayer σ ν φ - φ / 2` from the
+outside and `adjointDoubleLayer σ ν φ + φ / 2` from the inside. This jump relation is not proved
+here. -/
 def adjointDoubleLayer (σ : Measure F) (ν : F → F) (φ : F → ℝ) (x : F) : ℝ :=
   ∫ y, doubleLayerKernel ν y x * φ y ∂σ
 
