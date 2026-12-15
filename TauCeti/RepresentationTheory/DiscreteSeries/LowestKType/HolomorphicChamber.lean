@@ -7,7 +7,9 @@ module
 
 public import TauCeti.RepresentationTheory.DiscreteSeries.HolomorphicWeight
 public import TauCeti.RepresentationTheory.DiscreteSeries.LowestKType.Basic
-import TauCeti.Data.Finset.Basic
+import Mathlib.Order.Prod.Lex.Basic
+import TauCeti.Algebra.Ring.Int.Units
+import TauCeti.Order.Preorder.Finite
 
 /-!
 # Holomorphic chamber parameters and lowest `K`-types
@@ -28,10 +30,10 @@ correspondence between `K`-dominant weights with a holomorphic gap
   `HasHolGap ε w γ` with `Fintype.card n ≤ γ` and `gap + Fintype.card n ≤ γ + 1`, the parameter
   `l = holParam o w` satisfies `HasGap gap ε l`; when `o` is positive-first, it also satisfies
   `lowestKType ε l = w`.
-* **Reverse direction**: for any parameter `l` in the holomorphic chamber whose entries have the
-  parity of `Fintype.card n - 1`, `holParam o (lowestKType ε l) = l`; if moreover `HasGap gap ε l`
-  and `ε a = 1`, `ε b = -1` implies `l a < l b`, then `lowestKType ε l` satisfies
-  `HasHolGap ε (lowestKType ε l) (gap + 1)`.
+* **Reverse direction**: for a positive-first ordering `o` (`IsPosFirstOrder ε o`) and any parameter
+  `l` in the holomorphic chamber whose entries have the parity of `Fintype.card n - 1`,
+  `holParam o (lowestKType ε l) = l`; if moreover `HasGap gap ε l` and `ε a = 1`, `ε b = -1` implies
+  `l a < l b`, then `lowestKType ε l` satisfies `HasHolGap ε (lowestKType ε l) (gap + 1)`.
 
 ## Main definitions
 
@@ -52,9 +54,14 @@ correspondence between `K`-dominant weights with a holomorphic gap
   bounds for `holParam o w`.
 * `TauCeti.DiscreteSeries.hasGap_holParam`: `HasGap gap ε (holParam o w)` under the sharp
   thresholds `Fintype.card n ≤ γ` and `gap + Fintype.card n ≤ γ + 1`.
-* `TauCeti.DiscreteSeries.holParam_lowestKType_eq`: `holParam o (lowestKType ε l) = l` for any
-  parameter `l` in the holomorphic chamber whose entries have the parity of `Fintype.card n - 1`.
-* `TauCeti.DiscreteSeries.lowestKType_holParam`: `lowestKType ε (holParam o w) = w`.
+* `TauCeti.DiscreteSeries.holParam_lowestKType_eq`: `holParam o (lowestKType ε l) = l` for a
+  positive-first ordering `o` (`IsPosFirstOrder ε o`) and any parameter `l` in the holomorphic
+  chamber whose entries have the parity of `Fintype.card n - 1`.
+* `TauCeti.DiscreteSeries.lowestKType_holParam`: `lowestKType ε (holParam o w) = w` for a
+  positive-first ordering `o` (`IsPosFirstOrder ε o`), `K`-dominant `w`, and `γ ≥ card n`.
+* `TauCeti.DiscreteSeries.exists_isPosFirstOrder_of_injective`: every injective map `l : n → α`
+  into a linear order admits a positive-first ordering `o : n → ℤ` reversing `l` within each sign
+  block.
 * `TauCeti.DiscreteSeries.hasHolGap_lowestKType_of_holChamber`: converse holomorphic-gap bound
   `HasHolGap ε (lowestKType ε l) (gap + 1)` from `HasGap gap ε l` and the cross-sign inequality.
 
@@ -78,12 +85,6 @@ open Finset
 namespace TauCeti.DiscreteSeries
 
 variable {n : Type*} [Fintype n]
-
-/-- Distinct signs in `ℤˣ` are either `(1, -1)` or `(-1, 1)`. -/
-private theorem units_eq_one_neg_or_neg_one {u v : ℤˣ} (h : u ≠ v) :
-    (u = 1 ∧ v = -1) ∨ (u = -1 ∧ v = 1) := by
-  have hv : v = -u := Int.units_ne_iff_eq_neg.mp h.symm
-  rcases Int.units_eq_one_or u with rfl | rfl <;> simp [hv]
 
 /-- The doubled Harish-Chandra parameter `l = 2 w + 2 ρ(-o)` attached to an ordering `o : n → ℤ`
 and a weight `w : n → ℤ`. Its `a`-th entry is `2 * w a + (#{b | o a < o b} - #{b | o b < o a})`. -/
@@ -112,14 +113,14 @@ theorem holParam_apply_eq_card_sub (o : n → ℤ) (w : n → ℤ) (a : n) :
 /-- For any injective ordering `o`, every entry of `holParam o w` has the parity of `card n - 1`. -/
 theorem holParam_parity {o : n → ℤ} (ho : Function.Injective o) (w : n → ℤ) (a : n) :
     Even (holParam o w a + Fintype.card n - 1) := by
-  classical
-  have hcard : #{b : n | o b < o a} + #{b : n | o a < o b} + 1 = Fintype.card n := by
-    simpa [Finset.filter_image, Finset.card_image_of_injective _ ho] using
-      Finset.card_filter_lt_add_card_filter_gt_add_one
-        (Finset.mem_image_of_mem o (Finset.mem_univ a))
-  refine ⟨w a + #{b : n | o a < o b}, ?_⟩
-  rw [holParam_apply_eq_card_sub]
-  omega
+  have hrho := even_twoRhoOn_top_add_card_sub_one (neg_injective.comp ho) a
+  have heq : holParam o w a + Fintype.card n - 1 =
+      2 * w a + (twoRhoOn (-o) (fun _ _ ↦ True) a + Fintype.card n - 1) := by
+    rw [holParam_def]
+    simp only [Pi.add_apply, Pi.mul_apply, Pi.ofNat_apply]
+    omega
+  rw [heq]
+  exact (even_two_mul (w a)).add hrho
 
 omit [Fintype n] in
 /-- Any map `l : n → β` that decreases strictly along an injective ordering `o` within each sign
@@ -135,7 +136,7 @@ theorem injective_of_holChamber {α β : Type*} [LinearOrder α] [Preorder β]
     · exact absurd hab (hsame a b hε hlt).ne'
     · exact ho heq
     · exact absurd hab (hsame b a hε.symm hgt).ne
-  · rcases units_eq_one_neg_or_neg_one hε with ⟨ha, hb⟩ | ⟨ha, hb⟩
+  · rcases Int.units_eq_one_neg_or_neg_one hε with ⟨ha, hb⟩ | ⟨ha, hb⟩
     · exact absurd hab (hcross a b ha hb).ne
     · exact absurd hab (hcross b a hb ha).ne'
 
@@ -186,16 +187,17 @@ theorem hasGap_holParam {ε : n → ℤˣ} {o w : n → ℤ} (ho : Function.Inje
     (fun _ _ ha hb ↦ holParam_lt_of_hasHolGap hgap hγ_card ha hb)
   parity := holParam_parity ho w
   gap_le a b hε := by
-    rcases units_eq_one_neg_or_neg_one hε with ⟨ha, hb⟩ | ⟨ha, hb⟩
+    rcases Int.units_eq_one_neg_or_neg_one hε with ⟨ha, hb⟩ | ⟨ha, hb⟩
     · have h := le_holParam_sub_of_hasHolGap (o := o) hgap ha hb
       rw [abs_sub_comm]
       exact le_trans (by omega) (le_abs_self _)
     · have h := le_holParam_sub_of_hasHolGap (o := o) hgap hb ha
       exact le_trans (by omega) (le_abs_self _)
 
-/-- **Lowest `K`-type identity in the holomorphic chamber.** If `l : n → ℤ` has the parity of
-`card n - 1`, decreases strictly along `o` within each sign block, and increases from sign `+1` to
-sign `-1`, then `holParam o (lowestKType ε l) = l`. -/
+/-- **Lowest `K`-type identity in the holomorphic chamber.** For a positive-first ordering `o`
+(`IsPosFirstOrder ε o`), if `l : n → ℤ` has the parity of `card n - 1`, decreases strictly along `o`
+within each sign block, and increases from sign `+1` to sign `-1`, then
+`holParam o (lowestKType ε l) = l`. -/
 theorem holParam_lowestKType_eq {ε : n → ℤˣ} {o l : n → ℤ} (ho : IsPosFirstOrder ε o)
     (hpar : ∀ a : n, Even (l a + Fintype.card n - 1))
     (hsame : ∀ a b : n, ε a = ε b → o a < o b → l b < l a)
@@ -211,7 +213,7 @@ theorem holParam_lowestKType_eq {ε : n → ℤˣ} {o l : n → ℤ} (ho : IsPos
     · exact absurd (congrArg l (ho_inj heq)) hlt.ne'
     · exact absurd hlt (hsame b a hε.symm h).asymm
   have hcross_iff (a b : n) (hε : ε a ≠ ε b) : l b < l a ↔ o b < o a := by
-    rcases units_eq_one_neg_or_neg_one hε with ⟨ha, hb⟩ | ⟨ha, hb⟩
+    rcases Int.units_eq_one_neg_or_neg_one hε with ⟨ha, hb⟩ | ⟨ha, hb⟩
     · exact iff_of_false (hcross a b ha hb).not_gt (ho_pos a b ha hb).not_gt
     · exact iff_of_true (hcross b a hb ha) (ho_pos b a hb ha)
   funext a
@@ -226,8 +228,9 @@ theorem holParam_lowestKType_eq {ε : n → ℤˣ} {o l : n → ℤ} (ho : IsPos
   rw [holParam_apply]
   omega
 
-/-- **Inversion of `holParam` by `lowestKType`.** For a `K`-dominant weight `w` with holomorphic
-gap `γ ≥ card n`, the lowest `K`-type of `holParam o w` is `w`. -/
+/-- **Inversion of `holParam` by `lowestKType`.** For a positive-first ordering `o`
+(`IsPosFirstOrder ε o`) and a `K`-dominant weight `w` with holomorphic gap `γ ≥ card n`, the
+lowest `K`-type of `holParam o w` is `w`. -/
 theorem lowestKType_holParam {ε : n → ℤˣ} {o w : n → ℤ} (ho : IsPosFirstOrder ε o)
     (hw : IsKDominant ε o w) {γ : ℕ} (hgap : HasHolGap ε w γ) (hγ : Fintype.card n ≤ γ) :
     lowestKType ε (holParam o w) = w := by
@@ -240,45 +243,43 @@ theorem lowestKType_holParam {ε : n → ℤˣ} {o w : n → ℤ} (ho : IsPosFir
   rw [holParam_apply, holParam_apply] at h
   omega
 
+omit [Fintype n] in
+/-- Every injective map `l : n → α` from a finite type into a linear order admits a positive-first
+ordering `o : n → ℤ` for `ε` that strictly reverses `l` within each sign block. -/
+theorem exists_isPosFirstOrder_of_injective {α : Type*} [Finite n] [LinearOrder α]
+    {ε : n → ℤˣ} {l : n → α} (hl : Function.Injective l) :
+    ∃ o : n → ℤ, IsPosFirstOrder ε o ∧ ∀ a b : n, ε a = ε b → (o a < o b ↔ l b < l a) := by
+  let f : n → ℕ ×ₗ αᵒᵈ := fun i ↦ toLex (if ε i = 1 then 0 else 1, OrderDual.toDual (l i))
+  obtain ⟨g, hg_inj, hg_lt⟩ := TauCeti.exists_injective_nat_lt_of_apply_lt f
+  refine ⟨fun i ↦ (g i : ℤ), isPosFirstOrder_iff.mpr ⟨Nat.cast_injective.comp hg_inj, ?_⟩, ?_⟩
+  · intro a b ha hb
+    have hlt : f a < f b := Prod.Lex.toLex_lt_toLex.mpr <| Or.inl (by simp [ha, hb])
+    exact Int.ofNat_lt.mpr (hg_lt a b hlt)
+  · intro a b hε
+    have hback : ∀ x y : n, ε x = ε y → l y < l x → (g x : ℤ) < (g y : ℤ) := fun x y hxy hlt ↦
+      Int.ofNat_lt.mpr <| hg_lt x y <|
+        Prod.Lex.toLex_lt_toLex.mpr <| Or.inr ⟨by simp [hxy], hlt⟩
+    refine ⟨fun hlt ↦ ?_, hback a b hε⟩
+    rcases lt_trichotomy (l b) (l a) with h | heq | h
+    · exact h
+    · exact absurd (congrArg g (hl heq)) (Int.ofNat_lt.mp hlt).ne'
+    · exact absurd hlt (hback b a hε.symm h).asymm
+
 /-- **Converse holomorphic gap in the holomorphic chamber.** For any `HasGap gap ε l` parameter
 that increases across the sign boundary (`ε a = 1`, `ε b = -1` implies `l a < l b`), the lowest
 `K`-type `lowestKType ε l` satisfies `HasHolGap ε (lowestKType ε l) (gap + 1)`. -/
 theorem hasHolGap_lowestKType_of_holChamber {ε : n → ℤˣ} {l : n → ℤ} {gap : ℕ}
     (hg : HasGap gap ε l) (hcross : ∀ a b : n, ε a = 1 → ε b = -1 → l a < l b) :
     HasHolGap ε (lowestKType ε l) (gap + 1) := by
-  let M : ℤ := 1 + ∑ i : n, |l i|
-  let o : n → ℤ := fun i ↦ if ε i = 1 then -l i - M else -l i + M
-  have hM (i : n) : |l i| < M := by
-    have hle : |l i| ≤ ∑ k : n, |l k| :=
-      Finset.single_le_sum (fun k _ ↦ abs_nonneg (l k)) (mem_univ i)
-    omega
-  have ho_pos (a b : n) (ha : ε a = 1) (hb : ε b = -1) : o a < o b := by
-    have hMa := hM a
-    have hMb := hM b
-    have ha' : -l a - M < 0 := by linarith [neg_abs_le (l a), le_abs_self (l a)]
-    have hb' : 0 < -l b + M := by linarith [neg_abs_le (l b), le_abs_self (l b)]
-    simp only [o, ha, hb, ↓reduceIte, show (-1 : ℤˣ) ≠ 1 by decide]
-    omega
-  have ho_inj : Function.Injective o := by
-    intro a b hab
-    rcases eq_or_ne (ε a) (ε b) with hε | hε
-    · simp only [o, hε] at hab
-      split_ifs at hab <;> exact hg.injective (by omega)
-    · rcases units_eq_one_neg_or_neg_one hε with ⟨ha, hb⟩ | ⟨ha, hb⟩
-      · exact absurd hab (ho_pos a b ha hb).ne
-      · exact absurd hab (ho_pos b a hb ha).ne'
-  have hsame (a b : n) (hε : ε a = ε b) (hab : o a < o b) : l b < l a := by
-    simp only [o, hε] at hab
-    split_ifs at hab <;> omega
-  have heq := holParam_lowestKType_eq (isPosFirstOrder_iff.mpr ⟨ho_inj, ho_pos⟩)
-    hg.parity hsame hcross
+  obtain ⟨o, ho, hsame⟩ := exists_isPosFirstOrder_of_injective (ε := ε) hg.injective
+  have heq := holParam_lowestKType_eq ho hg.parity (fun a b hε ↦ (hsame a b hε).mp) hcross
   refine hasHolGap_iff.mpr fun a b ha hb ↦ ?_
   have hgap : 2 * (gap : ℤ) ≤ l b - l a := by
     have h := hg.gap_le a b (by simp [ha, hb])
     rw [abs_sub_comm, abs_of_pos (sub_pos.mpr (hcross a b ha hb))] at h
     exact h
   have hrho := two_le_twoRhoOn_sub_twoRhoOn o (fun _ _ ↦ True) (fun _ ↦ Iff.rfl)
-    trivial trivial (ho_pos a b ha hb)
+    trivial trivial ((isPosFirstOrder_iff.mp ho).2 a b ha hb)
   have hla := congrFun heq a
   have hlb := congrFun heq b
   rw [holParam_apply] at hla hlb

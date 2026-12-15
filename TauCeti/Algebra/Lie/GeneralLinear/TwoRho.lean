@@ -14,6 +14,7 @@ import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 import Mathlib.Algebra.BigOperators.Group.Finset.Sigma
 import Mathlib.Algebra.BigOperators.GroupWithZero.Finset
 import Mathlib.Algebra.GroupWithZero.Units.Basic
+import TauCeti.Data.Finset.Basic
 
 /-!
 # Signed root-count weights `2ρ_r` on a finite index set
@@ -33,13 +34,16 @@ lowest `K`-type parameter combinatorics and in `gl_n` Casimir eigenvalues).
 * `TauCeti.twoRhoOn_eq_of_lt_iff`: orderings agreeing on `r a`-related strict comparisons give the
   same `twoRhoOn` at `a`.
 * `TauCeti.twoRhoOn_neg`: negating `l` negates `twoRhoOn l r`.
-* `TauCeti.abs_twoRhoOn_le`, `TauCeti.abs_twoRhoOn_le_card_sub_one`: `|twoRhoOn l r a| ≤ card n`
-  and the sharp bound `|twoRhoOn l r a| ≤ card n - 1`.
+* `TauCeti.abs_twoRhoOn_le_card_sub_one`, `TauCeti.abs_twoRhoOn_le`: the sharp bound
+  `|twoRhoOn l r a| ≤ card n - 1` and its consequence `|twoRhoOn l r a| ≤ card n`.
+* `TauCeti.even_twoRhoOn_top_add_card_sub_one`: for an injective ordering `o` into a linear order,
+  `twoRhoOn o (fun _ _ ↦ True) a` has the parity of `card n - 1`.
 * `TauCeti.twoRhoOn_top_eq_add`: splitting `twoRhoOn` for the universal relation into same-block
   (`ε a = ε b`) and cross-block (`ε a ≠ ε b`) parts.
 * `TauCeti.twoRhoOn_sub_twoRhoOn`, `TauCeti.two_le_twoRhoOn_sub_twoRhoOn`,
-  `TauCeti.twoRhoOn_sub_twoRhoOn_le`: difference formula for `l b ≤ l a`, lower bound `2` when
-  `l b < l a` with `r a a` and `r a b`, and general upper bound `2 * (card n - 1)`.
+  `TauCeti.twoRhoOn_sub_twoRhoOn_le`: under `∀ c, r a c ↔ r b c`, the difference formula for
+  `l b ≤ l a` and the lower bound `2` when `l b < l a` with `r a a` and `r a b`, together with the
+  general upper bound `2 * (card n - 1)`.
 * `TauCeti.prod_prod_ite_div_eq_prod_zpow_twoRhoOn_sq`: for `d` with nonzero entries, the
   product over all pairs of the ratio of `d` at the index with the larger value of `l` to `d` at
   the other index is `(∏ a, d a ^ twoRhoOn l ⊤ a) ^ 2`.
@@ -98,17 +102,6 @@ theorem twoRhoOn_neg {α : Type*} [AddCommGroup α] [LinearOrder α] [IsOrderedA
     twoRhoOn (-l) r a = -twoRhoOn l r a := by
   simp [twoRhoOn_def, Pi.neg_apply]
 
-/-- Each entry of `twoRhoOn l r` has absolute value at most `Fintype.card n`. -/
-theorem abs_twoRhoOn_le {α : Type*} [LT α] [DecidableLT α] (l : n → α) (r : n → n → Prop)
-    [DecidableRel r] (a : n) :
-    |twoRhoOn l r a| ≤ Fintype.card n := by
-  have h1 : (Finset.univ.filter fun b ↦ r a b ∧ l b < l a).card ≤ Fintype.card n :=
-    (Finset.card_filter_le _ _).trans (by simp)
-  have h2 : (Finset.univ.filter fun b ↦ r a b ∧ l a < l b).card ≤ Fintype.card n :=
-    (Finset.card_filter_le _ _).trans (by simp)
-  rw [twoRhoOn_def, abs_le]
-  constructor <;> omega
-
 /-- Each entry of `twoRhoOn l r` has absolute value at most `Fintype.card n - 1`: the index `a`
 itself either contributes to both filters (cancelling in the difference) or to neither. -/
 theorem abs_twoRhoOn_le_card_sub_one {α : Type*} [LT α] [DecidableLT α] (l : n → α)
@@ -131,6 +124,27 @@ theorem abs_twoRhoOn_le_card_sub_one {α : Type*} [LT α] [DecidableLT α] (l : 
       Finset.card_lt_univ_of_notMem (x := a) (by simp [ha])
     rw [twoRhoOn_def, abs_le]
     constructor <;> omega
+
+/-- Each entry of `twoRhoOn l r` has absolute value at most `Fintype.card n`. -/
+theorem abs_twoRhoOn_le {α : Type*} [LT α] [DecidableLT α] (l : n → α) (r : n → n → Prop)
+    [DecidableRel r] (a : n) :
+    |twoRhoOn l r a| ≤ Fintype.card n :=
+  (abs_twoRhoOn_le_card_sub_one l r a).trans (sub_le_self _ zero_le_one)
+
+/-- For any injective ordering `o` into a linear order, `twoRhoOn o (fun _ _ ↦ True) a` has the
+same parity as `Fintype.card n - 1`. -/
+theorem even_twoRhoOn_top_add_card_sub_one {α : Type*} [LinearOrder α] {o : n → α}
+    (ho : Function.Injective o) (a : n) :
+    Even (twoRhoOn o (fun _ _ ↦ True) a + Fintype.card n - 1) := by
+  classical
+  have hcard : (Finset.univ.filter fun b : n ↦ o b < o a).card +
+      (Finset.univ.filter fun b : n ↦ o a < o b).card + 1 = Fintype.card n := by
+    simpa [Finset.filter_image, Finset.card_image_of_injective _ ho] using
+      Finset.card_filter_lt_add_card_filter_gt_add_one
+        (Finset.mem_image_of_mem o (Finset.mem_univ a))
+  refine ⟨(Finset.univ.filter fun b : n ↦ o b < o a).card, ?_⟩
+  simp only [twoRhoOn_def, true_and]
+  omega
 
 /-- Splitting `twoRhoOn` for the universal relation into compact (`ε a = ε b`) and noncompact
 (`ε a ≠ ε b`) parts. -/
@@ -184,16 +198,16 @@ theorem two_le_twoRhoOn_sub_twoRhoOn {α : Type*} [Preorder α] [DecidableLT α]
     2 ≤ twoRhoOn l r a - twoRhoOn l r b := by
   have h1 : (Finset.univ.filter fun c ↦ r b c ∧ l c < l b).card <
       (Finset.univ.filter fun c ↦ r a c ∧ l c < l a).card := by
-    refine Finset.card_lt_card ((Finset.ssubset_iff_of_subset fun c hc ↦ ?_).2
-      ⟨b, by simp [hrb, hab], by simp⟩)
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hc ⊢
-    exact ⟨(hr c).2 hc.1, hc.2.trans hab⟩
+    have hlt := Finset.card_filter_apply_lt_lt_card_filter_apply_lt
+      (s := Finset.univ.filter (r a)) (f := OrderDual.toDual ∘ l)
+      (a := a) (b := b) (by simp [hrb]) (OrderDual.toDual_lt_toDual.mpr hab)
+    simpa [Finset.filter_filter, hr] using hlt
   have h2 : (Finset.univ.filter fun c ↦ r a c ∧ l a < l c).card <
       (Finset.univ.filter fun c ↦ r b c ∧ l b < l c).card := by
-    refine Finset.card_lt_card ((Finset.ssubset_iff_of_subset fun c hc ↦ ?_).2
-      ⟨a, by simp [(hr a).1 hra, hab], by simp⟩)
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hc ⊢
-    exact ⟨(hr c).1 hc.1, hab.trans hc.2⟩
+    have hlt := Finset.card_filter_apply_lt_lt_card_filter_apply_lt
+      (s := Finset.univ.filter (r a)) (f := l)
+      (a := b) (b := a) (by simp [hra]) hab
+    simpa [Finset.filter_filter, hr] using hlt
   rw [twoRhoOn_def, twoRhoOn_def]
   omega
 
