@@ -149,12 +149,6 @@ def IsLeftBiserial (R : Type u) [Ring R] : Prop :=
 /-- A ring is biserial if the left and right projective conditions both hold. -/
 def IsBiserial (R : Type u) [Ring R] : Prop := IsLeftBiserial R ∧ IsLeftBiserial Rᵐᵒᵖ
 
-/-- The left projective test in the universe of the ring. -/
-theorem isLeftBiserial_iff (R : Type u) [Ring R] :
-    IsLeftBiserial R ↔ ∀ (P : Type u) [AddCommGroup P] [Module R P] [Module.Finite R P]
-      [Module.Projective R P], IsIndecomposableModule R P → HasBiserialRadical R P :=
-  Iff.rfl
-
 /-- Test the left projective condition for the ring and its opposite. -/
 theorem isBiserial_iff (R : Type u) [Ring R] :
     IsBiserial R ↔ IsLeftBiserial R ∧ IsLeftBiserial Rᵐᵒᵖ :=
@@ -181,7 +175,7 @@ private theorem hasBiserialRadical_of_small [Small.{v} R]
 theorem IsLeftBiserial.hasBiserialRadical (h : IsLeftBiserial R) {P : Type v} [AddCommGroup P]
     [Module R P] [Module.Finite R P] [Module.Projective R P] (hP : IsIndecomposableModule R P) :
     HasBiserialRadical R P :=
-  hasBiserialRadical_of_small ((isLeftBiserial_iff R).mp h) hP
+  hasBiserialRadical_of_small.{u, u} h hP
 
 /-- It suffices to test projectives in any universe in which the ring is small. -/
 theorem isLeftBiserial_iff_of_small (R : Type u) [Ring R] [Small.{v} R] :

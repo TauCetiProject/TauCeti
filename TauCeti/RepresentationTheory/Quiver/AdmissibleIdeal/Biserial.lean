@@ -64,7 +64,8 @@ theorem isBiserial_iff_iSup_span_ofArrow (h : IsAdmissibleIdeal I) :
         Ideal.span {Ideal.Quotient.mk I (ofArrow a.2)}).IsBiserial) ∧
       (∀ i : Q, (⨆ a : Σ j : Q, j ⟶ i,
         Ideal.span {op (Ideal.Quotient.mk I (ofArrow a.2))}).IsBiserial) := by
-  simpa only [h.jacobson_smul_span_vertexIdempotent, h.jacobson_smul_span_vertexIdempotent_op]
+  have hk := IsSemisimpleRing.jacobson_eq_bot k
+  simpa only [h.jacobson_smul_span_vertexIdempotent hk, h.jacobson_smul_span_vertexIdempotent_op hk]
     using h.isBiserial_iff
 
 end TauCeti.IsAdmissibleIdeal

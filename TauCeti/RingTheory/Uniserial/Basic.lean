@@ -55,6 +55,7 @@ theorem submodule_le_total_of_surjective [Std.Total (α := Submodule R M) (· �
 end LinearMap
 
 /-- Corresponding submodules under a lattice isomorphism are simultaneously uniserial. -/
+@[simp]
 theorem OrderIso.submodule_le_total_iff {R S M N : Type*} [Semiring R] [Semiring S]
     [AddCommMonoid M] [Module R M] [AddCommMonoid N] [Module S N]
     (e : Submodule R M ≃o Submodule S N) (U : Submodule R M) :
@@ -75,6 +76,15 @@ instance instTotalSubmodule {R M : Type*} [Semiring R] [AddCommMonoid M] [Module
     [Std.Total (α := Submodule R M) (· ≤ ·)]
     (U : Submodule R M) : Std.Total (α := Submodule R U) (· ≤ ·) :=
   U.subtype.submodule_le_total_of_injective U.subtype_injective
+
+/-- A submodule of `P` is uniserial precisely when its image in the ambient module is uniserial. -/
+@[simp]
+theorem submodule_le_total_map_subtype_iff {R M : Type*} [Semiring R] [AddCommMonoid M]
+    [Module R M] {P : Submodule R M} (W : Submodule R P) :
+    Std.Total (α := Submodule R (W.map P.subtype)) (· ≤ ·) ↔
+      Std.Total (α := Submodule R W) (· ≤ ·) := by
+  let e := orderIsoMapComap (W.equivMapOfInjective P.subtype P.subtype_injective)
+  exact ⟨fun _ ↦ e.toRelEmbedding.total, fun _ ↦ e.symm.toRelEmbedding.total⟩
 
 variable {R M : Type*} [Ring R] [AddCommGroup M] [Module R M]
   [Std.Total (α := Submodule R M) (· ≤ ·)]

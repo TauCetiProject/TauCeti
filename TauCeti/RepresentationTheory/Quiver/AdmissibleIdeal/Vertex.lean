@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.LocalRing.RingHom.Basic
-public import TauCeti.RepresentationTheory.Quiver.AdmissibleIdeal.Basic
+public import TauCeti.RepresentationTheory.Quiver.AdmissibleIdeal.Radical.Basic
 public import TauCeti.RingTheory.Idempotents.Corner.Jacobson
 import TauCeti.RepresentationTheory.Quiver.PathAlgebra.Augmentation
 
@@ -61,12 +61,9 @@ theorem isLocalRing_corner_mk_vertexIdempotent_iff (h : IsAdmissibleIdeal I) (i 
       have hxπ : π x.val = 0 := by
         rw [quotientTrivialCoeff_eq_single_of_vertexIdempotent_mul h.le_arrowIdeal i
           (he.mul_corner_val x), hx₀, Pi.single_zero]
-      refine Ring.mem_jacobson_of_forall_isNilpotent_mul fun y ↦ ?_
-      obtain ⟨a, ha⟩ := Ideal.Quotient.mk_surjective (y * x.val)
-      rw [← ha]
-      apply h.isNilpotent_mk_of_mem_arrowIdeal
-      rw [← ker_trivialCoeff, RingHom.mem_ker, RingHom.coe_coe,
-        ← quotientTrivialCoeff_mk h.le_arrowIdeal, ha, map_mul, hxπ, mul_zero]
+      apply h.map_arrowIdeal_le_jacobson
+      rw [← ker_quotientTrivialCoeff h.le_arrowIdeal, RingHom.mem_ker]
+      exact hxπ
     exact f.toRingHom.domain_isLocalRing
 
 end TauCeti.IsAdmissibleIdeal

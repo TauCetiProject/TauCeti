@@ -31,20 +31,11 @@ theorem isBiserial_map_subtype_iff {P : Submodule R M} (W : Submodule R P) :
     (W.map P.subtype).IsBiserial ↔ W.IsBiserial := by
   let f := P.subtype
   have hf := P.subtype_injective
-  let e (U : Submodule R P) := orderIsoMapComapOfBijective (f.submoduleMap U)
-    ⟨LinearMap.submoduleMap_injective hf U, f.submoduleMap_surjective U⟩
-  have htotal (U : Submodule R P) :
-      Std.Total (α := Submodule R (U.map f)) (· ≤ ·) ↔
-        Std.Total (α := Submodule R U) (· ≤ ·) :=
-    ⟨fun _ ↦ (e U).toRelEmbedding.total, fun _ ↦ (e U).symm.toRelEmbedding.total⟩
-  have hatom (U : Submodule R P) : IsAtom (U.map f) ↔ IsAtom U := by
-    rw [← Set.isSimpleOrder_Iic_iff_isAtom, ← Set.isSimpleOrder_Iic_iff_isAtom]
-    exact ((U.map f).mapIic.symm.trans ((e U).symm.trans U.mapIic)).isSimpleOrder_iff
   have hinj := map_injective_of_injective hf
   have hoverlap (U V : Submodule R P) :
       (U.map f ⊓ V.map f = ⊥ ∨ IsAtom (U.map f ⊓ V.map f)) ↔
         (U ⊓ V = ⊥ ∨ IsAtom (U ⊓ V)) := by
-    rw [← map_inf f hf, hatom, ← map_bot f, hinj.eq_iff]
+    rw [← map_inf f hf, isAtom_map_subtype_iff, ← map_bot f, hinj.eq_iff]
   rw [isBiserial_iff, isBiserial_iff]
   constructor
   · rintro ⟨U, V, hU, hV, hsum, hinter⟩
@@ -52,11 +43,13 @@ theorem isBiserial_map_subtype_iff {P : Submodule R M} (W : Submodule R P) :
     obtain ⟨h₁, h₂⟩ := sup_le_iff.mp hle
     obtain ⟨U, rfl⟩ : ∃ L : Submodule R P, L.map f = U := ⟨_, map_comap_eq_of_le h₁⟩
     obtain ⟨V, rfl⟩ : ∃ L : Submodule R P, L.map f = V := ⟨_, map_comap_eq_of_le h₂⟩
-    exact ⟨U, V, (htotal _).mp hU, (htotal _).mp hV,
+    exact ⟨U, V, (submodule_le_total_map_subtype_iff U).mp hU,
+      (submodule_le_total_map_subtype_iff V).mp hV,
       hinj ((map_sup _ _ _).trans hsum), (hoverlap _ _).mp hinter⟩
   · rintro ⟨U, V, hU, hV, rfl, hinter⟩
-    exact ⟨U.map f, V.map f, (htotal _).mpr hU, (htotal _).mpr hV, (map_sup _ _ _).symm,
-      (hoverlap _ _).mpr hinter⟩
+    exact ⟨U.map f, V.map f, (submodule_le_total_map_subtype_iff U).mpr hU,
+      (submodule_le_total_map_subtype_iff V).mpr hV,
+      (map_sup _ _ _).symm, (hoverlap _ _).mpr hinter⟩
 
 /-- A submodule has a biserial decomposition precisely when its own top submodule does. -/
 @[simp]
@@ -69,7 +62,7 @@ variable {S N : Type*} [Semiring S] [AddCommMonoid N] [Module S N]
 
 /-- A semilinear map over a surjective scalar map preserves and reflects biserial
 decompositions if it is injective on the submodule being decomposed. -/
-theorem isBiserial_map_iff_of_injOn {f : M →ₛₗ[σ] N} {W : Submodule R M} (hf : Set.InjOn f W) :
+theorem isBiserial_map_iff_of_injOn {f : M →ₛₗ[σ] N} (W : Submodule R M) (hf : Set.InjOn f W) :
     (W.map f).IsBiserial ↔ W.IsBiserial := by
   let e := orderIsoMapComapOfBijective (f.submoduleMap W)
     ⟨LinearMap.submoduleMap_injective_of_injOn hf, f.submoduleMap_surjective W⟩

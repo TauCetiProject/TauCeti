@@ -67,3 +67,14 @@ theorem isBiserial_iff (h : IsMoritaEquivalent R A B) : IsBiserial A ↔ IsBiser
   exact h.isLeftBiserial_iff.and h.mulOpposite.isLeftBiserial_iff
 
 end IsMoritaEquivalent
+
+namespace TauCeti
+
+/-- Passing to the opposite ring interchanges the two projective tests for biseriality. -/
+@[simp]
+theorem isBiserial_mulOpposite_iff {R : Type*} [Ring R] :
+    IsBiserial Rᵐᵒᵖ ↔ IsBiserial R := by
+  rw [isBiserial_iff, isBiserial_iff, and_comm]
+  exact (IsMoritaEquivalent.of_algEquiv ℕ (AlgEquiv.opOp ℕ R)).isLeftBiserial_iff.symm.and Iff.rfl
+
+end TauCeti
