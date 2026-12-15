@@ -140,6 +140,17 @@ theorem isConj_permR_σ0_inv (Γ' : Subgroup PSL(2, ℤ)) (e : PSL(2, ℤ) ⧸ �
     IsConj (permR Γ' e) (modularTriple Γ' e).σ0⁻¹ :=
   isConj_iff.mpr ⟨permS Γ' e, by rw [permR_eq_permS_inv_mul_σ0_inv_mul_permS]; group⟩
 
+/-- `permR Γ' e` has the same full cycle type as `(modularTriple Γ' e).σ0`. -/
+theorem fullCycleType_permR (Γ' : Subgroup PSL(2, ℤ)) (e : PSL(2, ℤ) ⧸ Γ' ≃ Fin n) :
+    (permR Γ' e).fullCycleType = (modularTriple Γ' e).σ0.fullCycleType := by
+  rw [Perm.fullCycleType_eq_of_isConj (isConj_permR_σ0_inv Γ' e), Perm.fullCycleType_inv]
+
+/-- `permR Γ' e` has as many orbits as `(modularTriple Γ' e).σ0`. -/
+theorem orbitCount_permR (Γ' : Subgroup PSL(2, ℤ)) (e : PSL(2, ℤ) ⧸ Γ' ≃ Fin n) :
+    orbitCount (permR Γ' e) = orbitCount (modularTriple Γ' e).σ0 := by
+  rw [orbitCount_def, orbitCount_def, ← Perm.card_fullCycleType, ← Perm.card_fullCycleType,
+    fullCycleType_permR]
+
 /-- `permR Γ' e` has order dividing `3`. -/
 @[simp] theorem permR_pow_three (Γ' : Subgroup PSL(2, ℤ)) (e : PSL(2, ℤ) ⧸ Γ' ≃ Fin n) :
     permR Γ' e ^ 3 = 1 := by

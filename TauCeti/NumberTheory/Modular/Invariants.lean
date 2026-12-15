@@ -181,7 +181,7 @@ theorem ellipticThree_eq_count_fullCycleType :
 `permR Γ' e`, the permutation of `R = S T`, which is conjugate to the inverse of `σ0`. -/
 theorem ellipticThree_eq_card_permR : ellipticThree Γ' e = #{i | permR Γ' e i = i} := by
   rw [ellipticThree_eq_count_fullCycleType, ← Perm.count_one_fullCycleType_eq_card_filter,
-    Perm.fullCycleType_eq_of_isConj (isConj_permR_σ0_inv Γ' e), Perm.fullCycleType_inv]
+    fullCycleType_permR]
 
 /-! ### The width of a cusp -/
 
@@ -500,11 +500,7 @@ theorem eulerChar_modularTriple_eq_rightCoset :
         orbitCount (eR.permutationRepresentation (MulOpposite.op (T : PSL(2, ℤ)))) - n := by
   rw [eulerChar_eq_of_equivalent (equivalent_modularTriple Γ' e (Γ'.quotientEquivOp.trans eR)),
     eulerChar_def]
-  have hU : orbitCount (modularTriple Γ' (Γ'.quotientEquivOp.trans eR)).σ0 =
-      orbitCount (permR Γ' (Γ'.quotientEquivOp.trans eR)) := by
-    obtain ⟨c, hc⟩ := isConj_iff.mp (isConj_permR_σ0_inv Γ' (Γ'.quotientEquivOp.trans eR))
-    rw [← Perm.orbitCount_inv, ← hc, orbitCount_conj]
-  rw [hU, permR_quotientEquivOp_trans, modularTriple_σ1, modularTriple_σinf,
+  rw [← orbitCount_permR, permR_quotientEquivOp_trans, modularTriple_σ1, modularTriple_σinf,
     Equiv.permutationRepresentation_quotientEquivOp_trans_apply,
     Equiv.permutationRepresentation_quotientEquivOp_trans_apply, Perm.orbitCount_inv,
     Perm.orbitCount_inv, Perm.orbitCount_inv]
