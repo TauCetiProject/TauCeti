@@ -322,10 +322,11 @@ noncomputable def restrictPseudofunctor : LocallyDiscrete (D × D)ᵒᵖ ⥤ᵖ 
     (map := fun f ↦ restrictFunctor f.unop.1 f.unop.2)
     (mapId := fun R ↦ restrictFunctorIdIso R.unop.1 R.unop.2)
     (mapComp := fun f g fg hfg ↦ restrictFunctorCompIso' f g fg hfg)
-    (fun f g h fg gh fgh hfg hgh hfgh hfgh' n ↦
-      restrictFunctorCompIso'_associativity f g h fg gh fgh hfg hgh hfgh hfgh' n)
-    (fun f hf n ↦ restrictFunctorCompIso'_left_unitality f hf n)
-    (fun f hf n ↦ restrictFunctorCompIso'_right_unitality f hf n)
+    (fun f g h fg gh fgh hfg hgh hfgh n ↦
+      restrictFunctorCompIso'_associativity f g h fg gh fgh hfg hgh hfgh
+        (Category.comp_eq_of_comp_eq hfg hgh hfgh) n)
+    (fun f n ↦ restrictFunctorCompIso'_left_unitality f (Category.id_comp f) n)
+    (fun f n ↦ restrictFunctorCompIso'_right_unitality f (Category.comp_id f) n)
 
 @[simp]
 lemma restrictPseudofunctor_obj (R : LocallyDiscrete (D × D)ᵒᵖ) :
@@ -377,20 +378,24 @@ lemma restrictPseudofunctor_mapComp_hom_toNatTrans_app {R S T : LocallyDiscrete 
     (f : R ⟶ S) (g : S ⟶ T) (n : LooseHom R.as.unop.1 R.as.unop.2) :
     ((restrictPseudofunctor (D := D)).mapComp f g).hom.toNatTrans.app n =
       (restrictCompIso g.as.unop.1 f.as.unop.1 n g.as.unop.2 f.as.unop.2).hom := by
-  -- Reduce `restrictPseudofunctor` to `mkCatPseudofunctor` and `restrictCompIso'`.
   erw [LocallyDiscrete.mkCatPseudofunctor_mapComp_hom_toNatTrans_app,
     restrictFunctorCompIso'_hom_app]
-  exact restrictCompIso'_rfl_hom_eq _ _ n _ _
+  · exact restrictCompIso'_rfl_hom_eq _ _ n _ _
+  · intros; exact restrictFunctorCompIso'_associativity ..
+  · intros; exact restrictFunctorCompIso'_left_unitality ..
+  · intros; exact restrictFunctorCompIso'_right_unitality ..
 
 @[simp]
 lemma restrictPseudofunctor_mapComp_inv_toNatTrans_app {R S T : LocallyDiscrete (D × D)ᵒᵖ}
     (f : R ⟶ S) (g : S ⟶ T) (n : LooseHom R.as.unop.1 R.as.unop.2) :
     ((restrictPseudofunctor (D := D)).mapComp f g).inv.toNatTrans.app n =
       (restrictCompIso g.as.unop.1 f.as.unop.1 n g.as.unop.2 f.as.unop.2).inv := by
-  -- Reduce `restrictPseudofunctor` to `mkCatPseudofunctor` and `restrictCompIso'`.
   erw [LocallyDiscrete.mkCatPseudofunctor_mapComp_inv_toNatTrans_app,
     restrictFunctorCompIso'_inv_app]
-  exact restrictCompIso'_rfl_inv_eq _ _ n _ _
+  · exact restrictCompIso'_rfl_inv_eq _ _ n _ _
+  · intros; exact restrictFunctorCompIso'_associativity ..
+  · intros; exact restrictFunctorCompIso'_left_unitality ..
+  · intros; exact restrictFunctorCompIso'_right_unitality ..
 
 private lemma restrictPseudofunctor_mapId'_hom_toNatTrans_app {R : LocallyDiscrete (D × D)ᵒᵖ}
     (e : R ⟶ R) (he : e = 𝟙 R) (n : LooseHom R.as.unop.1 R.as.unop.2) :
@@ -689,10 +694,11 @@ noncomputable def extendPseudofunctor : LocallyDiscrete (D × D) ⥤ᵖ Cat.{x, 
     (map := fun f ↦ extendFunctor f.1 f.2)
     (mapId := fun R ↦ (extendFunctorIdIso R.1 R.2).symm)
     (mapComp := fun f g fg hfg ↦ extendFunctorCompIso' f g fg hfg)
-    (fun f g h fg gh fgh hfg hgh hfgh hfgh' m ↦
-      extendFunctorCompIso'_associativity f g h fg gh fgh hfg hgh hfgh hfgh' m)
-    (fun f hf m ↦ extendFunctorCompIso'_left_unitality f hf m)
-    (fun f hf m ↦ extendFunctorCompIso'_right_unitality f hf m)
+    (fun f g h fg gh fgh hfg hgh hfgh m ↦
+      extendFunctorCompIso'_associativity f g h fg gh fgh hfg hgh hfgh
+        (Category.comp_eq_of_comp_eq hfg hgh hfgh) m)
+    (fun f m ↦ extendFunctorCompIso'_left_unitality f (Category.id_comp f) m)
+    (fun f m ↦ extendFunctorCompIso'_right_unitality f (Category.comp_id f) m)
 
 @[simp]
 lemma extendPseudofunctor_obj (R : LocallyDiscrete (D × D)) :
@@ -751,20 +757,24 @@ lemma extendPseudofunctor_mapComp_hom_toNatTrans_app {R S T : LocallyDiscrete (D
     (f : R ⟶ S) (g : S ⟶ T) (m : LooseHom R.as.1 R.as.2) :
     ((extendPseudofunctor (D := D)).mapComp f g).hom.toNatTrans.app m =
       (extendCompIso f.as.1 g.as.1 m f.as.2 g.as.2).hom := by
-  -- Reduce `extendPseudofunctor` to `mkCatPseudofunctor` and `extendCompIso'`.
   erw [LocallyDiscrete.mkCatPseudofunctor_mapComp_hom_toNatTrans_app,
     extendFunctorCompIso'_hom_app]
-  exact extendCompIso'_rfl_hom_eq _ _ m _ _
+  · exact extendCompIso'_rfl_hom_eq _ _ m _ _
+  · intros; exact extendFunctorCompIso'_associativity ..
+  · intros; exact extendFunctorCompIso'_left_unitality ..
+  · intros; exact extendFunctorCompIso'_right_unitality ..
 
 @[simp]
 lemma extendPseudofunctor_mapComp_inv_toNatTrans_app {R S T : LocallyDiscrete (D × D)}
     (f : R ⟶ S) (g : S ⟶ T) (m : LooseHom R.as.1 R.as.2) :
     ((extendPseudofunctor (D := D)).mapComp f g).inv.toNatTrans.app m =
       (extendCompIso f.as.1 g.as.1 m f.as.2 g.as.2).inv := by
-  -- Reduce `extendPseudofunctor` to `mkCatPseudofunctor` and `extendCompIso'`.
   erw [LocallyDiscrete.mkCatPseudofunctor_mapComp_inv_toNatTrans_app,
     extendFunctorCompIso'_inv_app]
-  exact extendCompIso'_rfl_inv_eq _ _ m _ _
+  · exact extendCompIso'_rfl_inv_eq _ _ m _ _
+  · intros; exact extendFunctorCompIso'_associativity ..
+  · intros; exact extendFunctorCompIso'_left_unitality ..
+  · intros; exact extendFunctorCompIso'_right_unitality ..
 
 private lemma extendPseudofunctor_mapId'_hom_toNatTrans_app {R : LocallyDiscrete (D × D)}
     (e : R ⟶ R) (he : e = 𝟙 R) (m : LooseHom R.as.1 R.as.2) :
