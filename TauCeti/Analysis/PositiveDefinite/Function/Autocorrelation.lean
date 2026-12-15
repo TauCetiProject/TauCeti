@@ -24,6 +24,19 @@ public section
 open MeasureTheory Matrix
 open scoped ComplexOrder Convolution
 
+/-- The value of the autocorrelation `f ⋆ f(-·)` at a difference `a - b` is the integral of the
+product of the translates `f(· + a)` and `f(· + b)`. -/
+theorem TauCeti.convolution_comp_neg_sub_eq_integral
+    {G : Type*} [AddCommGroup G] [MeasurableSpace G] [MeasurableAdd G]
+    {μ : Measure G} [μ.IsAddRightInvariant] (f : G → ℝ) (a b : G) :
+    (f ⋆[ContinuousLinearMap.lsmul ℝ ℝ, μ] fun t ↦ f (-t)) (a - b) =
+      ∫ s, f (s + a) * f (s + b) ∂μ := by
+  rw [convolution_def, ← integral_add_right_eq_self _ a]
+  congr 1 with s
+  simp only [ContinuousLinearMap.lsmul_apply, smul_eq_mul]
+  congr 2
+  abel
+
 /-- The autocorrelation of a real square-integrable function is positive definite for any
 translation-invariant measure on an additive commutative group. -/
 theorem MeasureTheory.MemLp.isPositiveDefiniteSub_convolution_neg
