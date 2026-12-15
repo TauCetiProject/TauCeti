@@ -10,6 +10,8 @@ import Mathlib.MeasureTheory.Function.L2Space
 import TauCeti.Analysis.Bochner.CharFun.Basic
 import TauCeti.Analysis.Calculus.Taylor.Integral
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Sinc
+import TauCeti.MeasureTheory.Function.L1Space.Integrable
+import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
 import TauCeti.MeasureTheory.Measure.CharacteristicFunction.Modulus
 
 /-!
@@ -21,23 +23,23 @@ orders: if `charFun μ` is `C^(2k)` near `0`, then `μ` has a moment of order `2
 
 The second moment is controlled by the real part of the characteristic function: for `h ≠ 0`,
 `2 (μ(ℝ) - Re (charFun μ h)) / h² = ∫ x² sinc (h x / 2)² dμ`, and the integrand tends to `x²` as
-`h → 0`. Fatou's lemma bounds `∫ x² dμ` by the `liminf` of the left side along any sequence
-`h_n → 0` of nonzero reals (`TauCeti.lintegral_ofReal_sq_le_liminf_charFun`). Hence `μ` has a
-second moment exactly when `μ(ℝ) - Re (charFun μ t) = O(t²)` as `t → 0`
-(`TauCeti.memLp_two_iff_isBigO_sub_re_charFun`). If `charFun μ` is `C²` at `0`, this holds: the
-real part of `charFun μ` is maximal at `0`, so its first derivative vanishes there.
+`h → 0`. Fatou's lemma bounds `∫ x² dμ` by the `liminf` of the left side as `h → 0` with `h ≠ 0`
+(`TauCeti.lintegral_ofReal_sq_le_liminf_charFun`). Hence `μ` has a second moment exactly when
+`μ(ℝ) - Re (charFun μ t) = O(t²)` as `t → 0` (`TauCeti.memLp_two_iff_isBigO_sub_re_charFun`). If
+`charFun μ` is `C²` at `0`, this holds: the real part of `charFun μ` is maximal at `0`, so its
+first derivative vanishes there.
 
 For higher orders, if `μ` has a moment of order `2k`, the finite measure `x ^ (2k) • μ` has the
 characteristic function `(-1) ^ k (charFun μ)^(2k)` (`MeasureTheory.iteratedDeriv_charFun`), which
 is `C²` at `0` when `charFun μ` is `C^(2k+2)` there. Its second moment is the moment of order
-`2k + 2` of `μ`, and induction on `k` gives `TauCeti.memLp_of_contDiffAt_charFun`.
+`2k + 2` of `μ`, and induction on `k` gives `ContDiffAt.memLp_charFun`.
 
 ## Main statements
 
 * `TauCeti.lintegral_ofReal_sq_le_liminf_charFun`: Fatou's bound for the second moment.
 * `TauCeti.memLp_two_iff_isBigO_sub_re_charFun`: `μ` has a second moment if and only if
   `μ(ℝ) - Re (charFun μ t) = O(t²)` as `t → 0`.
-* `TauCeti.memLp_of_contDiffAt_charFun`: if `charFun μ` is `C^(2k)` at `0`, then `μ` has a
+* `ContDiffAt.memLp_charFun`: if `charFun μ` is `C^(2k)` at `0`, then `μ` has a
   moment of order `2k`.
 
 ## References
@@ -56,37 +58,34 @@ namespace TauCeti
 
 variable {μ : Measure ℝ} [IsFiniteMeasure μ]
 
-/-- **Fatou's bound for the second moment.** For a finite measure `μ` on `ℝ` and nonzero reals
-`u n → 0`, the second moment of `μ` is at most the `liminf` of
-`2 (μ(ℝ) - Re (charFun μ (u n))) / (u n)²`. -/
-theorem lintegral_ofReal_sq_le_liminf_charFun {u : ℕ → ℝ} (hu : Tendsto u atTop (𝓝 0))
-    (hu0 : ∀ n, u n ≠ 0) :
+/-- **Fatou's bound for the second moment.** For a finite measure `μ` on `ℝ`, the second moment
+of `μ` is at most the `liminf` of `2 (μ(ℝ) - Re (charFun μ t)) / t²` as `t → 0` with `t ≠ 0`. -/
+theorem lintegral_ofReal_sq_le_liminf_charFun :
     ∫⁻ x, ENNReal.ofReal (x ^ 2) ∂μ ≤
-      liminf (fun n ↦ ENNReal.ofReal (2 * (μ.real univ - (charFun μ (u n)).re) / u n ^ 2))
-        atTop := by
-  -- `2 (1 - cos (h x)) / h² = x² sinc (h x / 2)²`, which tends to `x²` as `h → 0`.
-  let F : ℕ → ℝ → ℝ≥0∞ := fun n x ↦ ENNReal.ofReal (x ^ 2 * Real.sinc (u n * x / 2) ^ 2)
-  have hlim (x : ℝ) : Tendsto (fun n ↦ F n x) atTop (𝓝 (ENNReal.ofReal (x ^ 2))) := by
-    have hc : Continuous fun h : ℝ ↦ x ^ 2 * Real.sinc (h * x / 2) ^ 2 := by
+      liminf (fun t ↦ ENNReal.ofReal (2 * (μ.real univ - (charFun μ t).re) / t ^ 2)) (𝓝[≠] 0) := by
+  -- `2 (1 - cos (t x)) / t² = x² sinc (t x / 2)²`, which tends to `x²` as `t → 0`.
+  let F : ℝ → ℝ → ℝ≥0∞ := fun t x ↦ ENNReal.ofReal (x ^ 2 * Real.sinc (t * x / 2) ^ 2)
+  have hlim (x : ℝ) : Tendsto (fun t ↦ F t x) (𝓝[≠] 0) (𝓝 (ENNReal.ofReal (x ^ 2))) := by
+    have hc : Continuous fun t : ℝ ↦ x ^ 2 * Real.sinc (t * x / 2) ^ 2 := by
       fun_prop (disch := exact Real.continuous_sinc)
-    simpa using ENNReal.tendsto_ofReal ((hc.tendsto 0).comp hu)
-  have hF (n : ℕ) : ∫⁻ x, F n x ∂μ =
-      ENNReal.ofReal (2 * (μ.real univ - (charFun μ (u n)).re) / u n ^ 2) := by
-    have heq (x : ℝ) : x ^ 2 * Real.sinc (u n * x / 2) ^ 2 =
-        2 / u n ^ 2 * (1 - Real.cos (u n * x)) := by
+    simpa using ENNReal.tendsto_ofReal ((hc.tendsto 0).mono_left nhdsWithin_le_nhds)
+  have hF : ∀ᶠ t in 𝓝[≠] 0, ∫⁻ x, F t x ∂μ =
+      ENNReal.ofReal (2 * (μ.real univ - (charFun μ t).re) / t ^ 2) := by
+    filter_upwards [self_mem_nhdsWithin] with t (ht : t ≠ 0)
+    have heq (x : ℝ) : x ^ 2 * Real.sinc (t * x / 2) ^ 2 = 2 / t ^ 2 * (1 - Real.cos (t * x)) := by
       rw [Real.one_sub_cos_eq_sq_div_two_mul_sinc_sq]
-      field_simp [hu0 n]
+      field_simp [ht]
     simp_rw [F, heq]
     rw [← ofReal_integral_eq_lintegral_ofReal ((integrable_one_sub_cos_mul _).const_mul _)
         (ae_of_all _ fun x ↦ mul_nonneg (by positivity) (sub_nonneg.2 (Real.cos_le_one _))),
       integral_const_mul, integral_sub (integrable_const _) (integrable_cos_mul _),
       integral_cos_mul_eq_re_charFun, integral_const, smul_eq_mul, mul_one]
     ring_nf
-  calc ∫⁻ x, ENNReal.ofReal (x ^ 2) ∂μ = ∫⁻ x, liminf (fun n ↦ F n x) atTop ∂μ :=
+  calc ∫⁻ x, ENNReal.ofReal (x ^ 2) ∂μ = ∫⁻ x, liminf (fun t ↦ F t x) (𝓝[≠] 0) ∂μ :=
         lintegral_congr fun x ↦ (hlim x).liminf_eq.symm
-    _ ≤ liminf (fun n ↦ ∫⁻ x, F n x ∂μ) atTop := lintegral_liminf_le fun n ↦ by
+    _ ≤ liminf (fun t ↦ ∫⁻ x, F t x ∂μ) (𝓝[≠] 0) := lintegral_liminf_le fun t ↦ by
         fun_prop (disch := exact Real.continuous_sinc.measurable)
-    _ = _ := by simp_rw [hF]
+    _ = _ := liminf_congr hF
 
 /-- A finite measure `μ` on `ℝ` has a second moment if and only if
 `μ(ℝ) - Re (charFun μ t) = O(t²)` as `t → 0`. -/
@@ -111,21 +110,19 @@ theorem memLp_two_iff_isBigO_sub_re_charFun :
       _ = _ := by rw [integral_const_mul]; ring
   · intro h
     obtain ⟨c, hc⟩ := h.bound
-    let u : ℕ → ℝ := fun n ↦ 1 / ((n : ℝ) + 1)
-    have hu0 (n : ℕ) : u n ≠ 0 := by positivity
     have hle : ∫⁻ x, ENNReal.ofReal (x ^ 2) ∂μ ≤ ENNReal.ofReal (2 * c) := by
-      refine (lintegral_ofReal_sq_le_liminf_charFun tendsto_one_div_add_atTop_nhds_zero_nat
-        hu0).trans (liminf_le_of_frequently_le' ?_)
-      refine ((tendsto_one_div_add_atTop_nhds_zero_nat.eventually hc).mono fun n hn ↦ ?_).frequently
-      rw [Real.norm_eq_abs, Real.norm_eq_abs, abs_of_nonneg (sq_nonneg (u n))] at hn
+      refine lintegral_ofReal_sq_le_liminf_charFun.trans (liminf_le_of_frequently_le' ?_)
+      refine Eventually.frequently ?_
+      filter_upwards [eventually_nhdsWithin_of_eventually_nhds hc, self_mem_nhdsWithin]
+        with t ht (ht0 : t ≠ 0)
+      rw [Real.norm_eq_abs, Real.norm_eq_abs, abs_of_nonneg (sq_nonneg t)] at ht
       refine ENNReal.ofReal_le_ofReal ((div_le_iff₀ (by positivity)).2 ?_)
-      nlinarith [le_abs_self (μ.real univ - (charFun μ (u n)).re)]
-    refine (memLp_two_iff_integrable_sq aestronglyMeasurable_id).2 ⟨by fun_prop, ?_⟩
-    exact (hasFiniteIntegral_iff_ofReal (ae_of_all _ fun x ↦ sq_nonneg x)).2
-      (hle.trans_lt ENNReal.ofReal_lt_top)
+      nlinarith [le_abs_self (μ.real univ - (charFun μ t).re)]
+    exact aemeasurable_id.memLp_two_iff_lintegral_ofReal_sq_ne_top.2
+      (hle.trans_lt ENNReal.ofReal_lt_top).ne
 
 /-- A finite measure on `ℝ` whose characteristic function is `C²` at `0` has a second moment. -/
-private theorem memLp_two_of_contDiffAt_charFun (h : ContDiffAt ℝ 2 (charFun μ) 0) :
+private theorem _root_.ContDiffAt.memLp_two_charFun (h : ContDiffAt ℝ 2 (charFun μ) 0) :
     MemLp id 2 μ := by
   let g : ℝ → ℝ := fun t ↦ (charFun μ t).re
   have hg : ContDiffAt ℝ 2 g 0 := reCLM.contDiff.contDiffAt.comp 0 h
@@ -145,7 +142,7 @@ private theorem memLp_two_of_contDiffAt_charFun (h : ContDiffAt ℝ 2 (charFun �
 /-- **Even moments from the smoothness of the characteristic function.** If the characteristic
 function of a finite measure `μ` on `ℝ` is `C^(2k)` at `0`, then `μ` has a moment of order
 `2k`. -/
-theorem memLp_of_contDiffAt_charFun {k : ℕ} (h : ContDiffAt ℝ (2 * k : ℕ) (charFun μ) 0) :
+theorem _root_.ContDiffAt.memLp_charFun {k : ℕ} (h : ContDiffAt ℝ (2 * k : ℕ) (charFun μ) 0) :
     MemLp id (2 * k : ℕ) μ := by
   induction k with
   | zero => simpa using memLp_zero_iff.2 ⟨aestronglyMeasurable_id (μ := μ), measure_lt_top _ _⟩
@@ -160,26 +157,21 @@ theorem memLp_of_contDiffAt_charFun {k : ℕ} (h : ContDiffAt ℝ (2 * k : ℕ) 
     -- Its characteristic function is `(-1) ^ k` times the `2k`-th derivative of `charFun μ`.
     have hν (t : ℝ) : charFun ν t = (-1) ^ k * iteratedDeriv (2 * k) (charFun μ) t := by
       rw [iteratedDeriv_charFun hk, charFun_apply_real,
-        integral_withDensity_eq_integral_toReal_smul (by fun_prop)
-          (ae_of_all _ fun _ ↦ ENNReal.ofReal_lt_top), pow_mul, I_sq, ← mul_assoc, ← mul_pow]
-      simp [ENNReal.toReal_ofReal (hev _), Complex.real_smul]
+        TauCeti.MeasureTheory.integral_withDensity_ofReal (by fun_prop) (ae_of_all _ hev),
+        pow_mul, I_sq, ← mul_assoc, ← mul_pow]
+      simp [Complex.real_smul]
     have hD : ContDiffAt ℝ 2 (iteratedDeriv (2 * k) (charFun μ)) 0 := by
       rw [iteratedDeriv_eq_equiv_comp]
       exact (LinearIsometryEquiv.contDiff _).contDiffAt.comp 0
         (h.iteratedFDeriv_right (by exact_mod_cast (by omega)))
-    have hν2 : MemLp id 2 ν := memLp_two_of_contDiffAt_charFun <| by
+    have hν2 : MemLp id 2 ν := ContDiffAt.memLp_two_charFun <| by
       rw [funext hν]
       exact contDiffAt_const.mul hD
     -- The second moment of `ν` is the moment of order `2k + 2` of `μ`.
-    have hfin : ∫⁻ x, ENNReal.ofReal (x ^ (2 * (k + 1))) ∂μ < ∞ := by
-      have h2 := ((memLp_two_iff_integrable_sq aestronglyMeasurable_id).1 hν2).hasFiniteIntegral
-      simp only [id] at h2
-      rw [hasFiniteIntegral_iff_ofReal (ae_of_all _ fun x ↦ sq_nonneg x),
-        lintegral_withDensity_eq_lintegral_mul _ (by fun_prop) (by fun_prop)] at h2
-      simpa [← ENNReal.ofReal_mul (hev _), ← pow_add, mul_add] using h2
-    have hpow : Integrable (fun x : ℝ ↦ x ^ (2 * (k + 1))) μ :=
-      ⟨by fun_prop, (hasFiniteIntegral_iff_ofReal
-        (ae_of_all _ fun x ↦ (even_two_mul (k + 1)).pow_nonneg x)).2 hfin⟩
+    have hpow : Integrable (fun x : ℝ ↦ x ^ (2 * (k + 1))) μ := by
+      simpa [smul_eq_mul, ← pow_add, mul_add] using
+        (TauCeti.MeasureTheory.integrable_withDensity_ofReal_iff (by fun_prop)
+          (ae_of_all _ hev)).1 hν2.integrable_sq
     rw [← integrable_norm_rpow_iff aestronglyMeasurable_id (Nat.cast_ne_zero.2 (by omega))
       (ENNReal.natCast_ne_top _)]
     simpa only [id, ENNReal.toReal_natCast, Real.rpow_natCast, Real.norm_eq_abs,
