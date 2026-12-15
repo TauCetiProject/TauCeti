@@ -39,14 +39,15 @@ case `klDiv_eq_zero_iff` then give the result.
 * `TauCeti.Probability.vonMisesFisherMeasure_eq_tilted`: the von Mises--Fisher law is the tilt of
   `σ` by `-κ (1 - ⟪m, x⟫)`.
 * `TauCeti.Probability.klDiv_uniformSphereMeasure_eq_klDiv_vonMisesFisherMeasure_add`: the
-  Pythagorean identity `klDiv P σ = klDiv P vMF + klDiv vMF σ` under the mean constraint.
+  Pythagorean identity `klDiv P σ = klDiv P vMF + klDiv vMF σ` for `P` with the mean of `vMF`.
 * `TauCeti.Probability.klDiv_vonMisesFisherMeasure_le`: the maximum entropy property, with its
   equality case.
 
 ## References
 
-* A. Banerjee, I. S. Dhillon, J. Ghosh and S. Sra, *Clustering on the unit hypersphere using
-  von Mises–Fisher distributions*, J. Mach. Learn. Res. 6 (2005), 1345–1382, §2.1.
+* A. Banerjee, I. S. Dhillon, J. Ghosh and S. Sra, *Clustering on the unit hypersphere
+  using von Mises–Fisher distributions*, J. Mach. Learn. Res. 6 (2005), 1345–1382, §2.1, §2.2 and
+  Appendix A.1, https://www.jmlr.org/papers/volume6/banerjee05a/banerjee05a.pdf.
 -/
 
 public section
@@ -149,14 +150,12 @@ theorem klDiv_vonMisesFisherNaturalMeasure_ne_top (η : E) :
   exact klDiv_tilted_left_ne_top
     (hc.integrable_of_hasCompactSupport (HasCompactSupport.of_compactSpace _))
 
-/-- **Pythagorean identity.** Let `κ ≥ 0` and let `P` be a probability law on the unit sphere of
-a space of dimension `d ≥ 2` with mean `A_d(κ) • m`. Then
-`klDiv P σ = klDiv P vMF + klDiv vMF σ`, where `σ` is the uniform sphere law and `vMF` is the von
-Mises--Fisher law of direction `m` and concentration `κ`. -/
-theorem klDiv_uniformSphereMeasure_eq_klDiv_vonMisesFisherMeasure_add
-    (hd : 2 ≤ Module.finrank ℝ E) (m : sphere (0 : E) 1) {κ : ℝ} (hκ : 0 ≤ κ)
-    (P : Measure (sphere (0 : E) 1)) [IsProbabilityMeasure P]
-    (hP : ∫ x, (x : E) ∂P = vmfMeanResultantLength (Module.finrank ℝ E) κ • (m : E)) :
+/-- **Pythagorean identity.** Let `κ ≥ 0` and let `P` be a probability law on the unit sphere
+with the same mean as the von Mises--Fisher law `vMF` of direction `m` and concentration `κ`. Then
+`klDiv P σ = klDiv P vMF + klDiv vMF σ`, where `σ` is the uniform sphere law. -/
+theorem klDiv_uniformSphereMeasure_eq_klDiv_vonMisesFisherMeasure_add (m : sphere (0 : E) 1)
+    {κ : ℝ} (hκ : 0 ≤ κ) (P : Measure (sphere (0 : E) 1)) [IsProbabilityMeasure P]
+    (hP : ∫ x, (x : E) ∂P = ∫ x, (x : E) ∂vonMisesFisherMeasure m κ) :
     klDiv P (uniformSphereMeasure E) =
       klDiv P (vonMisesFisherMeasure m κ) +
         klDiv (vonMisesFisherMeasure m κ) (uniformSphereMeasure E) := by
@@ -173,39 +172,35 @@ theorem klDiv_uniformSphereMeasure_eq_klDiv_vonMisesFisherMeasure_add
   rw [← vonMisesFisherMeasure_eq_tilted m hκ, lintegral_ofReal_mul_one_sub_inner _ m κ,
     hP] at hPσ
   rw [← vonMisesFisherMeasure_eq_tilted m hκ, klDiv_self, zero_add,
-    lintegral_ofReal_mul_one_sub_inner _ m κ,
-    integral_coe_vonMisesFisherMeasure_eq_vmfMeanResultantLength_smul hd m hκ] at hVσ
+    lintegral_ofReal_mul_one_sub_inner _ m κ] at hVσ
   rw [hVσ, ← add_assoc, add_comm (klDiv P _), add_assoc] at hPσ
   exact ((ENNReal.add_right_inj ENNReal.ofReal_ne_top).1 hPσ).symm
 
 /-- **Maximum entropy, inequality.** Let `κ ≥ 0` and let `P` be a probability law on the unit
-sphere of a space of dimension `d ≥ 2` with mean `A_d(κ) • m`. Then the von Mises--Fisher law of
-direction `m` and concentration `κ` has relative entropy with respect to the uniform sphere law
-at most that of `P`. -/
-theorem klDiv_vonMisesFisherMeasure_le_klDiv (hd : 2 ≤ Module.finrank ℝ E)
-    (m : sphere (0 : E) 1) {κ : ℝ} (hκ : 0 ≤ κ) (P : Measure (sphere (0 : E) 1))
-    [IsProbabilityMeasure P]
-    (hP : ∫ x, (x : E) ∂P = vmfMeanResultantLength (Module.finrank ℝ E) κ • (m : E)) :
+sphere with the same mean as the von Mises--Fisher law of direction `m` and concentration `κ`.
+Then this law has relative entropy with respect to the uniform sphere law at most that of `P`. -/
+theorem klDiv_vonMisesFisherMeasure_le_klDiv (m : sphere (0 : E) 1) {κ : ℝ} (hκ : 0 ≤ κ)
+    (P : Measure (sphere (0 : E) 1)) [IsProbabilityMeasure P]
+    (hP : ∫ x, (x : E) ∂P = ∫ x, (x : E) ∂vonMisesFisherMeasure m κ) :
     klDiv (vonMisesFisherMeasure m κ) (uniformSphereMeasure E) ≤
       klDiv P (uniformSphereMeasure E) := by
-  rw [klDiv_uniformSphereMeasure_eq_klDiv_vonMisesFisherMeasure_add hd m hκ P hP]
+  rw [klDiv_uniformSphereMeasure_eq_klDiv_vonMisesFisherMeasure_add m hκ P hP]
   exact le_add_self
 
 /-- **Maximum entropy, equality case.** Let `κ ≥ 0` and let `P` be a probability law on the unit
-sphere of a space of dimension `d ≥ 2` with mean `A_d(κ) • m`. Then `P` has the same relative
-entropy with respect to the uniform sphere law as the von Mises--Fisher law of direction `m` and
-concentration `κ` if and only if `P` is this law. -/
-theorem klDiv_eq_klDiv_vonMisesFisherMeasure_iff (hd : 2 ≤ Module.finrank ℝ E)
-    (m : sphere (0 : E) 1) {κ : ℝ} (hκ : 0 ≤ κ) (P : Measure (sphere (0 : E) 1))
-    [IsProbabilityMeasure P]
-    (hP : ∫ x, (x : E) ∂P = vmfMeanResultantLength (Module.finrank ℝ E) κ • (m : E)) :
+sphere with the same mean as the von Mises--Fisher law of direction `m` and concentration `κ`.
+Then `P` has the same relative entropy with respect to the uniform sphere law as this law if and
+only if `P` is this law. -/
+theorem klDiv_eq_klDiv_vonMisesFisherMeasure_iff (m : sphere (0 : E) 1) {κ : ℝ} (hκ : 0 ≤ κ)
+    (P : Measure (sphere (0 : E) 1)) [IsProbabilityMeasure P]
+    (hP : ∫ x, (x : E) ∂P = ∫ x, (x : E) ∂vonMisesFisherMeasure m κ) :
     klDiv P (uniformSphereMeasure E) =
         klDiv (vonMisesFisherMeasure m κ) (uniformSphereMeasure E) ↔
       P = vonMisesFisherMeasure m κ := by
   have hne : klDiv (vonMisesFisherMeasure m κ) (uniformSphereMeasure E) ≠ ∞ := by
     rw [vonMisesFisherMeasure_of_nonneg m hκ]
     exact klDiv_vonMisesFisherNaturalMeasure_ne_top _
-  rw [klDiv_uniformSphereMeasure_eq_klDiv_vonMisesFisherMeasure_add hd m hκ P hP,
+  rw [klDiv_uniformSphereMeasure_eq_klDiv_vonMisesFisherMeasure_add m hκ P hP,
     ← klDiv_eq_zero_iff]
   conv_lhs => rhs; rw [← zero_add (klDiv (vonMisesFisherMeasure m κ) _)]
   exact ENNReal.add_left_inj hne
@@ -221,11 +216,17 @@ theorem klDiv_vonMisesFisherMeasure_le (hd : 2 ≤ Module.finrank ℝ E) (m : sp
         klDiv P (uniformSphereMeasure E) ∧
       (klDiv P (uniformSphereMeasure E) =
           klDiv (vonMisesFisherMeasure m κ) (uniformSphereMeasure E) ↔
-        P = vonMisesFisherMeasure m κ) :=
-  ⟨klDiv_vonMisesFisherMeasure_le_klDiv hd m hκ P hP,
-    klDiv_eq_klDiv_vonMisesFisherMeasure_iff hd m hκ P hP⟩
+        P = vonMisesFisherMeasure m κ) := by
+  rw [← integral_coe_vonMisesFisherMeasure_eq_vmfMeanResultantLength_smul hd m hκ] at hP
+  exact ⟨klDiv_vonMisesFisherMeasure_le_klDiv m hκ P hP,
+    klDiv_eq_klDiv_vonMisesFisherMeasure_iff m hκ P hP⟩
 
-/-- At zero concentration the mean resultant length of the circle is zero. -/
-example : vmfMeanResultantLength 2 0 = 0 := vmfMeanResultantLength_zero 2
+/-- At zero concentration, a centred probability law on the sphere has zero relative entropy with
+respect to the uniform law only if it is the uniform law. -/
+example (hd : 2 ≤ Module.finrank ℝ E) (m : sphere (0 : E) 1) (P : Measure (sphere (0 : E) 1))
+    [IsProbabilityMeasure P] (hP : ∫ x, (x : E) ∂P = 0) :
+    klDiv P (uniformSphereMeasure E) = 0 ↔ P = uniformSphereMeasure E := by
+  have h := (klDiv_vonMisesFisherMeasure_le hd m le_rfl P (by simp [hP])).2
+  simpa [klDiv_self] using h
 
 end TauCeti.Probability
