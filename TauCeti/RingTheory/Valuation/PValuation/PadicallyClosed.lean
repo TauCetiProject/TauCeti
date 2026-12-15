@@ -63,12 +63,6 @@ structure IsPadicallyClosed : Prop where
     [Algebra.IsAlgebraic K L] (W : ValuationSubring L) :
     W.comap (algebraMap K L) = V → IsPValuation p d W → Function.Surjective (algebraMap K L)
 
-/-- The defining conditions of a p-adically closed valuation subring. -/
-theorem isPadicallyClosed_iff : IsPadicallyClosed p d V ↔ IsPValuation p d V ∧
-    ∀ (L : Type u) [Field L] [Algebra K L] [Algebra.IsAlgebraic K L] (W : ValuationSubring L),
-      W.comap (algebraMap K L) = V → IsPValuation p d W → Function.Surjective (algebraMap K L) :=
-  ⟨fun h ↦ ⟨h.isPValuation, h.algebraMap_surjective_of_comap_eq⟩, fun ⟨h₁, h₂⟩ ↦ ⟨h₁, h₂⟩⟩
-
 /-- **Finite extensions of henselian discretely p-valued fields are p-adically closed.** Let `V₀`
 be a p-valuation of p-rank `d` on `K₀` whose ring is henselian with every ideal principal, and let
 `V` prolong `V₀` to a finite extension `K / K₀`. Then `V` is p-adically closed of p-rank
@@ -95,7 +89,6 @@ theorem IsPadicallyClosed.of_comap_eq {K₀ : Type*} [Field K₀] [Algebra K₀ 
   have hpos : 0 < d * finrank K₀ K := Nat.mul_pos h.rank_pos finrank_pos
   have hM : finrank K M = 1 :=
     le_antisymm ((mul_le_iff_le_one_right hpos).mp hle) finrank_pos
-  rw [IntermediateField.finrank_eq_one_iff] at hM
-  exact IntermediateField.mem_bot.mp (hM ▸ IntermediateField.mem_adjoin_simple_self K x)
+  exact IntermediateField.mem_bot.mp (IntermediateField.finrank_adjoin_simple_eq_one_iff.mp hM)
 
 end TauCeti
