@@ -491,11 +491,15 @@ theorem isLocallyDiscrete_iff_full_unit :
   constructor
   · intro _
     refine full_unit_iff.mpr ⟨fun {a b f g} α => ?_, fun {a b f} α => ?_⟩
+    -- By `homCategory`, a 2-cell `⟨g⟩ ⟶ ⟨f⟩` of `TightBicat D` is by definition a cell
+    -- `Cell (looseId a) (looseId b) f g`, so `α` is such a 2-cell.
     · let f' : TightBicat.mk a ⟶ TightBicat.mk b := ⟨f⟩
       let g' : TightBicat.mk a ⟶ TightBicat.mk b := ⟨g⟩
-      exact congrArg Hom.hom (IsDiscrete.eq_of_hom (show g' ⟶ f' from α)).symm
+      let α' : g' ⟶ f' := α
+      exact congrArg Hom.hom (IsDiscrete.eq_of_hom α').symm
     · let f' : TightBicat.mk a ⟶ TightBicat.mk b := ⟨f⟩
-      exact @Subsingleton.elim (f' ⟶ f') _ α (𝟙 f')
+      let α' : f' ⟶ f' := α
+      exact (Subsingleton.elim α' (𝟙 f')).trans (id₂_def f')
   · intro _ a b
     exact { eq_of_hom := fun α => hom_ext (eq_of_cell_looseId α).symm
             subsingleton := fun _ _ => subsingleton_cell_looseId }
