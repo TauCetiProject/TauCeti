@@ -62,64 +62,32 @@ surjective. This includes models of the zero image. -/
 theorem SubmoduleModel.restrictCentralizer_surjective {P : GradedPair S d} (M : P.ImageModel) :
     Function.Surjective M.restrictCentralizer := by
   intro L
-  let F := M.equiv.conj (L : Module.End ℂ M.space.Carrier)
+  let E := M.equiv.conjAlgEquiv ℂ
+  let F := E L.val
   have hF (v : M.space.Carrier) : F (M.equiv v) = M.equiv (L.val v) := by
-    simp [F]
+    simp [F, E, LinearEquiv.conjAlgEquiv_apply]
   have hgrade (a : ℤ) (v : LinearMap.range P.operator) (hv : (v : S.Carrier) ∈ S.grade a) :
       (F v : S.Carrier) ∈ S.grade (a - d.step) := by
     obtain ⟨w, rfl⟩ := M.equiv.surjective v
     rw [hF, M.coe_equiv_apply, M.embed_mem_grade_iff, sub_eq_add_neg]
     rw [M.coe_equiv_apply, M.embed_mem_grade_iff] at hv
     exact (isHomogeneous_of_mem_centralizer L.property).map_mem hv
+  have hE : E M.pair.operator = P.operator.restrict M.operator_mem := by
+    apply LinearMap.ext
+    intro v
+    simp [E, LinearEquiv.conjAlgEquiv_apply]
   have hcomm (v : LinearMap.range P.operator) :
       F (P.operator.rangeRestrict v) = P.operator.rangeRestrict (F v) := by
-    obtain ⟨w, rfl⟩ := M.equiv.surjective v
-    simp only [← ImageModel.equiv_operator, hF, apply_operator_of_mem_centralizer L.property]
+    have h := (commute_of_mem_centralizer L.property).map E
+    rw [hE, LinearMap.restrict_eq_domRestrict_codRestrict
+      (LinearMap.mem_range_self P.operator)] at h
+    simpa only [mul_apply_eq_comp, LinearMap.domRestrict_apply] using
+      LinearMap.congr_fun h.eq v
   obtain ⟨T, hT, he⟩ := P.exists_mem_centralizer_extension F hgrade hcomm
   refine ⟨⟨T, hT⟩, (M.restrictCentralizer_eq_iff _ _).2 fun v ↦ ?_⟩
   simpa only [hF, M.coe_equiv_apply] using (he (M.equiv v)).symm
 
 variable (P : GradedPair S d)
-
-/-- Restrict the same ambient opposite operator successively to the images of the powers
-of the operator of `P`, starting with the identity restriction at power zero. -/
-def restrictCentralizerIterated :
-    (k : ℕ) → P.centralizer →ₗ[ℂ] (P.iteratedImage k).pair.centralizer
-  | 0 => LinearMap.id
-  | k + 1 => (P.iteratedImage k).pair.imageModel.restrictCentralizer ∘ₗ
-      restrictCentralizerIterated k
-
-@[simp]
-theorem restrictCentralizerIterated_zero :
-    P.restrictCentralizerIterated 0 = LinearMap.id := by
-  rw [restrictCentralizerIterated]
-
-/-- Restriction at the next power factors through the current image. -/
-@[simp]
-theorem restrictCentralizerIterated_succ (k : ℕ) :
-    P.restrictCentralizerIterated (k + 1) =
-      (P.iteratedImage k).pair.imageModel.restrictCentralizer ∘ₗ
-        P.restrictCentralizerIterated k :=
-  (rfl)
-
-/-- The embedding onto the range of the `k`-th power intertwines the iterated restriction
-with the original opposite operator. -/
-@[simp]
-theorem embed_restrictCentralizerIterated_apply (k : ℕ) (L : P.centralizer)
-    (v : (P.iteratedImage k).space.Carrier) :
-    (P.iteratedImage k).embed ((P.restrictCentralizerIterated k L).val v) =
-      L.val ((P.iteratedImage k).embed v) := by
-  induction k with
-  | zero =>
-    rw [restrictCentralizerIterated_zero, iteratedImage_zero_embed]
-    rfl
-  | succ k ih =>
-    -- The successor model uses the composite embedding on the very same carrier
-    -- as the image model of the previous pair.
-    let M := P.iteratedImage k
-    rw [restrictCentralizerIterated_succ, iteratedImage_succ_embed]
-    exact (congrArg M.embed (M.pair.imageModel.embed_restrictCentralizer_apply
-      (P.restrictCentralizerIterated k L) v)).trans (ih (M.pair.imageModel.embed v))
 
 /-- Every commuting opposite operator on the `k`-th iterated image is the restriction of
 one on the ambient space. -/
@@ -128,9 +96,16 @@ theorem restrictCentralizerIterated_surjective (k : ℕ) :
   induction k with
   | zero =>
     rw [restrictCentralizerIterated_zero]
+    -- The codomain still names the zeroth image, so the identity coercion cannot match.
+    change Function.Surjective (LinearMap.id : P.centralizer →ₗ[ℂ] P.centralizer)
+    rw [LinearMap.id_coe]
     exact Function.surjective_id
   | succ k ih =>
     rw [restrictCentralizerIterated_succ]
+    -- Use the image model as codomain to match the coercion of the composite.
+    change Function.Surjective ((P.iteratedImage k).pair.imageModel.restrictCentralizer ∘ₗ
+      P.restrictCentralizerIterated k)
+    rw [LinearMap.coe_comp]
     exact (P.iteratedImage k).pair.imageModel.restrictCentralizer_surjective.comp ih
 
 end TauCeti.GradedPair

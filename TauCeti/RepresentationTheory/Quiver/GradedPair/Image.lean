@@ -167,6 +167,20 @@ theorem embed_equiv_symm_apply (M : P.SubmoduleModel W) (w : W) :
     M.embed (M.equiv.symm w) = w := by
   rw [← coe_equiv_apply, LinearEquiv.apply_symm_apply]
 
+/-- The ambient operator preserves the submodule represented by a model. -/
+theorem operator_mem (M : P.SubmoduleModel W) (w : S.Carrier) (hw : w ∈ W) :
+    P.operator w ∈ W := by
+  rw [← M.range_embed, ← SetLike.mem_coe, LinearMap.coe_range] at hw ⊢
+  exact Function.Semiconj.mapsTo_range (f := M.embed) (fa := M.pair.operator) M.embed_operator hw
+
+/-- The equivalence onto the submodule intertwines the model operator with the restriction
+of the ambient operator. -/
+@[simp]
+theorem equiv_operator (M : P.SubmoduleModel W) (v : M.space.Carrier) :
+    M.equiv (M.pair.operator v) = P.operator.restrict M.operator_mem (M.equiv v) := by
+  apply Subtype.ext
+  simp
+
 /-- A model maps each of its grades onto the corresponding grade of its submodule. -/
 theorem map_grade (M : P.SubmoduleModel W) (a : ℤ) :
     (M.space.grade a).map M.embed = W ⊓ S.grade a := by
@@ -344,14 +358,6 @@ noncomputable def imageModel (P : GradedPair S d) : P.ImageModel :=
 namespace ImageModel
 
 variable {P : GradedPair S d}
-
-/-- The equivalence onto the image intertwines the model operator with the restriction
-of the ambient operator to its range. -/
-@[simp]
-theorem equiv_operator (M : P.ImageModel) (v : M.space.Carrier) :
-    M.equiv (M.pair.operator v) = P.operator.rangeRestrict (M.equiv v) := by
-  apply Subtype.ext
-  simp
 
 /-- An image model is zero-dimensional exactly when the operator is zero. In particular the
 image of a zero pair, such as a singleton or the empty pair, is zero. -/

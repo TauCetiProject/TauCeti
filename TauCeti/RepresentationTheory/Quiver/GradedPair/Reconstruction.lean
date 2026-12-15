@@ -138,7 +138,10 @@ theorem isomorphic_of_linearEquiv {Q : GradedPair T d} (M : P.ImageModel)
       map_operator' := fun v ↦ M'.equiv.injective ?_ }
   · rw [← M.embed_mem_grade_iff, ← M'.embed_mem_grade_iff, ← M.coe_equiv_apply, hgrade]
     simp
-  · simp only [LinearEquiv.trans_apply, equiv_operator, LinearEquiv.apply_symm_apply, hoperator]
+  · simp only [LinearEquiv.trans_apply, SubmoduleModel.equiv_operator, LinearEquiv.apply_symm_apply,
+      LinearMap.restrict_eq_domRestrict_codRestrict (LinearMap.mem_range_self P.operator),
+      LinearMap.restrict_eq_domRestrict_codRestrict (LinearMap.mem_range_self Q.operator),
+      LinearMap.domRestrict_apply, hoperator]
 
 end ImageModel
 
