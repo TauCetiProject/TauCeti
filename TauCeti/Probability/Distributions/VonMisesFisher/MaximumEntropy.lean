@@ -113,10 +113,10 @@ theorem mul_one_sub_inner_nonneg (m x : sphere (0 : E) 1) {κ : ℝ} (hκ : 0 �
   mul_nonneg hκ (sub_nonneg.2 (real_inner_le_one_of_norm_eq_one (norm_eq_of_mem_sphere m)
     (norm_eq_of_mem_sphere x)))
 
-/-- For `κ ≥ 0`, the energy `∫ κ (1 - ⟪m, x⟫) dQ` of a probability law `Q` on the unit sphere is
-`κ (1 - ⟪m, ∫ x dQ⟫)`. -/
+/-- The energy `∫ κ (1 - ⟪m, x⟫) dQ` of a probability law `Q` on the unit sphere, with the
+integrand cut at zero, is `κ (1 - ⟪m, ∫ x dQ⟫)` cut at zero. -/
 theorem lintegral_ofReal_mul_one_sub_inner (Q : Measure (sphere (0 : E) 1))
-    [IsProbabilityMeasure Q] (m : sphere (0 : E) 1) {κ : ℝ} (hκ : 0 ≤ κ) :
+    [IsProbabilityMeasure Q] (m : sphere (0 : E) 1) (κ : ℝ) :
     ∫⁻ x, ENNReal.ofReal (κ * (1 - ⟪(m : E), (x : E)⟫)) ∂Q =
       ENNReal.ofReal (κ * (1 - ⟪(m : E), ∫ x, (x : E) ∂Q⟫)) := by
   have hc : Continuous fun x : sphere (0 : E) 1 ↦ ⟪(m : E), (x : E)⟫ := by fun_prop
@@ -124,12 +124,21 @@ theorem lintegral_ofReal_mul_one_sub_inner (Q : Measure (sphere (0 : E) 1))
     hc.integrable_of_hasCompactSupport (HasCompactSupport.of_compactSpace _)
   have hx : Integrable (fun x : sphere (0 : E) 1 ↦ (x : E)) Q :=
     continuous_subtypeVal.integrable_of_hasCompactSupport (HasCompactSupport.of_compactSpace _)
-  have hfi : Integrable (fun x : sphere (0 : E) 1 ↦ κ * (1 - ⟪(m : E), (x : E)⟫)) Q :=
-    ((integrable_const 1).sub hi).const_mul κ
-  rw [← ofReal_integral_eq_lintegral_ofReal hfi (Filter.Eventually.of_forall fun x ↦ by
-      simpa only [Pi.zero_apply] using mul_one_sub_inner_nonneg m x hκ),
-    integral_const_mul, integral_sub (integrable_const 1) hi, integral_inner hx]
-  simp
+  rcases le_or_gt 0 κ with hκ | hκ
+  · have hfi : Integrable (fun x : sphere (0 : E) 1 ↦ κ * (1 - ⟪(m : E), (x : E)⟫)) Q :=
+      ((integrable_const 1).sub hi).const_mul κ
+    rw [← ofReal_integral_eq_lintegral_ofReal hfi (Filter.Eventually.of_forall fun x ↦ by
+        simpa only [Pi.zero_apply] using mul_one_sub_inner_nonneg m x hκ),
+      integral_const_mul, integral_sub (integrable_const 1) hi, integral_inner hx]
+    simp
+  · have hle : ⟪(m : E), ∫ x, (x : E) ∂Q⟫ ≤ 1 := by
+      rw [← integral_inner hx]
+      refine (integral_mono hi (integrable_const 1) fun x ↦ ?_).trans_eq (by simp)
+      exact real_inner_le_one_of_norm_eq_one (norm_eq_of_mem_sphere m) (norm_eq_of_mem_sphere x)
+    rw [ENNReal.ofReal_of_nonpos (mul_nonpos_iff.2 (Or.inr ⟨hκ.le, sub_nonneg.2 hle⟩))]
+    refine (lintegral_congr fun x ↦ ENNReal.ofReal_of_nonpos ?_).trans lintegral_zero
+    exact mul_nonpos_iff.2 (Or.inr ⟨hκ.le, sub_nonneg.2 (real_inner_le_one_of_norm_eq_one
+      (norm_eq_of_mem_sphere m) (norm_eq_of_mem_sphere x))⟩)
 
 /-- The von Mises--Fisher law with natural parameter `η` has finite relative entropy with respect
 to the uniform sphere law. -/
@@ -161,10 +170,10 @@ theorem klDiv_uniformSphereMeasure_eq_klDiv_vonMisesFisherMeasure_add
       simpa only [Pi.zero_apply] using mul_one_sub_inner_nonneg m x hκ
   have hPσ := klDiv_tilted_neg_add_ofReal_neg_log (μ := P) hf hf0
   have hVσ := klDiv_tilted_neg_add_ofReal_neg_log (μ := vonMisesFisherMeasure m κ) hf hf0
-  rw [← vonMisesFisherMeasure_eq_tilted m hκ, lintegral_ofReal_mul_one_sub_inner _ m hκ,
+  rw [← vonMisesFisherMeasure_eq_tilted m hκ, lintegral_ofReal_mul_one_sub_inner _ m κ,
     hP] at hPσ
   rw [← vonMisesFisherMeasure_eq_tilted m hκ, klDiv_self, zero_add,
-    lintegral_ofReal_mul_one_sub_inner _ m hκ,
+    lintegral_ofReal_mul_one_sub_inner _ m κ,
     integral_coe_vonMisesFisherMeasure_eq_vmfMeanResultantLength_smul hd m hκ] at hVσ
   rw [hVσ, ← add_assoc, add_comm (klDiv P _), add_assoc] at hPσ
   exact ((ENNReal.add_right_inj ENNReal.ofReal_ne_top).1 hPσ).symm
