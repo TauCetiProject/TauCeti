@@ -8,9 +8,9 @@ module
 public import TauCeti.Algebra.MvPolynomial.Laurent.NewtonPolytope
 public import Mathlib.Analysis.BoxIntegral.UnitPartition
 public import Mathlib.LinearAlgebra.Dimension.Free
-import Mathlib.Analysis.Convex.Measure
-import Mathlib.Analysis.Normed.Affine.AddTorsorBases
+import TauCeti.Analysis.Convex.Measure
 import TauCeti.Analysis.Convex.Star
+import TauCeti.LinearAlgebra.Basis.IntSpan
 
 /-!
 # Counting the monomials of the Newton filtration
@@ -66,14 +66,10 @@ section Lattice
 /-- The lattice points of `K → ℝ` are the `ℤ`-span of the standard basis. -/
 theorem range_latticePoint [Finite K] :
     Set.range (latticePoint (K := K)) = Submodule.span ℤ (Set.range (Pi.basisFun ℝ K)) := by
-  ext x
-  rw [SetLike.mem_coe, Module.Basis.mem_span_iff_repr_mem]
-  simp only [Pi.basisFun_repr, Set.mem_range, algebraMap_int_eq, Int.coe_castRingHom]
-  refine ⟨?_, fun h => ?_⟩
-  · rintro ⟨m, rfl⟩ i
-    exact ⟨m i, by simp⟩
-  · choose m hm using h
-    exact ⟨Finsupp.equivFunOnFinite.symm m, funext fun i => by simp [hm]⟩
+  rw [Pi.coe_span_int_basisFun, ← Finsupp.equivFunOnFinite.surjective.range_comp]
+  congr 1
+  ext m i
+  simp
 
 /-- A bounded set contains only finitely many lattice points. -/
 theorem finite_setOf_latticePoint_mem [Finite K] {s : Set (K → ℝ)}
@@ -118,11 +114,8 @@ variable [Semiring R] [Fintype K]
 theorem measureReal_newtonPolytope_pos_iff {φ : LaurentRing R K} :
     0 < volume.real (newtonPolytope φ) ↔ affineSpan ℝ (newtonPolytope φ) = ⊤ := by
   rw [measureReal_def, ENNReal.toReal_pos_iff,
-    and_iff_left (isCompact_newtonPolytope φ).measure_lt_top, pos_iff_ne_zero]
-  refine ⟨fun h => by_contra fun hspan => h ?_, fun h => ?_⟩
-  · exact measure_mono_null (subset_affineSpan ℝ _) (Measure.addHaar_affineSubspace _ _ hspan)
-  · rw [← Convex.interior_nonempty_iff_affineSpan_eq_top (convex_newtonPolytope φ)] at h
-    exact (Measure.measure_pos_of_nonempty_interior _ h).ne'
+    and_iff_left (isCompact_newtonPolytope φ).measure_lt_top]
+  exact (convex_newtonPolytope φ).addHaar_pos_iff_affineSpan_eq_top
 
 /-- The number of lattice points of the dilate `a • Δ(φ)` of the Newton polytope is asymptotic to
 `vol(Δ(φ)) aⁿ`, with `n` the number of variables and the volume normalised so that `ℤⁿ` has
