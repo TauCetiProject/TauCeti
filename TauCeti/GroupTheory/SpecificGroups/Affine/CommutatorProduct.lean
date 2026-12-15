@@ -113,6 +113,7 @@ def commutatorForm (u : Fin s → Rˣ × Rˣ) : (Fin s → R × R) →ₗ[R] R w
     ring
 
 /-- Evaluate the commutator form by summing the contributions of the individual pairs. -/
+@[simp]
 theorem commutatorForm_apply (u : Fin s → Rˣ × Rˣ) (v : Fin s → R × R) :
     commutatorForm u v =
       ∑ i, ((1 - ((u i).2 : R)) * (v i).1 - (1 - ((u i).1 : R)) * (v i).2) := (rfl)
@@ -128,7 +129,7 @@ theorem commutatorProduct_eq_inl (x : Fin s → AffineGroup R × AffineGroup R) 
 @[simp]
 theorem commutatorForm_one : commutatorForm (1 : Fin s → Rˣ × Rˣ) = 0 := by
   ext v
-  simp [commutatorForm_apply]
+  simp
 
 /-- Triviality of the product is the single linear equation on translation parameters. -/
 theorem commutatorProduct_eq_one_iff (x : Fin s → AffineGroup R × AffineGroup R) :
