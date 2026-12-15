@@ -145,7 +145,7 @@ structure `J₀`, if the data are eventually those `(0, H_t)` of a Floer traject
 loops of `u` converge uniformly to a continuous loop `x` along `l`, then the coefficient field of
 the linearized Floer operator along `u` is eventually uniformly close, on the strip, to that along
 the stationary cylinder over `x`. -/
-private theorem eventually_norm_floerJetCoeff_sub_lt (ω : SymplecticForm V) (J₀ : V →L[ℝ] V)
+theorem eventually_norm_floerJetCoeff_sub_lt (ω : SymplecticForm V) (J₀ : V →L[ℝ] V)
     {Ks Kt : ℝ × ℝ → V → ℝ} {H : ℝ → V → ℝ} (hH : ContDiff ℝ 2 (uncurry H)) {x : ℝ → V}
     (hx : Continuous x) {u : ℝ × ℝ → V} {l : Filter ℝ}
     (hu : TendstoUniformlyOn (fun s t ↦ u (s, t)) x l (Icc 0 1))
@@ -187,7 +187,7 @@ private theorem eventually_atTop_hamiltonian_eq {J : ℝ × ℝ → V → Almost
 along a continuous map `u` is essentially bounded on the cylinder when the data are `C²` along the
 graph of `u` and equal to those `(0, H±_t)` of Floer trajectories far out on the ends, and the
 loops of `u` converge uniformly to continuous loops at both ends. -/
-private theorem memLp_floerJetCoeff_const (ω : SymplecticForm V) (J₀ : V →L[ℝ] V)
+theorem memLp_floerJetCoeff_const (ω : SymplecticForm V) (J₀ : V →L[ℝ] V)
     {Ks Kt : ℝ × ℝ → V → ℝ} {u : ℝ × ℝ → V} (hu : Continuous u)
     (hKs : ∀ z, ContDiffAt ℝ 2 (uncurry Ks) (z, u z))
     (hKt : ∀ z, ContDiffAt ℝ 2 (uncurry Kt) (z, u z))
