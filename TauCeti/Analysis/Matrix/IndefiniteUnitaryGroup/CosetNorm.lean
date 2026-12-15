@@ -15,10 +15,6 @@ import Mathlib.Topology.Algebra.Group.Units
 The infimum of the matrix operator norm over a right coset `H g` varies continuously with `g`.
 When the form is nonsingular and the subgroup is closed, the infimum is attained. These facts
 allow norm cutoffs on a group of isometries to be imposed on cosets without choosing a section.
-
-The coset length `Subgroup.cosetLength` adds `1` to the coset norm, and
-`Subgroup.scaledCosetLength` rescales it by `b ^ (6 m)` for a frame of size `m` and clips it
-below at `1`; for a Bessel subgroup `H` these measure the decay of cut pairs.
 -/
 
 public section
@@ -121,26 +117,5 @@ theorem exists_norm_eq_rightCosetOpNorm (hJ : IsUnit J) (hH : IsClosed (H : Set 
   · have hmem : u.val * g ∈ S := ⟨Set.mem_ofPred.mpr hu, by simp⟩
     simpa only [A, Subgroup.coe_mul] using hle hmem
   · simpa only [A, Subgroup.coe_mul] using (hle hgS).trans (le_of_not_ge hu)
-
-/-- The coset length of `g`: `1` plus the least operator norm in the right coset `H g`. -/
-noncomputable def cosetLength (g : unitaryGroupOf J) : ℝ :=
-  H.rightCosetOpNorm g + 1
-
-/-- Read the coset length as a translated coset norm. -/
-theorem cosetLength_def (g : unitaryGroupOf J) : H.cosetLength g = H.rightCosetOpNorm g + 1 :=
-  (rfl)
-
-/-- The coset length divided by `b ^ (6 m)` and clipped below at `1`, for a frame of size `m`. -/
-noncomputable def scaledCosetLength (m : ℕ) (g : unitaryGroupOf J) (b : ℝ) : ℝ :=
-  max 1 (H.cosetLength g / b ^ (6 * m))
-
-/-- The scaled length is the rescaled coset length clipped below at `1`. -/
-theorem scaledCosetLength_def (m : ℕ) (g : unitaryGroupOf J) (b : ℝ) :
-    H.scaledCosetLength m g b = max 1 (H.cosetLength g / b ^ (6 * m)) := (rfl)
-
-/-- The scaled coset length is at least one. -/
-theorem one_le_scaledCosetLength (m : ℕ) (g : unitaryGroupOf J) (b : ℝ) :
-    1 ≤ H.scaledCosetLength m g b :=
-  le_max_left _ _
 
 end Subgroup
