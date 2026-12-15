@@ -67,6 +67,8 @@ The coordinates are chosen to split the Heisenberg datum and the adelic vacuum:
 * `TauCeti.WeilData.infiniteAdeleAddChar_realCoord`,
   `TauCeti.WeilData.adelicHeisenbergDatum_coordEquiv`,
   `TauCeti.WeilData.adelicHeisenbergDatum_realVec`: the Heisenberg datum in coordinates.
+* `TauCeti.WeilData.norm_realCoord_symm_le`: componentwise bounds of `x ∈ E_∞^n` bound its real
+  coordinates.
 * `TauCeti.WeilData.semichar_eq_finiteAdeleAddChar`: `semi(z) = ψ_f(−¼ (α z)* (α z))`.
 * `TauCeti.WeilData.vacuum_adelicVectorEquiv_coordEquiv`: the adelic vacuum in coordinates.
 * `TauCeti.WeilData.measurePreserving_coordEquiv`: the coordinates carry the product measure to
@@ -166,6 +168,19 @@ theorem norm_realCoord_apply (y : InfinitePlace E × n → ℂ) (i : n) (w : Inf
   rw [← Φ.norm_completionEmbedding, completionEmbedding_realCoord_apply, norm_mul,
     Complex.norm_real, Real.norm_of_nonneg (W.realScale_pos w).le]
 
+/-- If every component of `x ∈ E_∞^n` has norm at most `B ≥ 0`, then the real coordinates
+`κ⁻¹ x` have norm at most `(∑_w κ_w⁻¹) B`. -/
+theorem norm_realCoord_symm_le [Fintype n] {x : n → InfiniteAdeleRing E} {B : ℝ} (hB : 0 ≤ B)
+    (hx : ∀ i w, ‖x i w‖ ≤ B) :
+    ‖W.realCoord.symm x‖ ≤ (∑ w : InfinitePlace E, (W.realScale w)⁻¹) * B := by
+  have h_scale (w : InfinitePlace E) : 0 ≤ (W.realScale w)⁻¹ := (inv_pos.2 (W.realScale_pos w)).le
+  refine (pi_norm_le_iff_of_nonneg (mul_nonneg (Finset.sum_nonneg fun w _ ↦ h_scale w)
+    hB)).2 fun ⟨w, i⟩ ↦ ?_
+  rw [realCoord_symm_apply, norm_mul, norm_inv, Complex.norm_real,
+    Real.norm_of_nonneg (W.realScale_pos w).le, Φ.norm_completionEmbedding]
+  exact (mul_le_mul_of_nonneg_left (hx i w) (h_scale w)).trans (mul_le_mul_of_nonneg_right
+    (Finset.single_le_sum (fun w _ ↦ h_scale w) (Finset.mem_univ w)) hB)
+
 /-- The **finite coordinates** `𝔸_f^n ≃ 𝔸_f^n`, `z ↦ α z`. -/
 def finCoord : (n → 𝔸ᶠ[E]) ≃ₜ+ (n → 𝔸ᶠ[E]) :=
   ContinuousAddEquiv.mulLeft (MulEquiv.piUnits.symm (fun _ : n ↦ W.α))
@@ -193,6 +208,12 @@ theorem coordEquiv_apply (x : (InfinitePlace E × n → ℂ) × (n → 𝔸ᶠ[E
 theorem coordEquiv_symm_apply (x : (n → InfiniteAdeleRing E) × (n → 𝔸ᶠ[E])) :
     W.coordEquiv.symm x = (W.realCoord.symm x.1, W.finCoord.symm x.2) :=
   (rfl)
+
+/-- The finite coordinate `z` is recovered from the finite part of `(κ y, α z)`:
+`α⁻¹ (α z) = z`. -/
+theorem inv_smul_coordEquiv_snd (y : InfinitePlace E × n → ℂ) (z : n → 𝔸ᶠ[E]) :
+    W.α⁻¹ • (W.coordEquiv (y, z)).2 = z := by
+  rw [coordEquiv_apply, finCoord_apply, inv_smul_smul]
 
 /-- The **real vector** `realVec(y) = (κ y, 0)` of `y ∈ ℂ^{Φ × n}`. -/
 def realVec (y : InfinitePlace E × n → ℂ) : (n → InfiniteAdeleRing E) × (n → 𝔸ᶠ[E]) :=
@@ -242,6 +263,11 @@ theorem finVec_zero : W.finVec (0 : n → 𝔸ᶠ[E]) = 0 := by
 theorem finVec_add (x y : n → 𝔸ᶠ[E]) :
     W.finVec (x + y) = W.finVec x + W.finVec y := by
   simp [finVec, Prod.mk_add_mk]
+
+/-- The finite coordinate insertion commutes with negation. -/
+@[simp]
+theorem finVec_neg (x : n → 𝔸ᶠ[E]) : W.finVec (-x) = -W.finVec x := by
+  simp [finVec]
 
 /-- The coordinate insertion is continuous. -/
 @[fun_prop]
