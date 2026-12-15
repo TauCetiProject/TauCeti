@@ -39,7 +39,8 @@ namespace TauCeti
 
 variable (p : ℕ) [Fact p.Prime] (K L : Type*) [Field K] [Field L] [Algebra K L]
 
-/-- The subgroup Δ of the full tower cut out by torsion values of the cyclotomic character. -/
+/-- The subgroup Δ of `Gal(K(μ_{p^∞})/K)` consisting of automorphisms whose cyclotomic
+character values are torsion in `ℤ_[p]ˣ`. -/
 def cyclotomicTorsionSubgroup : Subgroup Gal(cyclotomicTower p K L/K) :=
   (CommGroup.torsion ℤ_[p]ˣ).comap (cyclotomicTowerCharacter p K L)
 
@@ -196,7 +197,8 @@ theorem exists_range_cyclotomicPrincipalCharacter_eq_unitsPrincipal
   rintro _ ⟨σ, rfl⟩
   exact σ.cyclotomicPrincipalCharacter_mem_unitsPrincipal
 
-/-- Over any base the principal image is either trivial or topologically ℤₚ. -/
+/-- If `L` contains primitive roots of unity of every `p`-power order, the cyclotomic fixed
+field is a ℤₚ-extension of `K` exactly when the principal character has nontrivial image. -/
 theorem nonempty_zpExtension_cyclotomicZpExtension_iff :
     Nonempty (ZpExtension p K (cyclotomicZpExtension p K L)) ↔
       (cyclotomicPrincipalCharacter p K L).range ≠ ⊥ := by
