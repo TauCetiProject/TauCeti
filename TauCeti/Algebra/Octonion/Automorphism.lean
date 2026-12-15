@@ -194,6 +194,7 @@ theorem norm_map_of_mem_automorphismGroup (hg : g ∈ automorphismGroup R (Octon
 
 /-- **Automorphisms of `𝕆` preserve the polar form of the norm**, since they preserve the norm and
 are additive. -/
+@[simp]
 theorem polar_map_of_mem_automorphismGroup (hg : g ∈ automorphismGroup R (Octonion R))
     (x y : Octonion R) :
     QuadraticMap.polar (normQuadraticForm R) (g x) (g y) =

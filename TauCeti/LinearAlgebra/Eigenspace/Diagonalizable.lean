@@ -44,10 +44,12 @@ variable {n : Type*} [Fintype n] [DecidableEq n]
 /-- **A diagonalizable matrix is conjugate to a diagonal matrix in the special linear group**: if
 the eigenspaces of `A` span `n → K`, then `A * P = P * diagonal d` for some `P` of determinant
 one. The columns of `P` are eigenvectors of `A`, one of them rescaled to make the determinant one.
-The index type must be nonempty, to have a column to rescale. -/
-theorem exists_mul_eq_mul_diagonal_of_iSup_eigenspace_eq_top [Nonempty n] {A : Matrix n n K}
+-/
+theorem exists_mul_eq_mul_diagonal_of_iSup_eigenspace_eq_top {A : Matrix n n K}
     (hA : ⨆ μ : K, Module.End.eigenspace A.mulVecLin μ = ⊤) :
     ∃ (P : SpecialLinearGroup n K) (d : n → K), A * P = P * diagonal d := by
+  cases isEmpty_or_nonempty n
+  · exact ⟨1, fun _ => 0, Subsingleton.elim _ _⟩
   obtain ⟨b, d, hbd⟩ := Module.End.exists_basis_apply_eq_smul hA
   let e := b.indexEquiv (Pi.basisFun K n)
   -- The matrix whose columns are the eigenvectors `b (e.symm j)`.

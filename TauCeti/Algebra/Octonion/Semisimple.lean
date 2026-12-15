@@ -12,9 +12,11 @@ public import TauCeti.Algebra.Octonion.Idempotent
 import Mathlib.Algebra.Polynomial.Roots
 import Mathlib.LinearAlgebra.Charpoly.ToMatrix
 import Mathlib.LinearAlgebra.Matrix.Charpoly.Basic
+import TauCeti.Algebra.Octonion.Representation
 import TauCeti.LinearAlgebra.Eigenspace.Diagonalizable
 import TauCeti.LinearAlgebra.Eigenspace.Transport
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.GraphAutomorphism
+import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Diagonal.Basic
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.GraphAutomorphism
 
 /-!
@@ -85,7 +87,7 @@ namespace TauCeti
 
 namespace Octonion
 
-open Matrix Module Polynomial
+open Matrix _root_.Module Polynomial
 
 variable {K : Type*} [Field K]
 
@@ -95,12 +97,26 @@ section FixedVector
 
 variable {g : automorphismGroup K (Octonion K)}
 
+/-- Membership in an eigenspace of an automorphism of `𝕆`, unfolded. -/
+private theorem mem_eigenspace_iff_apply {μ : K} {x : Octonion K} :
+    x ∈ Module.End.eigenspace (g : Octonion K ≃ₗ[K] Octonion K).toLinearMap μ ↔
+      (g : Octonion K ≃ₗ[K] Octonion K) x = μ • x := by
+  rw [Module.End.mem_eigenspace_iff, LinearEquiv.coe_toLinearMap]
+
+/-- If the norm vanishes on `x`, `y` and `x + y`, then `x` and `y` are orthogonal for its polar
+form. -/
+private theorem polar_eq_zero_of_norm_eq_zero {x y : Octonion K} (hx : norm x = 0)
+    (hy : norm y = 0) (hxy : norm (x + y) = 0) :
+    QuadraticMap.polar (normQuadraticForm K) x y = 0 := by
+  rw [QuadraticMap.polar, normQuadraticForm_apply, normQuadraticForm_apply,
+    normQuadraticForm_apply, hxy, hx, hy, sub_zero, sub_zero]
+
 /-- An automorphism of `𝕆` has no eigenvalue `0`. -/
 private theorem ne_zero_of_mem_eigenspace {μ : K} {x : Octonion K}
     (hx : x ∈ Module.End.eigenspace (g : Octonion K ≃ₗ[K] Octonion K).toLinearMap μ)
     (hx0 : x ≠ 0) : μ ≠ 0 := by
   rintro rfl
-  rw [Module.End.mem_eigenspace_iff, LinearEquiv.coe_toLinearMap, zero_smul] at hx
+  rw [mem_eigenspace_iff_apply, zero_smul] at hx
   exact hx0 ((g : Octonion K ≃ₗ[K] Octonion K).map_eq_zero_iff.1 hx)
 
 /-- Eigenvectors of an automorphism for eigenvalues `μ` and `ν` with `μ ν ≠ 1` are orthogonal for
@@ -109,7 +125,7 @@ private theorem polar_eq_zero_of_mem_eigenspace {μ ν : K} {x y : Octonion K}
     (hx : x ∈ Module.End.eigenspace (g : Octonion K ≃ₗ[K] Octonion K).toLinearMap μ)
     (hy : y ∈ Module.End.eigenspace (g : Octonion K ≃ₗ[K] Octonion K).toLinearMap ν)
     (h : μ * ν ≠ 1) : QuadraticMap.polar (normQuadraticForm K) x y = 0 := by
-  rw [Module.End.mem_eigenspace_iff, LinearEquiv.coe_toLinearMap] at hx hy
+  rw [mem_eigenspace_iff_apply] at hx hy
   have key := polar_map_of_mem_automorphismGroup g.property x y
   rw [hx, hy, QuadraticMap.polar_smul_left, QuadraticMap.polar_smul_right, smul_eq_mul,
     smul_eq_mul, ← mul_assoc] at key
@@ -161,10 +177,10 @@ private theorem eq_smul_one_of_map_eq_self
   by_contra hu
   have hu1 : x - (⅟2 * trace x) • 1 ∈
       Module.End.eigenspace (g : Octonion K ≃ₗ[K] Octonion K).toLinearMap 1 := by
-    rw [Module.End.mem_eigenspace_iff, LinearEquiv.coe_toLinearMap, one_smul]
+    rw [mem_eigenspace_iff_apply, one_smul]
     exact map_sub_smul_one_eq_self hx
   obtain ⟨y, hy, hxy⟩ := exists_polar_ne_zero_of_mem_eigenspace hg hu1 hu
-  rw [inv_one, Module.End.mem_eigenspace_iff, LinearEquiv.coe_toLinearMap, one_smul] at hy
+  rw [inv_one, mem_eigenspace_iff_apply, one_smul] at hy
   apply hxy
   -- The pairing with `y` is the pairing with its imaginary part, since `polar u 1 = trace u = 0`.
   have h1 : QuadraticMap.polar (normQuadraticForm K) (x - (⅟2 * trace x) • 1) 1 = 0 := by
@@ -175,9 +191,9 @@ private theorem eq_smul_one_of_map_eq_self
   -- Both imaginary parts and their sum are fixed, hence isotropic.
   have hsum := hiso _ (add_mem (sub_smul_one_mem_imaginary x) (sub_smul_one_mem_imaginary y))
     (by rw [_root_.map_add, map_sub_smul_one_eq_self hx, map_sub_smul_one_eq_self hy])
-  simp only [QuadraticMap.polar, normQuadraticForm_apply]
-  rw [hsum, hiso _ (sub_smul_one_mem_imaginary x) (map_sub_smul_one_eq_self hx),
-    hiso _ (sub_smul_one_mem_imaginary y) (map_sub_smul_one_eq_self hy), sub_zero, sub_zero]
+  exact polar_eq_zero_of_norm_eq_zero
+    (hiso _ (sub_smul_one_mem_imaginary x) (map_sub_smul_one_eq_self hx))
+    (hiso _ (sub_smul_one_mem_imaginary y) (map_sub_smul_one_eq_self hy)) hsum
 
 /-- If a diagonalizable automorphism fixes only isotropic imaginary octonions, then all of its
 eigenvalues square to one. -/
@@ -190,7 +206,7 @@ private theorem mul_self_eq_one_of_mem_eigenspace
   by_contra hμ
   have hμ0 := ne_zero_of_mem_eigenspace hy hy0
   have hgy : (g : Octonion K ≃ₗ[K] Octonion K) y = μ • y := by
-    rwa [Module.End.mem_eigenspace_iff, LinearEquiv.coe_toLinearMap] at hy
+    rwa [mem_eigenspace_iff_apply] at hy
   -- `y` is isotropic, since `g` multiplies its norm by `μ ^ 2 ≠ 1`.
   have hny : norm y = 0 := by
     have h := norm_map_of_mem_automorphismGroup g.property y
@@ -199,7 +215,7 @@ private theorem mul_self_eq_one_of_mem_eigenspace
     exact hμ ((mul_eq_right₀ hn).1 h)
   obtain ⟨w, hw, hyw⟩ := exists_polar_ne_zero_of_mem_eigenspace hg hy hy0
   have hgw : (g : Octonion K ≃ₗ[K] Octonion K) w = μ⁻¹ • w := by
-    rwa [Module.End.mem_eigenspace_iff, LinearEquiv.coe_toLinearMap] at hw
+    rwa [mem_eigenspace_iff_apply] at hw
   -- `y * conj w` is fixed, hence a scalar `c`, and `c • conj y = norm y • conj w = 0`.
   have hfix : (g : Octonion K ≃ₗ[K] Octonion K) (y * conj w) = y * conj w := by
     rw [map_mul_of_mem_automorphismGroup g.property, map_conj_of_mem_automorphismGroup g.property,
@@ -225,7 +241,7 @@ private theorem exists_eigenspace_neg_one_le_span_singleton
     -- and then `norm x • y` is a multiple of `conj x`.
     obtain ⟨x, hx, hnx⟩ := h
     refine ⟨conj x, fun y hy => ?_⟩
-    rw [Module.End.mem_eigenspace_iff, LinearEquiv.coe_toLinearMap, neg_one_smul] at hx hy
+    rw [mem_eigenspace_iff_apply, neg_one_smul] at hx hy
     have hfix : (g : Octonion K ≃ₗ[K] Octonion K) (x * y) = x * y := by
       rw [map_mul_of_mem_automorphismGroup g.property, hx, hy, neg_mul_neg]
     have h := conj_mul_mul x y
@@ -240,9 +256,7 @@ private theorem exists_eigenspace_neg_one_le_span_singleton
     by_contra hx0
     obtain ⟨y, hy, hxy⟩ := exists_polar_ne_zero_of_mem_eigenspace hg hx hx0
     rw [inv_neg, inv_one] at hy
-    apply hxy
-    simp only [QuadraticMap.polar, normQuadraticForm_apply]
-    rw [h _ (add_mem hx hy), h x hx, h y hy, sub_zero, sub_zero]
+    exact hxy (polar_eq_zero_of_norm_eq_zero (h x hx) (h y hy) (h _ (add_mem hx hy)))
 
 end FixedVector
 
@@ -268,7 +282,7 @@ theorem exists_mem_imaginary_norm_ne_zero_map_eq_self [NeZero (2 : K)]
     · rw [hy0]
       exact zero_mem _
     rcases mul_self_eq_one_iff.1 (mul_self_eq_one_of_mem_eigenspace hg hiso hy hy0) with rfl | rfl
-    · rw [Module.End.mem_eigenspace_iff, LinearEquiv.coe_toLinearMap, one_smul] at hy
+    · rw [mem_eigenspace_iff_apply, one_smul] at hy
       rw [eq_smul_one_of_map_eq_self hg hiso hy]
       exact Submodule.smul_mem _ _ (Submodule.subset_span ⟨0, rfl⟩)
     · obtain ⟨c, rfl⟩ := Submodule.mem_span_singleton.1 (hz hy)
@@ -335,30 +349,13 @@ theorem charpoly_eq_X_sub_one_mul_charpoly_restrictImaginary [NeZero (2 : K)]
   let : Invertible (2 : K) := invertibleOfNonzero two_ne_zero
   have h : linearEquivProdImaginary.conj (g : Octonion K ≃ₗ[K] Octonion K).toLinearMap =
       LinearMap.id.prodMap (restrictImaginary g : imaginary K ≃ₗ[K] imaginary K).toLinearMap := by
-    refine LinearMap.ext fun p => ?_
-    obtain ⟨x, rfl⟩ := linearEquivProdImaginary.surjective p
-    rw [LinearEquiv.conj_apply_apply, LinearEquiv.symm_apply_apply]
-    refine Prod.ext ?_ (Subtype.ext ?_)
-    · simp [trace_map_of_mem_automorphismGroup g.property]
-    · simp [trace_map_of_mem_automorphismGroup g.property,
-        map_one_of_mem_automorphismGroup g.property]
+    -- The splitting intertwines `octonionRep` with `1 ⊕ imaginaryRep`; for `ρ = id` these act at
+    -- `g` by `g`, the identity and `restrictImaginary g`.
+    convert (octonionRepEquivProd (MonoidHom.id _)).conj_apply_self g using 2 <;> ext <;> simp
   rw [← LinearEquiv.charpoly_conj linearEquivProdImaginary
       ((g : Octonion K ≃ₗ[K] Octonion K) : Module.End K (Octonion K)), h,
     LinearMap.charpoly_prodMap,
     ← Module.End.one_eq_id, LinearMap.charpoly_one, finrank_self, pow_one]
-
-/-- For a diagonal `A` of determinant one, the adjugate transpose is the diagonal matrix of the
-inverses of the diagonal entries. -/
-private theorem adjugate_transpose_eq_diagonal_inv {A : SpecialLinearGroup (Fin 3) K}
-    (hA : (A : Matrix (Fin 3) (Fin 3) K).IsDiag) :
-    (A : Matrix (Fin 3) (Fin 3) K).adjugateᵀ = diagonal fun i => (A i i)⁻¹ := by
-  have hprod : ∏ i, (A : Matrix (Fin 3) (Fin 3) K) i i = 1 := by
-    rw [← det_diagonal]
-    exact (congrArg det hA.diagonal_diag).trans A.prop
-  conv_lhs => rw [← hA.diagonal_diag]
-  rw [adjugate_diagonal, diagonal_transpose]
-  exact congrArg diagonal (funext fun i => eq_inv_of_mul_eq_one_left
-    ((Finset.prod_erase_mul _ _ (Finset.mem_univ i)).trans hprod))
 
 /-- **The characteristic polynomial of `diag(a, b, c)` on the imaginary octonions** is
 `(X - 1) (X - a) (X - b) (X - c) (X - a⁻¹) (X - b⁻¹) (X - c⁻¹)`, for a diagonal element of the
@@ -372,7 +369,8 @@ theorem charpoly_restrictImaginary_specialLinearAut_of_isDiag [NeZero (2 : K)]
     conv_lhs => rw [← hA.diagonal_diag]
     exact charpoly_diagonal _
   have hc₂ : (A : Matrix (Fin 3) (Fin 3) K).adjugateᵀ.charpoly = ∏ i, (X - C (A i i)⁻¹) := by
-    rw [adjugate_transpose_eq_diagonal_inv hA, charpoly_diagonal]
+    rw [SpecialLinearGroup.adjugate_eq_diagonal_inv_of_isDiag hA, diagonal_transpose,
+      charpoly_diagonal]
   -- In the coordinates `(a, b, v, w)` the action is `id × id × A × (Aᵀ)⁻¹`.
   have h : (linearEquivProd K K).conj
       ((specialLinearAut A : Octonion K ≃ₗ[K] Octonion K) : Module.End K (Octonion K)) =
@@ -440,7 +438,7 @@ private theorem charpoly_torusAut (a b : Kˣ) :
     Multiset.map_singleton, Multiset.prod_cons, Multiset.prod_singleton, Matrix.cons_val_zero,
     Matrix.cons_val_one, Matrix.cons_val_two, Matrix.head_cons, Matrix.tail_cons,
     Units.val_inv_eq_inv_val, Units.val_mul, map_one, inv_inv]
-  simp only [mul_comm, mul_left_comm, mul_assoc]
+  ring
 
 /-- Automorphisms `torusAut a b` with the same characteristic polynomial on the imaginary
 octonions have the same eigenvalues. -/
@@ -494,7 +492,8 @@ private theorem isConj_torusAut_graph (a b : Kˣ) :
   have hA : (torusSL a b : Matrix (Fin 3) (Fin 3) K).IsDiag := by
     rw [coe_torusSL]; exact isDiag_diagonal _
   have e : (a * b * b⁻¹)⁻¹ = a⁻¹ := by group
-  rw [SpecialLinearGroup.coe_typeAGraphAutomorphism, adjugate_transpose_eq_diagonal_inv hA,
+  rw [SpecialLinearGroup.coe_typeAGraphAutomorphism,
+    SpecialLinearGroup.adjugate_eq_diagonal_inv_of_isDiag hA, diagonal_transpose,
     coe_typeAGraphConjugator_two, coe_torusSL, coe_torusSL, e]
   ext i j
   fin_cases i <;> fin_cases j <;>
@@ -530,8 +529,7 @@ private theorem isConj_torusAut_inv_right {a b : Kˣ} (h : torusRoots a b = toru
     rwa [← ha] at this
   · -- `a b⁻¹ = a b` forces `b⁻¹ = b`.
     rw [Multiset.mem_singleton] at hab
-    exact (congrArg (fun t => IsConj (torusAut a b) (torusAut a t)) (mul_left_cancel hab)).mpr
-      (IsConj.refl _)
+    rw [mul_left_cancel hab]
 
 /-- Automorphisms `torusAut a b` and `torusAut a b'` with the same eigenvalues are conjugate. -/
 private theorem isConj_torusAut_of_fst_eq {a b b' : Kˣ} (h : torusRoots a b = torusRoots a b') :
@@ -588,8 +586,8 @@ private theorem exists_eq_torusSL {A : SpecialLinearGroup (Fin 3) K}
   conv_lhs => rw [← hA.diagonal_diag]
   refine congrArg diagonal (funext fun i => ?_)
   fin_cases i
-  · rfl
-  · rfl
+  · simp
+  · simp
   · simpa using eq_inv_of_mul_eq_one_right hprod
 
 /-- **Two semisimple automorphisms of `𝕆` are conjugate exactly when they have the same
