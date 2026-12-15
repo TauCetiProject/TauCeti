@@ -135,7 +135,7 @@ theorem setOf_ne_top_subset_closure_setOf_subdifferential_nonempty [CompleteSpac
     (hbot : ∀ x, f x ≠ ⊥) :
     {x | f x ≠ ⊤} ⊆ closure {x | (subdifferential (topDualPairing ℝ E).flip f x).Nonempty} := by
   intro x hx
-  obtain ⟨y, hy⟩ := epsSubdifferential_nonempty hf hlsc hbot hx zero_lt_one
+  obtain ⟨y, hy⟩ := epsSubdifferential_nonempty hf hlsc (hbot x) hx zero_lt_one
   refine Metric.mem_closure_iff.2 fun r hr ↦ ?_
   obtain ⟨z, u, hu, hz, _⟩ := exists_mem_subdifferential_near hf hlsc (half_pos hr) hy
   exact ⟨z, ⟨u, hu⟩, by rw [dist_comm, dist_eq_norm]; exact hz.trans_lt (half_lt_self hr)⟩
