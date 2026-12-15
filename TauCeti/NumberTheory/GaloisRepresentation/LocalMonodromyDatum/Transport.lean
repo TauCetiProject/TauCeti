@@ -127,9 +127,12 @@ end IsIso
 monodromy operator `N` for `c • D`. This is `IsIso.isMonodromyOperator_comp_iff` for the identity
 `D → c • D`, which has constant `c`. -/
 theorem isMonodromyOperator_smul_iff {ρ : Representation E H V} {N : End E V} (c : ℚ_[ℓ]ˣ) :
-    (c • D).IsMonodromyOperator ρ N ↔ D.IsMonodromyOperator ρ (algebraMap ℚ_[ℓ] E c • N) :=
-  -- `ρ.comp (ContinuousMulEquiv.refl H)` is `ρ` by definition.
-  (isIso_refl_smul c D).isMonodromyOperator_comp_iff.symm
+    (c • D).IsMonodromyOperator ρ N ↔ D.IsMonodromyOperator ρ (algebraMap ℚ_[ℓ] E c • N) := by
+  have h := (isIso_refl_smul c D).isMonodromyOperator_comp_iff (ρ' := ρ) (N' := N)
+  have hρ : ρ.comp ((ContinuousMulEquiv.refl H : H ≃ₜ* H) : H →* H) = ρ :=
+    MonoidHom.ext fun _ ↦ rfl
+  rw [hρ] at h
+  exact h.symm
 
 /-- **Purity does not depend on the normalization of the tame character**: purity relative to
 `c • D` is purity relative to `D`, the monodromy operator `N` being replaced by `c⁻¹ N`, which has
@@ -138,9 +141,12 @@ the same monodromy filtration. This is `IsIso.isWeightMonodromyPure_comp_iff` fo
 @[simp]
 theorem isWeightMonodromyPure_smul_iff [CharZero E] [FiniteDimensional E V] {w : ℤ}
     {ρ : Representation E H V} (c : ℚ_[ℓ]ˣ) :
-    (c • D).IsWeightMonodromyPure ρ w ↔ D.IsWeightMonodromyPure ρ w :=
-  -- `ρ.comp (ContinuousMulEquiv.refl H)` is `ρ` by definition.
-  (isIso_refl_smul c D).isWeightMonodromyPure_comp_iff.symm
+    (c • D).IsWeightMonodromyPure ρ w ↔ D.IsWeightMonodromyPure ρ w := by
+  have h := (isIso_refl_smul c D).isWeightMonodromyPure_comp_iff (ρ' := ρ) (w := w)
+  have hρ : ρ.comp ((ContinuousMulEquiv.refl H : H ≃ₜ* H) : H →* H) = ρ :=
+    MonoidHom.ext fun _ ↦ rfl
+  rw [hρ] at h
+  exact h.symm
 
 end LocalMonodromyDatum
 
