@@ -26,7 +26,7 @@ Hausdorff Lindelöf manifold without boundary, Hamiltonian vector fields are div
 Liouville measure `μ = |σⁿ / n!|`
 (`TauCeti.SmoothTwoForm.IsSymplectic.integral_mvfderiv_hamiltonianVectorField_eq_zero`), so the
 last term integrates to zero whenever `⟪s, t⟫` is compactly supported. This is the formal
-symmetry of `Q_f` on `L²(M, μ)` for a boundaryless `M`:
+symmetry identity of `Q_f` for the Liouville measure of a boundaryless `M`:
 
 `∫ ⟪Q_f s, t⟫ dμ = ∫ ⟪s, Q_f t⟫ dμ`
 

@@ -11,6 +11,7 @@ public import TauCeti.Geometry.Manifold.DifferentialForm.DegreeOne
 import TauCeti.Analysis.InnerProductSpace.Complex.Basic
 import TauCeti.Geometry.Manifold.MFDeriv.Inner
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Basic
+import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Metric.Basic
 import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Dual
 import TauCeti.Geometry.Manifold.VectorBundle.Section.Extension
 import TauCeti.Geometry.Manifold.VectorBundle.Trivial
@@ -165,10 +166,10 @@ theorem IsMetricCompatible.apply_I_smul
   -- Metric compatibility for constant sections: the connection form is skew-adjoint, so it acts
   -- on the constant section `i` as `i` times its action on the constant section `1`.
   have hconst (c d : ℂ) :
-      inner ℝ (cov (fun _ ↦ c) x v) d + inner ℝ c (cov (fun _ ↦ d) x v) = 0 := by
-    rw [← hcov.mvfderiv_inner_eq (fun _ ↦ v) (Trivial.mdifferentiableAt_mk_const c)
-      (Trivial.mdifferentiableAt_mk_const d)]
-    exact congrArg (· v) (mvfderiv_const (I := I) (x := x) (inner ℝ c d))
+      inner ℝ (cov (fun _ ↦ c) x v) d + inner ℝ c (cov (fun _ ↦ d) x v) = 0 :=
+    hcov.inner_apply_add_inner_apply_eq_zero_of_eventuallyEq_const
+      (Trivial.mdifferentiableAt_mk_const c) (Trivial.mdifferentiableAt_mk_const d)
+      (c := inner ℝ c d) Filter.EventuallyEq.rfl v
   have h11 := hconst 1 1
   have hII := hconst Complex.I Complex.I
   have h1I := hconst 1 Complex.I
@@ -188,14 +189,12 @@ theorem IsMetricCompatible.apply_I_smul
       (-fun y ↦ (σ y).im) • (fun _ ↦ (1 : ℂ)) + (fun y ↦ (σ y).re) • (fun _ ↦ Complex.I) := by
     funext y; apply Complex.ext <;> simp
   have hc := cov.isCovariantDerivativeOnUniv
-  have hsec {g : M → ℝ} (hg : MDifferentiableAt I 𝓘(ℝ) g x) (c : ℂ) :
-      MDifferentiableAt I (I.prod 𝓘(ℝ, ℂ))
-        (fun y ↦ TotalSpace.mk' ℂ (E := Trivial M ℂ) y ((g • fun _ ↦ c : Π y, Trivial M ℂ y) y))
-        x :=
-    Trivial.mdifferentiableAt_section_iff.2 (hg.smul mdifferentiableAt_const)
   rw [hdecI]
   conv_rhs => rw [hdec]
-  rw [hc.add (hsec hre 1) (hsec him _), hc.add (hsec him.neg 1) (hsec hre _),
+  rw [hc.add (hre.smul_section (Trivial.mdifferentiableAt_mk_const 1))
+      (him.smul_section (Trivial.mdifferentiableAt_mk_const _)),
+    hc.add (him.neg.smul_section (Trivial.mdifferentiableAt_mk_const 1))
+      (hre.smul_section (Trivial.mdifferentiableAt_mk_const _)),
     hc.leibniz (Trivial.mdifferentiableAt_mk_const _) hre,
     hc.leibniz (Trivial.mdifferentiableAt_mk_const _) him,
     hc.leibniz (Trivial.mdifferentiableAt_mk_const _) him.neg,

@@ -11,7 +11,6 @@ import TauCeti.Analysis.Calculus.ParametricIntegral.CompactSupport
 import TauCeti.Geometry.Manifold.IntegralCurve.GlobalFlow
 import TauCeti.Geometry.Manifold.MFDeriv.Curve
 import TauCeti.Geometry.Manifold.PartitionOfUnity.Compact
-import TauCeti.Geometry.Manifold.VectorField.Regularity
 import TauCeti.Geometry.Symplectic.Hamiltonian.Complete
 
 /-!
@@ -132,9 +131,10 @@ private theorem integral_mvfderiv_hamiltonianVectorField_eq_zero_of_isCompleteVe
   rwa [φ.map_zero] at h
 
 /-- **Hamiltonian vector fields are divergence-free for the Liouville measure.** For a symplectic
-form `σ`, a smooth function `f` and a compactly supported `C¹` function `g` with values in a normed
-space, the derivative of `g` along the Hamiltonian vector field `X_f` has integral zero for the
-Liouville measure: `∫ dg(X_f) dμ = 0`. No completeness of `X_f` is needed. -/
+form `σ` on a manifold without boundary, a smooth function `f` and a compactly supported `C¹`
+function `g` with values in a normed space, the derivative of `g` along the Hamiltonian vector
+field `X_f` has integral zero for the Liouville measure: `∫ dg(X_f) dμ = 0`. No completeness of
+`X_f` is needed. -/
 theorem integral_mvfderiv_hamiltonianVectorField_eq_zero (hσ : σ.IsSymplectic)
     (hf : ContMDiff I 𝓘(ℝ) ∞ f) (hg : ContMDiff I 𝓘(ℝ, F) 1 g) (hgc : HasCompactSupport g) :
     ∫ x, mvfderiv I g x (σ.hamiltonianVectorField f x) ∂σ.liouvilleMeasure n = 0 := by
@@ -156,8 +156,9 @@ theorem integral_mvfderiv_hamiltonianVectorField_eq_zero (hσ : σ.IsSymplectic)
   · simp [(notMem_tsupport_iff_eventuallyEq.1 hx).mvfderiv_eq]
 
 /-- **Poisson brackets with compactly supported functions have integral zero.** For a symplectic
-form `σ`, a smooth function `f` and a compactly supported `C¹` function `g`, the Poisson bracket
-`{f, g} = df(X_g)` has integral zero for the Liouville measure. -/
+form `σ` on a manifold without boundary, a smooth function `f` and a compactly supported `C¹`
+function `g`, the Poisson bracket `{f, g} = df(X_g)` has integral zero for the Liouville
+measure. -/
 theorem integral_poissonBracket_eq_zero (hσ : σ.IsSymplectic) (hf : ContMDiff I 𝓘(ℝ) ∞ f)
     {g : M → ℝ} (hg : ContMDiff I 𝓘(ℝ) 1 g) (hgc : HasCompactSupport g) :
     ∫ x, σ.poissonBracket f g x ∂σ.liouvilleMeasure n = 0 := by
