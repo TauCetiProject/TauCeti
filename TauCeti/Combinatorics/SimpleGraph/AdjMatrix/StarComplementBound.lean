@@ -7,14 +7,12 @@ module
 
 public import Mathlib.Combinatorics.SimpleGraph.AdjMatrix
 public import Mathlib.Combinatorics.SimpleGraph.Sum
-public import Mathlib.Data.Real.Basic
+public import Mathlib.Basic.Real.Basic
 public import Mathlib.LinearAlgebra.Matrix.Rank
 import TauCeti.Combinatorics.SimpleGraph.AdjMatrix.Basic
 import TauCeti.LinearAlgebra.Matrix.Rank
 import TauCeti.LinearAlgebra.Matrix.Rank.Block
 import TauCeti.LinearAlgebra.Matrix.Rank.Hadamard
-
-set_option warningAsError false  -- bp: skeleton only
 
 /-!
 # The star complement bound
@@ -39,6 +37,8 @@ satisfies two local equations at every vertex, and these force `θ = 1` and an i
   Soc. 35 (2003).
 -/
 
+set_option warningAsError false  -- bp: skeleton only
+
 public section
 
 open Finset Matrix
@@ -46,20 +46,119 @@ open Finset Matrix
 /-- If `α ↦ A diag(α) Aᵀ` is injective, then `2 |n| ≤ rk A (rk A + 1)`. -/
 -- bp: deps
 theorem Matrix.two_mul_card_le_rank_mul_of_mul_diagonal_mul_transpose {m n K : Type*}
-    [Fintype m] [Fintype n] [DecidableEq n] [Field K] (A : Matrix m n K) (h2 : (2 : K) ≠ 0)
+    [Finite m] [Fintype n] [DecidableEq n] [Field K] (A : Matrix m n K) (h2 : (2 : K) ≠ 0)
     (h : ∀ α : n → K, A * diagonal α * Aᵀ = 0 → α = 0) :
     2 * Fintype.card n ≤ A.rank * (A.rank + 1) := by
   sorry
 
 namespace SimpleGraph
 
+/-- Double counting: summing `f` over every neighbourhood counts `f v` once per neighbour
+of `v`. -/
+theorem sum_sum_neighborFinset {V R : Type*} [Fintype V] [AddCommMonoid R] (G : SimpleGraph V)
+    [DecidableRel G.Adj] (f : V → R) :
+    ∑ u, ∑ v ∈ G.neighborFinset u, f v = ∑ v, G.degree v • f v := by
+  simp_rw [neighborFinset_eq_filter, sum_filter]
+  rw [sum_comm]
+  refine sum_congr rfl fun v _ => ?_
+  rw [← card_neighborFinset_eq_degree, neighborFinset_eq_filter, ← sum_const, sum_filter]
+  simp_rw [G.adj_comm v]
+
+/-- The two local equations force `θ = 1`, and degree `1` at every vertex where `α ≠ 0`. -/
+-- bp: deps sum_sum_neighborFinset
+theorem eq_one_and_degree_eq_one_of_sum_neighborFinset {V : Type*} [Fintype V]
+    (G : SimpleGraph V) [DecidableRel G.Adj] {θ : ℝ} {α : V → ℝ} (hα : α ≠ 0) (hθ : θ ≠ 0)
+    (h1 : ∀ u, ∑ v ∈ G.neighborFinset u, α v = -θ ^ 2 * α u)
+    (h2 : ∀ u, ∑ v ∈ G.neighborFinset u, α v ^ 2 = θ * α u ^ 2) :
+    θ = 1 ∧ ∀ u, α u ≠ 0 → G.degree u = 1 := by
+  obtain ⟨j, hj⟩ : ∃ j, α j ≠ 0 := by
+    by_contra h
+    push Not at h
+    exact hα (funext h)
+  have hS : 0 < ∑ u, α u ^ 2 := lt_of_lt_of_le (by positivity)
+    (single_le_sum (fun i _ => sq_nonneg (α i)) (mem_univ j))
+  have hdeg : ∀ u, α u ≠ 0 → (1 : ℝ) ≤ G.degree u := by
+    intro u hu
+    by_contra h
+    have h0 : G.neighborFinset u = ∅ := by
+      rw [← card_eq_zero, card_neighborFinset_eq_degree]
+      exact Nat.lt_one_iff.1 (by exact_mod_cast not_le.1 h)
+    have := h2 u
+    rw [h0, sum_empty] at this
+    exact mul_ne_zero hθ (pow_ne_zero 2 hu) this.symm
+  have hθpos : 0 < θ := by
+    have := h2 j
+    have : 0 ≤ ∑ v ∈ G.neighborFinset j, α v ^ 2 := sum_nonneg fun _ _ => sq_nonneg _
+    have : 0 < α j ^ 2 := by positivity
+    rcases lt_or_gt_of_ne hθ with h | h
+    · nlinarith
+    · exact h
+  have hdc : ∑ u, (G.degree u : ℝ) * α u ^ 2 = θ * ∑ u, α u ^ 2 := by
+    simp_rw [← nsmul_eq_mul, ← sum_sum_neighborFinset, h2, mul_sum]
+  have hloc : ∀ u, 0 ≤ ((G.degree u : ℝ) - θ ^ 3) * α u ^ 2 := by
+    intro u
+    have e : ∑ v ∈ G.neighborFinset u, (θ * α v + α u) ^ 2 =
+        ((G.degree u : ℝ) - θ ^ 3) * α u ^ 2 := by
+      have : ∀ v, (θ * α v + α u) ^ 2 = θ ^ 2 * α v ^ 2 + 2 * θ * α u * α v + α u ^ 2 :=
+        fun v => by ring
+      simp only [this, sum_add_distrib, ← mul_sum, sum_const, card_neighborFinset_eq_degree,
+        nsmul_eq_mul, h1 u, h2 u]
+      ring
+    rw [← e]
+    exact sum_nonneg fun _ _ => sq_nonneg _
+  have hθle : θ ≤ 1 := by
+    have h3 := sum_nonneg fun u (_ : u ∈ univ) => hloc u
+    simp only [sub_mul, sum_sub_distrib, hdc, ← mul_sum] at h3
+    by_contra h
+    have : 0 < θ * (∑ u, α u ^ 2) * (θ ^ 2 - 1) := mul_pos (mul_pos hθpos hS) (by nlinarith)
+    nlinarith
+  have hterm : ∀ u ∈ univ, ((G.degree u : ℝ) - θ) * α u ^ 2 = 0 := by
+    refine (sum_eq_zero_iff_of_nonneg fun u _ => ?_).1 ?_
+    · by_cases hu : α u = 0
+      · simp [hu]
+      · exact mul_nonneg (by linarith [hdeg u hu]) (sq_nonneg _)
+    · simp only [sub_mul, sum_sub_distrib, hdc, ← mul_sum, sub_self]
+  have hd : ∀ u, α u ≠ 0 → (G.degree u : ℝ) = θ := fun u hu => by
+    rcases mul_eq_zero.1 (hterm u (mem_univ u)) with h | h
+    · linarith
+    · exact absurd (pow_eq_zero_iff two_ne_zero |>.1 h) hu
+  have hθ1 : θ = 1 := by linarith [hd j hj, hdeg j hj]
+  exact ⟨hθ1, fun u hu => by exact_mod_cast (hd u hu).trans hθ1⟩
+
 /-- Two local equations for a nonzero vertex weighting force `θ = 1` and an isolated edge. -/
+-- bp: deps eq_one_and_degree_eq_one_of_sum_neighborFinset
 theorem eq_one_and_exists_isolated_edge {V : Type*} [Fintype V] (G : SimpleGraph V)
     [DecidableRel G.Adj] {θ : ℝ} {α : V → ℝ} (hα : α ≠ 0) (hθ : θ ≠ 0)
     (h1 : ∀ u, ∑ v ∈ G.neighborFinset u, α v = -θ ^ 2 * α u)
     (h2 : ∀ u, ∑ v ∈ G.neighborFinset u, α v ^ 2 = θ * α u ^ 2) :
     θ = 1 ∧ ∃ a b, G.Adj a b ∧ (∀ x, G.Adj a x → x = b) ∧ (∀ x, G.Adj b x → x = a) := by
-  sorry
+  classical
+  obtain ⟨j, hj⟩ : ∃ j, α j ≠ 0 := by
+    by_contra h
+    push Not at h
+    exact hα (funext h)
+  obtain ⟨hθ1, hdeg⟩ := eq_one_and_degree_eq_one_of_sum_neighborFinset G hα hθ h1 h2
+  obtain ⟨b, hb⟩ := card_eq_one.1 ((G.card_neighborFinset_eq_degree j).trans (hdeg j hj))
+  have hjb : G.Adj j b := by
+    rw [← mem_neighborFinset, hb]
+    exact mem_singleton_self b
+  have hαb : α b = -α j := by
+    have := h1 j
+    rw [hb, sum_singleton, hθ1] at this
+    linarith
+  obtain ⟨c, hc⟩ := card_eq_one.1 ((G.card_neighborFinset_eq_degree b).trans
+    (hdeg b (by rw [hαb]; exact neg_ne_zero.2 hj)))
+  have hcj : j = c := by
+    have : j ∈ G.neighborFinset b := (G.mem_neighborFinset _ _).2 hjb.symm
+    rw [hc] at this
+    exact mem_singleton.1 this
+  refine ⟨hθ1, j, b, hjb, fun x hx => ?_, fun x hx => ?_⟩
+  · have : x ∈ G.neighborFinset j := (G.mem_neighborFinset _ _).2 hx
+    rw [hb] at this
+    exact mem_singleton.1 this
+  · have : x ∈ G.neighborFinset b := (G.mem_neighborFinset _ _).2 hx
+    rw [hc] at this
+    exact (mem_singleton.1 this).trans hcj.symm
 
 /-- The diagonal entries of `M diag(α) M` give the first local equation. -/
 theorem sum_neighborFinset_eq_of_mul_diagonal_mul_eq_zero {V : Type*} [Fintype V]
