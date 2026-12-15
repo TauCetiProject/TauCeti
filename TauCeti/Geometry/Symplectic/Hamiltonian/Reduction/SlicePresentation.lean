@@ -254,15 +254,15 @@ theorem isSymplectic_mpullback_of_isLocalDiffeomorph_smul [CompleteSpace EX]
 
 /-- **The reduced symplectic form of a locally free level.** Let `σ` be symplectic and preserved by
 `G`, let `c` be a regular value of the equivariant momentum map `μ`, give the coadjoint stabilizer
-`G_c` the Lie group structure `d`, and let `s : X → μ⁻¹(c)` be a map from a boundaryless manifold
-`X` whose slice map `(g, x) ↦ g • s x` is a smooth local diffeomorphism `G_c × X → μ⁻¹(c)`. The
-principal bundle `X × G_c` of the slice presentation projects to the objects `X` and maps to the
-level by `(x, t) ↦ t⁻¹ • s x`. Then there is a unique two-form `η` on `X` whose pullback along the
-first projection is the pullback of the level form `i^* σ` along the map to the level, for the
-inclusion `i` of the level, and it is a symplectic form and an invariant form of the slice
-presentation. It is `(i ∘ s)^* σ`. -/
+`G_c` the Lie group structure `d`, and let `s : X → μ⁻¹(c)` be a map whose slice map
+`(g, x) ↦ g • s x` is a smooth local diffeomorphism `G_c × X → μ⁻¹(c)`. The principal bundle
+`X × G_c` of the slice presentation projects to the objects `X` and maps to the level by
+`(x, t) ↦ t⁻¹ • s x`. Then there is a unique two-form `η` on `X` whose pullback along the first
+projection is the pullback of the level form `i^* σ` along the map to the level, for the inclusion
+`i` of the level, and it is a symplectic form and an invariant form of the slice presentation. It
+is `(i ∘ s)^* σ`. -/
 theorem existsUnique_isSymplectic_mem_invariantForms_mpullback_fst_eq
-    [CompleteSpace EX] [BoundarylessManifold J X] (hσ : σ.IsSymplectic)
+    [CompleteSpace EX] (hσ : σ.IsSymplectic)
     (hG : ∀ g : G, SmoothForm.mpullback (fun x : M ↦ g • x)
       (ContMDiffSMul.contMDiff_const_smul (I := I) g) σ = σ) :
     letI := d.chartedSpace
@@ -305,6 +305,13 @@ theorem existsUnique_isSymplectic_mem_invariantForms_mpullback_fst_eq
     (G := (Lie.coadjointRepresentation ℝ I G).stabilizer c)
   intro hs
   have hs' := contMDiff_of_contMDiff_smul_slice hs.contMDiff
+  -- `X` has no boundary: the slice map is a local diffeomorphism at `(1, x)` onto the boundaryless
+  -- level, so `(1, x)` is an interior point of `G_c × X`.
+  have : BoundarylessManifold J X := ⟨fun x ↦ by
+    have hx : (1, x) ∈ (𝓘(ℝ, F).prod J).interior
+        ((Lie.coadjointRepresentation ℝ I G).stabilizer c × X) :=
+      ((hs (1, x)).isInteriorPoint_iff (by simp)).2 BoundarylessManifold.isInteriorPoint
+    exact (ModelWithCorners.interior_prod.subset hx).2⟩
   -- The level form `i^* σ` is `G_c`-invariant and vanishes on the orbit directions of `G_c`, so
   -- the forms with the required pullback to the principal bundle are exactly `s^* (i^* σ)`, which
   -- is `(i ∘ s)^* σ`.
