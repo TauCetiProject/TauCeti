@@ -8,11 +8,11 @@ module
 public import Mathlib.Topology.Algebra.Monoid
 public import Mathlib.Topology.Instances.Matrix
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Block.Triangular
+public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.HomogeneousCoordinates
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Graded.Basic
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Graded.Grading
 public import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.Block
 import TauCeti.Data.Fin.Rev
-import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.HomogeneousCoordinates
 
 /-!
 # The unipotent group of the grades, the Bessel group and its projection to `U(X)`
@@ -985,6 +985,17 @@ end Ring
 
 variable {R X : Type*} [CommRing R] [StarRing R] [Fintype X] [DecidableEq X]
 
+/-- Reindexing `besselEichlerU0` along `splitGramGrading X ϱ N` yields `besselEichler`
+reindexed by `gradedSplitEquiv X ϱ`. -/
+theorem coe_splitGramGrading_unitaryGroupEquiv_besselEichlerU0 {ϱ : ℕ} {N : R}
+    {ω : Matrix X (Fin ϱ) R} {μ : Matrix (Fin ϱ) (Fin ϱ) R} (h : μ + μᴴ = ωᴴ * ω) :
+    (((splitGramGrading X ϱ N).unitaryGroupEquiv (besselEichlerU0 N h) :
+      GL (X ⊕ Fin (2 * ϱ + 1)) R) : Matrix (X ⊕ Fin (2 * ϱ + 1)) (X ⊕ Fin (2 * ϱ + 1)) R) =
+      Matrix.reindex (gradedSplitEquiv X ϱ).symm (gradedSplitEquiv X ϱ).symm
+        (Matrix.besselEichler ω μ) := by
+  rw [Matrix.Grading.coe_unitaryGroupEquiv, splitGramGrading_indexEquiv, coe_besselEichlerU0,
+    Matrix.reindex_apply]
+
 /-- For a left-regular `N`, an isotropic `ϱ`-tuple of columns `W` that is `gradedGram`-dual to the
 first `ϱ` frame columns of `z⁻¹` and orthogonal to its middle column is realized as the dual
 columns of `(q⁻¹ * z)⁻¹` for a unipotent element `q ∈ gradedUnipotent X (2 * ϱ + 1) N` fixing the
@@ -1024,7 +1035,9 @@ theorem exists_gradedUnipotent_fixing_frame_dual_eq {ϱ : ℕ} {N : R} (hN : IsL
         (g : GL (X ⊕ Fin (2 * ϱ + 1)) R).val) this
   have hq_entry (k l : X ⊕ Fin (2 * ϱ + 1)) :
       Q k l = Matrix.besselEichler (-β) (-α) (e k) (e l) := by
-    simp [Q, q, Matrix.Grading.coe_unitaryGroupEquiv, e, q₀]
+    have hQ : Q = Matrix.reindex e.symm e.symm (Matrix.besselEichler (-β) (-α)) :=
+      coe_splitGramGrading_unitaryGroupEquiv_besselEichlerU0 _
+    rw [hQ, Matrix.reindex_apply, Matrix.submatrix_apply, Equiv.symm_symm]
   refine ⟨q, fun a ha ↦ ?_, fun b ↦ ?_⟩
   · have hq_col (k : X ⊕ Fin (2 * ϱ + 1)) :
         Q k (.inr a) = (1 : Matrix (X ⊕ Fin (2 * ϱ + 1)) (X ⊕ Fin (2 * ϱ + 1)) R) k (.inr a) := by
@@ -1034,15 +1047,18 @@ theorem exists_gradedUnipotent_fixing_frame_dual_eq {ϱ : ℕ} {N : R} (hN : IsL
       rw [hq_entry, hfr, Matrix.besselEichler_apply_besselFrame, ← hfr]
       simp only [Matrix.one_apply, e.injective.eq_iff]
     rw [hinv_eq]; ext k
-    simp [Zinv, Matrix.col_apply, Matrix.mul_apply, hq_col, Matrix.one_apply]
+    rw [Matrix.col_apply, Matrix.col_apply, Matrix.mul_apply]
+    simp_rw [hq_col]
+    rw [← Matrix.mul_apply, Matrix.mul_one]
   · have hqC (l : X ⊕ Fin (2 * ϱ + 1)) : Q l (.inr ⟨2 * ϱ - b, by omega⟩) = (Z * W) l b := by
       rw [hq_entry, ← gradedSplitEquiv_symm_inr_inr (X := X) ϱ b, Equiv.apply_symm_apply,
         Matrix.besselEichler_apply_eStar, neg_neg, neg_neg, ← hC_eq]
       simp [C, e]
     rw [hinv_eq]; ext k
-    have hmul : (Zinv * Q) k (.inr ⟨2 * ϱ - b, by omega⟩) = (Zinv * (Z * W)) k b := by
-      simp only [Matrix.mul_apply, hqC]
-    simpa [Zinv, Z, Matrix.col_apply, ← Matrix.mul_assoc] using hmul
+    have hZinvZ : Zinv * Z = 1 := Units.inv_mul (z : GL (X ⊕ Fin (2 * ϱ + 1)) R)
+    rw [Matrix.col_apply, Matrix.col_apply, Matrix.mul_apply]
+    simp_rw [hqC]
+    rw [← Matrix.mul_apply, ← Matrix.mul_assoc, hZinvZ, Matrix.one_mul]
 
 end DualRealization
 

@@ -64,6 +64,16 @@ theorem gradedBesselFrameVector_eq_toLp_col (y : G) (i : Fin ((s + 1) / 2)) :
   ext a
   simp only [gradedBesselFrameVector_apply, Matrix.col_apply]
 
+/-- For `a < (s + 1) / 2`, the `a`-th Bessel frame vector is the `(.inr ⟨a, _⟩)`-column of `y⁻¹`
+in `EuclideanSpace`. -/
+theorem gradedBesselFrameVector_mk (y : G) (a : ℕ) (ha : a < (s + 1) / 2) :
+    gradedBesselFrameVector y ⟨a, ha⟩ =
+      WithLp.toLp 2
+        (((y⁻¹ : GL (X ⊕ Fin s) 𝕜) : Matrix (X ⊕ Fin s) (X ⊕ Fin s) 𝕜).col
+          (.inr ⟨a, by omega⟩)) := by
+  rw [gradedBesselFrameVector_eq_toLp_col]
+  simp only [gradedBesselFrameIndex_apply, Fin.castLE_mk]
+
 /-- The inverse columns of the Bessel frame are linearly independent. -/
 theorem linearIndependent_gradedBesselFrameVector (y : G) :
     LinearIndependent 𝕜 (gradedBesselFrameVector y) := by
