@@ -7,6 +7,8 @@ module
 
 public import TauCeti.Topology.KTheory.Ring
 
+import TauCeti.RingTheory.Ideal.IsAugmentation
+
 /-!
 # Reduced topological `K⁰` at a basepoint
 
@@ -127,6 +129,7 @@ noncomputable def reduced (x₀ : X) : Ideal (TopologicalKZero 𝕜 X) :=
   RingHom.ker (augmentation 𝕜 x₀)
 
 /-- A class is reduced exactly when its augmentation vanishes. -/
+@[simp]
 theorem mem_reduced_iff {x₀ : X} {a : TopologicalKZero 𝕜 X} :
     a ∈ reduced 𝕜 x₀ ↔ augmentation 𝕜 x₀ a = 0 :=
   RingHom.mem_ker
@@ -152,15 +155,14 @@ theorem mem_reduced_iff_rankHom_eq_zero [PreconnectedSpace X] {x₀ : X}
   rw [(rankHom 𝕜 X a).apply_eq_of_preconnectedSpace x x₀, h, FunLike.coe_zero, Pi.zero_apply]
 
 /-- An integer multiple of the unit is reduced only when it is zero. -/
-@[simp]
 theorem intCast_mem_reduced_iff {x₀ : X} {n : ℤ} :
     (n : TopologicalKZero 𝕜 X) ∈ reduced 𝕜 x₀ ↔ n = 0 := by
   rw [mem_reduced_iff, map_intCast, Int.cast_id]
 
 /-- Subtracting its augmentation from a class gives a reduced class. -/
 theorem sub_augmentation_mem_reduced (x₀ : X) (a : TopologicalKZero 𝕜 X) :
-    a - augmentation 𝕜 x₀ a ∈ reduced 𝕜 x₀ := by
-  rw [mem_reduced_iff, map_sub, map_intCast, Int.cast_id, sub_self]
+    a - augmentation 𝕜 x₀ a ∈ reduced 𝕜 x₀ :=
+  (augmentation 𝕜 x₀).toIntAlgHom.sub_algebraMap_apply_mem_ker a
 
 /-- **Naturality of reduced `K⁰`.** Pullback along a based map `f : (X, x₀) → (Y, y₀)` sends
 reduced classes to reduced classes. -/
@@ -194,39 +196,28 @@ section Decomposition
 variable (𝕜) in
 /-- **The basepoint splitting `K⁰(X) ≃+ Kred(X) × ℤ`.** A class `a` goes to the reduced class
 `a - ε(a)` and its augmentation `ε(a)`, its rank at the basepoint; a pair `(b, n)` goes back to
-`b + n`. Only one copy of `ℤ` is split off, however many components `X` has. -/
-noncomputable def addEquivReducedProdInt (x₀ : X) : TopologicalKZero 𝕜 X ≃+ reduced 𝕜 x₀ × ℤ where
-  toFun a := (⟨a - augmentation 𝕜 x₀ a, sub_augmentation_mem_reduced x₀ a⟩, augmentation 𝕜 x₀ a)
-  invFun p := p.1 + p.2
-  left_inv a := sub_add_cancel a _
-  right_inv p := by
-    have h := mem_reduced_iff.1 p.1.property
-    ext
-    · simp [h]
-    · simp [h]
-  map_add' a b := by
-    ext
-    · simp only [map_add, Int.cast_add, Submodule.coe_add, Prod.fst_add]
-      abel
-    · simp only [map_add, Prod.snd_add]
+`b + n`. Only one copy of `ℤ` is split off, however many components `X` has. This is the
+splitting `AlgHom.equivProdKer` of the augmentation, with its factors swapped. -/
+noncomputable def addEquivReducedProdInt (x₀ : X) : TopologicalKZero 𝕜 X ≃+ reduced 𝕜 x₀ × ℤ :=
+  (augmentation 𝕜 x₀).toIntAlgHom.equivProdKer.toAddEquiv.trans AddEquiv.prodComm
 
 /-- The reduced component of the splitting is the class minus its augmentation. -/
 @[simp]
 theorem coe_addEquivReducedProdInt_fst (x₀ : X) (a : TopologicalKZero 𝕜 X) :
     ((addEquivReducedProdInt 𝕜 x₀ a).1 : TopologicalKZero 𝕜 X) = a - augmentation 𝕜 x₀ a :=
-  (rfl)
+  (augmentation 𝕜 x₀).toIntAlgHom.coe_equivProdKer_apply_snd a
 
 /-- The integer component of the splitting is the augmentation. -/
 @[simp]
 theorem addEquivReducedProdInt_snd (x₀ : X) (a : TopologicalKZero 𝕜 X) :
     (addEquivReducedProdInt 𝕜 x₀ a).2 = augmentation 𝕜 x₀ a :=
-  (rfl)
+  (augmentation 𝕜 x₀).toIntAlgHom.equivProdKer_apply_fst a
 
 /-- The inverse of the splitting adds the reduced class and the integer multiple of the unit. -/
 @[simp]
 theorem addEquivReducedProdInt_symm_apply (x₀ : X) (p : reduced 𝕜 x₀ × ℤ) :
     (addEquivReducedProdInt 𝕜 x₀).symm p = p.1 + p.2 :=
-  (rfl)
+  ((augmentation 𝕜 x₀).toIntAlgHom.equivProdKer_symm_apply p.swap).trans (add_comm _ _)
 
 end Decomposition
 
