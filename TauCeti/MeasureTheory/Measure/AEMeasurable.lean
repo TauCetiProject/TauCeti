@@ -5,9 +5,9 @@ Authors: Claude
 -/
 module
 
+import Mathlib.MeasureTheory.Constructions.BorelSpace.Metrizable
 public import Mathlib.MeasureTheory.Group.Arithmetic
 public import Mathlib.MeasureTheory.Measure.AEMeasurable
-import Mathlib.MeasureTheory.Constructions.BorelSpace.Metrizable
 
 /-!
 # Pushforwards and measurable majorants
