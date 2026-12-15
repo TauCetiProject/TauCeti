@@ -112,20 +112,19 @@ theorem HasDerivAt.clm_prod_coprod_const {𝕜 G H V W : Type*} [NontriviallyNor
   rw [hC, ← hΦ]
   exact (Φ.hasFDerivAt.comp_hasDerivAt t₀ hT).add_const D
 
-/-- Let `G' = K G` for a family `G` of operators on `E`, and let `P` be a projection with
-`P (G τ (P w)) = G τ (P w)`. Then `A u = G (1 - u) ∘ P + (1 - P)` solves `A' = (-K (1 - u) ∘ P) A`.
--/
+/-- Let `G' = K G` at time `1 - u` for a family `G` of operators on `E`, and let `P` be a
+projection with `P (G (1 - u) (P w)) = G (1 - u) (P w)`. Then `A u = G (1 - u) ∘ P + (1 - P)`
+satisfies `A' = (-K (1 - u) ∘ P) A` at `u`. -/
 theorem TauCeti.hasDerivAt_comp_add_one_sub {𝕜 V : Type*} [NontriviallyNormedField 𝕜]
-    [NormedAddCommGroup V] [NormedSpace 𝕜 V] {G K : 𝕜 → V →L[𝕜] V} {P : V →L[𝕜] V}
-    (hG : ∀ τ, HasDerivAt G ((K τ).comp (G τ)) τ) (hPP : ∀ w, P (P w) = P w)
-    (hGP : ∀ τ w, P (G τ (P w)) = G τ (P w)) (u : 𝕜) :
+    [NormedAddCommGroup V] [NormedSpace 𝕜 V] {G : 𝕜 → V →L[𝕜] V} {K P : V →L[𝕜] V} {u : 𝕜}
+    (hG : HasDerivAt G (K.comp (G (1 - u))) (1 - u)) (hPP : ∀ w, P (P w) = P w)
+    (hGP : ∀ w, P (G (1 - u) (P w)) = G (1 - u) (P w)) :
     HasDerivAt (fun u ↦ (G (1 - u)).comp P + (1 - P))
-      (((-K (1 - u)).comp P).comp ((G (1 - u)).comp P + (1 - P))) u := by
-  have h₁ : HasDerivAt (fun u ↦ G (1 - u)) (-(K (1 - u)).comp (G (1 - u))) u :=
-    (hG (1 - u)).comp_const_sub 1 u
+      (((-K).comp P).comp ((G (1 - u)).comp P + (1 - P))) u := by
+  have h₁ : HasDerivAt (fun u ↦ G (1 - u)) (-K.comp (G (1 - u))) u :=
+    hG.comp_const_sub 1 u
   refine ((h₁.clm_comp (hasDerivAt_const u P)).add_const (1 - P)).congr_deriv ?_
   ext w
   -- Evaluate both operators at `w`; `simp` does not unfold the applications of these composites.
-  change -(K (1 - u) (G (1 - u) (P w))) + G (1 - u) 0 =
-    -(K (1 - u) (P (G (1 - u) (P w) + (w - P w))))
+  change -(K (G (1 - u) (P w))) + G (1 - u) 0 = -(K (P (G (1 - u) (P w) + (w - P w))))
   rw [map_zero, add_zero, map_add, map_sub, hGP, hPP, sub_self, add_zero]
