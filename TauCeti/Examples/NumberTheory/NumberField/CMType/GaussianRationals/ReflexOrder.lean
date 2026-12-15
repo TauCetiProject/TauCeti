@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Examples.NumberTheory.NumberField.CMType.GaussianRationals.Basic
 public import TauCeti.NumberTheory.NumberField.CMType.Reflex.Order
+import TauCeti.Algebra.Algebra.Subalgebra.Adjoin
 
 /-!
 # The reflex order of `ℚ(i)` and the order of conductor three
@@ -17,7 +18,8 @@ This file checks the reflex-order API (`TauCeti.CMType.reflexOrder`) on `ℚ(i)`
 For every order `O` of `ℚ(i)` the reflex order `R_Φ` is the image of the ring of integers of
 `ℚ(I)` (`reflexOrder_Φ_eq_bot`), isomorphic to it by
 `TauCeti.CMType.ringOfIntegersEquivReflexOrder`. The order `ℤ[3i]` of conductor three
-(`conductorThreeOrder`) does not contain `i` (`ζ_notMem_conductorThreeOrder`), so it is strictly
+(`conductorThreeOrder`), made of the `m + 3 n i` with `m, n ∈ ℤ` (`mem_conductorThreeOrder_iff`),
+does not contain `i` (`ζ_notMem_conductorThreeOrder`), so it is strictly
 smaller than the ring of integers `ℤ[i]` (`conductorThreeOrder_lt_integralClosure`); its reflex
 order is nevertheless the same as that of `ℤ[i]` (`reflexOrder_conductorThreeOrder`). The
 conductor of the input order is not visible in the reflex order of an imaginary quadratic
@@ -40,32 +42,24 @@ theorem reflexOrder_Φ_eq_bot {O : Subalgebra ℤ K} (hO : O ≤ integralClosure
 noncomputable def conductorThreeOrder : Subalgebra ℤ K :=
   Algebra.adjoin ℤ {3 * ζ}
 
-/-- The elements `m + 3 n i` with `m, n ∈ ℤ` form a subring of `ℚ(i)`. -/
-private noncomputable def conductorThreeSubalgebra : Subalgebra ℤ K where
-  carrier := {x | ∃ m n : ℤ, x = m + 3 * n * ζ}
-  mul_mem' := by
-    rintro _ _ ⟨m, n, rfl⟩ ⟨m', n', rfl⟩
-    refine ⟨m * m' - 9 * n * n', m * n' + n * m', ?_⟩
-    have hζ : ζ ^ 2 = -1 := by
-      have h := isPrimitiveRoot_ζ.pow_eq_one
-      have h' : ζ ^ 2 ≠ 1 := isPrimitiveRoot_ζ.pow_ne_one_of_pos_of_lt (by norm_num) (by norm_num)
-      have hfac : (ζ ^ 2 - 1) * (ζ ^ 2 + 1) = 0 := by linear_combination h
-      rcases mul_eq_zero.1 hfac with h₁ | h₁
-      · exact absurd (sub_eq_zero.1 h₁) h'
-      · linear_combination h₁
-    push_cast
-    linear_combination (9 * (n : K) * n') * hζ
-  add_mem' := by
-    rintro _ _ ⟨m, n, rfl⟩ ⟨m', n', rfl⟩
-    exact ⟨m + m', n + n', by push_cast; ring⟩
-  algebraMap_mem' r := ⟨r, 0, by simp⟩
+/-- **The elements of `ℤ[3i]`** are the `m + 3 n i` with `m, n ∈ ℤ`. -/
+theorem mem_conductorThreeOrder_iff {x : K} :
+    x ∈ conductorThreeOrder ↔ ∃ m n : ℤ, x = m + 3 * n * ζ := by
+  have hζ : ζ ^ 2 = -1 := φ.injective (by simp [φ_ζ])
+  -- `(3i) ^ 2 = -9`, so `ℤ[3i]` is the `ℤ`-span of `1` and `3i`.
+  have hu : (3 * ζ) ^ 2 ∈ Submodule.span ℤ {1, 3 * ζ} :=
+    Submodule.mem_span_pair.2 ⟨-9, 0, by simp [Algebra.smul_def, mul_pow, hζ]; norm_num⟩
+  rw [← Subalgebra.mem_toSubmodule, conductorThreeOrder,
+    TauCeti.Algebra.toSubmodule_adjoin_singleton_eq_span_one_pair hu, Submodule.mem_span_pair]
+  refine exists₂_congr fun m n ↦ ?_
+  rw [eq_comm]
+  simp only [Algebra.smul_def, eq_intCast, mul_one]
+  ring_nf
 
 /-- **`i` does not lie in `ℤ[3i]`.** -/
 theorem ζ_notMem_conductorThreeOrder : ζ ∉ conductorThreeOrder := by
   intro h
-  have hle : conductorThreeOrder ≤ conductorThreeSubalgebra :=
-    Algebra.adjoin_le (Set.singleton_subset_iff.2 ⟨0, 1, by simp⟩)
-  obtain ⟨m, n, hmn⟩ := hle h
+  obtain ⟨m, n, hmn⟩ := mem_conductorThreeOrder_iff.1 h
   -- Under `i ↦ I`, comparing imaginary parts gives `1 = 3 n`.
   have him := congrArg (fun x : K ↦ (φ x).im) hmn
   simp only [φ_ζ, Complex.I_im, map_add, map_intCast, map_mul, map_ofNat, Complex.add_im,
