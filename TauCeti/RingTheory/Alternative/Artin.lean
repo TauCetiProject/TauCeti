@@ -37,6 +37,23 @@ nuclear properties in `TauCeti.Algebra.Ring.Alternative`):
 * `TauCeti.artin_zorn`: the standard statement of the Artin–Zorn theorem for finite alternative
   rings in which nonzero multiplications are bijective.
 
+## Implementation notes
+
+The proof of `TauCeti.artin` (`associator_eq_zero_of_isMonomial`) proceeds by nested strong
+induction on the lexicographic measure `(D, K) = (d₁ + d₂ + d₃, d₁ + d₃)` for monomial triples
+`(m₁, m₂, m₃)` of degrees `(d₁, d₂, d₃)` in `associativeNucleus R ∪ {a, b}`, packaged via
+`AssocBelow` (total degree `< D`) and `AssocBelowK` (total degree `D` and outer degree `< K`):
+
+* **`2 ≤ d₁` (`step_left`)**: splits `m₁ = p * q` and applies the associator cocycle identity
+  (`associator_cocycle`) to reduce `associator (p * q) m₂ m₃` to terms of total degree `< D`
+  (via `ihD`) and terms of total degree `D` with strictly smaller outer degree `K` (via `ihK`).
+* **`2 ≤ d₃`**: mirrors the triple via `associator_rev` and reduces to `step_left`.
+* **`d₁ = d₃ = 1` (`step_mid`)**: when `m₁, m₃ ∈ {a, b}` with `m₁ ≠ m₃` and `2 ≤ d₂`,
+  right-associates `m₂ = s * t` (`isMonomial_split_right`) with last generator
+  `t ∈ associativeNucleus R ∪ {a, b}` and splits on whether `t ∈ associativeNucleus R`
+  (`step_mid_nucleus`, splitting `d₂ = 2` in `step_mid_nucleus_two` vs. `3 ≤ d₂`), `t = m₁`,
+  or `t = m₃`.
+
 ## References
 
 * T. Banakh, *Linear Geometry and Algebra*, arXiv:2506.14060v16, §30.2 (Propositions 30.2.6,
@@ -205,26 +222,37 @@ private lemma step_mid (hR : AlternativeLaws R) {a b : R} {D d₂ : ℕ}
     (hm₃ : IsMonomial (associativeNucleus R ∪ {a, b}) 1 m₃) (hD : 1 + d₂ + 1 = D) :
     associator m₁ m₂ m₃ = 0 := by
   rcases isMonomial_one_iff.1 hm₁ with h₁N | h₁ab
+  -- Outer left generator lies in the associative nucleus
   · exact (mem_associativeNucleus_iff_associator.1 h₁N m₂ m₃).1
   rcases isMonomial_one_iff.1 hm₃ with h₃N | h₃ab
+  -- Outer right generator lies in the associative nucleus
   · exact (mem_associativeNucleus_iff_associator.1 h₃N m₁ m₂).2.2
   by_cases heq : m₁ = m₃
+  -- Outer generators coincide (`m₁ = m₃ ∈ {a, b}`), so alternativity applies directly
   · subst heq; exact hR.associator_self_outer m₁ m₂
   rcases (show d₂ = 1 ∨ 2 ≤ d₂ by have := isMonomial_pos hm₂; omega) with hd21 | hd₂
+  -- Base case `d₂ = 1`: `m₂` is a single generator in `associativeNucleus R ∪ {a, b}`
   · subst hd21
     rcases mem_nucleus_or_eq_of_mem_union_pair h₁ab h₃ab heq (isMonomial_one_iff.1 hm₂) with
       h₂N | hm21 | hm23
+    -- `m₂ ∈ associativeNucleus R`
     · exact (mem_associativeNucleus_iff_associator.1 h₂N m₁ m₃).2.1
+    -- `m₂ = m₁`
     · rw [hm21]; exact hR.associator_self_left m₁ m₃
+    -- `m₂ = m₃`
     · rw [hm23]; exact hR.associator_self_right m₁ m₃
+  -- Inductive step `2 ≤ d₂`: right-associate `m₂ = s * t` (`t ∈ S`) and split on `t`
   · obtain ⟨i, j, u, v, hi, hj, hij, hu, hv, rfl⟩ := isMonomial_split hd₂ hm₂
     obtain ⟨s, t, hs, ht, hst⟩ := isMonomial_split_right ihD j hi hj (by omega) hu hv
     rw [hst]
     have hs' : IsMonomial (associativeNucleus R ∪ {a, b}) (d₂ - 1) s := by rw [← hij]; exact hs
     rcases mem_nucleus_or_eq_of_mem_union_pair h₁ab h₃ab heq ht with htN | ht1 | ht3
+    -- Last generator `t ∈ associativeNucleus R`
     · exact step_mid_nucleus hR ihD h₁ab h₃ab heq hs' htN hd₂ hD
+    -- Last generator `t = m₁`
     · rw [ht1]
       exact hR.associator_mul_self_middle_of_eq_zero (ihD hs' hm₁ hm₃ (by omega))
+    -- Last generator `t = m₃`: mirror via `associator_rev`
     · rw [ht3, hR.associator_rev m₁ (s * m₃) m₃,
         hR.associator_mul_self_middle_of_eq_zero (ihD hs' hm₃ hm₁ (by omega)), neg_zero]
 
@@ -247,10 +275,13 @@ private lemma associator_eq_zero_of_isMonomial (hR : AlternativeLaws R) (a b : R
       have ihK' : AssocBelowK (associativeNucleus R ∪ {a, b}) D K :=
         fun h₁ h₂ h₃ hDeq hKlt => ihK _ hKlt h₁ h₂ h₃ hDeq rfl
       by_cases hd₁ : 2 ≤ d₁
+      -- Case `2 ≤ d₁`: reduce outer degree `K` via `associator_cocycle` in `step_left`
       · exact step_left hR ihD' ihK' hd₁ hm₁ hm₂ hm₃ hD hK
       · by_cases hd₃ : 2 ≤ d₃
+        -- Case `d₁ = 1`, `2 ≤ d₃`: mirror to `(m₃, m₂, m₁)` via `associator_rev` for `step_left`
         · rw [hR.associator_rev m₁ m₂ m₃, neg_eq_zero]
           exact step_left hR ihD' ihK' hd₃ hm₃ hm₂ hm₁ (by omega) (by omega)
+        -- Case `d₁ = d₃ = 1`: reduce by splitting on the middle monomial `m₂` in `step_mid`
         · have hd₁1 : d₁ = 1 := by have := isMonomial_pos hm₁; omega
           have hd₃1 : d₃ = 1 := by have := isMonomial_pos hm₃; omega
           subst hd₁1; subst hd₃1
@@ -303,19 +334,25 @@ end Artin
 
 section ArtinZorn
 
+/-- Promote a finite associative `NonAssocRing` with no zero divisors to a `Field`.
+Because the intermediate `Ring A` and `IsField.toField` reuse the existing `NonAssocRing A`
+multiplication and `1` definitionally, `Units.val_mul`, `Units.mk0`, powers on `Aˣ`, and
+`Field.mul_comm` apply directly to the original `NonAssocRing A` operations. -/
+@[instance_reducible]
+private noncomputable def fieldOfFiniteOfAssoc {A : Type*} [NonAssocRing A] [Finite A]
+    [Nontrivial A] [NoZeroDivisors A] (hassoc : ∀ x y z : A, x * y * z = x * (y * z)) :
+    Field A :=
+  let : Ring A := { (inferInstance : NonAssocRing A) with mul_assoc := hassoc }
+  have : IsDomain A := NoZeroDivisors.to_isDomain A
+  (Finite.isDomain_to_isField A).toField
+
 /-- A finite associative subring `A` with no zero divisors lies in the subring generated by
 `associativeNucleus R ∪ {g, c}` for some `g : R` and any `c : R`. -/
 private lemma subring_subset_of_finite_assoc {R : Type*} [NonAssocRing R] [Finite R]
     [Nontrivial R] [NoZeroDivisors R] (A : Subring R)
     (hassocA : ∀ x y z : A, x * y * z = x * (y * z)) (c : R) :
     ∃ g : R, (A : Set R) ⊆ Subring.closure (associativeNucleus R ∪ {g, c}) := by
-  -- Both `Ring A` and `hfield.toField` below reuse the underlying multiplication and `1` of the
-  -- existing `NonAssocRing A` instance definitionally, so `Units.val_mul`, `Units.mk0`, and the
-  -- `^` coercion in `hpowC` agree with `A`'s subring multiplication.
-  let : Ring A := { (inferInstance : NonAssocRing A) with mul_assoc := hassocA }
-  have : IsDomain A := NoZeroDivisors.to_isDomain A
-  have hfield : IsField A := Finite.isDomain_to_isField A
-  let : Field A := hfield.toField
+  let : Field A := fieldOfFiniteOfAssoc hassocA
   obtain ⟨g₀, hg₀⟩ := IsCyclic.exists_monoid_generator (α := Aˣ)
   let g : R := (g₀ : A).val
   let C := Subring.closure (associativeNucleus R ∪ {g, c})
@@ -363,11 +400,7 @@ theorem artin_zorn_of_noZeroDivisors {R : Type*} [NonAssocRing R] [Finite R] [No
   refine ⟨hassoc, ?_⟩
   rcases subsingleton_or_nontrivial R with hsub | hnontriv
   · intro x y; exact Subsingleton.elim _ _
-  · -- The local `Ring R` instance reuses the existing `NonAssocRing R` multiplication
-    -- definitionally, so `(Finite.isDomain_to_isField R).mul_comm` gives commutativity for it.
-    let : Ring R := { (inferInstance : NonAssocRing R) with mul_assoc := hassoc }
-    have : IsDomain R := NoZeroDivisors.to_isDomain R
-    exact (Finite.isDomain_to_isField R).mul_comm
+  · exact (fieldOfFiniteOfAssoc hassoc).mul_comm
 
 /-- **The Artin–Zorn theorem**: every finite alternative ring in which nonzero left and right
 multiplications are bijective is associative and commutative. -/
