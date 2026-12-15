@@ -33,19 +33,23 @@ namespace AdjoinRoot
 
 variable {R : Type*} [CommRing R] {p : R[X]}
 
+private theorem taylor_root_coeff_zero (q : R[X]) :
+    (taylor (root p) (q.map (algebraMap R _))).coeff 0 = mk p q := by
+  rw [taylor_coeff_zero, eval_map_algebraMap, aeval_eq]
+
 /-- At the tautological root, the linear coefficient of the Taylor expansion of a
 separable polynomial is a unit. Thus the expansion has a simple factor `X`. -/
 theorem exists_taylor_eq_X_mul_of_separable (hs : p.Separable) :
     ∃ u : (AdjoinRoot p)[X],
       taylor (root p) (p.map (algebraMap R _)) = X * u ∧ IsCoprime X u := by
-  -- Keep algebraMap visible so eval_map_algebraMap and aeval_eq simplify Taylor coefficients.
   have h : X ∣ taylor (root p) (p.map (algebraMap R _)) := by
-    simp [X_dvd_iff, -algebraMap_eq]
+    rw [X_dvd_iff, taylor_root_coeff_zero, mk_self]
   obtain ⟨u, hu⟩ := h
   refine ⟨u, hu, ?_⟩
   have hunit : IsUnit (u.eval 0) := by
     rw [← coeff_zero_eq_eval_zero, ← coeff_X_mul, ← hu]
-    simpa [-algebraMap_eq] using separable_iff_isUnit_mk_derivative.mp hs
+    rw [taylor_coeff_one, derivative_map, eval_map_algebraMap, aeval_eq]
+    exact separable_iff_isUnit_mk_derivative.mp hs
   simpa using (isCoprime_X_sub_C_iff_isUnit_eval u).mpr hunit
 
 /-- Vanishing of the first `n` Taylor coefficients at the tautological root detects
@@ -59,7 +63,8 @@ theorem X_pow_dvd_taylor_root_iff (hs : p.Separable) (n : ℕ) (q : R[X]) :
     | succ n ih =>
       intro h
       have h₀ : p ∣ q := by
-        simpa [X_dvd_iff, -algebraMap_eq] using (dvd_pow_self X n.succ_ne_zero).trans h
+        simpa only [X_dvd_iff, taylor_root_coeff_zero, mk_eq_zero] using
+          (dvd_pow_self X n.succ_ne_zero).trans h
       obtain ⟨r, rfl⟩ := h₀
       rw [pow_succ']
       refine mul_dvd_mul_left p (ih r (hcop.pow_left.dvd_of_dvd_mul_left ?_))
@@ -83,30 +88,30 @@ theorem exists_X_pow_dvd_sub_taylor_root (hs : p.Separable) (n : ℕ) (r : (Adjo
     obtain ⟨a, b, hab⟩ := hcop.pow_left (m := n)
     obtain ⟨q, hq⟩ := mk_surjective (r.coeff 0)
     have h : X ∣ r - taylor (root p) (q.map (algebraMap R _)) := by
-      simp [X_dvd_iff, -algebraMap_eq, hq]
+      rw [X_dvd_iff, coeff_sub, taylor_root_coeff_zero, hq, sub_self]
     obtain ⟨v, hv⟩ := h
     obtain ⟨w, k, hk⟩ := ih (b * v)
     refine ⟨q + p * w, a * v + u * k, ?_⟩
     rw [Polynomial.map_add, Polynomial.map_mul, map_add, taylor_mul, hu, pow_succ']
     linear_combination hv + X * u * hk - X * v * hab
 
-private theorem aeval_root_add_of_root_eq_mk_taylor (n : ℕ) (q : R[X]) :
-    aeval (root (X ^ n : (AdjoinRoot p)[X]) + of _ (root p)) q =
+private theorem eval₂_root_add_of_root_eq_mk_taylor (n : ℕ) (q : R[X]) :
+    q.eval₂ (Algebra.ofId R (AdjoinRoot (X ^ n : (AdjoinRoot p)[X])))
+      (root _ + of _ (root p)) =
       mk (X ^ n) (taylor (root p) (q.map (algebraMap R _))) := by
+  rw [Algebra.toRingHom_ofId, ← Polynomial.aeval_def]
   rw [← aeval_eq, taylor_apply, aeval_comp, aeval_map_algebraMap, map_add, aeval_X,
     aeval_C, algebraMap_eq]
 
 private def powToTruncated (p : R[X]) (n : ℕ) :
     AdjoinRoot (p ^ n) →ₐ[R] AdjoinRoot (X ^ n : (AdjoinRoot p)[X]) :=
   liftAlgHom (p ^ n) (Algebra.ofId R _) (root (X ^ n) + of _ (root p)) (by
-    rw [Algebra.toRingHom_ofId, ← Polynomial.aeval_def, aeval_root_add_of_root_eq_mk_taylor,
-      mk_eq_zero, Polynomial.map_pow, taylor_pow]
-    exact pow_dvd_pow_of_dvd (by simp [X_dvd_iff, -algebraMap_eq]) n)
+    rw [eval₂_root_add_of_root_eq_mk_taylor, mk_eq_zero, Polynomial.map_pow, taylor_pow]
+    exact pow_dvd_pow_of_dvd (by rw [X_dvd_iff, taylor_root_coeff_zero, mk_self]) n)
 
 private theorem powToTruncated_mk (n : ℕ) (q : R[X]) :
     powToTruncated p n (mk _ q) = mk (X ^ n) (taylor (root p) (q.map (algebraMap R _))) := by
-  rw [powToTruncated, liftAlgHom_mk, Algebra.toRingHom_ofId, ← Polynomial.aeval_def,
-    aeval_root_add_of_root_eq_mk_taylor]
+  rw [powToTruncated, liftAlgHom_mk, eval₂_root_add_of_root_eq_mk_taylor]
 
 private theorem powToTruncated_bijective (hs : p.Separable) (n : ℕ) :
     Function.Bijective (powToTruncated p n) := by
@@ -137,7 +142,8 @@ theorem powEquivTruncated_mk_eq_mk_taylor (hs : p.Separable) (n : ℕ) (q : R[X]
 theorem powEquivTruncated_mk (hs : p.Separable) (n : ℕ) (q : R[X]) :
     powEquivTruncated hs n (mk _ q) =
       aeval (root (X ^ n : (AdjoinRoot p)[X]) + of _ (root p)) q := by
-  rw [powEquivTruncated_mk_eq_mk_taylor, aeval_root_add_of_root_eq_mk_taylor]
+  rw [powEquivTruncated_mk_eq_mk_taylor, ← eval₂_root_add_of_root_eq_mk_taylor,
+    Algebra.toRingHom_ofId, Polynomial.aeval_def]
 
 variable {K : Type*} [Field K] {f : K[X]}
 

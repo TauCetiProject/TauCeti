@@ -131,8 +131,8 @@ private theorem affine_coeffs_eq_zero {z : F.CubicAlgebra} (h : affineHom F z = 
 private theorem chart_injective (hF : F ≠ 0) :
     Function.Injective ((affineHom F).prod (infinityHom F)) := by
   refine (injective_iff_map_eq_zero _).mpr fun z hz ↦ ?_
-  have h₁ : affineHom F z = 0 := congrArg Prod.fst hz
-  have h₂ : infinityHom F z = 0 := congrArg Prod.snd hz
+  rw [AlgHom.coe_prod, Function.prod_apply, Prod.mk_eq_zero] at hz
+  obtain ⟨h₁, h₂⟩ := hz
   rw [infinityHom_apply, AdjoinRoot.mk_eq_zero, X_pow_dvd_iff] at h₂
   rw [CubicAlgebra.ext_iff, re_zero, imOmega_zero, imTheta_zero]
   -- The affine equations and successive coefficients at infinity are triangular.
@@ -156,22 +156,26 @@ private theorem chart_injective (hF : F ≠ 0) :
   obtain ⟨h, h', h''⟩ := affine_coeffs_eq_zero h₁ (by rw [F.natDegree_of_a_ne_zero ha]; decide)
   grind
 
+private theorem chart_bijective (hF : F ≠ 0) :
+    Function.Bijective ((affineHom F).prod (infinityHom F)) := by
+  have hf := mt F.toPoly_eq_zero_iff.mp hF
+  have hg := pow_ne_zero (3 - F.toPoly.natDegree) (X_ne_zero (R := K))
+  let := (powerBasis hf).finite
+  let := (powerBasis hg).finite
+  have h := LinearMap.injective_iff_surjective_of_finrank_eq_finrank
+    (f := ((affineHom F).prod (infinityHom F)).toLinearMap) (by
+      rw [finrank_eq_three, Module.finrank_prod, (powerBasis hf).finrank,
+        (powerBasis hg).finrank, powerBasis_dim, powerBasis_dim, natDegree_X_pow]
+      exact (Nat.add_sub_of_le (natDegree_cubic_le (a := F.a) (b := F.b)
+        (c := F.c) (d := F.d))).symm)
+  rw [AlgHom.coe_toLinearMap] at h
+  exact ⟨chart_injective hF, h.mp (chart_injective hF)⟩
+
 /-- The cubic algebra of a nonzero binary cubic is the product of its affine coordinate
 algebra and the algebra at infinity. The latter is the zero ring for affine degree three. -/
 def equivAdjoinRootProd (hF : F ≠ 0) :
     F.CubicAlgebra ≃ₐ[K] AdjoinRoot F.toPoly × AdjoinRoot (X ^ (3 - F.toPoly.natDegree) : K[X]) :=
-  AlgEquiv.ofBijective ((affineHom F).prod (infinityHom F)) <| by
-    have hf := mt F.toPoly_eq_zero_iff.mp hF
-    have hg := pow_ne_zero (3 - F.toPoly.natDegree) (X_ne_zero (R := K))
-    let := (powerBasis hf).finite
-    let := (powerBasis hg).finite
-    refine ⟨chart_injective hF, ?_⟩
-    apply (LinearMap.injective_iff_surjective_of_finrank_eq_finrank
-      (f := ((affineHom F).prod (infinityHom F)).toLinearMap) ?_).mp (chart_injective hF)
-    rw [finrank_eq_three, Module.finrank_prod, (powerBasis hf).finrank,
-      (powerBasis hg).finrank, powerBasis_dim, powerBasis_dim, natDegree_X_pow]
-    exact (Nat.add_sub_of_le (natDegree_cubic_le (a := F.a) (b := F.b)
-      (c := F.c) (d := F.d))).symm
+  AlgEquiv.ofBijective ((affineHom F).prod (infinityHom F)) (chart_bijective hF)
 
 /-- Polynomial representatives of the two components in terms of the basis coordinates. -/
 theorem equivAdjoinRootProd_apply (hF : F ≠ 0) (z : F.CubicAlgebra) :
@@ -180,8 +184,9 @@ theorem equivAdjoinRootProd_apply (hF : F ≠ 0) (z : F.CubicAlgebra) :
         (-(z.imOmega * F.a + z.imTheta * F.b)) (z.re - z.imTheta * F.c)).toPoly,
       AdjoinRoot.mk (X ^ (3 - F.toPoly.natDegree) : K[X])
         (Cubic.mk 0 (z.imOmega * F.d) (z.imOmega * F.c + z.imTheta * F.d)
-          (z.re + z.imOmega * F.b)).toPoly) :=
-  Prod.ext (affineHom_apply F z) (infinityHom_apply F z)
+          (z.re + z.imOmega * F.b)).toPoly) := by
+  rw [equivAdjoinRootProd, AlgEquiv.ofBijective_apply, AlgHom.coe_prod, Function.prod_apply,
+    affineHom_apply, infinityHom_apply]
 
 @[simp]
 theorem equivAdjoinRootProd_omega (hF : F ≠ 0) :
