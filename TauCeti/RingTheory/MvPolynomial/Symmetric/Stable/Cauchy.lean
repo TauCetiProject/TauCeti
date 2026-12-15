@@ -74,6 +74,7 @@ diagrams in the `d × e` rectangle.
 * `TauCeti.sum_tmul_eq_stableCauchy_iff_stableHallInner`, `TauCeti.sum_tmul_eq_stableCauchy_iff`:
   **the dual-basis criterion**, `∑_λ u_λ ⊗ v_λ = Cₙ` exactly when `u` and `v` are bases with
   `⟨u_λ, v_μ⟩ = δ_(λμ)`.
+* `TauCeti.map_lof_stableCauchy`: `Cₙ`, placed in `Λ_R ⊗ Λ_R`, is `∑_λ s_λ ⊗ s_λ`.
 * `TauCeti.splitSpecialization_map_lof_stableCauchy`: in two finite alphabets `Cₙ` becomes
   `hₙ(x_i y_j)`.
 * `TauCeti.stableCauchy_eq_sum_stableHsymmPart_tmul_stableMsymm`: `Cₙ = ∑_λ h_λ ⊗ m_λ`.
@@ -194,6 +195,15 @@ theorem sum_tmul_eq_stableCauchy_iff (u v : n.Partition → stableSymmetricSubmo
   exact ⟨⟨hu.coe_basis ▸ hu.basis.linearIndependent, hu.coe_basis ▸ hu.basis.span_eq⟩,
     ⟨hv.coe_basis ▸ hv.basis.linearIndependent, hv.coe_basis ▸ hv.basis.span_eq⟩, h⟩
 
+/-- The Cauchy element `Cₙ`, placed in `Λ_R ⊗ Λ_R`, is `∑_(λ ⊢ n) s_λ ⊗ s_λ`. -/
+theorem map_lof_stableCauchy :
+    TensorProduct.map (DirectSum.lof R ℕ (fun i => stableSymmetricSubmodule R i) n)
+        (DirectSum.lof R ℕ (fun i => stableSymmetricSubmodule R i) n) (stableCauchy R n) =
+      ∑ μ : n.Partition,
+        DirectSum.of (fun i => stableSymmetricSubmodule R i) n (stableSchur R μ) ⊗ₜ[R]
+          DirectSum.of (fun i => stableSymmetricSubmodule R i) n (stableSchur R μ) := by
+  simp [stableCauchy_def, DirectSum.lof_eq_of]
+
 /-- **The Cauchy element in two alphabets**: placing `Cₙ` in `Λ_R ⊗ Λ_R` and specializing the two
 tensor factors to the alphabets `x = (x_i)_(i < d)` and `y = (y_j)_(j < e)` gives the complete
 homogeneous symmetric polynomial `hₙ` of the products `x_i y_j`. This is the Cauchy identity
@@ -206,7 +216,7 @@ theorem splitSpecialization_map_lof_stableCauchy (d e : ℕ) :
         MvPolynomial (Fin d ⊕ Fin e) R)) (hsymm (Fin d × Fin e) R n) := by
   rw [← sum_aeval_schurPoly_mul_aeval_schurPoly (R := R)
     (fun i : Fin d => (X (Sum.inl i) : MvPolynomial (Fin d ⊕ Fin e) R)) (fun j => X (Sum.inr j))]
-  simp [stableCauchy_def, DirectSum.lof_eq_of, SymmetricFunction.specialization_of, rename_eq_aeval,
+  simp [map_lof_stableCauchy, SymmetricFunction.specialization_of, rename_eq_aeval,
     Function.comp_def]
 
 /-- **The dual Cauchy element is the image of the Cauchy element under `id ⊗ ω`**:

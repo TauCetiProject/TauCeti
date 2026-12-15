@@ -215,8 +215,7 @@ theorem skew_of_apply_of_eq_sum {n r m : ℕ} (f : stableSymmetricSubmodule R r)
   · simp [of_mul_of, hallInner_of_of_of_ne hk, hallInner_of_of_of_ne (by omega : m ≠ r + k)]
 
 /-- **The Schur coordinates of the coproduct**: the coefficient of `s_μ ⊗ ·` in `Δ x` is
-`s_μ^⊥ x`, since the `μ`-th coordinate functional of the Schur basis is `⟨s_μ, ·⟩`. The statement
-and its proof are those of `equivFinsuppOfBasisLeft_comul` in TauCeti PR #56470. -/
+`s_μ^⊥ x`, since the `μ`-th coordinate functional of the Schur basis is `⟨s_μ, ·⟩`. -/
 theorem equivFinsuppOfBasisLeft_comul (x : SymmetricFunction R) (μ : Σ n : ℕ, n.Partition) :
     equivFinsuppOfBasisLeft (schurBasis R) (Coalgebra.comul x) μ = skew R (schurBasis R μ) x := by
   have hcoord : (schurBasis R).coord μ = hallInner R (schurBasis R μ) := LinearMap.ext fun y => by

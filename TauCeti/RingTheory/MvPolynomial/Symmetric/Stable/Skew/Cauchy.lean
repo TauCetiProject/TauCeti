@@ -63,13 +63,6 @@ namespace TauCeti.SymmetricFunction
 
 variable {R : Type*} [CommRing R]
 
-/-- The Cauchy element `C_k`, placed in `Λ_R ⊗ Λ_R`, is `∑_(ρ ⊢ k) s_ρ ⊗ s_ρ`. -/
-private theorem map_lof_stableCauchy (k : ℕ) :
-    TensorProduct.map (lof R ℕ (fun i => stableSymmetricSubmodule R i) k)
-        (lof R ℕ (fun i => stableSymmetricSubmodule R i) k) (stableCauchy R k) =
-      ∑ ρ : k.Partition, of _ k (stableSchur R ρ) ⊗ₜ[R] of _ k (stableSchur R ρ) := by
-  simp [stableCauchy_def, lof_eq_of]
-
 /-- **Skewing the second factor of the Cauchy element multiplies the first**: for `f` of degree
 `r`, `(id ⊗ f^⊥)(C_(r + n)) = (f ⊗ 1)(C_n)` in `Λ_R ⊗ Λ_R`, where `C_n = ∑_(ρ ⊢ n) s_ρ ⊗ s_ρ` is
 the Cauchy element. -/
