@@ -78,13 +78,10 @@ theorem areaHom_mapFundamentalClass_eq_integralTopForm (σ : closedForms I X 2) 
       integralTopForm ((complexManifoldOrientation ℂ C).reindex
         (finCongr ((finrank_real_of_complex ℂ).symm.trans Complex.finrank_real_complex)))
         (mpullback 𝓘(ℝ, ℂ) I u σ.val.val) := by
-  rw [areaHom_apply, ← neg_neg (integralTopForm _ _),
-    ← closedFormHomologyPeriod_singularHomologyMap_intFundamentalClass_eq_neg_integralTopForm
-      Complex.finrank_real_complex _ hu σ, uliftIntHomologyIso_hom,
+  rw [areaHom_apply, uliftIntHomologyIso_hom_mapFundamentalClass_eq_singularHomologyMap,
     complexHomologicalOrientation_def,
-    ContinuousMap.singularHomologyMap_eq_singularHomologyFunctor_map]
-  exact congrArg _
-    (congrArg _ (HomologicalOrientation.map_uliftIntIso_mapFundamentalClass _ _ _))
+    closedFormHomologyPeriod_singularHomologyMap_intFundamentalClass_eq_neg_integralTopForm
+      Complex.finrank_real_complex _ hu σ, neg_neg]
 
 open SmoothAlmostComplexStructure in
 /-- **Nonconstant pseudoholomorphic curves have positive area.** If the closed two-form `σ` tames
