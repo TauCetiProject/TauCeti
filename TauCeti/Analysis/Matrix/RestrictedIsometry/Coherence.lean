@@ -99,14 +99,11 @@ theorem restrictedGramDeviation_le_coherenceFunction {A : Matrix m ι ℝ} (S : 
   have hrow (j : S) : ∑ k, ‖M j k‖ ≤ A.coherenceFunction (S.card - 1) := by
     have hdiag : M j j = 0 := by simp [hM, hcol j j.property]
     rw [← sum_erase_add _ _ (mem_univ j), hdiag, norm_zero, add_zero]
-    have hT : ((univ : Finset S).erase j).map (Function.Embedding.subtype _) =
-        S.erase j := by
-      simp only [map_erase, univ_eq_attach, attach_map_val, Function.Embedding.subtype_apply]
     have h := A.sum_norm_inner_designCol_le_coherenceFunction (s := S.card - 1)
       (notMem_erase (j : ι) S) (card_erase_of_mem j.property).le
-    rw [← hT, sum_map] at h
+    rw [← sum_erase_attach _ j, ← univ_eq_attach] at h
     refine le_of_eq_of_le (sum_congr rfl fun k hk ↦ ?_) h
-    rw [hM, one_apply_ne (ne_of_mem_erase hk).symm, sub_zero, Function.Embedding.subtype_apply]
+    rw [hM, one_apply_ne (ne_of_mem_erase hk).symm, sub_zero]
   have hM_herm : M.IsHermitian := by
     simpa only [M, conjTranspose_eq_transpose_of_trivial] using
       (isHermitian_conjTranspose_mul_self (A.submatrix id (Subtype.val : S → ι))).sub
