@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Normed.Module.RademacherSum.Moment
 public import TauCeti.MeasureTheory.Function.LpSeminorm.Rademacher
 import TauCeti.MeasureTheory.Function.LpSeminorm.Norm
+import TauCeti.Statistics.Learning.Risk.Basic
 
 /-!
 # Rademacher moments as probability seminorms
@@ -44,15 +45,9 @@ theorem eLpNorm_sum_ite_eq_ofReal_rademacherMoment
     {p : ℝ} (hp : 0 < p) (x : ι → E) :
     eLpNorm (fun ε : ι → Bool ↦ ∑ i, if ε i then x i else -x i)
       (.ofReal p) (uniformOn Set.univ) = ENNReal.ofReal (rademacherMoment p x) := by
-  let e : Bool ≃ ℤˣ :=
-    { toFun := fun b ↦ if b then 1 else -1
-      invFun := fun u ↦ decide (u = 1)
-      left_inv := fun b ↦ by cases b <;> norm_num
-      right_inv := fun u ↦ by
-        rcases Int.units_eq_one_or u with rfl | rfl <;> norm_num }
-  let w : (ι → Bool) ≃ (ι → ℤˣ) := Equiv.piCongrRight fun _ ↦ e
-  have he (b : Bool) (z : E) : e b • z = if b then z else -z := by
-    cases b <;> simp [e]
+  let w : (ι → Bool) ≃ (ι → ℤˣ) := Equiv.piCongrRight fun _ ↦ labelUnit
+  have he (b : Bool) (z : E) : labelUnit b • z = if b then z else -z := by
+    cases b <;> simp
   have h := eLpNorm_comp_measurePreserving
     (.of_discrete : AEStronglyMeasurable
       (fun ε : ι → ℤˣ ↦ ∑ i, ε i • x i) (uniformOn Set.univ))

@@ -38,33 +38,39 @@ namespace TauCeti
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
 
-private theorem exists_rademacher_test {n : ℕ} (x : Fin n → E)
+private theorem exists_rademacher_test {ι : Type*} [Fintype ι] [DecidableEq ι] (x : ι → E)
     {s r : ℝ} (hs : 0 < s) (hr : 0 < r) :
-    ∃ (F : Filtration ℕ (inferInstance : MeasurableSpace (Fin n → Bool)))
-      (f : ℕ → (Fin n → Bool) → E),
+    ∃ (F : Filtration ℕ (inferInstance : MeasurableSpace (Fin (Fintype.card ι) → Bool)))
+      (f : ℕ → (Fin (Fintype.card ι) → Bool) → E),
       Martingale f F (uniformOn Set.univ) ∧
-      eLpNorm (f n) (.ofReal r) (uniformOn Set.univ) =
+      eLpNorm (f (Fintype.card ι)) (.ofReal r) (uniformOn Set.univ) =
         ENNReal.ofReal (rademacherMoment r x) ∧
-      eLpNorm (jumpNorm f n s) (.ofReal r) (uniformOn Set.univ) =
+      eLpNorm (jumpNorm f (Fintype.card ι) s) (.ofReal r) (uniformOn Set.univ) =
         ENNReal.ofReal ‖WithLp.toLp (.ofReal s) x‖ := by
-  let a : ℕ → E := Function.extend Fin.val x 0
+  let n := Fintype.card ι
+  let e := Fintype.equivFin ι
+  let y := x ∘ e.symm
+  let a : ℕ → E := Function.extend Fin.val y 0
   let v (k : ℕ) (_ : Fin k → Bool) := a k
   let f (j : ℕ) := paleyWalshProcess (finiteWordBits n) (0 : E) v ((min j n : ℕ) : ℤ)
-  have ha (i : Fin n) : a i = x i := Fin.val_injective.extend_apply x 0 i
+  have ha (i : Fin n) : a i = y i := Fin.val_injective.extend_apply y 0 i
   have hf := martingale_paleyWalshProcess_min (fun _ ↦ Measurable.of_discrete)
     (iIndepFun_finiteWordBits n)
     (fun _ hk ↦ uniformOn_finiteWordBits_preimage_singleton hk) (0 : E) v
   refine ⟨_, f, hf, ?_, ?_⟩
-  · have hterminal : f n = fun ε ↦ ∑ i : Fin n, if ε i then x i else -x i := by
+  · have hterminal : f n = fun ε ↦ ∑ i : Fin n, if ε i then y i else -y i := by
       ext ε
       simp only [f, Nat.min_self, paleyWalshProcess_finiteWordBits, paleyWalshCube_apply,
         zero_add, v, ha]
-    rw [hterminal, eLpNorm_sum_ite_eq_ofReal_rademacherMoment hr]
-  · have hjump : jumpNorm f n s = fun _ ↦ ENNReal.ofReal ‖WithLp.toLp (.ofReal s) x‖ := by
+    rw [hterminal, eLpNorm_sum_ite_eq_ofReal_rademacherMoment hr,
+      rademacherMoment_comp_equiv]
+  · have hjump : jumpNorm f n s = fun _ ↦ ENNReal.ofReal ‖WithLp.toLp (.ofReal s) y‖ := by
       ext ω
       simp only [f, jumpNorm_paleyWalshProcess_min _ _ _ hs, v, ha]
+    simp only [y, PiLp.norm_toLp_comp_equiv] at hjump
     rw [hjump]
-    simp [eLpNorm_const, ENNReal.ofReal_eq_zero, hr.not_ge]
+    rw [eLpNorm_const _ (ENNReal.ofReal_pos.mpr hr).ne' (NeZero.ne _)]
+    simp
 
 /-- Martingale type bounds the Rademacher moment at the same positive outer exponent,
 with no loss in the constant. The inner exponent may be any positive real number. -/
@@ -72,15 +78,12 @@ theorem MartingaleTypeBound.rademacherMoment_le {s r : ℝ} {C : ℝ≥0}
     (h : MartingaleTypeBound E s r C) (hs : 0 < s) (hr : 0 < r)
     {ι : Type*} [Fintype ι] [DecidableEq ι] (x : ι → E) :
     rademacherMoment r x ≤ C * ‖WithLp.toLp (.ofReal s) x‖ := by
-  let e := Fintype.equivFin ι
-  obtain ⟨F, f, hf, ht, hj⟩ := exists_rademacher_test (x ∘ e.symm) hs hr
+  obtain ⟨F, f, hf, ht, hj⟩ := exists_rademacher_test x hs hr
   have hb := h.eLpNorm_le hf (Fintype.card ι)
   rw [ht, hj, ← ENNReal.ofReal_coe_nnreal,
     ← ENNReal.ofReal_mul C.coe_nonneg] at hb
-  have hb' : rademacherMoment r (x ∘ e.symm) ≤
-      C * ‖WithLp.toLp (.ofReal s) (x ∘ e.symm)‖ :=
-    (ENNReal.ofReal_le_ofReal_iff (mul_nonneg C.coe_nonneg (PiLp.norm_nonneg' _))).mp hb
-  simpa only [rademacherMoment_comp_equiv, PiLp.norm_toLp_comp_equiv] using hb'
+  exact (ENNReal.ofReal_le_ofReal_iff
+    (mul_nonneg C.coe_nonneg (PiLp.norm_nonneg' _))).mp hb
 
 /-- Martingale cotype bounds the finite `ℓˢ` norm by the Rademacher moment at the same
 positive outer exponent, with no loss in the constant. -/
@@ -88,16 +91,12 @@ theorem MartingaleCotypeBound.norm_toLp_le_mul_rademacherMoment {s r : ℝ} {C :
     (h : MartingaleCotypeBound E s r C) (hs : 0 < s) (hr : 0 < r)
     {ι : Type*} [Fintype ι] [DecidableEq ι] (x : ι → E) :
     ‖WithLp.toLp (.ofReal s) x‖ ≤ C * rademacherMoment r x := by
-  let e := Fintype.equivFin ι
-  obtain ⟨F, f, hf, ht, hj⟩ := exists_rademacher_test (x ∘ e.symm) hs hr
+  obtain ⟨F, f, hf, ht, hj⟩ := exists_rademacher_test x hs hr
   have hb := h.eLpNorm_jumpNorm_le hf (Fintype.card ι)
   rw [ht, hj, ← ENNReal.ofReal_coe_nnreal,
     ← ENNReal.ofReal_mul C.coe_nonneg] at hb
-  have hb' : ‖WithLp.toLp (.ofReal s) (x ∘ e.symm)‖ ≤
-      C * rademacherMoment r (x ∘ e.symm) :=
-    (ENNReal.ofReal_le_ofReal_iff
-      (mul_nonneg C.coe_nonneg (rademacherMoment_nonneg _ _))).mp hb
-  simpa only [rademacherMoment_comp_equiv, PiLp.norm_toLp_comp_equiv] using hb'
+  exact (ENNReal.ofReal_le_ofReal_iff
+    (mul_nonneg C.coe_nonneg (rademacherMoment_nonneg _ _))).mp hb
 
 /-- Martingale type with outer moment at least two implies Rademacher type with the
 same constant, using the second-moment convention for Rademacher type. -/
