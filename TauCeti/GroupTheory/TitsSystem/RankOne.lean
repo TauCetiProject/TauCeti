@@ -9,6 +9,7 @@ public import TauCeti.GroupTheory.TitsSystem.Coxeter
 
 import TauCeti.Algebra.Group.Subgroup.ZPowers
 import TauCeti.GroupTheory.DoubleCoset.TwoCell
+import TauCeti.GroupTheory.Subgroup.CyclicExtension
 
 /-!
 # Tits systems of rank one
@@ -27,10 +28,17 @@ that
 
 Then `TauCeti.TitsSystem.ofRankOne` is a Tits system with `B`, `N` and the single simple reflection
 `n (B ∩ N)`. When `n ^ 2 = 1` and `N = Subgroup.zpowers n`, `TauCeti.TitsSystem.ofRankOneOfSqEqOne`
-automatically discharges the `N`-membership obligation. Its Coxeter system is irreducible, having
-only one generator, which is the irreducibility hypothesis of Tits's simplicity theorem
-`TauCeti.TitsSystem.le_normalCore_or_eq_top_of_normal`. Applying that theorem additionally requires
-`G` to be perfect and a solvable subgroup normalized by `B` whose conjugates generate `G`.
+automatically discharges the `N`-membership obligation. When `B` contains a subgroup `T`
+normalized by `n` with `n ^ 2 ∈ T`, `TauCeti.TitsSystem.ofRankOneOfTorus` does the same for the
+monomial subgroup `N = T ⊔ Subgroup.zpowers n`, which is `T ∪ n T` and meets `B` in `T`
+(`Subgroup.mem_sup_zpowers_iff_of_sq_mem` and `Subgroup.inf_sup_zpowers_eq_of_sq_mem`). The
+constructor does not make the Tits system split: this choice of `N` supports a split Tits system
+(`TauCeti.SplitTitsSystem`) only when `B` additionally has a solvable normal subgroup `U` of which
+`T` is a complement in `B`, and `U` is not part of its data. The Coxeter system of a Tits system
+of rank one is irreducible, having only one generator, which is the irreducibility hypothesis of
+Tits's simplicity theorem `TauCeti.TitsSystem.le_normalCore_or_eq_top_of_normal`. Applying that
+theorem additionally requires `G` to be perfect and a solvable subgroup normalized by `B` whose
+conjugates generate `G`.
 
 These are the Tits systems of the finite groups of Lie rank one, such as `SL₂(q)`, the unitary
 groups `SU₃(q)`, the Suzuki groups and the Ree groups `²G₂(q)`, where `B` is the stabilizer of a
@@ -44,6 +52,8 @@ point in a doubly transitive action and `n` exchanges that point with a second o
 * `TauCeti.TitsSystem.isIrreducible_ofRankOne`: it is irreducible.
 * `TauCeti.TitsSystem.ofRankOneOfSqEqOne`: specialization to `N = Subgroup.zpowers n` when
   `n ^ 2 = 1`.
+* `TauCeti.TitsSystem.ofRankOneOfTorus`: specialization to `N = T ⊔ Subgroup.zpowers n` when `n`
+  normalizes the subgroup `T` of `B` and `n ^ 2 ∈ T`.
 
 ## References
 
@@ -168,5 +178,62 @@ theorem isIrreducible_ofRankOneOfSqEqOne :
   isIrreducible_ofRankOne
 
 end OfSqEqOne
+
+section OfTorus
+
+variable {T B : Subgroup G} {n : G}
+
+/-- **The Tits system of a two-cell Bruhat decomposition with a torus.** Let `T` be a subgroup of
+`B` and let `n` normalize `T` with `n ^ 2 ∈ T`. Taking for `N` the subgroup
+`T ⊔ Subgroup.zpowers n`, which is the union of `T` and `n T` and meets `B` in `T`, the subgroups
+`B` and `N` form a rank-one Tits system whose only simple reflection is the class of `n`, as soon
+as `n B n⁻¹ ≠ B` and every element of `G` lies in `B` or in `B n B`. -/
+def ofRankOneOfTorus (T B : Subgroup G) (n : G) (hTB : T ≤ B)
+    (hn : n ∈ Subgroup.normalizer (T : Set G)) (hsq : n ^ 2 ∈ T)
+    (hconj : ∃ b ∈ B, n * b * n⁻¹ ∉ B)
+    (hbruhat : ∀ g : G, g ∈ B ∨ g ∈ DoubleCoset.doubleCoset n B B) : TitsSystem G :=
+  haveI : (B.subgroupOf (T ⊔ Subgroup.zpowers n)).Normal :=
+    Subgroup.normal_subgroupOf_sup_zpowers_of_le_of_mem_normalizer hTB hn
+  ofRankOne B (T ⊔ Subgroup.zpowers n) ⟨n, Subgroup.mem_sup_right (Subgroup.mem_zpowers n)⟩
+    (by rw [← sq]; exact hTB hsq)
+    (fun x hx ↦ ((T.mem_sup_zpowers_iff_of_sq_mem hn hsq).mp hx).imp (fun h ↦ hTB h) fun h ↦ by
+      have hmem : (n ^ 2)⁻¹ * (n * x) ∈ T := mul_mem (inv_mem hsq) h
+      rw [sq, mul_inv_rev, mul_assoc, inv_mul_cancel_left] at hmem
+      exact hTB hmem)
+    hconj hbruhat
+
+variable {hTB : T ≤ B} {hn : n ∈ Subgroup.normalizer (T : Set G)} {hsq : n ^ 2 ∈ T}
+  {hconj : ∃ b ∈ B, n * b * n⁻¹ ∉ B}
+  {hbruhat : ∀ g : G, g ∈ B ∨ g ∈ DoubleCoset.doubleCoset n B B}
+
+/-- The subgroup `B` of `ofRankOneOfTorus` is `B`. -/
+@[simp]
+theorem ofRankOneOfTorus_subgroupB :
+    (ofRankOneOfTorus T B n hTB hn hsq hconj hbruhat).subgroupB = B :=
+  (rfl)
+
+/-- The subgroup `N` of `ofRankOneOfTorus` is `T ⊔ Subgroup.zpowers n`. -/
+@[simp]
+theorem ofRankOneOfTorus_subgroupN :
+    (ofRankOneOfTorus T B n hTB hn hsq hconj hbruhat).subgroupN = T ⊔ Subgroup.zpowers n :=
+  (rfl)
+
+/-- The only simple reflection of `ofRankOneOfTorus` is the class of `n`. -/
+@[simp]
+theorem ofRankOneOfTorus_simple :
+    (ofRankOneOfTorus T B n hTB hn hsq hconj hbruhat).simple =
+      {QuotientGroup.mk ⟨n, by
+        rw [ofRankOneOfTorus_subgroupN]
+        exact Subgroup.mem_sup_right (Subgroup.mem_zpowers _)⟩} :=
+  (rfl)
+
+/-- **A Tits system constructed by `ofRankOneOfTorus` is irreducible.** -/
+theorem isIrreducible_ofRankOneOfTorus :
+    (ofRankOneOfTorus T B n hTB hn hsq hconj hbruhat).IsIrreducible :=
+  isIrreducible_of_subsingleton_simple _ (by
+    rw [ofRankOneOfTorus_simple]
+    exact Set.subsingleton_singleton)
+
+end OfTorus
 
 end TauCeti.TitsSystem

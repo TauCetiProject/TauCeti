@@ -52,10 +52,9 @@ the period of `σ` on `-A` vanishes exactly when `u` is constant on every compon
 
 This file does not compare the de Rham period of `σ` with an area homomorphism `P`.
 
-The area homomorphism is pinned by the fundamental classes `w_*[S²]` of spheres rather than by
-their Hurewicz classes: the two differ by a universal sign
-(`TauCeti.exists_uliftIntIso_mapFundamentalClass_eq_zsmul`) which is not determined in Tau Ceti,
-and positivity is a statement about the former, the classes with which stable maps are counted.
+The area homomorphism is pinned by the fundamental classes `w_*[S²]` of spheres, the classes with
+which stable maps are counted; read with integer coefficients these are the Hurewicz classes of the
+spheres (`TauCeti.uliftIntIso_mapFundamentalClass_eq`).
 
 The statements about `P` treat only components of genus zero: for components of higher genus the
 area of the class would be computed by integrating `σ` over the fundamental classes of surfaces.
