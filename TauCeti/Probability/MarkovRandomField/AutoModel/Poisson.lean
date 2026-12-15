@@ -6,9 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Probability.Distributions.Poisson.Basic
-public import TauCeti.Probability.MarkovRandomField.AutoModel
-import Mathlib.Analysis.SpecialFunctions.Log.Basic
+public import TauCeti.Probability.MarkovRandomField.AutoModel.Basic
 import Mathlib.MeasureTheory.Integral.Lebesgue.Countable
+import TauCeti.Analysis.SpecialFunctions.Exp.ENNReal.Series
 import TauCeti.Topology.Algebra.InfiniteSum.ENNReal
 
 /-!
@@ -24,13 +24,14 @@ the Poisson law with mean `exp (α_i + ∑_{j ≠ i} β_{ij} x_j)`: the weight o
 `λ ^ y / y!` up to a factor that does not depend on `y`, and the exponential series sums these
 to `e ^ λ`.
 
-The weight is summable over `ℕ ^ S` exactly when every interaction is nonpositive. If
-`β_{ij} ≤ 0` for `i ≠ j`, the weight is at most the product `∏_i e ^ {α_i x_i} / x_i!` of
-Poisson weights, whose sum is `∏_i exp (e ^ {α_i})`. If `β_{ij} + β_{ji} > 0` for some `i ≠ j`,
-the weights of the configurations with `x_i = x_j = k` and the other counts `0` are
+For symmetric `β`, the weight is summable over `ℕ ^ S` exactly when every interaction is
+nonpositive. Each direction has a form for general `β`. If `β_{ij} ≤ 0` for `i ≠ j`, the weight is
+at most the product `∏_i e ^ {α_i x_i} / x_i!` of Poisson weights, whose sum is
+`∏_i exp (e ^ {α_i})`. If `β_{ij} + β_{ji} > 0` for some `i ≠ j`, the weights of the
+configurations with `x_i = x_j = k` and the other counts `0` are
 `exp ((α_i + α_j) k + ((β_{ij} + β_{ji}) / 2) k² - 2 log k!)`, and they tend to infinity since
-`log k! ≤ k log k` and `log k = o(k)`. The interactions of the auto-Poisson model must therefore
-be competitive.
+`log k! ≤ k log k` and `log k = o(k)`. The interactions of a normalizable auto-Poisson model with
+symmetric `β` must therefore be competitive.
 
 ## Main definitions
 
@@ -79,21 +80,6 @@ theorem autoPoissonWeight_pos (α : S → ℝ) (β : S → S → ℝ) (x : S →
     0 < autoPoissonWeight α β x :=
   Real.exp_pos _
 
-/-- The Poisson weight `exp (η n - log n!) = (e ^ η) ^ n / n!`. -/
-theorem exp_mul_add_neg_log_factorial (η : ℝ) (n : ℕ) :
-    Real.exp (η * n + -Real.log n !) = Real.exp η ^ n / n ! := by
-  rw [Real.exp_add, Real.exp_neg, Real.exp_log (by positivity), mul_comm η,
-    Real.exp_natCast_mul, div_eq_mul_inv]
-
-/-- The Poisson weights `exp (η n - log n!)` sum to `exp (e ^ η)`. -/
-theorem tsum_ofReal_exp_mul_add_neg_log_factorial (η : ℝ) :
-    ∑' n : ℕ, ENNReal.ofReal (Real.exp (η * n + -Real.log n !)) =
-      ENNReal.ofReal (Real.exp (Real.exp η)) := by
-  have h := NormedSpace.expSeries_div_hasSum_exp (Real.exp η)
-  rw [← Real.exp_eq_exp_ℝ] at h
-  simp_rw [exp_mul_add_neg_log_factorial]
-  rw [← ENNReal.ofReal_tsum_of_nonneg (fun _ ↦ by positivity) h.summable, h.tsum_eq]
-
 /-- **The auto-Poisson model** (Besag, p. 202). For symmetric `β`, the full conditional at the
 site `i` of the auto-Poisson weight, with respect to the counting measure, is the Poisson law
 with mean `exp (α_i + ∑_{j ≠ i} β_{ij} x_j)`. -/
@@ -104,8 +90,8 @@ theorem fullConditional_autoPoisson (α : S → ℝ) {β : S → S → ℝ} (hβ
       poissonMeasure (Real.exp (α i + ∑ j ∈ univ.erase i, β i j * x j)).toNNReal {y} := by
   simp_rw [autoPoissonWeight_def]
   rw [fullConditional_autoModel (E := fun _ ↦ ℕ) _ α hβ, lintegral_count,
-    tsum_ofReal_exp_mul_add_neg_log_factorial, poissonMeasure_singleton,
-    Real.coe_toNNReal _ (Real.exp_nonneg _), exp_mul_add_neg_log_factorial,
+    Real.tsum_ofReal_exp_mul_add_neg_log_factorial, poissonMeasure_singleton,
+    Real.coe_toNNReal _ (Real.exp_nonneg _), Real.exp_mul_add_neg_log_factorial,
     ← ENNReal.ofReal_div_of_pos (Real.exp_pos _), Real.exp_neg]
   congr 1
   field_simp
@@ -134,7 +120,7 @@ theorem tsum_autoPoissonWeight_ne_top (α : S → ℝ) {β : S → S → ℝ}
     _ = ∏ i, ∑' n : ℕ, ENNReal.ofReal (Real.exp (α i * n + -Real.log n !)) :=
         (ENNReal.prod_tsum fun i n ↦ ENNReal.ofReal (Real.exp (α i * n + -Real.log n !))).symm
     _ = ∏ i, ENNReal.ofReal (Real.exp (Real.exp (α i))) := by
-        simp_rw [tsum_ofReal_exp_mul_add_neg_log_factorial]
+        simp_rw [Real.tsum_ofReal_exp_mul_add_neg_log_factorial]
 
 /-- **A positive interaction gives an infinite total weight**: if `β_{ij} + β_{ji} > 0` for some
 `i ≠ j`, the auto-Poisson weight is not summable over `ℕ ^ S`. -/
