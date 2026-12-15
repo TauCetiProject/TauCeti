@@ -163,7 +163,7 @@ theorem doubleCosetOperator_doubleCosetOperator_inv_lineParahoric_eq_mean [Finit
   rw [ρ.doubleCosetOperator_doubleCosetOperator_inv_lineParahoric hϖ hπ hn hy, relNorm_apply,
     finsum_eq_sum_of_fintype, ← relIndex_lineParahoric_mul (R := R) (K := K) (i := i), mul_comm,
     mul_smul, hS]
-  rfl
+  simp only [MonoidHom.comp_apply, Subgroup.coe_subtype]
 
 end CommSemiring
 
