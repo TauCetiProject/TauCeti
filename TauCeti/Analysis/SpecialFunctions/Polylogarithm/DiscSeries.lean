@@ -356,4 +356,8 @@ theorem norm_polylog_two_half_sub_half_le :
   convert norm_polylog_sub_partialSum_le 2 1 (r := 1 / 2) (by norm_num) (z := 1 / 2)
     (by norm_num) using 1 <;> norm_num
 
+-- At `N = 0` the partial sum is empty and the bound reads `‖polylog n z‖ ≤ r / (1 - r)`.
+example (n : ℕ) {r : ℝ} (hr : r < 1) {z : ℂ} (hz : ‖z‖ ≤ r) : ‖polylog n z‖ ≤ r / (1 - r) := by
+  simpa using norm_polylog_sub_partialSum_le n 0 hr hz
+
 end TauCeti.Polylog
