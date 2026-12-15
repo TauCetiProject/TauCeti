@@ -73,9 +73,10 @@ theorem abs_integral_sub_integral_le_of_lipschitzWith {α : Type*} {_ : Measurab
     {C : ℝ} (hC : ∀ x y, dist (f x) (f y) ≤ C) {X Y : α → E} (hX : AEMeasurable X ν)
     (hY : AEMeasurable Y ν) {δ : ℝ} (hδ : 0 ≤ δ) :
     |∫ ω, f (Y ω) ∂ν - ∫ ω, f (X ω) ∂ν| ≤ K * δ + C * ν.real {ω | δ ≤ dist (Y ω) (X ω)} := by
-  let g : E →ᵇ ℝ := ⟨⟨f, hK.continuous⟩, ⟨C, hC⟩⟩
-  have hint {V : α → E} (hV : AEMeasurable V ν) : Integrable (fun ω ↦ f (V ω)) ν :=
-    (g.integrable (ν.map V)).comp_aemeasurable hV
+  -- `f` as a bounded continuous function, whose coercion `mkOfBound_coe` turns back into `f`
+  let g : E →ᵇ ℝ := mkOfBound ⟨f, hK.continuous⟩ C hC
+  have hint {V : α → E} (hV : AEMeasurable V ν) : Integrable (fun ω ↦ f (V ω)) ν := by
+    simpa [g, Function.comp_def] using (g.integrable (ν.map V)).comp_aemeasurable hV
   -- Off the measurable hull `S` of `{δ ≤ dist Y X}` the integrand is at most `K δ`.
   set S := toMeasurable ν {ω | δ ≤ dist (Y ω) (X ω)}
   have hS : MeasurableSet S := measurableSet_toMeasurable _ _
