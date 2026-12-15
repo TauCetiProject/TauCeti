@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RepresentationTheory.GrothendieckGroup.GroupAlgebra.DecompositionMap.Basic
 public import TauCeti.RepresentationTheory.GrothendieckGroup.GroupAlgebra.SimpleLift
+public import TauCeti.RepresentationTheory.GrothendieckGroup.SimpleBasis
 public import TauCeti.GroupTheory.Elementary
 
 /-!
@@ -62,15 +63,6 @@ section BaseChange
 
 variable {E : Type u} [Group E] [Finite E] {W : Type u} [AddCommGroup W] [Module O W]
 
-omit [IsDomain O] [IsDiscreteValuationRing O] [IsFractionRing O K] [CharZero K]
-  [Finite E] in
-/-- Scalar extension commutes with the inclusion `x ↦ 1 ⊗ x` of a module in its
-scalar extension: `(K ⊗_O ρ)(g) (1 ⊗ x) = 1 ⊗ ρ(g) x`. -/
-theorem baseChange_one_tmul {ρ : Representation O E W}
-    (g : E) (x : W) :
-    (Representation.baseChange K ρ) g ((1 : K) ⊗ₜ[O] x) = (1 : K) ⊗ₜ[O] (ρ g x) := by
-  simp [Representation.baseChange_apply, LinearMap.baseChange_tmul]
-
 /-- **The decomposition map on the class of a scalar extension.** For a representation
 `ρ` of a finite group `E` on a free `O`-module `W` of finite rank, the decomposition map
 sends the class of the scalar extension `K ⊗_O W` of `ρ` to the reduction class of `ρ`:
@@ -118,54 +110,6 @@ private theorem exists_decompositionMap_eq_of_isSimpleModule
   exact ⟨ExactK0.of (FGModuleCat.of K[E] (Representation.baseChange K ρ).asModule),
     (decompositionMap_of_baseChange ρ).trans hred⟩
 
-/-- **Every actual module class in `G₀(k[E])` has a preimage under the decomposition
-map**, for `E` finite: finitely generated modules over the Artinian ring `k[E]` have
-finite length, and induction on a simple-quotient filtration expresses the class of a
-module as a sum of simple classes, each of which has a preimage. -/
-private theorem exists_decompositionMap_eq_exactK0_of
-    {Q : Subgroup E} (hQ : IsPGroup p Q) [Q.Normal]
-    (hquot : ¬ p ∣ Nat.card (E ⧸ Q))
-    (M : FGModuleCat.{u} (IsLocalRing.ResidueField O)[E]) :
-    ∃ x : ExactK0 (finiteModulesExactStructure K[E]),
-      decompositionMap (O := O) (K := K) (G := E) x = ExactK0.of M := by
-  classical
-  have hart : IsArtinianRing (IsLocalRing.ResidueField O)[E] :=
-    IsArtinianRing.of_finite (IsLocalRing.ResidueField O) _
-  have hfinite : IsFiniteLength (IsLocalRing.ResidueField O)[E] (M : Type u) :=
-    isFiniteLength_iff_isNoetherian_isArtinian.mpr ⟨inferInstance, inferInstance⟩
-  refine IsFiniteLength.rec (motive := fun (X : Type u) [AddCommGroup X]
-      [Module (IsLocalRing.ResidueField O)[E] X] _ ↦
-      ∀ hX : Module.Finite (IsLocalRing.ResidueField O)[E] X,
-        ∃ x : ExactK0 (finiteModulesExactStructure K[E]),
-          decompositionMap (O := O) (K := K) (G := E) x =
-            ExactK0.of (@FGModuleCat.of (IsLocalRing.ResidueField O)[E] _ X _ _ hX))
-    ?_ ?_ hfinite inferInstance
-  · intro X _ _ _ hX
-    let _ : Module.Finite (IsLocalRing.ResidueField O)[E] X := hX
-    have hzero : CategoryTheory.Limits.IsZero
-        (FGModuleCat.of (IsLocalRing.ResidueField O)[E] X) :=
-      CategoryTheory.Limits.IsZero.of_full_of_faithful_of_isZero
-        (ModuleCat.isFG _).ι (FGModuleCat.of (IsLocalRing.ResidueField O)[E] X)
-          (ModuleCat.isZero_of_subsingleton
-            (ModuleCat.of (IsLocalRing.ResidueField O)[E] X))
-    exact ⟨0, by rw [map_zero, ExactK0.of_eq_zero_of_isZero hzero]⟩
-  · intro X _ _ N _ hN ih hX
-    let _ : Module.Finite (IsLocalRing.ResidueField O)[E] X := hX
-    let _ : IsNoetherian (IsLocalRing.ResidueField O)[E] N :=
-      (isFiniteLength_iff_isNoetherian_isArtinian.mp hN).1
-    let _ : IsArtinian (IsLocalRing.ResidueField O)[E] N :=
-      (isFiniteLength_iff_isNoetherian_isArtinian.mp hN).2
-    let _ : Module.Finite (IsLocalRing.ResidueField O)[E] N := inferInstance
-    obtain ⟨xN, hxN⟩ := ih inferInstance
-    obtain ⟨xQ, hxQ⟩ := exists_decompositionMap_eq_of_isSimpleModule (O := O) (K := K)
-      hQ hquot (X ⧸ N)
-      (Module.restrictScalars (IsLocalRing.ResidueField O)
-        (IsLocalRing.ResidueField O)[E] (X ⧸ N))
-      (IsScalarTower.restrictScalars (IsLocalRing.ResidueField O)
-        (IsLocalRing.ResidueField O)[E] (X ⧸ N))
-    refine ⟨xN + xQ, ?_⟩
-    rw [map_add, hxN, hxQ, exactK0_of_eq_submodule_add_quotient _ N]
-
 /-- **Surjectivity of the decomposition map for a group with a normal Sylow
 `p`-subgroup.** Let `O` be a complete discrete valuation ring with fraction field `K` of
 characteristic zero and residue field `k` of characteristic `p`, and let `E` be a finite
@@ -175,17 +119,25 @@ theorem decompositionMap_surjective_of_isPGroup
     {Q : Subgroup E} (hQ : IsPGroup p Q) [Q.Normal]
     (hquot : ¬ p ∣ Nat.card (E ⧸ Q)) :
     Function.Surjective (decompositionMap (O := O) (K := K) (G := E)) := by
+  have htop : (decompositionMap (O := O) (K := K) (G := E)).range = ⊤ :=
+    @addSubgroup_eq_top_of_forall_isSimpleModule_mem
+      (IsLocalRing.ResidueField O)[E] _
+      (IsArtinianRing.of_finite (IsLocalRing.ResidueField O)
+        ((IsLocalRing.ResidueField O)[E])) _ (by
+      intro S _ _ _ _
+      obtain ⟨x, hx⟩ := exists_decompositionMap_eq_of_isSimpleModule (O := O) (K := K)
+        hQ hquot S
+        (Module.restrictScalars (IsLocalRing.ResidueField O)
+          (IsLocalRing.ResidueField O)[E] S)
+        (IsScalarTower.restrictScalars (IsLocalRing.ResidueField O)
+          (IsLocalRing.ResidueField O)[E] S)
+      exact ⟨x, hx⟩)
   intro y
-  induction y using ExactK0.induction_on with
-  | zero => exact ⟨0, map_zero _⟩
-  | of M => exact exists_decompositionMap_eq_exactK0_of hQ hquot M
-  | add x y hx hy =>
-    obtain ⟨a, ha⟩ := hx
-    obtain ⟨b, hb⟩ := hy
-    exact ⟨a + b, by rw [map_add, ha, hb]⟩
-  | neg x hx =>
-    obtain ⟨a, ha⟩ := hx
-    exact ⟨-a, by rw [map_neg, ha]⟩
+  have hy : y ∈ (decompositionMap (O := O) (K := K) (G := E)).range := by
+    rw [htop]
+    exact AddSubgroup.mem_top y
+  obtain ⟨x, hx⟩ := hy
+  exact ⟨x, hx⟩
 
 /-- **Surjectivity of the decomposition map for a `p`-elementary group.** Let `O` be a
 complete discrete valuation ring with fraction field `K` of characteristic zero and

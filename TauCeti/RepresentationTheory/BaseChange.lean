@@ -78,6 +78,8 @@ to torsion modules and do not require the coefficient algebra to be flat.
 ## Main declarations
 
 * `Representation.baseChange`: scalar extension of a representation.
+* `Representation.baseChange_one_tmul`: the base-changed action on `1 ⊗ₜ v` is
+  `1 ⊗ₜ` of the original action.
 * `Representation.ker_baseChange`: scalar extension to a faithful algebra keeps the kernel of a
   representation on a flat module.
 * `Representation.asAlgebraHom_baseChange_mapAlgHom`: an element of `R[G]`, with its coefficients
@@ -166,6 +168,12 @@ theorem baseChange_apply (ρ : Representation R G V) (g : G) :
   rw [baseChange, MonoidHom.comp_apply]
   rfl
 
+
+/-- The action of a base-changed representation on a pure tensor `1 ⊗ₜ v` is the pure
+tensor of the original action: scalar extension commutes with `x ↦ 1 ⊗ₜ x`. -/
+theorem baseChange_one_tmul (ρ : Representation R G V) (g : G) (v : V) :
+    (baseChange A ρ) g ((1 : A) ⊗ₜ[R] v) = (1 : A) ⊗ₜ[R] (ρ g v) := by
+  simp [baseChange_apply, LinearMap.baseChange_tmul]
 
 /-- Scalar extension commutes with precomposition of a representation. -/
 @[simp]
