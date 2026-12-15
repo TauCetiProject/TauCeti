@@ -23,7 +23,8 @@ Containment is built into the tableau type: if `inner ≤ outer` fails the polyn
 For `inner = outer` there is one empty tableau, contributing `1`, including in zero variables;
 in zero variables there is no other (`TauCeti.skewSchurPoly_zero`).
 
-Erasing the largest letter of the skew tableaux gives the branching rule for the coefficients
+Splitting off the largest letter of the skew tableaux, that is splitting the alphabet at its last
+letter (`TauCeti.BoundedSkewSSYT.sum_eq_sum_Icc`), gives the branching rule for the coefficients
 (`TauCeti.coeff_skewSchurPoly_succ`): the coefficient of `x^a` in `n + 1` variables is the sum,
 over the diagrams `ν` with `outer / ν` a horizontal strip of `a n` cells, of the coefficient of the
 first `n` exponents of `a` in the skew Schur polynomial of `ν / inner` in `n` variables. This is the
@@ -292,40 +293,29 @@ theorem skewSchurPoly_zero :
 
 namespace BoundedSkewSSYT
 
-variable {n : ℕ} {inner outer ν : YoungDiagram}
+variable {n : ℕ}
 
-/-- **Erasing the top letter changes no other multiplicity**: the skew cells carrying a letter
-smaller than the top letter `n` are exactly the skew cells of the sub-shape `ν`, and there the two
-tableaux agree. -/
-theorem weight_restrict (T : BoundedSkewSSYT (n + 1) inner outer) (hν : restrictShape T = ν)
-    (i : Fin n) : (restrict T ν hν).weight i = T.weight i.castSucc := by
-  rw [weight_apply, weight_apply, Fin.val_castSucc, SkewSemistandardYoungTableau.content_apply,
-    SkewSemistandardYoungTableau.content_apply]
-  congr 1
-  ext ⟨a, b⟩
-  have hmem := mem_iff_of_restrictShape_eq hν (i := a) (j := b)
-  simp only [Finset.mem_filter, Finset.mem_sdiff, YoungDiagram.mem_cells, restrict_apply]
-  grind
-
-/-- **The top letter fills exactly the cells the sub-shape drops**: the letters below the top one
-occupy the skew cells of `ν / inner`, so the multiplicity of the top letter is `|outer| - |ν|`. -/
-theorem card_add_weight_last (T : BoundedSkewSSYT (n + 1) inner outer) :
-    (restrictShape T).card + T.weight (Fin.last n) = outer.card := by
-  have hsum := T.sum_weight
-  have hsum' := (restrict T _ rfl).sum_weight
-  rw [Fin.sum_univ_castSucc] at hsum
-  simp only [weight_restrict] at hsum'
-  have h₁ : inner.card ≤ (restrictShape T).card :=
-    Finset.card_le_card (YoungDiagram.cells_subset_iff.mpr (le_restrictShape T))
-  have h₂ : (restrictShape T).card ≤ outer.card :=
-    Finset.card_le_card (YoungDiagram.cells_subset_iff.mpr (restrictShape_le T))
+/-- **The top letter fills exactly the cells outside the split shape**: splitting a skew tableau in
+the letters `{0, …, n}` at its top letter `n`, the multiplicity of `n` is `|outer| - |ν|`, where
+`ν` is the split shape. -/
+theorem card_splitShape_add_weight_last {inner outer : YoungDiagram}
+    (T : BoundedSkewSSYT (n + 1) inner outer) :
+    (T.val.splitShape n).card + T.weight (Fin.last n) = outer.card := by
+  have hV := (upperPart (d := n) (e := 1) T _ rfl).sum_weight
+  rw [Fin.sum_univ_one, weight_upperPart] at hV
+  have hle : (T.val.splitShape n).card ≤ outer.card :=
+    Finset.card_le_card (YoungDiagram.cells_subset_iff.mpr (T.val.splitShape_le n))
+  have hlast : Fin.natAdd n (0 : Fin 1) = Fin.last n := rfl
+  rw [hlast] at hV
   omega
 
 /-- **The weight-refined branching rule for skew tableaux.** The skew tableaux of shape
 `outer / inner` in the letters `{0, …, n}` with weight `c` are counted by the skew tableaux of
 shape `ν / inner` with weight `c` restricted to the letters `{0, …, n - 1}`, over the shapes `ν`
 interlacing `outer` whose size falls short of `|outer|` by the multiplicity `c n` of the top
-letter. -/
+letter. This splits the alphabet at the top letter (`TauCeti.BoundedSkewSSYT.sum_eq_sum_Icc`); the
+upper parts are the skew tableaux in one letter, which exist, uniquely, exactly on the horizontal
+strips (`TauCeti.BoundedSkewSSYT.card_one`). -/
 theorem card_weight_eq_sum_interlacingShapes (inner outer : YoungDiagram)
     (c : Fin (n + 1) → ℕ) :
     Nat.card {T : BoundedSkewSSYT (n + 1) inner outer // ⇑T.weight = c} =
@@ -333,32 +323,51 @@ theorem card_weight_eq_sum_interlacingShapes (inner outer : YoungDiagram)
           ν.card + c (Fin.last n) = outer.card,
         Nat.card {T : BoundedSkewSSYT n inner ν // ⇑T.weight = fun i => c i.castSucc} := by
   classical
+  let g (ν : YoungDiagram) (U : BoundedSkewSSYT n inner ν) : ℕ :=
+    if (⇑U.weight = fun i => c i.castSucc) ∧ ν.card + c (Fin.last n) = outer.card then 1 else 0
   have key (T : BoundedSkewSSYT (n + 1) inner outer) : ⇑T.weight = c ↔
-      (⇑(restrict T (restrictShape T) rfl).weight = fun i => c i.castSucc) ∧
-        (restrictShape T).card + c (Fin.last n) = outer.card := by
-    have hlast := card_add_weight_last T
-    simp only [funext_iff, Fin.forall_fin_succ', weight_restrict]
+      (⇑(lowerPart T _ rfl).weight = fun i => c i.castSucc) ∧
+        (T.val.splitShape n).card + c (Fin.last n) = outer.card := by
+    have hlast := card_splitShape_add_weight_last T
+    simp only [funext_iff, Fin.forall_fin_succ', weight_lowerPart]
     exact and_congr_right fun _ => by omega
+  -- The shapes between `inner` and `outer` interlacing `outer` are the interlacing shapes
+  -- containing `inner`.
+  have hshapes : {ν ∈ Finset.Icc inner outer | YoungDiagram.InterlacedBy outer ν} =
+      {ν ∈ YoungDiagram.interlacingShapes (outer.colLen 0) outer | inner ≤ ν} := by
+    ext ν
+    simp only [Finset.mem_filter, Finset.mem_Icc, YoungDiagram.mem_interlacingShapes]
+    exact ⟨fun ⟨⟨hi, _⟩, h⟩ => ⟨⟨h, YoungDiagram.colLen_le_of_le h.le 0⟩, hi⟩,
+      fun ⟨⟨h, _⟩, hi⟩ => ⟨⟨hi, h.le⟩, h⟩⟩
   calc Nat.card {T : BoundedSkewSSYT (n + 1) inner outer // ⇑T.weight = c}
       = ∑ T : BoundedSkewSSYT (n + 1) inner outer,
-          if (⇑(restrict T (restrictShape T) rfl).weight = fun i => c i.castSucc) ∧
-            (restrictShape T).card + c (Fin.last n) = outer.card then 1 else 0 := by
+          g (T.val.splitShape n) (lowerPart T _ rfl) := by
         rw [Nat.card_eq_fintype_card, Fintype.card_subtype, Finset.card_filter]
         exact Finset.sum_congr rfl fun T _ => if_congr (key T) rfl rfl
+    _ = ∑ ν ∈ Finset.Icc inner outer, ∑ U : BoundedSkewSSYT n inner ν,
+          ∑ _V : BoundedSkewSSYT 1 ν outer, g ν U :=
+        sum_eq_sum_Icc n 1 inner outer fun ν U _ => g ν U
+    -- The upper parts are the skew tableaux in one letter: one on a horizontal strip, else none.
+    _ = ∑ ν ∈ Finset.Icc inner outer with YoungDiagram.InterlacedBy outer ν,
+          ∑ U : BoundedSkewSSYT n inner ν, g ν U := by
+        rw [Finset.sum_filter]
+        refine Finset.sum_congr rfl fun ν _ => ?_
+        simp only [Finset.sum_const, Finset.card_univ, card_one]
+        split_ifs <;> simp
     _ = ∑ ν ∈ YoungDiagram.interlacingShapes (outer.colLen 0) outer,
-          ∑ T : BoundedSkewSSYT n inner ν,
-            if (⇑T.weight = fun i => c i.castSucc) ∧ ν.card + c (Fin.last n) = outer.card
-            then 1 else 0 :=
-        sum_eq_sum_interlacingShapes n inner outer fun ν T =>
-          if (⇑T.weight = fun i => c i.castSucc) ∧ ν.card + c (Fin.last n) = outer.card
-          then 1 else 0
+          ∑ U : BoundedSkewSSYT n inner ν, g ν U := by
+        rw [hshapes]
+        refine Finset.sum_filter_of_ne fun ν _ hne => ?_
+        by_contra hi
+        have := isEmpty_of_not_le (n := n) hi
+        exact hne (Finset.sum_of_isEmpty _)
     _ = _ := by
         rw [Finset.sum_filter]
         refine Finset.sum_congr rfl fun ν _ => ?_
         by_cases h : ν.card + c (Fin.last n) = outer.card
-        · simp only [h, and_true, ↓reduceIte]
+        · simp only [g, h, and_true, ↓reduceIte]
           rw [← Finset.card_filter, ← Fintype.card_subtype, Nat.card_eq_fintype_card]
-        · simp [h]
+        · simp [g, h]
 
 end BoundedSkewSSYT
 
