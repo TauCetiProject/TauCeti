@@ -109,8 +109,8 @@ variable {V : Type*} (G : SimpleGraph V) [DecidableEq V] [DecidableRel G.Adj] [G
   (v₀ : V) {r : V → ℂ} (hr : ∀ v, r v ≠ 0) (hrs : ∀ v, IsSelfAdjoint (r v))
   {δ : ℂ} [Fact (IsSelfAdjoint δ)] {n : ℕ} (hδ : IsPathEigenvectorUpTo G v₀ r δ n)
   {tr : ∀ n : ℕ, TemperleyLieb ℂ δ n →ₗ[ℂ] ℂ} (htr : IsMarkovTrace ℂ δ tr)
-/-- Faithfulness of `pathAlgebraPositiveTrace` identifies `htr.traceRadical n` with
-`ker pathAlgebraStarRep`. -/
+/-- For nonzero self-adjoint complex weights, the trace radical equals the kernel of
+`pathAlgebraStarRep` even when the representation is not surjective. -/
 theorem traceRadical_eq_ker_pathAlgebraStarRep :
     htr.traceRadical n = RingHom.ker
       (pathAlgebraStarRep G v₀ hr hδ hrs (n := n) : TemperleyLieb ℂ δ n →+* PathAlgebra ℂ G v₀ n) :=
@@ -145,17 +145,22 @@ variable {f : V → ℕ} (hf : Function.Injective f) (hf₀ : f v₀ = 0)
   (hadj : ∀ {x y}, G.Adj x y → f x + 1 = f y ∨ f y + 1 = f x)
 /-- **Multimatrix decomposition of a positive trace quotient** via an injective unit-step height. -/
 def quotientPathAlgebraEquiv : htr.Quotient n ≃⋆ₐ[ℂ] PathAlgebra ℂ G v₀ n :=
-  StarAlgEquiv.ofBijective (htr.quotientToPathAlgebra G v₀ hr hrs hδ)
-    ⟨htr.quotientToPathAlgebra_injective G v₀ hr hrs hδ, fun X ↦
-      let ⟨a, ha⟩ := pathAlgebraRep_surjective hr hf hf₀ hadj hδ X; ⟨Ideal.Quotient.mk _ a, ha⟩⟩
+  StarAlgEquiv.ofAlgEquiv (htr.quotientPathAlgebraEquivOfSurjective G v₀ hr hδ
+      (pathAlgebraRep_surjective hr hf hf₀ hadj hδ)) fun x ↦ by
+    obtain ⟨a, rfl⟩ := Ideal.Quotient.mk_surjective x
+    rw [Ideal.Quotient.star_mk, quotientPathAlgebraEquivOfSurjective_mk,
+      quotientPathAlgebraEquivOfSurjective_mk, pathAlgebraRep_star hr hδ hrs]
 @[simp] theorem quotientPathAlgebraEquiv_mk (x : TemperleyLieb ℂ δ n) :
     htr.quotientPathAlgebraEquiv G v₀ hr hrs hδ hf hf₀ hadj
-        (Ideal.Quotient.mk (htr.traceRadical n) x) = pathAlgebraRep G v₀ hr hδ x := (rfl)
+        (Ideal.Quotient.mk (htr.traceRadical n) x) = pathAlgebraRep G v₀ hr hδ x :=
+  htr.quotientPathAlgebraEquivOfSurjective_mk G v₀ hr hδ
+    (pathAlgebraRep_surjective hr hf hf₀ hadj hδ) x
 /-- `quotientPathAlgebraEquiv` intertwines `pathAlgebraTrace` with the quotient trace of `tr n`. -/
 @[simp] theorem pathAlgebraTrace_quotientPathAlgebraEquiv (x : htr.Quotient n) :
     pathAlgebraTrace G v₀ r (htr.quotientPathAlgebraEquiv G v₀ hr hrs hδ hf hf₀ hadj x) =
       (tr n).quotientTrace (htr.map_mul_comm n) x := by
   obtain ⟨_, rfl⟩ := Ideal.Quotient.mk_surjective x
+  rw [quotientPathAlgebraEquiv_mk]
   exact (htr.apply_eq_pathAlgebraTrace_pathAlgebraRep G v₀ hr hδ _).symm.trans
     (LinearMap.quotientTrace_mk _ _ _).symm
 /-- `quotientPathAlgebraEquiv` intertwines `quotientStrandIncl` with `pathAlgebraExtend`. -/
@@ -210,7 +215,7 @@ theorem discreteQuotientEquiv_eq {m : ℕ} (hm : 2 ≤ m) (hδ : δ = 2 * cos (�
       pathAlgebraRep (pathGraph (m - 1)) ⟨0, Nat.sub_pos_of_lt (by omega)⟩
         discretePathWeight_ne_zero
         (.of_forall (fun v ↦ by rw [hδ]; exact sum_neighborFinset_discretePathWeight_sq v) n)
-        x := (rfl)
+        x := by rw [discreteQuotientEquiv_eq, quotientPathAlgebraEquiv_mk]
 /-- **Generic Jones quotient decomposition** for `δ ≥ 2` on `A_∞` (`hasse ℕ`). -/
 def genericQuotientEquiv (hδ : 2 ≤ δ) (n : ℕ) :
     htr.Quotient n ≃⋆ₐ[ℂ] PathAlgebra ℂ (hasse ℕ) 0 n :=
@@ -229,7 +234,8 @@ theorem genericQuotientEquiv_eq (hδ : 2 ≤ δ) (n : ℕ) :
 @[simp] theorem genericQuotientEquiv_mk (hδ : 2 ≤ δ) {n : ℕ} (x : TemperleyLieb ℂ (δ : ℂ) n) :
     htr.genericQuotientEquiv hδ n (Ideal.Quotient.mk (htr.traceRadical n) x) =
       pathAlgebraRep (hasse ℕ) 0 (genericPathWeight_ne_zero hδ)
-        (.of_forall (sum_neighborFinset_genericPathWeight_sq hδ) n) x := (rfl)
+        (.of_forall (sum_neighborFinset_genericPathWeight_sq hδ) n) x := by
+  rw [genericQuotientEquiv_eq, quotientPathAlgebraEquiv_mk]
 end JonesQuotients
 end IsMarkovTrace
 /-- **Existence classification of positive semidefinite Markov traces over `ℂ`**: one exists iff

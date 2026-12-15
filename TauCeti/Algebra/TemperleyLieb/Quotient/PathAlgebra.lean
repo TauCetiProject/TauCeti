@@ -22,8 +22,10 @@ Markov trace `pathAlgebraTrace` / `isMarkovTrace_pathAlgebraTrace`.
 
 At a fixed level `n`, the representation, its surjectivity under a unit-step height, and the
 Markov trace laws up to that level only use `IsPathEigenvectorUpTo G v₀ r δ n`. The full tower
-specializes the finite-level results with `IsPathEigenvectorUpTo.of_forall`. Nondegeneracy
-of the trace pairing gives `IsMarkovTrace.finrank_quotient_eq_sum_card_sq` over any field.
+specializes the finite-level results with `IsPathEigenvectorUpTo.of_forall`. Over any field,
+a surjective representation identifies the trace-radical quotient with the path algebra
+(`IsMarkovTrace.quotientPathAlgebraEquivOfSurjective`). An injective unit-step height starting
+at zero gives the dimension formula `IsMarkovTrace.finrank_quotient_eq_sum_card_sq`.
 
 ## References
 
@@ -247,7 +249,7 @@ theorem pathAlgebraTrace_pathAlgebraExtend {δ : K} {n : ℕ}
   refine Finset.sum_congr rfl fun u hu ↦ ?_
   obtain ⟨p⟩ := (G.mem_walkEndpoints_iff v₀).1 hu
   have heq := isPathEigenvectorUpTo_iff.mp hδ (Nat.lt_succ_self n) p.isWalkFrom
-  rw [show p.toFun (Fin.last n) = u from p.apply_last] at heq
+  rw [p.apply_last'] at heq
   rw [← Finset.sum_mul]
   simp_rw [div_pow, div_eq_mul_inv, ← Finset.sum_mul, heq]
   ring
@@ -832,7 +834,7 @@ variable {K : Type*} [Field K] {V : Type*} (G : SimpleGraph V) [DecidableEq V]
 
 /-- The trace radical of `pathAlgebraTrace` is trivial when the normalized weight
 `r t / r v₀` is nonzero at every endpoint `t` of an `n`-step walk from `v₀`. -/
-theorem traceRadical_pathAlgebraTrace
+theorem traceRadical_pathAlgebraTrace_eq_bot
     (hw : ∀ t : G.walkEndpoints v₀ n, r t.val / r v₀ ≠ 0) :
     (pathAlgebraTrace G v₀ r (n := n)).traceRadical pathAlgebraTrace_mul_comm = ⊥ := by
   apply eq_bot_iff.mpr
@@ -846,6 +848,36 @@ theorem traceRadical_pathAlgebraTrace
   · intro s _ hs
     simp [PathAlgebra.blockSingle_apply_of_ne hs]
 
+section Surjective
+
+variable [DecidableRel G.Adj] (hs : Function.Surjective (pathAlgebraRep G v₀ hr hδ))
+
+include hs in
+/-- For a surjective endpoint representation over a field, its kernel is the radical of
+the Markov trace at level `n`. -/
+theorem IsMarkovTrace.traceRadical_eq_ker_pathAlgebraRep :
+    htr.traceRadical n = RingHom.ker (pathAlgebraRep G v₀ hr hδ).toRingHom := by
+  have heq := LinearMap.comap_traceRadical_of_surjective (htr.map_mul_comm n)
+    (σ := pathAlgebraTrace G v₀ r (n := n)) pathAlgebraTrace_mul_comm
+    (pathAlgebraRep G v₀ hr hδ)
+    (LinearMap.ext fun x ↦ (htr.apply_eq_pathAlgebraTrace_pathAlgebraRep G v₀ hr hδ x).symm) hs
+  rw [traceRadical_pathAlgebraTrace_eq_bot G v₀ (fun t ↦ div_ne_zero (hr t.val) (hr v₀))] at heq
+  exact heq.symm
+
+/-- A surjective endpoint representation induces an algebra equivalence from the
+trace-radical quotient onto the path algebra. -/
+noncomputable def IsMarkovTrace.quotientPathAlgebraEquivOfSurjective :
+    htr.Quotient n ≃ₐ[K] PathAlgebra K G v₀ n :=
+  (Ideal.quotientEquivAlgOfEq K (htr.traceRadical_eq_ker_pathAlgebraRep G v₀ hr hδ hs)).trans
+    (Ideal.quotientKerAlgEquivOfSurjective (f := pathAlgebraRep G v₀ hr hδ) hs)
+
+@[simp] theorem IsMarkovTrace.quotientPathAlgebraEquivOfSurjective_mk
+    (x : TemperleyLieb K δ n) :
+    htr.quotientPathAlgebraEquivOfSurjective G v₀ hr hδ hs
+      (Ideal.Quotient.mk (htr.traceRadical n) x) = pathAlgebraRep G v₀ hr hδ x := (rfl)
+
+end Surjective
+
 include hr hδ in
 /-- Over any field, suppose the vertex weights are nonzero and their squares satisfy the
 eigenvector equation up to depth `n`. If `G` admits an injective unit-step height `f` with
@@ -856,16 +888,8 @@ theorem IsMarkovTrace.finrank_quotient_eq_sum_card_sq {f : V → ℕ} (hf : Func
     Module.finrank K (htr.Quotient n) =
       ∑ v ∈ G.walkEndpoints v₀ n, Fintype.card (G.EndpointWalk v₀ n v) ^ 2 := by
   classical
-  have hs := pathAlgebraRep_surjective hr hf hf₀ hadj hδ
-  have hker : htr.traceRadical n = RingHom.ker (pathAlgebraRep G v₀ hr hδ).toRingHom := by
-    have heq := LinearMap.comap_traceRadical_of_surjective (htr.map_mul_comm n)
-      (σ := pathAlgebraTrace G v₀ r (n := n)) pathAlgebraTrace_mul_comm
-      (pathAlgebraRep G v₀ hr hδ)
-      (LinearMap.ext fun x ↦ (htr.apply_eq_pathAlgebraTrace_pathAlgebraRep G v₀ hr hδ x).symm) hs
-    rw [traceRadical_pathAlgebraTrace G v₀ (fun t ↦ div_ne_zero (hr t.val) (hr v₀))] at heq
-    exact heq.symm
-  let e := (Ideal.quotientEquivAlgOfEq K hker).trans
-    (Ideal.quotientKerAlgEquivOfSurjective (f := pathAlgebraRep G v₀ hr hδ) hs)
+  let e := htr.quotientPathAlgebraEquivOfSurjective G v₀ hr hδ
+    (pathAlgebraRep_surjective hr hf hf₀ hadj hδ)
   exact e.toLinearEquiv.finrank_eq.trans (finrank_pathAlgebra K G v₀ n)
 
 end Dimension
