@@ -286,7 +286,7 @@ theorem SquareLaw.card_mul_sum_eq_mul_card_mul_sum_nextDatum [Semifield Λ]
   have hpt (y : Matrix n a R) := hL.card_mul_apply_fromRows_eq y
   by_cases hM : (Nat.card (Matrix n b R) : Λ) = 0
   · -- Then `#GL_{n ⊕ b}(R)` vanishes in `Λ` as well, and both sides are `0`.
-    obtain ⟨k, hk⟩ := natCard_matrix_dvd_natCard_GL (m := n) (k := b) (R := R)
+    obtain ⟨k, hk⟩ := TauCeti.natCard_matrix_dvd_natCard_GL_sum n b R
     have hGL : (Nat.card (GL (n ⊕ b) R) : Λ) = 0 := by rw [hk, Nat.cast_mul, hM, zero_mul]
     rw [hGL, mul_zero, zero_mul, Finset.mul_sum]
     exact Finset.sum_eq_zero fun y _ ↦ by

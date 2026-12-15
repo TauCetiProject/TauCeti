@@ -91,7 +91,8 @@ theorem areMatrixPartners_top_iff (χ : MulChar A C) (Φ : Matrix a (b ⊕ a) A 
   have hdet (k : GL (b ⊕ a) (⊤ : Subring A)) :
       χ.domRestrict ⊤ k.val.det = χ (e k).val.det := by
     rw [MulChar.domRestrict_apply, ite_eq_left (isUnits_det_units k)]
-    exact congrArg χ ((⊤ : Subring A).subtype.map_det k.val)
+    simp only [e, ← GeneralLinearGroup.val_det_apply, GeneralLinearGroup.map_det, Units.coe_map,
+      MonoidHom.coe_ofClass, Subring.coe_subtype]
   simp only [areMatrixPartners_iff, hrow, hcol, hdet, he.exists, he.forall]
 
 variable {O χ} {Φ Φ' : Matrix a (b ⊕ a) A → C} {Ψ Ψ' : Matrix (b ⊕ a) b A → C}

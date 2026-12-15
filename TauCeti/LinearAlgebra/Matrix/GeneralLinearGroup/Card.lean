@@ -74,17 +74,10 @@ Over any semiring, a `(ι ⊕ κ) × ι` matrix whose top square block is invert
 unit, together with an arbitrary lower block, so such matrices number
 `|GL ι L| · |L| ^ (|ι| · |κ|)`.
 
-## Unipotent blocks
-
-The upper block unipotent matrices `fromBlocks 1 X 0 1` form a subgroup of `GL (m ⊕ k) R`
-isomorphic to the additive group of `m × k` matrices, so the number of these matrices divides the
-order of `GL (m ⊕ k) R`; both sides are `0` when `R` is infinite and the blocks are nonempty.
-
 ## Main results
 
 * `Matrix.natCard_GL_eq_natCard_ker_pow_mul`: `|GL n R| = |ker f| ^ (n²) · |GL n S|` for a
   surjective local homomorphism `f : R →+* S`.
-* `Matrix.natCard_matrix_dvd_natCard_GL`: `|M_{m×k}(R)|` divides `|GL_{m ⊕ k}(R)|`.
 * `TauCeti.natCard_GL`: `|GL n 𝔽_q| = q ^ (|n|.choose 2) · ∏_{i = 1}^{|n|} (q ^ i - 1)`.
 * `TauCeti.natCast_natCard_GL`: the cast form of `natCard_GL` in any commutative ring.
 * `TauCeti.natCard_GL_fin_succ`: `|GLₙ₊₁(𝔽_q)| = |GLₙ(𝔽_q)| · q ^ n · (q ^ (n + 1) - 1)`.
@@ -348,13 +341,5 @@ theorem natCard_isUnit_toRows₁ {ι κ : Type*} [Fintype ι] [DecidableEq ι] [
       invFun := fun p ↦ ⟨fromRows p.1 p.2, by simp⟩
       left_inv := fun Y ↦ Subtype.ext ?_
       right_inv := fun p ↦ Prod.ext (Units.ext ?_) ?_ } <;> simp
-
-/-- **`#M_{m×k}(R)` divides `#GL_{m ⊕ k}(R)`**: the upper block unipotent matrices
-`fromBlocks 1 X 0 1` embed the additive group of `m × k` matrices in `GL (m ⊕ k) R`
-(`Matrix.upperBlockGLHom_injective`). -/
-theorem natCard_matrix_dvd_natCard_GL {m k R : Type*} [Fintype m] [DecidableEq m] [Fintype k]
-    [DecidableEq k] [Ring R] : Nat.card (Matrix m k R) ∣ Nat.card (GL (m ⊕ k) R) := by
-  rw [← Nat.card_congr (Multiplicative.toAdd : Multiplicative (Matrix m k R) ≃ _)]
-  exact Subgroup.card_dvd_of_injective _ upperBlockGLHom_injective
 
 end Matrix
