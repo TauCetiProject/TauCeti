@@ -258,7 +258,6 @@ level. -/
 abbrev levelwise (W : MorphismProperty SSet.{0}) : MorphismProperty SymmetricSpectrum :=
   SymmetricSequence.levelsFrom SymmetricSequence.sphere 0 W
 
-@[simp]
 lemma levelwise_iff (W : MorphismProperty SSet.{0}) {E E' : SymmetricSpectrum} (f : E ⟶ E') :
     levelwise W f ↔ ∀ n, W ((evaluation n).map f).right := by
   rw [levelwise, SymmetricSequence.levelsFrom_iff]
