@@ -48,6 +48,9 @@ of `GL(2, ℤ/Nℤ)` are those pulled back from the level-one field `F₁ = ℚ(
 * `TauCeti.natCard_range_modularFunctionFieldGLAction_two`: at level two, `GL(2, ℤ/2ℤ)` of
   order six acts faithfully.
 * `TauCeti.forall_unop_modularFunctionFieldGLAction_apply_eq_iff`: the fixed field is `ℚ(j)`.
+* `TauCeti.forall_unop_modularFunctionFieldGLAction_frickeModularFunction_apply_ofQuotient_eq_iff`:
+  at a point `τ` with `j(τ) ≠ 0, 1728`, the elements fixing the value at `τ` of every Fricke
+  function `f_a`, `a ≠ 0`, are `± 1`.
 
 ## References
 
@@ -243,5 +246,22 @@ theorem forall_unop_modularFunctionFieldGLAction_apply_eq_iff {F : modularFuncti
   · rw [← Matrix.GeneralLinearGroup.toGL_slFactor_mul_diagGL γ, map_mul, unop_mul,
       RingAut.mul_apply, modularFunctionFieldGLAction_toGL, hSL,
       unop_modularFunctionFieldGLAction_diagGL, hdiag]
+
+/-- **The common stabilizer of the Fricke values at a point.** At `τ` in the upper half-plane
+with `j(τ) ≠ 0, 1728`, an element `M ∈ GL(2, ℤ/Nℤ)` fixes the value at `τ` of every Fricke function
+`f_a`, `a ≠ 0`, of `F_N` exactly when `M = ± 1`. -/
+theorem forall_unop_modularFunctionFieldGLAction_frickeModularFunction_apply_ofQuotient_eq_iff
+    {τ : UpperHalfPlane} (h₄ : ModularForm.E₄ τ ≠ 0) (h₆ : ModularForm.E₆ τ ≠ 0)
+    (M : GL (Fin 2) (ZMod N)) :
+    (∀ a : Fin 2 → ZMod N, a ≠ 0 →
+      (unop (modularFunctionFieldGLAction N M) (frickeModularFunction a) :
+          MeromorphicFunction ((Gamma N).map sl2zToPSL2R).CompactifiedQuotient)
+          (ofQuotient (Quotient.mk _ τ)) =
+        (frickeModularFunction a :
+          MeromorphicFunction ((Gamma N).map sl2zToPSL2R).CompactifiedQuotient)
+          (ofQuotient (Quotient.mk _ τ))) ↔ M = 1 ∨ M = -1 := by
+  simp only [unop_modularFunctionFieldGLAction_frickeModularFunction, coe_frickeModularFunction,
+    frickeMeromorphicFunction_ofQuotient_mk, OnePoint.coe_eq_coe]
+  exact forall_frickeFunction_vecMul_apply_eq_iff h₄ h₆ M
 
 end TauCeti

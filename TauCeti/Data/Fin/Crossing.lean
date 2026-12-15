@@ -10,6 +10,9 @@ public import Mathlib.Order.Fin.Basic
 /-!
 # Steps of a tuple across a value
 
+A predicate on `Fin (k + 1)` that starts false and ends true changes from false to true at
+some step (`Fin.exists_not_castSucc_and_succ`). No monotonicity is required.
+
 Read a tuple `f : Fin (k + 1) → α` in a linear order as the path `f 0 → f 1 → ⋯ → f k`. If the
 path starts at or below `c` and ends above `c`, one of its steps crosses `c`: some `l : Fin k`
 has `f l.castSucc ≤ c < f l.succ` (`Fin.exists_castSucc_le_and_lt_succ`). Along a monotone path
@@ -29,18 +32,20 @@ public section
 
 namespace Fin
 
+/-- If a predicate fails at the first index and holds at the last, then at some step
+it fails at the left endpoint and holds at the right endpoint. -/
+theorem exists_not_castSucc_and_succ {k : ℕ} (p : Fin (k + 1) → Prop)
+    (h0 : ¬ p 0) (hk : p (last k)) : ∃ l : Fin k, ¬ p l.castSucc ∧ p l.succ := by
+  by_contra! h
+  exact Fin.induction (motive := fun i ↦ ¬ p i) h0 h (last k) hk
+
 /-- **A path across `c` has a step across `c`.** A tuple `f : Fin (k + 1) → α` with
 `f 0 ≤ c < f (last k)` has a step `l` with `f l.castSucc ≤ c < f l.succ`. -/
 theorem exists_castSucc_le_and_lt_succ {α : Type*} [LinearOrder α] {k : ℕ}
     (f : Fin (k + 1) → α) {c : α} (h0 : f 0 ≤ c) (hk : c < f (last k)) :
     ∃ l : Fin k, f l.castSucc ≤ c ∧ c < f l.succ := by
-  induction k with
-  | zero => exact absurd (h0.trans_lt hk) (lt_irrefl _)
-  | succ k ih =>
-    by_cases h : c < f (last k).castSucc
-    · obtain ⟨l, hl⟩ := ih (f ∘ castSucc) h0 h
-      exact ⟨l.castSucc, by rw [succ_castSucc]; exact hl⟩
-    · exact ⟨last k, not_lt.mp h, by simpa using hk⟩
+  obtain ⟨l, hl, hl'⟩ := exists_not_castSucc_and_succ (fun i ↦ c < f i) (not_lt.mpr h0) hk
+  exact ⟨l, not_lt.mp hl, hl'⟩
 
 end Fin
 

@@ -62,72 +62,72 @@ private theorem proportionalOn_zero : ProportionalOn 0 := by
   simp only [id, Fin.val_eq_zero p, cutPoint_zero, add_zero, h1,
     add_sub_cancel, Nat.cast_zero, zero_add, one_mul, le_refl]
 
-/-- One round of the moving knife, for a player who does not take the first piece `[a, b)`: if
-the player values `[a, b)` at most `1 / (k + 1)` of `[a, 1)` and receives at least `1 / k` of its
-value of the rest `[b, 1)`, then it receives at least `1 / (k + 1)` of its value of `[a, 1)`. -/
-private theorem le_add_one_mul_of_round (μ : Measure ℝ) {a b : ℝ} (hab : a ≤ b) (hb1 : b ≤ 1)
-    (hfin : μ (Ico a 1) ≠ ∞) {k P : ℝ≥0∞} (hk0 : k ≠ 0) (hk : k ≠ ∞)
-    (hA : (k + 1) * μ (Ico a b) ≤ μ (Ico a 1)) (hB : μ (Ico b 1) ≤ k * P) :
-    μ (Ico a 1) ≤ (k + 1) * P := by
-  -- the value of `[a, 1)` splits into those of `[a, b)` and `[b, 1)`
-  have hsplit : μ (Ico a 1) = μ (Ico a b) + μ (Ico b 1) := by
-    rw [← measure_union Ico_disjoint_Ico_same measurableSet_Ico, Ico_union_Ico_eq_Ico hab hb1]
+/-- If the first piece has value at most a fair share and the player receives a fair share
+of the rest, the player receives a fair share of the whole. -/
+private theorem le_add_one_mul_of_round (n : ℕ) {A B P : ℝ≥0∞}
+    (hfin : A + B ≠ ∞) (hA : ((n : ℝ≥0∞) + 1 + 1) * A ≤ A + B)
+    (hB : B ≤ ((n : ℝ≥0∞) + 1) * P) : A + B ≤ ((n : ℝ≥0∞) + 1 + 1) * P := by
+  let k := (n : ℝ≥0∞) + 1
+  have hk0 : k ≠ 0 := by simp [k]
+  have hk : k ≠ ∞ := by simp [k]
   refine (ENNReal.mul_le_mul_iff_right hk0 hk).1 (ENNReal.le_of_add_le_add_right hfin ?_)
-  calc k * μ (Ico a 1) + μ (Ico a 1) = (k + 1) * μ (Ico a b) + (k + 1) * μ (Ico b 1) := by
-        rw [← mul_add, ← hsplit, add_mul, one_mul]
-    _ ≤ μ (Ico a 1) + (k + 1) * (k * P) := add_le_add hA (by gcongr)
-    _ = k * ((k + 1) * P) + μ (Ico a 1) := by rw [add_comm, mul_left_comm]
+  calc k * (A + B) + (A + B) = (k + 1) * A + (k + 1) * B := by
+        rw [← mul_add, add_mul k 1, one_mul]
+    _ ≤ A + B + (k + 1) * (k * P) := add_le_add hA (by gcongr)
+    _ = k * ((k + 1) * P) + (A + B) := by rw [add_comm, mul_left_comm]
 
-/-- One round of the moving knife: the player with the leftmost mark takes `[a, b)`, and the
-remaining players divide `[b, 1)` among themselves. -/
-private theorem proportionalOn_succ {n : ℕ} (ih : ProportionalOn n) : ProportionalOn (n + 1) := by
-  intro a ha μ hfin hatom
-  have hK0 : (n : ℝ≥0∞) + 1 + 1 ≠ 0 := by simp
-  have hKt : (n : ℝ≥0∞) + 1 + 1 ≠ ∞ := by simp
-  -- every player marks a point `s p` cutting off `1 / (n + 2)` of its value of `[a, 1)`
-  have hs : ∀ p, ∃ s ∈ Icc a 1, μ p (Ico a s) = μ p (Ico a 1) / ((n : ℝ≥0∞) + 1 + 1) :=
-    fun p => intermediate_value_Icc ha
-      (Measure.continuousOn_measure_Ico (μ p) (hfin p) (hatom p))
-      ⟨by simp only [Ico_self, measure_empty, zero_le],
-        ENNReal.div_le_of_le_mul (le_mul_of_one_le_right zero_le (le_add_left le_rfl))⟩
-  choose s hsI hsμ using hs
-  -- a player with the leftmost mark takes `[a, b)`
-  obtain ⟨p₀, -, hp₀⟩ := Finset.exists_min_image Finset.univ s Finset.univ_nonempty
-  have hab : a ≤ s p₀ := (hsI p₀).1
-  have hb1 : s p₀ ≤ 1 := (hsI p₀).2
-  obtain ⟨x, hx0, hxs, f, hf, hμ⟩ := ih (s p₀) hb1 (fun i => μ (p₀.succAbove i))
-    (fun i => ne_top_of_le_ne_top (hfin _) (measure_mono (Ico_subset_Ico_left hab)))
-    (fun i t ht => hatom _ t ⟨hab.trans ht.1, ht.2⟩)
-  have hcut : ∀ k : ℕ, a + cutPoint (Fin.cons (s p₀ - a) x : Fin (n + 2) → ℝ) (k + 1) =
-      s p₀ + cutPoint x k := fun k => by
-    rw [cutPoint_cons_succ]
-    ring
-  refine ⟨Fin.cons (s p₀ - a) x, Fin.cases (sub_nonneg.2 hab) hx0, ?_,
-    Fin.insertNth p₀ 0 (Fin.succ ∘ f), ?_, fun p => ?_⟩
-  · rw [Fin.sum_univ_succ, Fin.cons_zero]
-    simp only [Fin.cons_succ, hxs]
-    ring
-  · rw [← Fin.cons_comp_cycleRange]
-    exact (Fin.cons_injective_iff.2 ⟨fun ⟨i, hi⟩ => Fin.succ_ne_zero _ hi,
-      (Fin.succ_injective _).comp hf⟩).comp p₀.cycleRange.injective
-  · push_cast
-    rcases eq_or_ne p p₀ with rfl | hp
-    · have h1 := hcut 0
-      rw [cutPoint_zero, add_zero] at h1
-      rw [Fin.insertNth_apply_same, Fin.val_zero, cutPoint_zero, add_zero, h1,
-        hsμ, ENNReal.mul_div_cancel hK0 hKt]
-    obtain ⟨i, rfl⟩ := Fin.exists_succAbove_eq hp
-    rw [Fin.insertNth_apply_succAbove, Function.comp_apply, Fin.val_succ, hcut, hcut]
-    refine le_add_one_mul_of_round _ hab hb1 (hfin _) (by simp) (by simp) ?_ (hμ i)
-    calc _ ≤ ((n : ℝ≥0∞) + 1 + 1) * μ (p₀.succAbove i) (Ico a (s (p₀.succAbove i))) :=
-          by gcongr; exact hp₀ _ (Finset.mem_univ _)
-      _ = μ (p₀.succAbove i) (Ico a 1) := by rw [hsμ, ENNReal.mul_div_cancel hK0 hKt]
-
-/-- The moving-knife induction. -/
+/-- The moving-knife induction. The player with the leftmost mark takes the first piece,
+and the remaining players divide the rest among themselves. -/
 private theorem proportionalOn (n : ℕ) : ProportionalOn n := by
   induction n with
   | zero => exact proportionalOn_zero
-  | succ n ih => exact proportionalOn_succ ih
+  | succ n ih =>
+    intro a ha μ hfin hatom
+    have hK0 : (n : ℝ≥0∞) + 1 + 1 ≠ 0 := by simp
+    have hKt : (n : ℝ≥0∞) + 1 + 1 ≠ ∞ := by simp
+    -- every player marks a point `s p` cutting off `1 / (n + 2)` of its value of `[a, 1)`
+    have hs : ∀ p, ∃ s ∈ Icc a 1, μ p (Ico a s) = μ p (Ico a 1) / ((n : ℝ≥0∞) + 1 + 1) :=
+      fun p => intermediate_value_Icc ha
+        (continuousOn_measure_Ico (hfin p) (hatom p))
+        ⟨by simp only [Ico_self, measure_empty, zero_le],
+          ENNReal.div_le_of_le_mul (le_mul_of_one_le_right zero_le (le_add_left le_rfl))⟩
+    choose s hsI hsμ using hs
+    -- a player with the leftmost mark takes `[a, b)`
+    obtain ⟨p₀, -, hp₀⟩ := Finset.exists_min_image Finset.univ s Finset.univ_nonempty
+    have hab : a ≤ s p₀ := (hsI p₀).1
+    have hb1 : s p₀ ≤ 1 := (hsI p₀).2
+    obtain ⟨x, hx0, hxs, f, hf, hμ⟩ := ih (s p₀) hb1 (fun i => μ (p₀.succAbove i))
+      (fun i => ne_top_of_le_ne_top (hfin _) (measure_mono (Ico_subset_Ico_left hab)))
+      (fun i t ht => hatom _ t ⟨hab.trans ht.1, ht.2⟩)
+    have hcut : ∀ k : ℕ, a + cutPoint (Fin.cons (s p₀ - a) x : Fin (n + 2) → ℝ) (k + 1) =
+        s p₀ + cutPoint x k := fun k => by
+      rw [cutPoint_cons_succ]
+      ring
+    refine ⟨Fin.cons (s p₀ - a) x, Fin.cases (sub_nonneg.2 hab) hx0, ?_,
+      Fin.insertNth p₀ 0 (Fin.succ ∘ f), ?_, fun p => ?_⟩
+    · rw [Fin.sum_univ_succ, Fin.cons_zero]
+      simp only [Fin.cons_succ, hxs]
+      ring
+    · rw [← Fin.cons_comp_cycleRange]
+      exact (Fin.cons_injective_iff.2 ⟨fun ⟨i, hi⟩ => Fin.succ_ne_zero _ hi,
+        (Fin.succ_injective _).comp hf⟩).comp p₀.cycleRange.injective
+    · push_cast
+      rcases eq_or_ne p p₀ with rfl | hp
+      · have h1 := hcut 0
+        rw [cutPoint_zero, add_zero] at h1
+        rw [Fin.insertNth_apply_same, Fin.val_zero, cutPoint_zero, add_zero, h1,
+          hsμ, ENNReal.mul_div_cancel hK0 hKt]
+      obtain ⟨i, rfl⟩ := Fin.exists_succAbove_eq hp
+      rw [Fin.insertNth_apply_succAbove, Function.comp_apply, Fin.val_succ, hcut, hcut]
+      have hsplit : μ (p₀.succAbove i) (Ico a 1) =
+          μ (p₀.succAbove i) (Ico a (s p₀)) + μ (p₀.succAbove i) (Ico (s p₀) 1) := by
+        rw [← measure_union Ico_disjoint_Ico_same measurableSet_Ico, Ico_union_Ico_eq_Ico hab hb1]
+      rw [hsplit]
+      refine le_add_one_mul_of_round n (hsplit ▸ hfin (p₀.succAbove i)) ?_ (hμ i)
+      rw [← hsplit]
+      calc _ ≤ ((n : ℝ≥0∞) + 1 + 1) * μ (p₀.succAbove i) (Ico a (s (p₀.succAbove i))) :=
+            by gcongr; exact hp₀ _ (Finset.mem_univ _)
+        _ = μ (p₀.succAbove i) (Ico a 1) := by rw [hsμ, ENNReal.mul_div_cancel hK0 hKt]
 
 /-- **Proportional division into intervals.** For `n + 1` measures that are finite and have no
 atoms on `[0, 1)`, some cut-set and some assignment of its pieces give every player a piece worth

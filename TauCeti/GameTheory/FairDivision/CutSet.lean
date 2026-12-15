@@ -5,208 +5,252 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.MeasureTheory.Constructions.BorelSpace.Real
 public import TauCeti.Analysis.Convex.StdSimplex.ProbabilitySimplex
-import Mathlib.MeasureTheory.Constructions.BorelSpace.Order
-import Mathlib.Topology.Instances.ENNReal.Lemmas
-import Mathlib.Topology.Algebra.Monoid
+public import Mathlib.Algebra.BigOperators.Fin
+public import Mathlib.MeasureTheory.Constructions.BorelSpace.Real
 import TauCeti.MeasureTheory.Measure.Interval
+import Mathlib.Order.Interval.Set.Union
+import Mathlib.Order.SuccPred.IntervalSucc
+import Mathlib.Topology.Instances.ENNReal.Lemmas
 
 /-!
-# Cut-sets of the cake and their pieces
+# Cut-sets of the unit interval and their pieces
 
-The cake is the interval `[0, 1)`. A cut-set for `n + 1` pieces is a point `x` of the simplex
-`simplex (Fin (n + 1))`: `x k ≥ 0` is the length of piece `k`, and the lengths sum to `1`. The
-`k`-th cut point `cutPoint x k`, for `k : ℕ`, is the total length of the pieces with index below
-`k`, and piece `k` is the half-open interval `piece x k = [cutPoint x k, cutPoint x (k + 1))`; the
-successor is taken in `ℕ`.
+A cut-set for `m` pieces is a vector `x : Fin m → ℝ` of piece lengths. When it lies in the
+probability simplex `TauCeti.simplex (Fin m)`, it cuts the cake `[0, 1)` into `m` consecutive
+half-open intervals. The `k`-th cut point `cutPoint x k`, for `k : ℕ`, is the total length of the
+pieces with index below `k`, and the `k`-th piece `piece x k` is the interval from
+`cutPoint x k` to `cutPoint x (k + 1)`, the successor being taken in `ℕ`, never in `Fin m`. A
+piece of length zero is empty.
 
-For a cut-set the cut points increase from `0` to `1`, the pieces are pairwise disjoint Borel
-sets with union `[0, 1)`, so the values of the pieces under any measure add up to the value of the
-cake, and a piece is empty exactly when its length is `0`. If a measure `μ` on `ℝ` is finite on
-`[0, 1)` and has no atom there, the value `μ (piece x k)` depends continuously on the cut-set `x`.
-
-## Main definitions
-
-* `TauCeti.FairDivision.cutPoint`: the cut points of a vector of lengths.
-* `TauCeti.FairDivision.piece`: the pieces of a vector of lengths.
+This is the setting of the existence theorems of cake cutting with connected pieces, where each
+player values the cake through a measure on `ℝ` and a division is a cut-set together with an
+assignment of its pieces to the players: proportional division by the moving-knife procedure
+(Karlin–Peres, *Game Theory, Alive*, §11.1) and envy-free division through Sperner's lemma
+(Su, *Rental harmony: Sperner's lemma in fair division*, §3–4). The existence proofs pass to
+limits of cut-sets, which needs the set of cut-sets to be compact, as it is by
+`TauCeti.isCompact_simplex`, and the values of the pieces to depend continuously on the cut-set.
 
 ## Main results
 
-* `FairDivision.cutPoint_succ`, `FairDivision.cutPoint_of_le`, `FairDivision.monotone_cutPoint`:
-  the cut points add the lengths one by one, end at the total length, and increase.
-* `FairDivision.piece_eq_empty_iff`: a piece of a nonnegative vector is empty iff its length is `0`.
-* `FairDivision.pairwise_disjoint_piece`, `FairDivision.iUnion_piece`: the pieces of a cut-set
-  partition `[0, 1)`.
-* `FairDivision.sum_measure_piece`: the values of the pieces add up to the value of the cake.
-* `FairDivision.continuousOn_measure_piece`: piece values are continuous on the simplex for
-  measures that are finite and have no atoms on the cake.
-
-## References
-
-* A. R. Karlin and Y. Peres, *Game Theory, Alive*, American Mathematical Society, 2017, §11.1.
+* `TauCeti.FairDivision.cutPoint_succ`: consecutive cut points differ by the length of the piece
+  between them, so `piece x k` is the interval from `cutPoint x k` of length `x k`
+  (`TauCeti.FairDivision.piece_eq_Ico_add`).
+* `TauCeti.FairDivision.cutPoint_eq_partialSum`: at the indices `k ≤ m` the cut points are the
+  partial sums `Fin.partialSum x`; indexing by `ℕ` lets `cutPoint x (k + 1)` be written for
+  `k : Fin m` with the successor taken in `ℕ`.
+* `TauCeti.FairDivision.cutPoint_monotone`, `TauCeti.FairDivision.cutPoint_mem_Icc`: for
+  nonnegative lengths the cut points increase with `k`, and for a cut-set they run from `0` to
+  `1`.
+* `TauCeti.FairDivision.pairwise_disjoint_piece`,
+  `TauCeti.FairDivision.iUnion_piece_of_mem_simplex`: the pieces of a cut-set are pairwise
+  disjoint and their union is `[0, 1)`.
+* `TauCeti.FairDivision.piece_eq_empty_iff`, `TauCeti.FairDivision.measure_piece_of_nonpos`: a
+  piece is empty exactly when its length is nonpositive, and then every measure gives it value
+  `0`.
+* `TauCeti.FairDivision.sum_measure_piece_of_mem_simplex`: for every measure, the values of the
+  pieces of a cut-set add up to the value of `[0, 1)`.
+* `TauCeti.FairDivision.measure_Ico_cutPoint_succ`: the value of `[0, cutPoint x (k + 1))` is the
+  value of `[0, cutPoint x k)` plus the value of the `k`-th piece.
+* `TauCeti.FairDivision.continuousOn_measure_piece`: for a measure that is finite on `[0, 1)`
+  and gives no point of `[0, 1)` positive mass, the value of each piece is a continuous function
+  of the cut-set.
 -/
 
 public section
 
-noncomputable section
-
-open MeasureTheory Set
-open scoped ENNReal
+open Set MeasureTheory
+open scoped ENNReal Function
 
 namespace TauCeti.FairDivision
 
-variable {n : ℕ}
+variable {m : ℕ}
 
-/-- The `k`-th cut point of a cut-set: the total length of the pieces with index below
-`k`. -/
-def cutPoint (x : Fin (n + 1) → ℝ) (k : ℕ) : ℝ :=
-  ∑ j ∈ Finset.univ.filter (fun j : Fin (n + 1) => (j : ℕ) < k), x j
+/-- The `k`-th cut point of the piece lengths `x`: the total length of the pieces with index
+below `k`. -/
+noncomputable def cutPoint (x : Fin m → ℝ) (k : ℕ) : ℝ :=
+  ∑ j ∈ Finset.univ.filter fun j : Fin m ↦ (j : ℕ) < k, x j
 
-/-- The `k`-th piece of a cut-set: the half-open interval between the `k`-th and the
-`(k + 1)`-th cut points. -/
-def piece (x : Fin (n + 1) → ℝ) (k : Fin (n + 1)) : Set ℝ :=
-  Set.Ico (cutPoint x k) (cutPoint x ((k : ℕ) + 1))
+/-- The `k`-th piece of the piece lengths `x`: the half-open interval from the `k`-th to the
+`(k + 1)`-th cut point. -/
+noncomputable def piece (x : Fin m → ℝ) (k : Fin m) : Set ℝ :=
+  Ico (cutPoint x k) (cutPoint x ((k : ℕ) + 1))
 
-/-- The defining formula of `cutPoint`. -/
-theorem cutPoint_def (x : Fin (n + 1) → ℝ) (k : ℕ) :
-    cutPoint x k = ∑ j ∈ Finset.univ.filter (fun j : Fin (n + 1) => (j : ℕ) < k), x j := (rfl)
+variable (x : Fin m → ℝ)
 
-/-- The defining formula of `piece`. -/
-theorem piece_def (x : Fin (n + 1) → ℝ) (k : Fin (n + 1)) :
-    piece x k = Set.Ico (cutPoint x k) (cutPoint x ((k : ℕ) + 1)) := (rfl)
+/-- The `k`-th cut point is the sum of the lengths of the pieces with index below `k`. -/
+theorem cutPoint_def (k : ℕ) :
+    cutPoint x k = ∑ j ∈ Finset.univ.filter fun j : Fin m ↦ (j : ℕ) < k, x j :=
+  (rfl)
+
+/-- The `k`-th piece is the half-open interval between the `k`-th and `(k + 1)`-th cut points. -/
+theorem piece_def (k : Fin m) : piece x k = Ico (cutPoint x k) (cutPoint x ((k : ℕ) + 1)) :=
+  (rfl)
+
+/-- Prepending a piece shifts every subsequent cut point by its length. -/
+theorem cutPoint_cons_succ (y : ℝ) (k : ℕ) :
+    cutPoint (Fin.cons y x : Fin (m + 1) → ℝ) (k + 1) = y + cutPoint x k := by
+  simp only [cutPoint_def, Finset.sum_filter, Fin.sum_univ_succ, Fin.cons_zero, Fin.cons_succ,
+    Fin.val_zero, Fin.val_succ, Nat.zero_lt_succ, ite_true, Nat.add_lt_add_iff_right]
 
 /-- The first cut point is `0`. -/
 @[simp]
-theorem cutPoint_zero (x : Fin (n + 1) → ℝ) : cutPoint x 0 = 0 := by
-  simp [cutPoint]
+theorem cutPoint_zero : cutPoint x 0 = 0 := by
+  simp [cutPoint_def]
 
-/-- The cut point after piece `k` adds the length of piece `k`. -/
-theorem cutPoint_succ (x : Fin (n + 1) → ℝ) (k : Fin (n + 1)) :
-    cutPoint x ((k : ℕ) + 1) = cutPoint x k + x k := by
-  have h : (Finset.univ.filter fun j : Fin (n + 1) => (j : ℕ) < k + 1) =
-      insert k (Finset.univ.filter fun j : Fin (n + 1) => (j : ℕ) < k) := by
+/-- From the `m`-th on, the cut points are the total length of all the pieces. -/
+theorem cutPoint_eq_sum_of_le {k : ℕ} (hk : m ≤ k) : cutPoint x k = ∑ j, x j := by
+  rw [cutPoint_def, Finset.filter_true_of_mem fun j _ ↦ j.isLt.trans_le hk]
+
+/-- Consecutive cut points differ by the length of the piece between them. -/
+@[simp]
+theorem cutPoint_succ (k : Fin m) : cutPoint x ((k : ℕ) + 1) = cutPoint x k + x k := by
+  have h : (Finset.univ.filter fun j : Fin m ↦ (j : ℕ) < k + 1) =
+      insert k (Finset.univ.filter fun j : Fin m ↦ (j : ℕ) < k) := by
     ext j
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_insert, Fin.ext_iff]
+    simp only [Finset.mem_insert, Finset.mem_filter, Finset.mem_univ, true_and, Fin.ext_iff]
     omega
-  rw [cutPoint, h, Finset.sum_insert (by simp), add_comm, cutPoint]
+  rw [cutPoint_def, cutPoint_def, h, Finset.sum_insert (by simp), add_comm]
 
-/-- From the index `n + 1` on, the cut points equal the total length. -/
-theorem cutPoint_of_le (x : Fin (n + 1) → ℝ) {k : ℕ} (hk : n + 1 ≤ k) :
-    cutPoint x k = ∑ j, x j := by
-  rw [cutPoint, Finset.filter_true_of_mem fun j _ => ?_]
-  omega
+/-- At the indices `k ≤ m`, the cut points are the partial sums `Fin.partialSum x`. -/
+theorem cutPoint_eq_partialSum (k : Fin (m + 1)) : cutPoint x k = Fin.partialSum x k := by
+  induction k using Fin.induction with
+  | zero => simp
+  | succ j ih => rw [Fin.val_succ, cutPoint_succ, Fin.partialSum_succ, ← ih, Fin.val_castSucc]
 
-/-- Prepending a length `y` shifts the later cut points by `y`. -/
-theorem cutPoint_cons_succ (y : ℝ) (x : Fin (n + 1) → ℝ) (k : ℕ) :
-    cutPoint (Fin.cons y x : Fin (n + 2) → ℝ) (k + 1) = y + cutPoint x k := by
-  simp only [cutPoint, Finset.sum_filter, Fin.sum_univ_succ, Fin.cons_zero, Fin.cons_succ,
-    Fin.val_zero, Fin.val_succ, Nat.zero_lt_succ, ite_true, Nat.add_lt_add_iff_right]
+/-- The `k`-th cut point depends continuously on the piece lengths. -/
+@[fun_prop]
+theorem continuous_cutPoint (k : ℕ) : Continuous fun x : Fin m → ℝ ↦ cutPoint x k := by
+  simp only [cutPoint_def]
+  fun_prop
 
-/-- The cut points of a vector of nonnegative lengths increase. -/
-theorem monotone_cutPoint {x : Fin (n + 1) → ℝ} (hx : ∀ j, 0 ≤ x j) : Monotone (cutPoint x) :=
-  fun _ _ hkl => Finset.sum_le_sum_of_subset_of_nonneg
-    (Finset.monotone_filter_right _ fun _ _ h => lt_of_lt_of_le h hkl) fun j _ _ => hx j
+/-- The `k`-th piece is the half-open interval of length `x k` starting at the `k`-th cut
+point. -/
+theorem piece_eq_Ico_add (k : Fin m) : piece x k = Ico (cutPoint x k) (cutPoint x k + x k) := by
+  rw [piece_def, cutPoint_succ]
 
-/-- The cut points of a vector of nonnegative lengths are nonnegative. -/
-theorem cutPoint_nonneg {x : Fin (n + 1) → ℝ} (hx : ∀ j, 0 ≤ x j) (k : ℕ) : 0 ≤ cutPoint x k :=
-  Finset.sum_nonneg fun j _ => hx j
+/-- A point lies in the `k`-th piece when it lies between the `k`-th and `(k + 1)`-th cut
+points, the first included and the second excluded. -/
+@[simp]
+theorem mem_piece {k : Fin m} {t : ℝ} :
+    t ∈ piece x k ↔ cutPoint x k ≤ t ∧ t < cutPoint x ((k : ℕ) + 1) := by
+  rw [piece_def, mem_Ico]
+
+/-- Pieces are Borel sets. -/
+@[measurability]
+theorem measurableSet_piece (k : Fin m) : MeasurableSet (piece x k) := by
+  rw [piece_def]
+  exact measurableSet_Ico
+
+/-- A piece is empty exactly when its length is nonpositive. -/
+@[simp]
+theorem piece_eq_empty_iff {k : Fin m} : piece x k = ∅ ↔ x k ≤ 0 := by
+  rw [piece_eq_Ico_add, Ico_eq_empty_iff, not_lt, add_le_iff_nonpos_right]
+
+/-- A piece is nonempty exactly when its length is positive. -/
+@[simp]
+theorem nonempty_piece {k : Fin m} : (piece x k).Nonempty ↔ 0 < x k := by
+  rw [piece_eq_Ico_add, nonempty_Ico, lt_add_iff_pos_right]
+
+variable {x}
+
+/-- A piece of nonpositive length is empty, so every measure gives it value `0`. -/
+theorem measure_piece_of_nonpos (μ : Measure ℝ) {k : Fin m} (hk : x k ≤ 0) :
+    μ (piece x k) = 0 := by
+  rw [(piece_eq_empty_iff x).2 hk, measure_empty]
+
+/-- For nonnegative piece lengths the cut points are nonnegative. -/
+theorem cutPoint_nonneg (hx : ∀ j, 0 ≤ x j) (k : ℕ) : 0 ≤ cutPoint x k :=
+  Finset.sum_nonneg fun j _ ↦ hx j
+
+/-- For nonnegative piece lengths the cut points increase with `k`. -/
+theorem cutPoint_monotone (hx : ∀ j, 0 ≤ x j) : Monotone (cutPoint x) := by
+  intro k l hkl
+  refine Finset.sum_le_sum_of_subset_of_nonneg (fun j ↦ ?_) fun j _ _ ↦ hx j
+  simp only [Finset.mem_filter, Finset.mem_univ, true_and]
+  exact fun hj ↦ hj.trans_le hkl
+
+/-- For nonnegative piece lengths no cut point exceeds the total length. -/
+theorem cutPoint_le_sum (hx : ∀ j, 0 ≤ x j) (k : ℕ) : cutPoint x k ≤ ∑ j, x j :=
+  Finset.sum_le_sum_of_subset_of_nonneg (Finset.filter_subset _ _) fun j _ _ ↦ hx j
 
 /-- The cut points of a cut-set lie in `[0, 1]`. -/
-theorem cutPoint_mem_Icc {x : Fin (n + 1) → ℝ} (hx : x ∈ simplex (Fin (n + 1))) (k : ℕ) :
-    cutPoint x k ∈ Icc 0 1 := by
-  rw [mem_simplex_iff] at hx
-  refine ⟨cutPoint_nonneg hx.1 k, ?_⟩
-  rw [← hx.2, ← cutPoint_of_le x le_rfl]
-  rcases le_total k (n + 1) with h | h
-  · exact monotone_cutPoint hx.1 h
-  · rw [cutPoint_of_le x h, cutPoint_of_le x le_rfl]
+theorem cutPoint_mem_Icc (hx : x ∈ simplex (Fin m)) (k : ℕ) : cutPoint x k ∈ Icc 0 1 := by
+  obtain ⟨hx0, hx1⟩ := mem_simplex_iff.1 hx
+  exact ⟨cutPoint_nonneg hx0 k, hx1 ▸ cutPoint_le_sum hx0 k⟩
 
-/-- A piece of length `0` is empty. -/
-theorem piece_eq_empty_of_eq_zero {x : Fin (n + 1) → ℝ} {k : Fin (n + 1)} (h : x k = 0) :
-    piece x k = ∅ := by
-  rw [piece, cutPoint_succ, h, add_zero, Ico_self]
+/-- From the `m`-th on, the cut points of a cut-set are `1`. -/
+theorem cutPoint_eq_one (hx : x ∈ simplex (Fin m)) {k : ℕ} (hk : m ≤ k) : cutPoint x k = 1 :=
+  (cutPoint_eq_sum_of_le x hk).trans (mem_simplex_iff.1 hx).2
 
-/-- A piece of a vector of nonnegative lengths is empty exactly when its length is `0`. -/
-theorem piece_eq_empty_iff {x : Fin (n + 1) → ℝ} (hx : ∀ j, 0 ≤ x j) (k : Fin (n + 1)) :
-    piece x k = ∅ ↔ x k = 0 := by
-  rw [piece, cutPoint_succ, Ico_eq_empty_iff, not_lt, add_le_iff_nonpos_right]
-  exact ⟨fun h => le_antisymm h (hx k), fun h => h.le⟩
+/-- For nonnegative piece lengths the pieces are pairwise disjoint. -/
+theorem pairwise_disjoint_piece (hx : ∀ j, 0 ≤ x j) : Pairwise (Disjoint on piece x) := by
+  intro j k hjk
+  have h := (cutPoint_monotone hx).pairwise_disjoint_on_Ico_succ (Fin.val_injective.ne hjk)
+  simp only [Function.onFun, Order.succ_eq_add_one] at h
+  simpa only [Function.onFun, piece_def] using h
 
-/-- Every measure gives a piece of length `0` the value `0`. -/
-theorem measure_piece_of_eq_zero (μ : Measure ℝ) {x : Fin (n + 1) → ℝ} {k : Fin (n + 1)}
-    (h : x k = 0) : μ (piece x k) = 0 := by
-  rw [piece_eq_empty_of_eq_zero h, measure_empty]
-
-/-- The pieces are Borel sets. -/
-theorem measurableSet_piece (x : Fin (n + 1) → ℝ) (k : Fin (n + 1)) :
-    MeasurableSet (piece x k) :=
-  measurableSet_Ico
-
-/-- The pieces of a vector of nonnegative lengths are pairwise disjoint. -/
-theorem pairwise_disjoint_piece {x : Fin (n + 1) → ℝ} (hx : ∀ j, 0 ≤ x j) :
-    Pairwise (Function.onFun Disjoint (piece x)) := by
-  refine (pairwise_disjoint_on (piece x)).2 fun j k hjk => ?_
-  rw [piece, piece, Ico_disjoint_Ico]
-  exact (min_le_left _ _).trans ((monotone_cutPoint hx (Nat.succ_le_of_lt hjk)).trans
-    (le_max_right _ _))
+/-- For nonnegative piece lengths the pieces cover the interval from `0` to the total length. -/
+theorem iUnion_piece (hx : ∀ j, 0 ≤ x j) : ⋃ k, piece x k = Ico 0 (∑ j, x j) := by
+  refine (iUnion_subset fun k ↦ ?_).antisymm ?_
+  · rw [piece_def]
+    exact Ico_subset_Ico (cutPoint_nonneg hx k) (cutPoint_le_sum hx _)
+  · have h := Ico_subset_biUnion_Ico m (cutPoint x)
+    rw [cutPoint_zero, cutPoint_eq_sum_of_le x le_rfl] at h
+    refine h.trans (iUnion₂_subset fun i hi ↦ ?_)
+    have hi : i < m := Finset.mem_range.1 hi
+    exact (piece_def x ⟨i, hi⟩).symm.subset.trans (subset_iUnion (piece x) ⟨i, hi⟩)
 
 /-- The pieces of a cut-set cover the cake `[0, 1)`. -/
-theorem iUnion_piece {x : Fin (n + 1) → ℝ} (hx : x ∈ simplex (Fin (n + 1))) :
-    ⋃ k, piece x k = Ico 0 1 := by
-  refine Subset.antisymm (iUnion_subset fun k t ht => ⟨?_, ?_⟩) fun t ht => ?_
-  · exact (cutPoint_mem_Icc hx k).1.trans ht.1
-  · exact ht.2.trans_le (cutPoint_mem_Icc hx _).2
-  · have hex : ∃ m, t < cutPoint x (m + 1) :=
-      ⟨n, by rw [cutPoint_of_le x le_rfl, (mem_simplex_iff.1 hx).2]; exact ht.2⟩
-    classical
-    have hm := Nat.find_spec hex
-    have hmn : Nat.find hex ≤ n := Nat.find_min' hex (by
-      rw [cutPoint_of_le x le_rfl, (mem_simplex_iff.1 hx).2]; exact ht.2)
-    -- `t` lies in the first piece whose right end exceeds `t`
-    have hle : cutPoint x (Nat.find hex) ≤ t := by
-      rcases Nat.eq_zero_or_eq_succ_pred (Nat.find hex) with h | h
-      · rw [h, cutPoint_zero]
-        exact ht.1
-      · rw [h]
-        exact not_lt.1 (Nat.find_min hex (Nat.pred_lt (by rw [h]; exact Nat.succ_ne_zero _)))
-    exact mem_iUnion.2 ⟨⟨Nat.find hex, Nat.lt_succ_of_le hmn⟩, hle, hm⟩
+theorem iUnion_piece_of_mem_simplex (hx : x ∈ simplex (Fin m)) : ⋃ k, piece x k = Ico 0 1 := by
+  obtain ⟨hx0, hx1⟩ := mem_simplex_iff.1 hx
+  rw [iUnion_piece hx0, hx1]
 
-/-- The values of the pieces of a cut-set add up to the value of the cake. -/
-theorem sum_measure_piece (μ : Measure ℝ) {x : Fin (n + 1) → ℝ}
-    (hx : x ∈ simplex (Fin (n + 1))) : ∑ k, μ (piece x k) = μ (Ico 0 1) := by
-  rw [← iUnion_piece hx, measure_iUnion (pairwise_disjoint_piece (mem_simplex_iff.1 hx).1)
-    (measurableSet_piece x), tsum_fintype]
+/-- For nonnegative piece lengths and every measure, the values of the pieces add up to the
+value of the interval from `0` to the total length. -/
+theorem sum_measure_piece (μ : Measure ℝ) (hx : ∀ j, 0 ≤ x j) :
+    ∑ k, μ (piece x k) = μ (Ico 0 (∑ j, x j)) := by
+  rw [← iUnion_piece hx, measure_iUnion (pairwise_disjoint_piece hx) (measurableSet_piece x),
+    tsum_fintype]
 
-/-- A piece value is the difference of two values of `t ↦ μ [0, t)`. -/
-theorem measure_piece_eq_sub (μ : Measure ℝ) {x : Fin (n + 1) → ℝ} (hx : ∀ j, 0 ≤ x j)
-    (k : Fin (n + 1)) (hfin : μ (Ico 0 (cutPoint x k)) ≠ ∞) :
+/-- For every measure, the values of the pieces of a cut-set add up to the value of the cake
+`[0, 1)`. -/
+theorem sum_measure_piece_of_mem_simplex (μ : Measure ℝ) (hx : x ∈ simplex (Fin m)) :
+    ∑ k, μ (piece x k) = μ (Ico 0 1) := by
+  obtain ⟨hx0, hx1⟩ := mem_simplex_iff.1 hx
+  rw [sum_measure_piece μ hx0, hx1]
+
+/-- For nonnegative piece lengths and every measure, the value of `[0, c')` is the value of
+`[0, c)` plus the value of the piece from `c` to `c'`, where `c` and `c'` are consecutive cut
+points. -/
+theorem measure_Ico_cutPoint_succ (μ : Measure ℝ) (hx : ∀ j, 0 ≤ x j) (k : Fin m) :
+    μ (Ico 0 (cutPoint x ((k : ℕ) + 1))) = μ (Ico 0 (cutPoint x k)) + μ (piece x k) := by
+  rw [piece_def, ← measure_union Ico_disjoint_Ico_same measurableSet_Ico,
+    Ico_union_Ico_eq_Ico (cutPoint_nonneg hx k) (cutPoint_monotone hx (Nat.le_succ _))]
+
+/-- When the preceding pieces have finite total value, subtracting consecutive cumulative
+values gives the value of the piece. -/
+theorem measure_piece_eq_sub (μ : Measure ℝ) (hx : ∀ j, 0 ≤ x j) (k : Fin m)
+    (hfin : μ (Ico 0 (cutPoint x k)) ≠ ∞) :
     μ (piece x k) = μ (Ico 0 (cutPoint x ((k : ℕ) + 1))) - μ (Ico 0 (cutPoint x k)) := by
-  have h := measure_union (μ := μ) (s₁ := Ico 0 (cutPoint x k)) Ico_disjoint_Ico_same
-    (measurableSet_Ico (a := cutPoint x k) (b := cutPoint x ((k : ℕ) + 1)))
-  rw [Ico_union_Ico_eq_Ico (cutPoint_nonneg hx _) (monotone_cutPoint hx (Nat.le_succ _))] at h
-  rw [h, ENNReal.add_sub_cancel_left hfin, piece]
+  rw [measure_Ico_cutPoint_succ μ hx, ENNReal.add_sub_cancel_left hfin]
 
-/-- Each cut point depends continuously on the lengths. -/
-@[fun_prop]
-theorem continuous_cutPoint (k : ℕ) : Continuous fun x : Fin (n + 1) → ℝ => cutPoint x k :=
-  continuous_finsetSum _ fun j _ => continuous_apply j
-
-/-- **Continuity of piece values.** If `μ [0, 1)` is finite and `μ` has no atom in `[0, 1)`, the
-value `μ (piece x k)` is continuous in the cut-set `x`. -/
-theorem continuousOn_measure_piece (μ : Measure ℝ) (hfin : μ (Ico 0 1) ≠ ∞)
-    (hatom : ∀ t ∈ Ico (0 : ℝ) 1, μ {t} = 0) (k : Fin (n + 1)) :
-    ContinuousOn (fun x => μ (piece x k)) (simplex (Fin (n + 1))) := by
+/-- For a measure that is finite on the cake `[0, 1)` and gives no point of it positive mass, the
+value of each piece is a continuous function of the cut-set. -/
+theorem continuousOn_measure_piece {μ : Measure ℝ} (hfin : μ (Ico 0 1) ≠ ∞)
+    (hatom : ∀ t ∈ Ico (0 : ℝ) 1, μ {t} = 0) (k : Fin m) :
+    ContinuousOn (fun x ↦ μ (piece x k)) (simplex (Fin m)) := by
+  have hc (j : ℕ) : ContinuousOn (fun x ↦ μ (Ico 0 (cutPoint x j))) (simplex (Fin m)) :=
+    (continuousOn_measure_Ico hfin hatom).comp (continuous_cutPoint j).continuousOn
+      fun x hx ↦ cutPoint_mem_Icc hx j
+  have hlt {y : Fin m → ℝ} (hy : y ∈ simplex (Fin m)) (j : ℕ) : μ (Ico 0 (cutPoint y j)) ≠ ∞ :=
+    ne_top_of_le_ne_top hfin (measure_mono (Ico_subset_Ico_right (cutPoint_mem_Icc hy j).2))
+  -- On the simplex, the value of the piece is a difference of two continuous finite values.
+  have heq {y : Fin m → ℝ} (hy : y ∈ simplex (Fin m)) :
+      μ (piece y k) = μ (Ico 0 (cutPoint y ((k : ℕ) + 1))) - μ (Ico 0 (cutPoint y k)) :=
+    measure_piece_eq_sub μ (mem_simplex_iff.1 hy).1 k (hlt hy k)
   intro x hx
-  have hF := Measure.continuousOn_measure_Ico μ hfin hatom
-  have hc : ∀ m : ℕ, ContinuousWithinAt (fun y => μ (Ico 0 (cutPoint y m)))
-      (simplex (Fin (n + 1))) x := fun m =>
-    hF.comp (continuous_cutPoint m).continuousOn (fun y hy => cutPoint_mem_Icc hy m) x hx
-  have hlt : ∀ y ∈ simplex (Fin (n + 1)), μ (Ico 0 (cutPoint y k)) ≠ ∞ := fun y hy =>
-    ne_top_of_le_ne_top hfin (measure_mono (Ico_subset_Ico_right (cutPoint_mem_Icc hy _).2))
-  refine ContinuousWithinAt.congr (ENNReal.Tendsto.sub (hc ((k : ℕ) + 1)) (hc k)
-    (.inr (hlt x hx))) (fun y hy => ?_) ?_
-  · exact measure_piece_eq_sub μ (mem_simplex_iff.1 hy).1 k (hlt y hy)
-  · exact measure_piece_eq_sub μ (mem_simplex_iff.1 hx).1 k (hlt x hx)
+  exact ContinuousWithinAt.congr (ENNReal.Tendsto.sub (hc _ x hx) (hc _ x hx) (Or.inr (hlt hx k)))
+    (fun y hy ↦ heq hy) (heq hx)
 
 end TauCeti.FairDivision
