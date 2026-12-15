@@ -19,7 +19,9 @@ zero at the initial horizon, nondecreasing and right-continuous in the horizon. 
 in its horizon at every continuity time of `x`.
 
 A uniform path-distance bound on `[0, T]` controls the distance between largest jumps, with a
-factor two (`TauCeti.Cadlag.dist_maxJump_le`).
+factor two (`TauCeti.Cadlag.dist_maxJump_le`). The largest jump is the functional through which J1
+limits control jumps; it is J1-continuous at paths continuous at the horizon
+(`TauCeti.Cadlag.continuousAt_maxJump_apply`, in `Extrema`).
 
 ## References
 
@@ -37,45 +39,49 @@ namespace TauCeti.Cadlag
 variable {E : Type*} [PseudoMetricSpace E]
 
 /-- The largest jump of `x` on `[0, T]`, including the jump at `T`. -/
-@[expose] noncomputable def maxJump (x : Cadlag E) (T : ℝ≥0) : ℝ :=
+noncomputable def maxJump (x : Cadlag E) (T : ℝ≥0) : ℝ :=
   ⨆ t : Set.Iic T, x.jumpSize t
 
 /-- The largest jump is the indexed supremum of the jump sizes up to the horizon. -/
 theorem maxJump_def (x : Cadlag E) (T : ℝ≥0) :
-    x.maxJump T = ⨆ t : Set.Iic T, x.jumpSize t := rfl
+    x.maxJump T = ⨆ t : Set.Iic T, x.jumpSize t := (rfl)
 
 /-- The jump sizes on a bounded initial segment are bounded above. -/
 private theorem bddAbove_jumpSize (x : Cadlag E) (T : ℝ≥0) :
-    BddAbove (Set.range fun t : Set.Iic T ↦ x.jumpSize t) := by
-  have hb : BddAbove (x.jumpSize '' Iic T) :=
+    BddAbove (x.jumpSize '' Iic T) := by
+  have hb : BddBelow ((fun t ↦ OrderDual.toDual (x.jumpSize t)) '' Iic T : Set ℝᵒᵈ) :=
     Set.Finite.bddBelow_image_of_setOf_lt (γ := ℝᵒᵈ)
-      (p := fun t : ℝ≥0 ↦ t ≤ T) (f := fun t ↦ (x.jumpSize t : ℝᵒᵈ))
+      (p := fun t : ℝ≥0 ↦ t ≤ T) (f := fun t ↦ OrderDual.toDual (x.jumpSize t))
       (C := (1 : ℝᵒᵈ)) (x.finite_setOf_jumpSize_gt T zero_lt_one).1
   obtain ⟨a, ha⟩ := hb
-  refine ⟨a, ?_⟩
-  rintro _ ⟨t, rfl⟩
-  exact ha ⟨t, t.property, rfl⟩
+  refine ⟨OrderDual.ofDual a, ?_⟩
+  rintro _ ⟨t, ht, rfl⟩
+  exact OrderDual.ofDual_le_ofDual.2 (ha ⟨t, ht, rfl⟩)
 
 /-- The largest jump is bounded by `a` exactly when every jump up to the horizon is. -/
 theorem maxJump_le_iff {x : Cadlag E} {T : ℝ≥0} {a : ℝ} :
     x.maxJump T ≤ a ↔ ∀ t ≤ T, x.jumpSize t ≤ a := by
-  rw [maxJump_def, ciSup_le_iff (bddAbove_jumpSize x T)]
-  exact ⟨fun h t ht ↦ h ⟨t, ht⟩, fun h ⟨t, ht⟩ ↦ h t ht⟩
+  rw [maxJump_def]
+  constructor
+  · intro h t ht
+    exact (le_ciSup_set (bddAbove_jumpSize x T) ht).trans h
+  · intro h
+    rw [ciSup_set_le_iff Set.nonempty_Iic (bddAbove_jumpSize x T)]
+    exact fun t ht ↦ h t (Set.mem_Iic.1 ht)
 
 /-- The largest jump exceeds `a` exactly when some jump up to the horizon does. -/
 theorem lt_maxJump_iff {x : Cadlag E} {T : ℝ≥0} {a : ℝ} :
     a < x.maxJump T ↔ ∃ t ≤ T, a < x.jumpSize t := by
-  rw [maxJump_def, lt_ciSup_iff (bddAbove_jumpSize x T)]
-  exact ⟨fun ⟨t, ht⟩ ↦ ⟨t, t.property, ht⟩,
-    fun ⟨t, htT, ht⟩ ↦ ⟨⟨t, htT⟩, ht⟩⟩
+  rw [← not_le, maxJump_le_iff, not_forall]
+  simp only [not_imp, not_le]
 
 /-- Every jump up to the horizon is bounded by the largest jump. -/
-theorem le_maxJump {x : Cadlag E} {T t : ℝ≥0} (ht : t ≤ T) : x.jumpSize t ≤ x.maxJump T :=
-  le_ciSup (bddAbove_jumpSize x T) ⟨t, ht⟩
+theorem le_maxJump (x : Cadlag E) {T t : ℝ≥0} (ht : t ≤ T) : x.jumpSize t ≤ x.maxJump T :=
+  maxJump_le_iff.1 le_rfl t ht
 
 /-- The largest jump is nonnegative. -/
 @[simp] theorem maxJump_nonneg (x : Cadlag E) (T : ℝ≥0) : 0 ≤ x.maxJump T := by
-  simpa only [jumpSize_zero] using le_maxJump (x := x) (T := T) (t := 0) zero_le
+  simpa only [jumpSize_zero] using le_maxJump x (T := T) (t := 0) zero_le
 
 /-- There are no jumps at horizon zero. -/
 @[simp] theorem maxJump_zero (x : Cadlag E) : x.maxJump 0 = 0 := by
@@ -93,7 +99,7 @@ theorem le_maxJump {x : Cadlag E} {T t : ℝ≥0} (ht : t ≤ T) : x.jumpSize t 
 theorem monotone_maxJump (x : Cadlag E) : Monotone x.maxJump := by
   intro S T hST
   rw [maxJump_le_iff]
-  exact fun t ht ↦ le_maxJump (ht.trans hST)
+  exact fun t ht ↦ le_maxJump x (ht.trans hST)
 
 /-- The largest jump up to a finite horizon is attained. -/
 theorem exists_jumpSize_eq_maxJump (x : Cadlag E) (T : ℝ≥0) :
@@ -136,13 +142,10 @@ theorem dist_maxJump_le {x y : Cadlag E} {T : ℝ≥0} {C : ℝ}
   rw [maxJump_def, maxJump_def, ← sSup_image', ← sSup_image', Real.dist_eq]
   apply Real.abs_sSup_image_sub_sSup_image_le (mul_nonneg zero_le_two hC)
   · intro u hu
-    have hd := hdist u hu
-    rw [Real.dist_eq, abs_sub_le_iff] at hd
-    linarith [hd.1]
+    exact sub_le_iff_le_add'.1 ((Real.sub_le_dist _ _).trans (hdist u hu))
   · intro u hu
-    have hd := hdist u hu
-    rw [Real.dist_eq, abs_sub_le_iff] at hd
-    linarith [hd.2]
+    exact sub_le_iff_le_add'.1 ((Real.sub_le_dist _ _).trans
+      (by simpa only [dist_comm] using hdist u hu))
 
 /-- The largest-jump function is right-continuous in its horizon. -/
 theorem isRightContinuous_maxJump (x : Cadlag E) : IsRightContinuous x.maxJump := by
@@ -159,7 +162,7 @@ theorem isRightContinuous_maxJump (x : Cadlag E) : IsRightContinuous x.maxJump :
     filter_upwards [Ioo_mem_nhdsGT hbt] with s hs
     obtain ⟨u, hus, hu⟩ := x.exists_jumpSize_eq_maxJump s
     by_cases hut : u ≤ t
-    · exact (hu ▸ le_maxJump hut).trans_lt ha
+    · exact (hu ▸ le_maxJump x hut).trans_lt ha
     · have hua := hb ⟨lt_of_not_ge hut, hus.trans_lt hs.2⟩
       calc x.maxJump s = x.jumpSize u := hu.symm
         _ < a - x.maxJump t := hua
@@ -183,7 +186,7 @@ private theorem continuousWithinAt_maxJump_Iio {x : Cadlag E} {t : ℝ≥0}
       filter_upwards [Ioo_mem_nhdsLT hutlt] with s hs
       calc a < x.maxJump t := ha
         _ = x.jumpSize u := hu.symm
-        _ ≤ x.maxJump s := le_maxJump hs.1.le
+        _ ≤ x.maxJump s := le_maxJump x hs.1.le
   · intro a ha
     filter_upwards [self_mem_nhdsWithin] with s hs
     exact (x.monotone_maxJump hs.le).trans_lt ha

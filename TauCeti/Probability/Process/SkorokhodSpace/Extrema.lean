@@ -17,11 +17,10 @@ import Mathlib.Order.Interval.Set.OrderIso
 /-!
 # J1 continuity of running suprema and largest jumps
 
-The running-supremum operator on real càdlàg paths is continuous for the J1 topology. At a path
-continuous at a fixed time, evaluation of its running supremum and its largest jump up to that
-time are continuous functionals. With the continuous mapping theorem, these results transfer J1
-convergence in law to the running supremum and the largest jump up to a time at which the limit
-almost surely does not jump.
+The running-supremum operator on real càdlàg paths is continuous for the J1 topology, so the
+continuous mapping theorem transfers J1 convergence in law to running suprema. The fixed-time
+functionals are continuous at every path continuous at that time, the hypothesis of the
+almost-everywhere form of the continuous mapping theorem.
 
 The pathwise definitions and horizon-continuity results are in `MaxJump`, while the pathwise
 continuity of the running supremum is in `RunningSup`.
@@ -151,7 +150,8 @@ theorem continuous_runningSup : Continuous (runningSup : Cadlag ℝ → Cadlag �
   intro t ht
   rw [← runningSup_timeChange_apply]
   exact (edist_runningSup_le (timeChange y (clocks y)) x t).trans
-    (iSup₂_le fun s (hs : s ≤ t) ↦ le_iSup₂_of_le s (hs.trans ht) le_rfl)
+    (iSup₂_le fun s (hs : s ≤ t) ↦ le_iSup₂_of_le s (hs.trans ht)
+      (by rw [timeChange_apply, id_eq]))
 
 /-- Evaluation of the running supremum at `t` is J1-continuous at every path continuous at
 `t`. -/
@@ -191,6 +191,7 @@ theorem continuousAt_maxJump_apply {E : Type*} [PseudoMetricSpace E]
     have hsT : s ≤ t + 1 := hs.trans (Set.mem_Iic.1 hyT)
     have hd := (le_iSup₂_of_le s hsT le_rfl).trans_lt hyS
     rw [edist_dist, ENNReal.ofReal_lt_ofReal_iff (by positivity)] at hd
+    rw [timeChange_apply]
     exact hd.le
   have hfirst := dist_maxJump_le hpoint
   rw [maxJump_timeChange] at hfirst

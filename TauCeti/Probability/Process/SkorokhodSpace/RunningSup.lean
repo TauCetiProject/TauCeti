@@ -164,13 +164,10 @@ theorem dist_runningSup_le {x y : Cadlag ℝ} {t : ℝ≥0} {C : ℝ}
   rw [runningSup_apply, runningSup_apply, Real.dist_eq]
   apply Real.abs_sSup_image_sub_sSup_image_le hC
   · intro u hu
-    have hd := h u hu
-    rw [Real.dist_eq, abs_sub_le_iff] at hd
-    linarith [hd.1]
+    exact sub_le_iff_le_add'.1 ((Real.sub_le_dist _ _).trans (h u hu))
   · intro u hu
-    have hd := h u hu
-    rw [Real.dist_eq, abs_sub_le_iff] at hd
-    linarith [hd.2]
+    exact sub_le_iff_le_add'.1 ((Real.sub_le_dist _ _).trans
+      (by simpa only [dist_comm] using h u hu))
 
 /-- The path `x.runningSup`, considered in its time variable, is continuous at every continuity
 time of `x`. -/
@@ -182,10 +179,9 @@ theorem continuousAt_runningSup {x : Cadlag ℝ} {t : ℝ≥0} (hx : ContinuousA
     exact x.leftLim_le_leftLim_runningSup t
   have hmax := x.runningSup_eq_max_leftLim t
   rw [max_eq_left hle] at hmax
-  refine continuousAt_iff_continuous_left'_right'.2 ⟨?_,
-    x.runningSup.isCadlag.isRightContinuous t⟩
-  rw [ContinuousWithinAt, hmax]
-  exact x.runningSup.isCadlag.tendsto_nhdsLT_leftLim t
+  exact continuousAt_iff_continuous_left'_right'.2
+    ⟨x.monotone_runningSup.continuousWithinAt_Iio_iff_leftLim_eq.2 hmax.symm,
+      x.runningSup.isCadlag.isRightContinuous t⟩
 
 section NoNegativeJumps
 
