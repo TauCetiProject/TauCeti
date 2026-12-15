@@ -119,20 +119,6 @@ private theorem map_firstJetMatrix_intCast {R : Type*} [CommRing R] (P : Fin q �
   rw [firstJetMatrix_map]
   simp
 
-/-- A packed matrix with a packed left inverse modulo `p` is invertible over `ZMod p`. -/
-private theorem isUnit_toMatrix_of_mul_eq_one {p t : ℕ} [NeZero p] {g B : PackedMatrix p t}
-    (h : g * B = 1) : IsUnit (PackedMatrix.toMatrix (ZMod p) B) :=
-  (Matrix.isUnit_iff_isUnit_det _).2 (Matrix.isUnit_det_of_left_inverse
-    (B := PackedMatrix.toMatrix (ZMod p) g) (by
-      rw [← PackedMatrix.toMatrix_mul, h, PackedMatrix.toMatrix_one]))
-
-/-- Swapping the two indices of the entry function of a packed matrix transposes its matrix. -/
-private theorem toMatrix_ofFn_swap {p t : ℕ} [NeZero p] (f : ℕ → ℕ → ℕ) :
-    PackedMatrix.toMatrix (ZMod p) (PackedMatrix.ofFn p t fun i k ↦ f k i) =
-      (PackedMatrix.toMatrix (ZMod p) (PackedMatrix.ofFn p t f)).transpose := by
-  ext i k
-  simp
-
 end Certificate
 
 /-! ### Kernel computation of the certificates -/
@@ -231,7 +217,7 @@ private theorem exists_rank_eq_of_cert_rows {q r d t : ℕ} (hq : 0 < q) (pts : 
     (hcert : PackedMatrix.ofFn 101 t (certInv cert) *
       PackedMatrix.ofFn 101 t (fun i k ↦ jetTable q r d hq pts i (certPiv cert k)) = 1) :
     ∃ P : Fin q → Fin r → K, Function.Injective P ∧ (firstJetMatrix P d).rank = t := by
-  have h := isUnit_toMatrix_of_mul_eq_one hcert
+  have h := PackedMatrix.isUnit_toMatrix_of_mul_eq_one (R := ZMod 101) hcert
   rw [toMatrix_ofFn_jetTable 101 t hq pts (fun i ↦ i) (certPiv cert)] at h
   exact exists_rank_eq_of_isUnit hinj ht _ _ h
 
@@ -244,8 +230,8 @@ private theorem exists_rank_eq_of_cert_cols {q r d t : ℕ} (hq : 0 < q) (pts : 
     (hcert : PackedMatrix.ofFn 101 t (certInv cert) *
       PackedMatrix.ofFn 101 t (fun i k ↦ jetTable q r d hq pts (certPiv cert k) i) = 1) :
     ∃ P : Fin q → Fin r → K, Function.Injective P ∧ (firstJetMatrix P d).rank = t := by
-  have h := isUnit_toMatrix_of_mul_eq_one hcert
-  rw [toMatrix_ofFn_swap (fun k i ↦ jetTable q r d hq pts (certPiv cert k) i),
+  have h := PackedMatrix.isUnit_toMatrix_of_mul_eq_one (R := ZMod 101) hcert
+  rw [PackedMatrix.toMatrix_ofFn_swap (fun k i ↦ jetTable q r d hq pts (certPiv cert k) i),
     toMatrix_ofFn_jetTable 101 t hq pts (certPiv cert) (fun i ↦ i), Matrix.isUnit_transpose] at h
   exact exists_rank_eq_of_isUnit hinj ht _ _ h
 
