@@ -10,7 +10,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Tangent.Cotangent
 public import TauCeti.Algebra.HopfAlgebra.FiniteDual.Characters
 public import TauCeti.RingTheory.Kaehler.Section
 
-import TauCeti.Algebra.Bialgebra.MonoidAlgebra.GroupLike
+import TauCeti.Algebra.AlgebraicGroup.Tangent.Cotangent.MonoidAlgebra
 
 /-!
 # The character differential of a finite locally free group
@@ -41,8 +41,6 @@ of `α_H` (`LinearMap.range_liftBaseChange`).
 * `TauCeti.Bialgebra.characterDifferential_monoidAlgebra`: the character differential of a finite
   diagonalizable group vanishes.
 * `TauCeti.Bialgebra.span_range_cotangentMap_single_one_eq_top`: the classes `[g] - 1` span the
-  cotangent space of a commutative monoid algebra.
-* `TauCeti.Bialgebra.monoidAlgebraCotangentHom`: the additive map `g ↦ [[g] - 1]` into the
   cotangent space of a commutative monoid algebra.
 * `TauCeti.Bialgebra.characterDifferential_toPoints`,
   `TauCeti.Bialgebra.span_singleton_characterDifferential_toPoints_eq_top_of_forall_mem_zpowers`:
@@ -167,19 +165,6 @@ theorem span_range_cotangentMap_single_one_eq_top (G : Type*) [CommMonoid G] :
   | of h => exact Submodule.subset_span ⟨h, rfl⟩
   | add a b ha hb => simpa only [map_add] using Submodule.add_mem _ ha hb
   | smul r a ha => simpa only [map_smul] using Submodule.smul_mem _ r ha
-
-/-- The additive map `g ↦ [[g] - 1]` from a commutative monoid `G` to the cotangent space of its
-monoid algebra: `groupLikeCotangentHom` on the standard basis elements. -/
-noncomputable def monoidAlgebraCotangentHom (G : Type*) [CommMonoid G] :
-    Additive G →+ CotangentSpace R (MonoidAlgebra R G) :=
-  (groupLikeCotangentHom R (MonoidAlgebra R G)).comp (MonoidAlgebra.groupLikeOf R G).toAdditive
-
-/-- `monoidAlgebraCotangentHom` sends `g` to the class of `[g] - 1`. -/
-@[simp]
-theorem monoidAlgebraCotangentHom_apply {G : Type*} [CommMonoid G] (g : Additive G) :
-    monoidAlgebraCotangentHom R G g =
-      cotangentMap R (MonoidAlgebra R G) (MonoidAlgebra.single g.toMul 1) := by
-  simp [monoidAlgebraCotangentHom]
 
 /-- **A generator of a cyclic group spans the cotangent space of its group algebra.** If `g`
 generates the commutative group `G`, the class of `[g] - 1` spans the cotangent space of `R[G]`:

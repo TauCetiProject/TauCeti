@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.CharacterDifferential
+public import TauCeti.Algebra.AlgebraicGroup.Tangent.Cotangent.MonoidAlgebra
 
 /-!
 # The conormal module of a diagonalizable group
