@@ -205,7 +205,8 @@ theorem exists_homotopy_of_rlp_pullbackObjObjπ {A B : SSet.{u}} {i : A ⟶ B} {
   · simp only [K.h₁, b, uncurry_curry, lift_fst_assoc, Category.id_comp]
   · have e : H.h ≫ (ihom B).map p = fst _ _ ≫ a ≫ (ihom B).map p := by
       have eq := congrArg (· ≫ P.snd) hH
-      rw [Functor.PullbackObjObj.comp_π_ihom_snd, Category.assoc (fst _ _), Functor.PullbackObjObj.comp_π_ihom_snd] at eq
+      rw [Functor.PullbackObjObj.comp_π_ihom_snd, Category.assoc (fst _ _),
+        Functor.PullbackObjObj.comp_π_ihom_snd] at eq
       exact eq
     have hu : uncurry H.h ≫ p = uncurry (fst _ _ ≫ a) ≫ p := by
       rw [← uncurry_natural_right, e, ← Category.assoc, uncurry_natural_right]
