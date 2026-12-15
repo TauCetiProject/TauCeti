@@ -6,11 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.Generator.Preadditive
-public import Mathlib.CategoryTheory.Subobject.ArtinianObject
 public import TauCeti.CategoryTheory.Abelian.Subobject.Coatom
 public import TauCeti.CategoryTheory.Generator.Biproduct
 public import TauCeti.CategoryTheory.Preadditive.Projective.Basic
-public import TauCeti.CategoryTheory.Simple.Classes
+public import TauCeti.CategoryTheory.Simple.Artinian
 
 /-!
 # Simple quotients and projective generators
@@ -20,10 +19,9 @@ simple is its quotient. Given enough projectives and finitely many simple classe
 may therefore take the sum of projectives mapping onto the simple representatives.
 These epimorphisms need not be essential.
 
-Passing to the kernel of an epimorphism onto a simple object loses at most one
-isomorphism class of simple quotients. The descending chain condition thus makes the
-set of these classes finite. Applied to an Artinian separator, such as the regular
-module over a left Artinian ring, this gives finiteness of all simple classes.
+Every simple object is a quotient of any separator. Since an Artinian object has only
+finitely many simple quotients up to isomorphism, an Artinian separator gives
+finiteness of all simple classes.
 
 See Etingof, Gelaki, Nikshych and Ostrik, *Tensor Categories*, §1.8, and Douglas,
 Schommer-Pries and Snyder, *The balanced tensor product of module categories*, Prop. 1.4.
@@ -46,32 +44,6 @@ theorem CategoryTheory.IsSeparator.exists_epi_of_simple {C : Type*} [Category* C
 namespace TauCeti
 
 variable {C : Type u} [Category.{v} C] [Abelian C]
-
-/-- An Artinian object has only finitely many simple quotients up to isomorphism. -/
-theorem finite_simpleQuotients (X : C) [IsArtinianObject X] :
-    {S : SimpleClasses C | ∃ p : X ⟶ S.repr, Epi p}.Finite := by
-  suffices ∀ (T : Subobject X) (Y : C) (i : Y ⟶ X) [Mono i], T = Subobject.mk i →
-      {S : SimpleClasses C | ∃ p : Y ⟶ S.repr, Epi p}.Finite from this _ X (𝟙 X) rfl
-  intro T
-  induction T using WellFounded.induction (wellFounded_lt (α := Subobject X)) with
-  | h T ih =>
-    rintro Y i hi rfl
-    by_cases h : ∃ (S : SimpleClasses C) (p : Y ⟶ S.repr), Epi p
-    · obtain ⟨S, p, hp⟩ := h
-      have hne : p ≠ 0 := fun h ↦ Simple.not_isZero S.repr (IsZero.of_epi_eq_zero p h)
-      have hlt : Subobject.mk (kernel.ι p ≫ i) < Subobject.mk i :=
-        Subobject.mk_lt_mk_of_comm _ rfl (kernel_not_iso_of_ne_zero hne)
-      refine ((ih _ hlt _ _ rfl).insert S).subset ?_
-      rintro U ⟨q, hq⟩
-      by_cases hUS : U = S
-      · exact Or.inl hUS
-      -- If the restriction vanishes, the quotient factors through S.
-      refine Or.inr ⟨kernel.ι p ≫ q, epi_of_ne_zero_to_simple fun hq' ↦ ?_⟩
-      have hz := SimpleClasses.homOrthogonal_repr.eq_zero (Ne.symm hUS)
-        (Abelian.epiDesc p q hq')
-      apply Simple.not_isZero U.repr
-      exact IsZero.of_epi_eq_zero q (by rw [← Abelian.comp_epiDesc p q hq', hz, comp_zero])
-    · exact Set.finite_empty.subset fun S hS ↦ h ⟨S, hS⟩
 
 /-- An abelian category with an Artinian separator has finitely many simple classes. -/
 theorem _root_.CategoryTheory.IsSeparator.finite_simpleClasses {G : C}
