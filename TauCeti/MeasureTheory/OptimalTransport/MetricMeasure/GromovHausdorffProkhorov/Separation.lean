@@ -28,8 +28,9 @@ is not proved here.
 ## Implementation notes
 
 The proof replaces Abraham–Delmas–Hoscheit's finite nets and discrete measures by the
-strict-sublevel correspondences of metric couplings and their compact limit. The corresponding
-compact-limit isometry is measure-preserving by `TauCeti.measure_map_eq_of_tendstoUniformly`.
+strict-sublevel correspondences of metric couplings. The isometry obtained from
+`TauCeti.exists_isometryEquiv_tendstoUniformly_of_tendsto_distortion` is measure-preserving by
+`TauCeti.measure_map_eq_of_tendstoUniformly`.
 
 ## References
 
