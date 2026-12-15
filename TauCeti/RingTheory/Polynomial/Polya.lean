@@ -52,45 +52,6 @@ open Finset Polynomial
 
 namespace TauCeti
 
-/-- Distinct integers on one side of `i` have distinct positive distances to `i`, so their product
-is at least the factorial of their number. -/
-private theorem factorial_card_le_prod_natAbs_sub {t : Finset ℤ} {i : ℤ}
-    (ht : (∀ j ∈ t, j < i) ∨ ∀ j ∈ t, i < j) :
-    (#t).factorial ≤ ∏ j ∈ t, (i - j).natAbs := by
-  have hinj : Set.InjOn (fun j ↦ (i - j).natAbs) t := by
-    intro a ha b hb hab
-    simp only at hab
-    rcases ht with h | h <;> have := h a ha <;> have := h b hb <;> omega
-  have hprod := prod_image (f := fun x : ℕ ↦ x) hinj
-  rw [← card_image_of_injOn hinj, ← hprod]
-  refine factorial_card_le_prod_id fun h0 ↦ ?_
-  obtain ⟨j, hj, hj0⟩ := mem_image.1 h0
-  rcases ht with h | h <;> have := h j hj <;> omega
-
-/-- If `i ∈ s` has `r` points of `s` below it and `k` other points in all, the product of its
-distances to the other points is at least `r! (k - r)!`. -/
-private theorem factorial_mul_factorial_le_prod_natAbs_sub {s : Finset ℤ} {k : ℕ}
-    (hs : #s = k + 1) {i : ℤ} (hi : i ∈ s) :
-    (#(s.filter (· < i))).factorial * (k - #(s.filter (· < i))).factorial ≤
-      ∏ j ∈ s.erase i, (i - j).natAbs := by
-  classical
-  rw [← prod_filter_mul_prod_filter_not (s.erase i) (· < i)]
-  have hlow : (s.erase i).filter (· < i) = s.filter (· < i) := by
-    ext j
-    simp only [mem_filter, mem_erase]
-    exact ⟨fun h ↦ ⟨h.1.2, h.2⟩, fun h ↦ ⟨⟨h.2.ne, h.1⟩, h.2⟩⟩
-  have hhigh : #((s.erase i).filter (¬ · < i)) = k - #(s.filter (· < i)) := by
-    have := card_filter_add_card_filter_not (s := s.erase i) (· < i)
-    rw [card_erase_of_mem hi, hs, hlow] at this
-    omega
-  refine Nat.mul_le_mul ?_ ?_
-  · rw [← hlow]
-    exact factorial_card_le_prod_natAbs_sub (Or.inl fun j hj ↦ (mem_filter.1 hj).2)
-  · rw [← hhigh]
-    refine factorial_card_le_prod_natAbs_sub (Or.inr fun j hj ↦ ?_)
-    obtain ⟨hj, hji⟩ := mem_filter.1 hj
-    exact lt_of_le_of_ne (not_lt.1 hji) (mem_erase.1 hj).1.symm
-
 /-- The Lagrange weights of `k + 1` distinct integers `dᵢ` satisfy
 `∑ᵢ 1/∏_{j≠i}|dᵢ - dⱼ| ≤ 2ᵏ/k!`. -/
 theorem sum_inv_prod_natAbs_sub_le {K : Type*} [Field K] [LinearOrder K] [IsStrictOrderedRing K]
