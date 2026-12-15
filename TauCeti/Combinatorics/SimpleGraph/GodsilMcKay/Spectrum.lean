@@ -22,9 +22,6 @@ the characteristic polynomials of both adjacency matrices.
   adjacency spectrum.
 * `SimpleGraph.GodsilMcKayPartition.adjSpectrum_compl_switch`: the complements of `P.switch`
   and `G` have the same adjacency spectrum.
-* `SimpleGraph.GodsilMcKayPartition.largestEigenvalue_switch` and
-  `SimpleGraph.GodsilMcKayPartition.largestEigenvalue_compl_switch`: the same holds for the
-  largest adjacency eigenvalue.
 
 ## References
 
@@ -49,15 +46,5 @@ theorem adjSpectrum_switch : P.switch.adjSpectrum = G.adjSpectrum := by
 theorem adjSpectrum_compl_switch : P.switchᶜ.adjSpectrum = Gᶜ.adjSpectrum := by
   rw [adjSpectrum_eq_roots_charpoly, adjSpectrum_eq_roots_charpoly,
     P.charpoly_adjMatrix_compl_switch]
-
-/-- Godsil-McKay switching preserves the largest adjacency eigenvalue. -/
-theorem largestEigenvalue_switch [Nonempty V] :
-    P.switch.largestEigenvalue = G.largestEigenvalue :=
-  largestEigenvalue_eq_of_adjSpectrum_eq P.adjSpectrum_switch
-
-/-- Godsil-McKay switching preserves the largest adjacency eigenvalue of the complement. -/
-theorem largestEigenvalue_compl_switch [Nonempty V] :
-    P.switchᶜ.largestEigenvalue = Gᶜ.largestEigenvalue :=
-  largestEigenvalue_eq_of_adjSpectrum_eq P.adjSpectrum_compl_switch
 
 end SimpleGraph.GodsilMcKayPartition
