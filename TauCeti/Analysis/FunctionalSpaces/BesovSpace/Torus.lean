@@ -60,7 +60,9 @@ coefficients are recovered from the blocks: `c(n) = ∑_{j ≤ N} (Δⱼ c)^(n)`
 ## Main declarations
 
 * `TauCeti.UnitAddTorus.littlewoodPaleyBlockLp`: the block `Δⱼ c` as an element of `Lᵖ(𝕋ᵈ)`, with
-  Fourier coefficients `ψⱼ(n) c(n)` (`TauCeti.UnitAddTorus.mFourierCoeff_littlewoodPaleyBlockLp`)
+  Fourier coefficients `ψⱼ(n) c(n)` (`TauCeti.UnitAddTorus.mFourierCoeff_littlewoodPaleyBlockLp`),
+  `L²` norm given by `‖Δⱼ c‖₂² = ∑ₙ ψⱼ(n)² ‖c(n)‖²`
+  (`TauCeti.UnitAddTorus.hasSum_norm_sq_littlewoodPaleyBlockLp`)
   and integrals `∫ (Δⱼ c) g = ∑ₙ ψⱼ(n) c(n) ĝ(-n)` against `g ∈ Lʳ(𝕋ᵈ)`
   (`TauCeti.UnitAddTorus.integral_littlewoodPaleyBlockLp_mul`).
 * `TauCeti.UnitAddTorus.MemBesov φ s p q c`: the predicate `c ∈ B^s_{p,q}(𝕋ᵈ)`, closed under the
@@ -225,6 +227,14 @@ theorem mFourierCoeff_littlewoodPaleyBlockLp {p : ℝ≥0∞} [Fact (1 ≤ p)] (
   split_ifs with hn
   · rfl
   · simp [hs n hn]
+
+/-- **Parseval's identity for a block.** `‖Δⱼ c‖₂² = ∑ₙ ψⱼ(n)² ‖c(n)‖²`. -/
+theorem hasSum_norm_sq_littlewoodPaleyBlockLp (j : ℕ) (c : (d → ℤ) → ℂ) :
+    HasSum (fun n ↦ φ.inhomogeneousLittlewoodPaley j (latticePoint n) ^ 2 * ‖c n‖ ^ 2)
+      (‖littlewoodPaleyBlockLp φ 2 j c‖ ^ 2) :=
+  (hasSum_norm_sq_mFourierCoeff (littlewoodPaleyBlockLp φ 2 j c)).congr_fun fun n ↦ by
+    rw [mFourierCoeff_littlewoodPaleyBlockLp, norm_mul, mul_pow, Complex.norm_real,
+      Real.norm_eq_abs, sq_abs]
 
 /-- The block `Δⱼ c` only depends on the products `ψⱼ(n) c(n)`. -/
 theorem littlewoodPaleyBlockLp_congr {p : ℝ≥0∞} [Fact (1 ≤ p)] {j : ℕ} {c c' : (d → ℤ) → ℂ}
