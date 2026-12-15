@@ -93,8 +93,8 @@ theorem exp_toEnd_apply_lie {x : L} (hx : IsNilpotent (ad K L x))
   have key := congrArg (fun A : Module.End K M ↦ A (IsNilpotent.exp (toEnd K L M x) m))
     (toEnd_expAd_apply hx hxM y)
   simp only [toEnd_apply_apply, mul_apply_eq_comp] at key
-  rw [← mul_apply_eq_comp (IsNilpotent.exp _), ← coe_inv_nilpotentExpUnit hxM,
-    ← coe_nilpotentExpUnit hxM, Units.inv_mul, one_apply_eq_self, coe_nilpotentExpUnit] at key
+  rw [← mul_apply_eq_comp (IsNilpotent.exp _), IsNilpotent.exp_neg_mul_exp_self hxM,
+    one_apply_eq_self] at key
   exact key.symm
 
 end Generator
