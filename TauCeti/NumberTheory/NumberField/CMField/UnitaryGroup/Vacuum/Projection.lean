@@ -50,6 +50,9 @@ indicator of the vectors `x` whose finite coordinate `α⁻¹ x_f` is integral a
   `ϱ_f(z) f` when `z` is integral at every place of `S ∪ conj S`, and `0` otherwise.
 * `TauCeti.WeilData.innerSL_dataVacuum_smul_dataVacuum`: `⟨vac, f⟩ · vac = pr_∞ (P^{all} f)`,
   for the real projection `pr_∞` and the set `all` of all finite places.
+* `TauCeti.WeilData.setIntegral_selfDualAddChar_mul_ite_add_mem_integralBox`: the partial
+  Fourier transform `∫ ψ₀(e_S z* b) 1_{B_S}(b + c) db = ψ₀(−e_S z* c) 1_{B_{conj S}}(z)` of a
+  translated box, over the `b` integral outside `S`.
 * `TauCeti.WeilData.projOn_mem_finitePart`: the finite part `𝒮_f(V)` is stable under `P^S`.
 * `TauCeti.WeilData.projOn_dataHeisenbergRep_finVec`,
   `TauCeti.WeilData.projOn_finHeisenbergOp_of_projectPlaces_eq_zero`: `P^S` commutes with
@@ -68,7 +71,8 @@ The projections and their laws are ported from `New.Space.projOn` in
 `New.Space.projOn_val`, `New.Space.projOn_projOn`, `New.Space.projOn_union`,
 `New.Space.dataInner_vacElem_smul_vacElem`, `New.Space.map_eq_zero_of_map_integrated_eq_zero`,
 `New.Space.projOn_mem_finitePart`, `New.Space.projOn_integrated` and their neighbours
-in `src/Lib/Weil/Construction/VacuumProjections.lean` of the community Riemann Hypothesis repository
+in `src/Lib/Weil/Construction/VacuumProjections.lean`, and `New.fourier_boxIndicator` in
+`src/Lib/Weil/MixedModel/NamedData.lean`, of the community Riemann Hypothesis repository
 (https://github.com/leanprover-community/riemann-hypothesis, revision `bc0e48a9c6`, Apache 2.0,
 descended from https://github.com/lsernau/grh-lean). There the elements of the space of data are
 read as functions through the theta functional; here they are functions on `𝔸ⁿ`, and the value
@@ -257,6 +261,58 @@ theorem setIntegral_selfDualAddChar_star_dotProduct_projectPlaces
     obtain ⟨v, hv, hχv⟩ := h
     simpa using χ.setIntegral_vadd_addSubgroup_eq_zero (finiteVectorMeasure (𝓞 E) E n)
       (piIntegralAdeles (𝓞 E) E n) 0 hv hχv
+
+omit [DecidableEq n] in
+open scoped Classical in
+/-- **The partial Fourier transform of a translated box.** For `z, c ∈ 𝔸_fⁿ`,
+`∫ ψ₀(e_S z* b) 1_{B_S}(b + c) db = ψ₀(−e_S z* c) 1_{B_{conj S}}(z)`, the integral running over
+the `b` integral at every place outside `S`, for the Haar measure giving `Ôⁿ` mass one. -/
+theorem setIntegral_selfDualAddChar_mul_ite_add_mem_integralBox (z c : n → 𝔸ᶠ[E]) :
+    ∫ b in (integralBox (K := E) (ι := n) Sᶜ : Set (n → 𝔸ᶠ[E])),
+        (W.selfDualAddChar (indicatorOne S * (star z ⬝ᵥ b)) : ℂ) *
+          (if b + c ∈ integralBox (K := E) S then 1 else 0) ∂finiteVectorMeasure (𝓞 E) E n =
+      W.selfDualAddChar (-(indicatorOne S * (star z ⬝ᵥ c))) *
+        (if z ∈ integralBox (K := E) (conjPlace ⁻¹' S) then 1 else 0) := by
+  set e : 𝔸ᶠ[E] := indicatorOne S
+  have he : e * e = e := isIdempotentElem_indicatorOne S
+  -- Translating `b` by `-e_S c` moves the box to `B_S` and splits off the phase `ψ₀(-e_S z* c)`.
+  have h_shift : -projectPlaces S c ∈ integralBox (K := E) (ι := n) Sᶜ :=
+    neg_mem (projectPlaces_mem_integralBox_compl S c)
+  have h_off := sub_projectPlaces_mem_integralBox (K := E) S c
+  rw [← setIntegral_add_left_eq_self_of_mem _ h_shift]
+  have h_term (b : n → 𝔸ᶠ[E]) :
+      (W.selfDualAddChar (e * (star z ⬝ᵥ (-projectPlaces S c + b))) : ℂ) *
+          (if -projectPlaces S c + b + c ∈ integralBox (K := E) S then 1 else 0) =
+        W.selfDualAddChar (-(e * (star z ⬝ᵥ c))) *
+          (integralBox (K := E) (ι := n) S : Set (n → 𝔸ᶠ[E])).indicator
+            (fun b ↦ (W.selfDualAddChar (e * (star z ⬝ᵥ b)) : ℂ)) b := by
+    have h_mem : -projectPlaces S c + b + c ∈ integralBox (K := E) S ↔
+        b ∈ integralBox (K := E) S := by
+      rw [neg_add_eq_sub, sub_add_eq_add_sub, add_sub_assoc, add_mem_cancel_right h_off]
+    have h_phase : e * (star z ⬝ᵥ (-projectPlaces S c + b)) =
+        -(e * (star z ⬝ᵥ c)) + e * (star z ⬝ᵥ b) := by
+      rw [dotProduct_add, dotProduct_neg, projectPlaces_eq_smul, dotProduct_smul, smul_eq_mul]
+      linear_combination (-(star z ⬝ᵥ c)) * he
+    rw [h_phase, AddChar.map_add_eq_mul, Circle.coe_mul, Set.indicator_apply]
+    simp only [h_mem, SetLike.mem_coe]
+    split_ifs <;> ring
+  simp_rw [h_term]
+  rw [integral_const_mul, setIntegral_indicator (integralBox S).isOpen.measurableSet,
+    Set.inter_comm, coe_integralBox_inter_coe_integralBox_compl]
+  -- On `Ôⁿ` the phase is `ψ₀(z'* e_{S ∪ conj S} b)` with `z'` the part of `z` above `conj S`.
+  have h_conj : conjPlace ⁻¹' (conjPlace ⁻¹' S) = S := by
+    ext v
+    simp [conjPlace_conjPlace]
+  have h_char (b : n → 𝔸ᶠ[E]) : e * (star z ⬝ᵥ b) =
+      star (projectPlaces (conjPlace ⁻¹' S) z) ⬝ᵥ projectPlaces (S ∪ conjPlace ⁻¹' S) b := by
+    rw [star_dotProduct_projectPlaces, projectPlaces_projectPlaces_of_subset
+      Set.subset_union_right, projectPlaces_eq_smul, star_smul, smul_dotProduct, smul_eq_mul,
+      star_indicatorOne, h_conj]
+  simp_rw [h_char]
+  rw [W.setIntegral_selfDualAddChar_star_dotProduct_projectPlaces,
+    projectPlaces_mem_integralBox_iff_mem_integralBox_inter,
+    Set.inter_eq_left.2 Set.subset_union_right]
+
 
 open scoped Classical in
 /-- On the image of `P^S`, `P^S ϱ_f(z)` is `ϱ_f(z)` if `z` is integral at every place of

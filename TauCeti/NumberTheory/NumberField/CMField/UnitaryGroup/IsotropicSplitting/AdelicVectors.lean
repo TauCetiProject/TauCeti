@@ -8,6 +8,7 @@ module
 public import TauCeti.NumberTheory.NumberField.CMField.HeisenbergDatum
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AdelicFrame.RationalVectors
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.IsotropicSplitting
+public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.IsotropicSplitting.Composition
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Conjugation
 
 /-!
@@ -31,9 +32,15 @@ and `l` and `k` are dual, `β_s(x⁻¹ l a, x⁻¹ k b) = β_1(a, b)`.
 
 * `TauCeti.IsotropicSplitting.adelicHeisenbergDatum_lVec_kVec` and its seven companions: the
   Heisenberg datum of `V` on the vectors of the splitting.
+* `TauCeti.IsotropicSplitting.swap_kVec`, `TauCeti.IsotropicSplitting.swap_lVec`: exchanging the
+  frames exchanges the vectors `x⁻¹ k a` and `x⁻¹ l a`.
+* `TauCeti.IsotropicSplitting.lVec_rationalVectors`: the frame `l` is the frame `k` of the swapped
+  splitting, so it carries rational vectors to rational vectors.
 * `TauCeti.IsotropicSplitting.kVec_rationalVectors`,
   `TauCeti.IsotropicSplitting.coreVec_rationalVectors`: the frame `k` and the core carry rational
   vectors to rational vectors.
+* `TauCeti.IsotropicSplitting.coreVec_comp`, `TauCeti.IsotropicSplitting.kVec_comp`: the vectors
+  of the core and of the frame `k` of a composite splitting `D ∘ D'`.
 
 ## References
 
@@ -90,6 +97,18 @@ theorem kVec_apply (b : (p → InfiniteAdeleRing E) × (p → 𝔸ᶠ[E])) :
 theorem coreVec_apply (w : (n₀ → InfiniteAdeleRing E) × (n₀ → 𝔸ᶠ[E])) :
     D.coreVec w = (D.infiniteSplitting.ι *ᵥ w.1, D.finiteSplitting.ι *ᵥ w.2) :=
   Prod.adelicMulVec_apply _ _
+
+/-- The vectors `x⁻¹ k a` of the splitting with the frames exchanged are the vectors `x⁻¹ l a` of
+the splitting. -/
+@[simp]
+theorem swap_kVec : D.swap.kVec = D.lVec := by
+  ext a <;> simp [kVec_apply, lVec_apply]
+
+/-- The vectors `x⁻¹ l a` of the splitting with the frames exchanged are the vectors `x⁻¹ k a` of
+the splitting. -/
+@[simp]
+theorem swap_lVec : D.swap.lVec = D.kVec := by
+  ext a <;> simp [kVec_apply, lVec_apply]
 
 variable (t : E) (ht : t ∈ skewAdjoint E)
 
@@ -195,6 +214,13 @@ theorem kVec_rationalVectors (γ : p → E) :
       FramedHermitianSpace.frame_standard, Prod.fst_one, Prod.snd_one, inv_one, Units.val_one,
       one_mulVec, ← mulVec_mulVec, Function.comp_def, RingHom.map_mulVec, Matrix.coe_units_inv]
 
+/-- The frame `l` carries rational vectors to rational vectors: `x⁻¹ l γ = x⁻¹ (l γ)`. -/
+@[simp]
+theorem lVec_rationalVectors (γ : p → E) :
+    D.lVec ((FramedHermitianSpace.standard E p).rationalVectors γ) =
+      V.rationalVectors (D.l *ᵥ γ) := by
+  rw [← swap_kVec, kVec_rationalVectors, swap_k]
+
 /-- The core carries rational vectors to rational vectors: `x⁻¹ ι x₀ (x₀⁻¹ γ) = x⁻¹ (ι γ)`. -/
 @[simp]
 theorem coreVec_rationalVectors (γ : n₀ → E) :
@@ -204,6 +230,44 @@ theorem coreVec_rationalVectors (γ : n₀ → E) :
     simp only [coreVec, Prod.adelicMulVec_apply, infiniteSplitting_ι, finiteSplitting_ι,
       ← mulVec_mulVec, ← Matrix.coe_units_inv, GeneralLinearGroup.mulVec_inv_mulVec,
       Function.comp_def, RingHom.map_mulVec]
+
+/-! ### Composite splittings and splittings with the same core -/
+
+section Comp
+
+variable {n₁ q : Type*} [Fintype n₁] [DecidableEq n₁] [Fintype q] [DecidableEq q] {s₁ : n₁ → ℤˣ}
+  {V₁ : FramedHermitianSpace E s₁}
+
+/-- The core of a composite splitting: `x⁻¹ (ι ι') x₁ w = x⁻¹ ι x₀ (x₀⁻¹ ι' x₁ w)`. -/
+@[simp]
+theorem coreVec_comp (D' : IsotropicSplitting V₀.gram V₁.gram q)
+    (w : (n₁ → InfiniteAdeleRing E) × (n₁ → 𝔸ᶠ[E])) :
+    (D.comp D').coreVec w = D.coreVec (D'.coreVec w) := by
+  refine Prod.ext ?_ ?_ <;>
+    simp [coreVec_apply, mulVec_mulVec, Matrix.mul_assoc, Matrix.map_mul]
+
+/-- The frame `k` of a composite splitting:
+`x⁻¹ (k, ι k') (b, b') = x⁻¹ k b + x⁻¹ ι x₀ (x₀⁻¹ k' b')`. -/
+theorem kVec_comp (D' : IsotropicSplitting V₀.gram V₁.gram q)
+    (b : (p → InfiniteAdeleRing E) × (p → 𝔸ᶠ[E])) (b' : (q → InfiniteAdeleRing E) × (q → 𝔸ᶠ[E])) :
+    (D.comp D').kVec (adelicSplitEquiv E (Equiv.refl _) (b, b')) =
+      D.kVec b + D.coreVec (D'.kVec b') := by
+  refine Prod.ext ?_ ?_ <;>
+    simp [kVec_apply, coreVec_apply, mulVec_mulVec, Matrix.mul_assoc, Matrix.map_mul, fromCols_map]
+
+/-- Splittings with the same core embedding have the same vectors of the core. -/
+theorem coreVec_eq_of_ι_eq {D' : IsotropicSplitting V.gram V₀.gram q} (hι : D'.ι = D.ι) :
+    D'.coreVec = D.coreVec := by
+  ext w <;> simp [coreVec_apply, hι]
+
+/-- If `k' = k C` for a matrix `C` over `E`, then `x⁻¹ k' b = x⁻¹ k (C b)`. -/
+theorem kVec_eq_kVec_adelicMulVec {D' : IsotropicSplitting V.gram V₀.gram q} {C : Matrix p q E}
+    (hk : D'.k = D.k * C) (b : (q → InfiniteAdeleRing E) × (q → 𝔸ᶠ[E])) :
+    D'.kVec b = D.kVec (Prod.adelicMulVec (C.map (algebraMap E _), C.map (algebraMap E _)) b) := by
+  refine Prod.ext ?_ ?_ <;>
+    simp [kVec_apply, hk, mulVec_mulVec, Matrix.mul_assoc, Matrix.map_mul]
+
+end Comp
 
 end IsotropicSplitting
 

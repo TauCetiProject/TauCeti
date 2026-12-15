@@ -235,6 +235,12 @@ theorem mem_integralBox_of_projectPlaces_eq_zero {S : Set (HeightOneSpectrum R)}
     {x : ι → FiniteAdeleRing R K} (hx : projectPlaces S x = 0) : x ∈ integralBox S := by
   simp [mem_integralBox_iff, hx]
 
+/-- Removing the projection onto `S` leaves a vector in the integral box of `S`. -/
+theorem sub_projectPlaces_mem_integralBox (S : Set (HeightOneSpectrum R))
+    (x : ι → FiniteAdeleRing R K) : x - projectPlaces S x ∈ integralBox S :=
+  mem_integralBox_of_projectPlaces_eq_zero (by
+    rw [projectPlaces_sub, projectPlaces_projectPlaces, sub_self])
+
 /-- The box scaled by a finite idele `t`, namely the vectors `x` with `t⁻¹ x` integral
 at every place in `S`. -/
 def scaledIntegralBox (S : Set (HeightOneSpectrum R)) (t : (FiniteAdeleRing R K)ˣ) :

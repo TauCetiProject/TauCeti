@@ -25,6 +25,19 @@ of `q - 1`. The polynomial map sends a vector of `ℤ[q]` into it:
 
 In every completion of `ℤ[q]`, multiplication by `2` in the completed ring sends the constant vector
 `3` to `6`, the degree-one vector `-2q` to `-4q` and the degree-two vector `5q²` to `10q²`.
+
+The induced maps and order restriction preserve polynomial vectors and compose correctly:
+
+* the map induced by the inclusion `ℤ → ℚ` sends the integral vector `-3q` to the rational vector
+  `-3q`, and mapping along multiplication by `2` and then by `3` is mapping along multiplication by
+  `6`;
+* restriction from the orders `{1, 2}` to `{1}` retains the constant vector `7`, the degree-one
+  vector `-3q` and the degree-two vector `5q²`, and it sends `q + 1` times the constant vector `7`
+  to `q + 1` times the constant vector `7`, as it is semilinear over the restriction of the
+  completed rings;
+* restricting from `{1, 2, 3}` to `{1, 2}` and then to `{1}` is restricting to `{1}` directly, and
+  restriction from `{1, 2}` to `{1}` after the map induced by `ℤ → ℚ` sends the integral constant
+  vector `7` to the rational constant vector `7`.
 -/
 
 open Polynomial PolynomialModule TauCeti PolyFamilyLimitModule
@@ -111,3 +124,65 @@ example (S : Set ℕ) : (2 : CycloCompletion ℤ S) •
       PolyFamilyLimitModule.of _ _ (single ℤ 2 10) := by
   rw [two_smul, ← map_add, ← single_add]
   norm_num
+
+/-- The map induced by the inclusion `ℤ → ℚ` sends the integral degree-one vector `-3q` to the
+rational vector `-3q`. -/
+example (S : Set ℕ) : CycloCompletionModule.map (Algebra.linearMap ℤ ℚ)
+      (PolyFamilyLimitModule.of _ _ (single ℤ 1 (-3)) : CycloCompletionModule ℤ S ℤ) =
+    PolyFamilyLimitModule.of _ _ (single ℤ 1 (-3 : ℚ)) := by
+  simp
+
+/-- Mapping along multiplication by `2` and then by `3` is mapping along multiplication by `6`. -/
+example (S : Set ℕ) (x : CycloCompletionModule ℤ S ℤ) :
+    CycloCompletionModule.map ((3 : ℤ) • LinearMap.id)
+        (CycloCompletionModule.map ((2 : ℤ) • LinearMap.id) x) =
+      CycloCompletionModule.map ((6 : ℤ) • LinearMap.id) x := by
+  have h : ((3 : ℤ) • LinearMap.id).comp ((2 : ℤ) • LinearMap.id) =
+      ((6 : ℤ) • LinearMap.id : ℤ →ₗ[ℤ] ℤ) := by
+    ext
+    norm_num
+  rw [CycloCompletionModule.map_map, h]
+
+/-- Restriction from the orders `{1, 2}` to `{1}` retains the constant vector `7`. -/
+example : CycloCompletionModule.restrict (by simp : ({1} : Set ℕ) ⊆ {1, 2})
+      (PolyFamilyLimitModule.of _ _ (single ℤ 0 7) : CycloCompletionModule ℤ {1, 2} ℤ) =
+    PolyFamilyLimitModule.of _ _ (single ℤ 0 7) :=
+  CycloCompletionModule.restrict_of _ _
+
+/-- Restriction from the orders `{1, 2}` to `{1}` retains the degree-one vector `-3q`. -/
+example : CycloCompletionModule.restrict (by simp : ({1} : Set ℕ) ⊆ {1, 2})
+      (PolyFamilyLimitModule.of _ _ (single ℤ 1 (-3)) : CycloCompletionModule ℤ {1, 2} ℤ) =
+    PolyFamilyLimitModule.of _ _ (single ℤ 1 (-3)) :=
+  CycloCompletionModule.restrict_of _ _
+
+/-- Restriction from the orders `{1, 2}` to `{1}` retains the degree-two vector `5q²`. -/
+example : CycloCompletionModule.restrict (by simp : ({1} : Set ℕ) ⊆ {1, 2})
+      (PolyFamilyLimitModule.of _ _ (single ℤ 2 5) : CycloCompletionModule ℤ {1, 2} ℤ) =
+    PolyFamilyLimitModule.of _ _ (single ℤ 2 5) :=
+  CycloCompletionModule.restrict_of _ _
+
+/-- Restriction from the orders `{1, 2}` to `{1}` is semilinear over the restriction of the
+completed rings: it sends `q + 1` times the constant vector `7` to `q + 1` times the constant
+vector `7`. -/
+example : CycloCompletionModule.restrict (by simp : ({1} : Set ℕ) ⊆ {1, 2})
+      (CycloCompletion.fromPoly ℤ {1, 2} (X + 1) •
+        (PolyFamilyLimitModule.of _ _ (single ℤ 0 7) : CycloCompletionModule ℤ {1, 2} ℤ)) =
+    CycloCompletion.fromPoly ℤ {1} (X + 1) • PolyFamilyLimitModule.of _ _ (single ℤ 0 (7 : ℤ)) := by
+  rw [map_smulₛₗ, AlgHom.coe_toRingHom, CycloCompletion.restrict_fromPoly,
+    CycloCompletionModule.restrict_of]
+
+/-- Restricting from the orders `{1, 2, 3}` to `{1, 2}` and then to `{1}` is restricting to `{1}`
+directly. -/
+example (x : CycloCompletionModule ℤ {1, 2, 3} ℤ) :
+    CycloCompletionModule.restrict (by simp : ({1} : Set ℕ) ⊆ {1, 2})
+        (CycloCompletionModule.restrict (by simp : ({1, 2} : Set ℕ) ⊆ {1, 2, 3}) x) =
+      CycloCompletionModule.restrict (by simp : ({1} : Set ℕ) ⊆ {1, 2, 3}) x :=
+  CycloCompletionModule.restrict_restrict _ _ x
+
+/-- Restriction from the orders `{1, 2}` to `{1}` after the map induced by the inclusion `ℤ → ℚ`
+sends the integral constant vector `7` to the rational constant vector `7`. -/
+example : CycloCompletionModule.restrict (by simp : ({1} : Set ℕ) ⊆ {1, 2})
+      (CycloCompletionModule.map (Algebra.linearMap ℤ ℚ)
+        (PolyFamilyLimitModule.of _ _ (single ℤ 0 7) : CycloCompletionModule ℤ {1, 2} ℤ)) =
+    PolyFamilyLimitModule.of _ _ (single ℤ 0 (7 : ℚ)) := by
+  simp

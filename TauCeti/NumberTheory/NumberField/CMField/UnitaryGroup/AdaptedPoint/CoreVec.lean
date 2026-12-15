@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AdaptedPoint
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AdelicAction
-public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.BaseAdapted
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.IsotropicSplitting.AdelicVectors
 import TauCeti.LinearAlgebra.Matrix.Block.Submatrix
 
@@ -21,11 +21,15 @@ bijection `e : (p ⊕ p) ⊕ n₀ ≃ n`, the matrix `(x⁻¹ l, x⁻¹ k, x⁻�
 at `t = 1`), and `1` is the identity on the core coordinates. This file records that every
 `g ∈ G(s)` whose reordered matrix has this form, for any matrix block `X` acting on the
 coordinates of `H_p`, sends the embedded core vector `adelicSplitEquiv E e (0, w)` to the adelic
-vector `x⁻¹ ι x₀ w` of the core (`TauCeti.IsotropicSplitting.coreVec`).
+vector `x⁻¹ ι x₀ w` of the core (`TauCeti.IsotropicSplitting.coreVec`). For any `g ∈ G(s)`, the
+adelic frames of `D` seen from `g` and scaled by `t` (`TauCeti.IsotropicSplitting.adelicFramesAt`),
+moved back by `g`, likewise send the parts `a`, `b`, `w` to `x⁻¹(l (t⁻¹)* a + k t b + ι x₀ w)`.
 
 ## Main results
 
 * `TauCeti.IsotropicSplitting.smul_adelicSplitEquiv_zero`: `g • (0, w) = x⁻¹ ι x₀ w`.
+* `TauCeti.IsotropicSplitting.smul_adelicMulVec_adelicFramesAt`:
+  `g • F(a, b, w) = x⁻¹(l (t⁻¹)* a + k t b + ι x₀ w)`.
 
 ## References
 
@@ -71,6 +75,27 @@ theorem smul_adelicSplitEquiv_zero {g : adelicUnitaryGroup E s} {e : (p ⊕ p) �
   · simp only [Subgroup.smul_def, adelicUnitaryGroup.coe_finitePart, Units.smul_def,
       Matrix.smul_eq_mulVec, Prod.snd_zero]
     rw [mulVec_sumElim_zero_comp_symm, submatrix_comp_inr_eq_of_fromCols_mul_fromBlocks hg₂]
+
+variable (g : adelicUnitaryGroup E s) (t : GL p (InfiniteAdeleRing E) × GL p 𝔸ᶠ[E])
+
+/-- The adelic frames of `D` seen from `g` and scaled by `t`, moved back by `g`, send the parts
+`a`, `b`, `w` to `x⁻¹(l (t⁻¹)* a + k t b + ι x₀ w)`. -/
+theorem smul_adelicMulVec_adelicFramesAt (a b : (p → InfiniteAdeleRing E) × (p → 𝔸ᶠ[E]))
+    (w : (n₀ → InfiniteAdeleRing E) × (n₀ → 𝔸ᶠ[E])) :
+    g • (D.adelicFramesAt g t).adelicMulVec
+        (Sum.elim (Sum.elim a.1 b.1) w.1, Sum.elim (Sum.elim a.2 b.2) w.2) =
+      D.lVec (((↑t.1⁻¹ : Matrix p p (InfiniteAdeleRing E))ᴴ,
+          (↑t.2⁻¹ : Matrix p p 𝔸ᶠ[E])ᴴ).adelicMulVec a) + D.coreVec w +
+        D.kVec (Prod.adelicMulVec ((↑t.1 : Matrix p p (InfiniteAdeleRing E)),
+          (↑t.2 : Matrix p p 𝔸ᶠ[E])) b) := by
+  rw [adelicUnitaryGroup.smul_def, Prod.adelicMulVec_apply, lVec_apply, kVec_apply,
+    coreVec_apply, Prod.adelicMulVec_apply, Prod.adelicMulVec_apply]
+  refine Prod.ext ?_ ?_ <;>
+    simp only [Subgroup.smul_def, adelicUnitaryGroup.coe_infinitePart,
+      adelicUnitaryGroup.coe_finitePart, Units.smul_def, Matrix.smul_eq_mulVec, adelicFramesAt_fst,
+      adelicFramesAt_snd, adelicFrames_fst_eq_fromCols_infiniteSplitting,
+      adelicFrames_snd_eq_fromCols_finiteSplitting, InvMemClass.coe_inv, Prod.fst_inv,
+      Prod.snd_inv, Prod.fst_add, Prod.snd_add, mulVec_inv_mul_fromCols_mul_frameScaling_mulVec]
 
 end IsotropicSplitting
 

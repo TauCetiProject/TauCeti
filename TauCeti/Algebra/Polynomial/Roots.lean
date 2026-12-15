@@ -122,6 +122,14 @@ end TauCeti
 
 namespace Polynomial
 
+/-- Under an injective ring homomorphism `ι` of integral domains, the roots of `f` satisfying
+`P ∘ ι` are at most the roots of the image of `f` satisfying `P`, counted with multiplicity. -/
+theorem countP_roots_comp_le {K R : Type*} [CommRing K] [IsDomain K] [CommRing R] [IsDomain R]
+    (f : K[X]) {ι : K →+* R} (hι : Function.Injective ι) (P : R → Prop) [DecidablePred P] :
+    f.roots.countP (fun x => P (ι x)) ≤ (f.map ι).roots.countP P := by
+  rw [Multiset.countP_eq_card_filter, ← Multiset.countP_map]
+  exact Multiset.countP_le_of_le _ (map_roots_le_of_injective f hι)
+
 variable {R : Type*} [CommRing R] [IsDomain R]
 
 /-- The root zero occurs in `f.roots` with multiplicity the order of vanishing of `f` at zero. -/

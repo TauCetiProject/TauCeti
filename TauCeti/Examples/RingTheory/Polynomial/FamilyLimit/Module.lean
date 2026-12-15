@@ -28,6 +28,8 @@ Over `ℤ`, for the polynomial module `ℤ[q]` of `M = ℤ` and the powers `(q -
 * an element of the limit whose coordinate modulo `(q - 1) ^ n` vanishes is `(q - 1) ^ n` times an
   element of the limit, as the product of two powers is a power and the monic `(q - 1) ^ n` acts
   injectively on `ℤ[q]`.
+* the map of limits induced by multiplication by `q` on `ℤ[q]` sends the image of the constant
+  vector `3` to the image of the degree-one vector `3q`.
 
 For any family, `simp`, given the divisibility `g i ∣ g j`, computes the reduction of the
 coordinate at `j` of a scalar multiple `a • x` as the product of the coordinates of `a` and `x` at
@@ -156,6 +158,15 @@ example (n : ℕ)
   (PolyFamilyLimitModule.proj_eq_zero_iff_of_isSMulRegular (fun m ↦ ⟨n + m, pow_add _ _ _⟩)
     (PolynomialModule.isSMulRegular_of_monic <| by simpa using (monic_X_sub_C (1 : ℤ)).pow n)
     x).1 hx
+
+/-- Along the powers of `q - 1`, the map of limits induced by multiplication by `q` on `ℤ[q]` sends
+the image of the constant vector `3` to the image of the degree-one vector `3q`. -/
+example : PolyFamilyLimitModule.map (fun n : ℕ ↦ ((X - 1) ^ n : ℤ[X]))
+      (LinearMap.lsmul ℤ[X] (PolynomialModule ℤ ℤ) X)
+      (PolyFamilyLimitModule.of _ _ (single ℤ 0 3)) =
+    PolyFamilyLimitModule.of _ _ (single ℤ 1 3) := by
+  rw [PolyFamilyLimitModule.map_of, LinearMap.lsmul_apply, ← monomial_one_one_eq_X,
+    monomial_smul_single, one_smul]
 
 /-- Reducing the coordinate of `a • x` at `j` modulo `g i ∣ g j` gives the product of the
 coordinates of `a` and `x` at `i`. The simplifier needs the divisibility, which the reduction map

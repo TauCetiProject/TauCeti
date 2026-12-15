@@ -258,6 +258,11 @@ theorem finVec_add (x y : n → 𝔸ᶠ[E]) :
     W.finVec (x + y) = W.finVec x + W.finVec y := by
   simp [finVec, Prod.mk_add_mk]
 
+/-- The finite coordinate insertion commutes with negation. -/
+@[simp]
+theorem finVec_neg (x : n → 𝔸ᶠ[E]) : W.finVec (-x) = -W.finVec x := by
+  simp [finVec]
+
 /-- The coordinate insertion is continuous. -/
 @[fun_prop]
 theorem continuous_finVec : Continuous (W.finVec (n := n)) := by

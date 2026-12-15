@@ -7,9 +7,9 @@ module
 
 public import Mathlib.Probability.Martingale.Basic
 public import TauCeti.MeasureTheory.Function.Lorentz
-import TauCeti.MeasureTheory.Function.StronglyMeasurable.OperatorField
-import TauCeti.Probability.Martingale.OnCover.Stopping
-import TauCeti.Probability.Martingale.Transform.Cotlar
+import TauCeti.Algebra.BigOperators.Intervals
+import TauCeti.Probability.Martingale.Basic
+import TauCeti.Probability.Martingale.Transform.MaximalWeakOne.TwoSided
 import TauCeti.Probability.Martingale.Transform.WeakOne
 
 /-!
@@ -37,18 +37,16 @@ and the maximal truncation is `T★ f = sup_{j ≤ n} ‖Tⱼ f‖`. This file b
 
 ## Implementation notes
 
-The first bound is Cotlar's inequality in its weak-type form,
-`TauCeti.eLorentzNorm_iSup_eNorm_le_mul_eLpNorm_of_localized_weak_bound`, for the truncations
-`T_{min j n} f`, which are strongly measurable at time `j` since the coefficients are adapted.
-Its localized hypothesis is the weak `(1, 1)` bound applied to the martingale
-`1_A (f (min k n) - f (min k j))` started at time `j` on a set `A` of level `j`
-(`TauCeti.MartingaleOnCover.indicator_sub_min`): the terminal transform of this martingale is
-`1_A (Tₙ f - Tⱼ f)` and its terminal value is `1_A (f n - f j)`, where `f j = E_j (f n)`. This
-martingale vanishes at time `0`, so the terminal bound is only needed at `f` and at martingales
-starting at `0`. These are the processes that remain flat before the initial time when the
-window is placed in a filtration indexed by `ℤ`. The second bound combines the first with the
-weak `(1, 1)` bound of `MeasureTheory.Martingale.eLorentzNorm_transform_le`, obtained from the
-weak `(q, q)` bound by Gundy's decomposition.
+The first bound is the case `a = 0`, `b = n` of the bound on windows of `ℤ`,
+`TauCeti.MartingaleOnCover.eLorentzNorm_iSup_transform_le_of_weak_one`, for the extension
+`k ↦ f k.toNat` of `f` to the filtration `k ↦ ℱ k.toNat` and the coefficients `v k.toNat`. On
+the window `[0, n]` the transform of the extension is the transform of `f`. A finite test on
+`[0, n]` vanishing up to time `0`, restricted to `ℕ`, is a martingale on `ℱ` starting at `0`, so
+the terminal bound is only needed at `f` and at martingales starting at `0`.
+
+The second bound combines the first with the weak `(1, 1)` bound of
+`MeasureTheory.Martingale.eLorentzNorm_transform_le`, obtained from the weak `(q, q)` bound by
+Gundy's decomposition.
 
 Adaptedness is stated with everywhere strongly measurable evaluations. Evaluations that are
 only almost everywhere strongly measurable at time `j`, with exceptional sets depending on the
@@ -73,103 +71,7 @@ variable {Ω E Y : Type*} {m : MeasurableSpace Ω} {μ : Measure Ω} {ℱ : Filt
   [NormedAddCommGroup E] [NormedSpace ℝ E] [NormedAddCommGroup Y] [NormedSpace ℝ Y]
   {z : Ω → E →L[ℝ] Y} {v : ℕ → Ω → E →L[ℝ] Y} {n : ℕ}
 
-/-- The truncation at time `j` of the transform of a process `g` by the initial coefficient `z`
-and the coefficients `v`: `z (g 0) + ∑_{k < j} v (k + 1) (g (k + 1) - g k)`. -/
-private def truncation (z : Ω → E →L[ℝ] Y) (v : ℕ → Ω → E →L[ℝ] Y) (g : ℕ → Ω → E) (j : ℕ)
-    (ω : Ω) : Y :=
-  z ω (g 0 ω) + ∑ k ∈ range j, v (k + 1) ω (g (k + 1) ω - g k ω)
-
-private theorem truncation_def (g : ℕ → Ω → E) (j : ℕ) :
-    truncation z v g j = fun ω ↦ z ω (g 0 ω) + ∑ k ∈ range j, v (k + 1) ω (g (k + 1) ω - g k ω) :=
-  rfl
-
-/-- The supremum over all times of the truncations frozen after time `n` is the supremum over the
-times up to `n`. -/
-private theorem iSup_eNorm_truncation_min (g : ℕ → Ω → E) (ω : Ω) :
-    ⨆ j, ‖truncation z v g (min j n) ω‖ₑ = ⨆ j ≤ n, ‖truncation z v g j ω‖ₑ :=
-  le_antisymm (iSup_le fun j ↦ le_iSup₂_of_le (min j n) (min_le_right j n) le_rfl)
-    (iSup₂_le fun j hj ↦ le_iSup_of_le j (by rw [min_eq_left hj]))
-
-/-- For adapted coefficients, the truncation at time `j` of the transform of an adapted
-process, frozen after time `n`, is strongly measurable at time `j`. -/
-private theorem stronglyMeasurable_truncation_min {g : ℕ → Ω → E} (hg : StronglyAdapted ℱ g)
-    (hz : ∀ x, StronglyMeasurable[ℱ 0] fun ω ↦ z ω x)
-    (hv : ∀ k < n, ∀ x, StronglyMeasurable[ℱ (k + 1)] fun ω ↦ v (k + 1) ω x) (j : ℕ) :
-    StronglyMeasurable[ℱ j] (truncation z v g (min j n)) := by
-  -- Evaluation of an operator field at a vector, both strongly measurable at time `j`.
-  have key {u : Ω → E} {A : Ω → E →L[ℝ] Y} (hu : StronglyMeasurable[ℱ j] u)
-      (hA : ∀ x, StronglyMeasurable[ℱ j] fun ω ↦ A ω x) :
-      StronglyMeasurable[ℱ j] fun ω ↦ A ω (u ω) := by
-    let := ℱ j
-    exact hu.clm_apply_of_forall hA
-  refine (key ((hg 0).mono (ℱ.mono j.zero_le)) fun x ↦ (hz x).mono (ℱ.mono j.zero_le)).add ?_
-  refine Finset.stronglyMeasurable_fun_sum _ fun k hk ↦ ?_
-  have hk : k < min j n := mem_range.1 hk
-  have hkj : k + 1 ≤ j := (lt_min_iff.1 hk).1
-  exact key (((hg (k + 1)).mono (ℱ.mono hkj)).sub ((hg k).mono (ℱ.mono (by omega))))
-    fun x ↦ (hv k (lt_min_iff.1 hk).2 x).mono (ℱ.mono hkj)
-
-/-- The transform up to time `n` of `g` started at time `j ≤ n` on `A`, that is of
-`1_A (g (min k n) - g (min k j))`, is `1_A` times the difference of the truncations of the
-transform of `g` at times `n` and `j`. -/
-private theorem truncation_indicator_sub_min (g : ℕ → Ω → E) {j : ℕ} (hjn : j ≤ n) (A : Set Ω) :
-    truncation z v (fun k ↦ A.indicator (g (min k n) - g (min k j))) n =
-      A.indicator (truncation z v g n - truncation z v g j) := by
-  funext ω
-  by_cases hω : ω ∈ A
-  · -- Before time `j` the started process does not move; from time `j` on it moves like `g`.
-    have h₁ : ∀ k ∈ range j, v (k + 1) ω ((g (min (k + 1) n) ω - g (min (k + 1) j) ω) -
-        (g (min k n) ω - g (min k j) ω)) = 0 := fun k hk ↦ by
-      have hk := mem_range.1 hk
-      rw [min_eq_left (by omega : k + 1 ≤ n), min_eq_left (by omega : k ≤ n),
-        min_eq_left (by omega : k + 1 ≤ j), min_eq_left hk.le]
-      simp
-    have h₂ : ∀ k ∈ Ico j n, v (k + 1) ω ((g (min (k + 1) n) ω - g (min (k + 1) j) ω) -
-        (g (min k n) ω - g (min k j) ω)) = v (k + 1) ω (g (k + 1) ω - g k ω) := fun k hk ↦ by
-      obtain ⟨hjk, hkn⟩ := mem_Ico.1 hk
-      rw [min_eq_left (by omega : k + 1 ≤ n), min_eq_left hkn.le,
-        min_eq_right (by omega : j ≤ k + 1), min_eq_right hjk, sub_sub_sub_cancel_right]
-    simp only [truncation, Set.indicator_of_mem hω, Pi.sub_apply]
-    rw [← sum_range_add_sum_Ico _ hjn, ← sum_range_add_sum_Ico _ hjn, sum_eq_zero h₁,
-      sum_congr rfl h₂]
-    simp
-  · simp [truncation, Set.indicator_of_notMem hω]
-
 variable [CompleteSpace E] [SigmaFiniteFiltration μ ℱ]
-
-/-- The localized weak bound for the truncations: a weak `(1, 1)` bound for the transform at time
-`n` of martingales starting at `0` controls, on every set `A` of level `j`, the weak `L¹` norm of
-`1_A (Tₙ f - T_{min j n} f)` by `K ∫_A ‖f n - E_j (f n)‖`. -/
-private theorem eLorentzNorm_indicator_truncation_sub_le {f : ℕ → Ω → E}
-    (hf : Martingale f ℱ μ) {K : ℝ≥0}
-    (hK : ∀ g : ℕ → Ω → E, Martingale g ℱ μ → g 0 = 0 →
-      eLorentzNorm (truncation z v g n) 1 ∞ μ ≤ K * eLpNorm (g n) 1 μ)
-    (j : ℕ) {A : Set Ω} (hA : MeasurableSet[ℱ j] A) :
-    eLorentzNorm (A.indicator fun ω ↦ truncation z v f n ω - truncation z v f (min j n) ω)
-      1 ∞ μ ≤ K * ∫⁻ ω in A, ‖f n ω - μ[f n | ℱ j] ω‖ₑ ∂μ := by
-  rcases le_total n j with hnj | hjn
-  · have h0 : (A.indicator fun ω ↦ truncation z v f n ω - truncation z v f (min j n) ω) = 0 := by
-      funext ω
-      simp [min_eq_right hnj]
-    rw [h0, eLorentzNorm_zero]
-    exact zero_le
-  rw [min_eq_left hjn]
-  -- Test the weak bound on `f` started at time `j` on `A` and stopped at time `n`.
-  set g : ℕ → Ω → E := fun k ↦ A.indicator (f (min k n) - f (min k j))
-  have hg : Martingale g ℱ μ :=
-    (martingaleOnCover_iff fun k ↦ ((hf.integrable _).sub (hf.integrable _)).indicator
-      (ℱ.le j _ hA)).1 (hf.martingaleOnCover.indicator_sub_min hjn hA)
-  have h := hK g hg (by simp [g])
-  rw [truncation_indicator_sub_min f hjn A] at h
-  refine h.trans (mul_le_mul_right (le_of_eq ?_) _)
-  -- The terminal value of the test is `1_A (f n - f j)`, and `f j = E_j (f n)`.
-  have hint := ((hf.integrable n).sub (hf.integrable j)).indicator (ℱ.le j _ hA)
-  simp only [g, min_self, min_eq_right hjn]
-  rw [eLpNorm_one_eq_lintegral_eNorm hint.aestronglyMeasurable,
-    ← lintegral_indicator (ℱ.le j _ hA)]
-  refine lintegral_congr_ae ?_
-  filter_upwards [hf.condExp_ae_eq hjn] with ω hω
-  by_cases hωA : ω ∈ A <;> simp [hωA, hω]
 
 /-- **Weak type `(1, 1)` of the maximal truncation of a martingale transform.** Let `f` be a
 martingale indexed by `ℕ` with values in a real Banach space, on a filtration with σ-finite
@@ -181,7 +83,10 @@ transform at time `n`,
 
 satisfies `‖Tₙ g‖_{1, ∞} ≤ K ‖g n‖₁` for `g = f` and for every martingale `g` on the same
 filtration with `g 0 = 0`, then the maximal truncation `T★ f = sup_{j ≤ n} ‖Tⱼ f‖` satisfies
-`‖T★ f‖_{1, ∞} ≤ 48 K ‖f n‖₁`. -/
+`‖T★ f‖_{1, ∞} ≤ 48 K ‖f n‖₁`.
+
+It is derived from the bound on windows of `ℤ`,
+`TauCeti.MartingaleOnCover.eLorentzNorm_iSup_transform_le_of_weak_one`. -/
 theorem eLorentzNorm_iSup_transform_le_of_weak_one {f : ℕ → Ω → E} (hf : Martingale f ℱ μ)
     (hz : ∀ x, StronglyMeasurable[ℱ 0] fun ω ↦ z ω x)
     (hv : ∀ k < n, ∀ x, StronglyMeasurable[ℱ (k + 1)] fun ω ↦ v (k + 1) ω x) {K : ℝ≥0}
@@ -193,15 +98,41 @@ theorem eLorentzNorm_iSup_transform_le_of_weak_one {f : ℕ → Ω → E} (hf : 
     eLorentzNorm
         (fun ω ↦ ⨆ j ≤ n, ‖z ω (f 0 ω) + ∑ k ∈ range j, v (k + 1) ω (f (k + 1) ω - f k ω)‖ₑ)
         1 ∞ μ ≤ 48 * K * eLpNorm (f n) 1 μ := by
-  simp only [← truncation_def] at hKf hK
-  have hT := stronglyMeasurable_truncation_min hf.stronglyAdapted hz hv
-  have h := eLorentzNorm_iSup_eNorm_le_mul_eLpNorm_of_localized_weak_bound (F := ℱ)
-    (G := truncation z v f n) (T := fun j ↦ truncation z v f (min j n))
-    ((min_self n ▸ hT n).mono (ℱ.le n)).aestronglyMeasurable
-    (fun j ↦ (hT j).aestronglyMeasurable) (f n) K hKf
-    fun j A hA _ ↦ eLorentzNorm_indicator_truncation_sub_le hf hK j hA
-  simp only [iSup_eNorm_truncation_min] at h
-  simpa only [truncation] using h
+  -- Extend `f` and its filtration to `ℤ` along `Int.toNat` and use the window `[0, n]`.
+  have hτ : Monotone Int.toNat := fun _ _ h ↦ Int.toNat_le_toNat h
+  have hr : (ℱ.comp hτ).comp Nat.mono_cast = ℱ := Filtration.ext <| funext fun n ↦ by simp
+  have hIoc (F : ℤ → Y) (b : ℕ) : ∑ j ∈ Ioc (0 : ℤ) b, F j = ∑ k ∈ range b, F ((k : ℤ) + 1) := by
+    simpa using sum_Ioc_add_eq_sum_range F 0 b
+  have hsum (g : ℕ → Ω → E) (j : ℤ) (ω : Ω) :
+      ∑ k ∈ Ioc 0 j, v k.toNat ω (g k.toNat ω - g (k - 1).toNat ω) =
+        ∑ k ∈ range j.toNat, v (k + 1) ω (g (k + 1) ω - g k ω) := by
+    rw [show Ioc 0 j = Ioc 0 (j.toNat : ℤ) by ext; simp; omega, hIoc]
+    simp
+  have h := TauCeti.MartingaleOnCover.eLorentzNorm_iSup_transform_le_of_weak_one
+    (z := z) (v := fun k ↦ v k.toNat) (hf.comp hτ).martingaleOnCover (Int.natCast_nonneg n)
+    (hf.integrable _) (fun x ↦ by rw [Filtration.comp_apply, Int.toNat_zero]; exact hz x)
+    (fun k hk x ↦ ?_) (by simpa only [hsum, Int.toNat_zero, Int.toNat_natCast] using hKf)
+    (fun g hg hg₀ hgn hgi ↦ ?_)
+  · simp only [hsum, Int.toNat_zero, Int.toNat_natCast] at h
+    refine le_of_eq_of_le (congrArg (eLorentzNorm · 1 ∞ μ) (funext fun ω ↦ ?_)) h
+    exact le_antisymm (iSup₂_le fun j hj ↦ le_iSup₂_of_le (j : ℤ) (by exact_mod_cast hj)
+      (by rw [Int.toNat_natCast]))
+      (iSup₂_le fun j hj ↦ le_iSup₂_of_le j.toNat (by omega) le_rfl)
+  · obtain ⟨i, rfl⟩ : ∃ i : ℕ, k = i + 1 := ⟨k.toNat - 1, by simp at hk; omega⟩
+    have hi : ((i : ℤ) + 1).toNat = i + 1 := by omega
+    rw [Filtration.comp_apply, hi]
+    exact hv i (by simp at hk; omega) x
+  -- Restricted to `ℕ`, a test on `[0, n]` vanishing up to time `0` is a martingale starting at `0`.
+  have hint (k : ℤ) : Integrable (g k) μ := by
+    rcases le_total k n with hk | hk
+    · exact memLp_one_iff_integrable.1 (hg.memLp_of_le hk le_rfl (memLp_one_iff_integrable.2 hgi))
+    · exact hgn k hk ▸ hgi
+  have hg' : Martingale (fun k : ℕ ↦ g k) ℱ μ := by
+    rw [← hr]
+    exact ((martingaleOnCover_iff hint).1 hg).comp Nat.mono_cast
+  have h := hK _ hg' (by simpa using hg₀ 0 le_rfl)
+  simp only [hIoc]
+  simpa [hg₀ 0 le_rfl] using h
 
 /-- **Weak type `(1, 1)` of the maximal truncation from a weak `(q, q)` bound.** Let `f` be a
 martingale indexed by `ℕ` with values in a real Banach space, on a filtration with σ-finite
@@ -230,8 +161,12 @@ theorem eLorentzNorm_iSup_transform_le {f : ℕ → Ω → E} (hf : Martingale f
       eLorentzNorm (fun ω ↦ z ω (g 0 ω) + ∑ k ∈ range n, v (k + 1) ω (g (k + 1) ω - g k ω))
         1 ∞ μ ≤ ↑(18 * K + 8 * L) * eLpNorm (g n) 1 μ := by
     push_cast
-    exact eLorentzNorm_transform_le hg (fun x ↦ ((hz x).mono (ℱ.le 0)).aestronglyMeasurable)
-      (fun k hk x ↦ ((hv k hk x).mono (ℱ.le (k + 1))).aestronglyMeasurable) hvL hq hK
+    exact eLorentzNorm_transform_le hg (hg.stronglyAdapted 0)
+      (fun x ↦ ((hz x).mono (ℱ.le 0)).aestronglyMeasurable)
+      (fun k hk x ↦ ((hv k hk x).mono (ℱ.le (k + 1))).aestronglyMeasurable)
+      (fun k hk x ↦ (hvL k hk).mono fun ω hω ↦ (ContinuousLinearMap.le_opENorm _ _).trans
+        (by gcongr; exact eNorm_le_coe.2 hω))
+      hq fun g hg _ ↦ hK g hg
   have h := eLorentzNorm_iSup_transform_le_of_weak_one hf hz hv (hT f hf) fun g hg _ ↦ hT g hg
   push_cast at h
   exact h

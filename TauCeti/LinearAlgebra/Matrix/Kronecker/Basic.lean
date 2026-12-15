@@ -20,7 +20,8 @@ A Kronecker product `Matrix.single i j 1 ⊗ₖ X` is the block matrix carrying 
 `single (a t) (b t) 1 ⊗ₖ X t` over a chain in which each block starts where the next one ends is
 the single block of the product of the `X t`. Over a commutative semiring, `A ⊗ₖ B` acts
 factorwise on pure coordinate tensors `p ↦ a p.fst * b p.snd`, and the corresponding bilinear
-pairing factors as the product of the two factor pairings.
+pairing factors as the product of the two factor pairings. Over a commutative semiring, the
+matrices `A ⊗ₖ 1` and `1 ⊗ₖ B` commute.
 
 ## Main results
 
@@ -30,12 +31,15 @@ pairing factors as the product of the two factor pairings.
   weighted by `A ⊗ₖ Bᵀ`.
 * `Matrix.dotProduct_one_kronecker_mulVec`: the pairing for `1 ⊗ₖ A` is the sum of the
   pairings for `A` on its blocks.
+* `Matrix.one_kronecker_mulVec_apply`: entrywise evaluation of `(1 ⊗ₖ A) *ᵥ w`.
 * `Matrix.kronecker_mulVec_mul`: `A ⊗ₖ B` acts on a product vector componentwise.
 * `Matrix.sum_sum_kronecker`: the entry sum of `A ⊗ₖ B` is the product of the entry sums.
 * `Matrix.single_one_kronecker_mul_single_one_kronecker`: two block matrices multiply blockwise.
 * `Matrix.list_prod_ofFn_single_kronecker`: the product of the block matrices along a chain.
 * `Matrix.mul_dotProduct_kronecker_mulVec_mul`: the dot product of `A ⊗ₖ B` on pure coordinate
   tensors `p ↦ a p.fst * b p.snd` factors.
+* `Matrix.commute_kronecker_one_one_kronecker`: over a commutative semiring, `A ⊗ₖ 1` and `1 ⊗ₖ B`
+  commute.
 * `TauCeti.diagonal_pairSigns`: the diagonal matrix of the product signs `(r, c) ↦ ε r * ε' c` is
   the Kronecker product of the diagonal matrices of `ε` and `ε'`.
 
@@ -82,6 +86,15 @@ theorem dotProduct_one_kronecker_mulVec {R m n n' : Type*} [NonAssocSemiring R]
     x ⬝ᵥ (((1 : Matrix m m R) ⊗ₖ A) *ᵥ y) =
       ∑ i, (fun j ↦ x (i, j)) ⬝ᵥ (A *ᵥ fun j ↦ y (i, j)) := by
   simp [dotProduct, mulVec, Fintype.sum_prod_type, Matrix.one_apply, ite_mul, Finset.sum_ite_eq]
+
+/-- Entrywise evaluation of `(1 ⊗ₖ A) *ᵥ w`: the `(i₁, i₂)` entry applies `A` to the slice
+`w (i₁, ·)`. -/
+theorem one_kronecker_mulVec_apply {R m n n' : Type*} [NonAssocSemiring R]
+    [Fintype m] [DecidableEq m] [Fintype n'] (A : Matrix n n' R)
+    (w : m × n' → R) (i : m × n) :
+    (((1 : Matrix m m R) ⊗ₖ A) *ᵥ w) i = ∑ y₂ : n', A i.snd y₂ * w (i.fst, y₂) := by
+  rw [mulVec, dotProduct, Fintype.sum_prod_type]
+  simp [kroneckerMap_apply, Matrix.one_apply]
 
 /-- A Kronecker product acts on a product vector componentwise:
 `((A ⊗ₖ B) *ᵥ (fun p ↦ x p.1 * y p.2)) (i, j) = (A *ᵥ x) i * (B *ᵥ y) j`. -/
@@ -141,6 +154,19 @@ theorem mul_dotProduct_kronecker_mulVec_mul {R l m n p : Type*} [CommSemiring R]
   simp only [dotProduct, Fintype.sum_prod_type, Finset.sum_mul_sum]
   refine Finset.sum_congr rfl fun i₁ _ ↦ Finset.sum_congr rfl fun i₂ _ ↦ ?_
   exact mul_mul_mul_comm ..
+
+end Matrix
+
+namespace Matrix
+
+/-- For general square matrices `A` and `B`, the Kronecker summands `A ⊗ I` and `I ⊗ B`
+commute. The commutativity of `R` cannot be dropped: over `R = Matrix (Fin 2) (Fin 2) ℝ` with
+`V = W = Fin 1`, `A = !![!![0, 1; 0, 0]]` and `B = !![!![0, 0; 1, 0]]`, the two products have
+single entries `!![1, 0; 0, 0]` and `!![0, 0; 0, 1]` respectively. -/
+theorem commute_kronecker_one_one_kronecker {V W R : Type*} [DecidableEq V] [DecidableEq W]
+    [Fintype V] [Fintype W] [CommSemiring R] (A : Matrix V V R) (B : Matrix W W R) :
+    Commute (A ⊗ₖ (1 : Matrix W W R)) ((1 : Matrix V V R) ⊗ₖ B) := by
+  simp only [Commute, SemiconjBy, ← mul_kronecker_mul, mul_one, one_mul]
 
 end Matrix
 

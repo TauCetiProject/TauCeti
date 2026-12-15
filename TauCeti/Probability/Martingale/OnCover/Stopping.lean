@@ -29,7 +29,9 @@ martingales on a cover by `TauCeti.MartingaleOnCover.sub`; the increments of the
 are those of `f` on `{τ ≤ i}` (`MeasureTheory.sub_stoppedProcess_succ_sub_sub_stoppedProcess`).
 In particular, `f` started at time `k` on an `ℱ k`-measurable set `A` and stopped at time `b ≥ k`,
 `1_A (f (min n b) - f (min n k))`, is a martingale on a cover
-(`TauCeti.MartingaleOnCover.indicator_sub_min`).
+(`TauCeti.MartingaleOnCover.indicator_sub_min`). On `ℤ`, a martingale on a cover with `f b ∈ L¹`,
+stopped at time `b` and shifted to start at time `a`, is a martingale for the shifted filtration
+`k ↦ ℱ (a + k)` indexed by `ℕ` (`TauCeti.MartingaleOnCover.martingale_min_add_natCast`).
 
 On a σ-finite filtration, sampling at a stopping time bounded by `j` contracts every `Lᵖ`
 seminorm, `1 ≤ p ≤ ∞`, onto that of `f j` (`TauCeti.MartingaleOnCover.eLpNorm_stoppedValue_le`).
@@ -224,6 +226,23 @@ theorem eLpNorm_stoppedProcess_sub_stoppedProcess_stoppedProcess_le
   exact hf.eLpNorm_stoppedProcess_sub_stoppedProcess_le hτ (hσ.min hτ) hij hp
 
 end SigmaFinite
+
+/-- A martingale on a cover indexed by `ℤ` with `f b ∈ L¹`, stopped at time `b` and shifted to
+start at time `a`, is a martingale for the shifted filtration `k ↦ ℱ (a + k)` indexed by `ℕ`. -/
+theorem martingale_min_add_natCast [CompleteSpace E] {ℱ : Filtration ℤ m}
+    [SigmaFiniteFiltration μ ℱ] {f : ℤ → Ω → E} (hf : MartingaleOnCover f ℱ μ) {b : ℤ}
+    (hfb : Integrable (f b) μ) (a : ℤ) :
+    Martingale (fun k : ℕ ↦ f (min (a + k) b)) (ℱ.comp (Nat.mono_cast.const_add a)) μ := by
+  have hfst : MartingaleOnCover (fun i ↦ f (min i b)) ℱ μ := by
+    have hsp : MeasureTheory.stoppedProcess f (fun _ ↦ (b : WithTop ℤ)) =
+        fun i ↦ f (min i b) := by
+      funext i ω
+      simp [MeasureTheory.stoppedProcess, ← WithTop.coe_inf]
+    exact hsp ▸ hf.stoppedProcess (isStoppingTime_const ℱ b)
+  have hint (k : ℕ) : Integrable (f (min (a + k) b)) μ :=
+    memLp_one_iff_integrable.1 <| hf.memLp_of_le (i := min (a + k) b)
+      (min_le_right _ _) le_rfl (memLp_one_iff_integrable.2 hfb)
+  exact (martingaleOnCover_iff hint).1 (hfst.comp _)
 
 end MartingaleOnCover
 

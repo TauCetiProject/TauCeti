@@ -8,12 +8,17 @@ module
 public import Mathlib.CategoryTheory.Center.Linear
 
 /-!
-# The centre of a preadditive or linear category as a commutative algebra
+# The centre of a preadditive or linear category and its scalar action
 
 Mathlib makes the centre `CatCenter C` of a preadditive category `C` a ring and records that it is
 commutative (`IsMulCommutative (CatCenter C)`). This file bundles the two into a `CommRing`
 instance. For an `R`-linear category `C`, Mathlib's ring morphism `Linear.toCatCenter R C`,
 `a ↦ (a • 𝟙 X)_X`, then makes `CatCenter C` an `R`-algebra.
+
+Conversely, every preadditive category is linear over its centre. Mathlib's `CatCenter.smul_eq`
+uses postcomposition, whereas `Linear.ofRingMorphism` uses precomposition. We use naturality to
+transport the module structure along the identity, preserving the existing action on morphisms
+definitionally.
 -/
 
 @[expose] public section
@@ -27,6 +32,15 @@ variable {C : Type u} [Category.{v} C] [Preadditive C]
 /-- The centre of a preadditive category is a commutative ring. -/
 instance instCommRing : CommRing (CatCenter C) where
   mul_comm := mul_comm'
+
+/-- The canonical linear structure over the centre, with scalar action by postcomposition. -/
+instance instLinear : Linear (CatCenter C) C where
+  homModule X Y := by
+    letI := Linear.homModuleOfRingMorphism (RingHom.id (CatCenter C)) X Y
+    exact Function.Injective.module (CatCenter C) (AddMonoidHom.id (X ⟶ Y))
+      Function.injective_id (fun z f ↦ z.naturality f)
+  smul_comp X Y Z z f g := by rw [smul_eq', smul_eq', Category.assoc]
+  comp_smul X Y Z f z g := by rw [smul_eq, smul_eq, Category.assoc]
 
 variable (R : Type w) [CommRing R] [Linear R C]
 
