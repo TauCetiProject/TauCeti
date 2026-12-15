@@ -53,8 +53,6 @@ eigenvalues of arithmetic and geometric Frobenius.
   invariant submodule and its quotient.
 * `Representation.IntertwiningMap.charpoly_apply_eq_mul_of_exact`: multiplicativity along a short
   exact sequence of representations.
-* `Subrepresentation.asAlgebraHom_quotient_mk`: `x ∈ R[G]` acts on the quotient by a
-  subrepresentation through its action on the representation.
 * `Subrepresentation.charpoly_asAlgebraHom_eq_mul_quotient` and
   `Subrepresentation.trace_asAlgebraHom_eq_add_quotient`: an element `x ∈ R[G]` acts on a
   representation with the product of the characteristic polynomials, and the sum of the traces, of
@@ -247,14 +245,6 @@ section Quotient
 
 variable {R G V : Type*} [CommRing R] [Monoid G] [AddCommGroup V] [Module R V]
   {ρ : Representation R G V} (ρ' : Subrepresentation ρ)
-
-/-- **The group-algebra action on the quotient by a subrepresentation** is induced by the action on
-the representation: `x ∈ R[G]` sends the class of `v` to the class of `x · v`. -/
-@[simp]
-theorem asAlgebraHom_quotient_mk (x : MonoidAlgebra R G) (v : V) :
-    ρ'.quotient.asAlgebraHom x (Submodule.Quotient.mk v) =
-      Submodule.Quotient.mk (ρ.asAlgebraHom x v) :=
-  ρ.asAlgebraHom_quotient_mk _ _ x v
 
 /-- **The trace on a subrepresentation and its quotient.** If a subrepresentation and its quotient
 are free and the representation is finite, the trace of the action of `x ∈ R[G]` is the sum of the
