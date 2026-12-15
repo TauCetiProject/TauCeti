@@ -137,9 +137,6 @@ namespace RightFibration
 
 variable (p : E ⟶ S) [RightFibration p]
 
-local instance hasLiftingProperty_ι₁ : HasLiftingProperty (ι₁ : K ⟶ K ⊗ Δ[1]) p :=
-  (rightAnodyneExtensions_ι₁ K).hasLiftingProperty p
-
 local instance hasLiftingProperty_ihom_horn₂₂ :
     HasLiftingProperty Λ[2, 2].ι ((ihom K).map p) :=
   (rightFibration_iff_hasLiftingProperty _).1 inferInstance (2 : Fin 3) (by decide)

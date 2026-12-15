@@ -78,6 +78,11 @@ variable {X Y : SSet.{u}}
 
 namespace RightFibration
 
+/-- A right fibration lifts homotopies with prescribed final endpoint. -/
+instance hasLiftingProperty_ι₁ {K : SSet.{u}} (p : X ⟶ Y) [RightFibration p] :
+    HasLiftingProperty (ι₁ : K ⟶ K ⊗ Δ[1]) p :=
+  (rightAnodyneExtensions_ι₁ K).hasLiftingProperty p
+
 /-- **A right fibration over a Kan complex is a Kan fibration** (HTT Lemma 2.1.3.3). -/
 theorem fibration_of_kanComplex (p : X ⟶ Y) [RightFibration p] [KanComplex Y] :
     Fibration p := by
@@ -197,7 +202,6 @@ theorem rlp_monomorphisms_iff_isWeaklyContractible_fiber (p : X ⟶ Y) [RightFib
     let y := b.app _ (stdSimplex.obj₀Equiv.symm 0)
     have hC₀ : ι₀ ≫ C.h ≫ b = const y := by rw [C.h₀_assoc, const_comp]
     -- Over the boundary, lift the contraction backwards from `a`, ending in the fibre over `y`.
-    have := (rightAnodyneExtensions_ι₁ (∂Δ[n + 1] : SSet.{u})).hasLiftingProperty p
     have sq₁ : CommSq a ι₁ p (∂Δ[n + 1].ι ▷ Δ[1] ≫ C.h ≫ b) :=
       ⟨by rw [ι₁_comp_assoc, C.h₁_assoc, Category.id_comp, sq.w]⟩
     let L₁ := sq₁.lift
