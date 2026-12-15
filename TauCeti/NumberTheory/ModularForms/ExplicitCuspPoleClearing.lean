@@ -28,16 +28,6 @@ open scoped Manifold MatrixGroups ModularForm
 
 namespace TauCeti
 
-private lemma discriminant_periodic_one :
-    Periodic (discriminant ∘ ofComplex) (1 : ℝ) :=
-  SlashInvariantFormClass.periodic_comp_ofComplex CuspForm.discriminant
-    one_mem_strictPeriods_SL
-
-private lemma discriminant_meromorphicAt_cuspFunction_one :
-    MeromorphicAt (cuspFunction (1 : ℝ) discriminant) 0 :=
-  (ModularFormClass.analyticAt_cuspFunction_zero CuspForm.discriminant one_pos
-    one_mem_strictPeriods_SL).meromorphicAt
-
 /-- An explicit pole bound `p ≤ m * w` makes `f * Δ ^ m` holomorphic at a cusp of width `w`. -/
 theorem orderTop_laurentQExpansion_mul_discriminant_pow_nonneg
     {f : ℍ → ℂ} (w p m : ℕ) (hw : 0 < w)
@@ -49,10 +39,8 @@ theorem orderTop_laurentQExpansion_mul_discriminant_pow_nonneg
       (f * discriminant ^ m)).orderTop := by
   let A := UpperHalfPlane.laurentQExpansion (w : ℝ) f
   let D := UpperHalfPlane.laurentQExpansion (w : ℝ) discriminant
-  let wp : ℕ+ := ⟨w, hw⟩
-  have hΔmer : MeromorphicAt (cuspFunction (w : ℝ) discriminant) 0 := by
-    simpa [wp] using UpperHalfPlane.meromorphicAt_cuspFunction_pnat_mul one_pos
-      discriminant_periodic_one discriminant_meromorphicAt_cuspFunction_one wp
+  have hΔmer : MeromorphicAt (cuspFunction (w : ℝ) discriminant) 0 :=
+    discriminant_meromorphicAt_cuspFunction_natCast w hw
   have hseries : UpperHalfPlane.laurentQExpansion (w : ℝ) (f * discriminant ^ m) =
       A * D ^ m := by
     dsimp [A, D]
@@ -84,13 +72,10 @@ theorem isBoundedAtImInfty_mul_discriminant_pow_of_cuspPoleBound
     IsBoundedAtImInfty (f * discriminant ^ m) := by
   have hnonneg := orderTop_laurentQExpansion_mul_discriminant_pow_nonneg
     w p m hw hfmer hpole hclear
-  let wp : ℕ+ := ⟨w, hw⟩
-  have hΔmer : MeromorphicAt (cuspFunction (w : ℝ) discriminant) 0 := by
-    simpa [wp] using UpperHalfPlane.meromorphicAt_cuspFunction_pnat_mul one_pos
-      discriminant_periodic_one discriminant_meromorphicAt_cuspFunction_one wp
-  have hΔper : Periodic (discriminant ∘ ofComplex) (w : ℝ) := by
-    convert discriminant_periodic_one.nsmul w using 1
-    norm_num [nsmul_eq_mul]
+  have hΔmer : MeromorphicAt (cuspFunction (w : ℝ) discriminant) 0 :=
+    discriminant_meromorphicAt_cuspFunction_natCast w hw
+  have hΔper : Periodic (discriminant ∘ ofComplex) (w : ℝ) :=
+    discriminant_periodic_natCast w
   have hΔpowper : Periodic (((discriminant ^ m : ℍ → ℂ) ∘ ofComplex)) (w : ℝ) := by
     intro z
     exact congrArg (· ^ m) (hΔper z)

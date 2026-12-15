@@ -198,17 +198,42 @@ open Function UpperHalfPlane Filter Topology
 open ModularForm CongruenceSubgroup
 open scoped Manifold MatrixGroups ModularForm
 
+/-- The discriminant is periodic with period one. -/
+lemma discriminant_periodic_one :
+    Periodic (discriminant ∘ ofComplex) (1 : ℝ) :=
+  SlashInvariantFormClass.periodic_comp_ofComplex CuspForm.discriminant
+    one_mem_strictPeriods_SL
+
+/-- The discriminant is analytic at the cusp of width one. -/
+lemma discriminant_analyticAt_cuspFunction_one :
+    AnalyticAt ℂ (cuspFunction (1 : ℝ) discriminant) 0 :=
+  ModularFormClass.analyticAt_cuspFunction_zero CuspForm.discriminant one_pos
+    one_mem_strictPeriods_SL
+
+/-- The discriminant is meromorphic at the cusp of width one. -/
+lemma discriminant_meromorphicAt_cuspFunction_one :
+    MeromorphicAt (cuspFunction (1 : ℝ) discriminant) 0 :=
+  discriminant_analyticAt_cuspFunction_one.meromorphicAt
+
+/-- The discriminant is meromorphic at every cusp of positive integral width. -/
+lemma discriminant_meromorphicAt_cuspFunction_natCast (w : ℕ) (hw : 0 < w) :
+    MeromorphicAt (cuspFunction (w : ℝ) discriminant) 0 := by
+  let wp : ℕ+ := ⟨w, hw⟩
+  simpa [wp] using UpperHalfPlane.meromorphicAt_cuspFunction_pnat_mul one_pos
+    discriminant_periodic_one discriminant_meromorphicAt_cuspFunction_one wp
+
+/-- Every integral multiple of one is a period of the discriminant. -/
+lemma discriminant_periodic_natCast (w : ℕ) :
+    Periodic (discriminant ∘ ofComplex) (w : ℝ) := by
+  convert discriminant_periodic_one.nsmul w using 1
+  norm_num [nsmul_eq_mul]
+
 private lemma discriminant_laurentQExpansion_pnat (w : ℕ+) :
     UpperHalfPlane.laurentQExpansion (w : ℝ) discriminant =
       LaurentSeries.expand ℂ w
         (UpperHalfPlane.laurentQExpansion (1 : ℝ) discriminant) := by
-  have hperiodic : Periodic (discriminant ∘ ofComplex) (1 : ℝ) :=
-    SlashInvariantFormClass.periodic_comp_ofComplex CuspForm.discriminant
-      one_mem_strictPeriods_SL
-  have hmeromorphic : MeromorphicAt (cuspFunction (1 : ℝ) discriminant) 0 :=
-    (ModularFormClass.analyticAt_cuspFunction_zero CuspForm.discriminant one_pos
-      one_mem_strictPeriods_SL).meromorphicAt
-  simpa using UpperHalfPlane.laurentQExpansion_pnat_mul hperiodic hmeromorphic w
+  simpa using UpperHalfPlane.laurentQExpansion_pnat_mul
+    discriminant_periodic_one discriminant_meromorphicAt_cuspFunction_one w
 
 /-- At positive integral width `w`, the discriminant has exact Laurent order `w`. -/
 theorem discriminant_laurentQExpansion_orderTop (w : ℕ) (hw : 0 < w) :
@@ -216,8 +241,7 @@ theorem discriminant_laurentQExpansion_orderTop (w : ℕ) (hw : 0 < w) :
       ((w : ℤ) : WithTop ℤ) := by
   let wp : ℕ+ := ⟨w, hw⟩
   have hΔan : AnalyticAt ℂ (cuspFunction (1 : ℝ) discriminant) 0 :=
-    ModularFormClass.analyticAt_cuspFunction_zero CuspForm.discriminant one_pos
-      one_mem_strictPeriods_SL
+    discriminant_analyticAt_cuspFunction_one
   -- `wp` packages `hw`; its real coercion is definitionally the original width.
   change (UpperHalfPlane.laurentQExpansion (wp : ℝ) discriminant).orderTop =
     (((wp : ℕ) : ℤ) : WithTop ℤ)
@@ -231,8 +255,7 @@ theorem discriminant_laurentQExpansion_coeff_width (w : ℕ) (hw : 0 < w) :
     (UpperHalfPlane.laurentQExpansion (w : ℝ) discriminant).coeff (w : ℤ) = 1 := by
   let wp : ℕ+ := ⟨w, hw⟩
   have hΔan : AnalyticAt ℂ (cuspFunction (1 : ℝ) discriminant) 0 :=
-    ModularFormClass.analyticAt_cuspFunction_zero CuspForm.discriminant one_pos
-      one_mem_strictPeriods_SL
+    discriminant_analyticAt_cuspFunction_one
   -- `expand` indexes coefficients by `wp * k`; here the original index is `wp * 1`.
   have hwidth : (w : ℝ) = (wp : ℝ) := rfl
   have hindex : (w : ℤ) = (wp : ℤ) * (1 : ℤ) := by simp [wp]
