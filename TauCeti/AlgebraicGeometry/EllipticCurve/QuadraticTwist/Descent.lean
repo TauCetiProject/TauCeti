@@ -48,8 +48,9 @@ The proof puts `A` in short form `y² = x³ + ax + b`, so that `A⁽ᵗ⁾` is i
   arbitrary extension `F → K`.
 * `WeierstrassCurve.exists_eq_mul_sq_of_descendsTo_quadraticTwistOf_of_sq_mem_range`: the coset
   bound over a quadratic extension `K = F(θ)` with `θ² ∈ F`, with the second coset `t₀ θ F K²`.
-* `WeierstrassCurve.descendsTo_quadraticTwistOf_zero_neg_baseChange_shortCurve`: the second coset
-  occurs: the twist of `y² = x³ + αx` by `√θ` descends whenever `θ² ∈ Fˣ`.
+* `WeierstrassCurve.descendsTo_quadraticTwistOf_zero_neg_baseChange_shortCurve`: the `θ`-coset
+  contains a descending twist: the twist of `y² = x³ + αx` by `√θ` descends whenever `θ² ∈ Fˣ`.
+  This is a second coset when `θ ∉ F K²`.
 
 ## References
 
@@ -195,10 +196,12 @@ theorem exists_eq_mul_sq_of_descendsTo_quadraticTwistOf_of_sq_mem_range
     hd.symm hc.symm hr_mem (by rwa [IntermediateField.mem_bot])
   exact .inr ⟨hj, q, fun hq ↦ hr (by simp [hq]), u, hu, by ring⟩
 
-/-- **The second coset occurs.** Let `y² = x³ + αx` be elliptic over `F` and let `θ ∈ K` satisfy
-`θ² = d` with `d ∈ Fˣ`. If `2 ≠ 0` in `K`, the twist of this curve by `√θ` descends to `F`: it is
-isomorphic to `y² = x³ + θ²αx = x³ + dαx`. For `F = ℚ` and `θ = √-2` the twist of `y² = x³ - x`
-by `√θ` is `y² = x³ + 2x`, although `θ` is not a rational number times a square in `ℚ(√-2)`. -/
+/-- **The `θ`-coset contains a descending twist.** Let `y² = x³ + αx` be elliptic over `F` and
+let `θ ∈ K` satisfy `θ² = d` with `d ∈ Fˣ`. If `2 ≠ 0` in `K`, the twist of this curve by `√θ`
+descends to `F`: it is isomorphic to `y² = x³ + θ²αx = x³ + dαx`. The coset `θ F K²` is a second
+coset only when `θ ∉ F K²`. This holds for `F = ℚ` and `θ = √-2`, where the twist of
+`y² = x³ - x` by `√θ` is `y² = x³ + 2x`, although `θ` is not a rational number times a square in
+`ℚ(√-2)`. -/
 theorem descendsTo_quadraticTwistOf_zero_neg_baseChange_shortCurve (h2 : (2 : K) ≠ 0) {α : F}
     [(shortCurve α 0).IsElliptic] {θ : K} {d : F} (hd : d ≠ 0) (hθ : θ ^ 2 = algebraMap F K d) :
     (((shortCurve α 0).baseChange K).quadraticTwistOf 0 (-θ)).DescendsTo F := by
