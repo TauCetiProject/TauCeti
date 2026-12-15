@@ -45,72 +45,57 @@ variable {V : Type*} {G : SimpleGraph V} {α : Type*}
 /-! ### The Kempe graph of two colours -/
 
 /-- The Kempe graph of the colours `a` and `b`: the spanning subgraph of the edges of `G`
-coloured `a` or `b`. -/
-def kempeGraph (c : G.EdgeColoring α) (a b : α) : SimpleGraph V where
-  Adj v w := ∃ e : G.edgeSet, (e : Sym2 V) = s(v, w) ∧ (c e = a ∨ c e = b)
-  symm.symm := by
-    rintro v w ⟨e, he, hc⟩
-    exact ⟨e, he.trans Sym2.eq_swap, hc⟩
-  loopless := ⟨fun v ⟨e, he, _⟩ ↦ G.irrefl (G.mem_edgeSet.mp (he ▸ e.property))⟩
+coloured `a` or `b`, the union of their colour classes. -/
+def kempeGraph (c : G.EdgeColoring α) (a b : α) : SimpleGraph V :=
+  (c.colorClassSubgraph a ⊔ c.colorClassSubgraph b).spanningCoe
 
 /-- Adjacency in the Kempe graph of `a` and `b`: an edge of `G` coloured `a` or `b`. -/
 @[simp]
 theorem kempeGraph_adj {c : G.EdgeColoring α} {a b : α} {v w : V} :
-    (kempeGraph c a b).Adj v w ↔ ∃ e : G.edgeSet, (e : Sym2 V) = s(v, w) ∧ (c e = a ∨ c e = b) :=
-  Iff.rfl
+    (kempeGraph c a b).Adj v w ↔ ∃ h : G.Adj v w, c ⟨s(v, w), h⟩ = a ∨ c ⟨s(v, w), h⟩ = b := by
+  simp [kempeGraph, exists_or]
 
 /-- An edge of the Kempe graph of `a` and `b` is an edge of `G` coloured `a` or `b`. -/
 @[simp]
 theorem mem_edgeSet_kempeGraph {c : G.EdgeColoring α} {a b : α} {e : Sym2 V} :
     e ∈ (kempeGraph c a b).edgeSet ↔ ∃ h : e ∈ G.edgeSet, c ⟨e, h⟩ = a ∨ c ⟨e, h⟩ = b := by
-  induction e using Sym2.ind with
-  | _ v w =>
-    rw [mem_edgeSet, kempeGraph_adj]
-    constructor
-    · rintro ⟨⟨e, he⟩, h, hc⟩
-      obtain rfl : e = s(v, w) := h
-      exact ⟨he, hc⟩
-    · rintro ⟨he, hc⟩
-      exact ⟨⟨_, he⟩, rfl, hc⟩
+  simp [kempeGraph, Subgraph.edgeSet_spanningCoe, exists_or]
 
-theorem kempeGraph_le (c : G.EdgeColoring α) (a b : α) : kempeGraph c a b ≤ G := by
-  rintro v w ⟨e, he, -⟩
-  exact G.mem_edgeSet.mp (he ▸ e.property)
+/-- The Kempe graph is a subgraph of `G`. -/
+theorem kempeGraph_le (c : G.EdgeColoring α) (a b : α) : kempeGraph c a b ≤ G :=
+  Subgraph.spanningCoe_le _
+
+/-- The neighbours of `v` in the Kempe graph of `a` and `b` are its neighbours in the colour
+classes of `a` and `b`. -/
+theorem neighborSet_kempeGraph (c : G.EdgeColoring α) (a b : α) (v : V) :
+    (kempeGraph c a b).neighborSet v =
+      (c.colorClassSubgraph a).neighborSet v ∪ (c.colorClassSubgraph b).neighborSet v := by
+  rw [kempeGraph, Subgraph.neighborSet_spanningCoe, Subgraph.neighborSet_sup]
 
 /-- Each vertex has at most two neighbours in a Kempe graph. -/
 theorem encard_neighborSet_kempeGraph_le_two (c : G.EdgeColoring α) (a b : α) (v : V) :
     ((kempeGraph c a b).neighborSet v).encard ≤ 2 := by
-  have hA := subsingleton_setOf_color c v a
-  have hB := subsingleton_setOf_color c v b
-  have hsub : (kempeGraph c a b).neighborSet v ⊆
-      {w | ∃ e : G.edgeSet, (e : Sym2 V) = s(v, w) ∧ c e = a} ∪
-        {w | ∃ e : G.edgeSet, (e : Sym2 V) = s(v, w) ∧ c e = b} := by
-    rintro w ⟨e, he, hc | hc⟩
-    exacts [Or.inl ⟨e, he, hc⟩, Or.inr ⟨e, he, hc⟩]
-  calc ((kempeGraph c a b).neighborSet v).encard
-      ≤ _ := Set.encard_le_encard hsub
-    _ ≤ _ := Set.encard_union_le _ _
-    _ ≤ 1 + 1 :=
-      add_le_add (Set.encard_le_one_iff_subsingleton.2 hA) (Set.encard_le_one_iff_subsingleton.2 hB)
-    _ = 2 := one_add_one_eq_two
+  rw [neighborSet_kempeGraph, ← one_add_one_eq_two]
+  exact (Set.encard_union_le _ _).trans (add_le_add
+    (Set.encard_le_one_iff_subsingleton.2 (subsingleton_neighborSet_colorClassSubgraph c v a))
+    (Set.encard_le_one_iff_subsingleton.2 (subsingleton_neighborSet_colorClassSubgraph c v b)))
 
 /-- A vertex missing one of the two colours has at most one neighbour in their Kempe graph. -/
 theorem encard_neighborSet_kempeGraph_le_one (c : G.EdgeColoring α) {a b : α} {v : V}
     (h : a ∈ missingColors c v ∨ b ∈ missingColors c v) :
     ((kempeGraph c a b).neighborSet v).encard ≤ 1 := by
   obtain ⟨d, hsub⟩ : ∃ d, (kempeGraph c a b).neighborSet v ⊆
-      {w | ∃ e : G.edgeSet, (e : Sym2 V) = s(v, w) ∧ c e = d} := by
+      (c.colorClassSubgraph d).neighborSet v := by
+    rw [neighborSet_kempeGraph]
     rcases h with h | h
-    · refine ⟨b, ?_⟩
-      rintro w ⟨e, he, hc | hc⟩
-      · exact absurd hc (mem_missingColors.1 h e (he ▸ Sym2.mem_mk_left v w))
-      · exact ⟨e, he, hc⟩
-    · refine ⟨a, ?_⟩
-      rintro w ⟨e, he, hc | hc⟩
-      · exact ⟨e, he, hc⟩
-      · exact absurd hc (mem_missingColors.1 h e (he ▸ Sym2.mem_mk_left v w))
-  have hD := subsingleton_setOf_color c v d
-  exact (Set.encard_le_encard hsub).trans (Set.encard_le_one_iff_subsingleton.2 hD)
+    · refine ⟨b, Set.union_subset (fun w hw ↦ ?_) subset_rfl⟩
+      obtain ⟨hvw, hc⟩ := (colorClassSubgraph_adj c a).1 hw
+      exact absurd hc (mem_missingColors.1 h ⟨_, hvw⟩ (Sym2.mem_mk_left v w))
+    · refine ⟨a, Set.union_subset subset_rfl (fun w hw ↦ ?_)⟩
+      obtain ⟨hvw, hc⟩ := (colorClassSubgraph_adj c b).1 hw
+      exact absurd hc (mem_missingColors.1 h ⟨_, hvw⟩ (Sym2.mem_mk_left v w))
+  exact (Set.encard_le_encard hsub).trans
+    (Set.encard_le_one_iff_subsingleton.2 (subsingleton_neighborSet_colorClassSubgraph c v d))
 
 /-! ### The Kempe swap -/
 
@@ -132,7 +117,9 @@ theorem reachable_of_mem_kempeEdges {c : G.EdgeColoring α} {a b : α} {v : V} {
   obtain ⟨hc, x, hx, hreach⟩ := h
   by_cases hxy : x = y
   · exact hxy ▸ hreach
-  · exact hreach.trans (Adj.reachable ⟨e, (Sym2.mem_and_mem_iff hxy).1 ⟨hx, hy⟩, hc⟩)
+  · obtain ⟨e, he⟩ := e
+    obtain rfl := (Sym2.mem_and_mem_iff hxy).1 ⟨hx, hy⟩
+    exact hreach.trans (Adj.reachable (kempeGraph_adj.2 ⟨he, hc⟩))
 
 /-- The colour of an edge after the Kempe swap of `a` and `b` at `v`. -/
 private noncomputable def kempeSwapColor [DecidableEq α] (c : G.EdgeColoring α) (a b : α) (v : V)

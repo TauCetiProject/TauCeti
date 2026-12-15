@@ -23,7 +23,7 @@ Daniel Raggi, to the `SimpleGraph.EdgeColoring` API of this library.
 
 ## Main declarations
 
-* `SimpleGraph.EdgeColoring.edgeOfNe`: an edge of `G` other than `f`, as an edge of `G` minus `f`.
+* `SimpleGraph.edgeOfNe`: an edge of `G` other than `f`, as an edge of `G` minus `f`.
 * `SimpleGraph.EdgeColoring.extendOfMissing`: a colouring of `G` minus an edge extends to `G` when
   one colour is missing at both ends of that edge, agreeing with it on the other edges
   (`extendOfMissing_apply_of_ne`) and giving the edge that colour (`extendOfMissing_apply_self`).
@@ -37,11 +37,7 @@ public section
 
 namespace SimpleGraph
 
-namespace EdgeColoring
-
 variable {V : Type*} {G : SimpleGraph V} {α : Type*}
-
-/-! ### Colouring one more edge -/
 
 /-- An edge `e` of `G` other than `f`, as an edge of `G` minus `f`. -/
 def edgeOfNe {f : Sym2 V} (e : G.edgeSet) (h : (e : Sym2 V) ≠ f) :
@@ -50,10 +46,15 @@ def edgeOfNe {f : Sym2 V} (e : G.edgeSet) (h : (e : Sym2 V) ≠ f) :
     rw [edgeSet_deleteEdges]
     exact ⟨e.property, h⟩⟩
 
+/-- `edgeOfNe e h` is the edge `e`. -/
 @[simp]
 theorem coe_edgeOfNe {f : Sym2 V} (e : G.edgeSet) (h : (e : Sym2 V) ≠ f) :
     (edgeOfNe e h : Sym2 V) = e :=
   (rfl)
+
+namespace EdgeColoring
+
+/-! ### Colouring one more edge -/
 
 /-- The colour function of `extendOfMissing`: `d` on `s(u, v)` and `c` on every other edge. -/
 private noncomputable def extendColor {u v : V} (c : (G.deleteEdges {s(u, v)}).EdgeColoring α)

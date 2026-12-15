@@ -22,7 +22,8 @@ Snir Broshi.
 It also records the colours present and missing at a vertex in an edge-colouring
 (`EdgeColoring.incidentColors`, `EdgeColoring.missingColors`): with more colours than the degree
 of `v`, some colour is missing at `v` (`EdgeColoring.missingColors_nonempty_of_degree_lt`), and at
-most one edge at `v` has a given colour (`EdgeColoring.subsingleton_setOf_color`). This part is
+most one edge at `v` has a given colour
+(`EdgeColoring.subsingleton_neighborSet_colorClassSubgraph`). This part is
 adapted from the Vizing's-theorem stack of Mathlib pull requests
 [#43128](https://github.com/leanprover-community/mathlib4/pull/43128) and
 [#43130](https://github.com/leanprover-community/mathlib4/pull/43130) by Yiyang He and
@@ -130,6 +131,7 @@ theorem ofLE_apply (h : G ≤ H) (c : H.EdgeColoring C) (e : G.edgeSet) :
 def incidentColors (c : G.EdgeColoring C) (v : V) : Set C :=
   {a | ∃ e : G.edgeSet, v ∈ (e : Sym2 V) ∧ c e = a}
 
+/-- A colour occurs at `v` when some edge at `v` has it. -/
 theorem mem_incidentColors {c : G.EdgeColoring C} {v : V} {a : C} :
     a ∈ incidentColors c v ↔ ∃ e : G.edgeSet, v ∈ (e : Sym2 V) ∧ c e = a :=
   Iff.rfl
@@ -138,26 +140,28 @@ theorem mem_incidentColors {c : G.EdgeColoring C} {v : V} {a : C} :
 def missingColors (c : G.EdgeColoring C) (v : V) : Set C :=
   (incidentColors c v)ᶜ
 
+/-- A colour is missing at `v` when no edge at `v` has it. -/
 theorem mem_missingColors {c : G.EdgeColoring C} {v : V} {a : C} :
     a ∈ missingColors c v ↔ ∀ e : G.edgeSet, v ∈ (e : Sym2 V) → c e ≠ a := by
   simp only [missingColors, incidentColors, Set.mem_compl_iff, Set.mem_ofPred_eq, not_exists,
     not_and, ne_eq]
 
-/-- At most `G.degree v` colours occur at `v`. -/
-theorem ncard_incidentColors_le_degree (c : G.EdgeColoring C) (v : V)
-    [Fintype (G.neighborSet v)] : (incidentColors c v).ncard ≤ G.degree v := by
-  classical
-  have h : incidentColors c v =
-      Set.range fun e : G.incidenceSet v ↦ c ⟨e, G.incidenceSet_subset v e.property⟩ := by
-    ext a
-    constructor
-    · rintro ⟨e, hv, rfl⟩
-      exact ⟨⟨e, e.property, hv⟩, rfl⟩
-    · rintro ⟨⟨e, he, hv⟩, rfl⟩
-      exact ⟨⟨e, he⟩, hv, rfl⟩
-  rw [h, ← Set.image_univ]
-  refine (Set.ncard_image_le Set.finite_univ).trans ?_
-  rw [Set.ncard_univ, Nat.card_eq_fintype_card, card_incidenceSet_eq_degree]
+/-- The colours at `v` are the colours of the edges `s(v, w)` for the neighbours `w` of `v`. -/
+theorem incidentColors_eq_range (c : G.EdgeColoring C) (v : V) :
+    incidentColors c v = Set.range fun w : G.neighborSet v ↦ c ⟨s(v, w), w.property⟩ := by
+  ext a
+  constructor
+  · rintro ⟨⟨e, he⟩, hv, rfl⟩
+    obtain ⟨w, rfl⟩ := Sym2.mem_iff_exists.1 hv
+    exact ⟨⟨w, he⟩, rfl⟩
+  · rintro ⟨⟨w, hw⟩, rfl⟩
+    exact ⟨⟨s(v, w), hw⟩, Sym2.mem_mk_left v w, rfl⟩
+
+/-- Exactly `G.degree v` colours occur at `v`. -/
+theorem ncard_incidentColors_eq_degree (c : G.EdgeColoring C) (v : V)
+    [Fintype (G.neighborSet v)] : (incidentColors c v).ncard = G.degree v := by
+  rw [incidentColors_eq_range, Set.ncard_range_of_injective (c.injective_neighborSet v),
+    Nat.card_eq_fintype_card, card_neighborSet_eq_degree]
 
 /-- With more colours than the degree of `v`, some colour is missing at `v`. -/
 theorem missingColors_nonempty_of_degree_lt [Fintype C] (c : G.EdgeColoring C) (v : V)
@@ -165,22 +169,16 @@ theorem missingColors_nonempty_of_degree_lt [Fintype C] (c : G.EdgeColoring C) (
     (missingColors c v).Nonempty := by
   rw [missingColors, Set.nonempty_compl]
   intro huniv
-  have hle := ncard_incidentColors_le_degree c v
-  rw [huniv, Set.ncard_univ, Nat.card_eq_fintype_card] at hle
+  have heq := ncard_incidentColors_eq_degree c v
+  rw [huniv, Set.ncard_univ, Nat.card_eq_fintype_card] at heq
   omega
 
-/-- At most one edge at `v` has a given colour, so at most one neighbour is joined to `v` by it. -/
-theorem subsingleton_setOf_color (c : G.EdgeColoring C) (v : V) (a : C) :
-    {w : V | ∃ e : G.edgeSet, (e : Sym2 V) = s(v, w) ∧ c e = a}.Subsingleton := by
-  rintro w₁ ⟨e₁, he₁, hc₁⟩ w₂ ⟨e₂, he₂, hc₂⟩
-  have he : e₁ = e₂ := by
-    by_contra hne
-    refine c.ne_of_mem hne (x := v) ?_ ?_ (hc₁.trans hc₂.symm)
-    · rw [he₁]
-      exact Sym2.mem_mk_left v w₁
-    · rw [he₂]
-      exact Sym2.mem_mk_left v w₂
-  exact Sym2.congr_right.1 (he₁.symm.trans ((congrArg Subtype.val he).trans he₂))
+/-- At most one edge at `v` has a given colour: `v` has at most one neighbour in each colour
+class. -/
+theorem subsingleton_neighborSet_colorClassSubgraph (c : G.EdgeColoring C) (v : V) (a : C) :
+    ((c.colorClassSubgraph a).neighborSet v).Subsingleton :=
+  fun w₁ ⟨h₁, hc₁⟩ w₂ ⟨h₂, hc₂⟩ ↦ congrArg Subtype.val
+    (c.injective_neighborSet v (a₁ := ⟨w₁, h₁⟩) (a₂ := ⟨w₂, h₂⟩) (hc₁.trans hc₂.symm))
 
 /-! ### Missing colours on another colouring -/
 
