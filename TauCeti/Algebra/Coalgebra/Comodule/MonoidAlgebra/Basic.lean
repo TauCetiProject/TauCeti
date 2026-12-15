@@ -314,7 +314,8 @@ theorem eq_of_forall_rTensor_weightProj_eq {N : Type*} [AddCommMonoid N] [Module
     Function.LeftInverse.injective (g := (totalSum R G V).rTensor N) fun z ↦ by
       rw [← LinearMap.rTensor_comp_apply, hsum, LinearMap.rTensor_id, LinearMap.id_apply]
   -- The components of the decomposition of a tensor are its images under the projections.
-  have hcomp (g : G) : Finsupp.lapply g ∘ₗ weightDecomposition R G V = weightProj R G V g :=
+  have hcomp (g : G) :
+      FunLike.evalLinearMap R (G →₀ V) g ∘ₗ weightDecomposition R G V = weightProj R G V g :=
     LinearMap.ext fun v ↦ weightDecomposition_apply v g
   refine hinj ((TensorProduct.finsuppLeft R R V N G).injective (Finsupp.ext fun g ↦ ?_))
   rw [TensorProduct.finsuppLeft_apply, TensorProduct.finsuppLeft_apply,
