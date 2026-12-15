@@ -16,9 +16,9 @@ public import TauCeti.MeasureTheory.Group.DecayMajorant
 Let `G` be the unitary group of the split form of `diag(1_κ, -N)` with `ϱ` hyperbolic planes,
 `S` its Bessel subgroup, `U` its unipotent Bessel group, `n = ϱ + 1` the size of the frame
 and `r = #(BesselIndex ϱ κ)` the size of the matrices. Write `ℓ` for the right coset length
-`(besselS ϱ (middleGram N)).rightCosetLength` and `ℓ_b` for the scaled length
-`(besselS ϱ (middleGram N)).scaledRightCosetLength n` (`Subgroup.rightCosetLength`,
-`Subgroup.scaledRightCosetLength`).
+`(besselS ϱ (middleGram N)).rightCosetLength` and `ℓ_b = max 1 (ℓ / b ^ (6 n))` for the scaled
+length `(besselS ϱ (middleGram N)).scaledRightCosetLength (b ^ (6 * n))`
+(`Subgroup.rightCosetLength`, `Subgroup.scaledRightCosetLength`).
 
 A **cut pair** of type `π` with parameters `(b, f)` for a measure `μq` (standing for the measure
 of `U \ G`) is a pair of Bessel functions of type `π`, the full function `W` and its cut `Wc`
@@ -63,8 +63,8 @@ variable {ϱ : ℕ} {κ : Type*} [Fintype κ] [DecidableEq κ] {N : ℂ}
 
 private theorem one_le_weight (y : unitaryGroupOf (splitGram ϱ (middleGram (κ := κ) N))) (b : ℝ)
     (m : ℕ) : 1 ≤ ENNReal.ofReal
-      ((besselS ϱ (middleGram (κ := κ) N)).scaledRightCosetLength (ϱ + 1) y b ^ m) :=
-  ENNReal.one_le_ofReal.mpr (one_le_pow₀ (Subgroup.one_le_scaledRightCosetLength _ _ y b))
+      ((besselS ϱ (middleGram (κ := κ) N)).scaledRightCosetLength (b ^ (6 * (ϱ + 1))) y ^ m) :=
+  ENNReal.one_le_ofReal.mpr (one_le_pow₀ (Subgroup.one_le_scaledRightCosetLength _ _ y))
 
 variable [MeasurableSpace (unitaryGroupOf (splitGram ϱ (middleGram (κ := κ) N)))]
   {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
@@ -96,11 +96,12 @@ structure IsCutPair (μq : Measure (unitaryGroupOf (splitGram ϱ (middleGram (κ
   /-- The cut agrees with the full function where the length is at most `b ^ (6 n + 2) / 2`. -/
   apply_cut_eq (y : unitaryGroupOf (splitGram ϱ (middleGram (κ := κ) N))) :
     (besselS ϱ (middleGram (κ := κ) N)).rightCosetLength y ≤ b ^ (6 * (ϱ + 1) + 2) / 2 → Wc y = W y
-  /-- The two functions have a common decay majorant for the weight `ℓ_b ^ (3 r³ f)`. -/
+  /-- The two functions have a common decay majorant for the weight `ℓ_b ^ (3 r³ f)`, where
+  `ℓ_b` is the right coset length at scale `b ^ (6 n)`, clipped below at `1`. -/
   exists_isDecayMajorant : ∃ (A : unitaryGroupOf (splitGram ϱ (middleGram (κ := κ) N)) → ℝ≥0∞)
     (a : ℝ≥0∞), IsDecayMajorant (besselS ϱ (middleGram N)).subtype μq
       (fun y ↦ ENNReal.ofReal
-        ((besselS ϱ (middleGram (κ := κ) N)).scaledRightCosetLength (ϱ + 1) y b ^
+        ((besselS ϱ (middleGram (κ := κ) N)).scaledRightCosetLength (b ^ (6 * (ϱ + 1))) y ^
           (3 * Fintype.card (BesselIndex ϱ κ) ^ 3 * f)))
       (ENNReal.ofReal (b ^ (400 * Fintype.card (BesselIndex ϱ κ) ^ 2)) * Module.finrank ℂ E)
       ![W, Wc] A a
@@ -114,8 +115,9 @@ variable {μq : Measure (unitaryGroupOf (splitGram ϱ (middleGram (κ := κ) N))
 /-- **The weighted `L²` bound.** The full function and the cut, weighted by `ℓ_b ^ (3 r³ f)`,
 have squared `L²` norm at most `b ^ (400 r²) · dim E`. -/
 theorem lintegral_sq_weighted_le (h : IsCutPair ϱ N μq π b f W Wc) (t : Fin 2) :
-    ∫⁻ y, (ENNReal.ofReal ((besselS ϱ (middleGram (κ := κ) N)).scaledRightCosetLength (ϱ + 1) y b ^
-        (3 * Fintype.card (BesselIndex ϱ κ) ^ 3 * f)) *
+    ∫⁻ y, (ENNReal.ofReal
+        ((besselS ϱ (middleGram (κ := κ) N)).scaledRightCosetLength (b ^ (6 * (ϱ + 1))) y ^
+          (3 * Fintype.card (BesselIndex ϱ κ) ^ 3 * f)) *
       ‖![W, Wc] t y‖ₑ) ^ 2 ∂μq ≤
       ENNReal.ofReal (b ^ (400 * Fintype.card (BesselIndex ϱ κ) ^ 2)) * Module.finrank ℂ E := by
   obtain ⟨A, a, hA⟩ := h.exists_isDecayMajorant
@@ -150,7 +152,7 @@ theorem mono (h : IsCutPair ϱ N μq π b f W Wc) (hb : 1 ≤ b) {f' : ℕ} (hf 
   exists_isDecayMajorant := by
     obtain ⟨A, a, hA⟩ := h.exists_isDecayMajorant
     exact ⟨A, a, hA.mono_weight fun y ↦ ENNReal.ofReal_le_ofReal
-      (pow_le_pow_right₀ (Subgroup.one_le_scaledRightCosetLength _ _ y b) (by gcongr))⟩
+      (pow_le_pow_right₀ (Subgroup.one_le_scaledRightCosetLength _ _ y) (by gcongr))⟩
 
 end IsCutPair
 

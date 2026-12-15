@@ -21,15 +21,54 @@ representative. The scaled length is used to measure decay on the Bessel quotien
 The lengths follow `New.besselLength` and `New.scaledBesselLength` in `grh-lean`
 (revision `72fead1`, `src/New/Spanning/Bessel/Basic.lean`).
 
-The right coset length `Subgroup.rightCosetLength` adds `1` to the coset norm, and
-`Subgroup.scaledRightCosetLength` rescales it by `b ^ (6 m)` for a frame of size `m` and clips
-it below at `1`; for a Bessel subgroup `H` these measure the decay of cut pairs.
+The right coset length `Subgroup.rightCosetLength` adds `1` to the coset norm of any subgroup `H`,
+and `Subgroup.scaledRightCosetLength` divides it by a scale and clips it below at `1`. The Bessel
+lengths are the case `H = gradedBesselGroup X s 1`, with scale `b ^ (6 * ((s + 1) / 2))`; for the
+Bessel subgroup of the split form these lengths measure the decay of cut pairs.
 -/
 
 public section
 
 open Matrix
 open scoped Matrix.Norms.L2Operator
+
+namespace Subgroup
+
+variable {𝕜 n : Type*} [RCLike 𝕜] [Fintype n] [DecidableEq n] {J : Matrix n n 𝕜}
+  (H : Subgroup (unitaryGroupOf J))
+
+/-- The right coset length of `g`: `1` plus the least operator norm in the right coset `H g`. -/
+noncomputable def rightCosetLength (g : unitaryGroupOf J) : ℝ :=
+  H.rightCosetOpNorm g + 1
+
+/-- Read the right coset length as a translated coset norm. -/
+theorem rightCosetLength_def (g : unitaryGroupOf J) :
+    H.rightCosetLength g = H.rightCosetOpNorm g + 1 := (rfl)
+
+/-- The right coset length does not change under left translation by the subgroup. -/
+@[simp] theorem rightCosetLength_mul_left (g : unitaryGroupOf J) (h : H) :
+    H.rightCosetLength (h.val * g) = H.rightCosetLength g := by
+  simp [rightCosetLength_def]
+
+/-- The right coset length divided by the scale `s` and clipped below at `1`. -/
+noncomputable def scaledRightCosetLength (s : ℝ) (g : unitaryGroupOf J) : ℝ :=
+  max 1 (H.rightCosetLength g / s)
+
+/-- The scaled length is the rescaled right coset length clipped below at `1`. -/
+theorem scaledRightCosetLength_def (s : ℝ) (g : unitaryGroupOf J) :
+    H.scaledRightCosetLength s g = max 1 (H.rightCosetLength g / s) := (rfl)
+
+/-- The scaled right coset length does not change under left translation by the subgroup. -/
+@[simp] theorem scaledRightCosetLength_mul_left (s : ℝ) (g : unitaryGroupOf J) (h : H) :
+    H.scaledRightCosetLength s (h.val * g) = H.scaledRightCosetLength s g := by
+  simp [scaledRightCosetLength_def]
+
+/-- The scaled right coset length is at least one. -/
+theorem one_le_scaledRightCosetLength (s : ℝ) (g : unitaryGroupOf J) :
+    1 ≤ H.scaledRightCosetLength s g :=
+  le_max_left _ _
+
+end Subgroup
 
 namespace TauCeti
 
@@ -42,6 +81,10 @@ noncomputable def besselLength (y : unitaryGroupOf (gradedGram X s (1 : 𝕜))) 
 /-- Read the Bessel length as a translated coset norm. -/
 theorem besselLength_def (y : unitaryGroupOf (gradedGram X s (1 : 𝕜))) :
     besselLength y = (gradedBesselGroup X s (1 : 𝕜)).rightCosetOpNorm y + 1 := (rfl)
+
+/-- The Bessel length is the right coset length of the graded Bessel subgroup. -/
+theorem besselLength_eq_rightCosetLength (y : unitaryGroupOf (gradedGram X s (1 : 𝕜))) :
+    besselLength y = (gradedBesselGroup X s (1 : 𝕜)).rightCosetLength y := (rfl)
 
 /-- Bessel length does not change under left translation by the Bessel subgroup. -/
 @[simp] theorem besselLength_mul_left (y : unitaryGroupOf (gradedGram X s (1 : 𝕜)))
@@ -91,6 +134,13 @@ noncomputable def scaledBesselLength (y : unitaryGroupOf (gradedGram X s (1 : �
 theorem scaledBesselLength_def (y : unitaryGroupOf (gradedGram X s (1 : 𝕜))) (b : ℝ) :
     scaledBesselLength y b = max 1 (besselLength y / b ^ (6 * ((s + 1) / 2))) := (rfl)
 
+/-- The scaled Bessel length is the scaled right coset length of the graded Bessel subgroup, at
+the scale `b ^ (6 * ((s + 1) / 2))`. -/
+theorem scaledBesselLength_eq_scaledRightCosetLength
+    (y : unitaryGroupOf (gradedGram X s (1 : 𝕜))) (b : ℝ) :
+    scaledBesselLength y b =
+      (gradedBesselGroup X s (1 : 𝕜)).scaledRightCosetLength (b ^ (6 * ((s + 1) / 2))) y := (rfl)
+
 /-- The scaled Bessel length is continuous in the group variable at every fixed scale. -/
 theorem continuous_scaledBesselLength (b : ℝ) :
     Continuous fun y : unitaryGroupOf (gradedGram X s (1 : 𝕜)) ↦ scaledBesselLength y b := by
@@ -123,32 +173,3 @@ theorem le_scaledBesselLength_of_le_besselLength {b : ℝ} (hb : 2 ≤ b)
   exact ((le_div_iff₀ (pow_pos hb0 _)).mpr (hpow.trans hy)).trans (le_max_right _ _)
 
 end TauCeti
-
-namespace Subgroup
-
-variable {𝕜 n : Type*} [RCLike 𝕜] [Fintype n] [DecidableEq n] {J : Matrix n n 𝕜}
-  (H : Subgroup (unitaryGroupOf J))
-
-/-- The right coset length of `g`: `1` plus the least operator norm in the right coset `H g`. -/
-noncomputable def rightCosetLength (g : unitaryGroupOf J) : ℝ :=
-  H.rightCosetOpNorm g + 1
-
-/-- Read the right coset length as a translated coset norm. -/
-theorem rightCosetLength_def (g : unitaryGroupOf J) :
-    H.rightCosetLength g = H.rightCosetOpNorm g + 1 := (rfl)
-
-/-- The right coset length divided by `b ^ (6 m)` and clipped below at `1`, for a frame of
-size `m`. -/
-noncomputable def scaledRightCosetLength (m : ℕ) (g : unitaryGroupOf J) (b : ℝ) : ℝ :=
-  max 1 (H.rightCosetLength g / b ^ (6 * m))
-
-/-- The scaled length is the rescaled right coset length clipped below at `1`. -/
-theorem scaledRightCosetLength_def (m : ℕ) (g : unitaryGroupOf J) (b : ℝ) :
-    H.scaledRightCosetLength m g b = max 1 (H.rightCosetLength g / b ^ (6 * m)) := (rfl)
-
-/-- The scaled right coset length is at least one. -/
-theorem one_le_scaledRightCosetLength (m : ℕ) (g : unitaryGroupOf J) (b : ℝ) :
-    1 ≤ H.scaledRightCosetLength m g b :=
-  le_max_left _ _
-
-end Subgroup
