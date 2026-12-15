@@ -15,7 +15,7 @@ import TauCeti.Algebra.MvPolynomial.BooleanCube
 import TauCeti.Data.Nat.Choose.Lucas
 import TauCeti.Data.Nat.Pow
 import TauCeti.RingTheory.MvPolynomial.Symmetric.Elementary
-import TauCeti.RingTheory.MvPolynomial.Symmetric.LeadingTerm
+import TauCeti.RingTheory.MvPolynomial.Symmetric.Homogeneous
 
 /-!
 # Regular subgraphs of multigraphs
