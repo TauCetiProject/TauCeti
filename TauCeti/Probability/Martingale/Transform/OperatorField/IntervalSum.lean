@@ -345,6 +345,7 @@ theorem ae_exists_tendsto_sum_Ioc_of_approx [CompleteSpace Y] (hf : MartingaleOn
   filter_upwards [hgood, ae_all_iff.2 fun n ↦ hgconv (i n)] with ω hω hconv
   -- The interval sums at `ω` of a process `h`.
   let S (h : ℤ → Ω → E) (t : ℤ × ℤ) : Y := ∑ k ∈ Ioc t.1 t.2, v k ω (h k ω - h (k - 1) ω)
+  -- The goal is the interval-sum statement for `f`; restate it through `S` by unfolding the `let`.
   change ∃ y, Tendsto (S f) (atBot ×ˢ atTop) (𝓝 y)
   refine cauchy_map_iff_exists_tendsto.1 (Metric.cauchy_iff.2 ⟨inferInstance, fun ε hε ↦ ?_⟩)
   obtain ⟨n, hn⟩ := exists_nat_one_div_lt (div_pos hε three_pos)
