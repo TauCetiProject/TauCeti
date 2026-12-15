@@ -46,7 +46,9 @@ theorem RadBound.latticeHatExtension (h : RadBound p (range a) C) (hp : 1 ≤ p)
   rintro _ ⟨ξ, rfl⟩ x
   have heq : TauCeti.latticeHatExtension a ξ x =
       TauCeti.latticeHatExtension (fun n ↦ a n x) ξ := by
-    exact ((ContinuousLinearMap.apply ℂ Y x).restrictScalars ℝ).map_latticeHatExtension a ξ
+    simpa only [ContinuousLinearMap.coe_coe, ContinuousLinearMap.coe_restrictScalars',
+      ContinuousLinearMap.apply_apply] using
+      ((ContinuousLinearMap.apply ℂ Y x).restrictScalars ℝ).toLinearMap.map_latticeHatExtension a ξ
   rw [heq]
   apply convexHull_min ?_ ((absConvex_convexClosedHull (𝕜 := ℂ)).2.lift ℝ)
     (latticeHatExtension_mem_convexHull (fun n ↦ a n x) ξ)

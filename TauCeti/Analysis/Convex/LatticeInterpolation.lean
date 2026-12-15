@@ -56,7 +56,8 @@ theorem continuous_latticeHatWeight (n : ι → ℤ) : Continuous (latticeHatWei
   unfold latticeHatWeight
   fun_prop
 
-/-- A weight is nonzero precisely in the open unit cube about its lattice point. -/
+/-- A weight is nonzero precisely in the open cube of half-width one centered at its
+lattice point. -/
 @[simp]
 theorem latticeHatWeight_ne_zero_iff (n : ι → ℤ) (x : ι → ℝ) :
     latticeHatWeight n x ≠ 0 ↔ ∀ i, |x i - n i| < 1 := by
@@ -121,7 +122,7 @@ theorem finsum_latticeHatWeight (x : ι → ℝ) : ∑ᶠ n, latticeHatWeight n 
     intro n hn
     simp only [s, Finset.mem_coe, Fintype.mem_piFinset, Finset.mem_insert, Finset.mem_singleton]
     exact fun i ↦ hat_support_unitInterval
-      ⟨Int.floor_le _, (Int.lt_floor_add_one _).le⟩
+      (Set.Ico_subset_Icc_self (Int.floor_eq_iff.mp rfl))
       ((latticeHatWeight_ne_zero_iff n x).mp hn i)
   rw [finsum_eq_sum_of_support_subset _ hs]
   simp only [latticeHatWeight_def, s]
@@ -144,10 +145,12 @@ theorem latticeHatWeight_intCast (n m : ι → ℤ) :
     apply Finset.prod_eq_zero (Finset.mem_univ i)
     exact max_eq_right (by linarith)
 
-variable [NormedAddCommGroup E] [NormedSpace ℝ E]
+section Algebra
 
-/-- The continuous tensor-hat extension of data on the integer lattice. Its defining sum
-is locally finite; completeness of the target is unnecessary. -/
+variable [AddCommGroup E] [Module ℝ E]
+
+/-- The tensor-hat extension of data on the integer lattice. Its defining sum is locally
+finite. In a topological real module it is continuous, without a completeness assumption. -/
 def latticeHatExtension (a : (ι → ℤ) → E) (x : ι → ℝ) : E :=
   ∑ᶠ n, latticeHatWeight n x • a n
 
@@ -169,6 +172,15 @@ theorem latticeHatExtension_eq_sum_vertices [DecidableEq ι] (a : (ι → ℤ) �
   simp only [Finset.mem_coe, Fintype.mem_piFinset, Finset.mem_insert, Finset.mem_singleton]
   exact fun i ↦ hat_support_unitInterval (hx i) ((latticeHatWeight_ne_zero_iff n x).mp hw i)
 
+/-- Interpolation at any point uses the vertices of the cube based at its coordinate floors. -/
+theorem latticeHatExtension_eq_sum_floor_vertices [DecidableEq ι]
+    (a : (ι → ℤ) → E) (x : ι → ℝ) :
+    latticeHatExtension a x =
+      ∑ n ∈ Fintype.piFinset (fun i ↦ ({⌊x i⌋, ⌊x i⌋ + 1} : Finset ℤ)),
+        latticeHatWeight n x • a n :=
+  latticeHatExtension_eq_sum_vertices a (fun i ↦ ⌊x i⌋)
+    (fun _ ↦ Set.Ico_subset_Icc_self (Int.floor_eq_iff.mp rfl))
+
 /-- On a closed unit cube each nonzero hat is a product of the usual affine vertex weights. -/
 theorem latticeHatWeight_of_mem_unitCube (b n : ι → ℤ) {x : ι → ℝ}
     (hx : ∀ i, x i ∈ Icc (b i : ℝ) (b i + 1))
@@ -187,34 +199,10 @@ theorem latticeHatWeight_of_mem_unitCube (b n : ι → ℤ) {x : ι → ℝ}
     rw [abs_of_nonpos (by linarith [(hx i).2]), max_eq_left (by linarith [(hx i).1])]
     ring
 
-/-- Interpolation is smooth within each closed unit cube, with derivatives understood
-relative to the cube at its boundary. Globally, derivatives may jump across its faces. -/
-theorem contDiffOn_latticeHatExtension_unitCube (a : (ι → ℤ) → E) (b : ι → ℤ) :
-    ContDiffOn ℝ ∞ (latticeHatExtension a)
-      (Set.univ.pi fun i ↦ Icc (b i : ℝ) (b i + 1)) := by
-  classical
-  let g : (ι → ℝ) → E := fun x ↦
-    ∑ n ∈ Fintype.piFinset (fun i ↦ ({b i, b i + 1} : Finset ℤ)),
-      (∏ i, if n i = b i then (b i : ℝ) + 1 - x i else x i - b i) • a n
-  have hg : ContDiff ℝ ∞ g := by
-    dsimp only [g]
-    apply ContDiff.sum
-    intro n _
-    apply ContDiff.smul ?_ contDiff_const
-    apply contDiff_prod
-    intro i _
-    split_ifs <;> fun_prop
-  apply hg.contDiffOn.congr
-  intro x hx
-  rw [latticeHatExtension_eq_sum_vertices a b (fun i ↦ hx i (mem_univ i))]
-  apply Finset.sum_congr rfl
-  intro n hn
-  rw [latticeHatWeight_of_mem_unitCube b n (fun i ↦ hx i (mem_univ i))]
-  simpa only [Fintype.mem_piFinset, Finset.mem_insert, Finset.mem_singleton] using hn
-
 /-- Tensor-hat interpolation is continuous for arbitrary lattice data. -/
 @[fun_prop]
-theorem continuous_latticeHatExtension (a : (ι → ℤ) → E) :
+theorem continuous_latticeHatExtension [TopologicalSpace E] [ContinuousAdd E]
+    [ContinuousSMul ℝ E] (a : (ι → ℤ) → E) :
     Continuous (latticeHatExtension a) := by
   apply continuous_finsum (fun n ↦ (continuous_latticeHatWeight n).smul continuous_const)
   exact locallyFinite_support_latticeHatWeight.subset fun n ↦ support_smul_subset_left _ _
@@ -241,9 +229,7 @@ theorem latticeHatExtension_add (a c : (ι → ℤ) → E) :
     latticeHatExtension (a + c) = latticeHatExtension a + latticeHatExtension c := by
   classical
   ext x
-  have hx (i : ι) : x i ∈ Icc (⌊x i⌋ : ℝ) (⌊x i⌋ + 1) :=
-    ⟨Int.floor_le _, (Int.lt_floor_add_one _).le⟩
-  simp only [latticeHatExtension_eq_sum_vertices _ (fun i ↦ ⌊x i⌋) hx,
+  simp only [latticeHatExtension_eq_sum_floor_vertices,
     Pi.add_apply, smul_add, Finset.sum_add_distrib]
 
 /-- Tensor-hat interpolation commutes with scalar actions that commute with real scalars. -/
@@ -253,9 +239,7 @@ theorem latticeHatExtension_smul {𝕜 : Type*} [DistribSMul 𝕜 E] [SMulCommCl
     latticeHatExtension (c • a) = c • latticeHatExtension a := by
   classical
   ext x
-  have hx (i : ι) : x i ∈ Icc (⌊x i⌋ : ℝ) (⌊x i⌋ + 1) :=
-    ⟨Int.floor_le _, (Int.lt_floor_add_one _).le⟩
-  simp only [latticeHatExtension_eq_sum_vertices _ (fun i ↦ ⌊x i⌋) hx,
+  simp only [latticeHatExtension_eq_sum_floor_vertices,
     Pi.smul_apply, Finset.smul_sum, smul_comm _ c]
 
 /-- Constant lattice data have constant interpolation. -/
@@ -274,6 +258,37 @@ theorem latticeHatExtension_mem_convexHull (a : (ι → ℤ) → E) (x : ι → 
     (fun n ↦ latticeHatWeight_nonneg n x) (finsum_latticeHatWeight x)
   exact fun n _ ↦ subset_convexHull ℝ (range a) (mem_range_self n)
 
+end Algebra
+
+section Normed
+
+variable [NormedAddCommGroup E] [NormedSpace ℝ E]
+
+/-- Interpolation is smooth within each closed unit cube, with derivatives understood
+relative to the cube at its boundary. Globally, derivatives may jump across its faces. -/
+theorem contDiffOn_latticeHatExtension_unitCube (a : (ι → ℤ) → E) (b : ι → ℤ) :
+    ContDiffOn ℝ ∞ (latticeHatExtension a)
+      (Set.univ.pi fun i ↦ Icc (b i : ℝ) (b i + 1)) := by
+  classical
+  let g : (ι → ℝ) → E := fun x ↦
+    ∑ n ∈ Fintype.piFinset (fun i ↦ ({b i, b i + 1} : Finset ℤ)),
+      (∏ i, if n i = b i then (b i : ℝ) + 1 - x i else x i - b i) • a n
+  have hg : ContDiff ℝ ∞ g := by
+    dsimp only [g]
+    apply ContDiff.sum
+    intro n _
+    apply ContDiff.smul ?_ contDiff_const
+    apply contDiff_prod
+    intro i _
+    split_ifs <;> fun_prop
+  apply hg.contDiffOn.congr
+  intro x hx
+  rw [latticeHatExtension_eq_sum_vertices a b (fun i ↦ hx i (mem_univ i))]
+  apply Finset.sum_congr rfl
+  intro n hn
+  rw [latticeHatWeight_of_mem_unitCube b n (fun i ↦ hx i (mem_univ i))]
+  simpa only [Fintype.mem_piFinset, Finset.mem_insert, Finset.mem_singleton] using hn
+
 /-- A uniform norm bound on lattice data holds everywhere on their tensor-hat extension. -/
 theorem norm_latticeHatExtension_le (a : (ι → ℤ) → E) {C : ℝ}
     (ha : ∀ n, ‖a n‖ ≤ C) (x : ι → ℝ) : ‖latticeHatExtension a x‖ ≤ C := by
@@ -284,21 +299,21 @@ theorem norm_latticeHatExtension_le (a : (ι → ℤ) → E) {C : ℝ}
     (latticeHatExtension_mem_convexHull a x)
   simpa only [Metric.mem_closedBall, dist_zero_right] using h
 
+end Normed
+
 end TauCeti
 
-namespace ContinuousLinearMap
+namespace LinearMap
 
 variable {ι E F : Type*} [Fintype ι]
-  [NormedAddCommGroup E] [NormedSpace ℝ E]
-  [NormedAddCommGroup F] [NormedSpace ℝ F]
+  [AddCommGroup E] [Module ℝ E]
+  [AddCommGroup F] [Module ℝ F]
 
-/-- Continuous real-linear maps commute with tensor-hat interpolation. -/
-theorem map_latticeHatExtension (T : E →L[ℝ] F) (a : (ι → ℤ) → E) (x : ι → ℝ) :
+/-- Real-linear maps commute with tensor-hat interpolation. -/
+theorem map_latticeHatExtension (T : E →ₗ[ℝ] F) (a : (ι → ℤ) → E) (x : ι → ℝ) :
     T (TauCeti.latticeHatExtension a x) = TauCeti.latticeHatExtension (fun n ↦ T (a n)) x := by
   classical
-  have hx (i : ι) : x i ∈ Icc (⌊x i⌋ : ℝ) (⌊x i⌋ + 1) :=
-    ⟨Int.floor_le _, (Int.lt_floor_add_one _).le⟩
-  simp only [TauCeti.latticeHatExtension_eq_sum_vertices _ (fun i ↦ ⌊x i⌋) hx,
+  simp only [TauCeti.latticeHatExtension_eq_sum_floor_vertices,
     map_sum, map_smul]
 
-end ContinuousLinearMap
+end LinearMap
