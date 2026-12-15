@@ -11,8 +11,7 @@ public import TauCeti.RepresentationTheory.DiscreteSeries.CompactCasimir.FirstLa
 /-!
 # Successive-layer compact Casimir bounds for a large-gap lowest type
 
-The first-layer root-shift estimate supplies the input to the tensor
-transfer theorem in every positive degree of the block filtration.
+The first-layer root-shift bound feeds the tensor transfer in all positive degrees.
 -/
 
 public section

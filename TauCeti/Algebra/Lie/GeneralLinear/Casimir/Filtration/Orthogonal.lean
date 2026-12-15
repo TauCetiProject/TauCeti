@@ -43,7 +43,7 @@ theorem mem_orthogonal_glBlockFiltration_of_layer_bound {x a : H} {θ : ℝ} {s 
     (hperp : a ∈ (glBlockFiltration ρ ε x s)ᗮ) (t : ℕ) :
     a ∈ (glBlockFiltration ρ ε x t)ᗮ := by
   exact Submodule.mem_orthogonal_of_layer_bound (fun _ _ hst ↦ glBlockFiltration_mono ρ ε x hst)
-    (glBlockCasimir_isSymmetric h) (fun _ _ hb ↦ glBlockCasimir_mem_glBlockFiltration hb)
+    (isSymmetric_glBlockCasimir h) (fun _ _ hb ↦ glBlockCasimir_mem_glBlockFiltration hb)
     hcomplete hmono hlayer ha hθ hperp t
 
 end TauCeti

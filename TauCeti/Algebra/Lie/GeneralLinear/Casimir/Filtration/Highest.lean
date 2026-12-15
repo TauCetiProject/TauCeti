@@ -17,10 +17,8 @@ import TauCeti.Algebra.Lie.Matrix.Single
 /-!
 # Orthogonal layers of the compact block filtration
 
-A nonzero compact Casimir eigenspace in an orthogonal layer of the finite block filtration
-contains a compact highest vector with the same eigenvalue. In the first orthogonal layer,
-the weight of a nonzero highest vector differs from the generating weight by one noncompact
-root under the signature adjointness hypotheses.
+A compact Casimir eigenspace in an orthogonal layer has a highest vector with the same
+eigenvalue. In the first layer, signature adjointness gives a one-root weight shift.
 -/
 
 public section
@@ -94,9 +92,7 @@ theorem IsKHighest.exists_noncompact_root_shift_of_mem_glBlockFiltration_one
     have hspan : glBlockSpan ρ ε x ≤ T := hx.glBlockSpan_le_of_lowering_stable hl hxT (by
       intro c d hcd hlt v hv
       refine (hT _).mpr fun a b ↦ ?_
-      have h := LinearMap.congr_fun (ρ.map_single_mul_sub_mul a b c d) v
-      simp only [LinearMap.sub_apply, mul_apply_eq_comp,
-        apply_ite (fun A : Module.End ℂ H ↦ A v), LinearMap.zero_apply] at h
+      have h := ρ.map_single_mul_sub_mul_apply a b c d v
       have hleft := hρ.inner_eq hcd.symm z (ρ (single a b 1) v)
       rw [ite_eq_left hcd.symm, one_mul, hz.map_single_apply_eq_zero hcd.symm hlt,
         inner_zero_left] at hleft
@@ -115,12 +111,7 @@ theorem IsKHighest.exists_noncompact_root_shift_of_mem_glBlockFiltration_one
     have h := hρ.inner_eq (a := i) (b := i) rfl z z
     rw [ite_eq_left rfl, one_mul, hz.map_single_self_apply, inner_smul_left, inner_smul_right] at h
     exact mul_right_cancel₀ (inner_self_ne_zero.mpr hz0) h
-  let _ := LieRingModule.compLieHom H ρ
-  let _ := LieModule.compLieHom H ρ
-  have hw : ρ (single i i 1) (ρ (single a b 1) x) =
-      (ν + (Pi.single a 1 - Pi.single b 1) : n → ℂ) i • ρ (single a b 1) x :=
-    lie_single_self_lie_single_eq_smul (R := ℂ) (M := H) (mu := ν) (v := x)
-      hx.map_single_self_apply a b i
+  have hw := map_single_self_map_single_eq_smul ρ hx.map_single_self_apply a b i
   have h := hρ.inner_eq (a := i) (b := i) rfl z (ρ (single a b 1) x)
   rw [ite_eq_left rfl, one_mul, hz.map_single_self_apply, hw, inner_smul_left, inner_smul_right,
     hreal] at h

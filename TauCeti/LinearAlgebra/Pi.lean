@@ -1015,7 +1015,7 @@ variable {R : Type*} [CommRing R]
 
 variable (R) in
 /-- Uncurry along the splitting of a tuple into its head and tail. -/
-@[expose] public def finTupleUncurry (J N : Type*) [AddCommGroup N] [Module R N] (t : ℕ) :
+public def finTupleUncurry (J N : Type*) [AddCommGroup N] [Module R N] (t : ℕ) :
     (J → (Fin t → J) → N) ≃ₗ[R] ((Fin (t + 1) → J) → N) :=
   (LinearEquiv.curry R N J (Fin t → J)).symm ≪≫ₗ
     LinearEquiv.funCongrLeft R N (Fin.consEquiv (fun _ : Fin (t + 1) ↦ J)).symm
@@ -1023,7 +1023,12 @@ variable (R) in
 @[simp]
 public theorem finTupleUncurry_apply {N J : Type*} [AddCommGroup N] [Module R N]
     {t : ℕ} (f : J → (Fin t → J) → N) (w : Fin (t + 1) → J) :
-    finTupleUncurry R J N t f w = f (w 0) (Fin.tail w) :=
-  rfl
+    finTupleUncurry R J N t f w = f (w 0) (Fin.tail w) := (rfl)
+
+/-- The inverse splitting evaluates at the tuple built from its head and tail. -/
+@[simp]
+public theorem finTupleUncurry_symm_apply {N J : Type*} [AddCommGroup N] [Module R N]
+    {t : ℕ} (g : (Fin (t + 1) → J) → N) (j : J) (w : Fin t → J) :
+    (finTupleUncurry R J N t).symm g j w = g (Fin.cons j w) := (rfl)
 
 end LinearEquiv

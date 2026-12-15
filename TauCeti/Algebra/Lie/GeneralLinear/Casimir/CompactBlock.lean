@@ -14,9 +14,8 @@ import TauCeti.Analysis.InnerProductSpace.InvariantSubspace
 /-!
 # The compact block and its cyclic-span action
 
-Matrices supported on equal-sign pairs form a Lie subalgebra. Its action restricts to
-the compact cyclic span and intertwines orthogonal projection onto that span for a
-signature-adjoint representation.
+Equal-sign matrices form a Lie subalgebra whose action intertwines projection onto
+the compact cyclic span in a signature-adjoint representation.
 -/
 
 public section
@@ -128,7 +127,7 @@ theorem coe_glCompactBlockSpanAction_apply
   rfl
 
 /-- Projection to the cyclic span intertwines the compact action. -/
-theorem glBlockSpan_projection_map_compact
+theorem orthogonalProjectionOnto_glBlockSpan_intertwines
     [(glBlockSpan ρ ε x).HasOrthogonalProjection]
     (hρ : IsSignatureAdjointOn ρ ε (fun a b ↦ ε a = ε b))
     (A : glCompactBlock ε) (y : H) :

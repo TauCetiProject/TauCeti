@@ -1372,6 +1372,7 @@ def tupleSection (i : Fin (s + 1)) (w : Fin s → J) :
       i.insertNth (p 0) w)).comp (WithLp.linearEquiv 2 𝕜 _).toLinearMap)
 
 /-- A section evaluates the array after inserting the free coordinate. -/
+@[simp]
 theorem tupleSection_apply (i : Fin (s + 1)) (w : Fin s → J)
     (z : PiLp 2 (fun _ : Fin (s + 1) → J ↦ S))
     (p : Fin 1 → J) : tupleSection (𝕜 := 𝕜) i w z p = z (i.insertNth (p 0) w) := (rfl)
@@ -1380,7 +1381,8 @@ end Module
 variable [Fintype J] [NormedAddCommGroup S] [InnerProductSpace 𝕜 S]
 
 /-- The inner product is the sum of the inner products on the coordinate sections. -/
-theorem inner_tupleSections (i : Fin (s + 1)) (z v : PiLp 2 (fun _ : Fin (s + 1) → J ↦ S)) :
+theorem inner_eq_sum_inner_tupleSection (i : Fin (s + 1))
+    (z v : PiLp 2 (fun _ : Fin (s + 1) → J ↦ S)) :
     ⟪z, v⟫_𝕜 = ∑ w, ⟪tupleSection (𝕜 := 𝕜) i w z, tupleSection (𝕜 := 𝕜) i w v⟫_𝕜 := by
   simp only [PiLp.inner_apply, tupleSection_apply]
   rw [Fintype.sum_fin_tuple_insertNth i]
@@ -1389,9 +1391,10 @@ theorem inner_tupleSections (i : Fin (s + 1)) (z v : PiLp 2 (fun _ : Fin (s + 1)
     (fun p ↦ ⟪z (i.insertNth p w), v (i.insertNth p w)⟫_𝕜)).symm
 
 /-- The squared norm is the sum of the squared norms of the coordinate sections. -/
-theorem norm_sq_tupleSections (i : Fin (s + 1)) (z : PiLp 2 (fun _ : Fin (s + 1) → J ↦ S)) :
+theorem norm_sq_eq_sum_norm_sq_tupleSection (i : Fin (s + 1))
+    (z : PiLp 2 (fun _ : Fin (s + 1) → J ↦ S)) :
     ‖z‖ ^ 2 = ∑ w, ‖tupleSection (𝕜 := 𝕜) i w z‖ ^ 2 := by
   simp_rw [← inner_self_eq_norm_sq (𝕜 := 𝕜)]
-  rw [inner_tupleSections (𝕜 := 𝕜) i z z, map_sum]
+  rw [inner_eq_sum_inner_tupleSection (𝕜 := 𝕜) i z z, map_sum]
 
 end PiLp

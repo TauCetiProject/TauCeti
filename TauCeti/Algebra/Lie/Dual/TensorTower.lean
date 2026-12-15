@@ -28,8 +28,7 @@ universe r u
 
 variable {R : Type r} [CommRing R]
 
-/-- The degree-t tensor space has t leading dual factors tensored onto
-the coefficient module. -/
+/-- The degree-t tensor space has t leading dual factors tensored onto the coefficient module. -/
 noncomputable abbrev dualTensorTower (V M : ModuleCat.{max r u} R) : ℕ → ModuleCat.{max r u} R
   | 0 => M
   | t + 1 => ModuleCat.of R (Module.Dual R V ⊗[R] dualTensorTower V M t)
@@ -46,7 +45,6 @@ structure DualTensorTowerLieAction (L : Type*) [LieRing L] [LieAlgebra R L]
   linearAction : LieModule R L M
 
 /-- The recursive diagonal Lie module structure of the dual tensor tower. -/
-@[expose]
 noncomputable def dualTensorTowerLieAction :
     (t : ℕ) → DualTensorTowerLieAction L (dualTensorTower V M t)
   | 0 => { ringModule := ‹LieRingModule L M›, linearAction := ‹LieModule R L M› }
@@ -68,19 +66,29 @@ noncomputable instance dualTensorTowerLieModule (t : ℕ) :
   unfold dualTensorTowerLieRingModule
   exact (dualTensorTowerLieAction t (L := L) (V := V) (M := M)).linearAction
 
+/-- The degree-zero tower uses the coefficient module's bracket. -/
+@[simp]
+theorem dualTensorTower_lie_zero (a : L) (z : dualTensorTower V M 0) :
+    @Bracket.bracket L (dualTensorTower V M 0)
+      (dualTensorTowerLieRingModule (V := V) (M := M) 0).toBracket a z =
+      @Bracket.bracket L M ‹LieRingModule L M›.toBracket a z := (rfl)
+
 /-- At successor degree the tower action agrees with the binary tensor action. -/
 theorem dualTensorTower_lie_succ (t : ℕ) (a : L)
     (z : dualTensorTower V M (t + 1)) :
-    ⁅a, z⁆ =
+    @Bracket.bracket L (dualTensorTower V M (t + 1))
+      (dualTensorTowerLieRingModule (V := V) (M := M) (t + 1)).toBracket a z =
       @Bracket.bracket L (Module.Dual R V ⊗[R] dualTensorTower V M t)
-        TensorProduct.LieModule.lieRingModule.toBracket a z := rfl
+        TensorProduct.LieModule.lieRingModule.toBracket a z := (rfl)
 
 /-- In successor degree the Lie action acts on the leading dual and on the tail. -/
+@[simp]
 theorem dualTensorTower_lie_tmul (t : ℕ) (a : L) (f : Module.Dual R V)
     (m : dualTensorTower V M t) :
-    ⁅a, (f ⊗ₜ[R] m : dualTensorTower V M (t + 1))⁆ =
+    @Bracket.bracket L (dualTensorTower V M (t + 1))
+      (dualTensorTowerLieRingModule (V := V) (M := M) (t + 1)).toBracket a (f ⊗ₜ[R] m) =
       ⁅a, f⁆ ⊗ₜ[R] m + f ⊗ₜ[R] ⁅a, m⁆ :=
-  TensorProduct.LieModule.lie_tmul_right a f m
+  (dualTensorTower_lie_succ t a (f ⊗ₜ[R] m)).trans (TensorProduct.LieModule.lie_tmul_right a f m)
 
 /-- Contraction of the successor bracket is the commutator action on evaluation. -/
 theorem dualTensorHom_dualTensorTower_lie (t : ℕ) (a : L)
@@ -105,8 +113,9 @@ noncomputable def dualTensorTowerMap (act : V →ₗ[R] Module.End R U) (P : U �
         act.flip)
 
 /-- With no dual slots, the tower map is the coefficient projection. -/
+@[simp]
 theorem dualTensorTowerMap_zero (act : V →ₗ[R] Module.End R U)
-    (P : U →ₗ[R] M) (y : U) : dualTensorTowerMap act P 0 y = P y := (rfl)
+    (P : U →ₗ[R] M) : dualTensorTowerMap act P 0 = P := (rfl)
 
 /-- Contraction removes the leading dual factor of the tower map. -/
 @[simp]

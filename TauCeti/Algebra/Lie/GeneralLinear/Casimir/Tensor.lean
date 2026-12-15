@@ -29,7 +29,7 @@ open scoped InnerProductSpace
 
 /-- Expand the total Casimir using one distinguished factor. Its mixed term with each slot
 is the two-factor Casimir minus the individual Casimirs. -/
-theorem relationCasimirOf_sum_slots {n ι A : Type*} [Fintype n] [Fintype ι] [Ring A]
+theorem relationCasimirOf_add_sum {n ι A : Type*} [Fintype n] [Fintype ι] [Ring A]
     (r : n → n → Prop) [DecidableRel r] (A₀ : n → n → A) (B : ι → n → n → A) :
     let Bsum (a b : n) := ∑ i, B i a b
     relationCasimirOf r (A₀ + Bsum) = relationCasimirOf r A₀ + relationCasimirOf r Bsum +
@@ -75,7 +75,7 @@ theorem le_eigenvalue_of_relationCasimirOf_slot_bounds {n ι H : Type*}
     rw [hsmul, RCLike.re_to_complex, re_inner_real_smul_right,
       ← RCLike.re_to_complex, inner_self_eq_norm_sq]
   have hform := congrArg (fun f : Module.End ℂ H ↦ RCLike.re ⟪z, f z⟫_ℂ)
-    (relationCasimirOf_sum_slots r A₀ B)
+    (relationCasimirOf_add_sum r A₀ B)
   dsimp only [Bsum] at hθ hrest
   simp only [LinearMap.add_apply, LinearMap.sub_apply, LinearMap.sum_apply, inner_add_right,
     inner_sub_right, inner_sum, map_add, map_sub, map_sum, hθ, hC,

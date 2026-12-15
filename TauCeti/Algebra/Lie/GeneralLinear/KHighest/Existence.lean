@@ -43,8 +43,7 @@ def realWeightHeight (l : n → ℤ) (μ : n → ℂ) : ℝ :=
 omit [DecidableEq n] in
 /-- Real weight height is the sum of the real weight coordinates times the order labels. -/
 theorem realWeightHeight_def (l : n → ℤ) (μ : n → ℂ) :
-    realWeightHeight l μ = ∑ i, (l i : ℝ) * (μ i).re :=
-  (rfl)
+    realWeightHeight l μ = ∑ i, (l i : ℝ) * (μ i).re := (rfl)
 
 /-- A matrix-unit root changes real weight height by the difference of its labels. -/
 theorem realWeightHeight_add_root (l : n → ℤ) (μ : n → ℂ) (a b : n) :
@@ -87,10 +86,8 @@ theorem exists_isKHighest_of_stable {ρ : Matrix n n ℂ →ₗ⁅ℂ⁆ Module.
   refine ⟨μ, v, hv, hv0, isKHighest_iff.mpr ⟨hμ, fun a b hab hlt ↦ ?_⟩⟩
   by_contra hraise
   let μ' : n → ℂ := μ + (Pi.single a 1 - Pi.single b 1)
-  let _ := LieRingModule.compLieHom M ρ
-  let _ := LieModule.compLieHom M ρ
   have hm : μ' ∈ S := ⟨_, hstable a b hab hv, hraise,
-    lie_single_self_lie_single_eq_smul (R := ℂ) (M := M) (mu := μ) (v := v) hμ a b⟩
+    map_single_self_map_single_eq_smul ρ hμ a b⟩
   have hle := hmax μ' hm
   rw [realWeightHeight_add_root] at hle
   exact (not_le_of_gt (lt_add_of_pos_right _ (sub_pos.mpr (by exact_mod_cast hlt)))) hle

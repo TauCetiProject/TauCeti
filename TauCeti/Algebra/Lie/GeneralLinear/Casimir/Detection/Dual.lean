@@ -5,19 +5,18 @@ Authors: AprilCrystal
 -/
 module
 
-public import TauCeti.Algebra.Lie.GeneralLinear.Casimir.Detection.Tensor
+public import TauCeti.Algebra.Lie.GeneralLinear.Casimir.Unitary
 public import TauCeti.Algebra.Lie.Matrix.Single
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 
+import Mathlib.LinearAlgebra.Matrix.StdBasis
 import TauCeti.Analysis.Normed.Group.Basic
 
 /-!
 # The compact Casimir on the dual of the matrix representation
 
-Matrix-unit evaluations identify the algebraic matrix dual with Euclidean coordinate
-space. In those coordinates the contragredient action of any matrix unit is adjoint
-to the action of its transpose. The compact-block Casimir quadratic form is bounded
-above by `4 * card n` times the squared norm.
+Matrix-unit coordinates identify the dual action of a matrix unit with the adjoint
+of its transpose action and bound the compact Casimir form by `4 * card n` times the squared norm.
 -/
 
 public section
@@ -32,8 +31,7 @@ universe u v
 
 variable {n : Type u} [Fintype n] [DecidableEq n]
 
-/-- The contragredient of the adjoint representation on the matrix dual
-used in the detection tensor. -/
+/-- The contragredient adjoint representation on the detector matrix dual. -/
 def glDetectionDualAction :
     Matrix n n ℂ →ₗ⁅ℂ⁆ Module.End ℂ (Module.Dual ℂ (ULift.{v} (Matrix n n ℂ))) := by
   let adjoint := (ULift.moduleEquiv (R := ℂ) (M := Matrix n n ℂ)).symm.lieConj.toLieHom.comp
@@ -46,12 +44,9 @@ def glDetectionDualAction :
 @[simp]
 theorem glDetectionDualAction_apply (A : Matrix n n ℂ)
     (f : Module.Dual ℂ (ULift.{v} (Matrix n n ℂ))) (X : Matrix n n ℂ) :
-    glDetectionDualAction A f ⟨X⟩ = -f ⟨⁅A, X⁆⟩ := by
-  unfold glDetectionDualAction
-  rfl
+    glDetectionDualAction A f ⟨X⟩ = -f ⟨⁅A, X⁆⟩ := (rfl)
 
-/-- Evaluation on matrix units identifies the dual factor with its Euclidean
-coordinate space. -/
+/-- Matrix-unit evaluation identifies the matrix dual with its Euclidean coordinates. -/
 noncomputable def glDetectionDualCoordinates :
     Module.Dual ℂ (ULift.{v} (Matrix n n ℂ)) ≃ₗ[ℂ] EuclideanSpace ℂ (n × n) :=
   ((Matrix.stdBasis ℂ n n).map ULift.moduleEquiv.symm).dualBasis.equivFun ≪≫ₗ
@@ -77,8 +72,7 @@ private theorem glDetectionDualCoordinateAction_apply (A : Matrix n n ℂ)
     (f : EuclideanSpace ℂ (n × n)) :
     glDetectionDualCoordinateAction A f =
       glDetectionDualCoordinates
-        (glDetectionDualAction.{u, 0} A (glDetectionDualCoordinates.symm f)) :=
-  rfl
+        (glDetectionDualAction.{u, 0} A (glDetectionDualCoordinates.symm f)) := rfl
 
 /-- A dual matrix unit acts by two coordinate transfers with opposite signs. -/
 theorem glDetectionDualCoordinateAction_single_apply (a b i j : n)
@@ -149,7 +143,7 @@ theorem inner_glDetectionDualCoordinateAction_single (a b : n)
     simp
 
 /-- The coordinate action satisfies signature adjointness on equal-sign matrix units. -/
-theorem glDetectionDualCoordinateAction_isSignatureAdjointOn (ε : n → Bool) :
+theorem isSignatureAdjointOn_glDetectionDualCoordinateAction (ε : n → Bool) :
     IsSignatureAdjointOn glDetectionDualCoordinateAction ε (fun a b ↦ ε a = ε b) := by
   rw [isSignatureAdjointOn_iff]
   intro a b hab f g
@@ -162,7 +156,7 @@ theorem re_inner_glBlockCasimir_detectionDual_le (ε : n → Bool)
     RCLike.re ⟪f, glBlockCasimir glDetectionDualCoordinateAction ε f⟫_ℂ ≤
       4 * (Fintype.card n : ℝ) * ‖f‖ ^ 2 := by
   rw [glBlockCasimir_def,
-    inner_glRelationCasimir (glDetectionDualCoordinateAction_isSignatureAdjointOn ε),
+    inner_glRelationCasimir (isSignatureAdjointOn_glDetectionDualCoordinateAction ε),
     RCLike.ofReal_re]
   calc
     _ ≤ ∑ a : n, ∑ b : n, ‖glDetectionDualCoordinateAction (Matrix.single b a 1) f‖ ^ 2 := by

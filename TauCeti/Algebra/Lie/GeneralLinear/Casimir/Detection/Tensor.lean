@@ -14,10 +14,8 @@ import Mathlib.LinearAlgebra.Matrix.StdBasis
 /-!
 # The compact-block action on detection tensors
 
-The degree-`t` detector takes values in the iterated tensor product of `t` matrix
-duals with the compact cyclic span. Its map sends a vector to the orthogonal
-projections of its length-`t` matrix-action words. Under signature adjointness
-on equal-sign pairs, the map intertwines the diagonal compact-block action.
+The detector records projected matrix-unit words as tensors with coefficients in
+the compact cyclic span. Signature adjointness on equal-sign pairs gives equivariance.
 -/
 
 public section
@@ -44,8 +42,7 @@ private abbrev spanFactor (ρ : Matrix n n ℂ →ₗ⁅ℂ⁆ Module.End ℂ H)
     ModuleCat.{max un uh} ℂ :=
   ModuleCat.of ℂ (ULift.{un} (glBlockSpan ρ ε x))
 
-/-- Actual tensor space of the compact-block detector. The universe lifts align the
-two independent universes of indices and vectors. -/
+/-- The detector tensor space; lifts align the index and vector universes. -/
 noncomputable abbrev glBlockDetectionSpace (ρ : Matrix n n ℂ →ₗ⁅ℂ⁆ Module.End ℂ H)
     (ε : n → Bool) (x : H) (t : ℕ) : ModuleCat.{max un uh} ℂ :=
   dualTensorTower (ModuleCat.of ℂ (ULift.{uh} (Matrix n n ℂ)))
@@ -64,32 +61,27 @@ private def spanFactorAction (ρ : Matrix n n ℂ →ₗ⁅ℂ⁆ Module.End ℂ
 private abbrev matrixFactorLieRingModule (ε : n → Bool) :
     LieRingModule (glCompactBlock ε) (matrixFactor.{un, uh} n) :=
   LieRingModule.compLieHom _ (matrixFactorAction ε)
-
 attribute [local instance] matrixFactorLieRingModule
 
 private abbrev matrixFactorLieModule (ε : n → Bool) :
     LieModule ℂ (glCompactBlock ε) (matrixFactor.{un, uh} n) :=
   LieModule.compLieHom _ (matrixFactorAction ε)
-
 attribute [local instance] matrixFactorLieModule
 
 private abbrev spanFactorLieRingModule
     (ρ : Matrix n n ℂ →ₗ⁅ℂ⁆ Module.End ℂ H) (ε : n → Bool) (x : H) :
     LieRingModule (glCompactBlock ε) (spanFactor ρ ε x) :=
   LieRingModule.compLieHom _ (spanFactorAction ρ ε x)
-
 attribute [local instance] spanFactorLieRingModule
 
 private abbrev spanFactorLieModule
     (ρ : Matrix n n ℂ →ₗ⁅ℂ⁆ Module.End ℂ H) (ε : n → Bool) (x : H) :
     LieModule ℂ (glCompactBlock ε) (spanFactor ρ ε x) :=
   LieModule.compLieHom _ (spanFactorAction ρ ε x)
-
 attribute [local instance] spanFactorLieModule
 
 private theorem matrixFactor_lie (A : glCompactBlock ε) (X : matrixFactor.{un, uh} n) :
-    ⁅A, X⁆ = ⟨⁅(A : Matrix n n ℂ), X.down⁆⟩ :=
-  rfl
+    ⁅A, X⁆ = ⟨⁅(A : Matrix n n ℂ), X.down⁆⟩ := rfl
 
 /-- The diagonal action on the degree-`t` detection tensor. -/
 noncomputable def glBlockDetectionAction (ρ : Matrix n n ℂ →ₗ⁅ℂ⁆ Module.End ℂ H)
@@ -97,8 +89,7 @@ noncomputable def glBlockDetectionAction (ρ : Matrix n n ℂ →ₗ⁅ℂ⁆ Mo
     glCompactBlock ε →ₗ⁅ℂ⁆ Module.End ℂ (glBlockDetectionSpace ρ ε x t) :=
   LieModule.toEnd ℂ (glCompactBlock ε) (glBlockDetectionSpace ρ ε x t)
 
-/-- Contracting the leading slot of the diagonal action gives the action on the
-remaining tensor and the negative adjoint action on the contracted argument. -/
+/-- Contraction intertwines the tensor action with the commutator on evaluation. -/
 theorem glBlockDetectionAction_contract (t : ℕ) (A : glCompactBlock ε)
     (z : glBlockDetectionSpace ρ ε x (t + 1)) (X : ULift.{uh} (Matrix n n ℂ)) :
     dualTensorHom ℂ (ULift.{uh} (Matrix n n ℂ)) (glBlockDetectionSpace ρ ε x t)
@@ -110,8 +101,9 @@ theorem glBlockDetectionAction_contract (t : ℕ) (A : glCompactBlock ε)
   have h := dualTensorHom_dualTensorTower_lie (V := matrixFactor.{un, uh} n)
     (M := spanFactor ρ ε x) t A z X
   rw [matrixFactor_lie] at h
-  rw [glBlockDetectionAction, LieModule.toEnd_apply_apply]
-  exact h
+  simp only [glBlockDetectionAction, LieModule.toEnd_apply_apply]
+  exact (congrArg (fun u ↦ dualTensorHom ℂ _ _ u X)
+    (dualTensorTower_lie_succ (V := matrixFactor.{un, uh} n) (M := spanFactor ρ ε x) t A z)).trans h
 
 private def liftedMatrixRep (ρ : Matrix n n ℂ →ₗ⁅ℂ⁆ Module.End ℂ H) :
     matrixFactor.{un, uh} n →ₗ[ℂ] Module.End ℂ H :=
@@ -134,7 +126,8 @@ theorem glBlockDetectionAction_zero_apply (A : glCompactBlock ε)
     (z : glBlockDetectionSpace ρ ε x 0) :
     (glBlockDetectionAction ρ ε x 0 A z).down = glCompactBlockSpanAction ρ ε x A z.down := by
   rw [glBlockDetectionAction, LieModule.toEnd_apply_apply]
-  -- The degree-zero action transports the cyclic-span action through ULift.
+  rw [dualTensorTower_lie_zero]
+  -- The coefficient action transports the cyclic-span action through ULift.
   rfl
 
 /-- In degree zero the detection map is orthogonal projection onto the cyclic span. -/
@@ -145,8 +138,7 @@ theorem glBlockDetection_zero_apply [(glBlockSpan ρ ε x).HasOrthogonalProjecti
   -- The coefficient projection is the lift of the orthogonal projection.
   rfl
 
-/-- Contracting a leading matrix slot in the detector applies that matrix to the
-ambient argument. -/
+/-- Contracting a matrix slot applies that matrix to the ambient argument. -/
 @[simp]
 theorem glBlockDetection_contract [(glBlockSpan ρ ε x).HasOrthogonalProjection]
     (t : ℕ) (y : H) (X : Matrix n n ℂ) :
@@ -156,7 +148,7 @@ theorem glBlockDetection_contract [(glBlockSpan ρ ε x).HasOrthogonalProjection
     t y ⟨X⟩
 
 /-- Detection in the tensor representation intertwines the compact-block Lie action. -/
-theorem glBlockDetection_map_compact
+theorem glBlockDetection_intertwines
     [(glBlockSpan ρ ε x).HasOrthogonalProjection]
     (hρ : IsSignatureAdjointOn ρ ε (fun a b ↦ ε a = ε b))
     (t : ℕ) (A : glCompactBlock ε) (y : H) :
@@ -170,7 +162,7 @@ theorem glBlockDetection_map_compact
     -- Removing the lift identifies this with equivariance of orthogonal projection.
     change (glBlockSpan ρ ε x).orthogonalProjectionOnto (ρ (B : Matrix n n ℂ) v) =
       glCompactBlockSpanAction ρ ε x B ((glBlockSpan ρ ε x).orthogonalProjectionOnto v)
-    exact glBlockSpan_projection_map_compact hρ B v
+    exact orthogonalProjectionOnto_glBlockSpan_intertwines hρ B v
   have hact (B : glCompactBlock ε) (X : matrixFactor n) (v : H) :
       liftedMatrixRep ρ ⁅B, X⁆ v = ⁅B, liftedMatrixRep ρ X v⁆ - liftedMatrixRep ρ X ⁅B, v⁆ := by
     -- The matrix action is the lifted adjoint action, and the ambient action is ρ.

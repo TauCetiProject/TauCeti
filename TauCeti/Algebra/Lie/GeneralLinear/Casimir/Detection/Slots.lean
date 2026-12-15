@@ -5,7 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Lie.GeneralLinear.Casimir.Detection.Dual
+public import TauCeti.Algebra.Lie.GeneralLinear.Casimir.Detection.Tensor
+public import TauCeti.Algebra.Lie.Matrix.Single
 
 import Mathlib.Data.List.FinRange
 import Mathlib.Logic.Equiv.Fin.Basic
@@ -13,10 +14,8 @@ import Mathlib.Logic.Equiv.Fin.Basic
 /-!
 # Coordinates and sections of detection tensors
 
-Matrix-unit contractions give a linear equivalence between the tensor
-tower and its finite coefficient arrays. Keeping an arbitrary matrix index
-free in such an array defines a section with values in the degree-one
-tensor. On an orthogonal layer every section comes from the first layer.
+Matrix-unit contractions identify tensors with coefficient arrays. On an orthogonal
+layer each section (one free matrix index) comes from the first layer.
 -/
 
 public section
@@ -39,8 +38,7 @@ private noncomputable def matrixUnitBasis :
     Module.Basis (n × n) ℂ (ULift.{uh} (Matrix n n ℂ)) :=
   (Matrix.stdBasis ℂ n n).map ULift.moduleEquiv.symm
 
-/-- The coefficient array of a detection tensor, with the lift removed from the
-values in the cyclic span. The order of the coordinates is the order of contraction. -/
+/-- Unlifted coefficients of a detection tensor, indexed in contraction order. -/
 noncomputable def glBlockDetectionCoordinates (ρ : Matrix n n ℂ →ₗ⁅ℂ⁆ Module.End ℂ H)
     (ε : n → Bool) (x : H) (t : ℕ) :
     glBlockDetectionSpace ρ ε x t ≃ₗ[ℂ] ((Fin t → n × n) → glBlockSpan ρ ε x) :=
@@ -113,6 +111,7 @@ theorem injOn_glBlockDetection
       · simp
       · intro i hi hj
         rw [List.get_ofFn]
+        -- Both getters use the same index; the index bounds are proof-irrelevant.
         rfl
     have hh : glBlockDetectionCoordinates ρ ε x w.length
           (glBlockDetection ρ ε x w.length u) coords =
@@ -196,8 +195,7 @@ private theorem wordProjection_perm [(glBlockSpan ρ ε x).HasOrthogonalProjecti
     intro pre hy
     exact (ih pre hy).trans (ih' pre (by rwa [← h.length_eq]))
 
-/-- On the degree-`t` orthogonal layer the detection tensor is symmetric
-in all matrix slots. -/
+/-- On the degree-`t` orthogonal layer the detection tensor is symmetric in all matrix slots. -/
 theorem glBlockDetectionPermute_glBlockDetection [(glBlockSpan ρ ε x).HasOrthogonalProjection]
     (hρ : IsSignatureAdjointOn ρ ε (fun _ _ ↦ True)) {t : ℕ} {y : H}
     (hy : y ∈ (glBlockFiltration ρ ε x (t - 1))ᗮ) (σ : Equiv.Perm (Fin t)) :
@@ -210,8 +208,7 @@ theorem glBlockDetectionPermute_glBlockDetection [(glBlockSpan ρ ε x).HasOrtho
   refine wordProjection_perm hρ (by simpa using σ.ofFn_comp_perm w) ?_
   simpa using hy
 
-/-- Reindexing the input by the slot permutation carrying `i` to `j`, while keeping
-the order of all other slots, turns the section at `i` into the section at `j`. -/
+/-- Order-preserving slot reindexing carries the section at `i` to the section at `j`. -/
 theorem glBlockDetectionSection_permute {s : ℕ} (i j : Fin (s + 1)) (w : Fin s → n × n)
     (z : glBlockDetectionSpace ρ ε x (s + 1)) :
     glBlockDetectionSection ρ ε x j w
@@ -229,8 +226,7 @@ theorem glBlockDetectionSection_permute {s : ℕ} (i j : Fin (s + 1)) (w : Fin s
   · funext k
     simp [Fin.removeNth]
 
-/-- Every one-slot section on a vector orthogonal to the preceding step comes
-from the first orthogonal layer via the degree-one detector. -/
+/-- Each one-slot section on a successive layer comes from the degree-one detector. -/
 theorem exists_first_layer_glBlockDetectionSection [(glBlockSpan ρ ε x).HasOrthogonalProjection]
     [(glBlockFiltration ρ ε x 1).HasOrthogonalProjection]
     (hρ : IsSignatureAdjointOn ρ ε (fun _ _ ↦ True))
@@ -258,8 +254,7 @@ theorem exists_first_layer_glBlockDetectionSection [(glBlockSpan ρ ε x).HasOrt
     glBlockWordProjectionList_eq _ _ (show [p 0].length = 1 by rfl)]
   exact he (p 0)
 
-/-- The single-slot contragredient matrix-unit operator, in the coordinate array
-of a detection tensor. -/
+/-- The contragredient matrix-unit action in one detector coordinate slot. -/
 def glDetectionSlot {S : Type*} [AddCommGroup S] [Module ℂ S]
     {t : ℕ} (i : Fin t) (a b : n) : Module.End ℂ ((Fin t → n × n) → S) where
   toFun f w :=

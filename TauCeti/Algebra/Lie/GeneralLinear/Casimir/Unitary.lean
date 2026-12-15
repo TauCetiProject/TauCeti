@@ -144,7 +144,7 @@ theorem re_inner_relationCasimirOf_nonneg (r : n → n → Prop) [DecidableRel r
 
 omit [DecidableEq n] in
 /-- The transpose-adjoint pairing on selected pairs makes the family Casimir symmetric. -/
-theorem relationCasimirOf_isSymmetric (r : n → n → Prop) [DecidableRel r]
+theorem isSymmetric_relationCasimirOf (r : n → n → Prop) [DecidableRel r]
     (T : n → n → Module.End 𝕜 H)
     (h : ∀ a b, r a b → ∀ v w, ⟪T a b v, w⟫_𝕜 = ⟪v, T b a w⟫_𝕜) :
     (relationCasimirOf r T).IsSymmetric := by
@@ -154,11 +154,11 @@ theorem relationCasimirOf_isSymmetric (r : n → n → Prop) [DecidableRel r]
   simp only [map_sum, inner_conj_symm]
 
 /-- In a signature-adjoint representation the compact Casimir is symmetric. -/
-theorem glBlockCasimir_isSymmetric {ρ : Matrix n n 𝕜 →ₗ⁅𝕜⁆ Module.End 𝕜 H}
+theorem isSymmetric_glBlockCasimir {ρ : Matrix n n 𝕜 →ₗ⁅𝕜⁆ Module.End 𝕜 H}
     {ε : n → Bool} (h : IsSignatureAdjointOn ρ ε (fun a b ↦ ε a = ε b)) :
     (glBlockCasimir ρ ε).IsSymmetric := by
   rw [glBlockCasimir_def, glRelationCasimir_eq_relationCasimirOf]
-  refine relationCasimirOf_isSymmetric _ _ fun a b hab v w ↦ ?_
+  refine isSymmetric_relationCasimirOf _ _ fun a b hab v w ↦ ?_
   simpa only [ite_eq_left hab, one_mul] using h.inner_eq hab v w
 
 /-- The orthogonal complement of a compact-stable submodule is compact-stable. -/

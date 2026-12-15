@@ -207,15 +207,7 @@ theorem map_single_mem_glBlockFiltration {ρ : Matrix n n R →ₗ⁅R⁆ Module
       · rw [Submodule.mem_comap]
         exact glBlockFiltration_mono ρ ε x (Nat.le_succ s) (ih hz)
       · rw [Submodule.mem_comap]
-        have hcomm : ρ (single a b (1 : R)) (ρ (single c d (1 : R)) z) =
-            ρ (single c d (1 : R)) (ρ (single a b (1 : R)) z) +
-              ((if b = c then ρ (single a d (1 : R)) z else 0) -
-                (if d = a then ρ (single c b (1 : R)) z else 0)) := by
-          have h := LinearMap.congr_fun (ρ.map_single_mul_sub_mul a b c d) z
-          simp only [LinearMap.sub_apply, mul_apply_eq_comp,
-            apply_ite (fun T : Module.End R M ↦ T z), LinearMap.zero_apply] at h
-          exact sub_eq_iff_eq_add'.mp h
-        rw [hcomm]
+        rw [sub_eq_iff_eq_add'.mp (ρ.map_single_mul_sub_mul_apply a b c d z)]
         refine Submodule.add_mem _ (map_single_mem_glBlockFiltration_succ (ih hz) c d)
           (Submodule.sub_mem _ ?_ ?_)
         · split_ifs
