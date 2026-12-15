@@ -54,6 +54,8 @@ the orthogonal group of an isotropic nondegenerate form is not compact.
 * `TauCeti.QuadraticMap.hyperbolicPairTorus_swap`, `TauCeti.QuadraticMap.hyperbolicPairTorus_smul`:
   the torus of `v, u` at `t` is that of `u, v` at `t⁻¹`, and the torus of `a u, a⁻¹ v` is that of
   `u, v`.
+* `TauCeti.QuadraticMap.hyperbolicPairSpecialTorus_mem_stabilizer`: the torus in `SO(Q)` fixes
+  every vector orthogonal to the pair.
 * `QuadraticMap.IsHyperbolicFamily.specialTorus_apply_left`,
   `QuadraticMap.IsHyperbolicFamily.specialTorus_apply_right`,
   `QuadraticMap.IsHyperbolicFamily.specialTorus_injective`: the torus of a hyperbolic family scales
@@ -281,6 +283,19 @@ theorem hyperbolicPairSpecialTorus_smul (hu : Q u = 0) (hv : Q v = 0) (huv : pol
     hyperbolicPairSpecialTorus Q hu' hv' huv' = hyperbolicPairSpecialTorus Q hu hv huv :=
   MonoidHom.ext fun t => Subtype.ext (by simp [hyperbolicPairTorus_smul hu hv huv a hu' hv' huv'])
 
+/-- An element of `SO(Q)` lies in the stabilizer of `x` exactly when it fixes `x`. -/
+theorem mem_stabilizer_specialOrthogonalGroup_iff {g : specialOrthogonalGroup Q} {x : M} :
+    g ∈ MulAction.stabilizer (specialOrthogonalGroup Q) x ↔ (g : M ≃ₗ[R] M) x = x := by
+  rw [MulAction.mem_stabilizer_iff, Subgroup.smul_def, LinearEquiv.smul_def]
+
+/-- The torus of a hyperbolic pair in `SO(Q)` stabilizes every vector orthogonal to the pair. -/
+theorem hyperbolicPairSpecialTorus_mem_stabilizer (hu : Q u = 0) (hv : Q v = 0)
+    (huv : polar Q u v = 1) (t : Rˣ) {x : M} (hxu : polar Q x u = 0) (hxv : polar Q x v = 0) :
+    hyperbolicPairSpecialTorus Q hu hv huv t ∈
+      MulAction.stabilizer (specialOrthogonalGroup Q) x := by
+  rw [mem_stabilizer_specialOrthogonalGroup_iff, coe_hyperbolicPairSpecialTorus]
+  exact hyperbolicPairTorus_apply_of_polar_eq_zero hu hv huv t hxu hxv
+
 end QuadraticMap
 
 end TauCeti
@@ -371,11 +386,9 @@ private theorem specialTorus_apply_eq (t : ι → Rˣ) (k : ι) {x : M}
     (f := fun i ↦ hyperbolicPairSpecialTorus Q (h.left_isotropic i) (h.right_isotropic i)
       (h.polar_left_right i) (t i)) (fun _ _ _ _ hij ↦
         h.commute_hyperbolicPairSpecialTorus hij _ _) fun i hi ↦ by
-    rw [MulAction.mem_stabilizer_iff, Subgroup.smul_def, LinearEquiv.smul_def,
-      coe_hyperbolicPairSpecialTorus]
     obtain ⟨hxe, hxf⟩ := hx i (Finset.ne_of_mem_erase hi)
-    exact hyperbolicPairTorus_apply_of_polar_eq_zero _ _ _ _ hxe hxf
-  rw [MulAction.mem_stabilizer_iff, Subgroup.smul_def, LinearEquiv.smul_def] at hmem
+    exact hyperbolicPairSpecialTorus_mem_stabilizer _ _ _ _ hxe hxf
+  rw [mem_stabilizer_specialOrthogonalGroup_iff] at hmem
   rw [Subgroup.coe_mul, mul_apply_eq_comp, hmem, coe_hyperbolicPairSpecialTorus]
 
 /-- The torus of a hyperbolic family scales `e k` by `t k`. -/
@@ -401,11 +414,8 @@ theorem specialTorus_apply_of_polar_eq_zero (t : ι → Rˣ) {x : M}
   have hle : (h.specialTorus).range ≤ MulAction.stabilizer (specialOrthogonalGroup Q) x := by
     rw [specialTorus, MonoidHom.noncommPiCoprod_range, iSup_le_iff]
     rintro i _ ⟨s, rfl⟩
-    rw [MulAction.mem_stabilizer_iff, Subgroup.smul_def, LinearEquiv.smul_def,
-      coe_hyperbolicPairSpecialTorus]
-    exact hyperbolicPairTorus_apply_of_polar_eq_zero _ _ _ _ (hxe i) (hxf i)
-  simpa [MulAction.mem_stabilizer_iff, Subgroup.smul_def, LinearEquiv.smul_def] using
-    hle ⟨t, rfl⟩
+    exact hyperbolicPairSpecialTorus_mem_stabilizer _ _ _ _ (hxe i) (hxf i)
+  exact mem_stabilizer_specialOrthogonalGroup_iff.mp (hle ⟨t, rfl⟩)
 
 /-- The torus of a hyperbolic family is injective: `t k` is recovered as `polar Q (g (e k)) (f k)`.
 -/
