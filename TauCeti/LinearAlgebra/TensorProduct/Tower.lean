@@ -229,9 +229,10 @@ theorem TensorProduct.AlgebraTensorModule.distribBaseChange_symm_comp_map_baseCh
       simp only [LinearMap.comp_apply, tmul_add, map_add] at h₁ h₂ ⊢; rw [h₁, h₂]
     | tmul b n => simp
 
+open TensorProduct.AlgebraTensorModule in
 /-- Distributing scalar extension over a tensor product commutes with linear maps in
 both tensor factors. -/
-theorem TensorProduct.AlgebraTensorModule.distribBaseChange_comp_baseChange_map
+theorem LinearMap.distribBaseChange_comp_baseChange_map
     {R A M N P Q : Type*} [CommSemiring R] [CommSemiring A] [Algebra R A]
     [AddCommMonoid M] [Module R M] [AddCommMonoid N] [Module R N]
     [AddCommMonoid P] [Module R P] [AddCommMonoid Q] [Module R Q]

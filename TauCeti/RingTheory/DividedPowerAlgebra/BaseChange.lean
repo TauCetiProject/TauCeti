@@ -225,6 +225,39 @@ theorem coe_baseChangeHomogeneousEquiv_apply
       baseChangeEquiv R M S ((homogeneousSubmodule (R := R) (M := M) d).subtype.baseChange S z) :=
   (rfl)
 
+/-- The base change isomorphism of homogeneous pieces sends `1 ⊗ dp R d m` to
+`dp S d (1 ⊗ m)`. -/
+@[simp]
+theorem baseChangeHomogeneousEquiv_one_tmul_dp (m : M) :
+    baseChangeHomogeneousEquiv R M S d (1 ⊗ₜ[R] ⟨dp R d m, dp_mem_homogeneousSubmodule d m⟩) =
+      ⟨dp S d (1 ⊗ₜ[R] m), dp_mem_homogeneousSubmodule d _⟩ := by
+  ext
+  rw [coe_baseChangeHomogeneousEquiv_apply, LinearMap.baseChange_tmul, Submodule.subtype_apply,
+    baseChangeEquiv_one_tmul_dp]
+
+/-- The inverse of the base change isomorphism of homogeneous pieces sends `dp S d (s ⊗ m)` to
+`s ^ d ⊗ dp R d m`. -/
+@[simp]
+theorem baseChangeHomogeneousEquiv_symm_dp_tmul (s : S) (m : M) :
+    (baseChangeHomogeneousEquiv R M S d).symm
+        ⟨dp S d (s ⊗ₜ[R] m), dp_mem_homogeneousSubmodule d _⟩ =
+      (s ^ d) ⊗ₜ[R] ⟨dp R d m, dp_mem_homogeneousSubmodule d m⟩ := by
+  rw [LinearEquiv.symm_apply_eq]
+  ext
+  rw [coe_baseChangeHomogeneousEquiv_apply, LinearMap.baseChange_tmul, Submodule.subtype_apply,
+    baseChangeEquiv_pow_tmul_dp]
+
+end Homogeneous
+
+end DividedPowerAlgebra
+
+namespace TauCeti.DividedPowerAlgebra
+
+open _root_.DividedPowerAlgebra
+
+variable (R : Type*) [CommSemiring R] (M : Type*) [AddCommMonoid M] [Module R M]
+variable (S : Type*) [CommSemiring S] [Algebra R S] (d : ℕ)
+
 /-- Taking a homogeneous component commutes with the extension of scalars. -/
 theorem baseChangeHomogeneousEquiv_comp_baseChange_homogeneousProj :
     (baseChangeHomogeneousEquiv R M S d).toLinearMap ∘ₗ
@@ -263,33 +296,8 @@ theorem baseChangeHomogeneousEquiv_one_tmul_prod_dp
           prod_dp_mem_homogeneousSubmodule_of_sum_eq m k hk⟩) =
       ⟨∏ j, dp S (k j) ((1 : S) ⊗ₜ[R] m j),
         prod_dp_mem_homogeneousSubmodule_of_sum_eq _ k hk⟩ := by
-  apply Subtype.ext
-  simp only [coe_baseChangeHomogeneousEquiv_apply, LinearMap.baseChange_tmul,
-    Submodule.subtype_apply, baseChangeEquiv_tmul, one_smul, map_prod, map_apply_dp,
-    TensorProduct.mk_apply]
+  simpa only [decompose_prod_dp m k hk,
+    decompose_prod_dp (fun j ↦ (1 : S) ⊗ₜ[R] m j) k hk] using
+    baseChangeHomogeneousEquiv_one_tmul_decompose_prod_dp R M S d m k
 
-/-- The base change isomorphism of homogeneous pieces sends `1 ⊗ dp R d m` to
-`dp S d (1 ⊗ m)`. -/
-@[simp]
-theorem baseChangeHomogeneousEquiv_one_tmul_dp (m : M) :
-    baseChangeHomogeneousEquiv R M S d (1 ⊗ₜ[R] ⟨dp R d m, dp_mem_homogeneousSubmodule d m⟩) =
-      ⟨dp S d (1 ⊗ₜ[R] m), dp_mem_homogeneousSubmodule d _⟩ := by
-  ext
-  rw [coe_baseChangeHomogeneousEquiv_apply, LinearMap.baseChange_tmul, Submodule.subtype_apply,
-    baseChangeEquiv_one_tmul_dp]
-
-/-- The inverse of the base change isomorphism of homogeneous pieces sends `dp S d (s ⊗ m)` to
-`s ^ d ⊗ dp R d m`. -/
-@[simp]
-theorem baseChangeHomogeneousEquiv_symm_dp_tmul (s : S) (m : M) :
-    (baseChangeHomogeneousEquiv R M S d).symm
-        ⟨dp S d (s ⊗ₜ[R] m), dp_mem_homogeneousSubmodule d _⟩ =
-      (s ^ d) ⊗ₜ[R] ⟨dp R d m, dp_mem_homogeneousSubmodule d m⟩ := by
-  rw [LinearEquiv.symm_apply_eq]
-  ext
-  rw [coe_baseChangeHomogeneousEquiv_apply, LinearMap.baseChange_tmul, Submodule.subtype_apply,
-    baseChangeEquiv_pow_tmul_dp]
-
-end Homogeneous
-
-end DividedPowerAlgebra
+end TauCeti.DividedPowerAlgebra

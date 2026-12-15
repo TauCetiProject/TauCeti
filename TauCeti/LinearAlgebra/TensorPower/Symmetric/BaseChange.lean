@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.TensorProduct.Projective
+public import TauCeti.LinearAlgebra.TensorProduct.ScalarExtension
 public import TauCeti.RingTheory.DividedPowerAlgebra.Coproduct
+import TauCeti.Algebra.Module.LinearMap.CompHom
 import TauCeti.LinearAlgebra.TensorProduct.Tower
 
 /-!
@@ -77,12 +79,12 @@ slot and multiplies by the scalar. -/
 theorem coe_symmetricTensorsBaseChangeEquiv_tmul (n : ℕ) (s : S)
     (t : symmetricTensors R M n) :
     (symmetricTensorsBaseChangeEquiv R M S n (s ⊗ₜ[R] t) : ⨂[S]^n (S ⊗[R] M)) =
-      s • PiTensorProduct.lift
-        (((PiTensorProduct.tprod S).restrictScalars R).compLinearMap
-          fun _ : Fin n ↦ TensorProduct.mk R S M 1) (t : ⨂[R]^n M) := by
+      s • PiTensorProduct.map (fun _ : Fin n ↦ TensorProduct.mkSemilinear R S (T := M))
+        (t : ⨂[R]^n M) := by
   let φ : (⨂[R]^n M) →ₗ[R] ⨂[S]^n (S ⊗[R] M) :=
-    PiTensorProduct.lift (((PiTensorProduct.tprod S).restrictScalars R).compLinearMap
-      fun _ : Fin n ↦ TensorProduct.mk R S M 1)
+    LinearMap.toLinearMapOfCompHom
+      (PiTensorProduct.map (fun _ : Fin n ↦ TensorProduct.mkSemilinear R S (T := M)))
+      (fun r z ↦ (algebraMap_smul S r z).symm)
   let F := (symmetricTensors S (S ⊗[R] M) n).subtype ∘ₗ
     (symmetricTensorsBaseChangeEquiv R M S n).toLinearMap ∘ₗ
     (symmetricTensorMap R M n).baseChange S
@@ -96,16 +98,16 @@ theorem coe_symmetricTensorsBaseChangeEquiv_tmul (n : ℕ) (s : S)
       symmetricTensorsBaseChangeEquiv_comp_baseChange_symmetricTensorMap,
       LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, Submodule.subtype_apply,
       coe_symmetricTensorMap_apply]
-    rw [baseChangeHomogeneousEquiv_one_tmul_prod_dp R M S n m l hk,
+    rw [DividedPowerAlgebra.baseChangeHomogeneousEquiv_one_tmul_prod_dp R M S n m l hk,
       toTensorPower_prod_dp_eq_sum_tprod n _ _ l (Finset.subset_univ _) hk,
       toTensorPower_prod_dp_eq_sum_tprod n _ _ l (Finset.subset_univ _) hk]
-    simp only [map_sum, φ, PiTensorProduct.lift.tprod, MultilinearMap.compLinearMap_apply,
-      MultilinearMap.coe_restrictScalars, TensorProduct.mk_apply]
+    simp only [map_sum, φ, LinearMap.coe_toLinearMapOfCompHom, PiTensorProduct.map_tprod,
+      TensorProduct.mkSemilinear_apply]
   obtain ⟨x, rfl⟩ := (symmetricTensorMap_bijective (R := R) (M := M) n).surjective t
   have he := (LinearMap.liftBaseChangeEquiv S).symm_apply_eq.mp h
   simpa only [F, LinearMap.comp_apply, LinearMap.baseChange_tmul, LinearEquiv.coe_toLinearMap,
-    Submodule.subtype_apply, LinearMap.liftBaseChange_tmul, coe_symmetricTensorMap_apply] using
-    LinearMap.congr_fun he (s ⊗ₜ[R] x)
+    Submodule.subtype_apply, LinearMap.liftBaseChange_tmul, coe_symmetricTensorMap_apply, φ,
+    LinearMap.coe_toLinearMapOfCompHom] using LinearMap.congr_fun he (s ⊗ₜ[R] x)
 
 /-- The diagonal tensor of `1 ⊗ m` is the scalar extension of the diagonal tensor of `m`. -/
 @[simp]
@@ -116,8 +118,7 @@ theorem symmetricTensorsBaseChangeEquiv_tmul_tprod_const (n : ℕ) (s : S) (m : 
         tprod_const_mem_symmetricTensors _⟩ := by
   apply Subtype.ext
   simp only [coe_symmetricTensorsBaseChangeEquiv_tmul, Submodule.coe_smul,
-    PiTensorProduct.lift.tprod, MultilinearMap.compLinearMap_apply,
-    MultilinearMap.coe_restrictScalars, TensorProduct.mk_apply]
+    PiTensorProduct.map_tprod, TensorProduct.mkSemilinear_apply]
 
 open DividedPowerAlgebra
 
@@ -152,8 +153,8 @@ theorem symmetricTensorsCoproduct_comp_symmetricTensorsBaseChangeEquiv (a b : �
       simp only [← TensorProduct.map_comp,
         symmetricTensorsBaseChangeEquiv_comp_baseChange_symmetricTensorMap]
     _ = _ := by
-      have hdist := distribBaseChange_comp_baseChange_map (A := S)
-        (symmetricTensorMap R M a) (symmetricTensorMap R M b)
+      have hdist := (symmetricTensorMap R M a).distribBaseChange_comp_baseChange_map
+        (A := S) (symmetricTensorMap R M b)
       rw [LinearMap.comp_assoc, ← LinearMap.comp_assoc _ d, ← hdist]
       simp only [LinearMap.comp_assoc, ← LinearMap.baseChange_comp, Δ,
         symmetricTensorsCoproduct_comp_symmetricTensorMap]

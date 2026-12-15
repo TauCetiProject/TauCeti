@@ -95,7 +95,7 @@ private theorem cofreeLift_distrib (t : A ⊗[R] (M ⊗[R] C)) :
         rw [LinearMap.baseChange_tmul]
         exact Coalgebra.TensorProduct.map_tmul (CoalgHom.id A A) f a c
     simpa only [g, hmap, LinearMap.baseChange_id, LinearMap.lTensor_def] using
-      distribBaseChange_comp_baseChange_map (A := A) (LinearMap.id : M →ₗ[R] M) (f : C →ₗ[R] D)
+      (LinearMap.id : M →ₗ[R] M).distribBaseChange_comp_baseChange_map (A := A) (f : C →ₗ[R] D)
   have h := congrArg
     (fun k ↦ ((Hom.cofreeMap (C := A ⊗[R] C)
       (distribBaseChange R A M D).toLinearMap).comp k) t)

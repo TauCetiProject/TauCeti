@@ -11,6 +11,7 @@ public import TauCeti.RingTheory.DividedPowerAlgebra.TensorPower
 import Mathlib.RingTheory.TensorProduct.Free
 import TauCeti.Data.Finsupp.Multiset
 import TauCeti.Data.Sym.Basic
+import TauCeti.Logic.Function.Basic
 
 /-!
 # Homogeneous divided powers and symmetric tensors
@@ -324,12 +325,9 @@ theorem symmetricTensorMap_bijective [Module.Projective R M] (d : ℕ) :
       (TensorPower.mapSymmetricTensors i d) := fun x ↦ by
     rw [← LinearMap.comp_apply, TensorPower.mapSymmetricTensors_comp, hp,
       TensorPower.mapSymmetricTensors_id, LinearMap.id_apply]
-  refine ⟨fun x y h ↦ hΓ.injective (hF.injective ?_), fun t ↦ ?_⟩
-  · simpa only [← mapSymmetricTensors_symmetricTensorMap] using
-      congrArg (TensorPower.mapSymmetricTensors i d) h
-  · obtain ⟨x, hx⟩ := hF.surjective (TensorPower.mapSymmetricTensors i d t)
-    refine ⟨mapHomogeneousSubmodule p d x, ?_⟩
-    rw [← mapSymmetricTensors_symmetricTensorMap, hx, hT t]
+  exact Function.bijective_of_retract hF
+    (fun x ↦ (mapSymmetricTensors_symmetricTensorMap d i x).symm)
+    (fun x ↦ (mapSymmetricTensors_symmetricTensorMap d p x).symm) hΓ hT
 
 variable (R M) in
 /-- For a projective module `M`, Roby's linear equivalence between the homogeneous divided powers
