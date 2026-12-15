@@ -35,6 +35,8 @@ unsatisfiable exactly when it has a DRAT proof that reaches the empty clause.
   clause refutes the formula.
 * `TauCeti.Propositional.exists_forall_isRUP_of_not_satisfiable`: an unsatisfiable formula has a
   refutation that adds clauses with the reverse unit propagation property only.
+* `TauCeti.Propositional.exists_isDRATProof_of_not_satisfiable`: an unsatisfiable formula has a
+  DRAT proof of `add` steps only that reaches the empty clause.
 * `TauCeti.Propositional.not_satisfiable_iff_exists_isDRATProof`: a formula is unsatisfiable
   exactly when a DRAT proof from it reaches the empty clause.
 
@@ -137,14 +139,18 @@ theorem isDRATProof_append :
 
 /-- A list of `add` steps is a DRAT proof when each added clause has the reverse unit
 propagation property with respect to `F` together with the clauses added before it. -/
-theorem isDRATProof_map_add {L : List (Clause V)}
-    (h : ∀ L₁ C L₂, L = L₁ ++ C :: L₂ → IsRUP (applySteps F (L₁.map .add) : Set (Clause V)) C) :
+theorem isDRATProof_map_add_of_isRUP {L : List (Clause V)}
+    (h : ∀ L₁ C L₂, L = L₁ ++ C :: L₂ → IsRUP ((F : Set (Clause V)) ∪ {D | D ∈ L₁}) C) :
     IsDRATProof F (L.map .add) := by
   induction L generalizing F with
   | nil => simp
   | cons D L ih =>
-    refine isDRATProof_cons_add.2 ⟨.inl (h [] D L rfl), ih fun L₁ C L₂ hL ↦ ?_⟩
-    simpa using h (D :: L₁) C L₂ (by rw [hL, List.cons_append])
+    refine isDRATProof_cons_add.2 ⟨.inl ?_, ih fun L₁ C L₂ hL ↦ ?_⟩
+    · simpa using h [] D L rfl
+    · refine (h (D :: L₁) C L₂ (by rw [hL, List.cons_append])).mono_left fun E hE ↦ ?_
+      simp only [Set.mem_union, Finset.coe_insert, Set.mem_insert_iff, Finset.mem_coe,
+        Set.mem_ofPred_eq, List.mem_cons] at hE ⊢
+      tauto
 
 /-- **Soundness of DRAT.** A DRAT proof from a satisfiable formula leads to a satisfiable
 formula. -/
@@ -174,57 +180,50 @@ theorem not_satisfiable_of_isDRATProof (h : IsDRATProof F π) (he : ∅ ∈ appl
     ¬ Satisfiable (F : Set (Clause V)) := fun hF ↦
   not_satisfiable_of_empty_mem (Finset.mem_coe.2 he) (satisfiable_applySteps h hF)
 
-/-- Read from its oldest clause, a resolution derivation from a subset of `F` adds clauses with
-the reverse unit propagation property with respect to `F` and the clauses before them. -/
-theorem IsDerivation.isRUP_reverse {S : Set (Clause V)} {L : List (Clause V)}
-    (hS : S ⊆ F) (hL : IsDerivation S L) :
-    ∀ L₁ C L₂, L.reverse = L₁ ++ C :: L₂ →
-      IsRUP (applySteps F (L₁.map .add) : Set (Clause V)) C := by
-  have hmem : ∀ {L : List (Clause V)} {D}, D ∈ F ∨ D ∈ L →
-      D ∈ (applySteps F (L.reverse.map .add) : Set (Clause V)) := fun hD ↦ by
-    rw [Finset.mem_coe, applySteps_map_add]
-    simpa using hD
-  have step : ∀ {L : List (Clause V)} {D},
-      (∀ L₁ C L₂, L.reverse = L₁ ++ C :: L₂ →
-        IsRUP (applySteps F (L₁.map .add) : Set (Clause V)) C) →
-      IsRUP (applySteps F (L.reverse.map .add) : Set (Clause V)) D →
-      ∀ L₁ C L₂, (D :: L).reverse = L₁ ++ C :: L₂ →
-        IsRUP (applySteps F (L₁.map .add) : Set (Clause V)) C := by
-    intro L D ih hD L₁ C L₂ hs
-    rw [List.reverse_cons] at hs
-    rcases L₂.eq_nil_or_concat with rfl | ⟨L₃, E, rfl⟩
-    · obtain ⟨rfl, h⟩ := List.append_inj' hs rfl
-      rw [(List.cons.inj h).1] at hD
-      exact hD
-    · rw [List.concat_eq_append, ← List.cons_append, ← List.append_assoc] at hs
-      exact ih L₁ C L₃ (List.append_inj' hs rfl).1
-  induction hL with
+/-- A member `C` of a resolution derivation from `S` has the reverse unit propagation property
+with respect to `S` together with the members that come after `C` in the list. -/
+theorem IsDerivation.isRUP {S : Set (Clause V)} {L₁ L₂ : List (Clause V)}
+    (h : IsDerivation S (L₁ ++ C :: L₂)) : IsRUP (S ∪ {D | D ∈ L₂}) C := by
+  induction L₁ with
   | nil =>
-    intro L₁ C L₂ hs
-    simp at hs
-  | cons_of_mem hC _ ih => exact step ih (isRUP_of_subset (hmem (.inl (hS hC))) subset_rfl)
-  | @cons_resolve A B l L _ hA hB _ _ ih =>
-    exact step ih ((isRUP_of_subset (hmem (.inr hB)) subset_rfl).resolve
-      (.of_mem (hmem (.inr hA))) l)
+    rw [List.nil_append] at h
+    obtain ⟨hC | ⟨A, hA, B, hB, l, -, -, rfl⟩, -⟩ := isDerivation_cons_iff.1 h
+    · exact isRUP_of_subset (.inl hC) subset_rfl
+    · exact (isRUP_of_subset (Set.mem_union_right S hB) subset_rfl).resolve
+        (.of_mem (Set.mem_union_right S hA)) l
+  | cons D L₁ ih =>
+    rw [List.cons_append] at h
+    exact ih h.of_cons
 
-/-- **Completeness of RUP proofs.** An unsatisfiable formula `F` has a list `L` of clauses that
-contains the empty clause, in which each clause has the reverse unit propagation property with
-respect to `F` together with the clauses before it. -/
+/-- **Completeness of RUP refutations.** An unsatisfiable formula `F` has a list `L` of clauses
+that contains the empty clause, in which each clause has the reverse unit propagation property
+with respect to `F` together with the clauses before it. -/
 theorem exists_forall_isRUP_of_not_satisfiable (h : ¬ Satisfiable (F : Set (Clause V))) :
-    ∃ L : List (Clause V), ∅ ∈ L ∧ ∀ L₁ C L₂, L = L₁ ++ C :: L₂ →
-      IsRUP (applySteps F (L₁.map .add) : Set (Clause V)) C := by
+    ∃ L : List (Clause V), ∅ ∈ L ∧
+      ∀ L₁ C L₂, L = L₁ ++ C :: L₂ → IsRUP ((F : Set (Clause V)) ∪ {D | D ∈ L₁}) C := by
   obtain ⟨L, hL, he, -⟩ := exists_isDerivation_of_not_satisfiable h
-  exact ⟨L.reverse, List.mem_reverse.2 he, hL.isRUP_reverse (Set.sep_subset _ _)⟩
+  refine ⟨L.reverse, List.mem_reverse.2 he, fun L₁ C L₂ hs ↦ ?_⟩
+  rw [← List.reverse_reverse L, hs, List.reverse_append, List.reverse_cons, List.append_assoc,
+    List.singleton_append] at hL
+  exact hL.isRUP.mono_left
+    (Set.union_subset_union (Set.sep_subset _ _) fun D hD ↦ List.mem_reverse.1 hD)
+
+/-- **Completeness of DRAT.** An unsatisfiable formula has a DRAT proof of `add` steps only that
+reaches a formula with the empty clause. -/
+theorem exists_isDRATProof_of_not_satisfiable (h : ¬ Satisfiable (F : Set (Clause V))) :
+    ∃ L : List (Clause V), IsDRATProof F (L.map .add) ∧ ∅ ∈ applySteps F (L.map .add) := by
+  obtain ⟨L, he, hL⟩ := exists_forall_isRUP_of_not_satisfiable h
+  refine ⟨L, isDRATProof_map_add_of_isRUP hL, ?_⟩
+  rw [applySteps_map_add]
+  exact Finset.mem_union_right _ (List.mem_toFinset.2 he)
 
 /-- A formula is unsatisfiable exactly when a DRAT proof from it reaches a formula with the empty
 clause. -/
 theorem not_satisfiable_iff_exists_isDRATProof :
     ¬ Satisfiable (F : Set (Clause V)) ↔ ∃ π, IsDRATProof F π ∧ ∅ ∈ applySteps F π := by
   refine ⟨fun h ↦ ?_, fun ⟨_, hπ, he⟩ ↦ not_satisfiable_of_isDRATProof hπ he⟩
-  obtain ⟨L, he, hL⟩ := exists_forall_isRUP_of_not_satisfiable h
-  refine ⟨L.map .add, isDRATProof_map_add hL, ?_⟩
-  rw [applySteps_map_add]
-  exact Finset.mem_union_right _ (List.mem_toFinset.2 he)
+  obtain ⟨L, hL⟩ := exists_isDRATProof_of_not_satisfiable h
+  exact ⟨L.map .add, hL⟩
 
 /-- The step `add {¬a, ¬b}` from `{{a, b}}` is a RAT step on `¬a`, although the new formula has
 fewer models: the assignment with `a` and `b` true is a model of `{{a, b}}` only. -/
