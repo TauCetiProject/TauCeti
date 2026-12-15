@@ -245,7 +245,7 @@ private theorem exists_hasDerivAt_neg_comp_reebProj {x : M} {f : ℝ → ℝ}
       subst hP hK
       rfl
     rw [hL]
-    exact hasDerivAt_comp_add_one_sub (hGd (1 - u)) hPP (hGP (1 - u))
+    exact (hGd (1 - u)).clm_comp_add_one_sub hPP (hGP (1 - u))
   · ext w
     simp [hG₁]
   · have hPv : P v = v := by

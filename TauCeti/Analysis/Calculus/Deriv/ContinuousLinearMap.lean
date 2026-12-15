@@ -16,9 +16,9 @@ A curve whose derivative on a closed interval is killed by a continuous linear m
 image under that map on that interval. The derivative of the image of a curve under a continuous
 linear equivalence is the image of its derivative, with no differentiability hypothesis. The
 `HasDerivAt` chain rule for a continuous linear map applied to a curve holds in seminormed spaces.
-Bordering a curve of operators by fixed maps differentiates through the curve. Running a solution
-`G` of the operator ODE `G' = K G` backwards in time and extending it off the range of a projection
-`P` by `1 - P` gives a solution of another operator ODE.
+Bordering a curve of operators by fixed maps differentiates through the curve. Running a curve
+`G` of operators backwards in time and extending it off the range of a projection `P` by `1 - P`
+turns the operator ODE `G' = K G` at time `1 - u` into another operator ODE at `u`.
 
 ## Main results
 
@@ -32,8 +32,9 @@ Bordering a curve of operators by fixed maps differentiates through the curve. R
   continuous linear map into a Hausdorff space.
 * `HasDerivAt.clm_prod_coprod_const`: the derivative of the bordered operators
   `(e, w) ↦ (T(t) e + σ w, q (e, w))` of a curve of operators `T`, for fixed `σ` and `q`.
-* `TauCeti.hasDerivAt_comp_add_one_sub`: if `G' = K G` and the projection `P` preserves the values
-  of `G` on its range, then `A u = G (1 - u) ∘ P + (1 - P)` solves `A' = (-K (1 - u) ∘ P) A`.
+* `HasDerivAt.clm_comp_add_one_sub`: if `G' = K G` and `P (G (P w)) = G (P w)` at time `1 - u`,
+  for a projection `P` and a fixed operator `K`, then `A = G (1 - ·) ∘ P + (1 - P)` has derivative
+  `(-K ∘ P) A (u)` at `u`.
 -/
 
 public section
@@ -112,10 +113,10 @@ theorem HasDerivAt.clm_prod_coprod_const {𝕜 G H V W : Type*} [NontriviallyNor
   rw [hC, ← hΦ]
   exact (Φ.hasFDerivAt.comp_hasDerivAt t₀ hT).add_const D
 
-/-- Let `G' = K G` at time `1 - u` for a family `G` of operators on `E`, and let `P` be a
-projection with `P (G (1 - u) (P w)) = G (1 - u) (P w)`. Then `A u = G (1 - u) ∘ P + (1 - P)`
-satisfies `A' = (-K (1 - u) ∘ P) A` at `u`. -/
-theorem TauCeti.hasDerivAt_comp_add_one_sub {𝕜 V : Type*} [NontriviallyNormedField 𝕜]
+/-- Let `G' = K G` at time `1 - u` for a family `G` of operators on `V` and a fixed operator `K`,
+and let `P` be a projection with `P (G (1 - u) (P w)) = G (1 - u) (P w)`. Then
+`A u = G (1 - u) ∘ P + (1 - P)` satisfies `A' = (-K ∘ P) A` at `u`. -/
+theorem HasDerivAt.clm_comp_add_one_sub {𝕜 V : Type*} [NontriviallyNormedField 𝕜]
     [NormedAddCommGroup V] [NormedSpace 𝕜 V] {G : 𝕜 → V →L[𝕜] V} {K P : V →L[𝕜] V} {u : 𝕜}
     (hG : HasDerivAt G (K.comp (G (1 - u))) (1 - u)) (hPP : ∀ w, P (P w) = P w)
     (hGP : ∀ w, P (G (1 - u) (P w)) = G (1 - u) (P w)) :
