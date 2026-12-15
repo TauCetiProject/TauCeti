@@ -32,16 +32,16 @@ and on sums of two angles that add up to a third angle plus `π`.
 For integers `m ≠ 0` and `n`, the cosine of `2 n π / m` is one exactly when `m ∣ n`; this bounds
 the order of the rank-two rotations in the geometric representation of a Coxeter group.
 
-Finally, it records polar coordinates with the angle in `[0, 2π)`: they are injective on
-`(0, ∞) × [0, 2π)`, and each point of the plane has such a representation.
+Finally, it records polar coordinates with the angle in an interval of length `2π`: they are
+injective on `(0, ∞) × [a, a + 2π)`, and each point of the plane has such a representation.
 
 ## Main results
 
 * `Real.injOn_cos_sin_Ico`, `Real.injOn_mul_cos_mul_sin`: `φ ↦ (cos φ, sin φ)` is injective on
-  `[0, 2π)`, and polar coordinates `(r, φ) ↦ (r cos φ, r sin φ)` are injective on
-  `(0, ∞) × [0, 2π)`.
+  an interval `[a, b)` with `b - a ≤ 2π`, and polar coordinates `(r, φ) ↦ (r cos φ, r sin φ)` are
+  injective on `(0, ∞) × [a, b)`.
 * `Real.exists_mem_Ico_sqrt_mul_cos_eq_and_sqrt_mul_sin_eq`: each point `(u, v)` of the plane is
-  `√(u² + v²) (cos φ, sin φ)` for some `φ ∈ [0, 2π)`.
+  `√(u² + v²) (cos φ, sin φ)` for some `φ ∈ [a, a + 2π)`.
 * `Real.mul_cos_ne_zero_or_mul_sin_ne_zero`: for `r ≠ 0`, `r cos φ` and `r sin φ` are not both
   zero.
 * `Real.exists_int_eq_add_of_cos_sin_eq`: reals whose `cos` and `sin` at `2π` times them agree
@@ -175,19 +175,27 @@ theorem Real.Angle.eq_two_mul_of_abs_toReal_eq {θ : Real.Angle} {α β : ℝ}
   linarith [(AddCircle.coe_eq_coe_iff_of_mem_Ioc (p := 2 * Real.pi) (a := 0) (x := α + α)
     (y := β) ⟨lt_of_le_of_ne (by linarith) h0.symm, by linarith⟩ ⟨hβ₀, by linarith⟩).1 hsum]
 
-/-- The map `φ ↦ (cos φ, sin φ)` is injective on `[0, 2π)`. -/
-theorem Real.injOn_cos_sin_Ico :
-    Set.InjOn (fun φ ↦ (Real.cos φ, Real.sin φ)) (Set.Ico 0 (2 * Real.pi)) := by
+/-- The map `φ ↦ (cos φ, sin φ)` is injective on each interval `[a, b)` of length at most
+`2π`. -/
+theorem Real.injOn_cos_sin_Ico {a b : ℝ} (hab : b - a ≤ 2 * Real.pi) :
+    Set.InjOn (fun φ ↦ (Real.cos φ, Real.sin φ)) (Set.Ico a b) := by
   intro φ hφ ψ hψ h
   simp only [Prod.mk.injEq] at h
-  have key := Real.Angle.toIcoMod_eq_toIcoMod_iff_coe_eq.2 (Real.Angle.cos_sin_inj h.1 h.2)
-  rwa [(toIcoMod_eq_self two_pi_pos).2 (by rwa [zero_add]),
-    (toIcoMod_eq_self two_pi_pos).2 (by rwa [zero_add])] at key
+  obtain ⟨k, hk⟩ := Real.Angle.angle_eq_iff_two_pi_dvd_sub.1 (Real.Angle.cos_sin_inj h.1 h.2)
+  have hk₁ : k < 1 := by
+    have : (k : ℝ) < 1 := by nlinarith [pi_pos, hφ.2, hψ.1]
+    exact_mod_cast this
+  have hk₂ : -1 < k := by
+    have : (-1 : ℝ) < k := by nlinarith [pi_pos, hφ.1, hψ.2]
+    exact_mod_cast this
+  obtain rfl : k = 0 := by omega
+  simpa only [Int.cast_zero, mul_zero, sub_eq_zero] using hk
 
-/-- Polar coordinates `(r, φ) ↦ (r cos φ, r sin φ)` are injective on `(0, ∞) × [0, 2π)`. -/
-theorem Real.injOn_mul_cos_mul_sin :
+/-- Polar coordinates `(r, φ) ↦ (r cos φ, r sin φ)` are injective on `(0, ∞) × [a, b)` for each
+interval `[a, b)` of length at most `2π`. -/
+theorem Real.injOn_mul_cos_mul_sin {a b : ℝ} (hab : b - a ≤ 2 * Real.pi) :
     Set.InjOn (fun p : ℝ × ℝ ↦ (p.1 * Real.cos p.2, p.1 * Real.sin p.2))
-      (Set.Ioi 0 ×ˢ Set.Ico 0 (2 * Real.pi)) := by
+      (Set.Ioi 0 ×ˢ Set.Ico a b) := by
   rintro ⟨r, φ⟩ ⟨hr, hφ⟩ ⟨r', φ'⟩ ⟨hr', hφ'⟩ h
   simp only [Prod.mk.injEq] at h ⊢
   obtain ⟨h0, h1⟩ := h
@@ -196,17 +204,17 @@ theorem Real.injOn_mul_cos_mul_sin :
       r ^ 2 * sin_sq_add_cos_sq φ + r' ^ 2 * sin_sq_add_cos_sq φ'
   obtain rfl : r = r' := (pow_left_inj₀ (le_of_lt hr) (le_of_lt hr') two_ne_zero).1 hsq
   have hr0 : r ≠ 0 := ne_of_gt hr
-  exact ⟨rfl, injOn_cos_sin_Ico hφ hφ'
+  exact ⟨rfl, injOn_cos_sin_Ico hab hφ hφ'
     (Prod.ext (mul_left_cancel₀ hr0 h0) (mul_left_cancel₀ hr0 h1))⟩
 
-/-- Polar form with the angle in `[0, 2π)`: for all reals `u` and `v` there is `φ ∈ [0, 2π)`
-with `√(u ^ 2 + v ^ 2) * cos φ = u` and `√(u ^ 2 + v ^ 2) * sin φ = v`. -/
-theorem Real.exists_mem_Ico_sqrt_mul_cos_eq_and_sqrt_mul_sin_eq (u v : ℝ) :
-    ∃ φ ∈ Set.Ico 0 (2 * Real.pi),
+/-- Polar form with the angle in `[a, a + 2π)`: for all reals `a`, `u` and `v` there is
+`φ ∈ [a, a + 2π)` with `√(u ^ 2 + v ^ 2) * cos φ = u` and `√(u ^ 2 + v ^ 2) * sin φ = v`. -/
+theorem Real.exists_mem_Ico_sqrt_mul_cos_eq_and_sqrt_mul_sin_eq (a u v : ℝ) :
+    ∃ φ ∈ Set.Ico a (a + 2 * Real.pi),
       √(u ^ 2 + v ^ 2) * Real.cos φ = u ∧ √(u ^ 2 + v ^ 2) * Real.sin φ = v := by
   have hper : Function.Periodic (fun t ↦ (cos t, sin t)) (2 * Real.pi) := fun t ↦ by
     simp only [cos_add_two_pi, sin_add_two_pi]
-  obtain ⟨φ, hφ, h⟩ := hper.exists_mem_Ico₀ two_pi_pos (Complex.arg ⟨u, v⟩)
+  obtain ⟨φ, hφ, h⟩ := hper.exists_mem_Ico two_pi_pos (Complex.arg ⟨u, v⟩) a
   simp only [Prod.mk.injEq] at h
   have hnorm : ‖(⟨u, v⟩ : ℂ)‖ = √(u ^ 2 + v ^ 2) := by
     rw [Complex.norm_def, Complex.normSq_mk, sq, sq]

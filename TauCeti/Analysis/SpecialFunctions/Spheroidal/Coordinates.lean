@@ -109,6 +109,44 @@ theorem prolateMap_neg (c : ℝ) (p : ℝ × ℝ × ℝ) : prolateMap (-c) p = -
 theorem oblateMap_neg (c : ℝ) (p : ℝ × ℝ × ℝ) : oblateMap (-c) p = -oblateMap c p := by
   ext i; fin_cases i <;> simp [oblateMap]
 
+/-! ### Steps shared by the prolate and the oblate case -/
+
+/-- For `a = -1` (prolate) and `a = 1` (oblate), the values
+`c √((ξ² + a)(1 - η²)) (cos φ, sin φ)` and `c ξ η` determine `(ξ, η, φ)`. -/
+private theorem eq_of_mul_sqrt_mul_cos_eq {a c ξ η φ ξ' η' φ' : ℝ} (hc : 0 < c) (hξ : 0 < ξ)
+    (hξ' : 0 < ξ') (hφ : φ ∈ Ico 0 (2 * π)) (hφ' : φ' ∈ Ico 0 (2 * π))
+    (hq₀ : 0 < (ξ ^ 2 + a) * (1 - η ^ 2)) (hq₀' : 0 < (ξ' ^ 2 + a) * (1 - η' ^ 2))
+    (hne : ξ' ^ 2 + a * η ^ 2 ≠ 0)
+    (h0 : c * √((ξ ^ 2 + a) * (1 - η ^ 2)) * cos φ =
+      c * √((ξ' ^ 2 + a) * (1 - η' ^ 2)) * cos φ')
+    (h1 : c * √((ξ ^ 2 + a) * (1 - η ^ 2)) * sin φ =
+      c * √((ξ' ^ 2 + a) * (1 - η' ^ 2)) * sin φ')
+    (h2 : c * ξ * η = c * ξ' * η') : (ξ, η, φ) = (ξ', η', φ') := by
+  obtain ⟨hrr, rfl⟩ := Prod.mk.inj (@Real.injOn_mul_cos_mul_sin 0 (2 * π) (by rw [sub_zero])
+    (c * √((ξ ^ 2 + a) * (1 - η ^ 2)), φ) ⟨mul_pos hc (Real.sqrt_pos.2 hq₀), hφ⟩
+    (c * √((ξ' ^ 2 + a) * (1 - η' ^ 2)), φ') ⟨mul_pos hc (Real.sqrt_pos.2 hq₀'), hφ'⟩
+    (Prod.ext h0 h1))
+  have hq : (ξ ^ 2 + a) * (1 - η ^ 2) = (ξ' ^ 2 + a) * (1 - η' ^ 2) := by
+    rw [← sq_sqrt hq₀.le, ← sq_sqrt hq₀'.le, mul_left_cancel₀ hc.ne' hrr]
+  have hz : ξ * η = ξ' * η' := mul_left_cancel₀ hc.ne' (by linear_combination h2)
+  have hprod : (ξ' ^ 2 - ξ ^ 2) * (ξ' ^ 2 + a * η ^ 2) = 0 := by
+    linear_combination (-ξ' ^ 2) * hq - (a + ξ' ^ 2) * (ξ * η + ξ' * η') * hz
+  obtain rfl : ξ = ξ' := (pow_left_inj₀ hξ.le hξ'.le two_ne_zero).1
+    (by linear_combination -(mul_eq_zero.1 hprod).resolve_right hne)
+  obtain rfl : η = η' := mul_left_cancel₀ hξ.ne' hz
+  rfl
+
+/-- For `a = -1` (prolate) and `a = 1` (oblate): if `A > 0` and
+`(A + a c²)(A - z²) = q A`, then `c √(((√A / c)² + a)(1 - (z / √A)²)) = √q`. -/
+private theorem mul_sqrt_eq_sqrt_of_mul_eq {a c q z A : ℝ} (hc : 0 < c) (hq : 0 ≤ q)
+    (hA : 0 < A) (hkey : (A + a * c ^ 2) * (A - z ^ 2) = q * A) :
+    c * √(((√A / c) ^ 2 + a) * (1 - (z / √A) ^ 2)) = √q := by
+  have hsq : ((√A / c) ^ 2 + a) * (1 - (z / √A) ^ 2) = (√q / c) ^ 2 := by
+    rw [div_pow, div_pow, div_pow, sq_sqrt hA.le, sq_sqrt hq]
+    field_simp
+    linear_combination hkey
+  rw [hsq, sqrt_sq (div_nonneg (sqrt_nonneg _) hc.le), mul_div_cancel₀ _ hc.ne']
+
 /-! ### Prolate coordinates -/
 
 /-- The prolate coordinates map `(1, ∞) × (-1, 1) × [0, 2π)` into space without the
@@ -130,23 +168,11 @@ private theorem prolateMap_injOn {c : ℝ} (hc : 0 < c) :
   have h0 := congrArg (· 0) h
   have h1 := congrArg (· 1) h
   have h2 := congrArg (· 2) h
-  simp only [prolateMap_apply_zero, prolateMap_apply_one, prolateMap_apply_two] at h0 h1 h2
-  have hq₀ : 0 < (ξ ^ 2 - 1) * (1 - η ^ 2) := mul_pos (by nlinarith) (by nlinarith)
-  have hq₀' : 0 < (ξ' ^ 2 - 1) * (1 - η' ^ 2) := mul_pos (by nlinarith) (by nlinarith)
-  obtain ⟨hrr, rfl⟩ := Prod.mk.inj (@Real.injOn_mul_cos_mul_sin
-    (c * √((ξ ^ 2 - 1) * (1 - η ^ 2)), φ) ⟨mul_pos hc (Real.sqrt_pos.2 hq₀), hφ⟩
-    (c * √((ξ' ^ 2 - 1) * (1 - η' ^ 2)), φ') ⟨mul_pos hc (Real.sqrt_pos.2 hq₀'), hφ'⟩
-    (Prod.ext h0 h1))
-  have hq : (ξ ^ 2 - 1) * (1 - η ^ 2) = (ξ' ^ 2 - 1) * (1 - η' ^ 2) := by
-    rw [← sq_sqrt hq₀.le, ← sq_sqrt hq₀'.le, mul_left_cancel₀ hc.ne' hrr]
-  have hz : ξ * η = ξ' * η' := mul_left_cancel₀ hc.ne' (by linear_combination h2)
-  have hprod : (ξ' ^ 2 - ξ ^ 2) * (ξ' ^ 2 - η ^ 2) = 0 := by
-    linear_combination (-ξ' ^ 2) * hq + (1 - ξ' ^ 2) * (ξ * η + ξ' * η') * hz
-  have hne : ξ' ^ 2 - η ^ 2 ≠ 0 := (by nlinarith : 0 < ξ' ^ 2 - η ^ 2).ne'
-  obtain rfl : ξ = ξ' := (pow_left_inj₀ (by linarith) (by linarith) two_ne_zero).1
-    (by linear_combination -(mul_eq_zero.1 hprod).resolve_right hne)
-  obtain rfl : η = η' := mul_left_cancel₀ (by linarith : ξ ≠ 0) hz
-  rfl
+  simp only [prolateMap_apply_zero, prolateMap_apply_one, prolateMap_apply_two,
+    sub_eq_add_neg (_ ^ 2) (1 : ℝ)] at h0 h1 h2
+  exact eq_of_mul_sqrt_mul_cos_eq hc (by linarith) (by linarith) hφ hφ'
+    (mul_pos (by nlinarith) (by nlinarith)) (mul_pos (by nlinarith) (by nlinarith))
+    (by nlinarith : 0 < ξ' ^ 2 + -1 * η ^ 2).ne' h0 h1 h2
 
 /-- The prolate coordinates map `(1, ∞) × (-1, 1) × [0, 2π)` onto space without the
 `z`-axis. -/
@@ -154,7 +180,8 @@ private theorem prolateMap_surjOn {c : ℝ} (hc : 0 < c) :
     SurjOn (prolateMap c) (Ioi 1 ×ˢ Ioo (-1) 1 ×ˢ Ico 0 (2 * π)) {x | x 0 ≠ 0 ∨ x 1 ≠ 0} := by
   intro x hx
   obtain ⟨φ, hφ, hcos, hsin⟩ :=
-    Real.exists_mem_Ico_sqrt_mul_cos_eq_and_sqrt_mul_sin_eq (x 0) (x 1)
+    Real.exists_mem_Ico_sqrt_mul_cos_eq_and_sqrt_mul_sin_eq 0 (x 0) (x 1)
+  rw [zero_add] at hφ
   have hq : 0 < x 0 ^ 2 + x 1 ^ 2 := by rcases hx with h | h <;> positivity
   set q := x 0 ^ 2 + x 1 ^ 2
   set z := x 2 with hz_def
@@ -173,21 +200,17 @@ private theorem prolateMap_surjOn {c : ℝ} (hc : 0 < c) :
   have hzA : z ^ 2 < A := by
     nlinarith [mul_pos hA0 (by linarith : 0 < c ^ 2 - (q + z ^ 2 + c ^ 2 - A)), pow_pos hc 2]
   have hsA : 0 < √A := Real.sqrt_pos.2 hA0
-  have hrad : c * √(((√A / c) ^ 2 - 1) * (1 - (z / √A) ^ 2)) = √q := by
-    have hsq : ((√A / c) ^ 2 - 1) * (1 - (z / √A) ^ 2) = (√q / c) ^ 2 := by
-      rw [div_pow, div_pow, div_pow, sq_sqrt hA0.le, sq_sqrt hq.le]
-      field_simp
-      linear_combination (-1 : ℝ) * hAB
-    rw [hsq, sqrt_sq (div_nonneg (sqrt_nonneg _) hc.le), mul_div_cancel₀ _ hc.ne']
+  have hrad : c * √(((√A / c) ^ 2 + -1) * (1 - (z / √A) ^ 2)) = √q :=
+    mul_sqrt_eq_sqrt_of_mul_eq hc hq.le hA0 (by linear_combination (-1 : ℝ) * hAB)
   have hη : |z / √A| < 1 := by
     rw [abs_div, abs_of_pos hsA, div_lt_one hsA]
     exact Real.lt_sqrt_of_sq_lt (by rwa [sq_abs])
   refine ⟨(√A / c, z / √A, φ), ⟨(one_lt_div hc).2 ((Real.lt_sqrt hc.le).2 hcA), abs_lt.1 hη,
     hφ⟩, ?_⟩
   have e0 : prolateMap c (√A / c, z / √A, φ) 0 = x 0 := by
-    simp only [prolateMap_apply_zero]; rw [hrad, hcos]
+    simp only [prolateMap_apply_zero, sub_eq_add_neg (_ ^ 2) (1 : ℝ)]; rw [hrad, hcos]
   have e1 : prolateMap c (√A / c, z / √A, φ) 1 = x 1 := by
-    simp only [prolateMap_apply_one]; rw [hrad, hsin]
+    simp only [prolateMap_apply_one, sub_eq_add_neg (_ ^ 2) (1 : ℝ)]; rw [hrad, hsin]
   have e2 : prolateMap c (√A / c, z / √A, φ) 2 = x 2 := by
     simp only [prolateMap_apply_two]; field_simp; exact hz_def
   ext i; fin_cases i
@@ -247,22 +270,8 @@ private theorem oblateMap_injOn {c : ℝ} (hc : 0 < c) :
   have h1 := congrArg (· 1) h
   have h2 := congrArg (· 2) h
   simp only [oblateMap_apply_zero, oblateMap_apply_one, oblateMap_apply_two] at h0 h1 h2
-  have hq₀ : 0 < (ξ ^ 2 + 1) * (1 - η ^ 2) := mul_pos (by positivity) (by nlinarith)
-  have hq₀' : 0 < (ξ' ^ 2 + 1) * (1 - η' ^ 2) := mul_pos (by positivity) (by nlinarith)
-  obtain ⟨hrr, rfl⟩ := Prod.mk.inj (@Real.injOn_mul_cos_mul_sin
-    (c * √((ξ ^ 2 + 1) * (1 - η ^ 2)), φ) ⟨mul_pos hc (Real.sqrt_pos.2 hq₀), hφ⟩
-    (c * √((ξ' ^ 2 + 1) * (1 - η' ^ 2)), φ') ⟨mul_pos hc (Real.sqrt_pos.2 hq₀'), hφ'⟩
-    (Prod.ext h0 h1))
-  have hq : (ξ ^ 2 + 1) * (1 - η ^ 2) = (ξ' ^ 2 + 1) * (1 - η' ^ 2) := by
-    rw [← sq_sqrt hq₀.le, ← sq_sqrt hq₀'.le, mul_left_cancel₀ hc.ne' hrr]
-  have hz : ξ * η = ξ' * η' := mul_left_cancel₀ hc.ne' (by linear_combination h2)
-  have hprod : (ξ' ^ 2 - ξ ^ 2) * (ξ' ^ 2 + η ^ 2) = 0 := by
-    linear_combination (-ξ' ^ 2) * hq + (-ξ' ^ 2 - 1) * (ξ * η + ξ' * η') * hz
-  have hne : ξ' ^ 2 + η ^ 2 ≠ 0 := by positivity
-  obtain rfl : ξ = ξ' := (pow_left_inj₀ hξ.le hξ'.le two_ne_zero).1
-    (by linear_combination -(mul_eq_zero.1 hprod).resolve_right hne)
-  obtain rfl : η = η' := mul_left_cancel₀ hξ.ne' hz
-  rfl
+  exact eq_of_mul_sqrt_mul_cos_eq hc hξ hξ' hφ hφ' (mul_pos (by positivity) (by nlinarith))
+    (mul_pos (by positivity) (by nlinarith)) (by positivity) h0 h1 h2
 
 /-- The oblate coordinates map `(0, ∞) × (-1, 1) × [0, 2π)` onto space without the `z`-axis
 and the focal disk `z = 0`, `x² + y² ≤ c²`. -/
@@ -271,7 +280,8 @@ private theorem oblateMap_surjOn {c : ℝ} (hc : 0 < c) :
       {x | (x 0 ≠ 0 ∨ x 1 ≠ 0) ∧ (x 2 ≠ 0 ∨ c ^ 2 < x 0 ^ 2 + x 1 ^ 2)} := by
   rintro x ⟨hx, hxz⟩
   obtain ⟨φ, hφ, hcos, hsin⟩ :=
-    Real.exists_mem_Ico_sqrt_mul_cos_eq_and_sqrt_mul_sin_eq (x 0) (x 1)
+    Real.exists_mem_Ico_sqrt_mul_cos_eq_and_sqrt_mul_sin_eq 0 (x 0) (x 1)
+  rw [zero_add] at hφ
   have hq : 0 < x 0 ^ 2 + x 1 ^ 2 := by rcases hx with h | h <;> positivity
   set q := x 0 ^ 2 + x 1 ^ 2
   set z := x 2 with hz_def
@@ -294,12 +304,8 @@ private theorem oblateMap_surjOn {c : ℝ} (hc : 0 < c) :
   have hzA : z ^ 2 < A := by
     nlinarith [mul_pos hA0 (by linarith : 0 < c ^ 2 - (A - (q + z ^ 2 - c ^ 2))), pow_pos hc 2]
   have hsA : 0 < √A := Real.sqrt_pos.2 hA0
-  have hrad : c * √(((√A / c) ^ 2 + 1) * (1 - (z / √A) ^ 2)) = √q := by
-    have hsq : ((√A / c) ^ 2 + 1) * (1 - (z / √A) ^ 2) = (√q / c) ^ 2 := by
-      rw [div_pow, div_pow, div_pow, sq_sqrt hA0.le, sq_sqrt hq.le]
-      field_simp
-      linear_combination hAB
-    rw [hsq, sqrt_sq (div_nonneg (sqrt_nonneg _) hc.le), mul_div_cancel₀ _ hc.ne']
+  have hrad : c * √(((√A / c) ^ 2 + 1) * (1 - (z / √A) ^ 2)) = √q :=
+    mul_sqrt_eq_sqrt_of_mul_eq (a := 1) hc hq.le hA0 (by linear_combination hAB)
   have hη : |z / √A| < 1 := by
     rw [abs_div, abs_of_pos hsA, div_lt_one hsA]
     exact Real.lt_sqrt_of_sq_lt (by rwa [sq_abs])
