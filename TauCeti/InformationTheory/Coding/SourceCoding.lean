@@ -196,11 +196,23 @@ variable {ι α : Type*} [Fintype ι] [MeasurableSpace ι] [MeasurableSingletonC
   {μ : Measure Ω} [IsProbabilityMeasure μ] {X : Ω → ι}
 
 /-- **The entropy lower bound for a prefix code.** Let `D` be the number of letters of the
-nonempty alphabet `α`. Each prefix code `c` for a measurable label `X` satisfies
+alphabet `α`. Each prefix code `c` for a measurable label `X` satisfies
 `H(X) ≤ log D * expectedLength μ X c`. -/
-theorem IsPrefixCode.labelEntropy_le_log_mul_expectedLength [Nonempty α] (hX : Measurable X)
+theorem IsPrefixCode.labelEntropy_le_log_mul_expectedLength (hX : Measurable X)
     {c : ι → List α} (hc : IsPrefixCode c) :
     labelEntropy μ X ≤ Real.log (Fintype.card α) * expectedLength μ X c := by
+  rcases isEmpty_or_nonempty α with hα | hα
+  · -- Over an empty alphabet each word is `[]`, so `ι` has at most one element and `H(X) ≤ 0`.
+    have : Subsingleton ι := ⟨fun i j ↦ hc.injective (by
+      rw [List.eq_nil_iff_forall_not_mem.2 fun x (_ : x ∈ c i) ↦ isEmptyElim x,
+        List.eq_nil_iff_forall_not_mem.2 fun x (_ : x ∈ c j) ↦ isEmptyElim x])⟩
+    have h := labelEntropy_add_integral_le_log_sum_exp (μ := μ) hX 0
+    simp only [Pi.zero_apply, integral_zero, add_zero, exp_zero, sum_const, card_univ,
+      nsmul_eq_mul, mul_one] at h
+    have hlog := Real.log_nonpos (Nat.cast_nonneg _)
+      (Nat.cast_le_one.2 (Fintype.card_le_one_iff_subsingleton.2 this))
+    rw [Fintype.card_eq_zero, Nat.cast_zero, Real.log_zero, zero_mul]
+    linarith
   have hD : (0 : ℝ) < 1 / Fintype.card α := one_div_pos.2 (Nat.cast_pos.2 Fintype.card_pos)
   obtain ⟨w, hw⟩ : ∃ w : ι → ℝ, w = fun a ↦ Real.log (1 / Fintype.card α) * (c a).length :=
     ⟨_, rfl⟩
@@ -224,7 +236,6 @@ letters of `α`. For a measurable label `X`, `H(X) ≤ log D * L*`. -/
 theorem labelEntropy_le_log_card_mul_minExpectedLength (μ : Measure Ω) [IsProbabilityMeasure μ]
     (hX : Measurable X) (hα : 2 ≤ Fintype.card α) :
     labelEntropy μ X ≤ Real.log (Fintype.card α) * minExpectedLength μ X α := by
-  have : Nonempty α := Fintype.card_pos_iff.1 (by omega)
   have hlogD : 0 < Real.log (Fintype.card α) := Real.log_pos (Nat.one_lt_cast.2 (by omega))
   obtain ⟨c₀, hc₀⟩ := exists_isPrefixCode ι α hα
   rw [← div_le_iff₀' hlogD, minExpectedLength_def]
