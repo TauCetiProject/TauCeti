@@ -188,27 +188,28 @@ theorem isTriadFunction_iff_mapsTo_criticalPoints_Ioo [CompactSpace M]
   refine ⟨fun h ↦ h.mapsTo_criticalPoints_Ioo hV.ge, fun hc ↦ ?_⟩
   have hb (x : M) (hx : x ∈ I.boundary M) : f x = 0 ∨ f x = 1 :=
     (hV.le hx).imp (h₀ x) (h₁ x)
-  -- Global extrema occur on the boundary or at critical points.
+  have hcrit_or_boundary {x : M} (hx : IsExtrOn f univ x) :
+      x ∈ criticalPoints I f ∨ x ∈ I.boundary M := by
+    rw [ModelWithCorners.boundary, mem_ofPred_eq]
+    exact (I.isInteriorPoint_or_isBoundaryPoint x).imp_left fun hi ↦ hx.mem_criticalPoints hi
   have hbound (x : M) (hx : IsExtrOn f univ x) : f x ∈ Icc 0 1 := by
-    rcases I.isInteriorPoint_or_isBoundaryPoint x with hi | h
-    · exact Ioo_subset_Icc_self (hc (hx.mem_criticalPoints hi))
+    rcases hcrit_or_boundary hx with h | h
+    · exact Ioo_subset_Icc_self (hc h)
     rcases hb x h with e | e <;> simp [e]
   have hr (x : M) : f x ∈ Icc 0 1 := by
     have hne : (univ : Set M).Nonempty := ⟨x, mem_univ x⟩
     obtain ⟨a, -, ha⟩ := isCompact_univ.exists_isMinOn hne hf.continuous.continuousOn
     obtain ⟨b, -, hb⟩ := isCompact_univ.exists_isMaxOn hne hf.continuous.continuousOn
-    exact ⟨(hbound a (.inl ha)).1.trans (ha (mem_univ x)),
-      (hb (mem_univ x)).trans (hbound b (.inr hb)).2⟩
+    exact ⟨(hbound a ha.isExtrOn).1.trans (isMinOn_univ_iff.mp ha x),
+      (isMaxOn_univ_iff.mp hb x).trans (hbound b hb.isExtrOn).2⟩
   have hnc {x : M} (he : f x = 0 ∨ f x = 1) : x ∉ criticalPoints I f :=
     fun hx ↦ he.elim (hc hx).1.ne' (hc hx).2.ne
   -- Either end value gives an extremum, which must therefore be on the boundary.
   have hend {x : M} (he : f x = 0 ∨ f x = 1) : x ∈ V₀ ∪ V₁ := by
-    rcases I.isInteriorPoint_or_isBoundaryPoint x with hi | h
-    · have hex : IsExtrOn f univ x := he.elim
-        (fun e ↦ .inl fun y _ ↦ e.le.trans (hr y).1)
-        (fun e ↦ .inr fun y _ ↦ (hr y).2.trans e.ge)
-      exact (hnc he (hex.mem_criticalPoints hi)).elim
-    exact hV.le h
+    have hex : IsExtrOn f univ x := he.elim
+      (fun e ↦ (isMinOn_univ_iff.mpr fun y ↦ e.le.trans (hr y).1).isExtrOn)
+      (fun e ↦ (isMaxOn_univ_iff.mpr fun y ↦ (hr y).2.trans e.ge).isExtrOn)
+    exact hV.le ((hcrit_or_boundary hex).resolve_left (hnc he))
   refine ⟨hf, hr, ?_, ?_, disjoint_right.mpr fun x hx ↦ hnc (hb x hx)⟩
   · ext x
     rw [mem_preimage, mem_singleton_iff]
