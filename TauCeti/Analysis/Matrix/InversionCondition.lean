@@ -31,6 +31,11 @@ condition number of inversion at `a` is `‖a⁻¹‖ ^ 2 ‖a‖ / ‖a⁻¹‖
   `TauCeti.conditionNumber a`.
 * `Matrix.relativeCondition_inv`: the relative condition number of `X ↦ X⁻¹` at a real or
   complex square matrix `A`, in the spectral norm, is `κ₂(A) = ‖A‖ ‖A⁻¹‖`.
+
+## References
+
+* N. J. Higham, *Functions of Matrices: Theory and Computation*, SIAM, 2008, Theorem 3.1,
+  p. 56 (Rice's formula).
 -/
 
 public section
