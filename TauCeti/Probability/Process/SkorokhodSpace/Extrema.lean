@@ -5,35 +5,40 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Probability.Process.SkorokhodSpace.Topology
 public import TauCeti.Probability.Process.SkorokhodSpace.RunningSup
-public import TauCeti.Probability.Process.SkorokhodSpace.Evaluation
+public import TauCeti.Probability.Process.SkorokhodSpace.MaxJump
 
+import TauCeti.Probability.Process.SkorokhodSpace.Evaluation
 import TauCeti.Probability.Process.SkorokhodSpace.LogConvergence
 import TauCeti.Topology.Order.Cadlag
+import Mathlib.Order.Interval.Set.OrderIso
 
 /-!
-# Running suprema and largest jumps
+# J1 continuity of running suprema and largest jumps
 
 The running-supremum operator on real càdlàg paths is continuous for the J1 topology. At a path
-continuous at a fixed time, both evaluation of its running supremum and its largest jump up to
-that time are continuous functionals. The largest jump is attained, and its dependence on the
-horizon is continuous at the same times.
+continuous at a fixed time, evaluation of its running supremum and its largest jump up to that
+time are continuous functionals. With the continuous mapping theorem, these results transfer J1
+convergence in law to the running supremum and the largest jump up to a time at which the limit
+almost surely does not jump.
+
+The pathwise definitions and horizon-continuity results are in `MaxJump`, while the pathwise
+continuity of the running supremum is in `RunningSup`.
 
 ## Main declarations
 
-* `TauCeti.Cadlag.maxJump`: the largest jump of a path on an initial segment.
-* `TauCeti.Cadlag.exists_jumpSize_eq_maxJump`: the largest jump is attained.
 * `TauCeti.Cadlag.continuous_runningSup`: J1-continuity of the running supremum.
 * `TauCeti.Cadlag.continuousAt_runningSup_apply`: continuity of the running supremum at a fixed
   time.
-* `TauCeti.Cadlag.continuousAt_maxJump_apply`: continuity of the largest jump at a fixed
-  time as a functional on paths.
-* `TauCeti.Cadlag.continuousAt_maxJump`: continuity of the largest jump in its horizon.
+* `TauCeti.Cadlag.continuousAt_maxJump_apply`: continuity of the largest jump at a fixed time as
+  a functional on paths.
 
 ## References
 
 * P. Billingsley, *Convergence of Probability Measures*, 2nd ed., Wiley, 1999, Example 12.1,
-  p. 125, for the largest jump on `[0, 1]`.
+  p. 125: the largest jump on `[0, 1]`, its invariance under time changes and its bound by twice
+  the uniform distance, adapted here to the half-line.
 -/
 
 public section
@@ -43,114 +48,7 @@ open scoped ENNReal NNReal Topology
 
 namespace TauCeti.Cadlag
 
-variable {E : Type*} [PseudoMetricSpace E]
-
-/-- The largest jump of `x` on `[0, T]`, including the jump at `T` (Billingsley, Example 12.1,
-p. 125, on `[0, 1]`). -/
-noncomputable def maxJump (x : Cadlag E) (T : ℝ≥0) : ℝ :=
-  ⨆ t : Set.Iic T, x.jumpSize t
-
-/-- Only finitely many jumps on `[0, T]` exceed a fixed positive threshold. -/
-private theorem finite_large_jump_subtype (x : Cadlag E) (T : ℝ≥0) {ε : ℝ} (hε : 0 < ε) :
-    {t : Set.Iic T | ε < x.jumpSize t}.Finite := by
-  refine Set.Finite.of_injOn (t := {t : ℝ≥0 | t ≤ T ∧ ε < x.jumpSize t}) ?_
-    (Set.injOn_of_injective Subtype.coe_injective) (x.finite_setOf_jumpSize_gt T hε).1
-  exact fun (t : Set.Iic T) ht ↦ ⟨t.property, ht⟩
-
-/-- The jump sizes on a bounded initial segment are bounded above. -/
-private theorem bddAbove_jumpSize (x : Cadlag E) (T : ℝ≥0) :
-    BddAbove (Set.range fun t : Set.Iic T ↦ x.jumpSize t) := by
-  obtain ⟨b, hb⟩ := (finite_large_jump_subtype x T zero_lt_one).image
-    (fun t : Set.Iic T ↦ x.jumpSize t) |>.bddAbove
-  refine ⟨max b 1, ?_⟩
-  rintro _ ⟨t, rfl⟩
-  by_cases ht : 1 < x.jumpSize t
-  · exact (hb ⟨t, ht, rfl⟩).trans (le_max_left _ _)
-  · exact (not_lt.1 ht).trans (le_max_right _ _)
-
-/-- The largest jump is bounded by `a` exactly when every jump up to the horizon is. -/
-theorem maxJump_le_iff {x : Cadlag E} {T : ℝ≥0} {a : ℝ} :
-    x.maxJump T ≤ a ↔ ∀ t ≤ T, x.jumpSize t ≤ a := by
-  rw [maxJump, ciSup_le_iff (bddAbove_jumpSize x T)]
-  exact ⟨fun h t ht ↦ h ⟨t, ht⟩, fun h ⟨t, ht⟩ ↦ h t ht⟩
-
-/-- Every jump up to the horizon is bounded by the largest jump. -/
-theorem le_maxJump {x : Cadlag E} {T t : ℝ≥0} (ht : t ≤ T) : x.jumpSize t ≤ x.maxJump T :=
-  le_ciSup (bddAbove_jumpSize x T) ⟨t, ht⟩
-
-/-- The largest jump is nonnegative. -/
-theorem maxJump_nonneg (x : Cadlag E) (T : ℝ≥0) : 0 ≤ x.maxJump T := by
-  simpa only [jumpSize_zero] using le_maxJump (x := x) (T := T) (t := 0) zero_le
-
-/-- There are no jumps at horizon zero. -/
-@[simp] theorem maxJump_zero (x : Cadlag E) : x.maxJump 0 = 0 := by
-  apply le_antisymm _ (maxJump_nonneg x 0)
-  rw [maxJump_le_iff]
-  intro t ht
-  rw [nonpos_iff_eq_zero.1 ht, jumpSize_zero]
-
-/-- The largest jump is nondecreasing in the horizon. -/
-theorem monotone_maxJump (x : Cadlag E) : Monotone x.maxJump := by
-  intro S T hST
-  rw [maxJump_le_iff]
-  exact fun t ht ↦ le_maxJump (ht.trans hST)
-
-/-- The largest jump up to a finite horizon is attained. -/
-theorem exists_jumpSize_eq_maxJump (x : Cadlag E) (T : ℝ≥0) :
-    ∃ t ≤ T, x.jumpSize t = x.maxJump T := by
-  by_cases hM : x.maxJump T = 0
-  · exact ⟨0, bot_le, by rw [jumpSize_zero, hM]⟩
-  have hMpos : 0 < x.maxJump T := (x.maxJump_nonneg T).lt_of_ne' hM
-  have hhalf : x.maxJump T / 2 < ⨆ t : Set.Iic T, x.jumpSize t := by
-    rw [← maxJump]
-    exact div_two_lt_of_pos hMpos
-  obtain ⟨t, ht⟩ := (lt_ciSup_iff (bddAbove_jumpSize x T)).1 hhalf
-  let S := {t : Set.Iic T | x.maxJump T / 2 < x.jumpSize t}
-  have hSfin : S.Finite := finite_large_jump_subtype x T (half_pos hMpos)
-  have hSne : S.Nonempty := ⟨t, ht⟩
-  obtain ⟨u, huS, humax⟩ := exists_max_image S (fun t : Set.Iic T ↦ x.jumpSize t) hSfin hSne
-  refine ⟨u, u.property, le_antisymm (le_maxJump u.property) ?_⟩
-  apply ciSup_le
-  intro v
-  by_cases hv : x.maxJump T / 2 < x.jumpSize v
-  · exact humax v hv
-  · exact (not_lt.1 hv).trans (le_of_lt huS)
-
-/-- The distances between two càdlàg paths on an initial segment are bounded above. -/
-private theorem bddAbove_dist (x y : Cadlag E) (T : ℝ≥0) :
-    BddAbove (Set.range fun t : Set.Iic T ↦ dist (x t) (y t)) := by
-  have hx := isBounded_image_of_isCadlag_of_isCompact x.isCadlag
-    (Set.Icc_bot (a := T) ▸ isCompact_Icc)
-  have hy := isBounded_image_of_isCadlag_of_isCompact y.isCadlag
-    (Set.Icc_bot (a := T) ▸ isCompact_Icc)
-  refine ⟨Metric.diam (x '' Iic T ∪ y '' Iic T), ?_⟩
-  rintro _ ⟨t, rfl⟩
-  exact Metric.dist_le_diam_of_mem (hx.union hy)
-    (Or.inl ⟨t, t.property, rfl⟩) (Or.inr ⟨t, t.property, rfl⟩)
-
-/-- A uniform bound on path distances on `[0, t]` gives a one-sided bound on running suprema. -/
-private theorem runningSup_le_add_of_forall {x y : Cadlag ℝ} {t : ℝ≥0} {C : ℝ}
-    (h : ∀ s ≤ t, dist (x s) (y s) ≤ C) : x.runningSup t ≤ y.runningSup t + C := by
-  rw [runningSup_le_iff]
-  intro s hs
-  have hd := h s hs
-  rw [Real.dist_eq, abs_sub_le_iff] at hd
-  calc x s ≤ y s + C := by linarith [hd.1]
-    _ ≤ y.runningSup t + C := add_le_add_left (y.le_runningSup hs) C
-
-/-- A uniform bound on path distances on `[0, t]` bounds the distance between running suprema. -/
-private theorem dist_runningSup_le_of_forall {x y : Cadlag ℝ} {t : ℝ≥0} {C : ℝ}
-    (h : ∀ s ≤ t, dist (x s) (y s) ≤ C) :
-    dist (x.runningSup t) (y.runningSup t) ≤ C := by
-  rw [Real.dist_eq, abs_sub_le_iff]
-  have h' : ∀ s ≤ t, dist (y s) (x s) ≤ C := fun s hs ↦ by simpa only [dist_comm] using h s hs
-  constructor <;> linarith [runningSup_le_add_of_forall h, runningSup_le_add_of_forall h']
-
-/-- The distance between running suprema is at most the uniform path distance on the same
-horizon. -/
-theorem dist_runningSup_le (x y : Cadlag ℝ) (t : ℝ≥0) :
-    dist (x.runningSup t) (y.runningSup t) ≤ ⨆ s : Set.Iic t, dist (x s) (y s) :=
-  dist_runningSup_le_of_forall fun s hs ↦ le_ciSup (bddAbove_dist x y t) ⟨s, hs⟩
+variable {E : Type*}
 
 /-- The extended distance between running suprema is bounded by the uniform extended path
 distance on the same initial segment. -/
@@ -160,11 +58,15 @@ private theorem edist_runningSup_le (x y : Cadlag ℝ) (t : ℝ≥0) :
   · rw [htop]
     exact le_top
   rw [edist_dist, ENNReal.ofReal_le_iff_le_toReal htop]
-  apply dist_runningSup_le_of_forall
+  apply dist_runningSup_le
   intro s hs
   apply (ENNReal.ofReal_le_iff_le_toReal htop).1
   simpa only [edist_dist] using
     (le_iSup₂_of_le s hs le_rfl : edist (x s) (y s) ≤ ⨆ s, ⨆ (_ : s ≤ t), edist (x s) (y s))
+
+section TimeChange
+
+variable [TopologicalSpace E]
 
 /-- The càdlàg path obtained by precomposing `x` with a time order isomorphism `c`. -/
 private noncomputable def timeChange (x : Cadlag E) (c : ℝ≥0 ≃o ℝ≥0) : Cadlag E :=
@@ -172,6 +74,12 @@ private noncomputable def timeChange (x : Cadlag E) (c : ℝ≥0 ≃o ℝ≥0) :
 
 @[simp] private theorem timeChange_apply (x : Cadlag E) (c : ℝ≥0 ≃o ℝ≥0) (t : ℝ≥0) :
     timeChange x c t = x (c t) := rfl
+
+end TimeChange
+
+section LeftLimit
+
+variable [TopologicalSpace E] [R1Space E]
 
 /-- The left limits of a path and its time change correspond up to inseparability. -/
 private theorem inseparable_leftLim_timeChange (x : Cadlag E) (c : ℝ≥0 ≃o ℝ≥0)
@@ -185,10 +93,17 @@ private theorem inseparable_leftLim_timeChange (x : Cadlag E) (c : ℝ≥0 ≃o 
     have hc0 : c 0 = 0 := by simpa [bot_eq_zero'] using c.map_bot
     rw [leftLim_eq_of_isBot isBot_zero, timeChange_apply, hc0,
       leftLim_eq_of_isBot isBot_zero]
-  · exact tendsto_nhds_unique_inseparable
+  · apply tendsto_nhds_unique_inseparable
       ((timeChange x c).isCadlag.tendsto_nhdsLT_leftLim t)
-      ((x.isCadlag.tendsto_nhdsLT_leftLim (c t)).comp
-        (c.continuous.continuousWithinAt.tendsto_nhdsWithin c.strictMono.mapsTo_Iio))
+    have hcomp := (x.isCadlag.tendsto_nhdsLT_leftLim (c t)).comp
+      (c.continuous.continuousWithinAt.tendsto_nhdsWithin c.strictMono.mapsTo_Iio)
+    exact hcomp.congr fun s ↦ (timeChange_apply x c s).symm
+
+end LeftLimit
+
+section Jump
+
+variable [PseudoMetricSpace E]
 
 /-- Time change transports the jump at `t` to the jump at `c t`. -/
 private theorem jumpSize_timeChange (x : Cadlag E) (c : ℝ≥0 ≃o ℝ≥0) (t : ℝ≥0) :
@@ -197,32 +112,27 @@ private theorem jumpSize_timeChange (x : Cadlag E) (c : ℝ≥0 ≃o ℝ≥0) (t
   exact ((inseparable_leftLim_timeChange x c t).map
     (continuous_id.dist continuous_const)).eq
 
-/-- Running suprema commute with evaluation after a time order isomorphism. -/
-private theorem runningSup_timeChange_apply (x : Cadlag ℝ) (c : ℝ≥0 ≃o ℝ≥0) (t : ℝ≥0) :
-    (timeChange x c).runningSup t = x.runningSup (c t) := by
-  apply le_antisymm
-  · rw [runningSup_le_iff]
-    exact fun s hs ↦ x.le_runningSup (c.monotone hs)
-  · rw [runningSup_le_iff]
-    intro s hs
-    calc x s = timeChange x c (c.symm s) := by simp
-      _ ≤ (timeChange x c).runningSup t := (timeChange x c).le_runningSup (by
-        simpa only [c.symm_apply_apply] using c.symm.monotone hs)
-
 /-- The largest jump of a time-changed path up to `c⁻¹ T` is the largest jump up to `T`. -/
 private theorem maxJump_timeChange (x : Cadlag E) (c : ℝ≥0 ≃o ℝ≥0) (T : ℝ≥0) :
     (timeChange x c).maxJump (c.symm T) = x.maxJump T := by
-  apply le_antisymm
-  · rw [maxJump_le_iff]
-    intro s hs
-    rw [jumpSize_timeChange]
-    exact le_maxJump ((c.monotone hs).trans_eq (c.apply_symm_apply T))
-  · rw [maxJump_le_iff]
-    intro s hs
-    calc
-      x.jumpSize s = (timeChange x c).jumpSize (c.symm s) := by
-        rw [jumpSize_timeChange, c.apply_symm_apply]
-      _ ≤ (timeChange x c).maxJump (c.symm T) := le_maxJump (c.symm.monotone hs)
+  have hfun : (timeChange x c).jumpSize = x.jumpSize ∘ c :=
+    funext (jumpSize_timeChange x c)
+  calc
+    (timeChange x c).maxJump (c.symm T) =
+        sSup ((timeChange x c).jumpSize '' Iic (c.symm T)) := by
+      rw [maxJump_def, sSup_image']
+    _ = sSup ((x.jumpSize ∘ c) '' Iic (c.symm T)) := by rw [← hfun]
+    _ = sSup (x.jumpSize '' (c '' Iic (c.symm T))) := by rw [Set.image_comp]
+    _ = sSup (x.jumpSize '' Iic T) := by rw [c.image_Iic, c.apply_symm_apply]
+    _ = x.maxJump T := by rw [maxJump_def, sSup_image']
+
+end Jump
+
+/-- Running suprema commute with evaluation after a time order isomorphism. -/
+private theorem runningSup_timeChange_apply (x : Cadlag ℝ) (c : ℝ≥0 ≃o ℝ≥0) (t : ℝ≥0) :
+    (timeChange x c).runningSup t = x.runningSup (c t) := by
+  have hfun : (timeChange x c : ℝ≥0 → ℝ) = x ∘ c := funext (timeChange_apply x c)
+  simp only [runningSup_apply, hfun, Set.image_comp, c.image_Iic]
 
 /-- The running-supremum operator is continuous for the J1 topology. -/
 theorem continuous_runningSup : Continuous (runningSup : Cadlag ℝ → Cadlag ℝ) := by
@@ -243,20 +153,6 @@ theorem continuous_runningSup : Continuous (runningSup : Cadlag ℝ → Cadlag �
   exact (edist_runningSup_le (timeChange y (clocks y)) x t).trans
     (iSup₂_le fun s (hs : s ≤ t) ↦ le_iSup₂_of_le s (hs.trans ht) le_rfl)
 
-/-- The running supremum of a path is continuous at every continuity time of the path. -/
-theorem continuousAt_runningSup {x : Cadlag ℝ} {t : ℝ≥0} (hx : ContinuousAt x t) :
-    ContinuousAt x.runningSup t := by
-  apply (x.runningSup.jumpSize_eq_zero_iff t).1
-  rw [jumpSize_eq_dist]
-  have hx0 : dist (leftLim x t) (x t) = 0 := by
-    simpa only [jumpSize_eq_dist] using (x.jumpSize_eq_zero_iff t).2 hx
-  have hle : x t ≤ leftLim x.runningSup t := by
-    rw [← dist_eq_zero.1 hx0]
-    exact x.leftLim_le_leftLim_runningSup t
-  have hmax := x.runningSup_eq_max_leftLim t
-  rw [max_eq_left hle] at hmax
-  rw [← hmax, dist_self]
-
 /-- Evaluation of the running supremum at `t` is J1-continuous at every path continuous at
 `t`. -/
 theorem continuousAt_runningSup_apply {x : Cadlag ℝ} {t : ℝ≥0} (hx : ContinuousAt x t) :
@@ -265,111 +161,9 @@ theorem continuousAt_runningSup_apply {x : Cadlag ℝ} {t : ℝ≥0} (hx : Conti
     continuousAt_eval_iff.2 (continuousAt_runningSup hx)
   simpa only [Function.comp_def] using heval.comp continuous_runningSup.continuousAt
 
-/-- A uniform path-distance bound also bounds the distance between corresponding left limits. -/
-private theorem dist_leftLim_le_of_forall {x y : Cadlag E} {T : ℝ≥0} {C : ℝ}
-    (h : ∀ s ≤ T, dist (x s) (y s) ≤ C) {t : ℝ≥0} (ht : t ≤ T) :
-    dist (leftLim x t) (leftLim y t) ≤ C := by
-  rcases eq_or_neBot (𝓝[<] t) with hbot | hbot
-  · rw [leftLim_eq_of_eq_bot _ hbot, leftLim_eq_of_eq_bot _ hbot]
-    exact h t ht
-  · apply le_of_tendsto_of_tendsto
-      ((x.isCadlag.tendsto_nhdsLT_leftLim t).dist (y.isCadlag.tendsto_nhdsLT_leftLim t))
-      tendsto_const_nhds
-    filter_upwards [self_mem_nhdsWithin] with s hs
-    exact h s (hs.le.trans ht)
-
-/-- A uniform path-distance bound gives a one-sided bound on largest jumps, with factor two. -/
-private theorem maxJump_le_add_of_forall {x y : Cadlag E} {T : ℝ≥0} {C : ℝ}
-    (h : ∀ s ≤ T, dist (x s) (y s) ≤ C) : x.maxJump T ≤ y.maxJump T + 2 * C := by
-  rw [maxJump_le_iff]
-  intro t ht
-  have hleft : dist (leftLim x t) (leftLim y t) ≤ C := dist_leftLim_le_of_forall h ht
-  have hjump : dist (x.jumpSize t) (y.jumpSize t) ≤ 2 * C := by
-    rw [jumpSize_eq_dist, jumpSize_eq_dist]
-    have hd := dist_dist_dist_le (leftLim x t) (x t) (leftLim y t) (y t)
-    calc
-      dist (dist (leftLim x t) (x t)) (dist (leftLim y t) (y t)) ≤ C + C :=
-        hd.trans (add_le_add hleft (h t ht))
-      _ = 2 * C := (two_mul C).symm
-  rw [Real.dist_eq, abs_sub_le_iff] at hjump
-  calc x.jumpSize t ≤ y.jumpSize t + 2 * C := by linarith [hjump.1]
-    _ ≤ y.maxJump T + 2 * C := add_le_add (le_maxJump ht) le_rfl
-
-/-- A uniform path-distance bound controls the distance between largest jumps, with factor two. -/
-private theorem dist_maxJump_le_of_forall {x y : Cadlag E} {T : ℝ≥0} {C : ℝ}
-    (h : ∀ s ≤ T, dist (x s) (y s) ≤ C) :
-    dist (x.maxJump T) (y.maxJump T) ≤ 2 * C := by
-  rw [Real.dist_eq, abs_sub_le_iff]
-  have h' : ∀ s ≤ T, dist (y s) (x s) ≤ C := fun s hs ↦ by simpa only [dist_comm] using h s hs
-  constructor <;> linarith [maxJump_le_add_of_forall h, maxJump_le_add_of_forall h']
-
-/-- The distance between largest jumps is at most twice the uniform path distance on the same
-horizon. -/
-theorem dist_maxJump_le (x y : Cadlag E) (T : ℝ≥0) :
-    dist (x.maxJump T) (y.maxJump T) ≤ 2 * ⨆ s : Set.Iic T, dist (x s) (y s) :=
-  dist_maxJump_le_of_forall fun s hs ↦ le_ciSup (bddAbove_dist x y T) ⟨s, hs⟩
-
-/-- Jump sizes tend to zero along strict right neighborhoods of any fixed time. -/
-private theorem tendsto_jumpSize_nhdsGT (x : Cadlag E) (t : ℝ≥0) :
-    Tendsto x.jumpSize (𝓝[>] t) (𝓝 0) := by
-  have hleft := x.isCadlag.tendsto_nhdsGT_leftLim t
-  have hright : Tendsto x (𝓝[>] t) (𝓝 (x t)) :=
-    (x.isCadlag.isRightContinuous t).tendsto
-  rw [funext x.jumpSize_eq_dist]
-  simpa only [dist_self] using hleft.dist hright
-
-/-- The largest-jump function is right-continuous in its horizon. -/
-theorem continuousWithinAt_maxJump_Ioi (x : Cadlag E) (t : ℝ≥0) :
-    ContinuousWithinAt x.maxJump (Ioi t) t := by
-  rw [ContinuousWithinAt]
-  refine tendsto_order.2 ⟨?_, ?_⟩
-  · intro a ha
-    filter_upwards [self_mem_nhdsWithin] with s hs
-    exact ha.trans_le (x.monotone_maxJump hs.le)
-  · intro a ha
-    have hsmall : ∀ᶠ s in 𝓝[>] t, x.jumpSize s < a - x.maxJump t :=
-      (tendsto_jumpSize_nhdsGT x t).eventually (Iio_mem_nhds (sub_pos.2 ha))
-    obtain ⟨b, hbt, hb⟩ := mem_nhdsGT_iff_exists_Ioo_subset.1 hsmall
-    filter_upwards [Ioo_mem_nhdsGT hbt] with s hs
-    obtain ⟨u, hus, hu⟩ := x.exists_jumpSize_eq_maxJump s
-    by_cases hut : u ≤ t
-    · exact (hu ▸ le_maxJump hut).trans_lt ha
-    · have hua := hb ⟨lt_of_not_ge hut, hus.trans_lt hs.2⟩
-      calc x.maxJump s = x.jumpSize u := hu.symm
-        _ < a - x.maxJump t := hua
-        _ ≤ a := sub_le_self _ (x.maxJump_nonneg t)
-
-/-- At a continuity time of the path, the largest-jump function is left-continuous in its
-horizon. -/
-private theorem continuousWithinAt_maxJump_Iio {x : Cadlag E} {t : ℝ≥0}
-    (hx : ContinuousAt x t) : ContinuousWithinAt x.maxJump (Iio t) t := by
-  rw [ContinuousWithinAt]
-  refine tendsto_order.2 ⟨?_, ?_⟩
-  · intro a ha
-    obtain ⟨u, hut, hu⟩ := x.exists_jumpSize_eq_maxJump t
-    by_cases hut' : u = t
-    · have ha0 : a < 0 := by
-        calc a < x.maxJump t := ha
-          _ = x.jumpSize t := (hut' ▸ hu).symm
-          _ = 0 := (x.jumpSize_eq_zero_iff t).2 hx
-      exact Eventually.of_forall fun s ↦ ha0.trans_le (x.maxJump_nonneg s)
-    · have hutlt : u < t := lt_of_le_of_ne hut hut'
-      filter_upwards [Ioo_mem_nhdsLT hutlt] with s hs
-      calc a < x.maxJump t := ha
-        _ = x.jumpSize u := hu.symm
-        _ ≤ x.maxJump s := le_maxJump hs.1.le
-  · intro a ha
-    filter_upwards [self_mem_nhdsWithin] with s hs
-    exact (x.monotone_maxJump hs.le).trans_lt ha
-
-/-- At a continuity time of the path, the largest-jump function is continuous in its horizon. -/
-theorem continuousAt_maxJump {x : Cadlag E} {t : ℝ≥0}
-    (hx : ContinuousAt x t) : ContinuousAt x.maxJump t :=
-  continuousAt_iff_continuous_left'_right'.2
-    ⟨continuousWithinAt_maxJump_Iio hx, continuousWithinAt_maxJump_Ioi x t⟩
-
 /-- The largest jump up to `t` is J1-continuous at every path continuous at `t`. -/
-theorem continuousAt_maxJump_apply {x : Cadlag E} {t : ℝ≥0} (hx : ContinuousAt x t) :
+theorem continuousAt_maxJump_apply {E : Type*} [PseudoMetricSpace E]
+    {x : Cadlag E} {t : ℝ≥0} (hx : ContinuousAt x t) :
     ContinuousAt (fun y : Cadlag E ↦ y.maxJump t) x := by
   obtain ⟨clocks, hlog, hstate⟩ := tendsto_iff_exists_logSlope.1
     (tendsto_id : Tendsto (id : Cadlag E → Cadlag E) (𝓝 x) (𝓝 x))
@@ -398,7 +192,7 @@ theorem continuousAt_maxJump_apply {x : Cadlag E} {t : ℝ≥0} (hx : Continuous
     have hd := (le_iSup₂_of_le s hsT le_rfl).trans_lt hyS
     rw [edist_dist, ENNReal.ofReal_lt_ofReal_iff (by positivity)] at hd
     exact hd.le
-  have hfirst := dist_maxJump_le_of_forall hpoint
+  have hfirst := dist_maxJump_le hpoint
   rw [maxJump_timeChange] at hfirst
   calc dist (y.maxJump t) (x.maxJump t)
       ≤ dist (y.maxJump t) (x.maxJump ((clocks y).symm t)) +

@@ -8,6 +8,7 @@ module
 public import TauCeti.Probability.Process.SkorokhodSpace.Basic
 public import Mathlib.Topology.Semicontinuity.Basic
 import TauCeti.Topology.Order.Cadlag
+import TauCeti.Data.Real.Supremum
 
 /-!
 # The running supremum of a real càdlàg path
@@ -16,6 +17,10 @@ For a real càdlàg path `x` on `ℝ≥0`, the running supremum `S t = sup_{s �
 càdlàg path, `TauCeti.Cadlag.runningSup x`. It is nondecreasing, starts at `x 0`, dominates `x`,
 and at every time it is the larger of its own left limit and the current value of `x`
 (`TauCeti.Cadlag.runningSup_eq_max_leftLim`).
+
+The uniform path distance bounds the distance between running suprema
+(`TauCeti.Cadlag.dist_runningSup_le`), and the path `x.runningSup` is continuous in its time
+variable wherever `x` is continuous (`TauCeti.Cadlag.continuousAt_runningSup`).
 
 The difference `S - x` is the *drawdown* of `x`, the distance of the path below its running
 supremum. When `x` has no negative jumps (`x (u-) ≤ x u` for every `u`), the drawdown is lower
@@ -149,6 +154,38 @@ theorem leftLim_le_leftLim_runningSup (t : ℝ≥0) :
   · exact le_of_tendsto_of_tendsto (x.isCadlag.tendsto_nhdsLT_leftLim t)
       (x.runningSup.isCadlag.tendsto_nhdsLT_leftLim t)
       (Eventually.of_forall x.self_le_runningSup)
+
+/-- A uniform bound on path distances on `[0, t]` bounds the distance between running
+suprema. -/
+theorem dist_runningSup_le {x y : Cadlag ℝ} {t : ℝ≥0} {C : ℝ}
+    (h : ∀ s ≤ t, dist (x s) (y s) ≤ C) :
+    dist (x.runningSup t) (y.runningSup t) ≤ C := by
+  have hC : 0 ≤ C := dist_nonneg.trans (h 0 bot_le)
+  rw [runningSup_apply, runningSup_apply, Real.dist_eq]
+  apply Real.abs_sSup_image_sub_sSup_image_le hC
+  · intro u hu
+    have hd := h u hu
+    rw [Real.dist_eq, abs_sub_le_iff] at hd
+    linarith [hd.1]
+  · intro u hu
+    have hd := h u hu
+    rw [Real.dist_eq, abs_sub_le_iff] at hd
+    linarith [hd.2]
+
+/-- The path `x.runningSup`, considered in its time variable, is continuous at every continuity
+time of `x`. -/
+theorem continuousAt_runningSup {x : Cadlag ℝ} {t : ℝ≥0} (hx : ContinuousAt x t) :
+    ContinuousAt x.runningSup t := by
+  have hxt : leftLim x t = x t := hx.continuousWithinAt.leftLim_eq
+  have hle : x t ≤ leftLim x.runningSup t := by
+    rw [← hxt]
+    exact x.leftLim_le_leftLim_runningSup t
+  have hmax := x.runningSup_eq_max_leftLim t
+  rw [max_eq_left hle] at hmax
+  refine continuousAt_iff_continuous_left'_right'.2 ⟨?_,
+    x.runningSup.isCadlag.isRightContinuous t⟩
+  rw [ContinuousWithinAt, hmax]
+  exact x.runningSup.isCadlag.tendsto_nhdsLT_leftLim t
 
 section NoNegativeJumps
 
