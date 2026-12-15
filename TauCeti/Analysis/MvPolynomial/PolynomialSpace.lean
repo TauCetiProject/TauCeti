@@ -11,7 +11,7 @@ public import Mathlib.Analysis.Calculus.ContDiff.Defs
 public import Mathlib.Analysis.Calculus.Gradient.Basic
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import Mathlib.MeasureTheory.Measure.OpenPos
-public import TauCeti.RingTheory.MvPolynomial.RestrictTotalDegree
+public import TauCeti.Algebra.MvPolynomial.BoundedDegree.Basic
 import Mathlib.Analysis.Analytic.Uniqueness
 import Mathlib.Analysis.Calculus.ContDiff.Operations
 import Mathlib.FieldTheory.Finite.Polynomial
@@ -110,7 +110,7 @@ theorem polynomialEvalₗ_injective : Function.Injective (polynomialEvalₗ ι) 
 
 /-- The subspace of real polynomial functions of total degree at most `m`. -/
 def polynomialsDegLE (m : ℕ) : Submodule ℝ (EuclideanSpace ℝ ι → ℝ) :=
-  (restrictTotalDegree ι ℝ m).map (polynomialEvalₗ ι)
+  polynomialsDegLEOn (EuclideanSpace.equiv ι ℝ) m
 
 /-- The polynomial function space is the image of formal bounded-degree polynomials. -/
 theorem polynomialsDegLE_def (m : ℕ) :
@@ -136,7 +136,7 @@ theorem polynomialEvalₗ_mem_polynomialsDegLE_iff (m : ℕ) (p : MvPolynomial �
 
 /-- Increasing the total-degree bound enlarges the polynomial function space. -/
 theorem polynomialsDegLE_mono : Monotone (polynomialsDegLE ι) :=
-  fun _ _ h ↦ Submodule.map_mono (restrictTotalDegree_mono ι ℝ h)
+  polynomialsDegLEOn_mono (EuclideanSpace.equiv ι ℝ)
 
 /-- Formal bounded-degree polynomials and the functions they represent are linearly
 equivalent. -/

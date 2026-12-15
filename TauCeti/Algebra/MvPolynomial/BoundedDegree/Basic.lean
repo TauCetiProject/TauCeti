@@ -5,141 +5,131 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.RingTheory.MvPolynomial.Basic
+public import Mathlib.FieldTheory.Finite.Polynomial
 public import Mathlib.RingTheory.Noetherian.Basic
-public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
-import Mathlib.LinearAlgebra.FiniteDimensional.Basic
+public import TauCeti.RingTheory.MvPolynomial.RestrictTotalDegree
+import TauCeti.Algebra.MvPolynomial.Degrees
 
 /-!
 # Polynomial tests with a degree bound
 
-Use coordinates on a set to describe polynomial functions. A linear change
-of coordinates preserves the degree bound. For a finite coordinate set over a Noetherian
-ring, every submodule of such tests is finitely generated.
+The submodule `TauCeti.polynomialsDegLEOn c d` consists of polynomial functions
+of degree at most `d` in the coordinates `c`. The coordinates need not separate points.
+Substitution preserves the bound when every new coordinate has degree at most one
+in the old coordinates. A matrix of size `n` with entries of degree at most `d`
+has determinant of degree at most `n * d`.
 -/
 
-@[expose] public section
+public section
 
 open MvPolynomial
 
-namespace MvPolynomial
+namespace TauCeti
 
 variable {G H I J 𝕜 : Type*} [CommSemiring 𝕜]
 
-/-- Polynomial expressions in the coordinates `c`, of degree at most `d`. -/
-inductive BoundedPolynomial (c : G → I → 𝕜) : ℕ → (G → 𝕜) → Prop
-  | const (r : 𝕜) : BoundedPolynomial c 0 (fun _ ↦ r)
-  | coord (i : I) : BoundedPolynomial c 1 (fun g ↦ c g i)
-  | add {d : ℕ} {f h : G → 𝕜} : BoundedPolynomial c d f → BoundedPolynomial c d h →
-      BoundedPolynomial c d (fun g ↦ f g + h g)
-  | mul {d e : ℕ} {f h : G → 𝕜} : BoundedPolynomial c d f → BoundedPolynomial c e h →
-      BoundedPolynomial c (d + e) (fun g ↦ f g * h g)
-  | mono {d e : ℕ} {f : G → 𝕜} : BoundedPolynomial c d f → d ≤ e → BoundedPolynomial c e f
+/-- The image of formal polynomials of total degree at most `d` under evaluation
+at the coordinates `c`. -/
+@[expose] noncomputable def polynomialsDegLEOn (c : G → I → 𝕜) (d : ℕ) :
+    Submodule 𝕜 (G → 𝕜) :=
+  (restrictTotalDegree I 𝕜 d).map ((LinearMap.funLeft 𝕜 𝕜 c).comp (evalₗ 𝕜 I))
 
-namespace BoundedPolynomial
+/-- Increasing the degree bound enlarges the submodule of polynomial functions. -/
+theorem polynomialsDegLEOn_mono (c : G → I → 𝕜) : Monotone (polynomialsDegLEOn c) :=
+  fun _ _ h ↦ Submodule.map_mono (restrictTotalDegree_mono I 𝕜 h)
+
+/-- A function represented in the coordinates `c` by a polynomial of degree at most `d`. -/
+def BoundedPolynomial (c : G → I → 𝕜) (d : ℕ) (f : G → 𝕜) : Prop :=
+  f ∈ polynomialsDegLEOn c d
 
 variable {c : G → I → 𝕜} {d e : ℕ} {f : G → 𝕜}
 
-theorem exists_polynomial (hf : BoundedPolynomial c d f) :
-    ∃ p : MvPolynomial I 𝕜, p.totalDegree ≤ d ∧ ∀ g, f g = eval (c g) p := by
-  cases subsingleton_or_nontrivial 𝕜
-  · exact ⟨0, by simp, fun _ ↦ Subsingleton.elim _ _⟩
-  induction hf with
-  | const r => exact ⟨C r, (totalDegree_C _).le, fun g ↦ (eval_C _).symm⟩
-  | coord i => exact ⟨X i, (totalDegree_X _).le, fun g ↦ (eval_X _).symm⟩
-  | add _ _ h k =>
-    obtain ⟨p, hp, hp'⟩ := h
-    obtain ⟨q, hq, hq'⟩ := k
-    exact ⟨p + q, (totalDegree_add _ _).trans (max_le hp hq), fun g ↦
-      by simp only [hp', hq', map_add]⟩
-  | mul _ _ h k =>
-    obtain ⟨p, hp, hp'⟩ := h
-    obtain ⟨q, hq, hq'⟩ := k
-    exact ⟨p * q, (totalDegree_mul _ _).trans (Nat.add_le_add hp hq), fun g ↦
-      by simp only [hp', hq', map_mul]⟩
-  | mono _ h k =>
-    obtain ⟨p, hp, hp'⟩ := k
-    exact ⟨p, hp.trans h, hp'⟩
+/-- A polynomial function has a representative of the specified degree bound. -/
+theorem boundedPolynomial_iff : BoundedPolynomial c d f ↔
+    ∃ p : MvPolynomial I 𝕜, p.totalDegree ≤ d ∧ ∀ g, eval (c g) p = f g := by
+  simp only [BoundedPolynomial, polynomialsDegLEOn, Submodule.mem_map, mem_restrictTotalDegree,
+    _root_.funext_iff, LinearMap.comp_apply, LinearMap.funLeft_apply, evalₗ_apply]
 
-theorem exists_bound (c : G → I → 𝕜) (p : MvPolynomial I 𝕜) :
-    ∃ d, BoundedPolynomial c d (fun g ↦ eval (c g) p) := by
-  induction p using MvPolynomial.induction_on with
-  | C r => simpa only [eval_C] using ⟨0, const (c := c) r⟩
-  | add p q h k =>
-    obtain ⟨d, hd⟩ := h
-    obtain ⟨e, he⟩ := k
-    exact ⟨max d e, by simpa only [map_add] using
-      (hd.mono (le_max_left d e)).add (he.mono (le_max_right d e))⟩
-  | mul_X p i h =>
-    obtain ⟨d, hd⟩ := h
-    exact ⟨d + 1, by simpa only [map_mul, eval_X] using hd.mul (coord i)⟩
+/-- Evaluation of a polynomial always satisfies its own total degree bound. -/
+theorem _root_.MvPolynomial.boundedPolynomial_eval (p : MvPolynomial I 𝕜) (c : G → I → 𝕜) :
+    BoundedPolynomial c p.totalDegree (fun g ↦ eval (c g) p) :=
+  boundedPolynomial_iff.mpr ⟨p, le_rfl, fun _ ↦ rfl⟩
 
+namespace BoundedPolynomial
+
+theorem const (r : 𝕜) : BoundedPolynomial c 0 (fun _ ↦ r) :=
+  boundedPolynomial_iff.mpr ⟨C r, (totalDegree_C _).le, fun _ ↦ eval_C _⟩
+
+theorem coord (i : I) : BoundedPolynomial c 1 (fun g ↦ c g i) :=
+  boundedPolynomial_iff.mpr ⟨X i, totalDegree_X_le _, fun _ ↦ eval_X _⟩
+
+theorem mono (hf : BoundedPolynomial c d f) (hle : d ≤ e) : BoundedPolynomial c e f :=
+  polynomialsDegLEOn_mono c hle hf
+
+theorem mul {h : G → 𝕜} (hf : BoundedPolynomial c d f) (hh : BoundedPolynomial c e h) :
+    BoundedPolynomial c (d + e) (fun g ↦ f g * h g) := by
+  obtain ⟨p, hp, he⟩ := boundedPolynomial_iff.mp hf
+  obtain ⟨q, hq, he'⟩ := boundedPolynomial_iff.mp hh
+  have hm := mul_mem_restrictTotalDegree ((mem_restrictTotalDegree _ _ _).mpr hp)
+    ((mem_restrictTotalDegree _ _ _).mpr hq)
+  exact boundedPolynomial_iff.mpr ⟨p * q, (mem_restrictTotalDegree _ _ _).mp hm,
+    fun g ↦ by rw [map_mul, he, he']⟩
+
+/-- Substitution preserves the degree bound if each pulled-back coordinate
+is polynomial of total degree at most one in the source coordinates. -/
 theorem comp {b : H → J → 𝕜} (hf : BoundedPolynomial c d f)
     (a : H → G) (ha : ∀ i, BoundedPolynomial b 1 (fun x ↦ c (a x) i)) :
     BoundedPolynomial b d (fun x ↦ f (a x)) := by
-  induction hf with
-  | const r => exact const r
-  | coord i => exact ha i
-  | add _ _ h k => exact h.add k
-  | mul _ _ h k => exact h.mul k
-  | mono _ h k => exact k.mono h
-
-theorem mul_const (hf : BoundedPolynomial c d f) (r : 𝕜) :
-    BoundedPolynomial c d (fun g ↦ f g * r) :=
-  hf.mul (const r)
+  obtain ⟨p, hp, he⟩ := boundedPolynomial_iff.mp hf
+  choose q hq hv using fun i ↦ boundedPolynomial_iff.mp (ha i)
+  have h := aeval_mem_restrictTotalDegree p (f := q) (fun i _ ↦ hq i)
+    ((mem_restrictTotalDegree _ _ _).mpr hp)
+  refine boundedPolynomial_iff.mpr ⟨aeval q p, (mem_restrictTotalDegree _ _ _).mp h, ?_⟩
+  intro x
+  rw [← aeval_eq_eval, comp_aeval_apply]
+  simp only [aeval_eq_eval, hv, he]
 
 theorem const_mul (hf : BoundedPolynomial c d f) (r : 𝕜) :
-    BoundedPolynomial c d (fun g ↦ r * f g) := by
-  simpa only [Nat.zero_add] using (const r).mul hf
+    BoundedPolynomial c d (fun g ↦ r * f g) :=
+  (polynomialsDegLEOn c d).smul_mem r hf
+
+theorem mul_const (hf : BoundedPolynomial c d f) (r : 𝕜) :
+    BoundedPolynomial c d (fun g ↦ f g * r) := by
+  simpa only [mul_comm] using hf.const_mul r
 
 theorem sum {a : J → G → 𝕜} (s : Finset J)
     (h : ∀ i ∈ s, BoundedPolynomial c d (a i)) :
     BoundedPolynomial c d (fun g ↦ ∑ i ∈ s, a i g) := by
-  classical
-  induction s using Finset.induction_on with
-  | empty => simpa only [Finset.sum_empty] using (const 0).mono (Nat.zero_le d)
-  | @insert i s hi ih =>
-    simp only [Finset.sum_insert hi]
-    exact (h i (Finset.mem_insert_self _ _)).add
-      (ih fun j hj ↦ h j (Finset.mem_insert_of_mem hj))
+  have he : (fun g ↦ ∑ i ∈ s, a i g) = ∑ i ∈ s, a i := by
+    ext g
+    rw [Finset.sum_apply]
+  rw [he]
+  exact (polynomialsDegLEOn c d).sum_mem h
 
-theorem prod {a : J → G → 𝕜} (s : Finset J)
-    (h : ∀ i ∈ s, BoundedPolynomial c d (a i)) :
-    BoundedPolynomial c (s.card * d) (fun g ↦ ∏ i ∈ s, a i g) := by
-  classical
-  induction s using Finset.induction_on with
-  | empty => simpa only [Finset.prod_empty, Finset.card_empty, zero_mul] using const (c := c) 1
-  | @insert i s hi ih =>
-    simp only [Finset.prod_insert hi, Finset.card_insert_of_notMem hi, Nat.succ_mul]
-    rw [Nat.add_comm]
-    exact (h i (Finset.mem_insert_self _ _)).mul
-      (ih fun j hj ↦ h j (Finset.mem_insert_of_mem hj))
-
+/-- If each matrix entry has a representative of degree at most `d`,
+the determinant has a representative of degree at most the matrix size times `d`. -/
 theorem det {K : Type*} [CommRing K] {c : G → I → K}
     [Fintype J] [DecidableEq J] {A : G → Matrix J J K}
     (h : ∀ i j, BoundedPolynomial c d (fun g ↦ A g i j)) :
     BoundedPolynomial c (Fintype.card J * d) (fun g ↦ (A g).det) := by
-  simp only [Matrix.det_apply']
-  apply sum
-  intro σ _
-  exact (prod Finset.univ (a := fun i g ↦ A g (σ i) i) fun _ _ ↦ h _ _).const_mul _
+  choose p hp he using fun i j ↦ boundedPolynomial_iff.mp (h i j)
+  refine boundedPolynomial_iff.mpr ⟨(Matrix.of p).det, totalDegree_det_le hp, ?_⟩
+  intro g
+  rw [RingHom.map_det]
+  congr 1
+  ext i j
+  exact he i j g
 
 /-- Every submodule of tests of bounded degree in finitely many coordinates
 is finitely generated over a Noetherian ring. -/
-theorem finite {𝕜 : Type*} [CommRing 𝕜] [IsNoetherianRing 𝕜] [Finite I]
-    {c : G → I → 𝕜} {V : Submodule 𝕜 (G → 𝕜)}
-    (hv : ∀ f ∈ V, BoundedPolynomial c d f) : Module.Finite 𝕜 V := by
-  let L : MvPolynomial I 𝕜 →ₗ[𝕜] (G → 𝕜) :=
-    LinearMap.pi fun g ↦ (aeval (R := 𝕜) (c g)).toLinearMap
-  have hle : V ≤ (restrictTotalDegree I 𝕜 d).map L := by
-    intro f hf
-    obtain ⟨p, hp, he⟩ := (hv f hf).exists_polynomial
-    refine ⟨p, (mem_restrictTotalDegree _ _ _).mpr hp, _root_.funext fun g ↦ ?_⟩
-    change aeval (c g) p = f g
-    rw [he, aeval_eq_eval]
+theorem finite {K : Type*} [CommRing K] [IsNoetherianRing K] [Finite I]
+    {c : G → I → K} {V : Submodule K (G → K)}
+    (hv : ∀ f ∈ V, BoundedPolynomial c d f) : Module.Finite K V := by
+  have hle : V ≤ polynomialsDegLEOn c d := hv
+  unfold polynomialsDegLEOn at hle
   exact Module.Finite.of_injective (Submodule.inclusion hle)
     (Submodule.inclusion_injective _)
 
 end BoundedPolynomial
 
-end MvPolynomial
+end TauCeti
