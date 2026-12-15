@@ -67,7 +67,7 @@ namespace TauCeti
 
 namespace PreLambdaStructure
 
-variable {R A : Type*} [CommRing R] [CommRing A] [Algebra R A] {𝒜 : ℕ → Submodule R A}
+variable {R A : Type*} [CommSemiring R] [CommRing A] [Algebra R A] {𝒜 : ℕ → Submodule R A}
   [GradedAlgebra 𝒜] {Λ : PreLambdaStructure A}
 
 open gradedCompletion

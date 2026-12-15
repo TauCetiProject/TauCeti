@@ -8,6 +8,7 @@ module
 public import Mathlib.RingTheory.GradedAlgebra.RingHom
 public import Mathlib.RingTheory.PowerSeries.Exp
 public import TauCeti.RingTheory.PowerSeries.Jet
+import TauCeti.Algebra.DirectSum.Internal
 import TauCeti.RingTheory.PowerSeries.Exp.Subst
 import TauCeti.RingTheory.PowerSeries.Substitution
 
@@ -26,7 +27,9 @@ power series is exactly the multiplication of such formal sums, so no separate r
 to be built.  The subalgebra itself only uses that the grading is multiplicative
 (`SetLike.GradedMonoid 𝒜`), not the decomposition of `A`.  The comparison map from `A` sends an
 element to the power series of its homogeneous components; it is injective, and its image consists
-of the series with finitely many nonzero coefficients.
+of the series with finitely many nonzero coefficients. When `A` is a ring, so is the completion,
+even over a semiring `R`: each `Aₙ` is then closed under negation, as a summand of the additive
+group `A` (`TauCeti.neg_mem_gradedCompletion`).
 
 Over commutative rings the completion is closed under substitution into power series with
 coefficients in `R`: for `g` in the completion with nilpotent constant coefficient, the coefficient
@@ -54,6 +57,8 @@ has no term of degree `0`.
 
 * `TauCeti.mem_gradedCompletion_iff`: a power series lies in the completion exactly when its
   `n`-th coefficient is homogeneous of degree `n`.
+* `TauCeti.neg_mem_gradedCompletion`: the completion is closed under negation, which makes it a
+  (commutative) ring when `A` is one, over any commutative semiring `R`.
 * `TauCeti.coeff_gradedComponentSeries`: the `n`-th coefficient of the series of components is
   the degree-`n` component.
 * `TauCeti.gradedComponentSeries_injective` and `TauCeti.toGradedCompletion_injective`: the
@@ -85,7 +90,7 @@ public section
 
 namespace TauCeti
 
-open DirectSum PowerSeries
+open _root_.DirectSum PowerSeries
 
 variable {R A : Type*} [CommSemiring R] [Semiring A] [Algebra R A] (𝒜 : ℕ → Submodule R A)
 
@@ -254,13 +259,45 @@ theorem coeff_toGradedCompletion_truncate (N m : ℕ) (g : gradedCompletion 𝒜
 
 end TauCeti
 
-/-! ### Jets -/
+/-! ### The ring structure -/
 
 namespace TauCeti
 
-open DirectSum PowerSeries
+open _root_.DirectSum PowerSeries
+
+variable {R A : Type*} [CommSemiring R] [Ring A] [Algebra R A] (𝒜 : ℕ → Submodule R A)
+  [GradedAlgebra 𝒜]
+
+/-- The completion is closed under negation, even over a semiring `R`: each `𝒜 n` is a summand of
+a decomposition of the additive group `A`, hence closed under negation. -/
+theorem neg_mem_gradedCompletion {f : PowerSeries A} (hf : f ∈ gradedCompletion 𝒜) :
+    -f ∈ gradedCompletion 𝒜 :=
+  (mem_gradedCompletion_iff 𝒜).2 fun n => by
+    rw [map_neg]
+    exact Decomposition.neg_mem ((mem_gradedCompletion_iff 𝒜).1 hf n)
+
+/-- The completion of a graded ring is a ring, even when the grading is by modules over a
+semiring `R`. Its semiring structure is that of the subalgebra. -/
+noncomputable instance gradedCompletion.instRing : Ring (gradedCompletion 𝒜) :=
+  { (gradedCompletion 𝒜).toSemiring,
+    ((gradedCompletion 𝒜).toSubsemiring.toSubring
+      (neg_mem_gradedCompletion 𝒜 (one_mem _))).toRing with }
+
+end TauCeti
+
+namespace TauCeti
+
+open _root_.DirectSum PowerSeries
 
 variable {R A : Type*} [CommSemiring R] [CommRing A] [Algebra R A] (𝒜 : ℕ → Submodule R A)
+
+/-- The completion of a graded commutative ring is a commutative ring, even when the grading is by
+modules over a semiring `R`. -/
+noncomputable instance gradedCompletion.instCommRing [GradedAlgebra 𝒜] :
+    CommRing (gradedCompletion 𝒜) :=
+  { (gradedCompletion 𝒜).toCommSemiring, gradedCompletion.instRing 𝒜 with }
+
+/-! ### Jets -/
 
 section GradedMonoid
 
