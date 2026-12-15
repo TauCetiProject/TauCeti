@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Category.GradedModuleCat.Ext.EulerAdmissible
-public import TauCeti.Algebra.Category.GradedModuleCat.LinearResolution.PowerSeries
 public import TauCeti.Algebra.Category.GradedModuleCat.LinearResolution.ProjectiveCoordinates
 public import TauCeti.Algebra.Polynomial.Laurent.Coeff
 
@@ -906,26 +905,14 @@ theorem isLinear_of_diagonal_bettiPoincarePowerSeries
   have : Module.Finite A Q := Module.Finite.of_surjective (P.obj.degreeQuotientπ p).hom
     (P.obj.degreeQuotientπ_surjective p)
   let N := Q.shiftObj (-p)
-  have hN (q : ℤ) (hq : q ≠ 0) : N.grading.piece q = ⊥ := by
-    simpa [N, Q, sub_eq_add_neg] using
-      P.obj.degreeQuotient_piece_eq_bot (p := p) (q := q + p) (by omega)
+  have hN : ∀ q, q ≠ 0 → N.grading.piece q = ⊥ := by
+    simpa only [add_neg_cancel] using GradedModuleCat.shiftObj_piece_eq_bot_of_concentrated
+      (N := Q) (p := p) (fun _ hq ↦ P.obj.degreeQuotient_piece_eq_bot hq) (-p)
   have : Module.Finite k N := GradedModuleCat.finite_of_concentrated hN
-  -- At degree p the Hom coordinate is a sum of multiples of the vanishing Betti coefficients.
-  have hsub : Subsingleton (P.obj ⟶ N.shiftObj p) := by
-    let hfin := GradedModuleCat.hasFiniteLaurentSupport_hom_shiftObj P.obj N
-    have := hfin.finiteDimensional p
-    rw [← Module.finrank_zero_iff (R := k), ← Int.natCast_eq_zero,
-      ← coeff_gradedDimension hfin, ← gradedHomShiftCoordinate_of,
-      ← bP.linearCombination_repr (LaurentK0.of.{uA} _ P), Finsupp.linearCombination_apply,
-      Finsupp.sum, map_sum, AddMonoidAlgebra.coeff_sum, Finset.sum_apply']
-    refine Finset.sum_eq_zero fun i _ ↦ ?_
-    rw [map_smul, smul_eq_mul, hbP i, gradedHomShiftCoordinate_gradedIdempotentProjective,
-      GradedModuleCat.smulGradedDimension_eq_C_of_concentrated _ _ hN, invert_C,
-      mul_comm, coeff_C_mul, ← coeff_bettiPoincarePowerSeries, hdiag i n p hpn.symm, mul_zero]
-  let e₁ : N.shiftObj p ≅ Q.shiftObj 0 := by
-    simpa using (GradedModuleCat.shiftFunctorAddIso 𝒜 (-p) p).app Q
-  exact (Iso.homCongr (Iso.refl P.obj)
-    (e₁ ≪≫ (GradedModuleCat.shiftFunctorZeroIso 𝒜).app Q)).symm.subsingleton
+  have := subsingleton_hom_shiftObj_of_coeff_repr_eq_zero he he₀ bP hbP P N hN p fun i ↦ by
+    simpa only [coeff_bettiPoincarePowerSeries] using hdiag i n p hpn.symm
+  let eQ : N.shiftObj p ≅ Q := (GradedModuleCat.shiftFunctorEquivalence 𝒜 p).counitIso.app Q
+  exact (Iso.homCongr (Iso.refl P.obj) eQ).symm.subsingleton
 
 end GradedProjectiveResolution
 
