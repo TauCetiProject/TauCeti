@@ -13,6 +13,7 @@ import Mathlib.Algebra.Field.ZMod
 import Mathlib.Algebra.MvPolynomial.SchwartzZippel
 import Mathlib.Data.Nat.Factorization.Induction
 import TauCeti.Algebra.MvPolynomial.Eval
+import TauCeti.NumberTheory.ArithmeticFunction.Defs
 import TauCeti.Algebra.MvPolynomial.PDeriv
 import TauCeti.Data.ZMod.LocalRing
 import TauCeti.Data.ZMod.MulCastHom
@@ -168,13 +169,9 @@ theorem correctedZeroCount_one : Q.correctedZeroCount 1 = 1 := by
   rw [correctedZeroCount_apply Q one_ne_zero, Nat.factorization_one, Finsupp.prod_zero_index]
 
 /-- `ρ'_Q` is multiplicative, being defined from its prime-power values. -/
-theorem isMultiplicative_correctedZeroCount : Q.correctedZeroCount.IsMultiplicative := by
-  refine ArithmeticFunction.IsMultiplicative.iff_ne_zero.mpr
-    ⟨Q.correctedZeroCount_one, fun {m n} hm hn hmn ↦ ?_⟩
-  rw [correctedZeroCount_apply Q (mul_ne_zero hm hn), correctedZeroCount_apply Q hm,
-    correctedZeroCount_apply Q hn, Nat.factorization_mul_of_coprime hmn,
-    Finsupp.prod_add_index_of_disjoint (by simpa only [Nat.support_factorization] using
-      hmn.disjoint_primeFactors)]
+theorem isMultiplicative_correctedZeroCount : Q.correctedZeroCount.IsMultiplicative :=
+  ArithmeticFunction.IsMultiplicative.of_factorization_prod _ fun _ hn ↦
+    correctedZeroCount_apply Q hn
 
 /-- `ρ_Q(1) = 1`: there is a single point modulo `1`, and it is a zero. -/
 @[simp]
