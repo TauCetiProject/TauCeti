@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicTopology.Singular.Cubical.FilteredSpace
-import TauCeti.AlgebraicTopology.Singular.FilteredSpace.Naturality
 
 /-!
 # Naturality of the cubical spectral sequence of a filtered space
