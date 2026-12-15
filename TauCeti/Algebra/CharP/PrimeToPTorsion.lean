@@ -7,7 +7,9 @@ module
 
 public import Mathlib.Algebra.CharP.Defs
 public import Mathlib.RingTheory.Jacobson.Ideal
+import Mathlib.RingTheory.Int.Basic
 import TauCeti.Algebra.CharP.Lemmas
+import TauCeti.Data.Nat.GCD
 import TauCeti.RingTheory.Jacobson.Basic
 
 /-!
@@ -57,7 +59,7 @@ theorem isPrimeToPTorsion_iff_of_charP (q : ℕ) [CharP R q] :
 theorem not_isPrimeToPTorsion_of_charZero [CharZero R] : ¬ IsPrimeToPTorsion p R := by
   simp [isPrimeToPTorsion_iff_of_charP 0]
 
-/-- The zero ring admits the annihilator one for every `p`. -/
+/-- Every subsingleton satisfies the discrete coefficient condition for every `p`. -/
 @[simp]
 theorem isPrimeToPTorsion_of_subsingleton [Subsingleton R] : IsPrimeToPTorsion p R :=
   ⟨1, Nat.one_pos, Nat.coprime_one_left _, Subsingleton.elim _ _⟩
@@ -73,21 +75,18 @@ theorem isPrimeToPTorsion_iff_exists_int {R : Type*} [AddGroupWithOne R] (hp : p
     exact ⟨n, hnp.isCoprime, by rwa [Int.cast_natCast]⟩
   · rintro ⟨z, hzp, hz⟩
     have hcop : z.natAbs.Coprime p := by
-      simpa only [Int.isCoprime_iff_gcd_eq_one, Int.gcd_eq_natAbs, Int.natAbs_natCast,
-        Nat.coprime_iff_gcd_eq_one] using hzp
-    refine ⟨z.natAbs, Nat.pos_of_ne_zero ?_, hcop, ?_⟩
-    · intro h
-      exact hp ((Nat.coprime_zero_left _).mp (h ▸ hcop))
-    · rcases Int.natAbs_eq z with h | h
-      · rwa [h, Int.cast_natCast] at hz
-      · rwa [h, Int.cast_neg, Int.cast_natCast, neg_eq_zero] at hz
+      simpa only [Int.isCoprime_iff_nat_coprime, Int.natAbs_natCast] using hzp
+    refine ⟨z.natAbs, hcop.symm.pos_right_of_ne_one hp, hcop, ?_⟩
+    rcases Int.natAbs_eq z with h | h
+    · rwa [h, Int.cast_natCast] at hz
+    · rwa [h, Int.cast_neg, Int.cast_natCast, neg_eq_zero] at hz
 
 /-- The residue characteristic `p` is invertible in a discrete coefficient semiring. -/
 theorem IsPrimeToPTorsion.isUnit_natCast {R : Type*} [Semiring R]
     (h : IsPrimeToPTorsion p R) : IsUnit (p : R) :=
   isUnit_natCast_of_coprime (ringChar R) ((isPrimeToPTorsion_iff_of_charP (ringChar R)).mp h).2.symm
 
-/-- A ring map carries an annihilating integer to the same annihilator in the target. -/
+/-- Ring homomorphisms preserve the discrete coefficient condition. -/
 theorem IsPrimeToPTorsion.map {R S : Type*} [NonAssocSemiring R] [NonAssocSemiring S]
     (h : IsPrimeToPTorsion p R) (f : R →+* S) : IsPrimeToPTorsion p S := by
   obtain ⟨n, hn, hnp, hz⟩ := h
@@ -101,8 +100,7 @@ theorem isPrimeToPTorsion_quotient_iff :
     IsPrimeToPTorsion p (R ⧸ I) ↔ ∃ n : ℕ, 0 < n ∧ n.Coprime p ∧ (n : R) ∈ I := by
   simp only [isPrimeToPTorsion_iff, ← Ideal.Quotient.eq_zero_iff_mem, map_natCast]
 
-/-- If a positive natural number `n` coprime to `p` kills the first reduction, then `n ^ m`
-kills level `m` and is still positive and coprime to `p`. -/
+/-- If the discrete coefficient condition holds modulo `I`, it holds modulo every power of `I`. -/
 theorem IsPrimeToPTorsion.quotient_pow (h : IsPrimeToPTorsion p (R ⧸ I)) (m : ℕ) :
     IsPrimeToPTorsion p (R ⧸ I ^ m) := by
   obtain ⟨n, hn, hnp, hnI⟩ := isPrimeToPTorsion_quotient_iff.mp h

@@ -48,17 +48,17 @@ structure IsAdicCoefficientPair (p : ℕ) {R : Type*} [CommRing R] (I : Ideal R)
 
 /-- Construct an adic coefficient pair from completeness, regular generation and the
 discrete coefficient condition on the first reduction. -/
-theorem IsAdicCoefficientPair.of_quotient (hc : IsAdicComplete I R)
+theorem _root_.IsAdicComplete.isAdicCoefficientPair_of_quotient (hc : IsAdicComplete I R)
     (hr : ∃ rs : List R, RingTheory.Sequence.IsRegular R rs ∧ Ideal.ofList rs = I)
     (hq : IsPrimeToPTorsion p (R ⧸ I)) : IsAdicCoefficientPair p I :=
   ⟨hc, hr, isPrimeToPTorsion_quotient_iff.mp hq⟩
 
 /-- For any regular presentation of the ideal, only completeness and the discrete
 coefficient condition on the quotient remain to be checked. -/
-theorem isAdicCoefficientPair_iff_of_isRegular {rs : List R}
+theorem _root_.RingTheory.Sequence.IsRegular.isAdicCoefficientPair_iff {rs : List R}
     (hrs : RingTheory.Sequence.IsRegular R rs) (hI : Ideal.ofList rs = I) :
     IsAdicCoefficientPair p I ↔ IsAdicComplete I R ∧ IsPrimeToPTorsion p (R ⧸ I) := by
-  rw [isAdicCoefficientPair_iff, isPrimeToPTorsion_quotient_iff]
+  rw [TauCeti.isAdicCoefficientPair_iff, isPrimeToPTorsion_quotient_iff]
   exact and_congr_right' (and_iff_right ⟨rs, hrs, hI⟩)
 
 namespace IsAdicCoefficientPair
@@ -105,11 +105,10 @@ end IsAdicCoefficientPair
 
 /-- A ring isomorphism preserves and reflects the coefficient conditions. -/
 @[simp]
-theorem isAdicCoefficientPair_map_iff (e : R ≃+* S) :
+theorem _root_.RingEquiv.isAdicCoefficientPair_map_iff (e : R ≃+* S) :
     IsAdicCoefficientPair p (I.map (e : R →+* S)) ↔ IsAdicCoefficientPair p I := by
   refine ⟨fun h ↦ ?_, fun h ↦ h.map e⟩
-  simpa only [Ideal.map_symm, Ideal.comap_map_of_bijective (e : R →+* S) e.bijective]
-    using h.map e.symm
+  simpa only [Ideal.map_of_equiv] using h.map e.symm
 
 /-- The zero ideal recovers precisely the nontrivial discrete coefficient rings. -/
 @[simp]

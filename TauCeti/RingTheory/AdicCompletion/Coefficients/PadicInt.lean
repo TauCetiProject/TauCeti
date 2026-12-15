@@ -39,6 +39,6 @@ theorem isAdicCoefficientPair_padicInt_span_singleton_iff {ℓ : ℕ} [Fact ℓ.
       ⟨ℓ, hℓ.pos, hcop, Ideal.mem_span_singleton_self _⟩⟩
     rw [RingTheory.Sequence.isRegular_ring_iff, RingTheory.Sequence.isWeaklyRegular_singleton_iff,
       Ideal.ofList_singleton, Ne, Ideal.span_singleton_eq_top]
-    exact ⟨IsSMulRegular.of_ne_zero PadicInt.prime_p.ne_zero, PadicInt.prime_p.not_isUnit⟩
+    exact ⟨PadicInt.isSMulRegular_natCast_p, PadicInt.prime_p.not_isUnit⟩
 
 end TauCeti
