@@ -185,38 +185,41 @@ theorem exists_map_veronese_mem_affineOpen_iff {n e : ℕ} {g : MvPolynomial (Fi
             Projectivization.affineOpen i ↔
           x ∉ complexProjectiveZeroLocus fun _ : Unit ↦ g := by
   set K := veroneseDim (n + 1) e
-  -- The coefficient vector `ℓ` of `g` in the monomials of degree `e`, and its reindexing `r ℓ`
-  -- by `Fin (K - 1 + 1)`.
-  let ℓ : Fin K → ℂ := fun k ↦
-    g.coeff (Finsupp.equivFunOnFinite.symm (veroneseExponent (n + 1) e k))
+  -- The coefficient vector `ℓ` of the linear form `veroneseLinearForm e g`, and its reindexing
+  -- `r ℓ` by `Fin (K - 1 + 1)`.
+  let ℓ : Fin K → ℂ := fun k ↦ (veroneseLinearForm e g).coeff (Finsupp.single k 1)
   let r := Projectivization.finSubOneAddOneLinearEquiv ℂ K
-  have hℓ (v : Fin (n + 1) → ℂ) : r ℓ ⬝ᵥ r (veroneseMonomials e v) = eval v g := by
-    rw [← eval_veroneseMonomials_veroneseLinearForm hg, eval_veroneseLinearForm, dotProduct]
-    exact Fintype.sum_equiv (finCongr (Nat.sub_one_add_one (NeZero.ne K)))
-      (fun k ↦ r ℓ k * r (veroneseMonomials e v) k) (fun k ↦ ℓ k * veroneseMonomials e v k)
-      fun _ ↦ by simp [r]
+  have hℓ (w : Fin K → ℂ) : r ℓ ⬝ᵥ r w = eval w (veroneseLinearForm e g) := by
+    rw [eval_veroneseLinearForm, dotProduct]
+    exact (Fintype.sum_equiv (finCongr (Nat.sub_one_add_one (NeZero.ne K)))
+      (fun k ↦ r ℓ k * r w k) (fun k ↦ ℓ k * w k) fun _ ↦ by simp [r]).trans
+      (Finset.sum_congr rfl fun k _ ↦ congrArg (· * w k) (coeff_single_veroneseLinearForm e g k))
   have hℓ0 : r ℓ ≠ 0 := by
     obtain ⟨v, hv⟩ : ∃ v, eval v g ≠ 0 := by
       by_contra! h
       exact hg0 (MvPolynomial.funext fun v ↦ by simp [h v])
     intro h0
-    exact hv (by rw [← hℓ, h0, zero_dotProduct])
+    exact hv (by rw [← eval_veroneseMonomials_veroneseLinearForm hg, ← hℓ, h0, zero_dotProduct])
   obtain ⟨i, φ, hφ⟩ := exists_mapProjectivization_notMem_affineOpen_iff hℓ0
   refine ⟨i, (φ : (Fin (K - 1 + 1) → ℂ) →ₗ[ℂ] Fin (K - 1 + 1) → ℂ) ∘ₗ r.toLinearMap,
     φ.injective.comp r.injective, fun x ↦ ?_⟩
-  induction x using Projectivization.ind with | h v hv => ?_
-  have hw : veroneseMonomials e v ≠ 0 := veroneseMonomials_ne_zero e hv
-  have hrw : r (veroneseMonomials e v) ≠ 0 := (LinearEquiv.map_ne_zero_iff r).2 hw
-  -- The image of `[v]` is `φ [r (veroneseMonomials e v)]`.
+  -- The hypersurface `{g = 0}` is the Veronese pull-back of the hyperplane
+  -- `{veroneseLinearForm e g = 0}`, so it suffices to compare at the image point `[w]`.
+  rw [← Projectivization.preimage_veronese_complexProjectiveZeroLocus_veroneseLinearForm
+    (p := fun _ : Unit ↦ g) fun _ ↦ hg, Set.mem_preimage]
+  generalize Projectivization.veronese ℂ e x = y
+  induction y using Projectivization.ind with | h w hw => ?_
+  have hrw : r w ≠ 0 := (LinearEquiv.map_ne_zero_iff r).2 hw
+  -- The image of `[w]` is `φ [r w]`.
   have hmk (h) : Projectivization.mk ℂ
-      (((φ : (Fin (K - 1 + 1) → ℂ) →ₗ[ℂ] Fin (K - 1 + 1) → ℂ) ∘ₗ r.toLinearMap)
-        (veroneseMonomials e v)) h =
+      (((φ : (Fin (K - 1 + 1) → ℂ) →ₗ[ℂ] Fin (K - 1 + 1) → ℂ) ∘ₗ r.toLinearMap) w) h =
         φ.mapProjectivization (Projectivization.mk ℂ _ hrw) := by
     rw [ContinuousLinearEquiv.mapProjectivization_mk]
     simp
-  rw [Projectivization.veronese_mk, Projectivization.map_mk, hmk, ← not_iff_not, not_not, hφ,
+  rw [Projectivization.map_mk, hmk, ← not_iff_not, not_not, hφ,
     complexProjectiveZeroLocus_mk_iff fun _ ↦ Matrix.toMvPolynomial_isHomogeneous _ _,
-    complexProjectiveZeroLocus_mk_iff fun _ ↦ hg]
-  simp [Matrix.toMvPolynomial_eval_eq_apply, Matrix.replicateRow_mulVec_eq_const, hℓ]
+    complexProjectiveZeroLocus_mk_iff fun _ ↦ isHomogeneous_veroneseLinearForm e g]
+  simp [Matrix.toMvPolynomial_eval_eq_apply, Matrix.replicateRow_mulVec_eq_const, hℓ,
+    -eval_veroneseLinearForm]
 
 end TauCeti
