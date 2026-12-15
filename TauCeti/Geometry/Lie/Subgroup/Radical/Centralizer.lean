@@ -12,10 +12,16 @@ import TauCeti.Algebra.Lie.Solvable.Complement
 # A normal subgroup transverse to a given normal subgroup
 
 For a normal subgroup `N` of a closed subgroup `H`, consider the elements of `H` that
-act trivially on the Lie algebra of `N` modulo the solvable radical of
-the ambient Lie algebra. Its Lie algebra and that of `N` span the ambient
-Lie algebra because the corresponding ideals are complementary modulo
-the radical.
+act trivially on the Lie algebra of `N` modulo the solvable radical of the Lie algebra
+of `H`. The Lie algebras of this centralizer and of `N` span the Lie algebra of `H`.
+
+## References
+
+* Dave Witte Morris, *Ratner’s Theorems on Unipotent Flows*,
+  [§4.9](https://arxiv.org/pdf/math/0310402#page=159), Definition 4.9.18 and Corollary 4.9.21, for
+  conjugation and its differential.
+* James E. Humphreys, *Introduction to Lie Algebras and Representation Theory*,
+  §5.2, p. 23, on the decomposition of a semisimple Lie algebra into ideals.
 -/
 
 public section
@@ -46,9 +52,9 @@ theorem mem_centralizerModRadical_iff :
   rw [centralizerModRadical_def]
   exact mem_conjugationKernel_iff
 
-/-- The centralizer modulo the radical is a subgroup of the ambient group. -/
+/-- The centralizer modulo the radical is contained in `H`. -/
 theorem centralizerModRadical_le (H N : Subgroup Aˣ) : centralizerModRadical H N ≤ H :=
-  fun _ h ↦ (mem_centralizerModRadical_iff.mp h).1
+  conjugationKernel_le
 
 /-- The centralizer modulo the radical is closed when the ambient subgroup is closed. -/
 theorem isClosed_centralizerModRadical (hH : IsClosed (H : Set Aˣ)) (N : Subgroup Aˣ) :
@@ -56,7 +62,7 @@ theorem isClosed_centralizerModRadical (hH : IsClosed (H : Set Aˣ)) (N : Subgro
   rw [centralizerModRadical_def]
   exact isClosed_conjugationKernel hH (linearLieSubalgebraRadical H).isClosed_of_finiteDimensional
 
-/-- The ambient group normalizes the centralizer modulo the radical if it normalizes `N`. -/
+/-- `H` normalizes the centralizer modulo the radical if it normalizes `N`. -/
 theorem le_normalizer_centralizerModRadical (hn : H ≤ Subgroup.normalizer (N : Set Aˣ)) :
     H ≤ Subgroup.normalizer (centralizerModRadical H N : Set Aˣ) := by
   rw [centralizerModRadical_def]
@@ -72,7 +78,7 @@ theorem mem_linearLieSubalgebra_centralizerModRadical_iff (hH : IsClosed (H : Se
   exact mem_linearLieSubalgebra_conjugationKernel_iff hH
 
 /-- For closed `H`, the centralizer and the original normal subgroup together supply every
-direction in the ambient Lie algebra. -/
+direction in the Lie algebra of `H`. -/
 theorem linearLieSubalgebra_le_sup_centralizerModRadical (hH : IsClosed (H : Set Aˣ))
     (hle : N ≤ H)
     (hn : H ≤ Subgroup.normalizer (N : Set Aˣ)) :

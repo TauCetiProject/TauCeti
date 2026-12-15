@@ -13,6 +13,12 @@ public import TauCeti.Topology.Algebra.Group.Connected
 
 For a closed subgroup of the units of a finite-dimensional real normed algebra,
 the identity component fixes the radical modulo its bracket with the Lie algebra.
+
+## References
+
+* Dave Witte Morris, *Ratner’s Theorems on Unipotent Flows*,
+  [§4.9](https://arxiv.org/pdf/math/0310402#page=159), Corollary 4.9.21, on the adjoint action of
+  an exponential. The action on the quotient is trivial because the bracket vanishes there.
 -/
 
 public section
@@ -23,7 +29,7 @@ variable {A : Type*} [NormedRing A] [NormedAlgebra ℝ A] [FiniteDimensional ℝ
   {H : Subgroup Aˣ} {x : A} {g : Aˣ}
 
 /-- The identity component acts trivially on the radical modulo its
-bracket with the ambient Lie algebra. -/
+bracket with the Lie algebra of `H`. -/
 theorem conj_sub_mem_linearLieSubalgebraLieRadical (hH : IsClosed (H : Set Aˣ))
     (hg : g ∈ H.ambientConnectedComponentOfOne) (hx : x ∈ linearLieSubalgebraRadical H) :
     g.val * x * ↑(g⁻¹) - x ∈ linearLieSubalgebraLieRadical H := by

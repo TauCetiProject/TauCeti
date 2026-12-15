@@ -11,6 +11,7 @@ import TauCeti.Analysis.SpecialFunctions.Exponential
 import Mathlib.Algebra.Ring.Action.ConjAct
 import TauCeti.Algebra.Lie.Subalgebra.Automorphism
 import TauCeti.Geometry.Lie.Adjoint.InvariantSubmodule
+import TauCeti.Topology.Algebra.Group.Units
 
 /-!
 # Conjugation and the linear Lie algebra of a subgroup
@@ -19,6 +20,12 @@ The normalizer acts by Lie algebra automorphisms. If a subgroup fixes the vector
 of one submodule modulo another, its Lie algebra acts trivially on the same vectors
 modulo that submodule. For a closed subgroup this condition characterizes the Lie
 algebra of the kernel.
+
+## References
+
+* Dave Witte Morris, *Ratner’s Theorems on Unipotent Flows*,
+  [§4.9](https://arxiv.org/pdf/math/0310402#page=159), Proposition 4.9.12, Definition 4.9.18 and
+  Corollary 4.9.21, on one-parameter subgroups and the adjoint action.
 -/
 
 public section
@@ -34,6 +41,10 @@ section Algebra
 variable {R A : Type*} [CommRing R] [Ring A] [Module R A] {H : Subgroup Aˣ}
   {V W : Submodule R A} {g : Aˣ}
 
+private theorem units_conj_mul {M : Type*} [Monoid M] (a b : Mˣ) (y : M) :
+    a.val * (b.val * y * ↑(b⁻¹)) * ↑(a⁻¹) = (a * b).val * y * ↑((a * b)⁻¹) := by
+  simp only [mul_inv_rev, Units.val_mul, mul_assoc]
+
 /-- The subgroup of `H` that fixes each vector of `V` modulo `W`. -/
 noncomputable def conjugationKernel (H : Subgroup Aˣ) (V W : Submodule R A)
     (hW : ∀ g ∈ H, ∀ y ∈ W, g.val * y * ↑(g⁻¹) ∈ W) : Subgroup Aˣ where
@@ -44,13 +55,14 @@ noncomputable def conjugationKernel (H : Subgroup Aˣ) (V W : Submodule R A)
     refine ⟨H.mul_mem ha hb, ?_⟩
     intro y hy
     have h := W.add_mem (hW a ha _ (hb' y hy)) (ha' y hy)
-    simpa only [mul_sub, sub_mul, sub_add_sub_cancel, mul_assoc, Units.val_mul] using! h
+    simpa only [mul_sub, sub_mul, sub_add_sub_cancel, units_conj_mul] using h
   inv_mem' := by
     rintro a ⟨ha, ha'⟩
     refine ⟨H.inv_mem ha, ?_⟩
     intro y hy
     have h := W.neg_mem (hW _ (H.inv_mem ha) _ (ha' y hy))
-    simpa [mul_sub, sub_mul, mul_assoc] using h
+    simpa only [mul_sub, sub_mul, units_conj_mul, inv_mul_cancel, inv_one, Units.val_one,
+      one_mul, mul_one, neg_sub] using h
 
 variable {hW : ∀ g ∈ H, ∀ y ∈ W, g.val * y * ↑(g⁻¹) ∈ W}
 
@@ -58,9 +70,9 @@ variable {hW : ∀ g ∈ H, ∀ y ∈ W, g.val * y * ↑(g⁻¹) ∈ W}
 theorem mem_conjugationKernel_iff :
     g ∈ conjugationKernel H V W hW ↔ g ∈ H ∧ ∀ y ∈ V, g.val * y * ↑(g⁻¹) - y ∈ W := (Iff.rfl)
 
-private theorem continuous_units_conj [TopologicalSpace A] [IsTopologicalRing A] (y : A) :
-    Continuous fun a : Aˣ ↦ a.val * y * ↑(a⁻¹) :=
-  (Units.continuous_val.mul continuous_const).mul (Units.continuous_val.comp continuous_inv)
+/-- The kernel of the conjugation action is contained in the acting subgroup. -/
+theorem conjugationKernel_le : conjugationKernel H V W hW ≤ H :=
+  fun _ h ↦ h.1
 
 /-- The kernel is closed if the ambient subgroup and the submodule `W` are closed. -/
 theorem isClosed_conjugationKernel [TopologicalSpace A] [IsTopologicalRing A]
@@ -73,7 +85,7 @@ theorem isClosed_conjugationKernel [TopologicalSpace A] [IsTopologicalRing A]
       mem_conjugationKernel_iff]
   rw [he]
   exact hH.inter (isClosed_iInter fun _ ↦ isClosed_iInter fun _ ↦
-    hw.preimage ((continuous_units_conj _).sub continuous_const))
+    hw.preimage ((Units.continuous_conj_apply _).sub continuous_const))
 
 /-- The kernel is normal in `H` if `V` is invariant. -/
 theorem le_normalizer_conjugationKernel (hV : ∀ g ∈ H, ∀ y ∈ V, g.val * y * ↑(g⁻¹) ∈ V) :
@@ -84,7 +96,8 @@ theorem le_normalizer_conjugationKernel (hV : ∀ g ∈ H, ∀ y ∈ V, g.val * 
     refine ⟨H.mul_mem (H.mul_mem ha hb) (H.inv_mem ha), ?_⟩
     intro y hy
     have h := hW a ha _ (hk _ (hV _ (H.inv_mem ha) _ hy))
-    simpa [mul_inv_rev, Units.val_mul, mul_sub, sub_mul, mul_assoc] using h
+    simpa only [mul_sub, sub_mul, units_conj_mul, mul_inv_cancel, inv_one, Units.val_one,
+      one_mul, mul_one, ← mul_assoc a b a⁻¹] using h
   exact Subgroup.le_normalizer_iff.mpr (fun _ ha _ hb ↦ hc ha hb)
 
 end Algebra
@@ -95,6 +108,11 @@ variable {A : Type*} [NormedRing A] [NormedAlgebra ℝ A] [FiniteDimensional ℝ
   {H N : Subgroup Aˣ} {x y : A} {g : Aˣ} {V W : Submodule ℝ A}
 
 local instance : CompleteSpace A := FiniteDimensional.completeSpace ℝ A
+
+private theorem expUnit_conj_eq (x y : A) (t : ℝ) :
+    (TauCeti.expUnit (t • x)).val * y * ↑((TauCeti.expUnit (t • x))⁻¹) =
+      exp (t • x) * y * exp (-(t • x)) := by
+  rw [← TauCeti.expUnit_neg, TauCeti.expUnit_coe, TauCeti.expUnit_coe]
 
 /-- Each member of the normalizer induces an automorphism of the linear Lie algebra. -/
 noncomputable def linearLieSubalgebraAd (hg : g ∈ Subgroup.normalizer (H : Set Aˣ)) :
@@ -117,7 +135,7 @@ theorem conj_mem_of_mem_topologicalClosure
     (hV : ∀ g ∈ H, ∀ z ∈ V, g.val * z * ↑(g⁻¹) ∈ V)
     (hg : g ∈ H.topologicalClosure) (hy : y ∈ V) : g.val * y * ↑(g⁻¹) ∈ V := by
   exact closure_minimal (fun a ha ↦ hV a ha y hy)
-    (V.isClosed_of_finiteDimensional.preimage (continuous_units_conj y)) hg
+    (V.isClosed_of_finiteDimensional.preimage (Units.continuous_conj_apply y)) hg
 
 /-- An exponential in the direction of the subgroup Lie algebra preserves each
 invariant subspace, even if the subgroup is not closed. -/
@@ -138,7 +156,7 @@ theorem commutator_mem_of_conj_mem
   refine (TauCeti.Lie.forall_exp_smul_mul_mem_iff_forall_commutator_mem x
     V.isClosed_of_finiteDimensional).mp ?_ y hy
   intro t z hz
-  simpa only [← TauCeti.expUnit_neg, TauCeti.expUnit_coe]
+  simpa only [expUnit_conj_eq]
     using conj_expUnit_mem_of_conj_mem hV hx hz t
 
 /-- The linear Lie algebra of a subgroup normalizes that of any subgroup it normalizes. -/
@@ -164,13 +182,14 @@ theorem conj_expUnit_sub_mem_of_commutator_mem
     convert h using 1
     symm
     apply (Submodule.Quotient.mk_eq_zero V).mpr
-    simpa only [← TauCeti.expUnit_neg, TauCeti.expUnit_coe] using
+    simpa only [expUnit_conj_eq] using
       conj_expUnit_mem_of_conj_mem hV hx hy u
   have he : f t = f 0 := is_const_of_deriv_eq_zero (fun u ↦ (hd u).differentiableAt)
     (fun u ↦ (hd u).deriv) t 0
   apply (Submodule.Quotient.mk_eq_zero V).mp
   rw [← V.mkQ_apply, ← V.mkQL_apply, map_sub, sub_eq_zero]
-  simpa [f, ← TauCeti.expUnit_neg, TauCeti.expUnit_coe] using he
+  rw [expUnit_conj_eq]
+  simpa only [f, zero_smul, neg_zero, exp_zero, one_mul, mul_one] using he
 
 /-- For closed `H`, the Lie algebra of the conjugation kernel consists of elements
 of the Lie algebra of `H` whose commutators with `V` belong to `W`. -/
@@ -187,7 +206,7 @@ theorem mem_linearLieSubalgebra_conjugationKernel_iff (hH : IsClosed (H : Set A�
     intro y hy
     have he (t : ℝ) : W.mkQL (exp (t • x) * y * exp (-(t • x)) - y) = 0 := by
       apply (Submodule.Quotient.mk_eq_zero W).mpr
-      simpa only [← TauCeti.expUnit_neg, TauCeti.expUnit_coe] using
+      simpa only [expUnit_conj_eq] using
         (mem_conjugationKernel_iff.mp (hm t)).2 y hy
     have hd : HasDerivAt (fun _ : ℝ ↦ (0 : A ⧸ W)) (W.mkQL (x * y - y * x)) 0 := by
       simpa only [he, zero_smul, neg_zero, exp_zero, one_mul, mul_one] using

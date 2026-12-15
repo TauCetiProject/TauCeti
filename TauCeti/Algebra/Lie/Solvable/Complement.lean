@@ -17,6 +17,11 @@ import TauCeti.Algebra.Lie.Basic
 Modulo the solvable radical, every element of the Lie algebra acts on an ideal
 as some element of that ideal. The Killing complement in the semisimple quotient
 supplies the representative.
+
+## References
+
+* James E. Humphreys, *Introduction to Lie Algebras and Representation Theory*,
+  §5.2, p. 23, on the decomposition of a semisimple Lie algebra into ideals.
 -/
 
 public section
