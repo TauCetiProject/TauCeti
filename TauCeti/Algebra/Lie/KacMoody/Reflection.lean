@@ -68,6 +68,16 @@ noncomputable def weylAut (i : I) : PresentedLieAlgebra R ≃ₗ⁅K⁆ Presente
         (locallyNilpotent_negative R i y).imp fun _ ↦ ad_neg_pow_apply_eq_zero_iff.mpr).trans
       (expAd _ (locallyNilpotent_positive R i)))
 
+/-- Whenever the generators form an `sl₂` triple, Kac's simple Weyl automorphism is the Weyl
+automorphism `TauCeti.weylAut` of that triple, so the `sl₂` API applies to it. -/
+theorem weylAut_eq_weylAut (i : I) {h : PresentedLieAlgebra R}
+    (t : IsSl2Triple h (positiveGenerator R i) (negativeGenerator R i))
+    (he : ∀ y, ∃ n, (ad K _ (positiveGenerator R i) ^ n) y = 0)
+    (hf : ∀ y, ∃ n, (ad K _ (negativeGenerator R i) ^ n) y = 0) :
+    weylAut R i = TauCeti.weylAut t he hf :=
+  LieEquiv.ext fun y => by
+    rw [TauCeti.weylAut_apply, weylAut, LieEquiv.trans_apply, LieEquiv.trans_apply]
+
 variable (hdiag : ∀ i, A i i = 2)
 
 /-- The simple Weyl automorphism acts on every Cartan element by coreflection. -/
@@ -98,10 +108,9 @@ variable (hdiag : ∀ i, A i i = 2)
         lie_h_e_nsmul := by rw [lie_cartanElement_positiveGenerator, h2, two_smul, two_nsmul]
         lie_h_f_nsmul := by
           rw [lie_cartanElement_negativeGenerator, h2, two_smul, two_nsmul, neg_add] }
-    have h := TauCeti.weylAut_apply_of_lie_eq_smul (locallyNilpotent_positive R i)
-      (locallyNilpotent_negative R i) t (lie_cartanElement_positiveGenerator R x i)
+    rw [weylAut_eq_weylAut R i t (locallyNilpotent_positive R i) (locallyNilpotent_negative R i)]
+    exact TauCeti.weylAut_apply_of_lie_eq_smul _ _ t (lie_cartanElement_positiveGenerator R x i)
       (lie_cartanElement_negativeGenerator R x i)
-    rwa [TauCeti.weylAut_apply] at h
 
 /-- The inverse Weyl automorphism has the same action on the Cartan realization. -/
 @[simp] theorem weylAut_symm_cartanElement (i : I) (x : H) :
@@ -123,9 +132,14 @@ private theorem apply_mem_rootSpace_of_symm_cartanElement (i : I)
     (CM := Matrix.of fun x _ => R.root i x) (χ := ⇑α)
     (fun x => by rw [hτ, R.simpleCoreflection_apply, map_sub, map_smul, Matrix.of_apply])
     (by rwa [← rootSpace_def])
-  rw [rootSpace_def]
-  simpa [Matrix.col_apply, R.simpleReflection_apply_apply, R.simpleCoreflection_apply,
-    mul_comm] using h
+  -- The reflected eigenvalue family is `α ∘ sᵢ^∨`, which is `sᵢ α` evaluated pointwise.
+  have hχ : (⇑α - α (R.coroot i) • (Matrix.of fun x _ => R.root i x).col (R.coroot i)) =
+      ⇑(R.simpleReflection (CartanRealization.diag_map_intCast hdiag) i α) := by
+    ext x
+    rw [R.simpleReflection_apply_apply, R.simpleCoreflection_apply, map_sub, map_smul,
+      Pi.sub_apply, Pi.smul_apply, Matrix.col_apply, Matrix.of_apply, smul_eq_mul, smul_eq_mul,
+      mul_comm]
+  rwa [rootSpace_def, ← hχ]
 
 /-- The Weyl automorphism carries a root vector to the reflected root space. -/
 theorem weylAut_mem_rootSpace (i : I) {α : Module.Dual K H} {y : PresentedLieAlgebra R}
@@ -169,7 +183,11 @@ theorem exists_lieEquiv_map_rootSpace_smul
     ∃ e : PresentedLieAlgebra R ≃ₗ⁅K⁆ PresentedLieAlgebra R,
       ∀ α, (rootSpace R α).map e.toLinearMap = rootSpace R (w • α) := by
   induction w using R.weylGroup_induction (CartanRealization.diag_map_intCast hdiag) with
-  | one => exact ⟨LieEquiv.refl, fun α => by rw [one_smul]; exact Submodule.map_id _⟩
+  | one =>
+    refine ⟨LieEquiv.refl, fun α => ?_⟩
+    have hid : (LieEquiv.refl : PresentedLieAlgebra R ≃ₗ⁅K⁆ _).toLinearMap = LinearMap.id :=
+      LinearMap.ext fun _ => LieEquiv.refl_apply _
+    rw [one_smul, hid, Submodule.map_id]
   | simple i =>
     refine ⟨weylAut R i, fun α => ?_⟩
     rw [R.weylSimple_smul, ← R.simpleReflection_apply
@@ -178,8 +196,9 @@ theorem exists_lieEquiv_map_rootSpace_smul
     obtain ⟨eu, hu⟩ := hu
     obtain ⟨ev, hv⟩ := hv
     refine ⟨ev.trans eu, fun α => ?_⟩
-    rw [mul_smul, ← hu, ← hv, ← Submodule.map_comp]
-    rfl
+    have hcomp : (ev.trans eu).toLinearMap = eu.toLinearMap ∘ₗ ev.toLinearMap :=
+      LinearMap.ext fun y => LieEquiv.trans_apply ev eu y
+    rw [mul_smul, ← hu, ← hv, hcomp, Submodule.map_comp]
 
 /-- Weyl group elements preserve all root multiplicities. -/
 @[simp] theorem finrank_rootSpace_smul
