@@ -289,7 +289,7 @@ theorem exists_conjugate_isogeny_sections (hC : L.IsCMLattice d t a₁) (hD : M.
   obtain rfl : t = u := Eq.symm <| hu ((L'.translatedTheta_eq_zero_iff hC'.notMem).2
     (by rw [← two_mul]; exact hC'.two_mul_mem))
   have h_transport (e₁ e₂ e₃ : ℕ) := transport (hC.isCMPoint.comp_mul_mem_thetaSpace_of_isIsogeny
-    hD.isCMPoint hd ha (hD.isNormalizedPointed.monomialSection_mem_thetaSpace e₁ e₂ e₃))
+    hD.isCMPoint hd ha (M.monomialSection_mem_thetaSpace hD.isCMPoint.two_mul_mem b₁ e₁ e₂ e₃))
   obtain ⟨A, hA, hA_ser, hA_t⟩ := h_transport 0 1 0
   obtain ⟨B, hB, hB_ser, -⟩ := h_transport 1 0 0
   simp only [zero_add, add_zero, mul_zero, mul_one, one_mul] at hA hA_ser hA_t hB hB_ser
