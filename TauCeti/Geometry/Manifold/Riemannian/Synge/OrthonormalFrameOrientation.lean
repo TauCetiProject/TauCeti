@@ -70,7 +70,7 @@ theorem orientation_eq_of_continuous_orthonormalBasis {m : ℕ}
 /-- The linear isometry sending one orthonormal basis to another has positive determinant when
 the two bases have the same orientation. -/
 theorem det_pos_of_orthonormalBasis_orientation_eq
-    {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
+    {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V]
     {ι : Type*} [Fintype ι] [DecidableEq ι]
     (b0 b1 : OrthonormalBasis ι ℝ V)
     (h : b1.toBasis.orientation = b0.toBasis.orientation) :
