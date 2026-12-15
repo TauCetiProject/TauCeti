@@ -55,12 +55,17 @@ In contrast to the right-coset sum above, let `ρ` be a representation of `G` an
 `D = Γ₁ δ Γ₂` has a finite decomposition `D = ⊔ᵢ bᵢΓ₂` into left cosets of `Γ₂`.
 Applying `Representation.heckeOperator` to the indicator of `D` gives an operator that
 restricts to a map from `Γ₂`-invariants to `Γ₁`-invariants, sending `v` to `∑ᵢ ρ(bᵢ)v`.
+In the opposite convention, a double coset `D = ⊔ᵢ Γ₁ aᵢ` that is a finite union of right cosets
+acts from `Γ₁`-invariants to `Γ₂`-invariants by `v ↦ ∑ᵢ ρ(aᵢ⁻¹)v`: this is the operator of the
+inverted double coset `Γ₂ δ⁻¹ Γ₁` (`HeckeCoset.invEquiv`).
 
 ## Main definitions
 
 * `HeckeCoset.heckeSum`: the sum `∑ᵥ q ∘ ρ(aᵥ)` over the chosen right-coset representatives.
 * `HeckeCoset.invariantsHecke`: the restriction of `Representation.heckeOperator` for the
   double coset indicator to a map from `Γ₂`-invariants to `Γ₁`-invariants.
+* `HeckeCoset.invariantsHeckeOpposite`: the operator of a double coset in the opposite
+  convention, from `Γ₁`-invariants to `Γ₂`-invariants.
 
 ## Main results
 
@@ -82,6 +87,13 @@ restricts to a map from `Γ₂`-invariants to `Γ₁`-invariants, sending `v` to
 * `HeckeCoset.invariantsHecke_comp`: composition on invariants is given by the mixed-level
   product `HeckeCosetModule.mul`.
 * `HeckeCoset.invariantsHecke_one`: the identity double coset acts as the identity.
+* `HeckeCoset.invariantsHeckeOpposite_eq_sum_of_rightCosets`: if `D = ⊔ᵢ Γ₁ aᵢ`, the opposite
+  operator of `D` is `v ↦ ∑ᵢ ρ(aᵢ⁻¹) v`; `HeckeCoset.invariantsHeckeOpposite_apply` is the same at
+  the chosen representatives `HeckeCoset.rightCosetRep`.
+* `HeckeCoset.invariantsHeckeOpposite_map` and `HeckeCoset.invariantsHeckeOpposite_one`: the
+  opposite operators commute with intertwining maps, and the identity double coset acts as the
+  identity. Their reversed composition law, which needs the inversion anti-isomorphism, is
+  `HeckeCoset.invariantsHeckeOpposite_comp` in `TauCeti.NumberTheory.HeckeRing.InvariantsAction`.
 
 ## References
 
@@ -244,6 +256,69 @@ theorem invariantsHecke_one {H : Subgroup G} (ρ : Representation R G V) :
   simp
 
 end Invariants
+
+section Opposite
+
+open Representation
+
+variable {R G V : Type*} [CommRing R] [Group G] [AddCommGroup V] [Module R V]
+  {Δ : Submonoid G} {Γ₁ Γ₂ : Subgroup G} (ρ : Representation R G V)
+
+/-- **The Hecke operator of a double coset in the opposite convention.** For a double coset
+`D = Γ₁ g Γ₂ = ⊔ᵢ Γ₁ aᵢ` that is a finite union of right cosets of `Γ₁` (as it is for a Hecke
+triple `(Γ₁, Δ, Γ₂)`), the operator from `Γ₁`-invariants to `Γ₂`-invariants sending `v` to
+`∑ᵢ ρ(aᵢ⁻¹) v` (`HeckeCoset.invariantsHeckeOpposite_eq_sum_of_rightCosets`). It is the operator
+`HeckeCoset.invariantsHecke` of the inverted double coset `Γ₂ g⁻¹ Γ₁` of `Δ⁻¹`. -/
+noncomputable def invariantsHeckeOpposite (D : HeckeCoset Δ Γ₁ Γ₂) :
+    invariants (ρ.comp Γ₁.subtype) →ₗ[R] invariants (ρ.comp Γ₂.subtype) :=
+  (invEquiv D).invariantsHecke ρ
+
+/-- The opposite action of `D` is the action of the inverted double coset. -/
+theorem invariantsHeckeOpposite_def (D : HeckeCoset Δ Γ₁ Γ₂) :
+    D.invariantsHeckeOpposite ρ = (invEquiv D).invariantsHecke ρ :=
+  (rfl)
+
+/-- **The opposite action through right cosets.** If the right cosets `Γ₁ aᵢ` are pairwise
+distinct and cover `D = Γ₁ g Γ₂`, then `D` acts on a `Γ₁`-invariant vector `v` by
+`∑ᵢ ρ(aᵢ⁻¹) v`. -/
+theorem invariantsHeckeOpposite_eq_sum_of_rightCosets (D : HeckeCoset Δ Γ₁ Γ₂) {ι : Type*}
+    [Fintype ι] {a : ι → G}
+    (hcover : doubleCoset (D.rep : G) Γ₁ Γ₂ = ⋃ i, MulOpposite.op (a i) • (Γ₁ : Set G))
+    (hinj : Function.Injective fun i ↦ MulOpposite.op (a i) • (Γ₁ : Set G))
+    (v : invariants (ρ.comp Γ₁.subtype)) :
+    (D.invariantsHeckeOpposite ρ v : V) = ∑ i, ρ (a i)⁻¹ (v : V) :=
+  (invEquiv D).invariantsHecke_eq_sum_of_isCosetSystem ρ
+    ((Subgroup.isCosetSystem_congr_of_mem (rep_invEquiv_mem_doubleCoset D)).mpr
+      (Subgroup.isCosetSystem_inv_of_rightCosets hcover hinj)) v
+
+/-- The opposite action of `D` is the sum over the inverses of the chosen right-coset
+representatives `HeckeCoset.rightCosetRep`. -/
+theorem invariantsHeckeOpposite_apply (D : HeckeCoset Δ Γ₁ Γ₂)
+    [Fintype (DecompQuotient Γ₂ Γ₁ (D.out : G)⁻¹)] (v : invariants (ρ.comp Γ₁.subtype)) :
+    (D.invariantsHeckeOpposite ρ v : V) =
+      ∑ w : DecompQuotient Γ₂ Γ₁ (D.out : G)⁻¹, ρ (rightCosetRep D w)⁻¹ (v : V) := by
+  refine D.invariantsHeckeOpposite_eq_sum_of_rightCosets ρ ?_ (op_rightCosetRep_smul_injective D) v
+  rw [rep_def]
+  exact doubleCoset_eq_iUnion_rightCosetRep D
+
+variable {ρ} in
+/-- An intertwining map `φ` commutes with the opposite actions of a double coset on the
+invariants of its source and target. -/
+theorem invariantsHeckeOpposite_map (D : HeckeCoset Δ Γ₁ Γ₂)
+    [Finite (DecompQuotient Γ₂ Γ₁ ((invEquiv D).rep : G))] {W : Type*} [AddCommGroup W]
+    [Module R W] {σ : Representation R G W}
+    (φ : ρ.IntertwiningMap σ) :
+    (φ.res Γ₂.subtype).invariantsMap ∘ₗ D.invariantsHeckeOpposite ρ =
+      D.invariantsHeckeOpposite σ ∘ₗ (φ.res Γ₁.subtype).invariantsMap :=
+  (invEquiv D).invariantsHecke_map φ
+
+/-- The identity double coset acts as the identity in the opposite convention. -/
+@[simp]
+theorem invariantsHeckeOpposite_one {H : Subgroup G} :
+    (1 : HeckeCoset Δ H H).invariantsHeckeOpposite ρ = 1 := by
+  rw [invariantsHeckeOpposite_def, invEquiv_one, invariantsHecke_one]
+
+end Opposite
 
 variable {G : Type*} [Group G] {Δ Δ' : Submonoid G} {Γ₁ Γ₂ : Subgroup G} (D : HeckeCoset Δ Γ₁ Γ₂)
   {R S V W : Type*} [Semiring R] [Semiring S] [AddCommMonoid V] [Module R V]
