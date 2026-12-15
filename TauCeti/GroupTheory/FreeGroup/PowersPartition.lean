@@ -8,6 +8,7 @@ module
 public import Mathlib.Data.Finset.Lattice.Fold
 public import Mathlib.Tactic.Group
 public import TauCeti.GroupTheory.FreeGroup.StartsWith
+public import TauCeti.GroupTheory.PowersGroup
 import TauCeti.GroupTheory.FreeGroup.Basic
 
 /-!
@@ -34,6 +35,7 @@ with `γⱼ = b^j w` form the required partition.
 
 * `FreeGroup.exists_powers_partition`: the Powers partition property of a free group on a type of
   generators with two distinct elements.
+* `FreeGroup.isPowersGroup`: such a free group is a Powers group, `TauCeti.IsPowersGroup`.
 
 ## References
 
@@ -165,5 +167,10 @@ theorem exists_powers_partition (a b : α) (hab : a ≠ b) (F : Finset (FreeGrou
         _ = of b ^ (((j : ℕ) : ℤ) - (i : ℕ)) * (w * y) := by group
     rw [h]
     exact ⟨_, of_zpow_mul_mem_startsWith hk fun h => hy ⟨_, h⟩⟩
+
+/-- A free group on a type of generators with two distinct elements, of arbitrary cardinality, is a
+Powers group. -/
+theorem isPowersGroup (a b : α) (hab : a ≠ b) : TauCeti.IsPowersGroup (FreeGroup α) :=
+  TauCeti.isPowersGroup_iff.2 fun F hF N => exists_powers_partition a b hab F hF N
 
 end FreeGroup

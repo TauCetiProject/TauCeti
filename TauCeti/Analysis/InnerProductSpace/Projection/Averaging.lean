@@ -21,7 +21,7 @@ This is the Hilbert-space estimate used in Powers averaging for reduced group C�
 The two summands in `T i = P i * T i + (1 - P i) * T i * P i` have, respectively,
 orthogonal ranges and orthogonal adjoint ranges. The projections may be arbitrary
 bounded operators satisfying the projection laws; they need not lie in the C⋆-algebra
-being averaged.
+being averaged. Every average of unitary conjugates is moreover a contraction.
 
 ## References
 
@@ -117,6 +117,20 @@ theorem norm_average_le_two_mul_div_sqrt_card_of_compression_eq_zero
     _ = 2 * C / Real.sqrt s.card := by
       field_simp [ne_of_gt hc, ne_of_gt hpos]
       nlinarith only [congrArg (fun a : ℝ ↦ a * C) hsq]
+
+/-- An average of unitary conjugates is a contraction: it has norm at most `‖x‖`. -/
+theorem norm_average_unitary_conj_le (x : H →L[𝕜] H) (U : ι → unitary (H →L[𝕜] H))
+    (s : Finset ι) :
+    ‖(s.card : 𝕜)⁻¹ • ∑ i ∈ s, (U i : H →L[𝕜] H) * x * star (U i : H →L[𝕜] H)‖ ≤ ‖x‖ := by
+  rcases s.eq_empty_or_nonempty with rfl | hs
+  · simp
+  have hc : (0 : ℝ) < s.card := by exact_mod_cast hs.card_pos
+  rw [norm_smul, norm_inv, RCLike.norm_natCast, inv_mul_le_iff₀ hc]
+  calc ‖∑ i ∈ s, (U i : H →L[𝕜] H) * x * star (U i : H →L[𝕜] H)‖
+      ≤ ∑ i ∈ s, ‖(U i : H →L[𝕜] H) * x * star (U i : H →L[𝕜] H)‖ := norm_sum_le _ _
+    _ = s.card * ‖x‖ := by
+      rw [Finset.sum_congr rfl fun i _ ↦ by rw [← Unitary.coe_star, CStarRing.norm_mul_coe_unitary,
+        CStarRing.norm_coe_unitary_mul], Finset.sum_const, nsmul_eq_mul]
 
 /-- A unitary-conjugate average satisfies the Powers bound whenever its compressions
 to the complements of mutually orthogonal projections vanish. In particular the

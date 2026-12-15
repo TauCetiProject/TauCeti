@@ -107,6 +107,14 @@ theorem inner_projection_right (x : E) (i : ι) :
     ⟪b i, b.projection s x⟫_𝕜 = s.indicator (fun i ↦ ⟪b i, x⟫_𝕜) i := by
   by_cases hi : i ∈ s <;> simp [← b.repr_apply_apply, hi]
 
+/-- In the standard Hilbert basis of `ℓ²(ι, 𝕜)`, the coordinate projection onto `s` multiplies a
+sequence by the indicator function of `s`. -/
+@[simp]
+theorem default_projection_apply (x : ℓ²(ι, 𝕜)) (i : ι) :
+    (default : HilbertBasis ι 𝕜 ℓ²(ι, 𝕜)).projection s x i = s.indicator x i := by
+  rw [← inner_default_apply, inner_projection_right]
+  simp only [inner_default_apply]
+
 /-- The coordinate projection keeps the basis vectors indexed by `s` and kills the others. -/
 @[simp]
 theorem projection_apply_self (i : ι) : b.projection s (b i) = s.indicator b i := by
