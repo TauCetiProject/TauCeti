@@ -9,7 +9,6 @@ public import Mathlib.Topology.Sets.Opens
 public import TauCeti.Analysis.Normed.Affine.Simplex
 public import TauCeti.Geometry.Convex.FullSimplex
 public import TauCeti.Geometry.Euclidean.Incenter
-public import Mathlib.MeasureTheory.Measure.Hausdorff
 public import Mathlib.MeasureTheory.Function.LpSeminorm.Basic
 import TauCeti.Analysis.Convex.Combination
 import TauCeti.MeasureTheory.Measure.Hausdorff
@@ -454,17 +453,6 @@ section Measure
 
 open MeasureTheory Measure
 open scoped ENNReal
-
-/-- A closed `n`-simplex in a real normed affine space has finite `s`-dimensional Hausdorff
-measure for every `s ≥ n`. -/
-theorem hausdorffMeasure_closedInterior_lt_top [NormedAddCommGroup V] [NormedSpace ℝ V]
-    [MetricSpace P] [NormedAddTorsor V P] [MeasurableSpace P] [BorelSpace P] (K : Simplex ℝ P n)
-    {s : ℝ} (hs : n ≤ s) : μH[s] K.closedInterior < ∞ := by
-  obtain ⟨L, hL⟩ := K.cellMap.lipschitzWith_of_finiteDimensional
-  have hlt := (hL.lipschitzOnWith (s := fullSimplex n)).hausdorffMeasure_image_lt_top
-    (isCompact_fullSimplex n).isBounded
-  rw [cellMap_image_fullSimplex, finrank_euclideanSpace_fin] at hlt
-  exact (hausdorffMeasure_mono hs _).trans_lt hlt
 
 /-- Functions continuous on a closed simplex that agree almost everywhere for Hausdorff
 measure of the dimension of the simplex agree everywhere on the closed simplex. -/

@@ -9,12 +9,13 @@ public import TauCeti.Analysis.BoundedVariation.LipschitzDomain.OuterNormal
 public import TauCeti.Geometry.Euclidean.Altitude
 import TauCeti.Analysis.BoundedVariation.LipschitzDomain.Perimeter
 import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
+import TauCeti.Analysis.Convex.Combination
+import TauCeti.Analysis.Convex.Measure
 import TauCeti.Analysis.InnerProductSpace.HausdorffDimension
 import TauCeti.Analysis.Sobolev.LipschitzDomain.Simplex
 import TauCeti.Geometry.Euclidean.Volume.Measure
-import TauCeti.NumericalAnalysis.FiniteElement.Cell
+import TauCeti.LinearAlgebra.Trace.Basic
 import Mathlib.Analysis.Calculus.Deriv.AffineMap
-import Mathlib.Analysis.Convex.Measure
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 
 /-!
@@ -27,16 +28,20 @@ measure, with the outward unit normal `Affine.Simplex.facetNormal`.
 
 ## Main results
 
-* `Affine.Simplex.eventually_mem_interior_closedInterior_iff_inner_facetNormal_lt`: near a point
-  of a closed facet lying on no other facet, the open simplex is the open half-space bounded by
-  the facet's hyperplane on the side opposite the facet normal.
+* `Affine.Simplex.eventually_mem_interior_closedInterior_iff_inner_facetNormal_lt`: for a
+  simplex spanning the space, near a point of a closed facet lying on no other closed facet, the
+  open simplex is the open half-space bounded by the facet's hyperplane on the side opposite the
+  facet normal.
 * `Affine.Simplex.euclideanHausdorffMeasure_inter_closedInterior_faceOpposite_eq_zero`: in a
-  simplex of dimension at least two, two distinct closed facets meet in a null set for the
-  Hausdorff measure of the facet dimension.
-* `Affine.Simplex.ae_outerNormal_interior_closedInterior_eq_facetNormal`: on almost every point of
-  a closed facet, the measure-theoretic outer normal of the open simplex is the facet normal.
+  simplex of dimension at least two spanning the space, two distinct closed facets meet
+  in a null set for the Hausdorff measure of the facet dimension.
+* `Affine.Simplex.ae_outerNormal_interior_closedInterior_eq_facetNormal`: for a simplex of
+  dimension at least two spanning the space, at almost every point of a closed facet, the
+  measure-theoretic outer normal of the open simplex is the facet normal.
 * `Affine.Simplex.setIntegral_closedInterior_eq_dist_smul_intervalIntegral`: integration over a
   segment in a one-dimensional space along its affine parametrization.
+* `Affine.Simplex.setIntegral_closedInterior_faceOpposite_euclideanHausdorffMeasure_zero`: the
+  integral over a facet of a segment against `μHE[0]` is the value at the endpoint.
 * `Affine.Simplex.integral_div_eq_sum_facet`: the divergence theorem on a simplex.
 
 In dimension at least two, the proof multiplies `u` by a smooth cutoff equal to one near the
@@ -66,8 +71,9 @@ namespace Affine.Simplex
 
 variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℝ F]
 
-/-- Near a point `x` of the closed facet opposite `vᵢ` that lies on no other closed facet, the open
-simplex is the open half-space `{z | ⟪z - x, νᵢ⟫ < 0}`, where `νᵢ` is the facet normal. -/
+/-- For a simplex spanning the space, near a point `x` of the closed facet opposite `vᵢ` that lies
+on no other closed facet, the open simplex is the open half-space `{z | ⟪z - x, νᵢ⟫ < 0}`, where
+`νᵢ` is the facet normal. -/
 theorem eventually_mem_interior_closedInterior_iff_inner_facetNormal_lt {n : ℕ}
     (K : Simplex ℝ F (n + 1)) (hs : affineSpan ℝ (range K.points) = ⊤) {i : Fin (n + 2)}
     {x : F} (hx : x ∈ (K.faceOpposite i).closedInterior)
@@ -129,8 +135,8 @@ theorem euclideanHausdorffMeasure_inter_closedInterior_faceOpposite_eq_zero {n :
   simpa only [NNReal.coe_natCast] using hausdorffMeasure_of_dimH_lt hdim
 
 /-- **The outer normal of a simplex is the facet normal.** Let `K` be a simplex of dimension
-`n + 1 ≥ 2` spanning a space of the same dimension and let `μ` be an additive Haar measure. At
-`Hⁿ`-almost every point `x` of the closed facet opposite `vᵢ` lying in the open set `U`, the
+`n + 2 ≥ 2` spanning a space of the same dimension and let `μ` be an additive Haar measure. At
+`Hⁿ⁺¹`-almost every point `x` of the closed facet opposite `vᵢ` lying in the open set `U`, the
 outer normal of the open simplex in `U` is the facet normal `νᵢ`. -/
 theorem ae_outerNormal_interior_closedInterior_eq_facetNormal [FiniteDimensional ℝ F]
     {μ : Measure F} [μ.IsAddHaarMeasure] {n : ℕ} (K : Simplex ℝ F (n + 2))
@@ -186,14 +192,11 @@ private theorem integral_div_eq_sum_facet_of_two_le [FiniteDimensional ℝ F] {n
   have hφu (x : F) (hx : x ∈ K.closedInterior) : φ =ᶠ[𝓝 x] u :=
     (hψ1 x hx).mono fun y hy ↦ by simp only [φ, Pi.smul_apply', hy, one_smul]
   -- The left-hand sides agree: `φ = u` near the simplex, whose frontier is Lebesgue-null.
-  have hconv : Convex ℝ K.closedInterior := by
-    rw [← convexHull_eq_closedInterior]
-    exact convex_convexHull ℝ _
   have hL : ∫ x in interior K.closedInterior, LinearMap.trace ℝ F (fderiv ℝ φ x : F →ₗ[ℝ] F) =
       ∫ x in K.closedInterior, LinearMap.trace ℝ F (fderiv ℝ u x : F →ₗ[ℝ] F) := by
-    rw [setIntegral_congr_fun isOpen_interior.measurableSet fun x hx ↦ by
-      rw [(hφu x (interior_subset hx)).fderiv_eq]]
-    exact setIntegral_congr_set (interior_ae_eq_of_null_frontier (hconv.addHaar_frontier volume))
+    rw [K.convex_closedInterior.restrict_eq_restrict_interior volume]
+    exact setIntegral_congr_fun isOpen_interior.measurableSet fun x hx ↦ by
+      rw [(hφu x (interior_subset hx)).fderiv_eq]
   rw [← hL, hdiv]
   -- On almost every point of a facet, the integrand is the flux through that facet.
   have hae (i : Fin (n + 3)) : (fun x ↦ ⟪φ x, outerNormal volume ⊤ (interior K.closedInterior) x⟫)
@@ -226,8 +229,8 @@ theorem setIntegral_closedInterior_eq_dist_smul_intervalIntegral [FiniteDimensio
       dist (K.points 0) (K.points 1) •
         ∫ t in (0 : ℝ)..1, g (AffineMap.lineMap (K.points 0) (K.points 1) t) := by
   set v := K.points 1 - K.points 0
-  have hvd : ‖v‖ = dist (K.points 0) (K.points 1) := by rw [dist_comm, dist_eq_norm]
-  have hv : v ≠ 0 := norm_pos_iff.1 (hvd ▸ K.height_eq_dist 0 ▸ K.height_pos 0)
+  have hvd : ‖v‖ = dist (K.points 0) (K.points 1) := (dist_eq_norm' _ _).symm
+  have hv : v ≠ 0 := norm_pos_iff.1 (hvd ▸ K.dist_points_pos zero_ne_one)
   set f : ℝ → F := ⇑(AffineMap.lineMap (k := ℝ) (K.points 0) (K.points 1))
   have hf_def : f = (· + K.points 0) ∘ (· • v) := by
     ext t
@@ -250,24 +253,31 @@ theorem setIntegral_closedInterior_eq_dist_smul_intervalIntegral [FiniteDimensio
     hf.measurableEmbedding.setIntegral_map, hf.injective.preimage_image,
     integral_Icc_eq_integral_Ioc, ← intervalIntegral.integral_of_le zero_le_one, toReal_eNorm, hvd]
 
+/-- The facet of a segment opposite `vᵢ` is the other endpoint, and the integral over it against the
+zero-dimensional Hausdorff measure, which is counting measure, is the value there. -/
+theorem setIntegral_closedInterior_faceOpposite_euclideanHausdorffMeasure_zero
+    {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
+    (K : Simplex ℝ F 1) (i : Fin 2) (g : F → E) :
+    ∫ x in (K.faceOpposite i).closedInterior, g x ∂μHE[0] = g (K.points i.rev) := by
+  rw [closedInterior_eq_singleton, faceOpposite_point_eq_point_rev,
+    Measure.euclideanHausdorffMeasure_zero, hausdorffMeasure_zero_eq_count, integral_singleton,
+    measureReal_def, Measure.count_singleton, ENNReal.toReal_one, one_smul]
+
 /-- The divergence theorem on a segment, from the fundamental theorem of calculus. -/
 private theorem integral_div_eq_sum_facet_of_eq_one [FiniteDimensional ℝ F] (K : Simplex ℝ F 1)
     (hF : finrank ℝ F = 1) {u : F → F} (hu : ContDiff ℝ 1 u) :
     ∫ x in K.closedInterior, LinearMap.trace ℝ F (fderiv ℝ u x : F →ₗ[ℝ] F) =
       ∑ i, ∫ x in (K.faceOpposite i).closedInterior, ⟪u x, K.facetNormal i⟫ ∂μHE[0] := by
+  set d := dist (K.points 0) (K.points 1) with hd_def
+  have hd : d ≠ 0 := (K.dist_points_pos zero_ne_one).ne'
   set v := K.points 1 - K.points 0
-  have hvd : ‖v‖ = dist (K.points 0) (K.points 1) := by rw [dist_comm, dist_eq_norm]
-  have hv : v ≠ 0 := norm_pos_iff.1 (hvd ▸ K.height_eq_dist 0 ▸ K.height_pos 0)
-  -- In dimension one, `tr A ‖v‖² = ⟪v, A v⟫`.
-  have htr (A : F →L[ℝ] F) : LinearMap.trace ℝ F (A : F →ₗ[ℝ] F) * ‖v‖ ^ 2 = ⟪v, A v⟫ := by
-    obtain ⟨c, hc⟩ := exists_smul_eq_of_finrank_eq_one hF hv (A v)
-    have hA : (A : F →ₗ[ℝ] F) = c • LinearMap.id := by
-      ext w
-      obtain ⟨t, rfl⟩ := exists_smul_eq_of_finrank_eq_one hF hv w
-      simp [← hc, smul_comm t c]
-    rw [hA, map_smul, LinearMap.trace_id, hF, ← hc, real_inner_smul_right,
-      real_inner_self_eq_norm_sq]
-    simp
+  have hvd : ‖v‖ = d := (dist_eq_norm' _ _).symm
+  -- In dimension one, `A v = (tr A) v`, so `tr A = ⟪v, A v⟫ / d ^ 2`.
+  have htr (A : F →ₗ[ℝ] F) : LinearMap.trace ℝ F A = (d ^ 2)⁻¹ * ⟪v, A v⟫ := by
+    have hA : A v = LinearMap.trace ℝ F A • v :=
+      LinearMap.congr_fun (LinearMap.eq_trace_smul_one_of_finrank_eq_one hF A) v
+    rw [hA, real_inner_smul_right, real_inner_self_eq_norm_sq, hvd]
+    field_simp
   -- The fundamental theorem of calculus along the segment.
   set f : ℝ → F := ⇑(AffineMap.lineMap (k := ℝ) (K.points 0) (K.points 1))
   have hderiv (t : ℝ) : HasDerivAt (fun t ↦ ⟪v, u (f t)⟫) ⟪v, fderiv ℝ u (f t) v⟫ t := by
@@ -277,22 +287,22 @@ private theorem integral_div_eq_sum_facet_of_eq_one [FiniteDimensional ℝ F] (K
   have hcont : Continuous fun t ↦ ⟪v, fderiv ℝ u (f t) v⟫ := by
     have := hu.continuous_fderiv one_ne_zero
     fun_prop
-  have hint : ∫ t in (0 : ℝ)..1, LinearMap.trace ℝ F (fderiv ℝ u (f t) : F →ₗ[ℝ] F) =
-      (‖v‖ ^ 2)⁻¹ * ∫ t in (0 : ℝ)..1, ⟪v, fderiv ℝ u (f t) v⟫ := by
-    rw [← intervalIntegral.integral_const_mul]
-    refine intervalIntegral.integral_congr fun t _ ↦ ?_
-    rw [← htr, mul_comm, mul_inv_cancel_right₀ (pow_ne_zero 2 (norm_ne_zero_iff.2 hv))]
-  rw [K.setIntegral_closedInterior_eq_dist_smul_intervalIntegral hF, hint,
-    intervalIntegral.integral_eq_sub_of_hasDerivAt (fun t _ ↦ hderiv t)
-      (hcont.intervalIntegrable 0 1), Fin.sum_univ_two]
-  simp only [Fin.isValue, AffineMap.lineMap_apply_one, AffineMap.lineMap_apply_zero, smul_eq_mul,
-    Measure.euclideanHausdorffMeasure_zero, hausdorffMeasure_zero_eq_count, Nat.add_one_sub_one,
-    closedInterior_eq_singleton, faceOpposite_point_eq_point_one, Measure.restrict_singleton,
-    MeasurableSet.singleton, Measure.count_singleton', one_smul, facetNormal_def, height_eq_dist,
-    altitudeFoot_eq_point_rev, Fin.rev_zero, Fin.reduceLast, vsub_eq_sub, integral_dirac,
-    faceOpposite_point_eq_point_zero, Fin.reduceRev, f]
-  rw [← hvd, ← neg_sub (K.points 1), smul_neg, inner_neg_right, real_inner_smul_right,
-    real_inner_smul_right, real_inner_comm v, real_inner_comm v]
+  have hftc : ∫ t in (0 : ℝ)..1, ⟪v, fderiv ℝ u (f t) v⟫ =
+      ⟪v, u (K.points 1)⟫ - ⟪v, u (K.points 0)⟫ := by
+    rw [intervalIntegral.integral_eq_sub_of_hasDerivAt (fun t _ ↦ hderiv t)
+      (hcont.intervalIntegrable 0 1)]
+    simp only [f, AffineMap.lineMap_apply_one, AffineMap.lineMap_apply_zero]
+  -- The facet normals are `v / d` at `v₁` and `-v / d` at `v₀`.
+  have h0 : K.facetNormal 0 = d⁻¹ • v := K.facetNormal_zero
+  have h1 : K.facetNormal 1 = -(d⁻¹ • v) := by
+    rw [facetNormal_one, vsub_eq_sub, ← neg_sub, smul_neg]
+  rw [K.setIntegral_closedInterior_eq_dist_smul_intervalIntegral hF, ← hd_def,
+    Fin.sum_univ_two, setIntegral_closedInterior_faceOpposite_euclideanHausdorffMeasure_zero,
+    setIntegral_closedInterior_faceOpposite_euclideanHausdorffMeasure_zero, h0, h1]
+  simp_rw [htr, ContinuousLinearMap.coe_coe]
+  rw [intervalIntegral.integral_const_mul, hftc, inner_neg_right, real_inner_smul_right,
+    real_inner_smul_right, real_inner_comm v, real_inner_comm v, smul_eq_mul]
+  simp only [Fin.reduceRev]
   field_simp
   ring
 

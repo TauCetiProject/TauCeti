@@ -50,7 +50,8 @@ locally in measure, as `r → 0⁺`, to the half-space above the tangent hyperpl
 reduced boundary of `s`, the blow-up theorem gives the limit `{z | ⟪z, ν_s(x)⟫ < 0}`; a half-space
 through the origin determines its unit normal, so `ν_s(x)` is the classical normal
 (`TauCeti.outerNormal_eq_of_hasGradientAt`); in particular, where `s` is locally an open
-half-space, the outer normal is the unit normal of that half-space
+half-space of a space of dimension at least two, the outer normal is the outward unit normal of
+that half-space
 (`TauCeti.outerNormal_eq_of_eventually_mem_iff_inner_lt`). Rademacher's theorem and the
 comparison of tangential Lebesgue measure with surface measure in a chart then give the
 almost-everywhere statement.
@@ -62,8 +63,9 @@ almost-everywhere statement.
 * `TauCeti.outerNormal_eq_of_hasGradientAt`: at a reduced-boundary point where the set is locally
   the epigraph of a function with gradient `g`, the outer normal is
   `e⁻¹ ((-1, g) / √(1 + ‖g‖²))`.
-* `TauCeti.outerNormal_eq_of_eventually_mem_iff_inner_lt`: at a reduced-boundary point where the
-  set is locally the open half-space `{z | ⟪z - x, ν⟫ < 0}`, the outer normal is `ν`.
+* `TauCeti.outerNormal_eq_of_eventually_mem_iff_inner_lt`: in a space of dimension at least two,
+  at a reduced-boundary point `x` where the set is locally the open half-space
+  `{z | ⟪z - x, ν⟫ < 0}` for a unit vector `ν`, the outer normal is `ν`.
 * `Set.IsLipschitzChart.ae_mem_reducedBoundary_and_outerNormal_eq`: the outer normal of a
   Lipschitz domain in a boundary chart, for almost every tangential parameter.
 * `Set.IsLipschitzDomain.setIntegral_trace_fderiv_eq_setIntegral_inner_outerNormal`:
