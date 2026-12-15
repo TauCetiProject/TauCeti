@@ -102,7 +102,7 @@ private lemma lastEdgeSimplex_zero_iff (a : Δ[1] ⟶ X.toSSet) :
     (∀ z ∈ ({(SSet.stdSimplex.edge 1 (Fin.last 0).castSucc (Fin.last 1)
       (Fin.le_last _))} : Set (Δ[1] _⦋1⦌)), a.app _ z ∈ X.marked) ↔
       SSet.yonedaEquiv a ∈ X.marked := by
-  rw [Set.forall_mem_singleton, stdSimplex_edge_last_one_eq,
+  rw [Set.forall_mem_singleton, SSet.stdSimplex.edge_zero_one_eq_yonedaEquiv_id,
     ← SSet.yonedaEquiv_comp, Category.id_comp]
 
 /-- Lifting against the one-dimensional last-edge horn means every marked edge of the
@@ -184,6 +184,7 @@ private lemma mem_marked_of_isEquivalence_op_fiber (hp : markedAnodyneExtensions
     have h := congr(($(fiber.ι_comp (opFunctor.map p.hom) s)).app _ w)
     rw [SSet.const_app_one, Edge.id_edge] at h
     have h' := congrArg Y.toSSet.opObjEquiv h
+    -- Reversal fixes the unique degeneracy index in Fin 1 by definition.
     rw [← show Y.toSSet.σ 0 (Y.toSSet.opObjEquiv s) =
       Y.toSSet.opObjEquiv (Y.toSSet.op.σ 0 s) from σ_opObjEquiv _ 0 s] at h'
     exact h'.symm ▸ Y.σ_mem_marked _

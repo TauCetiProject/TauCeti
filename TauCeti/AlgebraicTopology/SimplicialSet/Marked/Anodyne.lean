@@ -96,13 +96,6 @@ abbrev lastEdgeHorn (n : ℕ) : MarkedSSet.{u} :=
     (Λ[n + 1, Fin.last (n + 1)].ι.app _ ⁻¹'
       {SSet.stdSimplex.edge (n + 1) (Fin.last n).castSucc (Fin.last (n + 1)) (Fin.le_last _)})
 
-/-- The last edge of the interval is its unique nondegenerate edge. -/
-lemma stdSimplex_edge_last_one_eq :
-    SSet.stdSimplex.edge.{u} (0 + 1) (Fin.last 0).castSucc (Fin.last (0 + 1)) (Fin.le_last _) =
-      SSet.yonedaEquiv (𝟙 Δ[1]) := by
-  ext i
-  fin_cases i <;> rfl
-
 /-- The distinguished last edge in a last horn of dimension at least two. -/
 abbrev lastEdgeHornEdge (n : ℕ) : (lastEdgeHorn.{u} (n + 1)).toSSet _⦋1⦌ :=
   SSet.horn.edge (n + 2) (Fin.last (n + 2)) (Fin.last (n + 1)).castSucc

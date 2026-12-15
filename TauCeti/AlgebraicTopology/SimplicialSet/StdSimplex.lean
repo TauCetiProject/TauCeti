@@ -97,6 +97,12 @@ end SSet
 
 namespace SSet.stdSimplex
 
+/-- The nondegenerate edge of the interval represents its identity map. -/
+lemma edge_zero_one_eq_yonedaEquiv_id :
+    edge.{u} 1 0 1 (by decide) = yonedaEquiv (𝟙 Δ[1]) := by
+  ext i
+  fin_cases i <;> rfl
+
 /-- Restricting the cut simplex at `j + 1` to the initial segment through `j` is constant zero. -/
 @[simp]
 lemma minRetraction_comp_objMk₁ {n : ℕ} (j : Fin (n + 1)) :
