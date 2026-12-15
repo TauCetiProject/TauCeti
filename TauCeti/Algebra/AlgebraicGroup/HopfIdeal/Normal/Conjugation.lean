@@ -35,6 +35,8 @@ unipotent radical.
 * `TauCeti.HopfIdeal.IsNormal.conjPoints`: the conjugation action of the points of the ambient
   group on the points of a normal closed subgroup.
 * `TauCeti.HopfIdeal.IsNormal.mapDomain_conjPoints`: in the ambient group it is `n ↦ g * n * g⁻¹`.
+* `TauCeti.HopfIdeal.IsNormal.conjPoints_mapDomain`: a point of the subgroup acts by conjugation
+  in the subgroup.
 * `TauCeti.HopfIdeal.IsNormal.mapValue_conjPoints`: it is natural in the value algebra.
 * `TauCeti.HopfIdeal.IsNormal.conjLinearAut`: over a `ℚ`-algebra, conjugation on a normal vector
   subgroup, as `A`-linear automorphisms of its points.
@@ -105,6 +107,16 @@ theorem IsNormal.conjPoints_apply_mk (hI : I.IsNormal) {A : Type w} [CommRing A]
       (g * BialgHom.mapDomain (Bialgebra.Quotient.mkBialgHom I.toIdeal) n * g⁻¹).ofConv x := by
   rw [← hI.mapDomain_conjPoints g n, BialgHom.mapDomain_apply_apply,
     Bialgebra.Quotient.mkBialgHom_apply]
+
+/-- On the points of the normal closed subgroup itself, the conjugation action is conjugation
+in the group of points of the subgroup: a point `m` of `N` acts on `N(A)` by
+`n ↦ m * n * m⁻¹`. -/
+theorem IsNormal.conjPoints_mapDomain (hI : I.IsNormal) {A : Type w} [CommRing A]
+    [Algebra R A] (m n : WithConv ((H ⧸ I.toIdeal) →ₐ[R] A)) :
+    hI.conjPoints A (BialgHom.mapDomain (Bialgebra.Quotient.mkBialgHom I.toIdeal) m) n =
+      m * n * m⁻¹ := by
+  apply mapDomain_mkBialgHom_injective
+  rw [hI.mapDomain_conjPoints, map_mul, map_mul, map_inv]
 
 /-- **Conjugation on a normal closed subgroup is natural in the value algebra.** -/
 theorem IsNormal.mapValue_conjPoints (hI : I.IsNormal) {A : Type w} [CommRing A]

@@ -53,7 +53,7 @@ variable {Λ : I → ℕ}
 its coefficient ring, for all parameters and every dominant weight. -/
 instance : Module.Finite k (CyclotomicQuiverHeckeAlgebra P n Λ) :=
   QuiverHeckeAlgebra.finite_of_surjective_of_finite_adjoin_y mkAlgHom mkAlgHom_surjective
-    finite_adjoin_range_mkAlgHom_y
+    (QuiverHeckeAlgebra.finite_adjoin_range_comp_y mkAlgHom isIntegral_mkAlgHom_y)
 
 end CyclotomicQuiverHeckeAlgebra
 

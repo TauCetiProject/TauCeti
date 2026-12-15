@@ -277,15 +277,15 @@ variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {Z : Ω → ι → �
 /-- A random vector with a nondegenerate proper complex Gaussian law has a density. -/
 theorem hasPDF_of_hasLaw_properComplexGaussianMeasure (hC : C.PosDef)
     (hZ : HasLaw Z (properComplexGaussianMeasure m C) P) : HasPDF Z P :=
-  Probability.hasPDF_of_hasLaw_withDensity (measurable_properComplexGaussianPDF m C).aemeasurable
-    (by rwa [← properComplexGaussianMeasure_eq_withDensity m hC])
+  HasLaw.hasPDF (by rwa [← properComplexGaussianMeasure_eq_withDensity m hC])
+    (measurable_properComplexGaussianPDF m C).aemeasurable
 
 /-- The density of a random vector with a nondegenerate proper complex Gaussian law. -/
 theorem pdf_eq_properComplexGaussianPDF_of_hasLaw_properComplexGaussianMeasure (hC : C.PosDef)
     (hZ : HasLaw Z (properComplexGaussianMeasure m C) P) :
     pdf Z P =ᵐ[volume] properComplexGaussianPDF m C :=
-  Probability.pdf_eq_of_hasLaw_withDensity (measurable_properComplexGaussianPDF m C).aemeasurable
-    (by rwa [← properComplexGaussianMeasure_eq_withDensity m hC])
+  HasLaw.pdf_eq (by rwa [← properComplexGaussianMeasure_eq_withDensity m hC])
+    (measurable_properComplexGaussianPDF m C).aemeasurable
 
 /-- The Radon–Nikodym derivative of a nondegenerate proper complex Gaussian law. -/
 theorem rnDeriv_properComplexGaussianMeasure (m : ι → ℂ) (hC : C.PosDef) :

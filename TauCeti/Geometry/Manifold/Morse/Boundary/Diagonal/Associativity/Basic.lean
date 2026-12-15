@@ -304,6 +304,14 @@ noncomputable def morseTreeHomotopy (hf₁ : IsMorse 𝓘(ℝ, E) f₁) (hf₂ :
   signedMorseTreeHomotopy hf₁ hf₂ hf₃
     (fun (p : criticalPoints 𝓘(ℝ, E) f₀) q r s ↦ ((T p q r s).ncard : ℤ)) (ZMod 2)
 
+/-- The mod-two associativity homotopy of `T` is the associativity homotopy of the numbers of
+points of `T` with coefficients in `ZMod 2`. -/
+theorem morseTreeHomotopy_def (hf₁ : IsMorse 𝓘(ℝ, E) f₁) (hf₂ : IsMorse 𝓘(ℝ, E) f₂)
+    (hf₃ : IsMorse 𝓘(ℝ, E) f₃) (T : M → M → M → M → Set β) :
+    morseTreeHomotopy f₀ hf₁ hf₂ hf₃ T = signedMorseTreeHomotopy hf₁ hf₂ hf₃
+      (fun (p : criticalPoints 𝓘(ℝ, E) f₀) q r s ↦ ((T p q r s).ncard : ℤ)) (ZMod 2) :=
+  (rfl)
+
 /-- **Finitely many trees broken along the internal edge of the first shape**, when the slices
 `Sₗ p e s` with `ind p = ind e + ind s` and `Sₗ' e q r` with `ind e = ind q + ind r` are finite. -/
 theorem finite_morseLeftBrokenTreeSet (hg : IsMorse 𝓘(ℝ, E) g) (p : criticalPoints 𝓘(ℝ, E) f₀)

@@ -38,6 +38,8 @@ construction of the Levi-Civita connection for an indefinite metric.
 
 * `TauCeti.Manifold.ContMDiffNondegenerateMetric`: a symmetric nondegenerate tangent bilinear
   form of class `C^k`.
+* `TauCeti.Manifold.ContMDiffNondegenerateMetric.toContMDiffSection_apply`: evaluation of the
+  underlying smooth section agrees with evaluation of the metric.
 * `TauCeti.Manifold.ContMDiffNondegenerateMetric.ofLE`: the same metric read at a lower
   regularity, with `ofLE_refl` and `ofLE_ofLE`.
 * `TauCeti.Manifold.tangentBilinFormInCoordinates`: a tangent bilinear form read in a
@@ -103,6 +105,12 @@ namespace ContMDiffNondegenerateMetric
 instance : CoeFun (ContMDiffNondegenerateMetric (I := I) (M := M) k) fun _ ↦
     (x : M) → TangentSpace I x →L[ℝ] TangentSpace I x →L[ℝ] ℝ where
   coe g := g.toContMDiffSection
+
+/-- Evaluating the underlying smooth section gives the metric's bilinear field. -/
+@[simp]
+theorem toContMDiffSection_apply (g : ContMDiffNondegenerateMetric (I := I) (M := M) k)
+    (x : M) : g.toContMDiffSection x = g x := by
+  rfl
 
 /-- The underlying field of bilinear forms is of class `C^k`. -/
 theorem contMDiff (g : ContMDiffNondegenerateMetric (I := I) (M := M) k) :
@@ -444,6 +452,13 @@ theorem eventually_isSymm_chartMetric (hy : y ∈ (extChartAt I x₀).source) :
 theorem nondegenerate_chartMetric {z : E} (hz : z ∈ (extChartAt I x₀).target) :
     (g.chartMetric x₀ z).toBilinForm.Nondegenerate :=
   g.nondegenerate_inCoordinates x₀ (by simpa using (extChartAt I x₀).map_target hz)
+
+/-- At a point of the chart target, the matrix of the chart metric has nonzero determinant
+in every finite basis of the model space. -/
+theorem det_toMatrix₂_chartMetric_ne_zero {ι : Type*} [Fintype ι] [DecidableEq ι]
+    (b : Module.Basis ι ℝ E) {z : E} (hz : z ∈ (extChartAt I x₀).target) :
+    (LinearMap.toMatrix₂ b b (g.chartMetric x₀ z).toBilinForm).det ≠ 0 :=
+  (LinearMap.nondegenerate_iff_det_ne_zero b).1 (g.nondegenerate_chartMetric hz)
 
 /-- The chart metric is of class `C^k` on the chart target, for `k ≤ ∞`. -/
 theorem contDiffOn_chartMetric [ENat.LEInfty k] (x₀ : M) :

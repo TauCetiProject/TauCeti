@@ -68,6 +68,7 @@ deeper digits of the factors do not enter.
   `(-1) ^ N`, and degree `N (N + 1) / 2` over a nontrivial ring.
 * `TauCeti.isSMulRegular_factorialPoly`: `P_N` acts injectively on the polynomial module
   `PolynomialModule R M` of every `R`-module `M`, as its leading coefficient is a unit.
+* `TauCeti.isRegular_factorialPoly`: `P_N` is a nonzerodivisor, as a unit times a monic polynomial.
 * `TauCeti.prod_cyclotomic_pow_dvd_factorialPoly`: `∏_{d ∈ s} Φ_d ^ e_d ∣ P_N` once
   `d e_d ≤ N` for every `d ∈ s`.
 * `TauCeti.exists_dvd_factorialPoly`, `TauCeti.neg_one_pow_mul_factorialPoly_mem_cycloIndex`:
@@ -217,6 +218,10 @@ theorem monic_neg_one_pow_mul_factorialPoly (N : ℕ) :
   rw [neg_one_pow_mul_factorialPoly]
   exact monic_prod_of_monic _ _ fun i _ ↦ monic_X_pow_sub_C 1 i.succ_ne_zero
 
+/-- `P_N` is a nonzerodivisor: `(-1) ^ N P_N` is monic. -/
+theorem isRegular_factorialPoly (N : ℕ) : IsRegular (factorialPoly R N) :=
+  (isRegular_mul_iff.1 (monic_neg_one_pow_mul_factorialPoly N).isRegular).2
+
 /-- The signed cyclotomic factorization of the factorial polynomial:
 `(-1) ^ N P_N = ∏_{d = 1}^{N} Φ_d ^ ⌊N / d⌋`. -/
 theorem neg_one_pow_mul_factorialPoly_eq_prod_cyclotomic (N : ℕ) :
@@ -318,6 +323,24 @@ noncomputable def factorialIndex (N : ℕ) : cycloIndex R {n | 0 < n} :=
 theorem coe_factorialIndex (N : ℕ) :
     (factorialIndex R N : R[X]) = (-1) ^ N * factorialPoly R N :=
   (rfl)
+
+/-- `(-1) ^ 2 P_2 = Φ₁² Φ₂`: the index `factorialIndex R 2` factors into the cyclotomic polynomials
+of its orders. -/
+theorem coe_factorialIndex_two :
+    (factorialIndex R 2 : R[X]) = cyclotomic 1 R ^ 2 * cyclotomic 2 R := by
+  rw [coe_factorialIndex, neg_one_pow_mul_factorialPoly_eq_prod_cyclotomic,
+    show Finset.Ioc 0 2 = {1, 2} by decide, Finset.prod_pair (by norm_num : (1 : ℕ) ≠ 2)]
+  norm_num
+
+/-- `(-1) ^ 3 P_3 = Φ₁³ Φ₂ Φ₃`: the index `factorialIndex R 3` factors into the cyclotomic
+polynomials of its orders. -/
+theorem coe_factorialIndex_three :
+    (factorialIndex R 3 : R[X]) = cyclotomic 1 R ^ 3 * (cyclotomic 2 R * cyclotomic 3 R) := by
+  rw [coe_factorialIndex, neg_one_pow_mul_factorialPoly_eq_prod_cyclotomic,
+    show Finset.Ioc 0 3 = {1, 2, 3} by decide,
+    Finset.prod_insert (by decide : (1 : ℕ) ∉ ({2, 3} : Finset ℕ)),
+    Finset.prod_pair (by norm_num : (2 : ℕ) ≠ 3)]
+  norm_num
 
 /-- The index `(-1) ^ N P_N` is associated to `P_N`. -/
 theorem associated_factorialIndex (N : ℕ) :

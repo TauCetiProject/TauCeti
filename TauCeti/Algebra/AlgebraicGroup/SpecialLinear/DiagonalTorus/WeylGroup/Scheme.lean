@@ -17,7 +17,8 @@ Let `T ⊆ SL_{r+1}` be the diagonal torus over a commutative ring `R`, with cha
 Weyl group `BialgHom.weylGroup` consists of the automorphisms of `X` induced by inverse
 conjugation by rational points normalizing the closed subgroup scheme `T`.
 
-Conjugation by a determinant-one monomial matrix `diagGL d * permutationGL σ` permutes the
+Conjugation by a determinant-one monomial matrix
+`Matrix.GeneralLinearGroup.diagonal d * permutationGL σ` permutes the
 diagonal entries of the generic point of `T`, which are the characters of the standard weights
 `ε₀, …, ε_r`. So it normalizes `T` scheme-theoretically and acts on `X` as the Weyl element of the
 diagonal root datum attached to `σ` (`TauCeti.SpecialLinear.diagonalPermCharacterAut`), which
@@ -126,11 +127,12 @@ private theorem toGL_pointsMulEquiv_toConv_comp_diagonalTorusCoordinateMap
     (f : MonoidAlgebra R (Multiplicative (ULift.{u} (Fin r) →₀ ℤ)) →ₐ[R] A) :
     Matrix.SpecialLinearGroup.toGL (pointsMulEquiv (R := R) (A := A) (r + 1)
         (toConv (f.comp (diagonalTorusCoordinateMap r R).hom.toAlgHom))) =
-      diagGL (weightValue f) := by
+      Matrix.GeneralLinearGroup.diagonal (weightValue f) := by
   have h := toGL_pointsMulEquiv_mapPointsFunctor_diagonalTorusCoordinateMap r R A (toConv f)
   rw [CommHopfAlgCat.Hom.mapPointsFunctor_app_apply, ofConv_toConv] at h
   rw [h]
-  exact congrArg diagGL (funext fun k ↦ (charOfPoint_weightCharacter (toConv f) _).symm)
+  exact congrArg Matrix.GeneralLinearGroup.diagonal
+    (funext fun k ↦ (charOfPoint_weightCharacter (toConv f) _).symm)
 
 /-- Inverse conjugation by a rational point `g`, evaluated at the generic point of the diagonal
 torus, is the generic diagonal matrix conjugated by the inverse of the matrix of `g`. -/
@@ -143,7 +145,7 @@ private theorem toGL_pointsMulEquiv_toConv_diagonalTorusCoordinateMap_comp_point
       (Matrix.GeneralLinearGroup.map
           (algebraMap R (MonoidAlgebra R (Multiplicative (ULift.{u} (Fin r) →₀ ℤ))))
           (Matrix.SpecialLinearGroup.toGL (pointsMulEquiv (R := R) (A := R) (r + 1) g)))⁻¹ *
-        diagGL (weightValue (AlgHom.id R _)) *
+        Matrix.GeneralLinearGroup.diagonal (weightValue (AlgHom.id R _)) *
         Matrix.GeneralLinearGroup.map
           (algebraMap R (MonoidAlgebra R (Multiplicative (ULift.{u} (Fin r) →₀ ℤ))))
           (Matrix.SpecialLinearGroup.toGL (pointsMulEquiv (R := R) (A := R) (r + 1) g)) := by
@@ -165,7 +167,7 @@ theorem diagonalTorusCoordinateMap_comp_pointConjugationAlgHom_of_toGL_eq
     (g : WithConv (coordinateHopfAlgebra R (r + 1) →ₐ[R] R)) (d : Fin (r + 1) → Rˣ)
     (σ : Equiv.Perm (Fin (r + 1)))
     (hg : Matrix.SpecialLinearGroup.toGL (pointsMulEquiv (R := R) (A := R) (r + 1) g) =
-      diagGL d * permutationGL σ) :
+      Matrix.GeneralLinearGroup.diagonal d * permutationGL σ) :
     (diagonalTorusCoordinateMap r R).hom.toAlgHom.comp
         (HopfAlgebra.pointConjugationAlgHom g⁻¹) =
       (MonoidAlgebra.domCongr R R (diagonalPermCharacterAut.{u} r σ)).toAlgHom.comp
@@ -181,7 +183,7 @@ theorem diagonalTorusCoordinateMap_comp_pointConjugationAlgHom_of_toGL_eq
   -- The remaining matrix identity is conjugation of a diagonal matrix by a monomial matrix.
   rw [← eq_mul_inv_iff_mul_eq, inv_mul_eq_iff_eq_mul, ← mul_assoc,
     diagGL_mul_permutationGL_mul_diagGL_mul_inv]
-  refine congrArg diagGL (funext fun i ↦ Units.ext ?_)
+  refine congrArg Matrix.GeneralLinearGroup.diagonal (funext fun i ↦ Units.ext ?_)
   rw [coe_weightValue, coe_weightValue, AlgHom.id_apply, AlgEquiv.coe_toAlgHom,
     MonoidAlgebra.domCongr_single, diagonalPermCharacterAut_weightCharacter,
     Equiv.Perm.inv_def, Equiv.apply_symm_apply]
@@ -194,7 +196,7 @@ theorem mem_normalizerPoints_diagonalTorusCoordinateMap_of_toGL_eq
     (g : WithConv (coordinateHopfAlgebra R (r + 1) →ₐ[R] R)) (d : Fin (r + 1) → Rˣ)
     (σ : Equiv.Perm (Fin (r + 1)))
     (hg : Matrix.SpecialLinearGroup.toGL (pointsMulEquiv (R := R) (A := R) (r + 1) g) =
-      diagGL d * permutationGL σ) :
+      Matrix.GeneralLinearGroup.diagonal d * permutationGL σ) :
     g ∈ BialgHom.normalizerPoints (diagonalTorusCoordinateMap r R).hom
       (diagonalTorusCoordinateMap_surjective r R) :=
   BialgHom.mem_normalizerPoints_of_comp_eq _ _ _ _
@@ -213,7 +215,7 @@ theorem normalizerCharacterHom_diagonalTorusCoordinateMap_of_toGL_eq
     (σ : Equiv.Perm (Fin (r + 1)))
     (hg : Matrix.SpecialLinearGroup.toGL (pointsMulEquiv (R := R) (A := R) (r + 1)
         (g : WithConv (coordinateHopfAlgebra R (r + 1) →ₐ[R] R))) =
-      diagGL d * permutationGL σ) :
+      Matrix.GeneralLinearGroup.diagonal d * permutationGL σ) :
     BialgHom.normalizerCharacterHom (diagonalTorusCoordinateMap r R).hom
         (diagonalTorusCoordinateMap_surjective r R) g =
       diagonalPermCharacterAut.{u} r σ :=
@@ -275,8 +277,8 @@ theorem exists_diagonalPermCharacterAut_eq_of_mem_weylGroup
     Matrix.GeneralLinearGroup.map (algebraMap R _)
       (Matrix.SpecialLinearGroup.toGL (pointsMulEquiv (R := R) (A := R) (r + 1) g))
   -- The normalization equation, evaluated at the generic point of the diagonal torus.
-  have hpt : h⁻¹ * diagGL (weightValue (AlgHom.id R _)) * h⁻¹⁻¹ =
-      diagGL (weightValue (MonoidAlgebra.domCongr R R w).toAlgHom) := by
+  have hpt : h⁻¹ * Matrix.GeneralLinearGroup.diagonal (weightValue (AlgHom.id R _)) * h⁻¹⁻¹ =
+      Matrix.GeneralLinearGroup.diagonal (weightValue (MonoidAlgebra.domCongr R R w).toAlgHom) := by
     rw [inv_inv,
       ← toGL_pointsMulEquiv_toConv_diagonalTorusCoordinateMap_comp_pointConjugationAlgHom, hg,
       toGL_pointsMulEquiv_toConv_comp_diagonalTorusCoordinateMap]
@@ -289,13 +291,14 @@ theorem exists_diagonalPermCharacterAut_eq_of_mem_weylGroup
       weightValue_id_injective.ne hij⟩
   -- Its diagonal factor commutes with the generic diagonal matrix; its permutation factor
   -- relabels the entries.
-  have hconj : h⁻¹ * diagGL (weightValue (AlgHom.id R _)) * h⁻¹⁻¹ =
-      diagGL fun i ↦ weightValue (AlgHom.id R _) (ρ⁻¹ i) := by
+  have hconj : h⁻¹ * Matrix.GeneralLinearGroup.diagonal (weightValue (AlgHom.id R _)) * h⁻¹⁻¹ =
+      Matrix.GeneralLinearGroup.diagonal fun i ↦ weightValue (AlgHom.id R _) (ρ⁻¹ i) := by
     rw [hdρ, diagGL_mul_permutationGL_mul_diagGL_mul_inv]
   -- Comparing diagonal entries, `w` sends the character of `ε_i` to that of `ε_{ρ⁻¹ i}`.
   have hent (i : Fin (r + 1)) : w (weightCharacter (diagonalTorusWeight.{u} r i)) =
       weightCharacter (diagonalTorusWeight r (ρ⁻¹ i)) := by
-    have hi := congrArg Units.val (congrFun (diagGL_injective (hconj.symm.trans hpt)) i)
+    have hi := congrArg Units.val
+      (congrFun (Matrix.GeneralLinearGroup.diagonal_injective (hconj.symm.trans hpt)) i)
     rw [coe_weightValue, coe_weightValue, AlgHom.id_apply, AlgEquiv.coe_toAlgHom,
       MonoidAlgebra.domCongr_single] at hi
     exact (MonoidAlgebra.single_left_injective (R := R) one_ne_zero hi).symm
@@ -443,7 +446,7 @@ theorem diagonalNormalizerPointsQuotientMulEquivWeylGroup_mk_of_toGL_eq
     (σ : Equiv.Perm (Fin (r + 1)))
     (hg : Matrix.SpecialLinearGroup.toGL (pointsMulEquiv (R := R) (A := R) (r + 1)
         (g : WithConv (coordinateHopfAlgebra R (r + 1) →ₐ[R] R))) =
-      diagGL d * permutationGL σ) :
+      Matrix.GeneralLinearGroup.diagonal d * permutationGL σ) :
     diagonalNormalizerPointsQuotientMulEquivWeylGroup (QuotientGroup.mk g) =
       diagonalPermMulEquivWeylGroup.{u} r σ := by
   rw [← diagonalTorusWeylGroupMulEquivWeylGroup_permToDiagonalTorusWeylGroup (R := R),
@@ -465,7 +468,7 @@ theorem diagonalNormalizerPointsQuotientMulEquivWeylGroup_mk_of_toGL_eq_swap
     (p : CoordinateRootIndex (Fin (r + 1)))
     (hg : Matrix.SpecialLinearGroup.toGL (pointsMulEquiv (R := R) (A := R) (r + 1)
         (g : WithConv (coordinateHopfAlgebra R (r + 1) →ₐ[R] R))) =
-      diagGL d * permutationGL (Equiv.swap p.val.1 p.val.2)) :
+      Matrix.GeneralLinearGroup.diagonal d * permutationGL (Equiv.swap p.val.1 p.val.2)) :
     diagonalNormalizerPointsQuotientMulEquivWeylGroup (QuotientGroup.mk g) =
       RootPairing.weylGroup.ofIdx (diagonalRootDatum.{u} r) p := by
   rw [diagonalNormalizerPointsQuotientMulEquivWeylGroup_mk_of_toGL_eq g d _ hg,
