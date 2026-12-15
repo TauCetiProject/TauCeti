@@ -105,20 +105,20 @@ theorem integral_re_digamma_mul_norm_mellin_sq_ge (ha : 0 < a) (hb : 0 < b)
       1 / (2 * π) * ∫ v : ℝ, (digamma (1 / 4 + v / 2 * I)).re *
         ‖mellin g (1 / 2 + v * I)‖ ^ 2 := by
   obtain ⟨hpos, h₂⟩ := tsupport_subset_Ioi_and_memLp hb hg.continuousOn hs
-  have hgc : HasCompactSupport g := isCompact_Icc.of_isClosed_subset (isClosed_tsupport _) hs
+  have hsupp := (subset_tsupport g).trans hs
   have hc : IsCompact (tsupport g ∩ Ioi 0) := by
     rw [inter_eq_self_of_subset_left hpos]
-    exact hgc
+    exact isCompact_Icc.of_isClosed_subset (isClosed_tsupport g) hs
   have hm : MellinConvergent g (1 / 2) :=
     LocallyIntegrableOn.mellinConvergent_of_isCompact_tsupport_inter_Ioi
       (hg.continuousOn.locallyIntegrableOn measurableSet_Ioi) hc _
-  have hg₂ := (h₂.of_restrict_of_support_subset measurableSet_Icc.nullMeasurableSet
-    (subset_closure.trans hs)).restrict (Ioi 0)
+  have hg₂ := (h₂.of_restrict_of_support_subset measurableSet_Icc.nullMeasurableSet hsupp).restrict
+    (Ioi 0)
   have hmass := hg₂.integral_norm_mellin_one_half_add_mul_I_sq hm
   rw [setIntegral_eq_integral_of_forall_compl_eq_zero (fun t ht ↦ by
     simp [image_eq_zero_of_notMem_tsupport (mt (@hpos t) ht)])] at hmass
   have hi := (hg₂.memLp_mellin_one_half_add_mul_I hm).integrable_norm_pow two_ne_zero
-  have hbound := norm_mellin_one_half_add_mul_I_sq_le hb h₂ (subset_closure.trans hs)
+  have hbound := norm_mellin_one_half_add_mul_I_sq_le hb h₂ hsupp
   have h := log_sub_mul_integral_sub_le_integral_mul (one_div_pos.mpr ha)
     log_abs_sub_le_re_digamma_one_fourth_add_mul_I
     (ae_of_all _ fun v ↦ ⟨sq_nonneg _, hbound v⟩) hi
@@ -142,7 +142,7 @@ theorem log_sub_mul_integral_norm_sq_le_pole_add_archimedean (ha : 0 < a)
           ‖mellin g (1 / 2 + v * I)‖ ^ 2 := by
   have h₂ := (tsupport_subset_Ioi_and_memLp hb hg.continuousOn hs).2
   have hmul : ‖mellin g 0‖ * ‖mellin g 1‖ ≤ ∫ t, ‖g t‖ ^ 2 := by
-    refine (norm_mellin_zero_mul_norm_mellin_one_le hb h₂ (subset_closure.trans hs)).trans ?_
+    refine (norm_mellin_zero_mul_norm_mellin_one_le hb h₂ ((subset_tsupport g).trans hs)).trans ?_
     refine mul_le_of_le_one_left (integral_nonneg fun _ ↦ sq_nonneg _) ?_
     rw [div_le_iff₀ hb]
     have h := Real.exp_le_exp.mpr ha₂
