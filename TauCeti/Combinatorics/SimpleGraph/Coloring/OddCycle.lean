@@ -49,6 +49,11 @@ least three, of vertices. -/
 def IsOddCycle (G : SimpleGraph V) : Prop :=
   ∃ n, 3 ≤ n ∧ Odd n ∧ Nonempty (G ≃g cycleGraph n)
 
+/-- Unfolds `IsOddCycle`, so that files importing this one can recover the number of vertices and
+the isomorphism to the cycle graph. -/
+theorem isOddCycle_iff : G.IsOddCycle ↔ ∃ n, 3 ≤ n ∧ Odd n ∧ Nonempty (G ≃g cycleGraph n) :=
+  Iff.rfl
+
 /-- The cycle graph on an odd number, at least three, of vertices is an odd cycle. -/
 theorem isOddCycle_cycleGraph {n : ℕ} (h3 : 3 ≤ n) (hn : Odd n) : (cycleGraph n).IsOddCycle :=
   ⟨n, h3, hn, ⟨Iso.refl⟩⟩
