@@ -374,6 +374,11 @@ section Semiring
 variable {R M₁ M₂ M₃ : Type*} [Semiring R] [AddCommMonoid M₁] [Module R M₁] [AddCommMonoid M₂]
   [Module R M₂] [AddCommMonoid M₃] [Module R M₃]
 
+/-- Every element of a product is the sum of its components under the two inclusions. -/
+theorem eq_inl_add_inr (x : M₁ × M₂) :
+    x = inl R M₁ M₂ x.1 + inr R M₁ M₂ x.2 := by
+  simp
+
 /-- Precomposing a map on a product with the exchange of the factors exchanges its components. -/
 theorem coprod_comp_prodComm (f : M₁ →ₗ[R] M₃) (g : M₂ →ₗ[R] M₃) :
     f.coprod g ∘ₗ (LinearEquiv.prodComm R M₂ M₁).toLinearMap = g.coprod f := by ext <;> simp

@@ -39,17 +39,6 @@ variable {R A Ω L M N P : Type*} [CommSemiring R] [CommSemiring A] [Algebra R A
   [AddCommMonoid L] [Module A L] [AddCommMonoid M] [Module A M]
   [AddCommMonoid N] [Module A N] [AddCommMonoid P] [Module A P]
 
-/-- Every element of `M × N` is the sum of its two components, included along `inl` and `inr`. -/
-private theorem eq_inl_add_inr (x : M × N) : x = inl A M N x.1 + inr A M N x.2 := by
-  simp
-
-/-- Two successive `rTensor`s are the `rTensor` of the composite. -/
-@[simp]
-private theorem rTensor_rTensor_apply {X Y Z : Type*} [AddCommMonoid X] [Module A X]
-    [AddCommMonoid Y] [Module A Y] [AddCommMonoid Z] [Module A Z] (g : Y →ₗ[A] Z)
-    (f : X →ₗ[A] Y) (x : X ⊗[A] Ω) : g.rTensor Ω (f.rTensor Ω x) = (g ∘ₗ f).rTensor Ω x :=
-  (rTensor_comp_apply ..).symm
-
 /-- The direct sum of two connections, differentiating each component separately. -/
 def prod (c : ModuleConnection d M) (c' : ModuleConnection d N) :
     ModuleConnection d (M × N) where
@@ -85,12 +74,12 @@ theorem isHorizontal_inr (c : ModuleConnection d M) (c' : ModuleConnection d N) 
 /-- The projection onto the first summand is horizontal. -/
 theorem isHorizontal_fst (c : ModuleConnection d M) (c' : ModuleConnection d N) :
     (c.prod c').IsHorizontal c (fst A M N) :=
-  (isHorizontal_iff ..).2 fun x ↦ by simp
+  (isHorizontal_iff ..).2 fun x ↦ by simp [← rTensor_comp_apply]
 
 /-- The projection onto the second summand is horizontal. -/
 theorem isHorizontal_snd (c : ModuleConnection d M) (c' : ModuleConnection d N) :
     (c.prod c').IsHorizontal c' (snd A M N) :=
-  (isHorizontal_iff ..).2 fun x ↦ by simp
+  (isHorizontal_iff ..).2 fun x ↦ by simp [← rTensor_comp_apply]
 
 /-- The direct sum is the unique connection on `M × N` for which both inclusions are
 horizontal. -/
@@ -98,7 +87,8 @@ theorem eq_prod_iff (c'' : ModuleConnection d (M × N)) :
     c'' = c.prod c' ↔ c.IsHorizontal c'' (inl A M N) ∧ c'.IsHorizontal c'' (inr A M N) := by
   refine ⟨fun h ↦ h ▸ ⟨isHorizontal_inl c c', isHorizontal_inr c c'⟩, fun ⟨h₁, h₂⟩ ↦ ?_⟩
   ext x
-  rw [eq_inl_add_inr (A := A) x, map_add, (isHorizontal_iff ..).1 h₁, (isHorizontal_iff ..).1 h₂]
+  rw [LinearMap.eq_inl_add_inr (R := A) x, map_add,
+    (isHorizontal_iff ..).1 h₁, (isHorizontal_iff ..).1 h₂]
   simp
 
 /-- A linear map into a direct sum is horizontal exactly when both of its components are. -/
@@ -109,7 +99,8 @@ theorem isHorizontal_prod_iff {c₀ : ModuleConnection d L} {f : L →ₗ[A] M} 
   · simpa only [LinearMap.snd_comp_prod] using (isHorizontal_snd c c').comp h
   · have hfg : inl A M N ∘ₗ f + inr A M N ∘ₗ g = f.prod g := by ext <;> simp
     rw [← hfg, rTensor_add, LinearMap.add_apply]
-    simp [(isHorizontal_iff ..).1 hf, (isHorizontal_iff ..).1 hg]
+    simp [← rTensor_comp_apply, (isHorizontal_iff ..).1 hf,
+      (isHorizontal_iff ..).1 hg]
 
 /-- A linear map out of a direct sum is horizontal exactly when its restrictions to both summands
 are. -/
@@ -118,7 +109,8 @@ theorem isHorizontal_coprod_iff {c₀ : ModuleConnection d P} {f : M →ₗ[A] P
   refine ⟨fun h ↦ ⟨?_, ?_⟩, fun ⟨hf, hg⟩ ↦ (isHorizontal_iff ..).2 fun x ↦ ?_⟩
   · simpa only [LinearMap.coprod_inl] using h.comp (isHorizontal_inl c c')
   · simpa only [LinearMap.coprod_inr] using h.comp (isHorizontal_inr c c')
-  · simp [(isHorizontal_iff ..).1 hf, (isHorizontal_iff ..).1 hg]
+  · simp [← rTensor_comp_apply, (isHorizontal_iff ..).1 hf,
+      (isHorizontal_iff ..).1 hg]
 
 variable [Module R M] [IsScalarTower R A M] [Module R N] [IsScalarTower R A N]
 
@@ -127,7 +119,7 @@ variable [Module R M] [IsScalarTower R A M] [Module R N] [IsScalarTower R A N]
 theorem contract_prod (c : ModuleConnection d M) (c' : ModuleConnection d N) (φ : Ω →ₗ[A] A) :
     (c.prod c').contract φ = (c.contract φ).prodMap (c'.contract φ) := by
   refine LinearMap.ext fun x ↦ ?_
-  rw [eq_inl_add_inr (A := A) x, map_add, (isHorizontal_inl c c').contract,
+  rw [LinearMap.eq_inl_add_inr (R := A) x, map_add, (isHorizontal_inl c c').contract,
     (isHorizontal_inr c c').contract]
   simp
 
