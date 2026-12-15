@@ -80,15 +80,13 @@ amplitude, up to the constant `3`. -/
 private theorem eNorm_katoAmplitude_sq_div (f : 𝓢(ℝ, ℂ)) (x : ℝ) {ξ : ℝ} (hξ : ξ ≠ 0) :
     ‖katoAmplitude f x ξ‖ₑ ^ 2 / ‖12 * π ^ 2 * ξ ^ 2‖ₑ = 3⁻¹ * ‖𝓕 f ξ‖ₑ ^ 2 := by
   have hpos : 0 < 12 * π ^ 2 * ξ ^ 2 := by positivity
-  rw [← ofReal_norm, ← ofReal_norm, ← ofReal_norm, Real.norm_of_nonneg hpos.le,
-    ← ENNReal.ofReal_pow (norm_nonneg _), ← ENNReal.ofReal_div_of_pos hpos,
-    ← ENNReal.ofReal_pow (norm_nonneg _), ← ENNReal.ofReal_ofNat 3,
-    ← ENNReal.ofReal_inv_of_pos (by norm_num), ← ENNReal.ofReal_mul (by norm_num),
-    norm_katoAmplitude]
-  congr 1
-  field_simp
-  rw [sq_abs]
-  ring
+  have key : ‖katoAmplitude f x ξ‖ ^ 2 / (12 * π ^ 2 * ξ ^ 2) = 3⁻¹ * ‖𝓕 f ξ‖ ^ 2 := by
+    rw [norm_katoAmplitude]
+    field_simp
+    rw [sq_abs]
+    ring
+  simpa [← ofReal_norm, ENNReal.ofReal_mul, ENNReal.ofReal_div_of_pos, ENNReal.ofReal_pow,
+    ENNReal.ofReal_inv_of_pos, hpos, abs_of_pos hpos] using congrArg ENNReal.ofReal key
 
 /-- **Kato's smoothing identity for the Airy group.** For a Schwartz function `f` on the line and
 every `x ∈ ℝ`, the solution `W(t) f = e^{-t∂ₓ³} f` of `∂ₜu + ∂ₓ³u = 0` satisfies

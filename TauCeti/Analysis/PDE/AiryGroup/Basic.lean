@@ -106,14 +106,15 @@ private theorem integrable_smul_rieszAirySymbol (f : 𝓢(ℝ, ℂ)) {σ : ℝ} 
     (by simp only [Module.finrank_self, Nat.cast_one]; linarith)).smul (2 * π)⁻¹
   refine h.mono ((measurable_id.aestronglyMeasurable).smul
     (aestronglyMeasurable_rieszAirySymbol f σ t)) (Filter.Eventually.of_forall fun ξ ↦ ?_)
-  have hπ : 0 < 2 * π := by positivity
   have hξ : 0 ≤ 2 * π * ‖ξ‖ := by positivity
+  -- The `σ + 1` symbol divided by `2π` is `‖ξ‖` times the `σ` symbol.
+  have key : (2 * π)⁻¹ • ((2 * π * ‖ξ‖) ^ (σ + 1) • 𝓕 f ξ) =
+      ‖ξ‖ • ((2 * π * ‖ξ‖) ^ σ • 𝓕 f ξ) := by
+    rw [Real.rpow_add_one' hξ (by linarith), smul_smul, smul_smul]
+    congr 1
+    field_simp
   simp only [Pi.smul_apply]
-  rw [norm_smul, norm_rieszAirySymbol, norm_smul, norm_smul, norm_smul,
-    Real.norm_of_nonneg (Real.rpow_nonneg hξ _), Real.norm_of_nonneg (Real.rpow_nonneg hξ _),
-    Real.norm_of_nonneg (inv_nonneg.2 hπ.le), Real.rpow_add_one' hξ (by linarith)]
-  apply le_of_eq
-  field_simp
+  rw [key, norm_smul, norm_smul, norm_norm, norm_rieszAirySymbol]
 
 /-- For `σ > -1`, `D^σ W(t)` preserves sums of Schwartz functions. -/
 theorem rieszAiry_add (f g : 𝓢(ℝ, ℂ)) {σ : ℝ} (hσ : -1 < σ) (t : ℝ) :

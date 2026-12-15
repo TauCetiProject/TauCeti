@@ -10,13 +10,17 @@ public import Mathlib.Analysis.Fourier.FourierTransformDeriv
 import Mathlib.MeasureTheory.Measure.Haar.Unique
 
 /-!
-# The Fourier transform of an iterated derivative under weak regularity
+# Fourier transforms and derivatives under weak regularity
 
 Mathlib's `VectorFourier.fourierIntegral_iteratedFDeriv` computes the Fourier integral of the
 `n`-th iterated derivative of a `C^N` function `f` whose derivatives up to order `N` are
 integrable. Its induction applies the first-order formula `VectorFourier.fourierIntegral_fderiv`
 once per order, which only needs each derivative below order `n` to be differentiable; continuity
 of the top derivative is never used. This file records the identity under that weaker hypothesis.
+
+It also differentiates the inverse Fourier transform on the real line: if `f` is integrable and
+has integrable first moment `x • f x`, then `𝓕⁻ f` is differentiable, with derivative the inverse
+Fourier transform of `2πi x f(x)`. Mathlib only states this for the forward transform.
 
 ## Main results
 

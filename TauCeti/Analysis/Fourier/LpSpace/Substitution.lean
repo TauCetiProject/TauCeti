@@ -117,13 +117,14 @@ private theorem integrable_substitutionTransport (hΨ : ∀ ξ, HasDerivAt Ψ (�
 /-- `|a| ‖|a|⁻¹ v‖² = ‖v‖² / |a|`, provided `v = 0` when `a = 0`. -/
 private theorem ofReal_abs_mul_eNorm_inv_abs_smul_sq {a : ℝ} {v : F} (h : a = 0 → v = 0) :
     ENNReal.ofReal |a| * ‖|a|⁻¹ • v‖ₑ ^ 2 = ‖v‖ₑ ^ 2 / ‖a‖ₑ := by
-  by_cases ha : a = 0
+  rcases eq_or_ne a 0 with ha | ha
   · simp [ha, h ha]
-  have hA : ‖a‖ₑ ≠ 0 := eNorm_ne_zero.2 ha
-  have hA' : ‖a‖ₑ ≠ ∞ := eNorm_ne_top
-  rw [eNorm_smul, ← Real.eNorm_eq_ofReal_abs, Real.eNorm_eq_ofReal_abs (|a|⁻¹), abs_inv,
-    abs_abs, ENNReal.ofReal_inv_of_pos (abs_pos.2 ha), ← Real.eNorm_eq_ofReal_abs, mul_pow,
-    ← mul_assoc, sq, ← mul_assoc, ENNReal.mul_inv_cancel hA hA', one_mul, ENNReal.div_eq_inv_mul]
+  have hpos : 0 < |a| := abs_pos.2 ha
+  have key : |a| * ‖|a|⁻¹ • v‖ ^ 2 = ‖v‖ ^ 2 / |a| := by
+    rw [norm_smul, Real.norm_eq_abs, abs_inv, abs_abs]
+    field_simp
+  simpa [← ofReal_norm, ENNReal.ofReal_mul, ENNReal.ofReal_div_of_pos, ENNReal.ofReal_pow, hpos]
+    using congrArg ENNReal.ofReal key
 
 /-- The square integral of the transported function is the weighted square integral of `g`. -/
 private theorem lintegral_eNorm_substitutionTransport_sq (hΨ : ∀ ξ, HasDerivAt Ψ (Ψ' ξ) ξ)
