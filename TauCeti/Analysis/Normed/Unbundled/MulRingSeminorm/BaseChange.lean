@@ -18,9 +18,10 @@ import Mathlib.Topology.UniformSpace.UniformApproximation
 Let `k` be a commutative ring, `A` a commutative `k`-algebra and `K` a complete normed field
 which is a `k`-algebra in which the quotients `algebraMap k K a / algebraMap k K b` are dense.
 Then `K` is the completed residue field of the multiplicative seminorm `c ↦ ‖algebraMap k K c‖`
-on `k`; the main example is `K = ℋ(v)` for a point `v` of the Berkovich spectrum of `k`, where
-the density is `MulRingSeminorm.denseRange_residueMap_div`, but `ℝ` or `ℚ_[p]` over `ℤ`, or a
-finite field with the trivial norm over `ℤ`, are also allowed.
+on `k` (`MulRingSeminorm.residueFieldEquivOfDenseRange`); the main example is `K = ℋ(v)` for a
+point `v` of the Berkovich spectrum of `k`, where the density is
+`MulRingSeminorm.denseRange_residueMap_div`, but `ℝ` or `ℚ_[p]` over `ℤ`, or a finite field with
+the trivial norm over `ℤ`, are also allowed.
 
 This file shows that the multiplicative seminorms `y` on `A` lying over this seminorm,
 `y (algebraMap k A c) = ‖algebraMap k K c‖`, are the same as the multiplicative seminorms `z` on
@@ -30,15 +31,19 @@ the base change `K ⊗[k] A` that restrict to the norm of `K`:
   restriction `a ↦ z (1 ⊗ₜ a)` (`MulRingSeminorm.baseChangeEquiv_symm_apply`), and a seminorm
   `y` on `A` extends to `K ⊗[k] A` with `h ⊗ₜ a ↦ ‖h‖ * y a`
   (`MulRingSeminorm.baseChangeEquiv_apply_tmul`).
-* `MulRingSeminorm.continuous_baseChangeEquiv_apply`: the extension depends continuously on `y`
-  for the topologies of pointwise convergence. Restriction clearly does too, so for these
-  topologies the bijection is a homeomorphism.
+* `MulRingSeminorm.continuous_baseChangeEquiv_apply`,
+  `MulRingSeminorm.continuous_baseChangeEquiv_symm_apply`: both directions are continuous for
+  pointwise convergence. If the values of a family of seminorms `y` at each `a : A` vary
+  continuously, so do the values of their extensions at each `t : K ⊗[k] A`, and conversely for
+  restrictions.
 
-For the Berkovich analytification `U^an` of a scheme `U` over `k` this says that the fibre of
-`U^an → M(k)` over a point `v` is the analytification of `U ⊗_k ℋ(v)` over the complete field
-`ℋ(v)`. In particular the fibre of the analytification over `ℤ` above the usual absolute value
-is the analytification of `U ⊗_ℤ ℝ` over `ℝ`, and the fibre above the trivial absolute value of
-`𝔽_p` is the analytification of the special fibre `U ⊗_ℤ 𝔽_p` over the trivially valued `𝔽_p`.
+For an affine chart `U = Spec A` over `k`, whose analytification has the multiplicative seminorms
+on `A` as points, this says that the points lying over a point `v` of `M(k)` are the points of
+the analytification of `Spec (ℋ(v) ⊗[k] A)` over the complete field `ℋ(v)`, that is the
+seminorms on `ℋ(v) ⊗[k] A` restricting to the norm of `ℋ(v)`. In particular, over `ℤ`, the
+seminorms on `A` lying over the usual absolute value are those of `ℝ ⊗[ℤ] A` restricting to the
+absolute value of `ℝ`, and those lying over the trivial absolute value of `𝔽_p` are those of
+`𝔽_p ⊗[ℤ] A` restricting to the trivial absolute value of `𝔽_p`.
 
 ## Implementation notes
 
@@ -77,47 +82,11 @@ private theorem baseSeminorm_apply (c : k) : baseSeminorm K c = ‖algebraMap k 
 variable [CompleteSpace K]
   (hK : DenseRange fun c : k × k ↦ algebraMap k K c.1 / algebraMap k K c.2)
 
-/-- The isometric embedding of the completed residue field of `baseSeminorm K` in `K`. -/
-private noncomputable abbrev residueFieldToBase : (baseSeminorm (k := k) K).ResidueField →+* K :=
-  (baseSeminorm K).residueFieldLift (algebraMap k K) fun c ↦ (baseSeminorm_apply c).symm
-
-include hK in
-private theorem bijective_residueFieldToBase :
-    Function.Bijective (residueFieldToBase (k := k) (K := K)) := by
-  have hiso := (baseSeminorm (k := k) K).isometry_residueFieldLift (algebraMap k K)
-    fun c ↦ (baseSeminorm_apply c).symm
-  refine ⟨hiso.injective, Set.range_eq_univ.mp ?_⟩
-  have hdense : DenseRange (residueFieldToBase (k := k) (K := K)) := hK.mono <| by
-    rintro _ ⟨⟨a, b⟩, rfl⟩
-    exact ⟨(baseSeminorm K).residueMap a / (baseSeminorm K).residueMap b, by simp⟩
-  rw [← hdense.closure_range, hiso.isUniformInducing.isComplete_range.isClosed.closure_eq]
-
 /-- If the quotients of the image of `k` are dense in `K`, then `K` is the completed residue
 field of `baseSeminorm K`. -/
-private noncomputable def residueFieldEquiv : (baseSeminorm (k := k) K).ResidueField ≃+* K :=
-  RingEquiv.ofBijective residueFieldToBase (bijective_residueFieldToBase hK)
-
-private theorem norm_residueFieldEquiv_symm (h : K) :
-    ‖(residueFieldEquiv hK).symm h‖ = ‖h‖ := by
-  conv_rhs => rw [← (residueFieldEquiv hK).apply_symm_apply h]
-  exact (norm_residueFieldLift _ _ _ _).symm
-
-private theorem residueFieldEquiv_symm_algebraMap (c : k) :
-    (residueFieldEquiv hK).symm (algebraMap k K c) = (baseSeminorm K).residueMap c :=
-  (residueFieldEquiv hK).symm_apply_eq.mpr (residueFieldLift_residueMap _ _ _ c).symm
-
-include hK in
-/-- Continuous ring homomorphisms out of `K` are determined by their values on `k`. -/
-private theorem ringHom_ext_of_denseRange {L : Type*} [NormedField L] {f g : K →+* L}
-    (hf : Continuous f) (hg : Continuous g)
-    (h : ∀ c, f (algebraMap k K c) = g (algebraMap k K c)) : f = g := by
-  have hcont := (isometry_residueFieldLift (baseSeminorm (k := k) K) (algebraMap k K)
-    fun c ↦ (baseSeminorm_apply c).symm).continuous
-  have := (baseSeminorm (k := k) K).ringHom_ext (f := f.comp residueFieldToBase)
-    (g := g.comp residueFieldToBase) (hf.comp hcont) (hg.comp hcont) fun c ↦ by simpa using h c
-  ext x
-  obtain ⟨x, rfl⟩ := (bijective_residueFieldToBase hK).2 x
-  exact congr($this x)
+private noncomputable abbrev residueFieldEquiv : (baseSeminorm (k := k) K).ResidueField ≃+* K :=
+  (baseSeminorm K).residueFieldEquivOfDenseRange (φ := algebraMap k K)
+    (fun c ↦ (baseSeminorm_apply c).symm) hK
 
 /-! ### Extending a seminorm on `A` to `K ⊗[k] A` -/
 
@@ -133,10 +102,10 @@ private noncomputable def baseToResidueField : K →+* y.ResidueField :=
 
 private theorem baseToResidueField_algebraMap (c : k) :
     baseToResidueField hK y hy (algebraMap k K c) = y.residueMap (algebraMap k A c) := by
-  simp [baseToResidueField, residueFieldEquiv_symm_algebraMap]
+  simp [baseToResidueField]
 
 private theorem norm_baseToResidueField (h : K) : ‖baseToResidueField hK y hy h‖ = ‖h‖ := by
-  simp [baseToResidueField, norm_residueFieldEquiv_symm]
+  simp [baseToResidueField]
 
 /-- The evaluation `K ⊗[k] A → ℋ(y)`, `h ⊗ₜ a ↦ h * a(y)`. -/
 private noncomputable def tensorToResidueField : K ⊗[k] A →+* y.ResidueField :=
@@ -148,8 +117,8 @@ private noncomputable def tensorToResidueField : K ⊗[k] A →+* y.ResidueField
     fun _ _ ↦ Commute.all _ _).toRingHom
 
 private theorem tensorToResidueField_tmul (h : K) (a : A) :
-    tensorToResidueField hK y hy (h ⊗ₜ a) = baseToResidueField hK y hy h * y.residueMap a :=
-  (rfl)
+    tensorToResidueField hK y hy (h ⊗ₜ a) = baseToResidueField hK y hy h * y.residueMap a := by
+  simp [tensorToResidueField, Algebra.TensorProduct.lift_tmul]
 
 /-- The extension of `y` to `K ⊗[k] A`: the norm of the evaluation in `ℋ(y)`. -/
 private noncomputable def extend : MulRingSeminorm (K ⊗[k] A) :=
@@ -202,7 +171,7 @@ private theorem extend_comp_includeRight (z : MulRingSeminorm (K ⊗[k] A))
     residueFieldMap_residueMap _ _ a
   have key : ι.comp (tensorToResidueField hK y hy) = z.residueMap := by
     refine Algebra.TensorProduct.ringHom_ext ?_ ?_
-    · have := ringHom_ext_of_denseRange hK hyK.continuous hzK.continuous fun c ↦ by
+    · have := RingHom.ext_of_denseRange_div hK hyK.continuous hzK.continuous fun c ↦ by
         rw [RingHom.comp_apply, baseToResidueField_algebraMap, hι, RingHom.comp_apply,
           Algebra.TensorProduct.includeLeftRingHom_apply,
           Algebra.TensorProduct.tmul_one_eq_one_tmul]
@@ -271,8 +240,8 @@ private theorem IsFraction.add {t t' : K ⊗[k] A} (ht : IsFraction t) (ht' : Is
   obtain ⟨c, hc, s, hs⟩ := ht
   obtain ⟨c', hc', s', hs'⟩ := ht'
   refine ⟨c * c', by simpa using mul_ne_zero hc hc', c' • s + c • s', ?_⟩
-  rw [smul_add, mul_comm, mul_smul, hs, mul_comm, mul_smul, hs', ← tmul_smul, ← tmul_smul,
-    tmul_add]
+  rw [smul_add, mul_comm c c', mul_smul, hs, mul_comm c' c, mul_smul, hs', ← tmul_smul,
+    ← tmul_smul, tmul_add]
 
 omit [CompleteSpace K] in
 private theorem isFraction_div_tmul (b c : k) (a : A) :
@@ -332,9 +301,8 @@ private theorem exists_isFraction_approx {Z : Type*} [TopologicalSpace Z]
 /-- **Continuity of the base change of seminorms.** The extension of `y` to `K ⊗[k] A` depends
 continuously on `y` for the topologies of pointwise convergence: if `z ↦ f z` is a family of
 seminorms over `c ↦ ‖algebraMap k K c‖` whose values at each `a : A` vary continuously, then so
-do the values of their extensions at each `t : K ⊗[k] A`. Together with the continuity of
-restriction (`MulRingSeminorm.baseChangeEquiv_symm_apply`), this makes
-`MulRingSeminorm.baseChangeEquiv` a homeomorphism for these topologies. -/
+do the values of their extensions at each `t : K ⊗[k] A`. The inverse direction is
+`MulRingSeminorm.continuous_baseChangeEquiv_symm_apply`. -/
 theorem continuous_baseChangeEquiv_apply {Z : Type*} [TopologicalSpace Z]
     {f : Z → {y : MulRingSeminorm A // ∀ c, y (algebraMap k A c) = ‖algebraMap k K c‖}}
     (hf : ∀ a, Continuous fun z ↦ (f z : MulRingSeminorm A) a) (t : K ⊗[k] A) :
@@ -344,5 +312,15 @@ theorem continuous_baseChangeEquiv_apply {Z : Type*} [TopologicalSpace Z]
   obtain ⟨U, hU, t', ht', hUt⟩ := exists_isFraction_approx hK hf t z₀ hε
   refine ⟨U, hU, _, (continuous_extend_of_isFraction hK hf ht').continuousAt, fun z hz ↦ hεu ?_⟩
   exact (abs_sub_map_le_sub _ t t').trans_lt (hUt z hz)
+
+/-- **Continuity of restriction of seminorms.** The restriction of `z` to `A` depends continuously
+on `z` for the topologies of pointwise convergence: if `w ↦ g w` is a family of seminorms on
+`K ⊗[k] A` restricting to the norm of `K` whose values at each `t : K ⊗[k] A` vary continuously,
+then so do the values of their restrictions at each `a : A`. -/
+theorem continuous_baseChangeEquiv_symm_apply {Z : Type*} [TopologicalSpace Z]
+    {g : Z → {z : MulRingSeminorm (K ⊗[k] A) // ∀ h, z (h ⊗ₜ 1) = ‖h‖}}
+    (hg : ∀ t, Continuous fun w ↦ (g w : MulRingSeminorm (K ⊗[k] A)) t) (a : A) :
+    Continuous fun w ↦ ((baseChangeEquiv hK).symm (g w) : MulRingSeminorm A) a := by
+  simpa only [baseChangeEquiv_symm_apply] using hg (1 ⊗ₜ a)
 
 end MulRingSeminorm

@@ -45,6 +45,9 @@ usual absolute value on `ℤ`, for instance, the completed residue field is the 
   isometric embedding of the residue field (`MulRingSeminorm.norm_residueFieldLift`), uniquely
   among continuous ring homomorphisms (`MulRingSeminorm.eq_residueFieldLift`, from
   `MulRingSeminorm.ringHom_ext`).
+* `MulRingSeminorm.residueFieldEquivOfDenseRange`: if moreover the quotients `φ a / φ b` are
+  dense, the lift is an isomorphism, so a complete normed field is recognised as the completed
+  residue field.
 * `MulRingSeminorm.residueFieldMap`: a ring homomorphism `f : R →+* S` with `q ∘ f = p` induces an
   isometric embedding `p.ResidueField →+* q.ResidueField`, compatibly with identities and
   composites.
@@ -127,14 +130,23 @@ theorem denseRange_residueMap_div :
   simp only [residueMap_apply]
   exact (map_div₀ _ _ _).symm
 
+/-- Two continuous ring homomorphisms out of a topological field `L` into a Hausdorff topological
+semiring agree as soon as they agree on the image of a ring homomorphism `φ : R →+* L` whose
+quotients `φ a / φ b` are dense in `L`. -/
+theorem _root_.RingHom.ext_of_denseRange_div {L S : Type*} [Field L] [TopologicalSpace L]
+    [Semiring S] [TopologicalSpace S] [T2Space S] {φ : R →+* L}
+    (hφ : DenseRange fun c : R × R ↦ φ c.1 / φ c.2) {f g : L →+* S} (hf : Continuous f)
+    (hg : Continuous g) (h : ∀ a, f (φ a) = g (φ a)) : f = g := by
+  refine RingHom.ext (congrFun (hφ.equalizer hf hg (funext ?_)))
+  rintro ⟨a, b⟩
+  simp [div_eq_mul_inv, h, eq_on_inv₀ f g (h b)]
+
 /-- Two continuous ring homomorphisms out of the completed residue field into a Hausdorff
 topological semiring agree as soon as they agree on the image of `R`. -/
 theorem ringHom_ext {S : Type*} [Semiring S] [TopologicalSpace S] [T2Space S]
     {f g : p.ResidueField →+* S} (hf : Continuous f) (hg : Continuous g)
-    (h : ∀ a, f (p.residueMap a) = g (p.residueMap a)) : f = g := by
-  refine RingHom.ext (congrFun ((p.denseRange_residueMap_div).equalizer hf hg (funext ?_)))
-  rintro ⟨a, b⟩
-  simp [div_eq_mul_inv, h, eq_on_inv₀ f g (h b)]
+    (h : ∀ a, f (p.residueMap a) = g (p.residueMap a)) : f = g :=
+  RingHom.ext_of_denseRange_div p.denseRange_residueMap_div hf hg h
 
 /-- The completed residue field of a nonarchimedean seminorm is an ultrametric field. -/
 theorem isUltrametricDist_residueField (hp : IsNonarchimedean p) :
@@ -199,6 +211,42 @@ theorem norm_residueFieldLift (z : p.ResidueField) : ‖p.residueFieldLift φ h�
 theorem eq_residueFieldLift {g : p.ResidueField →+* L} (hg : Continuous g)
     (h : ∀ a, g (p.residueMap a) = φ a) : g = p.residueFieldLift φ hφ :=
   p.ringHom_ext hg (p.isometry_residueFieldLift φ hφ).continuous fun a ↦ by simp [h]
+
+variable {φ} (hd : DenseRange fun c : R × R ↦ φ c.1 / φ c.2)
+
+include hd in
+/-- If the quotients `φ a / φ b` are dense in `L`, then `p.residueFieldLift φ hφ` is bijective. -/
+theorem bijective_residueFieldLift : Function.Bijective (p.residueFieldLift φ hφ) := by
+  have hiso := p.isometry_residueFieldLift φ hφ
+  refine ⟨hiso.injective, Set.range_eq_univ.mp ?_⟩
+  have hdense : DenseRange (p.residueFieldLift φ hφ) := hd.mono <| by
+    rintro _ ⟨⟨a, b⟩, rfl⟩
+    exact ⟨p.residueMap a / p.residueMap b, by simp⟩
+  rw [← hdense.closure_range, hiso.isUniformInducing.isComplete_range.isClosed.closure_eq]
+
+/-- **Recognising a completed residue field.** If `φ : R →+* L` takes values in a complete normed
+field `L`, realizes `p` (`‖φ a‖ = p a`) and has dense quotients `φ a / φ b`, then `L` is the
+completed residue field of `p`, through `p.residueFieldLift φ hφ`. This identifies, for instance,
+`ℝ` and `ℚ_[p]` with the completed residue fields of the usual and `p`-adic absolute values on
+`ℤ`. -/
+noncomputable def residueFieldEquivOfDenseRange : p.ResidueField ≃+* L :=
+  RingEquiv.ofBijective (p.residueFieldLift φ hφ) (p.bijective_residueFieldLift hφ hd)
+
+@[simp]
+theorem residueFieldEquivOfDenseRange_apply (z : p.ResidueField) :
+    p.residueFieldEquivOfDenseRange hφ hd z = p.residueFieldLift φ hφ z :=
+  RingEquiv.ofBijective_apply _ _ z
+
+@[simp]
+theorem residueFieldEquivOfDenseRange_symm_apply (a : R) :
+    (p.residueFieldEquivOfDenseRange hφ hd).symm (φ a) = p.residueMap a :=
+  (RingEquiv.symm_apply_eq _).mpr (p.residueFieldLift_residueMap φ hφ a).symm
+
+@[simp]
+theorem norm_residueFieldEquivOfDenseRange_symm (x : L) :
+    ‖(p.residueFieldEquivOfDenseRange hφ hd).symm x‖ = ‖x‖ := by
+  conv_rhs => rw [← (p.residueFieldEquivOfDenseRange hφ hd).apply_symm_apply x]
+  exact (p.norm_residueFieldLift φ hφ _).symm
 
 end Lift
 
