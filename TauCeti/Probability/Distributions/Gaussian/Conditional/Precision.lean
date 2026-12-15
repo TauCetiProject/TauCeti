@@ -15,6 +15,7 @@ import Mathlib.Probability.Distributions.Gaussian.Fernique
 import TauCeti.Probability.Distributions.Gaussian.Affine
 import TauCeti.Probability.Distributions.Gaussian.Independence
 import TauCeti.Probability.Independence.Conditional
+import TauCeti.Data.Finset.Basic
 import TauCeti.LinearAlgebra.Matrix.Submatrix.Inverse
 import TauCeti.LinearAlgebra.Matrix.PosDef.Basic
 import TauCeti.LinearAlgebra.Matrix.Block
@@ -454,14 +455,6 @@ theorem condExp_gaussianLaw_coord (μ : ι → ℝ) (hQ : Q.PosDef) (i : ι) :
   simp only [hr, hm, hinv] at h₁ h₂
   exact ⟨h₁, by simpa only [sq] using h₂⟩
 
-omit [Fintype ι] in
-/-- Every element of the pair `{i, j}`, as a subtype, is `i` or `j`. -/
-private theorem eq_or_eq_of_mem_pair {i j : ι} (c : ({i, j} : Finset ι)) :
-    c = ⟨i, mem_insert_self i {j}⟩ ∨ c = ⟨j, mem_insert_of_mem (mem_singleton_self j)⟩ := by
-  rcases mem_insert.1 c.property with h | h
-  · exact Or.inl (Subtype.ext h)
-  · exact Or.inr (Subtype.ext (mem_singleton.1 h))
-
 /-- **Zero precision entries are conditional independence** (Rue–Held, Theorem 2.2): for
 `x ~ N(μ, Q⁻¹)` with `Q` positive definite, `x_i` and `x_j` are conditionally independent given
 the other coordinates if and only if `Q_{ij} = 0`. For `i = j` both sides are false. -/
@@ -473,7 +466,7 @@ theorem condIndepFun_iff_precision_eq_zero (μ : ι → ℝ) (hQ : Q.PosDef) (i 
   let b : A := ⟨j, by simp [A]⟩
   rw [condIndepFun_gaussianLaw_restrict_coord_iff μ hQ A a b]
   exact (hQ.submatrix Subtype.val_injective).inv_apply_eq_zero_iff_of_eq_or_eq a b
-    eq_or_eq_of_mem_pair
+    Finset.eq_or_eq_of_mem_pair
 
 /-- **Partial correlations** (Rue–Held, Theorem 2.3, (2.7)): for `x ~ N(μ, Q⁻¹)` with `Q`
 positive definite and `i ≠ j`, let `r_k = x_k - E(x_k ∣ x_{-ij})` be the residuals of `x_i` and
@@ -509,7 +502,7 @@ theorem condCorr_gaussianLaw_coord (μ : ι → ℝ) (hQ : Q.PosDef) {i j : ι} 
     (condExp_congr_ae (.of_forall fun y ↦ sq (r j y))).trans (hcov b b)
   have hab : a ≠ b := fun h ↦ hij (congrArg Subtype.val h)
   obtain ⟨hNaa, hNab, -, hNbb⟩ :=
-    Matrix.inv_apply_mul_eq_of_eq_or_eq hM.det_pos.ne'.isUnit hab eq_or_eq_of_mem_pair
+    Matrix.inv_apply_mul_eq_of_eq_or_eq hM.det_pos.ne'.isUnit hab Finset.eq_or_eq_of_mem_pair
   -- The entries of the block `M` at `a` and `b` are the entries of `Q` at `i` and `j`.
   have hMe (c d : A) : M c d = Q c d := Matrix.submatrix_apply ..
   simp only [hMe, show (a : ι) = i from rfl, show (b : ι) = j from rfl] at hNaa hNab hNbb
