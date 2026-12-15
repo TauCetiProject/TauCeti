@@ -40,7 +40,8 @@ Theory*, §1.3.
 * `Chow.RatEquiv X k`: the subgroup of `Z_k(X)` of cycles rationally equivalent to zero, those of
   the form `Σ_j (i_j)_* div(r_j)` for such a family (`Chow.mem_ratEquiv_iff`)
   ([Stacks, Definition 42.19.1 and Remark 42.19.6](https://stacks.math.columbia.edu/tag/02RV)).
-  In particular a single pushforward `i_* div(r)` is rationally equivalent to zero
+  In particular a single pushforward `i_* div(r)`, the cycle of the one-member family
+  `Chow.RatEquivFamily.single`, is rationally equivalent to zero
   (`Chow.mem_ratEquiv_of_coe_eq_map_div`).
   Local finiteness is imposed on the supports `|W_j|`, not merely on the principal cycles: an
   infinite family of copies of one subscheme with `r_j = 1` is not allowed.
@@ -225,6 +226,29 @@ summands. -/
 lemma cycle_apply (x : X) : F.cycle x = ∑ᶠ j, F.component j x :=
   Function.locallyFinsupp.locallyFiniteSum_apply _ _ x
 
+/-- The family with the single member `(W, r)`, for an integral closed subscheme `i : W ⟶ X` of
+dimension `k + 1` and a nonzero rational function `r` on it. Its cycle is `i_* div r`
+(`RatEquivFamily.cycle_single`). -/
+def single {W : Scheme.{u}} [IsIntegral W] (i : W ⟶ X) [IsClosedImmersion i]
+    (hW : genericPoint W ∈ pointsOfDimension W (k + 1)) (r : W.functionFieldˣ) :
+    RatEquivFamily X k where
+  ι := PUnit
+  W _ := W
+  i _ := i
+  genericPoint_mem _ := hW
+  r _ := r
+  locallyFinite := locallyFinite_of_finite _
+
+/-- The cycle of the family with the single member `(W, r)` is the pushforward `i_* div r`. -/
+@[simp]
+lemma cycle_single {W : Scheme.{u}} [IsIntegral W] [IsLocallyNoetherian W] (i : W ⟶ X)
+    [IsClosedImmersion i] (hW : genericPoint W ∈ pointsOfDimension W (k + 1))
+    (r : W.functionFieldˣ) :
+    (single i hW r).cycle = AlgebraicCycle.map i height height (AlgebraicCycle.div r) := by
+  ext x
+  -- The index type of `single i hW r` is `PUnit`, so the only summand is `i_* div r`.
+  exact (cycle_apply _ x).trans (finsum_unique (α := PUnit) _)
+
 /-- The empty family, whose cycle is zero. -/
 private def empty (X : Scheme.{u}) (k : ℤ) : RatEquivFamily X k where
   ι := PEmpty
@@ -331,18 +355,8 @@ lemma mem_ratEquiv_of_coe_eq_map_div {k : ℤ} {W : Scheme.{u}} [IsIntegral W]
     [IsClosedImmersion i] (hW : genericPoint W ∈ pointsOfDimension W (k + 1))
     (r : W.functionFieldˣ) {α : cyclesOfDimension X k}
     (hα : (α : AlgebraicCycle X ℤ) = AlgebraicCycle.map i height height (AlgebraicCycle.div r)) :
-    α ∈ RatEquiv X k := by
-  -- The family with the single member `(W, r)`.
-  let F : RatEquivFamily X k :=
-    { ι := PUnit
-      W _ := W
-      i _ := i
-      genericPoint_mem _ := hW
-      r _ := r
-      locallyFinite := locallyFinite_of_finite _ }
-  refine ⟨F, Function.locallyFinsuppWithin.ext fun x ↦ ?_⟩
-  -- The only summand of `F` is `i_* div r`.
-  rw [RatEquivFamily.cycle_apply, finsum_unique, hα, RatEquivFamily.component_def]
+    α ∈ RatEquiv X k :=
+  ⟨RatEquivFamily.single i hW r, (RatEquivFamily.cycle_single i hW r).trans hα.symm⟩
 
 /-- If `X` has no points of dimension `k + 1`, then no nonzero `k`-cycle is rationally equivalent
 to zero. -/

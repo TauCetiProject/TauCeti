@@ -198,20 +198,10 @@ theorem intersectionSubscheme_mem_cyclesOfDimension [IsLocallyNoetherian M] (k :
   split_ifs with h
   · -- `i_* div(x|_V)` is the cycle of the rational equivalence with the single member `(V, x|_V)`,
     -- which is a `j`-cycle by the dimension formula.
-    let F : Chow.RatEquivFamily M j :=
-      { ι := PUnit
-        W _ := V
-        i _ := i
-        genericPoint_mem _ := hV
-        r _ := Units.map (i.stalkMap _).hom.toMonoidHom h.2.choose_spec.1.unit
-        locallyFinite := locallyFinite_of_finite _ }
-    have hF : F.cycle = AlgebraicCycle.map i height height (AlgebraicCycle.div
-        (Units.map (i.stalkMap _).hom.toMonoidHom h.2.choose_spec.1.unit)) := by
-      ext m
-      rw [Chow.RatEquivFamily.cycle_apply, finsum_unique, Chow.RatEquivFamily.component_def]
-    rw [Chow.mem_cyclesOfDimension_iff, Function.locallyFinsupp.support_indicator, ← hF]
+    rw [Chow.mem_cyclesOfDimension_iff, Function.locallyFinsupp.support_indicator,
+      ← Chow.RatEquivFamily.cycle_single i hV]
     exact Set.inter_subset_right.trans
-      (Chow.mem_cyclesOfDimension_iff.mp (Chow.RatEquivFamily.cycle_mem_cyclesOfDimension k F))
+      (Chow.mem_cyclesOfDimension_iff.mp (Chow.RatEquivFamily.cycle_mem_cyclesOfDimension k _))
   · exact zero_mem _
 
 end Subscheme
