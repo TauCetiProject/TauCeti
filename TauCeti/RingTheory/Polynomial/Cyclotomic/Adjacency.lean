@@ -62,6 +62,8 @@ to Habiro's restriction theorem.
   index one lies in a single chain `d, d p, d p ², …` of a prime `p`.
 * `TauCeti.cycloAdjacent_iff`: the adjacency relation in elementary terms, over any ring.
 * `TauCeti.cycloAdjacent_iff_eq`: over a nonzero `ℚ`-algebra adjacency is equality.
+* `TauCeti.cycloAdjacent_iff_of_charP`: over a ring of prime characteristic `p`, distinct orders
+  are adjacent exactly when their ratio is a positive power of `p`.
 * `TauCeti.cycloAdjacent_iff_of_isNoetherianRing`, `TauCeti.cycloAdjacent_int_iff`: over a
   Noetherian domain adjacency is equality or a prime-power ratio at a nonunit prime; over `ℤ`
   it is equality or any prime-power ratio.
@@ -96,6 +98,15 @@ def cycloAdjIndex (m n : ℕ) : ℕ :=
   else if m ∣ n ∧ IsPrimePow (n / m) then (n / m).minFac
   else if n ∣ m ∧ IsPrimePow (m / n) then (m / n).minFac
   else 1
+
+/-- The adjacency index as its case split, for instance to compute it with `decide`. -/
+theorem cycloAdjIndex_def (m n : ℕ) :
+    cycloAdjIndex m n =
+      if m = n then 0
+      else if m ∣ n ∧ IsPrimePow (n / m) then (n / m).minFac
+      else if n ∣ m ∧ IsPrimePow (m / n) then (m / n).minFac
+      else 1 := by
+  rw [cycloAdjIndex]
 
 /-- The three cases of the adjacency index. -/
 private theorem cycloAdjIndex_cases (m n : ℕ) :
@@ -410,6 +421,22 @@ theorem cycloAdjacent_iff {m n : ℕ} :
     · exact ⟨fun _ ↦ .inr (.inl hmn), fun _ ↦ hmn ▸ cycloAdjacent_refl m⟩
     · rw [cycloAdjacent_iff_of_ne hmn]
       simp [hmn, not_subsingleton R]
+
+/-- Over a ring of prime characteristic `p`, distinct orders are adjacent exactly when one is the
+other times a positive power of `p`. -/
+theorem cycloAdjacent_iff_of_charP {p : ℕ} [CharP R p] (hp : p.Prime) {m n : ℕ} (hmn : m ≠ n) :
+    CycloAdjacent R m n ↔ ∃ a, 0 < a ∧ (m = n * p ^ a ∨ n = m * p ^ a) := by
+  have := CharP.nontrivial_of_char_ne_one (R := R) hp.ne_one
+  rw [cycloAdjacent_iff_of_ne hmn]
+  -- Every prime other than `p` is a unit, and `p = 0`.
+  refine ⟨fun ⟨q, hq, hrat, hH⟩ ↦ ?_, fun hrat ↦ ⟨p, hp, hrat, ?_⟩⟩
+  · obtain rfl : q = p := by
+      by_contra hqp
+      exact hH.not_isUnit_of_span_singleton ((CharP.isUnit_natCast_iff hp).2
+        fun h ↦ hqp ((Nat.prime_dvd_prime_iff_eq hp hq).1 h).symm)
+    exact hrat
+  · rw [CharP.cast_eq_zero, Ideal.span_singleton_eq_bot.2 rfl]
+    infer_instance
 
 /-- Over a nonzero `ℚ`-algebra, two orders are adjacent only when they are equal: every prime is
 a unit, so no ring of this kind is `p`-adically separated. -/

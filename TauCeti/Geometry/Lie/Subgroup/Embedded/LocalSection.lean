@@ -150,7 +150,7 @@ theorem exists_isCompl_mul_mem_nhds_one [I.Boundaryless] (d : EmbeddedLieSubgrou
   -- `(k, m) ↦ k * χ m` is a local diffeomorphism at `(1, 0)`, so it is open there.
   have hloc := d.isLocalDiffeomorphAt_mul_of_isCompl h𝔪 hχ ht h0t hχ0 hdχ
   dsimp only at hloc
-  obtain ⟨Φ, hsrc, -, hΦ⟩ := hloc.exists_partialDiffeomorph_eqOn isOpen_univ (mem_univ _)
+  obtain ⟨Φ, hsrc, -, hΦ⟩ := hloc.exists_partialDiffeomorph_eqOn Filter.univ_mem
   have himg := Φ.toOpenPartialHomeomorph.image_mem_nhds hsrc
     (inter_mem (Φ.open_source.mem_nhds hsrc) (prod_mem_nhds univ_mem hO))
   have h1 : Φ.toOpenPartialHomeomorph (1, 0) = (1 : G) := by

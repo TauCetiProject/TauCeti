@@ -393,6 +393,12 @@ theorem bind_bind_kernel_of_subset {Λ Δ : Finset I} (h : Λ ⊆ Δ) (μ : Meas
   have := DFunLike.congr_fun (γ.comp_eq h) ω
   rwa [Kernel.comp_apply, Kernel.coe_comap, Function.comp_id] at this
 
+/-- Resampling a probability measure by a kernel of a specification gives a probability
+measure. -/
+instance (μ : Measure X) [IsProbabilityMeasure μ] (Λ : Finset I) :
+    IsProbabilityMeasure (μ.bind (γ.kernel Λ)) :=
+  ⟨by simp [Measure.bind_apply MeasurableSet.univ (γ.measurable_kernel Λ).aemeasurable]⟩
+
 /-- A measure `μ` is Gibbs for a specification `γ` when `μ.bind γ_Λ = μ` for every finite `Λ`:
 resampling any finite set according to `γ` leaves `μ` unchanged. -/
 def IsGibbs (μ : Measure X) : Prop :=

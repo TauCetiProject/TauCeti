@@ -32,9 +32,10 @@ stable and unstable manifolds at a zero, to the corresponding statements in the 
   equation in the chart target becomes an integral curve.
 * `TauCeti.isMIntegralCurveOn_iff_isIntegralCurveOn_extChartAt_comp`: the two notions agree for
   curves in the chart domain.
-* `TauCeti.exists_isMIntegralCurveOn_mapsTo_iff`: in displacement coordinates around `φ x`, the
-  integral curves staying in the image under the inverse chart of a closed ball inside the chart
-  target are exactly the solutions of the coordinate equation staying in the centred ball.
+* `TauCeti.exists_isMIntegralCurveOn_mapsTo_iff`: in displacement coordinates around a point `c`
+  of the model space, such as `φ x`, the integral curves staying in the image under the inverse
+  chart of a closed ball around `c` inside the chart target are exactly the solutions of the
+  coordinate equation staying in the centred ball.
 * `TauCeti.tendsto_of_isMIntegralCurveOn_mapsTo`: if the confined solutions of the coordinate
   equation tend to `0`, the confined integral curves tend to `x`.
 -/
@@ -94,20 +95,20 @@ theorem isMIntegralCurveOn_iff_isIntegralCurveOn_extChartAt_comp {γ : ℝ → M
 
 section Ball
 
-variable {r : ℝ}
+variable {r : ℝ} {c : E}
 
 /-- An integral curve of `V` on `s` staying in the image under the inverse chart of a closed ball
-`closedBall (φ x) r` inside the chart target stays in the chart domain, and its displacement
-`t ↦ φ (γ t) - φ x` in the chart solves the shifted coordinate equation and stays in
+`closedBall c r` inside the chart target stays in the chart domain, and its displacement
+`t ↦ φ (γ t) - c` in the chart solves the shifted coordinate equation and stays in
 `closedBall 0 r`. -/
 private theorem isIntegralCurveOn_extChartAt_sub_of_mapsTo
-    (hr : closedBall (extChartAt I x x) r ⊆ (extChartAt I x).target) {γ : ℝ → M}
+    (hr : closedBall c r ⊆ (extChartAt I x).target) {γ : ℝ → M}
     (hγ : IsMIntegralCurveOn γ V s)
-    (hγB : MapsTo γ s ((extChartAt I x).symm '' closedBall (extChartAt I x x) r)) :
+    (hγB : MapsTo γ s ((extChartAt I x).symm '' closedBall c r)) :
     MapsTo γ s (extChartAt I x).source ∧
-      IsIntegralCurveOn (fun t ↦ extChartAt I x (γ t) - extChartAt I x x)
-        (fun _ w ↦ mpullback 𝓘(ℝ, E) I (extChartAt I x).symm V (extChartAt I x x + w)) s ∧
-      MapsTo (fun t ↦ extChartAt I x (γ t) - extChartAt I x x) s (closedBall 0 r) := by
+      IsIntegralCurveOn (fun t ↦ extChartAt I x (γ t) - c)
+        (fun _ w ↦ mpullback 𝓘(ℝ, E) I (extChartAt I x).symm V (c + w)) s ∧
+      MapsTo (fun t ↦ extChartAt I x (γ t) - c) s (closedBall 0 r) := by
   set φ := extChartAt I x
   have hsrc : MapsTo γ s φ.source := fun t ht ↦ by
     obtain ⟨w, hw, hwt⟩ := hγB ht
@@ -119,21 +120,20 @@ private theorem isIntegralCurveOn_extChartAt_sub_of_mapsTo
   · obtain ⟨w, hw, hwt⟩ := hγB ht
     rwa [mem_closedBall_zero_iff, ← mem_closedBall_iff_norm, ← hwt, φ.right_inv (hr hw)]
 
-/-- Read in the extended chart at `x`, with displacement coordinates around `φ x`, the integral
-curves of `V` on a set of times containing `0` that stay in the image under the inverse chart of a
-closed ball `closedBall (φ x) r` inside the chart target are exactly the solutions of the
-coordinate equation that stay in `closedBall 0 r`. -/
+/-- Read in the extended chart at `x`, with displacement coordinates around a point `c` of the
+model space, the integral curves of `V` on a set of times containing `0` that stay in the image
+under the inverse chart of a closed ball `closedBall c r` inside the chart target are exactly the
+solutions of the coordinate equation that stay in `closedBall 0 r`. The centre `c` is typically
+`φ x`, or the chart image of a zero of `V` near `x`. -/
 theorem exists_isMIntegralCurveOn_mapsTo_iff
-    (hr : closedBall (extChartAt I x x) r ⊆ (extChartAt I x).target) (h0 : (0 : ℝ) ∈ s)
-    (p : M) :
+    (hr : closedBall c r ⊆ (extChartAt I x).target) (h0 : (0 : ℝ) ∈ s) (p : M) :
     (∃ γ : ℝ → M, IsMIntegralCurveOn γ V s ∧ γ 0 = p ∧
-        MapsTo γ s ((extChartAt I x).symm '' closedBall (extChartAt I x x) r)) ↔
+        MapsTo γ s ((extChartAt I x).symm '' closedBall c r)) ↔
       ∃ z : E, (∃ y : ℝ → E, IsIntegralCurveOn y
-          (fun _ w ↦ mpullback 𝓘(ℝ, E) I (extChartAt I x).symm V (extChartAt I x x + w)) s ∧
+          (fun _ w ↦ mpullback 𝓘(ℝ, E) I (extChartAt I x).symm V (c + w)) s ∧
           y 0 = z ∧ MapsTo y s (closedBall 0 r)) ∧
-        (extChartAt I x).symm (extChartAt I x x + z) = p := by
+        (extChartAt I x).symm (c + z) = p := by
   set φ := extChartAt I x
-  set c := φ x
   constructor
   · rintro ⟨γ, hγ, rfl, hγB⟩
     obtain ⟨hsrc, hy, hyr⟩ := isIntegralCurveOn_extChartAt_sub_of_mapsTo hr hγ hγB
