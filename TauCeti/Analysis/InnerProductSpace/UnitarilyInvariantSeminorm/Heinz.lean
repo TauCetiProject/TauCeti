@@ -47,7 +47,8 @@ bound of `g` by its value at the ends of the interval, for `c = 1 / 2`.
 * `TauCeti.UnitarilyInvariantSeminorm.convexOn_mat_heinz`,
   `TauCeti.UnitarilyInvariantSeminorm.isMinOn_mat_heinz`,
   `TauCeti.UnitarilyInvariantSeminorm.mat_heinz_le`: the same for matrices, the powers taken in
-  Mathlib's `cfc`. At `t = 1 / 2` the last one is the Bhatia–Davis inequality
+  Mathlib's `cfc`.
+* `TauCeti.UnitarilyInvariantSeminorm.two_mul_mat_sqrt_mul_sqrt_le`: the Bhatia–Davis inequality
   `2 N (A^(1/2) X B^(1/2)) ≤ N (A X + X B)` for positive semidefinite `A`, `B`.
 
 ## References
@@ -323,6 +324,19 @@ theorem mat_heinz_le
     LinearEquiv.map_add, Matrix.toLpLin_mul_same]
   exact map_heinz_le N (Matrix.isPositive_toEuclideanLin_iff.mpr hA)
     (Matrix.isPositive_toEuclideanLin_iff.mpr hB) X.toEuclideanLin ht
+
+/-- **The Bhatia–Davis inequality** for positive semidefinite matrices `A`, `B` and rectangular
+`X`, obtained from the Heinz inequality at `t = 1 / 2`. -/
+theorem two_mul_mat_sqrt_mul_sqrt_le
+    (N : UnitarilyInvariantSeminorm 𝕜 (EuclideanSpace 𝕜 n) (EuclideanSpace 𝕜 m))
+    {A : Matrix m m 𝕜} {B : Matrix n n 𝕜} (hA : A.PosSemidef) (hB : B.PosSemidef)
+    (X : Matrix m n 𝕜) :
+    2 * N (cfc (fun x : ℝ ↦ x ^ (1 / 2 : ℝ)) A * X *
+      cfc (fun x : ℝ ↦ x ^ (1 / 2 : ℝ)) B).toEuclideanLin ≤ N (A * X + X * B).toEuclideanLin := by
+  have h := N.mat_heinz_le hA hB X (t := 1 / 2) (by constructor <;> norm_num)
+  rw [show (1 : ℝ) - 1 / 2 = 1 / 2 by norm_num, LinearEquiv.map_add, ← two_smul 𝕜,
+    map_smul_eq_mul, RCLike.norm_ofNat] at h
+  exact h
 
 end Matrix
 
