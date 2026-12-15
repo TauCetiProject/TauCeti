@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Function.LpSeminorm.LpNorm
-import Mathlib.Analysis.SpecialFunctions.Pow.Continuity
 
 /-!
 # Product limits for weighted pullback norms

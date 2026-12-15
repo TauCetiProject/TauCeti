@@ -16,8 +16,6 @@ import TauCeti.Analysis.Normed.Operator.Dense
 import TauCeti.MeasureTheory.Integral.BoundedContinuousFunction
 import TauCeti.MeasureTheory.Measure.Haar.UnitAddTorus
 import Mathlib.Analysis.Fourier.RiemannLebesgueLemma
-import Mathlib.Analysis.Normed.Group.Bounded
-import Mathlib.MeasureTheory.Function.Holder
 
 /-!
 # Averaging rapidly oscillating periodic functions
@@ -160,8 +158,8 @@ theorem tendsto_integral_periodic_mul {k : EuclideanSpace ℝ d → ℝ} (hk : I
 /-- The `Lᵖ` norm of a window times a rapidly oscillating continuous periodic input tends to
 the product of their `Lᵖ` norms. This holds for every finite positive exponent. -/
 theorem tendsto_lpNorm_window_smul_periodic
-    {𝕜 X : Type*} [NormedField 𝕜] [NormedAddCommGroup X]
-    [NormedSpace 𝕜 X] {p : ℝ≥0∞} (hp0 : p ≠ 0) (hp : p ≠ ∞)
+    {𝕜 X : Type*} [NormedRing 𝕜] [NormedAddCommGroup X]
+    [Module 𝕜 X] [NormSMulClass 𝕜 X] {p : ℝ≥0∞} (hp0 : p ≠ 0) (hp : p ≠ ∞)
     {w : EuclideanSpace ℝ d → 𝕜} (hw : MemLp w p volume) (f : C(UnitAddTorus d, X)) :
     Tendsto (fun R : ℝ ↦ lpNorm
       (fun x ↦ w x • f (fun i ↦ ((R • x) i : UnitAddCircle))) p volume) atTop
@@ -175,7 +173,7 @@ theorem tendsto_lpNorm_window_smul_periodic
   simpa only [g, ContinuousMap.coe_mk, Function.comp_def, mul_comm] using h
 
 private theorem tendsto_rpow_mul_lpNorm_of_tendsto
-    {𝕜 X : Type*} [NormedField 𝕜] [NormedAddCommGroup X] [NormedSpace 𝕜 X]
+    {𝕜 X : Type*} [NormedAddCommGroup 𝕜] [NormedAddCommGroup X] [SMul 𝕜 X]
     {p : ℝ≥0∞} {w : EuclideanSpace ℝ d → 𝕜} {f : UnitAddTorus d → X}
     (hlim : Tendsto (fun R : ℝ ↦ lpNorm
       (fun x ↦ w x • f (fun i ↦ ((R • x) i : UnitAddCircle))) p volume) atTop
@@ -201,8 +199,8 @@ private theorem tendsto_rpow_mul_lpNorm_of_tendsto
 /-- The normalized periodic averaging limit for a continuous normed-space-valued torus input.
 For `ε ↓ 0`, multiplying by `ε^(d/p)` compensates for the expanding window `w(ε ·)`. -/
 theorem tendsto_rpow_mul_lpNorm_window_smul_periodic
-    {𝕜 X : Type*} [NormedField 𝕜] [NormedAddCommGroup X]
-    [NormedSpace 𝕜 X] {p : ℝ≥0∞} (hp0 : p ≠ 0) (hp : p ≠ ∞)
+    {𝕜 X : Type*} [NormedRing 𝕜] [NormedAddCommGroup X]
+    [Module 𝕜 X] [NormSMulClass 𝕜 X] {p : ℝ≥0∞} (hp0 : p ≠ 0) (hp : p ≠ ∞)
     {w : EuclideanSpace ℝ d → 𝕜} (hw : MemLp w p volume) (f : C(UnitAddTorus d, X)) :
     Tendsto (fun ε : ℝ ↦ ε ^ ((Fintype.card d : ℝ) / p.toReal) * lpNorm
       (fun x ↦ w (ε • x) • f (fun i ↦ (x i : UnitAddCircle))) p volume) (𝓝[>] 0)
@@ -363,8 +361,8 @@ private theorem memLp_window_smul_periodic_of_support_subset_cube
   simpa only [heq] using (memLp_indicator_iff_restrict hs.nullMeasurableSet).mpr hprod
 
 private theorem tendsto_lpNorm_window_smul_periodic_of_support_subset_cube
-    {𝕜 X : Type*} [NormedField 𝕜] [NormedAddCommGroup X]
-    [NormedSpace 𝕜 X] {p : ℝ≥0∞} (hp0 : p ≠ 0) (hp : p ≠ ∞)
+    {𝕜 X : Type*} [NormedRing 𝕜] [NormedAddCommGroup X]
+    [Module 𝕜 X] [NormSMulClass 𝕜 X] {p : ℝ≥0∞} (hp0 : p ≠ 0) (hp : p ≠ ∞)
     {w : (d → ℝ) → 𝕜} {A : ℕ} {K : ℝ} (hwb : ∀ᵐ x ∂volume, ‖w x‖ ≤ K)
     (hws : support w ⊆ univ.pi fun _ ↦ Ioc (-(A : ℝ)) A)
     (hwp : MemLp w p volume) {f : UnitAddTorus d → X} (hf : MemLp f p volume) :
@@ -396,11 +394,9 @@ private theorem exists_window_bounds {𝕜 : Type*} [NormedAddCommGroup 𝕜]
   have hv := hw.comp_measurePreserving (PiLp.volume_preserving_toLp d)
   have hvc := hwc.comp_homeomorph (PiLp.homeomorph 2 (fun _ : d ↦ ℝ)).symm
   obtain ⟨A, hvs⟩ := hvc.exists_support_subset_pi_Ioc
-  obtain ⟨K, hKb⟩ := eLpNormEssSup_lt_top_iff_isBoundedUnder.mp
-    (by simpa only [eLpNorm_exponent_top hv.aestronglyMeasurable] using hv.eLpNorm_lt_top)
-  refine ⟨A, K, hv.mono_exponent_of_measure_support_ne_top
-    (fun x hx ↦ image_eq_zero_of_notMem_tsupport hx) hvc.isCompact.measure_ne_top le_top, ?_, hvs⟩
-  exact_mod_cast hKb
+  exact ⟨A, lpNorm (w ∘ WithLp.toLp 2) ∞ volume, hv.mono_exponent_of_measure_support_ne_top
+    (fun x hx ↦ image_eq_zero_of_notMem_tsupport hx) hvc.isCompact.measure_ne_top le_top,
+    ae_le_lpNorm_exponent_top hv, hvs⟩
 
 /-- Rapid dilations of an integrable periodic scalar input converge to its Haar mean
 against every bounded measurable compactly supported signed window on Euclidean space. -/
@@ -434,8 +430,9 @@ private theorem memLp_window_smul_periodic_of_one_le
   simpa only [Function.comp_def, WithLp.toLp_ofLp, PiLp.smul_apply, smul_eq_mul] using
     h.comp_measurePreserving (PiLp.volume_preserving_ofLp d)
 
-/-- A bounded compactly supported window localizes a periodic `Lᵖ` input to Euclidean
-`Lᵖ` at every real oscillation rate, including zero, and every exponent, including infinity. -/
+/-- An essentially bounded, a.e. strongly measurable, compactly supported window localizes a
+periodic `Lᵖ` input to Euclidean `Lᵖ` at every real oscillation rate, including zero, and every
+exponent, including infinity. -/
 theorem _root_.MeasureTheory.MemLp.window_smul_periodic
     {𝕜 X : Type*} [NormedRing 𝕜] [NormedAddCommGroup X]
     [MulActionWithZero 𝕜 X] [IsBoundedSMul 𝕜 X]
@@ -462,8 +459,8 @@ theorem _root_.MeasureTheory.MemLp.window_smul_periodic
 function has norm tending to the product of the two norms. The periodic input may be merely
 measurable, and every finite positive exponent is allowed. -/
 theorem tendsto_lpNorm_window_smul_periodic_of_memLp
-    {𝕜 X : Type*} [NormedField 𝕜] [NormedAddCommGroup X]
-    [NormedSpace 𝕜 X] {p : ℝ≥0∞} (hp0 : p ≠ 0) (hp : p ≠ ∞)
+    {𝕜 X : Type*} [NormedRing 𝕜] [NormedAddCommGroup X]
+    [Module 𝕜 X] [NormSMulClass 𝕜 X] {p : ℝ≥0∞} (hp0 : p ≠ 0) (hp : p ≠ ∞)
     {w : EuclideanSpace ℝ d → 𝕜} (hw : MemLp w ∞ volume) (hwc : HasCompactSupport w)
     {f : UnitAddTorus d → X} (hf : MemLp f p volume) :
     Tendsto (fun R : ℝ ↦ lpNorm
@@ -482,8 +479,8 @@ theorem tendsto_lpNorm_window_smul_periodic_of_memLp
 windowed periodic lift tends to the product of the Euclidean window norm and torus input norm.
 The window is bounded, measurable and compactly supported. -/
 theorem tendsto_rpow_mul_lpNorm_window_smul_periodic_of_memLp
-    {𝕜 X : Type*} [NormedField 𝕜] [NormedAddCommGroup X]
-    [NormedSpace 𝕜 X] {p : ℝ≥0∞} (hp0 : p ≠ 0) (hp : p ≠ ∞)
+    {𝕜 X : Type*} [NormedRing 𝕜] [NormedAddCommGroup X]
+    [Module 𝕜 X] [NormSMulClass 𝕜 X] {p : ℝ≥0∞} (hp0 : p ≠ 0) (hp : p ≠ ∞)
     {w : EuclideanSpace ℝ d → 𝕜} (hw : MemLp w ∞ volume) (hwc : HasCompactSupport w)
     {f : UnitAddTorus d → X} (hf : MemLp f p volume) :
     Tendsto (fun ε : ℝ ↦ ε ^ ((Fintype.card d : ℝ) / p.toReal) * lpNorm
