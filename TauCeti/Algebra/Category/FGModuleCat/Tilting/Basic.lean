@@ -11,6 +11,7 @@ public import TauCeti.Algebra.Category.FGModuleCat.Projective
 public import TauCeti.CategoryTheory.ObjectProperty.HasFiniteResolution.Length
 import TauCeti.Algebra.Category.FGModuleCat.Generator.Basic
 import TauCeti.Algebra.Category.FGModuleCat.MatlisDuality.Injective
+import TauCeti.CategoryTheory.Abelian.Injective.Dimension.Detection
 import TauCeti.CategoryTheory.Abelian.Projective.Dimension.Detection
 import TauCeti.CategoryTheory.Exact.ExtOrthogonal.AdditiveClosure
 
@@ -22,10 +23,10 @@ self-Ext, and a finite coresolution of the regular left module by summands of fi
 sums of `T`. These conditions depend only on the additive closure of `T`.
 
 For each natural number `n`, the regular module admits such a coresolution of length
-`n` exactly when the projective dimension of `T` is at most `n`. The key point in the
-converse is that every finitely generated projective belongs to the additive closure
-of the regular module. Over an Artin algebra the dual statements for cotilting use
-the Matlis dual of the regular right module as injective cogenerator.
+`n` exactly when the projective dimension of `T` is at most `n`. To deduce the dimension
+bound from a coresolution, we use that every finitely generated projective belongs to
+the additive closure of the regular module. Over an Artin algebra the dual statements
+for cotilting use the Matlis dual of the regular right module as injective cogenerator.
 
 ## References
 
@@ -132,8 +133,8 @@ theorem IsClassicalCotilting.of_additiveClosure_eq (hT : T.IsClassicalCotilting 
   have := IsArtinianRing.of_finite R A
   refine ⟨lt_of_le_of_lt (injectiveDimension_le_of_additiveClosure
     (h.ge U (additiveClosure_self U))) hT.injectiveDimension_lt_top, ?_, ?_⟩
-  · rw [← additiveClosure_le_positiveExtRightOrthogonal_iff, ← h]
-    exact additiveClosure_le_positiveExtRightOrthogonal_iff.2 hT.selfExt
+  · rw [← additiveClosure_le_positiveExtLeftOrthogonal_iff, ← h]
+    exact additiveClosure_le_positiveExtLeftOrthogonal_iff.2 hT.selfExt
   · rw [← h]
     exact hT.resolution
 
@@ -146,10 +147,8 @@ theorem IsClassicalCotilting.hasFiniteResolutionOfLength_iff
       HasInjectiveDimensionLE T n := by
   have := IsArtinianRing.of_finite R A
   have := TauCeti.FGModuleCat.enoughInjectives_of_artinAlgebra.{u, u, u} R A
-  have h : additiveClosure T ≤ (additiveClosure T).positiveExtLeftOrthogonal.{u} := by
-    rw [additiveClosure_le_iff, positiveExtLeftOrthogonal_iff]
-    exact fun i ↦ extLeftOrthogonal_additiveClosure_iff.2 (hT.selfExt i)
-  rw [hasFiniteResolutionOfLength_iff_forall_extLeftOrthogonal _ h hT.resolution,
+  rw [hasFiniteResolutionOfLength_iff_forall_extLeftOrthogonal _
+    (additiveClosure_le_positiveExtLeftOrthogonal_iff.2 hT.selfExt) hT.resolution,
     hasInjectiveDimensionLE_iff_ext_eq_zero_of_injective.{u} hT.injectiveDimension_lt_top]
   constructor
   · intro he i hi I _ e

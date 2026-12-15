@@ -73,6 +73,14 @@ theorem additiveClosure_le_positiveExtRightOrthogonal_iff :
   simp only [additiveClosure_le_iff, positiveExtRightOrthogonal_iff,
     extRightOrthogonal_additiveClosure_iff]
 
+/-- The additive closure of `T` is left orthogonal to itself in positive degrees
+exactly when the positive self-Ext groups of `T` vanish. -/
+theorem additiveClosure_le_positiveExtLeftOrthogonal_iff :
+    additiveClosure T ≤ (additiveClosure T).positiveExtLeftOrthogonal.{w} ↔
+      ∀ i : ℕ, Subsingleton (Ext.{w} T T (i + 1)) := by
+  simp only [additiveClosure_le_iff, positiveExtLeftOrthogonal_iff,
+    extLeftOrthogonal_additiveClosure_iff]
+
 end Ext
 
 /-- A summand of a finite power has projective dimension bounded by that of the generator. -/
