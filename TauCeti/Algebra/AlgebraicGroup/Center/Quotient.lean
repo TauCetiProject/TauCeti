@@ -11,9 +11,10 @@ public import TauCeti.Algebra.AlgebraicGroup.Fppf.Quotient.Torsor
 /-!
 # The fppf quotient by the center
 
-Let `H` be the coordinate Hopf algebra of an affine group over a field. The center is a normal
-closed subgroup, so the general fppf quotient construction gives the center quotient `G / Z(G)`
-as a group object in fppf sheaves. This file names that quotient and its canonical projection.
+Let `H` be the coordinate Hopf algebra of an affine group scheme over a commutative ring `k`,
+projective as a `k`-module. The center is a normal closed subgroup, so the general fppf quotient
+construction gives the center quotient `G / Z(G)` as a group object in fppf sheaves. This file
+names that quotient and its canonical projection.
 
 The projection is an epimorphism and is locally surjective for the fppf topology. Its kernel-pair
 square is the torsor square for the action of the center on `G`. The sheaf quotient is the correct
@@ -51,16 +52,16 @@ namespace TauCeti.CommHopfAlgCat
 
 universe u v
 
-variable {k : Type u} [Field k]
+variable {k : Type u} [CommRing k]
 
 /-- The defining Hopf ideal of the center is normal. -/
-theorem isNormal_centerDefiningIdeal (H : _root_.CommHopfAlgCat.{v} k) :
+theorem isNormal_centerDefiningIdeal (H : _root_.CommHopfAlgCat.{v} k) [Module.Projective k H] :
     (centerDefiningIdeal H).IsNormal :=
   (isCentral_centerDefiningIdeal H).isNormal
 
 section Pointwise
 
-variable (H : _root_.CommHopfAlgCat.{v} k) (A : CommAlgCat.{v} k)
+variable (H : _root_.CommHopfAlgCat.{v} k) [Module.Projective k H] (A : CommAlgCat.{v} k)
 
 /-- Locally expose normality of the represented center on points. -/
 local instance centerPointsSubgroupNormal : (centerPointsSubgroup H A).Normal :=
@@ -133,23 +134,26 @@ end Pointwise
 
 This is the sheafification of the pointwise quotient presheaf. It does not assert that the
 quotient is represented by a scheme. -/
-noncomputable abbrev centerQuotientFppfSheaf (H : _root_.CommHopfAlgCat.{u} k) :=
+noncomputable abbrev centerQuotientFppfSheaf
+    (H : _root_.CommHopfAlgCat.{u} k) [Module.Projective k H] :=
   fppfQuotientSheaf H (centerDefiningIdeal H) (isNormal_centerDefiningIdeal H)
 
 /-- The canonical morphism from an affine group's fppf sheaf of points to its center quotient. -/
-noncomputable def centerQuotientFppfProjection (H : _root_.CommHopfAlgCat.{u} k) :
+noncomputable def centerQuotientFppfProjection
+    (H : _root_.CommHopfAlgCat.{u} k) [Module.Projective k H] :
     pointsFppfGroupObject H ⟶ centerQuotientFppfSheaf H :=
   fppfQuotientProjection H (centerDefiningIdeal H) (isNormal_centerDefiningIdeal H)
 
 /-- The center-quotient projection is the fppf quotient projection by the center. -/
-theorem centerQuotientFppfProjection_def (H : _root_.CommHopfAlgCat.{u} k) :
+theorem centerQuotientFppfProjection_def (H : _root_.CommHopfAlgCat.{u} k) [Module.Projective k H] :
     centerQuotientFppfProjection H =
       fppfQuotientProjection H (centerDefiningIdeal H) (isNormal_centerDefiningIdeal H) :=
   (rfl)
 
 /-- Maps from the center quotient to an fppf sheaf group are equivalent to maps from the
 pointwise center quotient into its underlying presheaf. -/
-noncomputable def centerQuotientFppfHomEquiv (H : _root_.CommHopfAlgCat.{u} k)
+noncomputable def centerQuotientFppfHomEquiv
+    (H : _root_.CommHopfAlgCat.{u} k) [Module.Projective k H]
     (F : Grp (Sheaf (CommAlgCat.fppfTopology k) (Type (u + 1)))) :
     (centerQuotientFppfSheaf H ⟶ F) ≃
       (pointwiseQuotientPresheafGrp H (centerDefiningIdeal H)
@@ -158,7 +162,7 @@ noncomputable def centerQuotientFppfHomEquiv (H : _root_.CommHopfAlgCat.{u} k)
 
 /-- A map from the pointwise center quotient into the underlying presheaf of an fppf sheaf group
 extends uniquely to the fppf center quotient. -/
-noncomputable def centerQuotientFppfLift (H : _root_.CommHopfAlgCat.{u} k)
+noncomputable def centerQuotientFppfLift (H : _root_.CommHopfAlgCat.{u} k) [Module.Projective k H]
     (F : Grp (Sheaf (CommAlgCat.fppfTopology k) (Type (u + 1))))
     (f : pointwiseQuotientPresheafGrp H (centerDefiningIdeal H)
       (isNormal_centerDefiningIdeal H) ⟶ fppfGroupObjectToPresheaf F) :
@@ -168,7 +172,7 @@ noncomputable def centerQuotientFppfLift (H : _root_.CommHopfAlgCat.{u} k)
 /-- The universal-property equivalence sends the center-quotient lift back to the supplied map. -/
 @[simp]
 theorem centerQuotientFppfHomEquiv_centerQuotientFppfLift
-    (H : _root_.CommHopfAlgCat.{u} k)
+    (H : _root_.CommHopfAlgCat.{u} k) [Module.Projective k H]
     (F : Grp (Sheaf (CommAlgCat.fppfTopology k) (Type (u + 1))))
     (f : pointwiseQuotientPresheafGrp H (centerDefiningIdeal H)
       (isNormal_centerDefiningIdeal H) ⟶ fppfGroupObjectToPresheaf F) :
@@ -177,7 +181,7 @@ theorem centerQuotientFppfHomEquiv_centerQuotientFppfLift
 
 /-- A morphism from the center quotient is determined by its image under the universal-property
 equivalence. -/
-theorem centerQuotientFppfLift_unique (H : _root_.CommHopfAlgCat.{u} k)
+theorem centerQuotientFppfLift_unique (H : _root_.CommHopfAlgCat.{u} k) [Module.Projective k H]
     (F : Grp (Sheaf (CommAlgCat.fppfTopology k) (Type (u + 1))))
     (f : pointwiseQuotientPresheafGrp H (centerDefiningIdeal H)
       (isNormal_centerDefiningIdeal H) ⟶ fppfGroupObjectToPresheaf F)
@@ -188,7 +192,8 @@ theorem centerQuotientFppfLift_unique (H : _root_.CommHopfAlgCat.{u} k)
   rw [hg, centerQuotientFppfHomEquiv_centerQuotientFppfLift]
 
 /-- The projection to the fppf center quotient is an epimorphism. -/
-instance instEpiCenterQuotientFppfProjection (H : _root_.CommHopfAlgCat.{u} k) :
+instance instEpiCenterQuotientFppfProjection
+    (H : _root_.CommHopfAlgCat.{u} k) [Module.Projective k H] :
     Epi (centerQuotientFppfProjection H) := by
   rw [centerQuotientFppfProjection]
   infer_instance
@@ -196,7 +201,7 @@ instance instEpiCenterQuotientFppfProjection (H : _root_.CommHopfAlgCat.{u} k) :
 /-- Every section of the fppf center quotient lifts to an ambient-group section after an fppf
 cover. -/
 theorem isLocallySurjective_centerQuotientFppfProjection
-    (H : _root_.CommHopfAlgCat.{u} k) :
+    (H : _root_.CommHopfAlgCat.{u} k) [Module.Projective k H] :
     Sheaf.IsLocallySurjective (centerQuotientFppfProjection H).hom.hom := by
   rw [centerQuotientFppfProjection]
   exact isLocallySurjective_fppfQuotientProjection H (centerDefiningIdeal H)
@@ -204,12 +209,13 @@ theorem isLocallySurjective_centerQuotientFppfProjection
 
 /-- The right action of the center on the ambient fppf sheaf of points. -/
 noncomputable abbrev centerQuotientFppfTorsorAction
-    (H : _root_.CommHopfAlgCat.{u} k) :=
+    (H : _root_.CommHopfAlgCat.{u} k) [Module.Projective k H] :=
   fppfQuotientTorsorAction H (centerDefiningIdeal H)
 
 /-- The kernel pair of `G ⟶ G / Z(G)` is `G × Z(G)` via `(g, z) ↦ (g, gz)`. Together with
 local surjectivity, this exhibits the projection as an fppf torsor under the center. -/
-theorem isPullback_centerQuotientFppfTorsor (H : _root_.CommHopfAlgCat.{u} k) :
+theorem isPullback_centerQuotientFppfTorsor
+    (H : _root_.CommHopfAlgCat.{u} k) [Module.Projective k H] :
     IsPullback
       (CartesianMonoidalCategory.fst _ _)
       (centerQuotientFppfTorsorAction H)

@@ -11,8 +11,9 @@ import Mathlib.RingTheory.Finiteness.Descent
 /-!
 # Descent of finiteness of the center
 
-A field extension preserves and reflects finiteness of the scheme-theoretic center of an
-affine group. Thus finiteness may be proved over an algebraic closure and then descended to
+A faithfully flat base change `k → K` of commutative rings preserves and reflects finiteness of
+the scheme-theoretic center of an affine group scheme whose coordinate algebra is projective over
+`k`. Thus, over a field, finiteness may be proved over an algebraic closure and then descended to
 the original field, as in the finite-center theorem for semisimple groups. No smoothness,
 connectedness, or finite-type assumption on the ambient group is needed for this descent.
 
@@ -29,13 +30,14 @@ namespace TauCeti.CommHopfAlgCat
 
 universe u v
 
-variable {k : Type u} {K : Type v} [Field k] [Field K] [Algebra k K]
+variable {k : Type u} {K : Type v} [CommRing k] [CommRing K] [Algebra k K]
+variable [Module.FaithfullyFlat k K]
 
-/-- A field extension preserves and reflects finiteness of the full scheme-theoretic center,
-including any non-reduced structure. -/
+/-- A faithfully flat base change preserves and reflects finiteness of the full scheme-theoretic
+center, including any non-reduced structure. -/
 @[simp]
 theorem moduleFinite_centerCoordinate_baseChange_iff
-    (H : _root_.CommHopfAlgCat.{v} k) :
+    (H : _root_.CommHopfAlgCat.{v} k) [Module.Projective k H] :
     Module.Finite K (centerCoordinateHopfAlgebra (baseChange (K := K) H)) ↔
       Module.Finite k (centerCoordinateHopfAlgebra H) := by
   let e := centerCoordinateBaseChangeIso (K := K) H
