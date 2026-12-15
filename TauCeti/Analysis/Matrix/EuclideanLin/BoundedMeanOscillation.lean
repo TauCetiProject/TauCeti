@@ -35,6 +35,9 @@ inherit small and vanishing mean oscillation.
   `Matrix.memBMO_toEuclideanCLM_transpose_iff`, `Matrix.memVMO_toEuclideanCLM_transpose_iff`: the
   same statements for the transpose, over a field with trivial star such as `ℝ`, where `aᴴ`
   simplifies to `aᵀ`.
+* `Matrix.vmoModulus_toEuclideanCLM_smul`, `Matrix.vmoModulus_toEuclideanCLM_inv_smul_le`: the VMO
+  modulus of the field of operators of `c • a` is `‖c‖ₑ` times that of `a`, so dividing a field
+  whose VMO modulus is at most `λ η` by `λ > 0` gives one whose VMO modulus is at most `η`.
 * `Matrix.aestronglyMeasurable_of_memBMO_toEuclideanCLM`: a matrix field whose field of operators
   has bounded mean oscillation is a.e. strongly measurable.
 -/
@@ -81,6 +84,23 @@ theorem bmoSeminorm_toEuclideanCLM_transpose [TrivialStar 𝕜] :
     bmoSeminorm (fun x => toEuclideanCLM (𝕜 := 𝕜) (a x)ᵀ) μ =
       bmoSeminorm (fun x => toEuclideanCLM (𝕜 := 𝕜) (a x)) μ := by
   simp only [← conjTranspose_eq_transpose_of_trivial, bmoSeminorm_toEuclideanCLM_conjTranspose]
+
+/-- The VMO modulus of the field of operators of a matrix field is homogeneous in the field:
+`η_{c • a} = ‖c‖ₑ η_a`. -/
+theorem vmoModulus_toEuclideanCLM_smul (c : 𝕜) (r : ℝ) :
+    vmoModulus (fun x => toEuclideanCLM (𝕜 := 𝕜) ((c • a) x)) μ r =
+      ‖c‖ₑ * vmoModulus (fun x => toEuclideanCLM (𝕜 := 𝕜) (a x)) μ r := by
+  simp only [Pi.smul_apply, map_smul]
+  exact vmoModulus_const_smul c r
+
+/-- If the VMO modulus of the field of operators of a real matrix field is at most `λ η` at a
+radius, then that of the field divided by `λ > 0` is at most `η` there. -/
+theorem vmoModulus_toEuclideanCLM_inv_smul_le {a : X → Matrix ι ι ℝ} {lam r : ℝ} (hlam : 0 < lam)
+    {η : ENNReal}
+    (h : vmoModulus (fun x => toEuclideanCLM (𝕜 := ℝ) (a x)) μ r ≤ ENNReal.ofReal lam * η) :
+    vmoModulus (fun x => toEuclideanCLM (𝕜 := ℝ) ((lam⁻¹ • a) x)) μ r ≤ η := by
+  rw [vmoModulus_toEuclideanCLM_smul, ← vmoModulus_const_smul]
+  exact vmoModulus_inv_smul_le_of_le hlam h
 
 /-- Taking conjugate transposes does not change whether the field of operators of a matrix field has
 bounded mean oscillation: the operator of `Aᴴ` is the adjoint of the operator of `A`
