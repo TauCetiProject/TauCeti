@@ -8,6 +8,8 @@ module
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.Cauchy
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.Skew.Schur
 
+import TauCeti.LinearAlgebra.TensorProduct.Basic
+
 /-!
 # The skew Cauchy identity
 
@@ -198,7 +200,8 @@ theorem sum_skewSchur_tmul_skewSchur (inner₁ inner₂ : YoungDiagram) (a : ℕ
   obtain ⟨b, hb⟩ := Nat.exists_eq_add_of_le hμ
   rw [sum_skewSchur_tmul_skewSchur_eq_rTensor inner₁ inner₂ hb, skew_comp_mulLeft_eq_sum,
     Finset.sum_filter]
-  simp only [← LinearMap.coe_rTensorHom, map_sum, LinearMap.sum_apply]
+  -- Expand `(∑_j ∑_τ s_(μ/τ) ∘ s_(λ/τ)^⊥) ⊗ id` into a double sum, and compare terms.
+  simp only [LinearMap.rTensor_sum, LinearMap.sum_apply, LinearMap.rTensor_comp_apply]
   refine Finset.sum_congr rfl fun j hj => ?_
   -- `s_(λ/τ)` has degree `r = |λ| - j`, and `r ≤ b` exactly when `|μ| ≤ a + j`.
   obtain ⟨r, hr⟩ := Nat.exists_eq_add_of_le' (Finset.mem_range_succ_iff.1 hj)
@@ -206,7 +209,6 @@ theorem sum_skewSchur_tmul_skewSchur (inner₁ inner₂ : YoungDiagram) (a : ℕ
     rw [card_ofPartition, hr]
   -- The Cauchy element of degree `b - r` is the one of degree `a + j - |μ|`.
   have hk : b - r = a + j - inner₂.card := by omega
-  simp only [LinearMap.coe_rTensorHom, LinearMap.rTensor_comp_apply]
   split_ifs with hj'
   · refine Finset.sum_congr rfl fun τ _ => ?_
     rw [← of_skewSchur_apply (hτ τ), rTensor_mulLeft_rTensor_skew_map_lof_stableCauchy,
