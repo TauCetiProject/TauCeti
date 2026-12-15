@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.PDE.SymmetricHyperbolic.Lattice.Interpolation.Lipschitz
+public import TauCeti.Analysis.PDE.SymmetricHyperbolic.Lattice.Interpolation.Line
 public import TauCeti.Examples.Analysis.PDE.SymmetricHyperbolic.Lattice.UnitAtOrigin
 import Mathlib.Tactic.Linarith
 
@@ -28,18 +28,6 @@ public section
 open Matrix
 
 namespace TauCeti.SymmetricHyperbolic.LatticeGrid.Examples
-
-/-- In one dimension the interpolant is `(1 − θ) v(j) + θ v(j + 1)`. -/
-private theorem interp_one {E : Type*} [AddCommGroup E] [Module ℝ E] (h : ℝ)
-    (v : (Fin 1 → ℤ) → E) (x : EuclideanSpace ℝ (Fin 1)) :
-    interp h v x = (1 - interpFrac h x 0) • v (interpIndex h x) +
-      interpFrac h x 0 • v (interpIndex h x + 1) := by
-  have huniv : (Finset.univ : Finset (Finset (Fin 1))) = {∅, {0}} := by decide
-  have hc : ({0} : Finset (Fin 1))ᶜ = ∅ := by decide
-  have hone : latticeIndicator ({0} : Finset (Fin 1)) = 1 := by
-    funext i
-    simp [Subsingleton.elim i 0]
-  simp [interp_def, huniv, interpWeight_def, hc, hone]
 
 /-- The value of `unitAtOrigin` at a one-dimensional lattice point. -/
 private theorem unitAtOrigin_one_apply (j : Fin 1 → ℤ) :
