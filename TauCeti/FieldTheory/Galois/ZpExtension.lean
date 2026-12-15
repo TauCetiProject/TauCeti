@@ -498,9 +498,14 @@ theorem exists_comp_restrictNormalHom_eq_iff (χ : Gal(L/K) →* H) (n : ℕ) :
   -- `χ` is trivial on the kernel of the surjective restriction, so it factors through its image.
   let e := QuotientGroup.quotientKerEquivOfSurjective _
     (AlgEquiv.restrictNormalHom_surjective (F := K) (K₁ := E.layer n) L)
+  -- `e` is `QuotientGroup.quotientKerEquivOfRightInverse`, whose forward map is
+  -- `QuotientGroup.kerLift`, so it sends the class of `σ` to its restriction (`kerLift_mk`).
+  have he (σ : Gal(L/K)) :
+      e (QuotientGroup.mk σ) = AlgEquiv.restrictNormalHom (E.layer n) σ :=
+    QuotientGroup.kerLift_mk (AlgEquiv.restrictNormalHom (E.layer n)) σ
   refine ⟨(QuotientGroup.lift _ χ h).comp e.symm.toMonoidHom, MonoidHom.ext fun σ ↦ ?_⟩
-  exact (congrArg (QuotientGroup.lift _ χ h)
-    ((e.symm_apply_eq (y := QuotientGroup.mk σ)).mpr rfl)).trans (QuotientGroup.lift_mk _ h σ)
+  simp only [MonoidHom.comp_apply, ← he, MulEquiv.coe_toMonoidHom, MulEquiv.symm_apply_apply,
+    QuotientGroup.lift_mk]
 
 open scoped Classical in
 /-- The **conductor exponent** of a character `χ` of the Galois group `Γ` of a `ℤ_p`-extension
@@ -586,16 +591,11 @@ theorem conductorExponent_congr_ker {χ : Gal(L/K) →* H} {ψ : Gal(L/K) →* H
     | zero => rfl
     | succ n => exact absurd ((key n).mpr hc') (by omega)
 
-private theorem ker_comp_of_injective {G : Type*} [Monoid G] {f : G →* H}
-    (hf : Function.Injective f) (χ : Gal(L/K) →* G) : (f.comp χ).ker = χ.ker := by
-  ext σ
-  simp [hf.eq_iff' (map_one f)]
-
 /-- **Coefficient embeddings preserve the conductor exponent.** -/
 @[simp]
 theorem conductorExponent_comp {G : Type*} [Monoid G] {f : G →* H} (hf : Function.Injective f)
     (χ : Gal(L/K) →* G) : E.conductorExponent (f.comp χ) = E.conductorExponent χ :=
-  E.conductorExponent_congr_ker (ker_comp_of_injective hf χ)
+  E.conductorExponent_congr_ker (χ.ker_comp_of_injective_of_monoid f hf)
 
 /-- **A character and its inverse have the same conductor exponent.** -/
 @[simp]
@@ -755,13 +755,13 @@ theorem mem_oddConductorCharacters_iff_of_orderOf_eq {M : Type*} [CommMonoid M]
 theorem comp_mem_evenConductorCharacters_iff {G : Type*} [Monoid G] {f : G →* H}
     (hf : Function.Injective f) {χ : Gal(L/K) →* G} :
     f.comp χ ∈ E.evenConductorCharacters H ↔ χ ∈ E.evenConductorCharacters G := by
-  simp [ker_comp_of_injective hf χ, E.conductorExponent_comp hf]
+  simp [χ.ker_comp_of_injective_of_monoid f hf, E.conductorExponent_comp hf]
 
 /-- **Coefficient embeddings preserve characters of odd conductor exponent.** -/
 theorem comp_mem_oddConductorCharacters_iff {G : Type*} [Monoid G] {f : G →* H}
     (hf : Function.Injective f) {χ : Gal(L/K) →* G} :
     f.comp χ ∈ E.oddConductorCharacters H ↔ χ ∈ E.oddConductorCharacters G := by
-  simp [ker_comp_of_injective hf χ, E.conductorExponent_comp hf]
+  simp [χ.ker_comp_of_injective_of_monoid f hf, E.conductorExponent_comp hf]
 
 /-- **A character has even conductor exponent exactly when its inverse does.** -/
 theorem inv_mem_evenConductorCharacters_iff {G : Type*} [CommGroup G] {χ : Gal(L/K) →* G} :
