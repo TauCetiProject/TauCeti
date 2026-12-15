@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.Convex.Subdifferential.Eps
 import TauCeti.Analysis.Convex.EffectiveDomain
-import TauCeti.Analysis.Convex.Subdifferential.Sum
+import TauCeti.Analysis.Convex.Subdifferential.Sum.Basic
 import TauCeti.Topology.Instances.EReal
 import TauCeti.Topology.MetricSpace.Ekeland
 
