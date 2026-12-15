@@ -14,7 +14,8 @@ import Mathlib.Analysis.Calculus.IteratedDeriv.Lemmas
 # Truncated powers
 
 The truncated power agrees locally with a polynomial away from its breakpoint.
-This gives the iterated derivatives in the argument and the derivative in the breakpoint
+This gives the iterated derivatives in the argument, which all vanish at the breakpoint, and the
+derivative in the breakpoint
 (`TauCeti.iteratedDeriv_truncatedPower` and `TauCeti.hasDerivAt_iteratedDeriv_truncatedPower`).
 The degree-zero convention makes the function vanish at the breakpoint.
 
@@ -42,6 +43,11 @@ def truncatedPower (x : ℝ) (k : ℕ) (y : ℝ) : ℝ :=
 theorem truncatedPower_def (x : ℝ) (k : ℕ) (y : ℝ) :
     truncatedPower x k y = if x < y then (y - x) ^ k else 0 :=
   (rfl)
+
+/-- The function `y ↦ if x < y then (y − x) ^ k else 0` is `TauCeti.truncatedPower x k`. -/
+theorem fun_ite_eq_truncatedPower (x : ℝ) (k : ℕ) :
+    (fun y => if x < y then (y - x) ^ k else 0) = truncatedPower x k :=
+  funext fun y ↦ (truncatedPower_def x k y).symm
 
 @[simp] theorem truncatedPower_of_lt {x y : ℝ} (h : x < y) (k : ℕ) :
     truncatedPower x k y = (y - x) ^ k := by
@@ -72,23 +78,39 @@ theorem truncatedPower_eventuallyEq {x τ : ℝ} (hτ : τ ≠ x) (k : ℕ) :
   · filter_upwards [Ioi_mem_nhds h] with y hy
     simp [Set.mem_Ioi.mp hy, h]
 
-/-- The iterated derivatives of the truncated power away from `x`. -/
-theorem iteratedDeriv_truncatedPower {x τ : ℝ} (hτ : τ ≠ x) (k n : ℕ) :
+/-- All iterated derivatives of the truncated power vanish on `y ≤ x`, also at the breakpoint `x`,
+where the derivative is `0` whether or not the function is differentiable. -/
+private theorem iteratedDeriv_truncatedPower_of_le {x : ℝ} (k n : ℕ) :
+    ∀ τ ≤ x, iteratedDeriv n (truncatedPower x k) τ = 0 := by
+  induction n with
+  | zero => exact fun τ hτ ↦ by simp [hτ]
+  | succ n ih =>
+    intro τ hτ
+    rw [iteratedDeriv_succ]
+    by_cases hd : DifferentiableAt ℝ (iteratedDeriv n (truncatedPower x k)) τ
+    · -- The derivative is the left derivative, and the function is `0` on the left.
+      exact (uniqueDiffWithinAt_Iic τ).eq_deriv _ hd.hasDerivAt.hasDerivWithinAt
+        ((hasDerivWithinAt_const τ _ (0 : ℝ)).congr (fun y hy ↦ ih y (hy.trans hτ)) (ih τ hτ))
+    · exact deriv_zero_of_not_differentiableAt hd
+
+/-- The iterated derivatives of the truncated power, also at the breakpoint `x`, where they are
+`0`. -/
+theorem iteratedDeriv_truncatedPower (x τ : ℝ) (k n : ℕ) :
     iteratedDeriv n (truncatedPower x k) τ =
       if x < τ then (k.descFactorial n : ℝ) * (τ - x) ^ (k - n) else 0 := by
-  rw [(truncatedPower_eventuallyEq hτ k).iteratedDeriv_eq]
   split_ifs with h
-  · rw [iteratedDeriv_comp_sub_const n (fun y : ℝ => y ^ k) x]
+  · rw [(truncatedPower_eventuallyEq h.ne' k).iteratedDeriv_eq, ite_eq_left h,
+      iteratedDeriv_comp_sub_const n (fun y : ℝ => y ^ k) x]
     simp
-  · simp
+  · exact iteratedDeriv_truncatedPower_of_le k n τ (not_lt.mp h)
 
 /-- The Leibniz rule for the truncated power: the iterated derivatives of
-`(y − x)₊ ^ (k + 1) = (y − x) (y − x)₊ ^ k` away from `x`. -/
-theorem iteratedDeriv_truncatedPower_succ {x τ : ℝ} (hτ : τ ≠ x) (k n : ℕ) :
+`(y − x)₊ ^ (k + 1) = (y − x) (y − x)₊ ^ k`. -/
+theorem iteratedDeriv_truncatedPower_succ (x τ : ℝ) (k n : ℕ) :
     iteratedDeriv (n + 1) (truncatedPower x (k + 1)) τ =
       (τ - x) * iteratedDeriv (n + 1) (truncatedPower x k) τ +
         (n + 1) * iteratedDeriv n (truncatedPower x k) τ := by
-  simp only [iteratedDeriv_truncatedPower hτ]
+  simp only [iteratedDeriv_truncatedPower]
   split_ifs with h
   · rw [Nat.succ_descFactorial_succ, Nat.descFactorial_succ]
     rcases lt_or_ge n k with hn | hn
@@ -111,12 +133,12 @@ theorem hasDerivAt_iteratedDeriv_truncatedPower {x τ : ℝ} (hτ : τ ≠ x) (k
       fun x' => if x < τ then ((k + 1).descFactorial n : ℝ) * (τ - x') ^ (k + 1 - n) else 0 := by
     rcases hτ.lt_or_gt with h | h
     · filter_upwards [Ioi_mem_nhds h] with x' hx'
-      rw [iteratedDeriv_truncatedPower (Set.mem_Ioi.mp hx').ne]
+      rw [iteratedDeriv_truncatedPower]
       simp [not_lt.mpr (Set.mem_Ioi.mp hx').le, not_lt.mpr h.le]
     · filter_upwards [Iio_mem_nhds h] with x' hx'
-      rw [iteratedDeriv_truncatedPower (Set.mem_Iio.mp hx').ne']
+      rw [iteratedDeriv_truncatedPower]
       simp [Set.mem_Iio.mp hx', h]
-  rw [iteratedDeriv_truncatedPower hτ]
+  rw [iteratedDeriv_truncatedPower]
   refine HasDerivAt.congr_of_eventuallyEq ?_ hev
   split_ifs with h
   · have hc : ((k + 1 - n : ℕ) : ℝ) * ((k + 1).descFactorial n : ℝ) =
