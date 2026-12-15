@@ -40,7 +40,7 @@ variable {P : Type*} [Preorder P] [LocallyFiniteOrder P]
 
 /-- Appending the top element `b` to a monotone map `Fin (m + 1) → P` from `a` to some
 `x ∈ [a, b]` gives the monotone maps `Fin (m + 2) → P` from `a` to `b`. -/
-@[expose] def monotoneSnocEquiv (m : ℕ) (a b : P) :
+def monotoneSnocEquiv (m : ℕ) (a b : P) :
     {f : Fin (m + 1 + 1) → P // Monotone f ∧ f 0 = a ∧ f (Fin.last (m + 1)) = b} ≃
       Σ x : Icc a b, {g : Fin (m + 1) → P // Monotone g ∧ g 0 = a ∧ g (Fin.last m) = x} where
   toFun
@@ -81,7 +81,7 @@ theorem monotoneSnocEquiv_symm_apply_coe (m : ℕ) (a b : P)
 
 /-- A monotone map `Fin (m + 1) → P` from `a` to `b` takes its values in `[a, b]`, so it is the
 same as a monotone map `Fin (m + 1) → [a, b]` from `a` to `b`. -/
-@[expose] def monotoneIccEquiv (m : ℕ) (a b : P) :
+def monotoneIccEquiv (m : ℕ) (a b : P) :
     {f : Fin (m + 1) → Icc a b // Monotone f ∧ (f 0 : P) = a ∧ (f (Fin.last m) : P) = b} ≃
       {f : Fin (m + 1) → P // Monotone f ∧ f 0 = a ∧ f (Fin.last m) = b} where
   toFun f := ⟨fun i ↦ f.val i, fun _ _ h ↦ f.property.1 h, f.property.2⟩
