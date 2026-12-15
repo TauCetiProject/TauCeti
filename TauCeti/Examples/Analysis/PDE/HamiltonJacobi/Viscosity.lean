@@ -78,17 +78,12 @@ theorem kinkFun_apply (z : ℝ × ℝ) : kinkFun z = min 0 (|z.2| - (2 - z.1)) :
   (rfl)
 
 theorem lipschitzWith_kinkFun : LipschitzWith 2 kinkFun := by
-  refine LipschitzWith.of_dist_le_mul fun z z' ↦ ?_
-  simp only [kinkFun_apply, Real.dist_eq, NNReal.coe_ofNat]
-  refine (abs_min_sub_min_le_max _ _ _ _).trans ?_
-  have h1 : |z.1 - z'.1| ≤ dist z z' := by rw [← Real.dist_eq, Prod.dist_eq]; exact le_max_left _ _
-  have h2 : |z.2 - z'.2| ≤ dist z z' := by rw [← Real.dist_eq, Prod.dist_eq]; exact le_max_right _ _
-  have h3 := abs_abs_sub_abs_le_abs_sub z.2 z'.2
-  rw [sub_self, abs_zero, max_eq_right (abs_nonneg _)]
-  calc |(|z.2| - (2 - z.1)) - (|z'.2| - (2 - z'.1))|
-      = |(|z.2| - |z'.2|) + (z.1 - z'.1)| := by ring_nf
-    _ ≤ |(|z.2| - |z'.2|)| + |z.1 - z'.1| := abs_add_le _ _
-    _ ≤ 2 * dist z z' := by linarith
+  -- `w` is built from Mathlib's Lipschitz combinators, with constant `1 + (0 + 1)`; the closing
+  -- `exact` unfolds `kinkFun` and the max-metric instance on `ℝ × ℝ`.
+  have h := ((LipschitzWith.prod_snd (α := ℝ) (β := ℝ)).norm.sub
+    ((LipschitzWith.const (α := ℝ × ℝ) (2 : ℝ)).sub LipschitzWith.prod_fst)).const_min 0
+  simp only [Real.norm_eq_abs, zero_add, one_add_one_eq_two] at h
+  exact h
 
 /-- Off the lines `x = 0` and `|x| = 2 − t`, the function `w(t, x) = min(0, |x| − (2 − t))`
 satisfies `−∂ₜw + |∂ₓw| = 0`. -/
