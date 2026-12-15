@@ -17,10 +17,10 @@ import TauCeti.Algebra.Order.BigOperators.Indicator
 Opposite integrals of integrable functions remain opposite after taking finite sums, and the
 integral of a real linear combination `∑ wᵢ Yᵢ` is the dot product of `w` with the vector of
 integrals, as is the mean of the affine error `ψ − c − ∑ wᵢ Yᵢ` under a probability measure.
-The step function `c + ∑ aⱼ 1_{Sⱼ}` on measurable sets `Sⱼ` integrates to
-`c μ(univ) + ∑ aⱼ μ(Sⱼ)` under a finite measure; in particular, under a probability measure the
-lower layer-cake step function `a + ∑_{j < k} h μ(a + (j + 1) h ≤ g)` of an integrable `g ≥ a` is
-at most `∫ g dμ`.
+The step function `c + ∑ aⱼ 1_{Sⱼ}` on measurable sets `Sⱼ` is measurable, and under a finite
+measure it is integrable with integral `c μ(univ) + ∑ aⱼ μ(Sⱼ)`; in particular, under a
+probability measure the lower layer-cake step function `a + ∑_{j < k} h μ(a + (j + 1) h ≤ g)` of
+an integrable `g ≥ a` is at most `∫ g dμ`.
 -/
 
 public section
@@ -60,6 +60,29 @@ theorem integral_sub_sub_sum_mul {Ω ι : Type*} [MeasurableSpace Ω] [Fintype �
     integral_sub hψ (integrable_const c), integral_sum_mul hY]
   simp
 
+/-- The step function `c + ∑ aⱼ 1_{Sⱼ}` on measurable sets `Sⱼ` is measurable. -/
+theorem measurable_const_add_sum_mul_indicator {Ω ι : Type*} [MeasurableSpace Ω] (c : ℝ)
+    (s : Finset ι) (a : ι → ℝ) {S : ι → Set Ω} (hS : ∀ j ∈ s, MeasurableSet (S j)) :
+    Measurable fun ω ↦ c + ∑ j ∈ s, a j * (S j).indicator 1 ω :=
+  measurable_const.add <| Finset.measurable_sum s fun j hj ↦
+    (measurable_const.indicator (hS j hj)).const_mul (a j)
+
+/-- Under a finite measure, each summand `aⱼ 1_{Sⱼ}` of a step function on measurable sets is
+integrable. -/
+private theorem integrable_mul_indicator_one {Ω ι : Type*} [MeasurableSpace Ω] (μ : Measure Ω)
+    [IsFiniteMeasure μ] (s : Finset ι) (a : ι → ℝ) {S : ι → Set Ω}
+    (hS : ∀ j ∈ s, MeasurableSet (S j)) :
+    ∀ j ∈ s, Integrable (fun ω ↦ a j * (S j).indicator (1 : Ω → ℝ) ω) μ := fun j hj ↦
+  ((integrable_const (1 : ℝ)).indicator (hS j hj)).const_mul (a j)
+
+/-- Under a finite measure, the step function `c + ∑ aⱼ 1_{Sⱼ}` on measurable sets `Sⱼ` is
+integrable. -/
+theorem integrable_const_add_sum_mul_indicator {Ω ι : Type*} [MeasurableSpace Ω]
+    (μ : Measure Ω) [IsFiniteMeasure μ] (c : ℝ) (s : Finset ι) (a : ι → ℝ) {S : ι → Set Ω}
+    (hS : ∀ j ∈ s, MeasurableSet (S j)) :
+    Integrable (fun ω ↦ c + ∑ j ∈ s, a j * (S j).indicator 1 ω) μ :=
+  (integrable_const c).add (integrable_finsetSum s (integrable_mul_indicator_one μ s a hS))
+
 /-- Under a finite measure, the step function `c + ∑ aⱼ 1_{Sⱼ}` on measurable sets `Sⱼ`
 integrates to `c μ(univ) + ∑ aⱼ μ(Sⱼ)`. -/
 theorem integral_const_add_sum_mul_indicator {Ω ι : Type*} [MeasurableSpace Ω] (μ : Measure Ω)
@@ -67,8 +90,7 @@ theorem integral_const_add_sum_mul_indicator {Ω ι : Type*} [MeasurableSpace Ω
     (hS : ∀ j ∈ s, MeasurableSet (S j)) :
     ∫ ω, (c + ∑ j ∈ s, a j * (S j).indicator 1 ω) ∂μ =
       c * μ.real Set.univ + ∑ j ∈ s, a j * μ.real (S j) := by
-  have hint : ∀ j ∈ s, Integrable (fun ω ↦ a j * (S j).indicator (1 : Ω → ℝ) ω) μ := fun j hj ↦
-    ((integrable_const (1 : ℝ)).indicator (hS j hj)).const_mul (a j)
+  have hint := integrable_mul_indicator_one μ s a hS
   rw [integral_add (integrable_const c) (integrable_finsetSum s hint), integral_const,
     integral_finsetSum s hint, smul_eq_mul, mul_comm]
   congr 1
@@ -87,8 +109,8 @@ theorem add_sum_mul_measureReal_le_integral {Ω : Type*} [MeasurableSpace Ω] (�
     fun j _ ↦ hS j
   rw [probReal_univ, mul_one] at this
   rw [← this]
-  refine integral_mono_ae ((integrable_const _).add (integrable_finsetSum _ fun j _ ↦
-    ((integrable_const (1 : ℝ)).indicator (hS j)).const_mul h)) hgi (ha.mono fun ω hω ↦ ?_)
+  refine integral_mono_ae (integrable_const_add_sum_mul_indicator μ a _ _ fun j _ ↦ hS j) hgi
+    (ha.mono fun ω hω ↦ ?_)
   have := TauCeti.add_sum_mul_indicator_preimage_Ici_le g ω hh k a
   rwa [max_eq_left hω] at this
 

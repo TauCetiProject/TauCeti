@@ -716,19 +716,14 @@ theorem outerIntegral_le_of_le_add_sum_indicator {ι : Type*} {μ : Measure α} 
   -- Replace each `S j` by a measurable cover, which has the same outer measure.
   have hS : ∀ j ∈ s, MeasurableSet (toMeasurable μ (S j)) := fun j _ ↦
     measurableSet_toMeasurable μ (S j)
-  have hint : ∀ j ∈ s,
-      Integrable (fun ω ↦ a j * (toMeasurable μ (S j)).indicator (1 : α → ℝ) ω) μ := fun j hj ↦
-    ((integrable_const (1 : ℝ)).indicator (hS j hj)).const_mul (a j)
   calc outerIntegral μ f
       ≤ ∫ ω, (c + ∑ j ∈ s, a j * (toMeasurable μ (S j)).indicator 1 ω) ∂μ := by
-        refine outerIntegral_le_integral ?_ ((integrable_const c).add
-          (integrable_finsetSum s hint)) (fun ω ↦ (hf ω).trans ?_) hl
-        · exact measurable_const.add (Finset.measurable_sum s fun j _ ↦
-            (measurable_const.indicator (measurableSet_toMeasurable μ (S j))).const_mul (a j))
-        · gcongr with j hj
-          · exact ha j hj
-          · exact zero_le_one
-          · exact subset_toMeasurable μ (S j)
+        refine outerIntegral_le_integral (measurable_const_add_sum_mul_indicator c s a hS)
+          (integrable_const_add_sum_mul_indicator μ c s a hS) (fun ω ↦ (hf ω).trans ?_) hl
+        gcongr with j hj
+        · exact ha j hj
+        · exact zero_le_one
+        · exact subset_toMeasurable μ (S j)
     _ = c * μ.real univ + ∑ j ∈ s, a j * μ.real (S j) := by
         rw [integral_const_add_sum_mul_indicator μ c s a hS]
         simp only [measureReal_def, measure_toMeasurable]

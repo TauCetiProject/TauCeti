@@ -343,10 +343,17 @@ theorem tendstoInOuterDistribution_iff_le_liminf [HasOuterApproxClosed E] [Opens
         L Fᶜ ≤ liminf (fun i ↦ 1 - μ i (X i ⁻¹' F)) l := by
     have hle : limsup (fun i ↦ μ i (X i ⁻¹' F)) l ≤ 1 :=
       limsup_le_of_le (by isBoundedDefault) (.of_forall fun i ↦ prob_le_one)
-    rw [ENNReal.liminf_const_sub _ _ ENNReal.one_ne_top, prob_compl_eq_one_sub hF.measurableSet,
-      ENNReal.le_sub_iff_add_le_right (hle.trans_lt ENNReal.one_lt_top).ne hle,
-      add_comm, ← ENNReal.le_sub_iff_add_le_right (by finiteness) tsub_le_self,
-      ENNReal.sub_sub_cancel ENNReal.one_ne_top prob_le_one]
+    -- The closed-set condition: add `L Fᶜ` to both sides and use `L F + L Fᶜ = 1`.
+    have hclosed : limsup (fun i ↦ μ i (X i ⁻¹' F)) l ≤ L F ↔
+        limsup (fun i ↦ μ i (X i ⁻¹' F)) l + L Fᶜ ≤ 1 := by
+      rw [← prob_add_prob_compl (μ := L) hF.measurableSet,
+        ENNReal.add_le_add_iff_right (by finiteness)]
+    -- The open-set condition: `liminf (1 - μ i (X i ⁻¹' F)) = 1 - limsup μ i (X i ⁻¹' F)`.
+    have hopen : L Fᶜ ≤ liminf (fun i ↦ 1 - μ i (X i ⁻¹' F)) l ↔
+        limsup (fun i ↦ μ i (X i ⁻¹' F)) l + L Fᶜ ≤ 1 := by
+      rw [ENNReal.liminf_const_sub _ _ ENNReal.one_ne_top,
+        ENNReal.le_sub_iff_add_le_left (hle.trans_lt ENNReal.one_lt_top).ne hle]
+    exact hclosed.trans hopen.symm
   constructor
   · intro h G hG
     simpa using (key Gᶜ hG.isClosed_compl).1 (h _ hG.isClosed_compl)
