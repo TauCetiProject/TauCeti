@@ -20,29 +20,11 @@ fibres. For injective parameters there is also a Strassmann bound.
 
 public section
 
-namespace PowerSeries.IsRestricted
+open PowerSeries PowerSeries.IsRestricted
+
+namespace TauCeti.PowerSeries.IsRestricted
 
 variable {ι T : Type*} {c : ℝ}
-
-section
-
-variable {R A : Type*} [NormedCommRing R] [NormedCommRing A] [Algebra R A]
-  [IsBoundedSMul R A] [IsUltrametricDist R] [IsUltrametricDist A] [CompleteSpace A]
-
-/-- Evaluation on the closed disc commutes with polynomial substitution
-in restricted series, including evaluation in a complete extension. -/
-theorem evalAt_aeval {x : A} (hx : ‖x‖ ≤ c)
-    (F : ι → IsRestricted.subring (R := R) c) (p : MvPolynomial ι R) :
-    (MvPolynomial.aeval F p : PowerSeries R).evalAt x =
-      MvPolynomial.aeval (fun i ↦ (F i : PowerSeries R).evalAt x) p := by
-  have he : (evalAtHom R hx).comp (algebraMap R (IsRestricted.subring (R := R) c)) =
-      algebraMap R A := by
-    ext a
-    simp [evalAtHom_apply, evalAt_C]
-  rw [← evalAtHom_apply hx, MvPolynomial.map_aeval, he, MvPolynomial.aeval_eq_eval₂Hom]
-  simp only [evalAtHom_apply]
-
-end
 
 variable {K L : Type*} [NormedField K] [IsUltrametricDist K] [NormedField L]
   [NormedAlgebra K L] [CompleteSpace L]
@@ -82,4 +64,4 @@ theorem encard_setOf_aeval_eq_zero_le {s : ℕ} (hi : Function.Injective z)
   rw [evalAt_aeval (hz t)]
   exact ht
 
-end PowerSeries.IsRestricted
+end TauCeti.PowerSeries.IsRestricted

@@ -18,49 +18,16 @@ If a map into a projective variety has homogeneous coordinates given by
 restricted series in a single disc parameter with finite fibres, every
 closed set missing a point of the image has finite preimage. This also
 applies to closed subsets of smaller dimension in any continuous projection
-of the target. These are the finiteness assertions of §3.19 of the
-Mordell–Lawrence–Venkatesh roadmap.
+of the target.
 -/
 
 public section
 
 open Topology MvPolynomial
 
-namespace ProjectiveSpectrum
+namespace TauCeti.ProjectiveSpectrum
 
 attribute [local instance] MvPolynomial.gradedAlgebra
-
-section
-
-variable {R A ι X T : Type*} [CommRing R] [CommSemiring A] [Algebra R A]
-  [TopologicalSpace X] {Φ : T → X} {j : X → ProjectiveSpectrum (homogeneousSubmodule ι R)}
-
-/-- A point outside a closed set yields a single positive-degree form that
-separates it from that set, expressed in the given coordinates. -/
-theorem exists_form_of_coordinates
-    (hj : IsInducing j) (v : T → ι → A)
-    (hv : ∀ t (p : MvPolynomial ι R) (n : ℕ), p.IsHomogeneous n →
-      (p ∈ (j (Φ t)).asHomogeneousIdeal ↔ aeval (v t) p = 0))
-    {Z : Set X} (hZ : IsClosed Z)
-    {t : T} (ht : Φ t ∉ Z) :
-    ∃ (n : ℕ) (p : MvPolynomial ι R), 0 < n ∧ p.IsHomogeneous n ∧
-      aeval (v t) p ≠ 0 ∧
-      Φ ⁻¹' Z ⊆ {u | aeval (v u) p = 0} := by
-  obtain ⟨W, hW, rfl⟩ := hj.isClosed_iff.mp hZ
-  let U : TopologicalSpace.Opens (ProjectiveSpectrum (homogeneousSubmodule ι R)) :=
-    ⟨Wᶜ, hW.isOpen_compl⟩
-  have htU : {j (Φ t)} ⊆ (U : Set _) := Set.singleton_subset_iff.mpr ht
-  obtain ⟨n, hn, p, hp, hx, hu⟩ :=
-    exists_basicOpen_superset_le (Set.finite_singleton _) htU
-  refine ⟨n, p, hn, hp, ?_, ?_⟩
-  · exact (hv t p n hp).not.mp ((mem_basicOpen _ _ _).mp
-      (hx (Set.mem_singleton _)))
-  · intro u huZ
-    apply (hv u p n hp).mp
-    by_contra h
-    exact hu ((mem_basicOpen _ _ _).mpr h) huZ
-
-end
 
 variable {K L ι X T : Type*} [NormedField K] [IsUltrametricDist K] [NormedField L]
   [NormedAlgebra K L] [CompleteSpace L] [TopologicalSpace X]
@@ -79,7 +46,8 @@ theorem finite_preimage_of_restricted_coordinates {Z : Set X} (hZ : IsClosed Z)
   obtain ⟨_, ⟨t, rfl⟩, ht⟩ := Set.not_subset.mp hne
   obtain ⟨_, p, _, _, hp, hsub⟩ := exists_form_of_coordinates hj
     (fun t i ↦ (F i : PowerSeries K).evalAt (z t)) hF hZ ht
-  exact (PowerSeries.IsRestricted.finite_setOf_aeval_eq_zero F p hz hfin ⟨t, hp⟩).subset hsub
+  have hzeros := TauCeti.PowerSeries.IsRestricted.finite_setOf_aeval_eq_zero F p hz hfin ⟨t, hp⟩
+  exact hzeros.subset hsub
 
 /-- Every infinite subfamily of the parameter space gives the same
 Zariski closure of the image as the entire family. -/
@@ -107,4 +75,4 @@ theorem finite_preimage_of_restricted_coordinates_of_dim_lt
     exact h ⟨t, rfl⟩
   exact hd.not_ge (IsEmbedding.inclusion hc).isInducing.topologicalKrullDim_le
 
-end ProjectiveSpectrum
+end TauCeti.ProjectiveSpectrum

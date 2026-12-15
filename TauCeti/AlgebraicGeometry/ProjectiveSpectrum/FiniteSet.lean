@@ -6,6 +6,7 @@ Authors: Axel Delaval, Jie Xu, Shitan Xu
 module
 
 public import Mathlib.AlgebraicGeometry.ProjectiveSpectrum.Basic
+public import Mathlib.RingTheory.MvPolynomial.Homogeneous
 public import Mathlib.AlgebraicGeometry.Morphisms.Affine
 public import Mathlib.AlgebraicGeometry.Morphisms.Immersion
 import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.Basic
@@ -178,6 +179,42 @@ theorem exists_basicOpen_superset_le
       ((ProjectiveSpectrum.mem_vanishingIdeal _ _).mp haI x hxW)
 
 end ProjectiveSpectrum
+
+end
+
+section
+
+open Topology MvPolynomial ProjectiveSpectrum
+
+attribute [local instance] MvPolynomial.gradedAlgebra
+
+variable {R A ι X T : Type*} [CommRing R] [CommSemiring A] [Algebra R A]
+  [TopologicalSpace X] {Φ : T → X} {j : X → ProjectiveSpectrum (homogeneousSubmodule ι R)}
+
+/-- A point outside a closed set yields a single positive-degree form that
+separates it from that set, expressed in the given coordinates. -/
+theorem TauCeti.ProjectiveSpectrum.exists_form_of_coordinates
+    (hj : IsInducing j) (v : T → ι → A)
+    (hv : ∀ t (p : MvPolynomial ι R) (n : ℕ), p.IsHomogeneous n →
+      (p ∈ (j (Φ t)).asHomogeneousIdeal ↔ aeval (v t) p = 0))
+    {Z : Set X} (hZ : IsClosed Z)
+    {t : T} (ht : Φ t ∉ Z) :
+    ∃ (n : ℕ) (p : MvPolynomial ι R), 0 < n ∧ p.IsHomogeneous n ∧
+      aeval (v t) p ≠ 0 ∧
+      Φ ⁻¹' Z ⊆ {u | aeval (v u) p = 0} := by
+  obtain ⟨W, hW, rfl⟩ := hj.isClosed_iff.mp hZ
+  let U : TopologicalSpace.Opens (ProjectiveSpectrum (homogeneousSubmodule ι R)) :=
+    ⟨Wᶜ, hW.isOpen_compl⟩
+  have htU : {j (Φ t)} ⊆ (U : Set _) := Set.singleton_subset_iff.mpr ht
+  obtain ⟨n, hn, p, hp, hx, hu⟩ :=
+    exists_basicOpen_superset_le (Set.finite_singleton _) htU
+  refine ⟨n, p, hn, hp, ?_, ?_⟩
+  · exact (hv t p n hp).not.mp ((mem_basicOpen _ _ _).mp
+      (hx (Set.mem_singleton _)))
+  · intro u huZ
+    apply (hv u p n hp).mp
+    by_contra h
+    exact hu ((mem_basicOpen _ _ _).mpr h) huZ
 
 end
 
