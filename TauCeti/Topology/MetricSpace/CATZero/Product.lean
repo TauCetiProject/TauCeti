@@ -23,7 +23,8 @@ the product is the sum of those of the factors.
   the `L²` product.
 * `WithLp.prod_dist_eq_half_of_dist_eq_half`: a midpoint of the `L²` product is a
   midpoint in each coordinate.
-* `TauCeti.isCATZeroSpace_withLp_prod`: the `L²` product of two CAT(0) spaces is CAT(0).
+* `TauCeti.isCATZeroSpace_withLp_prod` and `TauCeti.instIsCATZeroSpaceWithLpProd`: the `L²`
+  product of two CAT(0) spaces is CAT(0).
 
 ## References
 
@@ -38,13 +39,13 @@ open WithLp
 
 section
 
-variable {X Y : Type*} [PseudoMetricSpace X] [PseudoMetricSpace Y]
-
 /-- In the `L²` product, `dist x y ^ 2 = dist x.fst y.fst ^ 2 + dist x.snd y.snd ^ 2`. -/
-theorem WithLp.prod_dist_sq_eq_of_L2 (x y : WithLp 2 (X × Y)) :
+theorem WithLp.prod_dist_sq_eq_of_L2 {X Y : Type*} [Dist X] [Dist Y] (x y : WithLp 2 (X × Y)) :
     dist x y ^ 2 = dist x.fst y.fst ^ 2 + dist x.snd y.snd ^ 2 := by
   rw [prod_dist_eq_add (by norm_num), ENNReal.toReal_ofNat, Real.rpow_two, Real.rpow_two,
     ← Real.sqrt_eq_rpow, Real.sq_sqrt (by positivity)]
+
+variable {X Y : Type*} [PseudoMetricSpace X] [PseudoMetricSpace Y]
 
 /-- A midpoint `m` of `x` and `y` in the `L²` product is a midpoint of the coordinates of `x` and
 `y` in each factor. -/
@@ -104,8 +105,8 @@ instance instIsGeodesicSpaceWithLpProd [IsGeodesicSpace X] [IsGeodesicSpace Y] :
     exact ⟨_, h₁.withLp_prod h₂⟩
 
 /-- The `L²` product of two CAT(0) spaces is CAT(0). -/
-theorem isCATZeroSpace_withLp_prod {X Y : Type*} [PseudoMetricSpace X] [PseudoMetricSpace Y]
-    [IsCATZeroSpace X] [IsCATZeroSpace Y] : IsCATZeroSpace (WithLp 2 (X × Y)) where
+theorem isCATZeroSpace_withLp_prod [IsCATZeroSpace X] [IsCATZeroSpace Y] :
+    IsCATZeroSpace (WithLp 2 (X × Y)) where
   toIsGeodesicSpace := inferInstance
   dist_sq_le_of_dist_eq_half {x y m} hx hy z := by
     obtain ⟨⟨hx₁, hy₁⟩, ⟨hx₂, hy₂⟩⟩ := WithLp.prod_dist_eq_half_of_dist_eq_half hx hy
@@ -113,6 +114,11 @@ theorem isCATZeroSpace_withLp_prod {X Y : Type*} [PseudoMetricSpace X] [PseudoMe
     have c₂ := IsCATZeroSpace.dist_sq_le_of_dist_eq_half hx₂ hy₂ z.snd
     simp only [WithLp.prod_dist_sq_eq_of_L2]
     linarith
+
+/-- The `L²` product of two CAT(0) spaces is CAT(0). -/
+instance instIsCATZeroSpaceWithLpProd [IsCATZeroSpace X] [IsCATZeroSpace Y] :
+    IsCATZeroSpace (WithLp 2 (X × Y)) :=
+  isCATZeroSpace_withLp_prod
 
 /-- The plane `ℝ × ℝ` with the `L²` product distance is CAT(0). -/
 example : IsCATZeroSpace (WithLp 2 (ℝ × ℝ)) :=
