@@ -27,7 +27,7 @@ The second moment is controlled by the real part of the characteristic function:
 (`TauCeti.lintegral_ofReal_sq_le_liminf_charFun`). Hence `μ` has a second moment exactly when
 `μ(ℝ) - Re (charFun μ t) = O(t²)` as `t → 0` (`TauCeti.memLp_two_iff_isBigO_sub_re_charFun`). If
 `charFun μ` is `C²` at `0`, this holds: the real part of `charFun μ` is maximal at `0`, so its
-first derivative vanishes there.
+first derivative vanishes there, and Taylor's theorem gives the bound.
 
 For higher orders, if `μ` has a moment of order `2k`, the finite measure `x ^ (2k) • μ` has the
 characteristic function `(-1) ^ k (charFun μ)^(2k)` (`MeasureTheory.iteratedDeriv_charFun`), which
@@ -87,43 +87,11 @@ theorem lintegral_ofReal_sq_le_liminf_charFun :
         fun_prop (disch := exact Real.continuous_sinc.measurable)
     _ = _ := liminf_congr hF
 
-/-- A finite measure `μ` on `ℝ` has a second moment if and only if
+omit [IsFiniteMeasure μ] in
+/-- If the characteristic function of a measure `μ` on `ℝ` is `C²` at `0`, then
 `μ(ℝ) - Re (charFun μ t) = O(t²)` as `t → 0`. -/
-theorem memLp_two_iff_isBigO_sub_re_charFun :
-    MemLp id 2 μ ↔ (fun t ↦ μ.real univ - (charFun μ t).re) =O[𝓝 0] fun t ↦ t ^ 2 := by
-  constructor
-  · intro h
-    have hint : Integrable (fun x ↦ x ^ 2) μ :=
-      (memLp_two_iff_integrable_sq aestronglyMeasurable_id).1 h
-    refine IsBigO.of_bound ((∫ x, x ^ 2 ∂μ) / 2) (Eventually.of_forall fun t ↦ ?_)
-    -- `0 ≤ μ(ℝ) - Re (charFun μ t) = ∫ (1 - cos (t x)) dμ ≤ ∫ (t x)² / 2 dμ`.
-    have h1 : μ.real univ - (charFun μ t).re = ∫ x, (1 - Real.cos (t * x)) ∂μ := by
-      rw [integral_sub (integrable_const _) (integrable_cos_mul t), integral_const, smul_eq_mul,
-        mul_one, integral_cos_mul_eq_re_charFun]
-    have h0 : 0 ≤ ∫ x, (1 - Real.cos (t * x)) ∂μ :=
-      integral_nonneg fun x ↦ sub_nonneg.2 (Real.cos_le_one _)
-    have h2 : ∫ x, (1 - Real.cos (t * x)) ∂μ ≤ ∫ x, t ^ 2 / 2 * x ^ 2 ∂μ :=
-      integral_mono (integrable_one_sub_cos_mul t) (hint.const_mul _) fun x ↦ by
-        nlinarith [Real.one_sub_sq_div_two_le_cos (x := t * x)]
-    rw [Real.norm_eq_abs, Real.norm_eq_abs, h1, abs_of_nonneg h0, abs_of_nonneg (sq_nonneg t)]
-    calc _ ≤ _ := h2
-      _ = _ := by rw [integral_const_mul]; ring
-  · intro h
-    obtain ⟨c, hc⟩ := h.bound
-    have hle : ∫⁻ x, ENNReal.ofReal (x ^ 2) ∂μ ≤ ENNReal.ofReal (2 * c) := by
-      refine lintegral_ofReal_sq_le_liminf_charFun.trans (liminf_le_of_frequently_le' ?_)
-      refine Eventually.frequently ?_
-      filter_upwards [eventually_nhdsWithin_of_eventually_nhds hc, self_mem_nhdsWithin]
-        with t ht (ht0 : t ≠ 0)
-      rw [Real.norm_eq_abs, Real.norm_eq_abs, abs_of_nonneg (sq_nonneg t)] at ht
-      refine ENNReal.ofReal_le_ofReal ((div_le_iff₀ (by positivity)).2 ?_)
-      nlinarith [le_abs_self (μ.real univ - (charFun μ t).re)]
-    exact aemeasurable_id.memLp_two_iff_lintegral_ofReal_sq_ne_top.2
-      (hle.trans_lt ENNReal.ofReal_lt_top).ne
-
-/-- A finite measure on `ℝ` whose characteristic function is `C²` at `0` has a second moment. -/
-private theorem _root_.ContDiffAt.memLp_two_charFun (h : ContDiffAt ℝ 2 (charFun μ) 0) :
-    MemLp id 2 μ := by
+private theorem _root_.ContDiffAt.isBigO_sub_re_charFun (h : ContDiffAt ℝ 2 (charFun μ) 0) :
+    (fun t ↦ μ.real univ - (charFun μ t).re) =O[𝓝 0] fun t ↦ t ^ 2 := by
   let g : ℝ → ℝ := fun t ↦ (charFun μ t).re
   have hg : ContDiffAt ℝ 2 g 0 := reCLM.contDiff.contDiffAt.comp 0 h
   have hg0 : g 0 = μ.real univ := by simp [g, charFun_zero]
@@ -136,8 +104,26 @@ private theorem _root_.ContDiffAt.memLp_two_charFun (h : ContDiffAt ℝ 2 (charF
     Finset.sum_singleton, Nat.factorial_zero, Nat.cast_one, inv_one, iteratedFDeriv_zero_apply,
     one_mul, Nat.factorial_one, iteratedFDeriv_one_apply, hmax.fderiv_eq_zero, zero_apply,
     mul_zero, add_zero, Real.norm_eq_abs, sq_abs] at hO
-  refine memLp_two_iff_isBigO_sub_re_charFun.2 (hO.neg_left.congr_left fun t ↦ ?_)
+  refine hO.neg_left.congr_left fun t ↦ ?_
   rw [hg0, neg_sub]
+
+/-- A finite measure `μ` on `ℝ` has a second moment if and only if
+`μ(ℝ) - Re (charFun μ t) = O(t²)` as `t → 0`. -/
+theorem memLp_two_iff_isBigO_sub_re_charFun :
+    MemLp id 2 μ ↔ (fun t ↦ μ.real univ - (charFun μ t).re) =O[𝓝 0] fun t ↦ t ^ 2 := by
+  refine ⟨fun h ↦ (contDiff_charFun (n := 2) (by simpa using h)).contDiffAt.isBigO_sub_re_charFun,
+    fun h ↦ ?_⟩
+  obtain ⟨c, hc⟩ := h.bound
+  have hle : ∫⁻ x, ENNReal.ofReal (x ^ 2) ∂μ ≤ ENNReal.ofReal (2 * c) := by
+    refine lintegral_ofReal_sq_le_liminf_charFun.trans (liminf_le_of_frequently_le' ?_)
+    refine Eventually.frequently ?_
+    filter_upwards [eventually_nhdsWithin_of_eventually_nhds hc, self_mem_nhdsWithin]
+      with t ht (ht0 : t ≠ 0)
+    rw [Real.norm_eq_abs, Real.norm_eq_abs, abs_of_nonneg (sq_nonneg t)] at ht
+    refine ENNReal.ofReal_le_ofReal ((div_le_iff₀ (by positivity)).2 ?_)
+    nlinarith [le_abs_self (μ.real univ - (charFun μ t).re)]
+  exact aemeasurable_id.memLp_two_iff_lintegral_ofReal_sq_ne_top.2
+    (hle.trans_lt ENNReal.ofReal_lt_top).ne
 
 /-- **Even moments from the smoothness of the characteristic function.** If the characteristic
 function of a finite measure `μ` on `ℝ` is `C^(2k)` at `0`, then `μ` has a moment of order
@@ -164,9 +150,10 @@ theorem _root_.ContDiffAt.memLp_charFun {k : ℕ} (h : ContDiffAt ℝ (2 * k : �
       rw [iteratedDeriv_eq_equiv_comp]
       exact (LinearIsometryEquiv.contDiff _).contDiffAt.comp 0
         (h.iteratedFDeriv_right (by exact_mod_cast (by omega)))
-    have hν2 : MemLp id 2 ν := ContDiffAt.memLp_two_charFun <| by
-      rw [funext hν]
-      exact contDiffAt_const.mul hD
+    have hν2 : MemLp id 2 ν := memLp_two_iff_isBigO_sub_re_charFun.2 <|
+      ContDiffAt.isBigO_sub_re_charFun <| by
+        rw [funext hν]
+        exact contDiffAt_const.mul hD
     -- The second moment of `ν` is the moment of order `2k + 2` of `μ`.
     have hpow : Integrable (fun x : ℝ ↦ x ^ (2 * (k + 1))) μ := by
       simpa [smul_eq_mul, ← pow_add, mul_add] using
