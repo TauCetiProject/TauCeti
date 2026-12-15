@@ -1,0 +1,234 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.GroupTheory.Coxeter.KazhdanLusztig.Reciprocity
+public import TauCeti.GroupTheory.Coxeter.Hecke.Bar
+public import Mathlib.Combinatorics.Enumerative.IncidenceAlgebra
+import TauCeti.Algebra.Polynomial.Laurent.Polynomial
+
+/-!
+# The inversion formula for R-polynomials
+
+Over `ℤ[v, v⁻¹]` with `c = v - v⁻¹`, the inversion `v ↦ v⁻¹` sends `c` to `-c`, so it defines
+the bar involution `CoxeterMatrix.HeckeAlgebra.bar` of the Hecke algebra. It sends `T_w` to
+`T_(w⁻¹)⁻¹`, whose coordinates are the R-polynomials (`CoxeterSystem.basisTw_repr_bar_Tw`):
+
+`bar (T_w) = Σ_u (-1) ^ (ℓ(u) + ℓ(w)) v ^ (ℓ(u) - ℓ(w)) R(u, w)(v ^ 2) T_u`.
+
+Applying the bar map twice gives back `T_w`. Comparing coordinates, and using the reciprocal
+symmetry `q ^ d R(1/q) = (-1) ^ d R(q)` to remove the inverted powers of `v`, gives the inversion
+formula `Σ_(u ≤ a ≤ v) (-1) ^ (ℓ(a) - ℓ(u)) R(u, a) R(a, v) = δ(u, v)`
+(`CoxeterSystem.sum_rPolynomial_mul_rPolynomial`).
+
+At `q = 0` every R-polynomial on a Bruhat interval has constant coefficient
+`(-1) ^ (ℓ(v) - ℓ(u))`, so the inversion formula becomes the Eulerian identity
+`Σ_(u ≤ a ≤ v) (-1) ^ ℓ(a) = 0` for `u ≠ v` (`CoxeterSystem.sum_neg_one_pow_length_eq_zero`).
+The recursion defining the Möbius function of a locally finite order then shows that the Möbius
+function of Bruhat order is `μ(u, v) = (-1) ^ (ℓ(v) - ℓ(u))` (`CoxeterSystem.mu_eq_neg_one_pow`).
+
+## Main results
+
+* `CoxeterSystem.basisTw_repr_bar_Tw`: the coordinates of `bar (T_w)` are R-polynomials.
+* `CoxeterSystem.sum_rPolynomial_mul_rPolynomial`: the inversion formula for R-polynomials.
+* `CoxeterSystem.sum_neg_one_pow_length_eq_zero`: nontrivial Bruhat intervals are Eulerian.
+* `CoxeterSystem.mu_eq_neg_one_pow`: the Möbius function of Bruhat order.
+
+## References
+
+* A. Björner and F. Brenti, *Combinatorics of Coxeter Groups*, Springer GTM 231 (2005), §5.1
+  for the R-polynomials and their inversion formula, and Corollaries 2.7.10 (with `J = ∅`) and
+  2.7.11 for the Eulerian property and the Möbius function of Bruhat order.
+* D. Kazhdan and G. Lusztig, *Representations of Coxeter groups and Hecke algebras*,
+  Invent. Math. 53 (1979), 165–184, §2, for the derivation from the bar involution.
+-/
+
+public section
+
+open Polynomial
+
+namespace LaurentPolynomial
+
+/-- The inversion `T n ↦ T (-n)` negates the normalized Hecke parameter `v - v⁻¹`. -/
+theorem invert_T_one_sub_T_neg_one {R : Type*} [CommRing R] :
+    (invert (R := R) : R[T;T⁻¹] →+* R[T;T⁻¹]) (T 1 - T (-1)) = -(T 1 - T (-1)) := by
+  simp
+
+end LaurentPolynomial
+
+namespace CoxeterSystem
+
+open CoxeterMatrix.HeckeAlgebra LaurentPolynomial
+
+variable {B W : Type*} [Group W] {M : CoxeterMatrix B} {cs : CoxeterSystem M W}
+
+/-- **The bar involution in R-polynomials.** Over `ℤ[v, v⁻¹]` with parameter `v - v⁻¹`, the
+coefficient of `T_u` in `bar (T_w)` is `(-1) ^ (ℓ(u) + ℓ(w)) v ^ (ℓ(u) - ℓ(w)) R(u, w)(v ^ 2)`. -/
+theorem basisTw_repr_bar_Tw (u w : W) :
+    (basisTw (T 1 - T (-1)) cs).repr
+        (bar (invert (R := ℤ) : ℤ[T;T⁻¹] →+* ℤ[T;T⁻¹]) invert_T_one_sub_T_neg_one
+          (Tw (T 1 - T (-1)) cs w)) u =
+      (-1) ^ (cs.length u + cs.length w) * T ((cs.length u : ℤ) - cs.length w) *
+        toLaurent (expand ℤ 2 (rPolynomial cs u w)) := by
+  rw [bar_Tw, basisTw_repr_inverse_Tw_inv]
+
+variable (cs) in
+/-- The coefficient of `T_x` in `bar (T_y)`, namely
+`(-1) ^ (ℓ(x) + ℓ(y)) v ^ (ℓ(x) - ℓ(y)) R(x, y)(v ^ 2)`. -/
+private noncomputable def barCoeff (x y : W) : ℤ[T;T⁻¹] :=
+  (-1) ^ (cs.length x + cs.length y) * T ((cs.length x : ℤ) - cs.length y) *
+    toLaurent (expand ℤ 2 (rPolynomial cs x y))
+
+private theorem basisTw_repr_bar_Tw_eq_barCoeff (x y : W) :
+    (basisTw (T 1 - T (-1)) cs).repr
+        (bar (invert (R := ℤ) : ℤ[T;T⁻¹] →+* ℤ[T;T⁻¹]) invert_T_one_sub_T_neg_one
+          (Tw (T 1 - T (-1)) cs y)) x = barCoeff cs x y :=
+  basisTw_repr_bar_Tw x y
+
+private theorem barCoeff_eq_zero {x y : W} (h : ¬cs.BruhatLE x y) : barCoeff cs x y = 0 := by
+  simp [barCoeff, rPolynomial_eq_zero_iff.mpr h]
+
+/-- Inverting `v` in the coordinate of `T_a` in `bar (T_v)` removes its sign and inverts its power
+of `v`, by reciprocal symmetry of the R-polynomial. -/
+private theorem invert_barCoeff {a v : W} (h : cs.BruhatLE a v) :
+    invert (barCoeff cs a v) =
+      T ((cs.length a : ℤ) - cs.length v) * toLaurent (expand ℤ 2 (rPolynomial cs a v)) := by
+  have hdeg : (rPolynomial cs a v).natDegree ≤ cs.length v - cs.length a :=
+    ((rConditions_rPolynomial cs).natDegree h).le
+  rw [barCoeff, map_mul, map_mul, invert_toLaurent_expand hdeg 2, reflect_rPolynomial]
+  obtain ⟨d, hd⟩ := Nat.exists_eq_add_of_le h.length_le
+  rw [hd, Nat.add_sub_cancel_left]
+  generalize cs.length a = k
+  have hsign : (-1 : ℤ[T;T⁻¹]) ^ (k + (k + d)) * (-1) ^ d = 1 := by
+    rw [← pow_add, Even.neg_one_pow ⟨k + d, by ring⟩]
+  have hT : T (-((k : ℤ) - (k + d : ℕ))) * T (-2) ^ d = (T ((k : ℤ) - (k + d : ℕ)) :
+      ℤ[T;T⁻¹]) := by
+    rw [T_pow, ← T_add]; congr 1; push_cast; ring
+  simp only [map_pow, map_neg, map_one, invert_T, map_mul, Nat.cast_ofNat]
+  calc _ = ((-1) ^ (k + (k + d)) * (-1) ^ d) * (T (-((k : ℤ) - (k + d : ℕ))) * T (-2) ^ d) *
+        toLaurent (expand ℤ 2 (rPolynomial cs a v)) := by ring
+    _ = _ := by rw [hsign, hT, one_mul]
+
+/-- The coordinates of a bar image are obtained from those of its argument by the semilinearity of
+the bar map. -/
+private theorem basisTw_repr_bar (x : M.HeckeAlgebra (T 1 - T (-1) : ℤ[T;T⁻¹])) (u : W) :
+    (basisTw (T 1 - T (-1)) cs).repr
+        (bar (invert (R := ℤ) : ℤ[T;T⁻¹] →+* ℤ[T;T⁻¹]) invert_T_one_sub_T_neg_one x) u =
+      ((basisTw (T 1 - T (-1)) cs).repr x).sum fun a r ↦ invert r * barCoeff cs u a := by
+  conv_lhs => rw [← (basisTw (T 1 - T (-1)) cs).linearCombination_repr x]
+  rw [Finsupp.linearCombination_apply, map_finsuppSum, map_finsuppSum, Finsupp.sum_apply]
+  simp [Finsupp.sum, coe_basisTw, basisTw_repr_bar_Tw_eq_barCoeff]
+
+/-- The coordinate of `T_u` in `bar (bar (T_v)) = T_v`, as a sum over the Bruhat interval. -/
+private theorem sum_invert_barCoeff_mul [DecidableEq W] (u v : W) :
+    ∑ a ∈ (cs.interval_finite u v).toFinset, invert (barCoeff cs a v) * barCoeff cs u a =
+      if v = u then 1 else 0 := by
+  have h := basisTw_repr_bar (cs := cs) (bar (invert (R := ℤ) : ℤ[T;T⁻¹] →+* ℤ[T;T⁻¹])
+    invert_T_one_sub_T_neg_one (Tw (T 1 - T (-1)) cs v)) u
+  rw [bar_bar _ involutive_invert, ← coe_basisTw, Module.Basis.repr_self, Finsupp.single_apply,
+    coe_basisTw, Finsupp.sum] at h
+  simp only [basisTw_repr_bar_Tw_eq_barCoeff] at h
+  rw [h]
+  -- Both sums agree with the sum over the union of the interval and the support.
+  refine (Finset.sum_subset Finset.subset_union_left fun a _ ha ↦ ?_).trans
+    (Finset.sum_subset Finset.subset_union_right fun a _ ha ↦ ?_).symm
+  · rw [Set.Finite.mem_toFinset, Set.mem_ofPred_eq, not_and_or] at ha
+    rcases ha with ha | ha <;> simp [barCoeff_eq_zero ha]
+  · rw [Finsupp.notMem_support_iff, basisTw_repr_bar_Tw_eq_barCoeff] at ha
+    simp [ha]
+
+variable [DecidableEq W] in
+/-- **The inversion formula for R-polynomials**:
+`Σ_(u ≤ a ≤ v) (-1) ^ (ℓ(a) - ℓ(u)) R(u, a) R(a, v) = δ(u, v)`. It is the coefficient form of the
+involutivity of the bar map of the Hecke algebra. -/
+theorem sum_rPolynomial_mul_rPolynomial (u v : W) :
+    ∑ a ∈ (cs.interval_finite u v).toFinset,
+        (-1 : ℤ[X]) ^ (cs.length a - cs.length u) * rPolynomial cs u a * rPolynomial cs a v =
+      if u = v then 1 else 0 := by
+  have h := sum_invert_barCoeff_mul (cs := cs) u v
+  -- On the interval, each term is `v ^ (ℓ(u) - ℓ(v))` times a term of the inversion formula.
+  have hterm : ∀ a ∈ (cs.interval_finite u v).toFinset,
+      invert (barCoeff cs a v) * barCoeff cs u a = T ((cs.length u : ℤ) - cs.length v) *
+        toLaurent (expand ℤ 2 ((-1 : ℤ[X]) ^ (cs.length a - cs.length u) * rPolynomial cs u a *
+          rPolynomial cs a v)) := fun a ha ↦ by
+    rw [Set.Finite.mem_toFinset, Set.mem_ofPred_eq] at ha
+    obtain ⟨e, he⟩ := Nat.exists_eq_add_of_le ha.1.length_le
+    rw [invert_barCoeff ha.2, barCoeff, he, Nat.add_sub_cancel_left]
+    have hsign : (-1 : ℤ[T;T⁻¹]) ^ (cs.length u + (cs.length u + e)) = (-1) ^ e := by
+      rw [← add_assoc, pow_add, Even.neg_one_pow ⟨cs.length u, rfl⟩, one_mul]
+    have hT : T (((cs.length u + e : ℕ) : ℤ) - cs.length v) *
+        T ((cs.length u : ℤ) - (cs.length u + e : ℕ)) =
+          (T ((cs.length u : ℤ) - cs.length v) : ℤ[T;T⁻¹]) := by
+      rw [← T_add]; congr 1; push_cast; ring
+    simp only [hsign, map_mul, map_pow, map_neg, map_one, ← hT]
+    ring
+  rw [Finset.sum_congr rfl hterm, ← Finset.mul_sum, ← map_sum, ← map_sum] at h
+  -- Cancel the power of `v` and the substitution `q ↦ v ^ 2`.
+  apply (toLaurent_injective.comp (expand_injective two_pos))
+  by_cases huv : u = v
+  · subst huv
+    simpa using h
+  · simp only [Ne.symm huv, ↓reduceIte, mul_eq_zero] at h
+    simpa [huv] using h.resolve_left (LaurentPolynomial.isUnit_T _).ne_zero
+
+/-- **Bruhat intervals are Eulerian**: on a Bruhat interval with distinct endpoints there are as
+many elements of even length as of odd length. -/
+theorem sum_neg_one_pow_length_eq_zero {u v : W} (huv : u ≠ v) :
+    ∑ a ∈ (cs.interval_finite u v).toFinset, (-1 : ℤ) ^ cs.length a = 0 := by
+  classical
+  have h := congrArg (eval 0) (sum_rPolynomial_mul_rPolynomial (cs := cs) u v)
+  simp only [huv, ↓reduceIte, eval_finsetSum, eval_mul, eval_pow, eval_neg, eval_one,
+    eval_zero, ← coeff_zero_eq_eval_zero] at h
+  have hsq (n : ℕ) : ((-1 : ℤ) ^ n) ^ 2 = 1 := by rw [← pow_mul, Even.neg_one_pow ⟨n, by ring⟩]
+  have hterm : ∀ a ∈ (cs.interval_finite u v).toFinset,
+      (-1 : ℤ) ^ (cs.length a - cs.length u) * (rPolynomial cs u a).coeff 0 *
+          (rPolynomial cs a v).coeff 0 = (-1) ^ cs.length v * (-1) ^ cs.length a := by
+    intro a ha
+    rw [Set.Finite.mem_toFinset, Set.mem_ofPred_eq] at ha
+    rw [(rConditions_rPolynomial cs).coeff_zero ha.1, (rConditions_rPolynomial cs).coeff_zero ha.2]
+    obtain ⟨e, he⟩ := Nat.exists_eq_add_of_le ha.1.length_le
+    obtain ⟨f, hf⟩ := Nat.exists_eq_add_of_le ha.2.length_le
+    rw [hf, he, Nat.add_sub_cancel_left, Nat.add_sub_cancel_left]
+    linear_combination (-1 : ℤ) ^ f * hsq e - (-1 : ℤ) ^ f * hsq (cs.length u + e)
+  rw [Finset.sum_congr rfl hterm, ← Finset.mul_sum] at h
+  exact (mul_eq_zero.mp h).resolve_left (pow_ne_zero _ (by norm_num))
+
+variable [DecidableEq W] in
+/-- **The Möbius function of Bruhat order**: `μ(u, v) = (-1) ^ (ℓ(v) - ℓ(u))` for `u ≤ v`. -/
+theorem mu_eq_neg_one_pow {u v : W} (huv : cs.BruhatLE u v) :
+    letI := cs.bruhatPartialOrder
+    letI := cs.bruhatLocallyFiniteOrder
+    IncidenceAlgebra.mu ℤ u v = (-1) ^ (cs.length v - cs.length u) := by
+  let _ := cs.bruhatPartialOrder
+  let _ := cs.bruhatLocallyFiniteOrder
+  have hle (x y : W) : x ≤ y ↔ cs.BruhatLE x y :=
+    Iff.of_eq (congrFun (congrFun cs.bruhatPartialOrder_le x) y)
+  have hIcc (x y : W) : Finset.Icc x y = (cs.interval_finite x y).toFinset := by
+    ext a
+    simp only [Finset.mem_Icc, Set.Finite.mem_toFinset, Set.mem_ofPred_eq, hle]
+  induction h : cs.length v using Nat.strong_induction_on generalizing v with
+  | _ n ih =>
+    subst h
+    rw [IncidenceAlgebra.mu_apply]
+    split_ifs with huv'
+    · simp [huv']
+    · have hmu : ∀ x ∈ Finset.Ico u v, IncidenceAlgebra.mu ℤ u x =
+          (-1) ^ cs.length u * (-1) ^ cs.length x := fun x hx ↦ by
+        obtain ⟨hux, hxv⟩ := Finset.mem_Ico.mp hx
+        rw [hle] at hux
+        rw [ih _ (((hle x v).mp (le_of_lt hxv)).length_lt_of_ne (ne_of_lt hxv)) hux rfl]
+        obtain ⟨e, he⟩ := Nat.exists_eq_add_of_le hux.length_le
+        rw [he, Nat.add_sub_cancel_left, pow_add, ← mul_assoc, ← pow_add,
+          Even.neg_one_pow ⟨_, rfl⟩, one_mul]
+      have heuler := sum_neg_one_pow_length_eq_zero (cs := cs) huv'
+      rw [← hIcc, ← Finset.insert_right_Ico ((hle u v).mpr huv),
+        Finset.sum_insert Finset.right_notMem_Ico, add_eq_zero_iff_eq_neg'] at heuler
+      rw [Finset.sum_congr rfl hmu, ← Finset.mul_sum, heuler]
+      obtain ⟨e, he⟩ := Nat.exists_eq_add_of_le huv.length_le
+      rw [he, Nat.add_sub_cancel_left, pow_add, mul_neg, neg_neg, ← mul_assoc, ← pow_add,
+        Even.neg_one_pow ⟨_, rfl⟩, one_mul]
+
+end CoxeterSystem

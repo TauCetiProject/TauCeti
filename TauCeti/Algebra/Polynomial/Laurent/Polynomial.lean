@@ -5,7 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Polynomial.Expand
 public import Mathlib.Algebra.Polynomial.Inductions
+public import Mathlib.Algebra.Polynomial.Reverse
 public import Mathlib.Algebra.Polynomial.Laurent
 public import Mathlib.Algebra.Algebra.Subalgebra.Basic
 public import Mathlib.Algebra.Module.Submodule.Range
@@ -39,6 +41,8 @@ of `T⁻¹`.
   `Polynomial.toLaurent`.
 * `LaurentPolynomial.smul_eq_toLaurent_mul`: polynomials act on Laurent polynomials by
   multiplication.
+* `LaurentPolynomial.invert_toLaurent_expand`: inverting the variable in `p(T ^ k)` gives
+  `T ^ (-k N)` times the reflection of `p` at `T ^ k`.
 * `LaurentPolynomial.toLaurent_comp_mapRingHom`: the inclusion of polynomials commutes with maps
   of coefficient rings.
 * `Polynomial.toLaurent_mul_T_neg_one`: `p T⁻¹ = divX p + p(0) T⁻¹`.
@@ -118,6 +122,24 @@ theorem algebraLinearMap_toAddMonoidHom :
     (Algebra.linearMap R[X] R[T;T⁻¹]).toAddMonoidHom =
       (toLaurent : R[X] →+* R[T;T⁻¹]).toAddMonoidHom :=
   AddMonoidHom.ext algebraMap_eq_toLaurent
+
+/-- Inverting the variable in `p(T ^ k)` gives the reflection `T ^ N p(T ^ (-1))` at `T ^ k`,
+times `T ^ (-k N)`, for `N` at least the degree of `p`. This is the substitution form of
+`LaurentPolynomial.toLaurent_reverse`. -/
+theorem invert_toLaurent_expand {p : R[X]} {N : ℕ} (hp : p.natDegree ≤ N) (k : ℕ) :
+    invert (toLaurent (expand R k p)) = toLaurent (expand R k (reflect N p)) * T (-k) ^ N := by
+  -- Both sides are evaluations of polynomials, at `T k` and at `T (-k)`.
+  have h₁ (q : R[X]) : toLaurent (expand R k q) = q.eval₂ C (T k) := by
+    have h : (toLaurent : R[X] →+* R[T;T⁻¹]).comp (expand R k : R[X] →+* R[X]) =
+        eval₂RingHom C (T k) :=
+      ringHom_ext (fun a ↦ by simp) (by simp)
+    exact DFunLike.congr_fun h q
+  have h₂ : invert (toLaurent (expand R k p)) = p.eval₂ C (T (-k)) := by
+    have h : ((invert (R := R) : R[T;T⁻¹] →+* R[T;T⁻¹]).comp (toLaurent : R[X] →+* R[T;T⁻¹])).comp
+        (expand R k : R[X] →+* R[X]) = eval₂RingHom C (T (-k)) :=
+      ringHom_ext (fun a ↦ by simp) (by simp)
+    exact DFunLike.congr_fun h p
+  rw [h₂, h₁, ← eval₂_reflect_mul_pow _ _ N p hp, invOf_T, neg_neg]
 
 end CommSemiring
 
