@@ -172,12 +172,12 @@ theorem indepNum_le_shannonCapacity_le_lovaszTheta [Fintype V] :
 
 /-- The Shannon capacity of the edgeless graph on `n` vertices is `n`. -/
 @[simp]
-theorem shannonCapacity_bot [Finite V] : (⊥ : SimpleGraph V).shannonCapacity = Nat.card V := by
-  have := Fintype.ofFinite V
-  have h := (⊥ : SimpleGraph V).indepNum_le_shannonCapacity_le_lovaszTheta
-  rw [lovaszTheta_bot, ← cliqueNum_compl, compl_bot, cliqueNum_top,
-    ← Nat.card_eq_fintype_card] at h
-  exact h.2.antisymm h.1
+theorem shannonCapacity_bot : (⊥ : SimpleGraph V).shannonCapacity = Nat.card V := by
+  rw [shannonCapacity_def]
+  refine (iSup_congr fun k => ?_).trans ciSup_const
+  rw [strongPow_bot, ← cliqueNum_compl, compl_bot, cliqueNum_top, Nat.card_fun, Nat.card_fin,
+    Nat.cast_pow, one_div, ← Nat.cast_add_one,
+    Real.pow_rpow_inv_natCast (Nat.cast_nonneg _) k.succ_ne_zero]
 
 /-- The Shannon capacity of the complete graph on a nonempty finite vertex type is `1`. -/
 @[simp]
