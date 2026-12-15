@@ -12,7 +12,8 @@ public import TauCeti.Analysis.SierpinskiGasket.Basic
 # Separation of cells of the Sierpiński gasket
 
 Write `T` for the solid triangle `convexHull ℝ (range corner)`. Two distinct level-`m` copies
-of `T` meet in at most one point. If points of the two copies are closer than the altitude
+of `T` meet in at most one point, a corner of both (`exists_common_corner_of_mem_inter`).
+If points of the two copies are closer than the altitude
 `(√3 / 2) (1 / 2)^m`, the copies share a corner (`exists_common_corner_of_dist_lt`). This
 allows one to compare values of a function at nearby points by its oscillation within cells,
 passing through the shared corner.
@@ -32,27 +33,24 @@ open scoped InnerProductSpace
 
 namespace TauCeti.SierpinskiGasket
 
+/-- Each map of the Sierpiński system sends the solid triangle into itself. -/
+theorem mapsTo_sierpinskiIFS_convexHull (i : Fin 3) :
+    MapsTo (sierpinskiIFS i) (convexHull ℝ (range corner)) (convexHull ℝ (range corner)) := by
+  intro x hx
+  rw [sierpinskiIFS_apply, cellMap_apply]
+  exact (convex_convexHull ℝ _).midpoint_mem (subset_convexHull ℝ _ (mem_range_self i)) hx
+
 /-- The solid triangle is invariant under every word of the Sierpiński system. -/
 theorem mapsTo_wordMap_convexHull (w : List (Fin 3)) :
     MapsTo (sierpinskiIFS.wordMap w) (convexHull ℝ (range corner))
-      (convexHull ℝ (range corner)) := by
-  induction w with
-  | nil =>
-    rw [IFS.wordMap_nil]
-    exact mapsTo_id _
-  | cons i w ih =>
-    intro x hx
-    simp only [IFS.wordMap_cons, Function.comp_apply, sierpinskiIFS_apply, cellMap_apply]
-    exact (convex_convexHull ℝ _).midpoint_mem
-      (subset_convexHull ℝ _ (mem_range_self i)) (ih hx)
+      (convexHull ℝ (range corner)) :=
+  sierpinskiIFS.mapsTo_wordMap mapsTo_sierpinskiIFS_convexHull w
 
 /-- Every attractor lies in the solid triangle spanned by the three corners. -/
 theorem subset_convexHull_of_isAttractor {K : Set Plane} (hK : sierpinskiIFS.IsAttractor K) :
-    K ⊆ convexHull ℝ (range corner) := by
-  rw [← hK.closure_range_wordMap (corner_mem_of_isAttractor hK 0)]
-  refine closure_minimal (range_subset_iff.2 fun w ↦ ?_)
-    ((finite_range corner).isClosed_convexHull ℝ)
-  exact mapsTo_wordMap_convexHull w (subset_convexHull ℝ _ (mem_range_self 0))
+    K ⊆ convexHull ℝ (range corner) :=
+  hK.subset_of_isClosed ((finite_range corner).isClosed_convexHull ℝ)
+    ((range_nonempty corner).mono (subset_convexHull ℝ _)) mapsTo_sierpinskiIFS_convexHull
 
 /-! ### Projection onto the altitudes -/
 
@@ -130,14 +128,6 @@ private theorem eq_replicate_of_depth_lt {i : Fin 3} {w : List (Fin 3)} {x : Pla
       have hpow := pow_le_one₀ (by norm_num : (0 : ℝ) ≤ 1 / 2) (by norm_num) (n := w.length)
       have hn := (depth_bounds i (mapsTo_wordMap_convexHull w hx)).1.1
       linarith [mul_le_mul_of_nonneg_left hpow (Real.sqrt_nonneg 3)]
-
-/-- A constant word fixes the corresponding corner. -/
-@[simp]
-theorem wordMap_replicate_corner (m : ℕ) (i : Fin 3) :
-    sierpinskiIFS.wordMap (List.replicate m i) (corner i) = corner i := by
-  induction m with
-  | zero => simp
-  | succ m ih => simp [List.replicate_succ, ih]
 
 /-- The only solid cell of a given level containing an original corner has constant address. -/
 theorem corner_mem_wordMap_image_convexHull_iff {w : List (Fin 3)} {i : Fin 3} :
@@ -242,6 +232,18 @@ theorem exists_common_corner_of_dist_lt {w v : List (Fin 3)} (hlen : w.length = 
           (mapsTo_wordMap_convexHull w hx) hd
         exact ⟨j, i, by rw [hw, hv, wordMap_replicate_corner, wordMap_replicate_corner,
           cellMap_corner_comm]⟩
+
+/-- A point in two distinct solid cells of the same level is a corner of both. -/
+theorem exists_common_corner_of_mem_inter {w v : List (Fin 3)} (hlen : w.length = v.length)
+    (hne : w ≠ v) {z : Plane} (hz : z ∈ sierpinskiIFS.wordMap w '' convexHull ℝ (range corner) ∩
+      sierpinskiIFS.wordMap v '' convexHull ℝ (range corner)) :
+    ∃ i j, z = sierpinskiIFS.wordMap w (corner i) ∧ z = sierpinskiIFS.wordMap v (corner j) := by
+  obtain ⟨i, j, he⟩ := exists_common_corner_of_dist_lt hlen hz.1 hz.2
+    (by rw [dist_self]; positivity)
+  have hc (k : Fin 3) := subset_convexHull ℝ (range corner) (mem_range_self k)
+  have hi := subsingleton_inter_wordMap_image_convexHull hlen hne hz
+    ⟨mem_image_of_mem _ (hc i), ⟨corner j, hc j, he.symm⟩⟩
+  exact ⟨i, j, hi, hi.trans he⟩
 
 /-- Disjoint cells of the same level are at least one cell altitude apart. This applies both
 to the solid triangle and to an attractor, by `corner_mem_of_isAttractor` and
