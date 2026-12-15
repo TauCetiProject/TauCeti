@@ -51,6 +51,9 @@ the coordinates of `n′ × n` is the Kronecker product `h ⊗ (g⁻¹)ᵀ`; it 
 * `TauCeti.FramedHermitianSpace.smul_onHom_hom`: moving `Hom(S, T)` by `x ↦ h x g⁻¹` gives
   `Hom(S · g, T · h)`.
 * `TauCeti.adelicUnitaryGroup.continuous_onHom`: the action is continuous.
+* `TauCeti.FramedHermitianSpace.rationalEmbedding_hom`,
+  `TauCeti.FramedHermitianSpace.onHom_mem_rationalPoints_hom`: for rational points `g ∈ Γ_S`
+  and `h ∈ Γ_T`, the action `x ↦ h x g⁻¹` is a rational point of `Hom(S, T)`.
 * `TauCeti.adelicUnitaryGroup.det_onHom`: the determinant of `x ↦ h x g⁻¹` is
   `(det h)^{|n|} (det g)^{-|n′|}`.
 * `TauCeti.adelicUnitaryGroup.mul_mul_inv_apply_eq_sum_onHom_fst`,
@@ -136,6 +139,14 @@ variable (S : FramedHermitianSpace E s) (T : FramedHermitianSpace E s')
 /-- The Gram matrix of `Hom(S, T)` is `J_T ⊗ (J_S⁻¹)ᵀ`. -/
 @[simp]
 theorem gram_hom : (S.hom T).gram = T.gram ⊗ₖ S.gram⁻¹ᵀ :=
+  (rfl)
+
+-- Not `@[simp]`: it would rewrite the frame before `coe_frame_fst_hom` and `coe_frame_snd_hom`
+-- can fire.
+/-- The frame of `Hom(S, T)` is `x_T ⊗ (x_S⁻¹)ᵀ` at the infinite and at the finite places. -/
+theorem frame_hom : (S.hom T).frame =
+    (GeneralLinearGroup.kroneckerHom (T.frame.1, GeneralLinearGroup.inverseTranspose S.frame.1),
+      GeneralLinearGroup.kroneckerHom (T.frame.2, GeneralLinearGroup.inverseTranspose S.frame.2)) :=
   (rfl)
 
 /-- The infinite component of the frame of `Hom(S, T)` is `x_{T,∞} ⊗ (x_{S,∞}⁻¹)ᵀ`. -/
@@ -391,6 +402,41 @@ theorem smul_onHom_hom (p : adelicUnitaryGroup E s × adelicUnitaryGroup E s') :
   rw [frame_smul, MulOpposite.unop_op, adelicUnitaryGroup.coe_onHom]
   simp only [hom, frame_smul, MulOpposite.unop_op, Prod.mk_mul_mk, Prod.fst_mul, Prod.snd_mul,
     ← map_mul]
+
+/-- **Rational points of the space of maps.** If `k ∈ U(J_T ⊗ (J_S⁻¹)ᵀ)` is the Kronecker product
+`γ′ ⊗ (γ⁻¹)ᵀ` of `γ ∈ U(J_S)` and `γ′ ∈ U(J_T)`, its rational embedding is the action
+`x ↦ h x g⁻¹` of the rational embeddings `g` of `γ` and `h` of `γ′`. -/
+theorem rationalEmbedding_hom {k : unitaryGroupOf (S.hom T).gram} {γ : unitaryGroupOf S.gram}
+    {γ' : unitaryGroupOf T.gram}
+    (hk : (k : GL (n' × n) E) =
+      GeneralLinearGroup.kroneckerHom ((γ' : GL n' E), GeneralLinearGroup.inverseTranspose γ)) :
+    (S.hom T).rationalEmbedding k =
+      adelicUnitaryGroup.onHom E s s' (S.rationalEmbedding γ, T.rationalEmbedding γ') := by
+  -- Entrywise maps commute with inverse transposes; `GeneralLinearGroup.map f` is
+  -- `Units.map f.mapMatrix`, the form of `GeneralLinearGroup.map_inverseTranspose`. Both adele
+  -- rings lie in the universe of `E`; `type_of% E` fixes that universe, so `simp` can use `h_map`.
+  have h_map {B : type_of% E} [CommRing B] (f : E →+* B) (g : GL n E) :
+      GeneralLinearGroup.map f (GeneralLinearGroup.inverseTranspose g) =
+        GeneralLinearGroup.inverseTranspose (GeneralLinearGroup.map f g) :=
+    GeneralLinearGroup.map_inverseTranspose f g
+  -- Both sides are values of the homomorphism `(a, b) ↦ a ⊗ (b⁻¹)ᵀ`.
+  refine Subtype.ext (Prod.ext ?_ ?_) <;>
+  simp only [coe_rationalEmbedding, frame_hom, hk, adelicUnitaryGroup.coe_onHom,
+    GeneralLinearGroup.map_kroneckerHom, h_map, ← map_inv, ← map_mul, Prod.inv_mk,
+    Prod.mk_mul_mk]
+
+/-- The action `x ↦ h x g⁻¹` of rational points `g ∈ Γ_S` and `h ∈ Γ_T` is a rational point of
+`Hom(S, T)`. -/
+theorem onHom_mem_rationalPoints_hom {g : adelicUnitaryGroup E s} {h : adelicUnitaryGroup E s'}
+    (hg : g ∈ S.rationalPoints) (hh : h ∈ T.rationalPoints) :
+    adelicUnitaryGroup.onHom E s s' (g, h) ∈ (S.hom T).rationalPoints := by
+  rw [rationalPoints_def] at hg hh ⊢
+  obtain ⟨γ, rfl⟩ := MonoidHom.mem_range.1 hg
+  obtain ⟨γ', rfl⟩ := MonoidHom.mem_range.1 hh
+  have hk := kroneckerHom_mem_unitaryGroupOf γ'.property
+    (inverseTranspose_mem_unitaryGroupOf
+      (S.gram.mul_nonsing_inv ((Matrix.isUnit_iff_isUnit_det _).1 S.isUnit_gram)) γ.property)
+  exact ⟨⟨_, hk⟩, rationalEmbedding_hom S T rfl⟩
 
 end FramedHermitianSpace
 

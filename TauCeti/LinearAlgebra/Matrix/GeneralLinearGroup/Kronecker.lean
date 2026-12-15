@@ -14,7 +14,8 @@ public import Mathlib.LinearAlgebra.Matrix.ToLin
 The Kronecker product gives the homomorphism from a product of general linear groups to the
 one indexed by pairs (`Matrix.GeneralLinearGroup.kroneckerHom`), together with the induced
 coordinate action on `m × n → R` (`Matrix.GeneralLinearGroup.kroneckerDistribMulAction`). It
-expresses the action on a tensor product in product-basis coordinates.
+expresses the action on a tensor product in product-basis coordinates. Entrywise ring
+homomorphisms commute with it (`Matrix.GeneralLinearGroup.map_kroneckerHom`).
 -/
 
 public section
@@ -65,5 +66,13 @@ theorem kroneckerDistribMulAction_smulCommClass {G : Type*} [Monoid G] (σ : G �
     SMulCommClass R G (m × n → R) := by
   let := kroneckerDistribMulAction σ ρ
   exact ⟨fun _ _ _ ↦ by simp [Matrix.mulVec_smul]⟩
+
+/-- Entrywise application of a ring homomorphism commutes with Kronecker products of invertible
+matrices. -/
+theorem map_kroneckerHom {A B : Type*} [CommRing A] [CommRing B] (f : A →+* B)
+    (g : GL m A × GL n A) :
+    map f (kroneckerHom g) = kroneckerHom (map f g.1, map f g.2) := by
+  ext ⟨_, _⟩ ⟨_, _⟩
+  simp
 
 end Matrix.GeneralLinearGroup
