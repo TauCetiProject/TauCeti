@@ -440,10 +440,8 @@ theorem norm_le_iff {x : FullCrossedProduct α μ} {c : ℝ} :
     (P : CovariantRepresentation α H), ‖P.integratedFull μ a‖ ≤ r) ?_ ?_ h
   · -- Moving `a` to `b` moves each integrated form by at most `‖b - a‖`.
     intro a b r ha H _ _ _ P
-    calc ‖P.integratedFull μ b‖ ≤ ‖P.integratedFull μ a‖ + ‖P.integratedFull μ (b - a)‖ := by
-          rw [map_sub]
-          exact norm_le_insert' _ _
-      _ ≤ r + ‖b - a‖ := add_le_add (ha H P) (NonUnitalStarAlgHom.norm_apply_le _ _)
+    exact (NonUnitalStarAlgHom.norm_apply_le_add_norm_sub (P.integratedFull μ) a b).trans
+      (add_le_add (ha H P) le_rfl)
   · intro f r hf
     rw [norm_of, ConvolutionAlgebra.fullSeminorm_le_iff]
     intro H _ _ _ P

@@ -102,9 +102,7 @@ def restrict : CentralCovariantPair K α ω where
   pi := P.pi.compression V hπ
   nondegenerate := NonUnitalStarAlgHom.isNondegenerate_compression hπ P.nondegenerate
   unitaryMap := restrictUnitary hπ hU
-  at_one := Subtype.ext <| by
-    rw [coe_restrictUnitary, unitaryMap_one, Submonoid.coe_one, ContinuousLinearMap.compression_one,
-      Submonoid.coe_one]
+  at_one := Subtype.ext <| by simp [coe_restrictUnitary]
   strong_continuous ξ :=
     ((ContinuousLinearMap.adjoint V.toContinuousLinearMap).continuous.comp
       (P.strong_continuous (V ξ))).congr fun s => by
