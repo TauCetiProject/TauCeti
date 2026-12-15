@@ -38,6 +38,16 @@ public section
 
 namespace Finsupp
 
+/-- Subtracting a finitely supported function with disjoint support leaves the minuend
+unchanged. -/
+theorem tsub_eq_left_of_inf_eq_zero {ι M : Type*} [AddCommMonoid M] [LinearOrder M]
+    [CanonicallyOrderedAdd M] [Sub M] [OrderedSub M] {f g : ι →₀ M} (h : f ⊓ g = 0) :
+    f - g = f := by
+  ext i
+  have hi := DFunLike.congr_fun h i
+  rw [inf_apply, zero_apply] at hi
+  rw [tsub_apply, tsub_eq_tsub_min, hi, tsub_zero]
+
 /-- For a natural-valued finitely supported function `f`, `single u 1 ≤ f` holds if and only if
 `u ∈ f.support`. -/
 theorem single_one_le_iff {σ : Type*} {f : σ →₀ ℕ} {u : σ} :

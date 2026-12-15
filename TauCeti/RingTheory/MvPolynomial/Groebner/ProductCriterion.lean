@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.MvPolynomial.Groebner.Buchberger
+import TauCeti.Data.Finsupp.Order
 
 /-!
 # Buchberger's first criterion
@@ -39,13 +40,24 @@ open MvPolynomial
 variable {σ R : Type*} [CommRing R] {m : MonomialOrder σ} {G : Set (MvPolynomial σ R)}
   {g h : MvPolynomial σ R}
 
+/-- For coprime leading monomials, the S-polynomial is the difference of the two products
+of each polynomial's tail with the other polynomial. -/
+theorem sPolynomial_eq_tail_mul_sub_tail_mul_of_degree_inf_eq_zero
+    (hgh : m.degree g ⊓ m.degree h = 0) :
+    m.sPolynomial g h = (g - m.leadingTerm g) * h - (h - m.leadingTerm h) * g := by
+  rw [sPolynomial, Finsupp.tsub_eq_left_of_inf_eq_zero hgh,
+    Finsupp.tsub_eq_left_of_inf_eq_zero ((inf_comm _ _).trans hgh), leadingTerm, leadingTerm]
+  ring
+
 -- A common leading exponent of the two products would force the leading monomial of
 -- g to divide that of its own tail, since subtracting the exponent of h leaves it unchanged.
-private theorem tail_mul_bound (hd : m.degree g - m.degree h = m.degree g)
+private theorem tail_mul_bound (hgh : m.degree g ⊓ m.degree h = 0)
     (hg : m.leadingCoeff g ∈ nonZeroDivisors R) (hh : m.leadingCoeff h ∈ nonZeroDivisors R) :
-    m.toWithBotSyn (m.withBotDegree h) + m.toWithBotSyn (m.withBotDegree (g - m.leadingTerm g)) ≤
+    (m.toWithBotSyn (m.withBotDegree h) + m.toWithBotSyn (m.withBotDegree (g - m.leadingTerm g))) ⊔
+    (m.toWithBotSyn (m.withBotDegree g) + m.toWithBotSyn (m.withBotDegree (h - m.leadingTerm h))) ≤
       m.toWithBotSyn (m.withBotDegree ((g - m.leadingTerm g) * h - (h - m.leadingTerm h) * g)) := by
-  rw [add_comm, ← map_add, ← m.withBotDegree_mul_of_right_mem_nonZeroDivisors hh]
+  rw [add_comm, ← map_add, ← m.withBotDegree_mul_of_right_mem_nonZeroDivisors hh,
+    add_comm, ← map_add, ← m.withBotDegree_mul_of_right_mem_nonZeroDivisors hg]
   by_cases hg' : g - m.leadingTerm g = 0
   · simp [hg']
   by_cases hh' : h - m.leadingTerm h = 0
@@ -56,13 +68,13 @@ private theorem tail_mul_bound (hd : m.degree g - m.degree h = m.degree g)
     intro he
     have hle : m.degree g - m.degree h ≤ m.degree (g - m.leadingTerm g) :=
       tsub_le_iff_right.mpr (he.symm ▸ le_add_self)
-    rw [hd] at hle
+    rw [Finsupp.tsub_eq_left_of_inf_eq_zero hgh] at hle
     exact (m.degree_sub_leadingTerm_lt_degree
       (m.degree_ne_zero_of_sub_leadingTerm_ne_zero hg')).not_ge (m.toSyn_monotone hle)
-  rw [m.withBotDegree_le_withBotDegree_iff_of_ne_zero _
-    (sub_ne_zero.mpr (ne_of_apply_ne m.degree hne)), sub_eq_add_neg (_ * h) (_ * g),
-    m.degree_add_of_ne (by simpa using hne)]
-  exact le_sup_left
+  have hdiff := sub_ne_zero.mpr (ne_of_apply_ne m.degree hne)
+  simp only [sup_le_iff, m.withBotDegree_le_withBotDegree_iff_of_ne_zero _ hdiff]
+  rw [sub_eq_add_neg (_ * h) (_ * g), m.degree_add_of_ne (by simpa using hne), degree_neg]
+  exact ⟨le_sup_left, le_sup_right⟩
 
 /-- Buchberger's product criterion for a pair whose nonzero members have regular leading
 coefficients. No condition is needed on the other divisors. -/
@@ -77,17 +89,8 @@ theorem isRemainder_sPolynomial_zero_of_degree_inf_degree_eq_zero_of_mem_nonZero
   · simp
   rcases eq_or_ne g h with rfl | hne
   · simp
-  have hsub {a b : σ →₀ ℕ} (hab : a ⊓ b = 0) : a - b = a := by
-    ext i
-    have hi := DFunLike.congr_fun hab i
-    rw [Finsupp.inf_apply, Finsupp.zero_apply] at hi
-    rw [Finsupp.tsub_apply, tsub_eq_tsub_min, hi, tsub_zero]
-  have h₁ := hsub hgh
-  have h₂ := hsub ((inf_comm _ _).trans hgh)
-  have hrepr : m.sPolynomial g h = (g - m.leadingTerm g) * h - (h - m.leadingTerm h) * g := by
-    rw [sPolynomial, h₁, h₂, leadingTerm, leadingTerm]
-    ring
-  rw [hrepr, isRemainder_iff]
+  have hbound := tail_mul_bound hgh (hg' hg₀) (hh' hh₀)
+  rw [sPolynomial_eq_tail_mul_sub_tail_mul_of_degree_inf_eq_zero hgh, isRemainder_iff]
   refine ⟨⟨Finsupp.single (⟨h, hh⟩ : G) (g - m.leadingTerm g) -
     Finsupp.single (⟨g, hg⟩ : G) (h - m.leadingTerm h), ?_, fun b ↦ ?_⟩, by simp⟩
   · simp [Finsupp.linearCombination_single, sub_mul]
@@ -96,16 +99,15 @@ theorem isRemainder_sPolynomial_zero_of_degree_inf_degree_eq_zero_of_mem_nonZero
   rw [Finsupp.sub_apply]
   rcases eq_or_ne b ⟨h, hh⟩ with rfl | bh
   · rw [Finsupp.single_eq_same, Finsupp.single_eq_of_ne hneG.symm, sub_zero]
-    exact tail_mul_bound h₁ (hg' hg₀) (hh' hh₀)
+    exact le_sup_left.trans hbound
   rcases eq_or_ne b ⟨g, hg⟩ with rfl | bg
   · rw [Finsupp.single_eq_of_ne hneG, Finsupp.single_eq_same, zero_sub, withBotDegree_neg]
-    rw [← m.withBotDegree_neg (_ * h - _ * g), neg_sub]
-    exact tail_mul_bound h₂ (hh' hh₀) (hg' hg₀)
+    exact le_sup_right.trans hbound
   simp [Finsupp.single_eq_of_ne bh, Finsupp.single_eq_of_ne bg]
 
-/-- **Buchberger's first criterion.** Over a ring without zero divisors, the S-polynomial of
-two polynomials with coprime leading monomials has remainder zero on division by any set
-containing both polynomials. -/
+/-- **Buchberger's first criterion.** Over a ring without zero divisors, if two polynomials
+have coprime leading monomials, zero is a remainder of their S-polynomial with respect to
+any set containing both polynomials. -/
 theorem isRemainder_sPolynomial_zero_of_degree_inf_degree_eq_zero [NoZeroDivisors R]
     (hgh : m.degree g ⊓ m.degree h = 0) (hg : g ∈ G) (hh : h ∈ G) :
     m.IsRemainder (m.sPolynomial g h) G 0 :=
@@ -115,7 +117,7 @@ theorem isRemainder_sPolynomial_zero_of_degree_inf_degree_eq_zero [NoZeroDivisor
 
 /-- Buchberger's test only needs distinct pairs with noncoprime leading monomials when the
 nonzero members of the generating set have unit leading coefficients. -/
-theorem isGroebnerBasis_span_iff_pairwise_isRemainder_sPolynomial_zero_of_degree_inf_ne_zero
+theorem isGroebnerBasis_span_iff_pairwise_degree_inf_degree_ne_zero_imp_isRemainder_sPolynomial_zero
     (hG : ∀ g ∈ G, g ≠ 0 → IsUnit (m.leadingCoeff g)) :
     m.IsGroebnerBasis G (Ideal.span G) ↔
       G.Pairwise fun g h ↦ m.degree g ⊓ m.degree h ≠ 0 → m.IsRemainder (m.sPolynomial g h) G 0 := by
@@ -136,7 +138,8 @@ theorem isGroebnerBasis_span_of_pairwise_degree_inf_degree_eq_zero
     (hG : ∀ g ∈ G, g ≠ 0 → IsUnit (m.leadingCoeff g))
     (hp : G.Pairwise fun g h ↦ m.degree g ⊓ m.degree h = 0) :
     m.IsGroebnerBasis G (Ideal.span G) :=
-  (isGroebnerBasis_span_iff_pairwise_isRemainder_sPolynomial_zero_of_degree_inf_ne_zero hG).2
+  (isGroebnerBasis_span_iff_pairwise_degree_inf_degree_ne_zero_imp_isRemainder_sPolynomial_zero
+    hG).2
     fun _ hg _ hh hne hd ↦ (hd (hp hg hh hne)).elim
 
 end MonomialOrder
