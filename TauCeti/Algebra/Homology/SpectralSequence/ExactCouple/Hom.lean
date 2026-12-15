@@ -471,6 +471,10 @@ lemma isIso_spectralSequenceMap (f : X ⟶ Y) [∀ x, IsIso (f.homE x)] :
     IsIso (spectralSequenceMap f) :=
   SpectralSequence.Hom.isIso_of_isIso_hom_f _ fun y ↦ by
     rw [spectralSequenceMap_hom_one_f]
+    -- The goal is still stated over the objects `(X.spectralSequence.page 1 _).X y`, which are
+    -- `(X.iterate 0).E y` by `TauCeti.ExactCouple.spectralSequence_page_X` (as `(1 - 1).toNat`
+    -- reduces to `0`) and hence `X.E y` by `TauCeti.ExactCouple.iterate_zero_E`, both holding by
+    -- `rfl`; so the instance is supplied up to definitional equality.
     exact inferInstanceAs (IsIso (f.homE y))
 
 end Abelian
