@@ -174,7 +174,7 @@ theorem cartanMap_projResK0 [Finite G] (H : Subgroup G)
       (projRes_moduleFinite k H) (projRes_moduleProjective k H) =
         SplitK0.map.{u, u} (projResFunctor k H) :=
     SplitK0.hom_ext fun M ↦ by
-      rw [RingHom.finiteProjectiveModulesK0Restrict_of, SplitK0.map_of]; rfl
+      rw [RingHom.finiteProjectiveModulesK0Restrict_of, SplitK0.map_of, projResFunctor]
   rw [hmap] at hc
   have hres : resK0 k H.subtype = (MonoidAlgebra.mapDomainRingHom k H.subtype
       ).finiteModulesK0Restrict (MonoidAlgebra.mapDomainRingHom_moduleFinite_of_finite H.subtype) :=

@@ -98,6 +98,10 @@ private noncomputable def includeRightIntertwining {H : Subgroup G} (M : Type u)
   isIntertwining' h := LinearMap.ext fun m ↦ by
     rw [LinearMap.comp_apply, LinearMap.comp_apply, MonoidHom.comp_apply,
       TauCeti.Representation.ofModule'_apply, TauCeti.Representation.ofModule'_apply]
+    -- The goal mentions the application of the structure literal
+    -- includeRightIntertwining itself; change unfolds its toFun to
+    -- BalancedExtension.includeRight, without which the semilinearity step
+    -- below does not apply to the goal as displayed.
     change BalancedExtension.includeRight _ M (MonoidAlgebra.single h 1 • m) =
       MonoidAlgebra.single (H.subtype h) 1 • BalancedExtension.includeRight _ M m
     exact (map_smulₛₗ (BalancedExtension.includeRight
