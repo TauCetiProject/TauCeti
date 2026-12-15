@@ -117,8 +117,7 @@ has `q³` elements. -/
 theorem natCard_of_natCard_frobeniusFixedSubfield :
     Nat.card (unitarySubgroup (iterateFrobenius K p n)) = (p ^ n) ^ 3 := by
   rw [← natCard_iterateFrobenius hK, ← map_subtype_frobeniusFixedSubfield]
-  exact (Nat.card_congr (Subgroup.equivMapOfInjective _ _
-    (map_injective Subtype.val_injective)).toEquiv).symm
+  exact Subgroup.card_map_of_injective (map_injective Subtype.val_injective)
 
 /-- **The order of the centre of the unitary root group of a Frobenius map.** Let `K` be a field
 of exponential characteristic `p` in which `q²` elements are fixed by the `q²`-th power map,
