@@ -48,6 +48,8 @@ exponential characteristic of `R`.
 * `AdicCompletion.quotientMap_algebraMap_bijective`: the map `R ⧸ I ^ n → R̂ ⧸ (I R̂) ^ n` induced
   by `R → R̂` is bijective; `AdicCompletion.quotientMap_algebraMap_bijective_one` is the case
   `n = 1`.
+* `AdicCompletion.quotientMap_algebraMap_bijective_of_pow_le`: more generally, the map
+  `R ⧸ K → R̂ ⧸ K R̂` is bijective for every ideal `K` containing a power of `I`.
 * `AdicCompletion.denseRange_algebraMap`: the image of `R` is dense in `R̂` for the `I R̂`-adic
   topology.
 * `AdicCompletion.continuous_mapₐ`: for an algebra homomorphism `f : S →ₐ[R] S'` with
@@ -270,6 +272,24 @@ theorem quotientMap_algebraMap_bijective (fg : I.FG) (n : ℕ)
     obtain ⟨y, hy⟩ := exists_sub_algebraMap_mem_map_pow fg n x
     rw [Ideal.map_pow] at hy
     exact ⟨Ideal.Quotient.mk _ y, (Ideal.Quotient.eq.mpr hy).symm⟩
+
+/-- For a finitely generated ideal `I` and an ideal `K` containing a power of `I`, the map
+`R ⧸ K → R̂ ⧸ K R̂` induced by the canonical map `R → R̂` is bijective: both are the quotient of
+`R ⧸ I ^ n` by the image of `K`. -/
+theorem quotientMap_algebraMap_bijective_of_pow_le (fg : I.FG) {K : Ideal R} {n : ℕ}
+    (hK : I ^ n ≤ K) :
+    Function.Bijective (Ideal.quotientMap (K.map (algebraMap R (AdicCompletion I R)))
+      (algebraMap R (AdicCompletion I R)) Ideal.le_comap_map) := by
+  -- the extension of `K` is the kernel of the projection `R̂ → R ⧸ K`
+  have hker := ker_toQuotient I ⟨n, hK⟩ fg
+  refine ⟨Ideal.quotientMap_injective' fun x hx ↦ ?_, fun x ↦ ?_⟩
+  · rwa [Ideal.mem_comap, ← hker, RingHom.mem_ker, algebraMap_apply, Algebra.algebraMap_self,
+      RingHom.id_apply, toQuotient_of, Ideal.Quotient.eq_zero_iff_mem] at hx
+  · obtain ⟨x, rfl⟩ := Ideal.Quotient.mk_surjective x
+    obtain ⟨r, hr⟩ := Ideal.Quotient.mk_surjective (toQuotient I ⟨n, hK⟩ x)
+    refine ⟨Ideal.Quotient.mk K r, ?_⟩
+    rw [Ideal.quotientMap_mk, Ideal.Quotient.eq, ← hker, RingHom.mem_ker, map_sub,
+      algebraMap_apply, Algebra.algebraMap_self, RingHom.id_apply, toQuotient_of, hr, sub_self]
 
 /-- For a finitely generated ideal `I`, the map `R ⧸ I → R̂ ⧸ I R̂` induced by the canonical map
 `R → R̂` is bijective: the case `n = 1` of `AdicCompletion.quotientMap_algebraMap_bijective`. -/
