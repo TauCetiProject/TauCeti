@@ -30,6 +30,8 @@ The second is monotonicity in the acting subgroup.  A block for a subgroup is a 
 smaller subgroup, so primitivity passes from a subgroup to every larger one.  This is how
 primitivity of a transitive permutation group is inherited by the groups containing it.  (The
 corresponding statement for transitivity is Mathlib's `MulAction.IsPretransitive.of_compHom`.)
+A group acting primitively and freely on a nonempty set is commutative, since a trivial
+stabilizer is then a maximal subgroup.
 
 The third is the transitivity of nontrivial normal subgroups.  A nontrivial subgroup that acts
 faithfully moves some point, so in a quasi-primitive action Mathlib's quasi-primitivity makes
@@ -91,6 +93,8 @@ classical group on its isotropic or singular points is proved.
   points.
 * `MulAction.IsBlock.of_le`, `MulAction.IsPreprimitive.of_le`: blocks pass to smaller subgroups
   and primitivity to larger ones.
+* `MulAction.IsPreprimitive.isMulCommutative_of_isCancelSMul`: a group acting primitively and
+  freely on a nonempty set is commutative.
 * `MulAction.IsQuasiPreprimitive.isPretransitive_of_normal_of_ne_bot`: in a quasi-primitive
   action, every nontrivial normal subgroup that acts faithfully acts transitively.
 * `Subgroup.isCancelSMul_centralizer_of_normal_of_ne_bot`,
@@ -314,6 +318,31 @@ theorem _root_.MulAction.IsPreprimitive.of_le (h : H ≤ K) [IsPreprimitive H X]
   IsPreprimitive.of_surjective (f := inclusionMulActionHom h) Function.surjective_id
 
 end Enlarge
+
+section Free
+
+variable {G X : Type*} [Group G] [MulAction G X]
+
+/-- A group acting primitively and freely on a nonempty set is commutative. When there are at
+least two points, the trivial point stabilizers are maximal subgroups, so every nonidentity element
+generates the group. On the empty type every group acts primitively and freely. -/
+theorem _root_.MulAction.IsPreprimitive.isMulCommutative_of_isCancelSMul [Nonempty X]
+    [IsPreprimitive G X] [IsCancelSMul G X] : IsMulCommutative G := by
+  obtain ⟨a⟩ := ‹Nonempty X›
+  refine ⟨⟨fun g h ↦ ?_⟩⟩
+  rcases subsingleton_or_nontrivial X with hX | hX
+  · -- On a single point, only the identity acts freely.
+    rw [IsCancelSMul.right_cancel g 1 a (Subsingleton.elim _ _), one_mul, mul_one]
+  obtain rfl | hg := eq_or_ne g 1
+  · rw [one_mul, mul_one]
+  have hco := IsPreprimitive.isCoatom_stabilizer_of_isPreprimitive G a
+  rw [IsCancelSMul.stabilizer_eq_bot] at hco
+  have htop : Subgroup.zpowers g = ⊤ :=
+    hco.2 _ (bot_lt_iff_ne_bot.mpr (Subgroup.zpowers_ne_bot.mpr hg))
+  obtain ⟨n, rfl⟩ := Subgroup.mem_zpowers_iff.mp (htop ▸ Subgroup.mem_top h)
+  exact (Commute.self_zpow g n).eq
+
+end Free
 
 section Normal
 
