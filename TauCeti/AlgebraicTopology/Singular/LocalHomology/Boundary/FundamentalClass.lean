@@ -665,11 +665,10 @@ private lemma cubeRelClass_pathPairHom_triple_singularHomologyδ
       IsIso.hom_inv_id, Category.comp_id]
   refine (assemble _ _ _ _ _ _ hδ).trans ((cancel _ _ _ _ _ hzero
     ((congrArg (· ≫ _) (singularHomology₀Section_eq_of_joined R hjoin)).trans hpt.symm)).trans ?_)
+  -- `rw` closes the goal by `rfl`: the inner pair `TopTriple.innerPair.obj (boundaryTriple z)` of
+  -- the projection is `TopPair.ofSubset ({z}ᶜ : Set ↥Sᶜ)` after unfolding the `abbrev`s
+  -- `TopTriple.innerPair` and `TopTriple.of`, as for `boundaryTripleInnerMap`.
   rw [localHomologyPointClass_def]
-  -- `rfl`: the inner pair `TopTriple.innerPair.obj (boundaryTriple z)` of the projection is
-  -- `TopPair.ofSubset ({z}ᶜ : Set ↥Sᶜ)` after unfolding the `abbrev`s `TopTriple.innerPair` and
-  -- `TopTriple.of`, as for `boundaryTripleInnerMap`.
-  rfl
 
 open CollarModel in
 /-- **The collar suspension of a path up the collar.** Let `c` be a collar of the complement

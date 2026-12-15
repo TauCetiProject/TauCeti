@@ -236,7 +236,7 @@ theorem IsMicrolocallyAt.cutoffCLM_chartComponent
         Distribution.smulLeftCLM_apply]
       congr 1
       ext z
-      simp [TestFunction.smulLeftCLM_apply]
+      simp [hθ]
     rw [← hP.restrictCLM_iff (Ω' := ⟨e.target, e.open_target⟩) le_top hy, hres]
     exact hP.smulLeftCLM hθ hT
   · refine hP.of_notMem_dsupport trivial (fun hd ↦ hy ?_) _
@@ -435,6 +435,12 @@ theorem waveFrontSet_subset_of_isMicrolocallySmoothAt {S : BundleTest I F V →L
 
 end Pullback
 
+/-- **Microlocal smoothness is an open condition.** The covectors at which a real functional on
+bundle tests is microlocally smooth form an open subset of the cotangent bundle. -/
+theorem isOpen_setOf_isMicrolocallySmoothAt (T : BundleTest I F V →L_c[ℝ] ℝ) :
+    IsOpen {p : CotangentBundle I M | IsMicrolocallySmoothAt T p.proj p.snd} :=
+  isOpen_setOf_isMicrolocallyAt isInvariantMicrolocalRegularity_isMicrolocallySmoothAt T
+
 /-! ### The singular support and the projection of the wave front set -/
 
 section SingularSupport
@@ -495,6 +501,30 @@ theorem notMem_singularSupport_iff (T : BundleTest I F V →L_c[ℝ] ℝ)
     hct, hx, h⟩⟩
   exact (forall_notMem_singularSupport_chartComponent_iff T hc hcs hct hx).2
     ((forall_notMem_singularSupport_chartComponent_iff T hc₀ hcs₀ hct₀ hx₀).1 h₀)
+
+/-- Microlocal smoothness at the zero covector is equivalent to smoothness near the base point.
+The forward implication uses that every ray meets each open cone containing zero. -/
+theorem isMicrolocallySmoothAt_zero_iff_notMem_singularSupport
+    {T : BundleTest I F V →L_c[ℝ] ℝ} {x : M} :
+    IsMicrolocallySmoothAt T x 0 ↔ x ∉ singularSupport I T := by
+  constructor
+  · intro h0
+    obtain ⟨t, ht, c, hc, hcs, hct, hx, -⟩ :=
+      isMicrolocallyAt_def.1 (isMicrolocallySmoothAt_def.1 h0)
+    refine (notMem_singularSupport_iff T hc hcs hct hx).2
+      ((forall_notMem_singularSupport_chartComponent_iff T hc hcs hct hx).2 fun ξ _ ↦ ?_)
+    have hξ : Continuous fun r : ℝ ↦ (TotalSpace.mk x (r • ξ) : CotangentBundle I M) :=
+      (FiberBundle.continuous_totalSpaceMk _ _ _).comp (continuous_id.smul continuous_const)
+    have hu := (isOpen_setOf_isMicrolocallySmoothAt T).preimage hξ
+    have hu0 := hu.mem_nhds (x := 0) (by simpa using h0)
+    obtain ⟨r, hr, hr'⟩ := Filter.nonempty_of_mem (inter_mem_nhdsWithin (Ioi 0) hu0)
+    exact (isMicrolocallySmoothAt_smul_iff hr).1 hr'
+  · intro hs
+    obtain ⟨t, ht, c, hc, hcs, hct, hx, hv⟩ := not_not.1 (mem_singularSupport_iff.not.1 hs)
+    refine (isMicrolocallySmoothAt_iff T hc hcs hct hx 0).2 fun v ↦ ?_
+    have hcx : c x ∈ (⟨c.target, c.open_target⟩ : Opens E) := c.map_source hx
+    obtain ⟨U, hU, hxU, u, hu, hTu⟩ := (Distribution.notMem_singularSupport_iff hcx).1 (hv v)
+    exact Distribution.isMicrolocallySmoothAt_of_apply_eq_integral hU hu hTu hxU hcx _
 
 /-- On a manifold without boundary, `T` is smooth near `x` exactly when it is microlocally smooth
 at every nonzero covector at `x`. -/
@@ -643,12 +673,6 @@ theorem singularSupport_delta [MeasurableSpace E] [BorelSpace E] [I.Boundaryless
   exact fun h0 ↦ hw ((toDual ℝ E).map_eq_zero_iff.1 h0)
 
 /-! ### Closedness of the wave front set -/
-
-/-- **Microlocal smoothness is an open condition.** The covectors at which a real functional on
-bundle tests is microlocally smooth form an open subset of the cotangent bundle. -/
-theorem isOpen_setOf_isMicrolocallySmoothAt (T : BundleTest I F V →L_c[ℝ] ℝ) :
-    IsOpen {p : CotangentBundle I M | IsMicrolocallySmoothAt T p.proj p.snd} :=
-  isOpen_setOf_isMicrolocallyAt isInvariantMicrolocalRegularity_isMicrolocallySmoothAt T
 
 /-- **The wave front set is closed** in the complement of the zero section of the cotangent
 bundle. -/

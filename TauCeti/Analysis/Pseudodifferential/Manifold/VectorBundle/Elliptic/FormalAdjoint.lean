@@ -241,14 +241,11 @@ theorem IsSectionClassicalElliptic.index_sectionChartSobolevExtension_eq_neg_of_
     (hχφ₂ : ∀ j, ∀ y ∈ tsupport (φ₂ j), χ₂ j ((e₂' j).symm y) = 1) (s u : ℝ) :
     (sectionChartSobolevExtension he₂ ψ₂ t₂ ρ₂ hρ₂ b₂ he₂' φ₂ t₂' χ₂ hχ₂ b₂' P' u (u - m)).index =
       -(sectionChartSobolevExtension he ψ t ρ hρ b he' φ t' χ hχ b' P s (s - m)).index := by
-  have hP' := mem_sectionClassicalPseudodifferentialOperators_of_isFormalAdjoint hμ hE hF hP
-    (.of_compactSpace P') hPP'
+  obtain ⟨hP', hP'e⟩ :=
+    mem_and_isSectionClassicalElliptic_of_isFormalAdjoint hμ hE hF hP hPe hPP'
   -- Measure `P'` with the data of `P`, swapped.
   rw [index_sectionChartSobolevExtension_congr_eq_of_mem (t := t') (hρ := hχ) (b := b') (t' := t)
     (hχ := hρ) (b' := b) hP' hφ hχφ hψ₂ hρψ₂ hψ hρψ hφ₂ hχφ₂ le_rfl]
-  have hP'e : IsSectionClassicalElliptic m P' :=
-    (isSectionClassicalElliptic_iff_of_isFormalAdjoint hμ hE hF hP (.of_compactSpace P') hPP').2
-      hPe
   -- `index (P' ∘ P) = index P' + index P`, and `P' ∘ P` has index `0`.
   have h := hP'e.index_sectionChartSobolevExtension_comp (t := t) (hρ := hρ) (b := b) (t' := t')
     (hχ := hχ) (b' := b') (t'' := t) (hσ := hρ) (b'' := b) hP' hP hPe hψ hρψ hφ hχφ hψ hρψ s

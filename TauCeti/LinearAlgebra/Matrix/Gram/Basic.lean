@@ -33,6 +33,8 @@ determinant `det (A * Aᵀ)` of the rows of a matrix `A`.
   of `A`.
 * `Matrix.det_mul_transpose_ne_zero_iff`: over a linearly ordered commutative ring, the Gram
   determinant `det (A * Aᵀ)` is nonzero exactly when the rows of `A` are linearly independent.
+* `Matrix.det_one_add_mul_transpose_ne_zero` shows that `1 + A Aᵀ` has nonzero determinant over a
+  linearly ordered commutative ring.
 * `Matrix.transpose_mul_self_eq_card_smul_one_of_isEmpty`: with no rows or no columns,
   `Aᵀ * A = (card m) • 1`.
 -/
@@ -98,6 +100,19 @@ theorem det_mul_transpose_ne_zero_iff [CommRing R] [LinearOrder R] [IsStrictOrde
     injective_iff_map_eq_zero]
   simp only [key, vecMulLinear_apply]
   grind
+
+/-- Over a linearly ordered commutative ring, the identity plus the Gram matrix of the rows of
+any rectangular matrix has nonzero determinant. -/
+theorem det_one_add_mul_transpose_ne_zero [CommRing R] [LinearOrder R] [IsStrictOrderedRing R]
+    (A : Matrix m n R) : (1 + A * Aᵀ).det ≠ 0 := by
+  intro h
+  obtain ⟨v, hv, hMv⟩ := exists_mulVec_eq_zero_iff.2 h
+  have hquad := congr(v ⬝ᵥ $hMv)
+  rw [add_mulVec, one_mulVec, dotProduct_add, ← mulVec_mulVec, dotProduct_mulVec,
+    ← mulVec_transpose, dotProduct_zero] at hquad
+  have h₁ : 0 ≤ v ⬝ᵥ v := Fintype.sum_nonneg fun i ↦ mul_self_nonneg (v i)
+  have h₂ : 0 ≤ (Aᵀ *ᵥ v) ⬝ᵥ (Aᵀ *ᵥ v) := Fintype.sum_nonneg fun i ↦ mul_self_nonneg _
+  exact hv (dotProduct_self_eq_zero.mp ((add_eq_zero_iff_of_nonneg h₁ h₂).mp hquad).1)
 
 omit [DecidableEq m] [Fintype n] in
 /-- With no rows or no columns, the Gram matrix `Aᵀ * A` of the columns of `A` is

@@ -25,6 +25,7 @@ exceeds the cost of `f` by a nonnegative combination of residual cycle costs.
 
 ## Main results
 
+* `TauCeti.exists_flowCost_lt_of_isCycle`: cancelling a negative cycle decreases the cost.
 * `TauCeti.isMinCost_iff_forall_isCycle`: the negative-cycle criterion.
 
 ## References
@@ -44,20 +45,21 @@ variable {V : Type*} [Fintype V] {Q : V → V → Type*} [∀ x y, Fintype (Q x 
 variable {K : Type*} [Ring K] [LinearOrder K] [IsStrictOrderedRing K]
 variable {lo hi : Assignment Q K} {b : V → K}
 
-/-- **Cycle cancelling.** If a residual cycle `C` of `f`, all of whose arrows have positive
-residual capacity, has negative residual cost, then some feasible assignment with the same bounds
-and excess costs less than `f`: augment `f` around `C` by its bottleneck. -/
-private theorem exists_flowCost_lt_of_isCycle (c : Assignment Q K) (f : ExcessFlow lo hi b) {v : V}
+/-- **Cycle cancelling.** Augmenting `f` around a negative-cost residual cycle of positive
+residual capacities by its bottleneck preserves the bounds and excess and lowers the cost. -/
+theorem exists_flowCost_lt_of_isCycle (c : Assignment Q K) (f : ExcessFlow lo hi b) {v : V}
     {C : ArrowWalk (ResidualHom Q) v v} (hC : C.IsCycle)
     (hpos : ∀ a ∈ C.arrows, 0 < residualCapacity lo hi f.val a.2.2)
     (hneg : walkWeight (residualCost c) C < 0) :
-    ∃ g : ExcessFlow lo hi b, flowCost c g.val < flowCost c f.val := by
+    ∃ g : ExcessFlow lo hi b, g.val = residualUpdate f.val
+      (walkAssignment C (C.bottleneck (residualCapacity lo hi f.val) hC.arrows_ne_nil)) ∧
+        flowCost c g.val < flowCost c f.val := by
   set ε := C.bottleneck (residualCapacity lo hi f.val) hC.arrows_ne_nil
   have hε : 0 < ε := ArrowWalk.lt_bottleneck_iff.2 hpos
   refine ⟨⟨residualUpdate f.val (walkAssignment C ε),
     residualUpdate_walkAssignment_mem_Icc f.mem_Icc hC.nodup_arrows hε.le
       fun _ ha ↦ ArrowWalk.bottleneck_le ha,
-    funext fun v ↦ by rw [excessAt_residualUpdate_walkAssignment_self, f.excessAt_eq]⟩, ?_⟩
+    funext fun v ↦ by rw [excessAt_residualUpdate_walkAssignment_self, f.excessAt_eq]⟩, rfl, ?_⟩
   rw [flowCost_residualUpdate, flowCost_walkAssignment]
   exact add_lt_of_neg_right _ (mul_neg_of_neg_of_pos hneg hε)
 
@@ -103,7 +105,7 @@ theorem isMinCost_iff_forall_isCycle (c : Assignment Q K) (f : ExcessFlow lo hi 
         0 ≤ walkWeight (residualCost c) C := by
   refine ⟨fun hf v C hC hpos ↦ le_of_not_gt fun hneg ↦ ?_,
     fun hcyc ↦ isMinCost_def.2 fun g ↦ flowCost_le_flowCost_of_forall_isCycle c f g hcyc⟩
-  obtain ⟨g, hg⟩ := exists_flowCost_lt_of_isCycle c f hC hpos hneg
+  obtain ⟨g, -, hg⟩ := exists_flowCost_lt_of_isCycle c f hC hpos hneg
   exact (isMinCost_def.1 hf g).not_gt hg
 
 end TauCeti

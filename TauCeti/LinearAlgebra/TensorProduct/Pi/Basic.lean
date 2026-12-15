@@ -51,8 +51,6 @@ equivalence and is compatible with identities, composition and inverses.
 
 * `TensorProduct.piRightHom_comp_rTensor`: naturality of `TensorProduct.piRightHom` in the
   left factor.
-* `TensorProduct.piRight_rTensor`: naturality of `TensorProduct.piRight` in the left factor, for
-  any scalar rings on the two sides.
 * `TensorProduct.piRightHom_bijective_of_finitePresentation`: tensoring with a finitely presented
   module commutes with arbitrary products.
 * `TensorProduct.piLeft_tmul`: the image of a pure tensor under `TensorProduct.piLeft`.
@@ -274,26 +272,6 @@ theorem one_tmul_single_ne_zero [Nontrivial A] (i : ι) :
   simpa using congr_arg (fun w ↦ piScalarRightHom R A A ι w i) h
 
 end PiScalarRight
-
-section PiRightRTensor
-
-variable [CommSemiring R] [∀ i, AddCommMonoid (M i)] [∀ i, Module R (M i)] [Fintype ι]
-  [DecidableEq ι]
-
-/-- **Naturality of `TensorProduct.piRight` in the left factor.** Distributing
-`N ⊗[R] (∀ i, M i)` over the finite product commutes with `φ.rTensor` for an `R`-linear map
-`φ : N → N'`. The scalar ring `S` of the right-hand side does not occur on the left, so it is
-explicit. -/
-theorem piRight_rTensor (S : Type*) {S' N N' : Type*} [CommSemiring S] [Algebra R S]
-    [CommSemiring S'] [Algebra R S'] [AddCommMonoid N] [Module R N] [Module S N]
-    [IsScalarTower R S N] [AddCommMonoid N'] [Module R N'] [Module S' N'] [IsScalarTower R S' N']
-    (φ : N →ₗ[R] N') (x : N ⊗[R] (∀ i, M i)) (i : ι) :
-    piRight R S' N' M (φ.rTensor (∀ i, M i) x) i = φ.rTensor (M i) (piRight R S N M x i) := by
-  induction x using TensorProduct.inductionOn with
-  | tmul a f => simp
-  | add x y hx hy => simp only [map_add, Pi.add_apply, hx, hy]
-
-end PiRightRTensor
 
 section OfBlocks
 

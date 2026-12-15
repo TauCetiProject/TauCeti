@@ -161,7 +161,7 @@ theorem mem_closure_isIrreducibleComposite_of_mem_jacobsonRadical
     f ∈ AddSubgroup.closure {g : X ⟶ Y | IsIrreducibleComposite g} := by
   obtain ⟨t, ht, hr⟩ := exists_mem_closure_isIrreducibleComposite_sub_mem_pow hC N hf
   have hr : f - t ∈ (jacobsonRadicalIdeal C ^ N).hom X Y :=
-    MorphismIdeal.le_def.mp (pow_le_pow_right_of_le_one' le_top N.le_succ) _ hr
+    MorphismIdeal.le_def.mp (pow_le_pow_right_of_le_one le_top N.le_succ) _ hr
   rw [hN, MorphismIdeal.mem_bot, sub_eq_zero] at hr
   exact hr ▸ ht
 

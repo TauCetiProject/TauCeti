@@ -482,6 +482,16 @@ theorem trans_equiv (h : ExactEquiv E E') (h' : ExactEquiv E' E'') :
     (h.trans h').equiv = h.equiv.trans h'.equiv :=
   (rfl)
 
+/-- **Conjugating by exact equivalences.** If `e : E ≃ E₁` and `f : E' ≃ E₁'` are exact
+equivalences and `F` is conflation-exact from `E` to `E'`, then the conjugate functor
+`e.equiv.inverse ⋙ F ⋙ f.equiv.functor` is conflation-exact from `E₁` to `E₁'`. -/
+theorem isConflationExact_conj {C₁ : Type*} {D₁ : Type*} [Category C₁] [Preadditive C₁]
+    [HasZeroObject C₁] [HasBinaryBiproducts C₁] [Category D₁] [Preadditive D₁] [HasZeroObject D₁]
+    [HasBinaryBiproducts D₁] {E₁ : ExactStructure C₁} {E₁' : ExactStructure D₁} {F : C ⥤ D}
+    [F.Additive] (e : ExactEquiv E E₁) (f : ExactEquiv E' E₁') (hF : E.IsConflationExact E' F) :
+    E₁.IsConflationExact E₁' (e.equiv.inverse ⋙ F ⋙ f.equiv.functor) :=
+  e.inverse_isConflationExact.comp (hF.comp f.isConflationExact)
+
 /-- An exact equivalence induces an exact equivalence between the opposite exact structures. -/
 protected def op (h : ExactEquiv E E') : ExactEquiv E.op E'.op :=
   haveI : h.equiv.op.functor.Additive := inferInstanceAs h.equiv.functor.op.Additive

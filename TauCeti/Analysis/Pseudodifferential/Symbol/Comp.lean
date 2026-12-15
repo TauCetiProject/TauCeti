@@ -124,8 +124,10 @@ theorem norm_mixedDeriv_comp_le {b : CoordinateSpace n × CoordinateSpace n → 
       (β.sublists'.revzip.map fun t =>
         (α.sublists'.revzip.map fun s => C s.1 t.1 * D s.2 t.2).sum).sum *
         (1 + ‖ξ‖ ^ 2) ^ ((m' + m - β.length) / 2) := by
-  -- Composition of `ℂ`-linear maps, viewed as a continuous `ℝ`-bilinear map of norm at most `1`.
-  let B := (ContinuousLinearMap.compL ℂ V W U).bilinearRestrictScalars ℝ
+  -- Composition of `ℂ`-linear maps: `ℝ`-bilinear of norm `≤ 1` (normed codomain given explicitly).
+  let _ : SeminormedAddCommGroup ((V →L[ℂ] W) →L[ℝ] V →L[ℂ] U) := inferInstance
+  let _ : NormedSpace ℝ ((V →L[ℂ] W) →L[ℝ] V →L[ℂ] U) := inferInstance
+  let B := (ContinuousLinearMap.compL ℂ V W U).bilinearRestrictScalars ℝ ℝ
   have hB : ‖B‖ ≤ 1 := B.opNorm_le_bound₂ zero_le_one fun u v => by
     simpa [B] using ContinuousLinearMap.opNorm_comp_le u v
   have hS := comp_bound_nonneg
@@ -141,7 +143,7 @@ def comp (b : Symbol n W U m') (a : Symbol n V W m) : Symbol n V U (m' + m) wher
   coefficient p := (b.coefficient p).comp (a.coefficient p)
   contDiff_coefficient :=
     -- Composition of `ℂ`-linear maps, viewed as a continuous `ℝ`-bilinear map.
-    (((ContinuousLinearMap.compL ℂ V W U).bilinearRestrictScalars ℝ).isBoundedBilinearMap.contDiff
+    (((ContinuousLinearMap.compL ℂ V W U).bilinearRestrictScalars ℝ ℝ).isBoundedBilinearMap.contDiff
       (n := ∞)).comp (b.contDiff_coefficient.prodMk a.contDiff_coefficient)
   exists_bound K hK α β := by
     choose C hC0 hC using fun s t => b.exists_bound K hK s t
