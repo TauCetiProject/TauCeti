@@ -432,34 +432,27 @@ lemma lerayHirschDeg_surjective_X₃ {S : ShortComplex C} (hS : S.ShortExact) (n
 Leray–Hirsch map written as the direct sum over `n` of the sources of its degree-`n` parts. -/
 noncomputable def lerayHirschRegroup (d : I → ℕ) (S : C) :
     (⨁ _ : I, TotalExt.{w} S L) ≃+ ⨁ (n : ℕ) (p : LerayHirschIndex d n), Ext.{w} S L p.val.snd :=
+  -- After uncurrying, this is `DirectSum.sigmaFiberAddEquiv` for the total degree
+  -- `(i, m) ↦ m + dᵢ`, spelled out because that equivalence needs both index types in one
+  -- universe, while `(_ : I) × ℕ` lives in the universe of `I` and `ℕ` in `Type`.
   (sigmaCurryEquiv (δ := fun (_ : I) (m : ℕ) ↦ Ext.{w} S L m)).symm.trans
     ((equivCongrLeft (Equiv.sigmaFiberEquiv fun q : (_ : I) × ℕ ↦ q.snd + d q.fst).symm).trans
       (sigmaCurryEquiv (δ := fun (n : ℕ) (p : LerayHirschIndex d n) ↦ Ext.{w} S L p.val.snd)))
-
-private lemma lerayHirschRegroup_apply (S : C) (y : ⨁ _ : I, TotalExt.{w} S L) :
-    lerayHirschRegroup d S y =
-      sigmaCurry (δ := fun (n : ℕ) (p : LerayHirschIndex d n) ↦ Ext.{w} S L p.val.snd)
-      (equivCongrLeft (Equiv.sigmaFiberEquiv fun q : (_ : I) × ℕ ↦ q.snd + d q.fst).symm
-        ((sigmaCurryEquiv (δ := fun (_ : I) (m : ℕ) ↦ Ext.{w} S L m)).symm y)) :=
-  rfl
 
 /-- The regrouping sends the class `x ∈ Extᵐ(S, L)` in the copy of `i` to the summand `(i, m)` of
 total degree `m + dᵢ`. -/
 @[simp]
 lemma lerayHirschRegroup_of_of (S : C) (i : I) (m : ℕ) (x : Ext.{w} S L m) :
     lerayHirschRegroup d S (of _ i (of _ m x)) = of _ (m + d i) (of _ ⟨⟨i, m⟩, rfl⟩ x) := by
-  let e := Equiv.sigmaFiberEquiv fun q : (_ : I) × ℕ ↦ q.snd + d q.fst
   let k : (n : ℕ) × LerayHirschIndex d n := ⟨m + d i, ⟨⟨i, m⟩, rfl⟩⟩
-  have h₁ : (sigmaCurryEquiv (δ := fun (_ : I) (m : ℕ) ↦ Ext.{w} S L m)).symm (of _ i (of _ m x)) =
-      of (fun q : (_ : I) × ℕ ↦ Ext.{w} S L q.snd) (e k) x := by
-    rw [AddEquiv.symm_apply_eq]
-    exact (sigmaCurry_of (δ := fun (_ : I) (m : ℕ) ↦ Ext.{w} S L m) ⟨i, m⟩ x).symm
-  rw [lerayHirschRegroup_apply, h₁]
-  have h₂ := equivCongrLeft_of (β := fun q : (_ : I) × ℕ ↦ Ext.{w} S L q.snd) (h := e.symm) k x
-  have h₃ :=
-    sigmaCurry_of (δ := fun (n : ℕ) (p : LerayHirschIndex d n) ↦ Ext.{w} S L p.val.snd) k x
-  exact (congrArg
-    (sigmaCurry (δ := fun (n : ℕ) (p : LerayHirschIndex d n) ↦ Ext.{w} S L p.val.snd)) h₂).trans h₃
+  have h : (sigmaCurryEquiv (δ := fun (_ : I) (m : ℕ) ↦ Ext.{w} S L m)).symm (of _ i (of _ m x)) =
+      of (fun q : (_ : I) × ℕ ↦ Ext.{w} S L q.snd) ⟨i, m⟩ x :=
+    (AddEquiv.symm_apply_eq _).2
+      (sigmaCurry_of (δ := fun (_ : I) (m : ℕ) ↦ Ext.{w} S L m) ⟨i, m⟩ x).symm
+  rw [lerayHirschRegroup, AddEquiv.trans_apply, h]
+  exact (congrArg sigmaCurry (equivCongrLeft_of (β := fun q : (_ : I) × ℕ ↦ Ext.{w} S L q.snd)
+    (h := (Equiv.sigmaFiberEquiv _).symm) k x)).trans
+    (sigmaCurry_of (δ := fun (n : ℕ) (p : LerayHirschIndex d n) ↦ Ext.{w} S L p.val.snd) k x)
 
 /-- The Leray–Hirsch map is the sum of its parts of each total degree. -/
 lemma lerayHirsch_eq_map_lerayHirschDeg (S : C) :
