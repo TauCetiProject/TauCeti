@@ -138,13 +138,7 @@ theorem existsUnique_leadingCoeff_eq_one_and_span_singleton_eq {I : Ideal (OreEx
   have hdeg : g.natDegree = (C g₀.leadingCoeff⁻¹ * g₀).natDegree := by
     rw [natDegree_C_mul (inv_ne_zero hu)]
     exact (hgmin g₀ hg₀I hg₀0).antisymm (hg₀min g hgmem hg0)
-  have hsub : g - C g₀.leadingCoeff⁻¹ * g₀ = 0 ∨
-      (g - C g₀.leadingCoeff⁻¹ * g₀).natDegree < g.natDegree := by
-    refine eq_zero_or_natDegree_lt_iff.mpr fun i hi ↦ ?_
-    obtain rfl | hi := hi.eq_or_lt
-    · rw [coeff_sub, ← leadingCoeff_def, hdeg, ← leadingCoeff_def, hg1, hlc, sub_self]
-    · rw [coeff_sub, coeff_eq_zero_of_natDegree_lt hi,
-        coeff_eq_zero_of_natDegree_lt (hdeg ▸ hi), sub_self]
+  have hsub := sub_eq_zero_or_natDegree_sub_lt hdeg (hg1.trans hlc.symm)
   refine sub_eq_zero.mp (hsub.elim id fun hlt ↦ by_contra fun h0 ↦ ?_)
   exact (hgmin _ (I.sub_mem hgmem (I.mul_mem_left _ hg₀I)) h0).not_gt hlt
 

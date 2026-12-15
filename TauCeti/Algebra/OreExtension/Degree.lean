@@ -318,6 +318,23 @@ theorem isDomain {S : Type*} [Ring S] [Algebra k S] {τ : S →ₐ[k] S}
   let := noZeroDivisors (δ := ε) hτ
   exact NoZeroDivisors.to_isDomain _
 
+section Ring
+
+variable {S : Type*} [Ring S] [Algebra k S] {τ : S →ₐ[k] S} {ε : SigmaDerivation τ}
+
+/-- Two Ore polynomials of the same natural degree and leading coefficient differ by zero or by a
+polynomial of smaller natural degree. -/
+theorem sub_eq_zero_or_natDegree_sub_lt {p q : OreExtension τ ε}
+    (h : p.natDegree = q.natDegree) (hl : p.leadingCoeff = q.leadingCoeff) :
+    p - q = 0 ∨ (p - q).natDegree < p.natDegree := by
+  refine eq_zero_or_natDegree_lt_iff.mpr fun i hi ↦ ?_
+  obtain rfl | hi := hi.eq_or_lt
+  · simpa [coeff_sub, sub_eq_zero, leadingCoeff_def, h] using hl
+  · rw [coeff_sub, coeff_eq_zero_of_natDegree_lt hi, coeff_eq_zero_of_natDegree_lt (h ▸ hi),
+      sub_self]
+
+end Ring
+
 section DivisionRing
 
 variable {S : Type*} [DivisionRing S] [Algebra k S] {τ : S →ₐ[k] S} {ε : SigmaDerivation τ}
