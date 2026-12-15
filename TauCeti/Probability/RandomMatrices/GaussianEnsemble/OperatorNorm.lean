@@ -23,9 +23,9 @@ import TauCeti.Probability.Moments.SubGaussian.Matrix
 For an array `g` of independent coordinates, sub-Gaussian with variance proxy `K²`, the matrix
 `TauCeti.Probability.gaussianEnsemble β N g` has Euclidean operator norm of order one with
 exponentially high probability at speed `N`: `P(‖H‖ > 32 K (2 + s)) ≤ 4 exp (-N s²)` for every
-`s ≥ 0`, and its mean is bounded uniformly in `N`. Consequently its largest eigenvalue is
-exponentially tight at speed `N`: for every level `L` it leaves a compact interval with probability
-at most `exp (-L N)` for large `N`. When the coordinates are independent standard Gaussians
+`s ≥ 0`, and it is integrable with mean bounded uniformly in `N`. Consequently its largest
+eigenvalue is exponentially tight at speed `N`: for every level `L` there is a compact interval `C`
+with `limsup N⁻¹ log P(λ_max ∉ C) ≤ -L`. When the coordinates are independent standard Gaussians
 (`K = 1`), the matrix is the GOE for `β = 1` and the GUE otherwise, and this is the exponential
 tightness required by the largest-eigenvalue large deviation principle
 (Anderson–Guionnet–Zeitouni, Theorem 2.6.6), whose rate
@@ -46,6 +46,7 @@ probability at most `2 exp (-t²)`. A union bound gives the joint failure probab
 
 * `ProbabilityTheory.iIndepFun.measureReal_lt_l2_opNorm_gaussianEnsemble_le`: the operator-norm
   tail `P(32 K (2 + s) < ‖gaussianEnsemble β N G‖) ≤ 4 exp (-N s²)`.
+* `TauCeti.Probability.integrable_l2_opNorm_gaussianEnsemble`: the operator norm is integrable.
 * `ProbabilityTheory.iIndepFun.integral_l2_opNorm_gaussianEnsemble_le`: the mean operator norm is
   at most `K (64 + 64 √(π / N))`.
 * `ProbabilityTheory.iIndepFun.measureReal_lt_abs_iSup_eigenvalues_gaussianEnsemble_le`: the same
@@ -273,12 +274,22 @@ private theorem integrable_excess_and_integral_le {G : Ω → Fin n × Fin n →
   exact MeasureTheory.integrable_and_integral_le_of_lintegral_ofReal_le hYm.aestronglyMeasurable
     hY0 (E := ⟨2 * √(π / n), by positivity⟩) (hlint.trans_eq (ENNReal.ofReal_eq_coe_nnreal _))
 
+/-- **The operator norm of the GOE and GUE is integrable.** If every coordinate of the array `G`
+is integrable (for instance sub-Gaussian, by `ProbabilityTheory.HasSubgaussianMGF.integrable`),
+then the Euclidean operator norm of `gaussianEnsemble β N G` is integrable, since the matrix is a
+fixed linear combination of the coordinates. Its mean is bounded by
+`ProbabilityTheory.iIndepFun.integral_l2_opNorm_gaussianEnsemble_le`. -/
+theorem integrable_l2_opNorm_gaussianEnsemble {G : Ω → Fin n × Fin n → ℝ}
+    (hint : ∀ p, Integrable (fun ω ↦ G ω p) P) :
+    Integrable (fun ω ↦ ‖gaussianEnsemble β n (G ω)‖) P := by
+  simp_rw [gaussianEnsemble_eq_sum_smul_single β n (G _)]
+  exact (integrable_finsetSum _ fun p _ ↦ (hint p).smul_const _).norm
+
 /-- **The mean operator norm of the GOE and GUE is bounded.** If the array `G` has independent
 coordinates, each sub-Gaussian with variance proxy `K²`, the Euclidean operator norm of
-`gaussianEnsemble β N G` has mean at most `K (64 + 64 √(π / N))`, uniformly bounded in `N`. The
-proof integrates the tail
-`ProbabilityTheory.iIndepFun.measureReal_lt_l2_opNorm_gaussianEnsemble_le` (layer-cake formula),
-which also shows that the norm is integrable. -/
+`gaussianEnsemble β N G`, which is integrable by
+`TauCeti.Probability.integrable_l2_opNorm_gaussianEnsemble`, has mean at most
+`K (64 + 64 √(π / N))`, uniformly bounded in `N`. -/
 theorem _root_.ProbabilityTheory.iIndepFun.integral_l2_opNorm_gaussianEnsemble_le
     {G : Ω → Fin n × Fin n → ℝ} {K : ℝ≥0} (hind : iIndepFun (fun p ω ↦ G ω p) P)
     (hsub : ∀ p, HasSubgaussianMGF (fun ω ↦ G ω p) (K ^ 2) P) :
@@ -313,9 +324,7 @@ theorem _root_.ProbabilityTheory.iIndepFun.integral_l2_opNorm_gaussianEnsemble_l
     linarith
   have hbound : Integrable (fun ω ↦ 64 * K + 32 * K * Y ω) P :=
     (integrable_const _).add (hYi.const_mul _)
-  have hXi : Integrable X P :=
-    hbound.mono' hXm.aestronglyMeasurable
-      (ae_of_all _ fun ω ↦ by rw [Real.norm_of_nonneg (norm_nonneg _)]; exact hXY ω)
+  have hXi : Integrable X P := integrable_l2_opNorm_gaussianEnsemble fun p ↦ (hsub p).integrable
   calc ∫ ω, X ω ∂P ≤ ∫ ω, (64 * K + 32 * K * Y ω) ∂P := integral_mono hXi hbound hXY
     _ = 64 * K + 32 * K * ∫ ω, Y ω ∂P := by
         rw [integral_add (integrable_const _) (hYi.const_mul _), integral_const,
@@ -378,7 +387,7 @@ array `G n` has independent coordinates, each sub-Gaussian with one variance pro
 instance standard Gaussian with `K = 1`, by `TauCeti.Probability.hasLaw_pi_iff` and
 `ProbabilityTheory.HasLaw.hasSubgaussianMGF`), the laws of the largest eigenvalues of
 `gaussianEnsemble β N (G n)`, `N = n + 1`, are exponentially tight at inverse speed `N⁻¹`: for
-every level `L` a compact interval is left with probability at most `exp (-L N)` for large `N`.
+every level `L` there is a compact interval `C` with `limsup N⁻¹ log P(λ_max ∉ C) ≤ -L`.
 With a weak large deviation principle this gives the full principle
 (`TauCeti.Probability.HasWeakLDP.hasLDP`); it is the tightness input of the largest-eigenvalue
 large deviation principle (Anderson–Guionnet–Zeitouni, Theorem 2.6.6). -/
