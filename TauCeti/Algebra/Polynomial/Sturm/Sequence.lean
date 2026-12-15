@@ -158,10 +158,11 @@ private theorem IsXgcdLength.sturmSeq_eq_map_range' {f g : K[X]} {ℓ : ℕ}
     -- Remove the sign of the divisor, pull out the sign of the dividend, and recognise `rᵢ₊₂`.
     have hmod : -(C ((-1) ^ (i / 2)) * xgcdRemainder f g i) %
         (C ((-1) ^ ((i + 1) / 2)) * xgcdRemainder f g (i + 1)) =
-        C (-(-1) ^ (i / 2)) * xgcdRemainder f g (i + 2) := by
-      rw [mod_C_mul (pow_ne_zero _ (neg_ne_zero.mpr one_ne_zero)), ← neg_mul, ← map_neg, C_mul_mod,
-        xgcdRemainder_add_two]
-    rw [hC, hC, hC, hmod, hsign, pow_succ, mul_neg_one, map_neg]
+        -(C ((-1) ^ (i / 2)) * xgcdRemainder f g (i + 2)) := by
+      have hsign_ne : (-1 : K) ^ ((i + 1) / 2) ≠ 0 := pow_ne_zero _ (neg_ne_zero.mpr one_ne_zero)
+      simp only [neg_mod, mod_C_mul hsign_ne, C_mul_mod, xgcdRemainder_add_two]
+    simp only [hC, hmod]
+    simp only [hsign, pow_succ, mul_neg_one, map_neg, neg_mul]
 
 /-- **Signed remainders.** If `ℓ` is the length of the Euclidean remainder sequence of `f` and
 `g`, the Sturm sequence `sturmSeq f g` is the list of the signed remainders `(-1) ^ ⌊i / 2⌋ rᵢ` for
