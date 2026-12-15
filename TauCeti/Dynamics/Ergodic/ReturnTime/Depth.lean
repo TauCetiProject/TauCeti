@@ -8,12 +8,12 @@ module
 public import TauCeti.Dynamics.Ergodic.InducedMap.Kac
 
 /-!
-# Return times and mesh depth
+# Return depth
 
-Use depth zero off a return box. In the box the depth is one plus
-the next return time. Kac's identity gives integrability. The general
-orbit estimate `MeasureTheory.MeasurePreserving.ae_eventually_mul_depth_le`
-then gives sublinear growth for almost every starting point.
+The function `TauCeti.returnDepth` sets the grid depth along an orbit. It is zero
+off `s` and one plus the first positive return time on `s`, with value one if
+there is no return. For measurable data it is measurable. Its integral is finite
+for a map that preserves a finite measure.
 -/
 
 public section
@@ -21,16 +21,16 @@ public section
 open MeasureTheory Set Filter
 open scoped ENNReal
 
-namespace MeasureTheory
+namespace TauCeti
 
 variable {X : Type*} {T : X → X} {s : Set X}
 
-/-- A return box gives a natural depth. The exceptional infinite return
+/-- A set `s` gives a natural depth. The exceptional infinite return
 time uses depth one. -/
 noncomputable def returnDepth (T : X → X) (s : Set X) : X → ℕ :=
   s.indicator fun x ↦ (TauCeti.positiveReturnTime T s x).toNat + 1
 
-/-- The depth equals one plus the integer return time on the box and zero outside it. -/
+/-- The depth equals one plus the integer return time on `s` and zero outside it. -/
 theorem returnDepth_def (T : X → X) (s : Set X) :
     returnDepth T s = s.indicator fun x ↦ (TauCeti.positiveReturnTime T s x).toNat + 1 :=
   (rfl)
@@ -44,11 +44,15 @@ theorem returnDepth_pos_iff (x : X) : 0 < returnDepth T s x ↔ x ∈ s := by
   by_cases h : x ∈ s <;> simp [returnDepth, h]
 
 @[simp]
+theorem returnDepth_eq_zero_iff {x : X} : returnDepth T s x = 0 ↔ x ∉ s := by
+  rw [← returnDepth_pos_iff (T := T), not_lt, Nat.le_zero]
+
+@[simp]
 theorem returnDepth_eq_of_mem {x : X} (hx : x ∈ s) :
     returnDepth T s x = (TauCeti.positiveReturnTime T s x).toNat + 1 :=
   indicator_of_mem hx _
 
-/-- The future visits to the box determine the depth. -/
+/-- The future visits to `s` determine the depth. -/
 theorem returnDepth_eq_of_iff {x y : X} (h : ∀ n : ℕ, T^[n] x ∈ s ↔ T^[n] y ∈ s) :
     returnDepth T s x = returnDepth T s y := by
   have h0 : x ∈ s ↔ y ∈ s := h 0
@@ -57,10 +61,8 @@ theorem returnDepth_eq_of_iff {x y : X} (h : ∀ n : ℕ, T^[n] x ∈ s ↔ T^[n
     have he : TauCeti.positiveReturnTime T s x = TauCeti.positiveReturnTime T s y := by
       apply WithTop.eq_of_forall_le_coe_iff
       intro n
-      have hle : TauCeti.positiveReturnTime T s x ≤ (n : ℕ∞) ↔
-          TauCeti.positiveReturnTime T s y ≤ (n : ℕ∞) := by
-        simp only [TauCeti.positiveReturnTime_le_iff, h]
-      exact hle
+      change positiveReturnTime T s x ≤ (n : ℕ∞) ↔ positiveReturnTime T s y ≤ (n : ℕ∞)
+      simp only [positiveReturnTime_le_iff, h]
     rw [he]
   · rw [returnDepth_eq_zero_of_notMem hx, returnDepth_eq_zero_of_notMem (mt h0.mpr hx)]
 
@@ -68,12 +70,12 @@ variable [MeasurableSpace X] {μ : Measure X}
 
 /-- The return depth of a measurable set under a measurable map is measurable. -/
 theorem _root_.Measurable.returnDepth (hT : Measurable T) (hs : MeasurableSet s) :
-    Measurable (MeasureTheory.returnDepth T s) :=
+    Measurable (TauCeti.returnDepth T s) :=
   ((measurable_of_countable fun t : ℕ∞ ↦ t.toNat + 1).comp
     (TauCeti.measurable_positiveReturnTime hT hs)).indicator hs
 
 /-- The mesh depth has finite mean. -/
-theorem MeasurePreserving.lintegral_returnDepth_ne_top [IsFiniteMeasure μ]
+theorem _root_.MeasureTheory.MeasurePreserving.lintegral_returnDepth_ne_top [IsFiniteMeasure μ]
     (hT : MeasurePreserving T μ μ) (hs : MeasurableSet s) :
     (∫⁻ x, (returnDepth T s x : ℝ≥0∞) ∂μ) ≠ ∞ := by
   let r (x : X) : ℝ≥0∞ := TauCeti.positiveReturnTime T s x
@@ -92,4 +94,4 @@ theorem MeasurePreserving.lintegral_returnDepth_ne_top [IsFiniteMeasure μ]
   rw [TauCeti.lintegral_positiveReturnTime_eq_measure_iUnion_preimage hT hs]
   exact ENNReal.add_ne_top.mpr ⟨measure_ne_top μ _, measure_ne_top μ s⟩
 
-end MeasureTheory
+end TauCeti
