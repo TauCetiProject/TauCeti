@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.SU2.ClebschGordan.Basic
-import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
+import TauCeti.Analysis.SpecialFunctions.Gamma.Reciprocal.Factorial
+import TauCeti.RepresentationTheory.SU2.ClebschGordan.Ladder
+import TauCeti.RepresentationTheory.SU2.ClebschGordan.Symmetry
 
 /-!
 # Recursion relations for the Clebsch–Gordan coefficients
@@ -39,19 +41,25 @@ shifted by one so that no index goes negative.
   form), `(j(j + 1) - j₁(j₁ + 1) - j₂(j₂ + 1) - 2 m₁ m₂) (m₁ m₂ | j m)` as a combination of
   `(m₁ + 1, m₂ - 1 | j m)` and `(m₁ - 1, m₂ + 1 | j m)`; it is the lowering recursion followed by
   the raising recursion, the coupled vector being an eigenvector of the Casimir operator.
+* `TauCeti.SU2.sum_clebschGordan_mul_casimir`: the operator `2 J₁·J₂ = J² - J₁² - J₂²` is
+  symmetric and acts on the coefficients of spin `j` by `j(j + 1) - j₁(j₁ + 1) - j₂(j₂ + 1)`.
 * `TauCeti.SU2.sqrt_mul_clebschGordan_succ_succ`: the recursion in the spins (DLMF 34.3.13, in
   Clebsch–Gordan form), relating the coefficient with spins `j₁ + ½`, `j₂ + ½` to two with spins
   `j₁`, `j₂` and the same `j m`.
+* `TauCeti.SU2.clebschGordan_raising_truncated`, `TauCeti.SU2.clebschGordan_lowering_truncated`:
+  the raising and lowering recursions for all indices, with a factor `0` in front of a
+  coefficient whose index would be negative.
+* `TauCeti.SU2.clebschGordan_raising_top`: raising annihilates the top weight `m = j`.
 
 ## Implementation notes
 
 Both recursions are proved by substitution in Racah's sum. Its summand is a product of six
 reciprocal factorials, and the sum is rewritten with the reciprocal factorial `1 / Γ(x + 1)`
-of a real argument, which vanishes at the negative integers. Shifting a magnetic index by one
-then shifts the real parameters of the sum by one, the summands whose factorials would have
-negative arguments are `0` without case analysis, and the recursions become the identities
-`x / Γ(x + 1) = 1 / Γ(x)` for the six factors, together with one shift `z ↦ z + 1` of the
-summation index.
+of a real argument (`Real.invFactorial`), which vanishes at the negative integers. Shifting
+a magnetic index by one then shifts the real parameters of the sum by one, the summands whose
+factorials would have negative arguments are `0` without case analysis, and the recursions
+become the identities `x / Γ(x + 1) = 1 / Γ(x)` for the six factors, together with one shift
+`z ↦ z + 1` of the summation index.
 
 At the lowest weight of one spin a single summation index contributes to Racah's sum on both
 sides of the raising recursion, so its boundary cases are evaluated directly from that term.
@@ -69,9 +77,12 @@ vanishes for the same reason as the coefficient.
   Kluwer, 1991, §8.2.7.
 * NIST Digital Library of Mathematical Functions, §34.3, <https://dlmf.nist.gov/34.3>.
 
-The statements follow the prior formalization lean-SFVK of B. J. Braams
-(<https://github.com/bjbraams/lean-SFVK>, Apache-2.0), file `SFVK/ClebschGordan/Coefficients.lean`,
-where they are stated without proof.
+The statements of the lowering and raising recursions follow the prior formalization lean-SFVK of
+B. J. Braams (<https://github.com/bjbraams/lean-SFVK>, Apache-2.0), commit `2a512fe`, file
+`SFVK/ClebschGordan/Coefficients.lean`, where they are stated without proof. lean-DLMF of
+B. J. Braams (<https://github.com/bjbraams/lean-DLMF>, Apache-2.0), commit `b93e6e89`, file
+`DLMF/WignerSymbols/ThreeJRecursion.lean`, proves DLMF 34.3.13 and 34.3.14, the spin and Casimir
+recursions in 3-j form.
 -/
 
 public section
@@ -79,32 +90,18 @@ public section
 namespace TauCeti.SU2
 
 open Finset
+open Real (invFactorial invFactorial_eq_zero_iff invFactorial_natCast
+  invFactorial_natCast_sub_of_le invFactorial_natCast_sub_eq_zero_of_lt
+  invFactorial_neg_natCast_sub_one invFactorial_sub_one)
 
 /-! ### Racah's sum with real parameters -/
-
-/-- The reciprocal factorial `1 / Γ(x + 1)` of a real argument: it is `1 / n!` at `x = n`, and
-`0` at the negative integers. -/
-private noncomputable def invFact (x : ℝ) : ℝ :=
-  (Real.Gamma (x + 1))⁻¹
-
-private theorem invFact_of_eq {x : ℝ} {n : ℕ} (h : (n : ℝ) = x) :
-    invFact x = ((n.factorial : ℕ) : ℝ)⁻¹ := by
-  rw [← h, invFact, Real.Gamma_nat_eq_factorial]
-
-private theorem invFact_of_eq_neg {x : ℝ} {n : ℕ} (h : x = -(n + 1)) : invFact x = 0 := by
-  rw [h, invFact, neg_add, neg_add_cancel_right, Real.Gamma_neg_nat_eq_zero, inv_zero]
-
-/-- `x / Γ(x + 1) = 1 / Γ(x)` for every real `x`, including the poles of `Γ`. -/
-private theorem mul_invFact (x : ℝ) : x * invFact x = invFact (x - 1) := by
-  rw [invFact, invFact, sub_add_cancel, Real.inv_Gamma_eq_ascPochhammer_mul_inv_Gamma_add x 1]
-  simp
 
 /-- The summand of Racah's sum with real parameters `a`, `b`, `c`, `e`: at the parameters
 `a = j₁ - m₁`, `b = j₂ + m₂`, `c = j - j₂ + m₁`, `e = j - j₁ - m₂` and `L = j₁ + j₂ - j`, it is
 `(-1)^z / (z! (L - z)! (a - z)! (b - z)! (c + z)! (e + z)!)`. -/
 private noncomputable def racahTerm (L : ℕ) (a b c e : ℝ) (z : ℕ) : ℝ :=
-  (-1) ^ z * (invFact z * invFact ((L : ℝ) - z) * invFact (a - z) * invFact (b - z) *
-    invFact (c + z) * invFact (e + z))
+  (-1) ^ z * (invFactorial z * invFactorial ((L : ℝ) - z) * invFactorial (a - z) *
+    invFactorial (b - z) * invFactorial (c + z) * invFactorial (e + z))
 
 /-- Racah's sum with real parameters, over `0 ≤ z ≤ L`. -/
 private noncomputable def racahSum (L : ℕ) (a b c e : ℝ) : ℝ :=
@@ -113,53 +110,53 @@ private noncomputable def racahSum (L : ℕ) (a b c e : ℝ) : ℝ :=
 /-- Lowering `a` and raising `c` by one in a summand. -/
 private theorem sub_mul_racahTerm (L : ℕ) (a b c e : ℝ) (z : ℕ) :
     (a - z) * racahTerm L a b c e z = (c + 1 + z) * racahTerm L (a - 1) b (c + 1) e z := by
-  have h₁ : (a - z) * invFact (a - z) = invFact (a - 1 - z) := by
-    rw [mul_invFact]; ring_nf
-  have h₂ : (c + 1 + z) * invFact (c + 1 + z) = invFact (c + z) := by
-    rw [mul_invFact]; ring_nf
+  have h₁ : (a - z) * invFactorial (a - z) = invFactorial (a - 1 - z) := by
+    rw [← invFactorial_sub_one]; ring_nf
+  have h₂ : (c + 1 + z) * invFactorial (c + 1 + z) = invFactorial (c + z) := by
+    rw [← invFactorial_sub_one]; ring_nf
   unfold racahTerm
-  linear_combination ((-1) ^ z * invFact z * invFact ((L : ℝ) - z) * invFact (b - z) *
-      invFact (e + z) * invFact (c + z)) * h₁ -
-    ((-1) ^ z * invFact z * invFact ((L : ℝ) - z) * invFact (b - z) * invFact (e + z) *
-      invFact (a - 1 - z)) * h₂
+  linear_combination ((-1) ^ z * invFactorial z * invFactorial ((L : ℝ) - z) *
+      invFactorial (b - z) * invFactorial (e + z) * invFactorial (c + z)) * h₁ -
+    ((-1) ^ z * invFactorial z * invFactorial ((L : ℝ) - z) * invFactorial (b - z) *
+      invFactorial (e + z) * invFactorial (a - 1 - z)) * h₂
 
 /-- Lowering `e` and raising `b` by one in a summand. -/
 private theorem add_mul_racahTerm (L : ℕ) (a b c e : ℝ) (z : ℕ) :
     (e + z) * racahTerm L a b c e z = (b + 1 - z) * racahTerm L a (b + 1) c (e - 1) z := by
-  have h₁ : (e + z) * invFact (e + z) = invFact (e - 1 + z) := by
-    rw [mul_invFact]; ring_nf
-  have h₂ : (b + 1 - z) * invFact (b + 1 - z) = invFact (b - z) := by
-    rw [mul_invFact]; ring_nf
+  have h₁ : (e + z) * invFactorial (e + z) = invFactorial (e - 1 + z) := by
+    rw [← invFactorial_sub_one]; ring_nf
+  have h₂ : (b + 1 - z) * invFactorial (b + 1 - z) = invFactorial (b - z) := by
+    rw [← invFactorial_sub_one]; ring_nf
   unfold racahTerm
-  linear_combination ((-1) ^ z * invFact z * invFact ((L : ℝ) - z) * invFact (a - z) *
-      invFact (c + z) * invFact (b - z)) * h₁ -
-    ((-1) ^ z * invFact z * invFact ((L : ℝ) - z) * invFact (a - z) * invFact (c + z) *
-      invFact (e - 1 + z)) * h₂
+  linear_combination ((-1) ^ z * invFactorial z * invFactorial ((L : ℝ) - z) *
+      invFactorial (a - z) * invFactorial (c + z) * invFactorial (b - z)) * h₁ -
+    ((-1) ^ z * invFactorial z * invFactorial ((L : ℝ) - z) * invFactorial (a - z) *
+      invFactorial (c + z) * invFactorial (e - 1 + z)) * h₂
 
 /-- The shift `z ↦ z + 1` of the summation index. -/
 private theorem sub_mul_racahTerm_eq_succ (L : ℕ) (a b c e : ℝ) (z : ℕ) :
     ((z : ℝ) - L) * racahTerm L a b c e z =
       ((z + 1 : ℕ) : ℝ) * racahTerm L (a + 1) (b + 1) (c - 1) (e - 1) (z + 1) := by
-  have h₁ : ((z : ℝ) + 1) * invFact ((z : ℝ) + 1) = invFact z := by
-    rw [mul_invFact]; ring_nf
-  have h₂ : ((L : ℝ) - z) * invFact ((L : ℝ) - z) = invFact ((L : ℝ) - z - 1) := mul_invFact _
+  have h₁ : ((z : ℝ) + 1) * invFactorial ((z : ℝ) + 1) = invFactorial z := by
+    rw [← invFactorial_sub_one]; ring_nf
+  have h₂ : ((L : ℝ) - z) * invFactorial ((L : ℝ) - z) = invFactorial ((L : ℝ) - z - 1) :=
+    (invFactorial_sub_one _).symm
   unfold racahTerm
   push_cast
   rw [show a + 1 - ((z : ℝ) + 1) = a - z by ring, show b + 1 - ((z : ℝ) + 1) = b - z by ring,
     show c - 1 + ((z : ℝ) + 1) = c + z by ring, show e - 1 + ((z : ℝ) + 1) = e + z by ring,
     show (L : ℝ) - ((z : ℝ) + 1) = L - z - 1 by ring]
-  linear_combination (-((-1) ^ z * invFact (a - z) * invFact (b - z) * invFact (c + z) *
-      invFact (e + z) * invFact z)) * h₂ +
-    ((-1) ^ z * invFact (a - z) * invFact (b - z) * invFact (c + z) * invFact (e + z) *
-      invFact ((L : ℝ) - z - 1)) * h₁
+  linear_combination (-((-1) ^ z * invFactorial (a - z) * invFactorial (b - z) *
+      invFactorial (c + z) * invFactorial (e + z) * invFactorial z)) * h₂ +
+    ((-1) ^ z * invFactorial (a - z) * invFactorial (b - z) * invFactorial (c + z) *
+      invFactorial (e + z) * invFactorial ((L : ℝ) - z - 1)) * h₁
 
 /-- The shift `z ↦ z + 1` of the summation index, summed over `0 ≤ z ≤ L`. -/
 private theorem sum_sub_mul_racahTerm (L : ℕ) (a b c e : ℝ) :
     ∑ z ∈ range (L + 1), ((z : ℝ) - L) * racahTerm L a b c e z =
       ∑ z ∈ range (L + 1), (z : ℝ) * racahTerm L (a + 1) (b + 1) (c - 1) (e - 1) z := by
   have h₀ : racahTerm L (a + 1) (b + 1) (c - 1) (e - 1) (L + 1) = 0 := by
-    rw [racahTerm,
-      invFact_of_eq_neg (x := (L : ℝ) - ((L + 1 : ℕ) : ℝ)) (n := 0) (by push_cast; ring)]
+    rw [racahTerm, invFactorial_natCast_sub_eq_zero_of_lt L.lt_succ_self]
     simp
   have h := sum_range_succ' (fun z ↦ (z : ℝ) * racahTerm L (a + 1) (b + 1) (c - 1) (e - 1) z)
     (L + 1)
@@ -208,8 +205,9 @@ private theorem racahSum_eq_zero {L : ℕ} {a b c e : ℝ}
     (h : ∀ z ≤ L, (∃ n : ℕ, a - z = -(n + 1)) ∨ ∃ n : ℕ, e + z = -(n + 1)) :
     racahSum L a b c e = 0 :=
   sum_eq_zero fun z hz ↦ by
-    rcases h z (Nat.lt_succ_iff.1 (mem_range.1 hz)) with ⟨n, hn⟩ | ⟨n, hn⟩ <;>
-      simp [racahTerm, invFact_of_eq_neg hn]
+    rcases h z (Nat.lt_succ_iff.1 (mem_range.1 hz)) with ⟨n, hn⟩ | ⟨n, hn⟩
+    · simp [racahTerm, (invFactorial_eq_zero_iff (a - z)).2 ⟨n, by linarith⟩]
+    · simp [racahTerm, (invFactorial_eq_zero_iff (e + z)).2 ⟨n, by linarith⟩]
 
 /-! ### Racah's formula through the real sum -/
 
@@ -224,26 +222,26 @@ private theorem clebschGordanTerm_eq_racahTerm {d₁ d₂ d i₁ i₂ z : ℕ} (
   generalize (d₁ + d₂ - d) / 2 = L at *
   split_ifs with h
   · obtain ⟨hc, he, ha, hb⟩ := h
-    rw [invFact_of_eq (n := z) rfl, invFact_of_eq (n := L - z) (by rw [Nat.cast_sub hz]),
-      invFact_of_eq (n := d₁ - i₁ - z) (by rw [Nat.cast_sub ha, Nat.cast_sub h₁]),
-      invFact_of_eq (n := i₂ - z) (by rw [Nat.cast_sub hb]),
-      invFact_of_eq (n := z + i₁ - L) (by rw [Nat.cast_sub hc]; push_cast; ring),
-      invFact_of_eq (n := z + (d₂ - i₂) - L) (by rw [Nat.cast_sub he]; push_cast [h₂]; ring)]
+    rw [show (d₁ : ℝ) - i₁ - z = ((d₁ - i₁ : ℕ) : ℝ) - z by rw [Nat.cast_sub h₁],
+      show (i₁ : ℝ) - L + z = ((z + i₁ : ℕ) : ℝ) - L by push_cast; ring,
+      show (d₂ : ℝ) - i₂ - L + z = ((z + (d₂ - i₂) : ℕ) : ℝ) - L by push_cast [h₂]; ring,
+      invFactorial_natCast, invFactorial_natCast_sub_of_le hz, invFactorial_natCast_sub_of_le ha,
+      invFactorial_natCast_sub_of_le hb, invFactorial_natCast_sub_of_le hc,
+      invFactorial_natCast_sub_of_le he]
     push_cast
     simp only [div_eq_mul_inv, mul_inv]
   · simp only [not_and_or, not_le] at h
     rcases h with h | h | h | h
-    · rw [invFact_of_eq_neg (x := (i₁ : ℝ) - L + z) (n := L - (z + i₁) - 1)
-        (by rw [Nat.cast_sub (by omega), Nat.cast_sub h.le]; push_cast; ring)]
+    · rw [show (i₁ : ℝ) - L + z = ((z + i₁ : ℕ) : ℝ) - L by push_cast; ring,
+        invFactorial_natCast_sub_eq_zero_of_lt h]
       simp
-    · rw [invFact_of_eq_neg (x := (d₂ : ℝ) - i₂ - L + z) (n := L - (z + (d₂ - i₂)) - 1)
-        (by rw [Nat.cast_sub (by omega), Nat.cast_sub h.le]; push_cast [h₂]; ring)]
+    · rw [show (d₂ : ℝ) - i₂ - L + z = ((z + (d₂ - i₂) : ℕ) : ℝ) - L by push_cast [h₂]; ring,
+        invFactorial_natCast_sub_eq_zero_of_lt h]
       simp
-    · rw [invFact_of_eq_neg (x := (d₁ : ℝ) - i₁ - z) (n := z - (d₁ - i₁) - 1)
-        (by rw [Nat.cast_sub (by omega), Nat.cast_sub h.le]; push_cast [h₁]; ring)]
+    · rw [show (d₁ : ℝ) - i₁ - z = ((d₁ - i₁ : ℕ) : ℝ) - z by rw [Nat.cast_sub h₁],
+        invFactorial_natCast_sub_eq_zero_of_lt h]
       simp
-    · rw [invFact_of_eq_neg (x := (i₂ : ℝ) - z) (n := z - i₂ - 1)
-        (by rw [Nat.cast_sub (by omega), Nat.cast_sub h.le]; push_cast; ring)]
+    · rw [invFactorial_natCast_sub_eq_zero_of_lt h]
       simp
 
 /-- On its support, the Clebsch–Gordan coefficient is the square root of
@@ -427,9 +425,7 @@ theorem clebschGordan_lowering (d₁ d₂ d i₁ i₂ i : ℕ) :
   by_cases hs : IsTriad d₁ d₂ d ∧ i₁ ≤ d₁ ∧ i₂ ≤ d₂ ∧ i < d ∧
       2 * i + d₁ + d₂ = 2 * i₁ + 2 * i₂ + d
   · obtain ⟨h, h₁, h₂, hi, hm⟩ := hs
-    have hX : 0 < Real.sqrt (((i + 1) * (d - i) : ℕ) : ℝ) :=
-      Real.sqrt_pos.2 (Nat.cast_pos.2 (Nat.mul_pos i.succ_pos (Nat.sub_pos_of_lt hi)))
-    refine mul_left_cancel₀ hX.ne' ?_
+    refine mul_left_cancel₀ (sqrt_succ_mul_sub_pos hi).ne' ?_
     rw [mul_add, sqrt_mul_sqrt_mul_clebschGordan_succ_left h h₁ h₂ hi hm,
       sqrt_mul_sqrt_mul_clebschGordan_succ_right h h₁ h₂ hi hm, ← mul_assoc,
       Real.mul_self_sqrt (Nat.cast_nonneg _),
@@ -470,9 +466,7 @@ theorem clebschGordan_raising (d₁ d₂ d i₁ i₂ i : ℕ) :
   by_cases hs : IsTriad d₁ d₂ d ∧ i₁ < d₁ ∧ i₂ < d₂ ∧ i ≤ d ∧
       2 * i + d₁ + d₂ = 2 * i₁ + 2 * i₂ + 2 + d
   · obtain ⟨h, h₁, h₂, hi, hm⟩ := hs
-    have hY : 0 < Real.sqrt (((i₂ + 1) * (d₂ - i₂) : ℕ) : ℝ) :=
-      Real.sqrt_pos.2 (Nat.cast_pos.2 (Nat.mul_pos i₂.succ_pos (Nat.sub_pos_of_lt h₂)))
-    refine mul_left_cancel₀ hY.ne' ?_
+    refine mul_left_cancel₀ (sqrt_succ_mul_sub_pos h₂).ne' ?_
     rw [mul_add, sqrt_mul_sqrt_mul_clebschGordan_succ_succ h h₁ h₂ hi hm,
       sqrt_mul_sqrt_mul_clebschGordan_succ_right_left h h₁ h₂ hi hm, ← mul_assoc,
       Real.mul_self_sqrt (Nat.cast_nonneg _),
@@ -607,29 +601,23 @@ theorem clebschGordan_raising_zero_right (d₁ d₂ d i₁ i : ℕ) :
   push_cast
   ring
 
+/-- The raising recursion [Edmonds, (3.5.10)] with the indices of the product basis lowered, for
+all indices: a factor `0` stands in front of a coefficient whose index `p - 1` or `q - 1` would be
+negative. -/
+theorem clebschGordan_raising_truncated (d₁ d₂ d p q i : ℕ) :
+    Real.sqrt (((i + 1) * (d - i) : ℕ) : ℝ) * clebschGordan d₁ d₂ d p q (i + 1) =
+      Real.sqrt ((p * (d₁ + 1 - p) : ℕ) : ℝ) * clebschGordan d₁ d₂ d (p - 1) q i +
+        Real.sqrt ((q * (d₂ + 1 - q) : ℕ) : ℝ) * clebschGordan d₁ d₂ d p (q - 1) i := by
+  rcases p with _ | p <;> rcases q with _ | q
+  · by_cases h : IsTriad d₁ d₂ d
+    · rw [clebschGordan_eq_zero_of_ne (by have := h.le_add; omega)]
+      simp
+    · simp [clebschGordan_eq_zero_of_not_isTriad h]
+  · simpa [Nat.add_sub_add_right] using clebschGordan_raising_zero_left d₁ d₂ d q i
+  · simpa [Nat.add_sub_add_right] using clebschGordan_raising_zero_right d₁ d₂ d p i
+  · simpa [Nat.add_sub_add_right] using clebschGordan_raising d₁ d₂ d p q i
+
 /-! ### The Casimir recursion -/
-
-/-- The raising recursion with the first index on the left raised, for all indices; at `m₂ = -j₂`
-the second term on the right has the factor `0`. -/
-private theorem sqrt_mul_clebschGordan_succ_left_succ (d₁ d₂ d i₁ i₂ i : ℕ) :
-    Real.sqrt (((i + 1) * (d - i) : ℕ) : ℝ) * clebschGordan d₁ d₂ d (i₁ + 1) i₂ (i + 1) =
-      Real.sqrt (((i₁ + 1) * (d₁ - i₁) : ℕ) : ℝ) * clebschGordan d₁ d₂ d i₁ i₂ i +
-        Real.sqrt ((i₂ * (d₂ + 1 - i₂) : ℕ) : ℝ) * clebschGordan d₁ d₂ d (i₁ + 1) (i₂ - 1) i := by
-  rcases i₂ with _ | i₂
-  · rw [clebschGordan_raising_zero_right]
-    simp
-  · rw [clebschGordan_raising, Nat.add_sub_cancel, Nat.add_sub_add_right]
-
-/-- The raising recursion with the second index on the left raised, for all indices; at
-`m₁ = -j₁` the second term on the right has the factor `0`. -/
-private theorem sqrt_mul_clebschGordan_succ_right_succ (d₁ d₂ d i₁ i₂ i : ℕ) :
-    Real.sqrt (((i + 1) * (d - i) : ℕ) : ℝ) * clebschGordan d₁ d₂ d i₁ (i₂ + 1) (i + 1) =
-      Real.sqrt (((i₂ + 1) * (d₂ - i₂) : ℕ) : ℝ) * clebschGordan d₁ d₂ d i₁ i₂ i +
-        Real.sqrt ((i₁ * (d₁ + 1 - i₁) : ℕ) : ℝ) * clebschGordan d₁ d₂ d (i₁ - 1) (i₂ + 1) i := by
-  rcases i₁ with _ | i₁
-  · rw [clebschGordan_raising_zero_left]
-    simp
-  · rw [clebschGordan_raising, Nat.add_sub_cancel, Nat.add_sub_add_right, add_comm]
 
 /-- The Casimir recursion with the coefficient `(j + m + 1)(j - m) - (j₁ + m₁ + 1)(j₁ - m₁)
 - (j₂ + m₂ + 1)(j₂ - m₂)` in natural-number form, for all indices: it is `J₋` followed by `J₊`
@@ -644,8 +632,8 @@ private theorem casimir_natCoeff_mul_clebschGordan (d₁ d₂ d i₁ i₂ i : �
   have hL := congrArg (Real.sqrt (((i + 1) * (d - i) : ℕ) : ℝ) * ·)
     (clebschGordan_lowering d₁ d₂ d i₁ i₂ i)
   simp only [mul_add, mul_left_comm (Real.sqrt (((i + 1) * (d - i) : ℕ) : ℝ)),
-    sqrt_mul_clebschGordan_succ_left_succ, sqrt_mul_clebschGordan_succ_right_succ,
-    ← mul_assoc, Real.mul_self_sqrt (Nat.cast_nonneg _)] at hL
+    clebschGordan_raising_truncated, Nat.add_sub_cancel, Nat.add_sub_add_right, ← mul_assoc,
+    Real.mul_self_sqrt (Nat.cast_nonneg _)] at hL
   have hs₁ : Real.sqrt (((d₁ - i₁) * (i₁ + 1) * (d₂ + 1 - i₂) * i₂ : ℕ) : ℝ) =
       Real.sqrt (((i₁ + 1) * (d₁ - i₁) : ℕ) : ℝ) * Real.sqrt ((i₂ * (d₂ + 1 - i₂) : ℕ) : ℝ) := by
     rw [← Real.sqrt_mul (Nat.cast_nonneg _), ← Nat.cast_mul]
@@ -686,32 +674,60 @@ theorem clebschGordan_casimir (d₁ d₂ d i₁ i₂ i : ℕ) :
     linear_combination ((1 : ℝ) / 4 * (2 * i - d + 2 * i₁ - d₁ + 2 * i₂ - d₂ + 2)) * hm'
   · rw [clebschGordan_eq_zero_of_notMem_support hs, mul_zero, mul_zero]
 
+/-- The operator `2 J₁·J₂ = J² - J₁² - J₂²` on the box `[0, b] × [0, c]`, summed against the
+coefficients of spin `f / 2`, acts on any `G` as the eigenvalue
+`f/2 (f/2 + 1) - b/2 (b/2 + 1) - c/2 (c/2 + 1)`. -/
+theorem sum_clebschGordan_mul_casimir (b c f l : ℕ) (G : ℕ → ℕ → ℝ) :
+    ∑ q ∈ range (b + 1), ∑ r ∈ range (c + 1), clebschGordan b c f q r l *
+        (2 * ((q : ℝ) - b / 2) * ((r : ℝ) - c / 2) * G q r +
+          Real.sqrt (((b - q) * (q + 1) * (c + 1 - r) * r : ℕ) : ℝ) * G (q + 1) (r - 1) +
+          Real.sqrt (((b + 1 - q) * q * (c - r) * (r + 1) : ℕ) : ℝ) * G (q - 1) (r + 1)) =
+      ((f : ℝ) / 2 * ((f : ℝ) / 2 + 1) - (b : ℝ) / 2 * ((b : ℝ) / 2 + 1) -
+          (c : ℝ) / 2 * ((c : ℝ) / 2 + 1)) *
+        ∑ q ∈ range (b + 1), ∑ r ∈ range (c + 1), clebschGordan b c f q r l * G q r := by
+  have h₁ := sum_mul_sqrt_mul_succ_pred b c (fun q r ↦ clebschGordan b c f q r l) G
+  have h₂ := sum_mul_sqrt_mul_succ_pred b c G (fun q r ↦ clebschGordan b c f q r l)
+  calc _ = ∑ q ∈ range (b + 1), ∑ r ∈ range (c + 1),
+          clebschGordan b c f q r l * (2 * ((q : ℝ) - b / 2) * ((r : ℝ) - c / 2) * G q r) +
+        ∑ q ∈ range (b + 1), ∑ r ∈ range (c + 1), clebschGordan b c f q r l *
+          (Real.sqrt (((b - q) * (q + 1) * (c + 1 - r) * r : ℕ) : ℝ) * G (q + 1) (r - 1)) +
+        ∑ q ∈ range (b + 1), ∑ r ∈ range (c + 1),
+          Real.sqrt (((b + 1 - q) * q * (c - r) * (r + 1) : ℕ) : ℝ) * G (q - 1) (r + 1) *
+            clebschGordan b c f q r l := by
+        simp only [← sum_add_distrib]
+        exact sum_congr rfl fun _ _ ↦ sum_congr rfl fun _ _ ↦ by ring
+    _ = _ := by
+        rw [h₁, ← h₂]
+        simp only [mul_sum, ← sum_add_distrib]
+        exact sum_congr rfl fun q _ ↦ sum_congr rfl fun r _ ↦ by
+          linear_combination (-G q r) * clebschGordan_casimir b c f q r l
+
 /-! ### The recursion in the spins -/
 
 /-- Lowering the upper limit `L` of Racah's sum by one in a summand. -/
 private theorem succ_sub_mul_racahTerm (L : ℕ) (a b c e : ℝ) (z : ℕ) :
     (((L + 1 : ℕ) : ℝ) - z) * racahTerm (L + 1) a b c e z = racahTerm L a b c e z := by
-  have h : (((L + 1 : ℕ) : ℝ) - z) * invFact (((L + 1 : ℕ) : ℝ) - z) =
-      invFact ((L : ℝ) - z) := by
-    rw [mul_invFact]; push_cast; ring_nf
+  have h : (((L + 1 : ℕ) : ℝ) - z) * invFactorial (((L + 1 : ℕ) : ℝ) - z) =
+      invFactorial ((L : ℝ) - z) := by
+    rw [← invFactorial_sub_one]; push_cast; ring_nf
   unfold racahTerm
-  linear_combination ((-1) ^ z * invFact z * invFact (a - z) * invFact (b - z) *
-      invFact (c + z) * invFact (e + z)) * h
+  linear_combination ((-1) ^ z * invFactorial z * invFactorial (a - z) * invFactorial (b - z) *
+      invFactorial (c + z) * invFactorial (e + z)) * h
 
 /-- The shift `z ↦ z + 1` of the summation index together with `L ↦ L + 1`. -/
 private theorem succ_mul_racahTerm_succ (L : ℕ) (a b c e : ℝ) (z : ℕ) :
     ((z + 1 : ℕ) : ℝ) * racahTerm (L + 1) a b c e (z + 1) =
       -racahTerm L (a - 1) (b - 1) (c + 1) (e + 1) z := by
-  have h : ((z : ℝ) + 1) * invFact ((z : ℝ) + 1) = invFact z := by
-    rw [mul_invFact]; ring_nf
+  have h : ((z : ℝ) + 1) * invFactorial ((z : ℝ) + 1) = invFactorial z := by
+    rw [← invFactorial_sub_one]; ring_nf
   unfold racahTerm
   push_cast
   rw [show (L : ℝ) + 1 - ((z : ℝ) + 1) = L - z by ring,
     show a - ((z : ℝ) + 1) = a - 1 - z by ring, show b - ((z : ℝ) + 1) = b - 1 - z by ring,
     show c + ((z : ℝ) + 1) = c + 1 + z by ring, show e + ((z : ℝ) + 1) = e + 1 + z by ring,
     pow_succ]
-  linear_combination (-((-1) ^ z * invFact ((L : ℝ) - z) * invFact (a - 1 - z) *
-      invFact (b - 1 - z) * invFact (c + 1 + z) * invFact (e + 1 + z))) * h
+  linear_combination (-((-1) ^ z * invFactorial ((L : ℝ) - z) * invFactorial (a - 1 - z) *
+      invFactorial (b - 1 - z) * invFactorial (c + 1 + z) * invFactorial (e + 1 + z))) * h
 
 /-- The three-term identity of Racah's sum behind the recursion in the spins:
 `(L + 1) S_{L + 1}(a, b, c, e) = S_L(a, b, c, e) - S_L(a - 1, b - 1, c + 1, e + 1)`. -/
@@ -778,9 +794,10 @@ private theorem sqrt_mul_sqrt_mul_clebschGordan_pred_left {d₁ d₂ d i₁ i₂
   · -- At `m₁ = -j₁ - ½` every summand has a factorial of a negative integer from `c + z`.
     rw [racahSum, sum_eq_zero fun z hz ↦ ?_]
     · simp
-    · rw [racahTerm, invFact_of_eq_neg (x := ((0 : ℕ) : ℝ) - ((d₁ + d₂ - d) / 2 : ℕ) - 1 + z)
-        (n := (d₁ + d₂ - d) / 2 - z) (by
-          rw [Nat.cast_sub (Nat.lt_succ_iff.1 (mem_range.1 hz))]; push_cast; ring)]
+    · rw [racahTerm, show ((0 : ℕ) : ℝ) - ((d₁ + d₂ - d) / 2 : ℕ) - 1 + z =
+          (z : ℝ) - ((d₁ + d₂ - d) / 2 + 1 : ℕ) by push_cast; ring,
+        invFactorial_natCast_sub_eq_zero_of_lt (x := z) (y := (d₁ + d₂ - d) / 2 + 1)
+          (by simp only [mem_range] at hz; omega)]
       simp
   rcases h₂.lt_or_eq with h₂ | rfl
   · have hP := clebschGordanPrefactor_succ_succ_left (i₁ := i₁) (i := i) h.le_add
@@ -816,7 +833,8 @@ private theorem sqrt_mul_sqrt_mul_clebschGordan_pred_right {d₁ d₂ d i₁ i�
   · -- At `m₂ = -j₂ - ½` every summand has a factorial of a negative integer from `b - z`.
     rw [racahSum, sum_eq_zero fun z _ ↦ ?_]
     · simp
-    · rw [racahTerm, invFact_of_eq_neg (x := ((0 : ℕ) : ℝ) - 1 - z) (n := z) (by push_cast; ring)]
+    · rw [racahTerm, show ((0 : ℕ) : ℝ) - 1 - z = -(z : ℝ) - 1 by push_cast; ring,
+        invFactorial_neg_natCast_sub_one]
       simp
   rcases h₁.lt_or_eq with h₁ | rfl
   · have hP := clebschGordanPrefactor_succ_succ_right (i₂ := i₂) (i := i) h.le_add
@@ -897,5 +915,69 @@ theorem sqrt_mul_clebschGordan_succ_succ (d₁ d₂ d i₁ i₂ i : ℕ) :
       · rw [clebschGordan_eq_zero_of_notMem_support fun h' ↦
           hs ⟨h'.1, by omega, by omega, h'.2.2.2.1, by omega⟩, mul_zero]
     rw [e₀, e₁, e₂, sub_zero]
+
+/-! ### Raising at the top weight and lowering at the lowest weight -/
+
+/-- The top coefficients `(j₁ m₁ j₂ m₂ | j₁ j₂ j j)` satisfy the two-term relation that says that
+raising annihilates the top weight. -/
+theorem clebschGordan_raising_top (d₁ d₂ d p l : ℕ) :
+    Real.sqrt (((p + 1) * (d₁ - p) : ℕ) : ℝ) * clebschGordan d₁ d₂ d p (l + 1) d +
+      Real.sqrt (((l + 1) * (d₂ - l) : ℕ) : ℝ) * clebschGordan d₁ d₂ d (p + 1) l d = 0 := by
+  simpa using (clebschGordan_raising d₁ d₂ d p l d).symm
+
+/-- One summand of the lowering of the lowest weight, reflected to the raising of the top
+weight. -/
+private theorem sqrt_mul_clebschGordan_succ_zero_left {d₁ d₂ d p q : ℕ} (hp : p ≤ d₁)
+    (hq : q ≤ d₂) :
+    Real.sqrt (((p + 1) * (d₁ - p) : ℕ) : ℝ) * clebschGordan d₁ d₂ d (p + 1) q 0 =
+      (-1) ^ ((d₁ + d₂ - d) / 2) * (Real.sqrt (((d₁ - p) * (d₁ + 1 - (d₁ - p)) : ℕ) : ℝ) *
+        clebschGordan d₁ d₂ d (d₁ - p - 1) (d₂ - q) d) := by
+  rcases hp.lt_or_eq with hp | rfl
+  · rw [clebschGordan_reflect (Nat.succ_le_of_lt hp) hq (Nat.zero_le d),
+      show d₁ - (p + 1) = d₁ - p - 1 by omega, Nat.sub_zero,
+      show d₁ + 1 - (d₁ - p) = p + 1 by omega, mul_comm (d₁ - p)]
+    ring
+  · simp
+
+/-- The other summand of the lowering of the lowest weight, reflected to the raising of the top
+weight. -/
+private theorem sqrt_mul_clebschGordan_succ_zero_right {d₁ d₂ d p q : ℕ} (hp : p ≤ d₁)
+    (hq : q ≤ d₂) :
+    Real.sqrt (((q + 1) * (d₂ - q) : ℕ) : ℝ) * clebschGordan d₁ d₂ d p (q + 1) 0 =
+      (-1) ^ ((d₁ + d₂ - d) / 2) * (Real.sqrt (((d₂ - q) * (d₂ + 1 - (d₂ - q)) : ℕ) : ℝ) *
+        clebschGordan d₁ d₂ d (d₁ - p) (d₂ - q - 1) d) := by
+  rcases hq.lt_or_eq with hq | rfl
+  · rw [clebschGordan_reflect hp (Nat.succ_le_of_lt hq) (Nat.zero_le d),
+      show d₂ - (q + 1) = d₂ - q - 1 by omega, Nat.sub_zero,
+      show d₂ + 1 - (d₂ - q) = q + 1 by omega, mul_comm (d₂ - q)]
+    ring
+  · simp
+
+/-- **Lowering annihilates the lowest weight**: `J₋ w_{j, -j} = 0` in coefficients. -/
+private theorem clebschGordan_lowering_zero (d₁ d₂ d p q : ℕ) :
+    Real.sqrt (((p + 1) * (d₁ - p) : ℕ) : ℝ) * clebschGordan d₁ d₂ d (p + 1) q 0 +
+      Real.sqrt (((q + 1) * (d₂ - q) : ℕ) : ℝ) * clebschGordan d₁ d₂ d p (q + 1) 0 = 0 := by
+  by_cases hp : p ≤ d₁
+  · by_cases hq : q ≤ d₂
+    · rw [sqrt_mul_clebschGordan_succ_zero_left hp hq, sqrt_mul_clebschGordan_succ_zero_right hp hq,
+        ← mul_add, ← clebschGordan_raising_truncated]
+      simp
+    · rw [clebschGordan_eq_zero_of_lt_right (by omega), clebschGordan_eq_zero_of_lt_right
+        (by omega)]
+      simp
+  · rw [clebschGordan_eq_zero_of_lt_left (by omega), clebschGordan_eq_zero_of_lt_left
+      (by omega)]
+    simp
+
+/-- The lowering recursion [Edmonds, (3.5.9)] with the coupled index lowered, for all indices;
+at `i = 0` it says that lowering annihilates the lowest weight. -/
+theorem clebschGordan_lowering_truncated (d₁ d₂ d p q i : ℕ) :
+    Real.sqrt ((i * (d + 1 - i) : ℕ) : ℝ) * clebschGordan d₁ d₂ d p q (i - 1) =
+      Real.sqrt (((p + 1) * (d₁ - p) : ℕ) : ℝ) * clebschGordan d₁ d₂ d (p + 1) q i +
+        Real.sqrt (((q + 1) * (d₂ - q) : ℕ) : ℝ) * clebschGordan d₁ d₂ d p (q + 1) i := by
+  rcases i with _ | i
+  · rw [clebschGordan_lowering_zero]
+    simp
+  · simpa [Nat.add_sub_add_right] using clebschGordan_lowering d₁ d₂ d p q i
 
 end TauCeti.SU2

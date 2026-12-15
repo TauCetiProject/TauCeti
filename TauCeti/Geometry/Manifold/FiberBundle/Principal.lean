@@ -60,8 +60,13 @@ tangent vectors for every map to the group with this property near a point
 (`TauCeti.PrincipalBundle.mfderiv_mfderiv_op_smul_of_eventually_apply_op_smul`). The point over `y`
 with coordinate `1` in that trivialization is the preferred local section
 `TauCeti.PrincipalBundle.preferredSection G P b₀`, which is `C^n` at `b₀` for every `n`
-(`TauCeti.PrincipalBundle.contMDiffAt_preferredSection`), and `C^n` over the whole base set of that
-trivialization when `P` is a `C^n` bundle (`TauCeti.PrincipalBundle.contMDiffOn_preferredSection`);
+(`TauCeti.PrincipalBundle.contMDiffAt_preferredSection`), lies over its argument with fibre
+coordinate `1` (`TauCeti.PrincipalBundle.proj_preferredSection`,
+`TauCeti.PrincipalBundle.fiberCoord_preferredSection`), so that every point over the base set is
+its right translate by its fibre coordinate
+(`TauCeti.PrincipalBundle.op_fiberCoord_smul_preferredSection`), and is `C^n` over the whole base
+set of that trivialization when `P` is a `C^n` bundle
+(`TauCeti.PrincipalBundle.contMDiffOn_preferredSection`);
 near `b₀` every local section `s` is the preferred section acted on by the fibre coordinate of `s`
 (`TauCeti.PrincipalBundle.eventuallyEq_op_smul_preferredSection`).
 
@@ -86,7 +91,9 @@ which is its dimension when that model space is finite-dimensional
   jointly continuous when multiplication of `G` is.
 * `ContMDiff.division`: the division map of a principal bundle is `C^n`.
 * `TauCeti.PrincipalBundle.fiberCoord_op_smul`: over its base set, the fibre coordinate of a
-  trivialization turns the right action into right multiplication.
+  trivialization turns the right action into right multiplication, so two points `x`, `y` of one
+  fibre satisfy `y = x · (fiberCoord x)⁻¹ (fiberCoord y)`
+  (`TauCeti.PrincipalBundle.op_inv_fiberCoord_mul_fiberCoord_smul`).
 * `TauCeti.PrincipalBundle.contMDiffOn_trivializationOfSection` and
   `TauCeti.PrincipalBundle.contMDiffOn_trivializationOfSection_symm`: a `C^n` local section
   determines a `C^n` equivariant trivialization with `C^n` inverse.
@@ -284,6 +291,15 @@ theorem fiberCoord_op_smul {b₀ : B} {x : ManifoldTotalSpace G P}
   rw [ManifoldTotalSpace.smul_homeomorph, fiberCoord_homeomorph, fiberCoord_homeomorph]
   exact (trivializationAt G P b₀).snd_apply_smul hx p g
 
+/-- Over the base set, two points `x` and `y` of one fibre differ by the quotient of their fibre
+coordinates: `y = x · (fiberCoord x)⁻¹ (fiberCoord y)`. -/
+theorem op_inv_fiberCoord_mul_fiberCoord_smul {b₀ : B} {x y : ManifoldTotalSpace G P}
+    (hxy : ManifoldTotalSpace.proj G P x = ManifoldTotalSpace.proj G P y)
+    (hx : ManifoldTotalSpace.proj G P x ∈ (trivializationAt G P b₀).baseSet) :
+    op ((fiberCoord G P b₀ x)⁻¹ * fiberCoord G P b₀ y) • x = y := by
+  obtain ⟨m, rfl⟩ := exists_op_smul_eq_of_proj_eq hxy
+  rw [fiberCoord_op_smul hx, inv_mul_cancel_left]
+
 /-- A map `f` from the total space to the group which turns the right action by `g` into right
 multiplication by `g` near `x`, `f (y · g) = f y * g`, does so on tangent vectors at `x`. -/
 theorem mfderiv_mfderiv_op_smul_of_eventually_apply_op_smul [ContMDiffMul IG 1 G]
@@ -366,6 +382,35 @@ theorem trivializationAt_homeomorph_symm_preferredSection {x y : B}
       (y, 1) := by
   rw [homeomorph_symm_preferredSection hy]
   exact (trivializationAt G P x).apply_symm_apply' hy
+
+omit [∀ b, MulAction Gᵐᵒᵖ (P b)] [PrincipalBundle G P] in
+/-- Over the base set of the preferred trivialization at `x`, the preferred section at `x` lies over
+its argument. -/
+@[simp]
+theorem proj_preferredSection {x y : B} (hy : y ∈ (trivializationAt G P x).baseSet) :
+    ManifoldTotalSpace.proj G P (preferredSection G P x y) = y := by
+  rw [ManifoldTotalSpace.proj, homeomorph_symm_preferredSection hy]
+  exact (trivializationAt G P x).proj_symm_apply' hy
+
+omit [∀ b, MulAction Gᵐᵒᵖ (P b)] [PrincipalBundle G P] in
+/-- Over the base set of the preferred trivialization at `x`, the preferred section at `x` has
+fibre coordinate `1` in that trivialization. -/
+@[simp]
+theorem fiberCoord_preferredSection {x y : B} (hy : y ∈ (trivializationAt G P x).baseSet) :
+    ManifoldTotalSpace.fiberCoord G P x (preferredSection G P x y) = 1 := by
+  have h := ManifoldTotalSpace.fiberCoord_homeomorph (b₀ := x)
+    (p := (ManifoldTotalSpace.homeomorph G P).symm (preferredSection G P x y))
+  rwa [Homeomorph.apply_symm_apply, trivializationAt_homeomorph_symm_preferredSection hy] at h
+
+/-- Over the base set of the preferred trivialization at `b₀`, a point is the right translate of
+the preferred section at `b₀` by its fibre coordinate. -/
+theorem op_fiberCoord_smul_preferredSection {b₀ : B} {x : ManifoldTotalSpace G P}
+    (hx : ManifoldTotalSpace.proj G P x ∈ (trivializationAt G P b₀).baseSet) :
+    op (ManifoldTotalSpace.fiberCoord G P b₀ x) •
+      preferredSection G P b₀ (ManifoldTotalSpace.proj G P x) = x := by
+  have h := op_inv_fiberCoord_mul_fiberCoord_smul (y := x) (proj_preferredSection hx)
+    ((proj_preferredSection hx).symm ▸ hx)
+  rwa [fiberCoord_preferredSection hx, inv_one, one_mul] at h
 
 omit [∀ b, MulAction Gᵐᵒᵖ (P b)] [PrincipalBundle G P] in
 /-- The preferred section at `x` is `C^n` at `x`, for every `n`. -/

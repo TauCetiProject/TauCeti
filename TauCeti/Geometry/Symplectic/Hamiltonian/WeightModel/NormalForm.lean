@@ -141,6 +141,48 @@ theorem exists_continuousLinearEquiv_weightRotation {V G : Type*} [NormedAddComm
 
 end SymplecticForm
 
+section FundamentalVectorField
+
+open scoped ContDiff
+attribute [local instance] LieGroup.minSmoothness_of_isRCLikeNormedField
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
+  {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [I.Boundaryless]
+  {G : Type*} [TopologicalSpace G] [ChartedSpace H G] [Group G] [LieGroup I ∞ G] [T2Space G]
+  {E' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E']
+  {H' : Type*} [TopologicalSpace H'] {I' : ModelWithCorners ℝ E' H'}
+  {M : Type*} [TopologicalSpace M] [ChartedSpace H' M] [MulAction G M] [ContMDiffSMul I I' ∞ G M]
+
+/-- Let `f : M → ℂ^ι` be differentiable at `x`, and let `g` act at `x` through `f` by the rotation
+`zₖ ↦ χₖ(g) zₖ`, for characters `χₖ` with real weights `αₖ`, `χₖ (exp ξ) = e^{i αₖ(ξ)}`. Then `f`
+sends the fundamental vector field `ξ_M` at `x` to the generator of the rotation by the angles
+`αₖ(ξ)`: along `t ↦ exp (t ξ) • x`, the map `f` is the rotation by the angles `t αₖ(ξ)`. -/
+theorem mfderiv_fundamentalVectorField_eq_weightGenerator {ι : Type*} [Fintype ι]
+    {f : M → EuclideanSpace ℝ ι × EuclideanSpace ℝ ι} {x : M}
+    (hf : MDifferentiableAt I' 𝓘(ℝ, EuclideanSpace ℝ ι × EuclideanSpace ℝ ι) f x)
+    {F : Type*} [FunLike F G Circle] {χ : ι → F} {α : ι → StrongDual ℝ E}
+    (hα : ∀ k (ξ : GroupLieAlgebra I G), χ k (mulInvariantExp (I := I) ξ) = Circle.exp (α k ξ))
+    (hχ : ∀ g : G, f (g • x) = weightRotation (fun k ↦ Complex.arg (χ k g)) (f x))
+    (ξ : GroupLieAlgebra I G) :
+    mfderiv I' 𝓘(ℝ, EuclideanSpace ℝ ι × EuclideanSpace ℝ ι) f x
+      (fundamentalVectorField I' ξ x) = weightGenerator (fun k ↦ α k ξ) (f x) := by
+  -- `exp (t ξ)` acts by the rotation by the angles `t αₖ(ξ)`. The Lie algebra is the model space
+  -- `E` by definition, so `αₖ` is linear on it.
+  have hcurve (t : ℝ) : f (mulInvariantExp (I := I) (t • ξ) • x) =
+      weightRotation (t • fun k ↦ α k ξ) (f x) := by
+    have hθ : (fun k ↦ Complex.arg (χ k (mulInvariantExp (I := I) (t • ξ)))) =
+        fun k ↦ Complex.arg (Circle.exp ((t • fun k ↦ α k ξ) k)) := by
+      funext k
+      rw [hα]
+      exact congrArg (fun a ↦ Complex.arg (Circle.exp a)) ((α k).map_smul t ξ)
+    rw [hχ, hθ, weightRotation_arg_circleExp]
+  have hmodel := hasDerivAt_weightRotation_smul (fun k ↦ α k ξ) (f x) 0
+  rw [zero_smul, weightRotation_zero, ContinuousLinearMap.id_apply] at hmodel
+  exact mfderiv_fundamentalVectorField_eq_of_hasDerivAt hf
+    (hmodel.congr_of_eventuallyEq (.of_forall hcurve))
+
+end FundamentalVectorField
+
 namespace SmoothTwoForm
 
 open scoped ContDiff
@@ -270,36 +312,6 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   {μ : M → Module.Dual ℝ (GroupLieAlgebra I G)}
 
 attribute [local instance] LieGroup.minSmoothness_of_isRCLikeNormedField
-
-omit [FiniteDimensional ℝ E'] [I'.Boundaryless] [IsManifold I' ∞ M] [IsTopologicalGroup G]
-  [CompactSpace G] in
-/-- Let `f : M → ℂ^ι` be differentiable at `x`, and let `g` act near `x` through `f` by the rotation
-`zₖ ↦ χₖ(g) zₖ`, for characters `χₖ` with real weights `αₖ`, `χₖ (exp ξ) = e^{i αₖ(ξ)}`. Then `f`
-sends the fundamental vector field `ξ_M` at `x` to the generator of the rotation by the angles
-`αₖ(ξ)`: along `t ↦ exp (t ξ) • x`, the map `f` is the rotation by the angles `t αₖ(ξ)`. -/
-private theorem mfderiv_fundamentalVectorField_eq_weightGenerator {ι : Type*} [Fintype ι]
-    {f : M → EuclideanSpace ℝ ι × EuclideanSpace ℝ ι} {x : M}
-    (hf : MDifferentiableAt I' 𝓘(ℝ, EuclideanSpace ℝ ι × EuclideanSpace ℝ ι) f x)
-    {χ : ι → G →ₜ* Circle} {α : ι → StrongDual ℝ E}
-    (hα : ∀ k (ξ : GroupLieAlgebra I G), χ k (mulInvariantExp (I := I) ξ) = Circle.exp (α k ξ))
-    (hχ : ∀ g : G, f (g • x) = weightRotation (fun k ↦ Complex.arg (χ k g)) (f x))
-    (ξ : GroupLieAlgebra I G) :
-    mfderiv I' 𝓘(ℝ, EuclideanSpace ℝ ι × EuclideanSpace ℝ ι) f x
-      (fundamentalVectorField I' ξ x) = weightGenerator (fun k ↦ α k ξ) (f x) := by
-  -- `exp (t ξ)` acts by the rotation by the angles `t αₖ(ξ)`. The Lie algebra is the model space
-  -- `E` by definition, so `αₖ` is linear on it.
-  have hcurve (t : ℝ) : f (mulInvariantExp (I := I) (t • ξ) • x) =
-      weightRotation (t • fun k ↦ α k ξ) (f x) := by
-    have hθ : (fun k ↦ Complex.arg (χ k (mulInvariantExp (I := I) (t • ξ)))) =
-        fun k ↦ Complex.arg (Circle.exp ((t • fun k ↦ α k ξ) k)) := by
-      funext k
-      rw [hα]
-      exact congrArg (fun a ↦ Complex.arg (Circle.exp a)) ((α k).map_smul t ξ)
-    rw [hχ, hθ, weightRotation_arg_circleExp]
-  have hmodel := hasDerivAt_weightRotation_smul (fun k ↦ α k ξ) (f x) 0
-  rw [zero_smul, weightRotation_zero, ContinuousLinearMap.id_apply] at hmodel
-  exact mfderiv_fundamentalVectorField_eq_of_hasDerivAt hf
-    (hmodel.congr_of_eventuallyEq (.of_forall hcurve))
 
 omit [I'.Boundaryless] [I.Boundaryless] [T2Space G] [IsTopologicalGroup G] [CompactSpace G] in
 /-- Let `f : M → ℂ^ι` be a chart at `x` pulling the standard form back to `σ`, which sends `ξ_M`

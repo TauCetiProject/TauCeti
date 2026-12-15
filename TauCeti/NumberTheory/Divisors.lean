@@ -31,7 +31,8 @@ for quotients), and each lemma `Nat.prod_…` or `TauCeti.prod_…` has an addit
 or `TauCeti.sum_…`.
 
 `Nat.prod_divisors_filter_dvd` reindexes divisors divisible by a fixed `m ∣ n` as `m` times
-the divisors of `n / m`.
+the divisors of `n / m`, and `Nat.divisors_two_mul_filter_odd` identifies the odd divisors of
+`2 m` with those of `m`.
 
 For `n ≠ 0`, `Nat.prod_divisorsAntidiagonal_ite_dvd` regroups a product over the factor pairs
 `(a, b)` of `n`, restricted to `a ∣ m`, as a product over the divisors of `gcd(m, n)`.
@@ -118,6 +119,15 @@ theorem prod_divisors_filter_dvd {m n : ℕ} (h : m ∣ n) (f : ℕ → M) :
     exact ⟨Nat.dvd_of_mul_dvd_mul_left hm hdk, right_ne_zero_of_mul hn⟩
   · exact Nat.mul_div_cancel_left d hm
   · exact Nat.mul_div_cancel' (Finset.mem_filter.mp hd).2
+
+/-- The odd divisors of `2 m` are the odd divisors of `m`. -/
+theorem divisors_two_mul_filter_odd (m : ℕ) :
+    {d ∈ (2 * m).divisors | Odd d} = {d ∈ m.divisors | Odd d} := by
+  ext d
+  simp only [Finset.mem_filter, mem_divisors, mul_ne_zero_iff, ne_eq, OfNat.ofNat_ne_zero,
+    not_false_eq_true, true_and, and_congr_left_iff]
+  intro hd _
+  exact ⟨(coprime_two_right.mpr hd).dvd_of_dvd_mul_left, (·.mul_left 2)⟩
 
 /-- The product over the divisors `d` of `N` of `f d` restricted to `a = N + d`. -/
 @[to_additive /-- The sum over the divisors `d` of `N` of `f d` restricted to `a = N + d`. -/]

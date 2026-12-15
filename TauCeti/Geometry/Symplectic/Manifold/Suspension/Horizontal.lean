@@ -56,7 +56,9 @@ this splitting `Ω(ξ, η) = a d - c b + ω_v(v, w)` for `η = w + c ∂_s + d T
 (`TauCeti.SmoothMappingTorus.eval₂_suspensionForm_add_smul_add_smul`). For a block structure,
 `J ξ = J v - b ∂_s + a T`, so `Ω(ξ, J ξ) = a² + b² + ω_v(v, J v)`. Hence when `ω_v` tames `J` on
 `V`, the form `Ω` tames `J` at that point
-(`TauCeti.SmoothMappingTorus.eval₂_suspensionForm_apply_pos`).
+(`TauCeti.SmoothMappingTorus.eval₂_suspensionForm_apply_pos`). Conversely, the block form is
+automatic for `Ω`-invariant structures: if `J ∂_s = T` and `J` preserves `Ω`, then `J` preserves `V`
+(`TauCeti.SmoothMappingTorus.apply_mem_suspensionVerticalSubspace`).
 
 ## Main definitions
 
@@ -93,6 +95,8 @@ this splitting `Ω(ξ, η) = a d - c b + ω_v(v, w)` for `η = w + c ∂_s + d T
   `ξ = v + a ∂_s + b T` of a tangent vector, and `Ω` in this splitting.
 * `TauCeti.SmoothMappingTorus.eval₂_suspensionForm_apply_pos`: under vertical tameness, `Ω` tames
   a block structure.
+* `TauCeti.SmoothMappingTorus.apply_mem_suspensionVerticalSubspace`: an `Ω`-invariant structure
+  with `J ∂_s = T` preserves `V`.
 * `TauCeti.SmoothMappingTorus.eval₂_mpullback_mpullback_snd_fiberForm_apply_eq_projection`,
   `TauCeti.SmoothMappingTorus.eval₂_mpullback_mpullback_snd_fiberForm_apply_nonneg`,
   `TauCeti.SmoothMappingTorus.eval₂_mpullback_mpullback_snd_fiberForm_apply_eq_zero_iff`: the
@@ -565,6 +569,37 @@ theorem eval₂_suspensionForm_apply_pos {σ : SmoothTwoForm I M}
     · nlinarith [sq_pos_of_ne_zero hb, sq_nonneg a]
   · -- A nonzero vertical component: `ω_v` tames `J` on `V`.
     nlinarith [htame v hv hv0, sq_nonneg a, sq_nonneg b]
+
+/-- **An `Ω`-invariant structure with `J ∂_s = T` preserves `V`.** If at `q` the almost complex
+structure `J` sends `∂_s` to `T` and preserves `Ω = ds ∧ dt + σ_v`, then it preserves the vertical
+space `V`: writing `J v = w + c ∂_s + d T`, invariance gives `c = Ω(J v, J ∂_s) = Ω(v, ∂_s) = 0`
+and `d = Ω(J v, J T) = Ω(v, T) = 0`. -/
+theorem apply_mem_suspensionVerticalSubspace {σ : SmoothTwoForm I M}
+    {hσ : SmoothForm.mpullback φ φ.contMDiff σ = σ}
+    (hS : J q ((Manifold.tangentSpaceProdEquiv q).symm ((1 : ℝ), 0)) =
+      (Manifold.tangentSpaceProdEquiv q).symm ((0 : ℝ), timeVectorField φ q.2))
+    (hinv : ∀ ξ η : TangentSpace (𝓘(ℝ).prod (𝓘(ℝ).prod I)) q,
+      SmoothBundleForm.eval₂ (suspensionForm φ σ hσ) q (J q ξ) (J q η) =
+        SmoothBundleForm.eval₂ (suspensionForm φ σ hσ) q ξ η)
+    {v : TangentSpace (𝓘(ℝ).prod (𝓘(ℝ).prod I)) q} (hv : v ∈ suspensionVerticalSubspace φ q) :
+    J q v ∈ suspensionVerticalSubspace φ q := by
+  obtain ⟨w, hw, c, d, hJv⟩ := exists_mem_suspensionVerticalSubspace_eq_add_smul_add_smul q (J q v)
+  have h0 := (suspensionVerticalSubspace φ q).zero_mem
+  -- Pair `J v` with `J ∂_s = T` and with `J T = -∂_s`, and `v` with `∂_s` and with `T`.
+  have hc := hinv v ((Manifold.tangentSpaceProdEquiv q).symm ((1 : ℝ), 0))
+  have hd := hinv v ((Manifold.tangentSpaceProdEquiv q).symm ((0 : ℝ), timeVectorField φ q.2))
+  rw [hS, hJv] at hc
+  rw [apply_symm_zero_timeVectorField hS, hJv] at hd
+  have hcT := eval₂_suspensionForm_add_smul_add_smul (hσ := hσ) q hw h0 c d 0 1
+  have hdS := eval₂_suspensionForm_add_smul_add_smul (hσ := hσ) q hw h0 c d (-1) 0
+  have hvS := eval₂_suspensionForm_add_smul_add_smul (hσ := hσ) q hv h0 0 0 1 0
+  have hvT := eval₂_suspensionForm_add_smul_add_smul (hσ := hσ) q hv h0 0 0 0 1
+  simp only [zero_smul, one_smul, neg_smul, add_zero, zero_add, SmoothBundleForm.eval₂_zero_right,
+    mul_zero, zero_mul, mul_one, sub_zero, zero_sub, neg_mul, one_mul, neg_neg] at hcT hdS hvS hvT
+  rw [hcT, hvS] at hc
+  rw [hdS, hvT] at hd
+  rw [hJv, hc, hd, zero_smul, zero_smul, add_zero, add_zero]
+  exact hw
 
 /-! ### The vertical energy density of a pseudoholomorphic map -/
 
