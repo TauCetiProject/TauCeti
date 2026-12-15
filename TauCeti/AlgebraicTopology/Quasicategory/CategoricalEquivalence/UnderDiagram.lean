@@ -91,6 +91,9 @@ private lemma map_push_iso_iff {f g : p.right ⟶ Y} (e : f ≅ g) :
   let ev (i : Fin 2) : I ⟶ Y :=
     ObjectProperty.homMk ((isom Y.obj).ι ≫ evalAt (stdSimplex.obj₀Equiv.symm i) Y.obj)
   have he (i : Fin 2) : (monomorphisms SSet.{u}).rlp (ev i).hom := isom.rlp_evalAt i
+  -- After extensionality, the full subcategory forgets both homMk wrappers and
+  -- composition becomes composition of underlying maps. The resulting equations are
+  -- precisely the two endpoint equations for H.
   have hf' : f = t ≫ ev 0 := by ext1; exact hf
   have hg' : g = t ≫ ev 1 := by ext1; exact hg
   rw [hf', hg', map_push_comp_trivial p T hT t _ (he 0),
@@ -118,6 +121,17 @@ theorem isCategoricalEquivalence_map_of_isCategoricalEquivalence {q : UnderDiagr
   exact (IsCategoricalEquivalence.of_comp_of_comp h₁ h₂).of_comp_right h₁
 
 omit hT
+
+/-- A functor under a fixed diagram preserving trivial fibrations also preserves
+categorical equivalences. -/
+theorem isCategoricalEquivalence_map_of_preserves_trivialFibrations
+    (preserves : ∀ ⦃a b : UnderDiagram K⦄ (g : a ⟶ b),
+      (monomorphisms SSet.{u}).rlp g.right.hom → (monomorphisms SSet.{u}).rlp (T.map g).hom)
+    {q : UnderDiagram K} (f : p ⟶ q) (hf : IsCategoricalEquivalence f.right) :
+    IsCategoricalEquivalence (T.map f) := by
+  apply isCategoricalEquivalence_map_of_isCategoricalEquivalence p T _ f hf
+  intro a b g hg
+  exact IsCategoricalEquivalence.of_rlp_monomorphisms (preserves g hg)
 
 end UnderDiagram
 

@@ -77,11 +77,13 @@ theorem isCategoricalEquivalence_postcomp {X Y : QCat.{u}} (p : K ⟶ X.obj) (f 
       (Y := ⟨slice (p ≫ f.hom), by have := Y.property; infer_instance⟩)
       (ObjectProperty.homMk (map (𝟙 K) f.hom (Category.id_comp _))) := by
   let a : UnderDiagram K := StructuredArrow.mk (Y := X) p
-  refine UnderDiagram.isCategoricalEquivalence_map_of_isCategoricalEquivalence a
+  -- StructuredArrow.mk stores p as its arrow and the inclusion sends f to f.hom.
+  -- Thus mapping homMk' gives the displayed postcomposition map by definition,
+  -- with the two commuting-triangle proofs identified by proof irrelevance.
+  refine UnderDiagram.isCategoricalEquivalence_map_of_preserves_trivialFibrations a
     (underDiagramFunctor K) ?_
     (StructuredArrow.homMk' a f) hf
   intro u v g hg
-  apply IsCategoricalEquivalence.of_rlp_monomorphisms
   rw [underDiagramFunctor_map_hom, cancel_left_of_respectsIso (monomorphisms SSet.{u}).rlp,
     cancel_right_of_respectsIso (monomorphisms SSet.{u}).rlp]
   exact rlp_postcomp _ _ hg _
@@ -133,11 +135,13 @@ theorem isCategoricalEquivalence_postcomp {X Y : QCat.{u}} (p : K ⟶ X.obj) (f 
       (Y := ⟨coslice (p ≫ f.hom), by have := Y.property; infer_instance⟩)
       (ObjectProperty.homMk (map (𝟙 K) f.hom (Category.id_comp _))) := by
   let a : UnderDiagram K := StructuredArrow.mk (Y := X) p
-  refine UnderDiagram.isCategoricalEquivalence_map_of_isCategoricalEquivalence a
+  -- StructuredArrow.mk stores p as its arrow and the inclusion sends f to f.hom.
+  -- Thus mapping homMk' gives the displayed postcomposition map by definition,
+  -- with the two commuting-triangle proofs identified by proof irrelevance.
+  refine UnderDiagram.isCategoricalEquivalence_map_of_preserves_trivialFibrations a
     (underDiagramFunctor K) ?_
     (StructuredArrow.homMk' a f) hf
   intro u v g hg
-  apply IsCategoricalEquivalence.of_rlp_monomorphisms
   rw [underDiagramFunctor_map_hom, cancel_left_of_respectsIso (monomorphisms SSet.{u}).rlp,
     cancel_right_of_respectsIso (monomorphisms SSet.{u}).rlp]
   exact rlp_postcomp _ _ hg _
