@@ -610,6 +610,16 @@ private theorem list_prod_sub_smul_eq_aeval (a : Fin (n + 1) → ℝ) (b : Fin n
     simp [Finset.mem_erase]
   rw [← hfin, List.prod_toFinset _ hnd]
 
+/-- The spectral weight is the Lagrange interpolation ratio, including at repeated eigenvalues. -/
+theorem jacobiSpectralWeight_eq_aeval (a : Fin (n + 1) → ℝ) (b : Fin n → ℝ)
+    (k : Fin (n + 1)) :
+    jacobiSpectralWeight a b k =
+      (Polynomial.aeval (symmJacobi a b)
+        (∏ j ∈ Finset.univ.erase k,
+          (Polynomial.X - Polynomial.C (jacobiEigenvalues a b j)))) 0 0 /
+        ∏ j ∈ Finset.univ.erase k, (jacobiEigenvalues a b k - jacobiEigenvalues a b j) := by
+  simp only [jacobiSpectralWeight, list_prod_sub_smul_eq_aeval]
+
 private theorem jacobiSpectralWeight_eq_sq_basis {a : Fin (n + 1) → ℝ} {b : Fin n → ℝ}
     (hb : ∀ j, b j ≠ 0) (k : Fin (n + 1)) :
     jacobiSpectralWeight a b k = (jacobiEigenvectorBasis a b k 0) ^ 2 := by
@@ -790,18 +800,11 @@ theorem prod_pow_eq_prod_sqrt_jacobiSpectralWeight_mul_vandermonde {a : Fin (n +
   have hbne : ∀ j, b j ≠ 0 := fun j => (hb j).ne'
   let v := jacobiEigenvectorBasis a b
   let U : Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ := Matrix.of fun i k => v k i
-  have hUTU : Uᵀ * U = 1 := by
-    ext k l
-    rw [Matrix.mul_apply, Matrix.one_apply]
-    have hinner : ∑ i, v k i * v l i = ⟪v k, v l⟫ := by
-      simp [EuclideanSpace.inner_eq_star_dotProduct, dotProduct, mul_comm]
-    simpa [U, hinner] using orthonormal_iff_ite.mp v.orthonormal k l
   have hdetU : |Uᵀ.det| = 1 := by
-    have hsq : Uᵀ.det ^ 2 = 1 := by
-      calc Uᵀ.det ^ 2 = Uᵀ.det * U.det := by rw [sq, Matrix.det_transpose]
-        _ = (Uᵀ * U).det := (Matrix.det_mul _ _).symm
-        _ = 1 := by rw [hUTU, Matrix.det_one]
-    exact (sq_eq_sq₀ (abs_nonneg _) zero_le_one).mp (by rw [sq_abs, hsq, one_pow])
+    have h := (EuclideanSpace.basisFun (Fin (n + 1)) ℝ).det_to_matrix_orthonormalBasis v
+    rw [Module.Basis.det_apply, Real.norm_eq_abs] at h
+    rw [Matrix.det_transpose]
+    exact h
   have hdet : |(Uᵀ * jacobiKrylovMatrix a b).det| =
       |(Matrix.diagonal (fun k => v k 0) * Matrix.vandermonde (jacobiEigenvalues a b)).det| :=
     congrArg (fun M : Matrix _ _ ℝ => |M.det|) (eigenvectorMatrix_transpose_mul_krylov a b)

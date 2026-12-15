@@ -227,13 +227,22 @@ theorem exists_symmJacobi_of_strictAnti_weights {lam q : Fin (n + 1) → ℝ}
   let a : Fin (n + 1) → ℝ := fun i => ⟪e i, T (e i)⟫
   let b : Fin n → ℝ := fun k => ⟪e k.succ, T (e k.castSucc)⟫
   have hb_pos : ∀ k, 0 < b k := subdiagonal_pos_gramSchmidt hw_li
+  let eB : OrthonormalBasis (Fin (n + 1)) ℝ (EuclideanSpace ℝ (Fin (n + 1))) :=
+    gramSchmidtOrthonormalBasis (finrank_euclideanSpace (𝕜 := ℝ) (ι := Fin (n + 1))) w
+  have he (i) : eB i = e i :=
+    gramSchmidtOrthonormalBasis_apply _ (by
+      exact (gramSchmidtNormed_orthonormal hw_li).ne_zero i)
   let Q : Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ := Matrix.of fun k i => e i k
   have hQTQ : Qᵀ * Q = 1 := by
-    ext i j
-    rw [Matrix.mul_apply, Matrix.one_apply]
-    have hinner : ∑ k, e i k * e j k = ⟪e i, e j⟫ := by
-      simp [EuclideanSpace.inner_eq_star_dotProduct, dotProduct, mul_comm]
-    simpa [Q, hinner] using orthonormal_iff_ite.mp (gramSchmidtNormed_orthonormal hw_li) i j
+    have h := OrthonormalBasis.toMatrix_orthonormalBasis_conjTranspose_mul_self
+      (EuclideanSpace.basisFun (Fin (n + 1)) ℝ) eB
+    have hQ : (EuclideanSpace.basisFun (Fin (n + 1)) ℝ).toBasis.toMatrix eB =
+        Matrix.of (fun k i => e i k) := by
+      ext k i
+      change eB i k = e i k
+      exact congrArg (fun v : EuclideanSpace ℝ (Fin (n + 1)) => v k) (he i)
+    rw [hQ, Matrix.conjTranspose_eq_transpose_of_trivial] at h
+    simpa [Q] using h
   have hQQT : Q * Qᵀ = 1 := mul_eq_one_comm.mp hQTQ
   have hJeq : symmJacobi a b = Qᵀ * Matrix.diagonal lam * Q := by
     ext i j

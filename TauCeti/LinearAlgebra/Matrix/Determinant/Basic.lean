@@ -49,8 +49,6 @@ changes the system matrix to `σ.mapMatrix G * A * G⁻¹`. Its determinant is m
 * `Matrix.det_mul_offDiag_row_eq_det_mul_offDiag_col`: multiplying the off-diagonal entries of
   row `r` by `x` gives the same determinant as multiplying the off-diagonal entries of column `r`
   by `x`.
-* `Matrix.det_add_smul_col_finset`: adding a multiple of one column to a disjoint finite set of
-  columns preserves the determinant.
 * `Matrix.det_mapMatrix_mul_mul_nonsing_inv`: the determinant under twisted gauge change, with
   the formula also valid for singular `G` using totalized inversion and division.
 * `Matrix.det_sum_unique`: the determinant of a matrix on `m ⊕ n`, for singletons `m` and `n`.
