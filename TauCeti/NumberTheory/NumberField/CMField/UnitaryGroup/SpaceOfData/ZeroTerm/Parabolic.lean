@@ -7,7 +7,7 @@ module
 
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.IsotropicSplitting.ParabolicAction
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.ZeroTerm.Adapted.Vacuum
-public import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Commutator
+public import TauCeti.GroupTheory.GroupAction.Commutator
 
 /-!
 # The zero term under the parabolic subgroup of a splitting
@@ -169,7 +169,10 @@ private theorem zeroTerm_dataWeilRep_adelicUnipotent_two_mul_neg
       map_ofNat, map_ofNat]
   obtain ⟨z, hz⟩ := D.exists_zeroTerm_dataWeilRep_adelicUnipotent_eq_smul W μ hθ h₄ h₇ hθ₀ hj c b
   rw [← hcomm]
-  exact (W.dataWeilRep s h₄ h₇).apply_commutatorElement_apply_of_eq_smul hzm hz f
+  -- `G(s)` acts on `𝒮(V)` through `ω`, and the scalars of the commutator cancel.
+  let := MulAction.compHom (W.spaceOfData s) ω
+  exact apply_commutatorElement_smul_of_eq_smul (L := ev) (g := D.adelicLevi (a, 1))
+    (h := D.adelicUnipotent hj c b) hzm hz f
 
 include hθ h₄ h₇ hθ₀ in
 /-- **The unipotent elements fix the zero term**: `ev_D(ω(n(c, b)) f) = ev_D(f)` for all adelic
