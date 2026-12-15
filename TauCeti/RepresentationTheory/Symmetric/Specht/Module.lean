@@ -68,6 +68,8 @@ here do not require characteristic zero.
   preserves the polytabloid of each tableau.
 * `TauCeti.YoungTableau.polytabloid_eq_single_of_colSubgroup_eq_bot`: with nothing to
   antisymmetrize over, the polytabloid is the bare tabloid.
+* `TauCeti.YoungTableau.toSpanSingleton_polytabloid_injective`: distinct scalars give distinct
+  multiples of any polytabloid.
 * `TauCeti.YoungTableau.polytabloid_coeff_eq_zero_of_forall_ne`: only the tabloids reachable from
   `{t}` by a column permutation occur in `e_t`.
 * `TauCeti.YoungTableau.polytabloid_ne_zero` and
@@ -283,6 +285,15 @@ theorem polytabloid_coeff_tabloid (t : YoungTableau μ) :
     (polytabloid (R := R) t).coeff (tabloid t) = 1 := by
   have h := polytabloid_coeff_smul_tabloid (R := R) t 1
   simpa using h
+
+/-- The map `r ↦ r • e_t` is injective over any commutative ring: the coefficient of `{t}`
+recovers `r`. -/
+theorem toSpanSingleton_polytabloid_injective (t : YoungTableau μ) :
+    Function.Injective (LinearMap.toSpanSingleton R _ (polytabloid (R := R) t)) := by
+  refine Function.LeftInverse.injective (g := fun v => MonoidAlgebra.coeff v (tabloid t))
+    fun r => ?_
+  simp only [LinearMap.toSpanSingleton_apply, MonoidAlgebra.coeff_smul, Finsupp.smul_apply,
+    polytabloid_coeff_tabloid, smul_eq_mul, mul_one]
 
 /-- Only the tabloids reachable from `{t}` by a column permutation occur in the polytabloid
 `e_t`. -/

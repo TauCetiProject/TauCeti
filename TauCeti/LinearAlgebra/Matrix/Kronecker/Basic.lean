@@ -5,7 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.LinearAlgebra.Matrix.Hermitian
 public import Mathlib.LinearAlgebra.Matrix.Kronecker
+public import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 
 /-!
 # Kronecker products: distributivity, entrywise maps, and block identities
@@ -36,6 +38,10 @@ matrices `A ⊗ₖ 1` and `1 ⊗ₖ B` commute.
 * `Matrix.sum_sum_kronecker`: the entry sum of `A ⊗ₖ B` is the product of the entry sums.
 * `Matrix.single_one_kronecker_mul_single_one_kronecker`: two block matrices multiply blockwise.
 * `Matrix.list_prod_ofFn_single_kronecker`: the product of the block matrices along a chain.
+* `Matrix.conjTranspose_kronecker_mul_kronecker_mul_kronecker`: the form `B ⊗ (A⁻¹)ᵀ`, for an
+  invertible hermitian `A`, on Kronecker products `X ⊗ (U A)ᵀ` and `Y ⊗ (W A)ᵀ` is
+  `(Xᴴ B Y) ⊗ (W A Uᴴ)ᵀ`; `B ⊗ (A⁻¹)ᵀ` is the Gram matrix of the maps from `A` to `B`.
+* `Matrix.IsHermitian.kronecker`: the Kronecker product of hermitian matrices is hermitian.
 * `Matrix.mul_dotProduct_kronecker_mulVec_mul`: the dot product of `A ⊗ₖ B` on pure coordinate
   tensors `p ↦ a p.fst * b p.snd` factors.
 * `Matrix.commute_kronecker_one_one_kronecker`: over a commutative semiring, `A ⊗ₖ 1` and `1 ⊗ₖ B`
@@ -154,6 +160,37 @@ theorem mul_dotProduct_kronecker_mulVec_mul {R l m n p : Type*} [CommSemiring R]
   simp only [dotProduct, Fintype.sum_prod_type, Finset.sum_mul_sum]
   refine Finset.sum_congr rfl fun i₁ _ ↦ Finset.sum_congr rfl fun i₂ _ ↦ ?_
   exact mul_mul_mul_comm ..
+
+/-- The Kronecker product of hermitian matrices is hermitian. -/
+theorem IsHermitian.kronecker {R m n : Type*} [CommSemiring R] [StarRing R] {B : Matrix m m R}
+    {C : Matrix n n R} (hB : B.IsHermitian) (hC : C.IsHermitian) : (B ⊗ₖ C).IsHermitian := by
+  rw [IsHermitian, conjTranspose_kronecker, hB.eq, hC.eq]
+
+section Gram
+
+variable {R n n' : Type*} [CommRing R] [StarRing R] [Fintype n] [DecidableEq n]
+  {A : Matrix n n R} {B : Matrix n' n' R}
+
+/-- The form `B ⊗ (A⁻¹)ᵀ`, for an invertible hermitian `A`, applied on the left to the Kronecker
+product `X ⊗ (U A)ᵀ`, is `(Xᴴ B) ⊗ (Uᴴ)ᵀ`. -/
+theorem conjTranspose_kronecker_mul_kronecker [Fintype n'] (hA : A.IsHermitian) (hA' : IsUnit A)
+    {a m₁ : Type*} (X : Matrix n' a R) (U : Matrix m₁ n R) :
+    (X ⊗ₖ (U * A)ᵀ)ᴴ * (B ⊗ₖ A⁻¹ᵀ) = (Xᴴ * B) ⊗ₖ Uᴴᵀ := by
+  rw [conjTranspose_kronecker, ← mul_kronecker_mul,
+    conjTranspose_transpose_eq_transpose_conjTranspose, ← transpose_mul]
+  -- `A⁻¹ (U A)ᴴ = A⁻¹ A Uᴴ = Uᴴ`.
+  rw [conjTranspose_mul, hA.eq, ← Matrix.mul_assoc,
+    nonsing_inv_mul _ ((isUnit_iff_isUnit_det A).mp hA'), Matrix.one_mul]
+
+/-- The form `B ⊗ (A⁻¹)ᵀ`, for an invertible hermitian `A`, on the Kronecker products
+`X ⊗ (U A)ᵀ` and `Y ⊗ (W A)ᵀ` is `(Xᴴ B Y) ⊗ (W A Uᴴ)ᵀ`. -/
+theorem conjTranspose_kronecker_mul_kronecker_mul_kronecker [Fintype n'] (hA : A.IsHermitian)
+    (hA' : IsUnit A) {a b m₁ m₂ : Type*} (X : Matrix n' a R) (Y : Matrix n' b R)
+    (U : Matrix m₁ n R) (W : Matrix m₂ n R) :
+    (X ⊗ₖ (U * A)ᵀ)ᴴ * (B ⊗ₖ A⁻¹ᵀ) * (Y ⊗ₖ (W * A)ᵀ) = (Xᴴ * B * Y) ⊗ₖ (W * A * Uᴴ)ᵀ := by
+  rw [conjTranspose_kronecker_mul_kronecker hA hA', ← mul_kronecker_mul, ← transpose_mul]
+
+end Gram
 
 end Matrix
 
