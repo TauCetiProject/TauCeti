@@ -22,9 +22,9 @@ of Picard groups.
 * `CommRing.Pic.mapRingEquiv`: the isomorphism of Picard groups induced by a ring isomorphism.
 * `CommRing.Pic.mapRingHom_quotientMk_ker_bijective_iff`: base change along a surjective ring
   homomorphism `f` is bijective on Picard groups exactly when reduction modulo `ker f` is.
-* `CommRing.Pic.mapRingHom_bijective_of_comp_eq_comp`: in a commutative square of semirings, base
-  change along one side is bijective on Picard groups if it is bijective along the two sides not
-  composable with it and injective along the fourth.
+* `CommRing.Pic.mapRingHom_bijective_of_comp_eq_comp`: in a commutative square
+  `g ∘ f = v ∘ u` of semirings, if base change along `u` and `v` is bijective and base change along
+  `g` is injective on Picard groups, then base change along `f` is bijective on Picard groups.
 -/
 
 public section
@@ -94,14 +94,8 @@ theorem mapRingHom_quotientMk_ker_bijective_iff {R S : Type*} [CommRing R] [Comm
     {f : R →+* S} (hf : Function.Surjective f) :
     Function.Bijective (mapRingHom (Ideal.Quotient.mk (RingHom.ker f))) ↔
       Function.Bijective (mapRingHom f) := by
-  let e := RingHom.quotientKerEquivOfSurjective hf
-  have h : mapRingHom f = (mapRingEquiv e : _ →* Pic S).comp
-      (mapRingHom (Ideal.Quotient.mk (RingHom.ker f))) := by
-    ext L
-    simp only [MonoidHom.comp_apply, MonoidHom.coe_ofClass, mapRingEquiv_apply,
-      mapRingHom_mapRingHom]
-    congr 2
-  rw [h, MonoidHom.coe_comp]
-  exact ((mapRingEquiv e).bijective.of_comp_iff' _).symm
+  rw [← RingHom.quotientKerEquivOfSurjective_symm_comp hf, ← mapRingHom_comp_mapRingHom,
+    MonoidHom.coe_comp]
+  exact (mapRingEquiv (RingHom.quotientKerEquivOfSurjective hf).symm).bijective.of_comp_iff' _
 
 end CommRing.Pic

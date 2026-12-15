@@ -9,10 +9,10 @@ public import Mathlib.RingTheory.PicardGroup
 public import Mathlib.RingTheory.WittVector.Complete
 import TauCeti.Algebra.Group.Pow
 import TauCeti.RingTheory.PicardGroup.AdicComplete
-import TauCeti.RingTheory.PicardGroup.BaseChange
 import TauCeti.RingTheory.PicardGroup.Frobenius
 import TauCeti.RingTheory.PicardGroup.Quotient
 import TauCeti.RingTheory.WittVector.Quotient
+import TauCeti.RingTheory.WittVector.Units
 
 /-!
 # Picard groups of quotients of Witt vectors
@@ -74,10 +74,8 @@ theorem mapRingHom_wittVectorQuotientMk_bijective :
   let J : Ideal (WittVector p S ⧸ I) := span {(p : WittVector p S ⧸ I)}
   let e : (WittVector p S ⧸ I) ⧸ J ≃+* S ⧸ I.map constantCoeff := I.wittVectorQuotientPEquiv
   have hJ : J ≤ Ring.jacobson (WittVector p S ⧸ I) := by
-    have hp : (p : WittVector p S) ∈ Ring.jacobson (WittVector p S) :=
-      IsAdicComplete.le_jacobson (span {(p : WittVector p S)}) (mem_span_singleton_self _)
     rw [span_singleton_le_iff_mem, ← map_natCast (Ideal.Quotient.mk I)]
-    exact Ring.map_jacobson_le (Ideal.Quotient.mk I) ⟨_, hp, rfl⟩
+    exact Ring.map_jacobson_le (Ideal.Quotient.mk I) ⟨_, p_mem_jacobson, rfl⟩
   have he : Function.Injective (mapRingHom ((e : _ →+* S ⧸ I.map constantCoeff).comp
       (Ideal.Quotient.mk J))) := by
     rw [← mapRingHom_comp_mapRingHom, MonoidHom.coe_comp]

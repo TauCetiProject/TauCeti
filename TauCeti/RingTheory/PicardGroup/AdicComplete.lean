@@ -7,23 +7,23 @@ module
 
 public import Mathlib.RingTheory.AdicCompletion.Basic
 public import Mathlib.RingTheory.PicardGroup
-import Mathlib.RingTheory.Spectrum.Prime.Topology
 import TauCeti.Algebra.Module.Projective.Lift
 import TauCeti.LinearAlgebra.TensorProduct.Quotient
 import TauCeti.RingTheory.AdicCompletion.Nilpotent
 import TauCeti.RingTheory.PicardGroup.BaseChange
 import TauCeti.RingTheory.PicardGroup.Quotient
 import TauCeti.RingTheory.PicardGroup.RankOne
+import TauCeti.RingTheory.Spectrum.Prime.Topology
 
 /-!
 # Lifting invertible modules across ideals of completeness
 
 Let `R` be a commutative ring which is adically complete for an ideal `I`. An invertible module
-over `R ⧸ I` lifts to a finite projective `R`-module. Every maximal ideal of `R` contains `I`, so
-the lift has rank one at every maximal ideal; the rank of a finite projective module does not
-change under specialization, so the lift has rank one at every prime and is invertible. Reduction
-modulo `I` therefore induces a bijection on Picard groups. No Noetherian or finiteness hypothesis
-on `I` is needed.
+over `R ⧸ I` lifts to a finite projective `R`-module. The lift has rank one at every prime
+containing `I`. As `I` lies in the Jacobson radical, every prime of `R` specializes to such a prime,
+and the rank of a finite projective module does not change under specialization, so the lift has
+rank one at every prime and is invertible. Reduction modulo `I` therefore induces a bijection on
+Picard groups. No Noetherian or finiteness hypothesis on `I` is needed.
 
 A ring is complete for each of its nilpotent ideals, so this covers infinitesimal thickenings.
 
@@ -64,14 +64,13 @@ theorem exists_lift_of_isAdicComplete (I : Ideal R) [IsAdicComplete I R]
   obtain ⟨L, _, _, _, _, f, hsurj, hker⟩ := TauCeti.exists_finite_projective_lift I M
   let e := ((IsBaseChange.quotient_iff I f).mpr ⟨hsurj, hker⟩).equiv
   let : Module.Invertible R L := .of_rankAtStalk_eq_one fun p ↦ by
-    -- `p` specializes to a maximal ideal, which contains `I` and so comes from `R ⧸ I`.
-    obtain ⟨m, hm, hpm⟩ := p.asIdeal.exists_le_maximal p.isPrime.ne_top
-    have hIm : I ≤ m := (IsAdicComplete.le_jacobson I).trans (Ring.jacobson_le_of_isMaximal m)
-    obtain ⟨q, hq⟩ : (⟨m, hm.isPrime⟩ : PrimeSpectrum R) ∈
-        Set.range (PrimeSpectrum.comap (algebraMap R (R ⧸ I))) := by
-      rw [Ideal.Quotient.algebraMap_eq, range_comap_of_surjective _ _ Ideal.Quotient.mk_surjective]
-      simpa using hIm
-    rw [rankAtStalk_eq_of_le_of_finite_of_flat L (q := ⟨m, hm.isPrime⟩) hpm, ← hq,
+    -- `p` specializes to a prime containing `I`, which comes from `R ⧸ I`.
+    obtain ⟨m, hpm, hIm⟩ :=
+      IsClosedMap.id.exists_specializes_le_asIdeal (IsAdicComplete.le_jacobson I) p
+    obtain ⟨q, rfl⟩ : m ∈ Set.range (PrimeSpectrum.comap (algebraMap R (R ⧸ I))) := by
+      rw [Ideal.Quotient.algebraMap_eq, PrimeSpectrum.range_comap_quotientMk_eq_zeroLocus]
+      exact (PrimeSpectrum.mem_zeroLocus _ _).mpr hIm
+    rw [rankAtStalk_eq_of_le_of_finite_of_flat L ((PrimeSpectrum.le_iff_specializes _ _).mpr hpm),
       ← Module.rankAtStalk_baseChange (M := L) q, Module.rankAtStalk_eq_of_equiv e]
     exact rankAtStalk_eq_one q
   exact ⟨L, inferInstance, inferInstance, inferInstance, ⟨e⟩⟩
@@ -95,14 +94,14 @@ theorem mapRingHom_quotientMk_bijective_of_isAdicComplete (I : Ideal R) [IsAdicC
 
 /-- A surjective ring homomorphism whose source is adically complete for its kernel induces a
 bijection on Picard groups. -/
-theorem mapRingHom_bijective_of_isAdicComplete_ker {S : Type*} [CommRing S] (f : R →+* S)
+theorem mapRingHom_bijective_of_isAdicComplete_ker {S : Type*} [CommSemiring S] (f : R →+* S)
     (hf : Function.Surjective f) [IsAdicComplete (RingHom.ker f) R] :
     Function.Bijective (mapRingHom f) :=
   (mapRingHom_quotientMk_ker_bijective_iff hf).mp
     (mapRingHom_quotientMk_bijective_of_isAdicComplete _)
 
 /-- A surjective ring homomorphism with nilpotent kernel induces a bijection on Picard groups. -/
-theorem mapRingHom_bijective_of_isNilpotent_ker {S : Type*} [CommRing S] (f : R →+* S)
+theorem mapRingHom_bijective_of_isNilpotent_ker {S : Type*} [CommSemiring S] (f : R →+* S)
     (hf : Function.Surjective f) (hker : IsNilpotent (RingHom.ker f)) :
     Function.Bijective (mapRingHom f) := by
   obtain ⟨n, hn⟩ := hker
