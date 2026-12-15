@@ -8,19 +8,21 @@ module
 public import TauCeti.Analysis.Matrix.Frobenius
 public import TauCeti.Probability.Concentration.Poincare.Gaussian.LogSobolev.Multivariate
 public import TauCeti.Probability.RandomMatrices.GaussianEnsemble.LargeDeviation
-import TauCeti.Analysis.Matrix.HoffmanWielandt
+import TauCeti.Analysis.Matrix.Eigenvalues.Continuous
+import TauCeti.Analysis.SpecialFunctions.Exp.Limits
 
 /-!
 # Concentration of the eigenvalues of the GOE and GUE
 
 Each entry of the matrix `TauCeti.Probability.gaussianEnsemble β N g` has squared modulus at most
 `(g (i, j) ² + g (j, i) ²) / N`, so its Frobenius norm is at most `√(2 / N)` times the Euclidean
-norm of the array `g`. By the Hoffman–Wielandt inequality, every ordered eigenvalue and the
-largest eigenvalue `λ_max` of a Hermitian matrix move by at most the Frobenius norm of a Hermitian
-perturbation (`Matrix.IsHermitian.abs_eigenvalues₀_sub_le_frobenius_norm_sub` and
-`Matrix.IsHermitian.abs_iSup_eigenvalues_sub_le_frobenius_norm_sub`), so each of them is a
-`√2 / √N`-Lipschitz function of `g`. When `g` has independent standard Gaussian coordinates, the
-dimension-free Gaussian concentration inequality
+norm of the array `g`. By Weyl's perturbation bound, every ordered eigenvalue and the largest
+eigenvalue `λ_max` of a Hermitian matrix move by at most the Euclidean operator norm of a
+Hermitian perturbation (`Matrix.IsHermitian.abs_eigenvalues₀_sub_le_norm` and
+`Matrix.IsHermitian.abs_iSup_eigenvalues_sub_le_norm`), which is at most its Frobenius norm
+(`Matrix.l2_opNorm_le_frobenius_norm`), so each of them is a `√2 / √N`-Lipschitz function
+of `g`. When `g` has independent standard Gaussian coordinates, the dimension-free Gaussian
+concentration inequality
 (`TauCeti.Probability.measureReal_abs_sub_integral_ge_le_of_lipschitzWith_of_hasLaw_pi`) shows
 that each of them deviates from its mean by at least `t` with probability at most
 `2 exp (-N t² / 4)`: the eigenvalues fluctuate on the scale `N^(-1/2)` at most, with tails at
@@ -72,7 +74,8 @@ variable {β n : ℕ}
 /-- Each entry of `gaussianEnsemble β n g` has squared modulus at most
 `(g (i, j) ² + g (j, i) ²) / n`. Equality holds on the diagonal for `β = 1`, where the entry is
 `√2 g (i, i) / √n`. For `β ≠ 1` the squared modulus is exactly half the bound, both on and off
-the diagonal: off it the entry is `(g (i, j) + I * g (j, i)) / √(2 n)` up to conjugation. -/
+the diagonal: for `i < j` the entry is `(g (i, j) + I * g (j, i)) / √(2 n)`, and the entries
+below the diagonal are the complex conjugates of those above it. -/
 theorem norm_gaussianEnsemble_apply_sq_le (g : Fin n × Fin n → ℝ) (i j : Fin n) :
     ‖gaussianEnsemble β n g i j‖ ^ 2 ≤ (g (i, j) ^ 2 + g (j, i) ^ 2) / n := by
   have hn : (0 : ℝ) < n := by exact_mod_cast i.pos
@@ -117,8 +120,8 @@ theorem lipschitzWith_eigenvalues₀_gaussianEnsemble (β n : ℕ)
       (fun x : EuclideanSpace ℝ (Fin n × Fin n) ↦
         (isHermitian_gaussianEnsemble β n x.ofLp).eigenvalues₀ k) :=
   lipschitzWith_iff_norm_sub_le.mpr fun x y ↦
-    ((isHermitian_gaussianEnsemble β n x.ofLp).abs_eigenvalues₀_sub_le_frobenius_norm_sub
-      (isHermitian_gaussianEnsemble β n y.ofLp) k).trans
+    ((isHermitian_gaussianEnsemble β n x.ofLp).abs_eigenvalues₀_sub_le_norm
+      (isHermitian_gaussianEnsemble β n y.ofLp) k).trans <| (l2_opNorm_le_frobenius_norm _).trans
       (lipschitzWith_iff_norm_sub_le.mp (lipschitzWith_gaussianEnsemble β n) x y)
 
 /-- The largest eigenvalue `⨆ i, λᵢ` of `gaussianEnsemble β n g` is a `√2 / √n`-Lipschitz function
@@ -128,8 +131,8 @@ theorem lipschitzWith_iSup_eigenvalues_gaussianEnsemble (β n : ℕ) :
       (fun x : EuclideanSpace ℝ (Fin n × Fin n) ↦
         ⨆ i, (isHermitian_gaussianEnsemble β n x.ofLp).eigenvalues i) :=
   lipschitzWith_iff_norm_sub_le.mpr fun x y ↦
-    ((isHermitian_gaussianEnsemble β n x.ofLp).abs_iSup_eigenvalues_sub_le_frobenius_norm_sub
-      (isHermitian_gaussianEnsemble β n y.ofLp)).trans
+    ((isHermitian_gaussianEnsemble β n x.ofLp).abs_iSup_eigenvalues_sub_le_norm
+      (isHermitian_gaussianEnsemble β n y.ofLp)).trans <| (l2_opNorm_le_frobenius_norm _).trans
       (lipschitzWith_iff_norm_sub_le.mp (lipschitzWith_gaussianEnsemble β n) x y)
 
 variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω}
@@ -149,11 +152,9 @@ theorem measureReal_abs_sub_integral_ge_le_of_lipschitzWith_sqrt_two_div {ι : T
   refine (measureReal_abs_sub_integral_ge_le_of_lipschitzWith_of_hasLaw_pi hG hF ht).trans_eq ?_
   congr 2
   push_cast
-  rw [div_pow, Real.sq_sqrt zero_le_two, Real.sq_sqrt (Nat.cast_nonneg n)]
-  rcases eq_or_ne (n : ℝ) 0 with hn | hn
-  · simp [hn]
-  · field_simp
-    ring
+  rw [div_pow, Real.sq_sqrt zero_le_two, Real.sq_sqrt (Nat.cast_nonneg n), ← mul_div_assoc,
+    div_div_eq_mul_div]
+  ring
 
 /-- **Concentration of the ordered eigenvalues of the GOE and GUE.** If the array `G` has
 independent standard Gaussian coordinates, then each ordered eigenvalue of `gaussianEnsemble β n G`
@@ -187,18 +188,13 @@ private lemma tendsto_exp_neg_mul_sq_add_two_mul_exp_neg {c a : ℝ} (hc : 0 < c
       2 * Real.exp (-((n + 1 : ℕ) * a) / 4)) atTop (𝓝 0) := by
   have hN : Tendsto (fun n : ℕ ↦ ((n + 1 : ℕ) : ℝ)) atTop atTop :=
     tendsto_natCast_atTop_atTop.comp (tendsto_add_atTop_nat 1)
-  have h1 : Tendsto (fun n : ℕ ↦ Real.exp (-c * ((n + 1 : ℝ) ^ 2))) atTop (𝓝 0) := by
-    refine Real.tendsto_exp_atBot.comp ?_
-    refine tendsto_atBot_mono' atTop (.of_forall fun n ↦ ?_)
-      ((tendsto_pow_atTop two_ne_zero).comp hN |>.const_mul_atTop_of_neg (neg_lt_zero.2 hc))
-    simp
-  have h2 := (Real.tendsto_exp_atBot.comp
-    (hN.const_mul_atTop_of_neg (neg_lt_zero.2 (div_pos ha four_pos)))).const_mul 2
-  rw [mul_zero] at h2
-  refine (zero_add (0 : ℝ)) ▸ h1.add (h2.congr fun n ↦ ?_)
+  have h1 := (Real.tendsto_const_mul_exp_neg_mul_atTop 1 hc).comp
+    ((tendsto_pow_atTop two_ne_zero).comp hN)
+  have h2 := (Real.tendsto_const_mul_exp_neg_mul_atTop 2 (div_pos ha four_pos)).comp hN
+  refine (zero_add (0 : ℝ)) ▸ (h1.add h2).congr fun n ↦ ?_
   simp only [Function.comp_apply]
-  congr 2
-  ring
+  push_cast
+  ring_nf
 
 /-- **The mean of the GOE and GUE largest eigenvalue is asymptotically at least the edge `2`.**
 Let each array `G n` have independent standard Gaussian coordinates. For every `x < 2`, the mean

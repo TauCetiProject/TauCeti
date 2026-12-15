@@ -117,10 +117,8 @@ theorem measureReal_abs_sub_integral_ge_le_of_lipschitzWith_of_hasLaw_pi {ι Ω 
   have hS : MeasurableSet
       {x : EuclideanSpace ℝ ι | t ≤ |F x - ∫ y, F y ∂stdGaussian (EuclideanSpace ℝ ι)|} :=
     measurableSet_le measurable_const (hF.continuous.sub continuous_const).abs.measurable
-  have hpre := map_measureReal_apply_of_aemeasurable hY.aemeasurable hS
-  rw [hY.map_eq] at hpre
   rw [hmean]
-  exact hpre.symm.le.trans
+  exact (hY.measureReal_eq hS).le.trans
     (measureReal_abs_sub_integral_ge_le_of_lipschitzWith_stdGaussian _ hF ht)
 
 section multivariateGaussian
