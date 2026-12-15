@@ -43,8 +43,6 @@ inverse-Wishart matrix.
   and `Matrix.moorePenroseInverse_eq_inv`: it is involutive, commutes with the conjugate
   transpose, and is the inverse of an invertible square matrix.
 * `Matrix.moorePenroseInverse_conjTranspose_mul_self_mul_conjTranspose`: `A⁺ = (Aᴴ A)⁺ Aᴴ`.
-* `Matrix.isStarProjection_mul_moorePenroseInverse`, `Matrix.rank_mul_moorePenroseInverse`: `A A⁺`
-  is a star projection, and it has the rank of `A`.
 * `Matrix.mul_moorePenroseInverse_eq_rangeProj`: `A A⁺` is the orthogonal projector onto the
   column space of `A`.
 * `Matrix.moorePenroseInverse_eq_conjTranspose_mul_inv` and
@@ -222,17 +220,6 @@ theorem mul_moorePenroseInverse_eq_rangeProj (A : Matrix m n 𝕜) :
   rw [conjTranspose_mul, conjTranspose_rangeProj,
     (isHermitian_mul_moorePenroseInverse A).eq] at h
   rw [← hPQ, h]
-
-/-- `A A⁺` is a star projection: it is Hermitian and idempotent. -/
-theorem isStarProjection_mul_moorePenroseInverse (A : Matrix m n 𝕜) :
-    IsStarProjection (A * A.moorePenroseInverse) :=
-  mul_moorePenroseInverse_eq_rangeProj A ▸ isStarProjection_rangeProj A
-
-/-- The projection `A A⁺` has the rank of `A`. -/
-@[simp]
-theorem rank_mul_moorePenroseInverse (A : Matrix m n 𝕜) :
-    (A * A.moorePenroseInverse).rank = A.rank := by
-  rw [mul_moorePenroseInverse_eq_rangeProj, rank_rangeProj]
 
 open scoped Matrix.Norms.Frobenius in
 /-- When `A Aᴴ` is invertible, the squared Frobenius norm of the Moore–Penrose inverse of `A` is
