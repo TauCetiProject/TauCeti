@@ -572,6 +572,32 @@ theorem coe_standardDGBimoduleResolutionCochainsEquiv_snd {p : ℤ}
     LinearEquiv.prodCongr_apply, coe_arrowTensorCochainsEquiv_apply,
     DGBimoduleCat.coneCochainsEquiv_apply_snd_apply]
 
+/-- The inverse of `TauCeti.PathAlgebra.standardDGBimoduleResolutionCochainsEquiv` takes the value
+`x.1` at the generator `∑ᵥ eᵥ ⊗ eᵥ` of the vertex term. -/
+@[simp]
+theorem standardDGBimoduleResolutionCochainsEquiv_symm_apply_vertex {p : ℤ}
+    (x : N.envelopeCorner (vertexTensorIdempotent k Q) p ×
+      ∀ b : Σ i j : Q, i ⟶ j,
+        N.envelopeCorner (arrowTensorIdempotent k Q b) (wt b.2.2 + (p - 1))) :
+    ((standardDGBimoduleResolutionCochainsEquiv hdε N p).symm x).val.val
+        ((0 : (arrowTensorDGBimodule hd hdε).shift 1),
+          spanSingletonGenerator (vertexTensorIdempotent k Q)) = x.1 :=
+  (coe_standardDGBimoduleResolutionCochainsEquiv_fst hdε N _).symm.trans
+    (by rw [LinearEquiv.apply_symm_apply])
+
+/-- The inverse of `TauCeti.PathAlgebra.standardDGBimoduleResolutionCochainsEquiv` takes the value
+`x.2 b` at the suspended universal derivative `∂b` of each arrow `b`. -/
+theorem standardDGBimoduleResolutionCochainsEquiv_symm_apply_arrow {p : ℤ}
+    (x : N.envelopeCorner (vertexTensorIdempotent k Q) p ×
+      ∀ b : Σ i j : Q, i ⟶ j,
+        N.envelopeCorner (arrowTensorIdempotent k Q b) (wt b.2.2 + (p - 1)))
+    (b : Σ i j : Q, i ⟶ j) :
+    ((standardDGBimoduleResolutionCochainsEquiv hdε N p).symm x).val.val
+        (((arrowTensorDGBimodule hd hdε).shiftEquiv 1).symm
+          (arrowTensorDerivation k Q (ofArrow b.2.2)), 0) = x.2 b :=
+  (coe_standardDGBimoduleResolutionCochainsEquiv_snd hdε N _ b).symm.trans
+    (by rw [LinearEquiv.apply_symm_apply])
+
 /-- **The differential on the vertex coordinate** of cochains out of the small resolution is the
 differential of `N`. -/
 theorem coe_standardDGBimoduleResolutionCochainsEquiv_differential_fst {p : ℤ}
