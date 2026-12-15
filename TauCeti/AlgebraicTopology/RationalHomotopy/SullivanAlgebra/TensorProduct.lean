@@ -57,18 +57,16 @@ theorem IsSullivanAlgebra.gradedTensorProduct (hA : IsDGAlgebra 𝒜 dA) (hB : I
   d_mem_adjoin a := by
     obtain ⟨i | j, rfl⟩ := toLex.surjective a
     · -- `d (x i ᵍ⊗ₜ 1)` is the image of `d (x i)` under the inclusion of the left factor.
-      have hd := (dgTensorIncludeLeft hA hB).map_d (x i)
-      rw [dgTensorIncludeLeft_apply, dgTensorIncludeLeft_apply] at hd
-      rw [Function.comp_apply, ofLex_toLex, Sum.elim_inl, hd,
+      rw [Function.comp_apply, ofLex_toLex, Sum.elim_inl,
+        dgTensorDifferential_tmul_one hB.map_one_eq_zero,
         ← GradedTensorProduct.includeLeft_apply]
       refine Algebra.adjoin_mono ?_ (AlgHom.map_adjoin (GradedTensorProduct.includeLeft 𝒜 ℬ)
         (x '' Set.Iio i) ▸ Subalgebra.mem_map.2 ⟨_, hx.d_mem_adjoin i, rfl⟩)
       rintro _ ⟨_, ⟨j, hj, rfl⟩, rfl⟩
       exact ⟨toLex (Sum.inl j), Sum.Lex.inl_lt_inl_iff.2 hj, rfl⟩
     · -- `d (1 ᵍ⊗ₜ y j)` is the image of `d (y j)` under the inclusion of the right factor.
-      have hd := (dgTensorIncludeRight hA hB).map_d (y j)
-      rw [dgTensorIncludeRight_apply, dgTensorIncludeRight_apply] at hd
-      rw [Function.comp_apply, ofLex_toLex, Sum.elim_inr, hd,
+      rw [Function.comp_apply, ofLex_toLex, Sum.elim_inr,
+        dgTensorDifferential_one_tmul hA.map_one_eq_zero,
         ← GradedTensorProduct.includeRight_apply]
       refine Algebra.adjoin_mono ?_ (AlgHom.map_adjoin (GradedTensorProduct.includeRight 𝒜 ℬ)
         (y '' Set.Iio j) ▸ Subalgebra.mem_map.2 ⟨_, hy.d_mem_adjoin j, rfl⟩)
@@ -86,15 +84,13 @@ theorem IsMinimalSullivanAlgebra.gradedTensorProduct (hA : IsDGAlgebra 𝒜 dA)
   toIsSullivanAlgebra := hx.toIsSullivanAlgebra.gradedTensorProduct hA hB hy.toIsSullivanAlgebra
   d_mem_mul a := by
     obtain ⟨i | j, rfl⟩ := toLex.surjective a
-    · have hd := (dgTensorIncludeLeft hA hB).map_d (x i)
-      rw [dgTensorIncludeLeft_apply, dgTensorIncludeLeft_apply] at hd
-      rw [Function.comp_apply, ofLex_toLex, Sum.elim_inl, hd,
+    · rw [Function.comp_apply, ofLex_toLex, Sum.elim_inl,
+        dgTensorDifferential_tmul_one hB.map_one_eq_zero,
         ← gradedTensorIncludeLeft_apply 𝒜 ℬ]
       exact (gradedTensorIncludeLeft 𝒜 ℬ).map_positivePart_mul_positivePart_le
         ⟨_, hx.d_mem_mul i, rfl⟩
-    · have hd := (dgTensorIncludeRight hA hB).map_d (y j)
-      rw [dgTensorIncludeRight_apply, dgTensorIncludeRight_apply] at hd
-      rw [Function.comp_apply, ofLex_toLex, Sum.elim_inr, hd,
+    · rw [Function.comp_apply, ofLex_toLex, Sum.elim_inr,
+        dgTensorDifferential_one_tmul hA.map_one_eq_zero,
         ← gradedTensorIncludeRight_apply 𝒜 ℬ]
       exact (gradedTensorIncludeRight 𝒜 ℬ).map_positivePart_mul_positivePart_le
         ⟨_, hy.d_mem_mul j, rfl⟩

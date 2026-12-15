@@ -630,12 +630,24 @@ theorem algEquivOfEquiv_x (hx : IsFreeGradedCommutative 𝒜 x deg)
 
 omit [Invertible (2 : K)] in
 /-- The inverse of the comparison along `e` sends the generator `y j` to `x (e.symm j)`. -/
-@[simp]
 theorem algEquivOfEquiv_symm_y (hx : IsFreeGradedCommutative 𝒜 x deg)
     (hy : IsFreeGradedCommutative ℬ y deg') (e : ι ≃ κ) (he : ∀ i, deg' (e i) = deg i)
     (h₂ : IsSMulRegular K (2 : K)) (j : κ) :
     (hx.algEquivOfEquiv hy e he h₂).symm (y j) = x (e.symm j) := by
   rw [AlgEquiv.symm_apply_eq, algEquivOfEquiv_x, e.apply_symm_apply]
+
+omit [Invertible (2 : K)] in
+/-- The comparison along `e`'s underlying algebra map is the odd-square-zero universal-property
+lift sending `x i` to `y (e i)`. -/
+theorem algEquivOfEquiv_toAlgHom (hx : IsFreeGradedCommutative 𝒜 x deg)
+    (hy : IsFreeGradedCommutative ℬ y deg') (e : ι ≃ κ) (he : ∀ i, deg' (e i) = deg i)
+    (h₂ : IsSMulRegular K (2 : K)) :
+    (hx.algEquivOfEquiv hy e he h₂).toAlgHom = hx.liftOfOddSqZero (y ∘ e)
+      (fun i j => by simpa only [Function.comp_apply, he] using hy.mul_comm (e i) (e j))
+      (fun _ hi => hx.mul_self_eq_zero_of_isSMulRegular h₂ hi)
+      (fun i hi => hy.mul_self_eq_zero_of_isSMulRegular h₂ ((he i).symm ▸ hi)) :=
+  hx.algHom_ext fun i => by rw [AlgEquiv.toAlgHom_apply, algEquivOfEquiv_x, liftOfOddSqZero_x,
+    Function.comp_apply]
 
 omit [Invertible (2 : K)] in
 /-- An algebra equivalence is the comparison along `e` exactly when it sends each `x i` to
@@ -647,6 +659,28 @@ theorem eq_algEquivOfEquiv_iff (hx : IsFreeGradedCommutative 𝒜 x deg)
   refine ⟨fun h i => h ▸ hx.algEquivOfEquiv_x hy e he h₂ i, fun h => ?_⟩
   apply AlgEquiv.coe_toAlgHom_injective
   exact hx.algHom_ext fun i => by simp [h]
+
+omit [Invertible (2 : K)] in
+/-- The inverse of the comparison along `e` is the comparison along `e.symm`. -/
+@[simp]
+theorem algEquivOfEquiv_symm (hx : IsFreeGradedCommutative 𝒜 x deg)
+    (hy : IsFreeGradedCommutative ℬ y deg') (e : ι ≃ κ) (he : ∀ i, deg' (e i) = deg i)
+    (h₂ : IsSMulRegular K (2 : K)) :
+    (hx.algEquivOfEquiv hy e he h₂).symm =
+      hy.algEquivOfEquiv hx e.symm (fun j => by rw [← he, e.apply_symm_apply]) h₂ :=
+  (hy.eq_algEquivOfEquiv_iff hx _ _ h₂ _).2 (hx.algEquivOfEquiv_symm_y hy e he h₂)
+
+omit [Invertible (2 : K)] in
+/-- Comparisons along `e` and then `e'` compose to the comparison along `e.trans e'`. -/
+@[simp]
+theorem algEquivOfEquiv_trans {μ C : Type*} [LinearOrder μ] [Ring C] [Algebra K C]
+    {𝒞 : ℤ → Submodule K C} {z : μ → C} {deg'' : μ → ℕ} (hx : IsFreeGradedCommutative 𝒜 x deg)
+    (hy : IsFreeGradedCommutative ℬ y deg') (hz : IsFreeGradedCommutative 𝒞 z deg'')
+    (e : ι ≃ κ) (e' : κ ≃ μ) (he : ∀ i, deg' (e i) = deg i) (he' : ∀ j, deg'' (e' j) = deg' j)
+    (h₂ : IsSMulRegular K (2 : K)) :
+    (hx.algEquivOfEquiv hy e he h₂).trans (hy.algEquivOfEquiv hz e' he' h₂) =
+      hx.algEquivOfEquiv hz (e.trans e') (fun i => (he' (e i)).trans (he i)) h₂ :=
+  (hx.eq_algEquivOfEquiv_iff hz _ _ h₂ _).2 fun i => by simp
 
 end ComparisonEquiv
 
@@ -666,9 +700,8 @@ omit [Invertible (2 : K)] in
 @[simp]
 theorem algEquiv_x (hx : IsFreeGradedCommutative 𝒜 x deg)
     (hy : IsFreeGradedCommutative ℬ y deg) (h₂ : IsSMulRegular K (2 : K)) (i : ι) :
-    hx.algEquiv hy h₂ (x i) = y i := by
-  rw [algEquiv]
-  simpa using hx.algEquivOfEquiv_x hy (Equiv.refl ι) (fun _ => rfl) h₂ i
+    hx.algEquiv hy h₂ (x i) = y i :=
+  hx.algEquivOfEquiv_x hy (Equiv.refl ι) (fun _ => rfl) h₂ i
 
 omit [Invertible (2 : K)] in
 /-- The comparison's underlying algebra map is the odd-square-zero universal-property lift. -/
@@ -678,16 +711,15 @@ theorem algEquiv_toAlgHom (hx : IsFreeGradedCommutative 𝒜 x deg)
     (hx.algEquiv hy h₂).toAlgHom = hx.liftOfOddSqZero y hy.mul_comm
       (fun _ hi => hx.mul_self_eq_zero_of_isSMulRegular h₂ hi)
       (fun _ hi => hy.mul_self_eq_zero_of_isSMulRegular h₂ hi) :=
-  hx.algHom_ext fun i => by rw [AlgEquiv.toAlgHom_apply, algEquiv_x, liftOfOddSqZero_x]
+  hx.algEquivOfEquiv_toAlgHom hy (Equiv.refl ι) (fun _ => rfl) h₂
 
 omit [Invertible (2 : K)] in
 /-- Exchanging the presentations gives the inverse comparison. -/
 @[simp]
 theorem algEquiv_symm (hx : IsFreeGradedCommutative 𝒜 x deg)
     (hy : IsFreeGradedCommutative ℬ y deg) (h₂ : IsSMulRegular K (2 : K)) :
-    (hx.algEquiv hy h₂).symm = hy.algEquiv hx h₂ := by
-  apply AlgEquiv.coe_toAlgHom_injective
-  exact hy.algHom_ext fun i => by simp [AlgEquiv.symm_apply_eq]
+    (hx.algEquiv hy h₂).symm = hy.algEquiv hx h₂ :=
+  hx.algEquivOfEquiv_symm hy (Equiv.refl ι) (fun _ => rfl) h₂
 
 omit [Invertible (2 : K)] in
 /-- Comparing a presentation with itself is the identity. -/
@@ -705,11 +737,8 @@ omit [Invertible (2 : K)] in
 theorem algEquiv_trans (hx : IsFreeGradedCommutative 𝒜 x deg)
     (hy : IsFreeGradedCommutative ℬ y deg) (hz : IsFreeGradedCommutative 𝒞 z deg)
     (h₂ : IsSMulRegular K (2 : K)) :
-    (hx.algEquiv hy h₂).trans (hy.algEquiv hz h₂) = hx.algEquiv hz h₂ := by
-  apply AlgEquiv.coe_toAlgHom_injective
-  apply hx.algHom_ext
-  intro i
-  simp only [AlgEquiv.toAlgHom_apply, AlgEquiv.trans_apply, algEquiv_x]
+    (hx.algEquiv hy h₂).trans (hy.algEquiv hz h₂) = hx.algEquiv hz h₂ :=
+  hx.algEquivOfEquiv_trans hy hz (Equiv.refl ι) (Equiv.refl ι) (fun _ => rfl) (fun _ => rfl) h₂
 
 omit [Invertible (2 : K)] in
 /-- The comparison evaluates every standard monomial in the second presentation. -/

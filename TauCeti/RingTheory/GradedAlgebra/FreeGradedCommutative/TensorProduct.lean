@@ -57,53 +57,24 @@ section TensorProduct
 variable {ι κ : Type*} [LinearOrder ι] [LinearOrder κ] {degx : ι → ℕ} {degy : κ → ℕ}
 
 omit [LinearOrder ι] [LinearOrder κ] in
-private theorem mapDomain_inl_add_mapDomain_inr_inl (g : ι →₀ ℕ) (h : κ →₀ ℕ) (i : ι) :
-    (g.mapDomain (toLex ∘ Sum.inl) + h.mapDomain (toLex ∘ Sum.inr) : ι ⊕ₗ κ →₀ ℕ)
-      (toLex (Sum.inl i)) = g i := by
-  rw [Finsupp.add_apply,
-    mapDomain_of_notMem_range (f := toLex ∘ Sum.inr) _ _ (by rintro ⟨j, hj⟩; cases hj), add_zero]
-  exact mapDomain_apply_of_injective (toLex.injective.comp Sum.inl_injective) g i
-
-omit [LinearOrder ι] [LinearOrder κ] in
-private theorem mapDomain_inl_add_mapDomain_inr_inr (g : ι →₀ ℕ) (h : κ →₀ ℕ) (j : κ) :
-    (g.mapDomain (toLex ∘ Sum.inl) + h.mapDomain (toLex ∘ Sum.inr) : ι ⊕ₗ κ →₀ ℕ)
-      (toLex (Sum.inr j)) = h j := by
-  rw [Finsupp.add_apply,
-    mapDomain_of_notMem_range (f := toLex ∘ Sum.inl) _ _ (by rintro ⟨i, hi⟩; cases hi), zero_add]
-  exact mapDomain_apply_of_injective (toLex.injective.comp Sum.inr_injective) h j
-
-omit [LinearOrder ι] [LinearOrder κ] in
-/-- An exponent vector over `ι ⊕ₗ κ` is a pair of exponent vectors over `ι` and `κ`, pushed
-forward along the two inclusions and added. -/
+/-- An exponent vector over `ι ⊕ₗ κ` is a pair of exponent vectors over `ι` and `κ`: the splitting
+`Finsupp.sumFinsuppEquivProdFinsupp`, transported along `toLex`, restricted to exponent
+vectors. -/
 private noncomputable def exponentVectorSumEquiv :
-    ExponentVector degx × ExponentVector degy ≃ ExponentVector (Sum.elim degx degy ∘ ofLex) where
-  toFun p := ⟨p.1.val.mapDomain (toLex ∘ Sum.inl) + p.2.val.mapDomain (toLex ∘ Sum.inr), by
-    intro a ha
-    obtain ⟨i | j, rfl⟩ := toLex.surjective a
-    · rw [mapDomain_inl_add_mapDomain_inr_inl]
-      exact p.1.property i ha
-    · rw [mapDomain_inl_add_mapDomain_inr_inr]
-      exact p.2.property j ha⟩
-  invFun f :=
-    (⟨f.val.comapDomain (toLex ∘ Sum.inl) (toLex.injective.comp Sum.inl_injective).injOn,
-      fun i hi ↦ f.property (toLex (Sum.inl i)) hi⟩,
-    ⟨f.val.comapDomain (toLex ∘ Sum.inr) (toLex.injective.comp Sum.inr_injective).injOn,
-      fun j hj ↦ f.property (toLex (Sum.inr j)) hj⟩)
-  left_inv p := by
-    ext i
-    · exact mapDomain_inl_add_mapDomain_inr_inl _ _ i
-    · exact mapDomain_inl_add_mapDomain_inr_inr _ _ i
-  right_inv f := by
-    ext a
-    obtain ⟨i | j, rfl⟩ := toLex.surjective a
-    · exact mapDomain_inl_add_mapDomain_inr_inl _ _ i
-    · exact mapDomain_inl_add_mapDomain_inr_inr _ _ j
+    ExponentVector degx × ExponentVector degy ≃ ExponentVector (Sum.elim degx degy ∘ ofLex) :=
+  Equiv.subtypeProdEquivProd.symm.trans <|
+    (sumFinsuppEquivProdFinsupp.symm.trans (Finsupp.domCongr toLex).toEquiv).subtypeEquiv fun p ↦ by
+      refine ⟨fun h a ↦ ?_, fun h ↦ ⟨fun i ↦ h (toLex (Sum.inl i)), fun j ↦ h (toLex (Sum.inr j))⟩⟩
+      obtain ⟨i | j, rfl⟩ := toLex.surjective a
+      exacts [h.1 i, h.2 j]
 
 omit [LinearOrder ι] [LinearOrder κ] in
 private theorem coe_exponentVectorSumEquiv (p : ExponentVector degx × ExponentVector degy) :
     (exponentVectorSumEquiv p).val =
-      p.1.val.mapDomain (toLex ∘ Sum.inl) + p.2.val.mapDomain (toLex ∘ Sum.inr) :=
-  rfl
+      p.1.val.mapDomain (toLex ∘ Sum.inl) + p.2.val.mapDomain (toLex ∘ Sum.inr) := by
+  change Finsupp.domCongr toLex (sumElim p.1.val p.2.val) = _
+  rw [domCongr_apply, equivMapDomain_eq_mapDomain, sumElim_eq_add, mapDomain_add,
+    ← mapDomain_comp, ← mapDomain_comp]
 
 variable {K A B : Type*} [CommRing K] [Ring A] [Algebra K A] [Ring B] [Algebra K B]
   {𝒜 : ℤ → Submodule K A} {ℬ : ℤ → Submodule K B} [GradedAlgebra 𝒜] [GradedAlgebra ℬ]
@@ -211,23 +182,35 @@ noncomputable def adjoinTensorEquiv (hx : IsFreeGradedCommutative 𝒜 x deg) :
   (hx.algEquivOfEquiv ((hx.restrict S).gradedTensorProduct (hx.restrict Sᶜ)) (splitEquiv S)
     (deg_splitEquiv S) (isUnit_of_invertible (2 : K)).isRegular.left.isSMulRegular).symm
 
+/-- The splitting sends the generator `x i ᵍ⊗ₜ 1`, `i ∈ S`, to `x i`. -/
+private theorem adjoinTensorEquiv_gen_tmul_one (hx : IsFreeGradedCommutative 𝒜 x deg)
+    (i : S) :
+    hx.adjoinTensorEquiv S (Algebra.adjoinImageGen K x S i ᵍ⊗ₜ[K] 1) = x i := by
+  rw [adjoinTensorEquiv]
+  exact (hx.algEquivOfEquiv_symm_y _ _ _ _ (toLex (Sum.inl i))).trans
+    (by rw [splitEquiv_symm, ofLex_toLex, Sum.elim_inl])
+
+/-- The splitting sends the generator `1 ᵍ⊗ₜ x i`, `i ∉ S`, to `x i`. -/
+private theorem adjoinTensorEquiv_one_tmul_gen (hx : IsFreeGradedCommutative 𝒜 x deg)
+    (i : (Sᶜ : Set ι)) :
+    hx.adjoinTensorEquiv S (1 ᵍ⊗ₜ[K] Algebra.adjoinImageGen K x Sᶜ i) = x i := by
+  rw [adjoinTensorEquiv]
+  exact (hx.algEquivOfEquiv_symm_y _ _ _ _ (toLex (Sum.inr i))).trans
+    (by rw [splitEquiv_symm, ofLex_toLex, Sum.elim_inr])
+
 /-- The splitting is multiplication: it sends `a ᵍ⊗ₜ b` to `a * b`. -/
 @[simp]
 theorem adjoinTensorEquiv_tmul (hx : IsFreeGradedCommutative 𝒜 x deg)
     (a : Algebra.adjoin K (x '' S)) (b : Algebra.adjoin K (x '' Sᶜ)) :
     hx.adjoinTensorEquiv S (a ᵍ⊗ₜ[K] b) = a * b := by
-  have hz := hx.algEquivOfEquiv_symm_y ((hx.restrict S).gradedTensorProduct (hx.restrict Sᶜ))
-    (splitEquiv S) (deg_splitEquiv S) (isUnit_of_invertible (2 : K)).isRegular.left.isSMulRegular
   have hl : (hx.adjoinTensorEquiv S).toAlgHom.comp (GradedTensorProduct.includeLeft _ _) =
       (Algebra.adjoin K (x '' S)).val :=
     (hx.restrict S).algHom_ext fun i ↦ by
-      simpa [adjoinTensorEquiv, splitEquiv_symm, Algebra.coe_adjoinImageGen] using
-        hz (toLex (Sum.inl i))
+      simpa [Algebra.coe_adjoinImageGen] using adjoinTensorEquiv_gen_tmul_one S hx i
   have hr : (hx.adjoinTensorEquiv S).toAlgHom.comp (GradedTensorProduct.includeRight _ _) =
       (Algebra.adjoin K (x '' Sᶜ)).val :=
     (hx.restrict Sᶜ).algHom_ext fun i ↦ by
-      simpa [adjoinTensorEquiv, splitEquiv_symm, Algebra.coe_adjoinImageGen] using
-        hz (toLex (Sum.inr i))
+      simpa [Algebra.coe_adjoinImageGen] using adjoinTensorEquiv_one_tmul_gen S hx i
   rw [← GradedTensorProduct.tmul_one_mul_one_tmul, map_mul]
   exact congr_arg₂ (· * ·) (DFunLike.congr_fun hl a) (DFunLike.congr_fun hr b)
 
