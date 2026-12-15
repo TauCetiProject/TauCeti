@@ -24,6 +24,8 @@ import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.MeasureTheory.Function.LpSeminorm.CompareExp
 import TauCeti.MeasureTheory.Function.LpSeminorm.Indicator
 import TauCeti.MeasureTheory.Function.LpSeminorm.Multiplier
+import TauCeti.MeasureTheory.Function.LpSeminorm.Support
+import TauCeti.MeasureTheory.Function.StronglyMeasurable.FiniteSupport
 import TauCeti.MeasureTheory.Function.StronglyMeasurable.SpanningSets
 import TauCeti.MeasureTheory.Function.Holder
 import TauCeti.MeasureTheory.Function.L2Space
@@ -66,8 +68,12 @@ For functions `h` with values in a normed space `X`, paired with `X⋆`-valued t
 linear subspace `Y ⊆ X⋆` that norms `X`: for `q < ∞` on any measure space, and for every
 `1 ≤ q ≤ ∞` on a σ-finite one. For `q < ∞`, a simple approximation `φ` of `h` is tested against
 functionals of `Y` that almost norm its finitely many values, which reduces the bound to the
-scalar case; for `q = ∞` the case `q = 1` is applied on the sets where `h` is bounded. With
-`Y = X⋆` this says that the integral pairing of `L^{q'}(μ; X⋆)` with `L^q(μ; X)` is norming.
+scalar case; for `q = ∞` the case `q = 1` is applied on the sets where `h` is bounded. On an
+arbitrary measure space the bound holds for every `q` when `h` is almost everywhere finitely
+strongly measurable, by restricting to a set off which `h` vanishes and on which the measure is
+σ-finite. With `Y = X⋆` this says that the integral pairing of `L^{q'}(μ; X⋆)` with `L^q(μ; X)` is
+norming. The arbitrary-measure statement follows MatyMal (Tau Ceti PR
+[#55120](https://github.com/TauCetiProject/TauCeti/pull/55120)).
 
 For `h ∈ L²` and every `1 ≤ q ≤ ∞`, the `L^q` norm of `h` is the supremum of the real parts
 of the `L²` pairings `⟪h, g⟫` over the `g ∈ L²` in the unit ball of `L^{q'}`, the form used to
@@ -134,10 +140,12 @@ is `∞` outside the almost everywhere strongly measurable functions.
   `h ∈ L^q`.
 * `MeasureTheory.MemLp.eLpNorm_le_of_forall_enorm_integral_apply_le_of_ne_top`,
   `MeasureTheory.AEStronglyMeasurable.eLpNorm_top_le_of_forall_enorm_integral_apply_le`,
-  `MeasureTheory.AEStronglyMeasurable.eLpNorm_le_of_forall_enorm_integral_apply_le`: the duality
+  `MeasureTheory.AEStronglyMeasurable.eLpNorm_le_of_forall_enorm_integral_apply_le`,
+  `MeasureTheory.AEFinStronglyMeasurable.eLpNorm_le_of_forall_enorm_integral_apply_le`: the duality
   bound for functions with values in a normed space `X`, against simple test functions with values
-  in a norming subspace of `X⋆`, for `h ∈ L^q` with `q < ∞` on any measure space, and on a
-  σ-finite measure space for `q = ∞` and for every `1 ≤ q ≤ ∞` without assuming `h ∈ L^q`.
+  in a norming subspace of `X⋆`, for `h ∈ L^q` with `q < ∞` on any measure space, on a σ-finite
+  measure space for `q = ∞` and for every `1 ≤ q ≤ ∞` without assuming `h ∈ L^q`, and for every
+  `1 ≤ q ≤ ∞` on any measure space when `h` is almost everywhere finitely strongly measurable.
 * `MeasureTheory.MemLp.exists_simpleFunc_lt_enorm_integral_apply_of_lt_eLpNorm`: on any measure
   space, the `Y`-valued integrable simple functions of essential norm at most one norm
   `L¹(μ; X)`.
@@ -800,7 +808,8 @@ section NormingSubspace
 Let `Y` be a linear subspace of `X⋆` that norms `X`, that is, `‖x‖` is the supremum of `‖y x‖`
 over the `y ∈ Y` with `‖y‖ ≤ 1`. Then the simple functions with values in `Y`, paired with
 `h : α → X` by `∫ g x (h x) dμ`, already norm `h` in `L^q`: for `q < ∞` on any measure space,
-and for every `q` on a σ-finite one. The case `Y = X⋆` says that the integral pairing of
+for every `q` on a σ-finite one, and for every `q` on any measure space when `h` is almost
+everywhere finitely strongly measurable. The case `Y = X⋆` says that the integral pairing of
 `L^{q'}(μ; X⋆)` with `L^q(μ; X)` is norming. -/
 
 variable {X : Type*} [NormedAddCommGroup X] [NormedSpace 𝕜 X] {Y : Submodule 𝕜 (StrongDual 𝕜 X)}
@@ -952,6 +961,28 @@ theorem MemLp.exists_simpleFunc_lt_enorm_integral_apply_of_lt_eLpNorm
     _ ≤ a * r := by gcongr
     _ = r * a := mul_comm _ _
 
+/-- Testing `h` against a `Y`-valued simple function `g` on a measurable set `S` is testing `h`
+against `1_S g` on the whole space. -/
+private theorem enorm_setIntegral_apply_le {r : ℝ≥0∞} {h : α → X} {C : ℝ≥0∞}
+    (hC : ∀ g : SimpleFunc α (StrongDual 𝕜 X), (∀ x, g x ∈ Y) → Integrable g μ →
+      ‖∫ x, g x (h x) ∂μ‖ₑ ≤ C * eLpNorm g r μ)
+    {S : Set α} (hS : MeasurableSet S) {g : SimpleFunc α (StrongDual 𝕜 X)} (hgY : ∀ x, g x ∈ Y)
+    (hg : IntegrableOn g S μ) :
+    ‖∫ x in S, g x (h x) ∂μ‖ₑ ≤ C * eLpNorm (S.indicator g) r μ := by
+  have hgS (x : α) : g.restrict S x (h x) = S.indicator (fun x ↦ g x (h x)) x := by
+    rw [g.restrict_apply hS]
+    by_cases hx : x ∈ S <;> simp [hx]
+  calc ‖∫ x in S, g x (h x) ∂μ‖ₑ = ‖∫ x, g.restrict S x (h x) ∂μ‖ₑ := by
+        simp only [hgS, integral_indicator hS]
+    _ ≤ C * eLpNorm (g.restrict S) r μ := by
+        refine hC _ (fun x ↦ ?_)
+          (by rw [g.coe_restrict hS]; exact (integrable_indicator_iff hS).2 hg)
+        rw [g.restrict_apply hS]
+        by_cases hxS : x ∈ S
+        · simpa [hxS] using hgY x
+        · simp [hxS]
+    _ = C * eLpNorm (S.indicator g) r μ := by rw [g.coe_restrict hS]
+
 /-- Testing the truncation `1_S h'` of a representative `h'` of `h` against a `Y`-valued simple
 function `g` is testing `h` against `1_S g`. -/
 private theorem enorm_integral_apply_indicator_le {r : ℝ≥0∞} {h : α → X}
@@ -961,19 +992,13 @@ private theorem enorm_integral_apply_indicator_le {r : ℝ≥0∞} {h : α → X
     {S : Set α} (hS : MeasurableSet S) {g : SimpleFunc α (StrongDual 𝕜 X)} (hgY : ∀ x, g x ∈ Y)
     (hg : Integrable g μ) :
     ‖∫ x, g x (S.indicator (hh.mk h) x) ∂μ‖ₑ ≤ C * eLpNorm (S.indicator g) r μ := by
-  calc ‖∫ x, g x (S.indicator (hh.mk h) x) ∂μ‖ₑ = ‖∫ x, g.restrict S x (h x) ∂μ‖ₑ := by
+  calc ‖∫ x, g x (S.indicator (hh.mk h) x) ∂μ‖ₑ = ‖∫ x in S, g x (h x) ∂μ‖ₑ := by
+        rw [← integral_indicator hS]
         congr 1
         refine integral_congr_ae ?_
         filter_upwards [hh.ae_eq_mk] with x hx
-        rw [g.restrict_apply hS]
         by_cases hxS : x ∈ S <;> simp [hxS, hx]
-    _ ≤ C * eLpNorm (g.restrict S) r μ := by
-        refine hC _ (fun x ↦ ?_) (by rw [g.coe_restrict hS]; exact hg.indicator hS)
-        rw [g.restrict_apply hS]
-        by_cases hxS : x ∈ S
-        · simpa [hxS] using hgY x
-        · simp [hxS]
-    _ = C * eLpNorm (S.indicator g) r μ := by rw [g.coe_restrict hS]
+    _ ≤ C * eLpNorm (S.indicator g) r μ := enorm_setIntegral_apply_le hC hS hgY hg.integrableOn
 
 /-- **Norming by simple functions with values in a norming subspace, `q = ∞`.** On a σ-finite
 measure space, let `Y` be a linear subspace of `X⋆` that norms `X`. If an almost everywhere
@@ -1056,6 +1081,35 @@ theorem AEStronglyMeasurable.eLpNorm_le_of_forall_enorm_integral_apply_le [Sigma
   exact hmem.eLpNorm_le_of_forall_enorm_integral_apply_le_of_ne_top hY (q' := q') hq
     fun g hgY hg ↦ (enorm_integral_apply_indicator_le hh hC hS hgY hg).trans
       (by gcongr; exact eLpNorm_indicator_le (⇑g) hS.nullMeasurableSet)
+
+/-- **Norming by simple functions with values in a norming subspace, arbitrary measure.** Let `Y`
+be a linear subspace of `X⋆` that norms `X`, and let `q` and `q'` be Hölder conjugate. If an
+almost everywhere finitely strongly measurable `h` satisfies `‖∫ g x (h x) dμ‖ ≤ C ‖g‖_{q'}` for
+every integrable simple function `g` with values in `Y`, then `‖h‖_q ≤ C`, on an arbitrary
+measure space. The function `h` is not assumed to lie in `L^q`.
+
+Finite strong measurability cannot be weakened to strong measurability: if `μ` gives infinite
+measure to a measurable set with no measurable subset of finite positive measure, every integrable
+function vanishes almost everywhere on it, so the indicator of that set times a nonzero vector
+pairs to zero with every test function although its `L^q` norm is positive. -/
+theorem AEFinStronglyMeasurable.eLpNorm_le_of_forall_enorm_integral_apply_le
+    (hY : ∀ x : X, ∀ r < ‖x‖, ∃ y ∈ Y, ‖y‖ ≤ 1 ∧ r < ‖y x‖) {q q' : ℝ≥0∞}
+    [q.HolderConjugate q'] {h : α → X} (hh : AEFinStronglyMeasurable h μ) {C : ℝ≥0∞}
+    (hC : ∀ g : SimpleFunc α (StrongDual 𝕜 X), (∀ x, g x ∈ Y) → Integrable g μ →
+      ‖∫ x, g x (h x) ∂μ‖ₑ ≤ C * eLpNorm g q' μ) :
+    eLpNorm h q μ ≤ C := by
+  -- `h` vanishes off a measurable set `t` on which `μ` is σ-finite, so the σ-finite case
+  -- applies to `μ.restrict t`.
+  obtain ⟨t, ht, hvan, hσ⟩ := hh.exists_set_sigmaFinite
+  rw [← eLpNorm_restrict_eq_of_ae_compl_eq_zero ((ae_restrict_iff' ht.compl).1 hvan)]
+  refine hh.aestronglyMeasurable.restrict.eLpNorm_le_of_forall_enorm_integral_apply_le hY
+    (q' := q') fun g hgY hg ↦ ?_
+  -- Testing `h` against `g` on `t` is testing it against `1_t g` on the whole space.
+  calc ‖∫ x in t, g x (h x) ∂μ‖ₑ ≤ C * eLpNorm (t.indicator g) q' μ :=
+        enorm_setIntegral_apply_le hC ht hgY hg
+    _ = C * eLpNorm g q' (μ.restrict t) := by
+        rw [eLpNorm_indicator_eq_eLpNorm_restrict (f := (g : α → StrongDual 𝕜 X))
+          ht.nullMeasurableSet]
 
 end NormingSubspace
 

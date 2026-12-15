@@ -90,6 +90,9 @@ of `μ.comap (↑)`:
   `μ.comap (↑) ((↑) ⁻¹' B) = μ B`.
 * `MeasureTheory.MeasurePreserving.extend_subtypeVal`: extending a map between measurable conull
   sets that preserves the pulled-back measures gives a measure-preserving map of the whole spaces.
+* `MeasureTheory.lintegral_map_of_measurableEmbedding_domRestrict`: pushforward integral along a map
+  that is a measurable embedding on a full-measure carrier, for any nonnegative integrand without
+  measurability assumptions.
 -/
 
 public section
@@ -322,5 +325,24 @@ theorem MeasurePreserving.extend_subtypeVal {g : s → t}
     comap_subtypeVal_preimage_of_conull ht hνt]
 
 end Conull
+
+/-- **Pushforward integral along a map that is a measurable embedding on a full-measure carrier**,
+for an arbitrary nonnegative integrand `g` without measurability assumptions. -/
+theorem lintegral_map_of_measurableEmbedding_domRestrict
+    {α β : Type*} [MeasurableSpace α] [MeasurableSpace β]
+    {ν : Measure α} {s : Set α} (hν : ∀ᵐ x ∂ν, x ∈ s)
+    {f : α → β} (hf : MeasurableEmbedding (s.domRestrict f)) (g : β → ℝ≥0∞) :
+    ∫⁻ y, g y ∂ν.map f = ∫⁻ x, g (f x) ∂ν := by
+  obtain ⟨t, ht, ht_meas, hts⟩ :=
+    Filter.IsMeasurablyGenerated.exists_measurable_subset (Filter.eventually_mem_set.mp hν)
+  have hres : ν.restrict t = ν :=
+    Measure.restrict_eq_self_of_ae_mem (Filter.eventually_mem_set.mpr ht)
+  have ht_emb : MeasurableEmbedding (t.domRestrict f) :=
+    hf.comp (ht_meas.measurableEmbedding_inclusion hts)
+  have hf_ae : AEMeasurable f (ν.restrict t) :=
+    aemeasurable_restrict_of_measurable_subtype ht_meas ht_emb.measurable
+  rw [← hres, ← Measure.map_domRestrict_comap_subtypeVal ν ht_meas hf_ae, ht_emb.lintegral_map]
+  simp only [Set.domRestrict_apply]
+  rw [lintegral_subtype_comap ht_meas (fun x ↦ g (f x)), hres]
 
 end MeasureTheory

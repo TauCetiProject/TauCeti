@@ -20,10 +20,12 @@ import TauCeti.Topology.Algebra.Valued.DiscreteValuationRing
 
 Let `R` be a Dedekind domain with fraction field `K` and let `v` be a height-one prime of `R`. The
 completion `K_v` already carries the adic valuation `Valued.v`, with values in `ℤᵐ⁰`. This file
-equips `K_v` with the valuative relation that valuation induces, checks that its existing topology
-is the valuative topology and that the relation is nontrivial, and identifies the ring of integers
-and the residue field of the valuative relation with the ones `K_v` already has. When `K_v` is a
-nonarchimedean local field, the steps of its unit filtration are read off from `Valued.v`.
+equips `K_v` with the valuative relation that valuation induces (Mathlib's instance
+`IsDedekindDomain.HeightOneSpectrum.adicCompletion.instIsValuativeTopology` says that its existing
+topology is the valuative topology), checks that the relation is nontrivial, and identifies the
+ring of integers and the residue field of the valuative relation with the ones `K_v` already has.
+When `K_v` is a nonarchimedean local field, the steps of its unit filtration are read off from
+`Valued.v`.
 
 ## Main results
 
@@ -101,13 +103,6 @@ noncomputable instance instValuativeRelAdicCompletion : ValuativeRel (v.adicComp
 instance instCompatibleValuedAdicCompletion :
     (Valued.v : Valuation (v.adicCompletion K) ℤᵐ⁰).Compatible :=
   .ofValuation _
-
-/-- The topology of an adic completion is induced by its canonical valuative relation. -/
-instance isValuativeTopologyAdicCompletion : IsValuativeTopology (v.adicCompletion K) := by
-  apply IsValuativeTopology.of_mem_nhds_zero_iff_vle
-    (Valued.v : Valuation (v.adicCompletion K) ℤᵐ⁰)
-  intro s
-  exact Valued.is_topological_valuation s
 
 /-- The canonical valuative relation on an adic completion is nontrivial. -/
 instance isNontrivialAdicCompletion : ValuativeRel.IsNontrivial (v.adicCompletion K) :=
