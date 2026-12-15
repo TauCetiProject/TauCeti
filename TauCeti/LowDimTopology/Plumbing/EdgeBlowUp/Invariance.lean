@@ -6,10 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Combinatorics.SimpleGraph.Bipartite
-public import TauCeti.LowDimTopology.Plumbing.ChainComplex
-public import TauCeti.LowDimTopology.Plumbing.Cube.Level
 public import TauCeti.LowDimTopology.Plumbing.EdgeBlowUp
-public import TauCeti.LowDimTopology.Plumbing.Filtration.Lift
+public import TauCeti.LowDimTopology.Plumbing.Filtration.Projection
 import TauCeti.Data.Int.MulPred
 
 /-!
@@ -27,10 +25,9 @@ of the point `y|_V` of `P` below it plus `s (s - 2 m - 1) / 2`, where `s = y non
 is the exceptional multiplicity (`TauCeti.PlumbingGraph.two_mul_characteristicWeight_blowUpEdge`).
 Along each fibre of the projection forgetting the coordinate `none` this is a convex function,
 minimal, with value `-κ` for `κ = m (m + 1) / 2`, exactly where `s` is `m` or `m + 1`. So the
-projection
-`TauCeti.PlumbingCube.dropNoneChain` raises weights by at most `κ`
-(`TauCeti.PlumbingGraph.characteristicWeight_dropNone_le_blowUpEdge_add`), exactly as for the
-blow-up of a vertex (`TauCeti.LowDimTopology.Plumbing.BlowUp.Invariance`).
+projection `TauCeti.PlumbingCube.dropNoneChain` raises weights by at most `κ`
+(`TauCeti.PlumbingGraph.characteristicWeight_le_blowUpEdge_add`, at every lattice point), exactly
+as for the blow-up of a vertex (`TauCeti.LowDimTopology.Plumbing.BlowUp.Invariance`).
 
 **Common heights.** The difference with the blow-up of a vertex is the section. The minimal
 exceptional multiplicities over a lattice point `x` of `P` sit at the heights
@@ -48,9 +45,10 @@ coordinates on one side of the bipartition, and the weights are strictly larger 
 because the edge `uv` crosses between the sides. With these heights, the section and the homotopy
 of `TauCeti.LowDimTopology.Plumbing.Cube.Level` respect the weights: the section sends
 `S_n(P, k)` into `S_{n - κ}(P', k')`, by convexity of the weight along the fibres, and the homotopy
-stays inside each `S_n(P', k')`. Lifting them with `TauCeti.PlumbingGraph.liftCubicalMap`, the
-cubical identities `π σ = id` and `∂ H + H ∂ = id + σ π` become a homotopy equivalence of
-`𝔽₂[U]`-lattice complexes.
+stays inside each `S_n(P', k')`. These are the hypotheses of
+`TauCeti.PlumbingGraph.dropNoneHomotopyEquiv`, which lifts the cubical identities `π σ = id` and
+`∂ H + H ∂ = id + σ π` to a homotopy equivalence of `𝔽₂[U]`-lattice complexes, as for the blow-up
+of a vertex.
 
 No negative-definiteness is needed. The bipartite hypothesis cannot be dropped: the triangle on
 `u`, `v`, `w` with all framings `-3` is negative definite, and for the characteristic covector
@@ -276,37 +274,6 @@ private theorem edgeLevel_spec (hP : P.toSimpleGraph.IsBipartite) (D : PlumbingC
 
 /-! ### Weight bounds -/
 
-/-- Forgetting the exceptional coordinate raises a cube's characteristic weight by at most
-`m (m + 1) / 2`, for the characteristic covector of the edge blow-up with exceptional value
-`2 m + 1`. This includes cubes containing the exceptional direction. -/
-theorem characteristicWeight_dropNone_le_blowUpEdge_add (C : PlumbingCube (Option V)) :
-    PlumbingCube.characteristicWeight P k C.dropNone ≤
-      PlumbingCube.characteristicWeight (P.blowUpEdge u v h)
-        (P.blowUpEdgeCharacteristic u v h k (2 * m + 1) (odd_two_mul_add_one m)) C +
-          m * (m + 1) / 2 := by
-  rw [PlumbingCube.characteristicWeight_def]
-  refine P.characteristicCubeWeight_le k fun z hz => ?_
-  have hz' : z ∈ C.dropNone.vertices := by
-    simpa only [PlumbingCube.vertices_def] using hz
-  rw [PlumbingCube.vertices_dropNone, Finset.mem_image] at hz'
-  obtain ⟨y, hy, rfl⟩ := hz'
-  refine (P.characteristicWeight_le_blowUpEdge_add u v h k m y).trans (add_le_add_left ?_ _)
-  simpa only [PlumbingCube.characteristicWeight_def] using
-    (P.blowUpEdge u v h).characteristicWeight_le_characteristicCubeWeight _
-      (by simpa only [PlumbingCube.vertices_def] using hy)
-
-/-- **The projection raises weights by at most `m (m + 1) / 2`.** -/
-theorem dropNoneChain_single_mem_sublevelCubeChains_blowUpEdge (C : PlumbingCube (Option V)) :
-    dropNoneChain V (Finsupp.single C 1) ∈ P.sublevelCubeChains k
-      (C.characteristicWeight (P.blowUpEdge u v h)
-        (P.blowUpEdgeCharacteristic u v h k (2 * m + 1) (odd_two_mul_add_one m)) +
-          m * (m + 1) / 2) := by
-  by_cases hC : none ∈ C.directions
-  · rw [dropNoneChain_single_of_none_mem hC]
-    exact zero_mem _
-  · rw [dropNoneChain_single_of_none_notMem hC]
-    exact single_mem_sublevelCubeChains (characteristicWeight_dropNone_le_blowUpEdge_add h k m C) 1
-
 -- A cube lifted to a height at which all its lifted vertices have weight at most `N` lies in the
 -- sublevel set at level `N`.
 private theorem single_liftAt_mem_sublevelCubeChains {G : PlumbingCube V} {z N : ℤ}
@@ -394,8 +361,7 @@ private theorem levelHomotopy_single_mem_sublevelCubeChains (hP : P.toSimpleGrap
       (P.blowUpEdge u v h).sublevelCubeChains
         (P.blowUpEdgeCharacteristic u v h k (2 * m + 1) (odd_two_mul_add_one m))
         (C.characteristicWeight (P.blowUpEdge u v h)
-          (P.blowUpEdgeCharacteristic u v h k (2 * m + 1) (odd_two_mul_add_one m)) + 0) := by
-  rw [add_zero]
+          (P.blowUpEdgeCharacteristic u v h k (2 * m + 1) (odd_two_mul_add_one m))) := by
   by_cases hC : none ∈ C.directions
   · rw [levelHomotopy_single_of_none_mem _ hC]
     exact zero_mem _
@@ -408,105 +374,13 @@ private theorem levelHomotopy_single_mem_sublevelCubeChains (hP : P.toSimpleGrap
     simpa only [PlumbingCube.characteristicWeight_def] using
       (P.blowUpEdge u v h).characteristicWeight_le_characteristicCubeWeight _
         (by simpa only [PlumbingCube.vertices_def] using hY)
-  · have := characteristicWeight_dropNone_le_blowUpEdge_add h k m C
+  · have := P.characteristicWeight_dropNone_le_add k
+      (P.characteristicWeight_le_blowUpEdge_add u v h k m) C
     exact (edgeLevel_spec h k m hP C.dropNone y hy).trans (by linarith)
 
 /-! ### The homotopy equivalence of lattice complexes -/
 
 variable (hP : P.toSimpleGraph.IsBipartite)
-
--- The projection, lifted to the lattice complexes.
-private noncomputable def edgeProjection :
-    PlumbingChain (Option V) →ₗ[PlumbingCoefficient] PlumbingChain V :=
-  (P.blowUpEdge u v h).liftCubicalMap
-    (P.blowUpEdgeCharacteristic u v h k (2 * m + 1) (odd_two_mul_add_one m)) P k
-    (m * (m + 1) / 2) (dropNoneChain V)
-
--- The section through the common heights, lifted to the lattice complexes.
-private noncomputable def edgeInclusion :
-    PlumbingChain V →ₗ[PlumbingCoefficient] PlumbingChain (Option V) :=
-  P.liftCubicalMap k (P.blowUpEdge u v h)
-    (P.blowUpEdgeCharacteristic u v h k (2 * m + 1) (odd_two_mul_add_one m))
-    (-(m * (m + 1) / 2)) (levelSection (edgeLevel h k m hP))
-
--- The homotopy, lifted to the lattice complex of the blow-up.
-private noncomputable def edgeChainHomotopy :
-    PlumbingChain (Option V) →ₗ[PlumbingCoefficient] PlumbingChain (Option V) :=
-  (P.blowUpEdge u v h).liftCubicalMap
-    (P.blowUpEdgeCharacteristic u v h k (2 * m + 1) (odd_two_mul_add_one m)) (P.blowUpEdge u v h)
-    (P.blowUpEdgeCharacteristic u v h k (2 * m + 1) (odd_two_mul_add_one m)) 0
-    (levelHomotopy (edgeLevel h k m hP))
-
-private theorem latticeDifferential_comp_edgeProjection :
-    P.latticeDifferential k ∘ₗ edgeProjection h k m =
-      edgeProjection h k m ∘ₗ (P.blowUpEdge u v h).latticeDifferential
-        (P.blowUpEdgeCharacteristic u v h k (2 * m + 1) (odd_two_mul_add_one m)) :=
-  latticeDifferential_comp_liftCubicalMap
-    (dropNoneChain_single_mem_sublevelCubeChains_blowUpEdge h k m)
-    dropNoneChain_comp_cubicalBoundary
-
-private theorem latticeDifferential_comp_edgeInclusion :
-    (P.blowUpEdge u v h).latticeDifferential
-        (P.blowUpEdgeCharacteristic u v h k (2 * m + 1) (odd_two_mul_add_one m)) ∘ₗ
-          edgeInclusion h k m hP =
-      edgeInclusion h k m hP ∘ₗ P.latticeDifferential k :=
-  latticeDifferential_comp_liftCubicalMap (levelSection_single_mem_sublevelCubeChains h k m hP)
-    (cubicalBoundary_comp_levelSection _).symm
-
-private theorem edgeProjection_mem_degreePart (q : ℕ) :
-    PlumbingChain.degreePart (Option V) q ≤
-      (PlumbingChain.degreePart V q).comap (edgeProjection h k m) :=
-  fun _ hc => liftCubicalMap_mem_degreePart (r := 0)
-    (fun _ _ hD => dimension_of_mem_support_dropNoneChain_single hD) hc
-
-private theorem edgeInclusion_mem_degreePart (q : ℕ) :
-    PlumbingChain.degreePart V q ≤
-      (PlumbingChain.degreePart (Option V) q).comap (edgeInclusion h k m hP) :=
-  fun _ hc => liftCubicalMap_mem_degreePart (r := 0)
-    (fun _ _ hD => dimension_of_mem_support_levelSection_single _ hD) hc
-
-private theorem edgeProjection_comp_edgeInclusion :
-    edgeProjection h k m ∘ₗ edgeInclusion h k m hP = LinearMap.id := by
-  rw [edgeProjection, edgeInclusion,
-    liftCubicalMap_comp (levelSection_single_mem_sublevelCubeChains h k m hP)
-      (dropNoneChain_single_mem_sublevelCubeChains_blowUpEdge h k m),
-    dropNoneChain_comp_levelSection, neg_add_cancel, liftCubicalMap_id]
-
--- The lifted homotopy contracts the lattice complex of the blow-up onto the image of the
--- section: `id = H ∂ + ∂ H + σ π`.
-private theorem eq_edgeChainHomotopy_add (x : PlumbingChain (Option V)) :
-    x = edgeChainHomotopy h k m hP ((P.blowUpEdge u v h).latticeDifferential
-        (P.blowUpEdgeCharacteristic u v h k (2 * m + 1) (odd_two_mul_add_one m)) x) +
-      (P.blowUpEdge u v h).latticeDifferential
-        (P.blowUpEdgeCharacteristic u v h k (2 * m + 1) (odd_two_mul_add_one m))
-          (edgeChainHomotopy h k m hP x) +
-      edgeInclusion h k m hP (edgeProjection h k m x) := by
-  -- The cubical boundary, in the form of the filtration hypothesis with shift `0`.
-  have hB : ∀ C : PlumbingCube (Option V), cubicalBoundary (Option V) (Finsupp.single C 1) ∈
-      (P.blowUpEdge u v h).sublevelCubeChains
-        (P.blowUpEdgeCharacteristic u v h k (2 * m + 1) (odd_two_mul_add_one m))
-        (C.characteristicWeight (P.blowUpEdge u v h)
-          (P.blowUpEdgeCharacteristic u v h k (2 * m + 1) (odd_two_mul_add_one m)) + 0) :=
-    fun C => by
-      rw [add_zero]
-      exact cubicalBoundary_single_mem_sublevelCubeChains C
-  have hH := levelHomotopy_single_mem_sublevelCubeChains h k m hP
-  have hid : (P.blowUpEdge u v h).latticeDifferential
-        (P.blowUpEdgeCharacteristic u v h k (2 * m + 1) (odd_two_mul_add_one m)) ∘ₗ
-          edgeChainHomotopy h k m hP +
-        edgeChainHomotopy h k m hP ∘ₗ (P.blowUpEdge u v h).latticeDifferential
-          (P.blowUpEdgeCharacteristic u v h k (2 * m + 1) (odd_two_mul_add_one m)) =
-      LinearMap.id + edgeInclusion h k m hP ∘ₗ edgeProjection h k m := by
-    rw [edgeChainHomotopy, edgeInclusion, edgeProjection, ← liftCubicalMap_cubicalBoundary,
-      liftCubicalMap_comp hH hB, liftCubicalMap_comp hB hH,
-      liftCubicalMap_comp (dropNoneChain_single_mem_sublevelCubeChains_blowUpEdge h k m)
-        (levelSection_single_mem_sublevelCubeChains h k m hP), add_neg_cancel, add_zero,
-      ← liftCubicalMap_add, ← liftCubicalMap_id, ← liftCubicalMap_add]
-    congr 1
-    exact cubicalBoundary_comp_levelHomotopy_add _
-  have hx := LinearMap.congr_fun hid x
-  simp only [LinearMap.add_apply, LinearMap.comp_apply, LinearMap.id_apply] at hx
-  rw [add_comm (edgeChainHomotopy h k m hP _), hx, add_assoc, ZModModule.add_self, add_zero]
 
 /-- **The lattice complex of an edge blow-up of a bipartite graph is homotopy equivalent to the
 original one.** For the characteristic covector of the blow-up with the odd value `2 m + 1` on the
@@ -517,20 +391,10 @@ identity on the nose. -/
 noncomputable def blowUpEdgeHomotopyEquiv :
     HomotopyEquiv ((P.blowUpEdge u v h).latticeChainComplex
         (P.blowUpEdgeCharacteristic u v h k (2 * m + 1) (odd_two_mul_add_one m)))
-      (P.latticeChainComplex k) where
-  hom := latticeChainMap (edgeProjection h k m) (edgeProjection_mem_degreePart h k m)
-    (latticeDifferential_comp_edgeProjection h k m)
-  inv := latticeChainMap (edgeInclusion h k m hP) (edgeInclusion_mem_degreePart h k m hP)
-    (latticeDifferential_comp_edgeInclusion h k m hP)
-  homotopyHomInvId := (Homotopy.ofEq (latticeChainMap_comp _ _ _ _ _ _)).trans
-    ((latticeChainHomotopy (f := LinearMap.id) (edgeChainHomotopy h k m hP)
-      (fun _ _ hc => liftCubicalMap_mem_degreePart
-        (fun _ _ hD => dimension_of_mem_support_levelHomotopy_single _ hD) hc)
-      (eq_edgeChainHomotopy_add h k m hP)).symm.trans (Homotopy.ofEq latticeChainMap_id))
-  homotopyInvHomId := Homotopy.ofEq (by
-    rw [latticeChainMap_comp]
-    simp only [edgeProjection_comp_edgeInclusion h k m hP]
-    exact latticeChainMap_id)
+      (P.latticeChainComplex k) :=
+  P.dropNoneHomotopyEquiv k (P.characteristicWeight_le_blowUpEdge_add u v h k m)
+    (levelSection_single_mem_sublevelCubeChains h k m hP)
+    (levelHomotopy_single_mem_sublevelCubeChains h k m hP)
 
 /-- The homotopy equivalence `TauCeti.PlumbingGraph.blowUpEdgeHomotopyEquiv` is, in each cubical
 degree, the lift of the cubical projection `TauCeti.PlumbingCube.dropNoneChain` with weight shift
@@ -545,17 +409,15 @@ theorem coe_blowUpEdgeHomotopyEquiv_hom_f_apply (q : ℕ)
         (m * (m + 1) / 2) (dropNoneChain V)
         (eqToHom ((P.blowUpEdge u v h).latticeChainComplex_X _ q) c :
           PlumbingChain (Option V)) :=
-  coe_latticeChainMap_f_apply _ _ _ q c
+  P.coe_dropNoneHomotopyEquiv_hom_f_apply k _ _ _ q c
 
 /-- The homotopy inverse of `TauCeti.PlumbingGraph.blowUpEdgeHomotopyEquiv` is a right inverse on
 the nose: the section followed by the projection is the identity of the lattice complex of `P`. -/
 @[simp]
 theorem blowUpEdgeHomotopyEquiv_inv_hom_id :
     (blowUpEdgeHomotopyEquiv h k m hP).inv ≫ (blowUpEdgeHomotopyEquiv h k m hP).hom =
-      𝟙 (P.latticeChainComplex k) := by
-  rw [blowUpEdgeHomotopyEquiv, latticeChainMap_comp]
-  simp only [edgeProjection_comp_edgeInclusion h k m hP]
-  exact latticeChainMap_id
+      𝟙 (P.latticeChainComplex k) :=
+  P.dropNoneHomotopyEquiv_inv_hom_id k _ _ _
 
 /-- **Lattice homology is invariant under blowing up an edge of a bipartite graph.** For every
 odd value `ε` on the exceptional class, the lattice homology of the blow-up of `P` along an edge,

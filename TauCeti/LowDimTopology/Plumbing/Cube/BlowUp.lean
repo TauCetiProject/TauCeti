@@ -28,8 +28,8 @@ at `none` follows the coordinate at `v`; there the edge from `x` to `x + E_v` li
 going first along `E_v` and then along `E_none`, and the cube `(x, I)` lifts to the sum of
 `(φ(x, c), I)` and the cube `(φ(x, c) + E_v, I - v + none)`
 (`TauCeti.PlumbingCube.blowUpSection_single`). It is a cubical chain map
-(`TauCeti.PlumbingCube.blowUpSection_comp_cubicalBoundary`) and a right inverse of the projection
-(`TauCeti.PlumbingCube.dropNoneChain_comp_blowUpSection`).
+(`TauCeti.PlumbingCube.cubicalBoundary_comp_levelSection`) and a right inverse of the projection
+(`TauCeti.PlumbingCube.dropNoneChain_comp_levelSection`).
 
 **The homotopy** (`TauCeti.PlumbingCube.blowUpHomotopy v c`) sends a cube `C = (y, J)` without the
 direction `none` to the strip of cubes `(y[none ↦ j], J + none)` for the integers `j` between the
@@ -37,10 +37,13 @@ section level `y v + c` and `y none`, and kills the other cubes
 (`TauCeti.PlumbingCube.blowUpHomotopy_single_of_none_notMem`). It contracts each fibre of the
 projection onto the section:
 `∂ H + H ∂ = id + σ π`
-(`TauCeti.PlumbingCube.cubicalBoundary_blowUpHomotopy_add_blowUpHomotopy_cubicalBoundary`), the
+(`TauCeti.PlumbingCube.cubicalBoundary_comp_levelHomotopy_add`), the
 cubical form of the statement that the projection is a homotopy equivalence. Both the section and
 the homotopy depend on the integer `c`, which the weight bounds fix in terms of the value of the
-characteristic covector on the exceptional class.
+characteristic covector on the exceptional class. Both are abbreviations for the level
+constructions, so the cubical identities, the dimension bounds and the other results of
+`TauCeti.LowDimTopology.Plumbing.Cube.Level` apply to them directly; this file only adds their
+values on single cubes.
 
 ## Main definitions
 
@@ -74,7 +77,7 @@ open PlumbingGraph (blowUpVertexEquiv blowUpVertexEquiv_apply_none blowUpVertexE
 `none`; if `v ∈ I`, the cube `(φ(x, c) + E_v, I - v + none)` is added, so that the edge from `x` to
 `x + E_v` lifts to the path from `φ(x, c)` along `E_v` and then along `E_none` to
 `φ(x + E_v, c)`. -/
-noncomputable def blowUpSection (v : V) (c : ℤ) :
+noncomputable abbrev blowUpSection (v : V) (c : ℤ) :
     (PlumbingCube V →₀ ZMod 2) →ₗ[ZMod 2] PlumbingCube (Option V) →₀ ZMod 2 :=
   levelSection fun D => D.base v + c
 
@@ -100,39 +103,20 @@ theorem blowUpSection_single (v : V) (c : ℤ) (D : PlumbingCube V) :
     refine (Finset.sum_congr rfl fun w _ => ?_).trans (Finset.sum_ite_eq' I v fun w =>
       Finsupp.single (⟨blowUpVertexEquiv v (x, c) + Pi.single (some v) 1,
         Finset.insertNone (I.erase w)⟩ : PlumbingCube (Option V)) (1 : ZMod 2))
-    simp only [map_add, levelStripTo_single, levelStrip_single, min_self, max_self,
-      Finset.Ico_self, Finset.sum_empty, zero_add, Pi.add_apply]
+    simp only [map_add, levelStripTo_single]
     by_cases hw : w = v
     · subst hw
-      have h : Finset.Ico (min (x w + 1 + c) (x w + c)) (max (x w + 1 + c) (x w + c)) =
-          {x w + c} := by
-        ext j
-        simp only [Finset.mem_Ico, Finset.mem_singleton]
-        omega
-      simp only [Pi.single_eq_same, h, Finset.sum_singleton, ↓reduceIte]
+      rw [Pi.add_apply, Pi.single_eq_same, add_right_comm (x w) 1 c,
+        levelStrip_comm (x w + c + 1), levelStrip_add_one, levelPrism_single]
+      simp only [levelStrip_single, min_self, max_self, Finset.Ico_self, Finset.sum_empty, zero_add,
+        ↓reduceIte]
       congr 1
       ext1
       · funext a
         cases a <;> simp [blowUpVertexEquiv_apply_none, blowUpVertexEquiv_apply_some,
           Pi.single_apply]
       · exact prismAt_directions _ _
-    · simp [Ne.symm hw, hw]
-
-/-- **The section is a right inverse of the projection.** -/
-theorem dropNoneChain_comp_blowUpSection (v : V) (c : ℤ) :
-    dropNoneChain V ∘ₗ blowUpSection v c = LinearMap.id :=
-  dropNoneChain_comp_levelSection _
-
-/-- The section preserves the dimension of cubes. -/
-theorem dimension_of_mem_support_blowUpSection_single (v : V) (c : ℤ) {D : PlumbingCube V}
-    {E : PlumbingCube (Option V)} (hE : E ∈ (blowUpSection v c (Finsupp.single D 1)).support) :
-    E.dimension = D.dimension :=
-  dimension_of_mem_support_levelSection_single _ hE
-
-/-- **The section is a cubical chain map.** -/
-theorem blowUpSection_comp_cubicalBoundary (v : V) (c : ℤ) :
-    blowUpSection v c ∘ₗ cubicalBoundary V = cubicalBoundary (Option V) ∘ₗ blowUpSection v c :=
-  (cubicalBoundary_comp_levelSection _).symm
+    · simp [levelStrip_single, Ne.symm hw, hw]
 
 /-! ### The homotopy -/
 
@@ -141,7 +125,7 @@ level `x v + c`: the homotopy `TauCeti.PlumbingCube.levelHomotopy` for the heigh
 cube `(y, J)` without the direction `none` goes to the strip of the cubes `(y[none ↦ j], J + none)`
 for the integers `j` from the section level `y v + c` to `y none` (either way round); a cube
 spanning the direction `none` goes to zero. -/
-noncomputable def blowUpHomotopy (v : V) (c : ℤ) :
+noncomputable abbrev blowUpHomotopy (v : V) (c : ℤ) :
     (PlumbingCube (Option V) →₀ ZMod 2) →ₗ[ZMod 2] PlumbingCube (Option V) →₀ ZMod 2 :=
   levelHomotopy fun D => D.base v + c
 
@@ -161,26 +145,6 @@ theorem blowUpHomotopy_single_of_none_notMem (v : V) (c : ℤ) {C : PlumbingCube
   · funext a
     cases a <;> simp
   · rw [prismAt_directions, dropNone_directions, Finset.insertNone_eraseNone]
-
-/-- The homotopy vanishes on a cube spanning the direction `none`. -/
-theorem blowUpHomotopy_single_of_none_mem (v : V) (c : ℤ) {C : PlumbingCube (Option V)}
-    (h : none ∈ C.directions) : blowUpHomotopy v c (Finsupp.single C 1) = 0 :=
-  levelHomotopy_single_of_none_mem _ h
-
-/-- The homotopy raises the dimension of cubes by one. -/
-theorem dimension_of_mem_support_blowUpHomotopy_single (v : V) (c : ℤ)
-    {C D : PlumbingCube (Option V)} (hD : D ∈ (blowUpHomotopy v c (Finsupp.single C 1)).support) :
-    D.dimension = C.dimension + 1 :=
-  dimension_of_mem_support_levelHomotopy_single _ hD
-
-/-- **The homotopy contracts the fibres of the projection onto the section:**
-`∂ H + H ∂ = id + σ π` over `𝔽₂`. -/
-theorem cubicalBoundary_blowUpHomotopy_add_blowUpHomotopy_cubicalBoundary (v : V) (c : ℤ)
-    (x : PlumbingCube (Option V) →₀ ZMod 2) :
-    cubicalBoundary (Option V) (blowUpHomotopy v c x) +
-        blowUpHomotopy v c (cubicalBoundary (Option V) x) =
-      x + blowUpSection v c (dropNoneChain V x) :=
-  LinearMap.congr_fun (cubicalBoundary_comp_levelHomotopy_add _) x
 
 end PlumbingCube
 

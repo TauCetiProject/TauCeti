@@ -9,6 +9,7 @@ public import Mathlib.Algebra.BigOperators.Option
 public import TauCeti.Algebra.BigOperators.Intervals.ZModTwo
 public import TauCeti.LowDimTopology.Plumbing.Cube.Boundary
 public import TauCeti.LowDimTopology.Plumbing.Cube.Option
+import Mathlib.Order.SuccPred.Int
 import Mathlib.Tactic.Abel
 import TauCeti.Algebra.Module.ZMod.Sign
 import TauCeti.Data.Finset.Option
@@ -359,11 +360,8 @@ theorem levelStrip_add_levelStrip (a b c : ℤ) :
 
 /-- The strip from a height to the next one is the prism between them. -/
 theorem levelStrip_add_one (j : ℤ) : levelStrip V j (j + 1) = levelPrism V j := by
-  have h : Finset.Ico j (j + 1) = {j} := by
-    ext i
-    simp only [Finset.mem_Ico, Finset.mem_singleton]
-    omega
-  rw [levelStrip, min_eq_left (by omega), max_eq_right (by omega), h, Finset.sum_singleton]
+  rw [levelStrip, min_eq_left (by omega), max_eq_right (by omega), Finset.Ico_add_one_right_eq_Icc,
+    Finset.Icc_self, Finset.sum_singleton]
 
 variable [DecidableEq V]
 
