@@ -43,6 +43,10 @@ non-unital homomorphisms. For `e = 1` it recovers extension of scalars
 * `IsIdempotentElem.Induction.functor he φ`: induction as a functor `ModuleCat A ⥤ ModuleCat B`.
 * `IsIdempotentElem.Induction.adjunction he φ`: induction is left adjoint to
   `he.cornerFunctor ⋙ ModuleCat.restrictScalars φ`.
+* `IsIdempotentElem.Induction.baseModule`: the `k`-module structure of `Be ⊗_A N` through
+  `algebraMap k B`, for a `k`-algebra `B`.
+* `IsIdempotentElem.Induction.spanSingletonEquiv he φ hf`: the module induced from the left
+  ideal `Af` of an idempotent `f` is the left ideal `B φ(f)`.
 
 ## References
 
@@ -360,6 +364,51 @@ theorem map_add (g g' : N →ₗ[A] N') : map he φ (g + g') = map he φ g + map
 
 end Map
 
+section MapCorner
+
+variable {f : B} {hf : IsIdempotentElem f} {ψ : A →+* hf.Corner}
+
+variable (he φ hf ψ) in
+/-- The `B`-linear map `Be ⊗_A N → Bf ⊗_A N`, `be ⊗ n ↦ bez ⊗ n`, given by right multiplication
+by an element `z` intertwining `φ` and `ψ`. -/
+def mapCorner (z : B) (hz : ∀ a, (φ a).val * z = z * (ψ a).val) :
+    he.Induction φ N →ₗ[B] hf.Induction ψ N :=
+  lift
+    { toFun n := ⟨tmul hf ψ z n, he.mem_smul_top_iff_smul_eq_self.2 (by
+        -- `ez = zf` by the intertwining identity at `1`, and `f` is absorbed in `Bf`.
+        have h1 : e * z = z * f := by simpa using hz 1
+        rw [smul_tmul, h1, tmul_mul_self])⟩
+      map_add' n n' := Subtype.ext (tmul_add z n n')
+      map_smul' a n := Subtype.ext (by
+        simp only [IsIdempotentElem.Corner.coe_smul, tmul_smul, smul_tmul, hz a]) }
+
+/-- The map attached to an intertwiner `z` sends `be ⊗ n` to `bzf ⊗ n` (equivalently
+`bez ⊗ n`); here `tmul hf ψ (b * z) n` denotes `bzf ⊗ n`. -/
+@[simp]
+theorem mapCorner_tmul (z : B) (hz : ∀ a, (φ a).val * z = z * (ψ a).val) (b : B) (n : N) :
+    mapCorner he φ hf ψ z hz (tmul he φ b n) = tmul hf ψ (b * z) n := by
+  simp [mapCorner, smul_tmul]
+
+variable {N' : Type*} [AddCommGroup N'] [Module A N']
+
+/-- Right multiplication by an intertwiner commutes with the induced map of modules. -/
+@[simp]
+theorem mapCorner_comp_map (z : B) (hz : ∀ a, (φ a).val * z = z * (ψ a).val)
+    (u : N →ₗ[A] N') :
+    mapCorner he φ hf ψ z hz ∘ₗ map he φ u =
+      map hf ψ u ∘ₗ mapCorner he φ hf ψ z hz :=
+  hom_ext fun n ↦ by simp
+
+/-- Right multiplication by an intertwiner commutes with the induced map on each element. -/
+@[simp]
+theorem mapCorner_map (z : B) (hz : ∀ a, (φ a).val * z = z * (ψ a).val)
+    (u : N →ₗ[A] N') (x : he.Induction φ N) :
+    mapCorner he φ hf ψ z hz (map he φ u x) =
+      map hf ψ u (mapCorner he φ hf ψ z hz x) :=
+  LinearMap.congr_fun (mapCorner_comp_map z hz u) x
+
+end MapCorner
+
 /-! ### Induction as a functor, and Frobenius reciprocity -/
 
 variable (he φ)
@@ -452,6 +501,84 @@ theorem adjunction_homEquiv_symm_apply_tmul {N : ModuleCat.{max u₂ v} A}
     ((adjunction.{u₁, u₂, v} he φ).homEquiv N M).symm g (tmul he φ b n) = b • (g n).val := by
   rw [adjunction, Adjunction.mkOfHomEquiv_homEquiv]
   exact adjunctionHomEquiv_symm_apply_tmul he φ g b n
+
+section BaseModule
+
+variable (k : Type*) [CommSemiring k] [Algebra k B]
+
+/-- The `k`-module structure of the induced module `Be ⊗_A N`, through the left action of `B`.
+It is not an instance: for `k = ℤ` it would compete with the additive group structure. -/
+abbrev baseModule (N : Type*) [AddCommGroup N] [Module A N] : Module k (he.Induction φ N) :=
+  Module.compHom _ (algebraMap k B)
+
+attribute [local instance] baseModule in
+/-- `k` acts on `Be ⊗_A N` through `B`. -/
+theorem baseModule_isScalarTower (N : Type*) [AddCommGroup N] [Module A N] :
+    IsScalarTower k B (he.Induction φ N) :=
+  IsScalarTower.of_compHom k B _
+
+end BaseModule
+
+/-! ### Induction of principal idempotent ideals -/
+
+section SpanSingleton
+
+variable {he φ} {f : A} (hf : IsIdempotentElem f)
+include hf
+
+/-- The `φ`-semilinear map `Af → e • B φ(f)`, `x ↦ φ(x)`, read in `B`. -/
+private def spanSingletonToSmulTop : (Ideal.span {f} : Ideal A) →ₛₗ[φ]
+    ↥(e • (⊤ : Submodule ℤ (Ideal.span {(φ f).val} : Ideal B))) where
+  toFun x := ⟨⟨(φ x.val).val, (TauCeti.mem_span_singleton_iff_mul_eq_self
+      (Corner.isIdempotentElem_val (hf.map φ))).2 <| by
+        rw [← Corner.val_mul, ← map_mul, (TauCeti.mem_span_singleton_iff_mul_eq_self hf).1
+          x.property]⟩,
+    he.mem_smul_top_iff_smul_eq_self.2 (Subtype.ext (mul_corner_val he _))⟩
+  map_add' x y := by ext; simp
+  map_smul' a x := by ext; simp
+
+private theorem coe_coe_spanSingletonToSmulTop (x : (Ideal.span {f} : Ideal A)) :
+    ((spanSingletonToSmulTop (φ := φ) hf x : (Ideal.span {(φ f).val} : Ideal B)) : B) =
+      (φ x.val).val := (rfl)
+
+variable (he φ) in
+/-- **Induction of a principal idempotent ideal.** Along a ring homomorphism `φ : A →+* eBe` into
+a corner ring, the module `Be ⊗_A Af` induced from the left ideal `Af` of an idempotent `f` is the
+left ideal `B φ(f)`, by `be ⊗ x ↦ be φ(x)`. For `φ` the identity of `eBe` and `f = e` it is
+`Be ⊗_{eBe} eBe ≅ Be`. Along concatenation of quiver Hecke algebras it identifies induction
+products of idempotent projectives, such as `P(𝐢) ∘ P(𝐣) ≅ P(𝐢𝐣)`. -/
+noncomputable def spanSingletonEquiv :
+    he.Induction φ (Ideal.span {f} : Ideal A) ≃ₗ[B] (Ideal.span {(φ f).val} : Ideal B) :=
+  LinearEquiv.ofLinearMap (lift (spanSingletonToSmulTop hf))
+    ((LinearMap.toSpanSingleton B _ (tmul he φ 1 (TauCeti.spanSingletonGenerator f))).comp
+      (Ideal.span {(φ f).val} : Ideal B).subtype)
+    (LinearMap.ext fun y ↦ Subtype.ext <| by
+      simp only [LinearMap.comp_apply, LinearMap.toSpanSingleton_apply, Submodule.subtype_apply,
+        LinearMap.id_apply, map_smul, lift_tmul, one_smul, Submodule.coe_smul, smul_eq_mul,
+        coe_coe_spanSingletonToSmulTop, TauCeti.coe_spanSingletonGenerator]
+      exact (TauCeti.mem_span_singleton_iff_mul_eq_self
+        (Corner.isIdempotentElem_val (hf.map φ))).1 y.property)
+    (hom_ext fun x ↦ by
+      simp only [LinearMap.comp_apply, LinearMap.id_apply, lift_tmul, one_smul,
+        LinearMap.toSpanSingleton_apply, Submodule.subtype_apply, coe_coe_spanSingletonToSmulTop,
+        smul_tmul, mul_one]
+      conv_rhs => rw [← TauCeti.smul_spanSingletonGenerator hf x]
+      rw [tmul_smul, one_mul])
+
+@[simp]
+theorem coe_spanSingletonEquiv_tmul (b : B) (x : (Ideal.span {f} : Ideal A)) :
+    (spanSingletonEquiv he φ hf (tmul he φ b x) : B) = b * (φ x.val).val := by
+  rw [spanSingletonEquiv, LinearEquiv.coe_ofLinearMap, lift_tmul, Submodule.coe_smul,
+    smul_eq_mul, coe_coe_spanSingletonToSmulTop]
+
+@[simp]
+theorem spanSingletonEquiv_symm_apply (y : (Ideal.span {(φ f).val} : Ideal B)) :
+    (spanSingletonEquiv he φ hf).symm y = tmul he φ y.val (TauCeti.spanSingletonGenerator f) := by
+  rw [spanSingletonEquiv, LinearEquiv.symm_ofLinearMap, LinearEquiv.coe_ofLinearMap,
+    LinearMap.comp_apply, Submodule.subtype_apply, LinearMap.toSpanSingleton_apply, smul_tmul,
+    mul_one]
+
+end SpanSingleton
 
 end Induction
 

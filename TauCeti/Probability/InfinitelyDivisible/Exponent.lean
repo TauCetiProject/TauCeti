@@ -228,6 +228,27 @@ theorem exponent_smul (c : ℝ≥0) (T : LevyTriplet) (u : ℝ) :
   push_cast
   ring
 
+/-- The normalized symmetric second difference cancels the drift and the truncation term.
+For fixed `h`, the remaining jump integrand is `O(x²)` at the origin. -/
+theorem exponent_sub_add_div_two (T : LevyTriplet) (t h : ℝ) :
+    T.exponent t - (T.exponent (t + h) + T.exponent (t - h)) / 2 =
+      (T.gaussVar : ℂ) / 2 * ↑(h ^ 2) +
+        ∫ x, ↑(1 - Real.cos (h * x)) * cexp (t * x * I) ∂T.levyMeasure := by
+  have hdiff (x : ℝ) : ↑(1 - Real.cos (h * x)) * cexp (t * x * I) =
+      levyIntegrand t x - (levyIntegrand (t + h) x + levyIntegrand (t - h) x) / 2 := by
+    simp only [levyIntegrand_def, ofReal_sub, ofReal_one, ofReal_cos, ofReal_mul, ofReal_add,
+      Complex.cos]
+    simp only [sub_eq_add_neg, add_mul, neg_mul, Complex.exp_add]
+    ring
+  simp_rw [hdiff]
+  have hp := T.integrable_levyIntegrand (t + h)
+  have hm := T.integrable_levyIntegrand (t - h)
+  have havg := (hp.add hm).div_const 2
+  simp only [Pi.add_apply] at havg
+  rw [integral_sub (T.integrable_levyIntegrand t) havg, integral_div, integral_add hp hm]
+  simp only [exponent_def, ofReal_pow, ofReal_add, ofReal_sub]
+  ring
+
 end LevyTriplet
 
 /-- A measure `μ` on `ℝ` has Lévy–Khintchine triplet `T` when its characteristic function is

@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.FieldTheory.Galois.Infinite
+public import Mathlib.FieldTheory.Galois.Abelian
+public import Mathlib.FieldTheory.Relrank
 public import TauCeti.Topology.Algebra.Group.OpenNormalSubgroup
 public import TauCeti.Topology.Algebra.Group.Profinite.ProP.PadicInt.Basic
 import TauCeti.FieldTheory.Galois.FixedField
@@ -34,6 +36,10 @@ and their union is `L`. Reduction modulo `pⁿ` identifies `Gal(Kₙ / K)` with 
 reduction of the `p`-adic integer corresponding to `σ`. These identifications for different `n`
 are compatible with restriction of automorphisms and reduction `ℤ / pᵐ ℤ → ℤ / pⁿ ℤ`.
 
+Every proper intermediate field is finite over `K` and is a unique layer. Its degree
+determines its layer index, and `[Kₘ : Kₙ] = p^(m - n)` for `n ≤ m`. The ambient extension
+and every layer are abelian Galois over `K`. The prime `p` is determined by the extension.
+
 ## Main definitions
 
 * `TauCeti.ZpExtension p K L`: a Galois extension `L / K` with a topological group isomorphism
@@ -49,6 +55,13 @@ are compatible with restriction of automorphisms and reduction `ℤ / pᵐ ℤ �
   increase strictly, `[Kₙ : K] = pⁿ`, and the union of the layers is `L`.
 * `TauCeti.ZpExtension.fixingSubgroup_layer`: the Galois group of `L / Kₙ` is `Γ ^ (pⁿ)`.
 * `TauCeti.ZpExtension.layer_eq`: the layers do not depend on the isomorphism with `ℤ_p`.
+* `TauCeti.ZpExtension.existsUnique_layer_eq`,
+  `TauCeti.ZpExtension.layer_eq_iff_finrank_eq`: finite intermediate fields are unique layers,
+  characterized by degree.
+* `TauCeti.ZpExtension.finiteDimensional_iff_ne_top`: an intermediate field is finite exactly
+  when it is proper.
+* `TauCeti.ZpExtension.relfinrank_layer`: the relative degrees between layers.
+* `TauCeti.ZpExtension.prime_eq`: the prime of a `ℤ_p`-extension is unique.
 * `TauCeti.ZpExtension.mem_layer_iff_apply_eq`: `Kₙ` is the field fixed by `γ ^ (pⁿ)`.
 * `TauCeti.ZpExtension.layerGaloisEquiv_restrictNormal`,
   `TauCeti.ZpExtension.castHom_layerGaloisEquiv_restrictNormal`: the identification of
@@ -80,6 +93,12 @@ namespace ZpExtension
 
 variable {p : ℕ} [Fact p.Prime] {K L : Type*} [Field K] [Field L] [Algebra K L]
   (E : ZpExtension p K L)
+
+include E in
+/-- A `ℤ_p`-extension is abelian Galois over its base. -/
+theorem isAbelianGalois : IsAbelianGalois K L :=
+  have := E.isGalois
+  { is_comm.comm σ τ := E.galEquiv.injective (by simp [mul_comm]) }
 
 /-! ### The subgroups `Γ ^ (pⁿ)` -/
 
@@ -213,11 +232,123 @@ instance isGalois_layer (n : ℕ) : IsGalois K (E.layer n) := by
   rw [fixingSubgroup_layer]
   exact ⟨(E.layerSubgroup n).isOpen, inferInstance⟩
 
+/-- Each layer is abelian Galois over the base field. -/
+instance isAbelianGalois_layer (n : ℕ) : IsAbelianGalois K (E.layer n) :=
+  have := E.isAbelianGalois
+  { E.isGalois_layer n, (inferInstance : IsMulCommutative Gal(E.layer n/K)) with }
+
+/-- The relative degree between two layers is the corresponding power of `p`. For `m ≤ n`,
+Mathlib's relative degree over the intersection is `1`. -/
+@[simp]
+theorem relfinrank_layer (n m : ℕ) :
+    (E.layer n).relfinrank (E.layer m) = p ^ (m - n) := by
+  by_cases h : n ≤ m
+  · have hdeg := finrank_bot_mul_relfinrank (E.layer_mono h)
+    rw [finrank_layer, finrank_layer] at hdeg
+    apply Nat.eq_of_mul_eq_mul_left (pow_pos (Fact.out : p.Prime).pos n)
+    rw [hdeg, ← pow_add, Nat.add_sub_of_le h]
+  · rw [relfinrank_eq_one_of_le (E.layer_mono (le_of_not_ge h)),
+      Nat.sub_eq_zero_of_le (le_of_not_ge h), pow_zero]
+
 /-- **The union of the layers is the whole `ℤ_p`-extension.** -/
 theorem iSup_layer : ⨆ n, E.layer n = ⊤ := by
   have := E.isGalois
   rw [← InfiniteGalois.fixedField_fixingSubgroup (⨆ n, E.layer n), fixingSubgroup_iSup]
   simp only [fixingSubgroup_layer, iInf_layerSubgroup, fixedField_bot]
+
+/-! ### Classification of intermediate fields -/
+
+/-- Every proper intermediate field of a `ℤ_p`-extension is a layer. -/
+theorem exists_layer_eq_of_ne_top (F : IntermediateField K L) (hF : F ≠ ⊤) :
+    ∃ n : ℕ, E.layer n = F := by
+  have := E.isGalois
+  let H := F.fixingSubgroup.comap E.galEquiv.symm.toMonoidHom
+  have hclosed : IsClosed (H : Set (Multiplicative ℤ_[p])) :=
+    (InfiniteGalois.fixingSubgroup_isClosed F).preimage E.galEquiv.symm.continuous
+  have hne : H ≠ ⊥ := by
+    intro hbot
+    have hfix' : F.fixingSubgroup = ⊥ := by
+      ext σ
+      simpa [H] using SetLike.ext_iff.mp hbot (E.galEquiv σ)
+    apply hF
+    rw [← InfiniteGalois.fixedField_fixingSubgroup F, hfix', fixedField_bot]
+  obtain ⟨n, hn⟩ := H.exists_eq_padicIntLevel_of_isClosed hclosed hne
+  refine ⟨n, ?_⟩
+  have hfix' : F.fixingSubgroup = (E.layerSubgroup n).toSubgroup := by
+    ext σ
+    simpa [H, E.layerSubgroup_toSubgroup] using SetLike.ext_iff.mp hn (E.galEquiv σ)
+  rw [layer, ← hfix', InfiniteGalois.fixedField_fixingSubgroup]
+
+include E in
+/-- Every proper intermediate field is finite over the base. -/
+theorem finiteDimensional_of_ne_top (F : IntermediateField K L) (hF : F ≠ ⊤) :
+    FiniteDimensional K F := by
+  obtain ⟨n, rfl⟩ := E.exists_layer_eq_of_ne_top F hF
+  infer_instance
+
+include E in
+/-- The ambient field of a `ℤ_p`-extension is infinite-dimensional over the base. -/
+theorem not_finiteDimensional : ¬ FiniteDimensional K L := by
+  intro h
+  have : Finite (Multiplicative ℤ_[p]) :=
+    Finite.of_surjective E.galEquiv E.galEquiv.surjective
+  have : Finite ℤ_[p] := Finite.of_surjective _ Multiplicative.toAdd.surjective
+  have : Finite ℕ := Finite.of_injective (Nat.cast : ℕ → ℤ_[p]) Nat.cast_injective
+  exact not_finite ℕ
+
+include E in
+/-- An intermediate field is finite precisely when it is proper. -/
+theorem finiteDimensional_iff_ne_top (F : IntermediateField K L) :
+    FiniteDimensional K F ↔ F ≠ ⊤ := by
+  refine ⟨fun h htop ↦ ?_, E.finiteDimensional_of_ne_top F⟩
+  subst F
+  have := h
+  exact E.not_finiteDimensional
+    (topEquiv : (⊤ : IntermediateField K L) ≃ₐ[K] L).toLinearEquiv.finiteDimensional
+
+/-- Every finite intermediate field is a unique layer. -/
+theorem existsUnique_layer_eq (F : IntermediateField K L) [FiniteDimensional K F] :
+    ∃! n : ℕ, E.layer n = F := by
+  obtain ⟨n, hn⟩ := E.exists_layer_eq_of_ne_top F
+    ((E.finiteDimensional_iff_ne_top F).mp inferInstance)
+  exact ⟨n, hn, fun m hm ↦ E.layer_strictMono.injective (hm.trans hn.symm)⟩
+
+/-- The finite intermediate fields are exactly the layers. -/
+theorem finiteDimensional_iff_exists_layer_eq (F : IntermediateField K L) :
+    FiniteDimensional K F ↔ ∃ n : ℕ, E.layer n = F := by
+  refine ⟨fun h ↦ ?_, ?_⟩
+  · have := h
+    exact (E.existsUnique_layer_eq F).exists
+  · rintro ⟨n, rfl⟩
+    infer_instance
+
+/-- An intermediate field is the `n`-th layer exactly when it has degree `pⁿ`. -/
+theorem layer_eq_iff_finrank_eq (F : IntermediateField K L)
+    (n : ℕ) : E.layer n = F ↔ Module.finrank K F = p ^ n := by
+  refine ⟨fun h ↦ h ▸ E.finrank_layer n, fun h ↦ ?_⟩
+  have : FiniteDimensional K F := Module.finite_of_finrank_pos
+    (by rw [h]; exact pow_pos (Fact.out : p.Prime).pos n)
+  obtain ⟨m, rfl, -⟩ := E.existsUnique_layer_eq F
+  rw [finrank_layer] at h
+  exact congrArg E.layer (Nat.pow_right_injective (Fact.out : p.Prime).two_le h).symm
+
+/-- The layer index is determined by the intermediate field. -/
+@[simp]
+theorem layer_eq_layer_iff {n m : ℕ} : E.layer n = E.layer m ↔ n = m :=
+  E.layer_strictMono.injective.eq_iff
+
+/-- Layer inclusion is equivalent to comparison of the indices. -/
+@[simp]
+theorem layer_le_layer_iff {n m : ℕ} : E.layer n ≤ E.layer m ↔ n ≤ m :=
+  E.layer_strictMono.le_iff_le
+
+include E in
+/-- The prime of a `ℤ_p`-extension is determined by the underlying field extension. -/
+theorem prime_eq {q : ℕ} [Fact q.Prime] (E' : ZpExtension q K L) : p = q := by
+  obtain ⟨n, hn, -⟩ := E'.existsUnique_layer_eq (E.layer 1)
+  have hdegree : q ^ n = p := by
+    rw [← E'.finrank_layer, hn, E.finrank_layer, pow_one]
+  exact ((Fact.out : p.Prime).pow_eq_iff.mp hdegree).1.symm
 
 /-- **The `n`-th layer is the field fixed by `γ ^ (pⁿ)`**, where the automorphism
 `γ = galEquiv⁻¹ 1` corresponds to the topological generator `1` of `ℤ_p`. -/

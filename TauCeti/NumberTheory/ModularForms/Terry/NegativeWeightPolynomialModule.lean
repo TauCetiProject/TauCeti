@@ -313,10 +313,10 @@ def holomorphicBasisBasis (d : NegativeEvenWeightData k) (D : ℕ) :
       (ModularForm 𝒮ℒ ((4 * d.a + 6 * d.b + 12 * D : ℕ) : ℤ)) :=
   Module.Basis.mk (d.linearIndependent_holomorphicBasis D)
     (d.span_holomorphicBasis_eq_top D).ge
-
 /-- Every modular form in the cleared weight has a unique finite expansion in the standard
 holomorphic basis. -/
-theorem exists_eq_sum_holomorphicBasis (d : NegativeEvenWeightData k) (D : ℕ)
+theorem _root_.TauCeti.ModularForm.NegativeEvenWeightData.exists_eq_sum_holomorphicBasis
+    (d : NegativeEvenWeightData k) (D : ℕ)
     (F : ModularForm 𝒮ℒ ((4 * d.a + 6 * d.b + 12 * D : ℕ) : ℤ)) :
     ∃ c : Fin (D + 1) → ℂ, F = ∑ r, c r • d.holomorphicBasis D r := by
   let B := d.holomorphicBasisBasis D
@@ -357,8 +357,8 @@ def HasPoleAtMost (_d : NegativeEvenWeightData k) (N : ℕ) (f : ℍ → ℂ) : 
       (Subgroup.map (Matrix.SpecialLinearGroup.mapGL ℝ) (⊤ : Subgroup SL(2, ℤ)))
       (k + 12 * (N : ℤ)),
     (F : ℍ → ℂ) = fun τ ↦ f τ * discriminant τ ^ N
-
-private theorem exists_polynomial_of_clear (d : NegativeEvenWeightData k) (m D : ℕ)
+private theorem _root_.TauCeti.ModularForm.NegativeEvenWeightData.exists_polynomial_of_clear
+    (d : NegativeEvenWeightData k) (m D : ℕ)
     (hD : (D : ℤ) = m + d.ell) {f : ℍ → ℂ}
     (F : ModularForm
       (Subgroup.map (Matrix.SpecialLinearGroup.mapGL ℝ) (⊤ : Subgroup SL(2, ℤ)))

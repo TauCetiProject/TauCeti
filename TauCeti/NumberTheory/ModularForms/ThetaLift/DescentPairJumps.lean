@@ -157,4 +157,18 @@ theorem card_filter_abs_descentPairJump_le {k m t j : ℕ} (κ g : ℕ) (ε : �
   rw [Finset.card_univ, Fintype.card_fin, Fin.card_filter_val_lt] at hcard
   omega
 
+/-- On a multiset `S` of indices, the number of negative descent-pair jumps at the sign `ε`, plus
+the number at the sign `-ε`, is at most the cardinality of `S`. -/
+theorem countP_descentPairJump_neg_add_le (k κ g t j : ℕ) (ε : ℤˣ) (S : Multiset ℕ) :
+    S.countP (fun i ↦ descentPairJump k κ g t j ε i < 0) +
+      S.countP (fun i ↦ descentPairJump k κ g t j (-ε) i < 0) ≤ Multiset.card S := by
+  rw [Multiset.card_eq_countP_add_countP (fun i ↦ descentPairJump k κ g t j ε i < 0)]
+  refine Nat.add_le_add_left ?_ _
+  rw [Multiset.countP_eq_card_filter, Multiset.countP_eq_card_filter]
+  refine Multiset.card_le_card (Multiset.monotone_filter_right _ fun i hi ↦ ?_)
+  have h : descentPairJump k κ g t j ε i + descentPairJump k κ g t j (-ε) i = 2 * (t / 2 : ℕ) := by
+    simp only [descentPairJump_def, Units.val_neg]
+    ring
+  omega
+
 end TauCeti.OneSidedBound

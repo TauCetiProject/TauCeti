@@ -250,4 +250,25 @@ theorem val_contentInitialBlockMapGraded_apply [Fact P.IsHomogeneous] (β ν : I
         finalBlockMap P Λ n m (contentIdempotent ν) :=
   val_contentInitialBlockMap_apply P Λ n m β ν x
 
+/-- The two-block projection `e(β,ν)` has degree zero in the total-content algebra
+`R^Λ(β + ν)`. -/
+theorem contentConcatIdempotent_mem_contentGradedPiece (β ν : I →₀ ℕ) :
+    contentConcatIdempotent P Λ n m β ν ∈ contentGradedPiece P Λ (n := n + m) (β + ν) 0 := by
+  rw [mem_contentGradedPiece_iff, val_contentConcatIdempotent]
+  exact concatIdempotent_mem_gradedPiece P Λ β ν
+
+/-- The scalar map `R^Λ(β) → e(β,ν)R^Λ(β + ν)e(β,ν)` defining cyclotomic induction preserves
+degrees. -/
+theorem contentInductionMap_mem_grading (β ν : I →₀ ℕ) {d : ℤ}
+    {x : (isIdempotentElem_mkAlgHom_contentIdempotent
+      (P := P) (n := n) (Λ := Λ) β).Corner}
+    (hx : x ∈ contentGradedPiece P Λ β d) :
+    contentInductionMap P Λ n m β ν x ∈
+      (isIdempotentElem_contentConcatIdempotent P Λ n m β ν).grading
+        (contentGradedPiece P Λ (n := n + m) (β + ν)) d := by
+  rw [IsIdempotentElem.mem_grading_iff, val_contentInductionMap_apply]
+  exact compressAlgHom_mkAlgHom_contentIdempotent_mem_contentGradedPiece P Λ (β + ν)
+    ((mem_concatGradedPiece_iff P Λ β ν d _).1
+      (contentInitialBlockMap_mem_concatGradedPiece P Λ β ν hx))
+
 end TauCeti.KLR.CyclotomicQuiverHeckeAlgebra

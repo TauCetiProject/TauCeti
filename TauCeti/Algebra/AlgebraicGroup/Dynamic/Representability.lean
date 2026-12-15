@@ -57,6 +57,19 @@ theorem coeff_conjugate (l : H →ₐc[R] LaurentPolynomial R)
     (p.ofConv h).coeff n) heq
   simpa only [AddMonoidAlgebra.coeff_mapAlgHom, AlgHom.comp_apply, conjugationAlgHom] using hc.symm
 
+/-- The `j`-th coefficient of universal conjugation by a cocharacter, as a linear map: the
+function `g ↦ cⱼ(h)(g)` on the group is the coefficient of `tʲ` in `h(l(t) g l(t)⁻¹)`. -/
+noncomputable def conjugationCoeff (l : H →ₐc[R] LaurentPolynomial R) (j : ℤ) : H →ₗ[R] H :=
+  Finsupp.lapply j ∘ₗ (AddMonoidAlgebra.coeffLinearEquiv R).toLinearMap ∘ₗ
+    (conjugationAlgHom l).toLinearMap
+
+/-- The linear map `conjugationCoeff l j` takes the `j`-th coefficient of universal
+conjugation. -/
+@[simp]
+theorem conjugationCoeff_apply (l : H →ₐc[R] LaurentPolynomial R) (j : ℤ) (h : H) :
+    conjugationCoeff l j h = (conjugationAlgHom l h).coeff j :=
+  (rfl)
+
 /-- **The coefficients of universal conjugation are weight vectors.** Conjugating the `n`-th
 coefficient of `h` produces only the monomial of degree `n`, whose coefficient is that same
 coefficient. -/

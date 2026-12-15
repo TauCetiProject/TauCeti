@@ -5,10 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Order.Archimedean.Defs
 public import Mathlib.Algebra.Ring.Periodic
 public import Mathlib.Topology.Order.IntermediateValue
+import Mathlib.Algebra.AddConstMap.Basic
 import Mathlib.Topology.Order.Compact
 import Mathlib.Topology.Order.MonotoneConvergence
+import TauCeti.Algebra.Order.Archimedean.Basic
 import TauCeti.Topology.Order.ProjIcc
 import TauCeti.Topology.Separation.InvFunOn
 
@@ -67,6 +70,12 @@ A continuous strictly monotone function on a preconnected linearly ordered space
 points, with limits `a` and `b` at its two ends, has range the open interval between them,
 `StrictMono.range_eq_Ioo_of_tendsto` and `StrictAnti.range_eq_Ioo_of_tendsto`.
 
+The inverse of a continuous bijection from a conditionally complete densely ordered linear order
+to a linearly ordered space with closed order relation is continuous,
+`Continuous.continuous_symm_of_orderTopology`. For a family of strictly increasing surjections,
+continuity in the parameter at each fixed input gives joint continuity of the inverses,
+`TauCeti.continuous_parametric_invFun_of_strictMono`.
+
 A function continuous and strictly monotone on a neighbourhood `s` of `x` maps it onto a
 neighbourhood of `f x`, `StrictMonoOn.image_mem_nhds`. On `[a, b]`, the inverse
 `invFunOn f (Icc a b)` of a continuous, strictly increasing `f` is continuous on `[f a, f b]`,
@@ -80,6 +89,10 @@ A continuous antiperiodic function, `f (x + c) = -f x`, vanishes somewhere on `[
 every `a`, `Function.Antiperiodic.exists_mem_uIcc_eq_zero`. A continuous function on the subtype
 `[a, b]` whose values at `p ≤ q` have a nonpositive product vanishes somewhere in `[p, q]`,
 `Continuous.exists_mem_Icc_eq_zero_of_mul_nonpos`.
+
+A continuous map from a preconnected additive group to an Archimedean linearly ordered additive
+group that shifts by a nonzero constant over a fixed step is surjective,
+`Continuous.surjective_of_forall_add_eq_add`.
 -/
 
 public section
@@ -431,6 +444,21 @@ theorem Continuous.exists_mem_Icc_eq_zero_of_mul_nonpos [ConditionallyCompleteLi
   rw [Function.comp_apply, projIcc_of_mem hab htab] at ht0
   exact ⟨⟨t, htab⟩, ht, ht0⟩
 
+/-- A continuous function from a preconnected additive group to an Archimedean linearly ordered
+additive group satisfying `f (x + T) = f x + a` with `a ≠ 0` is surjective. -/
+theorem Continuous.surjective_of_forall_add_eq_add [AddGroup X] [PreconnectedSpace X]
+    [AddCommGroup α] [IsOrderedAddMonoid α] [Archimedean α] {f : X → α} {T : X} {a : α}
+    (hf : Continuous f) (ha : a ≠ 0) (hper : ∀ x, f (x + T) = f x + a) :
+    Function.Surjective f := fun y ↦ by
+  have hshift (k : ℤ) : f (k • T) = f 0 + k • a := by
+    simpa only [AddConstMap.coe_mk] using
+      AddConstMapClass.map_zsmul_const (⟨f, hper⟩ : AddConstMap X α T a) k
+  obtain ⟨k, hk⟩ := TauCeti.exists_lt_zsmul ha |y - f 0|
+  refine intermediate_value_univ ((-k) • T) (k • T) hf ?_
+  rw [hshift, hshift, neg_zsmul, ← sub_eq_add_neg]
+  exact ⟨sub_le_comm.1 ((le_abs_self (f 0 - y)).trans (by rw [abs_sub_comm]; exact hk.le)),
+    sub_le_iff_le_add'.1 ((le_abs_self (y - f 0)).trans hk.le)⟩
+
 namespace TauCeti
 
 /-- If `[a, b]` is covered by `P ∪ N`, `a` is adherent to `P` and `b` is not, then some point
@@ -466,6 +494,48 @@ theorem exists_mem_closure_inter_closure_Ico_subset [ConditionallyCompleteLinear
     (b := OrderDual.toDual a) hab hb ha (by rw [Icc_toDual]; exact preimage_mono hcover)
   refine ⟨OrderDual.ofDual c, ⟨hc.2, hc.1⟩, hcPN, fun t ht ↦ ?_⟩
   exact hN (a := OrderDual.toDual t) ⟨ht.2, ht.1⟩
+
+end TauCeti
+
+/-- The inverse of a continuous bijection from a conditionally complete densely ordered linear
+order to a linearly ordered space with closed order relation is continuous. -/
+theorem Continuous.continuous_symm_of_orderTopology.{u, v} {α : Type u} {β : Type v}
+    [ConditionallyCompleteLinearOrder α] [DenselyOrdered α] [TopologicalSpace α] [OrderTopology α]
+    [LinearOrder β] [TopologicalSpace β] [OrderClosedTopology β] {e : α ≃ β} (he : Continuous e) :
+    Continuous e.symm := by
+  have hopen {s : Set α} {t : Set β} (ht : IsOpen t) (hst : e ⁻¹' t = s) :
+      IsOpen (e.symm ⁻¹' s) := by
+    rw [← hst, e.symm_preimage_preimage]
+    exact ht
+  refine OrderTopology.continuous_iff.2 fun a ↦ ?_
+  rcases he.strictMono_of_inj e.injective with hm | ha
+  · refine ⟨hopen (isOpen_Ioi (a := e a)) ?_, hopen (isOpen_Iio (a := e a)) ?_⟩ <;>
+      ext x <;> simp only [mem_preimage, mem_Ioi, mem_Iio, hm.lt_iff_lt]
+  · refine ⟨hopen (isOpen_Iio (a := e a)) ?_, hopen (isOpen_Ioi (a := e a)) ?_⟩ <;>
+      ext x <;> simp only [mem_preimage, mem_Ioi, mem_Iio, ha.lt_iff_gt]
+
+namespace TauCeti
+
+/-- The inverses of a family of strictly increasing surjections are jointly continuous in
+the parameter and the target value. For each fixed input `x`, only continuity of
+`s ↦ f s x` is required. -/
+theorem continuous_parametric_invFun_of_strictMono {P α β : Type*} [TopologicalSpace P]
+    [LinearOrder α] [TopologicalSpace α] [OrderTopology α] [Nonempty α]
+    [LinearOrder β] [TopologicalSpace β] [OrderClosedTopology β] {f : P → α → β}
+    (hc : ∀ x, Continuous fun s ↦ f s x) (hm : ∀ s, StrictMono (f s))
+    (hs : ∀ s, Function.Surjective (f s)) :
+    Continuous fun p : P × β ↦ Function.invFun (f p.1) p.2 := by
+  refine OrderTopology.continuous_iff.2 fun a ↦ ?_
+  have ha : Continuous fun p : P × β ↦ f p.1 a := (hc a).comp continuous_fst
+  constructor
+  · convert isOpen_lt ha continuous_snd using 1
+    ext p
+    simp only [mem_preimage, mem_Ioi, mem_ofPred_eq]
+    rw [← (hm p.1).lt_iff_lt, Function.rightInverse_invFun (hs p.1) p.2]
+  · convert isOpen_lt continuous_snd ha using 1
+    ext p
+    simp only [mem_preimage, mem_Iio, mem_ofPred_eq]
+    rw [← (hm p.1).lt_iff_lt, Function.rightInverse_invFun (hs p.1) p.2]
 
 end TauCeti
 

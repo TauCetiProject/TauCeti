@@ -7,6 +7,7 @@ module
 
 import Mathlib.MeasureTheory.Measure.Support
 import TauCeti.Topology.EMetricSpace.Basic
+import TauCeti.Topology.EMetricSpace.MetricCoupling.Infimum
 public import TauCeti.MeasureTheory.OptimalTransport.GromovWasserstein.Basic
 public import TauCeti.MeasureTheory.OptimalTransport.MetricMeasure.TransportationDistance.Basic
 
@@ -127,13 +128,20 @@ private theorem sturmEDist_top_le_of_distortion_le [IsProbabilityMeasure π] (h�
     {r : ℝ} (hr : 0 < r) (hD : gromovWassersteinDistortion ∞ (fun z : A × A ↦ dist z.1 z.2)
       (fun z : B × B ↦ dist z.1 z.2) π ≤ ENNReal.ofReal (2 * r)) :
     sturmEDist ∞ μ ν ≤ ENNReal.ofReal r := by
-  obtain ⟨f, hf, he⟩ := exists_isMetricCoupling_of_abs_dist_sub_dist_le π.support hr
-    (abs_dist_sub_dist_le_of_mem_support (by positivity) hD)
+  have hη : ∀ p ∈ π.support, ∀ q ∈ π.support,
+      edist (edist p.1 q.1) (edist p.2 q.2) ≤ 2 * ENNReal.ofReal r := by
+    intro p hp q hq
+    rw [← ofReal_abs_dist_sub_dist_eq_edist_edist]
+    calc
+      _ ≤ ENNReal.ofReal (2 * r) := ENNReal.ofReal_le_ofReal
+        (abs_dist_sub_dist_le_of_mem_support (by positivity) hD ⟨p, hp⟩ ⟨q, hq⟩)
+      _ = _ := by norm_num [ENNReal.ofReal_mul (by norm_num : 0 ≤ (2 : ℝ))]
+  have hf := isMetricCoupling_biInf_of_edist_edist_le hη
   refine (sturmEDist_le hf hπ ∞).trans ?_
   rw [eLpNorm_exponent_top hf.continuous.aestronglyMeasurable]
   apply eLpNormEssSup_le_of_ae_eNorm_bound
   filter_upwards [Measure.support_mem_ae (μ := π)] with u hu
-  simpa only [eNorm_eq_self] using (he ⟨u, hu⟩).le
+  simpa only [eNorm_eq_self] using ((ENNReal.ofReal r).biInf_edist_add_add_edist_eq_of_mem hu).le
 
 /-- On second-countable metric spaces with measurable opens and a probability first marginal,
 the distances at exponent infinity differ by exactly the normalization factor two. -/
