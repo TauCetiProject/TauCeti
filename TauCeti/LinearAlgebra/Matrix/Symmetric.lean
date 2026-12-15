@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Group.Even
+public import Mathlib.Algebra.Group.EvenFunction
 public import Mathlib.LinearAlgebra.Eigenspace.Basic
 public import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 public import Mathlib.LinearAlgebra.Matrix.Symmetric
@@ -70,6 +71,7 @@ preserves the star-bilinear pairing: `(J *ᵥ v) ⬝ᵥ G *ᵥ star (J *ᵥ v) =
 ## Main results
 
 * `Matrix.isSymm_vecMulVec_self`: the outer product `v vᵀ` of a vector with itself is symmetric.
+* `Function.Even.isSymm_of_sub`: for an even function `γ` the matrix `(γ(xᵢ - xⱼ))` is symmetric.
 * `Matrix.IsSymm.mul_mul_transpose`: a congruence `P A Pᵀ` of a symmetric matrix is symmetric.
 * `Matrix.IsSymm.inv_transpose_mul_mul`: if `A` is symmetric, then so is `(Fᵀ A F)⁻¹`.
 * `Matrix.IsSymm.of_mul_eq_smul_one`: if `G` is symmetric and `G * H = a • 1` with `a` regular,
@@ -118,6 +120,12 @@ open Finset
 theorem isSymm_vecMulVec_self {n α : Type*} [CommMagma α] (v : n → α) :
     (vecMulVec v v).IsSymm :=
   transpose_vecMulVec v v
+
+/-- For an even `γ` and points `x : ι → G`, the matrix `(γ(xᵢ - xⱼ))` is symmetric. -/
+theorem _root_.Function.Even.isSymm_of_sub {G R ι : Type*} [SubtractionMonoid G] {γ : G → R}
+    (heven : Function.Even γ) (x : ι → G) :
+    (of fun i j ↦ γ (x i - x j)).IsSymm :=
+  IsSymm.ext fun i j ↦ by simp only [of_apply, ← neg_sub (x i), heven.eq]
 
 /-- A congruence `P A Pᵀ` of a symmetric matrix `A` is symmetric. -/
 theorem IsSymm.mul_mul_transpose {m n R : Type*} [Fintype n] [NonUnitalCommSemiring R]
