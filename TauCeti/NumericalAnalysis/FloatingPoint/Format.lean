@@ -611,6 +611,18 @@ theorem intCast_mul_quantum_mem_numbers_or_maxFinite_lt {x : ℝ} (hx : F.expone
   · rw [he]
     exact .inr maxFinite_lt_radix_zpow_emax_add_one
 
+/-- An integral multiple `N * quantum y` with `|N| < β ^ p`, that is of magnitude less than
+`β ^ p * quantum y`, is a number of the format, provided that `exponent y ≤ emax` (which holds
+for every nonzero number `y`). -/
+theorem mem_numbers_of_eq_intCast_mul_quantum {x y : ℝ} (hy : F.exponent y ≤ F.emax) {N : ℤ}
+    (hxN : x = N * F.quantum y) (hxy : |x| < (F.radix : ℝ) ^ F.precision * F.quantum y) :
+    x ∈ F.numbers := by
+  have hN : |N| < (F.radix : ℤ) ^ F.precision := by
+    rw [hxN, abs_mul, abs_of_pos (F.quantum_pos y)] at hxy
+    exact_mod_cast lt_of_mul_lt_mul_right hxy (F.quantum_pos y).le
+  rw [hxN, ← value_exponent]
+  exact F.value_mem_numbers (F.valid_iff.2 ⟨hN, F.emin_le_exponent y, hy⟩)
+
 /-- A real `x` with `|x| ≤ Ω` that is an integral multiple of `β ^ (k - p + 1)` but not a number
 of the format has exponent at least `k`. -/
 theorem le_exponent_of_eq_intCast_mul_radix_zpow {x : ℝ} (hx : |x| ≤ F.maxFinite)
@@ -623,12 +635,8 @@ theorem le_exponent_of_eq_intCast_mul_radix_zpow {x : ℝ} (hx : |x| ≤ F.maxFi
   have hN : x = ((M * (F.radix : ℤ) ^ j : ℤ) : ℝ) * F.quantum x := by
     rw [← value_exponent, value_mul_radix_pow, ← hj, value_def]
     exact hxM
-  have hlt := F.abs_lt_radix_pow_mul_quantum x
-  nth_rw 1 [hN] at hlt
-  rw [abs_mul, abs_of_pos (F.quantum_pos _), mul_lt_mul_iff_left₀ (F.quantum_pos _)] at hlt
-  exact hxn (F.mem_numbers_iff.2 ⟨M * (F.radix : ℤ) ^ j, F.exponent x,
-    F.valid_iff.2 ⟨by exact_mod_cast hlt, F.emin_le_exponent _,
-      exponent_le_emax_of_abs_le_maxFinite hx0 hx⟩, by rw [value_exponent]; exact hN.symm⟩)
+  exact hxn (mem_numbers_of_eq_intCast_mul_quantum (exponent_le_emax_of_abs_le_maxFinite hx0 hx)
+    hN (F.abs_lt_radix_pow_mul_quantum x))
 
 end
 
