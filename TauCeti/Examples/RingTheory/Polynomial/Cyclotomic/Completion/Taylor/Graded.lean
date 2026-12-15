@@ -112,22 +112,24 @@ example : ¬Function.Surjective (finiteIota ℤ 3) ∧ ¬Function.Surjective (io
     obtain ⟨y, hy⟩ := h (Ideal.Quotient.mk _ (Pi.single 2 1))
     obtain ⟨g, rfl⟩ := AdjoinRoot.mk_surjective y
     rw [finiteIota_mk, mk_eq_mk_iff_coeff_eq] at hy
-    have h1 : g.eval 1 = 0 := by
-      have := hy 1 0 (by norm_num)
-      rw [Polynomial.coeff_coe, coeff_zero_polyTaylor,
-        Pi.single_eq_of_ne (by decide : (1 : ℕ+) ≠ 2), map_zero, AdjoinRoot.mk_eq_zero,
-        PNat.val_ofNat, cyclotomic_one, ← C_1, dvd_iff_isRoot] at this
-      exact this
-    have h2 : g.eval (-1) = 1 := by
-      have := hy 2 0 (by norm_num)
-      rw [Polynomial.coeff_coe, coeff_zero_polyTaylor, Pi.single_eq_same,
-        PowerSeries.coeff_zero_one, ← map_one (AdjoinRoot.mk _), AdjoinRoot.mk_eq_mk,
-        PNat.val_ofNat, cyclotomic_two,
-        ← sub_neg_eq_add, ← C_1, ← C_neg, dvd_iff_isRoot, IsRoot.def, eval_sub, eval_C,
-        sub_eq_zero] at this
-      exact this
+    -- The constant coefficient in order `m` is the class of `g` modulo `Φ_m`.
+    have hc (m : ℕ+) (hm : (m : ℕ) < 3) : AdjoinRoot.mk (cyclotomic m ℤ) g =
+        PowerSeries.coeff 0 ((Pi.single 2 1 : TaylorProduct ℤ) m) := by
+      rw [← coeff_zero_polyTaylor, ← Polynomial.coeff_coe]
+      exact hy m 0 (by simpa using hm)
+    have h1 : AdjoinRoot.mk (cyclotomic 1 ℤ) g = 0 :=
+      (hc 1 (by norm_num)).trans (by rw [Pi.single_eq_of_ne (by decide), map_zero]; rfl)
+    have h2 : AdjoinRoot.mk (cyclotomic 2 ℤ) g = 1 :=
+      (hc 2 (by norm_num)).trans (by rw [Pi.single_eq_same, PowerSeries.coeff_zero_one]; rfl)
+    -- Modulo `q - a`, the class of `g - b` vanishes exactly when `g(a) = b`.
+    have hev (a b : ℤ) (p : ℤ[X]) (hp : p = X - C a) (h : AdjoinRoot.mk p (g - C b) = 0) :
+        g.eval a = b := by
+      subst hp
+      rw [AdjoinRoot.mk_eq_zero, dvd_iff_isRoot] at h
+      simpa [sub_eq_zero] using h
     have h := sub_dvd_eval_sub (1 : ℤ) (-1) g
-    rw [h1, h2] at h
+    rw [hev 1 0 (cyclotomic 1 ℤ) (by simp) (by simp [h1]),
+      hev (-1) 1 (cyclotomic 2 ℤ) (by simp) (by simp [h2])] at h
     norm_num at h
   refine ⟨hfin, fun h ↦ hfin fun z ↦ ?_⟩
   obtain ⟨t, rfl⟩ := Ideal.Quotient.mk_surjective z

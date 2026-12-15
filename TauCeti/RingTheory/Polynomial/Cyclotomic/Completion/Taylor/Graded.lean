@@ -318,14 +318,14 @@ a `ℚ`-algebra (`IsUnit.natCast_factorial_of_algebra`): it is surjective on the
 the factorial filtration is complete. -/
 theorem iota_surjective (h : ∀ N : ℕ, IsUnit (N.factorial : R)) : Function.Surjective (iota R) := by
   intro z
+  have hz : z ∈ (weightIdeal R 0).restrictScalars R := by simp [weightIdeal_zero]
   obtain ⟨x, -, hx⟩ := ((isCompleteFiltration_factorialIdeal R).restrictScalars R).surjOn
     (G := fun N ↦ (weightIdeal R N).restrictScalars R)
     (fun y hy ↦ by
       rw [← Ideal.mem_bot, ← iInf_weightIdeal]
       exact Ideal.mem_iInf.2 hy)
     (iota R).toLinearMap (fun _ ↦ Submodule.map_le_iff_le_comap.2 fun _ ↦ iota_mem_weightIdeal)
-    (fun N _ hz ↦ exists_mem_factorialIdeal_sub_iota_mem_weightIdeal (h N) hz)
-    (show z ∈ (weightIdeal R 0).restrictScalars R by simp [weightIdeal_zero])
+    (fun N _ hw ↦ exists_mem_factorialIdeal_sub_iota_mem_weightIdeal (h N) hw) hz
   exact ⟨x, hx⟩
 
 /-- **The joint Taylor map is bijective** when every factorial is a unit of `R`, for instance over a
