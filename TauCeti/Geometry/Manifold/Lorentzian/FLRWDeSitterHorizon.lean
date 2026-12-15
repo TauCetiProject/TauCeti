@@ -26,20 +26,20 @@ every `S > 0` and `ℓ ≠ 0`, with `H² = π c² / (ℓ² S)` strictly decreasi
 
 ## Main results
 
-* `TauCeti.Manifold.FirstOrderFriedmann`:
+* `Cosmology.FLRW.FirstOrderFriedmann`:
   `(a'(t) / a(t))² = (8πG/3) ρ(t) - k c² / a(t)² + Λ c² / 3`.
-* `TauCeti.Manifold.SecondOrderFriedmann`:
+* `Cosmology.FLRW.SecondOrderFriedmann`:
   `a''(t) / a(t) = -(4πG/3) (ρ(t) + 3 p(t) / c²) + Λ c² / 3`.
-* `TauCeti.Manifold.deSitterScaleFactor_firstOrderFriedmann`:
+* `Cosmology.FLRW.deSitterScaleFactor_firstOrderFriedmann`:
   de Sitter solves the 1st Friedmann equation.
-* `TauCeti.Manifold.deSitterScaleFactor_secondOrderFriedmann`:
+* `Cosmology.FLRW.deSitterScaleFactor_secondOrderFriedmann`:
   de Sitter solves the 2nd Friedmann equation.
-* `TauCeti.Manifold.entropyCosmologicalConstant_firstOrderFriedmann`:
+* `Cosmology.FLRW.entropyCosmologicalConstant_firstOrderFriedmann`:
   `Λ(S, ℓ)` solves the 1st Friedmann equation.
-* `TauCeti.Manifold.entropyCosmologicalConstant_secondOrderFriedmann`:
+* `Cosmology.FLRW.entropyCosmologicalConstant_secondOrderFriedmann`:
   `Λ(S, ℓ)` solves the 2nd Friedmann equation.
-* `TauCeti.Manifold.sq_hubbleConstant_entropyCosmologicalConstant`: `H² = π c² / (ℓ² S)`.
-* `TauCeti.Manifold.entropyCosmologicalConstant_strictAntiOn`:
+* `Cosmology.FLRW.sq_hubbleConstant_entropyCosmologicalConstant`: `H² = π c² / (ℓ² S)`.
+* `Cosmology.FLRW.entropyCosmologicalConstant_strictAntiOn`:
   `Λ(·, ℓ)` is strictly decreasing on `(0, ∞)`.
 
 ## References
@@ -50,7 +50,7 @@ every `S > 0` and `ℓ ≠ 0`, with `H² = π c² / (ℓ² S)` strictly decreasi
 
 @[expose] public section
 
-namespace TauCeti.Manifold
+namespace Cosmology.FLRW
 
 open Real
 
@@ -225,4 +225,4 @@ lemma entropyCosmologicalConstant_strictAntiOn {ℓ : ℝ} (hℓ : ℓ ≠ 0) :
   simp only [entropyCosmologicalConstant]
   gcongr
 
-end TauCeti.Manifold
+end Cosmology.FLRW
