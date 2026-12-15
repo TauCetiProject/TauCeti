@@ -10,6 +10,7 @@ public import Mathlib.LinearAlgebra.Matrix.Trace
 import Mathlib.Algebra.Order.BigOperators.Ring.Finset
 import Mathlib.Algebra.Polynomial.OfFn
 import Mathlib.Algebra.Polynomial.Roots
+import Mathlib.LinearAlgebra.Matrix.DotProduct
 import Mathlib.Tactic.Ring
 import TauCeti.Algebra.BigOperators.Finset.OffDiagonal
 import TauCeti.Algebra.BigOperators.Finset.WeightedVariance
@@ -59,6 +60,8 @@ linearly ordered commutative ring yields the entrywise bound
   bilinear form over a non-unital ring is its sum over ordered off-diagonal pairs.
 * `Matrix.dotProduct_self_nonneg`: over a linearly ordered semiring satisfying `ExistsAddOfLE`,
   `v ⬝ᵥ v` is nonnegative.
+* `Matrix.dotProduct_self_eq_sum_sq`: `v ⬝ᵥ v = ∑ i, v i ^ 2`, and
+  `Matrix.dotProduct_self_pos_iff`: over a linearly ordered ring, `0 < v ⬝ᵥ v ↔ v ≠ 0`.
 * `Matrix.dotProduct_sq_le_dotProduct_self_mul_dotProduct_self`: Cauchy–Schwarz for `⬝ᵥ` over a
   linearly ordered commutative semiring satisfying `ExistsAddOfLE`.
 * `Matrix.dotProduct_self_mulVec_le`, `Matrix.dotProduct_self_mulVec_le_of_abs_le`: Frobenius
@@ -66,6 +69,8 @@ linearly ordered commutative ring yields the entrywise bound
   linearly ordered commutative ring) bounds on `(B *ᵥ ξ) ⬝ᵥ (B *ᵥ ξ)`.
 * `Matrix.dotProduct_mulVec_eq_trace_vecMulVec_mul`: the bilinear form `w ⬝ᵥ M *ᵥ v` is the
   trace of `vecMulVec v w * M`.
+* `Matrix.add_dotProduct_mulVec_add`: the quadratic form of a square matrix at `w + d`, expanded
+  in `d`.
 * `Matrix.abs_dotProduct_mulVec_le_of_abs_le`: bounds a bilinear form using entrywise
   domination of its matrix and the entrywise absolute values of its arguments.
 * `Matrix.dotProduct_indicator_one`: the dot product with the characteristic vector of a finset
@@ -141,6 +146,14 @@ rank-one matrix `vecMulVec v w` times `M`. -/
 theorem dotProduct_mulVec_eq_trace_vecMulVec_mul {R : Type*} [CommSemiring R] (v : n → R)
     (w : m → R) (M : Matrix m n R) : w ⬝ᵥ M *ᵥ v = (vecMulVec v w * M).trace := by
   rw [vecMulVec_mul, trace_vecMulVec, dotProduct_mulVec, dotProduct_comm]
+
+/-- The quadratic form `v ↦ v ⬝ᵥ K *ᵥ v` at `w + d`, expanded in `d`. -/
+theorem add_dotProduct_mulVec_add {R : Type*} [CommSemiring R] (K : Matrix n n R)
+    (w d : n → R) :
+    (w + d) ⬝ᵥ K *ᵥ (w + d) = w ⬝ᵥ K *ᵥ w + d ⬝ᵥ (K + Kᵀ) *ᵥ w + d ⬝ᵥ K *ᵥ d := by
+  have hsym : w ⬝ᵥ K *ᵥ d = d ⬝ᵥ Kᵀ *ᵥ w := (dotProduct_transpose_mulVec K d w).symm
+  simp only [mulVec_add, add_mulVec, add_dotProduct, dotProduct_add, hsym]
+  ring
 
 /-- Entrywise domination of `|A i j|` by `B i j` bounds the absolute value of the bilinear form
 of `A` by the bilinear form of `B` on the entrywise absolute values of its arguments. -/
@@ -250,6 +263,19 @@ of squares, is nonnegative. -/
 theorem dotProduct_self_nonneg {R : Type*} [Semiring R] [LinearOrder R] [IsOrderedRing R]
     [ExistsAddOfLE R] (v : n → R) : 0 ≤ v ⬝ᵥ v :=
   Fintype.sum_nonneg fun i ↦ mul_self_nonneg (v i)
+
+omit [Fintype m] in
+/-- The dot product `v ⬝ᵥ v` is the sum of the squares of the entries of `v`. -/
+theorem dotProduct_self_eq_sum_sq {R : Type*} [Semiring R] (v : n → R) :
+    v ⬝ᵥ v = ∑ i, v i ^ 2 := by
+  simp only [dotProduct, sq]
+
+omit [Fintype m] in
+/-- Over a linearly ordered ring, `v ⬝ᵥ v` is positive exactly when `v` is nonzero. -/
+@[simp]
+theorem dotProduct_self_pos_iff {R : Type*} [Ring R] [LinearOrder R] [IsStrictOrderedRing R]
+    {v : n → R} : 0 < v ⬝ᵥ v ↔ v ≠ 0 :=
+  (dotProduct_self_nonneg v).lt_iff_ne'.trans dotProduct_self_eq_zero.not
 
 omit [Fintype m] in
 /-- **Cauchy–Schwarz** for the dot product over a linearly ordered commutative semiring satisfying

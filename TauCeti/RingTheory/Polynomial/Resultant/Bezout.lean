@@ -39,6 +39,8 @@ which its signature counts real roots.
 * `Polynomial.X_sub_Y_mul_sum_bezout`: the defining identity
   `(X - Y) ∑ b_{ij} X^i Y^j = f(X) g(Y) - f(Y) g(X)` in `R[X][Y]`, and
   `Polynomial.eq_bezout_iff`: the identity characterizes the Bézout matrix.
+* `Polynomial.bezout_apply_eq_coeff_mul_mod`: over a field, for `deg g ≤ deg f`, the column `j`
+  of `bezout f g (deg f)` holds the coefficients of `divX^[j + 1] f * g % f`.
 * `Polynomial.bezout_transpose`, `Polynomial.bezout_comm`: the Bézout matrix is symmetric and is
   antisymmetric in `f, g`; it is bilinear in `f, g` (`Polynomial.bezout_add_left`, …) and
   commutes with ring homomorphisms (`Polynomial.bezout_map`).
@@ -456,5 +458,27 @@ theorem det_bezout_ne_zero [IsDomain R] {f g : R[X]} {d : ℕ} (hf : f.natDegree
   exact mul_ne_zero (pow_ne_zero _ (neg_ne_zero.2 one_ne_zero)) (mul_ne_zero hlc hfg)
 
 end CommRing
+
+section Field
+
+variable {K : Type*} [Field K]
+
+/-- For `deg g ≤ deg f`, the column `j` of the Bézout matrix of `f` and `g` at size `deg f` holds
+the coefficients of the remainder of `divX^[j + 1] f * g` modulo `f`. -/
+theorem bezout_apply_eq_coeff_mul_mod {f g : K[X]} (hg : g.natDegree ≤ f.natDegree)
+    (i j : Fin f.natDegree) :
+    bezout f g f.natDegree i j = (divX^[j + 1] f * g % f).coeff i := by
+  have hf : f ≠ 0 := by
+    rintro rfl
+    simpa using i.isLt
+  -- `divX^[j + 1] f * g - divX^[j + 1] g * f` has degree less than `deg f` and is congruent to
+  -- `divX^[j + 1] f * g` modulo `f`, so it is the remainder.
+  have hP : (divX^[j + 1] f * g - divX^[j + 1] g * f).degree < f.degree := by
+    rw [degree_eq_natDegree hf, degree_lt_iff_coeff_zero]
+    exact fun m hm ↦ coeff_iterate_divX_succ_mul_sub_eq_zero le_rfl hg j (by exact_mod_cast hm)
+  rw [bezout_apply_eq_coeff, mod_eq_of_dvd_sub (p₂ := divX^[j + 1] f * g - divX^[j + 1] g * f)
+    ⟨divX^[j + 1] g, by ring⟩, (mod_eq_self_iff hf).2 hP]
+
+end Field
 
 end Polynomial

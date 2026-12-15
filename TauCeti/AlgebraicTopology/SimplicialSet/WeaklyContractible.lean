@@ -50,7 +50,8 @@ Kan–Quillen model structure and is not proved here.
 ## Main declarations
 
 * `SSet.constMaps K Z`: the constant maps `Z ⟶ Fun(K, Z)`, and `SSet.evalAt x Z`, evaluation at a
-  vertex `x`, which is a retraction of it (`SSet.constMaps_evalAt`); `SSet.curry_evalAt`
+  vertex `x`, which is a retraction of it (`SSet.constMaps_evalAt`). Evaluation commutes with
+  postcomposition (`SSet.ihom_map_evalAt`). The lemma `SSet.curry_evalAt`
   evaluates curried maps, `SSet.evalAt_app_ihomObj₀Equiv_symm` evaluates the vertex given by a
   map, `SSet.ihomEdgeEquiv_symm_map_evalAt_edge` evaluates the edge defined by
   a homotopy, and `SSet.ihomObj₀Equiv_constMaps_app` identifies the vertices of the constant maps.
@@ -99,6 +100,15 @@ variable {K} in
 lemma evalAt_eq (x : K _⦋0⦌) (Z : SSet.{u}) :
     evalAt x Z = lift (const x) (𝟙 _) ≫ (ihom.ev K).app Z :=
   (rfl)
+
+variable {K} in
+/-- Evaluation commutes with postcomposition. -/
+@[reassoc]
+lemma ihom_map_evalAt {X Y : SSet.{u}} (x : K _⦋0⦌) (f : X ⟶ Y) :
+    (ihom K).map f ≫ evalAt x Y = evalAt x X ≫ f := by
+  rw [evalAt_eq, evalAt_eq, Category.assoc, ← ihom.ev_naturality,
+    lift_whiskerLeft_assoc, comp_lift_assoc]
+  simp
 
 variable {K} in
 /-- Evaluating a curried map at a vertex `x` of `K` restricts it to `x` on the first factor. -/
@@ -194,15 +204,6 @@ lemma evalAt_eq_pre (k : K _⦋0⦌) (Y : SSet.{u}) :
   -- Precomposition by the constant simplex evaluates at k in every degree. The two
   -- vertex formulas agree by reduction, so no separate rewrite of the simplex is needed.
   exact (sHomObj₀Iso_hom_app Y n (((pre (const k : Δ[0] ⟶ K)).app Y).app n s)).symm
-
-variable {X Y : SSet.{u}} in
-/-- Evaluation is natural in the target. -/
-@[reassoc]
-lemma ihom_map_evalAt (k : K _⦋0⦌) (F : X ⟶ Y) :
-    (ihom K).map F ≫ evalAt k Y = evalAt k X ≫ F := by
-  rw [evalAt_eq, evalAt_eq, Category.assoc, ← ihom.ev_naturality]
-  simp only [comp_lift_assoc, comp_const, Category.comp_id,
-    lift_whiskerLeft_assoc, Category.id_comp]
 
 /-- Evaluating at `x` and then taking the constant map is adjoint to evaluation at `x` on the
 second factor of `K ⊗ Fun(K, Z)`. -/
