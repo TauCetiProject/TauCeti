@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicTopology.Singular.DiskSphere
 public import TauCeti.AlgebraicTopology.Singular.LocalHomology.Orientation.Linear
+public import TauCeti.Analysis.InnerProductSpace.Euclidean.Complex
 public import Mathlib.Topology.Homotopy.Affine
 public import TauCeti.AlgebraicTopology.Singular.Cubical.Comparison.Relative.Cube.Generator
 public import TauCeti.AlgebraicTopology.Singular.Cubical.Kunneth.Excisive
@@ -56,6 +57,13 @@ such generators.
   where the cross product of the identity cubes is the identity cube on the nose
   (`TauCeti.NormalizedCubicalChain.map_appendHomeomorph_crossProduct_ofCube_id`), and the three
   signs `(-1) ^ (n (n + 1) / 2)` of the identity cubes combine to the Koszul sign.
+
+* **The plane as `ℂ`.** Reading `ℝ²` as `ℂ` through `x ↦ x₀ + x₁ i`
+  (`TauCeti.euclideanULiftComplexEquiv`) carries the standard orientation to
+  `Complex.orientation`, given by the basis `(1, i)`
+  (`TauCeti.map_complexOrientation_euclideanULiftComplexEquiv_symm`), so the local homology
+  generator of `ℂ` at `0` selected by `Complex.orientation` is the standard generator of `ℝ²`
+  carried to `ℂ` (`TauCeti.localHomologyIso_complexOrientation_inv`).
 
 These comparisons are the sign conventions needed to read integral fundamental chains of products
 of oriented manifolds with corners, such as compactified trajectory spaces, as cross products of
@@ -575,5 +583,24 @@ theorem singularHomologyMap_euclideanULiftAppendEquiv_singularHomologyKunnethPai
   rfl
 
 end Product
+
+/-! ### The Euclidean plane as `ℂ` -/
+
+/-- Reading the Euclidean plane as `ℂ` carries the standard orientation to `Complex.orientation`. -/
+theorem map_complexOrientation_euclideanULiftComplexEquiv_symm :
+    Complex.orientation.map (Fin 2) euclideanULiftComplexEquiv.{w}.symm.toLinearEquiv =
+      stdULiftOrientation.{w} 1 := by
+  rw [Complex.orientation, ← Basis.orientation_map, basisOneI_map_euclideanULiftComplexEquiv_symm]
+
+/-- The local homology isomorphism of `ℂ` at `0` selected by `Complex.orientation`, inverted, is the
+standard local generator of the Euclidean plane carried to `ℂ` by `x ↦ x₀ + x₁ i`. -/
+theorem localHomologyIso_complexOrientation_inv {D : Type u} [Category.{v} D]
+    [HasCoproducts.{0} D] [Abelian D] (S : D) :
+    (Complex.orientation.localHomologyIso S Complex.finrank_real_complex).inv =
+      (stdULiftLocalHomologyIso.{0} S 1).inv ≫
+        TopPair.singularHomologyMap euclideanULiftComplexEquiv.{0}.complZeroPairIso.hom S 2 := by
+  rw [Orientation.localHomologyIso_eq S _ _ euclideanULiftComplexEquiv.{0}.symm,
+    map_complexOrientation_euclideanULiftComplexEquiv_symm]
+  simp [ContinuousLinearEquiv.complZeroPairIso_symm]
 
 end TauCeti
