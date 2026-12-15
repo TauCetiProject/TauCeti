@@ -16,14 +16,15 @@ sets. The proof applies the union bound to the complements.
 
 ## Main statements
 
-* `MeasureTheory.sum_measureReal_sub_le_measureReal_iInter`: the first Bonferroni lower bound.
+* `MeasureTheory.Measure.sum_measureReal_sub_le_measureReal_iInter`: the first Bonferroni lower
+  bound.
 -/
 
 public section
 
 open Set
 
-namespace MeasureTheory
+namespace MeasureTheory.Measure
 
 variable {Ω ι : Type*} [MeasurableSpace Ω] [Fintype ι]
 
@@ -40,4 +41,4 @@ theorem sum_measureReal_sub_le_measureReal_iInter (μ : Measure Ω) [IsFiniteMea
     simp [Finset.sum_sub_distrib]
   linarith
 
-end MeasureTheory
+end MeasureTheory.Measure

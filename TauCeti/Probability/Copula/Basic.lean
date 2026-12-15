@@ -29,14 +29,14 @@ coordinatewise order, so that `Set.Iic x` is the lower orthant `{y | ∀ i, y i 
 
 ## Main statements
 
-* `TauCeti.measureReal_Iic_le_cdf_map`,
-  `TauCeti.frechetLower_le_measureReal_Iic` and their conjunction
-  `TauCeti.frechetHoeffding_bounds`: the Fréchet-Hoeffding bounds
+* `MeasureTheory.Measure.measureReal_Iic_le_cdf_map`,
+  `MeasureTheory.Measure.frechetLower_le_measureReal_Iic` and their conjunction
+  `MeasureTheory.Measure.frechetHoeffding_bounds`: the Fréchet-Hoeffding bounds
   `W(F(x)) ≤ H(x) ≤ F i (x i)` for every law on `ι → ℝ`;
 * `TauCeti.map_eval_comonotoneLaw` and
   `TauCeti.measureReal_comonotoneLaw_Iic`: the comonotone law has joint distribution function
   `x ↦ min_i cdf (μ i) (x i)`, and its `i`-th margin is `μ i` when `μ i` is a probability measure;
-* `TauCeti.measureReal_map_quantile_one_sub_Iic`: the joint law of the quantiles of
+* `MeasureTheory.Measure.measureReal_map_quantile_one_sub_Iic`: the joint law of the quantiles of
   `U` and `1 - U` has joint distribution function `max (cdf μ₁ x₀ + cdf μ₂ x₁ - 1) 0`;
 * `TauCeti.frechetHoeffding_attained`: the conjunction of the three attainment
   statements.
@@ -133,6 +133,7 @@ instance isProbabilityMeasure_comonotoneLaw (μ : ι → Measure ℝ) :
     (Measurable.of_eval fun i ↦ (μ i).measurable_quantile).aemeasurable).2 inferInstance
 
 /-- The `i`-th margin of the comonotone law is `μ i`, by inverse transform sampling. -/
+@[simp]
 theorem map_eval_comonotoneLaw (μ : ι → Measure ℝ) (i : ι) [IsProbabilityMeasure (μ i)] :
     (comonotoneLaw μ).map (fun y ↦ y i) = μ i := by
   rw [comonotoneLaw_def, Measure.map_map (measurable_pi_apply i) (by fun_prop)]
@@ -171,8 +172,9 @@ theorem frechetLower_fin_two (u : Fin 2 → ℝ) : frechetLower u = max (u 0 + u
 `x` is at most each marginal distribution function at `x i`. For an arbitrary index type `ι`
 this orthant need not be measurable. For a finite `ι` and a probability law `ν`, the left side
 is the joint distribution function of `ν` at `x`. -/
-theorem measureReal_Iic_le_cdf_map (ν : Measure (ι → ℝ)) [IsZeroOrProbabilityMeasure ν]
-    (x : ι → ℝ) (i : ι) : ν.real (Iic x) ≤ cdf (ν.map fun y ↦ y i) (x i) := by
+theorem _root_.MeasureTheory.Measure.measureReal_Iic_le_cdf_map (ν : Measure (ι → ℝ))
+    [IsZeroOrProbabilityMeasure ν] (x : ι → ℝ) (i : ι) :
+    ν.real (Iic x) ≤ cdf (ν.map fun y ↦ y i) (x i) := by
   rcases eq_zero_or_isProbabilityMeasure ν with rfl | _
   · exact (measureReal_zero_apply _).trans_le (cdf_nonneg _ _)
   rw [Measure.cdf_map ν _ (measurable_pi_apply i).aemeasurable]
@@ -182,23 +184,25 @@ variable [Fintype ι]
 
 /-- **The lower Fréchet-Hoeffding bound.** The joint distribution function of a law on `ι → ℝ`
 is at least `W` of the vector of its marginal distribution functions. -/
-theorem frechetLower_le_measureReal_Iic (ν : Measure (ι → ℝ)) [IsProbabilityMeasure ν]
-    (x : ι → ℝ) : frechetLower (fun i ↦ cdf (ν.map fun y ↦ y i) (x i)) ≤ ν.real (Iic x) := by
+theorem _root_.MeasureTheory.Measure.frechetLower_le_measureReal_Iic (ν : Measure (ι → ℝ))
+    [IsProbabilityMeasure ν] (x : ι → ℝ) :
+    frechetLower (fun i ↦ cdf (ν.map fun y ↦ y i) (x i)) ≤ ν.real (Iic x) := by
   rw [frechetLower_def]
   refine max_le ?_ measureReal_nonneg
   have hIic : Iic x = ⋂ i, (fun y : ι → ℝ ↦ y i) ⁻¹' Iic (x i) := by
     ext y
     simp [Pi.le_def]
   simp_rw [Measure.cdf_map ν _ (measurable_pi_apply _).aemeasurable, hIic]
-  simpa using sum_measureReal_sub_le_measureReal_iInter ν fun i ↦
+  simpa using ν.sum_measureReal_sub_le_measureReal_iInter fun i ↦
     (measurableSet_Iic.preimage (measurable_pi_apply i)).nullMeasurableSet
 
 /-- **The Fréchet-Hoeffding bounds.** For every law `ν` on `ι → ℝ` with marginal distribution
 functions `F i` and every `x`, `W(F(x)) ≤ H(x) ≤ F i (x i)` for each `i`. -/
-theorem frechetHoeffding_bounds (ν : Measure (ι → ℝ)) [IsProbabilityMeasure ν] (x : ι → ℝ) :
+theorem _root_.MeasureTheory.Measure.frechetHoeffding_bounds (ν : Measure (ι → ℝ))
+    [IsProbabilityMeasure ν] (x : ι → ℝ) :
     frechetLower (fun i ↦ cdf (ν.map fun y ↦ y i) (x i)) ≤ ν.real (Iic x) ∧
       ∀ i, ν.real (Iic x) ≤ cdf (ν.map fun y ↦ y i) (x i) :=
-  ⟨frechetLower_le_measureReal_Iic ν x, measureReal_Iic_le_cdf_map ν x⟩
+  ⟨ν.frechetLower_le_measureReal_Iic x, ν.measureReal_Iic_le_cdf_map x⟩
 
 /-! ### Attainment of the bounds -/
 
@@ -227,9 +231,12 @@ theorem measureReal_comonotoneLaw_Iic [Nonempty ι] (μ : ι → Measure ℝ) (x
 omit [Fintype ι] in
 /-- The comonotone copula with uniform margins on `[0, 1]` is a copula of its own law: on
 `[0, 1]` the distribution function of the uniform law is the identity. -/
-theorem isCopulaOf_comonotoneLaw_uniform [Finite ι] [Nonempty ι] :
+theorem isCopulaOf_comonotoneLaw_uniform [Finite ι] :
     IsCopulaOf (comonotoneLaw fun _ : ι ↦ volume.restrict (Icc (0 : ℝ) 1))
       (comonotoneLaw fun _ : ι ↦ volume.restrict (Icc (0 : ℝ) 1)) := by
+  rcases isEmpty_or_nonempty ι with hι | hι
+  · exact ⟨isCopula_comonotoneLaw_uniform, fun x ↦
+      congrArg _ (congrArg Iic (Subsingleton.elim _ _))⟩
   have := Fintype.ofFinite ι
   have : IsProbabilityMeasure (volume.restrict (Icc (0 : ℝ) 1)) := ⟨by simp⟩
   have hid : ∀ t ∈ Icc (0 : ℝ) 1, cdf (volume.restrict (Icc (0 : ℝ) 1)) t = t := by
@@ -247,7 +254,8 @@ theorem isCopulaOf_comonotoneLaw_uniform [Finite ι] [Nonempty ι] :
 /-- **The countermonotone law attains the lower bound in two coordinates.** The joint law of the
 quantiles of `U` and `1 - U`, for `U` uniform on the open unit interval, has joint distribution
 function `max (cdf μ₁ x₀ + cdf μ₂ x₁ - 1) 0`. -/
-theorem measureReal_map_quantile_one_sub_Iic (μ₁ μ₂ : Measure ℝ) (x : Fin 2 → ℝ) :
+theorem _root_.MeasureTheory.Measure.measureReal_map_quantile_one_sub_Iic (μ₁ μ₂ : Measure ℝ)
+    (x : Fin 2 → ℝ) :
     ((volume.restrict (Ioo (0 : ℝ) 1)).map fun t ↦ ![μ₁.quantile t, μ₂.quantile (1 - t)]).real
       (Iic x) = max (cdf μ₁ (x 0) + cdf μ₂ (x 1) - 1) 0 := by
   have hmeas : Measurable fun t : ℝ ↦ ![μ₁.quantile t, μ₂.quantile (1 - t)] := by
@@ -286,6 +294,6 @@ theorem frechetHoeffding_attained [Nonempty ι] (μ : ι → Measure ℝ)
       ((volume.restrict (Ioo (0 : ℝ) 1)).map fun t ↦ ![μ₁.quantile t, μ₂.quantile (1 - t)]).real
         (Iic x) = max (cdf μ₁ (x 0) + cdf μ₂ (x 1) - 1) 0 :=
   ⟨⟨fun i ↦ map_eval_comonotoneLaw μ i, measureReal_comonotoneLaw_Iic μ⟩,
-    measureReal_map_quantile_one_sub_Iic μ₁ μ₂⟩
+    μ₁.measureReal_map_quantile_one_sub_Iic μ₂⟩
 
 end TauCeti
