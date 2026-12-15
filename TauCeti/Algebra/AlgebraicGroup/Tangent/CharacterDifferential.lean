@@ -42,6 +42,8 @@ of `α_H` (`LinearMap.range_liftBaseChange`).
   diagonalizable group vanishes.
 * `TauCeti.Bialgebra.span_range_cotangentMap_single_one_eq_top`: the classes `[g] - 1` span the
   cotangent space of a commutative monoid algebra.
+* `TauCeti.Bialgebra.monoidAlgebraCotangentHom`: the additive map `g ↦ [[g] - 1]` into the
+  cotangent space of a commutative monoid algebra.
 * `TauCeti.Bialgebra.characterDifferential_toPoints`,
   `TauCeti.Bialgebra.span_singleton_characterDifferential_toPoints_eq_top_of_forall_mem_zpowers`:
   for a finite constant group, a point `g` maps to the class of `[g] - 1`, and a generator of a
@@ -166,18 +168,28 @@ theorem span_range_cotangentMap_single_one_eq_top (G : Type*) [CommMonoid G] :
   | add a b ha hb => simpa only [map_add] using Submodule.add_mem _ ha hb
   | smul r a ha => simpa only [map_smul] using Submodule.smul_mem _ r ha
 
+/-- The additive map `g ↦ [[g] - 1]` from a commutative monoid `G` to the cotangent space of its
+monoid algebra: `groupLikeCotangentHom` on the standard basis elements. -/
+noncomputable def monoidAlgebraCotangentHom (G : Type*) [CommMonoid G] :
+    Additive G →+ CotangentSpace R (MonoidAlgebra R G) :=
+  (groupLikeCotangentHom R (MonoidAlgebra R G)).comp (MonoidAlgebra.groupLikeOf R G).toAdditive
+
+/-- `monoidAlgebraCotangentHom` sends `g` to the class of `[g] - 1`. -/
+@[simp]
+theorem monoidAlgebraCotangentHom_apply {G : Type*} [CommMonoid G] (g : Additive G) :
+    monoidAlgebraCotangentHom R G g =
+      cotangentMap R (MonoidAlgebra R G) (MonoidAlgebra.single g.toMul 1) := by
+  simp [monoidAlgebraCotangentHom]
+
 /-- **A generator of a cyclic group spans the cotangent space of its group algebra.** If `g`
 generates the commutative group `G`, the class of `[g] - 1` spans the cotangent space of `R[G]`:
 for `μ_n`, the class of `t - 1` generates `ω_{μ_n}`. -/
 theorem span_singleton_cotangentMap_single_one_eq_top_of_forall_mem_zpowers {G : Type*}
     [CommGroup G] (g : G) (hg : ∀ h, h ∈ Subgroup.zpowers g) :
     Submodule.span R {cotangentMap R (MonoidAlgebra R G) (MonoidAlgebra.single g 1)} = ⊤ := by
-  let F : Additive G →+ CotangentSpace R (MonoidAlgebra R G) :=
-    (groupLikeCotangentHom R (MonoidAlgebra R G)).comp
-      (MonoidAlgebra.groupLikeOf R G).toAdditive
-  have hF (h : G) : F (Additive.ofMul h) =
-      cotangentMap R (MonoidAlgebra R G) (MonoidAlgebra.single h 1) := by
-    simp [F]
+  have hF (h : G) : monoidAlgebraCotangentHom R G (Additive.ofMul h) =
+      cotangentMap R (MonoidAlgebra R G) (MonoidAlgebra.single h 1) :=
+    monoidAlgebraCotangentHom_apply R _
   rw [eq_top_iff, ← span_range_cotangentMap_single_one_eq_top R G, Submodule.span_le]
   rintro _ ⟨h, rfl⟩
   obtain ⟨k, rfl⟩ := Subgroup.mem_zpowers_iff.mp (hg h)

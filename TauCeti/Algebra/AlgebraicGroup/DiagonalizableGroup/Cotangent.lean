@@ -7,8 +7,6 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.CharacterDifferential
 
-import TauCeti.Algebra.Bialgebra.MonoidAlgebra.GroupLike
-
 /-!
 # The conormal module of a diagonalizable group
 
@@ -37,7 +35,8 @@ group of points of the dual is larger when `Spec R` is disconnected.
 * `TauCeti.DiagonalizableGroup.bijective_liftBaseChange_characterDifferential_toPoints`: the
   linearised character differential of the constant points of the dual of `D(M)` is bijective.
 * `TauCeti.DiagonalizableGroup.characterDifferentialEquiv`: the resulting Hodge–Tate isomorphism
-  `R ⊗[ℤ] Additive M ≃ₗ[R] ω_{D(M)}`.
+  `R ⊗[ℤ] Additive M ≃ₗ[R] ω_{D(M)}`, which is `cotangentSpaceEquiv` followed by the double-dual
+  identification (`TauCeti.DiagonalizableGroup.characterDifferentialEquiv_eq`).
 
 ## References
 
@@ -91,8 +90,10 @@ private noncomputable def cotangentSpaceToTensor :
   Ideal.Cotangent.lift
     ((logDerivative R M).comp ((AugmentationIdeal R (MonoidAlgebra R M)).subtype.restrictScalars R))
     fun x y ↦ by
-      have hx : counit (R := R) (x : MonoidAlgebra R M) = 0 := x.prop
-      have hy : counit (R := R) (y : MonoidAlgebra R M) = 0 := y.prop
+      have hx : counit (R := R) (x : MonoidAlgebra R M) = 0 := by
+        simpa using RingHom.mem_ker.1 x.prop
+      have hy : counit (R := R) (y : MonoidAlgebra R M) = 0 := by
+        simpa using RingHom.mem_ker.1 y.prop
       simp only [LinearMap.comp_apply, LinearMap.restrictScalars_apply, Submodule.coe_subtype,
         MulMemClass.coe_mul, logDerivative_mul, hx, hy, zero_smul, add_zero]
 
@@ -101,41 +102,26 @@ private lemma cotangentSpaceToTensor_cotangentMap (a : MonoidAlgebra R M) :
   rw [cotangentMap_apply, cotangentSpaceToTensor, Ideal.Cotangent.lift_toCotangent]
   simp [MonoidAlgebra.one_def, Algebra.algebraMap_eq_smul_one, logDerivative_single]
 
-/-- The additive map `g ↦ [[g] - 1]` from the character group to the cotangent space of the group
-algebra. -/
-private noncomputable def cotangentHom : Additive M →+ CotangentSpace R (MonoidAlgebra R M) :=
-  (groupLikeCotangentHom R (MonoidAlgebra R M)).comp (MonoidAlgebra.groupLikeOf R M).toAdditive
-
-private lemma cotangentHom_apply (g : Additive M) :
-    cotangentHom R M g = cotangentMap R (MonoidAlgebra R M) (.single g.toMul 1) := by
-  simp [cotangentHom]
-
 /-- **The conormal module of a diagonalizable group.** For a commutative group `M`, the cotangent
 space at the identity of the group algebra `R[M]`, the conormal module `ω_{D(M)}` of the
 diagonalizable group `D(M)`, is `R ⊗[ℤ] M`: the pure tensor `r ⊗ g` corresponds to the class of
 `r • ([g] - 1)`. -/
 noncomputable def cotangentSpaceEquiv :
     R ⊗[ℤ] Additive M ≃ₗ[R] CotangentSpace R (MonoidAlgebra R M) :=
-  LinearEquiv.ofLinearMap ((cotangentHom R M).toIntLinearMap.liftBaseChange R)
+  LinearEquiv.ofLinearMap ((monoidAlgebraCotangentHom R M).toIntLinearMap.liftBaseChange R)
     (cotangentSpaceToTensor R M)
-    (by
-      ext c
-      obtain ⟨a, rfl⟩ := cotangentMap_surjective R (MonoidAlgebra R M) c
-      induction a using MonoidAlgebra.induction_on with
-      | add a a' ha ha' => simp only [map_add, ha, ha']
-      | smul r a ha => simp only [map_smul, ha]
-      | of g =>
-        simp [cotangentSpaceToTensor_cotangentMap, logDerivative_single, cotangentHom_apply])
+    (LinearMap.ext_on_range (span_range_cotangentMap_single_one_eq_top R M) fun g ↦ by
+      simp [cotangentSpaceToTensor_cotangentMap, logDerivative_single])
     (by
       ext g
-      simp [cotangentHom_apply, cotangentSpaceToTensor_cotangentMap, logDerivative_single])
+      simp [cotangentSpaceToTensor_cotangentMap, logDerivative_single])
 
 /-- The equivalence sends `r ⊗ g` to `r • [[g] - 1]`. -/
 @[simp]
 theorem cotangentSpaceEquiv_tmul (r : R) (g : M) :
     cotangentSpaceEquiv R M (r ⊗ₜ Additive.ofMul g) =
       r • cotangentMap R (MonoidAlgebra R M) (.single g 1) := by
-  simp [cotangentSpaceEquiv, cotangentHom_apply]
+  simp [cotangentSpaceEquiv]
 
 /-- The inverse equivalence sends the class of `r • ([g] - 1)` to `r ⊗ g`. This characterizes it,
 since these classes span the cotangent space. -/
@@ -162,6 +148,17 @@ section HodgeTate
 
 variable [Finite M]
 
+/-- The linearised character differential of the constant points is `cotangentSpaceEquiv`
+followed by the double-dual identification of conormal modules. -/
+private lemma liftBaseChange_characterDifferential_toPoints_eq :
+    ((characterDifferential R (ConstantGroup.coordinateRing R M)).comp
+      (ConstantGroup.toPoints R M).toAdditive).toIntLinearMap.liftBaseChange R =
+      (ConvolutionDual.evalBialgEquiv R (MonoidAlgebra R M)).cotangentSpaceEquiv.toLinearMap ∘ₗ
+        (cotangentSpaceEquiv R M).toLinearMap := by
+  refine AlgebraTensorModule.ext fun r g ↦ ?_
+  obtain ⟨g, rfl⟩ := Additive.ofMul.surjective g
+  simp [characterDifferential_toPoints, -characterDifferential_ofMul]
+
 /-- **The Hodge–Tate map of a split group of multiplicative type is an isomorphism.** For a finite
 commutative group `M`, the Cartier dual of the diagonalizable group `D(M)` is the constant group
 `M`. The linearised character differential `R ⊗[ℤ] M → ω_{D(M)}` of its constant points,
@@ -169,20 +166,8 @@ commutative group `M`, the Cartier dual of the diagonalizable group `D(M)` is th
 theorem bijective_liftBaseChange_characterDifferential_toPoints :
     Function.Bijective (((characterDifferential R (ConstantGroup.coordinateRing R M)).comp
       (ConstantGroup.toPoints R M).toAdditive).toIntLinearMap.liftBaseChange R) := by
-  let e : CotangentSpace R (MonoidAlgebra R M) ≃ₗ[R]
-      CotangentSpace R (ConvolutionDual R (ConstantGroup.coordinateRing R M)) :=
-    (ConvolutionDual.evalBialgEquiv R (MonoidAlgebra R M)).cotangentSpaceEquiv
-  have h : ((characterDifferential R (ConstantGroup.coordinateRing R M)).comp
-      (ConstantGroup.toPoints R M).toAdditive).toIntLinearMap.liftBaseChange R =
-        ((cotangentSpaceEquiv R M).trans e).toLinearMap := by
-    refine AlgebraTensorModule.ext fun r g ↦ ?_
-    obtain ⟨g, rfl⟩ := Additive.ofMul.surjective g
-    simp only [LinearMap.liftBaseChange_tmul, AddMonoidHom.coe_toIntLinearMap,
-      AddMonoidHom.coe_comp, Function.comp_apply, MonoidHom.toAdditive_apply_apply, toMul_ofMul,
-      characterDifferential_toPoints, LinearEquiv.coe_toLinearMap, LinearEquiv.trans_apply,
-      cotangentSpaceEquiv_tmul, map_smul, e, MonoidAlgebra.of_apply]
-  rw [h]
-  exact ((cotangentSpaceEquiv R M).trans e).bijective
+  rw [liftBaseChange_characterDifferential_toPoints_eq, LinearMap.coe_comp]
+  exact (LinearEquiv.bijective _).comp (LinearEquiv.bijective _)
 
 /-- **The Hodge–Tate isomorphism of a split group of multiplicative type**, `R ⊗[ℤ] M ≅ ω_{D(M)}`
 for a finite commutative group `M`: the linearised character differential of the constant points of
@@ -201,6 +186,14 @@ theorem characterDifferentialEquiv_tmul (r : R) (g : M) :
       r • characterDifferential R (ConstantGroup.coordinateRing R M)
         (Additive.ofMul (ConstantGroup.toPoints R M g)) := by
   simp [characterDifferentialEquiv]
+
+/-- The Hodge–Tate isomorphism is `cotangentSpaceEquiv` followed by the identification of the
+conormal module of `R[M]` with that of its double dual. Its inverse and its naturality in `M` are
+therefore those of `cotangentSpaceEquiv`. -/
+theorem characterDifferentialEquiv_eq :
+    characterDifferentialEquiv R M = (cotangentSpaceEquiv R M).trans
+      (ConvolutionDual.evalBialgEquiv R (MonoidAlgebra R M)).cotangentSpaceEquiv :=
+  LinearEquiv.toLinearMap_injective (liftBaseChange_characterDifferential_toPoints_eq R M)
 
 end HodgeTate
 
