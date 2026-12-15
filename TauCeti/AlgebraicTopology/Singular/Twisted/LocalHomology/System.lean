@@ -5,10 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicTopology.LocalCoefficient.Contractible
 public import TauCeti.AlgebraicTopology.Singular.LocalHomology.System
 public import TauCeti.AlgebraicTopology.Singular.Twisted.LocalHomology.Restriction
-public import TauCeti.Analysis.Convex.Parallel
 import TauCeti.AlgebraicTopology.LocalCoefficient.Chart
 
 /-!
