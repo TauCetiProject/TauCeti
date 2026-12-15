@@ -399,20 +399,21 @@ theorem isLeFiberMeasure_gram_mconv_of_mulVec {a c : ℕ} {J : Matrix n n ℂ} (
     IsLeFiberMeasure volume (hermitianLebesgue c) hJ.gram (hJ.gram E)
       ((μ ∗ₘ η).map fun g ↦ (g.val : Matrix n n ℂ) * E) := by
   -- Read vectors as one-column matrices and real numbers as `1 × 1` Hermitian matrices.
-  let col : (Fin a → ℂ) ≃ₜ Matrix (Fin a) (Fin 1) ℂ :=
-    Homeomorph.piCongrRight fun _ ↦ (Homeomorph.funUnique (Fin 1) ℂ).symm
-  let ρ := col.prodCongr hermitianFinOneEquiv.symm.toHomeomorph
-  have hρ : MeasurePreserving ρ volume (volume.prod (hermitianLebesgue 1)) :=
-    (volume_preserving_replicateCol (Fin 1)).prod
+  let ρ := (replicateColHomeomorph (Fin a) (Fin 1) ℂ).prodCongr
+    hermitianFinOneEquiv.symm.toHomeomorph
+  have hρ_coe : ⇑ρ = Prod.map (replicateCol (Fin 1)) hermitianFinOneEquiv.symm := by
+    simp only [ρ, Homeomorph.coe_prodCongr, coe_replicateColHomeomorph,
+      ContinuousLinearEquiv.coe_toHomeomorph]
+  have hρ : MeasurePreserving ρ volume (volume.prod (hermitianLebesgue 1)) := by
+    rw [hρ_coe]
+    exact (volume_preserving_replicateCol (Fin 1)).prod
       (measurePreserving_hermitianFinOneEquiv.symm
         hermitianFinOneEquiv.toHomeomorph.toMeasurableEquiv)
   have hπ (y : n → ℂ) : ρ ((E₁ᴴ * J) *ᵥ y, (star y ⬝ᵥ J *ᵥ y).re) =
       (E₁ᴴ * J * replicateCol (Fin 1) y, hJ.gram (replicateCol (Fin 1) y)) := by
+    rw [hρ_coe, Prod.map_apply]
     refine Prod.ext (replicateCol_mulVec _ _) (Subtype.ext (Matrix.ext fun i j ↦ ?_))
-    have hρ₂ : (ρ ((E₁ᴴ * J) *ᵥ y, (star y ⬝ᵥ J *ᵥ y).re)).2 =
-        hermitianFinOneEquiv.symm (star y ⬝ᵥ J *ᵥ y).re := by
-      simp only [ρ, Homeomorph.coe_prodCongr, Prod.map_snd, ContinuousLinearEquiv.coe_toHomeomorph]
-    rw [hρ₂, coe_hermitianFinOneEquiv_symm_apply, IsHermitian.coe_gram, conjTranspose_replicateCol,
+    rw [coe_hermitianFinOneEquiv_symm_apply, IsHermitian.coe_gram, conjTranspose_replicateCol,
       ← replicateRow_vecMul, replicateRow_mul_replicateCol_apply, ← dotProduct_mulVec]
     exact Complex.ext (by simp)
       (by simpa using (IsHermitian.im_star_dotProduct_mulVec_self hJ y).symm)

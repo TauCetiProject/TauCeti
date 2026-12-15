@@ -16,7 +16,8 @@ corner entry. `TauCeti.hermitianCornerEquiv k` is this splitting, as a measurabl
 from the Hermitian matrices of size `k + 1` to the product of the Hermitian matrices of size
 `k`, `Fin k → ℂ` and `ℝ`. It is the block splitting `TauCeti.hermitianBlockEquiv` along
 `finSumFinEquiv : Fin k ⊕ Fin 1 ≃ Fin (k + 1)`, followed by reading the `k × 1` block as a vector
-and the `1 × 1` block as a real number. Each step preserves Lebesgue measure, so it carries
+(the inverse of `Matrix.replicateColHomeomorph`) and the `1 × 1` block as a real number
+(`TauCeti.hermitianFinOneEquiv`). Each step preserves Lebesgue measure, so it carries
 `TauCeti.hermitianLebesgue (k + 1)` to the product of `TauCeti.hermitianLebesgue k` and Lebesgue
 measure (`TauCeti.measurePreserving_hermitianCornerEquiv`).
 
@@ -52,25 +53,21 @@ def hermitianCornerEquiv :
     selfAdjoint.submodule ℝ (Matrix (Fin (k + 1)) (Fin (k + 1)) ℂ) ≃ᵐ
       selfAdjoint.submodule ℝ (Matrix (Fin k) (Fin k) ℂ) × (Fin k → ℂ) × ℝ :=
   ((hermitianBlockEquiv finSumFinEquiv).toHomeomorph.trans <| (Homeomorph.refl _).prodCongr <|
-    (Homeomorph.piCongrRight fun _ : Fin k ↦ Homeomorph.funUnique (Fin 1) ℂ).prodCongr
+    (replicateColHomeomorph (Fin k) (Fin 1) ℂ).symm.prodCongr
       hermitianFinOneEquiv.toHomeomorph).toMeasurableEquiv
 
 variable {k}
 
-/-- `hermitianCornerEquiv` reads the blocks of `hermitianBlockEquiv finSumFinEquiv`, the
+/-- `hermitianCornerEquiv` splits along `hermitianBlockEquiv finSumFinEquiv`, then reads the
 `k × 1` block as a vector and the `1 × 1` block as a real number. -/
-private theorem hermitianCornerEquiv_apply
-    (T : selfAdjoint.submodule ℝ (Matrix (Fin (k + 1)) (Fin (k + 1)) ℂ)) :
-    hermitianCornerEquiv k T = ((hermitianBlockEquiv finSumFinEquiv T).1,
-      fun i ↦ (hermitianBlockEquiv finSumFinEquiv T).2.1 i 0,
-      hermitianFinOneEquiv (hermitianBlockEquiv finSumFinEquiv T).2.2) := by
+private theorem coe_hermitianCornerEquiv :
+    ⇑(hermitianCornerEquiv k) =
+      Prod.map id (Prod.map (replicateColHomeomorph (Fin k) (Fin 1) ℂ).symm hermitianFinOneEquiv) ∘
+        hermitianBlockEquiv finSumFinEquiv := by
+  funext T
   simp only [hermitianCornerEquiv, Homeomorph.toMeasurableEquiv_coe, Homeomorph.trans_apply,
-    ContinuousLinearEquiv.coe_toHomeomorph]
-  -- The remaining factor reads the `k × 1` block as a vector through `Homeomorph.piCongrRight`
-  -- on `Fin k → Fin 1 → ℂ`, which is `Matrix (Fin k) (Fin 1) ℂ` only after unfolding `Matrix`.
-  -- So `Homeomorph.coe_prodCongr` and `Homeomorph.piCongrRight_apply` do not match it, and it
-  -- is evaluated by unfolding the definitions.
-  rfl
+    Homeomorph.coe_prodCongr, Homeomorph.refl_apply, ContinuousLinearEquiv.coe_toHomeomorph,
+    Function.comp_apply]
 
 /-- The first component of `hermitianCornerEquiv k T` is the upper left block of `T`. -/
 @[simp] theorem coe_hermitianCornerEquiv_fst
@@ -79,8 +76,9 @@ private theorem hermitianCornerEquiv_apply
       (T : Matrix (Fin (k + 1)) (Fin (k + 1)) ℂ).submatrix Fin.castSucc Fin.castSucc := by
   ext i j
   -- Mathlib's `finSumFinEquiv_symm_apply_castSucc`, read forwards, locates the block.
-  simp only [hermitianCornerEquiv_apply, coe_hermitianBlockEquiv_fst, submatrix_apply,
-    Function.comp_apply, ← finSumFinEquiv.symm_apply_eq.1 (finSumFinEquiv_symm_apply_castSucc _)]
+  simp only [coe_hermitianCornerEquiv, Function.comp_apply, Prod.map_fst, id_eq,
+    coe_hermitianBlockEquiv_fst, submatrix_apply,
+    ← finSumFinEquiv.symm_apply_eq.1 (finSumFinEquiv_symm_apply_castSucc _)]
 
 /-- The second component of `hermitianCornerEquiv k T` is the last column of `T` above the
 diagonal. -/
@@ -91,8 +89,9 @@ diagonal. -/
   funext a
   -- Mathlib's `finSumFinEquiv_symm_apply_castSucc` and `finSumFinEquiv_symm_last`, read
   -- forwards, locate the block.
-  simp only [hermitianCornerEquiv_apply, hermitianBlockEquiv_snd_fst, submatrix_apply,
-    Function.comp_apply, ← finSumFinEquiv.symm_apply_eq.1 (finSumFinEquiv_symm_apply_castSucc _),
+  simp only [coe_hermitianCornerEquiv, Function.comp_apply, Prod.map_snd, Prod.map_fst,
+    replicateColHomeomorph_symm_apply, Fin.default_eq_zero, hermitianBlockEquiv_snd_fst,
+    submatrix_apply, ← finSumFinEquiv.symm_apply_eq.1 (finSumFinEquiv_symm_apply_castSucc _),
     ← finSumFinEquiv.symm_apply_eq.1 finSumFinEquiv_symm_last]
 
 /-- The third component of `hermitianCornerEquiv k T` is the corner entry of `T`. -/
@@ -101,8 +100,8 @@ diagonal. -/
     (hermitianCornerEquiv k T).2.2 =
       ((T : Matrix (Fin (k + 1)) (Fin (k + 1)) ℂ) (Fin.last k) (Fin.last k)).re := by
   -- Mathlib's `finSumFinEquiv_symm_last`, read forwards, locates the corner.
-  simp only [hermitianCornerEquiv_apply, hermitianFinOneEquiv_apply,
-    coe_hermitianBlockEquiv_snd_snd, submatrix_apply, Function.comp_apply,
+  simp only [coe_hermitianCornerEquiv, Function.comp_apply, Prod.map_snd,
+    hermitianFinOneEquiv_apply, coe_hermitianBlockEquiv_snd_snd, submatrix_apply,
     ← finSumFinEquiv.symm_apply_eq.1 finSumFinEquiv_symm_last]
 
 /-- The inverse of `hermitianCornerEquiv` assembles the Hermitian matrix with upper left block
@@ -142,13 +141,9 @@ theorem continuous_hermitianCornerEquiv : Continuous (hermitianCornerEquiv k) :=
 theorem measurePreserving_hermitianCornerEquiv :
     MeasurePreserving (hermitianCornerEquiv k) (hermitianLebesgue (k + 1))
       ((hermitianLebesgue k).prod volume) := by
-  -- Reading a `k × 1` matrix as a vector inverts `replicateCol`.
-  have hcol : MeasurePreserving (fun M : Matrix (Fin k) (Fin 1) ℂ ↦ fun i ↦ M i 0) :=
-    (volume_preserving_replicateCol (Fin 1)).symm
-      (Homeomorph.piCongrRight fun _ : Fin k ↦ (Homeomorph.funUnique (Fin 1) ℂ).symm :
-        (Fin k → ℂ) ≃ₜ Matrix (Fin k) (Fin 1) ℂ).toMeasurableEquiv
-  rw [funext hermitianCornerEquiv_apply]
-  exact ((MeasurePreserving.id _).prod (hcol.prod measurePreserving_hermitianFinOneEquiv)).comp
-    (measurePreserving_hermitianBlockEquiv finSumFinEquiv)
+  rw [coe_hermitianCornerEquiv]
+  exact ((MeasurePreserving.id _).prod ((volume_preserving_replicateColHomeomorph_symm
+    (Fin 1)).prod measurePreserving_hermitianFinOneEquiv)).comp
+      (measurePreserving_hermitianBlockEquiv finSumFinEquiv)
 
 end TauCeti
