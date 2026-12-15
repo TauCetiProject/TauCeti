@@ -170,25 +170,6 @@ variable {K : Type} [CommRing K]
   {V : Type} [NormedAddCommGroup V] [InnerProductSpace ℂ V] [CompleteSpace V]
   [FiniteDimensional ℂ V] [hV : Fact (finrank ℂ V = finrank ℂ F)]
 
-/-- Over a compact base, finitely many trivializations of the complex projectivization `P(E)`
-cover, and for rank `N + 1` their model fibre `ℙ ℂ V` is `CPᴺ`, through a linear isomorphism
-`ℂᴺ⁺¹ ≃ V`. -/
-private theorem exists_trivializations_complexProjectiveSpace [CompactSpace B] {N : ℕ}
-    (hN : finrank ℂ F = N + 1) :
-    ∃ (s : Finset B) (t : B → Bundle.Trivialization (TopCat.of (ComplexProjectiveSpace N))
-      (projHom ℂ F E V)), ⋃ b ∈ s, (t b).baseSet = Set.univ := by
-  let h : ℙ ℂ V ≃ₜ ComplexProjectiveSpace N :=
-    ((ComplexProjectiveSpace.homeomorphProjectivization N).trans
-      (ContinuousLinearEquiv.ofFinrankEq (𝕜 := ℂ) (E := Fin (N + 1) → ℂ) (F := V)
-        (by rw [Module.finrank_fin_fun, hV.out, hN])).mapProjectivization).symm
-  obtain ⟨s, hs⟩ := isCompact_univ.elim_finite_subcover
-    (fun b : B ↦ (trivializationAt (ℙ ℂ V) (ProjectiveBundle ℂ F E V) b).baseSet)
-    (fun b ↦ (trivializationAt (ℙ ℂ V) (ProjectiveBundle ℂ F E V) b).open_baseSet)
-    (fun x _ ↦ Set.mem_iUnion.2 ⟨x, mem_baseSet_trivializationAt (ℙ ℂ V) _ x⟩)
-  exact ⟨s,
-    fun b ↦ (trivializationAt (ℙ ℂ V) (ProjectiveBundle ℂ F E V) b).transFiberHomeomorph h,
-    Set.univ_subset_iff.1 hs⟩
-
 /-- **The Leray–Hirsch theorem for the complex projectivization of a vector bundle.** Let `E` be a
 complex vector bundle of rank `N + 1` with Hermitian fibre metrics over a compact base `B`, and
 `P(E)` its projectivization, with projection `π`. If `c ∈ H²(P(E); K)` restricts on every fibre
@@ -205,7 +186,11 @@ theorem lerayHirsch_singularCohomologyPow_bijective_complex [CompactSpace B] {N 
     Function.Bijective (TopCat.lerayHirsch (projHom ℂ F E V) n
       fun d (i : {i : ℕ // i ≤ N ∧ 2 * i = d}) ↦
         TopCat.singularCohomologyPow c i.val ((mul_comm _ _).trans i.property.2)) := by
-  obtain ⟨s, t, hcover⟩ := exists_trivializations_complexProjectiveSpace (E := E) (V := V) hN
+  -- `ℙ ℂ V ≅ ℙ ℂ ℂᴺ⁺¹ ≅ CPᴺ`, through a linear isomorphism `ℂᴺ⁺¹ ≃ V`.
+  obtain ⟨s, t, hcover⟩ := FiberBundle.exists_finset_biUnion_baseSet_eq_univ
+    (E := ProjectiveBundle ℂ F E V) ((ComplexProjectiveSpace.homeomorphProjectivization N).trans
+      (ContinuousLinearEquiv.ofFinrankEq (𝕜 := ℂ) (E := Fin (N + 1) → ℂ) (F := V)
+        (by rw [Module.finrank_fin_fun, hV.out, hN])).mapProjectivization).symm
   exact TopCat.lerayHirsch_singularCohomologyPow_bijective_of_trivializations_complexProjectiveSpace
     s t hcover c hc n
 
@@ -220,9 +205,9 @@ theorem injective_singularCohomologyMap_projHom_complex [CompactSpace B] {N : �
       {TopCat.singularCohomologyMap ((projHom ℂ F E V).fiberι x) 2 c} = ⊤)
     (n : ℕ) :
     Function.Injective (TopCat.singularCohomologyMap (R := 𝟙_ (ModuleCat.{0} K))
-      (k := K) (M := 𝟙_ (ModuleCat.{0} K)) (projHom ℂ F E V) n) := by
-  obtain ⟨s, t, hcover⟩ := exists_trivializations_complexProjectiveSpace (E := E) (V := V) hN
-  exact TopCat.injective_singularCohomologyMap_of_trivializations_complexProjectiveSpace s t
-    hcover c hc n
+      (k := K) (M := 𝟙_ (ModuleCat.{0} K)) (projHom ℂ F E V) n) :=
+  TopCat.injective_singularCohomologyMap_of_injective_lerayHirsch _ n _ ⟨0, Nat.zero_le N, rfl⟩
+    (TopCat.singularCohomologyPow_zero c)
+    (lerayHirsch_singularCohomologyPow_bijective_complex hN c hc n).1
 
 end TauCeti.ProjectiveBundle
