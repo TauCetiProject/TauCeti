@@ -99,24 +99,6 @@ private theorem sub_gaugeCorrection_mem_ker_prod (h : d₁ ∘ₗ d₀ = 0)
   exact mem_ker_prod.2 ⟨by rw [map_sub, apply_gaugeCorrection, sub_self],
     by rw [map_sub, hd₀, mem_ker.1 c.property, sub_zero]⟩
 
-/-- **The configurations split into slice and gauge directions.** If `d₁ ∘ d₀ = 0` and `P ∘ d₀` is
-onto, every configuration is a sum of an element of the slice `ker P` and a cocycle; indeed
-`b = (b - d₀ g) + d₀ g` for any `g` with `P (d₀ g) = P b`. -/
-theorem ker_sup_ker_eq_top_of_surjective_comp (h : d₁ ∘ₗ d₀ = 0)
-    (hP : Function.Surjective (P ∘ₗ d₀)) : ker P ⊔ ker d₁ = ⊤ := by
-  refine eq_top_iff.2 fun b _ ↦ ?_
-  obtain ⟨g, hg⟩ := hP (P b)
-  rw [← sub_add_cancel b (d₀ g)]
-  refine Submodule.add_mem_sup (mem_ker.2 ?_) (mem_ker.2 (LinearMap.congr_fun h g))
-  rw [map_sub, ← comp_apply, hg, sub_self]
-
-/-- **The range of the gauge-fixed operator.** If `d₁ ∘ d₀ = 0` and `P ∘ d₀` is onto, the range of
-`(P, d₁)` is `A × range d₁`. -/
-theorem range_prod_eq_prod_top_range (h : d₁ ∘ₗ d₀ = 0) (hP : Function.Surjective (P ∘ₗ d₀)) :
-    range (P.prod d₁) = (⊤ : Submodule R A).prod (range d₁) := by
-  rw [range_prod_eq (ker_sup_ker_eq_top_of_surjective_comp h hP),
-    range_eq_top.2 (Function.Surjective.of_comp (f := P) hP)]
-
 variable (d₀) in
 /-- The class map `ker (P, d₁) → ker d₁ ⧸ range d₀`. -/
 private def gaugeFixedKerMap : ker (P.prod d₁) →ₗ[R] ker d₁ ⧸ (range d₀).comap (ker d₁).subtype :=
