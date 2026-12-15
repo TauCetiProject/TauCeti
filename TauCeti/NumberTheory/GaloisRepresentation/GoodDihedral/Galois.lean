@@ -19,9 +19,10 @@ Let `ρ : G_ℚ → GL₂(K)` be a representation with open kernel, let `q` be a
 `ρ` (`MonoidHom.IsGoodDihedralAt`) with respect to inertia homomorphisms whose image at `q`
 contains the inertia group `I_Q` at a prime `Q` of `ℚ^alg` above `q`, and let `φ` be an arithmetic
 Frobenius element at `Q` acting on the inertia at `q` through the `q`-th power. Suppose that every
-prime `s ≠ q` at which `ρ` ramifies satisfies `s ≤ max(Q(N/q²), p)`. (For a residual
-representation of characteristic `p` and conductor `N` with `q² ∥ N`, such a prime divides `N/q²`
-or equals `p`.) Then the image of `ρ` is not solvable.
+prime `s ≠ q` at which `ρ` ramifies satisfies `s ≤ max((N / q ^ 2).maxPrimeFac, p)`, where
+`Nat.maxPrimeFac n` is the largest prime factor of `n`. (For a residual representation of
+characteristic `p` and conductor `N` with `q² ∥ N`, such a prime divides `N/q²` or equals `p`.)
+Then the image of `ρ` is not solvable.
 
 This is the Galois form of the group-theoretic statement
 `MonoidHom.IsGoodDihedralAt.not_isSolvable_range`, whose remaining hypothesis concerns quadratic
@@ -35,7 +36,7 @@ quadratic field cut out by `ε` is then split at `q`, so `ε φ = 1`
 
 * `MonoidHom.IsGoodDihedralAt.not_isSolvable_range_of_isArithFrobAtIntegralPrime`: a Galois
   representation with a good-dihedral prime `q`, ramified away from `q` only at primes at most
-  `max(Q(N/q²), p)`, has non-solvable image.
+  `max((N / q ^ 2).maxPrimeFac, p)`, has non-solvable image.
 
 ## References
 
@@ -54,10 +55,12 @@ variable {K : Type*} [Field K] {ρ : Field.absoluteGaloisGroup ℚ →* GL (Fin 
 
 /-- **Non-solvable image at a good-dihedral prime of a Galois representation.** Let
 `ρ : G_ℚ →* GL₂(K)` have open kernel, and let `q` be good-dihedral for `ρ`. Let `Q` be a prime
-ideal of `O` above the place `v` of `q` whose inertia group lies in the image of `ι q`, and `φ` an
-arithmetic Frobenius element at `Q` with `ρ(φ x φ⁻¹) = ρ(x)^q` on the inertia at `q`. If every
-place `w ≠ v` at which `ρ` ramifies (some inertia group above `w` is not in the kernel) has norm
-at most `max(Q(N/q²), p)`, then the image of `ρ` is not solvable. -/
+ideal of the integral closure of `𝓞 ℚ` in `ℚ^alg`, above the place `v` of `q`, whose inertia
+group lies in the image of `ι q`, and `φ` an arithmetic Frobenius element at `Q` with
+`ρ(φ x φ⁻¹) = ρ(x)^q` on the inertia at `q`. If every place `w ≠ v` at which `ρ` ramifies (some
+inertia group above `w` is not in the kernel) has norm at most
+`max((N / q ^ 2).maxPrimeFac, p)` (the larger of `p` and the largest prime factor of
+`N / q ^ 2`), then the image of `ρ` is not solvable. -/
 theorem not_isSolvable_range_of_isArithFrobAtIntegralPrime
     (h : ρ.IsGoodDihedralAt ι p N q) (hρ : IsOpen (ρ.ker : Set (Field.absoluteGaloisGroup ℚ)))
     {v : HeightOneSpectrum (𝓞 ℚ)} (hv : Ideal.absNorm v.asIdeal = q)
