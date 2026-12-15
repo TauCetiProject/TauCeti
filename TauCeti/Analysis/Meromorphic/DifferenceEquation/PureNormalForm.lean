@@ -302,6 +302,15 @@ private def pureNormalFormDualCarrierIso (q : 𝕜ˣ) (r : ℕ+) (p : 𝕜ˣ) (h
     (pureNormalForm q r p hp (-a) c⁻¹).carrier ≅ (pureNormalForm q r p hp a c).dual.carrier :=
   (pureNormalFormDualEquiv q r p hp a c).toModuleIso
 
+private theorem pureNormalFormDualCarrierIso_hom_apply (q : 𝕜ˣ) (r : ℕ+) (p : 𝕜ˣ)
+    (hp : p ^ (r : ℕ) = q) (a : ℤ) (c : 𝕜ˣ)
+    (m : (pureNormalForm q r p hp (-a) c⁻¹).carrier) :
+    (pureNormalFormDualCarrierIso q r p hp a c).hom m =
+      pureNormalFormDualEquiv q r p hp a c m := by
+  -- `ofHom_apply` needs the codomain written as `ModuleCat.of` of the linear dual.
+  change (pureNormalFormDualEquiv q r p hp a c).toModuleIso.hom m = _
+  rw [LinearEquiv.toModuleIso_hom, ModuleCat.ofHom_apply, LinearEquiv.coe_toLinearMap]
+
 private theorem pureNormalFormDualIso_frobenius (q : 𝕜ˣ) (r : ℕ+) (p : 𝕜ˣ)
     (hp : p ^ (r : ℕ) = q) (a : ℤ) (c : 𝕜ˣ)
     (m : (pureNormalForm q r p hp (-a) c⁻¹).carrier) :
@@ -309,29 +318,30 @@ private theorem pureNormalFormDualIso_frobenius (q : 𝕜ˣ) (r : ℕ+) (p : �
         ((pureNormalForm q r p hp (-a) c⁻¹).frobenius m) =
       (pureNormalForm q r p hp a c).dual.frobenius
         ((pureNormalFormDualCarrierIso q r p hp a c).hom m) := by
+  simp only [pureNormalFormDualCarrierIso_hom_apply, frobenius_dual]
+  -- The dual carrier bundles `Module.Dual` (see `dual_carrier`).
+  -- State the equality in `Module.Dual` so that `eq_dualFrobenius_iff` can rewrite it.
+  change pureNormalFormDualEquiv q r p hp a c
+      ((pureNormalForm q r p hp (-a) c⁻¹).frobenius m) =
+    (pureNormalForm q r p hp a c).dualFrobenius (pureNormalFormDualEquiv q r p hp a c m)
   let c1 := pureNormalFormCarrierEquiv q r p hp (-a) c⁻¹
   let c2 := pureNormalFormCarrierEquiv q r p hp a c
-  have hEq : pureNormalFormDualEquiv q r p hp a c
-        ((pureNormalForm q r p hp (-a) c⁻¹).frobenius m) =
-      (pureNormalForm q r p hp a c).dualFrobenius
-        (pureNormalFormDualEquiv q r p hp a c m) := by
-    rw [eq_dualFrobenius_iff]
-    intro y
-    simp only [pureNormalFormDualEquiv_apply]
-    rw [pureNormalFormCarrierEquiv_frobenius, pureNormalFormCarrierEquiv_frobenius,
-      ramifiedRankOne_frobenius, ramifiedRankOne_frobenius, show
-        (algebraMap K (Ramified 𝕜 r) (algebraMap 𝕜 K ((c⁻¹)⁻¹ : 𝕜ˣ)) *
-          Ramified.parameter 𝕜 r ^ (-a) * Ramified.rescale 𝕜 r p (c1 m)) *
-          (algebraMap K (Ramified 𝕜 r) (algebraMap 𝕜 K (c⁻¹ : 𝕜ˣ)) *
-            Ramified.parameter 𝕜 r ^ a * Ramified.rescale 𝕜 r p (c2 y)) =
-          Ramified.rescale 𝕜 r p (c1 m * c2 y) by
-        rw [map_mul]
-        simp only [Units.val_inv_eq_inv_val, inv_inv, map_inv₀, zpow_neg]
-        field_simp [ramifiedConst_ne_zero r c, Ramified.parameter_ne_zero 𝕜 r],
-      Ramified.basis_coord_rescale, Fin.val_zero, pow_zero, one_smul, hp]
-    -- `meromorphicGerms.rescale q` and its `.toRingEquiv` agree on elements.
-    rfl
-  exact hEq.trans (LinearMap.congr_fun (frobenius_dual (pureNormalForm q r p hp a c)) _).symm
+  rw [eq_dualFrobenius_iff]
+  intro y
+  simp only [pureNormalFormDualEquiv_apply]
+  rw [pureNormalFormCarrierEquiv_frobenius, pureNormalFormCarrierEquiv_frobenius,
+    ramifiedRankOne_frobenius, ramifiedRankOne_frobenius, show
+      (algebraMap K (Ramified 𝕜 r) (algebraMap 𝕜 K ((c⁻¹)⁻¹ : 𝕜ˣ)) *
+        Ramified.parameter 𝕜 r ^ (-a) * Ramified.rescale 𝕜 r p (c1 m)) *
+        (algebraMap K (Ramified 𝕜 r) (algebraMap 𝕜 K (c⁻¹ : 𝕜ˣ)) *
+          Ramified.parameter 𝕜 r ^ a * Ramified.rescale 𝕜 r p (c2 y)) =
+        Ramified.rescale 𝕜 r p (c1 m * c2 y) by
+      rw [map_mul]
+      simp only [Units.val_inv_eq_inv_val, inv_inv, map_inv₀, zpow_neg]
+      field_simp [ramifiedConst_ne_zero r c, Ramified.parameter_ne_zero 𝕜 r],
+    Ramified.basis_coord_rescale, Fin.val_zero, pow_zero, one_smul, hp]
+  -- `meromorphicGerms.rescale q` and its `.toRingEquiv` agree on elements.
+  rfl
 
 /-- The dual of `E(r, a, c)` is isomorphic to `E(r, -a, c⁻¹)`. -/
 def pureNormalFormDualIso (q : 𝕜ˣ) (r : ℕ+) (p : 𝕜ˣ) (hp : p ^ (r : ℕ) = q) (a : ℤ)
@@ -341,7 +351,8 @@ def pureNormalFormDualIso (q : 𝕜ˣ) (r : ℕ+) (p : 𝕜ˣ) (hp : p ^ (r : �
     (pureNormalFormDualIso_frobenius q r p hp a c)).symm
 
 /-- The isomorphism from `E(r, -a, c⁻¹)` to `E(r, a, c) dual` acts via the zeroth coordinate of
-the product in `Ramified 𝕜 r`. -/
+the product in `Ramified 𝕜 r`. By `FrobeniusModuleCat.dual_carrier`, the result is evaluated
+as a linear form on the carrier of `E(r, a, c)`. -/
 @[simp]
 theorem pureNormalFormDualIso_inv_apply (q : 𝕜ˣ) (r : ℕ+) (p : 𝕜ˣ) (hp : p ^ (r : ℕ) = q)
     (a : ℤ) (c : 𝕜ˣ) (m : (pureNormalForm q r p hp (-a) c⁻¹).carrier)
@@ -351,16 +362,11 @@ theorem pureNormalFormDualIso_inv_apply (q : 𝕜ˣ) (r : ℕ+) (p : 𝕜ˣ) (hp
       (Ramified.basis 𝕜 r).coord 0
         (pureNormalFormCarrierEquiv q r p hp (-a) c⁻¹ m *
           pureNormalFormCarrierEquiv q r p hp a c y) := by
-  have hinv : (show Module.Dual K (pureNormalForm q r p hp a c).carrier from
-      (pureNormalFormDualIso q r p hp a c).inv.hom.f m) =
-      (pureNormalFormDualCarrierIso q r p hp a c).hom m := by
-    dsimp only
-    rw [pureNormalFormDualIso, Iso.symm_inv, isoMkOfFrobenius_hom_hom_f]
-  rw [hinv]
-  exact pureNormalFormDualEquiv_apply q r p hp a c m y
+  rw [pureNormalFormDualIso, Iso.symm_inv, isoMkOfFrobenius_hom_hom_f,
+    pureNormalFormDualCarrierIso_hom_apply, pureNormalFormDualEquiv_apply]
 
 /-- Pairing `E(r, a, c) dual` with `E(r, a, c)` via `pureNormalFormDualIso` recovers the dual
-evaluation. -/
+evaluation, using `FrobeniusModuleCat.dual_carrier` to view the dual element as a linear form. -/
 theorem basis_coord_zero_pureNormalFormDualIso_hom (q : 𝕜ˣ) (r : ℕ+) (p : 𝕜ˣ)
     (hp : p ^ (r : ℕ) = q) (a : ℤ) (c : 𝕜ˣ)
     (φ : (pureNormalForm q r p hp a c).dual.carrier)

@@ -312,6 +312,11 @@ theorem finrank : Module.finrank (meromorphicGerms 𝕜 0) (Ramified 𝕜 d) = d
 instance : FiniteDimensional (meromorphicGerms 𝕜 0) (Ramified 𝕜 d) :=
   Module.Finite.of_basis (basis 𝕜 d)
 
+/-- The zeroth basis coordinate of the unit element of the ramified field is one. -/
+theorem basis_coord_zero_one : (basis 𝕜 d).coord 0 1 = 1 := by
+  have h : basis 𝕜 d 0 = 1 := by simp
+  rw [← h, Module.Basis.coord_apply, (basis 𝕜 d).repr_self, Finsupp.single_eq_same]
+
 /-- The zeroth basis coordinate of `u ^ i * u ^ j` is `1` when `i + j = 0`,
 `coordinate 0` when `i + j = d`, and `0` otherwise. -/
 theorem basis_coord_zero_mul_basis (i j : Fin d) :
@@ -320,15 +325,13 @@ theorem basis_coord_zero_mul_basis (i j : Fin d) :
       else if (i : ℕ) + (j : ℕ) = d then coordinate 0 else 0 := by
   have hj0 : ∀ k : Fin d, k ≠ 0 → (basis 𝕜 d).coord 0 (basis 𝕜 d k) = 0 := fun k hk ↦ by
     rw [Module.Basis.coord_apply, (basis 𝕜 d).repr_self, Finsupp.single_eq_of_ne hk.symm]
-  have hc1 : (basis 𝕜 d).coord 0 1 = 1 := by
-    rw [show (1 : Ramified 𝕜 d) = basis 𝕜 d 0 by simp [basis_apply],
-      Module.Basis.coord_apply, (basis 𝕜 d).repr_self, Finsupp.single_eq_same]
   rw [basis_apply, basis_apply, ← pow_add]
   by_cases h0 : (i : ℕ) + (j : ℕ) = 0
-  · simp [h0, hc1]
+  · simp only [h0, pow_zero, basis_coord_zero_one, ↓reduceIte]
   · simp only [h0, ↓reduceIte]
     by_cases hr : (i : ℕ) + (j : ℕ) = d
-    · simp [hr, parameter_pow, Algebra.algebraMap_eq_smul_one, map_smul, hc1]
+    · simp only [hr, ↓reduceIte, parameter_pow, Algebra.algebraMap_eq_smul_one, map_smul,
+        basis_coord_zero_one, smul_eq_mul, mul_one]
     · simp only [hr, ↓reduceIte]
       by_cases hlt : (i : ℕ) + (j : ℕ) < (d : ℕ)
       · rw [← basis_apply 𝕜 d ⟨_, hlt⟩]
@@ -345,31 +348,12 @@ private def dualPairing :
   map_smul' _ _ := by ext y; simp
 
 private theorem dualPairing_injective : Function.Injective (dualPairing 𝕜 d) :=
-  (injective_iff_map_eq_zero _).mpr fun x hx ↦ (basis 𝕜 d).ext_elem fun i ↦ by
-    let j := -i
-    let coeff (t : Fin d) := (basis 𝕜 d).coord 0 (basis 𝕜 d t * basis 𝕜 d j)
-    -- Multiplying by the complementary power picks out exactly the coefficient of `u ^ i`.
-    have hindex (t : Fin d) : ((t : ℕ) + (j : ℕ) = 0 ∨ (t : ℕ) + (j : ℕ) = d) ↔ t = i := by
-      by_cases hi : i = 0
-      · simp only [j, hi, neg_zero, Fin.val_zero, add_zero, Fin.ext_iff]
-        omega
-      · simp only [j, Fin.val_neg, hi, ite_false, Fin.ext_iff]
-        omega
-    have hcoeff (t : Fin d) : coeff t ≠ 0 ↔ t = i := by
-      dsimp only [coeff]
-      rw [← hindex, basis_coord_zero_mul_basis]
-      split_ifs <;> simp_all [coordinate_ne_zero]
-    have hsum : ∑ t : Fin d, (basis 𝕜 d).repr x t * coeff t = 0 := by
-      have h := LinearMap.congr_fun hx (basis 𝕜 d j)
-      -- Evaluating the pairing at the complementary basis vector uses its defining product.
-      change (basis 𝕜 d).coord 0 (x * basis 𝕜 d j) = 0 at h
-      conv at h => lhs; arg 2; rw [← (basis 𝕜 d).sum_repr x]
-      simpa only [Finset.sum_mul, smul_mul_assoc, map_sum, map_smul, smul_eq_mul, coeff] using h
-    rw [Finset.sum_eq_single i (fun t _ ht ↦ by
-      have hc : coeff t = 0 := not_ne_iff.mp (mt (hcoeff t).mp ht)
-      rw [hc, mul_zero]) (by simp)] at hsum
-    simpa only [map_zero, Finsupp.zero_apply] using
-      (mul_eq_zero.mp hsum).resolve_right ((hcoeff i).mpr rfl)
+  (injective_iff_map_eq_zero _).mpr fun x hx ↦ by
+    by_contra hx0
+    -- Pairing a nonzero element with its inverse gives the zeroth coordinate of one.
+    simpa only [dualPairing, LinearMap.coe_mk, AddHom.coe_mk, LinearMap.comp_apply,
+      LinearMap.mulLeft_apply, mul_inv_cancel₀ hx0, basis_coord_zero_one, LinearMap.zero_apply,
+      one_ne_zero] using LinearMap.congr_fun hx x⁻¹
 
 /-- The ramified field is self-dual via the pairing that takes the zeroth basis coordinate
 of a product. -/
