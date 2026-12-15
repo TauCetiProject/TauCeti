@@ -145,14 +145,14 @@ public theorem sum_det_updateRow_eq_sum_det_updateCol [CommRing R]
 
 /-- Expanding a finite sum in one determinant row. -/
 public theorem det_updateRow_finset_sum [CommRing R] [Fintype ι] [DecidableEq ι]
-    [DecidableEq α]
     (M : Matrix ι ι R) (i : ι) (S : Finset α) (u : α → ι → R) :
     (M.updateRow i fun j ↦ ∑ a ∈ S, u a j).det =
       ∑ a ∈ S, (M.updateRow i (u a)).det := by
+  classical
   induction S using Finset.induction_on with
   | empty =>
       have hzero : (fun j : ι ↦ ∑ a ∈ (∅ : Finset α), u a j) = 0 := by
-        funext j
+        funext _j
         simp
       rw [hzero, sum_empty]
       exact Matrix.det_eq_zero_of_row_eq_zero i (by simp)
@@ -165,10 +165,11 @@ public theorem det_updateRow_finset_sum [CommRing R] [Fintype ι] [DecidableEq �
 
 /-- Multilinearity in one row, with scalar coefficients pulled outside each determinant. -/
 public theorem det_updateRow_fintype_sum_smul [CommRing R] [Fintype ι] [DecidableEq ι]
-    [Fintype α] [DecidableEq α] (M : Matrix ι ι R) (i : ι)
+    [Fintype α] (M : Matrix ι ι R) (i : ι)
     (c : α → R) (u : α → ι → R) :
     (M.updateRow i fun j ↦ ∑ a, c a * u a j).det =
       ∑ a, c a * (M.updateRow i (u a)).det := by
+  classical
   have hrow : (fun j ↦ ∑ a, c a * u a j) =
       fun j ↦ ∑ a ∈ univ, (c a • u a) j := by
     funext j
@@ -259,20 +260,20 @@ abbrev ExteriorIndex (s r : ℕ) := {I : Finset (Fin s) // I.card = r}
 
 theorem ExteriorIndex.eq_empty (I : ExteriorIndex s 0) : I = ExteriorIndex.empty s := by
   apply Subtype.ext
-  exact card_eq_zero.mp I.2
+  exact card_eq_zero.mp I.property
 
 theorem ExteriorIndex.eq_full (I : ExteriorIndex s s) : I = ExteriorIndex.full s := by
   apply Subtype.ext
-  exact eq_univ_of_card I.1 (by simpa using I.2)
+  exact eq_univ_of_card I.val (by simpa using I.property)
 
 /-- In ambient rank zero, the only possible exterior rank is zero. -/
 public theorem exteriorRank_eq_zero_of_ambient_zero (I : ExteriorIndex 0 r) : r = 0 := by
-  rw [← I.2]
+  rw [← I.property]
   exact Finset.card_eq_zero.mpr (Finset.eq_empty_of_forall_notMem fun i _ ↦ Fin.elim0 i)
 
 /-- Sum of the jet indices in an exterior coordinate, coerced to an integer. -/
 @[expose] public def exteriorIndexSum (I : ExteriorIndex s r) : ℤ :=
-  ∑ i ∈ I.1, (i.1 : ℤ)
+  ∑ i ∈ I.val, (i.val : ℤ)
 
 /-- The weight `r k + 2 ∑ i∈I, i` of the covariant-jet exterior coordinate `I`. -/
 @[expose] public def exteriorCoordinateWeight (k : ℤ) (I : ExteriorIndex s r) : ℤ :=
@@ -285,7 +286,7 @@ theorem exteriorCoordinateWeight_empty (k : ℤ) :
 
 /-- Increasing enumeration of an exterior coordinate. -/
 @[expose] public def ExteriorIndex.orderEmb (I : ExteriorIndex s r) : Fin r ↪o Fin s :=
-  I.1.orderEmbOfFin I.2
+  I.val.orderEmbOfFin I.property
 
 @[simp]
 theorem ExteriorIndex.orderEmb_full :
@@ -296,12 +297,12 @@ theorem ExteriorIndex.orderEmb_full :
 /-- Every value of the increasing enumeration belongs to its exterior index. -/
 @[simp]
 public theorem ExteriorIndex.orderEmb_mem (I : ExteriorIndex s r) (p : Fin r) :
-    I.orderEmb p ∈ I.1 := by
+    I.orderEmb p ∈ I.val := by
   unfold ExteriorIndex.orderEmb
-  exact Finset.orderEmbOfFin_mem I.1 I.2 p
+  exact Finset.orderEmbOfFin_mem I.val I.property p
 
 private theorem ExteriorIndex.exists_orderEmb_eq (I : ExteriorIndex s r)
-    (j : Fin s) (hj : j ∈ I.1) : ∃ p, I.orderEmb p = j := by
+    (j : Fin s) (hj : j ∈ I.val) : ∃ p, I.orderEmb p = j := by
   have hjrange : j ∈ Set.range I.orderEmb := by
     rw [ExteriorIndex.orderEmb, Finset.range_orderEmbOfFin]
     exact hj
@@ -309,12 +310,12 @@ private theorem ExteriorIndex.exists_orderEmb_eq (I : ExteriorIndex s r)
 
 private noncomputable def exteriorIncidenceEquiv (s r : ℕ) :
     (Σ _I : ExteriorIndex s r, Fin r) ≃
-      (Σ j : Fin s, {I : ExteriorIndex s r // j ∈ I.1}) :=
+      (Σ j : Fin s, {I : ExteriorIndex s r // j ∈ I.val}) :=
   Equiv.ofBijective
     (fun x ↦ ⟨x.1.orderEmb x.2, ⟨x.1, x.1.orderEmb_mem x.2⟩⟩)
     ⟨by
       rintro ⟨I, p⟩ ⟨J, q⟩ h
-      have hIJ : I = J := congrArg (fun z ↦ z.2.1) h
+      have _hIJ : I = J := congrArg (fun z ↦ z.2.val) h
       subst J
       have hpq : I.orderEmb p = I.orderEmb q := congrArg Sigma.fst h
       have : p = q := I.orderEmb.injective hpq
@@ -326,17 +327,17 @@ private noncomputable def exteriorIncidenceEquiv (s r : ℕ) :
       exact ⟨⟨I, p⟩, rfl⟩⟩
 
 private def exteriorContainingEquiv (j : Fin s) :
-    {I : ExteriorIndex s r // j ∈ I.1} ≃
+    {I : ExteriorIndex s r // j ∈ I.val} ≃
       ↥((Finset.univ.powersetCard r).filter ({j} ⊆ ·)) where
-  toFun I := ⟨I.1.1, by simp [I.1.2, I.2]⟩
+  toFun I := ⟨I.val.val, by simp [I.val.property, I.property]⟩
   invFun I :=
-    ⟨⟨I.1, (Finset.mem_powersetCard.mp (Finset.mem_filter.mp I.2).1).2⟩,
-      by simpa using (Finset.mem_filter.mp I.2).2⟩
+    ⟨⟨I.val, (Finset.mem_powersetCard.mp (Finset.mem_filter.mp I.property).1).2⟩,
+      by simpa using (Finset.mem_filter.mp I.property).2⟩
   left_inv _ := by apply Subtype.ext; apply Subtype.ext; rfl
   right_inv _ := by apply Subtype.ext; rfl
 
 private theorem card_exteriorContaining (j : Fin s) (hr : 0 < r) :
-    Fintype.card {I : ExteriorIndex s r // j ∈ I.1} =
+    Fintype.card {I : ExteriorIndex s r // j ∈ I.val} =
       Nat.choose (s - 1) (r - 1) := by
   rw [Fintype.card_congr (exteriorContainingEquiv j), Fintype.card_coe]
   simpa using Finset.card_filter_powersetCard_subset ({j} : Finset (Fin s))
@@ -349,7 +350,7 @@ private theorem card_exteriorContaining (j : Fin s) (hr : 0 < r) :
 
 @[simp]
 theorem exteriorIndexOfEmbedding_val (p : Fin r ↪ Fin s) :
-    (exteriorIndexOfEmbedding p).1 = univ.map p := by
+    (exteriorIndexOfEmbedding p).val = univ.map p := by
   simp [exteriorIndexOfEmbedding]
 
 /-- Every ordered embedding is the canonical increasing enumeration of its range followed by a
@@ -360,10 +361,10 @@ public theorem existsUnique_exteriorEmbeddingPerm (p : Fin r ↪ Fin s) :
       p = (exteriorIndexOfEmbedding p).orderEmb ∘ σ := by
   let I := exteriorIndexOfEmbedding p
   let σfun : Fin r → Fin r := fun i ↦
-    (I.1.orderIsoOfFin I.2).symm ⟨p i, by
+    (I.val.orderIsoOfFin I.property).symm ⟨p i, by
       simp [I, exteriorIndexOfEmbedding]⟩
   have hσfun (i : Fin r) : I.orderEmb (σfun i) = p i := by
-    change ↑(I.1.orderIsoOfFin I.2 ((I.1.orderIsoOfFin I.2).symm ⟨p i, _⟩)) = p i
+    change ↑(I.val.orderIsoOfFin I.property ((I.val.orderIsoOfFin I.property).symm ⟨p i, _⟩)) = p i
     rw [OrderIso.apply_symm_apply]
   have hσinj : Function.Injective σfun := by
     intro i j hij
@@ -521,7 +522,7 @@ public theorem det_mul_rectangular_exterior [CommRing R]
   fun I J ↦ exteriorMinor M I J
 
 private theorem exteriorMinor_transvection_of_not_mem [CommRing R]
-    (i j : Fin s) (c : R) (I J : ExteriorIndex s r) (hi : i ∉ I.1) :
+    (i j : Fin s) (c : R) (I J : ExteriorIndex s r) (hi : i ∉ I.val) :
     exteriorMinor (Matrix.transvection i j c) I J = exteriorMinor 1 I J := by
   unfold exteriorMinor
   congr 1
@@ -535,7 +536,7 @@ private theorem exteriorMinor_transvection_of_not_mem [CommRing R]
 
 private theorem exteriorMinor_transvection_of_mem_mem [CommRing R]
     (i j : Fin s) (hij : i ≠ j) (c : R) (I J : ExteriorIndex s r)
-    (hiI : i ∈ I.1) (hiJ : i ∈ J.1) :
+    (hiI : i ∈ I.val) (hiJ : i ∈ J.val) :
     exteriorMinor (Matrix.transvection i j c) I J = exteriorMinor 1 I J := by
   obtain ⟨p, hp⟩ := I.exists_orderEmb_eq i hiI
   obtain ⟨q, hq⟩ := J.exists_orderEmb_eq i hiJ
@@ -588,11 +589,11 @@ public theorem exteriorMatrix_one [CommRing R] :
     unfold exteriorMatrix exteriorMinor
     rw [Matrix.submatrix_one I.orderEmb I.orderEmb.injective, Matrix.det_one]
     exact (Matrix.one_apply_eq I).symm
-  · have hnsub : ¬I.1 ⊆ J.1 := by
+  · have hnsub : ¬I.val ⊆ J.val := by
       intro hsub
       apply hIJ
       apply Subtype.ext
-      exact eq_of_subset_of_card_le hsub (by rw [I.2, J.2])
+      exact eq_of_subset_of_card_le hsub (by rw [I.property, J.property])
     obtain ⟨x, hxI, hxJ⟩ := not_subset.mp hnsub
     have hxrange : x ∈ Set.range I.orderEmb := by
       rw [ExteriorIndex.orderEmb, Finset.range_orderEmbOfFin]
@@ -615,7 +616,7 @@ public theorem det_exteriorMatrix_transvection [CommRing R]
     (i j : Fin s) (hij : i ≠ j) (c : R) :
     (exteriorMatrix r (Matrix.transvection i j c)).det = 1 := by
   classical
-  let p : ExteriorIndex s r → Prop := fun I ↦ i ∈ I.1
+  let p : ExteriorIndex s r → Prop := fun I ↦ i ∈ I.val
   have htri : ∀ I, ¬p I → ∀ J, p J →
       exteriorMatrix r (Matrix.transvection i j c) I J = 0 := by
     intro I hi J hj
@@ -630,9 +631,9 @@ public theorem det_exteriorMatrix_transvection [CommRing R]
   have hpos : Matrix.toBlock (exteriorMatrix r (Matrix.transvection i j c)) p p = 1 := by
     ext I J
     rw [Matrix.toBlock_apply]
-    change exteriorMinor (Matrix.transvection i j c) I.1 J.1 = _
-    rw [exteriorMinor_transvection_of_mem_mem i j hij c I.1 J.1 I.2 J.2]
-    change exteriorMatrix r (1 : Matrix (Fin s) (Fin s) R) I.1 J.1 = _
+    change exteriorMinor (Matrix.transvection i j c) I.val J.val = _
+    rw [exteriorMinor_transvection_of_mem_mem i j hij c I.val J.val I.property J.property]
+    change exteriorMatrix r (1 : Matrix (Fin s) (Fin s) R) I.val J.val = _
     rw [exteriorMatrix_one]
     simp only [Matrix.one_apply]
     exact if_congr (Subtype.ext_iff.symm) rfl rfl
@@ -640,9 +641,9 @@ public theorem det_exteriorMatrix_transvection [CommRing R]
       (¬p ·) (¬p ·) = 1 := by
     ext I J
     rw [Matrix.toBlock_apply]
-    change exteriorMinor (Matrix.transvection i j c) I.1 J.1 = _
-    rw [exteriorMinor_transvection_of_not_mem i j c I.1 J.1 I.2]
-    change exteriorMatrix r (1 : Matrix (Fin s) (Fin s) R) I.1 J.1 = _
+    change exteriorMinor (Matrix.transvection i j c) I.val J.val = _
+    rw [exteriorMinor_transvection_of_not_mem i j c I.val J.val I.property]
+    change exteriorMatrix r (1 : Matrix (Fin s) (Fin s) R) I.val J.val = _
     rw [exteriorMatrix_one]
     simp only [Matrix.one_apply]
     exact if_congr (Subtype.ext_iff.symm) rfl rfl
@@ -659,11 +660,11 @@ public theorem exteriorMatrix_diagonal [CommRing R] (d : Fin s → R) :
     rw [Matrix.submatrix_diagonal d I.orderEmb I.orderEmb.injective, Matrix.det_diagonal]
     exact (Matrix.diagonal_apply_eq
       (fun K : ExteriorIndex s r ↦ ∏ i, d (K.orderEmb i)) I).symm
-  · have hnsub : ¬I.1 ⊆ J.1 := by
+  · have hnsub : ¬I.val ⊆ J.val := by
       intro hsub
       apply hIJ
       apply Subtype.ext
-      exact eq_of_subset_of_card_le hsub (by rw [I.2, J.2])
+      exact eq_of_subset_of_card_le hsub (by rw [I.property, J.property])
     obtain ⟨x, hxI, hxJ⟩ := not_subset.mp hnsub
     have hxrange : x ∈ Set.range I.orderEmb := by
       rw [ExteriorIndex.orderEmb, Finset.range_orderEmbOfFin]
@@ -688,11 +689,11 @@ private theorem prod_exteriorDiagonalEntries [CommMonoid R]
   calc
     _ = ∏ x : Σ _I : ExteriorIndex s r, Fin r, d (x.1.orderEmb x.2) := by
       rw [Fintype.prod_sigma]
-    _ = ∏ x : Σ j : Fin s, {I : ExteriorIndex s r // j ∈ I.1}, d x.1 := by
+    _ = ∏ x : Σ j : Fin s, {I : ExteriorIndex s r // j ∈ I.val}, d x.1 := by
       apply Fintype.prod_equiv (exteriorIncidenceEquiv s r)
       intro x
       rfl
-    _ = ∏ j : Fin s, ∏ _I : {I : ExteriorIndex s r // j ∈ I.1}, d j := by
+    _ = ∏ j : Fin s, ∏ _I : {I : ExteriorIndex s r // j ∈ I.val}, d j := by
       rw [Fintype.prod_sigma]
     _ = ∏ j : Fin s, d j ^ Nat.choose (s - 1) (r - 1) := by
       congr 1
@@ -843,26 +844,26 @@ public theorem exteriorMatrix_top [CommRing R] (M : Matrix (Fin s) (Fin s) R)
   insert l (erase I j)
 
 theorem card_exteriorReplacement (I : ExteriorIndex s r) (j l : Fin s)
-    (hj : j ∈ I.1) (hl : l ∉ erase I.1 j) :
-    (exteriorReplacement I.1 j l).card = r := by
-  have hr : 0 < r := by
-    rw [← I.2]
+    (hj : j ∈ I.val) (hl : l ∉ erase I.val j) :
+    (exteriorReplacement I.val j l).card = r := by
+  have _hr : 0 < r := by
+    rw [← I.property]
     exact card_pos.mpr ⟨j, hj⟩
-  rw [exteriorReplacement, card_insert_of_notMem hl, card_erase_of_mem hj, I.2]
+  rw [exteriorReplacement, card_insert_of_notMem hl, card_erase_of_mem hj, I.property]
   omega
 
 /-- The canonical exterior coordinate obtained by a non-repeated replacement. -/
 @[expose] public def exteriorReplacementIndex (I : ExteriorIndex s r) (j l : Fin s)
-    (hj : j ∈ I.1) (hl : l ∉ erase I.1 j) : ExteriorIndex s r :=
-  ⟨exteriorReplacement I.1 j l, card_exteriorReplacement I j l hj hl⟩
+    (hj : j ∈ I.val) (hl : l ∉ erase I.val j) : ExteriorIndex s r :=
+  ⟨exteriorReplacement I.val j l, card_exteriorReplacement I j l hj hl⟩
 
 /-- Replacing a selected index changes its integer index sum by exactly `l - j`. -/
 public theorem sum_exteriorReplacement (I : Finset (Fin s)) (j l : Fin s)
     (hj : j ∈ I) (hl : l ∉ erase I j) :
-    (∑ i ∈ exteriorReplacement I j l, (i.1 : ℤ)) =
-      (∑ i ∈ I, (i.1 : ℤ)) - j.1 + l.1 := by
+    (∑ i ∈ exteriorReplacement I j l, (i.val : ℤ)) =
+      (∑ i ∈ I, (i.val : ℤ)) - j.val + l.val := by
   rw [exteriorReplacement, sum_insert hl,
-    ← I.sum_erase_add (fun i : Fin s ↦ (i.1 : ℤ)) hj]
+    ← I.sum_erase_add (fun i : Fin s ↦ (i.val : ℤ)) hj]
   ring
 
 /-- Position of `j` in the increasing enumeration of `I`. -/
@@ -871,8 +872,8 @@ public theorem sum_exteriorReplacement (I : Finset (Fin s)) (j l : Fin s)
 
 /-- The position statistic recovers the index in the canonical increasing enumeration. -/
 public theorem exteriorPosition_orderEmb (I : ExteriorIndex s r) (p : Fin r) :
-    exteriorPosition I.1 (I.orderEmb p) = p.1 := by
-  have hfilter : I.1.filter (fun i ↦ i < I.orderEmb p) =
+    exteriorPosition I.val (I.orderEmb p) = p.val := by
+  have hfilter : I.val.filter (fun i ↦ i < I.orderEmb p) =
       (Finset.Iio p).image I.orderEmb := by
     ext x
     simp only [mem_filter, mem_image, Finset.mem_Iio]
@@ -884,26 +885,26 @@ public theorem exteriorPosition_orderEmb (I : ExteriorIndex s r) (p : Fin r) :
       obtain ⟨q, rfl⟩ := hxrange
       exact ⟨q, I.orderEmb.lt_iff_lt.mp hx.2, rfl⟩
     · rintro ⟨q, hqp, rfl⟩
-      exact ⟨Finset.orderEmbOfFin_mem I.1 I.2 q, I.orderEmb.lt_iff_lt.mpr hqp⟩
+      exact ⟨Finset.orderEmbOfFin_mem I.val I.property q, I.orderEmb.lt_iff_lt.mpr hqp⟩
   rw [exteriorPosition, hfilter, Finset.card_image_of_injective _ I.orderEmb.injective,
     Fin.card_Iio]
 
 /-- Position at which a non-repeated index is inserted into the erased coordinate. -/
 @[expose] public def exteriorInsertionPosition (I : ExteriorIndex s r) (j l : Fin s)
-    (hj : j ∈ I.1) : Fin r := by
-  refine ⟨exteriorPosition (erase I.1 j) l, ?_⟩
-  have hle : exteriorPosition (erase I.1 j) l ≤ (erase I.1 j).card :=
+    (hj : j ∈ I.val) : Fin r := by
+  refine ⟨exteriorPosition (erase I.val j) l, ?_⟩
+  have hle : exteriorPosition (erase I.val j) l ≤ (erase I.val j).card :=
     card_filter_le _ _
-  rw [card_erase_of_mem hj, I.2] at hle
-  have hr : 0 < r := by
-    rw [← I.2]
+  rw [card_erase_of_mem hj, I.property] at hle
+  have _hr : 0 < r := by
+    rw [← I.property]
     exact card_pos.mpr ⟨j, hj⟩
   omega
 
 theorem exteriorPosition_replacement_inserted (I : ExteriorIndex s r) (j l : Fin s)
-    (hj : j ∈ I.1) (hl : l ∉ erase I.1 j) :
-    exteriorPosition (exteriorReplacementIndex I j l hj hl).1 l =
-      exteriorPosition (erase I.1 j) l := by
+    (hj : j ∈ I.val) (hl : l ∉ erase I.val j) :
+    exteriorPosition (exteriorReplacementIndex I j l hj hl).val l =
+      exteriorPosition (erase I.val j) l := by
   unfold exteriorPosition exteriorReplacementIndex exteriorReplacement
   congr 1
   ext x
@@ -917,11 +918,11 @@ theorem exteriorPosition_replacement_inserted (I : ExteriorIndex s r) (j l : Fin
 
 /-- The inserted index occurs at its position statistic in the sorted replacement coordinate. -/
 public theorem exteriorReplacementIndex_orderEmb_insertionPosition
-    (I : ExteriorIndex s r) (j l : Fin s) (hj : j ∈ I.1) (hl : l ∉ erase I.1 j) :
+    (I : ExteriorIndex s r) (j l : Fin s) (hj : j ∈ I.val) (hl : l ∉ erase I.val j) :
     (exteriorReplacementIndex I j l hj hl).orderEmb
       (exteriorInsertionPosition I j l hj) = l := by
   let J := exteriorReplacementIndex I j l hj hl
-  have hlJ : l ∈ J.1 := by
+  have hlJ : l ∈ J.val := by
     simp [J, exteriorReplacementIndex, exteriorReplacement]
   have hlrange : l ∈ Set.range J.orderEmb := by
     rw [ExteriorIndex.orderEmb, Finset.range_orderEmbOfFin]
@@ -938,26 +939,26 @@ public theorem exteriorReplacementIndex_orderEmb_insertionPosition
 /-- Deleting the old and new distinguished positions leaves the same increasing tuple. -/
 public theorem exteriorReplacementIndex_removeNth_orderEmb
     (I : ExteriorIndex s (n + 1)) (p : Fin (n + 1)) (l : Fin s)
-    (hl : l ∉ erase I.1 (I.orderEmb p)) :
+    (hl : l ∉ erase I.val (I.orderEmb p)) :
     Fin.removeNth (exteriorInsertionPosition I (I.orderEmb p) l
         (I.orderEmb_mem p))
         (exteriorReplacementIndex I (I.orderEmb p) l
           (I.orderEmb_mem p) hl).orderEmb =
       Fin.removeNth p I.orderEmb := by
   let j := I.orderEmb p
-  have hj : j ∈ I.1 := I.orderEmb_mem p
+  have hj : j ∈ I.val := I.orderEmb_mem p
   let J := exteriorReplacementIndex I j l hj hl
   let q := exteriorInsertionPosition I j l hj
-  have hcard : (erase I.1 j).card = n := by
-    rw [card_erase_of_mem hj, I.2]
+  have hcard : (erase I.val j).card = n := by
+    rw [card_erase_of_mem hj, I.property]
     simp
-  have hp : Fin.removeNth p I.orderEmb = (erase I.1 j).orderEmbOfFin hcard := by
+  have hp : Fin.removeNth p I.orderEmb = (erase I.val j).orderEmbOfFin hcard := by
     apply Finset.orderEmbOfFin_unique hcard
     · intro x
       simp only [Fin.removeNth_apply, mem_erase]
       exact ⟨fun h ↦ p.succAbove_ne x (I.orderEmb.injective h), I.orderEmb_mem _⟩
     · exact I.orderEmb.strictMono.comp (Fin.strictMono_succAbove p)
-  have herase : erase J.1 l = erase I.1 j := by
+  have herase : erase J.val l = erase I.val j := by
     ext x
     simp only [mem_erase, J, exteriorReplacementIndex, exteriorReplacement, mem_insert]
     constructor
@@ -972,7 +973,7 @@ public theorem exteriorReplacementIndex_removeNth_orderEmb
       exact mem_erase.mpr ⟨by simpa [j] using hx.1, hx.2⟩
   have hql : J.orderEmb q = l :=
     exteriorReplacementIndex_orderEmb_insertionPosition I j l hj hl
-  have hq : Fin.removeNth q J.orderEmb = (erase I.1 j).orderEmbOfFin hcard := by
+  have hq : Fin.removeNth q J.orderEmb = (erase I.val j).orderEmbOfFin hcard := by
     apply Finset.orderEmbOfFin_unique hcard
     · intro x
       rw [← herase]
@@ -1035,14 +1036,14 @@ public theorem exteriorReplacement_reverse (I : Finset (Fin s)) (j l : Fin s)
 
 /-- Forward and reverse non-repeated replacements carry the same alternating sign. -/
 public theorem exteriorReplacementSign_reverse (I : ExteriorIndex s r) (j l : Fin s)
-    (hj : j ∈ I.1) (hl : l ∉ erase I.1 j) :
+    (hj : j ∈ I.val) (hl : l ∉ erase I.val j) :
     exteriorReplacementSign
-        (exteriorReplacementIndex I j l hj hl).1 l j =
-      exteriorReplacementSign I.1 j l := by
+        (exteriorReplacementIndex I j l hj hl).val l j =
+      exteriorReplacementSign I.val j l := by
   unfold exteriorReplacementSign
   rw [exteriorPosition_replacement_inserted I j l hj hl]
-  rw [show erase (exteriorReplacementIndex I j l hj hl).1 l = erase I.1 j by
-    exact erase_exteriorReplacement_inserted I.1 j l hl]
+  rw [show erase (exteriorReplacementIndex I j l hj hl).val l = erase I.val j by
+    exact erase_exteriorReplacement_inserted I.val j l hl]
   rw [exteriorPosition_erase_self]
   exact congrArg (fun n : ℕ => (-1 : ℤ) ^ n) (add_comm _ _)
 
@@ -1057,7 +1058,7 @@ public theorem exteriorReplacementSign_reverse (I : ExteriorIndex s r) (j l : Fi
 public theorem exteriorReplacementPerm_sign (I : ExteriorIndex s (n + 1))
     (p : Fin (n + 1)) (l : Fin s) :
     ((Equiv.Perm.sign (exteriorReplacementPerm I p l) : ℤˣ) : ℤ) =
-      exteriorReplacementSign I.1 (I.orderEmb p) l := by
+      exteriorReplacementSign I.val (I.orderEmb p) l := by
   simp [exteriorReplacementPerm, exteriorReplacementSign, Equiv.Perm.sign_mul,
     exteriorPosition_orderEmb, exteriorInsertionPosition, pow_add, mul_comm]
 
@@ -1065,14 +1066,14 @@ public theorem exteriorReplacementPerm_sign (I : ExteriorIndex s (n + 1))
 public theorem exteriorReplacementPerm_sign_cast [CommRing R]
     (I : ExteriorIndex s (n + 1)) (p : Fin (n + 1)) (l : Fin s) :
     (Equiv.Perm.sign (exteriorReplacementPerm I p l) : R) =
-      (exteriorReplacementSign I.1 (I.orderEmb p) l : R) := by
+      (exteriorReplacementSign I.val (I.orderEmb p) l : R) := by
   simpa using congrArg (fun z : ℤ ↦ (z : R)) (exteriorReplacementPerm_sign I p l)
 
 /-- The unsorted one-row replacement is the sorted replacement tuple composed with its canonical
 permutation. -/
 public theorem update_orderEmb_eq_replacement_comp_perm
     (I : ExteriorIndex s (n + 1)) (p : Fin (n + 1)) (l : Fin s)
-    (hl : l ∉ erase I.1 (I.orderEmb p)) :
+    (hl : l ∉ erase I.val (I.orderEmb p)) :
     Function.update I.orderEmb p l =
       (exteriorReplacementIndex I (I.orderEmb p) l (I.orderEmb_mem p) hl).orderEmb ∘
         exteriorReplacementPerm I p l := by
@@ -1096,9 +1097,9 @@ public theorem update_orderEmb_eq_replacement_comp_perm
 sign. -/
 public theorem solutionMinor_updateRow_eq_replacementSign [CommRing R]
     (v : Fin s → Fin (n + 1) → R) (I : ExteriorIndex s (n + 1))
-    (p : Fin (n + 1)) (l : Fin s) (hl : l ∉ erase I.1 (I.orderEmb p)) :
+    (p : Fin (n + 1)) (l : Fin s) (hl : l ∉ erase I.val (I.orderEmb p)) :
     ((of fun i q ↦ v (I.orderEmb i) q).updateRow p (fun q ↦ v l q)).det =
-      (exteriorReplacementSign I.1 (I.orderEmb p) l : R) *
+      (exteriorReplacementSign I.val (I.orderEmb p) l : R) *
         (of fun i q ↦ v
           ((exteriorReplacementIndex I (I.orderEmb p) l
             (I.orderEmb_mem p) hl).orderEmb i) q).det := by
@@ -1122,35 +1123,35 @@ public theorem solutionMinor_updateRow_eq_replacementSign [CommRing R]
 /-- One summand of the induced exterior-power coefficient matrix. -/
 @[expose] public def exteriorReplacementTerm [CommRing R] (A : Matrix (Fin s) (Fin s) R)
     (I J : ExteriorIndex s r) (j l : Fin s) : R :=
-  if j ∈ I.1 ∧ l ∉ erase I.1 j ∧ exteriorReplacement I.1 j l = J.1 then
-    (exteriorReplacementSign I.1 j l : R) * A j l
+  if j ∈ I.val ∧ l ∉ erase I.val j ∧ exteriorReplacement I.val j l = J.val then
+    (exteriorReplacementSign I.val j l : R) * A j l
   else 0
 
 theorem exteriorReplacement_relation_symm (I J : ExteriorIndex s r) (j l : Fin s) :
-    (j ∈ I.1 ∧ l ∉ erase I.1 j ∧ exteriorReplacement I.1 j l = J.1) ↔
-      (l ∈ J.1 ∧ j ∉ erase J.1 l ∧ exteriorReplacement J.1 l j = I.1) := by
+    (j ∈ I.val ∧ l ∉ erase I.val j ∧ exteriorReplacement I.val j l = J.val) ↔
+      (l ∈ J.val ∧ j ∉ erase J.val l ∧ exteriorReplacement J.val l j = I.val) := by
   constructor
   · rintro ⟨hj, hl, hJ⟩
-    have hlmem : l ∈ J.1 := by
+    have hlmem : l ∈ J.val := by
       rw [← hJ]
       simp [exteriorReplacement]
-    have herase : erase J.1 l = erase I.1 j := by
+    have herase : erase J.val l = erase I.val j := by
       rw [← hJ]
-      exact erase_exteriorReplacement_inserted I.1 j l hl
+      exact erase_exteriorReplacement_inserted I.val j l hl
     refine ⟨hlmem, ?_, ?_⟩
-    rw [herase]
-    exact Finset.notMem_erase j I.1
-    rw [← hJ]
-    exact exteriorReplacement_reverse I.1 j l hj hl
+    · rw [herase]
+      exact Finset.notMem_erase j I.val
+    · rw [← hJ]
+      exact exteriorReplacement_reverse I.val j l hj hl
   · rintro ⟨hl, hj, hI⟩
-    have hlmem : j ∈ exteriorReplacement J.1 l j := by
+    have hlmem : j ∈ exteriorReplacement J.val l j := by
       simp [exteriorReplacement]
-    have herase := erase_exteriorReplacement_inserted J.1 l j hj
+    have herase := erase_exteriorReplacement_inserted J.val l j hj
     refine ⟨hI ▸ hlmem, ?_, ?_⟩
     · rw [← hI, herase]
-      exact Finset.notMem_erase l J.1
+      exact Finset.notMem_erase l J.val
     · rw [← hI]
-      exact exteriorReplacement_reverse J.1 l j hl hj
+      exact exteriorReplacement_reverse J.val l j hl hj
 
 /-- Transposition commutes with the infinitesimal exterior replacement coefficient. -/
 theorem exteriorReplacementTerm_transpose [CommRing R]
@@ -1158,16 +1159,16 @@ theorem exteriorReplacementTerm_transpose [CommRing R]
     exteriorReplacementTerm A.transpose I J j l =
       exteriorReplacementTerm A J I l j := by
   unfold exteriorReplacementTerm
-  by_cases h : j ∈ I.1 ∧ l ∉ erase I.1 j ∧ exteriorReplacement I.1 j l = J.1
+  by_cases h : j ∈ I.val ∧ l ∉ erase I.val j ∧ exteriorReplacement I.val j l = J.val
   · have h' := (exteriorReplacement_relation_symm I J j l).mp h
     rw [ite_eq_left h, ite_eq_left h']
     obtain ⟨hj, hl, hJ⟩ := h
     have hsign := exteriorReplacementSign_reverse I j l hj hl
-    change exteriorReplacementSign (exteriorReplacement I.1 j l) l j =
-      exteriorReplacementSign I.1 j l at hsign
+    change exteriorReplacementSign (exteriorReplacement I.val j l) l j =
+      exteriorReplacementSign I.val j l at hsign
     rw [hJ] at hsign
     simp only [Matrix.transpose_apply, hsign]
-  · have h' : ¬(l ∈ J.1 ∧ j ∉ erase J.1 l ∧ exteriorReplacement J.1 l j = I.1) :=
+  · have h' : ¬(l ∈ J.val ∧ j ∉ erase J.val l ∧ exteriorReplacement J.val l j = I.val) :=
       fun h' => h ((exteriorReplacement_relation_symm I J j l).mpr h')
     rw [ite_eq_right h, ite_eq_right h']
 

@@ -122,17 +122,17 @@ public theorem derivation_solutionMinorFunction_rows_expanded [CommRing R]
 /-- A replacement by an index already present in another row has zero determinant. -/
 public theorem solutionMinor_updateRow_repeated [CommRing R]
     (v : Fin s → Fin r → X → R) (I : ExteriorIndex s r) (p : Fin r) (l : Fin s)
-    (hl : l ∈ erase I.1 (I.orderEmb p)) :
+    (hl : l ∈ erase I.val (I.orderEmb p)) :
     ((of fun i q ↦ v (I.orderEmb i) q).updateRow p (fun q ↦ v l q)).det = 0 := by
-  have hlI : l ∈ I.1 := mem_of_mem_erase hl
+  have hlI : l ∈ I.val := mem_of_mem_erase hl
   have hlrange : l ∈ Set.range I.orderEmb := by
     rw [ExteriorIndex.orderEmb, Finset.range_orderEmbOfFin]
     exact hlI
   obtain ⟨p', hp'⟩ := hlrange
   have hne : p' ≠ p := by
-    intro h
+    intro _h
     subst p'
-    exact (Finset.notMem_erase (I.orderEmb p) I.1) (hp' ▸ hl)
+    exact (Finset.notMem_erase (I.orderEmb p) I.val) (hp' ▸ hl)
   apply Matrix.det_zero_of_row_eq hne
   funext q
   simp [Matrix.updateRow_ne hne, hp']
@@ -148,9 +148,9 @@ public theorem derivation_solutionMinorFunction_replacements [CommRing R]
     (I : ExteriorIndex s (n + 1)) :
     D (solutionMinorFunction v I) =
       ∑ p : Fin (n + 1), ∑ l : Fin s,
-        if hl : l ∈ erase I.1 (I.orderEmb p) then 0 else
+        if hl : l ∈ erase I.val (I.orderEmb p) then 0 else
           A (I.orderEmb p) l *
-            (exteriorReplacementSign I.1 (I.orderEmb p) l : X → R) *
+            (exteriorReplacementSign I.val (I.orderEmb p) l : X → R) *
               solutionMinorFunction v
                 (exteriorReplacementIndex I (I.orderEmb p) l (I.orderEmb_mem p) hl) := by
   rw [derivation_solutionMinorFunction_rows_expanded D A v hv I]
@@ -158,7 +158,7 @@ public theorem derivation_solutionMinorFunction_replacements [CommRing R]
   intro p _
   apply sum_congr rfl
   intro l _
-  by_cases hl : l ∈ erase I.1 (I.orderEmb p)
+  by_cases hl : l ∈ erase I.val (I.orderEmb p)
   · rw [dite_eq_left hl, solutionMinor_updateRow_repeated v I p l hl]
     simp
   · rw [dite_eq_right hl, solutionMinor_updateRow_eq_replacementSign v I p l hl]
@@ -184,7 +184,7 @@ public theorem derivation_solutionMinorFunction_exteriorSystem [CommRing R]
   intro l _
   have hj := I.orderEmb_mem p
   rw [dite_eq_left hj]
-  by_cases hl : l ∈ erase I.1 (I.orderEmb p)
+  by_cases hl : l ∈ erase I.val (I.orderEmb p)
   · simp [hl]
   · rw [dite_eq_right hl, dite_eq_right hl]
     ring
@@ -273,23 +273,23 @@ public structure IsMonicSerreMLDESolution (k : ℤ)
     (b : Fin (s + 1) → UpperHalfPlaneMDiff) (y : UpperHalfPlaneMDiff) : Prop where
   equation :
     serreDerivativeMDiff (k + 2 * (s : ℤ) : ℤ) (serreJet k y s) =
-      -∑ l, b l * serreJet k y l.1
+      -∑ l, b l * serreJet k y l.val
 
 /-- The actual covariant jet tuple attached to a holomorphic function. -/
 public noncomputable def serreJetVector (k : ℤ) (y : UpperHalfPlaneMDiff) :
-    Fin (s + 1) → UpperHalfPlaneMDiff := fun j => serreJet k y j.1
+    Fin (s + 1) → UpperHalfPlaneMDiff := fun j => serreJet k y j.val
 
 /-- A monic Serre MLDE gives the weighted first-order companion equation for its actual
 changing-weight jet tuple. -/
 public theorem IsMonicSerreMLDESolution.serreJetVector_equation
     {k : ℤ} {b : Fin (s + 1) → UpperHalfPlaneMDiff} {y : UpperHalfPlaneMDiff}
     (hy : IsMonicSerreMLDESolution k b y) (j : Fin (s + 1)) :
-    serreDerivativeMDiff (k + 2 * (j.1 : ℤ) : ℤ) (serreJetVector k y j) =
+    serreDerivativeMDiff (k + 2 * (j.val : ℤ) : ℤ) (serreJetVector k y j) =
       ∑ l, covariantJetMatrix b j l * serreJetVector k y l := by
-  by_cases hj : j.1 + 1 < s + 1
+  by_cases hj : j.val + 1 < s + 1
   · simp [serreJetVector, covariantJetMatrix, hj, serreJet_succ]
-  · have hjval : j.1 = s := by omega
-    have hjlast : j = Fin.last s := Fin.ext (by simpa using hjval)
+  · have hjval : j.val = s := by omega
+    have _hjlast : j = Fin.last s := Fin.ext (by simpa using hjval)
     subst j
     simpa [serreJetVector, covariantJetMatrix] using hy.equation
 
@@ -331,17 +331,17 @@ public theorem derivation_solutionMinorRing_exteriorSystem [CommRing S]
   intro l _
   have hj := I.orderEmb_mem p
   rw [dite_eq_left hj]
-  by_cases hl : l ∈ erase I.1 (I.orderEmb p)
+  by_cases hl : l ∈ erase I.val (I.orderEmb p)
   · rw [dite_eq_left hl]
-    have hlI : l ∈ I.1 := mem_of_mem_erase hl
+    have hlI : l ∈ I.val := mem_of_mem_erase hl
     have hlrange : l ∈ Set.range I.orderEmb := by
       rw [ExteriorIndex.orderEmb, Finset.range_orderEmbOfFin]
       exact hlI
     obtain ⟨p', hp'⟩ := hlrange
     have hne : p' ≠ p := by
-      intro h
+      intro _h
       subst p'
-      exact (Finset.notMem_erase (I.orderEmb p) I.1) (hp' ▸ hl)
+      exact (Finset.notMem_erase (I.orderEmb p) I.val) (hp' ▸ hl)
     have hzero : (M.updateRow p fun q => v l q).det = 0 := by
       apply Matrix.det_zero_of_row_eq hne
       funext q
@@ -366,7 +366,7 @@ public theorem derivation_solutionMinorRing_exteriorSystem [CommRing S]
 normalized derivative. -/
 @[expose] public noncomputable def serreWeightCorrection
     (k : ℤ) (j : Fin s) : UpperHalfPlaneMDiff :=
-  constantMDiff (((k + 2 * (j.1 : ℤ) : ℤ) : ℂ) * 12⁻¹) * eisensteinE2MDiff
+  constantMDiff (((k + 2 * (j.val : ℤ) : ℤ) : ℂ) * 12⁻¹) * eisensteinE2MDiff
 
 /-- The normalized-derivative companion matrix of the actual Serre jet. -/
 public noncomputable def normalizedSerreJetMatrix (k : ℤ)
@@ -404,7 +404,7 @@ public theorem IsMonicSerreMLDESolution.normalizedSerreJetSystem
   congr 1
   rw [Finset.sum_eq_single j]
   · simp [serreWeightCorrection]
-  · intro l _ hlj
+  · intro _l _ hlj
     simp [Ne.symm hlj]
   · simp
 
@@ -420,7 +420,7 @@ public theorem exteriorSystemMatrix_serreWeightCorrection (k : ℤ) (s r : ℕ) 
   congr 1
   funext I
   apply Subtype.ext
-  funext z
+  funext _z
   simp [serreWeightCorrection, constantMDiff, eisensteinE2MDiff]
   simp_rw [mul_assoc]
   rw [← Finset.sum_mul, ← sum_orderEmb I]
@@ -494,11 +494,11 @@ public theorem exteriorMatrix_graded_right_action [Field R]
     (a : R) (ha : a ≠ 0) (k : ℤ)
     (Psi Psi' rho : Matrix (Fin s) (Fin s) R)
     (hPsi : Psi' =
-      diagonal (fun i : Fin s ↦ a ^ (k + 2 * i.1 : ℤ)) * Psi * rho) :
+      diagonal (fun i : Fin s ↦ a ^ (k + 2 * i.val : ℤ)) * Psi * rho) :
     exteriorMatrix r Psi' =
       diagonal (fun I : ExteriorIndex s r ↦ a ^ exteriorCoordinateWeight k I) *
         exteriorMatrix r Psi * exteriorMatrix r rho := by
-  let d : Fin s → R := fun i ↦ a ^ (k + 2 * i.1 : ℤ)
+  let d : Fin s → R := fun i ↦ a ^ (k + 2 * i.val : ℤ)
   have hdiag : exteriorMatrix r (diagonal d) =
       diagonal (fun I : ExteriorIndex s r ↦ a ^ exteriorCoordinateWeight k I) := by
     rw [exteriorMatrix_diagonal]
@@ -524,7 +524,7 @@ public structure GradedFundamentalMatrixSlashLaw {G X : Type*} [Field R]
   factor_ne_zero : ∀ g x, factor g x ≠ 0
   law : ∀ g x,
     matrixFunctionEval Psi (act g x) =
-      diagonal (fun i : Fin s ↦ factor g x ^ (k + 2 * i.1 : ℤ)) *
+      diagonal (fun i : Fin s ↦ factor g x ^ (k + 2 * i.val : ℤ)) *
         matrixFunctionEval Psi x * rho g
 
 /-- The exterior fundamental matrix inherits the exact graded coordinate factors and the
@@ -645,7 +645,7 @@ public theorem tendsto_exteriorMinor_normallyConvergentMatrixCutoff
     (fun N i j ↦ normallyConvergentMatrixCutoff F hF N q (I.orderEmb i) (J.orderEmb j))
     Filter.atTop
     (nhds (fun i j ↦ matrixFunctionEval F q (I.orderEmb i) (J.orderEmb j)))
-  exact tendsto_pi_nhds.2 fun i ↦ tendsto_pi_nhds.2 fun j ↦
+  exact tendsto_pi_nhds.mpr fun i ↦ tendsto_pi_nhds.mpr fun j ↦
     (hF (I.orderEmb i) (J.orderEmb j)).tendsto_cutoff q
       (hq (I.orderEmb i) (J.orderEmb j))
 

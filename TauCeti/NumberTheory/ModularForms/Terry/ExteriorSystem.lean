@@ -27,13 +27,13 @@ public theorem sum_exteriorReplacementTerm_mul [CommRing R]
     (A : Matrix (Fin s) (Fin s) R) (I : ExteriorIndex s r)
     (j l : Fin s) (w : ExteriorIndex s r → R) :
     (∑ J, exteriorReplacementTerm A I J j l * w J) =
-      if hj : j ∈ I.1 then
-        if hl : l ∈ erase I.1 j then 0 else
-          (exteriorReplacementSign I.1 j l : R) * A j l *
+      if hj : j ∈ I.val then
+        if hl : l ∈ erase I.val j then 0 else
+          (exteriorReplacementSign I.val j l : R) * A j l *
             w (exteriorReplacementIndex I j l hj hl)
       else 0 := by
-  by_cases hj : j ∈ I.1
-  · by_cases hl : l ∈ erase I.1 j
+  by_cases hj : j ∈ I.val
+  · by_cases hl : l ∈ erase I.val j
     · simp [hj, hl, exteriorReplacementTerm]
     · rw [dite_eq_left hj, dite_eq_right hl]
       let K := exteriorReplacementIndex I j l hj hl
@@ -51,15 +51,15 @@ public theorem sum_exteriorReplacementTerm_mul [CommRing R]
 
 /-- Sum over canonical positions equals sum over the underlying exterior subset. -/
 public theorem sum_orderEmb (I : ExteriorIndex s r) (f : Fin s → R) [AddCommMonoid R] :
-    ∑ p, f (I.orderEmb p) = ∑ j ∈ I.1, f j := by
+    ∑ p, f (I.orderEmb p) = ∑ j ∈ I.val, f j := by
   refine Finset.sum_bij (fun p _ ↦ I.orderEmb p) ?_ ?_ ?_ ?_
   · exact fun p _ ↦ I.orderEmb_mem p
   · intro p _ q _ hpq
     exact I.orderEmb.injective hpq
   · intro j hj
-    have hrange : Set.range I.orderEmb = I.1 := by
+    have hrange : Set.range I.orderEmb = I.val := by
       unfold ExteriorIndex.orderEmb
-      exact Finset.range_orderEmbOfFin I.1 I.2
+      exact Finset.range_orderEmbOfFin I.val I.property
     have hj' : j ∈ Set.range I.orderEmb := by
       rw [hrange]
       exact hj
@@ -70,8 +70,8 @@ public theorem sum_orderEmb (I : ExteriorIndex s r) (f : Fin s → R) [AddCommMo
 /-- The exterior coordinate weight is the sum of the selected covariant-jet row weights. -/
 public theorem exteriorCoordinateWeight_eq_sum_orderEmb (k : ℤ) (I : ExteriorIndex s r) :
     exteriorCoordinateWeight k I =
-      ∑ p : Fin r, (k + 2 * (I.orderEmb p).1 : ℤ) := by
-  rw [sum_add_distrib, sum_orderEmb I (fun j : Fin s ↦ (2 * j.1 : ℤ))]
+      ∑ p : Fin r, (k + 2 * (I.orderEmb p).val : ℤ) := by
+  rw [sum_add_distrib, sum_orderEmb I (fun j : Fin s ↦ (2 * j.val : ℤ))]
   simp only [sum_const, card_fin, nsmul_eq_mul]
   unfold exteriorCoordinateWeight exteriorIndexSum
   rw [Finset.mul_sum]
@@ -79,12 +79,12 @@ public theorem exteriorCoordinateWeight_eq_sum_orderEmb (k : ℤ) (I : ExteriorI
 /-- Products of the selected graded automorphy factors combine to the exact exterior weight. -/
 public theorem prod_zpow_covariantJetWeight [Field R] (a : R) (ha : a ≠ 0)
     (k : ℤ) (I : ExteriorIndex s r) :
-    (∏ p : Fin r, a ^ (k + 2 * (I.orderEmb p).1 : ℤ)) =
+    (∏ p : Fin r, a ^ (k + 2 * (I.orderEmb p).val : ℤ)) =
       a ^ exteriorCoordinateWeight k I := by
   rw [exteriorCoordinateWeight_eq_sum_orderEmb]
   have hprod : ∀ S : Finset (Fin r),
-      (∏ p ∈ S, a ^ (k + 2 * (I.orderEmb p).1 : ℤ)) =
-        a ^ ∑ p ∈ S, (k + 2 * (I.orderEmb p).1 : ℤ) := by
+      (∏ p ∈ S, a ^ (k + 2 * (I.orderEmb p).val : ℤ)) =
+        a ^ ∑ p ∈ S, (k + 2 * (I.orderEmb p).val : ℤ) := by
     intro S
     induction S using Finset.induction_on with
     | empty => simp
@@ -99,16 +99,16 @@ public theorem exteriorSystemMatrix_mul [CommRing R]
     (A : Matrix (Fin s) (Fin s) R) (I : ExteriorIndex s r)
     (w : ExteriorIndex s r → R) :
     (∑ J, exteriorSystemMatrix A I J * w J) =
-      ∑ j ∈ I.1, ∑ l : Fin s,
-        if hj : j ∈ I.1 then
-          if hl : l ∈ erase I.1 j then 0 else
-            (exteriorReplacementSign I.1 j l : R) * A j l *
+      ∑ j ∈ I.val, ∑ l : Fin s,
+        if hj : j ∈ I.val then
+          if hl : l ∈ erase I.val j then 0 else
+            (exteriorReplacementSign I.val j l : R) * A j l *
               w (exteriorReplacementIndex I j l hj hl)
         else 0 := by
   let F : Fin s → R := fun j ↦ ∑ l : Fin s,
-    if hj : j ∈ I.1 then
-      if hl : l ∈ erase I.1 j then 0 else
-        (exteriorReplacementSign I.1 j l : R) * A j l *
+    if hj : j ∈ I.val then
+      if hl : l ∈ erase I.val j then 0 else
+        (exteriorReplacementSign I.val j l : R) * A j l *
           w (exteriorReplacementIndex I j l hj hl)
     else 0
   calc
@@ -121,8 +121,8 @@ public theorem exteriorSystemMatrix_mul [CommRing R]
       apply sum_congr rfl
       intro l _
       exact sum_exteriorReplacementTerm_mul A I j l w
-    _ = ∑ j ∈ I.1, F j :=
-      (Finset.sum_subset (Finset.subset_univ I.1) (by
+    _ = ∑ j ∈ I.val, F j :=
+      (Finset.sum_subset (Finset.subset_univ I.val) (by
         intro j _ hj
         simp [F, hj])).symm
     _ = _ := by rfl
@@ -180,16 +180,16 @@ public theorem exteriorSystemMatrix_mul_exteriorMatrix [CommRing R]
       intro l _
       have hj := I.orderEmb_mem p
       rw [dite_eq_left hj]
-      by_cases hl : l ∈ erase I.1 (I.orderEmb p)
+      by_cases hl : l ∈ erase I.val (I.orderEmb p)
       · rw [dite_eq_left hl]
         have hlrange : l ∈ Set.range I.orderEmb := by
           rw [ExteriorIndex.orderEmb, Finset.range_orderEmbOfFin]
           exact mem_of_mem_erase hl
         obtain ⟨p', hp'⟩ := hlrange
         have hne : p' ≠ p := by
-          intro h
+          intro _h
           subst p'
-          exact (Finset.notMem_erase (I.orderEmb p) I.1) (hp' ▸ hl)
+          exact (Finset.notMem_erase (I.orderEmb p) I.val) (hp' ▸ hl)
         have hzero :
             ((P.submatrix I.orderEmb K.orderEmb).updateRow p
               (fun q => P l (K.orderEmb q))).det = 0 := by
@@ -198,7 +198,7 @@ public theorem exteriorSystemMatrix_mul_exteriorMatrix [CommRing R]
           simp [Matrix.updateRow_ne hne, hp']
         rw [hzero, mul_zero]
       · rw [dite_eq_right hl]
-        change (exteriorReplacementSign I.1 (I.orderEmb p) l : R) *
+        change (exteriorReplacementSign I.val (I.orderEmb p) l : R) *
               A (I.orderEmb p) l *
                 exteriorMatrix (n + 1) P
                   (exteriorReplacementIndex I (I.orderEmb p) l hj hl) K =
@@ -208,7 +208,7 @@ public theorem exteriorSystemMatrix_mul_exteriorMatrix [CommRing R]
         rw [solutionMinor_updateRow_eq_replacementSign
           (fun i q => P i (K.orderEmb q)) I p l hl]
         change _ = A (I.orderEmb p) l *
-          ((exteriorReplacementSign I.1 (I.orderEmb p) l : R) *
+          ((exteriorReplacementSign I.val (I.orderEmb p) l : R) *
             exteriorMatrix (n + 1) P
               (exteriorReplacementIndex I (I.orderEmb p) l hj hl) K)
         ring
@@ -238,7 +238,7 @@ public theorem exteriorSystemMatrix_intertwines [CommRing R]
 
 @[simp]
 theorem exteriorReplacementTerm_repeated [CommRing R] (A : Matrix (Fin s) (Fin s) R)
-    (I J : ExteriorIndex s r) (j l : Fin s) (hl : l ∈ erase I.1 j) :
+    (I J : ExteriorIndex s r) (j l : Fin s) (hl : l ∈ erase I.val j) :
     exteriorReplacementTerm A I J j l = 0 := by
   simp [exteriorReplacementTerm, hl]
 
@@ -256,7 +256,7 @@ public theorem exteriorSystemMatrix_blockTriangular_indexSum [CommRing R]
     (A : Matrix (Fin s) (Fin s) R) (hA : A.IsUpperTriangular) :
     (exteriorSystemMatrix (r := r) A).BlockTriangular exteriorIndexSum := by
   classical
-  intro I J hJI
+  intro I _J hJI
   unfold exteriorSystemMatrix
   apply Finset.sum_eq_zero
   intro j _
@@ -268,7 +268,7 @@ public theorem exteriorSystemMatrix_blockTriangular_indexSum [CommRing R]
     obtain ⟨hj, hl, hJ⟩ := hreplace
     by_cases hlj : l < j
     · rw [hA hlj, mul_zero]
-    · have hsum := sum_exteriorReplacement I.1 j l hj hl
+    · have hsum := sum_exteriorReplacement I.val j l hj hl
       rw [hJ] at hsum
       unfold exteriorIndexSum at hJI
       omega
@@ -278,13 +278,13 @@ public theorem exteriorSystemMatrix_blockTriangular_indexSum [CommRing R]
 entries. -/
 public theorem exteriorSystemMatrix_apply_self [CommRing R]
     (A : Matrix (Fin s) (Fin s) R) (I : ExteriorIndex s r) :
-    exteriorSystemMatrix A I I = ∑ j ∈ I.1, A j j := by
+    exteriorSystemMatrix A I I = ∑ j ∈ I.val, A j j := by
   classical
   unfold exteriorSystemMatrix
   have hinner : ∀ j : Fin s, (∑ l, exteriorReplacementTerm A I I j l) =
-      if j ∈ I.1 then A j j else 0 := by
+      if j ∈ I.val then A j j else 0 := by
     intro j
-    by_cases hjI : j ∈ I.1
+    by_cases hjI : j ∈ I.val
     · simp [hjI]
       rw [Finset.sum_eq_single j]
       · simp [exteriorReplacementTerm, hjI]
@@ -293,7 +293,7 @@ public theorem exteriorSystemMatrix_apply_self [CommRing R]
         split
         · rename_i hreplace
           obtain ⟨hj, hl, hI⟩ := hreplace
-          have hsum := sum_exteriorReplacement I.1 j l hj hl
+          have hsum := sum_exteriorReplacement I.val j l hj hl
           rw [hI] at hsum
           have hjl : j = l := Fin.ext (by omega)
           exact (hlj hjl.symm).elim
@@ -320,12 +320,12 @@ public theorem exteriorSystemMatrix_eq_zero_of_indexSum_eq [CommRing R]
   split
   · rename_i hreplace
     obtain ⟨hj, hl, hJ⟩ := hreplace
-    have hreplSum := sum_exteriorReplacement I.1 j l hj hl
+    have hreplSum := sum_exteriorReplacement I.val j l hj hl
     rw [hJ] at hreplSum
     unfold exteriorIndexSum at hsum
-    have hjl : j = l := Fin.ext (by omega)
+    have _hjl : j = l := Fin.ext (by omega)
     subst l
-    have hsets : I.1 = J.1 := (exteriorReplacement_self I.1 j hj).symm.trans hJ
+    have hsets : I.val = J.val := (exteriorReplacement_self I.val j hj).symm.trans hJ
     exact (hIJ (Subtype.ext hsets)).elim
   · rfl
 
@@ -335,22 +335,22 @@ repeated factors; no distinctness assumption on the diagonal entries is needed. 
 public theorem charpoly_exteriorSystemMatrix_of_isUpperTriangular [CommRing R]
     (A : Matrix (Fin s) (Fin s) R) (hA : A.IsUpperTriangular) :
     (exteriorSystemMatrix (r := r) A).charpoly =
-      ∏ I : ExteriorIndex s r, (Polynomial.X - Polynomial.C (∑ j ∈ I.1, A j j)) := by
+      ∏ I : ExteriorIndex s r, (Polynomial.X - Polynomial.C (∑ j ∈ I.val, A j j)) := by
   classical
   let B := exteriorSystemMatrix (r := r) A
   have hblocks (a : ℤ) : B.toSquareBlock exteriorIndexSum a =
       Matrix.diagonal (fun I : {I : ExteriorIndex s r // exteriorIndexSum I = a} =>
-        ∑ j ∈ I.1.1, A j j) := by
+        ∑ j ∈ I.val.val, A j j) := by
     ext I J
-    change exteriorSystemMatrix A I.1 J.1 = _
+    change exteriorSystemMatrix A I.val J.val = _
     by_cases hIJ : I = J
     · subst J
       rw [exteriorSystemMatrix_apply_self]
       simp
-    · rw [exteriorSystemMatrix_eq_zero_of_indexSum_eq A I.1 J.1]
+    · rw [exteriorSystemMatrix_eq_zero_of_indexSum_eq A I.val J.val]
       · simp [hIJ]
       · exact fun h => hIJ (Subtype.ext h)
-      · exact I.2.trans J.2.symm
+      · exact I.property.trans J.property.symm
   rw [(exteriorSystemMatrix_blockTriangular_indexSum A hA).charpoly_eq]
   apply Finset.prod_image'
   intro I _
@@ -359,7 +359,7 @@ public theorem charpoly_exteriorSystemMatrix_of_isUpperTriangular [CommRing R]
     (Finset.prod_subtype
       (Finset.univ.filter fun J : ExteriorIndex s r => exteriorIndexSum J = exteriorIndexSum I)
       (by simp) (fun J : ExteriorIndex s r =>
-        Polynomial.X - Polynomial.C (∑ j ∈ J.1, A j j))).symm
+        Polynomial.X - Polynomial.C (∑ j ∈ J.val, A j j))).symm
 
 /-- Transfer the complete exterior spectrum through an ambient intertwiner to an
 upper-triangular indicial presentation.  The triangular matrix need not be diagonal: repeated
@@ -368,7 +368,7 @@ public theorem charpoly_exteriorSystemMatrix_of_intertwines_upperTriangular [Fie
     (A T P : Matrix (Fin s) (Fin s) R) (hP : IsUnit P) (hT : T.IsUpperTriangular)
     (hintertwines : A * P = P * T) :
     (exteriorSystemMatrix (r := r) A).charpoly =
-      ∏ I : ExteriorIndex s r, (Polynomial.X - Polynomial.C (∑ j ∈ I.1, T j j)) := by
+      ∏ I : ExteriorIndex s r, (Polynomial.X - Polynomial.C (∑ j ∈ I.val, T j j)) := by
   have hEP : IsUnit (exteriorMatrix r P) := isUnit_exteriorMatrix hP
   have hdet : (exteriorMatrix r P).det ≠ 0 :=
     ((exteriorMatrix r P).isUnit_iff_isUnit_det.mp hEP).ne_zero
@@ -380,13 +380,13 @@ public theorem charpoly_exteriorSystemMatrix_of_intertwines_upperTriangular [Fie
 index up by one; the last row contains `-b_l`. -/
 @[expose] public def covariantJetMatrix [CommRing R] (b : Fin s → R) : Matrix (Fin s) (Fin s) R :=
   fun j l ↦
-    if h : j.1 + 1 < s then
-      if l = ⟨j.1 + 1, h⟩ then 1 else 0
+    if h : j.val + 1 < s then
+      if l = ⟨j.val + 1, h⟩ then 1 else 0
     else -b l
 
 theorem covariantJetMatrix_of_not_last [CommRing R] (b : Fin s → R) (j l : Fin s)
-    (h : j.1 + 1 < s) :
-    covariantJetMatrix b j l = if l = ⟨j.1 + 1, h⟩ then 1 else 0 := by
+    (h : j.val + 1 < s) :
+    covariantJetMatrix b j l = if l = ⟨j.val + 1, h⟩ then 1 else 0 := by
   simp [covariantJetMatrix, h]
 
 theorem covariantJetMatrix_last [CommRing R] (b : Fin (s + 1) → R) (l : Fin (s + 1)) :
@@ -417,11 +417,11 @@ theorem exteriorEntryWeight_eq (k : ℤ) (I J : ExteriorIndex s r) :
 For a companion shift `l = j + 1` this is zero; for replacement of the last jet by `l` it is
 `2 (s - l)`. -/
 public theorem exteriorEntryWeight_of_replacement (k : ℤ) (I J : ExteriorIndex s r)
-    (j l : Fin s) (hj : j ∈ I.1) (hl : l ∉ erase I.1 j)
-    (hJ : exteriorReplacement I.1 j l = J.1) :
-    exteriorEntryWeight k I J = 2 + 2 * ((j.1 : ℤ) - l.1) := by
+    (j l : Fin s) (hj : j ∈ I.val) (hl : l ∉ erase I.val j)
+    (hJ : exteriorReplacement I.val j l = J.val) :
+    exteriorEntryWeight k I J = 2 + 2 * ((j.val : ℤ) - l.val) := by
   rw [exteriorEntryWeight_eq]
-  have hsum := sum_exteriorReplacement I.1 j l hj hl
+  have hsum := sum_exteriorReplacement I.val j l hj hl
   rw [hJ] at hsum
   unfold exteriorIndexSum
   rw [hsum]
@@ -432,8 +432,8 @@ zero for a jet shift and `2 (s-l)` for a last-row MLDE coefficient. -/
 public theorem exteriorEntryWeight_covariantTerm (k : ℤ) (b : Fin s → R)
     [CommRing R] (I J : ExteriorIndex s r) (j l : Fin s)
     (hterm : exteriorReplacementTerm (covariantJetMatrix b) I J j l ≠ 0) :
-    if _h : j.1 + 1 < s then exteriorEntryWeight k I J = 0
-    else exteriorEntryWeight k I J = 2 * ((s : ℤ) - l.1) := by
+    if _h : j.val + 1 < s then exteriorEntryWeight k I J = 0
+    else exteriorEntryWeight k I J = 2 * ((s : ℤ) - l.val) := by
   simp only [exteriorReplacementTerm] at hterm
   split at hterm <;> rename_i hreplace
   · obtain ⟨hj, hl, hJ⟩ := hreplace
@@ -442,20 +442,19 @@ public theorem exteriorEntryWeight_covariantTerm (k : ℤ) (b : Fin s → R)
     · have hal : covariantJetMatrix b j l ≠ 0 := by
         intro hal
         simp [hal] at hterm
-      have hlsucc : l = ⟨j.1 + 1, hshift⟩ := by
+      have _hlsucc : l = ⟨j.val + 1, hshift⟩ := by
         by_contra hne
         simp [covariantJetMatrix, hshift, hne] at hal
       subst l
       simpa using hweight
-    · have hjlast : j.1 + 1 = s := by omega
-      rw [hweight]
+    · rw [hweight]
       omega
   · exact (hterm rfl).elim
 
 /-- Exterior indicial exponent attached to a subset.  Equal sums are intentionally retained at
 distinct subset indices, so this family records algebraic multiplicity rather than a set. -/
 @[expose] public def exteriorIndicialExponent (alpha : Fin s → ℂ) (I : ExteriorIndex s r) : ℂ :=
-  ∑ i ∈ I.1, alpha i
+  ∑ i ∈ I.val, alpha i
 
 /-- Diagonal exterior indicial matrix for a diagonal original indicial system. -/
 @[expose] public def exteriorDiagonalIndicialMatrix (alpha : Fin s → ℂ) :
@@ -467,14 +466,14 @@ self-replacement, and only on the same exterior coordinate. -/
 public theorem sum_exteriorReplacementTerm_diagonal [CommRing R]
     (d : Fin s → R) (I J : ExteriorIndex s r) (j : Fin s) :
     (∑ l, exteriorReplacementTerm (diagonal d) I J j l) =
-      if j ∈ I.1 ∧ I = J then d j else 0 := by
+      if j ∈ I.val ∧ I = J then d j else 0 := by
   classical
   rw [Finset.sum_eq_single j]
-  · by_cases hj : j ∈ I.1
+  · by_cases hj : j ∈ I.val
     · by_cases hIJ : I = J
       · subst J
         simp [exteriorReplacementTerm, hj]
-      · have hval : I.1 ≠ J.1 := fun h ↦ hIJ (Subtype.ext h)
+      · have hval : I.val ≠ J.val := fun h ↦ hIJ (Subtype.ext h)
         simp [exteriorReplacementTerm, hj, hIJ, hval]
     · simp [exteriorReplacementTerm, hj]
   · intro l _ hlj
@@ -486,7 +485,7 @@ public theorem sum_exteriorReplacementTerm_diagonal [CommRing R]
 with the subset-indexed sums of the original exponents. -/
 public theorem exteriorSystemMatrix_diagonal [CommRing R] (d : Fin s → R) (r : ℕ) :
     exteriorSystemMatrix (r := r) (diagonal d) =
-      diagonal (fun I : ExteriorIndex s r => ∑ j ∈ I.1, d j) := by
+      diagonal (fun I : ExteriorIndex s r => ∑ j ∈ I.val, d j) := by
   classical
   ext I J
   unfold exteriorSystemMatrix
