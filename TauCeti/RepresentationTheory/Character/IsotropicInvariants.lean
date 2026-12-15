@@ -15,21 +15,22 @@ import TauCeti.RepresentationTheory.Irreducible
 /-!
 # Isotropic invariants of fully ramified representations
 
-Let `J` be a finite group, `H ≤ J` a subgroup containing every commutator, and `θ : H →* kˣ` a
-fully ramified character (`MonoidHom.IsFullyRamified`) that is invariant under conjugation by `J`.
-Then `(g, x) ↦ θ(g x g⁻¹ x⁻¹)` is a pairing on `J`, multiplicative in each variable
-(`MonoidHom.IsFullyRamified.commutatorPairing`), trivial on `H` and nondegenerate modulo `H`; it is
-the commutator pairing on the finite abelian group `J / H`. For a subgroup `U ≤ J` let
+Let `k` be a field, `J` a finite group, `H ≤ J` a subgroup containing every commutator, and
+`θ : H →* kˣ` a fully ramified character (`MonoidHom.IsFullyRamified`) that is invariant under
+conjugation by `J`. Then `(g, x) ↦ θ(g x g⁻¹ x⁻¹)` is a pairing on `J`, multiplicative in each
+variable (`MonoidHom.IsFullyRamified.commutatorPairing`), trivial on `H` and nondegenerate modulo
+`H`; it is the commutator pairing on the finite abelian group `J / H`. For a subgroup `U ≤ J` let
 `Q = {q ∈ J | θ(q u q⁻¹ u⁻¹) = 1 for all u ∈ U}` be its orthogonal
 (`MonoidHom.IsFullyRamified.orthogonal`). The pairing is perfect: `[J : Q] = [U : U ∩ H]`.
 
-Now let `ρ` be a representation of `J` on `E` on which `H` acts through the scalars `θ`, and
-suppose that `θ` is trivial on `U ∩ H`. Then the `U`-invariants `E^U` are stable under `Q`, and:
+Now suppose that `k` has characteristic zero, let `ρ` be a representation of `J` on a
+finite-dimensional space `E` on which `H` acts through the scalars `θ`, and suppose that `θ` is
+trivial on `U ∩ H`. Then the `U`-invariants `E^U` are stable under `Q`, and:
 
 * `[U : U ∩ H] · dim E^U = dim E`, by averaging the character of `ρ` over `U`, as that character
   vanishes off `H` and equals `dim E` on `U ∩ H`; hence `[J : Q] · dim E^U = dim E`;
 * if `ρ` is irreducible, `E^U` is an irreducible representation of `Q`, and `ρ` is induced from it;
-* over an algebraically closed field, `(dim E^U)² · |H U| = |Q|`.
+* if `ρ` is irreducible and `k` is algebraically closed, `(dim E^U)² · |H U| = |Q|`.
 
 The hypothesis on `U ∩ H` makes `U` isotropic: `H ⊔ U ≤ Q`. This is how the Heisenberg
 representation of a fully ramified character is cut down along an isotropic subgroup in the
@@ -176,9 +177,7 @@ theorem index_orthogonal [Finite J] (U : Subgroup J) :
     refine hx ?_
     rw [← commutatorPairing_apply hθ hinv, commutatorPairing_apply_swap, inv_eq_one]
     exact DFunLike.congr_fun (P.mem_ker.1 hu) x
-  calc H.relIndex U ≤ P.ker.index :=
-        Nat.le_of_dvd (Nat.pos_of_ne_zero (Subgroup.index_ne_zero_of_finite))
-          (Subgroup.index_dvd_of_le hker)
+  calc H.relIndex U ≤ P.ker.index := Subgroup.index_antitone hker
     _ ≤ (hθ.orthogonal hinv U).index :=
         MonoidHom.index_ker_le_index P _ fun u q hq ↦ (hθ.mem_orthogonal hinv).1 hq u u.property
 
@@ -210,8 +209,9 @@ theorem apply_mem_invariants_comp_subtype {U : Subgroup J} {q : J}
   rw [← mul_apply_eq_comp, ← map_mul, hmul, map_mul, map_mul]
   simp only [mul_apply_eq_comp, hu', hcomm]
 
-/-- **Dimension of the `U`-invariants.** If `H` acts on the finite-dimensional space `E` by a
-fully ramified `θ` that is trivial on `U ∩ H`, then `[U : U ∩ H] · dim E^U = dim E`. -/
+/-- **Dimension of the `U`-invariants.** In characteristic zero, if `H` acts on the
+finite-dimensional space `E` by a fully ramified `θ` that is trivial on `U ∩ H`, then
+`[U : U ∩ H] · dim E^U = dim E`. -/
 theorem relIndex_mul_finrank_invariants [Finite J] [CharZero k] [FiniteDimensional k E]
     {U : Subgroup J} (hU : ∀ (u : J) (hu : u ∈ H), u ∈ U → θ ⟨u, hu⟩ = 1) :
     H.relIndex U * finrank k (invariants (ρ.comp U.subtype)) = finrank k E := by
@@ -259,9 +259,16 @@ theorem toSubmodule_invariantsSubrepresentation (U : Subgroup J) :
     (hθ.invariantsSubrepresentation ρ hρ hinv U).toSubmodule = invariants (ρ.comp U.subtype) :=
   (rfl)
 
-/-- **Dimension of the `U`-invariants and the orthogonal.** If `H` acts on the finite-dimensional
-space `E` by a fully ramified, invariant `θ` that is trivial on `U ∩ H`, then
-`[J : Q] · dim E^U = dim E` for the orthogonal `Q` of `U`. -/
+/-- Membership in `MonoidHom.IsFullyRamified.invariantsSubrepresentation`: a vector lies in it
+exactly when it is fixed by every element of `U`. -/
+@[simp]
+theorem mem_invariantsSubrepresentation {U : Subgroup J} {ξ : E} :
+    ξ ∈ hθ.invariantsSubrepresentation ρ hρ hinv U ↔ ∀ u : U, ρ u ξ = ξ :=
+  Iff.rfl
+
+/-- **Dimension of the `U`-invariants and the orthogonal.** In characteristic zero, if `H` acts on
+the finite-dimensional space `E` by a fully ramified, invariant `θ` that is trivial on `U ∩ H`,
+then `[J : Q] · dim E^U = dim E` for the orthogonal `Q` of `U`. -/
 theorem index_orthogonal_mul_finrank_invariants [Finite J] [CharZero k] [FiniteDimensional k E]
     {U : Subgroup J} (hU : ∀ (u : J) (hu : u ∈ H), u ∈ U → θ ⟨u, hu⟩ = 1) :
     (hθ.orthogonal hinv U).index * finrank k (invariants (ρ.comp U.subtype)) = finrank k E := by
@@ -288,9 +295,9 @@ private theorem invariantsSubrepresentation_ne_bot [Finite J] [CharZero k] [Fini
     Subrepresentation.toSubmodule_bot, finrank_bot, mul_zero] at hdim
   exact (inferInstance : ρ.IsIrreducible).finrank_pos.ne hdim
 
-/-- **The `U`-invariants are irreducible under the orthogonal.** If `ρ` is irreducible and `H`
-acts on it by a fully ramified, invariant `θ` that is trivial on `U ∩ H`, then the `U`-invariants
-form an irreducible representation of the orthogonal `Q` of `U`. -/
+/-- **The `U`-invariants are irreducible under the orthogonal.** In characteristic zero, if `ρ` is
+irreducible and `H` acts on it by a fully ramified, invariant `θ` that is trivial on `U ∩ H`, then
+the `U`-invariants form an irreducible representation of the orthogonal `Q` of `U`. -/
 theorem isIrreducible_toRepresentation_invariantsSubrepresentation [Finite J] [CharZero k]
     [ρ.IsIrreducible] {U : Subgroup J} (hU : ∀ (u : J) (hu : u ∈ H), u ∈ U → θ ⟨u, hu⟩ = 1) :
     (hθ.invariantsSubrepresentation ρ hρ hinv U).toRepresentation.IsIrreducible := by
@@ -302,9 +309,10 @@ theorem isIrreducible_toRepresentation_invariantsSubrepresentation [Finite J] [C
   exact hS.ne (Subrepresentation.toSubmodule_injective
     (Submodule.eq_of_le_of_finrank_le hle (hθ.finrank_invariants_le ρ hρ hinv hU S hS0)))
 
-/-- **An irreducible representation is induced from its `U`-invariants.** If `ρ` is irreducible
-and `H` acts on it by a fully ramified, invariant `θ` that is trivial on `U ∩ H`, then `ρ` is
-induced from the representation of the orthogonal `Q` of `U` on the `U`-invariants. -/
+/-- **An irreducible representation is induced from its `U`-invariants.** In characteristic zero,
+if `ρ` is irreducible and `H` acts on it by a fully ramified, invariant `θ` that is trivial on
+`U ∩ H`, then `ρ` is induced from the representation of the orthogonal `Q` of `U` on the
+`U`-invariants. -/
 theorem nonempty_equiv_ind_invariantsSubrepresentation [Finite J] [CharZero k]
     [ρ.IsIrreducible] {U : Subgroup J} (hU : ∀ (u : J) (hu : u ∈ H), u ∈ U → θ ⟨u, hu⟩ = 1) :
     Nonempty (ρ.Equiv (ind (hθ.orthogonal hinv U).subtype
