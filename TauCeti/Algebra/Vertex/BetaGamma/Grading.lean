@@ -319,7 +319,7 @@ theorem not_finite_weightedHomogeneousSubmodule_degree_zero {R : Type*} [CommSem
     have h := (basisMonomials (ι × (ℕ ⊕ ℕ)) R).linearIndependent.comp _
       (Finsupp.single_injective (a, Sum.inr 0))
     rw [coe_basisMonomials] at h
-    exact h
+    simpa only [f, Function.comp_def, Submodule.coe_subtype] using h
   exact Infinite.not_finite (α := ℕ) hf.finite
 
 /-! ### Finite pieces of the bigrading by degree and charge -/
