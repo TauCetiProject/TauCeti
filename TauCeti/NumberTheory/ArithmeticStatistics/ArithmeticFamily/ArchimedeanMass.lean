@@ -387,6 +387,7 @@ theorem archimedeanMass_setOf_disc_ne_zero {X : ℝ} (hX : 0 ≤ X) :
 /-- **The archimedean Selmer mass is half the archimedean mass**:
 `M_∞(V, S; X) = M_∞(S; X) / 2` for every set `S` of invariant pairs and every `X`, because the
 integrand `#(E(ℝ) ⧸ 2E(ℝ)) / #E(ℝ)[2]` is `1/2` off the null curve `4I³ = J²`. -/
+@[simp]
 theorem archimedeanSelmerMass_eq_archimedeanMass_div_two (S : Set (ℝ × ℝ)) (X : ℝ) :
     archimedeanSelmerMass S X = archimedeanMass S X / 2 := by
   rw [archimedeanSelmerMass_def,
