@@ -19,9 +19,10 @@ The pairing is the bilinear series `∑' i, φ i (x i)`, also over complex scala
 Neither completeness of the fibres nor countability of the index type is needed.
 
 The isometric embedding `lp.strongDualPairing` is built from Mathlib's `lp.dualPairing`
-and also works at `q = ∞`. For `q < ∞`, it is the equivalence `lp.strongDualEquiv`.
-Evaluate it with `lp.strongDualEquiv_apply`, or with `lp.strongDualEquiv_apply_single` on
-coordinate vectors; recover the representing family of a functional with
+and also works at `q = ∞`. Evaluate the pairing with `lp.strongDualPairing_apply`, or
+with `lp.strongDualPairing_apply_single` on coordinate vectors. For `q < ∞`, it is the
+equivalence `lp.strongDualEquiv`, evaluated by `lp.strongDualEquiv_apply` and
+`lp.strongDualEquiv_apply_single`. Recover the representing family of a functional with
 `lp.strongDualEquiv_symm_apply`, which restricts it to each summand. A family supported in one
 coordinate `i`, with entry `g`, corresponds to the functional `g ∘ evalᵢ`
 (`lp.strongDualEquiv_lp_single` and `lp.strongDualEquiv_symm_comp_evalCLM`). The norm identity
