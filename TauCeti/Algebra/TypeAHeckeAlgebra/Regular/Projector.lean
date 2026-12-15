@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.Real.Sqrt
 public import TauCeti.Algebra.TypeAHeckeAlgebra.Regular.JucysMurphy
-public import TauCeti.Algebra.TypeAHeckeAlgebra.Seminormal.Split
+public import TauCeti.Algebra.TypeAHeckeAlgebra.Seminormal.SchurElement
 import TauCeti.Combinatorics.Young.StandardTableau.Separation
 public import TauCeti.Combinatorics.Young.StandardTableau.Order
 import Mathlib.Algebra.BigOperators.Group.List.Lemmas
@@ -374,5 +374,24 @@ theorem commute_regularYoungProjector_heckeLeftMatrix {Q : ℝ} (hQ : 0 < Q)
   rw [← CoxeterSystem.heckeLeftMatrix_eq_leftMulMatrix] at h
   rw [Real.sq_sqrtUnit hQ, Real.val_sqrtUnit] at h
   exact h
+
+/-- **The Young projectors at `Q = 1`.** The first column of the regular Young projector of `μ`
+holds the PBW coefficients of the central idempotent of `μ` in the group algebra of the symmetric
+group: the entry at `w` is `(f^μ / (n + 1)!) χ^μ(w⁻¹)`, where `χ^μ` is the seminormal character
+of shape `μ` at `q = 1`. -/
+theorem regularYoungProjector_one_apply_one (μ : (n + 1).Partition)
+    (w : Equiv.Perm (Fin (n + 1))) :
+    regularYoungProjector 1 μ w 1 =
+      standardCount (YoungDiagram.ofPartition μ) / (n + 1).factorial *
+        seminormalCharacter (additiveContent_sq_ne_zero (q := ((1 : ℝˣ) : ℝ)) one_pos) μ
+          (Tw 1 (permCoxeterSystem (n + 1)) w⁻¹) := by
+  have hn := additiveContent_sq_ne_zero (q := ((1 : ℝˣ) : ℝ)) one_pos (m := n + 1)
+  have h (t) := regularPathProjector_eq_leftMulMatrix (n := n) (1 : ℝˣ) one_pos hn ⟨μ, t⟩
+  simp only [Units.val_one, one_pow] at h
+  rw [regularYoungProjector_def]
+  simp only [h, ← map_sum]
+  rw [Algebra.leftMulMatrix_eq_repr_mul, coe_basisTw, Tw_one, mul_one,
+    sum_seminormalPathIdempotent_eq_seminormalCentralIdempotent,
+    basisTw_repr_seminormalCentralIdempotent_of_eq_inv hn inv_one.symm]
 
 end TauCeti.TypeAHeckeAlgebra
