@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.Convex.Hyperplane
 public import TauCeti.Analysis.Convex.MeanWidth
 public import TauCeti.Analysis.SpecialFunctions.Exp.Negative
 public import TauCeti.Probability.PointProcess.Poisson.Intensity
@@ -15,19 +16,19 @@ import TauCeti.Analysis.Convex.Topology
 # Poisson hyperplane processes
 
 A hyperplane of a real inner product space `E` is described by parameters `p = (u, τ) ∈ E × ℝ`,
-as `hyperplane p = {x | ⟪x, u⟫ = τ}`. A stationary Poisson hyperplane process with intensity `γ`
-and directional law `φ` is a Poisson random measure on the parameters with intensity measure
-`hyperplaneIntensity γ φ = γ (φ ⊗ λ)`; a directional law (`IsDirectionalLaw`) is a probability
-carried by the unit sphere, not necessarily even.
+as `TauCeti.hyperplane p = {x | ⟪x, u⟫ = τ}`. A stationary Poisson hyperplane process with
+intensity `γ` and directional law `φ` is a Poisson random measure on the parameters with intensity
+measure `hyperplaneIntensity γ φ = γ (φ ⊗ λ)`; a directional law (`IsDirectionalLaw`) is a
+probability carried by the unit sphere, not necessarily even.
 
-For a compact convex set `K`, the parameters with `u` fixed whose hyperplane hits `K` form the
-interval `[-h_K(-u), h_K(u)]` of length the width `w_K(u)` (`Set.widthFunction`). Hence the
-hyperplanes hitting `K` have mean number `γ ∫ w_K dφ`, and `K` is hit by no hyperplane with
-probability `exp (-γ ∫ w_K dφ)`, the void probability of a Poisson random measure.
+For a bounded convex set `K`, the offsets `τ` with `u` fixed whose hyperplane hits `K` form an
+interval with endpoints `-h_K(-u)` and `h_K(u)`, of length the width `w_K(u)`
+(`Set.widthFunction`). Hence, for `γ ≥ 0`, the hyperplanes hitting `K` have mean number
+`γ ∫ w_K dφ`, and `K` is hit by no hyperplane with probability `exp (-γ ∫ w_K dφ)`, the void
+probability of a Poisson random measure.
 
 ## Main definitions
 
-* `TauCeti.hyperplane`: the hyperplane `{x | ⟪x, u⟫ = τ}` with parameters `(u, τ)`.
 * `TauCeti.IsDirectionalLaw`: a probability carried by the unit sphere.
 * `TauCeti.IsNondegenerateDirectionalLaw`: no great subsphere has full probability.
 * `TauCeti.hyperplaneIntensity`: the intensity measure `γ (φ ⊗ λ)` on the parameters.
@@ -37,13 +38,13 @@ probability `exp (-γ ∫ w_K dφ)`, the void probability of a Poisson random me
 ## Main results
 
 * `TauCeti.hyperplaneIntensity_setOf_inter_nonempty`: the parameters of the hyperplanes hitting a
-  compact convex `K` have intensity `γ ∫⁻ w_K dφ`.
+  bounded convex `K` have intensity `γ ∫⁻ w_K dφ`.
 * `TauCeti.poissonHyperplane_lintegral_hit`, `TauCeti.poissonHyperplane_avoid_eq_expNeg`: for
   every measure `φ`, the mean number of hyperplanes hitting `K` and the probability that none
   does.
 * `TauCeti.poissonHyperplane_hitSegment`: the mean number of hyperplanes hitting the segment
   `[0, u]` is `2 h_Π(u) = γ ∫ |⟪u, v⟫| φ(dv)`.
-* `TauCeti.poissonHyperplane_avoid`: a compact convex `K` is hit by no hyperplane with
+* `TauCeti.poissonHyperplane_avoid`: a bounded convex `K` is hit by no hyperplane with
   probability `exp (-γ ∫ w_K dφ)`; for a ball of radius `r` this is `exp (-2 γ r)`, and for the
   uniform directional law it is `exp (-γ w(K))`, with `w(K)` the mean width.
 
@@ -81,49 +82,10 @@ theorem hyperplaneIntensity_def (γ : ℝ) (φ : Measure E) :
 
 end Intensity
 
-variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
+section SeminormedSpace
 
-/-- The hyperplane `{x | ⟪x, u⟫ = τ}` with parameters `p = (u, τ)`. -/
-def hyperplane (p : E × ℝ) : Set E :=
-  {x | ⟪x, p.1⟫ = p.2}
-
-/-- Membership in a hyperplane. -/
-@[simp] theorem mem_hyperplane {p : E × ℝ} {x : E} : x ∈ hyperplane p ↔ ⟪x, p.1⟫ = p.2 :=
-  Iff.rfl
-
-/-- The parameters of the hyperplanes hitting a compact set form a closed set. -/
-theorem isClosed_setOf_hyperplane_inter_nonempty {K : Set E} (hK : IsCompact K) :
-    IsClosed {p : E × ℝ | (hyperplane p ∩ K).Nonempty} := by
-  have := isCompact_iff_compactSpace.1 hK
-  have hS : {p : E × ℝ | (hyperplane p ∩ K).Nonempty} =
-      Prod.fst '' {q : (E × ℝ) × K | ⟪(q.2 : E), q.1.1⟫ = q.1.2} := by
-    ext p
-    simp only [mem_ofPred_eq, mem_image, Prod.exists, Subtype.exists, exists_and_right,
-      exists_eq_right, inter_nonempty, mem_hyperplane]
-    exact ⟨fun ⟨x, hx, hxK⟩ ↦ ⟨x, hxK, hx⟩, fun ⟨x, hxK, hx⟩ ↦ ⟨x, hx, hxK⟩⟩
-  rw [hS]
-  exact isClosedMap_fst_of_compactSpace _ (isClosed_eq (by fun_prop) (by fun_prop))
-
-/-- For a fixed normal vector `u`, the offsets `τ` of the hyperplanes hitting a compact convex
-set `K` form an interval of length the width `w_K(u)`. -/
-theorem volume_setOf_hyperplane_inter_nonempty {K : Set E} (hK : IsCompact K)
-    (hKc : Convex ℝ K) (u : E) :
-    volume {τ : ℝ | (hyperplane (u, τ) ∩ K).Nonempty} = ENNReal.ofReal (widthFunction K u) := by
-  have hA : {τ : ℝ | (hyperplane (u, τ) ∩ K).Nonempty} = (fun x ↦ ⟪x, u⟫) '' K := by
-    ext τ
-    simp only [mem_ofPred_eq, inter_nonempty, mem_hyperplane, mem_image]
-    exact ⟨fun ⟨x, hx, hxK⟩ ↦ ⟨x, hxK, hx⟩, fun ⟨x, hxK, hx⟩ ↦ ⟨x, hx, hxK⟩⟩
-  rcases K.eq_empty_or_nonempty with rfl | hne
-  · simp
-  set A := (fun x ↦ ⟪x, u⟫) '' K
-  have hAc : IsCompact A := hK.image (by fun_prop)
-  have hAne : A.Nonempty := hne.image _
-  have hAconv : Convex ℝ A := hKc.linear_image ((innerₛₗ ℝ).flip u)
-  have hIcc : A = Icc (sInf A) (sSup A) :=
-    eq_Icc_of_connected_compact (hAconv.isConnected hAne) hAc
-  rw [hA, hIcc, Real.volume_Icc, widthFunction_eq_sSup_sub_sInf]
-
-variable [MeasurableSpace E]
+variable {E : Type*} [SeminormedAddCommGroup E] [InnerProductSpace ℝ E]
+  [MeasurableSpace E]
 
 /-- A **directional law**: a probability carried by the unit sphere. -/
 def IsDirectionalLaw (φ : Measure E) : Prop :=
@@ -150,21 +112,6 @@ theorem IsDirectionalLaw.ae_norm_eq_one {φ : Measure E} (hφ : IsDirectionalLaw
 
 end
 
-/-- A directional law is **nondegenerate** when it is not concentrated on a great subsphere. -/
-def IsNondegenerateDirectionalLaw (φ : Measure E) : Prop :=
-  ∀ v : E, v ≠ 0 → φ {u | ⟪u, v⟫ = 0} < 1
-
-/-- Nondegeneracy means every proper orthogonal hyperplane has mass less than one. -/
-theorem isNondegenerateDirectionalLaw_iff {φ : Measure E} :
-    IsNondegenerateDirectionalLaw φ ↔ ∀ v : E, v ≠ 0 → φ {u | ⟪u, v⟫ = 0} < 1 :=
-  Iff.rfl
-
-/-- On the real line the unit point mass at one is nondegenerate. -/
-theorem isNondegenerateDirectionalLaw_dirac_one :
-    IsNondegenerateDirectionalLaw (Measure.dirac (1 : ℝ)) := by
-  refine isNondegenerateDirectionalLaw_iff.mpr fun v hv ↦ ?_
-  simp [Set.indicator, hv]
-
 /-- The support function `h_Π(u) = (γ / 2) ∫ |⟪u, v⟫| φ(dv)` of the associated zonoid of a
 stationary hyperplane process with intensity `γ` and directional law `φ`. -/
 def zonoidSupport (γ : ℝ) (φ : Measure E) (u : E) : ℝ :=
@@ -174,18 +121,47 @@ def zonoidSupport (γ : ℝ) (φ : Measure E) (u : E) : ℝ :=
 theorem zonoidSupport_def (γ : ℝ) (φ : Measure E) (u : E) :
     zonoidSupport γ φ u = γ / 2 * ∫ v, |⟪u, v⟫| ∂φ := (rfl)
 
-variable [BorelSpace E]
+variable [OpensMeasurableSpace E]
 
 variable {γ : ℝ} {φ : Measure E} {K : Set E}
 
-/-- The parameters of the hyperplanes hitting a compact convex set `K` have intensity
+/-- The parameters of the hyperplanes hitting a bounded convex set `K` lie between two measurable
+sets of intensity `γ ∫ w_K dφ`: for each `u` the offsets lie between the open and the closed
+interval with endpoints `-h_K(-u)` and `h_K(u)`. -/
+private theorem exists_subset_setOf_inter_nonempty_subset (γ : ℝ) (φ : Measure E)
+    (hK : Bornology.IsBounded K) (hKc : Convex ℝ K) :
+    ∃ L U : Set (E × ℝ), MeasurableSet L ∧ MeasurableSet U ∧
+      L ⊆ {p | (hyperplane p ∩ K).Nonempty} ∧ {p | (hyperplane p ∩ K).Nonempty} ⊆ U ∧
+      hyperplaneIntensity γ φ L =
+        ENNReal.ofReal γ * ∫⁻ u, ENNReal.ofReal (widthFunction K u) ∂φ ∧
+      hyperplaneIntensity γ φ U =
+        ENNReal.ofReal γ * ∫⁻ u, ENNReal.ofReal (widthFunction K u) ∂φ := by
+  have hr : Measurable (realSupportFunction K) := (continuous_realSupportFunction hK).measurable
+  have hl : Measurable fun u ↦ -realSupportFunction K (-u) :=
+    ((continuous_realSupportFunction hK).comp continuous_neg).neg.measurable
+  have hL : MeasurableSet {p : E × ℝ | p.2 ∈ Ioo (-realSupportFunction K (-p.1))
+      (realSupportFunction K p.1)} :=
+    (measurableSet_lt (hl.comp measurable_fst) measurable_snd).inter
+      (measurableSet_lt measurable_snd (hr.comp measurable_fst))
+  have hU : MeasurableSet {p : E × ℝ | p.2 ∈ Icc (-realSupportFunction K (-p.1))
+      (realSupportFunction K p.1)} :=
+    (measurableSet_le (hl.comp measurable_fst) measurable_snd).inter
+      (measurableSet_le measurable_snd (hr.comp measurable_fst))
+  refine ⟨_, _, hL, hU, fun p hp ↦ Ioo_subset_setOf_hyperplane_inter_nonempty hK hKc p.1 hp,
+    fun p hp ↦ setOf_hyperplane_inter_nonempty_subset_Icc hK p.1 hp, ?_, ?_⟩
+  · simp only [hyperplaneIntensity_def, smul_apply, smul_eq_mul, Measure.prod_apply hL,
+      preimage_ofPred_eq, ofPred_mem_eq, Real.volume_Ioo, sub_neg_eq_add, ← widthFunction_def]
+  · simp only [hyperplaneIntensity_def, smul_apply, smul_eq_mul, Measure.prod_apply hU,
+      preimage_ofPred_eq, ofPred_mem_eq, Real.volume_Icc, sub_neg_eq_add, ← widthFunction_def]
+
+/-- The parameters of the hyperplanes hitting a bounded convex set `K` have intensity
 `γ ∫ w_K dφ`, written with the lower Lebesgue integral. -/
-theorem hyperplaneIntensity_setOf_inter_nonempty (hK : IsCompact K) (hKc : Convex ℝ K) :
+theorem hyperplaneIntensity_setOf_inter_nonempty (hK : Bornology.IsBounded K)
+    (hKc : Convex ℝ K) :
     hyperplaneIntensity γ φ {p | (hyperplane p ∩ K).Nonempty} =
       ENNReal.ofReal γ * ∫⁻ u, ENNReal.ofReal (widthFunction K u) ∂φ := by
-  rw [hyperplaneIntensity_def, smul_apply, smul_eq_mul,
-    Measure.prod_apply (isClosed_setOf_hyperplane_inter_nonempty hK).measurableSet]
-  simp only [preimage_ofPred_eq, volume_setOf_hyperplane_inter_nonempty hK hKc]
+  obtain ⟨L, U, -, -, hLK, hKU, hL, hU⟩ := exists_subset_setOf_inter_nonempty_subset γ φ hK hKc
+  exact le_antisymm ((measure_mono hKU).trans_eq hU) (hL.ge.trans (measure_mono hLK))
 
 /-- Under a directional law, the width function of a bounded set is integrable. -/
 theorem IsDirectionalLaw.integrable_widthFunction (hφ : IsDirectionalLaw φ)
@@ -205,26 +181,35 @@ theorem IsDirectionalLaw.lintegral_ofReal_widthFunction (hφ : IsDirectionalLaw 
 
 variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {N : Ω → Measure (E × ℝ)}
 
-/-- The mean number of hyperplanes of a Poisson hyperplane process hitting a compact convex set
+/-- The mean number of hyperplanes of a Poisson hyperplane process hitting a bounded convex set
 `K` is `γ ∫ w_K dφ`, for every measure `φ`. -/
 theorem poissonHyperplane_lintegral_hit (hN : IsPoissonRandomMeasure P N (hyperplaneIntensity γ φ))
-    (hK : IsCompact K) (hKc : Convex ℝ K) :
+    (hK : Bornology.IsBounded K) (hKc : Convex ℝ K) :
     ∫⁻ ω, N ω {p | (hyperplane p ∩ K).Nonempty} ∂P =
       ENNReal.ofReal γ * ∫⁻ u, ENNReal.ofReal (widthFunction K u) ∂φ := by
-  rw [hN.lintegral_apply (isClosed_setOf_hyperplane_inter_nonempty hK).measurableSet,
-    hyperplaneIntensity_setOf_inter_nonempty hK hKc]
+  obtain ⟨L, U, hLm, hUm, hLK, hKU, hL, hU⟩ :=
+    exists_subset_setOf_inter_nonempty_subset γ φ hK hKc
+  refine le_antisymm ?_ ?_
+  · rw [← hU, ← hN.lintegral_apply hUm]
+    exact lintegral_mono fun ω ↦ measure_mono hKU
+  · rw [← hL, ← hN.lintegral_apply hLm]
+    exact lintegral_mono fun ω ↦ measure_mono hLK
 
-/-- A compact convex set `K` is hit by no hyperplane of a Poisson hyperplane process with
-probability `exp (-γ ∫ w_K dφ)`, for every measure `φ`; this is `0` when the integral is
-infinite. -/
+/-- A bounded convex set `K` is hit by no hyperplane of a Poisson hyperplane process with
+probability `exp (-γ ∫ w_K dφ)`, for every measure `φ`; this is `0` when the intensity
+`γ ∫ w_K dφ` of the hyperplanes hitting `K` is infinite. -/
 theorem poissonHyperplane_avoid_eq_expNeg
-    (hN : IsPoissonRandomMeasure P N (hyperplaneIntensity γ φ)) (hK : IsCompact K)
+    (hN : IsPoissonRandomMeasure P N (hyperplaneIntensity γ φ)) (hK : Bornology.IsBounded K)
     (hKc : Convex ℝ K) :
     P {ω | N ω {p | (hyperplane p ∩ K).Nonempty} = 0} =
       ENNReal.expNeg (ENNReal.ofReal γ * ∫⁻ u, ENNReal.ofReal (widthFunction K u) ∂φ) := by
-  rw [hN.measure_apply_eq_zero_eq_expNeg
-    (isClosed_setOf_hyperplane_inter_nonempty hK).measurableSet,
-    hyperplaneIntensity_setOf_inter_nonempty hK hKc]
+  obtain ⟨L, U, hLm, hUm, hLK, hKU, hL, hU⟩ :=
+    exists_subset_setOf_inter_nonempty_subset γ φ hK hKc
+  refine le_antisymm ?_ ?_
+  · rw [← hL, ← hN.measure_apply_eq_zero_eq_expNeg hLm]
+    exact measure_mono fun ω hω ↦ measure_mono_null hLK hω
+  · rw [← hU, ← hN.measure_apply_eq_zero_eq_expNeg hUm]
+    exact measure_mono fun ω hω ↦ measure_mono_null hKU hω
 
 /-- **Hits of a segment** (Schneider–Weil (4.60)): the mean number of hyperplanes of a Poisson
 hyperplane process hitting the segment `[0, u]` is `2 h_Π(u) = γ ∫ |⟪u, v⟫| φ(dv)`. -/
@@ -232,23 +217,46 @@ theorem poissonHyperplane_hitSegment (hφ : IsDirectionalLaw φ)
     (hN : IsPoissonRandomMeasure P N (hyperplaneIntensity γ φ)) (u : E) :
     ∫⁻ ω, N ω {p | (hyperplane p ∩ segment ℝ 0 u).Nonempty} ∂P =
       ENNReal.ofReal (2 * zonoidSupport γ φ u) := by
-  have hK := TauCeti.isCompact_segment ℝ (0 : E) u
-  have h := hφ.lintegral_ofReal_widthFunction hK.isBounded
+  have hK := (TauCeti.isCompact_segment ℝ (0 : E) u).isBounded
+  have h := hφ.lintegral_ofReal_widthFunction hK
   rw [poissonHyperplane_lintegral_hit hN hK (convex_segment 0 u)]
   simp only [widthFunction_segment, zero_sub, inner_neg_left, abs_neg] at h ⊢
   rw [h, ← ENNReal.ofReal_mul' (integral_nonneg fun _ ↦ abs_nonneg _), zonoidSupport_def,
     ← mul_assoc, mul_div_cancel₀ _ (two_ne_zero : (2 : ℝ) ≠ 0)]
 
-variable [FiniteDimensional ℝ E]
+end SeminormedSpace
 
-/-- **Avoidance probabilities** (Calka, (1.14); Schneider–Weil (4.60)): for `γ ≥ 0` a compact
+section Nondegenerate
+
+variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [MeasurableSpace E]
+
+/-- A directional law is **nondegenerate** when it is not concentrated on a great subsphere. -/
+def IsNondegenerateDirectionalLaw (φ : Measure E) : Prop :=
+  ∀ v : E, v ≠ 0 → φ {u | ⟪u, v⟫ = 0} < 1
+
+/-- Nondegeneracy means every proper orthogonal hyperplane has mass less than one. -/
+theorem isNondegenerateDirectionalLaw_iff {φ : Measure E} :
+    IsNondegenerateDirectionalLaw φ ↔ ∀ v : E, v ≠ 0 → φ {u | ⟪u, v⟫ = 0} < 1 :=
+  Iff.rfl
+
+/-- On the real line the unit point mass at one is nondegenerate. -/
+theorem isNondegenerateDirectionalLaw_dirac_one :
+    IsNondegenerateDirectionalLaw (Measure.dirac (1 : ℝ)) := by
+  refine isNondegenerateDirectionalLaw_iff.mpr fun v hv ↦ ?_
+  simp [Set.indicator, hv]
+
+end Nondegenerate
+
+/-- **Avoidance probabilities** (Calka, (1.14); Schneider–Weil (4.60)): for `γ ≥ 0` a bounded
 convex set `K` is hit by no hyperplane of a Poisson hyperplane process with probability
 `exp (-γ ∫ w_K dφ)`, with `w_K(v) = h_K(v) + h_K(-v)` the width; for the ball `B(0, r)` this is
 `exp (-2 γ r)` for every directional law, and for the uniform law it is `exp (-γ w(K))`, with
 `w(K)` the mean width. -/
-theorem poissonHyperplane_avoid (hγ : 0 ≤ γ) (hφ : IsDirectionalLaw φ)
-    (hN : IsPoissonRandomMeasure P N (hyperplaneIntensity γ φ)) (hK : IsCompact K)
-    (hKc : Convex ℝ K) {r : ℝ} (hr : 0 ≤ r) :
+theorem poissonHyperplane_avoid {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
+    [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] {Ω : Type*} [MeasurableSpace Ω]
+    {P : Measure Ω} {N : Ω → Measure (E × ℝ)} {γ : ℝ} {φ : Measure E} {K : Set E} (hγ : 0 ≤ γ)
+    (hφ : IsDirectionalLaw φ) (hN : IsPoissonRandomMeasure P N (hyperplaneIntensity γ φ))
+    (hK : Bornology.IsBounded K) (hKc : Convex ℝ K) {r : ℝ} (hr : 0 ≤ r) :
     P {ω | N ω {p | (hyperplane p ∩ K).Nonempty} = 0} =
         ENNReal.ofReal (Real.exp (-(γ * ∫ v, widthFunction K v ∂φ))) ∧
       P {ω | N ω {p | (hyperplane p ∩ closedBall 0 r).Nonempty} = 0} =
@@ -256,13 +264,13 @@ theorem poissonHyperplane_avoid (hγ : 0 ≤ γ) (hφ : IsDirectionalLaw φ)
       (φ = (uniformSphereMeasure E).map Subtype.val →
         P {ω | N ω {p | (hyperplane p ∩ K).Nonempty} = 0} =
           ENNReal.ofReal (Real.exp (-(γ * meanWidth K)))) := by
-  have hgen {L : Set E} (hL : IsCompact L) (hLc : Convex ℝ L) :
+  have hgen {L : Set E} (hL : Bornology.IsBounded L) (hLc : Convex ℝ L) :
       P {ω | N ω {p | (hyperplane p ∩ L).Nonempty} = 0} =
         ENNReal.ofReal (Real.exp (-(γ * ∫ v, widthFunction L v ∂φ))) := by
     rw [poissonHyperplane_avoid_eq_expNeg hN hL hLc,
-      hφ.lintegral_ofReal_widthFunction hL.isBounded, ← ENNReal.ofReal_mul hγ,
+      hφ.lintegral_ofReal_widthFunction hL, ← ENNReal.ofReal_mul hγ,
       ENNReal.coe_expNeg_ofReal (mul_nonneg hγ
-        (integral_nonneg (widthFunction_nonneg hL.isBounded)))]
+        (integral_nonneg (widthFunction_nonneg hL)))]
   refine ⟨hgen hK hKc, ?_, fun hu ↦ ?_⟩
   · have := hφ.isProbabilityMeasure
     have hw : ∫ v, widthFunction (closedBall (0 : E) r) v ∂φ = 2 * r := by
@@ -272,9 +280,9 @@ theorem poissonHyperplane_avoid (hγ : 0 ≤ γ) (hφ : IsDirectionalLaw φ)
       simp only [widthFunction_def, realSupportFunction_closedBall _ _ hr, inner_zero_left,
         norm_neg, hv]
       ring
-    rw [hgen (isCompact_closedBall 0 r) (convex_closedBall 0 r), hw, ← mul_assoc,
+    rw [hgen isBounded_closedBall (convex_closedBall 0 r), hw, ← mul_assoc,
       mul_comm γ 2]
   · rw [hgen hK hKc, hu, integral_map measurable_subtypeVal.aemeasurable
-      (continuous_widthFunction hK.isBounded).aestronglyMeasurable, meanWidth_def]
+      (continuous_widthFunction hK).aestronglyMeasurable, meanWidth_def]
 
 end TauCeti
