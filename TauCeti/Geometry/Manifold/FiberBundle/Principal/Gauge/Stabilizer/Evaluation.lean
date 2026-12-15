@@ -99,20 +99,18 @@ variable {B G : Type*}
 
 variable (A : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1) in
 /-- **Evaluation of the stabilizer of a form at a point** `x₀` of the total space, a homomorphism
-to the structure group, as multiplication of gauge functions is pointwise. For a connection form
-over a preconnected base it is injective
+to the structure group: the restriction of `TauCeti.PrincipalBundle.evalGauge x₀`. For a
+connection form over a preconnected base it is injective
 (`TauCeti.PrincipalBundle.IsConnectionForm.evalGaugeStabilizer_injective`). -/
-def evalGaugeStabilizer (x₀ : ManifoldTotalSpace G P) : gaugeStabilizer A →* G where
-  toFun u := ((u : gaugeGroup G P IB IG) : ManifoldTotalSpace G P → G) x₀
-  map_one' := rfl
-  map_mul' _ _ := rfl
+def evalGaugeStabilizer (x₀ : ManifoldTotalSpace G P) : gaugeStabilizer A →* G :=
+  (evalGauge G P IB IG x₀).comp (gaugeStabilizer A).subtype
 
 /-- Evaluation of the stabilizer at `x₀` is the value of the gauge function at `x₀`. -/
 @[simp]
 theorem evalGaugeStabilizer_apply (A : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1)
     (x₀ : ManifoldTotalSpace G P) (u : gaugeStabilizer A) :
     evalGaugeStabilizer A x₀ u = ((u : gaugeGroup G P IB IG) : ManifoldTotalSpace G P → G) x₀ :=
-  (rfl)
+  evalGauge_apply x₀ (u : gaugeGroup G P IB IG)
 
 namespace IsConnectionForm
 
@@ -253,7 +251,7 @@ theorem eq_of_mem_gaugeStabilizer_of_apply_eq [PreconnectedSpace B] (hA : IsConn
 preconnected base: the stabilizer is isomorphic to a subgroup of the structure group. -/
 theorem evalGaugeStabilizer_injective [PreconnectedSpace B] (hA : IsConnectionForm A)
     (x₀ : ManifoldTotalSpace G P) : Injective (evalGaugeStabilizer A x₀) := fun u v h ↦
-  Subtype.ext (hA.eq_of_mem_gaugeStabilizer_of_apply_eq u.property v.property h)
+  Subtype.ext (hA.eq_of_mem_gaugeStabilizer_of_apply_eq u.property v.property (by simpa using h))
 
 end IsConnectionForm
 
