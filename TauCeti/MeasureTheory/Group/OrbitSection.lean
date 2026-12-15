@@ -6,9 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.MetricSpace.Polish
-public import Mathlib.Topology.Algebra.ProperAction.Basic
 public import Mathlib.MeasureTheory.Constructions.BorelSpace.Basic
 import Mathlib.MeasureTheory.Constructions.Polish.Basic
+import Mathlib.Topology.Algebra.Group.Quotient
 import TauCeti.MeasureTheory.MeasurableSpace.Selection
 import TauCeti.Topology.Algebra.ConstMulAction
 
