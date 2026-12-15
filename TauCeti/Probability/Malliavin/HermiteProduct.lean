@@ -109,7 +109,7 @@ theorem measurable_hermiteProduct (W : H → Ω → ℝ) (e : ι → H) (a : ι 
   rw [funext (hermiteProduct_def W e a)]
   refine Finset.measurable_prod _ fun i _ ↦ ?_
   exact ((Polynomial.continuous_aeval _).measurable.comp
-    (measurable_isonormalSigma_apply W (e i))).div_const _
+    (measurable_isonormalSigma W (e i))).div_const _
 
 variable [NormedAddCommGroup H] [InnerProductSpace ℝ H] {W : H → Ω → ℝ}
 

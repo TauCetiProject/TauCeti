@@ -90,7 +90,7 @@ theorem measurable_isonormalSigma_wVec (W : H → Ω → ℝ) (h : ι → H) :
     Measurable[isonormalSigma W] (wVec W h) := by
   exact (WithLp.measurable_toLp 2 _).comp
     (@measurable_pi_iff Ω ι (fun _ ↦ ℝ) (isonormalSigma W) _ _ |>.2
-      fun i ↦ measurable_isonormalSigma_apply W (h i))
+      fun i ↦ measurable_isonormalSigma W (h i))
 
 section Gradient
 

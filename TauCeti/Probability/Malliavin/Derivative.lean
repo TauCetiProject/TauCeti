@@ -242,7 +242,7 @@ of `W`. -/
 private theorem fst_mem_gaussianL2_of_mem_malliavinGraph (hW : IsIsonormal W P)
     {x : Lp ℝ 2 P × Lp H 2 P} (hx : x ∈ malliavinGraph W P) : x.1 ∈ gaussianL2 W P := by
   refine malliavinGraph_le (S := (gaussianL2 W P).comap (LinearMap.fst ℝ _ _)) (fun y hy ↦ ?_)
-    (hW.isClosed_gaussianL2.preimage continuous_fst) hx
+    ((isClosed_gaussianL2 hW.isonormalSigma_le).preimage continuous_fst) hx
   obtain ⟨n, k, f, hf, h₁, -⟩ := hy
   exact mem_gaussianL2_iff.2 <| AEStronglyMeasurable.congr
     (hf.1.continuous.measurable.comp (measurable_isonormalSigma_wVec W k)).aestronglyMeasurable
