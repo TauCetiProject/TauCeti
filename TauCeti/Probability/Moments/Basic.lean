@@ -34,6 +34,8 @@ This file supplements Mathlib's basic API for moments and moment-generating func
   random variable.
 * `ProbabilityTheory.HasLaw.cgf_eq`: a cumulant-generating function can be computed on the law of a
   random variable.
+* `ProbabilityTheory.HasLaw.mgf_comp` and `ProbabilityTheory.HasLaw.cgf_comp`: the same for a
+  real observable of a random variable with values in any measurable space.
 * `TauCeti.centralMoment_eq_integral_sub_pow`: the central moment of a variable with known mean
   `m` is the integral of `(X - m) ^ n`.
 * `TauCeti.mgf_lt_measureReal_univ_of_nonneg_of_neg`: under a finite measure, the
@@ -100,6 +102,24 @@ theorem _root_.ProbabilityTheory.HasLaw.mgf_eq {ν : Measure ℝ} (hX : HasLaw X
 theorem _root_.ProbabilityTheory.HasLaw.cgf_eq {ν : Measure ℝ} (hX : HasLaw X ν μ) (t : ℝ) :
     cgf X μ t = cgf id ν t := by
   rw [cgf, cgf, hX.mgf_eq]
+
+/-- The moment-generating function of a real observable of a random variable can be computed on
+the law of the variable. -/
+@[to_fun mgf_fun_comp]
+theorem _root_.ProbabilityTheory.HasLaw.mgf_comp {𝒳 : Type*} [MeasurableSpace 𝒳]
+    {ν : Measure 𝒳} {Y : Ω → 𝒳} (hY : HasLaw Y ν μ) {f : 𝒳 → ℝ} (hf : AEMeasurable f ν)
+    (t : ℝ) : mgf (f ∘ Y) μ t = mgf f ν t := by
+  rw [← mgf_map hY.aemeasurable, hY.map_eq]
+  rw [hY.map_eq]
+  exact (hf.const_mul t).exp.aestronglyMeasurable
+
+/-- The cumulant-generating function of a real observable of a random variable can be computed on
+the law of the variable. -/
+@[to_fun cgf_fun_comp]
+theorem _root_.ProbabilityTheory.HasLaw.cgf_comp {𝒳 : Type*} [MeasurableSpace 𝒳]
+    {ν : Measure 𝒳} {Y : Ω → 𝒳} (hY : HasLaw Y ν μ) {f : 𝒳 → ℝ} (hf : AEMeasurable f ν)
+    (t : ℝ) : cgf (f ∘ Y) μ t = cgf f ν t := by
+  rw [cgf, cgf, hY.mgf_comp hf]
 
 /-- The moment-generating function of any real-valued statistic equals `1` at zero if and only if
 the measure is a probability measure. -/

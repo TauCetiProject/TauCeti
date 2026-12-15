@@ -13,6 +13,7 @@ import TauCeti.Analysis.Matrix.Sqrt
 import TauCeti.LinearAlgebra.Matrix.Triangular
 import TauCeti.MeasureTheory.Measure.SymmetricMatrix.Integrable
 import TauCeti.Probability.Distributions.Wishart.Bartlett
+import TauCeti.Probability.HasLaw
 import Mathlib.LinearAlgebra.Matrix.Swap
 import Mathlib.MeasureTheory.SpecificCodomains.Pi
 
@@ -38,6 +39,10 @@ the matrix is not integrable when `p - 1 < n ≤ p + 1`.
 * `TauCeti.Probability.integral_id_inverseWishartMeasure` computes the mean above the threshold.
 * `TauCeti.Probability.not_integrable_id_inverseWishartMeasure` proves sharpness in positive
   dimension.
+* `ProbabilityTheory.HasLaw.integrable_inverseWishartMeasure`,
+  `ProbabilityTheory.HasLaw.integral_inverseWishartMeasure` and
+  `ProbabilityTheory.HasLaw.not_integrable_inverseWishartMeasure` restate these for a random
+  matrix with an inverse-Wishart law.
 * `TauCeti.Probability.integrable_id_inverseWishartMeasure_zero` covers integrability in dimension
   zero.
 * `TauCeti.Probability.integral_id_inverseWishartMeasure_zero` computes the mean in dimension zero.
@@ -443,3 +448,39 @@ theorem integral_id_inverseWishartMeasure_zero {n : ℝ} (hn : -1 < n)
   rw [inverseWishartMeasure_zero hn, integral_dirac]
 
 end TauCeti.Probability
+
+namespace ProbabilityTheory.HasLaw
+
+open TauCeti.Probability
+
+variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {p : ℕ} {n : ℝ}
+  {S : Matrix (Fin p) (Fin p) ℝ} {X : Ω → selfAdjoint.submodule ℝ (Matrix (Fin p) (Fin p) ℝ)}
+
+/-- A random inverse-Wishart matrix is integrable above the degree threshold `p + 1`. No
+hypothesis on the scale is needed: off the positive-definite scales the law is zero. -/
+theorem integrable_inverseWishartMeasure (hX : HasLaw X (inverseWishartMeasure n S) P)
+    (hn : (p : ℝ) + 1 < n) : Integrable X P := by
+  by_cases hS : S.PosDef
+  · exact hX.integrable (TauCeti.Probability.integrable_id_inverseWishartMeasure hS hn)
+  · rw [inverseWishartMeasure_of_not_posDef n hS] at hX
+    exact hX.integrable integrable_zero_measure
+
+/-- **The mean of a random inverse-Wishart matrix** of degree `n` above the threshold `p + 1` and
+positive-definite scale `S` is `(n - p - 1)⁻¹ • S`. -/
+theorem integral_inverseWishartMeasure (hX : HasLaw X (inverseWishartMeasure n S) P)
+    (hS : S.PosDef) (hn : (p : ℝ) + 1 < n) :
+    ∫ ω, X ω ∂P =
+      (n - (p : ℝ) - 1)⁻¹ •
+        (⟨S, Matrix.isHermitian_iff_isSelfAdjoint.1 hS.1⟩ :
+          selfAdjoint.submodule ℝ (Matrix (Fin p) (Fin p) ℝ)) := by
+  rw [hX.integral_eq, TauCeti.Probability.integral_id_inverseWishartMeasure hS hn]
+
+/-- In positive dimension, a random inverse-Wishart matrix of valid degree at or below the
+threshold `p + 1` is not integrable. -/
+theorem not_integrable_inverseWishartMeasure (hX : HasLaw X (inverseWishartMeasure n S) P)
+    (hp : 0 < p) (hS : S.PosDef) (hn : (p : ℝ) - 1 < n) (hn' : n ≤ (p : ℝ) + 1) :
+    ¬ Integrable X P := by
+  rw [← Function.id_comp X, hX.integrable_comp_iff aestronglyMeasurable_id]
+  exact TauCeti.Probability.not_integrable_id_inverseWishartMeasure hp hS hn hn'
+
+end ProbabilityTheory.HasLaw
