@@ -181,8 +181,8 @@ theorem ker_piMap (φ : ∀ i, f i →* g i) :
   simp [Subgroup.mem_pi, funext_iff]
 
 /-- The range of a product of homomorphisms is the product of their ranges. -/
-@[to_additive /-- The range of a product of additive homomorphisms is the product of their
-ranges. -/]
+@[to_additive (attr := simp) /-- The range of a product of additive homomorphisms is the product
+of their ranges. -/]
 theorem range_piMap (φ : ∀ i, f i →* g i) :
     (piMap φ).range = Subgroup.pi Set.univ fun i ↦ (φ i).range := by
   simp_rw [range_eq_map, ← Subgroup.map_piMap_pi, Subgroup.pi_top]
