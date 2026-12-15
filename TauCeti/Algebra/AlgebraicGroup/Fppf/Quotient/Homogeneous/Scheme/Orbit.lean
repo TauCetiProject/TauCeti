@@ -144,7 +144,7 @@ theorem modObj_eq_representedQuotientModObj :
       (_root_.CommHopfAlgCat.representedQuotientProjection H _
         (fppfHomogeneousQuotientStabilizerIso H x htrans)) := by
     rw [representedQuotientProjection_fppfHomogeneousQuotientStabilizerIso]
-    infer_instance
+    exact isModHom_orbitMap _ rfl x
   exact _root_.CommHopfAlgCat.eq_representedQuotientModObj _
 
 end TauCeti.SchemeAction

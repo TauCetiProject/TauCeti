@@ -15,9 +15,8 @@ public import TauCeti.CategoryTheory.Monoidal.Mod.Basic
 An action in a cartesian monoidal category gives an orbit morphism from the acting
 monoid to the acted-on object for each global point. For a group object, translation
 by a global group point is an automorphism. The orbit morphism intertwines left
-translation on the group with translation on the acted-on object; it is equivariant for the
-action of the group on itself by left multiplication (`TauCeti.isModHom_orbitMap`). Moving its
-base point corresponds instead to right multiplication on the group.
+translation on the group with translation on the acted-on object. Moving its base
+point corresponds instead to right multiplication on the group.
 
 A morphism is equivariant exactly when it commutes with the action on points with values in
 every object (`TauCeti.isModHom_iff_map_smul`). A point `x : Z ⟶ X` of a pseudo-torsor, an
@@ -72,11 +71,6 @@ theorem mul_orbitMap (x : 𝟙_ C ⟶ X) :
       simp [comp_orbitMap, SemigroupAction.mul_smul]
     _ = G ◁ orbitMap G x ≫ γ[G, X] := by
       rw [Hom.smul_def, ← lift_whiskerLeft, lift_fst_snd, Category.id_comp]
-
-attribute [local instance] ModObj.regular in
-/-- The orbit morphism is equivariant for the action of `G` on itself by left multiplication. -/
-instance isModHom_orbitMap (x : 𝟙_ C ⟶ X) : IsModHom G (orbitMap G x) :=
-  ⟨mul_orbitMap G x⟩
 
 /-- An equivariant morphism carries an orbit morphism to the orbit morphism of the image. -/
 @[reassoc]
