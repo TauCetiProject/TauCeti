@@ -186,6 +186,7 @@ theorem merge_nil_left (b : List (Fin n)) : merge [] b = leaf b := by
 theorem merge_nil_right (a : List (Fin n)) : merge a [] = leaf a := by
   cases a <;> rw [merge]
 
+@[simp]
 theorem merge_cons_cons (i j : Fin n) (a b : List (Fin n)) :
     merge (i :: a) (j :: b) =
       node i j ((merge a (j :: b)).map (i :: ·)) ((merge (i :: a) b).map (j :: ·)) := by
