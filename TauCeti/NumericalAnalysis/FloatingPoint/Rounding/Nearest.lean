@@ -97,22 +97,16 @@ private theorem sub_le_quantum_div_two_of_le (h : F.IsRoundToNearest rnd) {x : �
       ((F.integralSignificand (rnd x) + 1 : ℤ) : ℝ) * F.quantum (rnd x) := by
     push_cast
     rw [add_one_mul, hsM]
-  obtain ⟨hMl, -⟩ := abs_lt.1 (F.valid_iff.1 (F.valid_integralSignificand hsmem hs0)).1
-  have hMu := F.integralSignificand_add_one_le (rnd x)
-  have hM1 : |F.integralSignificand (rnd x) + 1| ≤ (F.radix : ℤ) ^ F.precision :=
-    abs_le.2 ⟨by linarith, hMu⟩
   have ht : rnd x + F.quantum (rnd x) ∈ F.numbers := by
-    rcases hmax.lt_or_eq with hE | hE
-    · exact mem_numbers_of_eq_intCast_mul_quantum_of_abs_le_radix_pow hE hsq hM1
-    -- in the top binade, `rnd x + quantum (rnd x) = β ^ (emax + 1)` would force `rnd x = Ω`
-    refine mem_numbers_of_eq_intCast_mul_quantum hmax hsq ?_
-    rw [hsq, abs_mul, abs_of_pos hq, ← Int.cast_abs]
-    refine mul_lt_mul_of_pos_right ?_ hq
-    have hB : F.integralSignificand (rnd x) + 1 ≠ (F.radix : ℤ) ^ F.precision := fun hB ↦ by
-      have hΩ : rnd x = F.maxFinite := by
-        rw [maxFinite_def, ← hE, value_exponent, ← hB, add_sub_cancel_right, hsM]
-      linarith [le_abs_self x]
-    exact_mod_cast abs_lt.2 ⟨by linarith, lt_of_le_of_ne hMu hB⟩
+    rcases hs0.lt_or_gt with hneg | hpos
+    · -- below zero, `rnd x + quantum (rnd x)` has magnitude less than `β ^ p * quantum (rnd x)`
+      have hP := abs_lt.1 (F.abs_lt_radix_pow_mul_quantum (rnd x))
+      have hqP : F.quantum (rnd x) ≤ (F.radix : ℝ) ^ F.precision * F.quantum (rnd x) :=
+        le_mul_of_one_le_left hq.le (one_le_pow₀ F.one_le_radix)
+      exact mem_numbers_of_eq_intCast_mul_quantum hmax hsq
+        (abs_lt.2 ⟨by linarith, by linarith⟩)
+    -- above zero, it is the successor of `rnd x < x ≤ Ω`
+    exact (succ_eq_add_quantum hsmem hpos (by linarith [le_abs_self x])).1
   have hd := h.abs_sub_le x ht
   rw [abs_of_nonpos (sub_nonpos.2 hle)] at hd
   linarith [abs_sub_lt_iff.2 (⟨by linarith, by linarith⟩ :

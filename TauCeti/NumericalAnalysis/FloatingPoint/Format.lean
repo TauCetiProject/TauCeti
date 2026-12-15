@@ -273,14 +273,6 @@ theorem valid_maxFinite : F.Valid ((F.radix : ℤ) ^ F.precision - 1) F.emax := 
   rw [abs_of_nonneg (by have := F.one_lt_significand_bound; omega)]
   omega
 
-/-- The largest value in a binade whose exponent is in range belongs to the format. -/
-theorem radix_pow_sub_one_mul_radix_zpow_mem_numbers {e : ℤ}
-    (he_min : F.emin ≤ e) (he_max : e ≤ F.emax) :
-    ((F.radix : ℝ) ^ F.precision - 1) *
-      (F.radix : ℝ) ^ (e - (F.precision : ℤ) + 1) ∈ F.numbers := by
-  simpa only [value_def, Int.cast_sub, Int.cast_pow, Int.cast_natCast, Int.cast_one] using
-    F.value_mem_numbers ⟨F.valid_maxFinite.1, he_min, he_max⟩
-
 /-- The largest finite value belongs to the format. -/
 @[simp] theorem maxFinite_mem_numbers : F.maxFinite ∈ F.numbers :=
   F.value_mem_numbers F.valid_maxFinite
@@ -611,14 +603,8 @@ theorem intCast_mul_quantum_mem_numbers_or_maxFinite_lt {x : ℝ} (hx : F.expone
   rcases hm.lt_or_eq with hm | hm
   · exact .inl (F.value_mem_numbers (F.valid_iff.2 ⟨hm, F.emin_le_exponent x, hx⟩))
   -- At the boundary the magnitude is the first power of the next binade.
-  rw [← F.abs_mem_numbers_iff, abs_value, hm]
-  have hpow : F.value ((F.radix : ℤ) ^ F.precision) (F.exponent x) =
-      (F.radix : ℝ) ^ (F.exponent x + 1) := by
-    simp only [value_def, Int.cast_pow, Int.cast_natCast, ← zpow_natCast,
-      ← zpow_add₀ F.radix_pos.ne']
-    congr 1
-    ring
-  rw [hpow]
+  rw [← F.abs_mem_numbers_iff, abs_value, hm, value_exponent, Int.cast_pow, Int.cast_natCast,
+    radix_pow_mul_quantum]
   rcases hx.lt_or_eq with he | he
   · have := F.emin_le_exponent x
     exact .inl (F.radix_zpow_mem_numbers_of_spacing_exponent_le (by omega) (by omega))

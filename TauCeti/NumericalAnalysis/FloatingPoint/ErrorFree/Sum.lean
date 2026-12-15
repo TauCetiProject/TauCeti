@@ -177,13 +177,15 @@ private theorem exponent_apply_add_eq (h : F.IsRoundToNearest rnd)
   have hB1 : (1 : ℝ) ≤ (F.radix : ℝ) ^ F.precision := one_le_pow₀ F.one_le_radix
   have hβ2 : (2 : ℝ) ≤ F.radix := by exact_mod_cast F.two_le_radix
   -- `V = (β ^ p - 1) β quantum a` is a number bounding `|a + b|`, hence `|rnd (a + b)|`
-  have hV : ((F.radix : ℝ) ^ F.precision - 1) * ((F.radix : ℝ) * F.quantum a) ∈ F.numbers := by
-    convert F.radix_pow_sub_one_mul_radix_zpow_mem_numbers (e := F.exponent a + 1)
-      (by linarith [F.emin_le_exponent a]) (by omega) using 2
-    rw [quantum_def, ← zpow_one_add₀ F.radix_pos.ne']
-    congr 1
-    ring
   set V := ((F.radix : ℝ) ^ F.precision - 1) * ((F.radix : ℝ) * F.quantum a) with hVdef
+  have hVval : F.value ((F.radix : ℤ) ^ F.precision - 1) (F.exponent a + 1) = V := by
+    rw [value_def, hVdef, quantum_def, ← zpow_one_add₀ F.radix_pos.ne']
+    push_cast
+    congr 2
+    ring
+  have hemin := F.emin_le_exponent a
+  have hM := (F.valid_iff.1 F.valid_maxFinite).1
+  have hV : V ∈ F.numbers := hVval ▸ F.value_mem_numbers (F.valid_iff.2 ⟨hM, by omega, by omega⟩)
   have hqb := F.quantum_le_quantum_of_exponent_le heb
   have hbq : |b| ≤ ((F.radix : ℝ) ^ F.precision - 1) * F.quantum a :=
     (F.abs_le_radix_pow_sub_one_mul_quantum hb).trans
@@ -202,15 +204,11 @@ private theorem exponent_apply_add_eq (h : F.IsRoundToNearest rnd)
     exact ⟨h.eq_of_mem (F.neg_mem_numbers_iff.2 hV) ▸ h.monotone hx.1,
       h.eq_of_mem hV ▸ h.monotone hx.2⟩
   -- so `rnd (a + b)` lies in the binade `β ^ (exponent a + 1)`
-  have hVlt : V < (F.radix : ℝ) ^ (F.exponent a + 1 + 1) := by
-    rw [zpow_add_one₀ F.radix_pos.ne', ← radix_pow_mul_quantum, hVdef]
-    nlinarith [mul_pos F.radix_pos hq]
-  have hsE' : F.exponent (rnd (a + b)) = F.exponent a + 1 := by
-    refine le_antisymm ?_ (by omega)
-    rw [exponent_def]
-    refine max_le (by linarith [F.emin_le_exponent a]) ?_
-    have := (Int.lt_zpow_iff_log_lt F.one_lt_radix_nat (abs_pos.2 hs0)).1 (hs.trans_lt hVlt)
-    omega
+  have hV0 : V ≠ 0 := (mul_pos (sub_pos.2 (one_lt_pow₀ F.one_lt_radix
+    (by have := F.two_le_precision; omega))) (mul_pos F.radix_pos hq)).ne'
+  have hsE' : F.exponent (rnd (a + b)) = F.exponent a + 1 :=
+    le_antisymm ((exponent_mono hs0 (hs.trans (le_abs_self V))).trans
+      (hVval ▸ F.exponent_value_le hM (by omega) (hVval ▸ hV0))) (by omega)
   exact ⟨hsE', hx.trans ((le_abs_self V).trans (F.abs_le_maxFinite hV)), hbq⟩
 
 /-- Fast2Sum, the case `exponent a < exponent (rnd (a + b))`: then `rnd (a + b)` is within half

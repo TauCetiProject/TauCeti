@@ -121,18 +121,12 @@ theorem IsTiesToEven.apply_neg {rnd : ℝ → ℝ} (h : F.IsTiesToEven rnd) (x :
     rnd (-x) = -rnd x := by
   -- `x ↦ -rnd (-x)` is also a round-to-nearest-even function.
   have hneg : F.IsTiesToEven fun x ↦ -rnd (-x) := by
-    refine isTiesToEven_iff.2 ⟨F.isRoundToNearest_iff.2 fun y ↦
-      ⟨F.neg_mem_numbers_iff.2 (h.isRoundToNearest.mem_numbers _), fun t ht ↦ ?_⟩,
-      fun y ⟨t, ht, hne, heq⟩ ↦ ?_⟩
-    · have hdist := h.isRoundToNearest.abs_sub_le (-y) (F.neg_mem_numbers_iff.2 ht)
-      rw [neg_sub_neg, abs_sub_comm y t] at hdist
-      rw [← abs_neg (-rnd (-y) - y), neg_sub]
-      simpa only [sub_neg_eq_add, add_comm] using hdist
-    · rw [integralSignificand_neg_of_mem (h.isRoundToNearest.mem_numbers _), even_neg]
-      refine h.even_integralSignificand (-y)
-        ⟨-t, F.neg_mem_numbers_iff.2 ht, fun e ↦ hne (by simp [← e]), ?_⟩
-      rw [neg_sub_neg, abs_sub_comm y t]
-      simpa only [sub_eq_add_neg, neg_neg, ← neg_add, abs_neg] using heq
+    refine isTiesToEven_iff.2 ⟨h.isRoundToNearest.neg, fun y ⟨t, ht, hne, heq⟩ ↦ ?_⟩
+    rw [integralSignificand_neg_of_mem (h.isRoundToNearest.mem_numbers _), even_neg]
+    refine h.even_integralSignificand (-y)
+      ⟨-t, F.neg_mem_numbers_iff.2 ht, fun e ↦ hne (by simp [← e]), ?_⟩
+    rw [neg_sub_neg, abs_sub_comm y t]
+    simpa only [sub_eq_add_neg, neg_neg, ← neg_add, abs_neg] using heq
   have := congrFun (h.unique hneg) (-x)
   simpa using this
 

@@ -342,17 +342,16 @@ next exponent. -/
 theorem mem_numbers_of_eq_intCast_mul_quantum_of_abs_le_radix_pow {x y : ℝ}
     (hy : F.exponent y < F.emax) {N : ℤ} (hxN : x = N * F.quantum y)
     (hN : |N| ≤ (F.radix : ℤ) ^ F.precision) : x ∈ F.numbers := by
-  rcases hN.lt_or_eq with hN | hN
-  · refine mem_numbers_of_eq_intCast_mul_quantum hy.le hxN ?_
-    rw [hxN, abs_mul, abs_of_pos (F.quantum_pos y), ← Int.cast_abs]
-    exact mul_lt_mul_of_pos_right (by exact_mod_cast hN) (F.quantum_pos y)
-  have hP := F.radix_zpow_mem_numbers_of_spacing_exponent_le (e := F.exponent y + 1)
-    (by have := F.emin_le_exponent y; omega) (by omega)
-  rw [← radix_pow_mul_quantum] at hP
-  rcases abs_eq (pow_nonneg (Int.natCast_nonneg _) _) |>.1 hN with rfl | rfl
-  · simpa only [hxN, Int.cast_pow, Int.cast_natCast] using hP
-  · simpa only [hxN, Int.cast_neg, Int.cast_pow, Int.cast_natCast, neg_mul,
-      neg_mem_numbers_iff] using hP
+  subst hxN
+  refine (intCast_mul_quantum_mem_numbers_or_maxFinite_lt hy.le hN).resolve_right fun hlt ↦ ?_
+  -- no overflow: `|N * quantum y| ≤ β ^ p * quantum y = β ^ (exponent y + 1) ≤ Ω`
+  have hP := F.abs_le_maxFinite (F.radix_zpow_mem_numbers_of_spacing_exponent_le
+    (e := F.exponent y + 1) (by have := F.emin_le_exponent y; omega) (by omega))
+  rw [abs_of_pos (zpow_pos F.radix_pos _), ← radix_pow_mul_quantum] at hP
+  rw [abs_mul, abs_of_pos (F.quantum_pos y), ← Int.cast_abs] at hlt
+  have hle : ((|N| : ℤ) : ℝ) * F.quantum y ≤ (F.radix : ℝ) ^ F.precision * F.quantum y :=
+    mul_le_mul_of_nonneg_right (by exact_mod_cast hN) (F.quantum_pos y).le
+  linarith
 
 /-- Inside a binade, the successor `l + quantum l` of a positive number `l` has integral
 significand one more than that of `l`. -/
@@ -388,11 +387,7 @@ theorem integralSignificand_add_quantum_of_add_one_eq {l : ℝ} (hl : l ∈ F.nu
   have hlM : (F.integralSignificand l : ℝ) * F.quantum l = l :=
     F.integralSignificand_mul_quantum hl
   have hemin := F.emin_le_exponent l
-  have hpow : (F.radix : ℝ) ^ F.precision * F.quantum l =
-      (F.radix : ℝ) ^ (F.exponent l + 1) := by
-    rw [quantum_def, ← zpow_natCast, ← zpow_add₀ F.radix_pos.ne']
-    congr 1
-    ring
+  have hpow := F.radix_pow_mul_quantum l
   have hsum : l + F.quantum l = (F.radix : ℝ) ^ (F.exponent l + 1) := by
     have h1 : (F.integralSignificand l : ℝ) + 1 = (F.radix : ℝ) ^ F.precision := by
       exact_mod_cast heq
