@@ -66,7 +66,7 @@ projections are right and left fibrations.
   `Λ[n + m + 1, i]`, for `n ≠ 0`.
 * `SSet.join.preimage_unionJoin_boundary_horn`: `(∂Δ[n] ⋆ Δ[m]) ∪ (Δ[n] ⋆ Λ[m, j])` corresponds to
   `Λ[n + m + 1, n + 1 + j]`, for `m ≠ 0`.
-* `SSet.join.unionJoinBoundaryHornOneOneIso`: the pushout-join `(∂Δ[n] ⋆ Δ[1]) ∪ (Δ[n] ⋆ Λ[1, 1])`
+* `SSet.join.unionJoinBoundaryHornLastIso n 0`: the pushout-join `(∂Δ[n] ⋆ Δ[1]) ∪ (Δ[n] ⋆ Λ[1, 1])`
   is the horn `Λ[n + 2, n + 2]`, with the edge `Δ[1]` as the final edge of the horn.
 * `SSet.join.preimage_unionJoin_boundary_boundary`: `(∂Δ[n] ⋆ Δ[m]) ∪ (Δ[n] ⋆ ∂Δ[m])`
   corresponds to `∂Δ[n + m + 1]`.
@@ -1202,52 +1202,17 @@ lemma yonedaEquiv_inr_comp_unionJoinBoundaryHornLastIso_hom (n m : ℕ) :
     simp
     omega
 
-/-- The last edge of the interval is the identity. -/
-lemma yonedaEquiv_symm_lastEdge_one :
-    yonedaEquiv.symm (stdSimplex.edge 1 (Fin.last 0).castSucc
-      (Fin.last 1) (Fin.le_last _)) = 𝟙 (Δ[1] : SSet.{u}) := by
-  apply yonedaEquiv.injective
-  rw [Equiv.apply_symm_apply]
-  ext j
-  fin_cases j <;> rfl
-
 variable (n) in
-/-- The isomorphism of the pushout-join `(∂Δ[n] ⋆ Δ[1]) ∪ (Δ[n] ⋆ Λ[1, 1])` with the horn
-`Λ[n + 2, n + 2]` induced by `Δ[n] ⋆ Δ[1] ≅ Δ[n + 2]`: the case `m = 1`, `j = 1` of
-`SSet.join.preimage_unionJoin_boundary_horn`. -/
-noncomputable def unionJoinBoundaryHornOneOneIso :
-    (Subcomplex.unionJoin ∂Δ[n] Λ[1, 1] : SSet.{u}) ≅ Λ[n + 2, Fin.last (n + 2)] :=
-  unionJoinBoundaryHornLastIso n 0
-
-variable (n) in
-/-- Read in `Δ[n] ⋆ Δ[1]` and `Δ[n + 2]`, `SSet.join.unionJoinBoundaryHornOneOneIso` is
-`SSet.join.stdSimplexIso`. -/
-@[reassoc (attr := simp)]
-lemma unionJoinBoundaryHornOneOneIso_hom_ι :
-    (unionJoinBoundaryHornOneOneIso.{u} n).hom ≫ Λ[n + 2, Fin.last (n + 2)].ι =
-      (Subcomplex.unionJoin ∂Δ[n] Λ[1, 1]).ι ≫ (stdSimplexIso n 1).hom :=
-  Subcomplex.isoOfPreimageEq_hom_ι _ _
-
-variable (n) in
-/-- Read in `Δ[n + 2]` and `Δ[n] ⋆ Δ[1]`, the inverse of
-`SSet.join.unionJoinBoundaryHornOneOneIso` is the inverse of `SSet.join.stdSimplexIso`. -/
-@[reassoc (attr := simp)]
-lemma unionJoinBoundaryHornOneOneIso_inv_ι :
-    (unionJoinBoundaryHornOneOneIso.{u} n).inv ≫ (Subcomplex.unionJoin ∂Δ[n] Λ[1, 1]).ι =
-      Λ[n + 2, Fin.last (n + 2)].ι ≫ (stdSimplexIso n 1).inv :=
-  Subcomplex.isoOfPreimageEq_inv_ι _ _
-
-variable (n) in
-/-- Under `SSet.join.unionJoinBoundaryHornOneOneIso`, the edge `Δ[1]` of the pushout-join is the
+/-- Under `SSet.join.unionJoinBoundaryHornLastIso n 0`, the edge `Δ[1]` of the pushout-join is the
 final edge of `Λ[n + 2, n + 2]`, from `n + 1` to `n + 2`. -/
 @[simp]
-lemma yonedaEquiv_inr_comp_unionJoinBoundaryHornOneOneIso_hom :
+lemma yonedaEquiv_inr_comp_unionJoinBoundaryHornLastIso_hom_zero :
     dsimp% yonedaEquiv (join.inr (∂Δ[n] : SSet.{u}) Δ[1] ≫
-        Subcomplex.unionJoin.ι₁ ∂Δ[n] Λ[1, 1] ≫ (unionJoinBoundaryHornOneOneIso n).hom) =
+        Subcomplex.unionJoin.ι₁ ∂Δ[n] Λ[1, 1] ≫ (unionJoinBoundaryHornLastIso n 0).hom) =
       horn.edge (n + 2) (Fin.last (n + 2)) (Fin.last (n + 1)).castSucc (Fin.last (n + 2))
         (Fin.le_last _) (by simp) := by
   have h := yonedaEquiv_inr_comp_unionJoinBoundaryHornLastIso_hom.{u} n 0
-  rw [yonedaEquiv_symm_lastEdge_one, Category.id_comp] at h
+  rw [stdSimplex.yonedaEquiv_symm_lastEdge_one, Category.id_comp] at h
   exact h
 
 end join

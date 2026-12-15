@@ -143,13 +143,13 @@ theorem IsCartesian.exists_lift_horn_last {S : SSet.{u}} {p : X ⟶ S} {f : Edge
     exact IsIso.inv_hom_id e
   have he : e ≫ Λ[1, 1].ι = stdSimplex.δ 0 := horn.ι_ι _ _ _
   have hpush := Subcomplex.unionJoin.isPushout ∂Δ[n] Λ[1, 1]
-  have hE : (join.unionJoinBoundaryHornOneOneIso.{u} n).hom ≫ Λ[n + 2, Fin.last (n + 2)].ι =
+  have hE : (join.unionJoinBoundaryHornLastIso.{u} n 0).hom ≫ Λ[n + 2, Fin.last (n + 2)].ι =
       (Subcomplex.unionJoin ∂Δ[n] Λ[1, 1]).ι ≫ (join.stdSimplexIso.{u} n 1).hom :=
-    join.unionJoinBoundaryHornOneOneIso_hom_ι n
+    join.unionJoinBoundaryHornLastIso_hom_ι n 0
   -- Read on the pushout-join, `σ₀` consists of maps `A : ∂Δ[n] ⋆ Δ[1] ⟶ X` and
   -- `B : Δ[n] ⋆ Δ[0] ⟶ X`, cones over the edge `f` and over its target, and `τ` is a map
   -- `C : Δ[n] ⋆ Δ[1] ⟶ S`, a cone over `p f`.
-  let φ := (join.unionJoinBoundaryHornOneOneIso n).hom ≫ σ₀
+  let φ := (join.unionJoinBoundaryHornLastIso n 0).hom ≫ σ₀
   let A := Subcomplex.unionJoin.ι₁ ∂Δ[n] Λ[1, 1] ≫ φ
   let B := join.map (𝟙 _) e ≫ Subcomplex.unionJoin.ι₂ ∂Δ[n] Λ[1, 1] ≫ φ
   let C := (join.stdSimplexIso n 1).hom ≫ τ
@@ -157,7 +157,7 @@ theorem IsCartesian.exists_lift_horn_last {S : SSet.{u}} {p : X ⟶ S} {f : Edge
     simp only [φ, C, Category.assoc, hτ]
     rw [← Category.assoc, hE, Category.assoc]
   have hA : join.inr _ _ ≫ A = yonedaEquiv.symm f.edge := by
-    rw [← hσ₀, ← join.yonedaEquiv_inr_comp_unionJoinBoundaryHornOneOneIso_hom,
+    rw [← hσ₀, ← join.yonedaEquiv_inr_comp_unionJoinBoundaryHornLastIso_hom_zero,
       ← yonedaEquiv_comp, Equiv.symm_apply_apply]
     simp [A, φ]
   have hι : join.inr (Δ[n] : SSet.{u}) _ ≫ Subcomplex.unionJoin.ι₂ ∂Δ[n] Λ[1, 1] =
@@ -185,7 +185,8 @@ theorem IsCartesian.exists_lift_horn_last {S : SSet.{u}} {p : X ⟶ S} {f : Edge
       simp only [B]
       rw [← join.map_comp_assoc, Category.id_comp, hte, join.map_id, Category.id_comp]
   refine ⟨(join.stdSimplexIso n 1).inv ≫ L, ?_, ?_⟩
-  · rw [← join.unionJoinBoundaryHornOneOneIso_inv_ι_assoc, hL, Iso.inv_hom_id_assoc]
+  · -- The last vertex of the interval is definitionally the vertex 1.
+    erw [← join.unionJoinBoundaryHornLastIso_inv_ι_assoc n 0, hL, Iso.inv_hom_id_assoc]
   · rw [Category.assoc, hL₃, Iso.inv_hom_id_assoc]
 
 /-- **An edge `f : x ⟶ y` of a quasicategory is an equivalence exactly when the restriction of

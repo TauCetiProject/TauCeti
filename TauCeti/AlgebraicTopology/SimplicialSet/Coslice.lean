@@ -628,9 +628,9 @@ theorem hasLift_restrictionMap_iff_of_isPushout {τ : B ⟶ X} {a b t d}
       simpa only [join.inl_map_assoc, Category.id_comp] using
         (congrArg (join.inl B _ ≫ ·) hl₁).trans (homEquiv a).property
     exact ⟨⟨⟨homEquiv.symm ⟨_, hτ⟩, hom_ext (by simp [hl₁]), pullback.hom_ext
-      (hom_ext (by rw [Category.assoc, restrictionMap_fst, homEquiv_comp_map_coe,
+      (hom_ext (by simp only [Category.assoc, restrictionMap_fst, homEquiv_comp_map_coe,
         Category.comp_id, Equiv.apply_symm_apply, hl₂]))
-      (hom_ext (by rw [Category.assoc, restrictionMap_snd, homEquiv_comp_map_coe,
+      (hom_ext (by simp only [Category.assoc, restrictionMap_snd, homEquiv_comp_map_coe,
         join.map_id, Category.id_comp, Equiv.apply_symm_apply, w.fac_right, hd]))⟩⟩⟩
 
 /-- Transpose a relative coslice square to the pushout-join, keeping track of

@@ -447,6 +447,24 @@ lemma objEquiv_objMk₁_last (m : ℕ) :
 /-- The standard simplex functor `SimplexCategory ⥤ SSet` is dense. -/
 instance isDense : stdSimplex.{u}.IsDense := inferInstanceAs uliftYoneda.{u}.IsDense
 
+/-- The last edge of the interval is the identity. -/
+lemma yonedaEquiv_symm_lastEdge_one :
+    yonedaEquiv.symm (stdSimplex.edge 1 (Fin.last 0).castSucc
+      (Fin.last 1) (Fin.le_last _)) = 𝟙 (Δ[1] : SSet.{u}) := by
+  apply yonedaEquiv.injective
+  rw [Equiv.apply_symm_apply]
+  ext j
+  fin_cases j <;> rfl
+
+/-- The last edge of the triangle is the zeroth face. -/
+lemma yonedaEquiv_symm_lastEdge_two :
+    yonedaEquiv.symm (stdSimplex.edge 2 (Fin.last 1).castSucc
+      (Fin.last 2) (Fin.le_last _)) = stdSimplex.{u}.δ 0 := by
+  apply yonedaEquiv.injective
+  rw [Equiv.apply_symm_apply]
+  ext j
+  fin_cases j <;> rfl
+
 end SSet.stdSimplex
 
 namespace SSet

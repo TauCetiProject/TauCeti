@@ -54,14 +54,6 @@ namespace Edge
 
 variable {x y z : X _⦋0⦌} {f : Edge x y} {g : Edge y z} {h : Edge x z}
 
-private lemma yonedaEquiv_symm_lastEdge_two :
-    yonedaEquiv.symm (stdSimplex.edge 2 (Fin.last 1).castSucc
-      (Fin.last 2) (Fin.le_last _)) = stdSimplex.{u}.δ 0 := by
-  apply yonedaEquiv.injective
-  rw [Equiv.apply_symm_apply]
-  ext j
-  fin_cases j <;> rfl
-
 /-- Relative coslices under a simplex, restricted to its boundary, lift last horns
 whose final edge projects to a Cartesian edge. For dimension one the projected edge
 is read on the bottom map of the square. -/
@@ -101,7 +93,7 @@ theorem isCartesian_iff_hasLift_coslice (f : Edge x y) (p : X ⟶ S) :
     have w : CommSq (inv e ≫ a) Λ[1, 1].ι (coslice.restrictionMap ∂Δ[n].ι p τ) b :=
       ⟨by rw [Category.assoc, sq.w, ← h, Category.assoc, IsIso.inv_hom_id_assoc]⟩
     have := hf.hasLift_horn_last_coslice (m := 0) τ w (by
-      rw [join.yonedaEquiv_symm_lastEdge_one, Category.id_comp, hb])
+      rw [stdSimplex.yonedaEquiv_symm_lastEdge_one, Category.id_comp, hb])
     exact ⟨⟨⟨w.lift, by rw [← h, Category.assoc, w.fac_left, IsIso.hom_inv_id_assoc],
       w.fac_right⟩⟩⟩
   · intro H
@@ -149,7 +141,7 @@ theorem IsCartesian.of_compStruct_of_isCartesian (hg : g.IsCartesian p)
     (by rw [IsPushout.inl_desc_assoc, v.fac_right, horn.ι_ι_assoc])
     (by rw [IsPushout.inr_desc_assoc, w.fac_right, horn.ι_ι_assoc])⟩
   have := hg.hasLift_horn_last_coslice (m := 1) τ u (by
-    rw [yonedaEquiv_symm_lastEdge_two, tri.fac_right, stdSimplex.δ_comp_yonedaEquiv_symm, c.d₀])
+    rw [stdSimplex.yonedaEquiv_symm_lastEdge_two, tri.fac_right, stdSimplex.δ_comp_yonedaEquiv_symm, c.d₀])
   refine ⟨⟨⟨stdSimplex.δ 2 ≫ u.lift, ?_, by rw [Category.assoc, u.fac_right, tri.fac_left]⟩⟩⟩
   rw [dsimp% stdSimplex.δ_comp_δ_assoc (i := (0 : Fin 2)) (j := 1) (by decide),
     ← horn.ι_ι_assoc (n := 1) 2 0 (by decide), u.fac_left, IsPushout.inr_desc, w.fac_left]

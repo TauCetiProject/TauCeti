@@ -171,19 +171,10 @@ right lifting property with respect to every monomorphism. This is the case `m =
 theorem hasLiftingProperty_map_δ_one [Quasicategory C] (g : Δ[1] ⟶ C) {p : Δ[0] ⟶ C}
     (h : stdSimplex.δ 1 ≫ g ≫ 𝟙 C = p) {X Y : SSet.{u}} (i : X ⟶ Y) [Mono i] :
     HasLiftingProperty i (map (stdSimplex.δ 1) (𝟙 C) h) := by
-  -- The inclusion `e` of `Δ[0]` as the face of `Λ[1, 0]` opposite to the vertex `1` is an
-  -- isomorphism, through which restricting to the source factors as restricting to `Λ[1, 0]`.
-  let e : Δ[0] ⟶ (Λ[1, 0] : SSet.{u}) := horn.ι 0 1 (by decide)
-  have he : e ≫ Λ[1, 0].ι = stdSimplex.δ 1 := horn.ι_ι _ _ _
-  have : IsIso e := horn.isIso_ι_one 0 1 (by decide)
-  have hmap : map (stdSimplex.δ 1) (𝟙 C) h = map (q := Λ[1, 0].ι ≫ g) Λ[1, 0].ι (𝟙 C) (by simp) ≫
-      map e (𝟙 C) (by rw [← h, ← he]; simp) := by
-    -- After `map_comp`, the two sides differ only in the restriction maps, equal by `he`.
-    rw [map_comp]
-    congr 1
-  have := hasLiftingProperty_map_horn_ι (Fin.zero_lt_one) g i
-  rw [hmap]
-  infer_instance
+  have hp : stdSimplex.δ 1 ≫ g = p := by simpa only [Category.comp_id] using h
+  cases hp
+  exact rlp_map_of_leftAnodyneExtensions g leftAnodyneExtensions.δ_one_one i
+    (monomorphisms.infer_property i)
 
 end slice
 

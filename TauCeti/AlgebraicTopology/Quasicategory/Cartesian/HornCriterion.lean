@@ -18,7 +18,7 @@ Mathlib's description of the trivial fibrations as the maps lifting against boun
 this map. By the universal property of the slice, such a problem is an extension problem for maps
 into `X`, over `S`, along `(∂Δ[n] ⋆ Δ[1]) ∪ (Δ[n] ⋆ Λ[1, 1]) ⟶ Δ[n] ⋆ Δ[1]`, where `Λ[1, 1]` is the
 target vertex of `Δ[1]`. Under `Δ[n] ⋆ Δ[1] ≅ Δ[n + 2]` this is the horn inclusion
-`Λ[n + 2, n + 2] ⟶ Δ[n + 2]` (`SSet.join.unionJoinBoundaryHornOneOneIso`), and the final edge of
+`Λ[n + 2, n + 2] ⟶ Δ[n + 2]` (`SSet.join.unionJoinBoundaryHornLastIso n 0`), and the final edge of
 the horn, from `n + 1` to `n + 2`, is `f`. So `f` is `p`-Cartesian as soon as the horns
 `Λ[n + 2, n + 2]` whose final edge is `f` lift along `p` over every `(n + 2)`-simplex of `S`
 (HTT Remark 2.4.1.4). Reversing simplices through `SSet.horn.opIso` gives the dual criterion for
@@ -92,17 +92,18 @@ private lemma exists_lift_join_of_hornFilling {S : SSet.{u}} (p : X ⟶ S) (s : 
     · rw [hpush.inl_desc_assoc, hAC, Subcomplex.unionJoin.ι₁_ι_assoc]
     · rw [hpush.inr_desc_assoc, Category.assoc, hBC, Subcomplex.unionJoin.ι₂_ι_assoc, hΛ,
         ← join.map_comp_assoc, Category.id_comp]
-  let e := join.unionJoinBoundaryHornOneOneIso.{u} n
+  let e := join.unionJoinBoundaryHornLastIso.{u} n 0
   obtain ⟨τ, hτ, hτp⟩ := H (e.inv ≫ φ) ((join.stdSimplexIso n 1).inv ≫ C) (by
-    rw [← join.yonedaEquiv_inr_comp_unionJoinBoundaryHornOneOneIso_hom, ← yonedaEquiv_comp]
+    rw [← join.yonedaEquiv_inr_comp_unionJoinBoundaryHornLastIso_hom_zero, ← yonedaEquiv_comp]
     simp [φ, hA, e]) (by
     rw [Category.assoc, hφ, ← Iso.inv_hom_id_assoc e Λ[n + 2, _].ι,
-      join.unionJoinBoundaryHornOneOneIso_hom_ι n]
+      join.unionJoinBoundaryHornLastIso_hom_ι n 0]
     simp)
   -- The filler, read on `Δ[n] ⋆ Δ[1]`, extends `φ` and lies over `C`.
   let L := (join.stdSimplexIso n 1).hom ≫ τ
   have hL : (Subcomplex.unionJoin ∂Δ[n] Λ[1, 1]).ι ≫ L = φ := by
-    rw [← join.unionJoinBoundaryHornOneOneIso_hom_ι_assoc, hτ, Iso.hom_inv_id_assoc]
+    -- The last vertex of the interval is definitionally the vertex 1.
+    erw [← join.unionJoinBoundaryHornLastIso_hom_ι_assoc n 0, hτ, Iso.hom_inv_id_assoc]
   have hL₂ : join.map (𝟙 _) Λ[1, 1].ι ≫ L = join.map (𝟙 _) t ≫ B := by
     rw [← Subcomplex.unionJoin.ι₂_ι_assoc, hL, hpush.inr_desc]
   refine ⟨L, by rw [← Subcomplex.unionJoin.ι₁_ι_assoc, hL, hpush.inl_desc], ?_,
