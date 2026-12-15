@@ -75,11 +75,11 @@ private theorem signedChecked_seminormalCentralIdempotent_eq_zero {μ : n.Partit
     (t := ⟨μ, t⟩) (u := ⟨μ, u⟩) rfl
   rw [← hab, map_mul, map_mul, ht, mul_zero, zero_mul]
 
-/-- **Positive letters see at most as many rows as letters.** If every letter is positive and
-`q + q⁻¹ ≠ 0`, the central Young idempotent of a partition with more rows than letters acts by
+/-- **Positive letters see at most as many rows as letters.** If every letter is positive,
+the central Young idempotent of a partition with more rows than letters acts by
 zero in the signed checked representation. -/
 theorem signedChecked_seminormalCentralIdempotent_eq_zero_of_card_lt_colLen
-    (hpos : ∀ b, pos b) (hq : (q : K) + ↑q⁻¹ ≠ 0) {μ : n.Partition}
+    (hpos : ∀ b, pos b) {μ : n.Partition}
     (hμ : Fintype.card ι < (YoungDiagram.ofPartition μ).colLen 0) :
     signedChecked pos q (seminormalCentralIdempotent hn μ) = 0 := by
   have hcard := hμ.trans_le (YoungDiagram.colLen_le_card _ 0)
@@ -91,15 +91,18 @@ theorem signedChecked_seminormalCentralIdempotent_eq_zero_of_card_lt_colLen
     rw [mem_levelParabolicSet_iff_mk,
       colIndex_colSuperstandard_eq_zero _ (by simp only [Fin.val_cast]; omega),
       colIndex_colSuperstandard_eq_zero _ (by simp only [Fin.val_cast]; omega)]
-  · rw [ite_eq_left (hpos b)]
+  · have hposCard : 0 < Fintype.card ι := Fintype.card_pos_iff.mpr ⟨b⟩
+    have hq := val_add_val_inv_ne_zero_of_additiveContent_two_ne_zero
+      (hn 2 (by norm_num) (by omega))
+    rw [ite_eq_left (hpos b)]
     intro h
     exact hq (by linear_combination -h)
 
-/-- **Negative letters see at most as many columns as letters.** If every letter is negative and
-`q + q⁻¹ ≠ 0`, the central Young idempotent of a partition with more columns than letters acts by
+/-- **Negative letters see at most as many columns as letters.** If every letter is negative,
+the central Young idempotent of a partition with more columns than letters acts by
 zero in the signed checked representation. -/
 theorem signedChecked_seminormalCentralIdempotent_eq_zero_of_card_lt_rowLen
-    (hneg : ∀ b, ¬pos b) (hq : (q : K) + ↑q⁻¹ ≠ 0) {μ : n.Partition}
+    (hneg : ∀ b, ¬pos b) {μ : n.Partition}
     (hμ : Fintype.card ι < (YoungDiagram.ofPartition μ).rowLen 0) :
     signedChecked pos q (seminormalCentralIdempotent hn μ) = 0 := by
   have hcard := hμ.trans_le (YoungDiagram.rowLen_le_card _ 0)
@@ -111,7 +114,10 @@ theorem signedChecked_seminormalCentralIdempotent_eq_zero_of_card_lt_rowLen
     rw [mem_levelParabolicSet_iff_mk,
       rowIndex_rowSuperstandard_eq_zero _ (by simp only [Fin.val_cast]; omega),
       rowIndex_rowSuperstandard_eq_zero _ (by simp only [Fin.val_cast]; omega)]
-  · rw [ite_eq_right (hneg b), sub_neg_eq_add]
+  · have hposCard : 0 < Fintype.card ι := Fintype.card_pos_iff.mpr ⟨b⟩
+    have hq := val_add_val_inv_ne_zero_of_additiveContent_two_ne_zero
+      (hn 2 (by norm_num) (by omega))
+    rw [ite_eq_right (hneg b), sub_neg_eq_add]
     exact hq
 
 end Block

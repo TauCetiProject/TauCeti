@@ -81,10 +81,9 @@ variable {K : Type*} [Field K] {q : Kˣ} {n : ℕ}
   (hn : ∀ d : ℕ, 0 < d → d ≤ n → additiveContent ((q : K) ^ 2) d ≠ 0)
 
 include hn in
-/-- Normalization and nonzero eigenvalue gap for a discrete trace on fewer than `n` letters. -/
+/-- Normalization for a discrete trace on fewer than `n` letters. -/
 private theorem discreteTrace_normalization {r : ℕ} (hr : r + 1 < n) :
-    1 + (q : K) ^ 2 ≠ 0 ∧ (q : K) + ↑q⁻¹ ≠ 0 ∧
-      ∃ c : K, c * ∑ a ∈ Finset.range (r + 1), ((q : K) ^ 2) ^ a = 1 := by
+    1 + (q : K) ^ 2 ≠ 0 ∧ ∃ c : K, c * ∑ a ∈ Finset.range (r + 1), ((q : K) ^ 2) ^ a = 1 := by
   have hq :=
     val_add_val_inv_ne_zero_of_additiveContent_two_ne_zero (hn 2 (by norm_num) (by omega))
   have hQ : 1 + (q : K) ^ 2 ≠ 0 := by
@@ -92,7 +91,7 @@ private theorem discreteTrace_normalization {r : ℕ} (hr : r + 1 < n) :
     exact mul_ne_zero q.ne_zero hq
   have hZ : ∑ a ∈ Finset.range (r + 1), ((q : K) ^ 2) ^ a ≠ 0 := by
     simpa only [additiveContent_natCast] using hn (r + 1) (by omega) hr.le
-  exact ⟨hQ, hq, _, inv_mul_cancel₀ hZ⟩
+  exact ⟨hQ, _, inv_mul_cancel₀ hZ⟩
 
 /-- **The trace `a_k` is supported on at most `k` rows.** Let `k > 0` and let the Ocneanu trace
 have native projection parameter `a_k(Q)`, `Q = q ^ 2`, that is Markov parameter
@@ -109,13 +108,13 @@ theorem ocneanuTrace_toInfinite_mul_seminormalCentralIdempotent_eq_zero_of_lt_co
   obtain ⟨r, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hk
   have hcard := hμ.trans_le (YoungDiagram.colLen_le_card _ 0)
   rw [YoungDiagram.card_ofPartition] at hcard
-  obtain ⟨hQ, hq, c, hc⟩ := discreteTrace_normalization hn hcard
+  obtain ⟨hQ, c, hc⟩ := discreteTrace_normalization hn hcard
   have hz' : z = c * (q : K) ^ (2 * r + 1) := by
     rw [hz, InfiniteTypeAHeckeAlgebra.ocneanuTrace_param_geometric hQ hc]
   rw [hz', ← atomicTrace_geometric_eq q hc, atomicTrace_apply,
     map_mul (signedChecked (fun _ : Fin (r + 1) ↦ True) q),
     signedChecked_seminormalCentralIdempotent_eq_zero_of_card_lt_colLen hn _ (fun _ ↦ trivial)
-      hq (by simpa using hμ), mul_zero, zero_mul, map_zero]
+      (by simpa using hμ), mul_zero, zero_mul, map_zero]
 
 /-- **The trace `a_(-k)` is supported on at most `k` columns.** Let `k > 0` and let the Ocneanu
 trace have native projection parameter `a_(-k)(Q)`, `Q = q ^ 2`, that is Markov parameter
@@ -132,13 +131,13 @@ theorem ocneanuTrace_toInfinite_mul_seminormalCentralIdempotent_eq_zero_of_lt_ro
   obtain ⟨r, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hk
   have hcard := hμ.trans_le (YoungDiagram.rowLen_le_card _ 0)
   rw [YoungDiagram.card_ofPartition] at hcard
-  obtain ⟨hQ, hq, c, hc⟩ := discreteTrace_normalization hn hcard
+  obtain ⟨hQ, c, hc⟩ := discreteTrace_normalization hn hcard
   have hz' : z = -(c * ↑q⁻¹) := by
     rw [hz, InfiniteTypeAHeckeAlgebra.ocneanuTrace_param_negGeometric hQ hc]
   rw [hz', ← atomicTrace_negGeometric_eq q hc, atomicTrace_apply,
     map_mul (signedChecked (fun _ : Fin (r + 1) ↦ False) q),
     signedChecked_seminormalCentralIdempotent_eq_zero_of_card_lt_rowLen hn _ (fun _ h ↦ h)
-      hq (by simpa using hμ), mul_zero, zero_mul, map_zero]
+      (by simpa using hμ), mul_zero, zero_mul, map_zero]
 
 end Trace
 
