@@ -65,35 +65,6 @@ namespace Matrix
 
 variable {m ι : Type*} [Fintype m] [Fintype ι] [DecidableEq ι]
 
-/-! ### Estimates from the coherence function -/
-
-omit [DecidableEq ι] in
-/-- If `|z_j| ≤ c` on a set `T` of at most `s` indices not containing `i`, then
-`|∑_{j ∈ T} z_j ⟪a_i, a_j⟫| ≤ μ₁(s) c`. -/
-private theorem abs_sum_mul_inner_designCol_le (A : Matrix m ι ℝ) {s : ℕ} {i : ι}
-    {T : Finset ι} (hi : i ∉ T) (hT : #T ≤ s) {z : EuclideanSpace ℝ ι} {c : ℝ} (hc : 0 ≤ c)
-    (hzc : ∀ j ∈ T, |z j| ≤ c) :
-    |∑ j ∈ T, z j * ⟪A.designCol i, A.designCol j⟫| ≤ A.coherenceFunction s * c := by
-  calc |∑ j ∈ T, z j * ⟪A.designCol i, A.designCol j⟫|
-      ≤ ∑ j ∈ T, |z j| * |⟪A.designCol i, A.designCol j⟫| := by
-        simpa only [abs_mul] using
-          abs_sum_le_sum_abs (fun j ↦ z j * ⟪A.designCol i, A.designCol j⟫) T
-    _ ≤ ∑ j ∈ T, c * |⟪A.designCol i, A.designCol j⟫| :=
-        sum_le_sum fun j hj ↦ mul_le_mul_of_nonneg_right (hzc j hj) (abs_nonneg _)
-    _ ≤ c * A.coherenceFunction s := by
-        rw [← mul_sum]
-        refine mul_le_mul_of_nonneg_left ?_ hc
-        simpa only [Real.norm_eq_abs] using A.sum_norm_inner_designCol_le_coherenceFunction hi hT
-    _ = A.coherenceFunction s * c := mul_comm _ _
-
-/-- For a unit column `a_i`, `⟪a_i, A v⟫ = v_i + ∑_{j ≠ i} v_j ⟪a_i, a_j⟫`. -/
-private theorem inner_designCol_toEuclideanLin_eq_add {A : Matrix m ι ℝ} {i : ι}
-    (hi : ‖A.designCol i‖ = 1) (v : EuclideanSpace ℝ ι) :
-    ⟪A.designCol i, toEuclideanLin A v⟫ =
-      v i + ∑ j ∈ univ.erase i, v j * ⟪A.designCol i, A.designCol j⟫ := by
-  rw [inner_designCol_toEuclideanLin, ← add_sum_erase _ _ (mem_univ i),
-    real_inner_self_eq_norm_sq, hi, one_pow, mul_one]
-
 /-! ### Orthogonal matching pursuit -/
 
 /-- Let `z ≠ 0` be supported on a set `S` of at most `s` unit columns, with
@@ -123,12 +94,15 @@ private theorem exists_abs_inner_designCol_toEuclideanLin_gt {A : Matrix m ι �
   · -- the entries off `S` vanish, so only the columns of `S` contribute
     rw [inner_designCol_toEuclideanLin,
       ← sum_subset (subset_univ S) fun j _ hj ↦ by rw [hz j hj, zero_mul]]
-    exact A.abs_sum_mul_inner_designCol_le hl hS (abs_nonneg _) fun j _ ↦ hmax j
+    simpa only [Real.norm_eq_abs] using A.norm_sum_mul_inner_designCol_le_coherenceFunction
+      (z := WithLp.ofLp z) hl hS (abs_nonneg _) fun j _ ↦ by
+        simpa only [Real.norm_eq_abs] using hmax j
   · -- the diagonal term `z_i` dominates the off-diagonal sum over `S.erase i`
     set R := ∑ j ∈ S.erase i, z j * ⟪A.designCol i, A.designCol j⟫
-    have hR : |R| ≤ A.coherenceFunction (s - 1) * |z i| :=
-      A.abs_sum_mul_inner_designCol_le (notMem_erase i S)
-        (by rw [card_erase_of_mem hi]; omega) (abs_nonneg _) fun j _ ↦ hmax j
+    have hR : |R| ≤ A.coherenceFunction (s - 1) * |z i| := by
+      simpa only [Real.norm_eq_abs] using A.norm_sum_mul_inner_designCol_le_coherenceFunction
+        (z := WithLp.ofLp z) (notMem_erase i S) (by rw [card_erase_of_mem hi]; omega)
+        (abs_nonneg _) fun j _ ↦ by simpa only [Real.norm_eq_abs] using hmax j
     have hAz : ⟪A.designCol i, toEuclideanLin A z⟫ = z i + R := by
       rw [inner_designCol_toEuclideanLin_eq_add (hcol i hi), ← sum_subset
         (erase_subset_erase i (subset_univ S)) fun j hj hjS ↦ ?_]
@@ -150,7 +124,7 @@ theorem exists_le_eq_of_isOMPRun_of_coherenceFunction {A : Matrix m ι ℝ} {s :
     (hrun : IsOMPRun A (toEuclideanLin A x) s T xs) :
     ∃ k ≤ s, xs k = x := by
   set S : Finset ι := {j | x j ≠ 0}
-  have hS : #S ≤ s := hx
+  have hS : #S ≤ s := by simpa only [hammingNorm, S] using hx
   have hxS : ∀ j ∉ S, x j = 0 := fun j hj ↦ by simpa [S] using hj
   have hinj (z : EuclideanSpace ℝ ι) (hz : ∀ l ∉ S, z l = 0) (hAz : toEuclideanLin A z = 0) :
       z = 0 := by
@@ -252,8 +226,9 @@ theorem isBasisPursuitSolution_iff_of_coherenceFunction {A : Matrix m ι ℝ} {s
     (b : EuclideanSpace ℝ ι) :
     A.IsBasisPursuitSolution (toEuclideanLin A x) b ↔ b = x := by
   set S : Finset ι := {j | x j ≠ 0}
+  have hS : #S ≤ s := by simpa only [hammingNorm, S] using hx
   have hxS : ∀ j ∉ S, x j = 0 := fun j hj ↦ by simpa [S] using hj
   exact (A.hasRestrictedNullspace_iff_basisPursuit S).1
-    (hasRestrictedNullspace_of_coherenceFunction (fun j _ ↦ hcol j) hx hμ) x hxS b
+    (hasRestrictedNullspace_of_coherenceFunction (fun j _ ↦ hcol j) hS hμ) x hxS b
 
 end Matrix

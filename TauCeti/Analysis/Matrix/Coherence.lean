@@ -34,6 +34,8 @@ vectors in `𝕜ᵐ` can be.
   `Matrix.sum_norm_inner_designCol_le_coherenceFunction`, `Matrix.coherenceFunction_le_iff`: the
   two numbers as least nonnegative upper bounds; `Matrix.coherenceFunction_le_iff_card_eq`: the
   same for sets of exactly `s` other columns when `s ≤ N - 1`, where `N` is the number of columns.
+* `Matrix.norm_sum_mul_inner_designCol_le_coherenceFunction`: the weighted bound
+  `‖∑_{j ∈ T} z_j ⟪a_i, a_j⟫‖ ≤ μ₁(s) c` when `i ∉ T`, `|T| ≤ s` and `‖z_j‖ ≤ c` on `T`.
 * `Matrix.coherenceFunction_eq_sup'_maxSubsetSum`: each row maximum in `μ₁(s)` is the largest sum
   `TauCeti.maxSubsetSum` of `min s (N - 1)` entries of the absolute Gram row with zero diagonal.
 * `Matrix.exists_norm_inner_designCol_eq_coherence`, `Matrix.exists_sum_eq_coherenceFunction`:
@@ -173,6 +175,21 @@ theorem sum_norm_inner_designCol_le_coherenceFunction (A : Matrix m ι 𝕜) {s 
   have h := NNReal.coe_le_coe.mpr (h1.trans h2)
   rw [coherenceFunction_def]
   simpa only [NNReal.coe_sum, coe_nnNorm] using h
+
+/-- If `‖z_j‖ ≤ c` on a set `T` of at most `s` indices not containing `i`, then
+`‖∑_{j ∈ T} z_j ⟪a_i, a_j⟫‖ ≤ μ₁(s) c`. -/
+theorem norm_sum_mul_inner_designCol_le_coherenceFunction (A : Matrix m ι 𝕜) {s : ℕ} {i : ι}
+    {T : Finset ι} (hi : i ∉ T) (hT : T.card ≤ s) {z : ι → 𝕜} {c : ℝ} (hc : 0 ≤ c)
+    (hzc : ∀ j ∈ T, ‖z j‖ ≤ c) :
+    ‖∑ j ∈ T, z j * ⟪A.designCol i, A.designCol j⟫_𝕜‖ ≤ A.coherenceFunction s * c := by
+  calc ‖∑ j ∈ T, z j * ⟪A.designCol i, A.designCol j⟫_𝕜‖
+      ≤ ∑ j ∈ T, ‖z j‖ * ‖⟪A.designCol i, A.designCol j⟫_𝕜‖ := by
+        simpa only [norm_mul] using norm_sum_le T fun j ↦ z j * ⟪A.designCol i, A.designCol j⟫_𝕜
+    _ ≤ ∑ j ∈ T, c * ‖⟪A.designCol i, A.designCol j⟫_𝕜‖ :=
+        sum_le_sum fun j hj ↦ mul_le_mul_of_nonneg_right (hzc j hj) (norm_nonneg _)
+    _ ≤ A.coherenceFunction s * c := by
+        rw [← mul_sum, mul_comm c]
+        exact mul_le_mul_of_nonneg_right (A.sum_norm_inner_designCol_le_coherenceFunction hi hT) hc
 
 /-- `μ₁(s) ≤ c` for `c ≥ 0` exactly when the norms of the inner products of every column with
 every set of at most `s` other columns sum to at most `c`. -/

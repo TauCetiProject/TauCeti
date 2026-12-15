@@ -25,6 +25,8 @@ its inner products.
 * `Matrix.designCol_apply`, `Matrix.norm_designCol_sq`, `Matrix.inner_designCol`: entries, squared
   norm and inner products of a column; `⟪X_j, ε⟫` is the `j`-th coordinate of `Xᵀε`.
 * `Matrix.inner_designCol_toEuclideanLin`: `⟪X_l, X z⟫ = ∑ⱼ z_j ⟪X_l, X_j⟫`.
+* `Matrix.inner_designCol_toEuclideanLin_eq_add`: for a unit column `X_l`,
+  `⟪X_l, X z⟫ = z_l + ∑_{j ≠ l} z_j ⟪X_l, X_j⟫`.
 * `Matrix.toEuclideanLin_apply_single`: `X eⱼ = X_j`.
 * `Matrix.toEuclideanLin_eq_zero_of_inner_designCol`: a linear combination of columns that is
   orthogonal to those columns vanishes.
@@ -89,6 +91,14 @@ theorem inner_designCol_toEuclideanLin (A : Matrix m ι ℝ) (l : ι) (z : Eucli
   rw [inner_toEuclideanLin_eq_sum]
   refine Finset.sum_congr rfl fun j _ ↦ ?_
   rw [← inner_designCol, real_inner_comm, mul_comm]
+
+/-- For a unit column `a_i`, `⟪a_i, A v⟫ = v_i + ∑_{j ≠ i} v_j ⟪a_i, a_j⟫`. -/
+theorem inner_designCol_toEuclideanLin_eq_add {A : Matrix m ι ℝ} {i : ι}
+    (hi : ‖A.designCol i‖ = 1) (v : EuclideanSpace ℝ ι) :
+    ⟪A.designCol i, toEuclideanLin A v⟫ =
+      v i + ∑ j ∈ Finset.univ.erase i, v j * ⟪A.designCol i, A.designCol j⟫ := by
+  rw [inner_designCol_toEuclideanLin, ← Finset.add_sum_erase _ _ (Finset.mem_univ i),
+    real_inner_self_eq_norm_sq, hi, one_pow, mul_one]
 
 omit [Fintype m] in
 /-- The image of the `j`-th standard basis vector under `X` is the `j`-th column of `X`. -/
