@@ -9,7 +9,7 @@ public import Mathlib.RepresentationTheory.Continuous.TopRep
 public import TauCeti.RepresentationTheory.Continuous.Intertwining
 
 /-!
-# Continuous coinduction: functoriality, evaluation at `1` and Frobenius reciprocity
+# Continuous coinduction: functoriality and evaluation at `1`
 
 For a continuous homomorphism `φ : G →ₜ* H` and a continuous representation `π` of `G` on `V`,
 Mathlib's `ContRepresentation.coind φ π` is the representation of `H`, by right translation, on the
@@ -26,12 +26,6 @@ This file supplies the structure maps of this continuous coinduction.
   composition and evaluation at `1`. At the level of `TopRep` this is the coinduction functor,
   and evaluation at `1` is a natural transformation to the identity from coinduction followed by
   restriction.
-* **Frobenius reciprocity.** An intertwining map `F : σ →ⁱL π.coind φ` from a representation `σ`
-  of `H` is determined by its values at `1`, since `F w h = F (σ h w) 1`. Conversely a
-  `G`-equivariant map `f` from the restriction of `σ` to `π` spreads to `w ↦ (h ↦ f (σ h w))`
-  as soon as this formula is jointly continuous in `w` and `h`. When the action map of `σ` is
-  jointly continuous this is a bijection between intertwining maps `σ →ⁱL π.coind φ` and
-  `σ.restrict φ →ⁱL π`.
 * **Coinduction along the identity.** If the action map of `π` is jointly continuous,
   evaluation at `1` is an equivalence from `π.coind (ContinuousMonoidHom.id G)` to `π`, with
   inverse `v ↦ (h ↦ π h v)`.
@@ -45,23 +39,18 @@ which a `ContRepresentation` does not require.
 * `ContRepresentation.coindEvalOne`: evaluation at `1`, from the restriction along `φ` of
   `π.coind φ` to `π`.
 * `ContRepresentation.coindMap`: the map `π.coind φ →ⁱL π'.coind φ` induced by `π →ⁱL π'`.
-* `ContRepresentation.coindLift`: the intertwining map into `π.coind φ` spread from a
-  `G`-equivariant map out of a restricted representation.
-* `ContRepresentation.coindHomEquiv`: Frobenius reciprocity for jointly continuous `σ`.
 * `ContRepresentation.coindIdEquiv`: coinduction along the identity is the representation itself.
 * `TopRep.coindFunctor` and `TopRep.coindEvalOne`: the coinduction functor and its counit.
 
 ## Main results
 
 * `ContRepresentation.coindEvalOne_comp_coindMap`: evaluation at `1` is natural in `π`.
-* `ContIntertwiningMap.coind_ext`: intertwining maps into `π.coind φ` agreeing at `1` are equal.
-* `ContRepresentation.coindEvalOne_comp_coindLift`: the spread map evaluates at `1` to `f`.
 * `ContRepresentation.bijective_coindEvalOne_id`: along the identity, evaluation at `1` is
   bijective.
 
 ## References
 
-* K. S. Brown, *Cohomology of Groups*, Chapter III, §5 (coinduction and its universal property).
+* K. S. Brown, *Cohomology of Groups*, Chapter III, §5 (coinduction).
 * P. Fust, *Continuous group cohomology and Ext-groups*, Münster J. Math. 15 (2022), Lemma 2.1 and
   §2, for the conventions of continuous induction.
 -/
@@ -144,112 +133,6 @@ theorem coindEvalOne_comp_coindMap (f : π →ⁱL π') :
   (rfl)
 
 end Map
-
-section Lift
-
-variable (φ : G →ₜ* H) {π : ContRepresentation R G V} {σ : ContRepresentation R H W}
-
-/-- **Frobenius reciprocity for continuous coinduction, the lift.** A continuous
-`G`-equivariant linear map `f` from the restriction of `σ` along `φ` to `π` spreads to the
-intertwining map `w ↦ (h ↦ f (σ h w))` from `σ` into `π.coind φ`. The hypothesis is that this
-formula is jointly continuous in `w` and `h`; it holds when the action map of `σ` is jointly
-continuous. The lift evaluates at `1` to `f` (`ContRepresentation.coindEvalOne_comp_coindLift`),
-and an intertwining map into `π.coind φ` is determined by its values at `1`
-(`ContIntertwiningMap.coind_ext`). -/
-def coindLift (f : σ.restrict (φ : G →* H) →ⁱL π)
-    (hf : Continuous fun p : W × H => f (σ p.2 p.1)) : σ →ⁱL π.coind φ where
-  toFun w := ⟨(ContinuousMap.mk _ hf).curry w, fun g h => by
-    simpa using f.isIntertwining g (σ h w)⟩
-  map_add' _ _ := by ext; simp
-  map_smul' _ _ := by ext; simp
-  cont := (ContinuousMap.mk _ hf).curry.continuous.subtype_mk _
-  isIntertwining' _ := by ext; simp
-
-/-- The lift of `f` sends `w` to the function `h ↦ f (σ h w)`. -/
-@[simp]
-theorem coindLift_apply_coe_apply (f : σ.restrict (φ : G →* H) →ⁱL π)
-    (hf : Continuous fun p : W × H => f (σ p.2 p.1)) (w : W) (h : H) :
-    (coindLift φ f hf w : C(H, V)) h = f (σ h w) :=
-  (rfl)
-
-/-- The lift of `f` evaluates at `1` to `f`. -/
-theorem coindEvalOne_comp_coindLift (f : σ.restrict (φ : G →* H) →ⁱL π)
-    (hf : Continuous fun p : W × H => f (σ p.2 p.1)) :
-    (coindEvalOne φ π).comp ((coindLift φ f hf).restrict (φ : G →* H)) = f := by
-  ext w
-  simp
-
-end Lift
-
-end ContRepresentation
-
-namespace ContIntertwiningMap
-
-open ContRepresentation
-
-variable {R G H V W : Type*} [Ring R] [TopologicalSpace R]
-  [Group G] [TopologicalSpace G] [Group H] [TopologicalSpace H] [IsTopologicalGroup H]
-  [AddCommGroup V] [Module R V] [TopologicalSpace V] [IsTopologicalAddGroup V]
-  [ContinuousSMul R V]
-  [AddCommGroup W] [Module R W] [TopologicalSpace W] [IsTopologicalAddGroup W]
-  {φ : G →ₜ* H} {π : ContRepresentation R G V} {σ : ContRepresentation R H W}
-
-/-- An intertwining map into a coinduced representation is recovered from its values at `1`:
-`F w h = F (σ h w) 1`. -/
-theorem coind_apply_coe_apply (F : σ →ⁱL π.coind φ) (w : W) (h : H) :
-    (F w : C(H, V)) h = (F (σ h w) : C(H, V)) 1 := by
-  rw [F.isIntertwining, ContRepresentation.coind_apply_coe_apply, one_mul]
-
-/-- **Frobenius reciprocity for continuous coinduction, uniqueness.** Two intertwining maps into
-a coinduced representation that agree after evaluation at `1` are equal. -/
-theorem coind_ext {F₁ F₂ : σ →ⁱL π.coind φ}
-    (h : ∀ w, (F₁ w : C(H, V)) 1 = (F₂ w : C(H, V)) 1) : F₁ = F₂ := by
-  ext w x
-  rw [toContinuousLinearMap_apply, toContinuousLinearMap_apply, coind_apply_coe_apply,
-    coind_apply_coe_apply F₂, h]
-
-end ContIntertwiningMap
-
-namespace ContRepresentation
-
-variable {R G H V W : Type*} [Ring R] [TopologicalSpace R]
-  [Group G] [TopologicalSpace G] [Group H] [TopologicalSpace H] [IsTopologicalGroup H]
-  [AddCommGroup V] [Module R V] [TopologicalSpace V] [IsTopologicalAddGroup V]
-  [ContinuousSMul R V]
-  [AddCommGroup W] [Module R W] [TopologicalSpace W] [IsTopologicalAddGroup W]
-
-section Reciprocity
-
-variable (φ : G →ₜ* H) {π : ContRepresentation R G V} {σ : ContRepresentation R H W}
-
-/-- **Frobenius reciprocity for continuous coinduction.** If the action map of `σ` is jointly
-continuous, an intertwining map `F : σ →ⁱL π.coind φ` corresponds to the `G`-equivariant map
-`w ↦ F w 1` from the restriction of `σ` along `φ` to `π`; the inverse spreads `f` to
-`w ↦ (h ↦ f (σ h w))`. -/
-def coindHomEquiv (hσ : Continuous fun p : H × W => σ p.1 p.2) :
-    (σ →ⁱL π.coind φ) ≃ (σ.restrict (φ : G →* H) →ⁱL π) where
-  toFun F := (coindEvalOne φ π).comp (F.restrict (φ : G →* H))
-  invFun f := coindLift φ f (f.cont.comp (hσ.comp continuous_swap))
-  left_inv F := ContIntertwiningMap.coind_ext fun _ => by simp
-  right_inv f := coindEvalOne_comp_coindLift φ f _
-
-variable {φ}
-
-/-- Frobenius reciprocity sends `F` to evaluation at `1` after `F`. -/
-@[simp]
-theorem coindHomEquiv_apply (hσ : Continuous fun p : H × W => σ p.1 p.2)
-    (F : σ →ⁱL π.coind φ) (w : W) :
-    coindHomEquiv φ hσ F w = (F w : C(H, V)) 1 :=
-  (rfl)
-
-/-- The inverse of Frobenius reciprocity sends `f` to the function `h ↦ f (σ h w)`. -/
-@[simp]
-theorem coindHomEquiv_symm_apply_coe_apply (hσ : Continuous fun p : H × W => σ p.1 p.2)
-    (f : σ.restrict (φ : G →* H) →ⁱL π) (w : W) (h : H) :
-    ((coindHomEquiv φ hσ).symm f w : C(H, V)) h = f (σ h w) :=
-  (rfl)
-
-end Reciprocity
 
 section Identity
 
