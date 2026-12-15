@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Bialgebra.ModuleAlgebra.MonoidAlgebra
 public import TauCeti.Algebra.Bialgebra.ModuleAlgebra.SmashProduct
 public import Mathlib.RingTheory.HopfAlgebra.MonoidAlgebra
+import TauCeti.Algebra.HopfAlgebra.Basic
 import TauCeti.Algebra.MonoidAlgebra.Basic
 import TauCeti.Algebra.TensorProduct.MapLinear
 
@@ -394,21 +395,14 @@ theorem hopfAlgebra_antipode_eq (x : SmashProduct (ofBialgMonoidHom φ)) :
 /-- The inclusion `h ↦ h # 1` commutes with the antipodes. -/
 @[simp]
 theorem antipode_includeA (a : H) :
-    antipode φ (includeA a) = includeA (HopfAlgebra.antipode R a) := by
-  rw [includeA_eq_pure, MonoidAlgebra.one_def, antipode_pure_single, inv_one, map_one,
-    BialgHom.one_apply, includeA_eq_pure, MonoidAlgebra.one_def]
+    antipode φ (includeA a) = includeA (HopfAlgebra.antipode R a) :=
+  (BialgHomClass.map_antipode (includeABialgHom φ) a).symm
 
 /-- The inclusion `x ↦ 1 # x` commutes with the antipodes. -/
 @[simp]
 theorem antipode_includeH (x : R[G]) :
-    antipode φ (includeH x) = includeH (HopfAlgebra.antipode R x) := by
-  induction x using MonoidAlgebra.induction_linear with
-  | zero => simp
-  | add x y hx hy => simp only [map_add, hx, hy]
-  | single g r =>
-    rw [← MonoidAlgebra.smul_single_one g r, map_smul, map_smul, map_smul, map_smul,
-      includeH_eq_pure, antipode_pure_single, MonoidAlgebra.antipode_single, includeH_eq_pure]
-    simp
+    antipode φ (includeH x) = includeH (HopfAlgebra.antipode R x) :=
+  (BialgHomClass.map_antipode (includeHBialgHom φ) x).symm
 
 end SmashProduct
 

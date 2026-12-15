@@ -8,6 +8,7 @@ module
 public import Mathlib.RingTheory.Bialgebra.MonoidAlgebra
 public import TauCeti.Algebra.Bialgebra.Hom.Basic
 public import TauCeti.Algebra.Bialgebra.ModuleAlgebra.Compatibility
+public import TauCeti.Algebra.Coalgebra.MonoidAlgebra
 import TauCeti.Algebra.MonoidAlgebra.Basic
 
 /-!
@@ -53,31 +54,6 @@ noncomputable def ofMonoidHom (φ : M →* (A →ₐ[R] A)) : LeftModuleAlgebra 
 theorem ofMonoidHom_action_single (φ : M →* (A →ₐ[R] A)) (m : M) (r : R) (a : A) :
     (ofMonoidHom φ).action (single m r) a = r • φ m a := by
   simp [ofMonoidHom]
-
-/-- The comultiplication of `single m 1` in `R[M]`, as a representation `single m 1 ⊗ single m 1`
-indexed by `Unit`. -/
-noncomputable def reprSingle (m : M) : Repr R (single m (1 : R)) Unit where
-  index := {()}
-  left _ := single m 1
-  right _ := single m 1
-  eq := by simp
-
-omit [Monoid M] in
-/-- The comultiplication of a basis element has one summand. -/
-@[simp]
-theorem reprSingle_index (m : M) : (reprSingle (R := R) m).index = {()} := (rfl)
-
-omit [Monoid M] in
-/-- The left factor in the comultiplication of a basis element is itself. -/
-@[simp]
-theorem reprSingle_left (m : M) (i : Unit) :
-    (reprSingle (R := R) m).left i = single m 1 := (rfl)
-
-omit [Monoid M] in
-/-- The right factor in the comultiplication of a basis element is itself. -/
-@[simp]
-theorem reprSingle_right (m : M) (i : Unit) :
-    (reprSingle (R := R) m).right i = single m 1 := (rfl)
 
 /-- For the action of a monoid by algebra endomorphisms, smash compatibility of a pair of algebra
 maps is the relation `fH(m) fA(a) = fA(φ m a) fH(m)` on the elements of `M`. -/
