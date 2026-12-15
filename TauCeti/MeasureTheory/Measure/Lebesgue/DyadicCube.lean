@@ -114,6 +114,19 @@ theorem dyadicCube_eq_pi (k : ℤ) (m : ι → ℤ) :
   simp only [mem_dyadicCube, funext_iff, dyadicIndex_apply, Int.floor_eq_iff, mem_univ_pi, mem_Ico,
     le_div_iff₀ h2, div_lt_iff₀ h2]
 
+/-- Dyadic dilation preserves a cube's integer position and adds to its scale. -/
+theorem mem_dyadicCube_smul_iff (j k : ℤ) (m : ι → ℤ) (x : ι → ℝ) :
+    (2 : ℝ) ^ j • x ∈ dyadicCube (j + k) m ↔ x ∈ dyadicCube k m := by
+  rw [dyadicCube_eq_pi, dyadicCube_eq_pi]
+  simp only [mem_univ_pi, mem_Ico, Pi.smul_apply, smul_eq_mul,
+    zpow_add₀ (two_ne_zero : (2 : ℝ) ≠ 0)]
+  apply forall_congr'
+  intro i
+  rw [mul_left_comm (m i : ℝ) ((2 : ℝ) ^ j),
+    mul_left_comm ((m i : ℝ) + 1) ((2 : ℝ) ^ j)]
+  simp only [mul_le_mul_iff_right₀ (zpow_pos (two_pos : (0 : ℝ) < 2) j),
+    mul_lt_mul_iff_right₀ (zpow_pos (two_pos : (0 : ℝ) < 2) j)]
+
 /-- Dyadic cubes are measurable. -/
 theorem measurableSet_dyadicCube [Countable ι] (k : ℤ) (m : ι → ℤ) :
     MeasurableSet (dyadicCube k m) := by

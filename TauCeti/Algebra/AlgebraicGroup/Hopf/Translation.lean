@@ -9,6 +9,8 @@ public import TauCeti.Algebra.AlgebraicGroup.Representation.PointsAction.Basic
 public import TauCeti.Algebra.HopfAlgebra.Augmentation
 public import Mathlib.RingTheory.Ideal.Height
 import TauCeti.Algebra.Coalgebra.Convolution
+import TauCeti.LinearAlgebra.End.Basic
+import TauCeti.LinearAlgebra.End.TensorProduct
 
 /-!
 # Translations of an affine group
@@ -34,11 +36,18 @@ the algebra automorphisms, and identifies its action on the prime spectrum.
   precomposition with right translation by `g` is right multiplication by `g`.
 * `TauCeti.HopfAlgebra.map_id_rightTranslationAlgHom_comp_comulAlgHom`: right translation commutes
   with the comultiplication on the second factor, `(ρ_g f)(x y) = f(x (y g))`.
+* `TauCeti.HopfAlgebra.comul_rightTranslationAlgHom`: the same commutation on elements,
+  `Δ (ρ_g x) = (id ⊗ ρ_g) (Δ x)`.
 * `TauCeti.HopfAlgebra.comap_rightTranslationAlgAut_augmentationPoint`: the translated counit
   point is the given point.
 * `TauCeti.HopfAlgebra.rightTranslationHomeomorph`: right translation on the prime spectrum.
 * `TauCeti.HopfAlgebra.height_kernel_eq_height_augmentation`: translation preserves the height
   of the augmentation ideal.
+* `BialgHom.exists_pow_rightTranslationAlgHom_mapDomain_sub_one_apply_eq_zero`: a homomorphism of
+  affine groups carries locally unipotent points to locally unipotent points.
+* `BialgHom.exists_pow_rightTranslationAlgHom_sub_one_apply_eq_zero_of_surjective`: a point of a
+  closed subgroup which is locally unipotent in the ambient group is locally unipotent in the
+  subgroup.
 
 ## References
 
@@ -135,6 +144,14 @@ theorem rightTranslationAlgHom_apply (g : WithConv (H →ₐ[k] k)) (x : H) :
         (TensorProduct.map LinearMap.id g.ofConv.toLinearMap (Coalgebra.comul x)) :=
   rightTranslationFun_apply g x
 
+/-- Right translation by a point contracts the comultiplication against the point:
+`ρ_g x = ∑ x₍₁₎ g(x₍₂₎)`. -/
+theorem rightTranslationAlgHom_apply_eq_tensorComponent (g : WithConv (H →ₐ[k] k)) (x : H) :
+    rightTranslationAlgHom g x =
+      LinearMap.tensorComponent g.ofConv.toLinearMap (Coalgebra.comul (R := k) x) := by
+  rw [rightTranslationAlgHom_apply, LinearMap.tensorComponent_def, LinearMap.comp_apply,
+    LinearEquiv.coe_toLinearMap, LinearMap.lTensor_def]
+
 /-- The coordinate map of right translation is convolution of the universal point
 with the constant translating point. -/
 theorem toConv_rightTranslationAlgHom (g : WithConv (H →ₐ[k] k)) :
@@ -229,6 +246,20 @@ theorem map_id_rightTranslationAlgHom_comp_comulAlgHom (g : WithConv (H →ₐ[k
     comp_rightTranslationAlgHom
       (x := WithConv.toConv (Algebra.TensorProduct.includeRight : H →ₐ[k] H ⊗[k] H)),
     comp_rightTranslationAlgHom, Bialgebra.comulPoint_eq_include_mul, mul_assoc]
+
+/-- Right translation commutes with left translation, on elements: `Δ (ρ_g x) = (id ⊗ ρ_g) (Δ x)`.
+This is `map_id_rightTranslationAlgHom_comp_comulAlgHom` applied to an element, in the linear form
+which intertwining arguments consume. -/
+theorem comul_rightTranslationAlgHom (g : WithConv (H →ₐ[k] k)) (x : H) :
+    Coalgebra.comul (R := k) (rightTranslationAlgHom g x) =
+      (rightTranslationAlgHom g).toLinearMap.lTensor H (Coalgebra.comul (R := k) x) := by
+  have h := LinearMap.congr_fun (congrArg _root_.AlgHom.toLinearMap
+    (map_id_rightTranslationAlgHom_comp_comulAlgHom g)) x
+  simp only [_root_.AlgHom.comp_toLinearMap, Algebra.TensorProduct.toLinearMap_map,
+    TensorProduct.AlgebraTensorModule.map_eq, _root_.AlgHom.toLinearMap_id,
+    ← LinearMap.lTensor_def, LinearMap.comp_apply, _root_.AlgHom.toLinearMap_apply,
+    _root_.Bialgebra.comulAlgHom_apply] at h
+  exact h.symm
 
 /-- Evaluating a right-translated function at the identity evaluates the original function at
 the translating point. -/
@@ -330,5 +361,67 @@ theorem comp_rightTranslationAlgHom (f : H →ₐc[R] K) (g : WithConv (K →ₐ
     _root_.AlgHom.comp_convMul_distrib, _root_.AlgHom.convMul_comp_bialgHom_distrib,
     _root_.AlgHom.comp_id, _root_.AlgHom.id_comp,
     BialgHom.mapDomain_apply, ← _root_.AlgHom.comp_assoc, Algebra.comp_ofId]
+
+/-- A homomorphism of affine groups intertwines right translation by the image of a point with
+right translation by the point: `f ∘ ρ_{f(g)} = ρ_g ∘ f`, pointwise. -/
+theorem semiconj_rightTranslationAlgHom_mapDomain (f : H →ₐc[R] K) (g : WithConv (K →ₐ[R] R)) :
+    Function.Semiconj f
+      (TauCeti.HopfAlgebra.rightTranslationAlgHom (BialgHom.mapDomain f g)).toLinearMap
+      (TauCeti.HopfAlgebra.rightTranslationAlgHom g).toLinearMap :=
+  fun a ↦ _root_.AlgHom.congr_fun (f.comp_rightTranslationAlgHom g) a
+
+end BialgHom
+
+/-!
+### Locally unipotent points
+
+A point `g` of an affine group is *locally unipotent* when right translation by `g` is: every
+function is killed by some power of `ρ_g - 1`. Homomorphisms of affine groups preserve locally
+unipotent points, and reflect them along closed immersions.
+-/
+
+namespace BialgHom
+
+open TauCeti TauCeti.HopfAlgebra WithConv
+
+variable {R H K : Type*} [CommRing R] [CommRing H] [CommRing K] [HopfAlgebra R H]
+  [HopfAlgebra R K] (f : H →ₐc[R] K) (g : WithConv (K →ₐ[R] R))
+
+/-- **Homomorphisms preserve locally unipotent points.** If right translation by a point `g` is
+locally unipotent, so is right translation by the image of `g` under a homomorphism of affine
+groups, here a bialgebra homomorphism `f` of coordinate rings in the opposite direction. -/
+theorem exists_pow_rightTranslationAlgHom_mapDomain_sub_one_apply_eq_zero
+    (hg : ∀ y, ∃ n : ℕ, (((rightTranslationAlgHom g).toLinearMap - 1) ^ n) y = 0) (x : H) :
+    ∃ n : ℕ, (((rightTranslationAlgHom (mapDomain f g)).toLinearMap - 1) ^ n) x = 0 := by
+  -- The coaction `j = (id ⊗ f) ∘ Δ` of the source group on the target embeds `H` in `H ⊗ K` and
+  -- intertwines translation by the image of `g` with `id ⊗ ρ_g`.
+  let j : H →ₗ[R] H ⊗[R] K := f.toLinearMap.lTensor H ∘ₗ Coalgebra.comul
+  have hj : Function.Semiconj j (rightTranslationAlgHom (mapDomain f g)).toLinearMap
+      ((rightTranslationAlgHom g).toLinearMap.lTensor H) := fun y ↦ by
+    have hf : f.toLinearMap ∘ₗ (rightTranslationAlgHom (mapDomain f g)).toLinearMap =
+        (rightTranslationAlgHom g).toLinearMap ∘ₗ f.toLinearMap :=
+      LinearMap.ext (f.semiconj_rightTranslationAlgHom_mapDomain g)
+    simp only [j, LinearMap.comp_apply, _root_.AlgHom.toLinearMap_apply]
+    rw [comul_rightTranslationAlgHom, ← LinearMap.lTensor_comp_apply, hf,
+      LinearMap.lTensor_comp_apply]
+  have hinj (y : H) (hy : j y = 0) : y = 0 := by
+    have h := congrArg
+      ((TensorProduct.rid R H).toLinearMap ∘ₗ (Coalgebra.counit (R := R)).lTensor H) hy
+    simpa [j, ← LinearMap.lTensor_comp_apply, f.counit_comp,
+      Coalgebra.lTensor_counit_comul] using h
+  obtain ⟨n, hn⟩ := LinearMap.exists_pow_lTensor_sub_one_apply_eq_zero H hg (j x)
+  exact ⟨n, hinj _ (by rw [Module.End.map_pow_sub_one_apply j hj, hn])⟩
+
+/-- **Locally unipotent points of a closed subgroup.** Let `f` be a surjective bialgebra
+homomorphism, the inclusion of a closed subgroup. A point of the subgroup whose image is locally
+unipotent in the ambient group is locally unipotent in the subgroup. -/
+theorem exists_pow_rightTranslationAlgHom_sub_one_apply_eq_zero_of_surjective
+    (hf : Function.Surjective f)
+    (hg : ∀ x, ∃ n : ℕ, (((rightTranslationAlgHom (mapDomain f g)).toLinearMap - 1) ^ n) x = 0)
+    (y : K) : ∃ n : ℕ, (((rightTranslationAlgHom g).toLinearMap - 1) ^ n) y = 0 := by
+  obtain ⟨x, rfl⟩ := hf y
+  exact (hg x).imp fun n hn ↦ by
+    rw [← Module.End.map_pow_sub_one_apply f (f.semiconj_rightTranslationAlgHom_mapDomain g), hn,
+      map_zero]
 
 end BialgHom
