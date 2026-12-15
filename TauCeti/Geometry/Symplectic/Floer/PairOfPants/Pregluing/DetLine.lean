@@ -964,7 +964,7 @@ theorem eventually_forall_exists_pos_preglueEndDetLineEquiv_apply_eq_smul
   have hι₁ : ∀ σ, ∀ᵐ z ∂(volume.restrict thricePuncturedSphereReal), (0 : ℝ) <
       (positiveEndCoord q z).1 →
         (0 : Unit →L[ℝ] Lp V 2 (volume.restrict thricePuncturedSphereReal)) σ z = 0 :=
-    fun _ ↦ (Lp.coeFn_zero V 2 _).mono fun z hz _ ↦ by rw [zero_apply]; exact hz
+    fun σ ↦ StripSobolev.ae_zero_apply_eq_zero σ
   have hι₂ : ∀ σ, ∀ᵐ ζ ∂StripSobolev.stripMeasure, ζ.1 < -(0 : ℝ) →
       (0 : Unit →L[ℝ] Lp V 2 StripSobolev.stripMeasure) σ ζ = 0 :=
     fun σ ↦ StripSobolev.ae_zero_apply_eq_zero σ
@@ -1451,13 +1451,8 @@ theorem coe_detLineEquivOfSurjective_preglueEndDetLineEquiv_eq_ι
         (ConformalBandChart.endPreglue (S₁ := Unit) (S₂ := Unit) (farEndTransfer q) R
           ((0, ()), ((ξ : _), ()))).1) ?_]
   · -- The glued family is one vector, indexed by `Fin (0 + 1)`.
-    have hι : ∀ {n : ℕ} (_ : n = 1) (η : (ω.floerConformalSobolevOperator
-        thricePuncturedSphereReal cylindricalWeight
-          (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt (preglueEnd q x u v R)).ker),
-        ExteriorAlgebra.ιMulti ℝ n (fun _ ↦ η) = ExteriorAlgebra.ι ℝ η := by
-      rintro n rfl η
-      simp
-    exact hι ((congrArg₂ (· + ·) h₀ hv₁).trans (zero_add 1)) _
+    exact .trans (TauCeti.ExteriorAlgebra.ιMulti_comp_cast
+      ((congrArg₂ (· + ·) h₀ hv₁).trans (zero_add 1)) fun _ ↦ _) (by simp)
   · intro i
     induction i using Fin.addCases with
     | left k => exact (Fin.cast h₀ k).elim0

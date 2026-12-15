@@ -882,7 +882,7 @@ theorem eventually_forall_exists_pos_preglueEndDetLineEquiv_apply_eq_smul
   have hι₁ : ∀ σ, ∀ᵐ z ∂(volume.restrict (univ : Set (ℝ × ℝ))), (0 : ℝ) <
       (endLiftCoord z).1 →
         (0 : Unit →L[ℝ] Lp V 2 (volume.restrict (univ : Set (ℝ × ℝ)))) σ z = 0 :=
-    fun _ ↦ (Lp.coeFn_zero V 2 _).mono fun z hz _ ↦ by rw [zero_apply]; exact hz
+    fun σ ↦ StripSobolev.ae_zero_apply_eq_zero σ
   have hι₂ : ∀ σ, ∀ᵐ ζ ∂stripMeasure, ζ.1 < -(0 : ℝ) →
       (0 : Unit →L[ℝ] Lp V 2 stripMeasure) σ ζ = 0 :=
     fun σ ↦ StripSobolev.ae_zero_apply_eq_zero σ
