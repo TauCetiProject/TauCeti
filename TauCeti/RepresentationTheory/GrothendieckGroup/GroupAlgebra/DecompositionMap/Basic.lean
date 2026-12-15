@@ -161,23 +161,32 @@ theorem _root_.FDRep.reductionK0_eq_of_equiv
       V.ρ).rationalizationEquiv.trans e.symm⟩)
 
 omit [CharZero K] in
-/-- Isomorphic finite-dimensional representations have the same reduction class: the
-reduction of the chosen stable lattice does not depend on the representation within its
-isomorphism class. -/
-theorem _root_.FDRep.reductionK0_eq_of_iso {V W : FDRep K G} (e : V ≅ W) :
-    FDRep.reductionK0 (k := IsLocalRing.ResidueField O) (O := O) (K := K) (G := G) V =
-      FDRep.reductionK0 (k := IsLocalRing.ResidueField O) (O := O) (K := K) (G := G) W := by
+/-- Isomorphic finite-dimensional representations have the same reduction class at a
+general residue ring `k` whose structure map `O → k` is surjective with kernel the
+maximal ideal of `O`: the reduction of the chosen stable lattice does not depend on
+the representation within its isomorphism class. -/
+theorem _root_.FDRep.reductionK0_eq_of_iso
+    (hπ_surj : Function.Surjective (algebraMap O k))
+    (hπ_ker : RingHom.ker (algebraMap O k) = IsLocalRing.maximalIdeal O)
+    {V W : FDRep K G} (e : V ≅ W) :
+    FDRep.reductionK0 (k := k) (O := O) (K := K) (G := G) V =
+      FDRep.reductionK0 (k := k) (O := O) (K := K) (G := G) W := by
   let := Module.restrictScalars O K V
   let := IsScalarTower.restrictScalars O K V
-  let := Module.restrictScalars O K W
-  let := IsScalarTower.restrictScalars O K W
-  rw [FDRep.reductionK0_eq_of_isFullLattice V
-      (Representation.stableLattice (O := O) (K := K) (G := G) V.ρ),
-    FDRep.reductionK0_eq_of_isFullLattice W
-      (Representation.stableLattice (O := O) (K := K) (G := G) W.ρ)]
-  exact reductionK0_eq_of_equiv_of_isFullLattice
-    (Representation.stableLattice (O := O) (K := K) (G := G) V.ρ)
-    (Representation.stableLattice (O := O) (K := K) (G := G) W.ρ) (FDRep.isoToEquiv e)
+  let : Module.Finite O
+      (Representation.stableLattice (O := O) (K := K) (G := G) V.ρ).toSubmodule :=
+    Submodule.IsLattice.finite K _
+  have : Module.Free O
+      (Representation.stableLattice (O := O) (K := K) (G := G) V.ρ).toSubmodule :=
+    Submodule.IsLattice.free K _
+  have hV := FDRep.reductionK0_eq_of_equiv hπ_surj hπ_ker V
+    (Representation.stableLattice (O := O) (K := K) (G := G) V.ρ).toRepresentation
+    (Representation.stableLattice (O := O) (K := K) (G := G) V.ρ).rationalizationEquiv
+  have hW := FDRep.reductionK0_eq_of_equiv hπ_surj hπ_ker W
+    (Representation.stableLattice (O := O) (K := K) (G := G) V.ρ).toRepresentation
+    ((Representation.stableLattice (O := O) (K := K) (G := G)
+      V.ρ).rationalizationEquiv.trans (FDRep.isoToEquiv e))
+  exact hV.trans hW.symm
 
 /-! ### Additivity of the reduction class along short exact sequences
 
