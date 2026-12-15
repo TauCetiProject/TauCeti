@@ -155,33 +155,23 @@ theorem surjective_nsmul_degree_of_rank_le (p : ℕ) [ExpChar F p]
     (hrank : Module.rank (frobenius F p).fieldRange F ≤ p) {n : ℕ} (hn : 2 ≤ n) :
     Function.Surjective fun x : degree F n ↦ p • x := by
   rintro ⟨x, hx⟩
-  suffices ∃ y ∈ degree F n, p • y = x by
-    obtain ⟨y, hy, hyx⟩ := this
-    exact ⟨⟨y, hy⟩, Subtype.ext hyx⟩
-  rw [degree_eq_span] at hx
-  induction hx using Submodule.span_induction with
-  | mem _ hx =>
-    obtain ⟨l, hl, rfl⟩ := hx
-    obtain ⟨a, b, l, rfl⟩ : ∃ a b l', l = a :: b :: l' := by
-      match l, hl with
-      | a :: b :: l', _ => exact ⟨a, b, l', rfl⟩
-      | [], hl | [_], hl =>
-        simp only [Set.mem_ofPred_eq, List.length_nil, List.length_singleton] at hl
+  -- It suffices to write every symbol of length `n` as `p` times an element of `K_nᴹ(F)`.
+  obtain ⟨y, hy, hyx⟩ := surjOn_degree_of_symbol_mem_image
+    (DistribSMul.toAddMonoidHom (MilnorK F) p) (A := degree F n) (fun l hl ↦ by
+      obtain ⟨a, b, l, rfl⟩ : ∃ a b l', l = a :: b :: l' := by
+        match l, hl with
+        | a :: b :: l', _ => exact ⟨a, b, l', rfl⟩
+        | [], hl | [_], hl =>
+          simp only [List.length_nil, List.length_singleton] at hl
+          omega
+      obtain ⟨y, hy, hyab⟩ := exists_nsmul_eq_ofUnit_mul_ofUnit_of_rank_le p hrank a b
+      have hlen : 2 + l.length = n := by
+        simp only [List.length_cons] at hl
         omega
-    obtain ⟨y, hy, hyab⟩ := exists_nsmul_eq_ofUnit_mul_ofUnit_of_rank_le p hrank a b
-    have hlen : 2 + l.length = n := by
-      simp only [Set.mem_ofPred_eq, List.length_cons] at hl
-      omega
-    refine ⟨y * symbol l, hlen ▸ SetLike.GradedMul.mul_mem hy (symbol_mem_degree l), ?_⟩
-    rw [← smul_mul_assoc, hyab, symbol_cons, symbol_cons, mul_assoc]
-  | zero => exact ⟨0, zero_mem _, smul_zero _⟩
-  | add _ _ _ _ hx hx' =>
-    obtain ⟨y, hy, rfl⟩ := hx
-    obtain ⟨y', hy', rfl⟩ := hx'
-    exact ⟨y + y', add_mem hy hy', smul_add _ _ _⟩
-  | smul z _ _ hx =>
-    obtain ⟨y, hy, rfl⟩ := hx
-    exact ⟨z • y, Submodule.smul_mem _ z hy, smul_comm _ _ _⟩
+      refine ⟨y * symbol l, hlen ▸ SetLike.GradedMul.mul_mem hy (symbol_mem_degree l), ?_⟩
+      rw [DistribSMul.toAddMonoidHom_apply, ← smul_mul_assoc, hyab, symbol_cons, symbol_cons,
+        mul_assoc]) hx
+  exact ⟨⟨y, hy⟩, Subtype.ext hyx⟩
 
 end MilnorK
 
