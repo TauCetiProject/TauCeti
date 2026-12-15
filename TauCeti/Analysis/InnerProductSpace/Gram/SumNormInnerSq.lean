@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Matrix.DesignCol
 
 import Mathlib.Algebra.Order.Chebyshev
 import Mathlib.Data.Finset.CastCard
+import TauCeti.Analysis.InnerProductSpace.Gram.RowSum
 import TauCeti.Analysis.Matrix.Frobenius
 
 /-!
@@ -120,10 +121,9 @@ theorem sum_sum_norm_inner_sq_le_of_norm_inner_le [SeminormedAddCommGroup E]
   classical
   refine (Finset.sum_le_card_nsmul Finset.univ _ _ fun i _ ↦ ?_).trans_eq
     (by rw [Finset.card_univ, nsmul_eq_mul])
-  rw [← Finset.add_sum_erase _ _ (Finset.mem_univ i), inner_self_eq_norm_sq_to_K]
+  rw [← Finset.add_sum_erase _ _ (Finset.mem_univ i), norm_inner_self_eq_norm_sq]
   refine add_le_add ?_ ?_
-  · rw [norm_pow, RCLike.norm_ofReal, abs_norm]
-    exact pow_le_one₀ (by positivity) (pow_le_one₀ (norm_nonneg _) (hx i))
+  · exact pow_le_one₀ (by positivity) (pow_le_one₀ (norm_nonneg _) (hx i))
   calc ∑ j ∈ Finset.univ.erase i, ‖⟪x i, x j⟫_𝕜‖ ^ 2
       ≤ (Finset.univ.erase i).card • α ^ 2 :=
         Finset.sum_le_card_nsmul _ _ _ fun j hj ↦ pow_le_pow_left₀ (norm_nonneg _)

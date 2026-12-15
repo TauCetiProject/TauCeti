@@ -312,15 +312,6 @@ theorem coherenceFunction_of_subsingleton [Subsingleton ι] (A : Matrix m ι �
     A.coherenceFunction s = 0 :=
   (A.coherenceFunction_eq_zero_iff s).mpr (Or.inr A.coherence_of_subsingleton)
 
-/-- For unit columns the squared norms of the entries of the Gram matrix sum to at most
-`N (1 + (N - 1) μ²)`, where `N` is the number of columns. -/
-theorem sum_sum_norm_inner_designCol_sq_le (A : Matrix m ι 𝕜)
-    (hcol : ∀ j, ‖A.designCol j‖ = 1) :
-    ∑ j, ∑ k, ‖⟪A.designCol j, A.designCol k⟫_𝕜‖ ^ 2 ≤
-      Fintype.card ι * (1 + ((Fintype.card ι : ℝ) - 1) * A.coherence ^ 2) :=
-  sum_sum_norm_inner_sq_le_of_norm_inner_le (fun j ↦ (hcol j).le) fun _ _ ↦
-    A.norm_inner_designCol_le_coherence
-
 /-- **The Welch bound**, without division: `N ≤ m (1 + (N - 1) μ²)` for `N` unit columns in
 `𝕜ᵐ`. This form needs no positive denominator and allows zero or one column. -/
 theorem card_le_card_mul_one_add_coherence_sq (A : Matrix m ι 𝕜)

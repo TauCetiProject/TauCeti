@@ -14,8 +14,9 @@ If `n` unit vectors of a real or complex inner product space of finite dimension
 `‖⟪x i, x j⟫‖ ≤ α` for `i ≠ j` and `d α² < 1`, then `n ≤ d (1 - α²) / (1 - d α²)`.
 The proof rearranges the Welch bound `n ≤ d (1 + (n - 1) α²)`
 (`TauCeti.card_le_finrank_mul_one_add_mul_sq`). Equality holds, for example, for the six
-diagonals of the icosahedron in `ℝ³` with `α = 1/√5`. For equiangular families, equality when the
-Seidel matrix has two eigenvalues is
+diagonals of the icosahedron in `ℝ³` with `α = 1/√5`. A real equiangular family of `n` unit
+vectors that spans the space, with `d < n` and a Seidel matrix with exactly two distinct
+eigenvalues, attains equality:
 `TauCeti.IsEquiangular.card_mul_eq_of_ncard_eigenvalues_seidelMatrix_eq_two`.
 
 ## Main statements
