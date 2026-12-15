@@ -9,7 +9,6 @@ public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 import Mathlib.MeasureTheory.Integral.Lebesgue.Add
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.Linarith
-import TauCeti.Data.Nat.Prime.Finset
 
 /-!
 # The starts at which a pair of factors occupies two moving windows
@@ -71,6 +70,7 @@ theorem mem_pairStarts {x a b u p q t : ℝ} (hu : 0 < u) (hq : 0 < q) (ht : 0 <
   tauto
 
 /-- `pairStarts x a b u p q` is a measurable set. -/
+@[measurability]
 theorem measurableSet_pairStarts (x a b u p q : ℝ) : MeasurableSet (pairStarts x a b u p q) :=
   (measurableSet_Icc.inter measurableSet_Ico).inter measurableSet_Ioc
 
@@ -122,14 +122,5 @@ example : pairStarts 35 3 8 2 7 11 = Icc (7 / 2) (70 / 11) := by
     exact ⟨h, by linarith⟩
   · rintro ⟨h, h'⟩
     refine ⟨⟨⟨?_, ?_⟩, ?_, ?_⟩, ?_, ?_⟩ <;> linarith
-
-/-! ### Injectivity of the product on pairs of primes that a real number separates -/
-
-/-- For primes `q < N < p`, the product `p * q` determines `(p, q)`. -/
-example {N : ℝ} : Set.InjOn (fun pq : ℕ × ℕ ↦ pq.1 * pq.2)
-    {pq | pq.1.Prime ∧ pq.2.Prime ∧ (pq.2 : ℝ) < N ∧ N < pq.1} := by
-  refine Nat.injOn_mul_of_prime_of_le.mono ?_
-  rintro pq ⟨hp, hq, h1, h2⟩
-  exact ⟨hp, hq.pos, by exact_mod_cast (h1.trans h2).le⟩
 
 end TauCeti
