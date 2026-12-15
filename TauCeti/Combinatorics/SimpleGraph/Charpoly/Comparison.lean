@@ -37,11 +37,22 @@ universe u
 variable {V : Type u} [Fintype V] [DecidableEq V] {G H : SimpleGraph V}
   [DecidableRel G.Adj] [DecidableRel H.Adj] [Nonempty V]
 
+omit [Nonempty V] in
+variable (G) in
+private theorem eval_charpoly_adjMatrix_eq_det (x : ℝ) :
+    (G.adjMatrix ℝ).charpoly.eval x = (x • 1 - G.adjMatrix ℝ).det := by
+  simp only [Matrix.eval_charpoly, Matrix.scalar_apply, ← smul_one_eq_diagonal]
+
+variable (G) in
+private theorem eval_charpoly_adjMatrix_largestEigenvalue :
+    (G.adjMatrix ℝ).charpoly.eval G.largestEigenvalue = 0 := by
+  rw [eval_charpoly_adjMatrix_eq_det]
+  exact ((G.largestEigenvalue_eq_iff_posSemidef_and_det_eq_zero _).mp rfl).2
+
 private theorem eval_charpoly_adjMatrix_le_at_largestEigenvalue (hHG : H ≤ G) :
     (G.adjMatrix ℝ).charpoly.eval G.largestEigenvalue ≤
       (H.adjMatrix ℝ).charpoly.eval G.largestEigenvalue := by
-  simp only [Matrix.eval_charpoly, Matrix.scalar_apply, ← smul_one_eq_diagonal]
-  rw [((G.largestEigenvalue_eq_iff_posSemidef_and_det_eq_zero _).mp rfl).2]
+  rw [eval_charpoly_adjMatrix_largestEigenvalue, eval_charpoly_adjMatrix_eq_det]
   exact ((H.largestEigenvalue_le_iff_posSemidef _).mp (H.largestEigenvalue_mono hHG)).det_nonneg
 
 private theorem monotoneOn_eval_charpoly_adjMatrix_sub (hHG : H ≤ G) :
@@ -113,8 +124,7 @@ theorem Connected.eval_charpoly_adjMatrix_lt (hG : G.Connected) (hHG : H < G)
     (Or.inr (Finset.card_lt_card (edgeFinset_strict_mono hHG)))
   have hstart : (G.adjMatrix ℝ).charpoly.eval G.largestEigenvalue <
       (H.adjMatrix ℝ).charpoly.eval G.largestEigenvalue := by
-    simp only [Matrix.eval_charpoly, Matrix.scalar_apply, ← smul_one_eq_diagonal]
-    rw [((G.largestEigenvalue_eq_iff_posSemidef_and_det_eq_zero _).mp rfl).2]
+    rw [eval_charpoly_adjMatrix_largestEigenvalue, eval_charpoly_adjMatrix_eq_det]
     exact ((H.largestEigenvalue_lt_iff_posDef _).mp hlt).det_pos
   have h := monotoneOn_eval_charpoly_adjMatrix_sub hHG.le
     (Set.mem_Ici.mpr le_rfl) (Set.mem_Ici.mpr hx) hx
