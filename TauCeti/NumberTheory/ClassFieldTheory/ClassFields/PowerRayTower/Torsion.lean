@@ -43,6 +43,9 @@ that `(𝓞 K)ˣ` is finite is used only to find `m`.
 
 ## Main results
 
+* `TauCeti.ClassFieldTheory.classMap_eq_one_of_pow_eq_one`: for `m ≥ 2` with no unit `u ≠ 1`
+  congruent to one modulo `pᵐ 𝔣`, a ray class of modulus `pⁿ⁺¹ 𝔣` that is trivial modulo `pᵐ 𝔣`
+  and is killed by a prime `ℓ` is trivial modulo `pⁿ 𝔣`.
 * `TauCeti.ClassFieldTheory.eq_one_of_isOfFinOrder_of_proj_eq_one`: for `m ≥ 2` with no unit
   `u ≠ 1` congruent to one modulo `pᵐ 𝔣`, the kernel of `lim_n Cl_{pⁿ 𝔣} → Cl_{pᵐ 𝔣}` is
   torsion-free.
@@ -137,8 +140,7 @@ theorem exists_unitsCongruenceSubgroup_rayTowerModulus_eq_bot [Finite (𝓞 K)ˣ
     refine Filter.eventually_atTop.mpr ⟨k + 1, fun m hm hum ↦ absurd ?_ hk⟩
     have hspan : unitsCongruenceSubgroup (rayTowerModulus p 𝔣 m) ≤
         unitsCongruenceSubgroup (Modulus.spanNat K (p ^ m)) :=
-      fun u hu ↦ mem_unitsCongruenceSubgroup.mpr ((mem_unitsCongruenceSubgroup.mp hu).mono
-        (rayTowerModulus_def p 𝔣 m ▸ Modulus.dvd_mul_right _ _))
+      unitsCongruenceSubgroup_antitone (rayTowerModulus_def p 𝔣 m ▸ Modulus.dvd_mul_right _ _)
     have hdvd := mem_unitsCongruenceSubgroup_spanNat_iff.mp (hspan hum)
     rw [Nat.cast_pow] at hdvd
     exact (pow_dvd_pow _ hm).trans hdvd
@@ -150,7 +152,7 @@ theorem exists_unitsCongruenceSubgroup_rayTowerModulus_eq_bot [Finite (𝓞 K)ˣ
 /-- **Ray classes of prime order deep in the tower.** Let `m ≥ 2` be such that no unit `u ≠ 1` is
 congruent to one modulo `pᵐ 𝔣`. If a ray class `c` of modulus `pⁿ⁺¹ 𝔣` is trivial modulo `pᵐ 𝔣`
 and `c ^ ℓ = 1` for a prime `ℓ`, then `c` is trivial modulo `pⁿ 𝔣`. -/
-private theorem classMap_eq_one_of_pow_eq_one {m n ℓ : ℕ} (hm : 2 ≤ m) (hℓ : ℓ.Prime)
+theorem classMap_eq_one_of_pow_eq_one {m n ℓ : ℕ} (hm : 2 ≤ m) (hℓ : ℓ.Prime)
     (hU : unitsCongruenceSubgroup (rayTowerModulus p 𝔣 m) = ⊥) (hmn : m ≤ n + 1)
     {c : RayClassGroup (rayTowerModulus p 𝔣 (n + 1))}
     (hc : classMap (rayTowerModulus_dvd_rayTowerModulus p 𝔣 hmn) c = 1) (hcℓ : c ^ ℓ = 1) :
