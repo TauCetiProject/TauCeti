@@ -102,6 +102,30 @@ theorem haarBlockShiftTermLp_sub (r : ℕ) (a : ℕ → ℝ) (n : ℕ) (z w : E)
       haarBlockShiftTermLp p r a n z - haarBlockShiftTermLp p r a n w := by
   simp [sub_eq_add_neg]
 
+/-- Block shift terms preserve addition of descendant coefficients. -/
+@[simp]
+theorem haarBlockShiftTermLp_add_coeff (r : ℕ) (a b : ℕ → ℝ) (n : ℕ) (z : E) :
+    haarBlockShiftTermLp p r (a + b) n z =
+      haarBlockShiftTermLp p r a n z + haarBlockShiftTermLp p r b n z := by
+  apply Lp.ext
+  filter_upwards [haarBlockShiftTermLp_ae_eq (p := p) r (a + b) n z,
+    haarBlockShiftTermLp_ae_eq (p := p) r a n z,
+    haarBlockShiftTermLp_ae_eq (p := p) r b n z,
+    Lp.coeFn_add (haarBlockShiftTermLp p r a n z) (haarBlockShiftTermLp p r b n z)]
+    with x hab ha hb hadd
+  rw [hadd, Pi.add_apply, hab, ha, hb]
+  simp [add_smul]
+
+/-- Block shift terms preserve real scalar multiplication of descendant coefficients. -/
+@[simp]
+theorem haarBlockShiftTermLp_smul_coeff (r : ℕ) (a : ℕ → ℝ) (n : ℕ) (b : ℝ) (z : E) :
+    haarBlockShiftTermLp p r (b • a) n z = b • haarBlockShiftTermLp p r a n z := by
+  apply Lp.ext
+  filter_upwards [haarBlockShiftTermLp_ae_eq (p := p) r (b • a) n z,
+    haarBlockShiftTermLp_ae_eq (p := p) r a n z,
+    Lp.coeFn_smul b (haarBlockShiftTermLp p r a n z)] with x hba ha hsmul
+  simp [hsmul, hba, ha, smul_smul]
+
 variable [CompleteSpace E] [Fact (1 ≤ p)] {r : ℕ} {a : ℕ → ℝ} {A B : ℝ≥0}
 
 private theorem norm_sum_haarBlockShiftTermLp_le (ha : ∀ j, 0 < j → |a j| ≤ 1)

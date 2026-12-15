@@ -54,6 +54,20 @@ theorem haarBlockGenerator_zero (r n : ℕ) : haarBlockGenerator r 0 n = 0 := by
   ext x
   simp [haarBlockGenerator_def]
 
+/-- Haar block generators preserve addition of descendant coefficients. -/
+@[simp]
+theorem haarBlockGenerator_add (r : ℕ) (a b : ℕ → ℝ) (n : ℕ) :
+    haarBlockGenerator r (a + b) n = haarBlockGenerator r a n + haarBlockGenerator r b n := by
+  ext x
+  simp [haarBlockGenerator_def, add_mul, Finset.sum_add_distrib]
+
+/-- Haar block generators preserve real scalar multiplication of descendant coefficients. -/
+@[simp]
+theorem haarBlockGenerator_smul (r : ℕ) (a : ℕ → ℝ) (n : ℕ) (b : ℝ) :
+    haarBlockGenerator r (b • a) n = b • haarBlockGenerator r a n := by
+  ext x
+  simp [haarBlockGenerator_def, mul_assoc, Finset.mul_sum]
+
 /-- A depth-zero shift multiplies each cancellative Haar function by its coefficient. -/
 @[simp]
 theorem haarBlockGenerator_zero_depth (a : ℕ → ℝ) (n : ℕ) (x : I) :
