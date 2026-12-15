@@ -22,9 +22,10 @@ This is the branch-free shape in which a power appears in a pre-Schwarzian compu
 logarithmic derivative of `f ^ c` remembers only the exponent and the logarithmic derivative of
 the base, never the branch used to define the power.
 
-## Main result
+## Main results
 
 * `TauCeti.logDeriv_fun_cpow`
+* `TauCeti.logDeriv_sub_cpow`: the logarithmic derivative of `z ↦ (z - c) ^ s` is `s / (z - c)`.
 -/
 
 public section
@@ -45,6 +46,14 @@ theorem logDeriv_fun_cpow {f : 𝕜 → ℂ} {x : 𝕜} (hf : DifferentiableAt �
     (Complex.hasStrictDerivAt_cpow_const hx).hasDerivAt.comp x hf.hasDerivAt
   rw [logDeriv_apply, hderiv.deriv, logDeriv_apply, Complex.cpow_sub _ _ hne, Complex.cpow_one]
   field_simp
+
+/-- The logarithmic derivative of the principal power `y ↦ (y - c) ^ s` at a point `z` with
+`z - c` in the slit plane is `s / (z - c)`. -/
+theorem logDeriv_sub_cpow {c z : ℂ} (hz : z - c ∈ Complex.slitPlane) (s : ℂ) :
+    logDeriv (fun y ↦ (y - c) ^ s) z = s / (z - c) := by
+  rw [logDeriv_fun_cpow (f := fun y ↦ y - c) (differentiableAt_id.sub_const c) hz, logDeriv_apply,
+    deriv_sub_const, deriv_id'']
+  ring
 
 end TauCeti
 

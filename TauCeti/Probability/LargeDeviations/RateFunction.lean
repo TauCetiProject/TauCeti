@@ -5,10 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Probability.HasLaw
 public import Mathlib.Topology.MetricSpace.Thickening
 public import TauCeti.Probability.LargeDeviations.Basic
 import TauCeti.Analysis.SpecialFunctions.Log.ENNRealLog.Basic
 import TauCeti.Data.EReal.Operations
+import TauCeti.MeasureTheory.OuterMeasure.BorelCantelli
 
 /-!
 # The rate function of a large deviation principle
@@ -28,6 +30,9 @@ its zeros, so that complement has measure eventually at most `exp (-c / ε i)` f
 measure tending to `0` if the inverse speed tends to `0`: the measures concentrate on the zero
 set. This is how a large deviation principle with a rate function having a unique zero yields a law
 of large numbers, for example convergence of empirical spectral measures to an equilibrium measure.
+If moreover `exp (-c / ε n)` is summable for every `c > 0`, the Borel–Cantelli lemma upgrades this
+to almost sure convergence, for random elements with these laws on one probability space and any
+joint law.
 
 In a pseudo-emetric space, the infimum of a good rate function over the closed `δ`-thickening of a
 closed set `F` increases to its infimum over `F` as `δ` decreases to `0`. This lets an upper bound
@@ -53,6 +58,9 @@ on a thickening of `F`, as produced by exponentially equivalent families, pass t
   some `c > 0`.
 * `TauCeti.Probability.HasLDP.tendsto_measure_compl`: if moreover the inverse speed tends to `0`,
   the measures of the complement of such a neighbourhood tend to `0`.
+* `TauCeti.Probability.HasLDP.ae_tendsto_of_hasLaw`: if the good rate function has a unique zero
+  and `exp (-c / ε n)` is summable for every `c > 0`, random elements with the laws `μ n`
+  converge almost surely to that zero.
 * `TauCeti.Probability.IsGoodRateFunction.biSup_biInf_cthickening`: the infima of a good rate
   function over the closed thickenings of a closed set increase to its infimum over the set.
 * `TauCeti.Probability.IsGoodRateFunction.exists_neg_coe_biInf_cthickening_lt`: every strict upper
@@ -188,6 +196,32 @@ theorem HasLDP.tendsto_measure_compl (h : HasLDP l ε μ I) (hI : IsGoodRateFunc
     Tendsto (fun i => μ i Uᶜ) l (𝓝 0) :=
   h.tendsto_measure_of_biInf_pos hε hU.isClosed_compl
     (hI.biInf_pos hU.isClosed_compl fun x hx h0 => (Set.mem_compl_iff U x).1 hx (hzero x h0))
+
+/-- **Almost sure convergence from a large deviation principle.** Let the laws `μ n` of random
+elements `Y n` satisfy a large deviation principle with a good rate function whose only zero is
+`x₀`, at an inverse speed `ε` for which `exp (-c / ε n)` is summable for every `c > 0`. If `x₀` has
+a countable neighbourhood basis, then `Y n → x₀` almost surely, whatever the joint law of the
+`Y n`: each basic neighbourhood is eventually left with probability at most `exp (-c / ε n)`, so the
+Borel–Cantelli lemma applies to each of them. -/
+theorem HasLDP.ae_tendsto_of_hasLaw {ε : ℕ → ℝ≥0} {μ : ℕ → Measure X}
+    (h : HasLDP atTop ε μ I) (hI : IsGoodRateFunction I) {x₀ : X} [(𝓝 x₀).IsCountablyGenerated]
+    (hzero : ∀ x, I x = 0 → x = x₀)
+    (hε : ∀ c : ℝ, 0 < c → Summable fun n => Real.exp (-c / ε n)) {Ω : Type*}
+    [MeasurableSpace Ω] {P : Measure Ω} {Y : ℕ → Ω → X}
+    (hY : ∀ n, ProbabilityTheory.HasLaw (Y n) (μ n) P) :
+    ∀ᵐ ω ∂P, Tendsto (fun n => Y n ω) atTop (𝓝 x₀) := by
+  obtain ⟨u, hu⟩ := (𝓝 x₀).exists_antitone_basis
+  -- Each basic neighbourhood is eventually never left, by the Borel–Cantelli lemma.
+  have hk (k : ℕ) : ∀ᵐ ω ∂P, ∀ᶠ n in atTop, Y n ω ∉ (interior (u k))ᶜ := by
+    obtain ⟨c, hc, hle⟩ := h.exists_eventually_measure_compl_le hI isOpen_interior
+      fun x hx => by rw [hzero x hx]; exact mem_interior_iff_mem_nhds.2 (hu.mem k)
+    refine TauCeti.MeasureTheory.ae_eventually_notMem_of_eventually_measure_le
+      (s := fun n => Y n ⁻¹' (interior (u k))ᶜ) (hε c hc).tsum_ofReal_lt_top
+      (hle.mono fun n hn => le_trans ?_ hn)
+    rw [← (hY n).map_eq]
+    exact Measure.le_map_apply (hY n).aemeasurable _
+  filter_upwards [ae_all_iff.2 hk] with ω hω
+  exact hu.tendsto_right_iff.2 fun k _ => (hω k).mono fun n hn => interior_subset (not_not.1 hn)
 
 end LDP
 
