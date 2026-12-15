@@ -327,11 +327,11 @@ theorem map_restrictNormalHom_absoluteFirstRamificationGroup
         ((O.comap (algebraMap M (AlgebraicClosure K))).decompositionSubgroup K).subtype := by
   set D := (O.comap (algebraMap M (AlgebraicClosure K))).decompositionSubgroup K
   set B := O.comap (algebraMap M (AlgebraicClosure K))
-  have hw : 0 < herbrandFun D B 1 := herbrandFun_zero D B ▸ herbrandFun_strictMono D B zero_lt_one
+  have hw : 0 < herbrandFun D B 1 := (herbrandFun_pos_iff D B).2 one_pos
   refine le_antisymm (Subgroup.map_le_iff_le_comap.mpr fun σ hσ ↦
     O.mem_absoluteFirstRamificationGroup_iff.mp hσ M) ?_
   have hG₁ := map_restrictNormalHom_absoluteUpperRamificationGroup O M (herbrandFun D B 1)
-  rw [upperRamificationGroup_herbrandFun, ramificationGroupReal_def, Int.ceil_one] at hG₁
+  rw [upperRamificationGroup_herbrandFun_one] at hG₁
   exact hG₁ ▸
     Subgroup.map_mono (O.absoluteUpperRamificationGroup_le_absoluteFirstRamificationGroup hw)
 
@@ -351,10 +351,10 @@ theorem topologicalClosure_iSup_absoluteUpperRamificationGroup :
   -- at this level the first lower group is the upper group at `w = φ(1) > 0`, and every element of
   -- it is the restriction of an element of `G_K^w`
   set w := herbrandFun D B 1
-  have hw : 0 < w := herbrandFun_zero D B ▸ herbrandFun_strictMono D B zero_lt_one
+  have hw : 0 < w := (herbrandFun_pos_iff D B).2 one_pos
   have hσM : AlgEquiv.restrictNormalHom M.toIntermediateField σ ∈
       (upperRamificationGroup D B w).map D.subtype := by
-    rw [upperRamificationGroup_herbrandFun, ramificationGroupReal_def, Int.ceil_one]
+    rw [upperRamificationGroup_herbrandFun_one]
     exact O.mem_absoluteFirstRamificationGroup_iff.mp hσ M
   rw [← map_restrictNormalHom_absoluteUpperRamificationGroup O M w] at hσM
   exact Subgroup.map_mono (le_iSup_of_le (⟨w, hw⟩ : Set.Ioi (0 : ℝ)) le_rfl) hσM
