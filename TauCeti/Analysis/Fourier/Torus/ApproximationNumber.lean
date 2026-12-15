@@ -12,27 +12,25 @@ import Mathlib.Data.Int.Interval
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Positivity
 import TauCeti.Analysis.OperatorIdeal.ApproximationNumber.Diagonal
-import TauCeti.Analysis.OperatorIdeal.ApproximationNumber.Isometry
 
 /-!
 # Approximation numbers of Fourier multipliers on the torus
 
-A diagonal operator `b.diagonal m` in a Hilbert basis `b` is the diagonal operator
-`lp.diagonalCLM m` on `ℓ²` conjugated by the linear isometric equivalence `b.repr`, so the two
-operators have the same approximation numbers (`HilbertBasis.singularValue_diagonal`). For the
-Fourier multipliers `TauCeti.UnitAddTorus.fourierMultiplier m` on `L²(𝕋ᵈ)`, this reduces the
-approximation numbers to a count of frequencies: `aₙ ≤ C` exactly when `‖m k‖ ≤ C` outside a set
-of at most `n` frequencies (`lp.singularValue_diagonalCLM_le_iff`), and `c ≤ aₙ` when `c ≤ ‖m k‖`
-on a set of more than `n` frequencies (`lp.le_singularValue_diagonalCLM`). If the magnitudes
-`‖m k‖` decrease along an enumeration `e : ℕ ≃ ℤᵈ`, then `aₙ = ‖m (e n)‖`
-(`lp.singularValue_diagonalCLM_of_equiv`).
+The Fourier multiplier `TauCeti.UnitAddTorus.fourierMultiplier m` on `L²(𝕋ᵈ)` has the same
+approximation numbers as the diagonal operator `lp.diagonalCLM m` on `ℓ²(ℤᵈ)`
+(`TauCeti.UnitAddTorus.singularValue_fourierMultiplier`). This reduces its approximation numbers
+to a count of frequencies: `aₙ ≤ C` exactly when `‖m k‖ ≤ C` outside a set of at most `n`
+frequencies (`lp.singularValue_diagonalCLM_le_iff`), and `c ≤ aₙ` when `c ≤ ‖m k‖` on a set of
+more than `n` frequencies (`lp.le_singularValue_diagonalCLM`). If the magnitudes `‖m k‖` decrease
+along an enumeration `e : ℕ ≃ ℤᵈ`, then `aₙ = ‖m (e n)‖` (`lp.singularValue_diagonalCLM_of_equiv`).
 
 The isotropic Sobolev space `Hˢ(𝕋ᵈ)` with the norm `∑ₖ (1 + |k|²)ˢ |f̂(k)|²` is isometric to
 `L²(𝕋ᵈ)` by the inverse multiplier, so the widths of its unit ball in `L²(𝕋ᵈ)` are the approximation
-numbers of the multiplier with the symbol `(1 + |k|²) ^ (-s/2)` (`sobolevMultiplier d s`). This
-normalization differs from the weight `(1 + |k|)^(2s)` of `TauCeti.CircleSobolev` by a factor
-between `1` and `2^(s/2)`. On the circle the values `1 + k²`, `k ∈ ℤ`, in increasing order are
-`1, 2, 2, 5, 5, ...`, and the approximation numbers are `aₙ = (1 + ⌈n/2⌉²) ^ (-s/2)`.
+numbers of the multiplier with the symbol `(1 + |k|²) ^ (-s/2)` (`sobolevMultiplier d s`). The
+circle Sobolev spaces `TauCeti.CircleSobolev` use the weight `(1 + |k|)^(2s)`; their inclusion
+into `L²` is the multiplier with symbol `(1 + |k|)^(-s)`, which differs from `(1 + k²)^(-s/2)` by
+a factor between `1` and `2^(s/2)`. On the circle the values `1 + k²`, `k ∈ ℤ`, in increasing
+order are `1, 2, 2, 5, 5, ...`, and the approximation numbers are `aₙ = (1 + ⌈n/2⌉²) ^ (-s/2)`.
 
 ## Main definitions
 
@@ -42,7 +40,8 @@ between `1` and `2^(s/2)`. On the circle the values `1 + k²`, `k ∈ ℤ`, in i
 
 ## Main statements
 
-* `HilbertBasis.singularValue_diagonal`: `aₙ(b.diagonal m) = aₙ(lp.diagonalCLM m)`.
+* `TauCeti.UnitAddTorus.singularValue_fourierMultiplier`:
+  `aₙ(fourierMultiplier m) = aₙ(lp.diagonalCLM m)`.
 * `TauCeti.UnitAddTorus.singularValue_sobolevMultiplier_one`: on the circle,
   `aₙ = (1 + ((n + 1) / 2)²) ^ (-s/2)`, with the division in `ℕ`.
 
@@ -58,24 +57,15 @@ noncomputable section
 
 open scoped lp ENNReal NNReal
 
-namespace HilbertBasis
-
-variable {ι 𝕜 E : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [InnerProductSpace 𝕜 E]
-
-/-- A diagonal operator in a Hilbert basis has the same approximation numbers as the diagonal
-operator with the same entries on `ℓ²`. -/
-theorem singularValue_diagonal (b : HilbertBasis ι 𝕜 E) (m : ℓ^∞(ι, 𝕜)) (n : ℕ) :
-    (b.diagonal m).singularValue n = (lp.diagonalCLM (p := 2) m).singularValue n := by
-  have h : b.diagonal m = b.repr.symm.toLinearIsometry.toContinuousLinearMap ∘L
-      lp.diagonalCLM (p := 2) m ∘L b.repr.toLinearIsometry.toContinuousLinearMap :=
-    ContinuousLinearMap.ext fun x ↦ by simp [b.coe_diagonal_eq_comp m]
-  rw [h, ContinuousLinearMap.singularValue_comp_linearIsometryEquiv]
-
-end HilbertBasis
-
 namespace TauCeti.UnitAddTorus
 
 open _root_.UnitAddTorus
+
+/-- A Fourier multiplier has the same approximation numbers as the diagonal operator with the same
+symbol on `ℓ²(ℤᵈ)`. -/
+theorem singularValue_fourierMultiplier {d : Type*} [Fintype d] (m : ℓ^∞(d → ℤ, ℂ)) (n : ℕ) :
+    (fourierMultiplier m).singularValue n = (lp.diagonalCLM (p := 2) m).singularValue n := by
+  rw [fourierMultiplier_eq_diagonal, HilbertBasis.singularValue_diagonal]
 
 /-- A real symbol bounded by `1`, as an element of `ℓ^∞`. -/
 def boundedSymbol {d : ℕ} (w : (Fin d → ℤ) → ℝ) (hw : ∀ k, |w k| ≤ 1) :
@@ -121,19 +111,10 @@ multiplier with symbol `sobolevWeight d s`. -/
 def sobolevMultiplier (d : ℕ) (s : ℝ≥0) :=
   fourierMultiplier (boundedSymbol (sobolevWeight d s) (abs_sobolevWeight_le_one d s))
 
-/-- The approximation numbers of `sobolevMultiplier d s` are those of the diagonal operator with
-entries `sobolevWeight d s` on `ℓ²(ℤᵈ)`. -/
-theorem singularValue_sobolevMultiplier (d : ℕ) (s : ℝ≥0) (n : ℕ) :
-    (sobolevMultiplier d s).singularValue n = (lp.diagonalCLM (p := 2)
-      (boundedSymbol (sobolevWeight d s) (abs_sobolevWeight_le_one d s))).singularValue n := by
-  rw [sobolevMultiplier, fourierMultiplier_eq_diagonal, HilbertBasis.singularValue_diagonal]
-
-/-- The norm of the Sobolev symbol at `k` is `sobolevWeight d s k`. -/
-theorem norm_boundedSymbol_sobolevWeight (d : ℕ) (s : ℝ≥0) (k : Fin d → ℤ) :
-    ‖boundedSymbol (sobolevWeight d s) (abs_sobolevWeight_le_one d s) k‖ =
-      sobolevWeight d s k := by
-  rw [boundedSymbol_apply, Complex.norm_real, Real.norm_eq_abs,
-    abs_of_nonneg (sobolevWeight_nonneg d s k)]
+/-- The norm of the entry of `boundedSymbol w hw` at `k` is `|w k|`. -/
+theorem norm_boundedSymbol {d : ℕ} (w : (Fin d → ℤ) → ℝ) (hw : ∀ k, |w k| ≤ 1)
+    (k : Fin d → ℤ) : ‖boundedSymbol w hw k‖ = |w k| := by
+  rw [boundedSymbol_apply, Complex.norm_real, Real.norm_eq_abs]
 
 /-- On the circle the approximation numbers are `(1 + ⌈n/2⌉²) ^ (-s/2)`, with `⌈n/2⌉` written
 `(n + 1) / 2` in `ℕ`. -/
@@ -147,11 +128,11 @@ theorem singularValue_sobolevMultiplier_one (s : ℝ≥0) (n : ℕ) :
   set φ := (Equiv.funUnique (Fin 1) ℤ).symm
   have hsum : ∀ k : Fin 1 → ℤ, ∑ j, ((k j : ℤ) : ℝ) ^ 2 = ((φ.symm k : ℤ) : ℝ) ^ 2 := fun k ↦ by
     simp [φ]
-  have hnorm : ∀ k, (‖w k‖₊ : ℝ) = sobolevWeight 1 s k := fun k ↦
-    norm_boundedSymbol_sobolevWeight 1 s k
+  have hnorm : ∀ k, (‖w k‖₊ : ℝ) = sobolevWeight 1 s k := fun k ↦ by
+    rw [coe_nnNorm, norm_boundedSymbol, abs_of_nonneg (sobolevWeight_nonneg 1 s k)]
   have hval : sobolevWeight 1 s (φ m) = (1 + (q : ℝ) ^ 2) ^ (-((s : ℝ) / 2)) := by
     simp [sobolevWeight, φ, hm]
-  rw [← hval, ← hnorm, NNReal.coe_inj, singularValue_sobolevMultiplier]
+  rw [← hval, ← hnorm, NNReal.coe_inj, sobolevMultiplier, singularValue_fourierMultiplier]
   refine le_antisymm ?_ ?_
   · -- At most `n` frequencies satisfy `|k| < m`; all others have a weight at most that of `m`.
     refine lp.singularValue_diagonalCLM_le w (s := (Finset.Ioo (-m) m).map φ.toEmbedding)

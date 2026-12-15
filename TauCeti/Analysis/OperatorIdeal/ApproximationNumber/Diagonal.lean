@@ -6,8 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Normed.Lp.Diagonal.Basic
+public import TauCeti.Analysis.InnerProductSpace.HilbertBasis.Diagonal
 public import TauCeti.Analysis.OperatorIdeal.ApproximationNumber.MinMax
 import TauCeti.Analysis.OperatorIdeal.ApproximationNumber.Compact
+import TauCeti.Analysis.OperatorIdeal.ApproximationNumber.Isometry
 
 /-!
 # Approximation numbers of infinite diagonal operators
@@ -27,6 +29,10 @@ Dually, if all coefficients on a set of more than `n`
 indices have norm at least `c`, then it is at least `c` (`lp.le_singularValue_diagonalCLM`),
 since the diagonal operator has a left inverse of norm at most `c⁻¹` on the span of the
 corresponding coordinate vectors.
+
+A diagonal operator `b.diagonal m` in a Hilbert basis `b` is `diagonalCLM m` on `ℓ²` conjugated by
+the linear isometric equivalence `b.repr`, so it has the same approximation numbers
+(`HilbertBasis.singularValue_diagonal`).
 
 The general compactness theorem `lp.isCompactOperator_diagonalCLM` in the multiplier module
 shows that, over a locally compact scalar field, coefficients tending to zero give a
@@ -124,6 +130,7 @@ are exactly those magnitudes. No convergence-to-zero assumption is needed. -/
 theorem singularValue_diagonalCLM (d : ℓ^∞(ℕ, 𝕜))
     (hd : Antitone fun i ↦ ‖d i‖) (n : ℕ) :
     (diagonalCLM (p := p) d).singularValue n = ‖d n‖₊ :=
+  -- `Equiv.refl ℕ i` unfolds to `i`, so `hd` is the hypothesis of the enumeration form.
   singularValue_diagonalCLM_of_equiv d (Equiv.refl ℕ) hd n
 
 /-- The approximation numbers of a diagonal operator tend to zero when its coefficient
@@ -170,3 +177,18 @@ theorem exists_singularValue_diagonalCLM_eq {𝕜 : Type*} [RCLike 𝕜] {c : �
   ⟨ofAntitone 𝕜 hc, funext (singularValue_diagonalCLM_ofAntitone hc)⟩
 
 end lp
+
+namespace HilbertBasis
+
+variable {ι 𝕜 E : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [InnerProductSpace 𝕜 E]
+
+/-- A diagonal operator in a Hilbert basis has the same approximation numbers as the diagonal
+operator with the same entries on `ℓ²`. -/
+theorem singularValue_diagonal (b : HilbertBasis ι 𝕜 E) (m : ℓ^∞(ι, 𝕜)) (n : ℕ) :
+    (b.diagonal m).singularValue n = (lp.diagonalCLM (p := 2) m).singularValue n := by
+  have h : b.diagonal m = b.repr.symm.toLinearIsometry.toContinuousLinearMap ∘L
+      lp.diagonalCLM (p := 2) m ∘L b.repr.toLinearIsometry.toContinuousLinearMap :=
+    ContinuousLinearMap.ext fun x ↦ by simp [b.coe_diagonal_eq_comp m]
+  rw [h, ContinuousLinearMap.singularValue_comp_linearIsometryEquiv]
+
+end HilbertBasis
