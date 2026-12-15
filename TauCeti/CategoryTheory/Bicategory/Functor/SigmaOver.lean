@@ -553,11 +553,20 @@ def sigmaOver : LocallyDiscrete Cᵒᵖ ⥤ᵖ Cat.{v', max v u'} :=
   LocallyDiscrete.mkCatPseudofunctor (obj := fun T ↦ Cat.of (Obj F T.unop))
     (fun f ↦ sigmaOver.map F f.unop) (fun T ↦ sigmaOver.mapId F T.unop)
     (fun f g fg h ↦ sigmaOver.mapComp F f.unop g.unop fg.unop (by rw [← unop_comp, h]))
-    (fun f g h _ _ _ hfg hgh hfgh hfgh' X ↦ mapComp_hom_app_comp_map_mapComp_hom_app F f.unop
-      g.unop h.unop _ _ _ (by rw [← unop_comp, hfg]) (by rw [← unop_comp, hgh])
-      (by rw [← unop_comp, hfgh]) (by rw [← unop_comp, hfgh']) X)
-    (fun f _ X ↦ mapComp_hom_app_comp_map_mapId_hom_app F f.unop _ X)
-    (fun f _ X ↦ mapComp_hom_app_comp_mapId_hom_app F f.unop _ X)
+    (by
+      intro _ _ _ _ f g h fg gh fgh hfg hgh hfgh
+      intros
+      exact mapComp_hom_app_comp_map_mapComp_hom_app F f.unop g.unop h.unop
+        fg.unop gh.unop fgh.unop (by rw [← unop_comp, hfg]) (by rw [← unop_comp, hgh])
+        (by rw [← unop_comp, hfgh]) (by rw [← unop_comp, ← hgh, ← Category.assoc, hfg, hfgh]) _)
+    (by
+      intro _ _ f
+      intros
+      exact mapComp_hom_app_comp_map_mapId_hom_app F f.unop (Category.comp_id _) _)
+    (by
+      intro _ _ f
+      intros
+      exact mapComp_hom_app_comp_mapId_hom_app F f.unop (Category.id_comp _) _)
 
 namespace sigmaOver
 
