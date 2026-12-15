@@ -78,6 +78,12 @@ theorem evalRight_zero (B : Matrix n n R) : (0 : Matrix n n R[X]).evalRight B = 
 theorem evalRight_one (B : Matrix n n R) : (1 : Matrix n n R[X]).evalRight B = 1 := by
   simp [evalRight]
 
+/-- Right evaluation of the variable matrix polynomial `diagonal (fun _ => X)` at `B` is `B`. -/
+@[simp]
+theorem evalRight_diagonal_X (B : Matrix n n R) :
+    (diagonal fun _ : n => (X : R[X])).evalRight B = B := by
+  rw [evalRight, matPolyEquiv_diagonal_X, eval_X]
+
 /-- Right evaluation is additive. -/
 @[simp]
 theorem evalRight_add (A₁ A₂ : Matrix n n R[X]) (B : Matrix n n R) :
@@ -238,6 +244,12 @@ theorem divByCharmatrixRight_map_C (M B : Matrix n n R) :
     exact lt_of_le_of_lt degree_C_le (WithBot.coe_lt_coe.mpr Nat.zero_lt_one)
   simpa [divByCharmatrixRight] using (divByMonicRight_eq_zero_iff (monic_X_sub_C B)).mpr hlt
 
+/-- Right division of `1` by `charmatrix B` yields `0`. -/
+@[simp]
+theorem divByCharmatrixRight_one (B : Matrix n n R) :
+    (1 : Matrix n n R[X]).divByCharmatrixRight B = 0 := by
+  simpa using divByCharmatrixRight_map_C (1 : Matrix n n R) B
+
 /-- Left multiplication by a constant matrix commutes with right division by `charmatrix B`. -/
 @[simp]
 theorem divByCharmatrixRight_map_C_mul (L : Matrix n n R) (A : Matrix n n R[X])
@@ -292,6 +304,13 @@ theorem divByCharmatrixRight_charmatrix (M B : Matrix n n R) :
     (charmatrix M).divByCharmatrixRight B = 1 :=
   (mul_charmatrix_add_map_C_eq_iff (D := 1) (M := B - M).mp <| matPolyEquiv.injective <| by
     simp [matPolyEquiv_charmatrix, matPolyEquiv_map_C, sub_add_sub_cancel]).1.symm
+
+/-- Right division of the variable matrix polynomial `diagonal (fun _ => X)` by `charmatrix B`
+yields `1`. -/
+@[simp]
+theorem divByCharmatrixRight_diagonal_X (B : Matrix n n R) :
+    (diagonal fun _ : n => (X : R[X])).divByCharmatrixRight B = 1 := by
+  simpa [charmatrix_zero, scalar_apply] using divByCharmatrixRight_charmatrix (0 : Matrix n n R) B
 
 /-- A matrix polynomial `A` has `charmatrix B` as a right factor if and only if
 `A.evalRight B = 0`. -/
