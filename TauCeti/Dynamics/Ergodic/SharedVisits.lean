@@ -25,10 +25,8 @@ unions of preimages of the missing set cover all exceptional points.
 
 public section
 
-open Set Filter MeasureTheory
+open Set Filter
 open scoped ENNReal Topology
-
-namespace MeasureTheory
 
 variable {X : Type*} {T : X → X} {A : Set X}
 
@@ -68,7 +66,8 @@ theorem infrequentVisits_antitone (T : X → X) (a : ℝ) : Antitone (infrequent
   exact indicator_le_indicator_apply_of_subset (compl_subset_compl.mpr h) zero_le_one
 
 /-- Two points with small maximal averages of the complement return together. -/
-theorem frequently_pair_mem (ha : a < 1 / 2) {x y : X}
+theorem frequently_iterate_mem_and_mem_of_notMem_infrequentVisits
+    (ha : a < 1 / 2) {x y : X}
     (hx : x ∉ infrequentVisits T a A) (hy : y ∉ infrequentVisits T a A) :
     ∃ᶠ n in atTop, T^[n] x ∈ A ∧ T^[n] y ∈ A := by
   classical
@@ -95,9 +94,11 @@ theorem frequently_pair_mem (ha : a < 1 / 2) {x y : X}
       birkhoffAverage_compl_le_of_notMem_infrequentVisits hz n
   linarith [hm x hx, hm y hy]
 
+open MeasureTheory
+
 variable [MeasurableSpace X] {μ : Measure X}
 
-namespace MeasurePreserving
+namespace MeasureTheory.MeasurePreserving
 
 -- Localize the constant threshold to keep both observables integrable.
 private theorem measure_infrequentVisits_inter_le (ht : MeasurePreserving T μ μ)
@@ -182,8 +183,7 @@ theorem exists_conull_shared_visits (ht : MeasurePreserving T μ μ)
       (ENNReal.inv_ne_top.mpr (ENNReal.ofReal_pos.mpr ha).ne').lt_top
   refine ⟨{x | ∀ᶠ k in atTop, x ∉ infrequentVisits T (1 / 4) (M k)}, ae_eventually_notMem hsum, ?_⟩
   intro x hx y hy
-  exact (Filter.Eventually.and hx hy).mono fun _ h ↦ frequently_pair_mem (by norm_num) h.1 h.2
+  exact (Filter.Eventually.and hx hy).mono fun _ h ↦
+    frequently_iterate_mem_and_mem_of_notMem_infrequentVisits (by norm_num) h.1 h.2
 
-end MeasurePreserving
-
-end MeasureTheory
+end MeasureTheory.MeasurePreserving
