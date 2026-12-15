@@ -153,3 +153,17 @@ theorem ConvexOn.map_add_map_add_sub_le {𝕜 : Type*} [Field 𝕜] [LinearOrder
   simp only [AffineMap.lineMap_apply_module, smul_eq_mul] at h
   convert h using 3
   ring
+
+namespace TauCeti
+
+/-- **A finite sum of convex functions is convex.** If the functions `F i` for `i ∈ t` are convex
+on a convex set `s`, then `x ↦ ∑ i ∈ t, F i x` is convex on `s`. -/
+theorem convexOn_sum {𝕜 E β ι : Type*} [Semiring 𝕜] [PartialOrder 𝕜] [AddCommMonoid E]
+    [SMul 𝕜 E] [AddCommMonoid β] [PartialOrder β] [IsOrderedAddMonoid β] [Module 𝕜 β]
+    {F : ι → E → β} {s : Set E} {t : Finset ι} (hs : Convex 𝕜 s)
+    (hF : ∀ i ∈ t, ConvexOn 𝕜 s (F i)) : ConvexOn 𝕜 s fun x => ∑ i ∈ t, F i x := by
+  have h := Finset.sum_induction F (ConvexOn 𝕜 s) (fun _ _ => ConvexOn.add)
+    (convexOn_const 0 hs) hF
+  rwa [Finset.sum_fn] at h
+
+end TauCeti

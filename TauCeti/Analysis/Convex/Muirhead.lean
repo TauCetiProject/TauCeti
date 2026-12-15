@@ -13,7 +13,7 @@ public import TauCeti.Algebra.Order.BigOperators.Majorization
 import Mathlib.Analysis.Convex.Jensen
 import Mathlib.Analysis.Convex.SpecificFunctions.Basic
 import Mathlib.LinearAlgebra.Finsupp.LinearCombination
-import TauCeti.Analysis.Convex.Function.Topology
+import TauCeti.Analysis.Convex.Function.Basic
 import TauCeti.Analysis.Convex.HardyLittlewoodPolya
 import TauCeti.Analysis.SpecialFunctions.Pow.Asymptotics
 
@@ -118,8 +118,7 @@ theorem convexOn_muirheadSum {x : ι → ℝ} (hx : ∀ i, 0 < x i) :
     refine (convexOn_exp.comp_linearMap
       (Fintype.linearCombination ℝ fun i ↦ log (x (σ i)))).congr fun α _ ↦ ?_
     simp [Fintype.linearCombination_apply, exp_sum, rpow_def_of_pos (hx _), mul_comm]
-  simpa only [tsum_fintype, muirheadSum_def] using
-    convexOn_tsum convex_univ hterm fun _ _ ↦ Summable.of_finite
+  simpa only [muirheadSum_def] using convexOn_sum convex_univ fun σ _ ↦ hterm σ
 
 /-- **Muirhead's inequality.** If `α ≺ β`, then `muirheadSum α x ≤ muirheadSum β x` for every
 vector `x` with positive coordinates. -/
