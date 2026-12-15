@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Category.GradedModuleCat.Idempotent.MinimalResolution
 public import TauCeti.Algebra.Category.GradedModuleCat.SimpleFamily
 public import TauCeti.Algebra.Homology.EulerCharacteristic.ExtEuler.Graded.Poincare.Basic
+import TauCeti.Algebra.Category.GradedModuleCat.Ext.EulerAdmissible
 
 /-!
 # Detecting linear resolutions by bigraded Ext Poincaré series
@@ -30,9 +31,9 @@ bigraded Ext Poincaré matrix is diagonal.
 
 * `TauCeti.GradedProjectiveResolution.IsMinimal.isLinear_iff_isDiagonal_bigradedExtPoincareSeries`:
   diagonal support of the bigraded Ext Poincaré series detects linearity.
-* `TauCeti.GradedProjectiveResolution.IsMinimal.coeff_bigradedExtPoincareSeries_eq_zero_of_lt`:
-  for a minimal resolution of a module starting in degree zero, the series has no coefficients
-  below the diagonal.
+* `IsMinimal.coeff_bigradedExtPoincareSeries_eq_zero_of_lt_of_bddBelow` and
+  `IsMinimal.coeff_bigradedExtPoincareSeries_eq_zero_of_lt` give vanishing below a shifted
+  diagonal for bounded-below resolution terms and in particular for finite-dimensional terms.
 * `TauCeti.forall_isLinear_iff_bigradedExtPoincareMatrix_isDiagonal`: simultaneous linearity of
   chosen minimal resolutions is equivalent to diagonal support of every matrix entry.
 * `TauCeti.forall_exists_isLinear_iff_bigradedExtPoincareMatrix_isDiagonal`: over a semisimple
@@ -97,34 +98,35 @@ theorem IsMinimal.isLinear_iff_isDiagonal_bigradedExtPoincareSeries (hr : r.IsMi
     exact (extLinearEquivOfIso k (Iso.refl M)
       ((GradedModuleCat.shiftPowIso 𝒜 j).app N) n).symm.injective.subsingleton
 
-/-- **The bigraded Ext Poincaré series of a minimally resolved module vanishes below a
-diagonal.** If `M` has no nonzero homogeneous elements below degree `c` and its minimal resolution
-has finite-dimensional terms, then the coefficient `dim_k Extᵐ(M,N{j})` vanishes for `j < c + m`
-whenever `N` is concentrated in degree zero. For `c = 0` there are no coefficients below the
-diagonal. -/
+omit [∀ n, Module.Finite k (r.X n)] in
+/-- If `M` vanishes below degree `c` and its minimal resolution has terms bounded below, every
+truncation of the bigraded Ext Poincaré series against a degree-zero target vanishes below
+`j = c + m`. The lower bound may vary with the term. -/
+theorem IsMinimal.coeff_bigradedExtPoincareSeries_eq_zero_of_lt_of_bddBelow
+    (hr : r.IsMinimal) {c : ℤ} (hM : ∀ p < c, M.grading.piece p = ⊥)
+    (hb : ∀ n, ∃ l : ℤ, ∀ p < l, (r.grading n).piece p = ⊥)
+    {N : GradedModuleCat.{v} 𝒜} (hN : ∀ q, q ≠ 0 → N.grading.piece q = ⊥)
+    (h : IsGradedExtInternallyFinite.{w} k (GradedModuleCat.shift 𝒜) M N) (b : ℕ) {m j : ℤ}
+    (hjm : j < c + m) :
+    (bigradedExtPoincareSeries.{w} k (GradedModuleCat.shift 𝒜) h b).coeff (m, j) = 0 := by
+  cases m with
+  | negSucc n => exact coeff_bigradedExtPoincareSeries_negSucc _ _ h b n j
+  | ofNat n =>
+    rw [Int.ofNat_eq_natCast] at hjm ⊢
+    have := hr.subsingleton_gradedExt_of_lt_of_bddBelow hM hb hN hjm
+    rw [coeff_bigradedExtPoincareSeries, Module.finrank_zero_of_subsingleton, ite_self]
+
+/-- Finite-dimensional terms supply the lower bounds automatically. In particular, if `M`
+vanishes in negative degrees, every truncation of the bigraded Ext Poincaré series against
+a degree-zero target vanishes below the diagonal. -/
 theorem IsMinimal.coeff_bigradedExtPoincareSeries_eq_zero_of_lt (hr : r.IsMinimal) {c : ℤ}
     (hM : ∀ p < c, M.grading.piece p = ⊥) {N : GradedModuleCat.{v} 𝒜}
     (hN : ∀ q, q ≠ 0 → N.grading.piece q = ⊥)
     (h : IsGradedExtInternallyFinite.{w} k (GradedModuleCat.shift 𝒜) M N) (b : ℕ) {m j : ℤ}
     (hjm : j < c + m) :
-    (bigradedExtPoincareSeries.{w} k (GradedModuleCat.shift 𝒜) h b).coeff (m, j) = 0 := by
-  classical
-  cases m with
-  | negSucc n => exact coeff_bigradedExtPoincareSeries_negSucc _ _ h b n j
-  | ofNat n =>
-    rw [Int.ofNat_eq_natCast] at hjm ⊢
-    rw [coeff_bigradedExtPoincareSeries]
-    split_ifs
-    · choose lb hlb using fun n ↦ (r.grading n).exists_piece_eq_bot_of_lt_of_finite
-      have hshift : Subsingleton (Ext.{w} M (N.shiftObj j) n) :=
-        hr.subsingleton_ext_of_lt hM lb hlb
-          (p := j) (by omega) _ <| by
-            simpa using GradedModuleCat.shiftObj_piece_eq_bot_of_concentrated hN j
-      rw [← GradedModuleCat.shiftFunctor_obj] at hshift
-      have := (extLinearEquivOfIso k (Iso.refl M)
-        ((GradedModuleCat.shiftPowIso 𝒜 j).app N) n).injective.subsingleton
-      exact Module.finrank_zero_of_subsingleton
-    · rfl
+    (bigradedExtPoincareSeries.{w} k (GradedModuleCat.shift 𝒜) h b).coeff (m, j) = 0 :=
+  hr.coeff_bigradedExtPoincareSeries_eq_zero_of_lt_of_bddBelow hM
+    (fun n ↦ (r.grading n).exists_piece_eq_bot_of_lt_of_finite) hN h b hjm
 
 end TauCeti.GradedProjectiveResolution
 
