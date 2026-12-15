@@ -12,7 +12,7 @@ import TauCeti.Analysis.Calculus.TangentCone.Basic
 import TauCeti.Analysis.Complex.CauchyRiemann.RealBoundary.DifferentialInequality
 import TauCeti.Analysis.Complex.CauchyRiemann.RealBoundary.VariableStructure
 import TauCeti.Analysis.Complex.CauchyRiemann.UniqueContinuation.VariableStructure
-import TauCeti.Analysis.Complex.CauchyRiemann.Weak.Compactness.HalfPlane
+import TauCeti.Analysis.Complex.CauchyRiemann.Weak.HalfPlane
 import TauCeti.Analysis.Complex.ReImTopology
 import TauCeti.Analysis.Sobolev.Local.HalfPlane
 import TauCeti.Topology.Codiscrete

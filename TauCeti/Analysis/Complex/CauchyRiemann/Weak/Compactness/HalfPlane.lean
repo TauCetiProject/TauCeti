@@ -80,10 +80,6 @@ this is the weak equation on `H`.
 
 ## Main results
 
-* `TauCeti.isWeakCauchyRiemannOn_inter_setOf_im_nonneg_of_contDiffOn`: a `C¹` map solving the
-  equation classically off the real axis is a weak solution up to it.
-* `TauCeti.exists_forall_hasWeakFDerivOn_upperHalf_eLpNorm_le_of_norm_fderivWithin_le`: bounds on
-  the derivatives up to the real axis bound the weak derivatives in `Lᵖ` on upper halves.
 * `TauCeti.exists_eLpNormWkp_le_of_isWeakCauchyRiemannOn_halfPlane`: uniform `W^{ℓ+1,p}` estimates
   up to a totally real boundary for sequences of solutions with `C^ℓ`-bounded data.
 * `TauCeti.exists_subseq_tendstoLocallyUniformlyOn_of_isWeakCauchyRiemannOn_halfPlane`:
@@ -101,58 +97,6 @@ open Complex Filter Function MeasureTheory Set TopologicalSpace
 open scoped ENNReal NNReal Topology
 
 namespace TauCeti
-
-/-! ### Classical solutions up to the real axis -/
-
-section Classical
-
-variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [CompleteSpace V]
-
-/-- **Classical solutions up to the real axis are weak solutions.** A map `u` of class `C¹` on
-`Ω ∩ {0 ≤ im}`, for an open `Ω`, that solves `∂ₛu + J(z, u) ∂ₜu = η(z, u)` at every point of
-the upper half `Ω ∩ {0 < im}` is a weak solution on `Ω ∩ {0 ≤ im}` for every exponent. No
-regularity of `J` or `η` is needed. -/
-theorem isWeakCauchyRiemannOn_inter_setOf_im_nonneg_of_contDiffOn
-    {p : ℝ≥0∞} {Ω : Opens ℂ} {J : ℂ → V → V →L[ℝ] V} {η : ℂ → V → V} {u : ℂ → V}
-    (hu : ContDiffOn ℝ 1 u ((Ω : Set ℂ) ∩ {z | 0 ≤ z.im}))
-    (h : ∀ z ∈ Ω.upperHalf, fderiv ℝ u z 1 + J z (u z) (fderiv ℝ u z I) = η z (u z)) :
-    IsWeakCauchyRiemannOn p ((Ω : Set ℂ) ∩ {z | 0 ≤ z.im}) J η u := by
-  refine isWeakCauchyRiemannOn_iff_continuousOn_memWkpLoc_interior.2
-    ⟨hu.continuousOn, hu.memWkpLoc_inter_setOf_im_nonneg Ω.isOpen, ?_⟩
-  rw [interior_inter_setOf_im_nonneg Ω.isOpen, ← Opens.coe_upperHalf]
-  exact isWeakCauchyRiemannOn_of_contDiffOn (hu.mono (Opens.coe_upperHalf_subset Ω)) h
-
-/-- **Gradient bounds up to the real axis bound the weak derivatives in `Lᵖ`.** If the maps `u n`
-are `C¹` on `Ω ∩ {0 ≤ im}`, for an open `Ω`, and their derivatives within `{0 ≤ im}` are bounded
-on each compact subset of `Ω ∩ {0 ≤ im}` uniformly in `n`, then on the upper half `W⁺` of each
-open `W` with compact closure in `Ω` the `u n` have weak derivatives bounded in `Lᵖ(W⁺)`
-uniformly in `n`, namely their classical derivatives. This is the derivative hypothesis of the
-compactness theorems below. -/
-theorem exists_forall_hasWeakFDerivOn_upperHalf_eLpNorm_le_of_norm_fderivWithin_le
-    {κ : Type*} {p : ℝ≥0∞} {Ω : Opens ℂ} {u : κ → ℂ → V}
-    (hu : ∀ n, ContDiffOn ℝ 1 (u n) ((Ω : Set ℂ) ∩ {z | 0 ≤ z.im}))
-    (hb : ∀ C, IsCompact C → C ⊆ (Ω : Set ℂ) ∩ {z | 0 ≤ z.im} →
-      ∃ M, ∀ n, ∀ y ∈ C, ‖fderivWithin ℝ (u n) {z | 0 ≤ z.im} y‖ ≤ M)
-    (W : Opens ℂ) (hWc : IsCompact (closure (W : Set ℂ))) (hWΩ : closure (W : Set ℂ) ⊆ Ω) :
-    ∃ c : ℝ≥0, ∀ n, ∃ D, HasWeakFDerivOn volume W.upperHalf (u n) D ∧
-      eLpNorm D p (volume.restrict W.upperHalf) ≤ c := by
-  obtain ⟨M, hM⟩ := hb (closure (W : Set ℂ) ∩ {z | 0 ≤ z.im})
-    (hWc.inter_right (Complex.isClosed_setOfPred_le_im 0)) (inter_subset_inter_left _ hWΩ)
-  have hW : (W.upperHalf : Set ℂ) ⊆ closure (W : Set ℂ) ∩ {z | 0 ≤ z.im} :=
-    (Opens.coe_upperHalf_subset W).trans (inter_subset_inter_left _ subset_closure)
-  obtain ⟨c, hc⟩ := exists_eLpNorm_le_of_ae_norm_le (μ := volume) (F := ℂ →L[ℝ] V) (p := p)
-    ((measure_mono (hW.trans inter_subset_left)).trans_lt hWc.measure_lt_top).ne M
-  have huW (n : κ) : ContDiffOn ℝ 1 (u n) W.upperHalf :=
-    (hu n).mono (hW.trans (inter_subset_inter_left _ hWΩ))
-  refine ⟨c, fun n => ⟨fderiv ℝ (u n), (huW n).hasWeakFDerivOn_fderiv, hc _
-    (((huW n).continuousOn_fderiv_of_isOpen W.upperHalf.isOpen le_rfl).aestronglyMeasurable
-      W.upperHalf.isOpen.measurableSet)
-    ((ae_restrict_mem W.upperHalf.isOpen.measurableSet).mono fun z hz => ?_)⟩⟩
-  -- Off the real axis the derivative within the half-plane is the derivative.
-  rw [← fderivWithin_of_mem_nhds (setOfPred_le_im_mem_nhds (Opens.mem_upperHalf.1 hz).2)]
-  exact hM n z (hW hz)
-
-end Classical
 
 variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
 

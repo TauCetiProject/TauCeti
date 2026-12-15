@@ -10,7 +10,9 @@ import TauCeti.Analysis.Calculus.BumpFunction.FiniteDimension
 import TauCeti.Analysis.Calculus.Equicontinuity
 import TauCeti.Analysis.Calculus.TangentCone.Basic
 import TauCeti.Analysis.Complex.CauchyRiemann.Weak.Compactness.HalfPlane.Smooth
+import TauCeti.Analysis.Complex.CauchyRiemann.Weak.HalfPlane
 import TauCeti.Analysis.InnerProductSpace.Reflection
+import TauCeti.Analysis.Sobolev.Local.HalfPlane
 import TauCeti.Topology.UniformSpace.LocallyUniformConvergence
 
 /-!

@@ -9,7 +9,7 @@ public import TauCeti.Analysis.Complex.CauchyRiemann.UniqueContinuation.Variable
 import TauCeti.Analysis.Calculus.FDeriv.ContinuousLinearMap
 import TauCeti.Analysis.Complex.CauchyRiemann.RoughCoefficients.ContDiffStructure
 import TauCeti.Analysis.Complex.CauchyRiemann.Similarity.Weak
-import TauCeti.Analysis.Complex.CauchyRiemann.Weak.Compactness.HalfPlane
+import TauCeti.Analysis.Complex.CauchyRiemann.Weak.HalfPlane
 import TauCeti.Geometry.Symplectic.JHolomorphic.UniqueContinuation
 import TauCeti.Analysis.RCLike.OperatorNorm
 import TauCeti.Analysis.Calculus.FDeriv.OfReal
