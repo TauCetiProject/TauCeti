@@ -10,6 +10,9 @@ public import Mathlib.Analysis.Real.Sqrt
 public import Mathlib.Data.Nat.Log
 public import Mathlib.NumberTheory.PrimeCounting
 public import Mathlib.Topology.Instances.Real.Lemmas
+public import Mathlib.Analysis.SpecialFunctions.Log.Basic
+import Mathlib.NumberTheory.Chebyshev
+import TauCeti.Data.Nat.Log
 import Mathlib.Analysis.Normed.Group.Tannery
 import Mathlib.Analysis.PSeries
 import Mathlib.Data.Nat.Prime.Int
@@ -170,5 +173,55 @@ theorem sum_primesLE_inv_pow_log_succ_le (x : ℝ) :
         fun n _ ↦ by split_ifs <;> positivity).trans (tsum_prime_inv_sq_gt_le hsq))
   rw [← sum_filter_add_sum_filter_not (Nat.primesLE ⌊x⌋₊) (fun p : ℕ ↦ (p : ℝ) ≤ Real.sqrt x)]
   exact (add_le_add h1 h2).trans_eq (by ring)
+
+open Real
+
+/-- Count composite prime powers up to a cutoff by their bases and exponents. -/
+theorem card_composite_primePowers_le (N : ℕ) :
+    ((Ioc 0 N).filter (fun n ↦ IsPrimePow n ∧ ¬n.Prime)).card ≤ N.sqrt * Nat.log 2 N := by
+  let R := Ioc 0 N.sqrt ×ˢ Ioc 0 (Nat.log 2 N)
+  have incl : (Ioc 0 N).filter (fun n ↦ IsPrimePow n ∧ ¬n.Prime) ⊆
+      R.image (fun z : ℕ × ℕ ↦ z.1 ^ z.2) := by
+    intro n hn
+    obtain ⟨hnN,hpow,hcomp⟩ := mem_filter.mp hn
+    obtain ⟨p,k,hp,hk,rfl⟩ := (isPrimePow_nat_iff n).mp hpow
+    have h2 : 2 ≤ k := by
+      by_contra! h
+      have hk1 : k = 1 := by omega
+      exact hcomp (by simpa [hk1] using hp)
+    have hNk := (mem_Ioc.mp hnN).2
+    have hsq : p^2 ≤ p^k := pow_le_pow_right₀ (by exact hp.one_lt.le) h2
+    have hbase : 2^k ≤ p^k := by gcongr; exact hp.two_le
+    exact mem_image.mpr ⟨(p,k), mem_product.mpr ⟨mem_Ioc.mpr ⟨hp.pos,
+      Nat.le_sqrt'.mpr (hsq.trans hNk)⟩, mem_Ioc.mpr ⟨hk,
+      Nat.le_log_of_pow_le (by decide : 1 < 2) (hbase.trans hNk)⟩⟩, rfl⟩
+  exact ((card_le_card incl).trans card_image_le).trans_eq (by simp [R])
+
+/-- The sum of log n over all prime powers up to N grows at most linearly. -/
+theorem log_primePow_sum_le (N : ℕ) :
+    (∑ n ∈ Finset.Ioc 0 N, if IsPrimePow n then Real.log n else 0) ≤ (Real.log 4 + 4) * N := by
+  classical
+  rcases eq_or_ne N 0 with rfl | hN
+  · simp
+  let C := (Ioc 0 N).filter (fun n ↦ IsPrimePow n ∧ ¬n.Prime)
+  have hsum : (∑ n ∈ Ioc 0 N, if IsPrimePow n then log n else 0) =
+      Chebyshev.theta N + ∑ n ∈ C, log n := by
+    simp only [Chebyshev.theta, Nat.floor_natCast, C, sum_filter, ← sum_add_distrib]
+    apply sum_congr rfl
+    intro n _
+    by_cases hp : n.Prime
+    · simp [hp, hp.isPrimePow]
+    · simp [hp]
+  have hc : (C.card : ℝ) ≤ (N.sqrt : ℝ) * (Nat.log 2 N : ℕ) := by
+    exact_mod_cast card_composite_primePowers_le N
+  have hcomp : ∑ n ∈ C, log n ≤ 4 * (N:ℝ) := calc
+    _ ≤ ∑ _n ∈ C, log N := sum_le_sum fun n hn ↦
+      Real.log_le_log (by exact_mod_cast (mem_Ioc.mp (mem_filter.mp hn).1).1)
+        (by exact_mod_cast (mem_Ioc.mp (mem_filter.mp hn).1).2)
+    _ = C.card * log N := by simp [nsmul_eq_mul]
+    _ ≤ _ := (mul_le_mul_of_nonneg_right hc (log_natCast_nonneg N)).trans
+      (Nat.sqrt_mul_log_two_mul_real_log_le N)
+  rw [hsum, add_mul]
+  exact add_le_add (Chebyshev.theta_le_log4_mul_x (Nat.cast_nonneg N)) hcomp
 
 end TauCeti

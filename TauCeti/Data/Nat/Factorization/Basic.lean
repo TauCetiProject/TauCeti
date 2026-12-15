@@ -86,6 +86,18 @@ theorem primeFactors_ordCompl (n p : ℕ) :
   rw [← support_factorization, factorization_ordCompl, Finsupp.support_erase,
     support_factorization]
 
+/-- The full `p`-power part of `n` has exactly one prime factor when `p` divides `n ≠ 0`. -/
+theorem primeFactors_ordProj_of_mem {n p : ℕ} (hp : p ∈ n.primeFactors) :
+    (ordProj[p] n).primeFactors = {p} := by
+  obtain ⟨hpp, hpn, hn⟩ := Nat.mem_primeFactors.mp hp
+  exact Nat.primeFactors_prime_pow (hpp.factorization_pos_of_dvd hn hpn).ne' hpp
+
+/-- Split a product over the prime factors of `n` into its `p`-factor and its `p`-free part. -/
+theorem prod_primeFactors_eq_mul_prod_ordCompl {M : Type*} [CommMonoid M] (a : ℕ → M)
+    {n p : ℕ} (hp : p ∈ n.primeFactors) :
+    (∏ v ∈ n.primeFactors, a v) = a p * ∏ v ∈ (ordCompl[p] n).primeFactors, a v := by
+  rw [primeFactors_ordCompl, Finset.mul_prod_erase _ _ hp]
+
 /-- The `p`-part and the `p`-free part of a natural number are coprime, for every `p` and `n`:
 if `p` is not prime or `n = 0`, the `p`-part is `1`. -/
 theorem coprime_ordProj_ordCompl (n p : ℕ) : (ordProj[p] n).Coprime (ordCompl[p] n) := by

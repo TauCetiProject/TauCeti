@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Module.BigOperators
 public import Mathlib.Analysis.SpecialFunctions.Log.Basic
 public import Mathlib.NumberTheory.ArithmeticFunction.Misc
+public import Mathlib.NumberTheory.ArithmeticFunction.VonMangoldt
 import Mathlib.Data.Finset.NatDivisors
 import TauCeti.NumberTheory.Divisors
 
@@ -156,6 +157,19 @@ theorem prodPrimeFactors_apply_prime {M : Type*} [CommMonoidWithZero M] (f : ℕ
   rw [prodPrimeFactors_apply hp.ne_zero, hp.primeFactors, prod_singleton]
 
 end ArithmeticFunction
+
+open ArithmeticFunction in
+open scoped ArithmeticFunction.zeta in
+/-- Rewrite a logarithmically weighted sum by expanding the logarithm over divisors. -/
+theorem TauCeti.ArithmeticFunction.sum_Ioc_log_mul_eq_sum_sum_vonMangoldt (f : ℕ → ℝ) (N : ℕ) :
+    ∑ n ∈ Ioc 0 N, Real.log n * f n =
+      ∑ m ∈ Ioc 0 N, ∑ d ∈ Ioc 0 (N / m), Λ d * f (m * d) := by
+  have H := sum_Ioc_mul_smul_eq_sum_sum (ζ : ArithmeticFunction ℝ) vonMangoldt f N
+  rw [zeta_mul_vonMangoldt] at H
+  simp only [log_apply, smul_eq_mul] at H
+  rw [H]
+  refine sum_congr rfl fun m hm ↦ ?_
+  rw [natCoe_apply, zeta_apply_ne (mem_Ioc.mp hm).1.ne', Nat.cast_one, one_mul]
 
 namespace TauCeti
 

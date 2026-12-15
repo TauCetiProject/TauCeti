@@ -8,6 +8,10 @@ module
 public import Mathlib.Algebra.BigOperators.Ring.List
 public import Mathlib.Algebra.GroupWithZero.Nat
 public import Mathlib.Data.Nat.Log
+public import Mathlib.Analysis.SpecialFunctions.Log.Basic
+public import Mathlib.Data.Nat.Sqrt
+import Mathlib.Analysis.Complex.ExponentialBounds
+import TauCeti.Analysis.SpecialFunctions.Log.Bounds
 import Mathlib.Data.Nat.Find
 
 /-!
@@ -95,5 +99,31 @@ theorem exists_div_pow_two_lt {n K : ℕ} (hn : 1 ≤ n) (hK : 2 ≤ K) :
   · exact le_of_not_gt (Nat.find_min hex hj)
   · apply (le_div_iff_mul_le (Nat.two_pow_pos _)).2
     simpa using (Nat.pow_le_pow_right (by decide : 0 < 2) (Nat.find_min' hex hlast)).trans hpow
+
+open Real
+
+/-- Bound the product of the integer square root, binary logarithm, and real logarithm. -/
+theorem sqrt_mul_log_two_mul_real_log_le (N : ℕ) :
+    (N.sqrt : ℝ) * (Nat.log 2 N : ℕ) * Real.log N ≤ 4 * N := by
+  rcases eq_or_ne N 0 with rfl | hN
+  · simp
+  have hpos : (0 : ℝ) < N := by exact_mod_cast Nat.pos_of_ne_zero hN
+  have hl := log_natCast_nonneg N
+  have hpow : (2 : ℝ) ^ Nat.log 2 N ≤ N := by exact_mod_cast Nat.pow_log_le_self 2 hN
+  have hlog := Real.log_le_log (by positivity) hpow
+  rw [Real.log_pow] at hlog
+  have hl₂ : (2/3 : ℝ) ≤ Real.log 2 := by linarith [log_two_gt_d9]
+  have hk : (Nat.log 2 N : ℕ) ≤ (3/2 : ℝ) * Real.log N := by
+    nlinarith [mul_le_mul_of_nonneg_left hl₂ (Nat.cast_nonneg (α := ℝ) (Nat.log 2 N))]
+  have hs : (N.sqrt : ℝ) ≤ √(N:ℝ) := by
+    have hsq : (N.sqrt : ℝ)^2 ≤ N := by exact_mod_cast Nat.sqrt_le' N
+    nlinarith [Real.sq_sqrt hpos.le, Real.sqrt_nonneg (N:ℝ), Nat.cast_nonneg (α := ℝ) N.sqrt]
+  calc
+    _ ≤ √(N:ℝ) * ((3/2 : ℝ) * Real.log N) * Real.log N := by gcongr
+    _ = (3/2 : ℝ) * √(N:ℝ) * (Real.log N)^2 := by ring
+    _ ≤ (3/2 : ℝ) * √(N:ℝ) * ((8/3 : ℝ) * √(N:ℝ)) := by
+      gcongr
+      exact log_sq_le_eight_div_three_mul_sqrt (by exact_mod_cast Nat.one_le_iff_ne_zero.mpr hN)
+    _ = _ := by nlinarith [Real.sq_sqrt hpos.le]
 
 end Nat

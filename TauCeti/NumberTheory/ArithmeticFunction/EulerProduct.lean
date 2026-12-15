@@ -8,16 +8,24 @@ module
 public import TauCeti.NumberTheory.Divisors
 public import Mathlib.NumberTheory.ArithmeticFunction.Misc
 public import Mathlib.Algebra.Order.Field.GeomSum
+public import Mathlib.NumberTheory.PrimeCounting
+public import Mathlib.Basic.Real.Basic
+import Mathlib.Tactic.FieldSimp
+import Mathlib.Data.Nat.Factorization.Divisors
+import Mathlib.NumberTheory.Chebyshev
 
 /-!
-# Finite Euler products over squarefree integers
+# Finite Euler products
 
 These identities evaluate finite divisor sums over powers of squarefree integers.
 The geometric estimates bound them by the corresponding Euler factors.
 
-Adapted from Arend Mellendijk's PNT+ SelbergBounds.lean at revision
+The squarefree identities are adapted from Arend Mellendijk's PNT+ SelbergBounds.lean at revision
  e1ed50ef52b80922d0cf26293cdc74b84039b5d6, in
  https://github.com/TauCetiProject/PrimeNumberTheoremAnd.
+
+`TauCeti.ArithmeticFunction.sum_prod_primeFactors_div_le_prod_primesLE` bounds a harmonic sum
+with nonnegative prime weights by an Euler product over the primes up to the cutoff.
 -/
 
 public section
@@ -126,3 +134,68 @@ theorem prod_sum_Icc_pow_le {R : Type*} [Field R] [LinearOrder R]
       rw [Finset.prod_mul_distrib, ← map_prod F, Nat.prod_primeFactors_of_squarefree hd]
 
 end MonoidHom
+
+namespace TauCeti.ArithmeticFunction
+
+private theorem prodPrimeFactors_pdiv_id_apply (a : ℕ → ℝ) (n : ℕ) :
+    ((prodPrimeFactors a).pdiv (↑ArithmeticFunction.id : ArithmeticFunction ℝ)) n =
+      (∏ p ∈ n.primeFactors, a p) / n := by
+  obtain rfl | hn := eq_or_ne n 0
+  · simp
+  · rw [pdiv_apply, prodPrimeFactors_apply hn, natCoe_apply, id_apply]
+
+private theorem pdiv_mul_zeta_primePow_le {a : ℕ → ℝ} {p : ℕ}
+    (hp : p.Prime) (ha : 0 ≤ a p) (k : ℕ) :
+    ((prodPrimeFactors a).pdiv (↑ArithmeticFunction.id : ArithmeticFunction ℝ) * ζ) (p ^ k) ≤
+      1 + a p / (p - 1) := by
+  have hp' : 1 < (p : ℝ) := by exact_mod_cast hp.one_lt
+  have hp0 : (p : ℝ) ≠ 0 := (zero_lt_one.trans hp').ne'
+  have hlt : (p : ℝ)⁻¹ < 1 := inv_lt_one_of_one_lt₀ hp'
+  rw [coe_mul_zeta_apply, Nat.sum_divisors_prime_pow hp, sum_range_succ']
+  simp only [prodPrimeFactors_pdiv_id_apply, pow_zero, Nat.primeFactors_one, prod_empty,
+    Nat.cast_one, div_one]
+  rw [add_comm]
+  apply add_le_add_right
+  calc
+    _ = ∑ i ∈ range k, (a p / p) * ((p : ℝ)⁻¹) ^ i := by
+      refine sum_congr rfl fun i _ ↦ ?_
+      rw [Nat.primeFactors_pow_succ, hp.primeFactors]
+      simp [Nat.cast_pow, pow_succ, inv_pow, div_eq_mul_inv, mul_comm, mul_assoc]
+    _ = a p / (p - 1) * (1 - ((p : ℝ)⁻¹) ^ k) := by
+      rw [← mul_sum, geom_sum_eq hlt.ne]
+      have hden : (p : ℝ)⁻¹ - 1 = -(↑p - 1) / p := by field_simp; ring
+      rw [hden]
+      field_simp [sub_ne_zero.mpr hp'.ne']
+      ring
+    _ ≤ _ := mul_le_of_le_one_right (by positivity) (sub_le_self _ (by positivity))
+
+/-- The harmonic sum over positive integers up to N is bounded by the product of the
+local prime-power sums for any nonnegative choice of weights on the primes. -/
+public theorem sum_prod_primeFactors_div_le_prod_primesLE {a : ℕ → ℝ}
+    (ha : ∀ p, Nat.Prime p → 0 ≤ a p) (N : ℕ) :
+    (∑ n ∈ Ioc 0 N, (∏ p ∈ n.primeFactors, a p) / n) ≤
+      ∏ p ∈ Nat.primesLE N, (1 + a p / (p - 1)) := by
+  let w := (prodPrimeFactors a).pdiv (↑ArithmeticFunction.id : ArithmeticFunction ℝ)
+  have hw : w.IsMultiplicative :=
+    (IsMultiplicative.prodPrimeFactors a).pdiv isMultiplicative_id.natCast
+  have hw_apply (n : ℕ) : w n = (∏ p ∈ n.primeFactors, a p) / n :=
+    prodPrimeFactors_pdiv_id_apply a n
+  have hpos (n : ℕ) : 0 ≤ w n := by
+    rw [hw_apply]
+    exact div_nonneg (prod_nonneg fun p hp ↦ ha p (Nat.prime_of_mem_primeFactors hp))
+      (by positivity)
+  have hs : Ioc 0 N ⊆ (Nat.lcmUpto N).divisors := by
+    intro n hn
+    refine Nat.mem_divisors.mpr ⟨?_, Nat.lcmUpto_ne_zero _⟩
+    exact Finset.dvd_lcm (f := _root_.id) (mem_Icc.mpr (mem_Ioc.mp hn))
+  simp_rw [← hw_apply]
+  refine (sum_le_sum_of_subset_of_nonneg hs (fun i _ _ ↦ hpos i)).trans ?_
+  rw [← coe_mul_zeta_apply, (hw.mul isMultiplicative_zeta.natCast).multiplicative_factorization
+    _ (Nat.lcmUpto_ne_zero _), Finsupp.prod, Nat.support_factorization, Nat.primeFactors_lcmUpto]
+  refine prod_le_prod₀ (fun p _ ↦ ?_) fun p hp ↦ ?_
+  · rw [coe_mul_zeta_apply]
+    exact sum_nonneg fun i _ ↦ hpos i
+  · exact pdiv_mul_zeta_primePow_le (Nat.prime_of_mem_primesLE hp)
+      (ha _ (Nat.prime_of_mem_primesLE hp)) _
+
+end TauCeti.ArithmeticFunction
