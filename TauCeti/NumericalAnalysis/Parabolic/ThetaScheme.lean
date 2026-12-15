@@ -34,8 +34,9 @@ chosen sequence.
   backward Euler and Crank–Nicolson steps.
 * `TauCeti.IsThetaSchemeSolution.add`, `.sub`, `.smul`, `TauCeti.isThetaSchemeSolution_zero`:
   the scheme is linear in the pair of the forcing and the solution.
-* `TauCeti.IsThetaSchemeSolution.norm_succ_le`, `TauCeti.IsThetaSchemeSolution.norm_le_add_sum`:
-  stability of the backward Euler method for a form that is nonnegative on the trial space,
+* `TauCeti.IsThetaSchemeSolution.norm_succ_le_of_one`,
+  `TauCeti.IsThetaSchemeSolution.norm_le_add_sum_of_one`: stability of the backward Euler
+  method for a form that is nonnegative on the trial space,
   `‖ι (U n)‖ ≤ ‖ι (U 0)‖ + k ∑_{j < n} ‖F j‖`.
 * `TauCeti.IsThetaSchemeSolution.eq_of_zero_eq`: two solutions with the same forcing and the
   same initial value agree, if the form `⟪ι r, ι χ⟫ + k θ a(r, χ)` is nondegenerate on `S`.
@@ -163,7 +164,7 @@ theorem IsThetaSchemeSolution.smul (h : IsThetaSchemeSolution ι a S θ k F U) (
 /-- **Stability of one backward Euler step.** If the form `a` is nonnegative on the trial space
 and `0 ≤ k`, a step of the backward Euler method increases the pivot norm by at most `k ‖F n‖`:
 `‖ι (U (n + 1))‖ ≤ ‖ι (U n)‖ + k ‖F n‖`. -/
-theorem IsThetaSchemeSolution.norm_succ_le (h : IsThetaSchemeSolution ι a S 1 k F U)
+theorem IsThetaSchemeSolution.norm_succ_le_of_one (h : IsThetaSchemeSolution ι a S 1 k F U)
     (hnn : ∀ χ ∈ S, 0 ≤ a χ χ) (hk : 0 ≤ k) (n : ℕ) :
     ‖ι (U (n + 1))‖ ≤ ‖ι (U n)‖ + k * ‖F n‖ := by
   -- Test the step with `χ = U (n + 1)` and drop the nonnegative term `k a(U (n + 1), U (n + 1))`.
@@ -182,14 +183,14 @@ theorem IsThetaSchemeSolution.norm_succ_le (h : IsThetaSchemeSolution ι a S 1 k
 
 /-- **Stability of the backward Euler method.** If the form `a` is nonnegative on the trial space
 and `0 ≤ k`, then `‖ι (U n)‖ ≤ ‖ι (U 0)‖ + k ∑_{j < n} ‖F j‖`. -/
-theorem IsThetaSchemeSolution.norm_le_add_sum (h : IsThetaSchemeSolution ι a S 1 k F U)
+theorem IsThetaSchemeSolution.norm_le_add_sum_of_one (h : IsThetaSchemeSolution ι a S 1 k F U)
     (hnn : ∀ χ ∈ S, 0 ≤ a χ χ) (hk : 0 ≤ k) (n : ℕ) :
     ‖ι (U n)‖ ≤ ‖ι (U 0)‖ + k * ∑ j ∈ Finset.range n, ‖F j‖ := by
   induction n with
   | zero => simp
   | succ n ih =>
     rw [Finset.sum_range_succ, mul_add]
-    linarith [h.norm_succ_le hnn hk n]
+    linarith [h.norm_succ_le_of_one hnn hk n]
 
 /-! ### Unique solvability -/
 

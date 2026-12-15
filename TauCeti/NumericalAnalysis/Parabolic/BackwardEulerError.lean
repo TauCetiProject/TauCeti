@@ -42,8 +42,8 @@ The error is split as `U n - u (n k) = θ n + (Ru (n k) - u (n k))` with `θ n =
 By Galerkin orthogonality and the equation of `u` at `(n + 1) k`, `θ` solves the backward Euler
 method with forcing `-k⁻¹ D n`, where
 `D n = ι (Ru ((n + 1) k) - Ru (n k)) - k ι u'((n + 1) k)`, and stability bounds `‖ι (θ n)‖` by
-`‖ι (θ 0)‖ + ∑_{j < n} ‖D j‖` (`TauCeti.IsThetaSchemeSolution.norm_le_add_sum`). Each `D j`
-is the increment of the Ritz defect `ι (Ru - u)` over `[j k, (j + 1) k]`, at most
+`‖ι (θ 0)‖ + ∑_{j < n} ‖D j‖` (`TauCeti.IsThetaSchemeSolution.norm_le_add_sum_of_one`).
+Each `D j` is the increment of the Ritz defect `ι (Ru - u)` over `[j k, (j + 1) k]`, at most
 `∫ ‖ι (Rdu - u')‖` there
 (`TauCeti.eNorm_sub_le_lintegral_eNorm_deriv_right`), plus the Taylor remainder of `ι ∘ u` at the
 right end point, at most `k ∫ ‖u2‖` there (`TauCeti.eNorm_sub_sub_smul_le_mul_lintegral`).
@@ -160,8 +160,8 @@ theorem backwardEuler_error_le [FiniteDimensional ℝ S]
   set D : ℕ → H := fun j ↦ ι (Ru ((j + 1) * k) - Ru (j * k)) -
     k • ι (derivWithin u (Ici 0) ((j + 1) * k)) with hD
   have hθ : ‖ι (U n - Ru (n * k))‖ ≤ ‖ι (U 0 - Ru 0)‖ + ∑ j ∈ Finset.range n, ‖D j‖ := by
-    convert (hU.sub (hu.isThetaSchemeSolution_of_isRitzProjection hk hR)).norm_le_add_sum
-      hnn hk.le n using 3
+    convert IsThetaSchemeSolution.norm_le_add_sum_of_one
+      (hU.sub (hu.isThetaSchemeSolution_of_isRitzProjection hk hR)) hnn hk.le n using 3
     · simp
     · rw [Finset.mul_sum]
       refine Finset.sum_congr rfl fun j _ ↦ ?_
