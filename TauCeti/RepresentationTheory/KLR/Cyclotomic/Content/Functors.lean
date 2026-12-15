@@ -880,6 +880,9 @@ theorem contentCastObjAddEquiv_contentCastShiftIso_hom_app (s : ℤ)
     contentCastObjAddEquiv P Λ h hγ M (((contentCastShiftIso P Λ h hγ s).hom.app M).hom x) =
       contentCastObjAddEquiv P Λ h hγ (M.shiftObj s) x := by
   rw [contentCastShiftIso, restrictScalarsShiftIso_hom_app_hom]
+  -- The component is `LinearMap.id` and `contentCastObjAddEquiv` is `AddEquiv.refl`, but on the
+  -- vectors of `M` and of `M.shiftObj s`, which agree only after unfolding the shift; so neither
+  -- `LinearMap.id_apply` nor a refl lemma rewrites here; `rfl` checks the definitional equality.
   rfl
 
 /-- The inverse components of `contentCastShiftIso` do not change underlying vectors. Not
@@ -890,6 +893,9 @@ theorem contentCastObjAddEquiv_contentCastShiftIso_inv_app (s : ℤ)
         (((contentCastShiftIso P Λ h hγ s).inv.app M).hom x) =
       contentCastObjAddEquiv P Λ h hγ M x := by
   rw [contentCastShiftIso, restrictScalarsShiftIso_inv_app_hom]
+  -- The component is `LinearMap.id` and `contentCastObjAddEquiv` is `AddEquiv.refl`, but on the
+  -- vectors of `M` and of `M.shiftObj s`, which agree only after unfolding the shift; so neither
+  -- `LinearMap.id_apply` nor a refl lemma rewrites here; `rfl` checks the definitional equality.
   rfl
 
 end ContentCast
