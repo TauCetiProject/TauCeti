@@ -241,23 +241,19 @@ theorem lid_map_internalCounit_internalComul (x : SymmetricFunction R) :
     ext k
     simp
 
-/-- Swapping `r ⊗ a` to `a ⊗ r` and contracting the second factor is contracting the first factor
-of `r ⊗ a`. -/
-private theorem rid_comm_eq_lid {A : Type*} [Semiring A] [Algebra R A] (t : R ⊗[R] A) :
-    Algebra.TensorProduct.rid R R A (Algebra.TensorProduct.comm R R A t) =
-      Algebra.TensorProduct.lid R A t := by
-  induction t using TensorProduct.inductionOn with
-  | tmul a r => simp
-  | add a b ha hb => simp only [map_add, ha, hb]
-
 /-- **The right counit law for the internal coproduct**: contracting the second factor of `δ(x)`
 against the evaluation at the single variable `1` returns `x`. -/
 @[simp]
 theorem rid_map_internalCounit_internalComul (x : SymmetricFunction R) :
     Algebra.TensorProduct.rid R R _
         (Algebra.TensorProduct.map (AlgHom.id R _) (internalCounit R) (internalComul R x)) = x := by
-  rw [← comm_internalComul x, ← Algebra.TensorProduct.comm_comp_map_apply, rid_comm_eq_lid,
-    lid_map_internalCounit_internalComul]
+  rw [← comm_internalComul x, ← Algebra.TensorProduct.comm_comp_map_apply]
+  -- Mathlib's `TensorProduct.rid_comm`, read through the linear equivalences underlying the
+  -- algebra equivalences `rid`, `comm` and `lid`
+  simpa only [← AlgEquiv.toLinearEquiv_apply, Algebra.TensorProduct.rid_toLinearEquiv,
+    TensorProduct.AlgebraTensorModule.rid_eq_rid, Algebra.TensorProduct.comm_toLinearEquiv,
+    TensorProduct.rid_comm, Algebra.TensorProduct.lid_toLinearEquiv] using
+    lid_map_internalCounit_internalComul x
 
 end CommRing
 
