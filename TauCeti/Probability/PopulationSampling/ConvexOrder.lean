@@ -10,6 +10,7 @@ public import Mathlib.Analysis.Convex.Jensen
 public import Mathlib.Analysis.Convex.SpecificFunctions.Basic
 public import Mathlib.Probability.Moments.Basic
 public import TauCeti.Probability.PopulationSampling.Reindex
+import TauCeti.Algebra.BigOperators.Perm
 
 /-!
 # Hoeffding's comparison of sampling without and with replacement
@@ -75,17 +76,12 @@ theorem map_sum_le_expect_perm_sum_comp [DecidableEq ι] (hf : ConvexOn 𝕜 Set
   set P : 𝕜 := (Fintype.card (Equiv.Perm ι) : 𝕜)
   have hP : P ≠ 0 := Nat.cast_ne_zero.2 Fintype.card_ne_zero
   -- Summed over all permutations, every index `a` is hit equally often by `π a`.
-  have hpos (a b : ι) : ∑ π : Equiv.Perm ι, y (π a) = ∑ π : Equiv.Perm ι, y (π b) :=
-    Fintype.sum_equiv (Equiv.mulRight (Equiv.swap a b)) _ _ fun π ↦ by simp [Equiv.Perm.mul_apply]
   have hsum : ∑ π : Equiv.Perm ι, ∑ i, y (π (g i)) = P • ∑ i, y i := by
     calc ∑ π : Equiv.Perm ι, ∑ i, y (π (g i))
         _ = ∑ i, ∑ π : Equiv.Perm ι, y (π i) := by
           rw [sum_comm]
-          exact sum_congr rfl fun i _ ↦ hpos (g i) i
-        _ = ∑ π : Equiv.Perm ι, ∑ i, y i := by
-          rw [sum_comm]
-          exact sum_congr rfl fun π _ ↦ Equiv.sum_comp π y
-        _ = P • ∑ i, y i := by rw [sum_const, card_univ, Nat.cast_smul_eq_nsmul]
+          exact sum_congr rfl fun i _ ↦ Equiv.Perm.sum_apply_eq_sum_apply y (g i) i
+        _ = P • ∑ i, y i := by rw [Equiv.Perm.sum_sum_apply, Nat.cast_smul_eq_nsmul]
   have hmean : ∑ π : Equiv.Perm ι, P⁻¹ • ∑ i, y (π (g i)) = ∑ i, y i := by
     rw [← smul_sum, hsum, smul_smul, inv_mul_cancel₀ hP, one_smul]
   calc f (∑ i, y i) = f (∑ π : Equiv.Perm ι, P⁻¹ • ∑ i, y (π (g i))) := by rw [hmean]
