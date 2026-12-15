@@ -19,14 +19,14 @@ entire functions—with values in a complex normed space that agree frequently i
 neighborhood of a real point `t₀ ∈ Ω`—in particular on an open real ray `(a, ∞)` or on the whole
 real line—are equal (`DifferentiableOn.eqOn_of_frequently_ofReal_eq`,
 `Differentiable.eq_of_frequently_ofReal_eq`, `Differentiable.eq_of_ofReal_gt_eq`,
-`Differentiable.eq_of_ofReal_eq`). In particular, a holomorphic function on such an `Ω` that is
-invariant under a real translation `T`, and `T`-periodic on the real line, is `T`-periodic on `Ω`
-(`DifferentiableOn.apply_add_eq_of_ofReal_add_eq`). Likewise, a holomorphic function on `Ω`
-vanishing on `Ω ∩ ℝ` vanishes identically on `Ω`
-(`DifferentiableOn.eqOn_zero_of_zero_on_real_axis`). This is the
-identity principle `AnalyticOnNhd.eq_of_frequently_eq`, applied at an accumulation point on the real
-axis. It is the uniqueness statement behind analytic continuation of real one-parameter orbits to
-complex time. On the complex slit plane, agreement on the positive real axis likewise determines a
+`Differentiable.eq_of_ofReal_eq`). In particular, if such an `Ω` is also invariant under
+translation by a real `T`, a holomorphic function on `Ω` that is `T`-periodic on the real line is
+`T`-periodic on `Ω` (`DifferentiableOn.apply_add_eq_of_ofReal_add_eq`). Likewise, a holomorphic
+function on `Ω` vanishing on `Ω ∩ ℝ` vanishes identically on `Ω`
+(`DifferentiableOn.eqOn_zero_of_zero_on_real_axis`). This is the identity principle
+`AnalyticOnNhd.eq_of_frequently_eq`, applied at an accumulation point on the real axis. It is the
+uniqueness statement behind analytic continuation of real one-parameter orbits to complex time.
+On the complex slit plane, agreement on the positive real axis likewise determines a
 holomorphic function uniquely (`AnalyticOnNhd.eqOn_slitPlane_of_ofReal_pos_eq`), on the reflected
 slit plane `{z : ℂ | -z ∈ Complex.slitPlane}`, agreement on the cut unit ball
 `{z : ℂ | ‖z‖ < 1 ∧ -z ∈ Complex.slitPlane}` determines a holomorphic function uniquely
@@ -64,8 +64,9 @@ theorem DifferentiableOn.eqOn_of_frequently_ofReal_eq {f g : ℂ → E} {Ω : Se
       hΩconn ht₀ (hreal.frequently (h.mono fun _ ht => congrArg ι ht))
   exact fun z hz => ι.injective (hιfg hz)
 
-/-- A holomorphic function on a preconnected open set `Ω` meeting the real axis and invariant under
-translation by a real `T`, which is `T`-periodic on the real line, is `T`-periodic on `Ω`. -/
+/-- If a preconnected open set `Ω` meeting the real axis is invariant under translation by a real
+`T`, then a holomorphic function on `Ω` that is `T`-periodic on the real line is `T`-periodic on
+`Ω`. -/
 theorem DifferentiableOn.apply_add_eq_of_ofReal_add_eq {f : ℂ → E} {Ω : Set ℂ} {T : ℝ}
     (hf : DifferentiableOn ℂ f Ω) (hΩopen : IsOpen Ω) (hΩconn : IsPreconnected Ω)
     (hΩT : ∀ z ∈ Ω, z + T ∈ Ω) {t₀ : ℝ} (ht₀ : (t₀ : ℂ) ∈ Ω)
