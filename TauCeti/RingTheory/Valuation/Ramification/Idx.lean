@@ -9,6 +9,7 @@ public import Mathlib.GroupTheory.Index
 public import Mathlib.LinearAlgebra.Dimension.Finite
 public import Mathlib.LinearAlgebra.FreeModule.StrongRankCondition
 public import Mathlib.RingTheory.Valuation.Extension
+import TauCeti.Algebra.GroupWithZero.Range
 import TauCeti.RingTheory.Valuation.LinearIndependent
 import TauCeti.RingTheory.Valuation.ValueGroupTransport
 
@@ -35,11 +36,17 @@ division-ring extension `L / K` from `Valuation.exists_linearIndependent_quotien
 * `Valuation.isFiniteRelIndex_valueGroup_comap`, `Valuation.ramificationIdx_le_finrank`,
   `Valuation.le_finrank_of_dvd_ramificationIdx`, and `Valuation.ramificationIdx_eq_finrank_of_dvd`:
   finiteness, `[Γ_w : Γ_{w|_K}] ≤ [L : K]`, and total ramification.
+* `Valuation.finite_range_inter_Ico_of_isFiniteRelIndex` and
+  `Valuation.ncard_range_inter_Ico_le_ramificationIdx`: for nonzero `a ∈ K` such that every value
+  of `w` on `K` below `1` is at most `w a`, the values of `w` in `[w a, 1)` lie in distinct cosets
+  of `Γ_{w|_K}`, so there are at most `[Γ_w : Γ_{w|_K}]` of them when this index is finite.
 
 ## References
 
 * J. Neukirch, *Algebraic Number Theory*, Grundlehren 322, Springer, 1999, Chapter II, Prop. 6.8.
 * N. Bourbaki, *Commutative Algebra*, Chapter VI, §8.
+* A. Prestel and P. Roquette, *Formally p-adic Fields*, Lecture Notes in Mathematics 1050,
+  Springer, 1984, proof of Lemma 2.7, for the values in `[w a, 1)`.
 -/
 
 public section
@@ -162,6 +169,81 @@ section DivisionRing
 
 variable {K L Γ : Type*} [Field K] [DivisionRing L] [Algebra K L]
   [LinearOrderedCommGroupWithZero Γ] (w : Valuation L Γ)
+
+section Gap
+
+/-! ### Values in `[w a, 1)` for a generator `a` of the maximal ideal of `K`
+
+Let `a ∈ K` be nonzero such that every value of `w` on `K` below `1` is at most `w a`, as for a
+generator of the maximal ideal of the valuation ring of the restriction of `w` to `K`. Distinct
+values of `w` in `[w a, 1)` then lie in distinct cosets of the value group of `K`: their quotient
+lies strictly between `w a` and `w a⁻¹`. -/
+
+variable {w} {a : K}
+
+/-- A value `w c` of an element of `K` relating a value `s < 1` to a value `t ≥ w a` by
+`t = s * w c` is at least `1`. -/
+private theorem one_le_map_algebraMap_of_eq_mul
+    (ha : ∀ x : K, w (algebraMap K L x) < 1 → w (algebraMap K L x) ≤ w (algebraMap K L a))
+    (ha0 : w (algebraMap K L a) ≠ 0) {s t : Γ} (hs : s < 1) (ht : w (algebraMap K L a) ≤ t)
+    {c : K} (hc : t = s * w (algebraMap K L c)) : 1 ≤ w (algebraMap K L c) := by
+  by_contra! hc1
+  refine ht.not_gt ?_
+  calc t = s * w (algebraMap K L c) := hc
+    _ ≤ s * w (algebraMap K L a) := by gcongr; exact ha c hc1
+    _ < w (algebraMap K L a) := mul_lt_of_lt_one_left (pos_iff_ne_zero.2 ha0) hs
+
+/-- The values of `w` in `[w a, 1)` map injectively to the quotient of the value group of `w` by
+the value group of `K`. -/
+private theorem exists_injective_range_inter_Ico (ha0 : a ≠ 0)
+    (ha : ∀ x : K, w (algebraMap K L x) < 1 → w (algebraMap K L x) ≤ w (algebraMap K L a)) :
+    ∃ g : (Set.range w ∩ Set.Ico (w (algebraMap K L a)) 1 : Set Γ) →
+      w.valueGroup ⧸ ((w.comap (algebraMap K L)).valueGroup).subgroupOf w.valueGroup,
+      Function.Injective g := by
+  have hfa : w (algebraMap K L a) ≠ 0 := by simpa using ha0
+  have hne (s : (Set.range w ∩ Set.Ico (w (algebraMap K L a)) 1 : Set Γ)) : (s : Γ) ≠ 0 :=
+    fun h ↦ hfa (nonpos_iff_eq_zero.1 (h ▸ s.property.2.1))
+  refine ⟨fun s ↦ QuotientGroup.mk
+    ⟨Units.mk0 s (hne s), mem_valueGroup_iff.2 (by simpa using s.property.1)⟩, fun s t hst ↦ ?_⟩
+  rw [QuotientGroup.eq, Subgroup.mem_subgroupOf, mem_valueGroup_iff] at hst
+  obtain ⟨c, hc⟩ := hst
+  simp only [coe_toMonoidWithZeroHom, comap_apply, Subgroup.coe_mul, Subgroup.coe_inv,
+    Units.val_mul, Units.val_inv_eq_inv_val, Units.val_mk0] at hc
+  have ht : (t : Γ) = s * w (algebraMap K L c) := by rw [hc, mul_inv_cancel_left₀ (hne s)]
+  have hs : (s : Γ) = t * w (algebraMap K L c⁻¹) := by
+    rw [map_inv₀, map_inv₀, hc, mul_inv_rev, inv_inv, mul_inv_cancel_left₀ (hne t)]
+  refine Subtype.ext (le_antisymm ?_ ?_)
+  · rw [ht]
+    exact le_mul_of_one_le_right' (one_le_map_algebraMap_of_eq_mul ha hfa s.property.2.2
+      t.property.2.1 ht)
+  · rw [hs]
+    exact le_mul_of_one_le_right' (one_le_map_algebraMap_of_eq_mul ha hfa t.property.2.2
+      s.property.2.1 hs)
+
+variable [((w.comap (algebraMap K L)).valueGroup).IsFiniteRelIndex w.valueGroup]
+
+/-- **Finitely many values in `[w a, 1)`.** Let `a ∈ K` be nonzero such that every value of `w` on
+`K` below `1` is at most `w a`. If the value group of `K` has finite index in the value group of
+`w`, then `w` takes finitely many values in `[w a, 1)`. -/
+theorem finite_range_inter_Ico_of_isFiniteRelIndex (ha0 : a ≠ 0)
+    (ha : ∀ x : K, w (algebraMap K L x) < 1 → w (algebraMap K L x) ≤ w (algebraMap K L a)) :
+    (Set.range w ∩ Set.Ico (w (algebraMap K L a)) 1).Finite := by
+  obtain ⟨g, hg⟩ := exists_injective_range_inter_Ico ha0 ha
+  have := Finite.of_injective g hg
+  exact Set.toFinite _
+
+/-- **The values in `[w a, 1)` are at most `[Γ_w : Γ_{w|_K}]` in number.** Let `a ∈ K` be nonzero
+such that every value of `w` on `K` below `1` is at most `w a`. If the value group of `K` has finite
+index in the value group of `w`, then the number of values of `w` in `[w a, 1)` is at most
+`w.ramificationIdx K`. -/
+theorem ncard_range_inter_Ico_le_ramificationIdx (ha0 : a ≠ 0)
+    (ha : ∀ x : K, w (algebraMap K L x) < 1 → w (algebraMap K L x) ≤ w (algebraMap K L a)) :
+    (Set.range w ∩ Set.Ico (w (algebraMap K L a)) 1).ncard ≤ w.ramificationIdx K := by
+  obtain ⟨g, hg⟩ := exists_injective_range_inter_Ico ha0 ha
+  rw [← Nat.card_coe_set_eq, ramificationIdx_def, Subgroup.relIndex, Subgroup.index_eq_card]
+  exact Nat.card_le_card_of_injective g hg
+
+end Gap
 
 section Finite
 
