@@ -6,7 +6,7 @@ Authors: Jin-Cheng Guu
 module
 
 public import TauCeti.Analysis.InnerProductSpace.ProjValMeasure.SpectralIntegral
-public import TauCeti.LinearAlgebra.LinearPMap.DomainPow
+public import TauCeti.LinearAlgebra.LinearPMap.Word
 import Mathlib.Analysis.Normed.Algebra.Exponential
 import Mathlib.Analysis.Normed.Group.InfiniteSum
 
@@ -33,6 +33,23 @@ namespace TauCeti.ProjValMeasure
 variable {X H : Type*} [MeasurableSpace X]
   [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteSpace H]
 
+/-- Applying the spectral integral to a cutoff vector produces another vector fixed by the
+same cutoff projection. -/
+theorem proj_norm_le_spectralIntegral_proj_norm_le (P : ProjValMeasure X H)
+    {f : X → ℂ} (hf : Measurable f) (M : ℝ) (x : H) :
+    P.proj {t | ‖f t‖ ≤ M} (measurableSet_le hf.norm measurable_const)
+      (P.spectralIntegral f hf
+        ⟨P.proj {t | ‖f t‖ ≤ M} (measurableSet_le hf.norm measurable_const) x,
+          P.proj_norm_le_mem_spectralIntegral_domain hf M x⟩) =
+      P.spectralIntegral f hf
+        ⟨P.proj {t | ‖f t‖ ≤ M} (measurableSet_le hf.norm measurable_const) x,
+          P.proj_norm_le_mem_spectralIntegral_domain hf M x⟩ := by
+  simpa only [P.proj_apply_proj] using
+    (P.spectralIntegral_proj_apply hf {t | ‖f t‖ ≤ M}
+      (measurableSet_le hf.norm measurable_const)
+      ⟨P.proj {t | ‖f t‖ ≤ M} (measurableSet_le hf.norm measurable_const) x,
+        P.proj_norm_le_mem_spectralIntegral_domain hf M x⟩).symm
+
 /-- Every spectral cutoff belongs to every natural iterated domain. -/
 theorem proj_norm_le_mem_spectralIntegral_domainPow (P : ProjValMeasure X H)
     {f : X → ℂ} (hf : Measurable f) (M : ℝ) (n : ℕ) (x : H) :
@@ -48,8 +65,7 @@ theorem proj_norm_le_mem_spectralIntegral_domainPow (P : ProjValMeasure X H)
     refine LinearPMap.mem_domainPow_succ.mpr ⟨hx, ?_⟩
     have hfix : P.proj B hB (P.spectralIntegral f hf ⟨P.proj B hB x, hx⟩) =
         P.spectralIntegral f hf ⟨P.proj B hB x, hx⟩ := by
-      simpa only [P.proj_apply_proj] using
-        (P.spectralIntegral_proj_apply hf B hB ⟨P.proj B hB x, hx⟩).symm
+      simpa only [B] using P.proj_norm_le_spectralIntegral_proj_norm_le hf M x
     have h : P.proj B hB (P.spectralIntegral f hf ⟨P.proj B hB x, hx⟩) ∈
         (P.spectralIntegral f hf).domainPow n :=
       ih (P.spectralIntegral f hf ⟨P.proj B hB x, hx⟩)
@@ -85,53 +101,64 @@ theorem spectralIntegral_hasCore_iInf_domainPow (P : ProjValMeasure X H)
           (P.spectralIntegral f hf).domainPow 1 := iInf_le _ 1
       _ = (P.spectralIntegral f hf).domain := LinearPMap.domainPow_one _
 
-/-- On a cutoff vector `P_M x`, the iterate `Aⁿ` agrees with the `n`-th power of the truncated
-bounded integral. -/
-theorem domainPowAction_proj_norm_le_eq_pow_integral_truncate (P : ProjValMeasure X H)
+/-- A spectral cutoff belongs to the word domain of every repeated spectral-integral word. -/
+theorem proj_norm_le_mem_spectralIntegral_wordDomain_replicate (P : ProjValMeasure X H)
     {f : X → ℂ} (hf : Measurable f) (M : ℝ) (n : ℕ) (x : H) :
-    (P.spectralIntegral f hf).domainPowAction n
-      ⟨P.proj {t | ‖f t‖ ≤ M} (measurableSet_le hf.norm measurable_const) x,
-        P.proj_norm_le_mem_spectralIntegral_domainPow hf M n x⟩ =
-      (P.integral (BoundedBorelFunction.truncate f hf M) ^ n)
-        (P.proj {t | ‖f t‖ ≤ M} (measurableSet_le hf.norm measurable_const) x) := by
+    P.proj {t | ‖f t‖ ≤ M} (measurableSet_le hf.norm measurable_const) x ∈
+      LinearPMap.wordDomain (fun _ : Unit ↦ P.spectralIntegral f hf)
+        (List.replicate n ()) := by
+  rw [LinearPMap.wordDomain_replicate]
+  exact P.proj_norm_le_mem_spectralIntegral_domainPow hf M n x
+
+/-- On a cutoff vector `P_M x`, the repeated spectral-integral word agrees with the `n`-th
+power of the truncated bounded integral. -/
+theorem applyWord_replicate_proj_norm_le_eq_some_pow_integral_truncate
+    (P : ProjValMeasure X H) {f : X → ℂ} (hf : Measurable f) (M : ℝ) (n : ℕ) (x : H) :
+    LinearPMap.applyWord (fun _ : Unit ↦ P.spectralIntegral f hf) (List.replicate n ())
+      (P.proj {t | ‖f t‖ ≤ M} (measurableSet_le hf.norm measurable_const) x) =
+      some ((P.integral (BoundedBorelFunction.truncate f hf M) ^ n)
+        (P.proj {t | ‖f t‖ ≤ M} (measurableSet_le hf.norm measurable_const) x)) := by
   let A := P.spectralIntegral f hf
   let B := P.integral (BoundedBorelFunction.truncate f hf M)
   let C : Set X := {t | ‖f t‖ ≤ M}
   have hC : MeasurableSet C := measurableSet_le hf.norm measurable_const
   induction n generalizing x with
   | zero =>
-    simp only [LinearPMap.domainPowAction_zero, pow_zero, one_apply_eq_self]
+    simp only [List.replicate_zero, LinearPMap.applyWord_nil, pow_zero, one_apply_eq_self]
   | succ n ih =>
     let y := A ⟨P.proj C hC x, P.proj_norm_le_mem_spectralIntegral_domain hf M x⟩
     have hfix : P.proj C hC y = y := by
-      simpa only [P.proj_apply_proj] using
-        (P.spectralIntegral_proj_apply hf C hC
-          ⟨P.proj C hC x, P.proj_norm_le_mem_spectralIntegral_domain hf M x⟩).symm
+      simpa only [A, C, y] using P.proj_norm_le_spectralIntegral_proj_norm_le hf M x
     have hBproj : B (P.proj C hC x) = B x := by
-      change P.integral (BoundedBorelFunction.truncate f hf M)
-        (P.proj {t | ‖f t‖ ≤ M} hC x) = P.integral (BoundedBorelFunction.truncate f hf M) x
+      simp only [B, C]
       rw [P.integral_proj_apply, BoundedBorelFunction.indicator_norm_le_truncate]
     have hact : y = B (P.proj C hC x) :=
       (P.spectralIntegral_proj_norm_le_eq_integral_truncate hf M x).trans hBproj.symm
-    rw [LinearPMap.domainPowAction_succ]
-    calc
-      A.domainPowAction n ⟨y, LinearPMap.apply_mem_domainPow
-          (P.proj_norm_le_mem_spectralIntegral_domainPow hf M (n + 1) x)⟩ =
-          A.domainPowAction n ⟨P.proj C hC y,
-            P.proj_norm_le_mem_spectralIntegral_domainPow hf M n y⟩ :=
-        congrArg (A.domainPowAction n) (Subtype.ext hfix.symm)
-      _ = (B ^ n) (P.proj C hC y) := ih y
-      _ = (B ^ n) y := congrArg (fun z => (B ^ n) z) hfix
-      _ = (B ^ (n + 1)) (P.proj C hC x) := by
-        rw [hact, pow_succ, mul_apply_eq_comp]
+    rw [List.replicate_succ', LinearPMap.applyWord_append,
+      LinearPMap.applyWord_singleton, dite_eq_left
+        (P.proj_norm_le_mem_spectralIntegral_domain hf M x), Option.bind_some]
+    have hword := ih y
+    rw [hfix] at hword
+    exact hword.trans (congrArg some <| by rw [hact, pow_succ, mul_apply_eq_comp])
 
 /-- The cutoff iterate satisfies `‖Aⁿ P_M x‖ ≤ Mⁿ ‖P_M x‖`. -/
-theorem norm_domainPowAction_proj_norm_le (P : ProjValMeasure X H)
+theorem norm_wordPMap_replicate_proj_norm_le (P : ProjValMeasure X H)
     {f : X → ℂ} (hf : Measurable f) {M : ℝ} (n : ℕ) (x : H) :
-    ‖(P.spectralIntegral f hf).domainPowAction n
+    ‖LinearPMap.wordPMap (fun _ : Unit ↦ P.spectralIntegral f hf) (List.replicate n ())
       ⟨P.proj {t | ‖f t‖ ≤ M} (measurableSet_le hf.norm measurable_const) x,
-        P.proj_norm_le_mem_spectralIntegral_domainPow hf M n x⟩‖ ≤
+        by rw [LinearPMap.domain_wordPMap]
+           exact P.proj_norm_le_mem_spectralIntegral_wordDomain_replicate hf M n x⟩‖ ≤
       M ^ n * ‖P.proj {t | ‖f t‖ ≤ M} (measurableSet_le hf.norm measurable_const) x‖ := by
+  have hvalue : LinearPMap.wordPMap
+      (fun _ : Unit ↦ P.spectralIntegral f hf) (List.replicate n ())
+        ⟨P.proj {t | ‖f t‖ ≤ M} (measurableSet_le hf.norm measurable_const) x,
+          by rw [LinearPMap.domain_wordPMap]
+             exact P.proj_norm_le_mem_spectralIntegral_wordDomain_replicate hf M n x⟩ =
+      (P.integral (BoundedBorelFunction.truncate f hf M) ^ n)
+        (P.proj {t | ‖f t‖ ≤ M} (measurableSet_le hf.norm measurable_const) x) :=
+    Option.some.inj ((LinearPMap.applyWord_eq_some_wordPMap _ _ _).symm.trans
+      (P.applyWord_replicate_proj_norm_le_eq_some_pow_integral_truncate hf M n x))
+  rw [hvalue]
   by_cases hM : 0 ≤ M
   · let B := P.integral (BoundedBorelFunction.truncate f hf M)
     have hB : ‖B‖ ≤ M := P.norm_integral_le hM
@@ -150,22 +177,21 @@ theorem norm_domainPowAction_proj_norm_le (P : ProjValMeasure X H)
             ((B.le_opNorm z).trans (mul_le_mul_of_nonneg_right hB (norm_nonneg z)))
             (pow_nonneg hM k)
           _ = M ^ (k + 1) * ‖z‖ := by rw [pow_succ, mul_assoc]
-    rw [P.domainPowAction_proj_norm_le_eq_pow_integral_truncate hf M n x]
     exact hpow n _
   · have hC : {t : X | ‖f t‖ ≤ M} = ∅ := by
       ext t
       simp only [Set.mem_ofPred_eq, Set.mem_empty_iff_false, iff_false]
       exact fun ht => hM ((norm_nonneg (f t)).trans ht)
-    rw [P.domainPowAction_proj_norm_le_eq_pow_integral_truncate hf M n x]
     simp [hC, P.proj_empty]
 
 /-- The scalar norm series of cutoff iterates is summable for every real radius `r`. -/
-theorem summable_norm_domainPowAction_proj_norm_le (P : ProjValMeasure X H)
+theorem summable_norm_wordPMap_replicate_proj_norm_le (P : ProjValMeasure X H)
     {f : X → ℂ} (hf : Measurable f) {M r : ℝ} (x : H) :
     Summable fun n : ℕ => (r ^ n / (n.factorial : ℝ)) *
-      ‖(P.spectralIntegral f hf).domainPowAction n
+      ‖LinearPMap.wordPMap (fun _ : Unit ↦ P.spectralIntegral f hf) (List.replicate n ())
         ⟨P.proj {t | ‖f t‖ ≤ M} (measurableSet_le hf.norm measurable_const) x,
-          P.proj_norm_le_mem_spectralIntegral_domainPow hf M n x⟩‖ := by
+          by rw [LinearPMap.domain_wordPMap]
+             exact P.proj_norm_le_mem_spectralIntegral_wordDomain_replicate hf M n x⟩‖ := by
   let z := P.proj {t | ‖f t‖ ≤ M} (measurableSet_le hf.norm measurable_const) x
   have hs : Summable fun n : ℕ =>
       ((n.factorial : ℝ)⁻¹ * (|r| * |M|) ^ n) * ‖z‖ := by
@@ -175,9 +201,12 @@ theorem summable_norm_domainPowAction_proj_norm_le (P : ProjValMeasure X H)
   intro n
   rw [norm_mul, norm_div, norm_pow, Real.norm_eq_abs r,
     Real.norm_of_nonneg (Nat.cast_nonneg _), norm_norm]
-  have hn : ‖(P.spectralIntegral f hf).domainPowAction n
-      ⟨z, P.proj_norm_le_mem_spectralIntegral_domainPow hf M n x⟩‖ ≤ |M| ^ n * ‖z‖ :=
-    (P.norm_domainPowAction_proj_norm_le hf n x).trans
+  have hn : ‖LinearPMap.wordPMap (fun _ : Unit ↦ P.spectralIntegral f hf)
+      (List.replicate n ())
+      ⟨z, by rw [LinearPMap.domain_wordPMap]
+             exact P.proj_norm_le_mem_spectralIntegral_wordDomain_replicate hf M n x⟩‖ ≤
+      |M| ^ n * ‖z‖ :=
+    (P.norm_wordPMap_replicate_proj_norm_le hf n x).trans
       (mul_le_mul_of_nonneg_right
         (by simpa only [abs_pow] using le_abs_self (M ^ n)) (norm_nonneg z))
   calc
