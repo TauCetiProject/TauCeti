@@ -21,8 +21,8 @@ import TauCeti.Logic.Function.Extend
 import TauCeti.MeasureTheory.Group.Arithmetic
 import TauCeti.MeasureTheory.Group.Prod
 import TauCeti.MeasureTheory.Measure.Haar.DistribChar
-import TauCeti.Topology.Algebra.Module.ExtendByZero
 import TauCeti.Topology.Algebra.Star.SkewAdjoint
+import TauCeti.Topology.Constructions.Pi
 
 /-!
 # Floor Heisenberg measures and invariance at a place
@@ -152,14 +152,6 @@ private lemma extend_floor_apply_eStar {A : Type*} [Zero A] {ϱ : ℕ} {μ : Typ
   rw [Function.extend_val_apply' (p := fun i : SplitIndex ϱ μ ↦ a + 1 ≤ splitFloor i) (by simp),
     Pi.zero_apply]
 
-@[fun_prop]
-private lemma continuous_extend_floor {A : Type*} [Semiring A] [TopologicalSpace A]
-    {ϱ : ℕ} {μ : Type*} (a : Fin ϱ) :
-    Continuous (fun v : {i : SplitIndex ϱ μ // a + 1 ≤ splitFloor i} → A ↦
-      Function.extend Subtype.val v 0) :=
-  Function.ExtendByZero.continuous_linearMap A
-    (Subtype.val : {i : SplitIndex ϱ μ // a + 1 ≤ splitFloor i} → _)
-
 namespace HermitianPlace
 
 section Param
@@ -220,8 +212,10 @@ continuous. -/
 theorem continuous_floorSkewPairing [ContinuousStar A] (T : Matrix μ μ A) (a : Fin ϱ) :
     Continuous (fun vw : ({i : SplitIndex ϱ μ // a + 1 ≤ splitFloor i} → A) ×
         ({i : SplitIndex ϱ μ // a + 1 ≤ splitFloor i} → A) ↦
-      P.floorSkewPairing T a vw.1 vw.2) :=
-  Continuous.subtype_mk (by fun_prop) _
+      P.floorSkewPairing T a vw.1 vw.2) := by
+  have := continuous_extend_subtypeVal (s := {i : SplitIndex ϱ μ | a + 1 ≤ splitFloor i})
+    (0 : SplitIndex ϱ μ → A)
+  exact Continuous.subtype_mk (by fun_prop) _
 
 /-- Group law for `TauCeti.HermitianPlace.floorHeisenbergParam`. -/
 theorem floorHeisenbergParam_mul (hT : T.IsHermitian) (a : Fin ϱ)
@@ -269,6 +263,8 @@ continuous. -/
 @[fun_prop]
 theorem continuous_floorHeisenbergParam [ContinuousStar A] (hT : T.IsHermitian) (a : Fin ϱ) :
     Continuous (P.floorHeisenbergParam hT a) := by
+  have := continuous_extend_subtypeVal (s := {i : SplitIndex ϱ μ | a + 1 ≤ splitFloor i})
+    (0 : SplitIndex ϱ μ → A)
   have h_mat : Continuous fun p : ({i : SplitIndex ϱ μ // a + 1 ≤ splitFloor i} → A) ×
         skewAdjoint A ↦
       ((P.floorHeisenbergParam hT a p : GL (SplitIndex ϱ μ) A) :
@@ -616,11 +612,9 @@ theorem floorHeisenbergParam_inv (hT : T.IsHermitian) (a : Fin ϱ)
 
 /-- The floor Heisenberg parametrization `TauCeti.floorHeisenbergParam` is injective. -/
 theorem floorHeisenbergParam_injective (hT : T.IsHermitian) (a : Fin ϱ) :
-    Function.Injective (floorHeisenbergParam hT a) := by
-  intro p q hpq
-  rw [hT.floorHeisenbergParam_eq_complex, hT.floorHeisenbergParam_eq_complex] at hpq
-  have h := Prod.mk.inj (HermitianPlace.complex.floorHeisenbergParam_injective hT a hpq)
-  exact Prod.ext h.1 (HermitianPlace.imaginaryAxisEquiv.injective h.2)
+    Function.Injective (floorHeisenbergParam hT a) :=
+  (HermitianPlace.complex.floorHeisenbergParam_injective hT a).comp
+    (Function.injective_id.prodMap HermitianPlace.imaginaryAxisEquiv.injective)
 
 /-- Two floor Heisenberg parameters yield the same unitary element if and only if they are equal. -/
 @[simp]
@@ -728,13 +722,9 @@ of `TauCeti.floorHeisenbergParam hT a`. -/
 theorem mem_floorUnipotent_iff_exists_eq_floorHeisenbergParam (hT : T.IsHermitian) (a : Fin ϱ)
     {u : unitaryGroupOf (splitGram ϱ T)} :
     u ∈ floorUnipotent ϱ T a ↔ ∃ p, u = floorHeisenbergParam hT a p := by
-  rw [HermitianPlace.complex.mem_floorUnipotent_iff_exists_eq_floorHeisenbergParam hT a]
-  constructor
-  · rintro ⟨⟨v, β⟩, rfl⟩
-    refine ⟨(v, HermitianPlace.imaginaryAxisEquiv.symm β), ?_⟩
-    rw [hT.floorHeisenbergParam_eq_complex, ContinuousAddEquiv.apply_symm_apply]
-  · rintro ⟨p, rfl⟩
-    exact ⟨(p.1, HermitianPlace.imaginaryAxisEquiv p.2), hT.floorHeisenbergParam_eq_complex a p⟩
+  rw [HermitianPlace.complex.mem_floorUnipotent_iff_exists_eq_floorHeisenbergParam hT a,
+    (Function.surjective_id.prodMap HermitianPlace.imaginaryAxisEquiv.surjective).exists]
+  rfl
 
 /-- The floor Heisenberg measure is supported on `TauCeti.floorUnipotent ϱ T a`. -/
 theorem ae_floorHeisenbergMeasure_mem_floorUnipotent (hT : T.IsHermitian) (a : Fin ϱ) :
