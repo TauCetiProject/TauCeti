@@ -153,6 +153,12 @@ def decomposeLaurentRingHom : A →+* A[T;T⁻¹] where
 theorem coe_decomposeLaurentRingHom : ⇑(decomposeLaurentRingHom 𝒜) = decomposeLaurent 𝒜 :=
   (rfl)
 
+/-- The coactions of a unit and of its inverse multiply to `1`. -/
+@[simp]
+theorem decomposeLaurent_mul_decomposeLaurent_inv (v : Aˣ) :
+    decomposeLaurent 𝒜 (v : A) * decomposeLaurent 𝒜 ↑v⁻¹ = 1 := by
+  rw [← coe_decomposeLaurentRingHom, ← map_mul, Units.mul_inv, map_one]
+
 end GradedRing
 
 section CommGradedRing
