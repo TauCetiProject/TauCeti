@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.AlgebraicTopology.SimplicialSet.HornColimits
+public import TauCeti.CategoryTheory.Monoidal.Closed.PullbackHom
 public import Mathlib.AlgebraicTopology.SimplicialSet.SubcomplexColimits
 public import TauCeti.AlgebraicTopology.SimplicialSet.AnodyneExtensions.Cylinder
 public import TauCeti.AlgebraicTopology.SimplicialSet.AnodyneExtensions.LeftRight.PushoutProduct
@@ -179,20 +180,6 @@ section PullbackHom
 
 open MonoidalClosed
 
--- The pullback projections use the bifunctor `internalHom`, whereas currying gives
--- maps into `(ihom B).obj X`. State both projection identities with that source.
--- By definition `internalHom.map i.op` acts by `pre i` and `internalHom.obj (op B)`
--- acts by `ihom B`.
-private lemma comp_pullbackObjObjπ_fst {A B Z : SSet.{u}} {i : A ⟶ B} {p : X ⟶ Y}
-    (P : internalHom.PullbackObjObj i p) (k : Z ⟶ (ihom B).obj X) :
-    (k ≫ P.π) ≫ P.fst = k ≫ (pre i).app X :=
-  (Category.assoc k P.π P.fst).trans (congrArg (k ≫ ·) P.π_fst)
-
-private lemma comp_pullbackObjObjπ_snd {A B Z : SSet.{u}} {i : A ⟶ B} {p : X ⟶ Y}
-    (P : internalHom.PullbackObjObj i p) (k : Z ⟶ (ihom B).obj X) :
-    (k ≫ P.π) ≫ P.snd = k ≫ (ihom B).map p :=
-  (Category.assoc k P.π P.snd).trans (congrArg (k ≫ ·) P.π_snd)
-
 /-- If the pullback-hom is a trivial fibration, two maps agreeing on the source
 of `i` and over `Y` are homotopic over `Y`. -/
 theorem exists_homotopy_of_rlp_pullbackObjObjπ {A B : SSet.{u}} {i : A ⟶ B} {p : X ⟶ Y}
@@ -203,10 +190,10 @@ theorem exists_homotopy_of_rlp_pullbackObjObjπ {A B : SSet.{u}} {i : A ⟶ B} {
   let b := curry (fst B Δ[0] ≫ g)
   have he : a ≫ P.π = b ≫ P.π := by
     refine P.hom_ext ?_ ?_
-    · rw [comp_pullbackObjObjπ_fst, comp_pullbackObjObjπ_fst]
+    · rw [Functor.PullbackObjObj.comp_π_ihom_fst, Functor.PullbackObjObj.comp_π_ihom_fst]
       simp only [a, b, curry_pre_app, whiskerRight_fst_assoc]
       exact congrArg (fun h : A ⟶ X ↦ curry (fst A Δ[0] ≫ h)) hi
-    · rw [comp_pullbackObjObjπ_snd, comp_pullbackObjObjπ_snd]
+    · rw [Functor.PullbackObjObj.comp_π_ihom_snd, Functor.PullbackObjObj.comp_π_ihom_snd]
       simp only [a, b, ← curry_natural_right, Category.assoc]
       exact congrArg (fun h : B ⟶ Y ↦ curry (fst B Δ[0] ≫ h)) hp
   -- Keep the codomain of the curried maps explicit for the homotopy uncurrying lemmas.
@@ -218,7 +205,7 @@ theorem exists_homotopy_of_rlp_pullbackObjObjπ {A B : SSet.{u}} {i : A ⟶ B} {
   · simp only [K.h₁, b, uncurry_curry, lift_fst_assoc, Category.id_comp]
   · have e : H.h ≫ (ihom B).map p = fst _ _ ≫ a ≫ (ihom B).map p := by
       have eq := congrArg (· ≫ P.snd) hH
-      rw [comp_pullbackObjObjπ_snd, Category.assoc (fst _ _), comp_pullbackObjObjπ_snd] at eq
+      rw [Functor.PullbackObjObj.comp_π_ihom_snd, Category.assoc (fst _ _), Functor.PullbackObjObj.comp_π_ihom_snd] at eq
       exact eq
     have hu : uncurry H.h ≫ p = uncurry (fst _ _ ≫ a) ≫ p := by
       rw [← uncurry_natural_right, e, ← Category.assoc, uncurry_natural_right]
