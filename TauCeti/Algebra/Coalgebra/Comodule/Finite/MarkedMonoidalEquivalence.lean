@@ -551,8 +551,8 @@ theorem markedMonoidal_ext (inst₁ inst₂ : E.Monoidal)
 /-- The marked monoidal structure is the only monoidal structure on `E` for which the marking
 `θ` is a monoidal natural transformation. -/
 theorem markedMonoidal_unique [inst : E.Monoidal] [θ.hom.IsMonoidal] :
-    inst = markedMonoidal E ω θ h :=
-  markedMonoidal_ext E ω θ _ _ inferInstance (markedMonoidal_isMonoidal E ω θ h)
+    inst = markedMonoidal E ω θ (markedTensorColinear_of_isMonoidal E ω θ) :=
+  markedMonoidal_ext E ω θ _ _ inferInstance (markedMonoidal_isMonoidal E ω θ _)
 
 end CategoryTheory.Functor
 
