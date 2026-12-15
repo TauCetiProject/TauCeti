@@ -426,7 +426,8 @@ theorem IsMorseSmale.exists_isCollar_morseLatourCellComp_morseLatourCellBase [Co
       Prod.mk_zero_zero]
   -- Points of `W^u(x)` with the prescribed reading, converging to `w`.
   obtain ⟨e, heu, hez, heT, hes⟩ :=
-    hX.exists_tendsto_toChart_symm_graph φ hφ hε hε₁ hδ hg hgpts hy₁φ hg₀
+    hX.exists_tendsto_toChart_symm_graph φ hφ hε hε₁ hδ
+      (hg.continuousOn.continuousWithinAt (Metric.mem_closedBall_self hδ.le)) hgpts hy₁φ hg₀
   have hΛ := hX.tendsto_morseUnstableRecords_morseLatourCellComp_base hc a hp₁ hap heu hez heT
   set Λ : ℝ × ({i // ¬φ.weight i = 1} → ℝ) → hX.morseLatourCell c x := fun s ↦
     ⟨(e s, fun i ↦ hX.upperLevelPoint (c i) (e s)),

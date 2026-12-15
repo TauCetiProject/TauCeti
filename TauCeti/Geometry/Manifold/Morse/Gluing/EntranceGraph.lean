@@ -225,17 +225,17 @@ theorem fst_ne_zero_and_splitEntryTime_mem_graph {p q y₁ e : M} (hpq : p ≠ q
 
 variable (hX) in
 /-- **Points of an unstable manifold approaching the centre of a Morse box.** Let the orbits of
-`W^u(p)` enter the box of radius `ε` of a Morse chart at `q` along the graph of `g`, through the
-point `y₁` of the graph over `0`. For `σ > 0` and `v` small, flowing the point of the graph over
-`σ v` for the time `-log σ` gives the point `e (σ, v)` of `W^u(p)` with split coordinates
-`(σ g (σ v), v)`. As `(σ, v)` tends to `0` with `σ > 0`, these points tend to `q`, while their
-orbits, at the time `log σ`, pass through points tending to `y₁`. -/
+`W^u(p)` enter the box of radius `ε` of a Morse chart at `q` along the graph of `g`, continuous
+at `0`, through the point `y₁` of the graph over `0`. For `σ > 0` and `v` small, flowing the
+point of the graph over `σ v` for the time `-log σ` gives the point `e (σ, v)` of `W^u(p)` with
+split coordinates `(σ g (σ v), v)`. As `(σ, v)` tends to `0` with `σ > 0`, these points tend to
+`q`, while their orbits, at the time `log σ`, pass through points tending to `y₁`. -/
 theorem exists_tendsto_toChart_symm_graph {p q y₁ : M} (φ : MorseChart E f q)
     (hφ : ∀ y ∈ φ.toChart.source, φ.coord (mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) φ.toChart y (X y)) =
       fun i ↦ -(φ.weight i * φ.coord (φ.toChart y) i))
     {ε δ : ℝ} (hε : 0 < ε) (hε₁ : ∀ z, ‖z‖ ≤ ε → φ.coord.symm z ∈ φ.toChart.target) (hδ : 0 < δ)
-    {K : NNReal} {g : ({i // ¬φ.weight i = 1} → ℝ) → ({i // φ.weight i = 1} → ℝ)}
-    (hg : LipschitzOnWith K g (Metric.closedBall 0 δ))
+    {g : ({i // ¬φ.weight i = 1} → ℝ) → ({i // φ.weight i = 1} → ℝ)}
+    (hg : ContinuousWithinAt g (Metric.closedBall 0 δ) 0)
     (hgpts : ∀ v ∈ Metric.closedBall 0 δ, ‖g v‖ = ε ∧
       φ.toChart.symm (φ.coord.symm (φ.splitCoord.symm (WithLp.toLp 2 (g v, v)))) ∈
         hX.flow.unstableSet p)
@@ -328,8 +328,7 @@ theorem exists_tendsto_toChart_symm_graph {p q y₁ : M} (φ : MorseChart E f q)
       refine tendsto_nhdsWithin_iff.2 ⟨((continuous_fst.smul continuous_snd).tendsto' _ _
         (by simp)).mono_left nhdsWithin_le_nhds, hC.mono fun s hs ↦ ?_⟩
       exact mem_closedBall_zero_iff.2 hs.2.2.1
-    have hgc := ((hg.continuousOn.continuousWithinAt
-      (Metric.mem_closedBall_self hδ.le)).tendsto.comp hv)
+    have hgc := hg.tendsto.comp hv
     have hY := ((WithLp.prod_continuous_toLp 2 _ _).tendsto _).comp
       (hgc.prodMk_nhds (tendsto_nhdsWithin_iff.1 hv).1)
     have hΨc := φ.continuousAt_toChart_symm_coord_symm_splitCoord_symm
