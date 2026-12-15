@@ -1,0 +1,200 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Analysis.Normed.Lp.PiLp.ExponentComparison
+
+/-!
+# Iterated binary mixed norms
+
+Starting with a normed space `E`, `QiuIterate p q E n` applies the operation
+`X ↦ ℓ^p_2(ℓ^q_2(X))` exactly `n` times. Changing each inner exponent to `p` identifies
+this space with a finite ℓᵖ sum, for norm exponents at least one, with distortion at most
+`2 ^ (n * |1 / p.toReal - 1 / q.toReal|)`.
+
+## References
+
+* Y. Qiu, *On the UMD constants for a class of iterated L^p(L^q) spaces*,
+  J. Funct. Anal. 263 (2012), 2409–2429, Proposition 3.11.
+-/
+
+public noncomputable section
+
+open scoped ENNReal
+
+universe u
+
+namespace TauCeti
+
+/-- The `n`-fold iteration of the binary mixed sum `X ↦ ℓ^p_2(ℓ^q_2(X))`. -/
+abbrev QiuIterate (p q : ℝ≥0∞) (E : Type u) : ℕ → Type u
+  | 0 => E
+  | n + 1 => PiLp p fun _ : Fin 2 ↦ PiLp q fun _ : Fin 2 ↦ QiuIterate p q E n
+
+namespace QiuIterate
+
+variable {p q : ℝ≥0∞} [Fact (1 ≤ p)] [Fact (1 ≤ q)]
+
+instance {E : Type*} [NormedAddCommGroup E] (n : ℕ) :
+    NormedAddCommGroup (QiuIterate p q E n) := by
+  induction n with
+  | zero => exact inferInstanceAs (NormedAddCommGroup E)
+  | succ n ih =>
+    letI := ih
+    exact inferInstanceAs (NormedAddCommGroup
+      (PiLp p fun _ : Fin 2 ↦ PiLp q fun _ : Fin 2 ↦ QiuIterate p q E n))
+
+instance {𝕜 E : Type*} [NormedField 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E]
+    (n : ℕ) : NormedSpace 𝕜 (QiuIterate p q E n) := by
+  induction n with
+  | zero => exact inferInstanceAs (NormedSpace 𝕜 E)
+  | succ n ih =>
+    letI := ih
+    exact inferInstanceAs (NormedSpace 𝕜
+      (PiLp p fun _ : Fin 2 ↦ PiLp q fun _ : Fin 2 ↦ QiuIterate p q E n))
+
+instance {E : Type*} [NormedAddCommGroup E] [CompleteSpace E] (n : ℕ) :
+    CompleteSpace (QiuIterate p q E n) := by
+  induction n with
+  | zero => exact inferInstanceAs (CompleteSpace E)
+  | succ n ih =>
+    let := ih
+    exact inferInstanceAs (CompleteSpace
+      (PiLp p fun _ : Fin 2 ↦ PiLp q fun _ : Fin 2 ↦ QiuIterate p q E n))
+
+/-- The four-branch coordinate tree of depth `n`. -/
+abbrev Index : ℕ → Type
+  | 0 => PUnit
+  | n + 1 => Σ _ : Fin 2, Σ _ : Fin 2, Index n
+
+instance (n : ℕ) : Fintype (Index n) := by
+  induction n with
+  | zero => exact inferInstanceAs (Fintype PUnit)
+  | succ n ih =>
+    letI := ih
+    exact inferInstanceAs (Fintype (Σ _ : Fin 2, Σ _ : Fin 2, Index n))
+
+/-- The depth-`n` coordinate tree has exactly `4 ^ n` leaves. -/
+@[simp] theorem card_index (n : ℕ) : Fintype.card (Index n) = 4 ^ n := by
+  induction n with
+  | zero => simp [Index]
+  | succ n ih => simp [Index, ih, pow_succ]; ring
+
+variable (𝕜 : Type*) [NormedField 𝕜] (E : Type u)
+  [NormedAddCommGroup E] [NormedSpace 𝕜 E]
+
+/-- The coordinate identification with the iteration having both exponents equal to `p`.
+The map preserves every scalar coordinate; its norm comparison is given below. -/
+def diagonalEquiv : (n : ℕ) → QiuIterate p q E n ≃ₗ[𝕜] QiuIterate p p E n
+  | 0 => LinearEquiv.refl 𝕜 E
+  | n + 1 =>
+    { toFun x := WithLp.toLp p fun i ↦ WithLp.toLp p fun j ↦ diagonalEquiv n (x i j)
+      invFun x := WithLp.toLp p fun i ↦ WithLp.toLp q fun j ↦
+        (diagonalEquiv n).symm (x i j)
+      left_inv x := by ext i j; simp
+      right_inv x := by ext i j; simp
+      map_add' x y := by ext i j; simp
+      map_smul' c x := by ext i j; simp }
+
+/-- At depth zero the coordinate identification is the identity equivalence. -/
+@[simp] theorem diagonalEquiv_zero :
+    diagonalEquiv (p := p) (q := q) 𝕜 E 0 = LinearEquiv.refl 𝕜 E := (rfl)
+
+/-- The coordinate identification acts recursively on each of the four subblocks. -/
+@[simp] theorem diagonalEquiv_succ_apply (n : ℕ) (x : QiuIterate p q E (n + 1))
+    (i j : Fin 2) : diagonalEquiv (p := p) (q := q) 𝕜 E (n + 1) x i j =
+      diagonalEquiv (p := p) (q := q) 𝕜 E n (x i j) := (rfl)
+
+/-- The inverse coordinate identification acts recursively on the four subblocks. -/
+@[simp] theorem diagonalEquiv_symm_succ_apply (n : ℕ) (x : QiuIterate p p E (n + 1))
+    (i j : Fin 2) : (diagonalEquiv (p := p) (q := q) 𝕜 E (n + 1)).symm x i j =
+      (diagonalEquiv (p := p) (q := q) 𝕜 E n).symm (x i j) := (rfl)
+
+/-- Changing the inner exponent to the outer exponent has this one-sided norm cost
+at each iteration, including infinite norm exponents. -/
+theorem norm_diagonalEquiv_le (n : ℕ) (x : QiuIterate p q E n) :
+    ‖diagonalEquiv (p := p) (q := q) 𝕜 E n x‖ ≤
+      (2 ^ max (1 / p.toReal - 1 / q.toReal) 0) ^ n * ‖x‖ := by
+  induction n with
+  | zero =>
+    simp only [diagonalEquiv_zero, LinearEquiv.refl_apply, pow_zero, one_mul, le_refl]
+  | succ n ih =>
+    apply PiLp.norm_le_mul_of_forall_norm_le_mul
+    intro i
+    let y := WithLp.toLp q fun j : Fin 2 ↦ diagonalEquiv (p := p) (q := q) 𝕜 E n (x i j)
+    have h₁ := PiLp.norm_toLp_ofLp_le_card_rpow_max (p := p) y
+    have h₂ : ‖y‖ ≤ (2 ^ max (1 / p.toReal - 1 / q.toReal) 0) ^ n * ‖x i‖ :=
+      PiLp.norm_le_mul_of_forall_norm_le_mul fun j ↦ ih (x i j)
+    have heq : diagonalEquiv (p := p) (q := q) 𝕜 E (n + 1) x i = WithLp.toLp p (WithLp.ofLp y) := by
+      ext j
+      exact diagonalEquiv_succ_apply 𝕜 E n x i j
+    rw [heq]
+    calc
+      _ ≤ 2 ^ max (1 / p.toReal - 1 / q.toReal) 0 * ‖y‖ := by simpa using h₁
+      _ ≤ 2 ^ max (1 / p.toReal - 1 / q.toReal) 0 *
+          ((2 ^ max (1 / p.toReal - 1 / q.toReal) 0) ^ n * ‖x i‖) := by gcongr
+      _ = _ := by rw [pow_succ]; ring
+
+/-- The inverse coordinate identification has the reciprocal one-sided norm cost. -/
+theorem norm_le_mul_norm_diagonalEquiv (n : ℕ) (x : QiuIterate p q E n) :
+    ‖x‖ ≤ (2 ^ max (1 / q.toReal - 1 / p.toReal) 0) ^ n *
+      ‖diagonalEquiv (p := p) (q := q) 𝕜 E n x‖ := by
+  induction n with
+  | zero =>
+    simp only [diagonalEquiv_zero, LinearEquiv.refl_apply, pow_zero, one_mul, le_refl]
+  | succ n ih =>
+    apply PiLp.norm_le_mul_of_forall_norm_le_mul
+    intro i
+    let y := WithLp.toLp q fun j : Fin 2 ↦ diagonalEquiv (p := p) (q := q) 𝕜 E n (x i j)
+    have h₁ : ‖x i‖ ≤ (2 ^ max (1 / q.toReal - 1 / p.toReal) 0) ^ n * ‖y‖ :=
+      PiLp.norm_le_mul_of_forall_norm_le_mul fun j ↦ ih (x i j)
+    have h₂ := PiLp.norm_toLp_ofLp_le_card_rpow_max (p := q)
+      (WithLp.toLp p (WithLp.ofLp y))
+    have heq : diagonalEquiv (p := p) (q := q) 𝕜 E (n + 1) x i = WithLp.toLp p (WithLp.ofLp y) := by
+      ext j
+      exact diagonalEquiv_succ_apply 𝕜 E n x i j
+    rw [heq]
+    calc
+      _ ≤ (2 ^ max (1 / q.toReal - 1 / p.toReal) 0) ^ n * ‖y‖ := h₁
+      _ ≤ (2 ^ max (1 / q.toReal - 1 / p.toReal) 0) ^ n *
+          (2 ^ max (1 / q.toReal - 1 / p.toReal) 0 *
+            ‖WithLp.toLp p (WithLp.ofLp y)‖) := by gcongr; simpa using h₂
+      _ = _ := by rw [pow_succ]; ring
+
+/-- When both exponents coincide, flattening the coordinate tree is an isometry onto
+an ℓᵖ sum of `4 ^ n` copies of the original fibre. -/
+def diagonalIsometry : (n : ℕ) →
+    QiuIterate p p E n ≃ₗᵢ[𝕜] PiLp p (fun _ : Index n ↦ E)
+  | 0 =>
+    { toFun x := WithLp.toLp p fun _ ↦ x
+      invFun x := x PUnit.unit
+      left_inv _ := rfl
+      right_inv x := by ext i; exact congrArg x (Subsingleton.elim _ _)
+      map_add' _ _ := rfl
+      map_smul' _ _ := rfl
+      norm_map' x := by
+        exact (PiLp.norm_toLp_const' (p := p) (ι := PUnit) x).trans (by simp) }
+  | n + 1 =>
+    (LinearIsometryEquiv.piLpCongrRight p fun _ : Fin 2 ↦
+      LinearIsometryEquiv.piLpCongrRight p fun _ : Fin 2 ↦ diagonalIsometry n).trans
+      ((LinearIsometryEquiv.piLpCongrRight p fun _ : Fin 2 ↦
+        (LinearIsometryEquiv.piLpCurry 𝕜 p (fun _ : Fin 2 ↦ fun _ : Index n ↦ E)).symm).trans
+        (LinearIsometryEquiv.piLpCurry 𝕜 p
+          (fun _ : Fin 2 ↦ fun _ : (Σ _ : Fin 2, Index n) ↦ E)).symm)
+
+/-- Flattening a depth-zero tree produces the constant function on the singleton. -/
+@[simp] theorem diagonalIsometry_zero_apply (x : E) (i : Index 0) :
+    diagonalIsometry (p := p) 𝕜 E 0 x i = x := (rfl)
+
+/-- Flattening reads the indicated subblock and then the remaining branch. -/
+@[simp] theorem diagonalIsometry_succ_apply (n : ℕ) (x : QiuIterate p p E (n + 1))
+    (i j : Fin 2) (k : Index n) :
+    diagonalIsometry (p := p) 𝕜 E (n + 1) x ⟨i, j, k⟩ =
+      diagonalIsometry (p := p) 𝕜 E n (x i j) k := by
+  rfl
+
+end QiuIterate
+end TauCeti
