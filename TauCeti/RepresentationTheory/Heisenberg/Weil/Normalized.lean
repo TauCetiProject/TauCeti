@@ -16,7 +16,6 @@ import TauCeti.RepresentationTheory.Heisenberg.Weil.Parity
 import TauCeti.RepresentationTheory.Heisenberg.Weil.Projective
 import TauCeti.RepresentationTheory.Irreducible
 import TauCeti.RepresentationTheory.ProjectiveRepresentation.DeterminantNormalization
-import Mathlib.LinearAlgebra.Dimension.Constructions
 
 /-!
 # The normalized finite Weil representation
