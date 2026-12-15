@@ -9,7 +9,7 @@ public import Mathlib.Analysis.Normed.Group.AddCircle
 import TauCeti.Analysis.Normed.Group.Basic
 
 /-!
-# Multiples of small points of the circle
+# Lipschitz maps and multiples of small points of the circle
 
 On `AddCircle p` the norm is the distance to the nearest multiple of the period, so it is at most
 `|p| / 2`. Multiplying a point `x` by `n` multiplies its norm by `n` as long as `n * ‖x‖` stays
@@ -17,12 +17,15 @@ at most `|p| / 2`. Consequently, if `x ≠ 0` and `2 ^ n • x = 0`, the repeate
 cannot all stay small: some `2 ^ k • x` with `k < n` has norm at least `|p| / 4`. This is the
 expansion estimate behind the topological entropy of the doubling map. Conversely, every point `x`
 is `n` times a point of norm `‖x‖ / n`, so a step of length at most `n t` on the circle is `n`
-times a step of length at most `t`.
+times a step of length at most `t`. The norm lifts to a `1`-Lipschitz function on `ℝ`.
 
 ## Main results
 
 * `AddCircle.exists_coe_eq_and_abs_eq_norm`: every point has a real representative whose
   absolute value equals the circle norm, by Mathlib's `AddCircle.norm_eq`.
+* `AddCircle.lipschitzWith_of_lift`: a Lipschitz lift gives a map between additive circles
+  with the same Lipschitz constant.
+* `AddCircle.lipschitzWith_norm_coe`: `x ↦ ‖(x : AddCircle p)‖` is `1`-Lipschitz on `ℝ`.
 * `AddCircle.exists_nsmul_eq_and_norm_eq_div`: every point `x` is `n • y` with `‖y‖ = ‖x‖ / n`.
 * `AddCircle.exists_abs_lt_and_eq_add_of_dist_lt`: a point within distance `ε` of `y` is `y + e`
   for a real `e` with `|e| < ε`.
@@ -44,6 +47,27 @@ theorem exists_coe_eq_and_abs_eq_norm (x : AddCircle p) :
   refine ⟨y - round (p⁻¹ * y) * p, ?_, (norm_eq p).symm⟩
   rw [coe_sub, sub_eq_self, coe_eq_zero_iff]
   exact ⟨round (p⁻¹ * y), zsmul_eq_mul _ _⟩
+
+/-- A map between additive circles with a `C`-Lipschitz lift is `C`-Lipschitz for the quotient
+metrics. The source and target periods may differ or vanish. -/
+theorem lipschitzWith_of_lift {q : ℝ} {φ : AddCircle p → AddCircle q} {F : ℝ → ℝ} {C : NNReal}
+    (hL : LipschitzWith C F) (hφ : ∀ x : ℝ, φ x = F x) : LipschitzWith C φ := by
+  refine LipschitzWith.of_dist_le_mul fun x y ↦ ?_
+  obtain ⟨y, rfl⟩ := QuotientAddGroup.mk_surjective y
+  -- Lift the difference by a shortest representative, so the distance is preserved.
+  obtain ⟨t, ht, hnorm⟩ := (x - (y : AddCircle p)).exists_coe_eq_and_abs_eq_norm
+  have hx : ((t + y : ℝ) : AddCircle p) = x := by rw [coe_add, ht, sub_add_cancel]
+  rw [dist_eq_norm x, ← hnorm, ← hx, hφ, hφ, dist_eq_norm, ← coe_sub]
+  refine QuotientAddGroup.norm_mk_le_norm.trans ?_
+  simpa only [dist_eq_norm, add_sub_cancel_right, Real.norm_eq_abs] using hL.dist_le_mul (t + y) y
+
+/-- The norm of `AddCircle p` lifts to a `1`-Lipschitz function on `ℝ`. -/
+theorem lipschitzWith_norm_coe : LipschitzWith 1 fun x : ℝ ↦ ‖(x : AddCircle p)‖ := by
+  refine LipschitzWith.of_dist_le_mul fun a b ↦ ?_
+  rw [NNReal.coe_one, one_mul, Real.dist_eq, Real.dist_eq]
+  refine (abs_norm_sub_norm_le _ _).trans ?_
+  rw [← coe_sub, ← Real.norm_eq_abs]
+  exact QuotientAddGroup.norm_mk_le_norm
 
 /-- A point of the circle within distance `ε` of `y` is `y + e` for a real `e` with `|e| < ε`. -/
 theorem exists_abs_lt_and_eq_add_of_dist_lt {x y : AddCircle p} {ε : ℝ} (h : dist x y < ε) :

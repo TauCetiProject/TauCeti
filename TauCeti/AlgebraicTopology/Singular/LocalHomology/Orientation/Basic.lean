@@ -250,6 +250,25 @@ lemma LocalOrientation.map_trans {M N P : Type w} [TopologicalSpace M] [Topologi
   rw [LocalOrientation.map, LocalOrientation.map, LocalOrientation.map, he, ← equivOfIso_trans,
     Equiv.trans_apply]
 
+/-- Transport along an isomorphism of pairs followed by its inverse is the identity. -/
+@[simp]
+lemma LocalOrientation.map_map_symm {M N : Type w} [TopologicalSpace M] [TopologicalSpace N]
+    {x : M} {y : N} {d : ℕ} (z : LocalOrientation M x d)
+    (e : TopPair.ofSubset ({x}ᶜ : Set (TopCat.of M)) ≅
+      TopPair.ofSubset ({y}ᶜ : Set (TopCat.of N))) :
+    (z.map e).map e.symm = z := by
+  rw [← LocalOrientation.map_trans, Iso.self_symm_id, LocalOrientation.map_refl]
+
+/-- Transport along the inverse of an isomorphism of pairs followed by the isomorphism is the
+identity. -/
+@[simp]
+lemma LocalOrientation.map_symm_map {M N : Type w} [TopologicalSpace M] [TopologicalSpace N]
+    {x : M} {y : N} {d : ℕ} (z : LocalOrientation N y d)
+    (e : TopPair.ofSubset ({x}ᶜ : Set (TopCat.of M)) ≅
+      TopPair.ofSubset ({y}ᶜ : Set (TopCat.of N))) :
+    (z.map e.symm).map e = z := by
+  rw [← LocalOrientation.map_trans, Iso.symm_self_id, LocalOrientation.map_refl]
+
 /-- If integral local homology is isomorphic to `ℤ`, its generators are precisely the inverse
 images of `1` and `-1`. In particular a top-degree local homology fibre has two orientations. -/
 theorem isLocalOrientation_iff_eq_or_eq_neg_inv_one {M : Type w} [TopologicalSpace M]

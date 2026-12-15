@@ -8,7 +8,7 @@ module
 public import Mathlib.Algebra.CharP.Lemmas
 public import Mathlib.Algebra.Ring.Regular
 public import Mathlib.FieldTheory.Finite.Basic
-import TauCeti.Algebra.Ring.FrobeniusLift
+import TauCeti.Algebra.Ring.Frobenius.Lift
 
 /-!
 # δ-rings
@@ -35,6 +35,8 @@ such a ring commutes with `δ` exactly when it commutes with the Frobenius lifts
 * `TauCeti.DeltaRing.IsFrobeniusLift`: ring endomorphisms lifting the `p`-th power map modulo `p`.
 * `TauCeti.DeltaRing.frobenius`: the Frobenius lift `x ↦ x ^ p + p * δ x`.
 * `TauCeti.DeltaRing.IsPerfect`: the Frobenius lift of a `δ`-ring is bijective.
+* `TauCeti.DeltaRing.IsPerfect.frobeniusEquiv`: the Frobenius lift of a perfect `δ`-ring, as a
+  ring automorphism.
 * `TauCeti.DeltaRing.ofFrobeniusLift`: the `δ`-structure of a Frobenius lift on a ring in which
   `p` is a nonzerodivisor.
 * `TauCeti.DeltaRing.equivFrobeniusLift`: on a ring in which `p` is a nonzerodivisor,
@@ -42,6 +44,8 @@ such a ring commutes with `δ` exactly when it commutes with the Frobenius lifts
 
 ## Main results
 
+* `TauCeti.DeltaRing.IsFrobeniusLift.mem_span_natCast_self`: a Frobenius lift carries every `x`
+  into the ideal `(p, x)`.
 * `TauCeti.DeltaRing.IsDeltaMap.comp_frobenius`: `δ`-maps intertwine the Frobenius lifts.
 * `TauCeti.DeltaRing.isDeltaMap_iff_comp_frobenius`: if `p` is a nonzerodivisor on the target,
   the converse holds.
@@ -184,6 +188,20 @@ theorem IsFrobeniusLift.mk_prod_pow_apply {f : A →+* A} (hf : IsFrobeniusLift 
     Ideal.Quotient.mk (Ideal.span {(p : A)}) (∏ s ∈ Finset.range r, (f ^ s) x) =
       Ideal.Quotient.mk (Ideal.span {(p : A)}) x ^ ∑ s ∈ Finset.range r, p ^ s := by
   rw [map_prod, Finset.prod_congr rfl fun s _ => hf.mk_pow_apply s x, Finset.prod_pow_eq_pow_sum]
+
+/-- A Frobenius lift `f` carries every `x` into the ideal `(p, x)`: `f x ≡ x ^ p` modulo `p`, and
+`x ^ p` lies in `(x)`. No hypothesis on `p` is needed: a Frobenius lift for `p = 0` exists only on
+the zero ring, since then `0` divides `f 0 - 0 ^ 0 = -1`. -/
+theorem IsFrobeniusLift.mem_span_natCast_self {f : A →+* A} (hf : IsFrobeniusLift p f) (x : A) :
+    f x ∈ Ideal.span {(p : A), x} := by
+  rcases Nat.eq_zero_or_pos p with rfl | hp
+  · have h := hf.dvd_sub_pow 0
+    rw [Nat.cast_zero, zero_dvd_iff, map_zero, pow_zero, zero_sub, neg_eq_zero] at h
+    exact (subsingleton_of_zero_eq_one h.symm).elim 0 (f x) ▸ zero_mem _
+  obtain ⟨y, hy⟩ := hf.dvd_sub_pow x
+  refine Ideal.mem_span_pair.mpr ⟨y, x ^ (p - 1), ?_⟩
+  rw [← pow_succ, Nat.sub_add_cancel hp]
+  linear_combination -hy
 
 /-- A ring endomorphism is a Frobenius lift as soon as it lifts the `p`-th power map modulo `p`
 on a set generating its source as a ring: the elements `x` with `p ∣ f x - x ^ p` form a
@@ -405,6 +423,16 @@ theorem frobenius_mem_iff_of_natCast_mem {m : Ideal A} (hm : m.IsRadical) (hpm :
   refine ⟨fun hx ↦ hm ⟨p, by simpa using m.sub_mem hx h⟩, fun hx ↦ ?_⟩
   simpa using m.add_mem h (m.pow_mem_of_mem hx p (Fact.out : p.Prime).pos)
 
+/-- For a radical ideal `m` containing `p`, the iterates of the Frobenius preserve and reflect
+membership in `m`. -/
+theorem frobenius_pow_mem_iff_of_natCast_mem {m : Ideal A} (hm : m.IsRadical)
+    (hpm : (p : A) ∈ m) (k : ℕ) {x : A} : (frobenius p A ^ k) x ∈ m ↔ x ∈ m := by
+  induction k with
+  | zero => simp
+  | succ k ih =>
+    rw [pow_succ', RingHom.mul_def, RingHom.comp_apply, frobenius_mem_iff_of_natCast_mem hm hpm,
+      ih]
+
 variable (p A) in
 /-- The Frobenius of a `δ`-ring is a Frobenius lift. -/
 @[simp]
@@ -470,6 +498,28 @@ theorem isPerfect_iff : IsPerfect p A ↔ Function.Bijective (frobenius p A) :=
 /-- The Frobenius lift of a perfect `δ`-ring is bijective. -/
 theorem IsPerfect.bijective (h : IsPerfect p A) : Function.Bijective (frobenius p A) :=
   h
+
+/-- The Frobenius lift of a perfect `δ`-ring, as a ring automorphism. -/
+noncomputable def IsPerfect.frobeniusEquiv (h : IsPerfect p A) : A ≃+* A :=
+  RingEquiv.ofBijective (frobenius p A) h.bijective
+
+/-- `IsPerfect.frobeniusEquiv` is the Frobenius lift. -/
+@[simp]
+theorem IsPerfect.frobeniusEquiv_apply (h : IsPerfect p A) (x : A) :
+    h.frobeniusEquiv x = frobenius p A x :=
+  RingEquiv.ofBijective_apply _ _ x
+
+/-- `φ (φ⁻¹ x) = x` in a perfect `δ`-ring. -/
+@[simp]
+theorem IsPerfect.frobenius_frobeniusEquiv_symm (h : IsPerfect p A) (x : A) :
+    frobenius p A (h.frobeniusEquiv.symm x) = x :=
+  h.frobeniusEquiv.apply_symm_apply x
+
+/-- `φ⁻¹ (φ x) = x` in a perfect `δ`-ring. -/
+@[simp]
+theorem IsPerfect.frobeniusEquiv_symm_frobenius (h : IsPerfect p A) (x : A) :
+    h.frobeniusEquiv.symm (frobenius p A x) = x :=
+  h.frobeniusEquiv.symm_apply_apply x
 
 end Frobenius
 
@@ -615,6 +665,11 @@ theorem isDeltaMap_intCastRingHom : IsDeltaMap p (Int.castRingHom A) := by
   | zero => simp
   | succ n ih => rw [step, ih]
   | pred n ih => rw [← ih, ← step, sub_add_cancel]
+
+/-- The structure map `ℤ → A` into a `δ`-ring is a `δ`-map. -/
+theorem isDeltaMap_algebraMap_int : IsDeltaMap p (algebraMap ℤ A) := by
+  rw [algebraMap_int_eq]
+  exact isDeltaMap_intCastRingHom
 
 /-- In a `δ`-ring, `δ` of the integer `n` is the integer `(n - n ^ p) / p` (Bhatt and Scholze,
 *Prisms and prismatic cohomology*, Example 2.6). -/

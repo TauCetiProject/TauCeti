@@ -11,7 +11,7 @@ public import Mathlib.Analysis.InnerProductSpace.Adjoint
 public import Mathlib.Analysis.Calculus.Gradient.Basic
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 public import Mathlib.Geometry.Euclidean.Angle.Oriented.Rotation
-public import TauCeti.Analysis.PDE.Incompressible.Vorticity
+public import TauCeti.Analysis.PDE.Incompressible.Vorticity.Basic
 public import TauCeti.Analysis.Sobolev.WeakDeriv.Divergence.Basic
 public import TauCeti.Dynamics.Flow.Interval
 import Mathlib.Analysis.InnerProductSpace.Trace

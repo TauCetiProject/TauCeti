@@ -74,7 +74,7 @@ theorem forall_Ad_mem_iff_forall_lie_mem [PreconnectedSpace G]
   | one => simp
   | mul x y _ _ hx hy =>
     intro Y hY
-    rw [Ad_mul, LieEquiv.trans_apply]
+    rw [map_mul, mul_apply_eq_comp]
     exact hx _ (hy Y hY)
 
 end TauCeti.Lie

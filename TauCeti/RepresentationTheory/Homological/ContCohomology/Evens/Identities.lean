@@ -76,7 +76,7 @@ universe u
 
 variable {G : Type u} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
 
-attribute [local instance] TopRep.distribMulAction TopRep.smulCommClass continuousSMul_trivialF2
+attribute [local instance] TopRep.distribMulAction TopRep.smulCommClass
 
 /-- **The ambient-coefficient class of a homomorphism on a subgroup is its `homClass`.** For a
 subgroup `U` and a continuous homomorphism `α : U → 𝔽₂`, the explicit class of

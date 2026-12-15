@@ -20,7 +20,7 @@ convolution conjugation, so it preserves the Lie bracket.
 
 * `Derivation.adjointLieEquiv`: every algebra-valued point acts by Lie algebra
   automorphisms on the scalar-extended tangent space.
-* `Derivation.adjointAction_bracket`: the established adjoint action preserves brackets.
+* `Derivation.adjointActionHom_bracket`: the established adjoint action preserves brackets.
 * `Derivation.endOfPoint_adjointComodule_bracket`: so does the point action of the adjoint
   comodule.
 * `Derivation.endOfPoint_adjointComodule_comp_baseChange_ad`: a point fixing `x` commutes with
@@ -39,7 +39,7 @@ namespace Derivation
 
 open TauCeti
 
-universe u v
+universe u v w
 
 variable {R : Type u} {H : Type v} [CommRing R] [CommRing H] [HopfAlgebra R H]
 variable [Module.Finite R (Bialgebra.CotangentSpace R H)]
@@ -47,41 +47,37 @@ variable [Module.Projective R (Bialgebra.CotangentSpace R H)]
 
 /-- The adjoint point action preserves the bracket on the scalar-extended tangent space. -/
 @[simp]
-theorem adjointAction_bracket
-    (A : CommAlgCat.{max u v} R) (g : HopfAlgebra.points (H := H) A)
+theorem adjointActionHom_bracket
+    (A : CommAlgCat.{w} R) (g : HopfAlgebra.points (H := H) A)
     (x y : A ⊗[R] Module.Dual R (Bialgebra.CotangentSpace R H)) :
-    (adjointAction A g).val ⁅x, y⁆ =
-      ⁅(adjointAction A g).val x, (adjointAction A g).val y⁆ := by
+    (no_index (adjointActionHom A g)).val ⁅x, y⁆ =
+      ⁅(adjointActionHom A g).val x, (adjointActionHom A g).val y⁆ := by
   apply (tangentScalarExtensionEquiv (R := R) (A := H) (B := A)).injective
   rw [tangentScalarExtensionEquiv_bracket,
-    tangentScalarExtensionEquiv_adjointAction,
+    tangentScalarExtensionEquiv_adjointActionHom,
     tangentScalarExtensionEquiv_bracket,
-    tangentScalarExtensionEquiv_adjointAction,
-    tangentScalarExtensionEquiv_adjointAction]
+    tangentScalarExtensionEquiv_adjointActionHom,
+    tangentScalarExtensionEquiv_adjointActionHom]
   exact adDerivation_lie A (pointInCounitAlgebra A g) _ _
 
 /-- The point action of the adjoint comodule preserves the bracket on the scalar-extended
 tangent space. -/
 @[simp]
 theorem endOfPoint_adjointComodule_bracket
-    (A : CommAlgCat.{max u v} R) (g : HopfAlgebra.points (H := H) A)
+    (A : CommAlgCat.{w} R) (g : HopfAlgebra.points (H := H) A)
     (x y : A ⊗[R] Module.Dual R (Bialgebra.CotangentSpace R H)) :
     letI := adjointComodule (R := R) (H := H)
     Comodule.endOfPoint (Module.Dual R (Bialgebra.CotangentSpace R H)) g.ofConv ⁅x, y⁆ =
       ⁅Comodule.endOfPoint (Module.Dual R (Bialgebra.CotangentSpace R H)) g.ofConv x,
         Comodule.endOfPoint (Module.Dual R (Bialgebra.CotangentSpace R H)) g.ofConv y⁆ := by
-  apply (tangentScalarExtensionEquiv (R := R) (A := H) (B := A)).injective
-  rw [tangentScalarExtensionEquiv_bracket,
-    tangentScalarExtensionEquiv_adjointComodule_endOfPoint,
-    tangentScalarExtensionEquiv_bracket,
-    tangentScalarExtensionEquiv_adjointComodule_endOfPoint,
-    tangentScalarExtensionEquiv_adjointComodule_endOfPoint]
-  exact adDerivation_lie A (pointInCounitAlgebra A g) _ _
+  rw [adjointComodule_endOfPoint_eq_adjointActionHom,
+    adjointComodule_endOfPoint_eq_adjointActionHom, adjointComodule_endOfPoint_eq_adjointActionHom,
+    adjointActionHom_bracket]
 
 /-- A point of the adjoint comodule that fixes `1 ⊗ x` commutes with the base change of `ad x`,
 since it preserves brackets and the base change of `ad x` is the bracket with `1 ⊗ x`. -/
 theorem endOfPoint_adjointComodule_comp_baseChange_ad
-    (A : CommAlgCat.{max u v} R) (g : HopfAlgebra.points (H := H) A)
+    (A : CommAlgCat.{w} R) (g : HopfAlgebra.points (H := H) A)
     (x : Module.Dual R (Bialgebra.CotangentSpace R H))
     (hg : letI := adjointComodule (R := R) (H := H)
       Comodule.endOfPoint (Module.Dual R (Bialgebra.CotangentSpace R H)) g.ofConv
@@ -103,51 +99,51 @@ theorem endOfPoint_adjointComodule_comp_baseChange_ad
 /-- Every algebra-valued point acts on the scalar-extended tangent space by a Lie algebra
 automorphism. -/
 noncomputable def adjointLieEquiv
-    (A : CommAlgCat.{max u v} R) (g : HopfAlgebra.points (H := H) A) :
+    (A : CommAlgCat.{w} R) (g : HopfAlgebra.points (H := H) A) :
     LieEquiv A (A ⊗[R] Module.Dual R (Bialgebra.CotangentSpace R H))
       (A ⊗[R] Module.Dual R (Bialgebra.CotangentSpace R H)) :=
-  let e := (adjointAction A g).toLinearEquiv
+  let e := (adjointActionHom A g).toLinearEquiv
   { e with
-    map_lie' := fun {x y} => adjointAction_bracket A g x y }
+    map_lie' := fun {x y} => adjointActionHom_bracket A g x y }
 
 /-- The adjoint Lie automorphism acts by the existing adjoint point representation. -/
 @[simp]
 theorem adjointLieEquiv_apply
-    (A : CommAlgCat.{max u v} R) (g : HopfAlgebra.points (H := H) A)
+    (A : CommAlgCat.{w} R) (g : HopfAlgebra.points (H := H) A)
     (x : A ⊗[R] Module.Dual R (Bialgebra.CotangentSpace R H)) :
-    adjointLieEquiv (R := R) (H := H) A g x = (adjointAction A g).val x := by
+    adjointLieEquiv (R := R) (H := H) A g x = (adjointActionHom A g).val x := by
   -- The wrapper has no generated equation lemma, so isolate its definitional reduction here.
-  change (adjointAction A g).val x = _
+  change (adjointActionHom A g).val x = _
   rfl
 
 /-- The identity point acts as the identity Lie automorphism. -/
 @[simp]
 theorem adjointLieEquiv_one
-    (A : CommAlgCat.{max u v} R) :
+    (A : CommAlgCat.{w} R) :
     adjointLieEquiv (R := R) (H := H) A 1 = 1 := by
   ext x
   rw [adjointLieEquiv_apply, one_apply_eq_self]
   exact congrArg
     (fun e : LinearMap.GeneralLinearGroup A
         (A ⊗[R] Module.Dual R (Bialgebra.CotangentSpace R H)) => e.val x)
-    (map_one (adjointAction A).hom)
+    (map_one (adjointActionHom A))
 
 /-- The adjoint Lie automorphism of a product is the composite of the two adjoint Lie
 automorphisms. -/
 @[simp]
 theorem adjointLieEquiv_mul
-    (A : CommAlgCat.{max u v} R) (g h : HopfAlgebra.points (H := H) A) :
+    (A : CommAlgCat.{w} R) (g h : HopfAlgebra.points (H := H) A) :
     adjointLieEquiv (R := R) (H := H) A (g * h) =
       (adjointLieEquiv (R := R) (H := H) A h).trans
         (adjointLieEquiv (R := R) (H := H) A g) := by
   ext x
   simp only [adjointLieEquiv_apply, LieEquiv.trans_apply]
-  rw [map_mul (adjointAction A).hom, Units.val_mul, mul_apply_eq_comp]
+  rw [map_mul (adjointActionHom A), Units.val_mul, mul_apply_eq_comp]
 
 /-- The inverse adjoint Lie automorphism is the automorphism of the inverse point. -/
 @[simp]
 theorem adjointLieEquiv_symm
-    (A : CommAlgCat.{max u v} R) (g : HopfAlgebra.points (H := H) A) :
+    (A : CommAlgCat.{w} R) (g : HopfAlgebra.points (H := H) A) :
     (adjointLieEquiv (R := R) (H := H) A g).symm =
       adjointLieEquiv (R := R) (H := H) A g⁻¹ := by
   ext x

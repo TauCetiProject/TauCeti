@@ -5,11 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Basic
+public import Mathlib.Analysis.SpecialFunctions.RegularizedHypergeometric
+import Mathlib.Analysis.Complex.LocallyUniformLimit
 import Mathlib.Data.Nat.Choose.Cast
 import TauCeti.Analysis.Complex.RealIdentity
+import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
 import TauCeti.Analysis.SpecialFunctions.Hypergeometric.EulerIntegral.Basic
 import TauCeti.Analysis.SpecialFunctions.Pochhammer
+import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Gauss
 import TauCeti.Data.Nat.Factorial.Basic
 import TauCeti.RingTheory.Polynomial.Pochhammer
 import TauCeti.Topology.Algebra.InfiniteSum.Sigma

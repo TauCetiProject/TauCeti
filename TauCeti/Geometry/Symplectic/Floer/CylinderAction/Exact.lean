@@ -115,14 +115,10 @@ theorem tendsto_neg_pathIntegral_sub_integral (hα : IsSmoothForm I 0 α)
   -- The line integrals converge with the velocities.
   have hpath := hα.tendsto_pathIntegral (γ := fun s t ↦ u (s, t)) hu hlim
   -- The Hamiltonian terms converge with the points.
-  have hham : Tendsto (fun s ↦ ∫ t in 0..1, H t (u (s, t))) l (𝓝 (∫ t in 0..1, H t (x t))) := by
-    refine tendsto_intervalIntegral_of_tendsto_prod
-      (hu.mono fun s hs ↦ (hH.comp (continuous_id.prodMk hs.continuous)).continuousOn)
-      fun t ht ↦ ?_
-    have hbase : Tendsto u (l ×ˢ 𝓝[[[0, 1]]] t) (𝓝 (x t)) :=
-      ((FiberBundle.continuous_proj E (TangentSpace I)).tendsto _).comp (hlim t ht)
-    exact (hH.tendsto (t, x t)).comp
-      ((tendsto_snd.mono_right nhdsWithin_le_nhds).prodMk_nhds hbase)
+  have hham : Tendsto (fun s ↦ ∫ t in 0..1, H t (u (s, t))) l (𝓝 (∫ t in 0..1, H t (x t))) :=
+    tendsto_intervalIntegral_comp_of_tendsto_prod (γ := fun s t ↦ u (s, t)) hH
+      (hu.mono fun _ hs ↦ hs.continuous.continuousOn) fun t ht ↦
+        ((FiberBundle.continuous_proj E (TangentSpace I)).tendsto _).comp (hlim t ht)
   exact hpath.neg.sub hham
 
 end Convergence

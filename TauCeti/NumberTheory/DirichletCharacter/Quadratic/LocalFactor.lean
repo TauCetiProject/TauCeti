@@ -28,7 +28,7 @@ squarefree odd part and `2`-adic exponent `0`, `2` or `3`. These are the shape r
 primitive levels, `DirichletCharacter.IsPrimitive.squarefree_ordCompl_two_of_sq_eq_one` and
 `DirichletCharacter.IsPrimitive.factorization_two_eq_zero_or_two_or_three_of_sq_eq_one`, applied
 to `χ*`, which has order dividing two when `χ` does
-(`DirichletCharacter.primitiveCharacter_pow_eq_one`).
+(`DirichletCharacter.primitiveCharacter_pow_eq_one_iff`).
 
 The results are proved for characters of order dividing two with values in any commutative
 monoid with zero, and specialised to quadratic characters with values in a commutative ring.
@@ -82,12 +82,9 @@ theorem conductor_localFactor_two_eq_one_or_four_or_eight_of_sq_eq_one (hχ : χ
 
 /-- An odd prime divides the conductor of a character of order dividing two at most once. -/
 theorem factorization_conductor_le_one_of_sq_eq_one (hχ : χ ^ 2 = 1) {p : ℕ} (hp : p.Prime)
-    (hp2 : p ≠ 2) : χ.conductor.factorization p ≤ 1 := by
-  rcases eq_or_ne N 0 with rfl | hN
-  · simp [conductor_eq_zero_iff_level_eq_zero.mpr rfl]
-  have : NeZero N := ⟨hN⟩
-  exact χ.primitiveCharacter_isPrimitive.factorization_le_one_of_sq_eq_one
-    (primitiveCharacter_pow_eq_one hχ) hp hp2
+    (hp2 : p ≠ 2) : χ.conductor.factorization p ≤ 1 :=
+  χ.primitiveCharacter_isPrimitive.factorization_le_one_of_sq_eq_one
+    ((primitiveCharacter_pow_eq_one_iff χ 2).mpr hχ) hp hp2
 
 /-- The odd part of the conductor of a character of order dividing two at a nonzero level is
 squarefree. -/
@@ -95,18 +92,15 @@ theorem squarefree_ordCompl_two_conductor_of_sq_eq_one [NeZero N] (hχ : χ ^ 2 
     Squarefree (ordCompl[2] χ.conductor) :=
   have : NeZero χ.conductor := ⟨χ.conductor_ne_zero⟩
   χ.primitiveCharacter_isPrimitive.squarefree_ordCompl_two_of_sq_eq_one
-    (primitiveCharacter_pow_eq_one hχ)
+    ((primitiveCharacter_pow_eq_one_iff χ 2).mpr hχ)
 
 /-- The `2`-adic exponent of the conductor of a character of order dividing two is `0`, `2` or
 `3`. -/
 theorem factorization_two_conductor_eq_zero_or_two_or_three_of_sq_eq_one (hχ : χ ^ 2 = 1) :
     χ.conductor.factorization 2 = 0 ∨ χ.conductor.factorization 2 = 2 ∨
-      χ.conductor.factorization 2 = 3 := by
-  rcases eq_or_ne N 0 with rfl | hN
-  · simp [conductor_eq_zero_iff_level_eq_zero.mpr rfl]
-  have : NeZero N := ⟨hN⟩
-  exact χ.primitiveCharacter_isPrimitive.factorization_two_eq_zero_or_two_or_three_of_sq_eq_one
-    (primitiveCharacter_pow_eq_one hχ)
+      χ.conductor.factorization 2 = 3 :=
+  χ.primitiveCharacter_isPrimitive.factorization_two_eq_zero_or_two_or_three_of_sq_eq_one
+    ((primitiveCharacter_pow_eq_one_iff χ 2).mpr hχ)
 
 /-- If the prime divisors of the level lie in `S`, the conductor of a character of order
 dividing two is at most the product of the cubes of the primes in `S`. -/

@@ -37,6 +37,9 @@ fix a single universe for the ring and the category.
 * `TauCeti.isProjectiveCover_iff_projective_and_isEssentialEpi`: the two readings agree — a
   morphism of `ModuleCat` is a projective cover of modules exactly when its source is a projective
   object and it is an essential epimorphism.
+* `TauCeti.hasProjectiveCover_iff_exists_isProjectiveCover`: an object of `ModuleCat` has a
+  projective cover exactly when its underlying module has one, carried by a submodule of the free
+  module on its underlying set.
 * `TauCeti.exists_essentialEpi_projective`: **every object of `ModuleCat R` over a semiprimary ring
   receives an essential epimorphism from a projective object.**
 * `TauCeti.exists_projectiveCover`: the same for a module over a ring finite over an Artinian ring,
@@ -102,6 +105,30 @@ theorem isProjectiveCover_iff_projective_and_isEssentialEpi [Small.{v} R] {π : 
   rw [← LinearMap.range_eq_top]
   exact (Submodule.range_subtype _).symm.trans (LinearMap.range_eq_top.mpr hsub)
 
+/-- **The two readings of the existence of a projective cover agree.** An object of
+`ModuleCat.{v} R` has a projective cover in the categorical sense exactly when its underlying
+module has a projective cover of modules, and the covering module may then be taken to be a
+submodule of the free module on the underlying set. -/
+theorem hasProjectiveCover_iff_exists_isProjectiveCover [Small.{v} R] (M : ModuleCat.{v} R) :
+    HasProjectiveCover M ↔ ∃ P : Submodule R (M →₀ R),
+      IsProjectiveCover (Finsupp.linearCombination R id ∘ₗ P.subtype) := by
+  rw [hasProjectiveCover_iff]
+  refine ⟨fun ⟨_, π, hP, hπ⟩ ↦ ?_, fun ⟨P, hP⟩ ↦ ?_⟩
+  · exact (isProjectiveCover_iff_projective_and_isEssentialEpi.2 ⟨hP, hπ⟩)
+      |>.exists_isProjectiveCover_comp_subtype (Finsupp.linearCombination_id_surjective R M)
+  · -- The covering submodule lives in a larger universe; move the cover inside a projective
+    -- presentation of `M` in `ModuleCat.{v} R`.
+    have : Module.Projective R ↥(Projective.over M) :=
+      (IsProjective.iff_projective (R := R) ↥(Projective.over M)).mpr
+        (inferInstanceAs (Projective (Projective.over M)))
+    -- Naming `P` lets the additive group structure of the submodule be found by instance search.
+    obtain ⟨Q, hQ⟩ := IsProjectiveCover.exists_isProjectiveCover_comp_subtype (P := P) hP
+      ((ModuleCat.epi_iff_surjective (Projective.π M)).mp inferInstance)
+    have hcov : IsProjectiveCover
+        ((ModuleCat.ofHom ((Projective.π M).hom ∘ₗ Q.subtype) : ModuleCat.of R Q ⟶ M)).hom := by
+      rwa [ModuleCat.hom_ofHom]
+    exact ⟨_, _, hcov.projective_obj, hcov.isEssentialEpi⟩
+
 end Bridge
 
 section Existence
@@ -111,14 +138,9 @@ an essential epimorphism from a projective object. Unfolding `TauCeti.IsEssentia
 that `π` is an epimorphism and that every `i : X ⟶ P` with `i ≫ π` an epimorphism is one. -/
 theorem exists_essentialEpi_projective (R : Type u) [Ring R] [IsSemiprimaryRing R]
     (M : ModuleCat.{u} R) :
-    ∃ (P : ModuleCat.{u} R) (π : P ⟶ M), Projective P ∧ IsEssentialEpi π := by
-  obtain ⟨P, hP⟩ := exists_isProjectiveCover R (↥M)
-  -- The cover of the underlying module, read as a morphism of `ModuleCat` onto `M`.
-  have hcov : IsProjectiveCover
-      ((ModuleCat.ofHom (Finsupp.linearCombination R id ∘ₗ P.subtype) :
-        ModuleCat.of R ↥P ⟶ M)).hom := by
-    rwa [ModuleCat.hom_ofHom]
-  exact ⟨_, _, hcov.projective_obj, hcov.isEssentialEpi⟩
+    ∃ (P : ModuleCat.{u} R) (π : P ⟶ M), Projective P ∧ IsEssentialEpi π :=
+  (hasProjectiveCover_iff M).1 <|
+    (hasProjectiveCover_iff_exists_isProjectiveCover M).2 (exists_isProjectiveCover R M)
 
 /-- **Every object of `ModuleCat A` over a ring `A` finite over an Artinian ring has a projective
 cover.** Here `K` is an Artinian ring acting on `A` compatibly with its multiplication, with `A`

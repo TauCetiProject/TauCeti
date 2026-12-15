@@ -102,10 +102,8 @@ theorem mul_le_setIntegral_ball_add_of_neg_le_laplacian {w : E → ℝ} {x₀ : 
   -- The quadratic correction `‖x - x₀‖ ^ 2`, with Laplacian `2 n`.
   have hq : ContDiff ℝ 2 fun x : E ↦ ‖x - x₀‖ ^ 2 :=
     (contDiff_norm_sq ℝ).comp (contDiff_id.sub contDiff_const)
-  have hΔq : ∀ x, Δ (fun x : E ↦ ‖x - x₀‖ ^ 2) x = 2 * Module.finrank ℝ E := fun x ↦ by
-    have h := congrFun (laplacian_comp_add_right (fun y : E ↦ ‖y‖ ^ 2) (-x₀)) x
-    simp only [← sub_eq_add_neg] at h
-    rw [h, laplacian_norm_sq]
+  have hΔq : ∀ x, Δ (fun x : E ↦ ‖x - x₀‖ ^ 2) x = 2 * Module.finrank ℝ E :=
+    laplacian_norm_sub_sq x₀
   have hv : ContDiffOn ℝ 2 (fun x ↦ w x + c * ‖x - x₀‖ ^ 2) (ball x₀ R) :=
     hw.add (contDiffOn_const.mul hq.contDiffOn)
   have hvc : ContinuousOn (fun x ↦ w x + c * ‖x - x₀‖ ^ 2) (closedBall x₀ R) :=

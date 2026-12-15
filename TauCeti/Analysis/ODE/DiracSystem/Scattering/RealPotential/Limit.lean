@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.ODE.DiracSystem.Scattering.NumeratorLimit
 public import TauCeti.Analysis.ODE.DiracSystem.Scattering.TransmissionLimit
 import TauCeti.Analysis.ODE.DiracSystem.Scattering.RealPotential.Basic
 import TauCeti.MeasureTheory.Function.Lp.Restriction
@@ -16,6 +17,12 @@ Conjugating a locally integrable potential reflects the infinite scattering func
 the imaginary axis and conjugates its values. Almost-everywhere real potentials therefore give
 reflection symmetry and real values on the imaginary axis. For a square-integrable potential,
 the real value is at least one on the positive imaginary axis.
+
+For a square-integrable potential and `Im z > 0`, the same holds for the non-linear Fourier
+transform `q^ = ρ(∞, ·)` and for `b(∞, ·)`: `(conj q)^(-conj z) = conj q^(z)`, and
+`q^(-conj z) = conj q^(z)` for potentials real almost everywhere
+(`TauCeti.diracScatteringRhoLimit_conj_potential`,
+`TauCeti.diracScatteringRhoLimit_neg_conj_of_ae_im_eq_zero` and the companions for `b`).
 
 ## References
 
@@ -91,5 +98,65 @@ theorem one_le_re_diracScatteringALimit_I_mul
     (integrableOn_mul_diracScatteringRiccati hq hz) hz.le
   rw [← abs_re_eq_norm.mpr him, abs_of_nonneg hqpos] at hn
   exact hn
+
+/-! ### The non-linear Fourier transform and `b(∞, ·)` -/
+
+section Conjugation
+
+private theorem im_neg_conj_pos (hz : 0 < z.im) : 0 < (-conj z).im := by
+  simpa using hz
+
+variable (hq : MemLp q 2 (volume.restrict (Ici 0))) (hz : 0 < z.im)
+include hq hz
+
+/-- **The conjugate potential.** For `Im z > 0`, `(conj q)^(-conj z) = conj q^(z)`. -/
+theorem diracScatteringRhoLimit_conj_potential :
+    diracScatteringRhoLimit (fun s ↦ conj (q s)) (-conj z) =
+      conj (diracScatteringRhoLimit q z) := by
+  have hq' : MemLp (fun s ↦ conj (q s)) 2 (volume.restrict (Ici 0)) := hq.star
+  refine tendsto_nhds_unique (tendsto_diracScatteringRho hq' (im_neg_conj_pos hz))
+    (((continuous_conj.tendsto _).comp (tendsto_diracScatteringRho hq hz)).congr' ?_)
+  filter_upwards [eventually_ge_atTop (0 : ℝ)] with t ht
+  have hqt := hq.integrableOn_Icc_of_Ici one_le_two (b := t)
+  simp only [Function.comp_apply, diracScatteringRho_def, map_div₀,
+    diracScatteringA_conj_potential hqt ht, diracScatteringB_conj_potential hqt ht]
+
+/-- **The conjugate potential.** For `Im z > 0`, `b_{conj q}(∞, -conj z) = conj b_q(∞, z)`. -/
+theorem diracScatteringBLimit_conj_potential :
+    diracScatteringBLimit (fun s ↦ conj (q s)) (-conj z) = conj (diracScatteringBLimit q z) := by
+  rw [diracScatteringBLimit_def, diracScatteringBLimit_def, map_mul,
+    diracScatteringRhoLimit_conj_potential hq hz,
+    diracScatteringALimit_conj_potential (hq.locallyIntegrableOn one_le_two)]
+
+variable (hre : ∀ᵐ s ∂volume.restrict (Ici 0), (q s).im = 0)
+include hre
+
+/-- **Real potentials.** For a potential real almost everywhere and `Im z > 0`,
+`q^(-conj z) = conj q^(z)`. -/
+theorem diracScatteringRhoLimit_neg_conj_of_ae_im_eq_zero :
+    diracScatteringRhoLimit q (-conj z) = conj (diracScatteringRhoLimit q z) := by
+  have hc : q =ᵐ[volume.restrict (Ici 0)] fun s ↦ conj (q s) :=
+    hre.mono fun _ hs ↦ (conj_eq_iff_im.mpr hs).symm
+  have hq' : MemLp (fun s ↦ conj (q s)) 2 (volume.restrict (Ici 0)) := hq.ae_eq hc
+  refine tendsto_nhds_unique (tendsto_diracScatteringRho hq (im_neg_conj_pos hz)) ?_
+  rw [← diracScatteringRhoLimit_conj_potential hq hz]
+  refine (tendsto_diracScatteringRho hq' (im_neg_conj_pos hz)).congr' ?_
+  filter_upwards [eventually_ge_atTop (0 : ℝ)] with t ht
+  have hct : ∀ᵐ u, u ∈ Ι 0 t → q u = conj (q u) := by
+    rw [uIoc_of_le ht]
+    exact (ae_restrict_iff' measurableSet_Ioc).mp
+      (ae_restrict_of_ae_restrict_of_subset (Ioc_subset_Ioi_self.trans Ioi_subset_Ici_self) hc)
+  rw [diracScatteringRho_def, diracScatteringRho_def, diracScatteringA_congr_ae hct,
+    diracScatteringB_congr_ae hct]
+
+/-- **Real potentials.** For a potential real almost everywhere and `Im z > 0`,
+`b(∞, -conj z) = conj b(∞, z)`. -/
+theorem diracScatteringBLimit_neg_conj_of_ae_im_eq_zero :
+    diracScatteringBLimit q (-conj z) = conj (diracScatteringBLimit q z) := by
+  rw [diracScatteringBLimit_def, diracScatteringBLimit_def, map_mul,
+    diracScatteringRhoLimit_neg_conj_of_ae_im_eq_zero hq hz hre,
+    diracScatteringALimit_neg_conj_of_ae_im_eq_zero (hq.locallyIntegrableOn one_le_two) hre]
+
+end Conjugation
 
 end TauCeti

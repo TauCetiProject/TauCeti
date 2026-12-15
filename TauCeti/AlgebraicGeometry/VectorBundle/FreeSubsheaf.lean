@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.CartierDivisor.Effective.CanonicalSection
-public import TauCeti.AlgebraicGeometry.LineBundle.TwistedSections
+public import TauCeti.AlgebraicGeometry.LineBundle.Twisted.Sections
 public import TauCeti.AlgebraicGeometry.LineBundle.Monoidal
 public import TauCeti.AlgebraicGeometry.VectorBundle.FixedRank
 public import TauCeti.AlgebraicGeometry.Modules.SchemeTheoreticSupport

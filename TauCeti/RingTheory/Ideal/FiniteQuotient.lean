@@ -5,9 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Algebra.ZMod
+public import Mathlib.LinearAlgebra.Dimension.Finrank
 public import Mathlib.RingTheory.Ideal.Maps
 public import Mathlib.RingTheory.Jacobson.Ideal
 import Mathlib.FieldTheory.Finite.Basic
+import Mathlib.FieldTheory.Finite.GaloisField
 import TauCeti.RingTheory.Ideal.Extended
 
 /-!
@@ -29,6 +32,12 @@ identity modulo `𝔪` for every multiple `m` of `f`.
   elements, then `(p : S) ∈ 𝔪`.
 * `Ideal.pow_pow_sub_mem_of_card_quotient_eq_pow`: if moreover `f ∣ m`, then `t ^ p ^ m - t ∈ 𝔪`
   for every `t : S`.
+* `Ideal.eq_top_of_natCast_mem_of_natCard_modEq`: if `Nat.card (S ⧸ I) ≡ 1 (mod m)`, then `I`
+  contains no natural number `n ∣ m` unless `I = ⊤`.
+* `Ideal.finrank_zmod_quotient_dvd_iff_forall_mk_pow_eq` and
+  `Ideal.finrank_zmod_quotient_dvd_iff_forall_pow_sub_mem`: for a maximal ideal `P` whose residue
+  field is a finite `ZMod p`-algebra, `Module.finrank (ZMod p) (S ⧸ P) ∣ n` iff
+  `x ^ p ^ n ≡ x (mod P)` for every `x : S`.
 -/
 
 public section
@@ -82,6 +91,48 @@ theorem pow_pow_sub_mem_of_card_quotient_eq_pow {𝔪 : Ideal S} [𝔪.IsMaximal
   rw [Nat.card_eq_fintype_card] at hcard
   obtain ⟨c, rfl⟩ := hf
   rw [← Quotient.eq, map_pow, pow_mul, ← hcard, FiniteField.pow_card_pow]
+
+/-- **Frobenius-order criterion for residue-field degree.** For a maximal ideal `P` of `S` whose
+residue field `S ⧸ P` is a finite `ZMod p`-algebra, `Module.finrank (ZMod p) (S ⧸ P)` divides `n`
+iff `x ^ p ^ n = x` in `S ⧸ P` for every `x : S`. -/
+theorem finrank_zmod_quotient_dvd_iff_forall_mk_pow_eq {P : Ideal S} [P.IsMaximal] [Finite (S ⧸ P)]
+    {p : ℕ} [Fact p.Prime] [Algebra (ZMod p) (S ⧸ P)] (n : ℕ) :
+    Module.finrank (ZMod p) (S ⧸ P) ∣ n ↔
+      ∀ x : S, Ideal.Quotient.mk P x ^ p ^ n = Ideal.Quotient.mk P x := by
+  let _ : Field (S ⧸ P) := Ideal.Quotient.field P
+  have _ : CharP (S ⧸ P) p :=
+    charP_of_injective_algebraMap (algebraMap (ZMod p) (S ⧸ P)).injective p
+  calc
+    Module.finrank (ZMod p) (S ⧸ P) ∣ n
+      ↔ FiniteField.frobeniusAlgHom (ZMod p) (S ⧸ P) ^ n = 1 := by
+        rw [← FiniteField.orderOf_frobeniusAlgHom, orderOf_dvd_iff_pow_eq_one]
+    _ ↔ ∀ x : S, Ideal.Quotient.mk P x ^ p ^ n = Ideal.Quotient.mk P x := by
+        simp [AlgHom.ext_iff, Ideal.Quotient.mk_surjective.forall,
+          FiniteField.coe_frobeniusAlgHom]
+
+/-- Ideal-membership form of `Ideal.finrank_zmod_quotient_dvd_iff_forall_mk_pow_eq`. -/
+theorem finrank_zmod_quotient_dvd_iff_forall_pow_sub_mem {P : Ideal S} [P.IsMaximal]
+    [Finite (S ⧸ P)] {p : ℕ} [Fact p.Prime] [Algebra (ZMod p) (S ⧸ P)] (n : ℕ) :
+    Module.finrank (ZMod p) (S ⧸ P) ∣ n ↔ ∀ x : S, x ^ p ^ n - x ∈ P := by
+  simpa only [← Ideal.Quotient.eq_zero_iff_mem, map_sub, map_pow, sub_eq_zero] using
+    finrank_zmod_quotient_dvd_iff_forall_mk_pow_eq (P := P) (p := p) n
+
+/-- If `Nat.card (S ⧸ I) ≡ 1 (mod m)` and `(n : S) ∈ I` for some `n ∣ m`, then
+`I = ⊤`. -/
+theorem eq_top_of_natCast_mem_of_natCard_modEq {I : Ideal S} {n m : ℕ} (hn : (n : S) ∈ I)
+    (hnm : n ∣ m) (h : Nat.card (S ⧸ I) ≡ 1 [MOD m]) : I = ⊤ := by
+  -- The additive order of `1` in `S ⧸ I` divides `n` and the cardinality of `S ⧸ I`, which is
+  -- `≡ 1` modulo `n`; so it divides `1`.
+  have hd : addOrderOf (1 : S ⧸ I) ∣ n :=
+    addOrderOf_dvd_of_nsmul_eq_zero <| by
+      rw [nsmul_one, ← map_natCast (Ideal.Quotient.mk I), Ideal.Quotient.eq_zero_iff_mem]
+      exact hn
+  have h1 : addOrderOf (1 : S ⧸ I) ∣ 1 :=
+    Nat.modEq_zero_iff_dvd.1 <| (h.of_dvd (hd.trans hnm)).symm.trans
+      (Nat.modEq_zero_iff_dvd.2 (addOrderOf_dvd_natCard _))
+  have h0 : (1 : S ⧸ I) = 0 := AddMonoid.addOrderOf_eq_one_iff.1 (Nat.dvd_one.1 h1)
+  rw [← map_one (Ideal.Quotient.mk I), Ideal.Quotient.eq_zero_iff_mem] at h0
+  exact (Ideal.eq_top_iff_one _).2 h0
 
 end Ideal
 

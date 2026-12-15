@@ -74,6 +74,13 @@ def CovolumeLE {n : Type*} [Fintype n] [DecidableEq n] (y : n → V) (c : ℝ) :
 theorem covolumeLE_iff {n : Type*} [Fintype n] [DecidableEq n] {y : n → V} {c : ℝ} :
     L.CovolumeLE y c ↔ (L.liftCoordMatrix y).CovolumeLE L.gram c := (Iff.rfl)
 
+/-- For a singleton family the Gram determinant is the squared norm of its only vector. -/
+theorem covolumeLE_iff_of_unique {n : Type*} [Unique n] [Fintype n] [DecidableEq n]
+    {y : n → V} {c : ℝ} :
+    L.CovolumeLE y c ↔ ∀ σ : ℂ ≃+* ℂ, L.normSqAt σ (y default) ≤ Real.exp c := by
+  rw [L.covolumeLE_iff, Matrix.covolumeLE_iff]
+  simp only [Matrix.det_unique, norm_diag_liftCoordMatrix]
+
 variable {L} {n p : Type*} [Fintype n] [DecidableEq n] [Fintype p] [DecidableEq p]
   {y : n → V} {z : p → V} {c d : ℝ}
 
@@ -84,6 +91,15 @@ theorem covolumeLE_sum_of_normSqAt_le {h : n → ℝ}
     L.CovolumeLE y (∑ i, h i) :=
   L.covolumeLE_iff.mpr <| Matrix.covolumeLE_sum_of_forall_norm_diag_le
     L.posDef_gram.posSemidef (by simpa only [norm_diag_liftCoordMatrix] using hy)
+
+/-- A uniform bound on the logarithmic squared norms gives a covolume bound with budget the
+cardinality of the family times the bound. This is the uniform-budget form of
+`covolumeLE_sum_of_normSqAt_le`, Hadamard's inequality with a constant budget. -/
+theorem covolumeLE_of_normSqAt_le {h : ℝ}
+    (hy : ∀ (σ : ℂ ≃+* ℂ) i, L.normSqAt σ (y i) ≤ Real.exp h) :
+    L.CovolumeLE y (Fintype.card n * h) := by
+  have hsum := covolumeLE_sum_of_normSqAt_le (h := fun _ ↦ h) hy
+  simpa [Finset.sum_const, Finset.card_univ, nsmul_eq_mul] using hsum
 
 /-- The union of two families has covolume budget at most the sum of their budgets.
 In particular, added vectors may be charged their individual logarithmic squared lengths. -/
@@ -98,5 +114,26 @@ theorem CovolumeLE.norm_map_det_gram_le (hy : L.CovolumeLE y c) (σ : ℂ ≃+* 
     ‖σ (Matrix.gram ℂ (L.lift 1 ∘ y)).det‖ ≤ Real.exp c := by
   rw [L.gram_lift_eq]
   exact (L.covolumeLE_iff.mp hy).norm_map_det_conjTranspose_mul_mul_le L.posDef_gram.posSemidef σ
+
+/-- A family whose distinguished coordinates are the rational columns `Y` has covolume at most
+`c` exactly when its rational Gram determinant is at most `exp c`. -/
+theorem covolumeLE_iff_det_le {Y : Matrix C n ℚ}
+    (hY : ∀ i j, L.coord (L.lift 1 (y j)) i = Y i j) :
+    L.CovolumeLE y c ↔ ((Yᵀ * L.gram * Y).det : ℝ) ≤ Real.exp c := by
+  have hA : L.liftCoordMatrix y = Y.map (algebraMap ℚ ℂ) := by
+    ext i j
+    simp [hY]
+  rw [covolumeLE_iff, hA, Matrix.covolumeLE_map_algebraMap_iff, abs_of_nonneg
+    (by exact_mod_cast Matrix.det_transpose_mul_mul_nonneg L.posDef_gram.posSemidef Y)]
+
+/-- A family with rational coordinates `Y` and nonzero Gram determinant has covolume at most `c`
+exactly when the logarithm of its Gram determinant is at most `c`. -/
+theorem covolumeLE_iff_log_det_le {Y : Matrix C n ℚ}
+    (hY : ∀ i j, L.coord (L.lift 1 (y j)) i = Y i j) (hdet : (Yᵀ * L.gram * Y).det ≠ 0) :
+    L.CovolumeLE y c ↔ Real.log (Yᵀ * L.gram * Y).det ≤ c := by
+  have hpos : (0 : ℝ) < (Yᵀ * L.gram * Y).det := by
+    exact_mod_cast (Matrix.det_transpose_mul_mul_nonneg L.posDef_gram.posSemidef Y).lt_of_ne'
+      hdet
+  rw [covolumeLE_iff_det_le hY, Real.log_le_iff_le_exp hpos]
 
 end TauCeti.TwistedLattice

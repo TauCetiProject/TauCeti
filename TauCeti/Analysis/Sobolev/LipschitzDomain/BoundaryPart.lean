@@ -57,7 +57,7 @@ about the space `W^{1,p}_Γ(Ω)` of Sobolev functions vanishing on `Γ`
   `u ∈ W^{1,p}_Γ(Ω)`. The argument is Peetre's compact-error estimate, in the form
   `TauCeti.W1p.exists_norm_value_le_mul_norm_gradient_of_isCompactOperator` shared with
   Poincaré–Wirtinger, with Rellich compactness of `W^{1,p}(Ω) → Lᵖ(Ω)`
-  (`TauCeti.W1p.isCompactOperator_valueL_of_isLipschitzDomainWith`) as the compact error. It
+  (`TauCeti.W1p.isCompactOperator_value_of_isLipschitzDomainWith`) as the compact error. It
   needs the gradient to have no kernel on the closed subspace `W^{1,p}_Γ(Ω)`: a function there
   with zero gradient is a constant `c` on the connected `Ω`, its trace is `c`, and the trace
   vanishes on `Γ`, a set of positive surface measure, so `c = 0`.
@@ -217,7 +217,7 @@ private theorem W1p.eq_zero_of_gradient_eq_zero_of_mem_w1pVanishingOnSubmodule
     (f := fun _ => c) continuousOn_const hc)).and
       (W1p.frontierTrace_ae_eq_zero_of_mem_w1pVanishingOnSubmodule hp hΩ hb hu)).exists
   obtain rfl : c = 0 := by simpa using hxc.symm.trans hx0
-  exact W1p.ext_value (by rw [W1p.value_zero]; exact Lp.eq_zero_iff_ae_eq_zero.2 hc)
+  exact W1p.ext_value (by rw [map_zero]; exact Lp.eq_zero_iff_ae_eq_zero.2 hc)
 
 /-- **The Poincaré–Friedrichs inequality.** Let `Ω` be a bounded connected Lipschitz domain, let
 `1 ≤ p < ∞`, and let `Γ` be a set meeting the frontier in a set of positive surface measure. Then
@@ -232,16 +232,16 @@ theorem W1p.exists_norm_value_le_mul_norm_gradient_of_mem_w1pVanishingOnSubmodul
     ∃ C : ℝ, 0 ≤ C ∧ ∀ u ∈ w1pVanishingOnSubmodule volume Ω p Γ,
       ‖W1p.value u‖ ≤ C * ‖W1p.gradient u‖ := by
   -- The gradient has trivial kernel on the closed subspace `W^{1,p}_Γ(Ω)`.
-  have hdisj : Disjoint (W1p.gradientL (mu := volume) (Omega := Ω) (p := p)).ker
+  have hdisj : Disjoint (W1p.gradient (mu := volume) (Omega := Ω) (p := p)).ker
       (w1pVanishingOnSubmodule volume Ω p Γ).toSubmodule := by
     rw [Submodule.disjoint_def]
     intro u hgrad hu
-    rw [LinearMap.mem_ker, ContinuousLinearMap.coe_coe, W1p.gradientL_apply] at hgrad
+    rw [LinearMap.mem_ker, ContinuousLinearMap.coe_coe] at hgrad
     exact W1p.eq_zero_of_gradient_eq_zero_of_mem_w1pVanishingOnSubmodule hp hΩ hb hconn hΓ hu
       hgrad
   -- Rellich compactness of the value map makes the gradient bounded below there.
   exact W1p.exists_norm_value_le_mul_norm_gradient_of_isCompactOperator
-    (W1p.isCompactOperator_valueL_of_isLipschitzDomainWith hΩ hb)
+    (W1p.isCompactOperator_value_of_isLipschitzDomainWith hΩ hb)
     (w1pVanishingOnSubmodule volume Ω p Γ).isClosed hdisj
 
 /-- **The Poincaré–Friedrichs inequality on an isometric copy of a Lipschitz domain.** Let an

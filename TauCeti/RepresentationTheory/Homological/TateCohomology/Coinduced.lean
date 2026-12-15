@@ -82,7 +82,7 @@ theorem isZero_coindBot_zero : IsZero (tateCohomology (coindBot k G X) 0) := by
         LinearMap.mem_range]
       -- An invariant function is constant, with value `c := y 1`.
       have hconst : ∀ h : G, (y.val).val h = (y.val).val 1 := fun h ↦ by
-        have h1 := Representation.coind_apply_coe_apply _ _ y.val h 1
+        have h1 := Representation.coe_coind_apply _ _ h 1 y.val
         rw [y.property h, one_mul] at h1
         exact h1.symm
       -- The function supported at `1` with value `c` has norm the constant function `c`.
@@ -91,7 +91,7 @@ theorem isZero_coindBot_zero : IsZero (tateCohomology (coindBot k G X) 0) := by
       have hval : ∀ g : G, (((coindBot k G X).ρ g)
           ((coindBotEquivPi k G X).symm fun h ↦ if h = 1 then (y.val).val 1 else 0)).val h =
             if h * g = 1 then (y.val).val 1 else 0 := fun g ↦ by
-        rw [Representation.coind_apply_coe_apply, coindBotEquivPi_symm_apply_coe]
+        rw [Representation.coe_coind_apply, coindBotEquivPi_symm_apply_coe]
       rw [hconst h]
       simp only [Representation.norm, LinearMap.sum_apply, Submodule.coe_sum, Finset.sum_apply,
         hval]
@@ -119,11 +119,11 @@ theorem isZero_coindBot_negOne : IsZero (tateCohomology (coindBot k G X) (-1)) :
         rw [hδ, coindBotEquivPi_symm_apply_coe]
       have hδ_apply : ∀ (g h : G) (x : X), (((coindBot k G X).ρ g) (δ x)).val h =
           if h * g = 1 then x else 0 := fun g h x ↦ by
-        rw [Representation.coind_apply_coe_apply, hδval]
+        rw [Representation.coe_coind_apply, hδval]
       -- The norm of `y` vanishes, so the values of `y` sum to zero.
       have hsum : ∑ g : G, (y.val).val g = 0 := by
         have hval : ∀ c : G, (((coindBot k G X).ρ c) y.val).val 1 = (y.val).val c := fun c ↦ by
-          rw [Representation.coind_apply_coe_apply, one_mul]
+          rw [Representation.coe_coind_apply, one_mul]
         have h0 := congrArg (fun f : coindBot k G X ↦ f.val 1) y.property
         simp only [Representation.norm, LinearMap.sum_apply, Submodule.coe_sum, Finset.sum_apply,
           hval, ZeroMemClass.coe_zero, Pi.zero_apply] at h0
@@ -190,7 +190,7 @@ theorem map_eq_zero_of_hom_apply_eq_sum {A B : Rep k G} (f : A ⟶ B) (φ : A.V 
       refine Fintype.sum_equiv (Equiv.mulRight g) _ _ fun h ↦ ?_
       simp only [Equiv.coe_mulRight, ← _root_.mul_apply_eq_comp, ← map_mul, mul_inv_rev,
         mul_inv_cancel_left]
-      rw [Representation.coind_apply_coe_apply]
+      rw [Representation.coe_coind_apply]
   have hfac : f = coindBotUnit A ≫ ψ := by
     ext x
     simp only [Representation.IntertwiningMap.coe_toLinearMap, Rep.comp_apply, hf, ψ, ψ₀,
@@ -247,7 +247,7 @@ theorem isZero_tensor_coindBot (M : Rep k G) (n : ℤ) :
   -- The `g`-th summand is the function supported at `g⁻¹` with value `f g⁻¹`.
   have hval : ∀ g : G, (((coindBot k G X).ρ g) (φ (((coindBot k G X).ρ g⁻¹) f))).val h =
       if h * g = 1 then f.val g⁻¹ else 0 := fun g ↦ by
-    rw [Representation.coind_apply_coe_apply, hφ_coe, Representation.coind_apply_coe_apply, one_mul,
+    rw [Representation.coe_coind_apply, hφ_coe, Representation.coe_coind_apply, one_mul,
       Pi.single_apply]
   simp only [Submodule.coe_sum, Finset.sum_apply, hval]
   rw [Finset.sum_eq_single h⁻¹ (fun g _ hg ↦ ite_eq_right fun H ↦ hg (eq_inv_of_mul_eq_one_right H))

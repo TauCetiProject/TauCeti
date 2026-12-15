@@ -39,6 +39,8 @@ positive measures.
   sums and differences.
 * `MeasureTheory.VectorMeasure.regular_variation_withDensity`: finite regular variation passes to
   vector measures with density.
+* `MeasureTheory.Measure.regular_variation_toSignedMeasure`: a finite regular measure, viewed as a
+  signed measure, has regular variation.
 
 ## References
 
@@ -111,5 +113,11 @@ instance regular_variation_withDensity [TopologicalSpace X] [BorelSpace X] [R1Sp
   (variation_withDensity_absolutelyContinuous μ g B).regular
 
 end WithDensity
+
+/-- A finite regular measure, viewed as a signed measure, has regular variation. -/
+instance _root_.MeasureTheory.Measure.regular_variation_toSignedMeasure [TopologicalSpace X]
+    {μ : Measure X} [IsFiniteMeasure μ] [μ.Regular] : μ.toSignedMeasure.variation.Regular := by
+  rw [Measure.variation_toSignedMeasure]
+  infer_instance
 
 end MeasureTheory.VectorMeasure

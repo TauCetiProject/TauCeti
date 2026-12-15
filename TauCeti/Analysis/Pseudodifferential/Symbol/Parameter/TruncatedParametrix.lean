@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Pseudodifferential.Composition.Expansion
+public import TauCeti.Analysis.Pseudodifferential.Composition.SharpTerm
 public import TauCeti.Analysis.Pseudodifferential.Symbol.Parameter.Evaluation
 public import TauCeti.Analysis.Pseudodifferential.Symbol.Parameter.Parametrix
 import TauCeti.Algebra.BigOperators.NatAntidiagonal

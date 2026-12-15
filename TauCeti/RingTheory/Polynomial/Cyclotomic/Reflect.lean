@@ -25,11 +25,16 @@ and `b` for `n ≠ 1`.
   `n ≠ 1`.
 * `Polynomial.coeff_cyclotomic_totient_sub`: for `n ≠ 1` and `k ≤ φ(n)`, the coefficients of
   `cyclotomic n R` of index `φ(n) - k` and `k` agree.
+* `Polynomial.reverse_cyclotomic`: `(cyclotomic n R).reverse = cyclotomic n R` for `n ≠ 1`.
+* `Polynomial.reverse_prod_cyclotomic`: a finite product of `cyclotomic (m i) R` with
+  `m i ≠ 1` is reciprocal.
 -/
 
 public section
 
 namespace Polynomial
+
+section
 
 variable {R : Type*} [CommRing R]
 
@@ -86,5 +91,23 @@ theorem coeff_cyclotomic_totient_sub {n k : ℕ} (hn : n ≠ 1) (hk : k ≤ n.to
     (cyclotomic n R).coeff (n.totient - k) = (cyclotomic n R).coeff k := by
   conv_rhs => rw [← reflect_cyclotomic hn]
   rw [coeff_reflect, revAt_le hk]
+
+end
+
+/-- **Cyclotomic polynomials are reciprocal.** For `n ≠ 1`, reversing `Φ_n` returns `Φ_n`. -/
+@[simp]
+theorem reverse_cyclotomic {R : Type*} [Ring R] {n : ℕ} (hn : n ≠ 1) :
+    (cyclotomic n R).reverse = cyclotomic n R := by
+  nontriviality R
+  rw [reverse, natDegree_cyclotomic, ← map_cyclotomic_int n R, reflect_map,
+    reflect_cyclotomic hn]
+
+/-- A finite product of cyclotomic polynomials of orders different from `1` is reciprocal. -/
+theorem reverse_prod_cyclotomic {R ι : Type*} [CommRing R] (s : Finset ι) (m : ι → ℕ)
+    (hm : ∀ i ∈ s, m i ≠ 1) :
+    (∏ i ∈ s, cyclotomic (m i) R).reverse = ∏ i ∈ s, cyclotomic (m i) R := by
+  simp_rw [Finset.prod_eq_multiset_prod]
+  rw [reverse_multiset_prod_of_monic (by simp [cyclotomic.monic]), Multiset.map_map]
+  exact congrArg Multiset.prod (Multiset.map_congr rfl fun i hi ↦ reverse_cyclotomic (hm i hi))
 
 end Polynomial

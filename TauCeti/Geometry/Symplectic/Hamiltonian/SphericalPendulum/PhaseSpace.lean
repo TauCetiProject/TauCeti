@@ -11,6 +11,7 @@ public import TauCeti.Geometry.Manifold.PullbackGroupoid
 public import Mathlib.Analysis.InnerProductSpace.Calculus
 import TauCeti.Geometry.Manifold.Diffeomorph.Basic
 import TauCeti.Geometry.Manifold.Immersion.Basic
+import TauCeti.Geometry.Manifold.LocalDiffeomorph.Composition
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 
 /-!
@@ -211,7 +212,7 @@ theorem range_mfderiv_coe_sphericalPendulumPhaseSpace (x : sphericalPendulumPhas
         (mfderiv 𝓘(ℝ, Fin 4 → ℝ) 𝓘(ℝ, EuclideanSpace ℝ (Fin 3) × EuclideanSpace ℝ (Fin 3))
           (Subtype.val : {x // sphericalPendulumConstraint x = (1, 0)} → _) (e x)).range := by
     rw [coe_eq_coe_comp_pullbackDiffeomorph]
-    exact e.range_mfderiv_comp_diffeomorph (by simp) Subtype.val x
+    exact (e.isLocalDiffeomorph x).range_mfderiv_comp (by simp)
   have hex : ((e x : {x // sphericalPendulumConstraint x = (1, 0)}) :
       EuclideanSpace ℝ (Fin 3) × EuclideanSpace ℝ (Fin 3)) = x := by
     simp [e]

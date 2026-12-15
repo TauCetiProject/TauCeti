@@ -136,10 +136,6 @@ theorem cast_id_comp {n' : ℕ} (h : n = n') (f : TLDiagram n' m) :
   subst h
   simp
 
-private theorem val_mk_eq_mk_iff {K : ℕ} (x : PlanarMatching K) {q r : ℕ} (hq : q < K)
-    (hr : r < K) : x.val.val ⟨q, hq⟩ = ⟨r, hr⟩ ↔ PlanarMatching.pv x q = r := by
-  rw [PlanarMatching.pv_of_lt x hq, Fin.ext_iff]
-
 /-- **Vertical reflection is contravariant on composition**: turning a stacked composite `f ≫ g`
 upside down places `f` turned upside down on top of `g` turned upside down. -/
 @[simp]

@@ -17,9 +17,9 @@ public import TauCeti.GroupTheory.CoprimeAction.FixedPoints
 The comparison of the conjugacy classes of `C = C_Γ(S)` with the `S`-invariant conjugacy classes of
 `Γ` (`TauCeti.natCard_conjClasses_fixedPoints_subgroup_eq_natCard_invariant_conjClasses_of_coprime`)
 and the fixed point in an invariant coset
-(`TauCeti.exists_mem_fixedPoints_subgroup_inv_mul_mem_of_coprime`) need `S` or `Γ` solvable, not
-both. Here `S = A₅`, which is not solvable, permutes the coordinates of `Γ = 𝔽₇⁵`, written
-multiplicatively, of order `7⁵` coprime to `|A₅| = 60`.
+(`TauCeti.exists_mem_fixedPoints_subgroup_inv_mul_mem_of_coprime`) need `S` or `Γ` (for the coset,
+`S` or the subgroup) solvable, not both. Here `S = A₅`, which is not solvable, permutes the
+coordinates of `Γ = 𝔽₇⁵`, written multiplicatively, of order `7⁵` coprime to `|A₅| = 60`.
 
 * `C` is the line of constant vectors, of `7` elements, since `A₅` is transitive on five points;
   the classes of the abelian `Γ` are its elements, and `Γ` has `7` invariant classes.
@@ -136,12 +136,12 @@ example : Nat.card {K : ConjClasses (Vec 7) //
     coprime_card (Or.inr (Group.isSolvable_of_comm mul_comm)), ← Nat.card_congr ConjClasses.mkEquiv,
     Nat.card_congr fixedPointsEquiv, Nat.card_congr Multiplicative.toAdd, Nat.card_zmod]
 
-/-- **Each invariant coset of `H = {∑ v_i = 0}` meets `C`**, by the coprime theorem (`Γ = 𝔽₇⁵` is
-abelian, hence solvable). -/
+/-- **Each invariant coset of `H = {∑ v_i = 0}` meets `C`**, by the coprime theorem (`H ≤ 𝔽₇⁵` is
+abelian, hence solvable, and its order divides `7⁵`). -/
 example (g : Vec 7) : ∃ c ∈ FixedPoints.subgroup A₅ (Vec 7), g⁻¹ * c ∈ sumZero 7 :=
-  exists_mem_fixedPoints_subgroup_inv_mul_mem_of_coprime coprime_card
-    (Or.inr (Group.isSolvable_of_comm mul_comm)) (fun σ _ hv ↦ smul_mem_sumZero σ hv)
-    fun σ ↦ inv_mul_smul_mem_sumZero σ g
+  exists_mem_fixedPoints_subgroup_inv_mul_mem_of_coprime
+    (coprime_card.coprime_dvd_right (sumZero 7).card_subgroup_dvd_card)
+    (Or.inr (Group.isSolvable_of_comm mul_comm)) fun σ ↦ inv_mul_smul_mem_sumZero σ g
 
 /-- **The constant vector in the coset `{∑ v_i = c}` has entries `3 c = c / 5`.** -/
 example (g : Vec 7) :

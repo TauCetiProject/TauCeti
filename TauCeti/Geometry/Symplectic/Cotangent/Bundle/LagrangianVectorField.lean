@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.Cotangent.Bundle.Hyperregular
-public import TauCeti.Geometry.Manifold.MFDeriv.Curve
+public import TauCeti.Geometry.Manifold.MFDeriv.Curve.Lift
 import TauCeti.Geometry.Manifold.MFDeriv.Chart.Basic
 import TauCeti.Geometry.Manifold.VectorBundle.Submersion
 import TauCeti.Geometry.Symplectic.Hamiltonian.EulerLagrange.Covariance
@@ -16,7 +16,7 @@ import TauCeti.Geometry.Manifold.VectorBundle.Tangent.Basic
 import TauCeti.Geometry.Manifold.VectorField.Regularity
 
 /-!
-# The Lagrangian vector field is second order and solves the Euler–Lagrange equations
+# The Lagrangian vector field is second order and its motions solve the Euler–Lagrange equations
 
 Let `L : TM → ℝ` be a smooth Lagrangian on a manifold `M`, with Legendre map `FL : TM → T*M`,
 energy `E_L(v) = FL(v)(v) - L(v)` and Cartan two-form `ω_L = FL^*ω`
@@ -71,7 +71,24 @@ horizontal directions then gives the equation
 (`TauCeti.eulerLagrange_of_hasDerivAt_of_symplecticForm`). In any other chart it follows from the
 invariance of the Euler–Lagrange equations under the change of base coordinates
 (`TauCeti.eulerLagrange_of_comp`), whose tangent map is the change of tangent-bundle charts
-(`TauCeti.Manifold.extChartAt_tangent_eq_fderiv`).
+(`TauCeti.Manifold.extChartAt_tangent_eq_fderiv`): along a curve in `TM`, the equations hold in one
+tangent-bundle chart exactly when they hold in any other one around the same point
+(`TauCeti.eulerLagrange_extChartAt_iff`).
+
+Conversely, solutions of the Euler–Lagrange equations follow the Lagrangian vector field. If a
+curve `γ` in `TM` with velocity `X` at `t` solves the Euler–Lagrange equations at `t` in some
+tangent-bundle chart, then `ι_X ω_L = dE_L` at `γ t`
+(`TauCeti.eval₂_cartanTwoForm_eq_mvfderiv_lagrangianEnergy_of_eulerLagrange_extChartAt`); no
+regularity of `L` is needed for this. The equations transfer to the chart at `γ t`, where pairing
+`X` with a tangent vector `W` gives `ω_L(X, W) = dE_L(W)` by the same computation as before, run
+backwards (`TauCeti.symplecticForm_fderiv_linearLegendreMap_apply_eq_of_eulerLagrange`). For a
+regular Lagrangian `ω_L` is nondegenerate, so `X` is the value of the Lagrangian vector field at
+`γ t` (`TauCeti.IsRegularLagrangian.hasMFDerivAt_of_eulerLagrange_extChartAt`). Hence the integral
+curves of `X_E` are exactly the differentiable curves in `TM` solving the Euler–Lagrange equations
+in every chart (`TauCeti.IsRegularLagrangian.isMIntegralCurve_iff_eulerLagrange_extChartAt`), and
+the velocity lift of a `C²` curve `c` in `M` is an integral curve of `X_E` exactly when `c` solves
+the Euler–Lagrange equations in every chart
+(`TauCeti.IsRegularLagrangian.isMIntegralCurve_curveVelocityLift_iff_eulerLagrange`).
 
 For a hyperregular Lagrangian the Legendre diffeomorphism conjugates `X_E` with the Hamiltonian
 vector field `X_H` of `H = E_L ∘ FL⁻¹` on `T*M`
@@ -81,7 +98,11 @@ curve, `δ(t) = FL(c'(t))` for `c = π ∘ δ`
 (`TauCeti.IsHyperregularLagrangian.eq_legendreMap_curveVelocityLift_of_isMIntegralCurve`, and
 within parameter sets
 `TauCeti.IsHyperregularLagrangian.eq_legendreMap_curveVelocityLiftWithin_of_isMIntegralCurveOn`):
-this is Hamilton's first equation `dq/dt = ∂H/∂p`, in intrinsic form.
+this is Hamilton's first equation `dq/dt = ∂H/∂p`, in intrinsic form. A `C²` curve `c` in `M`
+solves the Euler–Lagrange equations in every chart exactly when its Legendre lift
+`t ↦ FL(c t, c' t)` is an integral curve of `X_H`
+(`isMIntegralCurve_legendreMap_comp_curveVelocityLift_iff_eulerLagrange`, in the namespace
+`TauCeti.IsHyperregularLagrangian`).
 
 ## Main results
 
@@ -93,17 +114,33 @@ this is Hamilton's first equation `dq/dt = ∂H/∂p`, in intrinsic form.
   velocity lifts of their base curves.
 * `TauCeti.IsRegularLagrangian.eq_curveVelocityLiftWithin_of_isMIntegralCurveOn`: the same within
   parameter sets with unique derivatives.
+* `TauCeti.eulerLagrange_extChartAt_iff`: along a curve in `TM`, the Euler–Lagrange equations hold
+  in one tangent-bundle chart exactly when they hold in another one around the same point.
 * `TauCeti.eulerLagrange_extChartAt_of_hasMFDerivAt`: a curve whose velocity at `t` solves
   `ι_X ω_L = dE_L` where the fibre Hessian is injective solves the Euler–Lagrange equations at `t`
   in every tangent-bundle chart whose source contains `γ t`.
 * `TauCeti.IsRegularLagrangian.eulerLagrange_extChartAt_of_isMIntegralCurveAt`: local integral
   curves of the Lagrangian vector field solve the Euler–Lagrange equations in every tangent-bundle
   chart.
+* `TauCeti.eval₂_cartanTwoForm_eq_mvfderiv_lagrangianEnergy_of_eulerLagrange_extChartAt`: the
+  velocity `X` at `t` of a curve solving the Euler–Lagrange equations at `t` in some tangent-bundle
+  chart satisfies `ι_X ω_L = dE_L` at `γ t`.
+* `TauCeti.IsRegularLagrangian.hasMFDerivAt_of_eulerLagrange_extChartAt`: for a regular
+  Lagrangian, that velocity is the value of the Lagrangian vector field.
+* `TauCeti.IsRegularLagrangian.isMIntegralCurve_iff_eulerLagrange_extChartAt`: the integral curves
+  of the Lagrangian vector field are the differentiable curves in `TM` solving the Euler–Lagrange
+  equations in every chart.
+* `TauCeti.IsRegularLagrangian.isMIntegralCurve_curveVelocityLift_iff_eulerLagrange`: the velocity
+  lift of a `C²` curve is an integral curve exactly when the curve solves the Euler–Lagrange
+  equations in every chart.
 * `TauCeti.IsHyperregularLagrangian.eq_legendreMap_curveVelocityLift_of_isMIntegralCurve`: along
   a Hamiltonian trajectory of a hyperregular Lagrangian, the momentum is the Legendre transform of
   the base velocity.
 * `TauCeti.IsHyperregularLagrangian.eq_legendreMap_curveVelocityLiftWithin_of_isMIntegralCurveOn`:
   the same within parameter sets with unique derivatives.
+* `isMIntegralCurve_legendreMap_comp_curveVelocityLift_iff_eulerLagrange`, in the namespace
+  `TauCeti.IsHyperregularLagrangian`: a `C²` curve solves the Euler–Lagrange equations in every
+  chart exactly when its Legendre lift is an integral curve of `X_H`.
 
 ## References
 
@@ -111,6 +148,9 @@ this is Hamilton's first equation `dq/dt = ∂H/∂p`, in intrinsic form.
   Section 3.5 (the Lagrangian vector field of a regular Lagrangian is second order).
 * J. E. Marsden, T. S. Ratiu, *Introduction to Mechanics and Symmetry*, 2nd ed., Texts in Applied
   Mathematics 17, Springer, 1999, Chapter 7.
+* A. Cannas da Silva, *Lectures on Symplectic Geometry*, Lecture Notes in Mathematics 1764,
+  Springer, 2001, Theorem 20.10 (a curve solves the Euler–Lagrange equations exactly when its
+  Legendre lift solves Hamilton's equations).
 -/
 
 public section
@@ -284,6 +324,92 @@ variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSp
 
 variable [I.Boundaryless]
 
+/-- The Euler–Lagrange equations at `t` pass from the tangent-bundle chart at `w₀` to the one at
+`w₁`, for a curve continuous at `t` whose value lies in both chart sources. -/
+private theorem eulerLagrange_extChartAt_of_eulerLagrange_extChartAt
+    (hL : ContMDiff I.tangent 𝓘(ℝ, ℝ) ∞ L) {γ : ℝ → TangentBundle I M} {t : ℝ}
+    (hγ : ContinuousAt γ t) {w₀ w₁ : TangentBundle I M}
+    (h₀ : γ t ∈ (extChartAt I.tangent w₀).source) (h₁ : γ t ∈ (extChartAt I.tangent w₁).source)
+    (hq : HasDerivAt (fun s ↦ (extChartAt I.tangent w₀ (γ s)).1)
+      (extChartAt I.tangent w₀ (γ t)).2 t)
+    (hEL : HasDerivAt (fun s ↦ fderiv ℝ (fun u ↦ L ((extChartAt I.tangent w₀).symm
+        ((extChartAt I.tangent w₀ (γ s)).1, u))) (extChartAt I.tangent w₀ (γ s)).2)
+      (fderiv ℝ (fun y ↦ L ((extChartAt I.tangent w₀).symm
+        (y, (extChartAt I.tangent w₀ (γ t)).2))) (extChartAt I.tangent w₀ (γ t)).1) t) :
+    HasDerivAt (fun s ↦ (extChartAt I.tangent w₁ (γ s)).1) (extChartAt I.tangent w₁ (γ t)).2 t ∧
+      HasDerivAt (fun s ↦ fderiv ℝ (fun u ↦ L ((extChartAt I.tangent w₁).symm
+          ((extChartAt I.tangent w₁ (γ s)).1, u))) (extChartAt I.tangent w₁ (γ s)).2)
+        (fderiv ℝ (fun y ↦ L ((extChartAt I.tangent w₁).symm
+          (y, (extChartAt I.tangent w₁ (γ t)).2))) (extChartAt I.tangent w₁ (γ t)).1) t := by
+  -- Near `t` the coordinates in the chart `Ψ` at `w₀` and in the chart `Φ` at `w₁` are related by
+  -- the tangent map of the change of base charts, which carries the equations from `Ψ` to `Φ`.
+  set Ψ := extChartAt I.tangent w₀
+  set Φ := extChartAt I.tangent w₁
+  -- The changes of base charts between the two tangent charts, in both directions.
+  set φ := extChartAt I w₁.proj ∘ (extChartAt I w₀.proj).symm
+  set ψ := extChartAt I w₀.proj ∘ (extChartAt I w₁.proj).symm
+  have hev : ∀ᶠ s in 𝓝 t, γ s ∈ Ψ.source ∧ γ s ∈ Φ.source :=
+    hγ.eventually
+      (Filter.inter_mem (extChartAt_source_mem_nhds' h₀) (extChartAt_source_mem_nhds' h₁))
+  have hΦ : ∀ᶠ s in 𝓝 t, Φ (γ s) = (φ (Ψ (γ s)).1, fderiv ℝ φ (Ψ (γ s)).1 (Ψ (γ s)).2) :=
+    hev.mono fun s hs ↦ Manifold.extChartAt_tangent_eq_fderiv hs.1 hs.2
+  have hΨ : ∀ᶠ s in 𝓝 t, Ψ (γ s) = (ψ (Φ (γ s)).1, fderiv ℝ ψ (Φ (γ s)).1 (Φ (γ s)).2) :=
+    hev.mono fun s hs ↦ Manifold.extChartAt_tangent_eq_fderiv hs.2 hs.1
+  have hbase₀ : (γ t).proj ∈ (chartAt H w₀.proj).source :=
+    extChartAt_source I w₀.proj ▸ ((Bundle.mem_extChartAt_source_iff w₀ (γ t)).1 h₀).2
+  have hbase₁ : (γ t).proj ∈ (chartAt H w₁.proj).source :=
+    extChartAt_source I w₁.proj ▸ ((Bundle.mem_extChartAt_source_iff w₁ (γ t)).1 h₁).2
+  -- Both changes of base charts are smooth at the relevant points.
+  have hψ : ContDiffAt ℝ ∞ ψ (Φ (γ t)).1 := contDiffAt_ext_coord_change_extChartAt hbase₀ hbase₁
+  have hφ : ContDiffAt ℝ ∞ φ (Ψ (γ t)).1 := contDiffAt_ext_coord_change_extChartAt hbase₁ hbase₀
+  -- The base coordinate in the chart at `w₁` has velocity the fibre coordinate there.
+  have hq₁ : HasDerivAt (fun s ↦ (Φ (γ s)).1) (Φ (γ t)).2 t := by
+    have h := (hφ.differentiableAt (by simp)).hasFDerivAt.comp_hasDerivAt_of_eq t hq rfl
+    rw [hΦ.self_of_nhds]
+    exact h.congr_of_eventuallyEq (hΦ.mono fun s hs ↦ congrArg Prod.fst hs)
+  refine ⟨hq₁, ?_⟩
+  -- The local Lagrangians of the two charts are related by the tangent map of `ψ`.
+  refine eulerLagrange_of_comp (L := fun _ ↦ L ∘ Φ.symm) (L' := fun _ ↦ L ∘ Ψ.symm) hq₁
+    (hψ.of_le (by norm_num)) ?_ ?_ ?_
+  · filter_upwards [hev] with s hs
+    exact (Manifold.extChartAt_tangent_symm_eventuallyEq hs.2 hs.1).fun_comp L
+  · filter_upwards [hev, hΨ] with s hs hs'
+    rw [← hs']
+    refine (ContMDiffAt.contDiffAt_comp_extChartAt_symm_of_mem_target (n := ∞) ?_
+      (Ψ.map_source hs.1)).differentiableAt (by simp)
+    rw [Ψ.left_inv hs.1]
+    exact hL (γ s)
+  · have hEq : (fun s ↦ fderiv ℝ (fun u ↦ (L ∘ Ψ.symm) (ψ (Φ (γ s)).1, u))
+        (fderiv ℝ ψ (Φ (γ s)).1 (Φ (γ s)).2)) =ᶠ[𝓝 t]
+        fun s ↦ fderiv ℝ (fun u ↦ L (Ψ.symm ((Ψ (γ s)).1, u))) (Ψ (γ s)).2 :=
+      hΨ.mono fun s hs ↦ by simp only [hs, Function.comp_apply]
+    have ht' := hΨ.self_of_nhds
+    rw [Prod.ext_iff] at ht'
+    simp only [ht'.1, ht'.2] at hEL
+    exact hEL.congr_of_eventuallyEq hEq
+
+/-- **The Euler–Lagrange equations do not depend on the tangent-bundle chart.** Let `L` be a
+smooth Lagrangian on a boundaryless manifold and `γ` a curve in `TM`, continuous at `t`, whose value
+`γ t` lies in the sources of the tangent-bundle charts at `w₀` and at `w₁`. In the coordinates
+`(q s, v s)` of either chart, with local Lagrangian `ℓ = L ∘ (chart)⁻¹`, consider the equations
+`q'(t) = v(t)` and `d/dt ∂_v ℓ(q, v) = ∂_q ℓ(q, v)` at `t`. They hold in the chart at `w₀` exactly
+when they hold in the chart at `w₁`. -/
+theorem eulerLagrange_extChartAt_iff (hL : ContMDiff I.tangent 𝓘(ℝ, ℝ) ∞ L)
+    {γ : ℝ → TangentBundle I M} {t : ℝ} (hγ : ContinuousAt γ t) {w₀ w₁ : TangentBundle I M}
+    (h₀ : γ t ∈ (extChartAt I.tangent w₀).source) (h₁ : γ t ∈ (extChartAt I.tangent w₁).source) :
+    HasDerivAt (fun s ↦ (extChartAt I.tangent w₀ (γ s)).1) (extChartAt I.tangent w₀ (γ t)).2 t ∧
+        HasDerivAt (fun s ↦ fderiv ℝ (fun u ↦ L ((extChartAt I.tangent w₀).symm
+            ((extChartAt I.tangent w₀ (γ s)).1, u))) (extChartAt I.tangent w₀ (γ s)).2)
+          (fderiv ℝ (fun y ↦ L ((extChartAt I.tangent w₀).symm
+            (y, (extChartAt I.tangent w₀ (γ t)).2))) (extChartAt I.tangent w₀ (γ t)).1) t ↔
+      HasDerivAt (fun s ↦ (extChartAt I.tangent w₁ (γ s)).1) (extChartAt I.tangent w₁ (γ t)).2 t ∧
+        HasDerivAt (fun s ↦ fderiv ℝ (fun u ↦ L ((extChartAt I.tangent w₁).symm
+            ((extChartAt I.tangent w₁ (γ s)).1, u))) (extChartAt I.tangent w₁ (γ s)).2)
+          (fderiv ℝ (fun y ↦ L ((extChartAt I.tangent w₁).symm
+            (y, (extChartAt I.tangent w₁ (γ t)).2))) (extChartAt I.tangent w₁ (γ t)).1) t :=
+  ⟨fun h ↦ eulerLagrange_extChartAt_of_eulerLagrange_extChartAt hL hγ h₀ h₁ h.1 h.2,
+    fun h ↦ eulerLagrange_extChartAt_of_eulerLagrange_extChartAt hL hγ h₁ h₀ h.1 h.2⟩
+
 /-- The Euler–Lagrange equations in the tangent-bundle chart at `γ t`, for a curve whose velocity
 `X` at `t` solves `ι_X ω_L = dE_L` at a tangent vector where the fibre Hessian is injective. -/
 private theorem eulerLagrange_extChartAt_self_of_hasMFDerivAt
@@ -332,58 +458,9 @@ theorem eulerLagrange_extChartAt_of_hasMFDerivAt (hL : ContMDiff I.tangent 𝓘(
           ((extChartAt I.tangent w₀ (γ s)).1, u))) (extChartAt I.tangent w₀ (γ s)).2)
         (fderiv ℝ (fun y ↦ L ((extChartAt I.tangent w₀).symm
           (y, (extChartAt I.tangent w₀ (γ t)).2))) (extChartAt I.tangent w₀ (γ t)).1) t := by
-  -- The equations hold in the chart `Φ` at `γ t`. Near `t` the coordinates in `Φ` and in the chart
-  -- `Ψ` at `w₀` are related by the tangent map of the change of base charts, which carries the
-  -- equations from `Φ` to `Ψ`.
+  -- The equations hold in the chart at `γ t`, hence in every chart around `γ t`.
   obtain ⟨hq, hEL⟩ := eulerLagrange_extChartAt_self_of_hasMFDerivAt hL hv hX hγ
-  set Ψ := extChartAt I.tangent w₀
-  set Φ := extChartAt I.tangent (γ t)
-  -- The changes of base charts between the two tangent charts, in both directions.
-  set φ := extChartAt I (γ t).proj ∘ (extChartAt I w₀.proj).symm
-  set ψ := extChartAt I w₀.proj ∘ (extChartAt I (γ t).proj).symm
-  have htΦ : γ t ∈ Φ.source := mem_extChartAt_source _
-  have hev : ∀ᶠ s in 𝓝 t, γ s ∈ Ψ.source ∧ γ s ∈ Φ.source :=
-    hγ.continuousAt.eventually
-      (Filter.inter_mem (extChartAt_source_mem_nhds' ht) (extChartAt_source_mem_nhds' htΦ))
-  have hΦ : ∀ᶠ s in 𝓝 t, Φ (γ s) = (φ (Ψ (γ s)).1, fderiv ℝ φ (Ψ (γ s)).1 (Ψ (γ s)).2) :=
-    hev.mono fun s hs ↦ Manifold.extChartAt_tangent_eq_fderiv hs.1 hs.2
-  have hΨ : ∀ᶠ s in 𝓝 t, Ψ (γ s) = (ψ (Φ (γ s)).1, fderiv ℝ ψ (Φ (γ s)).1 (Φ (γ s)).2) :=
-    hev.mono fun s hs ↦ Manifold.extChartAt_tangent_eq_fderiv hs.2 hs.1
-  have hbase₀ : (γ t).proj ∈ (chartAt H w₀.proj).source :=
-    extChartAt_source I w₀.proj ▸ ((Bundle.mem_extChartAt_source_iff w₀ (γ t)).1 ht).2
-  -- Both changes of base charts are smooth at the relevant points.
-  have hψ : ContDiffAt ℝ ∞ ψ (Φ (γ t)).1 :=
-    contDiffAt_ext_coord_change_extChartAt hbase₀ (mem_chart_source H _)
-  have hφ : ContDiffAt ℝ ∞ φ (Ψ (γ t)).1 :=
-    contDiffAt_ext_coord_change_extChartAt (mem_chart_source H _) hbase₀
-  -- The base coordinate in the chart at `w₀` has velocity the fibre coordinate there.
-  have hq₀ : HasDerivAt (fun s ↦ (Ψ (γ s)).1) (Ψ (γ t)).2 t := by
-    have h := (hψ.differentiableAt (by simp)).hasFDerivAt.comp_hasDerivAt_of_eq t hq rfl
-    have hΨt := hΨ.self_of_nhds
-    rw [hΨt]
-    exact h.congr_of_eventuallyEq (hΨ.mono fun s hs ↦ congrArg Prod.fst hs)
-  refine ⟨hq₀, ?_⟩
-  -- The Euler–Lagrange equation in the chart at `γ t` transfers to the chart at `w₀` along the
-  -- change of coordinates `φ`, whose tangent map relates the two local Lagrangians.
-  refine eulerLagrange_of_comp (L := fun _ ↦ L ∘ Ψ.symm) (L' := fun _ ↦ L ∘ Φ.symm) hq₀
-    (hφ.of_le (by norm_num)) ?_ ?_ ?_
-  · filter_upwards [hev] with s hs
-    exact (Manifold.extChartAt_tangent_symm_eventuallyEq hs.1 hs.2).fun_comp L
-  · have hsmooth : ∀ᶠ y in 𝓝 (Φ (γ t)), ContDiffAt ℝ 2 (L ∘ Φ.symm) y :=
-      ((hL (γ t)).contDiffAt_comp_extChartAt_symm.of_le (by norm_num)).eventually (by simp)
-    filter_upwards
-      [((continuousAt_extChartAt (γ t)).comp hγ.continuousAt).eventually hsmooth, hΦ]
-      with s hs hs'
-    rw [← hs']
-    exact hs.differentiableAt (by norm_num)
-  · have hEq : (fun s ↦ fderiv ℝ (fun u ↦ (L ∘ Φ.symm) (φ (Ψ (γ s)).1, u))
-        (fderiv ℝ φ (Ψ (γ s)).1 (Ψ (γ s)).2)) =ᶠ[𝓝 t]
-        fun s ↦ fderiv ℝ (fun u ↦ L (Φ.symm ((Φ (γ s)).1, u))) (Φ (γ s)).2 :=
-      hΦ.mono fun s hs ↦ by simp only [hs, Function.comp_apply]
-    have ht' := hΦ.self_of_nhds
-    rw [Prod.ext_iff] at ht'
-    simp only [ht'.1, ht'.2] at hEL
-    exact hEL.congr_of_eventuallyEq hEq
+  exact (eulerLagrange_extChartAt_iff hL hγ.continuousAt (mem_extChartAt_source _) ht).1 ⟨hq, hEL⟩
 
 /-- **Integral curves of the Lagrangian vector field solve the Euler–Lagrange equations in every
 chart.** Let `L` be a smooth regular Lagrangian on a boundaryless manifold, and let `γ` be an
@@ -404,6 +481,187 @@ theorem IsRegularLagrangian.eulerLagrange_extChartAt_of_isMIntegralCurveAt
           (y, (extChartAt I.tangent w₀ (γ t)).2))) (extChartAt I.tangent w₀ (γ t)).1) t :=
   eulerLagrange_extChartAt_of_hasMFDerivAt hL (isRegularLagrangian_iff.1 hreg (γ t)).injective
     (SmoothTwoForm.isHamiltonianVectorField_iff.1 hX (γ t)) hγ.hasMFDerivAt w₀ ht
+
+/-! ### Solutions of the Euler–Lagrange equations -/
+
+/-- The Lagrangian equation `ι_X ω_L = dE_L` at `γ t`, for a curve with velocity `X` at `t` that
+solves the Euler–Lagrange equations in the tangent-bundle chart at `γ t`. -/
+private theorem eval₂_cartanTwoForm_eq_of_eulerLagrange_extChartAt_self
+    (hL : ContMDiff I.tangent 𝓘(ℝ, ℝ) ∞ L) {γ : ℝ → TangentBundle I M} {t : ℝ}
+    {X : TangentSpace I.tangent (γ t)}
+    (hγ : HasMFDerivAt 𝓘(ℝ, ℝ) I.tangent γ t ((1 : ℝ →L[ℝ] ℝ).smulRight X))
+    (hq : HasDerivAt (fun s ↦ (extChartAt I.tangent (γ t) (γ s)).1)
+      (extChartAt I.tangent (γ t) (γ t)).2 t)
+    (hEL : HasDerivAt (fun s ↦ fderiv ℝ (fun u ↦ L ((extChartAt I.tangent (γ t)).symm
+        ((extChartAt I.tangent (γ t) (γ s)).1, u))) (extChartAt I.tangent (γ t) (γ s)).2)
+      (fderiv ℝ (fun y ↦ L ((extChartAt I.tangent (γ t)).symm
+        (y, (extChartAt I.tangent (γ t) (γ t)).2))) (extChartAt I.tangent (γ t) (γ t)).1) t)
+    (W : TangentSpace I.tangent (γ t)) :
+    SmoothBundleForm.eval₂ (cartanTwoForm L hL) (γ t) X W =
+      mvfderiv I.tangent (lagrangianEnergy L) (γ t) W := by
+  set Φ := extChartAt I.tangent (γ t)
+  have hchart : HasDerivAt (fun s ↦ ((Φ (γ s)).1, (Φ (γ s)).2)) X t :=
+    Manifold.hasDerivAt_extChartAt_comp_curve hγ
+  -- In the chart at `γ t`, `ω_L` and `dE_L` are those of the local Lagrangian `L ∘ Φ⁻¹`.
+  rw [eval₂_cartanTwoForm_eq_fderiv_linearLegendreMap hL (γ t) X W,
+    mvfderiv_lagrangianEnergy_eq_fderiv hL (by simp) (γ t)]
+  exact (symplecticForm_fderiv_linearLegendreMap_apply_eq_of_eulerLagrange (L := L ∘ Φ.symm)
+    (((hL (γ t)).contDiffAt_comp_extChartAt_symm).of_le (by norm_num)) hchart hq hEL).2 W
+
+/-- **Solutions of the Euler–Lagrange equations solve the Lagrangian equation.** Let `L` be a
+smooth Lagrangian on a boundaryless manifold, and let `γ` be a curve in `TM` with velocity `X` at
+`t`. Read `γ` in the tangent-bundle chart at any `w₀` whose source contains `γ t`, with coordinates
+`(q s, v s)`, and let `ℓ = L ∘ (chart at w₀)⁻¹` be the local Lagrangian. If `q'(t) = v(t)` and
+`d/dt ∂_v ℓ(q, v) = ∂_q ℓ(q, v)` at `t`, then `ι_X ω_L = dE_L` at `γ t`. No regularity of `L` is
+needed. This is the converse of `TauCeti.eulerLagrange_extChartAt_of_hasMFDerivAt`. -/
+theorem eval₂_cartanTwoForm_eq_mvfderiv_lagrangianEnergy_of_eulerLagrange_extChartAt
+    (hL : ContMDiff I.tangent 𝓘(ℝ, ℝ) ∞ L) {γ : ℝ → TangentBundle I M} {t : ℝ}
+    {X : TangentSpace I.tangent (γ t)}
+    (hγ : HasMFDerivAt 𝓘(ℝ, ℝ) I.tangent γ t ((1 : ℝ →L[ℝ] ℝ).smulRight X))
+    (w₀ : TangentBundle I M) (ht : γ t ∈ (extChartAt I.tangent w₀).source)
+    (hq : HasDerivAt (fun s ↦ (extChartAt I.tangent w₀ (γ s)).1)
+      (extChartAt I.tangent w₀ (γ t)).2 t)
+    (hEL : HasDerivAt (fun s ↦ fderiv ℝ (fun u ↦ L ((extChartAt I.tangent w₀).symm
+        ((extChartAt I.tangent w₀ (γ s)).1, u))) (extChartAt I.tangent w₀ (γ s)).2)
+      (fderiv ℝ (fun y ↦ L ((extChartAt I.tangent w₀).symm
+        (y, (extChartAt I.tangent w₀ (γ t)).2))) (extChartAt I.tangent w₀ (γ t)).1) t)
+    (W : TangentSpace I.tangent (γ t)) :
+    SmoothBundleForm.eval₂ (cartanTwoForm L hL) (γ t) X W =
+      mvfderiv I.tangent (lagrangianEnergy L) (γ t) W := by
+  -- The equations pass to the chart at `γ t`, where the Lagrangian equation is a computation at
+  -- one point.
+  obtain ⟨hq', hEL'⟩ :=
+    (eulerLagrange_extChartAt_iff hL hγ.continuousAt ht (mem_extChartAt_source _)).1 ⟨hq, hEL⟩
+  exact eval₂_cartanTwoForm_eq_of_eulerLagrange_extChartAt_self hL hγ hq' hEL' W
+
+/-- **Solutions of the Euler–Lagrange equations follow the Lagrangian vector field.** Let `L` be a
+smooth regular Lagrangian on a boundaryless manifold modelled on a Banach space, and let `X` be a
+Hamiltonian vector field of the energy for the Cartan two-form. Let `γ` be a curve in `TM`,
+differentiable at `t`, which solves the Euler–Lagrange equations at `t` in the tangent-bundle chart
+at some `w₀` whose source contains `γ t`: in its coordinates `(q s, v s)`, with local Lagrangian
+`ℓ = L ∘ (chart at w₀)⁻¹`, `q'(t) = v(t)` and `d/dt ∂_v ℓ(q, v) = ∂_q ℓ(q, v)` at `t`. Then the
+velocity of `γ` at `t` is `X (γ t)`. -/
+theorem IsRegularLagrangian.hasMFDerivAt_of_eulerLagrange_extChartAt [CompleteSpace E]
+    (hL : ContMDiff I.tangent 𝓘(ℝ, ℝ) ∞ L) (hreg : IsRegularLagrangian L)
+    {X : (v : TangentBundle I M) → TangentSpace I.tangent v}
+    (hX : (cartanTwoForm L hL).IsHamiltonianVectorField (lagrangianEnergy L) X)
+    {γ : ℝ → TangentBundle I M} {t : ℝ} (hγ : MDifferentiableAt 𝓘(ℝ, ℝ) I.tangent γ t)
+    (w₀ : TangentBundle I M) (ht : γ t ∈ (extChartAt I.tangent w₀).source)
+    (hq : HasDerivAt (fun s ↦ (extChartAt I.tangent w₀ (γ s)).1)
+      (extChartAt I.tangent w₀ (γ t)).2 t)
+    (hEL : HasDerivAt (fun s ↦ fderiv ℝ (fun u ↦ L ((extChartAt I.tangent w₀).symm
+        ((extChartAt I.tangent w₀ (γ s)).1, u))) (extChartAt I.tangent w₀ (γ s)).2)
+      (fderiv ℝ (fun y ↦ L ((extChartAt I.tangent w₀).symm
+        (y, (extChartAt I.tangent w₀ (γ t)).2))) (extChartAt I.tangent w₀ (γ t)).1) t) :
+    HasMFDerivAt 𝓘(ℝ, ℝ) I.tangent γ t ((1 : ℝ →L[ℝ] ℝ).smulRight (X (γ t))) := by
+  have hvel := Manifold.hasMFDerivAt_curveVelocity hγ
+  have hY := eval₂_cartanTwoForm_eq_mvfderiv_lagrangianEnergy_of_eulerLagrange_extChartAt hL
+    hvel w₀ ht hq hEL
+  -- The velocity and `X (γ t)` both solve `ι_Y ω_L = dE_L` at `γ t`, and `ω_L` is nondegenerate.
+  suffices h : Manifold.curveVelocity I.tangent γ t = X (γ t) from h ▸ hvel
+  refine sub_eq_zero.1 (SmoothTwoForm.isNondegenerate_iff_separatingLeft.1
+    (hreg.isSymplectic_cartanTwoForm hL).isNondegenerate (γ t) _ fun W ↦ ?_)
+  rw [SmoothBundleForm.eval₂_sub_left, hY, SmoothTwoForm.isHamiltonianVectorField_iff.1 hX,
+    sub_self]
+
+/-- **The Lagrangian motions are the solutions of the Euler–Lagrange equations.** For a smooth
+regular Lagrangian `L` on a boundaryless manifold modelled on a Banach space, and a Hamiltonian
+vector field `X` of the energy for the Cartan two-form, a curve `γ` in `TM` is an integral curve of
+`X` exactly when it is differentiable and solves the Euler–Lagrange equations in every
+tangent-bundle chart: at every `t`, in the coordinates `(q s, v s)` of any chart whose source
+contains `γ t`, with local Lagrangian `ℓ`, `q'(t) = v(t)` and `d/dt ∂_v ℓ(q, v) = ∂_q ℓ(q, v)` at
+`t`. -/
+theorem IsRegularLagrangian.isMIntegralCurve_iff_eulerLagrange_extChartAt [CompleteSpace E]
+    (hL : ContMDiff I.tangent 𝓘(ℝ, ℝ) ∞ L) (hreg : IsRegularLagrangian L)
+    {X : (v : TangentBundle I M) → TangentSpace I.tangent v}
+    (hX : (cartanTwoForm L hL).IsHamiltonianVectorField (lagrangianEnergy L) X)
+    {γ : ℝ → TangentBundle I M} :
+    IsMIntegralCurve γ X ↔ MDifferentiable 𝓘(ℝ, ℝ) I.tangent γ ∧
+      ∀ (t : ℝ) (w₀ : TangentBundle I M), γ t ∈ (extChartAt I.tangent w₀).source →
+        HasDerivAt (fun s ↦ (extChartAt I.tangent w₀ (γ s)).1)
+          (extChartAt I.tangent w₀ (γ t)).2 t ∧
+        HasDerivAt (fun s ↦ fderiv ℝ (fun u ↦ L ((extChartAt I.tangent w₀).symm
+            ((extChartAt I.tangent w₀ (γ s)).1, u))) (extChartAt I.tangent w₀ (γ s)).2)
+          (fderiv ℝ (fun y ↦ L ((extChartAt I.tangent w₀).symm
+            (y, (extChartAt I.tangent w₀ (γ t)).2))) (extChartAt I.tangent w₀ (γ t)).1) t := by
+  refine ⟨fun hγ ↦ ⟨fun t ↦ (hγ t).mdifferentiableAt, fun t w₀ ht ↦
+      hreg.eulerLagrange_extChartAt_of_isMIntegralCurveAt hL hX (hγ.isMIntegralCurveAt t) w₀ ht⟩,
+    fun ⟨hd, hEL⟩ t ↦ ?_⟩
+  obtain ⟨hq, hEL⟩ := hEL t (γ t) (mem_extChartAt_source _)
+  exact hreg.hasMFDerivAt_of_eulerLagrange_extChartAt hL hX (hd t) (γ t)
+    (mem_extChartAt_source _) hq hEL
+
+/-- **The Lagrangian motions are the velocity curves of the solutions of the Euler–Lagrange
+equations.** Let `L` be a smooth regular Lagrangian on a boundaryless manifold modelled on a Banach
+space, `X` a Hamiltonian vector field of the energy for the Cartan two-form, and `c` a `C²` curve in
+`M`. The velocity lift `t ↦ (c t, c' t)` of `c` is an integral curve of `X` exactly when `c` solves
+the Euler–Lagrange equations in every chart: for every `t` and every `w₀ ∈ TM` with `c t` in the
+source of the chart at `w₀.proj`, the coordinate curve `q = (chart at w₀.proj) ∘ c` and the local
+Lagrangian `ℓ = L ∘ (chart at w₀)⁻¹` satisfy `d/dt ∂_v ℓ(q, q') = ∂_q ℓ(q, q')` at `t`. -/
+theorem IsRegularLagrangian.isMIntegralCurve_curveVelocityLift_iff_eulerLagrange
+    [CompleteSpace E] (hL : ContMDiff I.tangent 𝓘(ℝ, ℝ) ∞ L) (hreg : IsRegularLagrangian L)
+    {X : (v : TangentBundle I M) → TangentSpace I.tangent v}
+    (hX : (cartanTwoForm L hL).IsHamiltonianVectorField (lagrangianEnergy L) X)
+    {c : ℝ → M} (hc : ContMDiff 𝓘(ℝ, ℝ) I 2 c) :
+    IsMIntegralCurve (Manifold.curveVelocityLift I c) X ↔
+      ∀ (t : ℝ) (w₀ : TangentBundle I M), c t ∈ (extChartAt I w₀.proj).source →
+        HasDerivAt (fun s ↦ fderiv ℝ (fun u ↦ L ((extChartAt I.tangent w₀).symm
+            (extChartAt I w₀.proj (c s), u))) (deriv (extChartAt I w₀.proj ∘ c) s))
+          (fderiv ℝ (fun y ↦ L ((extChartAt I.tangent w₀).symm
+            (y, deriv (extChartAt I w₀.proj ∘ c) t))) (extChartAt I w₀.proj (c t))) t := by
+  have hcd : MDifferentiable 𝓘(ℝ, ℝ) I c := hc.mdifferentiable (by norm_num)
+  rw [hreg.isMIntegralCurve_iff_eulerLagrange_extChartAt hL hX,
+    and_iff_right ((hc.contMDiff_curveVelocityLift (m := 1) (by norm_num)).mdifferentiable
+      one_ne_zero)]
+  refine forall₂_congr fun t w₀ ↦ ?_
+  rw [extChartAt_source, TangentBundle.mem_chart_source_iff, Manifold.curveVelocityLift_proj,
+    ← extChartAt_source I]
+  refine imp_congr_right fun ht ↦ ?_
+  set Ψ := extChartAt I.tangent w₀
+  set q := extChartAt I w₀.proj ∘ c
+  -- Near `t`, the velocity lift reads `(q s, q' s)` in the chart at `w₀`.
+  have hev : ∀ᶠ s in 𝓝 t, Ψ (Manifold.curveVelocityLift I c s) = (q s, deriv q s) := by
+    filter_upwards [hc.continuous.continuousAt.preimage_mem_nhds
+      (extChartAt_source_mem_nhds' ht)] with s hs
+    exact Manifold.extChartAt_tangent_curveVelocityLift (hcd s) w₀ hs
+  have hpos : (fun s ↦ (Ψ (Manifold.curveVelocityLift I c s)).1) =ᶠ[𝓝 t] q :=
+    hev.mono fun s hs ↦ congrArg Prod.fst hs
+  have hmom : (fun s ↦ fderiv ℝ (fun u ↦ L (Ψ.symm ((Ψ (Manifold.curveVelocityLift I c s)).1, u)))
+      (Ψ (Manifold.curveVelocityLift I c s)).2) =ᶠ[𝓝 t]
+      fun s ↦ fderiv ℝ (fun u ↦ L (Ψ.symm (q s, u))) (deriv q s) :=
+    hev.mono fun s hs ↦ by simp only [hs]
+  have hq : HasDerivAt q (deriv q t) t :=
+    ((Manifold.hasMFDerivAt_curveVelocity (hcd t)).hasDerivAt_extChartAt_comp
+      ht).differentiableAt.hasDerivAt
+  rw [hev.self_of_nhds]
+  exact ⟨fun h ↦ h.2.congr_of_eventuallyEq hmom.symm,
+    fun h ↦ ⟨hq.congr_of_eventuallyEq hpos, h.congr_of_eventuallyEq hmom⟩⟩
+
+namespace IsHyperregularLagrangian
+
+/-- **A curve solves the Euler–Lagrange equations exactly when its Legendre lift solves Hamilton's
+equations.** Let `L` be a smooth hyperregular Lagrangian on a finite-dimensional boundaryless
+manifold, with Hamiltonian `H = E_L ∘ FL⁻¹` on `T*M`, and let `c` be a `C²` curve in `M`. The
+Legendre lift `t ↦ FL(c t, c' t)` of `c` is an integral curve of the Hamiltonian vector field `X_H`
+of the canonical symplectic form exactly when `c` solves the Euler–Lagrange equations in every
+chart, in the sense of
+`TauCeti.IsRegularLagrangian.isMIntegralCurve_curveVelocityLift_iff_eulerLagrange`. -/
+theorem isMIntegralCurve_legendreMap_comp_curveVelocityLift_iff_eulerLagrange
+    [FiniteDimensional ℝ E] (h : IsHyperregularLagrangian L)
+    (hL : ContMDiff I.tangent 𝓘(ℝ, ℝ) ∞ L) {c : ℝ → M} (hc : ContMDiff 𝓘(ℝ, ℝ) I 2 c) :
+    IsMIntegralCurve (legendreMap L ∘ Manifold.curveVelocityLift I c)
+        ((CotangentBundle.symplecticForm I M).hamiltonianVectorField h.hamiltonian) ↔
+      ∀ (t : ℝ) (w₀ : TangentBundle I M), c t ∈ (extChartAt I w₀.proj).source →
+        HasDerivAt (fun s ↦ fderiv ℝ (fun u ↦ L ((extChartAt I.tangent w₀).symm
+            (extChartAt I w₀.proj (c s), u))) (deriv (extChartAt I w₀.proj ∘ c) s))
+          (fderiv ℝ (fun y ↦ L ((extChartAt I.tangent w₀).symm
+            (y, deriv (extChartAt I w₀.proj ∘ c) t))) (extChartAt I w₀.proj (c t))) t := by
+  rw [h.isMIntegralCurve_legendreMap_comp_iff hL]
+  exact h.isRegularLagrangian.isMIntegralCurve_curveVelocityLift_iff_eulerLagrange hL
+    ((h.isRegularLagrangian.isSymplectic_cartanTwoForm hL).isNondegenerate
+      |>.isHamiltonianVectorField_hamiltonianVectorField _) hc
+
+end IsHyperregularLagrangian
 
 end Chart
 

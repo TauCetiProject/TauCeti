@@ -7,6 +7,9 @@ module
 
 public import Mathlib.Analysis.Matrix.Spectrum
 public import TauCeti.Analysis.InnerProductSpace.SingularValues
+public import TauCeti.LinearAlgebra.Matrix.Hermitian.Basic
+import TauCeti.Analysis.Matrix.Eigenvalues.Order
+import TauCeti.LinearAlgebra.Matrix.DotProduct
 
 /-!
 # Ordered eigenvalues of Gram matrices
@@ -47,5 +50,27 @@ theorem eigenvalues₀_conjTranspose_mul_self_eq_sq_singularValues
   simpa only [conjTranspose_conjTranspose, toEuclideanLin_conjTranspose_eq_adjoint,
     LinearMap.singularValues_adjoint] using
     eigenvalues₀_mul_conjTranspose_self_eq_sq_singularValues Aᴴ i
+
+/-- **Gram eigenvalues.** The squared singular values of `A` are the decreasing eigenvalues of
+`Aᴴ A` (all `card n` of them) and of `A Aᴴ` (all `card m` of them); the eigenvalues past the
+number of nonzero singular values are `0`. -/
+theorem sq_singularValues_eq_eigenvalues₀ (A : Matrix m n 𝕜) :
+    (∀ i : Fin (Fintype.card n), (toEuclideanLin A).singularValues i ^ 2 =
+      (isHermitian_conjTranspose_mul_self A).eigenvalues₀ i) ∧
+    ∀ i : Fin (Fintype.card m), (toEuclideanLin A).singularValues i ^ 2 =
+      (isHermitian_mul_conjTranspose_self A).eigenvalues₀ i :=
+  ⟨fun i ↦ (eigenvalues₀_conjTranspose_mul_self_eq_sq_singularValues A i).symm,
+    fun i ↦ (eigenvalues₀_mul_conjTranspose_self_eq_sq_singularValues A i).symm⟩
+
+omit [DecidableEq m] in
+/-- A lower bound for the scaled squared length of `Xv`, relative to that of `v`,
+is a lower bound for every eigenvalue of the scaled Gram matrix. -/
+theorem le_eigenvalues₀_smul_transpose_mul_self (X : Matrix m n ℝ) {a c : ℝ}
+    (hmin : ∀ v : n → ℝ, c * ∑ j, v j ^ 2 ≤ a * ∑ i, (X *ᵥ v) i ^ 2)
+    (k : Fin (Fintype.card n)) :
+    c ≤ (X.isHermitian_smul_transpose_mul_self a).eigenvalues₀ k := by
+  refine (X.isHermitian_smul_transpose_mul_self a).le_eigenvalues₀_of_forall_le_re (fun v ↦ ?_) k
+  rw [star_trivial, dotProduct_smul_transpose_mul_self_mulVec]
+  simpa only [RCLike.re_to_real, dotProduct, ← sq] using hmin v
 
 end Matrix

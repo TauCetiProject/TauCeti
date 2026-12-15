@@ -47,6 +47,11 @@ meant for locally profinite groups: a group with no compact open subgroup impose
   subrepresentation of an admissible representation
   (`Subrepresentation.isAdmissible_toRepresentation`, and
   `Representation.IsAdmissible.subrepresentation` for `ρ.subrepresentation W _`).
+* `Representation.IsAdmissible.of_exact`: over a noetherian ring, a smooth extension of an
+  admissible representation by an admissible representation is admissible.
+* `Representation.IsAdmissible.torsionByIdeal`, `Representation.isAdmissible_torsionByIdeal_iff`:
+  over a noetherian ring the `I`-torsion of an admissible representation is admissible over
+  `A ⧸ I`; when `I` annihilates the module this is equivalent to admissibility over `A`.
 * `Representation.Equiv.isAdmissible_iff`: equivalent representations are admissible together.
 * `Representation.IsAdmissible.of_subsingleton`, `Representation.IsAdmissible.of_isTrivial`: the
   zero representation, and a trivial representation on a finitely generated module, are
@@ -153,6 +158,32 @@ instance _root_.Subrepresentation.isAdmissible_toRepresentation [IsNoetherianRin
     IsAdmissible ρ'.toRepresentation :=
   IsAdmissible.of_injective ρ'.subtype ρ'.subtype_injective
 
+/-- **Extensions of admissible representations.** Over a noetherian ring, a smooth
+representation is admissible when it sits in a left exact sequence `0 → V₁ → V → V₃` of
+representations with `V₁` and `V₃` admissible. -/
+theorem IsAdmissible.of_exact [IsNoetherianRing A] {U : Type*} [AddCommGroup U] [Module A U]
+    {τ : Representation A G U} [IsAdmissible τ] [IsAdmissible σ] [IsSmooth ρ]
+    (f : τ.IntertwiningMap ρ) (g : ρ.IntertwiningMap σ) (hf : Function.Injective f)
+    (hfg : Function.Exact f g) : IsAdmissible ρ := by
+  refine ⟨fun K hK ↦ ?_⟩
+  have := IsAdmissible.finite_invariants (ρ := τ) K hK
+  have := IsAdmissible.finite_invariants (ρ := σ) K hK
+  let f' := (f.res (K : Subgroup G).subtype).invariantsMap
+  let g' := (g.res (K : Subgroup G).subtype).invariantsMap
+  -- A `K`-invariant vector in the kernel of `g` is the image of a `K`-invariant vector, because
+  -- `f` is injective.
+  have hrange : LinearMap.range f' = LinearMap.ker g' := by
+    ext x
+    refine ⟨?_, fun hx ↦ ?_⟩
+    · rintro ⟨y, rfl⟩
+      ext
+      simp [f', g', hfg.apply_apply_eq_zero]
+    · obtain ⟨y, hy⟩ := (hfg (x : V)).1 (by simpa [g'] using congrArg Subtype.val hx)
+      refine ⟨⟨y, fun k ↦ hf ?_⟩, Subtype.ext (by simpa [f'] using hy)⟩
+      simpa [f.isIntertwining, hy] using x.property k
+  have := isNoetherian_of_range_eq_ker f' g' hrange
+  infer_instance
+
 /-- The restriction of an admissible representation over a noetherian ring to an invariant
 submodule is admissible. -/
 instance IsAdmissible.subrepresentation [IsNoetherianRing A] [IsAdmissible ρ]
@@ -257,6 +288,65 @@ noetherian ring, is admissible: each `V^U` is a submodule of the noetherian modu
 instance IsAdmissible.of_isNoetherian [IsNoetherian A V] [IsSmooth ρ] :
     IsAdmissible ρ :=
   ⟨fun _ _ ↦ inferInstance⟩
+
+section IdealTorsion
+
+open Submodule
+
+variable (I : Ideal A)
+
+/-- The inclusion of the `K`-invariant `I`-torsion vectors into the `K`-invariant vectors. -/
+private def invariantsTorsionByIdealToInvariants (K : Subgroup G) :
+    invariants ((ρ.torsionByIdeal I).comp K.subtype) →ₗ[A] invariants (ρ.comp K.subtype) where
+  toFun x := ⟨(x : torsionBySet A V I), fun k ↦ by simpa [Subtype.ext_iff] using x.property k⟩
+  map_add' _ _ := rfl
+  map_smul' _ _ := rfl
+
+omit [TopologicalSpace G] in
+private theorem injective_invariantsTorsionByIdealToInvariants (K : Subgroup G) :
+    Function.Injective (invariantsTorsionByIdealToInvariants (ρ := ρ) I K) :=
+  fun _ _ h ↦ Subtype.ext <| Subtype.ext <|
+    congrArg (fun z : invariants (ρ.comp K.subtype) ↦ (z : V)) h
+
+omit [TopologicalSpace G] in
+/-- When `I` annihilates `V`, every `K`-invariant vector is `I`-torsion, so the `K`-invariant
+`I`-torsion vectors are all the `K`-invariant vectors. -/
+private noncomputable def invariantsTorsionByIdealEquivInvariants
+    (hI : I ≤ Module.annihilator A V) (K : Subgroup G) :
+    invariants ((ρ.torsionByIdeal I).comp K.subtype) ≃ₗ[A] invariants (ρ.comp K.subtype) :=
+  LinearEquiv.ofBijective (invariantsTorsionByIdealToInvariants I K)
+    ⟨injective_invariantsTorsionByIdealToInvariants I K, fun x ↦ by
+      have hx : (x : V) ∈ torsionBySet A V I :=
+        torsionBySet_eq_top_of_subset_annihilator hI ▸ mem_top
+      refine ⟨⟨⟨x, hx⟩, fun k ↦ Subtype.ext ?_⟩, Subtype.ext ?_⟩
+      · simpa using x.property k
+      · simp [invariantsTorsionByIdealToInvariants]⟩
+
+omit [TopologicalSpace G] in
+private theorem finite_invariants_torsionByIdeal_iff (K : Subgroup G) :
+    Module.Finite (A ⧸ I) (invariants ((ρ.torsionByIdeal I).comp K.subtype)) ↔
+      Module.Finite A (invariants ((ρ.torsionByIdeal I).comp K.subtype)) :=
+  ⟨fun _ ↦ Module.Finite.trans (A ⧸ I) _, fun _ ↦ Module.Finite.of_restrictScalars_finite A _ _⟩
+
+/-- Over a noetherian ring, the vectors of an admissible representation killed by an ideal `I`
+form an admissible representation over `A ⧸ I`. -/
+instance IsAdmissible.torsionByIdeal [IsNoetherianRing A] [IsAdmissible ρ] :
+    IsAdmissible (ρ.torsionByIdeal I) := by
+  refine ⟨fun K hK ↦ ?_⟩
+  have := IsAdmissible.finite_invariants (ρ := ρ) K hK
+  rw [finite_invariants_torsionByIdeal_iff]
+  exact Module.Finite.of_injective _ (injective_invariantsTorsionByIdealToInvariants I _)
+
+/-- When `I` annihilates `V`, so that every vector is `I`-torsion, the representation on the
+`I`-torsion is admissible over `A ⧸ I` exactly when `ρ` is admissible over `A`. -/
+theorem isAdmissible_torsionByIdeal_iff (hI : I ≤ Module.annihilator A V) :
+    IsAdmissible (ρ.torsionByIdeal I) ↔ IsAdmissible ρ := by
+  simp only [isAdmissible_iff, ρ.isSmooth_torsionByIdeal_iff I hI,
+    finite_invariants_torsionByIdeal_iff]
+  exact and_congr_right fun _ ↦ forall₂_congr fun K _ ↦
+    Module.Finite.equiv_iff (invariantsTorsionByIdealEquivInvariants I hI (K : Subgroup G))
+
+end IdealTorsion
 
 /-- For a group with no compact open subgroup the finiteness condition of admissibility is empty,
 so every smooth representation is admissible. -/

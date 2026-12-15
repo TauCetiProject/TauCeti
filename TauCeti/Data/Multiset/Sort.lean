@@ -25,6 +25,12 @@ multiplied onto an ordered monomial moves into position.
 
 In a commutative monoid, a product over the sorted list of a multiset, possibly filtered, is the
 product over the multiset itself.
+
+Mapping a sorted multiset by a function preserving its sorting relation on the multiset gives
+the sorted image, even when distinct elements merge. In particular, a monotone function maps an
+increasing sort to the increasing sort of its image. This reindexes ordered monomials.
+
+In a linear order, the decreasing sort of a multiset is the reverse of its increasing sort.
 -/
 
 public section
@@ -74,5 +80,23 @@ theorem prod_map_filter_sort {M : Type*} [CommMonoid M] (p : α → Prop) [Decid
     (g : α → M) (s : Multiset α) :
     (((s.sort r).filter p).map g).prod = ((s.filter p).map g).prod := by
   rw [← prod_coe, ← map_coe, ← filter_coe, sort_eq]
+
+/-- In a linear order, reversing the decreasing sort of a multiset gives its increasing sort. -/
+@[simp]
+theorem reverse_sort_ge {β : Type*} [LinearOrder β] (s : Multiset β) :
+    (s.sort (· ≥ ·)).reverse = s.sort :=
+  ((eq_sort_iff _).2 ⟨List.pairwise_reverse.2 (pairwise_sort _ _), by
+    rw [coe_reverse, sort_eq]⟩)
+
+/-- Mapping a sorted multiset by a function preserving the relation on its elements gives
+the sorted image, even when distinct elements have the same image. -/
+theorem map_sort_of_imp {β : Type*} (r' : β → β → Prop) [DecidableRel r']
+    [IsTrans β r'] [Std.Antisymm r'] [Std.Total r'] (s : Multiset α) {f : α → β}
+    (hs : ∀ a ∈ s, ∀ b ∈ s, r a b → r' (f a) (f b)) :
+    (s.sort r).map f = (s.map f).sort r' :=
+  (eq_sort_iff r').2 ⟨List.pairwise_map.2
+    ((pairwise_sort s r).imp_of_mem fun {a b} ha hb hab ↦
+      hs a ((mem_sort _).1 ha) b ((mem_sort _).1 hb) hab), by
+      rw [← map_coe, sort_eq]⟩
 
 end Multiset

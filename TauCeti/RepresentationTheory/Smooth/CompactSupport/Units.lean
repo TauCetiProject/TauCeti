@@ -76,8 +76,7 @@ private def unitsHomeomorphRange : Mˣ ≃ₜ range (Units.val : Mˣ → M) :=
 with the open subspace of units, followed by extension by zero from that subspace. -/
 private def extendByZeroUnitsAux : compactlySupported R Mˣ V →ₗ[R] compactlySupported R M V :=
   compactlySupported.extendByZero R V (isOpen_range_unitsVal M) ∘ₗ
-    (comapₗ R (unitsHomeomorphRange M).symm.toContinuousMap).restrict
-      fun _ hf => mem_compactlySupported.2 ((mem_compactlySupported.1 hf).comp_homeomorph _)
+    (compactlySupported.congrLeftₗ R V (unitsHomeomorphRange M)).toLinearMap
 
 variable {R M V} in
 private theorem extendByZeroUnitsAux_apply_val (f : compactlySupported R Mˣ V) (u : Mˣ) :
@@ -133,12 +132,8 @@ theorem extendByZeroUnits_injective : Injective (extendByZeroUnits R M V) := fun
 private theorem range_extendByZeroUnits_eq_range_extendByZero :
     LinearMap.range (extendByZeroUnits R M V).toLinearMap =
       LinearMap.range (compactlySupported.extendByZero R V (isOpen_range_unitsVal M)) :=
-  LinearMap.range_comp_of_range_eq_top _ <| LinearMap.range_eq_top.2 fun g =>
-    ⟨⟨(g : LocallyConstant (range (Units.val : Mˣ → M)) V).comap
-      (unitsHomeomorphRange M).toContinuousMap,
-      mem_compactlySupported.2 <| by
-        exact (mem_compactlySupported.1 g.property).comp_homeomorph (unitsHomeomorphRange M)⟩,
-      compactlySupported.ext fun x => by simp⟩
+  LinearMap.range_comp_of_range_eq_top _ <|
+    LinearEquiv.range (compactlySupported.congrLeftₗ R V (unitsHomeomorphRange M))
 
 /-- **The image of extension by zero.** A test function on `M` is the extension by zero of a test
 function on `Mˣ` exactly when it vanishes off `Mˣ`. -/

@@ -48,9 +48,13 @@ lying under a line above a block lower polygon.
 * `TauCeti.natFloor_natCast_add_inv_two`: `⌊N + 1/2⌋₊ = N`.
 * `TauCeti.le_ceil_div_mul`: `t ≤ ⌈t / τ⌉₊ * τ` for `τ > 0`.
 * `TauCeti.ceil_div_mul_lt_add`: `⌈t / τ⌉₊ * τ < t + τ` for `t ≥ 0` and `τ > 0`.
+* `TauCeti.natCast_ceil_div_lt_mul_ceil_div`: `⌈t / b⌉₊ < (a / b + a / t) * ⌈t / a⌉₊` for positive
+  `a`, `b` and `t`.
 * `TauCeti.natCast_ceil_div_sub_ceil_div_lt`: `⌈t / τ⌉₊ - ⌈s / τ⌉₊ < (t - s) / τ + 1`.
 * `TauCeti.mem_Ico_ceil_div_iff`: `n ∈ [⌈s / τ⌉₊, ⌈t / τ⌉₊)` if and only if `n τ ∈ [s, t)`.
 * `TauCeti.exists_pos_nat_mul_bounds`: a positive multiple `N a` lies in `(t, t + a]`.
+* `TauCeti.exists_eq_natCast_mul_of_pos`: a positive `t` is `N τ` for some `N : ℕ` and
+  `0 < τ < 1`.
 * `TauCeti.pairwiseDisjoint_Ico_ceil_div`: the index sets `[⌈sᵢ / τ⌉₊, ⌈tᵢ / τ⌉₊)` are pairwise
   disjoint whenever the intervals `(sᵢ, tᵢ]` are.
 * `TauCeti.card_biUnion_Ico_ceil_div_le`: the union of these index sets over `k` intervals has at
@@ -97,6 +101,16 @@ theorem ceil_div_mul_lt_add (ht : 0 ≤ t) (hτ : 0 < τ) :
     (⌈t / τ⌉₊ : K) * τ < t + τ := by
   simpa [add_mul, div_mul_cancel₀ t hτ.ne'] using
     mul_lt_mul_of_pos_right (Nat.ceil_lt_add_one (div_nonneg ht hτ.le)) hτ
+
+/-- For positive steps `a` and `b` and `t > 0`, the factor `a / b + a / t` compares the
+two ceiling quotients. The term `a / t` accounts for rounding up by less than one. -/
+theorem natCast_ceil_div_lt_mul_ceil_div {R : Type*} [Semifield R] [LinearOrder R]
+    [IsStrictOrderedRing R] [FloorSemiring R] {a b t : R} (ha : 0 < a) (hb : 0 < b) (ht : 0 < t) :
+    (⌈t / b⌉₊ : R) < (a / b + a / t) * ⌈t / a⌉₊ := by
+  calc
+    _ < t / b + 1 := Nat.ceil_lt_add_one (by positivity)
+    _ = (a / b + a / t) * (t / a) := by field_simp
+    _ ≤ _ := mul_le_mul_of_nonneg_left (Nat.le_ceil _) (by positivity)
 
 /-- For a nonnegative step `τ` and `s ≤ t`, the indices in `[⌈s / τ⌉₊, ⌈t / τ⌉₊)` number
 strictly less than `(t - s) / τ + 1`. This holds for both ordinary and truncated subtraction. -/
@@ -204,6 +218,17 @@ theorem exists_pos_nat_mul_bounds {t a : K} (ht : 0 ≤ t) (ha : 0 < a) :
   · push_cast
     rw [add_mul, one_mul]
     exact add_le_add_left ((le_div_iff₀ ha).mp (Nat.floor_le htdiv)) a
+
+/-- A positive `t` is a natural multiple `N τ` of some `0 < τ < 1`, for instance with
+`N = ⌊t⌋₊ + 1`. -/
+theorem exists_eq_natCast_mul_of_pos (ht : 0 < t) :
+    ∃ (N : ℕ) (τ : K), 0 < τ ∧ τ < 1 ∧ t = N * τ := by
+  have hN : (0 : K) < (⌊t⌋₊ + 1 : ℕ) := by positivity
+  refine ⟨⌊t⌋₊ + 1, t / (⌊t⌋₊ + 1 : ℕ), div_pos ht hN, (div_lt_iff₀ hN).2 ?_, ?_⟩
+  · push_cast
+    rw [one_mul]
+    exact Nat.lt_floor_add_one t
+  · rw [Nat.cast_comm, div_mul_cancel₀ t hN.ne']
 
 /-- For `0 < δ ≤ 1`, the integer floor `⌊1 / δ⌋₊` is positive. -/
 theorem natFloor_one_div_pos {δ : K} (hδ : 0 < δ) (hδ' : δ ≤ 1) : 0 < ⌊1 / δ⌋₊ :=

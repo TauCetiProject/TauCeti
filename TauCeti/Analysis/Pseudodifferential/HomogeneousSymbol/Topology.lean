@@ -8,8 +8,11 @@ module
 public import TauCeti.Analysis.Normed.Module.Seminorm.WeightedSup
 public import TauCeti.Analysis.Pseudodifferential.Symbol.Homogeneous
 public import TauCeti.Analysis.Pseudodifferential.Symbol.Topology
+import Mathlib.Analysis.Calculus.BumpFunction.InnerProduct
 import Mathlib.Analysis.Normed.Module.Normalize
+import TauCeti.Analysis.Calculus.CoordinateDeriv.Locality
 import TauCeti.Analysis.Calculus.IteratedFDeriv.Parametric
+import TauCeti.Analysis.LocallyConvex.WithSeminorms
 import TauCeti.Analysis.Pseudodifferential.HomogeneousSymbol.IteratedFDeriv
 import TauCeti.Analysis.SpecialFunctions.JapaneseBracket.Bounds
 import TauCeti.Analysis.SpecialFunctions.JapaneseBracket.Peetre
@@ -44,11 +47,22 @@ lifts a homogeneous symbol to a symbol of order `m`, depends continuously on `a`
   jointly smooth homotopies of elliptic symbols used in index theory are continuous paths in every
   seminorm `p_{K,α,β}`, and by `TauCeti.HomogeneousSymbol.continuous_cutoffSymbol` their cut-off
   terms are continuous paths of symbols of order `m`.
+* `TauCeti.HomogeneousSymbol.seminorm_le_seminorm_of_coefficient_eq`: the seminorms of
+  a homogeneous symbol are bounded by those of any symbol of order `m` agreeing with it at
+  frequencies of norm greater than `2`, such as its cut-off term; so a family of homogeneous symbols
+  is continuous as soon as such a family of symbols is
+  (`TauCeti.HomogeneousSymbol.continuous_of_coefficient_eq`).
 * `TauCeti.HomogeneousSymbol.exists_seminorm_cutoffSymbol_le`: the seminorm `p_{K,α,β}` of the
   cut-off term `χ(ξ) a(x, ξ)` in the symbol class `S^m_{1,0}` is bounded by finitely many
   seminorms `p_{K,α,β'}(a)` with `|β'| ≤ |β|`, with a constant depending only on `χ`, `m` and `β`.
 * `TauCeti.HomogeneousSymbol.cutoffSymbolCLM`: the cut-off term as a continuous linear map from
   the homogeneous symbols of degree `m` to the symbols of order `m`.
+* `TauCeti.HomogeneousSymbol.cutoffSymbolSubCLM`: the difference `(χ(ξ) - χ'(ξ)) a(x, ξ)` of the
+  cut-off terms for two cutoffs, a symbol of every order, as a continuous linear map.
+* `Continuous.homogeneousSymbol_comp`, `TauCeti.HomogeneousSymbol.continuous_spatialDeriv`,
+  `TauCeti.HomogeneousSymbol.continuous_frequencyDeriv`: the pointwise composition and the
+  derivatives in the position and in the frequency (in any direction) are continuous, since at
+  frequencies of norm greater than `2` they are the same operations on the cut-off terms.
 
 ## Implementation notes
 
@@ -241,6 +255,22 @@ theorem mixedDerivCLM_apply (α β : List (Fin n)) (x : CoordinateSpace n) {ξ :
     (hξ : ξ ≠ 0) (a : HomogeneousSymbol (CoordinateSpace n) (CoordinateSpace n) V W m) :
     mixedDerivCLM V W m α β x hξ a = mixedDeriv α β a.coefficient x ξ := (rfl)
 
+/-- Transporting a homogeneous symbol along an equality of degrees does not change its
+seminorms. -/
+@[simp]
+theorem seminorm_castDegree {m' : ℝ} (h : m = m') (K : Compacts (CoordinateSpace n))
+    (α β : List (Fin n)) (a : HomogeneousSymbol (CoordinateSpace n) (CoordinateSpace n) V W m) :
+    HomogeneousSymbol.seminorm K α β (a.castDegree h) = HomogeneousSymbol.seminorm K α β a := by
+  subst h
+  simp
+
+/-- Transporting homogeneous symbols along an equality of degrees is continuous. -/
+theorem continuous_castDegree {m' : ℝ} (h : m = m') :
+    Continuous
+      (castDegree (X := CoordinateSpace n) (E := CoordinateSpace n) (V := V) (W := W) h) := by
+  subst h
+  exact (continuous_congr fun a => (castDegree_rfl a).symm).mp continuous_id
+
 end Topology
 
 /-! ### Continuous families of homogeneous symbols -/
@@ -369,6 +399,47 @@ theorem continuous_of_contDiffOn {P : Type*} [NormedAddCommGroup P] [NormedSpace
   exact ((ha.contDiffAt hU).iteratedFDeriv_snd (f := fun t ↦ (a t).coefficient) (m := 0)
     (by simp)).continuousAt.continuousWithinAt
 
+/-- **A symbol agreeing with a homogeneous symbol at large frequencies controls it.** If a symbol
+`b` of order `m` agrees with a homogeneous symbol `a` of degree `m` at all frequencies of norm
+greater than `2`, then `p_{K,α,β}(a) ≤ C p_{K,α,β}(b)` with
+`C = 10 ^ ((m - |β|) / 2) / 3 ^ (m - |β|)`: on the unit sphere, `∂_x^α ∂_ξ^β a` is rescaled
+from frequencies of norm `3`, where it is `∂_x^α ∂_ξ^β b`. -/
+theorem seminorm_le_seminorm_of_coefficient_eq
+    {a : HomogeneousSymbol (CoordinateSpace n) (CoordinateSpace n) V W m} {b : Symbol n V W m}
+    (hab : ∀ x ξ, 2 < ‖ξ‖ → b.coefficient (x, ξ) = a.coefficient (x, ξ))
+    (K : Compacts (CoordinateSpace n)) (α β : List (Fin n)) :
+    HomogeneousSymbol.seminorm K α β a ≤
+      10 ^ ((m - β.length) / 2) / 3 ^ (m - β.length) * Symbol.seminorm K α β b := by
+  refine (seminorm_le_iff_norm_eq_one (by positivity)).2 fun x hx ξ hξ ↦ ?_
+  have h3 : ‖(3 : ℝ) • ξ‖ = 3 := by rw [norm_smul, hξ]; norm_num
+  -- At frequencies of norm `3` the two coefficients have the same germ.
+  have hgerm : b.coefficient =ᶠ[𝓝 (x, (3 : ℝ) • ξ)] a.coefficient := by
+    have hU : IsOpen {p : CoordinateSpace n × CoordinateSpace n | 2 < ‖p.2‖} :=
+      isOpen_lt continuous_const (continuous_norm.comp continuous_snd)
+    filter_upwards [hU.mem_nhds (show 2 < ‖(3 : ℝ) • ξ‖ by rw [h3]; norm_num)] with p hp
+    exact hab p.1 p.2 hp
+  have hscale := mixedDeriv_coefficient_smul_frequency a α β x
+    (norm_ne_zero_iff.1 (by rw [hξ]; norm_num)) (show (0 : ℝ) < 3 by norm_num)
+  rw [← hgerm.mixedDeriv_eq] at hscale
+  have hb := Symbol.le_seminorm K α β b hx ((3 : ℝ) • ξ)
+  rw [hscale, h3, norm_smul, Real.norm_of_nonneg (by positivity)] at hb
+  rw [div_mul_eq_mul_div, le_div_iff₀ (by positivity), mul_comm]
+  norm_num at hb ⊢
+  linarith
+
+/-- **Continuity through symbols agreeing at large frequencies.** A family `t ↦ a t` of homogeneous
+symbols of degree `m` is continuous if some continuous family `t ↦ b t` of symbols of order `m`
+agrees with it at all frequencies of norm greater than `2`. -/
+theorem continuous_of_coefficient_eq {X : Type*} [TopologicalSpace X]
+    {a : X → HomogeneousSymbol (CoordinateSpace n) (CoordinateSpace n) V W m}
+    {b : X → Symbol n V W m} (hb : Continuous b)
+    (hab : ∀ t x ξ, 2 < ‖ξ‖ → (b t).coefficient (x, ξ) = (a t).coefficient (x, ξ)) :
+    Continuous a :=
+  withSeminorms.continuous_of_seminorm_sub_le Symbol.withSeminorms hb fun ⟨K, α, β⟩ ↦
+    ⟨{(K, α, β)}, 10 ^ ((m - β.length) / 2) / 3 ^ (m - β.length), fun t t₀ ↦ by
+      simpa using seminorm_le_seminorm_of_coefficient_eq (b := b t - b t₀)
+        (fun x ξ hξ ↦ by simp [hab t x ξ hξ, hab t₀ x ξ hξ]) K α β⟩
+
 end Family
 
 /-! ### The cut-off term depends continuously on the homogeneous symbol -/
@@ -478,7 +549,113 @@ theorem cutoffSymbolCLM_apply (χ : FrequencyCutoff (CoordinateSpace n))
     (a : HomogeneousSymbol (CoordinateSpace n) (CoordinateSpace n) V W m) :
     cutoffSymbolCLM χ a = cutoffSymbol χ a := (rfl)
 
+variable {m' : ℝ} (χ χ' : FrequencyCutoff (CoordinateSpace n))
+
+/-- The difference `(χ(ξ) - χ'(ξ)) a(x, ξ)` of two cut-off terms vanishes at frequencies of
+norm at least `2`. -/
+private theorem coefficient_cutoffSymbol_sub_cutoffSymbol_eq_zero
+    (a : HomogeneousSymbol (CoordinateSpace n) (CoordinateSpace n) V W m) {x ξ : CoordinateSpace n}
+    (hξ : 2 ≤ ‖ξ‖) : (cutoffSymbol χ a - cutoffSymbol χ' a).coefficient (x, ξ) = 0 := by
+  simp [χ.apply_eq_one_of_two_le_norm hξ, χ'.apply_eq_one_of_two_le_norm hξ]
+
+variable (m') in
+/-- The difference `(χ(ξ) - χ'(ξ)) a(x, ξ)` of two cut-off terms, as a linear function of `a`
+with values in the symbols of an arbitrary order `m'`. -/
+private def cutoffSymbolSub :
+    HomogeneousSymbol (CoordinateSpace n) (CoordinateSpace n) V W m →ₗ[ℂ] Symbol n V W m' where
+  toFun a := Symbol.ofBoundedFrequencySupport (cutoffSymbol χ a - cutoffSymbol χ' a).coefficient
+    (cutoffSymbol χ a - cutoffSymbol χ' a).contDiff_coefficient 2
+    fun _ _ hξ => coefficient_cutoffSymbol_sub_cutoffSymbol_eq_zero χ χ' a hξ
+  map_add' a b := Symbol.ext <| funext fun p => by simp; abel
+  map_smul' c a := Symbol.ext <| funext fun p => by simp [smul_sub, smul_comm c]
+
+variable (m') in
+/-- **Changing the frequency cutoff.** The difference `(χ(ξ) - χ'(ξ)) a(x, ξ)` of the cut-off
+terms of a homogeneous symbol `a` of degree `m` vanishes at frequencies of norm at least `2`, so it
+is a symbol of every order `m'`. As such it depends continuously on `a`. -/
+def cutoffSymbolSubCLM :
+    HomogeneousSymbol (CoordinateSpace n) (CoordinateSpace n) V W m →L[ℂ] Symbol n V W m' where
+  toLinearMap := cutoffSymbolSub m' χ χ'
+  cont := Symbol.continuous_of_coefficient_eq_zero (cutoffSymbolCLM χ - cutoffSymbolCLM χ')
+    (cutoffSymbolSub m' χ χ') (fun a => by simp [cutoffSymbolSub])
+    fun a _ _ hξ => by simpa using coefficient_cutoffSymbol_sub_cutoffSymbol_eq_zero χ χ' a hξ
+
+@[simp]
+theorem coefficient_cutoffSymbolSubCLM
+    (a : HomogeneousSymbol (CoordinateSpace n) (CoordinateSpace n) V W m)
+    (p : CoordinateSpace n × CoordinateSpace n) :
+    (cutoffSymbolSubCLM m' χ χ' a).coefficient p =
+      χ p.2 • a.coefficient p - χ' p.2 • a.coefficient p := by
+  simp [cutoffSymbolSubCLM, cutoffSymbolSub]
+
 end Cutoff
+
+/-! ### Continuity of the operations on homogeneous symbols -/
+
+section Operations
+
+variable {U : Type*} [NormedAddCommGroup U] [NormedSpace ℂ U] {m' : ℝ} {X : Type*}
+  [TopologicalSpace X]
+
+/-- **The pointwise composition of homogeneous symbols is continuous.** At frequencies of norm
+greater than `2` it is the composition of the cut-off terms. -/
+@[continuity, fun_prop]
+theorem _root_.Continuous.homogeneousSymbol_comp
+    {b : X → HomogeneousSymbol (CoordinateSpace n) (CoordinateSpace n) W U m'}
+    {a : X → HomogeneousSymbol (CoordinateSpace n) (CoordinateSpace n) V W m}
+    (hb : Continuous b) (ha : Continuous a) : Continuous fun t ↦ (b t).comp (a t) :=
+  continuous_of_coefficient_eq (((continuous_cutoffSymbol W U m' default).comp hb).symbol_comp
+    ((continuous_cutoffSymbol V W m default).comp ha)) fun t x ξ hξ ↦ by
+      simp [coefficient_cutoffSymbol_of_two_le_norm _ _ hξ.le]
+
+/-- A spatial derivative is the combination `∑ⱼ vⱼ ∂_{x_j} a` of the coordinate spatial
+derivatives. -/
+private theorem spatialDeriv_eq_sum
+    (a : HomogeneousSymbol (CoordinateSpace n) (CoordinateSpace n) V W m) (v : CoordinateSpace n) :
+    a.spatialDeriv v = ∑ j, (v j : ℂ) • a.spatialDeriv (EuclideanSpace.single j 1) :=
+  ext_of_ne_zero fun x ξ _ ↦ by
+    conv_lhs => rw [← (EuclideanSpace.basisFun (Fin n) ℝ).sum_repr v]
+    simp [coefficient_sum, Complex.coe_smul]
+
+/-- A frequency derivative is the combination `∑ⱼ wⱼ ∂_{ξ_j} a` of the coordinate frequency
+derivatives. -/
+private theorem frequencyDeriv_eq_sum
+    (a : HomogeneousSymbol (CoordinateSpace n) (CoordinateSpace n) V W m) (w : CoordinateSpace n) :
+    a.frequencyDeriv w = ∑ j, (w j : ℂ) • a.frequencyDeriv (EuclideanSpace.single j 1) :=
+  ext_of_ne_zero fun x ξ hξ ↦ by
+    conv_lhs => rw [← (EuclideanSpace.basisFun (Fin n) ℝ).sum_repr w]
+    simp [coefficient_sum, coefficient_frequencyDeriv _ _ hξ, Complex.coe_smul]
+
+/-- **The spatial derivatives of homogeneous symbols are continuous.** In a coordinate direction,
+the spatial derivative of the cut-off term is the cut-off term of the spatial derivative. -/
+theorem continuous_spatialDeriv (v : CoordinateSpace n) :
+    Continuous fun a : HomogeneousSymbol (CoordinateSpace n) (CoordinateSpace n) V W m ↦
+      a.spatialDeriv v := by
+  have h (j : Fin n) : Continuous fun a : HomogeneousSymbol (CoordinateSpace n)
+      (CoordinateSpace n) V W m ↦ a.spatialDeriv (EuclideanSpace.single j 1) :=
+    continuous_of_coefficient_eq
+      ((Symbol.continuous_spatialDeriv j).comp (continuous_cutoffSymbol V W m default))
+      fun a _ _ hξ ↦ by
+        simp only [Function.comp_apply, spatialDeriv_cutoffSymbol]
+        exact coefficient_cutoffSymbol_of_two_le_norm _ _ hξ.le
+  simp only [spatialDeriv_eq_sum _ v]
+  exact continuous_finsetSum _ fun j _ ↦ (continuous_const_smul _).comp' (h j)
+
+/-- **The frequency derivatives of homogeneous symbols are continuous.** At frequencies of norm
+greater than `2`, a coordinate frequency derivative of the cut-off term is that of the homogeneous
+symbol. -/
+theorem continuous_frequencyDeriv (w : CoordinateSpace n) :
+    Continuous fun a : HomogeneousSymbol (CoordinateSpace n) (CoordinateSpace n) V W m ↦
+      a.frequencyDeriv w := by
+  have h (j : Fin n) : Continuous fun a : HomogeneousSymbol (CoordinateSpace n)
+      (CoordinateSpace n) V W m ↦ a.frequencyDeriv (EuclideanSpace.single j 1) :=
+    continuous_of_coefficient_eq
+      ((Symbol.continuous_frequencyDeriv j).comp (continuous_cutoffSymbol V W m default))
+      fun a _ _ hξ ↦ coefficient_frequencyDeriv_cutoffSymbol_of_two_lt_norm _ j a hξ
+  simp only [frequencyDeriv_eq_sum _ w]
+  exact continuous_finsetSum _ fun j _ ↦ (continuous_const_smul _).comp' (h j)
+
+end Operations
 
 end HomogeneousSymbol
 

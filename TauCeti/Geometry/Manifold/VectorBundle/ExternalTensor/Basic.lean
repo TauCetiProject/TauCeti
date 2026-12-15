@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Manifold.VectorBundle.Pullback
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.Module
 public import TauCeti.Geometry.Manifold.VectorBundle.TensorProduct
 public import TauCeti.Topology.VectorBundle.Pullback
+import TauCeti.Geometry.Manifold.VectorBundle.SectionAlongMap.Pullback
 
 /-!
 # External tensor products of vector bundles
@@ -22,12 +23,16 @@ modelled on the projective tensor product of the model fibres, and a `C^n` vecto
 
 For sections `s` of `V` and `t` of `W`, the section `(x, y) ↦ s x ⊗ t y` of `V ⊠ W`
 (`ContMDiffSection.externalTensor`, and `TauCeti.ExternalTensor.contMDiff_totalSpace_tmul` for
-its total-space form) is `C^n` when `s` and `t` are, and it is supported in the product of their
-supports (`ContMDiffSection.tsupport_externalTensor_subset`). Its regularity is
+its total-space form) is `C^n` when `s` and `t` are, and differentiable at `(x, y)` when `s` is at
+`x` and `t` at `y` (`TauCeti.ExternalTensor.mdifferentiableAt_totalSpace_tmul`), and it is
+supported in the product of their supports (`ContMDiffSection.tsupport_externalTensor_subset`).
+Its regularity is
 read at each point in the trivialization of `V ⊠ W` induced by those of `V` and `W` there, where its
 coordinates are the pure tensors of those of `s` and `t`, so it needs no regularity of the
 transition maps of `V` and `W`. Likewise the local frame of that trivialization consists of the
 pure tensors of the local frames of `V` and `W` (`Bundle.Trivialization.localFrame_externalTensor`).
+Scalar functions on the factors pass through the external tensor product of sections:
+`(f s) ⊗ (g t) = (f(x) g(y)) (s ⊗ t)` (`ContMDiffSection.smul_externalTensor_smul`).
 
 External tensor products are the coefficient bundles of distributional kernels: an operator from
 sections of `W` to distributional sections of a bundle over `M` has a kernel on `M × N` whose
@@ -37,6 +42,8 @@ tests are the sections of an external tensor product.
 
 * `TauCeti.ExternalTensor 𝕜 V W`: the external tensor product of `V` and `W`.
 * `ContMDiffSection.externalTensor s t`: the section `(x, y) ↦ s x ⊗ t y`.
+* `TauCeti.ExternalTensor.rTensor φ`: the fibrewise isomorphism `φ ⊗ id : V ⊠ W ≅ V' ⊠ W` induced
+  by fibrewise linear equivalences `φ x : V x ≃ V' x`.
 
 ## References
 
@@ -186,6 +193,41 @@ theorem ExternalTensor.liftMul_tmul {x : M} {y : N} (ℓ : V x →L[𝕜] A) (�
 
 end Defs
 
+section RTensor
+
+variable {𝕜 : Type*} [NontriviallyNormedField 𝕜] {M N : Type*} [TopologicalSpace M]
+  [TopologicalSpace N]
+  {V V' : M → Type*} [∀ x, AddCommGroup (V x)] [∀ x, Module 𝕜 (V x)]
+  [∀ x, AddCommGroup (V' x)] [∀ x, Module 𝕜 (V' x)]
+  {W : N → Type*} [∀ y, AddCommGroup (W y)] [∀ y, Module 𝕜 (W y)] (φ : ∀ x, V x ≃ₗ[𝕜] V' x)
+
+variable (W) in
+/-- The fibre over `p` of the isomorphism `φ ⊗ id : V ⊠ W ≅ V' ⊠ W` of external tensor products
+induced by fibrewise linear equivalences `φ x : V x ≃ V' x` (`LinearEquiv.rTensor`). -/
+def ExternalTensor.rTensor (p : M × N) : ExternalTensor 𝕜 V W p ≃ₗ[𝕜] ExternalTensor 𝕜 V' W p :=
+  LinearEquiv.rTensor _ (φ p.1)
+
+/-- `φ ⊗ id` sends a pure tensor `v ⊗ w` to `φ v ⊗ w`. -/
+@[simp]
+theorem ExternalTensor.rTensor_tmul {p : M × N} (v : V p.1) (w : W p.2) :
+    ExternalTensor.rTensor W φ p (v ⊗ₜ[𝕜] w : ExternalTensor 𝕜 V W p) =
+      (φ p.1 v ⊗ₜ[𝕜] w : ExternalTensor 𝕜 V' W p) :=
+  LinearEquiv.rTensor_tmul ..
+
+/-- The inverse of `φ ⊗ id` is `φ⁻¹ ⊗ id`. -/
+theorem ExternalTensor.rTensor_symm (p : M × N) :
+    (ExternalTensor.rTensor W φ p).symm = ExternalTensor.rTensor W (fun x ↦ (φ x).symm) p :=
+  (rfl)
+
+/-- The inverse of `φ ⊗ id` sends a pure tensor `v' ⊗ w` to `φ⁻¹ v' ⊗ w`. -/
+@[simp]
+theorem ExternalTensor.rTensor_symm_tmul {p : M × N} (v' : V' p.1) (w : W p.2) :
+    (ExternalTensor.rTensor W φ p).symm (v' ⊗ₜ[𝕜] w : ExternalTensor 𝕜 V' W p) =
+      ((φ p.1).symm v' ⊗ₜ[𝕜] w : ExternalTensor 𝕜 V W p) :=
+  rTensor_tmul (fun x ↦ (φ x).symm) v' w
+
+end RTensor
+
 end TauCeti
 
 namespace Bundle.Trivialization
@@ -294,6 +336,20 @@ theorem trivializationAt_eq (p : M × N) :
   -- on the trivializations being rewritten.
   rfl
 
+/-- **The atlas of `V ⊠ W`.** Every atlas trivialization of `V ⊠ W` is induced by atlas
+trivializations of `V` and `W`. -/
+theorem exists_eq_externalTensor
+    (e : Trivialization (ProjectiveTensor 𝕜 F G)
+      (π (ProjectiveTensor 𝕜 F G) (ExternalTensor 𝕜 V W))) [MemTrivializationAtlas e] :
+    ∃ (t : Trivialization F (π F V)) (_ : MemTrivializationAtlas t)
+      (t' : Trivialization G (π G W)) (_ : MemTrivializationAtlas t'),
+      e = t.externalTensor 𝕜 t' := by
+  -- The atlas of a tensor product consists of the tensor products of atlas trivializations, and
+  -- the atlas of a pullback of the pullbacks of atlas trivializations.
+  obtain ⟨e₁, ⟨⟨t, ht, rfl⟩⟩, e₂, ⟨⟨t', ht', rfl⟩⟩, rfl⟩ :=
+    Bundle.TensorProduct.exists_eq_tensorProduct 𝕜 e
+  exact ⟨t, ht, t', ht', by rw [Trivialization.externalTensor]⟩
+
 /-- **Vectors in frames.** Over the base set of the trivialization of `V ⊠ W` induced by atlas
 trivializations `t` of `V` and `t'` of `W`, a vector `z` of `V ⊠ W` is the combination of the pure
 tensors `t⁻¹ bᵢ ⊗ t'⁻¹ cⱼ` of frame vectors, with coefficients the coordinates of `z` in the basis
@@ -313,6 +369,18 @@ theorem snd_eq_sum_smul_tmul {ι κ : Type*} [Fintype ι] [Fintype κ]
   refine Finset.sum_congr rfl fun k _ ↦ ?_
   rw [map_smul, e.symmL_apply (R := 𝕜) he, ProjectiveTensor.basis_apply,
     Trivialization.externalTensor_symm_apply_tmul hz]
+
+/-- The preferred frames at `p₀` of `V ⊠ W` read a pure tensor `v ⊗ w` as the pure tensor of the
+readings of `v` and `w` in the preferred frames of `V` at `p₀.1` and of `W` at `p₀.2`. -/
+theorem trivializationAt_apply_mk_tmul {p₀ p : M × N}
+    (hp : p ∈ (trivializationAt (ProjectiveTensor 𝕜 F G) (ExternalTensor 𝕜 V W) p₀).baseSet)
+    (v : V p.1) (w : W p.2) :
+    (trivializationAt (ProjectiveTensor 𝕜 F G) (ExternalTensor 𝕜 V W) p₀
+        ⟨p, (v ⊗ₜ[𝕜] w : ExternalTensor 𝕜 V W p)⟩).2 =
+      ProjectiveTensor.mk ((trivializationAt F V p₀.1 ⟨p.1, v⟩).2 ⊗ₜ[𝕜]
+        (trivializationAt G W p₀.2 ⟨p.2, w⟩).2) := by
+  rw [trivializationAt_eq, Trivialization.baseSet_externalTensor] at hp
+  rw [trivializationAt_eq, Trivialization.externalTensor_apply_mk_tmul hp]
 
 end TauCeti.ExternalTensor
 
@@ -356,6 +424,18 @@ theorem externalTensor_apply (s : Cₛ^n⟮I; F, V⟯) (t : Cₛ^n⟮J; G, W⟯)
     s.externalTensor t p = (s p.1 ⊗ₜ[𝕜] t p.2 : ExternalTensor 𝕜 V W p) :=
   (rfl)
 
+/-- **Scalar functions pass through the external tensor product of sections.** For `C^n`
+functions `f` on `M` and `g` on `N`, `(f s) ⊗ (g t)` is the product `(x, y) ↦ f x * g y` times
+`s ⊗ t`. -/
+theorem smul_externalTensor_smul (f : C^n⟮I, M; 𝕜⟯) (s : Cₛ^n⟮I; F, V⟯) (g : C^n⟮J, N; 𝕜⟯)
+    (t : Cₛ^n⟮J; G, W⟯) :
+    (f • s).externalTensor (g • t) =
+      (f.comp ContMDiffMap.fst * g.comp ContMDiffMap.snd) • s.externalTensor t :=
+  ContMDiffSection.ext fun p ↦ by
+    simp only [ContMDiffSection.smul_apply, externalTensor_apply, ContMDiffMap.coe_mul,
+      Pi.mul_apply, ContMDiffMap.comp_apply]
+    exact TensorProduct.smul_tmul_smul _ _ _ _
+
 /-- The external tensor product of sections is supported in the product of the supports. -/
 theorem tsupport_externalTensor_subset (s : Cₛ^n⟮I; F, V⟯) (t : Cₛ^n⟮J; G, W⟯) :
     (s.externalTensor t).tsupport ⊆ s.tsupport ×ˢ t.tsupport := by
@@ -377,5 +457,21 @@ theorem _root_.TauCeti.ExternalTensor.contMDiff_totalSpace_tmul {s : Π x : M, V
       (fun q ↦ TotalSpace.mk' (ProjectiveTensor 𝕜 F G) (E := ExternalTensor 𝕜 V W) q
         (s q.1 ⊗ₜ[𝕜] t q.2)) := by
   simpa using (externalTensor ⟨s, hs⟩ ⟨t, ht⟩).contMDiff
+
+/-- For a section `s` of `V` differentiable at `p.1` and a section `t` of `W` differentiable at
+`p.2`, the section `q ↦ s q.1 ⊗ t q.2` of `V ⊠ W` is differentiable at `p`. -/
+theorem _root_.TauCeti.ExternalTensor.mdifferentiableAt_totalSpace_tmul {s : Π x : M, V x}
+    {t : Π y : N, W y} {p : M × N} (hs : MDiffAt (T% s) p.1) (ht : MDiffAt (T% t) p.2) :
+    MDifferentiableAt (I.prod J) ((I.prod J).prod 𝓘(𝕜, ProjectiveTensor 𝕜 F G))
+      (fun q ↦ TotalSpace.mk' (ProjectiveTensor 𝕜 F G) (E := ExternalTensor 𝕜 V W) q
+        (s q.1 ⊗ₜ[𝕜] t q.2)) p :=
+  -- The factors `q ↦ s q.1` and `q ↦ t q.2` are sections of the pullbacks of `V` and `W` along
+  -- the projections, whose tensor product is `V ⊠ W`.
+  MDifferentiableAt.tmul_section (E₁ := (ContinuousMap.fst : C(M × N, M)) *ᵖ V)
+    (E₂ := (ContinuousMap.snd : C(M × N, N)) *ᵖ W)
+    (Manifold.mdifferentiableAt_pullback_of_mdifferentiableAt ContinuousMap.fst
+      (hs.comp p mdifferentiableAt_fst))
+    (Manifold.mdifferentiableAt_pullback_of_mdifferentiableAt ContinuousMap.snd
+      (ht.comp p mdifferentiableAt_snd))
 
 end ContMDiffSection

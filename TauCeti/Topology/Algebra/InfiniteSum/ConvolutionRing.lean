@@ -44,6 +44,8 @@ families with coefficients in the closed unit ball of an ultrametric normed ring
 * `TauCeti.IsConvolutionRing.hasSum_coeff_mul`: the coefficients of a product are the convergent
   convolution sums.
 * `TauCeti.IsConvolutionRing.monomial_mul_monomial`: `(a tᵐ)(b tⁿ) = ab tᵐ⁺ⁿ`.
+* `TauCeti.IsConvolutionRing.coe_monomial_mul_apply`: the coefficient of `tⁿ` in `(c tᵐ) f` is
+  `c fₙ₋ₘ`.
 * `TauCeti.IsConvolutionRing.isUnit_monomial`: a monomial with a unit coefficient is a unit; in
   particular `t` is a unit.
 -/
@@ -140,6 +142,14 @@ theorem monomial_mul_monomial (m n : ℤ) (a b : R) :
 theorem hasSum_coeff_mul (f g : S) (n : ℤ) :
     HasSum (fun y ↦ (f : ℤ → R) (n - y) * (g : ℤ → R) y) (((f * g : S) : ℤ → R) n) :=
   (addConvolutionExists f.property g.property n).hasSum_sub
+
+/-- **Multiplying by a monomial shifts the coefficients**: the coefficient of `tⁿ` in `(c tᵐ) f` is
+`c fₙ₋ₘ`. -/
+theorem coe_monomial_mul_apply (m : ℤ) (c : R) (f : S) (n : ℤ) :
+    ((monomial m c * f : S) : ℤ → R) n = c * (f : ℤ → R) (n - m) := by
+  rw [coe_mul, coe_monomial, addRingConvolution_eq_tsum_neg_add,
+    tsum_eq_single m fun y hy ↦ by rw [Pi.single_eq_of_ne hy, zero_mul]]
+  simp [neg_add_eq_sub]
 
 end Semiring
 

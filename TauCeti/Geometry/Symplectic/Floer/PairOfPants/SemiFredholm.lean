@@ -651,7 +651,7 @@ private theorem setIntegral_sobolevDensity_covectorPullback_le_of_endCutoff (ω 
     (hM : ∀ z ∈ Complex.equivRealProdCLM.symm ⁻¹' truncation (R₀ + 1),
       ‖fderiv ℝ (endCutoff R₀ q) z‖ ≤ M)
     (hB : ∀ z ∈ Complex.equivRealProdCLM.symm ⁻¹' truncation (R₀ + 1), ‖J z (u z)‖ ≤ B)
-    (hΛ₀ : 0 ≤ Λ) (hΛ : ∀ z ∈ Complex.equivRealProdCLM.symm ⁻¹' truncation (R₀ + 1), w z ≤ Λ)
+    (hΛ : ∀ z ∈ Complex.equivRealProdCLM.symm ⁻¹' truncation (R₀ + 1), w z ≤ Λ)
     {η : ℝ × ℝ → V →L[ℝ] ℝ} (hη : ContDiff ℝ 2 η) (hηc : HasCompactSupport η)
     (hηS : tsupport η ⊆ thricePuncturedSphereReal) :
     ∫ ζ in Ioi (R₀ + 1) ×ˢ Icc (0 : ℝ) 1, sobolevDensity (covectorPullback φ J u η) ζ ≤
@@ -668,7 +668,7 @@ private theorem setIntegral_sobolevDensity_covectorPullback_le_of_endCutoff (ω 
     (ω.integral_mul_norm_floerLinearizationAdjoint_fun_smul_sq_le isOpen_thricePuncturedSphereReal
       hJ hKs hKt hu (isCompact_preimage_truncation _) (fun z hz ↦ contDiffAt_endCutoff R₀ q hz)
       (fun z _ ↦ abs_le.2 ⟨by linarith [endCutoff_nonneg R₀ q z], endCutoff_le_one R₀ q z⟩)
-      (fun z hz ↦ mem_preimage_truncation_of_fderiv_endCutoff_ne_zero hR₀ hz) hM hB hw hwc hΛ₀
+      (fun z hz ↦ mem_preimage_truncation_of_fderiv_endCutoff_ne_zero hR₀ hz) hM hB hw hwc
       hΛ (hη.of_le one_le_two) hηc hηS)
 
 /-- **Patching the adjoint at one height.** Under the hypotheses of
@@ -732,7 +732,7 @@ private theorem exists_forall_sum_setIntegral_add_setIntegral_le_of_ends_adjoint
   have hY : 0 ≤ Y := setIntegral_nonneg hK.measurableSet fun _ _ ↦ sq_nonneg _
   -- The ends and the core, through their cutoffs.
   have hends (q : Puncture) := ω.setIntegral_sobolevDensity_covectorPullback_le_of_endCutoff
-    (J := J') hJ hKs hKt hu hw hwc (by linarith) (hφ q) (hφq q) (hR q) (hend q) (hMq q) hB hΛ₀
+    (J := J') hJ hKs hKt hu hw hwc (by linarith) (hφ q) (hφq q) (hR q) (hend q) (hMq q) hB
     (fun z hz ↦ (hΛ z hz).1) hη hηc hηS
   have hcore : ∫ z in Complex.equivRealProdCLM.symm ⁻¹' truncation R₀, sobolevDensity η z ≤
       C₀ * (Λ * (2 * X + 2 * c ^ 2 * Λ * Y) + Y) :=
@@ -749,7 +749,7 @@ private theorem exists_forall_sum_setIntegral_add_setIntegral_le_of_ends_adjoint
         (J := J') isOpen_thricePuncturedSphereReal hJ hKs hKt hu hK
         (fun z hz ↦ contDiffAt_coreCutoff R₀ hz) (fun z _ ↦ abs_coreCutoff_le_one (by linarith) z)
         (fun z hz ↦ mem_preimage_truncation_of_fderiv_coreCutoff_ne_zero (by linarith) hz) hMc
-        hB hw hwc hΛ₀ (fun z hz ↦ (hΛ z hz).1) (hη.of_le one_le_two) hηc hηS)
+        hB hw hwc (fun z hz ↦ (hΛ z hz).1) (hη.of_le one_le_two) hηc hηS)
   -- Summing the pieces.
   exact sum_add_le_mul_add_of_weight (fun q ↦ le_max_right _ _) hC₀ hΛ₀ hX hY hends hcore
 

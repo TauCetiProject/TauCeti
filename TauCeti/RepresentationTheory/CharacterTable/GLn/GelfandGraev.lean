@@ -17,7 +17,7 @@ import Mathlib.Data.Nat.Factorization.Basic
 import TauCeti.RepresentationTheory.Induction.LinearCharacter
 -- Non-public: `index_upperUnitriangularGroup` is the index of the upper-unitriangular group.
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperUnitriangular.Card
--- Non-public: `natCard_GL_fin` is the order of `GLₙ₊₁(F)` over a field.
+-- Non-public: `natCard_GL` is the order of `GLₙ₊₁(F)` over a field.
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Card
 -- Non-public: `FiniteField.card` writes the order of `F` as a power of its characteristic.
 import Mathlib.FieldTheory.Finite.Basic
@@ -93,7 +93,8 @@ theorem finrank_gelfandGraev
       UpperUnitriangularGroup.IsRegularChar χ}) :
     Module.finrank k (gelfandGraev χ) =
       ∏ i ∈ Finset.range (n + 1), (Nat.card F ^ (i + 1) - 1) := by
-  rw [gelfandGraev_def, finrank_indFDRep_ofLinearCharacter, index_upperUnitriangularGroup]
+  rw [gelfandGraev_def, finrank_indFDRep_ofLinearCharacter, index_upperUnitriangularGroup,
+    Fintype.card_fin]
 
 /-- The degree of the Gelfand–Graev representation is the prime-to-`p` part `|GLₙ₊₁(F)|ₚ′` of the
 order of `GLₙ₊₁(F)`, where `p` is the characteristic of `F`: the order is `q ^ (n + 1).choose 2`
@@ -112,7 +113,7 @@ theorem finrank_gelfandGraev_eq_ordCompl (p : ℕ) [CharP F p]
     intro i _
     rw [← Nat.pow_mul]
     exact Nat.coprime_pow_sub_one hp.ne_zero (Nat.mul_ne_zero f.pos.ne' (Nat.succ_ne_zero i))
-  rw [finrank_gelfandGraev χ, natCard_GL_fin F (n + 1), hfq,
+  rw [finrank_gelfandGraev χ, natCard_GL F, Fintype.card_fin, hfq,
     ← Nat.pow_mul p (f : ℕ) ((n + 1).choose 2), Nat.ordCompl_pow_mul_of_not_dvd _ hp hindex]
 
 end TauCeti

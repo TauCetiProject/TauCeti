@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.Flow.TimeDependent
+import TauCeti.Geometry.Manifold.Flow.TimeDependent.Complete
+import TauCeti.Geometry.Manifold.Flow.TimeDependent.LocalDiffeomorph
 import TauCeti.Geometry.Manifold.Flow.TimeDependent.Related
 import TauCeti.Geometry.Manifold.Flow.TimeDependent.RestPoint
 public import TauCeti.Geometry.Symplectic.Manifold.Flat
@@ -251,7 +253,7 @@ private theorem mfderiv_moserField {σ₀ σ₁ : SmoothTwoForm I M} {β : Smoot
   -- `g` preserves the slice `σ`, so `σ_(g x) (dg v, dg w) = σ_x (v, w)`.
   have hgσ : mpullback I I g σ.val = σ.val := by
     simp only [σ, AddSubgroupClass.coe_sub, Submodule.coe_add, Submodule.coe_smul,
-      mpullback_add, mpullback_smul, mpullback_sub, hg₀, hg₁]
+      map_add, mpullback_smul, map_sub, hg₀, hg₁]
   have key (v w : TangentSpace I x) :
       σ.flat (g x) (mfderiv I I g x v) (mfderiv I I g x w) = σ.flat x v w := by
     rw [flat_apply, flat_apply, SmoothBundleForm.eval₂_apply, SmoothBundleForm.eval₂_apply,
@@ -732,7 +734,7 @@ theorem exists_partialDiffeomorph_fix_mpullback_eq_of_opens (W : Opens M)
       (fun x s hs ↦ by
         rw [← map_sub, ← map_smul, ← map_add]
         exact (nondegenerate_bilinFormAt_mpullback_subtype_val_iff x).2 (hnd x x.property s hs))
-  let Φ := Ψ.liftOpens hW hW
+  let Φ := Ψ.liftOpens hW
   have hsrc {x : M} : x ∈ Φ.source ↔ ∃ y ∈ Ψ.source, (y : M) = x := by
     rw [PartialDiffeomorph.liftOpens_source, Set.mem_image]
   -- A diffeomorphism of `M` preserving the data restricts to one of `W` preserving the
@@ -740,7 +742,7 @@ theorem exists_partialDiffeomorph_fix_mpullback_eq_of_opens (W : Opens M)
   have hresg (g : M ≃ₘ⟮I, I⟯ M) (hgW : ∀ x, x ∈ W ↔ g x ∈ W) (σ : SmoothTwoForm I M)
       (hg : mpullback I I g σ.val = σ.val) :
       mpullback I I (g.subtype hgW) (res σ).val = (res σ).val := by
-    rw [SmoothForm.coe_mpullback, mpullback_subtype_mpullback_subtype_val g (by simp) hgW, hg]
+    rw [SmoothForm.coe_mpullback, mpullback_subtype_mpullback_subtype_val g hgW, hg]
   refine ⟨Φ, fun x hx ↦ ?_, fun x hx ↦ ?_, fun x hx ↦ ⟨?_, ?_, ?_⟩, fun x hx ↦ ?_,
     fun x hx hjet ↦ ?_, fun g hgW hg₀ hg₁ hgβ x hx ↦ ?_⟩
   · obtain ⟨y, -, rfl⟩ := hsrc.1 hx
@@ -751,16 +753,16 @@ theorem exists_partialDiffeomorph_fix_mpullback_eq_of_opens (W : Opens M)
   · exact hsrc.2 ⟨x, (hΨK x hx).1, rfl⟩
   · rw [PartialDiffeomorph.liftOpens_target]
     exact ⟨x, (hΨK x hx).2.1, rfl⟩
-  · exact (Ψ.liftOpens_apply_coe hW hW x).trans (congrArg Subtype.val (hΨK x hx).2.2)
+  · exact (Ψ.liftOpens_apply_coe x).trans (congrArg Subtype.val (hΨK x hx).2.2)
   · obtain ⟨y, hy, rfl⟩ := hsrc.1 hx
-    rw [mpullback_liftOpens_apply_coe Ψ (by simp) hW hW σ₁.val hy,
+    rw [mpullback_liftOpens_apply_coe Ψ σ₁.val y,
       ← SmoothForm.coe_mpullback _ contMDiff_subtypeVal, hΨ y hy, hres]
-  · exact ContinuousLinearMap.ext fun v ↦ (Ψ.mfderiv_liftOpens_apply_coe hW hW x v).trans
+  · exact ContinuousLinearMap.ext fun v ↦ (Ψ.mfderiv_liftOpens_apply_coe x v).trans
       (DFunLike.congr_fun (hΨ1 x hx hjet) v)
   · obtain ⟨y, hy, rfl⟩ := hsrc.1 hx
     obtain ⟨hgy, hΨgy⟩ := hΨg (g.subtype hgW) (hresg g hgW σ₀ hg₀) (hresg g hgW σ₁ hg₁) hgβ y hy
     refine ⟨hsrc.2 ⟨_, hgy, g.subtype_apply_coe hgW y⟩, ?_⟩
-    rw [← g.subtype_apply_coe hgW y, Ψ.liftOpens_apply_coe hW hW, Ψ.liftOpens_apply_coe hW hW,
+    rw [← g.subtype_apply_coe hgW y, Ψ.liftOpens_apply_coe, Ψ.liftOpens_apply_coe,
       hΨgy, g.subtype_apply_coe hgW]
 
 /-- **A primitive of `σ₁ - σ₀` near a submanifold along which the pullbacks agree.** Let `σ₀`,
@@ -785,7 +787,7 @@ theorem exists_relative_primitive_sub_of_mpullback_eq [SecondCountableTopology M
   have hpull : mpullback J I f (σ₁ - σ₀).val = 0 := by
     have h := congrArg Subtype.val hf
     rw [SmoothForm.coe_mpullback, SmoothForm.coe_mpullback] at h
-    rw [AddSubgroupClass.coe_sub, mpullback_sub, h, sub_self]
+    rw [AddSubgroupClass.coe_sub, map_sub, h, sub_self]
   -- This is the relative Poincaré lemma on a tubular neighbourhood of `f(Q)`.
   obtain ⟨W, -, hfW, hprim⟩ := f.exists_isSmoothForm_relative_primitive (F := ℝ) isOpen_univ
     (subset_univ _)

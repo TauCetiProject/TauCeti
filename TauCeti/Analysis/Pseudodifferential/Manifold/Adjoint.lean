@@ -177,12 +177,8 @@ private theorem quantizeSchwartzValue_weightedAdjoint_eq_complexChartCompression
   set w := v.hasCompactSupport.toSchwartzMap v.contDiff
   set G := e.complexCutoffPullback he ψ (ContMDiffMap.ofContDiff u (u.smooth ⊤))
   set H := e.complexCutoffPullback he φ' (ContMDiffMap.ofContDiff w (w.smooth ⊤))
-  have hG : HasCompactSupport G :=
-    (e.hasCompactSupport_and_tsupport_subset_source_of_subset ψ
-      (e.tsupport_complexCutoffPullback_subset he ψ _)).1
-  have hH : HasCompactSupport H :=
-    (e.hasCompactSupport_and_tsupport_subset_source_of_subset φ'
-      (e.tsupport_complexCutoffPullback_subset he φ' _)).1
+  have hG : HasCompactSupport G := e.hasCompactSupport_complexCutoffPullback he ψ _
+  have hH : HasCompactSupport H := e.hasCompactSupport_complexCutoffPullback he φ' _
   have hφ0 (z : CoordinateSpace n) (hz : z ∉ e.target) : φ z = 0 :=
     image_eq_zero_of_notMem_tsupport fun h ↦ hz (φ.tsupport_subset h)
   calc ∫ z, inner ℂ (v z) (quantizeSchwartzValue
@@ -263,7 +259,7 @@ private theorem exists_eq_complexChartCompression_of_forall_integral_inner_eq
   have hk : ContDiff ℝ ∞ fun y ↦ (ψ' y : ℂ) • ContinuousLinearMap.id ℂ ℂ :=
     (Complex.ofRealCLM.contDiff.comp ψ'.contDiff).smul contDiff_const
   have hid : ∀ _ : CoordinateSpace n, (ContinuousLinearMap.id ℂ ℂ).IsInvertible := fun _ ↦
-    ContinuousLinearEquiv.coe_refl (R₁ := ℂ) (M₁ := ℂ) ▸ ContinuousLinearMap.isInvertible_equiv
+    ContinuousLinearMap.isInvertible_id
   refine ⟨a.weightedAdjoint ha' contDiff_const hid hk,
     quantizeSchwartzValue_weightedAdjoint_eq_complexChartCompression he hint hρpos hPQ hφ' hψ'
       hχ1 ha ha' hid hk, fun x hx ξ ↦ ?_⟩
@@ -469,7 +465,7 @@ private theorem integral_inner_locallyFiniteSum_eq_sum {κ : Type*}
 omit [MeasurableSpace M] [BorelSpace M] [IsFiniteMeasureOnCompacts μ]
   [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] in
 /-- Multiplication by a real cutoff read on `M` moves across the pairing. -/
-private theorem inner_mul_complexCutoffPullback_apply
+theorem inner_mul_complexCutoffPullback_apply
     {e : OpenPartialHomeomorph M (CoordinateSpace n)}
     (he : e ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M)
     (χ : 𝓓(⟨e.target, e.open_target⟩, ℝ)) (a b : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯)
@@ -656,14 +652,13 @@ theorem exists_mem_classicalPseudodifferentialOperators_forall_hasCompactSupport
       ∀ x ξ, classicalPrincipalSymbol m Q x ξ = conj (classicalPrincipalSymbol m P x ξ) := by
   -- A locally finite partition of unity `gᵢ = ρᵢ ∘ eᵢ` in charts, and cutoffs `hᵢ = χᵢ ∘ eᵢ` equal
   -- to `1` near the supports of the `gᵢ`, supported in compact sets `Bᵢ`, `(Bᵢ)` locally finite.
-  obtain ⟨ι, c, ρ, W, hW, hWf, hρ⟩ :=
-    exists_locallyFinite_finsum_cutoffPullback_eq_one (E := CoordinateSpace n) (M := M)
+  obtain ⟨ι, c, ρ, χ, hS, hg1, hχ⟩ :=
+    exists_locallyFinite_finsum_complexCutoffPullback_eq_one_of_mem_source
+      (chartAt (CoordinateSpace n) : M → _) IsManifold.chart_mem_maximalAtlas
+      (mem_chart_source _)
   set e := fun i ↦ chartAt (CoordinateSpace n) (c i)
   have he (i : ι) : e i ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M :=
     IsManifold.chart_mem_maximalAtlas (c i)
-  choose χ _ hχ hχW using fun i ↦ TestFunction.exists_cutoff_tsupport_subset (n := ⊤)
-    (Ω := ⟨(e i).target, (e i).open_target⟩) (ρ i).hasCompactSupport.isCompact (hW i).1
-    (hW i).2.1 (hW i).2.2
   set g := fun i ↦ (e i).complexCutoffPullback (he i) (ρ i) 1
   set h := fun i ↦ (e i).complexCutoffPullback (he i) (χ i) 1
   have hhg (i : ι) : g i * h i = g i :=
@@ -671,11 +666,10 @@ theorem exists_mem_classicalPseudodifferentialOperators_forall_hasCompactSupport
       fun y hy ↦ (hχ i).self_of_nhdsSet y hy
   have hhB (i : ι) : tsupport (h i) ⊆ (e i).symm '' tsupport (χ i) :=
     (e i).tsupport_complexCutoffPullback_subset (he i) _ _
-  have hg1 (x : M) : ∑ᶠ i, g i x = 1 := by
-    rw [finsum_complexCutoffPullback_one_apply he, hρ x, Complex.ofReal_one]
   -- Each piece `gᵢ P gⱼ` is a finite sum of chart quantizations, so it has a formal adjoint.
   obtain ⟨Q, hQ, hadj⟩ := exists_mem_forall_hasCompactSupport_integral_inner_eq_of_partition
-    (hWf.subset fun i ↦ image_mono (hχW i)) (fun i ↦ (e i).isCompact_symm_image_tsupport (χ i))
+    (hS.subset fun i ↦ image_mono subset_union_right)
+    (fun i ↦ (e i).isCompact_symm_image_tsupport (χ i))
     (fun i ↦ by rw [← hhg i, ContMDiffMap.coe_mul]; exact tsupport_mul_subset_right.trans (hhB i))
     hhB hhg hg1 (fun i ↦ inner_mul_complexCutoffPullback_apply (he i) (χ i)) hP
     fun i j ↦ exists_mem_forall_integral_inner_mulLeft_comp_comp_mulLeft_eq hμ hP (he i) (he j)

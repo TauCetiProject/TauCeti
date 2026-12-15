@@ -9,6 +9,9 @@ public import Mathlib.RingTheory.RootsOfUnity.Basic
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Symplectic.Basic
 public import TauCeti.LinearAlgebra.Matrix.SkewAdjoint
 
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Symplectic.RootSubgroup.Long
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Symplectic.RootSubgroup.Short
+
 /-!
 # The center of the symplectic group
 
@@ -24,7 +27,8 @@ providing the pointwise description used for the center of the symplectic group 
 * J. S. Milne, *Algebraic Groups* (2017), Chapter 21, the classical semisimple groups.
 
 The elementary matrices are those of
-`TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Symplectic.Basic`.
+`TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Symplectic.RootSubgroup.Long` and
+`TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Symplectic.RootSubgroup.Short`.
 -/
 
 public section
@@ -43,7 +47,8 @@ theorem mem_range_scalar_of_commute_symplectic
   classical
   by_cases hm : m = 0
   · subst m
-    exact ⟨0, by ext i; exact Fin.elim0 i⟩
+    have : IsEmpty (Fin (0 + 0)) := inferInstanceAs (IsEmpty (Fin 0))
+    exact ⟨0, Subsingleton.elim _ _⟩
   let z : Fin m := ⟨0, Nat.pos_of_ne_zero hm⟩
   -- Commutation with a long-root transvection isolates one column and compares its
   -- diagonal entry with the entry at the paired coordinate.
@@ -114,10 +119,9 @@ theorem mem_center_iff (g : GLSymplecticFin m R) :
     g ∈ Subgroup.center (GLSymplecticFin m R) ↔
       ∃ c : R, (g.val : Matrix _ _ R) = Matrix.scalar (Fin (m + m)) c ∧ c ^ 2 = 1 := by
   rcases eq_or_ne m 0 with rfl | hm
-  · have h (A B : Matrix (Fin (0 + 0)) (Fin (0 + 0)) R) : A = B := by
-      ext i
-      exact Fin.elim0 i
-    exact iff_of_true (mem_center_of_val_eq_scalar (c := 1) (h _ _)) ⟨1, h _ _, one_pow 2⟩
+  · have : IsEmpty (Fin (0 + 0)) := inferInstanceAs (IsEmpty (Fin 0))
+    exact iff_of_true (mem_center_of_val_eq_scalar (c := 1) (Subsingleton.elim _ _))
+      ⟨1, Subsingleton.elim _ _, one_pow 2⟩
   constructor
   · intro hg
     obtain ⟨c, hc⟩ := Matrix.mem_range_scalar_of_commute_symplectic

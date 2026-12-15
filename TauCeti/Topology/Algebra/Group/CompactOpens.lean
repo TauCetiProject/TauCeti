@@ -33,6 +33,8 @@ locally profinite group are computed.
 
 ## Main results
 
+* `TopologicalSpace.CompactOpens.smulCommClass`: commuting actions on `α` commute on its compact
+  open sets.
 * `TopologicalSpace.CompactOpens.swap_smul`: exchanging the factors of a translate `x • K` of a
   compact open set in a product group, `(x • K).swap = x.swap • K.swap`.
 * `TopologicalSpace.CompactOpens.exists_openSubgroup_le_forall_mul_mem`: a compact open set is a
@@ -73,6 +75,20 @@ theorem coe_smul (g : G) (K : CompactOpens α) :
 
 theorem mem_smul_iff_inv_smul_mem {g : G} {K : CompactOpens α} {x : α} : x ∈ g • K ↔ g⁻¹ • x ∈ K :=
   Set.mem_smul_set_iff_inv_smul_mem
+
+@[simp]
+theorem smul_bot (g : G) : g • (⊥ : CompactOpens α) = ⊥ :=
+  CompactOpens.ext Set.smul_set_empty
+
+@[simp]
+theorem smul_sup (g : G) (K L : CompactOpens α) : g • (K ⊔ L) = g • K ⊔ g • L :=
+  CompactOpens.ext Set.smul_set_union
+
+/-- Commuting actions on a space give commuting actions on its compact open sets, for instance the
+left and right translations of a group on itself. -/
+instance smulCommClass {H : Type*} [Group H] [MulAction H α] [ContinuousConstSMul H α]
+    [SMulCommClass G H α] : SMulCommClass G H (CompactOpens α) where
+  smul_comm g h K := CompactOpens.ext (smul_comm g h (K : Set α))
 
 /-- Exchanging the factors of a translate of a compact open set in a product of groups:
 `(x • K).swap = x.swap • K.swap`. -/

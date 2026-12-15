@@ -27,6 +27,7 @@ import TauCeti.RingTheory.Etale.AdjoinRoot
 import Mathlib.AlgebraicGeometry.Morphisms.Flat
 import Mathlib.AlgebraicGeometry.Cover.MorphismProperty
 import TauCeti.CategoryTheory.Sites.Sieves.Basic
+import TauCeti.CategoryTheory.Sites.LocallyBijective
 
 /-!
 # The Artin–Schreier sequence
@@ -344,12 +345,8 @@ private theorem artinSchreierConstantToKernel_hom (p : ℕ) [Fact p.Prime]
 
 private theorem artinSchreierConstantToKernel_isIso (p : ℕ) [Fact p.Prime]
     (hchar : (p : Γ(S, ⊤)) = 0) : IsIso (artinSchreierConstantToKernel S p hchar) :=
-  ((smallEtaleTopology S).W_sheafToPresheaf_map_iff_isIso _).1 <|
-    (smallEtaleTopology S).W.of_precomp _ _ ((smallEtaleTopology S).W_toSheafify
-      (artinSchreierConstants S p)) <| by
-      rw [ObjectProperty.ι_map, artinSchreierConstantToKernel_hom]
-      erw [toSheafify_sheafifyLift]
-      exact (smallEtaleTopology S).W_of_isLocallyBijective (artinSchreierConstToKernel S p hchar)
+  isIso_homMk_sheafifyLift (F := kernel (artinSchreierHom S p hchar)) _
+    (artinSchreierConstToKernel S p hchar)
 
 /-- The constant sheaf of prime-field elements is the kernel of Frobenius minus identity. -/
 noncomputable def artinSchreierConstantIsoKernel (p : ℕ) [Fact p.Prime]

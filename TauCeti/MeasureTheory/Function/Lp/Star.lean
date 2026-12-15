@@ -22,7 +22,8 @@ conjugate-linear, and that it is composition with the conjugate-linear map `star
 every exponent `p`, and a normed star group for `1 ≤ p`. Over `ℂ` the involution is pointwise
 complex conjugation of classes of functions; these laws are part of the C⋆-algebra structure of
 `L∞`. The star of an indicator class is the indicator class of the starred value
-(`MeasureTheory.Lp.star_indicatorConstLp`).
+(`MeasureTheory.Lp.star_indicatorConstLp`), and likewise for a constant class
+(`MeasureTheory.Lp.star_const`).
 Over any `RCLike` field, a class almost everywhere equal to a real-valued function is fixed by
 `star` (`MeasureTheory.Lp.star_eq_self_of_ae_eq_ofReal`), and for `1 ≤ p` pointwise real part and
 scalar inclusion identify `selfAdjoint (Lp 𝕜 p μ)` `ℝ`-linearly and isometrically with `Lp ℝ p μ`
@@ -96,6 +97,11 @@ theorem star_indicatorConstLp {s : Set α} (hs : MeasurableSet s) (hμs : μ s �
     indicatorConstLp_coeFn (p := p) (hs := hs) (hμs := hμs) (c := star c)] with x h₁ h₂ h₃
   rw [h₁, Pi.star_apply, h₂, h₃]
   by_cases hx : x ∈ s <;> simp [hx]
+
+/-- The star of a constant class is the constant class of the starred value. -/
+@[simp]
+theorem star_const [IsFiniteMeasure μ] (c : R) : star (Lp.const p μ c) = Lp.const p μ (star c) := by
+  rw [← indicatorConstLp_univ, star_indicatorConstLp, indicatorConstLp_univ]
 
 end StarGroup
 

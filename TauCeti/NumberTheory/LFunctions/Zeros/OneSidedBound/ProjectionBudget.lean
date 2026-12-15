@@ -61,20 +61,13 @@ theorem log_classCount_add_four_mul_log_reductionOrder_le {P : Parameters}
     have hm : 0 < (2 : ℕ) ^ D.e := by positivity
     have hrm := Nat.le_mul_of_pos_left (5 * (3 : ℕ) ^ D.e' + 1) hm
     omega
-  have hM : log ((D.p₀ * D.p₁ : ℕ) : ℝ) ≤ 22 * log (D.b : ℝ) := by
-    have hle : D.p₀ * D.p₁ ≤ D.b ^ 22 := by
-      simpa only [← pow_add] using Nat.mul_le_mul D.p₀_mem.2 D.p₁_mem.2
-    have hpos : 0 < ((D.p₀ * D.p₁ : ℕ) : ℝ) := Nat.cast_pos.mpr
-      (Nat.mul_pos D.prime_p₀.pos D.prime_p₁.pos)
-    simpa only [Nat.cast_pow, log_pow, Nat.cast_ofNat] using
-      log_le_log hpos (Nat.cast_le.mpr hle)
   have hprod : log (∏ i, (Nat.card (R i) : ℝ)) ≤ (f : ℝ) * (22 * log (D.b : ℝ)) := by
     have hpos : 0 < ∏ i, (Nat.card (R i) : ℝ) :=
       Finset.prod_pos fun i _ ↦ Nat.cast_pos.mpr Nat.card_pos
     rw [← Nat.cast_prod] at hpos ⊢
     refine (log_le_log hpos (Nat.cast_le.mpr hres)).trans ?_
     rw [Nat.cast_pow, log_pow]
-    exact mul_le_mul_of_nonneg_left hM (Nat.cast_nonneg f)
+    exact mul_le_mul_of_nonneg_left D.log_auxiliaryModulus_le (Nat.cast_nonneg f)
   have hG : 4 * log (Nat.card (∀ i, GL (Fin r) (R i))) ≤ (x : ℝ) ^ 27 := calc
     _ ≤ 4 * ((r : ℝ) ^ 2 * ((f : ℝ) * (22 * log (D.b : ℝ)))) := by
       apply mul_le_mul_of_nonneg_left _ (by positivity)

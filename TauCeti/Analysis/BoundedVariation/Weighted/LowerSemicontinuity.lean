@@ -7,8 +7,8 @@ module
 
 public import TauCeti.Analysis.BoundedVariation.Weighted.Basic
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
-import TauCeti.MeasureTheory.Integral.Bochner.Basic
 import TauCeti.MeasureTheory.Integral.Lebesgue.Indicator
+import TauCeti.MeasureTheory.Integral.Bochner.Convergence
 
 /-!
 # Lower semicontinuity of the weighted variation

@@ -25,6 +25,11 @@ This file collects general lemmas for `SimpleGraph.Subgraph` extending Mathlib's
 * `SimpleGraph.subgraphInduceEquiv`: subgraphs of the induced graph `G.induce s` are the subgraphs
   of `G` whose vertices lie in `s`, and `SimpleGraph.ncard_edgeSet_subgraphInduceEquiv`: this
   preserves their numbers of edges.
+* `SimpleGraph.Subgraph.map_comap_eq_inf`: the image of a subgraph's preimage along a graph
+  homomorphism is its intersection with the image of the whole graph. For embeddings this is
+  restriction to the range (`SimpleGraph.Subgraph.map_comap_eq_induce`).
+* `SimpleGraph.subgraphEquivOfLE`: for `G₁ ≤ G₂`, subgraphs of `G₁` are the subgraphs of `G₂` all
+  of whose edges are edges of `G₁`.
 * `SimpleGraph.Subgraph.symmDiffEdges M N`: the *edge symmetric difference* of two subgraphs,
   whose edges are those lying in exactly one of `M` and `N`, and
   `SimpleGraph.Subgraph.edgeSet_symmDiffEdges` and `SimpleGraph.Subgraph.spanningCoe_symmDiffEdges`:
@@ -60,6 +65,35 @@ theorem ncard_edgeSet_map {G : SimpleGraph V} {H : SimpleGraph W} (f : G →g H)
     (M : G.Subgraph) (hf : Set.InjOn f M.support) :
     (M.map f).edgeSet.ncard = M.edgeSet.ncard := by
   rw [Set.ncard_def, Set.ncard_def, encard_edgeSet_map f M hf]
+
+/-- Pulling a subgraph back along a homomorphism and mapping forward again intersects it with the
+image of the whole source graph. -/
+theorem map_comap_eq_inf {G : SimpleGraph V} {H : SimpleGraph W}
+    (M : H.Subgraph) (f : G →g H) : (M.comap f).map f = M ⊓ (⊤ : G.Subgraph).map f := by
+  ext u v
+  · rw [map_verts, comap_verts, Set.image_preimage_eq_inter_range, verts_inf, map_verts,
+      verts_top, Set.image_univ]
+  · simp only [map_adj, comap_adj, inf_adj, top_adj, Relation.Map]
+    constructor
+    · rintro ⟨x, y, ⟨hxy, hM⟩, rfl, rfl⟩
+      exact ⟨hM, x, y, hxy, rfl, rfl⟩
+    · rintro ⟨hM, x, y, hxy, rfl, rfl⟩
+      exact ⟨x, y, ⟨hxy, hM⟩, rfl, rfl⟩
+
+/-- Pulling a subgraph back along an embedding and mapping it forward again keeps precisely the
+vertices and edges of the subgraph in the range of the embedding. -/
+theorem map_comap_eq_induce {G : SimpleGraph V} {H : SimpleGraph W}
+    (M : H.Subgraph) (f : G ↪g H) :
+    (M.comap f.toHom).map f.toHom = M.induce (M.verts ∩ Set.range f) := by
+  rw [M.map_comap_eq_inf]
+  ext u v
+  · rw [verts_inf, map_verts, Embedding.coe_toHom, verts_top, Set.image_univ, induce_verts]
+  · simp only [inf_adj, map_adj, top_adj, Embedding.coe_toHom, induce_adj, Relation.Map]
+    constructor
+    · rintro ⟨hxy, x, y, -, rfl, rfl⟩
+      exact ⟨⟨hxy.fst_mem, ⟨x, rfl⟩⟩, ⟨hxy.snd_mem, ⟨y, rfl⟩⟩, hxy⟩
+    · rintro ⟨⟨-, x, rfl⟩, ⟨-, y, rfl⟩, hxy⟩
+      exact ⟨hxy, x, y, f.map_adj_iff.mp hxy.adj_sub, rfl, rfl⟩
 
 /-! ### The edge symmetric difference -/
 
@@ -112,6 +146,23 @@ theorem spanningCoe_symmDiffEdges (M N : G.Subgraph) :
 
 end symmDiffEdges
 
+/-- Deleting the vertices of one of two vertex-disjoint subgraphs from their union recovers the
+other subgraph. -/
+theorem deleteVerts_sup_eq_left {G : SimpleGraph V} {M N : G.Subgraph}
+    (hdisj : Disjoint M.verts N.verts) : (M ⊔ N).deleteVerts N.verts = M := by
+  have havoid := Set.disjoint_left.1 hdisj
+  ext x y
+  · simp only [deleteVerts_verts, verts_sup, Set.mem_sdiff, Set.mem_union]
+    exact ⟨fun h ↦ h.1.resolve_right h.2, fun hx ↦ ⟨Or.inl hx, havoid hx⟩⟩
+  · simp only [deleteVerts_adj, verts_sup, sup_adj]
+    constructor
+    · rintro ⟨-, hx, -, _, h | h⟩
+      · exact h
+      · exact False.elim (hx h.fst_mem)
+    · intro h
+      exact ⟨Or.inl h.fst_mem, havoid h.fst_mem, Or.inl h.snd_mem,
+        havoid h.snd_mem, Or.inl h⟩
+
 end SimpleGraph.Subgraph
 
 namespace SimpleGraph
@@ -144,5 +195,21 @@ theorem ncard_edgeSet_subgraphInduceEquiv {G : SimpleGraph V} {s : Set V}
     (G.subgraphInduceEquiv s M).val.edgeSet.ncard = M.edgeSet.ncard := by
   rw [subgraphInduceEquiv_apply_coe]
   exact Subgraph.ncard_edgeSet_map _ M (Embedding.induce (G := G) s).injective.injOn
+
+/-- Subgraphs of a graph `G₁ ≤ G₂` correspond to the subgraphs of `G₂` all of whose edges are edges
+of `G₁`, by mapping along the identity homomorphism `G₁ →g G₂`. -/
+@[expose, simps]
+def subgraphEquivOfLE {G₁ G₂ : SimpleGraph V} (h : G₁ ≤ G₂) :
+    G₁.Subgraph ≃ {M : G₂.Subgraph // M.edgeSet ⊆ G₁.edgeSet} where
+  toFun M := ⟨M.map (Hom.ofLE h), by simpa using M.edgeSet_subset⟩
+  invFun M := M.val.comap (Hom.ofLE h)
+  left_inv M := by
+    ext v w
+    · simp
+    · simpa [Relation.Map] using fun h ↦ M.adj_sub h
+  right_inv M := by
+    ext v w
+    · simp
+    · simpa [Relation.Map] using fun hvw ↦ M.property (Subgraph.mem_edgeSet.2 hvw)
 
 end SimpleGraph

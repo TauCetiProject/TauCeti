@@ -12,7 +12,10 @@ public import Mathlib.LinearAlgebra.Matrix.PosDef
 public import Mathlib.LinearAlgebra.SesquilinearForm.Star
 public import Mathlib.Analysis.Matrix.Order
 import Mathlib.Analysis.Matrix.PosDef
+import Mathlib.Analysis.Matrix.Spectrum
 import Mathlib.Algebra.Order.Star.Real
+import TauCeti.Analysis.Matrix.DotProduct
+import TauCeti.LinearAlgebra.Matrix.Diagonal
 import TauCeti.Topology.Instances.Matrix
 
 /-!
@@ -62,11 +65,16 @@ bound. These inverse-segment arguments are adapted from the
   Hermitian subspace over `ℝ` or `ℂ`;
 * `Matrix.PosDef.mem_strictlyAccretiveEntries` — the entries of a positive-definite real matrix
   form a strictly accretive array;
+* `Matrix.PosDef.tendsto_re_dotProduct_mulVec_nhds_zero_iff` — the quadratic form of a
+  positive-definite matrix tends to zero along a family of vectors exactly when the vectors do;
 * `TauCeti.continuousAt_inv_segment` and `TauCeti.continuous_inv_segment_pairs` — continuity
   of inverse segments with positive-definite endpoints;
 * `TauCeti.exists_uniform_inv_segment_apply_bound` — a common entry bound on compact fields;
 * `Matrix.PosDef.of_le` — a matrix above a positive-definite matrix in Loewner order is positive
   definite.
+* `Matrix.posDef_diagonal_inv_mul_iff_forall_mem_spectrum_pos` — for a positive vector `κ` and a
+  real matrix `A` with `diag(κ)⁻¹ A` symmetric, `diag(κ)⁻¹ A` is positive definite exactly when
+  the real spectrum of `A` is positive.
 -/
 
 public section
@@ -223,6 +231,50 @@ theorem PosDef.mem_strictlyAccretiveEntries {n : Type*} [Fintype n] {M : Matrix 
   TauCeti.mem_strictlyAccretiveEntries.2 fun ξ hξ ↦ by
     simpa only [Equiv.apply_symm_apply, star_trivial] using hM.dotProduct_mulVec_pos hξ
 
+section Tendsto
+
+open Filter Finset
+
+/-- The form of a positive definite matrix `P` detects convergence to zero: a family of vectors
+`y a` tends to `0` if and only if `re (star (y a) ⬝ᵥ P *ᵥ y a)` tends to `0`. -/
+theorem PosDef.tendsto_re_dotProduct_mulVec_nhds_zero_iff {ι 𝕜 α : Type*} [Fintype ι] [RCLike 𝕜]
+    {l : Filter α} {P : Matrix ι ι 𝕜} (hP : P.PosDef) {y : α → ι → 𝕜} :
+    Tendsto (fun a ↦ RCLike.re (star (y a) ⬝ᵥ P *ᵥ y a)) l (𝓝 0) ↔ Tendsto y l (𝓝 0) := by
+  classical
+  refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
+  · -- In the eigenbasis of `P` the form is `∑ j, λ j * ‖(Uᴴ *ᵥ y a) j‖ ^ 2` with all `λ j > 0`.
+    set U : Matrix ι ι 𝕜 := (hP.isHermitian.eigenvectorUnitary : Matrix ι ι 𝕜)
+    have hform (x : ι → 𝕜) : RCLike.re (star x ⬝ᵥ P *ᵥ x) =
+        ∑ j, hP.isHermitian.eigenvalues j * ‖(Uᴴ *ᵥ x) j‖ ^ 2 := by
+      conv_lhs => rw [hP.isHermitian.spectral_theorem]
+      rw [Unitary.conjStarAlgAut_apply, star_eq_conjTranspose,
+        star_dotProduct_mul_diagonal_mul_conjTranspose_mulVec]
+      simp [U]
+    have hcoord (j : ι) : Tendsto (fun a ↦ (Uᴴ *ᵥ y a) j) l (𝓝 0) := by
+      have hle (a : α) : ‖(Uᴴ *ᵥ y a) j‖ ^ 2 ≤
+          (hP.isHermitian.eigenvalues j)⁻¹ * RCLike.re (star (y a) ⬝ᵥ P *ᵥ y a) := by
+        rw [hform, le_inv_mul_iff₀ (hP.eigenvalues_pos j)]
+        exact single_le_sum (f := fun i ↦ hP.isHermitian.eigenvalues i * ‖(Uᴴ *ᵥ y a) i‖ ^ 2)
+          (fun i _ ↦ mul_nonneg (hP.eigenvalues_pos i).le (sq_nonneg _)) (mem_univ j)
+      have hsq : Tendsto (fun a ↦ ‖(Uᴴ *ᵥ y a) j‖ ^ 2) l (𝓝 0) :=
+        squeeze_zero (fun _ ↦ sq_nonneg _) hle (by simpa using h.const_mul _)
+      rw [tendsto_zero_iff_norm_tendsto_zero]
+      simpa [Real.sqrt_sq (norm_nonneg _)] using hsq.sqrt
+    have hy (a : α) : y a = U *ᵥ (Uᴴ *ᵥ y a) := by
+      rw [mulVec_mulVec, ← star_eq_conjTranspose, Unitary.mul_star_self_of_mem (by simp [U]),
+        one_mulVec]
+    have hlim := ((Continuous.matrix_mulVec (continuous_const (y := U)) continuous_id).tendsto
+      0).comp (tendsto_pi_nhds.2 hcoord)
+    simp only [id, mulVec_zero] at hlim
+    exact hlim.congr fun a ↦ (hy a).symm
+  · have hc : Continuous fun x : ι → 𝕜 ↦ RCLike.re (star x ⬝ᵥ P *ᵥ x) :=
+      RCLike.continuous_re.comp
+        (continuous_star.dotProduct (continuous_const.matrix_mulVec continuous_id))
+    have hlim := (hc.tendsto 0).comp h
+    rwa [star_zero, zero_dotProduct, map_zero] at hlim
+
+end Tendsto
+
 end Matrix
 
 /-- A sesquilinear form has positive real part on nonzero vectors exactly when the quadratic form
@@ -313,3 +365,45 @@ theorem exists_uniform_inv_segment_apply_bound (H : X → Matrix ι ι ℝ) {s :
 end CompactPositiveFields
 
 end TauCeti
+
+/-- **Positive definiteness after a positive diagonal scaling.** Let `κ` be a positive vector and
+`A` a real square matrix such that `diag(κ)⁻¹ A` is symmetric. Then `diag(κ)⁻¹ A` is positive
+definite if and only if every point of the real spectrum of `A` is positive. Indeed
+`A = diag(√κ) S diag(√κ)⁻¹` for the symmetric matrix `S = diag(√κ) (diag(κ)⁻¹ A) diag(√κ)`,
+which is congruent to `diag(κ)⁻¹ A` and has the spectrum of `A`. -/
+theorem Matrix.posDef_diagonal_inv_mul_iff_forall_mem_spectrum_pos {n : Type*} [Fintype n]
+    [DecidableEq n] {A : Matrix n n ℝ} {κ : n → ℝ} (hκ : ∀ i, 0 < κ i)
+    (hA : ((Matrix.diagonal κ)⁻¹ * A).IsHermitian) :
+    ((Matrix.diagonal κ)⁻¹ * A).PosDef ↔ ∀ r ∈ spectrum ℝ A, 0 < r := by
+  have hs : ∀ i, √(κ i) ≠ 0 := fun i ↦ (Real.sqrt_pos.2 (hκ i)).ne'
+  set D := Matrix.diagonal fun i ↦ √(κ i)
+  set E := Matrix.diagonal fun i ↦ (√(κ i))⁻¹
+  have hDE : D * E = 1 := by
+    rw [Matrix.diagonal_mul_diagonal, ← Matrix.diagonal_one]
+    exact congrArg Matrix.diagonal (funext fun i ↦ mul_inv_cancel₀ (hs i))
+  have hED : E * D = 1 := by
+    rw [Matrix.diagonal_mul_diagonal, ← Matrix.diagonal_one]
+    exact congrArg Matrix.diagonal (funext fun i ↦ inv_mul_cancel₀ (hs i))
+  have hinv : (Matrix.diagonal κ)⁻¹ = E * E := by
+    rw [Matrix.inv_diagonal_of_ne_zero fun i ↦ (hκ i).ne', Matrix.diagonal_mul_diagonal]
+    exact congrArg Matrix.diagonal (funext fun i ↦ by
+      rw [Pi.inv_apply, ← mul_inv, Real.mul_self_sqrt (hκ i).le])
+  have hDt : Dᴴ = D := by
+    rw [Matrix.diagonal_conjTranspose, star_trivial]
+  have hDE' : ∀ X, D * (E * X) = X := fun X ↦ by rw [← mul_assoc, hDE, one_mul]
+  set Q := (Matrix.diagonal κ)⁻¹ * A with hQ
+  have hA' : A = D * (D * Q * D) * E := by
+    rw [hQ, hinv]
+    simp only [mul_assoc, hDE, hDE', mul_one]
+  let u : (Matrix n n ℝ)ˣ := ⟨D, E, hDE, hED⟩
+  have hspec : spectrum ℝ A = spectrum ℝ (D * Q * D) := by
+    rw [hA']
+    exact spectrum.units_conjugate (u := u)
+  have hS : (D * Q * D).IsHermitian := by
+    simpa only [hDt] using Matrix.isHermitian_conjTranspose_mul_mul D hA
+  have hQS : Q.PosDef ↔ (D * Q * D).PosDef := by
+    simpa only [Matrix.star_eq_conjTranspose, hDt] using
+      (Matrix.IsUnit.posDef_star_left_conjugate_iff (x := Q) (U := D)
+        u.isUnit).symm
+  rw [hQS, hS.posDef_iff_eigenvalues_pos, hspec, hS.spectrum_real_eq_range_eigenvalues,
+    Set.forall_mem_range]

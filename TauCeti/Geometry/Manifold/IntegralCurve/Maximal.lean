@@ -80,8 +80,9 @@ arbitrary initial time is recovered by translating the parameter with
 * `mem_maximalIntegralCurveInterval_of_isCompact_of_mapsTo_Ico` and its `Ioc` counterpart: the
   escape criterion, a maximal curve confined to a compact set on `[0, c)` (or `(c, 0]`) is defined
   at time `c`.
-* `Ici_subset_maximalIntegralCurveInterval_of_isCompact_of_mapsTo`: a maximal curve whose
-  forward part is confined to a compact set is defined for all positive time.
+* `Ici_subset_maximalIntegralCurveInterval_of_isCompact_of_mapsTo` and its `Iic` counterpart: a
+  maximal curve whose forward (or backward) part is confined to a compact set is defined for all
+  positive (or negative) time.
 * `maximalIntegralCurveInterval_eq_univ_of_isCompact_of_mapsTo`: a maximal curve confined to a
   compact set is defined for all time, and `isMIntegralCurve_maximalIntegralCurve` specializes
   this to a compact manifold: **a `C^1` vector field on a compact manifold is complete**
@@ -541,6 +542,16 @@ theorem Ici_subset_maximalIntegralCurveInterval_of_isCompact_of_mapsTo [Complete
     Ici 0 ⊆ maximalIntegralCurveInterval v x := fun _ ht ↦
   mem_maximalIntegralCurveInterval_of_isCompact_of_mapsTo_Ico hv hK ht
     (hmem.mono_left (inter_subset_inter_right _ Ico_subset_Ici_self))
+
+/-- **A maximal integral curve whose backward part is confined to a compact set is defined for all
+negative time.** This is the backward escape criterion at every time `t ≤ 0`. -/
+theorem Iic_subset_maximalIntegralCurveInterval_of_isCompact_of_mapsTo [CompleteSpace E]
+    (hv : CMDiff 1 (fun y ↦ (⟨y, v y⟩ : TangentBundle I M)))
+    {K : Set M} (hK : IsCompact K)
+    (hmem : MapsTo (maximalIntegralCurve v x) (maximalIntegralCurveInterval v x ∩ Iic 0) K) :
+    Iic 0 ⊆ maximalIntegralCurveInterval v x := fun _ ht ↦
+  mem_maximalIntegralCurveInterval_of_isCompact_of_mapsTo_Ioc hv hK ht
+    (hmem.mono_left (inter_subset_inter_right _ Ioc_subset_Iic_self))
 
 namespace TauCeti
 

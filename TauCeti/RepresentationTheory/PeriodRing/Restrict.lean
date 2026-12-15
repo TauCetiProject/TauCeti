@@ -22,11 +22,16 @@ and `ρ` has surjective comparison map.
 
 ## Main definitions and results
 
-* `Representation.periodAction_comp`, `Representation.mem_periodInvariants_comp_of_mem`: diagonal
-  action and inclusion of invariants under `ρ.comp φ`.
+* `Representation.periodAction_comp`, `Representation.mem_periodInvariants_comp_of_mem`,
+  `Representation.periodInvariants_comp_of_surjective`: diagonal action, inclusion, and equality
+  (for surjective `φ`) of invariants under `ρ.comp φ`.
 * `Representation.periodComparison_surjective_comp`,
-  `Representation.periodComparison_bijective_comp`: restriction preserves surjectivity and
-  bijectivity of Fontaine's comparison map.
+  `Representation.periodComparison_bijective_comp`,
+  `Representation.periodComparison_surjective_comp_iff_of_surjective`,
+  `Representation.periodComparison_injective_comp_iff_of_surjective`,
+  `Representation.periodComparison_bijective_comp_iff_of_surjective`: preservation and (for
+  surjective `φ`) equivalence of surjectivity, injectivity, and bijectivity of Fontaine's
+  comparison map under `ρ.comp φ`.
 * `Representation.periodInvariantsCompBaseChange`,
   `Representation.coe_periodInvariantsCompBaseChange_tmul`,
   `Representation.periodComparison_lTensor_periodInvariantsCompBaseChange`,
@@ -55,7 +60,9 @@ open scoped TensorProduct
 
 namespace Representation
 
-variable {F G G' B V : Type*} [Field F] [CommRing B] [Algebra F B]
+section Action
+
+variable {F G G' B V : Type*} [CommRing F] [CommRing B] [Algebra F B]
   [AddCommGroup V] [Module F V] [Monoid G] [MulSemiringAction G B] [SMulCommClass G F B]
   [Monoid G'] [MulSemiringAction G' B] [SMulCommClass G' F B]
   (ρ : Representation F G V) (φ : G' →* G) (hφ : ∀ (g' : G') (b : B), g' • b = φ g' • b)
@@ -68,6 +75,55 @@ theorem periodAction_comp (g' : G') (x : B ⊗[F] V) :
   induction x using TensorProduct.inductionOn with
   | tmul b v => simp [hφ]
   | add x y hx hy => simp [hx, hy]
+
+/-- When `φ : G' →* G` is surjective and compatible with the action on `B`, the period invariants
+of `ρ.comp φ` coincide with those of `ρ`. -/
+theorem periodInvariants_comp_of_surjective (E : Type*) [CommSemiring E] [Algebra E B]
+    [SMulCommClass F E B] [SMulCommClass G E B] [SMulCommClass G' E B]
+    (hφ_surj : Function.Surjective φ) :
+    periodInvariants B (ρ.comp φ) E = ρ.periodInvariants B E := by
+  ext x
+  simp only [mem_periodInvariants_iff, periodAction_comp ρ φ hφ]
+  exact (hφ_surj.forall (p := fun g ↦ ρ.periodAction B g x = x)).symm
+
+/-- When `φ : G' →* G` is surjective, surjectivity of Fontaine's comparison map is equivalent for
+`ρ.comp φ` and `ρ`. -/
+theorem periodComparison_surjective_comp_iff_of_surjective (E : Type*) [CommSemiring E]
+    [Algebra E B] [SMulCommClass F E B] [SMulCommClass G E B] [SMulCommClass G' E B]
+    (hφ_surj : Function.Surjective φ) :
+    Function.Surjective (periodComparison B (ρ.comp φ) E) ↔
+      Function.Surjective (ρ.periodComparison B E) := by
+  rw [periodComparison_def, periodComparison_def,
+    periodInvariants_comp_of_surjective ρ φ hφ E hφ_surj]
+
+/-- When `φ : G' →* G` is surjective, injectivity of Fontaine's comparison map is equivalent for
+`ρ.comp φ` and `ρ`. -/
+theorem periodComparison_injective_comp_iff_of_surjective (E : Type*) [CommSemiring E]
+    [Algebra E B] [SMulCommClass F E B] [SMulCommClass G E B] [SMulCommClass G' E B]
+    (hφ_surj : Function.Surjective φ) :
+    Function.Injective (periodComparison B (ρ.comp φ) E) ↔
+      Function.Injective (ρ.periodComparison B E) := by
+  rw [periodComparison_def, periodComparison_def,
+    periodInvariants_comp_of_surjective ρ φ hφ E hφ_surj]
+
+/-- When `φ : G' →* G` is surjective, bijectivity of Fontaine's comparison map is equivalent for
+`ρ.comp φ` and `ρ`. -/
+theorem periodComparison_bijective_comp_iff_of_surjective (E : Type*) [CommSemiring E]
+    [Algebra E B] [SMulCommClass F E B] [SMulCommClass G E B] [SMulCommClass G' E B]
+    (hφ_surj : Function.Surjective φ) :
+    Function.Bijective (periodComparison B (ρ.comp φ) E) ↔
+      Function.Bijective (ρ.periodComparison B E) := by
+  rw [periodComparison_def, periodComparison_def,
+    periodInvariants_comp_of_surjective ρ φ hφ E hφ_surj]
+
+end Action
+
+variable {F G G' B V : Type*} [Field F] [CommRing B] [Algebra F B]
+  [AddCommGroup V] [Module F V] [Monoid G] [MulSemiringAction G B] [SMulCommClass G F B]
+  [Monoid G'] [MulSemiringAction G' B] [SMulCommClass G' F B]
+  (ρ : Representation F G V) (φ : G' →* G) (hφ : ∀ (g' : G') (b : B), g' • b = φ g' • b)
+
+include hφ
 
 section Invariants
 variable (E : Type*) [CommSemiring E] [Algebra E B] [SMulCommClass F E B] [SMulCommClass G E B]

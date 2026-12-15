@@ -15,12 +15,12 @@ public import TauCeti.Geometry.Manifold.Algebra.SymmetricAlgebra.Basic
 Combining `SymmetricAlgebra.contMDiffEval_apply` with the manifold-free derivative formulas in
 `TauCeti.Analysis.Calculus.SymmetricAlgebra` identifies the Fréchet derivative of
 `SymmetricAlgebra.contMDiffEval 𝕜 E n p` at `ξ : StrongDual 𝕜 E` with evaluation at the gradient
-vector `p.gradient ξ.toLinearMap`, and its directional derivative along `t ↦ ξ + t • η` at `t = 0`
-with `η (p.gradient ξ.toLinearMap)`.
+vector `gradient ξ.toLinearMap p`, and its directional derivative along `t ↦ ξ + t • η` at `t = 0`
+with `η (gradient ξ.toLinearMap p)`.
 
 When `𝕜` is complete and `E` is finite-dimensional, transporting
 `fderiv 𝕜 (⇑(SymmetricAlgebra.contMDiffEval 𝕜 E n p)) ξ` back to `E` via finite-dimensional
-continuous biduality (`TauCeti.inclusionInDoubleDualEquiv 𝕜 E`) recovers `p.gradient ξ.toLinearMap`.
+continuous biduality (`TauCeti.inclusionInDoubleDualEquiv 𝕜 E`) recovers `gradient ξ.toLinearMap p`.
 
 ## Main results
 
@@ -28,9 +28,9 @@ continuous biduality (`TauCeti.inclusionInDoubleDualEquiv 𝕜 E`) recovers `p.g
   `SymmetricAlgebra.fderiv_contMDiffEval_apply`,
   `SymmetricAlgebra.hasDerivAt_contMDiffEval_add_smul_zero`: Fréchet and directional derivatives of
   smooth polynomial evaluation on `StrongDual 𝕜 E`, identified via `ContinuousLinearMap.apply`
-  with `p.gradient`.
+  with `gradient`.
 * `SymmetricAlgebra.inclusionInDoubleDualEquiv_symm_fderiv_contMDiffEval`: transporting the
-  Fréchet derivative back to `E` through continuous biduality yields `p.gradient`.
+  Fréchet derivative back to `E` through continuous biduality yields `gradient`.
 
 ## References
 
@@ -53,47 +53,47 @@ variable {𝕜 E : Type*} [NontriviallyNormedField 𝕜] [NormedAddCommGroup E] 
 theorem hasFDerivAt_contMDiffEval (n : ℕ∞ω) (p : SymmetricAlgebra 𝕜 E)
     (ξ : StrongDual 𝕜 E) :
     HasFDerivAt (⇑(contMDiffEval 𝕜 E n p))
-      (ContinuousLinearMap.apply 𝕜 𝕜 (p.gradient ξ.toLinearMap)) ξ := by
+      (ContinuousLinearMap.apply 𝕜 𝕜 (gradient ξ.toLinearMap p)) ξ := by
   rw [coe_contMDiffEval]
   exact hasFDerivAt_lift p ξ
 
 /-- The Fréchet derivative of `SymmetricAlgebra.contMDiffEval 𝕜 E n p` at `ξ` is
-`ContinuousLinearMap.apply 𝕜 𝕜 (p.gradient ξ.toLinearMap)`. -/
+`ContinuousLinearMap.apply 𝕜 𝕜 (gradient ξ.toLinearMap p)`. -/
 theorem fderiv_contMDiffEval (n : ℕ∞ω) (p : SymmetricAlgebra 𝕜 E)
     (ξ : StrongDual 𝕜 E) :
     fderiv 𝕜 (⇑(contMDiffEval 𝕜 E n p)) ξ =
-      ContinuousLinearMap.apply 𝕜 𝕜 (p.gradient ξ.toLinearMap) :=
+      ContinuousLinearMap.apply 𝕜 𝕜 (gradient ξ.toLinearMap p) :=
   (hasFDerivAt_contMDiffEval n p ξ).fderiv
 
 /-- Applying the Fréchet derivative of `SymmetricAlgebra.contMDiffEval 𝕜 E n p` at `ξ` to `η`
-gives `η (p.gradient ξ.toLinearMap)`. -/
+gives `η (gradient ξ.toLinearMap p)`. -/
 theorem fderiv_contMDiffEval_apply (n : ℕ∞ω) (p : SymmetricAlgebra 𝕜 E)
     (ξ η : StrongDual 𝕜 E) :
     fderiv 𝕜 (⇑(contMDiffEval 𝕜 E n p)) ξ η =
-      η (p.gradient ξ.toLinearMap) := by
+      η (gradient ξ.toLinearMap p) := by
   rw [fderiv_contMDiffEval, ContinuousLinearMap.apply_apply]
 
 /-- At `t = 0`, the directional derivative of
 `t ↦ SymmetricAlgebra.contMDiffEval 𝕜 E n p (ξ + t • η)` is
-`η (p.gradient ξ.toLinearMap)`. -/
+`η (gradient ξ.toLinearMap p)`. -/
 theorem hasDerivAt_contMDiffEval_add_smul_zero (n : ℕ∞ω)
     (p : SymmetricAlgebra 𝕜 E) (ξ η : StrongDual 𝕜 E) :
     HasDerivAt (fun t : 𝕜 ↦ contMDiffEval 𝕜 E n p (ξ + t • η))
-      (η (p.gradient ξ.toLinearMap)) 0 := by
+      (η (gradient ξ.toLinearMap p)) 0 := by
   simpa [contMDiffEval_apply, ContinuousLinearMap.toLinearMap_add,
     FunLike.coe_smul] using hasDerivAt_lift_add_smul_zero p ξ.toLinearMap η.toLinearMap
 
 /-- Transporting the Fréchet derivative of `SymmetricAlgebra.contMDiffEval 𝕜 E n p` at `ξ` back
-to `E` through finite-dimensional continuous biduality recovers `p.gradient ξ.toLinearMap`. -/
+to `E` through finite-dimensional continuous biduality recovers `gradient ξ.toLinearMap p`. -/
 theorem inclusionInDoubleDualEquiv_symm_fderiv_contMDiffEval
     [CompleteSpace 𝕜] [FiniteDimensional 𝕜 E]
     (n : ℕ∞ω) (p : SymmetricAlgebra 𝕜 E) (ξ : StrongDual 𝕜 E) :
     (TauCeti.inclusionInDoubleDualEquiv 𝕜 E).symm
       (fderiv 𝕜 (⇑(contMDiffEval 𝕜 E n p)) ξ) =
-      p.gradient ξ.toLinearMap := by
+      gradient ξ.toLinearMap p := by
   rw [fderiv_contMDiffEval]
-  have h : ContinuousLinearMap.apply 𝕜 𝕜 (p.gradient ξ.toLinearMap) =
-      TauCeti.inclusionInDoubleDualEquiv 𝕜 E (p.gradient ξ.toLinearMap) := by
+  have h : ContinuousLinearMap.apply 𝕜 𝕜 (gradient ξ.toLinearMap p) =
+      TauCeti.inclusionInDoubleDualEquiv 𝕜 E (gradient ξ.toLinearMap p) := by
     ext η
     simp [TauCeti.inclusionInDoubleDualEquiv_apply]
   rw [h, ContinuousLinearEquiv.symm_apply_apply]

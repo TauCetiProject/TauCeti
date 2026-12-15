@@ -494,7 +494,9 @@ def fSymbols : FSymbols R N where
   Finv := φ.fInvMatrix hS
   F_mul_Finv := φ.fMatrix_mul_fInvMatrix hS
   Finv_mul_F := φ.fInvMatrix_mul_fMatrix hS
-  pentagon := φ.fMatrix_pentagon hS
+  pentagon A B C D E := by
+    rw [PreFSymbols.pentagonAt_iff]
+    exact φ.fMatrix_pentagon hS A B C D E
   triangle := φ.fMatrix_triangle hS
 
 private theorem fSymbols_F : (φ.fSymbols hS).F = φ.fMatrix hS := (rfl)

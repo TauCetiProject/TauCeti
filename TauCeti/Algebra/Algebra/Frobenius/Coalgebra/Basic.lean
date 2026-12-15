@@ -193,6 +193,17 @@ def traceDualBasis {ι : Type*} [Finite ι] (b : Module.Basis ι R A) : Module.B
   exact b.dualBasis.map (e).symm
 
 omit [Module.Finite R A] [Module.Projective R A] in
+/-- Reindexing the original basis reindexes its trace-dual basis by the same equivalence. -/
+theorem traceDualBasis_reindex {ι κ : Type*} [Finite ι] [Finite κ]
+    (b : Module.Basis ι R A) (equiv : ι ≃ κ) (i : κ) :
+    ε.traceDualBasis (b.reindex equiv) i = ε.traceDualBasis b (equiv.symm i) := by
+  classical
+  simp only [traceDualBasis, Module.Basis.map_apply]
+  congr 1
+  ext a
+  simp
+
+omit [Module.Finite R A] [Module.Projective R A] in
 /-- Pairing a trace-dual basis vector with an element extracts its coordinate. -/
 @[simp] theorem traceDualBasis_mul {ι : Type*} [Finite ι]
     (b : Module.Basis ι R A) (i : ι) (a : A) :

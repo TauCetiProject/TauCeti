@@ -41,7 +41,7 @@ trivial: its differential maps a perfect Lie algebra to an abelian one. This sup
 vanishing of commutative images for semisimple groups.
 
 The equalizer comparison uses `HopfIdeal.mem_lieSubalgebra_equalizer_iff` and the smooth
-closed-subgroup criterion `HopfIdeal.eq_bot_of_lieSubalgebra_eq_top_of_geometricallyConnected`
+closed-subgroup criterion `HopfIdeal.eq_bot_of_lieSubalgebra_eq_top_of_charZero`
 from `HopfIdeal.Smooth.LieAlgebra`.
 
 ## References
@@ -68,7 +68,7 @@ theorem eq_of_derivationCompLieHom_eq_of_geometricallyConnected
     (hfg : TauCeti.derivationCompLieHom (B := k) f.hom =
       TauCeti.derivationCompLieHom (B := k) g.hom) : f = g :=
   (TauCeti.CommHopfAlgCat.equalizerHopfIdeal_eq_bot_iff f g).mp <|
-    TauCeti.HopfIdeal.eq_bot_of_lieSubalgebra_eq_top_of_geometricallyConnected hK _ <| by
+    TauCeti.HopfIdeal.eq_bot_of_lieSubalgebra_eq_top_of_charZero hK _ <| by
       ext d; simp only [TauCeti.CommHopfAlgCat.equalizerHopfIdeal_def,
         TauCeti.HopfIdeal.mem_lieSubalgebra_equalizer_iff, hfg, LieSubalgebra.mem_top]
 
@@ -109,7 +109,7 @@ theorem existsUnique_hom_of_surjective_of_derivationCompLieHom_eq
       φ.hom.comp q = ρ ∧ derivationCompLieHom (B := k) φ.hom = L := by
   let I := HopfIdeal.kerOfSurjective q hq
   have hImap : I.map ρ = ⊥ := by
-    apply HopfIdeal.eq_bot_of_lieSubalgebra_eq_top_of_geometricallyConnected hK
+    apply HopfIdeal.eq_bot_of_lieSubalgebra_eq_top_of_charZero hK
     rw [eq_top_iff]; rintro d -
     rw [HopfIdeal.lieSubalgebra_map, LieSubalgebra.mem_comap, ← hdiff, LieHom.comp_apply,
       derivationCompLieHom_apply, HopfIdeal.mem_lieSubalgebra_iff]

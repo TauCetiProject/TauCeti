@@ -38,6 +38,14 @@ when it is invariant under the family (`IsLocalDiffeomorph.exists_mpullback_eq_i
 surjective smooth local diffeomorphism the descended form of a smooth form is smooth
 (`IsLocalDiffeomorph.exists_smoothForm_mpullback_eq_iff`).
 
+The fibres of `f` may instead be related by a correspondence: maps `l, r : P → M` over `f`, with
+`l` having onto derivatives, such that any two points of a fibre are `l p` and `r p` for some `p`.
+This is the situation of a groupoid acting on a space over its objects, where `P` consists of the
+pairs of an arrow and a point over its source, and an arrow moves only the points over its source.
+Then a form is a pullback along `f` exactly when its pullbacks along `l` and `r` agree
+(`IsLocalDiffeomorph.exists_mpullback_eq_iff_mpullback_eq_mpullback`,
+`IsLocalDiffeomorph.exists_smoothForm_mpullback_eq_iff_mpullback_eq_mpullback`).
+
 A pullback identity between coordinate expressions in a chart is carried to the manifold by
 conjugating with the chart
 (`TauCeti.RoughForm.exists_partialDiffeomorph_mpullback_eq_of_inChartAt`). Its flat counterpart
@@ -61,6 +69,12 @@ pulls `Θ^* ω₁` back to `Θ^* ω₀`, then `Θ ∘ Ψ ∘ Θ⁻¹` pulls `ω�
   `x` pulls `η` back to `ω`.
 * `IsLocalDiffeomorph.isBasic_of_mpullback_eq`: a form invariant under a family of maps over a
   local diffeomorphism that is transitive on its fibres is basic for it.
+* `IsLocalDiffeomorph.isBasic_of_mpullback_eq_mpullback`: a form with equal pullbacks along a
+  correspondence over a local diffeomorphism, transitive on its fibres, is basic for it.
+* `IsLocalDiffeomorph.exists_mpullback_eq_iff_mpullback_eq_mpullback`,
+  `IsLocalDiffeomorph.exists_smoothForm_mpullback_eq_iff_mpullback_eq_mpullback`: a (smooth) form
+  is the pullback of a (smooth) form along a local diffeomorphism exactly when its pullbacks along
+  such a correspondence agree.
 * `IsLocalDiffeomorph.mpullback_descendedForm_of_injective`: along an injective local
   diffeomorphism every form is the pullback of its descent.
 * `IsLocalDiffeomorph.exists_mpullback_eq_iff`,
@@ -107,12 +121,13 @@ theorem IsLocalDiffeomorph.mpullback_injective (hf : IsLocalDiffeomorph I I' n f
 when the form vanishes at `f x`. -/
 theorem IsLocalDiffeomorphAt.mpullback_apply_eq_zero_iff (hf : IsLocalDiffeomorphAt I I' n f x)
     (hn : n ≠ 0) {ω : RoughForm I' M' F k} : mpullback I I' f ω x = 0 ↔ ω (f x) = 0 := by
-  simpa only [mpullback_zero, Pi.zero_apply] using
+  simpa only [map_zero, Pi.zero_apply] using
     mpullback_apply_eq_mpullback_apply_iff (ω := ω) (η := 0) (hf.isInvertible_mfderiv hn).surjective
 
 section Descent
 
-variable {V : Type*} [AddCommGroup V] [Module ℝ V] [TopologicalSpace V]
+variable {V : Type*} [AddCommGroup V] [Module ℝ V] [TopologicalSpace V] [ContinuousAdd V]
+  [ContinuousConstSMul ℝ V]
 
 /-- Let `f` be a `C^n` local diffeomorphism, `n ≠ 0`, and let `σ` be a family of self-maps of `M`
 over `f` (`f ∘ σ i = f`) that is transitive on the fibres of `f`. Then a form invariant under every
@@ -171,6 +186,57 @@ theorem IsLocalDiffeomorph.exists_mpullback_eq_iff {ι : Type*} (hf : IsLocalDif
       (hf.isBasic_of_mpullback_eq hn hfσ hσf hα)⟩
   rintro ⟨ω, rfl⟩ i
   rw [← mpullback_comp (hσ i) (hf.mdifferentiable hn), hfσ i]
+
+variable {EP HP P : Type*} [NormedAddCommGroup EP] [NormedSpace ℝ EP] [TopologicalSpace HP]
+  [TopologicalSpace P] [ChartedSpace HP P] {J : ModelWithCorners ℝ EP HP} {l r : P → M}
+
+/-- **Forms with equal pullbacks along a correspondence over a local diffeomorphism are basic.**
+Let `f` be a `C^n` local diffeomorphism, `n ≠ 0`, and let `l, r : P → M` be differentiable maps
+with `f ∘ l = f ∘ r`, the derivatives of `l` being onto, such that any two points of `M` with the
+same image under `f` are `l p` and `r p` for some `p`. A form on `M` whose pullbacks along `l` and
+`r` agree is basic for `f`. Unlike `IsLocalDiffeomorph.isBasic_of_mpullback_eq`, the fibres of
+`f` need not be related by self-maps of `M`: for the action of the arrows of a groupoid on a space
+over its objects, `P` is the space of pairs of an arrow and a point over its source, and each arrow
+only moves the points over its source. -/
+theorem IsLocalDiffeomorph.isBasic_of_mpullback_eq_mpullback (hf : IsLocalDiffeomorph I I' n f)
+    (hn : n ≠ 0) (hl : MDifferentiable J I l) (hl' : ∀ p, Function.Surjective (mfderiv J I l p))
+    (hr : MDifferentiable J I r) (hlr : f ∘ l = f ∘ r)
+    (hfib : ∀ x y, f x = f y → ∃ p, l p = x ∧ r p = y) {α : RoughForm I M V k}
+    (hα : mpullback J I l α = mpullback J I r α) : RoughForm.IsBasic I' f α := by
+  refine RoughForm.isBasic_iff.mpr fun x y hxy v w hvw ↦ ?_
+  obtain ⟨p, rfl, rfl⟩ := hfib x y hxy
+  choose u hu using fun j ↦ hl' p (v j)
+  -- The derivative of `r` carries the lifts `u` of `v` to `w`, since `df` is injective at `r p`.
+  -- `tangentSpaceCast` in `hvw` is the identity of the model space.
+  have hw : (fun j ↦ mfderiv J I r p (u j)) = w := funext fun j ↦ by
+    refine (hf.isInvertible_mfderiv hn (r p)).injective ?_
+    have hcomp := congrArg (fun g ↦ mfderiv J I' g p (u j)) hlr
+    simp only [mfderiv_comp_apply p (hf.mdifferentiable hn _) (hl p),
+      mfderiv_comp_apply p (hf.mdifferentiable hn _) (hr p), hu] at hcomp
+    exact hcomp.symm.trans (hvw j)
+  calc α (l p) v = α (l p) fun j ↦ mfderiv J I l p (u j) := congrArg _ (funext hu).symm
+    _ = mpullback J I l α p u := (mpullback_apply l α p u).symm
+    _ = mpullback J I r α p u := by rw [hα]
+    _ = α (r p) w := by rw [mpullback_apply, hw]
+
+/-- **Descent of forms along a local diffeomorphism through a correspondence.** Let `f` be a `C^n`
+local diffeomorphism, `n ≠ 0`, and let `l, r : P → M` be differentiable maps with `f ∘ l = f ∘ r`,
+the derivatives of `l` being onto, such that any two points of `M` with the same image under `f`
+are `l p` and `r p` for some `p`. Then a form on `M` is the pullback of a form on `M'` exactly when
+its pullbacks along `l` and `r` agree. -/
+theorem IsLocalDiffeomorph.exists_mpullback_eq_iff_mpullback_eq_mpullback
+    (hf : IsLocalDiffeomorph I I' n f) (hn : n ≠ 0) (hl : MDifferentiable J I l)
+    (hl' : ∀ p, Function.Surjective (mfderiv J I l p)) (hr : MDifferentiable J I r)
+    (hlr : f ∘ l = f ∘ r) (hfib : ∀ x y, f x = f y → ∃ p, l p = x ∧ r p = y)
+    {α : RoughForm I M V k} :
+    (∃ ω : RoughForm I' M' V k, mpullback I I' f ω = α) ↔
+      mpullback J I l α = mpullback J I r α := by
+  refine ⟨?_, fun hα ↦ (RoughForm.exists_mpullback_eq_iff_isBasic fun x ↦
+    .of_isInvertible (hf.isInvertible_mfderiv hn x)).mpr
+      (hf.isBasic_of_mpullback_eq_mpullback hn hl hl' hr hlr hfib hα)⟩
+  rintro ⟨ω, rfl⟩
+  rw [← mpullback_comp hl (hf.mdifferentiable hn), ← mpullback_comp hr (hf.mdifferentiable hn),
+    hlr]
 
 end Descent
 
@@ -254,6 +320,30 @@ theorem IsLocalDiffeomorph.exists_smoothForm_mpullback_eq_iff [IsManifold I ∞ 
       ∀ i, SmoothForm.mpullback (σ i) (hσ i) α = α := by
   simp only [Subtype.ext_iff, SmoothForm.coe_mpullback]
   rw [← hf.exists_mpullback_eq_iff (by simp) (fun i ↦ (hσ i).mdifferentiable (by simp)) hfσ hσf]
+  refine ⟨fun ⟨β, hβ⟩ ↦ ⟨β.val, hβ⟩, fun ⟨β, hβ⟩ ↦ ⟨⟨β, ?_⟩, hβ⟩⟩
+  -- The descended rough form is smooth because its pullback `α` is.
+  exact IsSmoothForm.mem_smoothBundleForms
+    ((hf.isSmoothForm_mpullback_iff hsurj (by simp)).mp (hβ ▸ α.isSmoothForm))
+
+open scoped ContDiff in
+/-- **Descent of smooth forms along a surjective local diffeomorphism through a correspondence.**
+Let `f` be a surjective smooth local diffeomorphism, and let `l, r : P → M` be smooth maps with
+`f ∘ l = f ∘ r`, the derivatives of `l` being onto, such that any two points of `M` with the same
+image under `f` are `l p` and `r p` for some `p`. Then a smooth form on `M` is the pullback of a
+smooth form on `M'` exactly when its pullbacks along `l` and `r` agree. -/
+theorem IsLocalDiffeomorph.exists_smoothForm_mpullback_eq_iff_mpullback_eq_mpullback
+    [IsManifold I 1 M] [IsManifold I' 1 M'] {EP HP P : Type*} [NormedAddCommGroup EP]
+    [NormedSpace ℝ EP] [TopologicalSpace HP] [TopologicalSpace P] [ChartedSpace HP P]
+    {J : ModelWithCorners ℝ EP HP} [IsManifold J 1 P] {l r : P → M}
+    (hf : IsLocalDiffeomorph I I' ∞ f) (hsurj : Function.Surjective f) (hl : ContMDiff J I ∞ l)
+    (hl' : ∀ p, Function.Surjective (mfderiv J I l p)) (hr : ContMDiff J I ∞ r)
+    (hlr : f ∘ l = f ∘ r) (hfib : ∀ x y, f x = f y → ∃ p, l p = x ∧ r p = y)
+    {α : SmoothForm I M F k} :
+    (∃ β : SmoothForm I' M' F k, SmoothForm.mpullback f hf.contMDiff β = α) ↔
+      SmoothForm.mpullback l hl α = SmoothForm.mpullback r hr α := by
+  simp only [Subtype.ext_iff, SmoothForm.coe_mpullback]
+  rw [← hf.exists_mpullback_eq_iff_mpullback_eq_mpullback (by simp) (hl.mdifferentiable (by simp))
+    hl' (hr.mdifferentiable (by simp)) hlr hfib]
   refine ⟨fun ⟨β, hβ⟩ ↦ ⟨β.val, hβ⟩, fun ⟨β, hβ⟩ ↦ ⟨⟨β, ?_⟩, hβ⟩⟩
   -- The descended rough form is smooth because its pullback `α` is.
   exact IsSmoothForm.mem_smoothBundleForms

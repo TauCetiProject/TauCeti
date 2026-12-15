@@ -8,6 +8,7 @@ module
 public import TauCeti.Probability.Moments.SubspaceDistance
 import TauCeti.Analysis.Convex.Cone.InfDist
 import TauCeti.Analysis.InnerProductSpace.Projection.SupSpan
+import TauCeti.Analysis.Normed.Module.SupSpan
 import TauCeti.MeasureTheory.Constructions.Pi.Cond
 
 /-!
@@ -33,6 +34,12 @@ vector of the conditional mean. The sub-Gaussian concentration of distances to s
 in the form `ProbabilityTheory.measureReal_pi_infDist_sub_const_lt_le` for bounded i.i.d.
 coordinates, applies to the centred coordinates.
 
+A deterministic shift costs at most one dimension. For `a ≠ 0` the distance from `u + a • x` to a
+subspace `U` is `‖a‖` times the distance from `x + a⁻¹ • u` to `U`, which is at least `‖a‖`
+times the distance from `x` to the span of `U` and `a⁻¹ • u`. For every `a`, `‖a‖` times this
+last distance is at most the distance from `u + a • x` to `U`
+(`Submodule.norm_mul_infDist_sup_span_singleton_le_infDist_add_smul`).
+
 ## Main results
 
 * `ProbabilityTheory.measure_pi_infDist_lt_le`: for i.i.d. coordinates of an arbitrary law `μ`,
@@ -41,6 +48,12 @@ coordinates, applies to the centred coordinates.
   than `M` coordinates outside `S` plus `2 exp (-c min (ε² d / K²) (ε d / K))`, where `b` and
   `σ` describe the conditional law `μ[|S]`. For fixed `0 < ε < 1` and fixed `b / σ` the second
   term is exponentially small in `d`.
+* `ProbabilityTheory.measureReal_pi_infDist_lt_le`: the same bound for the real-valued measure.
+* `ProbabilityTheory.HasLaw.measureReal_infDist_add_smul_lt_le_of_pi`: for a fixed subspace `U`
+  and any `d' ≤ codim U - 1`, the probability that the distance from `u + a • Y` to `U` is
+  strictly less than `‖a‖ (1 - ε) σ √(d' - (M + 1))` is at most the bound above with
+  `d' - (M + 1)` in place of `d`. Here `Y` has i.i.d. coordinates of law `μ`, the shift `u` and
+  the scalar `a` are deterministic, and both subtractions are natural subtractions.
 
 ## References
 
@@ -130,5 +143,95 @@ theorem measure_pi_infDist_lt_le {μ : Measure ℂ} [IsProbabilityMeasure μ] {S
     rw [← ofReal_measureReal]
     exact ENNReal.ofReal_le_ofReal
       (measureReal_pi_infDist_sub_const_lt_le hb hvar (W T) hd ε)
+
+/-- **Distance of a vector with i.i.d. coordinates to a subspace, by truncation**, for the
+real-valued measure. This is `ProbabilityTheory.measure_pi_infDist_lt_le` with both sides
+converted to real numbers. -/
+theorem measureReal_pi_infDist_lt_le {μ : Measure ℂ} [IsProbabilityMeasure μ] {S : Set ℂ}
+    (hS : MeasurableSet S) {b σ : ℝ≥0} (hb : ∀ᵐ w ∂μ[|S], ‖w - ∫ v, v ∂μ[|S]‖ ≤ b)
+    (hvar : (σ : ℝ) ^ 2 ≤ ∫ w, ‖w - ∫ v, v ∂μ[|S]‖ ^ 2 ∂μ[|S])
+    (H : Submodule ℂ (EuclideanSpace ℂ ι)) (M : ℕ) (ε : ℝ) :
+    (Measure.pi fun _ : ι ↦ μ).real {x | infDist (WithLp.toLp 2 x) (H : Set _) <
+        (1 - ε) * σ * √(finrank ℂ Hᗮ - (M + 1) : ℕ)} ≤
+      (Fintype.card ι).choose (M + 1) * μ.real Sᶜ ^ (M + 1) +
+        2 * Real.exp (-(1 / 150528) *
+          min (ε ^ 2 * (finrank ℂ Hᗮ - (M + 1) : ℕ) / (((b : ℝ) / σ) ^ 2) ^ 2)
+            (ε * (finrank ℂ Hᗮ - (M + 1) : ℕ) / ((b : ℝ) / σ) ^ 2)) := by
+  refine (ENNReal.toReal_mono (by finiteness)
+    (measure_pi_infDist_lt_le hS hb hvar H M ε)).trans_eq ?_
+  rw [ENNReal.toReal_add (by finiteness) ENNReal.ofReal_ne_top,
+    ENNReal.toReal_ofReal (by positivity)]
+  simp [measureReal_def]
+
+namespace HasLaw
+
+variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {μ : Measure ℂ} [IsProbabilityMeasure μ]
+  {S : Set ℂ} {b σ : ℝ≥0}
+
+open Submodule WithLp in
+/-- **Distance of a shifted vector with i.i.d. coordinates to a subspace.** Let `Y` have i.i.d.
+coordinates of law `μ`, and let `S` be a measurable set such that, under `μ[|S]`, deviations from
+the mean are almost surely bounded by `b` and have second moment at least `σ ^ 2`. For a fixed
+subspace `U`, a shift `u` and a scalar `a`, and any `d` at most `codim U - 1`, the distance from
+`u + a • Y` to `U` falls below `‖a‖ (1 - ε) σ √(d - (M + 1))` with probability at most
+`(card ι).choose (M + 1) * μ Sᶜ ^ (M + 1) + 2 exp (-c min (ε² d' / K²) (ε d' / K))`, where
+`d' = d - (M + 1)`, `K = (b / σ) ^ 2` and `c = 1 / 150528`. Both `codim U - 1` and `d'` use
+natural subtraction. -/
+theorem measureReal_infDist_add_smul_lt_le_of_pi {Y : Ω → ι → ℂ}
+    (hY : HasLaw Y (Measure.pi fun _ ↦ μ) P) (hS : MeasurableSet S)
+    (hb : ∀ᵐ w ∂μ[|S], ‖w - ∫ v, v ∂μ[|S]‖ ≤ b)
+    (hvar : (σ : ℝ) ^ 2 ≤ ∫ w, ‖w - ∫ v, v ∂μ[|S]‖ ^ 2 ∂μ[|S])
+    (U : Submodule ℂ (EuclideanSpace ℂ ι)) (u : ι → ℂ) (a : ℂ) {d : ℕ}
+    (hd : d ≤ finrank ℂ Uᗮ - 1) (M : ℕ) (ε : ℝ) :
+    P.real {ω | infDist (toLp 2 (u + a • Y ω)) (U : Set _) <
+        ‖a‖ * ((1 - ε) * σ * √(d - (M + 1) : ℕ))} ≤
+      (Fintype.card ι).choose (M + 1) * μ.real Sᶜ ^ (M + 1) +
+        2 * Real.exp (-(1 / 150528) *
+          min (ε ^ 2 * (d - (M + 1) : ℕ) / (((b : ℝ) / σ) ^ 2) ^ 2)
+            (ε * (d - (M + 1) : ℕ) / ((b : ℝ) / σ) ^ 2)) := by
+  have := hY.isProbabilityMeasure
+  rcases lt_or_ge ε 0 with hε | hε
+  · -- For `ε < 0` the exponential term is at least `2`.
+    refine measureReal_le_one.trans (le_add_of_nonneg_of_le (by positivity) ?_)
+    have hmin : min (ε ^ 2 * (d - (M + 1) : ℕ) / (((b : ℝ) / σ) ^ 2) ^ 2)
+        (ε * (d - (M + 1) : ℕ) / ((b : ℝ) / σ) ^ 2) ≤ 0 :=
+      (min_le_right _ _).trans (div_nonpos_of_nonpos_of_nonneg
+        (mul_nonpos_of_nonpos_of_nonneg hε.le (Nat.cast_nonneg _)) (sq_nonneg _))
+    have h1 := Real.one_le_exp (x := -(1 / 150528) * min
+      (ε ^ 2 * (d - (M + 1) : ℕ) / (((b : ℝ) / σ) ^ 2) ^ 2)
+      (ε * (d - (M + 1) : ℕ) / ((b : ℝ) / σ) ^ 2)) (by nlinarith)
+    linarith
+  -- Enlarge `U` by the rescaled shift; this costs at most one dimension.
+  let H := U ⊔ span ℂ {a⁻¹ • toLp 2 u}
+  have hH : d - (M + 1) ≤ finrank ℂ Hᗮ - (M + 1) := by
+    have h := U.finrank_orthogonal_sub_card_le_finrank_orthogonal_sup_span
+      fun _ : Unit ↦ a⁻¹ • toLp 2 u
+    rw [range_const, Fintype.card_unit] at h
+    -- `H` is the enlarged subspace of `h`.
+    have h' : finrank ℂ Uᗮ - 1 ≤ finrank ℂ Hᗮ := h
+    omega
+  let T : Set (ι → ℂ) := {x | infDist (toLp 2 x) (H : Set _) <
+    (1 - ε) * σ * √(finrank ℂ Hᗮ - (M + 1) : ℕ)}
+  have hT : MeasurableSet T :=
+    measurableSet_lt ((continuous_infDist_pt _).measurable.comp (by fun_prop)) measurable_const
+  have hsub : {ω | infDist (toLp 2 (u + a • Y ω)) (U : Set _) <
+      ‖a‖ * ((1 - ε) * σ * √(d - (M + 1) : ℕ))} ⊆ Y ⁻¹' T := by
+    intro ω hω
+    have h := U.norm_mul_infDist_sup_span_singleton_le_infDist_add_smul (toLp 2 u)
+      (toLp 2 (Y ω)) a
+    rw [← toLp_smul, ← toLp_add] at h
+    have hlt := lt_of_mul_lt_mul_left (h.trans_lt hω) (norm_nonneg a)
+    -- The threshold is positive, so `1 - ε > 0` and it grows with the dimension.
+    have hpos : 0 < (1 - ε) * σ * √(d - (M + 1) : ℕ) := infDist_nonneg.trans_lt hlt
+    have hε₁ : 0 < 1 - ε := pos_of_mul_pos_left (pos_of_mul_pos_left hpos
+      (Real.sqrt_nonneg _)) σ.coe_nonneg
+    refine hlt.trans_le ?_
+    gcongr
+  refine ((measureReal_mono hsub).trans_eq (hY.measureReal_eq hT)).trans
+    ((measureReal_pi_infDist_lt_le hS hb hvar H M ε).trans ?_)
+  simp only [neg_mul]
+  gcongr
+
+end HasLaw
 
 end ProbabilityTheory

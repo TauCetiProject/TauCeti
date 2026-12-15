@@ -691,6 +691,14 @@ theorem isSymmetricConvex_setOf_le (hp : p.IsSymmetricGauge) (c : ℝ) :
   comp_perm_mem σ x hx := by simpa [Set.mem_ofPred_eq, hp.map_comp_perm] using hx
   update_neg_mem x hx i := by simpa [Set.mem_ofPred_eq, hp.map_update_neg] using hx
 
+/-- A symmetric gauge is bounded on the convex hull of the permutations of `y` by its value at
+`y`. -/
+theorem apply_le_of_mem_convexHull
+    (hp : p.IsSymmetricGauge) {x y : ι → ℝ}
+    (h : x ∈ convexHull ℝ (Set.range fun σ : Equiv.Perm ι ↦ y ∘ σ)) : p x ≤ p y :=
+  convexHull_min (Set.range_subset_iff.2 fun σ ↦ (hp.map_comp_perm σ y).le)
+    (hp.isSymmetricConvex_setOf_le (p y)).convex h
+
 end IsSymmetricGauge
 
 /-- The sup norm on real tuples is a symmetric gauge. -/

@@ -5,10 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Probability.Distributions.Gaussian.HasGaussianLaw.Def
 public import TauCeti.Probability.Distributions.Gaussian.Multivariate
 
 import Mathlib.Probability.Distributions.Gaussian.CharFun
 import Mathlib.Probability.Distributions.Gaussian.Fernique
+import Mathlib.Probability.Distributions.Gaussian.HasGaussianLaw.Basic
 import TauCeti.Probability.HasLaw
 
 /-!
@@ -33,6 +35,10 @@ allowed, so the result applies both to embeddings and to possibly singular proje
   Gaussian measure.
 * `TauCeti.Probability.map_add_smul_multivariateGaussian`: scaling by a real number followed by
   a translation.
+* `TauCeti.Probability.map_const_add_multivariateGaussian`: a translation alone, for any
+  covariance matrix, and its integral form
+  `TauCeti.Probability.integral_multivariateGaussian_eq_integral_add`, which moves the mean into
+  the integrand.
 * `TauCeti.Probability.map_comp_multivariateGaussian`: reindexing the coordinates along a map of
   index types.
 * `TauCeti.Probability.gaussianReal_map_toLp_const`: copying a scalar Gaussian into every
@@ -42,6 +48,10 @@ allowed, so the result applies both to embeddings and to possibly singular proje
   `ProbabilityTheory.HasLaw.add_smul_multivariateGaussian`, and
   `ProbabilityTheory.HasLaw.comp_multivariateGaussian`: the corresponding affine, scalar-affine,
   and coordinate-reindexing laws for random vectors.
+* `ProbabilityTheory.HasGaussianLaw.add_const`,
+  `ProbabilityTheory.HasGaussianLaw.map_continuousAffineMap` and
+  `ProbabilityTheory.HasGaussianLaw.map_affineMap`: translates and continuous (or
+  finite-dimensional) affine images of random vectors with Gaussian laws have Gaussian laws.
 * `TauCeti.Probability.multivariateGaussian_diagonal_eq_map_pi`: a law with diagonal covariance
   as the product of its Gaussian coordinate laws, with the isotropic case
   `multivariateGaussian_smul_one_eq_map_pi` and the unit-variance case
@@ -188,6 +198,25 @@ theorem map_add_smul_multivariateGaussian (m₀ : EuclideanSpace ℝ ι) {S : Ma
     simp [sq, smul_smul]
   simpa only [hL, hcov, add_comm] using h
 
+/-- Translating a multivariate Gaussian vector by `m` gives the multivariate Gaussian with mean
+`m + m₀` and the same covariance. The covariance need not be positive semidefinite: otherwise
+both laws are point masses. -/
+theorem map_const_add_multivariateGaussian (m₀ : EuclideanSpace ℝ ι) (S : Matrix ι ι ℝ)
+    (m : EuclideanSpace ℝ ι) :
+    (multivariateGaussian m₀ S).map (m + ·) = multivariateGaussian (m + m₀) S := by
+  by_cases hS : S.PosSemidef
+  · simpa using map_add_smul_multivariateGaussian m₀ hS m 1
+  · simp [multivariateGaussian_of_not_posSemidef _ hS, Measure.map_dirac' (measurable_const_add m)]
+
+/-- The integral of `f` against the multivariate Gaussian with mean `m` is the integral of the
+translate `f (m + ·)` against the centred Gaussian with the same covariance. Neither positive
+semidefiniteness of the covariance nor measurability of `f` is needed. -/
+theorem integral_multivariateGaussian_eq_integral_add {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] (m : EuclideanSpace ℝ ι) (S : Matrix ι ι ℝ) (f : EuclideanSpace ℝ ι → E) :
+    ∫ x, f x ∂multivariateGaussian m S = ∫ x, f (m + x) ∂multivariateGaussian 0 S := by
+  simpa [map_const_add_multivariateGaussian] using
+    integral_map_equiv (MeasurableEquiv.addLeft m) f (μ := multivariateGaussian 0 S)
+
 /-- Reading the coordinates of a multivariate Gaussian vector along a map of index types gives the
 multivariate Gaussian with the reindexed mean and covariance. The map need not be injective, so
 coordinates may be repeated or omitted. -/
@@ -309,6 +338,36 @@ theorem HasLaw.comp_multivariateGaussian (hX : HasLaw X (multivariateGaussian m 
     HasLaw (fun ω ↦ WithLp.toLp 2 fun k ↦ X ω (f k))
       (multivariateGaussian (WithLp.toLp 2 fun k ↦ m (f k)) (S.submatrix f f)) P :=
   (HasLaw.mk (by fun_prop) (map_comp_multivariateGaussian m hS f)).comp hX
+
+section HasGaussianLaw
+
+variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [MeasurableSpace E] [BorelSpace E]
+  [NormedAddCommGroup F] [NormedSpace ℝ F] [MeasurableSpace F] [BorelSpace F] {Y : Ω → E}
+
+/-- A translate of a random vector with a Gaussian law has a Gaussian law. -/
+theorem HasGaussianLaw.add_const (hY : HasGaussianLaw Y P) (c : E) :
+    HasGaussianLaw (fun ω ↦ Y ω + c) P := by
+  have := hY.isGaussian_map
+  have : IsGaussian (P.map fun ω ↦ Y ω + c) := by
+    rw [show (fun ω ↦ Y ω + c) = (· + c) ∘ Y from rfl,
+      ← AEMeasurable.map_map_of_aemeasurable (by fun_prop) hY.aemeasurable]
+    infer_instance
+  exact IsGaussian.hasGaussianLaw (hY.aemeasurable.add_const c)
+
+/-- The image of a random vector with a Gaussian law under a continuous affine map has a
+Gaussian law. -/
+theorem HasGaussianLaw.map_continuousAffineMap (hY : HasGaussianLaw Y P) (G : E →ᴬ[ℝ] F) :
+    HasGaussianLaw (fun ω ↦ G (Y ω)) P := by
+  convert (hY.map_fun G.contLinear).add_const (G 0) using 2 with ω
+  exact congrFun G.decomp (Y ω)
+
+/-- The image of a random vector with a Gaussian law in a finite-dimensional space under an
+affine map has a Gaussian law. -/
+theorem HasGaussianLaw.map_affineMap [FiniteDimensional ℝ E] (hY : HasGaussianLaw Y P)
+    (G : E →ᵃ[ℝ] F) : HasGaussianLaw (fun ω ↦ G (Y ω)) P :=
+  hY.map_continuousAffineMap ⟨G, G.continuous_of_finiteDimensional⟩
+
+end HasGaussianLaw
 
 end ProbabilityTheory
 

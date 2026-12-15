@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Homology.SpectralObject.EpiMono
 public import TauCeti.Algebra.Homology.SpectralObject.Stabilization
 public import TauCeti.Algebra.Homology.SpectralSequence.Degeneration
+public import TauCeti.Algebra.Homology.SpectralSequence.NextPage
 public import Mathlib.Algebra.Homology.SpectralObject.SpectralSequence
 -- The statement of `SpectralObject.spectralSequence_iso` refers to private auxiliary proofs of
 -- this file, so that it may only be used with access to its private declarations.
@@ -52,7 +53,9 @@ maps `E_r ⟶ E_{r+1}` of the spectral sequence itself.
   `E^n(i₀' ≤ i₁ ≤ i₂ ≤ i₃)`.
 * `CategoryTheory.Abelian.SpectralObject.iCycles_spectralSequencePageXToPageX`: the canonical
   maps between pages of `X.spectralSequence coreE₂Cohomological` are the maps of the spectral
-  sequence.
+  sequence, and when the differential leaving the position vanishes they are its quotient maps
+  `pageXToNextPageX`
+  (`CategoryTheory.Abelian.SpectralObject.pageXToNextPageX_eq_spectralSequencePageXToPageX`).
 * `CategoryTheory.Abelian.SpectralObject.isIso_spectralSequencePageXToEInfty_of_d_eq_zero` and
   `CategoryTheory.Abelian.SpectralObject.isIso_spectralSequencePageXToEInfty_of_isZero`:
   stabilization by degeneration. The map from the page `r` onto `X.EInfty q n` is an isomorphism
@@ -243,6 +246,27 @@ lemma iCycles_spectralSequencePageXToPageX (r r' : ℤ) (hrr' : r + 1 = r') (hr 
   rw [spectralSequencePageXIsoEBot_inv, Category.assoc] at hE
   simp [spectralSequencePageXToPageX_def, spectralSequencePageXIsoEBot_inv,
     mapFourδ₁Toδ₀'_mapFourδ₃Toδ₃'_assoc, mapFourδ₁Toδ₀'_comp_assoc, reassoc_of% hE]
+
+/-- When moreover the differential of the page `r` leaving `pq = (p, q)` vanishes, the canonical
+map `X.spectralSequencePageXToPageX r r'` to the page `r' = r + 1` is the quotient map
+`pageXToNextPageX` of the spectral sequence: both are the projection of the cycles, which are the
+whole object, onto the homology of the page `r`, followed by its identification with the page
+`r'`. -/
+lemma pageXToNextPageX_eq_spectralSequencePageXToPageX (r r' : ℤ) (hrr' : r + 1 = r')
+    (hr : 2 ≤ r) (pq pq' : ℤ × ℤ) (hpq' : (ComplexShape.up' (⟨r, 1 - r⟩ : ℤ × ℤ)).next pq = pq')
+    (hd : ((X.spectralSequence coreE₂Cohomological).page r hr).d pq pq' = 0) (n : ℤ)
+    (hn : n = pq.1 + pq.2)
+    (h₀ : IsZero ((X.H (n + 1)).obj
+      (mk₁ (homOfLE (bot_le : (⊥ : EInt) ≤ ((pq.2 - r + 2 : ℤ) : EInt))))))
+    (h₀' : IsZero ((X.H (n + 1)).obj
+      (mk₁ (homOfLE (bot_le : (⊥ : EInt) ≤ ((pq.2 - r' + 2 : ℤ) : EInt)))))) :
+    (X.spectralSequence coreE₂Cohomological).pageXToNextPageX r r' hrr' hr hpq' hd =
+      X.spectralSequencePageXToPageX r r' hr (by lia) pq n hn h₀ h₀' := by
+  have := ((X.spectralSequence coreE₂Cohomological).page r hr).isIso_iCycles pq pq' hpq' hd
+  rw [← cancel_epi (((X.spectralSequence coreE₂Cohomological).page r hr).iCycles pq),
+    X.iCycles_spectralSequencePageXToPageX r r' hrr' hr pq n hn h₀ h₀',
+    SpectralSequence.pageXToNextPageX_def, ← HomologicalComplex.homology_π_ι_assoc,
+    ← HomologicalComplex.isoHomologyι_hom _ pq pq' hpq' hd, Iso.hom_inv_id_assoc]
 
 /-- **Stabilization by degeneration.** Let `pq = (p, q)` and `n = p + q`, and `r ≤ r₁` two pages.
 Suppose that `H^{n+1}(⊥ ≤ q - r' + 2)` vanishes for `r ≤ r' ≤ r₁`, and that

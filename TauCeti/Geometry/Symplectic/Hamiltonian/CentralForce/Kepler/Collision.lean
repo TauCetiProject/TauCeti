@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Symplectic.Hamiltonian.CentralForce.Integrable
 public import TauCeti.Geometry.Manifold.Flow.Complete
 public import TauCeti.Geometry.Symplectic.Hamiltonian.CentralForce.Collision
 import TauCeti.Geometry.Symplectic.Hamiltonian.Complete
+import TauCeti.Geometry.Symplectic.Hamiltonian.Manifold.Naturality
 import TauCeti.Geometry.Symplectic.Manifold.Opens
 
 /-!

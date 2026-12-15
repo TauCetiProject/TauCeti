@@ -302,6 +302,18 @@ theorem lTensor_act_eq_zero {n : ℕ} (hn : n ≠ 0) (h : Mm.act n = 0) :
   rw [lTensor_act, lTensorAct, h, MultilinearMap.tensorMap_zero_left,
     LinearMap.compMultilinearMap_zero]
 
+/-- The operations of `B ⊗ M` vanish from arity `K + 1` on when those of `M` vanish from arity `K`
+on. -/
+theorem lTensor_act_eq_zero_of_le {K : ℕ} (hK : ∀ k, K ≤ k → Mm.act k = 0) :
+    ∀ k, K + 1 ≤ k → (Mm.lTensor hB).act k = 0 :=
+  fun k hk => Mm.lTensor_act_eq_zero hB (by omega) (hK k (by omega))
+
+/-- The operations of `B ⊗ M` vanish from some arity on when those of `M` do. -/
+theorem exists_forall_ge_lTensor_act_eq_zero (hM : ∃ K, ∀ k, K ≤ k → Mm.act k = 0) :
+    ∃ K, ∀ k, K ≤ k → (Mm.lTensor hB).act k = 0 :=
+  let ⟨K, hK⟩ := hM
+  ⟨K + 1, Mm.lTensor_act_eq_zero_of_le hB hK⟩
+
 /-- **`B ⊗ M` is strictly unital when `M` is**: if the operations `m_{n+1}`, `n ≥ 2`, of `M`
 vanish on every input `ι s`, those of `B ⊗ M` vanish on every input `ι s ⊗ ι_B t`. -/
 theorem IsStrictlyUnital.lTensor {S T : Type*} {ι : S → A} {ιB : T → B}

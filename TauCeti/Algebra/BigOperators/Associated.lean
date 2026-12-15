@@ -29,6 +29,10 @@ In a commutative monoid with zero:
 
 * `Finset.prod_primes_dvd_of_pairwise_not_dvd`: the product of a finite family of primes, each
   dividing `n` and none dividing another, divides `n`.
+* `Finset.prod_dvd_of_dvd_cancel_of_forall_dvd`: the product of a finite family whose
+  members each cancel the product of the others divides any element divisible by each member.
+* `Prime.dvd_of_dvd_finsetProd_mul`: a prime `p` cancels a finite product from
+  `p ∣ (∏ j ∈ s, f j) * y` if it divides none of the factors `f j`.
 * `TauCeti.dvd_prime_pow_mul_iff`: `q ∣ p ^ n * a` if and only if `q` is associated to `p ^ i * b`
   for some `i ≤ n` and `b ∣ a`.
 * `TauCeti.dvd_finsetProd_pow_iff_of_prime`: `q ∣ ∏ i ∈ s, p i ^ m i` for left-regular primes
@@ -42,26 +46,51 @@ public section
 
 namespace Finset
 
-variable {ι M : Type*} [CommMonoidWithZero M]
+variable {ι M : Type*} [CommMonoid M]
+
+/-- If each member `f i` for `i ∈ s` cancels the product of the other factors `∏ j ∈ s.erase i, f j`
+in divisibility, then `∏ i ∈ s, f i` divides any `n` divisible by every `f i` for `i ∈ s`. -/
+theorem prod_dvd_of_dvd_cancel_of_forall_dvd [DecidableEq ι] {s : Finset ι} {f : ι → M} {n : M}
+    (hcancel : ∀ i ∈ s, ∀ y, f i ∣ (∏ j ∈ s.erase i, f j) * y → f i ∣ y)
+    (hdvd : ∀ i ∈ s, f i ∣ n) : ∏ i ∈ s, f i ∣ n := by
+  induction s using Finset.induction_on generalizing n with
+  | empty => simp
+  | @insert a s ha ih =>
+    obtain ⟨n', rfl⟩ := hdvd a (Finset.mem_insert_self a s)
+    have hprod (i : ι) (hi : i ∈ s) :
+        ∏ j ∈ (insert a s).erase i, f j = f a * ∏ j ∈ s.erase i, f j := by
+      rw [Finset.erase_insert_of_ne (ne_of_mem_of_not_mem hi ha).symm,
+        Finset.prod_insert (fun h ↦ ha (Finset.mem_of_mem_erase h))]
+    rw [Finset.prod_insert ha]
+    refine mul_dvd_mul_left (f a) (ih (fun i hi y hy ↦ ?_) fun i hi ↦ ?_)
+    · refine hcancel i (Finset.mem_insert_of_mem hi) y ?_
+      rw [hprod i hi, mul_assoc]
+      exact dvd_mul_of_dvd_right hy (f a)
+    · refine hcancel i (Finset.mem_insert_of_mem hi) n' ?_
+      rw [hprod i hi, mul_assoc, mul_left_comm (f a)]
+      exact dvd_mul_of_dvd_right (hdvd i (Finset.mem_insert_of_mem hi)) _
+
+end Finset
+
+/-- If a prime `p` divides none of the factors indexed by `s`, then
+`p ∣ (∏ j ∈ s, f j) * y` implies `p ∣ y`. -/
+theorem Prime.dvd_of_dvd_finsetProd_mul {ι M : Type*} [CommMonoidWithZero M]
+    {p : M} (hp : Prime p) {s : Finset ι} {f : ι → M} (hndvd : ∀ j ∈ s, ¬ p ∣ f j)
+    {y : M} (h : p ∣ (∏ j ∈ s, f j) * y) : p ∣ y :=
+  (hp.dvd_or_dvd h).resolve_left (hp.not_dvd_finsetProd hndvd)
+
+namespace Finset
 
 /-- The product of a finite family of primes, each of which divides `n` and none of which divides
 another, divides `n`. -/
-theorem prod_primes_dvd_of_pairwise_not_dvd {s : Finset ι} {f : ι → M} {n : M}
+theorem prod_primes_dvd_of_pairwise_not_dvd {ι M : Type*} [CommMonoidWithZero M]
+    {s : Finset ι} {f : ι → M} {n : M}
     (hprime : ∀ i ∈ s, Prime (f i)) (hndvd : (s : Set ι).Pairwise fun i j ↦ ¬ f i ∣ f j)
     (hdvd : ∀ i ∈ s, f i ∣ n) : ∏ i ∈ s, f i ∣ n := by
   classical
-  induction s using Finset.induction_on generalizing n with
-  | empty => simp
-  | insert a s ha ih =>
-    rw [Finset.prod_insert ha]
-    obtain ⟨w, rfl⟩ := ih (fun i hi ↦ hprime i (mem_insert_of_mem hi))
-      (hndvd.mono (by simp)) fun i hi ↦ hdvd i (mem_insert_of_mem hi)
-    -- `f a` divides `(∏ i ∈ s, f i) * w` but none of the `f i`, so it divides `w`.
-    have hpa := hprime a (mem_insert_self a s)
-    have hnot : ¬ f a ∣ ∏ i ∈ s, f i := hpa.not_dvd_finsetProd fun i hi ↦
-      hndvd (mem_insert_self a s) (mem_insert_of_mem hi) fun hai ↦ ha (hai ▸ hi)
-    obtain ⟨v, rfl⟩ := (hpa.dvd_or_dvd (hdvd a (mem_insert_self a s))).resolve_left hnot
-    exact ⟨v, by ac_rfl⟩
+  refine prod_dvd_of_dvd_cancel_of_forall_dvd (fun i hi y h ↦ ?_) hdvd
+  exact (hprime i hi).dvd_of_dvd_finsetProd_mul
+    (fun j hj ↦ hndvd hi (mem_of_mem_erase hj) (ne_of_mem_erase hj).symm) h
 
 end Finset
 

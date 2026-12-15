@@ -8,6 +8,7 @@ module
 public import Mathlib.AlgebraicGeometry.Morphisms.LocalFlatDescent
 public import Mathlib.AlgebraicGeometry.Sites.Fpqc
 public import Mathlib.CategoryTheory.Sites.SubcanonicalOver
+public import TauCeti.AlgebraicGeometry.Descent.Proper
 public import TauCeti.AlgebraicGeometry.Descent.Representable
 public import TauCeti.AlgebraicGeometry.Morphisms.Flat.Descent
 public import TauCeti.CategoryTheory.Monoidal.Mod.Faithful
@@ -51,8 +52,8 @@ and no flatness of `G` is needed.
   locally of finite presentation over `S` is a torsor.
 * `CategoryTheory.MorphismProperty.of_isTorsor`: a property of the structure morphism of `G`
   which is stable under base change and descends along fppf coverings passes to every `G`-torsor;
-  in particular `flat_of_isTorsor`, `surjective_of_isTorsor` and
-  `locallyOfFinitePresentation_of_isTorsor`.
+  in particular `flat_of_isTorsor`, `surjective_of_isTorsor`,
+  `locallyOfFinitePresentation_of_isTorsor`, `isProper_of_isTorsor` and `smooth_of_isTorsor`.
 * `TauCeti.GroupScheme.isTorsor_iff`: for `G` flat and locally of finite presentation, the
   torsors are the flat, surjective pseudo-torsors locally of finite presentation over `S`.
 * `TauCeti.GroupScheme.isTorsor_pullback_obj`: the base change of a torsor is a torsor under the
@@ -113,7 +114,6 @@ private lemma exists_mem_fppfPrecoverage
     (h : (Scheme.fppfTopology.over S).IsTorsor G X) :
     ∃ R ∈ Scheme.fppfPrecoverage S, ∀ ⦃Z : Scheme.{u}⦄ (f : Z ⟶ S), R f →
       ∃ x : Z ⟶ X.left, x ≫ X.hom = f := by
-  have : Scheme.fppfPrecoverage.HasIsos := ⟨fun f _ ↦ f.singleton_mem_fppfPrecoverage⟩
   obtain ⟨R, hR, hRS⟩ := Precoverage.mem_toGrothendieck_iff_of_isStableUnderComposition.1
     ((Scheme.fppfTopology.coversTop_over_iff X).1 h.coversTop)
   refine ⟨R, hR, fun Z f hf ↦ ?_⟩
@@ -216,6 +216,22 @@ theorem locallyOfFinitePresentation_of_isTorsor
   have := MorphismProperty.descendsAlong_surjective_inf_flat_inf_locallyOfFinitePresentation
     @LocallyOfFinitePresentation.{u}
   exact MorphismProperty.of_isTorsor @LocallyOfFinitePresentation ‹_› h
+
+/-- A torsor under a proper group scheme is proper over the base. -/
+theorem isProper_of_isTorsor [IsProper G.X.hom] (h : (Scheme.fppfTopology.over S).IsTorsor G X) :
+    IsProper X.hom := by
+  have := MorphismProperty.descendsAlong_surjective_inf_flat_inf_locallyOfFinitePresentation
+    @IsProper.{u}
+  exact MorphismProperty.of_isTorsor @IsProper ‹_› h
+
+/-- A torsor under a smooth group scheme is smooth over the base. -/
+theorem smooth_of_isTorsor [Smooth G.X.hom] (h : (Scheme.fppfTopology.over S).IsTorsor G X) :
+    Smooth X.hom := by
+  have : IsZariskiLocalAtTarget @Smooth.{u} :=
+    HasRingHomProperty.instIsZariskiLocalAtTarget @Smooth.{u} (Q := @RingHom.Smooth)
+  have := MorphismProperty.descendsAlong_surjective_inf_flat_inf_locallyOfFinitePresentation
+    @Smooth.{u}
+  exact MorphismProperty.of_isTorsor @Smooth ‹_› h
 
 /-- For a group scheme `G` flat and locally of finite presentation over `S`, a scheme `X` over `S`
 with an action of `G` is a `G`-torsor for the fppf topology if and only if

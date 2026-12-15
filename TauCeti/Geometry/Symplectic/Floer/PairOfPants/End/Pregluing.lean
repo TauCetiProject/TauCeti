@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.ODE.PeriodicOrbitLimit
-public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Chart
+public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Chart.Positive
 public import TauCeti.Geometry.Symplectic.Floer.Pregluing.EndChart
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Orbit
 import TauCeti.Topology.UniformSpace.UniformConvergence.Comp
@@ -70,7 +70,12 @@ other end of the cylinder `v`.
   equation of the end `q`, then it solves the Floer equation far out on every end
   (`TauCeti.SymplecticForm.isComplexLinearMap_perturbedFDeriv_preglueEnd`), since a map whose end
   solves the equation of the end in the positive end chart solves that of the pair of pants
-  (`TauCeti.SymplecticForm.isComplexLinearMap_perturbedFDeriv_comp_positiveEndChart_iff`).
+  (`TauCeti.SymplecticForm.isComplexLinearMap_perturbedFDeriv_comp_positiveEndChart_iff`). The
+  statements on the end `q` alone, which assume nothing of `u` beyond regularity, are
+  `TauCeti.Floer.tendstoUniformlyOn_preglueEnd_positiveEndChart_self`,
+  `TauCeti.Floer.tendstoUniformlyOn_sliceDefect_preglueEnd_positiveEndChart_self` and
+  `TauCeti.SymplecticForm.isComplexLinearMap_perturbedFDeriv_preglueEnd_self`; they also serve
+  surfaces with other ends, such as the capped surface `ℂ ∖ {1}`.
 * **The pre-gluing error is exponentially small.** If `U` converges to `x` in `C¹` at an
   exponential rate `κ` and solves the cylindrical Floer equation beyond a height `T`, and `v`
   converges to `x` at the same rate at `-∞` and solves the Floer equation, then for every large
@@ -159,6 +164,16 @@ theorem preglueEnd_def (q : Puncture) (x : ℝ → V) (u v : ℝ × ℝ → V) (
       else u z := by
   rw [preglueEnd, preglueEndChart_def]
 
+/-- The pair of pants `0` pre-glued at an end to the cylinder `0` through the orbit `0` is `0`. -/
+@[simp]
+theorem preglueEnd_zero (q : Puncture) (R : ℝ) :
+    preglueEnd q (fun _ ↦ (0 : V)) (fun _ ↦ 0) (fun _ ↦ 0) R = fun _ ↦ 0 := by
+  funext z
+  rw [preglueEnd_def]
+  split_ifs
+  · simp [comp_def]
+  · rfl
+
 /-- The pre-glued pair of pants is the pre-glued map of the positive end chart. -/
 theorem preglueEnd_eq_preglueEndChart (q : Puncture) (x : ℝ → V) (u v : ℝ × ℝ → V)
     (R : ℝ) :
@@ -205,6 +220,28 @@ theorem preglueEnd_eventuallyEq_of_add_one_lt (hR : 0 ≤ R)
   have hc := continuousAt_fst_positiveEndCoord q hz
   simp only [fst_positiveEndCoord] at hc
   exact (continuousAt_const.eventually_lt hc h).mono fun _ hw ↦ preglueEnd_of_add_one_le hR hw.le
+
+/-- At a point other than the center of the end `q`, the pre-glued pair of pants only depends on
+the value of `u` at that point. -/
+theorem preglueEnd_apply_eq_of_apply_eq {u' : ℝ × ℝ → V}
+    (hz : Complex.equivRealProdCLM.symm z ≠ q.endCenter) (h : u z = u' z) :
+    preglueEnd q x u v R z = preglueEnd q x u' v R z := by
+  rw [preglueEnd_def, preglueEnd_def]
+  split_ifs
+  · -- The pre-glued map reads `u` only at the point itself, through the end chart.
+    refine preglue_apply_eq_of_apply_eq ?_
+    simp only [Function.comp_apply, Prod.mk_add_mk, sub_add_cancel, add_zero,
+      positiveEndChart_endSign_mul_endCoord hz, h]
+  · exact h
+
+/-- Near a point other than the center of the end `q`, the pre-glued pair of pants only depends on
+the germ of `u`. -/
+theorem preglueEnd_eventuallyEq_of_eventuallyEq {u' : ℝ × ℝ → V}
+    (hz : Complex.equivRealProdCLM.symm z ≠ q.endCenter) (h : u =ᶠ[𝓝 z] u') :
+    preglueEnd q x u v R =ᶠ[𝓝 z] preglueEnd q x u' v R := by
+  filter_upwards [h, Complex.equivRealProdCLM.symm.continuous.continuousAt.eventually_ne hz]
+    with w hw hwc
+  exact preglueEnd_apply_eq_of_apply_eq hwc hw
 
 /-- **The pre-glued pair of pants on the end.** At the image under the positive end chart of a
 point `(s, t)` with `s > 0`, the pre-glued pair of pants is the pre-glued map at `(s - R, t)`,
@@ -260,6 +297,17 @@ theorem contDiffOn_preglueEnd {n : ℕ∞} (hx : ContDiff ℝ n x) (hxper : Peri
     (hu.contDiffAt (isOpen_thricePuncturedSphereReal.mem_nhds hz)) hv.contDiffAt
     ).contDiffWithinAt
 
+/-- **The pre-glued pair of pants is smooth on the end chart.** If `u` is `Cⁿ` on `S`, the loop `x`
+and the map `v` are `Cⁿ` and of period one in `t`, and `R ≥ 1`, the pre-glued pair of pants read in
+the positive end chart of `q` is `Cⁿ` on the half-plane `s > 0`. -/
+theorem contDiffOn_preglueEnd_comp_positiveEndChart {n : ℕ∞} (hx : ContDiff ℝ n x)
+    (hxper : Periodic x 1) (hu : ContDiffOn ℝ n u thricePuncturedSphereReal) (hv : ContDiff ℝ n v)
+    (hvper : ∀ s, Periodic (fun t ↦ v (s, t)) 1) (hR : 1 ≤ R) :
+    ContDiffOn ℝ n (preglueEnd q x u v R ∘ positiveEndChart q) {ζ | 0 < ζ.1} := fun ζ hζ ↦
+  ((contDiffAt_preglueEnd_positiveEndChart hx hxper hvper hR
+    (contDiffAt_positiveEndChart_of_contDiffOn hu hζ) hv.contDiffAt).comp ζ
+    (contDiff_positiveEndChart q _).contDiffAt).contDiffWithinAt
+
 /-- **On the other ends the pre-glued pair of pants is `u`.** For `R > 1`, near a point of `S`
 with positive signed longitudinal coordinate on an end `p` other than the glued end `q`, the
 pre-glued pair of pants agrees with `u`. -/
@@ -284,67 +332,139 @@ the positive end chart of `q` agrees with `y ↦ v(y - (2R, 0))` near every poin
 `ζ.1 > R + 1`. -/
 theorem preglueEnd_comp_positiveEndChart_eventuallyEq (hx : Periodic x 1)
     (hv : ∀ s, Periodic (fun t ↦ v (s, t)) 1) (hR : 0 ≤ R) {ζ : ℝ × ℝ} (hζ : R + 1 < ζ.1) :
-    preglueEnd q x u v R ∘ positiveEndChart q =ᶠ[𝓝 ζ] fun y ↦ v (y - (2 * R, 0)) := by
-  filter_upwards [(isOpen_lt continuous_const continuous_fst).mem_nhds hζ] with ⟨s, t⟩ hy
-  simp only [comp_apply, Prod.mk_sub_mk, sub_zero]
-  exact preglueEnd_positiveEndChart_of_add_one_le hx hv hR hy.le t
+    preglueEnd q x u v R ∘ positiveEndChart q =ᶠ[𝓝 ζ] fun y ↦ v (y - (2 * R, 0)) :=
+  preglueEndChart_comp_chart_eventuallyEq (isEndChart_positiveEndChart q) hx hv hR hζ
 
-/-- **The end loops of the pre-glued pair of pants.** Let the loops of `u` in the positive end
-charts of the ends `p ≠ q` converge uniformly to loops `x_p`, and let the loops of `v` converge
-uniformly to `y` as `s → ∞`, with `v` and the loop `x_q` of period one in `t`. Then for `R > 1` the
-loops of the pre-glued pair of pants `w_R = preglueEnd q x_q u v R` converge uniformly to `x_p` on
-each end `p ≠ q` and to `y` on the end `q`. -/
+/-- **The loops of the pre-glued pair of pants on the glued end.** If the loops of `v` converge
+uniformly to `y` as `s → ∞`, with `v` and the loop `x` of period one in `t`, then for `R ≥ 0` the
+loops of the pre-glued pair of pants `w_R = preglueEnd q x u v R` in the positive end chart of `q`
+converge uniformly to `y`: beyond the height `R + 1` they are the loops of `v` at `s - 2R`. -/
+theorem tendstoUniformlyOn_preglueEnd_positiveEndChart_self {q : Puncture} {x : ℝ → V}
+    (hxp : Periodic x 1) {y : ℝ → V} {u v : ℝ × ℝ → V}
+    (hvp : ∀ s, Periodic (fun t ↦ v (s, t)) 1)
+    (hvy : TendstoUniformlyOn (fun s t ↦ v (s, t)) y atTop (Icc 0 1)) {R : ℝ} (hR : 0 ≤ R) :
+    TendstoUniformlyOn (fun s t ↦ preglueEnd q x u v R (positiveEndChart q (s, t))) y atTop
+      (Icc 0 1) := by
+  refine (tendstoUniformlyOn_map_iff.1 ((map_sub_atTop_eq (2 * R)).symm ▸ hvy)).congr ?_
+  filter_upwards [eventually_ge_atTop (R + 1)] with s hs t _
+  exact (preglueEnd_positiveEndChart_of_add_one_le hxp hvp hR hs t).symm
+
+/-- **The end loops of the pre-glued pair of pants.** Let the loops of `v` converge uniformly to
+`y` as `s → ∞`, with `v` and the loop `x_q` of period one in `t`, and, if `p ≠ q`, let the loops of
+`u` in the positive end chart of the end `p` converge uniformly to a loop `x_p`. Then for `R > 1`
+the loops of the pre-glued pair of pants `w_R = preglueEnd q x_q u v R` in the positive end chart
+of `p` converge uniformly to `x_p` if `p ≠ q` and to `y` if `p = q`. -/
 theorem tendstoUniformlyOn_preglueEnd_positiveEndChart {q : Puncture} {x : Puncture → ℝ → V}
     (hxp : Periodic (x q) 1) {y : ℝ → V} {u v : ℝ × ℝ → V}
-    (hvp : ∀ s, Periodic (fun t ↦ v (s, t)) 1)
-    (hux : ∀ p ≠ q, TendstoUniformlyOn (fun s t ↦ u (positiveEndChart p (s, t))) (x p) atTop
+    (hvp : ∀ s, Periodic (fun t ↦ v (s, t)) 1) {p : Puncture}
+    (hux : p ≠ q → TendstoUniformlyOn (fun s t ↦ u (positiveEndChart p (s, t))) (x p) atTop
       (Icc 0 1))
-    (hvy : TendstoUniformlyOn (fun s t ↦ v (s, t)) y atTop (Icc 0 1)) {R : ℝ} (hR : 1 < R)
-    (p : Puncture) :
+    (hvy : TendstoUniformlyOn (fun s t ↦ v (s, t)) y atTop (Icc 0 1)) {R : ℝ} (hR : 1 < R) :
     TendstoUniformlyOn (fun s t ↦ preglueEnd q (x q) u v R (positiveEndChart p (s, t)))
       (update x q y p) atTop (Icc 0 1) := by
-  revert p
-  refine (forall_update_iff x fun p xp ↦ TendstoUniformlyOn
-    (fun s t ↦ preglueEnd q (x q) u v R (positiveEndChart p (s, t))) xp atTop (Icc 0 1)).2
-    ⟨?_, fun p hpq ↦ ?_⟩
-  · -- Beyond the height `R + 1` the loops are those of `v` at `s - 2R`.
-    refine (tendstoUniformlyOn_map_iff.1 ((map_sub_atTop_eq (2 * R)).symm ▸ hvy)).congr ?_
-    filter_upwards [eventually_ge_atTop (R + 1)] with s hs t _
-    exact (preglueEnd_positiveEndChart_of_add_one_le hxp hvp (by linarith) hs t).symm
+  rcases eq_or_ne p q with rfl | hpq
+  · rw [update_self]
+    exact tendstoUniformlyOn_preglueEnd_positiveEndChart_self hxp hvp hvy (by linarith)
   · -- On the other ends the loops are those of `u`.
-    refine (hux p hpq).congr ?_
+    rw [update_of_ne hpq]
+    refine (hux hpq).congr ?_
     filter_upwards [eventually_gt_atTop 0] with s hs t _
     exact ((preglueEnd_comp_positiveEndChart_eventuallyEq_of_ne (x := x q) (v := v) hpq
       (ζ := (s, t)) hs hR).eq_of_nhds).symm
 
+/-- **The slice defects of the pre-glued pair of pants on the glued end.** For a family `X` of
+vector fields, if the slice defects of `v` for `X` tend uniformly to zero as `s → ∞`, with `v` and
+the loop `x` of period one in `t`, then for `R ≥ 0` so do the slice defects of `w_R ∘ φ'_q` for
+`X`, where `w_R = preglueEnd q x u v R`: beyond the height `R + 1` they are those of `v` at
+`s - 2R`. -/
+theorem tendstoUniformlyOn_sliceDefect_preglueEnd_positiveEndChart_self {q : Puncture}
+    {x : ℝ → V} (hxp : Periodic x 1) {u v : ℝ × ℝ → V} (hvp : ∀ s, Periodic (fun t ↦ v (s, t)) 1)
+    (X : ℝ → V → V)
+    (hδv : TendstoUniformlyOn (fun s t ↦ sliceDefect X v (s, t)) 0 atTop (Icc 0 1)) {R : ℝ}
+    (hR : 0 ≤ R) :
+    TendstoUniformlyOn (fun s t ↦ sliceDefect X (preglueEnd q x u v R ∘ positiveEndChart q)
+      (s, t)) 0 atTop (Icc 0 1) := by
+  refine (tendstoUniformlyOn_map_iff.1 ((map_sub_atTop_eq (2 * R)).symm ▸ hδv)).congr ?_
+  filter_upwards [eventually_gt_atTop (R + 1)] with s hs t _
+  have heq := preglueEnd_comp_positiveEndChart_eventuallyEq (q := q) (u := u) hxp hvp hR
+    (ζ := (s, t)) hs
+  simp only [heq.sliceDefect_eq, sliceDefect_comp_sub_fst, Prod.mk_sub_mk, sub_zero]
+
 /-- **The slice defects of the pre-glued pair of pants.** For families `X_p` of vector fields on
-the ends, let the slice defects of `u ∘ φ'_p` for `X_p` tend uniformly to zero on the ends
-`p ≠ q`, and those of `v` for `X_q` as `s → ∞`, with `v` and the loop `x` of period one in `t`.
-Then for `R > 1` the slice defects of `w_R ∘ φ'_p` for `X_p`, where
-`w_R = preglueEnd q x u v R`, tend uniformly to zero on every end `p`. -/
+the ends, let the slice defects of `v` for `X_q` tend uniformly to zero as `s → ∞`, with `v` and
+the loop `x` of period one in `t`, and, if `p ≠ q`, let those of `u ∘ φ'_p` for `X_p` tend
+uniformly to zero. Then for `R > 1` the slice defects of `w_R ∘ φ'_p` for `X_p`, where
+`w_R = preglueEnd q x u v R`, tend uniformly to zero. -/
 theorem tendstoUniformlyOn_sliceDefect_preglueEnd_positiveEndChart {q : Puncture} {x : ℝ → V}
     (hxp : Periodic x 1) {u v : ℝ × ℝ → V} (hvp : ∀ s, Periodic (fun t ↦ v (s, t)) 1)
-    (X : Puncture → ℝ → V → V)
-    (hδ : ∀ p ≠ q, TendstoUniformlyOn (fun s t ↦ sliceDefect (X p) (u ∘ positiveEndChart p)
+    (X : Puncture → ℝ → V → V) {p : Puncture}
+    (hδ : p ≠ q → TendstoUniformlyOn (fun s t ↦ sliceDefect (X p) (u ∘ positiveEndChart p)
       (s, t)) 0 atTop (Icc 0 1))
     (hδv : TendstoUniformlyOn (fun s t ↦ sliceDefect (X q) v (s, t)) 0 atTop (Icc 0 1))
-    {R : ℝ} (hR : 1 < R) (p : Puncture) :
+    {R : ℝ} (hR : 1 < R) :
     TendstoUniformlyOn (fun s t ↦ sliceDefect (X p) (preglueEnd q x u v R ∘ positiveEndChart p)
       (s, t)) 0 atTop (Icc 0 1) := by
   rcases eq_or_ne p q with rfl | hpq
-  · -- Beyond the height `R + 1` the slice defects are those of `v` at `s - 2R`.
-    refine (tendstoUniformlyOn_map_iff.1 ((map_sub_atTop_eq (2 * R)).symm ▸ hδv)).congr ?_
-    filter_upwards [eventually_gt_atTop (R + 1)] with s hs t _
-    have heq := preglueEnd_comp_positiveEndChart_eventuallyEq (q := p) (u := u) hxp hvp
-      (zero_le_one.trans hR.le) (ζ := (s, t)) hs
-    simp only [heq.sliceDefect_eq, sliceDefect_def, sub_eq_add_neg, fderiv_comp_add_right,
-      Prod.mk_add_mk, Prod.neg_mk, neg_zero, add_zero]
+  · exact tendstoUniformlyOn_sliceDefect_preglueEnd_positiveEndChart_self hxp hvp _ hδv
+      (zero_le_one.trans hR.le)
   · -- On the other ends the slice defects are those of `u ∘ φ'_p`.
     exact tendstoUniformlyOn_sliceDefect_comp_of_eventuallyEq (a := 0)
       (contDiff_positiveEndChart p 0).continuous
       (fun ζ hζ ↦ preglueEnd_eventuallyEq_of_ne hpq
         (positiveEndChart_mem_thricePuncturedSphereReal hζ)
-        (by rwa [fst_positiveEndCoord_positiveEndChart]) hR) (hδ p hpq)
+        (by rwa [fst_positiveEndCoord_positiveEndChart]) hR) (hδ hpq)
+
+variable {T₀ : ℝ}
+
+/-- **Pre-gluing through a common stationary piece, below the neck.** Suppose that `u ∘ φ'_q`
+is the loop `x` beyond the height `T₀` of the end `q`, and that `v` is `x` for `s ≤ 0`. For
+`R ≥ T₀ + 1`, the pre-glued pair of pants `preglueEnd q x u v R` is `u` at every point whose
+signed longitudinal coordinate on `q` is at most `2R`: on the neck both pieces are `x`. -/
+theorem preglueEnd_eq_of_fst_positiveEndCoord_le (hT₀ : 0 ≤ T₀)
+    (hux : ∀ ζ : ℝ × ℝ, T₀ ≤ ζ.1 → u (positiveEndChart q ζ) = x ζ.2)
+    (hvx : ∀ ζ : ℝ × ℝ, ζ.1 ≤ 0 → v ζ = x ζ.2) (hR : T₀ + 1 ≤ R) {z : ℝ × ℝ}
+    (hz : Complex.equivRealProdCLM.symm z ≠ q.endCenter) (h : (positiveEndCoord q z).1 ≤ 2 * R) :
+    preglueEnd q x u v R z = u z := by
+  rcases le_or_gt (positiveEndCoord q z).1 (R - 1) with h₁ | h₁
+  · exact preglueEnd_of_le h₁
+  rw [fst_positiveEndCoord] at h h₁
+  have hz' := positiveEndChart_endSign_mul_endCoord hz
+  set σ := q.endSign * (q.endCoord (Complex.equivRealProdCLM.symm z)).re
+  set τ := q.endSign * (q.endCoord (Complex.equivRealProdCLM.symm z)).im
+  have huz : u z = x τ := by
+    rw [← hz']
+    exact hux (σ, τ) (by dsimp only; linarith)
+  have h₂ : (u ∘ positiveEndChart q) ((σ - R, τ) + (R, 0)) = x τ := by
+    rw [Prod.mk_add_mk, sub_add_cancel, add_zero, comp_apply, hz', huz]
+  have h₃ : v ((σ - R, τ) - (R, 0)) = x τ := by
+    rw [Prod.mk_sub_mk, sub_zero]
+    exact hvx _ (by dsimp only; linarith)
+  rw [preglueEnd_def, ite_eq_left (show 0 < σ by linarith), huz]
+  exact preglue_eq_of_eq h₂ h₃
+
+/-- **Pre-gluing through a common stationary piece, beyond the height `T₀`.** Suppose `T₀ > 0`,
+that `u ∘ φ'_q` is the loop `x` beyond the height `T₀` of the end `q`, and that `v` has period one
+in `t` and is `x` for `s ≤ 0`. For `R ≥ T₀ + 1`, the pre-glued pair of pants read in the positive
+end chart of `q` is the translate `v(s - 2R, t)` at every point `(s, t)` with `s ≥ T₀`. -/
+theorem preglueEnd_positiveEndChart_of_le (hvp : ∀ s, Periodic (fun t ↦ v (s, t)) 1)
+    (hT₀ : 0 < T₀) (hux : ∀ ζ : ℝ × ℝ, T₀ ≤ ζ.1 → u (positiveEndChart q ζ) = x ζ.2)
+    (hvx : ∀ ζ : ℝ × ℝ, ζ.1 ≤ 0 → v ζ = x ζ.2) (hR : T₀ + 1 ≤ R) {ζ : ℝ × ℝ} (hζ : T₀ ≤ ζ.1) :
+    preglueEnd q x u v R (positiveEndChart q ζ) = v (ζ.1 - 2 * R, ζ.2) := by
+  -- The loop `x = v(0, ·)` has period one.
+  have hxp : Periodic x 1 := fun t ↦ by
+    rw [← hvx (0, t + 1) le_rfl, ← hvx (0, t) le_rfl]
+    exact hvp 0 t
+  rcases le_or_gt (R + 1) ζ.1 with h | h
+  · exact preglueEnd_positiveEndChart_of_add_one_le hxp hvp (by linarith) h ζ.2
+  have h₂ : (u ∘ positiveEndChart q) ((ζ.1 - R, ζ.2) + (R, 0)) = x ζ.2 := by
+    rw [Prod.mk_add_mk, sub_add_cancel, add_zero, comp_apply]
+    exact hux _ hζ
+  have h₃ : v ((ζ.1 - R, ζ.2) - (R, 0)) = x ζ.2 := by
+    rw [Prod.mk_sub_mk, sub_zero]
+    exact hvx _ (by dsimp only; linarith)
+  have hv₂ : v (ζ.1 - 2 * R, ζ.2) = x ζ.2 := hvx _ (by dsimp only; linarith)
+  rw [preglueEnd_positiveEndChart hxp hvp (by linarith), hv₂]
+  exact preglue_eq_of_eq h₂ h₃
 
 end Floer
 
@@ -532,6 +652,62 @@ theorem exists_eventually_norm_floerOperator_preglueEnd_comp_le_of_floer
   exact floerOperator_comp_positiveEndChart_eq_zero (ω := ω) hKH hH hHd hζ.1.le (hJq ζ hζ.1.le)
     ((hu _ hS).differentiableAt (isOpen_thricePuncturedSphereReal.mem_nhds hS)) (hfloer _ hS)
 
+/-- **The pre-glued pair of pants solves the Floer equation far out on the glued end.** Let
+`(J, K_s, K_t)` be Floer data on `S = ℂ ∖ {0, 1}` which beyond the height `R₁` of the end `q` are
+the structures `J_q(t)`, read in the positive end chart, and the pair-of-pants perturbation of
+period-one Hamiltonians `H` differentiable in the target point. Let `u` be `C¹` on `S`, and let `v`
+be a `C¹` Floer cylinder for `J_q(t)` and `H'_q(t) dt`, of period one in `t`, like the `C¹` loop
+`x`. Then for `R > 1` the pre-glued pair of pants `w_R = preglueEnd q x u v R` solves the Floer
+equation at every point of `S` whose signed longitudinal coordinate on `q` is at least
+`max R₁ (R + 2)`, where it is the translate `v(s - 2R, t)`. No equation is assumed for `u`. -/
+theorem isComplexLinearMap_perturbedFDeriv_preglueEnd_self (ω : SymplecticForm V)
+    {H : Puncture → ℝ → V → ℝ} (hH : ∀ q, Periodic (H q) 1)
+    (hHd : ∀ q t, Differentiable ℝ (H q t)) {q : Puncture}
+    {J : ℝ × ℝ → V → AlmostComplexStructure V} {Je : ℝ → V → AlmostComplexStructure V} {R₁ : ℝ}
+    (hJeq : ∀ ζ : ℝ × ℝ, R₁ ≤ ζ.1 → J (positiveEndChart q ζ) = Je ζ.2)
+    {Ks Kt : ℝ × ℝ → V → ℝ}
+    (hK : ∀ z ∈ thricePuncturedSphereReal, R₁ ≤ (positiveEndCoord q z).1 →
+      Ks z = (fun x ↦ pairOfPantsPerturbation H (Complex.equivRealProdCLM.symm z) x 1) ∧
+        Kt z = fun x ↦ pairOfPantsPerturbation H (Complex.equivRealProdCLM.symm z) x Complex.I)
+    {x : ℝ → V} (hx : ContDiff ℝ 1 x) (hxp : Periodic x 1) {u v : ℝ × ℝ → V}
+    (hu : ContDiffOn ℝ 1 u thricePuncturedSphereReal)
+    (hv : ContDiff ℝ 1 v) (hvp : ∀ s, Periodic (fun t ↦ v (s, t)) 1)
+    (hvF : ∀ z, ω.floerOperator (fun p y ↦ (Je p.2 y).toLinearMap.toContinuousLinearMap)
+      (fun _ _ ↦ 0) (fun p ↦ positiveEndHamiltonian H q p.2) v z = 0)
+    {R : ℝ} (hR : 1 < R) {z : ℝ × ℝ} (hz : z ∈ thricePuncturedSphereReal)
+    (hzR : max R₁ (R + 2) ≤ (positiveEndCoord q z).1) :
+    IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J z (preglueEnd q x u v R z))
+      (ω.perturbedFDeriv Ks Kt (preglueEnd q x u v R) z : ℝ × ℝ →ₗ[ℝ] V) := by
+  have hR₁ : R₁ ≤ (positiveEndCoord q z).1 := (le_max_left _ _).trans hzR
+  have hR₂ : R + 2 ≤ (positiveEndCoord q z).1 := (le_max_right _ _).trans hzR
+  -- `z` is the image under the end chart of its end coordinates `ζ`.
+  set ζ := positiveEndCoord q z
+  have hz' : positiveEndChart q ζ = z :=
+    positiveEndChart_positiveEndCoord_of_pos_fst_positiveEndCoord (by linarith)
+  -- Near `ζ`, the pre-glued pair of pants in the end chart is the translate of `v`.
+  have heq := preglueEnd_comp_positiveEndChart_eventuallyEq (q := q) (u := u) hxp hvp
+    (zero_le_one.trans hR.le) (show R + 1 < ζ.1 by linarith)
+  -- The translate of `v` solves the translation-invariant equation of the end at `ζ`.
+  have hcyl : IsComplexLinearMap (AlmostComplexStructure.product ℝ)
+      (Je ζ.2 ((preglueEnd q x u v R ∘ positiveEndChart q) ζ))
+      (ω.perturbedFDeriv (fun _ _ ↦ 0) (fun w ↦ positiveEndHamiltonian H q w.2)
+        (preglueEnd q x u v R ∘ positiveEndChart q) ζ : ℝ × ℝ →ₗ[ℝ] V) :=
+    ω.isComplexLinearMap_perturbedFDeriv_of_eventuallyEq_comp_sub Je _ (hvF _) heq
+  -- So `w_R` solves the Floer equation of the pair-of-pants perturbation at `z`.
+  have hw : DifferentiableAt ℝ (preglueEnd q x u v R) (positiveEndChart q ζ) := by
+    rw [hz']
+    exact ((contDiffOn_preglueEnd (n := 1) hx hxp hu hv hvp hR.le).differentiableOn one_ne_zero
+      z hz).differentiableAt (isOpen_thricePuncturedSphereReal.mem_nhds hz)
+  have hpants := (isComplexLinearMap_perturbedFDeriv_comp_positiveEndChart_iff
+    (K := pairOfPantsPerturbation H) (T₀ := 2)
+    (fun _ _ y hw ↦ pairOfPantsPerturbation_eq_smul_endAngularForm hw y) hH hHd
+    (by linarith) hw).1 hcyl
+  obtain ⟨hKs, hKt⟩ := hK z hz hR₁
+  rw [comp_apply, hz', ← hJeq ζ hR₁, hz'] at hpants
+  rwa [ω.perturbedFDeriv_congr (Ks' := fun z x ↦
+    pairOfPantsPerturbation H (Complex.equivRealProdCLM.symm z) x 1) (Kt' := fun z x ↦
+    pairOfPantsPerturbation H (Complex.equivRealProdCLM.symm z) x Complex.I) _ hKs hKt]
+
 /-- **The pre-glued pair of pants solves the Floer equation far out on every end.** Let
 `(J, K_s, K_t)` be Floer data on `S = ℂ ∖ {0, 1}` which beyond the height `R₁` of the end `q` are
 the structures `J_q(t)`, read in the positive end chart, and the pair-of-pants perturbation of
@@ -562,47 +738,14 @@ theorem isComplexLinearMap_perturbedFDeriv_preglueEnd (ω : SymplecticForm V)
     (hzR : max R₁ (R + 2) ≤ (positiveEndCoord p z).1) :
     IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J z (preglueEnd q x u v R z))
       (ω.perturbedFDeriv Ks Kt (preglueEnd q x u v R) z : ℝ × ℝ →ₗ[ℝ] V) := by
-  have hR₁ : R₁ ≤ (positiveEndCoord p z).1 := (le_max_left _ _).trans hzR
-  have hR₂ : R + 2 ≤ (positiveEndCoord p z).1 := (le_max_right _ _).trans hzR
   rcases eq_or_ne p q with rfl | hpq
-  · -- On the glued end, `z` is the image under the end chart of its end coordinates `ζ`.
-    set ζ := positiveEndCoord p z
-    have hz' : positiveEndChart p ζ = z :=
-      positiveEndChart_positiveEndCoord_of_pos_fst_positiveEndCoord (by linarith)
-    -- Near `ζ`, the pre-glued pair of pants in the end chart is the translate of `v`.
-    have heq := preglueEnd_comp_positiveEndChart_eventuallyEq (q := p) (u := u) hxp hvp
-      (zero_le_one.trans hR.le) (show R + 1 < ζ.1 by linarith)
-    -- The translate of `v` solves the translation-invariant equation of the end at `ζ`.
-    have hcyl : IsComplexLinearMap (AlmostComplexStructure.product ℝ)
-        (Je ζ.2 ((preglueEnd p x u v R ∘ positiveEndChart p) ζ))
-        (ω.perturbedFDeriv (fun _ _ ↦ 0) (fun w ↦ positiveEndHamiltonian H p w.2)
-          (preglueEnd p x u v R ∘ positiveEndChart p) ζ : ℝ × ℝ →ₗ[ℝ] V) := by
-      have hv₀ := (ω.floerOperator_eq_zero_iff (fun p y ↦ Je p.2 y) _ _ v
-        (ζ + -(2 * R, 0))).1 (hvF _)
-      have htr := ω.perturbedFDeriv_comp_add_right (fun _ _ ↦ 0)
-        (fun w ↦ positiveEndHamiltonian H p w.2) v (-(2 * R, 0)) ζ
-      simp only [Prod.snd_add, Prod.snd_neg, neg_zero, add_zero] at htr hv₀
-      rw [ω.perturbedFDeriv_congr_of_eventuallyEq _ _ heq, heq.eq_of_nhds]
-      simp only [sub_eq_add_neg]
-      rwa [htr]
-    -- So `w_R` solves the Floer equation of the pair-of-pants perturbation at `z`.
-    have hw : DifferentiableAt ℝ (preglueEnd p x u v R) (positiveEndChart p ζ) := by
-      rw [hz']
-      exact ((contDiffOn_preglueEnd (n := 1) hx hxp hu hv hvp hR.le).differentiableOn one_ne_zero
-        z hz).differentiableAt (isOpen_thricePuncturedSphereReal.mem_nhds hz)
-    have hpants := (isComplexLinearMap_perturbedFDeriv_comp_positiveEndChart_iff
-      (K := pairOfPantsPerturbation H) (T₀ := 2)
-      (fun _ _ y hw ↦ pairOfPantsPerturbation_eq_smul_endAngularForm hw y) hH hHd
-      (by linarith) hw).1 hcyl
-    obtain ⟨hKs, hKt⟩ := hK z hz hR₁
-    rw [comp_apply, hz', ← hJeq ζ hR₁, hz'] at hpants
-    rwa [ω.perturbedFDeriv_congr (Ks' := fun z x ↦
-      pairOfPantsPerturbation H (Complex.equivRealProdCLM.symm z) x 1) (Kt' := fun z x ↦
-      pairOfPantsPerturbation H (Complex.equivRealProdCLM.symm z) x Complex.I) _ hKs hKt]
+  · exact ω.isComplexLinearMap_perturbedFDeriv_preglueEnd_self hH hHd hJeq hK hx hxp hu hv hvp hvF
+      hR hz hzR
   · -- On the other ends, `w_R` agrees with `u` near `z`.
-    have heq := preglueEnd_eventuallyEq_of_ne (x := x) (u := u) (v := v) hpq hz (by linarith) hR
+    have heq := preglueEnd_eventuallyEq_of_ne (x := x) (u := u) (v := v) hpq hz
+      (by linarith [le_max_right R₁ (R + 2)]) hR
     rw [ω.perturbedFDeriv_congr_of_eventuallyEq _ _ heq, heq.eq_of_nhds]
-    exact hF p hpq z hz hR₁
+    exact hF p hpq z hz ((le_max_left _ _).trans hzR)
 
 end SymplecticForm
 

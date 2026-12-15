@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.PDE.Regularity.Boundary.BoundaryValues
-import TauCeti.Analysis.PDE.DirichletProblem
+import TauCeti.Analysis.PDE.DirichletProblem.Poincare
 import TauCeti.Analysis.PDE.Regularity.Boundary.DirichletHolder
 
 /-!
@@ -28,18 +28,20 @@ This file proves that it is Hölder continuous up to the boundary, with the esti
 
 `[u]_{α; Ω} ≤ C (‖f‖_{Lʳ(Ω)} / λ + ‖F‖_{L^q(Ω)} / λ + K₀ + K₁)`,
 
-as soon as the complement of `Ω` has uniform positive density at its own points. This is the
-global Hölder estimate of Gilbarg–Trudinger, Theorem 8.29, with all three kinds of data at once.
-It is the linear input of Schauder's fixed-point method for quasilinear equations, where the
-estimate must be uniform over all coefficients with the same ellipticity constants: here `α` and
-`C` depend only on `λ`, `Λ`, `r`, `q`, the dimension and the geometry of `Ω`, never on `a`.
+for every exponent `0 < α < min α₀ (2 - (n + 1)/r) (1 - (n + 1)/q)`, as soon as the complement of
+`Ω` has uniform positive density at its own points. This is the global Hölder estimate of
+Gilbarg–Trudinger, Theorem 8.29, with all three kinds of data at once. It is the linear input of
+Schauder's fixed-point method for quasilinear equations, where the estimate must be uniform over
+all coefficients with the same ellipticity constants: here `α₀` depends only on `λ`, `Λ`, the
+dimension and the exterior density, and `C` only on these, `r`, `q`, `α` and the geometry of `Ω`,
+never on `a`.
 
 ## Main declarations
 
 * `TauCeti.PDE.exists_ae_eq_and_holderOnWith_of_measureReal_ball_diff_add_divergence`: the
   estimate on a set `Ω ⊆ B(z, ρ)` whose complement fills the proportion `θ` of every ball
-  `B(y, s)` with `y ∉ Ω` and `0 < s ≤ R`, with `α` and `C` depending on `Ω` only through `θ`,
-  `R` and `ρ`.
+  `B(y, s)` with `y ∉ Ω` and `0 < s ≤ R`, with `α₀` depending on `Ω` only through `θ`, and `C`
+  only through `θ`, `R` and `ρ`.
 
 The estimate on a bounded Lipschitz domain, for any additive Haar measure and with `f ∈ Lʳ(Ω)`
 alone, is `Set.IsLipschitzDomain.exists_ae_eq_and_holderOnWith_add_divergence` in
@@ -55,9 +57,9 @@ makes `w` Hölder with constant `O(‖f‖_{Lʳ(Ω)} / λ)`. The difference `u -
 `G` and solves `-∂ᵢ(aⁱʲ ∂ⱼ(u - w)) = ∂ᵢFⁱ`, so the estimate with a divergence datum and
 Lipschitz boundary values
 (`TauCeti.PDE.exists_ae_eq_and_holderOnWith_of_measureReal_ball_diff_divergence`) makes it
-Hölder with constant `O(‖F‖_{L^q(Ω)} / λ + K₀ + K₁)`. The two exponents may differ; on the
-bounded set `Ω` both functions are Hölder with the smaller one (`HolderOnWith.of_le`), and their
-sum represents `u`.
+Hölder with constant `O(‖F‖_{L^q(Ω)} / λ + K₀ + K₁)`. Both estimates hold at every exponent below
+their own `α₀` and the relevant Morrey gain, so the smaller `α₀` serves for both, and the sum of
+the two `α`-Hölder functions represents `u`.
 
 ## References
 
@@ -132,9 +134,11 @@ private theorem measure_ne_top_and_measureReal_le_of_subset_ball
 a constant uniform over the open sets inside a ball of radius `ρ` whose complement has density
 `θ` at the radii `s ≤ R`. -/
 private theorem exists_holderWith_preciseRepresentative_indicator_of_subset_ball
-    {lam Lam : ℝ} {r : ℝ≥0} (hr : 1 < r) (hrn : (n : ℝ) + 1 < 2 * r) {θ : ℝ} (hθ : 0 < θ)
-    {R ρ : ℝ} (hR : 0 < R) :
-    ∃ (α : ℝ≥0) (C : ℝ), 0 < α ∧ 0 < C ∧
+    {lam Lam : ℝ} {θ : ℝ} (hθ : 0 < θ) :
+    ∃ α₀ : ℝ, 0 < α₀ ∧ ∀ {R ρ : ℝ}, 0 < R → ∀ {r : ℝ≥0}, 1 < r → (n : ℝ) + 1 < 2 * r →
+    ∀ {α : ℝ≥0}, 0 < α →
+    (α : ℝ) < α₀ → (α : ℝ) < 2 - ((n : ℝ) + 1) / r →
+    ∃ C : ℝ, 0 < C ∧
       ∀ {Omega : Opens (EuclideanSpace ℝ (Fin (n + 1)))} {z : EuclideanSpace ℝ (Fin (n + 1))}
         {a : EuclideanSpace ℝ (Fin (n + 1)) → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ}
         {f : EuclideanSpace ℝ (Fin (n + 1)) → ℝ} {w : W1p volume Omega 2},
@@ -152,17 +156,18 @@ private theorem exists_holderWith_preciseRepresentative_indicator_of_subset_ball
           (preciseRepresentative volume
             ((Omega : Set (EuclideanSpace ℝ (Fin (n + 1)))).indicator (W1p.value w))) := by
   have hcard : (Fintype.card (Fin (n + 1)) : ℝ) = n + 1 := by simp
-  obtain ⟨α, C, hα, hC, hmain⟩ :=
+  obtain ⟨α₀, hα₀, hmain⟩ :=
     exists_holderWith_preciseRepresentative_indicator_of_measureReal_ball_diff
-      (mu := (volume : Measure (EuclideanSpace ℝ (Fin (n + 1))))) (lam := lam) (Lam := Lam) hr
-      (by rwa [hcard]) hθ
+      (mu := (volume : Measure (EuclideanSpace ℝ (Fin (n + 1))))) (lam := lam) (Lam := Lam) hθ
+  refine ⟨α₀, hα₀, fun {R ρ} hR {r} hr hrn {α} hα hαα₀ hαγ => ?_⟩
+  obtain ⟨C, hC, hmain⟩ := hmain hr (by rwa [hcard]) hα hαα₀ (by rwa [hcard])
   -- `|Ω|` is at most the volume `V` of a ball of radius `ρ`, and its exponent is nonnegative.
   set V := volume.real (ball (0 : EuclideanSpace ℝ (Fin (n + 1))) ρ)
   set N := (Fintype.card (Fin (n + 1)) : ℝ)
   have he : 0 ≤ 2 / N - (r : ℝ)⁻¹ := by
     rw [sub_nonneg, inv_eq_one_div, div_le_div_iff₀ (by positivity) (by rw [hcard]; positivity)]
     linarith
-  refine ⟨α, C * R ^ (-(α : ℝ)) * (V ^ (2 / N - (r : ℝ)⁻¹) + R ^ (2 - N / r)), hα,
+  refine ⟨C * R ^ (-(α : ℝ)) * (V ^ (2 / N - (r : ℝ)⁻¹) + R ^ (2 - N / r)),
     by positivity, fun {Omega z a f w} hball hext h ha hf hw0 hw => ?_⟩
   obtain ⟨hfin, hΩV⟩ := measure_ne_top_and_measureReal_le_of_subset_ball hball
   have hlam := h.pos
@@ -196,9 +201,11 @@ private theorem mul_add_mul_div_add_add_le {P P' S S' Y K₀ K₁ R lam Lam : �
 constant uniform over the open sets inside a ball of radius `ρ` whose complement has density `θ`
 at the radii `s ≤ R`. -/
 private theorem exists_ae_eq_and_holderOnWith_of_subset_ball_divergence
-    {lam Lam : ℝ} {q : ℝ≥0} (hq : 2 < (q : ℝ)) (hqn : (n : ℝ) + 1 < q) {θ : ℝ} (hθ : 0 < θ)
-    {R ρ : ℝ} (hR : 0 < R) :
-    ∃ (α : ℝ≥0) (C : ℝ), 0 < α ∧ (α : ℝ) ≤ 1 ∧ 0 < C ∧
+    {lam Lam : ℝ} {θ : ℝ} (hθ : 0 < θ) :
+    ∃ α₀ : ℝ, 0 < α₀ ∧ ∀ {R ρ : ℝ}, 0 < R → ∀ {q : ℝ≥0}, 2 < (q : ℝ) → (n : ℝ) + 1 < q →
+    ∀ {α : ℝ≥0}, 0 < α →
+    (α : ℝ) < α₀ → (α : ℝ) < 1 - ((n : ℝ) + 1) / q →
+    ∃ C : ℝ, 0 < C ∧
       ∀ {Omega : Opens (EuclideanSpace ℝ (Fin (n + 1)))} {z : EuclideanSpace ℝ (Fin (n + 1))}
         {a : EuclideanSpace ℝ (Fin (n + 1)) → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ}
         {F : EuclideanSpace ℝ (Fin (n + 1)) → EuclideanSpace ℝ (Fin (n + 1))}
@@ -220,17 +227,18 @@ private theorem exists_ae_eq_and_holderOnWith_of_subset_ball_divergence
           HolderOnWith (C * ((eLpNorm F q (volume.restrict Omega)).toReal / lam + K₀ + K₁)).toNNReal
             α v Omega := by
   have hcard : (Fintype.card (Fin (n + 1)) : ℝ) = n + 1 := by simp
-  obtain ⟨α, C, hα, hα1, hC, hmain⟩ :=
+  obtain ⟨α₀, hα₀, hmain⟩ :=
     exists_ae_eq_and_holderOnWith_of_measureReal_ball_diff_divergence
-      (mu := (volume : Measure (EuclideanSpace ℝ (Fin (n + 1))))) (lam := lam) (Lam := Lam) hq
-      (by rwa [hcard]) hθ
+      (mu := (volume : Measure (EuclideanSpace ℝ (Fin (n + 1))))) (lam := lam) (Lam := Lam) hθ
+  refine ⟨α₀, hα₀, fun {R ρ} hR {q} hq hqn {α} hα hαα₀ hαγ => ?_⟩
+  obtain ⟨C, hC, hmain⟩ := hmain hq (by rwa [hcard]) hα hαα₀ (by rwa [hcard])
   -- `|Ω|` is at most the volume `V` of a ball of radius `ρ`, and its exponents are nonnegative.
   set V := volume.real (ball (0 : EuclideanSpace ℝ (Fin (n + 1))) ρ)
   set N := (Fintype.card (Fin (n + 1)) : ℝ)
   set P := V ^ (N⁻¹ - (q : ℝ)⁻¹) + R ^ (1 - N / q)
   have he : 0 ≤ N⁻¹ - (q : ℝ)⁻¹ :=
     sub_nonneg.2 (inv_anti₀ (by rw [hcard]; positivity) (by linarith))
-  refine ⟨α, C * R ^ (-(α : ℝ)) * (P * (1 + |Lam| * V ^ (q : ℝ)⁻¹ / |lam|) + R + 1), hα, hα1,
+  refine ⟨C * R ^ (-(α : ℝ)) * (P * (1 + |Lam| * V ^ (q : ℝ)⁻¹ / |lam|) + R + 1),
     by positivity, fun {Omega z a F u g G K₀ K₁} hball hext h ha hF hug hu hgG hG hG0 => ?_⟩
   obtain ⟨hfin, hΩV⟩ := measure_ne_top_and_measureReal_le_of_subset_ball hball
   have hlam := h.pos
@@ -246,17 +254,18 @@ private theorem exists_ae_eq_and_holderOnWith_of_subset_ball_divergence
   linarith
 
 /-- **The global Hölder estimate for the Dirichlet problem with a scalar datum, a divergence
-datum and Lipschitz boundary values, under an exterior density condition.** Let `r > 1` with
-`2 r > n + 1`, let `q > 2` with `q > n + 1`, and fix a proportion `θ > 0` and radii `R, ρ > 0`.
-There are `α ∈ (0, 1]` and `C > 0`, depending only on `λ`, `Λ`, `r`, `q`, `θ`, `R`, `ρ` and `n`,
-such that the following holds on `ℝⁿ⁺¹`. Let `Ω ⊆ B(z, ρ)` be open, and suppose that the
-complement of `Ω` fills the proportion `θ` of every ball `B(y, s)` with `y ∉ Ω` and `0 < s ≤ R`.
-Let `a` be measurable and uniformly elliptic on `Ω` with constants `λ, Λ`, let
-`f ∈ L² ∩ Lʳ(Ω)` and `F ∈ L^q(Ω; ℝⁿ⁺¹)`, and let `G` be bounded by `K₀` and `K₁`-Lipschitz on
-`Ω`. Let `u ∈ H¹(Ω)` be a weak solution of `-∂ᵢ(aⁱʲ ∂ⱼu) = f + ∂ᵢFⁱ` with boundary values `G`:
-`a(u, v) = ∫_Ω f v - ∫_Ω F · ∇v` for every `v ∈ H¹₀(Ω)`, and `u - g ∈ H¹₀(Ω)` for some
-`g ∈ H¹(Ω)` whose value is `G` almost everywhere on `Ω`. Then `u` agrees almost everywhere on
-`Ω` with a function that is `α`-Hölder on `Ω` with constant
+datum and Lipschitz boundary values, under an exterior density condition.** Fix a proportion
+`θ > 0`. There is an exponent `α₀ > 0`, depending only on `λ`, `Λ`, `θ` and `n`, with the
+following property. Let `R > 0` and `ρ` be radii, let `r > 1` with `2 r > n + 1`, let `q > 2` with
+`q > n + 1`, and let `0 < α < α₀` with `α < 2 - (n + 1)/r` and `α < 1 - (n + 1)/q`. There is
+`C > 0`, depending only on these quantities, such that the following holds on `ℝⁿ⁺¹`. Let
+`Ω ⊆ B(z, ρ)` be open, and suppose that the complement of `Ω` fills the proportion `θ` of every
+ball `B(y, s)` with `y ∉ Ω` and `0 < s ≤ R`. Let `a` be measurable and uniformly elliptic on `Ω`
+with constants `λ, Λ`, let `f ∈ L² ∩ Lʳ(Ω)` and `F ∈ L^q(Ω; ℝⁿ⁺¹)`, and let `G` be bounded by
+`K₀` and `K₁`-Lipschitz on `Ω`. Let `u ∈ H¹(Ω)` be a weak solution of `-∂ᵢ(aⁱʲ ∂ⱼu) = f + ∂ᵢFⁱ`
+with boundary values `G`: `a(u, v) = ∫_Ω f v - ∫_Ω F · ∇v` for every `v ∈ H¹₀(Ω)`, and
+`u - g ∈ H¹₀(Ω)` for some `g ∈ H¹(Ω)` whose value is `G` almost everywhere on `Ω`. Then `u` agrees
+almost everywhere on `Ω` with a function that is `α`-Hölder on `Ω` with constant
 
 `C (‖f‖_{Lʳ(Ω)} / λ + ‖F‖_{L^q(Ω)} / λ + K₀ + K₁)`.
 
@@ -265,9 +274,11 @@ coefficients beyond measurability, is assumed. The datum `f` is assumed square i
 that the scalar part of the problem can be solved by Lax–Milgram; its `L²` norm does not enter the
 estimate. -/
 theorem exists_ae_eq_and_holderOnWith_of_measureReal_ball_diff_add_divergence
-    {lam Lam : ℝ} {r q : ℝ≥0} (hr : 1 < r) (hrn : (n : ℝ) + 1 < 2 * r) (hq : 2 < (q : ℝ))
-    (hqn : (n : ℝ) + 1 < q) {θ : ℝ} (hθ : 0 < θ) {R ρ : ℝ} (hR : 0 < R) (hρ : 0 < ρ) :
-    ∃ (α : ℝ≥0) (C : ℝ), 0 < α ∧ (α : ℝ) ≤ 1 ∧ 0 < C ∧
+    {lam Lam : ℝ} {θ : ℝ} (hθ : 0 < θ) :
+    ∃ α₀ : ℝ, 0 < α₀ ∧ ∀ {R ρ : ℝ}, 0 < R → ∀ {r q : ℝ≥0}, 1 < r → (n : ℝ) + 1 < 2 * r →
+    2 < (q : ℝ) → (n : ℝ) + 1 < q → ∀ {α : ℝ≥0}, 0 < α → (α : ℝ) < α₀ →
+    (α : ℝ) < 2 - ((n : ℝ) + 1) / r → (α : ℝ) < 1 - ((n : ℝ) + 1) / q →
+    ∃ C : ℝ, 0 < C ∧
       ∀ {Omega : Opens (EuclideanSpace ℝ (Fin (n + 1)))} {z : EuclideanSpace ℝ (Fin (n + 1))}
         {a : EuclideanSpace ℝ (Fin (n + 1)) → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ}
         {f : EuclideanSpace ℝ (Fin (n + 1)) → ℝ}
@@ -293,40 +304,33 @@ theorem exists_ae_eq_and_holderOnWith_of_measureReal_ball_diff_add_divergence
           HolderOnWith (C * ((eLpNorm f r (volume.restrict Omega)).toReal / lam +
             (eLpNorm F q (volume.restrict Omega)).toReal / lam + K₀ + K₁)).toNNReal α v
             Omega := by
-  obtain ⟨α₁, C₁, hα₁, hC₁, h₁⟩ := exists_holderWith_preciseRepresentative_indicator_of_subset_ball
-    (lam := lam) (Lam := Lam) (ρ := ρ) hr hrn hθ hR
-  obtain ⟨α₂, C₂, hα₂, hα₂1, hC₂, h₂⟩ := exists_ae_eq_and_holderOnWith_of_subset_ball_divergence
-    (lam := lam) (Lam := Lam) (ρ := ρ) hq hqn hθ hR
-  -- On `Ω ⊆ B(z, ρ)` an `αᵢ`-Hölder function is `min α₁ α₂`-Hölder, at the cost `(2 ρ)^(αᵢ - α)`.
-  refine ⟨min α₁ α₂, C₁ * (2 * ρ) ^ ((α₁ : ℝ) - min (α₁ : ℝ) α₂) +
-    C₂ * (2 * ρ) ^ ((α₂ : ℝ) - min (α₁ : ℝ) α₂), lt_min hα₁ hα₂,
-    (NNReal.coe_le_coe.2 (min_le_right _ _)).trans hα₂1, by positivity,
+  obtain ⟨α₁, hα₁, h₁⟩ := exists_holderWith_preciseRepresentative_indicator_of_subset_ball
+    (lam := lam) (Lam := Lam) hθ
+  obtain ⟨α₂, hα₂, h₂⟩ := exists_ae_eq_and_holderOnWith_of_subset_ball_divergence
+    (lam := lam) (Lam := Lam) hθ
+  refine ⟨min α₁ α₂, lt_min hα₁ hα₂,
+    fun {R ρ} hR {r q} hr hrn hq hqn {α} hα hαα₀ hαr hαq => ?_⟩
+  obtain ⟨C₁, hC₁, h₁⟩ := h₁ (ρ := ρ) hR hr hrn hα (hαα₀.trans_le (min_le_left _ _)) hαr
+  obtain ⟨C₂, hC₂, h₂⟩ := h₂ (ρ := ρ) hR hq hqn hα (hαα₀.trans_le (min_le_right _ _)) hαq
+  refine ⟨C₁ + C₂, by positivity,
     fun {Omega z a f F u g G K₀ K₁} hball hext h ha hf2 hf hF hug hu hgG hG hG0 => ?_⟩
   obtain ⟨w, hw, hug₂, hu₂⟩ := exists_w1p0_forall_energyFormH1_eq_and_sub hball h ha hf2 hug hu
   obtain ⟨v₂, hv₂, hH₂⟩ := h₂ hball hext h ha hF hug₂ hu₂ hgG hG hG0
-  have hdiam : ∀ x ∈ (Omega : Set (EuclideanSpace ℝ (Fin (n + 1)))),
-      ∀ y ∈ (Omega : Set (EuclideanSpace ℝ (Fin (n + 1)))),
-        edist x y ≤ ((2 * ρ).toNNReal : ℝ≥0∞) := fun x hx y hy => by
-    rw [edist_dist]
-    refine ENNReal.ofReal_le_ofReal ((dist_triangle_right x y z).trans ?_)
-    linarith [mem_ball.1 (hball hx), mem_ball.1 (hball hy)]
-  have hsum := (((h₁ hball hext h ha hf w.property hw).holderOnWith
-    (Omega : Set (EuclideanSpace ℝ (Fin (n + 1))))).of_le hdiam (min_le_left α₁ α₂)).add
-    (hH₂.of_le hdiam (min_le_right α₁ α₂))
+  -- Both parts are `α`-Hölder on `Ω`; their sum represents `u`.
+  have hsum := ((h₁ hball hext h ha hf w.property hw).holderOnWith
+    (Omega : Set (EuclideanSpace ℝ (Fin (n + 1))))).add hH₂
   refine ⟨_, ?_, HolderOnWith.of_dist_le fun x hx y hy => (hsum.dist_le hx hy).trans
     (mul_le_mul_of_nonneg_right ?_ (Real.rpow_nonneg dist_nonneg _))⟩
   · simpa only [sub_sub_cancel] using
       value_ae_eq_preciseRepresentative_indicator_sub_add u (u - (w : W1p volume Omega 2)) hv₂
   -- The arithmetic of the constant.
   have hlam := h.pos
-  have hT₁ : 0 ≤ (2 * ρ) ^ ((α₁ : ℝ) - min (α₁ : ℝ) α₂) := by positivity
-  have hT₂ : 0 ≤ (2 * ρ) ^ ((α₂ : ℝ) - min (α₁ : ℝ) α₂) := by positivity
   have hXf : 0 ≤ (eLpNorm f r (volume.restrict Omega)).toReal / lam := by positivity
   have hXF : 0 ≤ (eLpNorm F q (volume.restrict Omega)).toReal / lam + K₀ + K₁ := by positivity
   push_cast
   rw [Real.coe_toNNReal _ (by positivity), Real.coe_toNNReal _ (by positivity),
-    Real.coe_toNNReal _ (by positivity), Real.coe_toNNReal _ (by positivity)]
-  nlinarith [mul_nonneg (mul_nonneg hC₁.le hT₁) hXF, mul_nonneg (mul_nonneg hC₂.le hT₂) hXf]
+    Real.coe_toNNReal _ (by positivity)]
+  nlinarith [mul_nonneg hC₁.le hXF, mul_nonneg hC₂.le hXf]
 
 end PDE
 

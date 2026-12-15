@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Pseudodifferential.Symbol.Parameter.Parametrix
+public import TauCeti.Analysis.Pseudodifferential.Symbol.Parameter.Smoothing
 import Mathlib.Analysis.Calculus.BumpFunction.FiniteDimension
 import Mathlib.Analysis.SpecificLimits.Basic
 import TauCeti.Analysis.Pseudodifferential.Frequency.Cutoff
@@ -212,11 +213,7 @@ private theorem exists_norm_parameterIteratedFDeriv_cutoff_smul_le {m : ℝ}
       ‖parameterIteratedFDeriv i (fun p => parameterCutoff t p • a.coefficient p) ((x, ξ), z)‖ ≤
         C * parameterWeight ξ z ^ m := by
   -- Each bound holds for all large constants, hence for one constant at all orders `i ≤ k`.
-  obtain ⟨Ca, ha, hCa⟩ := (((finite_Iic k).eventually_all (l := (atTop : Filter ℝ))).2 fun i _ => by
-      obtain ⟨C, -, hC⟩ := a.exists_bound K hK i
-      exact eventually_atTop.2 ⟨C, fun C' hCC' x hx ξ z hz => (hC x hx ξ z hz).trans
-        (mul_le_mul_of_nonneg_right hCC' (Real.rpow_pos_of_pos (parameterWeight_pos ξ z) m).le)⟩)
-    |>.and (eventually_ge_atTop 0) |>.exists
+  obtain ⟨Ca, hCa, ha⟩ := a.exists_bound_le hK k
   obtain ⟨Cψ, hψ, hCψ⟩ := (((finite_Iic k).eventually_all (l := (atTop : Filter ℝ))).2 fun i _ => by
       obtain ⟨C, -, hC⟩ := exists_norm_parameterIteratedFDeriv_parameterCutoff_le (n := n) i
       exact eventually_atTop.2 ⟨C, fun C' hCC' t ht p => (hC t ht p).trans hCC'⟩)

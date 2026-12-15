@@ -30,6 +30,7 @@ cylinder, the cochain-homotopy identity of the homotopy operator applies to it
 ## Main results
 
 * `TauCeti.smulTimeForm_apply`: `(F dt)_p (v) = F p · dt(v)`.
+* `TauCeti.smulTimeForm_apply_unitTime`: `(F dt)_p (∂ₜ) = F p`.
 * `TauCeti.isSmoothForm_smulTimeForm`: `F dt` is smooth when `F` is.
 * `TauCeti.mpullback_smulTimeForm_eq_zero`: `F dt` restricts to zero on every time slice.
 * `TauCeti.mextDeriv_smulTimeForm_apply`: `d (F dt) = dF ∧ dt`.
@@ -84,6 +85,16 @@ theorem smulTimeForm_apply (F : M × unitInterval → ℝ) (p : M × unitInterva
     smulTimeForm J F p v = F p * mvfderiv (𝓡∂ 1) (Subtype.val : unitInterval → ℝ) p.2 (v 0).2 := by
   rw [smulTimeForm, _root_.smul_apply, mextDeriv_ofFunction,
     ContinuousAlternatingMap.ofSubsingleton_apply_apply, mvfderiv_timeCoord, smul_eq_mul]
+
+omit [IsManifold J ∞ M] in
+/-- On the unit time vector `∂ₜ = (0, 1)` at a point `p` of the cylinder, the one-form `F dt` is
+`F p`. -/
+theorem smulTimeForm_apply_unitTime (F : M × unitInterval → ℝ) (p : M × unitInterval) :
+    smulTimeForm J F p ![(((0 : E), (1 : TangentSpace (𝓡∂ 1) p.2)) :
+      TangentSpace (J.prod (𝓡∂ 1)) p)] = F p := by
+  rw [smulTimeForm_apply]
+  -- The time component of the single vector `(0, 1)` of the family is `1`.
+  exact (congrArg (F p * ·) (mfderiv_subtypeVal_Icc_one p.2)).trans (mul_one _)
 
 /-- The one-form `F dt` is smooth when `F` is. -/
 theorem isSmoothForm_smulTimeForm (hF : ContMDiff (J.prod (𝓡∂ 1)) 𝓘(ℝ) ∞ F) :

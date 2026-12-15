@@ -36,18 +36,23 @@ are the row vectors `φ : Y → B ⊗ M`, standing for `∑ y, φ y ⊗ y`, and 
 
 * **The Leibniz rule.** The differential satisfies
   `∂ (b • φ) = b • ∂ φ + d_B b • φ` for the left action of `B`
-  (`TauCeti.TypeDStructure.typeABoxDifferential_lTensor_smul`, with its two bounded forms
-  `TauCeti.TypeDStructure.typeABoxDifferential_lTensor_smul_of_isBounded` and
-  `TauCeti.TypeDStructure.typeABoxDifferential_lTensor_smul_of_act_eq_zero`), since the
-  operations of `B ⊗ M` are `B`-linear except for the Leibniz rule of `m₁`.
+  (`TauCeti.TypeDStructure.typeABoxDifferential_lTensor_smul`), since the operations of `B ⊗ M`
+  are `B`-linear except for the Leibniz rule of `m₁`.
 * **It squares to zero** when `N` is bounded, by
   `TauCeti.TypeDStructure.typeABoxDifferential_typeABoxDifferential_of_isBounded` applied to
-  `B ⊗ M`, and when `M` is bounded
-  (`TauCeti.TypeDStructure.typeABoxDifferential_typeABoxDifferential_lTensor_of_act_eq_zero`),
-  since `B ⊗ M` is then bounded as well.
+  `B ⊗ M`, and when `M` is bounded, since `B ⊗ M` is then bounded as well.
 
-Together, the Leibniz rule and `∂ ∘ ∂ = 0` make `B ⊗ (M ⊠ N)` a differential `B`-module whenever
-`M` or `N` is bounded.
+Both only use that the operations of `B ⊗ M` vanish from some arity on along the coefficient matrix
+`δ` of `N` and its derivative `d δ`. This also holds when neither `M` nor `N` is bounded but the
+higher operations of `M` vanish on the particular coefficients of `N`, as for the solid-torus
+modules and the identity type `DD` bimodule of the torus algebra
+(`TauCeti.LowDimTopology.Bordered.Torus.IdentityBox`); the two bounded cases supply it
+through `TauCeti.TypeDStructure.IsBounded.lTensorFinite` and
+`TauCeti.TypeDStructure.lTensorFinite_of_act_eq_zero`. Under this condition,
+`TauCeti.TypeDStructure.LTensorFinite`, the Leibniz rule
+(`TauCeti.TypeDStructure.LTensorFinite.typeABoxDifferential_lTensor_smul`) and `∂ ∘ ∂ = 0`
+(`TauCeti.TypeDStructure.LTensorFinite.typeABoxDifferential_typeABoxDifferential`) make
+`B ⊗ (M ⊠ N)` a differential `B`-module.
 
 When `M` is strictly unital, so is `B ⊗ M` for the idempotents `ιA s ⊗ ιB t` of the type `DD`
 structure (`TauCeti.UngradedAInfinityRightModule.IsStrictlyUnital.lTensor`). If moreover the
@@ -71,10 +76,13 @@ multiplication by the `B`-idempotent of `y`. Transporting the box tensor differe
 with `N`, a Leibniz differential of square zero, along them gives a type `D` structure over `B`
 (`TauCeti.TypeDStructure.ofInducedDifferential`): this is `M ⊠ N`
 (`TauCeti.TypeDStructure.typeABoxTypeD`). It requires `M` strictly unital, the idempotents of `A`
-and `B` cycles, those of `B` idempotent, and `M` or `N` bounded.
+and `B` cycles, those of `B` idempotent, and the operations of `B ⊗ M` to vanish from some arity on
+along `δ` and `d δ`.
 
 ## Main definitions
 
+* `TauCeti.TypeDStructure.LTensorFinite`: the operations of `B ⊗ M` vanish from some arity on
+  along `δ` and `d δ`.
 * `TauCeti.TypeDStructure.boxGenerators`: the generators `e_x ⊗ y` of `M ⊠ N` in a basis of `M`
   adapted to the idempotents.
 * `TauCeti.TypeDStructure.toBoxRow`, `TauCeti.TypeDStructure.ofBoxRow`: the identification of
@@ -85,8 +93,12 @@ and `B` cycles, those of `B` idempotent, and `M` or `N` bounded.
 
 * `TauCeti.TypeDStructure.typeABoxDifferential_lTensor_smul`: the Leibniz rule for the left action
   of `B`.
-* `TauCeti.TypeDStructure.typeABoxDifferential_typeABoxDifferential_lTensor_of_act_eq_zero`: the
-  differential squares to zero when `M` is bounded.
+* `TauCeti.TypeDStructure.IsBounded.lTensorFinite`,
+  `TauCeti.TypeDStructure.lTensorFinite_of_act_eq_zero`: when `N` or `M` is
+  bounded, the operations of `B ⊗ M` vanish from some arity on along `δ` and `d δ`.
+* `TauCeti.TypeDStructure.LTensorFinite.typeABoxDifferential_lTensor_smul`,
+  `TauCeti.TypeDStructure.LTensorFinite.typeABoxDifferential_typeABoxDifferential`: under this
+  finiteness, the differential satisfies the Leibniz rule and squares to zero.
 * `TauCeti.TypeDStructure.toBoxRow_ofBoxRow`, `TauCeti.TypeDStructure.ofBoxRow_toBoxRow`: the row
   vectors fixed by the idempotents are those of functions on the generators.
 * `TauCeti.TypeDStructure.typeABoxTypeD_coeff`: the coefficients of `M ⊠ N`.
@@ -150,34 +162,60 @@ theorem typeABoxDifferential_lTensor_smul {K : ℕ}
   rw [Fintype.sum_eq_single (fun _ => z) fun x hx => ite_eq_right fun h => (hx (hconst x h)).elim]
   exact ite_eq_left rfl
 
-/-- **The box tensor differential with a bounded type `DD` structure satisfies the Leibniz rule**
-for the left action of `B`: `∂ (b • φ) = b • ∂ φ + d_B b • φ`. -/
-theorem typeABoxDifferential_lTensor_smul_of_isBounded (hN : N.IsBounded) (b : B)
+/-- **The operations of `B ⊗ M` vanish from some arity on along a type `DD` structure `N`**: there
+is a `K` such that the operations of the matrix module of `B ⊗ M` of arity at least `K` vanish on
+every tuple of copies of the coefficient matrix `δ` of `N` and of its derivative `d δ`. This is the
+finiteness under which the box tensor product `M ⊠ N` is a type `D` structure over `B`
+(`TauCeti.TypeDStructure.typeABoxTypeD`); it holds when `N` is bounded
+(`TauCeti.TypeDStructure.IsBounded.lTensorFinite`) or `M` is bounded
+(`TauCeti.TypeDStructure.lTensorFinite_of_act_eq_zero`). -/
+def LTensorFinite : Prop :=
+  ∃ K, ∀ n, K ≤ n → ∀ F : Fin n → Matrix Y Y (A ⊗[R] B),
+    (∀ l, F l = N.coeff ∨ F l = N.coeff.map (ungradedTensorDifferential dA dB)) →
+      (Mm.lTensor hB).matrixAct Y n F = 0
+
+/-- Unfolding the finiteness of `B ⊗ M` along `N`: some `K` bounds the arities of the operations
+that do not vanish along `δ` and `d δ`. -/
+theorem lTensorFinite_iff : N.LTensorFinite hB Mm ↔
+    ∃ K, ∀ n, K ≤ n → ∀ F : Fin n → Matrix Y Y (A ⊗[R] B),
+      (∀ l, F l = N.coeff ∨ F l = N.coeff.map (ungradedTensorDifferential dA dB)) →
+        (Mm.lTensor hB).matrixAct Y n F = 0 :=
+  Iff.rfl
+
+variable {N} in
+/-- **Along a bounded type `DD` structure, the operations of `B ⊗ M` vanish from some arity on**,
+on every tuple of copies of the coefficient matrix `δ` and of its derivative `d δ`. -/
+theorem IsBounded.lTensorFinite (hN : N.IsBounded) : N.LTensorFinite hB Mm :=
+  (N.isBounded_iff.mp hN).imp fun _ hK n hn _ hF =>
+    N.matrixAct_eq_zero_of_iteratedCoeff_eq_zero (Mm.lTensor hB) (hK n hn) hF
+
+/-- **For a bounded type `A` module `M`, the operations of `B ⊗ M` vanish from some arity on**, on
+every tuple of matrices, in particular along the coefficients of `N` and their derivatives. -/
+theorem lTensorFinite_of_act_eq_zero {K : ℕ} (hK : ∀ n, K ≤ n → Mm.act n = 0) :
+    N.LTensorFinite hB Mm :=
+  ⟨K + 1, fun n hn F _ => by
+    rw [(Mm.lTensor hB).matrixAct_eq_zero_of_act_eq_zero Y
+      (Mm.lTensor_act_eq_zero_of_le hB hK n hn), _root_.zero_apply]⟩
+
+variable {hB Mm N}
+
+/-- **The box tensor differential with a type `DD` structure satisfies the Leibniz rule** for the
+left action of `B` when the operations of `B ⊗ M` vanish from some arity on along `N`:
+`∂ (b • φ) = b • ∂ φ + d_B b • φ`. -/
+theorem LTensorFinite.typeABoxDifferential_lTensor_smul (hbd : N.LTensorFinite hB Mm) (b : B)
     (φ : Y → B ⊗[R] M) :
     N.typeABoxDifferential (Mm.lTensor hB) (b • φ) =
-      b • N.typeABoxDifferential (Mm.lTensor hB) φ + dB b • φ := by
-  obtain ⟨K, hK⟩ := hN.exists_matrixAct_eq_zero
-  exact N.typeABoxDifferential_lTensor_smul hB Mm (hK (Mm.lTensor hB)) b φ
-
-/-- **The box tensor differential of a bounded type `A` module with a type `DD` structure
-satisfies the Leibniz rule** for the left action of `B`: if the operations `m_{n+1}` of `M` vanish
-for `n ≥ K`, then `∂ (b • φ) = b • ∂ φ + d_B b • φ`. -/
-theorem typeABoxDifferential_lTensor_smul_of_act_eq_zero {K : ℕ} (hK : ∀ n, K ≤ n → Mm.act n = 0)
-    (b : B) (φ : Y → B ⊗[R] M) :
-    N.typeABoxDifferential (Mm.lTensor hB) (b • φ) =
       b • N.typeABoxDifferential (Mm.lTensor hB) φ + dB b • φ :=
-  N.typeABoxDifferential_lTensor_smul hB Mm (K := K + 1) (fun n hn => by
-    rw [(Mm.lTensor hB).matrixAct_eq_zero_of_act_eq_zero Y
-      (Mm.lTensor_act_eq_zero hB (by omega) (hK n (by omega))), _root_.zero_apply]) b φ
+  let ⟨_, hK⟩ := hbd
+  N.typeABoxDifferential_lTensor_smul hB Mm (fun n hn => hK n hn _ fun _ => Or.inl rfl) b φ
 
-/-- **The box tensor differential of a bounded type `A` module with a type `DD` structure squares
-to zero.** If the operations `m_{n+1}` of `M` vanish for `n ≥ K`, then so do those of `B ⊗ M` for
-`n ≥ K + 1`, and `∂ ∘ ∂ = 0` on the row vectors `Y → B ⊗ M`. -/
-theorem typeABoxDifferential_typeABoxDifferential_lTensor_of_act_eq_zero {K : ℕ}
-    (hK : ∀ n, K ≤ n → Mm.act n = 0) (φ : Y → B ⊗[R] M) :
+/-- **The box tensor differential with a type `DD` structure squares to zero** when the operations
+of `B ⊗ M` vanish from some arity on along `N`: `∂ ∘ ∂ = 0` on the row vectors `Y → B ⊗ M`. -/
+theorem LTensorFinite.typeABoxDifferential_typeABoxDifferential (hbd : N.LTensorFinite hB Mm)
+    (φ : Y → B ⊗[R] M) :
     N.typeABoxDifferential (Mm.lTensor hB) (N.typeABoxDifferential (Mm.lTensor hB) φ) = 0 :=
-  N.typeABoxDifferential_typeABoxDifferential_of_act_eq_zero (Mm.lTensor hB) (K := K + 1)
-    (fun n hn => Mm.lTensor_act_eq_zero hB (by omega) (hK n (by omega))) φ
+  let ⟨_, hK⟩ := hbd
+  N.typeABoxDifferential_typeABoxDifferential_of_matrixAct_eq_zero _ hK φ
 
 end LTensor
 
@@ -385,29 +423,8 @@ theorem toBoxRow_mem_typeABoxTensor
 
 variable [DecidableEq Y]
 
-omit [DecidableEq S] in
-include hB in
-/-- The box tensor differential of `B ⊗ M` with `N` satisfies the Leibniz rule for the left action
-of `B` when `M` or `N` is bounded. -/
-private theorem typeABoxDifferential_lTensor_smul_of_or
-    (hbd : N.IsBounded ∨ ∃ K, ∀ n, K ≤ n → Mm.act n = 0) (b : B) (ψ : Y → B ⊗[R] M) :
-    N.typeABoxDifferential (Mm.lTensor hB) (b • ψ) =
-      b • N.typeABoxDifferential (Mm.lTensor hB) ψ + dB b • ψ := by
-  rcases hbd with hN | ⟨K, hK⟩
-  · exact N.typeABoxDifferential_lTensor_smul_of_isBounded hB Mm hN b ψ
-  · exact N.typeABoxDifferential_lTensor_smul_of_act_eq_zero hB Mm hK b ψ
-
-omit [DecidableEq S] in
-include hB in
-/-- The box tensor differential of `B ⊗ M` with `N` squares to zero when `M` or `N` is bounded. -/
-private theorem typeABoxDifferential_typeABoxDifferential_lTensor_of_or
-    (hbd : N.IsBounded ∨ ∃ K, ∀ n, K ≤ n → Mm.act n = 0) (ψ : Y → B ⊗[R] M) :
-    N.typeABoxDifferential (Mm.lTensor hB) (N.typeABoxDifferential (Mm.lTensor hB) ψ) = 0 := by
-  rcases hbd with hN | ⟨K, hK⟩
-  · exact N.typeABoxDifferential_typeABoxDifferential_of_isBounded (Mm.lTensor hB) hN ψ
-  · exact N.typeABoxDifferential_typeABoxDifferential_lTensor_of_act_eq_zero hB Mm hK ψ
-
-variable (hMm : Mm.IsStrictlyUnital ιA) (hbd : N.IsBounded ∨ ∃ K, ∀ n, K ≤ n → Mm.act n = 0)
+variable (hMm : Mm.IsStrictlyUnital ιA)
+  (hbd : N.LTensorFinite hB Mm)
   (hιA : ∀ s, dA (ιA s) = 0) (hidemB : ∀ t, IsIdempotentElem (ιB t)) (hιB : ∀ t, dB (ιB t) = 0)
   (hbM : ∀ x s, Mm.act 1 (fun _ => ιA s) (bM x) = if σ x = s then bM x else 0)
 
@@ -467,26 +484,29 @@ private theorem boxInducedDifferential_smul (b : B)
       dB b • φ + b • boxInducedDifferential hB hMm hιA hιB hbM φ := by
   refine Subtype.ext ?_
   simp only [coe_boxInducedDifferential_apply, SetLike.val_smul, Submodule.coe_add, map_smul,
-    typeABoxDifferential_lTensor_smul_of_or hB hbd, map_add, ofBoxRow_toBoxRow]
+    hbd.typeABoxDifferential_lTensor_smul, map_add, ofBoxRow_toBoxRow]
   exact add_comm _ _
 
 include hbd in
 private theorem boxInducedDifferential_boxInducedDifferential
     (φ : (ofIdem dB ιB fun p : N.boxGenerators σ => (N.idem p.val.2).2).inducedModule) :
-    boxInducedDifferential hB hMm hιA hιB hbM (boxInducedDifferential hB hMm hιA hιB hbM φ) = 0 :=
-  Subtype.ext (by
-    rw [coe_boxInducedDifferential_apply, toBoxRow_coe_boxInducedDifferential,
-      typeABoxDifferential_typeABoxDifferential_lTensor_of_or hB hbd, map_zero,
-      ZeroMemClass.coe_zero])
+    boxInducedDifferential hB hMm hιA hιB hbM (boxInducedDifferential hB hMm hιA hιB hbM φ) =
+      0 := by
+  refine Subtype.ext ?_
+  rw [coe_boxInducedDifferential_apply, toBoxRow_coe_boxInducedDifferential,
+    hbd.typeABoxDifferential_typeABoxDifferential, map_zero,
+    ZeroMemClass.coe_zero]
 
 variable [DecidableEq X]
 
 variable (N) in
 /-- **The box tensor product `M ⊠ N` of a type `A` module with a type `DD` structure, as a type `D`
 structure over `B`.** Let `M` be a strictly unital `A∞` module over `A` with a basis `(e_x)` adapted
-to the idempotents, `m₂(e_x, ιA s) = e_x` if `σ x = s` and `0` otherwise, and let `M` or `N` be
-bounded. Its generators are the pairs `e_x ⊗ y` with `σ x` the `A`-idempotent of `y`
-(`TauCeti.TypeDStructure.boxGenerators`), with the `B`-idempotent of `y`, and its structure map is
+to the idempotents, `m₂(e_x, ιA s) = e_x` if `σ x = s` and `0` otherwise, and let the operations
+of `B ⊗ M` vanish from some arity on along the coefficient matrix `δ` of `N` and its derivative
+`d δ`, for instance when `M` or `N` is bounded. Its generators are the pairs `e_x ⊗ y` with `σ x`
+the `A`-idempotent of `y` (`TauCeti.TypeDStructure.boxGenerators`), with the `B`-idempotent of `y`,
+and its structure map is
 
 `δ¹(e_x ⊗ y) = ∑ₖ ∑_{y = y₀ → ⋯ → yₖ} b₁ ⋯ bₖ ⊗ m_{k+1}(e_x, a₁, …, aₖ) ⊗ yₖ`
 

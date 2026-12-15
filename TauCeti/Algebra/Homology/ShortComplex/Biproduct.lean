@@ -17,7 +17,10 @@ Two short complexes in a category with zero morphisms have a componentwise binar
 provided the three relevant binary biproducts exist. Its projections exhibit it as a product.
 For an indexed family, the three biproducts of its terms give a bicone of short complexes.
 Its projections and inclusions exhibit it as a limit and a colimit by
-`CategoryTheory.ShortComplex.isLimitOfIsLimitπ` and its colimit analogue.
+`CategoryTheory.ShortComplex.isLimitOfIsLimitπ` and its colimit analogue. Consequently short
+complexes inherit binary biproducts, and a zero object, from the underlying category; together
+with the preadditive structure of `Mathlib/Algebra/Homology/ShortComplex/Preadditive`, this makes
+`ShortComplex C` an additive category when `C` is one, so that it can carry an exact structure.
 
 ## Main definitions
 
@@ -25,6 +28,13 @@ Its projections and inclusions exhibit it as a limit and a colimit by
   complexes.
 * `TauCeti.shortComplexBiproduct`: the componentwise direct sum of an indexed family.
 * `TauCeti.isBilimitShortComplexBiproductBicone`: the universal properties of this sum.
+
+## Main results
+
+* `CategoryTheory.ShortComplex.hasZeroObject`: short complexes in a category with a zero object
+  have a zero object.
+* `CategoryTheory.ShortComplex.hasBinaryBiproducts`: short complexes in a category with binary
+  biproducts have binary biproducts.
 
 ## Implementation notes
 
@@ -165,3 +175,34 @@ instance hasBiproductShortComplex : HasBiproduct S :=
   HasBiproduct.mk ⟨_, isBilimitShortComplexBiproductBicone S⟩
 
 end TauCeti
+
+namespace CategoryTheory.ShortComplex
+
+open Limits
+
+variable {C : Type*} [Category* C] [HasZeroMorphisms C]
+
+/-- Short complexes in a category with a zero object have a zero object: the short complex of
+zero objects is terminal, and a terminal object in a category with zero morphisms is a zero
+object. -/
+instance hasZeroObject [HasZeroObject C] : HasZeroObject (ShortComplex C) :=
+  hasZeroObject_of_hasTerminal_object
+
+/-- Short complexes in a category with binary biproducts have binary biproducts, computed
+componentwise as the biproduct `TauCeti.shortComplexBiproduct` of the pair. -/
+instance hasBinaryBiproducts [HasBinaryBiproducts C] : HasBinaryBiproducts (ShortComplex C) where
+  has_binary_biproduct S T := by
+    -- Each component family of the pair is the pair of components, which has a biproduct.
+    have h (p : ShortComplex C → C) : HasBiproduct fun j ↦ p (pairFunction S T j) := by
+      have e : (fun j ↦ p (pairFunction S T j)) = pairFunction (p S) (p T) :=
+        funext fun j ↦ by cases j <;> rfl
+      rw [e]
+      exact HasBiproduct.mk
+        ⟨_, (BinaryBicone.toBiconeIsBilimit _).symm (BinaryBiproduct.isBilimit _ _)⟩
+    have := h ShortComplex.X₁
+    have := h ShortComplex.X₂
+    have := h ShortComplex.X₃
+    exact HasBinaryBiproduct.mk
+      ⟨_, (Bicone.toBinaryBiconeIsBilimit _).symm (biproduct.isBilimit (pairFunction S T))⟩
+
+end CategoryTheory.ShortComplex

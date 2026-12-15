@@ -9,6 +9,7 @@ public import TauCeti.Algebra.Polynomial.AdditivePolynomial
 public import TauCeti.FieldTheory.FunctionField.Place.Extension.Eisenstein
 
 import TauCeti.FieldTheory.ArtinSchreier.Additive
+import TauCeti.FieldTheory.FunctionField.Place.Extension.Independence
 import TauCeti.RingTheory.Valuation.PowSubPow
 
 /-!

@@ -62,6 +62,8 @@ An enclosure of width zero, on the other hand, determines the enclosed number
 * `TauCeti.ComplexEnclosure.ratCast_add_ratCast_mul_I_mem_box_iff`: a point `a + b i` with
   rational coordinates lies in the box exactly when `a` and `b` lie in the rational intervals;
   `TauCeti.ComplexEnclosure.zero_notMem_box_iff` is the case of the point `0`.
+* `TauCeti.ComplexEnclosure.ne_zero_of_zero_notMem_box`: a box excluding `0` certifies that its
+  enclosed number is nonzero.
 * `TauCeti.ComplexEnclosure.normSq_le_normSqBound`:
   `|z|² ≤ max (l_R², u_R²) + max (l_I², u_I²)`.
 * `TauCeti.ComplexEnclosure.hasPrecision_ofReal_iff`: a real enclosure viewed as a complex one
@@ -406,6 +408,10 @@ theorem zero_notMem_box_iff (E : ComplexEnclosure z) :
     (0 : ℂ) ∉ E.box ↔ (0 : ℚ) ∉ E.re.interval ∨ (0 : ℚ) ∉ E.im.interval := by
   rw [← not_and_or, ← E.ratCast_add_ratCast_mul_I_mem_box_iff]
   simp
+
+/-- If `0` lies outside the box of `E`, the enclosed number `z` is nonzero. -/
+theorem ne_zero_of_zero_notMem_box (E : ComplexEnclosure z) (h : (0 : ℂ) ∉ E.box) : z ≠ 0 :=
+  ne_of_mem_of_not_mem E.self_mem_box h
 
 /-- The coordinatewise error bound of a complex enclosure: the larger of the widths of its two
 intervals. It bounds the errors of the real and of the imaginary part separately, not the modulus

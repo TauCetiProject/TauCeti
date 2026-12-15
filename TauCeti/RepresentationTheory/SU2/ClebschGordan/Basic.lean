@@ -42,7 +42,8 @@ is meaningful for `i ≤ d`. So Edmonds's order `m = j, …, -j` is `i = d, …,
 * `TauCeti.SU2.clebschGordan_eq_zero_of_not_isTriad`, `TauCeti.SU2.clebschGordan_eq_zero_of_ne`:
   the selection rules: the coefficient vanishes for an inadmissible triple and unless
   `m = m₁ + m₂`; `TauCeti.SU2.clebschGordan_eq_zero_of_notMem_support` combines them with the
-  ranges of the indices.
+  ranges of the indices, and `TauCeti.SU2.weight_eq_of_clebschGordan_ne_zero` is the second in
+  contrapositive form.
 * `TauCeti.SU2.clebschGordanPrefactor_eq_mul_sq_triangleCoefficient`: the factor under the square
   root is `(2j + 1) Δ(j₁ j₂ j)² Π_r (j_r + m_r)! (j_r - m_r)!`.
 * `TauCeti.SU2.triangleCoefficient_comm`, `TauCeti.SU2.triangleCoefficient_rotate`: `Δ(j₁ j₂ j₃)`
@@ -194,6 +195,15 @@ theorem sq_triangleCoefficient (d₁ d₂ d₃ : ℕ) :
         ((d₂ + d₃ - d₁) / 2).factorial : ℕ) / (((d₁ + d₂ + d₃) / 2 + 1).factorial : ℕ) :=
   Real.sq_sqrt (by positivity)
 
+/-- `sq_triangleCoefficient` with the four halved sums given as equations, in the manner of
+`clebschGordanPrefactor_eq`. -/
+theorem sq_triangleCoefficient_of_eq {d₁ d₂ d₃ x y z s : ℕ} (hx : (d₁ + d₂ - d₃) / 2 = x)
+    (hy : (d₁ + d₃ - d₂) / 2 = y) (hz : (d₂ + d₃ - d₁) / 2 = z) (hs : (d₁ + d₂ + d₃) / 2 = s) :
+    triangleCoefficient d₁ d₂ d₃ ^ 2 =
+      ((x.factorial * y.factorial * z.factorial : ℕ) : ℝ) / ((s + 1).factorial : ℕ) := by
+  subst hx hy hz hs
+  exact sq_triangleCoefficient d₁ d₂ d₃
+
 /-- The triangle coefficient is positive. -/
 theorem triangleCoefficient_pos (d₁ d₂ d₃ : ℕ) : 0 < triangleCoefficient d₁ d₂ d₃ :=
   Real.sqrt_pos.2 (by positivity)
@@ -209,6 +219,21 @@ theorem triangleCoefficient_rotate (d₁ d₂ d₃ : ℕ) :
   rw [triangleCoefficient_def, triangleCoefficient_def, Nat.add_comm d₂ d₁, Nat.add_comm d₃ d₁,
     Nat.add_comm (d₂ + d₃) d₁, ← Nat.add_assoc]
   ac_rfl
+
+/-- The triangle coefficient is symmetric in its last two spins. -/
+theorem triangleCoefficient_swap_right (d₁ d₂ d₃ : ℕ) :
+    triangleCoefficient d₁ d₂ d₃ = triangleCoefficient d₁ d₃ d₂ := by
+  rw [triangleCoefficient_rotate, triangleCoefficient_comm, ← triangleCoefficient_rotate]
+
+/-- The triangle coefficient `Δ(0 j j) = 1 / √(2j + 1)`. -/
+theorem triangleCoefficient_zero_left (d : ℕ) :
+    triangleCoefficient 0 d d = (Real.sqrt (d + 1))⁻¹ := by
+  rw [triangleCoefficient_def, ← Real.sqrt_inv]
+  congr 1
+  rw [show (0 + d - d) / 2 = 0 by omega, show (0 + d + d) / 2 = d by omega,
+    show (d + d - 0) / 2 = d by omega, Nat.factorial_succ, Nat.factorial_zero]
+  push_cast
+  field_simp
 
 /-- The factor under the square root in Racah's formula is positive. -/
 theorem clebschGordanPrefactor_pos (d₁ d₂ d i₁ i₂ i : ℕ) :
@@ -259,6 +284,12 @@ theorem clebschGordan_eq_zero_of_not_isTriad {d₁ d₂ d : ℕ} (h : ¬IsTriad 
 theorem clebschGordan_eq_zero_of_ne {d₁ d₂ d i₁ i₂ i : ℕ}
     (h : 2 * i + d₁ + d₂ ≠ 2 * i₁ + 2 * i₂ + d) : clebschGordan d₁ d₂ d i₁ i₂ i = 0 :=
   ite_eq_right fun h' ↦ h h'.2.2.2.2
+
+/-- **Selection rule**, contrapositive form: a nonzero coefficient has `m = m₁ + m₂`. -/
+theorem weight_eq_of_clebschGordan_ne_zero {d₁ d₂ d i₁ i₂ i : ℕ}
+    (h : clebschGordan d₁ d₂ d i₁ i₂ i ≠ 0) : 2 * i + d₁ + d₂ = 2 * i₁ + 2 * i₂ + d := by
+  by_contra hne
+  exact h (clebschGordan_eq_zero_of_ne hne)
 
 /-- The coefficient vanishes when the first magnetic index is out of range. -/
 theorem clebschGordan_eq_zero_of_lt_left {d₁ d₂ d i₁ : ℕ} (h : d₁ < i₁) (i₂ i : ℕ) :

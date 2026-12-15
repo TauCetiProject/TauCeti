@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.Normed.Module.Ball.Radial.PuncturedBall
 public import TauCeti.Topology.Category.TopPair
-public import TauCeti.Topology.Homotopy.PuncturedStarConvex
+public import TauCeti.Topology.Homotopy.Punctured.StarConvex
 
 /-!
 # The complement of a bounded star-convex set retracts onto a sphere
@@ -54,7 +54,7 @@ The radial deformation retraction is the standard one; compare Hatcher, *Algebra
 Chapter 0, where `ℝⁿ ∖ {0}` is deformation retracted onto the unit sphere by the same formula.
 
 The construction follows the companion construction for punctured star-convex sets in
-`TauCeti.Topology.Homotopy.PuncturedStarConvex`, whose `StarConvex.sphereHomotopyEquiv` retracts
+`TauCeti.Topology.Homotopy.Punctured.StarConvex`, whose `StarConvex.sphereHomotopyEquiv` retracts
 `V ∖ {p}` onto a sphere inside `V`; here the sphere lies outside `K` instead, and the radial
 projection is the restriction of `TauCeti.radialProjectionToSphere`.
 -/

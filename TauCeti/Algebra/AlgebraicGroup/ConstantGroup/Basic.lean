@@ -92,6 +92,15 @@ theorem functionAlgEquiv_apply (f : coordinateRing R G) (g : G) :
     functionAlgEquiv R G f g = f.ofConv (MonoidAlgebra.single g 1) := by
   simp [functionAlgEquiv, functionLinearEquiv_apply]
 
+/-- The coordinate ring of the constant group of a finite group `G` has rank the order of `G`
+over `R`. -/
+@[simp]
+theorem finrank_coordinateRing [Nontrivial R] :
+    Module.finrank R (coordinateRing R G) = Nat.card G := by
+  have := Fintype.ofFinite G
+  rw [(functionLinearEquiv R G).finrank_eq, Module.finrank_fintype_fun_eq_card,
+    Nat.card_eq_fintype_card]
+
 /-- The coordinate ring of a finite constant group is finite étale over the base ring. -/
 noncomputable instance instEtale : Algebra.Etale R (coordinateRing R G) :=
   Algebra.Etale.of_equiv (functionAlgEquiv R G).symm
@@ -263,6 +272,13 @@ theorem coordinateBialgHom_toAlgHom (f : G →* H) :
     (coordinateBialgHom R G H f).toAlgHom = coordinateMap R G H f := by
   unfold coordinateMap
   rfl
+
+/-- The bialgebra morphism `coordinateBialgHom` acts on elements as its underlying algebra
+homomorphism `coordinateMap`. -/
+@[simp]
+theorem coordinateBialgHom_apply (f : G →* H) (a : coordinateRing R H) :
+    coordinateBialgHom R G H f a = coordinateMap R G H f a :=
+  (rfl)
 
 /-- Under `functionAlgEquiv`, the coordinate map is precomposition by the group homomorphism. -/
 theorem functionAlgEquiv_coordinateMap_apply (f : G →* H) (a : coordinateRing R H) (g : G) :

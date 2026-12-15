@@ -30,8 +30,14 @@ determines the measure outright.
   nonzero constant passes to real-valued measures when each summand is finite;
 * `MeasureTheory.Measure.measureReal_iUnion_fintype_le_card_mul` — a uniform bound on the real
   measures of a finite family gives a bound on the real measure of its union;
+* `MeasureTheory.Measure.measureReal_eq_sum_indicator_one_mul` — on a finite space, the real
+  mass of a set is the sum of the masses of its points;
 * `MeasureTheory.sum_measureReal_preimage_singleton_inter` — the measurable fibres of a map into
   a finite type split the mass of every set of finite measure;
+* `MeasureTheory.measureReal_pos_iff` — a set of finite measure has positive real measure exactly
+  when it has positive measure;
+* `MeasureTheory.sum_sq_mul_measureReal_singleton_pos` — on a finite space, a nonzero function
+  has positive weighted squared norm under a finite measure charging every point;
 * `MeasureTheory.measureReal_iUnion` — the real measure is countably additive on disjoint
   measurable families of sets of finite measure;
 * `TauCeti.volume_Ioc_inter_Ioo_of_le_of_le` — the portion of an interval inside a larger open
@@ -77,6 +83,15 @@ theorem measureReal_le_sum_div_of_le {Ω ι : Type*} [MeasurableSpace Ω]
     P.real s ≤ (∑ i ∈ I, P.real (t i)) / c.toReal := by
   simpa only [ENNReal.toReal_div, ENNReal.toReal_sum ht, measureReal_def] using
     ENNReal.toReal_mono (ENNReal.div_ne_top (ENNReal.sum_ne_top.mpr ht) hc) h
+
+/-- On a finite space with measurable singletons, the real mass of a set under a finite measure is
+the sum of the masses of its points: `μ s = ∑ x, 𝟙_s x μ {x}`. -/
+theorem measureReal_eq_sum_indicator_one_mul {Ω : Type*} [Fintype Ω] [MeasurableSpace Ω]
+    [MeasurableSingletonClass Ω] (μ : Measure Ω) [IsFiniteMeasure μ] (s : Set Ω) :
+    μ.real s = ∑ x, s.indicator 1 x * μ.real {x} := by
+  classical
+  simp only [indicator_apply, Pi.one_apply, ite_mul, one_mul, zero_mul, ← Finset.sum_filter,
+    sum_measureReal_singleton, Finset.coe_filter, Finset.mem_univ, true_and, ofPred_mem_eq]
 
 /-- **The folded law.** Folding keeps the nonnegative half of `μ` in place and reflects its
 negative half onto the positive half-line. -/
@@ -208,6 +223,21 @@ theorem map_sq_map_sqrt (μ : Measure ℝ) (hμ : ∀ᵐ t ∂μ, 0 ≤ t) :
 end MeasureTheory.Measure
 
 namespace MeasureTheory
+
+/-- A set of finite measure has positive real measure exactly when it has positive measure. -/
+theorem measureReal_pos_iff {Ω : Type*} {_ : MeasurableSpace Ω} {μ : Measure Ω} {s : Set Ω}
+    (h : μ s ≠ ∞ := by finiteness) : 0 < μ.real s ↔ 0 < μ s := by
+  rw [measureReal_def, ENNReal.toReal_pos_iff]
+  exact ⟨And.left, fun hs => ⟨hs, h.lt_top⟩⟩
+
+/-- On a finite space, the weighted squared norm `Σ_x f(x)² μ {x}` of a nonzero real function is
+positive under a finite measure that charges every point. -/
+theorem sum_sq_mul_measureReal_singleton_pos {Ω : Type*} {_ : MeasurableSpace Ω} [Fintype Ω]
+    {μ : Measure Ω} [IsFiniteMeasure μ] (hpos : ∀ x, 0 < μ {x}) {f : Ω → ℝ} (hf : f ≠ 0) :
+    0 < ∑ x, f x ^ 2 * μ.real {x} := by
+  obtain ⟨x, hx⟩ := Function.ne_iff.1 hf
+  exact Finset.sum_pos' (fun y _ => mul_nonneg (sq_nonneg _) measureReal_nonneg)
+    ⟨x, Finset.mem_univ _, mul_pos (sq_pos_of_ne_zero hx) ((measureReal_pos_iff).2 (hpos x))⟩
 
 variable {Ω A : Type*} {mΩ : MeasurableSpace Ω} {μ : Measure Ω} [Fintype A]
 

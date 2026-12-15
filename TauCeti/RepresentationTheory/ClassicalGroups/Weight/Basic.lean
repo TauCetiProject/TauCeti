@@ -5,7 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
--- The diagonal torus `TauCeti.diagGL`, the standard representation and its action at a diagonal
+-- The diagonal torus `Matrix.GeneralLinearGroup.diagonal`, the standard representation and its
+-- action at a diagonal
 -- matrix; this module also re-exports `Mathlib.RepresentationTheory.Character`, hence
 -- `Representation`.
 public import TauCeti.RepresentationTheory.ClassicalGroups.Torus
@@ -15,6 +16,8 @@ public import TauCeti.RepresentationTheory.ClassicalGroups.Determinant
 public import TauCeti.LinearAlgebra.Basis.DiagonalTorus.Basic
 -- The independence of the joint eigenspaces of a representation, indexed by characters.
 public import TauCeti.LinearAlgebra.Eigenspace.JointEigenvector.Basic
+-- Pointwise commutation of commuting endomorphisms (`Commute.apply_apply`).
+import TauCeti.Algebra.Group.Semiconj
 -- The complement of a member of an independent spanning family by the others.
 import TauCeti.Order.SupIndep
 -- `Subrepresentation`, whose weight spaces are the traces of the ambient ones.
@@ -24,7 +27,8 @@ public import Mathlib.RepresentationTheory.Subrepresentation
 # Weights of the diagonal torus of the general linear group
 
 A vector `w` of a representation `ρ` of `GL n k` has **weight** `l : Fin n → ℤ` when every
-invertible diagonal matrix `diagGL t` scales it by `∏ i, tᵢ ^ lᵢ`. The vectors of weight `l` form
+invertible diagonal matrix `GeneralLinearGroup.diagonal t` scales it by `∏ i, tᵢ ^ lᵢ`. The vectors
+of weight `l` form
 the **weight space** `TauCeti.weightSpace ρ l`, and this file builds that space and the two facts
 that make weights a decomposition rather than a labelling: the weight spaces are independent, and
 the standard representation is the internal direct sum of its weight spaces, which are its
@@ -87,7 +91,7 @@ index the highest-weight theory runs on; `TauCeti.weightChar` is the translation
 and the separation hypothesis says the translation is faithful.
 
 The intersection defining `TauCeti.weightSpace` runs over `t : Fin n → kˣ` rather than over
-`TauCeti.diagonalTorus k n` itself: `TauCeti.diagGL` is onto the torus
+`TauCeti.diagonalTorus k n` itself: `Matrix.GeneralLinearGroup.diagonal` is onto the torus
 (`TauCeti.mem_diagonalTorus_iff_exists_diagGL`), so the two conditions agree, and the
 coordinatewise form is the one every computation below uses.
 
@@ -115,27 +119,30 @@ variable {W : Type v} [AddCommGroup W] [Module k W]
 /-! ## The weight spaces of a representation -/
 
 /-- The **weight space** of weight `l : Fin n → ℤ`: the vectors that every invertible diagonal
-matrix `diagGL t` scales by `∏ i, tᵢ ^ lᵢ`. -/
+matrix `GeneralLinearGroup.diagonal t` scales by `∏ i, tᵢ ^ lᵢ`. -/
 def weightSpace (ρ : Representation k (GL (Fin n) k) W) (l : Fin n → ℤ) : Submodule k W :=
-  ⨅ t : Fin n → kˣ, Module.End.eigenspace (ρ (diagGL t)) ((weightChar k l t : kˣ) : k)
+  ⨅ t : Fin n → kˣ, Module.End.eigenspace (ρ (GeneralLinearGroup.diagonal t))
+      ((weightChar k l t : kˣ) : k)
 
 /-- Membership in a weight space is the eigen-relation at every point of the torus. -/
 @[simp]
 theorem mem_weightSpace_iff (ρ : Representation k (GL (Fin n) k) W) (l : Fin n → ℤ) (w : W) :
     w ∈ weightSpace ρ l ↔
-      ∀ t : Fin n → kˣ, ρ (diagGL t) w = ((weightChar k l t : kˣ) : k) • w := by
+      ∀ t : Fin n → kˣ, ρ (GeneralLinearGroup.diagonal t) w =
+          ((weightChar k l t : kˣ) : k) • w := by
   simp [weightSpace]
 
 /-- A weight vector is an eigenvector for each individual point of the torus. -/
 theorem weightSpace_le_eigenspace (ρ : Representation k (GL (Fin n) k) W) (l : Fin n → ℤ)
     (t : Fin n → kˣ) :
-    weightSpace ρ l ≤ Module.End.eigenspace (ρ (diagGL t)) ((weightChar k l t : kˣ) : k) :=
+    weightSpace ρ l ≤ Module.End.eigenspace (ρ (GeneralLinearGroup.diagonal t))
+        ((weightChar k l t : kˣ) : k) :=
   iInf_le _ t
 
 /-- The action of a torus element on a weight vector. -/
 theorem apply_of_mem_weightSpace {ρ : Representation k (GL (Fin n) k) W} {l : Fin n → ℤ} {w : W}
     (hw : w ∈ weightSpace ρ l) (t : Fin n → kˣ) :
-    ρ (diagGL t) w = ((weightChar k l t : kˣ) : k) • w :=
+    ρ (GeneralLinearGroup.diagonal t) w = ((weightChar k l t : kˣ) : k) • w :=
   (mem_weightSpace_iff ρ l w).mp hw t
 
 /-- A scalar matrix acts on a weight vector by the scalar raised to the weight's coordinate sum. -/
@@ -155,19 +162,20 @@ out of `W` by such an operator inherits a weight decomposition of `W` — when `
 the statement itself says nothing about whether the weight spaces of `W` span it or are
 independent. -/
 theorem map_weightSpace_le_of_commute {ρ : Representation k (GL (Fin n) k) W} (l : Fin n → ℤ)
-    {φ : Module.End k W} (hφ : ∀ t : Fin n → kˣ, Commute φ (ρ (diagGL t))) :
+    {φ : Module.End k W} (hφ : ∀ t : Fin n → kˣ, Commute φ (ρ (GeneralLinearGroup.diagonal t))) :
     (weightSpace ρ l).map φ ≤ weightSpace ρ l := by
   rw [Submodule.map_le_iff_le_comap]
   intro w hw
   simp only [Submodule.mem_comap, mem_weightSpace_iff] at hw ⊢
   intro t
-  rw [← mul_apply_eq_comp, ← (hφ t).eq, mul_apply_eq_comp, hw t, map_smul]
+  rw [← (hφ t).apply_apply, hw t, map_smul]
 
 /-- The span of the weight spaces other than `l` is stable under the torus. -/
 theorem iSup_weightSpace_ne_le_comap {ρ : Representation k (GL (Fin n) k) W} (l : Fin n → ℤ)
     (t : Fin n → kˣ) :
     (⨆ (l' : Fin n → ℤ) (_ : l' ≠ l), weightSpace ρ l') ≤
-      (⨆ (l' : Fin n → ℤ) (_ : l' ≠ l), weightSpace ρ l').comap (ρ (diagGL t)) := by
+      (⨆ (l' : Fin n → ℤ) (_ : l' ≠ l), weightSpace ρ l').comap
+          (ρ (GeneralLinearGroup.diagonal t)) := by
   refine iSup₂_le fun l' hl' w hw ↦ ?_
   rw [Submodule.mem_comap, apply_of_mem_weightSpace hw]
   exact Submodule.smul_mem _ _ ((le_iSup₂ (f := fun l' (_ : l' ≠ l) ↦ weightSpace ρ l') l' hl') hw)
@@ -404,14 +412,15 @@ variable {W : Type v} [AddCommGroup W] [Module k W]
 
 /-- **The weight spaces of a representation of `GL n k` are independent**, as soon as distinct
 weights give distinct characters of the torus. The weight spaces are the joint eigenspaces of the
-representation `t ↦ ρ (diagGL t)` of the torus indexed by the characters `weightChar k l`, and
+representation `t ↦ ρ (GeneralLinearGroup.diagonal t)` of the torus indexed by the characters
+`weightChar k l`, and
 those are independent; the hypothesis makes the weight recoverable from its character, so indexing
 by weights keeps them distinct. -/
 theorem iSupIndep_weightSpace (hchar : Function.Injective (weightChar k (κ := Fin n)))
     (ρ : Representation k (GL (Fin n) k) W) :
     iSupIndep fun l : Fin n → ℤ ↦ weightSpace ρ l :=
   (iSupIndep_iInf_eigenspace_unitHom
-      (ρ := (ρ : GL (Fin n) k →* Module.End k W).comp diagGL)).comp hchar
+      (ρ := (ρ : GL (Fin n) k →* Module.End k W).comp GeneralLinearGroup.diagonal)).comp hchar
 
 /-- **Spanning is the whole of the weight-space decomposition.** Once distinct weights give
 distinct characters, the weight spaces are independent for free, so a representation whose weight

@@ -53,7 +53,8 @@ theorem joinedByTangentCurve_of_isHorizontalMap
     (hf : IsHorizontalMap J F.distribution f) (hfd : ContMDiff J I 1 f) (x y : N) :
     F.JoinedByTangentCurve (f x) (f y) := by
   obtain ⟨γ, hγ, h₀, h₁⟩ := exists_contMDiff_curve (I := J) (n := 1) x y
-  refine joinedByTangentCurve_iff.mpr ⟨f ∘ γ, (hfd.comp hγ).contMDiffOn, ?_, ?_, ?_⟩
+  refine joinedByTangentCurve_iff.mpr
+    ⟨f ∘ γ, .of_contMDiffOn (hfd.comp hγ).contMDiffOn ?_, ?_, ?_⟩
   · intro t ht
     rw [curveVelocityWithin_map (hfd.mdifferentiable one_ne_zero (γ t))
       (uniqueDiffOn_Icc zero_lt_one t ht)

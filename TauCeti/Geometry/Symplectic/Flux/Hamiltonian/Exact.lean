@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.Flux.CompactSupport.Hamiltonian
+public import TauCeti.Geometry.Diffeomorphism.Diffeotopy.Velocity.Form
 
 /-!
 # Hamiltonian isotopies of exact symplectic manifolds are exact
@@ -20,13 +21,24 @@ cylinder `M × [0, 1]` with
 
 for every `t` (`TauCeti.Diffeotopy.HasHamiltonian.exists_mpullback_timeSlice_eq_add_mextDerivₗ`).
 It vanishes at time `0`, and at every time over each point which no `φ_t` moves and at which `F`
-vanishes at every time. At time `1` this says that the final diffeomorphism changes `θ` by an exact
-form (`TauCeti.Diffeotopy.HasHamiltonian.exists_mpullback_final_eq_add_mextDerivₗ`). So when the
-diffeotopy and its Hamiltonian are supported in a compact set, `φ₁^* θ - θ` is the differential of
-a compactly supported function
+vanishes at every time. At time `1` this says that the final diffeomorphism changes `θ` by an
+exact form (`TauCeti.Diffeotopy.HasHamiltonian.exists_mpullback_final_eq_add_mextDerivₗ`). So when
+the diffeotopy and its Hamiltonian are supported in a compact set, `φ₁^* θ - θ` is the differential
+of a compactly supported function
 (`TauCeti.Diffeotopy.HasHamiltonian.mpullback_final_sub_mem_exactCompactlySupportedForms`).
-A primitive smooth in the time is what the action of a moving exact Lagrangian `φ_t(L)` needs,
-for instance in the energy identity of continuation strips between such Lagrangians.
+
+The primitive is the integral along the trajectories
+
+`g (x, t) = ∫₀ᵗ (θ(X_u (φ_u x)) - F (x, u)) du`,
+
+where `X_u` is the velocity field of the diffeotopy (`TauCeti.Diffeotopy.velocity`), so that its
+time derivative is `θ(X_t (φ_t x)) - F (x, t)`. In terms of `H_t = F_t ∘ φ_t⁻¹` this is the
+classical `d/dt (φ_t^* θ) = φ_t^* (L_{X_t} θ) = d ((θ(X_t) - H_t) ∘ φ_t)`. The one-form `θ` on
+the velocity along a trajectory is interval integrable in time
+(`TauCeti.Diffeotopy.intervalIntegrable_apply_velocity`, in
+`TauCeti.Geometry.Diffeomorphism.Diffeotopy.Velocity.Form`). A primitive smooth in the time, with
+this time derivative, is what the action of a moving exact Lagrangian `φ_t(L)` needs, for instance
+in the energy identity of continuation strips between such Lagrangians.
 
 Neither closedness nor nondegeneracy of `σ` is used beyond `σ = -dθ`.
 
@@ -45,7 +57,7 @@ this is what makes Hamiltonian images of exact Lagrangians exact
 
 * `TauCeti.Diffeotopy.HasHamiltonian.exists_mpullback_timeSlice_eq_add_mextDerivₗ`:
   `φ_t^* θ = θ + d g_t` for a smooth function `g` on `M × [0, 1]`, vanishing at time `0` and where
-  the diffeotopy and its Hamiltonian do.
+  the diffeotopy and its Hamiltonian do, and given by `g (x, t) = ∫₀ᵗ (θ(X_u (φ_u x)) - F (x, u))`.
 * `TauCeti.Diffeotopy.HasHamiltonian.exists_mpullback_final_eq_add_mextDerivₗ`: `φ₁^* θ = θ + d g`
   for a function `g` vanishing where the diffeotopy and its Hamiltonian do.
 * `TauCeti.Diffeotopy.HasHamiltonian.mpullback_final_sub_mem_exactForms`,
@@ -73,7 +85,9 @@ the one-form `F dt` (`TauCeti.smulTimeForm`) along `(x, s) ↦ (x, s t)`
 `φ_t^* θ - θ = d g₁ - h (ψ^* σ)` on the slice. The defining identity of `F` makes the integrand of
 `h (ψ^* σ)` minus that of `h (c^* d (F dt))`, for `c (x, s) = (x, s t)`, and since `F dt` vanishes
 on time slices, the cochain-homotopy identity turns `h (ψ^* σ)` into `d g₂`
-(`TauCeti.Diffeotopy.HasHamiltonian.homotopyOperator_mpullback_cylinderMap_comp_eq`).
+(`TauCeti.Diffeotopy.HasHamiltonian.homotopyOperator_mpullback_cylinderMap_comp_eq`). The rescaling
+multiplies the unit time vector by `t`, so the substitution `u = s t` turns both homotopy operators
+into integrals over `[0, t]`, which gives the integral formula for `g`.
 
 ## References
 
@@ -171,28 +185,93 @@ private theorem exists_homotopyOperator_mpullback_rescale
     ← mpullback_comp (hι.prodMap mdifferentiable_id) (hR.mdifferentiable (by simp))]
   rfl
 
+/-- The homotopy operator of the pullback of a one-form `β` on `M × [0, 1]` along the time rescaling
+`(x, s) ↦ (x, s t)` is, at `x`, the integral over `u ∈ [0, t]` of `β (x, u)` on the unit time
+vector `∂ₜ`: the rescaling multiplies `∂ₜ` by `t`, and the substitution `u = s t` absorbs it. -/
+private theorem homotopyOperator_mpullback_rescale_apply
+    {β : RoughForm (J.prod (𝓡∂ 1)) (M × unitInterval) ℝ 1}
+    (hβ : IsSmoothForm (J.prod (𝓡∂ 1)) 0 β) (x : M) (t : unitInterval) :
+    homotopyOperator (mpullback (J.prod (𝓡∂ 1)) (J.prod (𝓡∂ 1))
+        (Prod.map id fun s : unitInterval ↦ s * t) β) x 0 =
+      ∫ u in (0 : ℝ)..t, β (x, projIcc 0 1 zero_le_one u)
+        ![(((0 : E), (1 : TangentSpace (𝓡∂ 1) (projIcc 0 1 zero_le_one u))) :
+          TangentSpace (J.prod (𝓡∂ 1)) (x, projIcc 0 1 zero_le_one u))] := by
+  have hmul : MDifferentiable (𝓡∂ 1) (𝓡∂ 1) fun s : unitInterval ↦ s * t :=
+    (contMDiff_mul_right (n := 1)).mdifferentiable one_ne_zero
+  have hc : ContMDiff (J.prod (𝓡∂ 1)) (J.prod (𝓡∂ 1)) 1
+      (Prod.map (id : M → M) fun s : unitInterval ↦ s * t) :=
+    contMDiff_id.prodMap contMDiff_mul_right
+  refine (homotopyOperator_apply_apply (hβ.mpullback hc) x 0).trans ?_
+  set B : ℝ → ℝ := fun u ↦ β (x, projIcc 0 1 zero_le_one u)
+    ![(((0 : E), (1 : TangentSpace (𝓡∂ 1) (projIcc 0 1 zero_le_one u))) :
+      TangentSpace (J.prod (𝓡∂ 1)) (x, projIcc 0 1 zero_le_one u))] with hB
+  -- On `[0, 1]` the integrand is `t * B (s t)`.
+  have key : ∀ s ∈ uIcc (0 : ℝ) 1, mpullback (J.prod (𝓡∂ 1)) (J.prod (𝓡∂ 1))
+        (Prod.map id fun s : unitInterval ↦ s * t) β (x, projIcc 0 1 zero_le_one s)
+        (Matrix.vecCons ((0 : E), (1 : TangentSpace (𝓡∂ 1) (projIcc 0 1 zero_le_one s)))
+          fun i ↦ (((0 : Fin 0 → E) i : E), (0 : EuclideanSpace ℝ (Fin 1)))) =
+      (t : ℝ) * B (s * t) := by
+    intro s hs
+    rw [uIcc_of_le zero_le_one] at hs
+    have hp : projIcc 0 1 zero_le_one (s * t) = projIcc 0 1 zero_le_one s * t := by
+      ext
+      rw [Set.Icc.coe_mul, projIcc_of_mem _ hs,
+        projIcc_of_mem _ ⟨mul_nonneg hs.1 t.property.1,
+          by nlinarith [hs.1, hs.2, t.property.1, t.property.2]⟩]
+    simp only [hB]
+    rw [hp, mpullback_apply]
+    -- The rescaling sends `∂ₜ` to `t ∂ₜ`.
+    have hd₀ : mfderiv (J.prod (𝓡∂ 1)) (J.prod (𝓡∂ 1)) (Prod.map id fun s : unitInterval ↦ s * t)
+        (x, projIcc 0 1 zero_le_one s)
+        (((0 : E), (1 : TangentSpace (𝓡∂ 1) (projIcc 0 1 zero_le_one s))) :
+          TangentSpace (J.prod (𝓡∂ 1)) (x, projIcc 0 1 zero_le_one s)) =
+        (t : ℝ) • (((0 : E), (1 : TangentSpace (𝓡∂ 1) (projIcc 0 1 zero_le_one s * t))) :
+          TangentSpace (J.prod (𝓡∂ 1)) (x, projIcc 0 1 zero_le_one s * t)) := by
+      rw [mfderiv_prodMap mdifferentiableAt_id (hmul _), mfderiv_id]
+      exact Prod.ext (smul_zero _).symm (unitInterval.mfderiv_mul_const_one _ t)
+    have hv : (fun i ↦ mfderiv (J.prod (𝓡∂ 1)) (J.prod (𝓡∂ 1))
+        (Prod.map id fun s : unitInterval ↦ s * t) (x, projIcc 0 1 zero_le_one s)
+        (Matrix.vecCons (((0 : E), (1 : TangentSpace (𝓡∂ 1) (projIcc 0 1 zero_le_one s))) :
+          TangentSpace (J.prod (𝓡∂ 1)) (x, projIcc 0 1 zero_le_one s))
+          (fun i ↦ (((0 : Fin 0 → E) i : E), (0 : EuclideanSpace ℝ (Fin 1)))) i)) =
+        ![(t : ℝ) • (((0 : E), (1 : TangentSpace (𝓡∂ 1) (projIcc 0 1 zero_le_one s * t))) :
+          TangentSpace (J.prod (𝓡∂ 1)) (x, projIcc 0 1 zero_le_one s * t))] := by
+      funext i
+      rw [Subsingleton.elim i 0]
+      exact (congrArg _ (Matrix.cons_val_zero _ _)).trans
+        (hd₀.trans (Matrix.cons_val_zero _ _).symm)
+    rw [hv]
+    exact (ContinuousAlternatingMap.vecCons_smul _ _ _ _).trans (smul_eq_mul _ _)
+  rw [intervalIntegral.integral_congr key, intervalIntegral.integral_const_mul,
+    intervalIntegral.mul_integral_comp_mul_right, zero_mul, one_mul]
+
 /-- **Hamiltonian isotopies of exact symplectic manifolds are exact at every time, with a primitive
 depending smoothly on time.** If `σ = -dθ` and the diffeotopy `φ_t` has a Hamiltonian `F` for `σ`,
 read along the motion, then there is a smooth function `g` on the cylinder `M × [0, 1]` with
 `φ_t^* θ = θ + d g_t` for every time `t`, where `g_t = g (·, t)`. It vanishes at time `0`, and at
-every time over each point `x` which no `φ_t` moves and at which `F (x, t) = 0` for all `t`. -/
+every time over each point `x` which no `φ_t` moves and at which `F (x, t) = 0` for all `t`. It is
+`g (x, t) = ∫₀ᵗ (θ(X_u (φ_u x)) - F (x, u)) du` for the velocity field `X_u` of the diffeotopy. -/
 theorem HasHamiltonian.exists_mpullback_timeSlice_eq_add_mextDerivₗ (hθ : σ = -mextDerivₗ J 1 θ)
     (h : Φ.HasHamiltonian σ F) :
     ∃ g : SmoothForm (J.prod (𝓡∂ 1)) (M × unitInterval) ℝ 0,
       (∀ x, g.val (x, 0) = 0) ∧
       (∀ x, (∀ t, Φ (t, x) = x) → (∀ t, F (x, t) = 0) → ∀ t, g.val (x, t) = 0) ∧
-      ∀ t, SmoothForm.mpullback (Φ.timeSlice t) (Φ.timeSlice t).contMDiff θ =
+      (∀ t, SmoothForm.mpullback (Φ.timeSlice t) (Φ.timeSlice t).contMDiff θ =
         θ + mextDerivₗ J 0 (SmoothForm.mpullback (fun x ↦ (x, t))
-          (contMDiff_id.prodMk contMDiff_const) g) := by
+          (contMDiff_id.prodMk contMDiff_const) g)) ∧
+      ∀ x (t : unitInterval), g.val (x, t) 0 =
+        ∫ u in (0 : ℝ)..t, (θ.val (Φ (projIcc 0 1 zero_le_one u, x))
+            (fun _ ↦ Φ.velocity (projIcc 0 1 zero_le_one u) (Φ (projIcc 0 1 zero_le_one u, x))) -
+          F (x, projIcc 0 1 zero_le_one u)) := by
   have hcyl := Φ.contMDiff_cylinderMap.mdifferentiable (by simp)
   have hR := (contMDiff_rescale (J := J) (M := M)).mdifferentiable (by simp)
   -- `g = g₁ - g₂`, with `g₁ (x, t) = ∫₀¹ θ(∂ₛ φ_{s t} x) ds` and `g₂ (x, t) = ∫₀¹ t F (x, s t) ds`.
   obtain ⟨g₁, hg₁, hs₁⟩ := exists_homotopyOperator_mpullback_rescale
-    (θ.isSmoothForm.mpullback (Φ.contMDiff_cylinderMap.of_le (by simp)))
+    (Φ.isSmoothForm_mpullback_cylinderMap θ)
   obtain ⟨g₂, hg₂, hs₂⟩ :=
     exists_homotopyOperator_mpullback_rescale (isSmoothForm_smulTimeForm h.contMDiff)
   rw [← mpullback_comp hR hcyl] at hg₁
-  refine ⟨g₁ - g₂, fun x ↦ ?_, fun x hΦx hFx t ↦ ?_, fun t ↦ ?_⟩
+  refine ⟨g₁ - g₂, fun x ↦ ?_, fun x hΦx hFx t ↦ ?_, fun t ↦ ?_, fun x t ↦ ?_⟩
   · -- At time `0` both homotopy operators integrate pullbacks along maps constant in `s`.
     rw [Submodule.coe_sub, Pi.sub_apply, hg₁, hg₂,
       homotopyOperator_mpullback_apply_eq_zero (y := x) (fun s ↦ by simp [cylinderMap_apply]),
@@ -202,13 +281,34 @@ theorem HasHamiltonian.exists_mpullback_timeSlice_eq_add_mextDerivₗ (hθ : σ 
       (y := x) (fun s ↦ by simp [cylinderMap_apply, hΦx]), zero_sub, neg_eq_zero]
     refine homotopyOperator_apply_eq_zero fun s v ↦ ?_
     rw [mpullback_apply, smulTimeForm_apply, hFx, zero_mul]
-  -- On the slice `M × {t}` these are the homotopy operators of
-  -- `TauCeti.Diffeotopy.mpullback_timeSlice_eq`.
-  refine Subtype.ext ?_
-  rw [map_sub, map_sub, Submodule.coe_add, Submodule.coe_sub, mextDerivₗ_apply, mextDerivₗ_apply,
-    hs₁, hs₂, ← mpullback_comp
-      ((contMDiff_prodMap_id_mul_const t).mdifferentiable (by simp)) hcyl]
-  exact mpullback_timeSlice_eq hθ h t
+  · -- On the slice `M × {t}` these are the homotopy operators of
+    -- `TauCeti.Diffeotopy.mpullback_timeSlice_eq`.
+    refine Subtype.ext ?_
+    rw [map_sub, map_sub, Submodule.coe_add, Submodule.coe_sub, mextDerivₗ_apply,
+      mextDerivₗ_apply, hs₁, hs₂, ← mpullback_comp
+        ((contMDiff_prodMap_id_mul_const t).mdifferentiable (by simp)) hcyl]
+    exact mpullback_timeSlice_eq hθ h t
+  -- The value of `gᵢ` at `(x, t)` is that of its slice at time `t`, the homotopy operator of the
+  -- rescaled pullback, which is an integral over `[0, t]`.
+  have hslice (g' : SmoothForm (J.prod (𝓡∂ 1)) (M × unitInterval) ℝ 0) :
+      g'.val (x, t) 0 = (SmoothForm.mpullback (fun x ↦ (x, t))
+        (contMDiff_id.prodMk contMDiff_const) g').val x 0 := by
+    rw [SmoothForm.coe_mpullback, mpullback_apply]
+    exact congrArg _ (Subsingleton.elim _ _)
+  have hθ₀ : IsSmoothForm (J.prod (𝓡∂ 1)) 0 (mpullback (J.prod (𝓡∂ 1)) J Φ.cylinderMap θ.val) :=
+    (Φ.isSmoothForm_mpullback_cylinderMap θ).of_le (by simp)
+  have hF₀ : IsSmoothForm (J.prod (𝓡∂ 1)) 0 (smulTimeForm J F) :=
+    (isSmoothForm_smulTimeForm h.contMDiff).of_le (by simp)
+  rw [Submodule.coe_sub, Pi.sub_apply, sub_apply, hslice, hslice, hs₁,
+    hs₂, homotopyOperator_mpullback_rescale_apply hθ₀, homotopyOperator_mpullback_rescale_apply hF₀]
+  simp only [mpullback_cylinderMap_apply_unitTime, smulTimeForm_apply_unitTime]
+  -- Both integrands are interval integrable on `[0, t] ⊆ [0, 1]`.
+  have hsub : uIcc (0 : ℝ) t ⊆ uIcc 0 1 := by
+    rw [uIcc_of_le t.property.1, uIcc_of_le zero_le_one]
+    exact Icc_subset_Icc le_rfl t.property.2
+  exact (intervalIntegral.integral_sub ((Φ.intervalIntegrable_apply_velocity θ x).mono_set hsub)
+    ((h.contMDiff.continuous.comp (continuous_const.prodMk continuous_projIcc)).intervalIntegrable
+      0 t)).symm
 
 /-- **Hamiltonian isotopies of exact symplectic manifolds are exact.** If `σ = -dθ` and the
 diffeotopy `φ_t` has a Hamiltonian `F` for `σ`, read along the motion, then `φ₁^* θ = θ + d g` for
@@ -220,7 +320,7 @@ theorem HasHamiltonian.exists_mpullback_final_eq_add_mextDerivₗ (hθ : σ = -m
     ∃ g : SmoothForm J M ℝ 0,
       (∀ x, (∀ t, Φ (t, x) = x) → (∀ t, F (x, t) = 0) → g.val x = 0) ∧
         SmoothForm.mpullback Φ.final Φ.final.contMDiff θ = θ + mextDerivₗ J 0 g := by
-  obtain ⟨g, -, hg0, hg⟩ := h.exists_mpullback_timeSlice_eq_add_mextDerivₗ hθ
+  obtain ⟨g, -, hg0, hg, -⟩ := h.exists_mpullback_timeSlice_eq_add_mextDerivₗ hθ
   exact ⟨SmoothForm.mpullback (fun x ↦ (x, 1)) (contMDiff_id.prodMk contMDiff_const) g,
     fun x hΦx hFx ↦ by
       rw [SmoothForm.coe_mpullback]

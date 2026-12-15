@@ -7,7 +7,7 @@ module
 
 public import Mathlib.NumberTheory.LSeries.RiemannZeta
 import Mathlib.NumberTheory.LSeries.Dirichlet
-import TauCeti.Analysis.SpecialFunctions.Gamma.TaylorSeries
+import TauCeti.Analysis.SpecialFunctions.Gamma.Taylor.Series
 import TauCeti.NumberTheory.LSeries.RiemannZeta.Basic
 
 /-!

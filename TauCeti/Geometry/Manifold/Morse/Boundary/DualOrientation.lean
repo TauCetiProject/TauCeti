@@ -44,8 +44,9 @@ proof of Poincaré duality; its mod-two form is
 identities of boundary maps only. In particular the coefficients of `∂ ∘ ∂` for `-f` are those of
 `∂ ∘ ∂` for `f`, transposed and negated (in the namespace `TauCeti.IsAdaptedPseudoGradient`,
 `IsMorseSmale.signedMorseBoundary_dual_signedMorseBoundary_dual_single_apply`), so the relation
-`∂ ∘ ∂ = 0` holds for `-f` exactly when it holds for `f`; the integral relation `∂ ∘ ∂ = 0`
-itself, needed to speak of an integral Morse complex and its homology, is not proved here.
+`∂ ∘ ∂ = 0` holds for `-f` exactly when it holds for `f`. The integral relation `∂ ∘ ∂ = 0` itself
+is `TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.signedMorseBoundary_comp_signedMorseBoundary`, in
+`TauCeti.Geometry.Manifold.Morse.Boundary.SignedDifferential`.
 
 ## Main definitions
 

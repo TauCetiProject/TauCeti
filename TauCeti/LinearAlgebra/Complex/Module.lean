@@ -11,6 +11,7 @@ import Mathlib.Algebra.Module.Torsion.Field
 import Mathlib.Algebra.Ring.Action.ConjAct
 import Mathlib.LinearAlgebra.Basis.Submodule
 import Mathlib.Tactic.FastInstance
+import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.Module
 
 /-!
@@ -41,25 +42,32 @@ measured from a base point, commutes with affine combinations
 (`Complex.im_conj_mul_smul_add_smul_sub`).
 A real-bilinear map is unchanged by conjugating both arguments exactly when it vanishes at
 `(1, I)` and `(I, 1)` (`LinearMap.forall_apply_conj_apply_conj_eq_iff`).
-Multiplication by `I` and by `-I` are mutually inverse on any complex multiplication action.
+Multiplication by `I` and by `-I` are mutually inverse on any complex multiplication action,
+and multiplying twice by `I` is negation in a complex module (`Complex.I_smul_I_smul`).
 Multiplication by `I` squares to `-1` as a real-linear endomorphism of a complex module
 (`Complex.toLinearMap_I_comp_toLinearMap_I`), so it negates a real scalar multiple it surrounds
 (`Complex.I_smul_smul_I_smul`).
 
 A real-linear map between complex modules that commutes with multiplication by `I` is complex
 linear (`LinearMap.map_smul_of_map_I_smul`, `LinearMap.complexOfMapISmul`), and one that
-anticommutes with it is conjugate-linear (`LinearMap.map_smul_eq_conj_smul_of_map_I_smul`). The
-non-instance `RestrictScalars.realModule` normalizes the restricted real module at the
-additive-group parent for use in constructions on real modules.
+anticommutes with it is conjugate-linear (`LinearMap.map_smul_eq_conj_smul_of_map_I_smul`). An
+additive map which at each vector either commutes or anticommutes with `I` does one of the two
+everywhere (`AddMonoidHom.forall_map_I_smul_eq_or_forall_map_I_smul_eq_neg`), so a real-linear
+such map is semilinear for the identity or for complex conjugation
+(`LinearMap.exists_algHom_map_smul_of_map_I_smul`). The non-instance `RestrictScalars.realModule`
+normalizes the restricted real module at the additive-group parent for use in constructions on real
+modules.
 
 Likewise an `ℝ`-algebra map out of the complex plane is determined by its value at `I`, so a
 conjugacy `g z = w * f z * w⁻¹` by a unit `w` between two such maps holds everywhere once it holds
 at `I` (`Units.conj_complexAlgHom_apply`).
 
 The real part `ℜ a = (a + a*) / 2` of an element of a complex star module is `a` corrected by
-half its skew difference `a* - a` (`TauCeti.realPart_eq_add_half_star_sub`). Since every element
-of a complex star algebra is a complex combination of skew-adjoint ones, an element commuting with
-every skew-adjoint element commutes with everything
+half its skew difference `a* - a` (`TauCeti.realPart_eq_add_half_star_sub`). Every element `a` of
+a complex star module is a complex combination of skew-adjoint ones, its skew-adjoint part plus `I`
+times the skew-adjoint part of `-I • a` (`TauCeti.skewAdjointPart_add_I_smul_skewAdjointPart`).
+Hence, in a complex star algebra, an element commuting with every skew-adjoint element commutes
+with everything
 (`TauCeti.commute_of_forall_mem_skewAdjoint_commute`). For a real-linear `J`
 with `J ∘ J = -1`, the map `a + b i ↦ a - b J` from `ℂ` is multiplicative
 (`TauCeti.re_smul_sub_im_smul_apply_mul`). Multiplication by `-I` is a real linear equivalence
@@ -166,6 +174,10 @@ theorem I_smul_neg_I_smul {X : Type*} [MulAction ℂ X] (x : X) : I • (-I • 
 /-- Multiplication by `I` undoes multiplication by `-I`. -/
 theorem neg_I_smul_I_smul {X : Type*} [MulAction ℂ X] (x : X) : -I • (I • x) = x := by
   rw [smul_smul, neg_mul, I_mul_I, neg_neg, one_smul]
+
+/-- Multiplying twice by `I` is negation. -/
+theorem I_smul_I_smul {X : Type*} [AddCommGroup X] [Module ℂ X] (x : X) : I • I • x = -x := by
+  rw [smul_smul, I_mul_I, neg_one_smul]
 
 /-- Multiplication by `I` squares to `-1` as a real-linear endomorphism of a complex module. -/
 theorem toLinearMap_I_comp_toLinearMap_I {W : Type*} [AddCommGroup W] [Module ℂ W] [Module ℝ W]
@@ -362,6 +374,16 @@ theorem realPart_eq_add_half_star_sub {A : Type*} [AddCommGroup A] [Module ℂ A
   rw [realPart_apply_coe]
   module
 
+/-- An element of a complex star module is its skew-adjoint part plus `I` times the skew-adjoint
+part of `-I • a`: every element is a complex combination of skew-adjoint ones. -/
+theorem skewAdjointPart_add_I_smul_skewAdjointPart {A : Type*} [AddCommGroup A] [Module ℂ A]
+    [StarAddMonoid A] [StarModule ℂ A] (a : A) :
+    (skewAdjointPart ℝ a : A) + Complex.I • (skewAdjointPart ℝ (-Complex.I • a) : A) = a := by
+  simp only [skewAdjointPart_apply_coe, invOf_eq_inv, star_smul, Complex.star_def, map_neg,
+    Complex.conj_I, neg_neg]
+  match_scalars <;> simp only [map_inv₀, map_ofNat] <;>
+    linear_combination (-1 / 2 : ℂ) * Complex.I_sq
+
 open scoped ComplexStarModule in
 /-- In a complex star algebra, an element commuting with every skew-adjoint element commutes with
 every element: `a = -I • (I • ℜ a) + I • ℑ a`, where `I • ℜ a` and `I • ℑ a` are skew-adjoint. -/
@@ -432,6 +454,29 @@ theorem Complex.val_mk0_I_mem_skewAdjoint :
 
 section ComplexOfMapISmul
 
+namespace AddMonoidHom
+
+variable {V W : Type*} [AddCommGroup V] [Module ℂ V] [AddCommGroup W] [Module ℂ W]
+
+/-- An additive map between complex modules which sends each `I • v` either to `I • u v` or to
+`-(I • u v)` does so with one common sign. For a real-linear map this makes it complex linear
+(`LinearMap.map_smul_of_map_I_smul`) or conjugate linear
+(`LinearMap.map_smul_eq_conj_smul_of_map_I_smul`). -/
+theorem forall_map_I_smul_eq_or_forall_map_I_smul_eq_neg (u : V →+ W)
+    (h : ∀ v, u (Complex.I • v) = Complex.I • u v ∨ u (Complex.I • v) = -(Complex.I • u v)) :
+    (∀ v, u (Complex.I • v) = Complex.I • u v) ∨ ∀ v, u (Complex.I • v) = -(Complex.I • u v) := by
+  -- If the signs at `v` and `w` differ, the sign at `v + w` forces `u v = 0` or `u w = 0`, and at
+  -- a vector with `u v = 0` both signs hold.
+  by_contra! hne
+  obtain ⟨⟨v, hv⟩, w, hw⟩ := hne
+  have hv' := (h v).resolve_left hv
+  have hw' := (h w).resolve_right hw
+  rcases h (v + w) with h' | h' <;> rw [smul_add, map_add, map_add, hv', hw'] at h'
+  · exact hv (by rw [hv']; linear_combination (norm := module) h')
+  · exact hw (by rw [hw']; linear_combination (norm := module) h')
+
+end AddMonoidHom
+
 variable {V W : Type*} [AddCommGroup V] [Module ℝ V] [Module ℂ V] [IsScalarTower ℝ ℂ V]
   [AddCommGroup W] [Module ℝ W] [Module ℂ W] [IsScalarTower ℝ ℂ W]
 
@@ -472,6 +517,15 @@ theorem map_smul_eq_conj_smul_of_map_I_smul (u : V →ₗ[ℝ] W)
   conv_rhs => rw [← Complex.re_smul_add_im_smul]
   rw [← Complex.re_smul_add_im_smul z v, map_add, map_smul, map_smul, h, Complex.conj_re,
     Complex.conj_im, smul_neg, neg_smul]
+
+/-- A real-linear map between complex modules which sends each `I • v` either to `I • u v` or to
+`-(I • u v)` is semilinear for the identity or for complex conjugation. -/
+theorem exists_algHom_map_smul_of_map_I_smul (u : V →ₗ[ℝ] W)
+    (h : ∀ v, u (Complex.I • v) = Complex.I • u v ∨ u (Complex.I • v) = -(Complex.I • u v)) :
+    ∃ σ : ℂ →ₐ[ℝ] ℂ, ∀ (z : ℂ) (v : V), u (z • v) = σ z • u v := by
+  rcases u.toAddMonoidHom.forall_map_I_smul_eq_or_forall_map_I_smul_eq_neg h with h | h
+  · exact ⟨AlgHom.id ℝ ℂ, u.map_smul_of_map_I_smul h⟩
+  · exact ⟨Complex.conjAe.toAlgHom, u.map_smul_eq_conj_smul_of_map_I_smul h⟩
 
 end LinearMap
 

@@ -10,6 +10,8 @@ public import Mathlib.Algebra.Algebra.Hom
 public import Mathlib.Algebra.Group.Pi.Lemmas
 public import Mathlib.Algebra.Group.Subgroup.Defs
 public import Mathlib.Algebra.Group.Hom.Instances
+public import TauCeti.RingTheory.Norm.Units
+import TauCeti.RingTheory.Norm.Embeddings
 
 /-!
 # Algebraic characters of the units of an algebra
@@ -44,6 +46,8 @@ embeddings of `K`, `TauCeti.GlobalNumberFields.AlgebraicInfinityType.embeddingCh
 
 ## Main results
 
+* `TauCeti.algebraicCharacter_eq_prod`: the algebraic character is the product of the characters
+  `x_σ ^ k_σ`.
 * `TauCeti.algebraicCharacter_add`, `TauCeti.algebraicCharacter_neg`: exponents add under
   products of characters and negate under inverses.
 * `TauCeti.algebraicCharacter_single`: the exponent supported at `σ` with value `m` gives
@@ -52,6 +56,8 @@ embeddings of `K`, `TauCeti.GlobalNumberFields.AlgebraicInfinityType.embeddingCh
   `∏_σ σ(x) ^ k_σ`.
 * `TauCeti.algebraicCharacter_self`, `TauCeti.mem_algebraicCharacters_self_iff`: the algebraic
   characters of `Fˣ` are the integer powers of the structure map.
+* `TauCeti.algebraicCharacter_one`: when `E` receives `[K : F]` embeddings of a finite extension
+  `K / F`, the exponent `1` at every embedding gives the norm `N_{K/F}`.
 
 ## Implementation notes
 
@@ -87,6 +93,11 @@ def algebraicCharacter (k : (K →ₐ[F] E) → ℤ) : Kˣ →* Eˣ :=
 
 variable {F K E}
 
+/-- The algebraic character with exponents `k` is the product of the characters `x_σ ^ k_σ`. -/
+theorem algebraicCharacter_eq_prod (k : (K →ₐ[F] E) → ℤ) :
+    algebraicCharacter F K E k = ∏ σ : K →ₐ[F] E, Units.map (σ : K →* E) ^ k σ := by
+  rw [algebraicCharacter]
+
 /-- The algebraic character with exponents `k` sends `x` to `∏_σ σ(x) ^ k_σ`, computed in `Eˣ`. -/
 theorem algebraicCharacter_apply (k : (K →ₐ[F] E) → ℤ) (x : Kˣ) :
     algebraicCharacter F K E k x = ∏ σ : K →ₐ[F] E, Units.map (σ : K →* E) x ^ k σ := by
@@ -112,6 +123,22 @@ theorem algebraicCharacter_neg (k : (K →ₐ[F] E) → ℤ) :
     algebraicCharacter F K E (-k) = (algebraicCharacter F K E k)⁻¹ := by
   ext x
   simp [algebraicCharacter_apply, zpow_neg, Finset.prod_inv_distrib]
+
+/-- An automorphism `σ` of `E` carries the algebraic character with exponents `k` to the one with
+exponents `τ ↦ k (σ⁻¹ ∘ τ)`. -/
+@[simp]
+theorem unitsMap_comp_algebraicCharacter (k : (K →ₐ[F] E) → ℤ) (σ : E ≃ₐ[F] E) :
+    (Units.map (σ : E →* E)).comp (algebraicCharacter F K E k) =
+      algebraicCharacter F K E fun τ ↦ k ((σ.symm : E →ₐ[F] E).comp τ) := by
+  -- Reindex by composing the algebra maps with `σ`.
+  let e := AlgEquiv.arrowCongr (AlgEquiv.refl : K ≃ₐ[F] K) σ
+  have he (τ : K →ₐ[F] E) : (σ.symm : E →ₐ[F] E).comp (e τ) = τ :=
+    AlgHom.ext fun _ ↦ by simp [e, AlgEquiv.arrowCongr_apply]
+  refine MonoidHom.ext fun x ↦ ?_
+  simp only [MonoidHom.comp_apply, algebraicCharacter_apply, map_prod, map_zpow]
+  refine Fintype.prod_equiv e _ _ fun τ ↦ ?_
+  rw [he τ]
+  exact congrArg (· ^ k τ) (Units.ext (by simp [e, AlgEquiv.arrowCongr_apply]))
 
 /-- Subtracting exponents divides algebraic characters. -/
 @[simp]
@@ -201,5 +228,21 @@ theorem mem_algebraicCharacters_self_iff {δ : Fˣ →* Eˣ} :
     fun ⟨m, hm⟩ ↦ ⟨fun _ ↦ m, by rw [algebraicCharacter_self, hm]⟩⟩
 
 end Self
+
+section Field
+
+variable {F K E : Type*} [Field F] [Field K] [Field E] [Algebra F K] [Algebra F E]
+  [FiniteDimensional F K] [Fintype (K →ₐ[F] E)]
+
+/-- **The norm is an algebraic character.** If `E` receives `[K : F]` embeddings of a finite
+extension `K / F`, the algebraic character with exponent `1` at every embedding is the norm
+`N_{K/F}`, read in `E`. -/
+theorem algebraicCharacter_one (hE : Fintype.card (K →ₐ[F] E) = Module.finrank F K) :
+    algebraicCharacter F K E 1 =
+      (Units.map (algebraMap F E : F →* E)).comp (Algebra.normUnits F) := by
+  ext x
+  simp [Algebra.algebraMap_norm_eq_prod_algHom_of_card_eq hE]
+
+end Field
 
 end TauCeti

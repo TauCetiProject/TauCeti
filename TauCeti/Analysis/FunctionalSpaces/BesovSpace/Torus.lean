@@ -7,13 +7,14 @@ module
 
 public import Mathlib.Analysis.Normed.Lp.lpSpace
 public import TauCeti.Analysis.Fourier.Torus.LittlewoodPaley
-import TauCeti.Analysis.Distribution.TemperedDistribution.LittlewoodPaley
-import TauCeti.Analysis.FunctionalSpaces.BesovSpace.Basic
+import TauCeti.Analysis.Fourier.LittlewoodPaley.Kernel
 import TauCeti.Analysis.Fourier.Monomial
 import TauCeti.Analysis.Fourier.Torus.Bernstein
 import TauCeti.Analysis.Fourier.Torus.FourierCoeff
+import TauCeti.Analysis.Normed.Lp.DyadicWeight
 import TauCeti.Analysis.Normed.Lp.Reindex
 import TauCeti.Analysis.SpecialFunctions.Pow.Real
+import TauCeti.Analysis.SpecificLimits.DyadicSum
 import TauCeti.Data.ENNReal.Inv
 import TauCeti.MeasureTheory.Measure.Haar.UnitAddTorus
 
@@ -45,7 +46,9 @@ condition itself selects them inside the ambient space of formal series.
 Each block is a trigonometric polynomial, so it lies in every `Lᵖ(𝕋ᵈ)`. When `c = mFourierCoeff f`
 for some `f ∈ L²(𝕋ᵈ)`, the blocks in `L²(𝕋ᵈ)` are the periodic Littlewood–Paley blocks
 `TauCeti.UnitAddTorus.littlewoodPaleyBlock φ j f`
-(`TauCeti.UnitAddTorus.littlewoodPaleyBlockLp_mFourierCoeff`).
+(`TauCeti.UnitAddTorus.littlewoodPaleyBlockLp_mFourierCoeff`), and the blocks in `Lᵖ(𝕋ᵈ)` of any
+`f ∈ Lᵖ(𝕋ᵈ)` that is also a function in `L²(𝕋ᵈ)` are the same functions
+(`TauCeti.UnitAddTorus.littlewoodPaleyBlockLp_mFourierCoeff_ae_eq`).
 
 This is the periodic counterpart of the Besov spaces `TauCeti.BesovSpace` of tempered distributions
 on `ℝᵈ`, with the Fourier transform replaced by Fourier series. As there, the norm is encoded
@@ -274,6 +277,37 @@ theorem littlewoodPaleyBlockLp_mFourierCoeff (j : ℕ)
     littlewoodPaleyBlockLp φ 2 j (mFourierCoeff f) = littlewoodPaleyBlock φ j f := by
   refine mFourierBasis.repr.injective (lp.ext (funext fun n ↦ ?_))
   simp [mFourierBasis_repr]
+
+/-- If `f ∈ Lᵖ(𝕋ᵈ)` and `f₂ ∈ L²(𝕋ᵈ)` are the same function, the block of the Fourier coefficients
+of `f` in `Lᵖ(𝕋ᵈ)` is the periodic Littlewood–Paley block `Δⱼ f₂` in `L²(𝕋ᵈ)`. -/
+theorem littlewoodPaleyBlockLp_mFourierCoeff_ae_eq {p : ℝ≥0∞} [Fact (1 ≤ p)] (j : ℕ)
+    {f : Lp ℂ p (volume : Measure (UnitAddTorus d))}
+    {f₂ : Lp ℂ 2 (volume : Measure (UnitAddTorus d))} (h : f =ᵐ[volume] f₂) :
+    littlewoodPaleyBlockLp φ p j (mFourierCoeff f) =ᵐ[volume] littlewoodPaleyBlock φ j f₂ := by
+  rw [mFourierCoeff_congr_ae h, ← littlewoodPaleyBlockLp_mFourierCoeff]
+  exact coeFn_littlewoodPaleyBlockLp_ae_eq p 2 j _
+
+/-- The block of the Fourier coefficients of `f ∈ Lᵖ(𝕋ᵈ)` is additive in `f`. -/
+theorem littlewoodPaleyBlockLp_mFourierCoeff_add {p : ℝ≥0∞} [Fact (1 ≤ p)] (j : ℕ)
+    (f g : Lp ℂ p (volume : Measure (UnitAddTorus d))) :
+    littlewoodPaleyBlockLp φ p j (mFourierCoeff ⇑(f + g)) =
+      littlewoodPaleyBlockLp φ p j (mFourierCoeff f) +
+        littlewoodPaleyBlockLp φ p j (mFourierCoeff g) := by
+  rw [← map_add]
+  congr 1
+  funext n
+  simp only [Pi.add_apply, ← mFourierCoeffCLM_apply, map_add]
+
+/-- The block of the Fourier coefficients of `f ∈ Lᵖ(𝕋ᵈ)` commutes with subtraction in `f`. -/
+theorem littlewoodPaleyBlockLp_mFourierCoeff_sub {p : ℝ≥0∞} [Fact (1 ≤ p)] (j : ℕ)
+    (f g : Lp ℂ p (volume : Measure (UnitAddTorus d))) :
+    littlewoodPaleyBlockLp φ p j (mFourierCoeff ⇑(f - g)) =
+      littlewoodPaleyBlockLp φ p j (mFourierCoeff f) -
+        littlewoodPaleyBlockLp φ p j (mFourierCoeff g) := by
+  rw [← map_sub]
+  congr 1
+  funext n
+  simp only [Pi.sub_apply, ← mFourierCoeffCLM_apply, map_sub]
 
 /-- The blocks depend continuously on the coefficients, for the topology of pointwise
 convergence: each block only involves finitely many of them. -/

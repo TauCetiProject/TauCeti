@@ -46,18 +46,11 @@ lands in `D^{1,2}_0(E)`. -/
 theorem wassersteinTangentSpace_le_comap_d1p0Submodule :
     wassersteinTangentSpace μ ≤ (d1p0Submodule μ ⊤ 2).toSubmodule.comap
       (LpToLpRestrictCLM E E ℝ μ 2 ((⊤ : Opens E) : Set E)).toLinearMap := by
-  set ρ := LpToLpRestrictCLM E E ℝ μ 2 ((⊤ : Opens E) : Set E)
   refine (wassersteinTangentSpace_le_iff ((d1p0Submodule μ ⊤ 2).isClosed.preimage
-    ρ.continuous)).2 fun φ hφ hφc f hf ↦ ?_
-  let ψ : 𝓓((⊤ : Opens E), ℝ) := ⟨φ, hφ, hφc, by simp⟩
-  have heq : ρ f = D1p0.ofTestFunctionₗ μ ⊤ 2 ψ := by
-    rw [D1p0.coe_ofTestFunctionₗ]
-    refine Lp.ext ?_
-    filter_upwards [LpToLpRestrictCLM_coeFn ℝ _ f, ae_restrict_of_ae hf,
-      gradientTestFunctionLp_apply_ae 2 ψ] with x h₁ h₂ h₃
-    simp only [ρ, ψ, h₁, h₂, h₃, TestFunction.coe_mk]
-  rw [Submodule.mem_comap, ContinuousLinearMap.coe_coe, heq]
-  exact (D1p0.ofTestFunctionₗ μ ⊤ 2 ψ).property
+    (LpToLpRestrictCLM E E ℝ μ 2 ((⊤ : Opens E) : Set E)).continuous)).2
+    fun φ hφ hφc f hf ↦ ?_
+  exact LpToLpRestrictCLM_mem_d1p0Submodule_of_ae_eq_gradient (⟨φ, hφ, hφc, by simp⟩ : 𝓓(⊤, ℝ))
+    (ae_restrict_of_ae hf)
 
 /-- **Limits of test gradients are weak gradients.** Every element of the closure in `L²(μ; E)`
 of the test gradients is the weak gradient on the whole space of a function `q : E → ℝ`. -/

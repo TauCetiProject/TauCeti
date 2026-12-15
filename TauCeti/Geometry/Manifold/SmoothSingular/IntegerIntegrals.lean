@@ -11,6 +11,7 @@ public import TauCeti.Geometry.Manifold.DeRham.Basic
 public import Mathlib.Topology.Instances.AddCircle.Real
 import TauCeti.Geometry.Manifold.DifferentialForm.Continuity
 import TauCeti.Geometry.Manifold.DifferentialForm.Pullback.Chart
+import TauCeti.Geometry.Manifold.MFDeriv.Chart.Slice
 import TauCeti.MeasureTheory.Integral.ShrinkingAffineImage
 import TauCeti.Topology.Circle.AddCircle
 
@@ -75,22 +76,14 @@ section Affine
 
 variable (x : M) (L : EuclideanSpace ℝ (Fin p) →L[ℝ] E) (t : ℝ)
 
-/-- The affine map `y ↦ c + t • L y` into the chart at `x`, followed by the inverse chart, is smooth
-on the points that the affine map sends into the interior of the chart target. -/
-private theorem contMDiffOn_extChartAt_symm_comp_affine :
-    ContMDiffOn 𝓘(ℝ, EuclideanSpace ℝ (Fin p)) I ∞
-      ((extChartAt I x).symm ∘ fun y ↦ extChartAt I x x + t • L y)
-      ((fun y ↦ extChartAt I x x + t • L y) ⁻¹' interior (extChartAt I x).target) :=
-  (contMDiffOn_extChartAt_symm x).comp
-    (contDiff_const.add (contDiff_const.smul L.contDiff)).contMDiff.contMDiffOn
-    fun _ hy ↦ (interior_subset : interior (extChartAt I x).target ⊆ _) hy
-
 /-- The smooth simplex `y ↦ (extChartAt I x).symm (c + t • L y)`, for `c` the chart image of `x`,
 when the affine map sends `Δᵖ` into the interior of the chart target. -/
 private def affineChartSimplex
     (hΔ : ∀ y ∈ fullSimplex p, extChartAt I x x + t • L y ∈ interior (extChartAt I x).target) :
     SmoothSimplex I M p :=
-  SmoothSimplex.ofContMDiffOn (contMDiffOn_extChartAt_symm_comp_affine x L t)
+  SmoothSimplex.ofContMDiffOn (g := (extChartAt I x).symm ∘ fun y ↦ extChartAt I x x + t • L y)
+    ((contMDiffOn_extChartAt_symm_add x (t • L)).mono
+      fun _ hy ↦ interior_subset (s := (extChartAt I x).target) hy)
     ((isOpen_interior.preimage
       (continuous_const.add (continuous_const.smul L.continuous))).mem_nhdsSet.mpr hΔ)
 
