@@ -65,10 +65,8 @@ theorem volume_preserving_fromBlocksFinSucc {α : Type u} [MeasureSpace α]
   have hcons (β : Type u) [MeasureSpace β] [SigmaFinite (volume : Measure β)] (k : ℕ) :
       MeasurePreserving (fun p : β × (Fin k → β) ↦ (Fin.cons p.1 p.2 : Fin (k + 1) → β))
         volume volume := by
-    simp only [Measure.volume_eq_prod, volume_pi]
-    convert Measure.measurePreserving_finCons (α := fun _ ↦ β) volume fun _ ↦ volume using 2
-    funext i
-    cases i using Fin.cases <;> rfl
+    simpa only [Measure.volume_eq_prod, volume_pi] using
+      Measure.measurePreserving_finCons_succ fun _ : Fin (k + 1) ↦ (volume : Measure β)
   have htail := (volume_preserving_pi fun _ : Fin m ↦ hcons α n).comp <|
     (volume_measurePreserving_arrowProdEquivProdArrow α (Fin n → α) (Fin m)).symm _ |>.comp
       ((MeasurePreserving.id (volume : Measure (Fin m → α))).prod

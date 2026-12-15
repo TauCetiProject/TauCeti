@@ -137,6 +137,8 @@ product volumes `volume ⊗ volume` on the factors `α i × β i`, combining Mat
   embedding is measure preserving;
 * `MeasureTheory.Measure.measurePreserving_finCons` — prepending a coordinate with `Fin.cons` is
   measure preserving;
+* `MeasureTheory.Measure.measurePreserving_finCons_succ` — the same for a product measure
+  `Measure.pi μ` given in advance, whose first factor `μ 0` is split off;
 * `MeasureTheory.Measure.measurePreserving_finCons_prod` — prepending first coordinates to both
   points of a pair is measure preserving;
 * `TauCeti.measurePreserving_piCurry` — currying a product measure over a sigma type is measure
@@ -346,6 +348,18 @@ theorem _root_.MeasureTheory.Measure.measurePreserving_finCons {n : ℕ}
     (measurePreserving_piFinSuccAbove (Fin.cons μ ν : ∀ i, Measure (α i)) 0).symm
   exact h.congr measurable_id.comp_finCons <| .of_forall fun p ↦
     MeasurableEquiv.piFinSuccAbove_zero_symm_apply_eq_cons p.1 p.2
+
+/-- **Splitting off the first factor of a product measure.** `Fin.cons` carries the product of
+`μ 0` with the product measure of the remaining factors `μ i.succ` to `Measure.pi μ`. In
+particular, for a single measure `P`, it carries `P.prod (Measure.pi fun _ : Fin n ↦ P)` to
+`Measure.pi fun _ : Fin (n + 1) ↦ P`. -/
+theorem _root_.MeasureTheory.Measure.measurePreserving_finCons_succ {n : ℕ}
+    {α : Fin (n + 1) → Type*} [∀ i, MeasurableSpace (α i)] (μ : ∀ i, Measure (α i))
+    [∀ i, SigmaFinite (μ i)] :
+    MeasurePreserving (fun p : α 0 × (∀ i : Fin n, α i.succ) ↦ (Fin.cons p.1 p.2 : ∀ i, α i))
+      ((μ 0).prod (Measure.pi fun i : Fin n ↦ μ i.succ)) (Measure.pi μ) := by
+  have hμ : (Fin.cons (μ 0) fun i ↦ μ i.succ : ∀ i, Measure (α i)) = μ := Fin.cons_self_tail μ
+  simpa only [hμ] using Measure.measurePreserving_finCons (μ 0) fun i : Fin n ↦ μ i.succ
 
 /-- **Prepending first coordinates to a pair of points.** Applying `Fin.cons` in each factor,
 `((a, a'), (y, y')) ↦ (Fin.cons a y, Fin.cons a' y')` carries
