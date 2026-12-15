@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Basic.Complex.Basic
 public import TauCeti.LinearAlgebra.Matrix.Control.Reachable
 import Mathlib.LinearAlgebra.Pi
 import TauCeti.LinearAlgebra.Matrix.Charpoly.CayleyHamilton
@@ -43,6 +44,9 @@ is controllable.
   `(ctrbMatrix Aᵀ Cᵀ).vecMulLinear` is the unobservable subspace of `(A, C)`.
 * `Matrix.isObservable_iff_free_outputs_eq_zero`: observability is equivalent to the only state
   whose free output vanishes at every time being zero.
+* `TauCeti.Matrix.isObservable_map_iff`, `TauCeti.Matrix.isObservable_map_ofReal_iff`: extending
+  scalars from a field to a nontrivial commutative algebra preserves and reflects observability,
+  even for infinite output families.
 * `Matrix.isObservable_iff_injective`: over a commutative ring, `(A, C)` is observable if and only
   if the first `Fintype.card n` free outputs determine the initial state.
 * `Matrix.isObservable_iff_isControllable_transpose`: over a field, `(A, C)` is observable if and
@@ -176,6 +180,50 @@ theorem ker_vecMulLinear_transpose_ctrbMatrix (A : Matrix n n R) (C : Matrix p n
     Pi.zero_apply, transpose_ctrbMatrix_mulVec]
 
 end CommSemiring
+
+/-- Extending scalars from a field to a nontrivial commutative algebra preserves and reflects
+observability, even with infinitely many outputs. -/
+theorem _root_.TauCeti.Matrix.isObservable_map_iff [Field K] {L : Type*}
+    [CommSemiring L] [Nontrivial L]
+    (f : K →+* L) {A : Matrix n n K} {C : Matrix p n K} :
+    IsObservable (A.map f) (C.map f) ↔ IsObservable A C := by
+  rw [isObservable_iff_free_outputs_eq_zero, isObservable_iff_free_outputs_eq_zero]
+  simp only [← Matrix.map_pow, ← Matrix.map_mul]
+  constructor
+  · intro h x hx
+    have hz : f ∘ x = 0 := by
+      apply h
+      intro k
+      funext i
+      rw [← RingHom.map_mulVec, hx]
+      exact map_zero f
+    funext j
+    exact f.injective ((congrFun hz j).trans (map_zero f).symm)
+  · intro h x hx
+    let _ := f.toAlgebra
+    let _ : AddCommGroup L := Module.addCommMonoidToAddCommGroup K
+    funext j
+    -- Linear functionals separate points of L and recover the free outputs over K.
+    apply (Module.forall_dual_apply_eq_zero_iff K (x j)).mp
+    intro φ
+    have hmul (a : K) (b : L) : φ (f a * b) = a * φ b := by
+      simpa only [Algebra.smul_def, RingHom.algebraMap_toAlgebra, RingHom.id_apply] using
+        φ.map_smul a b
+    have hz : φ ∘ x = 0 := by
+      apply h
+      intro k
+      funext i
+      simpa only [mulVec, dotProduct, Matrix.map_apply, Function.comp_apply, map_sum, hmul,
+        Pi.zero_apply, map_zero] using congrArg φ (congrFun (hx k) i)
+    exact congrFun hz j
+
+/-- A real pair is observable exactly when its complexification is observable. -/
+@[simp]
+theorem _root_.TauCeti.Matrix.isObservable_map_ofReal_iff
+    {A : Matrix n n ℝ} {C : Matrix p n ℝ} :
+    IsObservable (A.map ((↑) : ℝ → ℂ)) (C.map ((↑) : ℝ → ℂ)) ↔ IsObservable A C := by
+  have hf : (Complex.ofRealHom : ℝ → ℂ) = ((↑) : ℝ → ℂ) := funext Complex.ofRealHom_eq_coe
+  simpa only [hf] using TauCeti.Matrix.isObservable_map_iff Complex.ofRealHom (A := A) (C := C)
 
 section CommRing
 

@@ -46,8 +46,8 @@ has the value `0`.
   for stable `A`, a positive semidefinite (definite) `C`
   gives a positive semidefinite (definite) `lyapunovIntegral A C`.
 * `TauCeti.Matrix.lyapunov_eq_iff`: for a real Hurwitz matrix `A` and any real `Q`,
-  complexification and `Matrix.lyapunovIntegral_spec` for the transpose give the unique
-  real solution of `Aᵀ P + P A = -Q`.
+  the unique solution of `Aᵀ P + P A = -Q` is the entrywise integral of
+  `exp (t Aᵀ) * Q * exp (t A)` over `t > 0`.
 
 ## References
 
@@ -200,8 +200,7 @@ theorem lyapunovIntegral_map_ofReal_transpose (A Q : Matrix n n ℝ) :
   rw [lyapunovIntegral_apply, map_apply, of_apply, ← integral_complex_ofReal]
   apply integral_congr_ae
   filter_upwards with t
-  rw [conjTranspose_map_ofReal_transpose, he, he,
-    ← map_ofReal_mul, ← map_ofReal_mul, map_apply]
+  simp only [conjTranspose_map_ofReal_transpose, he, ← map_ofReal_mul, map_apply]
 
 /-- For a stable real matrix the Lyapunov equation has a unique solution, given by
 integration. The forcing matrix `Q` need not be symmetric. -/
@@ -211,7 +210,8 @@ theorem _root_.TauCeti.Matrix.lyapunov_eq_iff {A : Matrix n n ℝ} (hA : A.IsHur
       P = Matrix.of fun i j =>
         ∫ t in Ioi (0 : ℝ), (exp (t • Aᵀ) * Q * exp (t • A)) i j := by
   have ht := isHurwitz_iff.mp ((isHurwitz_transpose A).mpr hA)
-  have h := (lyapunovIntegral_spec (A := Aᵀ.map ((↑) : ℝ → ℂ)) ht (Q.map ((↑) : ℝ → ℂ))).2
+  rw [Complex.coe_algebraMap] at ht
+  have h := (lyapunovIntegral_spec ht (Q.map ((↑) : ℝ → ℂ))).2
   simp only [conjTranspose_map_ofReal_transpose] at h
   rw [TauCeti.Matrix.map_ofReal_lyapunov_iff, conjTranspose_map_ofReal, ← transpose_map]
   constructor

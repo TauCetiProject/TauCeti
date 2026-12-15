@@ -89,7 +89,7 @@ theorem isHurwitz_iff :
     A.IsHurwitz ↔ ∀ μ ∈ spectrum ℂ (A.map (algebraMap ℝ ℂ)), μ.re < 0 :=
   Iff.rfl
 
-/-- A real matrix and its transpose have the same complex spectrum. -/
+/-- A real matrix is Hurwitz if and only if its transpose is Hurwitz. -/
 @[simp]
 theorem isHurwitz_transpose (A : Matrix n n ℝ) : Aᵀ.IsHurwitz ↔ A.IsHurwitz := by
   rw [isHurwitz_iff, isHurwitz_iff, transpose_map, spectrum_transpose]

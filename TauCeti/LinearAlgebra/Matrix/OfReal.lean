@@ -106,6 +106,7 @@ theorem conjTranspose_map_ofReal (X : Matrix m n ℝ) :
   simp
 
 /-- The complex adjoint of a real transpose recovers the original matrix. -/
+@[simp high]
 theorem conjTranspose_map_ofReal_transpose (X : Matrix m n ℝ) :
     (Xᵀ.map ((↑) : ℝ → ℂ))ᴴ = X.map ((↑) : ℝ → ℂ) := by
   rw [conjTranspose_map_ofReal, ← transpose_map, transpose_transpose]
