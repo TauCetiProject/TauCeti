@@ -8,7 +8,9 @@ module
 public import TauCeti.Analysis.Fourier.CharacterAnnihilator
 public import TauCeti.NumberTheory.LocalField.AddChar.DualLattice
 public import TauCeti.NumberTheory.LocalField.Haar.Character
+public import TauCeti.RepresentationTheory.Smooth.CompactSupport
 public import TauCeti.Topology.LocallyConstant.CompactSupport
+import TauCeti.NumberTheory.LocalField.AddChar.Fourier
 import TauCeti.NumberTheory.LocalField.Topology
 import TauCeti.Topology.Algebra.Group.LocallyConstant
 
@@ -73,6 +75,11 @@ zeta integrals of `f` and of `𝓕 f`. Nothing here uses the characteristic of `
   `x ∈ P ^ (-ν - m)` and `0` otherwise.
 * `AddChar.fourierIntegral_fourierIntegral_selfDualMeasure`: Fourier inversion
   `𝓕 (𝓕 f) x = f (-x)` for locally constant compactly supported `f`.
+* `AddChar.integral_fourierCompactlySupported`: `∫ 𝓕 f dμ = f 0` for the self-dual measure.
+* `AddChar.fourierCompactlySupported_compactlySupportedRep`: the dilation law
+  `𝓕 (f (a⁻¹ ·)) = |a| (𝓕 f) (a ·)` on the Schwartz–Bruhat space.
+* `AddChar.fourierCompactlySupported_fourierCompactlySupported`: `𝓕 (𝓕 f) = f (-·)` on the
+  Schwartz–Bruhat space.
 * `AddChar.exists_fourierIntegral_eq`: for every additive Haar measure, every locally constant
   compactly supported function is the Fourier transform of one.
 
@@ -445,6 +452,43 @@ theorem coe_fourierCompactlySupported_symm_apply (hψ : Continuous ψ) (h1 : ψ 
     ((fourierCompactlySupported ψ hψ h1).symm g : LocallyConstant K E) x =
       Fourier.fourierIntegral ψ ψ.selfDualMeasure ⇑(g : LocallyConstant K E) (-x) :=
   (rfl)
+
+/-- **The integral of a Fourier transform is the value at `0`**: `∫ 𝓕 f dμ = f 0` for the
+self-dual measure `μ` of `ψ`, by Fourier inversion at `0`. -/
+theorem integral_fourierCompactlySupported (hψ : Continuous ψ) (h1 : ψ ≠ 1)
+    (f : compactlySupported ℂ K E) :
+    ∫ y, (fourierCompactlySupported ψ hψ h1 f : LocallyConstant K E) y ∂ψ.selfDualMeasure =
+      (f : LocallyConstant K E) 0 := by
+  simpa [Fourier.fourierIntegral_def] using fourierIntegral_fourierIntegral_selfDualMeasure hψ h1
+    (f : LocallyConstant K E).isLocallyConstant (mem_compactlySupported.1 f.property) 0
+
+/-- **Dilation law for the Fourier transform on `S(K)`.** Translating a test function by a unit,
+`f ↦ f (a⁻¹ ·)`, multiplies its Fourier transform by `|a|` and translates it by `a⁻¹`:
+`𝓕 (f (a⁻¹ ·)) = |a| (𝓕 f) (a ·)`. -/
+theorem fourierCompactlySupported_compactlySupportedRep (hψ : Continuous ψ) (h1 : ψ ≠ 1)
+    (a : Kˣ) (f : compactlySupported ℂ K E) :
+    fourierCompactlySupported ψ hψ h1 (compactlySupportedRep ℂ Kˣ K E a f) =
+      ((normalizedAbsoluteValue K (a : K) : ℝ) : ℂ) •
+        compactlySupportedRep ℂ Kˣ K E a⁻¹ (fourierCompactlySupported ψ hψ h1 f) := by
+  refine compactlySupported.ext fun y ↦ ?_
+  have h := fourierIntegral_comp_smul_of_isNonarchimedeanLocalField ψ ψ.selfDualMeasure
+    (LinearMap.mul K K) (f : LocallyConstant K E) a⁻¹ y
+  rw [← Complex.coe_smul] at h
+  simpa [funext (compactlySupportedRep_apply_coe a f),
+    Fourier.fourierIntegral_eq_vectorFourierIntegral] using h
+
+/-- **Fourier inversion on `S(K)`**: `𝓕 (𝓕 f) = f (-·)`, the translate of `f` by the unit `-1`. -/
+@[simp]
+theorem fourierCompactlySupported_fourierCompactlySupported (hψ : Continuous ψ) (h1 : ψ ≠ 1)
+    (f : compactlySupported ℂ K E) :
+    fourierCompactlySupported ψ hψ h1 (fourierCompactlySupported ψ hψ h1 f) =
+      compactlySupportedRep ℂ Kˣ K E (-1) f := by
+  refine compactlySupported.ext fun x ↦ ?_
+  rw [coe_fourierCompactlySupported_apply, coe_fourierCompactlySupported_apply,
+    fourierIntegral_fourierIntegral_selfDualMeasure (f := ⇑(f : LocallyConstant K E)) hψ h1
+      (f : LocallyConstant K E).isLocallyConstant (mem_compactlySupported.1 f.property),
+    compactlySupportedRep_apply_coe]
+  simp
 
 /-- **The Fourier transform of `S(K)` is onto, for every Haar measure.** For a nontrivial
 continuous additive character `ψ` and any additive Haar measure `μ` on `K`, every locally constant
