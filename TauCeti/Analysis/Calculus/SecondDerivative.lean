@@ -101,8 +101,10 @@ Morse-theoretic definitions that use them.
   product is block diagonal.
 * `TauCeti.fderiv_fderiv_sum_comp_eval_apply`: the second derivative of a separated sum of
   functions of one variable is diagonal.
-* `TauCeti.fderiv_fderiv_prod_comp_eval_apply_single_single`: the second partial derivative of a
-  separated product `z ↦ ∏ j, φ j (z j)` in its `i`-th variable replaces `φ i` by `φ i''`.
+* `TauCeti.fderiv_fderiv_prod_comp_eval_apply_single_single`: the second partial derivatives of
+  a separated product `z ↦ ∏ k, φ k (z k)`, in any two of its variables.
+* `TauCeti.fderiv_fderiv_prod_comp_eval_apply_single_single_self`: twice in its `i`-th variable
+  the product replaces `φ i` by `φ i''`.
 * `TauCeti.fderiv_fderiv_fderiv_apply`: the second derivative of a directional derivative of a
   `C³` map is its third derivative.
 * `TauCeti.fderiv_fderiv_apply_comm`: mixed directional derivatives of a `C²` map commute.
@@ -116,6 +118,8 @@ Morse-theoretic definitions that use them.
   symmetric in its last two directions.
 * `TauCeti.fderiv_sum_fderiv_fderiv_apply`: the derivative of a trace `∑ᵢ D²g(uᵢ, uᵢ)` of the
   second derivative is the same trace of the second derivative of the directional derivative.
+* `TauCeti.contDiffAt_const_smul_of_imp`: a constant multiple `c • u` is `Cⁿ` at `x` when
+  `u` is, or when `c = 0`.
 * `TauCeti.fderiv_fderiv_const_smul`: the second derivative of a constant multiple.
 * `TauCeti.fderiv_fderiv_comp_add_right`: the second derivative of a translate is the translate
   of the second derivative.
@@ -123,9 +127,10 @@ Morse-theoretic definitions that use them.
   scalar function `P`, times `v`.
 * `TauCeti.fderiv_fderiv_sub_clm`: subtracting a continuous linear map does not change the second
   derivative.
-* `TauCeti.fderiv_fderiv_add`, `TauCeti.fderiv_fderiv_sub`, `TauCeti.fderiv_fderiv_fderiv_add`,
-  `TauCeti.fderiv_fderiv_fderiv_sub` and `TauCeti.fderiv_fderiv_fderiv_const_smul`: the second and
-  third derivatives of sums, differences and constant multiples.
+* `TauCeti.fderiv_fderiv_add`, `TauCeti.fderiv_fderiv_sum`, `TauCeti.fderiv_fderiv_sub`,
+  `TauCeti.fderiv_fderiv_fderiv_add`, `TauCeti.fderiv_fderiv_fderiv_sub` and
+  `TauCeti.fderiv_fderiv_fderiv_const_smul`: the second and third derivatives of sums, finite sums,
+  differences and constant multiples.
 * `ContinuousLinearMap.fderiv_fderiv` and `ContinuousLinearMap.fderiv_fderiv_fderiv`: the second
   and third derivatives of a continuous linear map vanish.
 * `ContinuousLinearMap.fderiv_fderiv_comp_apply`: the second derivative of `y ↦ L (φ y)` is `L`
@@ -147,6 +152,8 @@ Morse-theoretic definitions that use them.
   is the same statement for the third derivative.
 * `TauCeti.isInvertible_fderiv_fderiv_iff_iteratedDeriv_two_ne_zero`: in one variable the second
   derivative is invertible exactly when the second iterated derivative is nonzero.
+  `TauCeti.isInvertible_fderiv_fderiv_iff_deriv_deriv_ne_zero` is the same criterion for the
+  iterated `deriv`.
 * `TauCeti.fderiv_scalar_comp_eq_zero_iff`: post-composition with a scalar function whose
   derivative is nonzero preserves vanishing of the differential.
 * `TauCeti.fderiv_fderiv_scalar_comp_apply`: the second-order chain rule through a function of
@@ -443,31 +450,42 @@ section ProdCompEval
 
 variable {ι : Type*} [Fintype ι] [DecidableEq ι] {φ : ι → 𝕜 → 𝕜} {y : ι → 𝕜}
 
-/-- **The second partial derivative of a separated product.** At a point at which every factor is
-twice continuously differentiable, differentiating `z ↦ ∏ j, φ j (z j)` twice in the `i`-th variable
-replaces the factor `φ i` by its second derivative. -/
-theorem fderiv_fderiv_prod_comp_eval_apply_single_single (hφ : ∀ j, ContDiffAt 𝕜 2 (φ j) (y j))
-    (i : ι) :
-    fderiv 𝕜 (fderiv 𝕜 (fun z : ι → 𝕜 ↦ ∏ j, φ j (z j))) y (Pi.single i 1) (Pi.single i 1) =
-      ∏ j, Function.update φ i (deriv (deriv (φ i))) j (y j) := by
-  have hP : ContDiffAt 𝕜 2 (fun z : ι → 𝕜 ↦ ∏ j, φ j (z j)) y :=
-    contDiffAt_prod fun j _ ↦ (hφ j).comp y (contDiffAt_apply 𝕜 (fun _ : ι ↦ 𝕜) j y)
-  have hdiff : ∀ j, ∀ᶠ z : ι → 𝕜 in 𝓝 y, DifferentiableAt 𝕜 (φ j) (z j) := fun j ↦
-    (continuous_apply j).continuousAt.eventually
-      (((hφ j).eventually (by simp)).mono fun t ht ↦ ht.differentiableAt (by simp))
-  -- Near `y` the partial derivative in the `i`-th variable is again a separated product.
-  have hpartial : (fun z ↦ fderiv 𝕜 (fun z : ι → 𝕜 ↦ ∏ j, φ j (z j)) z (Pi.single i 1)) =ᶠ[𝓝 y]
-      fun z ↦ ∏ j, Function.update φ i (deriv (φ i)) j (z j) := by
+/-- **The second partial derivatives of a separated product.** At a point at which every factor
+is twice continuously differentiable, differentiating `z ↦ ∏ k, φ k (z k)` in the `j`-th variable
+replaces the factor `φ j` by its derivative, and differentiating the result in the `i`-th variable
+replaces the `i`-th factor of that product by its derivative. -/
+theorem fderiv_fderiv_prod_comp_eval_apply_single_single (hφ : ∀ k, ContDiffAt 𝕜 2 (φ k) (y k))
+    (i j : ι) :
+    fderiv 𝕜 (fderiv 𝕜 (fun z : ι → 𝕜 ↦ ∏ k, φ k (z k))) y (Pi.single i 1) (Pi.single j 1) =
+      ∏ k, Function.update (Function.update φ j (deriv (φ j))) i
+        (deriv (Function.update φ j (deriv (φ j)) i)) k (y k) := by
+  have hP : ContDiffAt 𝕜 2 (fun z : ι → 𝕜 ↦ ∏ k, φ k (z k)) y :=
+    contDiffAt_prod fun k _ ↦ (hφ k).comp y (contDiffAt_apply 𝕜 (fun _ : ι ↦ 𝕜) k y)
+  have hdiff : ∀ k, ∀ᶠ z : ι → 𝕜 in 𝓝 y, DifferentiableAt 𝕜 (φ k) (z k) := fun k ↦
+    (continuous_apply k).continuousAt.eventually
+      (((hφ k).eventually (by simp)).mono fun t ht ↦ ht.differentiableAt (by simp))
+  -- Near `y` the partial derivative in the `j`-th variable is again a separated product.
+  have hpartial : (fun z ↦ fderiv 𝕜 (fun z : ι → 𝕜 ↦ ∏ k, φ k (z k)) z (Pi.single j 1)) =ᶠ[𝓝 y]
+      fun z ↦ ∏ k, Function.update φ j (deriv (φ j)) k (z k) := by
     filter_upwards [eventually_all.2 hdiff] with z hz
-    exact fderiv_prod_comp_eval_apply_single hz i
-  have hd : ∀ j, DifferentiableAt 𝕜 (Function.update φ i (deriv (φ i)) j) (y j) := by
-    intro j
-    rcases eq_or_ne j i with rfl | hj
-    · simpa using ((hφ j).derivWithin (m := 1) (by norm_num)).differentiableAt one_ne_zero
-    · simpa [Function.update_of_ne hj] using (hφ j).differentiableAt (by norm_num)
+    exact fderiv_prod_comp_eval_apply_single hz j
+  have hd : ∀ k, DifferentiableAt 𝕜 (Function.update φ j (deriv (φ j)) k) (y k) := by
+    intro k
+    rcases eq_or_ne k j with rfl | hk
+    · simpa using ((hφ k).derivWithin (m := 1) (by norm_num)).differentiableAt one_ne_zero
+    · simpa [Function.update_of_ne hk] using (hφ k).differentiableAt (by norm_num)
   rw [← fderiv_clm_apply_const_apply (hP.hasFDerivAt_fderiv le_rfl).differentiableAt,
     hpartial.fderiv_eq, fderiv_prod_comp_eval_apply_single hd i]
-  simp
+
+/-- **The pure second partial derivative of a separated product.** At a point at which every
+factor is twice continuously differentiable, differentiating `z ↦ ∏ k, φ k (z k)` twice in the
+`i`-th variable replaces the factor `φ i` by its second derivative. -/
+theorem fderiv_fderiv_prod_comp_eval_apply_single_single_self
+    (hφ : ∀ k, ContDiffAt 𝕜 2 (φ k) (y k)) (i : ι) :
+    fderiv 𝕜 (fderiv 𝕜 (fun z : ι → 𝕜 ↦ ∏ k, φ k (z k))) y (Pi.single i 1) (Pi.single i 1) =
+      ∏ k, Function.update φ i (deriv (deriv (φ i))) k (y k) := by
+  rw [fderiv_fderiv_prod_comp_eval_apply_single_single hφ i i, Function.update_self,
+    Function.update_idem]
 
 end ProdCompEval
 
@@ -607,6 +625,15 @@ theorem fderiv_sum_fderiv_fderiv_apply {ι : Type*} [Fintype ι] {n : WithTop �
     fderiv_clm_apply hD2 (differentiableAt_const _)]
   simp
 
+/-- A constant multiple `c • u` is `Cⁿ` at `x` when `u` is `Cⁿ` at `x` or `c = 0`. -/
+theorem contDiffAt_const_smul_of_imp {R : Type*} [Semiring R] [Module R F]
+    [SMulCommClass 𝕜 R F] [ContinuousConstSMul R F] {n : WithTop ℕ∞} {c : R} {u : E → F} {x : E}
+    (hu : c ≠ 0 → ContDiffAt 𝕜 n u x) : ContDiffAt 𝕜 n (c • u) x := by
+  rcases eq_or_ne c 0 with hc | hc
+  · rw [hc, zero_smul]
+    exact contDiffAt_const
+  · exact (hu hc).const_smul c
+
 /-- The second derivative of a constant multiple `c • g` is `c` times the second derivative of
 `g`. No regularity is needed. -/
 theorem fderiv_fderiv_const_smul (c : 𝕜) (g : E → F) (x : E) :
@@ -673,6 +700,18 @@ theorem fderiv_fderiv_add {u w : E → F} {x : E} (hu : ContDiffAt 𝕜 2 u x)
     exact fderiv_add (huy.differentiableAt (by simp)) (hwy.differentiableAt (by simp))
   rw [h.fderiv_eq, fderiv_add (hu.hasFDerivAt_fderiv le_rfl).differentiableAt
     (hw.hasFDerivAt_fderiv le_rfl).differentiableAt]
+
+/-- The second derivative of a finite sum of maps that are `C²` at `x` is the sum of their second
+derivatives. -/
+theorem fderiv_fderiv_sum {ι : Type*} {s : Finset ι} {u : ι → E → F} {x : E}
+    (hu : ∀ i ∈ s, ContDiffAt 𝕜 2 (u i) x) :
+    fderiv 𝕜 (fderiv 𝕜 (∑ i ∈ s, u i)) x = ∑ i ∈ s, fderiv 𝕜 (fderiv 𝕜 (u i)) x := by
+  have h : fderiv 𝕜 (∑ i ∈ s, u i) =ᶠ[𝓝 x] ∑ i ∈ s, fderiv 𝕜 (u i) := by
+    filter_upwards [(eventually_all_finset s).2 fun i hi ↦ (hu i hi).eventually (by simp)]
+      with y hy
+    rw [Finset.sum_apply]
+    exact fderiv_sum fun i hi ↦ (hy i hi).differentiableAt (by simp)
+  rw [h.fderiv_eq, fderiv_sum fun i hi ↦ ((hu i hi).hasFDerivAt_fderiv le_rfl).differentiableAt]
 
 /-- The second derivative of a difference of maps that are `C²` at `x` is the difference of their
 second derivatives. -/
@@ -932,6 +971,13 @@ theorem isInvertible_fderiv_fderiv_iff_iteratedDeriv_two_ne_zero {φ : 𝕜 → 
     simpa using fderiv_fderiv_apply_eq_smul_iteratedDeriv φ t 1 1
   rw [h, ContinuousLinearMap.isInvertible_equiv_comp,
     ContinuousLinearMap.isInvertible_toSpanSingleton_iff]
+
+/-- The second derivative of a scalar function of one variable is invertible exactly when its
+iterated `deriv` is nonzero. -/
+theorem isInvertible_fderiv_fderiv_iff_deriv_deriv_ne_zero {φ : 𝕜 → 𝕜} {t : 𝕜} :
+    (fderiv 𝕜 (fderiv 𝕜 φ) t).IsInvertible ↔ deriv (deriv φ) t ≠ 0 := by
+  rw [isInvertible_fderiv_fderiv_iff_iteratedDeriv_two_ne_zero, iteratedDeriv_succ,
+    iteratedDeriv_one]
 
 /-- The second derivative of a function of one variable, evaluated at `(1, 1)`, is its iterated
 `deriv`. No regularity is needed. -/

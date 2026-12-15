@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Category.ModuleCat.ChangeOfRings
 public import Mathlib.Algebra.Category.ModuleCat.Descent
+public import Mathlib.Algebra.Category.Ring.Basic
 public import Mathlib.Algebra.Module.FinitePresentation
 public import TauCeti.LinearAlgebra.Matrix.BaseChange
 public import Mathlib.RingTheory.IsTensorProduct
@@ -15,13 +16,15 @@ public import Mathlib.LinearAlgebra.TensorProduct.Projective
 public import Mathlib.RingTheory.TensorProduct.Finite
 public import Mathlib.RingTheory.Localization.BaseChange
 public import TauCeti.Algebra.Category.ModuleCat.RestrictScalars
+public import TauCeti.Algebra.Homology.HomologicalComplex.Basic
 import TauCeti.Algebra.DirectSum.IsCompl
 import TauCeti.LinearAlgebra.TensorProduct.Cyclic
 
 /-!
 # Change of rings
 
-The counit of restriction of scalars along a ring equivalence, and its inverse, act as the
+Restriction of scalars along an isomorphism in `RingCat` is an equivalence of module categories.
+The counit of restriction of scalars along a ring equivalence and its inverse act as the
 identity on the underlying elements.
 
 It also records three facts about Mathlib's extension of scalars `ModuleCat.extendScalars`.
@@ -50,8 +53,14 @@ extension of scalars along any ring homomorphism preserves finitely generated, f
 and projective modules (`ModuleCat.finite_extendScalars_obj`,
 `ModuleCat.finitePresentation_extendScalars_obj`, `ModuleCat.projective_extendScalars_obj`).
 When `S` is flat over `R`, this extension of scalars is exact and so preserves finite limits
-(`ModuleCat.preservesFiniteLimits_extendScalars_algebraMap`). Along any ring map, extension of
-scalars carries flat (faithfully flat) modules to flat (faithfully flat) modules
+(`ModuleCat.preservesFiniteLimits_extendScalars_algebraMap`). For modules in any universe,
+extension of scalars along a flat ring homomorphism preserves exact short complexes and homology
+(`RingHom.Flat.extendScalars_map_exact`, `RingHom.Flat.preservesHomology_extendScalars`,
+`TauCeti.preservesHomology_extendScalars_algebraMap`), and along a faithfully flat one a short
+complex, or a homological complex in a given degree, is exact as soon as its extension of scalars
+is (`RingHom.FaithfullyFlat.extendScalars_map_exact_iff`,
+`RingHom.FaithfullyFlat.extendScalars_map_exactAt_iff`). Along any ring map,
+extension of scalars carries flat (faithfully flat) modules to flat (faithfully flat) modules
 (`ModuleCat.flat_extendScalars`, `ModuleCat.faithfullyFlat_extendScalars`). An `R`-linear map
 `f : M → N` to an `S`-module exhibits `N` as the base change of `M` (`IsBaseChange S f`) exactly
 when its adjoint `S ⊗[R] M → N` is bijective; in that case the adjoint morphism of modules is an
@@ -94,6 +103,11 @@ open CategoryTheory
 open scoped ChangeOfRings
 
 section RestrictScalars
+
+/-- Restriction of scalars along an isomorphism in `RingCat` is an equivalence. -/
+instance restrictScalars_isEquivalence_of_isIso {R S : RingCat.{u}} (f : R ⟶ S) [IsIso f] :
+    (restrictScalars.{v} f.hom).IsEquivalence :=
+  restrictScalars_isEquivalence_of_ringEquiv (asIso f).ringCatIsoToRingEquiv
 
 -- Mathlib's `ModuleCat` and its scalar-restriction equivalence require rings.
 variable {R S : Type*} [Ring R] [Ring S]
@@ -160,7 +174,6 @@ noncomputable def extendScalarsLocalizationIso :
   let φ := algebraMap R (Localization T)
   let A := Localization T
   let E := (restrictScalars φ).obj (of A A)
-  have : IsScalarTower R A E := IsScalarTower.of_algebraMap_smul fun _ _ ↦ rfl
   let c : E ≃ₗ[A] A := LinearEquiv.refl A A
   let b := TensorProduct.AlgebraTensorModule.congr c (LinearEquiv.refl R M)
   let e := b.trans (LocalizedModule.equivTensorProduct T M).symm
@@ -247,7 +260,6 @@ the two tensor products are identified by the identity of `S`. -/
 noncomputable def extendScalarsAlgebraMapIso (M : ModuleCat.{w} R) :
     (extendScalars (algebraMap R S)).obj M ≅ of S (S ⊗[R] M) :=
   let E := (restrictScalars (algebraMap R S)).obj (of S S)
-  have : IsScalarTower R S E := IsScalarTower.of_algebraMap_smul fun _ _ ↦ rfl
   let c : E ≃ₗ[S] S := LinearEquiv.refl S S
   let e := TensorProduct.AlgebraTensorModule.congr c (LinearEquiv.refl R M)
   { hom := ofHom e.toLinearMap
@@ -719,4 +731,68 @@ theorem nonempty_extendScalars_cokernel_pi_iso
   let e := eU.trans (eQ.trans ULift.moduleEquiv.symm)
   exact ⟨e.toModuleIso⟩
 
+section Flat
+
+/-- Extension of scalars along a flat ring homomorphism preserves the exactness of short
+complexes of modules in any universe. This is the counterpart for extension of scalars of
+Mathlib's `ModuleCat.restrictScalars_map_exact`, whose proof it follows. -/
+theorem Flat.extendScalars_map_exact {R : Type u} {S : Type v} [CommRing R] [CommRing S]
+    {f : R →+* S} (hf : f.Flat) (X : ShortComplex (ModuleCat.{w} R)) (hX : X.Exact) :
+    (X.map (extendScalars f)).Exact := by
+  -- `algebraize` makes `S` an `R`-algebra through `f` and turns `hf`, which by definition of
+  -- `RingHom.Flat` says that this algebra is flat, into the instance `Module.Flat R S`.
+  algebraize [f]
+  rw [ShortComplex.ShortExact.moduleCat_exact_iff_function_exact] at hX ⊢
+  -- By definition of `ModuleCat.extendScalars`, the underlying maps of
+  -- `(X.map (extendScalars f)).f` and `(X.map (extendScalars f)).g` are `X.f.hom.lTensor S` and
+  -- `X.g.hom.lTensor S`.
+  exact Module.Flat.lTensor_exact S hX
+
+/-- Extension of scalars along a faithfully flat ring homomorphism reflects the exactness of
+short complexes of modules in any universe: the extension of scalars of a short complex is exact
+if and only if the short complex is. -/
+theorem FaithfullyFlat.extendScalars_map_exact_iff {R : Type u} {S : Type v} [CommRing R]
+    [CommRing S] {f : R →+* S} (hf : f.FaithfullyFlat) (X : ShortComplex (ModuleCat.{w} R)) :
+    (X.map (extendScalars f)).Exact ↔ X.Exact := by
+  -- `algebraize` makes `S` an `R`-algebra through `f` and turns `hf`, which by definition of
+  -- `RingHom.FaithfullyFlat` says that this algebra is faithfully flat, into the instance
+  -- `Module.FaithfullyFlat R S`.
+  algebraize [f]
+  rw [ShortComplex.ShortExact.moduleCat_exact_iff_function_exact,
+    ShortComplex.ShortExact.moduleCat_exact_iff_function_exact]
+  -- By definition of `ModuleCat.extendScalars`, the underlying maps of
+  -- `(X.map (extendScalars f)).f` and `(X.map (extendScalars f)).g` are `X.f.hom.lTensor S` and
+  -- `X.g.hom.lTensor S`.
+  exact Module.FaithfullyFlat.lTensor_exact_iff_exact R S X.f.hom X.g.hom
+
+/-- Extension of scalars along a faithfully flat ring homomorphism reflects the exactness of
+homological complexes of modules in any universe, in each degree: the degreewise extension of
+scalars of a homological complex is exact in degree `i` if and only if the complex is. -/
+theorem FaithfullyFlat.extendScalars_map_exactAt_iff {R : Type u} {S : Type v} [CommRing R]
+    [CommRing S] {f : R →+* S} (hf : f.FaithfullyFlat) {ι : Type*} {c : ComplexShape ι}
+    (K : HomologicalComplex (ModuleCat.{w} R) c) (i : ι) :
+    (((extendScalars f).mapHomologicalComplex c).obj K).ExactAt i ↔ K.ExactAt i :=
+  ((extendScalars f).mapHomologicalComplex_obj_exactAt_iff K i).trans <|
+    (hf.extendScalars_map_exact_iff (K.sc i)).trans (HomologicalComplex.exactAt_iff K i).symm
+
+/-- Extension of scalars along a flat ring homomorphism preserves homology, for modules in any
+universe. -/
+theorem Flat.preservesHomology_extendScalars {R : Type u} {S : Type v} [CommRing R]
+    [CommRing S] {f : R →+* S} (hf : f.Flat) : (extendScalars.{u, v, w} f).PreservesHomology :=
+  Functor.preservesHomology_of_map_exact _ hf.extendScalars_map_exact
+
+end Flat
+
 end RingHom
+
+namespace TauCeti
+
+open CategoryTheory
+
+/-- Extension of scalars along a flat algebra preserves homology, for modules in any universe. -/
+instance preservesHomology_extendScalars_algebraMap {R : Type u} {S : Type v} [CommRing R]
+    [CommRing S] [Algebra R S] [Module.Flat R S] :
+    (ModuleCat.extendScalars.{u, v, w} (algebraMap R S)).PreservesHomology :=
+  (RingHom.flat_algebraMap_iff.2 inferInstance).preservesHomology_extendScalars
+
+end TauCeti

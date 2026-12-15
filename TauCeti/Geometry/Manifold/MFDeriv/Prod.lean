@@ -92,6 +92,9 @@ fields on a product manifold.
 * `MDifferentiableAt.mfderiv_uncurry_apply_mfderiv_uncurry_apply`: the differential of a family
   inverse at each parameter to another undoes the differential of that family, keeping the
   parameter direction.
+* `MDifferentiableAt.mfderiv_snd_sub_fst_eq_mfderiv_of_mem_graph`: a curve on the graphs of a
+  family of maps through the identity has velocity whose components differ by the infinitesimal
+  motion of the family.
 
 * `MDifferentiableAt.mfderiv_fst_apply` and `MDifferentiableAt.mfderiv_snd_apply`: the
   differential of a coordinate of a map into a product.
@@ -709,23 +712,54 @@ theorem MDifferentiableAt.mfderiv_apply_inl_eq_of_eventuallyEq {τ : M × M' →
 /-- The differentials of two families inverse to each other at each parameter: if
 `ψ x (φ x y) = y` for all `x` and `y`, then the differential of `(x, w) ↦ ψ x w` at
 `(x, φ x y)` undoes that of `(x, y) ↦ φ x y` at `(x, y)`, keeping the parameter direction `μ`. -/
-theorem MDifferentiableAt.mfderiv_uncurry_apply_mfderiv_uncurry_apply {φ ψ : M → M' → M'}
-    {w : M'} (hψ : MDifferentiableAt (I.prod I') I' (Function.uncurry ψ) (x, w))
-    (hφ : MDifferentiableAt (I.prod I') I' (Function.uncurry φ) (x, y))
+theorem MDifferentiableAt.mfderiv_uncurry_apply_mfderiv_uncurry_apply {φ : M → M' → N}
+    {ψ : M → N → M'} {w : N} (hψ : MDifferentiableAt (I.prod J) I' (Function.uncurry ψ) (x, w))
+    (hφ : MDifferentiableAt (I.prod I') J (Function.uncurry φ) (x, y))
     (hψφ : ∀ x y, ψ x (φ x y) = y) (hw : φ x y = w) (μ : TangentSpace I x)
     (v : TangentSpace I' y) :
-    mfderiv (I.prod I') I' (Function.uncurry ψ) (x, w)
-      (μ, mfderiv (I.prod I') I' (Function.uncurry φ) (x, y) (μ, v)) = v := by
+    mfderiv (I.prod J) I' (Function.uncurry ψ) (x, w)
+      (μ, mfderiv (I.prod I') J (Function.uncurry φ) (x, y) (μ, v)) = v := by
   subst hw
   -- `uncurry ψ ∘ (x, y) ↦ (x, φ x y)` is the second projection; compare their derivatives.
-  have hG : HasMFDerivAt (I.prod I') (I.prod I') (fun p : M × M' ↦ (p.1, φ p.1 p.2)) (x, y)
+  have hG : HasMFDerivAt (I.prod I') (I.prod J) (fun p : M × M' ↦ (p.1, φ p.1 p.2)) (x, y)
       ((ContinuousLinearMap.fst 𝕜 (TangentSpace I x) (TangentSpace I' y)).prod
-        (mfderiv (I.prod I') I' (Function.uncurry φ) (x, y))) :=
+        (mfderiv (I.prod I') J (Function.uncurry φ) (x, y))) :=
     (hasMFDerivAt_fst _).prodMk hφ.hasMFDerivAt
   have hc := hψ.hasMFDerivAt.comp (x, y) hG
   rw [show Function.uncurry ψ ∘ (fun p : M × M' ↦ (p.1, φ p.1 p.2)) = Prod.snd from
     funext fun p ↦ hψφ p.1 p.2] at hc
   exact congrArg (· (μ, v)) (hc.mfderiv.symm.trans (hasMFDerivAt_snd _).mfderiv)
+
+/-- A curve `G x = (a_x, k_x a_x)` on the graphs of a family of maps `k_x` with `k_{x₀} = id`,
+differentiable at `x₀`, has velocity at `x₀` whose two components differ by the infinitesimal
+motion `dk(ξ) a_{x₀}` of the family: `w₂ - w₁ = d(x ↦ k_x a_{x₀})(ξ)` for `w = dG(ξ)`. -/
+theorem MDifferentiableAt.mfderiv_snd_sub_fst_eq_mfderiv_of_mem_graph {G : M → M' × M'}
+    (hG : MDifferentiableAt I (I'.prod I') G x) {a : M'} (ha : (G x).1 = a) {k : M → M' → M'}
+    (hk : MDifferentiableAt (I.prod I') I' (Function.uncurry k) (x, a)) (hk₀ : ∀ y, k x y = y)
+    (hGk : ∀ x', (G x').2 = k x' (G x').1) {ξ : TangentSpace I x}
+    {w : TangentSpace (I'.prod I') (G x)} (hw : mfderiv I (I'.prod I') G x ξ = w) :
+    w.2 - w.1 = mfderiv I I' (fun x' ↦ k x' a) x ξ := by
+  subst ha hw
+  set D := mfderiv I (I'.prod I') G x
+  have hD : HasMFDerivAt I (I'.prod I') G x D := hG.hasMFDerivAt
+  -- The second component of `G` is `uncurry k ∘ F`, for `F x = (x, a_x)`.
+  have hF := (hasMFDerivAt_id x).prodMk ((hasMFDerivAt_fst (G x)).comp x hD)
+  have hKF := hk.hasMFDerivAt.comp x hF
+  have hsnd := (hasMFDerivAt_snd (G x)).comp x hD
+  have hfun : Prod.snd ∘ G = Function.uncurry k ∘ fun x' ↦ (id x', (Prod.fst ∘ G) x') :=
+    funext hGk
+  rw [hfun] at hsnd
+  have h := DFunLike.congr_fun (hsnd.mfderiv.symm.trans hKF.mfderiv) ξ
+  -- Split the derivative of `uncurry k` at `(x₀, a_{x₀})` into its two partial derivatives; the
+  -- second is the identity, since `k_{x₀} = id`.
+  have hsplit : mfderiv (I.prod I') I' (Function.uncurry k) (x, (G x).1)
+      ((ξ, (D ξ).1) : E × E') =
+      mfderiv I I' (fun z ↦ k z (G x).1) x ξ + mfderiv I' I' (fun y ↦ k x y) (G x).1 (D ξ).1 :=
+    mfderiv_prod_eq_add_apply hk
+  have hpart : mfderiv I' I' (fun y ↦ k x y) (G x).1 (D ξ).1 = (D ξ).1 := by
+    rw [show (fun y ↦ k x y) = id from funext hk₀, mfderiv_id]
+    rfl
+  exact sub_eq_of_eq_add (h.trans (hsplit.trans (congrArg (_ + ·) hpart)))
 
 end Curry
 

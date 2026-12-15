@@ -501,6 +501,13 @@ theorem relabelPerm_inv (t t' : YoungTableau μ) : (relabelPerm t t')⁻¹ = rel
   simp only [Equiv.Perm.mul_apply, relabelPerm_apply, Equiv.symm_apply_apply,
     Equiv.apply_symm_apply, Equiv.Perm.one_apply]
 
+-- Not a `simp` lemma: `relabelPerm_apply` rewrites its left-hand side first.
+/-- The relabeling carrying `t` to `t'` sends each label to a label in the same row of `t'` as
+the original label occupies in `t`. -/
+theorem rowIndex_relabelPerm (t t' : YoungTableau μ) (k : Fin μ.card) :
+    rowIndex t' (relabelPerm t t' k) = rowIndex t k := by
+  rw [relabelPerm_apply, rowIndex_apply, rowIndex_def]
+
 /-- Any two tableaux of the same shape differ by a relabeling. -/
 theorem exists_relabel_eq (t t' : YoungTableau μ) : ∃ σ, relabel σ t = t' :=
   ⟨relabelPerm t t', relabel_relabelPerm t t'⟩
@@ -692,6 +699,13 @@ def transpose (t : YoungTableau μ) : YoungTableau μ.transpose :=
 theorem transpose_apply (t : YoungTableau μ) (c : ↥μ.transpose.cells) :
     transpose t c = Fin.cast (YoungDiagram.card_transpose μ).symm (t (μ.transposeCellsEquiv c)) :=
   (rfl)
+
+/-- Two entries of the transpose compare as the entries in the reflected cells. -/
+theorem transpose_apply_lt_transpose_apply_iff (t : YoungTableau μ) {c d : ↥μ.transpose.cells} :
+    transpose t c < transpose t d ↔
+      t ⟨c.val.swap, YoungDiagram.mem_transpose.mp c.property⟩ <
+        t ⟨d.val.swap, YoungDiagram.mem_transpose.mp d.property⟩ := by
+  simp only [transpose_apply, YoungDiagram.transposeCellsEquiv_apply, Fin.cast_lt_cast]
 
 @[simp]
 theorem transpose_symm_apply (t : YoungTableau μ) (k : Fin μ.transpose.card) :

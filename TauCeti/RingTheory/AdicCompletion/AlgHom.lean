@@ -35,6 +35,8 @@ at a prime.
   injective, resp. bijective, when all the maps `S ⧸ I ^ n → S' ⧸ I' ^ n` are. For instance a
   ring whose quotients by the powers of `I` agree with those of an `I'`-adically complete ring
   `S'` has completion `S'`.
+* `AdicCompletion.mapEquivOfBijective`: the resulting isomorphism of completions when all the
+  maps `S ⧸ I ^ n → S' ⧸ I' ^ n` are bijective.
 * `AdicCompletion.evalOneₐ_eq_mk_of_evalₐ_one`: passes a representative from `evalₐ I 1` to
   `evalOneₐ I`.
 * `AdicCompletion.mapEquivOfSpanSingleton`: canonical algebra isomorphism
@@ -211,6 +213,22 @@ theorem mapₐ_bijective (f : S →ₐ[R] S') (hf : I ≤ I'.comap f)
   refine ⟨liftRingHom I g hg y, ext_evalₐ fun n ↦ ?_⟩
   rw [evalₐ_mapₐ, evalₐ_liftRingHom]
   exact (e n).apply_symm_apply _
+
+/-- The isomorphism of completions induced by an algebra homomorphism `f` such that every map
+`S ⧸ I ^ n → S' ⧸ I' ^ n` induced by `f` is bijective. -/
+noncomputable def mapEquivOfBijective (f : S →ₐ[R] S') (hf : I ≤ I'.comap f)
+    (h : ∀ n, Function.Bijective (Ideal.quotientMap (I' ^ n) f.toRingHom
+      ((Ideal.pow_right_mono hf n).trans (Ideal.le_comap_pow _ n)))) :
+    AdicCompletion I S ≃ₐ[R] AdicCompletion I' S' :=
+  AlgEquiv.ofBijective (mapₐ f hf) (mapₐ_bijective f hf h)
+
+@[simp]
+theorem mapEquivOfBijective_apply (f : S →ₐ[R] S') (hf : I ≤ I'.comap f)
+    (h : ∀ n, Function.Bijective (Ideal.quotientMap (I' ^ n) f.toRingHom
+      ((Ideal.pow_right_mono hf n).trans (Ideal.le_comap_pow _ n))))
+    (x : AdicCompletion I S) :
+    mapEquivOfBijective f hf h x = mapₐ f hf x :=
+  (rfl)
 
 /-- The identity of `S` induces the identity of `AdicCompletion I S`. -/
 @[simp]

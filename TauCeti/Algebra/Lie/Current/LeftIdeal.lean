@@ -296,14 +296,18 @@ private def inducedLeftIdeal (n : ℕ) : Submodule UE UE :=
 induced left ideal, which contains the kernel `U(ĝ) (ι K - a)` of the quotient map. -/
 private theorem mem_inducedLeftIdeal_of_mk_mem {n : ℕ} {w : UE}
     (hw : mkR w ∈ orderLeftIdeal Φ hΦ hΦs a n) : w ∈ inducedLeftIdeal Φ hΦ hΦs a n := by
-  have hI : orderLeftIdeal Φ hΦ hΦs a n ≤ Ideal.map mkR (inducedLeftIdeal Φ hΦ hΦs a n) := by
+  have hI : orderLeftIdeal Φ hΦ hΦs a n ≤
+      Ideal.map (mkR : UE →+* CentralQuotient R (centralElement c) a)
+        (inducedLeftIdeal Φ hΦ hΦs a n) := by
     refine orderLeftIdeal_le_iff.2 fun u hu ↦ ?_
     have hmem : UniversalEnvelopingAlgebra.ι R (ofProd c (u, 0)) -
         algebraMap R _ (centralCoordinateForm Φ hΦ hΦs a (ofProd c (u, 0))) ∈
           inducedLeftIdeal Φ hΦ hΦs a n :=
       Submodule.subset_span ⟨⟨_, (ofProd_mem_orderExtensionLieSubalgebra Φ hΦ hΦs).2 hu⟩, rfl⟩
-    simpa only [mk_ι_sub_centralCoordinateForm_ofProd] using Ideal.mem_map_of_mem mkR hmem
-  obtain ⟨w', hw', hmk⟩ := (Ideal.mem_map_iff_of_surjective mkR
+    simpa only [RingHom.coe_coe, mk_ι_sub_centralCoordinateForm_ofProd] using
+      Ideal.mem_map_of_mem (mkR : UE →+* CentralQuotient R (centralElement c) a) hmem
+  obtain ⟨w', hw', hmk⟩ := (Ideal.mem_map_iff_of_surjective
+    (mkR : UE →+* CentralQuotient R (centralElement c) a)
     (CentralQuotient.mk_surjective _ a)).1 (hI hw)
   obtain ⟨y, hy⟩ := (CentralQuotient.mk_eq_mk_iff a (centralElement_mem_center c)
     (u := w) (v := w')).1 hmk.symm
@@ -319,12 +323,14 @@ private theorem mem_inducedLeftIdeal_of_mk_mem {n : ℕ} {w : UE}
 `ι(u, z) - a z` maps to the current generator of `u`. -/
 private theorem mk_mem_orderLeftIdeal_of_mem_inducedLeftIdeal {n : ℕ} {w : UE}
     (hw : w ∈ inducedLeftIdeal Φ hΦ hΦs a n) : mkR w ∈ orderLeftIdeal Φ hΦ hΦs a n := by
-  have hle : inducedLeftIdeal Φ hΦ hΦs a n ≤ Ideal.comap mkR (orderLeftIdeal Φ hΦ hΦs a n) := by
+  have hle : inducedLeftIdeal Φ hΦ hΦs a n ≤
+      Ideal.comap (mkR : UE →+* CentralQuotient R (centralElement c) a)
+        (orderLeftIdeal Φ hΦ hΦs a n) := by
     refine Submodule.span_le.2 ?_
     rintro _ ⟨⟨x, hx⟩, rfl⟩
     obtain ⟨⟨u, z⟩, rfl⟩ := (ofProd c).surjective x
     rw [ofProd_mem_orderExtensionLieSubalgebra] at hx
-    rw [SetLike.mem_coe, Ideal.mem_comap, mk_ι_sub_centralCoordinateForm_ofProd]
+    rw [SetLike.mem_coe, Ideal.mem_comap, RingHom.coe_coe, mk_ι_sub_centralCoordinateForm_ofProd]
     exact envelopingι_mem_orderLeftIdeal hx
   exact hle hw
 
@@ -443,7 +449,7 @@ private theorem span_iInf_orderExtensionLieSubalgebra_le_comap :
     Submodule.span UE (Set.range fun x : ↥(⨅ n, orderExtensionLieSubalgebra Φ hΦ hΦs n) ↦
       UniversalEnvelopingAlgebra.ι K (x : EK) - algebraMap K UE (centralCoordinateForm Φ hΦ hΦs a
         x)) ≤
-        Ideal.comap mkK ⊥ := by
+        Ideal.comap (mkK : UE →+* CentralQuotient K (centralElement cK) a) ⊥ := by
   refine Submodule.span_le.2 ?_
   rintro _ ⟨⟨x, hx⟩, rfl⟩
   obtain ⟨⟨u, z⟩, rfl⟩ := (ofProd cK).surjective x
@@ -454,7 +460,7 @@ private theorem span_iInf_orderExtensionLieSubalgebra_le_comap :
       simpa using iInf_le (orderExtensionLieSubalgebra Φ hΦ hΦs) N.toNat hx
     exact orderSubmodule_antitone K L (Int.self_le_toNat N) h
   subst hu
-  rw [SetLike.mem_coe, Ideal.mem_comap, Ideal.mem_bot, map_sub, AlgHom.commutes,
+  rw [SetLike.mem_coe, Ideal.mem_comap, RingHom.coe_coe, Ideal.mem_bot, map_sub, AlgHom.commutes,
     ← CentralQuotient.ι_apply, ι_ofProd, map_zero, zero_add, centralCoordinateForm_ofProd, sub_self]
 
 /-- **PBW separation of the left ideals `I_N`.** Over a field, the left ideals `I_N` of

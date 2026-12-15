@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicTopology.Singular.LocalHomology.AddCircle
+public import TauCeti.AlgebraicTopology.Singular.LocalHomology.Orientation.Prod.Smooth
 public import TauCeti.Geometry.Manifold.DeRham.Integration.Bijective
 public import TauCeti.Geometry.Manifold.DeRham.PoincarePairing.Basic
 public import TauCeti.Geometry.Manifold.Degree.Collapse
@@ -54,17 +55,25 @@ The surface is two-dimensional because the torus comparison is the computation a
 base case; given the comparison for one closed oriented manifold of dimension `n`, the same three
 steps prove it for all of them.
 
-**The sign is universal.** For the integral fundamental class `[C]_o` selected by the orientation
-`o` itself, the class of the homological orientation of `o`, the sign is the same for every
-surface: there is one `ε = ±1` with `⟨[η], [C]_o⟩ = ε ∫_C η` for every compact connected
-boundaryless surface `C` charted in a plane, every orientation `o` of `C` and every closed two-form
-`η` on `C`, and with the same `ε`, `⟨[β], u_*[C]_o⟩ = ε ∫_C u^* β` for every smooth map `u : C → X`
-and every closed two-form `β` on `X`
-(`TauCeti.exists_forall_closedFormHomologyPeriod_intFundamentalClass_eq_mul_integralTopForm`).
+**The sign for the fundamental class of an orientation.** For the integral fundamental class
+`[C]_o` selected by the orientation `o` itself, the class of the homological orientation of `o`,
+the sign is `-1` for every surface: `⟨[η], [C]_o⟩ = -∫_C η` for every compact connected
+boundaryless oriented surface `C` and every closed two-form `η` on `C`
+(`TauCeti.closedFormHomologyPeriod_intFundamentalClass_eq_neg_integralTopForm`), and
+`⟨[β], u_*[C]_o⟩ = -∫_C u^* β` for every smooth map `u : C → X` and every closed two-form `β` on
+`X`
+(`TauCeti.closedFormHomologyPeriod_singularHomologyMap_intFundamentalClass_eq_neg_integralTopForm`).
 Indeed the collapse map `f : C → S²` has degree `d = ±1` for `o` and the orientation of the sphere,
 and the degree computes both the image of the fundamental class, `f_*[C]_o = d [S²]`
 (`Manifold.Orientation.singularHomologyMap_intFundamentalClass_eq_degreeAtRegularValue_smul`), and
-the integral of the pulled-back area form, so the sign for `C` is the sign for `S²`.
+the integral of the pulled-back area form, so the sign for `C` is the sign for `S²`. Applied to the
+torus `ℝ / ℤ × ℝ / ℤ`, oriented by the product of the positive orientations of the circles, this
+computes the sign for `S²`: that orientation has fundamental class minus the class of the parameter
+torus (`AddCircle.intFundamentalClass_toHomologicalOrientation_orientation_prod_orientation`), on
+which periods are integrals. The minus sign is that of the local orientations of `ℝ`, inherited
+from the generator `[-1] - [1]` of the reduced homology of its zero-sphere, by which the positive
+orientation of a circle already has fundamental class minus its circuit class
+(`AddCircle.intFundamentalClass_toHomologicalOrientation_orientation`).
 
 ## Main results
 
@@ -79,9 +88,10 @@ the integral of the pulled-back area form, so the sign for `C` is the sign for `
 * `TauCeti.exists_closedFormHomologyPeriod_singularHomologyMap_eq_mul_integralTopForm`,
   `TauCeti.closedFormHomologyPeriod_singularHomologyMap_eq_zero_iff`: the same for the image of the
   fundamental class under a smooth map `u : C → X` and the pullbacks `u^* β`.
-* `TauCeti.exists_forall_closedFormHomologyPeriod_intFundamentalClass_eq_mul_integralTopForm`: on
-  the fundamental classes of the homological orientations of smooth orientations and on their
-  images under smooth maps, the sign is the same for all closed oriented surfaces.
+* `TauCeti.closedFormHomologyPeriod_intFundamentalClass_eq_neg_integralTopForm`,
+  `TauCeti.closedFormHomologyPeriod_singularHomologyMap_intFundamentalClass_eq_neg_integralTopForm`:
+  on the fundamental class of the homological orientation of a smooth orientation, and on its images
+  under smooth maps, periods are minus integrals.
 
 ## References
 
@@ -278,7 +288,7 @@ theorem closedFormHomologyPeriod_eq_zero_iff_integralTopForm_eq_zero (hW : finra
   rw [h η, mul_eq_zero, or_iff_right]
   rcases hs with rfl | rfl <;> norm_num
 
-/-! ### The sign is universal -/
+/-! ### The sign for the fundamental class of an orientation -/
 
 /-- The integral fundamental class of the outward-normal orientation of the unit sphere `S²`. -/
 private abbrev sphereIntFundamentalClass :
@@ -287,31 +297,28 @@ private abbrev sphereIntFundamentalClass :
     finrank_euclideanSpace_fin).intFundamentalClass finrank_euclideanSpace_fin
 
 /-- **Comparison of an oriented surface with the sphere.** For a compact connected boundaryless
-surface `C` charted in a plane `E`, with an orientation `o`, and every closed two-form `η` on `C`,
+surface `C` modelled on a plane `W`, with an orientation `o`, and every closed two-form `η` on `C`,
 the period of `η` on the integral fundamental class `[C]_o` of `o` and its integral are in the same
 ratio as the period of the area form `ω` of `S²` on `[S²]` and its integral:
 `⟨[η], [C]_o⟩ ∫_{S²} ω = ⟨[ω], [S²]⟩ ∫_C η`. A map `f : C → S²` of degree `d = ±1` carries
 `[C]_o` to `d [S²]` and pulls `ω` back to a form of integral `d ∫_{S²} ω`. -/
 private theorem closedFormHomologyPeriod_intFundamentalClass_mul_integralTopForm_sphere
-    {E C : Type} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
-    [TopologicalSpace C] [ChartedSpace E C] [IsManifold 𝓘(ℝ, E) ∞ C] [T2Space C] [CompactSpace C]
-    [ConnectedSpace C] (hE : finrank ℝ E = 1 + 1) (o : Manifold.Orientation 𝓘(ℝ, E) C (Fin 2))
-    (η : closedForms 𝓘(ℝ, E) C 2) :
-    closedFormHomologyPeriod η ((o.toHomologicalOrientation hE).intFundamentalClass hE) *
+    [ChartedSpace W C] (hW : finrank ℝ W = 1 + 1) (o : Manifold.Orientation I C (Fin 2))
+    (η : closedForms I C 2) :
+    closedFormHomologyPeriod η ((o.toHomologicalOrientation hW).intFundamentalClass hW) *
         integralTopForm sphereOrientation₂ sphereAreaForm.val.val =
       closedFormHomologyPeriod sphereAreaForm sphereIntFundamentalClass *
         integralTopForm o η.val := by
   have := connectedSpace_sphere (E := ℝ³) 2
   have h2 : finrank ℝ (EuclideanSpace ℝ (Fin 2)) = 1 + 1 := finrank_euclideanSpace_fin
   obtain ⟨f, y, hf, hy, hd, hη₀⟩ :=
-    exists_contMDiff_sphere_integralTopForm_mpullback_sphereAreaForm (I := 𝓘(ℝ, E))
-      (by simpa using hE) o
+    exists_contMDiff_sphere_integralTopForm_mpullback_sphereAreaForm (by simpa using hW) o
   set d := degreeAtRegularValue o sphereOrientation₂ f y
-  set c := (o.toHomologicalOrientation hE).intFundamentalClass hE
+  set c := (o.toHomologicalOrientation hW).intFundamentalClass hW
   -- The degree formula `f_*[C]_o = d [S²]`, stated in degree `1 + 1`, which is `2` by definition.
   have hmapℤ : ContinuousMap.singularHomologyMap ℤ 2 ⟨f, hf.continuous⟩ c =
       d • sphereIntFundamentalClass :=
-    Manifold.Orientation.singularHomologyMap_intFundamentalClass_eq_degreeAtRegularValue_smul hE h2
+    Manifold.Orientation.singularHomologyMap_intFundamentalClass_eq_degreeAtRegularValue_smul hW h2
       o sphereOrientation₂ (f := ⟨f, hf.continuous⟩) hy
   set η₀ := closedForms.mpullback f hf 2 sphereAreaForm
   have hper : closedFormHomologyPeriod η₀ c =
@@ -326,75 +333,60 @@ private theorem closedFormHomologyPeriod_intFundamentalClass_mul_integralTopForm
       closedFormHomologyPeriod η c *
         integralTopForm sphereOrientation₂ sphereAreaForm.val.val) * hdd
 
-/-- If the period of the area form `ω` of `S²` on `[S²]` is `ε ∫_{S²} ω`, then for every compact
-connected boundaryless surface `C` charted in a plane, every orientation `o` of `C` and every closed
-two-form `η` on `C`, the period of `η` on `[C]_o` is `ε ∫_C η`. -/
-private theorem closedFormHomologyPeriod_intFundamentalClass_eq_mul_integralTopForm {ε : ℤ}
-    (hS : closedFormHomologyPeriod sphereAreaForm sphereIntFundamentalClass =
-      ε * integralTopForm sphereOrientation₂ sphereAreaForm.val.val)
-    {E C : Type} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
-    [TopologicalSpace C] [ChartedSpace E C] [IsManifold 𝓘(ℝ, E) ∞ C] [T2Space C] [CompactSpace C]
-    [ConnectedSpace C] (hE : finrank ℝ E = 1 + 1) (o : Manifold.Orientation 𝓘(ℝ, E) C (Fin 2))
-    (η : closedForms 𝓘(ℝ, E) C 2) :
-    closedFormHomologyPeriod η ((o.toHomologicalOrientation hE).intFundamentalClass hE) =
-      ε * integralTopForm o η.val := by
+/-- **The sign on the sphere.** The period of the area form `ω` of `S²` on the fundamental class
+`[S²]` of the outward-normal orientation is `-∫_{S²} ω`. The sphere is compared with the torus
+`ℝ / ℤ × ℝ / ℤ`, oriented by the product of the positive orientations of the two circles. The
+fundamental class of that orientation is minus the class `[ℝ / ℤ] × [ℝ / ℤ]` of the parameter
+torus (`AddCircle.intFundamentalClass_toHomologicalOrientation_orientation_prod_orientation`), on
+which periods are integrals (`TauCeti.closedFormHomologyPeriod_addCircleProdFundamentalClass`). -/
+private theorem closedFormHomologyPeriod_sphereAreaForm_sphereIntFundamentalClass :
+    closedFormHomologyPeriod sphereAreaForm sphereIntFundamentalClass =
+      -integralTopForm sphereOrientation₂ sphereAreaForm.val.val := by
+  have : Fact ((0 : ℝ) < 1) := ⟨one_pos⟩
+  -- The homological orientation of the torus is read in the products of the circle charts.
+  let := chartedSpaceProd ℝ ℝ (AddCircle (1 : ℝ)) (AddCircle (1 : ℝ))
+  have hW : finrank ℝ (ℝ × ℝ) = 1 + 1 := by simp
+  set o := (AddCircle.orientation (1 : ℝ)).prod (AddCircle.orientation (1 : ℝ))
+  -- `[T²]_o = -([ℝ / ℤ] × [ℝ / ℤ])`.
+  have hT : (o.toHomologicalOrientation hW).intFundamentalClass hW =
+      -addCircleProdFundamentalClass 1 1 :=
+    AddCircle.intFundamentalClass_toHomologicalOrientation_orientation_prod_orientation 1 1 hW
+  -- A closed two-form on the torus of nonzero integral `d ∫_{S²} ω`, pulled back from `S²`.
+  obtain ⟨f, y, hf, -, hd, hint⟩ :=
+    exists_contMDiff_sphere_integralTopForm_mpullback_sphereAreaForm (I := 𝓘(ℝ).prod 𝓘(ℝ))
+      (C := AddCircle (1 : ℝ) × AddCircle (1 : ℝ)) (by simp) o
+  have key := closedFormHomologyPeriod_intFundamentalClass_mul_integralTopForm_sphere hW o
+    (closedForms.mpullback f hf 2 sphereAreaForm)
+  rw [hT, map_neg, closedFormHomologyPeriod_addCircleProdFundamentalClass, hint] at key
+  set d := degreeAtRegularValue o sphereOrientation₂ f y
+  have hdA : (d : ℝ) * integralTopForm sphereOrientation₂ sphereAreaForm.val.val ≠ 0 := by
+    rw [integralTopForm_sphereAreaForm]
+    rcases hd with h | h <;> simp [h, Real.pi_ne_zero]
+  exact mul_right_cancel₀ hdA (by linear_combination -key)
+
+/-- **Periods on the fundamental class of an oriented surface are minus integrals.** For every
+compact connected boundaryless surface `C` with an orientation `o`, and every closed two-form `η`
+on `C`, the period of `η` on the integral fundamental class `[C]_o` of the homological orientation
+of `o` is minus the integral of `η` over `C`:
+
+`⟨[η], [C]_o⟩ = -∫_C η`.
+
+The sign is that of the local orientations of `ℝ`
+(`TauCeti.coe_localOrientationOfOrientedChart_refl_eq_neg_pathPairHom`), by which the positive
+orientation of a circle has fundamental class minus its circuit class
+(`AddCircle.intFundamentalClass_toHomologicalOrientation_orientation`). For an arbitrary integral
+fundamental class of `C` the sign depends on the class
+(`TauCeti.exists_closedFormHomologyPeriod_eq_mul_integralTopForm`). -/
+theorem closedFormHomologyPeriod_intFundamentalClass_eq_neg_integralTopForm [ChartedSpace W C]
+    (hW : finrank ℝ W = 1 + 1) (o : Manifold.Orientation I C (Fin 2)) (η : closedForms I C 2) :
+    closedFormHomologyPeriod η ((o.toHomologicalOrientation hW).intFundamentalClass hW) =
+      -integralTopForm o η.val := by
   have hA : integralTopForm sphereOrientation₂ sphereAreaForm.val.val ≠ 0 := by
     rw [integralTopForm_sphereAreaForm]
     positivity
-  have key := closedFormHomologyPeriod_intFundamentalClass_mul_integralTopForm_sphere hE o η
-  rw [hS] at key
+  have key := closedFormHomologyPeriod_intFundamentalClass_mul_integralTopForm_sphere hW o η
+  rw [closedFormHomologyPeriod_sphereAreaForm_sphereIntFundamentalClass] at key
   exact mul_right_cancel₀ hA (key.trans (by ring))
-
-/-- **The sign relating periods on fundamental classes of surfaces to integrals is universal.**
-There is one sign `ε = ±1` such that for every compact connected boundaryless surface `C` charted in
-a plane `E`, every orientation `o` of `C` and every closed two-form `η` on `C`, the period of `η` on
-the integral fundamental class `[C]_o` of the homological orientation of `o` is `ε` times the
-integral of `η` over `C`:
-
-`⟨[η], [C]_o⟩ = ε ∫_C η`.
-
-With the same sign `ε`, for every smooth map `u : C → X` to a manifold `X` and every closed two-form
-`β` on `X`, the period of `β` on the image `u_*[C]_o` is `ε ∫_C u^* β`.
-
-For a single surface and an arbitrary fundamental class this is
-`TauCeti.exists_closedFormHomologyPeriod_eq_mul_integralTopForm`, whose sign depends on the class;
-here the class is the one selected by `o`, and the sign is the same for all surfaces, being that of
-`S²`. -/
-theorem exists_forall_closedFormHomologyPeriod_intFundamentalClass_eq_mul_integralTopForm :
-    ∃ ε : ℤ, (ε = 1 ∨ ε = -1) ∧
-      (∀ {E C : Type} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
-        [TopologicalSpace C] [ChartedSpace E C] [IsManifold 𝓘(ℝ, E) ∞ C] [T2Space C]
-        [CompactSpace C] [ConnectedSpace C] (hE : finrank ℝ E = 1 + 1)
-        (o : Manifold.Orientation 𝓘(ℝ, E) C (Fin 2)) (η : closedForms 𝓘(ℝ, E) C 2),
-        closedFormHomologyPeriod η ((o.toHomologicalOrientation hE).intFundamentalClass hE) =
-          ε * integralTopForm o η.val) ∧
-      ∀ {E C W' H' X : Type} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
-        [TopologicalSpace C] [ChartedSpace E C] [IsManifold 𝓘(ℝ, E) ∞ C] [T2Space C]
-        [CompactSpace C] [ConnectedSpace C] [NormedAddCommGroup W'] [NormedSpace ℝ W']
-        [FiniteDimensional ℝ W'] [TopologicalSpace H'] {J : ModelWithCorners ℝ W' H'}
-        [TopologicalSpace X] [ChartedSpace H' X] [IsManifold J ∞ X] [T2Space X]
-        [SigmaCompactSpace X] (hE : finrank ℝ E = 1 + 1)
-        (o : Manifold.Orientation 𝓘(ℝ, E) C (Fin 2)) {u : C → X} (hu : ContMDiff 𝓘(ℝ, E) J ∞ u)
-        (β : closedForms J X 2),
-        closedFormHomologyPeriod β (ContinuousMap.singularHomologyMap ℤ 2 ⟨u, hu.continuous⟩
-            ((o.toHomologicalOrientation hE).intFundamentalClass hE)) =
-          ε * integralTopForm o (mpullback 𝓘(ℝ, E) J u β.val.val) := by
-  have := connectedSpace_sphere (E := ℝ³) 2
-  obtain ⟨ε, hε, hS⟩ := exists_closedFormHomologyPeriod_eq_mul_integralTopForm
-    finrank_euclideanSpace_fin sphereOrientation₂
-    ((sphereOrientation₂.toHomologicalOrientation (n := 1)
-      finrank_euclideanSpace_fin).isFundamentalClass_intFundamentalClass finrank_euclideanSpace_fin)
-  refine ⟨ε, hε, fun hE o η ↦
-    closedFormHomologyPeriod_intFundamentalClass_eq_mul_integralTopForm (hS _) hE o η,
-    fun hE o ↦ ?_⟩
-  -- The image `u_*[C]_o` is the period of the pullback `u^* β` on `[C]_o`. The class `[C]_o`
-  -- lives in the homology of `singularHomologyFunctor` in degree `1 + 1`, which is by definition
-  -- the homology of the singular chains in degree `2` where `closedFormHomologyPeriod_mpullback`
-  -- is stated; the placeholders below are filled by unification up to this definitional equality.
-  intro u hu β
-  refine (closedFormHomologyPeriod_mpullback hu β _).symm.trans
-    ((closedFormHomologyPeriod_intFundamentalClass_eq_mul_integralTopForm (hS _) hE o _).trans ?_)
-  rw [closedForms.coe_mpullback, SmoothForm.coe_mpullback]
 
 variable {W' H' X : Type} [NormedAddCommGroup W'] [NormedSpace ℝ W'] [FiniteDimensional ℝ W']
   [TopologicalSpace H'] {J : ModelWithCorners ℝ W' H'} [TopologicalSpace X] [ChartedSpace H' X]
@@ -429,6 +421,26 @@ theorem closedFormHomologyPeriod_singularHomologyMap_eq_zero_iff (hW : finrank �
   rw [← closedFormHomologyPeriod_mpullback hu,
     closedFormHomologyPeriod_eq_zero_iff_integralTopForm_eq_zero hW o hμ, closedForms.coe_mpullback,
     SmoothForm.coe_mpullback]
+
+
+/-- **Periods on the image of the fundamental class of an oriented surface are minus integrals.**
+For a smooth map `u : C → X` from a compact connected boundaryless surface with an orientation `o`,
+and every closed two-form `β` on `X`, the period of `β` on the image `u_*[C]_o` of the integral
+fundamental class of `o` is minus the integral of `u^* β` over `C`:
+
+`⟨[β], u_*[C]_o⟩ = -∫_C u^* β`. -/
+theorem closedFormHomologyPeriod_singularHomologyMap_intFundamentalClass_eq_neg_integralTopForm
+    [ChartedSpace W C] (hW : finrank ℝ W = 1 + 1) (o : Manifold.Orientation I C (Fin 2))
+    {u : C → X} (hu : ContMDiff I J ∞ u) (β : closedForms J X 2) :
+    closedFormHomologyPeriod β (ContinuousMap.singularHomologyMap ℤ 2 ⟨u, hu.continuous⟩
+        ((o.toHomologicalOrientation hW).intFundamentalClass hW)) =
+      -integralTopForm o (mpullback I J u β.val.val) := by
+  -- The class `[C]_o` lives in the homology of `singularHomologyFunctor` in degree `1 + 1`, which
+  -- is by definition the homology of the singular chains in degree `2` where
+  -- `closedFormHomologyPeriod_mpullback` is stated.
+  refine (closedFormHomologyPeriod_mpullback hu β _).symm.trans
+    ((closedFormHomologyPeriod_intFundamentalClass_eq_neg_integralTopForm hW o _).trans ?_)
+  rw [closedForms.coe_mpullback, SmoothForm.coe_mpullback]
 
 end Surface
 

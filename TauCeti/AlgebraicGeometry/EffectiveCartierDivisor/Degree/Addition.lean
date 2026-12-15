@@ -71,6 +71,8 @@ theorem homEquiv_lift_comp_effectiveCartierAddition_val
 variable (e : (relativeEffectiveCartierDegreeSubfunctor f d).toFunctor.RepresentableBy H)
   (e' : (relativeEffectiveCartierDegreeSubfunctor f (d + 1)).toFunctor.RepresentableBy H')
 
+local notation "ιCartierSucc" => relativeEffectiveCartierDegreeIdealInclusion f (d + 1)
+
 /-- The divisor classified by addition is the product of the divisor and the graph of its
 marked point. -/
 @[simp↓]
@@ -82,12 +84,13 @@ theorem homEquiv_effectiveCartierAddition_val :
     e.homEquiv_lift_comp_effectiveCartierAddition_val e' (fst H (Over.mk f)) (snd H (Over.mk f))
 
 /-- The point added to a divisor lies on the resulting universal divisor. -/
-theorem effectiveCartierUniversalIdeal_le_ker_lift_effectiveCartierAddition :
-    e'.effectiveCartierUniversalIdeal ≤
+theorem universalIdeal_le_ker_lift_effectiveCartierAddition :
+    e'.universalIdeal ιCartierSucc ≤
       (lift (e.effectiveCartierAddition e') (snd H (Over.mk f))).left.ker := by
   rw [← graphSection_comp_pullback_map_eq_lift]
   simp only [← Scheme.IdealSheafData.map_ker,
-    Scheme.IdealSheafData.le_map_iff_comap_le, e'.effectiveCartierUniversalIdeal_comap,
+    Scheme.IdealSheafData.le_map_iff_comap_le,
+    e'.universalIdeal_comap_relativeEffectiveCartierDegreeIdealInclusion,
     congrArg Subtype.val (e.homEquiv_effectiveCartierAddition_val e'),
     relativeEffectiveCartier_val_mul]
   rw [graphDivisor_app_apply_val]
@@ -98,12 +101,12 @@ theorem effectiveCartierUniversalIdeal_le_ker_lift_effectiveCartierAddition :
 /-- The morphism from a divisor with a marked added point to the universal divisor. -/
 def effectiveCartierAdditionToUniversal :
     H ⊗ Over.mk f ⟶ e'.effectiveCartierUniversalDivisor := by
-  let φ := IsClosedImmersion.lift e'.effectiveCartierUniversalIdeal.subschemeι
+  let φ := IsClosedImmersion.lift (e'.universalIdeal ιCartierSucc).subschemeι
     (lift (e.effectiveCartierAddition e') (snd H (Over.mk f))).left
     (by
       rw [Scheme.IdealSheafData.ker_subschemeι]
-      exact e.effectiveCartierUniversalIdeal_le_ker_lift_effectiveCartierAddition e')
-  have hφ : φ ≫ e'.effectiveCartierUniversalIdeal.subschemeι =
+      exact e.universalIdeal_le_ker_lift_effectiveCartierAddition e')
+  have hφ : φ ≫ (e'.universalIdeal ιCartierSucc).subschemeι =
       (lift (e.effectiveCartierAddition e') (snd H (Over.mk f))).left :=
     IsClosedImmersion.lift_fac _ _ _
   refine Over.homMk φ ?_
@@ -113,7 +116,7 @@ def effectiveCartierAdditionToUniversal :
 @[reassoc (attr := simp)]
 theorem effectiveCartierAdditionToUniversal_subschemeι :
     (e.effectiveCartierAdditionToUniversal e').left ≫
-        e'.effectiveCartierUniversalIdeal.subschemeι =
+        (e'.universalIdeal ιCartierSucc).subschemeι =
       (lift (e.effectiveCartierAddition e') (snd H (Over.mk f))).left :=
   IsClosedImmersion.lift_fac _ _ _
 
@@ -132,7 +135,7 @@ and the universal divisor's projection. -/
 theorem effectiveCartierAddition_left_eq :
     (e.effectiveCartierAddition e').left =
       (e.effectiveCartierAdditionToUniversal e').left ≫
-        e'.effectiveCartierUniversalIdeal.subschemeι ≫ pullback.fst H'.hom f := by
+        (e'.universalIdeal ιCartierSucc).subschemeι ≫ pullback.fst H'.hom f := by
   rw [← effectiveCartierAdditionToUniversal_projection, Over.comp_left,
     effectiveCartierUniversalProjection_left]
 
@@ -224,7 +227,7 @@ private theorem universalToAddition_comp_additionToUniversal :
     e.effectiveCartierUniversalToAddition e' ≫ e.effectiveCartierAdditionToUniversal e' =
       𝟙 e'.effectiveCartierUniversalDivisor := by
   apply Over.OverMorphism.ext
-  apply (cancel_mono e'.effectiveCartierUniversalIdeal.subschemeι).mp
+  apply (cancel_mono (e'.universalIdeal ιCartierSucc).subschemeι).mp
   have h : e.effectiveCartierUniversalToAddition e' ≫
       lift (e.effectiveCartierAddition e') (snd H (Over.mk f)) =
       lift e'.effectiveCartierUniversalProjection e'.effectiveCartierUniversalPoint := by
@@ -299,7 +302,7 @@ instance : LocallyOfFinitePresentation (e.effectiveCartierAddition e').left := b
 theorem finrank_effectiveCartierAddition_left (t : H'.left) :
     (e.effectiveCartierAddition e').left.finrank t = d + 1 := by
   rw [effectiveCartierAddition_left_eq, Scheme.Hom.finrank_comp_left_of_isIso,
-    finrank_effectiveCartierUniversalIdeal_subschemeι_comp_fst]
+    finrank_universalIdeal_subschemeι_comp_fst]
 
 instance : Surjective (e.effectiveCartierAddition e').left :=
   (Scheme.Hom.one_le_finrank_iff_surjective _).mp fun t ↦ by simp

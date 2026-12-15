@@ -9,7 +9,7 @@ public import TauCeti.Geometry.Symplectic.Lagrangian.Embedding.Isotropic
 public import TauCeti.Geometry.Symplectic.Lagrangian.Embedding.Symplectic.Basic
 public import TauCeti.Geometry.Symplectic.Lagrangian.SymplecticTangent
 public import TauCeti.Geometry.Symplectic.Prod.Basic
-public import TauCeti.Geometry.Symplectic.StandardCompatible
+public import TauCeti.Geometry.Symplectic.Standard.Compatible
 
 /-!
 # Examples: symplectic, Lagrangian, isotropic and coisotropic submanifolds of `ℝ⁴`

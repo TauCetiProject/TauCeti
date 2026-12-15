@@ -719,7 +719,13 @@ include hi in
 /-- The atlas of the level `Z` of a Delzant polytope, the atlas
 `TauCeti.Toric.delzantLevelChartedSpace` of the level of a simple presentation. It is modelled on
 `Fin (d + n) → ℝ`, where `d` is the number of facets and `n = dim V`. -/
-@[instance_reducible]
+-- `expose` makes this atlas unfold, in importing modules, to the simple-presentation atlas
+-- `Toric.delzantLevelChartedSpace` of the derived hypotheses. The one-line `IsDelzant`
+-- specializations in `Quotient/Manifold.lean` and `Quotient/Symplectic.lean` (and the
+-- `Toric.mfderiv_coe_fundamentalVectorField` step of
+-- `IsDelzant.exists_mfderiv_delzantQuotientMk_eq_zero`) rely on this definitional equality
+-- to apply the general lemmas stated for that atlas.
+@[expose, instance_reducible]
 def delzantLevelChartedSpace :
     ChartedSpace (Fin (Fintype.card ι + finrank ℝ V) → ℝ) (delzantLevel i u c) :=
   Toric.delzantLevelChartedSpace (fun _ ↦ hΔ.isRationalSimple.linearIndepOn_real_activeSet hi)

@@ -135,6 +135,14 @@ theorem hamiltonianVectorField_imInnerSymplecticForm_mul_norm_sq (a : ℝ) :
   funext z
   simp [AlmostComplexStructure.ofComplexModule_apply, mul_smul, ← Complex.coe_smul]
 
+/-- The constant loop at the origin is a one-periodic orbit of `a ‖z‖²`: the vector field vanishes
+there. -/
+theorem hasDerivAt_const_zero_hamiltonianVectorField_mul_norm_sq (a t : ℝ) :
+    HasDerivAt (fun _ : ℝ ↦ (0 : G))
+      ((imInnerSymplecticForm G).hamiltonianVectorField (fun y ↦ a * ‖y‖ ^ 2) 0) t := by
+  rw [hamiltonianVectorField_imInnerSymplecticForm_mul_norm_sq]
+  simpa using hasDerivAt_const t (0 : G)
+
 /-- The time suspension of the Hamiltonian vector field of `a ‖z‖²` is Lipschitz with constant
 `2 |a|`, so its evolution is defined for all times. -/
 theorem lipschitzWith_timeDependentHamiltonianSuspension_mul_norm_sq (a : ℝ) :

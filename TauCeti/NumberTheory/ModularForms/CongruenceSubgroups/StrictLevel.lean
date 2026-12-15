@@ -39,9 +39,6 @@ lie in `Γ`.
 * `Subgroup.strictLevel_inf`, `Subgroup.strictLevel_normalCore`: the strict level of an
   intersection is the least common multiple of the strict levels, and passing to the normal core
   does not change it.
-* `Subgroup.strictLevel_dvd_two_mul_strictLevel_withCenter`,
-  `Subgroup.strictLevel_eq_or_eq_two_mul_strictLevel_withCenter`: the strict level of `Γ` is
-  either equal to or twice that of `Γ·{±I}`.
 * `Subgroup.strictLevel_normalClosure_T_pow`: the normal closure of `T ^ N` has strict level `N`.
 * `CongruenceSubgroup.strictLevel_Gamma`, `CongruenceSubgroup.strictLevel_Gamma0`,
   `CongruenceSubgroup.strictLevel_Gamma1`: `Γ(N)`, `Γ₀(N)` and `Γ₁(N)` have strict level `N`.
@@ -131,40 +128,6 @@ theorem strictLevel_dvd_iff_of_normal [Γ.Normal] {m : ℕ} :
 /-- A larger subgroup has strict level dividing that of a smaller one. -/
 theorem strictLevel_dvd_of_le (h : Γ₁ ≤ Γ₂) : Γ₂.strictLevel ∣ Γ₁.strictLevel :=
   strictLevel_dvd_iff.mpr fun σ ↦ h (conj_T_pow_strictLevel_mem σ)
-
-/-- The strict level of `Γ·{±I}` divides the strict level of `Γ`. -/
-theorem strictLevel_withCenter_dvd (Γ : Subgroup SL(2, ℤ)) :
-    Γ.withCenter.strictLevel ∣ Γ.strictLevel :=
-  strictLevel_dvd_of_le Γ.le_withCenter
-
-/-- The strict level of `Γ` divides twice the strict level of `Γ·{±I}`. -/
-theorem strictLevel_dvd_two_mul_strictLevel_withCenter (Γ : Subgroup SL(2, ℤ)) :
-    Γ.strictLevel ∣ 2 * Γ.withCenter.strictLevel := by
-  -- Squaring `(±γ)² = γ²` kills the central sign on a signed translation conjugate.
-  refine strictLevel_dvd_iff.mpr fun σ ↦ ?_
-  obtain ⟨γ, hγ, z, hz, hγz⟩ :=
-    mem_withCenter_iff.mp (conj_T_pow_strictLevel_mem (Γ := Γ.withCenter) σ)
-  have hsq : (σ * ModularGroup.T ^ Γ.withCenter.strictLevel * σ⁻¹) ^ 2 =
-      σ * ModularGroup.T ^ (2 * Γ.withCenter.strictLevel) * σ⁻¹ := by
-    rw [mul_comm 2, pow_mul, sq]
-    group
-  rw [← hsq, ← hγz]
-  rcases mem_center_iff_eq_one_or_eq_neg_one.mp hz with rfl | rfl <;>
-    simpa [sq] using mul_mem hγ hγ
-
-/-- The strict level of `Γ` is either equal to or twice the strict level of `Γ·{±I}`. -/
-theorem strictLevel_eq_or_eq_two_mul_strictLevel_withCenter (Γ : Subgroup SL(2, ℤ)) :
-    Γ.strictLevel = Γ.withCenter.strictLevel ∨
-      Γ.strictLevel = 2 * Γ.withCenter.strictLevel := by
-  rcases eq_or_ne Γ.withCenter.strictLevel 0 with h0 | hne
-  · exact Or.inl ((zero_dvd_iff.mp (h0 ▸ Γ.strictLevel_withCenter_dvd)).trans h0.symm)
-  obtain ⟨k, hk⟩ := Γ.strictLevel_withCenter_dvd
-  have hk2 : k ∣ 2 := by
-    refine (Nat.mul_dvd_mul_iff_left (Nat.pos_of_ne_zero hne)).mp ?_
-    simpa [← hk, mul_comm 2] using Γ.strictLevel_dvd_two_mul_strictLevel_withCenter
-  rcases (Nat.dvd_prime Nat.prime_two).mp hk2 with rfl | rfl
-  · exact Or.inl (by omega)
-  · exact Or.inr (by omega)
 
 /-- **The intersection law**: the strict level of `Γ₁ ⊓ Γ₂` is the least common multiple of the
 strict levels of `Γ₁` and `Γ₂`. -/

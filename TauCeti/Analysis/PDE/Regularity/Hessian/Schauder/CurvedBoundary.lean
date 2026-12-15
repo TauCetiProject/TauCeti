@@ -12,6 +12,7 @@ import TauCeti.Analysis.Calculus.IteratedFDeriv.Basic
 import TauCeti.Analysis.Calculus.SecondDerivative
 import TauCeti.Analysis.Holder.MeanValue
 import TauCeti.Analysis.InnerProductSpace.HalfSpace
+import TauCeti.Analysis.InnerProductSpace.PiL2
 import TauCeti.Analysis.InnerProductSpace.Transvection
 import TauCeti.Analysis.Matrix.Holder
 import TauCeti.Analysis.Normed.Operator.Holder
@@ -136,11 +137,11 @@ private theorem sum_sum_smul_fderiv_fderiv_comp_shearAlong (hγν : ∀ x (t : �
   simp only [fderiv_fderiv_comp_shearAlong_apply hu hγ, hS, smul_eq_mul, mul_add,
     Finset.sum_add_distrib, Finset.sum_mul, mul_assoc]
   congr 1
-  have h := Matrix.sum_sum_transpose_mul_mul_apply_mul A (shearRows γ ν y)
+  have h := Matrix.sum_sum_transpose_mul_mul_smul_apply A (shearRows γ ν y)
     ((fderiv ℝ (fderiv ℝ u) (shearAlong γ ν y)).bilinearComp S S).toLinearMap₁₂
     fun k => EuclideanSpace.single k 1
   simp only [ContinuousLinearMap.toLinearMap₁₂_apply_apply_apply,
-    ContinuousLinearMap.bilinearComp_apply, hrow, Matrix.mul_assoc] at h
+    ContinuousLinearMap.bilinearComp_apply, hrow, Matrix.mul_assoc, smul_eq_mul] at h
   exact h
 
 /-- The vector `W ξ`, for the matrix `W = shearRows γ ν y` with rows `eᵢ - Dγ(y) eᵢ ν`, is
@@ -150,10 +151,8 @@ private theorem shearRows_mulVec (y ξ : E) :
       ⇑(ξ - ⟪ν, ξ⟫_ℝ • (InnerProductSpace.toDual ℝ E).symm (fderiv ℝ γ y)) := by
   ext i
   have hg : ((InnerProductSpace.toDual ℝ E).symm (fderiv ℝ γ y) : E) i =
-      fderiv ℝ γ y (EuclideanSpace.single i 1) := by
-    rw [← InnerProductSpace.toDual_symm_apply (x := EuclideanSpace.single i 1),
-      EuclideanSpace.inner_single_right]
-    simp
+      fderiv ℝ γ y (EuclideanSpace.single i 1) :=
+    EuclideanSpace.toDual_symm_apply (fderiv ℝ γ y) i
   simp only [Matrix.mulVec, dotProduct, shearRows_apply, sub_mul, Finset.sum_sub_distrib,
     ite_mul, one_mul, zero_mul, Finset.sum_ite_eq', Finset.mem_univ, ite_true, PiLp.sub_apply,
     PiLp.smul_apply, smul_eq_mul, hg, EuclideanSpace.inner_eq_star_dotProduct, mul_assoc,

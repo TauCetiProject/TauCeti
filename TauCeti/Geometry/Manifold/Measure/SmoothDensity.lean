@@ -17,6 +17,7 @@ import TauCeti.MeasureTheory.Integral.CompactlySupported
 import TauCeti.Analysis.Calculus.FDeriv.Equiv
 import TauCeti.Geometry.Manifold.ContMDiff.Subtype
 import TauCeti.MeasureTheory.Integral.ComapSubtype
+import TauCeti.Topology.OpenPartialHomeomorph.Basic
 import TauCeti.Topology.OpenPartialHomeomorph.Support
 
 /-!
@@ -85,6 +86,8 @@ instance with the Riemannian volume of an auxiliary metric.
   positive density to an open subset has a smooth positive density.
 * `TauCeti.HasSmoothPositiveDensity.withDensity`: weighting a measure with a smooth positive density
   by a smooth positive function gives a measure with a smooth positive density.
+* `TauCeti.integral_eq_setIntegral_target_of_eqOn_symm`: the chart formula for a density passes to
+  a subchart with the same inverse.
 * `TauCeti.map_restrict_source_eq_withDensity_of_forall_integral_eq`: a measure finite on compact
   sets whose integrals of continuous functions with compact support in a chart source are
   `∫_{e.target} ρ(y) f(e⁻¹ y) dy` reads in the chart as `ρ(y) dy`.
@@ -248,6 +251,31 @@ theorem HasSmoothPositiveDensity.withDensity [OpensMeasurableSpace M]
   congr 1 with y
   push_cast
   ring
+
+omit [NormedSpace ℝ E] [ChartedSpace E M] in
+/-- **The chart formula in a subchart.** Let integration against `μ` of every continuous
+complex-valued function with compact support in the source of `e₁` read in `e₁` with the density
+`ρ`. If a partial homeomorphism `e` has the same inverse as `e₁` on its target, which is contained
+in the target of `e₁`, then integration against `μ` reads in `e` with the same density `ρ`. -/
+theorem integral_eq_setIntegral_target_of_eqOn_symm [OpensMeasurableSpace E] {μ : Measure M}
+    {e e₁ : OpenPartialHomeomorph M E} (hee₁ : EqOn e.symm e₁.symm e.target)
+    (het : e.target ⊆ e₁.target) {ρ : E → ℝ}
+    (hint : ∀ f : M → ℂ, Continuous f → HasCompactSupport f → tsupport f ⊆ e₁.source →
+      ∫ x, f x ∂μ = ∫ y in e₁.target, (ρ y : ℂ) * f (e₁.symm y))
+    (f : M → ℂ) (hf : Continuous f) (hfc : HasCompactSupport f) (hfe : tsupport f ⊆ e.source) :
+    ∫ x, f x ∂μ = ∫ y in e.target, (ρ y : ℂ) * f (e.symm y) := by
+  -- A point `x` of `e.source` lies in `e₁.source`, and `e₁ x = e x`.
+  have hsrc {x : M} (hx : x ∈ e.source) :=
+    OpenPartialHomeomorph.mem_source_and_apply_eq_of_eqOn_symm het hee₁ hx (e.map_source hx)
+  rw [hint f hf hfc (hfe.trans fun x hx ↦ (hsrc hx).1),
+    setIntegral_eq_of_subset_of_forall_sdiff_eq_zero e₁.open_target.measurableSet het
+      fun y hy ↦ ?_]
+  · exact setIntegral_congr_fun e.open_target.measurableSet fun y hy ↦ by rw [hee₁ hy]
+  -- Off `e.target`, the point `x = e₁⁻¹ y` is not in `e.source`: otherwise `y = e₁ x = e x`.
+  refine mul_eq_zero_of_right _ (image_eq_zero_of_notMem_tsupport fun h ↦ hy.2 ?_)
+  have hy' := (hsrc (hfe h)).2
+  rw [e₁.right_inv hy.1] at hy'
+  exact hy' ▸ e.map_source (hfe h)
 
 section Chart
 

@@ -35,7 +35,8 @@ The unit of the cup product, the class `TopCat.singularCohomologyZeroOne` of the
 cocycle `1`, has the value `1` everywhere, and on a path-connected space every degree-zero class
 is its value at any point times the unit
 (`TauCeti.eq_singularCohomologyZeroEval_smul_singularCohomologyZeroOne`), so evaluation at a point
-gives a `k`-linear equivalence `H⁰(X; k) ≃ₗ[k] k` (`TauCeti.singularCohomologyZeroEvalEquiv`).
+gives a `k`-linear equivalence `H⁰(X; k) ≃ₗ[k] k` (`TauCeti.singularCohomologyZeroEvalEquiv`);
+in particular the unit spans `H⁰(X; k)` (`TauCeti.span_singularCohomologyZeroOne_eq_top`).
 Pulling back along the constant map at `x` gives the value at `x` times the unit
 (`TauCeti.singularCohomologyMap_const_eq_singularCohomologyZeroEval_smul`), which reduces
 multiplicativity of the values for the cup product
@@ -236,6 +237,13 @@ lemma eq_singularCohomologyZeroEval_smul_singularCohomologyZeroOne [PathConnecte
   singularCohomologyZero_ext fun x ↦ by
     rw [singularCohomologyZeroEval_eq_of_joined (PathConnectedSpace.joined x x₀), map_smul,
       singularCohomologyZeroEval_singularCohomologyZeroOne, smul_eq_mul, mul_one]
+
+/-- On a path-connected space the unit class `1` spans `H⁰(X; k)`. -/
+theorem span_singularCohomologyZeroOne_eq_top [PathConnectedSpace X] :
+    Submodule.span k {X.singularCohomologyZeroOne (k := k)} = ⊤ :=
+  Submodule.eq_top_iff'.2 fun u ↦ Submodule.mem_span_singleton.2
+    ⟨_, (eq_singularCohomologyZeroEval_smul_singularCohomologyZeroOne
+      (Classical.arbitrary X) u).symm⟩
 
 /-- On a path-connected space, evaluation at any point `x₀` identifies `H⁰(X; k)` with `k`,
 with inverse sending `c` to `c • 1`. -/

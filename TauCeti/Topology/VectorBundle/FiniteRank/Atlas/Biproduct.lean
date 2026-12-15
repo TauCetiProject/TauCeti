@@ -75,7 +75,7 @@ constant (`FiniteRankAtlas.combineStratumCore`). -/
 @[expose]
 noncomputable def whitneySum (A D : FiniteRankAtlas 𝕜 X) : FiniteRankAtlas 𝕜 X where
   rank := A.rank + D.rank
-  charts := combineStratumCore (LocallyConstant.add_apply A.rank D.rank)
+  charts := combineStratumCore (add_apply A.rank D.rank)
     FiniteRankBundleCore.whitneySum FiniteRankBundleCore.rank_whitneySum
   indexAt_eq := indexAt_combineStratumCore _ _ _
 
@@ -85,7 +85,7 @@ noncomputable def whitneySum (A D : FiniteRankAtlas 𝕜 X) : FiniteRankAtlas �
 
 /-- Stratum coordinate core of `whitneySum A D` on the rank-`n` clopen stratum. -/
 @[simp] theorem charts_whitneySum (A D : FiniteRankAtlas 𝕜 X) (n : ℕ) :
-    (whitneySum A D).charts n = combineStratumCore (LocallyConstant.add_apply A.rank D.rank)
+    (whitneySum A D).charts n = combineStratumCore (add_apply A.rank D.rank)
       FiniteRankBundleCore.whitneySum FiniteRankBundleCore.rank_whitneySum n := (rfl)
 
 /-- The chart domains of a Whitney sum are the intersections of the chart domains of the
@@ -93,7 +93,7 @@ summands. -/
 @[simp] theorem chartBaseSet_whitneySum (A D : FiniteRankAtlas 𝕜 X) (z : X) :
     (whitneySum A D).chartBaseSet z = A.chartBaseSet z ∩ D.chartBaseSet z :=
   (chartBaseSet_def _ z).trans (image_baseSet_combineStratumCore
-    (LocallyConstant.add_apply A.rank D.rank) FiniteRankBundleCore.whitneySum
+    (add_apply A.rank D.rank) FiniteRankBundleCore.whitneySum
     FiniteRankBundleCore.rank_whitneySum (fun _ _ _ ↦ rfl) z)
 
 private theorem continuous_whitneySumPiece_iff {Z : Type*} [TopologicalSpace Z]
@@ -148,9 +148,9 @@ private theorem continuous_whitneySum_pair_iff {Y Z : Type*} [TopologicalSpace Z
             fun k => s (w z) (Fin.cast (congrArg₂ (· + ·) (hp z) (hq z)).symm k)⟩ :
           (FiniteRankBundleCore.whitneySum
             ((A.stratumCore p).pullback ((stratumPairFst A D p q).comp
-              (rankInclusion (LocallyConstant.add_apply A.rank D.rank) (p + q) ⟨(p, q), rfl⟩)))
+              (rankInclusion (add_apply A.rank D.rank) (p + q) ⟨(p, q), rfl⟩)))
             ((D.stratumCore q).pullback ((stratumPairSnd A D p q).comp
-              (rankInclusion (LocallyConstant.add_apply A.rank D.rank) (p + q)
+              (rankInclusion (add_apply A.rank D.rank) (p + q)
                 ⟨(p, q), rfl⟩)))).core.TotalSpace)) ↔
       Continuous (fun z =>
         (⟨⟨b (w z), hp z⟩, fun i => (splitCoords (𝕜 := 𝕜) (A.rank (b (w z)))
@@ -160,7 +160,7 @@ private theorem continuous_whitneySum_pair_iff {Y Z : Type*} [TopologicalSpace Z
         (⟨⟨b (w z), hq z⟩, fun j => (splitCoords (𝕜 := 𝕜) (A.rank (b (w z)))
             (D.rank (b (w z))) (s (w z))).2 (Fin.cast (hq z).symm j)⟩ :
           (D.charts q).TotalSpace)) :=
-  (continuous_whitneySumPiece_iff (LocallyConstant.add_apply A.rank D.rank) (p + q)
+  (continuous_whitneySumPiece_iff (add_apply A.rank D.rank) (p + q)
     ⟨(p, q), rfl⟩ _).trans <| and_congr
     (continuous_congr fun z => TotalSpace.ext (Subtype.ext (by simp)) <| heq_of_eq <|
       splitCoords_cast_fst (hp z).symm _ (s (w z)))
@@ -179,7 +179,7 @@ theorem continuous_mk_whitneySum_iff {Y : Type*} [TopologicalSpace Y]
       Continuous (fun y =>
         (⟨b y, (splitCoords (𝕜 := 𝕜) (A.rank (b y)) (D.rank (b y)) (s y)).2⟩ :
           TotalSpace Unit D.Fiber)) := by
-  have hr := LocallyConstant.add_apply A.rank D.rank
+  have hr := add_apply A.rank D.rank
   constructor
   · intro hs
     have hb : Continuous b := (whitneySum A D).continuous_proj.comp hs
@@ -294,33 +294,47 @@ noncomputable def whitneyInr (A D : FiniteRankAtlas 𝕜 X) : D ⟶ whitneySum A
       (splitCoords (𝕜 := 𝕜) (A.rank x) (D.rank x)).symm.toLinearMap.comp
         (LinearMap.inr 𝕜 (A.Fiber x) (D.Fiber x)) := (rfl)
 
+/-- Fibrewise form of `whitneyInl_fst`: the first block of an included first-summand vector is the
+vector itself. -/
+theorem fiberMap_whitneyFst_fiberMap_whitneyInl (A D : FiniteRankAtlas 𝕜 X) (x : X)
+    (v : A.Fiber x) : (whitneyFst A D).fiberMap x ((whitneyInl A D).fiberMap x v) = v :=
+  congrArg Prod.fst ((splitCoords (𝕜 := 𝕜) (M := 𝕜) (A.rank x) (D.rank x)).apply_symm_apply (v, 0))
+
+/-- Fibrewise form of `whitneyInl_snd`: an included first-summand vector has zero second block. -/
+theorem fiberMap_whitneySnd_fiberMap_whitneyInl (A D : FiniteRankAtlas 𝕜 X) (x : X)
+    (v : A.Fiber x) : (whitneySnd A D).fiberMap x ((whitneyInl A D).fiberMap x v) = 0 :=
+  congrArg Prod.snd ((splitCoords (𝕜 := 𝕜) (M := 𝕜) (A.rank x) (D.rank x)).apply_symm_apply (v, 0))
+
+/-- Fibrewise form of `whitneyInr_fst`: an included second-summand vector has zero first block. -/
+theorem fiberMap_whitneyFst_fiberMap_whitneyInr (A D : FiniteRankAtlas 𝕜 X) (x : X)
+    (w : D.Fiber x) : (whitneyFst A D).fiberMap x ((whitneyInr A D).fiberMap x w) = 0 :=
+  congrArg Prod.fst ((splitCoords (𝕜 := 𝕜) (M := 𝕜) (A.rank x) (D.rank x)).apply_symm_apply (0, w))
+
+/-- Fibrewise form of `whitneyInr_snd`: the second block of an included second-summand vector is
+the vector itself. -/
+theorem fiberMap_whitneySnd_fiberMap_whitneyInr (A D : FiniteRankAtlas 𝕜 X) (x : X)
+    (w : D.Fiber x) : (whitneySnd A D).fiberMap x ((whitneyInr A D).fiberMap x w) = w :=
+  congrArg Prod.snd ((splitCoords (𝕜 := 𝕜) (M := 𝕜) (A.rank x) (D.rank x)).apply_symm_apply (0, w))
+
 /-- Composing the first inclusion with the first projection is the identity on `A`. -/
 @[reassoc (attr := simp)] theorem whitneyInl_fst (A D : FiniteRankAtlas 𝕜 X) :
-    whitneyInl A D ≫ whitneyFst A D = 𝟙 A := by
-  apply hom_ext; intro x; apply LinearMap.ext; intro v
-  exact congrArg Prod.fst
-    ((splitCoords (𝕜 := 𝕜) (M := 𝕜) (A.rank x) (D.rank x)).apply_symm_apply (v, 0))
+    whitneyInl A D ≫ whitneyFst A D = 𝟙 A :=
+  hom_ext fun x ↦ LinearMap.ext (fiberMap_whitneyFst_fiberMap_whitneyInl A D x)
 
 /-- Composing the first inclusion with the second projection is zero. -/
 @[reassoc (attr := simp)] theorem whitneyInl_snd (A D : FiniteRankAtlas 𝕜 X) :
-    whitneyInl A D ≫ whitneySnd A D = 0 := by
-  apply hom_ext; intro x; apply LinearMap.ext; intro v
-  exact congrArg Prod.snd
-    ((splitCoords (𝕜 := 𝕜) (M := 𝕜) (A.rank x) (D.rank x)).apply_symm_apply (v, 0))
+    whitneyInl A D ≫ whitneySnd A D = 0 :=
+  hom_ext fun x ↦ LinearMap.ext (fiberMap_whitneySnd_fiberMap_whitneyInl A D x)
 
 /-- Composing the second inclusion with the first projection is zero. -/
 @[reassoc (attr := simp)] theorem whitneyInr_fst (A D : FiniteRankAtlas 𝕜 X) :
-    whitneyInr A D ≫ whitneyFst A D = 0 := by
-  apply hom_ext; intro x; apply LinearMap.ext; intro w
-  exact congrArg Prod.fst
-    ((splitCoords (𝕜 := 𝕜) (M := 𝕜) (A.rank x) (D.rank x)).apply_symm_apply (0, w))
+    whitneyInr A D ≫ whitneyFst A D = 0 :=
+  hom_ext fun x ↦ LinearMap.ext (fiberMap_whitneyFst_fiberMap_whitneyInr A D x)
 
 /-- Composing the second inclusion with the second projection is the identity on `D`. -/
 @[reassoc (attr := simp)] theorem whitneyInr_snd (A D : FiniteRankAtlas 𝕜 X) :
-    whitneyInr A D ≫ whitneySnd A D = 𝟙 D := by
-  apply hom_ext; intro x; apply LinearMap.ext; intro w
-  exact congrArg Prod.snd
-    ((splitCoords (𝕜 := 𝕜) (M := 𝕜) (A.rank x) (D.rank x)).apply_symm_apply (0, w))
+    whitneyInr A D ≫ whitneySnd A D = 𝟙 D :=
+  hom_ext fun x ↦ LinearMap.ext (fiberMap_whitneySnd_fiberMap_whitneyInr A D x)
 
 /-- The variable-rank Whitney sum equipped with its four canonical projections and inclusions. -/
 -- Expose the point projection so the types of the four legs reduce to `whitneySum A D`.
@@ -364,6 +378,27 @@ noncomputable def whitneyBicone (A D : FiniteRankAtlas 𝕜 X) : BinaryBicone A 
   let e := splitCoords (𝕜 := 𝕜) (M := 𝕜) (A.rank x) (D.rank x)
   exact (e.symm.map_add ((e v).1, 0) (0, (e v).2)).symm.trans <|
     (congrArg e.symm (Prod.ext (add_zero _) (zero_add _))).trans (e.symm_apply_apply v)
+
+/-- Fibrewise form of `whitney_total`: a vector of a Whitney sum is the sum of the inclusions of
+its two blocks. -/
+theorem whitney_total_apply (A D : FiniteRankAtlas 𝕜 X) (x : X) (v : (whitneySum A D).Fiber x) :
+    (whitneyInl A D).fiberMap x ((whitneyFst A D).fiberMap x v) +
+      (whitneyInr A D).fiberMap x ((whitneySnd A D).fiberMap x v) = v := by
+  simpa only [fiberMap_add, LinearMap.add_apply, fiberMap_comp, LinearMap.comp_apply, fiberMap_id,
+    LinearMap.id_apply] using congrArg (fun f ↦ f.fiberMap x v) (whitney_total A D)
+
+/-- Two points of the total space of a Whitney sum, over equal base points, are equal when the
+corresponding points of the two summands are. -/
+theorem mk_whitneyInl_add_whitneyInr_congr {A D : FiniteRankAtlas 𝕜 X} {y x : X} (h : y = x)
+    {a : A.Fiber y} {a' : A.Fiber x} {d : D.Fiber y} {d' : D.Fiber x}
+    (ha : (⟨y, a⟩ : TotalSpace Unit A.Fiber) = ⟨x, a'⟩)
+    (hd : (⟨y, d⟩ : TotalSpace Unit D.Fiber) = ⟨x, d'⟩) :
+    (⟨y, (whitneyInl A D).fiberMap y a + (whitneyInr A D).fiberMap y d⟩ :
+      TotalSpace Unit (whitneySum A D).Fiber) =
+      ⟨x, (whitneyInl A D).fiberMap x a' + (whitneyInr A D).fiberMap x d'⟩ := by
+  subst h
+  rw [TotalSpace.mk_inj] at ha hd
+  rw [ha, hd]
 
 /-- The variable-rank Whitney sum is simultaneously a categorical product and coproduct. -/
 noncomputable def whitneyBiconeIsBilimit (A D : FiniteRankAtlas 𝕜 X) :

@@ -8,7 +8,7 @@ module
 public import TauCeti.Geometry.Lie.CliffordAlgebra.SpinC.MaurerCartan
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Gauge.SpinC
 public import TauCeti.Geometry.Manifold.VectorBundle.Associated.CovariantDerivative.Gauge
-public import TauCeti.Geometry.Manifold.VectorBundle.SpinC.Connection
+public import TauCeti.Geometry.Manifold.VectorBundle.SpinC.Connection.Basic
 
 /-!
 # Circle-valued gauge transformations of `Spinᶜ` connections

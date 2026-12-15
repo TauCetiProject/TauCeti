@@ -37,17 +37,31 @@ number above `x` is an integral multiple of `quantum x`.
 * `TauCeti.FloatingPointFormat.mem_numbers_iff_of_abs_mem_Ico`,
   `TauCeti.FloatingPointFormat.mem_numbers_iff_of_abs_lt_minNormal`: uniform spacing in a binade
   and in the subnormal range.
+* `TauCeti.FloatingPointFormat.add_mem_numbers_of_abs_lt`: **Hauser's lemma**: a sum of two
+  numbers is a number whenever its magnitude is below the least positive normal number.
 * `TauCeti.FloatingPointFormat.abs_sub_le_of_adjacent`: the relative spacing of adjacent
   numbers, the first of them normal.
+* `TauCeti.FloatingPointFormat.sub_le_mul_min_abs_of_adjacent`,
+  `TauCeti.FloatingPointFormat.sub_le_spacing_of_adjacent`: the gap between the two neighbours of
+  a real `x`, at most `β ^ (1 - p)` times the smaller of their magnitudes when `|x| ≥ β ^ emin`,
+  and at most `α` when `|x| < β ^ emin`.
+* `TauCeti.FloatingPointFormat.integralSignificand_add_quantum_of_add_one_lt`,
+  `TauCeti.FloatingPointFormat.integralSignificand_add_quantum_of_add_one_eq`: the integral
+  significand of `x + quantum x` is one more than that of a positive `x` inside a binade, and
+  `β ^ (p - 1)` when `x` is at the top of a binade.
+* `TauCeti.FloatingPointFormat.even_integralSignificand_iff_of_adjacent`: adjacent numbers have
+  integral significands of opposite parity.
 
 ## References
 
-* J.-M. Muller et al., *Handbook of Floating-Point Arithmetic*, 2nd ed., proof of Theorem 2.2,
-  pp. 26–27.
+* J.-M. Muller et al., *Handbook of Floating-Point Arithmetic*, 2nd ed., §2.2.1, p. 23 (ties
+  to even), proof of Theorem 2.2, pp. 26–27 (spacing), and Theorem 4.2, p. 102.
 * N. J. Higham, *Accuracy and Stability of Numerical Algorithms*, 1996, Lemma 2.1, p. 41.
 
 The successor follows the representation step of `value_succ_mem_numbers` in B. Braams,
 `lean-NASC`, file `NASC/FloatingPoint/Basic.lean` (<https://github.com/bjbraams/lean-NASC>).
+Hauser's lemma is adapted from `add_mem_numbers_of_abs_lt` of B. Braams, `lean-NASC`, file
+`NASC/FloatingPoint/Basic.lean` (<https://github.com/bjbraams/lean-NASC>).
 -/
 
 public section
@@ -156,6 +170,62 @@ theorem mem_numbers_iff_of_abs_lt_minNormal {x : ℝ} (hx : |x| < F.minNormal) :
   rw [minNormal_def]
   exact zpow_le_zpow_right₀ F.one_le_radix (by omega)
 
+/-- **Hauser's lemma.** The sum of two numbers of the format is a number of the format when its
+magnitude is less than the least positive normal number `β ^ emin`. -/
+theorem add_mem_numbers_of_abs_lt {a b : ℝ} (ha : a ∈ F.numbers) (hb : b ∈ F.numbers)
+    (h : |a + b| < F.minNormal) : a + b ∈ F.numbers := by
+  obtain ⟨m, rfl⟩ := F.exists_int_mul_spacing ha
+  obtain ⟨n, rfl⟩ := F.exists_int_mul_spacing hb
+  exact (mem_numbers_iff_of_abs_lt_minNormal h).2 ⟨m + n, by push_cast; ring⟩
+
+/-- An integral multiple `m α` of the subnormal spacing with `|m| < β ^ p` is a number of the
+format. -/
+theorem intCast_mul_spacing_mem_numbers {m : ℤ} (hm : |m| < (F.radix : ℤ) ^ F.precision) :
+    (m : ℝ) * F.spacing ∈ F.numbers := by
+  have hv : F.value m F.emin = m * F.spacing := by rw [value_def, spacing_def]
+  exact hv ▸ F.value_mem_numbers (F.valid_iff.2 ⟨hm, le_rfl, F.emin_lt_emax.le⟩)
+
+/-- **The gap below the normal range.** If no number lies strictly between `l` and `r`, and
+`l ≤ x ≤ r` for a real `x` of magnitude below `β ^ emin`, then `r - l` is at most the subnormal
+spacing. -/
+theorem sub_le_spacing_of_adjacent {l r x : ℝ} (hlx : l ≤ x) (hxr : x ≤ r)
+    (hx : |x| < F.minNormal) (hadj : ∀ z ∈ F.numbers, ¬ (l < z ∧ z < r)) :
+    r - l ≤ F.spacing := by
+  have hα := F.spacing_pos
+  -- with `k = ⌊x / α⌋`, the multiples `(k - 1) α`, `k α ≤ x < (k + 1) α` are numbers
+  have hpow : (F.radix : ℤ) ^ (F.precision - 1) + 1 < (F.radix : ℤ) ^ F.precision := by
+    have h2 : (2 : ℤ) ≤ F.radix := by exact_mod_cast F.two_le_radix
+    have h1 : (1 : ℤ) < (F.radix : ℤ) ^ (F.precision - 1) :=
+      one_lt_pow₀ (by omega) (by have := F.two_le_precision; omega)
+    rw [← Nat.sub_add_cancel (one_le_two.trans F.two_le_precision), pow_succ,
+      Nat.add_sub_cancel]
+    nlinarith
+  have hx' : |x / F.spacing| < (((F.radix : ℤ) ^ (F.precision - 1) : ℤ) : ℝ) := by
+    rw [abs_div, abs_of_pos hα, div_lt_iff₀ hα, Int.cast_pow, Int.cast_natCast,
+      ← minNormal_eq_mul_spacing]
+    exact hx
+  have hk1 : -(F.radix : ℤ) ^ (F.precision - 1) ≤ ⌊x / F.spacing⌋ :=
+    Int.le_floor.2 (by rw [Int.cast_neg]; exact (abs_lt.1 hx').1.le)
+  have hk2 : ⌊x / F.spacing⌋ < (F.radix : ℤ) ^ (F.precision - 1) :=
+    Int.floor_lt.2 (abs_lt.1 hx').2
+  have hmem (j : ℤ) (hj : |j| ≤ 1) : ((⌊x / F.spacing⌋ + j : ℤ) : ℝ) * F.spacing ∈ F.numbers :=
+    intCast_mul_spacing_mem_numbers (by rw [abs_le] at hj; rw [abs_lt]; omega)
+  have hkl : ((⌊x / F.spacing⌋ + 0 : ℤ) : ℝ) * F.spacing ≤ x := by
+    rw [add_zero]
+    exact (le_div_iff₀ hα).1 (Int.floor_le _)
+  have hkr : x < ((⌊x / F.spacing⌋ + 1 : ℤ) : ℝ) * F.spacing := by
+    rw [Int.cast_add, Int.cast_one]
+    exact (div_lt_iff₀ hα).1 (Int.lt_floor_add_one _)
+  have h1 := not_lt.1 fun h => hadj _ (hmem 1 (by norm_num)) ⟨hlx.trans_lt hkr, h⟩
+  have h2 := not_lt.1 fun h =>
+    hadj _ (hmem (-1) (by norm_num)) ⟨h, lt_of_lt_of_le (by push_cast; linarith) (hkl.trans hxr)⟩
+  rcases le_or_gt (((⌊x / F.spacing⌋ + 0 : ℤ) : ℝ) * F.spacing) l with h0 | h0
+  · push_cast at h0 h1
+    linarith
+  · have h3 := not_lt.1 fun h => hadj _ (hmem 0 (by norm_num)) ⟨h0, h⟩
+    push_cast at h2 h3
+    linarith
+
 /-- The positive case of `TauCeti.FloatingPointFormat.abs_sub_le_of_adjacent`. -/
 private theorem abs_sub_le_of_adjacent_of_pos {x y : ℝ} (hx : x ∈ F.numbers)
     (hy : y ∈ F.numbers) (hxy : x ≠ y) (hxn : F.minNormal ≤ x)
@@ -213,6 +283,136 @@ theorem abs_sub_le_of_adjacent {x y : ℝ} (hx : x ∈ F.numbers) (hy : y ∈ F.
           rw [min_neg_neg, max_neg_neg] at hzb
           exact ⟨by linarith [hzb.2], by linarith [hzb.1]⟩)
     rwa [neg_sub_neg, abs_sub_comm] at h
+
+/-- **The gap on the normal range.** Let `l < r` be adjacent numbers and `l < x < r` for a real
+`x` of normal magnitude. Then the smaller of `|l|` and `|r|` is at least `β ^ emin`, its sum with
+the smaller of `x - l` and `r - x` is at most `|x|`, and `r - l` is at most `β ^ (1 - p)` times
+it. -/
+theorem sub_le_mul_min_abs_of_adjacent {l r x : ℝ} (hl : l ∈ F.numbers) (hr : r ∈ F.numbers)
+    (hlx : l < x) (hxr : x < r) (hx : F.minNormal ≤ |x|)
+    (hadj : ∀ z ∈ F.numbers, ¬ (l < z ∧ z < r)) :
+    F.minNormal ≤ min |l| |r| ∧ min |l| |r| + min (x - l) (r - x) ≤ |x| ∧
+      r - l ≤ (F.radix : ℝ) ^ (1 - (F.precision : ℤ)) * min |l| |r| := by
+  have hlr : l < r := hlx.trans hxr
+  rcases le_or_gt 0 x with h0 | h0
+  · -- `β ^ emin` is not strictly between `l` and `r`, so `β ^ emin ≤ l`
+    rw [abs_of_nonneg h0] at hx ⊢
+    have hml : F.minNormal ≤ l := not_lt.1 fun h =>
+      hadj _ F.minNormal_mem_numbers ⟨h, hx.trans_lt hxr⟩
+    have hl0 : 0 < l := F.minNormal_pos.trans_le hml
+    have h := (abs_sub_le_of_adjacent hl hr hlr.ne (by rwa [abs_of_pos hl0])
+      (by simpa only [min_eq_left hlr.le, max_eq_right hlr.le] using hadj)).2
+    rw [abs_of_pos (sub_pos.2 hlr), abs_of_pos hl0] at h
+    rw [abs_of_pos hl0, abs_of_pos (hl0.trans hlr), min_eq_left hlr.le]
+    exact ⟨hml, by linarith [min_le_left (x - l) (r - x)], h⟩
+  · -- `-β ^ emin` is not strictly between `l` and `r`, so `r ≤ -β ^ emin`
+    rw [abs_of_neg h0] at hx ⊢
+    have hmr : r ≤ -F.minNormal := not_lt.1 fun h =>
+      hadj _ (F.neg_mem_numbers_iff.2 F.minNormal_mem_numbers) ⟨by linarith, h⟩
+    have hr0 : r < 0 := by linarith [F.minNormal_pos]
+    have h := (abs_sub_le_of_adjacent hr hl hlr.ne' (by rw [abs_of_neg hr0]; linarith)
+      (by simpa only [min_eq_right hlr.le, max_eq_left hlr.le] using hadj)).2
+    rw [abs_of_neg (sub_neg.2 hlr), abs_of_neg hr0] at h
+    rw [abs_of_neg hr0, abs_of_neg (hlr.trans hr0), min_eq_right (by linarith)]
+    exact ⟨by linarith, by linarith [min_le_right (x - l) (r - x)], by linarith⟩
+
+/-- Inside a binade, the successor `l + quantum l` of a positive number `l` has integral
+significand one more than that of `l`. -/
+theorem integralSignificand_add_quantum_of_add_one_lt {l : ℝ} (hl : l ∈ F.numbers)
+    (hl0 : 0 < l)
+    (hlt : F.integralSignificand l + 1 < (F.radix : ℤ) ^ F.precision) :
+    F.integralSignificand (l + F.quantum l) = F.integralSignificand l + 1 := by
+  set M := F.integralSignificand l
+  have hq := F.quantum_pos l
+  have hlM : (M : ℝ) * F.quantum l = l := F.integralSignificand_mul_quantum hl
+  have hemin := F.emin_le_exponent l
+  have hval : F.value (M + 1) (F.exponent l) = l + F.quantum l := by
+    rw [value_exponent, Int.cast_add, Int.cast_one, add_mul, one_mul, hlM]
+  have hM0 : 0 ≤ M := by
+    have : (0 : ℝ) ≤ M * F.quantum l := by rw [hlM]; exact hl0.le
+    exact_mod_cast nonneg_of_mul_nonneg_left this hq
+  have hexp : F.exponent (l + F.quantum l) = F.exponent l := le_antisymm
+    (hval ▸ F.exponent_value_le (abs_lt.2 ⟨by omega, hlt⟩) hemin (hval ▸ by positivity))
+    (exponent_mono hl0.ne' (by rw [abs_of_pos hl0, abs_of_pos (by positivity)]; linarith))
+  have hq' : F.quantum (l + F.quantum l) = F.quantum l := by
+    rw [quantum_def F (l + F.quantum l), hexp, ← quantum_def]
+  have hdiv : (l + F.quantum l) / F.quantum l = ((M + 1 : ℤ) : ℝ) :=
+    (div_eq_iff hq.ne').2 (by rw [← value_exponent, hval])
+  rw [integralSignificand_def, hq', hdiv, Int.floor_intCast]
+
+/-- At the top of a binade, where `l` has integral significand `β ^ p - 1`, the sum
+`l + quantum l` is `β ^ (e + 1)`, with integral significand `β ^ (p - 1)`. This sum is the
+successor of `l` in the format when `l < maxFinite`. -/
+theorem integralSignificand_add_quantum_of_add_one_eq {l : ℝ} (hl : l ∈ F.numbers)
+    (heq : F.integralSignificand l + 1 = (F.radix : ℤ) ^ F.precision) :
+    F.integralSignificand (l + F.quantum l) = (F.radix : ℤ) ^ (F.precision - 1) := by
+  have hp := F.two_le_precision
+  have hlM : (F.integralSignificand l : ℝ) * F.quantum l = l :=
+    F.integralSignificand_mul_quantum hl
+  have hemin := F.emin_le_exponent l
+  have hpow : (F.radix : ℝ) ^ F.precision * F.quantum l =
+      (F.radix : ℝ) ^ (F.exponent l + 1) := by
+    rw [quantum_def, ← zpow_natCast, ← zpow_add₀ F.radix_pos.ne']
+    congr 1
+    ring
+  have hsum : l + F.quantum l = (F.radix : ℝ) ^ (F.exponent l + 1) := by
+    have h1 : (F.integralSignificand l : ℝ) + 1 = (F.radix : ℝ) ^ F.precision := by
+      exact_mod_cast heq
+    rw [← hpow, ← h1, add_one_mul, hlM]
+  have hexp : F.exponent (l + F.quantum l) = F.exponent l + 1 := by
+    rw [hsum, exponent_def, abs_of_pos (zpow_pos F.radix_pos _),
+      Int.log_zpow F.one_lt_radix_nat, max_eq_right (by omega)]
+  have hdiv : (l + F.quantum l) / F.quantum (l + F.quantum l) =
+      (((F.radix : ℤ) ^ (F.precision - 1) : ℤ) : ℝ) := by
+    rw [div_eq_iff (F.quantum_pos _).ne', quantum_def F (l + F.quantum l), hexp, hsum]
+    push_cast
+    rw [← zpow_natCast, ← zpow_add₀ F.radix_pos.ne']
+    congr 1
+    omega
+  rw [integralSignificand_def, hdiv, Int.floor_intCast]
+
+/-- Adjacent numbers `l < r` with `0 ≤ l` have integral significands of opposite parity. -/
+private theorem even_integralSignificand_iff_of_adjacent_of_nonneg {l r : ℝ}
+    (hl : l ∈ F.numbers) (hr : r ∈ F.numbers) (hl0 : 0 ≤ l) (hlr : l < r)
+    (hadj : ∀ z ∈ F.numbers, ¬ (l < z ∧ z < r)) :
+    Even (F.integralSignificand l) ↔ ¬ Even (F.integralSignificand r) := by
+  rcases hl0.eq_or_lt with rfl | hl0
+  · -- The successor of `0` is the spacing, with integral significand `1`.
+    obtain rfl : r = F.spacing := le_antisymm
+      (not_lt.1 fun h ↦ hadj _ F.spacing_mem_numbers ⟨F.spacing_pos, h⟩)
+      (F.isLeast_pos_numbers.2 ⟨hr, hlr⟩)
+    simp [integralSignificand_spacing]
+  obtain rfl := eq_add_quantum_of_adjacent hl hr hl0 hlr hadj
+  rcases (F.integralSignificand_add_one_le l).lt_or_eq with hlt | heq
+  · rw [integralSignificand_add_quantum_of_add_one_lt hl hl0 hlt, Int.even_add_one, not_not]
+  · -- `β ^ p - 1` and `β ^ (p - 1)` have opposite parity since `p ≥ 2`.
+    have hp := F.two_le_precision
+    rw [integralSignificand_add_quantum_of_add_one_eq hl heq, eq_sub_of_add_eq heq,
+      Int.even_sub_one, not_iff_not, Int.even_pow, Int.even_pow]
+    exact ⟨fun h ↦ ⟨h.1, by omega⟩, fun h ↦ ⟨h.1, by omega⟩⟩
+
+/-- **Parity of adjacent numbers.** Two distinct numbers of the format with no number strictly
+between them have integral significands of opposite parity. -/
+theorem even_integralSignificand_iff_of_adjacent {a b : ℝ} (ha : a ∈ F.numbers)
+    (hb : b ∈ F.numbers) (hab : a ≠ b) (hadj : ∀ z ∈ F.numbers, z ∉ Set.uIoo a b) :
+    Even (F.integralSignificand a) ↔ ¬ Even (F.integralSignificand b) := by
+  -- The ordered case, reduced to `0 ≤ l` by negation.
+  have key {l r : ℝ} (hl : l ∈ F.numbers) (hr : r ∈ F.numbers) (hlr : l < r)
+      (hadj : ∀ z ∈ F.numbers, ¬ (l < z ∧ z < r)) :
+      Even (F.integralSignificand l) ↔ ¬ Even (F.integralSignificand r) := by
+    rcases le_or_gt 0 l with hl0 | hl0
+    · exact even_integralSignificand_iff_of_adjacent_of_nonneg hl hr hl0 hlr hadj
+    have hr0 : r ≤ 0 := not_lt.1 fun h ↦ hadj 0 F.zero_mem_numbers ⟨hl0, h⟩
+    have h := even_integralSignificand_iff_of_adjacent_of_nonneg (F.neg_mem_numbers_iff.2 hr)
+      (F.neg_mem_numbers_iff.2 hl) (neg_nonneg.2 hr0) (neg_lt_neg hlr) fun z hz hzb ↦
+        hadj (-z) (F.neg_mem_numbers_iff.2 hz) ⟨by linarith [hzb.2], by linarith [hzb.1]⟩
+    rw [integralSignificand_neg_of_mem hr, integralSignificand_neg_of_mem hl, even_neg,
+      even_neg] at h
+    tauto
+  rcases hab.lt_or_gt with h | h
+  · exact key ha hb h (by simpa only [Set.uIoo_of_lt h, Set.mem_Ioo] using hadj)
+  · have := key hb ha h (by simpa only [Set.uIoo_of_gt h, Set.mem_Ioo] using hadj)
+    tauto
 
 end FloatingPointFormat
 

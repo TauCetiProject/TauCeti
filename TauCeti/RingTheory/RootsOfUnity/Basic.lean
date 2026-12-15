@@ -49,6 +49,8 @@ Finally, for `n ∣ m` it records the power map from the `m`-th to the `n`-th ro
 
 * `rootsOfUnity.pow_eq_one`: an element of `rootsOfUnity k M` has `k`-th power `1` in that
   subgroup.
+* `rootsOfUnity.eq_of_mul_eq_mul_left`: in a monoid with zero and left cancellation, a nonzero
+  multiple of a root of unity determines the root of unity.
 * `TauCeti.compHom_subtype_rootsOfUnity_bijective`: postcomposition with
   `(rootsOfUnity n M).subtype` is bijective on homomorphisms out of a monoid whose elements satisfy
   `g ^ n = 1`.
@@ -111,6 +113,14 @@ namespace TauCeti
 theorem _root_.rootsOfUnity.pow_eq_one {M : Type*} [CommMonoid M] {k : ℕ}
     (ζ : rootsOfUnity k M) : ζ ^ k = 1 :=
   Subtype.ext ζ.property
+
+/-- In a monoid with zero and left cancellation, a nonzero multiple of a root of unity determines
+the root of unity. For instance, the phase in the polar form of a nonzero complex number is
+unique. -/
+theorem _root_.rootsOfUnity.eq_of_mul_eq_mul_left {M : Type*} [CommMonoidWithZero M]
+    [IsLeftCancelMulZero M] {k : ℕ} {c : M} (hc : c ≠ 0) {ζ ζ' : rootsOfUnity k M}
+    (h : c * ((ζ : Mˣ) : M) = c * ((ζ' : Mˣ) : M)) : ζ = ζ' :=
+  Subtype.ext (Units.ext (mul_left_cancel₀ hc h))
 
 /-- An injective monoid homomorphism is injective on roots of unity. -/
 theorem restrictRootsOfUnity_injective {R S F : Type*} [CommMonoid R] [CommMonoid S]

@@ -37,8 +37,8 @@ a grading by `ℕ`, such as divided differences on a polynomial ring, form local
 ## Main results
 
 * `IsNilpotent.exists_pow_apply_eq_zero`: a nilpotent endomorphism is locally nilpotent.
-* `Module.End.exists_pow_smul_apply_eq_zero`: scaling a locally nilpotent endomorphism preserves
-  local nilpotence.
+* `Module.End.pow_smul_apply_eq_zero`, `Module.End.exists_pow_smul_apply_eq_zero`: scaling an
+  endomorphism preserves its order of nilpotence at each vector, hence local nilpotence.
 * `Algebra.lsmul_smul_pow_apply_eq_zero`, `Algebra.exists_pow_lsmul_smul_apply_eq_zero`: if `t`
   acts locally nilpotently on a module over `K`, so does each multiple `y • t` by a scalar `y` of a
   `K`-algebra structure, through `Algebra.lsmul`.
@@ -47,6 +47,8 @@ a grading by `ℕ`, such as divided differences on a polynomial ring, form local
 * `Module.End.locallyNilpotentSeries_apply_eq_sum`: when `f` is locally nilpotent, the power series
   `Module.End.locallyNilpotentSeries f hf c` with coefficients `c` is, at a vector killed by
   `f ^ k`, the series `∑ cᵢ • fⁱ x` truncated at length `k`.
+* `Module.End.pow_locallyNilpotentSeries_apply_eq_zero`: a rational power series in `f` without
+  constant term is killed, at a vector killed by `f ^ n`, by its own `n`-th power.
 * `Module.End.span_range_pow_apply_eq_span_range_fin`: the orbit of a vector killed by
   `u ^ (n + 1)` spans the same submodule as its first `n + 1` vectors.
 * `Module.End.ker_pow_inf_ker_pow_le_ker_add_pow_of_commute`: for commuting `f` and `g`,
@@ -79,12 +81,24 @@ theorem IsNilpotent.exists_pow_apply_eq_zero {R M : Type*} [Semiring R] [AddComm
   obtain ⟨n, hn⟩ := hf
   exact ⟨n, by rw [hn, LinearMap.zero_apply]⟩
 
-/-- Scaling a locally nilpotent endomorphism preserves local nilpotence. -/
-theorem Module.End.exists_pow_smul_apply_eq_zero {R M : Type*} [CommSemiring R] [AddCommMonoid M]
-    [Module R M] {f : Module.End R M} (hf : ∀ x, ∃ n, (f ^ n) x = 0) (t : R) (x : M) :
-    ∃ n, ((t • f) ^ n) x = 0 := by
-  obtain ⟨n, hn⟩ := hf x
-  exact ⟨n, by rw [smul_pow, LinearMap.smul_apply, hn, smul_zero]⟩
+/-- Scaling an endomorphism preserves its order of nilpotence at each vector: if `f ^ n` kills
+`x`, so does `(t • f) ^ n`. The scalar `t` may come from any monoid whose action commutes with
+the linear maps, such as the natural numbers or a commutative coefficient semiring. -/
+theorem Module.End.pow_smul_apply_eq_zero {R S M : Type*} [Semiring R] [AddCommMonoid M]
+    [Module R M] [Monoid S] [DistribMulAction S M] [SMulCommClass R S M]
+    [LinearMap.CompatibleSMul M M S R] {f : Module.End R M} {x : M} {n : ℕ}
+    (hn : (f ^ n) x = 0) (t : S) : ((t • f) ^ n) x = 0 := by
+  have h : Commute (t • (1 : Module.End R M)) f := LinearMap.ext fun y ↦ by
+    simp [LinearMap.map_smul_of_tower]
+  rw [← smul_one_mul t f, h.mul_pow, _root_.mul_apply_eq_comp, hn, map_zero]
+
+/-- Scaling a locally nilpotent endomorphism preserves local nilpotence. The scalar `t` may come
+from any monoid whose action commutes with the linear maps. -/
+theorem Module.End.exists_pow_smul_apply_eq_zero {R S M : Type*} [Semiring R] [AddCommMonoid M]
+    [Module R M] [Monoid S] [DistribMulAction S M] [SMulCommClass R S M]
+    [LinearMap.CompatibleSMul M M S R] {f : Module.End R M} (hf : ∀ x, ∃ n, (f ^ n) x = 0)
+    (t : S) (x : M) : ∃ n, ((t • f) ^ n) x = 0 :=
+  (hf x).imp fun _ hn ↦ pow_smul_apply_eq_zero hn t
 
 namespace Algebra
 
@@ -163,6 +177,38 @@ theorem locallyNilpotentSeries_apply_eq_sum [SMulCommClass S R M] {x : M} {k : �
 end Module.End
 
 end Series
+
+section RatSeries
+
+namespace Module.End
+
+variable {R M : Type*} [Semiring R] [AddCommGroup M] [Module R M] [Module ℚ M]
+  (f : Module.End R M) (hf : ∀ x, ∃ n, (f ^ n) x = 0) (c : ℕ → ℚ)
+
+/-- A rational power series in `f` without constant term lowers the order of nilpotence of `f`
+at a vector: if `f ^ (k + 1)` kills `x`, then `f ^ k` kills the value of the series at `x`. -/
+theorem pow_apply_locallyNilpotentSeries_eq_zero (hc : c 0 = 0) {x : M} {k : ℕ}
+    (hk : (f ^ (k + 1)) x = 0) : (f ^ k) (locallyNilpotentSeries f hf c x) = 0 := by
+  rw [locallyNilpotentSeries_apply_eq_sum f hf c hk, map_sum]
+  refine Finset.sum_eq_zero fun i _ ↦ ?_
+  rcases i with _ | i
+  · rw [hc, zero_smul, map_zero]
+  · rw [map_rat_smul, ← _root_.mul_apply_eq_comp, ← pow_add,
+      pow_map_zero_of_le (by lia) hk, smul_zero]
+
+/-- A rational power series in `f` without constant term is locally nilpotent with the same
+orders as `f`: at a vector killed by `f ^ n`, its `n`-th power vanishes. -/
+theorem pow_locallyNilpotentSeries_apply_eq_zero (hc : c 0 = 0) {x : M} {n : ℕ}
+    (hn : (f ^ n) x = 0) : (locallyNilpotentSeries f hf c ^ n) x = 0 := by
+  induction n generalizing x with
+  | zero => simpa using hn
+  | succ n ih =>
+    rw [pow_succ, _root_.mul_apply_eq_comp]
+    exact ih (pow_apply_locallyNilpotentSeries_eq_zero f hf c hc hn)
+
+end Module.End
+
+end RatSeries
 
 /-- The orbit `x, u x, u² x, …` of a vector killed by `u ^ (n + 1)` may be truncated to its first
 `n + 1` positions without changing its span. -/

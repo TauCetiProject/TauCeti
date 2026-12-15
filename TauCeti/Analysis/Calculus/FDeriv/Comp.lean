@@ -11,6 +11,7 @@ public import Mathlib.Analysis.Calculus.FDeriv.Congr
 public import Mathlib.Analysis.Calculus.FDeriv.Equiv
 public import Mathlib.Topology.Algebra.Module.ContinuousLinearMap.Invertible
 
+import Mathlib.Analysis.Calculus.Deriv.Inv
 import Mathlib.Analysis.Calculus.FDeriv.OfCompLeft
 import Mathlib.Tactic.Abel
 import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Basic
@@ -52,8 +53,12 @@ scalars `𝕜`; for instance, for `f` on `ℂ`,
   of its derivative.
 * `HasFDerivAt.injective_of_eventuallyEq_id`: a map with a differentiable local left inverse has
   injective derivative.
+* `HasFDerivAt.comp_self_of_apply_eq`: at a fixed point `x` of `f`, the second iterate `f ∘ f` has
+  derivative `f' ∘ f'`.
 * `TauCeti.differentiableAt_iterate`: an iterate is differentiable at a point where the map is
   differentiable along its orbit.
+* `TauCeti.differentiableAt_iterate_iterate_apply`: every iterate is differentiable at every point
+  of an orbit along which the map is differentiable.
 * `TauCeti.fderiv_comp_eq_zero_iff_of_isInvertible`: `b` is a critical point of `f ∘ φ` exactly
   when `φ b` is a critical point of `f`, if the differential of `φ` at `b` is invertible.
 * `TauCeti.ker_fderiv_comp_of_injective`: postcomposing `f` with a map whose differential at
@@ -83,6 +88,10 @@ scalars `𝕜`; for instance, for `f` on `ℂ`,
 * `TauCeti.fderiv_comp_smul_apply`: `fderiv 𝕜 (fun w ↦ f (c • w)) x v` equals
   `fderiv 𝕜 f (c • x) (c • v)`, for every `f` and a scalar `c` of a division semiring `𝕜'` over
   which `E` is a module, with each `w ↦ c • w` continuous and commuting with `𝕜`.
+* `TauCeti.fderiv_comp_inv_apply`, `TauCeti.norm_fderiv_comp_inv`: for a map `u` out of a normed
+  field `𝕜'` over `𝕜` and `w ≠ 0`, the derivative of `w ↦ u w⁻¹` at `w` is the derivative of `u`
+  at `w⁻¹` precomposed with multiplication by `-(w ^ 2)⁻¹`, and its norm is that of `fderiv 𝕜 u w⁻¹`
+  divided by `‖w‖ ^ 2`, with no differentiability assumption on `u`.
 -/
 
 public section
@@ -119,6 +128,13 @@ theorem _root_.HasFDerivAt.injective_of_eventuallyEq_id {f : E → F} {g : F →
   exact Function.LeftInverse.injective fun a => by
     simpa using congrArg (fun L : E →L[𝕜] E => L a) hcomp
 
+/-- **The chain rule for a second iterate at a fixed point.** If `f` fixes `x` and has derivative
+`f'` there, then `f ∘ f` has derivative `f' ∘ f'` at `x`. This is the case `n = 2` of
+`HasFDerivAt.iterate`, written with composition rather than iterates and powers. -/
+theorem _root_.HasFDerivAt.comp_self_of_apply_eq {f : E → E} {f' : E →L[𝕜] E} {x : E}
+    (hf : HasFDerivAt f f' x) (hx : f x = x) : HasFDerivAt (f ∘ f) (f' ∘L f') x :=
+  (hx.symm ▸ hf).comp x hf
+
 /-- **Iterates are differentiable along differentiable orbits.** If `f` is differentiable at the
 first `n` points `f^[j] x`, `j < n`, of the orbit of `x`, then `f^[n]` is differentiable at `x`.
 Unlike `DifferentiableAt.iterate`, the point `x` need not be fixed. -/
@@ -128,6 +144,13 @@ theorem differentiableAt_iterate {f : E → E} {x : E} :
   | n + 1, h => by
     rw [Function.iterate_succ']
     exact (h n (by omega)).comp x (differentiableAt_iterate fun j hj ↦ h j (by omega))
+
+/-- **Iterates are differentiable along a differentiable orbit.** If `f` is differentiable at every
+point `f^[j] x` of the orbit of `x`, then every iterate `f^[k]` is differentiable at every point
+`f^[i] x` of that orbit. -/
+theorem differentiableAt_iterate_iterate_apply {f : E → E} {x : E}
+    (h : ∀ j, DifferentiableAt 𝕜 f (f^[j] x)) (k i : ℕ) : DifferentiableAt 𝕜 f^[k] (f^[i] x) :=
+  differentiableAt_iterate fun j _ ↦ by rw [← Function.iterate_add_apply]; exact h (j + i)
 
 /-- **Criticality does not depend on the coordinates.** If `f` is differentiable at `φ b` and
 the differential of `φ` at `b` is invertible, then `b` is a critical
@@ -268,6 +291,55 @@ theorem fderiv_comp_smul_apply {𝕜' : Type*} [DivisionSemiring 𝕜'] [Module 
   · have h := (ContinuousLinearEquiv.smulLeft (R₁ := 𝕜) (Units.mk0 c hc)).comp_right_fderiv
       (f := f) (x := x)
     simpa [Function.comp_def] using DFunLike.congr_fun h v
+
+section CompInv
+
+variable {𝕜' : Type*} [NontriviallyNormedField 𝕜'] [NormedAlgebra 𝕜 𝕜']
+
+/-- The derivative of `w ↦ u w⁻¹` at `w ≠ 0` is the derivative of `u` at `w⁻¹` precomposed with
+multiplication by `-(w ^ 2)⁻¹`. -/
+theorem fderiv_comp_inv_apply {u : 𝕜' → F} {w : 𝕜'} (hw : w ≠ 0) (h : 𝕜') :
+    fderiv 𝕜 (fun w ↦ u w⁻¹) w h = fderiv 𝕜 u w⁻¹ (-(w ^ 2)⁻¹ * h) := by
+  by_cases hu : DifferentiableAt 𝕜 u w⁻¹
+  · have hinv : HasFDerivAt (fun w : 𝕜' ↦ w⁻¹)
+        ((ContinuousLinearMap.smulRight (1 : 𝕜' →L[𝕜'] 𝕜') (-(w ^ 2)⁻¹)).restrictScalars 𝕜) w :=
+      (hasDerivAt_inv hw).hasFDerivAt.restrictScalars 𝕜
+    have hv : HasFDerivAt (fun w ↦ u w⁻¹) ((fderiv 𝕜 u w⁻¹).comp
+        ((ContinuousLinearMap.smulRight (1 : 𝕜' →L[𝕜'] 𝕜') (-(w ^ 2)⁻¹)).restrictScalars 𝕜)) w :=
+      hu.hasFDerivAt.comp w hinv
+    rw [hv.fderiv]
+    simp [mul_comm]
+  · -- `u` is `w ↦ u w⁻¹` precomposed with the inversion, so neither map is differentiable.
+    have hv : ¬DifferentiableAt 𝕜 (fun w ↦ u w⁻¹) w := fun hv ↦ hu <| by
+      have hinv : DifferentiableAt 𝕜 (fun w : 𝕜' ↦ w⁻¹) w⁻¹ :=
+        ((hasDerivAt_inv (inv_ne_zero hw)).hasFDerivAt.restrictScalars 𝕜).differentiableAt
+      rw [← inv_inv w] at hv
+      simpa [Function.comp_def] using hv.comp w⁻¹ hinv
+    simp [fderiv_zero_of_not_differentiableAt hu, fderiv_zero_of_not_differentiableAt hv]
+
+/-- The operator norm of the derivative of `w ↦ u w⁻¹` at `w ≠ 0` is that of the derivative of `u`
+at `w⁻¹`, divided by `‖w‖ ^ 2`: the derivative of the inversion multiplies every vector by
+`-(w ^ 2)⁻¹`, which scales all norms by the same factor. -/
+theorem norm_fderiv_comp_inv {u : 𝕜' → F} {w : 𝕜'} (hw : w ≠ 0) :
+    ‖fderiv 𝕜 (fun w ↦ u w⁻¹) w‖ = ‖fderiv 𝕜 u w⁻¹‖ / ‖w‖ ^ 2 := by
+  have hc0 : -(w ^ 2)⁻¹ ≠ 0 := by simp [hw]
+  have hc : ‖-(w ^ 2)⁻¹‖ = (‖w‖ ^ 2)⁻¹ := by rw [norm_neg, norm_inv, norm_pow]
+  rw [div_eq_mul_inv, ← hc]
+  refine le_antisymm (ContinuousLinearMap.opNorm_le_bound _ (by positivity) fun h ↦ ?_) ?_
+  · rw [fderiv_comp_inv_apply hw, mul_assoc, ← norm_mul]
+    exact (fderiv 𝕜 u w⁻¹).le_opNorm _
+  · -- Every value of `fderiv u w⁻¹` is a value of the derivative of `w ↦ u w⁻¹`.
+    have hle : ‖fderiv 𝕜 u w⁻¹‖ ≤ ‖fderiv 𝕜 (fun w ↦ u w⁻¹) w‖ * ‖-(w ^ 2)⁻¹‖⁻¹ := by
+      refine ContinuousLinearMap.opNorm_le_bound _ (by positivity) fun h ↦ ?_
+      have h' := fderiv_comp_inv_apply (𝕜 := 𝕜) (u := u) hw ((-(w ^ 2)⁻¹)⁻¹ * h)
+      rw [← mul_assoc, mul_inv_cancel₀ hc0, one_mul] at h'
+      rw [← h', mul_assoc, ← norm_inv, ← norm_mul]
+      exact (fderiv 𝕜 (fun w ↦ u w⁻¹) w).le_opNorm _
+    calc ‖fderiv 𝕜 u w⁻¹‖ * ‖-(w ^ 2)⁻¹‖
+        ≤ ‖fderiv 𝕜 (fun w ↦ u w⁻¹) w‖ * ‖-(w ^ 2)⁻¹‖⁻¹ * ‖-(w ^ 2)⁻¹‖ := by gcongr
+      _ = ‖fderiv 𝕜 (fun w ↦ u w⁻¹) w‖ := by field_simp
+
+end CompInv
 
 /-- For a continuous linear map `g` with a continuous linear right inverse `s`, the derivative of
 `h ∘ g` at `x` is the derivative of `h` at `g x` composed with `g`, for every `h` (no

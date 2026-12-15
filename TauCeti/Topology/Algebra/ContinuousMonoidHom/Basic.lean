@@ -20,7 +20,7 @@ import TauCeti.Topology.Compactness.Compact
 # Continuity of homomorphisms and maps involving subgroups and quotients
 
 Mathlib's `Subgroup.subtype` and `QuotientGroup.mk'` are bare `MonoidHom`s, and its coercion
-`ContinuousMonoidHom.toContinuousMonoidHom` applies only to bundled types that already carry a
+`ContinuousMonoidHom.ofClass` applies only to bundled types that already carry a
 `ContinuousMapClass` instance, so neither map is available as a `ContinuousMonoidHom`. This file
 packages those maps for a topological group and the subspace and quotient topologies. It also
 provides inverse conjugation `n ↦ g⁻¹ * n * g` on a normal subgroup, together with its evaluation,
@@ -40,13 +40,16 @@ A homomorphism, multiplicative or additive, from a group with continuous left tr
 kernel is continuous for every topology on the target; for a multiplicative homomorphism into a
 discrete target, continuity is equivalent to openness of the kernel. The projections of a product of
 topological monoids onto its factors are packaged as `ContinuousMonoidHom.proj`, next to Mathlib's
-`ContinuousMonoidHom.fst` and `ContinuousMonoidHom.snd`. Inverses and integer powers of continuous
-homomorphisms into a commutative topological group are computed pointwise, and the multiplicative
-isomorphism underlying a continuous multiplicative isomorphism has the same underlying function. A
-topologically embedded continuous group homomorphism is also packaged as a continuous
-multiplicative equivalence with its range, with forward and inverse computation rules. The file
-also records the agreement of finite order before and after forgetting continuity, and the open
-kernel of a finite-order continuous character into the units of a `T1` commutative integral domain.
+`ContinuousMonoidHom.fst` and `ContinuousMonoidHom.snd`. Continuous homomorphisms into a commutative
+topological monoid carry the `IsOneApply` and `IsMulApply` instances, so Mathlib's generic `FunLike`
+evaluation API (`FunLike.evalMonoidHom`, `prod_apply`) computes them pointwise. Inverses and integer
+powers of continuous homomorphisms into a commutative topological group are computed pointwise too,
+and the multiplicative isomorphism underlying a continuous multiplicative isomorphism has the same
+underlying function. A topologically embedded continuous group homomorphism is also packaged as a
+continuous multiplicative equivalence with its range, with forward and inverse computation rules.
+The file also records the agreement of finite order before and after forgetting continuity, and the
+open kernel of a finite-order continuous character into the units of a `T1` commutative integral
+domain.
 Kernels of continuous homomorphisms into a `T1` monoid are closed, so on a compact group the
 common kernel of a family of them is approximated from outside by the common kernels of its
 finite subfamilies, and the range of a continuous homomorphism out of a compact group into a
@@ -96,8 +99,8 @@ theorem _root_.ContinuousMonoidHom.isOfFinOrder_coe
     {A B : Type*} [Monoid A] [TopologicalSpace A] [CommMonoid B] [TopologicalSpace B]
     [ContinuousMul B] (f : A →ₜ* B) : IsOfFinOrder (f : A →* B) ↔ IsOfFinOrder f := by
   rw [(f : A →* B).isOfFinOrder_iff_exists_pow_apply_eq_one]
-  simp only [isOfFinOrder_iff_pow_eq_one, DFunLike.ext_iff, ContinuousMonoidHom.pow_apply,
-    ContinuousMonoidHom.coe_one, Pi.one_apply, MonoidHom.coe_ofClass]
+  simp only [isOfFinOrder_iff_pow_eq_one, DFunLike.ext_iff, pow_apply,
+    FunLike.coe_one, Pi.one_apply, MonoidHom.coe_ofClass]
 
 /-- A continuous character whose underlying homomorphism has finite order has open kernel when
 the target consists of units of a `T₁` commutative integral domain. -/
@@ -248,15 +251,6 @@ theorem _root_.ContinuousMonoidHom.equivRangeOfIsEmbedding_symm_apply
   rw [← f.equivRangeOfIsEmbedding_apply hf]
   exact (f.equivRangeOfIsEmbedding hf).symm_apply_apply x
 
-/-- The inverse of a continuous homomorphism into a commutative topological group is computed
-pointwise. -/
-@[to_additive (attr := simp) /-- The negative of a continuous additive homomorphism into a
-commutative additive topological group is computed pointwise. -/]
-theorem _root_.ContinuousMonoidHom.inv_apply {A E : Type*} [Monoid A] [TopologicalSpace A]
-    [CommGroup E] [TopologicalSpace E] [IsTopologicalGroup E] (f : A →ₜ* E) (a : A) :
-    f⁻¹ a = (f a)⁻¹ :=
-  (rfl)
-
 /-- The pointwise inverse of a continuous homomorphism into a commutative topological group has
 the same kernel. -/
 @[to_additive /-- The pointwise negation of a continuous additive homomorphism
@@ -272,9 +266,7 @@ pointwise. -/
 theorem _root_.ContinuousMonoidHom.zpow_apply {A E : Type*} [Monoid A] [TopologicalSpace A]
     [CommGroup E] [TopologicalSpace E] [IsTopologicalGroup E] (f : A →ₜ* E) (n : ℤ) (a : A) :
     (f ^ n) a = f a ^ n :=
-  map_zpow
-    (⟨⟨fun g : A →ₜ* E ↦ g a, by simp [ContinuousMonoidHom.one_toFun]⟩,
-      fun g h ↦ ContinuousMonoidHom.mul_apply g h a⟩ : (A →ₜ* E) →* E) f n
+  map_zpow (FunLike.evalMonoidHom (A →ₜ* E) a) f n
 
 -- The three definitions below are exposed: downstream, `TopRep.res` objects taken along them have
 -- to be definitionally the ones taken along the bare `Subgroup.subtype`, `Subgroup.inclusion` and

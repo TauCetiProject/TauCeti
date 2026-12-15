@@ -27,6 +27,8 @@ none of the further theory built on it.
 * `TauCeti.isSMulRegular_one_add_single`: if the monoid algebra `MonoidAlgebra R M` over a
   nontrivial ring has no zero divisors, multiplication by `1 + single g r` is injective for
   `g ≠ 1`.
+* `TauCeti.eq_one_of_isOfFinOrder_of_noZeroDivisors`: if `MonoidAlgebra R M` over a nontrivial
+  ring has no zero divisors, `1` is the only element of finite order of `M`.
 * `TauCeti.one_add_single_ne_zero`: over a nontrivial semiring, `1 + single g r` is nonzero for
   `g ≠ 1`.
 * This file tags Mathlib's `MonoidAlgebra.coeff_natCast_mul` and
@@ -63,6 +65,10 @@ none of the further theory built on it.
   `TauCeti.MonoidAlgebra.mem_nonZeroDivisors_of_single`, holds for every index of every monoid.
 * `MonoidAlgebra.addSubgroupClosure_range_of`: the basis monomials generate `ℤ[M]` as an additive
   group.
+* `MonoidAlgebra.addSubgroupClosure_single` and its additive form: the monomials `single m r`
+  generate `R[M]` over a ring as an additive group.
+* `MonoidAlgebra.mapAlgEquiv_single`: the coefficientwise algebra isomorphism along `e` sends the
+  monomial `a · m` to `e a · m`.
 * `TauCeti.MonoidAlgebra.isRegular_single_one_iff` and
   `TauCeti.MonoidAlgebra.isRegular_natCast_iff`: for an arbitrary monoid `M`, an element of `R`
   placed at the identity, for instance a natural number, is regular in `R[M]` exactly when it is
@@ -78,6 +84,11 @@ none of the further theory built on it.
 * `TauCeti.MonoidAlgebra.singleOneSMulLinearMap` and `LinearMap.toMonoidAlgebraLinearMap`:
   noncommutative (`Semiring`) generalizations of Mathlib's `MonoidAlgebra.GroupSMul.linearMap` and
   `MonoidAlgebra.equivariantOfLinearOfComm`.
+* `LinearMap.map_smul_of_mapRingHom`: a map semilinear along
+  `MonoidAlgebra.mapRingHom G φ` is semilinear along `φ` for the scalar actions of the
+  coefficient rings.
+* `LinearMap.map_single_one_smul`: such a map commutes with the action of a single
+  group element with coefficient `1`.
 * `MonoidAlgebra.lift_apply_eq_sum`: over a finite monoid, `lift F x` is the finite sum
   `∑ m, x_m • F m`.
 * `MonoidAlgebra.coeff_curryAlgEquiv_symm`, `AddMonoidAlgebra.coeff_curryAlgEquiv_symm`,
@@ -160,6 +171,30 @@ theorem isSMulRegular_one_add_single {M : Type*} [Monoid M] [Nontrivial R]
     [NoZeroDivisors (MonoidAlgebra R M)] {g : M} (hg : g ≠ 1) (r : R) :
     IsSMulRegular (MonoidAlgebra R M) (1 + MonoidAlgebra.single g r) :=
   (IsRegular.of_ne_zero' (one_add_single_ne_zero hg r)).left.isSMulRegular
+
+variable (R) in
+/-- **Torsion gives zero divisors.** If the monoid algebra `MonoidAlgebra R M` over a nontrivial
+ring has no zero divisors, the only element of finite order of `M` is `1`: for `g` of order `n`,
+`(∑_{i < n} gⁱ) (g - 1) = gⁿ - 1 = 0`, and `∑_{i < n} gⁱ` has coefficient `1` at `1`. -/
+theorem eq_one_of_isOfFinOrder_of_noZeroDivisors {M : Type*} [Monoid M] [Nontrivial R]
+    [NoZeroDivisors (MonoidAlgebra R M)] {g : M} (hg : IsOfFinOrder g) : g = 1 := by
+  classical
+  -- The geometric sum `∑_{i < n} gⁱ` has coefficient `1` at `1`: only `g⁰` lies there.
+  have hsum : ∑ i ∈ Finset.range (orderOf g), MonoidAlgebra.single g (1 : R) ^ i ≠ 0 := fun h ↦ by
+    have h1 := congrArg (fun y : MonoidAlgebra R M ↦ y.coeff 1) h
+    simp only [MonoidAlgebra.single_pow, one_pow, MonoidAlgebra.coeff_sum,
+      MonoidAlgebra.coeff_single, Finsupp.single_apply, MonoidAlgebra.coeff_zero, Finsupp.coe_zero,
+      Pi.zero_apply, Finset.sum_apply'] at h1
+    rw [Finset.sum_eq_single 0 (fun i hi hi0 ↦ ite_eq_right (pow_ne_one_of_lt_orderOf hi0
+      (Finset.mem_range.mp hi))) (fun h0 ↦ (h0 (Finset.mem_range.mpr hg.orderOf_pos)).elim),
+      pow_zero, ite_eq_left rfl] at h1
+    exact one_ne_zero h1
+  have hx : (∑ i ∈ Finset.range (orderOf g), MonoidAlgebra.single g (1 : R) ^ i) *
+      (MonoidAlgebra.single g 1 - 1) = 0 := by
+    rw [geom_sum_mul, MonoidAlgebra.single_pow, pow_orderOf_eq_one, one_pow,
+      ← MonoidAlgebra.one_def, sub_self]
+  by_contra hg1
+  exact mul_ne_zero hsum (single_sub_one_ne_zero_iff.mpr hg1) hx
 
 namespace MonoidAlgebra
 
@@ -319,6 +354,42 @@ theorem _root_.LinearMap.toMonoidAlgebraLinearMap_apply (f : P →ₗ[Λ] Q)
 end Equivariant
 
 end ModuleAction
+
+section Semilinear
+
+open _root_.MonoidAlgebra
+
+variable {R S : Type*} [CommSemiring R] [CommSemiring S] {G : Type*} [Monoid G]
+  {X : Type*} [AddCommMonoid X] [Module R X] [Module R[G] X] [IsScalarTower R R[G] X]
+  {Y : Type*} [AddCommMonoid Y] [Module S Y] [Module S[G] Y] [IsScalarTower S S[G] Y]
+  {φ : R →+* S} (f : X →ₛₗ[MonoidAlgebra.mapRingHom G φ] Y)
+
+/-- A map between modules over monoid algebras that is semilinear along the coefficientwise
+map `MonoidAlgebra.mapRingHom G φ` is semilinear along `φ` itself, for the scalar actions of
+the coefficient rings on the two modules. -/
+theorem _root_.LinearMap.map_smul_of_mapRingHom (r : R) (x : X) :
+    f (r • x) = φ r • f x := by
+  rw [← algebraMap_smul R[G] r x, f.map_smulₛₗ]
+  simpa using algebraMap_smul S[G] (φ r) (f x)
+
+end Semilinear
+
+section SemilinearSingle
+
+open _root_.MonoidAlgebra
+
+variable {R S : Type*} [Semiring R] [Semiring S] {G : Type*} [Monoid G]
+  {X Y : Type*} [AddCommMonoid X] [Module R[G] X] [AddCommMonoid Y] [Module S[G] Y]
+  {φ : R →+* S} (f : X →ₛₗ[MonoidAlgebra.mapRingHom G φ] Y)
+
+/-- A map between modules over monoid algebras that is semilinear along the coefficientwise
+map `MonoidAlgebra.mapRingHom G φ` commutes with the action of a single group element with
+coefficient `1`, since `φ` sends `1` to `1`. -/
+theorem _root_.LinearMap.map_single_one_smul (g : G) (x : X) :
+    f (MonoidAlgebra.single g (1 : R) • x) = MonoidAlgebra.single g (1 : S) • f x := by
+  rw [f.map_smulₛₗ, MonoidAlgebra.mapRingHom_single, map_one]
+
+end SemilinearSingle
 
 end MonoidAlgebra
 
@@ -583,6 +654,16 @@ theorem addSubgroupClosure_range_of {M : Type*} [MulOneClass M] :
     rw [h]
     exact zsmul_mem (AddSubgroup.subset_closure (Set.mem_range_self m)) c
 
+/-- The monomials `single m r` generate the monoid algebra `R[M]` over a ring as an additive
+group. -/
+@[to_additive addSubgroupClosure_single
+/-- The monomials `single m r` generate the additive monoid algebra `R[M]` over a ring as an
+additive group. -/]
+theorem addSubgroupClosure_single {R M : Type*} [Ring R] :
+    AddSubgroup.closure {x : MonoidAlgebra R M | ∃ m r, x = single m r} = ⊤ :=
+  eq_top_iff.2 fun x _ => AddSubmonoid.closure_le.2 (AddSubgroup.subset_closure (k := _))
+    (addSubmonoidClosure_single (R := R) (M := M) ▸ AddSubmonoid.mem_top x)
+
 /-- The `(m, n)`-coefficient of `(MonoidAlgebra.curryAlgEquiv R).symm x` is
 `(x.coeff m).coeff n`. -/
 @[to_additive (attr := simp) (dont_translate := R A)
@@ -604,6 +685,16 @@ theorem coeff_coeff_curryAlgEquiv {R A M N : Type*} [CommSemiring R] [Semiring A
     [Monoid M] [Monoid N] (x : A[M × N]) (m : M) (n : N) :
     ((curryAlgEquiv R x).coeff m).coeff n = x.coeff (m, n) := by
   simpa using (coeff_curryAlgEquiv_symm (R := R) (curryAlgEquiv R x) m n).symm
+
+/-- The coefficientwise algebra isomorphism `mapAlgEquiv R M e` sends the monomial `a · m` to
+`e a · m`. -/
+@[to_additive (dont_translate := R A B)
+/-- The coefficientwise algebra isomorphism `mapAlgEquiv R M e` sends the monomial `a · m` to
+`e a · m`. -/]
+theorem mapAlgEquiv_single {R A B M : Type*} [CommSemiring R] [Semiring A] [Semiring B]
+    [Algebra R A] [Algebra R B] [Monoid M] (e : A ≃ₐ[R] B) (m : M) (a : A) :
+    mapAlgEquiv R M e (single m a) = single m (e a) :=
+  mapAlgHom_single e.toAlgHom m a
 
 end MonoidAlgebra
 

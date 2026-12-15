@@ -226,7 +226,7 @@ represented torus produces. -/
 @[simp]
 theorem geckTwistedFrobenius_geckTorusMatrix (s : Fin t.rank → Aˣ) :
     t.geckTwistedFrobenius ht hsigma p k A
-        ⟨diagGL fun i => torusCharacter s (t.geckWeightFin ht i), by
+        ⟨Matrix.GeneralLinearGroup.diagonal fun i => torusCharacter s (t.geckWeightFin ht i), by
           simpa only [TauCeti.UniversalEnvelopingAlgebra.kostantTorusMatrix_apply] using
             t.geckTorusMatrix_mem_geckPoints ht A s⟩ =
       ⟨t.geckTorusMatrix ht fun j => (s (sigma⁻¹ j)) ^ p ^ k,

@@ -418,6 +418,12 @@ theorem StarCompCommute.of_ringEquiv [StarCompCommute E] (e : E ≃+* E₀) : St
     simp only [RingHom.comp_assoc, ← RingHom.star_comp_right]
     exact StarCompCommute.star_comp σ (φ.comp e.toRingHom)
 
+/-- Postcomposing with an endomorphism of `ℂ` keeps an embedding non-real. -/
+theorem StarCompCommute.star_comp_ne [StarCompCommute E] (σ : ℂ →+* ℂ) {φ : E →+* ℂ}
+    (hφ : star φ ≠ φ) : star (σ.comp φ) ≠ σ.comp φ := by
+  rw [star_comp]
+  exact fun h ↦ hφ (RingHom.ext fun x ↦ σ.injective (RingHom.congr_fun h x))
+
 /-- On a CM field, complex conjugation commutes with every ring endomorphism of `ℂ` on
 embeddings (`RingHom.star_comp`). -/
 instance instStarCompCommuteOfIsCMField {K : Type*} [Field K] [CharZero K]
@@ -605,6 +611,15 @@ theorem embedding_eq_iff {w : InfinitePlace E} {φ : E →+* ℂ} :
     rw [ComplexEmbedding.conjugate] at h
     have := (Φ.star_mem_iff (Φ.embedding w)).1 (h ▸ hφ)
     exact absurd (Φ.embedding_mem w) this
+
+/-- Restricting the representative of an induced CM type gives the representative at the
+underlying place in the base CM type. -/
+@[simp] theorem embedding_induced_comp {K L : Type*} [Field K] [Field L]
+    (Φ : CMType K) (f : K →+* L) (w : InfinitePlace L) :
+    ((Φ.induced f).embedding w).comp f = Φ.embedding (w.comap f) := by
+  symm
+  exact Φ.embedding_eq_iff.mpr ⟨mem_induced.mp ((Φ.induced f).embedding_mem w), by
+    rw [← InfinitePlace.comap_mk, mk_embedding]⟩
 
 /-- An embedding of `Φ` is the embedding of `Φ` above the place it induces. -/
 @[simp]

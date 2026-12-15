@@ -99,7 +99,7 @@ theorem exactPrequantumConnection_difference_apply (θ β : SmoothForm I M ℝ 1
       ((θ.val x ![v] - β.val x ![v]) / ℏ) • (Complex.I * z) := by
   have hz : MDifferentiableAt I (I.prod 𝓘(ℝ, ℂ))
       (T% (fun _ ↦ z : Π y, Trivial M ℂ y)) x := by
-    simp only [mdifferentiableAt_section, Trivial.fiberBundle_trivializationAt',
+    simp only [mdifferentiableAt_section_iff, Trivial.fiberBundle_trivializationAt',
       Trivial.trivialization_apply]
     exact mdifferentiableAt_const
   rw [CovariantDerivative.difference, IsCovariantDerivativeOn.difference_apply (hσ := hz)]
@@ -147,7 +147,7 @@ theorem isMetricCompatible_exactPrequantumConnection (θ : SmoothForm I M ℝ 1)
     (exactPrequantumConnection θ ℏ).IsMetricCompatible := by
   rw [CovariantDerivative.isMetricCompatible_iff]
   intro x X s t _ hs ht
-  simp only [mdifferentiableAt_section, Trivial.fiberBundle_trivializationAt',
+  simp only [mdifferentiableAt_section_iff, Trivial.fiberBundle_trivializationAt',
     Trivial.trivialization_apply] at hs ht
   have hd := Complex.reCLM.mvfderiv_comp_apply
     (mdifferentiableAt_iff_differentiableAt.mpr
@@ -216,7 +216,7 @@ theorem curvatureOperator_exactPrequantumConnection (θ : SmoothForm I M ℝ 1) 
   let L : ℂ →L[ℝ] ℂ := ℏ⁻¹ • ContinuousLinearMap.lsmul ℝ ℂ Complex.I
   have htriv (f : Π y : M, Trivial M ℂ y) (hf : MDifferentiableAt I 𝓘(ℝ, ℂ) f x) :
       MDifferentiableAt I (I.prod 𝓘(ℝ, ℂ)) (T% f) x := by
-    simpa only [mdifferentiableAt_section, Trivial.fiberBundle_trivializationAt',
+    simpa only [mdifferentiableAt_section_iff, Trivial.fiberBundle_trivializationAt',
       Trivial.trivialization_apply] using hf
   have hD {Z : Π y : M, TangentSpace I y} (hZ : MDiffAt (T% Z) x) :
       MDifferentiableAt I (I.prod 𝓘(ℝ, ℂ))

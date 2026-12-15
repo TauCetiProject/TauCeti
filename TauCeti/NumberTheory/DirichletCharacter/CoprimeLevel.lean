@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.NumberTheory.DirichletCharacter.Basic
+import TauCeti.Data.ZMod.ChineseRemainder
 import TauCeti.NumberTheory.DirichletCharacter.Basic
 import TauCeti.NumberTheory.DirichletCharacter.Conductor
 import TauCeti.NumberTheory.MulChar.Prod
@@ -45,15 +46,11 @@ theorem coprimeLevelEquiv_apply (h : m.Coprime n)
     (χ : DirichletCharacter R m) (ψ : DirichletCharacter R n) :
     coprimeLevelEquiv h (χ, ψ) =
       changeLevel (dvd_mul_right m n) χ * changeLevel (dvd_mul_left n m) ψ := by
-  -- The components of the Chinese remainder map are reduction to the two levels.
-  have hcast (x : ZMod (m * n)) : ZMod.chineseRemainder h x =
-      (ZMod.castHom (dvd_mul_right m n) _ x, ZMod.castHom (dvd_mul_left n m) _ x) :=
-    DFunLike.congr_fun (RingHom.ext_zmod (ZMod.chineseRemainder h).toRingHom
-      ((ZMod.castHom (dvd_mul_right m n) _).prod (ZMod.castHom (dvd_mul_left n m) _))) x
   apply MulChar.ext
   intro u
   rw [MulChar.mul_apply, changeLevel_apply_unitsMap, changeLevel_apply_unitsMap]
-  simp [coprimeLevelEquiv, MulChar.coprodEquiv_apply, hcast, ZMod.unitsMap_val]
+  simp [coprimeLevelEquiv, MulChar.coprodEquiv_apply, ZMod.chineseRemainder_apply_eq_castHom,
+    ZMod.unitsMap_val]
 
 /-- The character behind `coprimeLevelEquiv` transported back to `ZMod m × ZMod n` is `χ`
 composed with the inverse Chinese remainder map, including at nonunits, where both vanish. -/

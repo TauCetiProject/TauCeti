@@ -12,9 +12,11 @@ public import Mathlib.Data.Int.Interval
 public import Mathlib.Data.Int.ModEq
 public import Mathlib.Data.Set.Card
 public import Mathlib.Order.Lattice.Nat
+import Mathlib.Algebra.Order.Interval.Finset.SuccPred
 import Mathlib.Algebra.Order.Group.Defs
 import Mathlib.Algebra.Order.Group.Int
 import Mathlib.Data.Finset.Max
+import Mathlib.Order.SuccPred.Int
 import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.Positivity
 
@@ -23,7 +25,13 @@ import Mathlib.Tactic.Positivity
 
 The symmetric interval `[-n, n]` has `2 n + 1` elements (`Int.card_Icc_neg_natCast_natCast`), and
 every member `k` of `[c - n, c + n]` satisfies `|k| ≤ |c| + n` (`Int.natAbs_le_of_mem_Icc_sub_add`).
-For `0 < n`, reduction modulo `n` lands in `[0, n)` (`Int.mapsTo_emod_Ico`). For `0 < d`, the
+Likewise the window `[k - L, k + L)` has `2 L` elements (`Int.card_Ico_sub_add`), each at distance
+at most `L` from `k` (`Int.abs_sub_le_of_mem_Ico`).
+A property holding at `a` and at every `j ∈ (a, n]` also holds at each predecessor `j - 1`
+(`TauCeti.forall_mem_Ioc_sub_one`).
+For `0 < n`, reduction modulo `n` lands in `[0, n)` (`Int.mapsTo_emod_Ico`). For `k ≤ n` and a
+predicate `P`, some `m ∈ [k, n]` is the first index from `k` on at which `P` fails, or `n` if `P`
+holds on all of `[k, n)` (`Int.exists_forall_Ico_and_not`). For `0 < d`, the
 indices `k : ℕ` of the terms `x - k d` of a descending progression that lie in a set bounded below
 have a greatest element whenever there is one (`Int.isGreatest_sSup_sub_mul_mem`), and the term
 with that greatest index is the least element of the set in its residue class modulo `d`
@@ -101,6 +109,18 @@ theorem natAbs_le_of_mem_Icc_sub_add {n : ℕ} {c k : ℤ}
   have h₂ := le_abs_self c
   omega
 
+/-- The window `[k - L, k + L)` of integers has `2 L` elements. -/
+theorem card_Ico_sub_add (k : ℤ) (L : ℕ) : #(Ico (k - L) (k + L)) = 2 * L := by
+  rw [card_Ico]
+  omega
+
+/-- A member `j` of `Finset.Ico (k - L) (k + L)` satisfies `|j - k| ≤ L`. -/
+theorem abs_sub_le_of_mem_Ico {L : ℕ} {k j : ℤ} (hj : j ∈ Ico (k - L) (k + L)) :
+    |j - k| ≤ L := by
+  rw [mem_Ico] at hj
+  rw [abs_sub_le_iff]
+  omega
+
 /-- For a positive modulus `n`, reduction modulo `n` maps every set of integers into the interval
 `[0, n)` of canonical representatives. -/
 theorem mapsTo_emod_Ico {n : ℤ} (hn : 0 < n) (s : Set ℤ) : Set.MapsTo (· % n) s (Set.Ico 0 n) :=
@@ -141,6 +161,26 @@ theorem isLeast_sub_sSup_mul_mem {A : Set ℤ} {d x : ℤ} (hd : 0 < d) (hbdd : 
     simpa only [Set.mem_ofPred_eq, hy'] using hy
   have := hmax hjk
   omega
+
+/-- Some `m ∈ [k, n]` is the first index from `k` on at which `P` fails, or `n` if `P` holds on
+all of `[k, n)`. -/
+theorem exists_forall_Ico_and_not (P : ℤ → Prop) {k n : ℤ} (hkn : k ≤ n) :
+    ∃ m ∈ Icc k n, (∀ i ∈ Ico k m, P i) ∧ (m < n → ¬ P m) := by
+  induction hkn using Succ.rec with
+  | rfl => exact ⟨k, by simp, by simp, by simp⟩
+  | succ n hkn ih =>
+    obtain ⟨m, hm, hPm, hmn⟩ := ih
+    rw [mem_Icc] at hm
+    rw [Order.succ_eq_add_one]
+    by_cases hlt : m < n
+    · exact ⟨m, mem_Icc.2 ⟨hm.1, by omega⟩, hPm, fun _ ↦ hmn hlt⟩
+    obtain rfl : m = n := by omega
+    by_cases hP : P m
+    · refine ⟨m + 1, mem_Icc.2 ⟨by omega, le_rfl⟩, fun i hi ↦ ?_, by omega⟩
+      rcases lt_or_eq_of_le (Int.lt_add_one_iff.1 (mem_Ico.1 hi).2) with h | rfl
+      · exact hPm i (mem_Ico.2 ⟨(mem_Ico.1 hi).1, h⟩)
+      · exact hP
+    · exact ⟨m, mem_Icc.2 ⟨hm.1, by omega⟩, hPm, fun _ ↦ hP⟩
 
 end Int
 
@@ -205,6 +245,23 @@ theorem Finset.cast_card_le_div_add_one_of_le_sub {K : Type*} [Field K] [LinearO
     _ ≤ D / A + 1 := add_le_add_left (Nat.floor_le hDA) 1
 
 namespace TauCeti
+
+/-- The predecessor of an integer in `(a, n]` lies in `[a, n]`. -/
+theorem sub_one_mem_Icc_of_mem_Ioc {a n j : ℤ} (hj : j ∈ Ioc a n) :
+    j - 1 ∈ Icc a n :=
+  mem_Icc.2 ⟨Int.le_sub_one_of_lt (mem_Ioc.1 hj).1,
+    (Order.sub_one_wcovBy j).le.trans (mem_Ioc.1 hj).2⟩
+
+/-- If `P` holds at `a` and at every `j ∈ (a, n]`, then it holds at `j - 1` for every
+`j ∈ (a, n]`. -/
+theorem forall_mem_Ioc_sub_one {P : ℤ → Prop} {a n : ℤ} (ha : P a) (h : ∀ j ∈ Ioc a n, P j) :
+    ∀ j ∈ Ioc a n, P (j - 1) := by
+  intro j hj
+  have hP : ∀ k ∈ Icc a n, P k := by
+    rw [← Ioc_sub_one_left_eq_Icc, ← insert_Ioc_left_eq_Ioc_sub_one
+      ((mem_Ioc.1 hj).1.le.trans (mem_Ioc.1 hj).2)]
+    simpa only [forall_mem_insert] using And.intro ha h
+  exact hP _ (sub_one_mem_Icc_of_mem_Ioc hj)
 
 /-- A function on the integers which is invariant under the step `a ↦ a + 1` throughout the
 window `[lo, hi]` is constant on that window. -/
