@@ -9,12 +9,13 @@ public import Mathlib.LinearAlgebra.Vandermonde
 public import Mathlib.NumberTheory.ModularForms.Derivative
 
 /-!
-# The leading coefficient of an echelon Wronskian
+# Coefficients at the original row exponents of an echelon Wronskian
 
 This file isolates the finite-dimensional determinant calculation behind the exact cusp order
 of a Serre Wronskian.  If the `i`-th echelon germ has leading coefficient `c i` and shifted
-order `alpha i`, then its `j`-th normalized derivative has leading coefficient
-`c i * (alpha i / width) ^ j`.
+order `alpha i`, then the coefficient at this original row exponent in its `j`-th normalized
+derivative is `c i * (alpha i / width) ^ j`. This coefficient may vanish when differentiation
+cancels the original leading term; it is the derivative's leading coefficient only when nonzero.
 -/
 
 public noncomputable section
@@ -24,7 +25,8 @@ open Polynomial
 
 namespace TauCeti.EchelonWronskian
 
-/-- The matrix of leading coefficients of the normalized iterated derivatives. -/
+/-- The matrix of coefficients at the original row exponents of the normalized iterated
+derivatives. Entries may vanish; a nonzero entry is the corresponding leading coefficient. -/
 def leadingMatrix (n : ℕ) (width : ℂ) (alpha c : Fin n → ℂ) : Matrix (Fin n) (Fin n) ℂ :=
   Matrix.of fun i j ↦ c i * (alpha i / width) ^ (j : ℕ)
 
@@ -56,8 +58,9 @@ lemma prod_Ioi_const (n : ℕ) (z : ℂ) :
           (Finset.card_product_filter_lt (s := (univ : Finset (Fin n))))
       rw [hpairs]
 
-/-- The monic polynomial governing the leading coefficient after `j` changing-weight Serre
-derivatives starting at weight `weight`. -/
+/-- The monic polynomial computing the coefficient at the original row exponent after `j`
+changing-weight Serre derivatives starting at weight `weight`. Its evaluation may vanish;
+the resulting coefficient is a leading coefficient only when nonzero. -/
 @[expose]
 public def serreLeadingPolynomial (weight : ℂ) (j : ℕ) : ℂ[X] :=
   ∏ m ∈ range j, (X - C ((weight + 2 * (m : ℂ)) / 12))
@@ -75,7 +78,8 @@ lemma natDegree_serreLeadingPolynomial (weight : ℂ) (j : ℕ) :
   · intro m _hm
     exact Polynomial.monic_X_sub_C _
 
-/-- The leading matrix for changing-weight Serre derivatives. -/
+/-- The matrix of coefficients at the original row exponents for changing-weight Serre
+derivatives. A coefficient is a derivative leading coefficient only when nonzero. -/
 @[expose]
 public def serreLeadingMatrix (n : ℕ) (width weight : ℂ) (alpha c : Fin n → ℂ) :
     Matrix (Fin n) (Fin n) ℂ :=
