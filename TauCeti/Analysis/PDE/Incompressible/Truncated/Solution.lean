@@ -42,6 +42,8 @@ comparison.
 
 * `BesselPotentialSpace.truncatedSolenoidalRealProjectionCLM N s`: the projection `S_N = P_N ℙ R`
   onto the band-limited real solenoidal fields.
+* `BesselPotentialSpace.norm_inclusionLp_sub_truncatedSolenoidalRealProjectionCLM_le`: the `L²`
+  distance of `S_N u` and `S_{N'} u`, `0 ≤ N ≤ N'`, is at most `(1 + N²) ^ (-s / 2) ‖u‖_{Hˢ}`.
 * `TauCeti.truncatedNavierStokesField hs ν N u`: the right-hand side
   `-P_N ℙ ((u · ∇) P_N u) + ν Δ_N u`.
 * `TauCeti.IsTruncatedNavierStokesSolution hs ν N T u`: `u` is a band-limited real solenoidal
@@ -157,6 +159,21 @@ theorem norm_truncatedSolenoidalRealProjectionCLM_apply_le (N : ℝ) (u : H^{s}(
   rw [truncatedSolenoidalRealProjectionCLM_apply]
   exact (norm_truncationCLM_apply_le_of_le le_rfl N _).trans
     ((norm_lerayProjectionCLM_apply_le _).trans (norm_complexRealPartCLM_apply_le u))
+
+/-- The projections `S_N u` of `u ∈ Hˢ`, `0 ≤ s`, are `L²`-close: for `0 ≤ N ≤ N'`,
+`‖S_{N'} u - S_N u‖₂ ≤ (1 + N²) ^ (-s / 2) ‖u‖_{Hˢ}`. -/
+theorem norm_inclusionLp_sub_truncatedSolenoidalRealProjectionCLM_le (h0 : 0 ≤ s)
+    {N N' : ℝ} (hN : 0 ≤ N) (hNN' : N ≤ N') (u : H^{s}(E, E_ℂ)) :
+    ‖inclusionLp (p := 2) h0 (truncatedSolenoidalRealProjectionCLM N' s u -
+      truncatedSolenoidalRealProjectionCLM N s u)‖ ≤ (1 + N ^ 2) ^ (-s / 2) * ‖u‖ := by
+  have h : truncatedSolenoidalRealProjectionCLM N s u =
+      truncationCLM N s s (truncatedSolenoidalRealProjectionCLM N' s u) := by
+    rw [truncatedSolenoidalRealProjectionCLM_apply, truncatedSolenoidalRealProjectionCLM_apply,
+      truncationCLM_truncationCLM_of_ge hNN']
+  rw [h]
+  exact (norm_inclusionLp_sub_truncationCLM_le h0 hN _).trans
+    (mul_le_mul_of_nonneg_left (norm_truncatedSolenoidalRealProjectionCLM_apply_le N' u)
+      (by positivity))
 
 /-- The truncated Laplacian commutes with `S_N`. -/
 theorem laplacianTruncationCLM_truncatedSolenoidalRealProjectionCLM (N M : ℝ) (u : H^{s}(E, E_ℂ)) :

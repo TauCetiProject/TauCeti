@@ -217,10 +217,12 @@ theorem inner_lerayProjectionCLM_left (u v : H^{s}(E, E_ℂ)) :
     ⟪lerayProjectionCLM s u, v⟫_ℂ = ⟪u, lerayProjectionCLM s v⟫_ℂ :=
   isStarProjection_lerayProjectionCLM.isSelfAdjoint.isSymmetric u v
 
-/-- For `0 ≤ s`, the Leray projection on `Hˢ` is symmetric for the `L²` inner product. -/
-theorem inner_inclusionLp_lerayProjectionCLM_left (hs : 0 ≤ s) (u v : H^{s}(E, E_ℂ)) :
-    ⟪inclusionLp hs (lerayProjectionCLM s u), inclusionLp hs v⟫_ℂ =
-      ⟪inclusionLp hs u, inclusionLp hs (lerayProjectionCLM s v)⟫_ℂ := by
+/-- For `0 ≤ s` and `0 ≤ t`, the Leray projections on `Hˢ` and `Hᵗ` are symmetric to each other for
+the `L²` inner product. -/
+theorem inner_inclusionLp_lerayProjectionCLM_left (hs : 0 ≤ s) (ht : 0 ≤ t) (u : H^{s}(E, E_ℂ))
+    (v : H^{t}(E, E_ℂ)) :
+    ⟪inclusionLp hs (lerayProjectionCLM s u), inclusionLp ht v⟫_ℂ =
+      ⟪inclusionLp hs u, inclusionLp ht (lerayProjectionCLM t v)⟫_ℂ := by
   rw [inner_inclusionLp_inclusionLp, inner_inclusionLp_inclusionLp,
     ← lerayProjectionCLM_inclusion, ← lerayProjectionCLM_inclusion, inner_lerayProjectionCLM_left]
 
@@ -230,6 +232,15 @@ theorem lerayProjectionCLM_truncationCLM (N : ℝ) (u : H^{s}(E, E_ℂ)) :
       truncationCLM N r s (lerayProjectionCLM s u) := by
   rw [lerayProjectionCLM_eq_fourierOperatorMultiplierCLM,
     lerayProjectionCLM_eq_fourierOperatorMultiplierCLM, fourierOperatorMultiplierCLM_truncationCLM]
+
+/-- For `0 ≤ s` and `0 ≤ t`, the projections `P_N ℙ` on `Hˢ` and `Hᵗ` are symmetric to each other
+for the `L²` inner product. -/
+theorem inner_inclusionLp_truncationCLM_lerayProjectionCLM_left (hs : 0 ≤ s) (ht : 0 ≤ t) (N : ℝ)
+    (u : H^{s}(E, E_ℂ)) (v : H^{t}(E, E_ℂ)) :
+    ⟪inclusionLp hs (truncationCLM N s s (lerayProjectionCLM s u)), inclusionLp ht v⟫_ℂ =
+      ⟪inclusionLp hs u, inclusionLp ht (truncationCLM N t t (lerayProjectionCLM t v))⟫_ℂ := by
+  rw [inner_inclusionLp_truncationCLM_left hs ht, inner_inclusionLp_lerayProjectionCLM_left hs ht,
+    lerayProjectionCLM_truncationCLM]
 
 /-! ### Real fields -/
 

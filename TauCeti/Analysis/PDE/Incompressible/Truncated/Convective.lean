@@ -21,7 +21,9 @@ term `BesselPotentialSpace.convectiveCLM`. For a real band-limited field `u ∈ 
 with continuous representative `U` that is divergence-free and has `‖∇U‖ ≤ K`, the lift
 `P_N u ∈ H^{s+1}` of `u` and the Kato–Ponce commutator estimate give
 `|Re ⟪(u · ∇) P_N u, u⟫_{Hˢ}| ≤ C K ‖u‖²_{Hˢ}` with `C` independent of `N`
-(`BesselPotentialSpace.exists_abs_re_inner_convectiveCLM_le`).
+(`BesselPotentialSpace.exists_abs_re_inner_convectiveCLM_le`). In `L²`, the frequencies `‖ξ‖ > N` of
+`v ∈ Hᵗ` pair with `(u · ∇) P_N u` at most as `C (1 + N²)^{(1-t)/2} ‖u‖²_{Hˢ} ‖v‖_{Hᵗ}`
+(`BesselPotentialSpace.abs_re_inner_inclusionLp_sub_truncationCLM_convectiveCLM_le`).
 
 ## References
 
@@ -43,7 +45,7 @@ namespace BesselPotentialSpace
 open TauCeti
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
-  [MeasurableSpace E] [BorelSpace E] {s : ℝ}
+  [MeasurableSpace E] [BorelSpace E] {s t : ℝ}
 
 local notation "E_ℂ" => WithLp 2 (Complexification E)
 
@@ -95,5 +97,35 @@ theorem exists_abs_re_inner_convectiveCLM_le (hs : (finrank ℝ E : ℝ) + 2 < 2
     rw [h₁, h₂]
   rw [hB, ← Real.coe_toNNReal K hK0]
   exact hbound
+
+/-- **The `L²` pairing of a tail with the convective term.** For `s > d / 2`, `0 ≤ t`, `0 ≤ N`,
+`u ∈ Hˢ` and `v ∈ Hᵗ`,
+`|Re ⟪v - P_N v, (u · ∇) P_N u⟫₂| ≤ ‖B‖ ⟨N⟩^{1-t} ‖u‖²_{Hˢ} ‖v‖_{Hᵗ}`, where
+`⟨N⟩ = (1 + N²)^{1/2}` and `B` is the convective term: `‖v - P_N v‖₂ ≤ ⟨N⟩^{-t} ‖v‖_{Hᵗ}` and
+`‖P_N u‖_{H^{s+1}} ≤ ⟨N⟩ ‖u‖_{Hˢ}`. -/
+theorem abs_re_inner_inclusionLp_sub_truncationCLM_convectiveCLM_le
+    (hs : (finrank ℝ E : ℝ) < 2 * s) (ht : 0 ≤ t) {N : ℝ} (hN : 0 ≤ N) (u : H^{s}(E, E_ℂ))
+    (v : H^{t}(E, E_ℂ)) :
+    |(⟪inclusionLp (p := 2) ht (v - truncationCLM N t t v),
+      inclusionLp (nonneg_of_finrank_lt_two_mul hs)
+        (convectiveCLM hs u (truncationCLM N (s + 1) s u))⟫_ℂ).re| ≤
+      ‖convectiveCLM (E := E) hs‖ * ((1 + N ^ 2) ^ ((1 - t) / 2) * ‖u‖ ^ 2 * ‖v‖) := by
+  have h0 := nonneg_of_finrank_lt_two_mul hs
+  set B := convectiveCLM (E := E) hs
+  have h₁ := norm_inclusionLp_sub_truncationCLM_le ht hN v
+  have h₂ : ‖inclusionLp (p := 2) h0 (B u (truncationCLM N (s + 1) s u))‖ ≤
+      ‖B‖ * ‖u‖ * ((1 + N ^ 2) ^ ((1 : ℝ) / 2) * ‖u‖) := by
+    refine (norm_inclusionLp_apply_le h0 _).trans ((B.le_opNorm₂ _ _).trans ?_)
+    gcongr
+    simpa only [add_sub_cancel_left] using
+      norm_truncationCLM_apply_le (r := s + 1) (by linarith) N u
+  have hρ : (1 + N ^ 2) ^ (-t / 2) * (1 + N ^ 2) ^ ((1 : ℝ) / 2) =
+      (1 + N ^ 2) ^ ((1 - t) / 2) := by
+    rw [← Real.rpow_add (by positivity), ← add_div, neg_add_eq_sub]
+  refine (Complex.abs_re_le_norm _).trans ((norm_inner_le_norm _ _).trans ?_)
+  calc _ ≤ (1 + N ^ 2) ^ (-t / 2) * ‖v‖ * (‖B‖ * ‖u‖ * ((1 + N ^ 2) ^ ((1 : ℝ) / 2) * ‖u‖)) := by
+        gcongr
+    _ = ‖B‖ * ((1 + N ^ 2) ^ (-t / 2) * (1 + N ^ 2) ^ ((1 : ℝ) / 2) * ‖u‖ ^ 2 * ‖v‖) := by ring
+    _ = _ := by rw [hρ]
 
 end BesselPotentialSpace
