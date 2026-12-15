@@ -46,7 +46,7 @@ and `ε r = ε' c` (see `TauCeti.lowestKType_def`), which this relabelling prese
   the relative weight as the shifted entry plus sums of signs.
 * `TauCeti.DiscreteSeries.IsMatching.fockRelWeight_eq`: matched rows and columns have equal
   relative weights.
-* `TauCeti.DiscreteSeries.IsMatching.sign_mul_fockRelWeight_nonneg`: when the gap is at least
+* `TauCeti.DiscreteSeries.IsMatching.units_mul_fockRelWeight_nonneg`: when the gap is at least
   `n - n'`, a row whose shifted entry `L` satisfies `n' - n < s L` for a sign `s` has relative
   weight of sign `s` or zero.
 
@@ -159,7 +159,7 @@ theorem fockRelWeight_eq {c : I'} {r : I} (hrc : IsMatchedPair ε' ε γ γ' m l
 `n`, `n'` are the numbers of rows and columns, let `s = ±1`, and let the shifted entry
 `l r - 2γ + n'` of the row `r` satisfy `n' - n < s (l r - 2γ + n')`. Then the relative weight at
 `r` has the sign `s` or vanishes. -/
-theorem sign_mul_fockRelWeight_nonneg (r : I) (s : ℤˣ) (hgap : card I - card I' ≤ gap)
+theorem units_mul_fockRelWeight_nonneg (r : I) (s : ℤˣ) (hgap : card I - card I' ≤ gap)
     (hr : (card I' : ℤ) - card I < s * shiftedEntry γ (card I') l r) :
     0 ≤ s * fockRelWeight ε ε' γ l r := by
   classical

@@ -182,7 +182,7 @@ theorem units_mul_sign_add_eq_zero_of_abs_lt (e₁ e₂ e₃ : ℤˣ) {a b : ℤ
 
 /-- Let `s e₁ e₂ e₃` be signs and `k a b` integers with `-k < s a` and `|k| < e₂ e₃ b`. Then
 `s e₁ e₃ ≤ s e₁ e₂ sign (b - a) + (if -k < s b ≤ s a then 2 else 0)`. These are the summands of
-`TauCeti.DiscreteSeries.IsMatching.sign_mul_fockRelWeight_nonneg` at a matched pair `(j, d)`
+`TauCeti.DiscreteSeries.IsMatching.units_mul_fockRelWeight_nonneg` at a matched pair `(j, d)`
 with signs `e₂`, `e₃` and common shifted entry `b`, for the row `r` of sign `e₁` and shifted
 entry `a`, where `k = n - n'`. -/
 theorem units_mul_le_units_mul_sign_add_ite (s e₁ e₂ e₃ : ℤˣ) {k a b : ℤ} (ha : -k < s * a)
@@ -199,7 +199,7 @@ theorem units_mul_le_units_mul_sign_add_ite (s e₁ e₂ e₃ : ℤˣ) {k a b : 
 /-- Let `s e₁ e₂` be signs and `k a b` integers with `-k < s a`, `|b| < k` and
 `2 k ≤ |b - a|` if `e₁ ≠ e₂`. Then
 `1 ≤ s e₁ e₂ sign (b - a) + (if -k < s b ≤ s a then 2 else 0)`. This is the summand of
-`TauCeti.DiscreteSeries.IsMatching.sign_mul_fockRelWeight_nonneg` at a central row of sign `e₂`
+`TauCeti.DiscreteSeries.IsMatching.units_mul_fockRelWeight_nonneg` at a central row of sign `e₂`
 and shifted entry `b`, for the row `r` of sign `e₁` and shifted entry `a`, where `k = n - n'`. -/
 theorem one_le_units_mul_sign_add_ite (s e₁ e₂ : ℤˣ) {k a b : ℤ} (ha : -k < s * a)
     (hb : |b| < k) (hgap : e₁ ≠ e₂ → 2 * k ≤ |b - a|) :
