@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Geometry.ComplexAnalyticSpace.Affine.BasicOpen
 public import TauCeti.Geometry.ComplexAnalyticSpace.Affine.Completion
-public import TauCeti.Geometry.ComplexAnalyticSpace.Affine.PolynomialMap
 public import TauCeti.RingTheory.MvPolynomial.Quotient.Lift
 
 import TauCeti.Geometry.ComplexAnalyticSpace.Noetherian

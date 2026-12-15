@@ -18,7 +18,6 @@ import TauCeti.Geometry.Manifold.ContMDiff.Subtype
 import TauCeti.RingTheory.Ideal.Quotient.QuotientMap
 import TauCeti.RingTheory.Localization.ULift
 import TauCeti.Geometry.RingedSpace.OpenImmersion
-import TauCeti.Geometry.ComplexAnalyticSpace.Affine.PolynomialMap
 import TauCeti.Algebra.Category.Ring.ULift
 import Mathlib.AlgebraicGeometry.OpenImmersion
 

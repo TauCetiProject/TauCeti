@@ -32,6 +32,9 @@ so the construction retains the equations of nonreduced schemes.
 `Ideal.toSpecQuotient_mem_asIdeal_iff` computes the image prime by vanishing, and
 `Ideal.toSpecQuotient_Γ` identifies pullback with `Ideal.polynomialQuotientToGlobalSections` using
 `AlgebraicGeometry.LocallyRingedSpace.Γ_map_toΓSpec_comp`.
+The comparison is natural: a morphism of closed analytic subspaces that pulls polynomial classes
+back along a ring map `φ : ℂ[Y] ⧸ J → ℂ[X] ⧸ I` on global sections lies over the morphism of
+spectra induced by `φ` (`TauCeti.ComplexAnalyticSpace.uliftMap_comp_toSpecQuotient`).
 On stalks, the comparison sends the class of a polynomial to the class of the germ of its
 holomorphic function (`Ideal.toComplexAnalyticSpaceStalkEquiv_stalkMap_toStalk`).
 
@@ -432,3 +435,38 @@ theorem toSpecQuotient_base_toComplexAnalyticSpacePointEquiv_symm (I : Ideal �
   rw [← toComplexAnalyticSpacePointEquiv_apply_closedPoint, Equiv.apply_symm_apply]
 
 end Ideal
+
+namespace TauCeti.ComplexAnalyticSpace
+
+open holomorphicStructureSheaf
+
+variable {m : ℕ} {I : Ideal (MvPolynomial (Fin n) ℂ)} {J : Ideal (MvPolynomial (Fin m) ℂ)}
+
+/-- **Morphisms of local models over morphisms of spectra.** A morphism from the closed analytic
+subspace of `I` to that of `J` which, on global sections, pulls polynomial classes back along
+`φ : ℂ[Y] ⧸ J → ℂ[X] ⧸ I` is, as a morphism of affine analytic models, compatible with the
+comparisons and the morphism of spectra induced by `φ`. -/
+theorem uliftMap_comp_toSpecQuotient
+    (g : closedAnalyticSubspace (Ideal.toHolomorphic I) ⟶
+      closedAnalyticSubspace (Ideal.toHolomorphic J))
+    (φ : MvPolynomial (Fin m) ℂ ⧸ J →+* MvPolynomial (Fin n) ℂ ⧸ I)
+    (hΓ : CommRingCat.ofHom (Ideal.polynomialQuotientToSections J) ≫ LocallyRingedSpace.Γ.map g.op =
+      CommRingCat.ofHom φ ≫ CommRingCat.ofHom (Ideal.polynomialQuotientToSections I)) :
+    eqToHom (Ideal.toComplexAnalyticSpace_left.{u} I) ≫ LocallyRingedSpace.uliftMap.{u} g ≫
+        eqToHom (Ideal.toComplexAnalyticSpace_left.{u} J).symm ≫
+          (Ideal.toSpecQuotient.{u} J).left =
+      (Ideal.toSpecQuotient.{u} I).left ≫
+        Spec.locallyRingedSpaceMap (CommRingCat.ofHom φ.ulift) := by
+  rw [Ideal.toSpecQuotient_left, Ideal.toSpecQuotient_left]
+  simp only [Category.assoc, eqToHom_trans_assoc, eqToHom_refl, Category.id_comp]
+  have key := LocallyRingedSpace.uliftMap_comp_toΓSpec_comp_locallyRingedSpaceMap.{u, 0} g _ _ hΓ
+  rw [← Spec.locallyRingedSpaceMap_comp]
+  -- After `congr 1` the remaining goal is `key` up to unfolding
+  -- `Ideal.polynomialQuotientToLiftedSections` (visible in this file) and `uliftFunctor.map`:
+  -- the universe lift of `φ ≫ ψ` is the lift of `φ` followed by that of `ψ`. The composite is
+  -- typed with the global sections written as `Γ.obj` on one side and as the presheaf on `⊤` on
+  -- the other, so it cannot be rewritten; `congr` closes the goal from the hypothesis `key`
+  -- up to this definitional unfolding.
+  congr 1
+
+end TauCeti.ComplexAnalyticSpace
