@@ -38,7 +38,8 @@ smallness of `ε` relative to the variation `q` that makes the frozen-time decay
 ## Proof
 
 Freeze the coefficient at the final time `τ`. By variation of constants
-(`TauCeti.eq_exp_smul_apply_add_integral_of_hasDerivWithinAt`) for the constant operator `A τ`,
+(`TauCeti.eq_exp_smul_apply_add_integral_of_hasDerivWithinAt`) for the constant operator
+`ε⁻¹ A τ`, with forcing `ε⁻¹ ((A σ - A τ) z σ + r σ)`,
 
 `z τ = exp (((τ - s) / ε) A τ) z s + ∫ₛ^τ exp (((τ - σ) / ε) A τ) ε⁻¹ ((A σ - A τ) z σ + r σ) dσ`.
 
@@ -191,7 +192,17 @@ private theorem norm_le_of_slowlyVarying_of_le {A : ℝ → F →L[ℝ] F} {r z 
     have h₁ : 0 ≤ γ / ε * (τ - s) := mul_nonneg (div_pos hγ hε).le (sub_nonneg.2 hsτ)
     have h₂ : -2 * γ * ((τ - s) / ε) = -(γ / ε) * (τ - s) - γ / ε * (τ - s) := by ring
     exact mul_le_mul_of_nonneg_left (exp_le_exp.2 (by linarith)) hC
-  rw [eq_exp_smul_apply_add_integral_of_hasDerivWithinAt (A τ) hsτ hAc hr hz]
+  -- Variation of constants for the frozen operator `ε⁻¹ A τ`, with forcing
+  -- `ε⁻¹ ((A σ - A τ) z σ + r σ)`.
+  have hzc : ContinuousOn z (Icc s τ) := fun σ hσ ↦ (hz σ hσ).continuousWithinAt
+  have hf : ContinuousOn (fun σ ↦ ε⁻¹ • ((A σ - A τ) (z σ) + r σ)) (Icc s τ) :=
+    (((hAc.sub continuousOn_const).clm_apply hzc).add hr).const_smul _
+  have hfrozen := eq_exp_smul_apply_add_integral_of_hasDerivWithinAt (B := ε⁻¹ • A τ) hsτ
+    hf.integrableOn_Icc fun σ hσ ↦ (hz σ hσ).congr_deriv (by
+      simp only [smul_apply, sub_apply, smul_add, smul_sub]
+      abel)
+  simp only [smul_smul, ← div_eq_mul_inv] at hfrozen
+  rw [hfrozen]
   calc _ ≤ C * exp (-(γ / ε) * (τ - s)) * ‖z s‖ +
         (M / 2 * exp (-(γ / ε) * (τ - s)) + 2 * C * ρ / γ) := (norm_add_le _ _).trans
         (add_le_add h₀ (norm_integral_exp_smul_apply_le hγ hε hsτ hA hq0 hq hsmall hρ hM hzM))

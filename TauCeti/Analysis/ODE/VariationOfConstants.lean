@@ -33,9 +33,9 @@ order of integration over the triangle between `t₀` and `t`
   continuous on `[a, b]`.
 * `TauCeti.propagator_apply_add_integral_eq`: it solves the inhomogeneous equation.
 * `TauCeti.eq_propagator_apply_add_integral`: every continuous solution is given by it.
-* `TauCeti.eq_exp_smul_apply_add_integral_of_hasDerivWithinAt`: freezing the coefficient of
-  `ε z' = A σ z + r σ` at a constant operator `B`, variation of constants with the forcing
-  `(A σ - B) z σ + r σ`.
+* `TauCeti.eq_exp_smul_apply_add_integral_of_hasDerivWithinAt`: for a constant coefficient `B`,
+  every solution of `z' = B z + f σ` is `z τ = exp ((τ - s) B) z s + ∫ σ in s..τ,
+  exp ((τ - σ) B) (f σ)`.
 * `TauCeti.propagator_sub_propagator_eq_integral`: Duhamel's formula
   `N_{P'}(t, t₀) - N_P(t, t₀) = ∫ s in t₀..t, N_P(t, s) (P' s - P s) N_{P'}(s, t₀)` comparing the
   propagators of two coefficients.
@@ -213,38 +213,28 @@ theorem eq_propagator_apply_add_integral (hP : IntegrableOn P (Icc a b))
     (fun r hr ↦ (propagator_apply_add_integral_eq hP hF h₀ hr (x t₀)).trans
       (hpicard _ r).symm) ht
 
-/-- **Freezing the coefficient.** A solution of `ε z' = A σ z + r σ` on `[s, τ]`, with `A` and `r`
-continuous, satisfies the variation of constants formula for any constant operator `B`, with
-`(A σ - B) z σ + r σ` as forcing:
-`z τ = exp (((τ - s) / ε) B) z s + ∫ σ in s..τ, exp (((τ - σ) / ε) B) (ε⁻¹ ((A σ - B) z σ + r σ))`.
--/
-theorem eq_exp_smul_apply_add_integral_of_hasDerivWithinAt {A : ℝ → E →L[ℝ] E} {r z : ℝ → E}
-    {ε s τ : ℝ} (B : E →L[ℝ] E) (hsτ : s ≤ τ) (hA : ContinuousOn A (Icc s τ))
-    (hr : ContinuousOn r (Icc s τ))
-    (hz : ∀ σ ∈ Icc s τ, HasDerivWithinAt z (ε⁻¹ • (A σ (z σ) + r σ)) (Icc s τ) σ) :
-    z τ = NormedSpace.exp (((τ - s) / ε) • B) (z s) +
-      ∫ σ in s..τ, NormedSpace.exp (((τ - σ) / ε) • B) (ε⁻¹ • ((A σ - B) (z σ) + r σ)) := by
+/-- **Variation of constants for a constant coefficient.** A solution of `z' = B z + f σ` on
+`[s, τ]`, with `f` integrable, satisfies
+`z τ = exp ((τ - s) B) z s + ∫ σ in s..τ, exp ((τ - σ) B) (f σ)`. -/
+theorem eq_exp_smul_apply_add_integral_of_hasDerivWithinAt {B : E →L[𝕜] E} {f z : ℝ → E}
+    {s τ : ℝ} (hsτ : s ≤ τ) (hf : IntegrableOn f (Icc s τ))
+    (hz : ∀ σ ∈ Icc s τ, HasDerivWithinAt z (B (z σ) + f σ) (Icc s τ) σ) :
+    z τ = NormedSpace.exp ((τ - s) • B) (z s) +
+      ∫ σ in s..τ, NormedSpace.exp ((τ - σ) • B) (f σ) := by
   have hzc : ContinuousOn z (Icc s τ) := fun σ hσ ↦ (hz σ hσ).continuousWithinAt
-  have hz' : ContinuousOn (fun σ ↦ ε⁻¹ • (A σ (z σ) + r σ)) (Icc s τ) :=
-    ((hA.clm_apply hzc).add hr).const_smul _
-  have hF : ContinuousOn (fun σ ↦ ε⁻¹ • ((A σ - B) (z σ) + r σ)) (Icc s τ) :=
-    (((hA.sub continuousOn_const).clm_apply hzc).add hr).const_smul _
-  -- `z` solves the integral equation of `z' = ε⁻¹ B z + ε⁻¹ ((A σ - B) z + r σ)`.
-  have hint : ∀ u ∈ Icc s τ, z u = z s + ∫ v in s..u,
-      ((fun _ ↦ ε⁻¹ • B) v (z v) + ε⁻¹ • ((A v - B) (z v) + r v)) := by
+  have hz' : IntegrableOn (fun σ ↦ B (z σ) + f σ) (Icc s τ) :=
+    (B.continuous.comp_continuousOn hzc).integrableOn_Icc.add hf
+  have hint : ∀ u ∈ Icc s τ, z u = z s + ∫ v in s..u, ((fun _ ↦ B) v (z v) + f v) := by
     intro u hu
     have hsub : Icc s u ⊆ Icc s τ := Icc_subset_Icc_right hu.2
-    rw [integral_congr (g := fun v ↦ ε⁻¹ • (A v (z v) + r v)) fun v _ ↦ by
-        simp only [smul_apply, sub_apply, smul_add, smul_sub]
-        abel,
-      integral_eq_sub_of_hasDeriv_right_of_le hu.1 (hzc.mono hsub)
+    rw [integral_eq_sub_of_hasDeriv_right_of_le hu.1 (hzc.mono hsub)
         (fun v hv ↦ ((hz v (Ioo_subset_Icc_self ⟨hv.1, hv.2.trans_le hu.2⟩)).hasDerivAt
           (Icc_mem_nhds hv.1 (hv.2.trans_le hu.2))).hasDerivWithinAt)
-        ((hz'.mono hsub).intervalIntegrable_of_Icc hu.1)]
+        ((intervalIntegrable_iff_integrableOn_Icc_of_le hu.1).2 (hz'.mono_set hsub))]
     abel
-  have h := eq_propagator_apply_add_integral (𝕜 := ℝ) (P := fun _ ↦ ε⁻¹ • B)
-    continuousOn_const.integrableOn_Icc hF.integrableOn_Icc ⟨le_rfl, hsτ⟩ ⟨hsτ, le_rfl⟩ hzc hint
-  simpa only [propagator_const, RCLike.ofReal_real_eq_id, id, smul_smul, div_eq_mul_inv] using h
+  simpa only [propagator_const, ← RCLike.real_smul_eq_coe_smul] using
+    eq_propagator_apply_add_integral (P := fun _ ↦ B) continuousOn_const.integrableOn_Icc hf
+      ⟨le_rfl, hsτ⟩ ⟨hsτ, le_rfl⟩ hzc hint
 
 /-- For `P` and `P'` integrable on `[a, b]` and `s, t ∈ [a, b]`, the integrand
 `r ↦ N_P(t, r) (P' r - P r) N_{P'}(r, s)` of Duhamel's formula
