@@ -13,6 +13,7 @@ import Mathlib.Analysis.Calculus.FDeriv.Pi
 import TauCeti.Analysis.Complex.VerticalStrip.Division
 import TauCeti.Analysis.Normed.Group.Pi
 import TauCeti.LinearAlgebra.AffineSpace.AffineMap
+import TauCeti.Topology.Algebra.Module.AffineFormQuotient
 
 /-!
 # Divided differences of affine reflections on vertical strips
@@ -149,7 +150,7 @@ theorem exists_sub_comp_eq_mul_eVerticalStripSeminorm_le {μ : (ι → ℂ) → 
     rintro rfl
     simp at ha
   have hsd : Differentiable ℂ s := by
-    rw [show ⇑s = _ from funext hs]
+    rw [funext hs]
     fun_prop
   -- The reflection fixes the hyperplane pointwise, so `μ - μ ∘ s` vanishes there.
   obtain ⟨ν, hν, hμν, hest⟩ :=

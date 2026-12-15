@@ -65,8 +65,6 @@ order of vanishing of each slice drops by one at `c` and is unchanged elsewhere.
   holomorphic function.
 * `Differentiable.exists_eq_prod_sub_mul`: a holomorphic function on `E × ℂ` whose transverse
   divisor is a multiset `s` is `∏_{a ∈ s} (w - a)` times a holomorphic function with no zeros.
-* `Continuous.eq_of_forall_apply_sub_mul_eq`: the quotient by a nonconstant affine form `L z - c`
-  is unique among continuous functions.
 
 ## References
 
@@ -271,34 +269,3 @@ theorem exists_eq_prod_sub_mul {f : E × ℂ → ℂ} (hf : Differentiable ℂ f
     rw [hfg, hgu, Multiset.map_cons, Multiset.prod_cons, mul_assoc]
 
 end Differentiable
-
-namespace Continuous
-
-variable {𝕜 E : Type*} [NontriviallyNormedField 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E]
-
-/-- **Uniqueness of division by an affine form.** For a nonzero continuous linear functional `L`
-on a normed space over a nontrivially normed field, two continuous functions whose products with
-the affine form `L z - c` agree are equal. -/
-theorem eq_of_forall_apply_sub_mul_eq {L : StrongDual 𝕜 E} (hL : L ≠ 0) {c : 𝕜} {ν₁ ν₂ : E → 𝕜}
-    (h₁ : Continuous ν₁) (h₂ : Continuous ν₂) (h : ∀ z, (L z - c) * ν₁ z = (L z - c) * ν₂ z) :
-    ν₁ = ν₂ := by
-  obtain ⟨e, he⟩ : ∃ e, L e ≠ 0 := by
-    by_contra! h0
-    exact hL (ContinuousLinearMap.ext h0)
-  funext z
-  -- On the line `t ↦ z + t e` the affine form is `L z - c + t L e`, nonzero off one point.
-  have hline : Continuous fun t : 𝕜 ↦ z + t • e := by fun_prop
-  have heq := (h₁.comp hline).ext_on (dense_compl_singleton (-(L z - c) / L e))
-    (h₂.comp hline) fun t ht ↦ by
-      have hform : L (z + t • e) - c = L z - c + t * L e := by
-        rw [map_add, map_smul, smul_eq_mul]
-        ring
-      have hne : L (z + t • e) - c ≠ 0 := by
-        intro h0
-        apply ht
-        rw [Set.mem_singleton_iff, eq_div_iff he]
-        linear_combination h0 - hform
-      exact mul_left_cancel₀ hne (h _)
-  simpa using congrFun heq 0
-
-end Continuous
