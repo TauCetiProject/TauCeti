@@ -434,15 +434,6 @@ theorem orientableCocyclesPairing_eq_zero_of_mem_coboundaries₁
     orientableCupPairing_coboundary hB, foxMap_orientableRelator_cocyclesEvalOf, map_zero,
     neg_zero]
 
-/-- The coboundary `Y ↦ (h ↦ ρ h Y - Y)`, as a map into the one-cocycles. -/
-private noncomputable def coboundaryCocycle (ρ : Representation k (Orientable g 0) V) :
-    V →ₗ[k] cocycles₁ (Rep.of ρ) :=
-  (d₀₁ (Rep.of ρ)).hom.codRestrict _ fun Y ↦ d₀₁_apply_mem_cocycles₁ (A := Rep.of ρ) Y
-
-private theorem coe_coboundaryCocycle (Y : V) :
-    ⇑(coboundaryCocycle ρ Y) = (d₀₁ (Rep.of ρ)).hom Y :=
-  (rfl)
-
 /-! ### The cup product pairing on the first cohomology -/
 
 private theorem H1π_surjective : Function.Surjective (H1π (Rep.of ρ)).hom :=
@@ -555,15 +546,15 @@ have dimension `dim V - dim V^π`: the annihilator by nondegeneracy and the dime
 private theorem flip_orthogonal_range_cocyclesEvalOf [FiniteDimensional k V]
     (hB : TauCeti.Representation.IsInvariantForm ρ B) (hB' : B.Nondegenerate) :
     (orientableCupPairing ρ B).flip.orthogonal (LinearMap.range (cocyclesEvalOf ρ)) =
-      LinearMap.range (cocyclesEvalOf ρ ∘ₗ coboundaryCocycle ρ) := by
+      LinearMap.range (cocyclesEvalOf ρ ∘ₗ d₀₁ToCocycles₁ (Rep.of ρ)) := by
   set Z := LinearMap.range (cocyclesEvalOf ρ)
-  have hle : LinearMap.range (cocyclesEvalOf ρ ∘ₗ coboundaryCocycle ρ) ≤
+  have hle : LinearMap.range (cocyclesEvalOf ρ ∘ₗ d₀₁ToCocycles₁ (Rep.of ρ)) ≤
       (orientableCupPairing ρ B).flip.orthogonal Z := by
     rintro _ ⟨Y, rfl⟩
     rw [LinearMap.BilinForm.mem_orthogonal_iff]
     rintro _ ⟨f', rfl⟩
     rw [LinearMap.BilinForm.flip_apply, LinearMap.comp_apply,
-      cocyclesEvalOf_eq_of_coe_eq_d₀₁ (coe_coboundaryCocycle Y).symm,
+      cocyclesEvalOf_eq_of_coe_eq_d₀₁ (coe_d₀₁ToCocycles₁ Y).symm,
       orientableCupPairing_coboundary hB, foxMap_orientableRelator_cocyclesEvalOf, map_zero,
       neg_zero]
   refine (Submodule.eq_of_le_of_finrank_le hle ?_).symm
@@ -576,14 +567,18 @@ private theorem flip_orthogonal_range_cocyclesEvalOf [FiniteDimensional k V]
   have hall : finrank k (OrientableGenerator g 0 → V) = 2 * g * finrank k V := by
     simp [Module.finrank_pi_fintype, card_orientableGenerator]
   -- The kernel of `Y ↦ (ρ x Y - Y)ₓ` consists of invariants.
-  have hker : LinearMap.ker (cocyclesEvalOf ρ ∘ₗ coboundaryCocycle ρ) ≤ ρ.invariants := by
+  have hker : LinearMap.ker (cocyclesEvalOf ρ ∘ₗ d₀₁ToCocycles₁ (Rep.of ρ)) ≤ ρ.invariants := by
     intro Y hY
     rw [LinearMap.mem_ker, LinearMap.comp_apply, ← map_zero (cocyclesEvalOf ρ)] at hY
-    rw [← Rep.of_ρ _ ρ, ← d₀₁_ker_eq_invariants, LinearMap.mem_ker, ← coe_coboundaryCocycle,
+    rw [← Rep.of_ρ _ ρ, ← d₀₁_ker_eq_invariants, LinearMap.mem_ker, ← coe_d₀₁ToCocycles₁,
       cocyclesEvalOf_injective ρ hY]
     simp
-  have hrn := LinearMap.finrank_range_add_finrank_ker (cocyclesEvalOf ρ ∘ₗ coboundaryCocycle ρ)
-  have hinv := Submodule.finrank_mono hker
+  have hrn : finrank k (LinearMap.range (cocyclesEvalOf ρ ∘ₗ d₀₁ToCocycles₁ (Rep.of ρ))) +
+      finrank k (LinearMap.ker (cocyclesEvalOf ρ ∘ₗ d₀₁ToCocycles₁ (Rep.of ρ))) = finrank k V :=
+    LinearMap.finrank_range_add_finrank_ker _
+  have hinv : finrank k (LinearMap.ker (cocyclesEvalOf ρ ∘ₗ d₀₁ToCocycles₁ (Rep.of ρ))) ≤
+      finrank k ρ.invariants :=
+    Submodule.finrank_mono hker
   rw [hall, hZ] at hω
   omega
 
@@ -604,7 +599,7 @@ theorem forall_orientableCocyclesPairing_eq_zero_iff [FiniteDimensional k V]
   rw [flip_orthogonal_range_cocyclesEvalOf hB hB'] at hmem
   obtain ⟨Y, hY⟩ := hmem
   rw [LinearMap.comp_apply] at hY
-  exact ⟨Y, (coe_coboundaryCocycle Y).symm.trans
+  exact ⟨Y, (coe_d₀₁ToCocycles₁ Y).symm.trans
     (congrArg Subtype.val (cocyclesEvalOf_injective ρ hY))⟩
 
 /-- **The cup product pairing on `H¹` is alternating** in characteristic different from two, so

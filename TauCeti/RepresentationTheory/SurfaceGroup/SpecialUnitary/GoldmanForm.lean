@@ -94,7 +94,12 @@ theorem isInvariantForm_reTraceForm_adjointRepresentation (x : relationSet r ζ 
 /-- **Goldman's symplectic form on the first deformation cohomology.** For a point `x` of a twisted
 relation set, the cup product pairing on the first cohomology of the surface group with
 coefficients in `𝔰𝔲(r)`, for the invariant metric `⟪X, Y⟫ = Re tr(X Yᴴ)`, transported to
-`SurfaceH1 x` by `TauCeti.SpecialUnitaryDeformation.surfaceH1Equiv`. -/
+`SurfaceH1 x` by `TauCeti.SpecialUnitaryDeformation.surfaceH1Equiv`.
+
+Normalization: on `𝔰𝔲(r)` the metric is `Re tr(X Yᴴ) = -tr(X Y)`, the basic inner product of
+Wehrheim–Woodward, not the pairing `-tr(X Y) / (4π²)` fixed for the form `Ω`. So this is the
+unnormalized form `ω_WW = 4π² Ω`, not `Ω` itself; the two differ by the positive constant `4π²`,
+which changes neither nondegeneracy nor alternation but does change the class in `c₁ = 2r[Ω]`. -/
 noncomputable def surfaceGoldmanForm (x : relationSet r ζ g) :
     LinearMap.BilinForm ℝ (SurfaceH1 x) :=
   LinearMap.BilinForm.congr (surfaceH1Equiv x).symm <|
