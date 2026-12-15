@@ -46,9 +46,17 @@ endomorphism `g` of `A` induces the endomorphism of `Y` that precomposes with `g
 composition (`CategoryTheory.Functor.CorepresentableBy.precompEndo_id` and
 `CategoryTheory.Functor.CorepresentableBy.precompEndo_comp`).
 
+A representable presheaf on `Cᵒᵖ`, read on `C` through `opOp C`, is corepresentable: the functor
+`opOp C ⋙ yoneda.obj (op X)` is corepresented by `X`
+(`CategoryTheory.Functor.CorepresentableBy.opOpCompYonedaObj`). This is how the functor of points
+of an affine scheme, a presheaf on the opposite of the category of commutative algebras, is
+corepresented by its algebra.
+
 ## Main results
 
 * `TauCeti.CategoryTheory.isIso_iff_existsUnique_of_homEquiv`: the isomorphism criterion.
+* `CategoryTheory.yonedaEquiv_symm_eq_yoneda_map`: a morphism `f`, viewed as a point of a
+  representable presheaf, corresponds under the Yoneda lemma to `yoneda.map f`.
 * `CategoryTheory.Functor.RepresentableBy.ofIso_homEquiv_apply`: transporting a representation
   along an isomorphism `e` of presheaves applies `e` to its classifying elements.
 * `CategoryTheory.Functor.RepresentableBy.homEquiv_uniqueUpToIso_hom`: the isomorphism between two
@@ -66,6 +74,8 @@ composition (`CategoryTheory.Functor.CorepresentableBy.precompEndo_id` and
   corepresentation of a functor to types, and
   `CategoryTheory.Functor.CorepresentableBy.precompEndo_app_apply`: the endomorphism attached to
   `g : A ⟶ A` precomposes with `g`.
+* `CategoryTheory.Functor.CorepresentableBy.opOpCompYonedaObj`: the functor
+  `opOp C ⋙ yoneda.obj (op X)` is corepresented by `X`.
 
 ## References
 
@@ -118,6 +128,17 @@ theorem isIso_iff_existsUnique_of_homEquiv {A' A : D} (f : A' ⟶ A) {X X' : D �
       exact hts
 
 end TauCeti.CategoryTheory
+
+namespace CategoryTheory
+
+/-- A morphism `f : X ⟶ Y`, viewed as a point of the presheaf `yoneda.obj Y`, corresponds under
+the Yoneda lemma to `yoneda.map f`: Mathlib's `CategoryTheory.yonedaEquiv_yoneda_map`, read
+through the inverse equivalence. -/
+lemma yonedaEquiv_symm_eq_yoneda_map {C : Type u} [Category.{v} C] {X Y : C} (f : X ⟶ Y) :
+    (yonedaEquiv (F := yoneda.obj Y)).symm f = yoneda.map f :=
+  yonedaEquiv.symm_apply_eq.2 (yonedaEquiv_yoneda_map f).symm
+
+end CategoryTheory
 
 namespace CategoryTheory.Functor.RepresentableBy
 
@@ -293,5 +314,23 @@ theorem uliftCoyoneda_map_app_homEquiv {C : Type u} [Category.{v} C] {B X A : C}
       (Functor.corepresentableByUliftFunctorEquiv.{w}.symm
         (Functor.CorepresentableBy.coyoneda (Opposite.op B))).homEquiv (φ ≫ g) := by
   simp [Functor.CorepresentableBy.coyoneda_homEquiv]
+
+/-- The functor `opOp C ⋙ yoneda.obj (op X)`, which sends `Y` to the morphisms `op Y ⟶ op X`, is
+corepresented by `X`: a morphism `f : X ⟶ Y` corresponds to `f.op`. On the opposite of the
+category of commutative algebras, this says that the functor of points of an affine scheme,
+evaluated on algebras, is corepresented by its algebra. -/
+def opOpCompYonedaObj (X : C) : (opOp C ⋙ yoneda.obj (Opposite.op X)).CorepresentableBy X where
+  homEquiv := Quiver.Hom.opEquiv
+  homEquiv_comp _ _ := rfl
+
+/-- The corepresentation of `opOp C ⋙ yoneda.obj (op X)` by `X` is `Quiver.Hom.opEquiv`: it sends
+`f : X ⟶ Y` to `f.op`, and a point `g : op Y ⟶ op X` back to `g.unop`. Stated as an equation of
+equivalences, like Mathlib's `CategoryTheory.Functor.CorepresentableBy.coyoneda_homEquiv`: on
+applied forms `simp` would first rewrite the type of the point through
+`CategoryTheory.Functor.comp_obj`. -/
+@[simp]
+lemma opOpCompYonedaObj_homEquiv (X Y : C) :
+    (opOpCompYonedaObj X).homEquiv (Y := Y) = Quiver.Hom.opEquiv :=
+  (rfl)
 
 end CategoryTheory.Functor.CorepresentableBy
