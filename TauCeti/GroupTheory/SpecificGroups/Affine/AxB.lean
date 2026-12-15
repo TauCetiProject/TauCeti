@@ -14,7 +14,7 @@ public import TauCeti.GroupTheory.SpecificGroups.Affine.Basic
 
 The group of maps `x ↦ a x + b` with `a > 0` is the semidirect product of real translations
 by the positive units, using the restriction of `TauCeti.affineAction`. We use coordinates
-`(a, b)` in this order for integration and for the half-line models of the group.
+`(a, b)` in this order for integration.
 They identify the group with an open half-plane, with multiplication
 `(a, b) (a', b') = (a a', a b' + b)`.
 
@@ -78,6 +78,16 @@ noncomputable def mk (a b : ℝ) (ha : 0 < a) : AxB :=
 def coords (g : AxB) : ℝ × ℝ := (g.a, g.b)
 
 @[simp] theorem coords_apply (g : AxB) : g.coords = (g.a, g.b) := (rfl)
+
+/-- Left translation dilates both coordinates and translates the second. -/
+theorem coords_mul_left (g : AxB) :
+    coords ∘ (g * ·) = (fun p : ℝ × ℝ ↦ (g.a * p.1, g.a * p.2 + g.b)) ∘ coords := by
+  simp only [Function.comp_def, coords_apply, mul_a, mul_b]
+
+/-- Right translation dilates the first coordinate and shears the second. -/
+theorem coords_mul_right (g : AxB) :
+    coords ∘ (· * g) = (fun p : ℝ × ℝ ↦ (p.1 * g.a, p.1 * g.b + p.2)) ∘ coords := by
+  simp only [Function.comp_def, coords_apply, mul_a, mul_b]
 
 /-- The coordinate image is exactly the positive half-plane. -/
 theorem range_coords : Set.range coords = {p : ℝ × ℝ | 0 < p.1} := by

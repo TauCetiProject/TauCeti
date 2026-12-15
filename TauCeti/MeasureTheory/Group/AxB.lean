@@ -72,7 +72,7 @@ instance : SigmaFinite axbLeftHaar := by rw [axbLeftHaar_def]; infer_instance
 
 variable {a : ℝ}
 
-/-- Right translation is a dilation in the first coordinate and a translation on each fibre. -/
+/-- Right translation by `(a, b)` preserves right Haar measure `da db / a`. -/
 theorem map_mul_right_axbRightHaar (ha : 0 < a) (b : ℝ) :
     axbRightHaar.map (fun p ↦ (p.1 * a, p.1 * b + p.2)) = axbRightHaar := by
   have h : MeasurePreserving (· * a) multHaar multHaar :=
@@ -163,6 +163,18 @@ theorem map_mul_left_axbRightHaar_eq_self_iff (ha : 0 < a) (b : ℝ) :
     rw [map_mul_left_axbRightHaar one_pos]
     simp
 
+/-- Left translation preserves `da db / a²` and right translation preserves `da db / a`.
+Right translation by `(a, b)` changes the left measure whenever `a ≠ 1`. -/
+theorem axb_haar :
+    (∀ a b : ℝ, 0 < a →
+      Measure.map (fun p : ℝ × ℝ ↦ (a * p.1, a * p.2 + b)) axbLeftHaar = axbLeftHaar) ∧
+    (∀ a b : ℝ, 0 < a →
+      Measure.map (fun p : ℝ × ℝ ↦ (p.1 * a, p.1 * b + p.2)) axbRightHaar = axbRightHaar) ∧
+    ∀ a b : ℝ, 0 < a → a ≠ 1 →
+      Measure.map (fun p : ℝ × ℝ ↦ (p.1 * a, p.1 * b + p.2)) axbLeftHaar ≠ axbLeftHaar :=
+  ⟨fun _ b ha ↦ map_mul_left_axbLeftHaar ha b, fun _ b ha ↦ map_mul_right_axbRightHaar ha b,
+    fun _ b ha hne h ↦ hne ((map_mul_right_axbLeftHaar_eq_self_iff ha b).mp h)⟩
+
 namespace AxB
 
 /-- The Borel measurable structure in affine coordinates. -/
@@ -184,20 +196,20 @@ theorem map_coords_volume : volume.map coords = axbLeftHaar := by
     ← h.map_withDensity_comp]
   simp only [Function.comp_def, coords_apply]
 
-/-- Passing to plane coordinates commutes with left translation. -/
-private theorem map_coords_mul_left (g : AxB) :
-    (volume.map (g * ·)).map coords = axbLeftHaar := by
+/-- Compute a pushforward of group volume using the corresponding map of the plane. -/
+private theorem map_coords_map {f : AxB → AxB} {F : ℝ × ℝ → ℝ × ℝ}
+    (hcomp : coords ∘ f = F ∘ coords) (hf : Measurable f) (hF : Measurable F) :
+    (volume.map f).map coords = axbLeftHaar.map F := by
   have h := isOpenEmbedding_coords.continuous.measurable
-  rw [Measure.map_map h (measurable_const_mul g)]
-  refine Eq.trans ?_ (map_mul_left_axbLeftHaar g.a_pos g.b)
-  rw [← map_coords_volume, Measure.map_map (by fun_prop) h]
-  simp [Function.comp_def]
+  rw [Measure.map_map h hf, hcomp, ← Measure.map_map hF h, map_coords_volume]
 
 /-- The group measure is left invariant, finite on compact sets and positive on nonempty
 open sets. -/
 instance : (volume : Measure AxB).IsHaarMeasure where
-  map_mul_left_eq_self g := isOpenEmbedding_coords.measurableEmbedding.map_injective
-    ((map_coords_mul_left g).trans map_coords_volume.symm)
+  map_mul_left_eq_self g := by
+    apply isOpenEmbedding_coords.measurableEmbedding.map_injective
+    rw [map_coords_map (coords_mul_left g) (measurable_const_mul g) (by fun_prop),
+      map_mul_left_axbLeftHaar g.a_pos, map_coords_volume]
   lt_top_of_isCompact K hK := by
     have : IsFiniteMeasureOnCompacts (volume.comap coords) :=
       .comap' _ isOpenEmbedding_coords.continuous isOpenEmbedding_coords.measurableEmbedding
@@ -220,13 +232,9 @@ theorem coe_modularCharacter (g : AxB) : (Measure.modularCharacter g : ℝ) = g.
   have h := isOpenEmbedding_coords.measurableEmbedding
   have hmap : volume.map (· * g) = g.a.toNNReal • (volume : Measure AxB) := by
     apply h.map_injective
-    rw [Measure.map_map h.measurable (measurable_mul_const g),
-      Measure.map_smul _ h.measurable.aemeasurable, map_coords_volume]
-    have hright := map_mul_right_axbLeftHaar g.a_pos g.b
-    rw [ENNReal.ofReal, Measure.coe_nnreal_smul] at hright
-    refine Eq.trans ?_ hright
-    rw [← map_coords_volume, Measure.map_map (by fun_prop) h.measurable]
-    simp [Function.comp_def]
+    rw [map_coords_map (coords_mul_right g) (measurable_mul_const g) (by fun_prop),
+      Measure.map_smul _ h.measurable.aemeasurable, map_coords_volume,
+      map_mul_right_axbLeftHaar g.a_pos, ← ENNReal.ofNNReal_toNNReal, Measure.coe_nnreal_smul]
   rw [modularCharacter_apply, Measure.modularCharacterFun_eq_haarScalarFactor volume]
   simp [hmap, g.a_pos.le]
 
