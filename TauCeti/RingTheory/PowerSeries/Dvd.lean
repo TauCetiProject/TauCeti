@@ -7,6 +7,8 @@ module
 
 public import Mathlib.RingTheory.Ideal.Quotient.Defs
 public import Mathlib.RingTheory.PowerSeries.Basic
+-- Proof-only: units of power series.
+import Mathlib.RingTheory.PowerSeries.Inverse
 -- Proof-only: the multivariate statement, specialised to one variable.
 import TauCeti.RingTheory.MvPowerSeries.Dvd
 
@@ -24,6 +26,9 @@ series over a discrete valuation ring before applying Weierstrass preparation.
 Over a commutative ring, `C r` divides `f` exactly when `f` vanishes in `(R ⧸ (r))⟦X⟧`.
 Multiplication by `C r` is injective exactly when multiplication by `r` is.
 
+A power series is `X` times a unit exactly when its constant coefficient vanishes and its
+coefficient of `X` is a unit.
+
 This file also records basic unit facts for polynomial factors of formal power series with
 constant term `1`: any polynomial factor `Q` of such a power series has unit constant term, and over
 a field it has unit leading coefficient.
@@ -39,6 +44,8 @@ a field it has unit leading coefficient.
   one of `R`.
 * `PowerSeries.isRegular_C_iff`, `PowerSeries.isRegular_natCast_iff`: over a commutative
   semiring, `C r` and a natural number `n` are regular in `R⟦X⟧` exactly when they are in `R`.
+* `PowerSeries.associated_X_iff`: `f` is `X` times a unit if and only if `constantCoeff f = 0`
+  and `coeff 1 f` is a unit.
 * `PowerSeries.isUnit_coeff_zero_of_eq_coe_mul`: a polynomial factor of a power series with
   constant term `1` has unit constant term.
 * `PowerSeries.isUnit_leadingCoeff_of_eq_coe_mul`: over a field, a polynomial factor of a power
@@ -104,6 +111,23 @@ theorem C_dvd_iff_map_mk_eq_zero {R : Type*} [CommRing R] {r : R} {f : R⟦X⟧}
     Ideal.mem_span_singleton]
 
 end ConstDvd
+
+section AssociatedX
+
+variable {R : Type*} [Ring R]
+
+/-- A power series is `X` times a unit exactly when its constant coefficient vanishes and its
+coefficient of `X` is a unit. -/
+theorem associated_X_iff {f : R⟦X⟧} :
+    Associated X f ↔ constantCoeff f = 0 ∧ IsUnit (coeff 1 f) := by
+  refine ⟨fun ⟨u, hu⟩ ↦ ?_, fun ⟨h0, h1⟩ ↦ ?_⟩
+  · rw [← hu, coeff_succ_X_mul, coeff_zero_eq_constantCoeff_apply, ← isUnit_iff_constantCoeff]
+    exact ⟨by simp, u.isUnit⟩
+  · obtain ⟨w, rfl⟩ := X_dvd_iff.2 h0
+    rw [coeff_succ_X_mul, coeff_zero_eq_constantCoeff_apply, ← isUnit_iff_constantCoeff] at h1
+    exact associated_mul_unit_right X w h1
+
+end AssociatedX
 
 section PolynomialFactor
 
