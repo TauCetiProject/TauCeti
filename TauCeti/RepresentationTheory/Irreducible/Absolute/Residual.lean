@@ -106,7 +106,7 @@ private theorem exists_mulPow_intertwiningMap_eq {j : ℕ}
   let θ : QuotSMulTop ϖ V →ₗ[A] QuotSMulTop ϖ V :=
     e.symm.toLinearMap ∘ₗ ν.codRestrict (LinearMap.range μ.toLinearMap) fun v ↦ hrange ⟨v, rfl⟩
   have hθ (v : QuotSMulTop ϖ V) : μ (θ v) = ν v := by
-    change μ.toLinearMap (θ v) = ν v
+    rw [← IntertwiningMap.toLinearMap_apply]
     simp [θ, e]
   -- `ν` commutes with `ρ`, so `θ` does too, because `μ` is injective and intertwining.
   have hνg (g : G) (v : QuotSMulTop ϖ V) :
