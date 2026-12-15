@@ -51,6 +51,9 @@ For a splitting `A = M - N` with `M` invertible, `M⁻¹ * A = 1 - M⁻¹ * N`
 `(P⁻¹ * N) *ᵥ v = c • v`, then `(1 + d * c) • ((Q⁻¹ * N) *ᵥ v) = c • v`
 (`Matrix.smul_inv_mul_mulVec_eq_smul_of_inv_mul_mulVec_eq_smul`).
 
+Summing a list of square matrices commutes with conjugation:
+`(L.map fun A ↦ U * A * U⁻¹).sum = U * L.sum * U⁻¹` (`Matrix.list_sum_map_conj`).
+
 `LinearMap.toMatrix_ringInverse` identifies the matrix of an endomorphism's ring inverse.
 
 By the cofactor formula, the last diagonal entry of the inverse of a matrix of size `k + 1` is
@@ -229,6 +232,12 @@ theorem nonsing_inv_mulVec_mulVec {A : Matrix n n R} (h : IsUnit A.det) (v : n �
 theorem inv_mul_eq_one_sub_inv_mul {A M N : Matrix n n R} (hAMN : A = M - N) (hM : IsUnit M) :
     M⁻¹ * A = 1 - M⁻¹ * N := by
   rw [hAMN, Matrix.mul_sub, nonsing_inv_mul _ ((isUnit_iff_isUnit_det M).1 hM)]
+
+/-- Summation commutes with conjugation: the sum of `U * A * U⁻¹` over a list `L` is
+`U * (∑ L) * U⁻¹`. -/
+theorem list_sum_map_conj (U : Matrix n n R) (L : List (Matrix n n R)) :
+    (L.map fun A ↦ U * A * U⁻¹).sum = U * L.sum * U⁻¹ := by
+  rw [List.sum_map_mul_right, List.sum_map_mul_left, List.map_id']
 
 /-- Let `Q = P + d • N` with `P` and `Q` invertible. If `v` is an eigenvector of `P⁻¹ * N` for
 `c`, then `(1 + d * c) • ((Q⁻¹ * N) *ᵥ v) = c • v`. When `1 + d * c` is a unit `u`, `v` is

@@ -11,6 +11,7 @@ public import Mathlib.RingTheory.Jacobson.Ideal
 import Mathlib.Algebra.Ring.GeomSum
 import Mathlib.LinearAlgebra.Matrix.Adjugate
 import Mathlib.LinearAlgebra.Matrix.Charpoly.Coeff
+import Mathlib.Tactic.NoncommRing
 import TauCeti.Algebra.Ring.Idempotent.Basic
 
 /-!
@@ -66,6 +67,8 @@ changes the system matrix to `σ.mapMatrix G * A * G⁻¹`. Its determinant is m
   determinant.
 * `Matrix.isUnit_det_mul_add_one_sub`: for an idempotent `P` commuting with an invertible `g`,
   the matrix `P * g + 1 - P` has invertible determinant.
+* `Matrix.det_one_add_mul_conj_sub_one`: the determinant `det (1 + Q (M - 1))` of the compression
+  of `M` to `Q` is unchanged when `M` is conjugated by an invertible matrix commuting with `Q`.
 * `Matrix.isUnit_det_map_intCast`: an integer matrix with nonzero determinant has unit
   determinant over every field of characteristic zero.
 * `Matrix.intCast_det_one_sub`: the determinant of `1 - M` for an integer matrix `M`, cast to a
@@ -338,6 +341,21 @@ theorem isUnit_det_mul_add_one_sub {n R : Type*} [Fintype n] [DecidableEq n] [Co
     {P g : Matrix n n R} (hP : IsIdempotentElem P) (hg : IsUnit g) (hPg : Commute P g) :
     IsUnit (P * g + 1 - P).det :=
   (isUnit_iff_isUnit_det _).1 (hP.isUnit_mul_add_one_sub hg hPg)
+
+/-- The determinant `det (1 + Q (M - 1))` of the compression of `M` to `Q` is invariant under
+conjugation of `M` by an invertible matrix commuting with `Q`. -/
+theorem det_one_add_mul_conj_sub_one {n R : Type*} [Fintype n] [DecidableEq n] [CommRing R]
+    {Q U : Matrix n n R} (hU : IsUnit U) (hQU : Commute Q U) (M : Matrix n n R) :
+    (1 + Q * (U * M * U⁻¹ - 1)).det = (1 + Q * (M - 1)).det := by
+  have hUU : U * U⁻¹ = 1 := mul_nonsing_inv U ((isUnit_iff_isUnit_det U).mp hU)
+  rw [← det_conj hU (1 + Q * (M - 1))]
+  congr 1
+  calc 1 + Q * (U * M * U⁻¹ - 1) = U * U⁻¹ + Q * U * M * U⁻¹ - Q * U * U⁻¹ := by
+        rw [Matrix.mul_assoc Q U U⁻¹, hUU]
+        noncomm_ring
+    _ = U * (1 + Q * (M - 1)) * U⁻¹ := by
+        rw [hQU.eq]
+        noncomm_ring
 
 /-- A matrix congruent to `1` modulo an element of the Jacobson radical is invertible. -/
 theorem isUnit_det_one_add_smul {n R : Type*} [Fintype n] [DecidableEq n] [CommRing R] {r : R}

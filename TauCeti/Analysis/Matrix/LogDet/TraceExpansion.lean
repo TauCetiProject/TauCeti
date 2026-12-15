@@ -61,6 +61,8 @@ private theorem norm_sum_log_sub_logTaylor_le {t : n → ℂ} {y : ℝ} (hy0 : 0
     (hti : ∀ i, ‖t i‖ ≤ y) (hsq : ∑ i, ‖t i‖ ^ 2 ≤ y ^ 2) {k : ℕ} (hk : 1 ≤ k) :
     ‖∑ i, (log (1 + t i) - logTaylor (k + 1) (t i))‖ ≤ y ^ (k + 1) * (1 - y)⁻¹ / (k + 1) := by
   have : 0 < 1 - y := by linarith
+  -- `k + 1 = (k - 1) + 2` splits off the square of `‖t i‖`, whose sum is bounded by `y ^ 2`
+  have hk2 : k + 1 = k - 1 + 2 := by omega
   calc ‖∑ i, (log (1 + t i) - logTaylor (k + 1) (t i))‖
       ≤ ∑ i, ‖t i‖ ^ (k + 1) * (1 - ‖t i‖)⁻¹ / (k + 1) :=
         (norm_sum_le _ _).trans (sum_le_sum fun i _ ↦
@@ -68,8 +70,7 @@ private theorem norm_sum_log_sub_logTaylor_le {t : n → ℂ} {y : ℝ} (hy0 : 0
     _ ≤ ∑ i, y ^ (k - 1) * ‖t i‖ ^ 2 * (1 - y)⁻¹ / (k + 1) := by
         refine sum_le_sum fun i _ ↦ ?_
         have hpow : ‖t i‖ ^ (k + 1) ≤ y ^ (k - 1) * ‖t i‖ ^ 2 := by
-          obtain ⟨l, rfl⟩ : ∃ l, k = l + 1 := ⟨k - 1, by omega⟩
-          rw [show l + 1 + 1 = l + 2 by ring, pow_add, show l + 1 - 1 = l by omega]
+          rw [hk2, pow_add]
           gcongr
           exact hti i
         have h2 : 0 ≤ (1 - ‖t i‖)⁻¹ := inv_nonneg.mpr (by linarith [hti i])
@@ -79,7 +80,7 @@ private theorem norm_sum_log_sub_logTaylor_le {t : n → ℂ} {y : ℝ} (hy0 : 0
         rw [mul_sum, sum_mul, sum_div]
     _ ≤ y ^ (k - 1) * y ^ 2 * (1 - y)⁻¹ / (k + 1) := by gcongr
     _ = y ^ (k + 1) * (1 - y)⁻¹ / (k + 1) := by
-        rw [← pow_add, show k - 1 + 2 = k + 1 by omega]
+        rw [← pow_add, ← hk2]
 
 /-- The expansion for an index type with a linear order, which the triangularization uses. -/
 private theorem exists_det_one_add_eq_exp_sum_trace_pow_aux [LinearOrder n] (Y : Matrix n n ℂ)

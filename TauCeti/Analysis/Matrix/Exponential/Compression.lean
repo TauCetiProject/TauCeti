@@ -14,14 +14,17 @@ public import Mathlib.Analysis.SpecialFunctions.Exp
 import Mathlib.Analysis.Complex.Schwarz
 import Mathlib.Analysis.SpecialFunctions.Complex.LogDeriv
 import TauCeti.Algebra.Ring.Idempotent.Basic
-import TauCeti.Analysis.Calculus.ContDiff.Matrix
 import TauCeti.Analysis.Calculus.FDeriv.Add
+import TauCeti.Analysis.Calculus.FDeriv.Matrix
 import TauCeti.Analysis.Complex.Schwarz
 import TauCeti.Analysis.Matrix.Exponential.List
 import TauCeti.Analysis.Matrix.Frobenius
 import TauCeti.Analysis.Matrix.LogDet.TraceExpansion
 import TauCeti.Analysis.Normed.Algebra.Exponential
 import TauCeti.Analysis.Normed.Algebra.MatrixExponential
+import TauCeti.LinearAlgebra.Matrix.Determinant.Basic
+import TauCeti.LinearAlgebra.Matrix.Nonsingular.Inverse
+import TauCeti.LinearAlgebra.Matrix.Trace.NonsingularInverse
 
 /-!
 # Compressions of products of matrix exponentials
@@ -51,9 +54,11 @@ in any complete normed `ℚ`-algebra), and combines it with the trace expansion
 For the second bound, write `Aᵢ = Dᵢ + Cᵢ` with `Dᵢ` commuting with `Q` and `Cᵢ` crossing it, and
 replace `Cᵢ` by `w Cᵢ` for a complex parameter `w`. The remainder is a holomorphic function of `w`.
 It vanishes at `w = 0`, where everything commutes with `Q`, and is even in `w`, by conjugation
-with the reflection `2 Q - 1`. On the disc where `‖w‖ ∑ ‖Cᵢ‖ ≤ (3 / 2) s` the first bound applies,
-and Schwarz's lemma for even functions (`Complex.norm_le_mul_div_sq_of_even`) evaluates the
-remainder at `w = 1`.
+with the reflection `2 Q - 1`, which leaves the cross term, the compressed determinant
+`det (1 + Q (M - 1))` (`Matrix.det_one_add_mul_conj_sub_one`) and the trace `tr (Q X)`
+(`Matrix.trace_mul_conj`) unchanged. On the disc where `‖w‖ ∑ ‖Cᵢ‖ ≤ (3 / 2) s` the first bound
+applies, and Schwarz's lemma for even functions (`Complex.norm_le_mul_div_sq_of_even`) evaluates
+the remainder at `w = 1`.
 
 ## Main definitions
 
@@ -65,8 +70,7 @@ remainder at `w = 1`.
 * `Matrix.crossTrace_eq_sum`: the cross term as a sum over the positions `i < j` of the list, plus
   half the diagonal terms; `Matrix.crossTrace_append`: the cross term of a concatenation.
 * `Matrix.crossTrace_map_conj`: the cross term is invariant under conjugation by an invertible
-  matrix commuting with `Q`, and so are the compressed determinant `det (1 + Q (M - 1))`
-  (`Matrix.det_one_add_mul_conj_sub_one`) and the trace `tr (Q X)` (`Matrix.trace_mul_conj`).
+  matrix commuting with `Q`.
 * `Matrix.differentiable_crossTrace`: the cross term of a list of differentiable matrix-valued maps
   is differentiable.
 * `Matrix.det_one_add_mul_list_prod_exp_sub_one_of_forall_commute`: the exact formula
@@ -184,35 +188,6 @@ theorem crossTrace_map_conj {Q U : Matrix n n 𝕜} (hU : IsUnit U) (hQU : Commu
 
 end CrossTrace
 
-/-! ### Conjugation by an invertible matrix commuting with the projection -/
-
-section Conj
-
-variable {R : Type*} [CommRing R] {Q U : Matrix n n R}
-
-/-- The trace `tr (Q X)` is invariant under conjugation of `X` by an invertible matrix commuting
-with `Q`. -/
-theorem trace_mul_conj (hU : IsUnit U) (hQU : Commute Q U) (X : Matrix n n R) :
-    (Q * (U * X * U⁻¹)).trace = (Q * X).trace := by
-  rw [← trace_conj hU (Q * X)]
-  simp only [← Matrix.mul_assoc, hQU.eq]
-
-/-- The determinant `det (1 + Q (M - 1))` of the compression of `M` to `Q` is invariant under
-conjugation of `M` by an invertible matrix commuting with `Q`. -/
-theorem det_one_add_mul_conj_sub_one (hU : IsUnit U) (hQU : Commute Q U) (M : Matrix n n R) :
-    (1 + Q * (U * M * U⁻¹ - 1)).det = (1 + Q * (M - 1)).det := by
-  have hUU : U * U⁻¹ = 1 := mul_nonsing_inv U ((isUnit_iff_isUnit_det U).mp hU)
-  rw [← det_conj hU (1 + Q * (M - 1))]
-  congr 1
-  calc 1 + Q * (U * M * U⁻¹ - 1) = U * U⁻¹ + Q * U * M * U⁻¹ - Q * U * U⁻¹ := by
-        rw [Matrix.mul_assoc Q U U⁻¹, hUU]
-        noncomm_ring
-    _ = U * (1 + Q * (M - 1)) * U⁻¹ := by
-        rw [hQU.eq]
-        noncomm_ring
-
-end Conj
-
 /-! ### Differentiability of the cross term -/
 
 section Differentiable
@@ -320,8 +295,11 @@ private theorem prod_exp_trace_bound {Q : Matrix n n ℂ} (hQ : IsStarProjection
         (Q * (exp A - 1 - A - (2⁻¹ : ℂ) • A ^ 2)).trace +
         ((Q * (M - 1 - S)).trace - crossTrace Q L - (Q * S * Q * S).trace / 2) +
         ((Q * (exp A - 1 - A) * (M - 1)).trace + (Q * A * (M - 1 - S)).trace) := by
-      rw [show exp A * M - 1 - (A + S) =
-        (exp A - 1 - A) + (M - 1 - S) + (exp A - 1) * (M - 1) by noncomm_ring]
+      -- expand `exp A * M - 1` around `1 + A` and `1 + S`, keeping the product of the errors
+      have hprod : exp A * M - 1 - (A + S) =
+          (exp A - 1 - A) + (M - 1 - S) + (exp A - 1) * (M - 1) := by
+        noncomm_ring
+      rw [hprod]
       simp only [Matrix.mul_add, Matrix.add_mul, Matrix.mul_sub, Matrix.sub_mul, trace_add,
         trace_sub, Matrix.mul_one, Matrix.one_mul, Matrix.mul_smul, trace_smul, smul_eq_mul,
         pow_two] at hc ⊢

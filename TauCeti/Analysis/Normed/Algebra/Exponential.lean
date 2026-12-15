@@ -328,7 +328,10 @@ theorem norm_list_prod_map_exp_sub_one_le (L : List 𝔸) :
     set M := (L.map exp).prod
     have e1 := norm_exp_sub_one_le x
     have hp := mul_le_mul e1 ih (norm_nonneg _) ((norm_nonneg _).trans e1)
-    rw [show exp x * M - 1 = (exp x - 1) + (M - 1) + (exp x - 1) * (M - 1) by noncomm_ring]
+    -- `exp x * M - 1` splits into the two errors and their product
+    have hprod : exp x * M - 1 = (exp x - 1) + (M - 1) + (exp x - 1) * (M - 1) := by
+      noncomm_ring
+    rw [hprod]
     calc _ ≤ ‖exp x - 1‖ + ‖M - 1‖ + ‖exp x - 1‖ * ‖M - 1‖ :=
           (norm_add_le _ _).trans (add_le_add (norm_add_le _ _) (norm_mul_le _ _))
       _ ≤ _ := by linarith
@@ -346,8 +349,12 @@ theorem norm_list_prod_map_exp_sub_one_sub_sum_le (L : List 𝔸) :
     have e1 := norm_exp_sub_one_le x
     have e2 := norm_exp_sub_one_sub_le x
     have hp := mul_le_mul e1 h1 (norm_nonneg _) ((norm_nonneg _).trans e1)
-    rw [show exp x * M - 1 - (x + L.sum) =
-      (exp x - 1 - x) + (M - 1 - L.sum) + (exp x - 1) * (M - 1) by noncomm_ring]
+    -- the first-order errors of `exp x` and `M` add up, together with the product of the
+    -- zeroth-order errors
+    have hprod : exp x * M - 1 - (x + L.sum) =
+        (exp x - 1 - x) + (M - 1 - L.sum) + (exp x - 1) * (M - 1) := by
+      noncomm_ring
+    rw [hprod]
     calc _ ≤ ‖exp x - 1 - x‖ + ‖M - 1 - L.sum‖ + ‖exp x - 1‖ * ‖M - 1‖ :=
           (norm_add_le _ _).trans (add_le_add (norm_add_le _ _) (norm_mul_le _ _))
       _ ≤ _ := by linarith
