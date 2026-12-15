@@ -86,8 +86,9 @@ theorem _root_.MeasureTheory.Measure.norm_charFun_map_add_const {E : Type*}
 
 /-- Centring does not change the modulus of the characteristic function. -/
 @[simp]
-theorem _root_.MeasureTheory.Measure.norm_charFun_map_sub_const {Ω : Type*}
-    [MeasurableSpace Ω] (P : Measure Ω) (X : Ω → ℝ) (m t : ℝ) :
+theorem _root_.MeasureTheory.Measure.norm_charFun_map_sub_const {Ω E : Type*}
+    [MeasurableSpace Ω] [NormedAddCommGroup E] [InnerProductSpace ℝ E] [MeasurableSpace E]
+    [BorelSpace E] (P : Measure Ω) (X : Ω → E) (m t : E) :
     ‖charFun (P.map fun ω ↦ X ω - m) t‖ = ‖charFun (P.map X) t‖ := by
   by_cases hX : AEMeasurable X P
   swap
@@ -98,7 +99,7 @@ theorem _root_.MeasureTheory.Measure.norm_charFun_map_sub_const {Ω : Type*}
       Measure.map_of_not_aemeasurable_of_ne_zero hXm hP]
   have h : (P.map fun ω ↦ X ω - m) = (P.map X).map (· + -m) := by
     rw [AEMeasurable.map_map_of_aemeasurable (by fun_prop) hX]
-    congr 1 with ω
+    simp only [Function.comp_def, sub_eq_add_neg]
   rw [h, Measure.norm_charFun_map_add_const]
 
 variable {μ : Measure ℝ}

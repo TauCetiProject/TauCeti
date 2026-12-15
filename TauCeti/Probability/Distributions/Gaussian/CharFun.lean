@@ -94,16 +94,16 @@ theorem gaussianPDFReal_eq_integral_cexp_mul_charFun (μ : ℝ) (v : ℝ≥0) (x
 function and the normal density is at most `(2π)⁻¹` times the `L¹` distance between their
 characteristic functions. -/
 theorem abs_charFunDensity_sub_gaussianPDFReal_le {μ : Measure ℝ}
-    (hμ : Integrable (charFun μ)) {v : ℝ≥0} (hv : v ≠ 0) (x : ℝ) :
-    |μ.charFunDensity x - gaussianPDFReal 0 v x| ≤
-      (2 * π)⁻¹ * ∫ t, ‖charFun μ t - charFun (gaussianReal 0 v) t‖ := by
-  have hG := (Measure.integrable_cexp_mul_charFun_iff (μ := gaussianReal 0 v) x).2
-    (integrable_charFun_gaussianReal 0 hv)
+    (hμ : Integrable (charFun μ)) {m : ℝ} {v : ℝ≥0} (hv : v ≠ 0) (x : ℝ) :
+    |μ.charFunDensity x - gaussianPDFReal m v x| ≤
+      (2 * π)⁻¹ * ∫ t, ‖charFun μ t - charFun (gaussianReal m v) t‖ := by
+  have hG := (Measure.integrable_cexp_mul_charFun_iff (μ := gaussianReal m v) x).2
+    (integrable_charFun_gaussianReal m hv)
   have hM := (Measure.integrable_cexp_mul_charFun_iff (μ := μ) x).2 hμ
   have h2π : (2 * π : ℂ)⁻¹ = (((2 * π)⁻¹ : ℝ) : ℂ) := by push_cast; ring
-  have hre : gaussianPDFReal 0 v x =
-      (2 * π)⁻¹ * (∫ t : ℝ, cexp (-(t * x * I)) * charFun (gaussianReal 0 v) t).re := by
-    have h := congrArg Complex.re (gaussianPDFReal_eq_integral_cexp_mul_charFun 0 v x)
+  have hre : gaussianPDFReal m v x =
+      (2 * π)⁻¹ * (∫ t : ℝ, cexp (-(t * x * I)) * charFun (gaussianReal m v) t).re := by
+    have h := congrArg Complex.re (gaussianPDFReal_eq_integral_cexp_mul_charFun m v x)
     rwa [Complex.ofReal_re, h2π, Complex.re_ofReal_mul] at h
   rw [Measure.charFunDensity_def, hre, ← mul_sub, ← Complex.sub_re, ← integral_sub hM hG,
     abs_mul, abs_of_pos (by positivity)]
