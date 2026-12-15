@@ -44,6 +44,8 @@ lengths `ℓ : ι → ℕ` with `∑ i, (1 / D) ^ ℓ i ≤ 1` are the lengths o
   length `m` has no prefix in the set.
 * `TauCeti.exists_isPrefixCode_length_eq`: the converse of Kraft's inequality over a nonempty
   finite alphabet.
+* `TauCeti.exists_isPrefixCode`: over an alphabet with at least two letters, each finite type has
+  a prefix code.
 
 ## Implementation notes
 
@@ -208,5 +210,21 @@ theorem exists_isPrefixCode_length_eq [Fintype ι] (ℓ : ι → ℕ)
   refine ⟨c, isPrefixCode_iff.2 fun i j hij ↦ ?_, fun i ↦ hlen i (mem_univ i)⟩
   by_contra hne
   exact hpre (mem_coe.2 (mem_univ i)) (mem_coe.2 (mem_univ j)) hne hij
+
+
+/-- Over an alphabet with at least two letters, each finite type has a prefix code. -/
+theorem exists_isPrefixCode (ι α : Type*) [Finite ι] [Fintype α] (hα : 2 ≤ Fintype.card α) :
+    ∃ c : ι → List α, IsPrefixCode c := by
+  have : Nonempty α := Fintype.card_pos_iff.1 (by omega)
+  have := Fintype.ofFinite ι
+  have hD : (2 : ℝ) ≤ Fintype.card α := by exact_mod_cast hα
+  have hK : ∑ _ : ι, (1 / (Fintype.card α : ℝ)) ^ Fintype.card ι ≤ 1 := by
+    rw [sum_const, card_univ, nsmul_eq_mul, one_div, inv_pow, ← div_eq_mul_inv,
+      div_le_one (pow_pos (Nat.cast_pos.2 (by omega)) _)]
+    calc (Fintype.card ι : ℝ) ≤ 2 ^ Fintype.card ι := by
+          exact_mod_cast (Fintype.card ι).lt_two_pow_self.le
+      _ ≤ (Fintype.card α : ℝ) ^ Fintype.card ι := pow_le_pow_left₀ zero_le_two hD _
+  obtain ⟨c, hc, -⟩ := exists_isPrefixCode_length_eq (α := α) (fun _ : ι ↦ Fintype.card ι) hK
+  exact ⟨c, hc⟩
 
 end TauCeti

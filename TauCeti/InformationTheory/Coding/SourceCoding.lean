@@ -102,21 +102,6 @@ theorem IsPrefixCode.minExpectedLength_le_expectedLength {c : ι → List α} (h
     (μ : Measure Ω) (X : Ω → ι) : minExpectedLength μ X α ≤ expectedLength μ X c :=
   csInf_le ⟨0, by rintro _ ⟨c', -, rfl⟩; exact expectedLength_nonneg μ X c'⟩ ⟨c, hc, rfl⟩
 
-/-- Over an alphabet with at least two letters, each finite type has a prefix code. -/
-theorem exists_isPrefixCode (ι α : Type*) [Finite ι] [Fintype α] (hα : 2 ≤ Fintype.card α) :
-    ∃ c : ι → List α, IsPrefixCode c := by
-  have : Nonempty α := Fintype.card_pos_iff.1 (by omega)
-  have := Fintype.ofFinite ι
-  have hD : (2 : ℝ) ≤ Fintype.card α := by exact_mod_cast hα
-  have hK : ∑ _ : ι, (1 / (Fintype.card α : ℝ)) ^ Fintype.card ι ≤ 1 := by
-    rw [sum_const, card_univ, nsmul_eq_mul, one_div, inv_pow, ← div_eq_mul_inv,
-      div_le_one (pow_pos (by linarith) _)]
-    calc (Fintype.card ι : ℝ) ≤ 2 ^ Fintype.card ι := by
-          exact_mod_cast (Fintype.card ι).lt_two_pow_self.le
-      _ ≤ (Fintype.card α : ℝ) ^ Fintype.card ι := pow_le_pow_left₀ (by norm_num) hD _
-  obtain ⟨c, hc, -⟩ := exists_isPrefixCode_length_eq (α := α) (fun _ : ι ↦ Fintype.card ι) hK
-  exact ⟨c, hc⟩
-
 /-- **The optimal expected length is attained.** Over an alphabet with at least two letters,
 some prefix code `c` has `expectedLength μ X c = minExpectedLength μ X α`. -/
 theorem exists_isPrefixCode_expectedLength_eq_minExpectedLength [Fintype α] (μ : Measure Ω)
@@ -183,10 +168,10 @@ private theorem floor_add_one_mul_log_le {p D : ℝ} (hp : 0 < p) (hp1 : p ≤ 1
   linarith
 
 /-- **Shannon-type prefix codes.** Let `D ≥ 2` be the number of letters of `α` and let
-`p : ι → ℝ` be nonnegative weights with sum `1`. Some prefix code `c` has
+`p : ι → ℝ` be nonnegative weights with sum at most `1`. Some prefix code `c` has
 `|c a| = ⌊-log (p a) / log D⌋₊ + 1` for each `a` with `p a ≠ 0`. -/
 theorem exists_isPrefixCode_length_eq_floor_add_one [Fintype α] {p : ι → ℝ}
-    (hp0 : ∀ a, 0 ≤ p a) (hp1 : ∑ a, p a = 1) (hα : 2 ≤ Fintype.card α) :
+    (hp0 : ∀ a, 0 ≤ p a) (hp1 : ∑ a, p a ≤ 1) (hα : 2 ≤ Fintype.card α) :
     ∃ c : ι → List α, IsPrefixCode c ∧ ∀ a, p a ≠ 0 →
       (c a).length = ⌊-Real.log (p a) / Real.log (Fintype.card α)⌋₊ + 1 := by
   have : Nonempty α := Fintype.card_pos_iff.1 (by omega)
@@ -196,11 +181,10 @@ theorem exists_isPrefixCode_length_eq_floor_add_one [Fintype α] {p : ι → ℝ
   let q : ι → ℝ := fun a ↦ if p a = 0 then 0 else
     (1 / (Fintype.card α : ℝ)) ^ (⌊-Real.log (p a) / Real.log (Fintype.card α)⌋₊ + 1)
   have hq1 : ∑ a, q a < 1 := by
-    obtain ⟨b, hb⟩ : ∃ b, p b ≠ 0 := by
-      by_contra! h
-      simp [h] at hp1
-    rw [← hp1]
-    refine sum_lt_sum (fun a _ ↦ ?_) ⟨b, mem_univ b, ?_⟩
+    by_cases h : ∀ b, p b = 0
+    · simp [q, h]
+    obtain ⟨b, hb⟩ := not_forall.1 h
+    refine lt_of_lt_of_le (sum_lt_sum (fun a _ ↦ ?_) ⟨b, mem_univ b, ?_⟩) hp1
     · by_cases ha : p a = 0
       · simp [q, ha]
       · simp only [q, ha, ite_false]
@@ -356,7 +340,7 @@ theorem exists_isPrefixCode_log_mul_expectedLength_le (hX : Measurable X)
   have hp1 : ∑ a, p a = 1 := by
     rw [hp]; exact sum_measureReal_preimage_singleton_eq_one fun a ↦ hX (measurableSet_singleton a)
   have hp_le (a : ι) : p a ≤ 1 := hp1 ▸ single_le_sum (fun b _ ↦ hp0 b) (mem_univ a)
-  obtain ⟨c, hc, hlen⟩ := exists_isPrefixCode_length_eq_floor_add_one (α := α) hp0 hp1 hα
+  obtain ⟨c, hc, hlen⟩ := exists_isPrefixCode_length_eq_floor_add_one (α := α) hp0 hp1.le hα
   refine ⟨c, hc, ?_⟩
   have hterm (a : ι) : Real.log (Fintype.card α) * (p a * (c a).length) ≤
       -(p a * Real.log (p a)) + p a * Real.log (Fintype.card α) := by
@@ -375,12 +359,18 @@ theorem exists_isPrefixCode_log_mul_expectedLength_le (hX : Measurable X)
         rw [sum_add_distrib, ← sum_mul, hp1, one_mul, labelEntropy_def]
         simp only [negMulLog, hp, neg_mul]
 
-/-- **The entropy upper bound for the optimal expected length.** Let `D ≥ 2` be the number of
+/-- **The entropy upper bound for the optimal expected length.** Let `D` be the number of
 letters of `α`. For a measurable label `X`, `log D * L* ≤ H(X) + log D`. -/
 theorem log_card_mul_minExpectedLength_le (μ : Measure Ω) [IsProbabilityMeasure μ]
-    (hX : Measurable X) (hα : 2 ≤ Fintype.card α) :
+    (hX : Measurable X) :
     Real.log (Fintype.card α) * minExpectedLength μ X α ≤
       labelEntropy μ X + Real.log (Fintype.card α) := by
+  rcases lt_or_ge (Fintype.card α) 2 with hα | hα
+  · -- For `D ≤ 1` the logarithm `log D` is `0`.
+    have h01 : Fintype.card α = 0 ∨ Fintype.card α = 1 := by omega
+    have hlog : Real.log (Fintype.card α) = 0 := by rcases h01 with h | h <;> simp [h]
+    rw [hlog, zero_mul, add_zero]
+    exact labelEntropy_nonneg X
   obtain ⟨c, hc, hle⟩ := exists_isPrefixCode_log_mul_expectedLength_le (μ := μ) hX hα
   have hlogD : 0 ≤ Real.log (Fintype.card α) := Real.log_nonneg (by exact_mod_cast (by omega))
   exact (mul_le_mul_of_nonneg_left (hc.minExpectedLength_le_expectedLength μ X) hlogD).trans hle
@@ -394,7 +384,7 @@ theorem labelEntropy_le_log_mul_minExpectedLength {ι α : Type*} [Fintype ι]
       Real.log (Fintype.card α) * minExpectedLength μ X α ≤
         labelEntropy μ X + Real.log (Fintype.card α) :=
   ⟨labelEntropy_le_log_card_mul_minExpectedLength μ hX hα,
-    log_card_mul_minExpectedLength_le μ hX hα⟩
+    log_card_mul_minExpectedLength_le μ hX⟩
 
 /-- **The strict source coding bound.** Let `D ≥ 2` be the number of letters of `α`. If every
 value of the measurable label `X` has positive probability, then `log D * L* < H(X) + log D`. -/
