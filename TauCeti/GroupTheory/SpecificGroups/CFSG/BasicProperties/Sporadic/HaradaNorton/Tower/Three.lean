@@ -10,7 +10,7 @@ public import Mathlib.GroupTheory.Index
 import TauCeti.GroupTheory.Coset.RankedEnumeration
 import Mathlib.Data.Nat.Digits.Defs
 import Mathlib.Tactic.FinCases
-import TauCeti.Data.Nat.BitField
+import TauCeti.Data.Nat.Bit.Field
 
 /-!
 # The index of `⟨a, b⟩` in `⟨a, b, c⟩` in the presented group of `HN`
