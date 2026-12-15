@@ -12,7 +12,6 @@ public import TauCeti.RingTheory.TraceFunctional.Radical
 public import TauCeti.LinearAlgebra.Matrix.ExtendLast
 public import TauCeti.LinearAlgebra.Matrix.Trace.Positive
 public import Mathlib.Combinatorics.SimpleGraph.Finite
-public import Mathlib.LinearAlgebra.Matrix.PosDef
 public import Mathlib.LinearAlgebra.Matrix.Trace
 import Mathlib.Algebra.BigOperators.Field
 import TauCeti.Data.Fintype.BigOperators
@@ -36,7 +35,10 @@ depth `n`—even at loop parameters where no finite graph carries a global posit
 
 The bounded eigenvector equation makes sense on any locally finite graph. The generic
 generator `TauCeti.TemperleyLieb.walkGenerator` works with an arbitrary index type `W` of
-vertex sequences. For finite `W`, at most one intermediate sequence contributes to each entry
+vertex sequences, which may start at different vertices. The representations and traces work
+over semifields. Only the comparison with the trace radical requires a field.
+
+For finite `W`, at most one intermediate sequence contributes to each entry
 in the zigzag and commutation proofs. The quadratic relation involves a sum over a neighbourhood.
 It still holds for zero weights, since a zero denominator gives a zero row.
 
@@ -227,26 +229,27 @@ end Entries
 
 variable {G r}
 
-/-- For self-adjoint weights `r`, `walkGenerator` is Hermitian when `valid` is preserved by
-interior updates. -/
+/-- For self-adjoint weights, the generator is Hermitian if valid returning sequences
+have adjacent vertices at `a` and `b`, and moving the vertex at `b` preserves validity. -/
 theorem conjTranspose_walkGenerator [Semifield K] [StarRing K] (hrs : ∀ v, IsSelfAdjoint (r v))
-    {v₀ : V} (toFun : W → Fin (m + 1) → V) (valid : W → Prop)
-    [DecidablePred valid] {a b c : Fin (m + 1)} (hab : a.val + 1 = b.val)
-    (hbc : b.val + 1 = c.val) (hwalk : ∀ {s : W}, valid s → G.IsWalkFrom v₀ (toFun s))
+    (toFun : W → Fin (m + 1) → V) (valid : W → Prop) [DecidablePred valid]
+    {a b c : Fin (m + 1)}
+    (hadj : ∀ {s : W}, valid s → toFun s a = toFun s c → G.Adj (toFun s a) (toFun s b))
     (hvalid_upd : ∀ {s t : W}, valid s → toFun s a = toFun s c →
       toFun t = update (toFun s) b (toFun t b) → G.Adj (toFun s a) (toFun t b) → valid t) :
     (walkGenerator G r toFun valid a b c)ᴴ = walkGenerator G r toFun valid a b c := by
-  have ha : a ≠ b := Fin.ne_of_val_ne (by omega)
-  have hc : c ≠ b := Fin.ne_of_val_ne (by omega)
   have hsymm {s t : W} (h : valid s ∧ toFun s a = toFun s c ∧
       toFun t = update (toFun s) b (toFun t b) ∧ G.Adj (toFun s a) (toFun t b)) :
       (valid t ∧ toFun t a = toFun t c ∧
         toFun s = update (toFun t) b (toFun s b) ∧ G.Adj (toFun t a) (toFun s b)) ∧
         toFun t a = toFun s a := by
+    have hs := hadj h.1 h.2.1
+    have ha : a ≠ b := fun he ↦ hs.ne (congrArg (toFun s) he)
+    have hc : c ≠ b := fun he ↦ hs.ne (h.2.1.trans (congrArg (toFun s) he))
     have hta : toFun t a = toFun s a := by rw [congrFun h.2.2.1 a, update_of_ne ha]
     exact ⟨⟨hvalid_upd h.1 h.2.1 h.2.2.1 h.2.2.2,
       by rw [hta, congrFun h.2.2.1 c, update_of_ne hc, h.2.1],
-      by rw [h.2.2.1, update_idem, update_eq_self], hta ▸ (hwalk h.1).adj hab⟩, hta⟩
+      by rw [h.2.2.1, update_idem, update_eq_self], hta ▸ hs⟩, hta⟩
   ext s t
   rw [conjTranspose_apply, walkGenerator_apply, walkGenerator_apply]
   split_ifs with h₁ h₂ h₃
@@ -363,9 +366,11 @@ private theorem walkGenerator_mul_apply_eq_single [Semiring K] [Div K]
     rw [walkGenerator_apply, ite_eq_right fun ⟨hs, hac, he, hadj⟩ ↦
       h ⟨hs, hac, hX t he htu ▸ hadj⟩, zero_mul]
 
-/-- Zigzag relation `e₁ * e₂ * e₁ = e₁` for adjacent `walkGenerator`s. -/
-theorem walkGenerator_zigzag [Semifield K] (hr : ∀ v, r v ≠ 0) {v₀ : V}
-    (hwalk : ∀ {s : W}, valid s → G.IsWalkFrom v₀ (toFun s))
+/-- Zigzag relation `e₁ * e₂ * e₁ = e₁` for adjacent `walkGenerator`s. The valid walks
+may have different starting vertices. -/
+theorem walkGenerator_zigzag [Semifield K] (hr : ∀ v, r v ≠ 0)
+    (hadj : ∀ {s : W}, valid s → ∀ {a b : Fin (m + 1)}, a.val + 1 = b.val →
+      G.Adj (toFun s a) (toFun s b))
     {a₁ b₁ c₁ a₂ b₂ c₂ q : Fin (m + 1)}
     (hab₁ : a₁.val + 1 = b₁.val) (hbc₁ : b₁.val + 1 = c₁.val)
     (hab₂ : a₂.val + 1 = b₂.val) (hbc₂ : b₂.val + 1 = c₂.val)
@@ -387,8 +392,8 @@ theorem walkGenerator_zigzag [Semifield K] (hr : ∀ v, r v ≠ 0) {v₀ : V}
   rw [mul_assoc, walkGenerator_apply]
   by_cases hs : valid s ∧ toFun s a₁ = toFun s c₁
   · have hqadj : G.Adj (toFun s a₁) (toFun s q) :=
-      hc.elim (fun ⟨_, rfl, rfl⟩ ↦ hs.2 ▸ (hwalk hs.1).adj hbc₂)
-        fun ⟨_, rfl, rfl⟩ ↦ ((hwalk hs.1).adj hab₂).symm
+      hc.elim (fun ⟨_, rfl, rfl⟩ ↦ hs.2 ▸ hadj hs.1 hbc₂)
+        fun ⟨_, rfl, rfl⟩ ↦ (hadj hs.1 hab₂).symm
     -- The middle generator requires the two positions `b₁` and `q` to agree.
     rw [walkGenerator_mul_apply_eq_single toFun hinj valid (upd hab₁ hbc₁) (hupd hab₁ hbc₁)
       _ s u (toFun s q) (by
@@ -533,8 +538,8 @@ variable {G v₀ r}
 theorem conjTranspose_pathGenerator [Semifield K] [StarRing K] (hrs : ∀ v, IsSelfAdjoint (r v))
     {a b c : Fin (m + 1)} (hab : a.val + 1 = b.val) (hbc : b.val + 1 = c.val) :
     (pathGenerator G v₀ r a b c)ᴴ = pathGenerator G v₀ r a b c :=
-  conjTranspose_walkGenerator hrs id (G.IsWalkFrom v₀) hab hbc id
-    fun {s t} hs hac hst hadj ↦ by
+  conjTranspose_walkGenerator hrs id (G.IsWalkFrom v₀)
+    (fun hs _ ↦ hs.adj hab) fun {s t} hs hac hst hadj ↦ by
       have hst' : t = update s b (t b) := hst
       rw [hst']; exact hs.update hab hbc hac hadj
 
@@ -578,7 +583,8 @@ theorem pathGenerator_zigzag_left (hr : ∀ v, r v ≠ 0) {a b c d : Fin (m + 1)
     (hab : a.val + 1 = b.val) (hbc : b.val + 1 = c.val) (hcd : c.val + 1 = d.val) :
     pathGenerator G v₀ r a b c * pathGenerator G v₀ r b c d * pathGenerator G v₀ r a b c =
       pathGenerator G v₀ r a b c :=
-  walkGenerator_zigzag id Function.injective_id (G.IsWalkFrom v₀) hr id hab hbc hbc hcd
+  walkGenerator_zigzag id Function.injective_id (G.IsWalkFrom v₀) hr
+    (fun hs _ _ h ↦ hs.adj h) hab hbc hbc hcd
     (Or.inl ⟨rfl, rfl, rfl⟩) (fun {_ b _} _ _ s _ _ x _ ↦ update s b x)
     (fun {_ _ _} _ _ {_} _ _ {_} _ ↦ rfl)
     (fun {_ _ _} hab' hbc' {_} hs hac {_} hx ↦ hs.update hab' hbc' hac hx)
@@ -589,7 +595,8 @@ theorem pathGenerator_zigzag_right (hr : ∀ v, r v ≠ 0) {a b c d : Fin (m + 1
     (hab : a.val + 1 = b.val) (hbc : b.val + 1 = c.val) (hcd : c.val + 1 = d.val) :
     pathGenerator G v₀ r b c d * pathGenerator G v₀ r a b c * pathGenerator G v₀ r b c d =
       pathGenerator G v₀ r b c d :=
-  walkGenerator_zigzag id Function.injective_id (G.IsWalkFrom v₀) hr id hbc hcd hab hbc
+  walkGenerator_zigzag id Function.injective_id (G.IsWalkFrom v₀) hr
+    (fun hs _ _ h ↦ hs.adj h) hbc hcd hab hbc
     (Or.inr ⟨rfl, rfl, rfl⟩) (fun {_ b _} _ _ s _ _ x _ ↦ update s b x)
     (fun {_ _ _} _ _ {_} _ _ {_} _ ↦ rfl)
     (fun {_ _ _} hab' hbc' {_} hs hac {_} hx ↦ hs.update hab' hbc' hac hx)
@@ -702,7 +709,7 @@ end Weight
 
 section FiniteModel
 
-variable {K : Type*} [Field K] {V : Type*} [Fintype V] [DecidableEq V] {G : SimpleGraph V}
+variable {K : Type*} [Semifield K] {V : Type*} [Fintype V] [DecidableEq V] {G : SimpleGraph V}
   [DecidableRel G.Adj] {v₀ : V} {r : V → K} (hr : ∀ v, r v ≠ 0) {δ : K} {n : ℕ}
 
 section Rep
@@ -967,10 +974,11 @@ path model is nonnegative on every element of the form `x⋆ * x`. -/
 theorem pathTrace_star_mul_self_nonneg (hδ : IsPathEigenvectorUpTo G v₀ r δ n)
     (x : TemperleyLieb K δ n) :
     0 ≤ pathTrace G v₀ hr hδ (star x * x) := by
-  -- The trace of `D * Aᴴ * A` is the trace of `A * D * Aᴴ`, with `D` a nonnegative diagonal.
-  rw [pathTrace_apply, map_mul, pathRep_star hr hrs, ← mul_assoc, trace_mul_comm, ← mul_assoc]
-  exact ((posSemidef_diagonal_iff.2 fun s ↦ pathWeight_nonneg hrs s).mul_mul_conjTranspose_same
-    _).trace_nonneg
+  rw [pathTrace_apply, map_mul, pathRep_star hr hrs, trace]
+  refine Finset.sum_nonneg fun s _ ↦ ?_
+  rw [Matrix.diag_apply, diagonal_mul, Matrix.mul_apply]
+  exact mul_nonneg (pathWeight_nonneg hrs s) <|
+    Finset.sum_nonneg fun t _ ↦ by rw [conjTranspose_apply]; exact star_mul_self_nonneg _
 
 end Star
 
@@ -1114,7 +1122,19 @@ theorem conjTranspose_mem_range_walkRep (hδ : IsPathEigenvectorUpTo G v₀ r δ
     obtain ⟨y', hy'⟩ := hy
     exact ⟨y' * x', by rw [map_mul, map_mul, hx', hy', conjTranspose_mul]⟩
 
-variable [PartialOrder K] [StarOrderedRing K]
+end Star
+
+end Walk
+
+end FiniteModel
+
+section Radical
+
+variable {K : Type*} [Field K] {V : Type*} [Fintype V] [DecidableEq V] {G : SimpleGraph V}
+  [DecidableRel G.Adj] {v₀ : V} {r : V → K} (hr : ∀ v, r v ≠ 0) {δ : K} {n : ℕ}
+  [StarRing K] (hrs : ∀ v, IsSelfAdjoint (r v)) [PartialOrder K] [StarOrderedRing K]
+
+include hrs
 
 /-- **The kernel of the path representation on walks is the trace radical.** For nonzero
 self-adjoint weights `r`, an element of the Temperley–Lieb algebra on `n` strands acts by zero on
@@ -1149,15 +1169,11 @@ theorem IsMarkovTrace.ker_walkRep {tr : ∀ k : ℕ, TemperleyLieb K δ k →ₗ
   simp only [LinearMap.mem_traceRadical,
     htr.eq_pathTrace_of_isPathEigenvectorUpTo G v₀ hr hδ le_rfl]
 
-end Star
-
-end Walk
-
-end FiniteModel
+end Radical
 
 section Positivity
 
-variable {K : Type*} [Field K] {V : Type*} [Fintype V] {G : SimpleGraph V} [DecidableRel G.Adj]
+variable {K : Type*} [Semifield K] {V : Type*} [Fintype V] {G : SimpleGraph V} [DecidableRel G.Adj]
   {v₀ : V} {r : V → K} [StarRing K] (hr : ∀ v, r v ≠ 0) (hrs : ∀ v, IsSelfAdjoint (r v))
   {δ : K} [Fact (IsSelfAdjoint δ)] {n : ℕ} [PartialOrder K] [StarOrderedRing K]
 

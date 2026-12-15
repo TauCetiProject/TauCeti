@@ -190,8 +190,12 @@ def pathAlgebraStarExtend [StarRing K] : PathAlgebra K G v₀ n →⋆ₐ[K] Pat
     pathAlgebraStarExtend G v₀ X = pathAlgebraExtend G v₀ X := (rfl)
 end Extend
 section WalkTraceBasic
-variable {K : Type*} [Field K] {V : Type*} (G : SimpleGraph V) [DecidableEq V]
+variable {K : Type*} {V : Type*} (G : SimpleGraph V) [DecidableEq V]
   [LocallyFinite G] (v₀ : V) (r : V → K)
+
+section Trace
+variable [CommSemiring K] [Div K]
+
 /-- The **endpoint-weighted matrix trace** on `PathAlgebra K G v₀ n`, summing `(r v / r v₀) ^ 2`
 times the matrix trace on each endpoint block `v`. -/
 def pathAlgebraTrace {n : ℕ} : PathAlgebra K G v₀ n →ₗ[K] K where
@@ -210,6 +214,11 @@ theorem pathAlgebraTrace_eq_sum_walkEndpoints {n : ℕ} (X : PathAlgebra K G v�
 theorem pathAlgebraTrace_mul_comm {n : ℕ} (X Y : PathAlgebra K G v₀ n) :
     pathAlgebraTrace G v₀ r (X * Y) = pathAlgebraTrace G v₀ r (Y * X) :=
   Finset.sum_congr rfl fun _ _ ↦ by rw [Pi.mul_apply, Pi.mul_apply, Matrix.trace_mul_comm]
+
+end Trace
+
+variable [Semifield K] {G v₀ r}
+
 /-- When `r ^ 2` is a `δ`-eigenvector of `G`'s adjacency matrix, `pathAlgebraExtend` scales
 `pathAlgebraTrace` by `δ`. -/
 theorem pathAlgebraTrace_pathAlgebraExtend {δ : K}
@@ -357,24 +366,48 @@ normalization. -/
     have := hr u; have := hr v₀; field_simp
 end WalkExpect
 section WalkRep
-variable {K : Type*} [Field K] {V : Type*} (G : SimpleGraph V) [DecidableEq V]
+variable {K : Type*} {V : Type*} (G : SimpleGraph V) [DecidableEq V]
   [DecidableRel G.Adj] [LocallyFinite G] (v₀ : V) (r : V → K)
 section Generator
+
 variable {n : ℕ}
+
+section Entries
+
+variable [Zero K] [Mul K] [Div K] [Pow K ℕ]
+
 /-- The generator element in `PathAlgebra K G v₀ n` acting at interior position `b` between `a` and
 `c`, with entry `r (s b) * r (t b) / r (s a) ^ 2` when `s a = s c` and `t` updates `s` at `b`. -/
 def pathAlgebraGenerator (a b c : Fin (n + 1)) : PathAlgebra K G v₀ n :=
   fun _ ↦ walkGenerator G r DFunLike.coe (fun _ ↦ True) a b c
+
+/-- Entrywise evaluation of an endpoint generator. -/
 theorem pathAlgebraGenerator_apply (a b c : Fin (n + 1)) (v : G.walkEndpoints v₀ n)
     (s t : G.EndpointWalk v₀ n v.val) : pathAlgebraGenerator G v₀ r a b c v s t =
       if s a = s c ∧ (t : Fin (n + 1) → V) = update (s : Fin (n + 1) → V) b (t b) ∧
           G.Adj (s a) (t b) then r (s b) * r (t b) / r (s a) ^ 2 else 0 := by
   simp [pathAlgebraGenerator, walkGenerator_apply]
+
 variable {G v₀ r}
+
+/-- Entry of an endpoint generator after updating the middle vertex of the row. -/
+theorem pathAlgebraGenerator_update_apply {a b c : Fin (n + 1)} (hab : a.val + 1 = b.val)
+    (hbc : b.val + 1 = c.val) {v : G.walkEndpoints v₀ n} (s : G.EndpointWalk v₀ n v.val)
+    (hac : s a = s c) {x : V} (hx : G.Adj (s a) x) (u : G.EndpointWalk v₀ n v.val) :
+    pathAlgebraGenerator G v₀ r a b c v (s.update hab hbc hac hx) u =
+      if (u : Fin (n + 1) → V) = update (s : Fin (n + 1) → V) b (u b) ∧ G.Adj (s a) (u b) then
+        r x * r (u b) / r (s a) ^ 2 else 0 :=
+  walkGenerator_update_apply DFunLike.coe (fun _ ↦ True) (by omega) (by omega) trivial hac
+    (EndpointWalk.coe_update s hab hbc hac hx) u
+
+end Entries
+
+variable {G v₀ r}
+
 /-- Left multiplication by `pathAlgebraGenerator a b c` sums over neighbours `x` of `s a`
 when `s a = s c` and vanishes otherwise. -/
-theorem pathAlgebraGenerator_mul_apply {a b c : Fin (n + 1)} (hab : a.val + 1 = b.val)
-    (hbc : b.val + 1 = c.val) (v : G.walkEndpoints v₀ n)
+theorem pathAlgebraGenerator_mul_apply [Semiring K] [Div K] {a b c : Fin (n + 1)}
+    (hab : a.val + 1 = b.val) (hbc : b.val + 1 = c.val) (v : G.walkEndpoints v₀ n)
     (X : Matrix (G.EndpointWalk v₀ n v.val) (G.EndpointWalk v₀ n v.val) K)
     (s u : G.EndpointWalk v₀ n v.val) : (pathAlgebraGenerator G v₀ r a b c v * X) s u =
       if hac : s a = s c then
@@ -387,47 +420,51 @@ theorem pathAlgebraGenerator_mul_apply {a b c : Fin (n + 1)} (hab : a.val + 1 = 
   by_cases hac : s a = s c
   · rw [dite_eq_left ⟨trivial, hac⟩, dite_eq_left hac]
   · rw [dite_eq_right fun h ↦ hac h.2, dite_eq_right hac]
-theorem pathAlgebraGenerator_update_apply {a b c : Fin (n + 1)} (hab : a.val + 1 = b.val)
-    (hbc : b.val + 1 = c.val) {v : G.walkEndpoints v₀ n} (s : G.EndpointWalk v₀ n v.val)
-    (hac : s a = s c) {x : V} (hx : G.Adj (s a) x) (u : G.EndpointWalk v₀ n v.val) :
-    pathAlgebraGenerator G v₀ r a b c v (s.update hab hbc hac hx) u =
-      if (u : Fin (n + 1) → V) = update (s : Fin (n + 1) → V) b (u b) ∧ G.Adj (s a) (u b) then
-        r x * r (u b) / r (s a) ^ 2 else 0 :=
-  walkGenerator_update_apply DFunLike.coe (fun _ ↦ True) (by omega) (by omega) trivial hac
-    (EndpointWalk.coe_update s hab hbc hac hx) u
+
+section Relations
+
+variable [Semifield K]
+
 /-- When the vertex weights `r` are self-adjoint, each block of `pathAlgebraGenerator` is
 Hermitian. -/
 theorem conjTranspose_pathAlgebraGenerator [StarRing K] (hrs : ∀ v, IsSelfAdjoint (r v))
-    {a b c : Fin (n + 1)} (hab : a.val + 1 = b.val) (hbc : b.val + 1 = c.val)
+    {a b c : Fin (n + 1)} (hab : a.val + 1 = b.val)
     (v : G.walkEndpoints v₀ n) :
     (pathAlgebraGenerator G v₀ r a b c v)ᴴ = pathAlgebraGenerator G v₀ r a b c v :=
-  conjTranspose_walkGenerator hrs DFunLike.coe (fun _ ↦ True) hab hbc (fun {s} _ ↦ s.isWalkFrom)
-    (fun _ _ _ _ ↦ trivial)
-/-- The quadratic relation `e_i ^ 2 = δ • e_i` for `pathAlgebraGenerator` allows zero weights. -/
-theorem pathAlgebraGenerator_mul_self {δ : K}
-    (hδ : ∀ v, ∑ u ∈ G.neighborFinset v, r u ^ 2 = δ * r v ^ 2)
+  conjTranspose_walkGenerator hrs DFunLike.coe (fun _ ↦ True)
+    (fun {s} _ _ ↦ s.isWalkFrom.adj hab) (fun _ _ _ _ ↦ trivial)
+
+/-- The quadratic relation `e_i ^ 2 = δ • e_i` allows zero weights and only uses the
+eigenvector equation at endpoints of walks of fewer than `n` steps. -/
+theorem pathAlgebraGenerator_mul_self {δ : K} (hδ : IsPathEigenvectorUpTo G v₀ r δ n)
     {a b c : Fin (n + 1)} (hab : a.val + 1 = b.val) (hbc : b.val + 1 = c.val) :
     pathAlgebraGenerator G v₀ r a b c * pathAlgebraGenerator G v₀ r a b c =
       δ • pathAlgebraGenerator G v₀ r a b c :=
   funext fun _ ↦ walkGenerator_mul_self DFunLike.coe DFunLike.coe_injective (fun _ ↦ True)
-    (by omega) (by omega) (fun _ _ ↦ hδ _) (fun s _ hac _ hx ↦ s.update hab hbc hac hx)
+    (by omega) (by omega) (fun {s} _ _ ↦ hδ.apply_of_lt s.isWalkFrom (by omega))
+    (fun s _ hac _ hx ↦ s.update hab hbc hac hx)
     (fun _ _ _ _ ↦ EndpointWalk.coe_update _ hab hbc _ _) (fun _ _ _ _ ↦ trivial)
-/-- Temperley–Lieb zigzag relation `e_i * e_{i±1} * e_i = e_i` for adjacent
-`pathAlgebraGenerator`s. -/
-private theorem pathAlgebraGenerator_zigzag (hr : ∀ v, r v ≠ 0) {a₁ b₁ c₁ a₂ b₂ c₂ q : Fin (n + 1)}
+
+/-- Temperley–Lieb zigzag relation `e_i * e_{i±1} * e_i = e_i` for adjacent endpoint generators.
+This uses nonzero weights and does not require an eigenvector equation. -/
+theorem pathAlgebraGenerator_zigzag (hr : ∀ v, r v ≠ 0) {a₁ b₁ c₁ a₂ b₂ c₂ q : Fin (n + 1)}
     (hab₁ : a₁.val + 1 = b₁.val) (hbc₁ : b₁.val + 1 = c₁.val)
     (hab₂ : a₂.val + 1 = b₂.val) (hbc₂ : b₂.val + 1 = c₂.val)
     (hc : (a₂ = b₁ ∧ b₂ = c₁ ∧ c₂ = q) ∨ (c₂ = b₁ ∧ b₂ = a₁ ∧ a₂ = q)) :
     pathAlgebraGenerator G v₀ r a₁ b₁ c₁ * pathAlgebraGenerator G v₀ r a₂ b₂ c₂ *
       pathAlgebraGenerator G v₀ r a₁ b₁ c₁ = pathAlgebraGenerator G v₀ r a₁ b₁ c₁ :=
   funext fun _ ↦ walkGenerator_zigzag DFunLike.coe DFunLike.coe_injective (fun _ ↦ True) hr
-    (fun {s} _ ↦ s.isWalkFrom) hab₁ hbc₁ hab₂ hbc₂ hc
+    (fun {s} _ _ _ h ↦ s.isWalkFrom.adj h) hab₁ hbc₁ hab₂ hbc₂ hc
     (fun hab hbc s _ hac _ hx ↦ s.update hab hbc hac hx)
     (fun {_ _ _} hab hbc {_} _ hac {_} hx ↦ EndpointWalk.coe_update _ hab hbc hac hx)
     (fun {_ _ _} _ _ {_} _ _ {_} _ ↦ trivial)
+
+end Relations
+
 /-- Matrix entries of a product of two `pathAlgebraGenerator`s whose updated positions are
 disjoint. -/
-theorem pathAlgebraGenerator_mul_pathAlgebraGenerator_apply {a b c a' b' c' : Fin (n + 1)}
+theorem pathAlgebraGenerator_mul_pathAlgebraGenerator_apply [Semiring K] [Div K]
+    {a b c a' b' c' : Fin (n + 1)}
     (hab : a.val + 1 = b.val) (hbc : b.val + 1 = c.val) (h₁ : b ≠ a') (h₂ : b ≠ b')
     (h₃ : b ≠ c') (v : G.walkEndpoints v₀ n) (s u : G.EndpointWalk v₀ n v.val) :
     (pathAlgebraGenerator G v₀ r a b c * pathAlgebraGenerator G v₀ r a' b' c') v s u =
@@ -439,23 +476,32 @@ theorem pathAlgebraGenerator_mul_pathAlgebraGenerator_apply {a b c a' b' c' : Fi
     walkGenerator_mul_walkGenerator_apply DFunLike.coe DFunLike.coe_injective (fun _ ↦ True)
       h₁ h₂ h₃ (fun s _ hac _ hx ↦ s.update hab hbc hac hx)
       (fun _ _ _ _ ↦ EndpointWalk.coe_update _ hab hbc _ _) (fun _ _ _ _ ↦ trivial) s u
-/-- Far-commutation relation `e_i * e_j = e_j * e_i` for disjoint `pathAlgebraGenerator`s. -/
+
+variable [CommSemiring K] [Div K]
+
+/-- Endpoint generators commute when their middle positions are not neighbours. -/
 theorem pathAlgebraGenerator_mul_pathAlgebraGenerator_comm {a b c a' b' c' : Fin (n + 1)}
     (hab : a.val + 1 = b.val) (hbc : b.val + 1 = c.val) (hab' : a'.val + 1 = b'.val)
-    (hbc' : b'.val + 1 = c'.val) (h₁ : b ≠ a') (h₂ : b ≠ b') (h₃ : b ≠ c') (h₄ : b' ≠ a)
-    (h₅ : b' ≠ c) : pathAlgebraGenerator G v₀ r a b c * pathAlgebraGenerator G v₀ r a' b' c' =
-      pathAlgebraGenerator G v₀ r a' b' c' * pathAlgebraGenerator G v₀ r a b c :=
-  funext fun _ ↦ walkGenerator_mul_walkGenerator_comm DFunLike.coe DFunLike.coe_injective
-    (fun _ ↦ True) h₁ h₂ h₃ h₄ h₅
+    (hbc' : b'.val + 1 = c'.val) (hleft : b ≠ a') (hright : b ≠ c') :
+    pathAlgebraGenerator G v₀ r a b c * pathAlgebraGenerator G v₀ r a' b' c' =
+      pathAlgebraGenerator G v₀ r a' b' c' * pathAlgebraGenerator G v₀ r a b c := by
+  by_cases heq : b = b'
+  · obtain rfl : a = a' := by omega
+    obtain rfl : c = c' := by omega
+    rw [heq]
+  exact funext fun _ ↦ walkGenerator_mul_walkGenerator_comm DFunLike.coe DFunLike.coe_injective
+    (fun _ ↦ True) hleft heq hright (by omega) (by omega)
     (fun s _ hac _ hx ↦ s.update hab hbc hac hx)
     (fun _ _ _ _ ↦ EndpointWalk.coe_update _ hab hbc _ _) (fun _ _ _ _ ↦ trivial)
     (fun s _ hac _ hx ↦ s.update hab' hbc' hac hx)
     (fun _ _ _ _ ↦ EndpointWalk.coe_update _ hab' hbc' _ _) (fun _ _ _ _ ↦ trivial)
-/-- `pathAlgebraExtend` shifts `pathAlgebraGenerator` indices by `Fin.castSucc`. -/
-theorem pathAlgebraExtend_pathAlgebraGenerator {a b c : Fin (n + 2)} (hbc : b.val + 1 = c.val) :
+
+/-- `pathAlgebraExtend` shifts the generator indices by `Fin.castSucc` when the generator
+leaves the old endpoint fixed. -/
+theorem pathAlgebraExtend_pathAlgebraGenerator {a b c : Fin (n + 2)}
+    (hb_last : b ≠ Fin.last (n + 1)) :
     pathAlgebraExtend G v₀ (pathAlgebraGenerator G v₀ r a b c) =
       pathAlgebraGenerator G v₀ r a.castSucc b.castSucc c.castSucc := by
-  have hb_last : b ≠ Fin.last (n + 1) := Fin.ne_of_val_ne (by simp; omega)
   ext v s t; conv_lhs => rw [← s.snoc_init, ← t.snoc_init]
   rw [pathAlgebraExtend_apply_snoc, pathAlgebraGenerator_apply]
   by_cases hu : s (Fin.last (n + 1)).castSucc = t (Fin.last (n + 1)).castSucc
@@ -468,19 +514,19 @@ theorem pathAlgebraExtend_pathAlgebraGenerator {a b c : Fin (n + 2)} (hbc : b.va
     rw [update_of_ne (Fin.castSucc_inj.not.2 hb_last.symm)] at this; exact hu this.symm
 end Generator
 section Representation
-variable {G v₀ r} (hr : ∀ v, r v ≠ 0) {δ : K}
+variable [Semifield K] {G v₀ r} (hr : ∀ v, r v ≠ 0) {δ : K}
   (hδ : ∀ v, ∑ u ∈ G.neighborFinset v, r u ^ 2 = δ * r v ^ 2) {n : ℕ}
 variable (G v₀) in
 /-- Endpoint-graded path representation `TemperleyLieb K δ n →ₐ[K] PathAlgebra K G v₀ n`. -/
 def pathAlgebraRep : TemperleyLieb K δ n →ₐ[K] PathAlgebra K G v₀ n :=
   lift (fun i ↦ pathAlgebraGenerator G v₀ r ⟨i, by omega⟩ ⟨i + 1, by omega⟩ ⟨i + 2, by omega⟩)
-    (fun _ ↦ pathAlgebraGenerator_mul_self hδ rfl rfl)
+    (fun _ ↦ pathAlgebraGenerator_mul_self (.of_forall hδ n) rfl rfl)
     (fun {i j} h ↦ by
       rcases i, j, h with ⟨⟨i, _⟩, ⟨j, _⟩, rfl | rfl⟩
       · exact pathAlgebraGenerator_zigzag hr rfl rfl rfl rfl (Or.inl ⟨rfl, rfl, rfl⟩)
       · exact pathAlgebraGenerator_zigzag hr rfl rfl rfl rfl (Or.inr ⟨rfl, rfl, rfl⟩))
     (fun {_ _} h ↦ by
-      refine pathAlgebraGenerator_mul_pathAlgebraGenerator_comm rfl rfl rfl rfl ?_ ?_ ?_ ?_ ?_ <;>
+      refine pathAlgebraGenerator_mul_pathAlgebraGenerator_comm rfl rfl rfl rfl ?_ ?_ <;>
         (simp [Fin.ext_iff]; omega))
 @[simp] theorem pathAlgebraRep_e (i : Fin (n - 1)) : pathAlgebraRep G v₀ hr hδ (e δ i) =
     pathAlgebraGenerator G v₀ r ⟨i, by omega⟩ ⟨i + 1, by omega⟩ ⟨i + 2, by omega⟩ :=
@@ -493,7 +539,7 @@ def pathAlgebraRep : TemperleyLieb K δ n →ₐ[K] PathAlgebra K G v₀ n :=
     (G := (pathAlgebraExtend G v₀).comp (pathAlgebraRep G v₀ hr hδ)) fun i ↦ by
       simp only [AlgHom.comp_apply, strandIncl_e, pathAlgebraRep_e]
       exact (pathAlgebraExtend_pathAlgebraGenerator (a := ⟨i, by omega⟩) (b := ⟨i + 1, by omega⟩)
-        (c := ⟨i + 2, by omega⟩) rfl).symm) x
+        (c := ⟨i + 2, by omega⟩) (by simp [Fin.ext_iff]; omega)).symm) x
 /-- `pathAlgebraRep` intertwines `strandInclAll n` with `pathAlgebraExtend` at every
 level `n ≥ 0`. -/
 @[simp] theorem pathAlgebraRep_strandInclAll (n : ℕ) (x : TemperleyLieb K δ n) :
@@ -511,7 +557,7 @@ include hrs in
   (map_star_iff.mpr fun i ↦ by
     have := i.isLt; obtain ⟨m, rfl⟩ : ∃ m, n = m + 1 := ⟨n - 1, by omega⟩
     funext v; rw [Pi.star_apply, Matrix.star_eq_conjTranspose, pathAlgebraRep_e,
-      conjTranspose_pathAlgebraGenerator hrs rfl rfl v]) x
+      conjTranspose_pathAlgebraGenerator hrs rfl v]) x
 variable (G v₀) in
 /-- The **endpoint-graded path `⋆`-representation** of `TemperleyLieb K δ n`. -/
 def pathAlgebraStarRep : TemperleyLieb K δ n →⋆ₐ[K] PathAlgebra K G v₀ n :=
@@ -524,7 +570,7 @@ def pathAlgebraStarRep : TemperleyLieb K δ n →⋆ₐ[K] PathAlgebra K G v₀ 
 end Star
 end Representation
 section Surjective
-variable {G v₀ r} (hr : ∀ v, r v ≠ 0) {δ : K}
+variable [Field K] {G v₀ r} (hr : ∀ v, r v ≠ 0) {δ : K}
   (hδ : ∀ v, ∑ u ∈ G.neighborFinset v, r u ^ 2 = δ * r v ^ 2)
 /-- Left multiplication by `pathAlgebraExtend (blockSingle u p₁ p₂ 1)` isolates `p₂.snoc`. -/
 private theorem pathAlgebraExtend_blockSingle_mul_apply {m : ℕ} (u : G.walkEndpoints v₀ m)
@@ -664,7 +710,7 @@ theorem pathAlgebraRep_surjective {f : V → ℕ} (hf : Function.Injective f) (h
           Finset.ne_of_mem_erase hs <| Subtype.ext <| hf ((hmax hns).trans (hmax ht).symm)) w w
 end Surjective
 section WalkTraceMarkov
-variable {G v₀ r}
+variable [Semifield K] {G v₀ r}
 private theorem pathAlgebraGenerator_mul_pathAlgebraExtend_snoc_diag (hr : ∀ v, r v ≠ 0) {n : ℕ}
     (X : PathAlgebra K G v₀ (n + 1)) {a' : Fin (n + 2)} (ha' : a'.val = n)
     {u v : V} (hv : v ∈ G.walkEndpoints v₀ (n + 2)) (huv : G.Adj u v)
