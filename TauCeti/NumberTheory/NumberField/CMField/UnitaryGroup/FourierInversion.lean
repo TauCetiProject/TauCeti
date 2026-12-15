@@ -457,19 +457,19 @@ theorem sum_twistedTranslate_neg_sum_semichar_smul_twistedTranslate {δ : E}
   · classical
     have h_conj (x z : n → E) :
         (W.thetaDatum n).twistedTranslate (W.realImage (-z))
-          ((W.semichar (W.finImage x) : ℂ) •
-            (W.thetaDatum n).twistedTranslate (W.realImage x)
+          ((W.semichar (W.finImage (-x)) : ℂ) •
+            (W.thetaDatum n).twistedTranslate (W.realImage (-x))
               ((W.thetaDatum n).twistedTranslate (W.realImage z) F)) =
-        (W.selfDualAddChar (star (W.finImage (-x)) ⬝ᵥ W.finImage z) : ℂ) •
-          ((W.semichar (W.finImage x) : ℂ) •
-            (W.thetaDatum n).twistedTranslate (W.realImage x) F) := by
-      rw [map_smul,
-        AppellHumbertData.twistedTranslate_twistedTranslate_eq_smul_swap
-          (u := W.realImage x) (v := W.realImage z),
-        AppellHumbertData.riemannForm_eq_form_riemannForm, W.form_thetaDatum,
-        ContinuousLinearMap.riemannForm_swap _ (W.realImage x), ← LinearMap.neg_apply, ← map_neg,
-        ← map_neg W.realImage, ← W.selfDualAddChar_star_finImage_dotProduct,
-        map_smul, map_neg, AppellHumbertData.twistedTranslate_neg_twistedTranslate, smul_comm]
+        (W.selfDualAddChar (star (W.finImage x) ⬝ᵥ W.finImage z) : ℂ) •
+          ((W.semichar (W.finImage (-x)) : ℂ) •
+            (W.thetaDatum n).twistedTranslate (W.realImage (-x)) F) := by
+      have hphase : Circle.exp (2 * π *
+          (W.thetaDatum n).riemannForm (W.realImage (-x)) (W.realImage (-z))) =
+          W.selfDualAddChar (star (W.finImage x) ⬝ᵥ W.finImage z) := by
+        simp only [map_neg, LinearMap.neg_apply, neg_neg,
+          W.circleExp_riemannForm_thetaDatum_realImage]
+      rw [map_smul, AppellHumbertData.twistedTranslate_twistedTranslate_eq_smul_swap, hphase,
+        map_neg W.realImage z, AppellHumbertData.twistedTranslate_neg_twistedTranslate, smul_comm]
     obtain ⟨j₀, hj₀⟩ := hγ.surjective (QuotientAddGroup.mk 0)
     have hγ_mem (j : Γ) : (γ j : n → E) ∈ star δ • W.idealLattice n ↔ j = j₀ :=
       AddSubgroup.mem_iff_eq_of_injective_quotient hγ.injective hj₀ j
@@ -479,7 +479,7 @@ theorem sum_twistedTranslate_neg_sum_semichar_smul_twistedTranslate {δ : E}
             (star (W.finImage (γ j : n → E)) ⬝ᵥ W.finImage (y i : n → E)) : ℂ)) •
           ((W.semichar (W.finImage (-(γ j : n → E))) : ℂ) •
             (W.thetaDatum n).twistedTranslate (W.realImage (-(γ j : n → E))) F) := by
-        simpa only [map_sum, h_conj, neg_neg, Finset.sum_smul] using Finset.sum_comm
+        simpa only [map_sum, h_conj, Finset.sum_smul] using Finset.sum_comm
       _ = (Fintype.card Y : ℂ) • ((W.semichar (W.finImage (-(γ j₀ : n → E))) : ℂ) •
             (W.thetaDatum n).twistedTranslate (W.realImage (-(γ j₀ : n → E))) F) := by
         simp only [fun j ↦ W.sum_selfDualAddChar_inv_smul hδ_ne hy (γ j).property, hγ_mem,
@@ -532,9 +532,8 @@ theorem exists_smul_eq_sum_semichar_smul_twistedTranslate {δ : E} {N : ℕ}
           have hmem : (y i : n → E) ∈ (0 : E)⁻¹ • W.idealLattice n := (y i).property
           simpa using hmem
         simp [hy0]
-      · rw [AppellHumbertData.riemannForm_eq_form_riemannForm, W.form_thetaDatum,
-          ContinuousLinearMap.riemannForm_swap _ (W.realImage z), mul_neg, Circle.exp_neg,
-          ← W.selfDualAddChar_star_finImage_dotProduct,
+      · rw [(W.thetaDatum n).riemannForm_swap, mul_neg, Circle.exp_neg,
+          W.circleExp_riemannForm_thetaDatum_realImage,
           (W.mem_star_smul_idealLattice_iff hδ_ne).1 hz (y i) (y i).property, inv_one]
     rw [AppellHumbertData.twistedTranslate_twistedTranslate_eq_smul_swap, hphase,
       Circle.coe_one, one_smul, ← map_smul, hF_inv z hz]
