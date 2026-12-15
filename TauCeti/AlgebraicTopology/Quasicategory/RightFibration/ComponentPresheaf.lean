@@ -149,7 +149,11 @@ lemma π₀Presheaf_obj_mk (x : S _⦋0⦌) :
 
 @[simp]
 lemma π₀Presheaf_map_homMk (e : Edge x y) :
-    (π₀Presheaf p).map (HomotopyCategory.homMk e).op = TypeCat.ofHom (transportπ₀ p e) := by
+    (π₀Presheaf p).map (HomotopyCategory.homMk e).op =
+      eqToHom (π₀Presheaf_obj_mk p y) ≫ TypeCat.ofHom (transportπ₀ p e) ≫
+        eqToHom (π₀Presheaf_obj_mk p x).symm := by
+  change _ = 𝟙 _ ≫ TypeCat.ofHom (transportπ₀ p e) ≫ 𝟙 _
+  rw [Category.id_comp, Category.comp_id]
   -- On a generating edge the opposite of the lifted functor appends an identity.
   exact Category.comp_id (TypeCat.ofHom (transportπ₀ p e))
 
@@ -199,7 +203,11 @@ noncomputable def π₀PresheafMap (sq : CommSq g p q f) :
 @[simp]
 lemma π₀PresheafMap_app_mk (sq : CommSq g p q f) (x : S _⦋0⦌) :
     (π₀PresheafMap sq).app (op (HomotopyCategory.mk x)) =
-      TypeCat.ofHom (mapπ₀ (mapOfCommSq sq x)) := (rfl)
+      eqToHom (π₀Presheaf_obj_mk p x) ≫ TypeCat.ofHom (mapπ₀ (mapOfCommSq sq x)) ≫
+        eqToHom (π₀Presheaf_obj_mk q (f.app _ x)).symm := by
+  change _ = 𝟙 _ ≫ TypeCat.ofHom (mapπ₀ (mapOfCommSq sq x)) ≫ 𝟙 _
+  rw [Category.id_comp, Category.comp_id]
+  rfl
 
 end SSet.fiber
 
