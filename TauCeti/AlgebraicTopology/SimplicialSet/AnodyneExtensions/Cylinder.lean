@@ -206,7 +206,7 @@ theorem rightAnodyneExtensions_of_deformationRetract {A B : SSet.{u}} (i : A ⟶
       (by rw [← Category.assoc, hr, Category.id_comp, ι₁_fst_assoc])
   exact ⟨⟨{ l := ι₀ ≫ L
             fac_left := by rw [← ι₀_comp_assoc, hL, ι₀_fst_assoc]
-            fac_right := by rw [Category.assoc, hqL, reassoc_of% hid, Category.id_comp] }⟩⟩
+            fac_right := by rw [Category.assoc, hqL, reassoc_of% hid] }⟩⟩
 
 /-- A deformation from a retraction to the identity fixing the subobject
 makes the inclusion left anodyne. -/
@@ -225,6 +225,6 @@ theorem leftAnodyneExtensions_of_deformationRetract {A B : SSet.{u}} (i : A ⟶ 
       (by rw [← Category.assoc, hr, Category.id_comp, ι₀_fst_assoc])
   exact ⟨⟨{ l := ι₁ ≫ L
             fac_left := by rw [← ι₁_comp_assoc, hL, ι₁_fst_assoc]
-            fac_right := by rw [Category.assoc, hqL, reassoc_of% hid, Category.id_comp] }⟩⟩
+            fac_right := by rw [Category.assoc, hqL, reassoc_of% hid] }⟩⟩
 
 end SSet
