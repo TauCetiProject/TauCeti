@@ -58,6 +58,9 @@ Proposition 5.3); nondegeneracy of `H` is not needed. Over an integral domain th
   operator sends each exterior-power basis vector to a multiple of the complementary one.
 * `LinearMap.exteriorStar_comp`: precomposing the first argument of `H` with an endomorphism
   `f` precomposes the operator with `exteriorPower.map l f`.
+* `LinearMap.exteriorStar_smul`: scaling the form by `c` scales the operator by `c ^ l`.
+* `LinearMap.det_smul_exteriorStar_map_of_apply_eq_mul`, `LinearMap.IsExteriorStar.map_similitude`:
+  for an automorphism `g` multiplying `H` by `ν`, `L ∘ ⋀ˡ g = (ν ^ l / det g) • (⋀ᵏ g ∘ L)`.
 * `LinearMap.IsOrthoᵢ.exteriorStar_exteriorStar`: the square of the operator in an orthogonal
   basis.
 * `LinearMap.IsSymm.exteriorStar_exteriorStar`: **the square of the exterior operator**, for an
@@ -80,7 +83,7 @@ an instance of `LinearMap.IsOrthoᵢ.exteriorStar_exteriorStar`, together with
 ## References
 
 * A. Ichino and K. Prasanna, *Hodge classes and the Jacquet–Langlands correspondence*,
-  §5.2 (pp. 27–29), Proposition 5.3.
+  §5.2 (pp. 27–31), Proposition 5.3 and (5.7)–(5.10).
 -/
 
 public section
@@ -244,6 +247,54 @@ theorem exteriorStar_comp (H : M →ₛₗ[σ] M →ₗ[R] R) (f : M →ₗ[R] M
     (H.comp f).exteriorStar vol hkl = H.exteriorStar vol hkl ∘ₛₗ exteriorPower.map l f :=
   (isExteriorStar_iff_eq.1 (isExteriorStar_iff.2 fun x y ↦ by
     rw [comp_apply, wedgePairing_exteriorStar_apply, sesqExteriorPower_comp_apply])).symm
+
+/-- Scaling the form by `c` scales its exterior operator `⋀[R]^l M →ₛₗ[σ] ⋀[R]^k M` by `c ^ l`. -/
+@[simp]
+theorem exteriorStar_smul (c : R) (H : M →ₛₗ[σ] M →ₗ[R] R) (vol : ⋀[R]^(finrank R M) M ≃ₗ[R] R)
+    (hkl : k + l = finrank R M) :
+    (c • H).exteriorStar vol hkl = c ^ l • H.exteriorStar vol hkl :=
+  (isExteriorStar_iff_eq.1 (isExteriorStar_iff.2 fun x y ↦ by
+    rw [LinearMap.smul_apply, map_smul, LinearMap.smul_apply, wedgePairing_exteriorStar_apply,
+      sesqExteriorPower_smul, LinearMap.smul_apply, LinearMap.smul_apply])).symm
+
+/-- **The exterior operator of a similitude** (Ichino–Prasanna, (5.10)): if the surjective
+endomorphism `g` multiplies `H` by `ν`, `H (g x) (g y) = ν * H x y`, then
+`det g • L (⋀ˡ g x) = ν ^ l • ⋀ᵏ g (L x)` for the exterior operator `L` of `H`. No symmetry or
+nondegeneracy of `H` and no assumption on `σ` is needed. -/
+theorem det_smul_exteriorStar_map_of_apply_eq_mul (H : M →ₛₗ[σ] M →ₗ[R] R)
+    (vol : ⋀[R]^(finrank R M) M ≃ₗ[R] R) (hkl : k + l = finrank R M) {g : M →ₗ[R] M}
+    (hg_surj : Function.Surjective g) {ν : R} (hg : ∀ x y, H (g x) (g y) = ν * H x y)
+    (x : ⋀[R]^l M) :
+    LinearMap.det g • H.exteriorStar vol hkl (exteriorPower.map l g x) =
+      ν ^ l • exteriorPower.map k g (H.exteriorStar vol hkl x) := by
+  -- Test both sides against `⋀ˡ g y`, which ranges over all of `⋀[R]^l M`.
+  refine (wedgePairing vol hkl).toPerfPair.injective (LinearMap.ext fun y ↦ ?_)
+  obtain ⟨y, rfl⟩ := exteriorPower.map_surjective (n := l) hg_surj y
+  have hdet := LinearMap.congr_fun₂ (wedge_compr₂_compl₁₂_exteriorPower_map_eq_det_smul rfl hkl
+    (vol : ⋀[R]^(finrank R M) M →ₗ[R] R) g) (H.exteriorStar vol hkl x) y
+  simp only [compl₁₂_apply, LinearMap.smul_apply, smul_eq_mul] at hdet
+  simp only [toPerfPair_apply, map_smul, LinearMap.smul_apply, smul_eq_mul]
+  rw [wedgePairing_exteriorStar_apply, sesqExteriorPower_map_map_of_apply_eq_mul hg, hdet,
+    wedgePairing_exteriorStar_apply]
+  ring
+
+/-- **The exterior operator and similitudes** (Ichino–Prasanna, (5.10)): if `L` is the exterior
+operator of `H` and the automorphism `g` multiplies `H` by `ν`, `H (g x) (g y) = ν * H x y`, then
+`L ∘ ⋀ˡ g = (ν ^ l / det g) • (⋀ᵏ g ∘ L)`. For `k = l = 2` this is the identity
+`L ∘ ⋀²g = (ν² / det g) · (⋀²g ∘ L)` behind the exceptional isogeny `g ↦ ⋀²g`. It holds for every
+sesquilinear `H` and every `σ`. -/
+theorem IsExteriorStar.map_similitude {H : M →ₛₗ[σ] M →ₗ[R] R}
+    {vol : ⋀[R]^(finrank R M) M ≃ₗ[R] R} {hkl : k + l = finrank R M}
+    {L : ⋀[R]^l M →ₛₗ[σ] ⋀[R]^k M} (hL : IsExteriorStar H vol hkl L) {g : M ≃ₗ[R] M} {ν : R}
+    (hg : ∀ x y, H (g x) (g y) = ν * H x y) :
+    L ∘ₛₗ exteriorPower.map l (g : M →ₗ[R] M) =
+      (ν ^ l * ↑(LinearEquiv.det g)⁻¹) • (exteriorPower.map k (g : M →ₗ[R] M) ∘ₛₗ L) := by
+  obtain rfl := isExteriorStar_iff_eq.1 hL
+  refine LinearMap.ext fun x ↦ ?_
+  have h := H.det_smul_exteriorStar_map_of_apply_eq_mul vol hkl g.surjective hg x
+  rw [← LinearEquiv.coe_det] at h
+  rw [comp_apply, LinearMap.smul_apply, comp_apply, mul_comm, mul_smul, ← h, smul_smul,
+    Units.inv_mul, one_smul]
 
 /-- **The square of the exterior operator in an orthogonal basis**: if `σ` is involutive and the
 basis `b` is orthogonal for `H` with diagonal values fixed by `σ`, then the exterior operators in
