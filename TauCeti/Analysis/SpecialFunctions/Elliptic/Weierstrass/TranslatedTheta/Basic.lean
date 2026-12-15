@@ -16,8 +16,10 @@ import TauCeti.Analysis.Complex.AppellHumbert.Nonvanishing
 Translate reduced sigma by a point `t` outside the lattice and normalize its value at zero.
 So the twisted translate of reduced sigma by `t` is the translated theta function times its
 value `c₀` at zero (`PeriodPair.twistedTranslate_reducedSigma_eq_smul_translatedTheta`).
-Its zeros are simple and lie on the coset `-t + Λ`. At a nonzero half-period this theta
-function is even, and twice its theta data is twice the sign data of
+Its zeros are simple and lie on the coset `-t + Λ`; hence `u + t ∉ Λ` whenever the value
+`(T_u (L.translatedTheta t))(0)` is nonzero
+(`PeriodPair.add_notMem_of_twistedTranslate_translatedTheta_ne_zero`). At a nonzero half-period
+this theta function is even, and twice its theta data is twice the sign data of
 reduced sigma (`PeriodPair.two_nsmul_sigmaSignData_add_ofAddChar_riemannChar`).
 For a dilation preserving the lattice and the marked class, the quotient
 of the dilated theta function by its `q`-th power has a pole of order exactly `q - 1` on
@@ -90,6 +92,14 @@ theorem twistedTranslate_reducedSigma_eq_smul_translatedTheta (ht : t ∉ L.latt
     L.translatedTheta t z = 0 ↔ z + t ∈ L.lattice := by
   simp [L.translatedTheta_def, exp_ne_zero, mt L.reducedSigma_eq_zero_iff.mp ht,
     L.reducedSigma_eq_zero_iff]
+
+/-- If the theta torsion value `T_u θ 0` is nonzero, then `u + t ∉ Λ`: otherwise `θ` vanishes
+at `u`, since `σ(u + t) = 0`. -/
+theorem add_notMem_of_twistedTranslate_translatedTheta_ne_zero {L : PeriodPair} {t u : ℂ}
+    (hθ : (ZLattice.sigmaSignData L.lattice).twistedTranslate u (L.translatedTheta t) 0 ≠ 0) :
+    u + t ∉ L.lattice := fun hu ↦ hθ <| by
+  simp [AppellHumbertData.twistedTranslate_apply, L.translatedTheta_def,
+    L.reducedSigma_eq_zero_iff.mpr hu]
 
 /-- Translation twists the sigma semicharacter by the character defined by `t`. -/
 theorem translatedTheta_mem_thetaSpace (t : ℂ) :

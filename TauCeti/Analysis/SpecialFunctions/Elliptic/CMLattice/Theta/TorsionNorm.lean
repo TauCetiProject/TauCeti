@@ -312,14 +312,6 @@ theorem norm_twistedTranslate_reducedSigma_div_two_pow
 
 /-! ### Translated coordinates at torsion and halving points -/
 
-/-- If the theta torsion value `T_u θ 0` is nonzero, then `u + t ∉ Λ`: otherwise `θ` vanishes
-at `u`, since `σ(u + t) = 0`. -/
-theorem _root_.PeriodPair.add_notMem_of_twistedTranslate_translatedTheta_ne_zero {u : ℂ}
-    (hθ : (ZLattice.sigmaSignData L.lattice).twistedTranslate u (L.translatedTheta t) 0 ≠ 0) :
-    u + t ∉ L.lattice := fun hu ↦ hθ <| by
-  simp [AppellHumbertData.twistedTranslate_apply, L.translatedTheta_def,
-    L.reducedSigma_eq_zero_iff.mpr hu]
-
 /-- At any torsion point `u` where `‖ι (T_u θ 0)‖ = 1`, the translated `x`-coordinate
 `L.translatedX t u` is ultrametrically integral (`‖ι (x(u))‖ ≤ 1`). -/
 theorem norm_translatedX_le_one (h : L.IsNormalizedPointed t a₁) (ι : ℂ →+* K)
