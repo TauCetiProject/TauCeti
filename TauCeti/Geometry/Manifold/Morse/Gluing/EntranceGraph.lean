@@ -266,8 +266,8 @@ theorem exists_tendsto_toChart_symm_graph {p q y₁ : M} (φ : MorseChart E f q)
   have hflow (s : ℝ × ({i // ¬φ.weight i = 1} → ℝ)) (hs : C s) :
       hX.flow (-Real.log s.1) (Ψ (WithLp.toLp 2 (g (s.1 • s.2), s.1 • s.2))) =
         Ψ (WithLp.toLp 2 (s.1 • g (s.1 • s.2), s.2)) :=
-    hX.flow_neg_log_toChart_symm_splitCoord_symm φ hφ hε hε₁ hs.1 hs.2.1
-      (hgpts _ (mem_closedBall_zero_iff.2 hs.2.2.1)).1 hs.2.2.2
+    hX.flow_neg_log_toChart_symm_splitCoord_symm φ hφ hε₁ hs.1 hs.2.1
+      (hgpts _ (mem_closedBall_zero_iff.2 hs.2.2.1)).1.le hs.2.2.2
   -- The target point and its split coordinates.
   have htgt (s : ℝ × ({i // ¬φ.weight i = 1} → ℝ)) (hs : C s) :
       φ.coord.symm (φ.splitCoord.symm (WithLp.toLp 2 (s.1 • g (s.1 • s.2), s.2))) ∈

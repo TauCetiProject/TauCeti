@@ -39,7 +39,7 @@ applied to the flow of an adapted pseudo-gradient on a compact manifold.
   (`TauCeti.IsAdaptedPseudoGradient.flow_toChart_symm_splitCoord_symm_of_abs_le`) it is so for
   times `|s| ≤ log 2` from a point of the box of half the radius.
 * `TauCeti.IsAdaptedPseudoGradient.flow_neg_log_toChart_symm_splitCoord_symm`: the flow for the
-  time `-log σ` carries the point `(x₀, σ v)` of the entrance face to `(σ x₀, v)`.
+  time `-log σ` carries the point `(x₀, σ v)` of the box to `(σ x₀, v)`.
 * `TauCeti.IsAdaptedPseudoGradient.flow_splitExitTime`: the flow carries a point of the entrance
   face to its image under the passage map, at the exit time.
 * `TauCeti.IsAdaptedPseudoGradient.flow_splitEntryTime`: backward in time, the flow carries a point
@@ -165,17 +165,17 @@ theorem flow_toChart_symm_splitCoord_symm_of_abs_le (hX : IsAdaptedPseudoGradien
     norm_fst_le_and_norm_snd_le_splitQuadraticFlow_of_abs_le ha₁ ha₂ <| by
       simpa using (abs_sub_left_of_mem_uIcc hs').trans (by simpa using hs)
 
-/-- **Flowing out of the entrance face towards the centre.** Let `X` be linear in the Morse chart
-`φ` at `x`, whose coordinate cube of radius `ε` lies in the chart. From the point `(x₀, σ v)` of
-the entrance face `‖x₀‖ = ε`, with `0 < σ ≤ 1` and `‖v‖ ≤ ε`, the flow for the time `-log σ`
-carries it to the point `(σ x₀, v)`. -/
+/-- **Flowing towards the centre.** Let `X` be linear in the Morse chart `φ` at `x`, whose
+coordinate cube of radius `ε` lies in the chart. From the point `(x₀, σ v)` of the box, with
+`‖x₀‖ ≤ ε`, `0 < σ ≤ 1` and `‖v‖ ≤ ε`, the flow for the time `-log σ` carries it to the point
+`(σ x₀, v)`. In particular this applies on the entrance face `‖x₀‖ = ε`. -/
 theorem flow_neg_log_toChart_symm_splitCoord_symm (hX : IsAdaptedPseudoGradient f X)
     (φ : MorseChart E f x)
     (hφ : ∀ y ∈ φ.toChart.source, φ.coord (mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) φ.toChart y (X y)) =
       fun i ↦ -(φ.weight i * φ.coord (φ.toChart y) i))
-    {ε : ℝ} (hε : 0 < ε) (hε₁ : ∀ z, ‖z‖ ≤ ε → φ.coord.symm z ∈ φ.toChart.target)
+    {ε : ℝ} (hε₁ : ∀ z, ‖z‖ ≤ ε → φ.coord.symm z ∈ φ.toChart.target)
     {σ : ℝ} (hσ : 0 < σ) (hσ₁ : σ ≤ 1) {x₀ : {i // φ.weight i = 1} → ℝ}
-    {v : {i // ¬φ.weight i = 1} → ℝ} (hx₀ : ‖x₀‖ = ε) (hv : ‖v‖ ≤ ε) :
+    {v : {i // ¬φ.weight i = 1} → ℝ} (hx₀ : ‖x₀‖ ≤ ε) (hv : ‖v‖ ≤ ε) :
     hX.flow (-Real.log σ) (φ.toChart.symm (φ.coord.symm (φ.splitCoord.symm
         (WithLp.toLp 2 (x₀, σ • v))))) =
       φ.toChart.symm (φ.coord.symm (φ.splitCoord.symm (WithLp.toLp 2 (σ • x₀, v)))) := by
@@ -187,8 +187,9 @@ theorem flow_neg_log_toChart_symm_splitCoord_symm (hX : IsAdaptedPseudoGradient 
   -- Along the way the contracting coordinate shrinks and the expanding one grows up to `v`.
   rw [uIcc_of_le hT] at ht
   rw [norm_fst_splitQuadraticFlow, norm_snd_splitQuadraticFlow]
-  simp only [WithLp.fst, WithLp.snd, hx₀]
-  refine ⟨mul_le_of_le_one_left hε.le (Real.exp_le_one_iff.2 (by linarith [ht.1])), ?_⟩
+  simp only [WithLp.fst, WithLp.snd]
+  refine ⟨(mul_le_of_le_one_left (norm_nonneg _)
+    (Real.exp_le_one_iff.2 (by linarith [ht.1]))).trans hx₀, ?_⟩
   calc Real.exp t * ‖σ • v‖ ≤ Real.exp (-Real.log σ) * ‖σ • v‖ := by
         gcongr; exact ht.2
     _ = ‖v‖ := by
