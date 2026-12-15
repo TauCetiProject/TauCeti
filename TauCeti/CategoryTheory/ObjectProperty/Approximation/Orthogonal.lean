@@ -28,7 +28,7 @@ public section
 
 namespace CategoryTheory.ObjectProperty
 
-open Abelian Limits Opposite TauCeti
+open Abelian Limits TauCeti
 
 universe w v u
 
@@ -87,20 +87,13 @@ theorem IsCovariantlyFinite.exists_mono_of_positiveExtLeftOrthogonal
 epimorphisms onto its positive right orthogonal with kernel in that orthogonal. -/
 theorem IsContravariantlyFinite.exists_epi_of_positiveExtRightOrthogonal
     (hfin : Q.IsContravariantlyFinite) (hQ : Q ≤ Q.positiveExtRightOrthogonal.{w})
-    {G : C} (hG : IsSeparator G) (hg : Q.op.hasFiniteResolution (op G))
+    {G : C} (hG : IsSeparator G) (hg : Q.op.hasFiniteResolution (Opposite.op G))
     {Y : C} (hY : Q.positiveExtRightOrthogonal.{w} Y) :
     ∃ (B : C) (p : B ⟶ Y), Q B ∧ Epi p ∧ Q.positiveExtRightOrthogonal.{w} (kernel p) := by
   let := HasExt.standard Cᵒᵖ
-  have hfin' : Q.op.IsCovariantlyFinite := by
-    rw [isCovariantlyFinite_iff]
-    intro M
-    obtain ⟨B, p, hp⟩ := isContravariantlyFinite_iff.1 hfin M.unop
-    refine ⟨op B, p.op, IsLeftApproximation.mk hp.prop fun X hX g ↦ ?_⟩
-    obtain ⟨a, ha⟩ := hp.factors hX g.unop
-    exact ⟨a.op, by simp [← op_comp, ha]⟩
   have hQ' : Q.op ≤ Q.op.positiveExtLeftOrthogonal.{max u v} :=
     fun X hX ↦ positiveExtLeftOrthogonal_op_iff.2 (hQ X.unop hX)
-  obtain ⟨B, i, hB, hi, hK⟩ := hfin'.exists_mono_of_positiveExtLeftOrthogonal hQ'
+  obtain ⟨B, i, hB, hi, hK⟩ := hfin.op.exists_mono_of_positiveExtLeftOrthogonal hQ'
     ((isCoseparator_op_iff G).2 hG) hg (positiveExtLeftOrthogonal_op_iff.2 hY)
   have hS := (cokernelSequence_shortExact i).unop
   refine ⟨B.unop, i.unop, hB, inferInstance, Q.positiveExtRightOrthogonal.prop_of_iso
