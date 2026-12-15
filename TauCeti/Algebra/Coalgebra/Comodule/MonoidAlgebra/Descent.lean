@@ -5,10 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.RingTheory.Flat.FaithfullyFlat.Basic
 public import TauCeti.Algebra.Bialgebra.MonoidAlgebra.BaseChange
 public import TauCeti.Algebra.Coalgebra.Comodule.BaseChange
 public import TauCeti.Algebra.Coalgebra.Comodule.MonoidAlgebra.Additive
+import TauCeti.Algebra.DirectSum.BaseChange
 
 /-!
 # Scalar extension and descent of gradings
@@ -19,12 +19,13 @@ multiplicative group `𝔾_m` on `V`. Extending scalars along `k → K` turns it
 `K[X]`-comodule on `K ⊗[k] V` (`TauCeti.Comodule.addMonoidAlgebraBaseChange`), whose weight
 submodules are the scalar extensions of those of `V`.
 
-Conversely, for a field extension `K / k`, a `K[X]`-comodule on `K ⊗[k] V` is the scalar extension
-of a `k[X]`-comodule on `V` exactly when each of its weight submodules is the scalar extension of
-a `k`-subspace of `V`; the `k`-subspaces then form an internal direct sum decomposition of `V`.
-For `X = ℤ`: a representation of `𝔾_m` over `K` on `K ⊗[k] V` descends to `k`, that is, comes from
-a cocharacter of `GL(V)` defined over `k`, exactly when its weight decomposition is the scalar
-extension of a `k`-grading of `V`. The descended comodule is unique.
+Conversely, along any ring map `k → K`, a `K[X]`-comodule on `K ⊗[k] V` is the scalar extension
+of a `k[X]`-comodule on `V` exactly when its weight decomposition is the scalar extension of an
+internal direct sum decomposition of `V`. For `X = ℤ`: a representation of `𝔾_m` over `K` on
+`K ⊗[k] V` descends to `k`, that is, comes from a cocharacter of `GL(V)` defined over `k`, exactly
+when its weight decomposition is the scalar extension of a `k`-grading of `V`. Along a faithfully
+flat extension, for instance a field extension, it suffices that each weight submodule is the
+scalar extension of a `k`-submodule of `V`, and the descended comodule is unique.
 
 ## Main definitions
 
@@ -35,13 +36,14 @@ extension of a `k`-grading of `V`. The descended comodule is unique.
 
 * `TauCeti.Comodule.addWeightSpace_addMonoidAlgebraBaseChange`: the weight submodules of the
   scalar extension are the scalar extensions of the weight submodules.
-* `TauCeti.Comodule.addMonoidAlgebraBaseChange_injective`: over a field extension, a comodule is
-  determined by its scalar extension.
+* `TauCeti.Comodule.addMonoidAlgebraBaseChange_injective`: along a faithfully flat extension, a
+  comodule is determined by its scalar extension.
 * `TauCeti.Comodule.exists_eq_addMonoidAlgebraBaseChange_iff`: **descent of gradings**; a
   `K[X]`-comodule on `K ⊗[k] V` is the scalar extension of a `k[X]`-comodule on `V` exactly when
   its weight decomposition is the scalar extension of an internal direct sum decomposition of `V`.
-* `TauCeti.Comodule.exists_eq_addMonoidAlgebraBaseChange_iff_forall`: the same, exactly when
-  each weight submodule is the scalar extension of a `k`-subspace.
+* `TauCeti.Comodule.exists_eq_addMonoidAlgebraBaseChange_iff_forall`: along a faithfully flat
+  extension, the same, exactly when each weight submodule is the scalar extension of a
+  `k`-submodule.
 
 ## References
 
@@ -60,8 +62,8 @@ namespace TauCeti.Comodule
 
 section BaseChange
 
-variable {k : Type*} (K : Type*) {X V : Type*} [CommRing k] [CommRing K] [Algebra k K]
-  [AddCommMonoid X] [AddCommGroup V] [Module k V]
+variable {k : Type*} (K : Type*) {X V : Type*} [CommSemiring k] [CommSemiring K] [Algebra k K]
+  [AddCommMonoid X] [AddCommMonoid V] [Module k V]
 
 /-- **The scalar extension of a grading.** A `k[X]`-comodule structure on `V` induces a
 `K[X]`-comodule structure on `K ⊗[k] V`: the base-changed comodule over `K ⊗[k] k[X]`, read over
@@ -86,6 +88,13 @@ theorem coact_addMonoidAlgebraBaseChange_tmul (c : Comodule k (AddMonoidAlgebra 
   rw [mem_addWeightSpace] at hv
   simp [hv]
 
+end BaseChange
+
+section Ring
+
+variable {k K X V : Type*} [CommRing k] [CommRing K] [Algebra k K] [AddCommMonoid X]
+  [AddCommGroup V] [Module k V]
+
 /-- **Weight spaces commute with scalar extension**: the `x`-weight submodule of the scalar
 extension of a grading of `V` is the scalar extension of the `x`-weight submodule of `V`. -/
 theorem addWeightSpace_addMonoidAlgebraBaseChange (c : Comodule k (AddMonoidAlgebra k X) V)
@@ -97,16 +106,12 @@ theorem addWeightSpace_addMonoidAlgebraBaseChange (c : Comodule k (AddMonoidAlge
   let := addMonoidAlgebraBaseChange K c
   -- the scalar extensions of the weight submodules lie in the weight submodules, exhaust
   -- `K ⊗[k] V`, and the weight submodules are independent, so they agree
-  have hle : (fun x ↦ (addWeightSpace k X V x).baseChange K) ≤ addWeightSpace K X (K ⊗[k] V) := by
-    intro x
-    rw [Submodule.baseChange_le_iff_le_comap]
-    intro v hv
-    simpa only [Submodule.mem_comap, Submodule.restrictScalars_mem, TensorProduct.mk_apply,
-      mem_addWeightSpace] using coact_addMonoidAlgebraBaseChange_tmul c (1 : K) hv
-  have htop : ⨆ x, (addWeightSpace k X V x).baseChange K = ⊤ := by
-    rw [← Submodule.baseChange_iSup, iSup_addWeightSpace_eq_top, Submodule.baseChange_top]
-  exact (congrFun (((isInternal_addWeightSpace K X (K ⊗[k] V)).submodule_iSupIndep
-    |>.le_iff_eq_of_iSup_eq_top htop).mp hle) x).symm
+  refine ((isInternal_addWeightSpace K X (K ⊗[k] V)).submodule_iSupIndep.baseChange_eq_of_le
+    (iSup_addWeightSpace_eq_top k X V) (fun x ↦ ?_) x).symm
+  rw [Submodule.baseChange_le_iff_le_comap]
+  intro v hv
+  simpa only [Submodule.mem_comap, Submodule.restrictScalars_mem, TensorProduct.mk_apply,
+    mem_addWeightSpace] using coact_addMonoidAlgebraBaseChange_tmul c (1 : K) hv
 
 /-- **Descent of gradings.** A `K[X]`-comodule structure on `K ⊗[k] V` is
 the scalar extension of a `k[X]`-comodule structure on `V` exactly when its weight decomposition
@@ -129,27 +134,7 @@ theorem exists_eq_addMonoidAlgebraBaseChange_iff [DecidableEq X]
       addWeightSpace_addMonoidAlgebraBaseChange, hU.addWeightSpace_addMonoidAlgebraComodule,
       hUW]
 
-end BaseChange
-
-section FaithfullyFlat
-
-variable {k K X V : Type*} [CommRing k] [CommRing K] [Algebra k K] [Module.FaithfullyFlat k K]
-  [AddCommGroup V] [Module k V]
-
-/-- Along a faithfully flat extension, for instance a field extension, a family of submodules is
-an internal direct sum decomposition as soon as its scalar extensions are. -/
-theorem _root_.DirectSum.IsInternal.of_baseChange [DecidableEq X] {U : X → Submodule k V}
-    (hU : DirectSum.IsInternal fun x ↦ (U x).baseChange K) : DirectSum.IsInternal U := by
-  rw [DirectSum.isInternal_submodule_iff_iSupIndep_and_iSup_eq_top] at hU ⊢
-  refine ⟨fun x ↦ ?_, Submodule.baseChange_injective (A := K) ?_⟩
-  · rw [disjoint_iff, ← le_bot_iff, ← Submodule.baseChange_le_iff (A := K),
-      Submodule.baseChange_bot]
-    refine (le_inf (Submodule.baseChange_mono K inf_le_left)
-      ((Submodule.baseChange_mono K inf_le_right).trans ?_)).trans (disjoint_iff.mp (hU.1 x)).le
-    simp only [Submodule.baseChange_iSup, le_rfl]
-  · rw [Submodule.baseChange_iSup, hU.2, Submodule.baseChange_top]
-
-variable [AddCommMonoid X]
+variable [Module.FaithfullyFlat k K]
 
 /-- **A grading is determined by its scalar extension** along a faithfully flat extension, for
 instance a field extension. -/
@@ -175,10 +160,10 @@ theorem exists_eq_addMonoidAlgebraBaseChange_iff_forall
   rw [exists_eq_addMonoidAlgebraBaseChange_iff]
   refine ⟨fun ⟨U, _, hU⟩ x ↦ ⟨U x, hU x⟩, fun h ↦ ?_⟩
   choose U hU using h
-  refine ⟨U, DirectSum.IsInternal.of_baseChange (K := K) ?_, hU⟩
+  refine ⟨U, DirectSum.IsInternal.of_baseChange (S := K) ?_, hU⟩
   let := c
   simpa only [hU] using isInternal_addWeightSpace K X (K ⊗[k] V)
 
-end FaithfullyFlat
+end Ring
 
 end TauCeti.Comodule

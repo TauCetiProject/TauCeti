@@ -14,18 +14,21 @@ public import TauCeti.Algebra.AlgebraicGroup.DeligneTorus.Weight
 On `V = ℚ²`, the real line `ℝ · (1, √2)` of `ℝ ⊗[ℚ] V` contains no nonzero rational vector, so
 it is not the scalar extension of a `ℚ`-subspace of `V`. By the rational weight criterion, a
 representation of the Deligne torus on `ℝ ⊗[ℚ] ℚ²` with this line as one of its weight components
-has a weight cocharacter that is not defined over `ℚ`. For instance, let `h` act trivially on
-`ℝ · (1, √2)` and through the norm `z ↦ z * conj z`, of type `(-1, -1)`, on `ℝ · (1, -√2)`:
-its weight decomposition into these two lines, of weights `0` and `-2`, is not the scalar
-extension of a `ℚ`-grading. This separates the rationality of the weight from an arbitrary
-real grading.
+has a weight cocharacter that is not defined over `ℚ`. This file proves only this conditional
+statement: it does not construct a representation of `S` with such a weight component.
 
 ## Main results
 
-* `TauCeti.DeligneTorus.not_exists_baseChange_eq_span_sqrtTwoLine`: the line `ℝ · (1, √2)` is
-  not the scalar extension of a `ℚ`-subspace of `ℚ²`.
+* `TauCeti.DeligneTorus.not_exists_baseChange_eq_span_singleton_sqrtTwoVector`: the line
+  `ℝ · (1, √2)` is not the scalar extension of a `ℚ`-subspace of `ℚ²`.
 * `TauCeti.DeligneTorus.not_exists_weightComodule_eq_of_weightComponent_eq_span`: a
   representation of `S` with this line as a weight component has a weight not defined over `ℚ`.
+
+## TODO
+
+* Construct the roadmap's concrete non-example: the representation `h` of `S` on `ℝ ⊗[ℚ] ℚ²`
+  acting trivially on `ℝ · (1, √2)` and through the norm `z ↦ z * conj z` on `ℝ · (1, -√2)`,
+  and show that its part of weight `0` is `ℝ · (1, √2)`.
 
 ## References
 
@@ -59,7 +62,7 @@ private theorem coord_sqrtTwoVector_one : coord 1 sqrtTwoVector = √2 := by
 
 /-- **The line `ℝ · (1, √2)` is not defined over `ℚ`**: it is not the scalar extension of any
 `ℚ`-subspace of `ℚ²`, since it contains no nonzero rational vector. -/
-theorem not_exists_baseChange_eq_span_sqrtTwoLine :
+theorem not_exists_baseChange_eq_span_singleton_sqrtTwoVector :
     ¬ ∃ U : Submodule ℚ (Fin 2 → ℚ), U.baseChange ℝ = Submodule.span ℝ {sqrtTwoVector} := by
   rintro ⟨U, hU⟩
   -- `U` is not zero, because the line is not
@@ -97,6 +100,6 @@ theorem not_exists_weightComodule_eq_of_weightComponent_eq_span
   rw [exists_weightComodule_eq_iff_forall]
   intro h
   obtain ⟨U, hU⟩ := h n
-  exact not_exists_baseChange_eq_span_sqrtTwoLine ⟨U, hU.trans hn⟩
+  exact not_exists_baseChange_eq_span_singleton_sqrtTwoVector ⟨U, hU.trans hn⟩
 
 end TauCeti.DeligneTorus

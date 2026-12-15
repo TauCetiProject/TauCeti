@@ -30,9 +30,9 @@ Now let `V` be a `ℚ`-vector space and `h` a representation of `S` on `ℝ ⊗[
 representation of `𝔾ₘ` on `V` over `ℚ` is a cocharacter of `GL(V)` defined over `ℚ`, so the
 weight `w_h` *descends to `ℚ`* when it is the scalar extension of a `ℚ[T;T⁻¹]`-comodule on `V`.
 The **rational weight criterion** says that this happens exactly when the real weight
-decomposition is the scalar extension of an internal `ℚ`-grading of `V`, which then acts by
-`tⁿ` on its `n`-th summand (`TauCeti.DeligneTorus.exists_weightComodule_eq_iff`). The
-homomorphism `h` itself need not be defined over `ℚ`.
+decomposition is the scalar extension of an internal `ℚ`-grading of `V`
+(`TauCeti.DeligneTorus.exists_weightComodule_eq_iff`). The homomorphism `h` itself need not be
+defined over `ℚ`.
 
 ## Main definitions
 
@@ -45,6 +45,8 @@ homomorphism `h` itself need not be defined over `ℚ`.
 
 * `TauCeti.DeligneTorus.pointsHom_diagonalCocharacter`,
   `TauCeti.DeligneTorus.pointsHom_weightCocharacter`: on points the cocharacters are `d` and `w`.
+* `TauCeti.DeligneTorus.ofConv_weight`: the point `w(r)` is the weight cocharacter followed by
+  evaluation at `r`.
 * `TauCeti.DeligneTorus.endOfPoint_weight_tmul_of_mem_weightComponent`: `w(r)` acts on the part
   of weight `n` by `rⁿ`.
 * `TauCeti.DeligneTorus.isInternal_weightComponent`: a representation of `S` is the direct sum of
@@ -84,6 +86,13 @@ noncomputable def diagonalCocharacter : S →ₐc[ℝ] ℝ[T;T⁻¹] :=
 noncomputable def weightCocharacter : S →ₐc[ℝ] ℝ[T;T⁻¹] :=
   diagonalCocharacter.oppositeCocharacter
 
+/-- The inverse of `ℂ ⊗[ℝ] ℝ[T;T⁻¹] ≃ ℂ[T;T⁻¹]` sends `Tⁿ` to `1 ⊗ Tⁿ`; here `Tⁿ` is by
+definition `single n 1`. -/
+private theorem scalarTensorBialgEquiv_symm_T (n : ℤ) :
+    (AddMonoidAlgebra.scalarTensorBialgEquiv ℝ ℂ (G := ℤ)).symm (LaurentPolynomial.T n) =
+      (1 : ℂ) ⊗ₜ[ℝ] LaurentPolynomial.T n :=
+  AddMonoidAlgebra.scalarTensorBialgEquiv_symm_single ℝ ℂ n 1
+
 variable {R : Type*} [CommRing R] [Algebra ℝ R]
 
 /-- **The diagonal cocharacter on points** is the diagonal `r ↦ 1 ⊗ r`. -/
@@ -96,10 +105,7 @@ theorem pointsHom_diagonalCocharacter (r : Rˣ) :
     BialgHom.mapDomain_apply, ofConv_toConv, diagonalCocharacter, BialgHom.comp_toAlgHom,
     ← AlgHom.comp_assoc, WeilRestriction.mapBialgHom_toAlgHom,
     WeilRestriction.homEquiv_comp_map, WeilRestriction.homEquiv_comp_diagonal]
-  simp only [AlgHom.comp_apply, BialgHom.coe_toAlgHom, BialgEquiv.coe_toBialgHom]
-  rw [LaurentPolynomial.T, AddMonoidAlgebra.scalarTensorBialgEquiv_symm_single,
-    ← LaurentPolynomial.T]
-  simp [laurentEval_T]
+  simp [scalarTensorBialgEquiv_symm_T, laurentEval_T]
 
 /-- **The weight cocharacter on points** is the weight `r ↦ 1 ⊗ r⁻¹`. -/
 @[simp]
@@ -107,6 +113,13 @@ theorem pointsHom_weightCocharacter (r : Rˣ) :
     Cocharacter.pointsHom R weightCocharacter r = weight R r := by
   rw [weightCocharacter, Cocharacter.pointsHom_oppositeCocharacter,
     pointsHom_diagonalCocharacter, weight_eq_inv_diagonal, map_inv]
+
+/-- The weight `w(r)`, as an algebra map on `S`, is the weight cocharacter followed by evaluation
+of Laurent polynomials at `r`. -/
+theorem ofConv_weight (r : Rˣ) :
+    (weight R r).ofConv = (laurentEval r).comp (weightCocharacter : S →ₐ[ℝ] ℝ[T;T⁻¹]) := by
+  rw [← pointsHom_weightCocharacter, Cocharacter.pointsHom_apply, BialgHom.mapDomain_apply,
+    ofConv_toConv]
 
 /-- **The weight of the norm character**: `Nm ∘ w` is `t ↦ t⁻²`, so the weight cocharacter sends
 the character `Nm ^ m` to `T ^ (-2m)`. -/
@@ -116,14 +129,13 @@ theorem weightCocharacter_normGroupLike_zpow (m : ℤ) :
   -- a Laurent polynomial is its value at the generic unit `T`, where `w(T)` has norm `T⁻²`
   have h := congr($(Cocharacter.genericPoint_ofConv (A := ℝ) weightCocharacter)
     ((normGroupLike ^ m : GroupLike ℝ S) : S))
-  rw [Algebra.ofId_self, AddMonoidAlgebra.mapAlgHom_id, Cocharacter.genericPoint_eq_pointsHom,
-    pointsHom_weightCocharacter, apply_normGroupLike_zpow, norm_weight, AlgHom.id_comp,
-    BialgHom.coe_toAlgHom] at h
-  rw [← h, ← zpow_neg_one, ← zpow_natCast, ← zpow_mul, ← zpow_mul,
-    LaurentPolynomial.genericUnit_zpow_val]
+  simp only [Algebra.ofId_self, AddMonoidAlgebra.mapAlgHom_id, AlgHom.id_comp,
+    Cocharacter.genericPoint_eq_pointsHom, pointsHom_weightCocharacter, apply_normGroupLike_zpow,
+    norm_weight, BialgHom.coe_toAlgHom] at h
+  rw [← h, ← LaurentPolynomial.genericUnit_zpow_val]
   congr 1
-  push_cast
-  ring
+  simp only [inv_zpow', ← zpow_natCast, ← zpow_mul]
+  ring_nf
 
 /-! ### The weight decomposition of a representation of `S` -/
 
@@ -172,18 +184,16 @@ variable {M} in
 theorem endOfPoint_weight_tmul_of_mem_weightComponent (r : Rˣ) (a : R) {n : ℤ} {v : M}
     (hv : v ∈ weightComponent M n) :
     Comodule.endOfPoint M (weight R r).ofConv (a ⊗ₜ[ℝ] v) = (a * ↑(r ^ n)) ⊗ₜ[ℝ] v := by
-  have hw : (weight R r).ofConv =
-      (laurentEval r).comp (weightCocharacter : S →ₐ[ℝ] ℝ[T;T⁻¹]) := by
-    rw [← pointsHom_weightCocharacter, Cocharacter.pointsHom_apply, BialgHom.mapDomain_apply,
-      ofConv_toConv]
   have hlin : ((laurentEval (R := ℝ) r).comp (weightCocharacter : S →ₐ[ℝ] ℝ[T;T⁻¹])).toLinearMap =
       (laurentEval (R := ℝ) r).toLinearMap ∘ₗ weightCocharacter.toCoalgHom.toLinearMap := by
-    rfl
+    rw [AlgHom.comp_toLinearMap]
+    exact congrArg _
+      ((BialgHom.toAlgHom_toLinearMap _).trans (BialgHom.toCoalgHom_toLinearMap _).symm)
   have hv' : LinearMap.lTensor M weightCocharacter.toCoalgHom.toLinearMap
       ((‹Comodule ℝ S M›).coact v) = v ⊗ₜ[ℝ] LaurentPolynomial.T n := by
     rw [LinearMap.lTensor_def]
     exact mem_weightComponent_iff.mp hv
-  rw [hw, Comodule.endOfPoint_tmul, hlin, LinearMap.lTensor_comp_apply, hv']
+  rw [ofConv_weight, Comodule.endOfPoint_tmul, hlin, LinearMap.lTensor_comp_apply, hv']
   simp [laurentEval_T, TensorProduct.smul_tmul']
 
 omit [Comodule ℝ S M] in
@@ -208,8 +218,9 @@ variable {V : Type*} [AddCommGroup V] [Module ℚ V] [Comodule ℝ S (ℝ ⊗[�
 /-- **The rational weight criterion.** Let `V` be a `ℚ`-vector space and `h` a representation of
 the Deligne torus on `ℝ ⊗[ℚ] V`. Its weight `w_h = h ∘ w` descends to `ℚ`, that is, is the scalar
 extension of a representation of `𝔾ₘ` on `V` over `ℚ` (a `ℚ`-cocharacter of `GL(V)`), exactly
-when the real weight decomposition is the scalar extension of an internal `ℚ`-grading of `V`.
-The rational representation then acts by `tⁿ` on the `n`-th graded piece. -/
+when the real weight decomposition is the scalar extension of an internal `ℚ`-grading of `V`,
+that is, when there are `ℚ`-subspaces `Uₙ` of `V` forming an internal direct sum whose scalar
+extensions are the parts of weight `n`. -/
 theorem exists_weightComodule_eq_iff :
     (∃ c : Comodule ℚ ℚ[T;T⁻¹] V,
         weightComodule (ℝ ⊗[ℚ] V) = Comodule.addMonoidAlgebraBaseChange ℝ c) ↔
@@ -229,8 +240,9 @@ theorem exists_weightComodule_eq_iff_forall :
 end Rational
 
 /-- **The weight of a Tate representation descends to `ℚ`.** For a `ℚ`-vector space `V`, the
-weight of the Tate representation `ℝ(m)` on `ℝ ⊗[ℚ] V` is the scalar extension of the
-representation `t ↦ t^(-2m)` of `𝔾ₘ` on `V`. For `m = 1` this is `ℚ(1)`, of weight `-2`. -/
+weight of the Tate representation `ℝ(m)` on `ℝ ⊗[ℚ] V` is the scalar extension of some
+representation of `𝔾ₘ` on `V` over `ℚ`. For `m = 1` this is `ℚ(1)`, pure of weight `-2`
+(`TauCeti.DeligneTorus.weightComponent_tateComodule`). -/
 theorem exists_weightComodule_tateComodule_eq {V : Type*} [AddCommGroup V] [Module ℚ V] (m : ℤ) :
     letI := tateComodule (ℝ ⊗[ℚ] V) m
     ∃ c : Comodule ℚ ℚ[T;T⁻¹] V,
