@@ -11,8 +11,7 @@ public import Mathlib.MeasureTheory.Measure.WithDensity
 public import Mathlib.Probability.Distributions.Gaussian.Real
 public import Mathlib.Topology.UnitInterval
 public import TauCeti.Probability.Distributions.Levy.Basic
-import Mathlib.Analysis.SpecialFunctions.Gaussian.GaussianIntegral
-import Mathlib.MeasureTheory.Integral.Gamma
+import TauCeti.Analysis.SpecialFunctions.Gaussian.Moments
 import TauCeti.MeasureTheory.Measure.ContinuousMap
 
 /-!
@@ -119,11 +118,6 @@ theorem excursionDensity_def {p : ℕ} (t x : Fin (p + 1) → ℝ) :
       hittingDensity (1 - t (Fin.last p)) (x (Fin.last p)) :=
   (rfl)
 
-/-- `√(t³) = t^(3/2)` for `t ≥ 0`. -/
-private theorem sqrt_pow_three {t : ℝ} (ht : 0 ≤ t) : √(t ^ 3) = t ^ (3 / 2 : ℝ) := by
-  rw [sqrt_eq_rpow, ← rpow_natCast, ← rpow_mul ht]
-  norm_num
-
 /-- For `x ≥ 0`, `q_t(x)` is the Lévy density of location `0` and scale `x²` at `t`, the law of
 the first time Brownian motion started at `x` hits `0`
 (`ProbabilityTheory.IsBrownianReal.hasLaw_hittingAfter_singleton`).
@@ -136,8 +130,11 @@ theorem hittingDensity_eq_levyPDFReal (t : ℝ) {x : ℝ} (hx : 0 ≤ x) :
     rw [Probability.levyPDFReal_of_le ht, hittingDensity, this, div_zero, zero_mul]
   rcases hx.eq_or_lt with rfl | hx
   · rw [Probability.levyPDFReal_of_nonpos (by simp), hittingDensity, zero_div, zero_mul]
+  have h3 : √(t ^ 3) = t ^ (3 / 2 : ℝ) := by
+    rw [sqrt_eq_rpow, ← rpow_natCast, ← rpow_mul ht.le]
+    norm_num
   rw [Probability.levyPDFReal_of_lt ht, sub_zero, hittingDensity, sqrt_div (sq_nonneg x),
-    sqrt_sq hx.le, sqrt_mul (by positivity), sqrt_pow_three ht.le, rpow_neg ht.le]
+    sqrt_sq hx.le, sqrt_mul (by positivity), h3, rpow_neg ht.le]
   field_simp
 
 theorem hittingDensity_pos {t x : ℝ} (ht : 0 < t) (hx : 0 < x) : 0 < hittingDensity t x := by
@@ -170,29 +167,17 @@ theorem excursionDensity_pos {p : ℕ} {t x : Fin (p + 1) → ℝ} (ht : StrictM
 private theorem hittingDensity_mul_hittingDensity {s u : ℝ} (hs : 0 < s) (hu : 0 < u) (x : ℝ) :
     hittingDensity s x * hittingDensity u x =
       (√(2 * π * s ^ 3) * √(2 * π * u ^ 3))⁻¹ *
-        (x ^ (2 : ℝ) * exp (-((s + u) / (2 * s * u)) * x ^ (2 : ℝ))) := by
+        (x ^ 2 * exp (-((s + u) / (2 * s * u)) * x ^ 2)) := by
   have : -x ^ 2 / (2 * s) + -x ^ 2 / (2 * u) = -((s + u) / (2 * s * u)) * x ^ 2 := by
     field_simp
     ring
-  rw [rpow_two, hittingDensity, hittingDensity, ← this, exp_add]
+  rw [hittingDensity, hittingDensity, ← this, exp_add]
   field_simp
 
 theorem integrableOn_hittingDensity_mul_hittingDensity {s u : ℝ} (hs : 0 < s) (hu : 0 < u) :
     IntegrableOn (fun x ↦ hittingDensity s x * hittingDensity u x) (Ioi 0) := by
   simp_rw [hittingDensity_mul_hittingDensity hs hu]
-  exact (integrableOn_rpow_mul_exp_neg_mul_rpow (by norm_num) two_pos
-    (by positivity)).const_mul _
-
-/-- The Gaussian moment `∫_0^∞ x² exp(-b x²) dx = Γ(3/2) / (2 b^(3/2)) = √π / (4 b √b)`. -/
-private theorem integral_rpow_two_mul_exp_neg_mul_rpow_two {b : ℝ} (hb : 0 < b) :
-    ∫ x in Ioi 0, x ^ (2 : ℝ) * exp (-b * x ^ (2 : ℝ)) = √π / (4 * b * √b) := by
-  have h1 : ((2 : ℝ) + 1) / 2 = 1 / 2 + 1 := by norm_num
-  have h2 : -((2 : ℝ) + 1) / 2 = -(1 + 1 / 2) := by norm_num
-  rw [integral_rpow_mul_exp_neg_mul_rpow two_pos (by norm_num) hb, h1, h2,
-    Gamma_add_one (by norm_num), Gamma_one_half_eq, rpow_neg hb.le, rpow_add hb, rpow_one,
-    ← sqrt_eq_rpow]
-  field_simp
-  ring
+  exact ((integrableOn_Ioi_pow_mul_exp_neg_mul_sq_iff 2).2 (by positivity)).const_mul _
 
 /-- `∫_0^∞ q_s(x) q_u(x) dx = (2 √(2π (s + u)³))⁻¹`. At `s + u = 1` this is the statement that the
 one-time marginal of the normalized excursion has total mass `1`. -/
@@ -200,17 +185,18 @@ theorem integral_hittingDensity_mul_hittingDensity {s u : ℝ} (hs : 0 < s) (hu 
     ∫ x in Ioi 0, hittingDensity s x * hittingDensity u x =
       (2 * √(2 * π * (s + u) ^ 3))⁻¹ := by
   set b : ℝ := (s + u) / (2 * s * u) with hb_def
-  have hb : 0 < b := by positivity
   simp_rw [hittingDensity_mul_hittingDensity hs hu]
-  rw [integral_const_mul, integral_rpow_two_mul_exp_neg_mul_rpow_two hb]
+  have hm : ∫ x in Ioi 0, x ^ 2 * exp (-b * x ^ 2) = 2 * √(π / b) / (2 ^ 3 * b) := by
+    simpa using integral_Ioi_pow_two_mul_mul_exp_neg_mul_sq b 1
+  rw [integral_const_mul, ← hb_def, hm]
   -- Both sides are positive; compare their squares.
-  have hL : 0 < (√(2 * π * s ^ 3) * √(2 * π * u ^ 3))⁻¹ * (√π / (4 * b * √b)) := by positivity
+  have hL : 0 < (√(2 * π * s ^ 3) * √(2 * π * u ^ 3))⁻¹ * (2 * √(π / b) / (2 ^ 3 * b)) := by
+    positivity
   refine (sq_eq_sq₀ hL.le (by positivity)).1 ?_
   simp only [mul_pow, inv_pow, div_pow]
-  rw [sq_sqrt (by positivity), sq_sqrt (by positivity), sq_sqrt hb.le,
-    sq_sqrt (show (0 : ℝ) ≤ 2 * π * (s + u) ^ 3 by positivity), sq_sqrt pi_pos.le, hb_def]
+  rw [sq_sqrt (by positivity), sq_sqrt (by positivity), sq_sqrt (by positivity),
+    sq_sqrt (show (0 : ℝ) ≤ 2 * π * (s + u) ^ 3 by positivity), hb_def]
   field_simp
-  norm_num
 
 /-- The one-time marginal density of the normalized excursion has total mass `1`:
 `∫_0^∞ 2 √(2π) q_s(x) q_{1-s}(x) dx = 1` for `0 < s < 1`. -/
