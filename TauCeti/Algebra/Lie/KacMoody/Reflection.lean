@@ -9,6 +9,7 @@ public import TauCeti.Algebra.Lie.KacMoody.RootSpace
 public import TauCeti.Algebra.Lie.KacMoody.CartanInjective
 public import TauCeti.LinearAlgebra.Matrix.Cartan.Realization.Weyl.RealRoot
 public import TauCeti.Algebra.Lie.InnerAutomorphism
+public import TauCeti.Algebra.Lie.Sl2.Weyl.Automorphism
 public import TauCeti.Algebra.Lie.Weights.Eigenvector
 
 /-!
@@ -53,72 +54,54 @@ private theorem locallyNilpotent_positive (i : I) (y : PresentedLieAlgebra R) :
     (engel_positiveGenerator_eq_top R i ▸ LieSubalgebra.mem_top y)
 
 omit [CharZero K] in
-private theorem locallyNilpotent_neg_negative (i : I) (y : PresentedLieAlgebra R) :
-    ∃ n, (ad K _ (-negativeGenerator R i) ^ n) y = 0 := by
-  have h : LieSubalgebra.engel K (-negativeGenerator R i) = ⊤ := by
-    rw [LieSubalgebra.engel_neg, engel_negativeGenerator_eq_top]
-  exact (LieSubalgebra.mem_engel_iff K _ _).1 (h ▸ LieSubalgebra.mem_top y)
+private theorem locallyNilpotent_negative (i : I) (y : PresentedLieAlgebra R) :
+    ∃ n, (ad K _ (negativeGenerator R i) ^ n) y = 0 :=
+  (LieSubalgebra.mem_engel_iff K _ _).1
+    (engel_negativeGenerator_eq_top R i ▸ LieSubalgebra.mem_top y)
 
-/-- Kac's simple Weyl automorphism of the algebra on the full realization. -/
+/-- Kac's simple Weyl automorphism `exp (ad eᵢ) exp (ad (-fᵢ)) exp (ad eᵢ)` of the algebra on the
+full realization. It is the composite of `TauCeti.weylAut`, but is defined without the `sl₂`
+triple, whose coroot need not be nonzero for a general realization. -/
 noncomputable def weylAut (i : I) : PresentedLieAlgebra R ≃ₗ⁅K⁆ PresentedLieAlgebra R :=
   (expAd _ (locallyNilpotent_positive R i)).trans
-    ((expAd _ (locallyNilpotent_neg_negative R i)).trans
+    ((expAd (-negativeGenerator R i) fun y ↦
+        (locallyNilpotent_negative R i y).imp fun _ ↦ ad_neg_pow_apply_eq_zero_iff.mpr).trans
       (expAd _ (locallyNilpotent_positive R i)))
 
-/-- The simple Weyl automorphism is the threefold exponential in the standard normalization. -/
-private theorem weylAut_apply (i : I) (y : PresentedLieAlgebra R) :
-    weylAut R i y = expAd _ (locallyNilpotent_positive R i)
-      (expAd _ (locallyNilpotent_neg_negative R i)
-        (expAd _ (locallyNilpotent_positive R i) y)) := (rfl)
-
-private theorem exp_positive_cartan (i : I) (x : H) :
-    expAd _ (locallyNilpotent_positive R i) (cartanElement R x) =
-      cartanElement R x - R.root i x • positiveGenerator R i := by
-  have h : ⁅positiveGenerator R i, cartanElement R x⁆ =
-      -(R.root i x • positiveGenerator R i) := by
-    rw [← lie_skew, lie_cartanElement_positiveGenerator]
-  rw [expAd_apply_of_lie_lie_eq_zero _ (by simp [h]), h, sub_eq_add_neg]
-
-private theorem exp_neg_negative_cartan (i : I) (x : H) :
-    expAd _ (locallyNilpotent_neg_negative R i) (cartanElement R x) =
-      cartanElement R x - R.root i x • negativeGenerator R i := by
-  have h : ⁅-negativeGenerator R i, cartanElement R x⁆ =
-      -(R.root i x • negativeGenerator R i) := by
-    rw [neg_lie, lie_skew, lie_cartanElement_negativeGenerator]
-  rw [expAd_apply_of_lie_lie_eq_zero _ (by simp [h]), h, sub_eq_add_neg]
-
 variable (hdiag : ∀ i, A i i = 2)
-
-include hdiag in
-private theorem exp_neg_negative_positive (i : I) :
-    expAd _ (locallyNilpotent_neg_negative R i) (positiveGenerator R i) =
-      positiveGenerator R i + cartanElement R (R.coroot i) - negativeGenerator R i := by
-  have h₁ : ⁅-negativeGenerator R i, positiveGenerator R i⁆ =
-      cartanElement R (R.coroot i) := by
-    rw [neg_lie, lie_skew, lie_positiveGenerator_negativeGenerator_self]
-  have h₂ : ⁅-negativeGenerator R i, cartanElement R (R.coroot i)⁆ =
-      -((2 : K) • negativeGenerator R i) := by
-    rw [neg_lie, lie_skew, lie_cartanElement_negativeGenerator, R.root_coroot,
-      Matrix.map_apply, hdiag]
-    norm_num
-  rw [expAd_apply_of_lie_lie_lie_eq_zero _ (by simp [h₁, h₂]), h₁, h₂]
-  -- The rational scalar in the exponential agrees with the scalar from the coefficient field.
-  rw [show (2 : K) • negativeGenerator R i = (2 : ℚ) • negativeGenerator R i by
-    simp [two_smul]]
-  simp only [smul_neg, smul_smul]
-  norm_num
-  module
 
 /-- The simple Weyl automorphism acts on every Cartan element by coreflection. -/
 @[simp] theorem weylAut_cartanElement (i : I) (x : H) :
     weylAut R i (cartanElement R x) =
       cartanElement R (R.simpleCoreflection (CartanRealization.diag_map_intCast hdiag) i x) := by
-  rw [weylAut_apply, exp_positive_cartan, map_sub, map_smul,
-    exp_neg_negative_cartan, exp_neg_negative_positive R hdiag]
-  simp only [map_sub, map_add, map_smul, exp_positive_cartan, expAd_apply_self,
-    R.root_coroot, Matrix.map_apply, hdiag, Int.cast_ofNat,
-    R.simpleCoreflection_apply]
-  module
+  have h2 : R.root i (R.coroot i) = 2 := by
+    rw [R.root_coroot, Matrix.map_apply, hdiag, Int.cast_ofNat]
+  rw [R.simpleCoreflection_apply, map_sub, map_smul]
+  by_cases h0 : cartanElement R (R.coroot i) = 0
+  · -- A vanishing coroot kills both generators, so the automorphism is the identity.
+    have he : positiveGenerator R i = 0 := by
+      have h := lie_cartanElement_positiveGenerator R (R.coroot i) i
+      rw [h0, zero_lie, h2] at h
+      exact (smul_eq_zero.1 h.symm).resolve_left two_ne_zero
+    have hf : negativeGenerator R i = 0 := by
+      have h := lie_cartanElement_negativeGenerator R (R.coroot i) i
+      rw [h0, zero_lie, h2, zero_eq_neg] at h
+      exact (smul_eq_zero.1 h).resolve_left two_ne_zero
+    rw [h0, smul_zero, sub_zero, weylAut, LieEquiv.trans_apply, LieEquiv.trans_apply,
+      expAd_apply_of_lie_eq_zero _ (by simp only [he, zero_lie]),
+      expAd_apply_of_lie_eq_zero _ (by simp only [hf, neg_zero, zero_lie]),
+      expAd_apply_of_lie_eq_zero _ (by simp only [he, zero_lie])]
+  · let t : IsSl2Triple (cartanElement R (R.coroot i)) (positiveGenerator R i)
+        (negativeGenerator R i) :=
+      { h_ne_zero := h0
+        lie_e_f := lie_positiveGenerator_negativeGenerator_self R i
+        lie_h_e_nsmul := by rw [lie_cartanElement_positiveGenerator, h2, two_smul, two_nsmul]
+        lie_h_f_nsmul := by
+          rw [lie_cartanElement_negativeGenerator, h2, two_smul, two_nsmul, neg_add] }
+    have h := TauCeti.weylAut_apply_of_lie_eq_smul (locallyNilpotent_positive R i)
+      (locallyNilpotent_negative R i) t (lie_cartanElement_positiveGenerator R x i)
+      (lie_cartanElement_negativeGenerator R x i)
+    rwa [TauCeti.weylAut_apply] at h
 
 /-- The inverse Weyl automorphism has the same action on the Cartan realization. -/
 @[simp] theorem weylAut_symm_cartanElement (i : I) (x : H) :
@@ -138,7 +121,7 @@ private theorem apply_mem_rootSpace_of_symm_cartanElement (i : I)
     τ y ∈ rootSpace R (R.simpleReflection (CartanRealization.diag_map_intCast hdiag) i α) := by
   have h := τ.apply_mem_iInf_eigenspace_of_symm_apply (H := cartanElement R) (i := R.coroot i)
     (CM := Matrix.of fun x _ => R.root i x) (χ := ⇑α)
-    (fun x => by rw [hτ, R.simpleCoreflection_apply, map_sub, map_smul]; rfl)
+    (fun x => by rw [hτ, R.simpleCoreflection_apply, map_sub, map_smul, Matrix.of_apply])
     (by rwa [← rootSpace_def])
   rw [rootSpace_def]
   simpa [Matrix.col_apply, R.simpleReflection_apply_apply, R.simpleCoreflection_apply,
@@ -179,31 +162,40 @@ on the Cartan realization. -/
   rw [← map_weylAut_rootSpace R hdiag]
   exact LinearEquiv.finrank_map_eq (weylAut R i).toLinearEquiv _
 
+/-- Every Weyl group element is realized by an automorphism of the algebra carrying each root
+space onto the root space of the transformed weight. -/
+theorem exists_lieEquiv_map_rootSpace_smul
+    (w : R.weylGroup (CartanRealization.diag_map_intCast hdiag)) :
+    ∃ e : PresentedLieAlgebra R ≃ₗ⁅K⁆ PresentedLieAlgebra R,
+      ∀ α, (rootSpace R α).map e.toLinearMap = rootSpace R (w • α) := by
+  induction w using R.weylGroup_induction (CartanRealization.diag_map_intCast hdiag) with
+  | one => exact ⟨LieEquiv.refl, fun α => by rw [one_smul]; exact Submodule.map_id _⟩
+  | simple i =>
+    refine ⟨weylAut R i, fun α => ?_⟩
+    rw [R.weylSimple_smul, ← R.simpleReflection_apply
+      (CartanRealization.diag_map_intCast hdiag), map_weylAut_rootSpace R hdiag]
+  | mul u v hu hv =>
+    obtain ⟨eu, hu⟩ := hu
+    obtain ⟨ev, hv⟩ := hv
+    refine ⟨ev.trans eu, fun α => ?_⟩
+    rw [mul_smul, ← hu, ← hv, ← Submodule.map_comp]
+    rfl
+
 /-- Weyl group elements preserve all root multiplicities. -/
 @[simp] theorem finrank_rootSpace_smul
     (w : R.weylGroup (CartanRealization.diag_map_intCast hdiag)) (α : Module.Dual K H) :
     Module.finrank K (rootSpace R (w • α)) = Module.finrank K (rootSpace R α) := by
-  induction w using R.weylGroup_induction (CartanRealization.diag_map_intCast hdiag)
-      generalizing α with
-  | one => rw [one_smul]
-  | simple i =>
-    rw [R.weylSimple_smul, ← R.simpleReflection_apply
-      (CartanRealization.diag_map_intCast hdiag)]
-    exact finrank_rootSpace_simpleReflection R hdiag i α
-  | mul u v hu hv => rw [mul_smul, hu, hv]
+  obtain ⟨e, he⟩ := exists_lieEquiv_map_rootSpace_smul R hdiag w
+  rw [← he]
+  exact LinearEquiv.finrank_map_eq e.toLinearEquiv _
 
 /-- The vanishing of a root space is Weyl invariant, also at the zero weight. -/
 @[simp] theorem rootSpace_smul_eq_bot_iff
     (w : R.weylGroup (CartanRealization.diag_map_intCast hdiag)) (α : Module.Dual K H) :
     rootSpace R (w • α) = ⊥ ↔ rootSpace R α = ⊥ := by
-  induction w using R.weylGroup_induction (CartanRealization.diag_map_intCast hdiag)
-      generalizing α with
-  | one => rw [one_smul]
-  | simple i =>
-    rw [R.weylSimple_smul, ← R.simpleReflection_apply
-      (CartanRealization.diag_map_intCast hdiag), ← map_weylAut_rootSpace R hdiag]
-    exact Submodule.map_eq_bot_iff (e := (weylAut R i).toLinearEquiv)
-  | mul u v hu hv => rw [mul_smul, hu, hv]
+  obtain ⟨e, he⟩ := exists_lieEquiv_map_rootSpace_smul R hdiag w
+  rw [← he]
+  exact Submodule.map_eq_bot_iff (e := e.toLinearEquiv)
 
 /-- Every real root has a one-dimensional root space in the full Kac–Moody algebra, whenever
 the Cartan realization embeds (for instance for a generalized Cartan matrix, by
