@@ -10,7 +10,6 @@ public import TauCeti.Analysis.ODE.RungeKutta.SecondOrder
 public import TauCeti.Dynamics.Flow.Interval
 public import TauCeti.MeasureTheory.OptimalTransport.Wasserstein.Basic
 import TauCeti.Analysis.ODE.Gronwall.Discrete
-import TauCeti.Analysis.ODE.OneStep.Stability
 
 /-!
 # The law of Heun's method against the law of the flow
@@ -29,6 +28,7 @@ order two between the two laws at time `b`. No continuity of `w` in time is used
 
 * `TauCeti.norm_flow_sub_heun_le`: the error of Heun's method along one trajectory of a flow.
 * `TauCeti.lipschitzWith_oneStepSeq_heun`: Heun's method is Lipschitz in the initial value.
+* `TauCeti.eLpNorm_coe_le_of_lintegral_sq_le`: an `L²` bound from a bound of `∫⁻ M²`.
 * `TauCeti.wassersteinEDist_map_flow_heun_le`: the Wasserstein bound for an initial measure `μ`.
 * `TauCeti.wassersteinEDist_flow_heun_le`: the Wasserstein bound for the standard Gaussian.
 
@@ -116,9 +116,9 @@ theorem lipschitzWith_oneStepSeq_heun {w : ℝ → E → E} {K : ℝ≥0} {t₀ 
           ring_nf
 
 /-- If `∫⁻ M² dμ ≤ m²`, the `L²(μ)` seminorm of `M`, read as a real function, is at most `m`. -/
-private theorem eLpNorm_coe_le_of_lintegral_sq_le {α : Type*} [MeasurableSpace α]
+theorem eLpNorm_coe_le_of_lintegral_sq_le {α : Type*} [MeasurableSpace α]
     {μ : Measure α} {M : α → ℝ≥0} {m : ℝ≥0}
-    (hMm : Measurable M) (hm : ∫⁻ x, (M x : ℝ≥0∞) ^ 2 ∂μ ≤ (m : ℝ≥0∞) ^ 2) :
+    (hMm : AEMeasurable M μ) (hm : ∫⁻ x, (M x : ℝ≥0∞) ^ 2 ∂μ ≤ (m : ℝ≥0∞) ^ 2) :
     eLpNorm (fun x ↦ (M x : ℝ)) 2 μ ≤ m := by
   rw [eLpNorm_eq_lintegral_rpow_eNorm_toReal two_ne_zero ENNReal.ofNat_ne_top
     hMm.coe_nnreal_real.aestronglyMeasurable]
@@ -140,7 +140,7 @@ law of Heun's method is at most
 `gronwallBound 0 (K (1 + hmax K / 2)) ((m₃ / 12 + K m₂ / 4) hmax²) b`. -/
 theorem wassersteinEDist_map_flow_heun_le {μ : Measure E} {w ψ : ℝ → E → E} {K : ℝ≥0}
     {b hmax : ℝ} (hK : ∀ t, LipschitzWith K (w t)) (hψ : IsFlowOn w ψ 0 b) {M₂ M₃ : E → ℝ≥0}
-    (hM₂m : Measurable M₂) (hM₃m : Measurable M₃) {m₂ m₃ : ℝ≥0}
+    (hM₂m : AEMeasurable M₂ μ) (hM₃m : AEMeasurable M₃ μ) {m₂ m₃ : ℝ≥0}
     (hm₂ : ∫⁻ x, (M₂ x : ℝ≥0∞) ^ 2 ∂μ ≤ (m₂ : ℝ≥0∞) ^ 2)
     (hm₃ : ∫⁻ x, (M₃ x : ℝ≥0∞) ^ 2 ∂μ ≤ (m₃ : ℝ≥0∞) ^ 2)
     (hM₂ : ∀ x, LipschitzOnWith (M₂ x) (fun r ↦ w r (ψ r x)) (Icc 0 b))
@@ -218,6 +218,7 @@ theorem wassersteinEDist_flow_heun_le {d : ℕ} {w ψ : ℝ → EuclideanSpace �
           oneStepSeq (heun.increment w) 0 h x N) ≤
       ENNReal.ofReal
         (gronwallBound 0 (K * (1 + hmax * K / 2)) ((m₃ / 12 + K * m₂ / 4) * hmax ^ 2) b) :=
-  wassersteinEDist_map_flow_heun_le hK hψ hM₂m hM₃m hm₂ hm₃ hM₂ hM₃ hh hN
+  wassersteinEDist_map_flow_heun_le hK hψ hM₂m.aemeasurable hM₃m.aemeasurable hm₂ hm₃ hM₂ hM₃ hh
+    hN
 
 end TauCeti
