@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.LineBundle.ProjectiveMap.UniversalProperty
 public import TauCeti.AlgebraicGeometry.LineBundle.Theta.Structure
 public import TauCeti.AlgebraicGeometry.LineBundle.TranslationLift
+import TauCeti.LinearAlgebra.LinearMap.TransferProduct
 
 /-!
 # Exponent bounds for translations lifting to a theta structure
@@ -81,24 +82,6 @@ section Commutation
 variable {R : Type u} [CommRing R] {G : Over (Spec (.of R))} [GrpObj G]
   {L : InvertibleSheaf G.left}
 
-private theorem apply_pow_eq_smul_of_commute_smul {M : Type*} [AddCommMonoid M] [Module R M]
-    {Ψ Φ : Module.End R M} {a : R} (h : ∀ v, Ψ (Φ v) = a • Φ (Ψ v)) (m : ℕ) (v : M) :
-    Ψ ((Φ ^ m) v) = a ^ m • (Φ ^ m) (Ψ v) := by
-  induction m generalizing v with
-  | zero => simp
-  | succ m ih =>
-    rw [pow_succ', mul_apply_eq_comp, h, ih, map_smul, smul_smul, pow_succ, mul_comm,
-      mul_apply_eq_comp]
-
-private theorem pow_apply_eq_smul_of_commute_smul {M : Type*} [AddCommMonoid M] [Module R M]
-    {Ψ Φ : Module.End R M} {a : R} (h : ∀ v, Ψ (Φ v) = a • Φ (Ψ v)) (m : ℕ) (v : M) :
-    (Ψ ^ m) (Φ v) = a ^ m • Φ ((Ψ ^ m) v) := by
-  induction m generalizing v with
-  | zero => simp
-  | succ m ih =>
-    rw [pow_succ', mul_apply_eq_comp, ih, map_smul, h, smul_smul, pow_succ, mul_comm,
-      mul_apply_eq_comp]
-
 /-- **Commutation of powers of translation lifts.** Let `y` and `w` be commuting `R`-points of a
 group scheme `G` over `Spec R` with `w ^ k = 1`, and assume every global function on `G` comes from
 `R`. If `Ψ` and `Φ` are `R`-linear lifts of the left translations by `y` and `w` to a line bundle
@@ -117,7 +100,9 @@ theorem commute_pow_of_isSectionLift_leftTranslation
     rw [← hcomm]
     exact hΨ.leftTranslation_mul hΦ
   obtain ⟨a, ha⟩ := h2.exists_eq_base_smul hR h1
-  -- `Φ ^ k` lifts `t_{w ^ k} = id`, so it acts by a unit global function, lifted to `b, b' : R`.
+  have hΨΦ : Ψ.comp Φ = a • Φ.comp Ψ := LinearMap.ext ha
+  have hs : SemiconjBy Ψ Φ (a • Φ) := LinearMap.ext ha
+  -- `Φ ^ k` lifts `t_{w ^ k} = id`, so it acts by a unit global function `u`, lifted to `b : R`.
   have hΦk : (leftTranslation (1 : 𝟙_ (Over (Spec (.of R))) ⟶ G)).hom.left.IsSectionLift
       L.obj L.obj ⇑(Φ ^ k) := by
     have h := hΦ.leftTranslation_iterate k
@@ -125,25 +110,23 @@ theorem commute_pow_of_isSectionLift_leftTranslation
     simpa only [FunLike.coe_pow_eq_iterate] using h
   obtain ⟨u, hu⟩ := Scheme.Hom.IsSectionLift.leftTranslation_one.exists_units_eq_smul hΦk
   obtain ⟨b, hb⟩ := hR (u : Γ(G.left, ⊤))
-  obtain ⟨b', hb'⟩ := hR ((u⁻¹ : Γ(G.left, ⊤)ˣ) : Γ(G.left, ⊤))
-  have hbb' (v : Γ(L.obj, ⊤)) : b' • b • v = v := by
-    rw [Scheme.Modules.base_smul_globalSections, Scheme.Modules.base_smul_globalSections, hb, hb',
-      smul_smul, Units.inv_mul, one_smul]
   have hΦkb (v : Γ(L.obj, ⊤)) : (Φ ^ k) v = b • v := by
     rw [hu v, ← hb, Scheme.Modules.base_smul_globalSections]; rfl
   -- Commuting `Ψ` past `Φ ^ k = b • id` shows that `a ^ k` acts trivially on the image of `Ψ`.
   have h_fix (v : Γ(L.obj, ⊤)) : a ^ k • Ψ v = Ψ v := by
-    have h := apply_pow_eq_smul_of_commute_smul ha k v
-    rw [hΦkb, hΦkb, map_smul, smul_comm (a ^ k) b] at h
-    have h' := congrArg (b' • ·) h
-    simpa only [hbb'] using h'.symm
+    have h := LinearMap.congr_fun (hs.pow_right k).eq v
+    simp only [mul_apply_eq_comp, smul_pow, LinearMap.smul_apply, hΦkb, map_smul] at h
+    rw [smul_comm (a ^ k) b, Scheme.Modules.base_smul_globalSections,
+      Scheme.Modules.base_smul_globalSections, hb] at h
+    exact u.isUnit.smul_left_cancel.mp h.symm
   cases k with
   | zero => simp [Commute, SemiconjBy]
   | succ m =>
     ext v
+    have hpow := LinearMap.congr_fun (Φ.pow_comp_eq_smul_comp_pow hΨΦ (m + 1)) v
+    simp only [LinearMap.comp_apply, LinearMap.smul_apply] at hpow
     simp only [mul_apply_eq_comp]
-    rw [pow_apply_eq_smul_of_commute_smul ha (m + 1), ← map_smul, pow_succ' Ψ m, mul_apply_eq_comp,
-      h_fix]
+    rw [hpow, ← map_smul, pow_succ' Ψ m, mul_apply_eq_comp, h_fix]
 
 end Commutation
 
@@ -219,40 +202,20 @@ theorem leftTranslation_pow_comp_projectiveMap (h : IsThetaStructure Lg z L X c)
   obtain ⟨e, a, ha, he⟩ := h.exists_pullback_iso_leftTranslation_pow h_span hR hyz hΨ hk
   let u : Γ(G.left, ⊤)ˣ := ha.unit
   let f : G.left ⟶ G.left := (leftTranslation (y ^ k)).hom.left
-  let g : G.left ⟶ G.left := 𝟙 G.left
   have hfR : f.appTop.hom.comp (Scheme.Modules.baseRingToGlobalSections R G.left) =
-      g.appTop.hom.comp (Scheme.Modules.baseRingToGlobalSections R G.left) := by
-    ext r
-    simp only [g, RingHom.comp_apply, Scheme.Modules.baseRingToGlobalSections_apply]
-    rw [← CommRingCat.comp_apply, ← Scheme.Hom.comp_appTop,
-      show f ≫ G.left ↘ Spec (.of R) = G.left ↘ Spec (.of R) from
-        Over.w (leftTranslation (y ^ k)).hom]
-    simp
-  let e' : (Scheme.Modules.pullback f).obj L.obj ≅
-      (Scheme.Modules.pullback g).obj L.obj :=
-    e ≪≫ (asIso (L.obj.globalSectionsSmul u)).symm ≪≫
-      ((Scheme.Modules.pullbackId G.left).app L.obj).symm
-  have hcomp := L.comp_projectiveMap_eq_of_iso X (Scheme.Modules.baseRingToGlobalSections R G.left)
-    h.iSup_nonvanishingLocus_eq_top hfR e' fun s ↦ by
-    have hsmul : ((asIso (L.obj.globalSectionsSmul u)).symm.hom.app ⊤) (a • X s) = X s := by
-      apply (ConcreteCategory.bijective_of_isIso
-        ((asIso (L.obj.globalSectionsSmul u)).hom.app ⊤)).1
-      rw [← ConcreteCategory.comp_apply, ← Scheme.Modules.Hom.comp_app, Iso.symm_hom,
-        Iso.inv_hom_id, Scheme.Modules.Hom.id_app, ConcreteCategory.id_apply, asIso_hom,
-        Scheme.Modules.globalSectionsSmul_app_top_apply]
-      exact Scheme.Modules.base_smul_globalSections (R := R) (X := G.left) (M := L.obj) a (X s)
-    have hid : (((Scheme.Modules.pullbackId G.left).app L.obj).symm.hom.app ⊤) (X s) =
-        g.pullbackSectionsLE L.obj ⊤ ⊤ g.preimage_top.ge (X s) := by
-      apply (ConcreteCategory.bijective_of_isIso
-        (((Scheme.Modules.pullbackId G.left).app L.obj).hom.app ⊤)).1
-      rw [← ConcreteCategory.comp_apply, ← Scheme.Modules.Hom.comp_app, Iso.symm_hom,
-        Iso.inv_hom_id, Scheme.Modules.Hom.id_app, ConcreteCategory.id_apply,
-        Scheme.Hom.pullbackSectionsLE_top]
-      exact (Scheme.Hom.pullbackSections_id L.obj ⊤ (X s)).symm
-    dsimp only [e']
-    simp only [Iso.trans_hom, Scheme.Modules.Hom.comp_app, ConcreteCategory.comp_apply]
-    rw [he s, hsmul, hid]
-  simpa only [f, g, Category.id_comp] using hcomp
+      Scheme.Modules.baseRingToGlobalSections R G.left :=
+    RingHom.ext fun r ↦ f.appTop_baseRingToGlobalSections r
+  let e' : (Scheme.Modules.pullback f).obj L.obj ≅ L.obj :=
+    e ≪≫ asIso (L.obj.globalSectionsSmul ↑u⁻¹)
+  have he' (s : H) :
+      e'.hom.app ⊤ (f.pullbackSectionsLE L.obj ⊤ ⊤ f.preimage_top.ge (X s)) = X s := by
+    simp only [e', Iso.trans_hom, Scheme.Modules.Hom.comp_app, ConcreteCategory.comp_apply,
+      asIso_hom, Scheme.Modules.globalSectionsSmul_app_top_apply]
+    rw [he s, Scheme.Modules.base_smul_globalSections, smul_smul, ← ha.unit_spec, Units.inv_mul,
+      one_smul]
+  rw [L.comp_projectiveMap X (Scheme.Modules.baseRingToGlobalSections R G.left)
+    h.iSup_nonvanishingLocus_eq_top f, hfR]
+  exact InvertibleSheaf.projectiveMap_eq_of_iso _ _ _ _ _ e' he'
 
 /-- **Exponent bound for lifting translations.** If the projective map of a theta structure `X`
 is a monomorphism (for instance, an immersion), every `R`-point `y` commuting with `z` whose
@@ -299,10 +262,7 @@ theorem card_pow_eq_one_of_isSectionLift_leftTranslation (h : IsThetaStructure L
     {Ψ : Module.End R Γ(L.obj, ⊤)}
     (hΨ : (leftTranslation y).hom.left.IsSectionLift L.obj L.obj Ψ) :
     y ^ Nat.card H = 1 :=
-  h.pow_eq_one_of_isSectionLift_leftTranslation h_span hR hyz hΨ fun s ↦ by
-    have : Fintype H := Fintype.ofFinite H
-    rw [Nat.card_eq_fintype_card]
-    exact addOrderOf_dvd_iff_nsmul_eq_zero.mp addOrderOf_dvd_card
+  h.pow_eq_one_of_isSectionLift_leftTranslation h_span hR hyz hΨ fun _ ↦ card_nsmul_eq_zero'
 
 /-- Over a local ring `R`, for a commutative group scheme `G` and a theta structure `X` whose
 projective map is a monomorphism, every `R`-point in the pairing kernel `K([L])` is killed by
