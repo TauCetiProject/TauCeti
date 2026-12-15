@@ -209,9 +209,7 @@ theorem universalValues_pos_injective_of_isLocalizationAway [Algebra ℤ R] (Δ 
       IsLocalization.subsingleton (M := Submonoid.powers ((0 : ℕ) : ℤ)) ⟨1, by simp⟩
     have := Module.subsingleton R (CycloCompletion R {n : ℕ | 0 < n})
     exact Function.injective_of_subsingleton _
-  have hM : Submonoid.powers (Δ : ℤ) ≤ nonZeroDivisors ℤ :=
-    powers_le_nonZeroDivisors_of_noZeroDivisors (by exact_mod_cast hΔ)
-  have := IsLocalization.isDomain_of_le_nonZeroDivisors R hM
+  have := IsLocalization.Away.isDomain R (show (Δ : ℤ) ≠ 0 by exact_mod_cast hΔ)
   have := IsLocalization.isNoetherianRing (Submonoid.powers (Δ : ℤ)) R inferInstance
   have := IsLocalization.isAlgebraic R (Submonoid.powers (Δ : ℤ))
   refine universalValues_pos_injective (Δ := Δ) ?_ fun p hp hpΔ ↦ ?_

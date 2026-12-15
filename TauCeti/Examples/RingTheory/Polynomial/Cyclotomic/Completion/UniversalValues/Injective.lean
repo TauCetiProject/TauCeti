@@ -99,8 +99,7 @@ connected. -/
 example (a : (6 : ℕ).primeFactors → ℕ) :
     IsCycloAdjConnected (Localization.Away (6 : ℤ)) (valuationOrders 6 a) ∧
       ¬IsCycloAdjConnected ℚ (valuationOrders 6 0) := by
-  have : IsDomain (Localization.Away (6 : ℤ)) :=
-    IsLocalization.isDomain_localization (powers_le_nonZeroDivisors_of_noZeroDivisors (by norm_num))
+  have : IsDomain (Localization.Away (6 : ℤ)) := Localization.Away.isDomain (by norm_num)
   refine ⟨(isCycloAdjConnected_valuationOrders_iff (by norm_num) a).2 fun p hp hp6 ↦ ?_,
     fun h ↦ ?_⟩
   · rw [isHausdorff_span_singleton_iff_not_isUnit,

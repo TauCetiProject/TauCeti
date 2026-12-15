@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.Polynomial.Cyclotomic.Completion.Comaximal
+import TauCeti.Data.Nat.Factorization.Basic
 import TauCeti.RingTheory.Ideal.Quotient.Coprime
 import TauCeti.RingTheory.Polynomial.Cyclotomic.Comaximal
 
@@ -162,16 +163,16 @@ theorem mem_valuationOrders_zero (hΔ : Δ ≠ 0) :
   simp [← Nat.support_factorization]
 
 /-- Multiplying an order by a positive number prime to `Δ` keeps its valuation class. -/
+@[simp]
 theorem mul_mem_valuationOrders_iff {m : ℕ} (hm : 0 < m) (hmΔ : m.Coprime Δ) :
     n * m ∈ valuationOrders Δ a ↔ n ∈ valuationOrders Δ a := by
   rcases Nat.eq_zero_or_pos n with rfl | hn
   · simp [mem_valuationOrders]
   simp only [mem_valuationOrders, Nat.mul_pos_iff_of_pos_right hm, hn, true_and]
   refine forall_congr' fun p ↦ ?_
-  have hpm : ¬(p : ℕ) ∣ m := (Nat.Prime.coprime_iff_not_dvd (Nat.prime_of_mem_primeFactors
-    p.property)).1 (hmΔ.coprime_dvd_right (Nat.dvd_of_mem_primeFactors p.property)).symm
   rw [Nat.factorization_mul hn.ne' hm.ne', Finsupp.add_apply,
-    Nat.factorization_eq_zero_of_not_dvd hpm, add_zero]
+    Nat.factorization_eq_zero_of_not_dvd (hmΔ.symm.not_dvd_of_mem_primeFactors p.property),
+    add_zero]
 
 /-- If `Δ` is a unit of `R`, orders in different valuation classes have coprime cyclotomic
 polynomials over `R`. -/
@@ -199,7 +200,7 @@ theorem isCycloAdjConnected_valuationOrders_iff {R : Type*} [CommRing R] (hΔ : 
   · -- Along a chain from `∏ p, p ^ a p` to its product with `p` the `p`-adic valuation rises.
     refine isHausdorff_of_reflTransGen_cycloAdjacent (Relation.ReflTransGen.mono
       (fun _ _ h ↦ h.2.2) _ _ (h.reflTransGen hn₀ ((hmul hp hpΔ).2 hn₀))) ?_
-    rw [Nat.factorization_mul hn₀.1.ne' hp.ne_zero, Finsupp.add_apply, hp.factorization_self]
+    rw [hp.factorization_mul_self_apply hn₀.1.ne']
     omega
   induction n using Nat.strong_induction_on with
   | _ n ih =>
@@ -210,20 +211,18 @@ theorem isCycloAdjConnected_valuationOrders_iff {R : Type*} [CommRing R] (hΔ : 
       have hm := (hmul hp hpΔ).1 hn
       refine (ih m (lt_mul_of_one_lt_left hm.1 hp.one_lt) hm).tail ⟨hm, hn, ?_⟩
       simpa using (cycloAdjacent_self_mul_prime_pow_iff hm.1.ne' hp one_ne_zero).2 (h p hp hpΔ)
-    -- Otherwise `n` and `∏ p, p ^ a p` have the same multiplicity at every prime.
+    -- Otherwise every prime factor of `n` divides `Δ`, so `n = ∏ p, p ^ a p`.
     push Not at hq
-    rw [Nat.eq_of_factorization_eq hn.1.ne' hn₀.1.ne' fun q ↦ ?_]
-    by_cases hqΔ : q ∈ Δ.primeFactors
-    · rw [hn.2 ⟨q, hqΔ⟩, hn₀.2 ⟨q, hqΔ⟩]
-    have hp (p : Δ.primeFactors) : (p : ℕ).Prime := Nat.prime_of_mem_primeFactors p.property
-    have h0 : (∏ p : Δ.primeFactors, (p : ℕ) ^ a p).factorization q = 0 := by
-      rw [Nat.factorization_prod fun p _ ↦ pow_ne_zero _ (hp p).ne_zero, Finsupp.finsetSum_apply]
-      refine Finset.sum_eq_zero fun p _ ↦ ?_
-      rw [(hp p).factorization_pow,
-        Finsupp.single_eq_of_ne (show q ≠ p from fun h ↦ hqΔ (h ▸ p.property))]
-    rw [h0, Nat.factorization_eq_zero_iff]
-    by_contra! h
-    exact hqΔ (Nat.mem_primeFactors.2 ⟨h.1, hq q h.1 h.2.1, hΔ⟩)
+    have hsupp : n.factorization.support ⊆ Δ.primeFactors := fun q hq' ↦ by
+      rw [Nat.support_factorization] at hq'
+      exact Nat.mem_primeFactors.2 ⟨Nat.prime_of_mem_primeFactors hq',
+        hq q (Nat.prime_of_mem_primeFactors hq') (Nat.dvd_of_mem_primeFactors hq'), hΔ⟩
+    have hn' : ∏ p : Δ.primeFactors, (p : ℕ) ^ a p = n := by
+      rw [← funext fun p ↦ hn.2 p,
+        Finset.prod_coe_sort Δ.primeFactors fun p ↦ p ^ n.factorization p,
+        ← Finsupp.prod_of_support_subset _ hsupp _ fun _ _ ↦ pow_zero _,
+        Nat.prod_factorization_pow_eq_self hn.1.ne']
+    rw [hn']
 
 /-! ### The decomposition of the completion -/
 
