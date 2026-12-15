@@ -81,7 +81,6 @@ lemma mem_initialSegment_iff (n : SimplexCategory) (i j : ULift.{u} (Fin (n.len 
   simp
 
 /-- Initial segments give a section of the last-vertex order map. -/
-@[simp]
 lemma lastVertexOrderHom_initialSegment (n : SimplexCategory)
     (i : ULift.{u} (Fin (n.len + 1))) : lastVertexOrderHom n (initialSegment n i) = i := by
   refine le_antisymm ((lastVertexOrderHom_le_iff n _ _).2 fun j hj ↦
@@ -162,6 +161,12 @@ noncomputable def sdLastVertex : sd.{u} ⟶ SSet.stdSimplex.{u} where
     exact congrArg (fun x : ULift.{u} (Fin (m + 1)) ↦ x.down)
       (f.lastVertexOrderHom_map (s.obj i))
 
+end TauCeti.SimplexCategory
+
+namespace SimplexCategory
+
+open TauCeti.SimplexCategory
+
 /-- In the nerve model of the standard simplex the comparison takes maxima of faces. -/
 @[reassoc (attr := simp)]
 lemma sdLastVertex_app_comp_isoNerve_hom (n : SimplexCategory) :
@@ -171,6 +176,12 @@ lemma sdLastVertex_app_comp_isoNerve_hom (n : SimplexCategory) :
   change (nerveMap (lastVertexOrderHom.{u} n).monotone.functor ≫
     (SSet.stdSimplex.isoNerve n.len).inv) ≫ (SSet.stdSimplex.isoNerve n.len).hom = _
   rw [Category.assoc, Iso.inv_hom_id, Category.comp_id]
+
+end SimplexCategory
+
+namespace TauCeti.SimplexCategory
+
+open _root_.SimplexCategory
 
 /-- The i-th vertex of the image is the maximum of the i-th face in the input chain. -/
 @[simp]

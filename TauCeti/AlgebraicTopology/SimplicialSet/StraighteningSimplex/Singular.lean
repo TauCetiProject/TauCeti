@@ -31,7 +31,7 @@ open CategoryTheory Simplicial PartialOrder Opposite SimplexCategory SSet Monoid
 
 universe u
 
-namespace TauCeti.SimplexCategory.straighteningSimplex
+namespace SimplexCategory.straighteningSimplex
 
 noncomputable section
 
@@ -154,4 +154,4 @@ instance mono_comparison (X : SSet.{u}) : Mono (comparison.app X) := by
 
 end
 
-end TauCeti.SimplexCategory.straighteningSimplex
+end SimplexCategory.straighteningSimplex

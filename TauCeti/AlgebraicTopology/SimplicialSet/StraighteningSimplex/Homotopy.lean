@@ -30,9 +30,9 @@ open SSet hiding sd
 
 universe u
 
-namespace TauCeti.SimplexCategory
+namespace SimplexCategory
 
-open _root_.SimplexCategory
+open TauCeti.SimplexCategory
 
 /-- At each position of a chain the enlargement homotopy either keeps the face or
 fills in all vertices up to its maximum. -/
@@ -128,4 +128,4 @@ end
 
 end straighteningSimplex
 
-end TauCeti.SimplexCategory
+end SimplexCategory

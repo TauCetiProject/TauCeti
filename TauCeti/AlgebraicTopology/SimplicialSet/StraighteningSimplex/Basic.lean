@@ -27,9 +27,9 @@ universe u
 
 open CategoryTheory Simplicial PartialOrder Opposite MonoidalCategory
 
-namespace TauCeti.SimplexCategory
+namespace SimplexCategory
 
-open _root_.SimplexCategory
+open TauCeti.SimplexCategory
 
 noncomputable section
 
@@ -234,7 +234,7 @@ def descProd {K X : SSet.{u}} (p : sd.obj n ⊗ K ⟶ X)
     | _ s => exact ConcreteCategory.congr_hom (p.naturality f) ((s, t) : (sd.obj n ⊗ K).obj d)
 
 /-- Precomposing a descended family by the projection recovers the original family. -/
-@[reassoc (attr := simp)]
+@[reassoc]
 lemma projection_app_descProd {K X : SSet.{u}} (p : sd.obj n ⊗ K ⟶ X)
     (h : ∀ ⦃d⦄ (x y : (sd.obj n).obj d), Rel x y → ∀ t : K.obj d,
       p.app d (x, t) = p.app d (y, t)) :
@@ -284,7 +284,7 @@ def lastVertex : straighteningSimplex.{u} ⟶ SSet.stdSimplex where
       ← Category.assoc, proj_desc, sdLastVertex.naturality]
 
 /-- On representatives the quotient comparison is the original last-vertex map. -/
-@[reassoc (attr := simp)]
+@[simp, reassoc]
 lemma proj_lastVertex (n : SimplexCategory) :
     proj.{u} n ≫ lastVertex.app n = sdLastVertex.app n := (rfl)
 
@@ -296,4 +296,4 @@ end straighteningSimplex
 
 end
 
-end TauCeti.SimplexCategory
+end SimplexCategory
