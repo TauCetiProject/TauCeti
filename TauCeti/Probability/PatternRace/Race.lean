@@ -154,11 +154,10 @@ word seen at the end of the race. -/
 theorem exists_isSuffix_observed_raceTime (hτ : raceTime A h X ω ≠ ⊤) :
     ∃ i, A i <:+ observed h X ω (raceTime A h X ω).toNat := by
   obtain ⟨k, hk⟩ := ENat.ne_top_iff_exists.1 hτ
-  have hmem := Function.hittingAfter_mem_of_ne_top hτ
-  rw [← raceTime_def, ← hk] at hmem
   rw [← hk, ENat.toNat_natCast]
-  -- `WithTop.untopA` of the coercion `↑k` is `k` by definition.
-  exact hmem
+  obtain ⟨n, hn, hnk, i, hi⟩ := raceTime_le_iff.1 hk.ge
+  obtain rfl : n = k := hnk.antisymm (Nat.cast_le.1 (hk.trans_le (raceTime_le hn hi)))
+  exact ⟨i, hi⟩
 
 end RaceTime
 
@@ -263,6 +262,17 @@ theorem measurable_correlation_observed [DecidableEq α] (hX : ∀ n, Measurable
   (measurable_blockSigma_correlation_observed μ v m).mono
     (blockSigma_le _ fun i _ ↦ hX i) le_rfl
 
+/-- For measurable letters and a finite measure, the correlation with `v` of the word seen after
+`m` draws is integrable. -/
+theorem integrable_correlation_observed [DecidableEq α] {P : Measure Ω} [IsFiniteMeasure P]
+    (hX : ∀ n, Measurable (X n)) (μ : Measure α) (v : List α) (m : ℕ) :
+    Integrable (fun ω ↦ correlation μ (observed h X ω m) v) P := by
+  refine Integrable.of_bound (measurable_correlation_observed hX μ v m).aestronglyMeasurable
+    (∑ k ∈ Finset.range v.length, chainPayoff μ (v.take (k + 1)))
+    (ae_of_all _ fun ω ↦ ?_)
+  rw [Real.norm_of_nonneg (correlation_nonneg μ _ _)]
+  exact correlation_le_sum_chainPayoff_take μ _ v
+
 /-- For a countable family of patterns and measurable letters, the event that the race lasts more
 than `m` draws is measurable. -/
 theorem measurableSet_lt_raceTime [Countable ι] (hX : ∀ n, Measurable (X n)) (m : ℕ) :
@@ -275,18 +285,6 @@ section FairGame
 
 variable [MeasurableSpace α] [MeasurableSingletonClass α] [DecidableEq α] [MeasurableSpace Ω]
   {P : Measure Ω} {X : ℕ → Ω → α} {μ : Measure α} {A : ι → List α} {h : List α}
-
-/-- For independent letters, the correlation with `v` of the word seen after `m` draws is
-integrable. -/
-theorem integrable_correlation_observed (hX : IsIIDLetters P X μ) (v : List α) (m : ℕ) :
-    Integrable (fun ω ↦ correlation μ (observed h X ω m) v) P := by
-  have := hX.isProbabilityMeasure
-  refine Integrable.of_bound
-    (measurable_correlation_observed hX.measurable μ v m).aestronglyMeasurable
-    (∑ k ∈ Finset.range v.length, chainPayoff μ (v.take (k + 1)))
-    (ae_of_all _ fun ω ↦ ?_)
-  rw [Real.norm_of_nonneg (correlation_nonneg μ _ _)]
-  exact correlation_le_sum_chainPayoff_take μ _ v
 
 omit [MeasurableSingletonClass α] [DecidableEq α] in
 /-- The new letter `X m` is independent of every event determined by the first `m` draws. -/
@@ -380,6 +378,27 @@ private theorem integral_indicator_correlation_observed_succ [Countable ι]
     List.getElem?_eq_getElem hk, Option.toList_some, chainPayoff_append, chainPayoff_singleton]
   field_simp
 
+omit [MeasurableSpace α] [MeasurableSingletonClass α] [DecidableEq α] [MeasurableSpace Ω] in
+/-- Telescoping a sequence stopped at `min τ n`: it changes only at the times `m < n` with
+`m < τ`. -/
+private theorem eq_add_sum_indicator_stopped {β : Type*} [AddCommGroup β] (τ : Ω → ℕ∞)
+    (g : ℕ → Ω → β) (n : ℕ) (ω : Ω) :
+    g (min (τ ω) n).toNat ω = g 0 ω +
+      ∑ m ∈ Finset.range n, {ω | (m : ℕ∞) < τ ω}.indicator (fun ω ↦ g (m + 1) ω - g m ω) ω := by
+  classical
+  have hfilter : (Finset.range n).filter (fun m : ℕ ↦ (m : ℕ∞) < τ ω) =
+      Finset.range (min (τ ω) n).toNat := by
+    ext m
+    induction τ ω using ENat.recTopCoe with
+    | top => simp
+    | coe k =>
+      rw [← (Nat.mono_cast (α := ℕ∞)).map_min, ENat.toNat_natCast]
+      simp only [Finset.mem_filter, Finset.mem_range, Nat.cast_lt]
+      omega
+  simp only [Set.indicator_apply, Set.mem_ofPred_eq, ← Finset.sum_filter, hfilter,
+    Finset.sum_range_sub (fun i ↦ g i ω)]
+  abel
+
 /-- **The fair-game identity.** Let the letters be drawn independently with law `μ`, let `A` be a
 countable family of patterns, and let `A j` be a pattern whose letters have positive probability
 and which is not a suffix of the history `h`. Then for every `n`, the mean correlation with `A j`
@@ -393,25 +412,9 @@ theorem integral_correlation_stopped [Countable ι] (hX : IsIIDLetters P X μ) (
   set S : ℕ → Set Ω := fun m ↦ {ω | (m : ℕ∞) < raceTime A h X ω}
   set f : ℕ → Ω → ℝ := fun m ω ↦ correlation μ (observed h X ω m) (A j) with hf
   have hSm : ∀ m, MeasurableSet (S m) := measurableSet_lt_raceTime hX.measurable
-  have hfi : ∀ m, Integrable (f m) P := integrable_correlation_observed hX (A j)
-  -- Telescoping: a sequence stopped at the race changes only at draws before the race ends.
-  have hstop : ∀ (g : ℕ → Ω → ℝ) ω, g (min (raceTime A h X ω) n).toNat ω = g 0 ω +
-      ∑ m ∈ Finset.range n, (S m).indicator (fun ω ↦ g (m + 1) ω - g m ω) ω := fun g ω ↦ by
-    classical
-    have hfilter : (Finset.range n).filter (fun m : ℕ ↦ (m : ℕ∞) < raceTime A h X ω) =
-        Finset.range (min (raceTime A h X ω) n).toNat := by
-      ext m
-      induction raceTime A h X ω using ENat.recTopCoe with
-      | top => simp
-      | coe k =>
-        rw [← (Nat.mono_cast (α := ℕ∞)).map_min, ENat.toNat_natCast]
-        simp only [Finset.mem_filter, Finset.mem_range, Nat.cast_lt]
-        omega
-    simp only [S, Set.indicator_apply, Set.mem_ofPred_eq, ← Finset.sum_filter, hfilter,
-      Finset.sum_range_sub (fun i ↦ g i ω)]
-    ring
-  have hc := hstop f
-  have hl := hstop fun m _ ↦ (m : ℝ)
+  have hfi : ∀ m, Integrable (f m) P := integrable_correlation_observed hX.measurable μ (A j)
+  have hc := eq_add_sum_indicator_stopped (raceTime A h X) f n
+  have hl := eq_add_sum_indicator_stopped (raceTime A h X) (fun m _ ↦ (m : ℝ)) n
   simp only [hf, observed_zero, Nat.cast_zero, zero_add, Nat.cast_succ, add_sub_cancel_left]
     at hc hl
   have hint : ∀ m, Integrable (fun ω ↦ (S m).indicator (fun ω ↦ f (m + 1) ω - f m ω) ω) P :=
