@@ -5,8 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.RingTheory.Coalgebra.Convolution
+public import Mathlib.RingTheory.Bialgebra.Convolution
 public import TauCeti.Algebra.Module.GradedModule.TensorProduct.Basic
+public import TauCeti.RingTheory.GradedAlgebra.TwistByDegree
+import TauCeti.RingTheory.GradedAlgebra.Basic
 
 /-!
 # Convolution on a graded coalgebra
@@ -21,6 +23,11 @@ It follows that the counit vanishes in every nonzero degree
 (`Coalgebra.counit_eq_zero_of_mem_of_ne_zero`), and that degrees add under convolution: if `f k`
 vanishes outside degree `d k`, the convolution product of `f k₀, …, f kₘ` vanishes outside degree
 `d k₀ + ⋯ + d kₘ` (`LinearMap.list_prod_map_convMul_apply_eq_zero`).
+
+If `C` is moreover a graded bialgebra that is **connected**, meaning that every element of degree
+`0` is a scalar, an algebra map composed with the projection to degree `0` is the identity of the
+convolution product (`AlgHom.toConv_comp_proj_zero`). For gradings by `ℕ` this composite is the
+twist of the algebra map by `0` (`AlgHom.toConv_twistByDegree_zero`).
 
 For gradings by `ℤ`, `Coalgebra.isHomogeneous_counit_of_isHomogeneous_comul` is the statement on the
 counit for a comultiplication of any degree. Here the degrees only need to form a right-cancellative
@@ -108,3 +115,48 @@ theorem LinearMap.list_prod_map_convMul_apply_eq_zero {κ : Type*}
     · simp [hf k List.mem_cons_self i hi x hx]
 
 end Coalgebra
+
+/-! ### Connected graded bialgebras -/
+
+section Connected
+
+variable {B : Type*} [Semiring B] [Bialgebra R B]
+
+/-- **An algebra map restricted to degree `0` is the identity of the convolution product** on a
+connected graded bialgebra: if the comultiplication preserves degree and every element of degree `0`
+is a scalar, an algebra map composed with the projection to degree `0` is the counit followed by the
+structure map of the target. -/
+theorem AlgHom.toConv_comp_proj_zero [IsRightCancelAdd ι] {𝒜 : ι → Submodule R B} [GradedAlgebra 𝒜]
+    (φ : B →ₐ[R] S)
+    (hΔ : LinearMap.IsHomogeneous (Coalgebra.comul (R := R) (A := B)) 𝒜
+      ((InternalGrading.ofDecomposition 𝒜).tensorProduct
+        (InternalGrading.ofDecomposition 𝒜)).piece 0)
+    (h₀ : Function.Surjective (algebraMap R (𝒜 0))) :
+    toConv (φ.toLinearMap ∘ₗ GradedAlgebra.proj 𝒜 0) = 1 := by
+  ext b
+  rw [LinearMap.convOne_apply, ofConv_toConv, LinearMap.comp_apply]
+  induction b using Decomposition.inductionOn 𝒜 with
+  | zero => simp
+  | @homogeneous n b =>
+    rcases eq_or_ne n 0 with rfl | hn
+    · obtain ⟨r, rfl⟩ := h₀ b
+      rw [GradedAlgebra.proj_of_mem_same (SetLike.coe_mem _), SetLike.GradeZero.coe_algebraMap]
+      simp
+    · rw [GradedAlgebra.proj_of_mem_ne b.property hn, map_zero,
+        Coalgebra.counit_eq_zero_of_mem_of_ne_zero hΔ hn b.property, map_zero]
+  | add b c hb hc => rw [map_add, map_add, map_add, map_add, hb, hc]
+
+/-- **The twist of an algebra map by `0` is the identity of the convolution product** on a connected
+graded bialgebra: if the comultiplication preserves degree and every element of degree `0` is a
+scalar, it is the counit followed by the structure map of the target. -/
+theorem AlgHom.toConv_twistByDegree_zero {A : Type*} [CommSemiring A] [Algebra R A]
+    {𝒜 : ℕ → Submodule R B} [GradedAlgebra 𝒜] (φ : B →ₐ[R] A)
+    (hΔ : LinearMap.IsHomogeneous (Coalgebra.comul (R := R) (A := B)) 𝒜
+      ((InternalGrading.ofDecomposition 𝒜).tensorProduct
+        (InternalGrading.ofDecomposition 𝒜)).piece 0)
+    (h₀ : Function.Surjective (algebraMap R (𝒜 0))) :
+    toConv (φ.twistByDegree 𝒜 0) = 1 := by
+  ext b
+  simpa [GradedAlgebra.proj_apply] using congrArg (fun f => f b) (φ.toConv_comp_proj_zero hΔ h₀)
+
+end Connected

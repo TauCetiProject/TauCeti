@@ -175,31 +175,6 @@ theorem toConv_toQuasisymmetricPolynomial_add (d e : ℕ) :
   ext1 i
   refine Fin.addCases (fun i => ?_) (fun i => ?_) i <;> simp
 
-/-- The coefficients in the one-letter case: the twist of `ζ` by the letter `x_i` sends `b` to
-`∑ₙ ζ(bₙ) x_iⁿ`. -/
-private theorem coeff_twistByDegree_X {σ : Type*} [DecidableEq σ] (i : σ) (t : σ →₀ ℕ) (b : B) :
-    (((Algebra.ofId R (MvPolynomial σ R)).comp ζ).twistByDegree 𝒜 (X i) b).coeff t =
-      if t = single i (t i) then ζ (GradedAlgebra.proj 𝒜 (t i) b) else 0 := by
-  induction b using DirectSum.Decomposition.inductionOn 𝒜 with
-  | zero => simp
-  | @homogeneous n b =>
-    have hb : ((Algebra.ofId R (MvPolynomial σ R)).comp ζ).twistByDegree 𝒜 (X i) b =
-        monomial (single i n) (ζ b) := by
-      refine (twistByDegree_of_mem _ (X i) b.property).trans ?_
-      simp [Algebra.ofId_apply, algebraMap_eq, C_mul_X_pow_eq_monomial]
-    rw [hb, coeff_monomial]
-    by_cases ht : t = single i (t i)
-    · by_cases hn : t i = n
-      · rw [hn] at ht ⊢
-        rw [GradedAlgebra.proj_of_mem_same b.property]
-        simp [← ht]
-      · rw [GradedAlgebra.proj_of_mem_ne b.property (Ne.symm hn), map_zero, ite_self,
-          ite_eq_right fun h => hn (by rw [← h, single_eq_same])]
-    · rw [ite_eq_right ht, ite_eq_right fun h => ht (by rw [← h, single_eq_same])]
-  | add b c hb hc =>
-    simp only [map_add, AddMonoidAlgebra.coeff_add, Finsupp.add_apply, hb, hc]
-    split_ifs <;> simp
-
 /-- **The coefficients of `Ψ_d`**: the coefficient of `Ψ_d(b)` at `∏ x_i ^ (t i)` is the value at
 `b` of the convolution product `(ζ ∘ π_(t 0)) * ⋯ * (ζ ∘ π_(t (d-1)))`, where `π_a` is the
 projection to degree `a`. -/
@@ -244,22 +219,6 @@ theorem compositionFunctional_apply_eq_zero {m n : ℕ} (hmn : m ≠ n) (α : Co
 
 include h₀
 
-/-- On a connected graded bialgebra, a character restricted to degree `0` is the counit. -/
-private theorem toConv_comp_proj_zero :
-    toConv (ζ.toLinearMap ∘ₗ GradedAlgebra.proj 𝒜 0) = 1 := by
-  ext b
-  rw [LinearMap.convOne_apply, Algebra.algebraMap_self_apply, ofConv_toConv, LinearMap.comp_apply]
-  induction b using DirectSum.Decomposition.inductionOn 𝒜 with
-  | zero => simp
-  | @homogeneous n b =>
-    rcases eq_or_ne n 0 with rfl | hn
-    · obtain ⟨r, rfl⟩ := h₀ b
-      rw [GradedAlgebra.proj_of_mem_same (SetLike.coe_mem _), SetLike.GradeZero.coe_algebraMap]
-      simp
-    · rw [GradedAlgebra.proj_of_mem_ne b.property hn, map_zero,
-        counit_eq_zero_of_mem_of_ne_zero hΔ hn b.property]
-  | add b c hb hc => rw [map_add, map_add, map_add, hb, hc]
-
 /-- **The coefficients of `Ψ_d` are the values of the functionals `ζ_α`.** If the comultiplication
 of `B` preserves degree and every element of degree `0` is a scalar, the coefficient of `Ψ_d(b)` at
 an exponent vector `t` is `ζ_α(b)`, for `α` the composition formed by the nonzero exponents of `t`
@@ -271,7 +230,7 @@ theorem coeff_toQuasisymmetricPolynomial_eq_compositionFunctional {d n : ℕ} (b
   classical
   let F (i : Fin d) : WithConv (B →ₗ[R] R) := toConv (ζ.toLinearMap ∘ₗ GradedAlgebra.proj 𝒜 (t i))
   have hF (i : Fin d) (hi : F i ≠ 1) : t i ≠ 0 := fun h => hi <| by
-    simp only [F, h, toConv_comp_proj_zero ζ hΔ h₀]
+    simp only [F, h, ζ.toConv_comp_proj_zero hΔ h₀]
   -- The letters of `t` in increasing order are those of `Fin d` with a nonzero exponent.
   have hsort : t.support.sort (· ≤ ·) = (List.finRange d).filter (t · ≠ 0) := by
     rw [← (List.toFinset_sort (· ≤ ·) ((List.nodup_finRange d).filter _)).mpr
@@ -341,16 +300,6 @@ theorem aeval_snoc_zero_toQuasisymmetricPolynomial (d : ℕ) (b : B) :
     simp [ζ.toQuasisymmetricPolynomial_of_mem hΔ h₀ _ b.property]
   | add b c hb hc => rw [map_add, map_add, map_add, hb, hc]
 
-/-- On a connected graded bialgebra, the twist of a character by `0` is the identity of the
-convolution product. -/
-private theorem toConv_twistByDegree_zero {A : Type*} [CommSemiring A] [Algebra R A] :
-    toConv (((Algebra.ofId R A).comp ζ).twistByDegree 𝒜 0) = 1 := by
-  ext b
-  have h := congrArg (fun f => f b) (ζ.toConv_comp_proj_zero hΔ h₀)
-  simp only [LinearMap.comp_apply, GradedAlgebra.proj_apply, AlgHom.toLinearMap_apply,
-    LinearMap.convOne_apply, Algebra.algebraMap_self_apply] at h
-  simp [h, Algebra.ofId_apply]
-
 /-- **`Ψ` recovers the character**: substituting `1` for the first variable and `0` for the others
 in `Ψ_(d+1)(b)` gives `ζ(b)`, if the comultiplication of `B` preserves degree and every element of
 degree `0` is a scalar. -/
@@ -358,7 +307,7 @@ theorem aeval_single_toQuasisymmetricPolynomial (d : ℕ) (b : B) :
     aeval (Pi.single 0 1 : Fin (d + 1) → R) (ζ.toQuasisymmetricPolynomial 𝒜 (d + 1) b) = ζ b := by
   have h := ζ.toConv_aeval_comp_toQuasisymmetricPolynomial 𝒜 (Pi.single 0 1 : Fin (d + 1) → R)
   simp only [List.ofFn_succ, Pi.single_eq_same, Pi.single_eq_of_ne (Fin.succ_ne_zero _),
-    twistByDegree_one, toConv_twistByDegree_zero ζ hΔ h₀, List.ofFn_const, List.prod_cons,
+    twistByDegree_one, toConv_twistByDegree_zero _ hΔ h₀, List.ofFn_const, List.prod_cons,
     List.prod_replicate, one_pow, mul_one] at h
   rw [Algebra.ofId_self, AlgHom.id_comp] at h
   exact DFunLike.congr_fun (toConv_injective h) b

@@ -5,7 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.MvPolynomial.Basic
 public import Mathlib.RingTheory.GradedAlgebra.Basic
+import TauCeti.RingTheory.GradedAlgebra.Basic
 import TauCeti.RingTheory.GradedAlgebra.Polynomial
 
 /-!
@@ -19,7 +21,8 @@ algebra. For `a : A`, the **twist of `φ` by `a`** (`AlgHom.twistByDegree`) mult
 
 Since degrees add under multiplication, this is again an algebra map. At `a = 1` it is `φ`, at
 `a = 0` it is `φ` on the component of degree `0`, and it is natural in the target. For the universal
-choice, `a` the variable of a polynomial ring, it records all the values `φ(bₙ)` separately.
+choice, `a` a variable of a polynomial ring, it records all the values `φ(bₙ)` separately, as the
+coefficients at the powers of that variable (`AlgHom.coeff_twistByDegree_X`).
 
 Where `TauCeti.GradedAlgebra.rescale` rescales the graded algebra itself by scalars of `R`, the
 twist takes place in the target, so that `a` may be any element of `A`.
@@ -81,5 +84,33 @@ theorem comp_twistByDegree (f : A →ₐ[R] A') :
   | homogeneous b =>
     simp [φ.twistByDegree_of_mem a b.property, (f.comp φ).twistByDegree_of_mem (f a) b.property]
   | add b c hb hc => rw [map_add, map_add, hb, hc]
+
+/-- **The coefficients of the twist by a variable**: over the polynomial ring `A[x_i : i ∈ σ]`, the
+twist of `φ` by the variable `x_i` sends `b` to `∑ₙ φ(bₙ) x_iⁿ`, so that its coefficient at an
+exponent vector `t` is `φ(bₙ)` if `t` is the exponent vector of `x_iⁿ`, and `0` if `t` involves
+another variable. -/
+theorem coeff_twistByDegree_X {σ : Type*} [DecidableEq σ] (i : σ) (t : σ →₀ ℕ) (b : B) :
+    (((IsScalarTower.toAlgHom R A (MvPolynomial σ A)).comp φ).twistByDegree 𝒜
+        (MvPolynomial.X i) b).coeff t =
+      if t = Finsupp.single i (t i) then φ (GradedAlgebra.proj 𝒜 (t i) b) else 0 := by
+  induction b using Decomposition.inductionOn 𝒜 with
+  | zero => simp
+  | @homogeneous n b =>
+    have hb : ((IsScalarTower.toAlgHom R A (MvPolynomial σ A)).comp φ).twistByDegree 𝒜
+        (MvPolynomial.X i) b = MvPolynomial.monomial (Finsupp.single i n) (φ b) := by
+      refine (twistByDegree_of_mem _ (MvPolynomial.X i) b.property).trans ?_
+      simp [MvPolynomial.algebraMap_eq, MvPolynomial.C_mul_X_pow_eq_monomial]
+    rw [hb, MvPolynomial.coeff_monomial]
+    by_cases ht : t = Finsupp.single i (t i)
+    · by_cases hn : t i = n
+      · rw [hn] at ht ⊢
+        rw [TauCeti.GradedAlgebra.proj_of_mem_same b.property]
+        simp [← ht]
+      · rw [TauCeti.GradedAlgebra.proj_of_mem_ne b.property (Ne.symm hn), map_zero, ite_self,
+          ite_eq_right fun h => hn (by rw [← h, Finsupp.single_eq_same])]
+    · rw [ite_eq_right ht, ite_eq_right fun h => ht (by rw [← h, Finsupp.single_eq_same])]
+  | add b c hb hc =>
+    simp only [map_add, AddMonoidAlgebra.coeff_add, Finsupp.add_apply, hb, hc]
+    split_ifs <;> simp
 
 end AlgHom
