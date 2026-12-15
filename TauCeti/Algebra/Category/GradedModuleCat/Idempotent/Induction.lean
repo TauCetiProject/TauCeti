@@ -9,7 +9,7 @@ public import TauCeti.Algebra.Category.GradedModuleCat.Idempotent.Corner
 public import TauCeti.Algebra.Category.GradedModuleCat.RestrictScalars
 public import TauCeti.Algebra.Module.GradedModule.ChangeScalars
 public import TauCeti.LinearAlgebra.TensorProduct.Balanced.Grading.Basic
-public import TauCeti.RingTheory.Morita.Corner.Induction
+public import TauCeti.RingTheory.Morita.Corner.Induction.Decomposition
 import TauCeti.Algebra.DirectSum.Internal
 
 /-!
@@ -30,6 +30,12 @@ graded Frobenius reciprocity for non-unital homomorphisms `A → B` sending `1` 
 concatenation maps of quiver Hecke algebras and of their cyclotomic quotients. Forgetting the
 gradings gives ungraded induction `IsIdempotentElem.Induction.functor`.
 
+Right multiplication by a homogeneous intertwiner `z` of degree `d`, `be ⊗ n ↦ bez ⊗ n`, raises
+degrees by `d`. Consequently a matrix-unit splitting `Be ⊗_A N ≃ (Bf ⊗_A N)^ι`
+(`IsIdempotentElem.Induction.piEquiv`) by homogeneous matrix units detects degrees
+componentwise, up to the degrees of the matrix units. This makes such splittings, for instance
+the divided-power splittings of quiver Hecke algebras, graded direct-sum decompositions.
+
 No flatness, finiteness or field hypothesis is used.
 
 ## Main definitions
@@ -47,6 +53,10 @@ No flatness, finiteness or field hypothesis is used.
 * `IsIdempotentElem.tmul_mem_gradedInductionObj_piece`: `be ⊗ n` has degree `|b| + |n|`.
 * `IsIdempotentElem.gradedInductionObj_isHomogeneous_of_tmul`: a linear map out of the induced
   module is homogeneous once it is so on the tensors of homogeneous elements.
+* `IsIdempotentElem.mapCorner_mem_gradedInductionObj_piece`: right multiplication by a
+  homogeneous intertwiner of degree `d` raises degrees by `d`.
+* `IsIdempotentElem.mem_gradedInductionObj_piece_iff_forall_piEquiv_mem`: a homogeneous
+  matrix-unit splitting of the induced module detects degrees componentwise.
 
 ## References
 
@@ -422,5 +432,59 @@ theorem gradedInductionAdjunction_homEquiv_symm_apply_tmul
   exact adjunctionHomEquivInvFun_apply_tmul he he₀ φ hφ g b n
 
 end Adjunction
+
+/-! ### Homogeneous intertwiners and decompositions -/
+
+section Decomposition
+
+attribute [local instance] Induction.baseModule Induction.baseModule_isScalarTower
+
+variable {f : B} (hf : IsIdempotentElem f) (hf₀ : f ∈ ℬ 0) (ψ : A →ₐ[k] hf.Corner)
+  (hψ : ∀ ⦃i : ℤ⦄ ⦃a : A⦄, a ∈ 𝒜 i → ψ a ∈ hf.grading ℬ i) (N : GradedModuleCat.{v} 𝒜)
+
+/-- Right multiplication `be ⊗ n ↦ bez ⊗ n` by an intertwiner `z` of degree `d` raises degrees of
+graded induced modules by `d`. -/
+theorem mapCorner_mem_gradedInductionObj_piece {z : B} {d : ℤ} (hzd : z ∈ ℬ d)
+    (hz : ∀ a, (RingHomClass.toRingHom φ a).val * z = z * (RingHomClass.toRingHom ψ a).val)
+    {p : ℤ} {x : he.gradedInductionObj he₀ φ hφ N}
+    (hx : x ∈ (he.gradedInductionObj he₀ φ hφ N).grading.piece p) :
+    (Induction.mapCorner he (RingHomClass.toRingHom φ) hf (RingHomClass.toRingHom ψ) z hz x :
+        hf.gradedInductionObj hf₀ ψ hψ N) ∈
+      (hf.gradedInductionObj hf₀ ψ hψ N).grading.piece (p + d) := by
+  have h := he.gradedInductionObj_isHomogeneous_of_tmul he₀ φ hφ N
+    (hf.gradedInductionObj hf₀ ψ hψ N).grading.piece
+    (Induction.mapCorner he (RingHomClass.toRingHom φ) hf (RingHomClass.toRingHom ψ) z hz) d
+    fun {p q b n} hb hn ↦ by
+      rw [Induction.mapCorner_tmul, add_right_comm]
+      exact hf.tmul_mem_gradedInductionObj_piece hf₀ ψ hψ N (SetLike.mul_mem_graded hb hzd) hn
+  exact h.map_mem hx
+
+variable {ι : Type*} [Fintype ι] [DecidableEq ι] {g t : ι → B} {s : ι → ℤ}
+  (hg : ∀ a, g a ∈ ℬ (s a)) (ht : ∀ a, t a ∈ ℬ (-s a))
+  (htg : ∀ a b, t a * g b = if a = b then f else 0) (hgt : ∑ a, g a * t a = e)
+  (hcomm : ∀ a x, t a * (RingHomClass.toRingHom φ x).val = (RingHomClass.toRingHom ψ x).val * t a)
+
+include hg ht in
+/-- **Degrees in a graded induced module are detected by a homogeneous matrix-unit splitting.**
+Let `e = ∑ₐ gₐ tₐ` with `tₐ g_b = δ_(ab) f`, `gₐ` homogeneous of degree `sₐ` and `tₐ` of degree
+`-sₐ`, the `tₐ` intertwining the two maps into the corners. Then `x ∈ Be ⊗_A N` has degree `p`
+exactly when each component `x gₐ ∈ Bf ⊗_A N` of its splitting
+(`IsIdempotentElem.Induction.piEquiv`) has degree `p + sₐ`. -/
+theorem mem_gradedInductionObj_piece_iff_forall_piEquiv_mem {p : ℤ}
+    (x : he.gradedInductionObj he₀ φ hφ N) :
+    x ∈ (he.gradedInductionObj he₀ φ hφ N).grading.piece p ↔
+      ∀ a, (Induction.piEquiv (φ := RingHomClass.toRingHom φ) (ψ := RingHomClass.toRingHom ψ)
+        htg hgt hcomm x a : hf.gradedInductionObj hf₀ ψ hψ N) ∈
+          (hf.gradedInductionObj hf₀ ψ hψ N).grading.piece (p + s a) := by
+  refine ⟨fun hx a ↦ ?_, fun h ↦ ?_⟩
+  · rw [Induction.piEquiv_apply]
+    exact mapCorner_mem_gradedInductionObj_piece he he₀ φ hφ hf hf₀ ψ hψ N (hg a) _ hx
+  · rw [← (Induction.piEquiv (φ := RingHomClass.toRingHom φ) (ψ := RingHomClass.toRingHom ψ)
+      htg hgt hcomm).symm_apply_apply x, Induction.piEquiv_symm_apply]
+    refine sum_mem fun a _ ↦ ?_
+    simpa only [add_neg_cancel_right] using
+      mapCorner_mem_gradedInductionObj_piece hf hf₀ ψ hψ he he₀ φ hφ N (ht a) _ (h a)
+
+end Decomposition
 
 end IsIdempotentElem
