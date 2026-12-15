@@ -113,6 +113,12 @@ noncomputable def stabilizerClosedSubgroup :
     ClosedSubgroupScheme ((hopfSpec (CommRingCat.of R)).obj (op H)) :=
   ClosedSubgroupScheme.mk (stabilizerGrpHom H x)
 
+/-- The subobject underlying the closed stabilizer is represented by its inclusion. -/
+@[simp]
+theorem stabilizerClosedSubgroup_val :
+    (stabilizerClosedSubgroup H x).val = Subobject.mk (stabilizerGrpHom H x) :=
+  ClosedSubgroupScheme.coe_mk _
+
 /-- **The Hopf ideal of a stabilizer.** The Hopf ideal of `H` cutting out the scheme-theoretic
 stabilizer of `x`, given by the classification of closed subgroup schemes of `Spec H`. -/
 noncomputable def stabilizerHopfIdeal : HopfIdeal R H :=
@@ -136,7 +142,7 @@ theorem mem_quotientPointsSubgroup_stabilizerHopfIdeal_iff (A : CommAlgCat.{u} R
   have hmk : Subobject.mk (quotientSpecι H (stabilizerHopfIdeal H x)) =
       Subobject.mk (stabilizerGrpHom H x) := by
     rw [← quotientClosedSubgroup_coe, quotientClosedSubgroup_stabilizerHopfIdeal]
-    exact ClosedSubgroupScheme.coe_mk _
+    exact stabilizerClosedSubgroup_val H x
   let e := Subobject.isoOfMkEqMk _ _ hmk
   have he : e.hom ≫ stabilizerGrpHom H x = quotientSpecι H (stabilizerHopfIdeal H x) := by
     rw [Subobject.isoOfMkEqMk_hom, Subobject.ofMkLEMk_comp]

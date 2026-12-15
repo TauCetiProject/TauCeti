@@ -64,7 +64,7 @@ universe u
 variable {k : Type u} [Field k] [IsAlgClosed k] (H : _root_.CommHopfAlgCat.{u} k)
   [Algebra.FiniteType k H] {X : Over (Spec (CommRingCat.of k))}
   [ModObj ((Spec (CommRingCat.of H)).asOver (Spec (CommRingCat.of k))) X]
-  [LocallyOfFiniteType X.hom] [CompactSpace X.left] [IsReduced X.left]
+  [LocallyOfFiniteType X.hom] [IsReduced X.left]
   (x : 𝟙_ (Over (Spec (CommRingCat.of k))) ⟶ X)
   (htrans : ∀ y : 𝟙_ (Over (Spec (CommRingCat.of k))) ⟶ X,
     ∃ g : 𝟙_ (Over (Spec (CommRingCat.of k))) ⟶
@@ -85,6 +85,10 @@ theorem isLocallySurjective_pointsSheafFunctor_map_orbitMap :
   have : CompactSpace ((Spec (CommRingCat.of H)).asOver (Spec (CommRingCat.of k))).left :=
     inferInstanceAs (CompactSpace (Spec (CommRingCat.of H)))
   have := surjective_orbitMap_of_transitive _ x htrans
+  have : CompactSpace X.left :=
+    Function.Surjective.compactSpace
+      (orbitMap ((Spec (CommRingCat.of H)).asOver (Spec (CommRingCat.of k))) x).left.continuous
+      (orbitMap ((Spec (CommRingCat.of H)).asOver (Spec (CommRingCat.of k))) x).left.surjective
   have := flat_orbitMap_of_transitive _ x htrans
   have : IsLocallyNoetherian X.left := LocallyOfFiniteType.isLocallyNoetherian X.hom
   -- Over the noetherian scheme `X`, finite type gives finite presentation.
