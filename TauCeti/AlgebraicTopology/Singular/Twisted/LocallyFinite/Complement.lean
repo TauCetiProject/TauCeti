@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicTopology.Singular.Twisted.Excision
 public import TauCeti.AlgebraicTopology.Singular.Twisted.LocallyFinite.Tower
+public import TauCeti.AlgebraicTopology.Singular.Twisted.Triple.Excision
 public import TauCeti.Topology.Compactness.SigmaCompact
 
 /-!
@@ -54,8 +55,6 @@ giving `H₁^{BM}((0, 1)) ≃ H₁([0, 1], {0, 1})`, while the ordinary homology
   closed subset of a compact regular space with cofinal open neighbourhoods of vanishing relative
   homology, and its characterization
   `TauCeti.LocalCoefficientSystem.twistedHomologyTotalToOuter_borelMooreHomologyComplEquivOfNhds`.
-* `TopPair.twistedChainComplexTotalToOuter_comp_twistedChainComplexMap_excisionMap`: excision maps
-  commute with the quotients by nested subspaces.
 
 ## References
 
@@ -72,38 +71,6 @@ noncomputable section
 open CategoryTheory Limits Opposite Topology
 
 universe u v w
-
-namespace TopPair
-
-open TauCeti
-
-variable {R : Type u} [Ring R] {X : TopCat.{v}} (L : LocalCoefficientSystem.{u, v, max v w} R X)
-
-/-- **Excision commutes with relative quotients.** For a subset `U` of `X` and nested subsets
-`B' ⊆ B` of `X`, the excision maps `C(U, U ∩ B'; L) ⟶ C(X, B'; L)` and
-`C(U, U ∩ B; L) ⟶ C(X, B; L)` intertwine the quotients `C(U, U ∩ B'; L) ⟶ C(U, U ∩ B; L)` and
-`C(X, B'; L) ⟶ C(X, B; L)`. -/
-@[reassoc]
-theorem twistedChainComplexTotalToOuter_comp_twistedChainComplexMap_excisionMap (U : Set X)
-    {B B' : Set X} (h : B' ⊆ B) :
-    (TopTriple.ofSubset (X := TopCat.of U) (Set.preimage_mono (f := Subtype.val) h)
-        ).twistedChainComplexTotalToOuter
-        ((LocalCoefficientSystem.pullback (X := TopCat.of U)
-          ⟨Subtype.val, continuous_subtypeVal⟩).obj L) ≫
-      twistedChainComplexMap (excisionMap U B) L =
-    twistedChainComplexMap (excisionMap U B') L ≫
-      (TopTriple.ofSubset h).twistedChainComplexTotalToOuter L := by
-  refine twistedChainComplex_hom_ext _ _ ?_
-  -- Both sides are induced by the inclusion `U → X` on ambient chains. The pairs of the triples
-  -- agree with `TopPair.ofSubset` and `TopPair.interPair` only up to unfolding, so `rw` cannot
-  -- match them; the final `rfl` identifies the two excision maps' ambient inclusions.
-  erw [TopTriple.twistedChainComplexπ_comp_totalToOuter_assoc,
-    twistedChainComplexπ_comp_twistedChainComplexMap,
-    twistedChainComplexπ_comp_twistedChainComplexMap_assoc,
-    TopTriple.twistedChainComplexπ_comp_totalToOuter]
-  rfl
-
-end TopPair
 
 namespace TauCeti.LocalCoefficientSystem
 
@@ -295,7 +262,6 @@ private lemma twistedHomologyTotalToOuter_borelMooreHomologyComplEquiv_stage (j 
   -- at the outer pair of the triple; they agree up to unfolding, which `rw` does not see.
   erw [ModuleCat.hom_comp, LinearMap.comp_apply]
   exact congrArg (fun f ↦ ModuleCat.Hom.hom f _) (outerIso L hKA hzero n j).inv_hom_id
-
 
 /-- The isomorphism `H^{BM}_j(X \ A; L) ≃ H_j(X, A; L)` followed by the quotient to
 `H_j(X, X \ C; L)`, for any compact set `C` disjoint from `A`, sends a class to the relative class

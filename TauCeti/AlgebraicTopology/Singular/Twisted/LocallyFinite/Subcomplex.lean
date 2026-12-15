@@ -35,8 +35,9 @@ vertices, this gives `H₁^{BM}((0, 1)) ≃ H₁([0, 1], {0, 1})`, while the ord
 
 * `TauCeti.LocalCoefficientSystem.borelMooreHomologyComplSubcomplexEquiv`: the isomorphism
   `H^{BM}_j(|K| \ |P|; L) ≃ H_j(|K|, |P|; L)`.
-* `LocalCoefficientSystem.twistedHomologyTotalToOuter_borelMooreHomologyComplSubcomplexEquiv`: its
-  characterization through the relative classes of locally finite chains and excision.
+* `twistedHomologyTotalToOuter_borelMooreHomologyComplSubcomplexEquiv`, also in the namespace
+  `TauCeti.LocalCoefficientSystem`: its characterization through the relative classes of locally
+  finite chains and excision.
 
 ## References
 
@@ -59,17 +60,6 @@ namespace TauCeti.LocalCoefficientSystem
 variable {R : Type u} [Ring R] {ι : Type v} {K : AbstractSimplicialComplex ι}
   (P : PreAbstractSimplicialComplex ι)
   (L : LocalCoefficientSystem.{u, v, max v w} R (TopCat.of (Realization K)))
-
-/-- The polyhedron of any precomplex is closed in the realization of `K`: it is the polyhedron of
-the faces it shares with `K`. -/
-private lemma isClosed_polyhedron :
-    IsClosed {y : Realization K | y.val.support ∈ P} := by
-  have h : {y : Realization K | y.val.support ∈ P} =
-      {y : Realization K | y.val.support ∈ P ⊓ K.toPreAbstractSimplicialComplex} :=
-    Set.ext fun y ↦ (and_iff_left (AbstractSimplicialComplex.mem_toPreAbstractSimplicialComplex.2
-      (AbstractSimplicialComplex.support_mem K y))).symm
-  rw [h]
-  exact AbstractSimplicialComplex.isClosed_setOf_support_mem fun _ hσ ↦ hσ.2
 
 /-- The relative homology of an iterated open simplicial neighbourhood of the polyhedron of `P`
 modulo that polyhedron vanishes. -/
@@ -95,7 +85,7 @@ def borelMooreHomologyComplSubcomplexEquiv (j : ℕ) :
       (TopPair.ofSubset (X := TopCat.of (Realization K))
         {y : Realization K | y.val.support ∈ P}).twistedHomology L j :=
   haveI := K.compactSpace_realization_of_finite_faces hfin
-  borelMooreHomologyComplEquivOfNhds L (isClosed_polyhedron P)
+  borelMooreHomologyComplEquivOfNhds L (AbstractSimplicialComplex.isClosed_setOf_support_mem P)
     (K.isOpen_iteratedOpenSimplicialNeighborhood P)
     (K.setOf_support_mem_subset_iteratedOpenSimplicialNeighborhood P)
     (fun _ hW hPW ↦ K.exists_iteratedOpenSimplicialNeighborhood_subset P hfin hW hPW)
