@@ -169,7 +169,7 @@ multiplies the tolerance of a well-supported equilibrium by `c`. -/
     vecMul_smul_add_const (mem_simplex_iff.1 hx).2]
   simp only [Pi.add_apply, Pi.smul_apply, smul_eq_mul, mul_add_le_mul_add_add_mul_iff hc]
 
-/-! ### Two constructions for payoffs in `[0, 1]` -/
+/-! ### Constructing well-supported and approximate equilibria -/
 
 /-- Every pair of mixed strategies is well-supported if each player's payoff interval
 has width at most the tolerance. -/
