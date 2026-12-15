@@ -33,6 +33,7 @@ stabilizer `G_ψ` of a point `ψ` is the subgroup of `G` that acts on the fibre 
 * `AlgEquiv.smul_algHom_eq_self_iff`: an equivalence fixes an algebra map exactly when it fixes
   its values.
 * `AlgHom.mulActionMulOpposite`: the right action of `G` on `L →ₐ[K] M` by precomposition.
+* `AlgHom.op_smul_def`: the right action is precomposition, `op g • φ = φ.comp (g • ·)`.
 * `AlgHom.op_smul_apply`: it evaluates as `φ` after `g`.
 * `AlgHom.op_smul_eq_self_iff`: `g` fixes `φ` exactly when `φ (g • x) = φ x` for every `x`.
 -/
@@ -76,6 +77,11 @@ instance mulActionMulOpposite : MulAction Gᵐᵒᵖ (L →ₐ[K] M) where
   smul g φ := φ.comp (MulSemiringAction.toAlgHom K L g.unop)
   one_smul φ := AlgHom.ext fun x ↦ congrArg φ (one_smul G x)
   mul_smul g h φ := AlgHom.ext fun x ↦ congrArg φ (mul_smul h.unop g.unop x)
+
+/-- The right action is precomposition with the action of `g`. -/
+theorem op_smul_def (g : G) (φ : L →ₐ[K] M) :
+    MulOpposite.op g • φ = φ.comp (MulSemiringAction.toAlgHom K L g) :=
+  rfl
 
 /-- **The right action is evaluation of `φ` after `g`.** -/
 @[simp]
