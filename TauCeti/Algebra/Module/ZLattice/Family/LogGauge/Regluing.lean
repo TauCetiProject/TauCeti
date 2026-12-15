@@ -282,13 +282,7 @@ theorem isManifold_torusFamilyLogTransform [IsManifold (𝓘(ℂ).prod 𝓘(ℂ,
   let _ := periodAddAction (powPullbackPeriod m r P)
   let _ := logTranslationMulAction P l
   let _ := torusFamilyCyclicQuotientChartedSpace P hP hinj l hfree
-  have := isManifold_torusFamilyAffineQuotient (powPullbackPeriod m r P)
-    (fun z ↦ powPullbackPeriod_injective P z (hinj _))
-    (fun l ↦ contMDiff_powPullbackPeriod P (hP l)) (fun _ _ ↦ AddMonoidHom.id E)
-    (Representation.trivial ℤ (rootsOfUnity m ℂ) Λ) (powPullbackPeriod_smul_apply P)
-    (logTranslationSection P l) (torusFamilyProjection_logTranslationSection P l)
-    (fun _ _ ↦ rfl) (fun _ _ _ _ ↦ rfl) (logTranslationSection_mul P l)
-    (fun _ ↦ contMDiff_snd) (contMDiff_logTranslationSection P hP hinj l) hfree
+  have := isManifold_torusFamilyCyclicQuotient P hP hinj l hfree
   exact PartialDiffeomorph.isManifold_glueData _
 
 /-- **The logarithmic transform is Hausdorff.** If `M` is Hausdorff, so is the logarithmic

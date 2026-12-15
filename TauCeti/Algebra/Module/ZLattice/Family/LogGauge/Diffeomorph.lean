@@ -19,7 +19,7 @@ Let `P : D_t → (Λ →ₗ[ℤ] E)` be a `C^n` family of full lattices over the
 translation action `TauCeti.logTranslationMulAction` of the `m`-th roots of unity on `X` is free,
 so that the cyclic quotient `Q = X / C_m` carries its quotient atlas
 `TauCeti.torusFamilyCyclicQuotientChartedSpace` and is a `C^n` manifold
-(`TauCeti.isManifold_torusFamilyAffineQuotient`). When `0 < r`, freeness is a condition on the
+(`TauCeti.isManifold_torusFamilyCyclicQuotient`). When `0 < r`, freeness is a condition on the
 central torus only: it holds exactly when the class of `l` in `Λ ⧸ mΛ` has exact order `m`
 (`TauCeti.isCancelSMul_torusFamilyAffineMulAction_rootsOfUnityBall_iff_addOrderOf_mk_eq`).
 
@@ -104,13 +104,7 @@ private theorem contMDiffAt_of_eq_torusFamilyLogGaugeEquiv
     (fun z ↦ powPullbackPeriod_injective P z (hinj _))
   let _ := logTranslationMulAction P l
   let _ := torusFamilyCyclicQuotientChartedSpace P hP hinj l hfree
-  rw [← ((isLocalDiffeomorph_torusFamilyAffineQuotient_mk (powPullbackPeriod m r P)
-    (fun z ↦ powPullbackPeriod_injective P z (hinj _))
-    (fun l ↦ contMDiff_powPullbackPeriod P (hP l)) (fun _ _ ↦ AddMonoidHom.id E)
-    (Representation.trivial ℤ (rootsOfUnity m ℂ) Λ) (powPullbackPeriod_smul_apply P)
-    (logTranslationSection P l) (torusFamilyProjection_logTranslationSection P l)
-    (fun _ _ ↦ rfl) (fun _ _ _ _ ↦ rfl) (logTranslationSection_mul P l)
-    (fun _ ↦ contMDiff_snd) (contMDiff_logTranslationSection P hP hinj l) hfree) x₀
+  rw [← (isLocalDiffeomorph_torusFamilyCyclicQuotient_mk P hP hinj l hfree x₀
     ).contMDiffAt_comp_iff le_rfl]
   have hopen : IsOpen {x : AddAction.orbitRel.Quotient Λ (rootsOfUnityBall m r × E) |
       ((torusFamilyProjection (powPullbackPeriod m r P) x : rootsOfUnityBall m r) : ℂ) ≠ 0} :=
@@ -159,13 +153,7 @@ private theorem contMDiffAt_of_eq_torusFamilyLogGaugeEquiv_symm
   -- Near `t₀`, use a `C^n` local `m`-th root `w t` of `t` and a `C^n` logarithm `L t`.
   obtain ⟨w, L, hw, hL, hLw⟩ :=
     rootsOfUnityBall.exists_contMDiffAt_powMap_eq_and_exp_eq (n := n) hr ht₀
-  have hπ := ((isLocalDiffeomorph_torusFamilyAffineQuotient_mk (powPullbackPeriod m r P)
-    (fun z ↦ powPullbackPeriod_injective P z (hinj _))
-    (fun l ↦ contMDiff_powPullbackPeriod P (hP l)) (fun _ _ ↦ AddMonoidHom.id E)
-    (Representation.trivial ℤ (rootsOfUnity m ℂ) Λ) (powPullbackPeriod_smul_apply P)
-    (logTranslationSection P l) (torusFamilyProjection_logTranslationSection P l)
-    (fun _ _ ↦ rfl) (fun _ _ _ _ ↦ rfl) (logTranslationSection_mul P l)
-    (fun _ ↦ contMDiff_snd) (contMDiff_logTranslationSection P hP hinj l) hfree).contMDiff.comp
+  have hπ := ((isLocalDiffeomorph_torusFamilyCyclicQuotient_mk P hP hinj l hfree).contMDiff.comp
     (isLocalDiffeomorph_torusFamily_mk (powPullbackPeriod m r P)
       (fun z ↦ powPullbackPeriod_injective P z (hinj _))
       (fun l ↦ contMDiff_powPullbackPeriod P (hP l))).contMDiff)
