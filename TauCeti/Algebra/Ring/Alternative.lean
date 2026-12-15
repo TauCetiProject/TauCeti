@@ -39,13 +39,13 @@ nucleus of a magma or non-associative ring.
   `TauCeti.AlternativeLaws.associator_rev`, `TauCeti.AlternativeLaws.associator_cyclic`:
   alternating properties of the associator and the flexible law in an alternative ring.
 * `TauCeti.AlternativeLaws.associator_self_mul_middle`,
-  `TauCeti.AlternativeLaws.associator_mul_self_middle_of_eq_zero`,
+  `TauCeti.AlternativeLaws.associator_mul_middle_of_associator_eq_zero`,
   `TauCeti.AlternativeLaws.mul_associator_add_associator_mul_middle_eq_zero`,
   `TauCeti.AlternativeLaws.mul_associator_add_mul_associator_add_associator_mul_middle_eq_zero`:
   linearization identities in an alternative ring.
 * `TauCeti.AlternativeLaws.associator_mul_left_outer_of_mem_associativeNucleus`,
   `TauCeti.AlternativeLaws.associator_mul_right_outer_of_mem_associativeNucleus`,
-  `TauCeti.AlternativeLaws.associator_mul_middle_self_of_mem_associativeNucleus`:
+  `TauCeti.AlternativeLaws.associator_self_mul_middle_of_mem_associativeNucleus`:
   vanishing of associators pairing repeated elements with a product by the associative nucleus.
 * `TauCeti.AlternativeLaws.moufang_left`, `TauCeti.AlternativeLaws.moufang_right`,
   `TauCeti.AlternativeLaws.moufang_middle`:
@@ -269,7 +269,7 @@ theorem mul_associator_add_associator_mul_middle_eq_zero (hR : AlternativeLaws R
 
 /-- From `mul_associator_add_associator_mul_middle_eq_zero`, if `associator s m d = 0` then
 `associator m (s * m) d = 0`. -/
-theorem associator_mul_self_middle_of_eq_zero (hR : AlternativeLaws R) {s m d : R}
+theorem associator_mul_middle_of_associator_eq_zero (hR : AlternativeLaws R) {s m d : R}
     (h : associator s m d = 0) : associator m (s * m) d = 0 := by
   have hlin := hR.mul_associator_add_associator_mul_middle_eq_zero m s d
   rwa [h, mul_zero, zero_add] at hlin
@@ -341,7 +341,7 @@ theorem associator_mul_right_outer_of_mem_associativeNucleus (hR : AlternativeLa
 
 /-- An element of the form `x * n` (`n` in the associative nucleus) in an alternative ring
 satisfies `associator x (x * n) y = 0`. -/
-theorem associator_mul_middle_self_of_mem_associativeNucleus (hR : AlternativeLaws R) {n : R}
+theorem associator_self_mul_middle_of_mem_associativeNucleus (hR : AlternativeLaws R) {n : R}
     (hn : n ∈ associativeNucleus R) (x y : R) : associator x (x * n) y = 0 :=
   (associator_mul_middle_of_mem_associativeNucleus hn x x y).trans
     (hR.associator_self_left x (n * y))
