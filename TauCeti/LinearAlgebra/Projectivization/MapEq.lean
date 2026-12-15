@@ -11,14 +11,18 @@ public import Mathlib.LinearAlgebra.Dimension.DivisionRing
 /-!
 # Semilinear maps inducing the same projective map
 
-A semilinear map is determined by the map it induces on projective spaces up to a nonzero scalar,
-as soon as the source has rank at least two. This is the uniqueness half of the fundamental
-theorem of projective geometry: a collineation determines its inducing semilinear map up to a
-scalar and its field automorphism exactly (Artin, *Geometric Algebra*, Chapter II, Theorem 2.26).
+An injective semilinear map over a surjective ring homomorphism, on a source of rank at least two,
+is determined up to a nonzero scalar by the map it induces on projective spaces; its ring
+homomorphism is determined up to conjugation by that scalar, and exactly over a field. This is the
+uniqueness half of the fundamental theorem of projective geometry (Artin, *Geometric Algebra*,
+Chapter II, Theorem 2.26).
 
 Let `f : V →ₛₗ[σ] W` and `g : V →ₛₗ[σ'] W` be injective, with `σ` surjective and
 `1 < Module.rank K V`, and suppose `Projectivization.map f = Projectivization.map g`.
 
+* The underlying linear-algebra fact, with no projectivization: if `g` sends every vector to a
+  scalar multiple of its image under `f`, then one scalar works for every vector
+  (`LinearMap.exists_smul_eq_of_forall_exists_smul`).
 * Over division rings there is a nonzero `c` with `g v = c • f v` for every `v`, and `σ'` is `σ`
   conjugated by `c`, that is `σ' a * c = c * σ a`
   (`Projectivization.exists_smul_eq_of_map_eq_map`).
@@ -35,9 +39,7 @@ and neither is a scalar multiple of the other.
 
 public section
 
-namespace Projectivization
-
-section DivisionRing
+namespace LinearMap
 
 variable {K L V W : Type*} [DivisionRing K] [DivisionRing L]
   [AddCommGroup V] [Module K V] [AddCommGroup W] [Module L W] {σ σ' : K →+* L}
@@ -83,12 +85,29 @@ private theorem forall_apply_eq_smul [RingHomSurjective σ] (hV : 1 < Module.ran
     rintro rfl
     exact hv (zero_smul K v₀)
   have huv : LinearIndependent K ![u, a • v₀] := by
-    rw [LinearIndependent.pair_symm_iff, LinearIndependent.pair_iff] at hu
-    rw [LinearIndependent.pair_iff]
-    intro s t hst
-    obtain ⟨hs, ht⟩ := hu s (t * a) (by rwa [mul_smul])
-    exact ⟨hs, (mul_eq_zero.1 ht).resolve_right ha⟩
+    simpa using (LinearIndependent.pair_smul_smul_iff isUnit_one ha.isUnit).2
+      (LinearIndependent.pair_symm_iff.1 hu)
   exact apply_eq_smul_of_linearIndependent hfg (hfind huv) hgu
+
+/-- Let `f` be injective over a surjective `σ`, on a space of rank at least two, and let `g` send
+every vector to a scalar multiple of its image under `f`. Then a single scalar `c` satisfies
+`g v = c • f v` for every `v`. -/
+theorem exists_smul_eq_of_forall_exists_smul [RingHomSurjective σ] (hV : 1 < Module.rank K V)
+    {f : V →ₛₗ[σ] W} {g : V →ₛₗ[σ'] W} (hf : Function.Injective f)
+    (hfg : ∀ x, ∃ d : L, g x = d • f x) : ∃ c : L, ∀ v, g v = c • f v := by
+  have : Nontrivial V := rank_pos_iff_nontrivial.1 (zero_lt_one.trans hV)
+  obtain ⟨v₀, hv₀⟩ := exists_ne (0 : V)
+  obtain ⟨c, hc⟩ := hfg v₀
+  exact ⟨c, forall_apply_eq_smul hV hf hfg hv₀ hc⟩
+
+end LinearMap
+
+namespace Projectivization
+
+section DivisionRing
+
+variable {K L V W : Type*} [DivisionRing K] [DivisionRing L]
+  [AddCommGroup V] [Module K V] [AddCommGroup W] [Module L W] {σ σ' : K →+* L}
 
 /-- Two injective semilinear maps `f` and `g` inducing the same map of projective spaces differ by
 a nonzero scalar `c`, provided the source has rank at least two and the ring homomorphism `σ` of
@@ -103,10 +122,10 @@ theorem exists_smul_eq_of_map_eq_map [RingHomSurjective σ] (hV : 1 < Module.ran
     · exact ⟨0, by simp⟩
     obtain ⟨d, hd⟩ := (mk_eq_mk_iff' L _ _ _ _).1 (congrFun h (mk K x hx)).symm
     exact ⟨d, hd.symm⟩
+  obtain ⟨c, hc'⟩ := LinearMap.exists_smul_eq_of_forall_exists_smul hV hf hfg
   have : Nontrivial V := rank_pos_iff_nontrivial.1 (zero_lt_one.trans hV)
   obtain ⟨v₀, hv₀⟩ := exists_ne (0 : V)
-  obtain ⟨c, hc⟩ := hfg v₀
-  have hc' := forall_apply_eq_smul hV hf hfg hv₀ hc
+  have hc := hc' v₀
   have hfv₀ : f v₀ ≠ 0 := by
     rw [← map_zero f]
     exact hf.ne hv₀
