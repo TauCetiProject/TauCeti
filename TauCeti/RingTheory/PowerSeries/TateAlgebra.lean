@@ -267,10 +267,8 @@ variable {c} in
 /-- Taking constant series preserves the norm. -/
 @[simp]
 theorem norm_algebraMap (a : R) :
-    ‖algebraMap R (PowerSeries.IsRestricted.subring (R := R) c) a‖ = ‖a‖ := by
-  rw [show algebraMap R (PowerSeries.IsRestricted.subring (R := R) c) a =
-      ⟨PowerSeries.C a, PowerSeries.isRestricted_C c a⟩ from
-    Subtype.ext (MvPowerSeries.coe_algebraMap_isRestrictedSubring a), norm_C]
+    ‖algebraMap R (PowerSeries.IsRestricted.subring (R := R) c) a‖ = ‖a‖ :=
+  MvPowerSeries.norm_algebraMap_isRestrictedSubring (c := fun _ : Unit ↦ c) a
 
 /-- Coefficients act boundedly on the restricted algebra with its Gauss norm. -/
 instance : IsBoundedSMul R (PowerSeries.IsRestricted.subring (R := R) c) :=
