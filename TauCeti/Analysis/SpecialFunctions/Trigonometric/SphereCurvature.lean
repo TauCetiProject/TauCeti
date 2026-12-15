@@ -13,11 +13,13 @@ public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
 # Large-diameter chord limit
 
 Proves that the chord step `n * sin (a / n)` converges to `a` as `n → ∞`, using `Real.mul_sinc`
-and `Real.continuous_sinc`.
+and `Real.continuous_sinc`. Implements `TauCetiRoadmap#4632` (`TightBindingAlphaModel`), §2.1
+(sphere-diameter curvature limits), which names `sphereChordStep` and
+`tendsto_sphereChordStep` as its targets.
 
 ## Main results
 
-* `TightBinding.sphereChordStep`: `n * sin (a / n)`.
+* `TightBinding.sphereChordStep`: `n * sin (a / n)` (roadmap `TightBindingAlphaModel` §2.1).
 * `TightBinding.tendsto_sphereChordStep`: `Tendsto (fun n : ℕ => sphereChordStep n a) atTop (𝓝 a)`.
 -/
 
