@@ -10,6 +10,7 @@ public import TauCeti.RingTheory.Polynomial.ThreeTermRecurrence
 import TauCeti.Analysis.Matrix.Eigenvalues.Basic
 import TauCeti.Analysis.Matrix.Eigenvalues.Multiplicity
 import TauCeti.LinearAlgebra.Eigenspace.Matrix
+import TauCeti.RingTheory.Polynomial.DegreeLT
 
 /-!
 # Simple eigenvalues of Jacobi matrices
@@ -104,14 +105,13 @@ theorem eval_charpoly_jacobiMatrix_eq_zero_iff_exists_polynomial {R : Type*} [Co
       ring
   rw [← IsRoot.def, Matrix.isRoot_charpoly_iff_exists_mulVec_eq_smul]
   -- The polynomials of degree at most `m` are their coefficient vectors, by `degreeLTEquiv`.
-  have hmem {p : R[X]} (hp : p.natDegree ≤ m) : p ∈ degreeLT R (m + 1) := by
-    rw [degreeLT_succ_eq_degreeLE, mem_degreeLE]
-    exact degree_le_of_natDegree_le hp
+  have hmem {p : R[X]} (hp : p.natDegree ≤ m) : p ∈ degreeLT R (m + 1) :=
+    mem_degreeLT_succ_iff_natDegree_le.2 hp
   constructor
   · rintro ⟨v, hv, hJv⟩
     set p : R[X] := ↑((degreeLTEquiv R (m + 1)).symm v)
-    have hdeg : p.natDegree ≤ m := natDegree_le_of_degree_le <| mem_degreeLE.1 <|
-      degreeLT_succ_eq_degreeLE (R := R) ▸ ((degreeLTEquiv R (m + 1)).symm v).property
+    have hdeg : p.natDegree ≤ m :=
+      mem_degreeLT_succ_iff_natDegree_le.1 ((degreeLTEquiv R (m + 1)).symm v).property
     have hcoeff : (fun j : Fin (m + 1) ↦ p.coeff j) = v :=
       (degreeLTEquiv R (m + 1)).apply_symm_apply v
     refine ⟨p, fun h0 ↦ hv (by rw [← hcoeff, h0]; exact funext fun _ ↦ coeff_zero _), hdeg, ?_⟩
