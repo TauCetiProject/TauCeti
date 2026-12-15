@@ -111,12 +111,13 @@ theorem tensorMap_dualSquareMap_mixed (z : Ud) (q : k) (x : M) :
 
 variable (R : Relations k A V) (P : Relations k B W) (q : k)
 
+local notation "e" => generatorDualMap k A B V W
 local notation "ld" => leftGenerator k A B Vd Wd
 local notation "rd" => rightGenerator k A B Vd Wd
 
 /-- The dual left-then-right word evaluates the reverse mixed coordinate. -/
 theorem tensorMap_left_right_dual (f : Vd) (g : Wd) (z : BalancedTensorProduct k C G G) :
-    pair (ds (tm (ld f) (rd g))) z = values (f ⊗ₜ[k] g) (F z).2.1 := by
+    pair (tm (e (ld f)) (e (rd g))) z = values (f ⊗ₜ[k] g) (F z).2.1 := by
   induction z using GeneratorModule.square_induction_on with
   | ha x y hx hy => simp only [map_add, Prod.snd_add, Prod.fst_add, hx, hy]
   | ht v d c w v' d' c' w' =>
@@ -124,7 +125,7 @@ theorem tensorMap_left_right_dual (f : Vd) (g : Wd) (z : BalancedTensorProduct k
 
 /-- The dual right-then-left word evaluates the forward mixed coordinate. -/
 theorem tensorMap_right_left_dual (f : Vd) (g : Wd) (z : BalancedTensorProduct k C G G) :
-    pair (ds (tm (rd g) (ld f))) z = values (f ⊗ₜ[k] g) (F z).1.2 := by
+    pair (tm (e (rd g)) (e (ld f))) z = values (f ⊗ₜ[k] g) (F z).1.2 := by
   induction z using GeneratorModule.square_induction_on with
   | ha x y hx hy => simp only [map_add, Prod.fst_add, Prod.snd_add, hx, hy]
   | ht v d c w v' d' c' w' =>
@@ -136,8 +137,8 @@ theorem mixed_mem_orthogonal_productRelations (f : Vd) (g : Wd) :
     ds (tm (rd g) (ld f) + q • tm (ld f) (rd g)) ∈ orthogonal (productRelations R P q) := by
   rw [mem_orthogonal_iff]
   intro z hz
-  simp [-dualSquareMap_tmul, tensorBimoduleMap_apply, tensorMap_right_left_dual,
-    tensorMap_left_right_dual, mixed_components_of_mem R P q hz]
+  simp [tensorBimoduleMap_apply, tensorMap_right_left_dual, tensorMap_left_right_dual,
+    mixed_components_of_mem R P q hz]
 
 /-- A dual tensor maps into the right orthogonal exactly when the two pure restrictions
 and the external functional of the mixed difference all vanish. -/
