@@ -29,6 +29,8 @@ generate.
 
 ## Main results
 
+* `TauCeti.Quiver.TwoLoop.x_ne_y`, `TauCeti.Quiver.TwoLoop.eq_x_or_eq_y`: the two loops are
+  distinct, and every arrow is one of them.
 * `TauCeti.Quiver.TwoLoop.xyPow_comp_eq_xyPow_comp_iff`: two paths beginning with `xyPow m` and
   `xyPow n` agree only if `m = n` and the remainders agree.
 -/
@@ -67,6 +69,16 @@ def x : (vertex : TwoLoop) ⟶ vertex := Arrow.x
 /-- The loop `y`. -/
 def y : (vertex : TwoLoop) ⟶ vertex := Arrow.y
 
+/-- The two loops are distinct. -/
+theorem x_ne_y : x ≠ y := by
+  simp [x, y]
+
+/-- Every arrow of the two-loop quiver is one of the two loops `x` and `y`. -/
+theorem eq_x_or_eq_y (a : (vertex : TwoLoop) ⟶ vertex) : a = x ∨ a = y := by
+  cases a
+  · exact Or.inl rfl
+  · exact Or.inr rfl
+
 /-- The path `yⁿ x`: `n` copies of the loop `y` followed by the loop `x`. In the path algebra,
 where the later factor of a product is written first, it is the word `x yⁿ`. -/
 def xyPow : ℕ → Path (vertex : TwoLoop) vertex
@@ -87,7 +99,7 @@ theorem length_xyPow (n : ℕ) : (xyPow n).length = n + 1 := by
 private theorem x_toPath_comp_ne_y_toPath_comp {p q : Path (vertex : TwoLoop) vertex} :
     x.toPath.comp p ≠ y.toPath.comp q := fun h => by
   have := ((Path.comp_inj' (p₁ := x.toPath) (p₂ := y.toPath) rfl).1 h).1
-  simp [Hom.toPath, x, y] at this
+  exact x_ne_y (Path.cons.inj this).2.2.eq
 
 /-- **No path `yⁿ x` is a proper initial segment of another.** Two paths beginning with
 `xyPow m` and `xyPow n` agree exactly when `m = n` and the remaining paths agree. -/
