@@ -115,6 +115,8 @@ the integral sign.
   integrability on, a vertical line from pointwise continuity and an integrable majorant.
 * `TauCeti.continuousOn_mellinInv`: the Mellin inverse on an integrable line is continuous on
   `(0, ∞)`.
+* `ContinuousLinearMap.map_mellinInv`: a continuous linear map commutes with the Mellin inverse
+  on an integrable line.
 * `TauCeti.mellin_mellinInv_eq`: Mellin inversion in the order opposite to Mathlib's
   `mellinInv_mellin_eq`, recovering `G` on the line `Re s = σ` from its Mellin inverse.
 * `TauCeti.integral_cpow_add_mul_eq_mellinInv`,
@@ -185,6 +187,16 @@ theorem mellinInv_zero {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
     have hne : -(σ + y * I) ≠ 0 := fun h ↦ hy (by simpa using congrArg im h)
     rw [ofReal_zero, zero_cpow hne, zero_smul]
   rw [mellinInv, integral_congr_ae hae, integral_zero, smul_zero]
+
+/-- A continuous linear map commutes with the inverse Mellin transform along a line on which the
+function is integrable. -/
+theorem _root_.ContinuousLinearMap.map_mellinInv {E F : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℂ E] [CompleteSpace E] [NormedAddCommGroup F] [NormedSpace ℂ F] [CompleteSpace F]
+    (L : E →L[ℂ] F) {f : ℂ → E} {σ x : ℝ} (hf : VerticalIntegrable f σ) (hx : 0 < x) :
+    L (mellinInv σ f x) = mellinInv σ (fun z ↦ L (f z)) x := by
+  simp only [mellinInv]
+  rw [L.map_smul_of_tower, ← L.integral_comp_comm (hf.integrable_cpow_smul hx)]
+  simp_rw [L.map_smul]
 
 /-- For `x ≥ 0`, the Mellin inverse on `Re s = σ` satisfies
 `‖mellinInv σ f x‖ ≤ (x^{-σ} / 2π) ∫ ‖f(σ + i t)‖ dt`. No integrability assumption on `f` is needed,
