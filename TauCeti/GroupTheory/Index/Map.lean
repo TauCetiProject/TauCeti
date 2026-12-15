@@ -46,6 +46,8 @@ for instance the local factor `[E₂(K) : φ E₁(K)] / #E₁(K)[φ]` of an isog
 * `MonoidHom.index_range_eq_and_natCard_ker_eq_of_comp_mulEquiv` and its additive form
   `AddMonoidHom.index_range_eq_and_natCard_ker_eq_of_comp_addEquiv`: invariance of range index and
   kernel cardinality along a commutative square with group isomorphisms.
+* `MonoidHom.finite_range_of_le_ker` and its additive form `AddMonoidHom.finite_range_of_le_ker`:
+  a homomorphism whose kernel contains a subgroup of finite index has finite range.
 
 For a subgroup `H` and a surjective homomorphism `f` with proof `hf`, use
 `H.index_map_mul_relIndex_ker f hf`. The same dot notation works for additive subgroups.
@@ -190,5 +192,16 @@ theorem index_range_eq_and_natCard_ker_eq_of_comp_mulEquiv
   · rw [← Subgroup.index_map_equiv f.range e₂, hrange]
   · rw [hker]
     exact (Nat.card_congr (e₁.symm.subgroupMap f'.ker).toEquiv).symm
+
+/-- A homomorphism from a group whose kernel contains a subgroup of finite index has finite
+range. -/
+@[to_additive /-- A homomorphism from an additive group whose kernel contains an additive subgroup
+of finite index has finite range. -/]
+theorem finite_range_of_le_ker {M : Type*} [MulOneClass M] {H : Subgroup G} [H.FiniteIndex]
+    (f : G →* M) (h : H ≤ f.ker) : (Set.range f).Finite := by
+  -- `f` takes its values at the representatives of the finitely many cosets of `H`.
+  refine (Set.finite_range fun q : G ⧸ H ↦ f q.out).subset (Set.range_subset_iff.2 fun g ↦ ⟨g, ?_⟩)
+  obtain ⟨k, hk⟩ := QuotientGroup.mk_out_eq_mul H g
+  simp only [hk, map_mul, f.mem_ker.1 (h k.property), mul_one]
 
 end MonoidHom

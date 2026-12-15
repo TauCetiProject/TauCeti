@@ -7,23 +7,38 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
-import Mathlib.LinearAlgebra.Matrix.Basis
 import Mathlib.RingTheory.RootsOfUnity.Complex
 import TauCeti.LinearAlgebra.Eigenspace.Split
-import TauCeti.LinearAlgebra.Matrix.Diagonal
 
 /-!
 # Diagonalizing complex endomorphisms of finite order
 
-For `N ≠ 0`, an endomorphism satisfying `f ^ N = 1` has an eigenbasis with eigenvalues
-`exp(2πi a_j / N)` for natural numbers `a_j < N`. The matrix version gives an explicit
-change of basis.
+For `N ≠ 0`, an endomorphism `f` of a finite-dimensional complex space satisfying `f ^ N = 1` has
+an eigenbasis with eigenvalues `exp(2πi a_j / N)` for natural numbers `a_j < N`. The matrix
+version gives an explicit change of basis. Both are the diagonalization over a field containing a
+primitive `N`-th root of unity (`TauCeti.LinearAlgebra.Eigenspace.Split`), with the `N`-th roots
+of unity written as exponentials.
+
+## Main results
+
+* `Module.End.exists_basis_apply_eq_exp_smul`: the eigenbasis of `f`.
+* `Matrix.exists_inv_mul_mul_eq_diagonal_exp_of_pow_eq_one`: the diagonalization
+  `E⁻¹ * B * E = diagonal (exp(2πi a_j / N))` of a complex matrix `B` with `B ^ N = 1`.
 -/
 
 public section
 
 open Complex Module Real
 open scoped MatrixGroups
+
+/-- A family of complex `N`-th roots of unity has the form `exp(2πi a_j / N)` with natural numbers
+`a_j < N`. -/
+private theorem exists_forall_lt_and_exp_eq {ι : Type*} {N : ℕ} [NeZero N] {d : ι → ℂ}
+    (hd : ∀ j, d j ^ N = 1) :
+    ∃ a : ι → ℕ, (∀ j, a j < N) ∧ ∀ j, exp (2 * π * I * (a j / N)) = d j := by
+  choose a ha h using fun j ↦
+    (Complex.mem_rootsOfUnity N _).1 (rootsOfUnity.mkOfPowEq (d j) (hd j)).property
+  exact ⟨a, ha, fun j ↦ (h j).trans (rootsOfUnity.coe_mkOfPowEq (hd j))⟩
 
 namespace Module.End
 
@@ -36,13 +51,10 @@ theorem exists_basis_apply_eq_exp_smul {f : End ℂ V} {N : ℕ} (hN : N ≠ 0) 
     ∃ (b : Basis (Fin (finrank ℂ V)) ℂ V) (a : Fin (finrank ℂ V) → ℕ), (∀ j, a j < N) ∧
       ∀ j, f (b j) = exp (2 * π * I * (a j / N)) • b j := by
   have := NeZero.mk hN
-  have hζ := isPrimitiveRoot_exp N hN
-  obtain ⟨b, d, hb, hd⟩ := exists_basis_apply_eq_smul_of_pow_eq_one hζ hf
-  choose a ha had using fun j ↦ hζ.eq_pow_of_pow_eq_one (hd j)
-  refine ⟨b, a, ha, fun j ↦ ?_⟩
-  rw [hb, ← had, ← Complex.exp_natCast_mul]
-  congr 2
-  ring
+  obtain ⟨b, d, hb, hd⟩ :=
+    exists_basis_apply_eq_smul_of_pow_eq_one (isPrimitiveRoot_exp N hN) hf
+  obtain ⟨a, ha, had⟩ := exists_forall_lt_and_exp_eq hd
+  exact ⟨b, a, ha, fun j ↦ by rw [hb, had]⟩
 
 end Module.End
 
@@ -55,23 +67,10 @@ theorem exists_inv_mul_mul_eq_diagonal_exp_of_pow_eq_one {ι : Type*} [Fintype �
     {B : Matrix ι ι ℂ} {N : ℕ} (hN : N ≠ 0) (hB : B ^ N = 1) :
     ∃ (E : GL ι ℂ) (a : ι → ℕ), (∀ j, a j < N) ∧
       (↑E⁻¹ : Matrix ι ι ℂ) * B * E = diagonal fun j ↦ exp (2 * π * I * (a j / N)) := by
-  have hf : B.mulVecLin ^ N = 1 := by rw [← mulVecLin_pow, hB, mulVecLin_one, End.one_eq_id]
-  obtain ⟨b₀, a₀, ha₀, hb₀⟩ := End.exists_basis_apply_eq_exp_smul hN hf
-  -- Index the eigenbasis by `ι`.
-  let e : Fin (finrank ℂ (ι → ℂ)) ≃ ι :=
-    (Fintype.equivFinOfCardEq (finrank_fintype_fun_eq_card ℂ).symm).symm
-  let b := b₀.reindex e
-  set s := Pi.basisFun ℂ ι
-  refine ⟨⟨s.toMatrix b, b.toMatrix s, s.toMatrix_mul_toMatrix_flip b,
-    b.toMatrix_mul_toMatrix_flip s⟩, fun j ↦ a₀ (e.symm j), fun j ↦ ha₀ _, ?_⟩
-  have hdiag : LinearMap.toMatrix b b (B.mulVecLin) =
-      diagonal fun j ↦ exp (2 * π * I * (a₀ (e.symm j) / N)) := by
-    apply (b.toMatrix_eq_diagonal_iff b B.mulVecLin _).2
-    intro j
-    rw [Basis.reindex_apply, hb₀]
-  have key := basis_toMatrix_mul_linearMap_toMatrix_mul_basis_toMatrix (b := b) (b' := s)
-    (c := b) (c' := s) (B.mulVecLin)
-  rw [Units.inv_mk, Units.val_mk, Units.val_mk]
-  rwa [LinearMap.toMatrix_eq_toMatrix', toMatrix'_mulVecLin, hdiag] at key
+  have := NeZero.mk hN
+  obtain ⟨E, d, hd, hE⟩ :=
+    exists_inv_mul_mul_eq_diagonal_of_pow_eq_one (isPrimitiveRoot_exp N hN) hB
+  obtain ⟨a, ha, had⟩ := exists_forall_lt_and_exp_eq hd
+  exact ⟨E, a, ha, by simp_rw [hE, had]⟩
 
 end Matrix

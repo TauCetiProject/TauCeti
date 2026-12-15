@@ -5,9 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
 public import Mathlib.NumberTheory.ModularForms.CongruenceSubgroups
-public import TauCeti.GroupTheory.FiniteRange
-public import TauCeti.LinearAlgebra.Eigenspace.Split.Complex
+import TauCeti.GroupTheory.Index.Map
+import TauCeti.GroupTheory.OrderOfElement.Basic
+import TauCeti.LinearAlgebra.Eigenspace.Split.Complex
 
 /-!
 # Finite image and diagonal translation witnesses for representations of `SL₂(ℤ)`
@@ -33,8 +35,8 @@ namespace MonoidHom
 /-- **Kernel containment gives finite image.** If the principal congruence subgroup `Γ(L)`, with
 `L ≥ 1`, lies in the kernel of a homomorphism `ρ` from `SL₂(ℤ)`, then `ρ` has finite image:
 the kernel of `ρ` has finite index, as `Γ(L)` does. -/
-theorem finite_range_of_Gamma_le_ker {G : Type*} [Group G] {L : ℕ} [NeZero L]
-    (ρ : SL(2, ℤ) →* G) (h : Gamma L ≤ ρ.ker) : (Set.range ρ).Finite :=
+theorem finite_range_of_Gamma_le_ker {M : Type*} [MulOneClass M] {L : ℕ} [NeZero L]
+    (ρ : SL(2, ℤ) →* M) (h : Gamma L ≤ ρ.ker) : (Set.range ρ).Finite :=
   ρ.finite_range_of_le_ker h
 
 /-- If `Γ(L) ≤ ker ρ` for a complex matrix representation `ρ` of `SL₂(ℤ)` and some `L ≥ 1`,
