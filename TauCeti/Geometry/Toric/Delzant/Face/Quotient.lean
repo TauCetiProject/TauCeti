@@ -10,6 +10,7 @@ public import TauCeti.LinearAlgebra.LinearIndependent.Quotient
 
 import Mathlib.LinearAlgebra.Dual.Lemmas
 import Mathlib.Topology.Algebra.Module.FiniteDimension
+import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Basic
 
 /-!
 # Faces of Delzant polytopes are Delzant polytopes
@@ -43,7 +44,7 @@ of `F_s`. Then
 (`TauCeti.Toric.facetFace_eq_image_facetPolyhedron`), and this presentation, with normals
 `f (u m)` and support constants `c m - ⟨x₀, u m⟩`, is Delzant
 (`TauCeti.Toric.IsDelzant.isDelzant_face`), for the lattice map `i'`, which is again an integral
-lattice (`TauCeti.Toric.IsDelzant.isIntegralLattice_of_nonempty`). At a vertex `v` of `F_s`, a
+lattice (`TauCeti.Toric.IsDelzant.isIntegralLattice_face`). At a vertex `v` of `F_s`, a
 vertex of `Δ`, the normals `u j` of the facets through `v` form a basis of `N` containing the
 normals in `s`, so the images of the others form a basis of `N'`
 (`LinearIndepOn.comp_sdiff_of_ker_le_span`, `Submodule.span_image_comp_sdiff_eq_top`); these are
@@ -63,7 +64,7 @@ is the only active facet of the quotient presentation.
   of the quotient presentation.
 * `TauCeti.Toric.IsDelzant.isDelzant_face`: a nonempty face of a Delzant polytope is a Delzant
   polytope for the quotient lattice.
-* `TauCeti.Toric.IsDelzant.isIntegralLattice_of_nonempty`: the quotient lattice map is an
+* `TauCeti.Toric.IsDelzant.isIntegralLattice_face`: the quotient lattice map is an
   integral lattice.
 
 ## References
@@ -140,13 +141,6 @@ private theorem map_eq_zero_of_ker_eq_span
   fun _ hj ↦ LinearMap.mem_ker.1
     ((ker_toIntLinearMap_eq_span hf).ge (Submodule.subset_span (mem_image_of_mem u hj)))
 
-/-- Precomposition with an onto map `g` is injective on covectors. -/
-private theorem comp_injective_of_surjective (hgs : Function.Surjective g) :
-    Function.Injective fun y : StrongDual ℝ V' ↦ y.comp g := fun y y' h ↦ by
-  ext v
-  obtain ⟨w, rfl⟩ := hgs v
-  simpa using congr($h w)
-
 /-- **A face as a polyhedron of the quotient.** Let `f : N →+ N'` kill the normals in `s`, and
 let `g : V →L[ℝ] V'` map to a finite-dimensional space, with kernel inside the span of the
 normals `i (u j)`, `j ∈ s`, and `g ∘ i = i' ∘ f`. For a nonempty face `F_s` and a point `x₀` on
@@ -206,7 +200,8 @@ private theorem facetPolyhedron_face_eq_preimage [Finite ι] [FiniteDimensional 
     facetPolyhedron i' (fun m : faceFacets i u c s ↦ f (u m)) (fun m ↦ c m - x₀ (i (u m))) =
       (fun y : StrongDual ℝ V' ↦ x₀ + y.comp g) ⁻¹' facetFace i u c s := by
   rw [facetFace_eq_image_facetPolyhedron hfg hf hg hs hx₀]
-  exact (((add_right_injective x₀).comp (comp_injective_of_surjective hgs)).preimage_image _).symm
+  exact (((add_right_injective x₀).comp fun _ _ ↦
+    (ContinuousLinearMap.cancel_right hgs).1).preimage_image _).symm
 
 end LatticeMap
 
@@ -229,7 +224,7 @@ private theorem isBounded_face [Finite ι] [FiniteDimensional ℝ V] [FiniteDime
       fun m ↦ c m - x₀ (i (u m))) := by
   set L : StrongDual ℝ V' →L[ℝ] StrongDual ℝ V := (ContinuousLinearMap.compL ℝ V V' ℝ).flip g
   have hL : LinearMap.ker L.toLinearMap = ⊥ :=
-    LinearMap.ker_eq_bot.2 (comp_injective_of_surjective hgs)
+    LinearMap.ker_eq_bot.2 fun _ _ ↦ (ContinuousLinearMap.cancel_right hgs).1
   have hemb : Topology.IsClosedEmbedding fun y : StrongDual ℝ V' ↦ x₀ + y.comp g :=
     (Homeomorph.addLeft x₀).isClosedEmbedding.comp (LinearMap.isClosedEmbedding_of_injective hL)
   have hF : IsCompact (facetFace i u c s) :=
@@ -330,7 +325,7 @@ the span of the normals `u j`, `j ∈ s`, and `g : V →L[ℝ] V'` onto with ker
 span of the normals in `s`, with `g ∘ i = i' ∘ f`. Then `i'` is an integral lattice: at a vertex
 of `F_s`, the images of the normals of the facets through it but not in `s` form a basis of `N'`
 whose image is a basis of `V'`. -/
-theorem isIntegralLattice_of_nonempty [Finite ι] (hΔ : IsDelzant i u c)
+theorem isIntegralLattice_face [Finite ι] (hΔ : IsDelzant i u c)
     (hi : IsIntegralLattice i) (hfg : ∀ n, g (i n) = i' (f n))
     (hf : f.ker = (Submodule.span ℤ (u '' s)).toAddSubgroup) (hfs : Function.Surjective f)
     (hg : LinearMap.ker g.toLinearMap ≤ Submodule.span ℝ ((fun j ↦ i (u j)) '' s))
