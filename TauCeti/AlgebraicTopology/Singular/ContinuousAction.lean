@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicTopology.Singular.Monoid
+public import TauCeti.AlgebraicTopology.TopologicalSimplex
 public import TauCeti.CategoryTheory.Monoidal.Mod.Limits
 public import TauCeti.Topology.Category.TopCat.InternalAction
 
