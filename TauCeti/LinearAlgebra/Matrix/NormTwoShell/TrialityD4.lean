@@ -150,7 +150,6 @@ theorem existsUnique_orbit (i : Fin 12) :
 /-- Each stated orbit length is the actual minimal positive period. -/
 theorem minimalPeriod_representative (o : Fin 6) :
     Function.minimalPeriod next (representative o) = orbitLength o := by
-  let : Fact (Nat.Prime 3) := ⟨by decide⟩
   fin_cases o <;> first
     | exact Function.minimalPeriod_eq_one_iff_isFixedPt.mpr (by decide)
     | exact Function.minimalPeriod_eq_prime (p := 3) (by decide) (by decide)

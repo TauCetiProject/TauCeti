@@ -600,7 +600,7 @@ theorem reindex_coeff (x y : X') : (N.reindex e).coeff x y = N.coeff (e.symm x) 
   (rfl)
 
 /-- The coefficient matrix of the relabelled structure is the relabelled coefficient matrix. -/
-private theorem coeff_reindex : (N.reindex e).coeff = Matrix.reindex e e N.coeff :=
+theorem coeff_reindex : (N.reindex e).coeff = Matrix.reindex e e N.coeff :=
   (rfl)
 
 /-- The identity morphism of the relabelled structure is the relabelled identity morphism. -/

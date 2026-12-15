@@ -10,6 +10,8 @@ public import TauCeti.KnotTheory.Grid.Commutation.InitialPentagon.Basic
 public import TauCeti.KnotTheory.Grid.Grading.MarkingCount
 public import TauCeti.KnotTheory.Grid.Grading.Unblocked.Chain
 public import TauCeti.KnotTheory.Grid.Rectangle.Swap
+import TauCeti.KnotTheory.Grid.CyclicInterval.Rotate
+import TauCeti.KnotTheory.Grid.CyclicInterval.Subdivision
 
 /-!
 # Grading changes across grid commutation pentagons

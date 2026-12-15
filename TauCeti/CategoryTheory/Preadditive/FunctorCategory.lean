@@ -24,6 +24,14 @@ theorem additive_of_flip_obj {A B D : Type*} [Category* A] [Category* B] [Catego
     [∀ Y, (T.flip.obj Y).Additive] : T.Additive where
   map_add := NatTrans.ext (funext fun Y ↦ (T.flip.obj Y).map_add)
 
+/-- The evaluations of an additive functor into a functor category are additive. -/
+-- The flipped functor at `Y` is `T` followed by evaluation at `Y`, a composite of additive
+-- functors; the statement keeps the `flip` form so that instance search finds it.
+instance additive_flip_obj {A B D : Type*} [Category* A] [Category* B] [Category* D]
+    [Preadditive A] [Preadditive D] (T : A ⥤ B ⥤ D) [T.Additive] (Y : B) :
+    (T.flip.obj Y).Additive :=
+  inferInstanceAs (T ⋙ (evaluation B D).obj Y).Additive
+
 /-- The slices of a twice-flipped bifunctor are additive when the original slices are. -/
 instance additive_flip_flip_obj {A B D : Type*} [Category* A] [Category* B] [Category* D]
     [Preadditive B] [Preadditive D] (T : A ⥤ B ⥤ D) [∀ X, (T.obj X).Additive] (X : A) :

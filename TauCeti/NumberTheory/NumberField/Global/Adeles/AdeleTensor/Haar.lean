@@ -25,8 +25,9 @@ measure on `V_𝔸`. This file shows that the result does not depend on `b`, and
 transform for `ψ (B_𝔸 (·, ·))` with the self-dual transform of `𝔸` in each coordinate, for every
 nondegenerate bilinear form `B` on `V`
 (`TauCeti.NumberTheory.NumberField.Global.Adeles.Fourier.AdeleTensor.Basic`). The measure is
-defined without reference to `B`, and that file proves Fourier inversion for it, for every
-nondegenerate `B`, on products of adelic Schwartz–Bruhat functions of the coordinates.
+defined without reference to `B`, and Fourier inversion holds for it, for every nondegenerate `B`,
+on the Schwartz–Bruhat space
+(`TauCeti.NumberTheory.NumberField.Global.Adeles.Fourier.AdeleTensor.SchwartzBruhat`).
 
 The independence of `b` comes from the covolume. For a basis `b`, the set
 `adeleTensorFundamentalDomain b` of `x ∈ V_𝔸` whose coordinates lie in the fundamental domain

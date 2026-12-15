@@ -177,6 +177,21 @@ theorem ofFromPage_comparison (s : ℤ) (hs : r₀ ≤ s)
     (ofFromPage s hs V).comparison pq hp =
       E.limitPageIsoFromPage pq s hs ≪≫ V.comparison pq hp := (rfl)
 
+/-- If the spectral sequence stabilises at `pq` from the page `r`, for instance because it
+degenerates at the page `r`, the associated graded piece of the abutment at `pq` is the object at
+`pq` of the page `r`. -/
+noncomputable def grIsoPageXOfStabilisesAt (V : E.WeakConvergence A I H) (pq : κ)
+    (hp : A.deg pq ∈ I) (r : ℤ) (hr : r₀ ≤ r) (hs : E.StabilisesAt pq r hr) :
+    (FilteredObject.gr (A.fil pq)).obj (H (A.deg pq)) ≅ (E.page r hr).X pq :=
+  letI := V.hasLimitPageAt pq hp
+  (V.comparison pq hp).symm ≪≫ E.limitPageIsoPageX pq r hr hs
+
+theorem grIsoPageXOfStabilisesAt_def (V : E.WeakConvergence A I H) (pq : κ)
+    (hp : A.deg pq ∈ I) (r : ℤ) (hr : r₀ ≤ r) (hs : E.StabilisesAt pq r hr) :
+    let := V.hasLimitPageAt pq hp
+    V.grIsoPageXOfStabilisesAt pq hp r hr hs =
+      (V.comparison pq hp).symm ≪≫ E.limitPageIsoPageX pq r hr hs := (rfl)
+
 end WeakConvergence
 
 namespace Convergence

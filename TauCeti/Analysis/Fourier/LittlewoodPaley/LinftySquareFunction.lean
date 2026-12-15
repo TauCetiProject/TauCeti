@@ -7,6 +7,8 @@ module
 
 public import TauCeti.Analysis.Fourier.LittlewoodPaley
 public import TauCeti.MeasureTheory.Function.Lp.SquareFunction
+import TauCeti.Analysis.Fourier.Continuous
+import TauCeti.Analysis.Fourier.LittlewoodPaley.Reconstruction
 import TauCeti.MeasureTheory.Function.Lp.Indicator
 import TauCeti.MeasureTheory.Function.LpSeminorm.ContinuousOn
 
@@ -83,8 +85,8 @@ private theorem pieceSymbol_apply (v : F) (k : ℤ) (ξ : V) :
 /-- The piece peaks at the origin with value `v`: the inverse Fourier transform at `0` is the
 integral, `∫ (ψₖ / ∫ ψₖ) • v = v`. -/
 private theorem piece_apply_zero [Nontrivial V] (v : F) (k : ℤ) : φ.piece v k 0 = v := by
-  rw [piece, SchwartzMap.fourierInv_coe, Real.fourierInv_eq]
-  simp only [inner_zero_right, AddChar.map_zero_eq_one, one_smul, pieceSymbol_apply]
+  rw [piece, SchwartzMap.fourierInv_coe, Real.fourierInv_apply_zero]
+  simp only [pieceSymbol_apply]
   rw [integral_smul_const, integral_const_mul,
     inv_mul_cancel₀ (φ.integral_littlewoodPaley_pos volume k).ne', one_smul]
 
@@ -108,7 +110,7 @@ omit [CompleteSpace F] in
 private theorem eLpNorm_top_piece_le [Nontrivial V] (v : F) (k : ℤ) :
     eLpNorm ((φ.piece v k).toLp 2 : V → F) ∞ volume ≤ ENNReal.ofReal
       ((∫ ξ, φ.littlewoodPaley 0 ξ)⁻¹ * (∫ ξ, |φ.littlewoodPaley 0 ξ|) * ‖v‖) := by
-  rw [eLpNorm_congr_ae ((φ.piece v k).coeFn_toLp 2 volume),
+  rw [eLpNorm_congr_ae ((φ.piece v k).coeFn_toLp two_ne_zero volume),
     eLpNorm_exponent_top (φ.piece v k).continuous.aestronglyMeasurable]
   exact eLpNormEssSup_le_of_ae_bound (.of_forall fun x ↦ φ.norm_piece_le v k x)
 
@@ -133,7 +135,7 @@ private theorem nat_mul_le_eLpNorm_top_sum_piece [Nontrivial V] (v : F) (k : ℕ
     (map_sum (SchwartzMap.toLpCLM ℂ F 2 volume) _ _).symm
   have hG0 : G 0 = (N : ℂ) • v := by
     simp [G, φ.piece_apply_zero, Nat.cast_smul_eq_nsmul]
-  rw [hsum, eLpNorm_congr_ae (G.coeFn_toLp 2 volume)]
+  rw [hsum, eLpNorm_congr_ae (G.coeFn_toLp two_ne_zero volume)]
   calc N * (‖v‖₊ : ℝ≥0∞) = ‖G 0‖ₑ := by
         rw [hG0, eNorm_smul, ← ofReal_norm, Complex.norm_natCast, ENNReal.ofReal_natCast,
           eNorm_eq_nnNorm]
@@ -165,7 +167,7 @@ omit [InnerProductSpace ℂ F] [CompleteSpace F] in
 private theorem eLpNorm_fourierInv_littlewoodPaley_zero_mul_ne_top (v : F) :
     eLpNorm (𝓕⁻ (fun ξ ↦ (φ.littlewoodPaley 0 ξ : ℂ))) 1 volume * ENNReal.ofReal
         ((∫ ξ, φ.littlewoodPaley 0 ξ)⁻¹ * (∫ ξ, |φ.littlewoodPaley 0 ξ|) * ‖v‖) ≠ ∞ :=
-  ENNReal.mul_ne_top (φ.memLp_fourierInv_littlewoodPaley 0 1).eLpNorm_ne_top
+  ENNReal.mul_ne_top (φ.memLp_fourierInv_littlewoodPaley 0 1 one_ne_zero).eLpNorm_ne_top
     ENNReal.ofReal_ne_top
 
 /-! ### The windows around the lacunary frequencies -/

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.CategoryTheory.AlmostSplit.Basic
+public import TauCeti.CategoryTheory.Minimal
 public import Mathlib.CategoryTheory.Preadditive.Basic
 
 /-!
@@ -41,7 +42,7 @@ variable [Preadditive C]
 irreducible morphism, provided the restriction is not split monic. -/
 theorem IsRightAlmostSplit.isIrreducibleMorphism_comp_of_isSplitMono
     (hf : IsRightAlmostSplit f)
-    (hmin : ∀ u : X ⟶ X, u ≫ f = f → IsIso u)
+    (hmin : IsRightMinimal f)
     {Z : C} (i : Z ⟶ X) [IsSplitMono i] (hnot : ¬ IsSplitMono (i ≫ f)) :
     IsIrreducibleMorphism (i ≫ f) := by
   refine isIrreducibleMorphism_iff.mpr ⟨hnot,
@@ -55,7 +56,7 @@ theorem IsRightAlmostSplit.isIrreducibleMorphism_comp_of_isSplitMono
   have hu : u ≫ f = f := by
     simp only [u, Preadditive.add_comp, Preadditive.sub_comp, Category.id_comp,
       Category.assoc, ht, hab, sub_add_cancel]
-  have := hmin u hu
+  have := hmin.isIso u hu
   have hiu : i ≫ u = a ≫ t := by
     simp [u, Preadditive.comp_add, Preadditive.comp_sub, ← Category.assoc]
   have : IsSplitMono (a ≫ t) := hiu ▸ inferInstanceAs (IsSplitMono (i ≫ u))
@@ -65,7 +66,7 @@ theorem IsRightAlmostSplit.isIrreducibleMorphism_comp_of_isSplitMono
 irreducible morphism, provided the projection is not split epic. -/
 theorem IsLeftAlmostSplit.isIrreducibleMorphism_comp_of_isSplitEpi
     (hf : IsLeftAlmostSplit f)
-    (hmin : ∀ u : Y ⟶ Y, f ≫ u = f → IsIso u)
+    (hmin : IsLeftMinimal f)
     {Z : C} (p : Y ⟶ Z) [IsSplitEpi p] (hnot : ¬ IsSplitEpi (f ≫ p)) :
     IsIrreducibleMorphism (f ≫ p) := by
   refine isIrreducibleMorphism_iff.mpr ⟨
@@ -79,7 +80,7 @@ theorem IsLeftAlmostSplit.isIrreducibleMorphism_comp_of_isSplitEpi
   have hu : f ≫ u = f := by
     simp only [u, Preadditive.comp_add, Preadditive.comp_sub, Category.comp_id,
       ← Category.assoc, ht, hab, sub_add_cancel]
-  have := hmin u hu
+  have := hmin.isIso u hu
   have hup : u ≫ p = t ≫ b := by
     simp [u, Preadditive.add_comp, Preadditive.sub_comp, Category.assoc]
   have : IsSplitEpi (t ≫ b) := hup ▸ inferInstanceAs (IsSplitEpi (u ≫ p))
@@ -88,7 +89,7 @@ theorem IsLeftAlmostSplit.isIrreducibleMorphism_comp_of_isSplitEpi
 /-- **Restricting a right minimal right almost split morphism to a nonzero retract of its source
 gives an irreducible morphism.** The restriction is radical, so it is not split monic. -/
 theorem IsRightAlmostSplit.isIrreducibleMorphism_comp_of_not_isZero
-    (hf : IsRightAlmostSplit f) (hmin : ∀ u : X ⟶ X, u ≫ f = f → IsIso u) {Z : C}
+    (hf : IsRightAlmostSplit f) (hmin : IsRightMinimal f) {Z : C}
     (hZ : ¬ Limits.IsZero Z) (i : Z ⟶ X) [IsSplitMono i] : IsIrreducibleMorphism (i ≫ f) :=
   hf.isIrreducibleMorphism_comp_of_isSplitMono hmin i fun _ ↦ hZ
     (isZero_of_isSplitMono_of_mem_jacobsonRadical
@@ -97,7 +98,7 @@ theorem IsRightAlmostSplit.isIrreducibleMorphism_comp_of_not_isZero
 /-- **Projecting a left minimal left almost split morphism onto a nonzero retract of its target
 gives an irreducible morphism.** The projection is radical, so it is not split epic. -/
 theorem IsLeftAlmostSplit.isIrreducibleMorphism_comp_of_not_isZero
-    (hf : IsLeftAlmostSplit f) (hmin : ∀ u : Y ⟶ Y, f ≫ u = f → IsIso u) {Z : C}
+    (hf : IsLeftAlmostSplit f) (hmin : IsLeftMinimal f) {Z : C}
     (hZ : ¬ Limits.IsZero Z) (p : Y ⟶ Z) [IsSplitEpi p] : IsIrreducibleMorphism (f ≫ p) :=
   hf.isIrreducibleMorphism_comp_of_isSplitEpi hmin p fun _ ↦ hZ
     (isZero_of_isSplitEpi_of_mem_jacobsonRadical
@@ -109,7 +110,7 @@ end Components
 says that every endomorphism of the target fixing the map is invertible. -/
 theorem IsLeftAlmostSplit.isIrreducibleMorphism_of_minimal (hf : IsLeftAlmostSplit f)
     (hnot : ¬ IsSplitEpi f)
-    (hmin : ∀ u : Y ⟶ Y, f ≫ u = f → IsIso u) :
+    (hmin : IsLeftMinimal f) :
     IsIrreducibleMorphism f := by
   rw [isIrreducibleMorphism_iff]
   refine ⟨hf.not_isSplitMono, hnot, ?_⟩
@@ -119,14 +120,14 @@ theorem IsLeftAlmostSplit.isIrreducibleMorphism_of_minimal (hf : IsLeftAlmostSpl
     · obtain ⟨t, ht⟩ := hf.factors Z g hg
       right
       have heq : f ≫ (t ≫ h) = f := by rw [← Category.assoc, ht, hgh]
-      let := hmin (t ≫ h) heq
+      let := hmin.isIso (t ≫ h) heq
       exact isSplitEpi_of_isSplitEpi_comp t h
 
 /-- A right minimal right almost-split map that is not split monic is irreducible. Right minimality
 says that every endomorphism of the source fixing the map is invertible. -/
 theorem IsRightAlmostSplit.isIrreducibleMorphism_of_minimal (hf : IsRightAlmostSplit f)
     (hnot : ¬ IsSplitMono f)
-    (hmin : ∀ u : X ⟶ X, u ≫ f = f → IsIso u) :
+    (hmin : IsRightMinimal f) :
     IsIrreducibleMorphism f := by
   rw [isIrreducibleMorphism_iff]
   refine ⟨hnot, hf.not_isSplitEpi, ?_⟩
@@ -136,7 +137,7 @@ theorem IsRightAlmostSplit.isIrreducibleMorphism_of_minimal (hf : IsRightAlmostS
     · obtain ⟨t, ht⟩ := hf.factors Z h hh
       left
       have heq : (g ≫ t) ≫ f = f := by rw [Category.assoc, ht, hgh]
-      let := hmin (g ≫ t) heq
+      let := hmin.isIso (g ≫ t) heq
       exact isSplitMono_of_isSplitMono_comp g t
 
 end TauCeti

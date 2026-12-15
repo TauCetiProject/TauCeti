@@ -60,7 +60,8 @@ theorem integrable_directionalProductIntegrand (v : F) [p.HolderConjugate q]
   apply (h1.add h2).congr
   filter_upwards [W1p.coeFn_directionalGradientL v u, W1p.coeFn_directionalGradientL v w]
     with x hu hw
-  simp only [directionalProductIntegrand, Pi.add_apply, Pi.mul_apply, hu, hw, mul_comm]
+  simp only [directionalProductIntegrand, Pi.add_apply, Pi.mul_apply, hu, hw]
+  ring
 
 /-- The integral of the directional product-rule integrand is the sum of the two `Lᵖ`-`L^q`
 pairings of values against directional derivatives. -/
@@ -76,7 +77,8 @@ theorem lpPairing_add_lpPairing_eq_integral_directionalProductIntegrand (v : F)
   · apply integral_congr_ae
     filter_upwards [W1p.coeFn_directionalGradientL v u, W1p.coeFn_directionalGradientL v w]
       with x hu hw
-    simp only [directionalProductIntegrand, hu, hw, mul_comm]
+    simp only [directionalProductIntegrand, hu, hw]
+    ring
   · exact (Lp.memLp (W1p.value u)).integrable_mul (Lp.memLp (W1p.directionalGradientL v w))
   · exact (Lp.memLp (W1p.directionalGradientL v u)).integrable_mul (Lp.memLp (W1p.value w))
 
@@ -112,7 +114,7 @@ theorem setIntegral_directionalProductIntegrand_normalHalfSpace (a : ℝ) (hp : 
   refine (W1p.denseRange_restrictL_ofTestFunctionₗ_normalHalfSpace (E := E)
     (p := q) hq a).induction_on w ?_ ?_
   · have hv : Continuous (W1p.value : 𝓦[a] q → Lp ℝ q μ[a]) :=
-      (W1p.valueL : 𝓦[a] q →L[ℝ] Lp ℝ q μ[a]).continuous.congr W1p.valueL_apply
+      (W1p.value : 𝓦[a] q →L[ℝ] Lp ℝ q μ[a]).continuous
     exact isClosed_eq
       (((M (W1p.value u)).continuous.comp (W1p.directionalGradientL v (p := q)).continuous).add
         ((M (W1p.directionalGradientL v u)).continuous.comp hv))

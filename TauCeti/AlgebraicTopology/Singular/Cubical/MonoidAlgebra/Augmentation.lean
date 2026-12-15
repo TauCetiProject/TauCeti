@@ -59,12 +59,14 @@ so it also applies to the chains of a space with a left action alone.
 
 * `TauCeti.cubicalChainModuleAugmentation_differential`: `ε ∘ d = 0`.
 * `TauCeti.cubicalChainModuleAugmentation_mem`: `ε` preserves degrees, so it vanishes on the
-  chains of positive dimension.
+  chains of positive dimension (`TauCeti.cubicalChainModuleAugmentation_eq_zero_of_mem`).
 * `TauCeti.cubicalChainModuleLinearMap_smul_of_apply_smul`: pushing forward along a map constant on
   the orbits is linear over the augmentation.
 * `TauCeti.cubicalChainModuleAugmentation_smul`: `ε (a · m) = ε(a) ε(m)` for a left action.
 * `TauCeti.cubicalChainModuleAugmentation_surjective`: `ε` is onto when `Y` has a point.
 * `TauCeti.cubicalChainModuleAugmentation_linearMap`: `ε` is natural for push-forwards of chains.
+* `TauCeti.cubicalChainModuleAugmentation_symm_cubicalChainModuleEquiv_eq_augment`: on the direct
+  sum of the chains of all dimensions, `ε` is the augmentation of the component of dimension `0`.
 * `TauCeti.cubicalChainPoint_smul_cubicalChainModulePoint`: for a left action,
   `[g] · [y] = [g • y]`.
 * `TauCeti.op_cubicalChainPoint_smul_cubicalChainModulePoint`: for a right action,
@@ -147,6 +149,13 @@ theorem cubicalChainModuleAugmentation_mem {i : ℤ} {m : cubicalChainModule Y G
     · exact Or.inl (by omega)
     · exact Or.inr (cubicalChainAugmentLof_of_ne_zero (by omega) c)
 
+/-- **The augmentation vanishes outside degree zero**: it is zero on the chains of nonzero
+cohomological degree. -/
+theorem cubicalChainModuleAugmentation_eq_zero_of_mem {i : ℤ} (hi : i ≠ 0)
+    {m : cubicalChainModule Y G R} (hm : m ∈ cubicalChainModuleGrading Y G R i) :
+    cubicalChainModuleAugmentation Y G R m = 0 :=
+  ((mem_trivialGrading_iff _ _).1 (cubicalChainModuleAugmentation_mem hm)).resolve_left hi
+
 /-- The augmentation is onto as soon as the space has a point. -/
 theorem cubicalChainModuleAugmentation_surjective (y : Y) :
     Function.Surjective (cubicalChainModuleAugmentation Y G R) := fun r ↦
@@ -168,6 +177,23 @@ theorem cubicalChainModuleAugmentation_linearMap {Y' G' : Type*} [TopologicalSpa
     · rw [cubicalChainModuleAugmentation_lof_zero, cubicalChainModuleAugmentation_lof_zero,
         ← LinearMap.comp_apply, augment_map]
     · simp
+
+/-- The augmentation of a chain of the direct sum, read in the module of cubical chains, is the
+augmentation of its component of dimension `0`. -/
+theorem cubicalChainModuleAugmentation_symm_cubicalChainModuleEquiv_eq_augment
+    (a : normalizedCubicalChainAlgebra Y R) :
+    cubicalChainModuleAugmentation Y G R ((cubicalChainModuleEquiv Y G R).symm a) =
+      augment Y R (a 0) := by
+  induction a using DirectSum.induction_on with
+  | zero => simp
+  | of n y =>
+    rw [← DirectSum.lof_eq_of R, cubicalChainModuleEquiv_symm_lof,
+      cubicalChainModuleAugmentation_lof]
+    rcases n with _ | n
+    · rw [cubicalChainAugmentLof_zero, DirectSum.lof_eq_of, DirectSum.of_eq_same]
+    · rw [cubicalChainAugmentLof_of_ne_zero n.succ_ne_zero, DirectSum.lof_eq_of,
+        DirectSum.of_eq_of_ne _ _ _ (by omega), map_zero]
+  | add a b ha hb => rw [map_add, map_add, ha, hb, DirectSum.add_apply, map_add]
 
 end Augmentation
 
@@ -403,13 +429,8 @@ theorem cubicalChainModuleAugmentation_symm_cubicalChainModuleEquiv
     (a : normalizedCubicalChainAlgebra G R) :
     cubicalChainModuleAugmentation G G R ((cubicalChainModuleEquiv G G R).symm a) =
       cubicalChainAugmentation G R a := by
-  induction a using DirectSum.induction_on with
-  | zero => simp
-  | of n y =>
-    rw [← DirectSum.lof_eq_of R]
-    exact (congrArg _ (cubicalChainModuleEquiv_symm_lof y)).trans
-      ((cubicalChainModuleAugmentation_lof n y).trans (cubicalChainAugmentation_lof n y).symm)
-  | add a b ha hb => rw [map_add, map_add, map_add, ha, hb]
+  rw [cubicalChainModuleAugmentation_symm_cubicalChainModuleEquiv_eq_augment,
+    cubicalChainAugmentation_eq_augment]
 
 /-- **The chains of a contractible topological monoid are quasi-isomorphic to the ground ring**:
 the augmentation `C^□_*(G; R) → R` of the DG algebra of cubical chains induces a bijection on

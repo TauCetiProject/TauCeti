@@ -7,7 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.CliffordAlgebra.Vectors
 public import TauCeti.LinearAlgebra.CliffordAlgebra.Lipschitz.Basic
-public import TauCeti.LinearAlgebra.QuadraticForm.OrthogonalGroup.Basic
+public import TauCeti.LinearAlgebra.QuadraticForm.OrthogonalGroup.Reflection
 public import Mathlib.LinearAlgebra.CliffordAlgebra.SpinGroup
 public import TauCeti.LinearAlgebra.CliffordAlgebra.VectorNormalizer.Action
 

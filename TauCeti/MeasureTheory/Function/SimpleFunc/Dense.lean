@@ -8,6 +8,7 @@ module
 public import Mathlib.MeasureTheory.Function.SimpleFuncDenseLp
 public import TauCeti.MeasureTheory.Function.Lp.Norm
 public import TauCeti.MeasureTheory.Function.Lp.One
+import TauCeti.MeasureTheory.Function.Lp.DominatedConvergence
 
 /-!
 # Uniform approximation by simple functions
@@ -40,17 +41,19 @@ representative.
   in a proper normed group.
 * `MeasureTheory.SimpleFunc.memLp_of_support_subset` — a simple function supported in a set of
   finite measure lies in every `Lᵖ`.
-* `MeasureTheory.SimpleFunc.integrable_toLp` — the class in `Lᵖ`, `0 < p < ∞`, of a simple
+* `MeasureTheory.SimpleFunc.integrable_toLp` — the class in `Lᵖ`, `p < ∞`, of a simple
   function is integrable.
 * `MeasureTheory.SimpleFunc.eLpNorm_eq_top_of_not_memLp` — a simple function outside `Lᵖ` for one
   exponent `p` has infinite `L^q` norm for every `0 < q < ∞`.
 * `MeasureTheory.Lp.simpleFunc.memLp_toSimpleFunc_of_ne_top` — a simple function of `Lᵖ`,
-  `0 < p < ∞`, lies in every `Lʳ`.
+  `p < ∞`, lies in every `Lʳ`.
 * `MeasureTheory.Lp.simpleFunc.memLp_of_ne_top` — the same statement for the function itself.
 * `MeasureTheory.Lp.dense_setOf_memLp` — for `1 ≤ p < ∞`, the functions of `Lᵖ` that also lie in
   `Lʳ` are dense in `Lᵖ`.
 * `MeasureTheory.Lp.continuousLinearMap_ext_of_memLp` — two continuous semilinear maps out of
   `Lᵖ`, `1 ≤ p < ∞`, that agree on `Lᵖ ∩ Lʳ` are equal.
+* `MeasureTheory.SimpleFunc.eNorm_approxOn_zero_le` — the simple approximants based at `0` of a
+  measurable function `φ` into a seminormed group are bounded in norm by `2 ‖φ‖`.
 * `MeasureTheory.SimpleFunc.tendsto_eLpNorm_approxOn_range` — for `p < ∞`, the `Lᵖ` norms of the
   simple approximants of a measurable function converge to its `Lᵖ` norm, finite or not.
 * `MeasureTheory.MemLp.exists_simpleFunc_tendsto_eLpNorm_sub_and_eLpNorm` — a function in `Lʳ`,
@@ -61,7 +64,7 @@ representative.
 public section
 
 open Filter Set TopologicalSpace
-open scoped ENNReal
+open scoped ENNReal NNReal
 
 namespace MeasureTheory.SimpleFunc
 
@@ -187,11 +190,11 @@ theorem memLp_of_support_subset {p : ℝ≥0∞} {f : SimpleFunc α E} {T : Set 
     have hwT : f ⁻¹' {w} ⊆ T := fun x hx ↦ hfT fun h ↦ hw ((mem_singleton_iff.1 hx).symm.trans h)
     exact (measure_mono hwT).trans_lt hμT.lt_top
 
-/-- The class in `Lᵖ`, `0 < p < ∞`, of a simple function is integrable: a simple function in `Lᵖ`
+/-- The class in `Lᵖ`, `p < ∞`, of a simple function is integrable: a simple function in `Lᵖ`
 has support of finite measure. -/
-theorem integrable_toLp {p : ℝ≥0∞} {f : SimpleFunc α E} (hp0 : p ≠ 0) (hp : p ≠ ∞)
+theorem integrable_toLp {p : ℝ≥0∞} {f : SimpleFunc α E} (hp : p ≠ ∞)
     (hf : MemLp f p μ) : Integrable (hf.toLp f) μ :=
-  ((memLp_iff_integrable hp0 hp).1 hf).congr hf.coeFn_toLp.symm
+  ((memLp_iff_integrable hp).1 hf).congr hf.coeFn_toLp.symm
 
 /-- A simple function outside `Lᵖ` for one exponent `p` has infinite `L^q` norm for every
 `0 < q < ∞`. -/
@@ -199,35 +202,33 @@ theorem eLpNorm_eq_top_of_not_memLp {p q : ℝ≥0∞} {f : SimpleFunc α E} (hq
     (hq : q ≠ ∞) (hf : ¬MemLp f p μ) : eLpNorm f q μ = ∞ := by
   by_contra h
   refine hf ?_
-  rcases eq_or_ne p 0 with rfl | hp0
-  · exact memLp_zero_iff_aestronglyMeasurable.2 f.aestronglyMeasurable
   rcases eq_or_ne p ∞ with rfl | hp
   · exact f.memLp_top μ
-  exact (SimpleFunc.memLp_iff hp0 hp).2
-    ((SimpleFunc.memLp_iff hq0 hq).1 (MeasureTheory.memLp_iff.2 (Ne.lt_top h)))
+  exact (SimpleFunc.memLp_iff hp).2
+    ((SimpleFunc.memLp_iff hq).1 ((memLp_iff_eLpNorm_of_ne_zero hq0).2 (Ne.lt_top h)))
 
 end SimpleFunc
 
-/-- A simple function of `Lᵖ`, `0 < p < ∞`, has support of finite measure, so it lies in every
+/-- A simple function of `Lᵖ`, `p < ∞`, has support of finite measure, so it lies in every
 `Lʳ`. -/
 theorem Lp.simpleFunc.memLp_toSimpleFunc_of_ne_top {E : Type*} [NormedAddCommGroup E]
-    {p : ℝ≥0∞} (hp0 : p ≠ 0) (hp : p ≠ ∞) (r : ℝ≥0∞) (f : Lp.simpleFunc E p μ) :
+    {p : ℝ≥0∞} (hp : p ≠ ∞) (r : ℝ≥0∞) (f : Lp.simpleFunc E p μ) :
     MemLp (Lp.simpleFunc.toSimpleFunc f) r μ :=
   SimpleFunc.memLp_of_finite_measure_preimage r <|
-    SimpleFunc.measure_preimage_lt_top_of_memLp hp0 hp _ (Lp.simpleFunc.memLp f)
+    SimpleFunc.measure_preimage_lt_top_of_memLp hp _ (Lp.simpleFunc.memLp f)
 
-/-- A simple function of `Lᵖ`, `0 < p < ∞`, lies in every `Lʳ` as a function. -/
+/-- A simple function of `Lᵖ`, `p < ∞`, lies in every `Lʳ` as a function. -/
 theorem Lp.simpleFunc.memLp_of_ne_top {E : Type*} [NormedAddCommGroup E] {p : ℝ≥0∞}
-    (hp0 : p ≠ 0) (hp : p ≠ ∞) (r : ℝ≥0∞) (f : Lp.simpleFunc E p μ) :
+    (hp : p ≠ ∞) (r : ℝ≥0∞) (f : Lp.simpleFunc E p μ) :
     MemLp (f : α → E) r μ :=
-  (memLp_toSimpleFunc_of_ne_top hp0 hp r f).ae_eq (toSimpleFunc_eq_toFun f)
+  (memLp_toSimpleFunc_of_ne_top hp r f).ae_eq (toSimpleFunc_eq_toFun f)
 
 /-- For `1 ≤ p < ∞`, the functions of `Lᵖ` that also lie in `Lʳ` are dense in `Lᵖ`: they contain
 the simple functions. -/
 theorem Lp.dense_setOf_memLp {E : Type*} [NormedAddCommGroup E] {p : ℝ≥0∞} [Fact (1 ≤ p)]
     (hp : p ≠ ∞) (r : ℝ≥0∞) : Dense {f : Lp E p μ | MemLp f r μ} :=
   (Lp.simpleFunc.denseRange hp).mono <| range_subset_iff.2 <|
-    Lp.simpleFunc.memLp_of_ne_top (zero_lt_one.trans_le Fact.out).ne' hp r
+    Lp.simpleFunc.memLp_of_ne_top hp r
 
 /-- Two continuous semilinear maps out of `Lᵖ`, `1 ≤ p < ∞`, that agree on `Lᵖ ∩ Lʳ` are
 equal, because the simple functions of `Lᵖ` lie in `Lʳ` and are dense in `Lᵖ`. -/
@@ -242,14 +243,23 @@ section ApproxOnNorm
 
 open scoped Topology
 
-variable {E : Type*} [NormedAddCommGroup E] {p r : ℝ≥0∞}
+variable {E : Type*} {p r : ℝ≥0∞}
+
+/-- The simple approximants of `φ` based at `0` are bounded in norm by `2 ‖φ‖`. This is Mathlib's
+`MeasureTheory.SimpleFunc.norm_approxOn_zero_le` in a seminormed group. -/
+theorem SimpleFunc.eNorm_approxOn_zero_le [SeminormedAddGroup E] [MeasurableSpace E]
+    [OpensMeasurableSpace E] {φ : α → E} (hφ : Measurable φ) {s : Set E} (h₀ : (0 : E) ∈ s)
+    [SeparableSpace s] (x : α) (n : ℕ) :
+    ‖SimpleFunc.approxOn φ hφ s 0 h₀ n x‖ₑ ≤ 2 * ‖φ x‖ₑ := by
+  simpa [two_mul, eNorm_eq_nnNorm] using SimpleFunc.edist_approxOn_y0_le hφ h₀ x n
 
 /-- For measurable `φ` and `p < ∞`, the `Lᵖ` norms of the simple approximants of `φ` converge to
 that of `φ`, which may be infinite. In the limit they are at least `‖φ‖_p` by Fatou's lemma. For
 `φ ∈ Lᵖ` and `p ≠ 0` they are at most `‖φ‖_p` by dominated convergence: the approximants converge
 to `φ` pointwise and are bounded in norm by `2 ‖φ‖`. -/
-theorem SimpleFunc.tendsto_eLpNorm_approxOn_range [MeasurableSpace E] [OpensMeasurableSpace E]
-    {φ : α → E} (hφ : Measurable φ) [SeparableSpace (range φ ∪ {0} : Set E)] (hp : p ≠ ∞) :
+theorem SimpleFunc.tendsto_eLpNorm_approxOn_range [SeminormedAddGroup E] [MeasurableSpace E]
+    [OpensMeasurableSpace E] {φ : α → E} (hφ : Measurable φ)
+    [SeparableSpace (range φ ∪ {0} : Set E)] (hp : p ≠ ∞) :
     Tendsto (fun n ↦ eLpNorm (SimpleFunc.approxOn φ hφ (range φ ∪ {0}) 0 (by simp) n) p μ) atTop
       (𝓝 (eLpNorm φ p μ)) := by
   set g : ℕ → SimpleFunc α E := fun n ↦ SimpleFunc.approxOn φ hφ (range φ ∪ {0}) 0 (by simp) n
@@ -264,19 +274,17 @@ theorem SimpleFunc.tendsto_eLpNorm_approxOn_range [MeasurableSpace E] [OpensMeas
       (eLpNorm_exponent_zero (hgm n)).trans_le zero_le)
   by_cases hφp : MemLp φ p μ
   swap
-  · exact le_top.trans_eq (top_unique (not_lt.1 (MeasureTheory.memLp_iff.not.1 hφp))).symm
+  · exact le_top.trans_eq
+      (top_unique (not_lt.1 ((memLp_iff_eLpNorm_of_ne_zero hp0).not.1 hφp))).symm
   have hp' : 0 < p.toReal := ENNReal.toReal_pos hp0 hp
   have hle (n : ℕ) (x : α) : ‖g n x‖ₑ ≤ 2 * ‖φ x‖ₑ :=
-    calc ‖g n x‖ₑ = ENNReal.ofReal ‖g n x‖ := (ofReal_norm _).symm
-      _ ≤ ENNReal.ofReal (‖φ x‖ + ‖φ x‖) :=
-        ENNReal.ofReal_le_ofReal (SimpleFunc.norm_approxOn_zero_le hφ (by simp) x n)
-      _ = 2 * ‖φ x‖ₑ := by
-        rw [ENNReal.ofReal_add (norm_nonneg _) (norm_nonneg _), ofReal_norm, two_mul]
+    SimpleFunc.eNorm_approxOn_zero_le hφ (by simp) x n
   have h2 : (2 : ℝ≥0∞) ^ p.toReal ≠ ∞ := ENNReal.rpow_ne_top_of_nonneg hp'.le ENNReal.ofNat_ne_top
   have hfin : ∫⁻ x, (2 * ‖φ x‖ₑ) ^ p.toReal ∂μ ≠ ∞ := by
     simp_rw [ENNReal.mul_rpow_of_nonneg _ _ hp'.le]
     rw [lintegral_const_mul' _ _ h2]
-    exact ENNReal.mul_ne_top h2 (lintegral_rpow_eNorm_lt_top_of_eLpNorm_lt_top hp0 hp hφp).ne
+    exact ENNReal.mul_ne_top h2
+      (lintegral_rpow_eNorm_lt_top_of_eLpNorm_lt_top hp0 hp hφp.eLpNorm_lt_top).ne
   have h := tendsto_lintegral_of_dominated_convergence (μ := μ)
     (F := fun n x ↦ ‖g n x‖ₑ ^ p.toReal) (fun x ↦ (2 * ‖φ x‖ₑ) ^ p.toReal)
     (fun n ↦ (g n).measurable.eNorm.pow_const _)
@@ -294,8 +302,8 @@ norms converge to that of `f` for every exponent `p` at once; this includes `p =
 `MeasureTheory.SimpleFunc.tendsto_eLpNorm_approxOn_range`. For `p = ∞` they are at least
 `‖f‖_∞` in the limit by Fatou's lemma, and at most `‖f‖_∞` because every value of `gₙ` is a value
 of `φ` or `0`. -/
-theorem MemLp.exists_simpleFunc_tendsto_eLpNorm_sub_and_eLpNorm {f : α → E} (hf : MemLp f r μ)
-    (hr : r ≠ ∞) :
+theorem MemLp.exists_simpleFunc_tendsto_eLpNorm_sub_and_eLpNorm [SeminormedAddCommGroup E]
+    {f : α → E} (hf : MemLp f r μ) (hr : r ≠ ∞) :
     ∃ g : ℕ → SimpleFunc α E, (∀ n, MemLp (g n) r μ) ∧
       Tendsto (fun n ↦ eLpNorm (⇑(g n) - f) r μ) atTop (𝓝 0) ∧
       ∀ p : ℝ≥0∞, Tendsto (fun n ↦ eLpNorm (g n) p μ) atTop (𝓝 (eLpNorm f p μ)) := by
@@ -316,16 +324,26 @@ theorem MemLp.exists_simpleFunc_tendsto_eLpNorm_sub_and_eLpNorm {f : α → E} (
   have := hφs.separableSpace_range_union_singleton (b := 0)
   set g : ℕ → SimpleFunc α E := fun n ↦ SimpleFunc.approxOn φ hφ (range φ ∪ {0}) 0 (by simp) n
   have hφr : MemLp φ r μ := hf.ae_eq hfφ
-  refine ⟨g, SimpleFunc.memLp_approxOn_range hφ hφr, ?_, fun p ↦ ?_⟩
-  · simpa only [eLpNorm_congr_ae (EventuallyEq.rfl.sub hfφ)] using
-      SimpleFunc.tendsto_approxOn_range_Lp_eLpNorm hr hφ hφr.eLpNorm_lt_top
+  have hg (x : α) : Tendsto (fun n ↦ g n x) atTop (𝓝 (φ x)) :=
+    SimpleFunc.tendsto_approxOn hφ (by simp) (subset_closure (by simp))
+  -- Dominated convergence in `Lʳ`: `‖gₙ - φ‖ ≤ ‖φ‖`.
+  have hgφ (n : ℕ) (x : α) : ‖g n x - φ x‖ₑ ≤ (1 : ℝ≥0) * ‖φ x‖ₑ := by
+    have h : edist (g n x) (φ x) ≤ edist 0 (φ x) := SimpleFunc.edist_approxOn_le hφ _ x n
+    rwa [eDist_eq_eNorm_sub, eDist_eq_eNorm_sub, zero_sub, eNorm_neg, ← one_mul ‖φ x‖ₑ,
+      ← ENNReal.coe_one] at h
+  have hsub : Tendsto (fun n ↦ eLpNorm (⇑(g n) - φ) r μ) atTop (𝓝 0) :=
+    TauCeti.tendsto_eLpNorm_sub_of_ae_tendsto (f := fun n ↦ ⇑(g n)) (g := φ) hr
+      (.of_forall fun n ↦ (g n).aestronglyMeasurable) hφr
+      (.of_forall fun n ↦ .of_forall (hgφ n)) (.of_forall hg)
+  refine ⟨g, fun n ↦ hφr.of_eNorm_le_mul (c := 2) (g n).aestronglyMeasurable (.of_forall fun x ↦
+    SimpleFunc.eNorm_approxOn_zero_le hφ (by simp) x n), ?_, fun p ↦ ?_⟩
+  · exact hsub.congr fun n ↦ eLpNorm_congr_ae (EventuallyEq.rfl.sub hfφ.symm)
   rw [eLpNorm_congr_ae hfφ]
   rcases eq_or_ne p ∞ with rfl | hp
   swap
   · exact SimpleFunc.tendsto_eLpNorm_approxOn_range hφ hp
   refine tendsto_of_le_liminf_of_limsup_le (Lp.eLpNorm_lim_le_liminf_eLpNorm
-    (fun n ↦ (g n).aestronglyMeasurable) φ hφs.aestronglyMeasurable (.of_forall fun x ↦
-      SimpleFunc.tendsto_approxOn hφ (by simp) (subset_closure (by simp))))
+    (fun n ↦ (g n).aestronglyMeasurable) φ hφs.aestronglyMeasurable (.of_forall hg))
     (limsup_le_of_le (h := .of_forall fun n ↦ ?_))
   rw [eLpNorm_exponent_top (g n).aestronglyMeasurable,
     eLpNorm_exponent_top hφs.aestronglyMeasurable, ← eLpNormEssSup_congr_ae hfφ]

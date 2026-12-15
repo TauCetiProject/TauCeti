@@ -27,6 +27,9 @@ self-adjoint realization `Δ⁺` of the nonnegative Laplacian `-div grad` on `L�
   when the weak `μ`-eigenspace is nonzero
   (`TauCeti.Manifold.SobolevH1.mem_spectrum_negLaplacian_iff`). Weak eigenvalues are nonnegative,
   so the spectrum lies in `[0, ∞)` (`TauCeti.Manifold.SobolevH1.spectrum_negLaplacian_subset_Ici`).
+  For a smooth metric, every eigenvalue of a nonzero smooth eigenfunction of the Laplace–Beltrami
+  operator lies in the spectrum
+  (`TauCeti.Manifold.SobolevH1.mem_spectrum_negLaplacian_of_smoothLaplaceBeltrami_eq`).
 
 So statements about weak eigenfunctions, such as the transplantation of eigenfunctions along
 finite coverings or Sunada's theorem, become statements about the spectrum and the eigenspaces of
@@ -44,6 +47,8 @@ the self-adjoint operator `Δ⁺`.
   metric, the spectrum of `Δ⁺` consists of its eigenvalues.
 * `TauCeti.Manifold.SobolevH1.spectrum_negLaplacian_subset_Ici`: the spectrum of `Δ⁺` is
   nonnegative.
+* `TauCeti.Manifold.SobolevH1.mem_spectrum_negLaplacian_of_smoothLaplaceBeltrami_eq`: for a smooth
+  metric, the eigenvalue of a nonzero smooth eigenfunction lies in the spectrum of `Δ⁺`.
 
 ## References
 
@@ -97,6 +102,21 @@ theorem spectrum_negLaplacian_subset_Ici : (negLaplacian I M).spectrum ⊆ Set.I
   rw [mem_weakEigenspace_iff.1 hw w, h, inner_zero_left, mul_zero, mul_zero, add_zero,
     innerSL_apply_apply] at hw'
   exact inner_self_eq_zero.1 hw'
+
+section Smooth
+
+variable [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)]
+
+/-- **Smooth eigenvalues are in the spectrum.** For a smooth metric, if a nonzero smooth function
+`u` satisfies `Δu = -μ u`, where `Δ = div grad`, then `μ` lies in the spectrum of the self-adjoint
+Laplacian `Δ⁺ = -Δ`. -/
+theorem mem_spectrum_negLaplacian_of_smoothLaplaceBeltrami_eq {μ : ℝ} {u : C^∞⟮I, M; ℝ⟯}
+    (hu : smoothLaplaceBeltrami I M u = -μ • u) (hu₀ : u ≠ 0) :
+    μ ∈ (negLaplacian I M).spectrum :=
+  mem_spectrum_negLaplacian_iff.2 <| (Submodule.ne_bot_iff _).2
+    ⟨_, ofSmooth_mem_weakEigenspace_of_smoothLaplaceBeltrami_eq hu, ofSmooth_eq_zero_iff.not.2 hu₀⟩
+
+end Smooth
 
 variable [IsContMDiffRiemannianBundle I 1 E (fun x : M ↦ TangentSpace I x)]
 

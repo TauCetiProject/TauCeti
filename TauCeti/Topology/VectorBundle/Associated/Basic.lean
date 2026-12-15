@@ -38,7 +38,7 @@ public section
 noncomputable section
 
 open Bundle MulOpposite Set
-open scoped TensorProduct
+open scoped TensorProduct Topology
 
 namespace TauCeti.AssociatedBundle
 
@@ -252,6 +252,17 @@ theorem mk_symm_one_trivializationAt_snd [∀ b, Nonempty (P b)] {b' b : B}
   refine ((trivializationAt F (AssociatedBundle G P F) b').symm_apply_apply_mk hb' _).symm.trans
     (Eq.trans ?_ ((trivializationAt F (AssociatedBundle G P F) b').symm_apply_apply_mk hb' v))
   rw [trivializationAt_mk_snd hb, (trivializationAt G P b').apply_mk_symm hb, one_smul]
+
+/-- **Sections as classes in the preferred section.** Near a point `b` of the base set of the
+preferred chart at `b'`, every section `σ` of the associated bundle is the class of its coordinate
+in the associated chart at `b'`, taken in the point of `P` with coordinate `1` in the preferred
+trivialization of `P` at `b'`. -/
+theorem eventually_eq_mk_symm_one_trivializationAt_snd [∀ b, Nonempty (P b)] {b' b : B}
+    (hb : b ∈ (trivializationAt G P b').baseSet) (σ : ∀ c, AssociatedBundle G P F c) :
+    ∀ᶠ c in 𝓝 b, σ c = mk G ((trivializationAt G P b').symm c 1)
+      (trivializationAt F (AssociatedBundle G P F) b' ⟨c, σ c⟩).2 := by
+  filter_upwards [(trivializationAt G P b').open_baseSet.mem_nhds hb] with c hc
+  exact (mk_symm_one_trivializationAt_snd hc (σ c)).symm
 
 /-! ### Descent of structure on the model -/
 

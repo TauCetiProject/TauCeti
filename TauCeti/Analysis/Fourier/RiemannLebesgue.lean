@@ -36,6 +36,8 @@ simple-pole factor `1 / (σ + i t - 1)` for `σ > 1`.
   `TauCeti.tendsto_integral_exp_sum_int_mul_I_smul_cofinite`: the Fourier integrals
   `∫ e^{i ∑ᵢ ξᵢxᵢ} f(x) dx` of any function on `ℝ^ι` tend to `0` as `ξ → ∞` in `ℝ^ι`, or in
   `ℤ^ι`.
+* `TauCeti.tendsto_intervalIntegral_exp_mul_I_smul_cocompact`: Fourier integrals over an oriented
+  interval tend to `0` as the absolute value of the real frequency tends to infinity.
 * `MeasureTheory.Integrable.tendsto_integral_sin_smul_atTop`: sine-modulated integrals
   tend to zero as the real frequency tends to positive infinity.
 * `MeasureTheory.Integrable.tendsto_integral_mul_sin_atTop`: the same for a real function and
@@ -161,6 +163,30 @@ theorem tendsto_integral_exp_sum_int_mul_I_smul_cofinite {ι : Type*} [Fintype �
   rw [← cocompact_eq_cofinite]
   exact (tendsto_integral_exp_sum_mul_I_smul_cocompact f).comp
     (Topology.IsClosedEmbedding.piMap fun _ ↦ Int.isClosedEmbedding_coe_real).tendsto_cocompact
+
+/-- The Fourier integral of `f` over an oriented interval tends to `0` as the absolute value
+of the frequency tends to infinity. No integrability hypothesis is needed, as the Bochner
+integral vanishes on nonintegrable functions. -/
+theorem tendsto_intervalIntegral_exp_mul_I_smul_cocompact (f : ℝ → E) (u v : ℝ) :
+    Tendsto (fun T : ℝ ↦ ∫ y in u..v, exp (I * y * T) • f y) (cocompact ℝ) (𝓝 0) := by
+  let g : ℝ → E := (uIoc u v).indicator f
+  have hfreq : Tendsto (fun T : ℝ ↦ -(T / (2 * π))) (cocompact ℝ) (cocompact ℝ) := by
+    have hc : -((2 * π)⁻¹) ≠ 0 := neg_ne_zero.mpr (by positivity)
+    simpa only [div_eq_mul_inv, mul_neg] using tendsto_cocompact_mul_right₀ hc
+  have hset : Tendsto (fun T : ℝ ↦ ∫ y in uIoc u v, exp (I * y * T) • f y)
+      (cocompact ℝ) (𝓝 0) := by
+    refine ((Real.tendsto_integral_exp_smul_cocompact g).comp hfreq).congr fun T ↦ ?_
+    rw [Function.comp_apply, ← integral_indicator measurableSet_uIoc]
+    refine integral_congr_ae (.of_forall fun y ↦ ?_)
+    by_cases hy : y ∈ uIoc u v
+    · simp only [g, indicator_of_mem hy, Circle.smul_def, Real.fourierChar_apply]
+      have hphase : ((2 * π * -(y * -(T / (2 * π))) : ℝ) : ℂ) * I = I * y * T := by
+        push_cast
+        field
+      rw [hphase]
+    · simp only [g, indicator_of_notMem hy, smul_zero]
+  simp only [intervalIntegral.intervalIntegral_eq_integral_uIoc]
+  simpa only [smul_zero] using hset.const_smul (if u ≤ v then 1 else -1 : ℝ)
 
 end TauCeti
 

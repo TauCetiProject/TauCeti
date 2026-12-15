@@ -12,8 +12,8 @@ public import TauCeti.Algebra.Module.GradedModule.Opposite
 /-!
 # The Koszul-signed opposite of an internally graded algebra
 
-For an internally `ℤ`-graded algebra `A`, its graded opposite has the same underlying graded
-module and the multiplication
+For an internally `ℤ`-graded algebra `A`, unital or not, its graded opposite has the same
+underlying graded module and the multiplication
 
 `op a * op b = (-1) ^ (p * q) • op (b * a)`
 
@@ -31,6 +31,8 @@ associativity follow from transport.
 * `GradedOpposite G`: the Koszul-signed opposite algebra associated to an internal grading `G`.
 * `GradedOpposite.op` and `GradedOpposite.unop`: the additive, degree-preserving passage between
   an algebra and its graded opposite.
+* `GradedOpposite.transportRingEquiv`: the quadratic twist as a ring equivalence to the
+  ordinary opposite, also for nonunital algebras.
 * `GradedOpposite.map`: the induced homomorphism of signed opposites of graded algebras.
 * `GradedOpposite.opAlgEquiv`: the algebra equivalence from the ordinary opposite of the
   graded opposite back to the original algebra.
@@ -63,14 +65,18 @@ universe uR uA
 /-- The Koszul-signed opposite of the internally graded algebra `A`.
 
 Its carrier is a copy of `A`; its multiplication below includes the Koszul sign. -/
-inductive GradedOpposite {R : Type uR} {A : Type uA} [CommRing R] [Ring A] [Algebra R A] :
+inductive GradedOpposite {R : Type uR} {A : Type uA} [CommRing R] [NonUnitalRing A] [Module R A] :
     InternalGrading R A ℤ → Type uA where
   /-- Regard an element as an element of the graded opposite. -/
   | op (G : InternalGrading R A ℤ) (a : A) : GradedOpposite G
 
 namespace GradedOpposite
 
-variable {R : Type uR} {A : Type uA} [CommRing R] [Ring A] [Algebra R A]
+variable {R : Type uR} {A : Type uA} [CommRing R]
+
+section NonUnital
+
+variable [NonUnitalRing A] [Module R A]
 
 /-- Return an element of the graded opposite to the original algebra. -/
 def unop : (_G : InternalGrading R A ℤ) → GradedOpposite _G → A
@@ -85,9 +91,10 @@ theorem op_unop (G : InternalGrading R A ℤ) (a : GradedOpposite G) : op G (uno
   cases a
   rfl
 
-/-- The equivalence used to transport the ordinary opposite algebra structure.  It applies the
-quadratic sign twist after forgetting that the source has graded-opposite multiplication. -/
-private noncomputable def transportEquiv (G : InternalGrading R A ℤ) : GradedOpposite G ≃ Aᵐᵒᵖ :=
+/-- The equivalence used to transport the ordinary opposite algebra structure. It applies the
+quadratic sign twist after forgetting that the source has graded-opposite multiplication.
+Use `transportRingEquiv` for computations in the transported structure. -/
+noncomputable def transportEquiv (G : InternalGrading R A ℤ) : GradedOpposite G ≃ Aᵐᵒᵖ :=
   ({
     toFun := fun x => MulOpposite.op (unop G x)
     invFun := fun x => op G x.unop
@@ -95,68 +102,82 @@ private noncomputable def transportEquiv (G : InternalGrading R A ℤ) : GradedO
     right_inv := fun x => by simp
   } : GradedOpposite G ≃ Aᵐᵒᵖ).trans G.opposite.quadraticTwistEquiv.toEquiv
 
--- Public instance bodies cannot refer to `transportEquiv`, so they spell out the same equivalence.
+/-- The nonunital ring structure obtained by quadratic-twist transport. -/
+noncomputable instance instNonUnitalRing (G : InternalGrading R A ℤ) :
+    NonUnitalRing (GradedOpposite G) :=
+  (transportEquiv G).nonUnitalRing
+
+/-- The signed opposite is ring-equivalent to the ordinary opposite via the quadratic twist. -/
+noncomputable def transportRingEquiv (G : InternalGrading R A ℤ) : GradedOpposite G ≃+* Aᵐᵒᵖ :=
+  (transportEquiv G).ringEquiv
+
+/-- Scalar multiplication on the graded opposite is transported by the quadratic twist. -/
+noncomputable instance instModule (G : InternalGrading R A ℤ) : Module R (GradedOpposite G) :=
+  { (transportEquiv G).ringEquiv.toAddEquiv.module R with
+    smul := ((transportEquiv G).smul R).smul }
+
+/-- Ring transport on an element represented by `a` is the quadratic twist of its opposite. -/
+@[simp]
+theorem transportRingEquiv_op (G : InternalGrading R A ℤ) (a : A) :
+    transportRingEquiv G (op G a) = G.opposite.quadraticTwist (MulOpposite.op a) :=
+  G.opposite.quadraticTwistEquiv_apply (MulOpposite.op a)
+
+/-- Inverse ring transport applies the quadratic twist and then takes the graded opposite. -/
+@[simp]
+theorem transportRingEquiv_symm_apply (G : InternalGrading R A ℤ) (x : Aᵐᵒᵖ) :
+    (transportRingEquiv G).symm x = op G (G.opposite.quadraticTwist x).unop :=
+  congrArg (fun y : Aᵐᵒᵖ => op G y.unop) (G.opposite.quadraticTwistEquiv_symm_apply x)
+
+/-- Ring transport preserves scalar multiplication for the transported module structure. -/
+@[simp]
+theorem transportRingEquiv_smul (G : InternalGrading R A ℤ) (r : R) (a : GradedOpposite G) :
+    transportRingEquiv G (r • a) = r • transportRingEquiv G a :=
+  ((transportRingEquiv G).toAddEquiv.linearEquiv R).map_smul r a
+
+/-- Scalar multiplication can be moved out of the left factor of the signed product. -/
+instance instIsScalarTower [SMulCommClass R A A]
+    (G : InternalGrading R A ℤ) : IsScalarTower R (GradedOpposite G) (GradedOpposite G) where
+  smul_assoc r x y := by
+    apply (transportRingEquiv G).injective
+    simp only [smul_eq_mul, map_mul, transportRingEquiv_smul]
+    exact MulOpposite.unop_injective
+      (mul_smul_comm r (transportRingEquiv G y).unop (transportRingEquiv G x).unop)
+
+/-- Scalar multiplication can be moved out of the right factor of the signed product. -/
+instance instSMulCommClass [IsScalarTower R A A]
+    (G : InternalGrading R A ℤ) : SMulCommClass R (GradedOpposite G) (GradedOpposite G) where
+  smul_comm r x y := by
+    apply (transportRingEquiv G).injective
+    simp only [smul_eq_mul, map_mul, transportRingEquiv_smul]
+    exact MulOpposite.unop_injective
+      (smul_mul_assoc r (transportRingEquiv G y).unop (transportRingEquiv G x).unop).symm
+
+end NonUnital
+
+section Unital
+
+variable [Ring A] [Algebra R A]
+
+/-- The transported ring extends the nonunital signed opposite when `A` has a unit. -/
 noncomputable instance instRing (G : InternalGrading R A ℤ) : Ring (GradedOpposite G) :=
-  let e : GradedOpposite G ≃ Aᵐᵒᵖ :=
-    ({
-      toFun := fun x => MulOpposite.op (unop G x)
-      invFun := fun x => op G x.unop
-      left_inv := op_unop G
-      right_inv := fun x => by simp
-    } : GradedOpposite G ≃ Aᵐᵒᵖ).trans G.opposite.quadraticTwistEquiv.toEquiv
-  e.ring
+  { __ := instNonUnitalRing G
+    __ := (transportEquiv G).ring }
 
+/-- The algebra structure is transported from the ordinary opposite by `transportEquiv`. -/
 noncomputable instance instAlgebra (G : InternalGrading R A ℤ) : Algebra R (GradedOpposite G) :=
-  let e : GradedOpposite G ≃ Aᵐᵒᵖ :=
-    ({
-      toFun := fun x => MulOpposite.op (unop G x)
-      invFun := fun x => op G x.unop
-      left_inv := op_unop G
-      right_inv := fun x => by simp
-    } : GradedOpposite G ≃ Aᵐᵒᵖ).trans G.opposite.quadraticTwistEquiv.toEquiv
-  Equiv.algebra R e
-
-/-- Addition in the transferred ring is inverse transport of addition in the target.  This
-isolates the definitional equality arising because the public instance must spell out the private
-transport equivalence. -/
-private theorem add_eq_transport (G : InternalGrading R A ℤ) (x y : GradedOpposite G) :
-    x + y = (transportEquiv G).symm (transportEquiv G x + transportEquiv G y) := rfl
-
-/-- Multiplication in the transferred ring is inverse transport of multiplication in the target. -/
-private theorem mul_eq_transport (G : InternalGrading R A ℤ) (x y : GradedOpposite G) :
-    x * y = (transportEquiv G).symm (transportEquiv G x * transportEquiv G y) := rfl
+  Equiv.algebra R (transportEquiv G)
 
 /-- The transferred algebra map is inverse transport of the target algebra map. -/
 private theorem algebraMap_eq_transport (G : InternalGrading R A ℤ) (r : R) :
     algebraMap R (GradedOpposite G) r =
-      (transportEquiv G).symm (algebraMap R Aᵐᵒᵖ r) := rfl
+      (transportRingEquiv G).symm (algebraMap R Aᵐᵒᵖ r) := rfl
 
 /-- The transport equivalence is an algebra equivalence to the ordinary opposite. -/
 private noncomputable def transportAlgEquiv (G : InternalGrading R A ℤ) :
     GradedOpposite G ≃ₐ[R] Aᵐᵒᵖ :=
-  .ofCommutes
-    { __ := transportEquiv G
-      map_add' x y := by
-        rw [add_eq_transport]
-        exact (transportEquiv G).apply_symm_apply _
-      map_mul' x y := by
-        rw [mul_eq_transport]
-        exact (transportEquiv G).apply_symm_apply _ }
-    fun r ↦ by
-      rw [algebraMap_eq_transport]
-      exact (transportEquiv G).apply_symm_apply _
-
-/-- The algebra equivalence has the same underlying function as the transport equivalence. -/
-private theorem transportAlgEquiv_apply (G : InternalGrading R A ℤ) (x : GradedOpposite G) :
-    transportAlgEquiv G x = transportEquiv G x := rfl
-
-/-- The transport algebra equivalence sends a raw opposite element to its quadratic twist. -/
-@[simp]
-private theorem transportAlgEquiv_op (G : InternalGrading R A ℤ) (a : A) :
-    transportAlgEquiv G (op G a) =
-      G.opposite.quadraticTwist (MulOpposite.op a) := by
-  rw [transportAlgEquiv_apply]
-  simp [transportEquiv]
+  .ofCommutes (transportRingEquiv G) fun r ↦ by
+    rw [algebraMap_eq_transport]
+    exact (transportRingEquiv G).apply_symm_apply _
 
 /-- The ordinary opposite of the Koszul-signed opposite is canonically equivalent to the
 original algebra.  This is the scalar equivalence which identifies left modules over `A` with
@@ -170,10 +191,13 @@ the graded opposite applies the quadratic twist. -/
 @[simp]
 theorem opAlgEquiv_op_op (G : InternalGrading R A ℤ) (a : A) :
     opAlgEquiv G (MulOpposite.op (op G a)) = G.quadraticTwist a := by
-  -- Unfolding `opComm` exposes the underlying value of the transport equivalence.
-  change MulOpposite.unop (transportAlgEquiv G (op G a)) = _
-  rw [transportAlgEquiv_op, G.unop_quadraticTwist]
-  simp
+  calc
+    opAlgEquiv G (MulOpposite.op (op G a)) =
+        MulOpposite.unop (transportRingEquiv G (op G a)) := by
+      rw [opAlgEquiv, AlgEquiv.opComm_apply_apply, transportAlgEquiv, AlgEquiv.ofCommutes_apply]
+      rw [MulOpposite.unop_op]
+    _ = G.quadraticTwist a := by
+      rw [transportRingEquiv_op, G.unop_quadraticTwist, MulOpposite.unop_op]
 
 /-- The inverse of the scalar equivalence represents `a` by the quadratic twist of `a`, since the
 quadratic twist is an involution. -/
@@ -183,6 +207,12 @@ theorem opAlgEquiv_symm_apply (G : InternalGrading R A ℤ) (a : A) :
   apply (opAlgEquiv G).injective
   rw [AlgEquiv.apply_symm_apply, opAlgEquiv_op_op]
   exact (G.quadraticTwist_involutive a).symm
+
+end Unital
+
+section NonUnital
+
+variable [NonUnitalRing A] [Module R A]
 
 /-- Two elements of a graded opposite are equal if their underlying elements are equal. -/
 @[ext]
@@ -197,15 +227,13 @@ noncomputable def opLinearEquiv (G : InternalGrading R A ℤ) : A ≃ₗ[R] Grad
   left_inv := unop_op G
   right_inv := op_unop G
   map_add' x y := by
-    apply (transportAlgEquiv G).injective
+    apply (transportRingEquiv G).injective
     rw [map_add]
-    simp only [transportAlgEquiv_op]
-    rw [MulOpposite.op_add, map_add]
+    simp only [transportRingEquiv_op, MulOpposite.op_add, map_add]
   map_smul' r x := by
-    apply (transportAlgEquiv G).injective
-    rw [map_smul]
-    simp only [transportAlgEquiv_op, RingHom.id_apply]
-    rw [MulOpposite.op_smul, map_smul]
+    apply (transportRingEquiv G).injective
+    simp only [transportRingEquiv_smul, transportRingEquiv_op, MulOpposite.op_smul, map_smul,
+      RingHom.id_apply]
 
 @[simp]
 theorem opLinearEquiv_apply (G : InternalGrading R A ℤ) (a : A) :
@@ -231,6 +259,13 @@ theorem mem_piece_iff (G : InternalGrading R A ℤ) (p : ℤ) (a : GradedOpposit
     a ∈ (grading G).piece p ↔ unop G a ∈ G.piece p := by
   simpa only [op_unop G a] using op_mem_piece_iff G p (unop G a)
 
+/-- A signed opposite `u • op a` of an element `a` of degree `p` lies in degree `p` of the graded
+opposite. -/
+theorem units_smul_op_mem_piece (G : InternalGrading R A ℤ) (u : ℤˣ) {p : ℤ} {a : A}
+    (ha : a ∈ G.piece p) : u • op G a ∈ (grading G).piece p := by
+  rw [Units.smul_def]
+  exact zsmul_mem ((op_mem_piece_iff G p a).2 ha) _
+
 @[simp]
 theorem op_zero (G : InternalGrading R A ℤ) : op G (0 : A) = 0 :=
   (opLinearEquiv G).map_zero
@@ -252,10 +287,13 @@ theorem op_smul (G : InternalGrading R A ℤ) (r : R) (a : A) : op G (r • a) =
   (opLinearEquiv G).map_smul r a
 
 @[simp]
-theorem op_zsmul (G : InternalGrading R A ℤ) (n : ℤ) (a : A) :
-    op G ((n : A) * a) = n • op G a := by
-  rw [← zsmul_eq_mul]
-  exact map_zsmul (opLinearEquiv G) n a
+theorem op_units_smul (G : InternalGrading R A ℤ) (u : ℤˣ) (a : A) : op G (u • a) = u • op G a :=
+  map_zsmul_unit (opLinearEquiv G) u a
+
+@[simp]
+theorem op_sum (G : InternalGrading R A ℤ) {ι : Type*} (s : Finset ι) (f : ι → A) :
+    op G (∑ i ∈ s, f i) = ∑ i ∈ s, op G (f i) :=
+  map_sum (opLinearEquiv G) f s
 
 @[simp]
 theorem unop_zero (G : InternalGrading R A ℤ) : unop G (0 : GradedOpposite G) = 0 :=
@@ -282,10 +320,20 @@ theorem unop_smul (G : InternalGrading R A ℤ) (r : R) (a : GradedOpposite G) :
   (opLinearEquiv G).symm.map_smul r a
 
 @[simp]
-theorem unop_zsmul (G : InternalGrading R A ℤ) (n : ℤ) (a : GradedOpposite G) :
-    unop G ((n : GradedOpposite G) * a) = n • unop G a := by
-  rw [← zsmul_eq_mul]
-  exact map_zsmul (opLinearEquiv G).symm n a
+theorem unop_units_smul (G : InternalGrading R A ℤ) (u : ℤˣ) (a : GradedOpposite G) :
+    unop G (u • a) = u • unop G a :=
+  map_zsmul_unit (opLinearEquiv G).symm u a
+
+@[simp]
+theorem unop_sum (G : InternalGrading R A ℤ) {ι : Type*} (s : Finset ι)
+    (f : ι → GradedOpposite G) : unop G (∑ i ∈ s, f i) = ∑ i ∈ s, unop G (f i) :=
+  map_sum (opLinearEquiv G).symm f s
+
+end NonUnital
+
+section Unital
+
+variable [Ring A] [Algebra R A]
 
 section One
 
@@ -294,8 +342,8 @@ variable (G : InternalGrading R A ℤ) [SetLike.GradedOne G.piece]
 /-- The unit of the graded opposite is the image of the original unit. -/
 @[simp]
 theorem op_one : op G (1 : A) = 1 := by
-  apply (transportAlgEquiv G).injective
-  rw [map_one, transportAlgEquiv_op,
+  apply (transportRingEquiv G).injective
+  rw [map_one, transportRingEquiv_op,
     G.opposite.quadraticTwist_apply_of_mem (G.op_mem_opposite_piece_iff 0 1 |>.2
       (SetLike.one_mem_graded G.piece))]
   simp
@@ -312,6 +360,12 @@ instance instGradedOne : SetLike.GradedOne (grading G).piece where
 
 end One
 
+end Unital
+
+section NonUnital
+
+variable [NonUnitalRing A] [Module R A]
+
 section Mul
 
 variable (G : InternalGrading R A ℤ) [SetLike.GradedMul G.piece]
@@ -321,27 +375,27 @@ sign. -/
 theorem op_mul {p q : ℤ} {a b : A} (ha : a ∈ G.piece p) (hb : b ∈ G.piece q) :
     op G a * op G b = (p * q).negOnePow • op G (b * a) := by
   rw [Units.smul_def]
-  apply (transportAlgEquiv G).injective
-  rw [map_mul, map_zsmul, transportAlgEquiv_op, transportAlgEquiv_op,
-    G.opposite.quadraticTwist_apply_of_mem (G.op_mem_opposite_piece_iff p a |>.2 ha),
-    G.opposite.quadraticTwist_apply_of_mem (G.op_mem_opposite_piece_iff q b |>.2 hb),
-    transportAlgEquiv_op]
+  apply (transportRingEquiv G).injective
+  rw [map_mul, map_zsmul, transportRingEquiv_op, transportRingEquiv_op, transportRingEquiv_op]
+  -- Evaluate the twists on the original homogeneous factors and their reversed product.
+  rw [G.opposite.quadraticTwist_apply_of_mem (G.op_mem_opposite_piece_iff p a |>.2 ha),
+    G.opposite.quadraticTwist_apply_of_mem (G.op_mem_opposite_piece_iff q b |>.2 hb)]
   have hba : b * a ∈ G.piece (p + q) := by
     rw [add_comm]
     exact SetLike.mul_mem_graded hb ha
   rw [G.opposite.quadraticTwist_apply_of_mem
     (G.op_mem_opposite_piece_iff (p + q) (b * a) |>.2 hba)]
-  simp only [Algebra.smul_mul_assoc, Algebra.mul_smul_comm, ← MulOpposite.op_mul,
-    ← Int.cast_smul_eq_zsmul R, smul_smul]
+  simp only [Int.cast_smul_eq_zsmul R, smul_mul_assoc, mul_smul_comm, ← MulOpposite.op_mul,
+    smul_smul]
   apply congrArg (· • MulOpposite.op (b * a))
-  simp only [← mul_assoc, ← Int.cast_mul, ← Units.val_mul,
-    InternalGrading.negOnePow_quadraticExponent_add]
+  simp only [← mul_assoc, ← Units.val_mul, InternalGrading.negOnePow_quadraticExponent_add]
   have hsign : (p * q).negOnePow * (p * q).negOnePow = (1 : ℤˣ) :=
     Int.units_mul_self _
   rw [hsign, one_mul]
   congr 1
   ac_rfl
 
+variable [SMulCommClass R A A] in
 /-- Multiplying on the right by the image of a homogeneous element of even degree in the graded
 opposite reverses the factors without a Koszul sign. -/
 theorem op_mul_op_of_even_right {q : ℤ} {b : A} (hb : b ∈ G.piece q) (hq : Even q) (a : A) :
@@ -356,6 +410,7 @@ theorem op_mul_op_of_even_right {q : ℤ} {b : A} (hb : b ∈ G.piece q) (hq : E
     LinearMap.mulRight_apply, LinearMap.mulLeft_apply, opLinearEquiv_apply] using
     LinearMap.congr_fun key a
 
+variable [IsScalarTower R A A] in
 /-- Multiplying on the left by the image of a homogeneous element of even degree in the graded
 opposite reverses the factors without a Koszul sign. -/
 theorem op_mul_op_of_even_left {q : ℤ} {b : A} (hb : b ∈ G.piece q) (hq : Even q) (a : A) :
@@ -377,8 +432,8 @@ theorem unop_mul {p q : ℤ} {a b : GradedOpposite G}
     unop G (a * b) = (p * q).negOnePow • (unop G b * unop G a) := by
   have h := op_mul G ((mem_piece_iff G p a).1 ha) ((mem_piece_iff G q b).1 hb)
   rw [op_unop, op_unop] at h
-  have key := congrArg (unop G) h
-  simpa only [Units.smul_def, zsmul_eq_mul, unop_zsmul, unop_op] using key
+  have key := congrArg (opLinearEquiv G).symm h
+  simpa only [Units.smul_def, map_zsmul, opLinearEquiv_symm_apply, unop_op] using key
 
 /-- The homogeneous pieces of a graded opposite are closed under its signed multiplication. -/
 instance instGradedMul : SetLike.GradedMul (grading G).piece where
@@ -395,12 +450,31 @@ instance instGradedMul : SetLike.GradedMul (grading G).piece where
 
 end Mul
 
+end NonUnital
+
+section Unital
+
+variable [Ring A] [Algebra R A]
+
+@[simp]
+theorem op_zsmul (G : InternalGrading R A ℤ) (n : ℤ) (a : A) : op G ((n : A) * a) = n • op G a := by
+  rw [← zsmul_eq_mul]
+  exact map_zsmul (opLinearEquiv G) n a
+
+@[simp]
+theorem unop_zsmul (G : InternalGrading R A ℤ) (n : ℤ) (a : GradedOpposite G) :
+    unop G ((n : GradedOpposite G) * a) = n • unop G a := by
+  rw [← zsmul_eq_mul]
+  exact map_zsmul (opLinearEquiv G).symm n a
+
 section Monoid
 
 variable (G : InternalGrading R A ℤ) [SetLike.GradedMonoid G.piece]
 
 /-- The homogeneous pieces of a graded opposite form a graded monoid. -/
 instance instGradedMonoid : SetLike.GradedMonoid (grading G).piece where
+  __ := instGradedOne G
+  __ := instGradedMul G
 
 /-- The signed opposite is internally graded by the same degrees as the original algebra. -/
 noncomputable instance instGradedAlgebra : GradedAlgebra (grading G).piece :=
@@ -502,7 +576,11 @@ theorem map_injective : Function.Injective (map G H) := by
 
 end Maps
 
+end Unital
+
 section Differential
+
+variable [NonUnitalRing A] [Module R A]
 
 /-! ### Differentials on the graded opposite
 

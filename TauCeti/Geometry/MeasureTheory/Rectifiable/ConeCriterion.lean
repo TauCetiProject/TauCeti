@@ -10,6 +10,7 @@ public import Mathlib.Analysis.InnerProductSpace.Basic
 import TauCeti.Geometry.MeasureTheory.Rectifiable.Subspace
 import Mathlib.Analysis.InnerProductSpace.PiL2
 import TauCeti.Analysis.InnerProductSpace.Projection.Basic
+import TauCeti.Analysis.InnerProductSpace.Projection.Chord
 
 /-!
 # The geometric cone criterion for countable rectifiability
@@ -71,26 +72,10 @@ theorem of_forall_infDist_sub_le {s : Set V} (P : Submodule ℝ V) [FiniteDimens
     {θ : ℝ} (hθ : θ < 1)
     (hs : ∀ x ∈ s, ∀ y ∈ s, infDist (y - x) (P : Set V) ≤ θ * ‖y - x‖) :
     CountablyRectifiable (finrank ℝ P) s := by
-  set θ' : ℝ := max θ 0
-  have hθ'1 : 0 < 1 - θ' := sub_pos.2 (max_lt hθ zero_lt_one)
-  let c : ℝ≥0 := Real.toNNReal (1 - θ')
-  have hanti : AntilipschitzWith c⁻¹ (s.domRestrict P.orthogonalProjectionOnto) := by
-    refine AntilipschitzWith.of_le_mul_dist fun x y ↦ ?_
-    rw [NNReal.coe_inv, Real.coe_toNNReal _ hθ'1.le, ← div_eq_inv_mul, le_div_iff₀' hθ'1]
-    have hdist : ‖(y : V) - x - P.starProjection ((y : V) - x)‖ ≤ θ' * ‖(y : V) - x‖ := by
-      rw [← dist_eq_norm, P.dist_starProjection_eq_infDist]
-      exact (hs x x.property y y.property).trans (mul_le_mul_of_nonneg_right (le_max_left _ _)
-          (norm_nonneg _))
-    have htri : ‖(y : V) - x‖ ≤
-        ‖P.starProjection ((y : V) - x)‖ + ‖(y : V) - x - P.starProjection ((y : V) - x)‖ := by
-      simpa only [add_sub_cancel] using norm_add_le (P.starProjection ((y : V) - x))
-        ((y : V) - x - P.starProjection ((y : V) - x))
-    have hproj : ‖P.starProjection ((y : V) - x)‖ =
-        dist (P.orthogonalProjectionOnto y) (P.orthogonalProjectionOnto x) := by
-      simp [← map_sub, dist_eq_norm]
-    rw [Subtype.dist_eq, dist_eq_norm (x : V), norm_sub_rev (x : V), domRestrict_apply,
-      domRestrict_apply, dist_comm (P.orthogonalProjectionOnto x)]
-    linarith
+  have hanti := P.antilipschitzWith_domRestrict_orthogonalProjectionOnto_of_normalChord_le_mul_dist
+    hθ (A := s) fun x hx y hy ↦ by
+      simpa only [Pᗮ.norm_starProjection_eq_infDist, Submodule.orthogonal_orthogonal,
+        dist_eq_norm] using hs y hy x hx
   exact (of_finiteDimensional (P.orthogonalProjectionOnto '' s)).of_antilipschitzWith hanti
 
 /-- On a stratum where every point `x ∈ T` has a `d`-dimensional subspace `P x`, radius at least

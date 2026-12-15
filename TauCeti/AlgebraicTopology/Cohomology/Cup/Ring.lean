@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Category.ModuleCat.Monoidal.GradedRing
+public import TauCeti.Algebra.DirectSum.Pow
 public import TauCeti.AlgebraicTopology.Cohomology.DegreeZero
 public import TauCeti.AlgebraicTopology.Cohomology.GradedCommutativity
 
@@ -49,6 +50,13 @@ by the pullback `f^*` (`TopCat.singularCohomologyAlgHom`,
 `TopCat.evenSingularCohomologyAlgHom`), since pullback commutes with cup products
 (`TopCat.singularCup_naturality`) and preserves the unit class. Both are functorial.
 
+The cup power `aᵈ` of a class `a` of degree `m` is recorded in any degree `n` given with a proof
+of `d * m = n` (`TopCat.singularCohomologyPow`), as the component of degree `n` of the power of
+`a` in the cohomology ring: that power has degree `d • m`, which is `n` only up to a rewriting
+(`DirectSum.of_pow_eq_of_apply`); for a class of degree one, `aᵈ` thus lies in degree `d` itself.
+It satisfies `a⁰ = 1`, `a¹ = a` and `aᵈ⁺¹ = aᵈ ⌣ a`, and pullback commutes with cup powers
+(`TopCat.singularCohomologyMap_singularCohomologyPow`).
+
 ## Main definitions
 
 * `TopCat.singularCohomologyGRing`, `TopCat.singularCohomologyGAlgebra`: the cohomology ring.
@@ -56,6 +64,8 @@ by the pullback `f^*` (`TopCat.singularCohomologyAlgHom`,
   cohomology ring, which is commutative.
 * `TopCat.singularCohomologyAlgHom`, `TopCat.evenSingularCohomologyAlgHom`: the pullbacks along a
   continuous map, as `k`-algebra homomorphisms.
+* `TopCat.singularCohomologyPow a d h`: the cup power `aᵈ ∈ Hⁿ(X; k)` of `a ∈ Hᵐ(X; k)`, for
+  `h : d * m = n`.
 
 ## Main results
 
@@ -65,6 +75,10 @@ by the pullback `f^*` (`TopCat.singularCohomologyAlgHom`,
   even cohomology ring.
 * `TopCat.singularCohomologyAlgHom_comp`, `TopCat.evenSingularCohomologyAlgHom_comp`:
   functoriality of the pullbacks.
+* `TopCat.of_singularCohomologyPow`, `TopCat.singularCohomologyMap_singularCohomologyPow`:
+  the cup power `aᵈ` is the power of `a` in the cohomology ring, and pullback commutes with it.
+* `TopCat.singularCohomologyPow_zero`, `TopCat.singularCohomologyPow_one`,
+  `TopCat.singularCohomologyPow_succ`: `a⁰ = 1`, `a¹ = a` and `aᵈ⁺¹ = aᵈ ⌣ a`.
 
 ## References
 
@@ -460,5 +474,79 @@ theorem evenSingularCohomologyAlgHom_comp (f : X ⟶ Y) (g : Y ⟶ Z) :
   simp [lof_eq_of, singularCohomologyMap_comp]
 
 end Naturality
+
+section Pow
+
+variable {X} {Y : TopCat.{w}}
+
+/-- The **cup power** `aᵈ ∈ Hⁿ(X; k)` of a class `a ∈ Hᵐ(X; k)`, in the degree `n = d * m`: the
+component of degree `n` of the `d`-th power of `a` in the cohomology ring `H*(X; k)`
+(`TopCat.singularCohomologyGRing`), which is homogeneous of degree `n`
+(`TopCat.of_singularCohomologyPow`). The degree is a parameter `n` with a proof of `d * m = n`
+so that, for instance, the powers of a class of degree one lie in degree `d` itself (with
+`mul_one d`), rather than in degree `d * 1`. -/
+def singularCohomologyPow {m : ℕ}
+    (a : X.singularCohomology (𝟙_ (ModuleCat.{w} k)) k (𝟙_ (ModuleCat.{w} k)) m) (d : ℕ) {n : ℕ}
+    (_h : d * m = n) :
+    X.singularCohomology (𝟙_ (ModuleCat.{w} k)) k (𝟙_ (ModuleCat.{w} k)) n :=
+  (DirectSum.of (fun n ↦ (X.singularCohomology (𝟙_ (ModuleCat.{w} k)) k
+    (𝟙_ (ModuleCat.{w} k)) n : Type w)) m a ^ d) n
+
+/-- In the cohomology ring, the class `aᵈ` of degree `n = d * m` is the `d`-th power of `a`. -/
+theorem of_singularCohomologyPow {m : ℕ}
+    (a : X.singularCohomology (𝟙_ (ModuleCat.{w} k)) k (𝟙_ (ModuleCat.{w} k)) m) (d : ℕ) {n : ℕ}
+    (h : d * m = n) :
+    DirectSum.of (fun n ↦ (X.singularCohomology (𝟙_ (ModuleCat.{w} k)) k
+        (𝟙_ (ModuleCat.{w} k)) n : Type w)) n (singularCohomologyPow a d h) =
+      DirectSum.of (fun n ↦ (X.singularCohomology (𝟙_ (ModuleCat.{w} k)) k
+        (𝟙_ (ModuleCat.{w} k)) n : Type w)) m a ^ d := by
+  subst h
+  have h := DirectSum.of_pow_eq_of_apply (A := fun n ↦ (X.singularCohomology
+    (𝟙_ (ModuleCat.{w} k)) k (𝟙_ (ModuleCat.{w} k)) n : Type w)) a d
+  rw [smul_eq_mul] at h
+  exact h.symm
+
+/-- **Pullback commutes with cup powers**: `f^*(aᵈ) = (f^* a)ᵈ`, since pullback is a ring
+homomorphism of cohomology rings (`TopCat.singularCohomologyAlgHom`). -/
+theorem singularCohomologyMap_singularCohomologyPow (f : X ⟶ Y) {m : ℕ}
+    (a : Y.singularCohomology (𝟙_ (ModuleCat.{w} k)) k (𝟙_ (ModuleCat.{w} k)) m) (d : ℕ) {n : ℕ}
+    (h : d * m = n) :
+    TopCat.singularCohomologyMap f n (singularCohomologyPow a d h) =
+      singularCohomologyPow (TopCat.singularCohomologyMap f m a) d h := by
+  apply DirectSum.of_injective (β := fun n ↦ (X.singularCohomology (𝟙_ (ModuleCat.{w} k)) k
+    (𝟙_ (ModuleCat.{w} k)) n : Type w)) n
+  rw [← singularCohomologyAlgHom_of, of_singularCohomologyPow, of_singularCohomologyPow,
+    map_pow, singularCohomologyAlgHom_of]
+
+/-- The cup power `a⁰` is the unit class `1 ∈ H⁰(X; k)`. -/
+@[simp]
+theorem singularCohomologyPow_zero {m : ℕ}
+    (a : X.singularCohomology (𝟙_ (ModuleCat.{w} k)) k (𝟙_ (ModuleCat.{w} k)) m) :
+    singularCohomologyPow a 0 (zero_mul m) = X.singularCohomologyZeroOne := by
+  apply DirectSum.of_injective (β := fun n ↦ (X.singularCohomology (𝟙_ (ModuleCat.{w} k)) k
+    (𝟙_ (ModuleCat.{w} k)) n : Type w)) 0
+  rw [of_singularCohomologyPow, pow_zero, one_singularCohomology]
+
+/-- The cup power `a¹` is `a`. -/
+@[simp]
+theorem singularCohomologyPow_one {m : ℕ}
+    (a : X.singularCohomology (𝟙_ (ModuleCat.{w} k)) k (𝟙_ (ModuleCat.{w} k)) m) :
+    singularCohomologyPow a 1 (one_mul m) = a := by
+  apply DirectSum.of_injective (β := fun n ↦ (X.singularCohomology (𝟙_ (ModuleCat.{w} k)) k
+    (𝟙_ (ModuleCat.{w} k)) n : Type w)) m
+  rw [of_singularCohomologyPow, pow_one]
+
+/-- The cup power `aᵈ⁺¹` is the cup product `aᵈ ⌣ a`. -/
+theorem singularCohomologyPow_succ {m : ℕ}
+    (a : X.singularCohomology (𝟙_ (ModuleCat.{w} k)) k (𝟙_ (ModuleCat.{w} k)) m) (d : ℕ) {n : ℕ}
+    (h : d * m = n) :
+    singularCohomologyPow a (d + 1) (h ▸ Nat.add_one_mul d m) =
+      X.singularCup k (λ_ _).inv (λ_ _).hom n m (n + m) rfl (singularCohomologyPow a d h) a := by
+  apply DirectSum.of_injective (β := fun n ↦ (X.singularCohomology (𝟙_ (ModuleCat.{w} k)) k
+    (𝟙_ (ModuleCat.{w} k)) n : Type w)) (n + m)
+  rw [of_singularCohomologyPow, ← of_mul_of_singularCohomology, of_singularCohomologyPow,
+    pow_succ]
+
+end Pow
 
 end TopCat

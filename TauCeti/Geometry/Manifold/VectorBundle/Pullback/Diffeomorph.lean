@@ -11,6 +11,7 @@ public import TauCeti.Geometry.Manifold.VectorBundle.Section.Module
 import Mathlib.Geometry.Manifold.ContMDiffMFDeriv
 import Mathlib.Geometry.Manifold.MFDeriv.NormedSpace
 import TauCeti.Geometry.Manifold.Diffeomorph.Basic
+import TauCeti.Geometry.Manifold.LocalDiffeomorph.Composition
 import TauCeti.Geometry.Manifold.VectorBundle.Hom.Basic
 
 /-!
@@ -213,7 +214,7 @@ theorem mdifferentiableAt_of_sectionPullbackEquiv {σ : ∀ y, V y} {x : M}
   have hl := (Pullback.contMDiff_lift (F := F) (E := V) φ φ.contMDiff).mdifferentiable (by simp)
   have h := (hl _).comp x hσ
   rw [φ.lift_comp_sectionPullbackEquiv] at h
-  exact (φ.mdifferentiableAt_comp_diffeomorph_iff (by simp)).1 h
+  exact ((φ.isLocalDiffeomorph x).mdifferentiableAt_comp_iff (by simp)).1 h
 
 omit [IsManifold I ∞ M] [IsManifold J ∞ N] [∀ y, AddCommGroup (V y)]
   [∀ y, Module ℝ (V y)] in

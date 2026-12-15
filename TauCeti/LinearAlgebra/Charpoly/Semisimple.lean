@@ -45,8 +45,5 @@ theorem Module.End.IsSemisimple.exists_linearEquiv_comp_eq_iff_charpoly_eq {K V 
         rw [← AEval.conj_aeval_eq_lsmul f p, ← AEval.conj_aeval_eq_lsmul g p,
           LinearEquiv.charpoly_conj, LinearEquiv.charpoly_conj]
         exact f.charpoly_aeval_eq_of_charpoly_eq h p)
-    let e := (AEval'.of f).trans ((u.restrictScalars K).trans (AEval'.of g).symm)
-    refine ⟨e, LinearMap.ext fun x ↦ ?_⟩
-    simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, e, LinearEquiv.trans_apply,
-      LinearEquiv.restrictScalars_apply]
-    rw [← AEval'.X_smul_of f, map_smul, AEval'.of_symm_X_smul g]
+    obtain ⟨e, he⟩ := AEval'.nonempty_linearEquiv_iff.1 ⟨u⟩
+    exact ⟨e, LinearMap.ext he⟩

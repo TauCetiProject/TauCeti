@@ -14,6 +14,8 @@ public import TauCeti.RingTheory.MvPolynomial.Jacobian.Basic
 public import TauCeti.Topology.Algebra.MvPolynomial.HomogeneousSubmodule
 public import TauCeti.Topology.Algebra.Projectivization
 
+import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Pi.Update
+
 /-!
 # Projective zero loci and their incidence variety are closed
 
@@ -42,6 +44,8 @@ families of zero loci cut out by equations of full Jacobian rank everywhere.
 For homogeneous equations, the standard affine chart where coordinate `i` is nonzero restricts to
 a homeomorphism from the part of the zero locus outside the hyperplane `{x_i = 0}` onto the
 affine zero locus of the dehomogenized equations.
+Any hyperplane `{ℓ = 0}` is carried onto a coordinate hyperplane by a linear automorphism of
+`ℂⁿ⁺¹`.
 
 ## Main definitions
 
@@ -67,6 +71,8 @@ affine zero locus of the dehomogenized equations.
 * `TauCeti.complexProjectiveZeroLocusAffineOpenHomeomorph`: the affine chart identifies the part
   of a homogeneous zero locus outside a coordinate hyperplane with the affine zero locus of the
   dehomogenized equations.
+* `TauCeti.exists_mapProjectivization_notMem_affineOpen_iff`: a linear automorphism carries any
+  hyperplane `{ℓ = 0}` onto a coordinate hyperplane.
 
 ## References
 
@@ -317,6 +323,26 @@ theorem coe_complexProjectiveZeroLocusAffineOpenHomeomorph_symm_apply
     ((complexProjectiveZeroLocusAffineOpenHomeomorph hp i).symm z : ℙ ℂ (Fin (n + 1) → ℂ)) =
       (Projectivization.affineChart i).symm z := by
   simp [complexProjectiveZeroLocusAffineOpenHomeomorph]
+
+/-- **A hyperplane is a coordinate hyperplane after a linear change of coordinates.** For a
+nonzero linear form `ℓ`, some linear automorphism `φ` of `ℂⁿ⁺¹` maps the hyperplane `{ℓ = 0}` onto
+a coordinate hyperplane `{x_i = 0}`, the complement of the standard affine open `U_i`: replace the
+coordinate `i`, where `ℓ i ≠ 0`, by `ℓ`. -/
+theorem exists_mapProjectivization_notMem_affineOpen_iff {ℓ : Fin (n + 1) → ℂ} (hℓ : ℓ ≠ 0) :
+    ∃ (i : Fin (n + 1)) (φ : (Fin (n + 1) → ℂ) ≃L[ℂ] Fin (n + 1) → ℂ),
+      ∀ L : ℙ ℂ (Fin (n + 1) → ℂ), φ.mapProjectivization L ∉ Projectivization.affineOpen i ↔
+        L ∈ complexProjectiveZeroLocus (Matrix.replicateRow Unit ℓ).toMvPolynomial := by
+  obtain ⟨i, hi⟩ := Function.ne_iff.1 hℓ
+  obtain ⟨φ, hφ⟩ := ContinuousLinearMap.exists_pi_update_equiv
+    (LinearMap.toContinuousLinearMap (dotProductBilin ℂ ℂ ℓ)) i
+    (by simpa using hi.isUnit) (continuous_id.mul continuous_const)
+  have hφi (v : Fin (n + 1) → ℂ) : φ v i = ℓ ⬝ᵥ v := by
+    rw [← ContinuousLinearEquiv.coe_coe, hφ]
+    simp
+  refine ⟨i, φ, fun L ↦ ?_⟩
+  rw [mem_complexProjectiveZeroLocus_replicateRow_toMvPolynomial_iff, ← hφi]
+  conv_lhs => rw [← L.mk_rep, φ.mapProjectivization_mk, Projectivization.mk_mem_affineOpen_iff,
+    not_not]
 
 end AffineChart
 

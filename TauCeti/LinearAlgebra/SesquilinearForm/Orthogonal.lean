@@ -6,8 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Basis.SMul
+public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
 public import Mathlib.LinearAlgebra.Matrix.SesquilinearForm
 public import Mathlib.LinearAlgebra.SesquilinearForm.Orthogonal
+
+import Mathlib.LinearAlgebra.Dual.Lemmas
 
 /-!
 # Orthogonal families and orthogonal complements
@@ -20,7 +23,8 @@ basis. The Gram matrix of `B` in an orthogonal basis `b` is the diagonal matrix 
 
 The orthogonal complement `Submodule.orthogonalBilin B S` has a chirality: it consists of the
 `y` with `B x y = 0` for all `x ∈ S`. For a reflexive form, such as a hermitian or an
-alternating one, exchanging the two arguments of `B` does not change it.
+alternating one, exchanging the two arguments of `B` does not change it. The orthogonal complement
+of the range of a linear map `f` consists of the `y` with `B (f a) y = 0` for all `a`.
 
 ## Main results
 
@@ -29,6 +33,16 @@ alternating one, exchanging the two arguments of `B` does not change it.
 * `LinearMap.IsOrthoᵢ.toMatrix₂_eq_diagonal`: the Gram matrix in an orthogonal basis is diagonal.
 * `LinearMap.IsRefl.orthogonalBilin_flip`: for a reflexive form `B`, the orthogonal complements
   for `B` and for `B.flip` agree.
+* `Submodule.orthogonalBilin_inf_orthogonalBilin_flip`: for finite-dimensional `X`,
+  the right orthogonal of `S ∩ ᗮX` is `Sᗮ + X`.
+* `Submodule.mem_orthogonalBilin_range`: membership in the orthogonal complement of the range of
+  a linear map.
+* `Submodule.orthogonalBilin_compr₂_of_injective`: composing a pairing with an injective
+  linear map preserves orthogonal complements.
+* `Submodule.map_comap_orthogonalBilin_of_isometry` and
+  `Submodule.finrank_inf_orthogonalBilin_eq_of_isometry`: a linear isomorphism of subspaces
+  carrying one form to the other, up to an injective map of values, matches the radicals
+  `W ∩ W^⊥` of the restricted forms.
 -/
 
 public section
@@ -88,3 +102,95 @@ theorem orthogonalBilin_flip (hB : B.IsRefl) (S : Submodule R₁ M₁) :
   exact forall₂_congr fun x _ ↦ hB.eq_iff
 
 end LinearMap.IsRefl
+
+namespace Submodule
+
+section Field
+
+variable {K M N : Type*} [Field K] [AddCommGroup M] [Module K M] [AddCommGroup N] [Module K N]
+
+/-- For a finite-dimensional subspace `X`, imposing orthogonality to `X` on `S` enlarges
+the orthogonal of `S` by exactly `X`. The two orthogonals use opposite sides of the pairing. -/
+theorem orthogonalBilin_inf_orthogonalBilin_flip (S : Submodule K M) (B : M →ₗ[K] N →ₗ[K] K)
+    (X : Submodule K N) [FiniteDimensional K X] :
+    (S ⊓ X.orthogonalBilin B.flip).orthogonalBilin B = S.orthogonalBilin B ⊔ X := by
+  rw [← comap_dualAnnihilator_eq_orthogonalBilin B, Subspace.dualAnnihilator_inf_eq,
+    ← dualCoannihilator_map_eq_orthogonalBilin (B := B.flip) X,
+    Subspace.dualCoannihilator_dualAnnihilator_eq, ← comap_dualAnnihilator_eq_orthogonalBilin B S]
+  have h := comap_map_sup_of_comap_le (p := S.dualAnnihilator.comap B.flip ⊔ X)
+    (f := B.flip) (q := S.dualAnnihilator) le_sup_left
+  rwa [map_sup, sup_right_comm, sup_eq_right.mpr (map_comap_le B.flip S.dualAnnihilator)] at h
+
+/-- For a scalar-valued pairing, the left orthogonal of the right orthogonal of a
+finite-dimensional subspace is its sum with the left kernel of the pairing. -/
+theorem orthogonalBilin_flip_orthogonalBilin (X : Submodule K M) [FiniteDimensional K X]
+    (B : M →ₗ[K] N →ₗ[K] K) :
+    (X.orthogonalBilin B).orthogonalBilin B.flip = X ⊔ B.ker := by
+  simpa only [LinearMap.flip_flip, top_inf_eq, orthogonalBilin_top_eq_ker, sup_comm] using
+    (⊤ : Submodule K N).orthogonalBilin_inf_orthogonalBilin_flip B.flip X
+
+end Field
+
+section Range
+
+variable {R R₁ R₂ M M₁ M₂ N : Type*} [CommSemiring R] [CommSemiring R₁] [CommSemiring R₂]
+  [AddCommMonoid M] [Module R M] [AddCommMonoid M₁] [Module R₁ M₁] [AddCommMonoid M₂]
+  [Module R₂ M₂] [AddCommMonoid N] [Module R₁ N] {I₁ : R₁ →+* R} {I₂ : R₂ →+* R}
+  {B : M₁ →ₛₗ[I₁] M₂ →ₛₗ[I₂] M}
+
+/-- A vector is orthogonal to the range of a linear map `f` exactly when it pairs to zero with
+every `f a`. -/
+theorem mem_orthogonalBilin_range {f : N →ₗ[R₁] M₁} {y : M₂} :
+    y ∈ (LinearMap.range f).orthogonalBilin B ↔ ∀ a, B (f a) y = 0 := by
+  simp only [mem_orthogonalBilin, LinearMap.mem_range, forall_exists_index,
+    forall_apply_eq_imp_iff]
+
+end Range
+
+/-- Composing a bilinear map with an injective map of its values does not change orthogonals. -/
+theorem orthogonalBilin_compr₂_of_injective {R M₁ M₂ Q Q' : Type*} [CommSemiring R]
+    [AddCommMonoid M₁] [Module R M₁] [AddCommMonoid M₂] [Module R M₂]
+    [AddCommMonoid Q] [Module R Q] [AddCommMonoid Q'] [Module R Q']
+    {B : M₁ →ₗ[R] M₂ →ₗ[R] Q} {e : Q →ₗ[R] Q'} (he : Function.Injective e) (W : Submodule R M₁) :
+    W.orthogonalBilin (B.compr₂ e) = W.orthogonalBilin B := by
+  ext v
+  simp only [mem_orthogonalBilin, LinearMap.compr₂_apply]
+  exact forall₂_congr fun w _ ↦ by rw [← map_zero e, he.eq_iff]
+
+section Isometry
+
+variable {R M M' Q Q' : Type*} [CommSemiring R] [AddCommMonoid M] [Module R M] [AddCommMonoid M']
+  [Module R M'] [AddCommMonoid Q] [Module R Q] [AddCommMonoid Q'] [Module R Q']
+  {B : M →ₗ[R] M →ₗ[R] Q} {B' : M' →ₗ[R] M' →ₗ[R] Q'} {W : Submodule R M} {W' : Submodule R M'}
+  {c : Q →ₗ[R] Q'}
+
+/-- A linear isomorphism `L : W ≃ W'` with `B'(L x, L y) = c (B(x, y))`, for an injective `c`,
+maps the radical `W ∩ W^⊥` of `B` restricted to `W` onto the radical `W' ∩ W'^⊥` of `B'`
+restricted to `W'`, both seen inside `W` and `W'`. -/
+theorem map_comap_orthogonalBilin_of_isometry (hc : Function.Injective c) (L : W ≃ₗ[R] W')
+    (hL : ∀ x y : W, B' (L x) (L y) = c (B x y)) :
+    ((W.orthogonalBilin B).comap W.subtype).map (L : W →ₗ[R] W') =
+      (W'.orthogonalBilin B').comap W'.subtype := by
+  ext y
+  obtain ⟨x, rfl⟩ := L.surjective y
+  simp only [mem_map_equiv, LinearEquiv.symm_apply_apply, mem_comap, subtype_apply,
+    mem_orthogonalBilin]
+  refine ⟨fun h n hn ↦ ?_, fun h n hn ↦ ?_⟩
+  · obtain ⟨m, hm⟩ := L.surjective ⟨n, hn⟩
+    have hnm : (L m : M') = n := congrArg Subtype.val hm
+    rw [← hnm, hL, h m m.property, map_zero]
+  · exact hc (by rw [← hL ⟨n, hn⟩ x, h _ (L ⟨n, hn⟩).property, map_zero])
+
+/-- A linear isomorphism `L : W ≃ W'` with `B'(L x, L y) = c (B(x, y))`, for an injective `c`,
+matches the radicals of the restricted forms, so `W ∩ W^⊥` and `W' ∩ W'^⊥` have the same
+dimension. -/
+theorem finrank_inf_orthogonalBilin_eq_of_isometry (hc : Function.Injective c)
+    (L : W ≃ₗ[R] W') (hL : ∀ x y : W, B' (L x) (L y) = c (B x y)) :
+    Module.finrank R ↥(W ⊓ W.orthogonalBilin B) =
+      Module.finrank R ↥(W' ⊓ W'.orthogonalBilin B') := by
+  rw [← map_comap_subtype, ← map_comap_subtype, finrank_map_subtype_eq, finrank_map_subtype_eq,
+    ← map_comap_orthogonalBilin_of_isometry hc L hL, LinearEquiv.finrank_map_eq]
+
+end Isometry
+
+end Submodule

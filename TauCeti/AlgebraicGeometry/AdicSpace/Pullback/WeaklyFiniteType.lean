@@ -78,6 +78,8 @@ then follows directly from `LocallyOfWeaklyFiniteType.of_isPullback` via composi
   `TauCeti.AdicSpace.hasPullback_of_locallyOfWeaklyFiniteType_right`: existence of `X ×_S Y` in
   `AdicSpace`, together with specializations to `+`weakly finite type, finite type, analytic bases,
   and locally noetherian analytic factors.
+* `TauCeti.AdicSpace.hasPullback_self_of_locallyOfWeaklyFiniteType`: existence of the self-product
+  `X ×_S X` of a morphism locally of weakly finite type out of a locally stably sheafy space.
 * `TauCeti.AdicSpace.hasPullback_snd_comp`, `TauCeti.AdicSpace.hasPullback_fst_comp`: existence of
   the iterated fibre products `(X ×_S Y) ×_S Z` and `X ×_S (Y ×_S Z)`.
 * `TauCeti.AdicSpace.LocallyOfWeaklyFiniteType.of_isPullback`,
@@ -355,6 +357,13 @@ theorem hasPullback_of_locallyOfWeaklyFiniteType_right {f : X ⟶ S} {g : Y ⟶ 
     HasPullback f g :=
   have := hasPullback_of_locallyOfWeaklyFiniteType_left hg hf hX
   hasPullback_symmetry g f
+
+/-- **The self-product of a morphism locally of weakly finite type exists.** If `f : X ⟶ S` is
+locally of weakly finite type and `X` is locally stably sheafy, then `X ×_S X` exists in
+`AdicSpace` (Huber 1996, Proposition 1.2.2(b)), since `f` is adic. -/
+theorem hasPullback_self_of_locallyOfWeaklyFiniteType {f : X ⟶ S}
+    (hf : LocallyOfWeaklyFiniteType f) (hX : X.IsLocallyStablySheafy) : HasPullback f f :=
+  hasPullback_of_locallyOfWeaklyFiniteType_left hf hf.isAdic hX
 
 /-- Existence of `X ×_S Y` when `f` is locally of +weakly finite type, `g` is adic, and `Y` is
 locally stably sheafy. -/

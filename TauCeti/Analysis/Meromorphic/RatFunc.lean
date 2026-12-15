@@ -60,7 +60,7 @@ theorem laurentSeries_ofRatFunc (a : 𝕜) (f : RatFunc 𝕜) :
 /-- The embedding of rational functions into germs at zero commutes with rescaling. -/
 @[simp]
 theorem rescale_ofRatFunc (q : 𝕜ˣ) (f : RatFunc 𝕜) :
-    rescale q (ofRatFunc 0 f) = ofRatFunc 0 (_root_.RatFunc.rescale q f) := by
+    rescale q (ofRatFunc 0 f) = ofRatFunc 0 (TauCeti.RatFunc.rescale q f) := by
   apply laurentSeries_injective
   simp
 

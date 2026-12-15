@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Combinatorics.Graph.Serre.Cycle.SpanningTree
 public import TauCeti.Combinatorics.Graph.Serre.Path.SpanningTree
-public import TauCeti.Combinatorics.Quiver.PathWeight
+public import TauCeti.Combinatorics.Quiver.Path.Weight
 public import Mathlib.GroupTheory.Abelianization.Defs
 
 /-!

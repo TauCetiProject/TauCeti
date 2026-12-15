@@ -71,21 +71,21 @@ lemma translation_hom_app (s : (G.obj ⋙ forget GrpCat).sections) (U : Cᵒᵖ)
 omit [∀ U, IsMulCommutative (G.obj.obj U)] in
 /-- The displacement of a local section `p` under `f`: the difference of `f p` and `p`. -/
 def displacement (f : P ⟶ P) (U : Cᵒᵖ) (p : P.sheaf.obj.obj U) : G.obj.obj U :=
-  P.difference (f.hom.hom.app U p) p
+  P.sdiv (f.hom.hom.app U p) p
 
 omit [∀ U, IsMulCommutative (G.obj.obj U)] in
 /-- The displacement acts by positive translation. -/
 @[simp]
 lemma displacement_smul (f : P ⟶ P) (U : Cᵒᵖ) (p : P.sheaf.obj.obj U) :
     P.displacement f U p • p = f.hom.hom.app U p :=
-  P.difference_smul _ p
+  P.sdiv_smul _ p
 
 omit [∀ U, IsMulCommutative (G.obj.obj U)] in
 /-- Displacement commutes with restriction. -/
 @[simp]
 lemma map_displacement (f : P ⟶ P) {U V : Cᵒᵖ} (a : U ⟶ V) (p : P.sheaf.obj.obj U) :
     G.obj.map a (P.displacement f U p) = P.displacement f V (P.sheaf.obj.map a p) := by
-  rw [displacement, displacement, map_difference, NatTrans.naturality_apply]
+  rw [displacement, displacement, map_sdiv, NatTrans.naturality_apply]
 
 /-- Equivariance and commutativity make the displacement independent of a local section. -/
 @[simp]

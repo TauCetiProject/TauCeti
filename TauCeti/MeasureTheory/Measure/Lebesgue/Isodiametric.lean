@@ -214,7 +214,7 @@ theorem addHaar_eq_addHaar_closedBall_diam_div_two_iff_exists_ae_eq {s : Set E}
   by_cases hs : Bornology.IsBounded s
   · refine ⟨fun h ↦ ?_, fun ⟨c, hc⟩ ↦ ?_⟩
     · obtain ⟨c, hc⟩ := exists_subset_closedBall_diam_div_two_of_addHaar_ge μ hs h.ge
-      exact ⟨c, μ.ae_eq_closedBall_of_subset_of_measure_eq hsm hc h⟩
+      exact ⟨c, (μ.ae_eq_closedBall_iff_measure_eq hsm hc).2 h⟩
     · rw [measure_congr hc, Measure.addHaar_closedBall_center μ c,
         Measure.addHaar_closedBall_center μ x]
   · have : Nontrivial E := not_subsingleton_iff_nontrivial.1 fun h ↦ hs (Bornology.IsBounded.all s)
@@ -240,7 +240,7 @@ theorem addHaar_eq_addHaar_closedBall_diam_div_two_iff_exists_eq {s : Set E} (hs
       exact ha
     -- The open set `ball c (diam s / 2) \ s` is null, hence empty, and `s` is closed.
     have hae : s =ᵐ[μ] closedBall c (diam s / 2) :=
-      μ.ae_eq_closedBall_of_subset_of_measure_eq hsc.nullMeasurableSet hc h
+      (μ.ae_eq_closedBall_iff_measure_eq hsc.nullMeasurableSet hc).2 h
     have hball : ball c (diam s / 2) ⊆ s := sdiff_eq_empty.1 <|
       (isOpen_ball.sdiff hsc).eq_empty_of_measure_zero <|
         measure_mono_null (sdiff_subset_sdiff_left ball_subset_closedBall) (ae_eq_set.1 hae).2

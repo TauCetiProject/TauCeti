@@ -230,7 +230,7 @@ theorem HasWeakMFDerivOnGroupoid.memWkpLocMapOnGroupoid_one_iff
           (chartTangentHom J I φ ψ u du) :=
   ⟨fun hu _ hφ _ hψ ↦ h.memLpLoc_chartTangentHom hu hs hφ hψ,
     fun hLp ↦ memWkpLocMapOnGroupoid_iff.2 ⟨h.1, fun φ hφ ψ hψ ↦ memWkpLoc_succ_iff.2
-      ⟨(φ.continuousOn_extend_comp_symm ψ h.1 subset_rfl).memLpLoc, chartTangentHom J I φ ψ u du,
+      ⟨(h.1.extend_comp_extend_symm φ ψ).memLpLoc, chartTangentHom J I φ ψ u du,
         h.hasWeakFDerivOn_chart hφ hψ, memWkpLoc_zero_iff.2 (hLp φ hφ ψ hψ)⟩⟩⟩
 
 /-- **Neighborhood locality of weak differentials** on an open set `s`. -/

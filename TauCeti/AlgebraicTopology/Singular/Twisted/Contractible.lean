@@ -8,8 +8,9 @@ module
 public import TauCeti.AlgebraicTopology.LocalCoefficient.Contractible
 public import TauCeti.AlgebraicTopology.Singular.Coefficients.Disk
 public import TauCeti.AlgebraicTopology.Singular.DiskSphere
-public import TauCeti.AlgebraicTopology.Singular.Twisted.ConstantNaturality
+public import TauCeti.AlgebraicTopology.Singular.Twisted.Constant.Naturality
 public import TauCeti.AlgebraicTopology.Singular.Twisted.Relative
+public import TauCeti.AlgebraicTopology.Singular.Twisted.Zero
 
 /-!
 # Relative homology with local coefficients of a pair with contractible ambient space
@@ -38,7 +39,13 @@ that of a disjoint union of disk pairs.
 * `TauCeti.twistedHomologyDiskBoundaryPairIso_hom_naturality`,
   `TauCeti.twistedHomologyDiskBoundaryPairIso_inv_naturality`: the identification
   `Hₙ(Dⁿ, Sⁿ⁻¹; L) ≅ L(0)` is natural in the local system, carrying the map induced by a morphism
-  `η` of local systems to the component of `η` at the centre.
+  `η` of local systems to the component of `η` at the centre; elementwise, this is
+  `TauCeti.twistedHomologyCoefficientMap_twistedHomologyDiskBoundaryPairIso_inv_apply`.
+* `TauCeti.twistedHomologyDiskBoundaryPairIso_constantFunctor_hom`: on a constant system it is the
+  comparison with ordinary relative homology followed by
+  `TauCeti.singularHomologyDiskBoundaryPairIso`.
+* `TauCeti.twistedHomologyDiskBoundaryPairIso_zero_inv`: in dimension zero, its inverse sends a
+  coefficient over the point `D⁰` to its class in zeroth homology.
 
 ## References
 
@@ -184,5 +191,80 @@ theorem twistedHomologyDiskBoundaryPairIso_inv_naturality (n : ℕ)
         (diskBoundaryPair.{v} n).twistedHomologyCoefficientMap η n := by
   rw [Iso.comp_inv_eq, Category.assoc, twistedHomologyDiskBoundaryPairIso_hom_naturality,
     Iso.inv_hom_id_assoc]
+
+/-- The elementwise form of `TauCeti.twistedHomologyDiskBoundaryPairIso_inv_naturality`: the change
+of coefficients along `η` of the class that `TauCeti.twistedHomologyDiskBoundaryPairIso` attaches to
+a coefficient `x` over the centre is the class it attaches to the component of `η` at `x`. -/
+theorem twistedHomologyCoefficientMap_twistedHomologyDiskBoundaryPairIso_inv_apply (n : ℕ)
+    {L L' : LocalCoefficientSystem.{u, v, max v w} R (diskBoundaryPair.{v} n).fst} (η : L ⟶ L')
+    (x : L.obj (FundamentalGroupoid.mk (diskCenter n))) :
+    (diskBoundaryPair.{v} n).twistedHomologyCoefficientMap η n
+        ((twistedHomologyDiskBoundaryPairIso n L).inv x) =
+      (twistedHomologyDiskBoundaryPairIso n L').inv (η.app _ x) := by
+  have h := ConcreteCategory.congr_hom (twistedHomologyDiskBoundaryPairIso_inv_naturality n η) x
+  simp only [ConcreteCategory.comp_apply] at h
+  exact h.symm
+
+/-- On a constant system, the identification `Hₙ(Dⁿ, Sⁿ⁻¹; M) ≅ M` of
+`TauCeti.twistedHomologyDiskBoundaryPairIso` is the comparison with ordinary relative homology
+followed by `TauCeti.singularHomologyDiskBoundaryPairIso`. -/
+theorem twistedHomologyDiskBoundaryPairIso_constantFunctor_hom (n : ℕ) (M : ModuleCat.{max v w} R) :
+    (twistedHomologyDiskBoundaryPairIso n
+        ((constantFunctor (diskBoundaryPair.{v} n).fst).obj M)).hom =
+      ((diskBoundaryPair.{v} n).twistedHomologyConstantIso M n).hom ≫
+        (singularHomologyDiskBoundaryPairIso M n).hom := by
+  rw [twistedHomologyDiskBoundaryPairIso_hom]
+  refine congrArg (· ≫ _) ((TopPair.twistedHomologyIsoOfHomotopy_hom _ _ _ _).trans ?_)
+  -- The fibre of the constant system over the centre is `M` only up to unfolding, so the identity
+  -- coefficient change is removed by `exact` rather than by rewriting.
+  exact (congrArg (· ≫ _) ((congrArg (fun η ↦ (diskBoundaryPair.{v} n).twistedHomologyCoefficientMap
+    η n) (isoConstantOfHomotopy_constantFunctor_hom (diskContraction n) M)).trans
+      (TopPair.twistedHomologyCoefficientMap_id _ _ n))).trans (Category.id_comp _)
+
+/-- The inverse form of `TauCeti.twistedHomologyDiskBoundaryPairIso_constantFunctor_hom`. -/
+theorem twistedHomologyDiskBoundaryPairIso_constantFunctor_inv (n : ℕ) (M : ModuleCat.{max v w} R) :
+    (twistedHomologyDiskBoundaryPairIso n
+        ((constantFunctor (diskBoundaryPair.{v} n).fst).obj M)).inv =
+      (singularHomologyDiskBoundaryPairIso M n).inv ≫
+        ((diskBoundaryPair.{v} n).twistedHomologyConstantIso M n).inv := by
+  rw [twistedHomologyDiskBoundaryPairIso_inv]
+  refine congrArg (_ ≫ ·) ((TopPair.twistedHomologyIsoOfHomotopy_inv _ _ _ _).trans ?_)
+  -- As for the forward map, the identity coefficient change is removed by `exact`.
+  exact (congrArg (_ ≫ ·) ((congrArg (fun η ↦ (diskBoundaryPair.{v} n).twistedHomologyCoefficientMap
+    η n) (isoConstantOfHomotopy_constantFunctor_inv (diskContraction n) M)).trans
+      (TopPair.twistedHomologyCoefficientMap_id _ _ n))).trans (Category.comp_id _)
+
+/-- **The relative homology of the point with local coefficients.** In dimension zero, the inverse
+of the identification `H₀(D⁰, ∅; L) ≅ L(0)` of `TauCeti.twistedHomologyDiskBoundaryPairIso` sends
+a coefficient over the point `D⁰` to its class in `H₀(D⁰; L)`, read in the relative homology of the
+pair `(D⁰, ∅)`. -/
+theorem twistedHomologyDiskBoundaryPairIso_zero_inv
+    (L : LocalCoefficientSystem.{u, v, max v w} R (diskBoundaryPair.{v} 0).fst) :
+    (twistedHomologyDiskBoundaryPairIso 0 L).inv =
+      ιTwistedHomology₀ L (diskCenter 0) ≫ (diskBoundaryPair.{v} 0).twistedHomologyπ L 0 := by
+  let P := diskBoundaryPair.{v} 0
+  let M := L.obj (FundamentalGroupoid.mk (diskCenter.{v} 0))
+  have hπ : P.singularHomologyπ M 0 ≫ (P.twistedHomologyConstantIso M 0).inv =
+      (twistedHomologyConstantIso P.fst M 0).inv ≫
+        P.twistedHomologyπ ((constantFunctor P.fst).obj M) 0 := by
+    -- The two presentations of the homology of `D⁰` agree only up to unfolding the pair, so the
+    -- isomorphisms are moved across by unification rather than by rewriting.
+    exact (Iso.eq_inv_comp _).2 ((Category.assoc _ _ _).symm.trans ((Iso.comp_inv_eq _).2
+      (TopPair.twistedHomologyπ_comp_twistedHomologyConstantIso_hom P M 0).symm))
+  have hη : (isoConstantOfHomotopy (diskContraction 0) L).inv.app
+      (FundamentalGroupoid.mk (diskCenter.{v} 0)) = 𝟙 _ :=
+    (isoConstantOfHomotopy_inv_app (diskContraction 0) L (𝟙 _)).trans (L.map_id _)
+  rw [twistedHomologyDiskBoundaryPairIso_inv, singularHomologyDiskBoundaryPairIso_zero_inv]
+  -- The disk `D⁰` of the pair is `TopCat.disk 0` only up to unfolding the pair, so the goal is not
+  -- type-correct at instance transparency; the composites are matched by unification.
+  refine (Category.assoc _ _ _).trans ((congrArg (_ ≫ ·)
+    ((congrArg (_ ≫ ·) (TopPair.twistedHomologyIsoOfHomotopy_inv _ _ _ _)).trans
+      ((Category.assoc _ _ _).symm.trans ((congrArg (· ≫ _) hπ).trans
+        ((Category.assoc _ _ _).trans (congrArg (_ ≫ ·)
+          (TopPair.twistedHomologyπ_comp_twistedHomologyCoefficientMap _ _ _))))))).trans ?_)
+  refine (Category.assoc _ _ _).symm.trans ((congrArg (· ≫ _)
+    ((singularHomology₀Section_twistedHomologyConstantIso_inv_assoc _ _ _).trans
+      ((ιTwistedHomology₀_coefficientMap _ _ _).trans ?_))))
+  exact (congrArg (· ≫ _) hη).trans (Category.id_comp _)
 
 end TauCeti

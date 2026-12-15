@@ -9,7 +9,7 @@ public import TauCeti.AlgebraicGeometry.Grassmannian.StableLocus.Basic
 public import TauCeti.RingTheory.Grassmannian.VaryingRank
 public import TauCeti.AlgebraicGeometry.Scheme.Rank
 public import TauCeti.RingTheory.Spectrum.Prime.LocallyConstant.BaseChange
-public import TauCeti.AlgebraicGeometry.Limits.Coproduct
+public import TauCeti.AlgebraicGeometry.Limits.Coproduct.Basic
 import TauCeti.AlgebraicGeometry.Limits.Sigma
 
 /-!
@@ -217,7 +217,7 @@ noncomputable abbrev stableCoproductRing (r : Fin (d + 1)) :=
   (stableCoproductRank d t f).fiberRing r
 
 /-- The canonical clopen coefficient pieces cover the whole test spectrum isomorphically. -/
-instance isIso_stableCoproductSpecCover :
+instance isIso_specCover_stableCoproductRank :
     IsIso ((stableCoproductRank d t f).specCover (Function.Embedding.refl _)) :=
   LocallyConstant.isIso_specCover _ _ (fun a _ ↦ ⟨a, rfl⟩)
 
@@ -350,7 +350,7 @@ theorem specMap_comp_stableCoproduct_toSpec (φ : A →ₐ[R] B) :
 /-- The spectra of the corresponding rank pieces form a commuting square with the test
 coefficient map. -/
 @[reassoc]
-theorem stableCoproductRingMap_specMap (φ : A →ₐ[R] B) (r : Fin (d + 1)) :
+theorem specMap_stableCoproductRingMap_comp (φ : A →ₐ[R] B) (r : Fin (d + 1)) :
     Spec.map (CommRingCat.ofHom (stableCoproductRingMap d t f φ r : _ →+* _)) ≫
         Spec.map (CommRingCat.ofHom (algebraMap A (stableCoproductRing d t f r))) =
       Spec.map (CommRingCat.ofHom (algebraMap B
@@ -370,7 +370,7 @@ theorem specMap_comp_stableCoproductPiece (φ : A →ₐ[R] B) (r : Fin (d + 1))
   apply (cancel_mono (Sigma.ι
     (fun r : Fin (d + 1) ↦ (schemeStableLocus (r : ℕ) t).subscheme) r)).mp
   rw [Category.assoc, stableCoproductPiece_comp_ι, stableCoproductPiece_comp_ι,
-    ← Category.assoc, stableCoproductRingMap_specMap, Category.assoc]
+    ← Category.assoc, specMap_stableCoproductRingMap_comp, Category.assoc]
 
 /-- The native local stable kernels commute with arbitrary, possibly nonflat base change. -/
 theorem map_stableCoproductLocalPoint (φ : A →ₐ[R] B) (r : Fin (d + 1)) :

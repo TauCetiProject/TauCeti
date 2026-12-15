@@ -51,7 +51,10 @@ in the same Morse charts differ in this way (`TauCeti.MorseOrientation.exists_re
 the boundaries they define are isomorphic.
 
 That the integral boundary squares to zero, which needs the orientations of the compactified
-spaces of index-two trajectories, is not proved here; the mod-two statement is
+spaces of index-two trajectories, is not proved here but in
+`TauCeti.Geometry.Manifold.Morse.Boundary.SignedDifferential`
+(`TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.signedMorseBoundary_comp_signedMorseBoundary`);
+the mod-two statement is
 `TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.morseBoundary_comp_morseBoundary`.
 
 ## Main definitions
@@ -81,6 +84,8 @@ spaces of index-two trajectories, is not proved here; the mod-two statement is
   coefficients in `ZMod 2` it is the mod-two Morse boundary.
 * `TauCeti.MorseOrientation.reverse_eq_mk` and `TauCeti.MorseOrientation.exists_reverse_eq`: two
   choices of orientations in the same charts differ by a reversal.
+* `TauCeti.IsAdaptedPseudoGradient.trajectorySign_reverse`: reversing orientations at the critical
+  points of `S` multiplies the sign of a trajectory by `-1` for each of its ends in `S`.
 * `TauCeti.IsAdaptedPseudoGradient.signedMorseBoundary_reverse`: reversing orientations conjugates
   the boundary by `Finsupp.signReversal`.
 
@@ -279,6 +284,19 @@ theorem signedMorseBoundaryCoeff_eq_zero_of_value_le {p q : criticalPoints 𝓘(
     (hpq : f p ≤ f q) : hX.signedMorseBoundaryCoeff 𝔬 p q = 0 := by
   by_contra hne
   exact (value_lt_of_signedMorseBoundaryCoeff_ne_zero hne).not_ge hpq
+
+/-- **Reversing orientations changes the signs of the trajectories.** Reversing the orientations
+at the critical points of `S` multiplies the sign of a trajectory from `p` to `q` by `-1` for each
+of `p` and `q` that lies in `S`. -/
+theorem trajectorySign_reverse (S : Set (criticalPoints 𝓘(ℝ, E) f)) [DecidablePred (· ∈ S)]
+    {p q : criticalPoints 𝓘(ℝ, E) f}
+    (hpq : manifoldMorseIndex 𝓘(ℝ, E) f p = manifoldMorseIndex 𝓘(ℝ, E) f q + 1) (y : M) :
+    hX.trajectorySign ((𝔬.reverse S).chart p) ((𝔬.reverse S).chart q)
+        ((𝔬.reverse S).orientation p) ((𝔬.reverse S).orientation q) hpq y =
+      (if p ∈ S then -1 else 1) * (if q ∈ S then -1 else 1) *
+        hX.trajectorySign (𝔬.chart p) (𝔬.chart q) (𝔬.orientation p) (𝔬.orientation q) hpq y := by
+  rw [MorseOrientation.reverse_orientation, MorseOrientation.reverse_orientation]
+  by_cases hp : p ∈ S <;> by_cases hq : q ∈ S <;> simp [hp, hq, MorseOrientation.reverse_chart]
 
 /-- **Reversing orientations changes the signs of the boundary coefficients.** Reversing the
 orientations at the critical points of `S` multiplies the coefficient of `q` in the boundary of `p`

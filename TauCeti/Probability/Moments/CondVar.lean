@@ -36,6 +36,8 @@ the specialization `m₁ = ⊥` corresponds to Mathlib's scalar law of total var
   almost everywhere, for a square-integrable `X` and an arbitrary measure.
 * `ProbabilityTheory.condVar_ae_eq_condExp_condVar_add_condVar_condExp`: the conditional law of
   total variance for nested σ-algebras and a square-integrable `X`.
+* `ProbabilityTheory.variance_condExp_le`: on a probability space, conditioning does not increase
+  variance.
 
 ## References
 
@@ -114,5 +116,16 @@ theorem condVar_ae_eq_condExp_condVar_add_condVar_condExp
   simp only [Pi.add_apply, Pi.sub_apply, Pi.pow_apply] at h₁ h₂ h₃ h₄ ⊢
   rw [h₁, h₂, h₃, h₄, h₅, h₆]
   ring
+
+/-- Conditioning does not increase variance: on a probability space, the variance of the
+conditional expectation of a square-integrable `X` is at most the variance of `X`. -/
+theorem variance_condExp_le [IsProbabilityMeasure μ] (hX : MemLp X 2 μ) :
+    Var[μ[X | m]; μ] ≤ Var[X; μ] := by
+  by_cases hm : m ≤ m₀; swap
+  · simp [condExp_of_not_le hm, variance_nonneg]
+  have htotal := integral_condVar_add_variance_condExp hm hX
+  have hcondVar : 0 ≤ μ[Var[X; μ | m]] :=
+    integral_nonneg_of_ae (condExp_nonneg (ae_of_all _ fun _ ↦ sq_nonneg _))
+  linarith
 
 end ProbabilityTheory

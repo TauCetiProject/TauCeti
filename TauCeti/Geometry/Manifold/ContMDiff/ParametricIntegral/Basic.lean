@@ -11,7 +11,7 @@ public import Mathlib.Geometry.Manifold.Algebra.Monoid
 public import Mathlib.MeasureTheory.Function.LocallyIntegrable
 public import TauCeti.Geometry.Manifold.ContMDiff.Prod
 import TauCeti.Analysis.Calculus.ParametricIntegral.Basic
-import TauCeti.Geometry.Manifold.Measure.Chart
+import TauCeti.Geometry.Manifold.Measure.Chart.Basic
 
 /-!
 # Integrals over a manifold of parameters

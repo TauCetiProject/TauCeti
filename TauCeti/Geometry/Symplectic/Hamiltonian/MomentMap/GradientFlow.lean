@@ -7,9 +7,11 @@ module
 
 public import TauCeti.Geometry.Manifold.Morse.ExponentialConvergence
 public import TauCeti.Geometry.Manifold.Morse.Lojasiewicz.Retraction
+-- Public: the product metric enters the statement of the product of stable strata.
+public import TauCeti.Geometry.Manifold.Morse.GradientFlow.StableSet
 public import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.Lojasiewicz
 -- Public: the smoothness of `‖T ∘ μ‖²` enters the statement of the retraction of a stable stratum.
-public import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.NormSq
+public import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.NormSq.Basic
 -- Private: a `C¹` metric is continuous, which is used only inside proofs.
 import TauCeti.Geometry.Manifold.Riemannian.Basic
 import TauCeti.Topology.Compactness.Compact
@@ -107,6 +109,16 @@ All declarations are in the namespace `TauCeti.SmoothTwoForm.IsMomentMap`.
 * `continuousOn_limUnder_negGradientStableSet`: the limit map is continuous on the stable stratum.
 * `exists_strong_deformation_retraction_negGradientStableSet`: the stable stratum of a compact set
   of critical points on which `‖T ∘ μ‖²` is constant strong deformation retracts onto it.
+* `negGradientStableSet_prod`: the stable strata of a product of two Hamiltonian spaces, for the
+  product metric and the orthogonal sum of the two norms, are the products of the stable strata
+  of the factors.
+
+The stable strata are also natural: a Riemannian isometry `Φ : N → M` identifies the stable
+stratum of `Φ⁻¹(C)` for `‖T ∘ μ ∘ Φ‖²` with the preimage of the stable stratum of `C` for
+`‖T ∘ μ‖²` (`TauCeti.negGradientStableSet_comp_riemannianIsometry`, applied to the `C²` function
+`‖T ∘ μ‖²`). When `Φ` is moreover an equivariant symplectomorphism, `μ ∘ Φ` is a moment map of the
+action on `N`, so this is the naturality of the stable strata under equivariant symplectic
+isometries.
 
 ## References
 
@@ -360,5 +372,54 @@ theorem exists_strong_deformation_retraction_negGradientStableSet
     hf hcomp hC hCb hc (by norm_num) hloj hCcrit
 
 end Flow
+
+end TauCeti.SmoothTwoForm.IsMomentMap
+
+/-! ### Products -/
+
+namespace TauCeti.SmoothTwoForm.IsMomentMap
+
+open scoped TauCeti
+
+variable {E' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E'] [FiniteDimensional ℝ E']
+  {H' : Type*} [TopologicalSpace H'] {I' : ModelWithCorners ℝ E' H'}
+  {𝔤₁ 𝔤₂ : Type*} [LieRing 𝔤₁] [LieAlgebra ℝ 𝔤₁] [FiniteDimensional ℝ 𝔤₁]
+  [LieRing 𝔤₂] [LieAlgebra ℝ 𝔤₂] [FiniteDimensional ℝ 𝔤₂]
+  {M₁ : Type*} [TopologicalSpace M₁] [ChartedSpace H' M₁] [IsManifold I' ∞ M₁] [T2Space M₁]
+  [BoundarylessManifold I' M₁] [RiemannianBundle (fun x : M₁ ↦ TangentSpace I' x)]
+  [IsContMDiffRiemannianBundle I' 1 E' (fun x : M₁ ↦ TangentSpace I' x)]
+  {F' : Type*} [NormedAddCommGroup F'] [NormedSpace ℝ F'] [FiniteDimensional ℝ F']
+  {G' : Type*} [TopologicalSpace G'] {J' : ModelWithCorners ℝ F' G'}
+  {M₂ : Type*} [TopologicalSpace M₂] [ChartedSpace G' M₂] [IsManifold J' ∞ M₂] [T2Space M₂]
+  [BoundarylessManifold J' M₂] [RiemannianBundle (fun y : M₂ ↦ TangentSpace J' y)]
+  [IsContMDiffRiemannianBundle J' 1 F' (fun y : M₂ ↦ TangentSpace J' y)]
+  {σ₁ : SmoothTwoForm I' M₁} {a₁ : InfinitesimalAction 𝔤₁ I' M₁} {μ₁ : M₁ → Module.Dual ℝ 𝔤₁}
+  {σ₂ : SmoothTwoForm J' M₂} {a₂ : InfinitesimalAction 𝔤₂ J' M₂} {μ₂ : M₂ → Module.Dual ℝ 𝔤₂}
+  {V₁ V₂ : Type*} [NormedAddCommGroup V₁] [InnerProductSpace ℝ V₁] [NormedAddCommGroup V₂]
+  [InnerProductSpace ℝ V₂]
+
+/-- **The stable strata of a product of Hamiltonian spaces.** Let `μ₁ : M₁ → 𝔤₁*` and
+`μ₂ : M₂ → 𝔤₂*` be moment maps, `T₁ : 𝔤₁* → V₁` and `T₂ : 𝔤₂* → V₂` linear maps into real inner
+product spaces, and equip `M₁ × M₂` with the product metric and `V₁ × V₂` with the `L²` norm of the
+orthogonal sum. The norm square of `(T₁ (μ₁ x), T₂ (μ₂ y))` is `‖T₁ (μ₁ x)‖² + ‖T₂ (μ₂ y)‖²`, so the
+stable set of `C × D` for its negative gradient flow is the product of the stable set of `C` for
+`‖T₁ ∘ μ₁‖²` and the stable set of `D` for `‖T₂ ∘ μ₂‖²`.
+
+For two Lie groups acting on `M₁` and `M₂`, the pair `(μ₁ x, μ₂ y)` is the moment map of the
+product action on `M₁ × M₂` under the identification of the dual of the Lie algebra of the product
+group with the product of the duals (`TauCeti.Lie.groupLieAlgebraDualProdDualEquivDual`). -/
+theorem negGradientStableSet_prod (h₁ : σ₁.IsMomentMap a₁ μ₁) (h₂ : σ₂.IsMomentMap a₂ μ₂)
+    (T₁ : Module.Dual ℝ 𝔤₁ →ₗ[ℝ] V₁) (T₂ : Module.Dual ℝ 𝔤₂ →ₗ[ℝ] V₂) (C : Set M₁) (D : Set M₂) :
+    negGradientStableSet (I'.prod J')
+        (fun p ↦ ‖WithLp.toLp 2 (T₁ (μ₁ p.1), T₂ (μ₂ p.2))‖ ^ 2) (C ×ˢ D) =
+      negGradientStableSet I' (fun x ↦ ‖T₁ (μ₁ x)‖ ^ 2) C ×ˢ
+        negGradientStableSet J' (fun y ↦ ‖T₂ (μ₂ y)‖ ^ 2) D := by
+  have hsum : (fun p : M₁ × M₂ ↦ ‖WithLp.toLp 2 (T₁ (μ₁ p.1), T₂ (μ₂ p.2))‖ ^ 2) =
+      (fun x ↦ ‖T₁ (μ₁ x)‖ ^ 2) ∘ Prod.fst + (fun y ↦ ‖T₂ (μ₂ y)‖ ^ 2) ∘ Prod.snd := by
+    funext p
+    simp [WithLp.prod_norm_sq_eq_of_L2]
+  rw [hsum]
+  exact negGradientStableSet_comp_fst_add_comp_snd (h₁.contMDiff_two_norm_apply_sq T₁)
+    (h₂.contMDiff_two_norm_apply_sq T₂) C D
 
 end TauCeti.SmoothTwoForm.IsMomentMap

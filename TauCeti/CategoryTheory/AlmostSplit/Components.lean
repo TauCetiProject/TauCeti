@@ -42,13 +42,13 @@ variable {C : Type u} [Category.{v} C] [Preadditive C] [Balanced C]
 gives an irreducible morphism when the retract is nonzero. -/
 theorem isIrreducibleMorphism_comp_g (hS : S.IsAlmostSplit)
     (hX : ¬ Limits.IsZero X) (i : X ⟶ S.X₂) [IsSplitMono i] : IsIrreducibleMorphism (i ≫ S.g) :=
-  hS.isRightAlmostSplit_g.isIrreducibleMorphism_comp_of_not_isZero hS.isIso_of_comp_g_eq hX i
+  hS.isRightAlmostSplit_g.isIrreducibleMorphism_comp_of_not_isZero hS.isRightMinimal_g hX i
 
 /-- Projecting the initial map of an almost-split sequence onto a retract of its middle term
 gives an irreducible morphism when the retract is nonzero. -/
 theorem isIrreducibleMorphism_f_comp (hS : S.IsAlmostSplit)
     (hX : ¬ Limits.IsZero X) (p : S.X₂ ⟶ X) [IsSplitEpi p] : IsIrreducibleMorphism (S.f ≫ p) :=
-  hS.isLeftAlmostSplit_f.isIrreducibleMorphism_comp_of_not_isZero hS.isIso_of_f_comp_eq hX p
+  hS.isLeftAlmostSplit_f.isIrreducibleMorphism_comp_of_not_isZero hS.isLeftMinimal_f hX p
 
 /-- A morphism into the right-hand end is irreducible exactly when it is the restriction of
 the final map to a retract of the middle term. -/

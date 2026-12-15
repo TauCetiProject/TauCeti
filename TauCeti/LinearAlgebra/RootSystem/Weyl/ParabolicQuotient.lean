@@ -48,6 +48,8 @@ saturated chains of orbit weights, in which each step is a reflection `ξ ↦ s_
 
 * `RootPairing.parabolic_wallIndices_eq_stabilizer`: the standard parabolic subgroup of the walls
   through a dominant weight is its stabilizer.
+* `RootPairing.minimalCosetRep_wallIndices_smul`: for any weight, the minimal coset representative
+  of `w` modulo the walls through it moves the weight as `w` does.
 * `TauCeti.inv_mul_mem_parabolic_wallIndices_iff`: two Weyl-group elements lie in the same coset
   of that parabolic subgroup exactly when they move the dominant weight to the same point.
 * `TauCeti.existsUnique_isMinimalCosetRep_smul_eq`: each orbit weight has a unique minimal coset
@@ -178,6 +180,19 @@ theorem _root_.RootPairing.parabolic_wallIndices_le_stabilizer (P : _root_.RootP
   (CoxeterSystem.parabolic_le_iff _).mpr fun i hi ↦ by
     rw [MulAction.mem_stabilizer_iff, weylCoxeterSystem_simple]
     exact ofIdx_smul_eq_self_of_coroot'_eq_zero (mem_wallIndices.mp hi)
+
+/-- **A minimal coset representative moves a weight as the element does.** For any weight `λ` and
+Weyl-group element `w`, the minimal representative of the coset of `w` modulo the wall parabolic
+subgroup of `λ` sends `λ` to `w λ`. -/
+@[simp]
+theorem _root_.RootPairing.minimalCosetRep_wallIndices_smul (P : _root_.RootPairing ι R M N)
+    (b : P.Base) [CharZero R] [IsDomain R] [Finite ι] [P.IsCrystallographic] [P.IsReduced]
+    (lam : M) (w : P.weylGroup) :
+    (weylCoxeterSystem P b).minimalCosetRep (P.wallIndices b lam) w • lam = w • lam := by
+  -- The representative is `w u` with `u` in the wall parabolic subgroup, which fixes `λ`.
+  rw [← mul_inv_cancel_left w ((weylCoxeterSystem P b).minimalCosetRep _ w), mul_smul,
+    MulAction.mem_stabilizer_iff.mp (P.parabolic_wallIndices_le_stabilizer b lam
+      ((weylCoxeterSystem P b).inv_mul_minimalCosetRep_mem _ w))]
 
 section Ordered
 

@@ -232,27 +232,8 @@ theorem decompose_mem_rowFiniteIndexFiltration {p : ℤ} {f : P →₀ M}
     (hf : f ∈ rowFiniteIndexFiltration (R := R) ind p) (n : ℤ) :
     (DirectSum.decompose (rowFiniteTotalGrading ℳ ind) f n : P →₀ M) ∈
       rowFiniteIndexFiltration (R := R) ind p := by
-  -- Restricting to the generators of index at most `p` preserves total degrees, fixes `f` and
-  -- lands in the stage `p`; so it fixes the components of `f` too.
-  let r := (Finsupp.supported M R {x | ind x ≤ p}).subtype ∘ₗ
-    Finsupp.restrictDom M R {x | ind x ≤ p}
-  have hr : LinearMap.IsHomogeneous r (rowFiniteTotalGrading ℳ ind)
-      (rowFiniteTotalGrading ℳ ind) 0 :=
-    LinearMap.isHomogeneous_def.mpr fun _ g hg ↦ by
-      rw [add_zero, mem_rowFiniteTotalGrading_iff]
-      intro x
-      simp only [r, LinearMap.comp_apply, Submodule.subtype_apply, Finsupp.restrictDom_apply,
-        Finsupp.filter_apply]
-      split_ifs
-      · exact (mem_rowFiniteTotalGrading_iff ℳ ind).1 hg x
-      · exact zero_mem _
   rw [rowFiniteIndexFiltration_eq_supported] at hf ⊢
-  have hrf : r f = f := congrArg Subtype.val
-    (LinearMap.congr_fun (Finsupp.restrictDom_comp_subtype (M := M) (R := R) _) ⟨f, hf⟩)
-  have key := hr.map_decompose n f
-  rw [add_zero, hrf] at key
-  rw [← key]
-  exact (Finsupp.restrictDom M R {x | ind x ≤ p} _).property
+  exact isHomogeneous_supported ℳ ind _ n hf
 
 end HomogeneousStage
 
@@ -491,13 +472,9 @@ theorem coefficientDifferential_sub_mem_rowFiniteIndexFiltration {p : ℤ} {f : 
 /-- The coefficient differential preserves every stage of the index filtration. -/
 theorem coefficientDifferential_mem_rowFiniteIndexFiltration {p : ℤ} {f : P →₀ M}
     (hf : f ∈ rowFiniteIndexFiltration (R := R) ind p) :
-    m.coefficientDifferential hM f ∈ rowFiniteIndexFiltration (R := R) ind p := by
-  have hd : Finsupp.mapRange.linearMap dM f ∈ rowFiniteIndexFiltration (R := R) ind p := by
-    rw [mem_rowFiniteIndexFiltration_iff] at hf ⊢
-    intro x hx
-    simp [hf x hx]
-  simpa using add_mem (rowFiniteIndexFiltration_mono ind (by omega : p - 1 ≤ p)
-    (m.coefficientDifferential_sub_mem_rowFiniteIndexFiltration hM hm hf)) hd
+    m.coefficientDifferential hM f ∈ rowFiniteIndexFiltration (R := R) ind p :=
+  m.coefficientDifferential_mem_supported hM (fun x hx ↦ (Finsupp.mem_supported' A _).2
+    fun y hy ↦ hm x y (le_of_lt (lt_of_le_of_lt hx (not_le.1 hy)))) hf
 
 /-- On the generators of maximal index `p` of a filtration stage, the coefficient differential is
 the coefficient differential of the module. -/
@@ -657,6 +634,12 @@ theorem indexSubobject_eq_top {p : ℤ} (hp : ∀ x, ind x ≤ p) :
         exact ⟨_, rfl⟩⟩
   have := HomologicalComplex.Hom.isIso_of_components (m.indexCochainComplexι hM hm p)
   exact Subobject.mk_eq_top_of_isIso _
+
+/-- Above every generator index the inclusion of the stage `F_p` into the coefficient complex is
+an isomorphism. -/
+theorem isIso_indexCochainComplexι {p : ℤ} (hp : ∀ x, ind x ≤ p) :
+    IsIso (m.indexCochainComplexι hM hm p) :=
+  (Subobject.isIso_iff_mk_eq_top _).2 (m.indexSubobject_eq_top hM hm hp)
 
 /-! ### The graded pieces of the index filtration -/
 

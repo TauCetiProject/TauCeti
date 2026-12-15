@@ -48,6 +48,9 @@ the divisors of a nonzero element. All of them hold in an arbitrary Dedekind dom
   multiplicity zero.
 * `Ideal.exists_prod_asIdeal_pow_eq`: a nonzero ideal is the product `∏_{𝔭 ∈ S} 𝔭 ^ e 𝔭` over
   any `Finset` `S` of the height-one primes dividing it, with nonzero exponents.
+* `Ideal.prod_asIdeal_eq_of_squarefree`: for a squarefree ideal these factors occur once.
+* `IsDedekindDomain.HeightOneSpectrum.quotientEquivPiOfProdEq_mk_apply`: the coordinates of the
+  Dedekind-domain Chinese remainder equivalence are reduction modulo the respective prime powers.
 * `FractionalIdeal.hasFiniteMulSupport_zpow_count`: a family of powers indexed by the height one
   primes, with the multiplicities of a fixed fractional ideal as exponents, has finite
   multiplicative support. The bases are an arbitrary family in an arbitrary `DivInvMonoid`, since
@@ -121,6 +124,17 @@ theorem pairwise_isCoprime_pow {ι : Type*} (P : ι → HeightOneSpectrum R)
     (hP : Function.Injective P) (a : ι → ℕ) :
     Pairwise (Function.onFun IsCoprime fun k ↦ (P k).asIdeal ^ a k) :=
   fun k l hkl ↦ (P k).isCoprime_pow_of_ne (P l) (fun h ↦ hkl (hP h)) _ _
+
+/-- The coordinate of the Dedekind-domain Chinese remainder equivalence at a prime power
+is the residue class of the representative modulo that prime power. -/
+@[simp] theorem quotientEquivPiOfProdEq_mk_apply {ι : Type*} [Fintype ι] (I : Ideal R)
+    (P : ι → HeightOneSpectrum R) (e : ι → ℕ) (hP : Pairwise fun i j ↦ P i ≠ P j)
+    (hprod : ∏ i, (P i).asIdeal ^ e i = I) (a : R) (i : ι) :
+    quotientEquivPiOfProdEq I P e hP hprod (Ideal.Quotient.mk I a) i =
+      Ideal.Quotient.mk ((P i).asIdeal ^ e i) a := by
+  simp only [quotientEquivPiOfProdEq, RingEquiv.trans_apply, Ideal.quotEquivOfEq_mk]
+  -- The unfolded CRT carries a `Pairwise` proof that needs default transparency for rewriting.
+  erw [Ideal.quotientInfRingEquivPiQuotient_mk_apply]
 
 end IsDedekindDomain.HeightOneSpectrum
 
@@ -261,6 +275,23 @@ theorem exists_prod_asIdeal_pow_eq {I : Ideal R} (hI : I ≠ 0) {S : Finset (Hei
   refine ⟨e, fun v ↦ (he v).mpr, ?_⟩
   exact (Finset.prod_coe_sort S (fun v ↦ v.asIdeal ^ e v)).symm.trans
     (prod_asIdeal_pow_count_eq hI S (fun v hv ↦ not_ne_iff.mp ((he v).not.mpr hv)))
+
+/-- A squarefree ideal is the product of its distinct height-one prime divisors. -/
+theorem prod_asIdeal_eq_of_squarefree (I : Ideal R) (hI : Squarefree I)
+    {S : Finset (HeightOneSpectrum R)} (hS : ∀ v, v ∈ S ↔ v.asIdeal ∣ I) :
+    ∏ v ∈ S, v.asIdeal = I := by
+  obtain ⟨e, he₀, he⟩ := Ideal.exists_prod_asIdeal_pow_eq hI.ne_zero hS
+  rw [← he]
+  refine Finset.prod_congr rfl fun v hv ↦ ?_
+  have he₂ : ¬ 2 ≤ e v := by
+    intro h
+    apply v.prime.not_isUnit
+    apply hI v.asIdeal
+    rw [← sq, ← he]
+    exact (pow_dvd_pow _ h).trans (Finset.dvd_prod_of_mem _ hv)
+  have hv₀ := he₀ v hv
+  have he₁ : e v = 1 := by omega
+  rw [he₁, pow_one]
 
 end Ideal
 

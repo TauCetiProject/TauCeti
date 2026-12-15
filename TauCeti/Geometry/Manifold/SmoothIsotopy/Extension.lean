@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Manifold.SmoothAmbientIsotopic.Basic
 public import TauCeti.Geometry.Manifold.SmoothIsotopy.Diffeotopy
 public import TauCeti.Geometry.Manifold.SmoothIsotopy.Velocity.Isotopy
 import Mathlib.Geometry.Manifold.PartitionOfUnity
+import TauCeti.Geometry.Manifold.Flow.TimeDependent.Complete
 import TauCeti.Geometry.Manifold.VectorBundle.Scalar
 
 /-!

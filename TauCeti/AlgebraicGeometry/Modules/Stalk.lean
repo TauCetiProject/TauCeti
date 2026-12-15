@@ -16,6 +16,7 @@ import Mathlib.Topology.Sheaves.LocallySurjective
 
 The stalk of an `𝒪_X`-module carries the action of the original commutative local ring
 `𝒪_{X,x}`. This exposes Mathlib's presheaf stalk action through the scheme-module presentation.
+For the unit module, `unitStalkLinearEquiv` identifies this module with the local ring.
 
 For a point `x` of an open `U`, the stalk `M_x` is also a `Γ(X, U)`-module through the germ map
 `Γ(X, U) ⟶ 𝒪_{X,x}` (`AlgebraicGeometry.Scheme.Modules.moduleSectionStalk`), and the germ map
@@ -33,7 +34,7 @@ a cokernel with zero stalks at the points of `U`
 
 public section
 
-open CategoryTheory Limits AlgebraicGeometry Opposite
+open CategoryTheory Limits AlgebraicGeometry Opposite TopologicalSpace
 
 universe u
 
@@ -54,6 +55,54 @@ theorem germ_smul (U : X.Opens) (hx : x ∈ U) (r : Γ(X, U)) (m : Γ(M, U)) :
     M.presheaf.germ U x hx (r • m) =
       X.presheaf.germ U x hx r • M.presheaf.germ U x hx m :=
   M.val.germ_smul (R := X.presheaf) x U hx r m
+
+private def unitStalkIso (x : X) :
+    AddCommGrpCat.of (X.presheaf.stalk x) ≅
+      (presheaf (SheafOfModules.unit X.ringCatSheaf : X.Modules)).stalk x :=
+  preservesColimitIso (forget₂ CommRingCat RingCat ⋙ forget₂ RingCat AddCommGrpCat)
+    ((OpenNhds.inclusion x).op ⋙ X.presheaf)
+
+private theorem unitStalkIso_hom_germ (U : X.Opens) (hx : x ∈ U) (r : Γ(X, U)) :
+    (unitStalkIso x).hom (X.presheaf.germ U x hx r) =
+      (presheaf (SheafOfModules.unit X.ringCatSheaf : X.Modules)).germ U x hx r :=
+  ConcreteCategory.congr_hom
+    (ι_preservesColimitIso_hom (forget₂ CommRingCat RingCat ⋙ forget₂ RingCat AddCommGrpCat)
+      ((OpenNhds.inclusion x).op ⋙ X.presheaf) (op (⟨U, hx⟩ : OpenNhds x))) r
+
+/-- The stalk of the structure sheaf as a module is the local ring of the scheme.
+
+Typeclass search does not synthesize the unit presheaf's \`stalkModule\` action in this
+specialization, so the result supplies that action explicitly. -/
+def unitStalkLinearEquiv (x : X) :
+    @LinearEquiv (X.presheaf.stalk x) (X.presheaf.stalk x) inferInstance inferInstance
+      (RingHom.id _) (RingHom.id _) inferInstance inferInstance (X.presheaf.stalk x)
+      ((presheaf (SheafOfModules.unit X.ringCatSheaf : X.Modules)).stalk x)
+      inferInstance inferInstance inferInstance
+      (stalkModule (SheafOfModules.unit X.ringCatSheaf : X.Modules) x) := by
+  letI := stalkModule (SheafOfModules.unit X.ringCatSheaf : X.Modules) x
+  have hsmul (a m : X.presheaf.stalk x) :
+      (unitStalkIso x).hom (a • m) = a • (unitStalkIso x).hom m := by
+    obtain ⟨U, hxU, r, rfl⟩ := X.presheaf.exists_germ_eq a
+    obtain ⟨V, hVU, hxV, s, rfl⟩ := X.presheaf.exists_le_germ_eq m hxU
+    rw [← X.presheaf.germ_res_apply (homOfLE hVU) x hxV r, smul_eq_mul, ← map_mul,
+      unitStalkIso_hom_germ, unitStalkIso_hom_germ]
+    exact germ_smul (SheafOfModules.unit X.ringCatSheaf : X.Modules) x V hxV _ s
+  exact (unitStalkIso x).addCommGroupIsoToAddEquiv.toLinearEquiv hsmul
+
+/-- The unit stalk equivalence sends a ring germ to the same germ in the unit module. -/
+@[simp]
+theorem unitStalkLinearEquiv_germ (U : X.Opens) (hx : x ∈ U) (r : Γ(X, U)) :
+    unitStalkLinearEquiv x (X.presheaf.germ U x hx r) =
+      (presheaf (SheafOfModules.unit X.ringCatSheaf : X.Modules)).germ U x hx r :=
+  unitStalkIso_hom_germ x U hx r
+
+/-- The inverse unit stalk equivalence sends a unit-module germ to the same ring germ. -/
+@[simp]
+theorem unitStalkLinearEquiv_symm_germ (U : X.Opens) (hx : x ∈ U) (r : Γ(X, U)) :
+    (unitStalkLinearEquiv x).symm
+        ((presheaf (SheafOfModules.unit X.ringCatSheaf : X.Modules)).germ U x hx r) =
+      X.presheaf.germ U x hx r := by
+  rw [← unitStalkLinearEquiv_germ, LinearEquiv.symm_apply_apply]
 
 section Section
 
@@ -160,6 +209,14 @@ theorem Hom.stalkₗ_id (x : X) : (𝟙 M : M ⟶ M).stalkₗ x = LinearMap.id :
 /-- The stalk map of the zero morphism is zero. -/
 @[simp]
 theorem Hom.stalkₗ_zero (x : X) : (0 : M ⟶ N).stalkₗ x = 0 := by
+  ext m
+  obtain ⟨U, hxU, m, rfl⟩ := M.presheaf.exists_germ_eq m
+  simp
+
+/-- The stalk map of a sum of morphisms is the sum of the stalk maps. -/
+@[simp]
+theorem Hom.stalkₗ_add (φ ψ : M ⟶ N) (x : X) :
+    (φ + ψ).stalkₗ x = φ.stalkₗ x + ψ.stalkₗ x := by
   ext m
   obtain ⟨U, hxU, m, rfl⟩ := M.presheaf.exists_germ_eq m
   simp

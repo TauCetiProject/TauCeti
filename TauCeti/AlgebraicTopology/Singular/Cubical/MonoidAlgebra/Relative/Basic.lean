@@ -144,6 +144,14 @@ theorem IsRepresentingChain.mem_cubicalChainGrading {n : ℕ} {a : normalizedCub
   obtain ⟨c, rfl, -⟩ := ha
   exact cubicalChainLof_mem X k c
 
+/-- A multiple of a chain representing a relative class represents the same multiple of the
+class. -/
+theorem IsRepresentingChain.smul {n : ℕ} {a : normalizedCubicalChainAlgebra X k}
+    {μ : ((TopPair.ofSubset A).cubicalChainComplex k).homology n} (ha : IsRepresentingChain a μ)
+    (r : k) : IsRepresentingChain (r • a) (r • μ) := by
+  obtain ⟨c, rfl, hc⟩ := ha
+  exact ⟨r • c, map_smul _ _ _, hc.smul r⟩
+
 variable (A) in
 /-- Every class of the relative cubical homology `Hₙ(X, A)` is represented by a chain. -/
 theorem exists_isRepresentingChain {n : ℕ}
@@ -164,8 +172,6 @@ theorem IsRepresentingChain.map {Y : TopCat.{u}} {B : Set Y} (g : X ⟶ Y) (hg :
   obtain ⟨c, rfl, hc⟩ := ha
   refine ⟨_, ?_, hc.map (TopPair.ofSubsetMap g hg)⟩
   rw [cubicalChainSumMap_lof, TopPair.ofSubsetMap_fst]
-  -- The ambient space of the pair `(Y, B)` is `Y`.
-  rfl
 
 /-- An element `a` of the algebra of normalized cubical chains of `X` is a **cycle of `A`
 representing** the class `ν` of the cubical homology `Hₘ(A)` when it is the image of an

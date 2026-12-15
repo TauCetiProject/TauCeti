@@ -12,7 +12,7 @@ public import Mathlib.LinearAlgebra.TensorProduct.Finiteness
 public import Mathlib.LinearAlgebra.TensorProduct.RightExactness
 
 /-!
-# Scalar extension of images and powers of submodules
+# Scalar extension of images, products and powers of submodules
 
 For submodules of modules over a commutative algebra, `Submodule.tensorProductMap` compares
 their tensor product over the base ring with the ambient tensor product over the algebra.
@@ -20,7 +20,8 @@ Its range is the bilinear image, using Mathlib's `TensorProduct.mapOfCompatibleS
 `TensorProduct.mapIncl`, and `TensorProduct.map₂_eq_range_lift_comp_mapIncl`.
 
 Extension of scalars commutes with taking images of submodules under linear maps, and preserves
-powers of submodules of an algebra. The latter applies, in particular, to the homogeneous pieces of
+products and powers of submodules of an algebra (`Submodule.baseChange_mul`,
+`Submodule.baseChange_pow`). The latter applies, in particular, to the homogeneous pieces of
 tensor and exterior algebras, defined as powers of their generators.
 
 For submodules `p` and `q`, every element of `(p ⊔ q) ⊗[R] M` is the sum of images of elements of
@@ -37,7 +38,9 @@ The product of tensor products of submodules is the tensor product of their prod
 (`Submodule.map_mem_baseChange`), and for an algebra map
 `f : A →ₐ[R] B` the `B`-span of the image of `span A s` under `f ⊗ id` equals the `B`-span of the
 image of `s` (`Submodule.span_rTensor_image_span`). In particular, if a family `X` spans `M` over
-`R`, then the tensors `1 ⊗ X i` span `A ⊗[R] M` over `A` (`TauCeti.span_one_tmul_eq_top`).
+`R`, then the tensors `1 ⊗ X i` span `A ⊗[R] M` over `A` (`TauCeti.span_one_tmul_eq_top`), and
+consequently any `B`-linear map into `B ⊗[F] V` whose range contains every `1 ⊗ v` is surjective
+(`LinearMap.surjective_of_one_tmul_mem_range`).
 -/
 
 public section
@@ -78,34 +81,6 @@ theorem range_tensorProductMap (L : Submodule R V) (M : Submodule R W) :
   exact (TensorProduct.map₂_eq_range_lift_comp_mapIncl _ L M).symm
 
 end TensorProductMap
-
-section Congruence
-
-variable {R A : Type*} [CommSemiring R] [AddCommMonoid A] [Module R A]
-
-/-- Two endomorphisms agreeing on two submodules have the same twisted co-Leibniz term on
-tensors of elements of those submodules, where an auxiliary twist `τ` acts on the left tensor
-factor before `b` is applied to the right tensor factor. -/
-theorem rTensor_add_lTensor_rTensor_congr
-    {b₁ b₂ τ : A →ₗ[R] A}
-    (P Q : Submodule R A) (hP : ∀ z ∈ P, b₁ z = b₂ z)
-    (hQ : ∀ z ∈ Q, b₁ z = b₂ z) (w : P ⊗[R] Q) :
-    LinearMap.rTensor A b₁ (TensorProduct.mapIncl P Q w) +
-        LinearMap.lTensor A b₁
-          (LinearMap.rTensor A τ (TensorProduct.mapIncl P Q w)) =
-      LinearMap.rTensor A b₂ (TensorProduct.mapIncl P Q w) +
-        LinearMap.lTensor A b₂
-          (LinearMap.rTensor A τ (TensorProduct.mapIncl P Q w)) := by
-  induction w using TensorProduct.inductionOn with
-  | tmul u v =>
-      simp only [TensorProduct.mapIncl, TensorProduct.map_tmul, coe_subtype,
-        LinearMap.rTensor_tmul, LinearMap.lTensor_tmul]
-      rw [hP _ u.property, hQ _ v.property]
-  | add u v hu hv =>
-      simp only [map_add]
-      rw [add_add_add_comm, hu, hv, ← add_add_add_comm]
-
-end Congruence
 
 -- Extension of scalars commuting with `Submodule.map` is now Mathlib's `Submodule.baseChange_map`;
 -- TauCeti keeps it a simp lemma, as its own copy was.
@@ -248,6 +223,15 @@ end Multiplication
 variable {R A B : Type*} [CommSemiring R] [CommSemiring A] [Semiring B]
 variable [Algebra R A] [Algebra R B]
 
+/-- Extension of scalars preserves products of submodules of an algebra. -/
+@[simp]
+theorem baseChange_mul (p q : Submodule R B) :
+    (p * q).baseChange A = p.baseChange A * q.baseChange A := by
+  conv_lhs => rw [← p.span_eq, ← q.span_eq, span_mul_span, baseChange_span]
+  rw [baseChange_eq_span, baseChange_eq_span, map_coe, map_coe, span_mul_span]
+  exact congrArg (span A)
+    (Set.image_mul (Algebra.TensorProduct.includeRight : B →ₐ[R] A ⊗[R] B))
+
 /-- Extension of scalars preserves powers of submodules of an algebra. -/
 @[simp]
 theorem baseChange_pow (p : Submodule R B) (n : ℕ) :
@@ -270,3 +254,19 @@ theorem span_one_tmul_eq_top {R A M ι : Type*} [CommSemiring R] [Semiring A] [A
   rwa [Submodule.baseChange_span, Submodule.baseChange_top, ← Set.range_comp] at h
 
 end TauCeti
+
+namespace LinearMap
+
+/-- A `B`-linear map into `B ⊗[F] V` whose range contains every pure tensor `1 ⊗ v` is
+surjective. -/
+theorem surjective_of_one_tmul_mem_range {F B V M : Type*} [CommSemiring F]
+    [Semiring B] [Algebra F B] [AddCommMonoid V] [Module F V] [AddCommMonoid M] [Module B M]
+    (f : M →ₗ[B] B ⊗[F] V) (h : ∀ v : V, (1 : B) ⊗ₜ[F] v ∈ LinearMap.range f) :
+    Function.Surjective f := by
+  have htop : Submodule.span B (Set.range fun v : V ↦ (1 : B) ⊗ₜ[F] v) = ⊤ :=
+    TauCeti.span_one_tmul_eq_top (R := F) (A := B) (X := (_root_.id : V → V))
+      (by rw [Set.range_id, Submodule.span_univ])
+  rw [← LinearMap.range_eq_top, ← top_le_iff, ← htop]
+  exact Submodule.span_le.mpr (Set.range_subset_iff.mpr h)
+
+end LinearMap

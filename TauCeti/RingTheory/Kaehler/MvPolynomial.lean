@@ -6,7 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.MvPolynomial.PDeriv
-public import Mathlib.RingTheory.Kaehler.Basic
+public import Mathlib.RingTheory.Kaehler.Polynomial
+public import TauCeti.RingTheory.Kaehler.DualDerivation
 import TauCeti.Algebra.MvPolynomial.PDeriv
 
 /-!
@@ -15,13 +16,16 @@ import TauCeti.Algebra.MvPolynomial.PDeriv
 This file records the coordinate expansion of `KaehlerDifferential.D R (MvPolynomial σ R) p` as a
 finite sum over `p.vars` (valid for arbitrary, possibly infinite variable sets `σ`), the special
 case `D = KaehlerDifferential.D` of `MvPolynomial.derivation_apply_eq_sum_vars`, together with its
-specialization to a `[Fintype σ]` sum, mirroring `KaehlerDifferential.polynomial_D_apply`.
+specialization to a `[Fintype σ]` sum, mirroring `KaehlerDifferential.polynomial_D_apply`. The
+derivations dual to the basis `d (X i)` of the Kähler differentials are the partial derivatives.
 
 ## Main results
 
 * `KaehlerDifferential.mvPolynomial_D_apply_eq_sum_vars`:
   `D R (MvPolynomial σ R) p = ∑ i ∈ p.vars, MvPolynomial.pderiv i p • D R (MvPolynomial σ R) (X i)`.
 * `KaehlerDifferential.mvPolynomial_D_apply`: the corresponding sum over `i : σ` when `[Fintype σ]`.
+* `KaehlerDifferential.dualDerivation_mvPolynomialBasis`: the derivation dual to `d (X i)` is
+  `MvPolynomial.pderiv i`.
 -/
 
 public section
@@ -51,5 +55,13 @@ theorem mvPolynomial_D_apply [Fintype σ] (p : MvPolynomial σ R) :
   rw [mvPolynomial_D_apply_eq_sum_vars]
   refine Finset.sum_subset (Finset.subset_univ _) fun i _ hi ↦ ?_
   rw [MvPolynomial.pderiv_eq_zero_of_notMem_vars hi, zero_smul]
+
+/-- The derivations dual to the basis `d (X i)` of the Kähler differentials of a polynomial ring
+are the partial derivatives. -/
+@[simp]
+theorem dualDerivation_mvPolynomialBasis (i : σ) :
+    (mvPolynomialBasis R σ).dualDerivation i = MvPolynomial.pderiv i :=
+  Derivation.ext fun p ↦ by
+    rw [Module.Basis.dualDerivation_apply, mvPolynomialBasis_repr_apply]
 
 end KaehlerDifferential

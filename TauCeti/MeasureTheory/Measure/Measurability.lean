@@ -29,6 +29,8 @@ of measures.
   evaluation sigma-algebra on measures.
 * `MeasureTheory.Measure.measurable_restrict` — restricting a measure to a fixed measurable set is
   measurable for the evaluation sigma-algebra.
+* `MeasureTheory.Measure.measurableSet_setOf_forall_ne_top` — the measures finite on each set of
+  a countable family of measurable sets form a measurable set.
 * `Measurable.measure_of_isPiSystem_of_iUnion` — measurability on a generating π-system
   suffices for measures finite on each set of a fixed countable cover by π-system sets,
   without finite total mass.
@@ -82,6 +84,13 @@ theorem measurable_restrict {X : Type*} [MeasurableSpace X] {s : Set X}
   refine measurable_of_measurable_coe _ fun A hA ↦ ?_
   simpa only [restrict_apply hA] using measurable_coe (hA.inter hs)
 
+/-- The measures that are finite on each set of a countable family of measurable sets form a
+measurable set of the Giry space `Measure X`. -/
+theorem measurableSet_setOf_forall_ne_top {X : Type*} [MeasurableSpace X] {C : ℕ → Set X}
+    (hC : ∀ n, MeasurableSet (C n)) : MeasurableSet {μ : Measure X | ∀ n, μ (C n) ≠ ∞} := by
+  simp only [Set.ofPred_forall]
+  exact .iInter fun n ↦ measurable_coe (hC n) (measurableSet_singleton ∞).compl
+
 end MeasureTheory.Measure
 
 namespace TauCeti
@@ -107,20 +116,12 @@ theorem measurable_sum_smul_dirac {β ι α : Type*} [MeasurableSpace β] [Measu
   simp only [Measure.sum_apply _ hs, _root_.smul_apply, smul_eq_mul, Measure.dirac_apply' _ hs]
   exact Measurable.tsum fun i => (hf i).mul_const _
 
-/-- Summing a countable family of measures is measurable for the Giry measurable structure. -/
-@[fun_prop]
-theorem measurable_measure_sum {ι α : Type*} [Countable ι] [MeasurableSpace α] :
-    Measurable (Measure.sum : (ι → Measure α) → Measure α) := by
-  refine Measure.measurable_measure.2 fun s hs => ?_
-  simp only [Measure.sum_apply _ hs]
-  exact Measurable.tsum fun i => (Measure.measurable_coe hs).comp (measurable_pi_apply i)
-
 /-- The counting measure of a countable tuple is measurable in the tuple. Repeated entries
 contribute separate Dirac occurrences. -/
 @[fun_prop]
 theorem measurable_sum_dirac {ι α : Type*} [Countable ι] [MeasurableSpace α] :
     Measurable fun x : ι → α => Measure.sum fun i => Measure.dirac (x i) :=
-  measurable_measure_sum.comp
+  Measure.measurable_sum.comp
     (Measurable.of_eval fun i => Measure.measurable_dirac.comp (measurable_pi_apply i))
 
 /-- Pushing a probability measure forward along a fixed measurable map is measurable for the Giry

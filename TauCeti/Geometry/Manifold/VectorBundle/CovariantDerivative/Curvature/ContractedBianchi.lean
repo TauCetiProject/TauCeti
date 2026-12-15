@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Ricci.Derivative
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.BilinearTensor.Divergence
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.DifferentiatedSymmetries
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Derivative.Basic
@@ -63,8 +64,6 @@ trace of `derivCurvatureTensor`.
 
 * `CovariantDerivative.exists_frame_sum_derivCurvatureTensor`: contracting `(∇_v R)(·, B) C`
   against the output gives `(∇_v Ric)(B, C)`.
-* `CovariantDerivative.derivRicciTensor`: the covariant derivative of Ricci curvature, with
-  its direction of differentiation last.
 * `CovariantDerivative.derivRicciTensor_eq_trace`: covariant differentiation commutes with
   the Ricci trace, without a metric assumption.
 * `CovariantDerivative.trace_derivCurvatureTensor_eq_sub`: the metric-free first contracted
@@ -117,7 +116,7 @@ private theorem mvfderiv_ricciTensor_eq_sum_localFrameCoeff
     (e : Trivialization E (π E (TangentSpace I : M → Type _))) [MemTrivializationAtlas e]
     (b : Module.Basis (Fin (Module.finrank ℝ E)) ℝ E) {x : M} (hx : x ∈ e.baseSet)
     {F : Fin (Module.finrank ℝ E) → Π y : M, TangentSpace I y}
-    (hF : ∀ k, CMDiff ∞ (T% (F k))) (hFeq : ∀ k, ∀ᶠ y in 𝓝 x, F k y = e.localFrame b k y)
+    (hF : ∀ k, CMDiff ∞ (T% (F k))) (hFeq : ∀ᶠ y in 𝓝 x, ∀ k, F k y = e.localFrame b k y)
     {B C : Π y : M, TangentSpace I y} (hB : CMDiff ∞ (T% B)) (hC : CMDiff ∞ (T% C))
     (v : TangentSpace I x) :
     mvfderiv I (fun y ↦ cov.ricciTensor y (B y) (C y)) x v =
@@ -129,7 +128,7 @@ private theorem mvfderiv_ricciTensor_eq_sum_localFrameCoeff
   -- Near `x`, the Ricci tensor is the trace in the frame.
   have hRic : (fun y ↦ cov.ricciTensor y (B y) (C y)) =ᶠ[𝓝 x]
       fun y ↦ ∑ k, e.localFrameCoeff I b k y (curvatureOperator cov (F k) B C y) := by
-    filter_upwards [e.open_baseSet.mem_nhds hx, Filter.eventually_all.2 hFeq] with y hy hFy
+    filter_upwards [e.open_baseSet.mem_nhds hx, hFeq] with y hy hFy
     rw [cov.ricciTensor_eq_sum y (e.basisAt b hy)]
     refine Finset.sum_congr rfl fun k _ ↦ ?_
     rw [e.localFrameCoeff_apply_of_mem_baseSet b hy (curvatureOperator cov (F k) B C) k,
@@ -147,7 +146,7 @@ private theorem localFrameCoeff_cov_curvatureOperator
     (e : Trivialization E (π E (TangentSpace I : M → Type _))) [MemTrivializationAtlas e]
     (b : Module.Basis (Fin (Module.finrank ℝ E)) ℝ E) {x : M} (hx : x ∈ e.baseSet)
     {F : Fin (Module.finrank ℝ E) → Π y : M, TangentSpace I y}
-    (hF : ∀ k, CMDiff ∞ (T% (F k))) (hFeq : ∀ k, ∀ᶠ y in 𝓝 x, F k y = e.localFrame b k y)
+    (hF : ∀ k, CMDiff ∞ (T% (F k))) (hFeq : ∀ᶠ y in 𝓝 x, ∀ k, F k y = e.localFrame b k y)
     {B C : Π y : M, TangentSpace I y} (hB : CMDiff ∞ (T% B)) (hC : CMDiff ∞ (T% C))
     (v : TangentSpace I x) (k : Fin (Module.finrank ℝ E)) :
     e.localFrameCoeff I b k x (cov (curvatureOperator cov (F k) B C) x v) =
@@ -167,12 +166,12 @@ private theorem localFrameCoeff_cov_curvatureOperator
     hcov'.congr_of_eventuallyEq
       ((contMDiffAt_localFrame_of_mem (n := ∞) e b j hx).mdifferentiableAt (by simp))
       ((hF j).mdifferentiableAt (by simp)) (e.open_baseSet.mem_nhds hx)
-      ((hFeq j).mono fun y hy ↦ hy.symm)
+      (hFeq.mono fun y hy ↦ (hy j).symm)
   simp only [TauCeti.Manifold.frameCovariantDerivative_apply, add_apply,
     _root_.sum_apply, _root_.smul_apply, map_add, map_sum,
     map_smul, smul_eq_mul, hloc] at h
   have hlf (j : Fin (Module.finrank ℝ E)) : e.localFrame b j x = F j x :=
-    ((hFeq j).self_of_nhds).symm
+    (hFeq.self_of_nhds j).symm
   have hdual (i j : Fin (Module.finrank ℝ E)) :
       e.localFrameCoeff I b i x (F j x) = if i = j then 1 else 0 := by
     rw [← hlf, TauCeti.Manifold.localFrameCoeff_localFrame b hx]
@@ -207,7 +206,7 @@ theorem exists_frame_sum_derivCurvatureTensor (x : M) :
   obtain ⟨F, hF, hFeq⟩ :=
     e.exists_contMDiff_eventuallyEq_localFrame (I := I) (n := ∞) b le_rfl hx
   have hFx (k : Fin (Module.finrank ℝ E)) : F k x = e.basisAt b hx k := by
-    rw [(hFeq k).self_of_nhds, e.localFrame_apply_of_mem_baseSet b hx]
+    rw [hFeq.self_of_nhds k, e.localFrame_apply_of_mem_baseSet b hx]
   let c (k : Fin (Module.finrank ℝ E)) : TangentSpace I x →ₗ[ℝ] ℝ := e.localFrameCoeff I b k x
   have hc (k : Fin (Module.finrank ℝ E)) (w : TangentSpace I x) :
       c k w = (e.basisAt b hx).repr w k := by
@@ -255,29 +254,6 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   [ChartedSpace H M] [T2Space M] [IsManifold I ∞ M]
   (cov : CovariantDerivative I E (TangentSpace I : M → Type _))
   [ContMDiffCovariantDerivative cov ∞]
-
-/-- The covariant derivative of Ricci curvature, with the direction of differentiation last:
-`derivRicciTensor x u v w = (∇_w Ric)(u, v)`. -/
-def derivRicciTensor (x : M) :
-    TangentSpace I x →L[ℝ] TangentSpace I x →L[ℝ] TangentSpace I x →L[ℝ] ℝ :=
-  cov.derivBilinearTensor (fun y ↦ (cov.ricciTensor y).toContinuousBilinearMap) x
-
-/-- The covariant derivative of Ricci curvature uses the native bilinear-tensor derivative. -/
-theorem derivRicciTensor_def (x : M) :
-    cov.derivRicciTensor x =
-      cov.derivBilinearTensor (fun y ↦ (cov.ricciTensor y).toContinuousBilinearMap) x :=
-  (rfl)
-
-/-- On vector fields differentiable at `x`, the derivative of Ricci curvature is the
-directional derivative of its evaluation minus the two connection corrections. -/
-theorem derivRicciTensor_apply {σ τ : Π y : M, TangentSpace I y} {x : M}
-    (hσ : MDiffAt (T% σ) x) (hτ : MDiffAt (T% τ) x) (v : TangentSpace I x) :
-    cov.derivRicciTensor x (σ x) (τ x) v =
-      mvfderiv I (fun y ↦ cov.ricciTensor y (σ y) (τ y)) x v -
-        cov.ricciTensor x (cov σ x v) (τ x) - cov.ricciTensor x (σ x) (cov τ x v) := by
-  rw [derivRicciTensor_def]
-  exact cov.derivBilinearTensor_apply
-    (fun _ _ h₁ h₂ ↦ cov.mdifferentiableAt_ricciTensor_apply h₁ h₂) hσ hτ v
 
 /-- Covariant differentiation commutes with the trace defining Ricci curvature:
 `(∇_v Ric)(u, w) = tr (z ↦ (∇_v R)(z, u) w)`. No metric is needed. -/
@@ -388,15 +364,10 @@ theorem IsMetricCompatible.sum_derivRicciTensor_self_eq_mvfderiv_scalarCurvature
       (V := fun y : M ↦ TangentSpace I y) cov)
     (x : M) (b : OrthonormalBasis ι ℝ (TangentSpace I x)) (v : TangentSpace I x) :
     ∑ i, cov.derivRicciTensor x (b i) (b i) v = mvfderiv I cov.scalarCurvature x v := by
-  have hRic (y : M) :
-      ContinuousLinearMap.toLinearMap₁₂ (cov.ricciTensor y).toContinuousBilinearMap =
-        cov.ricciTensor y := by
-    simpa only [ContinuousLinearMap.toBilinForm] using
-      LinearMap.BilinForm.toBilinForm_toContinuousBilinearMap (cov.ricciTensor y)
   have hScal : cov.scalarCurvature = fun y ↦ LinearMap.BilinMap.metricTrace
       (ContinuousLinearMap.toLinearMap₁₂ (cov.ricciTensor y).toContinuousBilinearMap) := by
     funext y
-    rw [hRic, scalarCurvature_apply]
+    rw [scalarCurvature_apply, LinearMap.BilinForm.toLinearMap₁₂_toContinuousBilinearMap]
   simp only [derivRicciTensor_def]
   rw [hScal, hcov.mvfderiv_metricTrace_apply_eq_sum (fun _ _ h₁ h₂ ↦ by
     simpa only [LinearMap.toContinuousBilinearMap_apply] using

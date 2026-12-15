@@ -46,8 +46,7 @@ theorem integral_toSphere_bilinear_self (b : OrthonormalBasis ι ℝ E)
   rw [Probability.uniformSphereMeasure_def, integral_smul_measure, ENNReal.toReal_inv,
     smul_eq_mul] at h
   have hs : (volume : Measure E).toSphere.real univ ≠ 0 :=
-    ENNReal.toReal_ne_zero.mpr
-      ⟨Measure.measure_univ_ne_zero.mpr (Measure.toSphere_ne_zero volume), measure_ne_top _ _⟩
+    (volume : Measure E).toSphere_real_univ_pos.ne'
   exact (inv_mul_eq_iff_eq_mul₀ hs).mp h
 
 /-- A continuous radial weight on a ball averages the quadratic part of a bilinear form to

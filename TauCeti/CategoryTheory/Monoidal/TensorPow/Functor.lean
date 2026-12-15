@@ -10,6 +10,7 @@ public import Mathlib.CategoryTheory.Monoidal.Linear
 public import TauCeti.CategoryTheory.Monoidal.TensorPow.Basic
 public import TauCeti.CategoryTheory.Pi.ContractNth
 public import TauCeti.CategoryTheory.Pi.InsertNth
+public import TauCeti.CategoryTheory.Pi.Multilinear
 
 /-!
 # Tensor powers of a functor
@@ -18,7 +19,9 @@ For a functor `F : C ⥤ D` into a monoidal category, `F.tensorPow n : (Fin n �
 `n`-fold tensor functor of `F`. It sends `(X₀, …, X_{n-1})` to
 `F X₀ ⊗ (F X₁ ⊗ (⋯ ⊗ F X_{n-1}))`, nested to the right, and the empty tuple to `𝟙_ D`. The
 identification `F ⊗ F.tensorPow n ≅ F.tensorPow (n + 1)`, pointwise in Mathlib's monoidal structure
-on functor categories, is `Functor.tensorPowSuccIso'`, and holds by definition.
+on functor categories, is `Functor.tensorPowSuccIso'`, and holds by definition. Splitting off the
+last factor instead, `F.tensorPow n ⊗ F ≅ F.tensorPow (n + 1)` is `Functor.tensorPowSuccIso`, built
+from associators of `D`.
 
 When `C` is monoidal and `F` is a monoidal functor, the tensor powers are compatible with the
 two operations on tuples that the Davydov–Yetter cochain complex is built from:
@@ -31,9 +34,20 @@ two operations on tuples that the Davydov–Yetter cochain complex is built from
   with the identity of `F.tensorPow n` by `Functor.tensorPowInsertUnitIso F i`, through the unit
   isomorphism of `F` and the left unitor.
 
+These identifications are coherent. Contracting twice, in either order, gives the same
+identification up to the comparison `TauCeti.piContractNthContractNthHom` of the two contracted
+tuples (`Functor.tensorPowContractNthIso_hom_app_comp_hom_app_succ`), by the associativity of the
+tensorator of `F`. Contracting commutes with splitting off the last factor
+(`Functor.tensorPowContractNthIso_hom_app_whiskerRight_comp_tensorPowSuccIso_hom_app`), and
+contracting the last two entries is splitting them off and applying the inverse tensorator of `F`
+(`Functor.tensorPowSuccIso_hom_app_comp_tensorPowContractNthIso_last_hom_app`). These are the
+coherences behind the cosimplicial identities of the Davydov–Yetter complex.
+
 Finally, varying one entry of the tuple and fixing the others (through `TauCeti.piInsertNth`),
 the tensor power of an additive or `R`-linear functor is additive or `R`-linear in that slot,
-provided the tensor product of `D` is.
+provided the tensor product of `D` is. Equivalently, the action of the tensor power of an additive
+`R`-linear functor on tuples of morphisms is `R`-multilinear
+(`CategoryTheory.Functor.multilinear_tensorPow`).
 
 ## References
 
@@ -105,6 +119,58 @@ theorem tensorPowSuccIso'_hom_app (n : ℕ) (X : Fin (n + 1) → C) :
 @[simp]
 theorem tensorPowSuccIso'_inv_app (n : ℕ) (X : Fin (n + 1) → C) :
     (F.tensorPowSuccIso' n).inv.app X = 𝟙 _ :=
+  (rfl)
+
+/-- The pointwise tensor product of the `n`-fold tensor functor, applied to all entries but the
+last, with `F`, applied to the last entry, is the `(n + 1)`-fold tensor functor. The new factor is
+on the right, as in the object-level `TauCeti.tensorPowSuccIso`; unlike `tensorPowSuccIso'`,
+this needs the associators of `D`. -/
+def tensorPowSuccIso : (n : ℕ) →
+    (Pi.comap (fun _ ↦ C) Fin.castSucc ⋙ F.tensorPow n) ⊗ (Pi.eval (fun _ ↦ C) (Fin.last n) ⋙ F) ≅
+      F.tensorPow (n + 1)
+  | 0 => NatIso.ofComponents (fun _ ↦ λ_ _ ≪≫ (ρ_ _).symm) fun {X Y} f ↦ by
+      -- `change` exposes the definitional computation of both functors on `f`.
+      change (𝟙 (𝟙_ D) ⊗ₘ F.map (f 0)) ≫ (λ_ _).hom ≫ (ρ_ _).inv =
+        ((λ_ _).hom ≫ (ρ_ _).inv) ≫ (F.map (f 0) ⊗ₘ 𝟙 (𝟙_ D))
+      rw [id_tensorHom, leftUnitor_naturality_assoc, tensorHom_id, Category.assoc,
+        rightUnitor_inv_naturality]
+  | n + 1 => NatIso.ofComponents
+      (fun X ↦ α_ _ _ _ ≪≫ whiskerLeftIso (F.obj (X 0)) ((tensorPowSuccIso n).app fun j ↦ X j.succ))
+      fun {X Y} f ↦ by
+        have h := (tensorPowSuccIso n).hom.naturality fun j ↦ f j.succ
+        -- `change` exposes the definitional computation of both functors on `f`.
+        change ((F.map (f 0) ⊗ₘ (F.tensorPow n).map fun j ↦ f j.castSucc.succ) ⊗ₘ
+            F.map (f (Fin.last (n + 1)))) ≫ (α_ _ _ _).hom ≫
+              F.obj (Y 0) ◁ (tensorPowSuccIso n).hom.app (fun j ↦ Y j.succ) =
+          ((α_ _ _ _).hom ≫ F.obj (X 0) ◁ (tensorPowSuccIso n).hom.app fun j ↦ X j.succ) ≫
+            (F.map (f 0) ⊗ₘ (F.tensorPow (n + 1)).map fun j ↦ f j.succ)
+        rw [associator_naturality_assoc, Category.assoc, tensorHom_comp_whiskerLeft,
+          whiskerLeft_comp_tensorHom]
+        exact congrArg _ (congrArg (F.map (f 0) ⊗ₘ ·) h)
+
+/-- For one entry, `tensorPowSuccIso` is the composite of unitors `𝟙_ D ⊗ F X₀ ≅ F X₀ ⊗ 𝟙_ D`. -/
+@[simp]
+theorem tensorPowSuccIso_zero_hom_app (X : Fin 1 → C) :
+    (F.tensorPowSuccIso 0).hom.app X = (λ_ _).hom ≫ (ρ_ _).inv :=
+  (rfl)
+
+@[simp]
+theorem tensorPowSuccIso_zero_inv_app (X : Fin 1 → C) :
+    (F.tensorPowSuccIso 0).inv.app X = (ρ_ _).hom ≫ (λ_ _).inv :=
+  (rfl)
+
+/-- For `n + 2` entries, `tensorPowSuccIso` is an associator followed by `tensorPowSuccIso` for
+the last `n + 1` entries, whiskered by `F` applied to the first entry. -/
+@[simp]
+theorem tensorPowSuccIso_succ_hom_app {n : ℕ} (X : Fin (n + 2) → C) :
+    (F.tensorPowSuccIso (n + 1)).hom.app X =
+      (α_ _ _ _).hom ≫ F.obj (X 0) ◁ (F.tensorPowSuccIso n).hom.app fun j ↦ X j.succ :=
+  (rfl)
+
+@[simp]
+theorem tensorPowSuccIso_succ_inv_app {n : ℕ} (X : Fin (n + 2) → C) :
+    (F.tensorPowSuccIso (n + 1)).inv.app X =
+      F.obj (X 0) ◁ (F.tensorPowSuccIso n).inv.app (fun j ↦ X j.succ) ≫ (α_ _ _ _).inv :=
   (rfl)
 
 /-- On a constant tuple, the tensor functor gives the tensor powers of `F.obj X`. -/
@@ -207,6 +273,41 @@ instance linear_prod'_comp_piInsertNth_comp_tensorPow [F.Linear R] {n : ℕ}
     | succ k =>
       have := ih k fun j ↦ y j.succ
       exact Functor.linear_of_iso R (tensorPowSlotSuccIso F k y)
+
+/-- The tensor functor of an additive `R`-linear functor is `R`-multilinear: its action on
+tuples of morphisms is `R`-linear in each entry. -/
+instance multilinear_tensorPow [F.Additive] [F.Linear R] (n : ℕ) :
+    (F.tensorPow n).Multilinear R := by
+  induction n with
+  | zero => exact ⟨fun _ j ↦ j.elim0, fun _ j ↦ j.elim0⟩
+  | succ n ih =>
+    -- Updating the entry `0` changes only the factor `F.map (f 0)`; updating the entry `k.succ`
+    -- changes only the tensor power of the remaining entries, where `ih` applies.
+    -- Both laws hold for any decidable equality on `Fin (n + 1)`; replace it by the canonical one,
+    -- which `Fin.tail_update_succ` is stated with.
+    have hk {X Y : Fin (n + 1) → C} (f : ∀ j, X j ⟶ Y j) (k : Fin n) (x : X k.succ ⟶ Y k.succ) :
+        (fun j : Fin n ↦ Function.update f k.succ x j.succ) =
+          Function.update (fun j ↦ f j.succ) k x :=
+      Fin.tail_update_succ f k x
+    constructor <;> intro inst <;> obtain rfl := Subsingleton.elim inst (instDecidableEqFin (n + 1))
+    · intro X Y f j g h
+      cases j using Fin.cases with
+      | zero =>
+        simp only [tensorPow_succ_map, Function.update_self, F.map_add,
+          MonoidalPreadditive.add_tensor, Function.update_of_ne (Fin.succ_ne_zero _)]
+      | succ k =>
+        simp only [tensorPow_succ_map, Function.update_of_ne (Fin.succ_ne_zero k).symm]
+        rw [hk, hk, hk, ih.map_update_add, MonoidalPreadditive.tensor_add]
+    · intro X Y f j r g
+      cases j using Fin.cases with
+      | zero =>
+        simp only [tensorPow_succ_map, Function.update_self, F.map_smul,
+          Function.update_of_ne (Fin.succ_ne_zero _), tensorHom_def,
+          MonoidalLinear.smul_whiskerRight, Linear.smul_comp]
+      | succ k =>
+        simp only [tensorPow_succ_map, Function.update_of_ne (Fin.succ_ne_zero k).symm]
+        rw [hk, hk, ih.map_update_smul, tensorHom_def, tensorHom_def,
+          MonoidalLinear.whiskerLeft_smul, Linear.comp_smul]
 
 end Linear
 
@@ -340,6 +441,205 @@ theorem tensorPowInsertUnitIso_succ_inv_app {n : ℕ} (i : Fin (n + 1)) (y : Fin
     (F.tensorPowInsertUnitIso i.succ).inv.app y =
       F.obj (y 0) ◁ (F.tensorPowInsertUnitIso i).inv.app fun j ↦ y j.succ :=
   (rfl)
+
+section Coherence
+
+variable {A₀ A₁ A₂ M₀₁ M₁₂ P Q B B' : D}
+
+private theorem contractNth_zero_zero_aux (a : P ⟶ Q) (d₀ : P ⟶ A₀ ⊗ M₁₂) (d₁₂ : M₁₂ ⟶ A₁ ⊗ A₂)
+    (d₀₁₂ : Q ⟶ M₀₁ ⊗ A₂) (d₀₁ : M₀₁ ⟶ A₀ ⊗ A₁)
+    (h : d₀ ≫ A₀ ◁ d₁₂ ≫ (α_ A₀ A₁ A₂).inv = a ≫ d₀₁₂ ≫ d₀₁ ▷ A₂) :
+    (d₀ ▷ B ≫ (α_ A₀ M₁₂ B).hom) ≫ A₀ ◁ (d₁₂ ▷ B ≫ (α_ A₁ A₂ B).hom) =
+      a ▷ B ≫ (d₀₁₂ ▷ B ≫ (α_ M₀₁ A₂ B).hom) ≫ d₀₁ ▷ (A₂ ⊗ B) ≫ (α_ A₀ A₁ (A₂ ⊗ B)).hom := by
+  calc
+    _ = 𝟙 _ ⊗≫ (d₀ ≫ A₀ ◁ d₁₂ ≫ (α_ A₀ A₁ A₂).inv) ▷ B ⊗≫ 𝟙 _ := by monoidal
+    _ = _ := by rw [h]; monoidal
+
+private theorem contractNth_zero_succ_aux (d : M₀₁ ⟶ A₀ ⊗ A₁) (c : B' ⟶ B) :
+    (d ▷ B' ≫ (α_ A₀ A₁ B').hom) ≫ A₀ ◁ A₁ ◁ c = M₀₁ ◁ c ≫ d ▷ B ≫ (α_ A₀ A₁ B).hom := by
+  calc
+    _ = 𝟙 _ ⊗≫ (d ▷ B' ≫ (A₀ ⊗ A₁) ◁ c) ⊗≫ 𝟙 _ := by monoidal
+    _ = _ := by rw [← whisker_exchange]; monoidal
+
+private theorem succIso_contractNth_zero_aux {L S : D} (d : M₀₁ ⟶ A₀ ⊗ A₁) (s : B ⊗ L ⟶ S) :
+    (d ▷ B ≫ (α_ A₀ A₁ B).hom) ▷ L ≫ (α_ A₀ (A₁ ⊗ B) L).hom ≫
+        A₀ ◁ ((α_ A₁ B L).hom ≫ A₁ ◁ s) =
+      ((α_ M₀₁ B L).hom ≫ M₀₁ ◁ s) ≫ d ▷ S ≫ (α_ A₀ A₁ S).hom := by
+  calc
+    _ = 𝟙 _ ⊗≫ (d ▷ (B ⊗ L) ≫ (A₀ ⊗ A₁) ◁ s) ⊗≫ 𝟙 _ := by monoidal
+    _ = _ := by rw [← whisker_exchange]; monoidal
+
+private theorem succIso_contractNth_succ_aux {B'' L L' S S' : D} (c : B'' ⟶ B) (s₁ : B ⊗ L ⟶ S)
+    (t : B'' ⟶ B') (l : L ⟶ L') (s₀ : B' ⊗ L' ⟶ S') (c' : S' ⟶ S)
+    (h : A₀ ◁ (c ▷ L ≫ s₁) = A₀ ◁ ((t ⊗ₘ l) ≫ s₀ ≫ c')) :
+    (A₀ ◁ c) ▷ L ≫ (α_ A₀ B L).hom ≫ A₀ ◁ s₁ =
+      ((A₀ ◁ t) ⊗ₘ l) ≫ ((α_ A₀ B' L').hom ≫ A₀ ◁ s₀) ≫ A₀ ◁ c' := by
+  calc
+    _ = (α_ A₀ B'' L).hom ≫ A₀ ◁ (c ▷ L ≫ s₁) := by monoidal
+    _ = _ := by rw [h]; monoidal
+
+private theorem succIso_contractNth_last_zero_aux (d : M₀₁ ⟶ A₀ ⊗ A₁) :
+    ((λ_ M₀₁).hom ≫ (ρ_ M₀₁).inv) ≫ d ▷ 𝟙_ D ≫ (α_ A₀ A₁ (𝟙_ D)).hom =
+      𝟙_ D ◁ d ≫ (α_ (𝟙_ D) A₀ A₁).inv ≫ ((λ_ A₀).hom ≫ (ρ_ A₀).inv) ▷ A₁ ≫
+        (α_ A₀ (𝟙_ D) A₁).hom ≫ A₀ ◁ ((λ_ A₁).hom ≫ (ρ_ A₁).inv) := by
+  monoidal
+
+private theorem succIso_contractNth_last_succ_aux {W L₁ L₂ S S₀ T : D} (s : B ⊗ B' ⟶ S) (c : S ⟶ T)
+    (t : B ⟶ W) (l : B' ⟶ M₀₁) (d : M₀₁ ⟶ L₁ ⊗ L₂) (s₀ : W ⊗ L₁ ⟶ S₀) (s₁ : S₀ ⊗ L₂ ⟶ T)
+    (h : A₀ ◁ (s ≫ c) =
+      A₀ ◁ ((t ⊗ₘ l) ≫ W ◁ d ≫ (α_ W L₁ L₂).inv ≫ s₀ ▷ L₂ ≫ s₁)) :
+    ((α_ A₀ B B').hom ≫ A₀ ◁ s) ≫ A₀ ◁ c =
+      ((A₀ ◁ t) ⊗ₘ l) ≫ (A₀ ⊗ W) ◁ d ≫ (α_ (A₀ ⊗ W) L₁ L₂).inv ≫
+        ((α_ A₀ W L₁).hom ≫ A₀ ◁ s₀) ▷ L₂ ≫ (α_ A₀ S₀ L₂).hom ≫ A₀ ◁ s₁ := by
+  calc
+    _ = (α_ A₀ B B').hom ≫ A₀ ◁ (s ≫ c) := by monoidal
+    _ = _ := by rw [h]; monoidal
+
+end Coherence
+
+/-- Contracting at `b + 1` and then at `a`, or at `a` and then at `b`, for `a ≤ b`, gives the same
+identification of the tensor functor of the doubly contracted tuple with that of the original
+tuple, up to the comparison `TauCeti.piContractNthContractNthHom` of the two contracted tuples.
+For `a = b` this is the associativity of the tensorator of `F`. -/
+theorem tensorPowContractNthIso_hom_app_comp_hom_app_succ : {n : ℕ} → (a b : Fin n) → (h : a ≤ b) →
+    (X : Fin (n + 2) → C) →
+    (F.tensorPowContractNthIso a).hom.app ((piContractNth C b.succ).obj X) ≫
+        (F.tensorPowContractNthIso b.succ).hom.app X =
+      (F.tensorPow n).map (piContractNthContractNthHom a b h X) ≫
+        (F.tensorPowContractNthIso b).hom.app ((piContractNth C a.castSucc).obj X) ≫
+        (F.tensorPowContractNthIso a.castSucc).hom.app X
+  | 0, a, _, _, _ => a.elim0
+  | m + 1, a, b, h, X => by
+    cases a using Fin.cases with
+    | zero =>
+      cases b using Fin.cases with
+      | zero =>
+        have ht : (F.tensorPow (m + 1)).map (piContractNthContractNthHom 0 0 h X) =
+            F.map (α_ (X 0) (X 1) (X 2)).inv ▷ (F.tensorPow m).obj fun j ↦ X j.succ.succ.succ := by
+          rw [tensorPow_succ_map, piContractNthContractNthHom_zero_zero]
+          -- `Fin.cases` computes on `0` and `j.succ`, but `Fin.cases_zero`/`Fin.cases_succ` cannot
+          -- rewrite it: its components, like the objects here, agree with `X` only definitionally.
+          change F.map (α_ (X 0) (X 1) (X 2)).inv ⊗ₘ (F.tensorPow m).map (𝟙 _) = _
+          rw [Functor.map_id, tensorHom_id]
+          rfl
+        rw [ht]
+        simp only [tensorPowContractNthIso_zero_hom_app, tensorPowContractNthIso_succ_hom_app]
+        exact contractNth_zero_zero_aux _ _ _ _ _ (OplaxMonoidal.associativity_inv F _ _ _)
+      | succ b =>
+        have ht : (F.tensorPow (m + 1)).map (piContractNthContractNthHom 0 b.succ h X) = 𝟙 _ := by
+          rw [tensorPow_succ_map, piContractNthContractNthHom_zero_succ]
+          -- `Fin.cases` computes on `0` and `j.succ`, as above.
+          change F.map (𝟙 _) ⊗ₘ (F.tensorPow m).map (𝟙 _) = _
+          rw [Functor.map_id, Functor.map_id, id_tensorHom_id]
+          rfl
+        rw [ht]
+        refine Eq.trans ?_ (Category.id_comp _).symm
+        simp only [tensorPowContractNthIso_zero_hom_app, tensorPowContractNthIso_succ_hom_app]
+        exact contractNth_zero_succ_aux _ _
+    | succ a =>
+      cases b using Fin.cases with
+      | zero => exact absurd h (by simp)
+      | succ b =>
+        have h' : a ≤ b := Fin.succ_le_succ_iff.mp h
+        have ht : (F.tensorPow (m + 1)).map (piContractNthContractNthHom a.succ b.succ h X) =
+            F.obj (X 0) ◁ (F.tensorPow m).map
+              (piContractNthContractNthHom a b h' fun j ↦ X j.succ) := by
+          rw [tensorPow_succ_map, piContractNthContractNthHom_succ_succ _ _ h']
+          -- `Fin.cases` computes on `0` and `j.succ`, as above.
+          change F.map (𝟙 (X 0)) ⊗ₘ (F.tensorPow m).map
+            (piContractNthContractNthHom a b h' fun j ↦ X j.succ) = _
+          rw [Functor.map_id, id_tensorHom]
+        rw [ht]
+        have := congrArg (F.obj (X 0) ◁ ·)
+          (tensorPowContractNthIso_hom_app_comp_hom_app_succ a b h' fun j ↦ X j.succ)
+        simp only [MonoidalCategory.whiskerLeft_comp] at this
+        simp only [Fin.castSucc_succ, tensorPowContractNthIso_succ_hom_app]
+        exact this
+
+/-- Contracting at a position `a` other than the last commutes with splitting off the last factor
+by `tensorPowSuccIso`, up to the comparisons `TauCeti.piContractNthInitHom` and
+`TauCeti.piContractNthLastHom` of the contracted tuples. -/
+theorem tensorPowContractNthIso_hom_app_whiskerRight_comp_tensorPowSuccIso_hom_app :
+    {n : ℕ} → (a : Fin n) → (X : Fin (n + 2) → C) →
+    (F.tensorPowContractNthIso a).hom.app (fun j ↦ X j.castSucc) ▷ F.obj (X (Fin.last (n + 1))) ≫
+        (F.tensorPowSuccIso (n + 1)).hom.app X =
+      ((F.tensorPow n).map (piContractNthInitHom a X) ⊗ₘ F.map (piContractNthLastHom a X)) ≫
+        (F.tensorPowSuccIso n).hom.app ((piContractNth C a.castSucc).obj X) ≫
+        (F.tensorPowContractNthIso a.castSucc).hom.app X
+  | 0, a, _ => a.elim0
+  | m + 1, a, X => by
+    cases a using Fin.cases with
+    | zero =>
+      have ht : ((F.tensorPow (m + 1)).map (piContractNthInitHom 0 X) ⊗ₘ
+          F.map (piContractNthLastHom 0 X)) = 𝟙 _ := by
+        rw [tensorPow_succ_map, piContractNthInitHom_zero, piContractNthLastHom_zero]
+        -- `Fin.cases` computes on `0` and `j.succ`, but `Fin.cases_zero`/`Fin.cases_succ` cannot
+        -- rewrite it: its components, like the objects here, agree with `X` only definitionally.
+        change (F.map (𝟙 _) ⊗ₘ (F.tensorPow m).map (𝟙 _)) ⊗ₘ F.map (𝟙 _) = _
+        rw [Functor.map_id, Functor.map_id, Functor.map_id, id_tensorHom_id, id_tensorHom_id]
+        rfl
+      rw [ht]
+      refine Eq.trans ?_ (Category.id_comp _).symm
+      simp only [tensorPowContractNthIso_zero_hom_app, tensorPowSuccIso_succ_hom_app]
+      exact succIso_contractNth_zero_aux _ _
+    | succ a =>
+      have ht : (F.tensorPow (m + 1)).map (piContractNthInitHom a.succ X) =
+          F.obj (X 0) ◁ (F.tensorPow m).map (piContractNthInitHom a fun j ↦ X j.succ) := by
+        rw [tensorPow_succ_map, piContractNthInitHom_succ]
+        -- `Fin.cases` computes on `0` and `j.succ`, as above.
+        change F.map (𝟙 (X 0)) ⊗ₘ (F.tensorPow m).map (piContractNthInitHom a fun j ↦ X j.succ) = _
+        rw [Functor.map_id, id_tensorHom]
+      rw [ht]
+      have ih := congrArg (F.obj (X 0) ◁ ·)
+        (tensorPowContractNthIso_hom_app_whiskerRight_comp_tensorPowSuccIso_hom_app a
+          fun j ↦ X j.succ)
+      simp only [Fin.castSucc_succ, tensorPowSuccIso_succ_hom_app,
+        tensorPowContractNthIso_succ_hom_app]
+      exact succIso_contractNth_succ_aux _ _ _ _ _ _ ih
+
+/-- Splitting off the last factor of a tuple contracted at the last position and then removing the
+contraction is splitting off the last two factors and applying the inverse tensorator of `F` to
+the last one, up to the comparisons `TauCeti.piContractNthLastInitHom` and
+`TauCeti.piContractNthLastLastHom` of the contracted tuples. -/
+theorem tensorPowSuccIso_hom_app_comp_tensorPowContractNthIso_last_hom_app : (n : ℕ) →
+    (X : Fin (n + 2) → C) →
+    (F.tensorPowSuccIso n).hom.app ((piContractNth C (Fin.last n)).obj X) ≫
+        (F.tensorPowContractNthIso (Fin.last n)).hom.app X =
+      ((F.tensorPow n).map (piContractNthLastInitHom n X) ⊗ₘ
+          F.map (piContractNthLastLastHom n X)) ≫
+        (F.tensorPow n).obj (fun j ↦ X j.castSucc.castSucc) ◁
+          OplaxMonoidal.δ F (X (Fin.last n).castSucc) (X (Fin.last (n + 1))) ≫ (α_ _ _ _).inv ≫
+        (F.tensorPowSuccIso n).hom.app (fun j ↦ X j.castSucc) ▷ F.obj (X (Fin.last (n + 1))) ≫
+        (F.tensorPowSuccIso (n + 1)).hom.app X
+  | 0, X => by
+    have ht : ((F.tensorPow 0).map (piContractNthLastInitHom 0 X) ⊗ₘ
+        F.map (piContractNthLastLastHom 0 X)) = 𝟙 _ := by
+      rw [tensorPow_zero_map, piContractNthLastLastHom_zero]
+      -- The identity of the last entry of the contracted tuple is typed as a morphism to
+      -- `X (Fin.last 0).castSucc ⊗ X (Fin.last 1)`, which that entry is only definitionally; the
+      -- two identities below are of the same object, computed differently.
+      change 𝟙 (𝟙_ D) ⊗ₘ F.map (𝟙 _) = _
+      rw [Functor.map_id, id_tensorHom_id]
+      rfl
+    rw [ht]
+    refine Eq.trans ?_ (Category.id_comp _).symm
+    simp only [tensorPowSuccIso_zero_hom_app, tensorPowSuccIso_succ_hom_app]
+    exact succIso_contractNth_last_zero_aux _
+  | m + 1, X => by
+    have ht : (F.tensorPow (m + 1)).map (piContractNthLastInitHom (m + 1) X) =
+        F.obj (X 0) ◁ (F.tensorPow m).map (piContractNthLastInitHom m fun j ↦ X j.succ) := by
+      rw [tensorPow_succ_map, piContractNthLastInitHom_succ]
+      -- `Fin.cases` computes on `0` and `j.succ`, but `Fin.cases_zero`/`Fin.cases_succ` cannot
+      -- rewrite it: its components agree with `X` only definitionally.
+      change F.map (𝟙 (X 0)) ⊗ₘ
+        (F.tensorPow m).map (piContractNthLastInitHom m fun j ↦ X j.succ) = _
+      rw [Functor.map_id, id_tensorHom]
+    rw [ht]
+    have ih := congrArg (F.obj (X 0) ◁ ·)
+      (tensorPowSuccIso_hom_app_comp_tensorPowContractNthIso_last_hom_app m fun j ↦ X j.succ)
+    simp only [← Fin.succ_last, tensorPowSuccIso_succ_hom_app,
+      tensorPowContractNthIso_succ_hom_app]
+    exact succIso_contractNth_last_succ_aux _ _ _ _ _ _ _ ih
 
 end Monoidal
 

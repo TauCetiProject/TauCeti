@@ -64,8 +64,8 @@ theorem IsOpen.exists_frobeniusDatum_mem {O : Set (Field.absoluteGaloisGroup F)}
     (hO : IsOpen O) (hO_ne : O.Nonempty) {P : HeightOneSpectrum (𝓞 F) → Prop}
     (hP : ∀ᶠ w in cofinite, P w) :
     ∃ x : TauCeti.GaloisRep.FrobeniusDatum F, P x.place ∧ x.frob ∈ O := by
-  have hP_dens : NumberField.Set.HasDirichletDensity {w | P w} 1 := by
-    simpa using (NumberField.Set.hasDirichletDensity_of_finite (Filter.mem_cofinite.mp hP)).compl
+  have hP_dens : NumberField.Set.HasDirichletDensity {w | P w} 1 :=
+    NumberField.Set.hasDirichletDensity_one_of_finite_compl (Filter.mem_cofinite.mp hP)
   have h_dens : NumberField.Set.HasDirichletDensity
       ((TauCeti.higherDegreePrimes F)ᶜ ∩ {w | P w}) 1 :=
     TauCeti.hasDirichletDensity_compl_higherDegreePrimes.inter_of_hasDirichletDensity_one hP_dens

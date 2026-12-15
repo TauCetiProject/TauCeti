@@ -63,7 +63,10 @@ at most the `W^{k,p}` norm to the power `1 - θ` times the `W^{k,s}` norm to the
 (`TauCeti.SectionChartData.norm_ofExponentLEL_le_norm_rpow_mul_norm_rpow`), so compactness passes
 to `W^{k,q}(V)` (`IsCompactOperator.of_norm_le_mul_rpow_mul_rpow`). For `q ≤ p` the Rellich
 inclusion at the exponent `q` suffices (`TauCeti.SobolevSection.exists_isCompactOperator_of_le`).
-Each further order `r` first applies one Sobolev embedding and then the case `r - 1`.
+Each further order `r` first applies one Sobolev embedding and then the case `r - 1`. In dimension
+one every loss `r ≥ 1` is at least critical, and compactness into every finite `q` comes instead
+from the critical embedding into `W^{k,∞}(V)`
+(`TauCeti.SobolevSection.exists_isCompactOperator_of_finrank_le_of_ne_zero`).
 
 ## Main results
 
@@ -81,6 +84,8 @@ Each further order `r` first applies one Sobolev embedding and then the case `r 
 * `TauCeti.SobolevSection.isCompactOperator_lowerToZeroL`: `W^{k+1,p}(V) → W^{0,p}(V)` is compact.
 * `TauCeti.SobolevSection.exists_norm_lowerOrdersL_le`: **Ehrling's inequality**
   `‖w‖_{W^{k,p}} ≤ ε ‖w‖_{W^{k+d+1,p}} + C_ε ‖w‖_{Lᵖ}`.
+* `TauCeti.SobolevSection.isCompactOperator_ofExponentLEL_comp_of_lt`: compactness into
+  `W^{k,p}(V)` and boundedness into `W^{k,s}(V)` give compactness into `W^{k,q}(V)`, `p ≤ q < s`.
 * `TauCeti.SobolevSection.exists_isCompactOperator_of_le`: `W^{k+1,p}(V) → W^{k,q}(V)` is compact
   for `q ≤ p`, including infinite exponents.
 * `TauCeti.SobolevSection.exists_isCompactOperator_of_inv_lt_inv_add`: **the Rellich–Kondrachov
@@ -255,9 +260,10 @@ theorem exists_norm_lowerOrdersL_le [T2Space M] (d : ℕ) {ε : ℝ} (hε : 0 < 
 variable {p} {q : ℝ≥0∞} [Fact (1 ≤ q)]
 
 omit [IsManifold 𝓘(ℝ, E) ∞ M] [ContMDiffVectorBundle ∞ F V 𝓘(ℝ, E)] in
-/-- Lowering the exponent of the source keeps a compact map with prescribed chart data compact,
-with the same chart data. -/
-private theorem exists_isCompactOperator_of_ofExponentLE {p' : ℝ≥0∞} [Fact (1 ≤ p')]
+/-- **Lowering the source exponent.** For `1 ≤ p' ≤ p`, a compact operator
+`W^{j,p'}(V) → W^{k,q}(V)` with prescribed chart data gives a compact operator
+`W^{j,p}(V) → W^{k,q}(V)` with the same chart data, by first lowering the exponent of the source. -/
+theorem exists_isCompactOperator_of_le_of_exists {p' : ℝ≥0∞} [Fact (1 ≤ p')]
     {j : ℕ} (hp' : p' ≤ p)
     (h : ∃ T : SobolevSection A μ p' j →L[ℝ] SobolevSection A μ q k, IsCompactOperator T ∧
       ∀ w i, A.sectionChartData.chartValueL μ q k i (T w) =ᵐ[μ.restrict (A.image i)]
@@ -269,7 +275,25 @@ private theorem exists_isCompactOperator_of_ofExponentLE {p' : ℝ≥0∞} [Fact
   refine ⟨T.comp (A.sectionChartData.ofExponentLEL μ j hp'), hT.comp_clm _, fun w i ↦ ?_⟩
   rw [ContinuousLinearMap.comp_apply]
   refine (hTc _ i).trans (.of_eq ?_)
-  rw [SectionChartData.chartValueL_ofExponentLEL, Lp.coeFn_ofExponentLEL]
+  rw [SectionChartData.coeFn_chartValueL_ofExponentLEL]
+
+omit [ContMDiffVectorBundle ∞ F V 𝓘(ℝ, E)] in
+/-- **Compactness by interpolation of exponents.** Let `1 ≤ p ≤ q < s ≤ ∞` and let `S` be a bounded
+operator into `W^{k,s}(V)`. If `S` followed by lowering the exponent to `p` is compact, then so is
+`S` followed by lowering the exponent to `q`: the `W^{k,q}` norm is at most the `W^{k,p}` norm to
+the power `1 - θ` times the `W^{k,s}` norm to the power `θ`, where `1/q = (1 - θ)/p + θ/s`. -/
+theorem isCompactOperator_ofExponentLEL_comp_of_lt {s : ℝ≥0∞} [Fact (1 ≤ s)] {X : Type*}
+    [SeminormedAddCommGroup X] [NormedSpace ℝ X] (S : X →L[ℝ] SobolevSection A μ s k)
+    (hpq : p ≤ q) (hqs : q < s)
+    (h : IsCompactOperator ((A.sectionChartData.ofExponentLEL μ k (hpq.trans hqs.le)).comp S)) :
+    IsCompactOperator ((A.sectionChartData.ofExponentLEL μ k hqs.le).comp S) := by
+  rcases hpq.eq_or_lt with rfl | hpq
+  · exact h
+  obtain ⟨θ, hθ, hθq⟩ := exists_inv_eq_of_mem_Ioo (one_pos.trans_le Fact.out).ne' ⟨hpq, hqs⟩
+  refine IsCompactOperator.of_norm_le_mul_rpow_mul_rpow h S (C := 1) hθ.1.le hθ.2 fun w ↦ ?_
+  simp only [one_mul, ContinuousLinearMap.coe_coe, ContinuousLinearMap.comp_apply]
+  exact SectionChartData.norm_ofExponentLEL_le_norm_rpow_mul_norm_rpow _ hqs.le
+    (Set.Ioo_subset_Icc_self hθ) hθq (S w)
 
 /-- **Rellich compactness at a lower exponent.** On a compact manifold without boundary, given by a
 finite bundle atlas of a Hausdorff manifold, let `1 ≤ q ≤ p ≤ ∞`. Then for every order `k` there
@@ -279,7 +303,7 @@ theorem exists_isCompactOperator_of_le [T2Space M] (hqp : q ≤ p) :
     ∃ T : SobolevSection A μ p (k + 1) →L[ℝ] SobolevSection A μ q k, IsCompactOperator T ∧
       ∀ w i, A.sectionChartData.chartValueL μ q k i (T w) =ᵐ[μ.restrict (A.image i)]
         A.sectionChartData.chartValueL μ p (k + 1) i w :=
-  exists_isCompactOperator_of_ofExponentLE A μ k hqp
+  exists_isCompactOperator_of_le_of_exists A μ k hqp
     ⟨A.sectionChartData.lowerOrderL μ q k, isCompactOperator_lowerOrderL A μ q k,
       fun w i ↦ .of_eq (by rw [SectionChartData.chartValueL_coe_lowerOrderL])⟩
 
@@ -293,26 +317,19 @@ private theorem exists_isCompactOperator_of_inv_add_eq_of_lt [T2Space M] {s : �
       ∀ w i, A.sectionChartData.chartValueL μ q k i (T w) =ᵐ[μ.restrict (A.image i)]
         A.sectionChartData.chartValueL μ p (k + 1) i w := by
   have : Fact (1 ≤ s) := ⟨one_le_of_inv_add_eq_inv hexp⟩
-  obtain ⟨θ, hθ, hθq⟩ := exists_inv_eq_of_mem_Ioo (one_pos.trans_le Fact.out).ne' ⟨hpq, hqs⟩
   obtain ⟨S, hS⟩ := exists_sobolevEmbeddingL A μ hs hexp k
   -- Lowering the exponent of the embedding back to `p` gives the compact Rellich inclusion.
-  have hlow (w : SobolevSection A μ p (k + 1)) :
-      A.sectionChartData.ofExponentLEL μ k (hpq.trans hqs).le (S w) =
-        A.sectionChartData.lowerOrderL μ p k w :=
-    SectionChartData.eq_of_chartValueL_ae_eq fun i ↦ by
-      rw [SectionChartData.chartValueL_ofExponentLEL, Lp.coeFn_ofExponentLEL,
+  have hlow : (A.sectionChartData.ofExponentLEL μ k (hpq.le.trans hqs.le)).comp S =
+      A.sectionChartData.lowerOrderL μ p k :=
+    ContinuousLinearMap.ext fun w ↦ SectionChartData.eq_of_chartValueL_ae_eq fun i ↦ by
+      rw [ContinuousLinearMap.comp_apply, SectionChartData.coeFn_chartValueL_ofExponentLEL,
         SectionChartData.chartValueL_coe_lowerOrderL]
       exact hS w i
-  refine ⟨(A.sectionChartData.ofExponentLEL μ k hqs.le).comp S, ?_, fun w i ↦ ?_⟩
-  · refine IsCompactOperator.of_norm_le_mul_rpow_mul_rpow
-      (isCompactOperator_lowerOrderL A μ p k)
-      (T₀ := (A.sectionChartData.lowerOrderL μ p k).toLinearMap) S (C := 1) hθ.1.le hθ.2 fun w ↦ ?_
-    rw [one_mul, ContinuousLinearMap.coe_coe, ContinuousLinearMap.coe_coe, ← hlow]
-    exact SectionChartData.norm_ofExponentLEL_le_norm_rpow_mul_norm_rpow (hpq.trans hqs).le hqs.le
-      (Set.Ioo_subset_Icc_self hθ) hθq (S w)
-  · rw [ContinuousLinearMap.comp_apply, SectionChartData.chartValueL_ofExponentLEL,
-      Lp.coeFn_ofExponentLEL]
-    exact hS w i
+  refine ⟨(A.sectionChartData.ofExponentLEL μ k hqs.le).comp S,
+    isCompactOperator_ofExponentLEL_comp_of_lt A μ k S hpq.le hqs
+      (by rw [hlow]; exact isCompactOperator_lowerOrderL A μ p k), fun w i ↦ ?_⟩
+  rw [ContinuousLinearMap.comp_apply, SectionChartData.coeFn_chartValueL_ofExponentLEL]
+  exact hS w i
 
 /-- **The Rellich–Kondrachov theorem for Sobolev sections.** On a compact manifold without boundary
 of dimension `n ≥ 2`, given by a finite bundle atlas of a Hausdorff manifold, let `1 ≤ p ≤ ∞`,
@@ -338,7 +355,7 @@ theorem exists_isCompactOperator_of_inv_lt_inv_add [T2Space M] (hn : 1 < finrank
     obtain ⟨t, hpt, ht₁, hνt, htq⟩ :=
       ENNReal.exists_le_lt_lt_add (ENNReal.inv_le_one.2 Fact.out) hν hq₀ (by simpa using hpq)
     have : Fact (1 ≤ t⁻¹) := ⟨ENNReal.one_le_inv.2 ht₁⟩
-    refine exists_isCompactOperator_of_ofExponentLE A μ k (ENNReal.inv_le_iff_inv_le.1 hpt) ?_
+    refine exists_isCompactOperator_of_le_of_exists A μ k (ENNReal.inv_le_iff_inv_le.1 hpt) ?_
     rcases le_or_gt q t⁻¹ with hqt | htq'
     · exact exists_isCompactOperator_of_le A μ k hqt
     · refine exists_isCompactOperator_of_inv_add_eq_of_lt A μ k
@@ -359,7 +376,7 @@ theorem exists_isCompactOperator_of_inv_lt_inv_add [T2Space M] (hn : 1 < finrank
     obtain ⟨T, hT, hTc⟩ := ih (p := (t - ν)⁻¹) (by
       rw [inv_inv]
       exact ENNReal.sub_lt_of_lt_add hνt.le htq)
-    refine exists_isCompactOperator_of_ofExponentLE A μ k (ENNReal.inv_le_iff_inv_le.1 hpt)
+    refine exists_isCompactOperator_of_le_of_exists A μ k (ENNReal.inv_le_iff_inv_le.1 hpt)
       ⟨T.comp S, hT.comp_clm S, fun w i ↦ (hTc (S w) i).trans (hS w i)⟩
 
 /-- **Rellich–Kondrachov compactness above the dimension.** On a compact manifold without boundary

@@ -52,7 +52,9 @@ domain.
 * `TauCeti.Floer.fderiv_perturbationPullback_sub_fderiv_perturbationPullback`: the domain-derivative
   part `∂_s K_t - ∂_t K_s` of the curvature scales by `det dφ`, for any target.
 * `TauCeti.Floer.perturbationPullback_realChart`: the pullback of a datum on `ℂ` along a
-  holomorphic map `f` evaluates the datum at `f w` on `f'(w) v`.
+  holomorphic map `f` evaluates the datum at `f w` on `f'(w) v`; along an affine map
+  `w ↦ c + a w` it is the datum `w ↦ P(c + a w) ∘ (a ·)`
+  (`TauCeti.Floer.perturbationPullback_realChart_add_mul`).
 * `TauCeti.Floer.perturbationPullback_one_sub`: the pullback of a datum `P` on `ℂ` along the
   exchange `w ↦ 1 - w` is `-P` at `1 - w`.
 * `TauCeti.Floer.exists_eq_mul_of_perturbationPullback`: if the pullback along a map with
@@ -233,6 +235,42 @@ theorem perturbationPullback_realChart (P : ℂ → X → ℂ →L[ℝ] ℝ) {f 
   rw [perturbationPullback_apply, fderiv_realChart_apply hf, realChart_apply,
     ContinuousLinearEquiv.symm_apply_apply, Complex.equivRealProdCLM_apply]
   exact ((P _ x : ℂ →ₗ[ℝ] ℝ).apply_eq_re_smul_one_add_im_smul_I _).symm
+
+/-- The pullback of a datum `P` on `ℂ` along the affine map `w ↦ c + a w`, read in real
+coordinates, is the datum `w ↦ P(c + a w) ∘ (a ·)`. -/
+theorem perturbationPullback_realChart_add_mul (P : ℂ → X → ℂ →L[ℝ] ℝ) (c a : ℂ) (v : ℝ × ℝ) :
+    perturbationPullback (realChart fun w ↦ c + a * w)
+        (fun z x ↦ P (Complex.equivRealProdCLM.symm z) x 1)
+        (fun z x ↦ P (Complex.equivRealProdCLM.symm z) x Complex.I) v =
+      fun z x ↦ (P (c + a * Complex.equivRealProdCLM.symm z) x).comp
+        (ContinuousLinearMap.mul ℝ ℂ a) (Complex.equivRealProdCLM.symm v) := by
+  funext z x
+  rw [perturbationPullback_realChart P ((hasDerivAt_const_mul a).const_add c)]
+  simp only [ContinuousLinearMap.comp_apply, ContinuousLinearMap.mul_apply']
+
+/-- The `ds` component of the pullback of a datum `P` on `ℂ` along `w ↦ c + a w` is the value on
+`1` of the datum `w ↦ P(c + a w) ∘ (a ·)`. -/
+theorem perturbationPullback_realChart_add_mul_stdComplexLineReal (P : ℂ → X → ℂ →L[ℝ] ℝ)
+    (c a : ℂ) :
+    perturbationPullback (realChart fun w ↦ c + a * w)
+        (fun z x ↦ P (Complex.equivRealProdCLM.symm z) x 1)
+        (fun z x ↦ P (Complex.equivRealProdCLM.symm z) x Complex.I) stdComplexLineReal =
+      fun z x ↦ (P (c + a * Complex.equivRealProdCLM.symm z) x).comp
+        (ContinuousLinearMap.mul ℝ ℂ a) 1 := by
+  rw [perturbationPullback_realChart_add_mul]
+  simp [stdComplexLineReal_eq, Complex.equivRealProdCLM_symm_apply]
+
+/-- The `dt` component of the pullback of a datum `P` on `ℂ` along `w ↦ c + a w` is the value on
+`i` of the datum `w ↦ P(c + a w) ∘ (a ·)`. -/
+theorem perturbationPullback_realChart_add_mul_stdComplexLineImag (P : ℂ → X → ℂ →L[ℝ] ℝ)
+    (c a : ℂ) :
+    perturbationPullback (realChart fun w ↦ c + a * w)
+        (fun z x ↦ P (Complex.equivRealProdCLM.symm z) x 1)
+        (fun z x ↦ P (Complex.equivRealProdCLM.symm z) x Complex.I) stdComplexLineImag =
+      fun z x ↦ (P (c + a * Complex.equivRealProdCLM.symm z) x).comp
+        (ContinuousLinearMap.mul ℝ ℂ a) Complex.I := by
+  rw [perturbationPullback_realChart_add_mul]
+  simp [stdComplexLineImag_eq, Complex.equivRealProdCLM_symm_apply]
 
 /-- The pullback of a datum `P` on `ℂ` along the exchange `σ(z) = (1, 0) - z`, which is `w ↦ 1 - w`
 in the real coordinates `ℝ × ℝ ≃ ℂ`, is `-P` at `1 - w`, since `σ` reverses tangent vectors. -/

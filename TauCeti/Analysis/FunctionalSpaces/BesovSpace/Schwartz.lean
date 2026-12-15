@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.FunctionalSpaces.BesovSpace.ChangeOfBump
 public import TauCeti.Analysis.FunctionalSpaces.BesovSpace.FourierMultiplier
 public import TauCeti.Analysis.FunctionalSpaces.BesovSpace.Multiplication
 public import TauCeti.Analysis.FunctionalSpaces.BesovSpace.PartialSum
@@ -219,7 +220,7 @@ theorem coeFn_block_toBesovSpaceCLM {φ : ContDiffBump (0 : E)} {s : ℝ} {p q :
       SchwartzMap.fourierMultiplierCLM F
         (fun ξ ↦ (φ.inhomogeneousLittlewoodPaley j ξ : ℂ)) f := by
   rw [block_toBesovSpaceCLM]
-  exact SchwartzMap.coeFn_toLp _ p volume
+  exact SchwartzMap.coeFn_toLp _ (zero_lt_one.trans_le (Fact.out : 1 ≤ p)).ne' volume
 
 section Density
 

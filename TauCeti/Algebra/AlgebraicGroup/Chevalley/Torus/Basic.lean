@@ -123,6 +123,14 @@ theorem torusCharacter_fullWeightTorusRestriction (s : Fin t.rank → Aˣ)
       torusCharacter s (μ : Fin t.rank → ℤ) := by
   simp [fullWeightTorusRestriction, torusCharacter_torusPointMap]
 
+/-- Restriction from the full weight lattice preserves the value of every root character. -/
+@[simp]
+theorem torusCharacter_fullWeightTorusRestriction_coordinateRoot (s : Fin t.rank → Aˣ)
+    (γ : Fin t.numRoots) :
+    torusCharacter (D.fullWeightTorusRestriction A s) (D.coordinateRoot γ) =
+      torusCharacter s ((t.simplyConnectedRootDatum ht).root γ) := by
+  rw [coordinateRoot_def, torusCharacter_fullWeightTorusRestriction]
+
 /-- The kernel of full-weight restriction is the group of characters that are trivial on `Λ(D)`;
 these are exactly the characters that factor through `P / Λ(D)`. -/
 theorem mem_ker_fullWeightTorusRestriction_iff (s : Fin t.rank → Aˣ) :

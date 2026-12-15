@@ -8,7 +8,7 @@ module
 public import Mathlib.RingTheory.AdicCompletion.AsTensorProduct
 public import TauCeti.Algebra.Module.Torsion.Snake
 public import TauCeti.Algebra.Module.Torsion.TateModule
-public import TauCeti.NumberTheory.Padics.PadicIntAdicCompletion
+public import TauCeti.NumberTheory.Padics.PadicInt.AdicCompletion
 
 /-!
 # The Tate module of the cokernel of a short exact sequence

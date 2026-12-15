@@ -139,17 +139,12 @@ theorem of_nerveMap
     InfinityOperad.{u} (nerveMap F) where
   exists_isCoCartesian_lift_of_inert {x t} e he := by
     -- The morphism of `e` is `e.edge.hom` up to the identification of its endpoints.
-    have h₀ := ComposableArrows.mk₁_eq_mk₁_iff.1 (nerve.mk₁_homEquiv_apply e)
     have hinert : (nerve.homEquiv e).IsInert := by
-      obtain ⟨hX, hY, h⟩ := (Arrow.mk_eq_mk_iff _ _).1 h₀
+      obtain ⟨hX, hY, h⟩ := (Arrow.mk_eq_mk_iff _ _).1
+        (ComposableArrows.mk₁_eq_mk₁_iff.1 (nerve.mk₁_homEquiv_apply e))
       exact (FinPointed.inert_iff _).1 (FinPointed.inert.of_eq he hX.symm hY.symm h)
-    obtain ⟨y, φ, hφ⟩ := lift (x := nerveEquiv x) (n := nerveEquiv t) (nerve.homEquiv e) hinert
-    refine ⟨nerveEquiv.symm y, nerve.homEquiv.symm φ,
-      (nerve.isCoCartesian_edgeMk_of_isStronglyCocartesian (R := F.obj (nerveEquiv x)) F
-        (nerve.homEquiv e) φ).of_edge_eq rfl,
-      (Edge.map_edge _ _).trans ((nerveMap_app_mk₁ F φ).trans ?_)⟩
-    exact (ComposableArrows.mk₁_eq_mk₁_iff.2 ((isHomLift_iff_arrow_mk_eq.1 hφ.toIsHomLift).trans
-      h₀)).trans (ComposableArrows.mk₁_hom e.edge)
+    obtain ⟨y, φ, _⟩ := lift (x := nerveEquiv x) (n := nerveEquiv t) (nerve.homEquiv e) hinert
+    exact nerve.exists_isCoCartesian_lift_of_isStronglyCocartesian F e φ
   exists_inertProjectionLifts n c hc := by
     obtain ⟨y, φ, hy, hφ⟩ := tuple n (fun i ↦ nerveEquiv (c i)) fun i ↦
       (congrArg nerveEquiv (hc i)).trans (Equiv.apply_symm_apply _ _)

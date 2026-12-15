@@ -39,7 +39,7 @@ integrable `f` is the limit in `L¹` of integrable simple functions `gₙ` with 
 makes `𝓕 gₙ → 𝓕 f` uniformly
 (`MeasureTheory.Integrable.tendstoUniformly_fourier`), and
 Fatou's lemma for `L^{p'}` norms passes the inequality to the limit
-(`MeasureTheory.Integrable.eLpNorm_le_of_forall_simpleFunc`).
+(`MeasureTheory.MemLp.eLpNorm_le_of_forall_simpleFunc`).
 
 The restriction `p ≤ 2` cannot be dropped: in every positive dimension and for every `p > 2`
 there is no constant `C` with `‖𝓕 f‖_{p'} ≤ C ‖f‖_p`, not even for Schwartz functions
@@ -147,15 +147,20 @@ theorem eLpNorm_fourier_le {f : E → ℂ} (hf : Integrable f) {p : ℝ≥0∞} 
     (hp₂ : p ≤ 2) : eLpNorm (𝓕 f) p.conjExponent volume ≤ eLpNorm f p volume := by
   -- Approximate `f` by integrable simple functions; the `L¹` convergence makes the Fourier
   -- integrals converge uniformly.
-  simpa using hf.eLpNorm_le_of_forall_simpleFunc (C := 1)
-    (fun g hg => by simpa using eLpNorm_fourier_simpleFunc_le g hg hp₁ hp₂)
-    fun g hg hg₁ => ae_of_all _ fun ξ => (hf.tendstoUniformly_fourier hg hg₁).tendsto_at ξ
+  simpa using (memLp_one_iff_integrable.2 hf).eLpNorm_le_of_forall_simpleFunc
+    ENNReal.one_ne_top (C := 1)
+    (fun g hg => by
+      simpa using eLpNorm_fourier_simpleFunc_le g (memLp_one_iff_integrable.1 hg) hp₁ hp₂)
+    fun g hg hg₁ => ae_of_all _ fun ξ => (hf.tendstoUniformly_fourier
+      (fun n => memLp_one_iff_integrable.1 (hg n)) hg₁).tendsto_at ξ
 
 /-- For `1 ≤ p ≤ 2` the Fourier integral of a function in `L¹ ∩ Lᵖ` lies in `L^{p'}`, where
 `p' = p.conjExponent` is the conjugate exponent. -/
 theorem memLp_fourier {f : E → ℂ} (hf : Integrable f) {p : ℝ≥0∞} (hfp : MemLp f p)
-    (hp₁ : 1 ≤ p) (hp₂ : p ≤ 2) : MemLp (𝓕 f) p.conjExponent :=
-  memLp_iff.2 ((hf.eLpNorm_fourier_le hp₁ hp₂).trans_lt hfp.eLpNorm_lt_top)
+    (hp₁ : 1 ≤ p) (hp₂ : p ≤ 2) : MemLp (𝓕 f) p.conjExponent := by
+  have : Fact (1 ≤ p) := ⟨hp₁⟩
+  exact (memLp_iff_eLpNorm_of_ne_zero (ENNReal.HolderConjugate.ne_zero p.conjExponent p)).2
+    ((hf.eLpNorm_fourier_le hp₁ hp₂).trans_lt hfp.eLpNorm_lt_top)
 
 end MeasureTheory.Integrable
 
@@ -191,7 +196,8 @@ theorem exists_mul_eLpNorm_lt_eLpNorm_fourier [Nontrivial E] {p : ℝ≥0∞} (h
         rw [norm_gaussian_apply, norm_gaussian_apply]
         simp)
   set K := eLpNorm (gaussian hπ : 𝓢(E, ℂ)) p volume
-  have hKtop : K ≠ ∞ := ((gaussian hπ : 𝓢(E, ℂ)).memLp p volume).eLpNorm_lt_top.ne
+  have hKtop : K ≠ ∞ :=
+    ((gaussian hπ : 𝓢(E, ℂ)).memLp p (zero_lt_two.trans hp).ne' volume).eLpNorm_lt_top.ne
   -- The `L^{p'}` norm of `𝓕 f_t` is `c ‖π + i t‖ ^ e` with `e = n / p' - n / 2 > 0`.
   set e := n / q.toReal - n / 2
   have he : 0 < e := by

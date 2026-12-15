@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Chart.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Atlas.ChartData
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.ContMDiffSection
+public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Morrey
 import TauCeti.Geometry.Manifold.VectorBundle.FiniteBundleAtlas.Measure
 
 /-!
@@ -53,6 +54,8 @@ product space, the transfer property holds between any two finite bundle atlases
 
 * `TauCeti.SobolevSection.chartValueL_changeAtlas_ae`: the chart data of `changeAtlas h w` are the
   readings in `A'` of any section of `w`.
+* `TauCeti.SobolevSection.toSection_changeAtlas`: the change of atlas keeps the continuous
+  representative.
 * `TauCeti.SobolevSection.exists_norm_changeAtlas_le`: when sections transfer in both directions the
   norms of the two atlases are equivalent.
 * `TauCeti.SobolevSection.transfersTo`: the transfer property for `Cⁿ` bundles over surfaces at
@@ -219,6 +222,17 @@ theorem changeAtlas_ofContMDiffSection [IsManifold 𝓘(ℝ, E) k M]
     changeAtlas h (ofContMDiffSection A μ p k s) = ofContMDiffSection A' μ p k s :=
   changeAtlas_eq_of_ae_eq_coord h (chartValueL_ofContMDiffSection_ae A μ p k s)
     (chartValueL_ofContMDiffSection_ae A' μ p k s)
+
+/-- **The change of atlas keeps the continuous representative.** When the elements of `W^{k,p}(V)`
+for `A` have continuous representatives, the image of `w` under the change of atlas has the same
+continuous representative (`TauCeti.SobolevSection.toSection`) as `w`. So evaluating the elements
+of `W^{k,p}(V)` at points does not depend on the atlas. -/
+@[simp]
+theorem toSection_changeAtlas (hc : HasContinuousRepresentatives A μ p k)
+    (h : TransfersTo A A' μ p k) (w : SobolevSection A μ p k) :
+    toSection (changeAtlas h w) = toSection w :=
+  (eq_toSection (continuous_toSection hc w)
+    (chartValueL_changeAtlas_ae h (chartValueL_ae_eq_coord_toSection hc w))).symm
 
 /-- **Independence of the atlas.** If sections transfer between `A` and `A'` in both directions,
 the Sobolev spaces of sections for the two atlases are isomorphic Banach spaces, an element

@@ -158,8 +158,9 @@ theorem arrowExtensionExtClass_eq_iff {c d : HomArrow M N} :
 variable (M N) [EnoughProjectives (QuiverRep.{u, v, w, t} k Q)]
 
 /-- The Hom cokernel computes `Ext¹(M,N)` when the representation category has enough projectives.
-For a finite vertex set, apply `Equivalence.enoughProjectives_iff` to `quiverRepEquivalence`
-when the path algebra is small in the universe of the vertex spaces. -/
+For a finite vertex set this is the instance `TauCeti.QuiverRep.enoughProjectives` when the path
+algebra is small in the universe of the vertex spaces; the corresponding comparison with `Ext¹`
+over the path algebra is `TauCeti.QuiverRep.homDifferentialCokerEquivModuleExt`. -/
 noncomputable def homDifferentialCokerEquivExt :
     (HomArrow M N ⧸ (homDifferential M N).range) ≃ₗ[k] Ext.{e} M N 1 := by
   have hk : (homDifferential M N).range ≤ (arrowExtensionExtClass M N).ker := by

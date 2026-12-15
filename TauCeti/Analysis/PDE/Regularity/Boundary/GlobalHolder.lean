@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.PDE.Regularity.Inhomogeneous
-import TauCeti.MeasureTheory.Function.EssSup
+import TauCeti.MeasureTheory.Function.EssSup.Basic
 import TauCeti.MeasureTheory.Measure.Haar.NormedSpace
 
 /-!
@@ -22,10 +22,12 @@ interior theorem (`TauCeti.PDE.exists_holderOnWith_preciseRepresentative_of_memL
 makes `u` locally Hölder continuous in `Ω`, with a constant that blows up at `∂Ω`. This file
 proves that `u` is Hölder continuous up to the boundary, with one constant on all of `Ω`, as soon
 as `u` is bounded and decays like a power of the distance at the points of the complement:
-`|u| ≤ N (ρ / R)^β` on `Ω ∩ B(z, ρ)` for every `z ∉ Ω` and `0 < ρ ≤ R`. More precisely, the
-precise representative of the extension of `u` by zero is Hölder continuous on all of `ℝⁿ`
+`|u| ≤ N (ρ / R)^α` on `Ω ∩ B(z, ρ)` for every `z ∉ Ω` and `0 < ρ ≤ R`. More precisely, the
+precise representative of the extension of `u` by zero is then `α`-Hölder on all of `ℝⁿ`
 (`TauCeti.PDE.exists_holderWith_preciseRepresentative_indicator_of_memLp_add_divergence`), with
-a constant controlled by the bound of `u`, the constant `N` and the norms of the data.
+a constant controlled by the bound of `u`, the constant `N` and the norms of the data, for every
+exponent `α < α₀` with `α ≤ 2 - n/r` and `α ≤ 1 - n/q`. Here `α₀` is De Giorgi's interior
+exponent, which depends only on `λ`, `Λ`, `n` and the Haar measure, not on `r` and `q`.
 
 No regularity of `∂Ω` is assumed: the geometry of the domain enters only through the decay
 hypothesis. For a weak solution vanishing on `∂Ω`, the decay at a point `z ∉ Ω` is De Giorgi's
@@ -42,9 +44,9 @@ The proof combines the two estimates with
 hypothesis is De Giorgi's interior oscillation estimate
 (`TauCeti.PDE.exists_ae_value_mem_Icc_add_mul_rpow_mul_add_of_memLp_add_divergence`) with the
 supremum of `|u|` on the ball in place of its scaled `L²` norm. The data terms of that estimate
-on a ball of radius `ρ ≤ R` carry the factors `ρ^(2 - n/r)` and `ρ^(1 - n/q)`; lowering the
-exponent `α` below both Morrey gains moves them to the outer scale `R`, where they enter through
-`K (s / R)^α`.
+on a ball of radius `ρ ≤ R` carry the factors `ρ^(2 - n/r)` and `ρ^(1 - n/q)`; since the
+exponent `α` is at most both Morrey gains, they move to the outer scale `R`, where they enter
+through `K (s / R)^α`.
 
 ## Main declarations
 
@@ -72,13 +74,15 @@ variable {ι : Type*} [Fintype ι] [DecidableEq ι] {mu : Measure (EuclideanSpac
 
 namespace PDE
 
-/-- De Giorgi's interior oscillation estimate with the supremum in place of the `L²` norm: if
-`|u| ≤ L` on `B(x₀, ρ) ⊆ Ω`, then on `B(x₀, s)`, `0 < s ≤ ρ/2`, the values of `u` lie in a closed
-ball of radius `C (s / ρ)^α (L + (ρ^(2 - n/r) ‖f‖_{Lʳ} + ρ^(1 - n/q) ‖F‖_{L^q}) / λ)`. -/
-private theorem exists_ae_mem_closedBall_of_ae_abs_value_le [Nonempty ι] {lam Lam : ℝ}
-    {r q : ℝ≥0} (hr : 1 < r) (hrn : (Fintype.card ι : ℝ) < 2 * r) (hq : 2 < (q : ℝ))
-    (hqn : (Fintype.card ι : ℝ) < q) :
-    ∃ α C : ℝ, 0 < α ∧ α ≤ 1 ∧ 0 < C ∧ ∀ {Omega : Opens (EuclideanSpace ℝ ι)}
+/-- De Giorgi's interior oscillation estimate with the supremum in place of the `L²` norm: for
+every exponent `0 < α < α₀` with `α ≤ 2 - n/r` and `α ≤ 1 - n/q`, if `|u| ≤ L` on
+`B(x₀, ρ) ⊆ Ω`, then on `B(x₀, s)`, `0 < s ≤ ρ/2`, the values of `u` lie in a closed ball of
+radius `C (s / ρ)^α (L + (ρ^(2 - n/r) ‖f‖_{Lʳ} + ρ^(1 - n/q) ‖F‖_{L^q}) / λ)`. -/
+private theorem exists_ae_mem_closedBall_of_ae_abs_value_le [Nonempty ι] {lam Lam : ℝ} :
+    ∃ α₀ : ℝ, 0 < α₀ ∧ α₀ ≤ 1 ∧ ∀ {r q : ℝ≥0}, 1 < r → (Fintype.card ι : ℝ) < 2 * r →
+    2 < (q : ℝ) → (Fintype.card ι : ℝ) < q → ∀ {α : ℝ}, 0 < α → α < α₀ →
+    α ≤ 2 - (Fintype.card ι : ℝ) / r → α ≤ 1 - (Fintype.card ι : ℝ) / q →
+    ∃ C : ℝ, 0 < C ∧ ∀ {Omega : Opens (EuclideanSpace ℝ ι)}
       {a : EuclideanSpace ℝ ι → Matrix ι ι ℝ} {f : EuclideanSpace ℝ ι → ℝ}
       {F : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι} {u : W1p mu Omega 2}
       {x₀ : EuclideanSpace ℝ ι} {ρ s L : ℝ},
@@ -94,11 +98,13 @@ private theorem exists_ae_mem_closedBall_of_ae_abs_value_le [Nonempty ι] {lam L
         (L + (ρ ^ (2 - (Fintype.card ι : ℝ) / r) * (eLpNorm f r (mu.restrict (ball x₀ ρ))).toReal +
           ρ ^ (1 - (Fintype.card ι : ℝ) / q) *
             (eLpNorm F q (mu.restrict (ball x₀ ρ))).toReal) / lam)) := by
-  obtain ⟨α, C₁, hα, hα1, hC₁, hosc⟩ :=
+  obtain ⟨α₀, hα₀, hα₀1, hosc⟩ :=
     exists_ae_value_mem_Icc_add_mul_rpow_mul_add_of_memLp_add_divergence (mu := mu) (lam := lam)
-      (Lam := Lam) hr hrn hq hqn
+      (Lam := Lam)
+  refine ⟨α₀, hα₀, hα₀1, fun {r q} hr hrn hq hqn {α} hα hαα₀ hαr hαq => ?_⟩
+  obtain ⟨C₁, hC₁, hosc⟩ := hosc hr hrn hq hqn hα hαα₀ hαr hαq
   set ω : ℝ := mu.real (ball (0 : EuclideanSpace ℝ ι) 1)
-  refine ⟨α, C₁ * (√ω + 1) / 2, hα, hα1, by positivity, ?_⟩
+  refine ⟨C₁ * (√ω + 1) / 2, by positivity, ?_⟩
   intro Omega a f F u x₀ ρ s L h ha hf hF hu hs hsρ hball hL
   have hρ : 0 < ρ := by linarith
   obtain ⟨m', hm'⟩ := hosc h ha hf hF hu hs hsρ hball
@@ -135,13 +141,13 @@ private theorem exists_ae_mem_closedBall_of_ae_abs_value_le [Nonempty ι] {lam L
   constructor <;> linarith [hx.1, hx.2]
 
 /-- Moving the data terms of De Giorgi's estimate on a ball of radius `ρ` to the outer scale
-`R ≥ ρ`: for `0 < s ≤ ρ ≤ R`, an exponent `α ≤ α₀` below both powers `γ₁, γ₂`, and data
+`R ≥ ρ`: for `0 < s ≤ ρ ≤ R`, an exponent `α` below both powers `γ₁, γ₂`, and data
 `0 ≤ aᵢ ≤ Aᵢ`,
-`(s / ρ)^α₀ (ρ^γ₁ a₁ + ρ^γ₂ a₂) / λ ≤ (s / R)^α (R^γ₁ A₁ + R^γ₂ A₂) / λ`. -/
-private theorem div_rpow_mul_add_div_le {s ρ R α α₀ γ₁ γ₂ a₁ a₂ A₁ A₂ lam : ℝ} (hs : 0 < s)
-    (hsρ : s ≤ ρ) (hρR : ρ ≤ R) (hαα₀ : α ≤ α₀) (hαγ₁ : α ≤ γ₁) (hαγ₂ : α ≤ γ₂) (ha₁ : 0 ≤ a₁)
+`(s / ρ)^α (ρ^γ₁ a₁ + ρ^γ₂ a₂) / λ ≤ (s / R)^α (R^γ₁ A₁ + R^γ₂ A₂) / λ`. -/
+private theorem div_rpow_mul_add_div_le {s ρ R α γ₁ γ₂ a₁ a₂ A₁ A₂ lam : ℝ} (hs : 0 < s)
+    (hsρ : s ≤ ρ) (hρR : ρ ≤ R) (hαγ₁ : α ≤ γ₁) (hαγ₂ : α ≤ γ₂) (ha₁ : 0 ≤ a₁)
     (ha₂ : 0 ≤ a₂) (hA₁ : a₁ ≤ A₁) (hA₂ : a₂ ≤ A₂) (hlam : 0 ≤ lam) :
-    (s / ρ) ^ α₀ * ((ρ ^ γ₁ * a₁ + ρ ^ γ₂ * a₂) / lam) ≤
+    (s / ρ) ^ α * ((ρ ^ γ₁ * a₁ + ρ ^ γ₂ * a₂) / lam) ≤
       (s / R) ^ α * ((R ^ γ₁ * A₁ + R ^ γ₂ * A₂) / lam) := by
   have hρ : 0 < ρ := hs.trans_le hsρ
   have hR : 0 < R := hρ.trans_le hρR
@@ -152,8 +158,6 @@ private theorem div_rpow_mul_add_div_le {s ρ R α α₀ γ₁ γ₂ a₁ a₂ A
       field_simp
     rw [key ρ hρ, key R hR]
     gcongr
-  have hpow : (s / ρ) ^ α₀ ≤ (s / ρ) ^ α :=
-    Real.rpow_le_rpow_of_exponent_ge (by positivity) ((div_le_one hρ).2 hsρ) hαα₀
   rw [← mul_div_assoc, ← mul_div_assoc]
   refine div_le_div_of_nonneg_right ?_ hlam
   calc _ ≤ (s / ρ) ^ α * (ρ ^ γ₁ * A₁ + ρ ^ γ₂ * A₂) := by gcongr
@@ -164,14 +168,15 @@ private theorem div_rpow_mul_add_div_le {s ρ R α α₀ γ₁ γ₂ a₁ a₂ A
     _ = _ := by ring
 
 /-- The interior estimate in the form consumed by
-`TauCeti.MeasureTheory.holderWith_preciseRepresentative_of_forall_notMem`: for every `β > 0`
-there is an exponent `α ≤ min β 1` such that, if `|u| ≤ L` on `B(x₀, ρ) ⊆ Ω` with `ρ ≤ R`, then on
-`B(x₀, s)`, `0 < s ≤ ρ/2`, the values of `u` lie in a closed ball of radius
+`TauCeti.MeasureTheory.holderWith_preciseRepresentative_of_forall_notMem`: for every exponent
+`0 < α < α₀` with `α ≤ 2 - n/r` and `α ≤ 1 - n/q`, if `|u| ≤ L` on `B(x₀, ρ) ⊆ Ω` with `ρ ≤ R`,
+then on `B(x₀, s)`, `0 < s ≤ ρ/2`, the values of `u` lie in a closed ball of radius
 `C (s / ρ)^α L + C ((R^(2 - n/r) ‖f‖_{Lʳ(Ω)} + R^(1 - n/q) ‖F‖_{L^q(Ω)}) / λ) (s / R)^α`. -/
-private theorem exists_ae_mem_closedBall_add_of_ae_abs_value_le [Nonempty ι] {lam Lam : ℝ}
-    {r q : ℝ≥0} (hr : 1 < r) (hrn : (Fintype.card ι : ℝ) < 2 * r) (hq : 2 < (q : ℝ))
-    (hqn : (Fintype.card ι : ℝ) < q) {β : ℝ} (hβ : 0 < β) :
-    ∃ α C : ℝ, 0 < α ∧ α ≤ β ∧ α ≤ 1 ∧ 0 < C ∧ ∀ {Omega : Opens (EuclideanSpace ℝ ι)}
+private theorem exists_ae_mem_closedBall_add_of_ae_abs_value_le [Nonempty ι] {lam Lam : ℝ} :
+    ∃ α₀ : ℝ, 0 < α₀ ∧ α₀ ≤ 1 ∧ ∀ {r q : ℝ≥0}, 1 < r → (Fintype.card ι : ℝ) < 2 * r →
+    2 < (q : ℝ) → (Fintype.card ι : ℝ) < q → ∀ {α : ℝ}, 0 < α → α < α₀ →
+    α ≤ 2 - (Fintype.card ι : ℝ) / r → α ≤ 1 - (Fintype.card ι : ℝ) / q →
+    ∃ C : ℝ, 0 < C ∧ ∀ {Omega : Opens (EuclideanSpace ℝ ι)}
       {a : EuclideanSpace ℝ ι → Matrix ι ι ℝ} {f : EuclideanSpace ℝ ι → ℝ}
       {F : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι} {u : W1p mu Omega 2}
       {x₀ : EuclideanSpace ℝ ι} {ρ s L R : ℝ},
@@ -188,38 +193,22 @@ private theorem exists_ae_mem_closedBall_add_of_ae_abs_value_le [Nonempty ι] {l
           ((R ^ (2 - (Fintype.card ι : ℝ) / r) * (eLpNorm f r (mu.restrict Omega)).toReal +
             R ^ (1 - (Fintype.card ι : ℝ) / q) * (eLpNorm F q (mu.restrict Omega)).toReal) /
               lam) * (s / R) ^ α) := by
-  obtain ⟨α₀, C, hα₀, hα₀1, hC, hosc⟩ :=
-    exists_ae_mem_closedBall_of_ae_abs_value_le (mu := mu) (lam := lam) (Lam := Lam) hr hrn hq hqn
-  have hr0 : (0 : ℝ) < r := by
-    linarith only [hrn, (Nat.cast_nonneg _ : (0 : ℝ) ≤ Fintype.card ι)]
-  have hq0 : (0 : ℝ) < q := (Nat.cast_nonneg _).trans_lt hqn
-  have hγ₁ : 0 < 2 - (Fintype.card ι : ℝ) / r := by rw [sub_pos, div_lt_iff₀ hr0]; linarith
-  have hγ₂ : 0 < 1 - (Fintype.card ι : ℝ) / q := by rw [sub_pos, div_lt_iff₀ hq0]; linarith
-  -- The exponent: below De Giorgi's interior exponent, `β` and both Morrey gains.
-  obtain ⟨α, hαdef⟩ : ∃ α : ℝ, α = min (min α₀ β)
-      (min (2 - (Fintype.card ι : ℝ) / r) (1 - (Fintype.card ι : ℝ) / q)) := ⟨_, rfl⟩
-  have hαα₀ : α ≤ α₀ := hαdef ▸ (min_le_left _ _).trans (min_le_left _ _)
-  have hαγ₁ : α ≤ 2 - (Fintype.card ι : ℝ) / r := hαdef ▸ (min_le_right _ _).trans (min_le_left _ _)
-  have hαγ₂ : α ≤ 1 - (Fintype.card ι : ℝ) / q :=
-    hαdef ▸ (min_le_right _ _).trans (min_le_right _ _)
-  refine ⟨α, C, hαdef ▸ lt_min (lt_min hα₀ hβ) (lt_min hγ₁ hγ₂),
-    hαdef ▸ (min_le_left _ _).trans (min_le_right _ _), hαα₀.trans hα₀1, hC, ?_⟩
+  obtain ⟨α₀, hα₀, hα₀1, hosc⟩ :=
+    exists_ae_mem_closedBall_of_ae_abs_value_le (mu := mu) (lam := lam) (Lam := Lam)
+  refine ⟨α₀, hα₀, hα₀1, fun {r q} hr hrn hq hqn {α} hα hαα₀ hαγ₁ hαγ₂ => ?_⟩
+  obtain ⟨C, hC, hosc⟩ := hosc hr hrn hq hqn hα hαα₀ hαγ₁ hαγ₂
+  refine ⟨C, hC, ?_⟩
   intro Omega a f F u x₀ ρ s L R h ha hf hF hu hs hsρ hρR hball hL
-  have hρ : 0 < ρ := by linarith
   have hmono := Measure.restrict_mono hball (le_refl mu)
   obtain ⟨c, hc⟩ := hosc h ha (hf.mono_measure hmono) (hF.mono_measure hmono) hu hs hsρ hball hL
   refine ⟨c, ?_⟩
   filter_upwards [hc] with x hx
   refine closedBall_subset_closedBall ?_ hx
-  have hL0 : 0 ≤ L := nonneg_of_ae_restrict_abs_le (measure_ball_pos mu x₀ hρ).ne' hL
-  have hpow : (s / ρ) ^ α₀ ≤ (s / ρ) ^ α :=
-    Real.rpow_le_rpow_of_exponent_ge (div_pos hs hρ) ((div_le_one hρ).2 (by linarith)) hαα₀
-  have hdat := div_rpow_mul_add_div_le hs (by linarith) hρR hαα₀ hαγ₁ hαγ₂
+  have hdat := div_rpow_mul_add_div_le hs (by linarith) hρR hαγ₁ hαγ₂
     ENNReal.toReal_nonneg ENNReal.toReal_nonneg
     (ENNReal.toReal_mono hf.eLpNorm_ne_top (eLpNorm_mono_measure f hmono))
     (ENNReal.toReal_mono hF.eLpNorm_ne_top (eLpNorm_mono_measure F hmono)) h.pos.le
-  nlinarith [mul_le_mul_of_nonneg_left hdat hC.le,
-    mul_le_mul_of_nonneg_right hpow (mul_nonneg hC.le hL0)]
+  nlinarith [mul_le_mul_of_nonneg_left hdat hC.le]
 
 /-- The constant of the global Hölder estimate: for `0 < α ≤ 1`, `R > 0` and nonnegative
 `C, M, N, D`, the constant `2 (5^α (N + C (N + M)) + C D + 8^α M) / R^α` of
@@ -246,26 +235,31 @@ private theorem two_mul_rpow_add_div_le {α C R D : ℝ} {M N : ℝ≥0} (hα : 
   nlinarith [mul_le_mul_of_nonneg_right h5 hNM, mul_le_mul_of_nonneg_right h8 hM,
     mul_nonneg hC (add_nonneg hM hN), Real.rpow_nonneg (by norm_num : (0 : ℝ) ≤ 5) α]
 
-/-- **The global Hölder estimate from decay at the boundary.** Let `n ≥ 1` be the dimension, let
-`r > 1` with `r > n/2`, let `q > 2` with `q > n`, and let `β > 0`. There are `α ∈ (0, β]` and
-`C > 0`, depending only on `λ`, `Λ`, `n`, `r`, `q`, `β` and the normalization of the additive Haar
-measure `mu`, such that the following holds. Let `a` be measurable and uniformly elliptic on `Ω`
-with constants `λ, Λ`, let `f ∈ Lʳ(Ω)` and `F ∈ L^q(Ω; ℝⁿ)`, and let `u ∈ H¹(Ω)` be a weak solution
-of `-∂ᵢ(aⁱʲ ∂ⱼu) = f + ∂ᵢFⁱ`, bounded by `M` on `Ω`. Suppose that `u` decays at the points of the
-complement of `Ω` with exponent `β`: for `z ∉ Ω` and `0 < ρ ≤ R`, `|u| ≤ N (ρ / R)^β` almost
-everywhere on `Ω ∩ B(z, ρ)`. Then the precise representative of the extension of `u` by zero is
-Hölder continuous on the whole space with exponent `α` and constant
+/-- **The global Hölder estimate from decay at the boundary.** Let `n ≥ 1` be the dimension. There
+is an exponent `α₀ ∈ (0, 1]`, depending only on `λ`, `Λ`, `n` and the normalization of the
+additive Haar measure `mu`, with the following property. Let `r > 1` with `r > n/2`, let `q > 2`
+with `q > n`, and let `0 < α < α₀` with `α ≤ 2 - n/r` and `α ≤ 1 - n/q`. There is `C > 0`,
+depending only on these quantities, such that the following holds. Let `a` be measurable and
+uniformly elliptic on `Ω` with constants `λ, Λ`, let `f ∈ Lʳ(Ω)` and `F ∈ L^q(Ω; ℝⁿ)`, and let
+`u ∈ H¹(Ω)` be a weak solution of `-∂ᵢ(aⁱʲ ∂ⱼu) = f + ∂ᵢFⁱ`, bounded by `M` on `Ω`. Suppose that
+`u` decays at the points of the complement of `Ω` with exponent `α`: for `z ∉ Ω` and
+`0 < ρ ≤ R`, `|u| ≤ N (ρ / R)^α` almost everywhere on `Ω ∩ B(z, ρ)`. Then the precise
+representative of the extension of `u` by zero is Hölder continuous on the whole space with
+exponent `α` and constant
 
 `C R^(-α) (M + N + (R^(2 - n/r) ‖f‖_{Lʳ(Ω)} + R^(1 - n/q) ‖F‖_{L^q(Ω)}) / λ)`.
 
 No regularity of `∂Ω` and of the coefficients beyond measurability is assumed: the geometry of
 the domain enters only through the decay hypothesis. De Giorgi's boundary estimate supplies that
 hypothesis for weak solutions vanishing on `∂Ω` when the complement of `Ω` has positive density at
-its points, and on a bounded domain the global maximum principle supplies the bound `M`. -/
+its points, and on a bounded domain the global maximum principle supplies the bound `M`. The
+exponent `α₀` is De Giorgi's interior exponent, the same for all data exponents `r` and `q`. -/
 theorem exists_holderWith_preciseRepresentative_indicator_of_memLp_add_divergence [Nonempty ι]
-    {lam Lam : ℝ} {r q : ℝ≥0} (hr : 1 < r) (hrn : (Fintype.card ι : ℝ) < 2 * r)
-    (hq : 2 < (q : ℝ)) (hqn : (Fintype.card ι : ℝ) < q) {β : ℝ} (hβ : 0 < β) :
-    ∃ (α : ℝ≥0) (C : ℝ), 0 < α ∧ (α : ℝ) ≤ β ∧ 0 < C ∧ ∀ {Omega : Opens (EuclideanSpace ℝ ι)}
+    {lam Lam : ℝ} :
+    ∃ α₀ : ℝ, 0 < α₀ ∧ α₀ ≤ 1 ∧ ∀ {r q : ℝ≥0}, 1 < r → (Fintype.card ι : ℝ) < 2 * r →
+    2 < (q : ℝ) → (Fintype.card ι : ℝ) < q → ∀ {α : ℝ≥0}, 0 < α → (α : ℝ) < α₀ →
+    (α : ℝ) ≤ 2 - (Fintype.card ι : ℝ) / r → (α : ℝ) ≤ 1 - (Fintype.card ι : ℝ) / q →
+    ∃ C : ℝ, 0 < C ∧ ∀ {Omega : Opens (EuclideanSpace ℝ ι)}
       {a : EuclideanSpace ℝ ι → Matrix ι ι ℝ} {f : EuclideanSpace ℝ ι → ℝ}
       {F : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι} {u : W1p mu Omega 2} {R : ℝ} {M N : ℝ≥0},
       UniformlyEllipticOn (Omega : Set (EuclideanSpace ℝ ι)) a lam Lam →
@@ -277,19 +271,22 @@ theorem exists_holderWith_preciseRepresentative_indicator_of_memLp_add_divergenc
       0 < R → (∀ᵐ x ∂mu.restrict Omega, |W1p.value u x| ≤ M) →
       (∀ z ∉ (Omega : Set (EuclideanSpace ℝ ι)), ∀ ρ, 0 < ρ → ρ ≤ R →
         ∀ᵐ x ∂mu.restrict ((Omega : Set (EuclideanSpace ℝ ι)) ∩ ball z ρ),
-          |W1p.value u x| ≤ N * (ρ / R) ^ β) →
+          |W1p.value u x| ≤ N * (ρ / R) ^ (α : ℝ)) →
       HolderWith (C * R ^ (-(α : ℝ)) * (M + N +
           (R ^ (2 - (Fintype.card ι : ℝ) / r) * (eLpNorm f r (mu.restrict Omega)).toReal +
             R ^ (1 - (Fintype.card ι : ℝ) / q) *
               (eLpNorm F q (mu.restrict Omega)).toReal) / lam)).toNNReal α
         (preciseRepresentative mu
           ((Omega : Set (EuclideanSpace ℝ ι)).indicator (W1p.value u))) := by
-  obtain ⟨α, C, hα, hαβ, hα1, hC, hosc⟩ :=
-    exists_ae_mem_closedBall_add_of_ae_abs_value_le (mu := mu) (lam := lam) (Lam := Lam) hr hrn
-      hq hqn hβ
-  refine ⟨α.toNNReal, 2 * (13 + 6 * C), Real.toNNReal_pos.2 hα,
-    (Real.coe_toNNReal _ hα.le).trans_le hαβ, by positivity, ?_⟩
-  intro Omega a f F u R M N h ha hf hF hu hR hM hbdry
+  obtain ⟨α₀, hα₀, hα₀1, hosc⟩ :=
+    exists_ae_mem_closedBall_add_of_ae_abs_value_le (mu := mu) (lam := lam) (Lam := Lam)
+  refine ⟨α₀, hα₀, hα₀1, fun {r q} hr hrn hq hqn {α'} hα' hαα₀ hαγ₁ hαγ₂ => ?_⟩
+  obtain ⟨α, rfl⟩ : ∃ α : ℝ, α.toNNReal = α' := ⟨α', Real.toNNReal_coe⟩
+  have hα : 0 < α := Real.toNNReal_pos.1 hα'
+  rw [Real.coe_toNNReal _ hα.le] at hαα₀ hαγ₁ hαγ₂
+  obtain ⟨C, hC, hosc⟩ := hosc hr hrn hq hqn hα hαα₀ hαγ₁ hαγ₂
+  refine ⟨2 * (13 + 6 * C), by positivity, fun {Omega a f F u R M N} h ha hf hF hu hR hM hbdry =>
+    ?_⟩
   have hΩ : MeasurableSet (Omega : Set (EuclideanSpace ℝ ι)) := Omega.isOpen.measurableSet
   obtain ⟨D, hDdef⟩ : ∃ D : ℝ, D = (R ^ (2 - (Fintype.card ι : ℝ) / r) *
       (eLpNorm f r (mu.restrict Omega)).toReal + R ^ (1 - (Fintype.card ι : ℝ) / q) *
@@ -309,16 +306,13 @@ theorem exists_holderWith_preciseRepresentative_indicator_of_memLp_add_divergenc
       (Lp.memLp (W1p.value u))).locallyIntegrable (by norm_num))
     (by filter_upwards [(ae_restrict_iff' hΩ).1 hM] with x hx using hgle x M.coe_nonneg hx)
     ?_ ?_).mono ?_
-  · -- Decay at the points outside `Ω`, with the smaller exponent `α`.
+  · -- Decay at the points outside `Ω`.
     intro z hz ρ hρ hρR
-    simp only [Real.coe_toNNReal _ hR.le, Real.coe_toNNReal _ hα.le] at hρR ⊢
+    simp only [Real.coe_toNNReal _ hR.le, Real.coe_toNNReal _ hα.le] at hρR hbdry ⊢
     rw [ae_restrict_iff' measurableSet_ball]
-    have hpow : (ρ / R) ^ β ≤ (ρ / R) ^ α :=
-      Real.rpow_le_rpow_of_exponent_ge (by positivity) ((div_le_one hR).2 hρR) hαβ
     filter_upwards [(ae_restrict_iff' (hΩ.inter measurableSet_ball)).1 (hbdry z hz ρ hρ hρR)]
       with x hx hxb
-    exact hgle x (by positivity) fun hxΩ =>
-      (hx ⟨hxΩ, hxb⟩).trans (mul_le_mul_of_nonneg_left hpow N.coe_nonneg)
+    exact hgle x (by positivity) fun hxΩ => hx ⟨hxΩ, hxb⟩
   · -- The interior estimate, transferred from `u` to its extension on balls inside `Ω`.
     intro x ρ _ hρR hball L hL s hs hsρ
     simp only [Real.coe_toNNReal _ hR.le, Real.coe_toNNReal _ hC.le,
@@ -333,7 +327,7 @@ theorem exists_holderWith_preciseRepresentative_indicator_of_memLp_add_divergenc
     filter_upwards [hc, ae_restrict_of_ae_restrict_of_subset (ball_subset_ball (by linarith)) hgu]
       with y hy hy'
     rwa [hy', hDdef]
-  · exact two_mul_rpow_add_div_le (M := M) (N := N) hα hα1 hC.le hR hD
+  · exact two_mul_rpow_add_div_le (M := M) (N := N) hα (hαα₀.le.trans hα₀1) hC.le hR hD
 
 end PDE
 

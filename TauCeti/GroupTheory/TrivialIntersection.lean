@@ -64,6 +64,8 @@ with the Frobenius kernel.
 ## Main results
 
 * `TauCeti.isTISubgroup_iff_inf_conj_smul_eq_bot`: the lattice form of the definition.
+* `TauCeti.isTISubgroup_stabilizer_iff`: a point stabilizer is a trivial-intersection subgroup
+  exactly when only the identity fixes the point and another point of its orbit.
 * `TauCeti.IsTISubgroup.normalizer_eq_self`: a nontrivial trivial-intersection subgroup is
   self-normalizing.
 * `TauCeti.IsTISubgroup.index_eq_zero_or_one_of_infinite`: in an infinite group a
@@ -302,6 +304,20 @@ theorem isTISubgroup_iff_inf_conj_smul_eq_bot :
       Subgroup.mem_inf.mpr ⟨hgx, (key g _).mpr (by simpa [mul_assoc] using hx)⟩
     have h1 : g * x * g⁻¹ = 1 := (Subgroup.eq_bot_iff_forall _).mp (hH g hg) _ hmem
     exact mul_eq_left.mp (mul_inv_eq_one.mp h1)
+
+/-- **Point stabilizers as trivial-intersection subgroups.** For a group acting on a type, the
+stabilizer of a point `a` is a trivial-intersection subgroup if and only if the identity is the
+only element fixing both `a` and another point of the orbit of `a`. -/
+theorem isTISubgroup_stabilizer_iff {α : Type*} [MulAction G α] {a : α} :
+    IsTISubgroup (MulAction.stabilizer G a) ↔
+      ∀ ⦃g : G⦄ ⦃x : α⦄, x ∈ MulAction.orbit G a → x ≠ a → g • a = a → g • x = x → g = 1 := by
+  simp only [isTISubgroup_iff, MulAction.mem_stabilizer_iff]
+  refine ⟨?_, fun h k g hk hg hkg ↦ h (MulAction.mem_orbit a k⁻¹)
+    (fun hka ↦ hk (inv_smul_eq_iff.mp hka).symm) hg (eq_inv_smul_iff.mpr ?_)⟩
+  · rintro h g _ ⟨k, rfl⟩ hk hg hgk
+    refine h (g := k⁻¹) (fun hka ↦ hk (inv_smul_eq_iff.mp hka).symm) hg ?_
+    rw [inv_inv, mul_smul, mul_smul, hgk, inv_smul_smul]
+  · rwa [mul_smul, mul_smul] at hkg
 
 /-! ### Trivial-intersection sets -/
 

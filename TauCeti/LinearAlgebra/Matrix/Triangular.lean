@@ -5,6 +5,7 @@ Authors: Chris Birkbeck
 -/
 module
 
+public import Mathlib.Algebra.Order.Ring.Abs
 public import Mathlib.LinearAlgebra.Finsupp.LinearCombination
 public import Mathlib.LinearAlgebra.Matrix.Block
 public import Mathlib.Order.Interval.Finset.Defs
@@ -12,10 +13,14 @@ public import Mathlib.Order.Interval.Set.OrdConnected
 public import Mathlib.RingTheory.Nilpotent.Defs
 public import TauCeti.LinearAlgebra.Matrix.Minor
 import Mathlib.LinearAlgebra.Matrix.Reindex
+import Mathlib.Order.Extension.Linear
 import TauCeti.Algebra.BigOperators.Finset.Filter
+import TauCeti.Algebra.Order.BigOperators.Fin
 import TauCeti.Algebra.Order.GroupWithZero.Basic
 import TauCeti.Data.Matrix.Mul
+import TauCeti.LinearAlgebra.Matrix.Block
 import TauCeti.LinearAlgebra.Matrix.Nonsingular.Inverse
+import TauCeti.LinearAlgebra.Matrix.Triangular.VanishesBelow
 import TauCeti.Logic.Equiv.Basic
 import TauCeti.Order.Preorder.Finite
 
@@ -44,8 +49,23 @@ Lie-algebra theory.
 
 * `Matrix.BlockTriangular.det_eq_prod_diag` — a matrix that is block triangular for an injective
   ranking of its indices has the product of its diagonal entries as determinant.
+* `Matrix.det_eq_prod_diag_of_apply_eq_zero_of_not_le` — a matrix that is triangular for a partial
+  order on its indices has the product of its diagonal entries as determinant.
+* `Matrix.det_eq_one_of_apply_eq_ite_of_le` — a matrix whose entry `(i, j)` is `δ_{ij}` whenever
+  `b i ≤ b j`, for a ranking `b` into a linear order, has determinant one.
 * `Matrix.BlockTriangular.principalMinor_eq_prod_diag` — a principal minor of a matrix triangular
   for an injective ranking is the product of the chosen diagonal entries.
+* `Matrix.BlockTriangular.mul_apply_self` — the diagonal of a product of block triangular
+  matrices for an injective ranking is the pointwise product of the diagonals.
+* `Matrix.StrictBlockTriangular.exists_apply_eq_ite` — for `M` strictly block triangular, some
+  `Z` agrees with `1` on and below the diagonal blocks and above them has entries
+  `q ((M * Z.map f) i k)`, by well-founded recursion downward in the level.
+* `Matrix.mul_apply_eq_zero_of_not_le` and `Matrix.mul_apply_self_of_triangular` — products of
+  matrices triangular for a partial order are triangular, with the pointwise product of the
+  diagonals as diagonal.
+* `Matrix.mulVec_apply_eq_zero_of_isUpperSet` and `Matrix.mulVec_apply_of_minimal` — a matrix
+  triangular for a partial order preserves vectors supported on an upper set, and acts on the
+  coordinate of a minimal element of the support by its diagonal entry.
 * `Matrix.BlockTriangular.det_toSquareBlockProp_le_eq_mul_lt` — for an injective ranking `o`,
   `(D.toBlock (o · ≤ o k) (o · ≤ o k)).det = D k k * (D.toBlock (o · < o k) (o · < o k)).det`.
 * `Matrix.mul_apply_diag_of_isUpperTriangular` — the diagonal of a product of upper-triangular
@@ -90,6 +110,15 @@ Lie-algebra theory.
 * `Matrix.exists_isUpperUnitriangular_mul_apply` — subtracting a combination of later rows
   from each row is left multiplication by an upper-unitriangular matrix.
 * `Matrix.IsUpperUnitriangular.det_eq_one` — an upper-unitriangular matrix has determinant one.
+* `Matrix.isLowerTriangular_iff` — a matrix is lower triangular when its entries above the
+  diagonal vanish.
+* `Matrix.IsLowerTriangular.det_eq_one` — a lower-triangular matrix with diagonal one has
+  determinant one.
+* `Matrix.abs_inv_apply_le_add_sum_of_isLowerTriangular`,
+  `Matrix.sum_abs_inv_apply_le_two_pow_of_isLowerTriangular` — for a lower-triangular matrix over
+  an ordered ring with diagonal one and entries below the diagonal of absolute value at most `1`,
+  `|(B⁻¹)ₙᵢ| ≤ δₙᵢ + ∑_{k<n} |(B⁻¹)ₖᵢ|`, and column `i` of `B⁻¹` has `ℓ¹` norm at most
+  `2^(M−1−i)`.
 * `Matrix.IsUpperUnitriangular.diagonal_mul_mul_diagonal` — conjugation by an invertible diagonal
   matrix preserves upper-unitriangular matrices.
 * `Matrix.IsUpperUnitriangular.mul` and `Matrix.IsUpperUnitriangular.pow` — upper-unitriangular
@@ -121,11 +150,43 @@ Lie-algebra theory.
   evaluation lemmas `TauCeti.unitDiagonalMatrixOfEntries_apply_of_mem`, `_apply_self` and
   `_apply_of_notMem`, and `TauCeti.isUpperUnitriangular_unitDiagonalMatrixOfEntries` — it is
   upper unitriangular when the pairs satisfying the predicate lie above the diagonal.
+
+## References
+
+`Matrix.StrictBlockTriangular.exists_apply_eq_ite` is adapted from
+`New.Grading.exists_matrix_eq_ite_of_sub_one_lowers` in the Lean project grh-lean, also called
+riemann-hypothesis (https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic,
+PBC), file `src/Lib/Weil/Periods/BesselIntegral.lean`, for any strictly block triangular matrix,
+level and entry map.
 -/
 
 public section
 
 namespace Matrix
+
+/-- In a finite triangular system, right-regular diagonal entries force every coefficient
+of a vanishing row combination to be zero. The ranking need not be injective: entries
+between distinct indices of equal rank must also vanish. -/
+theorem forall_eq_zero_of_sum_mul_eq_zero {R ι α : Type*}
+    [NonUnitalNonAssocSemiring R] [Fintype ι] [LinearOrder α]
+    (a : Matrix ι ι R) (rank : ι → α) (ha : ∀ w, IsRightRegular (a w w))
+    (hs : ∀ w v, rank w ≤ rank v → v ≠ w → a w v = 0)
+    (g : ι → R) (hc : ∀ v, ∑ w, g w * a w v = 0) : ∀ w, g w = 0 := by
+  classical
+  intro w
+  by_contra hw
+  obtain ⟨v, hv, hmax⟩ := (Finset.univ.filter (fun v => g v ≠ 0)).exists_max_image
+    rank ⟨w, by simp [hw]⟩
+  have hv' : g v ≠ 0 := (Finset.mem_filter.mp hv).2
+  have hz : ∑ w, g w * a w v = g v * a v v := by
+    apply Finset.sum_eq_single v
+    · intro w _ hwv
+      by_cases hgw : g w = 0
+      · simp [hgw]
+      · rw [hs w v (hmax w (by simp [hgw])) (Ne.symm hwv), mul_zero]
+    · simp
+  have hzero : g v * a v v = 0 := hz.symm.trans (hc v)
+  exact hv' ((ha v).mul_right_eq_zero_iff.mp hzero)
 
 variable {R : Type*} {m : Type*}
 
@@ -139,6 +200,34 @@ theorem BlockTriangular.det_eq_prod_diag {ι α S : Type*} [Fintype ι] [Decidab
   let _ : Unique {j // b j = b i} := ⟨⟨⟨i, rfl⟩⟩, fun j ↦ Subtype.ext (hb j.property)⟩
   exact det_unique _
 
+/-- A square matrix whose entry `(i, j)` vanishes unless `j ≤ i`, for a partial order on its
+indices, has the product of its diagonal entries as determinant. -/
+theorem det_eq_prod_diag_of_apply_eq_zero_of_not_le {m S : Type*} [Fintype m] [DecidableEq m]
+    [PartialOrder m] [CommRing S] {N : Matrix m m S} (hN : ∀ i j, ¬ j ≤ i → N i j = 0) :
+    N.det = ∏ i, N i i := by
+  refine BlockTriangular.det_eq_prod_diag
+    (b := fun i ↦ OrderDual.toDual (toLinearExtension i)) (fun i j hij ↦ hN i j fun hji ↦ ?_)
+    fun _ _ h ↦ h
+  exact (toLinearExtension.monotone hji).not_gt (OrderDual.toDual_lt_toDual.mp hij)
+
+/-- A square matrix whose entry `(i, j)` is `δ_{ij}` whenever `b i ≤ b j`, for a ranking `b` of
+its indices in a linear order, has determinant one: it is block lower triangular for `b`, with
+identity diagonal blocks. -/
+theorem det_eq_one_of_apply_eq_ite_of_le {ι α S : Type*} [Fintype ι] [DecidableEq ι]
+    [LinearOrder α] [CommRing S] {N : Matrix ι ι S} (b : ι → α)
+    (hN : ∀ i j, b i ≤ b j → N i j = if i = j then 1 else 0) : N.det = 1 := by
+  have hb : N.BlockTriangular (OrderDual.toDual ∘ b) := fun i j hij ↦ by
+    rw [hN i j hij.le, ite_eq_right]
+    exact fun h ↦ hij.ne (congrArg _ h).symm
+  rw [hb.det]
+  refine Finset.prod_eq_one fun k _ ↦ ?_
+  have h1 : N.toSquareBlock (OrderDual.toDual ∘ b) k = 1 := by
+    ext i j
+    rw [toSquareBlock_def, toBlock_apply, Matrix.one_apply,
+      hN _ _ (j.property.trans i.property.symm).le]
+    simp only [Subtype.ext_iff]
+  rw [h1, det_one]
+
 /-- A principal minor of a matrix that is block triangular for an injective ranking of its
 indices is the product of the chosen diagonal entries. -/
 theorem BlockTriangular.principalMinor_eq_prod_diag {ι S α : Type*} [DecidableEq ι] [CommRing S]
@@ -148,6 +237,75 @@ theorem BlockTriangular.principalMinor_eq_prod_diag {ι S α : Type*} [Decidable
     (hb.submatrix (f := Subtype.val)).det_eq_prod_diag (ho.comp Subtype.val_injective),
     ← Finset.prod_coe_sort s]
   simp only [submatrix_apply]
+
+/-- The diagonal of a product of block triangular matrices for an injective ranking is
+the pointwise product of the diagonals. This is the common generalization of
+`Matrix.mul_apply_diag_of_isUpperTriangular` and
+`Matrix.mul_apply_diag_of_isLowerTriangular`. -/
+theorem BlockTriangular.mul_apply_self {ι α R : Type*} [Fintype ι] [LinearOrder α]
+    [NonUnitalNonAssocSemiring R] {b c : Matrix ι ι R} {o : ι → α} (hb : b.BlockTriangular o)
+    (hc : c.BlockTriangular o) (ho : Function.Injective o) (i : ι) :
+    (b * c) i i = b i i * c i i := by
+  -- the diagonal block of the product at `o i` is the product of the diagonal blocks
+  -- (`Matrix.BlockTriangular.toSquareBlock_mul`), and injectivity of `o` makes that
+  -- block a singleton, so its only entry is the claimed product
+  have hU : Unique {x // o x = o i} := ⟨⟨i, rfl⟩, fun ⟨j, hj⟩ ↦ Subtype.ext (ho hj)⟩
+  have h2 := congrFun (congrFun (hb.toSquareBlock_mul hc (o i)) ⟨i, rfl⟩) ⟨i, rfl⟩
+  -- the entries of the square block at `⟨i, rfl⟩` are the entries of the original
+  -- matrix: `Matrix.toSquareBlock` is an abbrev for the submatrix on the fibre, so
+  -- this entry equation is definitional (`rfl`), and rewriting with it makes the
+  -- last step explicit rather than definitional
+  have hentry : ∀ M : Matrix ι ι R, M.toSquareBlock o (o i) ⟨i, rfl⟩ ⟨i, rfl⟩ = M i i :=
+    fun M ↦ rfl
+  rw [Matrix.mul_apply, Fintype.sum_unique, (hU.uniq ⟨i, rfl⟩).symm] at h2
+  simp only [hentry] at h2
+  exact h2
+
+/-- Lower triangularity for a partial order on the indices is preserved by products. -/
+theorem mul_apply_eq_zero_of_not_le {T R : Type*} [Fintype T] [Preorder T]
+    [NonUnitalNonAssocSemiring R] {Y Z : Matrix T T R} (hY : ∀ s r, ¬ r ≤ s → Y s r = 0)
+    (hZ : ∀ s r, ¬ r ≤ s → Z s r = 0) {s r : T} (hrs : ¬ r ≤ s) : (Y * Z) s r = 0 := by
+  rw [Matrix.mul_apply]
+  refine Finset.sum_eq_zero fun k _ ↦ ?_
+  by_cases hks : k ≤ s
+  · rw [hZ k r fun hrk ↦ hrs (hrk.trans hks), mul_zero]
+  · rw [hY s k hks, zero_mul]
+
+/-- The diagonal of a product of matrices that are lower triangular for a partial order on the
+indices is the product of the diagonals. -/
+theorem mul_apply_self_of_triangular {T R : Type*} [Fintype T] [PartialOrder T]
+    [NonUnitalNonAssocSemiring R] {Y Z : Matrix T T R} (hY : ∀ s r, ¬ r ≤ s → Y s r = 0)
+    (hZ : ∀ s r, ¬ r ≤ s → Z s r = 0) (t : T) : (Y * Z) t t = Y t t * Z t t := by
+  -- both matrices are block triangular for the injective ranking by a linear extension
+  have hlin : ∀ {s r : T}, OrderDual.toDual (toLinearExtension r) <
+      OrderDual.toDual (toLinearExtension s) → ¬ r ≤ s := fun h hrs ↦
+    (toLinearExtension.monotone hrs).not_gt (OrderDual.toDual_lt_toDual.mp h)
+  exact BlockTriangular.mul_apply_self (o := fun i ↦ OrderDual.toDual (toLinearExtension i))
+    (fun s r h ↦ hY s r (hlin h)) (fun s r h ↦ hZ s r (hlin h)) (fun _ _ h ↦ h) t
+
+/-- A matrix that is lower triangular for a partial order on the indices maps a vector supported
+on an upper set to a vector supported on that upper set. -/
+theorem mulVec_apply_eq_zero_of_isUpperSet {T R : Type*} [Fintype T] [LE T]
+    [NonUnitalNonAssocSemiring R] {Y : Matrix T T R} (hY : ∀ s r, ¬ r ≤ s → Y s r = 0)
+    {U : Set T} (hU : IsUpperSet U) {v : T → R}
+    (hv : ∀ s, s ∉ U → v s = 0) {s : T} (hs : s ∉ U) : (Y *ᵥ v) s = 0 := by
+  simp only [mulVec, dotProduct]
+  refine Finset.sum_eq_zero fun r _ ↦ ?_
+  by_cases hr : r ∈ U
+  · rw [hY s r fun hrs ↦ hs (hU hrs hr), zero_mul]
+  · rw [hv r hr, mul_zero]
+
+/-- A matrix that is lower triangular for a partial order on the indices acts on the coordinate
+of a minimal element of the support of a vector by its diagonal entry. -/
+theorem mulVec_apply_of_minimal {T R : Type*} [Fintype T] [LE T]
+    [NonUnitalNonAssocSemiring R] {Y : Matrix T T R}
+    (hY : ∀ s r, ¬ r ≤ s → Y s r = 0) {U : Set T} {v : T → R} (hv : ∀ s, s ∉ U → v s = 0)
+    {m : T} (hm : ∀ r ∈ U, r ≤ m → r = m) : (Y *ᵥ v) m = Y m m * v m := by
+  simp only [mulVec, dotProduct]
+  refine Finset.sum_eq_single m (fun r _ hrm ↦ ?_) (by simp)
+  by_cases hr : r ∈ U
+  · rw [hY m r fun hrm' ↦ hrm (hm r hr hrm'), zero_mul]
+  · rw [hv r hr, mul_zero]
 
 /-- For a block-triangular matrix `D` with an injective ranking `o`, the closed initial-segment
 minor at `k` equals `D k k` times the strict initial-segment minor at `k`. -/
@@ -296,25 +454,12 @@ theorem pow_apply_eq_zero_of_isUpperTriangular_of_diag_eq_zero
     {M : Matrix (Fin n) (Fin n) S} (htri : M.IsUpperTriangular)
     (hdiag : ∀ i, M i i = 0) (k : ℕ) (i j : Fin n)
     (hji : j.val < i.val + k) : (M ^ k) i j = 0 := by
-  have hstrict : ∀ a b : Fin n, b ≤ a → M a b = 0 := by
-    intro a b hba
-    obtain hba | rfl := hba.lt_or_eq
-    · exact htri hba
-    · exact hdiag b
-  induction k generalizing i j with
-  | zero =>
-      simp only [pow_zero]
-      rw [one_apply_ne]
-      intro hij
-      subst j
-      omega
-  | succ k ih =>
-      rw [pow_succ, Matrix.mul_apply]
-      apply Finset.sum_eq_zero
-      intro l _
-      by_cases hil : i.val + k ≤ l.val
-      · rw [hstrict l j (by omega), mul_zero]
-      · rw [ih (i := i) (j := l) (by omega), zero_mul]
+  have hM : VanishesBelow 1 M := vanishesBelow_iff.2 fun a b hba ↦ by
+    obtain hba | hba := Nat.lt_succ_iff_lt_or_eq.1 hba
+    · exact htri (Fin.lt_def.2 hba)
+    · rw [Fin.ext hba]
+      exact hdiag a
+  exact (hM.pow k).apply_eq_zero (by omega)
 
 /-- Let `M` be strictly block triangular for a ranking `b` of its indices: `M i j = 0` unless
 `b i < b j`. An entry `(M ^ k) i j` is a sum over chains `i = z₀, …, z_k = j` with strictly
@@ -441,25 +586,14 @@ variable [NonUnitalNonAssocSemiring R] {n : Type*} [Fintype n] [LinearOrder n]
 /-- The diagonal of a product of upper-triangular matrices is the pointwise product of the
 diagonals. -/
 theorem mul_apply_diag_of_isUpperTriangular (hA : A.IsUpperTriangular)
-    (hB : B.IsUpperTriangular) (i : n) : (A * B) i i = A i i * B i i := by
-  -- the only surviving term of `∑ k, A i k * B k i` is the one with `k = i`
-  rw [Matrix.mul_apply, Finset.sum_eq_single i]
-  · intro k _ hk
-    rcases lt_or_gt_of_ne hk with h | h
-    · rw [hA h, zero_mul]
-    · rw [hB h, mul_zero]
-  · exact fun h ↦ absurd (Finset.mem_univ i) h
+    (hB : B.IsUpperTriangular) (i : n) : (A * B) i i = A i i * B i i :=
+  Matrix.BlockTriangular.mul_apply_self hA hB Function.injective_id i
 
 /-- The diagonal of a product of lower-triangular matrices is the pointwise product of the
 diagonals. -/
 theorem mul_apply_diag_of_isLowerTriangular (hA : A.IsLowerTriangular)
-    (hB : B.IsLowerTriangular) (i : n) : (A * B) i i = A i i * B i i := by
-  rw [Matrix.mul_apply, Finset.sum_eq_single i]
-  · intro k _ hki
-    rcases lt_or_gt_of_ne hki with hki | hik
-    · rw [hB hki, mul_zero]
-    · rw [hA hik, zero_mul]
-  · exact fun h ↦ absurd (Finset.mem_univ i) h
+    (hB : B.IsLowerTriangular) (i : n) : (A * B) i i = A i i * B i i :=
+  Matrix.BlockTriangular.mul_apply_self hA hB OrderDual.toDual.injective i
 
 /-- An upper-triangular matrix keeps a column vector zero from an index on: if `w` vanishes at
 every index `≥ j`, then so does `A *ᵥ w` at `j`. -/
@@ -834,7 +968,7 @@ theorem exists_sum_mul_eq_of_isUpperUnitriangular {ι T : Type*} [LinearOrder ι
       ∀ i ∈ S, ∑ l ∈ S, J i l * y l = u i := by
   -- On `S` the vector `y` solves a unitriangular system, a principal submatrix of `J`.
   let M : Matrix S S T := J.submatrix (↑) (↑)
-  have hM : M.IsUpperUnitriangular := hJ.submatrix (Subtype.strictMono_coe _)
+  have hM : M.IsUpperUnitriangular := hJ.submatrix (Subtype.val_strictMono _)
   -- The two `DecidableEq` instances on `S`, from `ι` and from the order of `S`, agree.
   have hN : IsNilpotent (M - 1) := by convert hM.isNilpotent_sub_one
   have hunit : IsUnit M := by simpa using hN.isUnit_one_add
@@ -979,5 +1113,83 @@ theorem exists_isUpperUnitriangular_mul_apply {R m n : Type*} [Ring R] [Fintype 
       · simp [U, TauCeti.unitDiagonalMatrixOfEntries_apply_of_notMem, hij, hlt]
   rw [← hc i]
   simp [Matrix.mul_apply, hterm, Finset.sum_sub_distrib, Finset.sum_filter, Finset.sum_apply]
+
+/-- A matrix is lower triangular exactly when its entries above the diagonal vanish. -/
+theorem isLowerTriangular_iff {R m : Type*} [Zero R] [LT m] {B : Matrix m m R} :
+    B.IsLowerTriangular ↔ ∀ i j, i < j → B i j = 0 :=
+  Iff.rfl
+
+/-- A lower-triangular matrix whose diagonal entries are one has determinant one. -/
+theorem IsLowerTriangular.det_eq_one {R m : Type*} [CommRing R] [Fintype m] [DecidableEq m]
+    [LinearOrder m] {B : Matrix m m R} (hB : B.IsLowerTriangular) (hdiag : ∀ i, B i i = 1) :
+    B.det = 1 := by
+  rw [← det_transpose]
+  exact IsUpperUnitriangular.det_eq_one ⟨hB.transpose, hdiag⟩
+
+open Finset in
+/-- **Forward substitution bound.** If `B` is lower triangular with unit diagonal and entries
+below the diagonal of absolute value at most `1`, then
+`|(B⁻¹)ₙᵢ| ≤ δₙᵢ + ∑_{k < n} |(B⁻¹)ₖᵢ|`. -/
+theorem abs_inv_apply_le_add_sum_of_isLowerTriangular {α : Type*} [CommRing α] [LinearOrder α]
+    [IsOrderedRing α] {M : ℕ} {B : Matrix (Fin M) (Fin M) α} (hlow : B.IsLowerTriangular)
+    (hdiag : ∀ i, B i i = 1) (hle : ∀ i j, j < i → |B i j| ≤ 1) (n i : Fin M) :
+    |B⁻¹ n i| ≤ (if n = i then 1 else 0) +
+      ∑ k ∈ Iio n, |B⁻¹ k i| := by
+  have hB : IsUnit B.det := by
+    rw [hlow.det_eq_one hdiag]
+    exact isUnit_one
+  have hzero : ∀ k ∈ univ.filter (¬· < n), k ≠ n → B n k * B⁻¹ k i = 0 := fun k hk hkn ↦ by
+    have hlt : n < k := lt_of_le_of_ne (not_lt.1 (mem_filter.1 hk).2) (Ne.symm hkn)
+    rw [isLowerTriangular_iff.1 hlow n k hlt, zero_mul]
+  have h := congrFun (congrFun (mul_nonsing_inv B hB) n) i
+  rw [Matrix.mul_apply, Matrix.one_apply, ← sum_filter_add_sum_filter_not univ (· < n),
+    sum_eq_single_of_mem n (by simp) hzero, hdiag, one_mul] at h
+  calc |B⁻¹ n i| ≤ |(if n = i then (1 : α) else 0)| +
+        |∑ k ∈ univ.filter (· < n), B n k * B⁻¹ k i| := by
+        rw [eq_sub_of_add_eq' h]
+        exact abs_sub _ _
+    _ ≤ _ := by
+        rw [filter_gt_eq_Iio]
+        refine add_le_add (by split_ifs <;> simp) ((abs_sum_le_sum_abs _ _).trans
+          (sum_le_sum fun k hk ↦ ?_))
+        rw [abs_mul]
+        exact mul_le_of_le_one_left (abs_nonneg _) (hle n k (mem_Iio.1 hk))
+
+open Finset in
+/-- **Columns of the inverse of a unit lower triangular matrix.** If `B` is lower triangular
+with unit diagonal and entries below the diagonal of absolute value at most `1`, then the `i`-th
+column of `B⁻¹` has `ℓ¹` norm at most `2^(M−1−i)`. -/
+theorem sum_abs_inv_apply_le_two_pow_of_isLowerTriangular {α : Type*} [CommRing α]
+    [LinearOrder α] [IsOrderedRing α] {M : ℕ} {B : Matrix (Fin M) (Fin M) α}
+    (hlow : B.IsLowerTriangular) (hdiag : ∀ i, B i i = 1) (hle : ∀ i j, j < i → |B i j| ≤ 1)
+    (i : Fin M) : ∑ j, |B⁻¹ j i| ≤ 2 ^ (M - 1 - (i : ℕ)) :=
+  Fin.sum_le_two_pow_of_le i fun n ↦
+    abs_inv_apply_le_add_sum_of_isLowerTriangular hlow hdiag hle n i
+
+/-- **Recursion downward in the level.** If `M` is strictly block triangular for the level `lev`,
+then for any `q : S → T` some matrix `Z` over `T` agrees with `1` on and below the diagonal blocks,
+and above them each entry is `q` of the same entry of `M * Z.map f`. -/
+theorem StrictBlockTriangular.exists_apply_eq_ite {n α T S : Type*} [Fintype n] [DecidableEq n]
+    [LinearOrder α] [Zero T] [One T] [NonUnitalNonAssocSemiring S] {lev : n → α} (f : T → S)
+    (q : S → T) {M : Matrix n n S} (hM : M.StrictBlockTriangular lev) :
+    ∃ Z : Matrix n n T, ∀ i k,
+      Z i k = if lev k ≤ lev i then (1 : Matrix n n T) i k else q ((M * Z.map f) i k) := by
+  -- Row `i` only involves the rows `l` with `lev i < lev l`; this is well founded as `n` is finite.
+  have wf : WellFounded fun l i : n ↦ lev i < lev l := by
+    let := Preorder.lift lev
+    exact wellFounded_gt
+  let step (k i : n) (Z : ∀ l, lev i < lev l → T) : T :=
+    if lev k ≤ lev i then (1 : Matrix n n T) i k
+    else q (∑ l, M i l * if h : lev i < lev l then f (Z l h) else 0)
+  refine ⟨Matrix.of fun i k ↦ wf.fix (step k) i, fun i k ↦ ?_⟩
+  have h_sum : (∑ l, M i l * if _ : lev i < lev l then f (wf.fix (step k) l) else 0) =
+      (M * (Matrix.of fun i k ↦ wf.fix (step k) i).map f) i k := by
+    rw [Matrix.mul_apply]
+    refine Finset.sum_congr rfl fun l _ ↦ ?_
+    by_cases h : lev i < lev l
+    · rw [dite_eq_left h, Matrix.map_apply, Matrix.of_apply]
+    · rw [dite_eq_right h, hM (not_lt.1 h), zero_mul, zero_mul]
+  -- Unfold the fixed point once: its value at row `i` is `step k i`.
+  rw [← h_sum, Matrix.of_apply, wf.fix_eq]
 
 end Matrix

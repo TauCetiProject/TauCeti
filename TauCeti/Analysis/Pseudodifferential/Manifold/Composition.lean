@@ -10,6 +10,7 @@ public import TauCeti.Analysis.Pseudodifferential.Manifold.PrincipalSymbol
 public import TauCeti.Analysis.Pseudodifferential.Manifold.Smoothing
 import TauCeti.Algebra.Module.LinearMap.Basic
 import TauCeti.Analysis.Distribution.TestFunction.PartitionOfUnity
+import TauCeti.Analysis.Pseudodifferential.Composition.Quantization
 import TauCeti.Analysis.Pseudodifferential.OutputSupport.Basic
 import TauCeti.Geometry.Manifold.IsManifold.MaximalAtlas
 
@@ -103,14 +104,18 @@ and `ψ`, for `χ` equal to `1` on the support of `ψ`.
 * `TauCeti.comp_mem_smoothingPseudodifferentialOperators_of_left`,
   `TauCeti.comp_mem_smoothingPseudodifferentialOperators_of_right`: the operators of order `-∞`
   form a two-sided ideal in the classical pseudodifferential operators of all orders.
+* `TauCeti.mulLeft_comp_comp_mulLeft_sub_comp_mem_smoothingPseudodifferentialOperators`: for
+  cutoffs `χ = 1` near the support of `φ` and `χ₂ = 1` on the support of `χ`, the compressions
+  `φ P Q ψ` and `(φ P χ₂) (χ Q ψ)` differ by an operator of order `-∞`.
 * `TauCeti.pow_mem_classicalPseudodifferentialOperators`: the `k`-th power of a classical
   pseudodifferential operator of order `m` is classical of order `k m`.
 * `TauCeti.comp_mem_classicalPseudodifferentialOperators_of_local_left` and
   `TauCeti.comp_mem_classicalPseudodifferentialOperators_of_local_right`: the composition of a
   classical pseudodifferential operator with a local one, on either side, is a classical
   pseudodifferential operator, and the orders add.
-* `TauCeti.classicalPrincipalSymbol_comp`: the principal symbol of a composition is the product
-  of the principal symbols.
+* `TauCeti.classicalPrincipalSymbol_comp`, `TauCeti.classicalPrincipalSymbol_pow`: the principal
+  symbol of a composition is the product of the principal symbols, and that of a power is the
+  power of the principal symbol.
 * `TauCeti.lie_mem_classicalPseudodifferentialOperators` and
   `TauCeti.lie_mulLeft_mem_classicalPseudodifferentialOperators`: commutators, for instance with
   multiplication by smooth functions, lose one order.
@@ -447,6 +452,47 @@ theorem comp_mem_smoothingPseudodifferentialOperators_of_right
     comp_mem_classicalPseudodifferentialOperators hQ
       (mem_smoothingPseudodifferentialOperators_iff.1 hP (m' - m))
 
+/-- **Localizing a composition.** Let `χ` be equal to `1` near the support of `φ` and `χ₂` equal to
+`1` on the support of `χ`, all read on `M` through the chart. Then `φ P Q ψ` and
+`(φ P χ₂) (χ Q ψ)` differ by an operator of order `-∞`: their difference is `φ P (1 - χ) Q ψ`, and
+`φ P (1 - χ)` has order `-∞` by pseudolocality. -/
+theorem mulLeft_comp_comp_mulLeft_sub_comp_mem_smoothingPseudodifferentialOperators
+    {e : OpenPartialHomeomorph M (CoordinateSpace n)}
+    {he : e ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M}
+    (hP : P ∈ classicalPseudodifferentialOperators m')
+    (hQ : Q ∈ classicalPseudodifferentialOperators m) {φ ψ χ χ₂ : 𝓓(⟨e.target, e.open_target⟩, ℝ)}
+    (hχφ : ∀ᶠ y in 𝓝ˢ (tsupport φ), χ y = 1) (hχ₂χ : ∀ y ∈ tsupport χ, χ₂ y = 1) :
+    LinearMap.mulLeft ℂ (e.complexCutoffPullback he φ 1) ∘ₗ (P ∘ₗ Q) ∘ₗ
+        LinearMap.mulLeft ℂ (e.complexCutoffPullback he ψ 1) -
+      (LinearMap.mulLeft ℂ (e.complexCutoffPullback he φ 1) ∘ₗ P ∘ₗ
+          LinearMap.mulLeft ℂ (e.complexCutoffPullback he χ₂ 1)) ∘ₗ
+        (LinearMap.mulLeft ℂ (e.complexCutoffPullback he χ 1) ∘ₗ Q ∘ₗ
+          LinearMap.mulLeft ℂ (e.complexCutoffPullback he ψ 1)) ∈
+      smoothingPseudodifferentialOperators := by
+  set X := e.complexCutoffPullback he χ 1
+  -- Since `χ₂ χ = χ`, the difference is `φ P (1 - χ) Q ψ`.
+  have hX (R : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯ →ₗ[ℂ]
+      C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯) :
+      LinearMap.mulLeft ℂ (e.complexCutoffPullback he χ₂ 1) ∘ₗ LinearMap.mulLeft ℂ X ∘ₗ R =
+        LinearMap.mulLeft ℂ X ∘ₗ R := by
+    rw [← LinearMap.comp_assoc, ← LinearMap.mulLeft_mul, mul_comm,
+      e.complexCutoffPullback_one_mul_complexCutoffPullback_one_of_tsupport_subset he hχ₂χ]
+  set Φ := e.complexCutoffPullback he φ 1
+  set Ψ := e.complexCutoffPullback he ψ 1
+  have hsplit : LinearMap.mulLeft ℂ Φ ∘ₗ (P ∘ₗ Q) ∘ₗ LinearMap.mulLeft ℂ Ψ =
+      (LinearMap.mulLeft ℂ Φ ∘ₗ P ∘ₗ LinearMap.mulLeft ℂ (e.complexCutoffPullback he χ₂ 1)) ∘ₗ
+          (LinearMap.mulLeft ℂ X ∘ₗ Q ∘ₗ LinearMap.mulLeft ℂ Ψ) +
+        (LinearMap.mulLeft ℂ Φ ∘ₗ P ∘ₗ LinearMap.mulLeft ℂ (1 - X)) ∘ₗ
+          (Q ∘ₗ LinearMap.mulLeft ℂ Ψ) := by
+    simp only [LinearMap.comp_assoc]
+    rw [LinearMap.comp_eq_comp_mulLeft_comp_add_comp_mulLeft_one_sub_comp P _ X, LinearMap.comp_add]
+    simp only [hX]
+  rw [hsplit, add_sub_cancel_left]
+  exact comp_mem_smoothingPseudodifferentialOperators_of_left
+    (mulLeft_comp_comp_mulLeft_mem_smoothingPseudodifferentialOperators hP
+      (e.disjoint_tsupport_complexCutoffPullback_one_sub he hχφ))
+    (comp_mulLeft_mem_classicalPseudodifferentialOperators hQ _)
+
 end General
 
 /-! ### Principal symbols of compositions -/
@@ -612,6 +658,21 @@ theorem classicalPrincipalSymbol_comp (hP : P ∈ classicalPseudodifferentialOpe
       (hφ.self_of_nhdsSet _ rfl) ξ,
     classicalPrincipalSymbol_comp_mulLeft_one_sub_comp_eq_zero hP hQ he hθφ hχ hx
       (hφ.self_of_nhdsSet _ rfl) ξ, add_zero]
+
+/-- **The principal symbol of a power** is the power of the principal symbol:
+`σ_{k m}(P ^ k)(x, ξ) = σ_m(P)(x, ξ) ^ k` at every nonzero covector `ξ`, for a classical
+pseudodifferential operator `P` of order `m`. -/
+theorem classicalPrincipalSymbol_pow (hP : P ∈ classicalPseudodifferentialOperators m) (k : ℕ)
+    (x : M) {ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ} (hξ : ξ ≠ 0) :
+    classicalPrincipalSymbol (k * m) (P ^ k) x ξ = classicalPrincipalSymbol m P x ξ ^ k := by
+  induction k with
+  | zero =>
+    rw [pow_zero, Nat.cast_zero, zero_mul, pow_zero, Module.End.one_eq_id,
+      classicalPrincipalSymbol_id x hξ]
+  | succ k ih =>
+    rw [pow_succ', Module.End.mul_eq_comp, Nat.cast_succ, add_one_mul, add_comm,
+      classicalPrincipalSymbol_comp hP (pow_mem_classicalPseudodifferentialOperators hP k), ih,
+      pow_succ']
 
 /-- **Commutators lose one order.** If `P` and `Q` are classical pseudodifferential operators of
 orders `m'` and `m`, then `⁅P, Q⁆ = P ∘ Q - Q ∘ P` is a classical pseudodifferential operator of

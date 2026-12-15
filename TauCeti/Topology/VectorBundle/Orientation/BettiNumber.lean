@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicTopology.Cellular.LocalCoefficients.EulerCharacteristic
 public import TauCeti.AlgebraicTopology.Singular.BettiNumber
 public import TauCeti.AlgebraicTopology.Singular.Twisted.Basic
+public import TauCeti.AlgebraicTopology.Singular.Twisted.Constant.Basic
 public import TauCeti.Topology.VectorBundle.Orientation.TwistedHomology.Basic
 
 /-!

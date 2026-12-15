@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors, Codex
 module
 
 public import TauCeti.Probability.RandomMatrix.ColumnDistance.Basic
+import TauCeti.Analysis.InnerProductSpace.Projection.SupSpan
 import TauCeti.Probability.Independence.LeastCommonDenominator
 import TauCeti.Probability.Moments.SubGaussian.AntiConcentration
 import TauCeti.Probability.RandomMatrix.RandomSubspace
@@ -136,8 +137,10 @@ theorem exists_measureReal_infDist_col_span_lt_le (K : ℝ≥0) :
   · -- Off the exceptional event, apply the bound for the fixed span at `ω`.
     intro ω hω
     have : Nontrivial (V ω)ᗮ := nontrivial_of_finrank_pos (by
-      simpa [V, finrank_euclideanSpace, hcodim, Nat.succ_le_iff] using
-        TauCeti.finrank_sub_card_le_finrank_orthogonal_span (𝕜 := ℝ) (v ω))
+      have h :=
+        Submodule.finrank_orthogonal_sub_card_le_finrank_orthogonal_sup_span (𝕜 := ℝ) ⊥ (v ω)
+      rw [Submodule.bot_orthogonal_eq_top, finrank_top, bot_sup_eq] at h
+      simpa [V, finrank_euclideanSpace, hcodim, Nat.succ_le_iff] using h)
     obtain ⟨x, hx⟩ := exists_norm_eq (V ω)ᗮ zero_le_one
     have hx1 : ‖(x : EuclideanSpace ℝ n)‖ = 1 := (Submodule.norm_coe x).trans hx
     let α : ℝ≥0 := ⟨c * √d, by positivity⟩

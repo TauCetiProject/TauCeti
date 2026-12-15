@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.NeuralNetwork.Robustness.Margin
 public import TauCeti.Analysis.Normed.Module.Dual.Basic
 public import TauCeti.Analysis.Normed.Module.Dual.Pi
+import TauCeti.Algebra.BigOperators.Pi
 import TauCeti.Analysis.Matrix.EuclideanLin
 import TauCeti.Analysis.Normed.Group.Basic
 
@@ -27,7 +28,8 @@ criterion is exact, and it computes the certified radius:
 
 For a matrix classifier `y ↦ W *ᵥ y + b` the dual norms are explicit. On `η → ℝ`, whose norm is
 the sup norm, the dual norm of the row `W i - W j` is its `ℓ¹` norm `∑ p, |W i p - W j p|`; on
-`EuclideanSpace ℝ η` it is its `ℓ²` norm.
+`EuclideanSpace ℝ η` it is its `ℓ²` norm. For the identity classifier `y ↦ y` the row difference
+`eᵢ - eⱼ` has `ℓ¹` norm `2` and `ℓ²` norm `√2`.
 
 ## Main declarations
 
@@ -38,6 +40,8 @@ the sup norm, the dual norm of the row `W i - W j` is its `ℓ¹` norm `∑ p, |
   matrix classifier on `η → ℝ` with the sup norm.
 * `TauCeti.certifiedOn_ball_mulVec_ofLp_add_iff`, `TauCeti.certifiedRadius_mulVec_ofLp_add`: the
   same for a matrix classifier on `EuclideanSpace ℝ η`.
+* `TauCeti.certifiedRadius_ofLp_eq_iInf`, `TauCeti.certifiedRadius_id_eq_iInf`: the certified
+  radius of the identity classifier on `EuclideanSpace ℝ ι` and on `ι → ℝ` with the sup norm.
 -/
 
 public section
@@ -182,5 +186,42 @@ theorem certifiedRadius_mulVec_ofLp_add {x : EuclideanSpace ℝ η} :
   simp [innerSL_toLp_row_apply]
 
 end Matrix
+
+section Identity
+
+variable {ι : Type*} [Fintype ι]
+
+/-- **Certified radius of the identity classifier in `ℓ²`.** The certified radius of the identity
+classifier `y ↦ y` on `EuclideanSpace ℝ ι` with class `i` at `x` is the infimum in `ℝ≥0∞` of
+`max 0 (x i - x j) / √2` over the rivals `j ≠ i`, so it is `⊤` when `i` has no rival. When `x`
+predicts `i` and `i` has a rival, it is the Euclidean distance from `x` to the nearest tie
+hyperplane `y i = y j` with `j ≠ i`; when `x` does not predict `i`, it is `0`. -/
+theorem certifiedRadius_ofLp_eq_iInf (x : EuclideanSpace ℝ ι) (i : ι) :
+    certifiedRadius (fun y : EuclideanSpace ℝ ι => ofLp y) x i =
+      ⨅ (j) (_ : j ≠ i), ENNReal.ofReal ((x i - x j) / √2) := by
+  classical
+  have h := certifiedRadius_mulVec_ofLp_add (W := (1 : Matrix ι ι ℝ)) (b := 0) (x := x) (i := i)
+  simp only [one_mulVec, add_zero] at h
+  rw [h]
+  refine iInf_congr fun j ↦ iInf_congr fun hj ↦ ?_
+  have hrow (k : ι) : (1 : Matrix ι ι ℝ) k = Pi.single k 1 := funext fun _ ↦ one_eq_pi_single
+  simp [hrow, PiLp.toLp_single, ← ofReal_norm, EuclideanSpace.norm_single_one_sub_single_one hj,
+    ENNReal.ofReal_div_of_pos]
+
+/-- **Certified radius of the identity classifier in the sup norm.** The certified radius of the
+identity classifier `y ↦ y` on `ι → ℝ`, with the sup norm, with class `i` at `x` is the infimum in
+`ℝ≥0∞` of `max 0 (x i - x j) / 2` over the rivals `j ≠ i`, so it is `⊤` when `i` has no rival. -/
+theorem certifiedRadius_id_eq_iInf (x : ι → ℝ) (i : ι) :
+    certifiedRadius (fun y : ι → ℝ => y) x i =
+      ⨅ (j) (_ : j ≠ i), ENNReal.ofReal ((x i - x j) / 2) := by
+  classical
+  have h := certifiedRadius_mulVec_add (W := (1 : Matrix ι ι ℝ)) (b := 0) (x := x) (i := i)
+  simp only [one_mulVec, add_zero] at h
+  rw [h]
+  refine iInf_congr fun j ↦ iInf_congr fun hj ↦ ?_
+  simp [one_eq_pi_single, sum_abs_pi_single_sub_pi_single hj.symm, one_add_one_eq_two,
+    ENNReal.ofReal_div_of_pos]
+
+end Identity
 
 end TauCeti

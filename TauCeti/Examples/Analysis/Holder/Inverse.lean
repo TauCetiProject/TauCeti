@@ -95,8 +95,7 @@ def affineFamily (x : ℝ) : ℝ →L[ℝ] ℝ := (1 + x) • ContinuousLinearMa
 
 /-- The family is invertible at the base point. -/
 theorem affineFamily_zero_isInvertible : (affineFamily 0).IsInvertible := by
-  simpa [affineFamily] using (ContinuousLinearMap.isInvertible_equiv
-    (f := ContinuousLinearEquiv.refl ℝ ℝ))
+  simp [affineFamily]
 
 /-- The family fails to be invertible at `-1`. -/
 theorem affineFamily_neg_one_not_isInvertible : ¬(affineFamily (-1)).IsInvertible := by
@@ -214,8 +213,7 @@ theorem infinite_inverse_reading (n : ℕ) {α : ℝ≥0} (hα : α ≤ 1) :
     (isCompact_closedBall (0 : ℝ) 1) (subset_univ _)
   have hCn : ContDiffOn ℝ n exponentialFamily (ball 0 1) := (hC.of_le (by simp)).contDiffOn
   have hinv : (exponentialFamily 0).IsInvertible := by
-    simpa [exponentialFamily] using (ContinuousLinearMap.isInvertible_equiv
-      (f := ContinuousLinearEquiv.refl ℂ CoefficientSpace))
+    simp [exponentialFamily]
   obtain ⟨r, hr, _, _, g, hg⟩ := hCn.exists_ckHolderSpaceOn_clm_inverse
     (ball_mem_nhds (0 : ℝ) (by norm_num : (0 : ℝ) < 1)) hα (hK.mono ball_subset_closedBall) hinv
   refine ⟨r, hr, g, hg, mem_ball_self hr, ?_⟩

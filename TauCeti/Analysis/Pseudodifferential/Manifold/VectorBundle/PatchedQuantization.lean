@@ -250,7 +250,7 @@ theorem sectionPatchedQuantization_apply
 
 /-- The `i`-th chart quantization of a patched quantization is supported in
 `eᵢ⁻¹(supp φᵢ ∪ supp ψᵢ)`. -/
-private theorem tsupport_sectionChartQuantization_subset_union {m' : ℝ}
+theorem tsupport_sectionChartQuantization_subset_union {m' : ℝ}
     (b : ι → ClassicalSymbol n V W m') (i : ι) (s : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯) :
     ((e i).sectionChartQuantization (he i) (t i) (t' i) (φ i) (ψ i)
         (((e i).symm_image_tsupport_subset_source (φ i)).trans (hF i))
@@ -260,7 +260,7 @@ private theorem tsupport_sectionChartQuantization_subset_union {m' : ℝ}
     (image_mono subset_union_left)
 
 /-- At each point only finitely many chart quantizations of a patched quantization are nonzero. -/
-private theorem finite_support_sectionChartQuantization_apply {m' : ℝ}
+theorem finite_support_sectionChartQuantization_apply {m' : ℝ}
     (b : ι → ClassicalSymbol n V W m')
     (hS : LocallyFinite fun i ↦ (e i).symm '' (tsupport (φ i) ∪ tsupport (ψ i)))
     (s : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯) (x : M) :
@@ -333,6 +333,21 @@ theorem sectionPatchedQuantization_eq_add {m₁ m₂ : ℝ} {b : ι → Classica
       (finite_support_sectionChartQuantization_apply he t t' hE hF φ ψ c hS s x)]
   simp only [(e _).sectionChartQuantization_eq_add (he _) _ _ _ _ _ _ _ (h _), LinearMap.add_apply,
     ContMDiffSection.coe_add, Pi.add_apply]
+
+/-- The patched quantization is homogeneous in the full symbols, also for classical symbols of
+different orders: if the full symbols of `aᵢ` are `c` times those of `bᵢ`, then
+`∑ᵢ Op_{eᵢ}(aᵢ) = c • ∑ᵢ Op_{eᵢ}(bᵢ)`. -/
+theorem sectionPatchedQuantization_eq_smul {m₁ : ℝ} {b : ι → ClassicalSymbol n V W m₁} (c : ℂ)
+    (hS : LocallyFinite fun i ↦ (e i).symm '' (tsupport (φ i) ∪ tsupport (ψ i)))
+    (h : ∀ i, (a i).toSymbol.coefficient = c • (b i).toSymbol.coefficient) :
+    sectionPatchedQuantization he t t' hE hF φ ψ a hS =
+      c • sectionPatchedQuantization he t t' hE hF φ ψ b hS := by
+  ext s x
+  rw [LinearMap.smul_apply, ContMDiffSection.coe_smul_of_normedAlgebra, Pi.smul_apply,
+    sectionPatchedQuantization_apply, sectionPatchedQuantization_apply,
+    smul_finsum' _ (finite_support_sectionChartQuantization_apply he t t' hE hF φ ψ b hS s x)]
+  simp only [(e _).sectionChartQuantization_eq_smul (he _) _ _ _ _ _ _ _ c (h _),
+    LinearMap.smul_apply, ContMDiffSection.coe_smul_of_normedAlgebra, Pi.smul_apply]
 
 variable {ρ χ : ∀ i, 𝓓(⟨(e i).target, (e i).open_target⟩, ℝ)}
 
@@ -426,14 +441,13 @@ theorem exists_sub_sectionPatchedQuantization_mem_sectionSmoothingPseudodifferen
   obtain ⟨ι, c, ρ, U, hU, hUf, hρ⟩ :=
     exists_locallyFinite_finsum_cutoffPullback_eq_one_of_mem_source e he hx
   -- Cutoffs `χᵢ = 1` near `supp ρᵢ` and `ψᵢ = 1` near `supp χᵢ`, all supported in `Uᵢ`.
-  choose χ _ hχ hχU using fun i ↦ TestFunction.exists_cutoff_tsupport_subset (n := ⊤)
-    (Ω := ⟨(e (c i)).target, (e (c i)).open_target⟩) (ρ i).hasCompactSupport.isCompact (hU i).1
-    (hU i).2.1 (hU i).2.2
-  choose ψ _ hψ hψU using fun i ↦ TestFunction.exists_cutoff_tsupport_subset (n := ⊤)
-    (Ω := ⟨(e (c i)).target, (e (c i)).open_target⟩) (χ i).hasCompactSupport.isCompact (hU i).1
-    (hχU i) (hU i).2.2
+  choose χ _ hχ hχU using fun i ↦
+    (ρ i).exists_cutoff_of_mem_nhdsSet_tsupport (n := ⊤) ((hU i).1.mem_nhdsSet.2 (hU i).2.1)
+  choose ψ _ hψ hψU using fun i ↦
+    (χ i).exists_cutoff_of_mem_nhdsSet_tsupport (n := ⊤) (hχU i)
   have hS : LocallyFinite fun i ↦ (e (c i)).symm '' (tsupport (χ i) ∪ tsupport (ψ i)) :=
-    hUf.subset fun i ↦ image_mono (union_subset (hχU i) (hψU i))
+    hUf.subset fun i ↦ image_mono
+      (union_subset (subset_of_mem_nhdsSet (hχU i)) (subset_of_mem_nhdsSet (hψU i)))
   -- The pullbacks of the `ρᵢ`, read as complex functions, add up to `1`.
   have hρ' (x : M) : ∑ᶠ i, (e (c i)).complexCutoffPullback (he (c i)) (ρ i) 1 x = 1 := by
     rw [finsum_complexCutoffPullback_one_apply (fun i ↦ he (c i)), hρ x, Complex.ofReal_one]
@@ -478,16 +492,15 @@ theorem exists_sub_sum_sectionChartQuantization_mem_sectionSmoothingPseudodiffer
   -- `χ x` and `ψ x` are cutoffs equal to `1` near the supports of `ρ x` and `χ x`, and `a x` is
   -- the chart symbol of `P`.
   obtain ⟨s, ρ, hρ⟩ := exists_sum_complexCutoffPullback_eq_one e he hx
-  choose χ hχ using fun x ↦ TestFunction.exists_eventually_eq_one (n := ⊤)
-    (ρ x).hasCompactSupport.isCompact (ρ x).tsupport_subset
-  choose ψ hψ using fun x ↦ TestFunction.exists_eventually_eq_one (n := ⊤)
-    (χ x).hasCompactSupport.isCompact (χ x).tsupport_subset
+  choose χ _ hχ _ using fun x ↦
+    (ρ x).exists_cutoff_of_mem_nhdsSet_tsupport (n := ⊤) Filter.univ_mem
+  obtain ⟨ψ, hψ⟩ := TestFunction.exists_forall_eq_one_of_mem_tsupport (n := ⊤) χ
   refine ⟨s, e, he, hE, hF, χ, ψ, fun m P hP ↦ ?_⟩
   choose a ha using fun x ↦ exists_quantizeSchwartzValue_eq_apply_chartCutoffSection (he x)
     (trivializationAt V E x) (hE x) hP (trivializationAt W F x) (hF x) (ρ x) (χ x)
   exact ⟨a, sub_sum_sectionChartQuantization_mem_sectionSmoothingPseudodifferentialOperators
-    hE hF hP hρ (fun x _ ↦ (hχ x).1) (fun x _ ↦ ha x)
-    (fun x _ y hy ↦ (hχ x).1.self_of_nhdsSet y hy) (fun x _ y hy ↦ (hψ x).1.self_of_nhdsSet y hy)⟩
+    hE hF hP hρ (fun x _ ↦ hχ x) (fun x _ ↦ ha x)
+    (fun x _ ↦ (hχ x).self_of_nhdsSet) (fun x _ ↦ hψ x)⟩
 
 variable (n M V E W F m) in
 /-- **On a compact manifold, the classical pseudodifferential operators between bundles are the

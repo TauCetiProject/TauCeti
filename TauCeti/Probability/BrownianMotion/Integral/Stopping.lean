@@ -130,7 +130,8 @@ theorem LocallyBrownianIntegrable.tendsto_measure_lintegral_ite_le_dyadicCeilTim
     MeasurableSet.empty (fun k ↦ measurableSet_le measurable_const (hDm k)) <| by
     filter_upwards [hH.ae_memLp] with ω hω
     have hT : MemLp (fun s ↦ H s ω) 2 (Probability.timeMeasure T) := by
-      simpa only [NNReal.comap_volume_restrict_Ioc, Probability.timeMeasure_def] using hω T
+      simpa only [← NNReal.coe_zero, Measure.comap_coe_nnreal_restrict_Ioc,
+        Probability.timeMeasure_def] using hω T
     have hdom (k : ℕ) (s : ℝ≥0) :
         ‖(if (s : WithTop ℝ≥0) ≤ dyadicCeilTime k (σ ω) then H s ω else 0) -
           if (s : WithTop ℝ≥0) ≤ σ ω then H s ω else 0‖ₑ ^ 2 ≤ ‖H s ω‖ₑ ^ 2 := by

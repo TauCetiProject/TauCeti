@@ -284,7 +284,7 @@ theorem map_comp_standardRep (f : R →+* S) (hf : f ζ = ξ) (hζ : ζ ^ 3 = 1)
   have hψ : f.toMonoidHom.compAddChar (AddChar.zmodChar 3 hζ) = AddChar.zmodChar 3 hξ := by
     ext a
     simp [AddChar.zmodChar_apply, hf]
-  ext1 g
+  refine MonoidHom.ext fun g => ?_
   rw [MonoidHom.comp_apply, standardRep, AddChar.map_dihedralRep, hψ, standardRep]
 
 /-- The adapted lattice commutes with change of coefficients along any ring homomorphism `f`;
@@ -292,15 +292,9 @@ for `f ζ = 1` this is its reduction modulo `π`. -/
 theorem map_comp_adaptedRep (f : R →+* S) (hf : f ζ = ξ) (hζ : ζ ^ 2 + ζ + 1 = 0)
     (hξ : ξ ^ 2 + ξ + 1 = 0) :
     (Matrix.GeneralLinearGroup.map f).comp (adaptedRep hζ) = adaptedRep hξ := by
-  ext1 g
-  rcases g with i | i
-  · rw [MonoidHom.comp_apply, map_dihedralR_eq_zpow (adaptedRep hζ),
-      map_dihedralR_eq_zpow (adaptedRep hξ), map_zpow, adaptedRep_r_one', adaptedRep_r_one',
-      map_adaptedInertia f hf hζ hξ]
-  · rw [MonoidHom.comp_apply, map_dihedralSr_eq_mul_zpow (adaptedRep hζ),
-      map_dihedralSr_eq_mul_zpow (adaptedRep hξ), map_mul, map_zpow, adaptedRep_r_one',
-      adaptedRep_r_one', adaptedRep_sr_zero', adaptedRep_sr_zero', map_adaptedFrob f hf,
-      map_adaptedInertia f hf hζ hξ]
+  rw [adaptedRep, adaptedRep]
+  exact MonoidHom.comp_dihedralHom _ _ _ _ _ _ _ (map_adaptedFrob f hf)
+    (by rw [map_mul, map_adaptedFrob f hf, map_adaptedInertia f hf hζ hξ])
 
 /-- The standard lattice commutes with change of coefficients, evaluated at a group element. -/
 @[simp]

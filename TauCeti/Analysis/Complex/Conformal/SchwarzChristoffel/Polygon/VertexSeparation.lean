@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.Complex.Conformal.SchwarzChristoffel.Polygon.BoundedArcInjective
 public import TauCeti.Analysis.Complex.Conformal.SchwarzChristoffel.Polygon.Nonconvex.Separation
-import TauCeti.Algebra.BigOperators.Finset.Fiber
+import TauCeti.Algebra.BigOperators.Finset.Fiber.Basic
 
 /-!
 # A vertex separation criterion for a Schwarz--Christoffel boundary arc

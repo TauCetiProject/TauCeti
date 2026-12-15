@@ -50,19 +50,26 @@ passing to an almost-sure limit along a countably generated nontrivial filter on
 space preserves a common law when the target Borel space has outer closed approximation.
 Nonnegative random variables whose real coercions have a common law are identically distributed.
 
-Finite product laws are characterized by coordinate independence and marginal laws;
-measurable equivalences let these characterizations pass to other representations.
+Finite product laws are characterized by coordinate independence and marginal laws, and the
+common factor of a product law of a random vector under a probability measure is itself a
+probability measure; measurable equivalences let these characterizations pass to other
+representations.
 
 ## Main results
 
 * `TauCeti.Probability.hasLaw_pi_iff` — a finite product law is equivalent to independence
   and the prescribed marginal laws;
+* `ProbabilityTheory.HasLaw.isProbabilityMeasure_of_pi` — if a random vector has the product law
+  `μ ^ ι` of a σ-finite `μ` under a probability measure and `ι` is nonempty, then `μ` is a
+  probability measure;
 * `MeasurableEquiv.hasLaw_map_iff` — laws transport in both directions along a measurable
   equivalence;
 * `ProbabilityTheory.HasLaw.ae` — almost-everywhere properties of a law transfer to any random
   variable with that law, without requiring the property to be measurable;
 * `ProbabilityTheory.HasLaw.integrable_comp_iff` — integrability of a measurable observable is
   equivalent under a random variable and its law;
+* `ProbabilityTheory.HasLaw.eLpNorm_eq_enorm_mul_of_map_mul` — a random variable whose law is
+  `μ` scaled by `c` has `Lᵖ` norm `‖c‖ₑ` times that of `μ`;
 * `ProbabilityTheory.HasLaw.measureReal_le_eq_cdf` — the threshold probability of a real random
   variable is the cdf of its law;
 * `ProbabilityTheory.HasLaw.cond` — conditioning transports a prescribed law;
@@ -142,6 +149,18 @@ theorem hasLaw_pi_iff {Ω ι : Type*} [MeasurableSpace Ω] [Fintype ι]
   · rintro ⟨hind, hentry⟩
     exact hind.hasLaw_pi hentry
 
+/-- If a random vector has the product law `μ ^ ι` of a σ-finite law `μ` under a probability
+measure and `ι` is nonempty, then `μ` is a probability measure. -/
+theorem _root_.ProbabilityTheory.HasLaw.isProbabilityMeasure_of_pi {Ω ι E : Type*}
+    [MeasurableSpace Ω] [Fintype ι] [Nonempty ι] [MeasurableSpace E] {μ : Measure E}
+    [SigmaFinite μ] {P : Measure Ω} [IsProbabilityMeasure P] {Z : Ω → ι → E}
+    (hZ : HasLaw Z (Measure.pi fun _ : ι ↦ μ) P) : IsProbabilityMeasure μ := by
+  -- `μ univ ^ #ι = 1` forces `μ univ = 1`.
+  have h := (hZ.isProbabilityMeasure_iff.1 ‹_›).measure_univ
+  rw [Measure.pi_univ, Finset.prod_const, Finset.card_univ] at h
+  exact ⟨by rw [← ENNReal.pow_rpow_inv_natCast (Fintype.card_ne_zero (α := ι)) (μ Set.univ), h,
+    ENNReal.one_rpow]⟩
+
 /-- Transport by a measurable equivalence can be undone when identifying a law. -/
 theorem _root_.MeasurableEquiv.hasLaw_map_iff {Ω α β : Type*}
     [MeasurableSpace Ω] [MeasurableSpace α] [MeasurableSpace β]
@@ -179,6 +198,19 @@ theorem _root_.ProbabilityTheory.HasLaw.integrable_comp_iff
     Integrable (f ∘ X) P ↔ Integrable f ν := by
   rw [← hX.map_eq] at hf ⊢
   exact (integrable_map_measure hf hX.aemeasurable).symm
+
+open scoped ENNReal in
+/-- If `X` has the law of `μ` scaled by `c`, then the `Lᵖ` norm of `X` is `‖c‖ₑ` times the `Lᵖ`
+norm of `μ`. -/
+theorem _root_.ProbabilityTheory.HasLaw.eLpNorm_eq_enorm_mul_of_map_mul
+    {Ω 𝕜 : Type*} [MeasurableSpace Ω] {P : Measure Ω} [NormedDivisionRing 𝕜]
+    [SecondCountableTopology 𝕜] [MeasurableSpace 𝕜] [BorelSpace 𝕜] {X : Ω → 𝕜} {μ : Measure 𝕜}
+    {c : 𝕜} (h : HasLaw X (μ.map (c * ·)) P) (p : ℝ≥0∞) :
+    eLpNorm X p P = ‖c‖ₑ * eLpNorm id p μ := by
+  rw [← Function.id_comp X, ← eLpNorm_map_measure aestronglyMeasurable_id h.aemeasurable,
+    h.map_eq, eLpNorm_map_measure aestronglyMeasurable_id (by fun_prop), Function.id_comp]
+  -- The scaling map `(c * ·)` is the function `c • id`.
+  exact eLpNorm_const_smul c id p μ
 
 /-- Conditioning a random variable on the preimage of a measurable event gives its law
 conditioned on that event. The statement includes events of zero or infinite mass, when both

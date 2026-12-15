@@ -5,10 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RingTheory.DedekindDomain.Basic
 public import Mathlib.RingTheory.Flat.FaithfullyFlat.Basic
 public import Mathlib.RingTheory.LocalProperties.ProjectiveDimension
 public import Mathlib.RingTheory.SimpleModule.InjectiveProjective
 public import TauCeti.Algebra.Category.ModuleCat.Projective.Dimension
+public import TauCeti.Algebra.Module.PseudoCoherent.FiniteProjectiveDimension
 public import TauCeti.CategoryTheory.Abelian.GlobalDimension
 import Mathlib.Algebra.Ring.Shrink
 import Mathlib.RingTheory.Flat.FaithfullyFlat.Algebra
@@ -18,7 +20,9 @@ import TauCeti.Algebra.Module.PseudoCoherent.FaithfullyFlat
 import TauCeti.CategoryTheory.Preadditive.ModCat.GlobalDimension.Basic
 import TauCeti.CategoryTheory.Preadditive.ModCat.GlobalDimension.Universe
 import TauCeti.CategoryTheory.Preadditive.ModCat.Grothendieck
+import TauCeti.RingTheory.FractionalIdeal.Projective
 import TauCeti.RingTheory.Regular.ProjectiveDimension
+import TauCeti.RingTheory.SimpleModule.InjectiveProjective
 
 /-!
 # The global dimension of a ring
@@ -49,12 +53,19 @@ dimension is finite, and then it equals the Krull dimension.
   (Stacks, Lemma 10.109.13 (00O8)).
 * `TauCeti.globalDimension_le_of_faithfullyFlat`: a noetherian ring has global dimension at most
   that of any faithfully flat algebra over it.
-* `TauCeti.globalDimension_eq_zero_of_isSemisimpleRing`: a nonzero semisimple ring, for instance
-  a field, has global dimension zero.
+* `TauCeti.globalDimension_eq_zero_iff`: a ring has global dimension zero exactly when it is a
+  nonzero semisimple ring, for instance a field.
 * `TauCeti.globalDimension_eq_globalDimension`: the global dimension does not depend on the
   universe of the modules.
-* `TauCeti.globalDimension_eq_one_of_isPrincipalIdealRing`: a principal ideal domain that is not
-  a field, for instance `ℤ`, has global dimension one.
+* `TauCeti.globalDimension_le_one_iff_forall_projective`: a ring has global dimension at most one
+  exactly when its left ideals are projective modules.
+* `TauCeti.globalDimension_le_one_of_isDedekindDomain`,
+  `TauCeti.globalDimension_eq_one_of_isDedekindDomain`: a Dedekind domain has global dimension at
+  most one, and exactly one when it is not a field, for instance `ℤ` or the ring of integers of a
+  number field.
+* `TauCeti.Module.IsFPD.of_globalDimension_le`: over a coherent ring of global dimension at most
+  `d`, every finitely presented module has a resolution of length at most `d` by finitely
+  generated projective modules.
 
 ## Implementation notes
 
@@ -206,6 +217,58 @@ theorem globalDimension_eq_globalDimension [Small.{v} R] [Small.{v'} R] :
       ModCat.globalDimension_eq_globalDimension _
     _ = _ := (globalDimension_moduleCat_eq_singleObj R).symm
 
+/-- **A ring has global dimension zero exactly when it is a nonzero semisimple ring.** If every
+module is projective, then so is every cyclic module `R ⧸ I`, which makes `R` semisimple
+(`TauCeti.isSemisimpleRing_of_forall_isMaximal_projective_quotient`). -/
+theorem globalDimension_eq_zero_iff [Small.{v} R] :
+    globalDimension.{v} R = 0 ↔ IsSemisimpleRing R ∧ Nontrivial R := by
+  refine ⟨fun h ↦ ⟨?_, ?_⟩, fun ⟨_, _⟩ ↦ globalDimension_eq_zero_of_isSemisimpleRing R⟩
+  · rw [globalDimension_eq_globalDimension.{v, u}] at h
+    have h₀ := ((globalDimension_le_tfae.{u} R 0).out 1 3).mp h.le
+    refine isSemisimpleRing_of_forall_isMaximal_projective_quotient fun I _ ↦ ?_
+    have := (projective_iff_hasProjectiveDimensionLE_zero _).mpr (h₀ I)
+    have := ModuleCat.projective_of_module_projective (ModuleCat.of R (Shrink.{u} (R ⧸ I)))
+    exact .of_equiv (Shrink.linearEquiv.{u} R (R ⧸ I))
+  · by_contra hR
+    rw [not_nontrivial_iff_subsingleton, ← globalDimension_eq_bot_iff.{v}] at hR
+    exact WithBot.bot_ne_zero (hR.symm.trans h)
+
+/-- **A ring has global dimension at most one exactly when its left ideals are projective**, that
+is, when it is left hereditary: the cyclic module `R ⧸ I` has projective dimension at most one
+exactly when the kernel `I` of the quotient map `R → R ⧸ I` is projective. -/
+theorem globalDimension_le_one_iff_forall_projective [Small.{v} R] :
+    globalDimension.{v} R ≤ 1 ↔ ∀ I : Ideal R, Module.Projective R I := by
+  rw [globalDimension_eq_globalDimension.{v, u}]
+  refine ((globalDimension_le_tfae.{u} R 1).out 1 3).trans (forall_congr' fun I ↦ ?_)
+  let e := (Shrink.linearEquiv.{u} R (R ⧸ I)).toModuleIso
+  have key : HasProjectiveDimensionLE (ModuleCat.of R (R ⧸ I)) (0 + 1) ↔
+      Module.Projective R I := by
+    rw [I.mkQ.hasProjectiveDimensionLE_succ_iff_ker I.mkQ_surjective, I.ker_mkQ,
+      ← projective_iff_hasProjectiveDimensionLE_zero]
+    exact ⟨fun _ ↦ ModuleCat.projective_of_module_projective (ModuleCat.of R I),
+      fun _ ↦ inferInstance⟩
+  constructor
+  · intro _
+    exact key.mp (hasProjectiveDimensionLT_of_iso e _)
+  · intro h
+    have := key.mpr h
+    exact hasProjectiveDimensionLT_of_iso e.symm _
+
+variable {R} in
+/-- **Finite projective resolutions over a coherent ring of bounded global dimension.** If `R` is
+a coherent ring of global dimension at most `d`, every finitely presented `R`-module has a
+resolution `0 → P_d → ⋯ → P₀ → M → 0` by finitely generated projective modules. -/
+theorem Module.IsFPD.of_globalDimension_le [IsCoherentRing R] [Small.{v} R] {d : ℕ}
+    (hR : globalDimension.{v} R ≤ d) (M : Type v') [AddCommGroup M] [Module R M]
+    [Module.FinitePresentation R M] : Module.IsFPD R M d := by
+  rw [globalDimension_eq_globalDimension.{v, u}] at hR
+  have : Small.{u} M := Module.Finite.small.{u} R M
+  let e := Shrink.linearEquiv.{u} R M
+  have : Module.FinitePresentation R (Shrink.{u} M) := .of_equiv e.symm
+  exact (isFPD_iff_hasProjectiveDimensionLE_of_isCoherentRing.mpr
+    ((Abelian.globalDimension_le_iff_hasProjectiveDimensionLE _ d).mp hR
+      (ModuleCat.of R (Shrink.{u} M)))).of_equiv e
+
 end Ring
 
 section CommRing
@@ -252,20 +315,24 @@ theorem globalDimension_le_of_faithfullyFlat {S : Type u} [CommRing S] [Algebra 
       exact (ModuleCat.hasProjectiveDimensionLE_baseChange_iff .of_isNoetherianRing).mp
         ((Abelian.globalDimension_le_iff_hasProjectiveDimensionLE (ModuleCat S) n).mp h.le _)
 
-/-- **A principal ideal domain that is not a field has global dimension one.** Every module has
-projective dimension at most one, and a cyclic module `R ⧸ (a)` with `a` a nonzero nonunit has
-projective dimension exactly one
+/-- **A Dedekind domain has global dimension at most one**, its ideals being projective modules
+(`Ideal.projective`). -/
+theorem globalDimension_le_one_of_isDedekindDomain [IsDedekindDomain R] [Small.{v} R] :
+    globalDimension.{v} R ≤ 1 :=
+  (globalDimension_le_one_iff_forall_projective R).mpr fun _ ↦ inferInstance
+
+/-- **A Dedekind domain that is not a field has global dimension one**, for instance `ℤ`, a
+principal ideal domain that is not a field, or the ring of integers of a number field. A cyclic
+module `R ⧸ (a)` with `a` a nonzero nonunit has projective dimension exactly one
 (`ModuleCat.projectiveDimension_quotient_span_singleton_eq_one`). -/
-theorem globalDimension_eq_one_of_isPrincipalIdealRing [IsDomain R] [IsPrincipalIdealRing R]
-    [Small.{v} R] (hR : ¬ IsField R) : globalDimension.{v} R = 1 := by
-  refine le_antisymm
-    ((Abelian.globalDimension_le_iff_hasProjectiveDimensionLE (ModuleCat R) 1).mpr inferInstance) ?_
+theorem globalDimension_eq_one_of_isDedekindDomain [IsDedekindDomain R] [Small.{v} R]
+    (hR : ¬ IsField R) : globalDimension.{v} R = 1 := by
+  refine le_antisymm globalDimension_le_one_of_isDedekindDomain ?_
   obtain ⟨I, hbot, htop⟩ := Ring.not_isField_iff_exists_ideal_bot_lt_and_lt_top.mp hR
-  obtain ⟨a, rfl⟩ := IsPrincipalIdealRing.principal I
-  have ha : a ≠ 0 := by rintro rfl; simp at hbot
-  have ha' : ¬ IsUnit a := fun h ↦ htop.ne (Ideal.span_singleton_eq_top.mpr h)
+  obtain ⟨a, ha, ha0⟩ := Submodule.exists_mem_ne_zero_of_ne_bot hbot.ne'
+  have ha' : ¬ IsUnit a := fun h ↦ htop.ne (I.eq_top_of_isUnit_mem ha h)
   exact (ModuleCat.projectiveDimension_quotient_span_singleton_eq_one
-    (mem_nonZeroDivisors_of_ne_zero ha) ha').symm.le.trans
+    (mem_nonZeroDivisors_of_ne_zero ha0) ha').symm.le.trans
     (Abelian.projectiveDimension_le_globalDimension _)
 
 end CommRing

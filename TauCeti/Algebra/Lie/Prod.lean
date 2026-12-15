@@ -55,6 +55,13 @@ ideals (`LieIdeal.prodEquivOfIsCompl`), and combining automorphisms on complemen
   (`LieIdeal.prodEquivOfIsCompl_symm_map`).
 * `LieEquiv.prodCongr`: product of two Lie algebra equivalences.
 * `LieEquiv.ofIsCompl`: combine automorphisms of complementary ideals into an automorphism of `L`.
+
+## Main results
+
+* `LieHom.mem_range_prod_iff_exists_mem_ker`: a pair with first coordinate `f x` lies in the
+  joint image precisely when the difference of the second coordinates lies in the image of `ker f`.
+* `LieHom.prod_surjective_iff`: the joint map is surjective precisely when both maps are
+  surjective and the second map sends the kernel of the first onto its whole target.
 -/
 
 public section
@@ -303,6 +310,47 @@ theorem prodSnd_surjective_of_mem_of_ne_zero [LieModule.IsIrreducible R L N]
 end LieSubmodule
 
 namespace LieHom
+
+/-- The second coordinates over `f x` in the range of a pair of Lie homomorphisms are the
+translate by `g x` of the image of the kernel of `f` under `g`. -/
+theorem mem_range_prod_iff_exists_mem_ker {R D L₁ L₂ : Type*} [CommRing R] [LieRing D]
+    [LieAlgebra R D] [LieRing L₁] [LieAlgebra R L₁] [LieRing L₂] [LieAlgebra R L₂]
+    (f : D →ₗ⁅R⁆ L₁) (g : D →ₗ⁅R⁆ L₂) (x : D) (b : L₂) :
+    (f x, b) ∈ (f.prod g).range ↔ ∃ k : f.ker, g k = b - g x := by
+  rw [LieHom.mem_range]
+  constructor
+  · rintro ⟨y, hy⟩
+    rw [LieHom.prod_apply, Prod.mk.injEq] at hy
+    obtain ⟨ha, hb⟩ := hy
+    refine ⟨⟨y - x, f.mem_ker.mpr (by rw [map_sub, ha, sub_self])⟩, ?_⟩
+    exact (map_sub g y x).trans (congrArg (· - g x) hb)
+  · rintro ⟨k, hk⟩
+    refine ⟨k + x, ?_⟩
+    simp [f.mem_ker.mp k.property, hk]
+
+/-- Two Lie homomorphisms jointly surject onto the product precisely when both are surjective
+and the second sends the kernel of the first onto the second factor as a Lie ideal. -/
+theorem prod_surjective_iff {R D L₁ L₂ : Type*} [CommRing R] [LieRing D] [LieAlgebra R D]
+    [LieRing L₁] [LieAlgebra R L₁] [LieRing L₂] [LieAlgebra R L₂]
+    (f : D →ₗ⁅R⁆ L₁) (g : D →ₗ⁅R⁆ L₂) :
+    Function.Surjective (f.prod g) ↔
+      Function.Surjective f ∧ Function.Surjective g ∧ f.ker.map g = ⊤ := by
+  constructor
+  · intro hp
+    have preimage (a : L₁) (b : L₂) : ∃ x, f x = a ∧ g x = b := by
+      simpa only [LieHom.prod_apply, Prod.mk.injEq] using hp (a, b)
+    refine ⟨fun a ↦ ?_, fun b ↦ ?_, top_unique fun b _ ↦ ?_⟩
+    · obtain ⟨x, hx⟩ := preimage a 0
+      exact ⟨x, hx.1⟩
+    · obtain ⟨x, hx⟩ := preimage 0 b
+      exact ⟨x, hx.2⟩
+    · obtain ⟨x, hx⟩ := preimage 0 b
+      exact hx.2 ▸ LieIdeal.mem_map (f := g) (f.mem_ker.mpr hx.1)
+  · rintro ⟨hf, hg, h⟩ ⟨a, b⟩
+    obtain ⟨x, rfl⟩ := hf a
+    apply ((f.prod g).mem_range _).mp
+    apply (mem_range_prod_iff_exists_mem_ker f g x b).mpr
+    exact LieIdeal.mem_map_of_surjective hg (by rw [h]; exact LieSubmodule.mem_top _)
 
 attribute [local instance 100] LieRing.ofAssociativeRing
 

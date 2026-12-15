@@ -43,7 +43,7 @@ def subOfLe (D : EffectiveDivisorOfDegree X e) (E : EffectiveDivisorOfDegree X d
     (hED : (E : WeilDivisor X) ≤ D) : EffectiveDivisorOfDegree X (e - d) :=
   ⟨(D : WeilDivisor X) - E, sub_nonneg.mpr hED, by
     have hde : d ≤ e := EffectiveDivisorOfDegree.degree_le_of_le hED
-    rw [degree_sub, D.degree_eq, E.degree_eq]
+    rw [map_sub, D.degree_eq, E.degree_eq]
     exact (Int.ofNat_sub hde).symm⟩
 
 /-- The underlying Weil divisor of a residual fixed-degree divisor is the difference of the
@@ -69,8 +69,7 @@ lemma multiplicityFinsupp_subOfLe (D : EffectiveDivisorOfDegree X e)
     (subOfLe D E hED).multiplicityFinsupp =
       D.multiplicityFinsupp - E.multiplicityFinsupp := by
   ext x
-  rw [multiplicityFinsupp_apply, coe_subOfLe, WeilDivisor.coeff_sub, Finsupp.tsub_apply,
-    multiplicityFinsupp_apply, multiplicityFinsupp_apply]
+  simp only [Finsupp.tsub_apply, multiplicityFinsupp_apply, coe_subOfLe, WeilDivisor.coeff_sub]
   have hcoeff : coeff (E : WeilDivisor X) x ≤ coeff (D : WeilDivisor X) x :=
     WeilDivisor.coeff_le_coeff hED x
   have hnat : (coeff (E : WeilDivisor X) x).toNat ≤ (coeff (D : WeilDivisor X) x).toNat :=

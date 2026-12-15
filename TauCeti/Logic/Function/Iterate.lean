@@ -5,6 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Data.Set.Defs
+public import Mathlib.Logic.Equiv.Defs
 public import Mathlib.Logic.Function.Iterate
 
 /-!
@@ -14,7 +16,12 @@ This file records `Function.iterate_two`, which writes the second iterate `f^[2]
 criterion for simulating the iterates of one function by another, and
 `Function.LeftInverse.iterate_iterate_of_le` and `Function.LeftInverse.iterate_iterate_of_ge`,
 which cancel `j` steps of a left inverse against `n ≥ j` steps of the map it inverts, and `j`
-steps of a map against `n ≥ j` steps of its left inverse.
+steps of a map against `n ≥ j` steps of its left inverse, and
+`Function.iterate_comp_right_apply`, which computes the iterates of precomposition with a map,
+and `Function.setOf_mem_and_apply_eq_of_iterate`, which reads a unique fixed point of `f` off a
+unique fixed point of `f^[n]`.
+For a self-equivalence `e`, `Equiv.iterate_apply_iterate_symm_apply` and
+`Equiv.iterate_symm_apply_iterate_apply` cancel `n` steps of `e` against `n` steps of `e.symm`.
 
 Read `f : α → α` and `g : β → β` as the one-step transitions of two discrete-time systems and
 `Φ : α → β` as a translation of the states of the first into states of the second. Say that `g`
@@ -36,6 +43,12 @@ single steps have to be inspected, and the lengths of the stretches never have t
   `f` is a left inverse of `g`.
 * `Function.LeftInverse.iterate_iterate_of_ge`: `f^[n] (g^[j] x) = f^[n - j] x` for `j ≤ n` when
   `f` is a left inverse of `g`.
+* `Function.iterate_comp_right_apply`: the iterates of precomposition with `f` are precomposition
+  with the iterates of `f`.
+* `Function.setOf_mem_and_apply_eq_of_iterate`: a fixed point of `f` that is the only point of `s`
+  fixed by `f^[n]` is the only point of `s` fixed by `f`.
+* `Equiv.iterate_apply_iterate_symm_apply`, `Equiv.iterate_symm_apply_iterate_apply`: the
+  iterates of a self-equivalence and of its inverse cancel.
 -/
 
 public section
@@ -74,4 +87,36 @@ theorem LeftInverse.iterate_iterate_of_ge {α : Type*} {f g : α → α} (h : Le
   obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_le hj
   rw [Nat.add_sub_cancel_left, Nat.add_comm, iterate_add_apply, h.iterate j]
 
+/-- The iterates of precomposition with `f` are precomposition with the iterates of `f`. -/
+theorem iterate_comp_right_apply {α β : Type*} (f : α → α) (n : ℕ) (x : α → β) :
+    (fun y : α → β ↦ y ∘ f)^[n] x = x ∘ f^[n] := by
+  induction n with
+  | zero => rfl
+  | succ n ih => rw [iterate_succ_apply', ih, iterate_succ, comp_assoc]
+
+/-- If `p` is the only point of `s` fixed by `f^[n]`, and `f` fixes `p`, then `p` is the only point
+of `s` fixed by `f`, since every fixed point of `f` is fixed by `f^[n]`. -/
+theorem setOf_mem_and_apply_eq_of_iterate {α : Type*} {f : α → α} {s : Set α} {p : α} {n : ℕ}
+    (h : {z | z ∈ s ∧ f^[n] z = z} = {p}) (hp : f p = p) : {z | z ∈ s ∧ f z = z} = {p} := by
+  ext z
+  refine ⟨fun ⟨hzs, hz⟩ ↦ ?_, fun (hz : z = p) ↦ hz ▸ ⟨((Set.ext_iff.1 h p).2 rfl).1, hp⟩⟩
+  have hz' : z ∈ {z | z ∈ s ∧ f^[n] z = z} := ⟨hzs, iterate_fixed hz n⟩
+  rwa [h] at hz'
+
 end Function
+
+namespace Equiv
+
+/-- `n` steps of a self-equivalence `e` cancel `n` steps of `e.symm`. -/
+@[simp]
+theorem iterate_apply_iterate_symm_apply {α : Type*} (e : α ≃ α) (n : ℕ) (a : α) :
+    e^[n] (e.symm^[n] a) = a :=
+  e.rightInverse_symm.iterate n a
+
+/-- `n` steps of `e.symm` cancel `n` steps of a self-equivalence `e`. -/
+@[simp]
+theorem iterate_symm_apply_iterate_apply {α : Type*} (e : α ≃ α) (n : ℕ) (a : α) :
+    e.symm^[n] (e^[n] a) = a :=
+  e.leftInverse_symm.iterate n a
+
+end Equiv

@@ -30,11 +30,14 @@ dimension is zero, so `H^k_c(M)` vanishes for `k > dim M`.
 Pullback along a smooth proper map preserves compact support, so `H^•_c` is contravariant for
 smooth proper maps, and a diffeomorphism induces an isomorphism. Pullback along a general smooth
 map does not preserve compact support: the constant map `ℝ → pt` pulls the constant function `1`
-back to a function without compact support.
+back to a function without compact support. A closed form whose support has compact preimage
+still pulls back to a compactly supported closed form.
 
 ## Main definitions
 
 * `TauCeti.compactlySupportedForms I M k`: compactly supported smooth `k`-forms.
+* `TauCeti.compactlySupportedForms.ofCompactSpace I M k`: on a compact manifold, every smooth
+  `k`-form as a compactly supported one.
 * `TauCeti.compactlySupportedClosedForms I M k`: compactly supported closed smooth `k`-forms.
 * `TauCeti.compactlySupportedDeRhamComplex I M`: the compactly supported de Rham complex.
 * `TauCeti.compactlySupportedDeRhamCohomology I M k`: its cohomology.
@@ -46,6 +49,12 @@ back to a function without compact support.
 * `TauCeti.compactlySupportedDeRhamCohomology.map`: the induced map on cohomology.
 * `TauCeti.compactlySupportedDeRhamCohomology.equivOfDiffeomorph`: the induced isomorphism for a
   diffeomorphism.
+* `TauCeti.SmoothForm.funSMulₗ_mem_compactlySupportedForms`: the product of a compactly
+  supported form with a smooth function is compactly supported.
+* `TauCeti.SmoothForm.mpullback_subtypeVal_mem_compactlySupportedForms`: the restriction to an
+  open subset `U` of a form with compact support inside `U` is compactly supported.
+* `TauCeti.SmoothForm.mpullback_mem_compactlySupportedClosedForms`: the pullback of a closed form
+  whose support has compact preimage is compactly supported and closed.
 * `TauCeti.subsingleton_compactlySupportedDeRhamCohomology_of_finrank_lt`: `H^k_c(M) = 0` above
   the dimension.
 
@@ -89,6 +98,17 @@ theorem mem_compactlySupportedForms {k : ℕ} {φ : SmoothForm I M ℝ k} :
   Iff.rfl
 
 variable {I} in
+/-- The product `g α` of a compactly supported smooth form with a smooth function is compactly
+supported. -/
+theorem SmoothForm.funSMulₗ_mem_compactlySupportedForms {k : ℕ} (g : C^∞⟮I, M; ℝ⟯)
+    {α : SmoothForm I M ℝ k} (hα : α ∈ compactlySupportedForms I M k) :
+    SmoothForm.funSMulₗ g α ∈ compactlySupportedForms I M k := by
+  refine (mem_compactlySupportedForms I).2
+    (((mem_compactlySupportedForms I).1 hα).of_isClosed_subset (isClosed_tsupport _) ?_)
+  rw [SmoothForm.coe_funSMulₗ]
+  exact tsupport_smul_subset_right _ _
+
+variable {I} in
 /-- A function vanishing wherever a compactly supported form vanishes has compact support. -/
 theorem hasCompactSupport_of_compactlySupportedForms {k : ℕ} {f : M → ℝ}
     (α : compactlySupportedForms I M k) (hf : ∀ x, α.val.val x = 0 → f x = 0) :
@@ -111,6 +131,33 @@ theorem compactlySupportedForms_eq_top [CompactSpace M] (k : ℕ) :
   eq_top_iff.mpr fun _ _ ↦ (mem_compactlySupportedForms I).mpr
     (isCompact_univ.of_isClosed_subset (_root_.isClosed_tsupport (α := E [⋀^Fin k]→L[ℝ] ℝ) _)
       (Set.subset_univ _))
+
+variable (M) in
+/-- On a compact manifold, every smooth form, viewed as a compactly supported smooth form. -/
+def compactlySupportedForms.ofCompactSpace [CompactSpace M] (k : ℕ) :
+    SmoothForm I M ℝ k ≃ₗ[ℝ] compactlySupportedForms I M k :=
+  (LinearEquiv.ofTop _ (compactlySupportedForms_eq_top I k)).symm
+
+/-- A smooth form, viewed as a compactly supported form, is the same form. -/
+@[simp]
+theorem compactlySupportedForms.coe_ofCompactSpace [CompactSpace M] {k : ℕ}
+    (φ : SmoothForm I M ℝ k) :
+    (compactlySupportedForms.ofCompactSpace I M k φ : SmoothForm I M ℝ k) = φ :=
+  (rfl)
+
+/-- A compactly supported form, viewed as a smooth form and back, is the same form. -/
+@[simp]
+theorem compactlySupportedForms.ofCompactSpace_coe [CompactSpace M] {k : ℕ}
+    (φ : compactlySupportedForms I M k) :
+    compactlySupportedForms.ofCompactSpace I M k (φ : SmoothForm I M ℝ k) = φ :=
+  (rfl)
+
+/-- The inverse of `TauCeti.compactlySupportedForms.ofCompactSpace` forgets compact support. -/
+@[simp]
+theorem compactlySupportedForms.ofCompactSpace_symm_apply [CompactSpace M] {k : ℕ}
+    (φ : compactlySupportedForms I M k) :
+    (compactlySupportedForms.ofCompactSpace I M k).symm φ = φ :=
+  (rfl)
 
 end Forms
 
@@ -142,6 +189,14 @@ form. -/
 @[simp]
 theorem coe_mextDerivₗ (k : ℕ) (φ : compactlySupportedForms I M k) :
     (mextDerivₗ I M k φ : SmoothForm I M ℝ (k + 1)) = TauCeti.mextDerivₗ I k φ :=
+  (rfl)
+
+/-- On a compact manifold, the exterior derivative of a smooth form, viewed as a compactly
+supported form, is its exterior derivative as a smooth form. -/
+@[simp]
+theorem mextDerivₗ_ofCompactSpace [CompactSpace M] (k : ℕ) (φ : SmoothForm I M ℝ k) :
+    mextDerivₗ I M k (ofCompactSpace I M k φ) =
+      ofCompactSpace I M (k + 1) (TauCeti.mextDerivₗ I k φ) :=
   (rfl)
 
 /-- Successive exterior derivatives of compactly supported forms compose to zero. -/
@@ -541,6 +596,20 @@ theorem mpullback_comp (f : M → M') (g : M' → M'') (hf : ContMDiff I I' ∞ 
 
 end compactlySupportedForms
 
+/-- The restriction to an open subset `U` of a smooth form whose topological support is a compact
+subset of `U` is compactly supported. The inclusion of `U` is not proper, so this does not follow
+from `TauCeti.compactlySupportedForms.mpullback`. -/
+theorem SmoothForm.mpullback_subtypeVal_mem_compactlySupportedForms [IsManifold I 1 M]
+    {U : TopologicalSpace.Opens M} {k : ℕ} {γ : SmoothForm I M ℝ k}
+    (hγc : IsCompact (_root_.tsupport (α := E [⋀^Fin k]→L[ℝ] ℝ) γ.val))
+    (hγU : _root_.tsupport (α := E [⋀^Fin k]→L[ℝ] ℝ) γ.val ⊆ U) :
+    SmoothForm.mpullback (Subtype.val : U → M) contMDiff_subtypeVal γ ∈
+      compactlySupportedForms I U k := by
+  rw [mem_compactlySupportedForms, SmoothForm.coe_mpullback]
+  exact (Topology.IsInducing.isCompact_preimage' Topology.IsInducing.subtypeVal hγc
+    fun x hx ↦ ⟨⟨x, hγU hx⟩, rfl⟩).of_isClosed_subset (_root_.isClosed_tsupport _)
+    (RoughForm.tsupport_mpullback_subset_preimage continuous_subtypeVal _)
+
 /-- Pullback of compactly supported forms along a smooth proper map commutes with the exterior
 derivative. -/
 theorem compactlySupportedForms.mextDerivₗ_mpullback [IsManifold I 2 M] [IsManifold I' 2 M']
@@ -565,6 +634,19 @@ theorem SmoothForm.mpullback_mem_exactCompactlySupportedForms (f : M → M')
       exact ⟨SmoothForm.mpullback f hf ψ, (compactlySupportedForms.mpullback f hf hp k ⟨ψ,
           hψ⟩).property,
         SmoothForm.mextDerivₗ_mpullback f hf k ψ⟩
+
+/-- The pullback of a closed form along a smooth map is compactly supported and closed when the
+preimage of the support of the form is compact. The map need not be proper, so this does not
+follow from `TauCeti.compactlySupportedClosedForms.mpullback`. -/
+theorem SmoothForm.mpullback_mem_compactlySupportedClosedForms {k : ℕ}
+    {φ : SmoothForm I' M' ℝ k} (hφ : φ.IsClosed) {f : M → M'} (hf : ContMDiff I I' ∞ f)
+    (hK : IsCompact (f ⁻¹' _root_.tsupport (α := E' [⋀^Fin k]→L[ℝ] ℝ) φ.val)) :
+    SmoothForm.mpullback f hf φ ∈ compactlySupportedClosedForms I M k := by
+  refine (mem_compactlySupportedClosedForms I).2 ⟨?_, ?_⟩
+  · rw [mem_compactlySupportedForms, SmoothForm.coe_mpullback]
+    exact hK.of_isClosed_subset (_root_.isClosed_tsupport _)
+      (RoughForm.tsupport_mpullback_subset_preimage hf.continuous _)
+  · exact SmoothForm.mem_closedForms_iff_isClosed.2 (hφ.mpullback f hf)
 
 namespace compactlySupportedClosedForms
 

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Category.CommAlgCat.Fppf
 public import TauCeti.AlgebraicGeometry.RationalPoint.Image
+import TauCeti.AlgebraicGeometry.Sites.Fppf.Covering
 
 /-!
 # Fppf covers of an algebraically closed field
@@ -51,7 +52,6 @@ variable (K : Type u) [Field K] [IsAlgClosed K]
 `Spec K` is the maximal sieve. -/
 theorem eq_top_of_mem_fppfTopology_of_isAlgClosed (S : Sieve (Spec (.of K)))
     (hS : S ∈ fppfTopology (Spec (.of K))) : S = ⊤ := by
-  have : fppfPrecoverage.HasIsos := ⟨fun f _ ↦ f.singleton_mem_fppfPrecoverage⟩
   rw [Precoverage.mem_toGrothendieck_iff_of_isStableUnderComposition] at hS
   obtain ⟨R, ⟨hsurj, hR⟩, hRS⟩ := hS
   -- Some member `g : Y ⟶ Spec K` of the covering family has a point over the closed point.

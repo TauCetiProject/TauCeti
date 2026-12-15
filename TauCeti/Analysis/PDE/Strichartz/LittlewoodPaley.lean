@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Fourier.LittlewoodPaley
+import Mathlib.MeasureTheory.Function.LpSeminorm.Count
+import TauCeti.Analysis.Fourier.LittlewoodPaley.Reconstruction
 import TauCeti.Analysis.SpecificLimits.DyadicSum
 import TauCeti.MeasureTheory.Function.Lp.Integral.Functional
 import TauCeti.MeasureTheory.Function.LpSeminorm.Lintegral
@@ -45,6 +47,9 @@ right-hand side is the Littlewood–Paley form of the norm of `f` in the homogen
 `ContDiffBump.exists_eLpNorm_eLpNorm_le_tsum_sq_rpow_of_littlewoodPaley_le` state both summations
 for a single family `T(b)` whose frequency-localized estimates hold with some constant, absorbing
 `K C` into one constant; this is the form used by the Strichartz estimates for the wave equation.
+When the frequency-localized estimates hold at every `b`, `‖T(b) Pₖ x‖_r ≤ C 2^{kσ} ‖x‖₂`, so does
+the square-sum bound, `‖T(b) f‖_r ≤ K C (∑ⱼ 2^{2jσ} ‖Pⱼ f‖₂²)^{1/2}`
+(`ContDiffBump.exists_forall_eLpNorm_le_tsum_sq_rpow_of_littlewoodPaley_le`).
 
 ## The argument
 
@@ -363,6 +368,47 @@ theorem exists_eLpNorm_eLpNorm_le_tsum_sq_rpow_of_littlewoodPaley_le {q r : ℝ�
   obtain ⟨K, hK⟩ := φ.exists_eLpNorm_eLpNorm_le_mul_tsum_sq_rpow (F := F) (ρ := ρ) σ hq hr hr_top
   refine ⟨K * C, fun m hm f ↦ (hK m hm T hT (fun b k x ↦ hcomm b (m k) x) C
     (fun k x ↦ hC k (m k) (hm k) x) f).trans_eq ?_⟩
+  push_cast
+  ring
+
+/-- **The square-sum estimate at every point.** Let `2 ≤ r < ∞` and let `T(b)`, `b ∈ β`, be
+bounded operators on `L²(V, F)` commuting with the `L²` Fourier multipliers, whose
+frequency-localized estimates hold at every `b` with one constant `C`,
+`‖T(b) Pₖ x‖_r ≤ C 2^{kσ} ‖x‖₂`. Then there is `C'` such that for every `b` and every `f ∈ L²`,
+
+`‖T(b) f‖_r ≤ C' (∑ⱼ 2^{2jσ} ‖Pⱼ f‖₂²)^{1/2}`.
+
+This is `ContDiffBump.exists_eLpNorm_eLpNorm_le_mul_tsum_sq_rpow` over a one-point measure space,
+applied to each operator `T(b)` separately; no measurability in `b` is needed. -/
+theorem exists_forall_eLpNorm_le_tsum_sq_rpow_of_littlewoodPaley_le {r : ℝ≥0∞} (hr : 2 ≤ r)
+    (hr_top : r ≠ ∞) (σ : ℝ) {ι : Type*}
+    (T : ι → Lp F 2 (volume : Measure V) →L[ℂ] Lp F 2 (volume : Measure V))
+    (hcomm : ∀ b (n : Lp ℂ ∞ (volume : Measure V)) x,
+      T b (Lp.fourierMultiplierCLM F n x) = Lp.fourierMultiplierCLM F n (T b x))
+    (hloc : ∃ C : ℝ≥0, ∀ (j : ℤ) (m : Lp ℂ ∞ (volume : Measure V)),
+      m =ᵐ[volume] (fun ξ ↦ (φ.littlewoodPaley j ξ : ℂ)) →
+        ∀ (b : ι) (x : Lp F 2 (volume : Measure V)),
+          eLpNorm (T b (Lp.fourierMultiplierCLM F m x)) r volume ≤
+            C * ENNReal.ofReal (((2 : ℝ) ^ j) ^ σ) * ‖x‖ₑ) :
+    ∃ C : ℝ≥0, ∀ m : ℤ → Lp ℂ ∞ (volume : Measure V),
+      (∀ j, m j =ᵐ[volume] fun ξ ↦ (φ.littlewoodPaley j ξ : ℂ)) →
+      ∀ (b : ι) (f : Lp F 2 (volume : Measure V)),
+        eLpNorm (T b f) r volume ≤
+          C * (∑' j : ℤ, (ENNReal.ofReal (((2 : ℝ) ^ j) ^ σ) *
+            ‖Lp.fourierMultiplierCLM F (m j) f‖ₑ) ^ 2) ^ (2⁻¹ : ℝ) := by
+  obtain ⟨C, hC⟩ := hloc
+  obtain ⟨K, hK⟩ := φ.exists_eLpNorm_eLpNorm_le_mul_tsum_sq_rpow (F := F)
+    (ρ := Measure.dirac ()) σ le_rfl hr hr_top
+  refine ⟨K * C, fun m hm b f ↦ ?_⟩
+  -- Over the one-point space `Unit` with the Dirac measure, a mixed norm is the inner norm.
+  have hdirac (g : Lp F 2 (volume : Measure V)) :
+      eLpNorm (fun _ : Unit ↦ eLpNorm (T b g) r volume) 2 (Measure.dirac ()) =
+        eLpNorm (T b g) r volume := by
+    rw [eLpNorm_dirac _ _ two_ne_zero, eNorm_eq_self]
+  have h := hK m hm (fun _ ↦ T b) (fun _ ↦ aestronglyMeasurable_const)
+    (fun _ k x ↦ hcomm b (m k) x) C (fun k x ↦ (hdirac _).trans_le (hC k (m k) (hm k) b x)) f
+  rw [hdirac] at h
+  refine h.trans_eq ?_
   push_cast
   ring
 

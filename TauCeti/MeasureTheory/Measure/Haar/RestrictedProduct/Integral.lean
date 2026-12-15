@@ -7,6 +7,7 @@ module
 
 public import TauCeti.MeasureTheory.Measure.Haar.RestrictedProduct.Basic
 public import TauCeti.Topology.Algebra.RestrictedProduct.Away.Split
+public import TauCeti.Topology.Algebra.RestrictedProduct.Finprod
 public import Mathlib.MeasureTheory.Integral.Prod
 import Mathlib.MeasureTheory.Integral.Pi
 import TauCeti.Algebra.BigOperators.Finprod
@@ -26,7 +27,11 @@ restricted Haar product over the complement (`measurePreserving_restrictedProduc
 integral over the restricted product is an iterated integral over the two factors
 (`integral_restrictedHaar_eq_integral_integral`). No condition on `T` is needed.
 
-Splitting off the finitely many indices at which `f i` is not the indicator of `B i`, the integral
+When `f i` is the indicator of `B i` for all but finitely many `i`, the product
+`∏ᶠ i, f i (x i)` has only finitely many factors different from `1` at every point `x`
+(`RestrictedProduct.hasFiniteMulSupport_apply_of_eventually_eq_indicator`, in
+`TauCeti/Topology/Algebra/RestrictedProduct/Finprod.lean`). Splitting off the
+finitely many indices at which `f i` is not the indicator of `B i`, the integral
 of a factorizable function `x ↦ ∏ᶠ i, f i (x i)` is the finitary product `∏ᶠ i, ∫ f i ∂μ i` of
 the local integrals (`integral_restrictedHaar_finprod`), and such a function is integrable when
 every `f i` is (`integrable_restrictedHaar_finprod`).

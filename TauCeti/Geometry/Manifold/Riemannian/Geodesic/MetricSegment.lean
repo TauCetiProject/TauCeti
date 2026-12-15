@@ -56,6 +56,9 @@ In the namespace `TauCeti.Manifold`:
   smooth at `t₀`.
 * `norm_curveVelocity_eq_of_dist_eq_mul_abs`: the same local distance identity gives speed `c`
   at `t₀`; `norm_curveVelocity_eq_one_of_dist_eq_abs_at` is the unit-speed specialization.
+* `norm_curveVelocity_eq_of_dist_eq_mul_abs_of_mem_Ioo`, `energy_eq_of_dist_eq_mul_abs`: a curve
+  with `dist (γ s) (γ t) = |s - t| * c` on `[a, b]` has speed `c` on `(a, b)`, hence energy
+  `(b - a) c² / 2` on `[a, b]`.
 * `TauCeti.IsGeodesicSegment.contMDiffAt`: **a metric geodesic segment is smooth at its interior
   parameters.**
 
@@ -267,6 +270,33 @@ theorem norm_curveVelocity_eq_one_of_dist_eq_abs_at {γ : ℝ → M} {ε t₀ : 
       dist (γ s) (γ t) = |s - t|) : ‖curveVelocity I γ t₀‖ = 1 := by
   exact norm_curveVelocity_eq_of_dist_eq_mul_abs hε zero_le_one
     fun s hs t ht ↦ by simpa only [mul_one] using hdist s hs t ht
+
+/-- A curve with `dist (γ s) (γ s') = |s - s'| * c` on `[a, b]` has Riemannian speed `c` at every
+interior parameter. No differentiability is assumed. -/
+theorem norm_curveVelocity_eq_of_dist_eq_mul_abs_of_mem_Ioo {γ : ℝ → M} {a b c : ℝ}
+    (hdist : ∀ s ∈ Icc a b, ∀ s' ∈ Icc a b, dist (γ s) (γ s') = |s - s'| * c)
+    {r : ℝ} (hr : r ∈ Ioo a b) : ‖curveVelocity I γ r‖ = c := by
+  have hab : a < b := hr.1.trans hr.2
+  have hc : 0 ≤ c := by
+    have h := hdist a (left_mem_Icc.mpr hab.le) b (right_mem_Icc.mpr hab.le)
+    exact nonneg_of_mul_nonneg_right (h ▸ dist_nonneg) (abs_pos.mpr (sub_ne_zero.mpr hab.ne))
+  set ε := min (r - a) (b - r)
+  have hε : 0 < ε := lt_min (sub_pos.mpr hr.1) (sub_pos.mpr hr.2)
+  have hsub : Icc (r - ε) (r + ε) ⊆ Icc a b := Icc_subset_Icc
+    (by linarith [min_le_left (r - a) (b - r)]) (by linarith [min_le_right (r - a) (b - r)])
+  exact norm_curveVelocity_eq_of_dist_eq_mul_abs hε hc fun s hs s' hs' ↦
+    hdist s (hsub hs) s' (hsub hs')
+
+/-- **The energy of a constant-speed minimizing segment.** A curve with
+`dist (γ s) (γ s') = |s - s'| * c` for `s, s' ∈ [a, b]`, where `a ≤ b`, has energy `(b - a) c² / 2`
+on `[a, b]`. No differentiability is assumed: the distance condition forces it. -/
+theorem energy_eq_of_dist_eq_mul_abs {γ : ℝ → M} {a b c : ℝ} (hab : a ≤ b)
+    (hdist : ∀ s ∈ Icc a b, ∀ s' ∈ Icc a b, dist (γ s) (γ s') = |s - s'| * c) :
+    energy I γ a b = (b - a) * c ^ 2 / 2 := by
+  rw [energy_def, intervalIntegral.integral_congr_uIoo (g := fun _ ↦ c ^ 2) fun r hr ↦ by
+    rw [uIoo_of_le hab] at hr
+    simp only [norm_curveVelocity_eq_of_dist_eq_mul_abs_of_mem_Ioo hdist hr],
+    intervalIntegral.integral_const, smul_eq_mul]
 
 /-- **Metric geodesic segments are smooth.** A metric geodesic segment from `p` to `q` is smooth
 at every interior parameter `t ∈ (0, 1)`. -/

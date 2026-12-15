@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.AdmissibleData
-public import TauCeti.NumberTheory.ModularForms.ThetaLift.TargetGap
+public import TauCeti.NumberTheory.ModularForms.ThetaLift.Target.Gap
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SignedSpace
 import TauCeti.NumberTheory.NumberField.CMField.IntegralAdeleNorm
 

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Homology.DG.Twisted.RowFinite.SpectralSequence
+public import TauCeti.Algebra.Homology.DG.Twisted.RowFinite.SpectralSequence.Classical
 public import TauCeti.Algebra.Homology.ModuleCat.QuasiIso
 public import TauCeti.Algebra.Homology.SpectralSequence.Comparison
 public import TauCeti.Algebra.Homology.SpectralSequence.Filtered.Comparison
@@ -38,19 +39,35 @@ spectral sequences of these filtrations are the index spectral sequence of the t
 cubical chains of the end point map `E' → B` (`TauCeti.TopCat.cubicalSerreSpectralSequence`), so
 `Ψ` induces a morphism between them (`TauCeti.BrownModel.serreSpectralSequenceMap`).
 
-For Brown's model of a CW complex (`TauCeti.brownModel`) this morphism is an isomorphism of
-spectral sequences (`TauCeti.isIso_brownModel_serreSpectralSequenceMap`): on every page from the
-first one on, the index spectral sequence with coefficients in the chains on the fibre `F'_b` is
-the Serre spectral sequence of `E' → B`. This is the comparison of spectral sequences in the
-fibration theorem of Barraud, Damian, Humilière and Oancea (BDHO Theorem 7.2.1), for Brown's
-model. It rests on Brown's theorem on the stages of the skeletal filtrations
-(`TauCeti.exists_mem_rowFiniteIndexFiltration_and_brownModel_fibrationComparison_add_eq`): the
-comparison is a quasi-isomorphism from the coefficients on the cells of dimension at most `q` to
-the chains over the preimage of the `q`-skeleton, for every `q`, and a morphism of filtered
-complexes which is a quasi-isomorphism on every stage is an isomorphism of spectral sequences from
-the first page on (`CochainComplex.isIso_spectralSequenceMap_hom_f_of_quasiIso`). No fibration
-hypothesis on `p` is needed, nor that the end points of `E'` lie in `C`: the two spectral
-sequences agree whether or not they converge to the homology of `E'`.
+This morphism is an isomorphism of spectral sequences, on every page from the first one on, as soon
+as the comparison is a quasi-isomorphism on every stage: from the coefficients on the generators of
+index at most `q` to the chains over the preimage of the `q`-skeleton, for every `q`
+(`TauCeti.BrownModel.isIso_serreSpectralSequenceMap`). Indeed a morphism of filtered complexes
+which is a quasi-isomorphism on every stage is an isomorphism of spectral sequences from the first
+page on (`CochainComplex.isIso_spectralSequenceMap_hom_f_of_quasiIso`). The stage hypothesis is
+stated on chains, as in Brown's theorem: every relative cycle at a stage is a relative boundary at
+that stage (`TauCeti.BrownModel.IsStageBoundary`).
+
+For Brown's model of a CW complex (`TauCeti.brownModel`) the stage hypothesis is Brown's theorem on
+the stages of the skeletal filtrations
+(`TauCeti.exists_mem_rowFiniteIndexFiltration_and_brownModel_fibrationComparison_add_eq`), so the
+index spectral sequence with coefficients in the chains on the fibre `F'_b` is the Serre spectral
+sequence of `E' → B` (`TauCeti.isIso_brownModel_serreSpectralSequenceMap`). This is the comparison
+of spectral sequences in the fibration theorem of Barraud, Damian, Humilière and Oancea (BDHO
+Theorem 7.2.1), for Brown's model. No fibration hypothesis on `p` is needed, nor that the end
+points of `E'` lie in `C`: the two spectral sequences agree whether or not they converge to the
+homology of `E'`.
+
+On the second page, the index spectral sequence is the homology of the classical complex of the
+cocycle on the cohomology of `C_*(F'_b)`
+(`TauCeti.RowFiniteTwistingCocycle.indexSpectralSequenceSecondPageXIsoCohomology`), whose entries
+are the truncations of the entries of Brown's cocycle in the group ring of `π₁(B, b)`, acting
+through the representation of the fundamental group on the homology of the fibre. So the second
+page of the Serre spectral sequence of `E' → B` is the homology of that classical complex
+(`TauCeti.brownModelSerreSecondPageXIso`). Identifying this complex with the cellular chains of
+`C` with coefficients in the local system of fibre homology needs the comparison of the truncated
+entries of Brown's cocycle with the cellular boundary with local coefficients, which is not made
+here.
 
 ## Main definitions
 
@@ -58,8 +75,12 @@ sequences agree whether or not they converge to the homology of `E'`.
   to the reindexed normalized cubical chain complex of `E'`.
 * `TauCeti.BrownModel.serreSpectralSequenceMap`: the induced morphism from the index spectral
   sequence to the Serre spectral sequence on cubical chains of `E' → B`.
+* `TauCeti.BrownModel.IsStageBoundary`: every relative cycle of the comparison at a stage is a
+  relative boundary at that stage.
 * `TauCeti.brownModelSerreSpectralSequenceIso`: for Brown's model of a CW complex, the
   isomorphism of spectral sequences.
+* `TauCeti.brownModelSerreSecondPageXIso`: the second page of the Serre spectral sequence on
+  cubical chains is the homology of the classical complex of Brown's cocycle.
 
 ## Main results
 
@@ -67,6 +88,8 @@ sequences agree whether or not they converge to the homology of `E'`.
   degrees.
 * `TauCeti.BrownModel.factors_chainFiltration_fibrationComparisonCochainMap`: it preserves the
   skeletal filtrations.
+* `TauCeti.BrownModel.isIso_serreSpectralSequenceMap`: when the comparison is a
+  quasi-isomorphism on every stage, the induced morphism of spectral sequences is an isomorphism.
 * `TauCeti.isIso_brownModel_serreSpectralSequenceMap`: for Brown's model of a CW complex, the
   index spectral sequence is isomorphic to the Serre spectral sequence on cubical chains.
 
@@ -329,27 +352,47 @@ private theorem fibrationComparisonFiltrationMap_app_comp (q : ℤ) :
     ((congrArg (_ ≫ ·) (stageCochainMap_comp_chainFiltrationι M p hM hm q).symm).trans
       (Category.assoc _ _ _).symm)
 
-end SpectralSequence
+variable (C) in
+/-- **The stage condition** at `q` for the fibration comparison of a Brown model `M` and a map `p`:
+every relative cycle `(u, w)`, with `u` in the stage `q` of the index filtration, `w` a chain over
+the preimage of the `q`-skeleton of `C`, `D u = 0` and `Ψ u = ∂ w`, is a relative boundary at that
+stage: `(u, w) = (D u', Ψ u' + ∂ w')` for some `u'` and `w'` again at the stage `q`. This is the
+comparison being a quasi-isomorphism on the stage `q`, stated on chains as in Brown's theorem. -/
+def IsStageBoundary (q : ℤ) : Prop :=
+  ∀ u ∈ rowFiniteIndexFiltration (R := R) ind q,
+    ∀ w ∈ cubicalChainModuleSupportedIn H R (preimageSkeleton C (endpoint p) q),
+    M.cocycle.coefficientDifferential
+        (cubicalChainModule_isDGRightModule (Fiber p b) (MooreLoopSpace B b) R) u = 0 →
+    M.fibrationComparison p u = cubicalChainModuleDifferential (MooreReplacement p) H R w →
+    ∃ u' ∈ rowFiniteIndexFiltration (R := R) ind q,
+      ∃ w' ∈ cubicalChainModuleSupportedIn H R (preimageSkeleton C (endpoint p) q),
+        M.cocycle.coefficientDifferential
+            (cubicalChainModule_isDGRightModule (Fiber p b) (MooreLoopSpace B b) R) u' = u ∧
+          M.fibrationComparison p u' +
+            cubicalChainModuleDifferential (MooreReplacement p) H R w' = w
 
-end BrownModel
+variable (C) in
+/-- The defining property of `IsStageBoundary`, the stage condition at `q`. -/
+theorem isStageBoundary_iff {q : ℤ} : M.IsStageBoundary C p q ↔
+    ∀ u ∈ rowFiniteIndexFiltration (R := R) ind q,
+      ∀ w ∈ cubicalChainModuleSupportedIn H R (preimageSkeleton C (endpoint p) q),
+      M.cocycle.coefficientDifferential
+          (cubicalChainModule_isDGRightModule (Fiber p b) (MooreLoopSpace B b) R) u = 0 →
+      M.fibrationComparison p u = cubicalChainModuleDifferential (MooreReplacement p) H R w →
+      ∃ u' ∈ rowFiniteIndexFiltration (R := R) ind q,
+        ∃ w' ∈ cubicalChainModuleSupportedIn H R (preimageSkeleton C (endpoint p) q),
+          M.cocycle.coefficientDifferential
+              (cubicalChainModule_isDGRightModule (Fiber p b) (MooreLoopSpace B b) R) u' = u ∧
+            M.fibrationComparison p u' +
+              cubicalChainModuleDifferential (MooreReplacement p) H R w' = w :=
+  (Iff.rfl)
 
-/-! ### Brown's model of a CW complex -/
-
-section Brown
-
-variable {E B : Type} [TopologicalSpace E] [TopologicalSpace B] [T2Space B] {b : B} {C : Set B}
-  [CWComplex C] {H : Type*} {R : Type} [CommRing R]
-  (τ : ∀ (n : ℕ) (j : cell C n), MoorePathBetween B b (map n j 0)) (hC : pathComponent b ⊆ C)
-  (p : C(E, B))
-
-/-- For Brown's model of a CW complex, the stage cochain maps are quasi-isomorphisms: this is
-Brown's theorem on the stages of the skeletal filtrations, read on homogeneous elements. -/
-private theorem quasiIso_brownModel_stageCochainMap (q : ℤ) :
-    QuasiIso (BrownModel.stageCochainMap (brownModel H R τ hC) p
-      (brownModel_comparison_mem_pathFromChainSkeleton τ hC)
-        (fun _ _ h ↦ brownModel_cocycle_m_eq_zero τ hC h) q) := by
-  set M := brownModel H R τ hC
-  have hM := brownModel_comparison_mem_pathFromChainSkeleton (H := H) (R := R) τ hC
+/-- On every stage of the index filtration, the stage cochain map is a quasi-isomorphism as soon as
+every relative cycle of the fibration comparison at that stage is a relative boundary at that
+stage: this is the stage statement read on homogeneous elements. -/
+private theorem quasiIso_stageCochainMap
+    (hstage : ∀ q : ℤ, M.IsStageBoundary C p q)
+    (q : ℤ) : QuasiIso (stageCochainMap M p hM hm q) := by
   have hpush := cubicalChainModuleLinearMap_isHomogeneous (G := H) (G' := H) (R := R)
     (ContinuousMap.subtypeVal (preimageSkeleton C (endpoint p) q))
   have hinj := cubicalChainModuleLinearMap_injective (G := H) (H := H) (R := R)
@@ -357,15 +400,15 @@ private theorem quasiIso_brownModel_stageCochainMap (q : ℤ) :
   have hD := M.cocycle.isHomogeneous_coefficientDifferential
     (cubicalChainModule_isDGRightModule (Fiber p b) (MooreLoopSpace B b) R)
   have hΨ := M.isHomogeneous_fibrationComparison (H := H) p
-  rw [BrownModel.stageCochainMap]
+  rw [stageCochainMap]
   refine (quasiIso_iff_comp_right _ _).2 ((quasiIso_gradedCochainComplexHom_iff _ _ _).2 ?_)
   intro n x y hx hy hdx hxy
   have hxF := rowFiniteIndexGrading_le_rowFiniteIndexFiltration q (n + 1) hx
-  -- Push the relative cycle forward to the chains of `E'` and use Brown's theorem there.
+  -- Push the relative cycle forward to the chains of `E'` and use the stage statement there.
   obtain ⟨u, huF, w', hw', hdu, huw⟩ :=
-    exists_mem_rowFiniteIndexFiltration_and_brownModel_fibrationComparison_add_eq τ hC p q hxF
+    (M.isStageBoundary_iff C p).1 (hstage q) _ hxF _
       (mem_cubicalChainModuleSupportedIn_iff.2 ⟨y, rfl⟩) hdx (by
-        rw [← BrownModel.cubicalChainModuleLinearMap_stageComparison M p hM q hxF, hxy,
+        rw [← cubicalChainModuleLinearMap_stageComparison M p hM q hxF, hxy,
           cubicalChainModuleDifferential_linearMap])
   obtain ⟨v, rfl⟩ := mem_cubicalChainModuleSupportedIn_iff.1 hw'
   -- The homogeneous components of `u` and `v` in the right degrees still work.
@@ -382,9 +425,39 @@ private theorem quasiIso_brownModel_stageCochainMap (q : ℤ) :
         cubicalChainModule (MooreReplacement p) H R)) huw
     simp only [DirectSum.decompose_add, DirectSum.add_apply, Submodule.coe_add,
       DirectSum.decompose_of_mem_same _ (by simpa using hpush.map_mem hy)] at hdec
-    rw [map_add, BrownModel.cubicalChainModuleLinearMap_stageComparison M p hM q hun,
+    rw [map_add, cubicalChainModuleLinearMap_stageComparison M p hM q hun,
       ← cubicalChainModuleDifferential_linearMap, hpush.map_decompose, hΨ.map_decompose,
       add_zero, add_zero, ← hdec, decompose_cubicalChainModuleDifferential]
+
+/-- **The index spectral sequence is the Serre spectral sequence when the fibration comparison is a
+quasi-isomorphism on every stage.** Let `M` be a Brown model at `b` whose generators of index `n`
+go to chains over the `n`-skeleton of `C`, and `p : E → B` a map. Suppose that, for every `q`,
+every relative cycle `(u, w)` of the fibration comparison, with `u` in the stage `q` of the index
+filtration and `w` a chain over the preimage of the `q`-skeleton, is a relative boundary at that
+stage. Then the morphism from the index spectral sequence with coefficients in the chains on the
+fibre `F'_b` to the Serre spectral sequence on cubical chains of `E' → B` is an isomorphism, on
+every page from the first one on. -/
+theorem isIso_serreSpectralSequenceMap
+    (hstage : ∀ q : ℤ, M.IsStageBoundary C p q) :
+    IsIso (M.serreSpectralSequenceMap p hM hm) :=
+  SpectralSequence.Hom.isIso_of_isIso_hom_f _ fun pq ↦
+    CochainComplex.isIso_spectralSequenceMap_hom_f_of_quasiIso _ (fun q ↦
+      (quasiIso_iff_of_arrow_mk_iso _ _ (Arrow.isoMk _ _
+        (fibrationComparisonFiltrationMap_app_comp M p hM hm q).symm)).2
+        (quasiIso_stageCochainMap M p hM hm hstage q)) 2 le_rfl pq
+
+end SpectralSequence
+
+end BrownModel
+
+/-! ### Brown's model of a CW complex -/
+
+section Brown
+
+variable {E B : Type} [TopologicalSpace E] [TopologicalSpace B] [T2Space B] {b : B} {C : Set B}
+  [CWComplex C] {H : Type*} {R : Type} [CommRing R]
+  (τ : ∀ (n : ℕ) (j : cell C n), MoorePathBetween B b (map n j 0)) (hC : pathComponent b ⊆ C)
+  (p : C(E, B))
 
 /-- **Brown's theorem on spectral sequences.** Let `C ⊆ B` be a CW complex containing the path
 component of `b` and `p : E → B` a continuous map. For Brown's model of `C`, the fibration
@@ -395,14 +468,10 @@ one on. -/
 theorem isIso_brownModel_serreSpectralSequenceMap :
     IsIso ((brownModel H R τ hC).serreSpectralSequenceMap p
       (brownModel_comparison_mem_pathFromChainSkeleton τ hC)
-      (fun _ _ h ↦ brownModel_cocycle_m_eq_zero τ hC h)) :=
-  SpectralSequence.Hom.isIso_of_isIso_hom_f _ fun pq ↦
-    CochainComplex.isIso_spectralSequenceMap_hom_f_of_quasiIso _ (fun q ↦
-      (quasiIso_iff_of_arrow_mk_iso _ _ (Arrow.isoMk _ _
-        (BrownModel.fibrationComparisonFiltrationMap_app_comp _ p
-          (brownModel_comparison_mem_pathFromChainSkeleton τ hC)
-          (fun _ _ h ↦ brownModel_cocycle_m_eq_zero τ hC h) q).symm)).2
-        (quasiIso_brownModel_stageCochainMap τ hC p q)) 2 le_rfl pq
+      (fun _ _ h ↦ (brownModel _ _ τ hC).cocycle_m_eq_zero_of_le h)) :=
+  BrownModel.isIso_serreSpectralSequenceMap _ p _ _ fun q _ hu _ hw hdu huw ↦
+    exists_mem_rowFiniteIndexFiltration_and_brownModel_fibrationComparison_add_eq τ hC p q hu hw
+      hdu huw
 
 /-- **The index spectral sequence of Brown's model is the Serre spectral sequence**: for Brown's
 model of a CW complex `C ⊆ B` containing the path component of `b` and a map `p : E → B`, the
@@ -412,12 +481,12 @@ Moore-path replacement of `p` to the Serre spectral sequence on cubical chains o
 def brownModelSerreSpectralSequenceIso :
     (brownModel H R τ hC).cocycle.indexSpectralSequence
         (cubicalChainModule_isDGRightModule (Fiber p b) (MooreLoopSpace B b) R)
-        (fun _ _ h ↦ brownModel_cocycle_m_eq_zero τ hC h) ≅
+        (fun _ _ h ↦ (brownModel _ _ τ hC).cocycle_m_eq_zero_of_le h) ≅
       TopCat.cubicalSerreSpectralSequence C (TopCat.ofHom (endpoint p)) R :=
   haveI := isIso_brownModel_serreSpectralSequenceMap (H := H) (R := R) τ hC p
   asIso ((brownModel H R τ hC).serreSpectralSequenceMap p
     (brownModel_comparison_mem_pathFromChainSkeleton τ hC)
-    (fun _ _ h ↦ brownModel_cocycle_m_eq_zero τ hC h))
+    (fun _ _ h ↦ (brownModel _ _ τ hC).cocycle_m_eq_zero_of_le h))
 
 /-- The isomorphism `TauCeti.brownModelSerreSpectralSequenceIso` is the morphism of spectral
 sequences induced by the fibration comparison. -/
@@ -426,7 +495,37 @@ theorem brownModelSerreSpectralSequenceIso_hom :
     (brownModelSerreSpectralSequenceIso (H := H) (R := R) τ hC p).hom =
       (brownModel H R τ hC).serreSpectralSequenceMap p
         (brownModel_comparison_mem_pathFromChainSkeleton τ hC)
-        (fun _ _ h ↦ brownModel_cocycle_m_eq_zero τ hC h) :=
+        (fun _ _ h ↦ (brownModel _ _ τ hC).cocycle_m_eq_zero_of_le h) :=
+  (rfl)
+
+/-- **The second page of the Serre spectral sequence through Brown's model.** For Brown's model of
+a CW complex `C ⊆ B` containing the path component of `b` and a map `p : E → B`, the object at
+`(i, j)` of the page `3` of the Serre spectral sequence on cubical chains of `E' → B` (the
+classical `E₂` page, in Mathlib's numbering of pages) is the homology in degree `j + 1` of the
+classical complex of Brown's cocycle on the cohomology `H^{i + 2j + 1}` of the chains on the fibre
+`F'_b`: in degree `q`, the finitely supported families indexed by the `q`-cells with values in
+that cohomology, with the differential given by the truncations of the entries of Brown's cocycle
+in the group ring of `π₁(B, b)`, acting through the representation of the fundamental group
+(`TauCeti.RowFiniteTwistingCocycle.coe_indexCohomologyD_single_apply_eq_smul_linearCombination`). -/
+noncomputable def brownModelSerreSecondPageXIso (i j : ℤ) :
+    ((TopCat.cubicalSerreSpectralSequence C (TopCat.ofHom (endpoint p)) R).page 3).X (i, j) ≅
+      (RowFiniteTwistingCocycle.indexCohomologyComplex
+        (cubicalChainModule_isDGRightModule (Fiber p b) (MooreLoopSpace B b) R)
+        (fun _ _ h ↦ (brownModel H R τ hC).cocycle_m_eq_zero_of_le h)
+        (i + 2 * j + 1)).homology (j + 1) :=
+  ((SpectralSequence.pageFunctor _ _ 2 3) ⋙ HomologicalComplex.eval _ _ (i, j)).mapIso
+      (brownModelSerreSpectralSequenceIso (H := H) (R := R) τ hC p).symm ≪≫
+    RowFiniteTwistingCocycle.indexSpectralSequenceSecondPageXIsoCohomology _ _ i j
+
+/-- The second-page isomorphism through Brown's model is the image on the object at `(i, j)` of
+page `3` of the inverse of `brownModelSerreSpectralSequenceIso`, followed by the second-page
+isomorphism `RowFiniteTwistingCocycle.indexSpectralSequenceSecondPageXIsoCohomology` of the index
+spectral sequence. -/
+theorem brownModelSerreSecondPageXIso_eq (i j : ℤ) :
+    brownModelSerreSecondPageXIso (H := H) (R := R) τ hC p i j =
+      ((SpectralSequence.pageFunctor _ _ 2 3) ⋙ HomologicalComplex.eval _ _ (i, j)).mapIso
+          (brownModelSerreSpectralSequenceIso (H := H) (R := R) τ hC p).symm ≪≫
+        RowFiniteTwistingCocycle.indexSpectralSequenceSecondPageXIsoCohomology _ _ i j :=
   (rfl)
 
 end Brown

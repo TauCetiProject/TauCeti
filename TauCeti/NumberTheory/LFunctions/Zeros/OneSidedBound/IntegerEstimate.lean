@@ -14,8 +14,10 @@ import TauCeti.Analysis.SpecialFunctions.Log.PowerDecay
 
 An inequality at an integer cutoff has a main term controlled by the size of the lift count and
 errors from two remainders evaluated at a much larger cutoff. Inverse-logarithmic decay at that
-second cutoff makes the errors negligible. The scale and constant are those in
-`New.eventually_primeRemainder_natCast_le` in lsernau/grh-lean at `72fead1`.
+second cutoff gives a weighted error bound in terms of the initial cutoff. The long-cutoff
+argument and the integer estimate follow `New.eventually_abs_primeRemainder_exp_le` and
+`New.eventually_primeRemainder_natCast_le` in [`New/Reduction/OneSidedBound.lean` of
+lsernau/grh-lean at `72fead1`](https://github.com/lsernau/grh-lean/blob/72fead1/grh/src/New/Reduction/OneSidedBound.lean).
 -/
 
 public section
@@ -37,11 +39,12 @@ theorem eventually_le_rpow_natCast_of_two_cutoffs {R S : ℝ → ℝ} {C ε : �
     ∀ᶠ n : ℕ in atTop, R n ≤ (64 * C + 3) * (n : ℝ) ^ (-(1 / 2) + 6 * ε) := by
   have hε : 0 < ε := pos_of_mul_pos_left (by linarith only [hB]) (Nat.cast_nonneg B)
   have hδ : 0 < ε / 6 := by positivity
-  have hpowerr : -(ε / 6 / 2) * (B : ℝ) ≤ -2 := by linarith only [hB]
+  have hpowerr : -(ε / 6 / 2) * (B : ℝ) + max ε 0 < -(1 / 2) + 6 * ε := by
+    rw [max_eq_left hε.le]
+    linarith only [hB, hε]
   have hcast : Tendsto (Nat.cast : ℕ → ℝ) atTop atTop := tendsto_natCast_atTop_atTop
-  filter_upwards [hMain, eventually_ge_atTop (1 : ℕ),
-    hcast.eventually (eventually_abs_le_rpow_of_log_rpow_decay hδ hpowerr hR),
-    hcast.eventually (eventually_abs_le_rpow_of_log_rpow_decay hδ hpowerr hS)] with n hn hn₁ hRy hSy
+  filter_upwards [hMain, eventually_ge_atTop (1 : ℕ), hcast.eventually
+    (eventually_abs_add_mul_abs_le_rpow_of_log_rpow_decay hδ hpowerr hR hS)] with n hn hn₁ herr
   obtain ⟨y, hy, L, hL, m, hylog, hLmax, hm, hsum⟩ := hn
   let x : ℝ := n
   have hx₁ : 1 ≤ (n : ℝ) := by exact_mod_cast hn₁
@@ -57,14 +60,8 @@ theorem eventually_le_rpow_natCast_of_two_cutoffs {R S : ℝ → ℝ} {C ε : �
         rw [mul_pow, ← rpow_mul_natCast hx.le, rpow_add hx, rpow_neg hx.le, div_eq_mul_inv]
         norm_num
         ring_nf
-  have hRerr := (hRy y hy hylog).trans (rpow_le_rpow_of_exponent_le hx₁ (by linarith :
-    (-2 : ℝ) ≤ -(1 / 2) + 6 * ε))
-  have hSerr : L * |S y| ≤ 2 * x ^ (-(1 / 2) + 6 * ε) := by
-    calc
-      _ ≤ (2 * x ^ ε) * x ^ (-2 : ℝ) := by gcongr; exact hSy y hy hylog
-      _ = 2 * x ^ (ε - 2) := by rw [sub_eq_add_neg, rpow_add hx, mul_assoc]
-      _ ≤ _ := mul_le_mul_of_nonneg_left
-        (rpow_le_rpow_of_exponent_le hx₁ (by linarith)) (by norm_num)
-  linarith only [hsum, hmain, hRerr, hSerr]
+  have herror := herr y hy hylog L hLmax
+  have htail : 0 ≤ x ^ (-(1 / 2 : ℝ) + 6 * ε) := by positivity
+  linarith only [hsum, hmain, herror, htail]
 
 end TauCeti

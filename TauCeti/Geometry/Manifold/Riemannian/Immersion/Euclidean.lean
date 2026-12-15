@@ -1,10 +1,11 @@
 /-
 Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: The Tau Ceti contributors
+Authors: Otis Chodosh, The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.InnerProductSpace.SecondFundamentalForm
 public import TauCeti.Geometry.Manifold.Riemannian.Immersion.MeanCurvature
 public import TauCeti.Geometry.Manifold.Riemannian.Sphere.Basic
 public import Mathlib.Geometry.Manifold.Riemannian.Basic
@@ -43,6 +44,9 @@ vector of two basic examples:
 
 ## Main results
 
+* `TauCeti.orthogonalNormalSpace_model_space`: the normal space is `(fderiv ℝ f x).rangeᗮ`.
+* `TauCeti.immersionSecondFundamentalFormAt_eq_secondFundamentalForm`: on model spaces the
+  connection-based second fundamental form agrees with the Fréchet second fundamental form.
 * `TauCeti.immersionSecondFundamentalForm_model_space`: `B(X, Y) = (D_X (df Y))^⊥`.
 * `TauCeti.immersionSecondFundamentalFormAt_model_space_eq_sub`: for an isometric immersion,
   `B(v, w) = D_v (df W) - df (∇_v W)`.
@@ -63,6 +67,11 @@ vector of two basic examples:
 * `TauCeti.metricTrace_immersionSecondFundamentalFormAt_subtypeVal_sphere`: `tr B = -n x`.
 * `TauCeti.immersionMeanCurvatureVector_subtypeVal_sphere`: `H = -x` for `n > 0`.
 
+The model-space comparison with the Fréchet second fundamental form is adapted from Otis
+Chodosh's formalization in [ColdingMinicozziTheory][model-space-source].
+
+[model-space-source]: https://github.com/riccardobrasca/ColdingMinicozziTheory/blob/34944ff7b687eca3dd8b661c8f0859613c639d1e/ForTauCeti/Geometry/Manifold/Riemannian/Immersion/EuclideanModel.lean
+
 ## References
 
 * J. M. Lee, *Introduction to Riemannian Manifolds*, 2nd ed., Springer GTM 176 (2018), Chapter 8
@@ -74,7 +83,7 @@ public section
 noncomputable section
 
 open Bundle Manifold Module Metric
-open scoped InnerProductSpace Manifold ContDiff
+open scoped InnerProductSpace Manifold ContDiff Topology
 
 namespace TauCeti
 
@@ -117,21 +126,22 @@ ambient derivative of `df W` minus its tangential part:
 Levi-Civita connection of `M`. -/
 theorem immersionSecondFundamentalFormAt_model_space_eq_sub {f : M → F} {x : M}
     (hf : ContMDiffAt I 𝓘(ℝ, F) 2 f x)
-    (hg : ∀ y (v w : TangentSpace I y), ⟪v, w⟫_ℝ = ⟪mvfderiv I f y v, mvfderiv I f y w⟫_ℝ)
+    (hg : ∀ᶠ y in 𝓝 x, ∀ v w : TangentSpace I y,
+      ⟪v, w⟫_ℝ = ⟪mvfderiv I f y v, mvfderiv I f y w⟫_ℝ)
     {V W : Π y : M, TangentSpace I y} (hV : MDiffAt (T% V) x) (hW : MDiffAt (T% W) x) :
     immersionSecondFundamentalFormAt (leviCivitaConnection 𝓘(ℝ, F) F) f x (V x) (W x) =
       mvfderiv I (fun y ↦ mvfderiv I f y (W y)) x (V x) -
         mvfderiv I f x (leviCivitaConnection I M W x (V x)) := by
   have hdW : MDifferentiableAt I 𝓘(ℝ, F) (fun y ↦ (mfderiv I 𝓘(ℝ, F) f y (W y) : F)) x := by
-    simpa only [mvfderiv_apply_eq_mfderiv_apply] using
-      mdifferentiableAt_mvfderiv_apply hf le_rfl hW
+    simpa only [mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply,
+      NormedSpace.fromTangentSpace_apply] using mdifferentiableAt_mvfderiv_apply hf le_rfl hW
   -- `immersionSecondFundamentalForm_model_space` is stated with `mfderiv`; `hD` restates its
   -- ambient derivative `D_v (df W)` with `mvfderiv`. After rewriting the outer `mvfderiv`, the
   -- two maps `y ↦ df_y (W y)` agree up to the identification of `TangentSpace 𝓘(ℝ, F) _` with
   -- `F`, which `congr` closes.
   have hD : (mfderiv I 𝓘(ℝ, F) (fun y ↦ (mfderiv I 𝓘(ℝ, F) f y (W y) : F)) x (V x) : F) =
       mvfderiv I (fun y ↦ mvfderiv I f y (W y)) x (V x) := by
-    rw [mvfderiv_apply_eq_mfderiv_apply]
+    rw [mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply]
     congr 2
   rw [immersionSecondFundamentalFormAt_apply hf hV hW,
     immersionSecondFundamentalForm_model_space (hf.mdifferentiableAt two_ne_zero) hdW, hD]
@@ -146,13 +156,63 @@ theorem immersionSecondFundamentalFormAt_model_space_eq_sub {f : M → F} {x : M
     have hG := (isLeviCivitaConnection_leviCivitaConnection I).inner_apply_eq_inner_mvfderiv
       hf hg hV hW u
     have h : ⟪mvfderiv I f x u, D - T⟫_ℝ = 0 := by
-      rw [inner_sub_right, real_inner_comm, ← hG, ← hg, real_inner_comm, sub_self]
-    rwa [mvfderiv_apply_eq_mfderiv_apply] at h
+      rw [inner_sub_right, real_inner_comm, ← hG, ← hg.self_of_nhds, real_inner_comm, sub_self]
+    rwa [mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply, NormedSpace.fromTangentSpace_apply] at h
   · -- `df (∇_v W)` is tangent, so orthogonal to the normal space.
     have h := mem_orthogonalNormalSpace_iff.1 hz (leviCivitaConnection I M W x (V x))
-    rwa [← mvfderiv_apply_eq_mfderiv_apply, ← hT, ← sub_sub_cancel D T] at h
+    rwa [mfderiv_apply_eq_fromTangentSpace_symm_mvfderiv_apply,
+      NormedSpace.fromTangentSpace_symm_apply, ← hT, ← sub_sub_cancel D T] at h
 
 end Flat
+
+/-! ### Model-space comparison -/
+
+section ModelSpace
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+  {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℝ F]
+
+/-- On normed model spaces, the normal space is the orthogonal complement of the range of the
+Fréchet derivative. -/
+theorem orthogonalNormalSpace_model_space (f : E → F) (x : E) :
+    orthogonalNormalSpace 𝓘(ℝ, E) 𝓘(ℝ, F) f x = (fderiv ℝ f x).rangeᗮ := by
+  rw [orthogonalNormalSpace_def]
+  congr 1
+  exact congrArg LinearMap.range (LinearMap.ext fun v ↦
+    ((mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply f x v).trans
+      (NormedSpace.fromTangentSpace_apply _ _)).symm.trans (mvfderiv_eq_fderiv_apply f x v))
+
+variable [FiniteDimensional ℝ E] [FiniteDimensional ℝ F]
+
+/-- On normed model spaces, the second fundamental form for the flat ambient connection agrees
+with the second fundamental form defined using the Fréchet derivative. -/
+theorem immersionSecondFundamentalFormAt_eq_secondFundamentalForm {f : E → F} {x : E}
+    (hf : ContDiffAt ℝ 2 f x) (v w : E) :
+    immersionSecondFundamentalFormAt (I := 𝓘(ℝ, E)) (leviCivitaConnection 𝓘(ℝ, F) F) f x v w =
+      secondFundamentalForm ℝ f x v w := by
+  have hw := hf.hasFDerivAt_fderiv_apply le_rfl w
+  have h := immersionSecondFundamentalFormAt_apply (cov := leviCivitaConnection 𝓘(ℝ, F) F)
+    (X := constVectorField v) (Y := constVectorField w) hf.contMDiffAt
+    ((contMDiff_constVectorField (n := ∞) v).mdifferentiable (by simp) x)
+    ((contMDiff_constVectorField (n := ∞) w).mdifferentiable (by simp) x)
+  simp only [constVectorField_eq] at h
+  have hm (g : E → F) (z a : E) : (mfderiv 𝓘(ℝ, E) 𝓘(ℝ, F) g z a : F) = fderiv ℝ g z a :=
+    ((mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply g z a).trans
+      (NormedSpace.fromTangentSpace_apply _ _)).symm.trans (mvfderiv_eq_fderiv_apply g z a)
+  have hd : MDifferentiableAt 𝓘(ℝ, E) 𝓘(ℝ, F) (fun y ↦ (mfderiv 𝓘(ℝ, E) 𝓘(ℝ, F) f y w : F)) x := by
+    simpa only [hm] using hw.differentiableAt.mdifferentiableAt
+  have h' := immersionSecondFundamentalForm_model_space (X := fun _ ↦ v) (Y := fun _ ↦ w)
+    (hf.contMDiffAt.mdifferentiableAt (by simp)) hd
+  simp only [orthogonalNormalSpace_model_space] at h'
+  refine h.trans (h'.trans ?_)
+  have heq : (fun y ↦ (mfderiv 𝓘(ℝ, E) 𝓘(ℝ, F) f y w : F)) =
+      fun y ↦ fderiv ℝ f y w := funext (fun z ↦ hm f z w)
+  rw [secondFundamentalForm_apply]
+  refine congrArg (fderiv ℝ f x).rangeᗮ.starProjection ?_
+  rw [heq]
+  exact (hm (fun y ↦ fderiv ℝ f y w) x v).trans (congrArg (fun L : E →L[ℝ] F ↦ L v) hw.fderiv)
+
+end ModelSpace
 
 /-! ### Affine maps -/
 
@@ -234,10 +294,16 @@ omit [FiniteDimensional ℝ E] in
 @[simp]
 theorem orthogonalNormalSpace_subtypeVal_sphere (x : sphere (0 : E) 1) :
     orthogonalNormalSpace (𝓡 n) 𝓘(ℝ, E) ((↑) : sphere (0 : E) 1 → E) x = ℝ ∙ (x : E) := by
-  -- Transfer the tangent image of the sphere, computed for `mvfderiv`, to `mfderiv`.
-  rw [orthogonalNormalSpace_def, LinearMap.range_eq_map,
-    ← Submodule.map_mvfderiv_eq_map_mfderiv, ← LinearMap.range_eq_map,
-    range_mvfderiv_subtypeVal (n := n) x]
+  -- Transfer the tangent image of the sphere, computed for `mvfderiv`, to `mfderiv`: the two
+  -- derivatives differ only by the identification of the tangent space of `E` with `E`.
+  rw [orthogonalNormalSpace_def]
+  have h := range_mvfderiv_subtypeVal (n := n) x
+  rw [range_mvfderiv] at h
+  have h2 : (LinearMap.range (mfderiv (𝓡 n) 𝓘(ℝ, E) ((↑) : sphere (0 : E) 1 → E) x).toLinearMap).map
+      (NormedSpace.fromTangentSpace (x : E)).toLinearMap =
+        LinearMap.range (mfderiv (𝓡 n) 𝓘(ℝ, E) ((↑) : sphere (0 : E) 1 → E) x).toLinearMap :=
+    Submodule.map_id _
+  rw [← h2, h]
   exact (ℝ ∙ (x : E)).orthogonal_orthogonal
 
 /-- The Weingarten pairing of the sphere with the outward position field `ν y = y`: its shape
@@ -270,7 +336,8 @@ private theorem inner_immersionSecondFundamentalForm_subtypeVal_sphere (x : sphe
   have hmem : mfderiv (𝓡 n) 𝓘(ℝ, E) ι x (X x) ∈
       LinearMap.range (mfderiv (𝓡 n) 𝓘(ℝ, E) ι x).toLinearMap := LinearMap.mem_range_self _ _
   rw [Submodule.starProjection_eq_self_iff.mpr hmem, inner_neg_left, inner_tangentSpace_sphere,
-    mvfderiv_apply_eq_mfderiv_apply, mvfderiv_apply_eq_mfderiv_apply]
+    mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply,
+    mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply]
   -- The two sides differ only by unfolding the local name `ι` for the inclusion.
   rfl
 

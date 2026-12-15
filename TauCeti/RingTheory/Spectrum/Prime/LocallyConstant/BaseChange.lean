@@ -34,11 +34,9 @@ noncomputable def fiberRingMap (f : LocallyConstant (PrimeSpectrum R) α) (φ : 
   Ideal.quotientMapₐ _ φ <| by
     rw [Ideal.span_le]
     rintro x (rfl : x = _)
-    simp only [SetLike.mem_coe, Ideal.mem_comap, map_sub, map_one]
-    have he := map_fiberIdempotent_comap (φ : R →+* S) f a
-    simp only [AlgHom.coe_toRingHom] at he
-    rw [← hg] at he
-    rw [he]
+    simp only [SetLike.mem_coe, Ideal.mem_comap]
+    change (φ : R →+* S) (1 - fiberIdempotent f.isLocallyConstant a) ∈ _
+    rw [map_sub, map_one, map_fiberIdempotent_comap, ← hg]
     exact Ideal.subset_span (Set.mem_singleton _)
 
 /-- The induced map on a clopen factor commutes with the original coefficient maps. -/

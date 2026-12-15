@@ -150,7 +150,7 @@ theorem IsFilteredPreBrownianReal.exists_isItoIntegral_ito_formula
         1 / 2 * ∫ s, iteratedDeriv 2 f (W s ω) ∂timeMeasure t := by
   have hloc : LocallyBrownianIntegrable ℱ P fun s ω ↦ deriv f (W s ω) :=
     ⟨hpred, hcont.mono fun ω hω T ↦ by
-      simpa only [NNReal.comap_volume_restrict_Ioc, timeMeasure_def] using
+      simpa only [← NNReal.coe_zero, Measure.comap_coe_nnreal_restrict_Ioc, timeMeasure_def] using
         Continuous.memLp_timeMeasure (f := fun t ↦ deriv f (W t ω))
           ((hf.continuous_deriv one_le_two).comp hω) 2 T⟩
   obtain ⟨I, hI, hprog, hmart⟩ := hloc.exists_isItoIntegral hW hcont

@@ -257,7 +257,8 @@ theorem mvfderiv_vectorField (δ : Derivation ℝ C^∞⟮I, M; ℝ⟯ C^∞⟮I
 theorem mfderiv_vectorField (δ : Derivation ℝ C^∞⟮I, M; ℝ⟯ C^∞⟮I, M; ℝ⟯)
     (f : C^∞⟮I, M; ℝ⟯) (x : M) :
     mfderiv I 𝓘(ℝ, ℝ) f x (δ.vectorField x) = δ f x := by
-  rw [← mvfderiv_apply_eq_mfderiv_apply, mvfderiv_vectorField]
+  rw [mfderiv_apply_eq_fromTangentSpace_symm_mvfderiv_apply, mvfderiv_vectorField]
+  exact NormedSpace.fromTangentSpace_symm_apply _ _
 
 /-- The value of the vector field of a derivation at `x` is the unique tangent vector along which
 every smooth function is differentiated by the derivation at `x`. -/
@@ -281,6 +282,18 @@ theorem vectorField_zero (x : M) :
 theorem vectorField_add (δ₁ δ₂ : Derivation ℝ C^∞⟮I, M; ℝ⟯ C^∞⟮I, M; ℝ⟯) (x : M) :
     (δ₁ + δ₂).vectorField x = δ₁.vectorField x + δ₂.vectorField x := by
   simp only [vectorField, map_add]
+
+/-- The vector field of the negative of a derivation is the negative of its vector field. -/
+@[simp]
+theorem vectorField_neg (δ : Derivation ℝ C^∞⟮I, M; ℝ⟯ C^∞⟮I, M; ℝ⟯) (x : M) :
+    (-δ).vectorField x = -δ.vectorField x := by
+  simp only [vectorField, map_neg]
+
+/-- The vector field of a difference of derivations is the difference of their vector fields. -/
+@[simp]
+theorem vectorField_sub (δ₁ δ₂ : Derivation ℝ C^∞⟮I, M; ℝ⟯ C^∞⟮I, M; ℝ⟯) (x : M) :
+    (δ₁ - δ₂).vectorField x = δ₁.vectorField x - δ₂.vectorField x := by
+  simp only [vectorField, map_sub]
 
 /-- The vector field of a real multiple of a derivation is the same multiple of its vector field. -/
 @[simp]
@@ -321,7 +334,7 @@ theorem contMDiff_vectorField (δ : Derivation ℝ C^∞⟮I, M; ℝ⟯ C^∞⟮
     rw [mvfderiv_comp y (φ i).mdifferentiableAt hFd, ContinuousLinearMap.comp_apply,
       mvfderiv_eq_fderiv, (φ i).fderiv]
     rw [ContinuousLinearMap.comp_apply, LinearMap.coe_toContinuousLinearMap',
-      mvfderiv_apply_eq_mfderiv_apply, ContinuousLinearEquiv.coe_coe,
+      mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply, ContinuousLinearEquiv.coe_coe,
       NormedSpace.fromTangentSpace_apply]
   have htriv : (trivializationAt E (TangentSpace I) x₀ (T% δ.vectorField y)).2 =
       mvfderiv I (extChartAt I x₀) y (δ.vectorField y) := by
@@ -329,7 +342,7 @@ theorem contMDiff_vectorField (δ : Derivation ℝ C^∞⟮I, M; ℝ⟯ C^∞⟮
       (trivializationAt E (TangentSpace I) x₀) (b := y) (by simpa using hy)
       (δ.vectorField y)
     rw [TangentBundle.continuousLinearMapAt_trivializationAt hy] at h
-    rw [mvfderiv_apply_eq_mfderiv_apply]
+    rw [mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply, NormedSpace.fromTangentSpace_apply]
     exact h.symm
   rw [htriv]
   conv_lhs => rw [← b.sum_repr (mvfderiv I (extChartAt I x₀) y (δ.vectorField y))]

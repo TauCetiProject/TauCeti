@@ -5,12 +5,15 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.LinearAlgebra.ExteriorPower.Recovery
 public import TauCeti.NumberTheory.DiophantineApproximation.Subspace.Wedge.Minima
 
 import Mathlib.Data.Nat.Choose.Bounds
 import TauCeti.Algebra.Order.Floor.Ring
 import TauCeti.Data.Set.PowersetCard
+import TauCeti.LinearAlgebra.LinearIndependent.Unitriangular
 import TauCeti.LinearAlgebra.Span.Basic
+import TauCeti.NumberTheory.DiophantineApproximation.Subspace.Properness
 import TauCeti.NumberTheory.NumberField.InfinitePlace.Basic
 
 /-!
@@ -38,7 +41,15 @@ the rounded exponent of a `p`-subset exceeds the wedge exponent by at least `0` 
 domain grows with its exponents (`TauCeti.NumberField.approxDomain_mono`) the Plücker vectors lie
 in its domain at level `Q` (`TauCeti.NumberField.exists_finset_forall_plucker_mem_approxDomain`).
 The span of the first `k` corrected vectors contains the domain, and it is recovered from the
-wedge span (`TauCeti.recoverSpan_wedgeSpan`).
+wedge span (`TauCeti.recoverSpan_wedgeSpan`). Each rounded system has negative weight, so above a
+level its domain spans a proper subspace (`TauCeti.NumberField.eventually_approxSpan_ne_top`);
+since it contains the Plücker vectors of the `p`-subfamilies of a basis meeting the first `k`,
+that subspace is their wedge span, a hyperplane. Hence above a level every domain of positive rank
+lies in the subspace recovered from a hyperplane spanned by the domain of one of finitely many
+fixed wedge systems, at the same level
+(`TauCeti.NumberField.exists_finset_forall_approxSpan_eq_bot_or_le_recoverSpan`). Finiteness of
+the hyperplanes such a fixed system spans at all levels therefore gives finitely many subspaces
+containing all the domains.
 
 The rounded systems are indexed by the rounded logarithms and by a bijection at each infinite
 place, so their number depends on the number of infinite places; the statement asserts only that
@@ -49,11 +60,14 @@ they are finitely many.
 * `TauCeti.NumberField.exists_finset_forall_plucker_mem_approxDomain`: above a level, the Plücker
   vectors of the corrected minimal vectors lie in the domain of one of finitely many systems of
   wedge exponents of negative weight, fixed for each exterior degree.
+* `TauCeti.NumberField.exists_finset_forall_approxSpan_eq_bot_or_le_recoverSpan`: above a level,
+  every domain is `0` or lies in the subspace recovered from the hyperplane spanned by the domain
+  of one of finitely many wedge systems of negative weight.
 
 ## References
 
 * E. Bombieri and W. Gubler, *Heights in Diophantine Geometry*, Cambridge University Press (2006),
-  7.5.30–7.5.32.
+  7.5.30–7.5.33.
 * J.-H. Evertse, *An improvement of the quantitative Subspace theorem*, Compositio Math. 101
   (1996), 225–311, Lemma 18.
 -/
@@ -377,5 +391,68 @@ theorem exists_finset_forall_plucker_mem_approxDomain [LinearOrder ι]
     simp only [N]
     field_simp
     ring
+
+/-- **Domains above a level are recovered from hyperplanes of finitely many wedge systems**
+(Bombieri–Gubler 7.5.30–7.5.33; Evertse 1996, Lemma 18). Let the forms `L` be linearly
+independent at the infinite places and at `S₀`, and let `approxWeight S₀ c < 0`. There are a level
+`Q₀` and, for each exterior degree `p`, a finite set `𝒞 p` of exponent systems of negative weight
+for the `p`-th wedge forms, with the following property. At every level `Q ≥ Q₀` either the domain
+of `c` spans `⊥`, or for some `0 < p < card ι` and `c' ∈ 𝒞 p` the domain of `c'` at `Q` spans a
+hyperplane `U` of the space of Plücker coordinates and the domain of `c` at `Q` lies in
+`recoverSpan p U`. That subspace is proper, by `TauCeti.recoverSpan_eq_top_iff`. -/
+theorem exists_finset_forall_approxSpan_eq_bot_or_le_recoverSpan [LinearOrder ι]
+    {S₀ : Finset (FinitePlace K)} {L : AbsoluteValue K ℝ → ι → Dual K (ι → K)}
+    (hLinf : ∀ v : InfinitePlace K, LinearIndependent K (L v.val))
+    (hLfin : ∀ v ∈ S₀, LinearIndependent K (L v.val)) (hc : approxWeight S₀ c < 0) :
+    ∃ (Q₀ : ℝ) (𝒞 : (p : ℕ) → Finset (AbsoluteValue K ℝ → Set.powersetCard ι p → ℝ)),
+      (∀ p, ∀ c' ∈ 𝒞 p, approxWeight S₀ c' < 0) ∧
+      ∀ Q, Q₀ ≤ Q → approxSpan S₀ L c Q = ⊥ ∨
+        ∃ p, 0 < p ∧ p < Fintype.card ι ∧ ∃ c' ∈ 𝒞 p,
+          finrank K (approxSpan S₀ (fun v ↦ wedgeForms (L v) p) c' Q) + 1 =
+            (Fintype.card ι).choose p ∧
+          approxSpan S₀ L c Q ≤
+            recoverSpan p (approxSpan S₀ (fun v ↦ wedgeForms (L v) p) c' Q) := by
+  classical
+  set N := Fintype.card ι
+  rcases isEmpty_or_nonempty ι with hι | hι
+  · exact ⟨0, fun _ ↦ ∅, by simp, fun _ _ ↦ Or.inl (Subsingleton.elim _ _)⟩
+  have hε : 0 < -approxWeight S₀ c := neg_pos.2 hc
+  obtain ⟨Q₁, 𝒞, h𝒞, hgrid⟩ :=
+    exists_finset_forall_plucker_mem_approxDomain hLinf hLfin hε (neg_neg _).ge
+  have hN : (0 : ℝ) < N := by exact_mod_cast Fintype.card_pos
+  have h𝒞neg (p : ℕ) (c' : AbsoluteValue K ℝ → Set.powersetCard ι p → ℝ) (hc' : c' ∈ 𝒞 p) :
+      approxWeight S₀ c' < 0 :=
+    (h𝒞 p c' hc').trans_lt
+      (div_neg_of_neg_of_pos (neg_lt_zero.2 hε) (mul_pos four_pos (pow_pos hN 2)))
+  -- Above a level, the domain of `c` and the domains of the finitely many wedge systems in
+  -- degrees below `N` all span proper subspaces.
+  have hwedge : ∀ᶠ Q in atTop, ∀ p ∈ Finset.range N, ∀ c' ∈ 𝒞 p,
+      approxSpan S₀ (fun v ↦ wedgeForms (L v) p) c' Q ≠ ⊤ :=
+    (eventually_all_finset _).2 fun p _ ↦ (eventually_all_finset _).2 fun c' hc' ↦
+      eventually_approxSpan_ne_top (L := fun v ↦ wedgeForms (L v) p)
+        (fun v ↦ linearIndependent_wedgeForms (hLinf v) p)
+        (fun v hv ↦ linearIndependent_wedgeForms (hLfin v hv) p) (h𝒞neg p c' hc')
+  obtain ⟨Q₀, hQ₀⟩ := eventually_atTop.1 ((eventually_ge_atTop Q₁).and
+    ((eventually_gt_atTop 0).and ((eventually_approxSpan_ne_top hLinf hLfin hc).and hwedge)))
+  refine ⟨Q₀, 𝒞, h𝒞neg, fun Q hQ ↦ ?_⟩
+  obtain ⟨hQ₁, hQ0, hne, hne'⟩ := hQ₀ Q hQ
+  rcases Nat.eq_zero_or_pos (finrank K (approxSpan S₀ L c Q)) with hR | hR
+  · exact Or.inl (Submodule.finrank_eq_zero.1 hR)
+  have hRN : finrank K (approxSpan S₀ L c Q) < N := by
+    simpa [N] using Submodule.finrank_lt hne
+  obtain ⟨x, hx, hxm⟩ :=
+    exists_linearIndependent_mem_smul_successiveMinimum_approx hLinf hLfin c hQ0
+  obtain ⟨k, hRk, hkN, c', hc', y, hspan, hV, hmem⟩ :=
+    hgrid hQ₁ hR hRN hx (fun l ↦ (hxm l).1) fun l ↦ (hxm l).2
+  have hkp : k + (N - k) = N := by omega
+  have hy : LinearIndependent K y :=
+    hx.of_eq_add_mem_span_image_Iio fun j ↦ ⟨y j - x j, hspan j, by abel⟩
+  -- The domain of `c'` spans a proper subspace containing the wedges, so it is their span.
+  have hU := approxSpan_eq_wedgeSpan_of_forall_plucker_mem hkp hy hmem
+    (hne' _ (Finset.mem_range.2 (by omega)) c' hc')
+  refine Or.inr ⟨N - k, by omega, by omega, c', hc', ?_, ?_⟩
+  · rw [hU]
+    exact finrank_wedgeSpan_add_one hy hkp
+  · rwa [hU, recoverSpan_wedgeSpan hy hkp]
 
 end TauCeti.NumberField

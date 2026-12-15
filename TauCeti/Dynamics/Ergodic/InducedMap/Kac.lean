@@ -33,8 +33,14 @@ preservation gives
 `μ univ = ∑_{k < n} μ (A ∩ {k < positiveReturnTime T A}) + μ (G n)`.
 
 The sets `G n` decrease to the set of points that never visit `A`, the complement of
-`⋃ n, T^[n] ⁻¹' A`, and the layer-cake formula `TauCeti.lintegral_positiveReturnTime_eq_tsum`
-finishes the proof.
+`⋃ n, T^[n] ⁻¹' A` (`TauCeti.tendsto_measure_firstEntrySet_univ`), and the layer-cake formula
+`TauCeti.lintegral_positiveReturnTime_eq_tsum` finishes the proof.
+
+Telescoping `μ (E \ A)` in the same way, for `A` whose forward saturation has full measure, gives
+the level decomposition
+`μ E = ∑' k, μ ({x | k < positiveReturnTime T A x} ∩ A ∩ T^[k] ⁻¹' E)`
+(`TauCeti.measure_eq_tsum_lt_positiveReturnTime_inter_preimage`), which for `E = univ` is the
+`n → ∞` limit of the identity above, that is `∫⁻ x in A, positiveReturnTime T A x ∂μ = μ univ`.
 
 ## Main results
 
@@ -43,6 +49,7 @@ finishes the proof.
 * `TauCeti.measure_univ_eq_sum_add_firstEntrySet`: the telescoped identity above, the case
   `B = univ` of `TauCeti.measure_eq_sum_preimage_firstEntrySet_inter_add`.
 * `TauCeti.lintegral_positiveReturnTime_eq_measure_iUnion_preimage`.
+* `TauCeti.measure_eq_tsum_lt_positiveReturnTime_inter_preimage`: the level decomposition.
 * `TauCeti.lintegral_positiveReturnTime_eq_measure_univ`,
   `TauCeti.lintegral_positiveReturnTime_eq_one`, `TauCeti.kac_return_time_integral`.
 
@@ -103,7 +110,39 @@ theorem iInter_firstEntrySet_univ :
   simp only [mem_iInter, mem_firstEntrySet_iff, mem_univ, and_true, compl_iUnion]
   exact ⟨fun h n ↦ h (n + 1) n (by omega), fun h _ i _ ↦ h i⟩
 
+/-- The points `x ∈ A` with `T x, …, T^[k + 1] x ∉ A` and `T^[k + 1] x ∈ E`, that is the points of
+`A` whose image `T x` lands in `E \ A` at time `k` without visiting `A` before, are the points of
+`A` returning after time `k + 1` whose `(k + 1)`-st iterate lies in `E`. -/
+theorem preimage_firstEntrySet_sdiff_inter (E : Set X) (k : ℕ) :
+    T ⁻¹' firstEntrySet T A (E \ A) k ∩ A =
+      {x | ((k + 1 : ℕ) : ℕ∞) < positiveReturnTime T A x} ∩ A ∩ T^[k + 1] ⁻¹' E := by
+  ext x
+  simp only [mem_inter_iff, mem_preimage, mem_firstEntrySet_iff, Set.mem_sdiff, mem_ofPred_eq,
+    lt_positiveReturnTime_iff, ← Function.iterate_succ_apply]
+  constructor
+  · rintro ⟨⟨h, hE, hA'⟩, hx⟩
+    refine ⟨⟨fun i hi hik hiA ↦ ?_, hx⟩, hE⟩
+    obtain ⟨j, rfl⟩ := Nat.exists_eq_add_one_of_ne_zero hi.ne'
+    rcases (Nat.lt_or_eq_of_le (Nat.le_of_succ_le_succ hik)) with hj | rfl
+    · exact h j hj hiA
+    · exact hA' hiA
+  · rintro ⟨⟨h, hx⟩, hE⟩
+    exact ⟨⟨fun i hi ↦ h (i + 1) (by omega) (by omega), hE, h (k + 1) (by omega) le_rfl⟩, hx⟩
+
 variable [MeasurableSpace X] {μ : Measure X}
+
+/-- The measure of the points avoiding `A` at the times `0, …, n - 1` tends to the measure of the
+points whose forward orbit never meets `A`. -/
+theorem tendsto_measure_firstEntrySet_univ [IsFiniteMeasure μ] (hT : Measurable T)
+    (hA : MeasurableSet A) :
+    Tendsto (fun n ↦ μ (firstEntrySet T A univ n)) atTop (𝓝 (μ (⋃ n, T^[n] ⁻¹' A)ᶜ)) := by
+  have hanti : Antitone (firstEntrySet T A univ) := antitone_nat_of_succ_le fun n x hx ↦ by
+    rw [mem_firstEntrySet_iff] at hx ⊢
+    exact ⟨fun i hi ↦ hx.1 i (by omega), mem_univ _⟩
+  rw [← iInter_firstEntrySet_univ]
+  exact tendsto_measure_iInter_atTop
+    (fun n ↦ (measurableSet_firstEntrySet hT hA MeasurableSet.univ n).nullMeasurableSet) hanti
+    ⟨0, measure_ne_top _ _⟩
 
 /-- **Telescoped Kac identity.** For a measure-preserving map and a measurable set `A`,
 `μ univ = ∑_{k < n} μ (A ∩ {k < positiveReturnTime T A}) + μ (firstEntrySet T A univ n)`. -/
@@ -120,18 +159,9 @@ measure of the set of points whose forward orbit meets `A`. -/
 theorem lintegral_positiveReturnTime_eq_measure_iUnion_preimage [IsFiniteMeasure μ]
     (hT : MeasurePreserving T μ μ) (hA : MeasurableSet A) :
     ∫⁻ x in A, (positiveReturnTime T A x : ℝ≥0∞) ∂μ = μ (⋃ n, T^[n] ⁻¹' A) := by
-  have hG (n : ℕ) : MeasurableSet (firstEntrySet T A univ n) :=
-    measurableSet_firstEntrySet hT.measurable hA MeasurableSet.univ n
-  have hanti : Antitone (firstEntrySet T A univ) := antitone_nat_of_succ_le fun n x hx ↦ by
-    rw [mem_firstEntrySet_iff] at hx ⊢
-    exact ⟨fun i hi ↦ hx.1 i (by omega), mem_univ _⟩
-  have hlim : Tendsto (fun n ↦ μ (firstEntrySet T A univ n)) atTop
-      (𝓝 (μ (⋃ n, T^[n] ⁻¹' A)ᶜ)) := by
-    rw [← iInter_firstEntrySet_univ]
-    exact tendsto_measure_iInter_atTop (fun n ↦ (hG n).nullMeasurableSet) hanti
-      ⟨0, measure_ne_top _ _⟩
   have hsum := (ENNReal.tendsto_nat_tsum
-    fun k ↦ μ ({x | (k : ℕ∞) < positiveReturnTime T A x} ∩ A)).add hlim
+    fun k ↦ μ ({x | (k : ℕ∞) < positiveReturnTime T A x} ∩ A)).add
+      (tendsto_measure_firstEntrySet_univ (μ := μ) hT.measurable hA)
   have hU : MeasurableSet (⋃ n, T^[n] ⁻¹' A) :=
     MeasurableSet.iUnion fun n ↦ hT.measurable.iterate n hA
   have h := tendsto_nhds_unique (tendsto_const_nhds.congr
@@ -139,6 +169,44 @@ theorem lintegral_positiveReturnTime_eq_measure_iUnion_preimage [IsFiniteMeasure
   rw [← measure_add_measure_compl hU] at h
   rw [lintegral_positiveReturnTime_eq_tsum hT.measurable hA]
   exact (ENNReal.add_left_inj (measure_ne_top _ _)).1 h.symm
+
+/-- **Level decomposition.** For a measure-preserving map `T` of a finite measure space and a
+measurable set `A` whose forward saturation has full measure, every measurable `E` satisfies
+`μ E = ∑' k, μ ({x | k < positiveReturnTime T A x} ∩ A ∩ T^[k] ⁻¹' E)`. -/
+theorem measure_eq_tsum_lt_positiveReturnTime_inter_preimage [IsFiniteMeasure μ]
+    (hT : MeasurePreserving T μ μ) (hA : MeasurableSet A) (hsat : μ (⋃ n, T^[n] ⁻¹' A) = μ univ)
+    {E : Set X} (hE : MeasurableSet E) :
+    μ E = ∑' k : ℕ, μ ({x | (k : ℕ∞) < positiveReturnTime T A x} ∩ A ∩ T^[k] ⁻¹' E) := by
+  set f : ℕ → ℝ≥0∞ := fun k ↦ μ ({x | (k : ℕ∞) < positiveReturnTime T A x} ∩ A ∩ T^[k] ⁻¹' E)
+  have hEA : MeasurableSet (E \ A) := hE.diff hA
+  -- the remainders avoid `A` before time `n`, so they shrink to a null set
+  have hU : MeasurableSet (⋃ n, T^[n] ⁻¹' A) :=
+    MeasurableSet.iUnion fun n ↦ hT.measurable.iterate n hA
+  have hlim := tendsto_measure_firstEntrySet_univ (μ := μ) hT.measurable hA
+  rw [measure_compl hU (measure_ne_top _ _), hsat, tsub_self] at hlim
+  have hrem : Tendsto (fun n ↦ μ (firstEntrySet T A (E \ A) n)) atTop (𝓝 0) :=
+    tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds hlim (fun _ ↦ bot_le)
+      fun n ↦ measure_mono fun x hx ↦ by
+        rw [mem_firstEntrySet_iff] at hx ⊢
+        exact ⟨hx.1, mem_univ _⟩
+  -- telescoping `μ (E \ A)` along the splitting by `A`
+  have htel (n : ℕ) : μ (E \ A) = ∑ k ∈ Finset.range n, f (k + 1) +
+      μ (firstEntrySet T A (E \ A) n) := by
+    simpa only [preimage_firstEntrySet_sdiff_inter] using
+      measure_eq_sum_preimage_firstEntrySet_inter_add hT hA hEA n
+  have hsum := (ENNReal.tendsto_nat_tsum fun k ↦ f (k + 1)).add hrem
+  rw [add_zero] at hsum
+  have hdiff : μ (E \ A) = ∑' k, f (k + 1) :=
+    tendsto_nhds_unique (tendsto_const_nhds.congr htel) hsum
+  have hf0 : f 0 = μ (E ∩ A) := by
+    simp only [f, Nat.cast_zero, Function.iterate_zero, preimage_id_eq, id_eq]
+    congr 1
+    ext x
+    simp only [mem_inter_iff, mem_ofPred_eq]
+    exact ⟨fun h ↦ ⟨h.2, h.1.2⟩, fun h ↦
+      ⟨⟨(zero_lt_one.trans_le (one_le_positiveReturnTime T A x)), h.2⟩, h.1⟩⟩
+  rw [← measure_inter_add_sdiff E hA, hdiff, ← hf0]
+  exact (tsum_eq_zero_add' CompleteLattice.summable).symm
 
 /-- **Kac's formula for noninvertible maps.** For an ergodic map `T` of a finite measure space
 and a measurable set `A` with `μ A ≠ 0`, the extended integral of the return time over `A` is

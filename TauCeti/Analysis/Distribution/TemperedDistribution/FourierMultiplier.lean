@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Distribution.FourierMultiplier
 public import Mathlib.Analysis.Distribution.Support
 import TauCeti.Analysis.Distribution.SchwartzSpace.Basic
 import TauCeti.Analysis.Distribution.SchwartzSpace.Fourier
+import TauCeti.Analysis.Distribution.TemperateGrowth
 import TauCeti.Analysis.Distribution.TemperedDistribution.SmulLeft
 
 /-!
@@ -40,6 +41,13 @@ over `ℂ`.
   is the multiplier on Schwartz functions with the reflected symbol, `(T_g u) f = u (T_{g(-·)} f)`.
 * `TemperedDistribution.fourierMultiplierCLM_apply_apply_of_even`: a multiplier with an even
   symbol is the transpose of the multiplier on Schwartz functions, `(T_g u) f = u (T_g f)`.
+* `TemperedDistribution.fourierMultiplierCLM_two_pi_I_smul_inner`: the directional derivative `∂ₘ`
+  is the Fourier multiplier with symbol `2πi ⟪ξ, m⟫`.
+* `TemperedDistribution.fourierMultiplierCLM_two_pi_I_pow_mul_prod_inner`: the iterated directional
+  derivative `∂^{m}` along `m : Fin k → E` is the Fourier multiplier with the monomial symbol
+  `(2πi)ᵏ ∏ᵢ ⟪ξ, mᵢ⟫`.
+* `TemperedDistribution.hasTemperateGrowth_two_pi_I_pow_mul_prod_inner`: this monomial symbol has
+  temperate growth.
 * `TemperedDistribution.lineDerivOp_fourierMultiplierCLM`,
   `TemperedDistribution.iteratedLineDerivOp_fourierMultiplierCLM`: directional derivatives and
   their iterates commute with Fourier multipliers.
@@ -152,6 +160,43 @@ theorem fourierMultiplierCLM_add {g₁ g₂ : E → ℂ} (hg₁ : g₁.HasTemper
     fourierMultiplierCLM F (g₁ + g₂) = fourierMultiplierCLM F g₁ + fourierMultiplierCLM F g₂ := by
   ext f u
   simp [SchwartzMap.smulLeftCLM_add hg₁ hg₂]
+
+open Real Complex in
+/-- The directional derivative `∂ₘ` is the Fourier multiplier with symbol `2πi ⟪ξ, m⟫`. -/
+theorem fourierMultiplierCLM_two_pi_I_smul_inner (m : E) (u : 𝓢'(E, F)) :
+    fourierMultiplierCLM F ((2 * π * I) • fun ξ ↦ (inner ℝ ξ m : ℂ)) u = ∂_{m} u := by
+  rw [fourierMultiplierCLM_smul (by fun_prop), smul_apply,
+    ← lineDeriv_eq_fourierMultiplierCLM]
+
+omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
+open Real Complex in
+/-- The monomial symbol `(2πi)ᵏ ∏ᵢ ⟪ξ, mᵢ⟫` of the iterated directional derivative `∂^{m}` has
+temperate growth. -/
+theorem hasTemperateGrowth_two_pi_I_pow_mul_prod_inner {k : ℕ} (m : Fin k → E) :
+    (fun ξ : E ↦ (2 * π * I) ^ k * ∏ i, (inner ℝ ξ (m i) : ℂ)).HasTemperateGrowth :=
+  (Function.HasTemperateGrowth.const _).fun_mul (.prod _ fun i _ ↦ by fun_prop)
+
+open Real Complex in
+/-- The iterated directional derivative `∂^{m} = ∂_{m 0} ⋯ ∂_{m (k - 1)}` is the Fourier multiplier
+with the monomial symbol `(2πi)ᵏ ∏ᵢ ⟪ξ, mᵢ⟫`. -/
+theorem fourierMultiplierCLM_two_pi_I_pow_mul_prod_inner {k : ℕ} (m : Fin k → E)
+    (u : 𝓢'(E, F)) :
+    fourierMultiplierCLM F (fun ξ ↦ (2 * π * I) ^ k * ∏ i, (inner ℝ ξ (m i) : ℂ)) u = ∂^{m} u := by
+  induction k with
+  | zero =>
+    simp only [pow_zero, Finset.univ_eq_empty, Finset.prod_empty, mul_one,
+      fourierMultiplierCLM_const, one_smul, ContinuousLinearMap.id_apply,
+      LineDeriv.iteratedLineDerivOp_fin_zero]
+  | succ k ih =>
+    have hsymb : (fun ξ : E ↦ (2 * π * I) ^ (k + 1) * ∏ i, (inner ℝ ξ (m i) : ℂ)) =
+        (fun ξ ↦ (2 * π * I) ^ k * ∏ i, (inner ℝ ξ (Fin.tail m i) : ℂ)) *
+          (2 * π * I) • fun ξ ↦ (inner ℝ ξ (m 0) : ℂ) := by
+      ext ξ
+      simp only [Fin.prod_univ_succ, Fin.tail, Pi.mul_apply, Pi.smul_apply, smul_eq_mul]
+      ring
+    rw [hsymb, ← fourierMultiplierCLM_fourierMultiplierCLM_apply
+        (hasTemperateGrowth_two_pi_I_pow_mul_prod_inner (Fin.tail m)) (by fun_prop), ih,
+      fourierMultiplierCLM_two_pi_I_smul_inner, LineDeriv.iteratedLineDerivOp_succ_left]
 
 /-- A directional derivative, the Fourier multiplier with symbol `2πi ⟪ξ, m⟫`, commutes with every
 Fourier multiplier of temperate growth. -/

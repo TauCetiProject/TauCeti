@@ -427,10 +427,6 @@ theorem kummerClass_mul (a b : Kˣ) :
     kummerClass (a * b) = kummerClass a + kummerClass b := by
   simp [kummerClass]
 
-local instance : ContinuousSMul (AbsoluteGaloisGroup K)
-    (trivialF2 (AbsoluteGaloisGroup K)).V :=
-  (isSmoothDiscrete_trivialF2 (AbsoluteGaloisGroup K)).continuousSMul
-
 /-- Equality of units of a separable closure is decidable, classically. This is what lets the
 value formula `TauCeti.kummerCocycleModTwo_apply` be stated with an `if`; it carries no
 mathematical content and is local to this file. -/

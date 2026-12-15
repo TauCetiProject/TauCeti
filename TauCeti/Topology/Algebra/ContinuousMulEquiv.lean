@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Topology.Algebra.ContinuousMonoidHom
 public import Mathlib.Topology.Constructions
+public import Mathlib.Topology.Homeomorph.Lemmas
 public import Mathlib.Algebra.Group.Equiv.TypeTags
 public import Mathlib.Algebra.Group.ULift
 
@@ -22,13 +23,20 @@ upgraded to `ContinuousMulEquiv`s: the first two transport properties of topolog
 as being pro-`p` or amenable, between the two shapes of a product, and the last collapses a
 product decomposition of a topological group whose second factor turns out to be trivial. The
 product of two topological isomorphisms is `MulEquiv.prodCongr` upgraded to a `ContinuousMulEquiv`,
-which needs only `Mul` on the factors.
+which needs only `Mul` on the factors. The product `M × N` with a one-point topological magma `M`
+is topologically isomorphic to `N` through the second projection, which is `Homeomorph.uniqueProd`
+upgraded to a `ContinuousMulEquiv`; it applies, for instance, when the first factor is the vector
+group of a zero real vector space.
 Likewise,
 `ContinuousMulEquiv.multiplicativeAdditive` upgrades the round-trip equivalence
 `MulEquiv.multiplicativeAdditive` (`Multiplicative (Additive M) ≃ₜ* M`), and the universe lift
 `ULift M` of a topological monoid is topologically isomorphic to `M`, which is `MulEquiv.ulift`
 upgraded to a `ContinuousMulEquiv`; it lets a universal property whose target must live in a fixed
 universe be applied to a group in a smaller one.
+Postcomposition with a topological isomorphism `N ≃ₜ* N'` identifies the continuous homomorphisms
+into `N` with those into `N'`, as `MulEquiv.monoidHomCongrRightEquiv` does without topologies.
+A continuous bijective homomorphism from a compact space to a Hausdorff space is a topological
+isomorphism, since its inverse is automatically continuous.
 
 ## Main definitions
 
@@ -44,14 +52,26 @@ universe be applied to a group in a smaller one.
 * `ContinuousMulEquiv.prodCongr`: the product `M × N ≃ₜ* M' × N'` of topological isomorphisms
   `M ≃ₜ* M'` and `N ≃ₜ* N'` (with additive version `ContinuousAddEquiv.prodCongr`), with its
   evaluation lemmas `prodCongr_apply` and `prodCongr_symm`.
+* `ContinuousMulEquiv.uniqueProd`: the second projection `M × N ≃ₜ* N` for a one-point `M` (with
+  additive version `ContinuousAddEquiv.uniqueProd`), with its evaluation lemmas `coe_uniqueProd`
+  and `uniqueProd_symm_apply`.
 * `ContinuousAddEquiv.toMultiplicative`: a topological isomorphism `M ≃ₜ+ N` of additive groups
   as a topological isomorphism `Multiplicative M ≃ₜ* Multiplicative N`, with its evaluation
   lemmas `toMultiplicative_apply` and `toMultiplicative_symm_apply`.
+* `ContinuousMulEquiv.toAdditive`: a topological multiplicative isomorphism as a topological
+  additive isomorphism between the additive type tags.
 * `TauCeti.ContinuousMulEquiv.multiplicativeAdditive`: the round-trip topological isomorphism
   `Multiplicative (Additive M) ≃ₜ* M`, with its evaluation lemmas `multiplicativeAdditive_apply`
   and `multiplicativeAdditive_symm_apply`.
 * `TauCeti.ContinuousMulEquiv.ulift`: the topological isomorphism `ULift M ≃ₜ* M`, with its
   evaluation lemmas `ulift_apply` and `ulift_symm_apply`.
+* `ContinuousMulEquiv.continuousMonoidHomCongrRightEquiv`: the equivalence
+  `(M →ₜ* N) ≃ (M →ₜ* N')` given by postcomposition with `N ≃ₜ* N'` (with additive version
+  `ContinuousAddEquiv.continuousAddMonoidHomCongrRightEquiv`), with its evaluation lemma
+  `continuousMonoidHomCongrRightEquiv_apply_apply`.
+* `ContinuousMulEquiv.ofBijectiveOfCompact`: a continuous bijective homomorphism from a compact
+  space to a Hausdorff space, as a topological isomorphism (with additive version
+  `ContinuousAddEquiv.ofBijectiveOfCompact`), with its coercion lemma `coe_ofBijectiveOfCompact`.
 -/
 
 public section
@@ -171,6 +191,30 @@ theorem _root_.ContinuousMulEquiv.prodCongr_symm (e : M ≃ₜ* M') (e' : N ≃�
 
 end ProdCongr
 
+section UniqueProd
+
+variable (M N : Type*) [Mul M] [Mul N] [TopologicalSpace M] [TopologicalSpace N] [Unique M]
+
+/-- The second projection `M × N ≃ₜ* N` from the product with a one-point topological magma `M`.
+This is `Homeomorph.uniqueProd` as a continuous multiplicative isomorphism. -/
+@[to_additive /-- The second projection `M × N ≃ₜ+ N` from the product with a one-point
+topological additive magma `M`. This is `Homeomorph.uniqueProd` as a continuous additive
+isomorphism. -/]
+def _root_.ContinuousMulEquiv.uniqueProd : M × N ≃ₜ* N :=
+  ContinuousMulEquiv.mk' (Homeomorph.uniqueProd M N) fun _ _ ↦ rfl
+
+@[to_additive (attr := simp)]
+theorem _root_.ContinuousMulEquiv.coe_uniqueProd :
+    ⇑(ContinuousMulEquiv.uniqueProd M N) = Prod.snd :=
+  (rfl)
+
+@[to_additive (attr := simp)]
+theorem _root_.ContinuousMulEquiv.uniqueProd_symm_apply (y : N) :
+    (ContinuousMulEquiv.uniqueProd M N).symm y = (default, y) :=
+  (rfl)
+
+end UniqueProd
+
 section ToMultiplicative
 
 variable {M N : Type*} [Add M] [Add N] [TopologicalSpace M] [TopologicalSpace N]
@@ -195,6 +239,32 @@ theorem _root_.ContinuousAddEquiv.toMultiplicative_symm_apply (e : M ≃ₜ+ N)
   (rfl)
 
 end ToMultiplicative
+
+section ToAdditive
+
+variable {M N : Type*} [Mul M] [Mul N] [TopologicalSpace M] [TopologicalSpace N]
+
+/-- A topological multiplicative isomorphism as a topological additive isomorphism between
+the additive type tags. -/
+def _root_.ContinuousMulEquiv.toAdditive (e : M ≃ₜ* N) : Additive M ≃ₜ+ Additive N where
+  toAddEquiv := MulEquiv.toAdditive e.toMulEquiv
+  continuous_toFun := continuous_ofMul.comp (e.continuous.comp continuous_toMul)
+  continuous_invFun := continuous_ofMul.comp (e.symm.continuous.comp continuous_toMul)
+
+/-- Applying the additive isomorphism applies the original isomorphism to the untagged value. -/
+@[simp]
+theorem _root_.ContinuousMulEquiv.toAdditive_apply (e : M ≃ₜ* N) (x : Additive M) :
+    e.toAdditive x = ofMul (e x.toMul) :=
+  (rfl)
+
+/-- Applying the inverse additive isomorphism applies the original inverse to the untagged
+value. -/
+@[simp]
+theorem _root_.ContinuousMulEquiv.toAdditive_symm_apply (e : M ≃ₜ* N) (y : Additive N) :
+    e.toAdditive.symm y = ofMul (e.symm y.toMul) :=
+  (rfl)
+
+end ToAdditive
 
 section RoundTrip
 
@@ -245,5 +315,61 @@ theorem ContinuousMulEquiv.ulift_symm_apply (x : M) :
   (rfl)
 
 end ULift
+
+section HomCongr
+
+variable {M N N' : Type*} [Monoid M] [Monoid N] [Monoid N'] [TopologicalSpace M]
+  [TopologicalSpace N] [TopologicalSpace N']
+
+/-- The equivalence `(M →ₜ* N) ≃ (M →ₜ* N')` given by postcomposition with a topological
+isomorphism `e : N ≃ₜ* N'`. This is `MulEquiv.monoidHomCongrRightEquiv` for continuous
+homomorphisms. -/
+@[to_additive /-- The equivalence `(M →ₜ+ N) ≃ (M →ₜ+ N')` given by postcomposition with a
+topological isomorphism `e : N ≃ₜ+ N'`. This is `AddEquiv.addMonoidHomCongrRightEquiv` for
+continuous homomorphisms. -/]
+def _root_.ContinuousMulEquiv.continuousMonoidHomCongrRightEquiv (e : N ≃ₜ* N') :
+    (M →ₜ* N) ≃ (M →ₜ* N') where
+  toFun φ := e.toContinuousMonoidHom.comp φ
+  invFun φ := e.symm.toContinuousMonoidHom.comp φ
+  left_inv _ := ContinuousMonoidHom.ext fun _ ↦ e.symm_apply_apply _
+  right_inv _ := ContinuousMonoidHom.ext fun _ ↦ e.apply_symm_apply _
+
+@[to_additive (attr := simp)]
+theorem _root_.ContinuousMulEquiv.continuousMonoidHomCongrRightEquiv_apply_apply (e : N ≃ₜ* N')
+    (φ : M →ₜ* N) (x : M) : e.continuousMonoidHomCongrRightEquiv φ x = e (φ x) :=
+  (rfl)
+
+@[to_additive (attr := simp)]
+theorem _root_.ContinuousMulEquiv.continuousMonoidHomCongrRightEquiv_symm (e : N ≃ₜ* N') :
+    (e.continuousMonoidHomCongrRightEquiv : (M →ₜ* N) ≃ (M →ₜ* N')).symm =
+      e.symm.continuousMonoidHomCongrRightEquiv :=
+  (rfl)
+
+end HomCongr
+
+section OfBijective
+
+variable {G H F : Type*} [Mul G] [Mul H] [TopologicalSpace G] [TopologicalSpace H] [CompactSpace G]
+  [T2Space H] [FunLike F G H] [MulHomClass F G H]
+
+/-- A continuous bijective homomorphism from a compact space to a Hausdorff space is a topological
+isomorphism. This is `MulEquiv.ofBijective` as a `ContinuousMulEquiv`: its inverse is continuous
+by `Continuous.continuous_symm_of_equiv_compact_to_t2`. -/
+@[to_additive /-- A continuous bijective additive homomorphism from a compact space to a Hausdorff
+space is a topological isomorphism. This is `AddEquiv.ofBijective` as a `ContinuousAddEquiv`: its
+inverse is continuous by `Continuous.continuous_symm_of_equiv_compact_to_t2`. -/]
+noncomputable def _root_.ContinuousMulEquiv.ofBijectiveOfCompact (f : F) (hf : Continuous f)
+    (hb : Function.Bijective f) : G ≃ₜ* H where
+  toMulEquiv := MulEquiv.ofBijective f hb
+  continuous_toFun := hf
+  continuous_invFun :=
+    hf.continuous_symm_of_equiv_compact_to_t2 (f := (MulEquiv.ofBijective f hb).toEquiv)
+
+@[to_additive (attr := simp)]
+theorem _root_.ContinuousMulEquiv.coe_ofBijectiveOfCompact (f : F) (hf : Continuous f)
+    (hb : Function.Bijective f) : ⇑(ContinuousMulEquiv.ofBijectiveOfCompact f hf hb) = f :=
+  (rfl)
+
+end OfBijective
 
 end TauCeti

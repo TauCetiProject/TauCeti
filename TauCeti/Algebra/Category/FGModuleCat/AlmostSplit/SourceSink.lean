@@ -62,9 +62,8 @@ of finitely generated indecomposable modules, each of whose components is irredu
 theorem exists_isRightAlmostSplit_biproduct_of_finite {M : FGModuleCat.{w} A}
     (hM : Indecomposable M) :
     ∃ (n : ℕ) (F : Fin n → FGModuleCat.{w} A) (p : ⨁ F ⟶ M),
-      (∀ j, Indecomposable (F j)) ∧ IsRightAlmostSplit p ∧
-        (∀ u : ⨁ F ⟶ ⨁ F, u ≫ p = p → IsIso u) ∧
-          ∀ j, IsIrreducibleMorphism (biproduct.ι F j ≫ p) := by
+      (∀ j, Indecomposable (F j)) ∧ IsRightAlmostSplit p ∧ IsRightMinimal p ∧
+        ∀ j, IsIrreducibleMorphism (biproduct.ι F j ≫ p) := by
   have : IsArtinianRing A := IsArtinianRing.of_finite R A
   obtain ⟨n, F, p, hF, hp⟩ := exists_isRightAlmostSplit_biproduct
     ((indecomposable_obj_iff M).mpr hM) fun hP ↦ by
@@ -79,9 +78,8 @@ finitely generated indecomposable modules, each of whose components is irreducib
 theorem exists_isLeftAlmostSplit_biproduct_of_finite {M : FGModuleCat.{w} A}
     (hM : Indecomposable M) :
     ∃ (n : ℕ) (F : Fin n → FGModuleCat.{w} A) (i : M ⟶ ⨁ F),
-      (∀ j, Indecomposable (F j)) ∧ IsLeftAlmostSplit i ∧
-        (∀ u : ⨁ F ⟶ ⨁ F, i ≫ u = i → IsIso u) ∧
-          ∀ j, IsIrreducibleMorphism (i ≫ biproduct.π F j) := by
+      (∀ j, Indecomposable (F j)) ∧ IsLeftAlmostSplit i ∧ IsLeftMinimal i ∧
+        ∀ j, IsIrreducibleMorphism (i ≫ biproduct.π F j) := by
   have : IsArtinianRing A := IsArtinianRing.of_finite R A
   obtain ⟨n, F, i, hF, hi⟩ := exists_isLeftAlmostSplit_biproduct
     ((indecomposable_obj_iff M).mpr hM) fun hI ↦ by
@@ -93,16 +91,14 @@ theorem exists_isLeftAlmostSplit_biproduct_of_finite {M : FGModuleCat.{w} A}
 /-- **Existence of sink maps.** Over an Artin algebra, every finitely generated indecomposable
 module is the target of a right minimal right almost split morphism in `FGModuleCat`. -/
 theorem exists_right_minimal_isRightAlmostSplit {M : FGModuleCat.{w} A} (hM : Indecomposable M) :
-    ∃ (Y : FGModuleCat.{w} A) (g : Y ⟶ M), IsRightAlmostSplit g ∧
-      ∀ φ : Y ⟶ Y, φ ≫ g = g → IsIso φ := by
+    ∃ (Y : FGModuleCat.{w} A) (g : Y ⟶ M), IsRightAlmostSplit g ∧ IsRightMinimal g := by
   obtain ⟨_, _, g, -, hg, hmin, -⟩ := exists_isRightAlmostSplit_biproduct_of_finite R hM
   exact ⟨_, g, hg, hmin⟩
 
 /-- **Existence of source maps.** Over an Artin algebra, every finitely generated indecomposable
 module is the source of a left minimal left almost split morphism in `FGModuleCat`. -/
 theorem exists_left_minimal_isLeftAlmostSplit {M : FGModuleCat.{w} A} (hM : Indecomposable M) :
-    ∃ (Y : FGModuleCat.{w} A) (f : M ⟶ Y), IsLeftAlmostSplit f ∧
-      ∀ φ : Y ⟶ Y, f ≫ φ = f → IsIso φ := by
+    ∃ (Y : FGModuleCat.{w} A) (f : M ⟶ Y), IsLeftAlmostSplit f ∧ IsLeftMinimal f := by
   obtain ⟨_, _, f, -, hf, hmin, -⟩ := exists_isLeftAlmostSplit_biproduct_of_finite R hM
   exact ⟨_, f, hf, hmin⟩
 
@@ -112,8 +108,7 @@ exactly when `(h, h') : X ⊞ X' ⟶ M` is right minimal right almost split for 
 theorem isIrreducibleMorphism_iff_exists_isRightAlmostSplit_biprod_desc
     {X M : FGModuleCat.{w} A} (hM : Indecomposable M) (hX : ¬ IsZero X) (h : X ⟶ M) :
     IsIrreducibleMorphism h ↔ ∃ (X' : FGModuleCat.{w} A) (h' : X' ⟶ M),
-      IsRightAlmostSplit (biprod.desc h h') ∧
-        ∀ u : X ⊞ X' ⟶ X ⊞ X', u ≫ biprod.desc h h' = biprod.desc h h' → IsIso u := by
+      IsRightAlmostSplit (biprod.desc h h') ∧ IsRightMinimal (biprod.desc h h') := by
   have : IsArtinianRing A := IsArtinianRing.of_finite R A
   obtain ⟨Y, g, hg, hmin⟩ := exists_right_minimal_isRightAlmostSplit R hM
   exact hg.isIrreducibleMorphism_iff_exists_biprod_desc hmin hX h
@@ -124,8 +119,7 @@ exactly when `(h, h') : M ⟶ X ⊞ X'` is left minimal left almost split for so
 theorem isIrreducibleMorphism_iff_exists_isLeftAlmostSplit_biprod_lift
     {M X : FGModuleCat.{w} A} (hM : Indecomposable M) (hX : ¬ IsZero X) (h : M ⟶ X) :
     IsIrreducibleMorphism h ↔ ∃ (X' : FGModuleCat.{w} A) (h' : M ⟶ X'),
-      IsLeftAlmostSplit (biprod.lift h h') ∧
-        ∀ u : X ⊞ X' ⟶ X ⊞ X', biprod.lift h h' ≫ u = biprod.lift h h' → IsIso u := by
+      IsLeftAlmostSplit (biprod.lift h h') ∧ IsLeftMinimal (biprod.lift h h') := by
   have : IsArtinianRing A := IsArtinianRing.of_finite R A
   obtain ⟨Y, f, hf, hmin⟩ := exists_left_minimal_isLeftAlmostSplit R hM
   exact hf.isIrreducibleMorphism_iff_exists_biprod_lift hmin hX h

@@ -61,6 +61,8 @@ The cotangent examples, the zero section and the graphs of exact one-forms, are 
 * `Diffeomorph.isExactLagrangianMap_comp_iff`: transport by exact symplectomorphisms.
 * `TauCeti.SymplecticForm.isClosed_mpullback_radialPrimitive`: an isotropic map pulls the radial
   primitive back to a closed form.
+* `TauCeti.SymplecticForm.isSmoothForm_mpullback_radialPrimitive_and_mextDeriv_eq_zero`: the same
+  for the underlying form, as a smooth one-form with zero exterior derivative.
 
 ## References
 
@@ -208,7 +210,7 @@ theorem isExactLagrangianMap_add_mextDeriv_iff (hf : ContMDiff J I ∞ f)
   -- `f^*θ' = f^*θ + d(g ∘ f)`.
   have hpull : mpullback J I f θ'.val =
       mpullback J I f θ.val + mextDeriv (RoughForm.ofFunction J (g ∘ f)) := by
-    rw [hθ', mpullback_add, mpullback_mextDeriv_ofFunction (hf.mdifferentiable (by simp))
+    rw [hθ', map_add, mpullback_mextDeriv_ofFunction (hf.mdifferentiable (by simp))
       (hg.mdifferentiable (by simp))]
   -- The primitive `h + g ∘ f` is smooth exactly when `h` is.
   have hsmooth : ContMDiff J 𝓘(ℝ) ∞ (h + g ∘ f) ↔ ContMDiff J 𝓘(ℝ) ∞ h :=
@@ -281,6 +283,18 @@ theorem SymplecticForm.isClosed_mpullback_radialPrimitive (σ : SymplecticForm V
     ← SmoothForm.coe_mpullback f hf,
     (SmoothTwoForm.IsNondegenerate.isIsotropicMap_iff_mpullback_eq_zero hf).1 h]
   exact ZeroMemClass.coe_zero _
+
+/-- **Isotropic maps pull the radial primitive back to smooth closed forms.** Along a smooth map
+`f` whose tangent images are isotropic for `σ`, the underlying form of `f^* λ` is a smooth one-form
+with `d(f^* λ) = 0`, as the period lemmas take it. -/
+theorem SymplecticForm.isSmoothForm_mpullback_radialPrimitive_and_mextDeriv_eq_zero
+    (σ : SymplecticForm V) {f : M → V} (hf : ContMDiff I 𝓘(ℝ, V) ∞ f)
+    (h : (isNondegenerate_constSmooth σ).IsIsotropicMap I f) :
+    IsSmoothForm I 1 (mpullback I 𝓘(ℝ, V) f σ.radialPrimitive.val) ∧
+      mextDeriv (mpullback I 𝓘(ℝ, V) f σ.radialPrimitive.val) = 0 := by
+  rw [← SmoothForm.coe_mpullback f hf, ← SmoothForm.isClosed_def]
+  exact ⟨(SmoothForm.mpullback f hf σ.radialPrimitive).isSmoothForm.of_le (by simp),
+    σ.isClosed_mpullback_radialPrimitive hf h⟩
 
 end Isotropic
 

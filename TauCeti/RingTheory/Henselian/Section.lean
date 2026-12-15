@@ -107,7 +107,8 @@ theorem comp_bijective :
     · obtain ⟨s, rfl⟩ := Ideal.Quotient.mk_surjective x
       rw [Henselization.reducedMap_mk, Ideal.Quotient.eq_zero_iff_mem, hJC] at hx
       -- `ψC` kills `J C`, and restricts to the quotient map on `S`.
-      have hle : (J.map (algebraMap S A)).map (algebraMap A C) ≤ RingHom.ker ψC := by
+      have hle : (J.map (algebraMap S A)).map (algebraMap A C) ≤
+          RingHom.ker (ψC : C →+* S ⧸ J) := by
         rw [← hJC, Ideal.map_le_iff_le_comap]
         intro j hj
         simpa [Ideal.Quotient.eq_zero_iff_mem] using hj

@@ -56,9 +56,8 @@ part of the curvature of large-parameter Seiberg–Witten solutions.
 
 * `TauCeti.Manifold.laplaceBeltrami_nonpos_of_isLocalMax`,
   `TauCeti.Manifold.laplaceBeltrami_nonneg_of_isLocalMin`: the sign of `Δ` at local extrema.
-* `TauCeti.Manifold.hessian_self_le_of_eventuallyLE_of_eq`,
-  `TauCeti.Manifold.laplaceBeltrami_le_of_eventuallyLE_of_eq`: a function touching another
-  from above has larger diagonal Hessian and Laplace–Beltrami operator at contact.
+* `TauCeti.Manifold.hessian_self_le_of_eventuallyLE_of_eq`: a function touching another from
+  above has larger diagonal Hessian at contact.
 * `TauCeti.Manifold.laplaceBeltrami_add_mul_nonpos_of_isLocalMax`: `Δ f + k Δ g ≤ 0` at a local
   maximum of `f + k g`.
 * `TauCeti.Manifold.exists_forall_ge_and_laplaceBeltrami_nonpos`,
@@ -82,6 +81,9 @@ part of the curvature of large-parameter Seiberg–Witten solutions.
 * `TauCeti.Manifold.exists_mem_sdiff_interior_isMinOn_of_laplaceBeltrami_neg`: a function with
   negative Laplacian on the interior of a nonempty compact set `K` attains its minimum over `K`
   on `K \ interior K`.
+* `TauCeti.Manifold.nonpos_of_forall_mem_sdiff_interior_nonpos_of_laplaceBeltrami_nonpos_imp_neg`:
+  a function on a compact set `K` which is nonpositive on `K \ interior K`, and negative at every
+  interior point where its Laplacian is nonpositive, is nonpositive on `K`.
 * `TauCeti.Manifold.le_of_laplaceBeltrami_nonneg_of_forall_mem_sdiff_interior_le`:
   the weak maximum principle for subharmonic functions, in the presence of a strict subsolution.
 * `TauCeti.Manifold.ge_of_laplaceBeltrami_nonpos_of_forall_mem_sdiff_interior_ge`:
@@ -166,20 +168,6 @@ theorem hessian_self_le_of_eventuallyLE_of_eq {g : M → ℝ}
     (hg.eventually_mdifferentiableAt two_ne_zero) (hf.eventually_mdifferentiableAt two_ne_zero)
     (mdifferentiableAt_mgradient hg) (mdifferentiableAt_mgradient hf)] at hh
   exact sub_nonneg.mp hh
-
-/-- If `g` touches `f` from above at an interior point, its Laplace–Beltrami operator is larger. -/
-theorem laplaceBeltrami_le_of_eventuallyLE_of_eq {g : M → ℝ}
-    (hf : ContMDiffAt I 𝓘(ℝ) 2 f x) (hg : ContMDiffAt I 𝓘(ℝ) 2 g x) (hx : I.IsInteriorPoint x)
-    (hle : ∀ᶠ y in 𝓝 x, f y ≤ g y)
-    (heq : f x = g x) : laplaceBeltrami I f x ≤ laplaceBeltrami I g x := by
-  have hmax : IsLocalMax (f - g) x := by
-    filter_upwards [hle] with y hy
-    simpa only [Pi.sub_apply, heq, sub_self] using sub_nonpos.mpr hy
-  have hsub : ContMDiffAt I 𝓘(ℝ) 2 (f - g) x := hf.sub hg
-  have hadd := laplaceBeltrami_add_of_contMDiffAt I hsub hg
-  rw [sub_add_cancel] at hadd
-  have hΔ := laplaceBeltrami_nonpos_of_isLocalMax hsub hx hmax
-  linarith
 
 /-- On a compact boundaryless Riemannian manifold, a `C²` function attains its maximum at a point
 where its Laplace–Beltrami operator `Δ = div ∘ grad` is nonpositive. -/
@@ -380,6 +368,22 @@ theorem exists_mem_sdiff_interior_isMinOn_of_laplaceBeltrami_neg (hK : IsCompact
   refine ⟨x, ⟨hxK, fun hx ↦ ?_⟩, hmin⟩
   exact (hneg x hx).not_ge (laplaceBeltrami_nonneg_of_isLocalMin (hw x hx)
     BoundarylessManifold.isInteriorPoint (hmin.isLocalMin (mem_interior_iff_mem_nhds.1 hx)))
+
+/-- **Weak maximum principle with a strict interior condition.** Let `w` be continuous on a compact
+set `K` and `C²` on its interior. If `w ≤ 0` on `K \ interior K`, and `w < 0` at every interior
+point where `Δ w ≤ 0`, then `w ≤ 0` on `K`. -/
+theorem nonpos_of_forall_mem_sdiff_interior_nonpos_of_laplaceBeltrami_nonpos_imp_neg
+    (hK : IsCompact K) {w : M → ℝ} (hcont : ContinuousOn w K)
+    (hw : ∀ x ∈ interior K, ContMDiffAt I 𝓘(ℝ) 2 w x)
+    (hint : ∀ x ∈ interior K, laplaceBeltrami I w x ≤ 0 → w x < 0)
+    (hbdry : ∀ x ∈ K \ interior K, w x ≤ 0) {z : M} (hz : z ∈ K) : w z ≤ 0 := by
+  obtain ⟨x₀, hx₀, hmax⟩ := hK.exists_isMaxOn ⟨z, hz⟩ hcont
+  refine (hmax hz).trans ?_
+  by_cases hx₀i : x₀ ∈ interior K
+  · exact (hint x₀ hx₀i (laplaceBeltrami_nonpos_of_isLocalMax (hw x₀ hx₀i)
+      BoundarylessManifold.isInteriorPoint
+      (hmax.isLocalMax (mem_interior_iff_mem_nhds.mp hx₀i)))).le
+  · exact hbdry x₀ ⟨hx₀, hx₀i⟩
 
 /-- **Weak maximum principle.** Let `K` be compact and let `u` and `w` be continuous on
 `K` and `C²` on its interior. If `Δ u ≥ 0` and `Δ w > 0` on the interior of `K`, then every

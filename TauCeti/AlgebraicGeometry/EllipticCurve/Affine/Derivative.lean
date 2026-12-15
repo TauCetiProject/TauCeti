@@ -8,6 +8,8 @@ module
 public import Mathlib.AlgebraicGeometry.EllipticCurve.Affine.Basic
 -- Proof-only: `Δ ≠ 0` forces `a₁ ≠ 0 ∨ a₃ ≠ 0` where `2 = 0`.
 import TauCeti.AlgebraicGeometry.EllipticCurve.Weierstrass
+-- Proof-only: evaluation is compatible with `PolynomialModule.equivPolynomial`.
+import TauCeti.Algebra.Polynomial.Module.Basic
 
 /-!
 # The Weierstrass partial derivatives are derivatives
@@ -105,13 +107,9 @@ one-variable polynomial `W(X, p)` splits into the two partials of `W`, the `Y`-o
 @[simp] theorem derivative_eval_polynomial (p : R[X]) :
     derivative (W.polynomial.eval p) =
       W.polynomialX.eval p + W.polynomialY.eval p * derivative p := by
-  -- Evaluating a `PolynomialModule R[X] R[X]` agrees with evaluating the polynomial it names.
-  have hbridge : ∀ m : PolynomialModule R[X] R[X],
-      PolynomialModule.eval p m = eval p (PolynomialModule.equivPolynomial m) := by
-    intro m
-    induction m using PolynomialModule.induction_linear <;> simp_all [mul_comm]
   have h := Derivation.apply_eval_eq (derivative' (R := R)) p W.polynomial
-  rw [hbridge, equivPolynomial_mapCoeffs_polynomial, derivative_polynomial] at h
+  rw [← PolynomialModule.eval_equivPolynomial, equivPolynomial_mapCoeffs_polynomial,
+    derivative_polynomial] at h
   simpa using h
 
 /-- **`W_Y = 2Y + a₁X + a₃` vanishes exactly when `2 = 0` and `a₁ = a₃ = 0`.** So `W_Y` is a

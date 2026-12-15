@@ -60,25 +60,66 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
 
 variable [T2Space M]
 
+variable (g) in
+/-- The scalar-curvature and kinetic integrand of the ordinary backward reduced action. -/
+def backwardReducedActionDensity (T : ℝ) (γ : ℝ → M) (s : ℝ) : ℝ :=
+  Real.sqrt s * ((g (T - s)).scalarCurvature (γ s) +
+    (g (T - s)).inner (γ s) (curveVelocity I γ s) (curveVelocity I γ s))
+
+variable (g) in
+/-- Evaluate the ordinary backward action density at a parameter. -/
+theorem backwardReducedActionDensity_def (T : ℝ) (γ : ℝ → M) (s : ℝ) :
+    backwardReducedActionDensity g T γ s =
+      Real.sqrt s * ((g (T - s)).scalarCurvature (γ s) +
+        (g (T - s)).inner (γ s) (curveVelocity I γ s) (curveVelocity I γ s)) := (rfl)
+
 variable (I g) in
 /-- Perelman's backward path action, with the metric evaluated at `T - τ`. -/
 def backwardReducedAction (T : ℝ) (γ : ℝ → M) (a b : ℝ) : ℝ :=
-  ∫ τ in a..b, Real.sqrt τ * ((g (T - τ)).scalarCurvature (γ τ) +
-    (g (T - τ)).inner (γ τ) (curveVelocity I γ τ) (curveVelocity I γ τ))
+  ∫ τ in a..b, backwardReducedActionDensity g T γ τ
+
+variable (I g) in
+/-- The defining integral of the backward reduced action. -/
+@[simp] theorem backwardReducedAction_def (T : ℝ) (γ : ℝ → M) (a b : ℝ) :
+    backwardReducedAction I g T γ a b = ∫ s in a..b, backwardReducedActionDensity g T γ s :=
+  (rfl)
+
+variable (g) in
+/-- The ordinary density at a parameter depends only on the germ of the spatial curve. -/
+theorem backwardReducedActionDensity_congr {T s : ℝ} {γ δ : ℝ → M}
+    (h : γ =ᶠ[𝓝 s] δ) :
+    backwardReducedActionDensity g T γ s = backwardReducedActionDensity g T δ s := by
+  simp only [backwardReducedActionDensity_def, h.curveVelocity_eq]
+  -- Rewrite the base point through the tangent-space type synonym.
+  erw [h.eq_of_nhds]
+
+/-- Spatial curves agreeing on the closed interval have the same densities on its interior. -/
+theorem backwardReducedActionDensity_eqOn_uIoo {T a b : ℝ} {γ δ : ℝ → M}
+    (h : EqOn γ δ (uIcc a b)) :
+    EqOn (backwardReducedActionDensity g T γ) (backwardReducedActionDensity g T δ) (uIoo a b) :=
+  fun _ hs ↦ backwardReducedActionDensity_congr g
+    (h.eventuallyEq_of_mem (Icc_mem_nhds hs.1 hs.2))
+
+/-- Agreement of spatial curves on the closed interval gives equal backward actions. -/
+theorem backwardReducedAction_congr_uIcc {T a b : ℝ} {γ δ : ℝ → M}
+    (h : EqOn γ δ (uIcc a b)) :
+    backwardReducedAction I g T γ a b = backwardReducedAction I g T δ a b := by
+  simp only [backwardReducedAction_def]
+  exact intervalIntegral.integral_congr_uIoo (backwardReducedActionDensity_eqOn_uIoo h)
+
+/-- Interval integrability of the backward density transfers to a spatial curve agreeing on
+the closed interval. -/
+theorem _root_.IntervalIntegrable.backwardReducedActionDensity_congr_uIcc {T a b : ℝ} {γ δ : ℝ → M}
+    (hγ : IntervalIntegrable (backwardReducedActionDensity g T γ) volume a b)
+    (h : EqOn γ δ (uIcc a b)) :
+    IntervalIntegrable (backwardReducedActionDensity g T δ) volume a b :=
+  hγ.congr_uIoo (backwardReducedActionDensity_eqOn_uIoo h)
 
 variable (I g) in
 /-- The square-time reduced action, whose kinetic density is regular at square time zero. -/
 def regularizedReducedAction (T : ℝ) (α : ℝ → M) (a b : ℝ) : ℝ :=
   ∫ s in a..b, (g (T - s ^ 2)).inner (α s) (curveVelocity I α s) (curveVelocity I α s) / 2 +
     2 * s ^ 2 * (g (T - s ^ 2)).scalarCurvature (α s)
-
-variable (I g) in
-/-- The defining integral of the backward reduced action. -/
-@[simp] theorem backwardReducedAction_def (T : ℝ) (γ : ℝ → M) (a b : ℝ) :
-    backwardReducedAction I g T γ a b =
-      ∫ τ in a..b, Real.sqrt τ * ((g (T - τ)).scalarCurvature (γ τ) +
-        (g (T - τ)).inner (γ τ) (curveVelocity I γ τ) (curveVelocity I γ τ)) := by
-  rfl
 
 variable (I g) in
 /-- The defining integral of the regularized reduced action. -/
@@ -416,9 +457,7 @@ theorem backwardReducedAction_comp_sqrt {α : ℝ → M} {a b T : ℝ}
     (hα : ∀ s ∈ Ioo a b, MDifferentiableAt 𝓘(ℝ, ℝ) I α s) :
     backwardReducedAction I g T (α ∘ Real.sqrt) (a ^ 2) (b ^ 2) =
       regularizedReducedAction I g T α a b := by
-  let L : ℝ → ℝ := fun τ ↦ Real.sqrt τ * ((g (T - τ)).scalarCurvature (α (Real.sqrt τ)) +
-    (g (T - τ)).inner (α (Real.sqrt τ))
-      (curveVelocity I (α ∘ Real.sqrt) τ) (curveVelocity I (α ∘ Real.sqrt) τ))
+  let L : ℝ → ℝ := backwardReducedActionDensity g T (α ∘ Real.sqrt)
   have hpow : ContinuousOn (fun s : ℝ ↦ s ^ 2) (uIcc a b) :=
     continuousOn_pow 2
   have hderiv : ∀ s ∈ Ioo (min a b) (max a b),
@@ -432,10 +471,7 @@ theorem backwardReducedAction_comp_sqrt {α : ℝ → M} {a b T : ℝ}
   have hsub := intervalIntegral.integral_comp_mul_deriv_of_deriv_nonneg
     (a := a) (b := b) (f := fun s : ℝ ↦ s ^ 2) (f' := fun s ↦ 2 * s) (g := L)
     hpow hderiv hnonneg
-  rw [backwardReducedAction_def]
-  -- The local density `L` is precisely the backward-action integrand.
-  change (∫ τ in a ^ 2..b ^ 2, L τ) = _
-  rw [← hsub]
+  rw [backwardReducedAction_def, ← hsub]
   apply intervalIntegral.integral_congr_Ioo_of_le hab
   intro s hs
   have hspos : 0 < s := ha.trans_lt hs.1
@@ -452,7 +488,7 @@ theorem backwardReducedAction_comp_sqrt {α : ℝ → M} {a b T : ℝ}
     rw [hsqrt] at h
     exact h
   dsimp only [L, Function.comp_apply]
-  rw [hsqrt, hvel]
+  rw [backwardReducedActionDensity_def, Function.comp_apply, hsqrt, hvel]
   simp only [map_smul, smul_apply, smul_eq_mul]
   field_simp [ne_of_gt hspos]
   ring

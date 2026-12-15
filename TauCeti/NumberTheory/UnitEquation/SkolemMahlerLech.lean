@@ -6,160 +6,165 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Data.Set.Finite.Basic
-public import Mathlib.NumberTheory.NumberField.Basic
 public import TauCeti.Algebra.LinearRecurrence.Nondegenerate
 
-import Mathlib.Data.Set.Finite.Lattice
-import Mathlib.LinearAlgebra.Dual.Lemmas
+import Mathlib.Algebra.Polynomial.Lifts
 import TauCeti.Algebra.LinearRecurrence.ClosedForm
 import TauCeti.NumberTheory.LocalField.DeepUnits.ExponentialSumZeros
-import TauCeti.NumberTheory.NumberField.AdjoinPair
-import TauCeti.NumberTheory.NumberField.FinitePlace.Basic
-import TauCeti.NumberTheory.NumberField.LocalGlobal.FinitePadicExtension
-import TauCeti.RingTheory.DedekindDomain.AdicValuation.ValuativeRel
-import TauCeti.RingTheory.DedekindDomain.SelmerGroup
+import TauCeti.NumberTheory.LocalField.FiniteExtension.Basic
+import TauCeti.NumberTheory.Padics.AlgebraicClosure.IntermediateField
+import TauCeti.NumberTheory.Padics.FinitelyGeneratedField
 
 /-!
-# Simple Skolem–Mahler–Lech for algebraic bases
+# Zero sets of nondegenerate linear recurrences
 
-Over a number field one can complete at a finite place where all the bases have valuation one
-and apply the local finiteness theorem obtained by p-adic interpolation.
+A nontrivial exponential polynomial over a characteristic-zero field has finitely many
+integer zeros if distinct bases remain distinct under every positive power. The finitely
+generated field of the polynomial coefficients and bases embeds into a finite extension
+of a p-adic field with all bases mapping to units, where p-adic interpolation gives finiteness.
 
-Algebraic bases in a larger field descend to a single number field. A linear functional over
-that number field transfers the coefficients while preserving a nonzero coefficient.
-This yields finiteness for nonzero solutions of nondegenerate linear recurrences with
-algebraic coefficients and separable characteristic polynomial over any characteristic-zero
-field.
+The closed form `LinearRecurrence.exists_eq_sum_eval_mul_pow` over the algebraic closure
+then gives finiteness of the zero set of any nonzero solution of a nondegenerate linear
+recurrence, including recurrences with repeated characteristic roots. In particular, such
+a sequence can serve as a denominator in a coefficientwise quotient at every sufficiently
+large index.
 
 ## References
 
-* C. Lech, *A note on recurring series*, Arkiv för Matematik 2 (1953), 417–421.
+* C. Lech, *A note on recurring series*, Arkiv för Matematik 2 (1953), 417–421, §§1–5.
 -/
 
 public section
 
-open Finset ValuativeRel
+open Finset Polynomial ValuativeRel
 
 namespace TauCeti
 
-/-- **Simple Skolem–Mahler–Lech over number fields.** A nontrivial simple exponential sum
-whose bases are nonzero and have no root-of-unity quotients between distinct indices has
-finitely many integer zeros. -/
-theorem finite_setOf_sum_mul_zpow_eq_zero_of_numberField {K ι : Type*} [Field K]
-    [NumberField K] [Fintype ι] {a : ι → K} {u : ι → Kˣ}
-    (hinj : ∀ n : ℕ, 0 < n → Function.Injective fun i ↦ u i ^ n) (ha : a ≠ 0) :
-    {m : ℤ | ∑ i, a i * (u i : K) ^ m = 0}.Finite := by
-  open IsDedekindDomain NumberField in
-  have hfinite :
-      (⋃ i, {v : HeightOneSpectrum (𝓞 K) | v.valuation K (u i : K) ≠ 1}).Finite :=
-    Set.finite_iUnion fun i ↦ HeightOneSpectrum.finite_setOfPred_valuation_ne_one (u i).ne_zero
-  obtain ⟨v, hv⟩ := hfinite.exists_notMem
-  let L := v.adicCompletion K
-  let p := Rat.HeightOneSpectrum.primesEquiv (v.under (𝓞 ℚ))
-  have : Fact (p : ℕ).Prime := ⟨p.property⟩
-  let _ : FinitePadicExtension L p := v.finitePadicExtension
-  let f := algebraMap K L
-  let w (i : ι) : Lˣ := Units.map f.toMonoidHom (u i)
-  have hwval (i : ι) : (w i : L) = f (u i) := Units.coe_map f.toMonoidHom (u i)
+/-- A nontrivial exponential polynomial over a finitely generated characteristic-zero field
+has finitely many integer zeros if the bases remain distinct under every positive power. -/
+private theorem finite_setOf_sum_eval_mul_zpow_eq_zero_of_essFiniteType {K ι : Type*} [Field K]
+    [CharZero K] [Algebra.EssFiniteType ℚ K] [Fintype ι] {P : ι → K[X]} {u : ι → Kˣ}
+    (hinj : ∀ n : ℕ, 0 < n → Function.Injective fun i ↦ u i ^ n) (hP : P ≠ 0) :
+    {m : ℤ | ∑ i, (P i).eval (m : K) * (u i : K) ^ m = 0}.Finite := by
+  classical
+  obtain ⟨p, hp, L, hL, f, hf⟩ := exists_algHom_padic_of_essFiniteType
+    (univ.image fun i ↦ (u i : K)) (by simp)
+  let _ := algebraicExtensionValuativeRel ℚ_[p] L
+  let _ := algebraicExtensionNormedFieldTopology ℚ_[p] L
+  let _ := algebraicExtensionNormedField ℚ_[p] L
+  have := algebraicExtension_valuativeExtension ℚ_[p] L
+  have := finiteExtension_isNonarchimedeanLocalField ℚ_[p] L
+  let g : K →+* L := f.toRingHom
+  let w : ι → Lˣ := fun i ↦ Units.map g.toMonoidHom (u i)
+  have hwval (i : ι) : (w i : L) = g (u i) := Units.coe_map g.toMonoidHom (u i)
   have hw (i : ι) : valuation L (w i : L) = 1 := by
-    refine (mem_unitFiltration_zero _).mp ((v.unitsMap_algebraMap_mem_unitFiltration_zero_iff
-      (u i)).mpr ?_)
-    exact not_not.mp fun hi ↦ hv (Set.mem_iUnion.mpr ⟨i, hi⟩)
-  have hwInj (n : ℕ) (hn : 0 < n) : Function.Injective fun i ↦ w i ^ n := by
+    have hn : ‖(w i : L)‖ = 1 :=
+      (L.norm_coe_padicAlgCl _).symm.trans (hf _ (mem_image_of_mem _ (mem_univ i)))
+    rw [← map_one (valuation L), ← (valuation L).veq_iff_eq]
+    simp [veq_def, hn]
+  have hwinj (n : ℕ) (hn : 0 < n) : Function.Injective fun i ↦ w i ^ n := by
     intro i j hij
     apply hinj n hn
-    exact Units.map_injective f.injective (by simpa only [w, map_pow] using hij)
-  have hfa : (fun i ↦ f (a i)) ≠ 0 := fun h ↦ ha (funext fun i ↦
-    f.injective ((congrFun h i).trans (map_zero f).symm))
-  refine (finite_setOf_sum_mul_zpow_eq_zero_of_valuation_eq_one p hw hwInj hfa).subset ?_
+    apply Units.map_injective (f := g.toMonoidHom) g.injective
+    simpa only [w, map_pow] using hij
+  have hfP : (fun i ↦ (P i).map g) ≠ 0 := fun h ↦ hP (funext fun i ↦
+    (Polynomial.map_eq_zero g).mp (congrFun h i))
+  refine (finite_setOf_sum_eval_mul_zpow_eq_zero_of_valuation_eq_one p hw hwinj hfP).subset ?_
   intro m hm
-  simpa only [Set.mem_ofPred_eq, hwval, map_sum, map_mul, map_zpow₀, map_zero] using congrArg f hm
+  simpa only [Set.mem_ofPred_eq, eval_intCast_map, hwval, map_sum, map_mul, map_zpow₀, map_zero]
+    using congrArg g hm
 
-/-- A nontrivial simple exponential sum with algebraic bases that remain distinct under every
-positive power has finitely many integer zeros. Its coefficients may belong to any extension
-field of `ℚ`. -/
-theorem finite_setOf_sum_mul_zpow_eq_zero_of_isAlgebraic {K ι : Type*} [Field K] [CharZero K]
-    [Fintype ι] {a : ι → K} {u : ι → Kˣ} (huAlg : ∀ i, IsAlgebraic ℚ (u i : K))
+/-- A nontrivial exponential polynomial over a characteristic-zero field has finitely many
+integer zeros if its nonzero bases remain distinct under every positive power. -/
+theorem finite_setOf_sum_eval_mul_zpow_eq_zero {K ι : Type*} [Field K] [CharZero K] [Fintype ι]
+    {P : ι → K[X]} {u : ι → Kˣ}
+    (hinj : ∀ n : ℕ, 0 < n → Function.Injective fun i ↦ u i ^ n) (hP : P ≠ 0) :
+    {m : ℤ | ∑ i, (P i).eval (m : K) * (u i : K) ^ m = 0}.Finite := by
+  classical
+  -- The polynomial weights descend to the field generated by their finitely many coefficients.
+  let s := univ.biUnion (fun i ↦ (P i).coeffs) ∪ univ.image (fun i ↦ (u i : K))
+  let E := IntermediateField.adjoin ℚ (s : Set K)
+  have : Algebra.EssFiniteType ℚ E := IntermediateField.essFiniteType_iff.mpr
+    (IntermediateField.fg_adjoin_finset s)
+  have hlift (i : ι) : ∃ Q : E[X], Q.map E.subtype = P i := by
+    refine (lifts_iff_set_range (P i)).mp ((lifts_iff_coeffs_subset_range (P i)).mpr fun c hc ↦ ?_)
+    have hcs : c ∈ s := mem_union_left _ (mem_biUnion.mpr ⟨i, mem_univ i, hc⟩)
+    exact ⟨⟨c, IntermediateField.subset_adjoin ℚ _ hcs⟩, rfl⟩
+  choose Q hQ using hlift
+  let u' (i : ι) : Eˣ := Units.mk0
+    ⟨u i, IntermediateField.subset_adjoin ℚ _ (mem_union_right _ (mem_image_of_mem _ (mem_univ _)))⟩
+    (fun h ↦ (u i).ne_zero (congrArg E.subtype h))
+  have hu'val (i : ι) : E.subtype (u' i : E) = (u i : K) := rfl
+  have hu' (i : ι) : Units.map E.subtype.toMonoidHom (u' i) = u i := Units.ext (hu'val i)
+  have hinj' (n : ℕ) (hn : 0 < n) : Function.Injective fun i ↦ u' i ^ n := by
+    intro i j hij
+    apply hinj n hn
+    simpa only [map_pow, hu'] using congrArg (Units.map E.subtype.toMonoidHom) hij
+  have hQ0 : Q ≠ 0 := by
+    rintro rfl
+    exact hP (funext fun i ↦ by simpa only [Pi.zero_apply, Polynomial.map_zero] using (hQ i).symm)
+  refine (finite_setOf_sum_eval_mul_zpow_eq_zero_of_essFiniteType hinj' hQ0).subset fun m hm ↦ ?_
+  have heval (i : ι) : E.subtype ((Q i).eval (m : E)) = (P i).eval (m : K) := by
+    rw [← hQ i, eval_intCast_map E.subtype (Q i) m]
+  exact E.subtype.injective (by
+    simpa only [Set.mem_ofPred_eq, map_sum, map_mul, map_zpow₀, map_zero, heval, hu'val]
+      using hm)
+
+/-- A nontrivial simple exponential sum over a characteristic-zero field has finitely many
+integer zeros if its nonzero bases remain distinct under every positive power. -/
+theorem finite_setOf_sum_mul_zpow_eq_zero {K ι : Type*} [Field K] [CharZero K] [Fintype ι]
+    {a : ι → K} {u : ι → Kˣ}
     (hinj : ∀ n : ℕ, 0 < n → Function.Injective fun i ↦ u i ^ n) (ha : a ≠ 0) :
     {m : ℤ | ∑ i, a i * (u i : K) ^ m = 0}.Finite := by
-  obtain ⟨E, hE, y, hy⟩ := exists_numberField_comp huAlg
-  let f := algebraMap E K
-  have hv (i : ι) : f (y i) = (u i : K) := congrFun hy i
-  let w (i : ι) : Eˣ := Units.mk0 (y i) fun h ↦
-    (u i).ne_zero (by rw [← hv i, h, map_zero])
-  have hw (i : ι) : Units.map f.toMonoidHom (w i) = u i := Units.ext (hv i)
-  have hwinj (n : ℕ) (hn : 0 < n) : Function.Injective fun i ↦ w i ^ n := by
-    intro i j h
-    apply hinj n hn
-    simpa only [map_pow, hw] using congrArg (Units.map f.toMonoidHom) h
-  -- All powers of the bases act as scalars for the coefficient field of the linear functional.
-  obtain ⟨j, hj⟩ := Function.ne_iff.mp ha
-  obtain ⟨φ, hφ⟩ := Module.Projective.exists_dual_ne_zero E hj
-  have hb0 : (fun i ↦ φ (a i)) ≠ 0 := fun h ↦ hφ (congrFun h j)
-  refine (finite_setOf_sum_mul_zpow_eq_zero_of_numberField hwinj hb0).subset ?_
-  intro m hm
-  have hterm (i : ι) : φ (a i * (u i : K) ^ m) = φ (a i) * (w i : E) ^ m := by
-    calc
-      _ = φ (y i ^ m • a i) := by
-        rw [Algebra.smul_def, map_zpow₀, hv, mul_comm]
-      _ = _ := by simp only [map_smul, smul_eq_mul, w, Units.val_mk0, mul_comm]
-  simpa only [Set.mem_ofPred_eq, map_sum, hterm, map_zero] using congrArg φ hm
+  have hP : (fun i ↦ C (a i)) ≠ 0 := fun h ↦ ha (funext fun i ↦ C_eq_zero.mp (congrFun h i))
+  simpa only [eval_C] using finite_setOf_sum_eval_mul_zpow_eq_zero hinj hP
 
 end TauCeti
 
 namespace LinearRecurrence
 
-open Polynomial
-
-/-- A nonzero sequence over a characteristic-zero field has finitely many zeros if it satisfies
-a nondegenerate linear recurrence with coefficients algebraic over `ℚ` and separable
-characteristic polynomial. -/
-theorem finite_setOf_eq_zero_of_isNondegenerate_of_isAlgebraic {K : Type*} [Field K] [CharZero K]
-    (E : LinearRecurrence K) (hnd : E.IsNondegenerate) (hsep : E.charPoly.Separable)
-    (hcoeffs : ∀ i, IsAlgebraic ℚ (E.coeffs i)) {u : ℕ → K} (hu : E.IsSolution u) (hu0 : u ≠ 0) :
+/-- **Skolem–Mahler–Lech for nondegenerate recurrences.** A nonzero solution of a
+nondegenerate linear recurrence over a characteristic-zero field has finitely many zeros.
+Characteristic roots may have arbitrary multiplicities. -/
+theorem IsNondegenerate.finite_setOf_eq_zero {K : Type*} [Field K] [CharZero K]
+    {E : LinearRecurrence K} (hnd : E.IsNondegenerate)
+    {u : ℕ → K} (hu : E.IsSolution u) (hu0 : u ≠ 0) :
     {m : ℕ | u m = 0}.Finite := by
   classical
   let L := AlgebraicClosure K
   let f := algebraMap K L
-  -- Take the simple-root closed form in the algebraic closure, including nonsplit recurrences.
   let E' := E.map f
   have hc : E'.charPoly = E.charPoly.map f := E.charPoly_map f
-  obtain ⟨a, -, heq⟩ := E'.exists_eq_sum_mul_pow
-    (IsAlgClosed.splits _) (hc ▸ nodup_roots (hsep.map (f := f))) (hu.map f)
+  have h0 : E'.charPoly.coeff 0 ≠ 0 := by
+    rw [hc, coeff_map]
+    exact (map_ne_zero f).mpr hnd.coeff_zero_ne_zero
+  obtain ⟨P, -, hsum⟩ := E'.exists_eq_sum_eval_mul_pow (IsAlgClosed.splits _) h0 (hu.map f)
   let s := E'.charPoly.roots.toFinset
-  have hr (i : s) : (i : L) ∈ E.charPoly.rootSet L := by
+  have hroot (i : s) : (i : L) ∈ E.charPoly.rootSet L := by
     rw [rootSet_def, aroots_def, ← hc]
-    exact Finset.mem_coe.mpr i.property
-  let w (i : s) : Lˣ := Units.mk0 i (hnd.root_ne_zero (hr i))
+    exact i.property
+  let w (i : s) : Lˣ := Units.mk0 i (hnd.root_ne_zero (hroot i))
+  have hval (i : s) : (w i : L) = i := Units.val_mk0 _
   have hw (n : ℕ) (hn : 0 < n) : Function.Injective fun i ↦ w i ^ n := by
     intro i j hij
     by_contra hne
-    apply (isNondegenerate_iff_pow E).mp hnd |>.2 (hr i) (hr j) (Subtype.val_injective.ne hne) n hn
-    simpa only [Units.val_pow_eq_pow_val, w, Units.val_mk0] using
+    apply (isNondegenerate_iff_pow E).mp hnd |>.2 (hroot i) (hroot j)
+      (Subtype.val_injective.ne hne) n hn
+    simpa only [Units.val_pow_eq_pow_val, hval] using
       congrArg (fun x : Lˣ ↦ (x : L)) hij
-  have hsum (n : ℕ) : f (u n) = ∑ i : s, a i * (w i : L) ^ (n : ℤ) := by
-    calc
-      _ = ∑ θ ∈ s, a θ * θ ^ n := heq n
-      _ = _ := by
-        rw [← Finset.sum_coe_sort s]
-        simp only [w, Units.val_mk0, zpow_natCast]
-  have ha : (fun i : s ↦ a i) ≠ 0 := by
+  have hclosed (n : ℕ) : f (u n) = ∑ i : s, (P i).eval (n : L) * (w i : L) ^ (n : ℤ) := by
+    refine (hsum n).trans ?_
+    rw [← Finset.sum_coe_sort s]
+    exact sum_congr rfl fun i _ ↦ by rw [hval, zpow_natCast]
+  have hP : (fun i : s ↦ P i) ≠ 0 := by
     intro h
-    have hzero (i : s) : a i = 0 := congrFun h i
+    have hzero (i : s) : P i = 0 := congrFun h i
     refine hu0 (funext fun n ↦ f.injective ?_)
-    simpa only [hzero, zero_mul, Finset.sum_const_zero, map_zero, Pi.zero_apply] using hsum n
-  -- Descend the characteristic polynomial to the number field of the recurrence coefficients.
-  obtain ⟨A, hA, c, hc₀⟩ := TauCeti.exists_numberField_comp hcoeffs
-  let E₀ : LinearRecurrence A := ⟨E.order, c⟩
-  have hmap : E₀.charPoly.map (algebraMap A K) = E.charPoly := by
-    rw [← E₀.charPoly_map]
-    simp only [E₀, map_mk, hc₀]
-  have hwAlg (i : s) : IsAlgebraic ℚ (w i : L) := by
-    simp only [w, Units.val_mk0]
-    refine (isAlgebraic_of_mem_rootSet (p := E₀.charPoly) ?_).restrictScalars ℚ
-    simpa only [← hmap, rootSet_map] using hr i
-  have hz := TauCeti.finite_setOf_sum_mul_zpow_eq_zero_of_isAlgebraic hwAlg hw ha
+    simpa only [hzero, eval_zero, zero_mul, Finset.sum_const_zero, map_zero, Pi.zero_apply]
+      using hclosed n
+  have hz := TauCeti.finite_setOf_sum_eval_mul_zpow_eq_zero hw hP
   refine (hz.preimage (Nat.cast_injective (R := ℤ)).injOn).subset fun n hn ↦ ?_
-  exact (hsum n).symm.trans ((congrArg f hn).trans (map_zero f))
+  simpa only [Set.mem_preimage, Set.mem_ofPred_eq, Int.cast_natCast] using
+    (hclosed n).symm.trans ((congrArg f hn).trans (map_zero f))
 
 end LinearRecurrence

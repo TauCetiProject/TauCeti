@@ -721,10 +721,8 @@ theorem exists_forall_pos_forall_exists_rescale_lintegral_eval₂_le_of_tendsto_
         (mem_ball_self (hr0 _ hpz)) hballΩ hint hρ0 hconc)
   refine ⟨ψ, c', ε, w, hψ, hε, hc', hε0, hwconv, hw, hhol, hκw, ?_⟩
   -- The area of the bubble is at most the mass lost at `z`.
-  obtain ⟨r₀, hr₀, -, hr₀S⟩ :=
-    exists_pos_ball_subset_and_ball_sdiff_singleton_subset_sdiff hΩ Z.finite_toSet hz
-  exact le_ofReal_of_tendsto_setIntegral_ball hΩ hz hr₀ (hf.mono_set hr₀S) (fun n ↦ hint _)
-    (fun n ↦ hρ0 _) (hm.mono fun ρ h ↦ h.comp hψ.tendsto_atTop) hwle
+  exact le_ofReal_of_tendsto_setIntegral_ball_of_integrableOn_sdiff hΩ Z.finite_toSet hz hf
+    (fun n ↦ hint _) (fun n ↦ hρ0 _) (hm.mono fun ρ h ↦ h.comp hψ.tendsto_atTop) hwle
 
 /-- **Quanta and a bubble at every bubbling point of a family of Floer solutions on an open
 domain.** Let the data `K_p`, `J_p` depend on a parameter `p` in a finite-dimensional space `P`,
@@ -821,8 +819,7 @@ theorem exists_forall_pos_forall_exists_rescale_lintegral_eval₂_le_of_concentr
         (mem_ball_self (hr _ hq)) hballΩ hint hρ0 hconc)
   refine ⟨ψ, c', ε, w, hψ, hε, hc', hε0, hwconv, hw, hhol, by simpa [hp₀, hz] using hκw, ?_⟩
   -- The area of the bubble is at most the mass lost at `z`.
-  obtain ⟨r₀, hr₀, -, hr₀Ω⟩ := exists_pos_ball_subset_and_ball_sdiff_singleton_subset_sdiff hΩ hZ hz
-  exact le_ofReal_of_tendsto_setIntegral_ball hΩ hz hr₀ (hv.mono_set hr₀Ω) (fun n ↦ hint _)
+  exact le_ofReal_of_tendsto_setIntegral_ball_of_integrableOn_sdiff hΩ hZ hz hv (fun n ↦ hint _)
     (fun n ↦ hρ0 _) (hm.mono fun ρ h ↦ h.comp hψ.tendsto_atTop) hwle
 
 /-- **Gromov–Floer compactness in a manifold with a bubble at every bubbling point.** In the

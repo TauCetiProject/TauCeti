@@ -12,6 +12,8 @@ public import TauCeti.MeasureTheory.Function.L2Space
 import TauCeti.Analysis.Calculus.FDeriv.Truncation
 import TauCeti.Analysis.Distribution.TestFunction.Lp
 import TauCeti.Analysis.Normed.Group.Basic
+import TauCeti.Analysis.PDE.Vortex.Gauge.IntegrationByParts
+import TauCeti.Analysis.PDE.Vortex.Gauge.Symbol
 import TauCeti.Analysis.PDE.Vortex.WeightedEstimate
 import TauCeti.MeasureTheory.Integral.MeanInequalities
 import TauCeti.MeasureTheory.Function.Lp.Adjoint

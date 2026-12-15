@@ -18,6 +18,8 @@ import Mathlib.RingTheory.PowerSeries.NoZeroDivisors
 import TauCeti.Algebra.Module.Torsion.Basic
 import TauCeti.NumberTheory.Padics.PowerSeriesIdeal
 import TauCeti.RingTheory.Length
+import TauCeti.RingTheory.LocalRing.Length
+import TauCeti.RingTheory.LocalRing.Localization
 import TauCeti.RingTheory.Support.Basic
 
 /-!
@@ -39,6 +41,16 @@ The divisor only sees localizations at height-one primes, so it is blind to pseu
 it is additive in short exact sequences, invariant under pseudo-isomorphism, and vanishes exactly
 on the pseudo-null modules.
 
+The divisor bounds specializations. If `F` is a field and `A → F` has kernel `𝔭`, for instance
+the residue field of `𝔭`, or a field of values of a character of the Iwasawa algebra with kernel
+`𝔭`, then `F ⊗_A M` is the specialization of `M` at `𝔭`, and
+
+  `dim_F (F ⊗_A M) ≤ div_A(M)(𝔭)`.
+
+Indeed `F ⊗_A M = F ⊗_{A_𝔭} M_𝔭`, and over the local ring `A_𝔭` the dimension of a
+specialization is at most the length. Repeated factors make the inequality strict: for a prime
+element `π`, `A ⧸ (π ^ 2)` has divisor `2 [(π)]` and specialization of dimension one at `(π)`.
+
 ## Main definitions
 
 * `TauCeti.Iwasawa.charDivisor A M`: the characteristic divisor of `M`, a finitely supported
@@ -51,6 +63,8 @@ on the pseudo-null modules.
   finite length of `M_𝔭` over `A_𝔭`.
 * `TauCeti.Iwasawa.mem_support_charDivisor`: the support of `div_A(M)` consists of the primes of
   height one in the support of `M`.
+* `TauCeti.Iwasawa.finrank_baseChange_le_charDivisor`: the dimension of the specialization of `M`
+  along a homomorphism to a field with kernel `𝔭` is at most `div_A(M)(𝔭)`.
 * `TauCeti.Iwasawa.charDivisor_eq_add_of_exact`: `div_A` is additive in short exact sequences.
 * `TauCeti.Iwasawa.IsPseudoIsomorphism.charDivisor_eq`: `div_A` is invariant under
   pseudo-isomorphism, and in particular under linear equivalence (`LinearEquiv.charDivisor_eq`).
@@ -134,6 +148,12 @@ theorem charDivisor_apply_of_height_ne_one {𝔭 : PrimeSpectrum A} (h : 𝔭.as
   unfold charDivisor
   split_ifs <;> simp [Finsupp.ofSupportFinite_coe, localLength, h]
 
+/-- The primes in the support of the characteristic divisor have height one. -/
+theorem height_eq_one_of_mem_support_charDivisor {𝔭 : PrimeSpectrum A}
+    (h : 𝔭 ∈ (charDivisor A M).support) : 𝔭.asIdeal.height = 1 := by
+  by_contra hne
+  exact Finsupp.mem_support_iff.mp h (charDivisor_apply_of_height_ne_one hne)
+
 /-- The characteristic divisor vanishes at primes outside the support of the module. -/
 theorem charDivisor_apply_eq_zero_of_notMem_support {𝔭 : PrimeSpectrum A}
     (h : 𝔭 ∉ Module.support A M) : charDivisor A M 𝔭 = 0 := by
@@ -195,6 +215,28 @@ theorem charDivisor_eq_zero_iff [IsNoetherianRing A] [Module.Finite A M]
       (Ideal.height_eq_zero_iff.mp (Order.lt_one_iff.mp hlt)) hmem
   · have := (mem_support_charDivisor hM).mpr ⟨hmem, hht⟩
     simp [h] at this
+
+open scoped TensorProduct in
+/-- Let `𝔭` be a prime of height one of a noetherian ring `A`, and `F` a field `A`-algebra whose
+structure map has kernel `𝔭`, such as the residue field of `𝔭`. For a finitely generated torsion
+module `M`, the specialization `F ⊗[A] M` has dimension at most the multiplicity of `𝔭` in the
+characteristic divisor of `M`. -/
+theorem finrank_baseChange_le_charDivisor [IsNoetherianRing A] [Module.Finite A M]
+    (hM : Module.IsTorsion A M) {𝔭 : PrimeSpectrum A} (h : 𝔭.asIdeal.height = 1)
+    (F : Type*) [Field F] [Algebra A F] (hF : RingHom.ker (algebraMap A F) = 𝔭.asIdeal) :
+    Module.finrank F (F ⊗[A] M) ≤ charDivisor A M 𝔭 := by
+  -- The structure map extends to a local homomorphism `A_𝔭 → F`, and
+  -- `F ⊗_A M = F ⊗_{A_𝔭} M_𝔭`, whose dimension is at most the length of `M_𝔭`.
+  let Aₚ := Localization.AtPrime 𝔭.asIdeal
+  obtain ⟨_, _, _⟩ :=
+    IsLocalization.AtPrime.exists_algebra_isScalarTower_isLocalHom (S := Aₚ) 𝔭.asIdeal F hF
+  have e : F ⊗[Aₚ] LocalizedModule 𝔭.asIdeal.primeCompl M ≃ₗ[F] F ⊗[A] M :=
+    (TensorProduct.AlgebraTensorModule.congr (.refl F F)
+      (LocalizedModule.isBaseChange 𝔭.asIdeal.primeCompl M).equiv).symm ≪≫ₗ
+    TensorProduct.AlgebraTensorModule.cancelBaseChange A Aₚ F F M
+  rw [← ENat.natCast_le_natCast, ← Module.length_eq_finrank, coe_charDivisor_apply hM h,
+    ← e.length_eq]
+  exact IsLocalRing.length_baseChange_le F _
 
 variable {N P : Type*} [AddCommGroup N] [Module A N] [AddCommGroup P] [Module A P]
 

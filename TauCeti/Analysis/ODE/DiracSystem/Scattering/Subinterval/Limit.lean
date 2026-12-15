@@ -38,11 +38,6 @@ namespace TauCeti
 
 variable {q : ℝ → ℂ} {s t : ℝ} {z : ℂ}
 
-/-- The cut-off potential `q 1_{(s, t)}` is integrable on `[0, t]`. -/
-private theorem integrableOn_indicator_Ioo (hq : IntegrableOn q (Icc s t)) :
-    IntegrableOn ((Ioo s t).indicator q) (Icc 0 t) :=
-  ((hq.mono_set Ioo_subset_Icc_self).integrable_indicator measurableSet_Ioo).integrableOn
-
 /-- The cut-off potential `q 1_{(s, t)}` vanishes after time `t`. -/
 private theorem indicator_Ioo_ae_eq_zero :
     ∀ᵐ u ∂volume.restrict (Ioi t), (Ioo s t).indicator q u = 0 := by
@@ -57,7 +52,8 @@ theorem diracScatteringALimit_indicator_Ioo (hq : IntegrableOn q (Icc s t)) (hs 
     diracScatteringALimit ((Ioo s t).indicator q) z =
       diracScatteringA (fun u ↦ q (s + u)) (t - s) z := by
   rw [diracScatteringALimit_eq_diracScatteringA_of_ae_eq_zero
-    (integrableOn_indicator_Ioo hq) (hs.trans hst) hz indicator_Ioo_ae_eq_zero]
+    ((hq.mono_set Ioo_subset_Icc_self).integrable_indicator measurableSet_Ioo).integrableOn
+    (hs.trans hst) hz indicator_Ioo_ae_eq_zero]
   exact (diracScatteringA_and_B_indicator_Ioo hq hs hst z).1
 
 /-- **The non-linear Fourier transform of a cut-off potential.** For `0 ≤ s ≤ t` and `Im z ≥ 0`,
@@ -70,7 +66,8 @@ theorem diracScatteringRhoLimit_indicator_Ioo (hq : IntegrableOn q (Icc s t)) (h
         (diracScatteringB (fun u ↦ q (s + u)) (t - s) z /
           diracScatteringA (fun u ↦ q (s + u)) (t - s) z) := by
   rw [diracScatteringRhoLimit_eq_diracScatteringRho_of_ae_eq_zero
-    (integrableOn_indicator_Ioo hq) (hs.trans hst) hz indicator_Ioo_ae_eq_zero,
+    ((hq.mono_set Ioo_subset_Icc_self).integrable_indicator measurableSet_Ioo).integrableOn
+    (hs.trans hst) hz indicator_Ioo_ae_eq_zero,
     diracScatteringRho_def, diracScatteringB_div_A_indicator_Ioo hq hs hst z]
 
 end TauCeti

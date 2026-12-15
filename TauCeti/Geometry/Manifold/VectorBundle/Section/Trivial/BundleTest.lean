@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Manifold.VectorBundle.Section.Distribution
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.Trivial
 public import TauCeti.Geometry.Manifold.ContMDiffMap.Chart.Topology
 import TauCeti.Geometry.Manifold.ContMDiffMap.Chart.Comp
+import TauCeti.Geometry.Manifold.ContMDiffMap.Chart.Evaluation
 import TauCeti.Geometry.Manifold.VectorBundle.Section.Trivial.Topology
 
 /-!
@@ -25,8 +26,8 @@ For a locally compact model space, the identification is continuous in both dire
 weak Whitney topology on smooth maps (`TauCeti.BundleTest.continuous_contMDiffMapEquiv`,
 `TauCeti.BundleTest.continuous_contMDiffMapEquiv_symm`): both are checked on the fixed-support
 stages of the test topology, whose frame topology maps continuously to the weak Whitney topology
-of smooth maps and back. So on a compact manifold with a boundaryless model, reading bundle tests
-as continuous maps is continuous for the sup norm on `C(M, F)`
+of smooth maps and back. On a compact manifold, reading bundle tests as continuous maps is
+continuous for the sup norm on `C(M, F)`
 (`TauCeti.BundleTest.toContinuousMapCLM`).
 Composed with `ContinuousLinearMap.continuousMapIntegralCLM`, the sup-norm reading makes the
 pairings `s ↦ ∫ x, B (s x) (g x) ∂μ` of tests with integrable weights continuous.
@@ -48,7 +49,7 @@ On any manifold, bundle tests of the trivial bundle are continuous maps
 * `TauCeti.BundleTest.continuous_contMDiffMapEquiv`,
   `TauCeti.BundleTest.continuous_contMDiffMapEquiv_symm`: the identification is continuous in both
   directions.
-* `TauCeti.BundleTest.toContinuousMapCLM`: for a boundaryless model, bundle tests as continuous
+* `TauCeti.BundleTest.toContinuousMapCLM`: on a compact manifold, bundle tests as continuous
   maps, a continuous linear map into `C(M, F)`.
 * `TauCeti.BundleTest.postcompCLM`: postcomposition of bundle tests with a continuous linear map
   `F →L[ℝ] F'`.
@@ -153,15 +154,16 @@ theorem continuous_contMDiffMapEquiv : Continuous (contMDiffMapEquiv I M F) := b
       ContMDiffMap.ext fun x ↦ ?_
   simp [ofSupportedIn_apply]
 
-variable [I.Boundaryless]
-
 variable (I M F) in
-/-- On a compact manifold with a boundaryless model, the bundle tests of the trivial bundle with
-fibre `F` are continuous maps `M → F`, continuously for the sup norm on `C(M, F)`. -/
+/-- On a compact manifold, the bundle tests of the trivial bundle with fibre `F` are continuous
+maps `M → F`, continuously for the sup norm on `C(M, F)`. -/
 def toContinuousMapCLM : BundleTest I F (Bundle.Trivial M F) →L[ℝ] C(M, F) where
   toLinearMap := toContinuousMapₗ
-  cont :=
-    ContMDiffMap.continuous_toContinuousMap_manifoldWeakWhitney.comp continuous_contMDiffMapEquiv
+  cont := by
+    refine (ContMDiffMap.forgetManifoldWeakWhitney.continuous.comp
+      (continuous_contMDiffMapEquiv (I := I) (M := M) (F := F))).congr fun s ↦
+        ContinuousMap.ext fun x ↦ ?_
+    exact ContMDiffMap.forgetManifoldWeakWhitney_apply (contMDiffMapEquiv I M F s) x
 
 @[simp]
 theorem toContinuousMapCLM_apply (s : BundleTest I F (Bundle.Trivial M F)) (x : M) :
