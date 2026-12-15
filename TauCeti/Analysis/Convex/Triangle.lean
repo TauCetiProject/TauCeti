@@ -21,12 +21,13 @@ unless the direction of the triangle complements the subspace. The quotient by t
 subspace reduces the noncomplementary case to the convex hull of three collinear
 points. The result also applies to degenerate triangles.
 
-The file also gives the points of the convex hull of three points in the coordinates of its edges.
-
 This is the triangle-edge principle from `Mei/Geometry/Affine/Triangle/Transverse.lean`
 in [Mei](https://github.com/yuma-mizuno-lean/Mei) at commit
 `b8e87a259d4a511370e5f8365cc9bc604614d979` (Apache 2.0).
 Original copyright (c) 2026 Mei contributors. Original author: Codex.
+
+The file also shows that `a + x • (b - a) + y • (c - a)` lies in the convex hull of `{a, b, c}`
+for `0 ≤ x`, `0 ≤ y` and `x + y ≤ 1` (`add_smul_sub_add_smul_sub_mem_convexHull`).
 -/
 
 public section
