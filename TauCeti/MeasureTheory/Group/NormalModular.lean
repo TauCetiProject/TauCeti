@@ -7,6 +7,7 @@ module
 
 public import TauCeti.MeasureTheory.Group.ModularCharacter
 import TauCeti.MeasureTheory.Group.OrbitCutoff.Discrete
+import TauCeti.Topology.Algebra.Group.Conjugacy
 import TauCeti.Topology.Algebra.Group.Subgroup
 
 /-!
@@ -55,33 +56,21 @@ theorem modularCharacter_apply_equiv {H : Type*} [Group H] [TopologicalSpace H]
 
 variable {N : Subgroup G} [N.Normal]
 
-omit [LocallyCompactSpace G] [T2Space G] [SecondCountableTopology G]
-    [MeasurableSpace G] [BorelSpace G] in
-private theorem exists_conj_equiv (x : G) :
-    ∃ e : N ≃ₜ* N, ∀ b, (e b : G) = x * b * x⁻¹ := by
-  let a : MulAut N := N.normalizerMonoidHom ⟨x, by simp [Subgroup.normalizer_eq_top]⟩
-  have ha : Continuous (a : N → N) := by
-    apply Continuous.subtype_mk
-    change Continuous (fun b : N ↦ x * b.val * x⁻¹)
-    fun_prop
-  have hai : Continuous (a.symm : N → N) := by
-    apply Continuous.subtype_mk
-    change Continuous (fun b : N ↦ x⁻¹ * b.val * x⁻¹⁻¹)
-    fun_prop
-  exact ⟨⟨a, ha, hai⟩, fun _ ↦ rfl⟩
-
 omit [LocallyCompactSpace G] in
 private theorem lintegral_smul_mul_right [LocallyCompactSpace N] (ν : Measure N)
     [ν.IsHaarMeasure] (b : N) (x : G) (f : G → ℝ≥0∞) :
     ∫⁻ n : N, f ((n • x) * b.val) ∂ν =
       (Measure.modularCharacter b : ℝ≥0∞) * ∫⁻ n : N, f (n • x) ∂ν := by
   have : SecondCountableTopology N := inferInstanceAs (SecondCountableTopology (N : Set G))
-  obtain ⟨e, he⟩ := exists_conj_equiv (N := N) x
+  let g : Subgroup.normalizer (N : Set G) := ⟨x, by simp [Subgroup.normalizer_eq_top]⟩
+  let e := N.normalizerConj g
   rw [← modularCharacter_apply_equiv e b,
     ← TauCeti.lintegral_mul_right_eq_modularCharacter_mul_of_regular (fun n : N ↦ f (n • x))]
   refine lintegral_congr fun n ↦ ?_
   change f (n.val * x * b.val) = f ((n.val * (e b).val) * x)
-  rw [he, mul_assoc, mul_assoc n.val _ x, inv_mul_cancel_right]
+  rw [N.coe_normalizerConj_apply]
+  change _ = f ((n.val * (x * b.val * x⁻¹)) * x)
+  simp [mul_assoc]
 
 /-- Right translation by an element of the normal subgroup scales
 a left invariant measure by the modular character of the subgroup. -/

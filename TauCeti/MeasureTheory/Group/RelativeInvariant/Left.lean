@@ -7,6 +7,7 @@ module
 
 public import TauCeti.MeasureTheory.Group.RelativeInvariant.Basic
 public import TauCeti.MeasureTheory.Group.ModularCharacter
+import TauCeti.MeasureTheory.Group.Measure
 
 /-!
 # Left translations of a measure that scales under right translations
@@ -28,49 +29,18 @@ variable {G : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
   [MeasurableSpace G] [BorelSpace G]
   {μ : Measure G}
 
-omit [LocallyCompactSpace G] [SecondCountableTopology G] [IsTopologicalGroup G] in
-private theorem finiteOnCompacts_density [IsFiniteMeasureOnCompacts μ]
-    {c : G →* ℝ≥0} (hc : Continuous c) :
-    IsFiniteMeasureOnCompacts (μ.withDensity fun g ↦ (c g : ℝ≥0∞)) := by
-  constructor
-  intro K hK
-  have h := (ContinuousOn.integrableOn_compact (μ := μ) hK
-    (NNReal.continuous_coe.comp hc).continuousOn).hasFiniteIntegral
-  rw [withDensity_apply _ hK.measurableSet]
-  simpa only [HasFiniteIntegral, Function.comp_apply, Real.eNorm_of_nonneg (NNReal.coe_nonneg _),
-    ENNReal.ofReal_coe_nnreal] using h
-
-omit [LocallyCompactSpace G] [SecondCountableTopology G] [T2Space G] in
-private theorem rightInvariant_density {c : G →* ℝ≥0} (hc : Continuous c)
-    (h : ∀ g, μ.map (· * g) = c g • μ) :
-    (μ.withDensity fun x ↦ (c x : ℝ≥0∞)).IsMulRightInvariant := by
-  constructor
-  intro g
-  have hm : Measurable (fun y : G ↦ (c (y * g⁻¹) : ℝ≥0∞)) :=
-    measurable_coe_nnreal_ennreal.comp (hc.measurable.comp (measurable_mul_const _))
-  rw [← MeasurableEquiv.coe_mulRight, MeasurableEquiv.map_withDensity,
-    MeasurableEquiv.symm_mulRight, MeasurableEquiv.coe_mulRight,
-    MeasurableEquiv.coe_mulRight, h, ENNReal.smul_def, withDensity_smul_measure,
-    ← withDensity_smul _ hm]
-  congr with x
-  simp only [Pi.smul_apply, smul_eq_mul, ← ENNReal.coe_mul]
-  rw [map_mul, mul_left_comm, ← map_mul, mul_inv_cancel, map_one, mul_one]
-
 private theorem map_mul_left_of_rightInvariant [μ.IsMulRightInvariant]
     [IsFiniteMeasureOnCompacts μ] (a : G) :
     μ.map (a * ·) = Measure.modularCharacter a⁻¹ • μ := by
   by_cases hμ : μ = 0
   · simp [hμ]
-  have : NeZero μ.inv := ⟨fun hz ↦ by
-    apply hμ
-    rw [← μ.inv_inv, hz, Measure.inv_def, Measure.map_zero]⟩
+  have : NeZero μ.inv := ⟨(Measure.map_ne_zero_iff measurable_inv.aemeasurable).2 hμ⟩
   have : μ.inv.IsHaarMeasure := {}
   have he := Measure.map_right_mul_eq_modularCharacter_smul_of_regular μ.inv a⁻¹
   calc
     μ.map (a * ·) = (μ.inv.map (· * a⁻¹)).inv := by
-      rw [Measure.inv_def, Measure.inv_def,
-        Measure.map_map measurable_inv (measurable_mul_const _),
-        Measure.map_map (measurable_inv.comp (measurable_mul_const _)) measurable_inv]
+      rw [← Measure.map_inv_comp, Measure.inv_def (μ := μ.inv.map _),
+        Measure.map_map measurable_inv (measurable_mul_const _)]
       simp only [Function.comp_def, mul_inv_rev, inv_inv]
     _ = _ := by rw [he, Measure.inv_def, Measure.map_smul _ measurable_inv.aemeasurable,
       ← Measure.inv_def, Measure.inv_inv]
@@ -91,8 +61,8 @@ theorem map_mul_left_of_right_scales [IsLocallyFiniteMeasure μ]
     ext x
     simp only [Pi.mul_apply, Pi.one_apply, ← ENNReal.coe_mul, ← map_mul,
       mul_inv_cancel, map_one, ENNReal.coe_one]
-  have : IsFiniteMeasureOnCompacts η := finiteOnCompacts_density hc
-  have : η.IsMulRightInvariant := rightInvariant_density hc h
+  have : IsLocallyFiniteMeasure η := IsLocallyFiniteMeasure.withDensity_coe hc
+  have : η.IsMulRightInvariant := Measure.isMulRightInvariant_withDensity_of_map μ hc h
   have hf : (fun x ↦ (c (a⁻¹ * x)⁻¹ : ℝ≥0∞)) =
       (c a : ℝ≥0∞) • (fun x ↦ (c x⁻¹ : ℝ≥0∞)) := by
     ext x
