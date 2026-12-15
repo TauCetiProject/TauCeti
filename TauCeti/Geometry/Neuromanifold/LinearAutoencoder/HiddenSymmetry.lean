@@ -7,7 +7,9 @@ module
 
 public import Mathlib.LinearAlgebra.Matrix.Rank
 public import TauCeti.Geometry.Neuromanifold.MLP.Symmetry
+import Mathlib.LinearAlgebra.Matrix.Unique
 import TauCeti.Geometry.Neuromanifold.MLP.Linear
+import TauCeti.LinearAlgebra.Matrix.OneSubVecMulVec
 import TauCeti.LinearAlgebra.Matrix.Rank.Factorization
 -- The widths of `MLPSpec.linear` are not exposed. Unfolding them identifies the weight matrices
 -- of `MLPSpec.linear ![n, p, n]` with encoder and decoder matrices of the stated sizes.
@@ -26,8 +28,9 @@ rescalings of the hidden neurons) preserve the realization.
 
 For the identity activation every invertible `p × p` matrix `C` acts on the fibres, by
 `(A, B) ↦ (C A, B C⁻¹)`, and not only the monomial ones. This file proves that the hidden-neuron
-symmetries see only the monomial part of this action, so that they exhaust the fibres exactly
-for `p ≤ 1`.
+symmetries do not account for all of this action: for `p ≥ 2` they fail to exhaust the fibre
+through every weight tuple with nonzero encoder, while for `p ≤ 1` they exhaust the fibre through
+every weight tuple whose product `decoderWeight w * encoderWeight w` has rank `p`.
 
 ## Main results
 
@@ -159,6 +162,9 @@ private theorem encoderWeight_permuteHidden (σ : Equiv.Perm (Fin p))
     (w : (MLPSpec.linear ![n, p, n] : MLPSpec K 2).Weights) :
     encoderWeight ((MLPSpec.linear ![n, p, n] : MLPSpec K 2).permuteHidden 0 σ w) =
       (encoderWeight w).submatrix σ id :=
+  -- The ascription is checked by `rfl`: the widths of `MLPSpec.linear ![n, p, n]` unfold to
+  -- `![n, p, n]`, and `Fin.castSucc 0` in `Fin 2` reduces to `0`. Rewriting cannot replace it,
+  -- because the index types of the matrices on the two sides agree only after this unfolding.
   (MLPSpec.permuteHidden_apply_castSucc (MLPSpec.linear ![n, p, n] : MLPSpec K 2) 0 σ w :)
 
 /-- The set of lines spanned by the rows of a matrix; it contains `⊥` exactly when some row is
@@ -191,6 +197,9 @@ private theorem encoderWeight_scaleHidden (e : ℕ) (c : Fin p → Kˣ)
     (w : (MLPSpec.linear ![n, p, n] : MLPSpec K 2).Weights) :
     encoderWeight ((MLPSpec.linear ![n, p, n] : MLPSpec K 2).scaleHidden 0 e c w) =
       diagonal (fun j => (c j : K)) * encoderWeight w :=
+  -- The ascription is checked by `rfl`: the widths of `MLPSpec.linear ![n, p, n]` unfold to
+  -- `![n, p, n]`, and `Fin.castSucc 0` in `Fin 2` reduces to `0`. Rewriting cannot replace it,
+  -- because the index types of the matrices on the two sides agree only after this unfolding.
   (MLPSpec.scaleHidden_apply_castSucc (MLPSpec.linear ![n, p, n] : MLPSpec K 2) 0 e c w :)
 
 /-- A rescaling of the hidden neurons multiplies the decoder on the right by a diagonal
@@ -199,6 +208,9 @@ private theorem decoderWeight_scaleHidden (e : ℕ) (c : Fin p → Kˣ)
     (w : (MLPSpec.linear ![n, p, n] : MLPSpec K 2).Weights) :
     decoderWeight ((MLPSpec.linear ![n, p, n] : MLPSpec K 2).scaleHidden 0 e c w) =
       decoderWeight w * diagonal (fun j => (((c j)⁻¹ ^ e : Kˣ) : K)) :=
+  -- The ascription is checked by `rfl`: the widths of `MLPSpec.linear ![n, p, n]` unfold to
+  -- `![n, p, n]`, and `Fin.succ 0` in `Fin 2` reduces to `1`. Rewriting cannot replace it,
+  -- because the index types of the matrices on the two sides agree only after this unfolding.
   (MLPSpec.scaleHidden_apply_succ (MLPSpec.linear ![n, p, n] : MLPSpec K 2) 0 e c w :)
 
 /-- The hidden-neuron symmetries preserve the set of lines spanned by the rows of the
@@ -218,17 +230,6 @@ private theorem hiddenSymmetrySetoid_le_ker_rowLines :
 
 end CommSemiring
 
-/-- A rank-one update `1 + u vᵀ` with `vᵀ u = 0` is invertible, since `(u vᵀ)² = 0`; it adds
-`u i` times the combination `vᵀ A` of rows to the row `i` of `A`. -/
-private theorem exists_gl_mul_apply [Ring K] {m : Type*} [Fintype m] [DecidableEq m]
-    (A : Matrix m (Fin n) K) (u v : m → K) (huv : v ⬝ᵥ u = 0) :
-    ∃ C : GL m K, ∀ i, ((C : Matrix m m K) * A) i = A i + u i • (v ᵥ* A) := by
-  have hN : vecMulVec u v * vecMulVec u v = 0 := by
-    rw [vecMulVec_mul_vecMulVec, huv, zero_smul, vecMulVec_zero]
-  refine ⟨(IsNilpotent.isUnit_one_add ⟨2, by rw [pow_two, hN]⟩).unit, fun i => funext fun j => ?_⟩
-  simp only [IsUnit.unit_spec, Matrix.add_mul, Matrix.one_mul, vecMulVec_mul, Matrix.add_apply,
-    vecMulVec_apply, Pi.add_apply, Pi.smul_apply, smul_eq_mul]
-
 section Field
 
 variable [Field K]
@@ -245,43 +246,38 @@ private theorem exists_rowLines_mul_ne {m : Type*} [Fintype m] [DecidableEq m] [
     obtain ⟨k, hk⟩ : ∃ k, A k ≠ 0 := by
       by_contra! h
       exact hA (funext h)
-    obtain ⟨C, hC⟩ := exists_gl_mul_apply A (fun i => if A i = 0 then 1 else 0)
-      (Pi.single k 1) (by simp [hk])
+    obtain ⟨C, hC⟩ := isUnit_one_add_vecMulVec (u := fun i => if A i = 0 then (1 : K) else 0)
+      (v := Pi.single k 1) (by simp [hk])
     refine ⟨C, fun h => ?_⟩
     obtain ⟨i, hi⟩ : ⊥ ∈ rowLines ((C : Matrix m m K) * A) := h ▸ ⟨i₀, by simp [hi₀]⟩
-    rw [Submodule.span_singleton_eq_bot, hC] at hi
+    rw [Submodule.span_singleton_eq_bot, hC, one_add_vecMulVec_mul_apply] at hi
     by_cases h0 : A i = 0 <;> simp [h0, hk, Matrix.row] at hi
   push Not at hz
   by_cases hinj : Function.Injective fun x : m → K => x ᵥ* A
   · -- Independent rows: add row `i₁` to row `i₀`; the new line is spanned by no row of `A`.
     obtain ⟨i₀, i₁, hne⟩ := exists_pair_ne m
-    obtain ⟨C, hC⟩ := exists_gl_mul_apply A (Pi.single i₀ 1) (Pi.single i₁ 1) (by simp [hne])
+    obtain ⟨C, hC⟩ := isUnit_one_add_vecMulVec (u := Pi.single i₀ (1 : K)) (v := Pi.single i₁ 1)
+      (by simp [hne])
     refine ⟨C, fun h => ?_⟩
     obtain ⟨i, hi⟩ : K ∙ (A i₀ + A i₁) ∈ rowLines A :=
-      h ▸ ⟨i₀, by simp [hC, single_vecMul, row]⟩
+      h ▸ ⟨i₀, by simp [hC, one_add_vecMulVec_mul_apply, single_vecMul, row]⟩
     obtain ⟨c, hc⟩ := Submodule.mem_span_singleton.1 (hi ▸ Submodule.mem_span_singleton_self _)
     have hsingle := hinj (show Pi.single i c ᵥ* A = (Pi.single i₀ 1 + Pi.single i₁ 1) ᵥ* A by
       simp [add_vecMul, single_vecMul, row, hc])
     have h₀ := congrFun hsingle i₀
     have h₁ := congrFun hsingle i₁
-    rw [Pi.add_apply, Pi.single_eq_same, Pi.single_eq_of_ne hne] at h₀
-    rw [Pi.add_apply, Pi.single_eq_same, Pi.single_eq_of_ne hne.symm] at h₁
-    by_cases hi₀ : i₀ = i
-    · subst hi₀
-      rw [Pi.single_eq_of_ne hne.symm] at h₁
-      exact zero_ne_one (h₁.trans (zero_add 1))
-    · rw [Pi.single_eq_of_ne hi₀] at h₀
-      exact zero_ne_one (h₀.trans (add_zero 1))
+    simp only [Pi.add_apply, Pi.single_apply] at h₀ h₁
+    grind
   · -- Dependent nonzero rows: replace a row by a vanishing combination of the rows.
     obtain ⟨g, hg, hg0⟩ : ∃ g : m → K, g ᵥ* A = 0 ∧ g ≠ 0 := by
       by_contra! h
       exact hinj ((injective_iff_map_eq_zero (vecMulLinear A)).2 h)
     obtain ⟨k, hk⟩ : ∃ k, g k ≠ 0 := Function.ne_iff.1 hg0
-    obtain ⟨C, hC⟩ := exists_gl_mul_apply A (Pi.single k 1) ((g k)⁻¹ • g - Pi.single k 1)
-      (by simp [hk])
+    obtain ⟨C, hC⟩ := isUnit_one_add_vecMulVec (u := Pi.single k 1)
+      (v := (g k)⁻¹ • g - Pi.single k 1) (by simp [hk])
     refine ⟨C, fun h => ?_⟩
     obtain ⟨i, hi⟩ : ⊥ ∈ rowLines A := h ▸ ⟨k, by
-      simp [hC, sub_vecMul, smul_vecMul, hg, single_vecMul, row]⟩
+      simp [hC, one_add_vecMulVec_mul_apply, sub_vecMul, smul_vecMul, hg, single_vecMul, row]⟩
     exact hz i (Submodule.span_singleton_eq_bot.1 hi)
 
 /-- For hidden width `p ≥ 2`, the bias-free realization of `MLPSpec.linear ![n, p, n]` is not
@@ -325,16 +321,18 @@ theorem identifiableAt_hiddenSymmetrySetoid_of_le_one (hp : p ≤ 1)
   · rw [linearWeights_ext (v := v) (w := w) (Subsingleton.elim _ _) (Subsingleton.elim _ _)]
   obtain ⟨g, hB, hA⟩ := exists_unit_eq_mul_of_rank_factorization (ι := Fin 1)
     (by rw [hw, Fintype.card_fin]) rfl hBA.symm
-  -- The `1 × 1` matrix `g⁻¹` is the invertible scalar `g⁻¹ 0 0`.
-  let c : Kˣ := ⟨(g⁻¹ : (Matrix (Fin 1) (Fin 1) K)ˣ).val 0 0, g.val 0 0,
-    by simpa [mul_apply] using congrFun (congrFun g.inv_mul 0) 0,
-    by simpa [mul_apply] using congrFun (congrFun g.mul_inv 0) 0⟩
-  have hdiag : diagonal (fun _ : Fin 1 => (c : K)) = (g⁻¹ : (Matrix (Fin 1) (Fin 1) K)ˣ).val := by
+  -- `c` is the scalar `g⁻¹ 0 0`, and a `1 × 1` matrix `M` is the diagonal matrix with entry `e M`.
+  let e : Matrix (Fin 1) (Fin 1) K ≃+* K := uniqueRingEquiv
+  let c : Kˣ := Units.map (e : Matrix (Fin 1) (Fin 1) K →* K) g⁻¹
+  have he (M : Matrix (Fin 1) (Fin 1) K) : diagonal (fun _ => e M) = M := by
     ext i j
-    fin_cases i; fin_cases j; simp [c]
+    rw [Subsingleton.elim j i, diagonal_apply_eq, Subsingleton.elim i default]
+    exact uniqueRingEquiv_apply M
+  have hdiag : diagonal (fun _ : Fin 1 => (c : K)) = (g⁻¹ : (Matrix (Fin 1) (Fin 1) K)ˣ).val :=
+    he _
   have hdiag' : diagonal (fun _ : Fin 1 => ((c⁻¹ ^ 1 : Kˣ) : K)) = g.val := by
-    ext i j
-    fin_cases i; fin_cases j; simp [c]
+    rw [pow_one, ← map_inv, inv_inv]
+    exact he _
   have hvw : v = (MLPSpec.linear ![n, 1, n] : MLPSpec K 2).scaleHidden 0 1 (fun _ => c) w :=
     linearWeights_ext (hA.trans (by rw [← hdiag]; exact (encoderWeight_scaleHidden 1 _ w).symm))
       (hB.trans (by rw [← hdiag']; exact (decoderWeight_scaleHidden 1 _ w).symm))
