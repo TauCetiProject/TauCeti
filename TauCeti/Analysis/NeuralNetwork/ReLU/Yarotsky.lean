@@ -47,7 +47,7 @@ computes it on all of `ℝ`.
 * Dmitry Yarotsky, *Error bounds for approximations with deep ReLU networks*, Neural Networks 94
   (2017); arXiv:1610.01145v3, proof of Proposition 2, pp. 7-8, and Figure 2(c).
 * Matus Telgarsky, *Deep learning theory lecture notes*, version 2021-10-27 (v0.0-e7150f2d),
-  Theorem 5.2, p. 40.
+  mjt.cs.illinois.edu/dlt, Theorem 5.2, p. 40.
 -/
 
 public section
@@ -85,11 +85,6 @@ theorem yarotskyApprox_sub_yarotskyApprox_succ (m : ℕ) (x : ℝ) :
   rw [yarotskyApprox_succ]
   ring
 
-/-- `4 ^ m = (2 ^ m) ^ 2`. -/
-private theorem four_pow_eq_sq_two_pow (m : ℕ) : (4 : ℝ) ^ m = (2 ^ m) ^ 2 := by
-  rw [sq, ← mul_pow]
-  norm_num
-
 /-- On the dyadic interval `[k / 2 ^ m, (k + 1) / 2 ^ m]` with `k < 2 ^ m`, the error of
 `yarotskyApprox m` is `(x - k / 2 ^ m) * ((k + 1) / 2 ^ m - x)`. -/
 theorem yarotskyApprox_sub_sq_of_mem_Icc {m k : ℕ} (hk : k < 2 ^ m) {x : ℝ}
@@ -120,8 +115,8 @@ theorem yarotskyApprox_sub_sq_of_mem_Icc {m k : ℕ} (hk : k < 2 ^ m) {x : ℝ}
         rcases hj with rfl | rfl <;> push_cast at h1' <;> linarith
     have e : yarotskyApprox m x = x ^ 2 + (x - j / 2 ^ m) * ((j + 1) / 2 ^ m - x) := by
       linarith [ih hj' hxj]
-    rw [yarotskyApprox_succ, tent_iterate_of_mem_Icc hk hx, e, pow_succ (4 : ℝ) m,
-      four_pow_eq_sq_two_pow, hpow]
+    rw [yarotskyApprox_succ, tent_iterate_of_mem_Icc hk hx, e, hpow,
+      show (4 : ℝ) = 2 ^ 2 by norm_num, ← pow_mul]
     rcases hj with rfl | rfl
     · simp only [even_two_mul j, ↓reduceIte]
       push_cast
@@ -138,7 +133,8 @@ the ends of the interval. -/
 theorem yarotskyApprox_of_mem_Icc {m k : ℕ} (hk : k < 2 ^ m) {x : ℝ}
     (hx : x ∈ Icc ((k : ℝ) / 2 ^ m) ((k + 1) / 2 ^ m)) :
     yarotskyApprox m x = (2 * k + 1) * x / 2 ^ m - k * (k + 1) / 4 ^ m := by
-  rw [eq_add_of_sub_eq (yarotskyApprox_sub_sq_of_mem_Icc hk hx), four_pow_eq_sq_two_pow]
+  rw [eq_add_of_sub_eq (yarotskyApprox_sub_sq_of_mem_Icc hk hx),
+    show (4 : ℝ) = 2 ^ 2 by norm_num, ← pow_mul]
   field_simp
   ring
 
@@ -165,8 +161,9 @@ theorem yarotskyApprox_sub_sq_mem_Icc (m : ℕ) {x : ℝ} (hx : x ∈ Icc (0 : �
     field_simp
     ring
   have hq : 1 / (4 : ℝ) ^ (m + 1) = (1 / 2 ^ m) ^ 2 / 4 := by
-    rw [pow_succ, four_pow_eq_sq_two_pow]
+    rw [show (4 : ℝ) = 2 ^ 2 by norm_num, ← pow_mul]
     field_simp
+    ring
   rw [hq, ← hba]
   exact ⟨mul_nonneg (sub_nonneg.2 hkx.1) (sub_nonneg.2 hkx.2),
     by nlinarith [sq_nonneg (x - ((k : ℝ) / 2 ^ m + ((k : ℝ) + 1) / 2 ^ m) / 2)]⟩
