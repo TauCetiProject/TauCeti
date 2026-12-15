@@ -91,7 +91,8 @@ private theorem sum_negMulLog_sub_sum_negMulLog_le {p q : ι → ℝ} (hp : ∀ 
   -- `∑ negMulLog m + ∑ negMulLog a ≤ H(p) + binEntropy λ`, the mixing bound.
   have hB := sum_negMulLog_add_sum_negMulLog_le hm ha hma
   simp only [a, add_sub_cancel] at hB
-  rw [show ∑ i, m i = 1 - T by linarith, binEntropy_one_sub] at hB
+  have hsm : ∑ i, m i = 1 - T := by linarith
+  rw [hsm, binEntropy_one_sub] at hB
   -- `negMulLog λ ≤ ∑ negMulLog a`, by subadditivity of `negMulLog`.
   have hC : negMulLog T ≤ ∑ i, negMulLog (a i) := hsa ▸ le_sum_of_subadditive_on_pred
     negMulLog (0 ≤ ·) negMulLog_zero.le (fun _ _ hx hy ↦ negMulLog_add_le hx hy)
