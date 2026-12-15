@@ -182,11 +182,19 @@ def _root_.Homeomorph.homotopicRelQuotCongr (e : W ≃ₜ X) (hST : e ⁻¹' S =
     (hPQ : ∀ f, P f ↔ Q (f.comp e.toContinuousMap)) :
     Quot (fun f g : Subtype P ↦ f.val.HomotopicRel g.val S) ≃
       Quot (fun f g : Subtype Q ↦ f.val.HomotopicRel g.val T) :=
-  Quot.congr (Equiv.subtypeEquiv (e.symm.arrowCongr (Homeomorph.refl Y)).toEquiv hPQ)
+  Quot.congr
+    (Equiv.subtypeEquiv
+      { toFun f := f.comp e.toContinuousMap
+        invFun f := f.comp e.symm.toContinuousMap
+        left_inv f := by
+          dsimp only
+          rw [ContinuousMap.comp_assoc, e.toContinuousMap_comp_symm, ContinuousMap.comp_id]
+        right_inv f := by
+          dsimp only
+          rw [ContinuousMap.comp_assoc, e.symm_comp_toContinuousMap, ContinuousMap.comp_id] }
+      hPQ)
     fun f g ↦ by
-      -- Expose precomposition under the subtype for the relative homotopy criterion.
-      change f.val.HomotopicRel g.val S ↔
-        (f.val.comp e.toContinuousMap).HomotopicRel (g.val.comp e.toContinuousMap) T
+      simp only [Equiv.subtypeEquiv_apply, Equiv.coe_fn_mk]
       rw [← hST, ContinuousMap.homotopicRel_comp_homeomorph_iff]
 
 /-- On representatives, the relative class bijection precomposes with the homeomorphism. -/

@@ -41,10 +41,9 @@ private theorem eqOn_facets_iff {n : ℕ} (b : Fin (n + 2) → X)
     (∀ i, Set.EqOn g (fun _ ↦ b i) {w | w.weights i = 0}) ↔
       ∀ i, Set.EqOn (g.comp (sdRealizationHomeomorph.{u} (n + 1)).toContinuousMap) (fun _ ↦ b i)
         (Set.range (toTop.map (sd.map (_root_.SSet.stdSimplex.map (SimplexCategory.δ i))))) := by
-  let e := sdRealizationHomeomorph.{u} (n + 1)
-  -- Write both maps as precompositions, including the constant map, to apply the image criterion.
-  change _ ↔ ∀ i, Set.EqOn (g ∘ e) ((fun _ ↦ b i) ∘ e) _
-  simp_rw [Set.eqOn_comp_right_iff, e, sdRealizationHomeomorph_image_facet]
+  refine forall_congr' fun i ↦ ?_
+  rw [← sdRealizationHomeomorph_image_facet.{u} i, ← Set.eqOn_comp_right_iff]
+  simp only [ContinuousMap.coe_comp, Homeomorph.coe_toContinuousMap, Function.comp_def]
 
 /-- Last-vertex precomposition gives a bijection on continuous homotopy classes
 relative to the boundary, for maps with a prescribed constant value on each
