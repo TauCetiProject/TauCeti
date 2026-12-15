@@ -544,9 +544,10 @@ theorem neg_mem_setOf_fract_snd_notMem {Z : Finset (ℝ × ℝ)} {y : ℝ × ℝ
     (hy : y ∈ {y : ℝ × ℝ | (y.1, Int.fract y.2) ∉ Z.image fun z ↦ (-z.1, Int.fract (-z.2))}) :
     -y ∈ {y : ℝ × ℝ | (y.1, Int.fract y.2) ∉ Z} := fun h ↦ hy <| Finset.mem_image.2
   ⟨_, h, by
-    -- `fract (-fract (-t)) = fract (t + ⌊-t⌋) = fract t`.
-    have ht : -Int.fract (-y.2) = y.2 + (⌊-y.2⌋ : ℤ) := by rw [Int.fract]; ring
-    simp only [Prod.fst_neg, Prod.snd_neg, neg_neg, ht, Int.fract_add_intCast]⟩
+    -- `fract (-fract (-t)) = fract (-(-t)) = fract t`.
+    have ht := Int.fract_sub_fract (0 : ℝ) (-y.2)
+    rw [zero_sub, zero_sub, neg_neg] at ht
+    simp only [Prod.fst_neg, Prod.snd_neg, neg_neg, ht]⟩
 
 /-- If maps `wₙ` converge to `v` at every point off the translates `Z + (0, n)` of a finite set
 `Z`, then they converge to `v` at the points `(c s, 0)` for every `c ≠ 0` and every large `s`: far
