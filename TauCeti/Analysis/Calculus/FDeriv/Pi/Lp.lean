@@ -80,8 +80,8 @@ theorem DifferentiableAt.fderiv_slice_snd_piLp_apply {f : G × H → PiLp p E} {
   -- The slice lemma needs the normed structure on `PiLp p E`, which uses a `Fintype` index.
   have := Fintype.ofFinite ι
   rw [hf.hasFDerivAt_slice_snd.differentiableAt.fderiv_piLp_apply,
-    hf.hasFDerivAt_slice_snd.fderiv]
-  rfl
+    hf.hasFDerivAt_slice_snd.fderiv, ContinuousLinearMap.comp_apply,
+    ContinuousLinearMap.inr_apply]
 
 end Slice
 
