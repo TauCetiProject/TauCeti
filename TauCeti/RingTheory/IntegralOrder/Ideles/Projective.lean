@@ -78,8 +78,7 @@ theorem scalar_principal (hΛ : span F (Λ : Set E) = ⊤) (b : Fˣ) :
     scalar F Λ (principal F ⊥ isOrder_bot.span_eq_top b) =
       principal F Λ hΛ (Units.map (algebraMap F E).toMonoidHom b) := by
   refine RestrictedProduct.ext _ _ fun v ↦ Units.ext ?_
-  rw [coe_scalar_apply, coe_principal_apply, coe_principal_apply]
-  rfl
+  simp [Algebra.TensorProduct.map_tmul]
 
 /-- An everywhere integral unit of the base field acts by local units of every order. -/
 theorem scalar_mem_unitIdeles {α : FiniteIdeles F (⊥ : Subalgebra A F)}

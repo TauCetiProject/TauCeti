@@ -7,6 +7,7 @@ module
 
 public import Mathlib.RingTheory.PicardGroup
 public import TauCeti.RingTheory.TensorProduct.Maps
+import TauCeti.Algebra.Algebra.Subalgebra.Span
 import TauCeti.LinearAlgebra.TensorProduct.Submodule
 
 /-!
@@ -100,9 +101,9 @@ theorem Subalgebra.exists_baseChange_eq_smul_of_subsingleton_pic
         rwa [Subalgebra.toSubmodule_baseChange, ← baseChange_mul,
           ← Subalgebra.restrictScalars_one, ← Submodule.restrictScalars_mul, one_mul] at h }
   have hP (J : Submodule Λ A) :
-      (P J).restrictScalars S = (J.restrictScalars R).baseChange S := by
-    ext
-    rfl
+      (P J).restrictScalars S = (J.restrictScalars R).baseChange S :=
+    -- `P` keeps the additive submonoid of the base change and only adds the scalar action.
+    Submodule.ext fun x ↦ Submodule.restrictScalars_mem S (P J) x
   have hmul : P I.val * P I.inv = 1 := by
     apply Submodule.restrictScalars_injective S
     rw [Submodule.restrictScalars_mul, hP, hP, ← baseChange_mul, ← Submodule.restrictScalars_mul,
@@ -115,5 +116,4 @@ theorem Subalgebra.exists_baseChange_eq_smul_of_subsingleton_pic
   obtain ⟨u, hu⟩ := hJ
   have he : span (Λ.baseChange S) {(u : S ⊗[R] A)} = P I.val := congrArg Units.val hu
   refine ⟨u, ?_⟩
-  rw [← hP, ← he, ← smul_one_eq_span, ← Subalgebra.restrictScalars_one, Units.smul_def]
-  rfl
+  rw [← hP, ← he, Subalgebra.restrictScalars_span_singleton, Units.smul_def]

@@ -7,7 +7,7 @@ module
 
 public import TauCeti.RingTheory.IntegralOrder.Ideles.Basic
 public import TauCeti.RingTheory.PicardGroup.BaseChange
-import Mathlib.Algebra.Algebra.Subalgebra.Pointwise
+import TauCeti.Algebra.Algebra.Subalgebra.Span
 import TauCeti.Algebra.Module.Lattice
 import TauCeti.LinearAlgebra.TensorProduct.Submodule
 import TauCeti.RingTheory.QuasiFinite.Basic
@@ -48,35 +48,6 @@ variable {A : Type*} [CommRing A] [IsDedekindDomain A]
   {F : Type*} [Field F] [Algebra A F] [IsFractionRing A F]
   {E : Type*} [CommRing E] [Algebra A E] [Algebra F E] [IsScalarTower A F E]
   {Λ : Subalgebra A E}
-
-omit [Algebra F E] [IsScalarTower A F E] in
-private theorem lattice_eq_top_of_isField (hA : IsField A) (γ : FiniteIdeles F Λ) :
-    lattice F Λ γ = ⊤ := by
-  have : IsEmpty (HeightOneSpectrum A) :=
-    ⟨fun v ↦ Ring.not_isField_of_ne_of_ne v.ne_bot v.isPrime.ne_top hA⟩
-  ext x
-  simp [mem_lattice_iff]
-
-private theorem lattice_one_of_span (hΛ : span F (Λ : Set E) = ⊤) :
-    lattice F Λ 1 = Λ.toSubmodule := by
-  by_cases hA : IsField A
-  · have hs := (IsFractionRing.surjective_iff_isField (R := A) (K := F)).mpr hA
-    have ht := restrictScalars_span A F hs (Λ.toSubmodule : Set E)
-    rw [span_eq, Subalgebra.coe_toSubmodule, hΛ, restrictScalars_top] at ht
-    rw [lattice_eq_top_of_isField hA, ht]
-  exact lattice_one hA
-
-/-- Multiplication of finite ideles induces multiplication of their intersection lattices. -/
-theorem lattice_mul (hΛ : span F (Λ : Set E) = ⊤) (α β : FiniteIdeles F Λ) :
-    lattice F Λ (α * β) = lattice F Λ α * lattice F Λ β := by
-  by_cases hA : IsField A
-  · simp only [lattice_eq_top_of_isField hA]
-    exact (Subalgebra.isIdempotentElem_toSubmodule (⊤ : Subalgebra A E)).symm
-  rw [eq_iff_forall_baseChange_adicCompletionIntegers_eq F hA]
-  intro v
-  simp only [baseChange_mul, baseChange_lattice hΛ, RestrictedProduct.mul_apply, Units.smul_def,
-    Units.val_mul, smul_mul_smul_comm,
-    (Subalgebra.isIdempotentElem_toSubmodule _).eq]
 
 /-- The invertible `Λ`-submodule of `E` cut out by a finite idele. Its inverse is the
 intersection lattice of the inverse idele. -/
@@ -121,9 +92,7 @@ theorem toInvertibleSubmodule_principal (hΛ : span F (Λ : Set E) = ⊤) (b : E
   apply restrictScalars_injective A
   rw [restrictScalars_toInvertibleSubmodule, ← mul_one (principal F Λ hΛ b),
     lattice_principal_mul hΛ, lattice_one_of_span hΛ, Units.coe_map]
-  change b • Λ.toSubmodule = (span Λ {(b : E)}).restrictScalars A
-  rw [← smul_one_eq_span, ← Subalgebra.restrictScalars_one, Units.smul_def]
-  rfl
+  simp [Units.smul_def, Subalgebra.restrictScalars_span_singleton]
 
 /-- Two generators give the same ideal precisely up to local units of the order. -/
 theorem ker_toInvertibleSubmodule (hΛ : span F (Λ : Set E) = ⊤) :
@@ -151,8 +120,8 @@ theorem eventually_baseChange_eq_of_invertible (hΛ : IsOrder F Λ) (I : (Submod
   simpa only [smul_eq_mul, ← baseChange_mul, ← Subalgebra.restrictScalars_one,
     ← restrictScalars_mul, Units.mul_inv, mul_one] using hle
 
-/-- Every invertible ideal has an idelic generator. The components may be chosen independently
-because any generator at a place where the ideal equals the order is a local unit. -/
+/-- Every invertible `Λ`-submodule of `E` is the intersection lattice `E ∩ ∏ᵥ αᵥ Λᵥ` of some
+finite idele `α`. -/
 theorem toInvertibleSubmodule_surjective (hΛ : IsOrder F Λ) :
     Function.Surjective (toInvertibleSubmodule hΛ.span_eq_top) := by
   intro I
@@ -172,11 +141,15 @@ theorem toInvertibleSubmodule_surjective (hΛ : IsOrder F Λ) :
     let S := v.adicCompletionIntegers F
     have : Module.Finite S (Λ.baseChange S) := by
       have := hΛ.finite
+      -- The subalgebra and its underlying submodule have the same carrier and scalar action.
+      -- Expose the submodule so that `toSubmodule_baseChange` can rewrite it.
       change Module.Finite S (Λ.baseChange S).toSubmodule
       rw [Subalgebra.toSubmodule_baseChange]
       exact Module.Finite.of_surjective _ (Λ.toSubmodule.toBaseChange_surjective S)
     have : Finite (MaximalSpectrum (Λ.baseChange S)) :=
       finite_maximalSpectrum_of_isIntegral_of_quasiFinite S (B := Λ.baseChange S)
+    -- The semilocal instance uses `Subalgebra.toCommRing` followed by `CommRing.toCommSemiring`,
+    -- whereas the base change lemma uses `Subalgebra.toCommSemiring` directly.
     have : Subsingleton (CommRing.Pic (Λ.baseChange S)) :=
       inferInstanceAs (Subsingleton (@CommRing.Pic (Λ.baseChange S)
         (inferInstance : CommRing (Λ.baseChange S)).toCommSemiring))
@@ -238,11 +211,6 @@ theorem toPic_eq_one_of_mem_unitIdeles (hΛ : span F (Λ : Set E) = ⊤) {α : F
     (hα : α ∈ unitIdeles F Λ) : toPic hΛ α = 1 := by
   rw [← MonoidHom.mem_ker, ker_toPic]
   exact Subgroup.mem_sup_right hα
-
-/-- The restricted product's multiplication needs an explicit bridge to the multiplication
-in its commutative magma instance for typeclass inference to see that subgroups are normal. -/
-instance : IsMulCommutative (FiniteIdeles F Λ) :=
-  @CommMagma.to_isCommutative (FiniteIdeles F Λ) inferInstance
 
 /-- The quotient of finite ideles by principal ideles and the completed order's units
 is the Picard group of the order. -/
