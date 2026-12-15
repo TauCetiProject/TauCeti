@@ -27,7 +27,7 @@ outside a ball in `z`, uniformly for `p` in a ball, where `Δ_z` is the Laplacia
 `p`. Suppose that the potential satisfies `V ≥ a²`, that all joint derivatives of `V` in `(p, z)`
 are bounded, that all joint derivatives of the forcing `Φ` and `g` itself are at most a constant
 times `exp (-c ‖z‖)`, with `0 < c < a`. Then every joint derivative of `g` is at most a constant
-times `exp (-c ‖z‖)`, uniformly over every smaller ball of parameters
+times `exp (-c ‖z‖)` for `‖z‖` beyond some radius, uniformly over every smaller ball of parameters
 (`TauCeti.exists_forall_norm_iteratedFDeriv_le_mul_exp_of_laplacian_eq_smul_add`).
 
 This is the linear counterpart of
@@ -40,7 +40,8 @@ is the same induction on the order. Since `Δ_z` commutes with joint derivatives
 where the commutator `Cₙ = Dⁿ (V • g) - V • Dⁿ g` involves only derivatives of `g` of order below
 `n`, multiplied by derivatives of `V`. So once the derivatives of `g` of order at most `n` decay,
 the forcing of this equation has a decaying derivative, and the first-order estimate for families
-(`TauCeti.exists_forall_norm_fderiv_le_mul_exp_of_laplacian_eq_smul_add`) makes `Dⁿ⁺¹ g` decay.
+(`TauCeti.isBigO_fderiv_of_laplacian_eq_smul_add_prod`), which is also the inductive step of the
+Liouville-type equation, makes `Dⁿ⁺¹ g` decay.
 The rate is not lost along the induction.
 
 In Taubes's plane-vortex theory this applies to the infinitesimal gauge transformations solving the
@@ -50,7 +51,8 @@ to the vacuum value `1 / 4`.
 ## Main results
 
 * `TauCeti.exists_forall_norm_iteratedFDeriv_le_mul_exp_of_laplacian_eq_smul_add`: uniform
-  exponential decay of all joint derivatives of a family of solutions of `Δ_z g = V • g + Φ`.
+  exponential decay, for `‖z‖` large, of all joint derivatives of a family of solutions of
+  `Δ_z g = V • g + Φ`.
 
 ## References
 
@@ -152,45 +154,20 @@ private theorem isBigO_iteratedFDeriv_succ_of_laplacian_eq_smul_add_prod {g Φ :
   have hF1 : iteratedFDeriv ℝ 1 F =O[𝓟 (closedBall (0 : P) (s + δ)) ×ˢ cocompact E]
       fun w ↦ Real.exp (-(c * ‖w.2‖)) :=
     isBigO_iteratedFDeriv_one_iteratedFDerivSmulCommutator_add hV hg hΦ hgn hVn hΦn
-  -- Explicit bounds on the region `‖p‖ ≤ s + δ`, `‖z‖ ≥ R`.
-  obtain ⟨Kg, hKg⟩ := (hgn n le_rfl).bound
-  obtain ⟨L, hL⟩ := (hVn 1 (by omega)).bound
-  obtain ⟨KΦ, hKΦ⟩ := hF1.bound
-  obtain ⟨R₂, hR₂⟩ := eventually_principal_closedBall_prod_cocompact_iff.1
-    (hKg.and (hL.and hKΦ))
-  set R := max (max R₂ 1) (R₁ + 1)
-  have hR : ∀ w : P × E, ‖w.1‖ ≤ s + δ → R ≤ ‖w.2‖ → _ := fun w hw₁ hw₂ ↦
-    hR₂ w hw₁ ((le_max_left _ _).trans ((le_max_left _ _).trans hw₂))
-  have hreg : ∀ w : P × E, ‖w.1‖ ≤ s + δ → R ≤ ‖w.2‖ → ‖w.1‖ < r₂ ∧ R₁ < ‖w.2‖ :=
-    fun w hw₁ hw₂ ↦ ⟨by linarith, by linarith [le_max_right (max R₂ 1) (R₁ + 1)]⟩
-  have hρ (w : P × E) : ‖Real.exp (-(c * ‖w.2‖))‖ = Real.exp (-(c * ‖w.2‖)) :=
-    Real.norm_of_nonneg (Real.exp_pos _).le
-  obtain ⟨K, -, hK⟩ := exists_forall_norm_fderiv_le_mul_exp_of_laplacian_eq_smul_add
-    (g := iteratedFDeriv ℝ n g) (V := V) (Φ := F) (r := s) (L := max L 0) (Kg := max Kg 0)
-    (KΦ := max KΦ 0) hc hca hδ hδ₁ ((le_max_right _ _).trans (le_max_left _ _))
-    (le_max_right _ _) (le_max_right _ _) (le_max_right _ _)
-    (fun w _ _ ↦ (hg.iteratedFDeriv_right (m := 2) (by simp)).contDiffAt)
-    (fun w _ _ ↦ hV.differentiable (by simp) w)
-    (fun w hw₁ hw₂ ↦ hVa w (hreg w hw₁ hw₂).1 (hreg w hw₁ hw₂).2)
-    (fun w hw₁ hw₂ ↦ by
-      have := (hR w hw₁ hw₂).2.1
-      rw [norm_iteratedFDeriv_one, norm_one, mul_one] at this
-      exact this.trans (le_max_left _ _))
-    (fun w _ _ ↦ hFc.differentiable (by simp) w)
-    (fun w hw₁ hw₂ ↦ by
-      have := (hR w hw₁ hw₂).2.2
-      rw [norm_iteratedFDeriv_one, hρ] at this
-      exact this.trans (mul_le_mul_of_nonneg_right (le_max_left _ _) (Real.exp_pos _).le))
-    (fun w hw₁ hw₂ ↦ laplacian_iteratedFDeriv_eq_of_laplacian_eq_smul_add_prod hg hV hΦ heq n
-      (hreg w hw₁ hw₂).1 (hreg w hw₁ hw₂).2)
-    (fun w hw₁ hw₂ ↦ by
-      have := (hR w hw₁ hw₂).1
-      rw [hρ] at this
-      exact this.trans (mul_le_mul_of_nonneg_right (le_max_left _ _) (Real.exp_pos _).le))
-  rw [isBigO_iff]
-  refine ⟨K, eventually_principal_closedBall_prod_cocompact_iff.2 ⟨R + 1, fun w hw₁ hw₂ ↦ ?_⟩⟩
-  rw [← norm_fderiv_iteratedFDeriv, hρ]
-  exact hK w hw₁ hw₂
+  have hreg : ∀ᶠ w in 𝓟 (closedBall (0 : P) (s + δ)) ×ˢ cocompact E, ‖w.1‖ < r₂ ∧ R₁ < ‖w.2‖ :=
+    eventually_principal_closedBall_prod_cocompact_iff.2
+      ⟨R₁ + 1, fun w hw₁ hw₂ ↦ ⟨by linarith, by linarith⟩⟩
+  obtain ⟨K, hK⟩ := (isBigO_fderiv_of_laplacian_eq_smul_add_prod (Φ := F) hc hca hδ hδ₁
+    (.of_forall fun w ↦ (hg.iteratedFDeriv_right (m := 2) (by simp)).contDiffAt)
+    (.of_forall fun w ↦ hV.differentiable (by simp) w)
+    (.of_forall fun w ↦ hFc.differentiable (by simp) w)
+    (hreg.mono fun w hw ↦
+      laplacian_iteratedFDeriv_eq_of_laplacian_eq_smul_add_prod hg hV hΦ heq n hw.1 hw.2)
+    (hreg.mono fun w hw ↦ hVa w hw.1 hw.2)
+    ((isBigO_of_le _ fun w ↦ (norm_iteratedFDeriv_one V).ge).trans (hVn 1 (by omega)))
+    ((isBigO_of_le _ fun w ↦ (norm_iteratedFDeriv_one F).ge).trans hF1) (hgn n le_rfl)).bound
+  -- `‖D Dⁿ g‖ = ‖Dⁿ⁺¹ g‖`; the two operator norms do not unify for `IsBigO.trans`.
+  exact .of_bound K (hK.mono fun w hw ↦ by rwa [← norm_fderiv_iteratedFDeriv])
 
 /-- **All derivatives of a smooth family.** For a smooth family solving `Δ_z g = V • g + Φ` on
 the region `‖p‖ < r₂`, `‖z‖ > R₁`, with `V ≥ a²` there, if `g` and every derivative of `Φ` are
