@@ -10,6 +10,7 @@ public import Mathlib.NumberTheory.ArithmeticFunction.Misc
 public import Mathlib.RingTheory.PowerSeries.Derivative
 public import TauCeti.Combinatorics.Enumerative.Partition.Basic
 import TauCeti.Data.Nat.Interval
+import TauCeti.RingTheory.PowerSeries.Basic
 
 /-!
 # The divisor-sum recurrence for partition numbers
@@ -40,7 +41,6 @@ recurrence.
 * `Nat.Partition.mul_card_distincts_eq_sum`: the case of partitions into distinct parts.
 * `Nat.Partition.X_mul_derivative_powerSeriesMk_card_restricted`: the formal form
   `X Π_S' = Π_S · ∑ σ_S(k) Xᵏ` over every commutative semiring.
-* `PowerSeries.coeff_mul_mk_of_apply_zero`: the coefficients of `f * mk g` when `g 0 = 0`.
 
 ## References
 
@@ -52,20 +52,6 @@ recurrence.
 public section
 
 open Finset PowerSeries
-
-namespace PowerSeries
-
-/-- The coefficients of a product `f * mk g` with `g 0 = 0`, indexed by the exponent `j` of the
-factor `mk g`: the term `j = 0` of the convolution vanishes. -/
-theorem coeff_mul_mk_of_apply_zero {R : Type*} [Semiring R] {g : ℕ → R} (hg : g 0 = 0)
-    (f : R⟦X⟧) (n : ℕ) :
-    coeff n (f * PowerSeries.mk g) = ∑ j ∈ Icc 1 n, coeff (n - j) f * g j := by
-  rw [coeff_mul, ← Nat.sum_antidiagonal_swap, Nat.sum_antidiagonal_eq_sum_range_succ_mk,
-    range_eq_Ico, sum_eq_sum_Ico_succ_bot n.succ_pos]
-  simp only [Nat.succ_eq_add_one, Ico_add_one_right_eq_Icc, Prod.swap_prod_mk, coeff_mk, hg,
-    mul_zero, zero_add]
-
-end PowerSeries
 
 namespace Nat.Partition
 
