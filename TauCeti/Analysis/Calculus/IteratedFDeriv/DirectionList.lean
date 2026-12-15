@@ -304,8 +304,7 @@ theorem _root_.ContDiffAt.eventually_iteratedFDerivAlong_slice_right_eq {u : E �
         fun y ↦ iteratedFDerivAlong 𝕜 (l.map fun v ↦ ((0 : E), v)) u (a, y) :=
       ((continuous_const.prodMk continuous_id).tendsto' b (a, b) rfl).eventually hq
     rw [iteratedFDerivAlong_cons_apply, hev.fderiv_eq, fderiv_slice_right hd, List.map_cons,
-      iteratedFDerivAlong_cons_apply]
-    rfl
+      iteratedFDerivAlong_cons_apply, ContinuousLinearMap.comp_apply, ContinuousLinearMap.inr_apply]
 
 theorem iteratedFDerivAlong_add {f g : E → F} (hf : ContDiff 𝕜 n f) (hg : ContDiff 𝕜 n g)
     (vs : List E) (hvs : vs.length ≤ n) :
