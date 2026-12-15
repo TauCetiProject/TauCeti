@@ -10,6 +10,7 @@ import TauCeti.Algebra.BigOperators.Intervals
 import TauCeti.Probability.Martingale.MaximalInequality.Weighted
 import TauCeti.Probability.Martingale.OnCover.Stopping
 import TauCeti.Probability.Martingale.Transform.Maximal.Extrapolation
+import TauCeti.Topology.Instances.RealVectorSpace
 
 /-!
 # Changing the exponent of the RMF property
@@ -92,17 +93,14 @@ private instance (N : ℕ) : NormedSpace ℝ (ColumnSpace 𝕜 X N) :=
 `∑ k, εₖ aₖ xₖ`, normalized so that the `ℓ²` norm over the sign cube is a quadratic mean. -/
 private def columnFun (N : ℕ) (x : Fin (N + 1) → X)
     (a : {a : Fin (N + 1) → 𝕜 // ∑ i, ‖a i‖ ^ 2 ≤ 1}) : PiLp 2 fun _ : Fin (N + 1) → ℤˣ ↦ X :=
-  WithLp.toLp 2 fun ε ↦
-    (√(Fintype.card (Fin (N + 1) → ℤˣ) : ℝ))⁻¹ • ∑ i, ε i • a.val i • x i
+  (2 ^ Fintype.card (Fin (N + 1)) : ℝ) ^ (-(1 / (2 : ℝ))) •
+    WithLp.toLp 2 fun ε ↦ ∑ i, ε i • a.val i • x i
 
 private theorem norm_columnFun (N : ℕ) (x : Fin (N + 1) → X)
     (a : {a : Fin (N + 1) → 𝕜 // ∑ i, ‖a i‖ ^ 2 ≤ 1}) :
     ‖columnFun N x a‖ = rademacherSecondMoment fun i ↦ a.val i • x i := by
-  rw [columnFun, PiLp.norm_eq_of_L2, rademacherSecondMoment_def, Finset.expect_univ]
-  congr 1
-  simp_rw [norm_smul, mul_pow, ← Finset.mul_sum, norm_inv, Real.norm_eq_abs,
-    abs_of_nonneg (Real.sqrt_nonneg _), inv_pow, Real.sq_sqrt (Nat.cast_nonneg _)]
-  simp [NNRat.smul_def]
+  rw [← rademacherMoment_two, rademacherMoment_eq_mul_norm_toLp two_pos, columnFun, norm_smul,
+    Real.norm_of_nonneg (by positivity), ENNReal.ofReal_ofNat]
 
 variable (𝕜 X) in
 /-- The column map, sending `x` to the bounded function `a ↦ (ε ↦ ∑ k, εₖ aₖ xₖ)` on the closed
@@ -116,9 +114,7 @@ private def columnLpₗ (N : ℕ) : (Fin (N + 1) → X) →ₗ[ℝ] ColumnLp �
     simp only [lp.coeFn_add, Pi.add_apply, WithLp.ofLp_add, columnFun]
     simp [smul_add, sum_add_distrib]
   map_smul' r x := by
-    -- Real scalars commute with the continuous additive maps `c • ·`, `c : 𝕜`.
-    have : SMulCommClass ℝ 𝕜 X := ⟨fun r c y ↦
-      (map_real_smul (DistribSMul.toAddMonoidHom X c) (continuous_const_smul c) r y).symm⟩
+    have := (ContinuousConstSMul.smulCommClass_real 𝕜 X).symm
     ext a ε
     simp [columnFun, smul_sum, smul_comm r]
 
@@ -246,7 +242,9 @@ private theorem eLorentzNorm_sum_columnStep_le [CompleteSpace X] {N : ℕ} {q : 
         (columnStep N j (u j ω - u (j - 1) ω) : ColumnSpace 𝕜 X N)) (.ofReal q) ∞ μ ≤
       C * eLpNorm (runningMax u b) (.ofReal q) μ := by
   have hq₁ : 1 ≤ ENNReal.ofReal q := by simpa using ENNReal.ofReal_le_ofReal hq
-  have hu' := hu.martingale_natCast_of_comp hτ hτk hub (hmem.integrable hq₁)
+  have hF : (F.comp hτ).comp Nat.mono_cast = F := Filtration.ext <| funext fun k ↦ by simp [hτk]
+  have hu' := hu.martingale_natCast hub (hmem.integrable hq₁)
+  rw [hF] at hu'
   have hum (j : ℤ) : StronglyMeasurable (u j) :=
     (hu.stronglyAdapted j).mono ((F.comp hτ).le j)
   have hnorm := enorm_sum_columnStep (𝕜 := 𝕜) N hab hua hub

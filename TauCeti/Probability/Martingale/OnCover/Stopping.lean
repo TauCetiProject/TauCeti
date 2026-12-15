@@ -36,10 +36,9 @@ measurable for `⨅ i, ℱ i` and σ-integrable at every level, the process
 from time `b` on. On `ℤ`, a martingale on a cover with `f b ∈ L¹`,
 stopped at time `b` and shifted to start at time `a`, is a martingale for the shifted filtration
 `k ↦ ℱ (a + k)` indexed by `ℕ` (`TauCeti.MartingaleOnCover.martingale_min_add_natCast`). In
-particular, a martingale on a cover for a sampled filtration `j ↦ ℱ (τ j)` with `τ : ℤ → ℕ`
-fixing the natural numbers, such as `j ↦ ℱ j.toNat`, that is constant from an integrable time on
-is a martingale for `ℱ` at the natural times
-(`TauCeti.MartingaleOnCover.martingale_natCast_of_comp`).
+particular, a martingale on a cover that is constant from an integrable time on is, read at the
+natural times, a martingale for the restricted filtration `k ↦ ℱ k`
+(`TauCeti.MartingaleOnCover.martingale_natCast`).
 
 On a σ-finite filtration, sampling at a stopping time bounded by `j` contracts every `Lᵖ`
 seminorm, `1 ≤ p ≤ ∞`, onto that of `f j` (`TauCeti.MartingaleOnCover.eLpNorm_stoppedValue_le`).
@@ -282,16 +281,14 @@ theorem martingale_min_add_natCast [CompleteSpace E] {ℱ : Filtration ℤ m}
       (min_le_right _ _) le_rfl (memLp_one_iff_integrable.2 hfb)
   exact (martingaleOnCover_iff hint).1 (hfst.comp _)
 
-/-- Let `τ : ℤ → ℕ` be monotone and fix the natural numbers, for instance `Int.toNat`. A martingale
-on a cover for the sampled filtration `j ↦ ℱ (τ j)` indexed by `ℤ`, constant from time `b` on
-with `f b ∈ L¹`, is a martingale for `ℱ` when read at the natural times. -/
-theorem martingale_natCast_of_comp [CompleteSpace E] {ℱ : Filtration ℕ m}
-    [SigmaFiniteFiltration μ ℱ] {τ : ℤ → ℕ} (hτ : Monotone τ) (hτk : ∀ k : ℕ, τ k = k)
-    {f : ℤ → Ω → E} (hf : MartingaleOnCover f (ℱ.comp hτ) μ) {b : ℤ}
+/-- A martingale on a cover indexed by `ℤ`, constant from time `b` on with `f b ∈ L¹`, is a
+martingale for the restricted filtration `k ↦ ℱ k` when read at the natural times. -/
+theorem martingale_natCast [CompleteSpace E] {ℱ : Filtration ℤ m}
+    [SigmaFiniteFiltration μ ℱ] {f : ℤ → Ω → E} (hf : MartingaleOnCover f ℱ μ) {b : ℤ}
     (hfb : ∀ j, b ≤ j → f j = f b) (hint : Integrable (f b) μ) :
-    Martingale (fun k : ℕ ↦ f k) ℱ μ := by
-  have hℱ : (ℱ.comp hτ).comp (Nat.mono_cast.const_add 0) = ℱ :=
-    Filtration.ext <| funext fun k ↦ by simp [hτk]
+    Martingale (fun k : ℕ ↦ f k) (ℱ.comp Nat.mono_cast) μ := by
+  have hℱ : ℱ.comp (Nat.mono_cast.const_add 0) = ℱ.comp Nat.mono_cast :=
+    Filtration.ext <| funext fun k ↦ by simp
   have := hf.martingale_min_add_natCast hint 0
   rw [hℱ] at this
   convert this using 2 with k
