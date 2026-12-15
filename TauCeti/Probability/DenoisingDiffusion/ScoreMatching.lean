@@ -10,6 +10,7 @@ public import TauCeti.Probability.DenoisingDiffusion.Tweedie
 
 import Mathlib.Probability.Distributions.Gaussian.Fernique
 import TauCeti.MeasureTheory.Function.ConditionalExpectation.L2
+import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.MeasureTheory.Function.LpSeminorm.Lintegral
 import TauCeti.Probability.Distributions.Chi.Gaussian
 
@@ -186,32 +187,22 @@ theorem lintegral_dsm_eq_esm_add (hX : HasLaw X μ₀ P)
   · -- If `f(Y)` is square integrable, this is `dsm_eq_esm_add` seen through `ENNReal.ofReal`.
     have hK : 0 ≤ Fintype.card ι / s ^ 2 - ∫ ω, ‖noisyScore μ₀ c s (c • X ω + s • Z ω)‖ ^ 2 ∂P :=
       sub_nonneg.2 (integral_norm_noisyScore_sq_le hX hZ hXZ hXm hZm hs)
-    have hofReal {g : Ω → EuclideanSpace ℝ ι} (hg : MemLp g 2 P) :
-        ∫⁻ ω, ‖g ω‖ₑ ^ 2 ∂P = ENNReal.ofReal (∫ ω, ‖g ω‖ ^ 2 ∂P) := by
-      rw [ofReal_integral_eq_lintegral_ofReal hg.integrable_norm_pow'
-        (.of_forall fun _ ↦ by positivity)]
-      simp [← ofReal_norm, ENNReal.ofReal_pow]
-    rw [hofReal (g := fun ω ↦ f (c • X ω + s • Z ω) + s⁻¹ • Z ω) (hfY.add hZ₂),
+    have hdsm : MemLp (fun ω ↦ f (c • X ω + s • Z ω) + s⁻¹ • Z ω) 2 P := hfY.add hZ₂
+    have hesm : MemLp (fun ω ↦ f (c • X ω + s • Z ω) - noisyScore μ₀ c s (c • X ω + s • Z ω)) 2 P :=
+      hfY.sub hS₂
+    rw [← hdsm.ofReal_integral_norm_sq_eq_lintegral_enorm,
       dsm_eq_esm_add hX hZ hXZ hXm hZm hs hf hfY,
       ENNReal.ofReal_add (integral_nonneg fun _ ↦ by positivity) hK,
-      hofReal (g := fun ω ↦ f (c • X ω + s • Z ω) - noisyScore μ₀ c s (c • X ω + s • Z ω))
-        (hfY.sub hS₂)]
+      ← hesm.ofReal_integral_norm_sq_eq_lintegral_enorm]
   · -- Otherwise both objectives are infinite: adding a square integrable function to `f(Y)`
     -- cannot make it square integrable.
-    have htop {g : Ω → EuclideanSpace ℝ ι} (hg : MemLp g 2 P)
-        (hgm : AEStronglyMeasurable (fun ω ↦ f (c • X ω + s • Z ω) + g ω) P) :
-        ∫⁻ ω, ‖f (c • X ω + s • Z ω) + g ω‖ₑ ^ 2 ∂P = ∞ := by
-      by_contra h
-      refine hfY ?_
-      convert (hgm.memLp_two_iff_lintegral_enorm_sq_lt_top.2 (lt_top_iff_ne_top.2 h)).sub hg
-        using 1
-      funext ω
-      simp
+    have hfm : AEStronglyMeasurable (fun ω ↦ f (c • X ω + s • Z ω)) P :=
+      (hf.comp (by fun_prop)).aestronglyMeasurable
     have hesm : ∫⁻ ω, ‖f (c • X ω + s • Z ω) - noisyScore μ₀ c s (c • X ω + s • Z ω)‖ₑ ^ 2 ∂P =
         ∞ := by
-      simpa only [sub_eq_add_neg] using
-        htop (g := fun ω ↦ -noisyScore μ₀ c s (c • X ω + s • Z ω)) hS₂.neg (by fun_prop)
-    rw [htop hZ₂ (by fun_prop), hesm, top_add]
+      simpa only [sub_eq_add_neg] using lintegral_enorm_add_sq_eq_top_of_not_memLp hfm hfY
+        (g := fun ω ↦ -noisyScore μ₀ c s (c • X ω + s • Z ω)) hS₂.neg
+    rw [lintegral_enorm_add_sq_eq_top_of_not_memLp hfm hfY hZ₂, hesm, top_add]
 
 /-- **The score minimizes the denoising objective, and only the score does.** Under the
 hypotheses of `TauCeti.Probability.dsm_eq_esm_add`, a measurable `f` with `f(Y)` square integrable

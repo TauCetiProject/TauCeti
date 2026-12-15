@@ -284,7 +284,7 @@ theorem tweedie_noise (hX : HasLaw X μ₀ P) (hZ : HasLaw Z (stdGaussian (Eucli
   dsimp only
   rw [gaussianPosterior_apply, integral_gaussianPosteriorMeasure]
   simp_rw [smul_comm _ s⁻¹]
-  rw [integral_smul, noisyScore_eq_integral hs, smul_smul (-s), hcoef, smul_comm]
+  rw [integral_smul, noisyScore_eq_integral, smul_smul (-s), hcoef, smul_comm]
 
 /-- **The score of the observation is square integrable.** If `X` has law `μ₀`, `Z` is a standard
 Gaussian vector independent of `X`, both are measurable and `s ≠ 0`, then `∇ log p(Y)` is square

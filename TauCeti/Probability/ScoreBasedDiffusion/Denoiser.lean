@@ -291,7 +291,7 @@ this reads `∇ log p(y) = -y / s²`. -/
 theorem noisyScore_eq_denoiser [IsFiniteMeasure μ₀] [NeZero μ₀] (hs : s ≠ 0)
     (y : EuclideanSpace ℝ ι) :
     noisyScore μ₀ c s y = (s ^ 2)⁻¹ • (c • denoiser μ₀ c s y - y) := by
-  rw [noisyScore_eq_integral hs, ← noiseFirstMoment_def, smul_denoiser hs, sub_sub_cancel_left,
+  rw [noisyScore_eq_integral, ← noiseFirstMoment_def, smul_denoiser hs, sub_sub_cancel_left,
     smul_neg, neg_smul]
 
 /-! ### The posterior covariance as a second moment -/
@@ -434,7 +434,7 @@ theorem hasFDerivAt_noisyScore [IsFiniteMeasure μ₀] [NeZero μ₀] (hs : s �
   rw [← noiseFirstMoment_def] at hp
   have h := (((hasDerivAt_inv hp0).comp_hasFDerivAt y hp).smul
     (hasFDerivAt_noiseFirstMoment (μ₀ := μ₀) (c := c) hs y)).const_smul (-(s ^ 2)⁻¹)
-  rw [funext (noisyScore_eq_integral (μ₀ := μ₀) (c := c) hs)]
+  rw [funext (noisyScore_eq_integral (μ₀ := μ₀) (c := c) (s := s))]
   simp only [← noiseFirstMoment_def]
   refine h.congr_fderiv ?_
   rw [div_eq_inv_mul, mul_smul, sq_smul_posteriorCov hs]

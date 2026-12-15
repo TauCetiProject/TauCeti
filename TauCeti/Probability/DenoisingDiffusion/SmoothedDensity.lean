@@ -517,11 +517,16 @@ theorem smoothedDensity_smul_noisyScore [IsFiniteMeasure μ₀] (hs : s ≠ 0) (
       mul_inv_cancel₀ (smoothedDensity_pos hs x).ne', one_smul]
 
 /-- **The score, explicitly:**
-`∇ log p(y) = -(1/s²) p(y)⁻¹ ∫ φ_{s²}(y - c • x) (y - c • x) dμ₀(x)`. -/
-theorem noisyScore_eq_integral [IsFiniteMeasure μ₀] [NeZero μ₀] (hs : s ≠ 0)
-    (y : EuclideanSpace ℝ ι) :
+`∇ log p(y) = -(1/s²) p(y)⁻¹ ∫ φ_{s²}(y - c • x) (y - c • x) dμ₀(x)`. This holds for every finite
+measure and every noise level: for `μ₀ = 0` or `s = 0` both sides vanish. -/
+theorem noisyScore_eq_integral [IsFiniteMeasure μ₀] (y : EuclideanSpace ℝ ι) :
     noisyScore μ₀ c s y = -(s ^ 2)⁻¹ • (smoothedDensity μ₀ c s y)⁻¹ •
       ∫ x, multivariateGaussianPDFReal 0 (s ^ 2 • 1) (y - c • x) • (y - c • x) ∂μ₀ := by
+  rcases eq_or_ne μ₀ 0 with rfl | hμ
+  · simp
+  rcases eq_or_ne s 0 with rfl | hs
+  · simp
+  have := NeZero.mk hμ
   rw [noisyScore_eq_inv_smul_gradient hs, gradient_smoothedDensity hs, smul_comm]
 
 /-- The score of a finite measure is jointly measurable in the signal level, the noise level and
@@ -531,20 +536,7 @@ the point: if `c`, `s` and `y` depend measurably on a parameter, so does
 theorem _root_.Measurable.noisyScore [IsFiniteMeasure μ₀] {α : Type*} [MeasurableSpace α]
     {c s : α → ℝ} {y : α → EuclideanSpace ℝ ι} (hc : Measurable c) (hs : Measurable s)
     (hy : Measurable y) : Measurable fun a ↦ noisyScore μ₀ (c a) (s a) (y a) := by
-  -- The explicit formula of `noisyScore_eq_integral` holds at every level: for `μ₀ = 0` or
-  -- `s = 0` both sides vanish. The names are qualified because inside this declaration the bare
-  -- names `noisyScore` and `smoothedDensity` refer to the `Measurable` lemmas.
-  have key (c₀ s₀ : ℝ) (z : EuclideanSpace ℝ ι) :
-      Probability.noisyScore μ₀ c₀ s₀ z = -(s₀ ^ 2)⁻¹ •
-        (Probability.smoothedDensity μ₀ c₀ s₀ z)⁻¹ •
-          ∫ x, multivariateGaussianPDFReal 0 (s₀ ^ 2 • 1) (z - c₀ • x) • (z - c₀ • x) ∂μ₀ := by
-    rcases eq_or_ne μ₀ 0 with rfl | hμ
-    · simp
-    rcases eq_or_ne s₀ 0 with rfl | hs₀
-    · simp
-    have := NeZero.mk hμ
-    exact noisyScore_eq_integral hs₀ z
-  simp_rw [key]
+  simp_rw [noisyScore_eq_integral]
   have h : Measurable fun q : α × EuclideanSpace ℝ ι ↦
       multivariateGaussianPDFReal 0 (s q.1 ^ 2 • 1) (y q.1 - c q.1 • q.2) •
         (y q.1 - c q.1 • q.2) := by
@@ -565,7 +557,7 @@ theorem smoothedDensity_dirac (x₀ : EuclideanSpace ℝ ι) (c s : ℝ) (y : Eu
 /-- For a point mass `δ_{x₀}` the score is that of `N(c • x₀, s² • 1)`: `-(y - c • x₀) / s²`. -/
 theorem noisyScore_dirac (x₀ : EuclideanSpace ℝ ι) (hs : s ≠ 0) (y : EuclideanSpace ℝ ι) :
     noisyScore (Measure.dirac x₀) c s y = -(s ^ 2)⁻¹ • (y - c • x₀) := by
-  rw [noisyScore_eq_integral hs, integral_dirac, smoothedDensity_dirac, smul_smul (_ : ℝ)⁻¹,
+  rw [noisyScore_eq_integral, integral_dirac, smoothedDensity_dirac, smul_smul (_ : ℝ)⁻¹,
     inv_mul_cancel₀ (multivariateGaussianPDFReal_pos
       (Matrix.PosDef.one.smul (by positivity : 0 < s ^ 2)).det_pos _ _).ne', one_smul]
 
