@@ -12,7 +12,7 @@ import TauCeti.Analysis.Normed.Module.UMD.Randomized.Comparison
 /-!
 # Unconditional convergence of Haar block shifts
 
-Replace every cancellative Haar function by a bounded combination of its descendants at
+Replace every cancellative Haar function by a bounded real combination of its descendants at
 one fixed depth. On a Banach space with finite upper and lower real-sign randomized
 martingale bounds, this series converges unconditionally in Bochner `Lᵖ` for finite `p ≥ 1`.
 Its sum on a mean-zero input has norm at most the product of those bounds times the input
@@ -37,22 +37,22 @@ namespace TauCeti.unitInterval
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {p : ℝ≥0∞}
 
 /-- The `Lᵖ` term obtained by replacing the Haar function at index `n + 1` by its
-bounded descendant block generator and retaining its vector coefficient. -/
+real descendant block generator and retaining its vector coefficient. -/
 def haarBlockShiftTermLp (p : ℝ≥0∞) (r : ℕ) (a : ℕ → ℝ) (n : ℕ) (z : E) :
     Lp E p (volume : Measure I) :=
   ((ContinuousLinearMap.smulRight (ContinuousLinearMap.id ℝ ℝ) z).comp_memLp'
-    (memLp_haarBlockShift r a n p)).toLp (fun x ↦ haarBlockShift r a n x • z)
+    (memLp_haarBlockGenerator r a n p)).toLp (fun x ↦ haarBlockGenerator r a n x • z)
 
 /-- The classical representative of a Haar block shift term. -/
 theorem haarBlockShiftTermLp_ae_eq (r : ℕ) (a : ℕ → ℝ) (n : ℕ) (z : E) :
-    haarBlockShiftTermLp p r a n z =ᵐ[volume] fun x ↦ haarBlockShift r a n x • z :=
+    haarBlockShiftTermLp p r a n z =ᵐ[volume] fun x ↦ haarBlockGenerator r a n x • z :=
   MemLp.coeFn_toLp _
 
 /-- A finite sum of block shift terms is represented by the finite sum of their
 classical representatives. -/
 theorem sum_haarBlockShiftTermLp_ae_eq (r : ℕ) (a : ℕ → ℝ) (s : Finset ℕ) (z : ℕ → E) :
     (∑ n ∈ s, haarBlockShiftTermLp p r a n (z n)) =ᵐ[volume]
-      fun x ↦ ∑ n ∈ s, haarBlockShift r a n x • z n := by
+      fun x ↦ ∑ n ∈ s, haarBlockGenerator r a n x • z n := by
   filter_upwards [Lp.coeFn_fun_finsetSum s (fun n ↦ haarBlockShiftTermLp p r a n (z n)),
     ae_all_iff.mpr (fun n ↦ haarBlockShiftTermLp_ae_eq (p := p) r a n (z n))] with x hx h
   exact hx.trans (Finset.sum_congr rfl fun n _ ↦ h n)
@@ -112,7 +112,7 @@ private theorem norm_sum_haarBlockShiftTermLp_le (ha : ∀ j, 0 < j → |a j| �
   classical
   let N := s.sup id + 1
   have hs : s ⊆ Finset.range N := Finset.subset_range_sup_succ s
-  have hb := eLpNorm_sum_haarBlockShift_smul_le (r := r) ha hA hB
+  have hb := eLpNorm_sum_haarBlockGenerator_smul_le (r := r) ha hA hB
     Fact.out hp (fun i : Fin N ↦ if i.val ∈ s then haarCoeff f (i.val + 1) else 0)
   have hsum (u : ℕ → I → ℝ) (x : I) :
       (∑ i : Fin N, u i.val x • (if i.val ∈ s then haarCoeff f (i.val + 1) else 0)) =
@@ -120,7 +120,7 @@ private theorem norm_sum_haarBlockShiftTermLp_le (ha : ∀ j, 0 < j → |a j| �
     rw [Fin.sum_univ_eq_sum_range (fun n ↦
       u n x • (if n ∈ s then haarCoeff f (n + 1) else 0))]
     simp only [smul_ite, smul_zero, Finset.sum_ite_mem, Finset.inter_eq_right.mpr hs]
-  simp_rw [hsum (haarBlockShift r a), hsum (fun n x ↦ haarFun (n + 1) x)] at hb
+  simp_rw [hsum (haarBlockGenerator r a), hsum (fun n x ↦ haarFun (n + 1) x)] at hb
   have hout := sum_haarBlockShiftTermLp_ae_eq (p := p) r a s (fun n ↦ haarCoeff f (n + 1))
   have hin : (∑ n ∈ s, haarProjection ℝ E p (n + 1) f) =ᵐ[volume]
       fun x ↦ ∑ n ∈ s, haarFun (n + 1) x • haarCoeff f (n + 1) := by
@@ -132,8 +132,8 @@ private theorem norm_sum_haarBlockShiftTermLp_le (ha : ∀ j, 0 < j → |a j| �
     ENNReal.toReal_mono (by finiteness) hb
 
 /-- For bounded real generators on any fixed descendant generation, the Haar shift of
-every Bochner `Lᵖ` input converges unconditionally. Only finite upper and lower real-sign
-randomized martingale bounds are required. The mean is ignored. -/
+every Bochner `Lᵖ` input converges unconditionally for finite `p ≥ 1`. Only finite upper
+and lower real-sign randomized martingale bounds are required. The mean is ignored. -/
 theorem summable_haarBlockShiftTermLp_haarCoeff (ha : ∀ j, 0 < j → |a j| ≤ 1)
     (hA : UMD.RandomBound E false p A) (hB : UMD.RandomBound E true p B)
     (hp : p ≠ ∞) (f : Lp E p (volume : Measure I)) :
@@ -163,10 +163,10 @@ theorem norm_tsum_haarBlockShiftTermLp_haarCoeff_le (ha : ∀ j, 0 < j → |a j|
   apply le_of_tendsto ht
   apply Eventually.of_forall
   intro N
-  have hb := eLpNorm_sum_haarBlockShift_smul_haarCoeff_le (r := r) ha
+  have hb := eLpNorm_sum_haarBlockGenerator_smul_haarCoeff_le (r := r) ha
     hA hB Fact.out hp (Lp.memLp f) hf N
   have hsum (x : I) := Fin.sum_univ_eq_sum_range (fun n : ℕ ↦
-    haarBlockShift r a n x • haarCoeff f (n + 1)) N
+    haarBlockGenerator r a n x • haarCoeff f (n + 1)) N
   simp_rw [hsum] at hb
   have he := sum_haarBlockShiftTermLp_ae_eq (p := p) r a (Finset.range N)
     (fun n ↦ haarCoeff f (n + 1))
