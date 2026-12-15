@@ -6,6 +6,7 @@ Authors: Tau Ceti contributors
 module
 
 public import TauCeti.Probability.RandomWalk.Endpoints
+import TauCeti.Algebra.Order.BigOperators.Sum.SubSumBound
 
 /-!
 # The reflection principle for the simple random walk
@@ -83,18 +84,6 @@ private theorem sum_range_succ_eq_of_not_reaches {a : ℤ} {x : ℕ → ℤ} (hx
   have hle := (reaches_succ_iff.1 h).resolve_left hi
   rw [sum_range_succ] at hle ⊢
   linarith [hx i]
-
-/-- A path with steps at most `1` that reaches a level `a ≥ 0` by time `i` is exactly at `a` at
-some time `k ≤ i`. -/
-theorem exists_sum_range_eq_of_exists_le {a : ℤ} (ha : 0 ≤ a) {x : ℕ → ℤ} (hx : ∀ i, x i ≤ 1)
-    {i : ℕ} (h : ∃ k ≤ i, a ≤ ∑ j ∈ range k, x j) : ∃ k ≤ i, ∑ j ∈ range k, x j = a := by
-  induction i with
-  | zero => exact ⟨0, le_rfl, by rw [range_zero, sum_empty]; linarith [reaches_zero_iff.1 h]⟩
-  | succ i ih =>
-    by_cases hi : Reaches a x i
-    · obtain ⟨k, hk, hka⟩ := ih hi
-      exact ⟨k, by omega, hka⟩
-    · exact ⟨i + 1, le_rfl, sum_range_succ_eq_of_not_reaches hx hi h⟩
 
 /-- Negate every step taken at or after the first time the path reaches `a`. -/
 private def reflectSteps (a : ℤ) (x : ℕ → ℤ) (i : ℕ) : ℤ :=

@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Probability.Process.HittingTime
 public import TauCeti.Probability.RandomWalk.Reflection
+import TauCeti.Algebra.Order.BigOperators.Sum.SubSumBound
 import TauCeti.Analysis.SpecificLimits.CentralBinomial
 import TauCeti.Probability.Process.HittingTime
 
