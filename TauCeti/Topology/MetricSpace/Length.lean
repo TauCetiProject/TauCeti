@@ -237,6 +237,22 @@ theorem IsGeodesicSegment.dist_source_apply (h : IsGeodesicSegment γ x y) {t : 
   have := h.dist_eq 0 (left_mem_Icc.2 zero_le_one) t ht
   rwa [h.source, zero_sub, abs_neg, abs_of_nonneg ht.1] at this
 
+/-- Dividing the parameters of a geodesic segment by the positive distance between its
+endpoints parametrizes it by unit speed on the interval from zero to that distance. When
+the endpoint distance is zero, the interval consists only of zero. -/
+theorem IsGeodesicSegment.dist_apply_div (h : IsGeodesicSegment γ x y)
+    {s t : ℝ} (hs : s ∈ Icc 0 (dist x y)) (ht : t ∈ Icc 0 (dist x y)) :
+    dist (γ (s / dist x y)) (γ (t / dist x y)) = |s - t| := by
+  have hd : 0 ≤ dist x y := dist_nonneg
+  rcases hd.eq_or_lt with hd | hd
+  · have hs₀ : s = 0 := le_antisymm (hs.2.trans hd.ge) hs.1
+    have ht₀ : t = 0 := le_antisymm (ht.2.trans hd.ge) ht.1
+    simp [hs₀, ht₀]
+  · have hmem (u : ℝ) (hu : u ∈ Icc 0 (dist x y)) : u / dist x y ∈ Icc 0 1 :=
+      ⟨div_nonneg hu.1 hd.le, (div_le_one hd).2 hu.2⟩
+    rw [h.dist_eq _ (hmem s hs) _ (hmem t ht)]
+    simp [← sub_div, abs_div, abs_of_pos hd, hd.ne']
+
 /-- The extended distance from the source along a geodesic segment. -/
 theorem IsGeodesicSegment.edist_source_apply (h : IsGeodesicSegment γ x y) {t : ℝ}
     (ht : t ∈ Icc (0 : ℝ) 1) : edist x (γ t) = ENNReal.ofReal (t * dist x y) := by
