@@ -26,7 +26,7 @@ both different from the diagonal value. The absolute bound for such two-distance
 
 ## Main results
 
-* `SimpleGraph.two_mul_card_le_of_isSRGWith`: Seidel's absolute bound.
+* `SimpleGraph.IsSRGWith.two_mul_card_le`: Seidel's absolute bound.
 
 ## References
 
@@ -115,7 +115,7 @@ variable {V : Type*} [Fintype V]
 /-- **Seidel's absolute bound.** For a strongly regular graph with parameters `(n, k, ℓ, μ)` that
 is not complete and has `0 < μ < k`, the multiplicities `f` of `r` and `g` of `s` satisfy
 `2 n ≤ f (f + 3)` and `2 n ≤ g (g + 3)`. -/
-theorem two_mul_card_le_of_isSRGWith {G : SimpleGraph V} [DecidableRel G.Adj]
+theorem IsSRGWith.two_mul_card_le {G : SimpleGraph V} [DecidableRel G.Adj]
     {n k ℓ μ : ℕ} (h : G.IsSRGWith n k ℓ μ) (hμ : 0 < μ) (hμk : μ < k) (hG : G ≠ ⊤) :
     2 * n ≤ adjEigenMultiplicity G (srgEigenvalueR k ℓ μ) *
         (adjEigenMultiplicity G (srgEigenvalueR k ℓ μ) + 3) ∧
