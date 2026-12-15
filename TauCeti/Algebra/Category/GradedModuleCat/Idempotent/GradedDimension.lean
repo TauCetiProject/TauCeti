@@ -39,6 +39,8 @@ by `n` multiplies this dimension by `qⁿ`.
 * `TauCeti.GradedModuleCat.smulGradedDimension_shortExact`: `gdim_e` is additive on short exact
   sequences.
 * `TauCeti.GradedModuleCat.smulGradedDimension_shiftObj`: `gdim_e(M{n}) = qⁿ gdim_e(M)`.
+* `TauCeti.GradedModuleCat.smulGradedDimension_eq_zero_iff`: `gdim_e(M) = 0` exactly when `e`
+  acts on `M` by zero.
 * `TauCeti.GradedModuleCat.laurentEval_one_smulGradedDimension`: at `q = 1`, `gdim_e(M)` is the
   dimension of `e • M`.
 * `TauCeti.GradedModuleCat.eq_zero_of_iso_shiftObj`: a nonzero finite-dimensional graded module
@@ -272,6 +274,22 @@ theorem smulGradedDimension_one_ne_zero [Module.Finite k M] [Nontrivial M] :
   have hbot : (⊥ : Submodule k M) = ⊤ := by
     rw [← M.grading.isInternal.submodule_iSup_eq_top, funext hpiece, iSup_bot]
   exact not_subsingleton M ((Submodule.subsingleton_iff k).1 (subsingleton_iff_bot_eq_top.1 hbot))
+
+/-- **The graded dimension of `e • M` vanishes exactly when `e` acts by zero** on the
+finite-dimensional graded module `M`. No idempotence or degree assumption on `e` is needed. -/
+theorem smulGradedDimension_eq_zero_iff [Module.Finite k M] :
+    M.smulGradedDimension e = 0 ↔ ∀ x : M, e • x = 0 := by
+  rw [smulGradedDimension, gradedDimension_eq_zero_iff]
+  refine ⟨fun h x => ?_, fun h p => ⟨fun y z => Subtype.ext ?_⟩⟩
+  · induction x using DirectSum.Decomposition.inductionOn M.grading.piece with
+    | zero => exact smul_zero e
+    | add x y hx hy => rw [smul_add, hx, hy, add_zero]
+    | homogeneous x =>
+      simpa using congrArg Subtype.val
+        ((h _).elim ⟨e • (x : M), Submodule.smul_mem_pointwise_smul _ e _ x.property⟩ 0)
+  · obtain ⟨y, -, hy⟩ := (Submodule.mem_smul_pointwise_iff_exists _ _ _).1 y.property
+    obtain ⟨z, -, hz⟩ := (Submodule.mem_smul_pointwise_iff_exists _ _ _).1 z.property
+    rw [← hy, ← hz, h, h]
 
 variable {e} in
 /-- **At `q = 1` the graded dimension of `e • M` is the dimension of `e • M`**, for `e` of degree
