@@ -9,6 +9,7 @@ public import TauCeti.MeasureTheory.Constructions.BorelSpace.ContinuousMap
 public import Mathlib.MeasureTheory.Measure.Typeclasses.Probability
 public import TauCeti.Topology.CompactOpen
 import TauCeti.MeasureTheory.Constructions.Projective
+import TauCeti.MeasureTheory.Measure.Comap
 
 /-!
 # Laws on spaces of continuous maps
@@ -129,12 +130,7 @@ theorem continuousMap_measure_ext_of_dense
   -- Instance search cannot recover the constant fiber `fun _ ↦ E`, so supply finiteness.
   have := Function.Embedding.reindexFamily.instIsFiniteMeasure
     (X := fun _ ↦ E) (⟨Subtype.val, Subtype.val_injective⟩ : D ↪ T) P
-  have heq := (hlim μ h).unique (hlim ν fun _ _ ↦ rfl)
-  ext A hA
-  rw [hm, MeasurableSpace.measurableSet_comap] at hA
-  obtain ⟨B, hB, rfl⟩ := hA
-  rw [← Measure.map_apply hr hB, ← Measure.map_apply hr hB]
-  exact congrArg (fun ρ ↦ ρ B) heq
+  exact Measure.map_injective_of_comap hm ((hlim μ h).unique (hlim ν fun _ _ ↦ rfl))
 
 /-- A Borel law on continuous paths agrees with a finite law if their finite-dimensional
 laws agree. The empty marginal already forces equality of total masses. The topology on

@@ -118,10 +118,11 @@ theorem excursionDensity_def {p : ℕ} (t x : Fin (p + 1) → ℝ) :
       hittingDensity (1 - t (Fin.last p)) (x (Fin.last p)) :=
   (rfl)
 
-/-- For `x ≥ 0`, `q_t(x)` is the Lévy density of location `0` and scale `x²` at `t`, the law of
-the first time Brownian motion started at `x` hits `0`
-(`ProbabilityTheory.IsBrownianReal.hasLaw_hittingAfter_singleton`).
-Both sides vanish for `t ≤ 0`. -/
+/-- For `x ≥ 0`, `q_t(x)` is the Lévy density of location `0` and scale `x²` at `t`. For
+`x > 0` this is the density of the law of the first time Brownian motion started at `x` hits `0`
+(`ProbabilityTheory.IsBrownianReal.hasLaw_hittingAfter_singleton`). At `x = 0` both sides vanish
+identically, whereas that hitting time is `0` almost surely, so its law is a Dirac mass with no
+density. Both sides also vanish for `t ≤ 0`. -/
 theorem hittingDensity_eq_levyPDFReal (t : ℝ) {x : ℝ} (hx : 0 ≤ x) :
     hittingDensity t x = Probability.levyPDFReal 0 (x ^ 2) t := by
   rcases le_or_gt t 0 with ht | ht
