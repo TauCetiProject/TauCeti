@@ -65,6 +65,7 @@ Dixmier 1963, Lemme 3, p. 226:
   (`TauCeti.IsTrace.linearMap_apply_of_mem_finitePart`).
 * `TauCeti.IsTrace.linearMap_star_mul_comm`, `TauCeti.IsTrace.linearMap_mul_comm`: traciality
   of the extension.
+* `TauCeti.IsTrace.linearMap_star`: `τ(z⋆) = conj τ(z)` on `𝔪_τ`.
 * `TauCeti.IsDenselyDefined.dense_domain`,
   `TauCeti.IsTrace.dense_sqIntegrable_of_isDenselyDefined`: `𝔪_τ` and `𝔫_τ` are dense when `τ`
   is densely defined.
@@ -520,6 +521,31 @@ theorem linearMap_mul_comm (hτ : IsTrace τ) {x : B} (hx : x ∈ domain τ) (z 
   | smul c x hx ih =>
     simpa only [← map_smul, SetLike.mk_smul_mk, smul_mul_assoc, mul_smul_comm] using
       congr(c • $ih)
+
+/-- The linear extension commutes with the involution: `τ(z⋆) = conj τ(z)` for `z ∈ 𝔪_τ`. -/
+theorem linearMap_star (hτ : IsTrace τ) (z : domain τ) :
+    hτ.linearMap ⟨star (z : B), star_mem_domain z.property⟩ = starRingEnd ℂ (hτ.linearMap z) := by
+  -- `z ↦ conj τ(z⋆)` is a linear functional on `𝔪_τ` agreeing with `τ` on `𝔪_τ⁺`.
+  let ψ : domain τ →ₗ[ℂ] ℂ :=
+    { toFun z := star (hτ.linearMap ⟨star (z : B), star_mem_domain z.property⟩)
+      map_add' z w := by
+        have h : (⟨star ((z + w : domain τ) : B), star_mem_domain (z + w).property⟩ : domain τ) =
+            ⟨star (z : B), star_mem_domain z.property⟩ +
+              ⟨star (w : B), star_mem_domain w.property⟩ :=
+          Subtype.ext (star_add (z : B) w)
+        simp only [h, map_add, star_add]
+      map_smul' c z := by
+        have h : (⟨star ((c • z : domain τ) : B), star_mem_domain (c • z).property⟩ : domain τ) =
+            star c • ⟨star (z : B), star_mem_domain z.property⟩ :=
+          Subtype.ext (star_smul c (z : B))
+        simp only [h, map_smul, smul_eq_mul, star_mul', star_star, RingHom.id_apply] }
+  have hψ : ∀ x (hx : x ∈ finitePart τ), ψ ⟨x, finitePart_subset_domain hx⟩ = (τ x).toReal := by
+    intro x hx
+    have hx' : star x = x := (mem_finitePart.1 hx).1.isSelfAdjoint.star_eq
+    simp only [ψ, LinearMap.coe_mk, AddHom.coe_mk, hx', hτ.linearMap_apply_of_mem_finitePart hx,
+      Complex.star_def, Complex.conj_ofReal]
+  rw [← LinearMap.congr_fun (hτ.eq_linearMap hψ) z]
+  simp [ψ]
 
 end IsTrace
 

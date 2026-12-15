@@ -7,9 +7,15 @@ module
 
 public import TauCeti.Geometry.Manifold.ContMDiffMap.Chart.Opens
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.FrameCover
+public import Mathlib.Geometry.Manifold.Diffeomorph
 public import Mathlib.Geometry.Manifold.VectorBundle.Hom
+public import Mathlib.Geometry.Manifold.VectorBundle.Tangent
+import TauCeti.Geometry.Manifold.ContMDiff.Subtype
 import TauCeti.Geometry.Manifold.ContMDiffMap.Basic
+import TauCeti.Geometry.Manifold.ContMDiffMap.Chart.Comp
 import TauCeti.Geometry.Manifold.ContMDiffMap.Chart.Prod
+import TauCeti.Geometry.Manifold.IsManifold.Basic
+import TauCeti.Geometry.Manifold.MFDeriv.Coordinates
 import TauCeti.Topology.VectorBundle.Coordinates
 
 /-!
@@ -44,6 +50,18 @@ is an open condition on sections, since evaluation is jointly continuous in the 
 base point (`ContMDiffSection.isOpen_setOf_forall_mem_isUnit_one_add_frameTopology`). This is
 the domain of the Cayley parametrization of almost complex structures.
 
+A `Cʳ` diffeomorphism `h : M → N` with `n + 1 ≤ r` conjugates `Cⁿ` sections `S` of `End(TN)` to
+`Cⁿ` sections `x ↦ (dh_x)⁻¹ ∘ S (h x) ∘ dh_x` of `End(TM)`, and this is continuous
+(`ContMDiffSection.continuous_frameTopology_of_apply_eq_inverse_mfderiv_comp`). Read in the frame
+of `End(TM)` at `x` and the frame of `End(TN)` at `h x`, the coefficients of the conjugate at `y`
+are `C(y) ∘ c(h y) ∘ B(y)`, where `c` are the coefficients of `S` and `B(y)`, `C(y)` are the
+differentials of `h` at `y` and of `h⁻¹` at `h y` read in the tangent charts at `x` and `h x`
+(`Diffeomorph.inCoordinates_inverse_mfderiv_comp`). These form a `Cⁿ` family of linear maps on the
+overlap of the charts (`Diffeomorph.contMDiffOn_compL_inTangentCoordinates`), so the coefficients
+of the conjugate are obtained from those of `S` by composing with `h` and applying a fixed `Cⁿ`
+family of linear maps, two continuous operations on the weak Whitney spaces of coefficients
+(`ContMDiffMap.continuous_comp_manifoldWeakWhitney`, `ContMDiffMap.continuous_clmApplyLinearMap`).
+
 ## Main results
 
 * `ContMDiffSection.continuous_frameTopology_of_apply_eq_hom_param`: a fibrewise operation with a
@@ -52,6 +70,13 @@ the domain of the Cayley parametrization of almost complex structures.
 * `ContMDiffSection.continuous_frameTopology_of_apply_eq_hom`: the same without a parameter.
 * `ContMDiffSection.isOpen_setOf_forall_mem_isUnit_one_add_frameTopology`: invertibility of
   `1 + s` over a compact set is an open condition on `Cⁿ` sections `s` of `End(V)`.
+* `ContMDiffSection.continuous_frameTopology_of_apply_eq_inverse_mfderiv_comp`: conjugating
+  `Cⁿ` sections of `End(TN)` by the differential of a `Cⁿ⁺¹` diffeomorphism is continuous.
+
+## References
+
+* M. Hirsch, *Differential Topology*, GTM 33, Chapter 2, §1 (continuity of composition in the
+  compact-open `Cⁿ` topologies).
 -/
 
 public section
@@ -175,5 +200,87 @@ theorem isOpen_setOf_forall_mem_isUnit_one_add_frameTopology [LocallyCompactSpac
     fun x hx ↦ ?_
   exact (hf.continuousAt (x := (s, x))).preimage_mem_nhds
     ((ContinuousLinearMap.isOpen_setOf_isUnit_one_add_snd (V := V)).mem_nhds (hs x hx))
+
+end ContMDiffSection
+
+namespace ContMDiffSection
+
+variable {E H M E' H' N : Type*}
+  [NormedAddCommGroup E] [NormedSpace ℝ E]
+  [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
+  [TopologicalSpace M] [ChartedSpace H M] [IsManifold I ∞ M]
+  [NormedAddCommGroup E'] [NormedSpace ℝ E']
+  [TopologicalSpace H'] {I' : ModelWithCorners ℝ E' H'}
+  [TopologicalSpace N] [ChartedSpace H' N] [IsManifold I' ∞ N]
+  {n r : ℕ∞} {ι κ : Type*}
+  (e : ι → Trivialization (E →L[ℝ] E)
+    (π (E →L[ℝ] E) (fun x : M ↦ TangentSpace I x →L[ℝ] TangentSpace I x)))
+  [∀ i, MemTrivializationAtlas (e i)]
+  (U : ι → Opens M) (hU : ∀ i, (U i : Set M) ⊆ (e i).baseSet)
+  (e' : κ → Trivialization (E' →L[ℝ] E')
+    (π (E' →L[ℝ] E') (fun y : N ↦ TangentSpace I' y →L[ℝ] TangentSpace I' y)))
+  [∀ j, MemTrivializationAtlas (e' j)]
+  (U' : κ → Opens N) (hU' : ∀ j, (U' j : Set N) ⊆ (e' j).baseSet)
+
+variable [LocallyCompactSpace E] [LocallyCompactSpace E']
+
+/-- **Conjugating endomorphism sections by a differential is continuous.** Let `h : M → N` be a
+`Cʳ` diffeomorphism with `n + 1 ≤ r`, on manifolds with locally compact models. If `t p` is the
+`Cⁿ` section `x ↦ (dh_x)⁻¹ ∘ S p (h x) ∘ dh_x` of `End(TM)` for a family `S p` of `Cⁿ` sections of
+`End(TN)` which is continuous for the compact derivative topology of a covering frame system, then
+`t` is continuous for that of any frame system of `End(TM)`. -/
+theorem continuous_frameTopology_of_apply_eq_inverse_mfderiv_comp
+    (hcover' : ∀ y, ∃ j, y ∈ U' j) (h : M ≃ₘ^r⟮I, I'⟯ N) (hnr : n + 1 ≤ r)
+    {P : Type*} [TopologicalSpace P]
+    {s : P → Cₛ^n⟮I'; E' →L[ℝ] E', fun y : N ↦ TangentSpace I' y →L[ℝ] TangentSpace I' y⟯}
+    {t : P → Cₛ^n⟮I; E →L[ℝ] E, fun x : M ↦ TangentSpace I x →L[ℝ] TangentSpace I x⟯}
+    (hst : ∀ p x, t p x = (mfderiv I I' h x).inverse ∘L s p (h x) ∘L mfderiv I I' h x) :
+    let _ := frameTopology (I := I') (n := n) e' U' hU'
+    let _ := frameTopology (I := I) (n := n) e U hU
+    Continuous s → Continuous t := by
+  have hnr' : (n : ℕ∞ω) + 1 ≤ r := by exact_mod_cast hnr
+  have hr : (r : ℕ∞ω) ≠ 0 := (lt_of_lt_of_le (by simp) hnr').ne'
+  -- Read both topologies in the frames of the atlas trivializations. On `M` the frame at `x` is
+  -- used on the part of its domain that `h` maps into the domain of the frame at `h x`.
+  let eM (x : M) := trivializationAt (E →L[ℝ] E)
+    (fun x : M ↦ TangentSpace I x →L[ℝ] TangentSpace I x) x
+  let UM (x : M) : Opens M := ⟨(chartAt H x).source ∩ h ⁻¹' (chartAt H' (h x)).source,
+    (chartAt H x).open_source.inter ((chartAt H' (h x)).open_source.preimage h.continuous)⟩
+  have hUM : ∀ x, (UM x : Set M) ⊆ (eM x).baseSet := fun x y hy ↦ by simpa [eM] using hy.1
+  let eN (y : N) := trivializationAt (E' →L[ℝ] E')
+    (fun y : N ↦ TangentSpace I' y →L[ℝ] TangentSpace I' y) y
+  let UN (y : N) : Opens N := ⟨(eN y).baseSet, (eN y).open_baseSet⟩
+  rw [frameTopology_eq_of_covers e' U' hU' hcover' eN UN (fun _ ↦ subset_rfl)
+    fun y ↦ ⟨y, mem_baseSet_trivializationAt _ _ _⟩]
+  intro _ _ hs
+  -- The frames at the points of `M` cover it, so their topology is finer than that of `e`.
+  refine continuous_le_rng
+    (frameTopology_le_of_cover eM UM hUM (fun x ↦ ⟨x, by simp [UM]⟩) e U hU) ?_
+  let _ := frameTopology (I := I) (n := n) eM UM hUM
+  refine (continuous_frameTopology_iff_frameCoordinates eM UM hUM).2 fun x ↦ ?_
+  -- The coefficients of `t p` in the frame at `x` are those of `s p` in the frame at `h x`,
+  -- composed with `h`, to which a fixed `Cⁿ` family `A` of linear maps is applied.
+  let j : C^n⟮I, UM x; I', UN (h x)⟯ :=
+    ⟨fun y ↦ ⟨h y, by simpa [UN, eN] using y.property.2⟩,
+      (TauCeti.ContMDiff.subtypeVal_comp_iff (UN (h x)) _).mp
+        ((h.contMDiff.of_le (le_self_add.trans hnr')).comp contMDiff_subtypeVal)⟩
+  let A : C^n⟮I, UM x; 𝓘(ℝ, (E' →L[ℝ] E') →L[ℝ] (E →L[ℝ] E)), (E' →L[ℝ] E') →L[ℝ] (E →L[ℝ] E)⟯ :=
+    ⟨_, (h.contMDiffOn_compL_inTangentCoordinates hnr' x).comp_contMDiff contMDiff_subtypeVal
+      fun y ↦ y.property⟩
+  have key (p : P) : (eM x).frameCoordinates (hUM x) (t p) =
+      ContMDiffMap.clmApplyLinearMap A
+        (((eN (h x)).frameCoordinates (U := UN (h x)) subset_rfl (s p)).comp j) := by
+    refine ContMDiffMap.ext fun y ↦ ?_
+    have hy : h y ∈ (trivializationAt E' (TangentSpace I') (h x)).baseSet := by
+      simpa using y.property.2
+    simp only [Bundle.Trivialization.frameCoordinates_apply, ContMDiffMap.clmApplyLinearMap_apply,
+      ContMDiffMap.comp_apply, eM, hom_trivializationAt_apply, hst,
+      h.inCoordinates_inverse_mfderiv_comp hr hy]
+    ext v
+    simp [A, j, eN, hom_trivializationAt_apply]
+  exact ((ContMDiffMap.continuous_clmApplyLinearMap A).comp
+    (ContMDiffMap.continuous_comp_manifoldWeakWhitney.comp
+      (((continuous_frameCoordinates eN UN (fun _ ↦ subset_rfl) (h x)).comp hs).prodMk
+        (continuous_const (y := j))))).congr fun p ↦ (key p).symm
 
 end ContMDiffSection
