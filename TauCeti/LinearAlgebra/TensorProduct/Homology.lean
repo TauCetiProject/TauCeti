@@ -8,7 +8,8 @@ module
 public import TauCeti.LinearAlgebra.TensorProduct.Quotient
 public import Mathlib.Algebra.Module.FinitePresentation
 public import Mathlib.RingTheory.Flat.Basic
-import TauCeti.LinearAlgebra.TensorProduct.Kernel
+import TauCeti.LinearAlgebra.TensorProduct.TensorKer
+import TauCeti.LinearAlgebra.TensorProduct.Tower
 import TauCeti.RingTheory.Flat.Extensions
 
 /-!
@@ -33,6 +34,10 @@ cohomology and base change.
 ## Main declarations
 
 * `LinearMap.homologyBaseChange`: the base change map on homology.
+* `LinearMap.homologyBaseChange_surjective_iff`: surjectivity is equivalent to injectivity
+  of the base-changed inclusion of the outgoing image.
+* `LinearMap.homologyBaseChange_injective_iff`: injectivity is equivalent to injectivity
+  of the base-changed inclusion of homology into the incoming cokernel.
 * `LinearMap.homologyBaseChange_surjective`: it is surjective when `M₃ ⧸ range g` is flat.
 * `LinearMap.homologyBaseChange_injective`: it is injective when `range g` is flat.
 * `LinearMap.homologyBaseChange_bijective`: it is bijective when `M₃` and `M₃ ⧸ range g` are flat.
@@ -166,45 +171,70 @@ theorem finitePresentation_homology [Module.FinitePresentation R (M₂ ⧸ range
   Module.finitePresentation_of_projective_of_exact _ _ (Submodule.injective_subtype _)
     (quotientRangeToRange_surjective hfg) (exact_subtype_quotientRangeToRange hfg)
 
+/-- The homology base change map is surjective exactly when extension of scalars preserves
+injectivity of the inclusion of the outgoing image into the next term. -/
+theorem homologyBaseChange_surjective_iff (hfg : g ∘ₗ f = 0) :
+    Function.Surjective (homologyBaseChange S f g) ↔
+      Function.Injective ((range g).subtype.lTensor S) := by
+  let ψ := (range f).liftQ g (range_le_ker_iff.2 hfg)
+  let e := f.cokernelBaseChangeEquiv (S := S)
+  have hzero : g.baseChange S ∘ₗ f.baseChange S = 0 := by
+    rw [← baseChange_comp, hfg, baseChange_zero]
+  let hle := range_le_ker_iff.2 hzero
+  have hcomp : ψ.baseChange S ∘ₗ e.symm.toLinearMap =
+      (range (f.baseChange S)).liftQ (g.baseChange S) hle := by
+    refine Submodule.linearMap_qext _ ?_
+    rw [Submodule.liftQ_mkQ, comp_assoc]
+    exact liftQ_baseChange_comp_cokernelBaseChangeEquiv_symm hfg
+  let e₀ := LinearEquiv.ofEq _ _ (Submodule.ker_liftQ (range f) g (range_le_ker_iff.2 hfg))
+  have he : (ker (TensorProduct.AlgebraTensorModule.lTensor S S ψ)).map e.toLinearMap =
+      (ker (g.baseChange S)).map (range (f.baseChange S)).mkQ := by
+    rw [TensorProduct.AlgebraTensorModule.lTensor_eq_baseChange, Submodule.map_equiv_eq_comap_symm,
+      ← ker_comp, hcomp, Submodule.ker_liftQ]
+  let e₁ := e.ofSubmodules _ _ he
+  -- The cokernel equivalence identifies the two comparisons on classes of cycles.
+  have hmap : e₁.toLinearMap ∘ₗ ψ.tensorKer S S =
+      homologyBaseChange S f g ∘ₗ (LinearEquiv.baseChange R S _ _ e₀).toLinearMap := by
+    refine AlgebraTensorModule.ext fun s x ↦ ?_
+    apply Subtype.ext
+    simp [comp_apply, e₁, e₀, e]
+  have hψ := surjective_tensorKer_iff S S ψ
+  rw [Submodule.range_liftQ] at hψ
+  rw [← hψ]
+  have h : e₁ ∘ ψ.tensorKer S S = homologyBaseChange S f g ∘ LinearEquiv.baseChange R S _ _ e₀ :=
+    funext (DFunLike.congr_fun hmap)
+  rw [← EquivLike.surjective_comp (LinearEquiv.baseChange R S _ _ e₀) (homologyBaseChange S f g),
+    ← h]
+  exact EquivLike.comp_surjective _ e₁
+
 /-- **The base change map on homology is surjective when the outgoing cokernel is flat.** For a
 complex `M₁ → M₂ → M₃` with `M₃ ⧸ range g` flat, every homology class of
 `S ⊗[R] M₁ → S ⊗[R] M₂ → S ⊗[R] M₃` comes from `S ⊗[R] H(M₁ → M₂ → M₃)`, for every `S`. -/
 theorem homologyBaseChange_surjective [Module.Flat R (M₃ ⧸ range g)] (hfg : g ∘ₗ f = 0) :
-    Function.Surjective (homologyBaseChange S f g) := by
-  set ψ := (range f).liftQ g (range_le_ker_iff.2 hfg)
-  have : Module.Flat R (M₃ ⧸ range ψ) := by rwa [Submodule.range_liftQ]
-  rintro ⟨_, ⟨z, hz, rfl⟩⟩
-  -- The class of `z` lies in the kernel of the base change of `ψ`, which is the base change of
-  -- the kernel of `ψ` because `M₃ ⧸ range ψ` is flat.
-  have hw : f.cokernelBaseChangeEquiv.symm ((range (f.baseChange S)).mkQ z) ∈
-      (ker ψ).baseChange S := by
-    rw [← ker_baseChange_of_flat_quotient_range, mem_ker]
-    simpa using
-      LinearMap.congr_fun (liftQ_baseChange_comp_cokernelBaseChangeEquiv_symm (S := S) hfg) z
-        |>.trans (mem_ker.1 hz)
-  rw [Submodule.ker_liftQ, Submodule.baseChange, mem_range] at hw
-  obtain ⟨t, ht⟩ := hw
-  refine ⟨t, Subtype.ext ?_⟩
-  have := LinearMap.congr_fun (subtype_comp_homologyBaseChange S f g) t
-  simp only [comp_apply, Submodule.subtype_apply, LinearEquiv.coe_toLinearMap] at this
-  rw [this, ht, LinearEquiv.apply_symm_apply]
+    Function.Surjective (homologyBaseChange S f g) :=
+  (homologyBaseChange_surjective_iff S hfg).2
+    (lTensor_injective_of_exact_of_flat _ (range g).mkQ_surjective _
+      (range g).injective_subtype (exact_subtype_mkQ _) S)
+
+/-- The homology base change map is injective exactly when extension of scalars preserves
+injectivity of the inclusion of homology into the incoming cokernel. -/
+theorem homologyBaseChange_injective_iff :
+    Function.Injective (homologyBaseChange S f g) ↔
+      Function.Injective (((ker g).map (range f).mkQ).subtype.lTensor S) := by
+  let e := f.cokernelBaseChangeEquiv (S := S)
+  have h : Subtype.val ∘ homologyBaseChange S f g =
+      e ∘ ((ker g).map (range f).mkQ).subtype.lTensor S :=
+    funext (DFunLike.congr_fun (subtype_comp_homologyBaseChange S f g))
+  rw [← Function.Injective.of_comp_iff Subtype.val_injective, h, EquivLike.comp_injective]
 
 /-- **The base change map on homology is injective when the image of the outgoing map is
 flat.** For a complex `M₁ → M₂ → M₃` with `range g` flat, the map
 `S ⊗[R] H(M₁ → M₂ → M₃) → H(S ⊗[R] M₁ → S ⊗[R] M₂ → S ⊗[R] M₃)` is injective for every `S`. -/
 theorem homologyBaseChange_injective [Module.Flat R (range g)] (hfg : g ∘ₗ f = 0) :
-    Function.Injective (homologyBaseChange S f g) := by
-  -- The inclusion of homology into `M₂ ⧸ range f` stays injective after base change because its
-  -- cokernel `range g` is flat.
-  have hinj := lTensor_injective_of_exact_of_flat _ (quotientRangeToRange_surjective hfg) _
-    (Submodule.injective_subtype _) (exact_subtype_quotientRangeToRange hfg) S
-  rw [← baseChange_eq_lTensor] at hinj
-  intro x y hxy
-  apply hinj
-  have := congrArg (fun z ↦ f.cokernelBaseChangeEquiv.symm
-    (((ker (g.baseChange S)).map (range (f.baseChange S)).mkQ).subtype z)) hxy
-  simpa only [← comp_apply (Submodule.subtype _), subtype_comp_homologyBaseChange, comp_apply,
-    LinearEquiv.coe_toLinearMap, LinearEquiv.symm_apply_apply] using this
+    Function.Injective (homologyBaseChange S f g) :=
+  (homologyBaseChange_injective_iff S).2 <|
+    lTensor_injective_of_exact_of_flat _ (quotientRangeToRange_surjective hfg) _
+      (Submodule.injective_subtype _) (exact_subtype_quotientRangeToRange hfg) S
 
 /-- **Homology commutes with every base change when the outgoing terms are flat.** For a complex
 `M₁ → M₂ → M₃` with `M₃` and `M₃ ⧸ range g` flat, the base change map
