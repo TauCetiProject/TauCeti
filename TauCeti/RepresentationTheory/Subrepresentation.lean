@@ -567,24 +567,6 @@ theorem intertwiningMap_comap_map_exact {A G : Type*} [Semiring A] [Monoid G]
     simp only [mapIntertwiningMap_apply_coe,
       Representation.IntertwiningMap.toLinearMap_apply]
 
-/-- **Exactness of the lattice maps of a short exact sequence, existential form.**
-The two canonical lattice maps of `Subrepresentation.intertwiningMap_comap_map_exact`
-exist and form an exact pair: the first is injective and the second is surjective.
-This is the existential packaging of that theorem, kept for consumers that do not
-need to know which maps witness it. -/
-theorem exists_intertwiningMap_comap_map_exact {A G : Type*} [Semiring A] [Monoid G]
-    {V₁ V₂ V₃ : Type*} [AddCommMonoid V₁] [Module A V₁] [AddCommMonoid V₂] [Module A V₂]
-    [AddCommMonoid V₃] [Module A V₃]
-    {ρ₁ : Representation A G V₁} {ρ₂ : Representation A G V₂} {ρ₃ : Representation A G V₃}
-    (f : Representation.IntertwiningMap ρ₁ ρ₂) (g : Representation.IntertwiningMap ρ₂ ρ₃)
-    (hf_inj : Function.Injective f) (hfg_ex : Function.Exact f g)
-    (L₂ : Subrepresentation ρ₂) :
-    ∃ (φ : Representation.IntertwiningMap (L₂.comap f).toRepresentation L₂.toRepresentation)
-      (ψ : Representation.IntertwiningMap L₂.toRepresentation (L₂.map g).toRepresentation),
-      Function.Injective φ ∧ Function.Exact φ ψ ∧ Function.Surjective ψ :=
-  ⟨comapIntertwiningMap f L₂, mapIntertwiningMap g L₂,
-    intertwiningMap_comap_map_exact f g hf_inj hfg_ex L₂⟩
-
 /-- Restricting linear forms to a subrepresentation intertwines the dual representation with the
 dual of the subrepresentation: it is the transpose of the inclusion. -/
 theorem isIntertwiningMap_dualRestrict {k H V : Type*} [CommSemiring k] [Group H]

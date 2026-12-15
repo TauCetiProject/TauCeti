@@ -8,7 +8,6 @@ module
 public import TauCeti.RepresentationTheory.GrothendieckGroup.GroupAlgebra.Ring
 public import TauCeti.RepresentationTheory.GrothendieckGroup.GroupAlgebra.Universal
 public import TauCeti.RepresentationTheory.GrothendieckGroup.GroupAlgebra.StableLattice
-public import TauCeti.RepresentationTheory.FDRep.Prod
 public import TauCeti.RepresentationTheory.Subrepresentation
 
 /-!
@@ -384,10 +383,11 @@ private theorem fdRepReductionK0_exists_latticeMaps {S : ShortComplex (FDRep K G
   have : Module.Finite O L₃.toSubmodule := Submodule.IsLattice.finite K L₃.toSubmodule
   have : Module.Free O L₁.toSubmodule := Module.free_of_finite_type_torsion_free'
   have : Module.Free O L₃.toSubmodule := Module.free_of_finite_type_torsion_free'
-  obtain ⟨φ, ψ, hφ_inj, hφψ_ex, hψ_surj⟩ :=
-    Subrepresentation.exists_intertwiningMap_comap_map_exact fI gI hf_inj' hfg_ex' L₂
-  exact ⟨L₁, L₃, φ, ψ, inferInstance, inferInstance, inferInstance, inferInstance,
-    inferInstance, hφ_inj, hφψ_ex, hψ_surj, ⟨L₁.rationalizationEquiv⟩,
+  obtain ⟨hφ_inj, hφψ_ex, hψ_surj⟩ :=
+    Subrepresentation.intertwiningMap_comap_map_exact fI gI hf_inj' hfg_ex' L₂
+  exact ⟨L₁, L₃, Subrepresentation.comapIntertwiningMap fI L₂,
+    Subrepresentation.mapIntertwiningMap gI L₂, inferInstance, inferInstance,
+    inferInstance, inferInstance, inferInstance, hφ_inj, hφψ_ex, hψ_surj, ⟨L₁.rationalizationEquiv⟩,
     ⟨L₃.rationalizationEquiv⟩⟩
 
 omit [CharZero K] in
