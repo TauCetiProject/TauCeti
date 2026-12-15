@@ -33,8 +33,9 @@ injective or surjective in every degree where `f_*` is. Since continuation maps 
 quasi-isomorphisms, this is the independence of `Z(I)`, `B(I)`, `Î` and `u` from the choices
 made to define them. Of the individual iterates, only `δ₀` and `δ'₀` are preserved exactly.
 
-The corrections and the homotopy are recorded as families over all degrees, like the reducible
-maps themselves; the comparison needs no condition on the degrees in which they are supported.
+The corrections and the homotopy are recorded as families over all degrees that vanish off their
+degree, like the reducible maps themselves, so that a morphism is determined by its data in the
+geometric degrees.
 
 ## Main definitions and results
 
@@ -47,8 +48,8 @@ maps themselves; the comparison needs no condition on the degrees in which they 
   and `f_* B(I) = B(I')`.
 * `TauCeti.Instanton.ReducibleMaps.Hom.mapReducedHomology`: the induced map `Î → Î'`, with
   `TauCeti.Instanton.ReducibleMaps.Hom.reducedPointMap_comp_mapReducedHomology`,
-  `TauCeti.Instanton.ReducibleMaps.Hom.injective_mapReducedHomology` and
-  `TauCeti.Instanton.ReducibleMaps.Hom.surjective_mapReducedHomology`.
+  `TauCeti.Instanton.ReducibleMaps.Hom.mapReducedHomology_injective` and
+  `TauCeti.Instanton.ReducibleMaps.Hom.mapReducedHomology_surjective`.
 
 ## References
 
@@ -69,7 +70,7 @@ namespace ReducibleMaps
 variable {R : Type*} [Ring R] {C C' : ChainComplex (ModuleCat R) (ZMod 8)}
 
 /-- A **morphism of reducible maps** from `D` on `C` to `D'` on `C'`: a chain map `f : C → C'`
-with corrections `Δ : C → R`, `Δ' ∈ C'` and a homotopy `K : Cᵢ → C'ⱼ` such that
+with corrections `Δ : C₀ → R`, `Δ' ∈ C'₅` and a homotopy `K : Cᵢ → C'ᵢ₋₃` such that
 `δ f = δ + Δ d`, `f δ'(1) = δ'(1) + d Δ'` and `ν f - f ν = 2 δ' Δ + 2 Δ' δ + d K + K d`, where
 on the left of each relation `δ`, `δ'`, `ν` are the maps of `D'`. This is the algebraic structure
 of the map of a continuation or of a negative definite cobordism between integral homology
@@ -79,12 +80,15 @@ end. -/
 structure Hom (D : ReducibleMaps C) (D' : ReducibleMaps C') where
   /-- The chain map `f : C → C'`. -/
   f : C ⟶ C'
-  /-- The correction `Δ : C → R` of `δ`; geometrically supported in degree `0`. -/
+  /-- The correction `Δ : C₀ → R` of `δ`, zero outside degree `0`. -/
   Δ (i : ZMod 8) : C.X i →ₗ[R] R
-  /-- The correction `Δ'` of `δ'(1)`, a chain of `C'`; geometrically supported in degree `5`. -/
+  /-- The correction `Δ' ∈ C'₅` of `δ'(1)`, zero outside degree `5`. -/
   Δ' (i : ZMod 8) : C'.X i
-  /-- The homotopy `K : Cᵢ → C'ⱼ`; geometrically supported in `j = i - 3`. -/
+  /-- The homotopy `K : Cᵢ → C'ⱼ`, zero unless `j = i - 3`. -/
   K (i j : ZMod 8) : C.X i →ₗ[R] C'.X j
+  Δ_eq_zero (i : ZMod 8) (hi : i ≠ 0) : Δ i = 0
+  Δ'_eq_zero (i : ZMod 8) (hi : i ≠ 5) : Δ' i = 0
+  K_eq_zero (i j : ZMod 8) (hij : i ≠ j + 3) : K i j = 0
   /-- `δ f = δ + Δ d`. -/
   δ_comp_f (i : ZMod 8) :
     D'.δ i ∘ₗ (f.f i).hom = D.δ i + Δ (i - 1) ∘ₗ (C.d i (i - 1)).hom
@@ -163,8 +167,14 @@ theorem exists_f_δ'Iter (k : ℕ) (i : ZMod 8) :
     have hd := D'.ν_d_apply (i := i + 4 + 1) (m := i + 4) (n := i + 1) (j := i) rfl rfl y
     have hδ : D.δ (i + 4) (D.δ'Iter k (i + 4)) = 0 := by
       rw [← δIter_zero, δIter_δ'Iter]
-    rw [D.δ'Iter_succ k rfl, eq_sub_of_add_eq (eq_sub_of_add_eq (eq_sub_of_add_eq
-      (eq_sub_of_add_eq hν.symm))), h]
+    have hf : φ.f.f i (D.ν (i + 4) i (D.δ'Iter k (i + 4))) =
+        D'.ν (i + 4) i (φ.f.f (i + 4) (D.δ'Iter k (i + 4))) -
+          (2 * φ.Δ (i + 4) (D.δ'Iter k (i + 4))) • D'.δ' i -
+          (2 * D.δ (i + 4) (D.δ'Iter k (i + 4))) • φ.Δ' i -
+          (C'.d (i + 1) i).hom (φ.K (i + 4) (i + 1) (D.δ'Iter k (i + 4))) -
+          φ.K (i + 4 - 1) i ((C.d (i + 4) (i + 4 - 1)).hom (D.δ'Iter k (i + 4))) := by
+      rw [hν]; abel
+    rw [D.δ'Iter_succ k rfl, hf, h]
     simp only [map_add, map_sum, map_smul, hd, d_δ'Iter, map_zero, hδ, mul_zero, zero_smul,
       ← D'.δ'Iter_succ _ (rfl : i + 4 = i + 4), sum_range_succ', δ'Iter_zero, map_sub,
       sub_zero, Nat.rec_zero]
@@ -285,11 +295,12 @@ lemma mapReducedHomology_mk_moduleCatKerHomologyClass {i : ZMod 8}
   congr 2
   exact homologyMap_moduleCatKerHomologyClass _ φ.f z
 
-/-- **The reduced map commutes with the point maps**: `u' f̂ = f̂ u`. On a cycle `x` with class in
-`Z(I)`, `ν f x - f ν x = 2 Δ(x) δ'(1) + d K x`, whose class `2 Δ(x) δ'₀` lies in `B(I')`. -/
+/-- **The reduced map commutes with the point maps**: `u' f̂ = f̂ u`. -/
 theorem reducedPointMap_comp_mapReducedHomology (i : ZMod 8) :
     D'.reducedPointMap i ∘ₗ φ.mapReducedHomology i =
       φ.mapReducedHomology (i - 4) ∘ₗ D.reducedPointMap i := by
+  -- On a cycle `z` with class in `Z(I)`, `ν f z - f ν z = 2 Δ(z) δ'(1) + d K z`, whose class
+  -- `2 Δ(z) δ'₀` lies in `B(I')`.
   refine Submodule.linearMap_qext _ (LinearMap.ext fun ⟨x, hx⟩ ↦ ?_)
   obtain ⟨z, rfl⟩ := C.moduleCatKerHomologyClass_surjective (ChainComplex.next _ i) x
   simp only [LinearMap.comp_apply, Submodule.mkQ_apply, reducedPointMap_mk,
@@ -319,11 +330,11 @@ theorem reducedPointMap_comp_mapReducedHomology (i : ZMod 8) :
       (Submodule.mem_sup_right (LinearMap.mem_range_self _ _))
   exact key _ (by simp only [Submodule.coe_sub, hν]; abel)
 
-/-- In a degree where `f_*` is injective on homology, the induced map `Î → Î'` is injective:
-a class of `Z(I)` whose image lies in `B(I') = f_* B(I)` lies in `B(I)`. -/
-theorem injective_mapReducedHomology {i : ZMod 8}
+/-- In a degree where `f_*` is injective on homology, the induced map `Î → Î'` is injective. -/
+theorem mapReducedHomology_injective {i : ZMod 8}
     (h : Function.Injective (homologyMap φ.f i)) :
     Function.Injective (φ.mapReducedHomology i) := by
+  -- A class of `Z(I)` whose image lies in `B(I') = f_* B(I)` lies in `B(I)`.
   refine (injective_iff_map_eq_zero _).2 fun q hq ↦ ?_
   obtain ⟨⟨x, hx⟩, rfl⟩ := Submodule.Quotient.mk_surjective _ q
   rw [mapReducedHomology_mk, Submodule.Quotient.mk_eq_zero, Submodule.mem_comap,
@@ -332,11 +343,11 @@ theorem injective_mapReducedHomology {i : ZMod 8}
   rw [Submodule.Quotient.mk_eq_zero, Submodule.mem_comap, Submodule.subtype_apply, ← h hyx]
   exact hy
 
-/-- In a degree where `f_*` is surjective on homology, the induced map `Î → Î'` is surjective:
-a preimage of a class of `Z(I')` lies in `Z(I)`. -/
-theorem surjective_mapReducedHomology {i : ZMod 8}
+/-- In a degree where `f_*` is surjective on homology, the induced map `Î → Î'` is surjective. -/
+theorem mapReducedHomology_surjective {i : ZMod 8}
     (h : Function.Surjective (homologyMap φ.f i)) :
     Function.Surjective (φ.mapReducedHomology i) := by
+  -- A preimage of a class of `Z(I')` lies in `Z(I)`.
   intro q
   obtain ⟨⟨y, hy⟩, rfl⟩ := Submodule.Quotient.mk_surjective _ q
   obtain ⟨x, rfl⟩ := h y
