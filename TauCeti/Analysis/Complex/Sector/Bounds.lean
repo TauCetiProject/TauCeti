@@ -9,6 +9,7 @@ public import Mathlib.Analysis.SpecialFunctions.Complex.Arg
 import Mathlib.Analysis.SpecialFunctions.Complex.CircleMap
 import Mathlib.Topology.MetricSpace.Thickening
 import Mathlib.Topology.Bornology.BoundedOperation
+import TauCeti.Analysis.Complex.Basic
 import TauCeti.Analysis.Complex.NormSq
 
 /-!
@@ -22,7 +23,9 @@ For a complex number `s` and a real `t`, the norm of the translate `s + t` satis
 one. More sharply,
 `cos (arg z / 2) * (‖z‖ + t) ≤ ‖z + t‖` for every `z : ℂ` and `t : ℝ`, and on the closed sector
 `|arg z| ≤ π - δ` with `0 ≤ δ` the sharp constant is `sin (δ / 2)`
-(`Complex.sin_half_mul_norm_add_le_norm_add_ofReal_of_abs_arg_le`). The squared constant
+(`Complex.sin_half_mul_norm_add_le_norm_add_ofReal_of_abs_arg_le`). For `t ≥ 0` we also have
+`sin (min δ (π / 2)) * ‖z‖ ≤ ‖z + t‖`
+(`Complex.sin_min_mul_norm_le_norm_add_ofReal_of_abs_arg_le`). The squared constant
 `(1 - cos δ) / 2 = sin (δ / 2) ^ 2` gives a bound for every real `t`
 (`Complex.mul_norm_add_le_norm_add_ofReal_of_abs_arg_le`), which the `sin (δ / 2)` form
 strengthens when `‖z‖ + t ≥ 0`; for `0 < δ` and `t ≥ 0` this bounds the
@@ -265,6 +268,32 @@ theorem sin_half_mul_norm_add_le_norm_add_ofReal_of_abs_arg_le {z : ℂ} {δ : �
   · exact (mul_le_mul_of_nonneg_right (sin_half_le_cos_half_arg_of_abs_arg_le hδ hs) hzt).trans
       (cos_half_arg_mul_norm_add_le_norm_add_ofReal z t)
   · exact (mul_nonpos_of_nonneg_of_nonpos hsin hzt.le).trans (norm_nonneg _)
+
+/-- On the closed sector `|arg z| ≤ π - δ` with `-π / 2 ≤ δ`, every translate of `z` by a
+nonnegative real `t` satisfies `sin (min δ (π / 2)) * ‖z‖ ≤ ‖z + t‖`. The constant is `1` when
+`π / 2 ≤ δ` and `sin δ` otherwise; it is positive exactly when `0 < δ`.
+
+Adapted from `mul_norm_le_norm_add_natCast_of_arg` in B. Braams's lean-DLMF
+(<https://github.com/bjbraams/lean-DLMF>), file `DLMF/GeneralizedHypergeometric/Confluence.lean`. -/
+theorem sin_min_mul_norm_le_norm_add_ofReal_of_abs_arg_le {z : ℂ} {δ t : ℝ}
+    (hδ : -(π / 2) ≤ δ) (hs : |arg z| ≤ π - δ) (ht : 0 ≤ t) :
+    Real.sin (min δ (π / 2)) * ‖z‖ ≤ ‖z + (t : ℂ)‖ := by
+  rcases le_or_gt 0 z.re with hre | hre
+  · -- For `0 ≤ Re z`, adding `t` does not decrease the real part in absolute value.
+    refine (mul_le_of_le_one_left (norm_nonneg _) (Real.sin_le_one _)).trans ?_
+    simpa only [← add_mul, norm_mul, norm_I, mul_one] using
+      norm_le_norm_add_ofReal_mul_I (z * I) (by rwa [mul_I_im]) ht
+  · -- Otherwise `π / 2 < |arg z| ≤ π - δ`, and `‖z‖ sin δ ≤ |Im z| ≤ ‖z + t‖`.
+    have harg : π / 2 < |arg z| := lt_of_not_ge fun h => hre.not_ge (abs_arg_le_pi_div_two_iff.1 h)
+    rw [min_eq_left (by linarith)]
+    have hsin : Real.sin δ ≤ |Real.sin (arg z)| := by
+      have hmono := Real.sin_le_sin_of_le_of_le_pi_div_two hδ
+        (by linarith) (by linarith : δ ≤ π - |arg z|)
+      rw [Real.sin_pi_sub] at hmono
+      rwa [Real.abs_sin_eq_sin_abs_of_abs_le_pi (abs_arg_le_pi z)]
+    calc Real.sin δ * ‖z‖ ≤ |Real.sin (arg z)| * ‖z‖ := by gcongr
+      _ = |z.im| := by rw [← norm_mul_sin_arg, abs_mul, abs_norm, mul_comm]
+      _ ≤ ‖z + (t : ℂ)‖ := by simpa using abs_im_le_norm (z + t)
 
 /-- A nonzero complex number with `|arg s| < π` lies in the slit plane. -/
 theorem mem_slitPlane_of_abs_arg_lt {s : ℂ} (hs : |s.arg| < Real.pi) (hs0 : s ≠ 0) :
@@ -540,31 +569,5 @@ theorem eventually_add_mem_slitPlane_cobounded_sector (a : ℂ) {δ : ℝ} (hδ 
     (eventually_mem_principal {z : ℂ | |arg z| ≤ π - δ / 2}).filter_mono inf_le_right]
     with z hz0 hz
   exact mem_slitPlane_of_abs_arg_le (half_pos hδ) hz hz0
-
-/-- On the closed sector `|arg z| ≤ π - δ` with `-π / 2 ≤ δ`, every translate of `z` by a
-nonnegative real `t` satisfies `sin (min δ (π / 2)) * ‖z‖ ≤ ‖z + t‖`. The constant is `1` when
-`π / 2 ≤ δ` and `sin δ` otherwise; it is positive exactly when `0 < δ`.
-
-Adapted from `mul_norm_le_norm_add_natCast_of_arg` in B. Braams's lean-DLMF
-(<https://github.com/bjbraams/lean-DLMF>), file `DLMF/GeneralizedHypergeometric/Confluence.lean`. -/
-theorem sin_min_mul_norm_le_norm_add_ofReal_of_abs_arg_le {z : ℂ} {δ t : ℝ}
-    (hδ : -(π / 2) ≤ δ) (hs : |arg z| ≤ π - δ) (ht : 0 ≤ t) :
-    Real.sin (min δ (π / 2)) * ‖z‖ ≤ ‖z + (t : ℂ)‖ := by
-  rcases le_or_gt 0 z.re with hre | hre
-  · -- For `0 ≤ Re z`, adding `t` does not decrease the real part in absolute value.
-    refine (mul_le_of_le_one_left (norm_nonneg _) (Real.sin_le_one _)).trans ?_
-    rw [← sq_le_sq₀ (norm_nonneg _) (norm_nonneg _), norm_add_ofReal_sq]
-    nlinarith [mul_nonneg ht hre]
-  · -- Otherwise `π / 2 < |arg z| ≤ π - δ`, and `‖z‖ sin δ ≤ |Im z| ≤ ‖z + t‖`.
-    have harg : π / 2 < |arg z| := lt_of_not_ge fun h => hre.not_ge (abs_arg_le_pi_div_two_iff.1 h)
-    rw [min_eq_left (by linarith)]
-    have hsin : Real.sin δ ≤ |Real.sin (arg z)| := by
-      have hmono := Real.sin_le_sin_of_le_of_le_pi_div_two hδ
-        (by linarith) (by linarith : δ ≤ π - |arg z|)
-      rw [Real.sin_pi_sub] at hmono
-      rwa [Real.abs_sin_eq_sin_abs_of_abs_le_pi (abs_arg_le_pi z)]
-    calc Real.sin δ * ‖z‖ ≤ |Real.sin (arg z)| * ‖z‖ := by gcongr
-      _ = |z.im| := by rw [← norm_mul_sin_arg, abs_mul, abs_norm, mul_comm]
-      _ ≤ ‖z + (t : ℂ)‖ := by simpa using abs_im_le_norm (z + t)
 
 end Complex

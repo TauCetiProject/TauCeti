@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.SpecialFunctions.GeneralizedHypergeometric.Basic
 import Mathlib.Analysis.Normed.Group.Tannery
 import TauCeti.Analysis.Complex.Sector.Bounds
+import TauCeti.Analysis.Complex.SlitPlane
 import TauCeti.Analysis.SpecialFunctions.GeneralizedHypergeometric.EulerIntegral
 import TauCeti.RingTheory.Polynomial.Pochhammer
 import TauCeti.Topology.UniformSpace.LocallyUniformConvergence
@@ -24,9 +25,10 @@ rescaled, removes that parameter (DLMF 16.8.10 and 16.8.11):
   and moreover `‖z‖ < sin δ` if `δ < π / 2`.
 
 Here `p = a.card` and `q = b.card`. Both limits hold for the regularized function `𝐅` as well,
-the second one in the form `Γ(β) 𝐅(𝐚; β, 𝐛; β z) → 𝐅(𝐚; 𝐛; z)`, for all parameters: no lower
-parameter has to avoid the poles of `Γ`. The proof is dominated convergence for the series. In the
-first limit the `n`-th term is multiplied by `(α)ₙ / αⁿ = ∏_{j < n} (1 + j / α)`, of norm at most
+the second one in the form `Γ(β) 𝐅(𝐚; β, 𝐛; β z) → 𝐅(𝐚; 𝐛; z)`. The fixed lower parameters
+may be poles of `Γ`. The moving parameter `β` eventually avoids these poles in the sector.
+The proof uses dominated convergence for the series. In the first limit the
+`n`-th term is multiplied by `(α)ₙ / αⁿ = ∏_{j < n} (1 + j / α)`, of norm at most
 `∏_{j < n} (1 + j / R)` when `0 < R ≤ ‖α‖`; in the second by `βⁿ / (β)ₙ = ∏_{j < n} β / (β + j)`, of
 norm at most `sin (min δ (π / 2))⁻ⁿ` on the sector
 (`Complex.sin_min_mul_norm_le_norm_add_ofReal_of_abs_arg_le`).
@@ -39,11 +41,12 @@ norm at most `sin (min δ (π / 2))⁻ⁿ` on the sector
   `Complex.tendsto_regularizedGeneralizedHypergeometric_confluence_top`,
   `Complex.tendsto_generalizedHypergeometric_confluence_top`: the confluence 16.8.10.
 * `Complex.tendsto_Gamma_mul_regularizedGeneralizedHypergeometric_confluence_bottom`,
-  `Complex.tendsto_generalizedHypergeometric_confluence_bottom`: the confluence 16.8.11.
+  `Complex.tendsto_generalizedHypergeometric_confluence_bottom`: versions of DLMF 16.8.11
+  with a sufficient radius uniform over the sector.
 
 ## References
 
-* NIST Digital Library of Mathematical Functions, §16.8(ii), equations 16.8.10 and 16.8.11.
+* NIST Digital Library of Mathematical Functions, §16.8(iii), equations 16.8.10 and 16.8.11.
 * D. Duverney, *An Introduction to Hypergeometric Functions*, Springer, 2024, Theorem 3.16, (3.47),
   p. 82.
 
@@ -58,19 +61,19 @@ open Filter Topology Bornology Finset
 
 namespace Complex
 
-/-- The terms of the series of `𝐅(α, 𝐚; 𝐛; z / α)`: the `n`-th term of `𝐅(𝐚; 𝐛; z)` times
+/-- For `α ≠ 0`, the `n`-th term of `𝐅(α, 𝐚; 𝐛; z / α)` is the `n`-th term of `𝐅(𝐚; 𝐛; z)` times
 `(α)ₙ / αⁿ = ∏_{j < n} (1 + j / α)`. -/
 private theorem regularizedHGFunCoeff_cons_left_mul_div_pow (a b : Multiset ℂ) {α : ℂ}
     (hα : α ≠ 0) (z : ℂ) (n : ℕ) :
     regularizedHGFunCoeff (α ::ₘ a) b n * (z / α) ^ n =
       (∏ j ∈ range n, (1 + (j : ℂ) / α)) * (regularizedHGFunCoeff a b n * z ^ n) := by
-  have h (j : ℕ) : 1 + (j : ℂ) / α = (α + j) / α := by field_simp
-  simp only [h, prod_div_distrib, prod_const, card_range, regularizedHGFunCoeff_cons_left,
+  simp only [one_add_div hα, prod_div_distrib, prod_const, card_range,
+    regularizedHGFunCoeff_cons_left,
     TauCeti.ascPochhammer_eval_eq_prod_range, div_pow]
   ring
 
-/-- The terms of the series of `Γ(β) 𝐅(𝐚; β, 𝐛; β z)`: the `n`-th coefficient of `𝐅(𝐚; 𝐛; ·)`
-times `∏_{j < n} β z / (β + j)`. -/
+/-- When `β` avoids the poles of `Γ`, the `n`-th term of `Γ(β) 𝐅(𝐚; β, 𝐛; β z)` is the
+`n`-th coefficient of `𝐅(𝐚; 𝐛; ·)` times `∏_{j < n} β z / (β + j)`. -/
 private theorem Gamma_mul_regularizedHGFunCoeff_cons_right_mul_pow (a b : Multiset ℂ) {β : ℂ}
     (hβ : ∀ m : ℕ, β ≠ -m) (z : ℂ) (n : ℕ) :
     Gamma β * (regularizedHGFunCoeff a (β ::ₘ b) n * (β * z) ^ n) =
@@ -95,8 +98,8 @@ private theorem summable_norm_regularizedHGFunCoeff_mul_div_sin {a b : Multiset 
     exact hzδ hδ2
   · simpa [min_eq_right hδ2] using hz1
 
-/-- Bound the upper confluence terms throughout the disk of radius `r` by the terms
-at the positive real argument `r / R` with upper parameter `R`. -/
+/-- For `0 < R ≤ ‖α‖`, bound the upper confluence terms throughout the disk of radius `r`
+by the terms at the nonnegative real argument `r / R` with upper parameter `R`. -/
 private theorem norm_regularizedHGFunCoeff_cons_left_mul_div_pow_le (a b : Multiset ℂ)
     {α w : ℂ} {r R : ℝ} (hR : 0 < R) (hα : R ≤ ‖α‖) (hw : ‖w‖ ≤ r) (n : ℕ) :
     ‖regularizedHGFunCoeff (α ::ₘ a) b n * (w / α) ^ n‖ ≤
@@ -126,11 +129,12 @@ theorem tendstoLocallyUniformly_regularizedGeneralizedHypergeometric_confluence_
     TendstoLocallyUniformly
       (fun α z : ℂ => regularizedGeneralizedHypergeometric (α ::ₘ a) b (z / α))
       (regularizedGeneralizedHypergeometric a b) (cobounded ℂ) := by
-  refine tendstoLocallyUniformly_iff_forall_tendsto.mpr fun z => ?_
   have hc : Continuous (regularizedGeneralizedHypergeometric a b) := by
     rw [funext (regularizedGeneralizedHypergeometric_of_card_ne (a := a) (b := b) (by omega))]
     exact (differentiable_regularizedHGFun_of_card_le h).continuous
-  refine (((hc.tendsto z).comp tendsto_snd).prodMk_nhds ?_).mono_right (nhds_le_uniformity _)
+  rw [← tendstoLocallyUniformlyOn_univ,
+    isOpen_univ.tendstoLocallyUniformlyOn_iff_forall_tendsto_of_continuousOn hc.continuousOn]
+  intro z _
   set r := ‖z‖ + 1
   set R := r + 1
   have hr : 0 ≤ r := by positivity
@@ -197,7 +201,8 @@ theorem tendsto_generalizedHypergeometric_confluence_top {a b : Multiset ℂ}
 
 /-- **Confluence of a lower parameter** (DLMF 16.8.11), regularized form. For `p ≤ q + 1` and
 `0 < δ`, `Γ(β) 𝐅(𝐚; β, 𝐛; β z) → 𝐅(𝐚; 𝐛; z)` as `|β| → ∞` in the sector `|arg β| ≤ π - δ`, for all
-parameters; for `p = q + 1` this needs `‖z‖ < 1`, and `‖z‖ < sin δ` when `δ < π / 2`. -/
+fixed parameters. For `p = q + 1`, a sufficient condition uniform over the sector is
+`‖z‖ < 1` and, when `δ < π / 2`, `‖z‖ < sin δ`. -/
 theorem tendsto_Gamma_mul_regularizedGeneralizedHypergeometric_confluence_bottom
     {a b : Multiset ℂ} (h : a.card ≤ b.card + 1) {δ : ℝ} (hδ : 0 < δ) {z : ℂ}
     (hz : a.card = b.card + 1 → ‖z‖ < 1 ∧ (δ < Real.pi / 2 → ‖z‖ < Real.sin δ)) :
@@ -209,16 +214,12 @@ theorem tendsto_Gamma_mul_regularizedGeneralizedHypergeometric_confluence_bottom
     (by linarith [min_le_right δ (Real.pi / 2), Real.pi_pos])
   set l := cobounded ℂ ⊓ 𝓟 {β : ℂ | |arg β| ≤ Real.pi - δ}
   -- Eventually `β ≠ 0` lies in the sector, so that `σ ‖β‖ ≤ ‖β + j‖` for every `j`.
-  have hev : ∀ᶠ β : ℂ in l, β ≠ 0 ∧ ∀ j : ℕ, σ * ‖β‖ ≤ ‖β + j‖ := by
+  have hev : ∀ᶠ β : ℂ in l, β ∈ slitPlane ∧ ∀ j : ℕ, σ * ‖β‖ ≤ ‖β + j‖ := by
     filter_upwards [(eventually_ne_cobounded 0).filter_mono inf_le_left,
       (eventually_mem_principal _).filter_mono inf_le_right] with β hβ0 hβ
-    refine ⟨hβ0, fun j => ?_⟩
+    refine ⟨mem_slitPlane_of_abs_arg_le hδ hβ hβ0, fun j => ?_⟩
     simpa using sin_min_mul_norm_le_norm_add_ofReal_of_abs_arg_le (t := j)
       (by linarith [Real.pi_pos]) hβ j.cast_nonneg
-  have hpos {β : ℂ} (hβ : β ≠ 0 ∧ ∀ j : ℕ, σ * ‖β‖ ≤ ‖β + j‖) (j : ℕ) : 0 < ‖β + j‖ :=
-    (mul_pos hσ (norm_pos_iff.2 hβ.1)).trans_le (hβ.2 j)
-  have hpole {β : ℂ} (hβ : β ≠ 0 ∧ ∀ j : ℕ, σ * ‖β‖ ≤ ‖β + j‖) (m : ℕ) : β ≠ -m := fun h0 =>
-    (hpos hβ m).ne' (by simp [h0])
   rw [← (hasSum_regularizedGeneralizedHypergeometric h fun h' => (hz h').1).tsum_eq]
   have hsum := summable_norm_regularizedHGFunCoeff_mul_div_sin h hz
   refine (tendsto_tsum_of_dominated_convergence hsum (f := fun β n =>
@@ -234,23 +235,30 @@ theorem tendsto_Gamma_mul_regularizedGeneralizedHypergeometric_confluence_bottom
     filter_upwards [hev] with β hβ
     congr 1
     refine prod_congr rfl fun j _ => ?_
-    field_simp [hβ.1, (norm_pos_iff.1 (hpos hβ j))]
+    have hβ0 := slitPlane_ne_zero hβ.1
+    rw [← div_eq_mul_inv, ← div_eq_mul_inv, one_add_div hβ0,
+      ← div_div_div_cancel_right₀ hβ0 (β * z) (β + j), mul_div_cancel_left₀ _ hβ0]
   · filter_upwards [hev] with β hβ n
     rw [norm_mul, norm_mul, norm_prod, norm_pow, norm_real, Real.norm_of_nonneg (by positivity),
       pow_eq_prod_const]
     gcongr with j
-    rw [norm_div, norm_mul, div_le_div_iff₀ (hpos hβ j) hσ, mul_comm ‖β‖]
+    have hne : β + j ≠ 0 := by
+      rw [add_comm]
+      exact TauCeti.natCast_add_ne_zero_of_mem_slitPlane hβ.1 j
+    rw [norm_div, norm_mul, div_le_div_iff₀ (norm_pos_iff.2 hne) hσ, mul_comm ‖β‖]
     nlinarith [hβ.2 j, norm_nonneg z]
   · filter_upwards [hev] with β hβ
     rw [regularizedGeneralizedHypergeometric_of_card_ne (by simp; omega),
       ← (hasSum_regularizedHGFun (by simpa using h) (β * z)).tsum_eq, ← tsum_mul_left]
     exact tsum_congr fun n =>
-      (Gamma_mul_regularizedHGFunCoeff_cons_right_mul_pow a b (hpole hβ) z n).symm
+      (Gamma_mul_regularizedHGFunCoeff_cons_right_mul_pow a b
+        (TauCeti.ne_neg_natCast_of_mem_slitPlane hβ.1) z n).symm
 
 /-- **Confluence of a lower parameter** (DLMF 16.8.11). For `p ≤ q + 1` and `0 < δ`,
-`F(𝐚; β, 𝐛; β z) → F(𝐚; 𝐛; z)` as `|β| → ∞` in the sector `|arg β| ≤ π - δ`; for `p = q + 1` this
-needs `‖z‖ < 1`, and `‖z‖ < sin δ` when `δ < π / 2`. When a lower parameter of `𝐛` is a pole of
-`Γ`, both sides are the junk value `0`. -/
+`F(𝐚; β, 𝐛; β z) → F(𝐚; 𝐛; z)` as `|β| → ∞` in the sector `|arg β| ≤ π - δ`.
+For `p = q + 1`, a sufficient condition uniform over the sector is `‖z‖ < 1` and, when
+`δ < π / 2`, `‖z‖ < sin δ`. When a lower parameter of `𝐛` is a pole of `Γ`, both sides are
+the junk value `0`. -/
 theorem tendsto_generalizedHypergeometric_confluence_bottom {a b : Multiset ℂ}
     (h : a.card ≤ b.card + 1) {δ : ℝ} (hδ : 0 < δ) {z : ℂ}
     (hz : a.card = b.card + 1 → ‖z‖ < 1 ∧ (δ < Real.pi / 2 → ‖z‖ < Real.sin δ)) :
