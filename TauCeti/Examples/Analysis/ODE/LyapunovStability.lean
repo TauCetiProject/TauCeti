@@ -44,10 +44,8 @@ theorem isLyapunovStable_harmonicOscillator :
   · have hV : HasFDerivAt (fun q : ℝ × ℝ ↦ q.1 ^ 2 + q.2 ^ 2) _ p :=
       ((hasFDerivAt_fst (𝕜 := ℝ) (p := p)).pow 2).fun_add
         ((hasFDerivAt_snd (𝕜 := ℝ) (p := p)).pow 2)
-    rw [hV.fderiv]
     refine le_of_eq ?_
-    simp only [Nat.add_one_sub_one, pow_one, nsmul_eq_mul, Nat.cast_ofNat, add_apply, smul_apply,
-      ContinuousLinearMap.coe_fst', smul_eq_mul, ContinuousLinearMap.coe_snd', mul_neg]
+    simp [hV.fderiv]
     ring
 
 end TauCeti.LyapunovStabilityExample
