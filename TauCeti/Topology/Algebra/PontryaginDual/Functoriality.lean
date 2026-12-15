@@ -85,6 +85,16 @@ theorem eval_apply [WeaklyLocallyCompactSpace G] (x : G) (χ : PontryaginDual G)
     eval x χ = χ x :=
   (rfl)
 
+/-- Evaluation into the Pontryagin bidual is injective if characters detect every nonidentity
+element. -/
+theorem eval_injective_of_separates {K : Type*} [Group K] [TopologicalSpace K]
+    [WeaklyLocallyCompactSpace K] (h : ∀ x : K, x ≠ 1 → ∃ χ : PontryaginDual K, χ x ≠ 1) :
+    Function.Injective (eval (G := K)) := by
+  refine (injective_iff_map_eq_one eval).2 fun x hx ↦ ?_
+  by_contra hne
+  obtain ⟨χ, hχ⟩ := h x hne
+  exact hχ (by simpa using DFunLike.congr_fun hx χ)
+
 /-- Bidual evaluation is natural with respect to continuous homomorphisms. -/
 @[simp]
 theorem map_map_comp_eval [WeaklyLocallyCompactSpace G] [WeaklyLocallyCompactSpace H]

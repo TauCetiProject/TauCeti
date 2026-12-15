@@ -30,7 +30,7 @@ for profinite abelian groups and for discrete abelian groups.
 
 ## Main results
 
-* `PontryaginDual.surjective_map_of_isInducing` — extension along a homomorphism that induces
+* `PontryaginDual.map_surjective_of_isInducing` — extension along a homomorphism that induces
   the topology on its domain.
 * `PontryaginDual.isOpenQuotientMap_map_of_isClosedEmbedding` — openness of dual restriction.
 * `PontryaginDual.isClosedEmbedding_map_of_isOpenQuotientMap` — precomposition with an
@@ -86,7 +86,7 @@ private theorem exists_map_eq_of_comap_le_ker (N : OpenSubgroup B) (χ : Pontrya
 omit [SeparatelyContinuousMul B] in
 /-- If a homomorphism into a nonarchimedean abelian group induces the topology on its domain,
 every continuous character of the domain extends along it. -/
-theorem surjective_map_of_isInducing [NonarchimedeanGroup B] (hf : IsInducing f) :
+theorem map_surjective_of_isInducing [NonarchimedeanGroup B] (hf : IsInducing f) :
     Surjective (map f) := by
   intro χ
   obtain ⟨U, hU, hker⟩ := χ.exists_mem_nhds_one_forall_le_ker
@@ -114,12 +114,9 @@ theorem isClosedEmbedding_map_of_isOpenQuotientMap {G H : Type*} [Group G] [Grou
     simp [q, e]
   have heq :
       (map g : PontryaginDual H → PontryaginDual G) = map q ∘ e.pontryaginDual := by
-    calc
-      ⇑(map g) = ⇑(map (e.toContinuousMonoidHom.comp q)) :=
-        congrArg (fun f : G →ₜ* H ↦ ⇑(map f)) hg'.symm
-      _ = map q ∘ e.pontryaginDual := by
-        rw [map_comp, ← e.toContinuousMonoidHom_pontryaginDual]
-        rfl
+    conv_lhs => rw [← hg']
+    rw [map_comp, ← e.toContinuousMonoidHom_pontryaginDual,
+      ContinuousMonoidHom.coe_comp, ContinuousMulEquiv.coe_toContinuousMonoidHom]
   rw [heq]
   refine (g.ker.isClosedEmbedding_pontryaginDualMap_quotientMk ?_).comp
     e.pontryaginDual.toHomeomorph.isClosedEmbedding
@@ -151,7 +148,7 @@ an open quotient map. -/
 theorem isOpenQuotientMap_map_of_isClosedEmbedding
     [WeaklyLocallyCompactSpace B] [NonarchimedeanGroup B] (hf : IsClosedEmbedding f) :
     IsOpenQuotientMap (map f) := by
-  refine { surjective := surjective_map_of_isInducing hf.isEmbedding.isInducing
+  refine { surjective := map_surjective_of_isInducing hf.isEmbedding.isInducing
            continuous := (map f).continuous
            isOpenMap := ?_ }
   -- Restrict first to the compact open annihilator of a compact open subgroup of B.
@@ -203,7 +200,9 @@ noncomputable def _root_.Subgroup.pontryaginDualQuotientAnnihilatorEquivPontryag
   have h := isOpenQuotientMap_map_of_isClosedEmbedding (f := _)
     (IsClosedEmbedding.subtypeVal hN)
   let i := ContinuousMulEquiv.refl (PontryaginDual B)
-  have hi : i.toMulEquiv.toMonoidHom = MonoidHom.id _ := rfl
+  have hi : i.toMulEquiv.toMonoidHom = MonoidHom.id _ := by
+    ext χ
+    simp [i]
   let e := i.quotientCongr N.pontryaginAnnihilator f.ker (by
     rw [hi, Subgroup.map_id]
     exact N.pontryaginAnnihilator_eq_ker)

@@ -37,8 +37,8 @@ dual statement for discrete torsion groups.
   evaluation as an isomorphism of topological groups.
 * `PontryaginDual.isMulTorsion_of_compactSpace_of_nonarchimedean` — the dual of a compact
   nonarchimedean group is torsion.
-* `PontryaginDual.totallyDisconnectedSpace_of_isMulTorsion` — a discrete torsion group
-  has a totally disconnected dual.
+* `PontryaginDual.totallyDisconnectedSpace_of_isMulTorsion` — a torsion monoid has a totally
+  disconnected dual.
 * `PontryaginDual.rootableByOfProfiniteTorsionFree` — the dual of a torsion-free profinite
   abelian group is divisible.
 
@@ -80,10 +80,7 @@ theorem natCard_of_finite : Nat.card (PontryaginDual F) = Nat.card F := by
 theorem eval_bijective_of_finite : Bijective (eval (G := F)) := by
   let : CompactSpace F := Finite.compactSpace
   refine (Nat.bijective_iff_injective_and_card _).2 ⟨?_, ?_⟩
-  · refine (injective_iff_map_eq_one eval).2 fun x hx ↦ ?_
-    by_contra hne
-    obtain ⟨χ, hχ⟩ := exists_apply_ne_one_of_finite hne
-    exact hχ (by simpa using DFunLike.congr_fun hx χ)
+  · exact eval_injective_of_separates fun _ ↦ exists_apply_ne_one_of_finite
   · rw [natCard_of_finite (F := PontryaginDual F), natCard_of_finite]
 
 end Finite
@@ -109,23 +106,21 @@ theorem exists_apply_ne_one_of_discrete {D : Type*} [CommGroup D] [TopologicalSp
       let ψ : PontryaginDual S :=
         ⟨χ.toMonoidHom.comp e.symm.toMonoidHom, continuous_of_discreteTopology⟩
       refine ⟨ψ, ?_⟩
+      -- The Pontryagin dual's function coercion hides the underlying monoid homomorphism.
       change χ (e.symm y) ≠ 1
       rw [intEquivOfZPowersEqTop_symm_self]
       simpa [χ] using Circle.neg_ne_self (1 : Circle)
   obtain ⟨χ, hχ⟩ := hsep
   let i := TauCeti.ContinuousMonoidHom.subgroupSubtype S
-  obtain ⟨ψ, hψ⟩ := surjective_map_of_isInducing (f := i) IsInducing.subtypeVal χ
+  obtain ⟨ψ, hψ⟩ := map_surjective_of_isInducing (f := i) IsInducing.subtypeVal χ
   have heq := DFunLike.congr_fun hψ y
   rw [map_apply, TauCeti.ContinuousMonoidHom.subgroupSubtype_apply] at heq
   exact ⟨ψ, heq ▸ hχ⟩
 
 /-- Bidual evaluation on a discrete abelian group is injective. -/
 theorem eval_injective_of_discrete {D : Type*} [CommGroup D] [TopologicalSpace D]
-    [DiscreteTopology D] : Injective (eval (G := D)) := by
-  refine (injective_iff_map_eq_one eval).2 fun x hx ↦ ?_
-  by_contra hne
-  obtain ⟨χ, hχ⟩ := exists_apply_ne_one_of_discrete hne
-  exact hχ (by simpa using DFunLike.congr_fun hx χ)
+    [DiscreteTopology D] : Injective (eval (G := D)) :=
+  eval_injective_of_separates fun _ ↦ exists_apply_ne_one_of_discrete
 
 /-- A nonidentity element of a Hausdorff nonarchimedean abelian group is detected by a
 continuous character. -/
@@ -144,19 +139,12 @@ theorem exists_apply_ne_one_of_nonarchimedean {G : Type*} [CommGroup G] [Topolog
 is injective. -/
 theorem eval_injective_of_nonarchimedean {G : Type*} [CommGroup G] [TopologicalSpace G]
     [T1Space G] [NonarchimedeanGroup G] [WeaklyLocallyCompactSpace G] :
-    Injective (eval (G := G)) := by
-  refine (injective_iff_map_eq_one eval).2 fun x hx ↦ ?_
-  by_contra hne
-  obtain ⟨χ, hχ⟩ := exists_apply_ne_one_of_nonarchimedean hne
-  exact hχ (by simpa using DFunLike.congr_fun hx χ)
+    Injective (eval (G := G)) :=
+  eval_injective_of_separates fun _ ↦ exists_apply_ne_one_of_nonarchimedean
 
-section Compact
-
-variable {K : Type*} [CommGroup K] [TopologicalSpace K]
-  [CompactSpace K] [NonarchimedeanGroup K]
-
-/-- The Pontryagin dual of a compact nonarchimedean abelian group is a torsion group. -/
-theorem isMulTorsion_of_compactSpace_of_nonarchimedean : IsMulTorsion (PontryaginDual K) :=
+/-- The Pontryagin dual of a compact nonarchimedean group is a torsion group. -/
+theorem isMulTorsion_of_compactSpace_of_nonarchimedean {K : Type*} [Group K] [TopologicalSpace K]
+    [CompactSpace K] [NonarchimedeanGroup K] : IsMulTorsion (PontryaginDual K) :=
   fun χ ↦ by
     obtain ⟨n, hn, hχ⟩ := isOfFinOrder_iff_pow_eq_one.mp
       (χ.toMonoidHom.isOfFinOrder_of_isOpen_ker χ.isOpen_ker_of_nonarchimedean)
@@ -164,6 +152,11 @@ theorem isMulTorsion_of_compactSpace_of_nonarchimedean : IsMulTorsion (Pontryagi
     rw [one_apply]
     exact (pow_apply (F := K →ₜ* Circle) χ n x).trans
       (DFunLike.congr_fun hχ x)
+
+section Compact
+
+variable {K : Type*} [CommGroup K] [TopologicalSpace K]
+  [CompactSpace K] [NonarchimedeanGroup K]
 
 /-- A bidual character agrees with evaluation on a finite family of characters, by factoring
 that family through a common finite quotient. -/
@@ -253,12 +246,9 @@ theorem map_eval_injective_of_compactSpace {G : Type*} [Monoid G] [TopologicalSp
 
 end Compact
 
-section Discrete
-
-variable {D : Type*} [CommGroup D] [TopologicalSpace D]
-
-/-- The dual of a torsion abelian group is totally disconnected. -/
-theorem totallyDisconnectedSpace_of_isMulTorsion (hD : IsMulTorsion D) :
+/-- The dual of a torsion monoid is totally disconnected. -/
+theorem totallyDisconnectedSpace_of_isMulTorsion {D : Type*} [Monoid D] [TopologicalSpace D]
+    (hD : IsMulTorsion D) :
     TotallyDisconnectedSpace (PontryaginDual D) := by
   refine ⟨fun s _ hs χ hχ ψ hψ ↦ PontryaginDual.ext fun x ↦ ?_⟩
   obtain ⟨n, hn, hx⟩ := isOfFinOrder_iff_pow_eq_one.mp (hD x)
@@ -267,7 +257,9 @@ theorem totallyDisconnectedSpace_of_isMulTorsion (hD : IsMulTorsion D) :
   intro ξ _
   exact (_root_.map_pow ξ x n).symm.trans (hx ▸ _root_.map_one ξ)
 
-variable [DiscreteTopology D]
+section Discrete
+
+variable {D : Type*} [CommGroup D] [TopologicalSpace D] [DiscreteTopology D]
 
 /-- Every character of the compact dual of a discrete abelian torsion group is evaluation. -/
 theorem eval_surjective_of_discreteTorsion (hD : IsMulTorsion D) :
