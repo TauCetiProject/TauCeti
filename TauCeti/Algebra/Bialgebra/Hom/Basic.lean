@@ -46,6 +46,17 @@ variable (R A : Type*) [CommSemiring R] [Semiring A] [Algebra R A] [CoalgebraStr
 theorem id_toRingHom : (BialgHom.id R A : A →+* A) = RingHom.id A := rfl
 
 variable {R A}
+/-- Forget the coalgebra structure of bialgebra endomorphisms, preserving composition. -/
+def toAlgHomMonoidHom : (A →ₐc[R] A) →* (A →ₐ[R] A) where
+  toFun := BialgHom.toAlgHom
+  map_one' := rfl
+  map_mul' _ _ := rfl
+
+/-- The forgetful monoid homomorphism sends an endomorphism to its underlying algebra map. -/
+@[simp]
+theorem toAlgHomMonoidHom_apply (f : A →ₐc[R] A) :
+    toAlgHomMonoidHom f = (f : A →ₐ[R] A) := (rfl)
+
 variable {B : Type*} [Semiring B] [Algebra R B] [CoalgebraStruct R B]
 
 /-- The coalgebra morphism underlying a bialgebra morphism is its coercion to a coalgebra

@@ -9,7 +9,6 @@ public import Mathlib.Topology.Algebra.Order.Field
 public import Mathlib.Algebra.Polynomial.Eval.Degree
 import TauCeti.LinearAlgebra.Lagrange
 import TauCeti.Algebra.Polynomial.Reverse
-import Mathlib.Algebra.Polynomial.Degree.SmallDegree
 
 /-!
 # Degree loss and recurrence of polynomials
@@ -73,9 +72,8 @@ theorem degree_lt_of_tendsto_of_escaping_root [T2Space F] [l.NeBot] {t : ι → 
     simp only [coeff_reflect]
     exact tendsto_finsetSum _ fun k _ ↦ (tendsto_coeff_of_tendsto_eval hp hc _).mul (ht.pow k)
   rw [← eval_eq_sum_range' (Nat.lt_succ_of_le (natDegree_reflect_le_of_natDegree_le
-    (p := q) le_rfl)), ← coeff_zero_eq_eval_zero, coeff_reflect, revAt_le (Nat.zero_le _),
-    Nat.sub_zero] at he
-  apply leadingCoeff_ne_zero.mpr hq
+    (p := q) le_rfl))] at he
+  apply Polynomial.eval_zero_reverse_ne_zero hq
   refine tendsto_nhds_unique he (tendsto_const_nhds.congr' ?_)
   filter_upwards [hp, ht₀, hz] with i hi hti hzi
   have hi' : (p i).natDegree ≤ D := hi.trans hle
@@ -97,10 +95,9 @@ theorem eq_zero_of_recurrent_polynomials
   induction d with
   | zero =>
     intro a
-    have ha := hz a
-    rw [eq_C_of_natDegree_eq_zero (Nat.eq_zero_of_le_zero (hd a))] at ha ⊢
-    rw [eval_C] at ha
-    rw [ha, map_zero]
+    by_contra ha
+    exact (not_lt_of_ge (hd a))
+      (natDegree_pos_iff_degree_pos.mpr (degree_pos_of_root ha (hz a)))
   | succ d ih =>
     apply ih
     intro a

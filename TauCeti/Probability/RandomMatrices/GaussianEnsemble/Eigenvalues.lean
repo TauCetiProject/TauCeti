@@ -59,6 +59,10 @@ permutations of the coordinates, gives the decreasing chamber mass `1 / n!`.
   `TauCeti.Probability.hasLaw_spectralMeasure_gaussianEnsemble`: the empirical spectral measure of
   `TauCeti.Probability.gaussianEnsemble β n` is a measurable function of the array, and for
   `β = 1, 2` it has the law of the empirical measure of the Gaussian beta gas.
+* `TauCeti.Probability.measurable_iSup_eigenvalues_gaussianEnsemble`,
+  `TauCeti.Probability.hasLaw_iSup_eigenvalues_gaussianEnsemble`: the largest eigenvalue of
+  `TauCeti.Probability.gaussianEnsemble β n` is a measurable function of the array, and for
+  `β = 1, 2` it has the law of the largest particle of the Gaussian beta gas.
 * `TauCeti.Probability.map_particleCount_orderedEigenvalues_gueMeasure`,
   `TauCeti.Probability.integral_pow_particleCount_orderedEigenvalues_gueMeasure`,
   `TauCeti.Probability.measureReal_gueMeasure_particleCount_orderedEigenvalues_eq_zero`: the GUE
@@ -331,6 +335,15 @@ theorem measurable_spectralMeasure_gaussianEnsemble {β : ℕ} [NeZero n] :
   measurable_spectralMeasure.comp
     (measurable_gaussianEnsemble.subtype_mk (h := isHermitian_gaussianEnsemble β n))
 
+/-- The largest eigenvalue of `TauCeti.Probability.gaussianEnsemble β n g` is a measurable function
+of the array `g`. -/
+@[fun_prop]
+theorem measurable_iSup_eigenvalues_gaussianEnsemble {β : ℕ} :
+    Measurable fun g : Fin n × Fin n → ℝ ↦
+      ⨆ i, (isHermitian_gaussianEnsemble β n g).eigenvalues i :=
+  .iSup fun i ↦ (measurable_pi_apply i).comp <| measurable_eigenvalues.comp
+    (measurable_gaussianEnsemble.subtype_mk (h := isHermitian_gaussianEnsemble β n))
+
 /-- **Law of the GOE and GUE spectral measures.** For `β = 1` (GOE) and `β = 2` (GUE), if the array
 `G` has independent standard Gaussian coordinates, the empirical spectral measure of
 `TauCeti.Probability.gaussianEnsemble β n G` has the law of the empirical measure of the beta gas of
@@ -343,6 +356,19 @@ theorem hasLaw_spectralMeasure_gaussianEnsemble {β : ℕ} (hβ : β = 1 ∨ β 
       ((betaGasMeasure n β fun x ↦ x ^ 2 / 2).map empiricalMeasureOfFintype) P := by
   rw [betaGasMeasure_quadratic_eq_hermite, ← map_spectralMeasure_gaussianEnsemble hβ]
   exact (hasLaw_map measurable_spectralMeasure_gaussianEnsemble.aemeasurable).comp hG
+
+/-- **Law of the GOE and GUE largest eigenvalue.** For `β = 1` (GOE) and `β = 2` (GUE), if the
+array `G` has independent standard Gaussian coordinates, the largest eigenvalue of
+`TauCeti.Probability.gaussianEnsemble β n G` has the law of the largest particle of the Gaussian
+beta gas of `n` particles, with potential `x ^ 2 / 2`. -/
+theorem hasLaw_iSup_eigenvalues_gaussianEnsemble {β : ℕ} (hβ : β = 1 ∨ β = 2) {Ω : Type*}
+    [MeasurableSpace Ω] {P : Measure Ω} {G : Ω → Fin n × Fin n → ℝ}
+    (hG : HasLaw G (Measure.pi fun _ ↦ gaussianReal 0 1) P) :
+    HasLaw (fun ω ↦ ⨆ i, (isHermitian_gaussianEnsemble β n (G ω)).eigenvalues i)
+      ((betaGasMeasure n β fun x ↦ x ^ 2 / 2).map fun y ↦ ⨆ i, y i) P := by
+  rw [betaGasMeasure_quadratic_eq_hermite, ← map_comp_eigenvalues_gaussianEnsemble hβ
+    (.iSup measurable_pi_apply) fun σ y ↦ σ.iSup_comp (g := y)]
+  exact (hasLaw_map measurable_iSup_eigenvalues_gaussianEnsemble.aemeasurable).comp hG
 
 /-! ### Eigenvalue counts of the GUE -/
 
