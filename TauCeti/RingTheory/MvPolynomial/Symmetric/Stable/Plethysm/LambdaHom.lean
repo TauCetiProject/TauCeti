@@ -185,17 +185,13 @@ theorem IsSpecial.adams_lambda (h : Λ.IsSpecial) {n : ℕ} (hn : n ≠ 0) (m : 
 /-- **An Adams operation of a special λ-ring**, `ψⁿ` for `n ≥ 1`, as an endomorphism of pre-λ
 structures. -/
 def IsSpecial.adamsHom (h : Λ.IsSpecial) {n : ℕ} (hn : n ≠ 0) : PreLambdaHom Λ Λ where
-  toFun := Λ.adams n
-  map_one' := h.adams_apply_one hn
-  map_mul' := h.adams_mul n
-  map_zero' := map_zero _
-  map_add' := map_add _
-  map_lambda' m x := h.adams_lambda hn m x
+  __ := h.adamsRingHom hn
+  map_lambda' m x := by simpa using h.adams_lambda hn m x
 
 @[simp]
 theorem IsSpecial.coe_adamsHom (h : Λ.IsSpecial) {n : ℕ} (hn : n ≠ 0) :
     ⇑(h.adamsHom hn) = Λ.adams n :=
-  (rfl)
+  h.coe_adamsRingHom hn
 
 end PreLambdaStructure
 
