@@ -12,6 +12,7 @@ import TauCeti.Analysis.CStarAlgebra.Matrix.EuclideanCLM
 import TauCeti.Analysis.CStarAlgebra.Projection.Commutator
 import TauCeti.Analysis.InnerProductSpace.HilbertSchmidt.Isometry
 import TauCeti.Analysis.InnerProductSpace.HilbertSchmidt.Pythagoras
+import TauCeti.Analysis.InnerProductSpace.Projection.Basic
 
 /-!
 # Multiplicativity defects of compressions and commutators with projections
@@ -115,22 +116,6 @@ theorem twoNormDefect_compression_eq_sq_hilbertSchmidtNorm :
     sq_hilbertSchmidtNorm_eq_sum _ b, div_eq_inv_mul]
   simp
 
-omit [CompleteSpace H] in
-/-- Restricting an operator to `K` has the norm of its composition with the projection onto `K`:
-`‖X ∘ ι_K‖ = ‖X P‖`. -/
-private theorem opNorm_comp_subtypeL {F : Type*} [NormedAddCommGroup F] [NormedSpace ℂ F]
-    (X : H →L[ℂ] F) (K : Submodule ℂ H) [K.HasOrthogonalProjection] :
-    ‖X ∘L K.subtypeL‖ = ‖X ∘L K.starProjection‖ := by
-  have hP : K.starProjection ∘L K.subtypeL = K.subtypeL := by
-    rw [Submodule.starProjection, comp_assoc, Submodule.orthogonalProjectionOnto_comp_subtypeL,
-      ContinuousLinearMap.comp_id]
-  refine le_antisymm ?_ ?_
-  · rw [← hP, ← comp_assoc]
-    exact (opNorm_comp_le _ _).trans (mul_le_of_le_one_right (norm_nonneg _) K.norm_subtypeL_le)
-  · rw [Submodule.starProjection, ← comp_assoc]
-    exact (opNorm_comp_le _ _).trans
-      (mul_le_of_le_one_right (norm_nonneg _) K.orthogonalProjectionOnto_norm_le)
-
 /-- **The norm defect of a compression.** For the compression `φ` by an orthonormal basis of `K`,
 with `P` the projection onto `K` and `Q` the projection onto `Kᗮ`, `d_∞(φ, T) = ‖Q T P‖²`. -/
 theorem normDefect_compression :
@@ -157,7 +142,7 @@ theorem normDefect_compression :
     simp only [hW, ContinuousLinearMap.comp_apply, hVsingle, mul_apply_eq_comp]
   -- `‖W‖ = ‖Q T P‖`, as `V` is an isometry onto `K`.
   have hWnorm : ‖W‖ = ‖Kᗮ.starProjection * T * K.starProjection‖ := by
-    rw [hW, hV, ← comp_assoc, opNorm_comp_linearIsometryEquiv, opNorm_comp_subtypeL, ← mul_def]
+    rw [hW, hV, ← comp_assoc, opNorm_comp_linearIsometryEquiv, K.opNorm_comp_subtypeL, ← mul_def]
   rw [normDefect_def, hdefect, ← CStarMatrix.norm_toEuclideanCLM, StarAlgEquiv.apply_symm_apply,
     norm_adjoint_comp_self, hWnorm, sq]
 

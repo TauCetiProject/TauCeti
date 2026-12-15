@@ -44,11 +44,10 @@ theorem norm_commutator_eq_max (hp : IsStarProjection p) (a : A) :
     simp only [mul_sub, sub_mul, mul_one, one_mul, mul_assoc]
     abel
   have hstar : star ((1 - p) * star a * p) = p * a * (1 - p) := by
-    rw [star_mul, star_mul, star_star, hsa, star_sub, star_one, hsa, mul_assoc]
+    simp [hsa, mul_assoc]
   -- The two corners are star-orthogonal: their products pass through `(1 - p) p = 0`.
   have horth : (p * a * (1 - p)) ⋆⟂ ((1 - p) * a * p) := by
-    refine ⟨?_, ?_⟩ <;> rw [star_mul, star_mul, hsa, star_sub, star_one, hsa] <;>
-      simp only [mul_assoc, ← mul_assoc (1 - p) p, hqp, zero_mul, mul_zero]
+    constructor <;> simp [hsa, mul_assoc, ← mul_assoc (1 - p) p, hqp]
   rw [hdecomp, horth.norm_sub, ← hstar, norm_star, max_comm]
 
 end IsStarProjection

@@ -18,7 +18,9 @@ import TauCeti.LinearAlgebra.Projection
 For submodules `U` and `V` of an inner product space admitting orthogonal projections `P_U` and
 `P_V`, the two products `P_U P_V` and `P_V P_U` have the same operator norm. Since
 `P_V P_U = (P_U P_V)†`, this is the identity `‖T‖ = ‖T†‖`, stated here without any completeness
-hypothesis on the ambient space, where the adjoint of a bounded operator need not exist.
+hypothesis on the ambient space, where the adjoint of a bounded operator need not exist. Likewise,
+restricting an operator `X` to `U` does not change its norm when `U` is replaced by the
+projection: `‖X ∘ ι_U‖ = ‖X P_U‖` (`Submodule.opNorm_comp_subtypeL`).
 
 A linear map `T P_U` that factors through the projection onto `U` has rank at most `rank U`, hence
 at most `dim U` when `U` is finite-dimensional. For subspaces `U` and `V` of the same finite
@@ -581,6 +583,24 @@ theorem orthogonalProjectionOnto_comp_subtypeL :
     U.orthogonalProjectionOnto ∘L U.subtypeL = ContinuousLinearMap.id 𝕜 U := by
   ext u
   exact congrArg Subtype.val (U.orthogonalProjectionOnto_mem_subspace_eq_self u)
+
+/-- Restricting the orthogonal projection onto `U` to `U` itself gives the inclusion of `U`. -/
+@[simp]
+theorem starProjection_comp_subtypeL : U.starProjection ∘L U.subtypeL = U.subtypeL := by
+  ext u
+  simp
+
+/-- Restricting an operator to `U` has the norm of its composition with the projection onto `U`:
+`‖X ∘ ι_U‖ = ‖X P_U‖`. No completeness of `E` is assumed. -/
+theorem opNorm_comp_subtypeL {F : Type*} [NormedAddCommGroup F] [NormedSpace 𝕜 F]
+    (X : E →L[𝕜] F) : ‖X ∘L U.subtypeL‖ = ‖X ∘L U.starProjection‖ := by
+  refine le_antisymm ?_ ?_
+  · rw [← starProjection_comp_subtypeL, ← ContinuousLinearMap.comp_assoc]
+    exact (X ∘L U.starProjection).opNorm_comp_le _ |>.trans
+      (mul_le_of_le_one_right (norm_nonneg _) U.norm_subtypeL_le)
+  · rw [starProjection, ← ContinuousLinearMap.comp_assoc]
+    exact (X ∘L U.subtypeL).opNorm_comp_le _ |>.trans
+      (mul_le_of_le_one_right (norm_nonneg _) U.orthogonalProjectionOnto_norm_le)
 
 /-- The orthogonal projection onto `U` of `x + y`, with `x ∈ U` and `y ∈ Uᗮ`, is `x`. -/
 theorem orthogonalProjectionOnto_coe_add (x : U) (y : Uᗮ) :
