@@ -52,9 +52,9 @@ integral at `w`, that is `γ_{x,b}⁻¹ = g η_j⁻¹ β_b⁻¹` at `w` with `g 
 
 ## Attribution
 
-The statements follow `New.Columns.HeckeEdges.heckeSplit_apply_rep`, the structure
-`New.Columns.HeckeEdges` (with its field `rationalPart_inv`) and `New.Columns.nonempty_heckeEdges`
-in `grh/src/New/UpperBound/Divisibility/HeckeEdges.lean` of grh-lean (revision `72fead1`,
+The statements follow `New.Columns.HeckeEdges.heckeSplit_apply_rep` and the structure
+`New.Columns.HeckeEdges` (with its field `rationalPart_inv`) in
+`grh/src/New/UpperBound/Divisibility/HeckeEdges.lean` of grh-lean (revision `72fead1`,
 Copyright 2026 Anthropic, PBC, released under the Apache 2.0 license). The proofs here are
 independent. There the representatives are integral at every place above a prime and the level is
 contained in `K₀`; here only integrality at `w` is assumed.

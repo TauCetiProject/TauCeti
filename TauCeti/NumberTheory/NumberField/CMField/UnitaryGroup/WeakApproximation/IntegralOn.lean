@@ -38,9 +38,10 @@ by a rational point into `G_f^{(p)} = K_A`, compatibly with conjugation by `h`.
 
 Adapted from grh-lean (https://github.com/lsernau/grh-lean at commit
 `72fead102f663d5c7a407964a13dc0cf9d977207`, Apache 2.0, Copyright 2026 Anthropic, PBC), file
-`src/Lib/Adelic/AutomorphicForms/PAdicGauge.lean`, declaration `New.exists_mul_mem_integralAbove`,
-which is stated for definite spaces and the places above a prime; here it holds for any framed
-space and any finite set of places.
+`src/Lib/Adelic/AutomorphicForms/PAdicGauge.lean`, declarations `New.exists_mul_mem_integralAbove`
+and `New.exists_reps_integralAbove` (the counterpart of `exists_rep_mem_integralOn`), which are
+stated for definite spaces and the places above a prime; here they hold for any framed space and
+any finite set of places.
 -/
 
 public section
