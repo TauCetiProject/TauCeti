@@ -5,9 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Field.Subfield.Basic
 public import Mathlib.Algebra.Module.Projective
 public import Mathlib.Algebra.Polynomial.Eval.Defs
 public import Mathlib.RingTheory.HahnSeries.PowerSeries
+public import Mathlib.RingTheory.HahnSeries.Summable
 public import TauCeti.RingTheory.HahnSeries.Multiplication
 import Mathlib.Algebra.Polynomial.Eval.Degree
 import Mathlib.LinearAlgebra.Dual.Lemmas
@@ -47,7 +49,8 @@ constructions on Laurent series are natural.
 * `HahnSeries.map_aeval`: coefficientwise algebra maps commute with evaluating multivariate
   polynomials at Hahn series.
 * `HahnSeries.mem_map_rangeS`: the range of a coefficientwise map consists of the series
-  with all coefficients in the range of the coefficient map.
+  with all coefficients in the range of the coefficient map, and
+  `HahnSeries.mem_fieldRange_mapRingHom_iff` is the same statement for a field embedding.
 * `HahnSeries.eqLocusS_mapRingHom`: coefficientwise maps preserve equalizers; for a faithfully
   flat `R → S` this describes `R⟦Γ⟧` inside `S⟦Γ⟧` by the two maps to `(S ⊗[R] S)⟦Γ⟧`.
 * `HahnSeries.coeff_mem_of_coeff_pow_mem`: if a prime ideal contains every coefficient of `yⁿ`,
@@ -240,6 +243,20 @@ theorem eqLocusS_mapRingHom {f : R →+* S} {g₁ g₂ : S →+* T} (h : g₁.eq
   rw [coeff_mapRingHom, coeff_mapRingHom, ← RingHom.mem_eqLocusS, h]
 
 end NonAssocSemiring
+
+section Field
+
+variable [AddCommGroup Γ] [LinearOrder Γ] [IsOrderedAddMonoid Γ] {K L : Type*} [Field K] [Field L]
+
+/-- **Hahn series with coefficients in a subfield.** For a field homomorphism `σ : K → L`, a Hahn
+series over `L` lies in the image of `K⟦Γ⟧` exactly when each of its coefficients lies in the
+image of `σ`. -/
+theorem mem_fieldRange_mapRingHom_iff (σ : K →+* L) {x : L⟦Γ⟧} :
+    x ∈ (mapRingHom σ : K⟦Γ⟧ →+* L⟦Γ⟧).fieldRange ↔ ∀ g, x.coeff g ∈ σ.range := by
+  rw [RingHom.mem_fieldRange, ← RingHom.mem_rangeS, mem_map_rangeS]
+  simp only [RingHom.mem_rangeS, RingHom.mem_range]
+
+end Field
 
 section PrimeIdeal
 

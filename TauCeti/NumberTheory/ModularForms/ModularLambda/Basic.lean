@@ -11,6 +11,7 @@ import Mathlib.NumberTheory.Modular
 import TauCeti.Analysis.SpecialFunctions.Exp.Periodic
 import TauCeti.Analysis.Complex.Periodic.Basic
 import TauCeti.Analysis.Complex.UpperHalfPlane.MoebiusAction
+import TauCeti.Analysis.Complex.UpperHalfPlane.Translation
 import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.GammaTwo
 import TauCeti.NumberTheory.ModularForms.DedekindEta.Transformation
 import TauCeti.NumberTheory.ModularForms.SiegelFunction.Eta
@@ -369,11 +370,9 @@ at `g ∞` to the cusp `i∞`. -/
 /-- `λ(τ + m) → 0` as `Im τ → ∞`, for every integer `m`. -/
 private theorem tendsto_modularLambda_T_zpow_smul (m : ℤ) :
     Tendsto (fun τ : ℍ ↦ modularLambda ↑(T ^ m • τ)) UpperHalfPlane.atImInfty (𝓝 0) := by
-  refine tendsto_modularLambda.comp (tendsto_comap_iff.2 ?_)
-  have h : (fun τ : ℍ ↦ ((T ^ m • τ : ℍ) : ℂ).im) = UpperHalfPlane.im := funext fun τ ↦ by
-    rw [UpperHalfPlane.coe_im, im_T_zpow_smul]
-  simp only [Function.comp_def, h]
-  exact tendsto_comap
+  simpa only [Function.comp_def, UpperHalfPlane.modular_T_zpow_smul] using
+    (tendsto_modularLambda.comp UpperHalfPlane.tendsto_coe_atImInfty).comp
+      (UpperHalfPlane.tendsto_vadd_atImInfty m)
 
 /-- `λ(γ h τ) = λ(h τ)` for `γ ∈ Γ(2)`, in the form needed for the coset decompositions. -/
 private theorem modularLambda_mul_smul {γ : SL(2, ℤ)} (hγ : γ ∈ CongruenceSubgroup.Gamma 2)
@@ -431,7 +430,7 @@ theorem tendsto_modularLambda_smul_cobounded {g : SL(2, ℤ)} (ha : Odd (g 0 0))
       rw [zero_div] at h
       refine h.congr fun τ ↦ ?_
       have hxτ : x τ ≠ 0 := modularLambda_ne_zero (UpperHalfPlane.im_pos _)
-      rw [Pi.div_apply, show 1 - (x τ)⁻¹ = (x τ - 1) / x τ by field_simp, inv_div]
+      rw [Pi.div_apply, ← one_div (x τ), sub_div' hxτ, one_mul, inv_div]
     · rw [← modularLambda_mul_T_mul_S_mul_T_zpow_smul hγ m τ]
       exact modularLambda_ne_zero (UpperHalfPlane.im_pos _)
   exact (tendsto_inv₀_nhdsNE_zero.comp hinv).congr fun τ ↦ inv_inv _

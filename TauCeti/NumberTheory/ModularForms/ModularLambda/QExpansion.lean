@@ -5,14 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.NumberTheory.ModularForms.QExpansion
 public import TauCeti.NumberTheory.ModularForms.ModularLambda.Basic
 public import TauCeti.NumberTheory.ModularForms.ModularLambda.Coordinate
 public import TauCeti.NumberTheory.ModularForms.QExpansion.Laurent
-import TauCeti.Analysis.Complex.Periodic.Basic
 import TauCeti.Combinatorics.Enumerative.Pentagonal.EulerFunction
-import TauCeti.NumberTheory.ModularForms.QExpansion.Basic
-import TauCeti.RingTheory.HahnSeries.Map
 import TauCeti.RingTheory.MvPowerSeries.Inverse
 
 /-!
@@ -137,7 +133,7 @@ theorem laurentQExpansion_modularLambda (N : ℕ+) :
   have hlam : (fun τ : ℍ ↦ modularLambda τ) = (16 : ℂ) • g := by
     funext τ
     simp [g, mul_div_cancel₀]
-  rw [hlam, show (2 * (N : ℕ) : ℝ) = (N : ℕ) * 2 by ring,
+  rw [hlam, mul_comm (2 : ℝ),
     TauCeti.UpperHalfPlane.laurentQExpansion_smul
       (TauCeti.UpperHalfPlane.meromorphicAt_cuspFunction_pnat_mul two_pos hgper
         hg.meromorphicAt N),

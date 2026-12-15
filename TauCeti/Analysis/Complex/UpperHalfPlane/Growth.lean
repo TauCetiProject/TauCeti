@@ -21,8 +21,8 @@ bound `O(exp (c Im z))` is also a bound `O(exp (2 π k Im z / w))` with an integ
 any `w > 0` (`TauCeti.UpperHalfPlane.exists_isBigO_exp_div`): the form of the growth condition at
 a cusp of width `w`.
 
-For `c ≥ 0` the constant `1` is `O(exp (c Im z))`
-(`TauCeti.UpperHalfPlane.one_isBigO_exp_mul_im`). At `i∞` the constant `1` is `O(Im z)`
+For `c ≥ 0` every constant is `O(exp (c Im z))`
+(`TauCeti.UpperHalfPlane.const_isBigO_exp_mul_im`). At `i∞` the constant `1` is `O(Im z)`
 (`TauCeti.UpperHalfPlane.isBigO_one_im`), more generally `(Im z)ᵐ = O((Im z)ⁿ)` for `m ≤ n`
 (`TauCeti.UpperHalfPlane.isBigO_im_pow_of_le`), and `z` itself is `O(Im z)` on a vertical strip
 `a ≤ Re z ≤ b` (`TauCeti.UpperHalfPlane.isBigO_coe_im_strip`). So a polynomial of degree `w` in
@@ -56,11 +56,11 @@ theorem isBigO_exp_of_le {E : Type*} [Norm E] {l : Filter ℍ} {w : ℝ} (hw : 0
   simp only [mul_div_right_comm _ (UpperHalfPlane.im _) w] at hf ⊢
   exact isBigO_exp_mul_im_of_le (div_le_div_of_nonneg_right (by gcongr) hw) hf
 
-/-- For a nonnegative rate `c`, the constant function `1` is `O(exp (c · Im z))` on `ℍ`. Since
+/-- For a nonnegative rate `c`, every constant function is `O(exp (c · Im z))` on `ℍ`. Since
 the comparison holds pointwise, this works along any filter, in particular `atImInfty`. -/
-theorem one_isBigO_exp_mul_im {l : Filter ℍ} {c : ℝ} (hc : 0 ≤ c) :
-    (fun _ : ℍ ↦ (1 : ℝ)) =O[l] fun z ↦ Real.exp (c * z.im) :=
-  isBigO_exp_mul_im_of_le hc <| (isBigO_refl _ _).congr_right fun z ↦ by simp
+theorem const_isBigO_exp_mul_im {E : Type*} [Norm E] (a : E) {l : Filter ℍ} {c : ℝ}
+    (hc : 0 ≤ c) : (fun _ : ℍ ↦ a) =O[l] fun z ↦ Real.exp (c * z.im) :=
+  isBigO_exp_mul_im_of_le hc <| (isBigO_const_one ℝ a l).congr_right fun z ↦ by simp
 
 /-- At `i∞`, `1 = O(Im z)`. -/
 theorem isBigO_one_im : (fun _ : ℍ ↦ (1 : ℝ)) =O[atImInfty] fun z ↦ z.im := by

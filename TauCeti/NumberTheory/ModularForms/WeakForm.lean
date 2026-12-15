@@ -210,8 +210,7 @@ theorem periodic_slash_comp_ofComplex_of_conj_mem (hf : ∀ γ ∈ Γ, f ∣[k] 
   UpperHalfPlane.periodic_comp_ofComplex fun τ ↦ by
     have hT := ModularForm.slash_T_zpow_apply k m (f ∣[k] g) τ
     rw [zpow_natCast, Int.cast_natCast] at hT
-    rw [← hT, ← SlashAction.slash_mul,
-      show g * ModularGroup.T ^ m = g * ModularGroup.T ^ m * g⁻¹ * g by group,
+    rw [← hT, ← SlashAction.slash_mul, ← inv_mul_cancel_right (g * ModularGroup.T ^ m) g,
       SlashAction.slash_mul, hf _ hm]
 
 /-- If `f` is invariant under the weight-`k` slash action of `Γ`, then every translate

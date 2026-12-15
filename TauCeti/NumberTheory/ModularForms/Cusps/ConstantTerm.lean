@@ -9,6 +9,7 @@ public import TauCeti.NumberTheory.ModularForms.DiamondOperators
 public import TauCeti.NumberTheory.ModularForms.QExpansion.Basic
 public import TauCeti.NumberTheory.ModularForms.QExpansion.Order
 public import TauCeti.NumberTheory.ModularForms.Norm.Cusps
+import TauCeti.Analysis.Complex.UpperHalfPlane.Translation
 import TauCeti.NumberTheory.ModularForms.Cusps.Basic
 import TauCeti.NumberTheory.Modular.ConjugateTranslation
 import TauCeti.NumberTheory.ModularForms.QExpansion.BigO
@@ -348,9 +349,7 @@ term, since slashing by `T ^ j` is the translation `τ ↦ τ + j`. -/
 theorem constantTermAt_mul_T_zpow (γ : SL(2, ℤ)) (j : ℤ) (f : ModularForm Γ k) :
     constantTermAt (γ * ModularGroup.T ^ j) f = constantTermAt γ f := by
   refine tendsto_nhds_unique (tendsto_translate_constantTermAt _ f) ?_
-  have hT : Tendsto (fun τ : ℍ ↦ (j : ℝ) +ᵥ τ) atImInfty atImInfty := by
-    simpa [atImInfty, tendsto_comap_iff, Function.comp_def] using tendsto_comap
-  convert (tendsto_translate_constantTermAt γ f).comp hT using 1
+  convert (tendsto_translate_constantTermAt γ f).comp (tendsto_vadd_atImInfty (j : ℝ)) using 1
   ext τ
   rw [coe_translate, map_mul, SlashAction.slash_mul, Function.comp_apply, coe_translate,
     TauCeti.ModularGroup.mapGL_T_zpow_eq_upperRightHom,

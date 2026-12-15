@@ -8,7 +8,7 @@ module
 public import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.Fuchsian
 public import TauCeti.NumberTheory.ModularForms.QExpansion.FunctionField
 public import TauCeti.NumberTheory.ModularForms.UnboundedDenominators.Spans
-import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.FunctionField.QExpansion
+import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.FunctionField.Basic
 import TauCeti.NumberTheory.ModularForms.WeakForm.FunctionField
 
 /-!
@@ -66,6 +66,9 @@ theorem mem_map_coeffSubfield_of_mem_congruenceSpan {x : LaurentSeries ℂ}
     lambdaField_le_iff.mpr (hgen _ (isCongruenceGenerator_modularLambda N))
   let K : IntermediateField (lambdaField N) (LaurentSeries ℂ) :=
     S.toIntermediateField fun c ↦ hlam c.property
-  exact (congruenceSpan_le_iff (p := K.toSubalgebra.toSubmodule)).mpr hgen hx
+  have hmem {y : LaurentSeries ℂ} : y ∈ K.toSubalgebra.toSubmodule ↔ y ∈ S := by
+    rw [Subalgebra.mem_toSubmodule, IntermediateField.mem_toSubalgebra, ← SetLike.mem_coe,
+      Subfield.coe_toIntermediateField, SetLike.mem_coe]
+  exact hmem.mp <| congruenceSpan_le_iff.mpr (fun f hf ↦ hmem.mpr (hgen f hf)) hx
 
 end TauCeti.ModularForm

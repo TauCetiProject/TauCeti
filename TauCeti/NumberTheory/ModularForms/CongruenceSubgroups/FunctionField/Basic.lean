@@ -52,6 +52,8 @@ are those pulled back from level-one functions with coefficients in `ℚ(ζ_N)`,
 
 * `TauCeti.modularFunctionField`: the field `F_N`.
 * `TauCeti.mem_modularFunctionField`: membership in `F_N` through the expansion at `∞`.
+* `TauCeti.laurentQExpansion_cuspDatumInftyGamma`: the expansion at `∞` of a function on `X(N)` is
+  the Laurent `q`-expansion of its pullback to `ℍ`.
 * `TauCeti.compactifiedQuotientComap_mem_modularFunctionField_iff`: the pullback from `X(M)`,
   for `M ∣ N`, lies in `F_N` exactly when its expansion at `∞` has coefficients in `ℚ(ζ_N)`.
 * `TauCeti.compactifiedQuotientComap_mem_modularFunctionField`: the level map `F_M → F_N`.
@@ -116,6 +118,16 @@ theorem mem_modularFunctionField
       (laurentQExpansion (cuspDatumInftyGamma N) F).coeff n ∈
         Subfield.closure {z : ℂ | z ^ N = 1} :=
   mem_coeffSubfield _
+
+/-- The Laurent expansion at `∞` of a function on `X(N)` is the Laurent `q`-expansion, in
+`q = exp (2πiτ / N)`, of its pullback to `ℍ`. -/
+theorem laurentQExpansion_cuspDatumInftyGamma
+    (F : MeromorphicFunction
+      ((CongruenceSubgroup.Gamma N).map sl2zToPSL2R).CompactifiedQuotient) :
+    laurentQExpansion (cuspDatumInftyGamma N) F =
+      UpperHalfPlane.laurentQExpansion N fun τ ↦ F.finitePart (ofQuotient (Quotient.mk _ τ)) := by
+  rw [laurentQExpansion_apply, cuspDatumInftyGamma_width, cuspDatumInftyGamma_scaling]
+  simp
 
 /-- The constants in `F_N` are exactly the elements of `ℚ(ζ_N)`. -/
 @[simp]

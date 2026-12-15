@@ -7,7 +7,8 @@ module
 
 public import TauCeti.NumberTheory.ModularForms.ModularLambda.Basic
 public import TauCeti.NumberTheory.ModularForms.WeakForm
-import TauCeti.Analysis.Complex.UpperHalfPlane.Growth
+import TauCeti.Analysis.Complex.Periodic.Basic
+import TauCeti.Analysis.Complex.UpperHalfPlane.Translation
 import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.GammaTwo
 
 /-!
@@ -37,15 +38,14 @@ namespace TauCeti.ModularForm
 private theorem isBigO_inv_modularLambda :
     (fun τ : ℍ ↦ (modularLambda τ)⁻¹) =O[UpperHalfPlane.atImInfty]
       fun τ ↦ Real.exp (π * τ.im) := by
-  have him : Tendsto UpperHalfPlane.im UpperHalfPlane.atImInfty atTop := tendsto_comap
-  have hcoe : Tendsto (fun τ : ℍ ↦ (τ : ℂ)) UpperHalfPlane.atImInfty (comap im atTop) :=
-    tendsto_comap_iff.2 <| by simpa only [Function.comp_def, UpperHalfPlane.coe_im] using him
-  have hlim := (tendsto_modularLambda_div_exp.comp hcoe).inv₀ (by norm_num)
+  have hlim :=
+    (tendsto_modularLambda_div_exp.comp UpperHalfPlane.tendsto_coe_atImInfty).inv₀ (by norm_num)
   have hexp : (fun τ : ℍ ↦ (cexp (π * I * τ))⁻¹) =O[UpperHalfPlane.atImInfty]
       fun τ ↦ Real.exp (π * τ.im) :=
     isBigO_of_le _ fun τ ↦ by
-      rw [norm_inv, Complex.norm_exp, ← Real.exp_neg, Real.norm_of_nonneg (Real.exp_pos _).le]
-      simp
+      rw [TauCeti.Periodic.exp_pi_mul_I_mul_eq_qParam_two, norm_inv, Function.Periodic.norm_qParam,
+        ← Real.exp_neg, Real.norm_of_nonneg (Real.exp_pos _).le, UpperHalfPlane.coe_im]
+      exact le_of_eq (by ring_nf)
   refine ((hlim.isBigO_one ℝ).mul hexp).congr (fun τ ↦ ?_) fun τ ↦ one_mul _
   simp only [Function.comp_apply, inv_div]
   rw [div_mul_eq_mul_div, mul_inv_cancel₀ (Complex.exp_ne_zero _), one_div]
@@ -59,8 +59,8 @@ theorem isWeakForm_modularLambda :
   exists_isBigO_exp g := by
     refine ⟨π, ?_⟩
     rw [ModularForm.SL_slash_zero]
-    have hone := TauCeti.UpperHalfPlane.one_isBigO_exp_mul_im (l := UpperHalfPlane.atImInfty)
-      Real.pi_pos.le
+    have hone := TauCeti.UpperHalfPlane.const_isBigO_exp_mul_im (l := UpperHalfPlane.atImInfty)
+      (1 : ℝ) Real.pi_pos.le
     rcases Int.even_or_odd (g 1 0) with hc | hc
     · exact (tendsto_modularLambda_smul_nhds_zero hc).isBigO_one ℝ |>.trans hone
     rcases Int.even_or_odd (g 0 0) with ha | ha
@@ -70,14 +70,10 @@ theorem isWeakForm_modularLambda :
       CongruenceSubgroup.exists_mem_Gamma_two_eq_mul_T_mul_S_mul_T_zpow ha hc
     have hinv : (fun τ : ℍ ↦ (modularLambda ↑(T ^ m • τ))⁻¹) =O[UpperHalfPlane.atImInfty]
         fun τ ↦ Real.exp (π * τ.im) := by
-      have hT : Tendsto (fun τ : ℍ ↦ T ^ m • τ) UpperHalfPlane.atImInfty
-          UpperHalfPlane.atImInfty :=
-        tendsto_comap_iff.2 <| by
-          simp only [Function.comp_def, im_T_zpow_smul]
-          exact tendsto_comap
-      simpa only [Function.comp_def, im_T_zpow_smul] using
-        isBigO_inv_modularLambda.comp_tendsto hT
-    exact ((isBigO_const_one ℝ (1 : ℂ) _).trans hone |>.sub hinv).congr
+      simpa only [Function.comp_def, UpperHalfPlane.modular_T_zpow_smul,
+        UpperHalfPlane.vadd_im] using
+        isBigO_inv_modularLambda.comp_tendsto (UpperHalfPlane.tendsto_vadd_atImInfty m)
+    exact ((TauCeti.UpperHalfPlane.const_isBigO_exp_mul_im (1 : ℂ) Real.pi_pos.le).sub hinv).congr
       (fun τ ↦ (modularLambda_mul_T_mul_S_mul_T_zpow_smul hγ m τ).symm) fun _ ↦ rfl
 
 end TauCeti.ModularForm

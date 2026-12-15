@@ -7,7 +7,6 @@ module
 
 public import Mathlib.FieldTheory.RatFunc.AsPolynomial
 public import TauCeti.NumberTheory.ModularForms.ModularLambda.QExpansion
-public import TauCeti.NumberTheory.ModularForms.QExpansion.Laurent
 import TauCeti.Algebra.Field.Subfield.Basic
 import TauCeti.FieldTheory.IntermediateField.Adjoin.Transcendental
 import TauCeti.RingTheory.LaurentSeries.Transcendence
@@ -157,7 +156,7 @@ Laurent series with rational coefficients. -/
 theorem lambdaField_le_fieldRange (N : ℕ+) :
     lambdaField N ≤ (HahnSeries.mapRingHom (algebraMap ℚ ℂ) :
       LaurentSeries ℚ →+* LaurentSeries ℂ).fieldRange := by
-  rw [lambdaField_le_iff, TauCeti.LaurentSeries.mem_fieldRange_mapRingHom_iff]
+  rw [lambdaField_le_iff, HahnSeries.mem_fieldRange_mapRingHom_iff]
   intro n
   obtain ⟨z, hz⟩ := coeff_laurentQExpansion_modularLambda_mem_range N n
   exact ⟨z, by rw [← hz, eq_intCast, map_intCast]⟩
