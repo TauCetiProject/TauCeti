@@ -7,19 +7,21 @@ module
 
 public import Mathlib.Algebra.Lie.Solvable
 public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
-public import Mathlib.Algebra.Lie.BaseChange
 import Mathlib.Algebra.Lie.LieTheorem
 import TauCeti.Algebra.Lie.BaseChange.Radical
 import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
-import Mathlib.RingTheory.Flat.FaithfullyFlat.Basic
 
 /-!
 # Nilpotent action of the commutator with the solvable radical
 
-Over an algebraically closed field, a common weight space for a solvable
-ideal is a submodule of the full Lie algebra. The bracket with the ideal
-kills the weight space. Induction on the dimension then gives nilpotence.
-Extension of scalars gives the same result over the reals.
+For finite-dimensional representations over an algebraically closed field of
+characteristic zero, the weight space for a solvable ideal is stable under
+the full Lie algebra. The commutator with the ideal annihilates this space.
+Scalar extension gives the result over every field of characteristic zero.
+
+This generalizes the proof of `TauCeti.isNilpotent_derivedSeries_of_isSolvable`
+in `TauCeti.Algebra.Lie.Solvable.Derived` from the full solvable Lie algebra
+to a solvable ideal. The original theorem follows by taking the top ideal.
 -/
 
 public section
@@ -50,13 +52,17 @@ private theorem kills_weightSpace [IsAlgClosed k] [Nontrivial V] :
     apply (LieSubmodule.lie_le_iff _ _ _).mpr
     intro x _ a ha
     apply LieHom.mem_ker.mpr
-    ext ⟨v, hv⟩
-    change ⁅⁅x, a⁆, v⁆ = 0
+    apply LinearMap.ext
+    rintro ⟨v, hv⟩
+    apply Subtype.ext
+    rw [toEnd_apply_apply, LieSubmodule.coe_bracket, LinearMap.zero_apply, LieSubmodule.coe_zero]
     rw [lie_lie, hw v hv a ha, hw ⁅x, v⁆ (W.lie_mem hv) a ha, lie_smul, sub_self]
   refine ⟨W, hn, ?_⟩
   intro x hx v hv
   have he := LieHom.mem_ker.mp (hle hx)
-  exact congrArg Subtype.val (show toEnd k L W x ⟨v, hv⟩ = 0 from by rw [he]; rfl)
+  have h := DFunLike.congr_fun he (⟨v, hv⟩ : W)
+  rw [toEnd_apply_apply, LinearMap.zero_apply] at h
+  exact congrArg Subtype.val h
 
 private theorem isNilpotent_commutator_of_isAlgClosed [IsAlgClosed k]
     (V : Type w) [AddCommGroup V] [Module k V] [LieRingModule L V] [LieModule k L V]
@@ -72,15 +78,8 @@ private theorem isNilpotent_commutator_of_isAlgClosed [IsAlgClosed k]
     rw [pow_succ', mul_apply_eq_comp, toEnd_apply_apply]
     apply hw x hx
     rw [← LieSubmodule.Quotient.mk_eq_zero]
-    have hp (m : ℕ) : LieSubmodule.Quotient.mk' W ((toEnd k L V x ^ m) v) =
-        (toEnd k L (V ⧸ W) x ^ m) (LieSubmodule.Quotient.mk' W v) := by
-      induction m with
-      | zero => rfl
-      | succ m ih =>
-        rw [pow_succ', pow_succ', mul_apply_eq_comp, mul_apply_eq_comp,
-          toEnd_apply_apply, toEnd_apply_apply, LieModuleHom.map_lie, ih]
-    rw [hp, he]
-    rfl
+    rw [← LieModule.toEnd_pow_apply_map (LieSubmodule.Quotient.mk' W) n x v, he,
+      LinearMap.zero_apply]
 termination_by finrank k V
 decreasing_by
   have hd : finrank k (V ⧸ W) + finrank k W = finrank k V :=
@@ -95,12 +94,18 @@ theorem isNilpotent_toEnd_of_mem_lie_solvable {x : L}
   have := LieIdeal.isSolvable_baseChange K I
   have ht := LieSubmodule.tmul_mem_baseChange_of_mem (1 : K) hx
   rw [LieSubmodule.lie_baseChange, LieSubmodule.baseChange_top] at ht
-  obtain ⟨n, hn⟩ := isNilpotent_commutator_of_isAlgClosed (I.baseChange K) (K ⊗[k] V) ht
-  rw [toEnd_baseChange, ← LinearMap.baseChange_pow] at hn
-  refine ⟨n, ?_⟩
-  ext v
-  apply (Module.FaithfullyFlat.one_tmul_eq_zero_iff k V (A := K) _).mp
-  exact DFunLike.congr_fun hn (1 ⊗ₜ[k] v)
+  have h := isNilpotent_commutator_of_isAlgClosed (I.baseChange K) (K ⊗[k] V) ht
+  rw [toEnd_baseChange] at h
+  have hinj : Function.Injective (Module.End.baseChangeHom k K V) :=
+    LinearMap.baseChangeHom_injective k V K
+  -- The algebra map on endomorphisms extends the underlying linear map by scalars.
+  exact (IsNilpotent.map_iff hinj).mp h
+
+end LieIdeal
+
+namespace LieSubalgebra
+
+variable {k : Type*} [Field k] [CharZero k]
 
 /-- In a Lie subalgebra of a finite-dimensional associative algebra,
 the bracket with a solvable ideal consists of nilpotent elements. -/
@@ -111,10 +116,7 @@ theorem isNilpotent_of_mem_lie_solvable {A : Type*} [Ring A] [Algebra k A]
   let := LieRingModule.compLieHom A ρ
   let := LieModule.compLieHom A ρ
   have h : _root_.IsNilpotent (Algebra.lmul k A x.val) :=
-    isNilpotent_toEnd_of_mem_lie_solvable J A hx
-  obtain ⟨n, hn⟩ := h
-  rw [← map_pow] at hn
-  refine ⟨n, ?_⟩
-  simpa using DFunLike.congr_fun hn (1 : A)
+    J.isNilpotent_toEnd_of_mem_lie_solvable A hx
+  exact (IsNilpotent.map_iff (Algebra.lmul_injective (R := k) (A := A))).mp h
 
-end LieIdeal
+end LieSubalgebra
