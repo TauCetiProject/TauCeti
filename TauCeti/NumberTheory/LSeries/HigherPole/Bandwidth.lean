@@ -122,9 +122,9 @@ private theorem smoothed_oscillating_model (k : ℕ) (hell : 0 < ell) (hω : 2 *
 
 /-- **Bounded bandwidths do not suffice for monotone unsmoothing.** For every positive
 abscissa, positive limit, natural exponent and positive bandwidth bound `L`, a single
-nonnegative nondecreasing function has the prescribed smoothed limit for all bandwidths
-in `(0, L]`, but its normalized values have no limit at infinity. In particular this
-happens for any one prescribed positive bandwidth. -/
+function, nonnegative and nondecreasing on `[0, ∞)`, has the prescribed smoothed limit
+for all bandwidths in `(0, L]`, but its normalized values have no limit at infinity.
+In particular this happens for any one prescribed positive bandwidth. -/
 theorem exists_not_tendsto_of_bounded_bandwidth (k : ℕ) (ha : 0 < a) (hC : 0 < C)
     {L : ℝ} (hL : 0 < L) :
     ∃ α : ℝ → ℝ, MonotoneOn α (Ici 0) ∧ (∀ t ∈ Ici (0 : ℝ), 0 ≤ α t) ∧
