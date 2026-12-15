@@ -128,14 +128,22 @@ private def graphExpect : htr.Quotient (n + 1) →ₗ[ℂ] htr.Quotient n :=
   e.symm.toAlgEquiv.toLinearMap.comp
     ((pathAlgebraExpect G v₀ r (δ : ℂ)).comp e'.toAlgEquiv.toLinearMap)
 
+private theorem graphExpect_apply (y : htr.Quotient (n + 1)) :
+    htr.graphExpect G v₀ hr hrs hGδ hf hf₀ hadj y =
+      (htr.quotientPathAlgebraEquiv G v₀ hr hrs (hGδ.mono (Nat.le_succ n)) hf hf₀ hadj).symm
+        (pathAlgebraExpect G v₀ r (δ : ℂ)
+          (htr.quotientPathAlgebraEquiv G v₀ hr hrs hGδ hf hf₀ hadj y)) := by
+  simp only [graphExpect, LinearMap.comp_apply, AlgEquiv.toLinearMap_apply,
+    StarAlgEquiv.coe_toAlgEquiv]
+
 private theorem graphExpect_mul_left
     (x : htr.Quotient n) (y : htr.Quotient (n + 1)) :
     htr.graphExpect G v₀ hr hrs hGδ hf hf₀ hadj (htr.quotientStrandIncl n x * y) =
       x * htr.graphExpect G v₀ hr hrs hGδ hf hf₀ hadj y := by
-  dsimp [graphExpect]
-  rw [map_mul, htr.quotientPathAlgebraEquiv_quotientStrandIncl G v₀ hr hrs hf hf₀ hadj hGδ,
-    pathAlgebraExpect_pathAlgebraExtend_mul, map_mul]
-  erw [StarAlgEquiv.symm_apply_apply]
+  rw [graphExpect_apply, graphExpect_apply, map_mul,
+    htr.quotientPathAlgebraEquiv_quotientStrandIncl G v₀ hr hrs hf hf₀ hadj hGδ,
+    pathAlgebraExpect_pathAlgebraExtend_mul, map_mul, StarAlgEquiv.symm_apply_apply]
+
 private theorem quotientTrace_graphExpect
     (y : htr.Quotient (n + 1)) :
     (tr n).quotientTrace (htr.map_mul_comm n)
@@ -144,9 +152,7 @@ private theorem quotientTrace_graphExpect
   rw [← htr.pathAlgebraTrace_quotientPathAlgebraEquiv G v₀ hr hrs
       (hGδ.mono (Nat.le_succ n)) hf hf₀ hadj,
     ← htr.pathAlgebraTrace_quotientPathAlgebraEquiv G v₀ hr hrs hGδ hf hf₀ hadj]
-  simp only [graphExpect, LinearMap.comp_apply, AlgEquiv.toLinearMap_apply,
-    StarAlgEquiv.coe_toAlgEquiv, StarAlgEquiv.apply_symm_apply,
-    pathAlgebraTrace_pathAlgebraExpect hr]
+  rw [graphExpect_apply, StarAlgEquiv.apply_symm_apply, pathAlgebraTrace_pathAlgebraExpect hr]
 
 /-- `quotientPathAlgebraEquiv` intertwines the two expectations from level `n + 1` to `n`
 under the eigenvector equation up to depth `n + 1`. -/
@@ -160,11 +166,7 @@ theorem quotientPathAlgebraEquiv_quotientExpectation
     (htr.graphExpect G v₀ hr hrs hGδ hf hf₀ hadj)
     (htr.graphExpect_mul_left G v₀ hr hrs hGδ hf hf₀ hadj)
     (htr.quotientTrace_graphExpect G v₀ hr hrs hGδ hf hf₀ hadj)
-  have hy := congrArg (fun g ↦
-    htr.quotientPathAlgebraEquiv G v₀ hr hrs (hGδ.mono (Nat.le_succ n)) hf hf₀ hadj (g y)) hF.symm
-  simp only [graphExpect] at hy
-  erw [StarAlgEquiv.apply_symm_apply] at hy
-  exact hy
+  rw [← hF, graphExpect_apply, StarAlgEquiv.apply_symm_apply]
 
 end GraphExpectation
 

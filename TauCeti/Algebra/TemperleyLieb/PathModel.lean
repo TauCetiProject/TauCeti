@@ -686,23 +686,24 @@ theorem sum_pathWeight_snoc [Semifield K] [Fintype V] {δ : K} {m : ℕ}
     rw [← Finset.sum_div, hδ (Nat.lt_succ_self m) ht, mul_div_assoc]
   · simp
 
-variable [Semifield K] [StarRing K] [PartialOrder K] [StarOrderedRing K]
+variable [Semiring K] [Div K] [StarRing K] [PartialOrder K] [StarOrderedRing K]
+  {m : ℕ} {s : Fin (m + 1) → V}
 
-/-- For self-adjoint weights `r`, every vertex sequence has nonnegative weight. -/
-theorem pathWeight_nonneg (hrs : ∀ v, IsSelfAdjoint (r v)) {m : ℕ} (s : Fin (m + 1) → V) :
+/-- A vertex sequence has nonnegative weight if its endpoint-to-root weight ratio is
+self-adjoint. -/
+theorem pathWeight_nonneg (hrs : IsSelfAdjoint (r (s (Fin.last m)) / r v₀)) :
     0 ≤ pathWeight G v₀ r s := by
   rw [pathWeight_def]
-  split_ifs
-  · exact ((hrs _).div (hrs _)).sq_nonneg
-  · exact le_rfl
+  exact ite_nonneg hrs.sq_nonneg le_rfl
 
-/-- For nonzero self-adjoint weights `r`, every walk from `v₀` has positive weight. -/
-theorem pathWeight_pos (hr : ∀ v, r v ≠ 0) (hrs : ∀ v, IsSelfAdjoint (r v))
-    {m : ℕ} {s : Fin (m + 1) → V} (hs : G.IsWalkFrom v₀ s) :
+/-- A walk has positive weight if its endpoint-to-root weight ratio is nonzero and
+self-adjoint. -/
+theorem pathWeight_pos [IsProperStar K] (hs : G.IsWalkFrom v₀ s)
+    (hr : r (s (Fin.last m)) / r v₀ ≠ 0) (hrs : IsSelfAdjoint (r (s (Fin.last m)) / r v₀)) :
     0 < pathWeight G v₀ r s := by
   rw [pathWeight_def, ite_eq_left hs]
-  have h := mul_star_self_pos_iff.2 (div_ne_zero (hr (s (Fin.last m))) (hr v₀))
-  rwa [((hrs _).div (hrs _)).star_eq, ← sq] at h
+  have h := mul_star_self_pos_iff.2 hr
+  rwa [hrs.star_eq, ← sq] at h
 
 end Weight
 
@@ -976,7 +977,7 @@ theorem pathTrace_star_mul_self_nonneg (hδ : IsPathEigenvectorUpTo G v₀ r δ 
   rw [pathTrace_apply, map_mul, pathRep_star hr hrs, trace]
   refine Finset.sum_nonneg fun s _ ↦ ?_
   rw [Matrix.diag_apply, diagonal_mul, Matrix.mul_apply]
-  exact mul_nonneg (pathWeight_nonneg hrs s) <|
+  exact mul_nonneg (pathWeight_nonneg ((hrs _).div (hrs _))) <|
     Finset.sum_nonneg fun t _ ↦ by rw [conjTranspose_apply]; exact star_mul_self_nonneg _
 
 end Star
@@ -1149,7 +1150,7 @@ theorem ker_walkRep (hδ : IsPathEigenvectorUpTo G v₀ r δ n) :
   -- squared Hilbert–Schmidt norm of `(walkRep x)ᴴ`.
   obtain ⟨y, hy⟩ := (AlgHom.mem_range _).1 (conjTranspose_mem_range_walkRep hr hrs hδ x)
   rw [← conjTranspose_eq_zero, ← trace_diagonal_mul_conjTranspose_mul_self_eq_zero_iff
-    fun s ↦ pathWeight_pos hr hrs s.property,
+    fun s ↦ pathWeight_pos s.property (div_ne_zero (hr _) (hr _)) ((hrs _).div (hrs _)),
     conjTranspose_conjTranspose, ← hy, ← map_mul, ← pathTrace_eq_trace_walkRep]
   exact hx y
 

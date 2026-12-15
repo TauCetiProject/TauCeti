@@ -827,11 +827,10 @@ end WalkRep
 
 section Dimension
 
-variable {K : Type*} [Field K] {V : Type*} (G : SimpleGraph V) [DecidableEq V]
-  [LocallyFinite G] (v₀ : V) {r : V → K} (hr : ∀ v, r v ≠ 0) {δ : K} {n : ℕ}
-  (hδ : IsPathEigenvectorUpTo G v₀ r δ n) {tr : ∀ k : ℕ, TemperleyLieb K δ k →ₗ[K] K}
-  (htr : IsMarkovTrace K δ tr)
+variable {K : Type*} {V : Type*} (G : SimpleGraph V) [DecidableEq V]
+  [LocallyFinite G] (v₀ : V) {r : V → K} {n : ℕ}
 
+variable [CommRing K] [NoZeroDivisors K] [Div K] in
 /-- The trace radical of `pathAlgebraTrace` is trivial when the normalized weight
 `r t / r v₀` is nonzero at every endpoint `t` of an `n`-step walk from `v₀`. -/
 theorem traceRadical_pathAlgebraTrace_eq_bot
@@ -848,6 +847,9 @@ theorem traceRadical_pathAlgebraTrace_eq_bot
   · intro s _ hs
     simp [PathAlgebra.blockSingle_apply_of_ne hs]
 
+variable [Field K] (hr : ∀ v, r v ≠ 0) {δ : K} (hδ : IsPathEigenvectorUpTo G v₀ r δ n)
+  {tr : ∀ k : ℕ, TemperleyLieb K δ k →ₗ[K] K} (htr : IsMarkovTrace K δ tr)
+
 section Surjective
 
 variable [DecidableRel G.Adj] (hs : Function.Surjective (pathAlgebraRep G v₀ hr hδ))
@@ -863,7 +865,7 @@ theorem IsMarkovTrace.traceRadical_eq_ker_pathAlgebraRep :
     (pathAlgebraRep G v₀ hr hδ)
     (LinearMap.ext fun x ↦ (htr.apply_eq_pathAlgebraTrace_pathAlgebraRep G v₀ hr hδ x).symm) hs
   rw [traceRadical_pathAlgebraTrace_eq_bot G v₀ (fun t ↦ div_ne_zero (hr t.val) (hr v₀))] at heq
-  exact heq.symm
+  rw [htr.traceRadical_def, ← heq, RingHom.ker_eq_comap_bot]
 
 /-- A surjective endpoint representation induces an algebra equivalence from the
 trace-radical quotient onto the path algebra. -/
