@@ -11,7 +11,6 @@ public import Mathlib.LinearAlgebra.Alternating.Basic
 public import Mathlib.Order.Interval.Finset.Fin
 
 import TauCeti.Algebra.BigOperators.Finset.Pairs
-import TauCeti.Data.ZMod.FinEquiv
 import TauCeti.Data.ZMod.Torsor
 import TauCeti.LinearAlgebra.BilinearMap.Multilinear
 

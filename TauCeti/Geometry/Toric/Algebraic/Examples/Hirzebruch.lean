@@ -82,8 +82,7 @@ theorem hirzebruch_zero_classIntersectionForm_self (a b : ℤ) :
   rw [vadd_eq_add, add_zero] at h01
   rw [vadd_eq_add, neg_add_cancel] at h10
   simp only [map_add, map_smul, LinearMap.add_apply, LinearMap.smul_apply, smul_eq_mul,
-    classIntersectionForm_rayDivisorClass_self, hirzebruch_wallCoeff, h01, h10]
-  simp +decide
+    classIntersectionForm_rayDivisorClass_self, hirzebruch_wallCoeff, h01, h10, neg_zero, ite_self]
   ring
 
 end TauCeti.Toric.RayCycle

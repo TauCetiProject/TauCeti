@@ -11,7 +11,6 @@ public import TauCeti.LinearAlgebra.Alternating.CyclicSum
 public import TauCeti.LinearAlgebra.IntegralLattice.Rationalization
 
 import TauCeti.Algebra.BigOperators.Finset.Pairs
-import TauCeti.Data.ZMod.FinEquiv
 import TauCeti.Data.ZMod.Torsor
 import TauCeti.LinearAlgebra.Alternating.TopDegree
 import TauCeti.LinearAlgebra.BilinearMap.Multilinear
@@ -202,6 +201,11 @@ noncomputable def rayDivisorClass (u : RayCycle ω n ι) (j : ι) : ClassGroup u
 theorem rayDivisorClass_def (u : RayCycle ω n ι) (j : ι) :
     u.rayDivisorClass j = divisorClass u.ray (Finsupp.single j 1) := (rfl)
 
+/-- Representative rule for `[D_j]` in terms of `Pi.single` when `ι` has decidable equality. -/
+theorem rayDivisorClass_eq_divisorClass_single (u : RayCycle ω n ι) [DecidableEq ι] (j : ι) :
+    u.rayDivisorClass j = divisorClass u.ray (Pi.single j 1) := by
+  rw [rayDivisorClass_def, Finsupp.coe_single]
+
 /-- The anticanonical class `-K = ∑_j [D_j]`, represented by the all-ones divisor. -/
 def anticanonicalClass (u : RayCycle ω n ι) : ClassGroup u.ray :=
   divisorClass u.ray 1
@@ -216,7 +220,7 @@ theorem anticanonicalClass_eq_sum_rayDivisorClass (u : RayCycle ω n ι) [Fintyp
   classical
   rw [anticanonicalClass_def, ← Finset.univ_sum_single (1 : ι → ℤ), map_sum]
   refine Finset.sum_congr rfl fun j _ ↦ ?_
-  rw [rayDivisorClass_def, Finsupp.coe_single, Pi.one_apply]
+  rw [rayDivisorClass_eq_divisorClass_single, Pi.one_apply]
 
 /-- The intersection-degree vector `(H · D_j)_j` of an invariant divisor `a : ι → ℤ`, given at
 `j` by `a_{j-1} + a_{j+1} - c_j a_j`. -/
@@ -371,13 +375,22 @@ theorem isSymm_classIntersectionForm (u : RayCycle ω n ι) [Fintype ι] [Module
   obtain ⟨b, rfl⟩ := divisorClass_surjective H₂
   simpa only [classIntersectionForm_divisorClass] using u.isSymm_divisorIntersectionForm.eq a b
 
+/-- The intersection form of two boundary classes `[D_i]` and `[D_j]` is the divisor
+intersection form of `Pi.single i 1` and `Pi.single j 1`. -/
+theorem classIntersectionForm_rayDivisorClass (u : RayCycle ω n ι) [Fintype ι] [DecidableEq ι]
+    [Module.Free ℤ N] (hN : Module.finrank ℤ N = 2) (i j : ι) :
+    u.classIntersectionForm hN (u.rayDivisorClass i) (u.rayDivisorClass j) =
+      u.divisorIntersectionForm (Pi.single i 1) (Pi.single j 1) := by
+  rw [rayDivisorClass_eq_divisorClass_single, rayDivisorClass_eq_divisorClass_single,
+    classIntersectionForm_divisorClass]
+
 /-- Pairing a class with the boundary class `[D_j]` reads off its `j`-th intersection degree. -/
 theorem classIntersectionForm_rayDivisorClass_right (u : RayCycle ω n ι) [Fintype ι]
     [Module.Free ℤ N] (hN : Module.finrank ℤ N = 2) (H : ClassGroup u.ray) (j : ι) :
     u.classIntersectionForm hN H (u.rayDivisorClass j) = u.classDegree hN H j := by
   classical
   obtain ⟨a, rfl⟩ := divisorClass_surjective H
-  rw [rayDivisorClass_def, Finsupp.coe_single, classIntersectionForm_divisorClass,
+  rw [rayDivisorClass_eq_divisorClass_single, classIntersectionForm_divisorClass,
     divisorIntersectionForm_single_right, classDegree_divisorClass]
 
 /-- The self-intersection of a boundary class is `[D_j]² = -c_j`. -/
@@ -386,8 +399,7 @@ theorem classIntersectionForm_rayDivisorClass_self (u : RayCycle ω n ι) [Finty
     [Module.Free ℤ N] (hN : Module.finrank ℤ N = 2) (j : ι) :
     u.classIntersectionForm hN (u.rayDivisorClass j) (u.rayDivisorClass j) = -u.wallCoeff j := by
   classical
-  rw [rayDivisorClass_def, Finsupp.coe_single, classIntersectionForm_divisorClass,
-    divisorIntersectionForm_single_self]
+  rw [classIntersectionForm_rayDivisorClass, divisorIntersectionForm_single_self]
 
 /-- Adjacent boundary classes meet once: `[D_j] · [D_{j+1}] = 1`. -/
 @[simp]
@@ -396,8 +408,7 @@ theorem classIntersectionForm_rayDivisorClass_succ (u : RayCycle ω n ι) [Finty
     u.classIntersectionForm hN (u.rayDivisorClass j)
       (u.rayDivisorClass ((1 : ZMod n) +ᵥ j)) = 1 := by
   classical
-  rw [rayDivisorClass_def, rayDivisorClass_def, Finsupp.coe_single, Finsupp.coe_single,
-    classIntersectionForm_divisorClass, divisorIntersectionForm_single_succ]
+  rw [classIntersectionForm_rayDivisorClass, divisorIntersectionForm_single_succ]
 
 /-- Adjacent boundary classes meet once: `[D_j] · [D_{j-1}] = 1`. -/
 @[simp]
@@ -406,8 +417,7 @@ theorem classIntersectionForm_rayDivisorClass_pred (u : RayCycle ω n ι) [Finty
     u.classIntersectionForm hN (u.rayDivisorClass j)
       (u.rayDivisorClass ((-1 : ZMod n) +ᵥ j)) = 1 := by
   classical
-  rw [rayDivisorClass_def, rayDivisorClass_def, Finsupp.coe_single, Finsupp.coe_single,
-    classIntersectionForm_divisorClass, divisorIntersectionForm_single_pred]
+  rw [classIntersectionForm_rayDivisorClass, divisorIntersectionForm_single_pred]
 
 /-- Boundary classes that are neither equal nor adjacent have intersection number zero. -/
 theorem classIntersectionForm_rayDivisorClass_of_ne (u : RayCycle ω n ι) [Fintype ι]
@@ -415,8 +425,7 @@ theorem classIntersectionForm_rayDivisorClass_of_ne (u : RayCycle ω n ι) [Fint
     (h1 : j ≠ (1 : ZMod n) +ᵥ i) (h2 : j ≠ (-1 : ZMod n) +ᵥ i) :
     u.classIntersectionForm hN (u.rayDivisorClass i) (u.rayDivisorClass j) = 0 := by
   classical
-  rw [rayDivisorClass_def, rayDivisorClass_def, Finsupp.coe_single, Finsupp.coe_single,
-    classIntersectionForm_divisorClass, u.divisorIntersectionForm_single_of_ne h0 h1 h2]
+  rw [classIntersectionForm_rayDivisorClass, u.divisorIntersectionForm_single_of_ne h0 h1 h2]
 
 /-- The self-intersection of the anticanonical class is `K² = ∑_j (2 - c_j)`. -/
 theorem classIntersectionForm_anticanonicalClass_self (u : RayCycle ω n ι) [Fintype ι]
@@ -538,11 +547,13 @@ theorem range_classDegree_eq_ker_linearCombination (u : RayCycle ω n ι) [Finty
   let a : ι → ℤ := fun j ↦ ω ![z' j, u j]
   have hcp (k : ι) : cyclePotential u a k = z' ((1 : ZMod n) +ᵥ k) := by
     have hexp := u.eq_det_smul_add_det_smul hN k (z' ((1 : ZMod n) +ᵥ k))
+    have hdet1 :
+        ω ![z' ((1 : ZMod n) +ᵥ k), u ((1 : ZMod n) +ᵥ k)] = a ((1 : ZMod n) +ᵥ k) := rfl
     have hdet2 : ω ![u k, z' ((1 : ZMod n) +ᵥ k)] = -a k := by
       rw [hz'_succ k, ω.map_vecCons_add_right, ω.map_vecCons_smul_right, ω.map_vecCons_self,
         smul_zero, add_zero, ω.map_vecCons_swap]
-    rw [hdet2] at hexp
-    simpa [cyclePotential, a, sub_eq_add_neg, neg_smul] using hexp.symm
+    rw [cyclePotential, hexp, hdet1, hdet2]
+    module
   refine ⟨divisorClass u.ray a, ?_⟩
   rw [classDegree_divisorClass]
   ext j

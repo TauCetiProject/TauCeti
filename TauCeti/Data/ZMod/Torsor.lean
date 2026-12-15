@@ -14,8 +14,10 @@ import TauCeti.Data.ZMod.FinEquiv
 # Torsors under `ZMod n`
 
 A torsor under `ZMod n` is finite exactly when `n ≠ 0`. Every point is reachable by unit shifts
-in either direction, so a function invariant under shifting by `1` is constant. On a finite torsor,
-a family with sum zero admits a cyclic antiderivative.
+in either direction, so a function invariant under shifting by `1` is constant. Products and sums
+over a finite `ZMod n`-torsor can be reindexed along `i ↦ i +ᵥ i₀` to `Finset.range n`
+(`TauCeti.prod_eq_prod_range_zmod_vadd`, `TauCeti.sum_eq_sum_range_zmod_vadd`), and on a finite
+torsor, a family with sum zero admits a cyclic antiderivative.
 -/
 
 public section
@@ -58,6 +60,18 @@ theorem eq_of_forall_vadd_one_eq {n : ℕ} {ι α : Type*} [AddTorsor (ZMod n) �
   | succ m =>
     rw [← vsub_vadd i₁ i₀, ← ZMod.natCast_zmod_val (i₁ -ᵥ i₀)]
     exact hnat _
+
+/-- **Multiplying around a cycle from a base point.** For `n > 0`, the product of `f` over a
+torsor `ι` under `ZMod n` is its product along `i ↦ i +ᵥ i₀` over `range n`, for any base point
+`i₀`. For `ι = ZMod n` this reads `∏ j, f j = ∏ i ∈ range n, f (i + i₀)`. -/
+@[to_additive /-- **Summing around a cycle from a base point.** For `n > 0`, the sum of `f` over
+a torsor `ι` under `ZMod n` is its sum along `i ↦ i +ᵥ i₀` over `range n`, for any base point
+`i₀`. For `ι = ZMod n` this reads `∑ j, f j = ∑ i ∈ range n, f (i + i₀)`. -/]
+theorem prod_eq_prod_range_zmod_vadd {n : ℕ} {ι M : Type*} [CommMonoid M] [NeZero n]
+    [AddTorsor (ZMod n) ι] [Fintype ι] (f : ι → M) (i₀ : ι) :
+    ∏ j : ι, f j = ∏ i ∈ Finset.range n, f ((i : ZMod n) +ᵥ i₀) := by
+  rw [← (Equiv.vaddConst i₀).prod_comp, ← ZMod.prod_val_eq_prod_range]
+  simp only [Equiv.coe_vaddConst, ZMod.natCast_zmod_val]
 
 /-- Given a family `g : ι → M` on a finite `ZMod n`-torsor with `∑ j, g j = 0`, there is a
 cyclic antiderivative `z : ι → M` satisfying `z ((1 : ZMod n) +ᵥ j) = z j + g j` for every `j`. -/
