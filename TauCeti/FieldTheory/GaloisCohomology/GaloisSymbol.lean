@@ -1,0 +1,232 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.RingTheory.QuotSMulTop
+public import TauCeti.FieldTheory.GaloisCohomology.Steinberg
+public import TauCeti.RepresentationTheory.Homological.ContCohomology.Coefficients.TensorPower
+public import TauCeti.RepresentationTheory.Homological.ContCohomology.Cup.Assoc
+public import TauCeti.RepresentationTheory.Homological.ContCohomology.Cup.Unit
+public import TauCeti.RingTheory.MilnorK.Homogeneous
+
+/-!
+# The Galois symbol on Milnor `K`-theory
+
+Let `K` be a field, `n` a natural number invertible in `K`, and `μₙ` the `n`-th roots of unity in
+a separable closure of `K`, a discrete module over `G_K = Gal(Kˢ/K)`. Cupping the Kummer classes
+`(a) ∈ H¹(G_K, μₙ)` of units `a₀, …, a_{h-1}` of `K`, in this order, along the concatenation of
+tensors gives a class
+
+```text
+(a₀) ⌣ (a₁) ⌣ ⋯ ⌣ (a_{h-1}) ∈ Hʰ(G_K, μₙ^{⊗h})
+```
+
+(`TauCeti.kummerCupProduct`), where `μₙ^{⊗h}` is the tensor power with the diagonal Galois action
+`TauCeti.DiagonalTensorPower`; for `h ≥ 1` this is the Tate twist `ℤ/n(h)`. The cup product is
+additive in each entry, because the Kummer map is a homomorphism and the cup product is bilinear,
+and it satisfies the **Steinberg relation**: it vanishes as soon as two neighbouring entries add up
+to one. For the last two entries this is Tate's Steinberg relation `(a) ⌣ (1 - a) = 0` in degree
+two (`TauCeti.cup_kummerMapCanonical_eq_zero_of_add_eq_one`), carried to higher degree by
+associativity of the cup product; for earlier entries it is the same statement for a shorter
+tuple.
+
+By the presentation of the degree-`h` Milnor `K`-group `K_hᴹ(K)` by symbols
+(`TauCeti.MilnorK.degreeLift`), these two properties are exactly what is needed to obtain the
+**Galois symbol** (norm-residue homomorphism)
+
+```text
+h_K : K_hᴹ(K) → Hʰ(G_K, μₙ^{⊗h}),   {a₀, …, a_{h-1}} ↦ (a₀) ⌣ ⋯ ⌣ (a_{h-1})
+```
+
+(`TauCeti.galoisSymbol`). In positive degree its values are `n`-torsion, since `n` kills
+`H¹(G_K, μₙ)`, so it factors through `K_hᴹ(K)/n` (`TauCeti.galoisSymbolMod`). In degree two it is
+the cup product of the two Kummer classes along `μₙ × μₙ → μₙ^{⊗2}`
+(`TauCeti.kummerCupProduct_two`).
+
+All cohomology here is Mathlib's continuous cohomology of `G_K`, on which the cup product is
+`TauCeti.TopPairing.cup`; the Kummer classes are `TauCeti.kummerMapCanonical`.
+
+## Main definitions
+
+* `TauCeti.kummerCupProduct`: the ordered cup product `(a₀) ⌣ ⋯ ⌣ (a_{h-1})` of Kummer classes.
+* `TauCeti.galoisSymbol`: the Galois symbol `K_hᴹ(K) → Hʰ(G_K, μₙ^{⊗h})`.
+* `TauCeti.galoisSymbolMod`: its factorization through `K_hᴹ(K)/n` in positive degree.
+
+## Main results
+
+* `TauCeti.kummerCupProduct_update_mul`: the cup product is additive in each entry.
+* `TauCeti.kummerCupProduct_eq_zero_of_add_eq_one`: the Steinberg relation.
+* `TauCeti.nsmul_kummerCupProduct`: in positive degree the cup product is `n`-torsion.
+* `TauCeti.kummerCupProduct_two`: in degree two it is `(a) ⌣ (b)` along `(x, y) ↦ x ⊗ y`.
+* `TauCeti.galoisSymbol_symbol`: `h_K {a₀, …, a_{h-1}} = (a₀) ⌣ ⋯ ⌣ (a_{h-1})`.
+* `TauCeti.nsmul_galoisSymbol`, `TauCeti.galoisSymbolMod_mk`: the factorization through
+  `K_hᴹ(K)/n`.
+
+## References
+
+* J. Tate, *Relations between K₂ and Galois cohomology*, Invent. Math. 36 (1976), 257–274.
+* P. Gille and T. Szamuely, *Central Simple Algebras and Galois Cohomology*, Cambridge Studies in
+  Advanced Mathematics 101, Cambridge University Press (2006), §4.6 (Galois symbols).
+-/
+
+public section
+
+namespace TauCeti
+
+open ContCohomology DiagonalTensorPower
+
+universe u
+
+variable (K : Type u) [Field K] (n : ℕ)
+
+/-- The coefficient object `μₙ^{⊗h}`, the `h`-th tensor power of the roots of unity with the
+diagonal action of `G_K`. -/
+local notation "μ⊗" h =>
+  ofDiscreteModule ℤ (AbsoluteGaloisGroup K) (DiagonalTensorPower (KummerCoeff K n) h)
+
+/-- **The ordered cup product of Kummer classes** `(a₀) ⌣ (a₁) ⌣ ⋯ ⌣ (a_{h-1}) ∈ Hʰ(G_K, μₙ^{⊗h})`
+of an `h`-tuple of units of `K`, parenthesized from the left: the empty product is the class of
+`1 ∈ μₙ^{⊗0} = ℤ`, and the product of `h + 1` units is the product of the first `h` cupped, along
+the pairing `μₙ^{⊗h} × μₙ → μₙ^{⊗(h + 1)}` appending a factor, with the Kummer class of the last
+one. -/
+noncomputable def kummerCupProduct (hn : IsUnit (n : K)) :
+    {h : ℕ} → (Fin h → Kˣ) → continuousCohomology h (μ⊗ h)
+  | 0, _ => ContinuousCohomology.degreeZeroClass (μ⊗ 0) (DiagonalTensorPower.tprod Fin.elim0)
+    fun g ↦ by rw [ofDiscreteModule_ρ_apply_apply, smul_tprod_elim0]
+  | h + 1, a => (snocTopPairing (KummerCoeff K n) (AbsoluteGaloisGroup K) h).cup h 1
+      (kummerCupProduct hn (Fin.init a)) (kummerMapCanonical K n hn (a (Fin.last h))).toAdd
+
+variable {K n} (hn : IsUnit (n : K))
+
+/-- The empty cup product of Kummer classes is the class of `1 ∈ μₙ^{⊗0} = ℤ`. -/
+theorem kummerCupProduct_zero (a : Fin 0 → Kˣ) :
+    kummerCupProduct K n hn a =
+      ContinuousCohomology.degreeZeroClass (μ⊗ 0) (DiagonalTensorPower.tprod Fin.elim0)
+    fun g ↦ by rw [ofDiscreteModule_ρ_apply_apply, smul_tprod_elim0] :=
+  (rfl)
+
+/-- The cup product of `h + 1` Kummer classes is the cup product of the first `h` cupped with the
+Kummer class of the last unit. -/
+theorem kummerCupProduct_succ {h : ℕ} (a : Fin (h + 1) → Kˣ) :
+    kummerCupProduct K n hn a =
+      (snocTopPairing (KummerCoeff K n) (AbsoluteGaloisGroup K) h).cup h 1
+        (kummerCupProduct K n hn (Fin.init a)) (kummerMapCanonical K n hn (a (Fin.last h))).toAdd :=
+  (rfl)
+
+/-- **The cup product of Kummer classes is additive in each entry.** -/
+theorem kummerCupProduct_update_mul : ∀ {h : ℕ} (a : Fin h → Kˣ) (i : Fin h) (b c : Kˣ),
+    kummerCupProduct K n hn (Function.update a i (b * c)) =
+      kummerCupProduct K n hn (Function.update a i b) +
+        kummerCupProduct K n hn (Function.update a i c)
+  | 0, _, i, _, _ => i.elim0
+  | h + 1, a, i, b, c => by
+    induction i using Fin.lastCases with
+    | last =>
+      simp only [kummerCupProduct_succ, Fin.init_update_last, Function.update_self, map_mul,
+        toAdd_mul, map_add]
+    | cast j =>
+      simp only [kummerCupProduct_succ, Fin.init_update_castSucc,
+        Function.update_of_ne (Fin.castSucc_ne_last j).symm,
+        kummerCupProduct_update_mul (Fin.init a) j b c, map_add, LinearMap.add_apply]
+
+/-- **The Steinberg relation**: the cup product `(a₀) ⌣ ⋯ ⌣ (a_{h-1})` of Kummer classes vanishes
+as soon as two neighbouring entries `aᵢ`, `aᵢ₊₁` add up to one. -/
+theorem kummerCupProduct_eq_zero_of_add_eq_one : ∀ {h : ℕ} (a : Fin h → Kˣ) (i : ℕ)
+    (hi : i + 1 < h), (a ⟨i, Nat.lt_of_succ_lt hi⟩ : K) + a ⟨i + 1, hi⟩ = 1 →
+      kummerCupProduct K n hn a = 0
+  | 0, _, _, hi, _ => absurd hi (Nat.not_lt_zero _)
+  | h + 1, a, i, hi, hai => by
+    rw [kummerCupProduct_succ]
+    rcases Nat.lt_or_ge (i + 1) h with hlt | hge
+    · -- the two entries lie among the first `h`
+      rw [kummerCupProduct_eq_zero_of_add_eq_one (Fin.init a) i hlt hai, map_zero,
+        LinearMap.zero_apply]
+    · -- the two entries are the last two: reassociate and use the degree-two relation
+      obtain rfl : h = i + 1 := by omega
+      rw [kummerCupProduct_succ, cup_snocTopPairing_snocTopPairing, tmulTopPairing_def,
+        cup_kummerMapCanonical_eq_zero_of_add_eq_one _ _ hn
+          (a := Fin.init a (Fin.last i)) (b := a (Fin.last (i + 1))) hai, map_zero, map_zero]
+
+/-- **In positive degree the cup product of Kummer classes is `n`-torsion**, because `n` kills
+`H¹(G_K, μₙ)`. -/
+theorem nsmul_kummerCupProduct {h : ℕ} (a : Fin (h + 1) → Kˣ) :
+    n • kummerCupProduct K n hn a = 0 := by
+  rw [kummerCupProduct_succ, ← map_nsmul, explicitIso_kummerMap, ← map_nsmul,
+    nsmul_H1_kummerCoeff_eq_zero, map_zero, map_zero]
+
+/-- **In degree two the cup product of Kummer classes is `(a) ⌣ (b)`** along the pairing
+`μₙ × μₙ → μₙ^{⊗2}`, `(x, y) ↦ x ⊗ y`. -/
+theorem kummerCupProduct_two (a : Fin 2 → Kˣ) :
+    kummerCupProduct K n hn a =
+      (tmulTopPairing (KummerCoeff K n) (AbsoluteGaloisGroup K)).cup 1 1
+        (kummerMapCanonical K n hn (a 0)).toAdd (kummerMapCanonical K n hn (a 1)).toAdd := by
+  -- concatenation with the empty tensor is the identity of `μₙ^{⊗2}`
+  have hunit : mulPairing (KummerCoeff K n) 0 2 (DiagonalTensorPower.tprod Fin.elim0) =
+      AddMonoidHom.id _ := by
+    ext y
+    rw [AddMonoidHom.id_apply, mulPairing_tprod_tprod, Fin.elim0_append]
+    -- `Fin.cast` along `0 + 2 = 2` is the identity on the literal type `Fin 2`
+    rfl
+  rw [kummerCupProduct_succ, kummerCupProduct_succ, kummerCupProduct_zero]
+  refine (cup_snocTopPairing_snocTopPairing 0 _ _ _).trans ?_
+  -- `erw`: the empty tensor has type `DiagonalTensorPower _ 0`, while the unit argument of
+  -- `TopPairing.cup_one_left` is typed by the carrier of `ofDiscreteModule`, so the pattern only
+  -- matches up to unfolding that carrier
+  erw [TopPairing.cup_one_left _ _ fun (t : DiagonalTensorPower (KummerCoeff K n) 2) ↦
+    (mulTopPairing_bil (DiagonalTensorPower.tprod Fin.elim0) t).trans (DFunLike.congr_fun hunit t)]
+  -- the two transports are along equalities of the literal degree `2`
+  exact eq_of_heq ((ContinuousCohomology.degreeCast_hom_apply_heq _ _).trans
+    (ContinuousCohomology.degreeCast_hom_apply_heq _ _))
+
+/-! ### The Galois symbol -/
+
+/-- **The Galois symbol** `h_K : K_hᴹ(K) → Hʰ(G_K, μₙ^{⊗h})` (the norm-residue homomorphism): the
+additive map sending the Milnor symbol `{a₀, …, a_{h-1}}` to the ordered cup product
+`(a₀) ⌣ ⋯ ⌣ (a_{h-1})` of the Kummer classes (`TauCeti.galoisSymbol_symbol`). -/
+noncomputable def galoisSymbol (h : ℕ) : MilnorK.degree K h →+ continuousCohomology h (μ⊗ h) :=
+  (MilnorK.degreeLift (kummerCupProduct K n hn) (kummerCupProduct_update_mul hn)
+    (kummerCupProduct_eq_zero_of_add_eq_one hn)).toAddMonoidHom
+
+/-- **The Galois symbol on symbols**: `h_K {a₀, …, a_{h-1}} = (a₀) ⌣ ⋯ ⌣ (a_{h-1})`. -/
+@[simp]
+theorem galoisSymbol_symbol {h : ℕ} (a : Fin h → Kˣ) :
+    galoisSymbol hn h ⟨MilnorK.symbol (List.ofFn a), MilnorK.symbol_ofFn_mem_degree a⟩ =
+      kummerCupProduct K n hn a :=
+  MilnorK.degreeLift_symbol _ _ _ a
+
+/-- **In positive degree the Galois symbol is `n`-torsion**: `n` kills `H¹(G_K, μₙ)`. -/
+theorem nsmul_galoisSymbol {h : ℕ} (hh : h ≠ 0) (x : MilnorK.degree K h) :
+    n • galoisSymbol hn h x = 0 := by
+  obtain ⟨h, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hh
+  have hzero : n • galoisSymbol hn (h + 1) = 0 :=
+    AddMonoidHom.toIntLinearMap_injective <| MilnorK.degree_linearMap_ext fun a ↦ by
+      rw [AddMonoidHom.coe_toIntLinearMap, AddMonoidHom.coe_toIntLinearMap,
+        AddMonoidHom.nsmul_apply, galoisSymbol_symbol, nsmul_kummerCupProduct,
+        AddMonoidHom.zero_apply]
+  exact DFunLike.congr_fun hzero x
+
+/-- **The Galois symbol on `K_hᴹ(K)/n`** in positive degree `h`: the factorization of
+`TauCeti.galoisSymbol`, which vanishes on `n • K_hᴹ(K)`, through the reduction
+`K_hᴹ(K) → K_hᴹ(K)/n`. -/
+noncomputable def galoisSymbolMod {h : ℕ} (hh : h ≠ 0) :
+    QuotSMulTop (n : ℤ) (MilnorK.degree K h) →+ continuousCohomology h (μ⊗ h) :=
+  -- continuous cohomology carries the `ℤ`-module structure of `TopModuleCat ℤ`, while
+  -- `AddMonoidHom.toIntLinearMap` is linear for the `ℤ`-module structure of the additive group
+  letI : Module ℤ (continuousCohomology h (μ⊗ h)) := AddCommGroup.toIntModule _
+  (Submodule.liftQ _ (galoisSymbol hn h).toIntLinearMap (by
+    intro x hx
+    obtain ⟨y, -, rfl⟩ := (Submodule.mem_smul_pointwise_iff_exists _ _ _).1 hx
+    rw [LinearMap.mem_ker, LinearMap.map_smul, natCast_zsmul]
+    exact nsmul_galoisSymbol hn hh y)).toAddMonoidHom
+
+/-- The Galois symbol on `K_hᴹ(K)/n` evaluated on the reduction of `x` is the Galois symbol of
+`x`. -/
+@[simp]
+theorem galoisSymbolMod_mk {h : ℕ} (hh : h ≠ 0) (x : MilnorK.degree K h) :
+    galoisSymbolMod hn hh (Submodule.Quotient.mk x) = galoisSymbol hn h x :=
+  (rfl)
+
+end TauCeti
