@@ -101,20 +101,21 @@ noncomputable instance (φ : G →ₜ* H) : (ContFDRep.res k φ).Monoidal :=
 /-- **Restriction of a concrete continuous representation.** Restricting along `φ` the object of
 `ContFDRep 𝕜 H` given by a continuous representation `π` on a finite-dimensional normed space gives
 the object of `ContFDRep 𝕜 G` given by the restricted representation `π.restrict φ`: both act on the
-same shrunken carrier by `g ↦ π (φ g)`. -/
+same shrunken carrier by `g ↦ π (φ g)`, and the isomorphism composes the two shrinking
+equivalences `FDRep.ofShrinkEquiv`. -/
 noncomputable def ContFDRep.resObjOfContRepresentationIso {𝕜 : Type u} [NontriviallyNormedField 𝕜]
     [CompleteSpace 𝕜] {V : Type w} [NormedAddCommGroup V] [NormedSpace 𝕜 V]
     [FiniteDimensional 𝕜 V] (φ : G →ₜ* H) (π : ContRepresentation 𝕜 H V) (hπ : Continuous π) :
     (ContFDRep.res 𝕜 φ).obj (ContFDRep.ofContRepresentation π hπ) ≅
       ContFDRep.ofContRepresentation (π.restrict φ.toMonoidHom) (hπ.comp φ.continuous) :=
   let S := FDRep.ofShrinkEquiv π.toRepresentation
-  let S' := FDRep.ofShrinkEquiv (π.restrict φ.toMonoidHom).toRepresentation
+  let E := (Representation.Equiv.mk (ρ := (FDRep.ofShrink π.toRepresentation).ρ.comp φ.toMonoidHom)
+    (σ := (π.restrict φ.toMonoidHom).toRepresentation) S.toLinearEquiv fun g ↦
+      S.isIntertwining' (φ g)).trans (FDRep.ofShrinkEquiv _).symm
   (FDRep.isContinuous 𝕜 G).isoMk <|
     eqToIso (by rw [ContFDRep.res_obj_obj, ContFDRep.ofContRepresentation_obj]) ≪≫
-      (S.toLinearEquiv.trans S'.symm.toLinearEquiv).toFDRepIso (fun g x ↦
-        (congrArg S'.symm
-          (Representation.IntertwiningMap.isIntertwining _ _ S.toIntertwiningMap (φ g) x)).trans
-          (Representation.IntertwiningMap.isIntertwining _ _ S'.symm.toIntertwiningMap g (S x))) ≪≫
+      E.toLinearEquiv.toFDRepIso (fun g x ↦
+        Representation.IntertwiningMap.isIntertwining _ _ E.toIntertwiningMap g x) ≪≫
       eqToIso (ContFDRep.ofContRepresentation_obj _ _).symm
 
 end TauCeti

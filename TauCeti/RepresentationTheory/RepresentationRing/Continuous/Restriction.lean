@@ -112,6 +112,7 @@ theorem contRepRingToRepRing_contRepRingRes (φ : G →ₜ* H) (x : contRepRing 
 /-- **Restriction of a concrete continuous representation**: restricting along `φ` the class of a
 continuous representation `π` on a finite-dimensional normed space is the class of the restricted
 representation `π.restrict φ`. -/
+@[simp high]
 theorem contRepRingRes_of_ofContRepresentation {𝕜 : Type u} [NontriviallyNormedField 𝕜]
     [CompleteSpace 𝕜] {V : Type w} [NormedAddCommGroup V] [NormedSpace 𝕜 V]
     [FiniteDimensional 𝕜 V] (φ : G →ₜ* H) (π : ContRepresentation 𝕜 H V) (hπ : Continuous π) :

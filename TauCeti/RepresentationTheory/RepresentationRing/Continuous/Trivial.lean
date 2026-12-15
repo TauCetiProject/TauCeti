@@ -22,6 +22,8 @@ representation ring of the trivial group by letting `G` act trivially.
 * `ContRepresentation.contRepRing_of_trivial_self`: the trivial line represents `1`.
 * `ContRepresentation.contRepRing_of_trivial`: a trivial representation on `V` represents
   `finrank 𝕜 V`.
+* `ContRepresentation.contRepRing_of_of_forall_apply_eq_self`: so does any continuous
+  representation on `V` in which every element acts as the identity.
 -/
 
 public section
@@ -37,10 +39,9 @@ variable {𝕜 G : Type*} [NontriviallyNormedField 𝕜] [CompleteSpace 𝕜] [M
 theorem contRepRing_of_trivial_self (h : Continuous (trivial 𝕜 G 𝕜)) :
     (SplitK0.of (ContFDRep.ofContRepresentation (trivial 𝕜 G 𝕜) h) : contRepRing 𝕜 G) = 1 := by
   rw [SplitK0.one_def]
-  let S := FDRep.ofShrinkEquiv (trivial 𝕜 G 𝕜).toRepresentation
   exact SplitK0.of_congr <| (FDRep.isContinuous 𝕜 G).isoMk <|
-    eqToIso (ContFDRep.ofContRepresentation_obj _ _) ≪≫ S.toLinearEquiv.toFDRepIso fun g x ↦
-      Representation.IntertwiningMap.isIntertwining _ _ S.toIntertwiningMap g x
+    eqToIso (ContFDRep.ofContRepresentation_obj _ _) ≪≫
+      (FDRep.ofShrinkEquiv (trivial 𝕜 G 𝕜).toRepresentation).toFDRepIso
 
 /-- **A trivial representation is `dim V` copies of the trivial line**: in the representation ring
 of continuous representations, the class of the trivial representation on a finite-dimensional
@@ -68,5 +69,16 @@ theorem contRepRing_of_trivial {V : Type*} [NormedAddCommGroup V] [NormedSpace �
   let e := (Module.finBasis 𝕜 V).equivFun
   rw [SplitK0.of_congr (ContFDRep.ofContRepresentationIso e (fun _ _ ↦ by simp) h
     (continuous_trivial 𝕜 G _)), key]
+
+/-- **A representation acting trivially is `dim V` copies of the trivial line**: if every element
+of `G` acts as the identity, the class of a continuous representation `π` on a finite-dimensional
+normed space `V` is `finrank 𝕜 V`. -/
+theorem contRepRing_of_of_forall_apply_eq_self {V : Type*} [NormedAddCommGroup V]
+    [NormedSpace 𝕜 V] [FiniteDimensional 𝕜 V] (π : ContRepresentation 𝕜 G V) (hπ : Continuous π)
+    (h : ∀ g v, π g v = v) :
+    (SplitK0.of (ContFDRep.ofContRepresentation π hπ) : contRepRing 𝕜 G) =
+      Module.finrank 𝕜 V := by
+  rw [SplitK0.of_congr (ContFDRep.ofContRepresentationIso (LinearEquiv.refl 𝕜 V)
+    (fun g v ↦ by simp [h]) hπ (continuous_trivial 𝕜 G V)), contRepRing_of_trivial]
 
 end ContRepresentation

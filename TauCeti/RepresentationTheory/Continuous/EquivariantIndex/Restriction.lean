@@ -29,7 +29,6 @@ When `G` acts trivially on both spaces, the kernel and cokernel are trivial repr
 equivariant index is the Fredholm index `dim ker T - dim coker T` times the trivial line. Combined
 with naturality, restricting the equivariant index along the trivial homomorphism `1 : H →ₜ* G`
 forgets the action: it gives the Fredholm index of `T`, as a virtual trivial representation of `H`.
-In particular the virtual dimension of `ind_G T` is the Fredholm index.
 
 ## Main statements
 
@@ -102,20 +101,16 @@ theorem equivariantIndex_eq_index_of_eq_trivial (hπt : π = trivial 𝕜 G E)
   have := hT.isClosed_range
   have := hT.finite_coker
   rw [equivariantIndex_def, ContinuousLinearMap.index_eq_finrank_sub,
-    SplitK0.of_congr (ContFDRep.ofContRepresentationIso
-      (LinearEquiv.refl 𝕜 T.toContinuousLinearMap.ker) (fun _ _ ↦ by ext; simp) _
-      (continuous_trivial 𝕜 G _)),
-    SplitK0.of_congr (ContFDRep.ofContRepresentationIso
-      (LinearEquiv.refl 𝕜 (F ⧸ T.toContinuousLinearMap.range))
-      (fun _ w ↦ by obtain ⟨w, rfl⟩ := Submodule.Quotient.mk_surjective _ w; simp) _
-      (continuous_trivial 𝕜 G _)),
-    contRepRing_of_trivial, contRepRing_of_trivial, Int.cast_sub, Int.cast_natCast,
-    Int.cast_natCast]
+    contRepRing_of_of_forall_apply_eq_self _ _ fun _ _ ↦ by ext; simp,
+    contRepRing_of_of_forall_apply_eq_self _ _ fun _ w ↦ by
+      obtain ⟨w, rfl⟩ := Submodule.Quotient.mk_surjective _ w; simp]
+  push_cast
+  rfl
 
 /-- **The forgetful map.** Restricting the equivariant index along the trivial homomorphism
 `1 : H →ₜ* G` forgets the action of `G`: it gives the Fredholm index of `T`, as a virtual trivial
-representation of `H`. For `H` the trivial group this is the virtual dimension of the equivariant
-index. -/
+representation of `H`, that is, the Fredholm index of `T` as an integer multiple of the trivial
+line. -/
 theorem contRepRingRes_one_equivariantIndex :
     contRepRingRes 𝕜 (1 : H →ₜ* G) (T.equivariantIndex hT hπ hρ) =
       (T.toContinuousLinearMap.index : contRepRing 𝕜 H) := by
