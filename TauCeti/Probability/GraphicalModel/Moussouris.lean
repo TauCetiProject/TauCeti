@@ -72,7 +72,9 @@ outside `S` are opposite, `b = a + 2`, and the two other vertices `a + 1` and `a
 theorem IsVertexSetSeparator.eq_add_two_and_mem_of_cycleGraph_four {S A B : Set (Fin 4)}
     {a b : Fin 4} (h : (cycleGraph 4).IsVertexSetSeparator S A B) (ha : a ∈ A) (hb : b ∈ B)
     (haS : a ∉ S) (hbS : b ∉ S) : b = a + 2 ∧ a + 1 ∈ S ∧ a + 3 ∈ S := by
-  have hab : a ≠ b := fun hab => haS (h.inter_subset ⟨ha, hab ▸ hb⟩)
+  have hab : a ≠ b := by
+    rintro rfl
+    exact haS (h.inter_subset ⟨ha, hb⟩)
   -- The walk `a - b` along an edge avoids `S`.
   have hadj : ¬(cycleGraph 4).Adj a b := fun hadj => by
     obtain ⟨v, hv, hvS⟩ := h.exists_mem_support ha hb (.cons hadj .nil)
@@ -87,6 +89,8 @@ theorem IsVertexSetSeparator.eq_add_two_and_mem_of_cycleGraph_four {S A B : Set 
       or_false] at hv
     rcases hv with rfl | rfl | rfl
     exacts [(haS hvS).elim, hvS, (hbS hvS).elim]
+  -- Of the 16 pairs `(a, b)`, the four with `a = b` and the eight adjacent ones are impossible;
+  -- in the four others `b = a + 2`.
   fin_cases a <;> fin_cases b <;> first
     | exact absurd rfl hab
     | exact absurd (by decide) hadj
@@ -105,6 +109,12 @@ mass `0` elsewhere. -/
 def moussourisLaw : (Fin 4 → Bool) → ℝ≥0 :=
   fun x => if Monotone x ∨ Antitone x then 1 else 0
 
+open Classical in
+/-- The value of Moussouris' law at a configuration `x`. -/
+theorem moussourisLaw_apply (x : Fin 4 → Bool) :
+    moussourisLaw x = if Monotone x ∨ Antitone x then 1 else 0 :=
+  (rfl)
+
 /-- Moussouris' law as an explicit condition on the four values of a configuration. -/
 theorem moussourisLaw_eq_ite (x : Fin 4 → Bool) : moussourisLaw x =
     if x 0 ≤ x 1 ∧ x 1 ≤ x 2 ∧ x 2 ≤ x 3 ∨ x 1 ≤ x 0 ∧ x 2 ≤ x 1 ∧ x 3 ≤ x 2 then 1 else 0 := by
@@ -120,7 +130,14 @@ theorem moussourisLaw_eq_ite (x : Fin 4 → Bool) : moussourisLaw x =
     intro i
     fin_cases i
     exacts [h.1, h.2.1, h.2.2]
+  rw [moussourisLaw_apply]
   exact if_congr (hm.or ha) rfl rfl
+
+/-- Moussouris' law has total mass `8`: eight configurations have mass `1`, the other eight have
+mass `0`. -/
+theorem sum_moussourisLaw : ∑ x, moussourisLaw x = 8 := by
+  simp only [moussourisLaw_eq_ite, sum_boole]
+  norm_cast
 
 /-- Given `x 1` and `x 3`, Moussouris' law is the product of a function of `x 0`, `x 1`, `x 3`
 and a function of `x 1`, `x 2`, `x 3`. -/
@@ -163,7 +180,8 @@ theorem condIndep_moussourisLaw_of_one_mem_of_three_mem {A B S : Finset (Fin 4)}
   obtain ⟨a, ha, haS⟩ := not_subset.1 hA
   obtain ⟨b, hb, hbS⟩ := not_subset.1 hB
   have hBA : B ∩ A ⊆ S := by rwa [inter_comm]
-  -- Both `a` and `b` lie in `{0, 2}`, and they are distinct.
+  -- Both `a` and `b` lie in `{0, 2}`, and they are distinct: either `a = 0` and `b = 2`, or
+  -- `a = 2` and `b = 0`; the other 14 pairs contradict `a, b ∉ S` or `A ∩ B ⊆ S`.
   fin_cases a <;> fin_cases b <;> first
     | exact (haS h1).elim | exact (haS h3).elim | exact (hbS h1).elim | exact (hbS h3).elim
     | exact (haS (hAB (mem_inter.2 ⟨ha, hb⟩))).elim
@@ -181,7 +199,8 @@ theorem condIndep_moussourisLaw_of_zero_mem_of_two_mem {A B S : Finset (Fin 4)}
   obtain ⟨a, ha, haS⟩ := not_subset.1 hA
   obtain ⟨b, hb, hbS⟩ := not_subset.1 hB
   have hBA : B ∩ A ⊆ S := by rwa [inter_comm]
-  -- Both `a` and `b` lie in `{1, 3}`, and they are distinct.
+  -- Both `a` and `b` lie in `{1, 3}`, and they are distinct: either `a = 1` and `b = 3`, or
+  -- `a = 3` and `b = 1`; the other 14 pairs contradict `a, b ∉ S` or `A ∩ B ⊆ S`.
   fin_cases a <;> fin_cases b <;> first
     | exact (haS h0).elim | exact (haS h2).elim | exact (hbS h0).elim | exact (hbS h2).elim
     | exact (haS (hAB (mem_inter.2 ⟨ha, hb⟩))).elim
