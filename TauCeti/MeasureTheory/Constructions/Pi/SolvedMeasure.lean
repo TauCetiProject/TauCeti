@@ -7,7 +7,7 @@ module
 
 public import Mathlib.MeasureTheory.Constructions.Pi
 public import Mathlib.Probability.Kernel.Composition.MeasureCompProd
-import TauCeti.Data.Fin.Sum
+import TauCeti.Logic.Equiv.Set
 
 /-!
 # Measures solved in a block of coordinates
@@ -103,8 +103,9 @@ any bound `M ≥ vol(R)^|B|` on the box of `R`: it is `dw ⊗ dy` for the consta
 theorem isSolvedIn_volume [Fintype κ] [Fintype B] [SigmaFinite (volume : Measure A)]
     (hblk : Function.Injective blk) (hM : volume R ^ Fintype.card B ≤ M) :
     IsSolvedIn blk (volume : Measure (κ → A)) R M := by
-  obtain ⟨η, _, e, he⟩ := hblk.exists_equiv_comp_inr_eq
-  refine ⟨η, inferInstance, e, .const _ volume, he, inferInstance, ?_, fun _ ↦ ?_⟩
+  let e := (Equiv.sumComm _ _).trans (Equiv.ofInjectiveSumCompl blk hblk)
+  refine ⟨↥(range blk)ᶜ, .ofFinite _, e, .const _ volume, funext fun b ↦ by simp [e],
+    inferInstance, ?_, fun _ ↦ ?_⟩
   · rw [Measure.compProd_const]
     convert (volume_measurePreserving_piCongrLeft (fun _ ↦ A) e).comp
       (volume_measurePreserving_sumPiEquivProdPi_symm fun _ ↦ A) using 1

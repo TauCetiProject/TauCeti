@@ -52,8 +52,6 @@ two- or three-variable object can rewrite rather than unfold them.
   lemmas in both directions.
 * `Function.Embedding.exists_equiv_sum_fin`: an embedding into a finite type extends to an
   equivalence from the sum with a finite complement.
-* `Function.Injective.exists_equiv_comp_inr_eq`: the same splitting with the complement on the
-  left and in the universe of the target.
 * `TauCeti.nonempty_sigmaFinEquiv`: blocks `Fin (m i)` whose sizes add up to `n` together form a
   type equivalent to `Fin n`.
 * `TauCeti.interleaveIndex`: the embedding `Fin a ⊕ Fin b ↪ Fin (2 * max a b)` placing the left
@@ -75,13 +73,6 @@ The constructions are implementation details: `Mathlib.Data.Fintype.BigOperators
 finiteness, equivalence, rotation and embedding interfaces needed by the declaration types are
 public; `Mathlib.Logic.Equiv.Fin.Basic`, which provides `finSumFinEquiv`, is re-exported through
 `Mathlib.Logic.Equiv.Fin.Rotate`.
-## Provenance
-
-* `Function.Injective.exists_equiv_comp_inr_eq` is adapted from grh-lean
-  (https://github.com/lsernau/grh-lean at commit 72fead102f663d5c7a407964a13dc0cf9d977207,
-  Apache 2.0, Copyright 2026 Anthropic, PBC), folder `grh`, file
-  `src/Lib/DiscreteSeries/Bruhat/QuadricBlocks.lean` (`New.Floors.exists_equiv_comp_inr_eq`),
-  stated for a target in any universe and proved from `Function.Embedding.exists_equiv_sum_fin`.
 -/
 
 public section
@@ -98,23 +89,6 @@ theorem exists_equiv_sum_fin {α β : Type*} [Finite β] (s : α ↪ β) :
     (Equiv.sumCompl (· ∈ Set.range s)), fun a ↦ by simp⟩
 
 end Function.Embedding
-
-namespace Function.Injective
-
-/-- An injective map `j : α → κ` to a finite type `κ` is the right leg of a bijection from a sum:
-there are a finite type `η` in the universe of `κ` and an equivalence `e : η ⊕ α ≃ κ` with
-`e ∘ Sum.inr = j`, so that `κ` splits into the coordinates `η` off the range of `j` and the
-coordinates `α` on it. This is `Function.Embedding.exists_equiv_sum_fin` with the summands
-swapped and `Fin l` lifted to the universe of `κ`. -/
-theorem exists_equiv_comp_inr_eq.{u} {α : Type*} {κ : Type u} [Finite κ] {j : α → κ}
-    (hj : Injective j) : ∃ (η : Type u) (_ : Fintype η) (e : η ⊕ α ≃ κ), e ∘ Sum.inr = j := by
-  obtain ⟨l, e, he⟩ := Function.Embedding.exists_equiv_sum_fin ⟨j, hj⟩
-  refine ⟨ULift (Fin l), inferInstance,
-    ((Equiv.ulift.sumCongr (.refl α)).trans (.sumComm _ _)).trans e, ?_⟩
-  funext a
-  simpa using he a
-
-end Function.Injective
 
 namespace TauCeti
 
