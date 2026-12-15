@@ -8,7 +8,6 @@ module
 public import TauCeti.Algebra.TensorProduct.Module
 public import TauCeti.RingTheory.Semisimple.IsotypicTensor
 public import TauCeti.Algebra.TensorProduct.External
-import Mathlib.LinearAlgebra.Contraction
 
 /-!
 # Finite-dimensional simple modules over a tensor product of algebras
@@ -51,11 +50,9 @@ over `ℝ` has real dimension `4`.
   isomorphism `V ⊗[k] W ≅ V' ⊗[k] W'` of `A ⊗[k] B`-modules between exterior tensor products of
   simple modules that are free over the commutative semiring `k` gives `V ≅ V'` over `A` and
   `W ≅ W'` over `B`.
-* `TauCeti.BialgebraModule.tensorPairAction_surjective`: if `A` and `B` act on finite
-  projective modules `V` and `W` through all of their linear endomorphisms, then `A ⊗[k] B` acts
-  on `V ⊗[k] W` through all of its linear endomorphisms.
-* `TauCeti.isSimpleModule_tensorProduct_of_surjective`: over a field, such an exterior tensor
-  product is then a simple `A ⊗[k] B`-module.
+* `TauCeti.isSimpleModule_tensorProduct_of_surjective`: over a field, if `A` and `B` act on
+  finite-dimensional `V` and `W` through all of their linear endomorphisms, then `V ⊗[k] W` is a
+  simple `A ⊗[k] B`-module (via `TauCeti.BialgebraModule.tensorPairAction_surjective`).
 
 ## References
 
@@ -232,30 +229,6 @@ end Uniqueness
 section Surjective
 
 variable {k A B V W : Type*}
-
-/-- **Full endomorphism actions tensor to a full action.** If `A` and `B` act on finite projective
-`k`-modules `V` and `W` through all of their `k`-linear endomorphisms, then `A ⊗[k] B` acts on
-`V ⊗[k] W` through all of its `k`-linear endomorphisms, since
-`End(V) ⊗ End(W) = End(V ⊗ W)` (`homTensorHomEquiv`). -/
-theorem BialgebraModule.tensorPairAction_surjective [CommSemiring k] [Semiring A] [Semiring B]
-    [Algebra k A] [Algebra k B] [AddCommMonoid V] [AddCommMonoid W] [Module k V] [Module k W]
-    [Module A V] [IsScalarTower k A V] [Module B W]
-    [IsScalarTower k B W] [Module.Finite k V] [Module.Projective k V] [Module.Finite k W]
-    [Module.Projective k W]
-    (hV : Function.Surjective (Algebra.lsmul k k V : A →ₐ[k] Module.End k V))
-    (hW : Function.Surjective (Algebra.lsmul k k W : B →ₐ[k] Module.End k W)) :
-    Function.Surjective (BialgebraModule.tensorPairAction (A := A) (B := B) k V W) := by
-  intro φ
-  obtain ⟨t, rfl⟩ := (homTensorHomEquiv k V W V W).surjective φ
-  induction t using TensorProduct.inductionOn with
-  | tmul f g =>
-    obtain ⟨a, rfl⟩ := hV f
-    obtain ⟨b, rfl⟩ := hW g
-    exact ⟨a ⊗ₜ b, TensorProduct.ext' fun v w ↦ by simp⟩
-  | add s t hs ht =>
-    obtain ⟨a, ha⟩ := hs
-    obtain ⟨b, hb⟩ := ht
-    exact ⟨a + b, by rw [map_add, ha, hb, map_add]⟩
 
 open scoped TauCeti.Algebra.TensorProduct.External in
 /-- **Exterior tensor products of fully acting modules are simple.** Over a field `k`, if `A` and

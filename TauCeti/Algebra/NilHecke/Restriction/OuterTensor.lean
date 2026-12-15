@@ -170,10 +170,8 @@ theorem ker_coinvariantToTensorProduct :
     LinearMap.ker (coinvariantToTensorProduct K n m) =
       Module.jacobson (NilHeckeAlgebra K n ⊗[K] NilHeckeAlgebra K m)
         (PolynomialCoinvariant K (Fin (n + m))) := by
-  have hker : IsCoatom (LinearMap.ker (coinvariantToTensorProduct K n m)) := by
-    rw [← isSimpleModule_iff_isCoatom]
-    exact IsSimpleModule.congr ((coinvariantToTensorProduct K n m).quotKerEquivOfSurjective
-      coinvariantToTensorProduct_surjective)
+  have hker : IsCoatom (LinearMap.ker (coinvariantToTensorProduct K n m)) :=
+    LinearMap.isCoatom_ker_of_surjective coinvariantToTensorProduct_surjective
   exact (hker.le_iff_eq isCoatom_jacobson_tensorProduct.1 |>.mp
     (le_jacobson_tensorProduct_iff.mpr hker.1)).symm
 

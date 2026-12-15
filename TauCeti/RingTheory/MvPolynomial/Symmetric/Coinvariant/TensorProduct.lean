@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Coinvariant.Basic
 public import Mathlib.RingTheory.TensorProduct.Basic
+import Mathlib.RingTheory.TensorProduct.MvPolynomial
 
 /-!
 # Splitting the coinvariant algebra into two blocks of variables
@@ -150,25 +151,19 @@ theorem induction_on_mk_rename_castAdd_mul {motive : PolynomialCoinvariant R (Fi
       motive (mk R (Fin (n + m)) (rename (Fin.castAdd m) p₁) *
         mk R (Fin (n + m)) (rename (Fin.natAdd n) p₂)))
     (add : ∀ x y, motive x → motive y → motive (x + y)) : motive q := by
+  -- Split a representative through `R[X ⊕ Y] ≃ R[X] ⊗ R[Y]` (`MvPolynomial.tensorEquivSum`).
   let ψ : MvPolynomial (Fin n) R ⊗[R] MvPolynomial (Fin m) R →ₐ[R]
       PolynomialCoinvariant R (Fin (n + m)) :=
-    Algebra.TensorProduct.lift ((mk R _).comp (rename (Fin.castAdd m)))
-      ((mk R _).comp (rename (Fin.natAdd n))) fun _ _ ↦ Commute.all _ _
-  have hψ : ∀ p : MvPolynomial (Fin (n + m)) R, mk R _ p ∈ ψ.range := by
-    intro p
-    induction p using MvPolynomial.induction_on with
-    | C c => simp
-    | add p q hp hq => simpa using add_mem hp hq
-    | mul_X p a hp =>
-      rw [map_mul]
-      refine mul_mem hp ?_
-      induction a using Fin.addCases with
-      | left i => exact ⟨X i ⊗ₜ 1, by simp [ψ]⟩
-      | right j => exact ⟨1 ⊗ₜ X j, by simp [ψ]⟩
-  obtain ⟨p, rfl⟩ := mk_surjective q
-  obtain ⟨t, ht⟩ := hψ p
-  rw [← ht]
-  clear ht
+    (mk R _).comp ((tensorEquivSum R (Fin n) (Fin m) R).trans
+      (renameEquiv R finSumFinEquiv)).toAlgHom
+  have hψ : ψ = Algebra.TensorProduct.lift ((mk R _).comp (rename (Fin.castAdd m)))
+      ((mk R _).comp (rename (Fin.natAdd n))) fun _ _ ↦ Commute.all _ _ :=
+    Algebra.TensorProduct.ext (MvPolynomial.algHom_ext fun i ↦ by simp [ψ])
+      (MvPolynomial.algHom_ext fun j ↦ by simp [ψ])
+  obtain ⟨t, rfl⟩ := mk_surjective.comp
+    ((tensorEquivSum R (Fin n) (Fin m) R).trans (renameEquiv R finSumFinEquiv)).surjective q
+  change motive (ψ t)
+  rw [hψ]
   induction t using TensorProduct.inductionOn with
   | tmul p₁ p₂ => exact mul p₁ p₂
   | add s t hs ht => simpa only [map_add] using add _ _ hs ht

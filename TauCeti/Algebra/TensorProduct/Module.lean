@@ -7,6 +7,8 @@ module
 
 public import Mathlib.RingTheory.TensorProduct.Maps
 public import Mathlib.Algebra.Algebra.Tower
+public import Mathlib.LinearAlgebra.Contraction
+import Mathlib.LinearAlgebra.TensorProduct.RightExactness
 
 /-!
 # Modules over tensor-product algebras
@@ -30,7 +32,9 @@ with commuting outer actions can reuse the same extension of linearity.
 `BialgebraModule.tensorPairAction` assembles the actions of `A` on `M` and of `B` on `N` into
 an action of `A ⊗[R] B` on `M ⊗[R] N`, using Mathlib's `Algebra.lsmul`,
 `Algebra.TensorProduct.map`, and `Module.endTensorEndAlgHom`. This construction requires only
-algebras, without a coproduct.
+algebras, without a coproduct. When `M` and `N` are finite projective and both factors act
+through all of their `R`-linear endomorphisms, so does `A ⊗[R] B`
+(`BialgebraModule.tensorPairAction_surjective`).
 
 Conversely to the factor actions above, commuting actions of a commutative ring `R` and a ring
 `A` on `M` give an action of `R ⊗[ℤ] A` on `M` by `R`-linear endomorphisms:
@@ -229,6 +233,37 @@ theorem tensorPairAction_natural (f : M →ₗ[A] M') (g : N →ₗ[B] N')
     | tmul m n => simp
 
 end PairAction
+
+section Surjective
+
+variable {R M N}
+variable [Semiring A] [Algebra R A] [Semiring B] [Algebra R B]
+variable [Module A M] [IsScalarTower R A M] [Module B N] [IsScalarTower R B N]
+
+/-- **Full endomorphism actions tensor to a full action.** If `A` and `B` act on finite projective
+`R`-modules `M` and `N` through all of their `R`-linear endomorphisms, then `A ⊗[R] B` acts on
+`M ⊗[R] N` through all of its `R`-linear endomorphisms, since
+`End(M) ⊗ End(N) = End(M ⊗ N)` (`homTensorHomEquiv`). -/
+theorem tensorPairAction_surjective [Module.Finite R M] [Module.Projective R M]
+    [Module.Finite R N] [Module.Projective R N]
+    (hM : Function.Surjective (Algebra.lsmul R R M : A →ₐ[R] Module.End R M))
+    (hN : Function.Surjective (Algebra.lsmul R R N : B →ₐ[R] Module.End R N)) :
+    Function.Surjective (tensorPairAction (A := A) (B := B) R M N) := by
+  have h : ⇑(Module.endTensorEndAlgHom (R := R) (S := R) (A := R) (M := M) (N := N)) =
+      homTensorHomEquiv R M N M N :=
+    congrArg DFunLike.coe (TensorProduct.ext' fun f g ↦ by
+      simp [Module.endTensorEndAlgHom_apply, TensorProduct.AlgebraTensorModule.map_eq] :
+      (Module.endTensorEndAlgHom (R := R) (S := R) (A := R) (M := M) (N := N)).toLinearMap =
+        (homTensorHomEquiv R M N M N).toLinearMap)
+  have he : Function.Surjective
+      (Module.endTensorEndAlgHom (R := R) (S := R) (A := R) (M := M) (N := N)) := by
+    rw [h]
+    exact (homTensorHomEquiv R M N M N).surjective
+  -- `Algebra.TensorProduct.map` is `TensorProduct.map` of the underlying linear maps.
+  exact he.comp (_root_.TensorProduct.map_surjective
+    (g := (Algebra.lsmul R R M : A →ₐ[R] Module.End R M).toLinearMap) hM hN)
+
+end Surjective
 
 end TauCeti.BialgebraModule
 
