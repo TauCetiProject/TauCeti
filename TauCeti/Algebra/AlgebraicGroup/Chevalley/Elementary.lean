@@ -96,6 +96,12 @@ theorem elementarySubgroup_le_iff (H : Subgroup (D.points A)) :
   simp only [elementarySubgroup_def, Subgroup.closure_le, Set.iUnion_subset_iff,
     Set.range_subset_iff, SetLike.mem_coe]
 
+/-- The elementary subgroup is the join of the root subgroups. -/
+theorem elementarySubgroup_eq_iSup :
+    D.elementarySubgroup A = ⨆ γ, (D.rootSubgroupPoints γ A).range := by
+  simp only [elementarySubgroup_def, Subgroup.closure_iUnion, ← MonoidHom.coe_range,
+    Subgroup.closure_eq]
+
 /-- The positive and negative simple root subgroups already generate the elementary subgroup,
 without a field hypothesis. -/
 theorem elementarySubgroup_eq_closure_simpleRootPair :
@@ -242,6 +248,12 @@ theorem extendedElementarySubgroup_eq_rootTorusSubgroup :
     D.extendedElementarySubgroup A = D.rootTorusSubgroup A := by
   rw [extendedElementarySubgroup_def, elementarySubgroup_def, rootTorusSubgroup_def,
     Subgroup.closure_union, ← MonoidHom.coe_range, Subgroup.closure_eq]
+
+/-- The extended elementary subgroup is the join of the root subgroups and the actual torus. -/
+theorem extendedElementarySubgroup_eq_iSup_sup :
+    D.extendedElementarySubgroup A =
+      (⨆ γ, (D.rootSubgroupPoints γ A).range) ⊔ (D.torusPoints A).range := by
+  rw [extendedElementarySubgroup_def, elementarySubgroup_eq_iSup]
 
 /-- If full-weight restriction is surjective, the actual torus lies in the elementary subgroup. -/
 theorem range_torusPoints_le_elementarySubgroup_of_surjective

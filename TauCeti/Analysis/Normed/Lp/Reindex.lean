@@ -57,9 +57,12 @@ geometrically decaying weights.
 
 When `g : ι' → ι` is injective, precomposing a (possibly dependent) family on `ι` with `g`
 preserves `ℓᵖ` membership without increasing the norm (`Memℓp.comp_injective`,
-`lp.norm_le_of_forall_norm_eq_comp`, `lp.norm_le_of_forall_eq_comp`). Extending a sequence by
-zero along any map also preserves `ℓᵖ` membership (`Memℓp.extend_zero`), with the converse for
-injective maps (`Function.Injective.memℓp_extend_zero_iff`). In particular, when
+`lp.norm_le_of_forall_norm_eq_comp`, `lp.norm_le_of_forall_eq_comp`); for `1 ≤ p < ∞` the sum
+of the `p`-th powers of the extended norms of the precomposed family is at most `‖f‖ₑ ^ p`,
+even when that family is not given as an element of `ℓᵖ` (`lp.tsum_enorm_rpow_comp_le`).
+Extending a sequence by zero along any map also preserves `ℓᵖ` membership
+(`Memℓp.extend_zero`), with the converse for injective maps
+(`Function.Injective.memℓp_extend_zero_iff`). In particular, when
 `e : ι' ≃ ι` is a bijection between index types (possibly in different universes), precomposing a
 family on `ι` with `e` preserves `ℓᵖ` membership (`Memℓp.comp_equiv`, `Equiv.memℓp_apply_iff`,
 `Equiv.memℓp_comp_iff`) and the `ℓᵖ` norm (`lp.norm_eq_of_forall_norm_eq_comp_equiv`,
@@ -424,6 +427,16 @@ theorem lp.norm_le_of_forall_eq_comp {α : Type*} {β : Type*} {H : Type*}
     {g : lp (fun _ : α ↦ H) q} {e : α → β} (he : Function.Injective e) (h : ∀ i, g i = f (e i)) :
     ‖g‖ ≤ ‖f‖ :=
   lp.norm_le_of_forall_norm_eq_comp he fun i ↦ congrArg norm (h i)
+
+/-- Reading a sequence in `ℓᵖ` along an injective map, for `1 ≤ p < ∞`, gives a family whose sum
+of `p`-th powers of extended norms is at most the `p`-th power of the extended `ℓᵖ` norm. The
+family need not itself be an element of an `ℓᵖ` space. -/
+theorem lp.tsum_enorm_rpow_comp_le {α : Type*} {β : Type*} {E : β → Type*}
+    [∀ j, NormedAddCommGroup (E j)] {q : ℝ≥0∞} [Fact (1 ≤ q)] (hq : 0 < q.toReal) (f : lp E q)
+    {e : α → β} (he : Function.Injective e) :
+    ∑' i, ‖f (e i)‖ₑ ^ q.toReal ≤ ‖f‖ₑ ^ q.toReal := by
+  rw [lp.enorm_rpow_eq_tsum hq]
+  exact tsum_comp_le_tsum_of_injective he fun j ↦ ‖f j‖ₑ ^ q.toReal
 
 /-- **Equivalence invariance of the `ℓᵖ` norm.** Two dependent sequences in `ℓᵖ` whose pointwise
 norms match along an equivalence of index types have equal norm at every exponent `0 ≤ q ≤ ∞`. -/

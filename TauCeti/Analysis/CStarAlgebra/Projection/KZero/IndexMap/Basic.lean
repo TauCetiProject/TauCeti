@@ -16,7 +16,7 @@ import TauCeti.Analysis.Matrix.GeneralLinearGroup.Polar
 import TauCeti.Data.Matrix.Block
 import TauCeti.LinearAlgebra.Matrix.ConjTranspose
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Stable
-import TauCeti.LinearAlgebra.Matrix.StarProjection
+import TauCeti.LinearAlgebra.Matrix.StarProjection.Basic
 import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.Basic
 
 /-!
@@ -56,7 +56,8 @@ only depends on the class of `u` in `K₁(Q)`, and it defines a homomorphism.
   `TauCeti.UnitizationKOne.unitaryIndex_eq_of_joined`: additivity, invariance under relabelling and
   homotopy invariance.
 * `TauCeti.UnitizationKOne.unitaryIndex_eq_of_mk_eq_mk`: the index only depends on the class in
-  `K₁(Q)`, and `TauCeti.UnitizationKOne.indexMap_eq` computes `δ₁` on a unitary representative.
+  `K₁(Q)`, and `TauCeti.UnitizationKOne.indexMap_eq` computes `δ₁` on a unitary representative,
+  `TauCeti.UnitizationKOne.indexMap_mk_toUnits_reindex` on a unitary indexed by any finite type.
 * `TauCeti.UnitizationKOne.map_comp_indexMap_eq_zero`,
   `TauCeti.UnitizationKOne.indexMap_comp_map_eq_zero`: the composites `K₁(Q) → K₀(J) → K₀(A)` and
   `K₁(A) → K₁(Q) → K₀(J)` vanish.
@@ -573,6 +574,21 @@ theorem indexMap_eq (hι : Function.Injective ι) (hπ : Function.Surjective π)
     indexMap ι π hι hπ h x =
       unitaryIndex ι π hι hπ h (u : Matrix (Fin k) (Fin k) (Unitization ℂ Q)) hu :=
   indexFun_eq hι hπ h hu hx.symm
+
+/-- **The index map on a unitary of any size.** For a unitary matrix `u` over `Q⁺` indexed by any
+finite type `n` and a relabelling `σ : n ≃ Fin k`, the index map sends the class of `u`, relabelled
+by `σ`, to the index of `u`. -/
+theorem indexMap_mk_toUnits_reindex (hι : Function.Injective ι) (hπ : Function.Surjective π)
+    (h : Function.Exact ι π) {k : ℕ} (σ : n ≃ Fin k) {u : Matrix n n (Unitization ℂ Q)}
+    (hu : u ∈ unitary (Matrix n n (Unitization ℂ Q))) :
+    indexMap ι π hι hπ h (Additive.ofMul (UnitizationKOne.equivStableComponentGroup.symm
+        (StableComponentGroup.mk _ k (Unitary.toUnits ⟨reindex σ σ u,
+          submatrix_equiv_mem_unitary.2 hu⟩)))) =
+      unitaryIndex ι π hι hπ h u hu := by
+  rw [indexMap_eq hι hπ h (u := Unitary.toUnits ⟨reindex σ σ u, submatrix_equiv_mem_unitary.2 hu⟩)
+    (submatrix_equiv_mem_unitary.2 hu)
+    (by rw [toMul_ofMul, UnitizationKOne.coe_equivStableComponentGroup_symm_apply])]
+  exact unitaryIndex_reindex hι hπ h σ hu
 
 /-- For a star homomorphism `ψ : B → Q`, the index map sends the image under `K₁(ψ)` of the class of
 a unitary `u` over `B⁺` to the index of the unitary `ψ⁺(u)`. -/
