@@ -10,7 +10,7 @@ import TauCeti.Analysis.Normed.Lp.L2Norm
 import TauCeti.Topology.Algebra.InfiniteSum.Real
 
 /-!
-# The `ℓ²` pairing of the convolution powers of a step distribution
+# The Cauchy–Schwarz inequality for the return probabilities of a step distribution
 
 For a summable symmetric step distribution `μ` on a group, the `ℓ²` pairing of the convolution
 powers `μ^{*j}` and `μ^{*n}` is the return probability `p_{j+n} = μ^{*(j+n)}(1)`
@@ -28,19 +28,9 @@ used to identify the spectral radius with the norm of convolution by `μ` on `�
 
 public section
 
-open DiscreteConvolution
-open scoped DiscreteConvolution
-
 namespace TauCeti
 
 variable {G : Type*} [Group G] {μ : G → ℝ}
-
-/-- For summable symmetric `μ`, the pairing of the convolution powers `μ^{*j}` and `μ^{*n}` is the
-return probability `p_{j+n}`. -/
-theorem tsum_convPow_mul_convPow (hμ : Summable μ) (hs : ∀ g, μ g⁻¹ = μ g) (j n : ℕ) :
-    ∑' g, convPow μ j g * convPow μ n g = returnProb μ (j + n) := by
-  rw [returnProb_def, convPow_add hμ, ringConvolution_eq_tsum_inv_mul]
-  simp [convPow_apply_inv hμ hs]
 
 /-- For summable symmetric `μ`, the return probabilities satisfy `p_{j+n}² ≤ p_{2j} p_{2n}`, by
 the Cauchy–Schwarz inequality for `μ^{*j}` and `μ^{*n}`. -/
