@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Calculus.ContDiff.Defs
 public import Mathlib.Analysis.Calculus.FDeriv.Defs
 public import Mathlib.Analysis.InnerProductSpace.Adjoint
+public import Mathlib.LinearAlgebra.Trace
 public import Mathlib.Topology.Algebra.Module.ContinuousLinearMap.Invertible
 public import Mathlib.Topology.Algebra.Module.Determinant
 public import Mathlib.Topology.Algebra.Module.FiniteDimension
@@ -112,6 +113,15 @@ open set `U` and mapping it into an open set `V`, with an inverse `Ψ` different
   equivalence preserves the image of the vanishing-derivative locus.
 * `ContinuousLinearEquiv.det_fderiv_symm_comp_comp`: conjugation by a continuous linear
   equivalence preserves the Jacobian determinant, `det D(e⁻¹ ∘ Φ ∘ e)(x) = det DΦ(e x)`.
+* `ContinuousLinearEquiv.fderiv_comp_comp_symm_sub`: transporting a map along an affine change
+  of variables `x ↦ e₁ x + c` and a linear equivalence `e₂` of the target conjugates its
+  derivative, `D(e₂ ∘ u ∘ e₁⁻¹(· - c))(e₁ x + c) = e₂ ∘ Du(x) ∘ e₁⁻¹`.
+* `ContinuousLinearEquiv.trace_fderiv_comp_comp_symm_sub`: for a self-map, this transport
+  preserves the trace of the derivative, `tr D(e ∘ u ∘ e⁻¹(· - c))(e x + c) = tr Du(x)`.
+* `LinearIsometryEquiv.fderiv_rigidMotion` and `LinearIsometryEquiv.trace_fderiv_rigidMotion`:
+  for a linear isometric equivalence `O` and the rigid motion `T x = O x + c`, a vector field
+  transported to `y ↦ O u(O⁻¹ (y - c))` has derivative `O Du(x) O⁻¹` at `T x`, written with
+  `LinearIsometryEquiv.conjStarAlgEquiv`, and the same divergence `div u (x)`.
 
 Precomposition by a continuous linear equivalence preserves the image of the vanishing-derivative
 locus, with no differentiability premise. This follows the totalized derivative calculation in
@@ -637,6 +647,62 @@ theorem ContinuousLinearEquiv.det_fderiv_symm_comp_comp {𝕜 : Type*} [Nontrivi
     (fderiv 𝕜 (e.symm ∘ Φ ∘ e) x).det = (fderiv 𝕜 Φ (e x)).det := by
   rw [e.symm.comp_fderiv, e.comp_right_fderiv]
   exact LinearMap.det_conj (fderiv 𝕜 Φ (e x) : F →ₗ[𝕜] F) e.symm.toLinearEquiv
+
+/-- Transporting a map `u` along the affine map `x ↦ e₁ x + c` of its source and the continuous
+linear equivalence `e₂` of its target conjugates its derivative: the derivative of
+`y ↦ e₂ (u (e₁⁻¹ (y - c)))` at `e₁ x + c` is `e₂ ∘ Du(x) ∘ e₁⁻¹`. No differentiability hypothesis
+is needed. -/
+theorem ContinuousLinearEquiv.fderiv_comp_comp_symm_sub {𝕜 : Type*} [NontriviallyNormedField 𝕜]
+    {E F G H : Type*} [NormedAddCommGroup E] [NormedSpace 𝕜 E] [NormedAddCommGroup F]
+    [NormedSpace 𝕜 F] [NormedAddCommGroup G] [NormedSpace 𝕜 G] [NormedAddCommGroup H]
+    [NormedSpace 𝕜 H] (e₁ : E ≃L[𝕜] F) (e₂ : G ≃L[𝕜] H) (u : E → G) (c : F) (x : E) :
+    fderiv 𝕜 (fun y => e₂ (u (e₁.symm (y - c)))) (e₁ x + c) =
+      (e₂ : G →L[𝕜] H) ∘L fderiv 𝕜 u x ∘L (e₁.symm : F →L[𝕜] E) := by
+  have h : (fun y => e₂ (u (e₁.symm (y - c)))) = fun y => (e₂ ∘ u ∘ e₁.symm) (y - c) := rfl
+  rw [h, fderiv_comp_sub, e₂.comp_fderiv, e₁.symm.comp_right_fderiv, add_sub_cancel_right,
+    e₁.symm_apply_apply]
+
+/-- Transporting a self-map `u` along the affine map `x ↦ e x + c` preserves the trace of its
+derivative: the derivative of `y ↦ e (u (e⁻¹ (y - c)))` at `e x + c` has the trace of `Du(x)`. No
+differentiability hypothesis is needed. -/
+theorem ContinuousLinearEquiv.trace_fderiv_comp_comp_symm_sub {𝕜 : Type*}
+    [NontriviallyNormedField 𝕜] {E F : Type*} [NormedAddCommGroup E] [NormedSpace 𝕜 E]
+    [NormedAddCommGroup F] [NormedSpace 𝕜 F] (e : E ≃L[𝕜] F) (u : E → E) (c : F) (x : E) :
+    LinearMap.trace 𝕜 F (fderiv 𝕜 (fun y => e (u (e.symm (y - c)))) (e x + c)) =
+      LinearMap.trace 𝕜 E (fderiv 𝕜 u x) := by
+  have hconj : (fderiv 𝕜 (fun y => e (u (e.symm (y - c)))) (e x + c) : F →ₗ[𝕜] F) =
+      e.toLinearEquiv.conj (fderiv 𝕜 u x) := by
+    rw [e.fderiv_comp_comp_symm_sub e u c x]
+    ext v
+    simp [LinearEquiv.conj_apply]
+  rw [hconj, LinearMap.trace_conj']
+
+section RigidMotion
+
+variable {F G : Type*} [NormedAddCommGroup F] [InnerProductSpace ℝ F] [NormedAddCommGroup G]
+  [InnerProductSpace ℝ G]
+
+/-- **Covariance of the derivative under a rigid motion.** For a linear isometric equivalence `O`,
+the transported field `y ↦ O u(O⁻¹ (y - c))` has derivative `O Du(x) O⁻¹` at `O x + c`. No
+regularity of `u` is needed. -/
+theorem LinearIsometryEquiv.fderiv_rigidMotion [CompleteSpace F] [CompleteSpace G]
+    (O : F ≃ₗᵢ[ℝ] G) (u : F → F) (c : G) (x : F) :
+    fderiv ℝ (fun y => O (u (O.symm (y - c)))) (O x + c) = O.conjStarAlgEquiv (fderiv ℝ u x) := by
+  have h := O.toContinuousLinearEquiv.fderiv_comp_comp_symm_sub O.toContinuousLinearEquiv u c x
+  simp only [LinearIsometryEquiv.coe_toContinuousLinearEquiv,
+    ← LinearIsometryEquiv.toContinuousLinearEquiv_symm] at h
+  rw [h, LinearIsometryEquiv.conjStarAlgEquiv_apply]
+
+/-- **Invariance of the divergence under a rigid motion.** For a linear isometric equivalence `O`,
+the transported field `y ↦ O u(O⁻¹ (y - c))` has divergence `div u (x)` at `O x + c`. No
+regularity of `u` is needed. -/
+theorem LinearIsometryEquiv.trace_fderiv_rigidMotion (O : F ≃ₗᵢ[ℝ] G) (u : F → F) (c : G)
+    (x : F) :
+    LinearMap.trace ℝ G (fderiv ℝ (fun y => O (u (O.symm (y - c)))) (O x + c)) =
+      LinearMap.trace ℝ F (fderiv ℝ u x) :=
+  O.toContinuousLinearEquiv.trace_fderiv_comp_comp_symm_sub u c x
+
+end RigidMotion
 
 /-- **A compact part of a fibre of regular points is finite.** If every point of `s ∩ f⁻¹(y)` is a
 point where `f` has an antilipschitz derivative, for instance an invertible derivative between
