@@ -138,8 +138,9 @@ theorem martingale_petermichlPartialSum (c : ℕ → E) :
   have hd (n : ℕ) : LpDifferences volume petermichlFiltration 1
       (fun i : Fin (n + 1) ↦ fun x ↦
         (haarFun (2 * (i.val + 1)) x - haarFun (2 * (i.val + 1) + 1) x) • c i.val) := by
-    simpa [petermichlFiltration, haarBlockGenerator_one_depth, pow_mul, pow_add,
-      sub_eq_add_neg] using
+    -- At depth one, the block filtration reveals the same two children at each step.
+    rw [petermichlFiltration]
+    simpa only [pow_one, haarBlockGenerator_one_neg_one_pow] using
       lpDifferences_haarBlockGenerator_smul 1 (fun j ↦ (-1 : ℝ) ^ j)
         (fun i : Fin (n + 1) ↦ c i.val) 1
   -- The last index of each prefix has value `n`, for both the time and coefficient.

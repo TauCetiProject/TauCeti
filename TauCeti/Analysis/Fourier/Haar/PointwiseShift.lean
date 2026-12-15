@@ -60,8 +60,8 @@ theorem exists_ae_tendsto_petermichlPartialSum_haarCoeff {p : ℝ≥0∞} {A B :
   have hbound (N : ℕ) :
       eLpNorm (petermichlPartialSum (fun n ↦ haarCoeff f (n + 1)) N) p volume ≤
         (A * B : ℝ≥0) * eLpNorm f p volume := by
-    simpa [petermichlPartialSum_def, ← Fin.sum_univ_eq_sum_range,
-      haarBlockGenerator_one_depth, pow_mul, pow_add, sub_eq_add_neg] using
+    simpa only [petermichlPartialSum_def, ← Fin.sum_univ_eq_sum_range,
+      haarBlockGenerator_one_neg_one_pow] using
       eLpNorm_sum_haarBlockGenerator_smul_haarCoeff_le (r := 1)
         (a := fun j ↦ (-1 : ℝ) ^ j) (by intro j _; simp [abs_pow])
         hA hB hp hp_top hf hmean N
