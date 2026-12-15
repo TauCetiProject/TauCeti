@@ -378,11 +378,6 @@ private theorem elim_add_single_none (x : V → ℤ) (j : ℤ) :
   funext a
   cases a <;> simp
 
--- Erasing an old direction commutes with the inclusion of the old directions.
-private theorem map_some_erase (I : Finset V) (w : V) :
-    (I.map Function.Embedding.some).erase (some w) = (I.erase w).map Function.Embedding.some :=
-  (Finset.map_erase _ _ _).symm
-
 /-- **Lifting to a constant height is a cubical chain map.** -/
 theorem cubicalBoundary_comp_levelLift (j : ℤ) :
     cubicalBoundary (Option V) ∘ₗ levelLift V j = levelLift V j ∘ₗ cubicalBoundary V := by
@@ -392,7 +387,7 @@ theorem cubicalBoundary_comp_levelLift (j : ℤ) :
     one_smul, faceSum_eq_sum, map_sum, map_add]
   rw [liftAt_directions, Finset.sum_map]
   refine Finset.sum_congr rfl fun w _ => ?_
-  simp only [Function.Embedding.some_apply, liftAt, map_some_erase, elim_add_single_some]
+  simp only [Function.Embedding.some_apply, liftAt, Finset.map_erase, elim_add_single_some]
 
 /-- Lifting to a constant height is a right inverse of the projection. -/
 theorem dropNoneChain_comp_levelLift (j : ℤ) : dropNoneChain V ∘ₗ levelLift V j = LinearMap.id := by
