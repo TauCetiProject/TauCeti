@@ -262,32 +262,24 @@ private theorem heatKernel_sub_le_of_le_abs_sub (ht : 0 < t) (hct : 8 * c * t < 
     (hd : 0 ≤ d) (hxy : d ≤ |x - y|) :
     heatKernel t (x - y) ≤ (4 * π * t) ^ (-(1 : ℝ) / 2) * exp (-d ^ 2 / (8 * t)) *
       (exp (-c * y ^ 2) * exp (c * x ^ 2 / (1 - 8 * c * t))) := by
-  -- The Gaussian-growth bound at time `2t`, with its normalizing constant cancelled.
+  -- Split off `exp(-(x-y)²/(8t))` and bound the time-`2t` kernel by its Gaussian-growth bound.
   have h2 := heatKernel_sub_le_mul_exp_real (c := c) (by positivity : 0 < 2 * t)
     (by linarith : 4 * c * (2 * t) < 1) x y
-  rw [heatKernel_real_apply, mul_assoc _ (exp (-c * y ^ 2))] at h2
-  have h2' : exp (-(x - y) ^ 2 / (8 * t)) ≤
-      exp (-c * y ^ 2) * exp (c * x ^ 2 / (1 - 8 * c * t)) := by
-    have := le_of_mul_le_mul_left h2 (by positivity)
-    rwa [show 4 * (2 * t) = 8 * t by ring, show 4 * c * (2 * t) = 8 * c * t by ring] at this
   have hd2 : d ^ 2 ≤ (x - y) ^ 2 := by
     rw [← sq_abs (x - y)]
     exact pow_le_pow_left₀ hd hxy 2
-  have hsplit : exp (-(x - y) ^ 2 / (4 * t)) =
-      exp (-(x - y) ^ 2 / (8 * t)) * exp (-(x - y) ^ 2 / (8 * t)) := by
-    rw [← exp_add]; congr 1; field_simp; ring
-  rw [heatKernel_real_apply, hsplit, mul_assoc ((4 * π * t) ^ _)]
-  gcongr
-
-/-- `(4πt)^(-1/2) exp(-b/t) → 0` as `t → 0⁺`, for `b > 0`. -/
-private theorem tendsto_four_pi_mul_rpow_mul_exp_neg_div {b : ℝ} (hb : 0 < b) :
-    Tendsto (fun t ↦ (4 * π * t) ^ (-(1 : ℝ) / 2) * exp (-b / t)) (𝓝[>] 0) (𝓝 0) := by
-  have h := (tendsto_rpow_mul_exp_neg_div_nhdsGT_zero (-(1 : ℝ) / 2) hb).const_mul
-    ((4 * π) ^ (-(1 : ℝ) / 2))
-  rw [mul_zero] at h
-  refine h.congr' (eventually_nhdsWithin_of_forall fun t (ht : 0 < t) ↦ ?_)
-  simp only
-  rw [mul_rpow (by positivity) ht.le, mul_assoc]
+  have hconst : (2 : ℝ) ^ ((1 : ℝ) / 2) * (4 * π * (2 * t)) ^ (-(1 : ℝ) / 2) =
+      (4 * π * t) ^ (-(1 : ℝ) / 2) := by
+    rw [show 4 * π * (2 * t) = 2 * (4 * π * t) by ring, mul_rpow (by norm_num) (by positivity),
+      ← mul_assoc, ← rpow_add (by norm_num)]
+    norm_num
+  rw [heatKernel_eq_mul_heatKernel_two_mul (t := t) (x - y), Module.finrank_self, Nat.cast_one,
+    Real.norm_eq_abs, sq_abs]
+  calc _ ≤ 2 ^ ((1 : ℝ) / 2) * exp (-d ^ 2 / (8 * t)) * ((4 * π * (2 * t)) ^ (-(1 : ℝ) / 2) *
+        exp (-c * y ^ 2) * exp (c * x ^ 2 / (1 - 4 * c * (2 * t)))) := by
+          gcongr
+          exact (heatKernel_pos (by positivity) _).le
+    _ = _ := by rw [← hconst, show 4 * c * (2 * t) = 8 * c * t by ring]; ring
 
 /-- **Localization at the initial line.** If `y ↦ exp(-c y²) h(y)` is integrable and `h` vanishes
 on `(x₀ - δ, x₀ + δ)`, then the heat flow of `h` tends to `0` as `(t, x) → (0, x₀)` with `t > 0`. -/
@@ -302,7 +294,8 @@ private theorem tendsto_heatCauchyPotential_of_eq_zero {h : ℝ → ℝ} {x₀ �
       (by simp)
   -- The potential is bounded by `F(t) G(t, x)`, with `F(t) → 0` as `t → 0⁺` and `G` continuous.
   set A := ∫ y, exp (-c * y ^ 2) * |h y|
-  have hF := (tendsto_four_pi_mul_rpow_mul_exp_neg_div (by positivity : 0 < (δ / 2) ^ 2 / 8)).comp
+  have hF := (tendsto_mul_rpow_mul_exp_neg_div_nhdsGT_zero (-(1 : ℝ) / 2)
+    (by positivity : 0 ≤ 4 * π) (by positivity : 0 < (δ / 2) ^ 2 / 8)).comp
     (continuous_fst.continuousWithinAt.tendsto_nhdsWithin (fun p hp ↦ hp) :
       Tendsto Prod.fst (𝓝[{p : ℝ × ℝ | 0 < p.1}] ((0 : ℝ), x₀)) (𝓝[>] 0))
   have hG : ContinuousAt (fun p : ℝ × ℝ ↦ exp (c * p.2 ^ 2 / (1 - 8 * c * p.1)) * A)

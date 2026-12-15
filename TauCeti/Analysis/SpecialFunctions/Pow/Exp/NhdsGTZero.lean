@@ -21,6 +21,9 @@ the off-diagonal decay `exp (-d² / (4t))` of the heat kernel absorbs its normal
 
 * `TauCeti.tendsto_rpow_mul_exp_neg_div_nhdsGT_zero`: `t ^ s * exp (-b / t) → 0` as `t → 0⁺`,
   for any real `s` and `b > 0`.
+* `TauCeti.tendsto_mul_rpow_mul_exp_neg_div_nhdsGT_zero`: `(a t) ^ s * exp (-b / t) → 0` as
+  `t → 0⁺`, for any real `s`, `a ≥ 0` and `b > 0`; with `a = 4π` and `s = -1/2` this is the heat
+  kernel's normalizing factor `(4πt)^(-1/2)`.
 -/
 
 public section
@@ -36,5 +39,15 @@ theorem tendsto_rpow_mul_exp_neg_div_nhdsGT_zero (s : ℝ) {b : ℝ} (hb : 0 < b
     tendsto_inv_nhdsGT_zero).congr' (eventually_nhdsWithin_of_forall fun t (ht : 0 < t) ↦ ?_)
   simp only [Function.comp_apply]
   rw [inv_rpow ht.le, ← rpow_neg ht.le, neg_neg, div_eq_mul_inv]
+
+/-- The function `(a t) ^ s * exp (-b / t)` tends to `0` as `t → 0⁺`, for any real `s`, `a ≥ 0`
+and `b > 0`. -/
+theorem tendsto_mul_rpow_mul_exp_neg_div_nhdsGT_zero (s : ℝ) {a b : ℝ} (ha : 0 ≤ a)
+    (hb : 0 < b) : Tendsto (fun t : ℝ ↦ (a * t) ^ s * exp (-b / t)) (𝓝[>] 0) (𝓝 0) := by
+  have h := (tendsto_rpow_mul_exp_neg_div_nhdsGT_zero s hb).const_mul (a ^ s)
+  rw [mul_zero] at h
+  refine h.congr' (eventually_nhdsWithin_of_forall fun t (ht : 0 < t) ↦ ?_)
+  simp only
+  rw [mul_rpow ha ht.le, mul_assoc]
 
 end TauCeti
