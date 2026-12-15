@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.PDE.Regularity.VanishingMeanOscillation.ReifenbergSpreading
+import TauCeti.Analysis.PDE.Ellipticity.Basic
 import TauCeti.Analysis.PDE.EnergyForm.Restriction
 import TauCeti.Analysis.PDE.Regularity.HarmonicReplacement
 import TauCeti.MeasureTheory.Covering.LevelSetDecay.MaximalFunction
@@ -41,6 +42,22 @@ graph boundary and compact frontier is `(δ, R)`-Reifenberg flat for every `δ >
 finite measure whenever the coefficients have mean oscillation at most `δ λ` below some radius.
 The mean oscillation hypothesis at level `δ` implies it at every larger level
 (`TauCeti.PDE.forall_exists_uniformlyEllipticOn_and_setAverage_le_of_le`).
+
+## Normalization by the ellipticity constant
+
+Dividing `a` and `G` by `λ` does not change the weak solutions. It turns the ellipticity constants
+into `1, Λ / λ` and the mean oscillation bound `δ λ` into `δ`
+(`TauCeti.PDE.forall_exists_uniformlyEllipticOn_and_setAverage_inv_smul_le_of_le_mul`). So both
+estimates hold with `C` and `δ` depending on `λ` and `Λ` only through a bound `ratio` for `Λ / λ`,
+once the datum enters as `‖G‖_{Lᵖ(Ω)} / λ`:
+
+`‖∇u‖_{Lᵖ(Ω)} ≤ C (‖G‖_{Lᵖ(Ω)} / λ + |Ω|^(1/p) |B(0, R₀)|^(-1/2) ‖∇u‖_{L²(Ω)})`
+
+(`TauCeti.PDE.exists_memLp_gradient_and_eLpNorm_le_of_isReifenbergFlat_of_le_mul`) and
+
+`‖∇u‖_{Lᵖ(Ω)} ≤ C (1 + (|Ω| / |B(0, R₀)|)^(1/2)) ‖G‖_{Lᵖ(Ω)} / λ`
+
+(`TauCeti.PDE.exists_memLp_gradient_and_eLpNorm_le_mul_of_isReifenbergFlat_of_le_mul`).
 
 ## The argument
 
@@ -115,6 +132,82 @@ theorem forall_exists_uniformlyEllipticOn_and_setAverage_le_of_le {ι : Type*} [
           (fun w => ‖matrixBilinearForm (a w) - matrixBilinearForm A‖) w ≤ δ' * lam :=
   fun z ρ hρ hρR => (hosc z ρ hρ hρR).imp fun _ hA =>
     ⟨hA.1, hA.2.trans (mul_le_mul_of_nonneg_right hδ hlam)⟩
+
+/-- **The small mean oscillation hypothesis, normalized by `λ`.** If on every ball of radius at
+most `R₀` some constant matrix `A`, uniformly elliptic on `Ω` with constants `λ ≤ Λ ≤ ratio · λ`,
+has `⨍_B 1_Ω ‖a - A‖ ≤ δ λ`, then on every such ball the matrix `λ⁻¹ A` is uniformly elliptic on
+`Ω` with constants `1, ratio` and has `⨍_B 1_Ω ‖λ⁻¹ a - λ⁻¹ A‖ ≤ δ`. -/
+theorem forall_exists_uniformlyEllipticOn_and_setAverage_inv_smul_le_of_le_mul {ι : Type*}
+    [Fintype ι] [DecidableEq ι] {Omega : Set (EuclideanSpace ℝ ι)}
+    {a : EuclideanSpace ℝ ι → Matrix ι ι ℝ} {lam Lam ratio R₀ δ : ℝ} (hratio : Lam ≤ ratio * lam)
+    (hosc : ∀ z ρ, 0 < ρ → ρ ≤ R₀ → ∃ A : Matrix ι ι ℝ,
+      UniformlyEllipticOn Omega (fun _ => A) lam Lam ∧
+        ⨍ w in ball z ρ, Omega.indicator
+          (fun w => ‖matrixBilinearForm (a w) - matrixBilinearForm A‖) w ≤ δ * lam) :
+    ∀ z ρ, 0 < ρ → ρ ≤ R₀ → ∃ A : Matrix ι ι ℝ,
+      UniformlyEllipticOn Omega (fun _ => A) 1 ratio ∧
+        ⨍ w in ball z ρ, Omega.indicator
+          (fun w => ‖matrixBilinearForm ((lam⁻¹ • a) w) - matrixBilinearForm A‖) w ≤ δ := by
+  intro z ρ hρ hρR
+  obtain ⟨A, hA, havg⟩ := hosc z ρ hρ hρR
+  have hlam := hA.pos
+  refine ⟨lam⁻¹ • A, hA.inv_smul_of_le_mul hratio, ?_⟩
+  have hnorm : ∀ w, ‖matrixBilinearForm ((lam⁻¹ • a) w) - matrixBilinearForm (lam⁻¹ • A)‖ =
+      lam⁻¹ * ‖matrixBilinearForm (a w) - matrixBilinearForm A‖ := fun w => by
+    -- Compute the norms in `EuclideanSpace ℝ ι →L[ℝ] EuclideanSpace ℝ ι`, where `norm_smul` is
+    -- available; for bilinear forms the scalar-multiplication classes are slow to infer.
+    rw [norm_matrixBilinearForm_sub_eq_norm_toEuclideanCLM_sub,
+      norm_matrixBilinearForm_sub_eq_norm_toEuclideanCLM_sub, Pi.smul_apply, ← map_sub, ← map_sub,
+      ← smul_sub, map_smul, norm_smul, Real.norm_of_nonneg (inv_nonneg.2 hlam.le)]
+  simp only [hnorm, indicator_const_mul, average_const_mul]
+  rw [inv_mul_le_iff₀ hlam, mul_comm]
+  exact havg
+
+/-- The hypotheses of the global estimates for `(a, G)` with ellipticity constants
+`λ ≤ Λ ≤ ratio · λ` and mean oscillation at most `δ λ` give those for `(λ⁻¹ a, λ⁻¹ G)` with
+constants `1`, `ratio` and mean oscillation at most `δ`, and the datum `λ⁻¹ G` has `Lᵖ` norm
+`‖G‖_{Lᵖ(Ω)} / λ`. -/
+private theorem normalized_hypotheses {p : ℝ≥0∞} {ratio lam Lam R₀ δ : ℝ}
+    {Omega : Opens (EuclideanSpace ℝ (Fin (n + 1)))}
+    {a : EuclideanSpace ℝ (Fin (n + 1)) → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ}
+    {G : EuclideanSpace ℝ (Fin (n + 1)) → EuclideanSpace ℝ (Fin (n + 1))}
+    {u : W1p0 volume Omega 2}
+    (ha : UniformlyEllipticOn (Omega : Set (EuclideanSpace ℝ (Fin (n + 1)))) a lam Lam)
+    (hratio : Lam ≤ ratio * lam)
+    (ham : AEStronglyMeasurable a (volume.restrict (Omega : Set (EuclideanSpace ℝ (Fin (n + 1))))))
+    (hu : ∀ v : W1p0 volume Omega 2,
+      energyFormH1 a 0 0 (u : W1p volume Omega 2) (v : W1p volume Omega 2) =
+        ∫ x in Omega, ⟪G x, W1p.gradient (v : W1p volume Omega 2) x⟫_ℝ)
+    (hosc : ∀ z ρ, 0 < ρ → ρ ≤ R₀ → ∃ A : Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ,
+      UniformlyEllipticOn (Omega : Set (EuclideanSpace ℝ (Fin (n + 1)))) (fun _ => A) lam Lam ∧
+        ⨍ w in ball z ρ, (Omega : Set (EuclideanSpace ℝ (Fin (n + 1)))).indicator
+          (fun w => ‖matrixBilinearForm (a w) - matrixBilinearForm A‖) w ≤ δ * lam)
+    (hGp : MemLp G p (volume.restrict (Omega : Set (EuclideanSpace ℝ (Fin (n + 1)))))) :
+    UniformlyEllipticOn (Omega : Set (EuclideanSpace ℝ (Fin (n + 1)))) (lam⁻¹ • a) 1 ratio ∧
+      AEStronglyMeasurable (lam⁻¹ • a)
+        (volume.restrict (Omega : Set (EuclideanSpace ℝ (Fin (n + 1))))) ∧
+      (∀ v : W1p0 volume Omega 2,
+        energyFormH1 (lam⁻¹ • a) 0 0 (u : W1p volume Omega 2) (v : W1p volume Omega 2) =
+          ∫ x in Omega, ⟪(lam⁻¹ • G) x, W1p.gradient (v : W1p volume Omega 2) x⟫_ℝ) ∧
+      (∀ z ρ, 0 < ρ → ρ ≤ R₀ → ∃ A : Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ,
+        UniformlyEllipticOn (Omega : Set (EuclideanSpace ℝ (Fin (n + 1)))) (fun _ => A) 1 ratio ∧
+          ⨍ w in ball z ρ, (Omega : Set (EuclideanSpace ℝ (Fin (n + 1)))).indicator
+            (fun w => ‖matrixBilinearForm ((lam⁻¹ • a) w) - matrixBilinearForm A‖) w ≤ δ * 1) ∧
+      MemLp (lam⁻¹ • G) p (volume.restrict (Omega : Set (EuclideanSpace ℝ (Fin (n + 1))))) ∧
+      eLpNorm (lam⁻¹ • G) p (volume.restrict (Omega : Set (EuclideanSpace ℝ (Fin (n + 1))))) =
+        eLpNorm G p (volume.restrict (Omega : Set (EuclideanSpace ℝ (Fin (n + 1))))) /
+          ENNReal.ofReal lam := by
+  have hlam := ha.pos
+  refine ⟨ha.inv_smul_of_le_mul hratio, ham.const_smul lam⁻¹, fun v => ?_, by
+    simpa only [mul_one] using
+      forall_exists_uniformlyEllipticOn_and_setAverage_inv_smul_le_of_le_mul hratio hosc,
+    hGp.const_smul lam⁻¹, ?_⟩
+  · have h := energyFormH1_smul_coefficients a 0 0 lam⁻¹ (u : W1p volume Omega 2)
+      (v : W1p volume Omega 2)
+    rw [smul_zero, smul_zero] at h
+    simp only [h, hu v, Pi.smul_apply, real_inner_smul_left, integral_const_mul]
+  · rw [eLpNorm_const_smul, Real.eNorm_eq_ofReal (inv_nonneg.2 hlam.le),
+      ENNReal.ofReal_inv_of_pos hlam, div_eq_mul_inv, mul_comm]
 
 /-- **The global `W^{1,p}` estimate on Reifenberg-flat domains, `2 < p < ∞`.** Let `2 < p < ∞` and
 `0 < λ`. There are constants `C` and `δ > 0`, depending only on `n`, `p`, `λ` and `Λ`, with the
@@ -282,6 +375,104 @@ theorem exists_memLp_gradient_and_eLpNorm_le_mul_of_isReifenbergFlat {p : ℝ≥
                 ((μΩ / V) ^ (2⁻¹ : ℝ) + (ENNReal.ofReal lam)⁻¹) := le_self_add
           _ = _ := by ring
     _ = _ := by rw [ENNReal.coe_mul, ENNReal.coe_toNNReal hlam']; ring
+
+/-- **The global `W^{1,p}` estimate on Reifenberg-flat domains, normalized by the ellipticity
+constant.** Let `2 < p < ∞` and fix `ratio`. There are constants `C` and `δ > 0`, depending only on
+`n`, `p` and `ratio`, with the following property. Let `Ω ⊆ ℝ^{n+1}` be open, of finite measure and
+`(δ, R₀)`-Reifenberg flat for some `R₀ > 0`. Let `a` be measurable and uniformly elliptic on `Ω`
+with constants `λ ≤ Λ ≤ ratio · λ`, with mean oscillation at most `δ λ` relative to `Ω` on every
+ball `B` of radius at most `R₀`: some constant matrix `A_B`, uniformly elliptic on `Ω` with the same
+constants, has `⨍_B 1_Ω ‖a - A_B‖ ≤ δ λ`. Let `G ∈ Lᵖ(Ω)` and let `u ∈ H¹₀(Ω)` solve
+`-∂ᵢ(aⁱʲ ∂ⱼu) = -div G` weakly in `Ω`. Then `∇u ∈ Lᵖ(Ω)` and
+
+`‖∇u‖_{Lᵖ(Ω)} ≤ C (‖G‖_{Lᵖ(Ω)} / λ + |Ω|^(1/p) |B(0, R₀)|^(-1/2) ‖∇u‖_{L²(Ω)})`.
+
+Compare `TauCeti.PDE.exists_memLp_gradient_and_eLpNorm_le_of_isReifenbergFlat`, whose constants
+depend on `λ` and `Λ` separately. -/
+theorem exists_memLp_gradient_and_eLpNorm_le_of_isReifenbergFlat_of_le_mul {p : ℝ≥0∞}
+    (hp : 2 < p) (hp_top : p ≠ ⊤) (ratio : ℝ) :
+    ∃ C : ℝ≥0, ∃ δ : ℝ, 0 < δ ∧
+      ∀ {Omega : Opens (EuclideanSpace ℝ (Fin (n + 1)))}
+        {a : EuclideanSpace ℝ (Fin (n + 1)) → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ}
+        {G : EuclideanSpace ℝ (Fin (n + 1)) → EuclideanSpace ℝ (Fin (n + 1))}
+        {u : W1p0 volume Omega 2} {R₀ lam Lam : ℝ},
+      UniformlyEllipticOn (Omega : Set (EuclideanSpace ℝ (Fin (n + 1)))) a lam Lam →
+      Lam ≤ ratio * lam →
+      AEStronglyMeasurable a (volume.restrict (Omega : Set (EuclideanSpace ℝ (Fin (n + 1))))) →
+      volume (Omega : Set (EuclideanSpace ℝ (Fin (n + 1)))) ≠ ⊤ →
+      (∀ v : W1p0 volume Omega 2,
+        energyFormH1 a 0 0 (u : W1p volume Omega 2) (v : W1p volume Omega 2) =
+          ∫ x in Omega, ⟪G x, W1p.gradient (v : W1p volume Omega 2) x⟫_ℝ) →
+      0 < R₀ → (Omega : Set (EuclideanSpace ℝ (Fin (n + 1)))).IsReifenbergFlat δ R₀ →
+      (∀ z ρ, 0 < ρ → ρ ≤ R₀ → ∃ A : Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ,
+        UniformlyEllipticOn (Omega : Set (EuclideanSpace ℝ (Fin (n + 1)))) (fun _ => A) lam Lam ∧
+          ⨍ w in ball z ρ, (Omega : Set (EuclideanSpace ℝ (Fin (n + 1)))).indicator
+            (fun w => ‖matrixBilinearForm (a w) - matrixBilinearForm A‖) w ≤ δ * lam) →
+      MemLp G p (volume.restrict (Omega : Set (EuclideanSpace ℝ (Fin (n + 1))))) →
+      MemLp (W1p.gradient (u : W1p volume Omega 2)) p
+          (volume.restrict (Omega : Set (EuclideanSpace ℝ (Fin (n + 1))))) ∧
+        eLpNorm (W1p.gradient (u : W1p volume Omega 2)) p
+            (volume.restrict (Omega : Set (EuclideanSpace ℝ (Fin (n + 1))))) ≤
+          C * (eLpNorm G p (volume.restrict (Omega : Set (EuclideanSpace ℝ (Fin (n + 1))))) /
+              ENNReal.ofReal lam +
+            volume (Omega : Set (EuclideanSpace ℝ (Fin (n + 1)))) ^ p.toReal⁻¹ *
+              volume (ball (0 : EuclideanSpace ℝ (Fin (n + 1))) R₀) ^ (-2⁻¹ : ℝ) *
+                eLpNorm (W1p.gradient (u : W1p volume Omega 2)) 2
+                  (volume.restrict (Omega : Set (EuclideanSpace ℝ (Fin (n + 1)))))) := by
+  obtain ⟨C, δ, hδ, h⟩ :=
+    exists_memLp_gradient_and_eLpNorm_le_of_isReifenbergFlat (n := n) hp hp_top (Lam := ratio)
+      one_pos
+  refine ⟨C, δ, hδ, fun ha hratio ham hfin hu hR₀ hflat hosc hGp => ?_⟩
+  obtain ⟨ha', ham', hu', hosc', hGp', hG⟩ := normalized_hypotheses ha hratio ham hu hosc hGp
+  rw [← hG]
+  exact h ha' ham' hfin hu' hR₀ hflat hosc' hGp'
+
+/-- **The global `W^{1,p}` estimate on Reifenberg-flat domains by the datum alone, normalized by
+the ellipticity constant.** Let `2 < p < ∞` and fix `ratio`. There are constants `C` and `δ > 0`,
+depending only on `n`, `p` and `ratio`, such that under the hypotheses of
+`TauCeti.PDE.exists_memLp_gradient_and_eLpNorm_le_of_isReifenbergFlat_of_le_mul`, with ellipticity
+constants `λ ≤ Λ ≤ ratio · λ`, the gradient of the weak solution `u ∈ H¹₀(Ω)` of
+`-∂ᵢ(aⁱʲ ∂ⱼu) = -div G` lies in `Lᵖ(Ω)` and
+
+`‖∇u‖_{Lᵖ(Ω)} ≤ C (1 + (|Ω| / |B(0, R₀)|)^(1/2)) ‖G‖_{Lᵖ(Ω)} / λ`.
+
+Compare `TauCeti.PDE.exists_memLp_gradient_and_eLpNorm_le_mul_of_isReifenbergFlat`, whose constants
+depend on `λ` and `Λ` separately. -/
+theorem exists_memLp_gradient_and_eLpNorm_le_mul_of_isReifenbergFlat_of_le_mul {p : ℝ≥0∞}
+    (hp : 2 < p) (hp_top : p ≠ ⊤) (ratio : ℝ) :
+    ∃ C : ℝ≥0, ∃ δ : ℝ, 0 < δ ∧
+      ∀ {Omega : Opens (EuclideanSpace ℝ (Fin (n + 1)))}
+        {a : EuclideanSpace ℝ (Fin (n + 1)) → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ}
+        {G : EuclideanSpace ℝ (Fin (n + 1)) → EuclideanSpace ℝ (Fin (n + 1))}
+        {u : W1p0 volume Omega 2} {R₀ lam Lam : ℝ},
+      UniformlyEllipticOn (Omega : Set (EuclideanSpace ℝ (Fin (n + 1)))) a lam Lam →
+      Lam ≤ ratio * lam →
+      AEStronglyMeasurable a (volume.restrict (Omega : Set (EuclideanSpace ℝ (Fin (n + 1))))) →
+      volume (Omega : Set (EuclideanSpace ℝ (Fin (n + 1)))) ≠ ⊤ →
+      (∀ v : W1p0 volume Omega 2,
+        energyFormH1 a 0 0 (u : W1p volume Omega 2) (v : W1p volume Omega 2) =
+          ∫ x in Omega, ⟪G x, W1p.gradient (v : W1p volume Omega 2) x⟫_ℝ) →
+      0 < R₀ → (Omega : Set (EuclideanSpace ℝ (Fin (n + 1)))).IsReifenbergFlat δ R₀ →
+      (∀ z ρ, 0 < ρ → ρ ≤ R₀ → ∃ A : Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ,
+        UniformlyEllipticOn (Omega : Set (EuclideanSpace ℝ (Fin (n + 1)))) (fun _ => A) lam Lam ∧
+          ⨍ w in ball z ρ, (Omega : Set (EuclideanSpace ℝ (Fin (n + 1)))).indicator
+            (fun w => ‖matrixBilinearForm (a w) - matrixBilinearForm A‖) w ≤ δ * lam) →
+      MemLp G p (volume.restrict (Omega : Set (EuclideanSpace ℝ (Fin (n + 1))))) →
+      MemLp (W1p.gradient (u : W1p volume Omega 2)) p
+          (volume.restrict (Omega : Set (EuclideanSpace ℝ (Fin (n + 1))))) ∧
+        eLpNorm (W1p.gradient (u : W1p volume Omega 2)) p
+            (volume.restrict (Omega : Set (EuclideanSpace ℝ (Fin (n + 1))))) ≤
+          C * (1 + (volume (Omega : Set (EuclideanSpace ℝ (Fin (n + 1)))) /
+            volume (ball (0 : EuclideanSpace ℝ (Fin (n + 1))) R₀)) ^ (2⁻¹ : ℝ)) *
+              eLpNorm G p (volume.restrict (Omega : Set (EuclideanSpace ℝ (Fin (n + 1))))) /
+                ENNReal.ofReal lam := by
+  obtain ⟨C, δ, hδ, h⟩ :=
+    exists_memLp_gradient_and_eLpNorm_le_mul_of_isReifenbergFlat (n := n) hp hp_top
+      (Lam := ratio) one_pos
+  refine ⟨C, δ, hδ, fun ha hratio ham hfin hu hR₀ hflat hosc hGp => ?_⟩
+  obtain ⟨ha', ham', hu', hosc', hGp', hG⟩ := normalized_hypotheses ha hratio ham hu hosc hGp
+  rw [mul_div_assoc, ← hG]
+  exact h ha' ham' hfin hu' hR₀ hflat hosc' hGp'
 
 end PDE
 
