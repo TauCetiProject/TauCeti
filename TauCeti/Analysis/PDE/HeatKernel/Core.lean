@@ -193,6 +193,30 @@ theorem weakLaplacianLp_hasCore_range_ambientToLp (hp : p ≠ ∞) :
   rw [← generator_heatSemigroup_eq_weakLaplacianLp hp]
   exact generator_heatSemigroup_hasCore_range_ambientToLp hp
 
+open scoped SchwartzMap in
+/-- Each pair in the weak-Laplacian graph restricted to test functions is the pair of a
+Schwartz function and its Laplacian in `Lᵖ`. -/
+theorem graph_weakLaplacianLp_domRestrict_subset_range_toLp_laplacian :
+    (((weakLaplacianLp E F p).domRestrict
+      (LinearMap.range (TestFunction.ambientToLp ℝ p (volume : Measure E) :
+        𝓓((⊤ : Opens E), F) →L[ℝ] Lp F p (volume : Measure E)).toLinearMap)).graph :
+          Set (Lp F p (volume : Measure E) × Lp F p (volume : Measure E))) ⊆
+      range (fun φ : 𝓢(E, F) ↦ (φ.toLp p, (Δ φ).toLp p)) := by
+  have hp0 : p ≠ 0 := (zero_lt_one.trans_le (Fact.out : 1 ≤ p)).ne'
+  intro q hq
+  obtain ⟨⟨x, ⟨φ, hφ⟩, hx⟩, rfl⟩ := (LinearPMap.mem_graph_iff' _).1 hq
+  set φ' := TestFunction.toSchwartzMapCLM ℝ φ
+  have hφ' : (x : Lp F p (volume : Measure E)) =ᵐ[volume] φ' := by
+    rw [← hφ, TestFunction.coe_toSchwartzMapCLM]
+    exact TestFunction.coeFn_ambientToLp φ
+  refine ⟨φ', Prod.ext (Lp.ext (φ'.coeFn_toLp hp0 volume |>.trans hφ'.symm)) ?_⟩
+  refine (weakLaplacianLp E F p).mem_graph_snd_inj
+    (mem_graph_weakLaplacianLp_of_contDiff (φ'.smooth 2) hφ'
+      (((Δ φ').coeFn_toLp hp0 volume).trans
+        (ae_of_all _ (SchwartzMap.laplacian_apply φ'))))
+    ((weakLaplacianLp E F p).mem_graph ⟨x, hx⟩) rfl |>.trans ?_
+  exact (LinearPMap.domRestrict_apply rfl).symm
+
 /-! ### Schwartz functions are a core for the Laplacian on `L²` -/
 
 section L2
@@ -215,20 +239,8 @@ theorem exists_tendsto_toLp_and_tendsto_toLp_laplacian {ψ χ : Lp G 2 (volume :
   have hsub : (((weakLaplacianLp E G 2).domRestrict
       (LinearMap.range (TestFunction.ambientToLp ℝ 2 (volume : Measure E) :
         𝓓((⊤ : Opens E), G) →L[ℝ] Lp G 2 (volume : Measure E)).toLinearMap)).graph :
-          Set (Lp G 2 (volume : Measure E) × Lp G 2 (volume : Measure E))) ⊆ T := by
-    intro q hq
-    obtain ⟨⟨x, ⟨φ, hφ⟩, hx⟩, rfl⟩ := (LinearPMap.mem_graph_iff' _).1 hq
-    set φ' := TestFunction.toSchwartzMapCLM ℝ φ
-    have hφ' : (x : Lp G 2 (volume : Measure E)) =ᵐ[volume] φ' := by
-      rw [← hφ, TestFunction.coe_toSchwartzMapCLM]
-      exact TestFunction.coeFn_ambientToLp φ
-    refine ⟨φ', Prod.ext (Lp.ext (φ'.coeFn_toLp two_ne_zero volume |>.trans hφ'.symm)) ?_⟩
-    refine (weakLaplacianLp E G 2).mem_graph_snd_inj
-      (mem_graph_weakLaplacianLp_of_contDiff (φ'.smooth 2) hφ'
-        (((Δ φ').coeFn_toLp two_ne_zero volume).trans
-          (ae_of_all _ (SchwartzMap.laplacian_apply φ'))))
-      ((weakLaplacianLp E G 2).mem_graph ⟨x, hx⟩) rfl |>.trans ?_
-    exact (LinearPMap.domRestrict_apply rfl).symm
+          Set (Lp G 2 (volume : Measure E) × Lp G 2 (volume : Measure E))) ⊆ T :=
+    graph_weakLaplacianLp_domRestrict_subset_range_toLp_laplacian
   have hmem := (weakLaplacianLp_hasCore_range_ambientToLp (p := 2)
     ENNReal.ofNat_ne_top).graph_subset_of_isClosed isClosed_closure (hsub.trans subset_closure)
     (mem_graph_weakLaplacianLp_of_laplacian_toTemperedDistribution_eq
