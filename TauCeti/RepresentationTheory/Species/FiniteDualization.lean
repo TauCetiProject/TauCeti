@@ -173,6 +173,8 @@ theorem hasFiniteDualization_iff (e : X.Iso Y) :
 
 end Iso
 
+-- In both orbit shifts the defining equation f^[k + 1] X = f^[k] (f X)
+-- places the first dual next to X, where mixed evaluation cancels it.
 /-- The left dual retains finite dualization. Its first right dual recovers the arrow. -/
 theorem HasFiniteDualization.leftDual (h : X.HasFiniteDualization) :
     X.leftDual.HasFiniteDualization := by
@@ -365,8 +367,9 @@ theorem rightDualIterateIso_one {Y : Arrow} (e : (leftDual^[1] X).Iso Y)
 /-- Splitting off the first `k` left duals from `k` full periods leaves `(m - 1) * k` duals. -/
 theorem leftDual_iterate_split (X : Arrow) (hm : 0 < m) (k : ℕ) :
     leftDual^[k] (leftDual^[(m - 1) * k] X) = leftDual^[m * k] X := by
-  rw [← Function.iterate_add_apply, Nat.add_comm, ← Nat.succ_mul, Nat.succ_eq_add_one,
-    Nat.sub_add_cancel hm]
+  obtain ⟨n, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hm.ne'
+  rw [← Function.iterate_add_apply]
+  simp [Nat.succ_mul, Nat.add_comm]
 
 /-- Right finiteness throughout a positive period gives left finiteness at every index. -/
 theorem finiteLeft_leftDualIterate_of_period (hm : 0 < m) (e : (leftDual^[m] X).Iso X)
@@ -456,8 +459,9 @@ theorem rightDualIterateIsoOfLeftDualPeriod_one_right :
 private theorem apply_firstComparison_map {A B : Arrow} (hA : A.FiniteLeft)
     (f : A.leftDual.Iso B) (ψ : B.rightDual.carrier) (φ : A.leftDual.carrier) :
     φ (((A.leftRightIso hA).trans f.rightDual).symm.map ψ) = f.right.symm (ψ (f.map φ)) := by
-  rw [Iso.symm_map, Iso.trans_map, AddEquiv.symm_trans_apply, apply_leftRightIso_map_symm,
-    Iso.rightDual_map_symm_apply]
+  -- Give simp the forms explicitly so it recognizes evaluation through the dual coercions.
+  simp [AddEquiv.symm_trans_apply, apply_leftRightIso_map_symm hA _ φ,
+    f.rightDual_map_symm_apply ψ φ]
 
 /-- Pairing a left-linear form with the first comparison amounts to evaluating
 the right-linear form on its transport through the period. -/
@@ -505,10 +509,10 @@ def regularLeftDualIso : (regular D).leftDual.Iso (regular D) where
   right := .refl D
   map := (LinearMap.ringLmapEquivSelf D Dᵐᵒᵖ D).toAddEquiv
   map_left := fun (b : D) (φ : D →ₗ[D] D) ↦ by
-    calc
-      _ = φ (op b • (1 : D)) := (regular D).leftDual_smul_apply b φ (1 : D)
-      _ = b • φ 1 := by
-        simpa only [op_smul_eq_mul, one_mul, smul_eq_mul, mul_one] using φ.map_smul b 1
+    simp only [LinearEquiv.coe_toAddEquiv, LinearEquiv.coe_addEquiv_apply,
+      LinearMap.ringLmapEquivSelf_apply, RingEquiv.refl_apply]
+    rw [(regular D).leftDual_smul_apply]
+    simpa only [op_smul_eq_mul, one_mul, smul_eq_mul, mul_one] using φ.map_smul b 1
   map_right b := (LinearMap.ringLmapEquivSelf D Dᵐᵒᵖ D).map_smul (op b)
 
 /-- The left endpoint map of the regular left-dual isomorphism is the identity. -/
@@ -522,7 +526,8 @@ theorem regularLeftDualIso_right : (regularLeftDualIso D).right = RingEquiv.refl
 /-- The regular left-dual isomorphism sends a linear form to its value at one. -/
 @[simp↓]
 theorem regularLeftDualIso_map_apply (φ : D →ₗ[D] D) :
-    (regularLeftDualIso D).map φ = φ 1 := (rfl)
+    (regularLeftDualIso D).map φ = φ 1 := by
+  simp [regularLeftDualIso, LinearEquiv.coe_toAddEquiv]
 
 /-- The regular arrow has finite dualization, witnessed by its period one. -/
 theorem hasFiniteDualization_regular : (regular D).HasFiniteDualization := by
@@ -530,6 +535,7 @@ theorem hasFiniteDualization_regular : (regular D).HasFiniteDualization := by
     Nat.one_pos (regularLeftDualIso D)).mpr
   intro i hi
   obtain rfl := Nat.lt_one_iff.mp hi
+  rw [Function.iterate_zero_apply]
   apply (regularLeftDualIso D).finiteRight_iff.mp
   apply ((regular D).finiteRight_leftDual_iff).mpr
   exact (finiteLeft_def (regular D)).mpr (inferInstanceAs (Module.Finite D D))
