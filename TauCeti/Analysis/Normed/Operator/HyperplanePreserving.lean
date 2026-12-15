@@ -7,9 +7,9 @@ module
 
 public import Mathlib.Analysis.Complex.Basic
 public import Mathlib.Analysis.Normed.Operator.Banach
-public import Mathlib.Analysis.Normed.Module.HahnBanach
+public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
 import TauCeti.Analysis.LocallyConvex.SeparatingDual
-import TauCeti.Analysis.Normed.Module.AddMonoidHom
+import TauCeti.Analysis.Normed.Module.Dual.TriangularSystem
 import TauCeti.Analysis.RCLike.SemilinearMap
 
 /-!
@@ -34,7 +34,8 @@ functionals,
   (`LinearMap.continuous_ringHom_of_forall_exists_strongDual_apply_eq`). The proof uses a
   triangular system of functionals and vectors (`TauCeti.exists_strongDual_apply_eq_ite_of_le`),
   along which a discontinuous `σ` would produce a vector `x` with `‖σ (fₙ x)‖ > n * (‖gₙ‖ + 1)`
-  for all `n`, contradicting `‖gₙ (E x)‖ ≤ ‖gₙ‖ * ‖E x‖`;
+  for all `n` (`AddMonoidHom.exists_forall_lt_norm_apply_of_not_continuous`), contradicting
+  `‖gₙ (E x)‖ ≤ ‖gₙ‖ * ‖E x‖`;
 * for Banach spaces over `RCLike` fields and continuous `σ`, a surjective `E` is continuous and
   open (`LinearMap.continuous_of_forall_exists_strongDual_apply_eq`,
   `LinearMap.isOpenMap_of_forall_exists_strongDual_apply_eq`): `E` is real-linear
@@ -55,7 +56,7 @@ form, as in the Kakutani–Mackey characterization of Hilbert spaces.
 
 public section
 
-open Filter Topology Bornology Metric
+open Filter Topology
 
 namespace LinearMap
 
@@ -93,50 +94,6 @@ variable {𝕜 𝕜₂ X Y : Type*} [RCLike 𝕜] [RCLike 𝕜₂]
   [NormedAddCommGroup X] [NormedSpace 𝕜 X] [NormedAddCommGroup Y] [NormedSpace 𝕜₂ Y]
   {σ : 𝕜 →+* 𝕜₂}
 
-/-- Along a triangular system `f n (v m) = if n = m then 1 else 0` (`n ≤ m`) in a Banach space,
-a discontinuous `σ` lets one choose a convergent series `x = ∑ μₙ vₙ` whose coordinates have
-`σ (f n x)` beyond any prescribed bounds `M n`. -/
-private theorem exists_forall_lt_norm_map_apply [CompleteSpace X] (hσ : ¬Continuous σ)
-    {f : ℕ → StrongDual 𝕜 X} {v : ℕ → X}
-    (hfv : ∀ ⦃n m : ℕ⦄, n ≤ m → f n (v m) = if n = m then 1 else 0) (M : ℕ → ℝ) :
-    ∃ x : X, ∀ n, M n < ‖σ (f n x)‖ := by
-  have hv : ∀ n, 0 < ‖v n‖ := fun n ↦ norm_pos_iff.2 fun h ↦ by
-    simpa [h] using hfv (le_refl n)
-  -- Given the partial sum `s`, the next coefficient `μ` is small but `σ (f n s + μ)` is large.
-  have step (n : ℕ) (s : X) :
-      ∃ μ : 𝕜, ‖μ‖ * ‖v n‖ ≤ (1 / 2) ^ n ∧ M n < ‖σ (f n s + μ)‖ := by
-    obtain ⟨z, hz, hσz⟩ := σ.toAddMonoidHom.exists_norm_lt_lt_norm_of_not_continuous hσ
-      (div_pos (pow_pos (by norm_num : (0 : ℝ) < 1 / 2) n) (hv n)) (M n + ‖σ (f n s)‖)
-    change _ < ‖σ z‖ at hσz
-    refine ⟨z, ((lt_div_iff₀ (hv n)).1 hz).le, ?_⟩
-    rw [map_add]
-    have := norm_sub_norm_le (σ z) (-σ (f n s))
-    rw [norm_neg, sub_neg_eq_add, add_comm] at this
-    linarith
-  choose μ hμ using step
-  let s : ℕ → X := fun n ↦ Nat.rec 0 (fun k sk ↦ sk + μ k sk • v k) n
-  have hs (n : ℕ) : s (n + 1) = s n + μ n (s n) • v n := rfl
-  -- The partial sums converge, since the increments are bounded by `(1 / 2) ^ n`.
-  have hcauchy : CauchySeq s := cauchySeq_of_le_geometric (1 / 2) 1 (by norm_num) fun n ↦ by
-    rw [dist_eq_norm, hs, sub_add_cancel_left, norm_neg, norm_smul, one_mul]
-    exact (hμ n (s n)).1
-  obtain ⟨x, hx⟩ := cauchySeq_tendsto_of_complete hcauchy
-  refine ⟨x, fun n ↦ ?_⟩
-  -- Later terms lie in `ker (f n)`, so `f n x = f n (s (n + 1)) = f n (s n) + μ n (s n)`.
-  have hconst : ∀ m, n + 1 ≤ m → f n (s m) = f n (s (n + 1)) := by
-    intro m hm
-    induction m, hm using Nat.le_induction with
-    | base => rfl
-    | succ m hm ih =>
-      have hnm : n < m := by omega
-      simp [hs, hfv hnm.le, hnm.ne, ih]
-  have hfx : f n x = f n (s (n + 1)) :=
-    tendsto_nhds_unique ((f n).continuous.tendsto x |>.comp hx) <|
-      tendsto_const_nhds.congr' <| (eventually_ge_atTop (n + 1)).mono fun m hm ↦
-        (hconst m hm).symm
-  rw [hfx, hs, map_add, map_smul, hfv le_rfl]
-  simpa using (hμ n (s n)).2
-
 /-- **Automatic continuity of the scalar map.** Let `E : X →ₛₗ[σ] Y` be semilinear from an
 infinite-dimensional Banach space, and suppose every continuous functional `f` on `X` is
 transported to a continuous functional `g` on `Y` with `g (E x) = σ (f x)`. Then `σ` is
@@ -148,11 +105,12 @@ theorem continuous_ringHom_of_forall_exists_strongDual_apply_eq [CompleteSpace X
   by_contra hσ
   obtain ⟨f, v, hfv⟩ := TauCeti.exists_strongDual_apply_eq_ite_of_le 𝕜 X hX
   choose g hg using fun n ↦ hE (f n)
-  obtain ⟨x, hx⟩ := exists_forall_lt_norm_map_apply hσ hfv fun n ↦ n * (‖g n‖ + 1)
+  obtain ⟨x, hx⟩ := (σ : 𝕜 →+ 𝕜₂).exists_forall_lt_norm_apply_of_not_continuous (by simpa using hσ)
+    hfv fun n ↦ n * (‖g n‖ + 1)
   -- `‖σ (f n x)‖ = ‖g n (E x)‖ ≤ ‖g n‖ * ‖E x‖`, which is too small for `n ≥ ‖E x‖`.
   set n := ⌈‖E x‖⌉₊
   have h₁ := hx n
-  rw [← hg] at h₁
+  rw [AddMonoidHom.coe_ofClass, ← hg] at h₁
   have h₂ := (g n).le_opNorm (E x)
   have h₃ := Nat.le_ceil ‖E x‖
   nlinarith [norm_nonneg (g n), norm_nonneg (E x)]
@@ -162,8 +120,8 @@ end ContinuousRingHom
 section Continuous
 
 variable {𝕜 𝕜₂ X Y : Type*} [RCLike 𝕜] [RCLike 𝕜₂]
-  [NormedAddCommGroup X] [NormedSpace 𝕜 X] [NormedSpace ℝ X] [IsScalarTower ℝ 𝕜 X]
-  [NormedAddCommGroup Y] [NormedSpace 𝕜₂ Y] [NormedSpace ℝ Y] [IsScalarTower ℝ 𝕜₂ Y]
+  [NormedAddCommGroup X] [NormedSpace 𝕜 X]
+  [NormedAddCommGroup Y] [NormedSpace 𝕜₂ Y]
   {σ : 𝕜 →+* 𝕜₂} [CompleteSpace X] [CompleteSpace Y]
 
 /-- **Automatic continuity.** Let `E : X →ₛₗ[σ] Y` be a surjective semilinear map of Banach
@@ -174,7 +132,13 @@ theorem continuous_of_forall_exists_strongDual_apply_eq (E : X →ₛₗ[σ] Y) 
     (hsurj : Function.Surjective E)
     (hE : ∀ f : StrongDual 𝕜 X, ∃ g : StrongDual 𝕜₂ Y, ∀ x, g (E x) = σ (f x)) :
     Continuous E := by
+  let : NormedSpace ℝ X := .restrictScalars ℝ 𝕜 X
+  let : NormedSpace ℝ Y := .restrictScalars ℝ 𝕜₂ Y
+  have : IsScalarTower ℝ 𝕜 X := .restrictScalars ℝ 𝕜 X
+  have : IsScalarTower ℝ 𝕜₂ Y := .restrictScalars ℝ 𝕜₂ Y
+  rw [← E.coe_toRealLinearMap hσ]
   refine (E.toRealLinearMap hσ).continuous_of_seq_closed_graph fun u x y hux huy ↦ ?_
+  rw [coe_toRealLinearMap] at huy ⊢
   -- Every transported functional takes the same value at `y` and at `E x`.
   obtain ⟨z, hz⟩ := hsurj (y - E x)
   suffices z = 0 by rwa [this, map_zero, eq_comm, sub_eq_zero] at hz
@@ -193,9 +157,14 @@ theorem continuous_of_forall_exists_strongDual_apply_eq (E : X →ₛₗ[σ] Y) 
 theorem isOpenMap_of_forall_exists_strongDual_apply_eq (E : X →ₛₗ[σ] Y) (hσ : Continuous σ)
     (hsurj : Function.Surjective E)
     (hE : ∀ f : StrongDual 𝕜 X, ∃ g : StrongDual 𝕜₂ Y, ∀ x, g (E x) = σ (f x)) :
-    IsOpenMap E :=
-  ContinuousLinearMap.isOpenMap
-    ⟨E.toRealLinearMap hσ, continuous_of_forall_exists_strongDual_apply_eq E hσ hsurj hE⟩ hsurj
+    IsOpenMap E := by
+  let : NormedSpace ℝ X := .restrictScalars ℝ 𝕜 X
+  let : NormedSpace ℝ Y := .restrictScalars ℝ 𝕜₂ Y
+  have : IsScalarTower ℝ 𝕜 X := .restrictScalars ℝ 𝕜 X
+  have : IsScalarTower ℝ 𝕜₂ Y := .restrictScalars ℝ 𝕜₂ Y
+  have hcont := continuous_of_forall_exists_strongDual_apply_eq E hσ hsurj hE
+  rw [← E.coe_toRealLinearMap hσ] at hcont hsurj ⊢
+  exact ContinuousLinearMap.isOpenMap ⟨E.toRealLinearMap hσ, hcont⟩ hsurj
 
 end Continuous
 

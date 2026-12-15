@@ -7,6 +7,8 @@ module
 
 public import Mathlib.Analysis.LocallyConvex.SeparatingDual
 import Mathlib.Algebra.Module.Submodule.Union
+import Mathlib.Topology.Algebra.Module.FiniteDimension
+import TauCeti.LinearAlgebra.LinearIndependent.Sequence
 import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Pi.Basic
 
 /-!
@@ -156,11 +158,8 @@ theorem LinearIndependent.exists_strongDual_apply_sum_smul_eq {ι : Type*} [Fint
 space is: the space embeds in the algebraic dual of its continuous dual. -/
 theorem SeparatingDual.finiteDimensional_strongDual_iff :
     FiniteDimensional 𝕜 (StrongDual 𝕜 E) ↔ FiniteDimensional 𝕜 E :=
-  ⟨fun _ ↦ .of_injective (ContinuousLinearMap.coeLM 𝕜 : StrongDual 𝕜 E →ₗ[𝕜] E →ₗ[𝕜] 𝕜).flip
-      fun x y h ↦ (eq_iff_forall_dual_eq (R := 𝕜)).2 fun φ ↦ by
-        simpa using LinearMap.congr_fun h φ,
-    fun _ ↦ .of_injective (ContinuousLinearMap.coeLM 𝕜 : StrongDual 𝕜 E →ₗ[𝕜] E →ₗ[𝕜] 𝕜)
-      ContinuousLinearMap.coe_injective⟩
+  ⟨fun _ ↦ .of_injective _ (separatingDual_iff_injective.mp ‹SeparatingDual 𝕜 E›),
+    fun _ ↦ ContinuousLinearMap.finiteDimensional⟩
 
 variable (𝕜 E) in
 /-- An infinite-dimensional space with separating dual carries a **triangular system**:
@@ -170,13 +169,8 @@ theorem TauCeti.exists_strongDual_apply_eq_ite_of_le (hE : ¬FiniteDimensional �
     ∃ (f : ℕ → StrongDual 𝕜 E) (v : ℕ → E),
       ∀ ⦃n m : ℕ⦄, n ≤ m → f n (v m) = if n = m then 1 else 0 := by
   -- The dual is infinite-dimensional, so it contains a linearly independent sequence.
-  have hD : ¬FiniteDimensional 𝕜 (StrongDual 𝕜 E) :=
-    fun h ↦ hE (SeparatingDual.finiteDimensional_strongDual_iff.1 h)
-  let b := Module.Basis.ofVectorSpace 𝕜 (StrongDual 𝕜 E)
-  have : Infinite (Module.Basis.ofVectorSpaceIndex 𝕜 (StrongDual 𝕜 E)) :=
-    not_finite_iff_infinite.1 fun _ ↦ hD (.of_basis b)
-  obtain ⟨f, hf⟩ : ∃ f : ℕ → StrongDual 𝕜 E, LinearIndependent 𝕜 f :=
-    ⟨_, b.linearIndependent.comp _ (Infinite.natEmbedding _).injective⟩
+  obtain ⟨f, hf⟩ := Module.exists_linearIndependent_nat_of_not_finite
+    (mt SeparatingDual.finiteDimensional_strongDual_iff.1 hE)
   -- The first `m + 1` functionals take independent values, so `v m` can be chosen for each `m`.
   have key (m : ℕ) : ∃ v : E, ∀ i : Fin (m + 1), f i v = if (i : ℕ) = m then 1 else 0 := by
     obtain ⟨v, hv⟩ := (hf.comp (Fin.val : Fin (m + 1) → ℕ)
