@@ -17,18 +17,20 @@ import TauCeti.Analysis.Meromorphic.TrailingCoefficient
 /-!
 # The pivot rational function `x ^ N / (x ^ N - 1)`
 
-For `N : ℕ` the pivot `p_N(x) = x ^ N / (x ^ N - 1)` is the rational function whose poles are the
-`N`-th roots of unity. It is the auxiliary function in the proof of uniform mean-growth bounds for
-the universal covering `F` of the plane minus the `N`-th roots of unity, where it compares the
-characteristic of `F` with `N` times itself in two ways. On the one hand, on a disc, the disc-local
-characteristics of `f ^ N`, of `1 / (f ^ N - 1)` and of `p_N ∘ f` differ by absolute constants
-whenever `f` vanishes at the centre, so `T(r, p_N ∘ f)` is at least `N T(r, f) - log 4`. On the
-other hand, the chain identity writes `p_N ∘ f` as `f / (N f')` times the logarithmic derivative of
-`1 - f ^ N`, which the lemma on the logarithmic derivative bounds from above.
+For `N : ℕ` the pivot is `p_N(x) = x ^ N / (x ^ N - 1)`. For `N ≠ 0` it is the rational function
+whose poles are the `N`-th roots of unity; for `N = 0` every `x` satisfies `x ^ 0 = 1`, so the
+totalized `pivotMap 0` is identically zero, and in particular analytic. The pivot is the auxiliary
+function in the proof of uniform mean-growth bounds for the universal covering `F` of the plane
+minus the `N`-th roots of unity, where it compares the characteristic of `F` with `N` times itself
+in two ways. On the one hand, on a disc, the disc-local characteristics of `f ^ N`, of
+`1 / (f ^ N - 1)` and of `p_N ∘ f` differ by absolute constants whenever `f` vanishes at the
+centre, so `T(r, p_N ∘ f)` is at least `N T(r, f) - log 4`. On the other hand, the chain identity
+writes `p_N ∘ f` as `f / (N f')` times the logarithmic derivative of `1 - f ^ N`, which the lemma
+on the logarithmic derivative bounds from above.
 
-The pivot is totalized by Lean's division, so `pivotMap N x = 0` when `x ^ N = 1`; this value is
-not the analytic continuation, the roots of unity being simple poles. Every analytic statement
-keeps the guard `x ^ N ≠ 1`.
+The pivot is totalized by Lean's division, so `pivotMap N x = 0` when `x ^ N = 1`; for `N ≠ 0` this
+value is not the analytic continuation, the roots of unity being simple poles. Every analytic
+statement keeps the guard `x ^ N ≠ 1`.
 
 ## Main definitions and results
 
@@ -60,8 +62,10 @@ open Filter Metric Polynomial Set
 namespace TauCeti
 
 /-- The pivot rational function `p_N(x) = x ^ N / (x ^ N - 1)`. It is totalized by Lean's division:
-`pivotMap N x = 0` when `x ^ N = 1`, which is not the value of an analytic extension, since the
-`N`-th roots of unity are simple poles (`TauCeti.meromorphicOrderAt_pivotMap_of_pow_eq_one`). -/
+`pivotMap N x = 0` when `x ^ N = 1`. For `N ≠ 0` this is not the value of an analytic extension,
+since the `N`-th roots of unity are simple poles
+(`TauCeti.meromorphicOrderAt_pivotMap_of_pow_eq_one`). For `N = 0` every `x` satisfies
+`x ^ 0 = 1`, so `pivotMap 0` is identically zero. -/
 noncomputable def pivotMap (N : ℕ) (x : ℂ) : ℂ :=
   x ^ N / (x ^ N - 1)
 
@@ -79,8 +83,10 @@ variable {N : ℕ} {x : ℂ}
 theorem pivotMap_apply_zero (N : ℕ) : pivotMap N 0 = 0 := by
   rcases eq_or_ne N 0 with rfl | hN <;> simp [pivotMap_def, *]
 
-/-- At an `N`-th root of unity the totalized pivot takes the junk value `0`; the root is a simple
-pole of the analytic pivot (`TauCeti.meromorphicOrderAt_pivotMap_of_pow_eq_one`). -/
+/-- At an `N`-th root of unity the totalized pivot takes the value `0`. For `N ≠ 0` this is a junk
+value: the root is a simple pole of the analytic pivot
+(`TauCeti.meromorphicOrderAt_pivotMap_of_pow_eq_one`). For `N = 0` it says that `pivotMap 0` is
+identically zero. -/
 @[simp]
 theorem pivotMap_of_pow_eq_one (hx : x ^ N = 1) : pivotMap N x = 0 := by
   simp [pivotMap_def, hx]
