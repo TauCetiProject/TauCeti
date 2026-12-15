@@ -125,8 +125,12 @@ private lemma map_slice_mk {a b : N} (γ : Path a b) :
         (Path.Homotopic.Quotient.mk γ : FundamentalGroupoid.mk a ⟶ FundamentalGroupoid.mk b) =
       (Path.Homotopic.Quotient.mk ((Path.refl x).prod γ) :
         FundamentalGroupoid.mk (x, a) ⟶ FundamentalGroupoid.mk (x, b)) := by
-  rw [FundamentalGroupoid.map_map, ← Path.Homotopic.Quotient.mk_map]
-  rfl
+  -- The first component path is the constant path at `x` and the second is `γ` itself.
+  have h : ⇑(γ.map (ContinuousMap.const N x).continuous) = ⇑(Path.refl x) := by
+    funext t
+    rw [Path.map_coe, Function.comp_apply, ContinuousMap.const_apply, Path.refl_apply]
+  rw [FundamentalGroupoid.map_prodMk_map_mk]
+  exact congrArg _ (congrArg₂ Path.prod (Path.ext h) (Path.map_id γ))
 
 variable [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E] [NormedAddCommGroup F]
   [NormedSpace ℝ F] [FiniteDimensional ℝ F] [T2Space M] [ChartedSpace E M] [T2Space N]

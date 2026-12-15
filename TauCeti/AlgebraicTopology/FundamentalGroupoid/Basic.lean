@@ -19,7 +19,8 @@ induced by a continuous map is injective on objects exactly when the map is inje
 `CategoryTheory.Subgroupoid.im` requires), membership of a path class in a subgroupoid is
 unchanged by transporting its endpoints along equalities, a path that stays at its start has the
 class of an identity, paths that agree at every time have the same class, and the induced functor
-of a composite acts on a single morphism as the composite of the induced functors. The inverse of
+of a composite acts on a single morphism as the composite of the induced functors, and the
+functor induced by a map into a product acts on path classes componentwise. The inverse of
 the class of a path is the class of the reversed path, and following the class of a path by an
 `eqToHom` is the class of the cast path.
 
@@ -36,6 +37,8 @@ the class of a path is the class of the reversed path, and following the class o
 * `Path.Homotopic.Quotient.eqToHom_comp_mk_eq_mk_of_forall_apply_eq`: two paths that agree at
   every time have the same class, read along the equality of their starting points.
 * `FundamentalGroupoid.map_comp_map`: the morphism-level form of `FundamentalGroupoid.map_comp`.
+* `FundamentalGroupoid.map_prodMk_map_mk`: the functor induced by a map into a product carries
+  the class of a path to the class of the product of its two component paths.
 * `FundamentalGroupoid.fromPath_naturality_eqToHom`: naturality of `fromPath` up to `eqToHom`
   along a continuous map carrying one path to another.
 * `FundamentalGroupoid.inv_fromPath_mk`, `FundamentalGroupoid.fromPath_mk_comp_eqToHom`: the
@@ -117,6 +120,21 @@ theorem map_comp_map (g : C(Y, Z)) (f : C(X, Y)) {a b : FundamentalGroupoid X} (
     (map (g.comp f)).map p = (map g).map ((map f).map p) := by
   simp only [map_map]
   exact Path.Homotopic.Quotient.map_comp
+
+/-- The functor induced by a map `x ↦ (f x, g x)` into a product carries the class of a path `γ`
+to the class of the product of the paths `f ∘ γ` and `g ∘ γ`. -/
+theorem map_prodMk_map_mk (f : C(X, Y)) (g : C(X, Z)) {a b : X} (γ : Path a b) :
+    (map (f.prodMk g)).map (Path.Homotopic.Quotient.mk γ : mk a ⟶ mk b) =
+      (Path.Homotopic.Quotient.mk ((γ.map f.continuous).prod (γ.map g.continuous)) :
+        mk (f a, g a) ⟶ mk (f b, g b)) := by
+  -- Pointwise, both paths are `t ↦ (f (γ t), g (γ t))`.
+  have h : ⇑(γ.map (f.prodMk g).continuous) =
+      ⇑((γ.map f.continuous).prod (γ.map g.continuous)) := by
+    rw [Path.map_coe, Path.prod_coe, Path.map_coe, Path.map_coe]
+    funext t
+    rw [Function.comp_apply, ContinuousMap.prod_eval, Function.comp_apply, Function.comp_apply]
+  rw [map_map, ← Path.Homotopic.Quotient.mk_map]
+  exact congrArg _ (Path.ext h)
 
 /-- Naturality of `FundamentalGroupoid.fromPath` up to `eqToHom` when a continuous map `φ` pushes
 a path `p` forward to `q` up to `Path.cast`. -/
