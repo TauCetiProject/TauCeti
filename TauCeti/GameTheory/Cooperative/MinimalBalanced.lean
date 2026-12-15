@@ -61,16 +61,9 @@ theorem IsBalanced.isBalancedCollection_support_iff (hw : IsBalanced w) :
   rw [isBalancedCollection_iff, notMem_support]
   exact ⟨And.left, fun h ↦ ⟨h, w, hw, rfl⟩⟩
 
-/-- Balance expressed as a nonnegative combination of incidence vectors giving the all-ones
-vector. -/
-theorem isBalanced_iff_sum_smul_eq_one :
-    IsBalanced w ↔ 0 ≤ w ∧ ∑ S, w S • (fun i ↦ if i ∈ S then (1 : ℝ) else 0) = (1 : ι → ℝ) := by
-  simp [isBalanced_iff, Pi.le_def, funext_iff, mul_ite, sum_filter]
-
 private theorem IsBalanced.eq_of_linearIndepOn (hw : IsBalanced w) {z : Finset ι → ℝ}
     (hz : IsBalanced z) (hsub : support z ⊆ support w)
-    (hli : LinearIndepOn ℝ (fun (S : Finset ι) i ↦ if i ∈ S then (1 : ℝ) else 0) (support w)) :
-    z = w := by
+    (hli : LinearIndepOn ℝ (Design.incMatrix ℝ (· ∈ ·)).col (support w)) : z = w := by
   apply sub_eq_zero.mp
   refine funext (Fintype.linearIndepOn_iff.mp hli (z - w) (fun S hS ↦ ?_) ?_)
   · simp [support_subset_iff'.mp hsub S hS, notMem_support.mp hS]
@@ -80,15 +73,14 @@ private theorem IsBalanced.eq_of_linearIndepOn (hw : IsBalanced w) {z : Finset �
 /-- A balanced collection is minimal under inclusion exactly when the incidence vectors of
 its coalitions are linearly independent. -/
 theorem IsBalancedCollection.minimal_iff_linearIndepOn (hC : IsBalancedCollection C) :
-    Minimal IsBalancedCollection C ↔
-      LinearIndepOn ℝ (fun (S : Finset ι) i ↦ if i ∈ S then (1 : ℝ) else 0) C := by
+    Minimal IsBalancedCollection C ↔ LinearIndepOn ℝ (Design.incMatrix ℝ (· ∈ ·)).col C := by
   obtain ⟨h0, w, hw, rfl⟩ := isBalancedCollection_iff.mp hC
   obtain ⟨hw₀, hw₁⟩ := isBalanced_iff_sum_smul_eq_one.mp hw
   constructor
   · intro hmin
     -- Conic Carathéodory preserves the covering equations and can only shrink the support.
     obtain ⟨z, hz, hzero, hsum, hli⟩ := exists_nonneg_sum_smul_eq_and_linearIndepOn
-      (fun (S : Finset ι) i ↦ if i ∈ S then (1 : ℝ) else 0) hw₀
+      (Design.incMatrix ℝ (· ∈ ·)).col hw₀
     have hsub : support z ⊆ support w := support_subset_iff'.mpr (by simpa using hzero)
     have hz' : IsBalancedCollection (support z) := isBalancedCollection_iff.mpr
       ⟨fun h ↦ h0 (hsub h), z, isBalanced_iff_sum_smul_eq_one.mpr ⟨hz, hsum.trans hw₁⟩, rfl⟩
@@ -119,10 +111,11 @@ theorem _root_.Minimal.ncard_le_of_isBalancedCollection (hC : Minimal IsBalanced
 independent incidence vectors. -/
 theorem IsBalanced.mem_extremePoints_iff_linearIndepOn (hw : IsBalanced w) :
     w ∈ Set.extremePoints ℝ {z : Finset ι → ℝ | IsBalanced z} ↔
-      LinearIndepOn ℝ (fun (S : Finset ι) i ↦ if i ∈ S then (1 : ℝ) else 0) (support w) := by
-  let A : Matrix ι (Finset ι) ℝ := fun i S ↦ if i ∈ S then 1 else 0
+      LinearIndepOn ℝ (Design.incMatrix ℝ (· ∈ ·)).col (support w) := by
+  let A : Matrix ι (Finset ι) ℝ := Design.incMatrix ℝ (· ∈ ·)
   have hA (z : Finset ι → ℝ) (i : ι) : (A *ᵥ z) i = ∑ S with i ∈ S, z S := by
-    simp [A, Matrix.mulVec, dotProduct, sum_filter, ite_mul]
+    simp only [A, Matrix.mulVec_eq_sum, op_smul_eq_smul, ← Matrix.col_def,
+      Design.sum_smul_incMatrix_col_apply]
   -- Write each covering equation as two tight inequalities for the vertex criterion.
   let D := A.fromRows (-A)
   let b := Sum.elim (1 : ι → ℝ) (-1 : ι → ℝ)
@@ -137,7 +130,8 @@ theorem IsBalanced.mem_extremePoints_iff_linearIndepOn (hw : IsBalanced w) :
     Fintype.linearIndepOn_iff]
   refine forall_congr' fun c ↦ ?_
   rw [← and_imp, ← and_imp, and_comm]
-  simp [hDw, D, b, Matrix.neg_mulVec, Sum.forall, hA, funext_iff, mul_ite, sum_filter]
+  simp [hDw, D, b, Matrix.neg_mulVec, Sum.forall, hA, funext_iff,
+    ↓Design.sum_smul_incMatrix_col_apply]
 
 /-- **Shapley's extreme point criterion.** The extreme balanced weights are precisely the
 balanced weights supported on minimal balanced collections. In particular the empty coalition
@@ -179,13 +173,15 @@ theorem core_nonempty_iff_forall_mem_extremePoints {v : Finset ι → ℝ} (hv :
   have hzu := hmax (a := z) ⟨hz, hz₀⟩
   simp only [Set.mem_ofPred_eq, LinearMap.coe_toContinuousLinearMap', dotProductEquiv_apply_apply]
     at hzu
+  rw [← dotProduct]
   calc
-    ∑ S, w S * v S = z ⬝ᵥ v + w ∅ * v ∅ :=
+    w ⬝ᵥ v = z ⬝ᵥ v + w ∅ * v ∅ :=
       (congrArg (· ⬝ᵥ v) heq).trans (by rw [add_dotProduct, single_dotProduct])
     _ ≤ z ⬝ᵥ v := add_le_of_nonpos_right (mul_nonpos_of_nonneg_of_nonpos (hw.nonneg ∅) hv)
     _ ≤ u ⬝ᵥ v := by simpa only [dotProduct_comm v] using hzu
-    _ ≤ v univ := h u
-      (isExtreme_setOf_isBalanced_empty_eq_zero.extremePoints_subset_extremePoints hu)
+    _ ≤ v univ := by
+      simpa only [dotProduct] using h u
+        (isExtreme_setOf_isBalanced_empty_eq_zero.extremePoints_subset_extremePoints hu)
 
 /-! With one player and worth one only at the empty coalition, every extreme balanced
 inequality holds but the core is empty. -/
