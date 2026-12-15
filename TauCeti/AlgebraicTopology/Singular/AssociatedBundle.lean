@@ -198,7 +198,6 @@ theorem simplexMap_singularAction_snd_apply
   exact congrArg (fun z : G × F ↦ z.1 • z.2) (simplexMap_μ_apply g v t)
 
 /-- The constant unit simplex fixes both coordinates of the diagonal action. -/
-@[simp]
 theorem one_singularAction
     (x : (TopCat.toSSet.obj (TopCat.of (TotalSpace G P))).obj n)
     (v : (TopCat.toSSet.obj (TopCat.of F)).obj n) :
@@ -212,7 +211,6 @@ theorem one_singularAction
   exact one_smul G (simplexMap v t : F)
 
 /-- Pointwise multiplication acts by composition on the diagonal product. -/
-@[simp]
 theorem mul_singularAction (g h : (TopCat.toSSet.obj (TopCat.of G)).obj n)
     (x : (TopCat.toSSet.obj (TopCat.of (TotalSpace G P))).obj n)
     (v : (TopCat.toSSet.obj (TopCat.of F)).obj n) :

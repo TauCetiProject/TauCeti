@@ -60,7 +60,6 @@ theorem simplexMap_singularAction_apply
     (simplexMap_μ_apply g x t)
 
 /-- The constant unit simplex fixes each singular frame. -/
-@[simp]
 theorem one_singularAction
     (x : (TopCat.toSSet.obj (TopCat.of (TotalSpace G P))).obj n) :
     (singularAction G P).app n
@@ -73,7 +72,6 @@ theorem one_singularAction
   simp
 
 /-- Pointwise multiplication of group simplices acts by composition. -/
-@[simp]
 theorem mul_singularAction (g h : (TopCat.toSSet.obj (TopCat.of G)).obj n)
     (x : (TopCat.toSSet.obj (TopCat.of (TotalSpace G P))).obj n) :
     (singularAction G P).app n (ULift.up (TopCat.ofHom (simplexMap g * simplexMap h)), x) =
