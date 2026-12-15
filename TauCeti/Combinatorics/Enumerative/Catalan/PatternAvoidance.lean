@@ -13,6 +13,7 @@ import Mathlib.Combinatorics.Enumerative.Catalan.Tree
 import Mathlib.Data.List.NodupEquivFin
 import TauCeti.Data.List.Range
 import TauCeti.Data.List.Sublist
+import TauCeti.GroupTheory.Perm.List
 
 /-!
 # `231`-avoiding permutations
@@ -257,30 +258,20 @@ private theorem exists_treeList (n : ℕ) : ∀ l : List ℕ, l ~ List.range n �
   refine ⟨.node () bl br, by simp only [BinaryTree.numNodes, hbl, hbr]; omega, ?_⟩
   rw [treeList, hbl', hbr', hbl, hbr, hRR0, Nat.add_sub_of_le (by omega)]
 
-/-- The one-line notation of a permutation of `Fin n`, as a list of natural numbers. -/
-private def permList {n : ℕ} (σ : Equiv.Perm (Fin n)) : List ℕ := List.ofFn fun i ↦ (σ i : ℕ)
-
-/-- The one-line notation of a permutation of `Fin n` is a permutation of `0, …, n - 1`. -/
-private theorem permList_perm {n : ℕ} (σ : Equiv.Perm (Fin n)) : permList σ ~ List.range n := by
-  have hnd : (permList σ).Nodup := List.nodup_ofFn.mpr (Fin.val_injective.comp σ.injective)
-  refine hnd.perm_range (fun x hx ↦ ?_) (by simp [permList])
-  obtain ⟨i, rfl⟩ := List.mem_ofFn.mp hx
-  exact (σ i).isLt
-
 /-- A permutation avoids `231` exactly when its one-line notation does. -/
 private theorem not_containsPattern_iff_listAvoids231 {n : ℕ} (σ : Equiv.Perm (Fin n)) :
-    ¬σ.ContainsPattern (finRotate 3) ↔ ListAvoids231 (permList σ) := by
-  have hlen : (permList σ).length = n := by simp [permList]
+    ¬σ.ContainsPattern (finRotate 3) ↔ ListAvoids231 (List.ofFn fun i ↦ (σ i : ℕ)) := by
+  have hlen : (List.ofFn fun i ↦ (σ i : ℕ)).length = n := List.length_ofFn
   rw [Equiv.Perm.containsPattern_finRotate_three_iff]
   constructor
   · intro h a b c habc hlt
     obtain ⟨f, hf⟩ := List.sublist_iff_exists_fin_orderEmbedding_get_eq.mp habc
     have h0 : a = (σ ⟨f 0, (f 0).isLt.trans_eq hlen⟩).val := by
-      simpa [permList] using hf 0
+      simpa using hf 0
     have h1 : b = (σ ⟨f 1, (f 1).isLt.trans_eq hlen⟩).val := by
-      simpa [permList] using hf 1
+      simpa using hf 1
     have h2 : c = (σ ⟨f 2, (f 2).isLt.trans_eq hlen⟩).val := by
-      simpa [permList] using hf 2
+      simpa using hf 2
     refine h ⟨⟨f 0, (f 0).isLt.trans_eq hlen⟩, ⟨f 1, (f 1).isLt.trans_eq hlen⟩,
       ⟨f 2, (f 2).isLt.trans_eq hlen⟩, ?_⟩
     have h01 : f 0 < f 1 := f.strictMono (by simp)
@@ -289,8 +280,8 @@ private theorem not_containsPattern_iff_listAvoids231 {n : ℕ} (σ : Equiv.Perm
     simp only [Fin.lt_def] at h01 h12 ⊢
     refine ⟨h01, h12, ?_, ?_⟩ <;> omega
   · rintro h ⟨i, j, k, hij, hjk, h1, h2⟩
-    have hsub := List.triple_getElem_sublist (permList σ) hij hjk (by omega)
-    simp only [permList, List.getElem_ofFn] at hsub
+    have hsub := List.triple_getElem_sublist (List.ofFn fun i ↦ (σ i : ℕ)) hij hjk (by omega)
+    simp only [List.getElem_ofFn] at hsub
     exact h _ _ _ hsub ⟨h1, h2⟩
 
 /-- **`231`-avoiding permutations are counted by the Catalan numbers.** Exactly `Cₙ`
@@ -302,8 +293,8 @@ theorem card_avoids_231 (n : ℕ) :
   rw [Nat.card_eq_fintype_card, Fintype.card_subtype,
     ← BinaryTree.treesOfNumNodesEq_card_eq_catalan]
   have hex : ∀ σ ∈ univ.filter fun σ : Equiv.Perm (Fin n) => ¬σ.ContainsPattern (finRotate 3),
-      ∃ b : BinaryTree Unit, b.numNodes = n ∧ treeList b = permList σ := fun σ hσ ↦
-    exists_treeList n _ (permList_perm σ)
+      ∃ b : BinaryTree Unit, b.numNodes = n ∧ treeList b = List.ofFn fun i ↦ (σ i : ℕ) := fun σ hσ ↦
+    exists_treeList n _ σ.ofFn_val_perm_range
       ((not_containsPattern_iff_listAvoids231 σ).mp (mem_filter.mp hσ).2)
   refine card_bij (fun σ hσ ↦ Classical.choose (hex σ hσ)) (fun σ hσ ↦ ?_) ?_ ?_
   · exact BinaryTree.mem_treesOfNumNodesEq.mpr (Classical.choose_spec (hex σ hσ)).1
@@ -323,8 +314,8 @@ theorem card_avoids_231 (n : ℕ) :
       have := (hnd.getElem_inj_iff).mp (congrArg Fin.val hij)
       exact Fin.ext this
     set σ := Equiv.ofBijective f hf.bijective_of_finite
-    have hσ : permList σ = treeList b := List.ext_getElem (by simp [permList, hlen])
-      fun i _ _ ↦ by simp [permList, σ, f]
+    have hσ : (List.ofFn fun i ↦ (σ i : ℕ)) = treeList b :=
+      List.ext_getElem (by simp [hlen]) fun i _ _ ↦ by simp [σ, f]
     have hmem : σ ∈ univ.filter fun σ : Equiv.Perm (Fin n) => ¬σ.ContainsPattern (finRotate 3) := by
       rw [mem_filter, not_containsPattern_iff_listAvoids231, hσ]
       exact ⟨mem_univ _, listAvoids231_treeList b⟩
