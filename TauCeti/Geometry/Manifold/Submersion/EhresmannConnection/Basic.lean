@@ -200,8 +200,7 @@ theorem eq_horizontalLift_iff {x : P} {v : TangentSpace J (f x)} {w : D x} :
 /-- **A horizontal map of the dimension of the base projects with bijective differential.** Let `φ`
 be a map from a manifold modelled on a finite-dimensional space of the dimension of the base, whose
 differential at `y` has image exactly the horizontal space `D (φ y)`. Then the differential of
-`f ∘ φ` at `y` is bijective: by dimension count `dφ_y` is a bijection onto `D (φ y)`, which `df`
-maps isomorphically onto the tangent space of the base. -/
+`f ∘ φ` at `y` is bijective. -/
 theorem bijective_mfderiv_comp {E' : Type*} [NormedAddCommGroup E'] [NormedSpace 𝕜 E']
     [FiniteDimensional 𝕜 E'] {H' : Type*} [TopologicalSpace H'] {I' : ModelWithCorners 𝕜 E' H'}
     {N : Type*} [TopologicalSpace N] [ChartedSpace H' N] {φ : N → P} {y : N}

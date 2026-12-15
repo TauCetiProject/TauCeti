@@ -168,10 +168,7 @@ theorem op_smul (hs : IsHorizontalSectionOn A s U) (hA : IsConnectionForm A) (hU
 
 omit [FiniteDimensional ℝ EB] [T2Space G] in
 /-- **A connection with horizontal local sections is flat along them.** If `s` is a horizontal
-local section over an open set `U`, the curvature of `A` vanishes at every point `s b`, `b ∈ U`.
-Indeed `s^* A = 0` on `U`, so `dA` vanishes on the image of `ds`, and every tangent vector at `s b`
-is the image under `ds` of its projection plus a vertical vector, on which the curvature
-vanishes. -/
+local section over an open set `U`, the curvature of `A` vanishes at every point `s b`, `b ∈ U`. -/
 theorem gaugeCurvature_val_eq_zero (hs : IsHorizontalSectionOn A s U)
     (hβ : ∀ a b : GroupLieAlgebra IG G, β a b = ⁅a, b⁆) (hA : IsConnectionForm A) (hU : IsOpen U)
     {b : B} (hb : b ∈ U) : (gaugeCurvature β A).val (s b) = 0 := by
@@ -259,10 +256,9 @@ namespace IsConnectionForm
 variable [∀ b, MulAction Gᵐᵒᵖ (P b)] [PrincipalBundle G P] [FiniteDimensional ℝ EB]
   [FiniteDimensional ℝ EG] [IB.Boundaryless] [IG.Boundaryless]
 
-/-- **A connection is flat exactly when its horizontal distribution is involutive.** For horizontal
-vector fields `V` and `W`, `A ([V, W]) = -dA (V, W) = -F_A (V, W)`, so the brackets of horizontal
-vector fields are horizontal exactly when the curvature vanishes on horizontal vectors, and the
-curvature is determined by its values on horizontal vectors. -/
+/-- **A connection is flat exactly when its horizontal distribution is involutive.** The curvature
+of a connection form `A` vanishes exactly when, whenever two vector fields are differentiable and
+take values in `ker A` on an open set, so does their Lie bracket. -/
 theorem isInvolutiveDistribution_horizontalDistribution_iff
     (hβ : ∀ a b : GroupLieAlgebra IG G, β a b = ⁅a, b⁆) (hA : IsConnectionForm A) :
     IsInvolutiveDistribution (IB.prod IG) (horizontalDistribution A) ↔ gaugeCurvature β A = 0 := by
@@ -307,9 +303,7 @@ theorem isInvolutiveDistribution_horizontalDistribution_iff
 
 /-- **A flat connection has horizontal local sections.** If the curvature of a connection form `A`
 vanishes, then through every point `p` of the total space passes a horizontal local section over an
-open neighbourhood of `π p`. By the Frobenius theorem, the involutive horizontal distribution has an
-integral manifold through `p`; it is transverse to the fibres and has the dimension of the base, so
-the projection restricts to a local diffeomorphism on it, whose inverse is the section. -/
+open neighbourhood of `π p`. -/
 theorem exists_isHorizontalSectionOn_of_gaugeCurvature_eq_zero
     (hβ : ∀ a b : GroupLieAlgebra IG G, β a b = ⁅a, b⁆) (hA : IsConnectionForm A)
     (hF : gaugeCurvature β A = 0) (p : ManifoldTotalSpace G P) :
