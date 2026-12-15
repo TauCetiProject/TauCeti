@@ -74,10 +74,9 @@ theorem isCoCartesian_map_of_natTrans {H : C ⥤ Cat.{v, u}} (α : G ⟶ H)
   have := (isCoCartesian_edgeMk_iff_isIso_fiber f).1 he
   have h : IsIso ((map α).map f).fiber := by
     rw [map_map_fiber]
-    have naturality : (H.map f.base).toFunctor.obj ((α.app X.base).toFunctor.obj X.fiber) =
-        (α.app Y.base).toFunctor.obj ((G.map f.base).toFunctor.obj X.fiber) :=
-      congrArg (fun t ↦ Cat.Hom.toFunctor t |>.obj X.fiber) (α.naturality f.base).symm
-    exact (inferInstance : IsIso (eqToHom naturality ≫ (α.app Y.base).toFunctor.map f.fiber))
+    have cast_iso {A B D : H.obj Y.base} (e : A = B) (g : B ⟶ D) [IsIso g] :
+        IsIso (eqToHom e ≫ g) := by infer_instance
+    exact cast_iso _ ((α.app Y.base).toFunctor.map f.fiber)
   exact ((isCoCartesian_edgeMk_iff_isIso_fiber _).2 h).of_edge_eq
     (nerveMap_app_mk₁ (map α) f).symm
 

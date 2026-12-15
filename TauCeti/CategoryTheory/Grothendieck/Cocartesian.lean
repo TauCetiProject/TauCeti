@@ -38,6 +38,11 @@ lemma base_eq_of_isHomLift {X Y : Grothendieck F} {f : X.base ⟶ Y.base} {φ : 
     (h : (forget F).IsHomLift f φ) : φ.base = f :=
   (@IsHomLift.eq_of_isHomLift _ _ _ _ (forget F) X Y f φ h).symm
 
+private lemma cast_cycle {D : Type*} [Category* D] {a b c d : D}
+    (h : a = b) (k : b = c) (e : c = a) (f : a ⟶ d) :
+    eqToHom h ≫ eqToHom k ≫ eqToHom e ≫ f = f := by
+  rw [eqToHom_comp_iff, eqToHom_trans_assoc]
+
 /-- The arrows in the image of the fiber inclusion are precisely those over the identity. -/
 theorem exists_ι_map_iff {c : C} {x y : F.obj c}
     (f : (ι F c).obj x ⟶ (ι F c).obj y) :
@@ -51,10 +56,10 @@ theorem exists_ι_map_iff {c : C} {x y : F.obj c}
   dsimp only [ι]
   -- The source of the cast from `ext` uses the base of the included map and the fiber
   -- of the included object. These reduce to `𝟙 c` and `x` in the cast from `ι.map`.
-  erw [eqToHom_comp_iff, eqToHom_trans_assoc]
+  exact cast_cycle _ _ e.symm f.fiber
 
 /-- The diagram value includes into the strict fiber of the projection. -/
-def toFiber (F : C ⥤ Cat.{w, z}) (c : C) : F.obj c ⥤ (forget F).Fiber c :=
+abbrev toFiber (F : C ⥤ Cat.{w, z}) (c : C) : F.obj c ⥤ (forget F).Fiber c :=
   Fiber.inducedFunctor (F := ι F c) (p := forget F) (S := c) rfl
 
 /-- Forgetting the strict fiber condition recovers the original inclusion. -/
@@ -69,14 +74,11 @@ lemma fiberInclusion_obj_toFiber {c : C} (x : F.obj c) :
     Fiber.fiberInclusion.obj ((toFiber F c).obj x) = (ι F c).obj x :=
   Fiber.inducedFunctor_comp_obj _ _
 
-/-- On morphisms the strict fiber inclusion recovers the vertical map, after identifying
-the underlying objects by `fiberInclusion_obj_toFiber`. -/
+/-- On morphisms the strict fiber inclusion recovers the vertical map. -/
 @[simp]
 lemma fiberInclusion_map_toFiber {c : C} {x y : F.obj c} (f : x ⟶ y) :
-    Fiber.fiberInclusion.map ((toFiber F c).map f) =
-      eqToHom (fiberInclusion_obj_toFiber x) ≫ (ι F c).map f ≫
-        eqToHom (fiberInclusion_obj_toFiber y).symm :=
-  Functor.congr_hom (toFiber_comp_fiberInclusion F c) f
+    Fiber.fiberInclusion.map ((toFiber F c).map f) = (ι F c).map f :=
+  Fiber.inducedFunctor_comp_map (F := ι F c) (p := forget F) (S := c) rfl f
 
 /-- Each diagram value is isomorphic as a category to the corresponding strict fiber. -/
 instance isIso_toFiber (F : C ⥤ Cat.{w, z}) (c : C) : (toFiber F c).IsIso where
@@ -137,7 +139,7 @@ instance isStronglyCocartesian_toTransport (X : Grothendieck F) {c : C} (f : X.b
       dsimp only [l]
       -- The middle objects of the casts use `(X.transport f).fiber` in `e` and
       -- `(F.map f).toFunctor.obj X.fiber` in the composite. They agree by reduction.
-      erw [eqToHom_comp_iff, eqToHom_trans_assoc]
+      exact cast_cycle _ _ e h.fiber
     · rintro k ⟨hk, hcomp⟩
       have hk' : g = k.base := (base_eq_of_isHomLift hk).symm
       refine Grothendieck.ext _ _ hk'.symm ?_
