@@ -10,7 +10,6 @@ public import TauCeti.Analysis.ODE.RungeKutta.SecondOrder
 public import TauCeti.Dynamics.Flow.Interval
 public import TauCeti.MeasureTheory.OptimalTransport.Wasserstein.Basic
 import TauCeti.Analysis.ODE.Gronwall.Discrete
-import TauCeti.Analysis.ODE.OneStep.Stability
 import TauCeti.MeasureTheory.OptimalTransport.Coupling
 import TauCeti.MeasureTheory.OptimalTransport.Wasserstein.Pushforward
 
@@ -30,7 +29,6 @@ order two between the two laws at time `b`. No continuity of `w` in time is used
 ## Main statements
 
 * `TauCeti.norm_flow_sub_heun_le`: the error of Heun's method along one trajectory of a flow.
-* `TauCeti.lipschitzWith_oneStepSeq_heun`: Heun's method is Lipschitz in the initial value.
 * `TauCeti.eLpNorm_coe_le_of_lintegral_sq_le`: an `L²` bound from a bound of `∫⁻ M²`.
 * `TauCeti.wassersteinEDist_map_le_eLpNorm_of_norm_sub_le`: two maps with `‖f x - g x‖ ≤ M x`
   push `μ` to laws at Wasserstein distance at most `‖M‖_(Lᵖ(μ))`.
@@ -69,23 +67,6 @@ theorem norm_flow_sub_heun_le {w ψ : ℝ → E → E} {K M₂ M₃ : ℝ≥0} {
       gronwallBound 0 (K * (1 + hmax * K / 2)) ((M₃ / 12 + K * M₂ / 4) * hmax ^ 2) b := by
   have h := heun_error_le (hψ.isIntegralCurveOn x) hK hM₂ hy₂ hM₃ x hh hN.le le_rfl
   rwa [hN, hψ.initial, sub_self, norm_zero, sub_zero] at h
-
-/-- **Lipschitz dependence of Heun's method on the initial value.** If `w` is `K`-Lipschitz in
-space and the steps lie in `[0, hmax]`, then the value of Heun's method after `N` steps is
-`exp (K (1 + hmax K / 2) (t_N - t₀))`-Lipschitz in the initial value. -/
-theorem lipschitzWith_oneStepSeq_heun {w : ℝ → E → E} {K : ℝ≥0} {t₀ hmax : ℝ}
-    (hK : ∀ t, LipschitzWith K (w t)) {h : ℕ → ℝ} {N : ℕ}
-    (hh : ∀ n < N, 0 ≤ h n ∧ h n ≤ hmax) :
-    LipschitzWith (Real.exp ((K * (1 + hmax * K / 2)).toNNReal * (meshNode t₀ h N - t₀))).toNNReal
-      fun x ↦ oneStepSeq (heun.increment w) t₀ h x N := by
-  refine LipschitzWith.of_dist_le' fun x x' ↦ ?_
-  rw [dist_eq_norm, dist_eq_norm]
-  refine norm_oneStepSeq_sub_oneStepSeq_le (fun n hn ↦ (hh n hn).1) (fun n hn ↦ ?_) x x' le_rfl
-  refine (lipschitzWith_increment_of_isExplicit heun_isExplicit hK _ _).weaken
-    (Real.toNNReal_le_toNNReal ?_)
-  rw [abs_of_nonneg (hh n hn).1, ← explicitLipschitzConst_heun]
-  exact monotoneOn_explicitLipschitzConst heun K.coe_nonneg (mem_Ici.2 (hh n hn).1)
-    (mem_Ici.2 ((hh n hn).1.trans (hh n hn).2)) (hh n hn).2
 
 /-- If `∫⁻ M² dμ ≤ m²`, the `L²(μ)` seminorm of `M`, read as a real function, is at most `m`. -/
 theorem eLpNorm_coe_le_of_lintegral_sq_le {α : Type*} [MeasurableSpace α]

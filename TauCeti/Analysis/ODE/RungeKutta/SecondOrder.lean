@@ -48,6 +48,8 @@ defect bounds into global error bounds of order `hmax²`.
   on a mesh with steps in `[0, hmax]`, the global errors are at most
   `gronwallBound ‖y a - y₀‖ (L (1 + hmax L / 2)) (C hmax²) (t_n - a)`, with `C` the respective
   defect constant.
+* `TauCeti.ButcherTableau.lipschitzWith_oneStepSeq_heun`: on a mesh with steps in `[0, hmax]`,
+  Heun's method is `exp (L (1 + hmax L / 2) (t_N - t₀))`-Lipschitz in the initial value.
 
 ## References
 
@@ -233,6 +235,24 @@ theorem explicitMidpoint_error_le (hy : IsIntegralCurveOn y f (Icc a b))
   exact norm_sub_oneStepSeq_increment_le_of_isExplicit explicitMidpoint_isExplicit hf (p := 2) y₀
     hh hb (fun _ _ ht hs _ hts ↦ explicitMidpoint_defect_le hy (fun r _ ↦ hf r) hM₂ hy₂ hM₃ ht hs
       hts) hn
+
+/-! ### Dependence on the initial value -/
+
+/-- **Lipschitz dependence of Heun's method on the initial value.** If `f` is `L`-Lipschitz in the
+state and the steps lie in `[0, hmax]`, then the value of Heun's method after `N` steps is
+`exp (L (1 + hmax L / 2) (t_N - t₀))`-Lipschitz in the initial value. -/
+theorem lipschitzWith_oneStepSeq_heun (hf : ∀ t, LipschitzWith L (f t)) {t₀ hmax : ℝ}
+    {h : ℕ → ℝ} {N : ℕ} (hh : ∀ n < N, 0 ≤ h n ∧ h n ≤ hmax) :
+    LipschitzWith (Real.exp ((L * (1 + hmax * L / 2)).toNNReal * (meshNode t₀ h N - t₀))).toNNReal
+      fun y₀ ↦ oneStepSeq (heun.increment f) t₀ h y₀ N := by
+  refine LipschitzWith.of_dist_le' fun y₀ y₀' ↦ ?_
+  rw [dist_eq_norm, dist_eq_norm]
+  refine norm_oneStepSeq_sub_oneStepSeq_le (fun n hn ↦ (hh n hn).1) (fun n hn ↦ ?_) y₀ y₀' le_rfl
+  refine (lipschitzWith_increment_of_isExplicit heun_isExplicit hf _ _).weaken
+    (Real.toNNReal_le_toNNReal ?_)
+  rw [abs_of_nonneg (hh n hn).1, ← explicitLipschitzConst_heun]
+  exact monotoneOn_explicitLipschitzConst heun L.coe_nonneg (mem_Ici.2 (hh n hn).1)
+    (mem_Ici.2 ((hh n hn).1.trans (hh n hn).2)) (hh n hn).2
 
 end ButcherTableau
 
