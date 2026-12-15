@@ -236,12 +236,13 @@ theorem integrableOn_norm_rpow_compl_closedBall_iff [Nontrivial E] {s R : ℝ} (
 
 open Module in
 open scoped NNReal in
-/-- For `0 < s < 1` and `q > 0` the kernel `min (K ‖h‖, 2 M) ^ q / ‖h‖ ^ (d + s q)` has finite
-integral: it is at most `K ^ q ‖h‖ ^ (q - d - s q)` and at most `(2 M) ^ q ‖h‖ ^ (-d - s q)`, the
-first integrable near `0` and the second at infinity. -/
+/-- On a nontrivial space `E` of dimension `d`, the kernel
+`min (K ‖h‖, 2 M) ^ q / ‖h‖ ^ (d + s q)` has finite Haar integral for `0 < s < 1` and `q > 0`. -/
 theorem lintegral_min_rpow_div_lt_top [Nontrivial E] {s q : ℝ} (hs0 : 0 < s)
     (hs1 : s < 1) (hq : 0 < q) (K M : ℝ≥0) :
     ∫⁻ h, min ((K : ℝ≥0∞) * ‖h‖ₑ) (2 * M) ^ q / ‖h‖ₑ ^ ((finrank ℝ E : ℝ) + s * q) ∂mu < ∞ := by
+  -- Use the integrable bounds K ^ q ‖h‖ ^ (q - d - s q) near zero and
+  -- (2 M) ^ q ‖h‖ ^ (-d - s q) at infinity.
   have hne : ∀ᵐ h ∂mu, h ≠ 0 := (Set.countable_singleton (0 : E)).ae_notMem _
   -- off the origin, a constant times `‖h‖ₑ ^ r / ‖h‖ₑ ^ (d + s q)` is a real power of the norm
   have hdiv {h : E} (hh : h ≠ 0) (c : ℝ≥0∞) (r : ℝ) :
