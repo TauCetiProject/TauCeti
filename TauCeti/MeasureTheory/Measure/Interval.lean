@@ -392,6 +392,17 @@ theorem measureReal_Iio_add_one (μ : Measure ℕ) [IsFiniteMeasure μ] (k : ℕ
     μ.real (Iio (k + 1)) = μ.real (Iio k) + μ.real {k} := by
   simpa using measureReal_inter_Iio_add_one μ univ k
 
+/-- Translating a measure on `ℝ` by `+ c` shifts the open upper ray `(h, ∞)` to `(h - c, ∞)`. -/
+theorem map_add_const_apply_Ioi (μ : Measure ℝ) (c h : ℝ) :
+    μ.map (· + c) (Ioi h) = μ (Ioi (h - c)) := by
+  rw [Measure.map_apply (measurable_add_const c) measurableSet_Ioi, Set.preimage_add_const_Ioi]
+
+/-- Translating a measure on `ℝ` by `+ c` shifts the closed lower ray `(-∞, h]` to
+`(-∞, h - c]`. -/
+theorem map_add_const_apply_Iic (μ : Measure ℝ) (c h : ℝ) :
+    μ.map (· + c) (Iic h) = μ (Iic (h - c)) := by
+  rw [Measure.map_apply (measurable_add_const c) measurableSet_Iic, Set.preimage_add_const_Iic]
+
 end Measure
 
 end MeasureTheory

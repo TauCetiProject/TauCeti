@@ -284,3 +284,14 @@ theorem ae_measureReal_preimage_ne_zero {X κ : Type*} {mX : MeasurableSpace X} 
   filter_upwards [ae_all_iff.mpr h] with x hx using hx (b x) rfl
 
 end TauCeti
+
+namespace MeasureTheory.Measure
+
+/-- Normalizing a measure `μ` by `(μ Set.univ)⁻¹` divides its real-valued measure by
+`μ.real Set.univ`. -/
+theorem measureReal_inv_univ_smul_apply {α : Type*} [MeasurableSpace α]
+    (μ : Measure α) (s : Set α) :
+    ((μ Set.univ)⁻¹ • μ).real s = μ.real s / μ.real Set.univ := by
+  rw [measureReal_ennreal_smul_apply, ENNReal.toReal_inv, div_eq_inv_mul, ← measureReal_def]
+
+end MeasureTheory.Measure
