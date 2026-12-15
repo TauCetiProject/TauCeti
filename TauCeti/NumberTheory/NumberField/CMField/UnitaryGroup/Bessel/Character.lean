@@ -62,22 +62,21 @@ open GlobalNumberFields
 variable {E : Type*} [Field E] [NumberField E] [IsCMField E] {ϱ : ℕ} {κ : Type*} [Fintype κ]
   [DecidableEq κ]
 
-/-- The finite Bessel character `ψ_f(c σ / g)`, with shift `c` in the inverse different and level
-`g`, takes the same value at two Bessel elements `u, k ∈ besselS` such that `k` agrees with
-`h⁻¹ u h` modulo `g` for some `h ∈ besselS`. -/
+/-- The finite Bessel character `ψ_f(c σ / g)`, with finite adelic shift `c` in the adelic ideal
+of the inverse different and level `g`, takes the same value at two Bessel elements
+`u, k ∈ besselS` such that `k` agrees with `h⁻¹ u h` modulo `g` for some `h ∈ besselS`. -/
 theorem finiteAdeleAddChar_besselSimpleRootSum_eq_of_conj_congruent
     {T : Matrix (κ ⊕ Unit) (κ ⊕ Unit) 𝔸ᶠ[E]} {g : 𝔸ᶠ[E]ˣ}
     {u k h : unitaryGroupOf (splitGram ϱ T)} (hu : u ∈ besselS ϱ T) (hk : k ∈ besselS ϱ T)
     (hh : h ∈ besselS ϱ T)
     (hcong : k⁻¹ * (h⁻¹ * u * h) ∈
       besselCongruenceSubgroup ϱ T (integralAdeles (𝓞 E) E).toSubring g)
-    {c : E} (hc : c ∈ FractionalIdeal.dual ℤ ℚ (1 : FractionalIdeal (𝓞 E)⁰ E)) :
-    finiteAdeleAddChar E (algebraMap E _ c * ((↑g⁻¹ : 𝔸ᶠ[E]) * besselSimpleRootSum u)) =
-      finiteAdeleAddChar E (algebraMap E _ c * ((↑g⁻¹ : 𝔸ᶠ[E]) * besselSimpleRootSum k)) := by
-  have hdual := (algebraMap_mem_finiteAdelicIdeal_iff
-    (Units.mk0 (FractionalIdeal.dual ℤ ℚ (1 : FractionalIdeal (𝓞 E)⁰ E))
-      (FractionalIdeal.dual_ne_zero ℤ ℚ one_ne_zero)) c).mpr hc
-  have hz := (forall_finiteAdeleAddChar_mul_eq_one_iff _).mpr hdual _
+    {c : 𝔸ᶠ[E]} (hc : c ∈ finiteAdelicIdeal (Units.mk0
+      (FractionalIdeal.dual ℤ ℚ (1 : FractionalIdeal (𝓞 E)⁰ E))
+      (FractionalIdeal.dual_ne_zero ℤ ℚ one_ne_zero))) :
+    finiteAdeleAddChar E (c * ((↑g⁻¹ : 𝔸ᶠ[E]) * besselSimpleRootSum u)) =
+      finiteAdeleAddChar E (c * ((↑g⁻¹ : 𝔸ᶠ[E]) * besselSimpleRootSum k)) := by
+  have hz := (forall_finiteAdeleAddChar_mul_eq_one_iff _).mpr hc _
     (inv_mul_sub_besselSimpleRootSum_mem_of_conj_congruent hu hk hh hcong)
   rwa [mul_sub, mul_sub, AddChar.map_sub_eq_div, div_eq_one] at hz
 
@@ -107,7 +106,10 @@ theorem prod_besselAddChar_eq_finiteAdeleAddChar_of_conj_congruent
         levelDilation ϱ (κ ⊕ Unit) (φ.levelScale (M * δ)))
         (besselFrame a.castSucc) (besselFrame a.succ)) =
       finiteAdeleAddChar E (algebraMap E _ (↑(M * δ)⁻¹ : E) * besselSimpleRootSum k) := by
-  have hfin := finiteAdeleAddChar_besselSimpleRootSum_eq_of_conj_congruent hu hk hh hcong hδ
+  have hfin := finiteAdeleAddChar_besselSimpleRootSum_eq_of_conj_congruent hu hk hh hcong
+    ((algebraMap_mem_finiteAdelicIdeal_iff (Units.mk0
+      (FractionalIdeal.dual ℤ ℚ (1 : FractionalIdeal (𝓞 E)⁰ E))
+      (FractionalIdeal.dual_ne_zero ℤ ℚ one_ne_zero)) _).mpr hδ)
   have hscale : algebraMap E 𝔸ᶠ[E] (↑(M * δ)⁻¹ : E) =
       algebraMap E _ (↑δ⁻¹ : E) * (↑(unitEmbedding (𝓞 E) E M)⁻¹ : 𝔸ᶠ[E]) := by
     rw [← map_inv, unitEmbedding_apply]
