@@ -9,6 +9,7 @@ public import Mathlib.RingTheory.Henselian
 import Mathlib.Algebra.QuadraticDiscriminant
 import Mathlib.Algebra.Ring.GeomSum
 import Mathlib.Data.Nat.Prime.Infinite
+import Mathlib.NumberTheory.Multiplicity
 import Mathlib.Tactic.ComputeDegree
 import Mathlib.Tactic.LinearCombination
 import TauCeti.Algebra.CharP.LocalRing
@@ -43,8 +44,11 @@ This is the standard source of `n`-th roots of principal units away from the res
 characteristic: over the integer ring of a local field it shows that each positive-depth step of
 the unit filtration is carried onto itself by the `n`-th power map.
 
-Without assuming `2` invertible, every element of `1 + 4J` is a square. This supplies deep
-square roots in residue characteristic two, by solving `t² + t = c` for `c ∈ J`.
+Without assuming `n` invertible, every element of `1 + n²J` is the `n`-th power of an element
+of `1 + nJ`. The substitution `X = 1 + n Y` turns `Xⁿ - (1 + n² c)` into `n²` times a polynomial
+`Y + Y² h(Y) - c` with the simple root `0` modulo `J`. For `n = 2` this says that every element of
+`1 + 4J` is a square, which supplies deep square roots in residue characteristic two; it also
+follows from solving `t² + t = c` for `c ∈ J`.
 
 Finally, for a monic quadratic whose discriminant is a unit, any root modulo the Henselian ideal is
 simple and lifts to a root in the ring; when it has such a root, all its roots in an algebra without
@@ -68,6 +72,8 @@ zero divisors, commutative or not, already lie in the ring.
   `I ≤ J` and `w ≡ 1 mod I`, then `w = a ^ n` for some `a ≡ 1 mod I`.
 * `TauCeti.HenselianRing.exists_le_pow_eq_one_add`: in a local ring Henselian at its maximal
   ideal, `1 + m` with `m ∈ 𝓂` is a `k`-th power for arbitrarily large `k : ℕ`.
+* `TauCeti.HenselianRing.exists_pow_eq_one_add_sq_mul_of_mem`: for every natural number `n`, every
+  element of `1 + n²J` is the `n`-th power of an element of `1 + nJ`.
 * `TauCeti.HenselianRing.isSquare_one_add_four_mul_of_mem`: every element of `1 + 4J` is a square.
 * `TauCeti.HenselianRing.exists_quadratic_root_of_isUnit_discrim`: a root modulo `I` of a monic
   quadratic `X ^ 2 + b X + c` with unit discriminant lifts to a root in `R` with unit derivative.
@@ -356,14 +362,30 @@ theorem exists_sq_add_eq_of_mem {J : Ideal R} [HenselianRing R J] {c : R} (hc : 
     0 (by simpa using J.neg_mem hc) (by simp)
   exact ⟨t, by simpa using htJ, by simpa [sub_eq_zero] using ht⟩
 
+/-- In a ring Henselian at `J`, for every natural number `n`, every element `1 + n² c` with
+`c ∈ J` is the `n`-th power of `1 + n t` for some `t ∈ J`. No invertibility assumption on `n` in
+the ring or its residue rings is needed. -/
+theorem exists_pow_eq_one_add_sq_mul_of_mem {J : Ideal R} [HenselianRing R J] (n : ℕ) {c : R}
+    (hc : c ∈ J) : ∃ t ∈ J, (1 + n * t) ^ n = 1 + n ^ 2 * c := by
+  -- `(1 + n X) ^ n = 1 + n² X + n² X² h` for a polynomial `h`.
+  obtain ⟨h, hh⟩ := sq_dvd_add_pow_sub_sub (C (n : R) * X) 1 n
+  obtain ⟨t, ht, htJ⟩ := (X + X ^ 2 * h - C c).exists_isRoot_sub_mem (J := J) (a₀ := 0)
+    (by simpa using J.neg_mem hc) (by simp)
+  refine ⟨t, by simpa using htJ, ?_⟩
+  have hht := congrArg (eval t) hh
+  simp only [eval_sub, eval_pow, eval_add, eval_one, eval_mul, eval_C, eval_X, eval_natCast,
+    one_pow, one_mul] at hht
+  rw [IsRoot.def, eval_sub, eval_add, eval_mul, eval_pow, eval_X, eval_C] at ht
+  linear_combination hht + (n : R) ^ 2 * ht
+
 /-- In a ring Henselian at `J`, every element of `1 + 4J` is a square. No invertibility
 assumption on `2` in the ring or its residue rings is needed. -/
 theorem isSquare_one_add_four_mul_of_mem {J : Ideal R} [HenselianRing R J]
     {c : R} (hc : c ∈ J) : IsSquare (1 + 4 * c) := by
-  obtain ⟨t, -, ht⟩ := exists_sq_add_eq_of_mem hc
+  obtain ⟨t, -, ht⟩ := exists_pow_eq_one_add_sq_mul_of_mem 2 hc
   refine ⟨1 + 2 * t, ?_⟩
-  rw [← ht]
-  ring
+  push_cast at ht
+  linear_combination -ht
 
 /-- A root modulo `I` of a monic quadratic `X ^ 2 + b X + c` over a ring Henselian along `I`
 lifts to a root in `R` when the discriminant `b ^ 2 - 4 c` is a unit: the root is simple, since
