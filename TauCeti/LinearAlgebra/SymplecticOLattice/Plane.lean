@@ -173,6 +173,7 @@ theorem dualIndex_plane (d : ℤ) (hd : d ≠ 0) : (plane d hd).dualIndex = d.na
       (toMatrix_planeBasis_integralPairing d hd), Fin.prod_univ_one, Int.natAbs_pow]
 
 /-- The plane of weight `d` has polarization type `(|d|)`. -/
+@[simp]
 theorem polarizationType_plane {d : ℤ} (hd : d ≠ 0) :
     (plane d hd).polarizationType = fun _ ↦ |d| := by
   have hg : Module.finrank ℤ (plane d hd).lattice / 2 = 1 := by

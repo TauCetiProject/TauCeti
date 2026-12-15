@@ -28,6 +28,8 @@ which no lattice of finite index in it can contain.
 ## Main results
 
 * `LinearMap.BilinForm.relIndex_dualSubmodule_eq_abs_det`: `[N^# : N] = |det (B (b i) (b j))|`.
+* `LinearMap.BilinForm.relIndex_dualSubmodule_eq_zero`: the index is infinite when a nonzero
+  vector pairs to zero with `N`.
 -/
 
 public section
@@ -67,10 +69,11 @@ private theorem relIndex_dualSubmodule_eq_abs_det_of_nondegenerate (B : LinearMa
     Int.cast_abs, ← Matrix.det_transpose (Matrix.of _), ← hmat, ← RingHom.map_det,
     Int.coe_castRingHom]
 
-/-- If a nonzero vector pairs to zero with the whole lattice, the lattice has infinite index in
-its dual: every rational multiple of the vector lies in the dual, while the lattice has integral
-coordinates. -/
-private theorem relIndex_dualSubmodule_eq_zero (B : LinearMap.BilinForm ℚ V)
+/-- **A lattice has infinite index in its dual when a nonzero vector pairs to zero with it.** If
+`N` is a full `ℤ`-lattice in a rational vector space and a nonzero vector `x` satisfies
+`B x y = 0` for every `y ∈ N`, then the index of `N` in `B.dualSubmodule N` is `0` (infinite):
+every rational multiple of `x` lies in the dual, while the lattice has integral coordinates. -/
+theorem relIndex_dualSubmodule_eq_zero (B : LinearMap.BilinForm ℚ V)
     {N : Submodule ℤ V} [N.IsFullLattice ℚ] {x : V} (hx : x ≠ 0) (hxN : ∀ y ∈ N, B x y = 0) :
     N.toAddSubgroup.relIndex (B.dualSubmodule N).toAddSubgroup = 0 := by
   by_contra hk
