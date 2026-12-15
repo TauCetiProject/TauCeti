@@ -57,17 +57,22 @@ open scoped Topology
 
 namespace TauCeti
 
+private def halfIntegerApprox (s : ℂ) (N : ℕ) : ℂ :=
+  let a : ℝ := (N : ℝ) + 1 / 2
+  ∑ n ∈ Finset.Icc 1 N, (n : ℂ) ^ (-s) + (a : ℂ) ^ (1 - s) / (s - 1) +
+    dirichletCutoffCorrection s a
+
+-- proof-specific: splits Euler-Maclaurin at b = N + M + 1/2 for the cutoff bridge
 private theorem halfInteger_eq_sub_decomp {s : ℂ} (hσ : 0 < s.re) (hs₁ : s ≠ 1) (N M : ℕ) :
     let a : ℝ := (N : ℝ) + 1 / 2
     let b : ℝ := ((N + M : ℕ) : ℝ) + 1 / 2
-    riemannZeta s - (∑ n ∈ Finset.Icc 1 N, (n : ℂ) ^ (-s) + (a : ℂ) ^ (1 - s) / (s - 1) +
-        dirichletCutoffCorrection s a) =
+    riemannZeta s - halfIntegerApprox s N =
       ((∑ n ∈ Finset.Ioc ⌊a⌋₊ ⌊b⌋₊, (n : ℂ) ^ (-s)) -
         (((b : ℂ) ^ (1 - s) - (a : ℂ) ^ (1 - s)) / (1 - s) +
           (dirichletCutoffCorrection s a - dirichletCutoffCorrection s b))) -
         dirichletCutoffCorrection s b -
         s * ∫ x in Set.Ioi b, (bernoulliFun 1 (Int.fract x) : ℂ) * (x : ℂ) ^ (-(s + 1)) := by
-  dsimp only
+  dsimp only [halfIntegerApprox]
   have hζ := riemannZeta_eq_sum_add_integral_sawtooth_natCast_add_half (N + M) hσ hs₁
   set a : ℝ := (N : ℝ) + 1 / 2
   set b : ℝ := ((N + M : ℕ) : ℝ) + 1 / 2
@@ -86,11 +91,11 @@ private theorem halfInteger_eq_sub_decomp {s : ℂ} (hσ : 0 < s.re) (hs₁ : s 
   field_simp [hs1, h1s]
   ring
 
+-- proof-specific: positive Re s branch of norm_riemannZeta_sub_halfIntegerApprox_le
 private theorem norm_riemannZeta_sub_halfIntegerApprox_le_of_re_pos {s : ℂ} (hσ : 0 < s.re)
     (hs₁ : s ≠ 1) (N : ℕ) (ha : |s.im| / (2 * Real.pi) < (N : ℝ) + 1 / 2) :
     let a : ℝ := (N : ℝ) + 1 / 2
-    ‖riemannZeta s - (∑ n ∈ Finset.Icc 1 N, (n : ℂ) ^ (-s) + (a : ℂ) ^ (1 - s) / (s - 1) +
-        dirichletCutoffCorrection s a)‖ ≤
+    ‖riemannZeta s - halfIntegerApprox s N‖ ≤
       a ^ (-s.re - 1) * dirichletCutoffErrorConstant s.re (s.im / (2 * Real.pi) / a) := by
   dsimp only
   set a : ℝ := (N : ℝ) + 1 / 2
@@ -137,14 +142,12 @@ private theorem norm_riemannZeta_sub_halfIntegerApprox_le_of_re_pos {s : ℂ} (h
     _ ≤ C + ‖dirichletCutoffCorrection s (b M)‖ + ‖s‖ * ((b M) ^ (-s.re) / (2 * s.re)) := by
           gcongr
 
+-- proof-specific: fixed-Im continuity helper extending the bound to Re s = 0
 private theorem tendsto_halfIntegerApprox_fixed_im {s : ℂ} (hs₁ : s ≠ 1) (N : ℕ)
     {seq : ℕ → ℂ} (hseq : Tendsto seq atTop (𝓝 s)) (him : ∀ k, (seq k).im = s.im) :
-    let a : ℝ := (N : ℝ) + 1 / 2
-    Tendsto (fun k : ℕ ↦ ‖riemannZeta (seq k) - (∑ n ∈ Finset.Icc 1 N, (n : ℂ) ^ (-seq k) +
-        (a : ℂ) ^ (1 - seq k) / (seq k - 1) + dirichletCutoffCorrection (seq k) a)‖) atTop
-      (𝓝 ‖riemannZeta s - (∑ n ∈ Finset.Icc 1 N, (n : ℂ) ^ (-s) + (a : ℂ) ^ (1 - s) / (s - 1) +
-        dirichletCutoffCorrection s a)‖) := by
-  dsimp only
+    Tendsto (fun k : ℕ ↦ ‖riemannZeta (seq k) - halfIntegerApprox (seq k) N‖) atTop
+      (𝓝 ‖riemannZeta s - halfIntegerApprox s N‖) := by
+  dsimp only [halfIntegerApprox]
   set a : ℝ := (N : ℝ) + 1 / 2
   have ha0 : (a : ℂ) ≠ 0 := ofReal_ne_zero.mpr (by positivity)
   have hζ : Tendsto (fun k ↦ riemannZeta (seq k)) atTop (𝓝 (riemannZeta s)) :=
@@ -160,19 +163,18 @@ private theorem tendsto_halfIntegerApprox_fixed_im {s : ℂ} (hs₁ : s ≠ 1) (
       (hseq.sub tendsto_const_nhds) (sub_ne_zero.mpr hs₁)
   have hcorr : Tendsto (fun k ↦ dirichletCutoffCorrection (seq k) a) atTop
       (𝓝 (dirichletCutoffCorrection s a)) := by
-    let c : ℂ := -(I / 2 * ((1 / Real.sin (Real.pi * (s.im / (2 * Real.pi * a))) -
-      1 / (Real.pi * (s.im / (2 * Real.pi * a))) : ℝ) : ℂ))
-    have h : Tendsto (fun k ↦ c * (a : ℂ) ^ (-seq k)) atTop (𝓝 (c * (a : ℂ) ^ (-s))) :=
-      ((continuousAt_const_cpow ha0).tendsto.comp hseq.neg).const_mul c
+    have hpow : Tendsto (fun k ↦ (a : ℂ) ^ (-seq k)) atTop (𝓝 ((a : ℂ) ^ (-s))) :=
+      (continuousAt_const_cpow ha0).tendsto.comp hseq.neg
     rw [dirichletCutoffCorrection_eq_neg_mul_cpow]
-    exact h.congr fun k ↦ by rw [dirichletCutoffCorrection_eq_neg_mul_cpow, him k]
+    exact (hpow.const_mul _).congr fun k ↦ by
+      rw [dirichletCutoffCorrection_eq_neg_mul_cpow, him k]
   exact (hζ.sub ((hsum.add hpole).add hcorr)).norm
 
+-- proof-specific: Re s = 0 boundary case proved by horizontal continuity
 private theorem norm_riemannZeta_sub_halfIntegerApprox_le_of_re_eq_zero {s : ℂ} (h0 : 0 = s.re)
     (N : ℕ) (ha : |s.im| / (2 * Real.pi) < (N : ℝ) + 1 / 2) :
     let a : ℝ := (N : ℝ) + 1 / 2
-    ‖riemannZeta s - (∑ n ∈ Finset.Icc 1 N, (n : ℂ) ^ (-s) + (a : ℂ) ^ (1 - s) / (s - 1) +
-        dirichletCutoffCorrection s a)‖ ≤
+    ‖riemannZeta s - halfIntegerApprox s N‖ ≤
       a ^ (-s.re - 1) * dirichletCutoffErrorConstant s.re (s.im / (2 * Real.pi) / a) := by
   dsimp only
   set a : ℝ := (N : ℝ) + 1 / 2
@@ -186,7 +188,8 @@ private theorem norm_riemannZeta_sub_halfIntegerApprox_le_of_re_eq_zero {s : ℂ
   have hre0 : Tendsto (fun k : ℕ ↦ (1 : ℝ) / ((k : ℝ) + 2)) atTop (𝓝 0) :=
     (tendsto_one_div_add_atTop_nhds_zero_nat.comp (tendsto_add_atTop_nat 1)).congr fun k ↦ by
       simp only [Function.comp_apply, Nat.cast_add, Nat.cast_one]
-      ring_nf
+      congr 1
+      ring
   have hre_tendsto : Tendsto (fun k : ℕ ↦ (seq k).re) atTop (𝓝 s.re) := by
     simpa only [hre, ← h0] using hre0
   have hseq : Tendsto seq atTop (𝓝 s) := by
@@ -247,23 +250,21 @@ theorem riemannZeta_eq_partialSum_halfInteger {s : ℂ} (hσ : 0 ≤ s.re) (hs�
         |ϑ| / (2 * Real.pi ^ 2) * (1 / (1 - |ϑ|) ^ 3 + 2 * (riemannZeta 3).re - 1)
     ‖riemannZeta s - (∑ n ∈ Finset.Icc 1 N, (n : ℂ) ^ (-s) + (a : ℂ) ^ (1 - s) / (s - 1) -
         c * (a : ℂ) ^ (-s))‖ ≤ C / a ^ (s.re + 1) := by
-  dsimp only
+  extract_lets a ϑ c C
   have hbound := norm_riemannZeta_sub_halfIntegerApprox_le hσ hs₁ N ha
   dsimp only at hbound
-  set a : ℝ := (N : ℝ) + 1 / 2
   have ha0 : 0 < a := by positivity
-  have hc : (if s.im / (2 * Real.pi * a) = 0 then (0 : ℂ) else
-      I / 2 * ((1 / Real.sin (Real.pi * (s.im / (2 * Real.pi * a))) -
-        1 / (Real.pi * (s.im / (2 * Real.pi * a))) : ℝ) : ℂ)) * (a : ℂ) ^ (-s) =
-      -dirichletCutoffCorrection s a := by
+  have hc : c * (a : ℂ) ^ (-s) = -dirichletCutoffCorrection s a := by
     rw [dirichletCutoffCorrection_eq_neg_mul_cpow, neg_mul, neg_neg]
+    dsimp only [c, ϑ]
     split_ifs with h0
     · simp [h0]
-    · rfl
+    · simp only
   rw [hc, sub_neg_eq_add]
   rw [div_div, dirichletCutoffErrorConstant_def] at hbound
   refine hbound.trans_eq ?_
   rw [← neg_add', Real.rpow_neg ha0.le, inv_mul_eq_div]
+  dsimp only [C, ϑ]
   congr 1
   split_ifs <;> ring
 

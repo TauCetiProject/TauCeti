@@ -99,21 +99,13 @@ theorem dirichletCutoffCorrection_eq_neg_mul_cpow (s : ℂ) (x : ℝ) :
         1 / (Real.pi * (s.im / (2 * Real.pi * x))) : ℝ) : ℂ)) * (x : ℂ) ^ (-s) := by
   rw [dirichletCutoffCorrection_def]
   dsimp only
-  rw [div_div, ← ofReal_mul, ← ofReal_sin, ← ofReal_one, ← ofReal_div, ← ofReal_div, ← ofReal_sub]
-  have hdiv : (1 : ℂ) / (2 * I) = -(I / 2) := by
+  rw [div_div]
+  push_cast
+  have hdiv : (x : ℂ) ^ (-s) / (2 * I) = -(I / 2) * (x : ℂ) ^ (-s) := by
     rw [div_eq_iff (mul_ne_zero two_ne_zero I_ne_zero)]
-    ring_nf
-    simp
-  calc (x : ℂ) ^ (-s) / (2 * I) *
-        ((1 / Real.sin (Real.pi * (s.im / (2 * Real.pi * x))) -
-          1 / (Real.pi * (s.im / (2 * Real.pi * x))) : ℝ) : ℂ)
-      = ((1 : ℂ) / (2 * I)) *
-        ((1 / Real.sin (Real.pi * (s.im / (2 * Real.pi * x))) -
-          1 / (Real.pi * (s.im / (2 * Real.pi * x))) : ℝ) : ℂ) * (x : ℂ) ^ (-s) := by ring
-    _ = -(I / 2 * ((1 / Real.sin (Real.pi * (s.im / (2 * Real.pi * x))) -
-          1 / (Real.pi * (s.im / (2 * Real.pi * x))) : ℝ) : ℂ)) * (x : ℂ) ^ (-s) := by
-        rw [hdiv]
-        ring
+    linear_combination (x : ℂ) ^ (-s) * I_sq
+  rw [hdiv]
+  ring
 
 /-- For `|s.im| ≤ 2 * x`, the cosecant boundary correction decays as
 `‖dirichletCutoffCorrection s x‖ ≤ |s.im| / 20 * x ^ (-s.re - 1)`. -/
@@ -131,9 +123,9 @@ theorem norm_dirichletCutoffCorrection_le {s : ℂ} {x : ℝ} (hix : |s.im| ≤ 
   have hπu : Real.pi * (s.im / (2 * Real.pi * x)) = u := by
     dsimp only [u]
     field_simp [Real.pi_ne_zero, hx.ne']
-  rw [dirichletCutoffCorrection_eq_neg_mul_cpow, hπu, norm_mul, norm_neg, norm_mul, norm_div,
-    norm_I, norm_real, Real.norm_eq_abs, norm_cpow_eq_rpow_re_of_pos hx, neg_re,
-    Complex.norm_ofNat]
+  rw [dirichletCutoffCorrection_eq_neg_mul_cpow, hπu]
+  simp only [norm_mul, norm_neg, norm_div, norm_I, norm_real, Real.norm_eq_abs,
+    norm_cpow_eq_rpow_re_of_pos hx, neg_re, Complex.norm_ofNat]
   have hsub : x ^ (-s.re - 1) = x ^ (-s.re) * x⁻¹ := by
     rw [sub_eq_add_neg, Real.rpow_add hx, Real.rpow_neg_one]
   calc 1 / 2 * |1 / Real.sin u - 1 / u| * x ^ (-s.re)
